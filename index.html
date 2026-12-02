@@ -1600,12 +1600,16 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
     extSet({api:decodeURIComponent(hm[1]), key:decodeURIComponent(hm[2])}); try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} return true; }
   // ライト版の「続きから」から来たとき：#resume=<セッションID> を受けて、その学習の問題画面へ直接入る
   var pendingResume=null;
-  function resumeHash(){ var hm=/[#&]resume=([^&]+)/.exec(location.hash||''); if (!hm) return false;
-    pendingResume=decodeURIComponent(hm[1]); try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} return true; }
+  function resumeHash(){ var h=location.hash||''; var hm=/[#&]resume=([^&]+)/.exec(h); if (!hm) return false;
+    pendingResume=decodeURIComponent(hm[1]);
+    var rest=h.replace(/[#&]resume=[^&]+/,'').replace(/^&/,'#'); if (rest==='#') rest='';
+    try{ history.replaceState(null,'',location.pathname+location.search+rest); }catch(e){} return true; }
   function tryResume(){ if (!pendingResume) return; var sid=pendingResume; pendingResume=null;
     api('resumeSession',sid).then(function(r){ if(!r){ toast('この学習は終わっています'); return; } begin(r.session, r.from, r.cards); })
       .catch(function(e){ banner(esc(errMsg(e))); }); }
-  if (!IN_GAS){ extHash(); resumeHash(); window.addEventListener('hashchange',function(){ if (extHash()){ banner(''); load(); } else if (resumeHash()){ tryResume(); } }); }
+  if (!IN_GAS){ resumeHash(); extHash();
+    window.addEventListener('hashchange',function(){ var r=resumeHash(); if (extHash()){ banner(''); load(); } else if (r){ tryResume(); } });
+    window.addEventListener('pageshow',function(){ if (resumeHash()) tryResume(); }); }
   $('extSave').onclick=function(){ var a=$('extApi').value.trim(), k=$('extKey').value.trim();
     if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(a)){ toast('窓口のURLの形が違います（…/exec で終わる）'); return; }
     if (!k){ toast('鍵を入れてください'); return; } extSet({api:a,key:k}); banner(''); load(); };
