@@ -18,6 +18,20 @@ self.addEventListener('fetch', e => {
   if (url.origin !== self.location.origin) return;
   const page = req.mode === 'navigate' || url.href.split(/[?#]/)[0] === HOME || url.pathname.endsWith('/index.html');
   const key = page ? HOME : url.href.split(/[?#]/)[0];
+  // ライト版の「続きから」（?resume= 付き）で開かれたときだけ、保存版ではなく最新版を先に取りに行く（4秒で保存版に切り替え）
+  if (req.mode === 'navigate' && url.searchParams.has('resume')) {
+    e.respondWith(caches.open(CACHE).then(async c => {
+      try {
+        const r = await Promise.race([fetch(key, { cache: 'no-cache' }), new Promise((_, rej) => setTimeout(rej, 4000))]);
+        if (r && r.ok) { await c.put(key, r.clone()); return r; }
+        throw new Error('net');
+      } catch (err) {
+        const hit = await c.match(key);
+        return hit || fetch(key, { cache: 'no-cache' });
+      }
+    }));
+    return;
+  }
   e.respondWith(caches.open(CACHE).then(async c => {
     const hit = await c.match(key);
     const old = hit ? hit.clone() : null;

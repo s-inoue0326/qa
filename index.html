@@ -389,6 +389,12 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
     <button id="progHome" class="primary">ホームへ</button>
   </section>
 
+  <!-- 続きの読み込み中（ライト版の「続きから」から来たとき） -->
+  <section id="rwait" class="hidden">
+    <div class="card"><div style="font-weight:700">続きの問題を読み込み中…</div>
+    <div class="muted">そのままお待ちください</div></div>
+  </section>
+
   <!-- 開始前（任意） -->
   <section id="pre" class="hidden">
     <div class="card">
@@ -510,7 +516,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
   var IN_GAS=!!(window.google&&google.script&&google.script.run);
   function extCfg(){ try{ return JSON.parse(localStorage.getItem('qa_ext')||'null')||{}; }catch(e){ return {}; } }
   function extSet(c){ try{ localStorage.setItem('qa_ext',JSON.stringify(c)); }catch(e){} }
-  function show(id){ S.page=id; S.pageSeq=(S.pageSeq||0)+1; ['home','pre','quiz','done','prog','paper','petPage','setup'].forEach(function(s){ $(s).classList.toggle('hidden', s!==id); });
+  function show(id){ S.page=id; S.pageSeq=(S.pageSeq||0)+1; ['home','pre','quiz','done','prog','paper','petPage','setup','rwait'].forEach(function(s){ $(s).classList.toggle('hidden', s!==id); });
     if (id!=='quiz'){ $('setSheet').classList.add('hidden'); $('luck').classList.add('hidden'); }
     $('quitBtn').classList.toggle('hidden', id!=='quiz'); $('micBtn').classList.toggle('hidden', id!=='quiz'); $('hfBtn').classList.toggle('hidden', id!=='quiz');
     if (id!=='quiz' && window.hfLeave) hfLeave(id);
@@ -547,7 +553,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
   // ---------- ホーム ----------
   function load(){
     $('status').className='pill'; $('status').textContent='読み込み中…';
-    if (!S.home){ try{ var ch=JSON.parse(localStorage.getItem('qa_home')||'null'); if (ch){ S.home=ch; S.homeStale=true; renderHome(); show('home'); $('status').textContent='更新中…'; } }catch(e){} }   // 前回のホームをすぐ出し、裏で最新に
+    if (!S.home){ try{ var ch=JSON.parse(localStorage.getItem('qa_home')||'null'); if (ch){ S.home=ch; S.homeStale=true; renderHome(); if (!S.resuming) show('home'); $('status').textContent='更新中…'; } }catch(e){} }   // 前回のホームをすぐ出し、裏で最新に
     try{ var pc=JSON.parse(localStorage.getItem('qa_pet')||'null'); if (pc && !S.pet) renderPet(pc); }catch(e){}
     var seq=S.pageSeq||0;   // v2.18：読み込み中に「続きから」などで別の画面へ進んだら、読み込みが終わってもホームへ戻さない
     var stay=function(){ return (S.pageSeq||0)!==seq && S.page!=='home'; };
@@ -1598,18 +1604,30 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
   // マイク対応版：Google版の「開く」から来たときは #api=…&k=… を覚えて、アドレスから消す
   function extHash(){ var hm=/[#&]api=([^&]+)&k=([^&]+)/.exec(location.hash||''); if (!hm) return false;
     extSet({api:decodeURIComponent(hm[1]), key:decodeURIComponent(hm[2])}); try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} return true; }
-  // ライト版の「続きから」から来たとき：#resume=<セッションID> を受けて、その学習の問題画面へ直接入る
+  // ライト版の「続きから」から来たとき：?resume=<セッションID> または #resume=<セッションID> を受けて、ホームを出さず問題画面へ直接入る
   var pendingResume=null;
-  function resumeHash(){ var h=location.hash||''; var hm=/[#&]resume=([^&]+)/.exec(h); if (!hm) return false;
-    pendingResume=decodeURIComponent(hm[1]);
-    var rest=h.replace(/[#&]resume=[^&]+/,'').replace(/^&/,'#'); if (rest==='#') rest='';
-    try{ history.replaceState(null,'',location.pathname+location.search+rest); }catch(e){} return true; }
-  function tryResume(){ if (!pendingResume) return; var sid=pendingResume; pendingResume=null;
-    api('resumeSession',sid).then(function(r){ if(!r){ toast('この学習は終わっています'); return; } begin(r.session, r.from, r.cards); })
-      .catch(function(e){ banner(esc(errMsg(e))); }); }
-  if (!IN_GAS){ resumeHash(); extHash();
-    window.addEventListener('hashchange',function(){ var r=resumeHash(); if (extHash()){ banner(''); load(); } else if (r){ tryResume(); } });
-    window.addEventListener('pageshow',function(){ if (resumeHash()) tryResume(); }); }
+  function resumeParam(){ var found=false;
+    var q=/[?&]resume=([^&#]+)/.exec(location.search||''); if (q){ pendingResume=decodeURIComponent(q[1]); found=true; }
+    var h=location.hash||''; var hm=/[#&]resume=([^&]+)/.exec(h); if (hm){ pendingResume=decodeURIComponent(hm[1]); found=true; }
+    if (!found) return false;
+    var ns=(location.search||'').replace(/([?&])resume=[^&#]*&?/,'$1').replace(/[?&]$/,'');
+    var nh=h.replace(/[#&]resume=[^&]+/,'').replace(/^&/,'#'); if (nh==='#') nh='';
+    try{ history.replaceState(null,'',location.pathname+ns+nh); }catch(e){} return true; }
+  function tryResume(n){ if (S.resuming) return;
+    if (pendingResume){ S.resumeSid=pendingResume; pendingResume=null; }
+    var sid=S.resumeSid; if (!sid) return;
+    S.resuming=true; show('rwait');
+    api('resumeSession',sid).then(function(r){ S.resuming=false;
+      if(!r){ S.resumeSid=null; toast('この学習は終わっています'); show('home'); return; }
+      S.resumeSid=null; begin(r.session, r.from, r.cards); })
+    .catch(function(e){ S.resuming=false;
+      if (!n){ setTimeout(function(){ tryResume(1); },1500); return; }
+      show('home');
+      banner('続きを読み込めませんでした <button class="small" id="rtry">もう一度</button>');
+      var b=$('rtry'); if (b) b.onclick=function(){ banner(''); tryResume(1); }; }); }
+  if (!IN_GAS){ resumeParam(); extHash();
+    window.addEventListener('hashchange',function(){ var r=resumeParam(); if (extHash()){ banner(''); load(); } else if (r){ tryResume(); } });
+    window.addEventListener('pageshow',function(){ if (resumeParam()) tryResume(); }); }
   $('extSave').onclick=function(){ var a=$('extApi').value.trim(), k=$('extKey').value.trim();
     if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(a)){ toast('窓口のURLの形が違います（…/exec で終わる）'); return; }
     if (!k){ toast('鍵を入れてください'); return; } extSet({api:a,key:k}); banner(''); load(); };
@@ -1717,7 +1735,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
     el.value=String(Math.max(1, v+Number(b.getAttribute('data-d')))); if (el.id==='pPage') pKeep(); });
 
   // ---------- 版の番号・マイク対応版をスマホに保存（v2.16） ----------
-  var APP_VER='2.18';
+  var APP_VER='2.19';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
@@ -1730,7 +1748,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
       $('verGo').onclick=function(){ if (S.pending){ toast('保存中です。少し待ってから押してください'); return; } location.reload(); };
       $('verLater').onclick=function(){ b.remove(); }; });
   }
-  function startApp(){ var c=extCfg(); if (!IN_GAS && !(c.api && c.key)){ $('extApi').value=c.api||''; $('extKey').value=c.key||''; show('setup'); $('status').textContent='接続の設定'; return; } load(); }
+  function startApp(){ var c=extCfg(); if (!IN_GAS && !(c.api && c.key)){ $('extApi').value=c.api||''; $('extKey').value=c.key||''; show('setup'); $('status').textContent='接続の設定'; return; } if (pendingResume) tryResume(); load(); }
   startApp();
 })();
 </script>
