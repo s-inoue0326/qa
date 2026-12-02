@@ -553,7 +553,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
     var stay=function(){ return (S.pageSeq||0)!==seq && S.page!=='home'; };
     return api('getHome').then(function(h){ S.home=h; S.homeStale=false; S.loadedAt=Date.now(); S.loadedDay=todayStr(); S.auth401=false; if(!stay()) banner(''); renderHome(); if(!stay()) show('home'); status(); checkStoredFailed();
         try{ localStorage.setItem('qa_home',JSON.stringify(h)); }catch(e){}
-        loadPet(); })
+        loadPet(); tryResume(); })
       .catch(function(e){ $('status').className='pill err'; $('status').textContent='読み込み失敗'; if (stay()) return;
         if (!IN_GAS && /KEY_NG|正しい返事|形が違/.test(errMsg(e))){ var c=extCfg(); $('extApi').value=c.api||''; $('extKey').value=c.key||''; show('setup'); }
         banner('シートを読み込めませんでした：'+esc(errMsg(e))+' <button class="small" id="rl">再読み込み</button>'); $('rl').onclick=function(){ banner(''); load(); }; });
@@ -1598,7 +1598,14 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
   // マイク対応版：Google版の「開く」から来たときは #api=…&k=… を覚えて、アドレスから消す
   function extHash(){ var hm=/[#&]api=([^&]+)&k=([^&]+)/.exec(location.hash||''); if (!hm) return false;
     extSet({api:decodeURIComponent(hm[1]), key:decodeURIComponent(hm[2])}); try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} return true; }
-  if (!IN_GAS){ extHash(); window.addEventListener('hashchange',function(){ if (extHash()){ banner(''); load(); } }); }
+  // ライト版の「続きから」から来たとき：#resume=<セッションID> を受けて、その学習の問題画面へ直接入る
+  var pendingResume=null;
+  function resumeHash(){ var hm=/[#&]resume=([^&]+)/.exec(location.hash||''); if (!hm) return false;
+    pendingResume=decodeURIComponent(hm[1]); try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} return true; }
+  function tryResume(){ if (!pendingResume) return; var sid=pendingResume; pendingResume=null;
+    api('resumeSession',sid).then(function(r){ if(!r){ toast('この学習は終わっています'); return; } begin(r.session, r.from, r.cards); })
+      .catch(function(e){ banner(esc(errMsg(e))); }); }
+  if (!IN_GAS){ extHash(); resumeHash(); window.addEventListener('hashchange',function(){ if (extHash()){ banner(''); load(); } else if (resumeHash()){ tryResume(); } }); }
   $('extSave').onclick=function(){ var a=$('extApi').value.trim(), k=$('extKey').value.trim();
     if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(a)){ toast('窓口のURLの形が違います（…/exec で終わる）'); return; }
     if (!k){ toast('鍵を入れてください'); return; } extSet({api:a,key:k}); banner(''); load(); };
