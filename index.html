@@ -32,7 +32,7 @@ body{padding:0 16px calc(28px + env(safe-area-inset-bottom))}
 .pinqa{position:sticky;top:var(--hdr,56px);z-index:4;background:var(--card);border:1px solid var(--accent);border-radius:12px;padding:8px 12px;margin:0 0 8px;max-height:40vh;overflow:auto;box-shadow:0 4px 14px rgba(0,0,0,.15)}
 .pinqa .pq{font-weight:600;line-height:1.5}
 .pinqa .pa{margin-top:6px;line-height:1.5;border-top:1px dashed var(--line);padding-top:6px}
-.pinqa .pt{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--sub);margin-bottom:4px}
+.pinqa .pt{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12px;color:var(--sub);margin-bottom:4px}
 .pinbtn{font-size:12px;padding:2px 8px;margin-left:6px}
 header{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 0 8px}
 header .sp{flex:1}
@@ -437,7 +437,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
     <div class="todaybar"><span><span id="miniPet" class="minipet pet hidden"></span><span id="todayBar"></span></span><span id="remainBar"></span></div>
     <div class="meta"><span id="progress">1 / 1</span><span id="practiceTag" class="practice hidden">練習（記録しない）</span></div>
     <div class="bar"><i id="barFill"></i></div>
-    <div id="pinBox" class="pinqa hidden"><div class="pt"><span>📌 問題と答え（固定中）</span><button class="small ghost" id="pinOff" data-nobusy>固定を外す</button></div><div class="pq" id="pinQ"></div><div class="pa" id="pinA"></div></div>
+    <div id="pinBox" class="pinqa hidden"><div class="pt"><span id="pinT">📌</span><button class="small ghost" id="pinOff" data-nobusy>固定を外す</button></div><div class="pq" id="pinQ"></div><div class="pa" id="pinA"></div></div>
     <div class="card">
       <div class="meta"><span id="where"></span><span id="streak"></span></div>
       <div class="q" id="qText"></div>
@@ -2032,13 +2032,14 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
   function pinWant(){ try{ return localStorage.getItem('qa_pin')!=='0'; }catch(e){ return true; } }
   function pinUpd(){ var c=cur(), shown=c && !c.missing && !$('quiz').classList.contains('hidden') && !$('ansBox').classList.contains('hidden'), on=shown && pinWant();
     $('pinBox').classList.toggle('hidden',!on); $('pinOn').classList.toggle('hidden', !shown || on);
-    if (on){ $('pinQ').textContent='Q. '+String(c.q||''); $('pinA').textContent='A. '+String(c.a||''); }
+    if (on){ $('pinQ').textContent='Q. '+String(c.q||''); $('pinA').textContent='A. '+String(c.a||'');   // v2.31：何問目（◯ / ◯）と章・出典も見出しの行に
+      $('pinT').innerHTML='📌 <b style="color:var(--ink)">'+esc($('progress').textContent)+'</b>　'+esc($('where').textContent); }
     var h=document.querySelector('header'); if (h) document.documentElement.style.setProperty('--hdr',h.offsetHeight+'px'); }
   $('pinOff').onclick=function(){ try{ localStorage.setItem('qa_pin','0'); }catch(e){} pinUpd(); };
   $('pinOn').onclick=function(){ try{ localStorage.setItem('qa_pin','1'); }catch(e){} pinUpd(); };
-  try{ var pinMo=new MutationObserver(function(){ pinUpd(); }); pinMo.observe($('ansBox'),{attributes:true,attributeFilter:['class']}); pinMo.observe($('aText'),{childList:true,characterData:true,subtree:true}); pinMo.observe($('quiz'),{attributes:true,attributeFilter:['class']}); pinMo.observe($('qText'),{childList:true,characterData:true,subtree:true}); }catch(e){}
+  try{ var pinMo=new MutationObserver(function(){ pinUpd(); }); pinMo.observe($('ansBox'),{attributes:true,attributeFilter:['class']}); pinMo.observe($('aText'),{childList:true,characterData:true,subtree:true}); pinMo.observe($('quiz'),{attributes:true,attributeFilter:['class']}); pinMo.observe($('qText'),{childList:true,characterData:true,subtree:true}); pinMo.observe($('progress'),{childList:true,characterData:true,subtree:true}); }catch(e){}
   window.addEventListener('resize',pinUpd);
-  var APP_VER='2.30';
+  var APP_VER='2.31';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
