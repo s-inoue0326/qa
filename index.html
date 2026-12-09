@@ -1623,7 +1623,10 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
     document.body.removeChild(ta); try{ window.getSelection().removeAllRanges(); }catch(e){}
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function(){},function(){});   // 使える端末では念のためこちらでも
     return ok; }
-  function askGemini(prompt){ if (!$('quiz').classList.contains('hidden')){ gqAdd(cur()); setTimeout(function(){ toast('Geminiに送りました。待たずに次へ進めます（答えは右上の💬から貼れます）'); },2200); }
+  // v2.27：Geminiのチャットを見分けやすいよう、1行目に「16/112「問題文のはじめ」」の目印を入れる（Geminiのタイトルは1行目から付くことが多い）
+  function gTag(){ var c=cur(); if (!c || $('quiz').classList.contains('hidden')) return ''; return (S.pos+1)+'/'+S.n+'「'+String(c.q||'').replace(/\s+/g,'').slice(0,15)+'」'; }
+  function askGemini(prompt){ var tg=gTag(); if (tg) prompt=tg+'\n（↑この1行は問題の目印です。チャットのタイトルと、回答の1行目にも、この目印をそのまま使ってください）\n\n'+prompt;
+    if (!$('quiz').classList.contains('hidden')){ gqAdd(cur()); setTimeout(function(){ toast('Geminiに送りました。待たずに次へ進めます（答えは右上の💬から貼れます）'); },2200); }
     if (copyText(prompt)){ window.open('https://gemini.google.com/app','_blank','noopener'); toast('コピーしました。Geminiに貼り付けて送信'); return; }
     var go=function(){ window.open('https://gemini.google.com/app','_blank','noopener'); toast('コピーしました。Geminiに貼り付けて送信'); };
     var fail=function(){ $('gText').value=prompt; $('gText').select(); toast('自動でコピーできませんでした。入力欄の文をコピーしてください'); };
@@ -2016,7 +2019,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
   myDev();
 
   // ---------- 版の番号・マイク対応版をスマホに保存（v2.16） ----------
-  var APP_VER='2.26';
+  var APP_VER='2.27';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
