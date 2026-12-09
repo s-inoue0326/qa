@@ -472,10 +472,11 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
 
       <div class="memo">
         <b>学習メモ（気づき・覚え方）</b>
-        <textarea id="memo" class="grow" placeholder="例：1.35mは「ベッド幅＋左右の手すき」で覚える"></textarea>
         <div class="mhist"><button id="memoUndo" class="small ghost" data-nobusy disabled>↶ 戻す</button><button id="memoRedo" class="small ghost" data-nobusy disabled>↷ 進む</button></div>
         <div class="mimgs" id="mimgList"></div>
-        <div class="row"><span class="muted" id="memoNote">判定すると、メモも一緒に保存されます</span><span class="mbtns"><button id="mimgPaste" class="small" data-nobusy>貼り付け</button> <button id="syncBtn" class="small" data-nobusy title="もう一方の端末で書いたメモ・画像を読み直す">🔄 最新</button> <button id="hwBtn" class="small" data-nobusy>✏️ 手書き</button> <button id="mimgBtn" class="small" data-nobusy>画像</button> <button id="memoBtn" class="small">メモだけ保存</button></span></div>
+        <div class="row"><span class="muted" id="memoNote">判定すると、メモも一緒に保存されます</span><span class="mbtns"><button id="mimgPaste" class="small" data-nobusy>貼り付け</button> <button id="syncBtn" class="small" data-nobusy title="もう一方の端末で書いたメモ・画像を読み直す">🔄 他の端末の分を読む</button> <button id="hwBtn" class="small" data-nobusy>✏️ 手書き</button> <button id="mimgBtn" class="small" data-nobusy>画像</button> <button id="memoBtn" class="small">メモだけ保存</button></span></div>
+        <!-- v2.29：ボタン・画像はメモ欄の上（長いメモでも下まで行かずに押せる） -->
+        <textarea id="memo" class="grow" placeholder="例：1.35mは「ベッド幅＋左右の手すき」で覚える"></textarea>
         <input type="file" id="mimgFile" accept="image/*" multiple class="hidden">
       </div>
       <div class="foot" id="foot"></div>
@@ -2020,7 +2021,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
   myDev();
 
   // ---------- 版の番号・マイク対応版をスマホに保存（v2.16） ----------
-  var APP_VER='2.28';
+  var APP_VER='2.29';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
