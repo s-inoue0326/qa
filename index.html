@@ -450,7 +450,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
           <div class="note hidden" id="checkNote"></div>
           <div id="urlBox" class="hidden" style="margin-top:8px"></div>
           <div class="same hidden" id="sameNote"></div>
-          <div class="gbox"><button class="small" id="gBtn">Geminiで調べる</button>
+          <div class="gbox"><button class="small" id="gBtn">Geminiで調べる</button> <button class="small hidden" id="gqBtn2" data-nobusy>💬 答え待ち</button>
             <div id="gPanel" class="hidden"><div class="muted">語を選ぶと「〇〇とは？…」をコピーしてGeminiを開きます（貼り付けて送信）</div>
               <div class="chips" id="gChips"></div>
               <input id="gText" placeholder="ほかの語を入力（文中を長押しで選んでもよい）"><div class="chips"><button class="chip" id="gGo">この語で聞く</button><button class="chip" id="gOpen">Geminiを開く</button></div></div></div>
@@ -515,7 +515,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
 </div>
 <!-- v2.20 Geminiの答え待ち -->
 <div id="gqSheet" class="psheet hidden"><div class="row"><b>Geminiの答え待ち</b><button class="small ghost" id="gqClose" data-nobusy>閉じる</button></div>
-  <div class="muted">Geminiで答えが出たら、答えをコピーしてから「📋 答えを貼って保存」。【記憶のフレーズ】【要点まとめ】だけを、その問題の学習メモに追記します。画像は、画像をコピーしてからもう一度📋で、その問題のメモ画像に付きます（今どの問題を解いていても大丈夫）。</div>
+  <div class="muted">Geminiで答えが出たら、答えをコピーしてから「📋 答えを貼って保存」。【記憶のフレーズ】【要点まとめ】だけを、その問題の学習メモに追記します。画像は、画像をコピーしてからもう一度📋で、その問題のメモ画像に付きます（今どの問題を解いていても大丈夫）。<b>保存が済んだ問題は「閉じる」で自動的に消えます。</b></div>
   <div id="gqList"></div></div>
 <!-- v2.20 端末の受け渡し -->
 <div id="hoSheet" class="psheet hidden"><div class="row"><b>📲 もう一方の端末と受け渡す</b><button class="small ghost" id="hoClose" data-nobusy>閉じる</button></div>
@@ -1905,7 +1905,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
   function sameRefC(a,b){ return a&&b&&a.s===b.s&&(a.s==='B'?String(a.id)===String(b.id):Number(a.row)===Number(b.row)); }
   function gqAdd(c){ if(!c||c.missing||!c.ref) return; var a=gqGet().filter(function(x){ return !sameRefC(x.ref,c.ref); });
     a.unshift({ref:c.ref, q:String(c.q||'').slice(0,50), at:Date.now(), sid:S.sess&&S.sess.sid, pos:S.pos}); gqSet(a); }
-  function gqUI(){ var n=gqGet().length; $('gqBtn').classList.toggle('hidden',!n); $('gqBtn').textContent='💬 '+n; }
+  function gqUI(){ var a=gqGet(), w=a.filter(function(x){ return !x.done; }).length; $('gqBtn').classList.toggle('hidden',!a.length); $('gqBtn').textContent='💬 '+(w||'✓'); $('gqBtn2').classList.toggle('hidden',!a.length); $('gqBtn2').textContent='💬 答え待ち '+(w||'✓'); }   // v2.22：数字はまだ貼っていない分だけ
   function ago(t){ var m=Math.round((Date.now()-t)/60000); return m<1?'今':m<60?m+'分前':Math.round(m/60)+'時間前'; }
   function gqRender(){ var a=gqGet();
     $('gqList').innerHTML=a.length?a.map(function(x,i){ return '<div class="gqi"><div class="t">'+esc(x.q)+'…</div><div class="muted">'+ago(x.at)+'に送信</div>'+
@@ -1929,8 +1929,11 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
         Object.keys(S.cards||{}).forEach(function(k){ var c=S.cards[k]; if (c && sameRefC(c.ref,x.ref)){ c.mimg=r.list; if (cur()===c) renderMimg(c); } });
         var b=gqGet(); var y=b.filter(function(z){ return sameRefC(z.ref,x.ref); })[0]; if (y){ y.done=1; y.img=(y.img||0)+1; gqSet(b); } gqRender(); toast('画像をその問題の学習メモに付けました'); res(); })
       .catch(function(e){ banner('画像を保存できませんでした：'+esc(errMsg(e))); res(); }); }, function(){ res(); }); }); }
-  $('gqBtn').onclick=function(){ gqRender(); $('gqSheet').classList.remove('hidden'); };
-  $('gqClose').onclick=function(){ $('gqSheet').classList.add('hidden'); };
+  function gqOpen(){ $('gqSheet').classList.remove('hidden');   // v2.22：先に開いてから中身を作る。失敗したら理由を出す（iPadで無反応だった）
+    try{ gqRender(); }catch(e){ $('gqList').innerHTML='<div class="muted">一覧を作れませんでした：'+esc(e&&e.message||e)+'</div><button class="small" id="gqReset" data-nobusy>答え待ちを空にする</button>';
+      $('gqReset').onclick=function(){ gqSet([]); $('gqSheet').classList.add('hidden'); }; } }
+  $('gqBtn').onclick=gqOpen; $('gqBtn2').onclick=gqOpen;
+  $('gqClose').onclick=function(){ $('gqSheet').classList.add('hidden'); var a=gqGet(); if (a.some(function(x){ return x.done; })) gqSet(a.filter(function(x){ return !x.done; })); };   // v2.22：保存済みは閉じたら自動で消す
   $('gqList').addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; var a=gqGet();
     if (b.hasAttribute('data-gd')){ a.splice(Number(b.getAttribute('data-gd')),1); gqSet(a); gqRender(); return; }
     if (b.hasAttribute('data-gs')){ var j=Number(b.getAttribute('data-gs')); gqSave(j, $('gqm'+j).querySelector('textarea').value); return; }
@@ -1998,7 +2001,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
   myDev();
 
   // ---------- 版の番号・マイク対応版をスマホに保存（v2.16） ----------
-  var APP_VER='2.21';
+  var APP_VER='2.22';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
