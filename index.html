@@ -1949,7 +1949,12 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
             .then(function(){ return imgs.reduce(function(p,pb){ return p.then(function(){ return pb.then(function(bl){ return gqImg(i,bl); }); }); },Promise.resolve()); }); }, viaText);
       else viaText(); return; }
     if (b.hasAttribute('data-go')){ var x=a[Number(b.getAttribute('data-go'))]; $('gqSheet').classList.add('hidden');
-      if (S.sess && x.sid && S.sess.sid===x.sid && !$('quiz').classList.contains('hidden') && S.cards[x.pos] && sameRefC(S.cards[x.pos].ref,x.ref)){ S.pos=x.pos; render(); return; }
+      // v2.24：同じ学習の中の問題なら、その場所へ移る（再開・受け渡しのあとで、前の問題がまだ読み込まれていなくても）。1/1 の別の練習にしない
+      if (S.sess && !S.local && x.sid && S.sess.sid===x.sid && !$('quiz').classList.contains('hidden') && x.pos>=0 && x.pos<S.n && (!S.cards[x.pos] || sameRefC(S.cards[x.pos].ref,x.ref))){
+        var back=S.pos; S.pos=x.pos; render();
+        if (back!==x.pos) banner('📌 '+(x.pos+1)+'問目を開いています。<div class="qmenu"><button class="small" id="gqBack" data-nobusy>▶ '+(back+1)+'問目（解いていた所）に戻る</button></div>');
+        if ($('gqBack')) $('gqBack').onclick=function(){ banner(''); S.pos=back; render(); };
+        return; }
       openOne(x.ref,'Geminiの答えを貼る問題'); } });
   // v2.21：1問だけ開いたときは、解き終わったら元の学習（中断せずに）へ自動で戻る
   function openOne(ref,label,retSid){ var ret=retSid || (S.sess && !S.local && S.sess.sid!=='local' && !$('quiz').classList.contains('hidden') ? S.sess.sid : '');
@@ -2003,7 +2008,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
   myDev();
 
   // ---------- 版の番号・マイク対応版をスマホに保存（v2.16） ----------
-  var APP_VER='2.23';
+  var APP_VER='2.24';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
