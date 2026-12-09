@@ -1444,9 +1444,15 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
     L.forEach(function(l){ if (/^\s*\|.*\|\s*$/.test(l)){ if (/^\s*\|?\s*:?-{2,}/.test(l.replace(/\|/g,'|'))) return; buf.push(l.trim().replace(/^\||\|$/g,'').split('|').map(function(c){ return c.trim(); })); } else { flush(); out.push(l); } });
     flush(); return out.join('\n'); }
   // Geminiの答え全体を貼ったとき、【記憶のフレーズ】【要点まとめ】の部分だけを取り出す（コードブロックのコピーボタンがなくても使える）
-  function pickGemini(t){ if (!/【記憶のフレーズ】|【要点まとめ】/.test(t||'')) return '';
-    var grab=function(k){ var i=t.indexOf('【'+k+'】'); if (i<0) return ''; var rest=t.slice(i+k.length+2);
-      var end=rest.search(/```|【記憶のフレーズ】|【要点まとめ】|\n\s*\n\s*(?:#|\d+\.|【)/); return (end>=0?rest.slice(0,end):rest).replace(/^[\s:：]+/,'').trim().slice(0,800); };
+  function pickGemini(t){ t=String(t||'').replace(/\r\n?/g,'\n'); if (!/【記憶のフレーズ】|【要点まとめ】/.test(t)) return '';
+    // v2.25：まずコードブロック（```）の1行目の見出しで探す。見つからなければ本文から探し、見出しの中の言及（「【記憶のフレーズ】と【要点まとめ】」など）は飛ばす
+    var blk={}; t.replace(/```[^\n]*\n([\s\S]*?)```/g,function(_,body){ var m=/^[\s*_#>]*【(記憶のフレーズ|要点まとめ)】(?:[*_]{2})?[ \t:：]*([\s\S]*)$/.exec(body); if (m && !blk[m[1]] && m[2].trim()) blk[m[1]]=m[2].trim(); return _; });
+    var grab=function(k){ if (blk[k]) return blk[k].slice(0,800); var from=0, i;
+      while((i=t.indexOf('【'+k+'】',from))>=0){ from=i+1; var rest=t.slice(i+k.length+2).replace(/^(?:[*_]{2})?[ \t:：#]*/,'').replace(/^\s+/,'');
+        var end=rest.search(/```|【記憶のフレーズ】|【要点まとめ】|\n\s*\n\s*(?:#|【)|\n\s*\n\s*\d+\.\s*[*_]*(?:覚え方|画像|根拠|解説|要点)/);
+        var x=(end>=0?rest.slice(0,end):rest).replace(/(?:\n[ \t#*_>]*(?:\d+[.．)]?)?[ \t#*_]*)+$/,'').trim();
+        if (x.replace(/[\s*_#>・\-:：]/g,'').length>=2) return x.slice(0,800); }
+      return ''; };
     var a=grab('記憶のフレーズ'), b=grab('要点まとめ');
     return [a?'【覚え方】\n'+a:'', b?'【要点】\n'+b:''].filter(Boolean).join('\n'); }
   ['memo','basis','pMemo'].forEach(function(id){ pasteClean($(id)); });
@@ -2008,7 +2014,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
   myDev();
 
   // ---------- 版の番号・マイク対応版をスマホに保存（v2.16） ----------
-  var APP_VER='2.24';
+  var APP_VER='2.25';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
