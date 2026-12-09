@@ -765,6 +765,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
     api('getCards',S.sess.sid,from,40).then(function(cs){ S.loadingAt=null; cs.forEach(function(c,i){ if(!S.cards[from+i]) S.cards[from+i]=c; }); if(S.pos===pos) render(); })
       .catch(function(){ S.loadingAt=null; }); }
   function render(){
+    if (S.gqJump && S.pos!==S.gqJump.pos){ S.gqJump=null; if ($('gqBack')) banner(''); }   // v2.28：開いた問題から動いたら「◯問目を開いています」を消す（番号の食い違い）
     if (S.pos>=S.n){ finish(); return; }
     var c=cur(); if (!c){ $('qText').textContent='読み込み中…'; if (S.pos<S.loadedEnd || S.pos<(S.firstLoaded||0)) loadAt(S.pos); else prefetch(); return; }
     if (c.missing){ toast('シートから消えた・動いた問題を飛ばしました'); S.pos++; render(); return; }
@@ -1962,9 +1963,9 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
     if (b.hasAttribute('data-go')){ var x=a[Number(b.getAttribute('data-go'))]; $('gqSheet').classList.add('hidden');
       // v2.24：同じ学習の中の問題なら、その場所へ移る（再開・受け渡しのあとで、前の問題がまだ読み込まれていなくても）。1/1 の別の練習にしない
       if (S.sess && !S.local && x.sid && S.sess.sid===x.sid && !$('quiz').classList.contains('hidden') && x.pos>=0 && x.pos<S.n && (!S.cards[x.pos] || sameRefC(S.cards[x.pos].ref,x.ref))){
-        var back=S.pos; S.pos=x.pos; render();
-        if (back!==x.pos) banner('📌 '+(x.pos+1)+'問目を開いています。<div class="qmenu"><button class="small" id="gqBack" data-nobusy>▶ '+(back+1)+'問目（解いていた所）に戻る</button></div>');
-        if ($('gqBack')) $('gqBack').onclick=function(){ banner(''); S.pos=back; render(); };
+        var back=S.pos; S.pos=x.pos; S.gqJump=null; render();
+        if (back!==x.pos){ S.gqJump={pos:x.pos}; banner('📌 '+(x.pos+1)+'問目を開いています。<div class="qmenu"><button class="small" id="gqBack" data-nobusy>▶ '+(back+1)+'問目（解いていた所）に戻る</button></div>');
+        if ($('gqBack')) $('gqBack').onclick=function(){ banner(''); S.gqJump=null; S.pos=back; render(); }; }
         return; }
       openOne(x.ref,'Geminiの答えを貼る問題'); } });
   // v2.21：1問だけ開いたときは、解き終わったら元の学習（中断せずに）へ自動で戻る
@@ -2019,7 +2020,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
   myDev();
 
   // ---------- 版の番号・マイク対応版をスマホに保存（v2.16） ----------
-  var APP_VER='2.27';
+  var APP_VER='2.28';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
