@@ -515,7 +515,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
 </div>
 <!-- v2.20 Geminiの答え待ち -->
 <div id="gqSheet" class="psheet hidden"><div class="row"><b>Geminiの答え待ち</b><button class="small ghost" id="gqClose" data-nobusy>閉じる</button></div>
-  <div class="muted">Geminiで答えが出たら、答えをコピーしてから「📋 答えを貼って保存」。【記憶のフレーズ】【要点まとめ】だけを、その問題の学習メモに追記します。画像は、画像をコピーしてからもう一度📋で、その問題のメモ画像に付きます（今どの問題を解いていても大丈夫）。<b>保存が済んだ問題は「閉じる」で自動的に消えます。</b></div>
+  <div class="muted">Geminiで答えが出たら、答えをコピーしてから「📋 答えを貼って保存」。【記憶のフレーズ】【要点まとめ】だけを、その問題の学習メモのいちばん上に入れます（前からあるメモとの間は3行あけます）。画像は、画像をコピーしてからもう一度📋で、その問題のメモ画像に付きます（今どの問題を解いていても大丈夫）。<b>保存が済んだ問題は「閉じる」で自動的に消えます。</b></div>
   <div id="gqList"></div></div>
 <!-- v2.20 端末の受け渡し -->
 <div id="hoSheet" class="psheet hidden"><div class="row"><b>📲 もう一方の端末と受け渡す</b><button class="small ghost" id="hoClose" data-nobusy>閉じる</button></div>
@@ -1914,13 +1914,15 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
       '<div class="gqm hidden" id="gqm'+i+'"><textarea placeholder="ここを長押しして、Geminiの答えを貼り付け"></textarea><button class="small" data-gs="'+i+'" data-nobusy>この問題の学習メモに保存</button></div></div>'; }).join('')
       :'<div class="muted">待っている答えはありません</div>'; }
   function gqConv(t){ t=pickGemini(t)||(/^\s*\|.*\|\s*$/m.test(t)?mdTables(t):t); return cleanTex(t); }
+  // v2.23：Geminiの答えはメモのいちばん上に入れ、前からあるメモとの間を3行あける（本人の希望）
+  function gqPre(old, add){ old=String(old||''); return old.trim()?add.replace(/\s+$/,'')+'\n\n\n\n'+old.replace(/^\n+/,''):add; }
   function gqSave(i, text){ var a=gqGet(), x=a[i]; if(!x||!text.trim()) return; var add=gqConv(text);
     var local=null; Object.keys(S.cards||{}).forEach(function(k){ var c=S.cards[k]; if (c && sameRefC(c.ref,x.ref)) local=c; });
     var done=function(c){ var b=gqGet(); var y=b.filter(function(z){ return sameRefC(z.ref,x.ref); })[0]; if (y){ y.done=1; y.txt=1; gqSet(b); } gqRender(); toast('「'+x.q.slice(0,15)+'…」の学習メモに保存しました（記憶のフレーズ・要点まとめだけ）'); };
-    if (local && cur()===local){ var m=$('memo'); m.value=(m.value?m.value+'\n':'')+add; m.dispatchEvent(new Event('input')); $('memoBtn').click(); done(local); return; }
+    if (local && cur()===local){ var m=$('memo'); m.value=gqPre(m.value,add); m.scrollTop=0; m.dispatchEvent(new Event('input')); $('memoBtn').click(); done(local); return; }
     var p=local?Promise.resolve([local]):api('getCardsByRefs',[x.ref]);
-    p.then(function(cs){ var c=cs&&cs[0]; if(!c) throw new Error('問題が見つかりません'); var memo=(c.memo?c.memo+'\n':'')+add;
-      return api('saveMemo',x.ref,memo,String(c.memo||'')).then(function(r){ if (r&&r.conflict){ memo=r.server+'\n'+add; return api('saveMemo',x.ref,memo); } }).then(function(){ c.memo=memo; c._memo0=memo; if (local) local.memo=memo; done(c); }); })
+    p.then(function(cs){ var c=cs&&cs[0]; if(!c) throw new Error('問題が見つかりません'); var memo=gqPre(c.memo,add);
+      return api('saveMemo',x.ref,memo,String(c.memo||'')).then(function(r){ if (r&&r.conflict){ memo=gqPre(r.server,add); return api('saveMemo',x.ref,memo); } }).then(function(){ c.memo=memo; c._memo0=memo; if (local) local.memo=memo; done(c); }); })
       .catch(function(e){ banner('保存できませんでした：'+esc(errMsg(e))); }); }
   // v2.20：コピーした画像も、その問題の学習メモの画像に付ける
   function gqImg(i, blob){ var x=gqGet()[i]; if(!x) return Promise.resolve();
@@ -2001,7 +2003,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
   myDev();
 
   // ---------- 版の番号・マイク対応版をスマホに保存（v2.16） ----------
-  var APP_VER='2.22';
+  var APP_VER='2.23';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
