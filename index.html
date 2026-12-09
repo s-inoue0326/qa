@@ -268,6 +268,21 @@ details.subj summary .top{display:flex;justify-content:space-between;font-weight
 .msg{font-size:14px;margin-top:6px}
 .goalrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+/* v2.20：手書きメモ・Gemini待ち・端末の受け渡し */
+.hw{position:fixed;inset:0;z-index:60;background:var(--bg,#fff);display:flex;flex-direction:column}
+.hw .hwbar{flex:0 0 auto;background:var(--card);display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px;border-bottom:1px solid var(--line)}
+.hw .hwbar button{background:var(--line);color:var(--ink);width:auto;flex:0 0 auto;padding:6px 10px;font-size:14px;border-radius:10px;margin:0}
+.hw .hwbar #hwSave{background:var(--accent);color:#fff;font-weight:700}
+.hw .hwbar button.on{outline:2px solid var(--accent)}
+.hw .hwbar .pc{width:30px;height:30px;border-radius:50%;padding:0!important;border:2px solid #fff}
+.hwarea{position:relative;flex:1 1 auto;min-height:0;overflow:hidden;touch-action:none}
+.hwarea canvas{position:absolute;left:0;top:0;touch-action:none}
+.psheet{position:fixed;left:0;right:0;bottom:0;z-index:55;max-height:80vh;overflow:auto;background:var(--card);border-top:1px solid var(--line);border-radius:16px 16px 0 0;padding:14px;box-shadow:0 -6px 24px rgba(0,0,0,.2)}
+.mbtns{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}
+.psheet .gqi{border-bottom:1px solid var(--line);padding:8px 0}
+.psheet .gqi .t{font-weight:600}
+.psheet .btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.psheet textarea{width:100%;min-height:80px;margin:6px 0}
 </style>
 </head>
 <body>
@@ -276,6 +291,8 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
     <span class="sp"></span>
     <button id="ttBtn" class="ttbtn hidden" data-nobusy title="学習時間とタイマー"><i class="disc" id="ttDisc" style="width:18px;height:18px"></i><span id="ttTxt"></span></button>
     <button id="hfBtn" class="micbtn hidden" data-nobusy title="ハンズフリー（問題を読み上げ、声で判定）">🎧</button>
+    <button id="gqBtn" class="micbtn hidden" data-nobusy title="Geminiの答え待ち（答えが出たら、その問題の学習メモに貼る）">💬</button>
+    <button id="hoBtn" class="micbtn" data-nobusy title="もう一方の端末（iPad・Android）と問題を受け渡す">📲</button>
     <button id="micBtn" class="micbtn hidden" data-nobusy title="独り言（声に出して考える）">🎤 独り言</button>
     <span id="status" class="pill">読み込み中…</span>
     <button id="quitBtn" class="ghost hidden">中断</button>
@@ -283,12 +300,13 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
       <span class="tkeys" id="tkeys"><button class="k-a" data-k="reveal" data-nobusy>A.</button><button class="k-ng" data-k="ng" data-nobusy>×</button><button class="k-un" data-k="unsure" data-nobusy>△</button><button class="k-ok" data-k="ok" data-nobusy>○</button></span></div>
   </header>
   <div id="banner" class="banner hidden"></div>
+  <div id="hoBanner" class="banner info hidden"></div>
   <div id="lbox" class="lbox hidden"></div>
 
   <!-- ホーム -->
   <section id="home" class="hidden">
     <div id="resumeBox" class="card resume hidden">
-      <div class="muted">中断中の学習（新しい順・5つまで残ります）</div>
+      <div class="muted">中断中の学習（新しい順・10まで残ります）<span id="resumeStale"></span></div>
       <div id="resumeList"></div>
     </div>
     <div id="finalHint" class="card resume hidden"></div>
@@ -310,7 +328,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
       </div>
       <div class="muted" id="modeNote" style="margin-top:6px"></div>
       <div id="onlyBox" class="hidden"><label class="f">練習する問題</label>
-        <div class="seg" id="onlySeg"><button data-v="" class="on">すべて</button><button data-v="miss">×と△だけ（弱点リスト）</button></div></div>
+        <div class="seg" id="onlySeg"><button data-v="prev" class="on">前回の×△だけ</button><button data-v="">全部</button><button data-v="miss">弱点リストの×△</button></div></div>
       <label class="f" for="subj">科目</label><select id="subj"></select>
       <label class="f" for="ch">章</label><select id="ch"></select>
       <label class="f">順番</label>
@@ -457,7 +475,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
         <textarea id="memo" class="grow" placeholder="例：1.35mは「ベッド幅＋左右の手すき」で覚える"></textarea>
         <div class="mhist"><button id="memoUndo" class="small ghost" data-nobusy disabled>↶ 戻す</button><button id="memoRedo" class="small ghost" data-nobusy disabled>↷ 進む</button></div>
         <div class="mimgs" id="mimgList"></div>
-        <div class="row"><span class="muted" id="memoNote">判定すると、メモも一緒に保存されます</span><span><button id="mimgPaste" class="small" data-nobusy>貼り付け</button> <button id="mimgBtn" class="small" data-nobusy>画像</button> <button id="memoBtn" class="small">メモだけ保存</button></span></div>
+        <div class="row"><span class="muted" id="memoNote">判定すると、メモも一緒に保存されます</span><span class="mbtns"><button id="mimgPaste" class="small" data-nobusy>貼り付け</button> <button id="syncBtn" class="small" data-nobusy title="もう一方の端末で書いたメモ・画像を読み直す">🔄 最新</button> <button id="hwBtn" class="small" data-nobusy>✏️ 手書き</button> <button id="mimgBtn" class="small" data-nobusy>画像</button> <button id="memoBtn" class="small">メモだけ保存</button></span></div>
         <input type="file" id="mimgFile" accept="image/*" multiple class="hidden">
       </div>
       <div class="foot" id="foot"></div>
@@ -478,12 +496,32 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
         <label class="f" for="rChange">次に変えるのは？（任意）</label><textarea id="rChange" style="min-height:44px"></textarea>
       </div>
       <button id="finishBtn" class="primary">保存して終わる</button>
-      <button id="retryBtn" class="second">×と△をもう一度（練習・記録しない）</button>
       <button id="chMissBtn" class="second hidden" data-nobusy></button>
+      <button id="retryBtn" class="second">×と△をもう一度（練習・記録しない）</button>
     </div>
   </section>
 </div>
 <div id="toast" class="toast"></div>
+<!-- v2.20 手書きメモ -->
+<div id="hw" class="hw hidden">
+  <div class="hwbar" id="hwTools">
+    <button class="pc on" data-pc="#111" style="background:#111" data-nobusy title="黒"></button><button class="pc" data-pc="#d22" style="background:#d22" data-nobusy title="赤"></button><button class="pc" data-pc="#16c" style="background:#16c" data-nobusy title="青"></button>
+    <button data-pw="1.4" data-nobusy>細</button><button data-pw="2.2" class="on" data-nobusy>中</button><button data-pw="4" data-nobusy>太</button>
+    <button id="hwErase" data-nobusy>消しゴム</button><button id="hwUndo" data-nobusy>↶</button><button id="hwRedo" data-nobusy>↷</button><button id="hwClear" data-nobusy>全消し</button>
+    <button id="hwAns" data-nobusy>答えも表示</button>
+    <span style="flex:1"></span><button id="hwCancel" class="ghost" data-nobusy>閉じる</button><button id="hwSave" class="primary" data-nobusy>保存</button>
+  </div>
+  <div class="hwarea" id="hwArea"><canvas id="hwBg"></canvas><canvas id="hwInk"></canvas></div>
+</div>
+<!-- v2.20 Geminiの答え待ち -->
+<div id="gqSheet" class="psheet hidden"><div class="row"><b>Geminiの答え待ち</b><button class="small ghost" id="gqClose" data-nobusy>閉じる</button></div>
+  <div class="muted">Geminiで答えが出たら、答えをコピーしてから「📋 答えを貼って保存」。【記憶のフレーズ】【要点まとめ】だけを、その問題の学習メモに追記します。画像は、画像をコピーしてからもう一度📋で、その問題のメモ画像に付きます（今どの問題を解いていても大丈夫）。</div>
+  <div id="gqList"></div></div>
+<!-- v2.20 端末の受け渡し -->
+<div id="hoSheet" class="psheet hidden"><div class="row"><b>📲 もう一方の端末と受け渡す</b><button class="small ghost" id="hoClose" data-nobusy>閉じる</button></div>
+  <div class="muted" id="hoMe"></div>
+  <div style="margin:10px 0"><button id="hoSend" class="primary" data-nobusy>📤 この問題を送る</button><div class="muted" id="hoSendNote"></div></div>
+  <div><button id="hoGet" class="second" data-nobusy>📥 送られた問題を受け取る</button><div class="muted">もう一方の端末で送った問題を、この端末で開きます。QAを開き直したときも自動で知らせます（30分以内）。</div></div></div>
 <div id="swipeFx" class="swipefx"></div>
 <div id="setSheet" class="sheet hidden"></div>
 <div id="ttSheet" class="sheet hidden"></div>
@@ -522,7 +560,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
     if (id!=='quiz' && window.hfLeave) hfLeave(id);
     if (id!=='quiz' && window.talkStop) talkStop(); else if (window.talkUI) talkUI();
     if (window.wakeSet) wakeSet(id==='quiz');
-    $('ttBtn').classList.toggle('hidden', id==='setup'); if (window.studyLeave && id!=='quiz') studyLeave();
+    $('ttBtn').classList.toggle('hidden', id==='setup'); $('hoBtn').classList.toggle('hidden', id==='setup'); if (window.studyLeave && id!=='quiz') studyLeave();
     window.scrollTo(0,0); }
   function toast(t){ var e=$('toast'); e.textContent=t; e.classList.add('show'); clearTimeout(e._t); e._t=setTimeout(function(){ e.classList.remove('show'); },2000); }
   function status(){ var st=$('status');
@@ -553,17 +591,31 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
   // ---------- ホーム ----------
   function load(){
     $('status').className='pill'; $('status').textContent='読み込み中…';
-    if (!S.home){ try{ var ch=JSON.parse(localStorage.getItem('qa_home')||'null'); if (ch){ S.home=ch; S.homeStale=true; renderHome(); if (!S.resuming) show('home'); $('status').textContent='更新中…'; } }catch(e){} }   // 前回のホームをすぐ出し、裏で最新に
+    if (!S.home){ try{ var ch=JSON.parse(localStorage.getItem('qa_home')||'null'); if (ch){ S.home=ch; S.homeStale=true; renderHome(); if (canHome()) show('home'); $('status').textContent='更新中…'; } }catch(e){} }   // 前回のホームをすぐ出し、裏で最新に
     try{ var pc=JSON.parse(localStorage.getItem('qa_pet')||'null'); if (pc && !S.pet) renderPet(pc); }catch(e){}
     var seq=S.pageSeq||0;   // v2.18：読み込み中に「続きから」などで別の画面へ進んだら、読み込みが終わってもホームへ戻さない
     var stay=function(){ return (S.pageSeq||0)!==seq && S.page!=='home'; };
-    return api('getHome').then(function(h){ S.home=h; S.homeStale=false; S.loadedAt=Date.now(); S.loadedDay=todayStr(); S.auth401=false; if(!stay()) banner(''); renderHome(); if(!stay()) show('home'); status(); checkStoredFailed();
+    return api('getHome').then(function(h){ S.home=h; S.homeStale=false; S.loadedAt=Date.now(); S.loadedDay=todayStr(); S.auth401=false; if(!stay()) banner(''); renderHome(); if(canHome()) show('home'); status(); checkStoredFailed();
         try{ localStorage.setItem('qa_home',JSON.stringify(h)); }catch(e){}
-        loadPet(); tryResume(); })
-      .catch(function(e){ $('status').className='pill err'; $('status').textContent='読み込み失敗'; if (stay()) return;
+        loadPet(); tryResume(); hoCheck(h.handoff); })
+      .catch(function(e){ $('status').className='pill err'; $('status').textContent='読み込み失敗'; if (stay()||!canHome()) return;
         if (!IN_GAS && /KEY_NG|正しい返事|形が違/.test(errMsg(e))){ var c=extCfg(); $('extApi').value=c.api||''; $('extKey').value=c.key||''; show('setup'); }
         banner('シートを読み込めませんでした：'+esc(errMsg(e))+' <button class="small" id="rl">再読み込み</button>'); $('rl').onclick=function(){ banner(''); load(); }; });
   }
+  // v2.20：読み込みが終わってもホームに切り替えるのは、ホーム（か最初の画面）にいるときだけ。問題・終了などの画面からは引き戻さない（③）
+  function canHome(){ return !S.page || S.page==='home' || S.page==='setup' || (S.page==='rwait' && !S.resuming); }
+  // v2.20：ホームへはすぐ切り替え、手元の進み具合を一覧に反映してから、保存が済むのを待って最新を読む（①⑤）
+  function patchHomeSess(){ if (!S.home || !S.sess || S.local || S.sess.sid==='local') return;
+    var sid=S.sess.sid, keys=Object.keys(S.answered).map(Number), l=(S.home.sessions||[]).slice(), x=null;
+    l=l.filter(function(y){ if (y.sid===sid){ x=y; return false; } return true; });
+    x=x||{sid:sid, label:S.sess.label, mode:S.sess.mode, n:S.n, started:S.sess.started, i:0};
+    x.i=keys.length?Math.max(x.i||0, Math.max.apply(null,keys)+1):(x.i||0); x.n=S.n; x.updated=new Date().toISOString();
+    if (x.i>0 && x.i<S.n) l.unshift(x);
+    S.home.sessions=l.slice(0,10); S.home.session=S.home.sessions[0]||null;
+    try{ localStorage.setItem('qa_home',JSON.stringify(S.home)); }catch(e){} }
+  function goHome(){ banner(''); clearDraft(); patchHomeSess();
+    if (S.home){ renderHome(); show('home'); $('status').textContent=S.pending?'保存中…':'更新中…'; }
+    var tries=0; (function w(){ if (S.pending && tries++<30){ setTimeout(w,400); return; } load(); })(); }
   function total(mode, subj, ch){ var c=(S.home&&S.home.counts[mode])||{}, n=0;
     Object.keys(c).forEach(function(s){ if(subj && s!==subj) return; Object.keys(c[s]).forEach(function(k){ if(ch && k!==ch) return; n+=c[s][k]; }); }); return n; }
   // 章の名前（問題集「キーワード別問題集」の章立て。分割ファイル一覧_科目別.md と同じ）
@@ -579,7 +631,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
     $('finalHint').classList.toggle('hidden',!(fx.inWindow && fn>0));
     $('finalHint').innerHTML=fx.inWindow?'<b>総復習の時期です</b><div class="muted">試験まで'+fx.daysLeft+'日。卒業した問題 '+fn+'問を、モード「総復習」で1回ずつ解きます。</div>':'';
     var ses=h.sessions||(h.session?[h.session]:[]);
-    $('resumeBox').classList.toggle('hidden',!ses.length);
+    $('resumeBox').classList.toggle('hidden',!ses.length); $('resumeStale').textContent=S.homeStale?'　更新中…':'';
     $('resumeList').innerHTML=ses.map(function(x){
       var lb=String(x.label||'').replace(/^(\S+) (\d+)章$/,function(_,sj,ch){ return sj+' '+chLabel(sj,ch); });
       var up=String(x.updated||x.started||''); var d=up?new Date(up):null;
@@ -590,7 +642,15 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
     renderToday(h.todayCount);
     buildSubj(); refreshStart();
   }
-  function mk(){ return S.mode==='practice' && S.only==='miss' ? 'miss' : S.mode; }   // 練習の「×と△だけ」は弱点リストの数
+  function mk(){ return S.mode==='practice' && (S.only==='miss'||S.only==='prev') ? S.only : S.mode; }   // 科目・章の一覧に使う数（練習の「弱点リストの×△」「前回の×△」はその数）
+  // v2.20：練習の出し方。auto＝その範囲に「前回（最後まで解いた練習）の×△」があればそれ、なければ全部
+  function effOnly(){ if (S.mode!=='practice') return ''; if (S.only==='auto'||S.only==null) return total('prev',$('subj').value,$('ch').value)>0?'prev':''; return S.only; }
+  function effKey(){ var o=effOnly(); return o==='miss'||o==='prev'?o:S.mode; }
+  function prevNote(){ var pi=(S.home&&S.home.prevInfo)||{}, sj=$('subj').value, ch=$('ch').value, x=pi[sj+'|'+ch];
+    if (!sj) return '「前回の×△だけ」は、科目（と章）を選ぶと使えます。';
+    if (!x) return 'この範囲は、最後まで解いた練習がまだありません（まず「全部」で1回）。';
+    var d=String(x.at||'').slice(5).replace(/^0/,'').replace('/0','/');
+    return '前回の練習（'+d+'・'+x.of+'問）で×・△だった '+x.n+'問だけを解きます。'+(x.n?'章を全部解きたいときは「全部」。':'前回は全部○でした。'); }
   function buildSubj(){ var c=S.home.counts[mk()]||{}, sel=$('subj'), keep=sel.value;
     var subs=Object.keys(c).sort();
     sel.innerHTML='<option value="">すべての科目</option>'+subs.map(function(s){ return '<option value="'+esc(s)+'">'+esc(s)+'（'+total(mk(),s)+'）</option>'; }).join('');
@@ -601,11 +661,12 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
     sel.innerHTML='<option value="">'+(sj?'すべての章':'すべての章（章を選ぶときは先に科目を選ぶ）')+'</option>'+chs.map(function(k){ return '<option value="'+esc(k)+'">'+esc(chLabel(sj,k))+'（'+c[sj][k]+'）</option>'; }).join('');
     sel.disabled=!sj; if (chs.indexOf(keep)>=0) sel.value=keep; }
   function refreshStart(){
-    var n=total(mk(),$('subj').value,$('ch').value); if (S.limit && n>S.limit) n=S.limit;
+    var n=total(effKey(),$('subj').value,$('ch').value); if (S.limit && n>S.limit) n=S.limit;
+    var eo=effOnly(); [].forEach.call($('onlySeg').querySelectorAll('button'),function(x){ x.classList.toggle('on',x.dataset.v===eo); if (x.dataset.v==='prev') x.textContent='前回の×△だけ'+(total('prev',$('subj').value,$('ch').value)?'（'+total('prev',$('subj').value,$('ch').value)+'）':''); });
     $('onlyBox').classList.toggle('hidden',S.mode!=='practice');
     $('startBtn').textContent='始める（'+n+'問）'; $('startBtn').disabled=n===0;
     $('modeNote').textContent={first:'問題バンクのまだ解いていない問題。初回○は14日後に復習、△・×は弱点リストへ入ります。',
-      review:'問題バンクと弱点リストで、今日が復習日（または過ぎた）の問題。',practice:S.only==='miss'?'弱点リストの、まだ卒業していない問題（これまでに×・△だった問題）を、日をまたいで章ごとまとめて解きます。記録は変えません。':'好きな範囲を解きます。記録は変えません（学習メモは保存できます）。',
+      review:'問題バンクと弱点リストで、今日が復習日（または過ぎた）の問題。',practice:eo==='prev'?prevNote():eo==='miss'?'弱点リストの、まだ卒業していない問題（これまでに×・△だった問題）を、日をまたいで章ごとまとめて解きます。記録は変えません。':'好きな範囲を全部解きます。記録は変えません（学習メモは保存できます）。最後まで解くと、次の練習では「前回の×△だけ」が選ばれます。',
       final:finalNote()}[S.mode];
   }
   function finalNote(){ var x=(S.home&&S.home.exam)||{};
@@ -615,11 +676,12 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
   function seg(id,key,cast,after){ $(id).addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return;
     [].forEach.call($(id).querySelectorAll('button'),function(x){ x.classList.toggle('on',x===b); });
     S[key]=cast?cast(b.dataset.v):b.dataset.v; if(after) after(); refreshStart(); }); }
-  seg('modeSeg','mode',null,function(){ buildSubj(); setOrder(S.mode==='review'||S.mode==='final'?'gap':'sheet'); });
+  seg('modeSeg','mode',null,function(){ S.only='auto'; buildSubj(); setOrder(S.mode==='review'||S.mode==='final'?'gap':'sheet'); });
   function setOrder(v){ S.order=v; [].forEach.call($('orderSeg').querySelectorAll('button'),function(x){ x.classList.toggle('on',x.dataset.v===v); }); }
   seg('orderSeg','order'); seg('limitSeg','limit',Number); seg('onlySeg','only',null,function(){ buildSubj(); });
-  $('subj').onchange=function(){ $('ch').value=''; buildCh(); refreshStart(); };
-  $('ch').onchange=refreshStart;
+  S.only='auto';
+  $('subj').onchange=function(){ if (S.only==='prev') S.only='auto'; $('ch').value=''; buildCh(); refreshStart(); };
+  $('ch').onchange=function(){ if (S.only==='prev') S.only='auto'; refreshStart(); };
   $('reloadBtn').onclick=function(){ banner(''); load(); };
   $('importBtn').onclick=function(){ $('importBtn').disabled=true; toast('取り込み中…');
     api('importInbox').then(function(r){ $('importBtn').disabled=false;
@@ -630,7 +692,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
 
   $('startBtn').onclick=function(){
     $('preLabel').textContent=({first:'初回',review:'復習',practice:'練習',final:'総復習'}[S.mode])+'　'+($('subj').value||'すべての科目')+($('ch').value?' '+chLabel($('subj').value,$('ch').value):'');
-    var nq=total(mk(),$('subj').value,$('ch').value); if (S.limit && nq>S.limit) nq=S.limit;
+    var nq=total(effKey(),$('subj').value,$('ch').value); if (S.limit && nq>S.limit) nq=S.limit;
     $('predictLabel').textContent='予測正答数（全'+nq+'問のうち・解く前・任意）';
     $('predict').placeholder='例：'+Math.round(nq*0.6)+'（0〜'+nq+'）'; $('predict').max=nq;
     $('predict').value=''; $('startMemo').value='';
@@ -639,7 +701,8 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
   $('goBtn').onclick=go;
   function go(){
     $('goBtn').disabled=true; $('startBtn').disabled=true; $('goBtn').textContent='準備中…';
-    api('startSession',{mode:S.mode,miss:S.mode==='practice'&&S.only==='miss',label:S.mode==='practice'&&S.only==='miss'?'×と△だけ '+($('subj').value||'すべての科目')+($('ch').value?' '+$('ch').value+'章':''):'',subj:$('subj').value,ch:$('ch').value,order:S.order,limit:S.limit,predict:$('predict').value,startMemo:$('startMemo').value})
+    var eo=effOnly(), rng=($('subj').value||'すべての科目')+($('ch').value?' '+$('ch').value+'章':'');
+    api('startSession',{mode:S.mode,miss:eo==='miss',prev:eo==='prev',label:eo==='miss'?'×と△だけ '+rng:eo==='prev'?'前回の×△ '+rng:'',subj:$('subj').value,ch:$('ch').value,order:S.order,limit:S.limit,predict:$('predict').value,startMemo:$('startMemo').value})
       .then(function(r){ $('goBtn').disabled=false; $('goBtn').textContent='始める'; begin(r.session, 0, r.cards); })
       .catch(function(e){ $('goBtn').disabled=false; $('goBtn').textContent='始める'; refreshStart(); show('home'); banner('始められませんでした：'+esc(errMsg(e))); }); }
   $('resumeList').addEventListener('click',function(e){
@@ -650,7 +713,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
       if(!confirm('本当に削除しますか？\n「'+(d.getAttribute('data-label')||'この中断中の学習')+'」を一覧から消します（それまでの回答の記録は消えません）')) return; d.classList.add('busy'); d.textContent='削除中…';
       api('deleteSession',d.getAttribute('data-del')).then(function(){ toast('削除しました'); load(); }).catch(function(e){ d.classList.remove('busy'); d.textContent='削除'; banner(esc(errMsg(e))); }); return; }
     var b=e.target.closest('[data-sid]'); if(!b) return; b.classList.add('busy'); b.textContent='読み込み中…';
-    api('resumeSession',b.getAttribute('data-sid')).then(function(r){ b.classList.remove('busy'); b.textContent='続きから'; if(!r){ toast('この学習は終わっています'); load(); return; } begin(r.session, r.from, r.cards); })
+    api('resumeSession',b.getAttribute('data-sid')).then(function(r){ b.classList.remove('busy'); b.textContent='続きから'; if(!r){ toast('この学習は終わっています'); goHome(); return; } begin(r.session, r.from, r.cards); })
       .catch(function(e){ b.classList.remove('busy'); b.textContent='続きから'; banner(esc(errMsg(e))); }); });
   // ---------- 今日解いた問題（科目×モード） ----------
   var TMODES=['新規','復習','総復習','紙'], SUBJS=['計画','環境設備','法規','構造','施工'];
@@ -836,7 +899,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
 
   function send(job){
     S.pending++; status();
-    var p = job.type==='grade' ? api('answer',S.sess.sid,job.idx,job.card.ref,job.payload) : api('saveMemo',job.card.ref,job.memo);
+    var p = job.type==='grade' ? api('answer',S.sess.sid,job.idx,job.card.ref,job.payload) : api('saveMemo',job.card.ref,job.memo,job.force?undefined:String(job.card.memo||''));
     return p.then(function(r){ S.pending--; S.writes++;
       if (job.type==='grade' && r && r.dup){   // 別のタブ・古い画面ですでに記録していた
         if (S.answered[job.idx]){ S.answered[job.idx].judge=r.judge; S.answered[job.idx].pending=false; }
@@ -845,6 +908,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
       if (job.type==='grade'){ var c=job.card; c.streak=r.streak; c.lastAt=r.lastAt; c.lastJudge=r.judge; c.next=r.next;
         if (c.first){ c.first=false; } if (S.answered[job.idx]){ S.answered[job.idx].judge=r.judge; S.answered[job.idx].pending=false; }
         if (typeof job.payload.memo==='string') c.memo=job.payload.memo; }
+      else if (r && r.conflict){ status(); memoConflict(job.card, job.memo, r.server); return null; }   // v2.20：もう一方の端末で先に変わっていた
       else job.card.memo=job.memo;   // v2.3：メモだけ保存の後に画面側でエラーになっていたのを修正
       status(); return r; })
     .catch(function(e){ S.pending--; S.failed.push({job:job,msg:errMsg(e)}); keepFailed(); status(); showFailed(); }); }
@@ -899,12 +963,13 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
     $('setSheet').innerHTML='<div class="big">'+S.setN+'問クリア</div>'+
       '<div class="muted" style="margin-top:4px">今日 '+(t.total||0)+'問'+(S.combo>=2?'・○ '+S.combo+'問連続':'')+'・'+(ch!==null?'あと'+ch+'問で'+esc(S.chInfo.name)+'クリア':'この回 あと'+left+'問')+'</div>'+
       '<div class="btns"><button class="primary" id="setGo" data-nobusy>あと5問いく</button>'+
-      (missScope()?'<button class="second" id="setMiss">この'+(missScope().ch?'章':'科目')+'の×と△をすべて（前の日の分も）</button>':'<button class="second" id="setMiss">ここまでの×と△をもう一度</button>')+
+      (missScope()?'<button class="second" id="setMiss">'+chWord(missScope())+'内すべての×△（前の日の分も）</button>':'')+'<button class="second" id="setMissDay">今日この回の×△だけ</button>'+
       '<button class="second" id="setHome" data-nobusy>ここで中断（ホームへ）</button></div>'+
       '<div style="text-align:right;margin-top:8px"><button class="ghost" id="setOff" data-nobusy style="font-size:12px">この区切りと当たりを出さない</button></div>';
     $('setSheet').classList.remove('hidden'); $('luck').classList.add('top'); if(!S.local && S.sess.mode!=='practice') setTimeout(function(){ if(!S.pending) loadPet(); },1500);
     $('setGo').onclick=function(){ $('setSheet').classList.add('hidden'); };
-    $('setMiss').onclick=function(){ $('setSheet').classList.add('hidden'); var sc=missScope(), tries=0; if (!sc){ quitMiss(); return; }   // v2.18：章（科目）が決まっていれば、その章の×と△をすべて
+    $('setMissDay').onclick=function(){ $('setSheet').classList.add('hidden'); quitMiss(); };
+    if ($('setMiss')) $('setMiss').onclick=function(){ $('setSheet').classList.add('hidden'); var sc=missScope(), tries=0; if (!sc){ quitMiss(); return; }   // v2.18：章（科目）が決まっていれば、その章の×と△をすべて
       (function ask(){ if (S.pending && tries++<20){ setTimeout(ask,500); return; } startChMiss(sc); })(); };
     $('setHome').onclick=function(){ $('setSheet').classList.add('hidden'); quitHome(); };
     $('setOff').onclick=function(){ try{ localStorage.setItem('qa_fun','0'); }catch(e){} $('setSheet').classList.add('hidden'); toast('区切りと当たりを止めました（進み具合の「目標」で戻せます）'); }; }
@@ -1109,15 +1174,19 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
       .catch(function(e){ if ($('redoBtn')) $('redoBtn').disabled=false; banner('取り消せませんでした：'+esc(errMsg(e))); }); }
   $('quitBtn').onclick=function(){
     var c=cur(); if(c && !c.missing && S.view==='ask' && $('memo').value!==c._memo0) send({type:'memo',card:c,memo:$('memo').value});
-    if (S.local){ load(); return; }
+    if (S.local){ goHome(); return; }
     var n=Object.keys(S.answered).filter(function(k){ return S.answered[k].judge!=='○'; }).length;
+    var sc0=missScope();
     banner('<b>ここで中断しますか？</b>（続きはホームの「中断中の学習」から）<div class="qmenu">'+
-      (missScope()?'<button class="small" id="qmCh">中断して、この'+(missScope().ch?'章':'科目')+'の×と△をすべて（前の日の分も）</button>':'<button class="small" id="qmMiss">中断して、ここまでの×と△をもう一度'+(n?'（'+n+'問）':'')+'</button>')+
-      '<button class="small" id="qmHome">中断してホームへ</button><button class="small" id="qmCancel" data-nobusy>続ける</button></div>');
+      (sc0?'<button class="small" id="qmCh">中断して '+chWord(sc0)+'内すべての×△（前の日の分も）</button>':'')+
+      '<button class="small" id="qmMiss">中断して 今日この回の×△だけ'+(n?'（'+n+'問）':'')+'</button>'+
+      '<button class="small" id="qmHome" data-nobusy>中断してホームへ</button><button class="small" id="qmCancel" data-nobusy>続ける</button></div>');
     if ($('qmCh')) $('qmCh').onclick=function(){ var sc=missScope(), tries=0; (function ask(){ if (S.pending && tries++<20){ setTimeout(ask,500); return; } startChMiss(sc); })(); };
     $('qmCancel').onclick=function(){ banner(''); };
     $('qmHome').onclick=quitHome; if ($('qmMiss')) $('qmMiss').onclick=quitMiss; };
-  function quitHome(){ banner(''); clearDraft(); load(); }
+  // v2.20：×△のやり直しは2種類。違いが一目で分かる言い方にそろえる（④）
+  function chWord(sc){ return sc.ch?'章':'科目'; }
+  function quitHome(){ goHome(); }
   function quitMiss(){ var sid=S.sess.sid, label='×と△をもう一度（'+String(S.sess.label||'')+'・途中まで）', tries=0;
     (function ask(){ if (S.pending && tries++<20){ setTimeout(ask,500); return; }
       api('getMissed',sid).then(function(cs){ if(!cs.length){ banner(''); toast('ここまでの×・△はありません'); return null; }
@@ -1137,12 +1206,11 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
       ('○は'+correct+'問'+(pred?'（予測 '+pred+'問）':'')+'。△・×・×★は弱点リストに入り、翌日から復習します。');
     $('reflBox').classList.toggle('hidden', !!S.local);
     $('finishBtn').textContent=S.local?'ホームへ':'保存して終わる';
-    var setMissed=function(missed){ S.missed=missed; $('retryBtn').classList.toggle('hidden', !missed.length); $('retryBtn').disabled=false;
-      $('retryBtn').textContent='×と△をもう一度（'+missed.length+'問・練習）'; };
+    var sc=missScope(); var setMissed=function(missed){ S.missed=missed; $('retryBtn').classList.toggle('hidden', !missed.length); $('retryBtn').disabled=false;
+      $('retryBtn').textContent=(sc?'🗓 今日この回の×△だけ（':'×と△をもう一度（')+missed.length+'問・練習）'; };
     var localMissed=Object.keys(S.answered).filter(function(k){ return S.answered[k].judge!=='○'; }).map(function(k){ return S.cards[k]; }).filter(Boolean);
-    var sc=missScope();   // v2.18：章（科目）が決まっていれば「この回の×と△」は出さず、その章の×と△をすべて（前の日の分も）
-    if (sc){ S.missed=[]; $('retryBtn').classList.add('hidden'); }
-    else if (S.local) setMissed(localMissed);
+    // v2.20：章（科目）が決まっていれば「章内すべての×△」と「今日この回の×△だけ」の両方を出す
+    if (S.local) setMissed(localMissed);
     else {   // 中断・再開しても全部入るように、回答ログから集める（保存中の分を待ってから）
       $('retryBtn').classList.remove('hidden'); $('retryBtn').disabled=true; $('retryBtn').textContent='×と△を集めています…';
       var sid=S.sess.sid, tries=0;
@@ -1150,10 +1218,10 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
         api('getMissed',sid).then(function(cs){ setMissed(cs.length||!localMissed.length?cs:localMissed); }).catch(function(){ setMissed(localMissed); }); })(); }
     ['rFit','rUnknown','rChange'].forEach(function(id){ $(id).value=''; });
     $('chMissBtn').classList.toggle('hidden',!sc);
-    if (sc) $('chMissBtn').textContent='この'+(sc.ch?'章':'科目')+'の×と△をすべてやり直す（'+sc.subj+(sc.ch?' '+chLabel(sc.subj,sc.ch):'')+'・前の日の分も・練習）';
+    if (sc) $('chMissBtn').innerHTML='📚 '+chWord(sc)+'内すべての×△をやり直す<div style="font-size:12px;font-weight:400">'+esc(sc.subj+(sc.ch?' '+chLabel(sc.subj,sc.ch):''))+'・前の日の分も含めて、弱点リストに残っている×△全部・練習</div>';
     show('done'); if(!S.local && S.sess.mode!=='practice') setTimeout(function(){ loadPet(); },2500); }
   // 「×と△をもう一度」はこの回の分だけ。章（科目）の×と△を、日をまたいで全部解くとき用（弱点リストの卒業していない問題）
-  function missScope(){ if(!S.sess) return null; var m=/^(?:×と△だけ )?(\S+) (\d+)章$/.exec(String(S.sess.label||'')); if (m) return {subj:m[1],ch:m[2]};
+  function missScope(){ if(!S.sess) return null; var m=/^(?:×と△だけ |前回の×△ )?(\S+) (\d+)章$/.exec(String(S.sess.label||'')); if (m) return {subj:m[1],ch:m[2]};
     var subs={}, chs={}; Object.keys(S.cards).forEach(function(k){ var c=S.cards[k]; if(c&&!c.missing&&c.subj){ subs[c.subj]=1; chs[c.subj+'|'+c.ch]=1; } });
     var sk=Object.keys(subs); if (sk.length!==1) return null; var ck=Object.keys(chs); return {subj:sk[0], ch:ck.length===1?ck[0].split('|')[1]:''}; }
   function startChMiss(sc, before){
@@ -1166,7 +1234,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
     startChMiss(sc, done); };
   function tallyLocal(){ var t={'○':0,'△':0,'×':0,'×★':0}; Object.keys(S.answered).forEach(function(k){ if(S.answered[k].srv) return; var j=S.answered[k].judge; t[j]=(t[j]||0)+1; }); return t; }
   $('finishBtn').onclick=function(){
-    if (S.local){ load(); return; }
+    if (S.local){ goHome(); return; }
     $('finishBtn').disabled=true;
     api('finishSession',S.sess.sid,{fit:$('rFit').value,unknown:$('rUnknown').value,change:$('rChange').value})
       .then(function(){ $('finishBtn').disabled=false; clearDraft(); toast('保存しました'); openProg(); })
@@ -1281,7 +1349,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
   document.addEventListener('change',function(e){ if (e.target && e.target.id==='gSwipe'){ try{ localStorage.setItem('qa_swipe',e.target.checked?'1':'0'); }catch(x){} toast(e.target.checked?'スワイプで判定します':'スワイプの判定を止めました（ボタンだけ）'); } });
   document.addEventListener('change',function(e){ if (e.target && e.target.id==='gFun'){ try{ localStorage.setItem('qa_fun',e.target.checked?'1':'0'); }catch(x){} toast(e.target.checked?'区切りと当たりを出します':'区切りと当たりを止めました'); } });
   $('progBtn').onclick=function(){ banner(''); openProg(); };
-  $('progHome').onclick=function(){ load(); };
+  $('progHome').onclick=function(){ goHome(); };
 
   // パソコン用：スペースで答え、1・2・3で判定
   document.addEventListener('keydown',function(e){
@@ -1504,7 +1572,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
       .catch(function(){ $('pRecent').textContent=''; }); }
   $('paperBtn').onclick=function(){ banner(''); pLoad(); PW.reset(true); P={judge:'',cause:''}; setChips('pCause',''); [].forEach.call($('pJudge').querySelectorAll('button'),function(x){ x.classList.remove('on'); });
     $('pNo').value=''; $('pMin').value=''; $('pMemo').value=''; $('pDate').value=todayStr().replace(/\//g,'-'); $('pDate').max=$('pDate').value; show('paper'); pRecent(); };
-  $('pHome').onclick=function(){ load(); };
+  $('pHome').onclick=function(){ goHome(); };
   $('pJudge').addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; P.judge=b.dataset.v;
     [].forEach.call($('pJudge').querySelectorAll('button'),function(x){ x.classList.toggle('on',x===b); }); });
   $('pCause').addEventListener('click',function(e){ var b=e.target.closest('.chip'); if(!b) return; P.cause=(P.cause===b.dataset.v)?'':b.dataset.v; setChips('pCause',P.cause); });
@@ -1548,7 +1616,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
     document.body.removeChild(ta); try{ window.getSelection().removeAllRanges(); }catch(e){}
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function(){},function(){});   // 使える端末では念のためこちらでも
     return ok; }
-  function askGemini(prompt){
+  function askGemini(prompt){ if (!$('quiz').classList.contains('hidden')){ gqAdd(cur()); setTimeout(function(){ toast('Geminiに送りました。待たずに次へ進めます（答えは右上の💬から貼れます）'); },2200); }
     if (copyText(prompt)){ window.open('https://gemini.google.com/app','_blank','noopener'); toast('コピーしました。Geminiに貼り付けて送信'); return; }
     var go=function(){ window.open('https://gemini.google.com/app','_blank','noopener'); toast('コピーしました。Geminiに貼り付けて送信'); };
     var fail=function(){ $('gText').value=prompt; $('gText').select(); toast('自動でコピーできませんでした。入力欄の文をコピーしてください'); };
@@ -1618,7 +1686,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
     var sid=S.resumeSid; if (!sid) return;
     S.resuming=true; show('rwait');
     api('resumeSession',sid).then(function(r){ S.resuming=false;
-      if(!r){ S.resumeSid=null; toast('この学習は終わっています'); show('home'); return; }
+      if(!r){ S.resumeSid=null; toast('この学習は終わっています'); goHome(); return; }
       S.resumeSid=null; begin(r.session, r.from, r.cards); })
     .catch(function(e){ S.resuming=false;
       if (!n){ setTimeout(function(){ tryResume(1); },1500); return; }
@@ -1734,8 +1802,190 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
   $('paper').addEventListener('click',function(e){ var b=e.target.closest('[data-step]'); if(!b) return; var el=$(b.getAttribute('data-step')), v=Number(el.value.replace(/[^\d]/g,''))||0;
     el.value=String(Math.max(1, v+Number(b.getAttribute('data-d')))); if (el.id==='pPage') pKeep(); });
 
+  // ======================================================================
+  // v2.20 ⑥ 手書きメモ（iPad＋Apple Pencil）：問題文の上に直接書き、画像として学習メモに付ける
+  // ======================================================================
+  var HW={on:false, strokes:[], cur:null, color:'#111', w:2.2, erase:false, pen:false, card:null, ans:false};
+  function hwWrap(g, text, x, y, maxW, lh){ var lines=String(text||'').split('\n'), yy=y;
+    lines.forEach(function(L){ var line=''; for (var i=0;i<L.length;i++){ var t=line+L[i]; if (g.measureText(t).width>maxW && line){ g.fillText(line,x,yy); yy+=lh; line=L[i]; } else line=t; }
+      g.fillText(line,x,yy); yy+=lh; }); return yy; }
+  function hwSize(){ var cv=$('hwBg'), box=$('hwArea'), dpr=Math.min(2,window.devicePixelRatio||1);
+    var w=box.clientWidth, h=box.clientHeight; [$('hwBg'),$('hwInk')].forEach(function(c){ c.width=Math.round(w*dpr); c.height=Math.round(h*dpr); c.style.width=w+'px'; c.style.height=h+'px'; });
+    HW.dpr=dpr; HW.W=w; HW.H=h; }
+  function hwDrawBg(){ var c=HW.card, cv=$('hwBg'), g=cv.getContext('2d'), d=HW.dpr; g.setTransform(d,0,0,d,0,0);
+    g.fillStyle='#fff'; g.fillRect(0,0,HW.W,HW.H);
+    g.fillStyle='#888'; g.font='12px sans-serif';
+    var y=hwWrap(g,[c.subj,c.ch?chLabel(c.subj,c.ch):'',[c.year,c.no,c.opt&&c.opt!=='0'?c.opt:''].filter(Boolean).join('-')].filter(Boolean).join('　'),14,22,HW.W-28,16);
+    g.fillStyle='#111'; g.font='17px sans-serif'; y=hwWrap(g,c.q,14,y+10,HW.W-28,26);
+    var im=c.img&&S.imgCache[c.img];
+    var after=function(y2){ if (HW.ans){ g.fillStyle='#0a6'; g.font='15px sans-serif'; y2=hwWrap(g,'答え：'+c.a,14,y2+12,HW.W-28,22); }
+      g.strokeStyle='#ddd'; g.setLineDash([4,4]); g.beginPath(); g.moveTo(10,y2+6); g.lineTo(HW.W-10,y2+6); g.stroke(); g.setLineDash([]); HW.top=y2; };
+    if (im){ var img=new Image(); img.onload=function(){ var k=Math.min(1,(HW.W-28)/img.width,(HW.H*0.45)/img.height); g.drawImage(img,14,y+4,img.width*k,img.height*k); after(y+8+img.height*k); }; img.onerror=function(){ after(y); }; img.src=im; }
+    else after(y); }
+  function hwInk(){ var cv=$('hwInk'), g=cv.getContext('2d'), d=HW.dpr; g.setTransform(d,0,0,d,0,0); g.clearRect(0,0,HW.W,HW.H);
+    HW.strokes.forEach(function(s){ hwStroke(g,s); }); if (HW.cur) hwStroke(g,HW.cur); }
+  function hwStroke(g,s){ var p=s.pts; if(!p.length) return; g.lineCap='round'; g.lineJoin='round';
+    g.globalCompositeOperation=s.erase?'destination-out':'source-over'; g.strokeStyle=s.color;
+    if (p.length===1){ g.beginPath(); g.fillStyle=s.color; g.arc(p[0][0],p[0][1],s.w*(s.erase?4:1)/2,0,7); g.fill(); g.globalCompositeOperation='source-over'; return; }
+    for (var i=1;i<p.length;i++){ var a=p[i-1], b=p[i]; g.lineWidth=s.erase?s.w*8:s.w*(0.5+(b[2]||0.5)); g.beginPath(); g.moveTo(a[0],a[1]); g.lineTo(b[0],b[1]); g.stroke(); }
+    g.globalCompositeOperation='source-over'; }
+  function hwPos(e){ var r=$('hwInk').getBoundingClientRect(); return [e.clientX-r.left, e.clientY-r.top, e.pointerType==='pen'?(e.pressure||0.5):0.5]; }
+  (function(){ var ink=$('hwInk');
+    ink.addEventListener('pointerdown',function(e){ if (e.pointerType==='pen') HW.pen=true; else if (HW.pen && e.pointerType==='touch') return;   // ペンを使い始めたら、手のひら・指では書かない
+      e.preventDefault(); try{ ink.setPointerCapture(e.pointerId); }catch(x){} HW.cur={color:HW.color, w:HW.w, erase:HW.erase, pts:[hwPos(e)], id:e.pointerId}; hwInk(); });
+    ink.addEventListener('pointermove',function(e){ if(!HW.cur||HW.cur.id!==e.pointerId) return; e.preventDefault();
+      var ev=e.getCoalescedEvents?e.getCoalescedEvents():[e]; (ev.length?ev:[e]).forEach(function(x){ HW.cur.pts.push(hwPos(x)); }); hwInk(); });
+    var up=function(e){ if(!HW.cur||HW.cur.id!==e.pointerId) return; HW.strokes.push(HW.cur); HW.cur=null; HW.redo=[]; hwInk(); hwBtns(); };
+    ink.addEventListener('pointerup',up); ink.addEventListener('pointercancel',up);
+    ink.addEventListener('touchmove',function(e){ if (HW.on) e.preventDefault(); },{passive:false}); })();
+  function hwBtns(){ $('hwUndo').disabled=!HW.strokes.length; $('hwRedo').disabled=!(HW.redo&&HW.redo.length);
+    [].forEach.call($('hwTools').querySelectorAll('[data-pc]'),function(b){ b.classList.toggle('on', !HW.erase && b.getAttribute('data-pc')===HW.color); });
+    $('hwErase').classList.toggle('on',HW.erase); $('hwAns').classList.toggle('on',HW.ans); }
+  function hwOpen(){ var c=cur(); if(!c||c.missing) return; if (mimgIds(c).length>=6){ toast('画像は1問に6枚までです（古いものを外してください）'); return; }
+    HW.on=true; HW.card=c; HW.strokes=[]; HW.redo=[]; HW.cur=null; HW.erase=false; HW.ans=!$('ansBox').classList.contains('hidden');
+    $('hw').classList.remove('hidden'); document.body.style.overflow='hidden';
+    setTimeout(function(){ hwSize(); hwDrawBg(); hwInk(); hwBtns(); },30); }
+  function hwClose(){ HW.on=false; $('hw').classList.add('hidden'); document.body.style.overflow=''; }
+  $('hwBtn').onclick=hwOpen;
+  $('hwTools').addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return;
+    if (b.getAttribute('data-pc')){ HW.color=b.getAttribute('data-pc'); HW.erase=false; }
+    if (b.getAttribute('data-pw')){ HW.w=Number(b.getAttribute('data-pw')); [].forEach.call($('hwTools').querySelectorAll('[data-pw]'),function(x){ x.classList.toggle('on',x===b); }); }
+    hwBtns(); });
+  $('hwErase').onclick=function(){ HW.erase=!HW.erase; hwBtns(); };
+  $('hwUndo').onclick=function(){ if(!HW.strokes.length) return; HW.redo.push(HW.strokes.pop()); hwInk(); hwBtns(); };
+  $('hwRedo').onclick=function(){ if(!HW.redo.length) return; HW.strokes.push(HW.redo.pop()); hwInk(); hwBtns(); };
+  $('hwClear').onclick=function(){ if (!HW.strokes.length) return; if(!confirm('書いたものを全部消しますか？')) return; HW.strokes=[]; HW.redo=[]; hwInk(); hwBtns(); };
+  $('hwAns').onclick=function(){ HW.ans=!HW.ans; hwDrawBg(); hwBtns(); };
+  $('hwCancel').onclick=function(){ if (HW.strokes.length && !confirm('保存せずに閉じますか？')) return; hwClose(); };
+  window.addEventListener('resize',function(){ if (!HW.on) return; hwSize(); hwDrawBg(); hwInk(); });
+  $('hwSave').onclick=function(){ var c=HW.card; if (!HW.strokes.length){ toast('まだ何も書いていません'); return; }
+    var maxY=HW.top||0; HW.strokes.forEach(function(s){ s.pts.forEach(function(p){ if (!s.erase) maxY=Math.max(maxY,p[1]); }); });
+    var h=Math.min(HW.H, Math.ceil(maxY+30)), k=Math.min(HW.dpr, 1400/HW.W), out=document.createElement('canvas');
+    out.width=Math.round(HW.W*k); out.height=Math.round(h*k); var g=out.getContext('2d');
+    g.drawImage($('hwBg'),0,0,HW.W*HW.dpr,h*HW.dpr,0,0,out.width,out.height); g.drawImage($('hwInk'),0,0,HW.W*HW.dpr,h*HW.dpr,0,0,out.width,out.height);
+    var url=out.toDataURL('image/jpeg',0.88); hwClose();
+    c._mbusy=(c._mbusy||0)+1; if(cur()===c) renderMimg(c);
+    api('addMemoImage',c.ref,url).then(function(r){ c._mbusy--; S.mimgCache[r.id]=url; c.mimg=r.list; if(cur()===c) renderMimg(c); toast('手書きメモを保存しました（学習メモの画像 '+mimgIds(c).length+'枚）'); })
+      .catch(function(e){ c._mbusy--; if(cur()===c) renderMimg(c); banner('手書きメモを保存できませんでした：'+esc(errMsg(e))); }); };
+
+  // ======================================================================
+  // v2.20 両方の端末で書いたとき：上書きせずに知らせる・「🔄 最新」で読み直す
+  // ======================================================================
+  function memoMerge(base, mine, server){ base=String(base||''); mine=String(mine||''); server=String(server||'');
+    if (!mine.trim() || mine===base) return server; if (!server.trim() || server===base) return mine;
+    var add=mine.indexOf(base)===0?mine.slice(base.length).replace(/^\n+/,''):mine;
+    return server.indexOf(add)>=0?server:server+'\n'+add; }
+  function memoConflict(c, mine, server){ var base=String(c.memo||'');
+    var b=$('banner'); b.classList.remove('info');
+    b.innerHTML='📲 <b>もう一方の端末で、この問題の学習メモが先に書き換えられていました。</b>上書きはしていません。<div class="muted">向こう：'+esc(String(server).slice(0,80))+(String(server).length>80?'…':'')+'</div>'+
+      '<div class="qmenu"><button class="small" id="mcBoth" data-nobusy>両方残す（おすすめ）</button><button class="small" id="mcMine" data-nobusy>この端末の内容で上書き</button><button class="small" id="mcTheirs" data-nobusy>向こうの内容にする</button></div>';
+    b.classList.remove('hidden');
+    var put=function(t){ if (cur()===c){ $('memo').value=t; grow($('memo')); memoHistPush(); } };
+    $('mcBoth').onclick=function(){ banner(''); var m=memoMerge(base,mine,server); c.memo=server; c._memo0=m; put(m); send({type:'memo',card:c,memo:m}).then(function(r){ if(r){ toast('両方の内容を残して保存しました'); memoNoteReset(); } }); };
+    $('mcMine').onclick=function(){ banner(''); c.memo=server; c._memo0=mine; send({type:'memo',card:c,memo:mine,force:true}).then(function(r){ if(r){ toast('この端末の内容で保存しました'); memoNoteReset(); } }); };
+    $('mcTheirs').onclick=function(){ banner(''); c.memo=server; c._memo0=server; put(server); memoNoteReset(); toast('向こうの内容にしました'); }; }
+  // 今の問題を、シートから読み直す（メモ・画像）。書きかけがあれば、両方残すかを聞く
+  function refreshCur(quiet){ var c=cur(); if(!c||c.missing||!c.ref) return Promise.resolve();
+    return api('getCardsByRefs',[c.ref]).then(function(cs){ var n=cs&&cs[0]; if(!n||cur()!==c) return;
+      var dirty=$('memo').value!==c._memo0, srv=String(n.memo||''), changed=srv!==String(c.memo||''), imgCh=String(n.mimg||'')!==String(c.mimg||'');
+      if (imgCh){ c.mimg=n.mimg; renderMimg(c); }
+      if (changed && !dirty){ c.memo=srv; c._memo0=srv; $('memo').value=srv; grow($('memo')); memoHistReset(); memoNoteReset(); }
+      else if (changed && dirty){ memoConflict(c, $('memo').value, srv); return; }
+      if (!quiet || changed || imgCh) toast(changed||imgCh?'もう一方の端末の書き込みを読み込みました':'最新です（変更はありません）'); })
+      .catch(function(e){ if(!quiet) banner('読み直せませんでした：'+esc(errMsg(e))); }); }
+  $('syncBtn').onclick=function(){ refreshCur(false); };
+  document.addEventListener('visibilitychange',function(){ if (document.visibilityState==='visible' && !$('quiz').classList.contains('hidden') && S.view!=='busy') refreshCur(true); });
+
+  // ======================================================================
+  // v2.20 ⑬ Geminiの答え待ちリスト：送ったら待たずに次の問題へ。答えが出たら💬から、その問題の学習メモに貼って保存
+  // ======================================================================
+  function gqGet(){ try{ return JSON.parse(localStorage.getItem('qa_gq')||'[]'); }catch(e){ return []; } }
+  function gqSet(a){ try{ localStorage.setItem('qa_gq',JSON.stringify(a.slice(0,20))); }catch(e){} gqUI(); }
+  function sameRefC(a,b){ return a&&b&&a.s===b.s&&(a.s==='B'?String(a.id)===String(b.id):Number(a.row)===Number(b.row)); }
+  function gqAdd(c){ if(!c||c.missing||!c.ref) return; var a=gqGet().filter(function(x){ return !sameRefC(x.ref,c.ref); });
+    a.unshift({ref:c.ref, q:String(c.q||'').slice(0,50), at:Date.now(), sid:S.sess&&S.sess.sid, pos:S.pos}); gqSet(a); }
+  function gqUI(){ var n=gqGet().length; $('gqBtn').classList.toggle('hidden',!n); $('gqBtn').textContent='💬 '+n; }
+  function ago(t){ var m=Math.round((Date.now()-t)/60000); return m<1?'今':m<60?m+'分前':Math.round(m/60)+'時間前'; }
+  function gqRender(){ var a=gqGet();
+    $('gqList').innerHTML=a.length?a.map(function(x,i){ return '<div class="gqi"><div class="t">'+esc(x.q)+'…</div><div class="muted">'+ago(x.at)+'に送信</div>'+
+      (x.done?'<div class="muted" style="color:var(--ok)">✓ 保存済み：'+[x.txt?'文字':'' ,x.img?'画像'+x.img+'枚':''].filter(Boolean).join('・')+'（画像を足すときは、画像をコピーしてもう一度📋）</div>':'')+
+      '<div class="btns"><button class="small" data-gp="'+i+'" data-nobusy>📋 '+(x.done?'もう一度貼る':'答えを貼って保存')+'</button><button class="small ghost" data-go="'+i+'" data-nobusy>問題を開く</button><button class="small'+(x.done?'':' ghost')+'" data-gd="'+i+'" data-nobusy>'+(x.done?'完了（消す）':'×')+'</button></div>'+
+      '<div class="gqm hidden" id="gqm'+i+'"><textarea placeholder="ここを長押しして、Geminiの答えを貼り付け"></textarea><button class="small" data-gs="'+i+'" data-nobusy>この問題の学習メモに保存</button></div></div>'; }).join('')
+      :'<div class="muted">待っている答えはありません</div>'; }
+  function gqConv(t){ t=pickGemini(t)||(/^\s*\|.*\|\s*$/m.test(t)?mdTables(t):t); return cleanTex(t); }
+  function gqSave(i, text){ var a=gqGet(), x=a[i]; if(!x||!text.trim()) return; var add=gqConv(text);
+    var local=null; Object.keys(S.cards||{}).forEach(function(k){ var c=S.cards[k]; if (c && sameRefC(c.ref,x.ref)) local=c; });
+    var done=function(c){ var b=gqGet(); var y=b.filter(function(z){ return sameRefC(z.ref,x.ref); })[0]; if (y){ y.done=1; y.txt=1; gqSet(b); } gqRender(); toast('「'+x.q.slice(0,15)+'…」の学習メモに保存しました（記憶のフレーズ・要点まとめだけ）'); };
+    if (local && cur()===local){ var m=$('memo'); m.value=(m.value?m.value+'\n':'')+add; m.dispatchEvent(new Event('input')); $('memoBtn').click(); done(local); return; }
+    var p=local?Promise.resolve([local]):api('getCardsByRefs',[x.ref]);
+    p.then(function(cs){ var c=cs&&cs[0]; if(!c) throw new Error('問題が見つかりません'); var memo=(c.memo?c.memo+'\n':'')+add;
+      return api('saveMemo',x.ref,memo,String(c.memo||'')).then(function(r){ if (r&&r.conflict){ memo=r.server+'\n'+add; return api('saveMemo',x.ref,memo); } }).then(function(){ c.memo=memo; c._memo0=memo; if (local) local.memo=memo; done(c); }); })
+      .catch(function(e){ banner('保存できませんでした：'+esc(errMsg(e))); }); }
+  // v2.20：コピーした画像も、その問題の学習メモの画像に付ける
+  function gqImg(i, blob){ var x=gqGet()[i]; if(!x) return Promise.resolve();
+    return new Promise(function(res){ prepImage(new File([blob],'gemini.'+(blob.type.split('/')[1]||'png'),{type:blob.type}), function(url){
+      api('addMemoImage',x.ref,url).then(function(r){ S.mimgCache[r.id]=url;
+        Object.keys(S.cards||{}).forEach(function(k){ var c=S.cards[k]; if (c && sameRefC(c.ref,x.ref)){ c.mimg=r.list; if (cur()===c) renderMimg(c); } });
+        var b=gqGet(); var y=b.filter(function(z){ return sameRefC(z.ref,x.ref); })[0]; if (y){ y.done=1; y.img=(y.img||0)+1; gqSet(b); } gqRender(); toast('画像をその問題の学習メモに付けました'); res(); })
+      .catch(function(e){ banner('画像を保存できませんでした：'+esc(errMsg(e))); res(); }); }, function(){ res(); }); }); }
+  $('gqBtn').onclick=function(){ gqRender(); $('gqSheet').classList.remove('hidden'); };
+  $('gqClose').onclick=function(){ $('gqSheet').classList.add('hidden'); };
+  $('gqList').addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; var a=gqGet();
+    if (b.hasAttribute('data-gd')){ a.splice(Number(b.getAttribute('data-gd')),1); gqSet(a); gqRender(); return; }
+    if (b.hasAttribute('data-gs')){ var j=Number(b.getAttribute('data-gs')); gqSave(j, $('gqm'+j).querySelector('textarea').value); return; }
+    if (b.hasAttribute('data-gp')){ var i=Number(b.getAttribute('data-gp'));
+      var manual=function(){ $('gqm'+i).classList.remove('hidden'); toast('自動で読めませんでした。下の欄に貼り付けてください'); };
+      var viaText=function(){ if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(function(t){ if (t && t.trim()) gqSave(i,t); else manual(); },manual); else manual(); };
+      if (navigator.clipboard && navigator.clipboard.read) navigator.clipboard.read().then(function(items){ var imgs=[], txt=null;
+          items.forEach(function(it){ var ti=it.types.filter(function(t){ return t.indexOf('image/')===0; })[0]; if (ti) imgs.push(it.getType(ti)); else if (it.types.indexOf('text/plain')>=0 && !txt) txt=it.getType('text/plain'); });
+          if (!imgs.length && !txt){ manual(); return; }
+          (txt?txt.then(function(b){ return b.text(); }).then(function(t){ if (t && t.trim()) gqSave(i,t); }):Promise.resolve())
+            .then(function(){ return imgs.reduce(function(p,pb){ return p.then(function(){ return pb.then(function(bl){ return gqImg(i,bl); }); }); },Promise.resolve()); }); }, viaText);
+      else viaText(); return; }
+    if (b.hasAttribute('data-go')){ var x=a[Number(b.getAttribute('data-go'))]; $('gqSheet').classList.add('hidden');
+      if (S.sess && x.sid && S.sess.sid===x.sid && !$('quiz').classList.contains('hidden') && S.cards[x.pos] && sameRefC(S.cards[x.pos].ref,x.ref)){ S.pos=x.pos; render(); return; }
+      openOne(x.ref,'Geminiの答えを貼る問題'); } });
+  function openOne(ref,label){ api('getCardsByRefs',[ref]).then(function(cs){ if(!cs||!cs.length){ toast('問題が見つかりませんでした'); return; }
+      cs.forEach(function(c){ c.first=false; }); beginLocal(cs); S.sess.label=label; }).catch(function(e){ banner('開けませんでした：'+esc(errMsg(e))); }); }
+  gqUI();
+
+  // ======================================================================
+  // v2.20 ⑭ 端末間の受け渡し：iPadで開いている問題を、Androidですぐ開く（逆も）
+  // ======================================================================
+  function myDev(){ var d=null; try{ d=JSON.parse(localStorage.getItem('qa_dev')||'null'); }catch(e){}
+    if (!d){ var ua=navigator.userAgent||'', nm=/Android/.test(ua)?'Android':(/iPad/.test(ua)||(/Macintosh/.test(ua)&&'ontouchend' in document))?'iPad':/iPhone/.test(ua)?'iPhone':'パソコン';
+      d={id:Math.random().toString(36).slice(2,10), name:nm}; try{ localStorage.setItem('qa_dev',JSON.stringify(d)); }catch(e){} } return d; }
+  function hoSeen(){ try{ return localStorage.getItem('qa_ho_seen')||''; }catch(e){ return ''; } }
+  function hoMark(at){ try{ localStorage.setItem('qa_ho_seen',at||''); }catch(e){} }
+  function hoCheck(h, force){ if(!h || !h.at) { if (force) toast('受け取れる問題はありません'); return; }
+    var me=myDev(); if (h.dev===me.id){ if (force) toast('この端末から送った問題です（もう一方の端末で受け取ってください）'); return; }
+    var age=(Date.now()-new Date(h.at).getTime())/60000;
+    if (!force && (h.at<=hoSeen() || age>30)) return;
+    var b=$('hoBanner'); b.innerHTML='📲 <b>'+esc(h.name||'別の端末')+'</b>で開いていた問題が届いています（'+ago(new Date(h.at).getTime())+'）<div class="muted">'+esc(h.q||'')+'…</div>'+
+      '<div class="qmenu"><button class="small" id="hoOne" data-nobusy>この1問を開く</button>'+(h.sid&&h.sid!=='local'?'<button class="small" id="hoAll" data-nobusy>学習ごと引き継ぐ</button>':'')+'<button class="small" id="hoNo" data-nobusy>閉じる</button></div>';
+    b.classList.remove('hidden');
+    $('hoNo').onclick=function(){ hoMark(h.at); b.classList.add('hidden'); };
+    $('hoOne').onclick=function(){ hoMark(h.at); b.classList.add('hidden'); if (!h.ref){ toast('問題の情報がありません'); return; } openOne(h.ref,'受け取った問題（'+(h.name||'')+'から）'); };
+    if ($('hoAll')) $('hoAll').onclick=function(){ hoMark(h.at); b.classList.add('hidden');
+      api('resumeSession',h.sid).then(function(r){ if(!r){ toast('その学習は終わっています。この1問だけ開きます'); if (h.ref) openOne(h.ref,'受け取った問題'); return; }
+        begin(r.session, r.from, r.cards); if (h.pos>=0 && h.pos<r.from){ S.pos=h.pos; render(); } toast((h.name||'別の端末')+'の続きから開きました'); })
+      .catch(function(e){ banner('開けませんでした：'+esc(errMsg(e))); }); }; }
+  $('hoBtn').onclick=function(){ var c=cur(), onQ=!$('quiz').classList.contains('hidden') && c && !c.missing;
+    $('hoSend').classList.toggle('hidden',!onQ); $('hoSendNote').textContent=onQ?'「'+String(c.q||'').slice(0,30)+'…」':'問題を開いているときに送れます';
+    $('hoMe').textContent='この端末：'+myDev().name; $('hoSheet').classList.remove('hidden'); };
+  $('hoClose').onclick=function(){ $('hoSheet').classList.add('hidden'); };
+  $('hoSend').onclick=function(){ var c=cur(); if(!c) return; var me=myDev(), b=$('hoSend'); b.disabled=true; b.textContent='送っています…';
+    api('setHandoff',{dev:me.id, name:me.name, sid:S.local?'local':(S.sess&&S.sess.sid), pos:S.pos, ref:c.ref, q:String(c.q||'').slice(0,40), label:S.sess&&S.sess.label, mode:S.sess&&S.sess.mode})
+      .then(function(){ b.disabled=false; b.textContent='📤 この問題を送る'; $('hoSheet').classList.add('hidden'); toast('送りました。もう一方の端末でQAを開くと、この問題が出ます'); })
+      .catch(function(e){ b.disabled=false; b.textContent='📤 この問題を送る'; banner('送れませんでした：'+esc(errMsg(e))); }); };
+  $('hoGet').onclick=function(){ $('hoSheet').classList.add('hidden'); api('getHandoff').then(function(h){ hoCheck(h,true); }).catch(function(e){ banner(esc(errMsg(e))); }); };
+  var hoLast=0;
+  document.addEventListener('visibilitychange',function(){ if (document.visibilityState!=='visible' || !S.loadedAt || Date.now()-hoLast<5000) return; hoLast=Date.now();
+    api('getHandoff').then(function(h){ hoCheck(h); }).catch(function(){}); });
+  myDev();
+
   // ---------- 版の番号・マイク対応版をスマホに保存（v2.16） ----------
-  var APP_VER='2.19';
+  var APP_VER='2.20';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
