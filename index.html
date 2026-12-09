@@ -1910,11 +1910,13 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
   function gqSet(a){ try{ localStorage.setItem('qa_gq',JSON.stringify(a.slice(0,20))); }catch(e){} gqUI(); }
   function sameRefC(a,b){ return a&&b&&a.s===b.s&&(a.s==='B'?String(a.id)===String(b.id):Number(a.row)===Number(b.row)); }
   function gqAdd(c){ if(!c||c.missing||!c.ref) return; var a=gqGet().filter(function(x){ return !sameRefC(x.ref,c.ref); });
-    a.unshift({ref:c.ref, q:String(c.q||'').slice(0,50), at:Date.now(), sid:S.sess&&S.sess.sid, pos:S.pos}); gqSet(a); }
+    a.unshift({ref:c.ref, q:String(c.q||'').slice(0,50), at:Date.now(), sid:S.sess&&S.sess.sid, pos:S.pos, n:S.n, label:S.sess&&S.sess.label||''}); gqSet(a); }
   function gqUI(){ var a=gqGet(), w=a.filter(function(x){ return !x.done; }).length; $('gqBtn').classList.toggle('hidden',!a.length); $('gqBtn').textContent='💬 '+(w||'✓'); $('gqBtn2').classList.toggle('hidden',!a.length); $('gqBtn2').textContent='💬 答え待ち '+(w||'✓'); }   // v2.22：数字はまだ貼っていない分だけ
   function ago(t){ var m=Math.round((Date.now()-t)/60000); return m<1?'今':m<60?m+'分前':Math.round(m/60)+'時間前'; }
+  // v2.26：何問目（◯ / ◯）かを出す（本人の希望）
+  function gqWhere(x){ if (!(x.pos>=0)) return ''; return '<b style="color:var(--ink)">'+(x.pos+1)+(x.n?' / '+x.n:'')+'問目</b>'+(x.label?'（'+esc(x.label)+'）':'')+'・'; }
   function gqRender(){ var a=gqGet();
-    $('gqList').innerHTML=a.length?a.map(function(x,i){ return '<div class="gqi"><div class="t">'+esc(x.q)+'…</div><div class="muted">'+ago(x.at)+'に送信</div>'+
+    $('gqList').innerHTML=a.length?a.map(function(x,i){ return '<div class="gqi"><div class="t">'+esc(x.q)+'…</div><div class="muted">'+gqWhere(x)+ago(x.at)+'に送信</div>'+
       (x.done?'<div class="muted" style="color:var(--ok)">✓ 保存済み：'+[x.txt?'文字':'' ,x.img?'画像'+x.img+'枚':''].filter(Boolean).join('・')+'（画像を足すときは、画像をコピーしてもう一度📋）</div>':'')+
       '<div class="btns"><button class="small" data-gp="'+i+'" data-nobusy>📋 '+(x.done?'もう一度貼る':'答えを貼って保存')+'</button><button class="small ghost" data-go="'+i+'" data-nobusy>問題を開く</button><button class="small'+(x.done?'':' ghost')+'" data-gd="'+i+'" data-nobusy>'+(x.done?'完了（消す）':'×')+'</button></div>'+
       '<div class="gqm hidden" id="gqm'+i+'"><textarea placeholder="ここを長押しして、Geminiの答えを貼り付け"></textarea><button class="small" data-gs="'+i+'" data-nobusy>この問題の学習メモに保存</button></div></div>'; }).join('')
@@ -2014,7 +2016,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
   myDev();
 
   // ---------- 版の番号・マイク対応版をスマホに保存（v2.16） ----------
-  var APP_VER='2.25';
+  var APP_VER='2.26';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
