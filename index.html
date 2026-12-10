@@ -932,14 +932,21 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
   function checkStoredFailed(){ var a=[]; try{ a=JSON.parse(localStorage.getItem('qa_failed')||'[]'); }catch(e){}
     if (!a.length || S.failed.length) return;
     S.auth401=false;
-    banner('前回保存できなかった回答・メモが '+a.length+' 件あります。<div class="qmenu"><button class="small" id="sfSend">再送する</button><button class="small" id="sfDrop" data-nobusy>消す</button></div>');
+    banner((S.sfWhy?'再送できなかったものが '+a.length+' 件あります。理由：'+esc(S.sfWhy)+'（中身は端末に残っています）':'前回保存できなかった回答・メモが '+a.length+' 件あります。')+'<div class="qmenu"><button class="small" id="sfSend">再送する</button><button class="small" id="sfView" data-nobusy>中身を見る（コピーできます）</button><button class="small" id="sfDrop" data-nobusy>消す</button></div><div id="sfBody"></div>');
+    $('sfView').onclick=function(){ sfShow(a); };
     $('sfDrop').onclick=function(){ if(!confirm('保存できなかった分を消しますか？')) return; try{ localStorage.removeItem('qa_failed'); }catch(e){} banner(''); };
-    $('sfSend').onclick=function(){ var ok=0, ng=0, left=[];
+    $('sfSend').onclick=function(){ var ok=0, ng=0, left=[], why=[];
       a.reduce(function(p,x){ return p.then(function(){
         var call=x.type==='grade'?api('answer',x.sid,x.idx,x.ref,x.payload):api('saveMemo',x.ref,x.memo);
-        return call.then(function(){ ok++; },function(){ ng++; left.push(x); }); }); },Promise.resolve())
+        return call.then(function(){ ok++; },function(e){ ng++; left.push(x); why.push(errMsg(e)); }); }); },Promise.resolve())
       .then(function(){ try{ if(left.length) localStorage.setItem('qa_failed',JSON.stringify(left)); else localStorage.removeItem('qa_failed'); }catch(e){}
-        banner(left.length?'再送できなかったものが '+left.length+' 件あります（もう一度押してください）':''); toast('再送しました：'+ok+'件'+(ng?'（失敗 '+ng+'件）':'')); load(); }); }; }
+        // v2.33：失敗した理由を出す。送れない分は消さずに残し、中身を見てコピーできるようにする
+        S.sfWhy=left.length?(why[why.length-1]||'不明'):''; banner(''); checkStoredFailed();
+        toast('再送しました：'+ok+'件'+(ng?'（失敗 '+ng+'件）':'')); load(); }); }; }
+  function sfShow(list){ var h=list.map(function(x,i){ var t=x.type==='grade'?('判定：'+((x.payload&&x.payload.result)||'')+(x.payload&&x.payload.memo?'\n\n学習メモ：\n'+x.payload.memo:'')):('学習メモ：\n'+(x.memo||''));
+      return '<div style="margin-top:8px"><div class="muted">'+(i+1)+'. '+esc((x.ref&&(x.ref.id||''))+' '+(x.q||''))+'</div><textarea readonly style="width:100%;min-height:120px">'+esc(t)+'</textarea><button class="small" data-sfc="'+i+'" data-nobusy>📋 コピー</button></div>'; }).join('');
+    var box=$('sfBody'); if(!box) return; box.innerHTML=h;
+    box.querySelectorAll('[data-sfc]').forEach(function(b){ b.onclick=function(){ var ta=b.previousElementSibling; ta.select(); try{ (navigator.clipboard?navigator.clipboard.writeText(ta.value):Promise.reject()).then(function(){ toast('コピーしました'); },function(){ document.execCommand('copy'); toast('コピーしました'); }); }catch(e){ document.execCommand('copy'); } }; }); }
   function showFailed(){ if(!S.failed.length){ banner(''); return; }
     banner('保存できなかったものが '+S.failed.length+' 件あります：'+esc(S.failed[S.failed.length-1].msg)+' <button class="small" id="resend">再送</button> <button class="small" id="dropFail">閉じる</button>');
     $('resend').onclick=function(){ var f=S.failed; S.failed=[]; keepFailed(); S.auth401=false; banner(''); status(); f.forEach(function(x){ send(x.job); }); };
@@ -2044,7 +2051,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
   $('pinOn').onclick=function(){ try{ localStorage.setItem('qa_pin','1'); }catch(e){} pinUpd(); };
   try{ var pinMo=new MutationObserver(function(){ pinUpd(); }); pinMo.observe($('ansBox'),{attributes:true,attributeFilter:['class']}); pinMo.observe($('aText'),{childList:true,characterData:true,subtree:true}); pinMo.observe($('quiz'),{attributes:true,attributeFilter:['class']}); pinMo.observe($('qText'),{childList:true,characterData:true,subtree:true}); pinMo.observe($('progress'),{childList:true,characterData:true,subtree:true}); }catch(e){}
   window.addEventListener('resize',pinUpd);
-  var APP_VER='2.32';
+  var APP_VER='2.33';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
