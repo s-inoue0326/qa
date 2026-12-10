@@ -555,22 +555,24 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
   // v2.32：返事が来ないまま「読み込み中…」が続かないよう、時間で打ち切ってボタンを戻す（iPadで画面を切り替えると通信が止まることがある）
   // v2.34：サーバーは長くても20秒ほどで返すので、40秒で打ち切る。読むだけの操作とメモ保存は、打ち切ったら自動でもう1回だけ送る
   var API_WAIT=40000, TO_MSG='返事が来ませんでした。電波を確かめて、もう一度押してください';
-  var API_RETRY=['getHome','getCards','getCardsByRefs','sessionPos','getProgress','getMissed','getHandoff','saveMemo','getImages','getCollection','resumeSession','addStudy','pracCount'];
-  function apiTO(p){ return new Promise(function(res,rej){ var t=setTimeout(function(){ var e=new Error(TO_MSG); e.timeout=true; rej(e); },API_WAIT);
+  var API_RETRY=['getHome','getCards','getCardsByRefs','sessionPos','getProgress','getMissed','getHandoff','saveMemo','getImages','getCollection','resumeSession','addStudy','pracCount','startSession'];
+  // v2.37：1回目は20秒で見切ってすぐ送り直す（iPadで送信がサーバーに届かず止まることがある。届いていれば普段は10秒以内に返る）
+  var API_WAIT1=20000;
+  function apiTO(p,ms){ return new Promise(function(res,rej){ var t=setTimeout(function(){ var e=new Error(TO_MSG); e.timeout=true; rej(e); },ms||API_WAIT);
     p.then(function(r){ clearTimeout(t); res(r); },function(e){ clearTimeout(t); rej(e); }); }); }
-  function apiCall(fn,a){
+  function apiCall(fn,a,ms){ ms=ms||API_WAIT;
     if (!IN_GAS){   // マイク対応版：Apps Script の窓口（doPost）を通す
-      var cfg=extCfg(), ac=window.AbortController?new AbortController():null, at=ac?setTimeout(function(){ ac.abort(); },API_WAIT):0;
-      return apiTO(fetch(cfg.api,{method:'POST',body:JSON.stringify({fn:fn,args:a,key:cfg.key}),signal:ac?ac.signal:undefined}).then(function(r){ clearTimeout(at); return r; }))
+      var cfg=extCfg(), ac=window.AbortController?new AbortController():null, at=ac?setTimeout(function(){ ac.abort(); },ms):0;
+      return apiTO(fetch(cfg.api,{method:'POST',body:JSON.stringify({fn:fn,args:a,key:cfg.key}),signal:ac?ac.signal:undefined}).then(function(r){ clearTimeout(at); return r; }),ms)
         .then(function(r){ return r.text(); })
         .then(function(t){ var j; try{ j=JSON.parse(t); }catch(e){ throw new Error('窓口から正しい返事がありません。Apps Script の窓口のデプロイで「アクセスできるユーザー」が「全員」になっているか確かめてください'); }
           if (j.err) throw new Error(j.err); return j.res; })
         .catch(function(e){ if (e && e.name==='AbortError'){ e=new Error(TO_MSG); e.timeout=true; } else if (/Failed to fetch|NetworkError|Load failed/.test(String(e&&e.message||e))){ e=new Error('通信できませんでした（電波・窓口のURLを確かめてください）'); e.net=true; } throw e; }); }
-    return apiTO(new Promise(function(res,rej){ google.script.run.withSuccessHandler(function(r){ res(r); }).withFailureHandler(function(e){ rej(e); })[fn].apply(null,a); })); }
+    return apiTO(new Promise(function(res,rej){ google.script.run.withSuccessHandler(function(r){ res(r); }).withFailureHandler(function(e){ rej(e); })[fn].apply(null,a); }),ms); }
   function api(fn){ var a=[].slice.call(arguments,1);
     var b=(S.clickBtn && Date.now()-S.clickAt<400)?S.clickBtn:null, mine=b?busyOn(b):false; if (b) S.clickBtn=null;
     var retry=API_RETRY.indexOf(fn)>=0;
-    return apiCall(fn,a).catch(function(e){ if (retry && e && (e.timeout||e.net)) return apiCall(fn,a); throw e; })
+    return apiCall(fn,a,retry?API_WAIT1:API_WAIT).catch(function(e){ if (retry && e && (e.timeout||e.net)) return apiCall(fn,a); throw e; })
       .then(function(r){ if(mine) busyOff(b); return r; },function(e){ if(mine) busyOff(b); throw e; }); }
   // Google の枠の中（google.script.run がある）か、枠の外のマイク対応版か
   var IN_GAS=!!(window.google&&google.script&&google.script.run);
@@ -2070,7 +2072,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
   $('pinOn').onclick=function(){ try{ localStorage.setItem('qa_pin','1'); }catch(e){} pinUpd(); };
   try{ var pinMo=new MutationObserver(function(){ pinUpd(); }); pinMo.observe($('ansBox'),{attributes:true,attributeFilter:['class']}); pinMo.observe($('aText'),{childList:true,characterData:true,subtree:true}); pinMo.observe($('quiz'),{attributes:true,attributeFilter:['class']}); pinMo.observe($('qText'),{childList:true,characterData:true,subtree:true}); pinMo.observe($('progress'),{childList:true,characterData:true,subtree:true}); }catch(e){}
   window.addEventListener('resize',pinUpd);
-  var APP_VER='2.36';
+  var APP_VER='2.37';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
