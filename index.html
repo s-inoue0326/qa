@@ -321,7 +321,9 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
     <div class="card" id="studyCard"><div class="muted">今日の学習時間</div><div id="studyBody"></div></div>
     <div class="card" id="todayCard"><div class="muted">今日解いた問題</div><div id="todayBody"></div></div>
     <details class="card" id="idCard"><summary style="font-weight:700;cursor:pointer">🔎 問題IDで開く</summary>
-      <div class="muted" style="margin:6px 0">例：R4-Ⅳ-16-1, R4-Ⅳ-16-2（「R4-4-16-1」「R4-16-1」でも可。カンマ・空白で区切ると数問まとめて開けます。練習・記録しない）</div>
+      <div class="muted" style="margin:6px 0">科目と章を選んで、開きたい問題にチェックを入れてください（下の欄にIDが入ります）。IDを直接書いても開けます（カンマ・空白で区切ると数問まとめて。練習・記録しない）</div>
+      <div style="display:flex;gap:8px;margin-bottom:6px"><select id="idSubj" style="flex:1;min-width:0"><option value="">科目を選ぶ</option><option>計画</option><option>環境設備</option><option>法規</option><option>構造</option><option>施工</option></select><select id="idCh" style="flex:1;min-width:0"><option value="">章を選ぶ</option></select></div>
+      <div id="idPick" style="max-height:40vh;overflow:auto"></div>
       <div style="display:flex;gap:8px"><input id="idIn" autocomplete="off" autocapitalize="characters" placeholder="R4-Ⅳ-16-1, R4-Ⅳ-17-1" style="flex:1;min-width:0;width:100%;font:inherit;font-size:16px;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)"><button class="small" id="idGo">開く</button></div>
       <div class="muted" id="idMsg" style="margin-top:4px"></div></details>
     <div class="row2">
@@ -1606,6 +1608,24 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
       .then(function(r){ banner(''); clearDraft(); $('idMsg').textContent=''; r.cards.forEach(function(c){ c.first=false; }); begin(r.session,0,r.cards);
         if(r.missing&&r.missing.length) toast('見つからなかったID：'+r.missing.join('、')); })
       .catch(function(e){ $('idMsg').textContent='開けませんでした：'+errMsg(e); }); };
+  // v2.39：ドロップリスト（科目→章→問題にチェック）。チェックした問題のIDを入力欄に足す・外す
+  function idToks(){ return $('idIn').value.split(/[,、，;；\s]+/).map(function(x){ return x.trim(); }).filter(String); }
+  function idSet(a){ $('idIn').value=a.join(', '); try{ localStorage.setItem('qa_idIn',$('idIn').value); }catch(e){} }
+  $('idSubj').onchange=function(){ var sj=this.value; $('idCh').innerHTML='<option value="">章を選ぶ</option>'; $('idPick').innerHTML=''; if(!sj) return;
+    $('idPick').innerHTML='<div class="muted">読み込み中…</div>';
+    api('idList',sj,'').then(function(r){ if($('idSubj').value!==sj) return; $('idPick').innerHTML='';
+      $('idCh').innerHTML='<option value="">章を選ぶ</option>'+(r.chs||[]).map(function(c){ return '<option value="'+esc(c.ch)+'">'+esc(c.ch)+'章（'+c.n+'問）</option>'; }).join(''); })
+      .catch(function(e){ $('idPick').innerHTML='<div class="muted">読み込めませんでした：'+esc(errMsg(e))+'</div>'; }); };
+  $('idCh').onchange=function(){ var sj=$('idSubj').value, ch=this.value; $('idPick').innerHTML=''; if(!sj||!ch) return;
+    $('idPick').innerHTML='<div class="muted">読み込み中…</div>';
+    api('idList',sj,ch).then(function(r){ if($('idCh').value!==ch) return; var have=idToks();
+      $('idPick').innerHTML='<div class="qmenu" style="margin:0 0 4px"><button class="small" id="idAll" data-nobusy>この章を全部チェック</button><button class="small" id="idNone" data-nobusy>この章のチェックを外す</button></div>'+
+        (r.items||[]).map(function(x){ return '<label style="display:flex;gap:8px;align-items:flex-start;padding:5px 0;border-bottom:1px solid var(--line)"><input type="checkbox" data-id="'+esc(x.id)+'"'+(have.indexOf(x.id)>=0?' checked':'')+' style="margin-top:3px"><span><b>'+esc(x.id)+'</b> <span class="muted">'+esc(x.q)+'</span></span></label>'; }).join('');
+      var boxes=[].slice.call($('idPick').querySelectorAll('input[data-id]'));
+      boxes.forEach(function(cb){ cb.onchange=function(){ var a=idToks(), id=cb.getAttribute('data-id'), i=a.indexOf(id); if(cb.checked&&i<0) a.push(id); if(!cb.checked&&i>=0) a.splice(i,1); idSet(a); }; });
+      $('idAll').onclick=function(){ var a=idToks(); boxes.forEach(function(cb){ cb.checked=true; var id=cb.getAttribute('data-id'); if(a.indexOf(id)<0) a.push(id); }); idSet(a); };
+      $('idNone').onclick=function(){ var a=idToks(); boxes.forEach(function(cb){ cb.checked=false; var i=a.indexOf(cb.getAttribute('data-id')); if(i>=0) a.splice(i,1); }); idSet(a); }; })
+      .catch(function(e){ $('idPick').innerHTML='<div class="muted">読み込めませんでした：'+esc(errMsg(e))+'</div>'; }); };
   $('idIn').onkeydown=function(e){ if(e.key==='Enter'){ e.preventDefault(); $('idGo').click(); } };
   try{ var _ii=localStorage.getItem('qa_idIn'); if(_ii) $('idIn').value=_ii; }catch(e){}
   $('petGame').onchange=function(){ savePetPrefs({game:$('petGame').checked}).catch(function(){}); };
@@ -2076,7 +2096,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
   $('pinOn').onclick=function(){ try{ localStorage.setItem('qa_pin','1'); }catch(e){} pinUpd(); };
   try{ var pinMo=new MutationObserver(function(){ pinUpd(); }); pinMo.observe($('ansBox'),{attributes:true,attributeFilter:['class']}); pinMo.observe($('aText'),{childList:true,characterData:true,subtree:true}); pinMo.observe($('quiz'),{attributes:true,attributeFilter:['class']}); pinMo.observe($('qText'),{childList:true,characterData:true,subtree:true}); pinMo.observe($('progress'),{childList:true,characterData:true,subtree:true}); }catch(e){}
   window.addEventListener('resize',pinUpd);
-  var APP_VER='2.38';
+  var APP_VER='2.39';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
