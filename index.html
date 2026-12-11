@@ -2103,7 +2103,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
   $('pinOn').onclick=function(){ try{ localStorage.setItem('qa_pin','1'); }catch(e){} pinUpd(); };
   try{ var pinMo=new MutationObserver(function(){ pinUpd(); }); pinMo.observe($('ansBox'),{attributes:true,attributeFilter:['class']}); pinMo.observe($('aText'),{childList:true,characterData:true,subtree:true}); pinMo.observe($('quiz'),{attributes:true,attributeFilter:['class']}); pinMo.observe($('qText'),{childList:true,characterData:true,subtree:true}); pinMo.observe($('progress'),{childList:true,characterData:true,subtree:true}); }catch(e){}
   window.addEventListener('resize',pinUpd);
-  // v2.40：一文一答（手書き用リスト）の左・右・イメージの種を、答えの枠に出す。データは GitHub の ichimon.json（シートは使わない）
+  // v2.41：略語の注記（※）も出す。v2.40：一文一答（手書き用リスト）の左・右・イメージの種を、答えの枠に出す。データは GitHub の ichimon.json（シートは使わない）
   var ICHI=null, ICHI_P=null;
   function ichiLoad(){ if (ICHI_P) return ICHI_P;
     var u=IN_GAS?'https://s-inoue0326.github.io/qa/ichimon.json':'ichimon.json';
@@ -2112,10 +2112,10 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
   function ichiShow(c){ var box=$('ichiBox'); if(!box) return; box.classList.add('hidden'); box.innerHTML='';
     if (!c || !c.id) return;
     ichiLoad().then(function(j){ if (!j || cur()!==c) return; var x=j[String(c.id).trim()]; if(!x) return;
-      box.innerHTML='<div class="h">✍ 一文一答</div><div class="lr"><b>'+esc(x[0])+'</b> → <b>'+esc(x[1])+'</b></div>'+
+      box.innerHTML='<div class="h">✍ 一文一答</div><div class="lr"><b>'+esc(x[0])+'</b> → <b>'+esc(x[1])+'</b></div>'+(x[4]?'<div class="sd">'+esc(x[4])+'</div>':'')+
         (x[2]?'<div class="sd">🖼 '+esc(x[2])+'</div>':'')+(x[3]?'<div class="wn">⚠ '+esc(x[3])+'</div>':'');
       box.classList.remove('hidden'); }); }
-  var APP_VER='2.40';
+  var APP_VER='2.41';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
