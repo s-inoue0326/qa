@@ -1272,7 +1272,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
     var sk=Object.keys(subs); if (sk.length!==1) return null; var ck=Object.keys(chs); return {subj:sk[0], ch:ck.length===1?ck[0].split('|')[1]:''}; }
   function startChMiss(sc, before){
     var label='×と△だけ '+sc.subj+(sc.ch?' '+sc.ch+'章':'');
-    return (before||Promise.resolve()).then(function(){ return api('startSession',{mode:'practice',miss:true,subj:sc.subj,ch:sc.ch,order:'shuffle',label:label}); })
+    return (before||Promise.resolve()).then(function(){ return api('startSession',{mode:'practice',miss:true,subj:sc.subj,ch:sc.ch,order:'sheet',label:label}); })
       .then(function(r){ banner(''); clearDraft(); r.cards.forEach(function(c){ c.first=false; }); begin(r.session,0,r.cards); })
       .catch(function(e){ var m=errMsg(e); if (/出題できる問題がありません/.test(m)) toast('この範囲の×と△はもうありません（全部卒業）'); else banner('始められませんでした：'+esc(m)); }); }
   $('chMissBtn').onclick=function(){ var sc=missScope(); if(!sc) return; var b=$('chMissBtn'); b.textContent='準備中…';
@@ -2122,7 +2122,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
       box.innerHTML='<div class="h">✍ 一文一答</div><div class="lr"><b>'+esc(x[0])+'</b> → <b>'+esc(x[1])+'</b></div>'+(x[4]?'<div class="sd">'+esc(x[4])+'</div>':'')+
         (x[2]?'<div class="sd">🖼 '+esc(x[2])+'</div>':'')+(x[3]?'<div class="wn">⚠ '+esc(x[3])+'</div>':'');
       box.classList.remove('hidden'); }); }
-  var APP_VER='2.42';
+  var APP_VER='2.43';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
