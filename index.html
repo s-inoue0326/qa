@@ -633,7 +633,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
     var stay=function(){ return (S.pageSeq||0)!==seq && S.page!=='home'; };
     return api('getHome').then(function(h){ S.home=h; S.homeStale=false; S.loadedAt=Date.now(); S.loadedDay=todayStr(); S.auth401=false; if(!stay()) banner(''); renderHome(); if(canHome()) show('home'); status(); checkStoredFailed();
         try{ localStorage.setItem('qa_home',JSON.stringify(h)); }catch(e){}
-        loadPet(); tryResume(); hoCheck(h.handoff); })
+        loadPet(); tryResume(); hoCheck(h.handoff); idsGo(); })
       .catch(function(e){ $('status').className='pill err'; $('status').textContent='読み込み失敗'; if (stay()||!canHome()) return;
         if (!IN_GAS && /KEY_NG|正しい返事|形が違/.test(errMsg(e))){ var c=extCfg(); $('extApi').value=c.api||''; $('extKey').value=c.key||''; show('setup'); }
         banner('シートを読み込めませんでした：'+esc(errMsg(e))+' <button class="small" id="rl">再読み込み</button>'); $('rl').onclick=function(){ banner(''); load(); }; });
@@ -1776,8 +1776,15 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
       show('home');
       banner('続きを読み込めませんでした <button class="small" id="rtry">もう一度</button>');
       var b=$('rtry'); if (b) b.onclick=function(){ banner(''); tryResume(1); }; }); }
+  // v2.42：印刷した一文一答のQRコードから来たとき（#ids=R7-4-15-1,R7-4-15-2,...）、その問題をまとめて開く（問題IDで開くと同じ）
+  var pendingIds=null;
+  function idsParam(){ var h=location.hash||'', m=/[#&?]ids=([^&#]+)/.exec(h)||/[?&]ids=([^&#]+)/.exec(location.search||''); if(!m) return false;
+    pendingIds=decodeURIComponent(m[1]).split(/[,，\s]+/).map(function(t){ var k=/^(.+-\d+):(\d+)$/.exec(t); return k?k[2].split('').map(function(d){ return k[1]+'-'+d; }).join(' '):t; }).join(' ');   // R7-4-15:1234 → R7-4-15-1 … R7-4-15-4
+    try{ history.replaceState(null,'',location.pathname+(location.search||'').replace(/([?&])ids=[^&#]*&?/,'$1').replace(/[?&]$/,'')); }catch(e){} return true; }
+  function idsGo(){ if(!pendingIds || S.sess) return; var t=pendingIds; pendingIds=null; $('idIn').value=t; $('idGo').click(); }
+  idsParam();
   if (!IN_GAS){ resumeParam(); extHash();
-    window.addEventListener('hashchange',function(){ var r=resumeParam(); if (extHash()){ banner(''); load(); } else if (r){ tryResume(); } });
+    window.addEventListener('hashchange',function(){ if (idsParam()) idsGo(); var r=resumeParam(); if (extHash()){ banner(''); load(); } else if (r){ tryResume(); } });
     window.addEventListener('pageshow',function(){ if (resumeParam()) tryResume(); }); }
   $('extSave').onclick=function(){ var a=$('extApi').value.trim(), k=$('extKey').value.trim();
     if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(a)){ toast('窓口のURLの形が違います（…/exec で終わる）'); return; }
@@ -2115,7 +2122,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
       box.innerHTML='<div class="h">✍ 一文一答</div><div class="lr"><b>'+esc(x[0])+'</b> → <b>'+esc(x[1])+'</b></div>'+(x[4]?'<div class="sd">'+esc(x[4])+'</div>':'')+
         (x[2]?'<div class="sd">🖼 '+esc(x[2])+'</div>':'')+(x[3]?'<div class="wn">⚠ '+esc(x[3])+'</div>':'');
       box.classList.remove('hidden'); }); }
-  var APP_VER='2.41';
+  var APP_VER='2.42';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
