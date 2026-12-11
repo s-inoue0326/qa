@@ -160,6 +160,11 @@ textarea.grow{resize:none;overflow:hidden}   /* v2.18：文字の量に合わせ
 .ans .t{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);font-weight:600;margin-bottom:4px}
 .note{font-size:12px;color:var(--unsure);margin-top:8px;white-space:pre-wrap}
 .ans a{font-size:14px;color:var(--accent)}
+.ichi{margin-top:10px;padding:8px 10px;border:1px dashed var(--ans-line);border-radius:10px;font-size:14px;line-height:1.55}
+.ichi .h{font-size:11px;color:var(--sub);font-weight:700}
+.ichi .lr b{font-weight:700}
+.ichi .sd{color:var(--sub);font-size:13px;margin-top:2px}
+.ichi .wn{color:#b00;font-size:12px;margin-top:2px}
 .pair{background:var(--pair);border:1px solid var(--pair-line);border-radius:12px;padding:12px;margin-top:14px}
 .pair h3{font-size:13px;margin:0 0 6px;color:var(--sub)}
 .pair ul{margin:0;padding-left:18px}
@@ -461,6 +466,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
       <div id="ansBox" class="hidden">
         <div class="ans"><div class="t"><span>答え＋根拠</span><span><span id="srcTag"></span><button class="small ghost pinbtn hidden" id="pinOn" data-nobusy>📌 上に固定</button><button class="starbtn" id="starBtn" data-nobusy title="コレクションに入れる">☆</button></span></div><span id="aText"></span>
           <div class="note hidden" id="checkNote"></div>
+          <div class="ichi hidden" id="ichiBox"></div>
           <div id="urlBox" class="hidden" style="margin-top:8px"></div>
           <div class="same hidden" id="sameNote"></div>
           <div class="gbox"><button class="small" id="gBtn">Geminiで調べる</button> <button class="small hidden" id="gqBtn2" data-nobusy>💬 答え待ち</button>
@@ -810,6 +816,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
     $('sameNote').innerHTML=same.length?'同論点（別の年度に同じ論点の問題があります）：'+same.map(function(x){ var y=x.id.split('-');
       return esc(y[0]+'-'+y[2]+'-'+y[3])+(x.judge?'（'+esc(x.judge)+(x.at?' '+esc(String(x.at).slice(5,10)):'')+'）':'（未回答）'); }).join('、'):'';
     $('sameNote').classList.toggle('hidden',!same.length);
+    ichiShow(c);
     $('qText').textContent=c.q;
     showImg(c.img);
     var firstMode=c.first && S.sess.mode==='first';
@@ -2096,7 +2103,19 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
   $('pinOn').onclick=function(){ try{ localStorage.setItem('qa_pin','1'); }catch(e){} pinUpd(); };
   try{ var pinMo=new MutationObserver(function(){ pinUpd(); }); pinMo.observe($('ansBox'),{attributes:true,attributeFilter:['class']}); pinMo.observe($('aText'),{childList:true,characterData:true,subtree:true}); pinMo.observe($('quiz'),{attributes:true,attributeFilter:['class']}); pinMo.observe($('qText'),{childList:true,characterData:true,subtree:true}); pinMo.observe($('progress'),{childList:true,characterData:true,subtree:true}); }catch(e){}
   window.addEventListener('resize',pinUpd);
-  var APP_VER='2.39';
+  // v2.40：一文一答（手書き用リスト）の左・右・イメージの種を、答えの枠に出す。データは GitHub の ichimon.json（シートは使わない）
+  var ICHI=null, ICHI_P=null;
+  function ichiLoad(){ if (ICHI_P) return ICHI_P;
+    var u=IN_GAS?'https://s-inoue0326.github.io/qa/ichimon.json':'ichimon.json';
+    ICHI_P=fetch(u).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }).then(function(j){ ICHI=j||{}; return ICHI; }).catch(function(){ ICHI_P=null; return null; });
+    return ICHI_P; }
+  function ichiShow(c){ var box=$('ichiBox'); if(!box) return; box.classList.add('hidden'); box.innerHTML='';
+    if (!c || !c.id) return;
+    ichiLoad().then(function(j){ if (!j || cur()!==c) return; var x=j[String(c.id).trim()]; if(!x) return;
+      box.innerHTML='<div class="h">✍ 一文一答</div><div class="lr"><b>'+esc(x[0])+'</b> → <b>'+esc(x[1])+'</b></div>'+
+        (x[2]?'<div class="sd">🖼 '+esc(x[2])+'</div>':'')+(x[3]?'<div class="wn">⚠ '+esc(x[3])+'</div>':'');
+      box.classList.remove('hidden'); }); }
+  var APP_VER='2.40';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
