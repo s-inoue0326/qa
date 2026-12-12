@@ -1421,9 +1421,11 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
   function mimgIds(c){ return String(c&&c.mimg||'').split(',').filter(Boolean); }
   // v2.47：学習メモの画像を、タップしなくても大きく表示（オン/オフ。標準はオン、端末ごとに覚える qa_mbig）
   function mimgBig(){ try{ return localStorage.getItem('qa_mbig')!=='0'; }catch(e){ return true; } }
+  // v2.48：大きく出すのは答え（A.）を見たあとだけ（本人の希望）。答える前は小さいまま
+  function mimgApply(){ var a=!$('ansBox').classList.contains('hidden'); $('mimgList').classList.toggle('big', mimgBig() && a); }
   function renderMimg(c){
-    var box=$('mimgList'), ids=mimgIds(c), big=mimgBig(); box.classList.toggle('big',big);
-    $('mimgTog').classList.toggle('hidden', !c || c.missing || !ids.length); $('mimgSize').textContent=big?'🖼 大きく表示：オン（押すと小さく）':'🖼 大きく表示：オフ（押すと大きく）';
+    var box=$('mimgList'), ids=mimgIds(c), big=mimgBig(); mimgApply();
+    $('mimgTog').classList.toggle('hidden', !c || c.missing || !ids.length); $('mimgSize').textContent=big?'🖼 大きく表示：オン（答えを見たあと大きく。押すと小さく）':'🖼 大きく表示：オフ（押すと大きく）';
     if(!c||c.missing){ box.innerHTML=''; return; }
     box.innerHTML=ids.map(function(id){ return '<div class="th" data-mid="'+esc(id)+'">'+(S.mimgCache[id]?'<img alt="" src="'+S.mimgCache[id]+'">':'')+
       '<button class="x" data-del="'+esc(id)+'">×</button></div>'; }).join('')+(c._mbusy?'<div class="th busy">保存中…</div>':'');
@@ -2139,7 +2141,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
     else body='<div class="st">'+esc(x.s)+'</div>'+(x.o||[]).map(function(t,i){ var k=i+1; return '<div class="op'+(k===g.o?' me':'')+'"><span class="k">'+k+'.</span>'+esc(t)+'</div>'; }).join('')+
       (x.f?'<div class="cr">※図・表は文字にできません。「試験の紙面で見る」で確認してください</div>':'<div class="cr">※文字はPDFから自動で取り出したもの。分数・上付き文字などが崩れることがあります</div>');
     return '<div class="gb">'+head+body+sw+'</div>'; }
-  function pinUpd(){ var c=cur(), shown=c && !c.missing && !$('quiz').classList.contains('hidden') && !$('ansBox').classList.contains('hidden'), on=shown && pinWant();
+  function pinUpd(){ try{ mimgApply(); }catch(e){} var c=cur(), shown=c && !c.missing && !$('quiz').classList.contains('hidden') && !$('ansBox').classList.contains('hidden'), on=shown && pinWant();
     $('pinBox').classList.toggle('hidden',!on); $('pinOn').classList.toggle('hidden', !shown || on); $('pinOnG').classList.toggle('hidden', !shown || on);
     if (on){ var gv=genView(); $('pinView').textContent=gv?'QA':'原文'; $('pinA').classList.toggle('hidden',gv); $('pinBox').classList.toggle('gen',gv);
       if (gv){ var gh=genHtml(c); if ($('pinQ').dataset.gh!==gh){ $('pinQ').innerHTML=gh; $('pinQ').dataset.gh=gh;
@@ -2165,7 +2167,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
       box.innerHTML='<div class="h">✍ 一文一答</div><div class="lr"><b>'+esc(x[0])+'</b> → <b>'+esc(x[1])+'</b></div>'+(x[4]?'<div class="sd">'+esc(x[4])+'</div>':'')+
         (x[5]?'<div class="sd">補：'+esc(x[5])+'</div>':'')+(x[2]?'<div class="sd">🖼 '+esc(x[2])+'</div>':'')+(x[3]?'<div class="wn">⚠ '+esc(x[3])+'</div>':'')+(x[6]||[]).map(function(p){ return '<div class="lr" style="margin-top:6px">＋ <b>'+esc(p[0])+'</b> → <b>'+esc(p[1])+'</b></div>'+(p[2]?'<div class="sd">補：'+esc(p[2])+'</div>':''); }).join('');
       box.classList.remove('hidden'); }); }
-  var APP_VER='2.47';
+  var APP_VER='2.48';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
