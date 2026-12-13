@@ -318,6 +318,35 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
 .psheet .gqi .t{font-weight:600}
 .psheet .btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .psheet textarea{width:100%;min-height:80px;margin:6px 0}
+/* v2.50 タイマー周回：フェーズで画面の色が変わる（読む＝赤・確認＝青・時間切れ＝黄・休憩＝緑） */
+body.tm-read{--bg:#c62828} body.tm-check{--bg:#1e4fc2} body.tm-over{--bg:#b7791f} body.tm-pause{--bg:#5b6270}
+body.tm-read,body.tm-check,body.tm-over,body.tm-pause{transition:background .3s}
+.tmbar{position:sticky;top:var(--hdr,56px);z-index:5;display:flex;align-items:center;gap:10px;color:#fff;padding:8px 12px;margin:0 0 8px;border-radius:12px;background:rgba(0,0,0,.28)}
+.tmbar .ph{font-weight:700;font-size:15px;min-width:5.5em}
+.tmbar .tt{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:1px}
+.tmbar .ri{flex:1;font-size:12px;line-height:1.35;text-align:right;opacity:.95}
+.tmbar button{background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:10px;padding:6px 9px;font-size:14px;width:auto;margin:0}
+body.tm-over .grades button{min-height:76px;font-size:20px}
+body.tm-over #grades{outline:4px solid #fff;outline-offset:4px;border-radius:12px}
+.tmbrk{position:fixed;inset:0;z-index:50;background:#1f8a4c;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
+.tmbrk .tt{font-size:64px;font-weight:800;font-variant-numeric:tabular-nums}
+.tmbrk button{background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.6);border-radius:12px;padding:10px 16px;font-size:16px;width:auto}
+.tmopt{display:flex;gap:8px;align-items:flex-start;margin:12px 0 4px;font-weight:600}
+.tmopt input{margin-top:3px;width:20px;height:20px;flex-shrink:0}
+.tmopt small{display:block;font-weight:400;color:var(--sub);font-size:12px}
+.tmhard{margin-top:8px;font-size:13px;line-height:1.5}
+.tmcfg{margin:2px 0 10px 28px;font-size:13px} .tmcfg summary{cursor:pointer;color:var(--accent)}
+.tmcf{display:flex;align-items:center;gap:6px;margin-top:6px} .tmcf span{flex:1} .tmcf input{width:80px;font:inherit;font-size:16px;padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.tmsum{text-align:right;font-size:12px;margin-top:2px}
+#tmReset{width:100%;white-space:normal;margin-top:4px}
+.tmbar{min-height:56px;background:#3b4049}
+body.tm-read .tmbar{background:#8e1c1c} body.tm-check .tmbar{background:#163a8f} body.tm-over .tmbar{background:#7d5313}
+@media (max-width:420px){ .tmbar .tt{font-size:26px} .tmbar .ri{font-size:11px} .tmbar .ph{min-width:auto;font-size:14px} }
+body.tm-on .pinqa{top:calc(var(--hdr,56px) + 64px)}
+body.tm-read header .ghost,body.tm-check header .ghost,body.tm-over header .ghost,body.tm-pause header .ghost,
+body.tm-read .todaybar,body.tm-check .todaybar,body.tm-over .todaybar,body.tm-pause .todaybar,
+body.tm-read #quiz>.meta,body.tm-check #quiz>.meta,body.tm-over #quiz>.meta,body.tm-pause #quiz>.meta,
+body.tm-read #quiz>.nav .ghost,body.tm-check #quiz>.nav .ghost,body.tm-over #quiz>.nav .ghost,body.tm-pause #quiz>.nav .ghost{color:#fff}
 </style>
 </head>
 <body>
@@ -340,6 +369,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
 
   <!-- ホーム -->
   <section id="home" class="hidden">
+    <div id="tmResume" class="card resume hidden"></div>
     <div id="resumeBox" class="card resume hidden">
       <div class="muted">中断中の学習（新しい順・10まで残ります）<span id="resumeStale"></span></div>
       <div id="resumeList"></div>
@@ -376,6 +406,8 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
       <div class="seg" id="orderSeg"><button data-v="sheet" class="on">章・年度の順</button><button data-v="gap">間が空いた順</button><button data-v="shuffle">シャッフル</button></div>
       <label class="f">問題数</label>
       <div class="seg" id="limitSeg"><button data-v="0" class="on">すべて</button><button data-v="10">10</button><button data-v="20">20</button><button data-v="40">40</button></div>
+      <label class="tmopt"><input type="checkbox" id="tmOn"><span>⏱ タイマー周回<small>1問を「読む（赤）→確認・理解（青）」で回し、○△×をワンタップ。分からない問題は次の周で時間を増やします（初期設定は2分→4分→8分・50分ごとに10分休憩。下の⚙で変えられます）。</small></span></label>
+      <details class="tmcfg" id="tmCfgBox"><summary>⚙ タイマーの時間を変える</summary><div id="tmCfgBody"></div></details>
       <button id="startBtn" class="primary">始める</button>
       <div class="nav"><button id="reloadBtn" class="ghost">シートから読み直す</button><button id="importBtn" class="ghost">新しい問題を取り込む</button></div>
     </div>
@@ -469,6 +501,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
 
   <!-- 出題 -->
   <section id="quiz" class="hidden">
+    <div id="tmBar" class="tmbar hidden"><span class="ph" id="tmPh"></span><span class="tt" id="tmT"></span><span class="ri" id="tmRi"></span><button id="tmPause" data-nobusy title="一時停止／再開">⏸</button></div>
     <div class="todaybar"><span><span id="miniPet" class="minipet pet hidden"></span><span id="todayBar"></span></span><span id="remainBar"></span></div>
     <div class="meta"><span id="progress">1 / 1</span><span id="practiceTag" class="practice hidden">練習（記録しない）</span></div>
     <div class="bar"><i id="barFill"></i></div>
@@ -534,6 +567,8 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
       <div style="font-size:22px;font-weight:700">おつかれさまでした</div>
       <div class="sum"><div><span id="sO">0</span>○</div><div><span id="sS">0</span>△</div><div><span id="sX">0</span>×</div><div><span id="sXs">0</span>×★</div></div>
       <p class="muted" id="doneNote"></p>
+      <div id="tmDone" class="hidden"></div>
+      <button id="tmNext" class="primary hidden" data-nobusy></button>
       <div id="reflBox">
         <label class="f" for="rFit">予測どおりだった？（任意）</label><textarea id="rFit" style="min-height:44px"></textarea>
         <label class="f" for="rUnknown">まだ分からないのは？（任意）</label><textarea id="rUnknown" style="min-height:44px"></textarea>
@@ -546,6 +581,8 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
   </section>
 </div>
 <div id="toast" class="toast"></div>
+<div id="tmBrk" class="tmbrk hidden"><div style="font-size:20px;font-weight:700">休憩</div><div class="tt" id="tmBrkT">10:00</div>
+  <div>立って歩く・遠くを見る・目を閉じる（スマホは見ない）。<br>終わると音が鳴り、次の問題から自動で始まります。</div><button id="tmBrkSkip" data-nobusy>休憩を終えて次へ</button></div>
 <!-- v2.20 手書きメモ -->
 <div id="hw" class="hw hidden">
   <div class="hwbar" id="hwTools">
@@ -618,6 +655,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
     if (id!=='quiz'){ $('setSheet').classList.add('hidden'); $('luck').classList.add('hidden'); }
     $('quitBtn').classList.toggle('hidden', id!=='quiz'); $('micBtn').classList.toggle('hidden', id!=='quiz'); $('hfBtn').classList.toggle('hidden', id!=='quiz');
     if (id!=='quiz' && window.hfLeave) hfLeave(id);
+    if (id!=='quiz' && window.tmLeave) tmLeave();
     if (id!=='quiz' && window.talkStop) talkStop(); else if (window.talkUI) talkUI();
     if (window.wakeSet) wakeSet(id==='quiz');
     $('ttBtn').classList.toggle('hidden', id==='setup'); $('hoBtn').classList.toggle('hidden', id==='setup'); if (window.studyLeave && id!=='quiz') studyLeave();
@@ -698,7 +736,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
       var when=d&&!isNaN(d)?(d.getMonth()+1)+'/'+d.getDate()+' '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2):'';
       return '<div class="sesrow"><div><div class="t">'+esc(({first:'初回',review:'復習',practice:'練習',final:'総復習'}[x.mode]||''))+'　'+esc(lb)+'</div>'+
         '<div class="muted">'+x.i+' / '+x.n+'問'+(when?'　最後 '+when:'')+'</div></div><div class="btns"><button class="small ghost" data-del="'+esc(x.sid)+'" data-label="'+esc(lb)+'" data-nobusy>削除</button><button class="small" data-sid="'+esc(x.sid)+'">続きから</button></div></div>'; }).join('');
-    S.prac=h.prac||S.prac||null; if (h.study) ST.srv=h.study; renderStudy(); ttUI();
+    S.prac=h.prac||S.prac||null; if (h.study) ST.srv=h.study; renderStudy(); ttUI(); if (window.tmHome) tmHome();
     renderToday(h.todayCount);
     buildSubj(); refreshStart();
   }
@@ -808,10 +846,12 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
     var m=/^(\S+) (\d+)章$/.exec(String(sess.label||'')); S.chInfo=null;
     if (sess.mode==='first' && m && S.home) S.chInfo={name:m[1]+' '+m[2]+'章', remain:total('first',m[1],m[2]), done:0};   // ホームの未回答数（再開前の分は除かれている）
     remainBar(); S.combo=0; S.setN=0; S.sinceLuck=0; $('setSheet').classList.add('hidden');
+    if (window.tmBegin) tmBegin(sess);
     $('practiceTag').classList.toggle('hidden', sess.mode!=='practice');
     show('quiz'); render(); }
   function beginLocal(list){ // 練習（このセッションの×・△をもう一度）
     S.local={ tally:{'○':0,'△':0,'×':0,'×★':0} }; S.sess={sid:'local',mode:'practice',label:'もう一度',n:list.length,res:S.local.tally};
+    if (window.TM){ TM.act=false; if (TM.nextLocal){ S.local.tm=true; TM.act=true; TM.nextLocal=false; } }
     S.n=list.length; S.cards={}; S.answered={}; list.forEach(function(c,i){ S.cards[i]=c; }); S.loadedEnd=list.length; S.pos=0;
     $('practiceTag').classList.remove('hidden'); show('quiz'); render(); }
   function prefetch(){
@@ -877,6 +917,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
     prefetch();
     tpShow(S.view==='ask');
     if (HF.on) setTimeout(hfOnRender,0);
+    if (window.tmOnRender) tmOnRender(c);
   }
   // ---------- 図の先読み（まとめて読む・端末に覚えておく） ----------
   function imgsOf(c){ if(!c||c.missing) return []; var a=c.img?[c.img]:[]; (c.rel||[]).forEach(function(x){ if(x.img) a.push(x.img); }); return a; }
@@ -957,7 +998,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
     var changed=c && $('memo').value!==c._memo0;
     n.textContent=changed?'未保存の書き込みがあります（「メモだけ保存」か判定で保存）':(S.sess&&(S.sess.mode==='practice'||S.local)?'練習中は「メモだけ保存」で保存します':'判定すると、メモも一緒に保存されます'); }
   $('revealBtn').onclick=function(){ var touch=('ontouchstart' in window) && swipeOn(); $('swipeHint').classList.toggle('hidden', !touch); document.querySelector('#ansBox .ans').classList.toggle('tri', touch && S.view==='ask'); $('revealBtn').classList.add('hidden'); $('ansBox').classList.remove('hidden'); tpShow(false); loadRelated(cur());
-    if (!document.body.classList.contains('kb')) $('ansBox').scrollIntoView({behavior:'smooth',block:'nearest'}); if (HF.on) hfAnswer(); };
+    if (!document.body.classList.contains('kb')) $('ansBox').scrollIntoView({behavior:'smooth',block:'nearest'}); if (HF.on) hfAnswer(); if (window.tmReveal) tmReveal(); };
 
   function send(job){
     S.pending++; status();
@@ -1006,8 +1047,12 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
     var judge=judgeOf(r, firstMode?S.conf:'', firstMode);
     var memo=($('memo').value!==c._memo0)?cleanTex($('memo').value):null;
     var payload={result:r, conf:firstMode?S.conf:'', basis:firstMode?$('basis').value:'', cause:firstMode&&judge!=='○'?S.cause:'', memo:memo};
+    var tmx=window.tmJudge?tmJudge(c,r):null;   // v2.50 タイマー周回の理解度
+    if (tmx && !S.local && S.sess.mode!=='practice') payload.tm=tmx.tag;
     S.answered[S.pos]={judge:judge, pending:!S.local&&S.sess.mode!=='practice', result:r};
-    if (S.local){ S.local.tally[judge]++; if (memo!==null) send({type:'memo',card:c,memo:memo}); api('pracCount',c.subj||'',judge,1).then(pracGot).catch(function(){}); pracLocal(c.subj, judge); }
+    if (tmx && (S.local || S.sess.mode==='practice')) tmLog(c,tmx);
+    if (S.local && S.local.tm){ S.local.tally[judge]++; if (memo!==null) send({type:'memo',card:c,memo:memo}); }
+    else if (S.local){ S.local.tally[judge]++; if (memo!==null) send({type:'memo',card:c,memo:memo}); api('pracCount',c.subj||'',judge,1).then(pracGot).catch(function(){}); pracLocal(c.subj, judge); }
     else if (S.sess.mode==='practice'){ (S.sess.res[judge]=(S.sess.res[judge]||0)+1); if (memo!==null) send({type:'memo',card:c,memo:memo});
       api('practiceMark',S.sess.sid,S.pos,judge,c.subj||'').then(pracGot).catch(function(){}); pracLocal(c.subj, judge); }   // 練習も途中データに残す（中断して再開できる）
     else {
@@ -1026,7 +1071,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
     if (!funOn()) return;
     if (judge==='○' && S.combo>=2 && S.sinceLuck>=3 && Math.random()<0.3){ S.sinceLuck=0; showLuck(c); }   // ときどき（約3回に1回）だけ出る＝変動報酬
     else if (S.combo>=3 && S.combo%3===0) toast('○ '+S.combo+'問連続！');
-    if (S.setN%5===0 && S.pos<S.n) showSet(); }
+    if (S.setN%5===0 && S.pos<S.n && !(window.TM && TM.act)) showSet(); }   // v2.50：タイマー周回中は5問ごとの区切りを出さない（ノンストップ）
   function showSet(){ var t=S.today||{total:0}, left=Math.max(0,S.n-S.pos);
     var ch=S.chInfo?Math.max(0,S.chInfo.remain-S.chInfo.done):null;
     $('setSheet').innerHTML='<div class="big">'+S.setN+'問クリア</div>'+
@@ -1263,9 +1308,174 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
       .then(function(r){ if(!r) return; banner(''); clearDraft(); r.cards.forEach(function(c){ c.first=false; }); begin(r.session,0,r.cards); })
       .catch(function(e){ banner('始められませんでした：'+esc(errMsg(e))); }); })(); }
 
+  // ======================================================================
+  // v2.50 タイマー周回（本人の構想 2026-12-13）
+  //  1問＝読む（赤）→確認・理解（青）。○は周回から外れる／△は次の周も同じ時間／×は次の周で1段階長く（2分→4分→8分）。
+  //  確認の時間が切れたら5秒待ち、押さなければ△（未入力）で次へ。50分ごとに10分休憩（緑）。
+  //  第1周の○△×はこれまでの判定として記録（13列目に⏱）。第2周以降（と練習）は回答ログにだけ残す（集計外）。
+  // ======================================================================
+  var TM_T=[null,{r:30,c:90},{r:60,c:180},{r:120,c:360}], TM_SET=50*60000, TM_BRK=10*60000, TM_OVER=5000, TM_KEY='qa_tmS';
+  var TM=window.TM={on:false, act:false, round:1, sid:'', label:'', tier:{}, rj:{}, hard:{}, cards:{}, phase:'', end:0, len:0, paused:0, pauseAt:0, setStart:0, auto:false, card:null, nextLocal:false, posBase:0, qStart:0};
+  try{ TM.on=localStorage.getItem('qa_tm')==='1'; }catch(e){}
+  // 時間の設定（本人の希望：調整できる・次回へ引き継ぐ・初期設定に戻せる）。端末に覚える（localStorage qa_tmCfg）
+  var TM_DEF={r1:30,c1:90,r2:60,c2:180,r3:120,c3:360,over:5,set:50,brk:10};
+  var TM_LBL=[['r1','第1段階 読む','秒'],['c1','第1段階 確認・理解','秒'],['r2','第2段階 読む','秒'],['c2','第2段階 確認・理解','秒'],['r3','第3段階 読む','秒'],['c3','第3段階 確認・理解','秒'],
+    ['over','時間切れのあと待つ（押さなければ△）','秒'],['set','1セット（この時間ごとに休憩）','分'],['brk','休憩','分']];
+  function tmCfgGet(){ var c={}; try{ c=JSON.parse(localStorage.getItem('qa_tmCfg')||'{}')||{}; }catch(e){} var o={};
+    Object.keys(TM_DEF).forEach(function(k){ var v=Number(c[k]); o[k]=(v>0&&isFinite(v))?v:TM_DEF[k]; }); return o; }
+  function tmCfgApply(){ var c=tmCfgGet(); TM_T=[null,{r:c.r1,c:c.c1},{r:c.r2,c:c.c2},{r:c.r3,c:c.c3}]; TM_OVER=c.over*1000; TM_SET=c.set*60000; TM_BRK=c.brk*60000; return c; }
+  function tmCfgUI(){ var c=tmCfgApply(), same=Object.keys(TM_DEF).every(function(k){ return c[k]===TM_DEF[k]; });
+    $('tmCfgBody').innerHTML=TM_LBL.map(function(x){ return '<label class="tmcf"><span>'+x[1]+'</span><input type="number" inputmode="numeric" min="1" step="1" data-tmc="'+x[0]+'" value="'+c[x[0]]+'"><small>'+x[2]+'</small></label>'+
+        (x[0].charAt(0)==='c'?'<div class="muted tmsum">→ 1問 '+tmMin(Number(x[0].charAt(1)))+'</div>':''); }).join('')+
+      '<div class="muted" style="margin:6px 0">変えるとすぐ保存され、次からもこの設定で始まります。'+(same?'（今は初期設定です）':'')+'</div>'+
+      '<button class="small" id="tmReset" data-nobusy'+(same?' disabled':'')+'>初期設定に戻す（2分→4分→8分・50分ごとに10分休憩）</button>';
+    [].forEach.call($('tmCfgBody').querySelectorAll('[data-tmc]'),function(el){ el.onchange=function(){ var c2=tmCfgGet(), v=Math.round(Number(el.value));
+      if (!(v>0)){ el.value=c2[el.getAttribute('data-tmc')]; toast('1以上の数を入れてください'); return; }
+      c2[el.getAttribute('data-tmc')]=v; try{ localStorage.setItem('qa_tmCfg',JSON.stringify(c2)); }catch(e){} tmCfgUI(); toast('タイマーの設定を保存しました'); }; });
+    $('tmReset').onclick=function(){ if (!confirm('タイマーの時間を初期設定に戻しますか？')) return; try{ localStorage.removeItem('qa_tmCfg'); }catch(e){} tmCfgUI(); toast('初期設定に戻しました'); }; }
+  $('tmOn').checked=TM.on;
+  $('tmOn').onchange=function(){ TM.on=this.checked; try{ localStorage.setItem('qa_tm',TM.on?'1':'0'); }catch(e){} tmAudio(); };
+  function tmKey(c){ var r=(c&&c.ref)||{}; return (r.s||'')+':'+(r.id||r.row||'')+':'+String(r.q||(c&&c.q)||'').slice(0,20); }
+  // 音（iPhone・iPad はマナーモードだと鳴らないことがある → 画面の色でも分かるようにしている）
+  var TA=null;
+  function tmAudio(){ try{ if(!TA){ var AC=window.AudioContext||window.webkitAudioContext; if(AC) TA=new AC(); } if (TA && TA.state==='suspended') TA.resume(); }catch(e){} }
+  document.addEventListener('pointerdown',function(){ if (TM.on) tmAudio(); },true);
+  function tmBeep(n,f,d){ try{ tmAudio(); if(TA){ var t=TA.currentTime+0.02; for(var i=0;i<n;i++){ var o=TA.createOscillator(), g=TA.createGain(), s=t+i*(d+0.09);
+        o.type='sine'; o.frequency.value=f||880; o.connect(g); g.connect(TA.destination);
+        g.gain.setValueAtTime(0.0001,s); g.gain.exponentialRampToValueAtTime(0.6,s+0.02); g.gain.exponentialRampToValueAtTime(0.0001,s+d); o.start(s); o.stop(s+d+0.03); } } }catch(e){}
+    try{ navigator.vibrate && navigator.vibrate(n>1?[220,100,220]:220); }catch(e){} }
+  function tmCls(k){ ['read','check','over','pause'].forEach(function(x){ document.body.classList.toggle('tm-'+x, x===k); });
+    var m=document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content',{read:'#c62828',check:'#1e4fc2',over:'#b7791f',pause:'#5b6270'}[k]||'#12151b'); }
+  function tmTier(c){ var k=tmKey(c), x=TM.rj[k]; if (x && x.t0) return x.t0; return TM.tier[k]||1; }   // やり直しのときは、その周の最初の段階
+  function tmMin(t){ var x=TM_T[t].r+TM_T[t].c, m=Math.floor(x/60), sec=x%60; return (m?m+'分':'')+(sec?sec+'秒':''); }
+  function tmLoad(){ try{ return JSON.parse(localStorage.getItem(TM_KEY)||'null'); }catch(e){ return null; } }
+  function tmClear(){ try{ localStorage.removeItem(TM_KEY); }catch(e){} }
+  function tmSave(){ if (!TM.act || !TM.sid) return;
+    var stage=S.page==='done'?'between':(S.local&&S.local.tm)?'loop':'r1', rj={};
+    Object.keys(TM.rj).forEach(function(k){ var x=TM.rj[k]; rj[k]={ref:x.ref,j:x.j,tier:x.tier,t0:x.t0,pos:x.pos}; });
+    var o={sid:TM.sid,label:TM.label,round:TM.round,stage:stage,tier:TM.tier,hard:TM.hard,setStart:TM.setStart,rj:rj,at:Date.now()};
+    if (stage==='loop'){ var refs=[]; for (var i=0;i<S.n;i++){ var c=S.cards[i]; refs.push(c&&c.ref||null); } o.list=refs; o.pos=S.pos; o.posBase=TM.posBase||0; }
+    try{ localStorage.setItem(TM_KEY,JSON.stringify(o)); }catch(e){} }
+  function tmQueueOf(rj){ return Object.keys(rj||{}).map(function(k){ var x=rj[k]; x.k=k; return x; }).filter(function(x){ return x.j!=='○'; }).sort(function(a,b){ return a.pos-b.pos; }); }
+  function tmQueue(){ return tmQueueOf(TM.rj); }
+  function tmMix(q){ var n={}; q.forEach(function(x){ n[x.tier]=(n[x.tier]||0)+1; }); return [1,2,3].filter(function(t){ return n[t]; }).map(function(t){ return tmMin(t)+'×'+n[t]+'問'; }).join('・'); }
+
+  // 学習を始めた・続きから（第1周）
+  window.tmBegin=function(sess){
+    TM.act=!!TM.on; TM.phase=''; TM.card=null; TM.paused=0; tmCls(''); $('tmBrk').classList.add('hidden');
+    if (!TM.act){ $('tmBar').classList.add('hidden'); return; }
+    var sv=tmLoad(); TM.cards={}; TM.posBase=0; TM.round=1; TM.sid=sess.sid; TM.label=sess.label||'';
+    if (sv && sv.sid===sess.sid && sv.stage==='r1'){ TM.tier=sv.tier||{}; TM.rj=sv.rj||{}; TM.hard=sv.hard||{}; TM.setStart=sv.setStart||Date.now(); }
+    else { TM.tier={}; TM.rj={}; TM.hard={}; TM.setStart=Date.now(); }
+    if (Date.now()-TM.setStart>TM_SET+TM_BRK) TM.setStart=Date.now();   // 長く空いたら、新しいセット
+    tmAudio(); };
+  window.tmOnRender=function(c){
+    if (!TM.act){ $('tmBar').classList.add('hidden'); document.body.classList.remove('tm-on'); tmCls(''); return; }
+    $('tmBar').classList.remove('hidden'); document.body.classList.add('tm-on');
+    $('firstBox').classList.add('hidden'); $('causeBox').classList.add('hidden'); S.conf=''; S.cause='';   // 自信・原因は省く（1問の手間を10秒以内に）
+    if (S.view!=='ask'){ TM.phase=''; TM.card=null; tmCls(''); tmUI(); return; }   // 戻って見ている問題は計らない
+    if (TM.card===c && TM.phase){ tmUI(); return; }   // 同じ問題の描き直し
+    TM.card=c; TM.auto=false;
+    if (Date.now()-TM.setStart>=TM_SET){ tmBreak(); return; }
+    tmPhase('read'); };
+  function tmPhase(ph){ var t=TM_T[tmTier(TM.card)]; TM.phase=ph; TM.paused=0;
+    TM.len=ph==='read'?t.r*1000:ph==='check'?t.c*1000:TM_OVER; TM.end=Date.now()+TM.len; if (ph==='read') TM.qStart=Date.now();
+    tmCls(ph); tmUI(); }
+  window.tmReveal=function(){ if (TM.act && TM.phase==='read' && S.view==='ask'){ tmBeep(1,660,0.2); tmPhase('check'); } };
+  function tmUI(){ if (!TM.act) return;
+    var ph=TM.paused?'⏸ 一時停止':({read:'🟥 読む',check:'🟦 確認・理解',over:'○△×を選ぶ',brk:'🟩 休憩'}[TM.phase]||'⏱ 見直し中');
+    $('tmPh').textContent=ph;
+    $('tmT').textContent=TM.phase?mmss(TM.paused||TM.end-Date.now()):'';
+    var c=TM.card||cur(), t=c?tmTier(c):1, left=Math.max(0,S.n-S.pos), q=tmQueue().length;
+    var setLeft=Math.max(0,TM_SET-((TM.paused?TM.pauseAt:Date.now())-TM.setStart));
+    $('tmRi').innerHTML='第<b>'+TM.round+'</b>周・この周あと<b>'+left+'</b>問'+(q?'・次の周へ '+q+'問':'')+'<br>'+tmMin(t)+'の問題・休憩まで '+mmss(setLeft);
+    $('tmPause').textContent=TM.paused?'▶':'⏸'; }
+  $('tmPause').onclick=function(){ if (!TM.phase || TM.phase==='brk') return;
+    if (TM.paused){ TM.end=Date.now()+TM.paused; TM.setStart+=Date.now()-TM.pauseAt; TM.paused=0; tmCls(TM.phase); }
+    else { TM.paused=Math.max(1,TM.end-Date.now()); TM.pauseAt=Date.now(); tmCls('pause'); }
+    tmUI(); };
+  setInterval(function(){ if (!TM.act || !TM.phase || TM.paused) return; var left=TM.end-Date.now();
+    if (TM.phase==='brk'){ $('tmBrkT').textContent=mmss(left); if (left<=0) tmBreakEnd(); return; }
+    if (S.page!=='quiz') return;
+    if (left<=0){
+      if (TM.phase==='read'){ if (S.view==='ask' && !$('revealBtn').classList.contains('hidden')) $('revealBtn').click(); else { tmBeep(1,660,0.2); tmPhase('check'); } }   // 自動で答えを開く
+      else if (TM.phase==='check'){ tmBeep(3,990,0.15); tmPhase('over'); var g=$('grades'); if (g && g.scrollIntoView) g.scrollIntoView({behavior:'smooth',block:'center'}); }
+      else if (TM.phase==='over'){ var b=document.querySelector('#grades button[data-r=unsure]'); TM.auto=true; if (b && S.view==='ask' && !$('grades').classList.contains('hidden')) b.click(); else { TM.auto=false; TM.phase=''; tmCls(''); } }
+      return; }
+    tmUI(); },250);
+  // ○△×を押した（判定のクリックから呼ばれる）。記録用の文字を返す
+  window.tmJudge=function(c,r){ if (!TM.act) return null;
+    var k=tmKey(c), t=tmTier(c), auto=TM.auto && TM.phase==='over'; TM.auto=false;
+    var sym={ok:'○',unsure:'△',ng:'×'}[r]||'△', nt=r==='ok'?0:r==='unsure'?t:Math.min(3,t+1);
+    if (r==='ng' && t===3) TM.hard[k]={id:(c.ref&&c.ref.id)||'', q:String(c.q||'').slice(0,60)}; else if (r==='ok') delete TM.hard[k];
+    TM.rj[k]={ref:c.ref, j:sym, tier:nt||t, t0:t, pos:(TM.posBase||0)+S.pos}; TM.cards[k]=c; if (nt) TM.tier[k]=nt;
+    var used=TM.qStart&&TM.card===c?mmss(Date.now()-TM.qStart):'';
+    TM.phase=''; TM.card=null; tmCls(''); tmSave();
+    return {sym:sym, auto:auto, tag:'⏱第'+TM.round+'周 '+tmMin(t)+' '+sym+(auto?'（未入力）':'')+(used?' '+used:'')}; };
+  window.tmLog=function(c,x){ api('loopLog',TM.sid||'',c.ref,x.tag,x.sym).catch(function(e){ toast('理解度を記録できませんでした：'+errMsg(e)); }); };
+  // 休憩（50分ごとに10分）
+  function tmBreak(){ TM.phase='brk'; TM.end=Date.now()+TM_BRK; TM.paused=0; tmCls(''); $('tmBrkT').textContent=mmss(TM_BRK); $('tmBrk').classList.remove('hidden'); tmBeep(2,520,0.45); tmUI();
+    if (HF.on && typeof hfSay==='function') hfSay('50分たちました。10分休憩しましょう'); }
+  function tmBreakEnd(){ $('tmBrk').classList.add('hidden'); TM.setStart=Date.now(); TM.phase=''; tmBeep(2,880,0.2); tmSave();
+    var c=TM.card||cur(); TM.card=null; if (S.page==='quiz' && S.view==='ask' && c && !c.missing) tmOnRender(c); }
+  $('tmBrkSkip').onclick=tmBreakEnd;
+  window.tmLeave=function(){ TM.phase=''; TM.card=null; TM.paused=0; tmCls(''); $('tmBrk').classList.add('hidden'); $('tmBar').classList.add('hidden'); document.body.classList.remove('tm-on'); tmSave(); };
+  // 周の切り替え
+  function tmCardsFor(q){ var miss=q.filter(function(x){ return !TM.cards[x.k]; });
+    if (!miss.length) return Promise.resolve();
+    return api('getCardsByRefs',miss.map(function(x){ return x.ref; })).then(function(cs){ cs=cs||[];
+      miss.forEach(function(x,i){ var c=cs[i]; if (c && !c.missing) TM.cards[x.k]=c; }); }); }
+  function tmStartRound(q){
+    return tmCardsFor(q).then(function(){
+      var list=q.map(function(x){ return TM.cards[x.k]; }).filter(Boolean);
+      if (!list.length){ toast('次の周の問題が見つかりませんでした'); TM.act=false; tmClear(); goHome(); return; }
+      TM.round++; TM.rj={}; TM.posBase=0; TM.act=true; TM.nextLocal=true; list.forEach(function(c){ c.first=false; });
+      tmBeep(2,520,0.25); toast('第'+TM.round+'周：'+list.length+'問（'+tmMix(q)+'）');
+      clearDraft(); beginLocal(list); tmSave(); })
+    .catch(function(e){ banner('次の周を始められませんでした：'+esc(errMsg(e))); }); }
+  window.tmFinish=function(){   // 第2周以降の周が終わった：×△が残っていれば止まらず次の周へ
+    if (!TM.act || !(S.local && S.local.tm)) return false;
+    var q=tmQueue(); if (!q.length) return false;   // 全部○ → 終了画面
+    tmStartRound(q); return true; };
+  window.tmDoneUI=function(){ var box=$('tmDone'), nb=$('tmNext');
+    if (!TM.act){ box.classList.add('hidden'); nb.classList.add('hidden'); return; }
+    var q=tmQueue(), hard=Object.keys(TM.hard).map(function(k){ return TM.hard[k]; });
+    box.innerHTML='<div class="tmhard"><b>⏱ タイマー周回 第'+TM.round+'周'+(q.length?'が終わりました（×△ '+q.length+'問が次の周へ）':'まで終わりました。全部○になりました')+'</b>'+
+      (hard.length?'<br>8分でも×だった問題（先生・Geminiに聞く候補）：<br>'+hard.map(function(h){ return '・'+esc(h.id)+' '+esc(h.q); }).join('<br>'):'')+'</div>';
+    box.classList.remove('hidden');
+    nb.classList.toggle('hidden',!q.length);
+    if (q.length) nb.innerHTML='⏱ 第'+(TM.round+1)+'周を始める（'+q.length+'問）<div style="font-size:12px;font-weight:400">'+tmMix(q)+'</div>';
+    if (S.local && S.local.tm) $('retryBtn').classList.add('hidden');
+    if (!q.length){ TM.act=false; tmClear(); } };
+  $('tmNext').onclick=function(){ var q=tmQueue(); if (!q.length) return; var b=this; b.disabled=true;
+    var done=(S.local || S.sess.mode==='practice')?Promise.resolve():api('finishSession',S.sess.sid,{fit:$('rFit').value,unknown:$('rUnknown').value,change:$('rChange').value});   // 第1周の学習は振り返りごと保存して終える
+    done.then(function(){ return tmStartRound(q); }).then(function(){ b.disabled=false; },function(e){ b.disabled=false; banner('保存できませんでした：'+esc(errMsg(e))); }); };
+  // ホーム：周回の続き（第2周以降は端末に覚えている）
+  window.tmHome=function(){ var sv=tmLoad(), box=$('tmResume');
+    var n=!sv?0:sv.stage==='loop'?Math.max(0,(sv.list||[]).length-(sv.pos||0)):sv.stage==='between'?tmQueueOf(sv.rj).length:0;
+    if (!n){ box.classList.add('hidden'); return; }
+    box.innerHTML='<div class="muted">⏱ タイマー周回の続き</div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px"><div><b>'+esc(sv.label||'')+'</b><div class="muted">'+
+      (sv.stage==='loop'?'第'+sv.round+'周 あと'+n+'問':'第'+(sv.round+1)+'周 '+n+'問（'+tmMix(tmQueueOf(sv.rj))+'）')+'</div></div>'+
+      '<div class="btns"><button class="small ghost" id="tmDrop" data-nobusy>やめる</button><button class="small" id="tmGo">続きから</button></div></div>';
+    box.classList.remove('hidden');
+    $('tmDrop').onclick=function(){ if (!confirm('タイマー周回の続きを消しますか？（回答ログの記録は残ります）')) return; tmClear(); box.classList.add('hidden'); };
+    $('tmGo').onclick=function(){ tmResume(tmLoad()); }; };
+  function tmResume(sv){ if (!sv) return;
+    TM.sid=sv.sid; TM.label=sv.label||''; TM.tier=sv.tier||{}; TM.hard=sv.hard||{}; TM.cards={}; TM.act=true;
+    TM.setStart=(Date.now()-(sv.at||0)<TM_BRK)?(sv.setStart||Date.now()):Date.now();
+    if (sv.stage==='between'){ TM.round=sv.round; TM.rj=sv.rj||{}; tmStartRound(tmQueue()); return; }
+    var refs=(sv.list||[]).slice(sv.pos||0).filter(Boolean);
+    api('getCardsByRefs',refs).then(function(cs){ cs=(cs||[]).filter(function(c){ return c && !c.missing; });
+      if (!cs.length){ toast('問題が見つかりませんでした'); tmClear(); tmHome(); return; }
+      TM.round=sv.round; TM.rj=sv.rj||{}; TM.posBase=(sv.posBase||0)+(sv.pos||0); TM.act=true; TM.nextLocal=true;
+      cs.forEach(function(c){ c.first=false; }); clearDraft(); beginLocal(cs); tmSave(); })
+    .catch(function(e){ banner('続きを読み込めませんでした：'+esc(errMsg(e))); }); }
+  tmCfgUI();
+
   // ---------- 終了 ----------
   function finish(){
     if (S.local && S.local.ret){ backTo(S.local.ret); return; }
+    if (window.tmFinish && tmFinish()) return;   // v2.50：タイマー周回の次の周へ
     $('barFill').style.width='100%';
     var t=S.local?S.local.tally:tallyLocal();
     if (!S.local && S.baseRes) Object.keys(S.baseRes).forEach(function(k){ t[k]=(t[k]||0)+(S.baseRes[k]||0); });
@@ -1289,7 +1499,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
     ['rFit','rUnknown','rChange'].forEach(function(id){ $(id).value=''; });
     $('chMissBtn').classList.toggle('hidden',!sc);
     if (sc) $('chMissBtn').innerHTML='📚 '+chWord(sc)+'内すべての×△をやり直す<div style="font-size:12px;font-weight:400">'+esc(sc.subj+(sc.ch?' '+chLabel(sc.subj,sc.ch):''))+'・前の日の分も含めて、弱点リストに残っている×△全部・練習</div>';
-    show('done'); if(!S.local && S.sess.mode!=='practice') setTimeout(function(){ loadPet(); },2500); }
+    show('done'); if (window.tmDoneUI) tmDoneUI(); if(!S.local && S.sess.mode!=='practice') setTimeout(function(){ loadPet(); },2500); }
   // 「×と△をもう一度」はこの回の分だけ。章（科目）の×と△を、日をまたいで全部解くとき用（弱点リストの卒業していない問題）
   function missScope(){ if(!S.sess) return null; var m=/^(?:×と△だけ |前回の×△ )?(\S+) (\d+)章$/.exec(String(S.sess.label||'')); if (m) return {subj:m[1],ch:m[2]};
     var subs={}, chs={}; Object.keys(S.cards).forEach(function(k){ var c=S.cards[k]; if(c&&!c.missing&&c.subj){ subs[c.subj]=1; chs[c.subj+'|'+c.ch]=1; } });
@@ -2197,7 +2407,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
       box.innerHTML='<div class="h">✍ 一文一答</div><div class="lr"><b>'+esc(x[0])+'</b> → <b>'+esc(x[1])+'</b></div>'+(x[4]?'<div class="sd">'+esc(x[4])+'</div>':'')+
         (x[5]?'<div class="sd">補：'+esc(x[5])+'</div>':'')+(x[2]?'<div class="sd">🖼 '+esc(x[2])+'</div>':'')+(x[3]?'<div class="wn">⚠ '+esc(x[3])+'</div>':'')+(x[6]||[]).map(function(p){ return '<div class="lr" style="margin-top:6px">＋ <b>'+esc(p[0])+'</b> → <b>'+esc(p[1])+'</b></div>'+(p[2]?'<div class="sd">補：'+esc(p[2])+'</div>':''); }).join('');
       box.classList.remove('hidden'); }); }
-  var APP_VER='2.49';
+  var APP_VER='2.50';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
