@@ -514,7 +514,7 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
   <section id="quiz" class="hidden">
     <div id="tmBar" class="tmbar hidden"><span class="ph" id="tmPh"></span><span class="tt" id="tmT"></span><span class="ri" id="tmRi"></span><button id="tmCfgBtn" data-nobusy title="タイマーの時間を変える">⚙</button><button id="tmPause" data-nobusy title="一時停止／再開">⏸</button><button id="tmStop" data-nobusy title="タイマーをやめる（ふつうの解き方に戻す）">✕</button><div class="tmact" id="tmAct"></div></div>
     <div class="todaybar"><span><span id="miniPet" class="minipet pet hidden"></span><span id="todayBar"></span></span><span id="remainBar"></span></div>
-    <div class="meta"><span id="progress">1 / 1</span><span id="practiceTag" class="practice hidden">練習（記録しない）</span><button id="tmHere" class="small hidden" data-nobusy>⏱ タイマー周回で解く</button></div>
+    <div class="meta"><span id="progress">1 / 1</span><span id="practiceTag" class="practice hidden">練習（予定日が来た問題だけ復習に記録）</span><button id="tmHere" class="small hidden" data-nobusy>⏱ タイマー周回で解く</button></div>
     <div class="bar"><i id="barFill"></i></div>
     <div id="pinBox" class="pinqa hidden"><div class="pt"><span id="pinT">📌</span><span class="pbs"><button class="small ghost" id="pinView" data-nobusy title="原文（試験の4択）と一問一答を切り替え">原文</button><button class="small ghost" id="pinOff" data-nobusy>固定を外す</button></span></div><div class="pq" id="pinQ"></div><div class="pa" id="pinA"></div></div>
     <div class="card">
@@ -845,8 +845,8 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
     var left=Math.max(0,S.n-Object.keys(S.answered).length);
     if (S.chInfo){ var r=Math.max(0,S.chInfo.remain-S.chInfo.done); $('remainBar').innerHTML=r?'あと<b>'+r+'問</b>で'+esc(S.chInfo.name)+' 初回クリア':'<b>'+esc(S.chInfo.name)+' 初回クリア！</b>'; }
     else $('remainBar').innerHTML='この回 あと<b>'+left+'問</b>'; }
-  function countToday(c, delta){   // 判定のたびに、今日の数を端末でも足す（シートと同じ数え方）
-    if (!S.today) S.today={total:0,mode:{},subj:{}}; var md={first:'新規',review:'復習',final:'総復習'}[S.sess.mode]; if(!md) return;
+  function countToday(c, delta, mo){   // 判定のたびに、今日の数を端末でも足す（シートと同じ数え方）
+    if (!S.today) S.today={total:0,mode:{},subj:{}}; var md={first:'新規',review:'復習',final:'総復習'}[mo||S.sess.mode]; if(!md) return;
     var sj=c.subj||'その他'; S.today.total+=delta; S.today.mode[md]=(S.today.mode[md]||0)+delta;
     var r=S.today.subj[sj]=S.today.subj[sj]||{}; r[md]=(r[md]||0)+delta; todayBar();
     if (S.chInfo && md==='新規') S.chInfo.done+=delta; remainBar(); }
@@ -968,6 +968,7 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
     if (r==='unsure'){ var n3=(S.sess&&S.sess.mode==='final')?7:W[Math.min(s,4)]; return n3+'日後 '+after(n3); }
     return '明日 '+after(1); }
   function updateHints(){ var c=cur(); if(!c||c.missing) return; var prac=S.local || S.sess.mode==='practice', fm=c.first && S.sess.mode==='first';
+    if (prac && isDue(c)) prac=false;   // v2.55：予定日が来ている問題は練習でも復習として記録する
     $('hOk').textContent=prac?'記録しない':hintOf(c,'ok',fm); $('hUnsure').textContent=prac?'記録しない':hintOf(c,'unsure',fm); $('hNg').textContent=prac?'記録しない':hintOf(c,'ng',fm); }
   function isLastAnswered(pos){ var keys=Object.keys(S.answered).map(Number); return keys.length && Math.max.apply(null,keys)===pos && !S.pending; }
   function showImg(name){ var box=$('qImg'); box.innerHTML=''; box.removeAttribute('data-img'); box.classList.toggle('hidden',!name); if(!name) return;
@@ -1064,6 +1065,7 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
     if (tmx && !S.local && S.sess.mode!=='practice') payload.tm=tmx.tag;
     S.answered[S.pos]={judge:judge, pending:!S.local&&S.sess.mode!=='practice', result:r};
     if (tmx && (S.local || S.sess.mode==='practice')) tmLog(c,tmx);
+    if (S.local || S.sess.mode==='practice') dueRec(c, r);   // v2.55：練習でも、予定日が来ている問題は本当の復習として記録
     if (S.local && S.local.tm){ S.local.tally[judge]++; if (memo!==null) send({type:'memo',card:c,memo:memo}); }
     else if (S.local){ S.local.tally[judge]++; if (memo!==null) send({type:'memo',card:c,memo:memo}); api('pracCount',c.subj||'',judge,1).then(pracGot).catch(function(){}); pracLocal(c.subj, judge); }
     else if (S.sess.mode==='practice'){ (S.sess.res[judge]=(S.sess.res[judge]||0)+1); if (memo!==null) send({type:'memo',card:c,memo:memo});
@@ -1076,6 +1078,14 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
     }
     clearDraft(); S.pos++; render(); afterJudge(c, judge); if (T.unsent>200) talkFlush();
   });
+  // v2.55：練習で解いた問題のうち、予定日（次回テスト日）が今日以前のものは、本当の復習として記録する（本人の選択 2026-12-13）
+  function isDue(c){ return c && !c.first && !c.missing && /^\d{4}\/\d{2}\/\d{2}$/.test(c.next||'') && c.next<=todayStr(); }
+  function dueRec(c, r){ if (!isDue(c)) return;
+    api('answer','',S.pos,c.ref,{result:r, conf:'', basis:'', cause:'', memo:null, due:true}).then(function(res){
+      if (!res || res.skipped) return;
+      c.streak=res.streak; c.lastAt=res.lastAt; c.lastJudge=res.judge; c.next=res.next; countToday(c,1,'review');
+      toast('予定日が来ていたので復習として記録：'+res.judge+(res.next?'　次回 '+res.next:'')); })
+    .catch(function(e){ toast('復習の記録を送れませんでした：'+errMsg(e)); }); }
   // ---------- 続けやすくする工夫（v2.10）：5問ごとの区切り・連続正解・ときどきの当たり ----------
   function funOn(){ try{ return localStorage.getItem('qa_fun')!=='0'; }catch(e){ return true; } }
   function afterJudge(c, judge){
@@ -2467,7 +2477,7 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
       box.innerHTML='<div class="h">✍ 一文一答</div><div class="lr"><b>'+esc(x[0])+'</b> → <b>'+esc(x[1])+'</b></div>'+(x[4]?'<div class="sd">'+esc(x[4])+'</div>':'')+
         (x[5]?'<div class="sd">補：'+esc(x[5])+'</div>':'')+(x[2]?'<div class="sd">🖼 '+esc(x[2])+'</div>':'')+(x[3]?'<div class="wn">⚠ '+esc(x[3])+'</div>':'')+(x[6]||[]).map(function(p){ return '<div class="lr" style="margin-top:6px">＋ <b>'+esc(p[0])+'</b> → <b>'+esc(p[1])+'</b></div>'+(p[2]?'<div class="sd">補：'+esc(p[2])+'</div>':''); }).join('');
       box.classList.remove('hidden'); }); }
-  var APP_VER='2.54';
+  var APP_VER='2.55';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
