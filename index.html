@@ -427,6 +427,8 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
       <label class="f">問題数</label>
       <div class="seg" id="limitSeg"><button data-v="0" class="on">すべて</button><button data-v="10">10</button><button data-v="20">20</button><button data-v="40">40</button></div>
       <label class="tmopt"><input type="checkbox" id="tmOn"><span>⏱ タイマー周回<small>1問を「読む（赤）→確認・理解（青）」で回し、○△×をワンタップ。分からない問題は次の周で時間を増やします（初期設定は2分→4分→8分・50分ごとに10分休憩。下の⚙で変えられます）。</small></span></label>
+      <label class="tmopt"><input type="checkbox" id="zrOn"><span>🔁 ずらし繰り返し<small>見開き1つ分（問No4つ・約16肢）を1まとまりにして A→B→A→B→C→B→C→D… と戻りながら解きます。1回目はいつもどおり記録、2・3回目は練習（記録しない）。前の回より速く解けたかも出ます。</small></span></label>
+      <div class="seg hidden" id="zrUnitSeg"><button data-v="no4">問No4つ（見開き）</button><button data-v="opt8">8肢ずつ</button><button data-v="no1">問No1つ（4肢）</button></div>
       <details class="tmcfg" id="tmCfgBox"><summary>⚙ タイマーの時間を変える</summary><div id="tmCfgBody"></div></details>
       <button id="startBtn" class="primary">始める</button>
       <div class="nav"><button id="reloadBtn" class="ghost">シートから読み直す</button><button id="importBtn" class="ghost">新しい問題を取り込む</button></div>
@@ -895,6 +897,7 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
     if (S.pos>=S.n){ finish(); return; }
     var c=cur(); if (!c){ $('qText').textContent='読み込み中…'; if (S.pos<S.loadedEnd || S.pos<(S.firstLoaded||0)) loadAt(S.pos); else prefetch(); return; }
     if (c.missing){ toast('シートから消えた・動いた問題を飛ばしました'); S.pos++; render(); return; }
+    if (zrCheck()) return;   // v2.60：新しいまとまりに入った→前の2まとまりをもう一度
     var past=S.answered[S.pos]; S.view=past?'past':'ask'; talkNewQ();
     if (S._topPos!==S.pos){ S._topPos=S.pos; window.scrollTo(0,0); }   // v2.56：新しい問題は必ず一番上（問題文）から見せる
     remainBar(); $('progress').textContent=(S.pos+1)+' / '+S.n; goalTick(); wordsLoad(); wordsUI(); $('barFill').style.width=(S.pos/S.n*100)+'%';
@@ -904,6 +907,7 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
     var nfig=(c.rel||[]).filter(function(x){ return x.kind==='図表'; }).length;
     var gapd=(!c.first && c.lastAt)?dayDiff(String(c.lastAt).slice(0,10),todayStr()):0;
     $('streak').innerHTML=(gapd>=1?'<span class="badge'+(gapd>=14?' gap':'')+'">'+gapd+'日ぶり</span> ':'')+(nfig?'<span class="badge fig">図表'+nfig+'</span> ':'')+(same.length?'<span class="badge same">同論点あり</span> ':'')+(c.first?'<span class="badge first">初回</span>':'連続正解 '+c.streak);
+    if (c._zrMiss) $('streak').innerHTML='<span class="badge gap">1回目×△ → 答えを見たら「なぜ」を一言</span> '+$('streak').innerHTML;   // v2.60：弱い肢だけ理由を自分で説明（自己説明）
     $('sameNote').innerHTML=same.length?'同論点（別の年度に同じ論点の問題があります）：'+same.map(function(x){ var y=x.id.split('-');
       return esc(y[0]+'-'+y[2]+'-'+y[3])+(x.judge?'（'+esc(x.judge)+(x.at?' '+esc(String(x.at).slice(5,10)):'')+'）':'（未回答）'); }).join('、'):'';
     $('sameNote').classList.toggle('hidden',!same.length);
@@ -1099,7 +1103,7 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
   });
   // v2.55：練習で解いた問題のうち、予定日（次回テスト日）が今日以前のものは、本当の復習として記録する（本人の選択 2026-12-13）
   function isDue(c){ return c && !c.first && !c.missing && /^\d{4}\/\d{2}\/\d{2}$/.test(c.next||'') && c.next<=todayStr(); }
-  function dueRec(c, r){ if (!isDue(c)) return;
+  function dueRec(c, r){ if (!isDue(c) || (S.local && S.local.zr)) return;   // ずらし復習の2・3回目は記録しない（1回目で記録済み）
     api('answer','',S.pos,c.ref,{result:r, conf:'', basis:'', cause:'', memo:null, due:true}).then(function(res){
       if (!res || res.skipped) return;
       c.streak=res.streak; c.lastAt=res.lastAt; c.lastJudge=res.judge; c.next=res.next; countToday(c,1,'review');
@@ -1330,6 +1334,7 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
       .catch(function(e){ if ($('redoBtn')) $('redoBtn').disabled=false; banner('取り消せませんでした：'+esc(errMsg(e))); }); }
   $('quitBtn').onclick=function(){
     var c=cur(); if(c && !c.missing && S.view==='ask' && $('memo').value!==c._memo0) send({type:'memo',card:c,memo:$('memo').value});
+    if (S.local && S.local.zr){ toast('ずらし復習を飛ばして、元の学習に戻りました'); zrRestore(true); return; }
     if (S.local){ if (S.local.ret) backTo(S.local.ret); else goHome(); return; }
     var n=Object.keys(S.answered).filter(function(k){ return S.answered[k].judge!=='○'; }).length;
     var sc0=missScope();
@@ -1640,9 +1645,66 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
       '→ 今の <b>1問 '+plMS(pace)+'</b> のペースなら <b>'+(at?plWhen(at)+'ごろ':'カレンダーの枠の外（年明け以降）')+'</b> に一周'+
       '<div class="muted" style="margin-top:4px">勉強枠はGoogleカレンダーの「勉強」の予定（毎日夜に更新'+(p.at?'・'+esc(p.at)+'時点':'')+'）。復習・練習の時間は入っていないので、その分ゆとりを見てください。1問の時間は⏱タイマー設定（読む＋確認）。</div>'; }
 
+  // ---------- v2.60 ずらし繰り返し（本人が昔合格したときのやり方）：A→B→A→B→C→B→C→D… 1まとまりを3回、2・3回目は練習 ----------
+  var ZR={};
+  window.__zr=function(){ return {S:S, ZR:ZR, key:zrKey, block:zrBlock}; };   // テスト用
+  function zrOn(){ try{ return localStorage.getItem('qa_zr')==='1'; }catch(e){ return false; } }
+  function zrUnit(){ try{ return localStorage.getItem('qa_zrUnit')||'no4'; }catch(e){ return 'no4'; } }
+  function zrKey(c){ return c?[c.year||'',c.subj||'',c.no||''].join('-'):''; }
+  function zrLet(b){ return String.fromCharCode(65+b%26)+(b>=26?Math.floor(b/26)+1:''); }
+  function zrBlock(pos){   // ZR.base からの位置 → まとまりの番号（0=A）
+    var u=zrUnit(); if (u==='opt8') return Math.floor((pos-ZR.base)/8);
+    var lim=u==='no1'?1:4, b=0, keys=[], last='';
+    for (var i=ZR.base;i<=pos;i++){ var k=zrKey(S.cards[i])||last; last=k;
+      if (keys.indexOf(k)<0){ if (keys.length>=lim){ b++; keys=[]; } keys.push(k); } }
+    return b; }
+  function zrPos(b){ var a=[]; for (var i=ZR.base;i<S.loadedEnd && i<S.n;i++){ if (!S.cards[i]) continue; var x=zrBlock(i); if (x===b) a.push(i); else if (x>b) break; } return a; }
+  function zrMs(ms){ var s=Math.round(ms/1000); return Math.floor(s/60)+':'+('0'+s%60).slice(-2); }
+  function zrCheck(){
+    if (S.local || !zrOn() || !S.sess || S.sess.mode==='practice') return false;
+    if (ZR.sid!==S.sess.sid){ ZR={sid:S.sess.sid, base:S.pos, last:0, fin:false, t0:{0:Date.now()}, tm:{}, pass:{}}; return false; }
+    if (S.pos<ZR.base) return false;
+    var b=zrBlock(S.pos); if (b<=ZR.last) return false;
+    var prev=ZR.last; ZR.last=b; ZR.tm[prev]=Date.now()-(ZR.t0[prev]||Date.now()); ZR.pass[prev]=1; ZR.t0[b]=Date.now();
+    if (b!==prev+1 || b<2) return false;   // A・Bを1回解くまで待つ（飛ばして進んだときは何もしない）
+    zrReview([b-2,b-1], false); return true; }
+  function zrEnd(){
+    if (S.local || !zrOn() || !S.sess || S.sess.mode==='practice' || ZR.sid!==S.sess.sid || ZR.fin) return false;
+    ZR.fin=true; var L=ZR.last; ZR.tm[L]=Date.now()-(ZR.t0[L]||Date.now()); ZR.pass[L]=1;
+    var bs=L>=1?[L-1,L]:[L]; if (!zrPos(L).length) return false;
+    zrReview(bs, true); return true; }
+  function zrReview(bs, fin){
+    var list=[]; bs.forEach(function(b){ zrPos(b).forEach(function(i){ var c=Object.assign({}, S.cards[i]); c.first=false; c._zrB=b; var aj=S.answered[i]; c._zrMiss=!!(aj && aj.judge && aj.judge!=='○'); list.push(c); }); });
+    if (!list.length) return;
+    var snap={sess:S.sess, n:S.n, cards:S.cards, answered:S.answered, loadedEnd:S.loadedEnd, pos:S.pos, baseRes:S.baseRes, chInfo:S.chInfo,
+      combo:S.combo, setN:S.setN, sinceLuck:S.sinceLuck, tmAct:window.TM?TM.act:false, fin:fin, bs:bs, t0:Date.now()};
+    if (window.TM && TM.act){ TM.phase=''; TM.card=null; }
+    var prevMs=0, names=bs.map(function(b){ var n=(ZR.pass[b]||1)+1; prevMs+=ZR.tm[b]||0; return zrLet(b)+'（'+n+'回目）'; });
+    beginLocal(list); S.local.zr=snap; snap.prevMs=prevMs; snap.names=names;
+    S.sess.label='🔁 ずらし復習 '+names.join('・');
+    $('practiceTag').textContent='🔁 ずらし復習 '+names.join('・')+'　記録しない　前回 '+zrMs(prevMs)+' → 目標 '+zrMs(prevMs*0.8);
+    toast('🔁 戻って '+bs.map(zrLet).join('・')+' をもう一度（前回 '+zrMs(prevMs)+'・もっと速く）'); }
+  function zrRestore(skip){
+    var z=S.local.zr, used=Date.now()-z.t0;
+    if (!skip){ var cnt={}, all=0; Object.keys(S.cards).forEach(function(k){ var x=S.cards[k]; if (x){ cnt[x._zrB]=(cnt[x._zrB]||0)+1; all++; } });
+      z.bs.forEach(function(b){ ZR.pass[b]=(ZR.pass[b]||1)+1; ZR.tm[b]=used*((cnt[b]||0)/Math.max(1,all)); });
+      var d=used-z.prevMs; toast('🔁 ずらし復習 '+zrMs(used)+'（前回 '+zrMs(z.prevMs)+(d<0?'・'+zrMs(-d)+'速くなった！':'')+'）'); }
+    S.sess=z.sess; S.n=z.n; S.cards=z.cards; S.answered=z.answered; S.loadedEnd=z.loadedEnd; S.pos=z.pos; S.baseRes=z.baseRes; S.chInfo=z.chInfo;
+    S.combo=z.combo; S.setN=z.setN; S.sinceLuck=z.sinceLuck; S.local=null; S._topPos=-1;
+    if (window.TM) TM.act=z.tmAct;
+    $('practiceTag').textContent='練習（予定日が来た問題だけ復習に記録）'; $('practiceTag').classList.toggle('hidden', S.sess.mode!=='practice');
+    if (ZR.sid===S.sess.sid) ZR.t0[ZR.last]=Date.now();
+    show('quiz'); if (z.fin) finish(); else render(); }
+  (function(){ var cb=$('zrOn'), seg=$('zrUnitSeg'); cb.checked=zrOn(); seg.classList.toggle('hidden',!cb.checked);
+    var paint=function(){ [].forEach.call(seg.querySelectorAll('button'),function(b){ b.classList.toggle('on', b.dataset.v===zrUnit()); }); }; paint();
+    cb.onchange=function(){ try{ localStorage.setItem('qa_zr',cb.checked?'1':'0'); }catch(e){} seg.classList.toggle('hidden',!cb.checked); ZR={}; };
+    seg.onclick=function(e){ var b=e.target.closest('button[data-v]'); if(!b) return; try{ localStorage.setItem('qa_zrUnit',b.dataset.v); }catch(x){} paint(); ZR={}; }; })();
+
   // ---------- 終了 ----------
   function finish(){
+    if (S.local && S.local.zr){ zrRestore(); return; }   // v2.60：ずらし復習が終わった→元の学習へ
     if (S.local && S.local.ret){ backTo(S.local.ret); return; }
+    if (zrEnd()) return;   // v2.60：最後の2まとまりをもう一度
     if (window.tmFinish && tmFinish()) return;   // v2.50：タイマー周回の次の周へ
     $('barFill').style.width='100%';
     var t=S.local?S.local.tally:tallyLocal();
@@ -1653,6 +1715,7 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
       S.sess.mode==='final'?('○は'+(t['○']||0)+'問（卒業のまま）。△・×は弱点リストで復習に戻ります。'):
       ('○は'+correct+'問'+(pred?'（予測 '+pred+'問）':'')+'。△・×・×★は弱点リストに入り、翌日から復習します。');
     $('reflBox').classList.toggle('hidden', !!S.local); wordsFinish();
+    if (!S.local && ZR.sid===S.sess.sid && ZR.fin) $('doneNote').textContent+='　🔁 仕上げ：この章を一度「原文」ボタン（原文形式）で解いて、言い回しが変わっても解けるか確かめると応用が利きます。';
     $('finishBtn').textContent=S.local?'ホームへ':'保存して終わる';
     var sc=missScope(); var setMissed=function(missed){ S.missed=missed; $('retryBtn').classList.toggle('hidden', !missed.length); $('retryBtn').disabled=false;
       $('retryBtn').textContent=(sc?'🗓 今日この回の×△だけ（':'×と△をもう一度（')+missed.length+'問・練習）'; };
@@ -2590,7 +2653,7 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
       box.innerHTML='<div class="h">✍ 一文一答</div><div class="lr"><b>'+esc(x[0])+'</b> → <b>'+esc(x[1])+'</b></div>'+(x[4]?'<div class="sd">'+esc(x[4])+'</div>':'')+
         (x[5]?'<div class="sd">補：'+esc(x[5])+'</div>':'')+(x[2]?'<div class="sd">🖼 '+esc(x[2])+'</div>':'')+(x[3]?'<div class="wn">⚠ '+esc(x[3])+'</div>':'')+(x[6]||[]).map(function(p){ return '<div class="lr" style="margin-top:6px">＋ <b>'+esc(p[0])+'</b> → <b>'+esc(p[1])+'</b></div>'+(p[2]?'<div class="sd">補：'+esc(p[2])+'</div>':''); }).join('');
       box.classList.remove('hidden'); }); }
-  var APP_VER='2.59';
+  var APP_VER='2.60';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
