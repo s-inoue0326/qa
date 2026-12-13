@@ -155,6 +155,11 @@ select,input[type=number]{width:100%;font:inherit;font-size:16px;padding:10px 12
 .resume{border-color:var(--accent)}
 .bar{height:6px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:4px}
 .bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .25s}
+.wordsbox{margin-top:10px;padding:8px;border:1px dashed #b9c3d6;border-radius:8px;background:#fafcff;font-size:13px}
+.wordsbox .muted{font-size:11px;display:block}.wlist{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.wchip{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:14px;background:#fff3d6;border:1px solid #f0d58a;font-size:13px}
+.wchip.done{background:#e8f6ea;border-color:#a8d8b0}.wchip small{color:#7a6a3a;font-size:10px}.wchip button{border:0;background:none;color:#a33;padding:0 2px;font-size:14px;min-height:0}
+.wrow{display:flex;gap:6px}.wrow input{flex:1;min-width:0}
 .goalbar{font-size:13px;line-height:1.45;margin:-4px 0 8px;padding:5px 8px;border-radius:8px;background:#eef4ff;color:#23406e}
 .goalbar b{font-size:14px}.goalbar .gs{color:#5a6b85;font-size:12px}.goalbar.ok{background:#e8f6ea;color:#1d5b2a}
 body.tm-on .goalbar{background:rgba(0,0,0,.25)!important;color:#fff!important}body.tm-on .goalbar *{color:#fff!important}
@@ -569,6 +574,9 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
         <!-- v2.29：ボタン・画像はメモ欄の上（長いメモでも下まで行かずに押せる） -->
         <textarea id="memo" class="grow" placeholder="例：1.35mは「ベッド幅＋左右の手すき」で覚える"></textarea>
         <input type="file" id="mimgFile" accept="image/*" multiple class="hidden">
+        <div class="wordsbox hidden" id="wordsBox"><b>❓ 分からない言葉</b><span class="muted">（単語リストにない言葉をメモ。章を一周したらまとめて調べて単語リストに足します）</span>
+          <div id="wordsList" class="wlist"></div>
+          <div class="wrow"><input id="wordIn" placeholder="例：保有水平耐力（、で区切って複数）" enterkeyhint="done"><button class="small" id="wordAdd" data-nobusy>追加</button></div></div>
       </div>
       <div class="foot" id="foot"></div>
     </div>
@@ -888,7 +896,7 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
     if (c.missing){ toast('シートから消えた・動いた問題を飛ばしました'); S.pos++; render(); return; }
     var past=S.answered[S.pos]; S.view=past?'past':'ask'; talkNewQ();
     if (S._topPos!==S.pos){ S._topPos=S.pos; window.scrollTo(0,0); }   // v2.56：新しい問題は必ず一番上（問題文）から見せる
-    remainBar(); $('progress').textContent=(S.pos+1)+' / '+S.n; goalTick(); $('barFill').style.width=(S.pos/S.n*100)+'%';
+    remainBar(); $('progress').textContent=(S.pos+1)+' / '+S.n; goalTick(); wordsLoad(); wordsUI(); $('barFill').style.width=(S.pos/S.n*100)+'%';
     var src=[c.year,c.no,c.opt&&c.opt!=='0'?c.opt:''].filter(Boolean).join('-');
     $('where').textContent=[c.subj, c.ch?chLabel(c.subj,c.ch):'', src, c.sheet==='弱点'?'（弱点リスト）':''].filter(Boolean).join('　');
     var same=c.same||[];
@@ -1585,6 +1593,32 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
     el.innerHTML=h; el.classList.toggle('ok',ok); el.classList.remove('hidden'); }
   setInterval(function(){ if (S.page==='quiz') goalTick(); }, 20000);
 
+  // ---------- v2.58 分からない言葉（学習メモの下。シート「分からない言葉」に残し、章を一周したら「見回り待ち」にする） ----------
+  var WD={list:null,at:0,busy:false};
+  function wordsLoad(force){ if (WD.busy || (!force && WD.list && Date.now()-WD.at<600000)) return; WD.busy=true;
+    api('wordsAll').then(function(l){ WD.list=l||[]; WD.at=Date.now(); WD.busy=false; wordsUI(); }).catch(function(){ WD.busy=false; }); }
+  function wordsUI(){ var c=cur(), box=$('wordsList'); if (!box) return;
+    if (!c || !c.id){ $('wordsBox').classList.add('hidden'); return; } $('wordsBox').classList.remove('hidden');
+    var mine=(WD.list||[]).filter(function(x){ return x.id===c.id; });
+    box.innerHTML=mine.map(function(x){ return '<span class="wchip'+(x.st==='済'?' done':'')+'">'+esc(x.w)+(x.st==='依頼'?' <small>見回り待ち</small>':x.st==='済'?' <small>✓単語リストへ</small>':'')+
+      (x.st!=='済' && x.row?'<button data-wdel="'+x.row+'" data-w="'+esc(x.w)+'" title="消す">×</button>':'')+'</span>'; }).join('')||(WD.list?'':'<span class="muted">読み込み中…</span>'); }
+  function wordAdd(){ var c=cur(), ws=$('wordIn').value.split(/[、,，\n]/).map(function(x){ return x.trim(); }).filter(Boolean); if (!c || !c.id || !ws.length) return;
+    $('wordIn').value=''; var ref={id:c.id,subj:c.subj,ch:c.ch,q:c.q};
+    ws.forEach(function(w){ WD.list=(WD.list||[]).concat([{row:0,id:c.id,w:w,st:'未'}]); }); wordsUI();
+    ws.reduce(function(p,w){ return p.then(function(){ return api('addWord',ref,w); }); }, Promise.resolve()).then(function(l){
+      WD.list=(WD.list||[]).filter(function(x){ return x.id!==ref.id; }).concat(l||[]); wordsUI(); toast('分からない言葉に追加しました（'+ws.length+'）'); })
+      .catch(function(e){ toast('追加できませんでした：'+errMsg(e)); wordsLoad(true); }); }
+  $('wordAdd').onclick=wordAdd;
+  $('wordIn').addEventListener('keydown',function(e){ if (e.key==='Enter' && !e.isComposing){ e.preventDefault(); wordAdd(); } });
+  $('wordsList').addEventListener('click',function(e){ var b=e.target.closest('[data-wdel]'); if (!b) return; var row=Number(b.getAttribute('data-wdel')), w=b.getAttribute('data-w');
+    WD.list=(WD.list||[]).filter(function(x){ return x.row!==row; }); wordsUI();
+    api('delWord',row,w).then(function(){ toast('消しました'); }).catch(function(e){ toast('消せませんでした：'+errMsg(e)); wordsLoad(true); }); });
+  // 一周を終えたとき：この学習の問題に書いた「未」の言葉を見回り待ちにする
+  function wordsFinish(){ var ids={}, cs=S.cards||{}; Object.keys(cs).forEach(function(k){ var c=cs[k]; if (c && c.id) ids[c.id]=1; });
+    var mine=(WD.list||[]).filter(function(x){ return x.st==='未' && ids[x.id]; }); if (!mine.length) return;
+    api('wordReq',Object.keys(ids)).then(function(r){ if (!r || !r.n) return; WD.list.forEach(function(x){ if (x.st==='未' && ids[x.id]) x.st='依頼'; });
+      $('doneNote').textContent+='　❓ 分からない言葉 '+r.n+'件を見回りに回しました（調べて単語リストに足します）。'; toast('分からない言葉 '+r.n+'件を見回りに回しました'); }).catch(function(){}); }
+
   // ---------- 終了 ----------
   function finish(){
     if (S.local && S.local.ret){ backTo(S.local.ret); return; }
@@ -1597,7 +1631,7 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
     $('doneNote').textContent=S.local||S.sess.mode==='practice'?'練習なので、シートの記録は変えていません。':
       S.sess.mode==='final'?('○は'+(t['○']||0)+'問（卒業のまま）。△・×は弱点リストで復習に戻ります。'):
       ('○は'+correct+'問'+(pred?'（予測 '+pred+'問）':'')+'。△・×・×★は弱点リストに入り、翌日から復習します。');
-    $('reflBox').classList.toggle('hidden', !!S.local);
+    $('reflBox').classList.toggle('hidden', !!S.local); wordsFinish();
     $('finishBtn').textContent=S.local?'ホームへ':'保存して終わる';
     var sc=missScope(); var setMissed=function(missed){ S.missed=missed; $('retryBtn').classList.toggle('hidden', !missed.length); $('retryBtn').disabled=false;
       $('retryBtn').textContent=(sc?'🗓 今日この回の×△だけ（':'×と△をもう一度（')+missed.length+'問・練習）'; };
@@ -2535,7 +2569,7 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
       box.innerHTML='<div class="h">✍ 一文一答</div><div class="lr"><b>'+esc(x[0])+'</b> → <b>'+esc(x[1])+'</b></div>'+(x[4]?'<div class="sd">'+esc(x[4])+'</div>':'')+
         (x[5]?'<div class="sd">補：'+esc(x[5])+'</div>':'')+(x[2]?'<div class="sd">🖼 '+esc(x[2])+'</div>':'')+(x[3]?'<div class="wn">⚠ '+esc(x[3])+'</div>':'')+(x[6]||[]).map(function(p){ return '<div class="lr" style="margin-top:6px">＋ <b>'+esc(p[0])+'</b> → <b>'+esc(p[1])+'</b></div>'+(p[2]?'<div class="sd">補：'+esc(p[2])+'</div>':''); }).join('');
       box.classList.remove('hidden'); }); }
-  var APP_VER='2.57';
+  var APP_VER='2.58';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
