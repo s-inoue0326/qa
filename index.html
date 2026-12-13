@@ -155,6 +155,9 @@ select,input[type=number]{width:100%;font:inherit;font-size:16px;padding:10px 12
 .resume{border-color:var(--accent)}
 .bar{height:6px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:4px}
 .bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .25s}
+.goalbar{font-size:13px;line-height:1.45;margin:-4px 0 8px;padding:5px 8px;border-radius:8px;background:#eef4ff;color:#23406e}
+.goalbar b{font-size:14px}.goalbar .gs{color:#5a6b85;font-size:12px}.goalbar.ok{background:#e8f6ea;color:#1d5b2a}
+body.tm-on .goalbar{background:rgba(0,0,0,.25)!important;color:#fff!important}body.tm-on .goalbar *{color:#fff!important}
 .meta{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--sub);margin-bottom:10px}
 .badge{display:inline-block;font-size:11px;padding:1px 8px;border-radius:99px;border:1px solid var(--line);color:var(--sub)}
 .badge.first{color:var(--accent);border-color:var(--accent)}
@@ -515,6 +518,7 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
     <div id="tmBar" class="tmbar hidden"><span class="ph" id="tmPh"></span><span class="tt" id="tmT"></span><span class="ri" id="tmRi"></span><button id="tmCfgBtn" data-nobusy title="タイマーの時間を変える">⚙</button><button id="tmPause" data-nobusy title="一時停止／再開">⏸</button><button id="tmStop" data-nobusy title="タイマーをやめる（ふつうの解き方に戻す）">✕</button><div class="tmact" id="tmAct"></div></div>
     <div class="todaybar"><span><span id="miniPet" class="minipet pet hidden"></span><span id="todayBar"></span></span><span id="remainBar"></span></div>
     <div class="meta"><span id="progress">1 / 1</span><span id="practiceTag" class="practice hidden">練習（予定日が来た問題だけ復習に記録）</span><button id="tmHere" class="small hidden" data-nobusy>⏱ タイマー周回で解く</button></div>
+    <div id="goalBar" class="goalbar hidden"></div>
     <div class="bar"><i id="barFill"></i></div>
     <div id="pinBox" class="pinqa hidden"><div class="pt"><span id="pinT">📌</span><span class="pbs"><button class="small ghost" id="pinView" data-nobusy title="原文（試験の4択）と一問一答を切り替え">原文</button><button class="small ghost" id="pinOff" data-nobusy>固定を外す</button></span></div><div class="pq" id="pinQ"></div><div class="pa" id="pinA"></div></div>
     <div class="card">
@@ -883,7 +887,8 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
     var c=cur(); if (!c){ $('qText').textContent='読み込み中…'; if (S.pos<S.loadedEnd || S.pos<(S.firstLoaded||0)) loadAt(S.pos); else prefetch(); return; }
     if (c.missing){ toast('シートから消えた・動いた問題を飛ばしました'); S.pos++; render(); return; }
     var past=S.answered[S.pos]; S.view=past?'past':'ask'; talkNewQ();
-    remainBar(); $('progress').textContent=(S.pos+1)+' / '+S.n; $('barFill').style.width=(S.pos/S.n*100)+'%';
+    if (S._topPos!==S.pos){ S._topPos=S.pos; window.scrollTo(0,0); }   // v2.56：新しい問題は必ず一番上（問題文）から見せる
+    remainBar(); $('progress').textContent=(S.pos+1)+' / '+S.n; goalTick(); $('barFill').style.width=(S.pos/S.n*100)+'%';
     var src=[c.year,c.no,c.opt&&c.opt!=='0'?c.opt:''].filter(Boolean).join('-');
     $('where').textContent=[c.subj, c.ch?chLabel(c.subj,c.ch):'', src, c.sheet==='弱点'?'（弱点リスト）':''].filter(Boolean).join('　');
     var same=c.same||[];
@@ -1008,11 +1013,16 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
   function memoHistBtns(){ $('memoUndo').disabled=MH.i<=0; $('memoRedo').disabled=MH.i>=MH.list.length-1; }
   function memoHistGo(d){ var j=MH.i+d; if(j<0||j>=MH.list.length) return; MH.i=j; MH.t=0; var m=$('memo'); m.value=MH.list[j]; saveDraft(); grow(m); memoHistBtns(); memoNoteReset(); }
   $('memoUndo').onclick=function(){ memoHistGo(-1); }; $('memoRedo').onclick=function(){ memoHistGo(1); };
+  // v2.56：答えを開いても問題文が画面の上から消えないように（答えが下に隠れているときだけ、問題の先頭が上端に来るところまで下げる）
+  function ansScroll(){ try{ var a=$('ansBox').getBoundingClientRect(), c=document.querySelector('#quiz .card').getBoundingClientRect();
+    var hd=document.querySelector('header'), h=hd?hd.getBoundingClientRect().height:0, tb=$('tmBar'), th=(tb && !tb.classList.contains('hidden'))?tb.getBoundingClientRect().height:0;
+    var need=a.top+Math.min(a.height,160)-window.innerHeight+12; if (need<=0) return;
+    var lim=c.top-h-th-6; var d=Math.min(need, Math.max(0,lim)); if (d>0) window.scrollBy({top:d,behavior:'smooth'}); }catch(e){} }
   function memoNoteReset(){ var c=cur(), n=$('memoNote'); if(!n) return; n.classList.remove('memook');
     var changed=c && $('memo').value!==c._memo0;
     n.textContent=changed?'未保存の書き込みがあります（「メモだけ保存」か判定で保存）':(S.sess&&(S.sess.mode==='practice'||S.local)?'練習中は「メモだけ保存」で保存します':'判定すると、メモも一緒に保存されます'); }
   $('revealBtn').onclick=function(){ var touch=('ontouchstart' in window) && swipeOn(); $('swipeHint').classList.toggle('hidden', !touch); document.querySelector('#ansBox .ans').classList.toggle('tri', touch && S.view==='ask'); $('revealBtn').classList.add('hidden'); $('ansBox').classList.remove('hidden'); tpShow(false); loadRelated(cur());
-    if (!document.body.classList.contains('kb')) $('ansBox').scrollIntoView({behavior:'smooth',block:'nearest'}); if (HF.on) hfAnswer(); if (window.tmReveal) tmReveal(); };
+    if (!document.body.classList.contains('kb')) ansScroll(); if (HF.on) hfAnswer(); if (window.tmReveal) tmReveal(); };
 
   function send(job){
     S.pending++; status();
@@ -1526,6 +1536,42 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
       cs.forEach(function(c){ c.first=false; }); clearDraft(); beginLocal(cs); tmSave(); })
     .catch(function(e){ banner('続きを読み込めませんでした：'+esc(errMsg(e))); }); }
   tmCfgUI();
+
+  // ---------- v2.56 近いゴール（本人の希望：「13/107 → 16:00に30/107」。30分の区切りごとに目安を作り直す） ----------
+  // 根拠：大きな目標は小さな区切り（ミニ目標）にすると中だるみしにくい（Fishbach『やり遂げる』）、ゴールが近いほど頑張れる（ゴール勾配）
+  var GL={k:'',ts:[],blk:null,last:-1};
+  try{ var g0=JSON.parse(localStorage.getItem('qa_goal')||'null'); if (g0) GL=g0; }catch(e){}
+  function glSave(){ try{ localStorage.setItem('qa_goal',JSON.stringify(GL)); }catch(e){} }
+  function glHM(t){ var d=new Date(t); return d.getHours()+':'+('0'+d.getMinutes()).slice(-2); }
+  function glNextEnd(now){ var d=new Date(now); d.setSeconds(0,0); d.setMinutes(d.getMinutes()<30?30:60); var e=d.getTime();
+    if (e-now<10*60000) e+=30*60000; return e; }   // 10分未満しか残っていなければ、その次の区切りへ
+  function glRate(now){   // 1分あたりの問題数。直近30分の進み方から（5分以上あいた所は休みとして数えない）
+    var t=GL.ts.filter(function(x){ return now-x<=30*60000; });
+    if (t.length>=3){ var act=0; for (var i=1;i<t.length;i++) act+=Math.min(t[i]-t[i-1],5*60000);
+      if (act>0) return {r:(t.length-1)/(act/60000), est:false}; }
+    var c=tmCfgGet(); return {r:60/((c.r1||30)+(c.c1||90)), est:true}; }   // 記録が少ないうちはタイマーの設定（読む＋確認）から
+  function goalTick(){
+    var el=$('goalBar'); if (!el) return;
+    if (!S.sess || S.page!=='quiz' || !S.n || S.n<5){ el.classList.add('hidden'); return; }
+    var now=Date.now(), k=(S.sess.sid||'')+'|'+S.n, done=Math.min(S.pos,S.n);
+    if (GL.k!==k){ GL={k:k,ts:[],blk:null,last:done}; }
+    if (done>GL.last){ for (var i=GL.last;i<done;i++) GL.ts.push(now); GL.ts=GL.ts.slice(-80); }
+    GL.last=done;
+    var b=GL.blk;
+    if (b && now>=b.end){ var got=done-b.from;
+      toast(glHM(b.end)+' の区切り：目標 '+b.target+'問 → '+done+'問（'+(done>=b.target?'達成！':'あと'+(b.target-done)+'問だった')+'）'); b=null; }
+    var rt=glRate(now);
+    if (!b){ var end=glNextEnd(now); b={end:end, from:done, target:Math.min(S.n, Math.max(done+1, done+Math.round(rt.r*(end-now)/60000))), est:rt.est}; }
+    GL.blk=b; glSave();
+    var left=Math.max(0,Math.ceil((b.end-now)/60000)), ok=done>=b.target;
+    var h='🎯 <b>'+done+'/'+S.n+'</b> → <b>'+glHM(b.end)+'</b> に <b>'+b.target+'/'+S.n+'</b>';
+    h+= ok ? '　🎉 達成！（あと'+left+'分はおまけ）' : '<span class="gs">（あと'+(b.target-done)+'問・'+left+'分）</span>';
+    var rem=S.n-done;
+    if (rem>0 && rt.r>0){ var eta=now+rem/rt.r*60000;
+      if (eta-now<=6*3600000) h+='<br><span class="gs">このままなら '+glHM(eta)+' に全'+S.n+'問'+(rt.est?'（設定からの目安）':'（直近のペース）')+'</span>';
+      else { var t2=glNextEnd(now)+3*3600000; h+='<br><span class="gs">このままなら '+glHM(t2)+' に '+Math.min(S.n,done+Math.round(rt.r*(t2-now)/60000))+'/'+S.n+'問</span>'; } }
+    el.innerHTML=h; el.classList.toggle('ok',ok); el.classList.remove('hidden'); }
+  setInterval(function(){ if (S.page==='quiz') goalTick(); }, 20000);
 
   // ---------- 終了 ----------
   function finish(){
@@ -2477,7 +2523,7 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
       box.innerHTML='<div class="h">✍ 一文一答</div><div class="lr"><b>'+esc(x[0])+'</b> → <b>'+esc(x[1])+'</b></div>'+(x[4]?'<div class="sd">'+esc(x[4])+'</div>':'')+
         (x[5]?'<div class="sd">補：'+esc(x[5])+'</div>':'')+(x[2]?'<div class="sd">🖼 '+esc(x[2])+'</div>':'')+(x[3]?'<div class="wn">⚠ '+esc(x[3])+'</div>':'')+(x[6]||[]).map(function(p){ return '<div class="lr" style="margin-top:6px">＋ <b>'+esc(p[0])+'</b> → <b>'+esc(p[1])+'</b></div>'+(p[2]?'<div class="sd">補：'+esc(p[2])+'</div>':''); }).join('');
       box.classList.remove('hidden'); }); }
-  var APP_VER='2.55';
+  var APP_VER='2.56';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
