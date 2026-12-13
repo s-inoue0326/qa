@@ -341,6 +341,10 @@ body.tm-over #grades{outline:4px solid #fff;outline-offset:4px;border-radius:12p
 .tmbrk button{background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.6);border-radius:12px;padding:10px 16px;font-size:16px;width:auto}
 .tmopt{display:flex;gap:8px;align-items:flex-start;margin:12px 0 4px;font-weight:600}
 .tmopt input{margin-top:3px;width:20px;height:20px;flex-shrink:0}
+.zrhelp{background:var(--ans);border:1px solid var(--ans-line);border-radius:10px;padding:10px 12px;margin:6px 0 10px;font-size:13px;line-height:1.6}
+.zrhelp b{color:var(--accent)}
+.zrhelp table{border-collapse:collapse;width:100%;margin-top:6px;font-size:12px}
+.zrhelp td{border-top:1px solid var(--ans-line);padding:4px 4px;vertical-align:top}
 .tmopt small{display:block;font-weight:400;color:var(--sub);font-size:12px}
 .tmhard{margin-top:8px;font-size:13px;line-height:1.5}
 .tmcfg{margin:2px 0 10px 28px;font-size:13px} .tmcfg summary{cursor:pointer;color:var(--accent)}
@@ -429,6 +433,7 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
       <label class="tmopt"><input type="checkbox" id="tmOn"><span>⏱ タイマー周回<small>1問を「読む（赤）→確認・理解（青）」で回し、○△×をワンタップ。分からない問題は次の周で時間を増やします（初期設定は2分→4分→8分・50分ごとに10分休憩。下の⚙で変えられます）。</small></span></label>
       <label class="tmopt"><input type="checkbox" id="zrOn"><span>🔁 ずらし繰り返し<small>4肢の窓を1つずつずらして 1-2-3-4 → 2-3-4-5 → 3-4-5-6 … と解きます（各肢4回）。1回目はいつもどおり記録、2回目以降は練習（記録しない）。下のボタンで並びを変えられます。前の回より速く解けたかも出ます。</small></span></label>
       <div class="seg hidden" id="zrUnitSeg"><button data-v="no4">問No4つ（見開き）</button><button data-v="opt4">4肢ずつ</button><button data-v="slide4">4肢の窓を1つずつ</button><button data-v="opt8">8肢ずつ</button><button data-v="no1">問No1つ（4肢）</button></div>
+      <div class="zrhelp hidden" id="zrHelp"></div>
       <details class="tmcfg" id="tmCfgBox"><summary>⚙ タイマーの時間を変える</summary><div id="tmCfgBody"></div></details>
       <button id="startBtn" class="primary">始める</button>
       <div class="nav"><button id="reloadBtn" class="ghost">シートから読み直す</button><button id="importBtn" class="ghost">新しい問題を取り込む</button></div>
@@ -1697,9 +1702,19 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
     $('practiceTag').textContent='練習（予定日が来た問題だけ復習に記録）'; $('practiceTag').classList.toggle('hidden', S.sess.mode!=='practice');
     if (ZR.sid===S.sess.sid) ZR.t0[ZR.last]=Date.now();
     show('quiz'); if (z.fin) finish(); else render(); }
-  (function(){ var cb=$('zrOn'), seg=$('zrUnitSeg'); cb.checked=zrOn(); seg.classList.toggle('hidden',!cb.checked);
-    var paint=function(){ [].forEach.call(seg.querySelectorAll('button'),function(b){ b.classList.toggle('on', b.dataset.v===zrUnit()); }); }; paint();
-    cb.onchange=function(){ try{ localStorage.setItem('qa_zr',cb.checked?'1':'0'); }catch(e){} seg.classList.toggle('hidden',!cb.checked); ZR={}; };
+  (function(){ var cb=$('zrOn'), seg=$('zrUnitSeg'); cb.checked=zrOn(); seg.classList.toggle('hidden',!cb.checked); $('zrHelp').classList.toggle('hidden',!cb.checked);
+    var HELP={   // v2.63：ボタンの意味（本人「よくわからない」）。1問No＝試験の1問＝4肢（アプリでは4問）
+      slide4:['4肢の窓を1つずつ','新しい肢を1つ解くたびに、直前の3肢に戻ります。','①②③④ → ②③④⑤ → ③④⑤⑥ → ④⑤⑥⑦ …','どの肢も4回出ます。戻るまでが短い（1〜3肢あと）。'],
+      opt4:['4肢ずつ','4肢を1かたまり（A・B・C…）にして、1つ前のかたまりに戻ります。','A(①〜④) → B(⑤〜⑧) → A → B → C(⑨〜⑫) → B → C → D …','どの肢も3回。戻るまで4〜8肢あと。'],
+      opt8:['8肢ずつ','「4肢ずつ」と同じ並びで、1かたまりが8肢。','A(①〜⑧) → B(⑨〜⑯) → A → B → C …','どの肢も3回。戻るまで8〜16肢あと。'],
+      no4:['問No4つ（見開き）','試験の問題番号（問No）4つ分＝約16肢を1かたまりに。紙の問題集の見開き1つ分で、昔のやり方そのまま。','A(No.1〜4) → B(No.5〜8) → A → B → C …','どの肢も3回。戻るまで16〜32肢あと（長め）。'],
+      no1:['問No1つ（4肢）','問題番号1つ分（その問題の4つの選択肢）を1かたまりに。区切りが必ず問題の切れ目になります。','A(No.1の4肢) → B(No.2) → A → B → C(No.3) …','どの肢も3回。戻るまで4〜8肢あと。']};
+    var paint=function(){ var u=zrUnit(); [].forEach.call(seg.querySelectorAll('button'),function(b){ b.classList.toggle('on', b.dataset.v===u); });
+      var h=HELP[u]||HELP.slide4;
+      $('zrHelp').innerHTML='<b>いま選んでいる並び：'+h[0]+'</b><br>'+h[1]+'<br>並び：'+h[2]+'<br>'+h[3]+
+        '<div class="muted" style="margin-top:4px">※「肢」＝アプリの1問（選択肢1つ）。「問No」＝試験の問題番号で、1つの問Noに4肢あります。1回目だけ記録、2回目からは練習（記録しない）。</div>'+
+        '<details style="margin-top:4px"><summary>ほかの並びとの違い</summary><table>'+['slide4','opt4','opt8','no1','no4'].map(function(k){ var x=HELP[k]; return '<tr><td><b>'+x[0]+'</b></td><td>'+x[2]+'<br>'+x[3]+'</td></tr>'; }).join('')+'</table></details>'; }; paint();
+    cb.onchange=function(){ try{ localStorage.setItem('qa_zr',cb.checked?'1':'0'); }catch(e){} seg.classList.toggle('hidden',!cb.checked); $('zrHelp').classList.toggle('hidden',!cb.checked); ZR={}; };
     seg.onclick=function(e){ var b=e.target.closest('button[data-v]'); if(!b) return; try{ localStorage.setItem('qa_zrUnit',b.dataset.v); }catch(x){} paint(); ZR={}; }; })();
 
   // ---------- 終了 ----------
@@ -2655,7 +2670,7 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
       box.innerHTML='<div class="h">✍ 一文一答</div><div class="lr"><b>'+esc(x[0])+'</b> → <b>'+esc(x[1])+'</b></div>'+(x[4]?'<div class="sd">'+esc(x[4])+'</div>':'')+
         (x[5]?'<div class="sd">補：'+esc(x[5])+'</div>':'')+(x[2]?'<div class="sd">🖼 '+esc(x[2])+'</div>':'')+(x[3]?'<div class="wn">⚠ '+esc(x[3])+'</div>':'')+(x[6]||[]).map(function(p){ return '<div class="lr" style="margin-top:6px">＋ <b>'+esc(p[0])+'</b> → <b>'+esc(p[1])+'</b></div>'+(p[2]?'<div class="sd">補：'+esc(p[2])+'</div>':''); }).join('');
       box.classList.remove('hidden'); }); }
-  var APP_VER='2.62';
+  var APP_VER='2.63';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
