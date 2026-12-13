@@ -350,6 +350,14 @@ body.tm-read header .ghost,body.tm-check header .ghost,body.tm-over header .ghos
 body.tm-read .todaybar,body.tm-check .todaybar,body.tm-over .todaybar,body.tm-pause .todaybar,
 body.tm-read #quiz>.meta,body.tm-check #quiz>.meta,body.tm-over #quiz>.meta,body.tm-pause #quiz>.meta,
 body.tm-read #quiz>.nav .ghost,body.tm-check #quiz>.nav .ghost,body.tm-over #quiz>.nav .ghost,body.tm-pause #quiz>.nav .ghost{color:#fff}
+/* v2.53：色の画面でも上の小さいボタン・数字が読めるように（白い文字・白い枠） */
+body.tm-on.tm-read header button,body.tm-on.tm-check header button,body.tm-on.tm-over header button,body.tm-on.tm-pause header button,
+body.tm-on.tm-read header .pill,body.tm-on.tm-check header .pill,body.tm-on.tm-over header .pill,body.tm-on.tm-pause header .pill{color:#fff!important;border-color:rgba(255,255,255,.75)!important;background:rgba(0,0,0,.25)!important}
+body.tm-on .todaybar,body.tm-on .todaybar b,body.tm-on #quiz>.meta,body.tm-on #quiz>.meta *{color:#fff!important;font-weight:600}
+body.tm-on .tmbar .ri{font-size:13px} body.tm-on .tmbar .ri b{font-size:15px}
+body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1px 6px}
+.pst{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+.pst b{font-size:20px;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -1348,7 +1356,9 @@ body.tm-read #quiz>.nav .ghost,body.tm-check #quiz>.nav .ghost,body.tm-over #qui
         g.gain.setValueAtTime(0.0001,s); g.gain.exponentialRampToValueAtTime(0.6,s+0.02); g.gain.exponentialRampToValueAtTime(0.0001,s+d); o.start(s); o.stop(s+d+0.03); } } }catch(e){}
     try{ navigator.vibrate && navigator.vibrate(n>1?[220,100,220]:220); }catch(e){} }
   function tmCls(k){ ['read','check','over','pause'].forEach(function(x){ document.body.classList.toggle('tm-'+x, x===k); });
-    var m=document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content',{read:'#c62828',check:'#1e4fc2',over:'#b7791f',pause:'#5b6270'}[k]||'#12151b'); }
+    var col={read:'#c62828',check:'#1e4fc2',over:'#b7791f',pause:'#5b6270'}[k]||'';
+    document.documentElement.style.background=col;   // 画面の下の余白まで同じ色に
+    var m=document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content',col||'#12151b'); }
   function tmTier(c){ var k=tmKey(c), x=TM.rj[k]; if (x && x.t0) return x.t0; return TM.tier[k]||1; }   // やり直しのときは、その周の最初の段階
   function tmMin(t){ var x=TM_T[t].r+TM_T[t].c, m=Math.floor(x/60), sec=x%60; return (m?m+'分':'')+(sec?sec+'秒':''); }
   function tmLoad(){ try{ return JSON.parse(localStorage.getItem(TM_KEY)||'null'); }catch(e){ return null; } }
@@ -2084,6 +2094,8 @@ body.tm-read #quiz>.nav .ghost,body.tm-check #quiz>.nav .ghost,body.tm-over #qui
     var q=!$('quiz').classList.contains('hidden') && document.visibilityState==='visible';
     if (q && (HF.on || T.on)) ST.act=Math.max(ST.act, Date.now()-1000*60);   // 声で解いている間は触らなくても数える
     var active=q && Date.now()-ST.act<5*60*1000;
+    if (q && window.TM && TM.act){ active=!!TM.phase && TM.phase!=='brk' && !TM.paused; }   // v2.53：タイマー周回中は、動いている間だけ数える（一時停止・休憩は数えない）
+    if (window.pstTick) pstTick();
     if (active){ ST.unsent++; var v=stLocal(); v.app++; try{ localStorage.setItem('qa_study',JSON.stringify(v)); }catch(e){} if (ST.unsent>=120) studyFlush(); }
     ST.idle=q && !active;
     ttTick(); },1000);
@@ -2097,8 +2109,21 @@ body.tm-read #quiz>.nav .ghost,body.tm-check #quiz>.nav .ghost,body.tm-over #qui
       '<div class="muted">アプリ '+hm(t.app)+'・紙 '+hm(t.paper)+(g?'<br>目標 '+hm(g)+(left?'まで あと<b style="color:var(--ink)">'+hm(left)+'</b>':'　<b style="color:var(--ok)">達成！</b>'):'<br>赤い円は目標までの残り（「タイマー」で目標を決める）')+'</div></div></div>'+
       (wk.length?'<div class="wk">'+wk.map(function(x){ var v=x.day===todayStr()?t.total:x.sec; return '<div class="'+(x.day===todayStr()?'today':'')+'" style="height:'+Math.round(v/mx*100)+'%" title="'+hm(v)+'"></div>'; }).join('')+'</div>'+
         '<div class="wkl">'+wk.map(function(x){ return '<span>'+(x.day===todayStr()?'今日':Number(x.day.slice(8)))+'</span>'; }).join('')+'</div>':'')+
-      '<button class="small" id="ttOpen" data-nobusy style="margin-top:8px">⏱ タイマー・目標</button>';
-    $('ttOpen').onclick=ttSheet; }
+      '<button class="small" id="ttOpen" data-nobusy style="margin-top:8px">⏱ タイマー・目標</button>'+
+      '<div class="pst" id="pstBox"></div>';
+    $('ttOpen').onclick=ttSheet; pstUI(); }
+  // v2.53：紙で勉強した時間（構造計算の資料・計算・試算など）を計って、学習時間の「紙」に入れる。アプリを閉じても計り続ける（最長4時間）
+  function pstGet(){ try{ return JSON.parse(localStorage.getItem('qa_pst')||'null'); }catch(e){ return null; } }
+  function pstPut(v){ try{ if (v) localStorage.setItem('qa_pst',JSON.stringify(v)); else localStorage.removeItem('qa_pst'); }catch(e){} }
+  function pstSec(v){ return v?Math.min(4*3600,Math.floor((Date.now()-v.start)/1000)):0; }
+  function pstFlush(v, last){ v=v||pstGet(); if (!v) return; var n=pstSec(v)-(v.sent||0); if (n<(last?1:60)) return;
+    v.sent=(v.sent||0)+n; pstPut(v); api('addStudy',n,'paper').then(studyGot).catch(function(){ var w=pstGet(); if (w && w.start===v.start){ w.sent-=n; pstPut(w); } else if (last) toast('紙の時間を送れませんでした（'+Math.round(n/60)+'分）'); }); }
+  window.pstTick=function(){ var v=pstGet(); if (!v) return; if ($('pstT')) $('pstT').textContent=mmss(pstSec(v)*1000); if (pstSec(v)-(v.sent||0)>=120) pstFlush(v); };
+  function pstUI(){ var v=pstGet(), b=$('pstBox'); if (!b) return;
+    b.innerHTML=v?'📝 紙で勉強中 <b id="pstT">'+mmss(pstSec(v)*1000)+'</b><button class="small" id="pstStop" data-nobusy>⏹ 終える（紙の時間に入れる）</button>':
+      '<button class="small" id="pstGo" data-nobusy>📝 紙で勉強（計算・試算）を計る</button>';
+    if ($('pstGo')) $('pstGo').onclick=function(){ pstPut({start:Date.now(), sent:0}); pstUI(); toast('紙の勉強の時間を計っています（アプリを閉じても続きます）'); };
+    if ($('pstStop')) $('pstStop').onclick=function(){ var v2=pstGet(); if (!v2) return; var tot=pstSec(v2); pstFlush(v2,true); pstPut(null); pstUI(); toast('紙 '+hm(tot)+' を学習時間に入れました'); }; }
 
   // ---------- タイムタイマー（v2.17）：赤い円が減っていく集中タイマー＋先に決めた休憩 ----------
   // 休憩を気分で取るより、時間を決めて規則的に取るほうが疲れにくく効率がよかった（Biwer ら 2023：24分+6分・12分+3分 ＞ 好きなときに休む）
@@ -2430,7 +2455,7 @@ body.tm-read #quiz>.nav .ghost,body.tm-check #quiz>.nav .ghost,body.tm-over #qui
       box.innerHTML='<div class="h">✍ 一文一答</div><div class="lr"><b>'+esc(x[0])+'</b> → <b>'+esc(x[1])+'</b></div>'+(x[4]?'<div class="sd">'+esc(x[4])+'</div>':'')+
         (x[5]?'<div class="sd">補：'+esc(x[5])+'</div>':'')+(x[2]?'<div class="sd">🖼 '+esc(x[2])+'</div>':'')+(x[3]?'<div class="wn">⚠ '+esc(x[3])+'</div>':'')+(x[6]||[]).map(function(p){ return '<div class="lr" style="margin-top:6px">＋ <b>'+esc(p[0])+'</b> → <b>'+esc(p[1])+'</b></div>'+(p[2]?'<div class="sd">補：'+esc(p[2])+'</div>':''); }).join('');
       box.classList.remove('hidden'); }); }
-  var APP_VER='2.52';
+  var APP_VER='2.53';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
