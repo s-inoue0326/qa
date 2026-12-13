@@ -612,7 +612,7 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
         <div class="mimgtog hidden" id="mimgTog"><button class="small ghost" id="mimgSize" data-nobusy></button></div><div class="mimgs" id="mimgList"></div>
         <div class="row"><span class="muted" id="memoNote">判定すると、メモも一緒に保存されます</span><span class="mbtns"><button id="mimgPaste" class="small" data-nobusy>貼り付け</button> <button id="syncBtn" class="small" data-nobusy title="もう一方の端末で書いたメモ・画像を読み直す">🔄 他の端末の分を読む</button> <button id="hwBtn" class="small" data-nobusy>✏️ 手書き</button> <button id="mimgBtn" class="small" data-nobusy>画像</button> <button id="memoBtn" class="small">メモだけ保存</button></span></div>
         <!-- v2.29：ボタン・画像はメモ欄の上（長いメモでも下まで行かずに押せる） -->
-        <div class="mkbar" id="mkBar"><button class="small mkm" id="mkMark" data-nobusy title="選んだ文字に黄色のマーカー">🖍 マーカー</button><button class="small mkb" id="mkBold" data-nobusy title="選んだ文字を赤の太字に">B 太字</button><button class="small ghost" id="mkOff" data-nobusy title="選んだ所（または今いる所）の印を外す">印を外す</button><span class="sep"></span>
+        <div class="mkbar" id="mkBar"><button class="small mkm" id="mkMark" data-nobusy title="選んだ文字に黄色のマーカー">🖍 マーカー</button><button class="small mkb" id="mkBold" data-nobusy title="選んだ文字を赤の太字に">B 太字</button><button class="small ghost" id="mkOff" data-nobusy title="選んだ所（または今いる所）の印を外す">印を外す</button><button class="small ghost" id="mkUndo" data-nobusy disabled title="ひとつ前に戻す（印も文字も）">↶ 戻る</button><button class="small ghost" id="mkRedo" data-nobusy disabled title="戻したのをやり直す">↷ 進む</button><span class="sep"></span>
           <span class="seg" id="mkSeg"><button data-mv="all" data-nobusy>全文</button><button data-mv="marks" data-nobusy>🔍 印だけ</button><button data-mv="hide" data-nobusy>🙈 隠す</button></span></div>
         <div class="mkview hidden" id="mkView"></div>
         <div class="mkfull hidden" id="mkFullRow"><button class="small ghost" id="mkFull" data-nobusy>✎ 全文を見る・書く</button></div>
@@ -1064,7 +1064,7 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
     if (MH.i>0 && now-MH.t<800) MH.list[MH.i]=v; else { MH.list.push(v); MH.i++; }   // 続けて打った文字は1まとまり
     if (MH.list.length>100){ MH.list.shift(); MH.i--; }
     MH.t=now; memoHistBtns(); }
-  function memoHistBtns(){ $('memoUndo').disabled=MH.i<=0; $('memoRedo').disabled=MH.i>=MH.list.length-1; }
+  function memoHistBtns(){ $('memoUndo').disabled=MH.i<=0; $('memoRedo').disabled=MH.i>=MH.list.length-1; if ($('mkUndo')){ $('mkUndo').disabled=$('memoUndo').disabled; $('mkRedo').disabled=$('memoRedo').disabled; } }
   function memoHistGo(d){ var j=MH.i+d; if(j<0||j>=MH.list.length) return; MH.i=j; MH.t=0; var m=$('memo'); m.value=MH.list[j]; saveDraft(); grow(m); memoHistBtns(); memoNoteReset(); }
   // ======================================================================
   // v2.64 学習メモの印：文字を選んで🖍マーカー（==…==）・B太字（!!…!!）。2回目は「🔍 印だけ」「🙈 隠す（タップで開く）」
@@ -1098,7 +1098,7 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
       $('mkWrap').classList.remove('hidden'); $('mkFullRow').classList.toggle('hidden', !(MK.full && mode!=='all')); $('mkFull').textContent=MK.full?'🔍 印だけに戻す':'✎ 全文を見る・書く'; } }
   document.addEventListener('selectionchange',function(){ var t=$('memo'); if (document.activeElement===t) MK.sel={s:t.selectionStart, e:t.selectionEnd}; });
   function mkSel(){ var t=$('memo'); if (document.activeElement===t) return {s:t.selectionStart, e:t.selectionEnd}; return MK.sel||{s:t.selectionStart||0, e:t.selectionEnd||0}; }
-  function mkSet(v, s, e){ var t=$('memo'); t.value=v; t.dispatchEvent(new Event('input')); try{ t.focus({preventScroll:true}); t.setSelectionRange(s,e); }catch(x){} MK.sel={s:s,e:e}; }
+  function mkSet(v, s, e){ var t=$('memo'); MH.t=0; t.value=v; t.dispatchEvent(new Event('input')); MH.t=0; try{ t.focus({preventScroll:true}); t.setSelectionRange(s,e); }catch(x){} MK.sel={s:s,e:e}; }
   // 印を付ける：選んだ範囲（改行をまたぐときは行ごと）を ==…== / !!…!! で囲む。すでに同じ印の中なら外す
   function mkApply(tag){ var t=$('memo'), v=t.value, r=mkSel(), s=Math.min(r.s,r.e), e=Math.max(r.s,r.e);
     if ($('mkWrap').classList.contains('hidden')){ toast('「✎ 全文を見る・書く」を押してから、文字を選んでください'); return; }
@@ -1118,6 +1118,8 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
     if (!n){ toast('外す印が見つかりません（印の文字を選ぶか、印の中をタップしてから）'); return; }
     out+=v.slice(i); mkSet(out, Math.max(0,ns), Math.max(0,Math.max(ns,ne))); toast('印を外しました（'+n+'か所）'); }
   ['mkMark','mkBold','mkOff'].forEach(function(id){ $(id).addEventListener('pointerdown',function(e){ e.preventDefault(); }); $(id).addEventListener('mousedown',function(e){ e.preventDefault(); }); });
+  ['mkUndo','mkRedo'].forEach(function(id){ $(id).addEventListener('pointerdown',function(e){ e.preventDefault(); }); });
+  $('mkUndo').onclick=function(){ memoHistGo(-1); }; $('mkRedo').onclick=function(){ memoHistGo(1); };
   $('mkMark').onclick=function(){ mkApply('=='); }; $('mkBold').onclick=function(){ mkApply('!!'); }; $('mkOff').onclick=mkOff;
   $('mkSeg').addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; try{ localStorage.setItem('qa_mkView', b.getAttribute('data-mv')); }catch(x){} MK.full=false; mkRefresh(); grow($('memo')); var c0=cur(); if(c0) renderMimg(c0);
     if (b.getAttribute('data-mv')!=='all' && !mkHas($('memo').value) && !mkImgIds($('memo').value).length) toast('この問題には、まだ印がありません'); });
@@ -2805,7 +2807,7 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
       box.innerHTML='<div class="h">✍ 一文一答</div><div class="lr"><b>'+esc(x[0])+'</b> → <b>'+esc(x[1])+'</b></div>'+(x[4]?'<div class="sd">'+esc(x[4])+'</div>':'')+
         (x[5]?'<div class="sd">補：'+esc(x[5])+'</div>':'')+(x[2]?'<div class="sd">🖼 '+esc(x[2])+'</div>':'')+(x[3]?'<div class="wn">⚠ '+esc(x[3])+'</div>':'')+(x[6]||[]).map(function(p){ return '<div class="lr" style="margin-top:6px">＋ <b>'+esc(p[0])+'</b> → <b>'+esc(p[1])+'</b></div>'+(p[2]?'<div class="sd">補：'+esc(p[2])+'</div>':''); }).join('');
       box.classList.remove('hidden'); }); }
-  var APP_VER='2.66';
+  var APP_VER='2.67';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
