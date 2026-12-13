@@ -228,6 +228,27 @@ textarea.grow{resize:none;overflow:hidden}   /* v2.18：文字の量に合わせ
 .mimgs.big .th img{height:auto;max-height:75vh;object-fit:contain;object-position:top left;display:block}
 .mimgs.big .th.busy{height:48px}
 .mimgtog{font-size:12px;color:var(--sub);margin-top:6px}
+/* v2.64：学習メモの印（==マーカー== / !!太字!!）。メモ欄の後ろに同じ文字を透明で敷き、印の所だけ色を付ける */
+.mkbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.mkbar .sep{flex:1 1 auto}
+.mkbar .seg{display:inline-flex;flex:0 0 auto;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.mkbar .seg button{white-space:nowrap;border:0;border-radius:0;padding:7px 10px;font-size:13px;background:var(--card);color:var(--ink)}
+.mkbar .seg button.on{background:var(--ink);color:var(--card)}
+.mkbar .mkm{background:#ffe27a;color:#111;border-color:#e6c24a}
+.mkbar .mkb{font-weight:800;color:#c0392b}
+.mkwrap{position:relative;margin-top:6px;background:var(--card);border-radius:10px}
+.mkwrap textarea{position:relative;z-index:1;margin-top:0;background:transparent;display:block}
+.mkmir{position:absolute;left:0;top:0;right:0;bottom:0;padding:10px;border:1px solid transparent;font:inherit;font-size:16px;line-height:1.5;white-space:pre-wrap;overflow-wrap:break-word;color:transparent;pointer-events:none;overflow:hidden}
+.mkmir .k1{background:rgba(255,206,0,.55);border-radius:3px}
+.mkmir .k2{background:rgba(230,60,60,.28);border-radius:3px;box-shadow:inset 0 -2px 0 #c0392b}
+.mkview{margin-top:6px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:16px;line-height:1.65;white-space:pre-wrap;overflow-wrap:break-word}
+.mkview mark{background:rgba(255,206,0,.6);color:inherit;border-radius:3px;padding:0 1px}
+.mkview b.k2{color:#c0392b;font-weight:800;font-size:inherit}
+.mkview .gap{display:block;color:var(--sub);text-align:center;font-size:12px;margin:2px 0}
+.mkview .mkh{background:var(--ink);color:transparent;border-radius:4px;cursor:pointer;padding:0 2px;font-weight:inherit}
+.mkview .mkh.open{background:rgba(255,206,0,.6);color:inherit}
+.mkview .mknote{display:block;font-size:12px;color:var(--sub);margin-top:6px}
+.mkfull{margin-top:6px}
 .mimgs .th.busy{display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--sub)}
 .gbox{margin-top:10px;font-size:13px}
 .gbox .chips{margin-top:4px}
@@ -318,8 +339,14 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
 .hw .hwbar #hwSave{background:var(--accent);color:#fff;font-weight:700}
 .hw .hwbar button.on{outline:2px solid var(--accent)}
 .hw .hwbar .pc{width:30px;height:30px;border-radius:50%;padding:0!important;border:2px solid #fff}
+.hw .hwbar .pc.hl{font-size:14px;line-height:26px}
+.mimgs .th .mk{position:absolute;left:0;bottom:0;width:26px;height:26px;padding:0;border-radius:0 8px 0 0;background:rgba(255,200,0,.9);color:#111;font-size:14px;line-height:26px}
+.mimgs.big .th .mk{width:auto;height:auto;padding:6px 10px;border-radius:0 10px 0 0;font-size:14px;line-height:1.2}
+.mimgs .th.marked{outline:3px solid rgba(255,200,0,.95);outline-offset:-3px}
+.mimgs .mkmore{font-size:12px;color:var(--sub);margin:4px 0}
 .hwarea{position:relative;flex:1 1 auto;min-height:0;overflow:hidden;touch-action:none}
 .hwarea canvas{position:absolute;left:0;top:0;touch-action:none}
+#hwInk{mix-blend-mode:multiply}
 .psheet{position:fixed;left:0;right:0;bottom:0;z-index:55;max-height:80vh;overflow:auto;background:var(--card);border-top:1px solid var(--line);border-radius:16px 16px 0 0;padding:14px;box-shadow:0 -6px 24px rgba(0,0,0,.2)}
 .mbtns{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}
 .psheet .gqi{border-bottom:1px solid var(--line);padding:8px 0}
@@ -580,7 +607,11 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
         <div class="mimgtog hidden" id="mimgTog"><button class="small ghost" id="mimgSize" data-nobusy></button></div><div class="mimgs" id="mimgList"></div>
         <div class="row"><span class="muted" id="memoNote">判定すると、メモも一緒に保存されます</span><span class="mbtns"><button id="mimgPaste" class="small" data-nobusy>貼り付け</button> <button id="syncBtn" class="small" data-nobusy title="もう一方の端末で書いたメモ・画像を読み直す">🔄 他の端末の分を読む</button> <button id="hwBtn" class="small" data-nobusy>✏️ 手書き</button> <button id="mimgBtn" class="small" data-nobusy>画像</button> <button id="memoBtn" class="small">メモだけ保存</button></span></div>
         <!-- v2.29：ボタン・画像はメモ欄の上（長いメモでも下まで行かずに押せる） -->
-        <textarea id="memo" class="grow" placeholder="例：1.35mは「ベッド幅＋左右の手すき」で覚える"></textarea>
+        <div class="mkbar" id="mkBar"><button class="small mkm" id="mkMark" data-nobusy title="選んだ文字に黄色のマーカー">🖍 マーカー</button><button class="small mkb" id="mkBold" data-nobusy title="選んだ文字を赤の太字に">B 太字</button><button class="small ghost" id="mkOff" data-nobusy title="選んだ所（または今いる所）の印を外す">印を外す</button><span class="sep"></span>
+          <span class="seg" id="mkSeg"><button data-mv="all" data-nobusy>全文</button><button data-mv="marks" data-nobusy>🔍 印だけ</button><button data-mv="hide" data-nobusy>🙈 隠す</button></span></div>
+        <div class="mkview hidden" id="mkView"></div>
+        <div class="mkfull hidden" id="mkFullRow"><button class="small ghost" id="mkFull" data-nobusy>✎ 全文を見る・書く</button></div>
+        <div class="mkwrap" id="mkWrap"><div class="mkmir" id="mkMir" aria-hidden="true"></div><textarea id="memo" class="grow" placeholder="例：1.35mは「ベッド幅＋左右の手すき」で覚える"></textarea></div>
         <input type="file" id="mimgFile" accept="image/*" multiple class="hidden">
         <div class="wordsbox hidden" id="wordsBox"><b>❓ 分からない言葉</b><span class="muted">（単語リストにない言葉をメモ。章を一周したらまとめて調べて単語リストに足します）</span>
           <div id="wordsList" class="wlist"></div>
@@ -617,7 +648,7 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
 <!-- v2.20 手書きメモ -->
 <div id="hw" class="hw hidden">
   <div class="hwbar" id="hwTools">
-    <button class="pc on" data-pc="#111" style="background:#111" data-nobusy title="黒"></button><button class="pc" data-pc="#d22" style="background:#d22" data-nobusy title="赤"></button><button class="pc" data-pc="#16c" style="background:#16c" data-nobusy title="青"></button>
+    <button class="pc on" data-pc="#111" style="background:#111" data-nobusy title="黒"></button><button class="pc" data-pc="#d22" style="background:#d22" data-nobusy title="赤"></button><button class="pc" data-pc="#16c" style="background:#16c" data-nobusy title="青"></button><button class="pc hl" data-pc="rgba(255,200,0,.45)" data-hl="1" style="background:#ffd84d" data-nobusy title="蛍光ペン（黄）">🖍</button><button class="pc hl" data-pc="rgba(255,60,120,.35)" data-hl="1" style="background:#ff8fb0" data-nobusy title="蛍光ペン（ピンク）">🖍</button>
     <button data-pw="1.4" data-nobusy>細</button><button data-pw="2.2" class="on" data-nobusy>中</button><button data-pw="4" data-nobusy>太</button>
     <button id="hwErase" data-nobusy>消しゴム</button><button id="hwUndo" data-nobusy>↶</button><button id="hwRedo" data-nobusy>↷</button><button id="hwClear" data-nobusy>全消し</button>
     <button id="hwAns" data-nobusy>答えも表示</button>
@@ -1016,7 +1047,7 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
   $('causeChips').addEventListener('click',function(e){ var b=e.target.closest('.chip'); if(!b) return; S.cause=(S.cause===b.dataset.v)?'':b.dataset.v; setChips('causeChips',S.cause); saveDraft(); });
   $('basis').addEventListener('input',function(){ saveDraft(); grow($('basis')); }); $('memo').addEventListener('input',function(){ saveDraft(); grow($('memo')); memoHistPush(); memoNoteReset(); });
   // v2.18：学習メモは文字の量に合わせて高さが伸びる
-  function grow(t){ if(!t||t.offsetParent===null) return; t.style.height='auto'; t.style.height=Math.max(70,t.scrollHeight+2)+'px'; }
+  function grow(t){ if(t&&t.id==='memo') mkRefresh(); if(!t||t.offsetParent===null) return; t.style.height='auto'; t.style.height=Math.max(70,t.scrollHeight+2)+'px'; }
   function growAll(){ grow($('memo')); grow($('basis')); }
   window.addEventListener('resize',function(){ growAll(); });
   // v2.18：学習メモの「戻す・進む」（この問題を開いてからの書き換えを、まとまりごとに戻せる）
@@ -1030,6 +1061,63 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
     MH.t=now; memoHistBtns(); }
   function memoHistBtns(){ $('memoUndo').disabled=MH.i<=0; $('memoRedo').disabled=MH.i>=MH.list.length-1; }
   function memoHistGo(d){ var j=MH.i+d; if(j<0||j>=MH.list.length) return; MH.i=j; MH.t=0; var m=$('memo'); m.value=MH.list[j]; saveDraft(); grow(m); memoHistBtns(); memoNoteReset(); }
+  // ======================================================================
+  // v2.64 学習メモの印：文字を選んで🖍マーカー（==…==）・B太字（!!…!!）。2回目は「🔍 印だけ」「🙈 隠す（タップで開く）」
+  // 印はメモの文字そのものに入るので、保存・両端末の同期・メモパレを一番上に置くルールはこれまでどおり
+  // ======================================================================
+  var MK={sel:null, card:null, full:false};
+  var MK_RE=/==([^\n]+?)==|!!([^\n]+?)!!/g;
+  function mkImgIds(t){ var m=/^【印の画像】(.*)$/m.exec(String(t||'')); return m?m[1].split(',').map(function(x){ return x.trim(); }).filter(Boolean):[]; }
+  function mkImgSet(t, id, on){ t=String(t||''); var a=mkImgIds(t).filter(function(x){ return x!==id; }); if (on) a.push(id);
+    t=t.replace(/\n*^【印の画像】.*$/m,''); return a.length ? (t.trim()?t.replace(/\s+$/,'')+'\n\n':'')+'【印の画像】'+a.join(',') : t; }
+  function mkOnly(){ var m=mkView(); return (m==='marks'||m==='hide') && !(MK && MK.full && MK.card===cur()); }
+  function mkView(){ try{ return localStorage.getItem('qa_mkView')||'all'; }catch(e){ return 'all'; } }
+  function mkHas(t){ MK_RE.lastIndex=0; return MK_RE.test(String(t||'')); }
+  function mkMirror(t){ return esc(t).replace(/==([^\n]+?)==/g,'<span class="k1">==$1==</span>').replace(/!!([^\n]+?)!!/g,'<span class="k2">!!$1!!</span>')+'\n'; }
+  function mkLine(L, hide){ var out='', i=0, m; MK_RE.lastIndex=0;
+    while ((m=MK_RE.exec(L))){ out+=esc(L.slice(i,m.index)); var x=esc(m[1]!==undefined?m[1]:m[2]);
+      out+= hide ? '<span class="mkh" role="button">'+x+'</span>' : (m[1]!==undefined?'<mark>'+x+'</mark>':'<b class="k2">'+x+'</b>'); i=MK_RE.lastIndex; }
+    return out+esc(L.slice(i)); }
+  function mkExtract(t, hide){ var lines=String(t||'').split('\n'), keep=[], last=-2, h=[];
+    lines.forEach(function(L,i){ if (/^【印の画像】/.test(L)) return; var pare=/^[\s​]*メモパレ/.test(L); if (pare || mkHas(L)) keep.push({i:i, L:L, pare:pare}); });
+    keep.forEach(function(k){ if (last>=0 && k.i>last+1) h.push('<span class="gap">⋯</span>'); else if (h.length) h.push('\n'); h.push(mkLine(k.L, hide && !k.pare)); last=k.i; });
+    return h.join(''); }
+  function mkRefresh(){ var t=$('memo'), mir=$('mkMir'); if(!t||!mir||!MK) return; var v=t.value;
+    mir.innerHTML=mkMirror(v);
+    var c=cur(); if (c!==MK.card){ MK.card=c; MK.full=false; }
+    var mode=mkView(), has=mkHas(v)||mkImgIds(v).length>0, show=(mode!=='all') && !MK.full;
+    [].forEach.call($('mkSeg').querySelectorAll('button'),function(b){ b.classList.toggle('on', b.getAttribute('data-mv')===mode); });
+    var view=$('mkView');
+    if (show && has){ var ex=mkExtract(v, mode==='hide'); view.innerHTML=(ex||'<span class="mknote">文字の印はありません（印を付けた画像だけを出しています）</span>')+(ex&&mode==='hide'?'<span class="mknote">黒い所を思い出してからタップ（もう一度で閉じる）</span>':''); view.classList.remove('hidden'); $('mkWrap').classList.add('hidden'); $('mkFullRow').classList.remove('hidden'); }
+    else { view.classList.toggle('hidden', !(show && !has)); if (show && !has) view.innerHTML='<span class="mknote">この問題には、まだ印がありません（全文を出しています）</span>';
+      $('mkWrap').classList.remove('hidden'); $('mkFullRow').classList.toggle('hidden', !(MK.full && mode!=='all')); $('mkFull').textContent=MK.full?'🔍 印だけに戻す':'✎ 全文を見る・書く'; } }
+  document.addEventListener('selectionchange',function(){ var t=$('memo'); if (document.activeElement===t) MK.sel={s:t.selectionStart, e:t.selectionEnd}; });
+  function mkSel(){ var t=$('memo'); if (document.activeElement===t) return {s:t.selectionStart, e:t.selectionEnd}; return MK.sel||{s:t.selectionStart||0, e:t.selectionEnd||0}; }
+  function mkSet(v, s, e){ var t=$('memo'); t.value=v; t.dispatchEvent(new Event('input')); try{ t.focus({preventScroll:true}); t.setSelectionRange(s,e); }catch(x){} MK.sel={s:s,e:e}; }
+  // 印を付ける：選んだ範囲（改行をまたぐときは行ごと）を ==…== / !!…!! で囲む。すでに同じ印の中なら外す
+  function mkApply(tag){ var t=$('memo'), v=t.value, r=mkSel(), s=Math.min(r.s,r.e), e=Math.max(r.s,r.e);
+    if ($('mkWrap').classList.contains('hidden')){ toast('「✎ 全文を見る・書く」を押してから、文字を選んでください'); return; }
+    if (s===e){ toast('印を付けたい文字を選んでから押してください'); return; }
+    var a=v.slice(s,e); while (/^\s/.test(a)&&s<e){ s++; a=v.slice(s,e); } while (/\s$/.test(a)&&e>s){ e--; a=v.slice(s,e); }
+    if (v.slice(s-2,s)===tag && v.slice(e,e+2)===tag){ mkSet(v.slice(0,s-2)+a+v.slice(e+2), s-2, e-2); toast('印を外しました'); return; }
+    var other=tag==='=='?'!!':'==';
+    a=a.split(tag).join('').split(other).join('');
+    var b=a.split('\n').map(function(L){ return L.trim()?tag+L+tag:L; }).join('\n');
+    mkSet(v.slice(0,s)+b+v.slice(e), s, s+b.length); toast(tag==='=='?'🖍 マーカーを引きました':'太字にしました'); }
+  function mkOff(){ var t=$('memo'), v=t.value, r=mkSel(), s=Math.min(r.s,r.e), e=Math.max(r.s,r.e), out='', i=0, m, n=0, ns=s, ne=e;
+    if ($('mkWrap').classList.contains('hidden')){ toast('「✎ 全文を見る・書く」を押してから、外したい所を選んでください'); return; }
+    MK_RE.lastIndex=0;
+    while ((m=MK_RE.exec(v))){ var a=m.index, b=MK_RE.lastIndex, hit=(s===e)?(s>=a&&s<=b):(a<e&&b>s);
+      if (!hit) continue; out+=v.slice(i,a)+(m[1]!==undefined?m[1]:m[2]); i=b; n++;
+      if (a+2<=s) ns-=2; else if (a<s) ns=a; if (b<=e) ne-=4; else if (a+2<=e) ne-=2; }
+    if (!n){ toast('外す印が見つかりません（印の文字を選ぶか、印の中をタップしてから）'); return; }
+    out+=v.slice(i); mkSet(out, Math.max(0,ns), Math.max(0,Math.max(ns,ne))); toast('印を外しました（'+n+'か所）'); }
+  ['mkMark','mkBold','mkOff'].forEach(function(id){ $(id).addEventListener('pointerdown',function(e){ e.preventDefault(); }); $(id).addEventListener('mousedown',function(e){ e.preventDefault(); }); });
+  $('mkMark').onclick=function(){ mkApply('=='); }; $('mkBold').onclick=function(){ mkApply('!!'); }; $('mkOff').onclick=mkOff;
+  $('mkSeg').addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; try{ localStorage.setItem('qa_mkView', b.getAttribute('data-mv')); }catch(x){} MK.full=false; mkRefresh(); grow($('memo')); var c0=cur(); if(c0) renderMimg(c0);
+    if (b.getAttribute('data-mv')!=='all' && !mkHas($('memo').value) && !mkImgIds($('memo').value).length) toast('この問題には、まだ印がありません'); });
+  $('mkFull').onclick=function(){ MK.full=!MK.full; mkRefresh(); grow($('memo')); var c0=cur(); if(c0) renderMimg(c0); };
+  $('mkView').addEventListener('click',function(e){ var h=e.target.closest('.mkh'); if(h) h.classList.toggle('open'); });
   $('memoUndo').onclick=function(){ memoHistGo(-1); }; $('memoRedo').onclick=function(){ memoHistGo(1); };
   // v2.56：答えを開いても問題文が画面の上から消えないように（答えが下に隠れているときだけ、問題の先頭が上端に来るところまで下げる）
   function ansScroll(){ try{ var a=$('ansBox').getBoundingClientRect(), c=document.querySelector('#quiz .card').getBoundingClientRect();
@@ -1897,8 +1985,10 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
     var box=$('mimgList'), ids=mimgIds(c), big=mimgBig(); mimgApply();
     $('mimgTog').classList.toggle('hidden', !c || c.missing || !ids.length); $('mimgSize').textContent=big?'🖼 大きく表示：オン（答えを見たあと大きく。押すと小さく）':'🖼 大きく表示：オフ（押すと大きく）';
     if(!c||c.missing){ box.innerHTML=''; return; }
-    box.innerHTML=ids.map(function(id){ return '<div class="th" data-mid="'+esc(id)+'">'+(S.mimgCache[id]?'<img alt="" src="'+S.mimgCache[id]+'">':'')+
-      '<button class="x" data-del="'+esc(id)+'">×</button></div>'; }).join('')+(c._mbusy?'<div class="th busy">保存中…</div>':'');
+    var mkd=mkImgIds(cur()===c?$('memo').value:c.memo), only=mkOnly(), shown=only?ids.filter(function(id){ return mkd.indexOf(id)>=0; }):ids;
+    box.innerHTML=shown.map(function(id){ return '<div class="th'+(mkd.indexOf(id)>=0?' marked':'')+'" data-mid="'+esc(id)+'">'+(S.mimgCache[id]?'<img alt="" src="'+S.mimgCache[id]+'">':'')+
+      '<button class="x" data-del="'+esc(id)+'">×</button>'+(mkd.indexOf(id)<0?'<button class="mk" data-mk="'+esc(id)+'" title="この画像に蛍光ペン・赤丸で印を付ける">🖍'+(big?' 印を付ける':'')+'</button>':'')+'</div>'; }).join('')+(c._mbusy?'<div class="th busy">保存中…</div>':'')+
+      (only&&shown.length<ids.length?'<div class="mkmore">ほかの画像 '+(ids.length-shown.length)+'枚は「全文」で表示</div>':'');
     var need=ids.filter(function(id){ return S.mimgCache[id]===undefined; });
     if (need.length) api('getMemoImages',need).then(function(m){ need.forEach(function(id){ S.mimgCache[id]=m[id]||''; }); if(cur()===c) renderMimg(c); }).catch(function(){}); }
   // 画像の準備：小さい画像（4MBまで）はそのまま送る。大きい画像だけ縮める（縮めた結果が真っ白なら、もう一度やり直す）
@@ -1990,10 +2080,21 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
     var a=grab('記憶のフレーズ'), b=grab('要点まとめ');
     return [a?'【覚え方】\n'+a:'', b?'【要点】\n'+b:''].filter(Boolean).join('\n'); }
   ['memo','basis','pMemo'].forEach(function(id){ pasteClean($(id)); });
+  function hwSaveImg(c){ var R=HW.rect, k=Math.min(1,1400/R.iw), out=document.createElement('canvas'); out.width=Math.round(R.iw*k); out.height=Math.round(R.ih*k);
+    var g=out.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,out.width,out.height); g.drawImage(R.im,0,0,out.width,out.height);
+    var d=HW.dpr; g.globalCompositeOperation='multiply'; g.drawImage($('hwInk'),R.x*d,R.y*d,R.w*d,R.h*d,0,0,out.width,out.height); g.globalCompositeOperation='source-over';   // 蛍光ペンの下の文字が透けるように
+    var url=out.toDataURL('image/jpeg',0.9); hwClose();
+    c._mbusy=(c._mbusy||0)+1; if(cur()===c) renderMimg(c);
+    api('addMemoImage',c.ref,url).then(function(r){ c._mbusy--; S.mimgCache[r.id]=url; c.mimg=r.list;
+        if (cur()===c){ var m=$('memo'); m.value=mkImgSet(m.value, r.id, true); m.dispatchEvent(new Event('input')); $('memoBtn').click(); renderMimg(c); }
+        else { var memo=mkImgSet(c.memo, r.id, true); api('saveMemo',c.ref,memo,String(c.memo||'')).then(function(){ c.memo=memo; c._memo0=memo; }).catch(function(){}); }
+        toast('🖍 印を付けた画像を保存しました（元の画像も残っています）'); })
+      .catch(function(e){ c._mbusy--; if(cur()===c) renderMimg(c); banner('印を付けた画像を保存できませんでした：'+esc(errMsg(e))); }); }
   $('mimgList').addEventListener('click',function(e){
+    var mk=e.target.closest('[data-mk]'); if (mk){ e.stopPropagation(); var mid=mk.getAttribute('data-mk'); if (!S.mimgCache[mid]){ toast('画像を読み込み中です。少し待ってから'); return; } hwOpen(mid); return; }
     var d=e.target.closest('[data-del]'); var c=cur();
     if (d){ if(!confirm('この画像を学習メモから外しますか？')) return; var id=d.getAttribute('data-del');
-      api('removeMemoImage',c.ref,id).then(function(r){ c.mimg=r.list; if(cur()===c) renderMimg(c); }).catch(function(e){ banner('外せませんでした：'+esc(errMsg(e))); }); return; }
+      api('removeMemoImage',c.ref,id).then(function(r){ c.mimg=r.list; if(cur()===c){ var m=$('memo'); if (mkImgIds(m.value).indexOf(id)>=0){ m.value=mkImgSet(m.value,id,false); m.dispatchEvent(new Event('input')); $('memoBtn').click(); } renderMimg(c); } }).catch(function(e){ banner('外せませんでした：'+esc(errMsg(e))); }); return; }
     var t=e.target.closest('[data-mid]'); if (t && S.mimgCache[t.getAttribute('data-mid')]) zoom(S.mimgCache[t.getAttribute('data-mid')]); });
   // ---------- 学習ペット（v2.12） ----------
   var PET_COL={'たまご':'#f3e7c9','ちびけん':'#ffd27a','みならい':'#8fd3a8','せっけいし':'#8fb8f0','マスター':'#c79bf0'};
@@ -2408,6 +2509,8 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
     HW.dpr=dpr; HW.W=w; HW.H=h; }
   function hwDrawBg(){ var c=HW.card, cv=$('hwBg'), g=cv.getContext('2d'), d=HW.dpr; g.setTransform(d,0,0,d,0,0);
     g.fillStyle='#fff'; g.fillRect(0,0,HW.W,HW.H);
+    if (HW.img){ var im0=new Image(); im0.onload=function(){ var k=Math.min((HW.W-16)/im0.width,(HW.H-16)/im0.height), w=im0.width*k, h=im0.height*k;   // v2.64 画像に印：画面いっぱいに画像を出す
+        HW.rect={x:8,y:8,w:w,h:h,iw:im0.width,ih:im0.height,im:im0}; g.drawImage(im0,8,8,w,h); HW.top=8+h; }; im0.src=HW.img; return; }
     g.fillStyle='#888'; g.font='12px sans-serif';
     var y=hwWrap(g,[c.subj,c.ch?chLabel(c.subj,c.ch):'',[c.year,c.no,c.opt&&c.opt!=='0'?c.opt:''].filter(Boolean).join('-')].filter(Boolean).join('　'),14,22,HW.W-28,16);
     g.fillStyle='#111'; g.font='17px sans-serif'; y=hwWrap(g,c.q,14,y+10,HW.W-28,26);
@@ -2419,6 +2522,7 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
   function hwInk(){ var cv=$('hwInk'), g=cv.getContext('2d'), d=HW.dpr; g.setTransform(d,0,0,d,0,0); g.clearRect(0,0,HW.W,HW.H);
     HW.strokes.forEach(function(s){ hwStroke(g,s); }); if (HW.cur) hwStroke(g,HW.cur); }
   function hwStroke(g,s){ var p=s.pts; if(!p.length) return; g.lineCap='round'; g.lineJoin='round';
+    if (s.hl && !s.erase){ g.globalCompositeOperation='multiply'; g.strokeStyle=s.color; g.lineWidth=s.w; g.beginPath(); g.moveTo(p[0][0],p[0][1]); for (var j=1;j<p.length;j++) g.lineTo(p[j][0],p[j][1]); if (p.length===1) g.lineTo(p[0][0]+0.1,p[0][1]); g.stroke(); g.globalCompositeOperation='source-over'; return; }
     g.globalCompositeOperation=s.erase?'destination-out':'source-over'; g.strokeStyle=s.color;
     if (p.length===1){ g.beginPath(); g.fillStyle=s.color; g.arc(p[0][0],p[0][1],s.w*(s.erase?4:1)/2,0,7); g.fill(); g.globalCompositeOperation='source-over'; return; }
     for (var i=1;i<p.length;i++){ var a=p[i-1], b=p[i]; g.lineWidth=s.erase?s.w*8:s.w*(0.5+(b[2]||0.5)); g.beginPath(); g.moveTo(a[0],a[1]); g.lineTo(b[0],b[1]); g.stroke(); }
@@ -2426,7 +2530,7 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
   function hwPos(e){ var r=$('hwInk').getBoundingClientRect(); return [e.clientX-r.left, e.clientY-r.top, e.pointerType==='pen'?(e.pressure||0.5):0.5]; }
   (function(){ var ink=$('hwInk');
     ink.addEventListener('pointerdown',function(e){ if (e.pointerType==='pen') HW.pen=true; else if (HW.pen && e.pointerType==='touch') return;   // ペンを使い始めたら、手のひら・指では書かない
-      e.preventDefault(); try{ ink.setPointerCapture(e.pointerId); }catch(x){} HW.cur={color:HW.color, w:HW.w, erase:HW.erase, pts:[hwPos(e)], id:e.pointerId}; hwInk(); });
+      e.preventDefault(); try{ ink.setPointerCapture(e.pointerId); }catch(x){} HW.cur={color:HW.color, w:(HW.hl&&!HW.erase)?18:HW.w, hl:HW.hl&&!HW.erase, erase:HW.erase, pts:[hwPos(e)], id:e.pointerId}; hwInk(); });
     ink.addEventListener('pointermove',function(e){ if(!HW.cur||HW.cur.id!==e.pointerId) return; e.preventDefault();
       var ev=e.getCoalescedEvents?e.getCoalescedEvents():[e]; (ev.length?ev:[e]).forEach(function(x){ HW.cur.pts.push(hwPos(x)); }); hwInk(); });
     var up=function(e){ if(!HW.cur||HW.cur.id!==e.pointerId) return; HW.strokes.push(HW.cur); HW.cur=null; HW.redo=[]; hwInk(); hwBtns(); };
@@ -2435,14 +2539,16 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
   function hwBtns(){ $('hwUndo').disabled=!HW.strokes.length; $('hwRedo').disabled=!(HW.redo&&HW.redo.length);
     [].forEach.call($('hwTools').querySelectorAll('[data-pc]'),function(b){ b.classList.toggle('on', !HW.erase && b.getAttribute('data-pc')===HW.color); });
     $('hwErase').classList.toggle('on',HW.erase); $('hwAns').classList.toggle('on',HW.ans); }
-  function hwOpen(){ var c=cur(); if(!c||c.missing) return; if (mimgIds(c).length>=6){ toast('画像は1問に6枚までです（古いものを外してください）'); return; }
+  function hwOpen(imgId){ var c=cur(); if(!c||c.missing) return; if (mimgIds(c).length>=6){ toast('画像は1問に6枚までです（古いものを外してから印を付けてください）'); return; }
+    HW.img=(typeof imgId==='string' && S.mimgCache[imgId])||''; HW.src=HW.img?imgId:''; HW.rect=null; $('hwAns').classList.toggle('hidden', !!HW.img);
+    if (HW.img){ HW.color='rgba(255,200,0,.45)'; HW.hl=true; } else if (HW.hl){ HW.color='#111'; HW.hl=false; }
     HW.on=true; HW.card=c; HW.strokes=[]; HW.redo=[]; HW.cur=null; HW.erase=false; HW.ans=!$('ansBox').classList.contains('hidden');
     $('hw').classList.remove('hidden'); document.body.style.overflow='hidden';
     setTimeout(function(){ hwSize(); hwDrawBg(); hwInk(); hwBtns(); },30); }
   function hwClose(){ HW.on=false; $('hw').classList.add('hidden'); document.body.style.overflow=''; }
-  $('hwBtn').onclick=hwOpen;
+  $('hwBtn').onclick=function(){ hwOpen(); };
   $('hwTools').addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return;
-    if (b.getAttribute('data-pc')){ HW.color=b.getAttribute('data-pc'); HW.erase=false; }
+    if (b.getAttribute('data-pc')){ HW.color=b.getAttribute('data-pc'); HW.hl=b.hasAttribute('data-hl'); HW.erase=false; }
     if (b.getAttribute('data-pw')){ HW.w=Number(b.getAttribute('data-pw')); [].forEach.call($('hwTools').querySelectorAll('[data-pw]'),function(x){ x.classList.toggle('on',x===b); }); }
     hwBtns(); });
   $('hwErase').onclick=function(){ HW.erase=!HW.erase; hwBtns(); };
@@ -2453,6 +2559,7 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
   $('hwCancel').onclick=function(){ if (HW.strokes.length && !confirm('保存せずに閉じますか？')) return; hwClose(); };
   window.addEventListener('resize',function(){ if (!HW.on) return; hwSize(); hwDrawBg(); hwInk(); });
   $('hwSave').onclick=function(){ var c=HW.card; if (!HW.strokes.length){ toast('まだ何も書いていません'); return; }
+    if (HW.img && HW.rect) return hwSaveImg(c);
     var maxY=HW.top||0; HW.strokes.forEach(function(s){ s.pts.forEach(function(p){ if (!s.erase) maxY=Math.max(maxY,p[1]); }); });
     var h=Math.min(HW.H, Math.ceil(maxY+30)), k=Math.min(HW.dpr, 1400/HW.W), out=document.createElement('canvas');
     out.width=Math.round(HW.W*k); out.height=Math.round(h*k); var g=out.getContext('2d');
@@ -2670,7 +2777,7 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
       box.innerHTML='<div class="h">✍ 一文一答</div><div class="lr"><b>'+esc(x[0])+'</b> → <b>'+esc(x[1])+'</b></div>'+(x[4]?'<div class="sd">'+esc(x[4])+'</div>':'')+
         (x[5]?'<div class="sd">補：'+esc(x[5])+'</div>':'')+(x[2]?'<div class="sd">🖼 '+esc(x[2])+'</div>':'')+(x[3]?'<div class="wn">⚠ '+esc(x[3])+'</div>':'')+(x[6]||[]).map(function(p){ return '<div class="lr" style="margin-top:6px">＋ <b>'+esc(p[0])+'</b> → <b>'+esc(p[1])+'</b></div>'+(p[2]?'<div class="sd">補：'+esc(p[2])+'</div>':''); }).join('');
       box.classList.remove('hidden'); }); }
-  var APP_VER='2.63';
+  var APP_VER='2.64';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
