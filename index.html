@@ -344,7 +344,7 @@ body.tm-over #grades{outline:4px solid #fff;outline-offset:4px;border-radius:12p
 .tmact button{flex:1;font-size:17px;font-weight:700;padding:10px 0;border-radius:10px;border:2px solid rgba(255,255,255,.7);color:#fff}
 .tmact .a-go{background:rgba(255,255,255,.25)} .tmact .a-ng{background:var(--ng)} .tmact .a-un{background:var(--unsure)} .tmact .a-ok{background:var(--ok)}
 body.tm-read .tmbar{background:#8e1c1c} body.tm-check .tmbar{background:#163a8f} body.tm-over .tmbar{background:#7d5313}
-@media (max-width:420px){ .tmbar .tt{font-size:26px} .tmbar .ri{font-size:11px} .tmbar .ph{min-width:auto;font-size:14px} }
+@media (max-width:520px){ .tmbar .tt{font-size:26px;flex:1} .tmbar .ri{font-size:12px!important;flex-basis:100%;order:5;text-align:left} .tmbar .ri br{display:none} .tmbar .ph{min-width:auto;font-size:14px} .tmbar .tmact{order:6} }
 body.tm-on .pinqa{top:calc(var(--hdr,56px) + var(--tmh,64px))}
 body.tm-read header .ghost,body.tm-check header .ghost,body.tm-over header .ghost,body.tm-pause header .ghost,
 body.tm-read .todaybar,body.tm-check .todaybar,body.tm-over .todaybar,body.tm-pause .todaybar,
@@ -512,7 +512,7 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
 
   <!-- 出題 -->
   <section id="quiz" class="hidden">
-    <div id="tmBar" class="tmbar hidden"><span class="ph" id="tmPh"></span><span class="tt" id="tmT"></span><span class="ri" id="tmRi"></span><button id="tmPause" data-nobusy title="一時停止／再開">⏸</button><button id="tmStop" data-nobusy title="タイマーをやめる（ふつうの解き方に戻す）">✕</button><div class="tmact" id="tmAct"></div></div>
+    <div id="tmBar" class="tmbar hidden"><span class="ph" id="tmPh"></span><span class="tt" id="tmT"></span><span class="ri" id="tmRi"></span><button id="tmCfgBtn" data-nobusy title="タイマーの時間を変える">⚙</button><button id="tmPause" data-nobusy title="一時停止／再開">⏸</button><button id="tmStop" data-nobusy title="タイマーをやめる（ふつうの解き方に戻す）">✕</button><div class="tmact" id="tmAct"></div></div>
     <div class="todaybar"><span><span id="miniPet" class="minipet pet hidden"></span><span id="todayBar"></span></span><span id="remainBar"></span></div>
     <div class="meta"><span id="progress">1 / 1</span><span id="practiceTag" class="practice hidden">練習（記録しない）</span><button id="tmHere" class="small hidden" data-nobusy>⏱ タイマー周回で解く</button></div>
     <div class="bar"><i id="barFill"></i></div>
@@ -617,6 +617,8 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
 <div id="swipeFx" class="swipefx"></div>
 <div id="setSheet" class="sheet hidden"></div>
 <div id="ttSheet" class="sheet hidden"></div>
+<div id="tmCfgSheet" class="sheet hidden" style="max-height:85vh;overflow:auto"><div style="display:flex;justify-content:space-between;align-items:baseline"><div class="big">⏱ タイマーの時間</div><button class="ghost" id="tmCfgX" data-nobusy>閉じる</button></div>
+  <div class="muted" style="font-size:12px">開いている間はタイマーを止めています。変えた時間は今の問題からすぐ使います。</div><div id="tmCfgSlot"></div></div>
 <div id="luck" class="luck hidden"></div>
 
 <script>
@@ -1342,8 +1344,18 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
       '<button class="small" id="tmReset" data-nobusy'+(same?' disabled':'')+'>初期設定に戻す（2分→4分→8分・50分ごとに10分休憩）</button>';
     [].forEach.call($('tmCfgBody').querySelectorAll('[data-tmc]'),function(el){ el.onchange=function(){ var c2=tmCfgGet(), v=Math.round(Number(el.value));
       if (!(v>0)){ el.value=c2[el.getAttribute('data-tmc')]; toast('1以上の数を入れてください'); return; }
-      c2[el.getAttribute('data-tmc')]=v; try{ localStorage.setItem('qa_tmCfg',JSON.stringify(c2)); }catch(e){} tmCfgUI(); toast('タイマーの設定を保存しました'); }; });
-    $('tmReset').onclick=function(){ if (!confirm('タイマーの時間を初期設定に戻しますか？')) return; try{ localStorage.removeItem('qa_tmCfg'); }catch(e){} tmCfgUI(); toast('初期設定に戻しました'); }; }
+      c2[el.getAttribute('data-tmc')]=v; try{ localStorage.setItem('qa_tmCfg',JSON.stringify(c2)); }catch(e){} tmCfgUI(); tmRetime(); toast('タイマーの設定を保存しました'); }; });
+    $('tmReset').onclick=function(){ if (!confirm('タイマーの時間を初期設定に戻しますか？')) return; try{ localStorage.removeItem('qa_tmCfg'); }catch(e){} tmCfgUI(); tmRetime(); toast('初期設定に戻しました'); }; }
+  // v2.54：解いている問題の残り時間にも、変えた時間をすぐ反映する
+  function tmRetime(){ if (!TM.act || !TM.card || (TM.phase!=='read' && TM.phase!=='check')) return;
+    var t=TM_T[tmTier(TM.card)], nl=(TM.phase==='read'?t.r:t.c)*1000, d=nl-TM.len; TM.len=nl;
+    if (TM.paused) TM.paused=Math.max(1000,TM.paused+d); else TM.end+=d; tmUI(); }
+  // v2.54：問題の画面（タイマーの帯の⚙）からも時間を変える。開いている間は一時停止
+  $('tmCfgBtn').onclick=function(){ TM.cfgPaused=false;
+    if (TM.phase && TM.phase!=='brk' && !TM.paused){ $('tmPause').click(); TM.cfgPaused=true; }
+    $('tmCfgSlot').appendChild($('tmCfgBody')); tmCfgUI(); $('tmCfgSheet').classList.remove('hidden'); };
+  $('tmCfgX').onclick=function(){ $('tmCfgSheet').classList.add('hidden'); $('tmCfgBox').appendChild($('tmCfgBody'));
+    if (TM.cfgPaused && TM.paused) $('tmPause').click(); TM.cfgPaused=false; };
   $('tmOn').checked=TM.on;
   $('tmOn').onchange=function(){ TM.on=this.checked; try{ localStorage.setItem('qa_tm',TM.on?'1':'0'); }catch(e){} tmAudio(); };
   function tmKey(c){ var r=(c&&c.ref)||{}; return (r.s||'')+':'+(r.id||r.row||'')+':'+String(r.q||(c&&c.q)||'').slice(0,20); }
@@ -1402,7 +1414,7 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
     $('tmT').textContent=TM.phase?mmss(TM.paused||TM.end-Date.now()):'';
     var c=TM.card||cur(), t=c?tmTier(c):1, left=Math.max(0,S.n-S.pos), q=tmQueue().length;
     var setLeft=Math.max(0,TM_SET-((TM.paused?TM.pauseAt:Date.now())-TM.setStart));
-    $('tmRi').innerHTML='第<b>'+TM.round+'</b>周・この周あと<b>'+left+'</b>問'+(q?'・次の周へ '+q+'問':'')+'<br>'+tmMin(t)+'の問題・休憩まで '+mmss(setLeft);
+    $('tmRi').innerHTML='第<b>'+TM.round+'</b>周・この周あと<b>'+left+'</b>問'+(q?'・次の周へ '+q+'問':'')+'・<br>'+tmMin(t)+'の問題・休憩まで '+mmss(setLeft);
     $('tmPause').textContent=TM.paused?'▶':'⏸';
     var bh=$('tmBar').offsetHeight; if (bh && bh!==TM.bh){ TM.bh=bh; document.body.style.setProperty('--tmh',(bh+8)+'px'); }
     // v2.52：待たずに先へ進むボタン（読む→「答えへ」、確認→その場で ○△×）。帯は上に固定なので、いつでも押せる
@@ -2455,7 +2467,7 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
       box.innerHTML='<div class="h">✍ 一文一答</div><div class="lr"><b>'+esc(x[0])+'</b> → <b>'+esc(x[1])+'</b></div>'+(x[4]?'<div class="sd">'+esc(x[4])+'</div>':'')+
         (x[5]?'<div class="sd">補：'+esc(x[5])+'</div>':'')+(x[2]?'<div class="sd">🖼 '+esc(x[2])+'</div>':'')+(x[3]?'<div class="wn">⚠ '+esc(x[3])+'</div>':'')+(x[6]||[]).map(function(p){ return '<div class="lr" style="margin-top:6px">＋ <b>'+esc(p[0])+'</b> → <b>'+esc(p[1])+'</b></div>'+(p[2]?'<div class="sd">補：'+esc(p[2])+'</div>':''); }).join('');
       box.classList.remove('hidden'); }); }
-  var APP_VER='2.53';
+  var APP_VER='2.54';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
