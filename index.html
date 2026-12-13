@@ -341,7 +341,7 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
 .hw .hwbar .pc{width:30px;height:30px;border-radius:50%;padding:0!important;border:2px solid #fff}
 .hw .hwbar .pc.hl{font-size:14px;line-height:26px}
 .mimgs .th .mk{position:absolute;left:0;bottom:0;width:26px;height:26px;padding:0;border-radius:0 8px 0 0;background:rgba(255,200,0,.9);color:#111;font-size:14px;line-height:26px}
-.mimgs.big .th .mk{width:auto;height:auto;padding:6px 10px;border-radius:0 10px 0 0;font-size:14px;line-height:1.2}
+.mimgs.big .th .mk{width:34px;height:34px;line-height:34px;font-size:17px;border-radius:0 10px 0 0}
 .mimgs .th.marked{outline:3px solid rgba(255,200,0,.95);outline-offset:-3px}
 .mimgs .mkmore{font-size:12px;color:var(--sub);margin:4px 0}
 .hwarea{position:relative;flex:1 1 auto;min-height:0;overflow:hidden;touch-action:none}
@@ -2015,7 +2015,7 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
     if(!c||c.missing){ box.innerHTML=''; return; }
     var mkd=mkImgIds(cur()===c?$('memo').value:c.memo), only=mkOnly(), shown=only?ids.filter(function(id){ return mkd.indexOf(id)>=0; }):ids;
     box.innerHTML=shown.map(function(id){ return '<div class="th'+(mkd.indexOf(id)>=0?' marked':'')+'" data-mid="'+esc(id)+'">'+(S.mimgCache[id]?'<img alt="" src="'+S.mimgCache[id]+'">':'')+
-      '<button class="x" data-del="'+esc(id)+'">×</button>'+(mkd.indexOf(id)<0?'<button class="mk" data-mk="'+esc(id)+'" title="この画像に蛍光ペン・赤丸で印を付ける">🖍'+(big?' 印を付ける':'')+'</button>':'')+'</div>'; }).join('')+(c._mbusy?'<div class="th busy">保存中…</div>':'')+
+      '<button class="x" data-del="'+esc(id)+'">×</button>'+(mkd.indexOf(id)<0?'<button class="mk" data-mk="'+esc(id)+'" title="この画像に蛍光ペン・赤丸で印を付ける">🖍</button>':'')+'</div>'; }).join('')+(c._mbusy?'<div class="th busy">保存中…</div>':'')+
       (only&&shown.length<ids.length?'<div class="mkmore">ほかの画像 '+(ids.length-shown.length)+'枚は「全文」で表示</div>':'');
     var need=ids.filter(function(id){ return S.mimgCache[id]===undefined; });
     if (need.length) api('getMemoImages',need).then(function(m){ need.forEach(function(id){ S.mimgCache[id]=m[id]||''; }); if(cur()===c) renderMimg(c); }).catch(function(){}); }
@@ -2805,7 +2805,7 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
       box.innerHTML='<div class="h">✍ 一文一答</div><div class="lr"><b>'+esc(x[0])+'</b> → <b>'+esc(x[1])+'</b></div>'+(x[4]?'<div class="sd">'+esc(x[4])+'</div>':'')+
         (x[5]?'<div class="sd">補：'+esc(x[5])+'</div>':'')+(x[2]?'<div class="sd">🖼 '+esc(x[2])+'</div>':'')+(x[3]?'<div class="wn">⚠ '+esc(x[3])+'</div>':'')+(x[6]||[]).map(function(p){ return '<div class="lr" style="margin-top:6px">＋ <b>'+esc(p[0])+'</b> → <b>'+esc(p[1])+'</b></div>'+(p[2]?'<div class="sd">補：'+esc(p[2])+'</div>':''); }).join('');
       box.classList.remove('hidden'); }); }
-  var APP_VER='2.65';
+  var APP_VER='2.66';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
