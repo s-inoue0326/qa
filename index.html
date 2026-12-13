@@ -339,10 +339,13 @@ body.tm-over #grades{outline:4px solid #fff;outline-offset:4px;border-radius:12p
 .tmcf{display:flex;align-items:center;gap:6px;margin-top:6px} .tmcf span{flex:1} .tmcf input{width:80px;font:inherit;font-size:16px;padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 .tmsum{text-align:right;font-size:12px;margin-top:2px}
 #tmReset{width:100%;white-space:normal;margin-top:4px}
-.tmbar{min-height:56px;background:#3b4049}
+.tmbar{min-height:56px;background:#3b4049;flex-wrap:wrap}
+.tmact{flex-basis:100%;display:flex;gap:8px} .tmact:empty{display:none}
+.tmact button{flex:1;font-size:17px;font-weight:700;padding:10px 0;border-radius:10px;border:2px solid rgba(255,255,255,.7);color:#fff}
+.tmact .a-go{background:rgba(255,255,255,.25)} .tmact .a-ng{background:var(--ng)} .tmact .a-un{background:var(--unsure)} .tmact .a-ok{background:var(--ok)}
 body.tm-read .tmbar{background:#8e1c1c} body.tm-check .tmbar{background:#163a8f} body.tm-over .tmbar{background:#7d5313}
 @media (max-width:420px){ .tmbar .tt{font-size:26px} .tmbar .ri{font-size:11px} .tmbar .ph{min-width:auto;font-size:14px} }
-body.tm-on .pinqa{top:calc(var(--hdr,56px) + 64px)}
+body.tm-on .pinqa{top:calc(var(--hdr,56px) + var(--tmh,64px))}
 body.tm-read header .ghost,body.tm-check header .ghost,body.tm-over header .ghost,body.tm-pause header .ghost,
 body.tm-read .todaybar,body.tm-check .todaybar,body.tm-over .todaybar,body.tm-pause .todaybar,
 body.tm-read #quiz>.meta,body.tm-check #quiz>.meta,body.tm-over #quiz>.meta,body.tm-pause #quiz>.meta,
@@ -501,7 +504,7 @@ body.tm-read #quiz>.nav .ghost,body.tm-check #quiz>.nav .ghost,body.tm-over #qui
 
   <!-- 出題 -->
   <section id="quiz" class="hidden">
-    <div id="tmBar" class="tmbar hidden"><span class="ph" id="tmPh"></span><span class="tt" id="tmT"></span><span class="ri" id="tmRi"></span><button id="tmPause" data-nobusy title="一時停止／再開">⏸</button><button id="tmStop" data-nobusy title="タイマーをやめる（ふつうの解き方に戻す）">✕</button></div>
+    <div id="tmBar" class="tmbar hidden"><span class="ph" id="tmPh"></span><span class="tt" id="tmT"></span><span class="ri" id="tmRi"></span><button id="tmPause" data-nobusy title="一時停止／再開">⏸</button><button id="tmStop" data-nobusy title="タイマーをやめる（ふつうの解き方に戻す）">✕</button><div class="tmact" id="tmAct"></div></div>
     <div class="todaybar"><span><span id="miniPet" class="minipet pet hidden"></span><span id="todayBar"></span></span><span id="remainBar"></span></div>
     <div class="meta"><span id="progress">1 / 1</span><span id="practiceTag" class="practice hidden">練習（記録しない）</span><button id="tmHere" class="small hidden" data-nobusy>⏱ タイマー周回で解く</button></div>
     <div class="bar"><i id="barFill"></i></div>
@@ -1390,7 +1393,16 @@ body.tm-read #quiz>.nav .ghost,body.tm-check #quiz>.nav .ghost,body.tm-over #qui
     var c=TM.card||cur(), t=c?tmTier(c):1, left=Math.max(0,S.n-S.pos), q=tmQueue().length;
     var setLeft=Math.max(0,TM_SET-((TM.paused?TM.pauseAt:Date.now())-TM.setStart));
     $('tmRi').innerHTML='第<b>'+TM.round+'</b>周・この周あと<b>'+left+'</b>問'+(q?'・次の周へ '+q+'問':'')+'<br>'+tmMin(t)+'の問題・休憩まで '+mmss(setLeft);
-    $('tmPause').textContent=TM.paused?'▶':'⏸'; }
+    $('tmPause').textContent=TM.paused?'▶':'⏸';
+    var bh=$('tmBar').offsetHeight; if (bh && bh!==TM.bh){ TM.bh=bh; document.body.style.setProperty('--tmh',(bh+8)+'px'); }
+    // v2.52：待たずに先へ進むボタン（読む→「答えへ」、確認→その場で ○△×）。帯は上に固定なので、いつでも押せる
+    var act=(S.view!=='ask'||!TM.phase||TM.phase==='brk')?'':TM.phase==='read'?'read':'judge';
+    if ($('tmAct').getAttribute('data-k')!==act){ $('tmAct').setAttribute('data-k',act);
+      $('tmAct').innerHTML=act==='read'?'<button class="a-go" data-tma="go" data-nobusy>答えへ ▶（読み終わった）</button>':
+        act==='judge'?'<button class="a-ng" data-tma="ng" data-nobusy>× 次へ</button><button class="a-un" data-tma="unsure" data-nobusy>△ 次へ</button><button class="a-ok" data-tma="ok" data-nobusy>○ 次へ</button>':''; } }
+  $('tmAct').addEventListener('click',function(e){ var b=e.target.closest('[data-tma]'); if(!b) return; var k=b.getAttribute('data-tma');
+    if (k==='go'){ if (!$('revealBtn').classList.contains('hidden')) $('revealBtn').click(); else { tmBeep(1,660,0.2); tmPhase('check'); } return; }
+    var g=document.querySelector('#grades button[data-r='+k+']'); if (g && S.view==='ask' && !$('grades').classList.contains('hidden')) g.click(); });
   $('tmPause').onclick=function(){ if (!TM.phase || TM.phase==='brk') return;
     if (TM.paused){ TM.end=Date.now()+TM.paused; TM.setStart+=Date.now()-TM.pauseAt; TM.paused=0; tmCls(TM.phase); }
     else { TM.paused=Math.max(1,TM.end-Date.now()); TM.pauseAt=Date.now(); tmCls('pause'); }
@@ -1461,6 +1473,8 @@ body.tm-read #quiz>.nav .ghost,body.tm-check #quiz>.nav .ghost,body.tm-over #qui
     done.then(function(){ return tmStartRound(q); }).then(function(){ b.disabled=false; },function(e){ b.disabled=false; banner('保存できませんでした：'+esc(errMsg(e))); }); };
   // ホーム：周回の続き（第2周以降は端末に覚えている）
   window.tmHome=function(){ var sv=tmLoad(), box=$('tmResume');
+    var auto=0; try{ auto=Number(localStorage.getItem('qa_tmAuto')||0); localStorage.removeItem('qa_tmAuto'); }catch(e){}
+    if (auto && Date.now()-auto<120000 && sv && sv.stage==='loop' && !S.sess){ tmResume(sv); return; }   // v2.52：新しい版に切り替えた直後は、周回の続きへそのまま戻る
     var n=!sv?0:sv.stage==='loop'?Math.max(0,(sv.list||[]).length-(sv.pos||0)):sv.stage==='between'?tmQueueOf(sv.rj).length:0;
     if (!n){ box.classList.add('hidden'); return; }
     box.innerHTML='<div class="muted">⏱ タイマー周回の続き</div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px"><div><b>'+esc(sv.label||'')+'</b><div class="muted">'+
@@ -2416,19 +2430,36 @@ body.tm-read #quiz>.nav .ghost,body.tm-check #quiz>.nav .ghost,body.tm-over #qui
       box.innerHTML='<div class="h">✍ 一文一答</div><div class="lr"><b>'+esc(x[0])+'</b> → <b>'+esc(x[1])+'</b></div>'+(x[4]?'<div class="sd">'+esc(x[4])+'</div>':'')+
         (x[5]?'<div class="sd">補：'+esc(x[5])+'</div>':'')+(x[2]?'<div class="sd">🖼 '+esc(x[2])+'</div>':'')+(x[3]?'<div class="wn">⚠ '+esc(x[3])+'</div>':'')+(x[6]||[]).map(function(p){ return '<div class="lr" style="margin-top:6px">＋ <b>'+esc(p[0])+'</b> → <b>'+esc(p[1])+'</b></div>'+(p[2]?'<div class="sd">補：'+esc(p[2])+'</div>':''); }).join('');
       box.classList.remove('hidden'); }); }
-  var APP_VER='2.51';
+  var APP_VER='2.52';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
     try{ var mf=document.createElement('link'); mf.rel='manifest'; mf.href='manifest.webmanifest'; document.head.appendChild(mf); }catch(e){}
     navigator.serviceWorker.register('sw.js').catch(function(){});
-    navigator.serviceWorker.addEventListener('message',function(e){ if (!e.data || e.data.type!=='updated') return;
-      var b=document.createElement('div'); b.className='banner'; b.id='verBanner'; b.style.borderColor='var(--accent)'; b.style.color='var(--ink)';
-      b.innerHTML='新しい版が届きました。開き直すと切り替わります。<div class="qmenu"><button class="small" id="verGo" data-nobusy>今すぐ切り替える</button><button class="small" id="verLater" data-nobusy>あとで</button></div>';
-      if ($('verBanner')) return; $('banner').parentNode.insertBefore(b,$('banner'));
-      $('verGo').onclick=function(){ if (S.pending){ toast('保存中です。少し待ってから押してください'); return; } location.reload(); };
-      $('verLater').onclick=function(){ b.remove(); }; });
+    navigator.serviceWorker.addEventListener('message',function(e){ if (e.data && e.data.type==='updated') verShow(''); });
   }
+  // v2.52：解いている最中でも新しい版に切り替える（問題の位置はそのまま）。3分ごと・画面に戻ったときに GitHub の版番号を見る
+  function verNum(v){ return String(v||'').split('.').map(Number).reduce(function(a,x){ return a*1000+(x||0); },0); }
+  function verCheck(){ if (IN_GAS || !/^https:|^http:\/\/localhost/.test(location.href)) return;
+    fetch('index.html?vc='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){
+      var m=/var APP_VER='([\d.]+)'/.exec(t||''); if (m && verNum(m[1])>verNum(APP_VER)) verShow(m[1]); }).catch(function(){}); }
+  function verShow(v){ if ($('verBanner')) return;
+    var b=document.createElement('div'); b.className='banner'; b.id='verBanner'; b.style.borderColor='var(--accent)'; b.style.color='var(--ink)';
+    b.innerHTML='新しい版'+(v?'（v'+esc(v)+'）':'')+'が届きました。'+(S.page==='quiz'?'解いている問題のまま切り替えられます。':'')+'<div class="qmenu"><button class="small" id="verGo" data-nobusy>今すぐ切り替える</button><button class="small" id="verLater" data-nobusy>あとで</button></div>';
+    $('banner').parentNode.insertBefore(b,$('banner'));
+    $('verGo').onclick=verGo; $('verLater').onclick=function(){ b.remove(); S.verLater=Date.now(); }; }
+  function verGo(){ if (S.pending){ toast('保存中です。少し待ってから押してください'); setTimeout(function(){ if (!S.pending && $('verBanner')) verGo(); },1500); return; }
+    var h='';
+    if (S.page==='quiz' && S.sess){
+      try{ saveDraft(); }catch(e){}
+      var c=cur(); if (c && !c.missing && S.view==='ask' && $('memo').value!==c._memo0){ send({type:'memo',card:c,memo:$('memo').value}); setTimeout(verGo,800); return; }   // 書きかけの学習メモを先に保存
+      if (window.TM && TM.act){ try{ TM.phase=''; tmSave(); }catch(e){} }
+      if (S.local){ if (window.TM && TM.act && S.local.tm){ try{ localStorage.setItem('qa_tmAuto',String(Date.now())); }catch(e){} } }
+      else h='#resume='+encodeURIComponent(S.sess.sid); }
+    try{ history.replaceState(null,'',location.pathname+location.search+h); }catch(e){}
+    location.reload(); }
+  setTimeout(verCheck,8000); setInterval(function(){ if (!document.hidden && !(S.verLater && Date.now()-S.verLater<30*60000)) verCheck(); },180000);
+  document.addEventListener('visibilitychange',function(){ if (!document.hidden) verCheck(); });
   function startApp(){ var c=extCfg(); if (!IN_GAS && !(c.api && c.key)){ $('extApi').value=c.api||''; $('extKey').value=c.key||''; show('setup'); $('status').textContent='接続の設定'; return; } if (pendingResume) tryResume(); load(); }
   startApp();
 })();
