@@ -501,9 +501,9 @@ body.tm-read #quiz>.nav .ghost,body.tm-check #quiz>.nav .ghost,body.tm-over #qui
 
   <!-- 出題 -->
   <section id="quiz" class="hidden">
-    <div id="tmBar" class="tmbar hidden"><span class="ph" id="tmPh"></span><span class="tt" id="tmT"></span><span class="ri" id="tmRi"></span><button id="tmPause" data-nobusy title="一時停止／再開">⏸</button></div>
+    <div id="tmBar" class="tmbar hidden"><span class="ph" id="tmPh"></span><span class="tt" id="tmT"></span><span class="ri" id="tmRi"></span><button id="tmPause" data-nobusy title="一時停止／再開">⏸</button><button id="tmStop" data-nobusy title="タイマーをやめる（ふつうの解き方に戻す）">✕</button></div>
     <div class="todaybar"><span><span id="miniPet" class="minipet pet hidden"></span><span id="todayBar"></span></span><span id="remainBar"></span></div>
-    <div class="meta"><span id="progress">1 / 1</span><span id="practiceTag" class="practice hidden">練習（記録しない）</span></div>
+    <div class="meta"><span id="progress">1 / 1</span><span id="practiceTag" class="practice hidden">練習（記録しない）</span><button id="tmHere" class="small hidden" data-nobusy>⏱ タイマー周回で解く</button></div>
     <div class="bar"><i id="barFill"></i></div>
     <div id="pinBox" class="pinqa hidden"><div class="pt"><span id="pinT">📌</span><span class="pbs"><button class="small ghost" id="pinView" data-nobusy title="原文（試験の4択）と一問一答を切り替え">原文</button><button class="small ghost" id="pinOff" data-nobusy>固定を外す</button></span></div><div class="pq" id="pinQ"></div><div class="pa" id="pinA"></div></div>
     <div class="card">
@@ -1370,6 +1370,7 @@ body.tm-read #quiz>.nav .ghost,body.tm-check #quiz>.nav .ghost,body.tm-over #qui
     if (Date.now()-TM.setStart>TM_SET+TM_BRK) TM.setStart=Date.now();   // 長く空いたら、新しいセット
     tmAudio(); };
   window.tmOnRender=function(c){
+    $('tmHere').classList.toggle('hidden', !!TM.act);
     if (!TM.act){ $('tmBar').classList.add('hidden'); document.body.classList.remove('tm-on'); tmCls(''); return; }
     $('tmBar').classList.remove('hidden'); document.body.classList.add('tm-on');
     $('firstBox').classList.add('hidden'); $('causeBox').classList.add('hidden'); S.conf=''; S.cause='';   // 自信・原因は省く（1問の手間を10秒以内に）
@@ -1419,6 +1420,14 @@ body.tm-read #quiz>.nav .ghost,body.tm-check #quiz>.nav .ghost,body.tm-over #qui
   function tmBreakEnd(){ $('tmBrk').classList.add('hidden'); TM.setStart=Date.now(); TM.phase=''; tmBeep(2,880,0.2); tmSave();
     var c=TM.card||cur(); TM.card=null; if (S.page==='quiz' && S.view==='ask' && c && !c.missing) tmOnRender(c); }
   $('tmBrkSkip').onclick=tmBreakEnd;
+  // v2.51：解いている途中（中断中の学習の続きなど）からでもタイマー周回に切り替える／やめる
+  $('tmHere').onclick=function(){ if (!S.sess) return; TM.on=true; $('tmOn').checked=true; try{ localStorage.setItem('qa_tm','1'); }catch(e){}
+    tmBegin(S.sess); TM.card=null; var c=cur(); if (c && !c.missing) tmOnRender(c); toast('タイマー周回で解きます（ここから第1周）'); };
+  $('tmStop').onclick=function(){ if (S.local && S.local.tm){ toast('第2周以降は「中断」でホームへ戻れます（続きはホームから）'); return; }
+    if (!confirm('タイマーをやめて、ふつうの解き方に戻しますか？（次に始める学習もタイマーなしになります）')) return;
+    TM.on=false; $('tmOn').checked=false; try{ localStorage.setItem('qa_tm','0'); }catch(e){}
+    TM.act=false; TM.phase=''; TM.card=null; tmCls(''); $('tmBar').classList.add('hidden'); document.body.classList.remove('tm-on'); $('tmHere').classList.remove('hidden');
+    var c=cur(); if (c && !c.missing && S.view==='ask'){ var fm=c.first && S.sess.mode==='first'; $('firstBox').classList.toggle('hidden',!fm); } };
   window.tmLeave=function(){ TM.phase=''; TM.card=null; TM.paused=0; tmCls(''); $('tmBrk').classList.add('hidden'); $('tmBar').classList.add('hidden'); document.body.classList.remove('tm-on'); tmSave(); };
   // 周の切り替え
   function tmCardsFor(q){ var miss=q.filter(function(x){ return !TM.cards[x.k]; });
@@ -2407,7 +2416,7 @@ body.tm-read #quiz>.nav .ghost,body.tm-check #quiz>.nav .ghost,body.tm-over #qui
       box.innerHTML='<div class="h">✍ 一文一答</div><div class="lr"><b>'+esc(x[0])+'</b> → <b>'+esc(x[1])+'</b></div>'+(x[4]?'<div class="sd">'+esc(x[4])+'</div>':'')+
         (x[5]?'<div class="sd">補：'+esc(x[5])+'</div>':'')+(x[2]?'<div class="sd">🖼 '+esc(x[2])+'</div>':'')+(x[3]?'<div class="wn">⚠ '+esc(x[3])+'</div>':'')+(x[6]||[]).map(function(p){ return '<div class="lr" style="margin-top:6px">＋ <b>'+esc(p[0])+'</b> → <b>'+esc(p[1])+'</b></div>'+(p[2]?'<div class="sd">補：'+esc(p[2])+'</div>':''); }).join('');
       box.classList.remove('hidden'); }); }
-  var APP_VER='2.50';
+  var APP_VER='2.51';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
