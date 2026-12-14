@@ -1536,7 +1536,7 @@ body.ls-on{padding-bottom:45vh}
   // 速さ（rate）と間（秒）は 🔊 のパネルで変え、次の一問から効く。画面ロック・アプリ切替で止まったら赤い帯で知らせ、▶でその問題の頭から再開。
   // 読み：「漢字《よみ》」は《》の中だけ読む。端末の読み辞書（1行に 語=よみ）と、組み込みの言い換え（単位・記号）も使う。
   var LS=window.LS={on:false, play:false, st:'', tok:0, start:0, why:'', tmr:null, safety:null, lastQ:'', lastA:''};
-  var LS_DEF={rate:1.2, gap1:3, gap2:1.5, src:'ichi', bg:0, setMin:15};   // v2.97：本人の指定で既定＝速さ1.2倍・間3秒
+  var LS_DEF={rate:1.2, gap1:3, gap2:1.5, src:'ichi', bg:0, setMin:15, mp3:1};   // v3.06 mp3：自然な声（Google の読み上げで作った MP3）を使う   // v2.97：本人の指定で既定＝速さ1.2倍・間3秒
   try{ if (localStorage.getItem('qa_lsV')!=='2'){ var o0=JSON.parse(localStorage.getItem('qa_ls')||'{}')||{}; delete o0.rate; delete o0.gap1; localStorage.setItem('qa_ls',JSON.stringify(o0)); localStorage.setItem('qa_lsV','2'); } }catch(e){}   // 既定を変えたので1回だけ速さ・間を新しい既定へ
   function lsCfg(){ var c={}; try{ c=JSON.parse(localStorage.getItem('qa_ls')||'{}')||{}; }catch(e){}
     var o={}; for (var k in LS_DEF) o[k]=(c[k]===undefined?LS_DEF[k]:c[k]);
@@ -1592,24 +1592,49 @@ body.ls-on{padding-bottom:45vh}
     lsProgSave(i+1); }
   function lsProg(){ try{ return JSON.parse(localStorage.getItem('qa_lsProg')||'{}')||{}; }catch(e){ return {}; } }
   function lsProgSave(pos){ var k=S.local&&S.local.lsKey; if (!k) return; var p=lsProg(); p[k]={pos:Math.min(pos,S.n), n:S.n, at:Date.now(), label:S.sess.label}; try{ localStorage.setItem('qa_lsProg',JSON.stringify(p)); }catch(e){} }
+  // v3.06：自然な声（MP3）。章ごとに Google の読み上げで作った音（ドライブ「QA音声MP3」）を ttsGet で受け取り、端末（IndexedDB）に控える。2回目からは通信なし
+  var LSM={}, LSAU=null, LS_IDB=null;
+  function lsIdb(){ if (LS_IDB) return LS_IDB; LS_IDB=new Promise(function(ok){ try{ var r=indexedDB.open('qa_mp3',1); r.onupgradeneeded=function(){ r.result.createObjectStore('c'); }; r.onsuccess=function(){ ok(r.result); }; r.onerror=function(){ ok(null); }; }catch(e){ ok(null); } }); return LS_IDB; }
+  function lsIdbGet(ids){ return lsIdb().then(function(db){ if (!db) return {}; return new Promise(function(ok){ var out={}, n=ids.length; if (!n){ ok(out); return; } try{ var st=db.transaction('c','readonly').objectStore('c');
+      ids.forEach(function(id){ var q=st.get(id); q.onsuccess=function(){ if (q.result) out[id]=q.result; if (--n===0) ok(out); }; q.onerror=function(){ if (--n===0) ok(out); }; }); }catch(e){ ok(out); } }); }); }
+  function lsIdbPut(m){ return lsIdb().then(function(db){ if (!db) return; try{ var st=db.transaction('c','readwrite').objectStore('c'); Object.keys(m).forEach(function(id){ st.put(m[id], id); }); }catch(e){} }); }
+  function lsMp3On(){ return !!lsCfg().mp3; }
+  function lsMp3Prep(ids, subj, ch, first){   // first 件だけ先に用意してから返す（残りは裏で）
+    ids=ids.filter(function(id,i,a){ return id && a.indexOf(id)===i; }); if (!lsMp3On()) return Promise.resolve();
+    ids=['_fig','_end'].concat(ids);
+    return lsIdbGet(ids).then(function(got){ Object.keys(got).forEach(function(id){ LSM[id]=got[id]; });
+      var miss=ids.filter(function(id){ return !LSM[id]; }), ch2=[]; for (var i=0;i<miss.length;i+=20) ch2.push(miss.slice(i,i+20));
+      var get=function(part){ return api('ttsGet',part,subj||'',ch||'').then(function(r){ var m=(r&&r.items)||{}; Object.keys(m).forEach(function(id){ LSM[id]=m[id]; }); lsIdbPut(m); }).catch(function(){}); };
+      var head=ch2.slice(0, Math.max(1, Math.ceil((first||20)/20))), rest=ch2.slice(head.length);
+      return Promise.all(head.map(get)).then(function(){ rest.reduce(function(p,part){ return p.then(function(){ return get(part); }); }, Promise.resolve()); }); }); }
+  function lsAu(){ if (!LSAU){ LSAU=new Audio(); LSAU.preload='auto'; } return LSAU; }
+  function lsAuStop(){ try{ if (LSAU){ LSAU.onended=null; LSAU.onerror=null; LSAU.pause(); } }catch(e){} }
+  function lsClip(b64, cb){ var my=LS.tok, a=lsAu(), done=false, fin=function(){ if (done) return; done=true; clearTimeout(LS.safety); if (my===LS.tok) setTimeout(cb,60); };
+    lsAuStop(); try{ TTS && TTS.cancel(); }catch(e){}
+    a.onended=fin; a.onerror=fin; a.src='data:audio/mpeg;base64,'+b64; var r=lsCfg().rate; a.defaultPlaybackRate=r; a.playbackRate=r; try{ a.preservesPitch=true; }catch(e){}
+    var p=a.play(); if (p && p.catch) p.catch(function(){ fin(); }); }
+  function lsSayOr(clip, text, cb){ if (clip) lsClip(clip, cb); else lsSay(text, cb); }
   // 今の問題を頭から読む
-  function lsRun(){ if (!LS.on) return; LS.tok++; var my=LS.tok; clearTimeout(LS.tmr); clearTimeout(LS.safety); try{ TTS && TTS.cancel(); }catch(e){}
+  function lsRun(){ if (!LS.on) return; LS.tok++; var my=LS.tok; clearTimeout(LS.tmr); clearTimeout(LS.safety); try{ TTS && TTS.cancel(); }catch(e){} lsAuStop();
     LS.play=true; LS.why=''; LS.pos=S.pos;
     var c=cur(), waited=0;
     if (!c || c.missing){ LS.st='load'; lsUI(); var w=setInterval(function(){ waited+=300; if (my!==LS.tok){ clearInterval(w); return; } if (cur() && !cur().missing){ clearInterval(w); lsRun(); } else if (waited>20000){ clearInterval(w); lsHalt('問題を読み込めませんでした（電波を確認して ▶）'); } },300); return; }
     Promise.all([ichiLoad(), yomiLoad()]).then(function(){ if (my!==LS.tok) return; var it=lsItem(c); LS.lastQ=it.q; LS.lastA=it.a+(it.one?'（'+it.one+'）':''); LS.via=it.via;
       LS.st='q'; lsUI(); lsBgSync();
       var pre=LS.intro||''; LS.intro='';
-      lsSay(pre+(c.img?'図のある問題です。':'')+(it.sq||it.q), function(){ LS.st='gap1'; lsUI();
+      var mm=(lsMp3On() && it.sq && LSM[c.id] && LSM[c.id][0] && LSM[c.id][1])?LSM[c.id]:null; LS.mp3=!!mm; lsUI(); lsBgSync();   // v3.06：自然な声（点検済みのひらがなから作ったMP3）。自分で直した語を含む問題は端末の声
+      var qStep=function(){ lsSayOr(mm&&mm[0], (mm?'':pre+(c.img?'図のある問題です。':''))+(it.sq||it.q), function(){ LS.st='gap1'; lsUI();
         lsWait(lsCfg().gap1, function(){ LS.st='a'; lsUI();
-          lsSay('答え。'+(it.sa||it.a)+(it.one?'。'+(it.sone||it.one):''), function(){ lsCountUp(); lsHeard(c); LS.st='gap2'; lsUI();
-            lsWait(lsCfg().gap2, function(){ lsNext(1); }); }); }); }); }); }
+          lsSayOr(mm&&mm[1], '答え。'+(it.sa||it.a)+(it.one?'。'+(it.sone||it.one):''), function(){ lsCountUp(); lsHeard(c); LS.st='gap2'; lsUI();
+            lsWait(lsCfg().gap2, function(){ lsNext(1); }); }); }); }); };
+      var figStep=function(){ if (mm && c.img && LSM._fig) lsClip(LSM._fig[0], qStep); else qStep(); };
+      if (pre && mm) lsSay(pre, figStep); else figStep(); }); }
   function lsNext(d){ if (!LS.on) return; var np=S.pos+d;
     if (np<0){ toast('最初の問題です'); lsRun(); return; }
-    if (np>=S.n){ lsHalt(''); LS.st='end'; lsUI(); try{ var u=new SpeechSynthesisUtterance('最後まで聞きました'); u.lang='ja-JP'; u.rate=lsCfg().rate; TTS.speak(u); }catch(e){} return; }
-    LS.tok++; try{ TTS && TTS.cancel(); }catch(e){} S.pos=np; LS.pos=np; render(); lsRun(); }
+    if (np>=S.n){ lsHalt(''); LS.st='end'; lsUI(); if (LS.mp3 && LSM._end){ lsClip(LSM._end[0], function(){}); return; } try{ var u=new SpeechSynthesisUtterance('最後まで聞きました'); u.lang='ja-JP'; u.rate=lsCfg().rate; TTS.speak(u); }catch(e){} return; }
+    LS.tok++; try{ TTS && TTS.cancel(); }catch(e){} lsAuStop(); S.pos=np; LS.pos=np; render(); lsRun(); }
   // v3.00：画面を消しても続ける（試験）。ほぼ無音の音を繰り返し流して「音を出しているページ」にし、Chrome に止められにくくする。ロック画面・イヤホンのボタンにも対応（Media Session）
-  function lsBgOn(){ return !!lsCfg().bg; }
+  function lsBgOn(){ return !!lsCfg().bg || !!LS.mp3; }   // v3.06：自然な声（MP3）のときは画面を消しても続ける
   var LSBG=null;
   function lsBgAudio(){ if (LSBG) return LSBG; var sr=8000, n=sr*2, b=new ArrayBuffer(44+n*2), v=new DataView(b), w=function(o,t){ for (var i=0;i<t.length;i++) v.setUint8(o+i,t.charCodeAt(i)); };
     w(0,'RIFF'); v.setUint32(4,36+n*2,true); w(8,'WAVE'); w(12,'fmt '); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true); v.setUint32(24,sr,true); v.setUint32(28,sr*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true); w(36,'data'); v.setUint32(40,n*2,true);
@@ -1626,17 +1651,17 @@ body.ls-on{padding-bottom:45vh}
         navigator.mediaSession.setActionHandler('nexttrack',function(){ lsNext(1); });
         navigator.mediaSession.setActionHandler('previoustrack',function(){ lsNext(-1); }); }
       else if (LS.on) navigator.mediaSession.playbackState='paused'; }catch(e){} } }
-  function lsHalt(why){ LS.tok++; clearTimeout(LS.tmr); clearTimeout(LS.safety); try{ TTS && TTS.cancel(); }catch(e){} LS.play=false; LS.why=why||''; LS.st=why?'stop':'pause'; lsUI(); lsBgSync(); }
+  function lsHalt(why){ LS.tok++; clearTimeout(LS.tmr); clearTimeout(LS.safety); try{ TTS && TTS.cancel(); }catch(e){} lsAuStop(); LS.play=false; LS.why=why||''; LS.st=why?'stop':'pause'; lsUI(); lsBgSync(); }
   function lsStart(){ if (window.TM && TM.act){ toast('タイマー周回の間は聞き流しを使えません（タイマーを止めてから）'); return; }
     if (!TTS){ toast('このブラウザは読み上げに対応していません（Chromeで開いてください）'); return; }
     if (HF.on) hfStop(); if (T.on || T.fb) talkStop();
     LS.on=true; LS.start=S.pos; LS.hist=[]; LS.back=null; document.body.classList.add('ls-on'); $('lsBox').classList.remove('hidden'); wakeSet(true); lsRun(); }
-  window.lsLeave=lsLeave; function lsLeave(){ if (!LS.on) return; lsHalt(''); LS.on=false; LS.st=''; LS.back=null; LS.hist=[]; document.body.classList.remove('ls-on'); $('lsBox').classList.add('hidden'); $('lsMini').classList.add('hidden'); lsBtnUI(); lsBgSync(); }
+  window.lsLeave=lsLeave; function lsLeave(){ if (!LS.on) return; lsHalt(''); LS.on=false; LS.mp3=false; LS.st=''; LS.back=null; LS.hist=[]; document.body.classList.remove('ls-on'); $('lsBox').classList.add('hidden'); $('lsMini').classList.add('hidden'); lsBtnUI(); lsBgSync(); }
   function lsBtnUI(){ $('lsBtn').classList.toggle('on',LS.on); $('lsBtn').textContent=LS.on?'🔊 ON':'🔊 聞き流し'; }
   var LS_ST={q:'🔊 問題を読んでいます', gap1:'⏳ 考える間', a:'🔊 答えを読んでいます', gap2:'⏳ 次の問題へ', load:'読み込み中…', pause:'⏸ 一時停止中', end:'✔ 最後まで聞きました'};
   function lsUI(){ lsBtnUI(); if (!LS.on) return; var st=$('lsSt'), cfg=lsCfg();
     if (LS.st==='stop'){ st.className='lsSt stop'; st.innerHTML='⏸ 止まりました：'+esc(LS.why)+'<br>▶ を押すと、この問題の頭から再開します'; }
-    else { st.className='lsSt'; st.textContent=(S.local&&S.local.ls?String(S.sess.label||'').replace(/^🔊 /,'')+'\n':'')+(LS_ST[LS.st]||'')+'　'+(S.pos+1)+' / '+S.n+'　（今日 '+lsCount().n+'問 聞いた・正答率には入らない）'; }
+    else { st.className='lsSt'; st.textContent=(S.local&&S.local.ls?String(S.sess.label||'').replace(/^🔊 /,'')+'\n':'')+(LS_ST[LS.st]||'')+(LS.mp3?' 🎧':'')+'　'+(S.pos+1)+' / '+S.n+'　（今日 '+lsCount().n+'問 聞いた・正答率には入らない）'; }
     var showA=(LS.st==='a'||LS.st==='gap2'||LS.st==='end');
     $('lsTx').innerHTML='<div class="lq">Q. '+esc(LS.lastQ||'')+'</div>'+(showA?'<div class="la">A. '+esc(LS.lastA||'')+'</div>':'')+(LS.via?'<div class="muted" style="font-size:11px">読んでいる文：'+esc(LS.via)+'</div>':'');
     $('lsPlay').textContent=LS.play?'⏸ 一時停止':'▶ 再開';
@@ -1679,6 +1704,7 @@ body.ls-on{padding-bottom:45vh}
         '<label>答え→次の間 <input type="range" id="lsG2" min="0" max="10" step="0.5"><span class="v" id="lsG2V"></span></label>'+
         '<div class="muted" style="font-size:12px">変えると次の一問から効きます。</div>'+
         '<div class="lsRow" style="margin:6px 0"><button class="small" id="lsTry" data-nobusy>🔈 試しに読む（今の問題・今の設定で）</button><button class="small ghost" id="lsReset" data-nobusy>初期設定に戻す</button></div>'+
+        '<label><input type="checkbox" id="lsMp3"> 🎧 自然な声（MP3）で読む（画面を消しても止まりにくい。初回だけ章ごとに音を受け取る）</label>'+
         '<label><input type="checkbox" id="lsBg"> 🔒 画面を消しても続ける（試験中：ほぼ無音の音を流して、止められにくくする）</label>'+
         '<label><input type="checkbox" id="lsSrc"> 一文一答（短い文）があれば、それを読む</label>'+
         '<div style="margin-top:6px">読み辞書（この端末の追加分。1行に「語=よみ」。建築用語 '+lsDictParse(LS_DICT_BASE).length+'語はアプリに内蔵、🗣 読み違い で直した語は全端末に配られます）</div><textarea id="lsDict"></textarea>'+
@@ -1707,7 +1733,7 @@ body.ls-on{padding-bottom:45vh}
       lsRun(); };
     $('lsHist').addEventListener('click',function(e){ var bt=e.target.closest('button[data-lh]'); if(!bt) return; var i=Number(bt.getAttribute('data-i')), k=bt.getAttribute('data-lh');
       if (k==='star') lsStar(i); else if (k==='memo') lsMemo(i); else if (k==='peek') lsPeek(i); else { LS.tok++; try{ TTS && TTS.cancel(); }catch(er){} S.pos=i; LS.pos=i; render(); lsRun(); } });
-    function cfgFill(){ var c=lsCfg(); $('lsRate').value=c.rate; $('lsG1').value=c.gap1; $('lsG2').value=c.gap2; $('lsSrc').checked=c.src==='ichi'; $('lsBg').checked=!!c.bg; $('lsDict').value=lsDictTxt(); lsUI(); }
+    function cfgFill(){ var c=lsCfg(); $('lsRate').value=c.rate; $('lsG1').value=c.gap1; $('lsG2').value=c.gap2; $('lsSrc').checked=c.src==='ichi'; $('lsBg').checked=!!c.bg; $('lsMp3').checked=!!c.mp3; $('lsDict').value=lsDictTxt(); lsUI(); }
     $('lsPlay').onclick=function(){ if (LS.play) lsHalt(''); else { if (LS.st==='end') { toast('最後の問題です。⏮ で戻れます'); lsRun(); } else lsRun(); } };
     $('lsPrev').onclick=function(){ lsNext(-1); };
     $('lsNextB').onclick=function(){ lsNext(1); };
@@ -1717,6 +1743,7 @@ body.ls-on{padding-bottom:45vh}
     $('lsRate').oninput=function(){ lsCfgSet('rate',Number(this.value)); lsUI(); };
     $('lsG1').oninput=function(){ lsCfgSet('gap1',Number(this.value)); lsUI(); };
     $('lsG2').oninput=function(){ lsCfgSet('gap2',Number(this.value)); lsUI(); };
+    $('lsMp3').onchange=function(){ lsCfgSet('mp3',this.checked?1:0); toast(this.checked?'自然な声（MP3）：次の一問から':'端末の声：次の一問から'); };
     $('lsBg').onchange=function(){ lsCfgSet('bg',this.checked?1:0); lsBgSync(); toast(this.checked?'画面を消しても続ける（試験中）：止まったら赤い帯で知らせます':'画面が隠れたら止める（元の動き）'); };
     $('lsSrc').onchange=function(){ lsCfgSet('src',this.checked?'ichi':'qa'); };
     $('lsDict').oninput=function(){ try{ localStorage.setItem('qa_lsDict',this.value); }catch(e){} };
@@ -2795,7 +2822,10 @@ body.ls-on{padding-bottom:45vh}
       S.local={ tally:{'○':0,'△':0,'×':0,'×★':0}, ls:true, lsKey:key }; S.sess={sid:'local',mode:'practice',label:label,n:list.length,res:S.local.tally};
       if (window.TM) TM.act=false;
       S.n=list.length; S.cards={}; S.answered={}; list.forEach(function(c,i){ c.first=false; S.cards[i]=c; }); S.loadedEnd=list.length; S.pos=pos;
-      $('practiceTag').textContent='🔊 音声（復習の記録・正答率に入らない）'; $('practiceTag').classList.remove('hidden'); show('quiz'); render(); lsStart();
+      $('practiceTag').textContent='🔊 音声（復習の記録・正答率に入らない）'; $('practiceTag').classList.remove('hidden');
+      var P=S.lsPlan||{}, ids=list.slice(pos).map(function(c){ return c.id; }).concat(list.slice(0,pos).map(function(c){ return c.id; }));
+      if (lsMp3On()) banner('<div class="muted">自然な声を準備中…（初回だけ数秒）</div>');
+      Promise.race([lsMp3Prep(ids, P.subj, P.ch, 20), new Promise(function(ok){ setTimeout(ok, 25000); })]).then(function(){ banner(''); show('quiz'); render(); lsStart(); });
       if (pos>0) toast('続きから（'+(pos+1)+'問目）。最初からは ⏮ を続けて押すか、↩ で戻れます'); })
       .catch(function(e){ banner('始められませんでした：'+esc(errMsg(e))); }); }
   function lsResumeUI(){ var pr=lsProg(), ks=Object.keys(pr).filter(function(k){ return pr[k].pos>0 && pr[k].pos<pr[k].n; }).sort(function(a,b){ return pr[b].at-pr[a].at; }).slice(0,3);
@@ -3427,7 +3457,7 @@ body.ls-on{padding-bottom:45vh}
       box.innerHTML='<div class="h">✍ 一文一答</div><div class="lr"><b>'+esc(x[0])+'</b> → <b>'+esc(x[1])+'</b></div>'+(x[4]?'<div class="sd">'+esc(x[4])+'</div>':'')+
         (x[5]?'<div class="sd">補：'+esc(x[5])+'</div>':'')+(x[2]?'<div class="sd">🖼 '+esc(x[2])+'</div>':'')+(x[3]?'<div class="wn">⚠ '+esc(x[3])+'</div>':'')+(x[6]||[]).map(function(p){ return '<div class="lr" style="margin-top:6px">＋ <b>'+esc(p[0])+'</b> → <b>'+esc(p[1])+'</b></div>'+(p[2]?'<div class="sd">補：'+esc(p[2])+'</div>':''); }).join('');
       box.classList.remove('hidden'); }); }
-  var APP_VER='3.05';
+  var APP_VER='3.06';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
