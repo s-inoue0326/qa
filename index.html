@@ -455,6 +455,7 @@ body.ls-on{padding-bottom:45vh}
 
   <!-- ホーム -->
   <section id="home" class="hidden">
+    <div class="card hidden" id="planCard"><div class="muted">📅 年内に一周（初回を全部解く）の目安<span id="planAt" style="float:right"></span></div><div id="planBody"></div></div>
     <div id="tmResume" class="card resume hidden"></div>
     <div id="resumeBox" class="card resume hidden">
       <div class="muted">中断中の学習（新しい順・10まで残ります）<span id="resumeStale"></span></div>
@@ -465,7 +466,6 @@ body.ls-on{padding-bottom:45vh}
     <div class="card game hidden" id="gameCard"></div>
     <div class="card" id="studyCard"><div class="muted">今日の学習時間</div><div id="studyBody"></div></div>
     <div class="card" id="todayCard"><div class="muted">今日解いた問題</div><div id="todayBody"></div></div>
-    <div class="card hidden" id="planCard"><div class="muted">📅 年内に一周（初回を全部解く）の目安</div><div id="planBody"></div></div>
     <details class="card" id="idCard"><summary style="font-weight:700;cursor:pointer">🔎 問題IDで開く</summary>
       <div class="muted" style="margin:6px 0">科目と章を選んで、開きたい問題にチェックを入れてください（下の欄にIDが入ります）。IDを直接書いても開けます（カンマ・空白で区切ると数問まとめて。練習・記録しない）</div>
       <div style="display:flex;gap:8px;margin-bottom:6px"><select id="idSubj" style="flex:1;min-width:0"><option value="">科目を選ぶ</option><option>計画</option><option>環境設備</option><option>法規</option><option>構造</option><option>施工</option></select><select id="idCh" style="flex:1;min-width:0"><option value="">章を選ぶ</option></select></div>
@@ -1894,10 +1894,11 @@ body.ls-on{padding-bottom:45vh}
     var need=left*pace*1000, at=0, used=0; for (var i=0;i<sl.length;i++){ var d=sl[i][1]-sl[i][0]; if (used+d>=need){ at=sl[i][0]+(need-used); break; } used+=d; }
     var per=minY>0?minY*60/left:0;
     var hT=Math.floor(minY/60)+'時間'+(Math.round(minY%60)?Math.round(minY%60)+'分':'');
+    $('planAt').textContent=p.at?'🕛 '+p.at+' 更新':'';   // v2.81：ホームの一番上・いつ更新したか（勉強枠は毎日0時過ぎに読み直し）
     $('planBody').innerHTML='残り <b>'+left.toLocaleString()+'問</b>・年内の勉強枠 <b>'+hT+'</b><br>'+
       '→ 年内に終わらせるなら <b>1問 '+plMS(per)+'</b> まで使えます<br>'+
       '→ 今の <b>1問 '+plMS(pace)+'</b> のペースなら <b>'+(at?plWhen(at)+'ごろ':'カレンダーの枠の外（年明け以降）')+'</b> に一周'+
-      '<div class="muted" style="margin-top:4px">勉強枠はGoogleカレンダーの「勉強」の予定（毎日夜に更新'+(p.at?'・'+esc(p.at)+'時点':'')+'）。復習・練習の時間は入っていないので、その分ゆとりを見てください。1問の時間は⏱タイマー設定（読む＋確認）。</div>'; }
+      '<div class="muted" style="margin-top:4px">勉強枠はGoogleカレンダーの「勉強」の予定（Claude が毎日0時過ぎにカレンダーを読み直し'+(p.at?'・最終 '+esc(p.at):'')+'）。残りの問題数は、ホームを開いた時点の数。復習・練習の時間は入っていないので、その分ゆとりを見てください。1問の時間は⏱タイマー設定（読む＋確認）。</div>'; }
 
   // ---------- v2.60 ずらし繰り返し（本人が昔合格したときのやり方）：A→B→A→B→C→B→C→D… 1まとまりを3回、2・3回目は練習 ----------
   var ZR={};
@@ -3072,7 +3073,7 @@ body.ls-on{padding-bottom:45vh}
       box.innerHTML='<div class="h">✍ 一文一答</div><div class="lr"><b>'+esc(x[0])+'</b> → <b>'+esc(x[1])+'</b></div>'+(x[4]?'<div class="sd">'+esc(x[4])+'</div>':'')+
         (x[5]?'<div class="sd">補：'+esc(x[5])+'</div>':'')+(x[2]?'<div class="sd">🖼 '+esc(x[2])+'</div>':'')+(x[3]?'<div class="wn">⚠ '+esc(x[3])+'</div>':'')+(x[6]||[]).map(function(p){ return '<div class="lr" style="margin-top:6px">＋ <b>'+esc(p[0])+'</b> → <b>'+esc(p[1])+'</b></div>'+(p[2]?'<div class="sd">補：'+esc(p[2])+'</div>':''); }).join('');
       box.classList.remove('hidden'); }); }
-  var APP_VER='2.80';
+  var APP_VER='2.81';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
