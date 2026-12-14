@@ -1540,10 +1540,15 @@ body.ls-on{padding-bottom:45vh}
     var o={}; for (var k in LS_DEF) o[k]=(c[k]===undefined?LS_DEF[k]:c[k]);
     o.rate=Math.min(2,Math.max(0.6,Number(o.rate)||1)); o.gap1=Math.min(15,Math.max(0,Number(o.gap1)||0)); o.gap2=Math.min(10,Math.max(0,Number(o.gap2)||0)); return o; }
   function lsCfgSet(k,v){ var c=lsCfg(); c[k]=v; try{ localStorage.setItem('qa_ls',JSON.stringify(c)); }catch(e){} }
-  var LS_DICT0='躯体=くたい\n矩計=かなばかり\n遣方=やりかた\n天端=てんば\n笠木=かさぎ\n根太=ねだ\n大引=おおびき\n胴差=どうさし\n垂木=たるき\n仕口=しぐち\n継手=つぎて\n間柱=まばしら\n法面=のりめん\n山留め=やまどめ\n根切り=ねぎり\n墨出し=すみだし\n建蔽率=けんぺいりつ\n庇=ひさし';
+  // v3.03：読み辞書は3段。①アプリ内蔵の建築用語（LS_DICT_BASE）②読み違い報告で全端末共通（シート「読み辞書」→listenAll）③この端末の自分の行（⚙の欄）。後ろほど優先、長い語から置き換える
+  var LS_DICT_BASE='梁=はり\n大梁=おおばり\n小梁=こばり\n基礎梁=きそばり\n地中梁=ちちゅうばり\n鉄骨梁=てっこつばり\n合成梁=ごうせいばり\n完全合成梁=かんぜんごうせいばり\n境界梁=きょうかいばり\n火打梁=ひうちばり\n壁梁=かべばり\n形鋼梁=かたこうばり\n剛梁=ごうばり\n階梁=かいばり\n片持梁=かたもちばり\n片持ち梁=かたもちばり\n単純梁=たんじゅんばり\n連続梁=れんぞくばり\n張弦梁=ちょうげんばり\n支承梁=ししょうばり\n梁端=はりたん\n梁幅=はりはば\n梁間=はりま\n梁成=はりせい\n梁せい=はりせい\n梁主筋=はりしゅきん\n橋梁=きょうりょう\n柱=はしら\n柱脚=ちゅうきゃく\n柱頭=ちゅうとう\n支柱=しちゅう\n円柱=えんちゅう\n角柱=かくちゅう\n短柱=たんちゅう\n壁柱=へきちゅう\n独立柱=どくりつちゅう\n間柱=まばしら\n隅柱=すみばしら\n側柱=がわばしら\n管柱=くだばしら\n通し柱=とおしばしら\n束柱=つかばしら\n外柱=そとばしら\n掘立柱=ほったてばしら\n棟持柱=むなもちばしら\n水柱=すいちゅう\n柱間=はしらま\n鋼管柱=こうかんばしら\n帯筋=おびきん\n帯筋比=おびきんひ\nあばら筋=あばらきん\n肋筋=あばらきん\n主筋=しゅきん\n上端筋=うわばきん\n下端筋=したばきん\n補強筋=ほきょうきん\n壁筋=かべきん\n配筋=はいきん\n無筋=むきん\n交差筋=こうさきん\n引張筋=ひっぱりきん\n筋比=きんひ\n鉄筋比=てっきんひ\n筋かい=すじかい\n筋交い=すじかい\n筋違=すじかい\n尾根筋=おねすじ\n谷筋=たにすじ\n割裂=かつれつ\n付着=ふちゃく\n引張=ひっぱり\n引張り=ひっぱり\n打込=うちこみ\n打込み=うちこみ\n打継=うちつぎ\n打継ぎ=うちつぎ\n打放=うちはなし\n打放し=うちはなし\n打重=うちかさね\n打重ね=うちかさね\n打設=だせつ\n場所打=ばしょうち\n場所打ち=ばしょうち\n現場打=げんばうち\n現場打ち=げんばうち\n逆打=さかうち\n逆打ち=さかうち\n締固=しめかため\n締固め=しめかため\n締付=しめつけ\n締付け=しめつけ\n追締=おいじめ\n一次締=いちじじめ\n一次締め=いちじじめ\n本締=ほんじめ\n本締め=ほんじめ\n埋込=うめこみ\n埋込み=うめこみ\n埋戻し=うめもどし\n根入=ねいれ\n根入れ=ねいれ\n根巻=ねまき\n根巻き=ねまき\n根切=ねぎり\n根切り=ねぎり\n根太=ねだ\n吹付=ふきつけ\n吹付け=ふきつけ\n取付=とりつけ\n取付け=とりつけ\n留付=とめつけ\n留付け=とめつけ\n張出=はりだし\n張出し=はりだし\n見込=みこみ\n見込み=みこみ\n見付=みつけ\n見付け=みつけ\n付室=ふしつ\n仕口=しぐち\n継手=つぎて\n仕上=しあげ\n仕上げ=しあげ\n下地=したじ\n野縁=のぶち\n野縁受=のぶちうけ\n野縁受け=のぶちうけ\n胴縁=どうぶち\n幅木=はばき\n敷居=しきい\n鴨居=かもい\n長押=なげし\n欄間=らんま\n框=かまち\n火打=ひうち\n床=ゆか\n床版=しょうばん\n床付=とこづけ\n床付け=とこづけ\n病床=びょうしょう\n起床=きしょう\n床束=ゆかづか\n小屋束=こやづか\n小屋組=こやぐみ\n床組=ゆかぐみ\n剛床=ごうしょう\n座屈=ざくつ\n細長比=ほそながひ\n幅厚比=はばあつひ\n剛性率=ごうせいりつ\n剛心=ごうしん\n剛比=ごうひ\n塑性=そせい\n靭性=じんせい\n緊張=きんちょう\n余盛=よもり\n余盛り=よもり\n隅肉=すみにく\n溶込=とけこみ\n溶込み=とけこみ\n脚長=きゃくちょう\n縁端距離=えんたんきょり\n座金=ざがね\n頭付=あたまつき\n頭付き=あたまつき\n杭=くい\n杭頭=くいとう\n杭長=くいちょう\n既製杭=きせいぐい\n群杭=ぐんぐい\n砂杭=すなぐい\n親杭=おやぐい\n横矢板=よこやいた\n山留=やまどめ\n山留め=やまどめ\n盛土=もりど\n切土=きりど\n盛替=もりかえ\n盛替え=もりかえ\n擁壁=ようへき\n孔壁=こうへき\n腰壁=こしかべ\n袖壁=そでかべ\n垂れ壁=たれかべ\n垂壁=たれかべ\n控壁=ひかえかべ\n妻壁=つまかべ\n界壁=かいへき\n海鼠壁=なまこかべ\n耐力壁=たいりょくへき\n壁式=かべしき\n壁量=かべりょう\n壁倍率=かべばいりつ\n壁率比=へきりつひ\n間仕切=まじきり\n間仕切り=まじきり\n防火壁=ぼうかへき\n防煙壁=ぼうえんへき\n耐震壁=たいしんへき\n壁面線=へきめんせん\n外壁=がいへき\n屋根葺=やねぶき\n屋根葺き=やねぶき\n陸屋根=ろくやね\n方形屋根=ほうぎょうやね\n切妻=きりづま\n寄棟=よせむね\n入母屋=いりもや\n越屋根=こしやね\n折板=せっぱん\n雨仕舞=あまじまい\n雨仕舞い=あまじまい\n垂木=たるき\n母屋=もや\n棟木=むなぎ\n桁行=けたゆき\n大栓継=おおせんつぎ\n枠組壁工法=わくぐみかべこうほう\n枠組足場=わくぐみあしば\n型枠=かたわく\n支保工=しほこう\n直張=じかばり\n直張り=じかばり\n後張=あとばり\n後張り=あとばり\n密着張=みっちゃくばり\n密着張り=みっちゃくばり\n増張=ましばり\n増張り=ましばり\n張替=はりかえ\n張替え=はりかえ\n石張=いしばり\n石張り=いしばり\n敷石=しきいし\n付書院=つけしょいん\n地謡座=じうたいざ\n倉敷=くらしき\n昇降路=しょうこうろ\n細骨材=さいこつざい\n粗骨材=そこつざい\n骨材=こつざい\n細粒分=さいりゅうぶん\n貫入=かんにゅう\n熱貫流率=ねつかんりゅうりつ\n光束=こうそく\n躯体=くたい\n矩計=かなばかり\n遣方=やりかた\n水盛=みずもり\n墨出し=すみだし\n地業=じぎょう\n釜場=かまば\n盤ぶくれ=ばんぶくれ\n斫り=はつり\n鏝=こて\n建方=たてかた\n建入れ=たていれ\n玉掛け=たまかけ\n足場=あしば\n手摺=てすり\n蹴上=けあげ\n蹴上げ=けあげ\n踏面=ふみづら\n踊場=おどりば\n内法=うちのり\n階高=かいだか\n天井高=てんじょうだか\n延べ面積=のべめんせき\n建蔽率=けんぺいりつ\n竪穴区画=たてあなくかく\n顕熱=けんねつ\n潜熱=せんねつ\n封水=ふうすい\n破封=はふう\n吐水口=とすいこう\n揚程=ようてい\n冷媒=れいばい\n輝度=きど\n露点=ろてん\n外皮=がいひ\n制振=せいしん\n免震=めんしん\n木口=こぐち\n小口=こぐち\n木表=きおもて\n木裏=きうら\n心材=しんざい\n辺材=へんざい\n布基礎=ぬのぎそ\n圧密=あつみつ\n地耐力=ちたいりょく\n天端=てんば\n上端=うわば\n下端=したば\n笠木=かさぎ\n水切=みずきり\n水切り=みずきり\n目地=めじ\n破風=はふ\n校倉=あぜくら\n斗栱=ときょう\n数寄屋=すきや\n書院造=しょいんづくり\n寝殿造=しんでんづくり\n礎石=そせき\n伽藍=がらん\n胴差=どうさし\n大引=おおびき\n土台=どだい\n庇=ひさし\n法面=のりめん\n捨てコンクリート=すてコンクリート\n均しコンクリート=ならしコンクリート\n割栗=わりぐり\n養生=ようじょう\n鉄筋=てっきん\n鉄骨=てっこつ\n異形鉄筋=いけいてっきん\n鉄筋径=てっきんけい\n引張鉄筋=ひっぱりてっきん\n圧縮鉄筋=あっしゅくてっきん\n結合鉄筋=けつごうてっきん\n鉄骨造=てっこつぞう\n鉄筋コンクリート=てっきんコンクリート\n鉄骨鉄筋コンクリート=てっこつてっきんコンクリート\n鋼材=こうざい\n鋼管=こうかん\n鋼板=こうはん\n形鋼=かたこう\n溶接=ようせつ\n圧接=あっせつ\n接合部=せつごうぶ\n応力=おうりょく\n応力度=おうりょくど\n耐力=たいりょく\n強度=きょうど\n剛性=ごうせい\n曲げ=まげ\n曲げモーメント=まげモーメント\n軸力=じくりょく\n接着=せっちゃく\n定着=ていちゃく\n重ね継手=かさねつぎて\n被り厚さ=かぶりあつさ\nかぶり厚さ=かぶりあつさ';
+  var LS_DICT0='';
   function lsDictTxt(){ try{ var v=localStorage.getItem('qa_lsDict'); return v===null?LS_DICT0:v; }catch(e){ return LS_DICT0; } }
-  function lsDict(){ return lsDictTxt().split(/\n/).map(function(l){ var m=/^\s*([^=＝]+?)\s*[=＝]\s*(.+?)\s*$/.exec(l); return m?[m[1],m[2]]:null; }).filter(Boolean)
-    .sort(function(a,b){ return b[0].length-a[0].length; }); }   // 長い語から置き換える
+  function lsDictParse(t){ return String(t||'').split(/\n/).map(function(l){ var m=/^\s*([^=＝]+?)\s*[=＝]\s*(.+?)\s*$/.exec(l); return m?[m[1],m[2]]:null; }).filter(Boolean); }
+  var LS_DC={k:null,v:null};
+  function lsDict(){ var srv=(window.LSA_DICT||[]), u=lsDictTxt(), k=srv.length+'|'+u; if (LS_DC.k===k) return LS_DC.v;
+    var m={}; lsDictParse(LS_DICT_BASE).concat(srv, lsDictParse(u)).forEach(function(d){ if (d && d[0] && d[1]) m[d[0]]=d[1]; });
+    var v=Object.keys(m).map(function(w){ return [w,m[w]]; }).sort(function(a,b){ return b[0].length-a[0].length; }); LS_DC.k=k; LS_DC.v=v; return v; }
   var LS_UNIT=[[/N\/mm[²2]/g,'ニュートン毎平方ミリメートル'],[/kN・?m/g,'キロニュートンメートル'],[/kN/g,'キロニュートン'],[/N・?m/g,'ニュートンメートル'],
     [/mm[²2]/g,'平方ミリメートル'],[/cm[²2]/g,'平方センチメートル'],[/(\d)\s*mm/g,'$1ミリ'],[/(\d)\s*cm/g,'$1センチ'],[/(\d)\s*km/g,'$1キロメートル'],[/(\d)\s*m(?![a-zA-Z²³])/g,'$1メートル'],
     [/℃/g,'度'],[/(\d)\s*%/g,'$1パーセント'],[/(\d)\s*dB/g,'$1デシベル'],[/(\d)\s*lx/g,'$1ルクス'],[/(\d)\s*Hz/g,'$1ヘルツ'],[/(\d)\s*kW/g,'$1キロワット'],[/(\d)\s*W(?![a-zA-Z])/g,'$1ワット'],
@@ -1637,6 +1642,12 @@ body.ls-on{padding-bottom:45vh}
     api('setStar',c.ref,on).then(function(){ toast(on?'☆ 気になる（コレクション）に入れました':'コレクションから外しました'); }).catch(function(er){ c.star=!on; lsUI(); banner('保存できませんでした：'+esc(errMsg(er))); }); }
   function lsMemo(i){ var c=S.cards[i]; if (!c || c.missing) return; lsHalt(''); LS.memoI=i;
     $('lsMemoT').textContent=(i+1)+'問目：'+String(lsItem(c).q).slice(0,40); $('lsMemoIn').value=c.memo||''; $('lsMemoBox').classList.remove('hidden'); $('lsMemoIn').focus(); }
+  function lsYomi(i){ var c=S.cards[i]; if (!c || c.missing) return; lsHalt(''); LS.yomiI=i; var it=lsItem(c), t=[it.q,it.a,it.one].join(' ').replace(/《[^》]*》/g,''), seen={}, ws=[];
+    (t.match(/[一-龠々〆ヶ]+/g)||[]).forEach(function(w){ if (w && !seen[w]){ seen[w]=1; ws.push(w); } });
+    $('lsYomiW0').innerHTML=ws.slice(0,30).map(function(w){ return '<button class="small ghost" style="margin:0 4px 4px 0" data-yw="'+esc(w)+'">'+esc(w)+'</button>'; }).join('')||'<span class="muted">漢字の言葉がありません</span>';
+    $('lsYomiW').value=''; $('lsYomiY').value=''; $('lsYomiT').textContent=''; $('lsYomiBox').classList.remove('hidden'); }
+  function lsYomiPrev(){ var w=$('lsYomiW').value.trim(); if (!w){ $('lsYomiT').textContent=''; return; } var d=lsDict().filter(function(x){ return x[0]===w; })[0];
+    $('lsYomiT').textContent='いまの読み方：'+lsSpeak(w)+(d?'（辞書：'+d[1]+'）':'（辞書になし＝端末の音声まかせ）'); }
   function lsPeek(i){ if (!S.cards[i]) return; LS.back=(LS.back===undefined||LS.back===null)?LS.pos:LS.back; lsHalt('');
     S.pos=i; LS.pos=i; render(); $('lsBox').classList.add('hidden'); $('lsMini').classList.remove('hidden');
     $('lsMiniB').textContent='🔊 音声に戻る（'+(LS.back+1)+'問目から）';
@@ -1646,7 +1657,10 @@ body.ls-on{padding-bottom:45vh}
   function lsBuild(){ var b=document.createElement('div'); b.id='lsBox'; b.className='hidden';
     b.innerHTML='<div class="lsSt" id="lsSt"></div><div class="lsTx" id="lsTx"></div>'+
       '<div class="lsRow"><button class="ghost" id="lsPrev" data-nobusy>⏮</button><button id="lsPlay" data-nobusy>⏸ 一時停止</button><button class="ghost" id="lsNextB" data-nobusy>⏭</button><button class="ghost" id="lsEnd" data-nobusy>✕ 終わる</button></div>'+
-      '<div class="lsRow" style="margin-top:6px"><button class="small ghost" id="lsStar" data-nobusy>☆ 気になる</button><button class="small ghost" id="lsMemoB" data-nobusy>✎ メモ</button><button class="small ghost" id="lsPeekB" data-nobusy>📄 問題を見る</button></div>'+
+      '<div class="lsRow" style="margin-top:6px"><button class="small ghost" id="lsStar" data-nobusy>☆ 気になる</button><button class="small ghost" id="lsMemoB" data-nobusy>✎ メモ</button><button class="small ghost" id="lsPeekB" data-nobusy>📄 問題を見る</button><button class="small ghost" id="lsYomiB" data-nobusy>🗣 読み違い</button></div>'+
+      '<div class="lsCfg hidden" id="lsYomiBox"><div style="font-weight:700">読み違いを直す（全部の問題・全部の端末に効きます）</div><div class="muted" style="font-size:12px">言葉を押すか打ち込んで、正しいよみをひらがなで。例：梁＝はり</div><div id="lsYomiW0" style="margin:4px 0;line-height:2"></div>'+
+      '<div class="lsRow"><input id="lsYomiW" placeholder="言葉（例：大梁）" style="flex:1;min-width:0"><input id="lsYomiY" placeholder="よみ（例：おおばり）" style="flex:1;min-width:0"></div>'+
+      '<div id="lsYomiT" class="muted" style="font-size:12px;margin-top:4px"></div><div class="lsRow" style="margin-top:4px"><button class="small" id="lsYomiSave" data-nobusy>保存して読み直す</button><button class="small ghost" id="lsYomiTry" data-nobusy>🔈 試す</button><button class="small ghost" id="lsYomiX" data-nobusy>閉じる</button></div></div>'+
       '<div class="lsCfg hidden" id="lsMemoBox"><div id="lsMemoT" style="font-weight:700"></div><textarea id="lsMemoIn" placeholder="気になったこと（学習メモに入ります）"></textarea><div class="lsRow" style="margin-top:4px"><button class="small" id="lsMemoSave" data-nobusy>保存して続きを聞く</button><button class="small ghost" id="lsMemoX" data-nobusy>閉じる</button></div></div>'+
       '<div id="lsHist"></div>'+
       '<div class="lsRow" style="margin-top:6px"><button class="small ghost hidden" id="lsBack" data-nobusy></button><button class="small ghost" id="lsCfgB" data-nobusy>⚙ 速さと間</button></div>'+
@@ -1658,13 +1672,25 @@ body.ls-on{padding-bottom:45vh}
         '<div class="lsRow" style="margin:6px 0"><button class="small" id="lsTry" data-nobusy>🔈 試しに読む（今の問題・今の設定で）</button><button class="small ghost" id="lsReset" data-nobusy>初期設定に戻す</button></div>'+
         '<label><input type="checkbox" id="lsBg"> 🔒 画面を消しても続ける（試験中：ほぼ無音の音を流して、止められにくくする）</label>'+
         '<label><input type="checkbox" id="lsSrc"> 一文一答（短い文）があれば、それを読む</label>'+
-        '<div style="margin-top:6px">読み辞書（1行に「語=よみ」。全部の問題に効きます。問題ごとの読みは文中に 漢字《よみ》）</div><textarea id="lsDict"></textarea>'+
+        '<div style="margin-top:6px">読み辞書（この端末の追加分。1行に「語=よみ」。建築用語 '+lsDictParse(LS_DICT_BASE).length+'語はアプリに内蔵、🗣 読み違い で直した語は全端末に配られます）</div><textarea id="lsDict"></textarea>'+
       '</div>';
     document.body.appendChild(b);
     var mini=document.createElement('div'); mini.id='lsMini'; mini.className='hidden'; mini.innerHTML='<button id="lsMiniB" data-nobusy></button>'; document.body.appendChild(mini);
     $('lsMiniB').onclick=lsUnpeek;
     $('lsStar').onclick=function(){ lsStar(S.pos); };
     $('lsMemoB').onclick=function(){ lsMemo(S.pos); };
+    $('lsYomiB').onclick=function(){ lsYomi(S.pos); };
+    $('lsYomiX').onclick=function(){ $('lsYomiBox').classList.add('hidden'); };
+    $('lsYomiW0').addEventListener('click',function(e){ var b=e.target.closest('button[data-yw]'); if(!b) return; var w=b.getAttribute('data-yw'); $('lsYomiW').value=w; var d=lsDict().filter(function(x){ return x[0]===w; })[0]; $('lsYomiY').value=d?d[1]:''; lsYomiPrev(); $('lsYomiY').focus(); });
+    $('lsYomiW').oninput=lsYomiPrev; $('lsYomiY').oninput=lsYomiPrev;
+    $('lsYomiTry').onclick=function(){ var w=$('lsYomiW').value.trim(), y=$('lsYomiY').value.trim(); if (!TTS || !(y||w)) return; try{ TTS.cancel(); var u=new SpeechSynthesisUtterance(y||w); u.lang='ja-JP'; u.rate=lsCfg().rate; TTS.speak(u); }catch(e){} };
+    $('lsYomiSave').onclick=function(){ var w=$('lsYomiW').value.trim(), y=$('lsYomiY').value.trim().replace(/[=＝\n]/g,'');
+      if (!w || !y){ toast('言葉とよみを入れてください'); return; }
+      var L=lsDictTxt().split(/\n/).filter(function(l){ var m=/^\s*([^=＝]+?)\s*[=＝]/.exec(l); return l.trim() && !(m && m[1]===w); }); L.push(w+'='+y);
+      try{ localStorage.setItem('qa_lsDict',L.join('\n')); }catch(e){} if ($('lsDict')) $('lsDict').value=L.join('\n');
+      var c=S.cards[LS.yomiI]; api('yomiAdd',w,y,c&&c.id||'').then(function(){ toast('「'+w+'＝'+y+'」を辞書に入れました（全端末）'); LSA_DICT=(window.LSA_DICT||[]).filter(function(x){ return x[0]!==w; }).concat([[w,y]]); window.LSA_DICT=LSA_DICT; })
+        .catch(function(er){ toast('この端末には入れました（共有は失敗：'+errMsg(er)+'）'); });
+      $('lsYomiBox').classList.add('hidden'); lsRun(); };
     $('lsPeekB').onclick=function(){ lsPeek(S.pos); };
     $('lsMemoX').onclick=function(){ $('lsMemoBox').classList.add('hidden'); };
     $('lsMemoSave').onclick=function(){ var c=S.cards[LS.memoI], v=$('lsMemoIn').value; $('lsMemoBox').classList.add('hidden');
@@ -2700,9 +2726,9 @@ body.ls-on{padding-bottom:45vh}
   // v3.01：4科目ぶんの「聞く順」を1回で読み、端末に控える（科目・章の切り替えは通信なし＝すぐ出る）。カードを開くたびに裏で最新に入れ替える
   var LSA=null, LSA_P=null;
   function lsAllFetch(){ if (LSA_P) return LSA_P;
-    LSA_P=api('listenAll').then(function(r){ LSA_P=null; if (r && r.items){ LSA=r; try{ localStorage.setItem('qa_lsAll',JSON.stringify(r)); }catch(e){} } return LSA; },function(e){ LSA_P=null; throw e; });
+    LSA_P=api('listenAll').then(function(r){ LSA_P=null; if (r && r.items){ LSA=r; window.LSA_DICT=r.dict||[]; try{ localStorage.setItem('qa_lsAll',JSON.stringify(r)); }catch(e){} } return LSA; },function(e){ LSA_P=null; throw e; });
     return LSA_P; }
-  function lsAll(){ if (!LSA){ try{ var c=JSON.parse(localStorage.getItem('qa_lsAll')||'null'); if (c && c.items) LSA=c; }catch(e){} }
+  function lsAll(){ if (!LSA){ try{ var c=JSON.parse(localStorage.getItem('qa_lsAll')||'null'); if (c && c.items){ LSA=c; window.LSA_DICT=c.dict||[]; } }catch(e){} }
     return LSA?Promise.resolve(LSA):lsAllFetch(); }
   function lsChsOf(sj){ var m={}; (LSA&&LSA.items||[]).forEach(function(x){ if (x[1]===sj) m[x[2]]=(m[x[2]]||0)+1; });
     return Object.keys(m).sort(function(a,b){ return (Number(a)||999)-(Number(b)||999) || a.localeCompare(b); }).map(function(c){ return {ch:c, n:m[c]}; }); }
@@ -3373,7 +3399,7 @@ body.ls-on{padding-bottom:45vh}
       box.innerHTML='<div class="h">✍ 一文一答</div><div class="lr"><b>'+esc(x[0])+'</b> → <b>'+esc(x[1])+'</b></div>'+(x[4]?'<div class="sd">'+esc(x[4])+'</div>':'')+
         (x[5]?'<div class="sd">補：'+esc(x[5])+'</div>':'')+(x[2]?'<div class="sd">🖼 '+esc(x[2])+'</div>':'')+(x[3]?'<div class="wn">⚠ '+esc(x[3])+'</div>':'')+(x[6]||[]).map(function(p){ return '<div class="lr" style="margin-top:6px">＋ <b>'+esc(p[0])+'</b> → <b>'+esc(p[1])+'</b></div>'+(p[2]?'<div class="sd">補：'+esc(p[2])+'</div>':''); }).join('');
       box.classList.remove('hidden'); }); }
-  var APP_VER='3.02';
+  var APP_VER='3.03';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
