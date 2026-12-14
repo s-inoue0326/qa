@@ -1001,7 +1001,7 @@ body.ls-on{padding-bottom:45vh}
     $('checkNote').textContent=note; $('checkNote').classList.toggle('hidden',!note);
     $('urlBox').innerHTML=c.url?'<a href="'+esc(c.url)+'" target="_blank" rel="noopener">参考ページを開く（Web）</a>':''; $('urlBox').classList.toggle('hidden',!c.url);
     var pr=String(c.pair||'').split(/\s*｜\s*/).filter(Boolean);   // あわせて覚える（「｜」区切り）
-    $('pairList').innerHTML=pr.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join(''); $('pairBox').classList.toggle('hidden',!pr.length || !pairOn());   // v2.79：本人「あわせて覚えるは不要」→標準で出さない（設定で戻せる。データは残す）
+    $('pairList').innerHTML=pr.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join(''); $('pairBox').classList.toggle('hidden',!pr.length || !pairOn());   // v2.80：標準で出す（設定で消せる）
     $('causeBox').classList.toggle('hidden', !firstMode || S.view==='past');
     var prac=S.local || S.sess.mode==='practice';
     updateHints();
@@ -1252,11 +1252,12 @@ body.ls-on{padding-bottom:45vh}
     .catch(function(e){ toast('復習の記録を送れませんでした：'+errMsg(e)); }); }
   // ---------- 続けやすくする工夫（v2.10）：5問ごとの区切り・連続正解・ときどきの当たり ----------
   function funOn(){ try{ return localStorage.getItem('qa_fun')!=='0'; }catch(e){ return true; } }
+  function luckOn(){ try{ return localStorage.getItem('qa_luck')==='1'; }catch(e){ return false; } }
   function afterJudge(c, judge){
     S.combo = judge==='○' ? (S.combo||0)+1 : 0; if (judge==='○') petHop();
     S.setN=(S.setN||0)+1; S.sinceLuck=(S.sinceLuck||0)+1;
     if (!funOn()) return;
-    if (judge==='○' && S.combo>=2 && S.sinceLuck>=3 && Math.random()<0.3){ S.sinceLuck=0; showLuck(c); }   // ときどき（約3回に1回）だけ出る＝変動報酬
+    if (luckOn() && judge==='○' && S.combo>=2 && S.sinceLuck>=3 && Math.random()<0.3){ S.sinceLuck=0; showLuck(c); }   // v2.80：本人「当たりの一瞬の表示は不要」→標準で出さない   // ときどき（約3回に1回）だけ出る＝変動報酬
     else if (S.combo>=3 && S.combo%3===0) toast('○ '+S.combo+'問連続！');
     if (S.setN%5===0 && S.pos<S.n && !(window.TM && TM.act) && !(S.local && S.local.zr)) showSet(); }   // v2.68：ずらし復習の間も区切りを出さない   // v2.50：タイマー周回中は5問ごとの区切りを出さない（ノンストップ）
   function showSet(){ var t=S.today||{total:0}, left=Math.max(0,S.n-S.pos);
@@ -1544,7 +1545,7 @@ body.ls-on{padding-bottom:45vh}
 
   // ---------- スワイプで判定（答えを見たあと。右＝○、左＝×、答えの枠をダブルタップ＝△） ----------
   // v2.14：△の「上へはじく」は、答えを読みながら画面をスクロールしたときに誤って△になっていたのでやめた（縦の動きはすべてスクロールに使う）
-  function pairOn(){ try{ return localStorage.getItem('qa_pair')==='1'; }catch(e){ return false; } }
+  function pairOn(){ try{ return localStorage.getItem('qa_pair')!=='0'; }catch(e){ return true; } }   // v2.80：本人の訂正で「あわせて覚える」は標準で出す
   function swipeOn(){ try{ return localStorage.getItem('qa_swipe')!=='0'; }catch(e){ return true; } }
   (function(){
     var card=document.querySelector('#quiz .card'), area=$('quiz'), x0=0,   // v2.76：判定の範囲を問題画面全体（上の固定の帯・固定枠も）に広げる。動かす見た目はカードだけ
@@ -2200,6 +2201,7 @@ body.ls-on{padding-bottom:45vh}
       '<div><label class="f" for="gDate" style="margin-top:0">初回を終える日</label><input id="gDate" type="date" value="'+g.date.replace(/\//g,'-')+'"></div>'+
       '<div><label class="f" for="gDaily" style="margin-top:0">1日の問題数</label><input id="gDaily" type="number" inputmode="numeric" min="0" value="'+(g.daily||'')+'" placeholder="例：30"></div></div>'+
       '<label class="f"><input type="checkbox" id="gFun" '+(funOn()?'checked':'')+'> 5問ごとの区切り・当たりの演出を出す</label>'+
+      '<label class="f"><input type="checkbox" id="gLuck" '+(luckOn()?'checked':'')+'> ときどき出る「★当たり」を出す</label>'+
       '<label class="f"><input type="checkbox" id="gPair" '+(pairOn()?'checked':'')+'> 「あわせて覚える」を答えの下に出す</label>'+
       '<label class="f"><input type="checkbox" id="gSwipe" '+(swipeOn()?'checked':'')+'> スワイプ（○・×）とダブルタップ（△）で判定する</label>'+
       '<label class="f" for="gExam">試験日（学科）</label><input id="gExam" type="date" value="'+String(g.exam||'').replace(/\//g,'-')+'">'+
@@ -2224,6 +2226,7 @@ body.ls-on{padding-bottom:45vh}
       $('xSave').onclick=function(){ api('setApiInfo',{api:$('xApi').value.trim(),pages:$('xPages').value.trim()}).then(function(){ toast('保存しました'); extCard(); }).catch(function(e){ banner(esc(errMsg(e))); }); };
       if ($('xOpen')) $('xOpen').onclick=function(){ window.open(x.pages.replace(/#.*$/,'')+'#api='+encodeURIComponent(x.api)+'&k='+encodeURIComponent(x.key),'_blank','noopener'); };
     }).catch(function(e){ var b=$('extBody'); if(b) b.textContent='読めませんでした：'+errMsg(e); }); }
+  document.addEventListener('change',function(e){ if (e.target && e.target.id==='gLuck'){ try{ localStorage.setItem('qa_luck',e.target.checked?'1':'0'); }catch(x){} toast(e.target.checked?'★当たりを出します':'★当たりを出しません'); } });
   document.addEventListener('change',function(e){ if (e.target && e.target.id==='gPair'){ try{ localStorage.setItem('qa_pair',e.target.checked?'1':'0'); }catch(x){} toast(e.target.checked?'「あわせて覚える」を出します':'「あわせて覚える」を出しません'); if (S.page==='quiz' && cur()) render(); } });
   document.addEventListener('change',function(e){ if (e.target && e.target.id==='gSwipe'){ try{ localStorage.setItem('qa_swipe',e.target.checked?'1':'0'); }catch(x){} toast(e.target.checked?'スワイプで判定します':'スワイプの判定を止めました（ボタンだけ）'); } });
   document.addEventListener('change',function(e){ if (e.target && e.target.id==='gFun'){ try{ localStorage.setItem('qa_fun',e.target.checked?'1':'0'); }catch(x){} toast(e.target.checked?'区切りと当たりを出します':'区切りと当たりを止めました'); } });
@@ -3069,7 +3072,7 @@ body.ls-on{padding-bottom:45vh}
       box.innerHTML='<div class="h">✍ 一文一答</div><div class="lr"><b>'+esc(x[0])+'</b> → <b>'+esc(x[1])+'</b></div>'+(x[4]?'<div class="sd">'+esc(x[4])+'</div>':'')+
         (x[5]?'<div class="sd">補：'+esc(x[5])+'</div>':'')+(x[2]?'<div class="sd">🖼 '+esc(x[2])+'</div>':'')+(x[3]?'<div class="wn">⚠ '+esc(x[3])+'</div>':'')+(x[6]||[]).map(function(p){ return '<div class="lr" style="margin-top:6px">＋ <b>'+esc(p[0])+'</b> → <b>'+esc(p[1])+'</b></div>'+(p[2]?'<div class="sd">補：'+esc(p[2])+'</div>':''); }).join('');
       box.classList.remove('hidden'); }); }
-  var APP_VER='2.79';
+  var APP_VER='2.80';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
