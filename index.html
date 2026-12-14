@@ -1562,6 +1562,7 @@ body.ls-on{padding-bottom:45vh}
     var m=$('memo').value; c._memo0=m; $('memoNote').textContent='保存中…'; send({type:'memo',card:c,memo:m}).then(function(r){ if(!r){ memoNoteReset(); return; } toast('メモを保存しました'+(r.weakToo?'（弱点リストにも反映）':'')); if (cur()===c && $('memo').value===m){ $('memoNote').textContent='✓ 保存しました'+(r.weakToo?'（弱点リストにも反映）':''); $('memoNote').classList.add('memook'); } }); };
   $('skipBtn').onclick=function(){ var c=cur(); if(c && !c.missing && $('memo').value!==c._memo0) send({type:'memo',card:c,memo:$('memo').value}); clearDraft(); S.pos++; render(); };
   $('backBtn').onclick=function(){ if(S.pos<=0) return; var c=cur(); if(c && !c.missing && S.view!=='busy' && $('memo').value!==c._memo0) send({type:'memo',card:c,memo:$('memo').value});
+    if (zrBackIn()) return;
     S.pos--; S.autoRedo=S.answered[S.pos]?S.pos:null; render(); };   // v2.18：戻ったら確認なしで判定を取り消し、もう一度判定する
   function redo(){
     var pos=S.pos, past=S.answered[pos];
@@ -1941,19 +1942,30 @@ body.ls-on{padding-bottom:45vh}
     if (!list.length) return;
     var snap={local:S.local, sess:S.sess, n:S.n, cards:S.cards, answered:S.answered, loadedEnd:S.loadedEnd, pos:S.pos, baseRes:S.baseRes, chInfo:S.chInfo,
       combo:S.combo, setN:S.setN, sinceLuck:S.sinceLuck, tmAct:window.TM?TM.act:false, fin:fin, bs:bs, t0:Date.now()};
-    if (window.TM && TM.act){ TM.phase=''; TM.card=null; }
+    ZR.lastRev=null; if (window.TM && TM.act){ TM.phase=''; TM.card=null; }
     var prevMs=0, names=bs.map(function(b){ var n=(ZR.pass[b]||1)+1; prevMs+=ZR.tm[b]||0; return zrLet(b)+'（'+n+'回目）'; });
     ZR_IN=true; try{ beginLocal(list); } finally{ ZR_IN=false; } S.local.zr=snap; render(); snap.prevMs=prevMs; snap.names=names;
     S.sess.label='🔁 ずらし復習 '+names.join('・');
     $('practiceTag').textContent='🔁 ずらし復習 '+names.join('・')+'　記録しない　前回 '+zrMs(prevMs)+' → 目標 '+zrMs(prevMs*0.8);
     toast('🔁 戻って '+bs.map(zrLet).join('・')+' をもう一度（前回 '+zrMs(prevMs)+'・もっと速く）'); }
+  function zrBackIn(){   // v2.74：ずらし復習が終わった直後に「戻る」→ 復習の最後の問題へ（メインの前の問題ではなく）
+    var L=ZR.lastRev; if (!L || (S.local && S.local.zr) || S.sess!==L.mainSess || S.pos!==L.mainPos || S.answered[S.pos]) return false;
+    var z=L.z; z.local=S.local; z.n=S.n; z.cards=S.cards; z.answered=S.answered; z.loadedEnd=S.loadedEnd; z.pos=S.pos; z.baseRes=S.baseRes; z.chInfo=S.chInfo;
+    z.combo=S.combo; z.setN=S.setN; z.sinceLuck=S.sinceLuck; z.tmAct=window.TM?TM.act:false;
+    z.bs.forEach(function(b){ if (ZR.pass[b]>1) ZR.pass[b]--; });
+    if (window.TM){ TM.phase=''; TM.card=null; TM.act=false; }
+    S.local=L.local; S.local.zr=z; S.sess=L.sess; S.n=L.n; S.cards=L.cards; S.answered=L.answered; S.loadedEnd=L.loadedEnd; S.pos=L.n-1; S.autoRedo=S.pos; S._topPos=-1;
+    ZR.lastRev=null; $('practiceTag').textContent=L.tag; $('practiceTag').classList.remove('hidden');
+    toast('🔁 ずらし復習の最後の問題に戻りました'); show('quiz'); render(); return true; }
   function zrRestore(skip){
     var z=S.local.zr, used=Date.now()-z.t0;
     if (!skip){ var cnt={}, all=0; Object.keys(S.cards).forEach(function(k){ var x=S.cards[k]; if (x){ cnt[x._zrB]=(cnt[x._zrB]||0)+1; all++; } });
       z.bs.forEach(function(b){ ZR.pass[b]=(ZR.pass[b]||1)+1; ZR.tm[b]=used*((cnt[b]||0)/Math.max(1,all)); });
       var d=used-z.prevMs; toast('🔁 ずらし復習 '+zrMs(used)+'（前回 '+zrMs(z.prevMs)+(d<0?'・'+zrMs(-d)+'速くなった！':'')+'）'); }
+    var keep=(!skip && !z.fin)?{z:z, local:S.local, sess:S.sess, n:S.n, cards:S.cards, answered:S.answered, loadedEnd:S.loadedEnd, tag:$('practiceTag').textContent}:null;   // v2.74：直後の「戻る」で復習の最後の問題へ戻れるように
     S.sess=z.sess; S.n=z.n; S.cards=z.cards; S.answered=z.answered; S.loadedEnd=z.loadedEnd; S.pos=z.pos; S.baseRes=z.baseRes; S.chInfo=z.chInfo;
     S.combo=z.combo; S.setN=z.setN; S.sinceLuck=z.sinceLuck; S.local=z.local||null; S._topPos=-1;
+    ZR.lastRev=keep; if (keep){ keep.mainPos=S.pos; keep.mainSess=S.sess; }
     if (window.TM) TM.act=z.tmAct;
     $('practiceTag').textContent='練習（予定日が来た問題だけ復習に記録）'; $('practiceTag').classList.toggle('hidden', !S.local && S.sess.mode!=='practice');
     if (ZR.sid===zrSid()) ZR.t0[ZR.last]=Date.now();
@@ -2989,7 +3001,7 @@ body.ls-on{padding-bottom:45vh}
       box.innerHTML='<div class="h">✍ 一文一答</div><div class="lr"><b>'+esc(x[0])+'</b> → <b>'+esc(x[1])+'</b></div>'+(x[4]?'<div class="sd">'+esc(x[4])+'</div>':'')+
         (x[5]?'<div class="sd">補：'+esc(x[5])+'</div>':'')+(x[2]?'<div class="sd">🖼 '+esc(x[2])+'</div>':'')+(x[3]?'<div class="wn">⚠ '+esc(x[3])+'</div>':'')+(x[6]||[]).map(function(p){ return '<div class="lr" style="margin-top:6px">＋ <b>'+esc(p[0])+'</b> → <b>'+esc(p[1])+'</b></div>'+(p[2]?'<div class="sd">補：'+esc(p[2])+'</div>':''); }).join('');
       box.classList.remove('hidden'); }); }
-  var APP_VER='2.73';
+  var APP_VER='2.74';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
