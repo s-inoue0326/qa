@@ -361,6 +361,8 @@ body.tm-read{--bg:#c62828} body.tm-check{--bg:#1e4fc2} body.tm-over{--bg:#b7791f
 body.tm-read,body.tm-check,body.tm-over,body.tm-pause{transition:background .3s}
 .tmbar{position:sticky;top:var(--hdr,56px);z-index:5;display:flex;align-items:center;gap:10px;color:#fff;padding:8px 12px;margin:0 0 8px;border-radius:12px;background:rgba(0,0,0,.28)}
 .zrtm{position:sticky;top:var(--hdr,56px);z-index:5;background:#3b4049;color:#fff;border-radius:12px;padding:8px 12px;margin:0 0 8px;font-size:13px;line-height:1.5}
+.zrtm .zrbtns{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
+.zrtm .zrbtns button{background:rgba(255,255,255,.18)!important;color:#fff!important;border:1px solid rgba(255,255,255,.7)!important;width:auto;margin:0;padding:6px 10px}
 .zrtm b{font-size:22px;font-variant-numeric:tabular-nums;margin-right:6px}
 .tmbar .ph{font-weight:700;font-size:15px;min-width:5.5em}
 .tmbar .tt{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:1px}
@@ -1903,9 +1905,14 @@ body.ls-on{padding-bottom:45vh}
     var z=S.local && S.local.zr, el=$('zrTm'); if (!el) return;
     if (!z || S.page!=='quiz'){ el.classList.add('hidden'); return; }
     var used=Date.now()-z.t0, goal=z.prevMs*0.8;
-    el.innerHTML='<b>🔁 '+zrMs(used)+'</b>目標 '+zrMs(goal)+'（前回 '+zrMs(z.prevMs)+'）'+(used>goal&&goal>0?' ⚡少し急いで':'')+
+    if (!el.querySelector('.zrtxt')) el.innerHTML='<div class="zrtxt"></div><div class="zrbtns"><button class="small" data-zr="skip" data-nobusy>⏭ この復習を飛ばす</button><button class="small" data-zr="off" data-nobusy>⏹ ずらし繰り返しをやめる</button></div>';
+    el.querySelector('.zrtxt').innerHTML='<b>🔁 '+zrMs(used)+'</b>目標 '+zrMs(goal)+'（前回 '+zrMs(z.prevMs)+'）'+(used>goal&&goal>0?' ⚡少し急いで':'')+
       '<br>'+(z.tmAct?'⏱ タイマー周回はこの間お休みです。ずらし復習が終わると、元の問題からタイマーが続きます。':'記録しない練習です。速めに答えてOK。');
     el.classList.remove('hidden'); }
+  $('zrTm').addEventListener('click',function(e){ var b=e.target.closest('button[data-zr]'); if (!b || !(S.local && S.local.zr)) return;   // v2.73：復習中すぐ止める
+    if (b.dataset.zr==='off'){ try{ localStorage.setItem('qa_zr','0'); }catch(x){} ZR={}; if (window.zrPaint) zrPaint(); toast('🔁 ずらし繰り返しをやめました。元の問題に戻ります'); }
+    else toast('⏭ ずらし復習を飛ばして、元の問題に戻りました');
+    zrRestore(true); });
   setInterval(zrTmUI, 1000);
   var ZR_IN=false;   // ずらし復習を始めている最中（beginLocal の中の render で数え始めない）
   function zrMissOn(){ try{ return localStorage.getItem('qa_zrMiss')!=='0'; }catch(e){ return true; } }
@@ -1973,7 +1980,7 @@ body.ls-on{padding-bottom:45vh}
     window.zrPaint=paint; paint();
     function changed(){ var inMain=S.sess && !S.local && S.page==='quiz';
       ZR={}; paint(); if (inMain || (S.local && S.local.zr)) toast(zrOn()?'🔁 次の問題から「'+(HELP[zrUnit()]||HELP.slide4)[0]+'」で始めます':'🔁 ずらし繰り返しをやめました（次の問題から）'); }
-    function setOn(v){ try{ localStorage.setItem('qa_zr',v?'1':'0'); }catch(e){} changed(); }
+    function setOn(v){ try{ localStorage.setItem('qa_zr',v?'1':'0'); }catch(e){} changed(); if (!v && S.local && S.local.zr){ $('zrQ').classList.add('hidden'); zrRestore(true); } }
     function setUnit(e){ var b=e.target.closest('button[data-v]'); if(!b) return; try{ localStorage.setItem('qa_zrUnit',b.dataset.v); }catch(x){} changed(); }
     $('zrOn').onchange=function(){ setOn(this.checked); }; $('zrOnQ').onchange=function(){ setOn(this.checked); };
     $('zrUnitSeg').onclick=setUnit; segQ.onclick=setUnit;
@@ -2982,7 +2989,7 @@ body.ls-on{padding-bottom:45vh}
       box.innerHTML='<div class="h">✍ 一文一答</div><div class="lr"><b>'+esc(x[0])+'</b> → <b>'+esc(x[1])+'</b></div>'+(x[4]?'<div class="sd">'+esc(x[4])+'</div>':'')+
         (x[5]?'<div class="sd">補：'+esc(x[5])+'</div>':'')+(x[2]?'<div class="sd">🖼 '+esc(x[2])+'</div>':'')+(x[3]?'<div class="wn">⚠ '+esc(x[3])+'</div>':'')+(x[6]||[]).map(function(p){ return '<div class="lr" style="margin-top:6px">＋ <b>'+esc(p[0])+'</b> → <b>'+esc(p[1])+'</b></div>'+(p[2]?'<div class="sd">補：'+esc(p[2])+'</div>':''); }).join('');
       box.classList.remove('hidden'); }); }
-  var APP_VER='2.72';
+  var APP_VER='2.73';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
