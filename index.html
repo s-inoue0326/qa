@@ -363,6 +363,13 @@ body.tm-read,body.tm-check,body.tm-over,body.tm-pause{transition:background .3s}
 .zrtm{position:sticky;top:var(--hdr,56px);z-index:5;background:#3b4049;color:#fff;border-radius:12px;padding:8px 12px;margin:0 0 8px;font-size:13px;line-height:1.5}
 .zrtm .zrbtns{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
 .zrtm .zrbtns button{background:rgba(255,255,255,.18)!important;color:#fff!important;border:1px solid rgba(255,255,255,.7)!important;width:auto;margin:0;padding:6px 10px}
+.zrgrid{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:0 0 8px;font-size:12px;color:var(--ink)}
+.zrgrid .hd{font-weight:700;margin-bottom:4px} .zrgrid table{border-collapse:separate;border-spacing:4px;margin:0 auto}
+.zrgrid td{min-width:44px;height:30px;text-align:center;border-radius:8px;border:1px solid var(--line);font-weight:700;font-size:14px;color:var(--ink)}
+.zrgrid td.lb{border:none;font-size:11px;font-weight:400;color:var(--sub);min-width:0;padding-right:4px;text-align:right}
+.zrgrid td.done{background:#e7ecf3;color:#8a94a6} .zrgrid td.now{background:#2f5bd3;color:#fff;border-color:#2f5bd3;box-shadow:0 0 0 2px #9bb3f0}
+.zrgrid td.new{border-style:dashed} .zrgrid tr.cur td.lb{color:var(--accent);font-weight:700}
+body.tm-on .zrgrid,body.tm-on .zrgrid *{color:#1d2433!important} body.tm-on .zrgrid{background:#fff!important} body.tm-on .zrgrid td.now{color:#fff!important} body.tm-on .zrgrid td.done{color:#8a94a6!important}
 .zrtm b{font-size:22px;font-variant-numeric:tabular-nums;margin-right:6px}
 .tmbar .ph{font-weight:700;font-size:15px;min-width:5.5em}
 .tmbar .tt{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:1px}
@@ -586,6 +593,7 @@ body.ls-on{padding-bottom:45vh}
   <!-- 出題 -->
   <section id="quiz" class="hidden">
     <div id="zrTm" class="zrtm hidden"></div>
+    <div id="zrGrid" class="zrgrid hidden"></div>
     <div id="tmBar" class="tmbar hidden"><span class="ph" id="tmPh"></span><span class="tt" id="tmT"></span><span class="ri" id="tmRi"></span><button id="tmCfgBtn" data-nobusy title="タイマーの時間を変える">⚙</button><button id="tmPause" data-nobusy title="一時停止／再開">⏸</button><button id="tmStop" data-nobusy title="タイマーをやめる（ふつうの解き方に戻す）">✕</button><div class="tmact" id="tmAct"></div></div>
     <div class="todaybar"><span><span id="miniPet" class="minipet pet hidden"></span><span id="todayBar"></span></span><span id="remainBar"></span></div>
     <div class="meta"><span id="progress">1 / 1</span><span id="practiceTag" class="practice hidden">練習（予定日が来た問題だけ復習に記録）</span><button id="tmHere" class="small hidden" data-nobusy>⏱ タイマー周回で解く</button><button id="zrHere" class="small" data-nobusy>🔁 ずらし</button></div>
@@ -1018,6 +1026,7 @@ body.ls-on{padding-bottom:45vh}
     if (HF.on) setTimeout(hfOnRender,0);
     if (window.LS && LS.on && LS.play && LS.pos!==S.pos) setTimeout(lsRun,0);   // v2.72：聞き流し中に手で問題を動かしたら、その問題から読む
     if (window.tmOnRender) tmOnRender(c);
+    zrGridUI();   // v2.75
   }
   // ---------- 図の先読み（まとめて読む・端末に覚えておく） ----------
   function imgsOf(c){ if(!c||c.missing) return []; var a=c.img?[c.img]:[]; (c.rel||[]).forEach(function(x){ if(x.img) a.push(x.img); }); return a; }
@@ -1915,6 +1924,34 @@ body.ls-on{padding-bottom:45vh}
     else toast('⏭ ずらし復習を飛ばして、元の問題に戻りました');
     zrRestore(true); });
   setInterval(zrTmUI, 1000);
+  function zrGridUI(){   // v2.75：いまどこを解いているか（行＝窓、列＝肢）。本人の図「［1］［2］［3］［4］:1回目 …」
+    var el=$('zrGrid'); if (!el) return; var h=''; try{ h=zrGridHtml(); }catch(e){ h=''; }
+    el.innerHTML=h; el.classList.toggle('hidden', !h); }
+  function zrGridHtml(){
+    if (!zrOn() || S.page!=='quiz') return '';
+    var z=S.local && S.local.zr, cur, w, last=-1;
+    if (z){ var c=S.cards[S.pos]; if (!c || c._zrB==null) return ''; cur=c._zrB; w=z.bs[0]; if (z.fin) last=z.bs[z.bs.length-1]; }
+    else { if (!zrOk() || ZR.sid!==zrSid() || S.pos<ZR.base) return ''; cur=zrBlock(S.pos); }
+    var num=function(x){ return x+1; };
+    if (zrUnit()==='slide4'){
+      if (!z) w=Math.max(0,cur-3);
+      var pass=w-Math.max(0,cur-3)+1, rows='';
+      for (var r=Math.max(0,w-1); r<=w+1; r++){
+        if (last>=0 && r>w) break;
+        var tr='<tr'+(r===w?' class="cur"':'')+'><td class="lb">'+(r===w?'▶ ':'')+'窓'+(r+1)+'</td>';
+        for (var x=r; x<r+4; x++){
+          if (last>=0 && x>last){ tr+='<td style="visibility:hidden"></td>'; continue; }
+          var st=r<w?'done':r>w?'':(x<cur?'done':x===cur?'now':'');
+          var isNew=(r===0) || (x===r+3);   // その窓で初めて出る肢（1回目）
+          tr+='<td class="'+st+(isNew&&st!=='done'?' new':'')+'">'+num(x)+'</td>'; }
+        rows+=tr+'</tr>'; }
+      return '<div class="hd">🔁 いま：'+num(cur)+'番目の肢（'+pass+'回目'+(pass===1?'・記録する':'・記録しない')+'）　窓'+(w+1)+'</div><table>'+rows+'</table>'+
+        '<div class="muted" style="text-align:center">青＝いま解いている肢／灰色＝解いた肢／点線＝初めて出る肢</div>'; }
+    var chips=[], seq=z?z.bs.slice():[cur];   // ほかの並び：A・B・C のかたまり
+    seq.forEach(function(b){ chips.push('<td class="'+(b===cur?'now':(b<cur?'done':''))+'">'+zrLet(b)+'</td>'); });
+    if (z && !z.fin) chips.push('<td class="new">'+zrLet(z.bs[z.bs.length-1]+1)+'</td>');
+    return '<div class="hd">🔁 いま：かたまり '+zrLet(cur)+(z?'（もう一度・記録しない）':'（1回目・記録する）')+'</div><table><tr><td class="lb">'+(z?'復習':'1回目')+'</td>'+chips.join('')+'</tr></table>'; }
+
   var ZR_IN=false;   // ずらし復習を始めている最中（beginLocal の中の render で数え始めない）
   function zrMissOn(){ try{ return localStorage.getItem('qa_zrMiss')!=='0'; }catch(e){ return true; } }
   function zrSid(){ return S.local ? (S.local._zid||(S.local._zid='L'+Date.now()+Math.random())) : S.sess.sid; }
@@ -3001,7 +3038,7 @@ body.ls-on{padding-bottom:45vh}
       box.innerHTML='<div class="h">✍ 一文一答</div><div class="lr"><b>'+esc(x[0])+'</b> → <b>'+esc(x[1])+'</b></div>'+(x[4]?'<div class="sd">'+esc(x[4])+'</div>':'')+
         (x[5]?'<div class="sd">補：'+esc(x[5])+'</div>':'')+(x[2]?'<div class="sd">🖼 '+esc(x[2])+'</div>':'')+(x[3]?'<div class="wn">⚠ '+esc(x[3])+'</div>':'')+(x[6]||[]).map(function(p){ return '<div class="lr" style="margin-top:6px">＋ <b>'+esc(p[0])+'</b> → <b>'+esc(p[1])+'</b></div>'+(p[2]?'<div class="sd">補：'+esc(p[2])+'</div>':''); }).join('');
       box.classList.remove('hidden'); }); }
-  var APP_VER='2.74';
+  var APP_VER='2.75';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
