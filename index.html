@@ -447,6 +447,9 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
 #lsBox .lsCfg textarea{width:100%;min-height:70px;font-size:13px}
 #lsBox .lsCfg .v{min-width:4.5em;text-align:right;font-weight:700}
 body.ls-on{padding-bottom:45vh}
+#lsBox .lsH{display:flex;align-items:center;gap:4px;padding:4px 0;border-bottom:1px solid var(--line)} #lsBox .lsH .t{flex:1;font-size:13px;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#lsBox .lsH button{font-size:15px;padding:4px 9px} #lsBox button.on{color:#d4a017;border-color:#d4a017}
+#lsMini{position:fixed;left:0;right:0;bottom:0;z-index:60;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--card);border-top:2px solid var(--accent)} #lsMini button{width:100%;font-size:18px;padding:12px}
 /* v2.90 ダンジョン（ゲーム化 第1弾） */
 .gmbar{position:relative;background:#20232b;color:#fff;border-radius:12px;padding:8px 12px 6px;margin:0 0 8px;font-size:13px;line-height:1.45}
 .gmbar.boss{background:#4a1530;box-shadow:0 0 0 2px #e0a526 inset}
@@ -532,6 +535,15 @@ body.ls-on{padding-bottom:45vh}
     <div class="card game hidden" id="gameCard"></div>
     <div class="card" id="studyCard"><div class="muted">今日の学習時間</div><div id="studyBody"></div></div>
     <div class="card" id="todayCard"><div class="muted">今日解いた問題</div><div id="todayBody"></div></div>
+    <details class="card" id="lsCard"><summary style="font-weight:700;cursor:pointer">🔊 音声で復習（聞き流し）</summary>
+      <div class="muted" style="margin:6px 0">一度解いた問題だけを、章ごとに約15分のセットに分けて読み上げます（前回×△ → 弱点リスト → 予定日が来た問題 → 残りの順。×△はセットの最後にもう一度）。正答率・次回の予定には入りません。</div>
+      <div id="lsResume"></div>
+      <div style="display:flex;gap:8px;margin-bottom:6px"><select id="lsSubj" style="flex:1;min-width:0"><option value="">科目を選ぶ</option><option>計画</option><option>環境設備</option><option>施工</option><option>構造</option></select><select id="lsCh" style="flex:1;min-width:0"><option value="">章を選ぶ</option></select></div>
+      <div id="lsSets"></div></details>
+    <details class="card" id="cfgCard"><summary style="font-weight:700;cursor:pointer">🔁 設定を別の端末へ引き継ぐ</summary>
+      <div class="muted" style="margin:6px 0">速さ・間・読み辞書・タイマー・ずらし・表示の切替などの設定を、いったん預けて、別の端末で読み込みます。①設定してある端末で「預ける」→ ②引き継ぎたい端末で「読み込む」。</div>
+      <div class="qmenu" style="margin:0"><button class="small" id="cfgPut">① この端末の設定を預ける</button><button class="small" id="cfgGet">② 預けた設定を読み込む</button></div>
+      <div class="muted" id="cfgMsg" style="margin-top:4px"></div></details>
     <details class="card" id="idCard"><summary style="font-weight:700;cursor:pointer">🔎 問題IDで開く</summary>
       <div class="muted" style="margin:6px 0">科目と章を選んで、開きたい問題にチェックを入れてください（下の欄にIDが入ります）。IDを直接書いても開けます（カンマ・空白で区切ると数問まとめて。練習・記録しない）</div>
       <div style="display:flex;gap:8px;margin-bottom:6px"><select id="idSubj" style="flex:1;min-width:0"><option value="">科目を選ぶ</option><option>計画</option><option>環境設備</option><option>法規</option><option>構造</option><option>施工</option></select><select id="idCh" style="flex:1;min-width:0"><option value="">章を選ぶ</option></select></div>
@@ -1333,7 +1345,8 @@ body.ls-on{padding-bottom:45vh}
   });
   // v2.55：練習で解いた問題のうち、予定日（次回テスト日）が今日以前のものは、本当の復習として記録する（本人の選択 2026-12-13）
   function isDue(c){ return c && !c.first && !c.missing && /^\d{4}\/\d{2}\/\d{2}$/.test(c.next||'') && c.next<=todayStr(); }
-  function dueRec(c, r){ if (!isDue(c) || (S.local && S.local.zr)) return;   // ずらし復習の2・3回目は記録しない（1回目で記録済み）
+  function dueRec(c, r){ if (!isDue(c) || (S.local && (S.local.zr || S.local.ls))) return;   // v2.98：音声のセットは本当の復習に記録しない
+      // ずらし復習の2・3回目は記録しない（1回目で記録済み）
     api('answer','',S.pos,c.ref,{result:r, conf:'', basis:'', cause:'', memo:null, due:true}).then(function(res){
       if (!res || res.skipped) return;
       c.streak=res.streak; c.lastAt=res.lastAt; c.lastJudge=res.judge; c.next=res.next; countToday(c,1,'review');
@@ -1558,6 +1571,12 @@ body.ls-on{padding-bottom:45vh}
   function lsWait(sec, cb){ var my=LS.tok; clearTimeout(LS.tmr); LS.tmr=setTimeout(function(){ if (my===LS.tok) cb(); }, Math.round(sec*1000)); }
   function lsCount(){ var d=todayStr(), v={}; try{ v=JSON.parse(localStorage.getItem('qa_lsCnt')||'{}')||{}; }catch(e){} if (v.day!==d) v={day:d,n:0}; return v; }
   function lsCountUp(){ var v=lsCount(); v.n++; try{ localStorage.setItem('qa_lsCnt',JSON.stringify(v)); }catch(e){} }
+  // v2.98：聞き終えた問題を、直前の一覧（5問）・回答ログ（🔊聞き流し・集計外）・セットの続きの位置に残す
+  function lsHeard(c){ var i=S.pos; LS.hist=(LS.hist||[]).filter(function(x){ return x!==i; }); LS.hist.unshift(i); LS.hist=LS.hist.slice(0,5);
+    if (c && c.ref){ var r=c.ref; api('voiceLog',{s:r.s,id:r.id||c.id||'',row:r.row||'',q:String(c.q||'').slice(0,40)},'🔊聞き流し',String((S.sess&&S.sess.label)||'').slice(0,40)).catch(function(){}); }
+    lsProgSave(i+1); }
+  function lsProg(){ try{ return JSON.parse(localStorage.getItem('qa_lsProg')||'{}')||{}; }catch(e){ return {}; } }
+  function lsProgSave(pos){ var k=S.local&&S.local.lsKey; if (!k) return; var p=lsProg(); p[k]={pos:Math.min(pos,S.n), n:S.n, at:Date.now(), label:S.sess.label}; try{ localStorage.setItem('qa_lsProg',JSON.stringify(p)); }catch(e){} }
   // 今の問題を頭から読む
   function lsRun(){ if (!LS.on) return; LS.tok++; var my=LS.tok; clearTimeout(LS.tmr); clearTimeout(LS.safety); try{ TTS && TTS.cancel(); }catch(e){}
     LS.play=true; LS.why=''; LS.pos=S.pos;
@@ -1567,7 +1586,7 @@ body.ls-on{padding-bottom:45vh}
       LS.st='q'; lsUI();
       lsSay((c.img?'図のある問題です。':'')+it.q, function(){ LS.st='gap1'; lsUI();
         lsWait(lsCfg().gap1, function(){ LS.st='a'; lsUI();
-          lsSay('答え。'+it.a+(it.one?'。'+it.one:''), function(){ lsCountUp(); LS.st='gap2'; lsUI();
+          lsSay('答え。'+it.a+(it.one?'。'+it.one:''), function(){ lsCountUp(); lsHeard(c); LS.st='gap2'; lsUI();
             lsWait(lsCfg().gap2, function(){ lsNext(1); }); }); }); }); }); }
   function lsNext(d){ if (!LS.on) return; var np=S.pos+d;
     if (np<0){ toast('最初の問題です'); lsRun(); return; }
@@ -1577,22 +1596,39 @@ body.ls-on{padding-bottom:45vh}
   function lsStart(){ if (window.TM && TM.act){ toast('タイマー周回の間は聞き流しを使えません（タイマーを止めてから）'); return; }
     if (!TTS){ toast('このブラウザは読み上げに対応していません（Chromeで開いてください）'); return; }
     if (HF.on) hfStop(); if (T.on || T.fb) talkStop();
-    LS.on=true; LS.start=S.pos; document.body.classList.add('ls-on'); $('lsBox').classList.remove('hidden'); wakeSet(true); lsRun(); }
-  window.lsLeave=lsLeave; function lsLeave(){ if (!LS.on) return; lsHalt(''); LS.on=false; LS.st=''; document.body.classList.remove('ls-on'); $('lsBox').classList.add('hidden'); lsBtnUI(); }
+    LS.on=true; LS.start=S.pos; LS.hist=[]; LS.back=null; document.body.classList.add('ls-on'); $('lsBox').classList.remove('hidden'); wakeSet(true); lsRun(); }
+  window.lsLeave=lsLeave; function lsLeave(){ if (!LS.on) return; lsHalt(''); LS.on=false; LS.st=''; LS.back=null; LS.hist=[]; document.body.classList.remove('ls-on'); $('lsBox').classList.add('hidden'); $('lsMini').classList.add('hidden'); lsBtnUI(); }
   function lsBtnUI(){ $('lsBtn').classList.toggle('on',LS.on); $('lsBtn').textContent=LS.on?'🔊 ON':'🔊 聞き流し'; }
   var LS_ST={q:'🔊 問題を読んでいます', gap1:'⏳ 考える間', a:'🔊 答えを読んでいます', gap2:'⏳ 次の問題へ', load:'読み込み中…', pause:'⏸ 一時停止中', end:'✔ 最後まで聞きました'};
   function lsUI(){ lsBtnUI(); if (!LS.on) return; var st=$('lsSt'), cfg=lsCfg();
     if (LS.st==='stop'){ st.className='lsSt stop'; st.innerHTML='⏸ 止まりました：'+esc(LS.why)+'<br>▶ を押すと、この問題の頭から再開します'; }
-    else { st.className='lsSt'; st.textContent=(LS_ST[LS.st]||'')+'　'+(S.pos+1)+' / '+S.n+'　（今日 '+lsCount().n+'問 聞いた・記録なし）'; }
+    else { st.className='lsSt'; st.textContent=(LS_ST[LS.st]||'')+'　'+(S.pos+1)+' / '+S.n+'　（今日 '+lsCount().n+'問 聞いた・正答率には入らない）'; }
     var showA=(LS.st==='a'||LS.st==='gap2'||LS.st==='end');
     $('lsTx').innerHTML='<div class="lq">Q. '+esc(LS.lastQ||'')+'</div>'+(showA?'<div class="la">A. '+esc(LS.lastA||'')+'</div>':'')+(LS.via?'<div class="muted" style="font-size:11px">読んでいる文：'+esc(LS.via)+'</div>':'');
     $('lsPlay').textContent=LS.play?'⏸ 一時停止':'▶ 再開';
     $('lsBack').classList.toggle('hidden', S.pos===LS.start);
     $('lsBack').textContent='↩ 聞き始めた '+(LS.start+1)+'問目へ';
-    $('lsRateV').textContent='×'+cfg.rate.toFixed(2); $('lsG1V').textContent=cfg.gap1+'秒'; $('lsG2V').textContent=cfg.gap2+'秒'; }
+    $('lsRateV').textContent='×'+cfg.rate.toFixed(2); $('lsG1V').textContent=cfg.gap1+'秒'; $('lsG2V').textContent=cfg.gap2+'秒';
+    var h=(LS.hist||[]).filter(function(i){ return S.cards[i] && i!==S.pos; });
+    $('lsHist').innerHTML=h.length?'<div class="muted" style="font-size:12px;margin-top:8px">さっき聞いた問題（新しい順）</div>'+h.map(function(i){ var c=S.cards[i];
+      return '<div class="lsH"><span class="t">'+(i+1)+'. '+esc(String(lsItem(c).q).slice(0,26))+'</span><button class="small ghost'+(c.star?' on':'')+'" data-lh="star" data-i="'+i+'" data-nobusy>'+(c.star?'★':'☆')+'</button><button class="small ghost" data-lh="memo" data-i="'+i+'" data-nobusy>✎</button><button class="small ghost" data-lh="peek" data-i="'+i+'" data-nobusy>📄</button><button class="small ghost" data-lh="here" data-i="'+i+'" data-nobusy>▶</button></div>'; }).join(''):'';
+    var c0=cur(); $('lsStar').textContent=(c0&&c0.star)?'★ 気になる':'☆ 気になる'; $('lsStar').classList.toggle('on',!!(c0&&c0.star)); }
+  function lsStar(i){ var c=S.cards[i]; if (!c || c.missing || !c.ref) return; var on=!c.star; c.star=on; if (cur()===c) showStar(c); lsUI();
+    api('setStar',c.ref,on).then(function(){ toast(on?'☆ 気になる（コレクション）に入れました':'コレクションから外しました'); }).catch(function(er){ c.star=!on; lsUI(); banner('保存できませんでした：'+esc(errMsg(er))); }); }
+  function lsMemo(i){ var c=S.cards[i]; if (!c || c.missing) return; lsHalt(''); LS.memoI=i;
+    $('lsMemoT').textContent=(i+1)+'問目：'+String(lsItem(c).q).slice(0,40); $('lsMemoIn').value=c.memo||''; $('lsMemoBox').classList.remove('hidden'); $('lsMemoIn').focus(); }
+  function lsPeek(i){ if (!S.cards[i]) return; LS.back=(LS.back===undefined||LS.back===null)?LS.pos:LS.back; lsHalt('');
+    S.pos=i; LS.pos=i; render(); $('lsBox').classList.add('hidden'); $('lsMini').classList.remove('hidden');
+    $('lsMiniB').textContent='🔊 音声に戻る（'+(LS.back+1)+'問目から）';
+    setTimeout(function(){ if (!$('revealBtn').classList.contains('hidden')) $('revealBtn').click(); window.scrollTo(0,0); },60); }
+  function lsUnpeek(){ var b=LS.back; LS.back=null; $('lsMini').classList.add('hidden'); $('lsBox').classList.remove('hidden');
+    if (b!==null && b!==undefined){ S.pos=b; LS.pos=b; render(); } lsRun(); }
   function lsBuild(){ var b=document.createElement('div'); b.id='lsBox'; b.className='hidden';
     b.innerHTML='<div class="lsSt" id="lsSt"></div><div class="lsTx" id="lsTx"></div>'+
       '<div class="lsRow"><button class="ghost" id="lsPrev" data-nobusy>⏮</button><button id="lsPlay" data-nobusy>⏸ 一時停止</button><button class="ghost" id="lsNextB" data-nobusy>⏭</button><button class="ghost" id="lsEnd" data-nobusy>✕ 終わる</button></div>'+
+      '<div class="lsRow" style="margin-top:6px"><button class="small ghost" id="lsStar" data-nobusy>☆ 気になる</button><button class="small ghost" id="lsMemoB" data-nobusy>✎ メモ</button><button class="small ghost" id="lsPeekB" data-nobusy>📄 問題を見る</button></div>'+
+      '<div class="lsCfg hidden" id="lsMemoBox"><div id="lsMemoT" style="font-weight:700"></div><textarea id="lsMemoIn" placeholder="気になったこと（学習メモに入ります）"></textarea><div class="lsRow" style="margin-top:4px"><button class="small" id="lsMemoSave" data-nobusy>保存して続きを聞く</button><button class="small ghost" id="lsMemoX" data-nobusy>閉じる</button></div></div>'+
+      '<div id="lsHist"></div>'+
       '<div class="lsRow" style="margin-top:6px"><button class="small ghost hidden" id="lsBack" data-nobusy></button><button class="small ghost" id="lsCfgB" data-nobusy>⚙ 速さと間</button></div>'+
       '<div class="lsCfg hidden" id="lsCfgP">'+
         '<label>読む速さ <input type="range" id="lsRate" min="0.6" max="2" step="0.05"><span class="v" id="lsRateV"></span></label>'+
@@ -1604,11 +1640,22 @@ body.ls-on{padding-bottom:45vh}
         '<div style="margin-top:6px">読み辞書（1行に「語=よみ」。全部の問題に効きます。問題ごとの読みは文中に 漢字《よみ》）</div><textarea id="lsDict"></textarea>'+
       '</div>';
     document.body.appendChild(b);
+    var mini=document.createElement('div'); mini.id='lsMini'; mini.className='hidden'; mini.innerHTML='<button id="lsMiniB" data-nobusy></button>'; document.body.appendChild(mini);
+    $('lsMiniB').onclick=lsUnpeek;
+    $('lsStar').onclick=function(){ lsStar(S.pos); };
+    $('lsMemoB').onclick=function(){ lsMemo(S.pos); };
+    $('lsPeekB').onclick=function(){ lsPeek(S.pos); };
+    $('lsMemoX').onclick=function(){ $('lsMemoBox').classList.add('hidden'); };
+    $('lsMemoSave').onclick=function(){ var c=S.cards[LS.memoI], v=$('lsMemoIn').value; $('lsMemoBox').classList.add('hidden');
+      if (c && v!==(c.memo||'')){ send({type:'memo',card:c,memo:v}); if (cur()===c){ $('memo').value=v; c._memo0=v; } toast('学習メモに保存しました'); }
+      lsRun(); };
+    $('lsHist').addEventListener('click',function(e){ var bt=e.target.closest('button[data-lh]'); if(!bt) return; var i=Number(bt.getAttribute('data-i')), k=bt.getAttribute('data-lh');
+      if (k==='star') lsStar(i); else if (k==='memo') lsMemo(i); else if (k==='peek') lsPeek(i); else { LS.tok++; try{ TTS && TTS.cancel(); }catch(er){} S.pos=i; LS.pos=i; render(); lsRun(); } });
     function cfgFill(){ var c=lsCfg(); $('lsRate').value=c.rate; $('lsG1').value=c.gap1; $('lsG2').value=c.gap2; $('lsSrc').checked=c.src==='ichi'; $('lsDict').value=lsDictTxt(); lsUI(); }
     $('lsPlay').onclick=function(){ if (LS.play) lsHalt(''); else { if (LS.st==='end') { toast('最後の問題です。⏮ で戻れます'); lsRun(); } else lsRun(); } };
     $('lsPrev').onclick=function(){ lsNext(-1); };
     $('lsNextB').onclick=function(){ lsNext(1); };
-    $('lsEnd').onclick=function(){ lsLeave(); toast('聞き流しを終わりました（記録はしていません）'); };
+    $('lsEnd').onclick=function(){ lsLeave(); toast('聞き流しを終わりました（聞いた記録は回答ログに「🔊聞き流し」・集計外）'); };
     $('lsBack').onclick=function(){ LS.tok++; try{ TTS && TTS.cancel(); }catch(e){} S.pos=LS.start; LS.pos=LS.start; render(); lsHalt(''); toast((LS.start+1)+'問目に戻りました'); };
     $('lsCfgB').onclick=function(){ $('lsCfgP').classList.toggle('hidden'); cfgFill(); };
     $('lsRate').oninput=function(){ lsCfgSet('rate',Number(this.value)); lsUI(); };
@@ -2077,7 +2124,7 @@ body.ls-on{padding-bottom:45vh}
   function zrSid(){ return S.local ? (S.local._zid||(S.local._zid='L'+Date.now()+Math.random())) : S.sess.sid; }
   function zrOk(){   // v2.65：×△のやり直し（練習・その場の×△）でも使える（設定で切替）
     if (ZR_IN || !zrOn() || !S.sess) return false;
-    if (S.local && (S.local.zr || S.local.tm || S.local.ret)) return false;
+    if (S.local && (S.local.zr || S.local.tm || S.local.ret || S.local.ls)) return false;   // v2.98：音声のセットでもずらしは使わない
     if ((S.local || S.sess.mode==='practice') && !zrMissOn()) return false;
     return true; }
   function zrLoad(){ try{ return JSON.parse(localStorage.getItem('qa_zrS')||'null'); }catch(e){ return null; } }
@@ -2155,7 +2202,7 @@ body.ls-on{padding-bottom:45vh}
     S.combo=z.combo; S.setN=z.setN; S.sinceLuck=z.sinceLuck; S.local=z.local||null; S._topPos=-1;
     ZR.lastRev=keep; if (keep){ keep.mainPos=S.pos; keep.mainSess=S.sess; }
     if (window.TM) TM.act=z.tmAct;
-    $('practiceTag').textContent='練習（予定日が来た問題だけ復習に記録）'; $('practiceTag').classList.toggle('hidden', !S.local && S.sess.mode!=='practice');
+    $('practiceTag').textContent=(S.local&&S.local.ls)?'🔊 音声（復習の記録・正答率に入らない）':'練習（予定日が来た問題だけ復習に記録）'; $('practiceTag').classList.toggle('hidden', !S.local && S.sess.mode!=='practice');
     if (ZR.sid===zrSid()) ZR.t0[ZR.last]=Date.now();
     zrSave();
     show('quiz'); if (z.fin) finish(); else render(); }
@@ -2625,6 +2672,59 @@ body.ls-on{padding-bottom:45vh}
       $('idAll').onclick=function(){ var a=idToks(); boxes.forEach(function(cb){ cb.checked=true; var id=cb.getAttribute('data-id'); if(a.indexOf(id)<0) a.push(id); }); idSet(a); };
       $('idNone').onclick=function(){ var a=idToks(); boxes.forEach(function(cb){ cb.checked=false; var i=a.indexOf(cb.getAttribute('data-id')); if(i>=0) a.splice(i,1); }); idSet(a); }; })
       .catch(function(e){ $('idPick').innerHTML='<div class="muted">読み込めませんでした：'+esc(errMsg(e))+'</div>'; }); };
+  // ---------- v2.98：音声で復習（章→約15分のセット）。一度解いた問題だけ ----------
+  function lsSecOf(c){ var cfg=lsCfg(), it=lsItem(c); return (String(it.q).length+String(it.a).length+Math.min(70,String(it.one||'').length)+6)/(5*cfg.rate)+cfg.gap1+cfg.gap2; }
+  function lsSetMin(){ var v=Number(lsCfg().setMin); return v>=5&&v<=60?v:15; }
+  $('lsSubj').onchange=function(){ var sj=this.value; $('lsCh').innerHTML='<option value="">章を選ぶ</option>'; $('lsSets').innerHTML=''; if(!sj) return;
+    $('lsSets').innerHTML='<div class="muted">読み込み中…</div>';
+    api('listenSet',sj,'').then(function(r){ if($('lsSubj').value!==sj) return; $('lsSets').innerHTML=(r.chs||[]).length?'':'<div class="muted">まだ解いた問題がありません</div>';
+      $('lsCh').innerHTML='<option value="">章を選ぶ</option>'+(r.chs||[]).map(function(c){ return '<option value="'+esc(c.ch)+'">'+esc(c.ch)+'章（'+c.n+'問）</option>'; }).join(''); })
+      .catch(function(e){ $('lsSets').innerHTML='<div class="muted">読み込めませんでした：'+esc(errMsg(e))+'</div>'; }); };
+  $('lsCh').onchange=function(){ var sj=$('lsSubj').value, ch=this.value; $('lsSets').innerHTML=''; if(!sj||!ch) return;
+    $('lsSets').innerHTML='<div class="muted">読み込み中…</div>';
+    Promise.all([api('listenSet',sj,ch), ichiLoad()]).then(function(a){ if($('lsCh').value!==ch) return; var items=a[0].items||[];
+      if (!items.length){ $('lsSets').innerHTML='<div class="muted">この章はまだ解いた問題がありません</div>'; return; }
+      var sec=items.map(function(x){ return lsSecOf({id:x.id,q:x.q,a:''}); }), tot=sec.reduce(function(s,v){ return s+v; },0);
+      var k=Math.max(1,Math.ceil(tot/(lsSetMin()*60*1.2))), per=Math.ceil(items.length/k), sets=[];
+      for (var i=0;i<k;i++){ var part=items.slice(i*per,(i+1)*per); if (part.length) sets.push(part); }
+      S.lsPlan={subj:sj, ch:ch, sets:sets}; var pr=lsProg();
+      $('lsSets').innerHTML=sets.map(function(st,j){ var miss=st.filter(function(x){ return x.pr===1; }).length, n=st.length+miss, key=sj+'|'+ch+'|'+(j+1)+'/'+sets.length, p=pr[key];
+        var m=Math.round(st.reduce(function(s,x){ return s+lsSecOf({id:x.id,q:x.q,a:''}); },0)*(n/st.length)/60);
+        return '<button class="second" style="width:100%;text-align:left;margin:4px 0" data-lset="'+j+'">セット'+(j+1)+'／'+sets.length+'　'+n+'問・約'+m+'分'+(miss?'（×△ '+miss+'問は最後にもう一度）':'')+
+          (p&&p.pos>0&&p.pos<p.n?'<br><small>続きから：'+p.pos+'／'+p.n+'問まで聞いた</small>':p&&p.pos>=p.n?'<br><small>✔ 聞き終わり</small>':'')+'</button>'; }).join('');
+      [].forEach.call($('lsSets').querySelectorAll('[data-lset]'),function(b){ b.onclick=function(){ lsSetGo(Number(b.getAttribute('data-lset'))); }; }); })
+      .catch(function(e){ $('lsSets').innerHTML='<div class="muted">読み込めませんでした：'+esc(errMsg(e))+'</div>'; }); };
+  function lsSetGo(j, from){ var P=S.lsPlan; if (!P) return; var st=P.sets[j], key=P.subj+'|'+P.ch+'|'+(j+1)+'/'+P.sets.length, label='🔊 '+P.subj+P.ch+'章 セット'+(j+1)+'/'+P.sets.length;
+    lsBegin(st.map(function(x){ return {s:'B',id:x.id}; }), st.filter(function(x){ return x.pr===1; }).map(function(x){ return x.id; }), label, key, from); }
+  function lsBegin(refs, again, label, key, from){ banner('<div class="muted">読み込み中…</div>');
+    var ch=[]; for (var i=0;i<refs.length;i+=40) ch.push(refs.slice(i,i+40));   // サーバーは1回40問まで
+    ch.reduce(function(pr,part){ return pr.then(function(acc){ return api('getCardsByRefs',part).then(function(cs){ return acc.concat(cs||[]); }); }); },Promise.resolve([])).then(function(cs){ banner(''); cs=(cs||[]).filter(function(c){ return c && !c.missing; });
+      var list=cs.slice(); cs.forEach(function(c){ if (again.indexOf(c.id)>=0) list.push(c); });   // ×△はセットの最後にもう一度
+      if (!list.length){ toast('読める問題がありませんでした'); return; }
+      var p=lsProg()[key], pos=(from!==undefined)?from:(p&&p.pos>0&&p.pos<list.length?p.pos:0);
+      S.local={ tally:{'○':0,'△':0,'×':0,'×★':0}, ls:true, lsKey:key }; S.sess={sid:'local',mode:'practice',label:label,n:list.length,res:S.local.tally};
+      if (window.TM) TM.act=false;
+      S.n=list.length; S.cards={}; S.answered={}; list.forEach(function(c,i){ c.first=false; S.cards[i]=c; }); S.loadedEnd=list.length; S.pos=pos;
+      $('practiceTag').textContent='🔊 音声（復習の記録・正答率に入らない）'; $('practiceTag').classList.remove('hidden'); show('quiz'); render(); lsStart();
+      if (pos>0) toast('続きから（'+(pos+1)+'問目）。最初からは ⏮ を続けて押すか、↩ で戻れます'); })
+      .catch(function(e){ banner('始められませんでした：'+esc(errMsg(e))); }); }
+  function lsResumeUI(){ var pr=lsProg(), ks=Object.keys(pr).filter(function(k){ return pr[k].pos>0 && pr[k].pos<pr[k].n; }).sort(function(a,b){ return pr[b].at-pr[a].at; }).slice(0,3);
+    $('lsResume').innerHTML=ks.map(function(k){ return '<button class="small" style="margin:0 6px 6px 0" data-lres="'+esc(k)+'">▶ 続き：'+esc(String(pr[k].label||k).replace(/^🔊 /,''))+'（'+pr[k].pos+'／'+pr[k].n+'）</button>'; }).join('');
+    [].forEach.call($('lsResume').querySelectorAll('[data-lres]'),function(b){ b.onclick=function(){ var k=b.getAttribute('data-lres'), m=/^(.+)\|(.+)\|(\d+)\/(\d+)$/.exec(k); if(!m) return;
+      b.textContent='読み込み中…'; api('listenSet',m[1],m[2]).then(function(r){ ichiLoad().then(function(){ var items=r.items||[], K=Number(m[4]), per=Math.ceil(items.length/K), j=Number(m[3])-1;
+        S.lsPlan={subj:m[1], ch:m[2], sets:[]}; for (var i=0;i<K;i++) S.lsPlan.sets.push(items.slice(i*per,(i+1)*per)); lsSetGo(j); }); }).catch(function(e){ banner('読み込めませんでした：'+esc(errMsg(e))); }); }; }); }
+  $('lsCard').addEventListener('toggle',function(){ if (this.open) lsResumeUI(); });
+  // ---------- v2.98：設定を別の端末へ引き継ぐ（サーバーに預ける） ----------
+  var CFG_KEYS=['qa_ls','qa_lsDict','qa_lsV','qa_hfrate','qa_tmCfg','qa_tm','qa_tmIdle','qa_tmJudgeBtn','qa_zr','qa_zrUnit','qa_zrStd','qa_zrMiss','qa_pin','qa_view','qa_mbig','qa_mkView','qa_swipe','qa_gmOn','qa_gmSnd','qa_gm3d','qa_fun','qa_luck','qa_pair'];
+  $('cfgPut').onclick=function(){ var o={}; CFG_KEYS.forEach(function(k){ try{ var v=localStorage.getItem(k); if (v!==null && v.length<3000) o[k]=v; }catch(e){} });
+    $('cfgMsg').textContent='預けています…';
+    api('cfgSave',o,/iPad|Macintosh/.test(navigator.userAgent)?'iPad':/Android/.test(navigator.userAgent)?'Android':'PC').then(function(r){ $('cfgMsg').textContent='預けました（'+Object.keys(o).length+'項目・'+r.at+'）。引き継ぎたい端末で「② 読み込む」を押してください'; })
+      .catch(function(e){ $('cfgMsg').textContent='預けられませんでした：'+errMsg(e); }); };
+  $('cfgGet').onclick=function(){ $('cfgMsg').textContent='読み込んでいます…';
+    api('cfgLoad').then(function(r){ if (!r || !r.cfg){ $('cfgMsg').textContent='まだ預けた設定がありません（先に元の端末で「① 預ける」）'; return; }
+      var n=0; Object.keys(r.cfg).forEach(function(k){ if (CFG_KEYS.indexOf(k)<0) return; try{ localStorage.setItem(k,String(r.cfg[k])); n++; }catch(e){} });
+      $('cfgMsg').textContent=(r.dev||'別の端末')+'で '+r.at+' に預けた設定を '+n+'項目 読み込みました。画面を読み込み直します…'; setTimeout(function(){ location.reload(); },1500); })
+      .catch(function(e){ $('cfgMsg').textContent='読み込めませんでした：'+errMsg(e); }); };
   $('idIn').onkeydown=function(e){ if(e.key==='Enter'){ e.preventDefault(); $('idGo').click(); } };
   try{ var _ii=localStorage.getItem('qa_idIn'); if(_ii) $('idIn').value=_ii; }catch(e){}
   $('petGame').onchange=function(){ savePetPrefs({game:$('petGame').checked}).catch(function(){}); };
@@ -3218,7 +3318,7 @@ body.ls-on{padding-bottom:45vh}
       box.innerHTML='<div class="h">✍ 一文一答</div><div class="lr"><b>'+esc(x[0])+'</b> → <b>'+esc(x[1])+'</b></div>'+(x[4]?'<div class="sd">'+esc(x[4])+'</div>':'')+
         (x[5]?'<div class="sd">補：'+esc(x[5])+'</div>':'')+(x[2]?'<div class="sd">🖼 '+esc(x[2])+'</div>':'')+(x[3]?'<div class="wn">⚠ '+esc(x[3])+'</div>':'')+(x[6]||[]).map(function(p){ return '<div class="lr" style="margin-top:6px">＋ <b>'+esc(p[0])+'</b> → <b>'+esc(p[1])+'</b></div>'+(p[2]?'<div class="sd">補：'+esc(p[2])+'</div>':''); }).join('');
       box.classList.remove('hidden'); }); }
-  var APP_VER='2.97';
+  var APP_VER='2.98';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
