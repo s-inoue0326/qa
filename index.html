@@ -447,6 +447,25 @@ body.tm-on #quiz .practice{background:rgba(0,0,0,.3);border-radius:8px;padding:1
 #lsBox .lsCfg textarea{width:100%;min-height:70px;font-size:13px}
 #lsBox .lsCfg .v{min-width:4.5em;text-align:right;font-weight:700}
 body.ls-on{padding-bottom:45vh}
+/* v2.90 ダンジョン（ゲーム化 第1弾） */
+.gmbar{position:relative;background:#20232b;color:#fff;border-radius:12px;padding:8px 12px 6px;margin:0 0 8px;font-size:13px;line-height:1.45}
+.gmbar.boss{background:#4a1530;box-shadow:0 0 0 2px #e0a526 inset}
+.gmbar .gmtop{display:flex;align-items:center;gap:6px} .gmbar .gmar{flex:1;font-weight:700;font-size:12px;opacity:.9}
+.gmbar .gmb{width:auto;margin:0;padding:2px 8px;background:rgba(255,255,255,.14)!important;color:#fff!important;border:1px solid rgba(255,255,255,.35)!important;border-radius:8px;font-size:14px}
+.gmbar .gmen{display:flex;justify-content:space-between;margin-top:2px} .gmbar .gmen b{font-size:15px} .gmbar .gmhpn{font-variant-numeric:tabular-nums;opacity:.85}
+.gmbar .gmhp{height:10px;background:rgba(255,255,255,.15);border-radius:6px;overflow:hidden;margin:3px 0 4px} .gmbar .gmhp i{display:block;height:100%;background:linear-gradient(90deg,#e5484d,#f59e0b);transition:width .35s}
+.gmbar .gmst{font-size:11px;opacity:.8}
+.gmbar .gmfx{position:absolute;right:12px;top:30px;font-weight:700;color:#ffd166;opacity:0;transition:opacity .2s;pointer-events:none;text-shadow:0 1px 2px #000}
+.gmbar .gmfx.show{opacity:1} .gmbar .gmfx.miss{color:#9ad1ff}
+.gmbar.shake{animation:gmshake .28s}
+@keyframes gmshake{0%,100%{transform:none}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.gmsheet{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+.gmsheet .gmin{background:var(--card);color:var(--ink);border-radius:16px;padding:16px;max-width:560px;width:100%;max-height:90vh;overflow:auto}
+.gmsheet .gmhelp{font-size:14px;line-height:1.7;margin:6px 0}
+.gmsheet .gmzz{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:8px 0} .gmsheet .gmzz button{margin:0;padding:8px 2px} .gmsheet .gmzz small{display:block;font-size:10px;font-weight:400}
+.gmsheet .gmrv{border-top:1px solid var(--line);padding:8px 0;font-size:14px} .gmsheet .gmrv button{width:auto;margin:4px 0 0}
+.gmsheet .gma{background:#fff7d6;color:#333;border-radius:8px;padding:6px 8px;margin-top:4px}
+.gmbq{font-size:14px;margin-top:4px;opacity:.95}
 </style>
 </head>
 <body>
@@ -509,6 +528,7 @@ body.ls-on{padding-bottom:45vh}
       <label class="f">問題数</label>
       <div class="seg" id="limitSeg"><button data-v="0" class="on">すべて</button><button data-v="10">10</button><button data-v="20">20</button><button data-v="40">40</button></div>
       <label class="tmopt"><input type="checkbox" id="tmOn"><span>⏱ タイマー周回<small>1問を「読む（赤）→確認・理解（青）」で回し、○△×をワンタップ。分からない問題は次の周で時間を増やします（初期設定は2分→4分→8分・50分ごとに10分休憩。下の⚙で変えられます）。</small></span></label>
+      <label class="tmopt"><input type="checkbox" id="gmOn"><span>⚔ ダンジョン（ゲーム）<small>答えるたびに敵にダメージ。時間をあけて思い出すほど強い（初めて○25・1日あけて○50・7日あけて○80）。×は敵として復活、3体倒すと原文形式のボス。😪で眠気をえらぶと、焚き火（歩いて思い出す）・コーヒー仮眠・撤退をすすめます。シートの記録には影響しません。</small></span></label>
       <label class="tmopt"><input type="checkbox" id="zrOn"><span>🔁 ずらし繰り返し<small>4肢の窓を1つずつずらして 1-2-3-4 → 2-3-4-5 → 3-4-5-6 … と解きます（各肢4回）。1回目はいつもどおり記録、2回目以降は練習（記録しない）。下のボタンで並びを変えられます。前の回より速く解けたかも出ます。</small></span></label>
       <div class="seg hidden" id="zrUnitSeg"><button data-v="no4">問No4つ（見開き）</button><button data-v="opt4">4肢ずつ</button><button data-v="slide4">4肢の窓を1つずつ</button><button data-v="opt8">8肢ずつ</button><button data-v="no1">問No1つ（4肢）</button></div>
       <label class="zrmiss hidden" id="zrMissH"><input type="checkbox"> ×△のやり直し・練習でも使う<small>（「×と△をもう一度」「章内すべての×△」など。1回目も記録しない練習のまま）</small></label>
@@ -614,6 +634,7 @@ body.ls-on{padding-bottom:45vh}
     <div class="meta"><span id="progress">1 / 1</span><span id="practiceTag" class="practice hidden">練習（予定日が来た問題だけ復習に記録）</span><button id="tmHere" class="small hidden" data-nobusy>⏱ タイマー周回で解く</button><button id="zrHere" class="small" data-nobusy>🔁 ずらし</button></div>
     <div id="zrQ" class="zrhelp hidden"><label class="tmopt" style="margin:0 0 6px"><input type="checkbox" id="zrOnQ"><span>🔁 ずらし繰り返し<small>ここで変えると、次の問題から新しい並びで始めます（解き終えた分はそのまま）。</small></span></label><div class="seg" id="zrUnitSegQ"></div><label class="zrmiss hidden" id="zrMissQ"><input type="checkbox"> ×△のやり直し・練習でも使う<small>（「×と△をもう一度」「章内すべての×△」など。1回目も記録しない練習のまま）</small></label><div id="zrHelpQ"></div><div style="text-align:right;margin-top:6px"><button class="small" id="zrQClose" data-nobusy>閉じる</button></div></div>
     <div id="goalBar" class="goalbar hidden"></div>
+    <div id="gmBar" class="gmbar hidden"></div>
     <div class="bar"><i id="barFill"></i></div>
     <div id="pinBox" class="pinqa hidden"><div class="pt"><span id="pinT">📌</span><span id="pinFmt" class="fmttag"></span><span class="pbs"><button class="small ghost" id="pinView" data-nobusy title="原文（試験の4択）と一問一答を切り替え">原文</button><button class="small ghost" id="pinOff" data-nobusy>固定を外す</button></span></div><div class="pqa" id="pinQA"><div class="pq" id="pinQ"></div><div class="pa" id="pinA"></div></div><div class="pp hidden" id="pinP"></div></div>
     <div class="card">
@@ -698,8 +719,9 @@ body.ls-on{padding-bottom:45vh}
   </section>
 </div>
 <div id="toast" class="toast"></div>
+<div id="gmSheet" class="gmsheet hidden"></div>
 <div id="tmBrk" class="tmbrk hidden"><div style="font-size:20px;font-weight:700">休憩</div><div class="tt" id="tmBrkT">10:00</div>
-  <div>立って歩く・遠くを見る・目を閉じる（スマホは見ない）。<br>終わると音が鳴り、次の問題から自動で始まります。</div><button id="tmBrkSkip" data-nobusy>休憩を終えて次へ</button></div>
+  <div>立って歩く・遠くを見る・目を閉じる（スマホは見ない）。<br>終わると音が鳴り、次の問題から自動で始まります。</div><div id="gmBrkL"></div><button id="tmBrkSkip" data-nobusy>休憩を終えて次へ</button></div>
 <!-- v2.20 手書きメモ -->
 <div id="hw" class="hw hidden">
   <div class="hwbar" id="hwTools">
@@ -1043,6 +1065,7 @@ body.ls-on{padding-bottom:45vh}
     if (HF.on) setTimeout(hfOnRender,0);
     if (window.LS && LS.on && LS.play && LS.pos!==S.pos) setTimeout(lsRun,0);   // v2.72：聞き流し中に手で問題を動かしたら、その問題から読む
     if (window.tmOnRender) tmOnRender(c);
+    try{ if (window.gmOnRender) gmOnRender(c); }catch(e){}   // v2.90
     zrGridUI();   // v2.75
     zrSave();   // v2.79
   }
@@ -1286,6 +1309,7 @@ body.ls-on{padding-bottom:45vh}
   function funOn(){ try{ return localStorage.getItem('qa_fun')!=='0'; }catch(e){ return true; } }
   function luckOn(){ try{ return localStorage.getItem('qa_luck')==='1'; }catch(e){ return false; } }
   function afterJudge(c, judge){
+    try{ if (window.gmHit) gmHit(c, judge); }catch(e){}   // v2.90 ダンジョン
     S.combo = judge==='○' ? (S.combo||0)+1 : 0; if (judge==='○') petHop();
     S.setN=(S.setN||0)+1; S.sinceLuck=(S.sinceLuck||0)+1;
     if (!funOn()) return;
@@ -1587,7 +1611,7 @@ body.ls-on{padding-bottom:45vh}
   (function(){
     // v2.84：○×のスワイプを画面のどこからでも（上の帯・余白・ボタンや文字の上からも）。△は「2本指で軽くタップ」（どこでも）＋答えの枠の2回タップ
     var card=document.querySelector('#quiz .card'), x0=0, y0=0, on=false, dx=0, dy=0, moved=false, lastTap=0, lastX=0, lastY=0, two=null;
-    var ok=function(t){ if (!t || !t.closest) return true; if (t.closest('input,select,.mimgs,.lbox,.hw,canvas,.sheet,.psheet,#lsBox')) return false;
+    var ok=function(t){ if (!t || !t.closest) return true; if (t.closest('input,select,.mimgs,.lbox,.hw,canvas,.sheet,.psheet,#lsBox,.gmsheet')) return false;
       var ed=t.closest('textarea,[contenteditable=true],[contenteditable=""]'); return !(ed && ed===document.activeElement); };   // 書いている途中の欄・画像の書き込み・開いた画面の上は除く
     var ready=function(){ return swipeOn() && S.view==='ask' && !$('quiz').classList.contains('hidden') && !$('ansBox').classList.contains('hidden')
       && $('lbox').classList.contains('hidden') && $('hw').classList.contains('hidden'); };
@@ -1800,7 +1824,7 @@ body.ls-on{padding-bottom:45vh}
     return {sym:sym, auto:auto, tag:'⏱第'+TM.round+'周 '+tmMin(t)+' '+sym+(auto?'（未入力）':'')+(used?' '+used:'')}; };
   window.tmLog=function(c,x){ api('loopLog',TM.sid||'',c.ref,x.tag,x.sym).catch(function(e){ toast('理解度を記録できませんでした：'+errMsg(e)); }); };
   // 休憩（50分ごとに10分）
-  function tmBreak(){ TM.phase='brk'; TM.end=Date.now()+TM_BRK; TM.paused=0; tmCls(''); $('tmBrkT').textContent=mmss(TM_BRK); $('tmBrk').classList.remove('hidden'); tmBeep(2,520,0.45); tmUI();
+  function tmBreak(){ try{ if (window.gmBreak) gmBreak(); }catch(e){} TM.phase='brk'; TM.end=Date.now()+TM_BRK; TM.paused=0; tmCls(''); $('tmBrkT').textContent=mmss(TM_BRK); $('tmBrk').classList.remove('hidden'); tmBeep(2,520,0.45); tmUI();
     if (HF.on && typeof hfSay==='function') hfSay('50分たちました。10分休憩しましょう'); }
   function tmBreakEnd(){ $('tmBrk').classList.add('hidden'); TM.setStart=Date.now(); TM.phase=''; tmBeep(2,880,0.2); tmSave();
     var c=TM.card||cur(); TM.card=null; if (S.page==='quiz' && S.view==='ask' && c && !c.missing) tmOnRender(c); }
@@ -3061,10 +3085,11 @@ body.ls-on{padding-bottom:45vh}
     try{ if (typeof zrOn!=='function' || !zrOn() || !S.sess) return null;
       if (S.local && S.local.zr) return true;
       if (zrOk() && ZR.sid===zrSid()) return false; }catch(e){} return null; }
-  function genView(){ var z=genZr(); if (z===null) return genViewStd();
+  function genView(){ if (window.gmBossNow && gmBossNow()){ var cb=cur(); if (S._gvOver && S._gvOver.c===cb) return S._gvOver.v; return !!(cb && genKey(cb.id) && (!GEN || GEN[genKey(cb.id).k])); }   // v2.90 ボス戦は原文形式
+    var z=genZr(); if (z===null) return genViewStd();
     var c=cur(); if (S._gvOver && S._gvOver.c===c) return S._gvOver.v;   // その問題だけ手で切り替えた（次の問題には引き継がない）
     return z && !!(c && genKey(c.id)); }
-  function genFlip(){ var z=genZr(); if (z===null){ try{ localStorage.setItem('qa_view', genView()?'q':'g'); }catch(e){} return; }
+  function genFlip(){ var z=genZr(); if (window.gmBossNow && gmBossNow()) z=true; if (z===null){ try{ localStorage.setItem('qa_view', genView()?'q':'g'); }catch(e){} return; }
     S._gvOver={c:cur(), v:!genView()}; }
   function fmtTagUpd(){ var el=$('fmtTag'), c=cur(); if (!el) return; if (!c || c.missing){ el.textContent=''; return; }
     var g=genView() && genKey(c.id); el.textContent=g?'📄 原文（過去問）':'📘 QA（一問一答）'; el.className='fmttag '+(g?'g':'q'); var pf=$('pinFmt'); if (pf){ pf.textContent=el.textContent; pf.className=el.className; } }
@@ -3144,7 +3169,7 @@ body.ls-on{padding-bottom:45vh}
       box.innerHTML='<div class="h">✍ 一文一答</div><div class="lr"><b>'+esc(x[0])+'</b> → <b>'+esc(x[1])+'</b></div>'+(x[4]?'<div class="sd">'+esc(x[4])+'</div>':'')+
         (x[5]?'<div class="sd">補：'+esc(x[5])+'</div>':'')+(x[2]?'<div class="sd">🖼 '+esc(x[2])+'</div>':'')+(x[3]?'<div class="wn">⚠ '+esc(x[3])+'</div>':'')+(x[6]||[]).map(function(p){ return '<div class="lr" style="margin-top:6px">＋ <b>'+esc(p[0])+'</b> → <b>'+esc(p[1])+'</b></div>'+(p[2]?'<div class="sd">補：'+esc(p[2])+'</div>':''); }).join('');
       box.classList.remove('hidden'); }); }
-  var APP_VER='2.89';
+  var APP_VER='2.90';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
@@ -3175,6 +3200,163 @@ body.ls-on{padding-bottom:45vh}
   setTimeout(verCheck,8000); setInterval(function(){ if (!document.hidden && !(S.verLater && Date.now()-S.verLater<30*60000)) verCheck(); },180000);
   document.addEventListener('visibilitychange',function(){ if (!document.hidden) verCheck(); });
   function startApp(){ var c=extCfg(); if (!IN_GAS && !(c.api && c.key)){ $('extApi').value=c.api||''; $('extKey').value=c.key||''; show('setup'); $('status').textContent='接続の設定'; return; } if (pendingResume) tryResume(); load(); }
+  // ---------- v2.90 ダンジョン（ゲーム化 第1弾：戦闘＋ボス＋眠気対策）----------
+  // 本人の選択（2026-12-14）：ローグライト型。攻撃力は「思い出しにくさ」で決まる（時間をあけて○ほど強い）。×は敵として復活。
+  // 3体倒すとボス（原文形式）。眠気1〜5でメニュー（焚き火＝歩いて思い出す／コーヒー仮眠／撤退）。効果音は答えたあとだけ。
+  // 記録・間隔反復には一切さわらない（端末の localStorage qa_gm だけ）。ホームの「⚔ ダンジョン」で切れる。
+  // 根拠：Sailer & Homner 2020（ゲーム化 g=0.49）、検索練習・間隔反復、パレオ「人生をゲーム化しようぜ」（PBLだけは逆効果・前進感と戦略）。
+  var GM_KEY='qa_gm', GM_ENEMY_HP=150, GM_BOSS_HP=300, GM_ROOMS=3;
+  var GM_AREA=[[/計画/,'計画の街','🏘'],[/環境|設備/,'環境・設備の塔','🗼'],[/法規/,'法規の迷宮','📜'],[/構造/,'構造の要塞','🏯'],[/施工/,'施工の工房','🏗']];
+  var GM_MOB={'計画の街':['動線スライム','採光ゴースト','用途地域インプ','コア配置ナイト'],'環境・設備の塔':['結露スライム','熱貫流ゴースト','騒音バット','換気ゴーレム'],
+    '法規の迷宮':['容積率ミミック','斜線制限スケルトン','防火区画ウォール','用途変更インプ'],'構造の要塞':['コンクリート・ゴーレム','座屈スケルトン','たわみスライム','層間変形ウルフ'],
+    '施工の工房':['コールドジョイント','かぶり不足ゴブリン','養生不足スライム','墨出しインプ'],'':['忘却スライム','うろ覚えゴースト','ひっかけインプ','見落としバット']};
+  var GM_BOSS={'計画の街':'巨匠の亡霊','環境・設備の塔':'熱負荷の主','法規の迷宮':'法令集の番人','構造の要塞':'許容応力度の魔王','施工の工房':'工程遅延ドラゴン','':'試験官ゴーレム'};
+  function gmOn(){ try{ return localStorage.getItem('qa_gmOn')!=='0'; }catch(e){ return true; } }
+  function gmSndOn(){ try{ return localStorage.getItem('qa_gmSnd')!=='0'; }catch(e){ return true; } }
+  function gmGet(){ var g=null; try{ g=JSON.parse(localStorage.getItem(GM_KEY)||'null'); }catch(e){} g=g||{};
+    g.exp=g.exp||0; g.kills=g.kills||0; g.bosses=g.bosses||0; g.revive=g.revive||{}; g.week=g.week||{}; g.dmg=g.dmg||{}; g.kc=g.kc||0;
+    if (g.day!==todayStr()){ g.day=todayStr(); g.dmg={}; g.today=0; g.todayKills=0; }   // 日が変わったら「同じ問題の連打」の数え直し
+    return g; }
+  function gmPut(g){ try{ localStorage.setItem(GM_KEY, JSON.stringify(g)); }catch(e){} }
+  function gmArea(c){ var s=String((c&&c.subj)||''); for (var i=0;i<GM_AREA.length;i++) if (GM_AREA[i][0].test(s)) return GM_AREA[i]; return [null,'',  '🕳']; }
+  function gmLv(exp){ var lv=1, need=200, e=exp; while (e>=need){ e-=need; lv++; need=200+lv*60; } return {lv:lv, cur:e, need:need}; }
+  function gmWeek(g){ var d=new Date(), wd=(d.getDay()+6)%7, n=0; for (var i=0;i<=wd;i++){ var x=new Date(d); x.setDate(d.getDate()-i); var k=x.getFullYear()+'/'+('0'+(x.getMonth()+1)).slice(-2)+'/'+('0'+x.getDate()).slice(-2); if (g.week[k]) n++; } return n; }
+  function gmNewEnemy(g, area){ var l=GM_MOB[area]||GM_MOB[''], i=g.kc%l.length; g.enemy={name:l[i], hp:GM_ENEMY_HP, max:GM_ENEMY_HP, area:area}; }
+  function gmBoss(){ var g=gmGet(); return gmOn() && !!(g.enemy && g.enemy.boss); }
+  window.gmBossNow=gmBoss;
+  // 攻撃力：初めて○＝25、前回から1日以上あけて○＝50、7日以上＝80、復活した敵（前に×）を○＝25（数を水増ししても得をしないように同じ）
+  //   △＝10、×＝0（弱点発見→復活待ちへ）。同じ問題を同じ日に2回目以降は 3割（ずらし・やり直しの連打で強くならない）。ボス戦は1.5倍。
+  function gmPower(c, judge, g){ var k=tmKey(c), gap=(!c.first && c.lastAt)?dayDiff(String(c.lastAt).slice(0,10),todayStr()):0, rev=!!g.revive[k], rep=(g.dmg[k]||0)>0, why='';
+    var p=0;
+    if (judge==='○'){ if (rev){ p=25; why='復活した敵を撃破'; } else if (c.first){ p=25; why='初めての問題'; } else if (gap>=7){ p=80; why=gap+'日ぶりに思い出した'; } else if (gap>=1){ p=50; why=gap+'日ぶりに思い出した'; } else { p=25; why='思い出した'; } }
+    else if (judge==='△'){ p=10; why='あと一歩'; }
+    else { p=0; why='弱点発見（あとでまた出てくる）'; }
+    if (rep && !(judge==='○' && rev) && p>0){ p=Math.max(3, Math.round(p*0.3)); why+='・今日2回目以降は3割'; }
+    return {p:p, why:why, k:k, gap:gap}; }
+  function gmHit(c, judge){ if (!gmOn() || !c || c.missing) return; gmAudio();
+    var g=gmGet(), area=gmArea(c)[1], x=gmPower(c, judge, g), boss=g.enemy && g.enemy.boss;
+    if (!g.enemy) gmNewEnemy(g, area);
+    var dmg=Math.round(x.p*(boss?1.5:1));
+    g.dmg[x.k]=(g.dmg[x.k]||0)+1; g.week[todayStr()]=1;
+    if (judge==='○' || judge==='△'){ if (judge==='○') delete g.revive[x.k]; }
+    if (judge==='×' || judge==='×★' || judge==='△'){ g.revive[x.k]={t:Date.now(), q:String(c.q||'').slice(0,120), a:String(c.a||'').slice(0,200), j:judge}; }
+    var ks=Object.keys(g.revive); if (ks.length>60){ ks.sort(function(a,b){ return g.revive[a].t-g.revive[b].t; }).slice(0,ks.length-60).forEach(function(k){ delete g.revive[k]; }); }
+    g.enemy.hp=Math.max(0, g.enemy.hp-dmg); g.exp+=dmg; g.today=(g.today||0)+dmg;
+    var lv0=gmLv(g.exp-dmg).lv, lv1=gmLv(g.exp).lv, msg=null;
+    if (g.enemy.hp<=0){
+      if (g.enemy.boss){ g.bosses++; msg={boss:true, name:g.enemy.name}; g.rooms=0; g.kc++; gmNewEnemy(g, area); gmSnd('boss'); }
+      else { g.kills++; g.todayKills=(g.todayKills||0)+1; g.kc++; g.rooms=(g.rooms||0)+1; msg={kill:true, name:g.enemy.name};
+        if (g.rooms>=GM_ROOMS){ g.enemy={name:GM_BOSS[area]||GM_BOSS[''], hp:GM_BOSS_HP, max:GM_BOSS_HP, area:area, boss:true}; msg.bossCome=true; gmSnd('bossin'); }
+        else { gmNewEnemy(g, area); gmSnd('kill'); } } }
+    else gmSnd(judge==='○'?'hit':judge==='△'?'weak':'miss');
+    gmPut(g);
+    gmFx(dmg, x.why);
+    gmUI();
+    if (lv1>lv0) setTimeout(function(){ gmSnd('lv'); toast('⚔ レベルアップ！ Lv.'+lv1); }, 500);
+    if (msg && msg.kill && !msg.bossCome) toast('⚔ '+msg.name+' を倒した（今日 '+g.todayKills+'体）');
+    if (msg && msg.bossCome){ toast('👑 ボス「'+g.enemy.name+'」が現れた！ ボス戦は原文形式で出ます'); gmGenOn(); }
+    if (msg && msg.boss) setTimeout(function(){ gmFloorClear(msg.name); }, 350);
+  }
+  window.gmHit=gmHit;
+  // ボス戦の間は、原文のある問題を原文形式で出す（ずらし中の原文の決まりより優先。手で切り替えたらその問題だけ従う）
+  function gmGenOn(){ try{ genLoad().then(function(){ genApply(cur()); pinUpd(); }); genApply(cur()); pinUpd(); }catch(e){} }
+  // ---------- 画面 ----------
+  function gmUI(){ var bar=$('gmBar'); if (!bar) return; var on=gmOn() && !$('quiz').classList.contains('hidden');
+    bar.classList.toggle('hidden', !on); if (!on) return;
+    var g=gmGet(), c=cur(), ar=gmArea(c), e=g.enemy;
+    if (!e || (!e.boss && e.area!==ar[1] && e.hp===e.max)){ gmNewEnemy(g, ar[1]); gmPut(g); e=g.enemy; }
+    var L=gmLv(g.exp), rv=Object.keys(g.revive).length, wk=gmWeek(g), pct=Math.round(e.hp/e.max*100);
+    bar.classList.toggle('boss', !!e.boss);
+    bar.innerHTML='<div class="gmtop"><span class="gmar">'+(e.boss?'👑':ar[2])+' '+esc(e.area||'ダンジョン')+(e.boss?'　ボス戦（原文形式）':'　'+((g.rooms||0)+1)+'体目 / ボスまで'+(GM_ROOMS-(g.rooms||0))+'体')+'</span>'+
+      '<button id="gmZz" class="gmb" data-nobusy title="眠気をえらぶ">😪</button><button id="gmFire" class="gmb" data-nobusy title="焚き火（歩いて思い出す）">🔥</button><button id="gmInfo" class="gmb" data-nobusy title="ダンジョンの説明">？</button></div>'+
+      '<div class="gmen"><b>'+esc(e.name)+'</b><span class="gmhpn">'+e.hp+' / '+e.max+'</span></div>'+
+      '<div class="gmhp"><i style="width:'+pct+'%"></i></div>'+
+      '<div class="gmst">Lv.'+L.lv+'（次まで '+(L.need-L.cur)+'）・今日 '+(g.todayKills||0)+'体 '+(g.today||0)+'ダメージ・復活待ち '+rv+'体・今週 '+wk+'/5日'+(g.sleepy?'・眠気 '+g.sleepy.v:'')+'</div><div id="gmFx" class="gmfx"></div>';
+    $('gmZz').onclick=function(){ gmSleepy(); }; $('gmFire').onclick=function(){ gmFire(); }; $('gmInfo').onclick=gmHelp; }
+  function gmFx(d, why){ var el=$('gmFx'), bar=$('gmBar'); if (!el || !bar) return; el.textContent=(d>0?'−'+d+'　':'')+why; el.className='gmfx show'+(d>0?'':' miss');
+    bar.classList.remove('shake'); void bar.offsetWidth; if (d>0) bar.classList.add('shake'); clearTimeout(el._t); el._t=setTimeout(function(){ el.className='gmfx'; },1600); }
+  function gmSheet(html){ if (window.TM && TM.act && TM.phase && TM.phase!=='brk' && !TM.paused){ try{ tmStop('⚔ ダンジョンの画面を開いています'); }catch(e){} }   // タイマー周回は止めて待つ（▶で再開）
+    var s=$('gmSheet'); s.innerHTML='<div class="gmin">'+html+'</div>'; s.classList.remove('hidden'); return s; }
+  function gmClose(){ $('gmSheet').classList.add('hidden'); clearInterval(GMT.iv); GMT.iv=null; }
+  var GMT={iv:null};
+  function gmHelp(){ gmSheet('<div class="h2">⚔ ダンジョンのルール</div>'+
+    '<div class="gmhelp">・答えるたびに敵にダメージ。<b>時間をあけて思い出すほど強い</b>：初めて○＝25、1日以上あけて○＝50、7日以上あけて○＝80、△＝10、×＝0。<br>'+
+    '・同じ問題を同じ日に2回目以降解くと3割（連打では強くならない）。<br>'+
+    '・×と△の問題は「復活待ち」の敵になり、あとで○にすると倒せる（25）。×をつけても損はしないので、<b>採点は正直に</b>。<br>'+
+    '・敵を'+GM_ROOMS+'体倒すとボス。<b>ボス戦は原文形式</b>（原文がある問題だけ）でダメージ1.5倍。<br>'+
+    '・😪で眠気をえらぶと、その日のメニューが変わります。🔥焚き火＝立って歩きながら、復活待ちの問題を声に出して思い出す2分。<br>'+
+    '・ゲームは端末の中だけ。シートの記録・次回の予定日には一切影響しません。ホームの「⚔ ダンジョン」で切れます。</div>'+
+    '<label class="f"><input type="checkbox" id="gmSnd" '+(gmSndOn()?'checked':'')+'> 効果音を鳴らす（答えたあとだけ）</label>'+
+    '<div class="btns"><button class="primary" id="gmOk" data-nobusy>閉じる</button></div>');
+    $('gmOk').onclick=gmClose; $('gmSnd').onchange=function(){ try{ localStorage.setItem('qa_gmSnd', this.checked?'1':'0'); }catch(e){} }; }
+  function gmFloorClear(name){ var g=gmGet(), rv=Object.keys(g.revive).length;
+    gmSheet('<div class="big">👑 '+esc(name)+' を倒した！</div><div class="muted" style="margin:6px 0 10px">フロア制覇 '+g.bosses+'回目・Lv.'+gmLv(g.exp).lv+'・今日 '+(g.today||0)+'ダメージ</div>'+
+      '<div>次へ進む前に、いまの眠気は？</div>'+gmZzBtns()+
+      (rv?'<div class="btns"><button class="second" id="gmGoFire" data-nobusy>🔥 焚き火で一息（2分・歩いて思い出す）</button></div>':'')+
+      '<div class="btns"><button class="ghost" id="gmGoOn" data-nobusy>このまま次のフロアへ</button></div>');
+    gmZzWire(); if ($('gmGoFire')) $('gmGoFire').onclick=gmFire; $('gmGoOn').onclick=gmClose; }
+  // ---------- 眠気 ----------
+  var GM_ZZ=['','頭が冴えている','ふつう','少し眠い','かなり眠い','居眠りしそう'];
+  function gmZzBtns(){ return '<div class="gmzz">'+[1,2,3,4,5].map(function(v){ return '<button class="second" data-zz="'+v+'" data-nobusy><b>'+v+'</b><small>'+GM_ZZ[v]+'</small></button>'; }).join('')+'</div>'; }
+  function gmZzWire(){ [].forEach.call(document.querySelectorAll('#gmSheet [data-zz]'), function(b){ b.onclick=function(){ gmZzSet(+b.dataset.zz); }; }); }
+  function gmSleepy(){ gmSheet('<div class="h2">😪 いまの眠気は？</div>'+gmZzBtns()+'<div class="muted" style="margin-top:8px;font-size:12px">眠気で今日のメニューが変わります。1時間ごとに聞きます（ゲームがオンのとき）。</div><div class="btns"><button class="ghost" id="gmZzX" data-nobusy>閉じる</button></div>');
+    gmZzWire(); $('gmZzX').onclick=gmClose; }
+  function gmZzSet(v){ var g=gmGet(); g.sleepy={v:v, t:Date.now()}; gmPut(g); gmUI();
+    if (v<=2){ gmClose(); toast(v===1?'⚔ 冴えている：苦手と復活待ちを攻めどき':'⚔ ふつう：このまま攻略'); return; }
+    if (v===3){ gmSheet('<div class="h2">😪 少し眠い：小休止イベント</div><div class="gmhelp">座ったまま粘るより、<b>2分だけ立って歩く</b>ほうが戻りが早いです。歩きながら、復活待ちの問題を声に出して思い出します（答えはあとで見る）。<br>短い休憩で活力・疲れが改善（マイクロブレイクのメタ分析 d≈0.35）。成績そのものの改善ははっきりしないので、休みすぎない2分にします。</div>'+
+      '<div class="btns"><button class="primary" id="gmF" data-nobusy>🔥 焚き火（2分）を始める</button><button class="ghost" id="gmN" data-nobusy>今はいい</button></div>');
+      $('gmF').onclick=gmFire; $('gmN').onclick=gmClose; return; }
+    var late=new Date().getHours()>=16;
+    if (v===4){ gmSheet('<div class="h2">😪 かなり眠い：回復イベント</div><div class="gmhelp">'+
+      (late?'16時を過ぎているので<b>コーヒーはやめて</b>（夜の睡眠を削り、明日もっと眠くなります）、<b>15分だけ目を閉じて横になる</b>。眠れなくても、目を閉じるだけで記憶が残りやすくなった実験があります。'
+           :'<b>コーヒー1杯をすぐ飲んで、そのまま15〜20分横になる</b>（コーヒー仮眠）。カフェインが効き始める20分ごろに起きられ、深く眠りすぎません。眠れなくても目を閉じるだけでOK。')+
+      '<br>30分以上は寝ないこと（起きたあとぼんやりが長引きます）。</div>'+
+      '<div class="btns"><button class="primary" id="gmNap" data-nobusy>⏰ '+(late?15:20)+'分のアラームで休む</button><button class="ghost" id="gmN" data-nobusy>今はいい</button></div>');
+      $('gmNap').onclick=function(){ gmNap(late?15:20); }; $('gmN').onclick=gmClose; return; }
+    gmSheet('<div class="h2">😪 居眠りしそう：撤退をすすめます</div><div class="gmhelp">この状態で解いても、ほとんど頭に残りません（一晩の睡眠不足でも注意力と記憶づくりが落ちるメタ分析あり）。<br>'+
+      '<b>今日はここで切り上げて早く寝る</b>のが、いちばんの攻略です。撤退しても経験値・今週の記録は消えません。まだ続けたい日は、まず20分の仮眠を。<br>'+
+      '<span class="muted">よく寝ても毎日こうなるなら、睡眠外来で相談する価値があります（現場の安全にも関わります）。</span></div>'+
+      '<div class="btns"><button class="primary" id="gmQuit" data-nobusy>🏳 撤退する（ここで中断してホームへ）</button><button class="second" id="gmNap" data-nobusy>⏰ 20分仮眠してから続ける</button><button class="ghost" id="gmN" data-nobusy>続ける</button></div>');
+    $('gmQuit').onclick=function(){ gmClose(); try{ quitHome(); }catch(e){} }; $('gmNap').onclick=function(){ gmNap(20); }; $('gmN').onclick=gmClose; }
+  function gmTimer(min, title, body, done){ var end=Date.now()+min*60000; clearInterval(GMT.iv);
+    gmSheet('<div class="h2">'+title+'</div><div class="tt" id="gmTT" style="font-size:44px;font-weight:700;text-align:center;margin:6px 0">'+mmss(min*60000)+'</div>'+body+
+      '<div class="btns"><button class="second" id="gmTEnd" data-nobusy>終えて戻る</button></div>');
+    $('gmTEnd').onclick=function(){ gmClose(); if (done) done(true); };
+    GMT.iv=setInterval(function(){ var l=end-Date.now(); var el=$('gmTT'); if (el) el.textContent=mmss(l); if (l<=0){ clearInterval(GMT.iv); GMT.iv=null; gmSnd('alarm'); try{ navigator.vibrate && navigator.vibrate([300,150,300]); }catch(e){} if (el) el.textContent='時間です'; if (done) done(false); } }, 500); }
+  function gmNap(min){ if (window.TM && TM.act && TM.phase && TM.phase!=='brk' && !TM.paused){ try{ tmStop('😪 仮眠中'); }catch(e){} }
+    gmTimer(min, '😴 仮眠・目を閉じる', '<div class="gmhelp">画面を伏せて横になる。時間が来たら音が鳴ります（画面を開いたままにしてください）。起きたら、明るい所で立って水を一杯。</div>', function(){ var g=gmGet(); g.sleepy=null; gmPut(g); gmUI(); }); }
+  function gmFire(){ var g=gmGet(), ks=Object.keys(g.revive).sort(function(a,b){ return g.revive[b].t-g.revive[a].t; }).slice(0,5);
+    if (window.TM && TM.act && TM.phase && TM.phase!=='brk' && !TM.paused){ try{ tmStop('🔥 焚き火中'); }catch(e){} }
+    var list=ks.length?ks.map(function(k,i){ var r=g.revive[k]; return '<div class="gmrv"><div>'+(i+1)+'. '+esc(r.q)+'</div><button class="small" data-rva="'+i+'" data-nobusy>答え</button><div class="gma hidden" id="gmA'+i+'">'+esc(r.a)+'</div></div>'; }).join('')
+      :'<div class="muted">復活待ちの敵はいません。直前に解いた問題の答えを、声に出して言ってみましょう。</div>';
+    gmTimer(2, '🔥 焚き火：立って歩きながら思い出す', '<div class="gmhelp">スマホを持って立ち、部屋を歩きながら、下の問いの答えを<b>声に出して</b>言う。言い終えてから「答え」で確かめる（見てから言うのは効きません）。</div>'+list, null);
+    [].forEach.call(document.querySelectorAll('#gmSheet [data-rva]'), function(b){ b.onclick=function(){ var a=$('gmA'+b.dataset.rva); if (a) a.classList.toggle('hidden'); }; }); }
+  window.gmBreak=function(){ var el=$('gmBrkL'); if (!el) return; if (!gmOn()){ el.innerHTML=''; return; } var g=gmGet(), ks=Object.keys(g.revive).sort(function(a,b){ return g.revive[b].t-g.revive[a].t; }).slice(0,3);
+    el.innerHTML=ks.length?'<div style="font-weight:700;margin-top:4px">🔥 焚き火：歩きながら声に出して思い出す</div>'+ks.map(function(k){ return '<div class="gmbq">'+esc(g.revive[k].q)+'</div>'; }).join(''):''; };
+  // 1時間ごとに眠気を聞く（答えたあとの区切りで。開いている画面があれば出さない）
+  function gmZzDue(){ var g=gmGet(); return gmOn() && (!g.sleepy || Date.now()-g.sleepy.t>3600000) && $('gmSheet').classList.contains('hidden') && $('setSheet').classList.contains('hidden') && !(window.TM && TM.phase==='brk'); }
+  window.gmOnRender=function(c){ gmUI(); if (gmBoss()){ try{ genApply(c); }catch(e){} }
+    if (gmZzDue() && S.view==='ask' && !S._gmAsked){ S._gmAsked=Date.now(); setTimeout(function(){ if (gmZzDue()) gmSleepy(); }, 600); }
+    else if (S._gmAsked && Date.now()-S._gmAsked>3600000) S._gmAsked=0; };
+  // ---------- 効果音（Web Audio。答えたあとだけ0.1〜0.6秒）----------
+  var GA=null;
+  function gmAudio(){ try{ if (!GA){ var AC=window.AudioContext||window.webkitAudioContext; if (AC) GA=new AC(); } if (GA && GA.state==='suspended') GA.resume(); }catch(e){} }
+  function gmTone(f, t0, d, type, vol, f2){ var o=GA.createOscillator(), g=GA.createGain(), t=GA.currentTime+t0; o.type=type||'square'; o.frequency.setValueAtTime(f,t); if (f2) o.frequency.exponentialRampToValueAtTime(f2,t+d);
+    g.gain.setValueAtTime(vol||0.12,t); g.gain.exponentialRampToValueAtTime(0.0001,t+d); o.connect(g); g.connect(GA.destination); o.start(t); o.stop(t+d+0.02); }
+  function gmNoise(t0, d, vol){ var n=Math.floor(GA.sampleRate*d), b=GA.createBuffer(1,n,GA.sampleRate), x=b.getChannelData(0); for (var i=0;i<n;i++) x[i]=(Math.random()*2-1)*(1-i/n);
+    var s=GA.createBufferSource(), g=GA.createGain(), f=GA.createBiquadFilter(); f.type='highpass'; f.frequency.value=1800; s.buffer=b; g.gain.value=vol||0.15; s.connect(f); f.connect(g); g.connect(GA.destination); s.start(GA.currentTime+t0); }
+  function gmSnd(k){ if (!gmSndOn() && k!=='alarm') return; try{ gmAudio(); if (!GA) return;
+    if (k==='hit'){ gmNoise(0,0.09,0.18); gmTone(880,0,0.12,'square',0.08,330); }
+    else if (k==='weak'){ gmTone(330,0,0.1,'triangle',0.15,220); }
+    else if (k==='miss'){ gmTone(196,0,0.18,'sine',0.12,150); }
+    else if (k==='kill'){ gmNoise(0,0.12,0.2); [523,659,784].forEach(function(f,i){ gmTone(f,0.08+i*0.07,0.12,'square',0.08); }); }
+    else if (k==='bossin'){ gmTone(110,0,0.35,'sawtooth',0.12); gmTone(104,0.35,0.45,'sawtooth',0.12); }
+    else if (k==='boss'){ [523,659,784,1047].forEach(function(f,i){ gmTone(f,i*0.1,0.16,'square',0.09); }); gmTone(1047,0.42,0.4,'triangle',0.12); }
+    else if (k==='lv'){ [784,988,1175].forEach(function(f,i){ gmTone(f,i*0.08,0.1,'triangle',0.12); }); }
+    else if (k==='alarm'){ for (var i=0;i<6;i++) gmTone(i%2?988:784,i*0.25,0.2,'square',0.15); }
+  }catch(e){} }
+  // ---------- ホームのオンオフ ----------
+  (function(){ var b=$('gmOn'); if (!b) return; b.checked=gmOn(); b.onchange=function(){ try{ localStorage.setItem('qa_gmOn', this.checked?'1':'0'); }catch(e){} toast(this.checked?'⚔ ダンジョンをオンにしました':'ダンジョンを切りました（記録はいつもどおり）'); }; })();
   startApp();
 })();
 </script>
