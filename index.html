@@ -1706,7 +1706,7 @@ body.ls-on{padding-bottom:45vh}
   // ======================================================================
   // v2.50 タイマー周回（本人の構想 2026-12-13）
   //  1問＝読む（赤）→確認・理解（青）。○は周回から外れる／△は次の周も同じ時間／×は次の周で1段階長く（2分→4分→8分）。
-  //  確認の時間が切れたら5秒待ち、押さなければ△（未入力）で次へ（v2.57：その問題で一度も触っていなければ止める）。50分ごとに10分休憩（緑）。
+  //  確認の時間が切れたら5秒待ち、押さなければ×（未入力・v2.92から。以前は△）で次へ（v2.57：その問題で一度も触っていなければ止める）。50分ごとに10分休憩（緑）。
   //  第1周の○△×はこれまでの判定として記録（13列目に⏱）。第2周以降（と練習）は回答ログにだけ残す（集計外）。
   // ======================================================================
   var TM_T=[null,{r:30,c:90},{r:60,c:180},{r:120,c:360}], TM_SET=50*60000, TM_BRK=10*60000, TM_OVER=5000, TM_KEY='qa_tmS';
@@ -1715,7 +1715,7 @@ body.ls-on{padding-bottom:45vh}
   // 時間の設定（本人の希望：調整できる・次回へ引き継ぐ・初期設定に戻せる）。端末に覚える（localStorage qa_tmCfg）
   var TM_DEF={r1:30,c1:90,r2:60,c2:180,r3:120,c3:360,over:5,set:50,brk:10};
   var TM_LBL=[['r1','第1段階 読む','秒'],['c1','第1段階 確認・理解','秒'],['r2','第2段階 読む','秒'],['c2','第2段階 確認・理解','秒'],['r3','第3段階 読む','秒'],['c3','第3段階 確認・理解','秒'],
-    ['over','時間切れのあと待つ（押さなければ△）','秒'],['set','1セット（この時間ごとに休憩）','分'],['brk','休憩','分']];
+    ['over','時間切れのあと待つ（押さなければ×）','秒'],['set','1セット（この時間ごとに休憩）','分'],['brk','休憩','分']];
   function tmCfgGet(){ var c={}; try{ c=JSON.parse(localStorage.getItem('qa_tmCfg')||'{}')||{}; }catch(e){} var o={};
     Object.keys(TM_DEF).forEach(function(k){ var v=Number(c[k]); o[k]=(v>0&&isFinite(v))?v:TM_DEF[k]; }); return o; }
   function tmCfgApply(){ var c=tmCfgGet(); TM_T=[null,{r:c.r1,c:c.c1},{r:c.r2,c:c.c2},{r:c.r3,c:c.c3}]; TM_OVER=c.over*1000; TM_SET=c.set*60000; TM_BRK=c.brk*60000; return c; }
@@ -1723,12 +1723,12 @@ body.ls-on{padding-bottom:45vh}
     $('tmCfgBody').innerHTML=TM_LBL.map(function(x){ return '<label class="tmcf"><span>'+x[1]+'</span><input type="number" inputmode="numeric" min="1" step="1" data-tmc="'+x[0]+'" value="'+c[x[0]]+'"><small>'+x[2]+'</small></label>'+
         (x[0].charAt(0)==='c'?'<div class="muted tmsum">→ 1問 '+tmMin(Number(x[0].charAt(1)))+'</div>':''); }).join('')+
       '<div class="muted" style="margin:6px 0">変えるとすぐ保存され、次からもこの設定で始まります。'+(same?'（今は初期設定です）':'')+'</div>'+
-      '<label class="tmcf" style="align-items:flex-start"><input type="checkbox" id="tmIdle"'+(tmIdleOn()?' checked':'')+' style="width:auto;margin-top:3px"><span>勝手に進まないようにする（おすすめ）：その問題で一度も触らずに時間切れになったら△にせず止める・2分以上アプリを離れたら止める</span></label>'+
+      '<label class="tmcf" style="align-items:flex-start"><input type="checkbox" id="tmIdle"'+(tmIdleOn()?' checked':'')+' style="width:auto;margin-top:3px"><span>勝手に進まないようにする（おすすめ）：その問題で一度も触らずに時間切れになったら×にせず止める・2分以上アプリを離れたら止める</span></label>'+
       '<button class="small" id="tmReset" data-nobusy'+(same?' disabled':'')+'>初期設定に戻す（2分→4分→8分・50分ごとに10分休憩）</button>';
     [].forEach.call($('tmCfgBody').querySelectorAll('[data-tmc]'),function(el){ el.onchange=function(){ var c2=tmCfgGet(), v=Math.round(Number(el.value));
       if (!(v>0)){ el.value=c2[el.getAttribute('data-tmc')]; toast('1以上の数を入れてください'); return; }
       c2[el.getAttribute('data-tmc')]=v; try{ localStorage.setItem('qa_tmCfg',JSON.stringify(c2)); }catch(e){} tmCfgUI(); tmRetime(); toast('タイマーの設定を保存しました'); }; });
-    $('tmIdle').onchange=function(){ try{ localStorage.setItem('qa_tmIdle',this.checked?'1':'0'); }catch(e){} toast(this.checked?'勝手に進まないようにしました':'時間切れで△にして進みます'); };
+    $('tmIdle').onchange=function(){ try{ localStorage.setItem('qa_tmIdle',this.checked?'1':'0'); }catch(e){} toast(this.checked?'勝手に進まないようにしました':'時間切れで×にして進みます'); };
     $('tmReset').onclick=function(){ if (!confirm('タイマーの時間を初期設定に戻しますか？')) return; try{ localStorage.removeItem('qa_tmCfg'); localStorage.removeItem('qa_tmIdle'); }catch(e){} tmCfgUI(); tmRetime(); toast('初期設定に戻しました'); }; }
   // v2.54：解いている問題の残り時間にも、変えた時間をすぐ反映する
   function tmRetime(){ if (!TM.act || !TM.card || (TM.phase!=='read' && TM.phase!=='check')) return;
@@ -1829,7 +1829,8 @@ body.ls-on{padding-bottom:45vh}
       if (TM.phase==='read'){ if (S.view==='ask' && !$('revealBtn').classList.contains('hidden')) $('revealBtn').click(); else { tmBeep(1,660,0.2); tmPhase('check'); } }   // 自動で答えを開く
       else if (TM.phase==='check'){ tmBeep(3,990,0.15); tmPhase('over'); var g=$('grades'); if (g && g.scrollIntoView) g.scrollIntoView({behavior:'smooth',block:'center'}); }
       else if (TM.phase==='over' && tmIdleOn() && !(TM.touchAt>TM.qStart)){ tmStop('⏸ 操作がなかったので止めました', TM_OVER); }   // v2.57：この問題で一度も触っていなければ、勝手に△で進めない
-      else if (TM.phase==='over'){ var b=document.querySelector('#grades button[data-r=unsure]'); TM.auto=true; if (b && S.view==='ask' && !$('grades').classList.contains('hidden')) b.click(); else { TM.auto=false; TM.phase=''; tmCls(''); } }
+      else if (TM.phase==='over'){ var b=document.querySelector('#grades button[data-r=ng]');   // v2.92：時間切れは×（本人の希望。以前は△）
+        TM.auto=true; if (b && S.view==='ask' && !$('grades').classList.contains('hidden')) b.click(); else { TM.auto=false; TM.phase=''; tmCls(''); } }
       return; }
     tmUI(); },250);
   // ○△×を押した（判定のクリックから呼ばれる）。記録用の文字を返す
@@ -3189,7 +3190,7 @@ body.ls-on{padding-bottom:45vh}
       box.innerHTML='<div class="h">✍ 一文一答</div><div class="lr"><b>'+esc(x[0])+'</b> → <b>'+esc(x[1])+'</b></div>'+(x[4]?'<div class="sd">'+esc(x[4])+'</div>':'')+
         (x[5]?'<div class="sd">補：'+esc(x[5])+'</div>':'')+(x[2]?'<div class="sd">🖼 '+esc(x[2])+'</div>':'')+(x[3]?'<div class="wn">⚠ '+esc(x[3])+'</div>':'')+(x[6]||[]).map(function(p){ return '<div class="lr" style="margin-top:6px">＋ <b>'+esc(p[0])+'</b> → <b>'+esc(p[1])+'</b></div>'+(p[2]?'<div class="sd">補：'+esc(p[2])+'</div>':''); }).join('');
       box.classList.remove('hidden'); }); }
-  var APP_VER='2.91';
+  var APP_VER='2.92';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
