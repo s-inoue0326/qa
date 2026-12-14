@@ -501,6 +501,7 @@ body.ls-on{padding-bottom:45vh}
 .gmpetimg{object-fit:contain;vertical-align:middle}
 .gmbar .gm3pet{width:132px;height:132px;margin:0 auto;pointer-events:none} .gm3pet canvas,.gm3town canvas{display:block}
 .gm3town{width:100%;max-width:460px;height:340px;margin:6px auto;border-radius:12px;background:linear-gradient(#bfe3ff,#eaf6ff);touch-action:none} .gm3sw{display:block;text-align:center;font-size:13px;margin:4px 0}
+#lsCard button,#lsBox button{white-space:normal;max-width:100%;overflow-wrap:anywhere;text-align:left}#lsCard select{max-width:100%;width:100%}#lsCard .lsRow button,#lsBox .lsRow button{text-align:center}   /* v3.04：長い章名でもはみ出さない */
 </style>
 </head>
 <body>
@@ -1562,9 +1563,16 @@ body.ls-on{padding-bottom:45vh}
     return hfText(t); }
   function lsItem(c){   // 何を読むか：一文一答（左→右）があればそれ、なければ 問い→答え（答えは最初の2文まで）
     var x=(lsCfg().src==='ichi' && ICHI && c && c.id)?ICHI[String(c.id).trim()]:null;
-    if (x && x[0] && x[1]) return {q:x[0], a:x[1], one:x[5]||x[4]||'', via:'一文一答'};
+    if (x && x[0] && x[1]){ var o={q:x[0], a:x[1], one:x[5]||x[4]||'', via:'一文一答'}, y=YOMI&&YOMI[String(c.id).trim()];
+      if (y){ var ud=lsUserKeys(); [['q',0],['a',1],['one',2]].forEach(function(p){ var src=o[p[0]]; if (y[p[1]] && !ud.some(function(k){ return src.indexOf(k)>=0; })) o['s'+p[0]]=y[p[1]]; }); }   // v3.04：点検済みのひらがな（自分で直した語を含むときは漢字のまま辞書で）
+      return o; }
     var a=String(c.a||''), ss=a.split(/(?<=。)/); var a2=ss.slice(0,2).join(''); if (a2.length>140) a2=a2.slice(0,140);
     return {q:String(c.q||''), a:a2, one:'', via:'問い・答え'}; }
+  // v3.04：読みのひらがな版（yomi.json＝{ID:[問,答,一言]}。辞書＋形態素解析で作り、Claude と Gemini で点検済み）。端末に漢字を読ませない
+  var YOMI=null, YOMI_P=null;
+  function yomiLoad(){ if (YOMI_P) return YOMI_P; var u=IN_GAS?'https://s-inoue0326.github.io/qa/yomi.json':'yomi.json';
+    YOMI_P=fetch(u).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }).then(function(j){ YOMI=j||{}; return YOMI; }).catch(function(){ YOMI_P=null; return null; }); return YOMI_P; }
+  function lsUserKeys(){ return (window.LSA_DICT||[]).map(function(d){ return d[0]; }).concat(lsDictParse(lsDictTxt()).map(function(d){ return d[0]; })); }
   function lsChunks(t){ var out=[], buf=''; String(t).split(/(?<=[。．！？!?])/).forEach(function(p){ if ((buf+p).length>90 && buf){ out.push(buf); buf=p; } else buf+=p; }); if (buf.trim()) out.push(buf); return out.length?out:['']; }
   function lsSay(text, cb){ var my=LS.tok, parts=lsChunks(lsSpeak(text)), i=0, cfg=lsCfg();
     if (!TTS){ setTimeout(cb, 500); return; }
@@ -1588,12 +1596,12 @@ body.ls-on{padding-bottom:45vh}
     LS.play=true; LS.why=''; LS.pos=S.pos;
     var c=cur(), waited=0;
     if (!c || c.missing){ LS.st='load'; lsUI(); var w=setInterval(function(){ waited+=300; if (my!==LS.tok){ clearInterval(w); return; } if (cur() && !cur().missing){ clearInterval(w); lsRun(); } else if (waited>20000){ clearInterval(w); lsHalt('問題を読み込めませんでした（電波を確認して ▶）'); } },300); return; }
-    ichiLoad().then(function(){ if (my!==LS.tok) return; var it=lsItem(c); LS.lastQ=it.q; LS.lastA=it.a+(it.one?'（'+it.one+'）':''); LS.via=it.via;
+    Promise.all([ichiLoad(), yomiLoad()]).then(function(){ if (my!==LS.tok) return; var it=lsItem(c); LS.lastQ=it.q; LS.lastA=it.a+(it.one?'（'+it.one+'）':''); LS.via=it.via;
       LS.st='q'; lsUI(); lsBgSync();
       var pre=LS.intro||''; LS.intro='';
-      lsSay(pre+(c.img?'図のある問題です。':'')+it.q, function(){ LS.st='gap1'; lsUI();
+      lsSay(pre+(c.img?'図のある問題です。':'')+(it.sq||it.q), function(){ LS.st='gap1'; lsUI();
         lsWait(lsCfg().gap1, function(){ LS.st='a'; lsUI();
-          lsSay('答え。'+it.a+(it.one?'。'+it.one:''), function(){ lsCountUp(); lsHeard(c); LS.st='gap2'; lsUI();
+          lsSay('答え。'+(it.sa||it.a)+(it.one?'。'+(it.sone||it.one):''), function(){ lsCountUp(); lsHeard(c); LS.st='gap2'; lsUI();
             lsWait(lsCfg().gap2, function(){ lsNext(1); }); }); }); }); }); }
   function lsNext(d){ if (!LS.on) return; var np=S.pos+d;
     if (np<0){ toast('最初の問題です'); lsRun(); return; }
@@ -3399,7 +3407,7 @@ body.ls-on{padding-bottom:45vh}
       box.innerHTML='<div class="h">✍ 一文一答</div><div class="lr"><b>'+esc(x[0])+'</b> → <b>'+esc(x[1])+'</b></div>'+(x[4]?'<div class="sd">'+esc(x[4])+'</div>':'')+
         (x[5]?'<div class="sd">補：'+esc(x[5])+'</div>':'')+(x[2]?'<div class="sd">🖼 '+esc(x[2])+'</div>':'')+(x[3]?'<div class="wn">⚠ '+esc(x[3])+'</div>':'')+(x[6]||[]).map(function(p){ return '<div class="lr" style="margin-top:6px">＋ <b>'+esc(p[0])+'</b> → <b>'+esc(p[1])+'</b></div>'+(p[2]?'<div class="sd">補：'+esc(p[2])+'</div>':''); }).join('');
       box.classList.remove('hidden'); }); }
-  var APP_VER='3.03';
+  var APP_VER='3.04';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
