@@ -29,10 +29,15 @@ html,body{margin:0;background:var(--bg);color:var(--ink);
 body{padding:0 16px calc(28px + env(safe-area-inset-bottom))}
 .wrap{max-width:640px;margin:0 auto}
 /* v2.30 問題文と答えを上に固定 */
-.pinqa{position:sticky;top:var(--hdr,56px);z-index:4;background:var(--card);border:1px solid var(--accent);border-radius:12px;padding:8px 12px;margin:0 0 8px;max-height:40vh;overflow:auto;box-shadow:0 4px 14px rgba(0,0,0,.15)}
+.pinqa{position:sticky;top:calc(var(--hdr,56px) + var(--barh,0px));z-index:4;background:var(--card);border:1px solid var(--accent);border-radius:12px;padding:8px 12px;margin:0 0 8px;max-height:40vh;overflow:auto;box-shadow:0 4px 14px rgba(0,0,0,.15)}
 .pinqa .pq{font-weight:600;line-height:1.5}
 .pinqa .pa{margin-top:6px;line-height:1.5;border-top:1px dashed var(--line);padding-top:6px}
-.pinqa .pp{margin-top:6px;border-top:1px dashed var(--line);padding-top:6px;font-size:13px;line-height:1.5}
+.pinqa{display:flex;flex-direction:column;overflow:hidden}
+.pinqa .pqa{flex:1 1 auto;min-height:0;overflow:auto}   /* v2.84：問題・答えが長くても「あわせて覚える」は枠の下に必ず見える */
+.pinqa .pp{flex:0 0 auto;max-height:34%;overflow:auto;margin-top:6px;border-top:1px dashed var(--line);padding-top:6px;font-size:13px;line-height:1.5}
+.pinqa .pp.none{color:var(--sub);font-size:12px}
+#quiz.pinned #qText,#quiz.pinned #aText{display:none}
+#quiz.pinned #ansLbl::after{content:"（問題・答えは上に固定）";font-weight:400;font-size:11px;margin-left:4px}
 .pinqa .pp b{color:var(--accent)}
 .pinqa .pt{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12px;color:var(--sub);margin-bottom:4px}
 .pinbtn{font-size:12px;padding:2px 8px;margin-left:6px}
@@ -180,7 +185,7 @@ textarea.grow{resize:none;overflow:hidden}   /* v2.18：文字の量に合わせ
 .mhist{display:flex;gap:6px;margin-top:6px}.mhist button{padding:6px 12px;font-size:14px}.mhist button:disabled{opacity:.35}
 .memook{color:var(--ok);font-weight:600}
 .ans.tri{position:relative;border-style:dashed;border-width:2px}
-.ans.tri:after{content:'ここを2回タップで △';position:absolute;right:8px;bottom:-11px;font-size:11px;font-weight:700;background:var(--unsure);color:#fff;padding:2px 8px;border-radius:99px}
+.ans.tri:after{content:'△ = 2本指タップ（ここは2回タップでも）';position:absolute;right:8px;bottom:-11px;font-size:11px;font-weight:700;background:var(--unsure);color:#fff;padding:2px 8px;border-radius:99px}
 .swipehint{display:flex;justify-content:space-between;gap:6px;font-size:12px}.swipehint span{flex:1;text-align:center;padding:6px 4px;border-radius:8px;background:var(--card);border:1px solid var(--line)}
 .skipnote{font-size:11px;color:var(--sub);text-align:right;margin-top:2px}
 .reveal{width:100%;padding:16px;margin-top:16px;background:var(--reveal);color:var(--reveal-ink);font-size:17px;font-weight:700}
@@ -605,7 +610,7 @@ body.ls-on{padding-bottom:45vh}
     <div id="zrQ" class="zrhelp hidden"><label class="tmopt" style="margin:0 0 6px"><input type="checkbox" id="zrOnQ"><span>🔁 ずらし繰り返し<small>ここで変えると、次の問題から新しい並びで始めます（解き終えた分はそのまま）。</small></span></label><div class="seg" id="zrUnitSegQ"></div><label class="zrmiss hidden" id="zrMissQ"><input type="checkbox"> ×△のやり直し・練習でも使う<small>（「×と△をもう一度」「章内すべての×△」など。1回目も記録しない練習のまま）</small></label><div id="zrHelpQ"></div><div style="text-align:right;margin-top:6px"><button class="small" id="zrQClose" data-nobusy>閉じる</button></div></div>
     <div id="goalBar" class="goalbar hidden"></div>
     <div class="bar"><i id="barFill"></i></div>
-    <div id="pinBox" class="pinqa hidden"><div class="pt"><span id="pinT">📌</span><span class="pbs"><button class="small ghost" id="pinView" data-nobusy title="原文（試験の4択）と一問一答を切り替え">原文</button><button class="small ghost" id="pinOff" data-nobusy>固定を外す</button></span></div><div class="pq" id="pinQ"></div><div class="pa" id="pinA"></div><div class="pp hidden" id="pinP"></div></div>
+    <div id="pinBox" class="pinqa hidden"><div class="pt"><span id="pinT">📌</span><span class="pbs"><button class="small ghost" id="pinView" data-nobusy title="原文（試験の4択）と一問一答を切り替え">原文</button><button class="small ghost" id="pinOff" data-nobusy>固定を外す</button></span></div><div class="pqa" id="pinQA"><div class="pq" id="pinQ"></div><div class="pa" id="pinA"></div></div><div class="pp hidden" id="pinP"></div></div>
     <div class="card">
       <div class="meta"><span id="where"></span><span id="fmtTag" class="fmttag"></span><span id="streak"></span></div>
       <div class="gtog hidden" id="genRow"><button class="small ghost" id="genTog" data-nobusy>原文</button></div><div class="q" id="qText"></div><div class="gq hidden" id="genQ"></div>
@@ -637,7 +642,7 @@ body.ls-on{padding-bottom:45vh}
           <div class="sub">間違えた・あやふやなときの原因（任意）</div>
           <div class="chips" id="causeChips"><button class="chip" data-v="記憶違い">記憶違い</button><button class="chip" data-v="未学習">未学習</button><button class="chip" data-v="理解不足">理解不足</button><button class="chip" data-v="読み違い">読み違い</button><button class="chip" data-v="計算ミス">計算ミス</button></div>
         </div>
-        <div class="swipehint" id="swipeHint"><span style="color:var(--ng)">← 画面を左へ<br>大きくずらす ×</span><span style="color:var(--unsure)">答えの点線枠を<br>2回タップ △</span><span style="color:var(--ok)">画面を右へ →<br>大きくずらす ○</span></div>
+        <div class="swipehint" id="swipeHint"><span style="color:var(--ng)">← 画面を左へ<br>大きくずらす ×</span><span style="color:var(--unsure)">2本指で軽くタップ △<br><small>（答えの枠の2回タップも可）</small></span><span style="color:var(--ok)">画面を右へ →<br>大きくずらす ○</span></div>
         <div class="grades" id="grades">
           <button class="g-ng" data-r="ng">× 不正解<small id="hNg">連続正解→0</small></button>
           <button class="g-unsure" data-r="unsure">△ あやふや<small id="hUnsure">そのまま</small></button>
@@ -1550,31 +1555,46 @@ body.ls-on{padding-bottom:45vh}
 
   // ---------- スワイプで判定（答えを見たあと。右＝○、左＝×、答えの枠をダブルタップ＝△） ----------
   // v2.14：△の「上へはじく」は、答えを読みながら画面をスクロールしたときに誤って△になっていたのでやめた（縦の動きはすべてスクロールに使う）
+  try{ if (!localStorage.getItem('qa_pairFix84')){ localStorage.removeItem('qa_pair'); localStorage.setItem('qa_pairFix84','1'); } }catch(e){}   // v2.84：v2.79 の「出さない」が端末に残っていても一度だけ標準（出す）に戻す
   function pairOn(){ try{ return localStorage.getItem('qa_pair')!=='0'; }catch(e){ return true; } }   // v2.80：本人の訂正で「あわせて覚える」は標準で出す
   function swipeOn(){ try{ return localStorage.getItem('qa_swipe')!=='0'; }catch(e){ return true; } }
   (function(){
-    var card=document.querySelector('#quiz .card'), area=$('quiz'), x0=0,   // v2.76：判定の範囲を問題画面全体（上の固定の帯・固定枠も）に広げる。動かす見た目はカードだけ
-      dummy=0, y0=0, on=false, dx=0, dy=0, moved=false, lastTap=0, lastX=0, lastY=0;
-    var ok=function(t){ return !(t.closest('textarea,input,select,.chips,.mimgs,.gbox,a,.lbox,.starbtn,button')); };
-    var ready=function(){ return swipeOn() && S.view==='ask' && !$('ansBox').classList.contains('hidden'); };
-    area.addEventListener('touchstart',function(e){ moved=false; if (!ready() || e.touches.length!==1 || !ok(e.target)) { on=false; return; }
+    // v2.84：○×のスワイプを画面のどこからでも（上の帯・余白・ボタンや文字の上からも）。△は「2本指で軽くタップ」（どこでも）＋答えの枠の2回タップ
+    var card=document.querySelector('#quiz .card'), x0=0, y0=0, on=false, dx=0, dy=0, moved=false, lastTap=0, lastX=0, lastY=0, two=null;
+    var ok=function(t){ if (!t || !t.closest) return true; if (t.closest('input,select,.mimgs,.lbox,.hw,canvas,.sheet,.psheet,#lsBox')) return false;
+      var ed=t.closest('textarea,[contenteditable=true],[contenteditable=""]'); return !(ed && ed===document.activeElement); };   // 書いている途中の欄・画像の書き込み・開いた画面の上は除く
+    var ready=function(){ return swipeOn() && S.view==='ask' && !$('quiz').classList.contains('hidden') && !$('ansBox').classList.contains('hidden')
+      && $('lbox').classList.contains('hidden') && $('hw').classList.contains('hidden'); };
+    var showFx=function(m,col){ var fx=$('swipeFx'); fx.textContent=m; fx.style.color=col; fx.classList.add('show'); setTimeout(function(){ fx.classList.remove('show'); },350); };
+    var tri=function(){ showFx('△','var(--unsure)'); var bu=document.querySelector('#grades button[data-r=unsure]'); if (bu) bu.click(); };
+    var reset=function(){ card.classList.remove('drag'); card.classList.add('back'); card.style.transform=''; $('swipeFx').classList.remove('show'); };
+    document.addEventListener('touchstart',function(e){
+      if (e.touches.length===2 && ready() && ok(e.target)){   // 2本指：△の候補（指を動かしたら＝拡大縮小なら取りやめ）
+        two={t:Date.now(), p:[].map.call(e.touches,function(x){ return [x.clientX,x.clientY]; })}; if (on){ on=false; reset(); } return; }
+      if (e.touches.length>2){ two=null; on=false; reset(); return; }
+      if (e.touches.length!==1) return;
+      two=null; moved=false; if (!ready() || !ok(e.target)) { on=false; return; }
       on=true; x0=e.touches[0].clientX; y0=e.touches[0].clientY; dx=0; dy=0; card.classList.add('drag'); card.classList.remove('back'); },{passive:true});
-    area.addEventListener('touchmove',function(e){ if(!on) return; dx=e.touches[0].clientX-x0; dy=e.touches[0].clientY-y0; if (Math.abs(dx)>10||Math.abs(dy)>10) moved=true;
+    document.addEventListener('touchmove',function(e){
+      if (two){ for (var i=0;i<e.touches.length && i<2;i++){ var q=two.p[i]; if (q && (Math.abs(e.touches[i].clientX-q[0])>24 || Math.abs(e.touches[i].clientY-q[1])>24)){ two=null; break; } } return; }
+      if(!on) return; dx=e.touches[0].clientX-x0; dy=e.touches[0].clientY-y0; if (Math.abs(dx)>10||Math.abs(dy)>10) moved=true;
       var fx=$('swipeFx');
       if (Math.abs(dy)>Math.abs(dx)*1.2 && Math.abs(dx)<30){ on=false; dx=0; card.style.transform=''; fx.classList.remove('show'); return; }   // 縦の動きはスクロール（判定しない）
       card.style.transform='translateX('+dx*0.5+'px) rotate('+dx*0.02+'deg)';
       if (Math.abs(dx)>110){ fx.textContent=dx>0?'○':'×'; fx.style.color=dx>0?'var(--ok)':'var(--ng)'; fx.classList.add('show'); } else fx.classList.remove('show'); },{passive:true});
-    area.addEventListener('touchend',function(e){ card.classList.remove('drag'); card.classList.add('back'); card.style.transform=''; $('swipeFx').classList.remove('show');
+    document.addEventListener('touchend',function(e){
+      if (two){ if (e.touches.length===0){ var ok2=Date.now()-two.t<450 && ready(); two=null; if (ok2){ e.preventDefault(); on=false; reset(); lastTap=0; tri(); } } return; }
+      if (e.touches.length) return;
+      var wasOn=on; if (wasOn) reset();
       var t=e.changedTouches&&e.changedTouches[0];
-      if (!moved && t && ready() && e.target.closest('#ansBox .ans, #pinBox') && ok(e.target) && !String(window.getSelection()||'')){   // 答えの枠をダブルタップ → △
+      if (!moved && t && ready() && e.target.closest && e.target.closest('#ansBox .ans, #pinBox') && !e.target.closest('button,a') && ok(e.target) && !String(window.getSelection()||'')){   // 答えの枠をダブルタップ → △
         var now=Date.now();
-        if (now-lastTap<350 && Math.abs(t.clientX-lastX)<30 && Math.abs(t.clientY-lastY)<30){ lastTap=0; e.preventDefault();
-          var fx=$('swipeFx'); fx.textContent='△'; fx.style.color='var(--unsure)'; fx.classList.add('show'); setTimeout(function(){ fx.classList.remove('show'); },350);
-          var bu=document.querySelector('#grades button[data-r=unsure]'); if (bu) bu.click(); on=false; return; }
+        if (now-lastTap<350 && Math.abs(t.clientX-lastX)<30 && Math.abs(t.clientY-lastY)<30){ lastTap=0; e.preventDefault(); on=false; tri(); return; }
         lastTap=now; lastX=t.clientX; lastY=t.clientY; }
       if(!on) return; on=false;
       var r = Math.abs(dx)>140?(dx>0?'ok':'ng'):'';   // 長めに引っぱったときだけ判定
-      if (r){ var btn=document.querySelector('#grades button[data-r='+r+']'); if (btn) btn.click(); } });
+      if (r){ var btn=document.querySelector('#grades button[data-r='+r+']'); if (btn) btn.click(); } },{passive:false});
+    document.addEventListener('touchcancel',function(){ two=null; if (on){ on=false; reset(); } },{passive:true});
   })();
   $('memoBtn').onclick=function(){ var c=cur(); if(!c) return; if($('memo').value===c._memo0){ toast('メモは変わっていません'); return; }
     var m=$('memo').value; c._memo0=m; $('memoNote').textContent='保存中…'; send({type:'memo',card:c,memo:m}).then(function(r){ if(!r){ memoNoteReset(); return; } toast('メモを保存しました'+(r.weakToo?'（弱点リストにも反映）':'')); if (cur()===c && $('memo').value===m){ $('memoNote').textContent='✓ 保存しました'+(r.weakToo?'（弱点リストにも反映）':''); $('memoNote').classList.add('memook'); } }); };
@@ -3066,6 +3086,7 @@ body.ls-on{padding-bottom:45vh}
   $('genTog').onclick=function(){ genFlip(); if (genView() && !GEN && GEN_ERR && !GEN_P) genRetry(); genApply(); pinUpd(); };
   function pinUpd(){ try{ mimgApply(); }catch(e){} var c=cur(), shown=c && !c.missing && !$('quiz').classList.contains('hidden') && !$('ansBox').classList.contains('hidden'), on=shown && pinWant();
     $('pinBox').classList.toggle('hidden',!on); $('pinOn').classList.toggle('hidden', !shown || on);
+    $('quiz').classList.toggle('pinned',!!on);   // v2.84：上に固定している間は、下のカードの問題文・答えの文を出さない（本人の希望。同じ文が2回出るため）
     if (on){ var gv=genView(); $('pinView').textContent=gv?'QA':'原文'; $('pinA').classList.remove('hidden');
       var I=gv?genInfo(c):null;
       if (I&&I.g){ $('pinQ').dataset.h=''; $('pinQ').innerHTML='<span class="muted" style="font-weight:400">'+esc(I.g.y+' 学科'+I.g.s+' No.'+I.g.n)+'</span>　Q. '+(I.all?esc(String(I.x.s||''))+'（4肢から選ぶ）':I.ot?esc(I.g.o+'. '+I.ot):'肢'+I.g.o+'（紙面を見てください）');
@@ -3073,12 +3094,16 @@ body.ls-on{padding-bottom:45vh}
       else if (gv){ var ph=genMsgHtml(I,'pinRe')+'Q. '+esc(String(c.q||'')); if ($('pinQ').dataset.h!==ph){ $('pinQ').innerHTML=ph; $('pinQ').dataset.h=ph; var pr=$('pinRe'); if(pr) pr.onclick=genRetry; } $('pinA').textContent='A. '+String(c.a||''); }
       else { $('pinQ').dataset.h=''; $('pinQ').textContent='Q. '+String(c.q||''); $('pinA').textContent='A. '+String(c.a||''); }   // v2.31：何問目（◯ / ◯）と章・出典も見出しの行に
       var pr=String(c.pair||'').split(/\s*｜\s*/).filter(Boolean), pon=pr.length && pairOn();   // v2.83：あわせて覚えるも問題・答えの下に固定
-      $('pinP').classList.toggle('hidden',!pon); $('pinP').innerHTML=pon?'<b>あわせて覚える</b><br>'+pr.map(function(x){ return '・'+esc(x); }).join('<br>'):'';
+      $('pinP').classList.toggle('none',!pr.length);   // v2.84：無い問題は「まだ無い」と出す（消えたのか無いのか分かるように）
+      $('pinP').classList.toggle('hidden',!pairOn()); $('pinP').innerHTML=pon?'<b>あわせて覚える</b><br>'+pr.map(function(x){ return '・'+esc(x); }).join('<br>'):'あわせて覚える：この問題にはまだありません';
       $('pinT').innerHTML='📌 <b style="color:var(--ink)">'+esc($('progress').textContent)+'</b>　'+esc($('where').textContent); }
-    var h=document.querySelector('header'); if (h) document.documentElement.style.setProperty('--hdr',h.offsetHeight+'px'); }
+    var h=document.querySelector('header'); if (h) document.documentElement.style.setProperty('--hdr',h.offsetHeight+'px'); barH(); }
+  function barH(){ var m=0; ['tmBar','zrTm'].forEach(function(id){ var e=$(id); if (e && !e.classList.contains('hidden') && e.offsetHeight) m=Math.max(m,e.offsetHeight+8); });   // v2.84：タイマー・ずらしの帯の下に固定枠を置く（帯に隠れないように）
+    document.documentElement.style.setProperty('--barh',m+'px'); }
+  try{ var barRo=new ResizeObserver(barH); barRo.observe($('tmBar')); barRo.observe($('zrTm')); }catch(e){}
   $('pinOff').onclick=function(){ try{ localStorage.setItem('qa_pin','0'); }catch(e){} pinUpd(); };
   $('pinOn').onclick=function(){ try{ localStorage.setItem('qa_pin','1'); }catch(e){} pinUpd(); };
-  $('pinView').onclick=function(){ genFlip(); if (genView() && !GEN && GEN_ERR && !GEN_P) genRetry(); $('pinBox').scrollTop=0; genApply(); pinUpd(); };
+  $('pinView').onclick=function(){ genFlip(); if (genView() && !GEN && GEN_ERR && !GEN_P) genRetry(); $('pinQA').scrollTop=0; genApply(); pinUpd(); };
   try{ var pinMo=new MutationObserver(function(){ pinUpd(); }); pinMo.observe($('ansBox'),{attributes:true,attributeFilter:['class']}); pinMo.observe($('aText'),{childList:true,characterData:true,subtree:true}); pinMo.observe($('quiz'),{attributes:true,attributeFilter:['class']}); pinMo.observe($('qText'),{childList:true,characterData:true,subtree:true}); pinMo.observe($('progress'),{childList:true,characterData:true,subtree:true}); }catch(e){}
   window.addEventListener('resize',pinUpd);
   // v2.41：略語の注記（※）も出す。v2.40：一文一答（手書き用リスト）の左・右・イメージの種を、答えの枠に出す。データは GitHub の ichimon.json（シートは使わない）
@@ -3093,7 +3118,7 @@ body.ls-on{padding-bottom:45vh}
       box.innerHTML='<div class="h">✍ 一文一答</div><div class="lr"><b>'+esc(x[0])+'</b> → <b>'+esc(x[1])+'</b></div>'+(x[4]?'<div class="sd">'+esc(x[4])+'</div>':'')+
         (x[5]?'<div class="sd">補：'+esc(x[5])+'</div>':'')+(x[2]?'<div class="sd">🖼 '+esc(x[2])+'</div>':'')+(x[3]?'<div class="wn">⚠ '+esc(x[3])+'</div>':'')+(x[6]||[]).map(function(p){ return '<div class="lr" style="margin-top:6px">＋ <b>'+esc(p[0])+'</b> → <b>'+esc(p[1])+'</b></div>'+(p[2]?'<div class="sd">補：'+esc(p[2])+'</div>':''); }).join('');
       box.classList.remove('hidden'); }); }
-  var APP_VER='2.83';
+  var APP_VER='2.84';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
