@@ -470,7 +470,19 @@ body.ls-on{padding-bottom:45vh}
 .gmbar .gmside{text-align:center;min-width:0} .gmbar .gmvs{font-weight:800;color:#ffd166;opacity:.7;padding-bottom:40px}
 .gmbar .gmpet,.gmbar .gmmon{width:118px;height:118px;object-fit:contain;display:block;margin:0 auto;transition:transform .2s}
 .gmbar .gmpet.st1{width:96px;height:96px} .gmbar .gmpet.st3{width:132px;height:132px} .gmbar img{pointer-events:none}
-.gmbar .gmmon.bossmon{width:134px;height:134px;filter:drop-shadow(0 0 8px #e0a526)}
+.gmbar .gmmon.bossmon{width:150px;height:150px;filter:drop-shadow(0 0 6px #ff3b3b) drop-shadow(0 0 14px #b0179b) saturate(1.25) contrast(1.08)}
+.gmbar.boss{background:radial-gradient(ellipse at 75% 70%,#7a0f2e 0%,#3a0a24 55%,#1a0612 100%);box-shadow:0 0 0 3px #e0a526 inset,0 0 18px rgba(224,165,38,.45)}
+.gmbar.boss .gmar{color:#ffd166;letter-spacing:.04em}
+.gmbar .gmbw{position:relative;display:inline-block} .gmbar .gmbw:before{content:'';position:absolute;left:50%;bottom:4px;width:150px;height:40px;margin-left:-75px;border-radius:50%;background:radial-gradient(ellipse,rgba(255,59,59,.55),rgba(176,23,155,0) 70%)}
+.gmbar .gmcrown{position:absolute;left:50%;top:-14px;transform:translateX(-50%) rotate(-8deg);font-size:28px;filter:drop-shadow(0 2px 2px #000);z-index:2}
+.gmbar .gmbtag{display:inline-block;background:#e5484d;color:#fff;font-weight:900;font-size:11px;border-radius:4px;padding:0 6px;margin-right:4px;letter-spacing:.08em}
+.gmbar.boss .gmhp{height:14px;border:1px solid #e0a526} .gmbar.boss .gmhp i#gmHpI{background:linear-gradient(90deg,#b0179b,#e5484d,#ffd166)}
+.gmbar.boss .gmnm.bn{color:#ffd166;font-size:14px}
+.gmbossin{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(20,0,10,.88);color:#fff;animation:gmbin .25s}
+.gmbossin .t{font-size:40px;font-weight:900;color:#ff4d4d;letter-spacing:.12em;text-shadow:0 0 12px #ff0040,0 2px 0 #000;animation:gmbz .5s 2}
+.gmbossin img{width:240px;height:240px;object-fit:contain;filter:drop-shadow(0 0 18px #ff3b3b) drop-shadow(0 0 30px #b0179b) saturate(1.3);animation:gmbig .6s ease-out}
+.gmbossin .n{font-size:22px;font-weight:800;color:#ffd166;margin-top:4px} .gmbossin .s{font-size:13px;opacity:.85;margin-top:6px;text-align:center;line-height:1.6}
+@keyframes gmbin{from{opacity:0}to{opacity:1}} @keyframes gmbz{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}} @keyframes gmbig{from{transform:scale(.3) translateY(40px);opacity:0}to{transform:none;opacity:1}}
 .gmbar .gmpet.lunge{transform:translateX(38px) scale(1.08)} .gmbar .gmmon.hit{animation:gmhit .35s;filter:brightness(1.8)}
 .gmbar .gmmon.counter{transform:translateX(-34px) scale(1.06)} .gmbar .gmpet.hit{animation:gmhit .35s}
 .gmbar .gmmon.caught{animation:gmjoy .5s}
@@ -3193,7 +3205,7 @@ body.ls-on{padding-bottom:45vh}
       box.innerHTML='<div class="h">✍ 一文一答</div><div class="lr"><b>'+esc(x[0])+'</b> → <b>'+esc(x[1])+'</b></div>'+(x[4]?'<div class="sd">'+esc(x[4])+'</div>':'')+
         (x[5]?'<div class="sd">補：'+esc(x[5])+'</div>':'')+(x[2]?'<div class="sd">🖼 '+esc(x[2])+'</div>':'')+(x[3]?'<div class="wn">⚠ '+esc(x[3])+'</div>':'')+(x[6]||[]).map(function(p){ return '<div class="lr" style="margin-top:6px">＋ <b>'+esc(p[0])+'</b> → <b>'+esc(p[1])+'</b></div>'+(p[2]?'<div class="sd">補：'+esc(p[2])+'</div>':''); }).join('');
       box.classList.remove('hidden'); }); }
-  var APP_VER='2.94';
+  var APP_VER='2.95';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
@@ -3288,7 +3300,7 @@ body.ls-on{padding-bottom:45vh}
     if (lv1>lv0) setTimeout(function(){ gmSnd('lv'); toast('⚔ レベルアップ！ Lv.'+lv1); }, 700);
     if (st1>st0) setTimeout(function(){ gmEvolve(st1); }, 900);
     else if (b1>b0 && b1%10===0) setTimeout(function(){ toast('🧱 建物が '+b1+'ブロックになった（'+Math.floor(b1/GM_FLOOR)+'階ぶん）'); }, 900);
-    if (msg && msg.bossCome){ setTimeout(function(){ gmSnd('bossin'); toast('👑 ボス「'+g.enemy.name+'」が現れた！ ボス戦は原文形式で出ます'); gmUI(); }, 1300); gmGenOn(); }
+    if (msg && msg.bossCome){ setTimeout(function(){ gmSnd('bossin'); gmBossIn(g.enemy); gmUI(); }, 1300); gmGenOn(); }
     if (msg && msg.boss) setTimeout(function(){ gmFloorClear(msg.name, beaten); }, 1300);
   }
   window.gmHit=gmHit;
@@ -3312,6 +3324,11 @@ body.ls-on{padding-bottom:45vh}
     gm3Seq().then(function(M){ return M.pet(GM3.el, url, {face:0.35}); }).then(function(st){ if (GM3.key!==url){ st.dispose(); return; } GM3.st=st; })
       .catch(function(){ GM3.key=''; if (GM3.el) GM3.el.remove(); var i=$('gmPetI'); if (i) i.style.display=''; }); }
   function gm3Play(a){ try{ if (GM3.st && GM3.st.play && GM3.el && GM3.el.isConnected) GM3.st.play(a); }catch(e){} }
+  // ボス登場：画面いっぱいの演出（約2.5秒、タップで閉じる）。タイマー周回は止めない
+  function gmBossIn(e){ if (!e) return; var d=document.createElement('div'); d.className='gmbossin'; d.id='gmBossIn';
+    d.innerHTML='<div class="t">⚠ BOSS 出現</div><img src="'+gmMonSrc(e.mon,'wild_attack')+'" alt=""><div class="n">👑 '+esc(e.name)+'</div><div class="s">HP '+e.max+'・ダメージ1.5倍・原文形式で出題<br><small>タップで閉じる</small></div>';
+    d.onclick=function(){ d.remove(); }; document.body.appendChild(d); try{ $('gmBar').classList.add('shake'); setTimeout(function(){ $('gmBar').classList.remove('shake'); },400); }catch(x){}
+    setTimeout(function(){ if (d.parentNode) d.remove(); }, 2600); }
   function gmUI(){ var bar=$('gmBar'); if (!bar) return; var on=gmOn() && !$('quiz').classList.contains('hidden');
     bar.classList.toggle('hidden', !on); if (!on) return; if (GMA.lock>Date.now()) return;   // 動きの途中は描き直さない
     var g=gmGet(), c=cur(), ar=gmArea(c), e=g.enemy;
@@ -3320,13 +3337,13 @@ body.ls-on{padding-bottom:45vh}
     var L=gmLv(g.exp), rv=Object.keys(g.revive).length, st=gmStage(g.pts), nx=GM_EVO[st]||null, pct=Math.round(e.hp/e.max*100);
     var pn=GM_PET[gmPetKind(g)], sleepy=g.sleepy && g.sleepy.v>=4;
     bar.classList.toggle('boss', !!e.boss);
-    bar.innerHTML='<div class="gmtop"><span class="gmar">'+(e.boss?'👑 ボス戦（原文形式）':ar[2]+' '+esc(e.area||ar[1]||'ダンジョン')+'　ボスまで'+(GM_ROOMS-(g.rooms||0))+'体')+'</span>'+
+    bar.innerHTML='<div class="gmtop"><span class="gmar">'+(e.boss?'<span class="gmbtag">BOSS</span>👑 ボス戦（原文形式・ダメージ1.5倍）':ar[2]+' '+esc(e.area||ar[1]||'ダンジョン')+'　ボスまで'+(GM_ROOMS-(g.rooms||0))+'体')+'</span>'+
       '<button id="gmZz" class="gmb" data-nobusy title="眠気をえらぶ">😪</button><button id="gmFire" class="gmb" data-nobusy title="焚き火（歩いて思い出す）">🔥</button><button id="gmTown" class="gmb" data-nobusy title="なかまと建物">🏗</button><button id="gmInfo" class="gmb" data-nobusy title="説明">？</button></div>'+
       '<div class="gmfield">'+
         '<div class="gmside"><img id="gmPetI" class="gmpet st'+st+'" src="'+gmPetSrc(g, sleepy?'sleep':'idle')+'" alt=""><div class="gmnm">'+esc(pn[st])+'<small> Lv.'+L.lv+'</small></div>'+
           '<div class="gmhp gmxp"><i style="width:'+(nx?Math.min(100,Math.round((g.pts-GM_EVO[st-1])/(nx-GM_EVO[st-1])*100)):100)+'%"></i></div><div class="gmsm">'+(nx?'しんかまで '+(Math.round((nx-g.pts)*10)/10)+'pt':'最終進化')+'</div></div>'+
         '<div class="gmvs">VS</div>'+
-        '<div class="gmside"><img id="gmMonI" class="gmmon'+(e.boss?' bossmon':'')+'" src="'+gmMonSrc(e.mon,'wild_idle')+'" alt=""><div class="gmnm">'+esc(e.name)+'</div>'+
+        '<div class="gmside">'+(e.boss?'<span class="gmbw"><span class="gmcrown">👑</span>':'')+'<img id="gmMonI" class="gmmon'+(e.boss?' bossmon':'')+'" src="'+gmMonSrc(e.mon,e.boss?'wild_attack':'wild_idle')+'" alt="">'+(e.boss?'</span>':'')+'<div class="gmnm'+(e.boss?' bn':'')+'">'+esc(e.name)+'</div>'+
           '<div class="gmhp"><i id="gmHpI" style="width:'+pct+'%"></i></div><div class="gmsm">HP '+e.hp+' / '+e.max+'</div></div>'+
       '</div>'+
       '<div class="gmst">今日 '+(g.todayPts||0)+'pt・'+(g.todayKills||0)+'体・復活待ち '+rv+'体・今週 '+gmWeek(g)+'/5日'+(g.sleepy?'・眠気 '+g.sleepy.v:'')+'</div><div id="gmFx" class="gmfx"></div>';
