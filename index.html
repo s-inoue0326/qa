@@ -484,6 +484,8 @@ body.ls-on{padding-bottom:45vh}
 .gmsheet .gmtown{display:flex;gap:10px;align-items:center} .gmsheet .gmtown img{width:110px;height:110px} .gmsheet .gmtown button{width:auto;margin-top:6px}
 .gmsheet .gmcols{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:8px 0} .gmsheet .gmcol{text-align:center;font-size:11px} .gmsheet .gmcol img{width:100%;max-width:80px} .gmsheet .gmcol b{display:block} .gmsheet .gmcol.no img{filter:brightness(0) opacity(.25)}
 .gmpetimg{object-fit:contain;vertical-align:middle}
+.gmbar .gm3pet{width:132px;height:132px;margin:0 auto;pointer-events:none} .gm3pet canvas,.gm3town canvas{display:block}
+.gm3town{width:100%;max-width:460px;height:340px;margin:6px auto;border-radius:12px;background:linear-gradient(#bfe3ff,#eaf6ff);touch-action:none} .gm3sw{display:block;text-align:center;font-size:13px;margin:4px 0}
 </style>
 </head>
 <body>
@@ -3190,7 +3192,7 @@ body.ls-on{padding-bottom:45vh}
       box.innerHTML='<div class="h">✍ 一文一答</div><div class="lr"><b>'+esc(x[0])+'</b> → <b>'+esc(x[1])+'</b></div>'+(x[4]?'<div class="sd">'+esc(x[4])+'</div>':'')+
         (x[5]?'<div class="sd">補：'+esc(x[5])+'</div>':'')+(x[2]?'<div class="sd">🖼 '+esc(x[2])+'</div>':'')+(x[3]?'<div class="wn">⚠ '+esc(x[3])+'</div>':'')+(x[6]||[]).map(function(p){ return '<div class="lr" style="margin-top:6px">＋ <b>'+esc(p[0])+'</b> → <b>'+esc(p[1])+'</b></div>'+(p[2]?'<div class="sd">補：'+esc(p[2])+'</div>':''); }).join('');
       box.classList.remove('hidden'); }); }
-  var APP_VER='2.92';
+  var APP_VER='2.93';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
@@ -3292,6 +3294,23 @@ body.ls-on{padding-bottom:45vh}
   function gmGenOn(){ try{ genLoad().then(function(){ genApply(cur()); pinUpd(); }); genApply(cur()); pinUpd(); }catch(e){} }
   // ---------- バトル画面 ----------
   var GMA={t:null, lock:0};
+  // ---------- 3D表示（v2.93、three.js）：Tripoで作ったキャラ（GLB）と建物ブロックを3Dで。読めない端末は今までの絵のまま ----------
+  var GM_GLB={'phoenix_3':'pet_phoenix_3.glb'};   // 3Dモデルがある姿（増やすときはここに足す）
+  var GM3={p:null, st:null, key:'', el:null};
+  function gm3On(){ try{ return localStorage.getItem('qa_gm3d')!=='0'; }catch(e){ return true; } }
+  function gm3Seq(){ if (GM3.p) return GM3.p;
+    function one(f){ return new Promise(function(ok,ng){ var sc=document.createElement('script'); sc.src=gmBase()+f+'?v='+APP_VER; sc.onload=ok; sc.onerror=ng; document.head.appendChild(sc); }); }
+    GM3.p=one('gm3d_lib.js').then(function(){ return one('gm3d.js'); }).then(function(){ if (!window.GM3D) throw 'nolib'; return window.GM3D; }).catch(function(e){ GM3.p=null; throw e; });
+    return GM3.p; }
+  function gm3Glb(g, st){ var f=GM_GLB[gmPetKind(g)+'_'+(st||gmStage(g.pts))]; return f?gmBase()+f:null; }
+  function gm3Pet(){ var g=gmGet(), url=gm3On()?gm3Glb(g):null, img=$('gmPetI'); if (!img) return;
+    if (!url){ if (GM3.st){ GM3.st.dispose(); GM3.st=null; GM3.key=''; } return; }
+    if (!GM3.el){ GM3.el=document.createElement('div'); GM3.el.className='gm3pet'; }
+    img.style.display='none'; img.parentNode.insertBefore(GM3.el, img);
+    if (GM3.key===url) return; GM3.key=url; if (GM3.st){ GM3.st.dispose(); GM3.st=null; }
+    gm3Seq().then(function(M){ return M.pet(GM3.el, url, {face:0.35}); }).then(function(st){ if (GM3.key!==url){ st.dispose(); return; } GM3.st=st; })
+      .catch(function(){ GM3.key=''; if (GM3.el) GM3.el.remove(); var i=$('gmPetI'); if (i) i.style.display=''; }); }
+  function gm3Play(a){ try{ if (GM3.st && GM3.st.play && GM3.el && GM3.el.isConnected) GM3.st.play(a); }catch(e){} }
   function gmUI(){ var bar=$('gmBar'); if (!bar) return; var on=gmOn() && !$('quiz').classList.contains('hidden');
     bar.classList.toggle('hidden', !on); if (!on) return; if (GMA.lock>Date.now()) return;   // 動きの途中は描き直さない
     var g=gmGet(), c=cur(), ar=gmArea(c), e=g.enemy;
@@ -3310,19 +3329,19 @@ body.ls-on{padding-bottom:45vh}
           '<div class="gmhp"><i id="gmHpI" style="width:'+pct+'%"></i></div><div class="gmsm">HP '+e.hp+' / '+e.max+'</div></div>'+
       '</div>'+
       '<div class="gmst">今日 '+(g.todayPts||0)+'pt・'+(g.todayKills||0)+'体・復活待ち '+rv+'体・今週 '+gmWeek(g)+'/5日'+(g.sleepy?'・眠気 '+g.sleepy.v:'')+'</div><div id="gmFx" class="gmfx"></div>';
-    $('gmZz').onclick=function(){ gmSleepy(); }; $('gmFire').onclick=function(){ gmFire(); }; $('gmTown').onclick=function(){ gmTown(); }; $('gmInfo').onclick=gmHelp; }
+    $('gmZz').onclick=function(){ gmSleepy(); }; $('gmFire').onclick=function(){ gmFire(); }; $('gmTown').onclick=function(){ gmTown(); }; $('gmInfo').onclick=gmHelp; try{ gm3Pet(); }catch(e){} }
   // 答えたあとの動き（約1秒）：○＝キャラが攻撃→敵がのけぞる、△＝弱い攻撃、×＝敵の反撃、撃破＝敵がにっこり（なかまに）
   function gmAnim(judge, dmg, x, beaten, msg){ var bar=$('gmBar'); gmUI(); if (!bar || bar.classList.contains('hidden')) return;
     var g=gmGet(), pi=$('gmPetI'), mi=$('gmMonI'), fx=$('gmFx'); if (!pi || !mi) return;
     if (beaten){ mi.src=gmMonSrc(beaten.mon,'wild_idle'); $('gmHpI').style.width=Math.min(100,Math.round((dmg)/beaten.max*100))+'%'; }
     GMA.lock=Date.now()+1300; clearTimeout(GMA.t);
     fx.textContent=(dmg>0?'−'+dmg+'　':'')+x.why+(x.pt?'　+'+x.pt+'pt':''); fx.className='gmfx show'+(dmg>0?'':' miss');
-    if (judge==='○' || judge==='△'){ pi.src=gmPetSrc(g,'attack'); pi.classList.add('lunge'); gmSnd(judge==='○'?'hit':'weak');
+    if (judge==='○' || judge==='△'){ pi.src=gmPetSrc(g,'attack'); pi.classList.add('lunge'); gm3Play('attack'); gmSnd(judge==='○'?'hit':'weak');
       setTimeout(function(){ mi.classList.add('hit'); if (beaten) $('gmHpI').style.width='0%'; }, 220);
       setTimeout(function(){ pi.classList.remove('lunge'); mi.classList.remove('hit');
-        if (beaten){ mi.src=gmMonSrc(beaten.mon,'smile_joy'); mi.classList.add('caught'); pi.src=gmPetSrc(g,'joy'); gmSnd(beaten.boss?'boss':'kill');
+        if (beaten){ mi.src=gmMonSrc(beaten.mon,'smile_joy'); mi.classList.add('caught'); pi.src=gmPetSrc(g,'joy'); gm3Play('joy'); gmSnd(beaten.boss?'boss':'kill');
           fx.textContent=beaten.name+' がなかまになった！'; fx.className='gmfx show'; } }, 650); }
-    else { mi.src=gmMonSrc((beaten||g.enemy).mon,'wild_attack'); mi.classList.add('counter'); gmSnd('miss'); setTimeout(function(){ pi.classList.add('hit'); }, 200);
+    else { mi.src=gmMonSrc((beaten||g.enemy).mon,'wild_attack'); mi.classList.add('counter'); gmSnd('miss'); setTimeout(function(){ pi.classList.add('hit'); gm3Play('hit'); }, 200);
       setTimeout(function(){ mi.classList.remove('counter'); pi.classList.remove('hit'); }, 650); }
     GMA.t=setTimeout(function(){ GMA.lock=0; fx.className='gmfx'; gmUI(); }, beaten?1300:1000); }
   function gmEvolve(st){ var g=gmGet(), pn=GM_PET[gmPetKind(g)]; gmSnd('lv');
@@ -3331,7 +3350,7 @@ body.ls-on{padding-bottom:45vh}
     $('gmOk').onclick=gmClose; }
   function gmSheet(html){ if (window.TM && TM.act && TM.phase && TM.phase!=='brk' && !TM.paused){ try{ tmStop('⚔ バトルの画面を開いています'); }catch(e){} }   // タイマー周回は止めて待つ（▶で再開）
     var s=$('gmSheet'); s.innerHTML='<div class="gmin">'+html+'</div>'; s.classList.remove('hidden'); return s; }
-  function gmClose(){ $('gmSheet').classList.add('hidden'); clearInterval(GMT.iv); GMT.iv=null; }
+  function gmClose(){ if (GM3.town){ GM3.town.dispose(); GM3.town=null; } $('gmSheet').classList.add('hidden'); clearInterval(GMT.iv); GMT.iv=null; }
   var GMT={iv:null};
   function gmPick(after){ var g=gmGet();
     gmSheet('<div class="h2">いっしょに育てる仲間をえらぶ</div><div class="gmpick">'+['phoenix','unicorn'].map(function(k){ return '<button class="second" data-pet="'+k+'" data-nobusy><img src="'+gmBase()+'pet_'+k+'_1_idle.webp" alt=""><b>'+GM_PET[k][0]+'</b><small>'+GM_PET[k][1]+' → '+GM_PET[k][2]+' → '+GM_PET[k][3]+'</small></button>'; }).join('')+'</div>'+
@@ -3377,12 +3396,19 @@ body.ls-on{padding-bottom:45vh}
     var cs=GM_MON.map(function(m){ var k=g.caught[m[0]]||0; return '<div class="gmcol'+(k?'':' no')+'"><img src="'+gmMonSrc(m[0],k?'smile_idle':'wild_idle')+'" alt=""><b>'+(k?m[1]:'？？？')+'</b><small>'+(k?'×'+k:'まだ')+'</small></div>'; }).join('');
     gmSheet('<div class="h2">🏗 なかまと自分の建物</div>'+
       '<div class="gmtown"><img src="'+gmPetSrc(g,'joy')+'" alt=""><div><b>'+esc(pn[st])+'</b>（'+esc(pn[0])+'）<br>'+g.pts+'pt'+(GM_EVO[st]?'・しんかまで '+(Math.round((GM_EVO[st]-g.pts)*10)/10)+'pt':'・最終進化')+'<br><button class="small" id="gmChg" data-nobusy>仲間を変える</button></div></div>'+
-      '<canvas id="gmCv" width="600" height="440" style="width:100%;max-width:420px;display:block;margin:6px auto"></canvas>'+
+      '<div id="gm3T" class="gm3town hidden"></div><canvas id="gmCv" width="600" height="440" style="width:100%;max-width:420px;display:block;margin:6px auto"></canvas>'+
+      '<label class="gm3sw"><input type="checkbox" id="gm3On"'+(gm3On()?' checked':'')+'> 3Dで見る（指で回せる・新しいブロックは上から落ちてくる）</label>'+
       '<div class="muted" style="text-align:center">'+n+'ブロック・'+fl+'階ぶん（あと'+rest+'ブロックで次の階）。2ptで1ブロック。</div>'+
       '<div class="gmcols">'+cs+'</div>'+
       '<div class="btns"><button class="second" id="gmStl" data-nobusy>🖨 建物を3Dプリント用データ（STL）で保存</button><button class="primary" id="gmOk" data-nobusy>閉じる</button></div>'+
       '<div class="muted" style="font-size:12px">STLは3Dプリンターのソフト（Bambu Studio・Cura など）でそのまま開けます。1ブロック＝5mm。</div>');
-    gmDraw($('gmCv'), n); $('gmOk').onclick=gmClose; $('gmChg').onclick=function(){ gmPick(gmTown); }; $('gmStl').onclick=function(){ gmStl(n); }; }
+    gmDraw($('gmCv'), n); gm3Town(g, n); $('gmOk').onclick=gmClose;
+    $('gm3On').onchange=function(){ try{ localStorage.setItem('qa_gm3d', this.checked?'1':'0'); }catch(e){} GM3.key=''; gmClose(); gmTown(); gmUI(); }; $('gmChg').onclick=function(){ gmPick(gmTown); }; $('gmStl').onclick=function(){ gmStl(n); }; }
+  function gm3Town(g, n){ if (!gm3On()) return; var box=$('gm3T'), prev=Math.min(n, g.seenBlk==null?Math.max(0,n-6):g.seenBlk);
+    box.classList.remove('hidden'); $('gmCv').style.display='none';
+    gm3Seq().then(function(M){ if (!box.isConnected) throw 'gone'; return M.town(box, {W:GM_W, D:GM_D, vox:gmVox(n), prev:prev, petGlb:gm3Glb(g)}); })
+      .then(function(st){ if (!box.isConnected){ st.dispose(); return; } GM3.town=st; var g2=gmGet(); g2.seenBlk=n; gmPut(g2); })
+      .catch(function(){ box.classList.add('hidden'); var c=$('gmCv'); if (c) c.style.display='block'; }); }
   // 3Dプリント用：見えている面だけを三角形にした STL（バイナリ）。台座（8×6×1）＋積んだブロック。1ブロック＝5mm
   function gmStl(n){ var v=gmVox(n), set={}, tri=[], U=5;
     for (var gx=-1; gx<GM_W+1; gx++) for (var gy=-1; gy<GM_D+1; gy++) v.push([gx,gy,-1]);
