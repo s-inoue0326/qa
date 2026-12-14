@@ -1935,7 +1935,7 @@ body.ls-on{padding-bottom:45vh}
     var z=S.local && S.local.zr, cur, w, last=-1;
     if (z){ var c=S.cards[S.pos]; if (!c || c._zrB==null) return ''; cur=c._zrB; w=z.bs[0]; if (z.fin) last=z.bs[z.bs.length-1]; }
     else { if (!zrOk() || ZR.sid!==zrSid() || S.pos<ZR.base) return ''; cur=zrBlock(S.pos); }
-    var num=function(x){ return x+1; };
+    var num=function(x){ return (ZR.base||0)+x+1; };   // v2.78：マスは問題番号（「100 / 117」の100）
     if (zrUnit()==='slide4'){
       if (!z) w=Math.max(0,cur-3);
       var pass=w-Math.max(0,cur-3)+1, rows='';
@@ -1948,7 +1948,7 @@ body.ls-on{padding-bottom:45vh}
           var isNew=(r===0) || (x===r+3);   // その窓で初めて出る肢（1回目）
           tr+='<td class="'+st+(isNew&&st!=='done'?' new':'')+'">'+num(x)+'</td>'; }
         rows+=tr+'</tr>'; }
-      return '<div class="hd">🔁 いま：'+num(cur)+'番目の肢（'+pass+'回目'+(pass===1?'・記録する':'・記録しない')+'）　窓'+(w+1)+'</div><table>'+rows+'</table>'+
+      return '<div class="hd">🔁 いま：'+num(cur)+'問目（'+pass+'回目'+(pass===1?'・記録する':'・記録しない')+'）　窓'+(w+1)+'</div><table>'+rows+'</table>'+
         '<div class="muted" style="text-align:center">青＝いま解いている肢／灰色＝解いた肢／点線＝初めて出る肢</div>'; }
     var chips=[], seq=z?z.bs.slice():[cur];   // ほかの並び：A・B・C のかたまり
     seq.forEach(function(b){ chips.push('<td class="'+(b===cur?'now':(b<cur?'done':''))+'">'+zrLet(b)+'</td>'); });
@@ -3041,7 +3041,7 @@ body.ls-on{padding-bottom:45vh}
       box.innerHTML='<div class="h">✍ 一文一答</div><div class="lr"><b>'+esc(x[0])+'</b> → <b>'+esc(x[1])+'</b></div>'+(x[4]?'<div class="sd">'+esc(x[4])+'</div>':'')+
         (x[5]?'<div class="sd">補：'+esc(x[5])+'</div>':'')+(x[2]?'<div class="sd">🖼 '+esc(x[2])+'</div>':'')+(x[3]?'<div class="wn">⚠ '+esc(x[3])+'</div>':'')+(x[6]||[]).map(function(p){ return '<div class="lr" style="margin-top:6px">＋ <b>'+esc(p[0])+'</b> → <b>'+esc(p[1])+'</b></div>'+(p[2]?'<div class="sd">補：'+esc(p[2])+'</div>':''); }).join('');
       box.classList.remove('hidden'); }); }
-  var APP_VER='2.77';
+  var APP_VER='2.78';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
