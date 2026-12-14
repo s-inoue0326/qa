@@ -1545,19 +1545,20 @@ body.ls-on{padding-bottom:45vh}
   // v2.14：△の「上へはじく」は、答えを読みながら画面をスクロールしたときに誤って△になっていたのでやめた（縦の動きはすべてスクロールに使う）
   function swipeOn(){ try{ return localStorage.getItem('qa_swipe')!=='0'; }catch(e){ return true; } }
   (function(){
-    var card=document.querySelector('#quiz .card'), x0=0, y0=0, on=false, dx=0, dy=0, moved=false, lastTap=0, lastX=0, lastY=0;
+    var card=document.querySelector('#quiz .card'), area=$('quiz'), x0=0,   // v2.76：判定の範囲を問題画面全体（上の固定の帯・固定枠も）に広げる。動かす見た目はカードだけ
+      dummy=0, y0=0, on=false, dx=0, dy=0, moved=false, lastTap=0, lastX=0, lastY=0;
     var ok=function(t){ return !(t.closest('textarea,input,select,.chips,.mimgs,.gbox,a,.lbox,.starbtn,button')); };
     var ready=function(){ return swipeOn() && S.view==='ask' && !$('ansBox').classList.contains('hidden'); };
-    card.addEventListener('touchstart',function(e){ moved=false; if (!ready() || e.touches.length!==1 || !ok(e.target)) { on=false; return; }
+    area.addEventListener('touchstart',function(e){ moved=false; if (!ready() || e.touches.length!==1 || !ok(e.target)) { on=false; return; }
       on=true; x0=e.touches[0].clientX; y0=e.touches[0].clientY; dx=0; dy=0; card.classList.add('drag'); card.classList.remove('back'); },{passive:true});
-    card.addEventListener('touchmove',function(e){ if(!on) return; dx=e.touches[0].clientX-x0; dy=e.touches[0].clientY-y0; if (Math.abs(dx)>10||Math.abs(dy)>10) moved=true;
+    area.addEventListener('touchmove',function(e){ if(!on) return; dx=e.touches[0].clientX-x0; dy=e.touches[0].clientY-y0; if (Math.abs(dx)>10||Math.abs(dy)>10) moved=true;
       var fx=$('swipeFx');
       if (Math.abs(dy)>Math.abs(dx)*1.2 && Math.abs(dx)<30){ on=false; dx=0; card.style.transform=''; fx.classList.remove('show'); return; }   // 縦の動きはスクロール（判定しない）
       card.style.transform='translateX('+dx*0.5+'px) rotate('+dx*0.02+'deg)';
       if (Math.abs(dx)>110){ fx.textContent=dx>0?'○':'×'; fx.style.color=dx>0?'var(--ok)':'var(--ng)'; fx.classList.add('show'); } else fx.classList.remove('show'); },{passive:true});
-    card.addEventListener('touchend',function(e){ card.classList.remove('drag'); card.classList.add('back'); card.style.transform=''; $('swipeFx').classList.remove('show');
+    area.addEventListener('touchend',function(e){ card.classList.remove('drag'); card.classList.add('back'); card.style.transform=''; $('swipeFx').classList.remove('show');
       var t=e.changedTouches&&e.changedTouches[0];
-      if (!moved && t && ready() && e.target.closest('#ansBox .ans') && ok(e.target) && !String(window.getSelection()||'')){   // 答えの枠をダブルタップ → △
+      if (!moved && t && ready() && e.target.closest('#ansBox .ans, #pinBox') && ok(e.target) && !String(window.getSelection()||'')){   // 答えの枠をダブルタップ → △
         var now=Date.now();
         if (now-lastTap<350 && Math.abs(t.clientX-lastX)<30 && Math.abs(t.clientY-lastY)<30){ lastTap=0; e.preventDefault();
           var fx=$('swipeFx'); fx.textContent='△'; fx.style.color='var(--unsure)'; fx.classList.add('show'); setTimeout(function(){ fx.classList.remove('show'); },350);
@@ -3038,7 +3039,7 @@ body.ls-on{padding-bottom:45vh}
       box.innerHTML='<div class="h">✍ 一文一答</div><div class="lr"><b>'+esc(x[0])+'</b> → <b>'+esc(x[1])+'</b></div>'+(x[4]?'<div class="sd">'+esc(x[4])+'</div>':'')+
         (x[5]?'<div class="sd">補：'+esc(x[5])+'</div>':'')+(x[2]?'<div class="sd">🖼 '+esc(x[2])+'</div>':'')+(x[3]?'<div class="wn">⚠ '+esc(x[3])+'</div>':'')+(x[6]||[]).map(function(p){ return '<div class="lr" style="margin-top:6px">＋ <b>'+esc(p[0])+'</b> → <b>'+esc(p[1])+'</b></div>'+(p[2]?'<div class="sd">補：'+esc(p[2])+'</div>':''); }).join('');
       box.classList.remove('hidden'); }); }
-  var APP_VER='2.75';
+  var APP_VER='2.76';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
