@@ -256,6 +256,10 @@ textarea.grow{resize:none;overflow:hidden}   /* v2.18：文字の量に合わせ
 .mkview .mkh.open{background:rgba(255,206,0,.6);color:inherit}
 .mkview .mknote{display:block;font-size:12px;color:var(--sub);margin-top:6px}
 .mkfull{margin-top:6px}
+.mkfloat{position:fixed;z-index:80;transform:translateX(-50%);display:flex;gap:6px;padding:6px;background:rgba(30,30,30,.92);border-radius:14px;box-shadow:0 4px 16px rgba(0,0,0,.35);touch-action:none;-webkit-user-select:none;user-select:none}
+.mkfloat button{margin:0;padding:10px 14px;font-size:15px;border-radius:10px;border:0;background:#444;color:#fff;white-space:nowrap;width:auto}
+.mkfloat .fm{background:#ffe27a;color:#111;font-weight:700}
+.mkfloat .fb{color:#ff8a80;font-weight:800}
 .mimgs .th.busy{display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--sub)}
 .gbox{margin-top:10px;font-size:13px}
 .gbox .chips{margin-top:4px}
@@ -722,6 +726,7 @@ body.ls-on{padding-bottom:45vh}
   <div class="muted" style="font-size:12px">開いている間はタイマーを止めています。変えた時間は今の問題からすぐ使います。</div><div id="tmCfgSlot"></div></div>
 <div id="luck" class="luck hidden"></div>
 
+<div class="mkfloat hidden" id="mkFloat"><button data-f="m" class="fm">🖍 マーカー</button><button data-f="b" class="fb">B 太字</button><button data-f="o">印を外す</button><button data-f="u">↶ 戻る</button></div>
 <script>
 (function(){
   var $ = function(id){ return document.getElementById(id); };
@@ -1101,7 +1106,7 @@ body.ls-on{padding-bottom:45vh}
   $('causeChips').addEventListener('click',function(e){ var b=e.target.closest('.chip'); if(!b) return; S.cause=(S.cause===b.dataset.v)?'':b.dataset.v; setChips('causeChips',S.cause); saveDraft(); });
   $('basis').addEventListener('input',function(){ saveDraft(); grow($('basis')); }); $('memo').addEventListener('input',function(){ saveDraft(); grow($('memo')); memoHistPush(); memoNoteReset(); });
   // v2.18：学習メモは文字の量に合わせて高さが伸びる
-  function grow(t){ if(t&&t.id==='memo') mkRefresh(); if(!t||t.offsetParent===null) return; t.style.height='auto'; t.style.height=Math.max(70,t.scrollHeight+2)+'px'; }
+  function grow(t){ if(t&&t.id==='memo') mkRefresh(); if(!t||t.offsetParent===null) return; var sy=window.scrollY, sx=window.scrollX; t.style.height='auto'; t.style.height=Math.max(70,t.scrollHeight+2)+'px'; if (window.scrollY!==sy) window.scrollTo(sx,sy); }
   function growAll(){ grow($('memo')); grow($('basis')); }
   window.addEventListener('resize',function(){ growAll(); });
   // v2.18：学習メモの「戻す・進む」（この問題を開いてからの書き換えを、まとまりごとに戻せる）
@@ -1148,9 +1153,24 @@ body.ls-on{padding-bottom:45vh}
     if (show && has){ var ex=mkExtract(v, mode==='hide'); view.innerHTML=(ex||'<span class="mknote">文字の印はありません（印を付けた画像だけを出しています）</span>')+(ex&&mode==='hide'?'<span class="mknote">黒い所を思い出してからタップ（もう一度で閉じる）</span>':''); view.classList.remove('hidden'); $('mkWrap').classList.add('hidden'); $('mkFullRow').classList.remove('hidden'); }
     else { view.classList.toggle('hidden', !(show && !has)); if (show && !has) view.innerHTML='<span class="mknote">この問題には、まだ印がありません（全文を出しています）</span>';
       $('mkWrap').classList.remove('hidden'); $('mkFullRow').classList.toggle('hidden', !(MK.full && mode!=='all')); $('mkFull').textContent=MK.full?'🔍 印だけに戻す':'✎ 全文を見る・書く'; } }
-  document.addEventListener('selectionchange',function(){ var t=$('memo'); if (document.activeElement===t) MK.sel={s:t.selectionStart, e:t.selectionEnd}; });
+  document.addEventListener('selectionchange',function(){ var t=$('memo'); if (document.activeElement===t) MK.sel={s:t.selectionStart, e:t.selectionEnd}; mkFloatUpd(); });
+  function mkFloatUpd(){ var t=$('memo'), f=$('mkFloat'); if(!t||!f) return;
+    var on=document.activeElement===t && t.selectionStart!==t.selectionEnd && !$('mkWrap').classList.contains('hidden') && !$('quiz').classList.contains('hidden');
+    f.classList.toggle('hidden', !on); if (!on) return;
+    var vv=window.visualViewport, top=vv?(vv.offsetTop+vv.height):window.innerHeight, left=vv?(vv.offsetLeft+vv.width/2):window.innerWidth/2;
+    f.style.top=Math.max(4, top-f.offsetHeight-10)+'px'; f.style.left=left+'px'; }
+  if (window.visualViewport){ visualViewport.addEventListener('resize',mkFloatUpd); visualViewport.addEventListener('scroll',mkFloatUpd); }
+  window.addEventListener('scroll',function(){ if (!$('mkFloat').classList.contains('hidden')) mkFloatUpd(); },{passive:true});
+  $('memo').addEventListener('blur',function(){ setTimeout(mkFloatUpd,250); });
+  (function(){ var f=$('mkFloat'), act={m:function(){ mkApply('=='); }, b:function(){ mkApply('!!'); }, o:mkOff, u:function(){ memoHistGo(-1); }};
+    f.addEventListener('touchstart',function(e){ e.preventDefault(); },{passive:false});   // 押しても文字の選択とキーボードを消さない
+    f.addEventListener('mousedown',function(e){ e.preventDefault(); });
+    f.addEventListener('pointerdown',function(e){ e.preventDefault(); });
+    f.addEventListener('pointerup',function(e){ var b=e.target.closest('[data-f]'); if(!b) return; e.preventDefault(); act[b.getAttribute('data-f')](); setTimeout(mkFloatUpd,30); }); })();
   function mkSel(){ var t=$('memo'); if (document.activeElement===t) return {s:t.selectionStart, e:t.selectionEnd}; return MK.sel||{s:t.selectionStart||0, e:t.selectionEnd||0}; }
-  function mkSet(v, s, e){ var t=$('memo'); MH.t=0; t.value=v; t.dispatchEvent(new Event('input')); MH.t=0; try{ t.focus({preventScroll:true}); t.setSelectionRange(s,e); }catch(x){} MK.sel={s:s,e:e}; }
+  function mkSet(v, s, e){ var t=$('memo'), sx=window.scrollX, sy=window.scrollY, keep=function(){ if (window.scrollY!==sy) window.scrollTo(sx,sy); };
+    MH.t=0; t.value=v; t.dispatchEvent(new Event('input')); MH.t=0; try{ t.focus({preventScroll:true}); t.setSelectionRange(s,e); }catch(x){} MK.sel={s:s,e:e};
+    keep(); requestAnimationFrame(keep); setTimeout(keep,80); setTimeout(keep,250); }
   // 印を付ける：選んだ範囲（改行をまたぐときは行ごと）を ==…== / !!…!! で囲む。すでに同じ印の中なら外す
   function mkApply(tag){ var t=$('memo'), v=t.value, r=mkSel(), s=Math.min(r.s,r.e), e=Math.max(r.s,r.e);
     if ($('mkWrap').classList.contains('hidden')){ toast('「✎ 全文を見る・書く」を押してから、文字を選んでください'); return; }
@@ -3123,7 +3143,7 @@ body.ls-on{padding-bottom:45vh}
       box.innerHTML='<div class="h">✍ 一文一答</div><div class="lr"><b>'+esc(x[0])+'</b> → <b>'+esc(x[1])+'</b></div>'+(x[4]?'<div class="sd">'+esc(x[4])+'</div>':'')+
         (x[5]?'<div class="sd">補：'+esc(x[5])+'</div>':'')+(x[2]?'<div class="sd">🖼 '+esc(x[2])+'</div>':'')+(x[3]?'<div class="wn">⚠ '+esc(x[3])+'</div>':'')+(x[6]||[]).map(function(p){ return '<div class="lr" style="margin-top:6px">＋ <b>'+esc(p[0])+'</b> → <b>'+esc(p[1])+'</b></div>'+(p[2]?'<div class="sd">補：'+esc(p[2])+'</div>':''); }).join('');
       box.classList.remove('hidden'); }); }
-  var APP_VER='2.86';
+  var APP_VER='2.87';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
