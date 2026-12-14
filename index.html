@@ -36,7 +36,7 @@ body{padding:0 16px calc(28px + env(safe-area-inset-bottom))}
 .pinqa .pqa{flex:1 1 auto;min-height:0;overflow:auto}   /* v2.84：問題・答えが長くても「あわせて覚える」は枠の下に必ず見える */
 .pinqa .pp{flex:0 0 auto;max-height:34%;overflow:auto;margin-top:6px;border-top:1px dashed var(--line);padding-top:6px;font-size:13px;line-height:1.5}
 .pinqa .pp.none{color:var(--sub);font-size:12px}
-#quiz.pinned #qText,#quiz.pinned #aText{display:none}
+#quiz.pinned #qText,#quiz.pinned #aText,#quiz.pinned #pairBox{display:none}   /* v2.85：あわせて覚えるも上の固定枠にあるので下の枠は出さない */
 #quiz.pinned #ansLbl::after{content:"（問題・答えは上に固定）";font-weight:400;font-size:11px;margin-left:4px}
 .pinqa .pp b{color:var(--accent)}
 .pinqa .pt{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12px;color:var(--sub);margin-bottom:4px}
@@ -3118,7 +3118,7 @@ body.ls-on{padding-bottom:45vh}
       box.innerHTML='<div class="h">✍ 一文一答</div><div class="lr"><b>'+esc(x[0])+'</b> → <b>'+esc(x[1])+'</b></div>'+(x[4]?'<div class="sd">'+esc(x[4])+'</div>':'')+
         (x[5]?'<div class="sd">補：'+esc(x[5])+'</div>':'')+(x[2]?'<div class="sd">🖼 '+esc(x[2])+'</div>':'')+(x[3]?'<div class="wn">⚠ '+esc(x[3])+'</div>':'')+(x[6]||[]).map(function(p){ return '<div class="lr" style="margin-top:6px">＋ <b>'+esc(p[0])+'</b> → <b>'+esc(p[1])+'</b></div>'+(p[2]?'<div class="sd">補：'+esc(p[2])+'</div>':''); }).join('');
       box.classList.remove('hidden'); }); }
-  var APP_VER='2.84';
+  var APP_VER='2.85';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
