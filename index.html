@@ -540,7 +540,8 @@ body.ls-on{padding-bottom:45vh}
       <div class="muted" style="margin:6px 0">一度解いた問題だけを、章ごとに約15分のセットに分けて読み上げます（前回×△ → 弱点リスト → 予定日が来た問題 → 残りの順。×△はセットの最後にもう一度）。正答率・次回の予定には入りません。</div>
       <div id="lsRec"></div>
       <div id="lsResume"></div>
-      <div style="display:flex;gap:8px;margin-bottom:6px"><select id="lsSubj" style="flex:1;min-width:0"><option value="">科目を選ぶ</option><option>計画</option><option>環境設備</option><option>施工</option><option>構造</option></select><select id="lsCh" style="flex:1;min-width:0"><option value="">章を選ぶ</option></select></div>
+      <div style="display:flex;gap:8px;margin-bottom:6px"><select id="lsSubj" style="flex:1;min-width:0"><option value="">科目を選ぶ</option><option>計画</option><option>環境設備</option><option>施工</option><option>構造</option></select><select id="lsCh" style="display:none"><option value="">章を選ぶ</option></select></div>
+      <div id="lsChList"></div>
       <div id="lsSets"></div></details>
     <details class="card" id="cfgCard"><summary style="font-weight:700;cursor:pointer">🔁 設定を別の端末へ引き継ぐ</summary>
       <div class="muted" style="margin:6px 0">速さ・間・読み辞書・タイマー・ずらし・表示の切替などの設定を、いったん預けて、別の端末で読み込みます。①設定してある端末で「預ける」→ ②引き継ぎたい端末で「読み込む」。</div>
@@ -844,7 +845,7 @@ body.ls-on{padding-bottom:45vh}
     if (id!=='quiz'){ $('setSheet').classList.add('hidden'); $('luck').classList.add('hidden'); }
     $('quitBtn').classList.toggle('hidden', id!=='quiz'); $('micBtn').classList.toggle('hidden', id!=='quiz'); $('hfBtn').classList.toggle('hidden', id!=='quiz'); $('lsBtn').classList.toggle('hidden', id!=='quiz'); if (id!=='quiz' && window.lsLeave) lsLeave();
     if (id!=='quiz' && window.hfLeave) hfLeave(id);
-    if (id!=='quiz' && window.tmLeave) tmLeave();
+    if (id!=='quiz' && window.tmLeave) tmLeave(); if (id==='home' && window.lsHomeRefresh) setTimeout(function(){ try{ lsHomeRefresh(); }catch(e){} },0);
     if (id!=='quiz' && window.talkStop) talkStop(); else if (window.talkUI) talkUI();
     if (window.wakeSet) wakeSet(id==='quiz');
     $('ttBtn').classList.toggle('hidden', id==='setup'); $('hoBtn').classList.toggle('hidden', id==='setup'); if (window.studyLeave && id!=='quiz') studyLeave();
@@ -2743,12 +2744,12 @@ body.ls-on{padding-bottom:45vh}
   function lsItemsOf(sj,ch){ var L=[]; (LSA&&LSA.items||[]).forEach(function(x,i){ if (x[1]===sj && x[2]===ch) L.push({id:x[0], pr:x[3], ql:x[4]||0, i:i}); });
     return L.sort(function(a,b){ return a.pr-b.pr || a.i-b.i; }); }
   function lsSecX(x){ return lsSecOf({id:x.id, q:new Array((x.ql||0)+1).join('あ'), a:''}); }
-  $('lsSubj').onchange=function(){ var sj=this.value; $('lsCh').innerHTML='<option value="">章を選ぶ</option>'; $('lsSets').innerHTML=''; if(!sj) return;
+  $('lsSubj').onchange=function(){ var sj=this.value; $('lsCh').innerHTML='<option value="">章を選ぶ</option>'; $('lsSets').innerHTML=''; lsChListUI(); if(!sj) return;
     if (!LSA) $('lsSets').innerHTML='<div class="muted">読み込み中…（初回だけ少し時間がかかります）</div>';
     lsAll().then(function(){ if($('lsSubj').value!==sj) return; var chs=lsChsOf(sj); $('lsSets').innerHTML=chs.length?'':'<div class="muted">まだ解いた問題がありません</div>';
-      $('lsCh').innerHTML='<option value="">章を選ぶ</option>'+chs.map(function(c){ return '<option value="'+esc(c.ch)+'">'+esc(chLabel(sj,c.ch))+'（'+c.n+'問）</option>'; }).join(''); if (S.lsWant){ var w=S.lsWant; S.lsWant=null; $('lsCh').value=w; $('lsCh').onchange(); } })
+      $('lsCh').innerHTML='<option value="">章を選ぶ</option>'+chs.map(function(c){ return '<option value="'+esc(c.ch)+'">'+esc(chLabel(sj,c.ch))+'（'+c.n+'問）</option>'; }).join(''); lsChListUI(); if (S.lsWant){ var w=S.lsWant; S.lsWant=null; $('lsCh').value=w; $('lsCh').onchange(); } })
       .catch(function(e){ $('lsSets').innerHTML='<div class="muted">読み込めませんでした：'+esc(errMsg(e))+'</div>'; }); };
-  $('lsCh').onchange=function(){ var sj=$('lsSubj').value, ch=this.value; $('lsSets').innerHTML=''; if(!sj||!ch) return;
+  $('lsCh').onchange=function(){ var sj=$('lsSubj').value, ch=this.value; $('lsSets').innerHTML=''; lsChListUI(); if(!sj||!ch) return;
     $('lsSets').innerHTML='<div class="muted">読み込み中…</div>';
     Promise.all([lsAll(), ichiLoad()]).then(function(){ if($('lsCh').value!==ch) return; var items=lsItemsOf(sj,ch);
       if (!items.length){ $('lsSets').innerHTML='<div class="muted">この章はまだ解いた問題がありません</div>'; return; }
@@ -2760,8 +2761,27 @@ body.ls-on{padding-bottom:45vh}
         var m=Math.round(st.reduce(function(s,x){ return s+lsSecX(x); },0)*(n/st.length)/60);
         return '<button class="second" style="width:100%;text-align:left;margin:4px 0" data-lset="'+j+'">セット'+(j+1)+'／'+sets.length+'　'+n+'問・約'+m+'分'+(miss?'（×△ '+miss+'問は最後にもう一度）':'')+
           (p&&p.pos>0&&p.pos<p.n?'<br><small>続きから：'+p.pos+'／'+p.n+'問まで聞いた</small>':p&&p.pos>=p.n?'<br><small>✔ 聞き終わり</small>':'')+'</button>'; }).join('');
-      [].forEach.call($('lsSets').querySelectorAll('[data-lset]'),function(b){ b.onclick=function(){ lsSetGo(Number(b.getAttribute('data-lset'))); }; }); })
+      [].forEach.call($('lsSets').querySelectorAll('[data-lset]'),function(b){ b.onclick=function(){ lsSetGo(Number(b.getAttribute('data-lset'))); }; }); lsChListUI(); })
       .catch(function(e){ $('lsSets').innerHTML='<div class="muted">読み込めませんでした：'+esc(errMsg(e))+'</div>'; }); };
+  // v3.05：章は一覧（ボタン）で選ぶ。途中・聞き終わり・前回聞いた日・⭐おすすめを章ごとに表示。聞いた章も一覧に残る。選んだ章のすぐ下にセットを出す
+  function lsChStat(sj,ch){ var pr=lsProg(), mid=null, done=0, K=0; Object.keys(pr).forEach(function(k){ var m=/^(.+)\|(.+)\|(\d+)\/(\d+)$/.exec(k); if (!m||m[1]!==sj||m[2]!==ch) return; var p=pr[k];
+      if (p.pos>0&&p.pos<p.n){ if (!mid||p.at>mid.at) mid={at:p.at, j:Number(m[3]), K:Number(m[4]), pos:p.pos, n:p.n}; } else if (p.pos>=p.n){ done++; K=Number(m[4]); } });
+    var h=(LSA&&LSA.heard||{})[sj+'|'+ch]; return {mid:mid, done:done, K:K, last:h&&h.last||''}; }
+  function lsChListUI(){ var box=$('lsChList'), sets=$('lsSets'), sj=$('lsSubj').value, cur=$('lsCh').value; if (!box) return;
+    box.parentNode.insertBefore(sets, box.nextSibling);   // 一覧を作り直す前にセットの欄を外へ出す
+    if (!sj || !LSA){ box.innerHTML=''; return; }
+    var chs=lsChsOf(sj), recs={}; try{ (window.LS_RECS||[]).forEach(function(k){ recs[k]=1; }); }catch(e){}
+    box.innerHTML=chs.length?'<div class="muted" style="margin:2px 0 4px">章を選んでください（もう一度押すと閉じます）</div>':'';
+    box.innerHTML+=chs.map(function(c){ var st=lsChStat(sj,c.ch), sub=[];
+      if (st.mid) sub.push('▶ 途中：セット'+st.mid.j+'/'+st.mid.K+'（'+st.mid.pos+'／'+st.mid.n+'）');
+      if (st.done) sub.push('✔ '+st.done+(st.K?'/'+st.K:'')+'セット聞いた');
+      if (st.last) sub.push('前回 '+st.last.slice(5));
+      return '<div data-lchw="'+esc(c.ch)+'"><button class="'+(c.ch===cur?'primary':'second')+'" style="width:100%;margin:3px 0" data-lch="'+esc(c.ch)+'">'+(recs[sj+'|'+c.ch]?'⭐ ':'')+esc(chLabel(sj,c.ch))+'（'+c.n+'問）'+(sub.length?'<br><small>'+esc(sub.join('　'))+'</small>':'')+'</button></div>'; }).join('');
+    [].forEach.call(box.querySelectorAll('[data-lch]'),function(b){ b.onclick=function(){ var ch=b.getAttribute('data-lch');
+      if ($('lsCh').value===ch){ $('lsCh').value=''; $('lsSets').innerHTML=''; lsChListUI(); return; }   // 同じ章をもう一度押すと閉じる
+      $('lsCh').value=ch; $('lsCh').onchange(); }; });
+    var w=cur&&box.querySelector('[data-lchw="'+(window.CSS&&CSS.escape?CSS.escape(cur):cur)+'"]'); if (w) w.appendChild(sets); }
+  window.lsHomeRefresh=function(){ if (!$('lsCard').open) return; lsResumeUI(); if (!$('lsSubj').value || !LSA) return; if ($('lsCh').value) $('lsCh').onchange(); else lsChListUI(); };
   function lsSetGo(j, from){ var P=S.lsPlan; if (!P) return; var st=P.sets[j], key=P.subj+'|'+P.ch+'|'+(j+1)+'/'+P.sets.length, label='🔊 '+P.subj+' '+chLabel(P.subj,P.ch)+' セット'+(j+1)+'/'+P.sets.length;
     LS.intro=P.subj+'、'+chLabel(P.subj,P.ch).replace(/章\s*/,'章、')+'。セット'+(j+1)+'。';   // v3.00：最初に章の名前を読む
     lsBegin(st.map(function(x){ return {s:'B',id:x.id}; }), st.filter(function(x){ return x.pr===1; }).map(function(x){ return x.id; }), label, key, from); }
@@ -2797,7 +2817,7 @@ body.ls-on{padding-bottom:45vh}
       var L=(r.chs||[]).map(function(o){ var gap=LS_GAP[Math.min(o.days,5)], ago=o.last?dd(o.last):null, ready=(ago===null)||ago>=gap;
         o.score=o.miss*3+o.weak*2+o.due; o.ready=ready; o.gap=gap; o.ago=ago; return o; }).filter(function(o){ return o.ready && o.n>0 && (o.score>0 || o.days>0); });
       L.sort(function(a,b){ return (b.score>0)-(a.score>0) || (b.days>0&&b.ago!==null?b.ago-b.gap:0)-(a.days>0&&a.ago!==null?a.ago-a.gap:0) || b.score-a.score; });
-      L=L.slice(0,3);
+      L=L.slice(0,3); window.LS_RECS=L.map(function(o){ return o.subj+'|'+o.ch; });
       $('lsRec').innerHTML=L.length?'<div style="font-weight:700;margin:4px 0">⭐ 今日のおすすめ</div>'+L.map(function(o,i){ var why=[o.miss?'×△ '+o.miss:'',o.weak?'弱点 '+o.weak:'',o.due?'予定日 '+o.due:''].filter(String).join('・');
         return '<button class="second" style="width:100%;text-align:left;margin:3px 0" data-rec="'+esc(o.subj)+'|'+esc(o.ch)+'">'+(i+1)+'. '+esc(o.subj)+' '+esc(chLabel(o.subj,o.ch))+'<br><small>'+(why||'見直し')+'　／　'+(o.days?'前回 '+(o.ago===0?'今日':o.ago+'日前')+'（'+o.days+'日聞いた・次の間隔 '+o.gap+'日）':'まだ音声で聞いていない')+'</small></button>'; }).join('')+
         '<div class="muted" style="font-size:12px;margin:2px 0 8px">聞く間隔は 1→3→7→14→30日 と少しずつ伸ばします（間をあけて思い出すほど定着しやすいため）。×△・弱点・予定日が来た問題が多い章が先です。</div>'
@@ -3407,7 +3427,7 @@ body.ls-on{padding-bottom:45vh}
       box.innerHTML='<div class="h">✍ 一文一答</div><div class="lr"><b>'+esc(x[0])+'</b> → <b>'+esc(x[1])+'</b></div>'+(x[4]?'<div class="sd">'+esc(x[4])+'</div>':'')+
         (x[5]?'<div class="sd">補：'+esc(x[5])+'</div>':'')+(x[2]?'<div class="sd">🖼 '+esc(x[2])+'</div>':'')+(x[3]?'<div class="wn">⚠ '+esc(x[3])+'</div>':'')+(x[6]||[]).map(function(p){ return '<div class="lr" style="margin-top:6px">＋ <b>'+esc(p[0])+'</b> → <b>'+esc(p[1])+'</b></div>'+(p[2]?'<div class="sd">補：'+esc(p[2])+'</div>':''); }).join('');
       box.classList.remove('hidden'); }); }
-  var APP_VER='3.04';
+  var APP_VER='3.05';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
