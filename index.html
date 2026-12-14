@@ -370,6 +370,9 @@ body.tm-read,body.tm-check,body.tm-over,body.tm-pause{transition:background .3s}
 .zrgrid td.done{background:#e7ecf3;color:#8a94a6} .zrgrid td.now{background:#2f5bd3;color:#fff;border-color:#2f5bd3;box-shadow:0 0 0 2px #9bb3f0}
 .zrgrid td.new{border-style:dashed} .zrgrid tr.cur td.lb{color:var(--accent);font-weight:700}
 body.tm-on .zrgrid,body.tm-on .zrgrid *{color:#1d2433!important} body.tm-on .zrgrid{background:#fff!important} body.tm-on .zrgrid td.now{color:#fff!important} body.tm-on .zrgrid td.done{color:#8a94a6!important}
+.fmttag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:10px;white-space:nowrap;align-self:flex-start}
+.fmttag.q{background:#e8f0ff;color:#2f5bd3} .fmttag.g{background:#fff1dc;color:#9a5b00}
+body.tm-on .fmttag.q{color:#2f5bd3!important} body.tm-on .fmttag.g{color:#9a5b00!important}
 .zrtm b{font-size:22px;font-variant-numeric:tabular-nums;margin-right:6px}
 .tmbar .ph{font-weight:700;font-size:15px;min-width:5.5em}
 .tmbar .tt{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:1px}
@@ -602,7 +605,7 @@ body.ls-on{padding-bottom:45vh}
     <div class="bar"><i id="barFill"></i></div>
     <div id="pinBox" class="pinqa hidden"><div class="pt"><span id="pinT">📌</span><span class="pbs"><button class="small ghost" id="pinView" data-nobusy title="原文（試験の4択）と一問一答を切り替え">原文</button><button class="small ghost" id="pinOff" data-nobusy>固定を外す</button></span></div><div class="pq" id="pinQ"></div><div class="pa" id="pinA"></div></div>
     <div class="card">
-      <div class="meta"><span id="where"></span><span id="streak"></span></div>
+      <div class="meta"><span id="where"></span><span id="fmtTag" class="fmttag"></span><span id="streak"></span></div>
       <div class="gtog hidden" id="genRow"><button class="small ghost" id="genTog" data-nobusy>原文</button></div><div class="q" id="qText"></div><div class="gq hidden" id="genQ"></div>
       <div class="qimg hidden" id="qImg"></div>
       <div id="talkPet" class="talkpet hidden"><span class="pet" id="tpPet"></span><span class="bub" id="tpBub"></span></div>
@@ -3003,7 +3006,18 @@ body.ls-on{padding-bottom:45vh}
       .catch(function(){ GEN_P=null; GEN_ERR++; genApply(); pinUpd(); clearTimeout(GEN_T); if (GEN_ERR<4 && genView()) GEN_T=setTimeout(function(){ genLoad(); },5000*GEN_ERR); return null; });
     return GEN_P; }
   function genRetry(){ GEN_ERR=GEN_ERR||1; clearTimeout(GEN_T); genLoad(); genApply(); pinUpd(); }
-  function genView(){ try{ return localStorage.getItem('qa_view')==='g'; }catch(e){ return false; } }
+  function genViewStd(){ try{ return localStorage.getItem('qa_view')==='g'; }catch(e){ return false; } }
+  function genZr(){   // v2.82：ずらし繰り返しの間の標準＝1回目は QA、2回目以降（ずらし復習）は原文。null＝ずらしの外
+    try{ if (typeof zrOn!=='function' || !zrOn() || !S.sess) return null;
+      if (S.local && S.local.zr) return true;
+      if (zrOk() && ZR.sid===zrSid()) return false; }catch(e){} return null; }
+  function genView(){ var z=genZr(); if (z===null) return genViewStd();
+    var c=cur(); if (S._gvOver && S._gvOver.c===c) return S._gvOver.v;   // その問題だけ手で切り替えた（次の問題には引き継がない）
+    return z && !!(c && genKey(c.id)); }
+  function genFlip(){ var z=genZr(); if (z===null){ try{ localStorage.setItem('qa_view', genView()?'q':'g'); }catch(e){} return; }
+    S._gvOver={c:cur(), v:!genView()}; }
+  function fmtTagUpd(){ var el=$('fmtTag'), c=cur(); if (!el) return; if (!c || c.missing){ el.textContent=''; return; }
+    var g=genView() && genKey(c.id); el.textContent=g?'📄 原文（過去問）':'📘 QA（一問一答）'; el.className='fmttag '+(g?'g':'q'); }
   try{ if (localStorage.getItem('qa_view')==='g') setTimeout(function(){ genLoad(); },1500); }catch(e){}   // v2.69：原文で見る設定なら先に読んでおく
   function genKey(id){ var m=String(id||'').trim().replace(/[Ｒ]/,'R').match(/^([RH]\d+)-([ⅠⅡⅢⅣⅤ])-(\d+)-(\d+)/); return m?{k:m[1]+'-'+m[2]+'-'+m[3], o:+m[4], y:m[1], s:m[2], n:m[3]}:null; }
   // v2.49：原文形式を「1肢ずつ」に作り直し（本人の指摘）。問題画面でいつでも切り替え。問い＝その肢の原文、A.＝その肢の正誤（正答表から）＋解説（一問一答の答え）
@@ -3044,8 +3058,8 @@ body.ls-on{padding-bottom:45vh}
     $('ansLbl').textContent=ok?'正誤＋解説':'答え＋根拠';
     if (gv){ var h=ok?genQHtml(I):genMsgHtml(I,'genRe');
       if ($('genQ').dataset.h!==h){ $('genQ').innerHTML=h; $('genQ').dataset.h=h; var b=$('genOpen'); if(b) b.onclick=function(){ GEN_OPEN[I.g.k]=!GEN_OPEN[I.g.k]; genApply(); }; var rb=$('genRe'); if(rb) rb.onclick=genRetry; } }
-    $('genJ').innerHTML=ok?genJHtml(I):''; }
-  $('genTog').onclick=function(){ try{ localStorage.setItem('qa_view', genView()?'q':'g'); }catch(e){} if (genView() && !GEN && GEN_ERR && !GEN_P) genRetry(); genApply(); pinUpd(); };
+    $('genJ').innerHTML=ok?genJHtml(I):''; fmtTagUpd(); }
+  $('genTog').onclick=function(){ genFlip(); if (genView() && !GEN && GEN_ERR && !GEN_P) genRetry(); genApply(); pinUpd(); };
   function pinUpd(){ try{ mimgApply(); }catch(e){} var c=cur(), shown=c && !c.missing && !$('quiz').classList.contains('hidden') && !$('ansBox').classList.contains('hidden'), on=shown && pinWant();
     $('pinBox').classList.toggle('hidden',!on); $('pinOn').classList.toggle('hidden', !shown || on);
     if (on){ var gv=genView(); $('pinView').textContent=gv?'QA':'原文'; $('pinA').classList.remove('hidden');
@@ -3058,7 +3072,7 @@ body.ls-on{padding-bottom:45vh}
     var h=document.querySelector('header'); if (h) document.documentElement.style.setProperty('--hdr',h.offsetHeight+'px'); }
   $('pinOff').onclick=function(){ try{ localStorage.setItem('qa_pin','0'); }catch(e){} pinUpd(); };
   $('pinOn').onclick=function(){ try{ localStorage.setItem('qa_pin','1'); }catch(e){} pinUpd(); };
-  $('pinView').onclick=function(){ try{ localStorage.setItem('qa_view', genView()?'q':'g'); }catch(e){} if (genView() && !GEN && GEN_ERR && !GEN_P) genRetry(); $('pinBox').scrollTop=0; genApply(); pinUpd(); };
+  $('pinView').onclick=function(){ genFlip(); if (genView() && !GEN && GEN_ERR && !GEN_P) genRetry(); $('pinBox').scrollTop=0; genApply(); pinUpd(); };
   try{ var pinMo=new MutationObserver(function(){ pinUpd(); }); pinMo.observe($('ansBox'),{attributes:true,attributeFilter:['class']}); pinMo.observe($('aText'),{childList:true,characterData:true,subtree:true}); pinMo.observe($('quiz'),{attributes:true,attributeFilter:['class']}); pinMo.observe($('qText'),{childList:true,characterData:true,subtree:true}); pinMo.observe($('progress'),{childList:true,characterData:true,subtree:true}); }catch(e){}
   window.addEventListener('resize',pinUpd);
   // v2.41：略語の注記（※）も出す。v2.40：一文一答（手書き用リスト）の左・右・イメージの種を、答えの枠に出す。データは GitHub の ichimon.json（シートは使わない）
@@ -3073,7 +3087,7 @@ body.ls-on{padding-bottom:45vh}
       box.innerHTML='<div class="h">✍ 一文一答</div><div class="lr"><b>'+esc(x[0])+'</b> → <b>'+esc(x[1])+'</b></div>'+(x[4]?'<div class="sd">'+esc(x[4])+'</div>':'')+
         (x[5]?'<div class="sd">補：'+esc(x[5])+'</div>':'')+(x[2]?'<div class="sd">🖼 '+esc(x[2])+'</div>':'')+(x[3]?'<div class="wn">⚠ '+esc(x[3])+'</div>':'')+(x[6]||[]).map(function(p){ return '<div class="lr" style="margin-top:6px">＋ <b>'+esc(p[0])+'</b> → <b>'+esc(p[1])+'</b></div>'+(p[2]?'<div class="sd">補：'+esc(p[2])+'</div>':''); }).join('');
       box.classList.remove('hidden'); }); }
-  var APP_VER='2.81';
+  var APP_VER='2.82';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
