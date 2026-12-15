@@ -1633,7 +1633,7 @@ body.ls-on{padding-bottom:45vh}
     return lsIdbGet(ids).then(function(got){ Object.keys(got).forEach(function(id){ LSM[id]=got[id]; });
       var parts=[]; for (var i=0;i<ids.length;i+=20) parts.push(ids.slice(i,i+20));
       var get=function(part){ var have={}; part.forEach(function(id){ var e=LSM[id]; if (e && e[4]) have[id]=e[4]; });
-        return api('ttsGet',part,subj||'',ch||'',have).then(function(r){ var m=(r&&r.items)||{}, put={}; Object.keys(m).forEach(function(id){ var e=LSM[id]; if (e && e[4]==='L') return; LSM[id]=m[id]; put[id]=m[id]; }); lsIdbPut(put); }).catch(function(){}); };
+        return api('ttsGet',part,subj||'',ch||'',have,LS_OPUS?'':'MP3').then(function(r){ var m=(r&&r.items)||{}, put={}; Object.keys(m).forEach(function(id){ var e=LSM[id]; if (e && e[4]==='L') return; LSM[id]=m[id]; put[id]=m[id]; }); lsIdbPut(put); }).catch(function(){}); };
       var need=function(part){ return part.some(function(id){ return !LSM[id]; }); };
       var head=parts.slice(0, Math.max(1, Math.ceil(((first||20)+2)/20))).filter(need), rest=parts.filter(function(p){ return head.indexOf(p)<0; });
       return Promise.all(head.map(get)).then(function(){ rest.reduce(function(p,part){ return p.then(function(){ return get(part); }); }, Promise.resolve()); }); }); }
@@ -1654,7 +1654,7 @@ body.ls-on{padding-bottom:45vh}
     var done=false, fin=function(x){ if (done) return; done=true; cb(x); };
     LS.st='load'; LS.remake=true; lsUI();
     setTimeout(function(){ fin(null); }, 20000);
-    api('ttsOne', c.id, lsMine(it), c.subj||'', c.ch||'').then(function(r){ if (r && r[0] && r[1]){ LSM[c.id]=r; var o={}; o[c.id]=r; lsIdbPut(o); fin(lsCanPlay(r)?r:null); } else fin(null); }).catch(function(){ fin(null); }); }
+    api('ttsOne', c.id, lsMine(it), c.subj||'', c.ch||'', LS_OPUS?'':'MP3').then(function(r){ if (r && r[0] && r[1]){ LSM[c.id]=r; var o={}; o[c.id]=r; lsIdbPut(o); fin(lsCanPlay(r)?r:null); } else fin(null); }).catch(function(){ fin(null); }); }
   function lsClip(b64, cb, enc, onFail){ var my=LS.tok, a=lsAu(), done=false, t0=Date.now(), fin=function(){ if (done) return; done=true; clearTimeout(LS.safety); if (my===LS.tok) setTimeout(cb,60); },
       bad=function(){ if (done) return; if (enc==='OGG_OPUS' && Date.now()-t0<1500) LS_OPUS=false;   // この端末で Opus が鳴らない：以後は端末の声
         if (onFail){ done=true; if (my===LS.tok) onFail(); } else fin(); };
@@ -1662,22 +1662,70 @@ body.ls-on{padding-bottom:45vh}
     a.onended=fin; a.onerror=bad; a.src='data:'+(enc==='OGG_OPUS'?'audio/ogg':'audio/mpeg')+';base64,'+b64; var r=lsCfg().rate; a.defaultPlaybackRate=r; a.playbackRate=r; try{ a.preservesPitch=true; }catch(e){}
     var p=a.play(); if (p && p.catch) p.catch(function(){ bad(); }); }
   function lsSayOr(clip, text, cb, enc){ if (clip) lsClip(clip, cb, enc, function(){ LS.mp3=false; lsUI(); lsSay(text, cb); }); else lsSay(text, cb); }   // v3.07：鳴らなければ端末の声で
+  // v3.20：画面を消しても続けるため、自然な声がそろっている問題を「1本の音声」（問→間→答→間…をつないだ WAV）にして1つの <audio> で流す。
+  //   1問ずつ JS が次を指示する作りだと、画面を消すと端末が JS を止めて音が切れる。1本なら音楽と同じ扱いで最後まで流れる。聞いた位置・記録は再生位置から合わせる
+  var LSS=null, LSS_SR=24000, LSSA=null;   // LSSA：1本の音声を流す <audio>（作り直しても同じものを使う＝画面を消したままでも次の1本へ進める）
+  function lsStreamOK(){ return lsMp3On() && !!(window.OfflineAudioContext||window.webkitOfflineAudioContext) && !!window.Blob && !!window.URL; }
+  function lsReady(c){ if (!c || c.missing) return null; var it=lsItem(c), e=LSM[c.id]; if (!e || it.via!=='一文一答' || !lsCanPlay(e)) return null;
+    var sig=lsSigOf(it); if (e[2]==null ? (!sig && it.sq) : e[2]===sig) return {e:e, it:it}; return null; }
+  function lsB64Buf(b64){ var s=atob(b64), u=new Uint8Array(s.length); for (var i=0;i<s.length;i++) u[i]=s.charCodeAt(i); return u.buffer; }
+  function lsDecode(b64){ var OC=window.OfflineAudioContext||window.webkitOfflineAudioContext, ctx=new OC(1, 1, LSS_SR);
+    return new Promise(function(ok, ng){ var p; try{ p=ctx.decodeAudioData(lsB64Buf(b64), ok, ng); }catch(e){ ng(e); return; } if (p && p.then) p.then(ok, ng); })
+      .then(function(ab){ return ab.getChannelData(0); }); }   // OfflineAudioContext の速さ（24kHz）にそろえて返る
+  function lsStreamBuild(from, my){   // from 番目から、声のそろった問題が続くところまで（最大40問）を1本に
+    var cfg=lsCfg(), r=cfg.rate||1, g1=Math.round((cfg.gap1||0)*r*LSS_SR), g2=Math.round((cfg.gap2||0)*r*LSS_SR), list=[];
+    for (var p=from; p<S.n && list.length<40; p++){ var x=lsReady(S.cards[p]); if (!x) break; list.push({pos:p, c:S.cards[p], e:x.e, it:x.it}); }
+    if (!list.length) return Promise.resolve(null);
+    var fig=(LSM._fig && lsCanPlay([1,1,0,LSM._fig[3]]))?LSM._fig[0]:null, pcm=[], segs=[];
+    var dec=function(i){ if (my!==LS.tok) return Promise.reject('stop'); if (i>=list.length) return Promise.resolve();
+      var L=list[i]; return Promise.all([L.c.img&&fig?lsDecode(fig):null, lsDecode(L.e[0]), lsDecode(L.e[1])]).then(function(a){ L.f=a[0]; L.q=a[1]; L.a=a[2]; return dec(i+1); }); };
+    return dec(0).then(function(){
+      var n=0; list.forEach(function(L){ n+=(L.f?L.f.length:0)+L.q.length+g1+L.a.length+g2; });
+      var buf=new ArrayBuffer(44+n*2), v=new DataView(buf), w=function(o,t){ for (var i=0;i<t.length;i++) v.setUint8(o+i,t.charCodeAt(i)); };
+      w(0,'RIFF'); v.setUint32(4,36+n*2,true); w(8,'WAVE'); w(12,'fmt '); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true); v.setUint32(24,LSS_SR,true); v.setUint32(28,LSS_SR*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true); w(36,'data'); v.setUint32(40,n*2,true);
+      var pcm16=new Int16Array(buf, 44, n), k=0, put=function(f){ for (var i=0;i<f.length;i++){ var s=f[i]; pcm16[k++]=s<-1?-32768:s>1?32767:Math.round(s*32767); } };
+      list.forEach(function(L){ var s={pos:L.pos, t0:k/LSS_SR}; if (L.f) put(L.f); put(L.q); s.g1=k/LSS_SR; k+=g1; s.tA=k/LSS_SR; put(L.a); s.g2=k/LSS_SR; k+=g2; s.t1=k/LSS_SR; segs.push(s); L.f=L.q=L.a=null; });
+      return {from:from, to:list[list.length-1].pos, segs:segs, url:URL.createObjectURL(new Blob([buf],{type:'audio/wav'})), rate:r, g1:cfg.gap1, g2:cfg.gap2, done:{}};
+    }); }
+  function lsStreamDrop(){ if (!LSS) return; try{ if (LSSA){ LSSA.onended=LSSA.ontimeupdate=LSSA.onerror=null; LSSA.pause(); } }catch(e){} try{ URL.revokeObjectURL(LSS.url); }catch(e){} LSS=null; }
+  function lsStreamSeg(t){ var s=LSS&&LSS.segs; if (!s) return -1; for (var i=s.length-1;i>=0;i--) if (t>=s[i].t0-0.01) return i; return 0; }
+  function lsStreamTick(){ if (!LSS || !LS.on) return; var t=LSSA.currentTime, i=lsStreamSeg(t);
+    LSS.segs.forEach(function(s){ if (t>=s.g2 && !LSS.done[s.pos]){ LSS.done[s.pos]=1; var keep=S.pos; S.pos=s.pos; lsCountUp(); lsHeard(S.cards[s.pos]); S.pos=keep; } });   // 答えまで聞いた問題を記録（画面を消していた間の分もまとめて）
+    if (i<0) return; var s=LSS.segs[i], st=t<s.g1?'q':t<s.tA?'gap1':t<s.g2?'a':'gap2';
+    if (s.pos!==S.pos){ S.pos=s.pos; LS.pos=s.pos; var it=lsItem(cur()); LS.lastQ=it.q; LS.lastA=it.a+(it.one?'（'+it.one+'）':''); LS.via=it.via; if (document.visibilityState==='visible') render(); lsBgSync(); }
+    if (st!==LS.st){ LS.st=st; lsUI(); } }
+  function lsStreamPlay(my, pre){   // 今の問題（S.pos）の頭から、1本の音声で流す
+    var go=function(){ if (my!==LS.tok) return; var s=LSS.segs[LSS.segs.map(function(x){ return x.pos; }).indexOf(S.pos)];
+      var a=LSSA||(LSSA=new Audio()); LS.mp3=true; LS.stream=true;
+      if (a.src!==LSS.url) a.src=LSS.url; a.defaultPlaybackRate=LSS.rate; a.playbackRate=LSS.rate; try{ a.preservesPitch=true; }catch(e){}
+      a.ontimeupdate=lsStreamTick; a.onerror=function(){ lsStreamDrop(); LS_OPUS=false; LS.stream=false; lsRun(); };
+      a.onended=function(){ lsStreamTick(); var nx=LSS.to+1; if (nx>=S.n){ S.pos=S.n-1; LS.stream=false; lsNext(1); return; } S.pos=nx; LS.pos=nx; lsStreamDrop(); lsRun(); };   // 続きの問題で次の1本を作る（そろっていなければ1問ずつに戻る）
+      var seek=function(){ try{ a.currentTime=s.t0; }catch(e){} };
+      if (a.readyState>=1) seek(); else a.onloadedmetadata=function(){ a.onloadedmetadata=null; seek(); };
+      LS.st='q'; lsUI(); lsBgSync();
+      var p=a.play(); if (p && p.catch) p.catch(function(){ if (my===LS.tok) lsHalt('▶ を押してください（端末が自動の再生を止めました）'); }); };
+    var have=LSS && LSS.rate===lsCfg().rate && LSS.g1===lsCfg().gap1 && LSS.g2===lsCfg().gap2 && S.pos>=LSS.from && S.pos<=LSS.to;
+    var ready=have?Promise.resolve(LSS):(lsStreamDrop(), LS.st='load', LS.building=true, lsUI(), lsStreamBuild(S.pos, my).then(function(x){ LS.building=false; if (my!==LS.tok){ if (x) URL.revokeObjectURL(x.url); return null; } LSS=x; return x; }));
+    return ready.then(function(x){ if (!x || my!==LS.tok) return !!x; if (pre) lsSay(pre, go); else go(); return true; }); }
   // 今の問題を頭から読む
-  function lsRun(){ if (!LS.on) return; LS.tok++; var my=LS.tok; clearTimeout(LS.tmr); clearTimeout(LS.safety); try{ TTS && TTS.cancel(); }catch(e){} lsAuStop();
+  function lsRun(){ if (!LS.on) return; LS.tok++; var my=LS.tok; clearTimeout(LS.tmr); clearTimeout(LS.safety); try{ TTS && TTS.cancel(); }catch(e){} lsAuStop(); lsStreamPause(); LS.stream=false;
     LS.play=true; LS.why=''; LS.pos=S.pos;
     var c=cur(), waited=0;
     if (!c || c.missing){ LS.st='load'; lsUI(); var w=setInterval(function(){ waited+=300; if (my!==LS.tok){ clearInterval(w); return; } if (cur() && !cur().missing){ clearInterval(w); lsRun(); } else if (waited>20000){ clearInterval(w); lsHalt('問題を読み込めませんでした（電波を確認して ▶）'); } },300); return; }
     Promise.all([ichiLoad(), yomiLoad()]).then(function(){ if (my!==LS.tok) return; var it=lsItem(c); LS.lastQ=it.q; LS.lastA=it.a+(it.one?'（'+it.one+'）':''); LS.via=it.via;
       LS.st='q'; lsUI(); lsBgSync();
       var pre=LS.intro||''; LS.intro='';
-      lsVoiceFor(c, it, function(mm){ if (my!==LS.tok) return; LS.remake=false; LS.st='q'; LS.mp3=!!mm; lsUI(); lsBgSync();   // v3.06/3.07：自然な声（漢字かな混じり＋読み指定で作った音）。無ければ端末の声
+      var one=function(){ lsVoiceFor(c, it, function(mm){ if (my!==LS.tok) return; LS.remake=false; LS.st='q'; LS.mp3=!!mm; lsUI(); lsBgSync();   // v3.06/3.07：自然な声（漢字かな混じり＋読み指定で作った音）。無ければ端末の声
       var enc=mm&&mm[3];
       var qStep=function(){ lsSayOr(mm&&mm[0], (mm?'':pre+(c.img?'図のある問題です。':''))+(it.sq||it.q), function(){ LS.st='gap1'; lsUI();
         lsWait(lsCfg().gap1, function(){ LS.st='a'; lsUI();
           lsSayOr(mm&&mm[1], '答え。'+(it.sa||it.a)+(it.one?'。'+(it.sone||it.one):''), function(){ lsCountUp(); lsHeard(c); LS.st='gap2'; lsUI();
             lsWait(lsCfg().gap2, function(){ lsNext(1); }); }, enc); }); }, enc); };
       var figStep=function(){ if (mm && c.img && lsCanPlay([1,1,0,(LSM._fig||[])[3]]) && LSM._fig) lsClip(LSM._fig[0], qStep, LSM._fig[3]); else qStep(); };
-      if (pre && mm) lsSay(pre, figStep); else figStep(); }); }); }
+      if (pre && mm) lsSay(pre, figStep); else figStep(); }); };
+      if (lsStreamOK() && lsReady(c)) lsStreamPlay(my, pre).then(function(ok){ if (!ok && my===LS.tok) one(); }, function(){ LS.building=false; if (my===LS.tok){ var e=LSM[c.id]; if (e && e[3]==='OGG_OPUS'){ LS_OPUS=false; lsMp3Prep(Object.keys(S.cards).map(function(k){ return S.cards[k]&&S.cards[k].id; }), c.subj, c.ch, 0); } lsStreamDrop(); one(); } });   // つなげなかった（この端末で Opus を読めない等）：MP3 を受け取り直し、今は1問ずつ   // v3.20：そろっていれば1本の音声で
+      else one(); }); }
+  function lsStreamPause(){ try{ if (LSSA) LSSA.pause(); }catch(e){} }
   function lsNext(d){ if (!LS.on) return; var np=S.pos+d;
     if (np<0){ toast('最初の問題です'); lsRun(); return; }
     if (np>=S.n){ lsHalt(''); LS.st='end'; lsUI(); if (LS.mp3 && LSM._end && lsCanPlay([1,1,0,LSM._end[3]])){ lsClip(LSM._end[0], function(){}, LSM._end[3]); return; } try{ var u=new SpeechSynthesisUtterance('最後まで聞きました'); u.lang='ja-JP'; u.rate=lsCfg().rate; TTS.speak(u); }catch(e){} return; }
@@ -1691,7 +1739,8 @@ body.ls-on{padding-bottom:45vh}
     var bin='', u=new Uint8Array(b); for (var j=0;j<u.length;j++) bin+=String.fromCharCode(u[j]);
     LSBG=new Audio('data:audio/wav;base64,'+btoa(bin)); LSBG.loop=true; LSBG.volume=1; return LSBG; }
   function lsBgSync(){ var want=LS.on && LS.play && lsBgOn();
-    try{ if (want){ lsBgAudio().play().catch(function(){}); } else if (LSBG){ LSBG.pause(); } }catch(e){}
+    try{ if (LS.stream && LSBG){ LSBG.pause(); } }catch(e){}
+    try{ if (want && !LS.stream){ lsBgAudio().play().catch(function(){}); } else if (LSBG){ LSBG.pause(); } }catch(e){}   // 1本の音声のときは無音の音は流さない（iPad で2つの音がぶつからないように）
     if ('mediaSession' in navigator){ try{
       if (want){ navigator.mediaSession.metadata=new MediaMetadata({title:String(LS.lastQ||'聞き流し').slice(0,60), artist:String((S.sess&&S.sess.label)||'').replace(/^🔊 /,''), album:'QA 音声で復習'});
         navigator.mediaSession.playbackState='playing';
@@ -1700,17 +1749,17 @@ body.ls-on{padding-bottom:45vh}
         navigator.mediaSession.setActionHandler('nexttrack',function(){ lsNext(1); });
         navigator.mediaSession.setActionHandler('previoustrack',function(){ lsNext(-1); }); }
       else if (LS.on) navigator.mediaSession.playbackState='paused'; }catch(e){} } }
-  function lsHalt(why){ LS.tok++; clearTimeout(LS.tmr); clearTimeout(LS.safety); try{ TTS && TTS.cancel(); }catch(e){} lsAuStop(); LS.play=false; LS.why=why||''; LS.st=why?'stop':'pause'; lsUI(); lsBgSync(); }
+  function lsHalt(why){ LS.tok++; clearTimeout(LS.tmr); clearTimeout(LS.safety); try{ TTS && TTS.cancel(); }catch(e){} lsAuStop(); lsStreamPause(); LS.play=false; LS.why=why||''; LS.st=why?'stop':'pause'; lsUI(); lsBgSync(); }
   function lsStart(){ if (window.TM && TM.act){ toast('タイマー周回の間は聞き流しを使えません（タイマーを止めてから）'); return; }
     if (!TTS){ toast('このブラウザは読み上げに対応していません（Chromeで開いてください）'); return; }
     if (HF.on) hfStop(); if (T.on || T.fb) talkStop();
     LS.on=true; LS.start=S.pos; LS.hist=[]; LS.back=null; document.body.classList.add('ls-on'); $('lsBox').classList.remove('hidden'); wakeSet(true); lsRun(); }
-  window.lsLeave=lsLeave; function lsLeave(){ if (!LS.on) return; lsHalt(''); LS.on=false; LS.mp3=false; LS.st=''; LS.back=null; LS.hist=[]; document.body.classList.remove('ls-on'); $('lsBox').classList.add('hidden'); $('lsMini').classList.add('hidden'); lsBtnUI(); lsBgSync(); }
+  window.lsLeave=lsLeave; function lsLeave(){ if (!LS.on) return; lsHalt(''); lsStreamDrop(); LS.stream=false; LS.on=false; LS.mp3=false; LS.st=''; LS.back=null; LS.hist=[]; document.body.classList.remove('ls-on'); $('lsBox').classList.add('hidden'); $('lsMini').classList.add('hidden'); lsBtnUI(); lsBgSync(); }
   function lsBtnUI(){ $('lsBtn').classList.toggle('on',LS.on); $('lsBtn').textContent=LS.on?'🔊 ON':'🔊 聞き流し'; }
   var LS_ST={q:'🔊 問題を読んでいます', gap1:'⏳ 考える間', a:'🔊 答えを読んでいます', gap2:'⏳ 次の問題へ', load:'読み込み中…（自然な声を作り直しているときは数秒）', pause:'⏸ 一時停止中', end:'✔ 最後まで聞きました'};
   function lsUI(){ lsBtnUI(); if (!LS.on) return; var st=$('lsSt'), cfg=lsCfg();
     if (LS.st==='stop'){ st.className='lsSt stop'; st.innerHTML='⏸ 止まりました：'+esc(LS.why)+'<br>▶ を押すと、この問題の頭から再開します'; }
-    else { st.className='lsSt'; st.textContent=(S.local&&S.local.ls?String(S.sess.label||'').replace(/^🔊 /,'')+'\n':'')+(LS_ST[LS.st]||'')+(LS.mp3?' 🎧':'')+'　'+(S.pos+1)+' / '+S.n+'　（今日 '+lsCount().n+'問 聞いた・正答率には入らない）'; }
+    else { st.className='lsSt'; st.textContent=(S.local&&S.local.ls?String(S.sess.label||'').replace(/^🔊 /,'')+'\n':'')+(LS.building?'🎧 音声をつないでいます（数秒）':(LS_ST[LS.st]||''))+(LS.mp3?' 🎧':'')+(LS.stream?'🔒':'')+'　'+(S.pos+1)+' / '+S.n+'　（今日 '+lsCount().n+'問 聞いた・正答率には入らない）'; }
     var showA=(LS.st==='a'||LS.st==='gap2'||LS.st==='end');
     $('lsTx').innerHTML='<div class="lq">Q. '+esc(LS.lastQ||'')+'</div>'+(showA?'<div class="la">A. '+esc(LS.lastA||'')+'</div>':'')+(LS.via?'<div class="muted" style="font-size:11px">読んでいる文：'+esc(LS.via)+'</div>':'');
     $('lsPlay').textContent=LS.play?'⏸ 一時停止':'▶ 再開';
@@ -1807,7 +1856,7 @@ body.ls-on{padding-bottom:45vh}
   // 画面ロック・アプリ切替：読み上げは止まるので、止まったことを記録して、戻ったら赤い帯で知らせる
   document.addEventListener('visibilitychange',function(){ if (!LS.on) return;
     if (document.visibilityState!=='visible'){ if (LS.play && !lsBgOn()){ lsHalt('画面ロックか、別のアプリに切り替えた'); } }
-    else { lsUI(); if (LS.st==='stop') toast('聞き流しが止まっていました。▶ で再開'); } });
+    else { if (LS.stream){ lsStreamTick(); render(); } lsUI(); if (LS.st==='stop') toast('聞き流しが止まっていました。▶ で再開'); } });   // v3.20：画面を消していた間に進んだ分を画面にも反映
   // ---------- 解いている間は画面を消さない（v2.16） ----------
   var WL={s:null, want:false};
   window.wakeSet=wakeSet; function wakeSet(on){ WL.want=on;
@@ -3578,7 +3627,7 @@ body.ls-on{padding-bottom:45vh}
       box.innerHTML='<div class="h">✍ 一文一答</div><div class="lr"><b>'+esc(x[0])+'</b> → <b>'+esc(x[1])+'</b></div>'+(x[4]?'<div class="sd">'+esc(x[4])+'</div>':'')+
         (x[5]?'<div class="sd">補：'+esc(x[5])+'</div>':'')+(x[2]?'<div class="sd">🖼 '+esc(x[2])+'</div>':'')+(x[3]?'<div class="wn">⚠ '+esc(x[3])+'</div>':'')+(x[6]||[]).map(function(p){ return '<div class="lr" style="margin-top:6px">＋ <b>'+esc(p[0])+'</b> → <b>'+esc(p[1])+'</b></div>'+(p[2]?'<div class="sd">補：'+esc(p[2])+'</div>':''); }).join('');
       box.classList.remove('hidden'); }); }
-  var APP_VER='3.19';
+  var APP_VER='3.20';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
