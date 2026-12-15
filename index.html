@@ -578,7 +578,7 @@ body.ls-on{padding-bottom:45vh}
       <label class="tmopt"><input type="checkbox" id="gmOn"><span>⚔ バトル（仲間を育てる）<small>ブロックの仲間（フェニックス／ユニコーン）が○1pt・△0.3ptで育ち、3段階に進化。答えるたびにモンスターと戦い、倒すとなかまに。時間をあけて思い出すほど攻撃が強い（初めて○25・1日あけて○50・7日あけて○80）。×は敵として復活、3体倒すと原文形式のボス。ポイントで自分の建物のブロックが積み上がり、3Dプリント用データも保存できます。😪で眠気をえらぶと、焚き火（歩いて思い出す）・コーヒー仮眠・撤退をすすめます。シートの記録には影響しません。</small></span></label>
       <div style="margin:-4px 0 8px 30px"><button class="small" id="gmTownH" data-nobusy style="width:auto">🏗 なかまと自分の建物を見る</button></div>
       <label class="tmopt"><input type="checkbox" id="zrOn"><span>🔁 ずらし繰り返し<small>4肢の窓を1つずつずらして 1-2-3-4 → 2-3-4-5 → 3-4-5-6 … と解きます（各肢4回）。1回目はいつもどおり記録、2回目以降は練習（記録しない）。下のボタンで並びを変えられます。前の回より速く解けたかも出ます。</small></span></label>
-      <div class="seg hidden" id="zrUnitSeg"><button data-v="no4">問No4つ（見開き）</button><button data-v="opt4">4肢ずつ</button><button data-v="slide4">4肢の窓を1つずつ</button><button data-v="opt8">8肢ずつ</button><button data-v="no1">問No1つ（4肢）</button></div>
+      <div class="seg hidden" id="zrUnitSeg"><button data-v="no4">問No4つ（見開き）</button><button data-v="opt4">4肢ずつ</button><button data-v="slide4">4肢の窓を1つずつ</button><button data-v="slide2">2肢の窓を1つずつ</button><button data-v="opt8">8肢ずつ</button><button data-v="no1">問No1つ（4肢）</button></div>
       <label class="zrmiss hidden" id="zrMissH"><input type="checkbox"> ×△のやり直し・練習でも使う<small>チェックあり：「×と△をもう一度」「章内すべての×△」で解き直すときも、ずらしの並びで出ます（解き直しは練習なので記録しません）。チェックなし：ずらしは通常の学習だけで使います。</small></label>
       <div class="zrhelp hidden" id="zrHelp"></div>
       <details class="tmcfg" id="tmCfgBox"><summary>⚙ タイマーの時間を変える</summary><div id="tmCfgBody"></div></details>
@@ -842,6 +842,7 @@ body.ls-on{padding-bottom:45vh}
   function extCfg(){ try{ return JSON.parse(localStorage.getItem('qa_ext')||'null')||{}; }catch(e){ return {}; } }
   function extSet(c){ try{ localStorage.setItem('qa_ext',JSON.stringify(c)); }catch(e){} }
   function show(id){ S.page=id; S.pageSeq=(S.pageSeq||0)+1; ['home','pre','quiz','done','prog','paper','petPage','setup','rwait'].forEach(function(s){ $(s).classList.toggle('hidden', s!==id); });
+    if (window.zrPaint) try{ zrPaint(); }catch(e){}   // v3.08：法規と法規以外で🔁の並びの表示を切り替える
     if (id!=='quiz'){ $('setSheet').classList.add('hidden'); $('luck').classList.add('hidden'); }
     $('quitBtn').classList.toggle('hidden', id!=='quiz'); $('micBtn').classList.toggle('hidden', id!=='quiz'); $('hfBtn').classList.toggle('hidden', id!=='quiz'); $('lsBtn').classList.toggle('hidden', id!=='quiz'); if (id!=='quiz' && window.lsLeave) lsLeave();
     if (id!=='quiz' && window.hfLeave) hfLeave(id);
@@ -2170,12 +2171,14 @@ body.ls-on{padding-bottom:45vh}
   var ZR={};
   window.__zr=function(){ return {S:S, ZR:ZR, key:zrKey, block:zrBlock}; };   // テスト用
   function zrOn(){ try{ return localStorage.getItem('qa_zr')==='1'; }catch(e){ return false; } }
-  function zrUnit(){ try{ return localStorage.getItem('qa_zrUnit')||'slide4'; }catch(e){ return 'slide4'; } }
+  function zrHoki(){   // v3.08：いま法規を解いているか（法規は並びを別に覚える。標準＝2肢の窓）
+    if (!S.sess || S.page!=='quiz') return false; var c=S.cards && (S.cards[S.pos] || (ZR.base!=null && S.cards[ZR.base])); return !!(c && c.subj==='法規'); }
+  function zrUnit(){ try{ return zrHoki() ? (localStorage.getItem('qa_zrUnitH')||'slide2') : (localStorage.getItem('qa_zrUnit')||'slide4'); }catch(e){ return 'slide4'; } }
   try{ if (localStorage.getItem('qa_zrStd')!=='slide4'){ localStorage.setItem('qa_zrUnit','slide4'); localStorage.setItem('qa_zrStd','slide4'); } }catch(e){}   // v2.62：本人の選択で標準＝4肢の窓を1つずつ（1回だけ切り替える）
   function zrKey(c){ return c?[c.year||'',c.subj||'',c.no||''].join('-'):''; }
   function zrLet(b){ return String.fromCharCode(65+b%26)+(b>=26?Math.floor(b/26)+1:''); }
   function zrBlock(pos){   // ZR.base からの位置 → まとまりの番号（0=A）
-    var u=zrUnit(); if (u==='opt8') return Math.floor((pos-ZR.base)/8); if (u==='opt4') return Math.floor((pos-ZR.base)/4); if (u==='slide4') return pos-ZR.base;
+    var u=zrUnit(); if (u==='opt8') return Math.floor((pos-ZR.base)/8); if (u==='opt4') return Math.floor((pos-ZR.base)/4); if (u==='slide4' || u==='slide2') return pos-ZR.base;
     var lim=u==='no1'?1:4, b=0, keys=[], last='';
     for (var i=ZR.base;i<=pos;i++){ var k=zrKey(S.cards[i])||last; last=k;
       if (keys.indexOf(k)<0){ if (keys.length>=lim){ b++; keys=[]; } keys.push(k); } }
@@ -2206,6 +2209,15 @@ body.ls-on{padding-bottom:45vh}
     if (z){ var c=S.cards[S.pos]; if (!c || c._zrB==null) return ''; cur=c._zrB; w=z.bs[0]; if (z.fin) last=z.bs[z.bs.length-1]; }
     else { if (!zrOk() || ZR.sid!==zrSid() || S.pos<ZR.base) return ''; cur=zrBlock(S.pos); }
     var num=function(x){ return (ZR.base||0)+x+1; };   // v2.78：マスは問題番号（「100 / 117」の100）
+    if (zrUnit()==='slide2' && !(z && z.fin)){   // v3.08 2肢の窓：1-2 → 1-3 → 2-4 → 3-5 …（本人の図）
+      var W=z?ZR.last:Math.max(1,cur), rows2='';
+      for (var r2=Math.max(1,W-1); r2<=W+1; r2++){
+        var cells=r2>=2?[r2-2,r2]:[0,1], tr2='<tr'+(r2===W?' class="cur"':'')+'><td class="lb">'+(r2===W?'▶ ':'')+'窓'+r2+'</td>';
+        cells.forEach(function(x,j){ var st=r2<W?'done':r2>W?'':(z?(j===0?'now':''):(x===cur?'now':x<cur?'done':''));
+          var isNew=(r2===1)||(j===1); tr2+='<td class="'+st+(isNew&&st!=='done'?' new':'')+'">'+num(x)+'</td>'; });
+        rows2+=tr2+'</tr>'; }
+      return '<div class="hd">🔁 いま：'+num(cur)+'問目（'+(z?'2回目・記録しない':'1回目・記録する')+'）　窓'+W+'</div><table>'+rows2+'</table>'+
+        '<div class="muted" style="text-align:center">青＝いま解いている肢／灰色＝解いた肢／点線＝初めて出る肢</div>'; }
     if (zrUnit()==='slide4'){
       if (!z) w=Math.max(0,cur-3);
       var pass=w-Math.max(0,cur-3)+1, rows='';
@@ -2260,9 +2272,9 @@ body.ls-on{padding-bottom:45vh}
     if (S.pos<ZR.base) return false;
     var b=zrBlock(S.pos); if (b<=ZR.last) return false;
     var prev=ZR.last; ZR.last=b; ZR.tm[prev]=Date.now()-(ZR.t0[prev]||Date.now()); ZR.pass[prev]=1; ZR.t0[b]=Date.now();
-    var sl=zrUnit()==='slide4';   // v2.61 slide4：1-2-3-4 → 2-3-4-5 → 3-4-5-6 …（4肢の窓を1つずつずらす＝各肢4回）
+    var sl=zrUnit()==='slide4', s2=zrUnit()==='slide2';   // v2.61 slide4：1-2-3-4 → 2-3-4-5 → 3-4-5-6 …（4肢の窓を1つずつずらす＝各肢4回）
     if (b!==prev+1 || b<(sl?4:2)) return false;   // A・Bを1回解くまで待つ（飛ばして進んだときは何もしない）
-    zrReview(sl?[b-3,b-2,b-1]:[b-2,b-1], false); return true; }
+    zrReview(sl?[b-3,b-2,b-1]:s2?[b-2]:[b-2,b-1], false); return true; }   // v3.08 slide2：新しい肢の前に2つ前の肢へ戻る（各肢2回）
   function zrEnd(){
     if (!zrOk() || ZR.sid!==zrSid() || ZR.fin) return false;
     ZR.fin=true; var L=ZR.last; ZR.tm[L]=Date.now()-(ZR.t0[L]||Date.now()); ZR.pass[L]=1;
@@ -2314,16 +2326,18 @@ body.ls-on{padding-bottom:45vh}
     show('quiz'); if (z.fin) finish(); else render(); }
   (function(){   // v2.65：ホームと問題画面（🔁ずらし）の両方から変えられる
     var HELP={   // v2.63：ボタンの意味（本人「よくわからない」）。1問No＝試験の1問＝4肢（アプリでは4問）
+      slide2:['2肢の窓を1つずつ','新しい肢を解く前に、2つ前の肢に1回だけ戻ります。法規の標準（時間がかかるので）。','①② → ①③ → ②④ → ③⑤ → ④⑥ …','どの肢も2回出ます。4肢の窓の半分の時間で進みます。'],
       slide4:['4肢の窓を1つずつ','新しい肢を1つ解くたびに、直前の3肢に戻ります。','①②③④ → ②③④⑤ → ③④⑤⑥ → ④⑤⑥⑦ …','どの肢も4回出ます。戻るまでが短い（1〜3肢あと）。'],
       opt4:['4肢ずつ','4肢を1かたまり（A・B・C…）にして、1つ前のかたまりに戻ります。','A(①〜④) → B(⑤〜⑧) → A → B → C(⑨〜⑫) → B → C → D …','どの肢も3回。戻るまで4〜8肢あと。'],
       opt8:['8肢ずつ','「4肢ずつ」と同じ並びで、1かたまりが8肢。','A(①〜⑧) → B(⑨〜⑯) → A → B → C …','どの肢も3回。戻るまで8〜16肢あと。'],
       no4:['問No4つ（見開き）','試験の問題番号（問No）4つ分＝約16肢を1かたまりに。紙の問題集の見開き1つ分で、昔のやり方そのまま。','A(No.1〜4) → B(No.5〜8) → A → B → C …','どの肢も3回。戻るまで16〜32肢あと（長め）。'],
       no1:['問No1つ（4肢）','問題番号1つ分（その問題の4つの選択肢）を1かたまりに。区切りが必ず問題の切れ目になります。','A(No.1の4肢) → B(No.2) → A → B → C(No.3) …','どの肢も3回。戻るまで4〜8肢あと。']};
     var segQ=$('zrUnitSegQ'); segQ.innerHTML=$('zrUnitSeg').innerHTML;
-    function helpHtml(){ var h=HELP[zrUnit()]||HELP.slide4;
-      return '<b>いま選んでいる並び：'+h[0]+'</b><br>'+h[1]+'<br>並び：'+h[2]+'<br>'+h[3]+
+    function helpHtml(){ var h=HELP[zrUnit()]||HELP.slide4, hk=zrHoki();
+      return (S.page==='quiz'?'<div class="muted">'+(hk?'法規の並び（法規だけ別に覚えます。標準は2肢の窓）':'法規以外の並び（法規は別に覚えます）')+'</div>':'<div class="muted">ここで選ぶのは法規以外の並びです。法規は標準で「2肢の窓を1つずつ」。法規の問題画面の🔁で変えられます。</div>')+
+        '<b>いま選んでいる並び：'+h[0]+'</b><br>'+h[1]+'<br>並び：'+h[2]+'<br>'+h[3]+
         '<div class="muted" style="margin-top:4px">※「肢」＝アプリの1問（選択肢1つ）。「問No」＝試験の問題番号で、1つの問Noに4肢あります。1回目だけ記録、2回目からは練習（記録しない）。</div>'+
-        '<details style="margin-top:4px"><summary>ほかの並びとの違い</summary><table>'+['slide4','opt4','opt8','no1','no4'].map(function(k){ var x=HELP[k]; return '<tr><td><b>'+x[0]+'</b></td><td>'+x[2]+'<br>'+x[3]+'</td></tr>'; }).join('')+'</table></details>'; }
+        '<details style="margin-top:4px"><summary>ほかの並びとの違い</summary><table>'+['slide4','slide2','opt4','opt8','no1','no4'].map(function(k){ var x=HELP[k]; return '<tr><td><b>'+x[0]+'</b></td><td>'+x[2]+'<br>'+x[3]+'</td></tr>'; }).join('')+'</table></details>'; }
     function paint(){ var on=zrOn(), u=zrUnit(), hh=helpHtml();
       [$('zrUnitSeg'),segQ].forEach(function(sg){ [].forEach.call(sg.querySelectorAll('button'),function(b){ b.classList.toggle('on', b.dataset.v===u); }); });
       $('zrOn').checked=on; $('zrOnQ').checked=on;
@@ -2335,7 +2349,7 @@ body.ls-on{padding-bottom:45vh}
     function changed(){ var inMain=S.sess && !S.local && S.page==='quiz';
       ZR={}; paint(); if (inMain || (S.local && S.local.zr)) toast(zrOn()?'🔁 次の問題から「'+(HELP[zrUnit()]||HELP.slide4)[0]+'」で始めます':'🔁 ずらし繰り返しをやめました（次の問題から）'); }
     function setOn(v){ try{ localStorage.setItem('qa_zr',v?'1':'0'); }catch(e){} changed(); if (!v && S.local && S.local.zr){ $('zrQ').classList.add('hidden'); zrRestore(true); } }
-    function setUnit(e){ var b=e.target.closest('button[data-v]'); if(!b) return; try{ localStorage.setItem('qa_zrUnit',b.dataset.v); }catch(x){} changed(); }
+    function setUnit(e){ var b=e.target.closest('button[data-v]'); if(!b) return; try{ localStorage.setItem(zrHoki()?'qa_zrUnitH':'qa_zrUnit',b.dataset.v); }catch(x){} changed(); }
     $('zrOn').onchange=function(){ setOn(this.checked); }; $('zrOnQ').onchange=function(){ setOn(this.checked); };
     $('zrUnitSeg').onclick=setUnit; segQ.onclick=setUnit;
     ['zrMissH','zrMissQ'].forEach(function(id){ $(id).querySelector('input').onchange=function(){ try{ localStorage.setItem('qa_zrMiss',this.checked?'1':'0'); }catch(e){} changed(); }; });
@@ -2876,7 +2890,7 @@ body.ls-on{padding-bottom:45vh}
         :'<div class="muted" style="margin:4px 0 8px">今日のおすすめはありません（どの章も、次に聞く日がまだ来ていません）。</div>';
       [].forEach.call($('lsRec').querySelectorAll('[data-rec]'),function(b){ b.onclick=function(){ var k=b.getAttribute('data-rec').split('|'); S.lsWant=k[1]; $('lsSubj').value=k[0]; $('lsSubj').onchange(); }; }); })(lsPlanOf()); }
   // ---------- v2.98：設定を別の端末へ引き継ぐ（サーバーに預ける） ----------
-  var CFG_KEYS=['qa_ls','qa_lsDict','qa_lsV','qa_hfrate','qa_tmCfg','qa_tm','qa_tmIdle','qa_tmJudgeBtn','qa_zr','qa_zrUnit','qa_zrStd','qa_zrMiss','qa_pin','qa_view','qa_mbig','qa_mkView','qa_swipe','qa_gmOn','qa_gmSnd','qa_gm3d','qa_fun','qa_luck','qa_pair'];
+  var CFG_KEYS=['qa_ls','qa_lsDict','qa_lsV','qa_hfrate','qa_tmCfg','qa_tm','qa_tmIdle','qa_tmJudgeBtn','qa_zr','qa_zrUnit','qa_zrUnitH','qa_zrStd','qa_zrMiss','qa_pin','qa_view','qa_mbig','qa_mkView','qa_swipe','qa_gmOn','qa_gmSnd','qa_gm3d','qa_fun','qa_luck','qa_pair'];
   $('cfgPut').onclick=function(){ var o={}; CFG_KEYS.forEach(function(k){ try{ var v=localStorage.getItem(k); if (v!==null && v.length<3000) o[k]=v; }catch(e){} });
     $('cfgMsg').textContent='預けています…';
     api('cfgSave',o,/iPad|Macintosh/.test(navigator.userAgent)?'iPad':/Android/.test(navigator.userAgent)?'Android':'PC').then(function(r){ $('cfgMsg').textContent='預けました（'+Object.keys(o).length+'項目・'+r.at+'）。引き継ぎたい端末で「② 読み込む」を押してください'; })
@@ -3479,7 +3493,7 @@ body.ls-on{padding-bottom:45vh}
       box.innerHTML='<div class="h">✍ 一文一答</div><div class="lr"><b>'+esc(x[0])+'</b> → <b>'+esc(x[1])+'</b></div>'+(x[4]?'<div class="sd">'+esc(x[4])+'</div>':'')+
         (x[5]?'<div class="sd">補：'+esc(x[5])+'</div>':'')+(x[2]?'<div class="sd">🖼 '+esc(x[2])+'</div>':'')+(x[3]?'<div class="wn">⚠ '+esc(x[3])+'</div>':'')+(x[6]||[]).map(function(p){ return '<div class="lr" style="margin-top:6px">＋ <b>'+esc(p[0])+'</b> → <b>'+esc(p[1])+'</b></div>'+(p[2]?'<div class="sd">補：'+esc(p[2])+'</div>':''); }).join('');
       box.classList.remove('hidden'); }); }
-  var APP_VER='3.07';
+  var APP_VER='3.08';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
