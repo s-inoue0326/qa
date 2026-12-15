@@ -3463,7 +3463,7 @@ body.ls-on{padding-bottom:45vh}
     $('genRow').classList.toggle('hidden',!g&&!gv); $('genTog').textContent=gv?'QA（一問一答）に戻す':'原文（1肢）で見る';
     var I=gv?genInfo(c):null, ok=I&&I.g;
     $('qText').classList.toggle('hidden',!!ok); $('genQ').classList.toggle('hidden',!gv); $('genJ').classList.toggle('hidden',!ok);
-    $('ansLbl').textContent=ok?'正誤＋解説':'答え＋根拠';
+    $('ansLbl').textContent=ok?'正誤＋解説':'答え＋根拠'; $('revealBtn').textContent=ok?'答':'A.';   // v3.15：原文は「答」
     if (gv){ var h=ok?genQHtml(I):genMsgHtml(I,'genRe');
       if ($('genQ').dataset.h!==h){ $('genQ').innerHTML=h; $('genQ').dataset.h=h; var b=$('genOpen'); if(b) b.onclick=function(){ GEN_OPEN[I.g.k]=!GEN_OPEN[I.g.k]; genApply(); }; var rb=$('genRe'); if(rb) rb.onclick=genRetry; } }
     $('genJ').innerHTML=ok?genJHtml(I):''; fmtTagUpd(); }
@@ -3502,7 +3502,7 @@ body.ls-on{padding-bottom:45vh}
       box.innerHTML='<div class="h">✍ 一文一答</div><div class="lr"><b>'+esc(x[0])+'</b> → <b>'+esc(x[1])+'</b></div>'+(x[4]?'<div class="sd">'+esc(x[4])+'</div>':'')+
         (x[5]?'<div class="sd">補：'+esc(x[5])+'</div>':'')+(x[2]?'<div class="sd">🖼 '+esc(x[2])+'</div>':'')+(x[3]?'<div class="wn">⚠ '+esc(x[3])+'</div>':'')+(x[6]||[]).map(function(p){ return '<div class="lr" style="margin-top:6px">＋ <b>'+esc(p[0])+'</b> → <b>'+esc(p[1])+'</b></div>'+(p[2]?'<div class="sd">補：'+esc(p[2])+'</div>':''); }).join('');
       box.classList.remove('hidden'); }); }
-  var APP_VER='3.14';
+  var APP_VER='3.15';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
