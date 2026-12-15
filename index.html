@@ -31,6 +31,7 @@ body{padding:0 16px calc(28px + env(safe-area-inset-bottom))}
 /* v2.30 問題文と答えを上に固定 */
 .pinqa{position:sticky;top:calc(var(--hdr,56px) + var(--barh,0px));z-index:4;background:var(--card);border:1px solid var(--accent);border-radius:12px;padding:8px 12px;margin:0 0 8px;max-height:40vh;overflow:auto;box-shadow:0 4px 14px rgba(0,0,0,.15)}
 .pinqa .pq{font-weight:600;line-height:1.5}
+.qal{display:inline-block;font-weight:700;font-size:13px;line-height:1;color:#fff;background:var(--accent);border-radius:4px;padding:3px 5px;margin-right:6px;vertical-align:2px}   /* v3.14：原文の「問」「答」見出し（本人「何の文章か分からない」） */
 .pinqa .pq .pstem{font-weight:400;line-height:1.6;color:var(--ink);margin:2px 0 6px}
 .pinqa.gen .pq{font-weight:400}   /* v3.13：原文は1種類の見た目に（前提文＋番号付きの肢、太字にしない） */
 #quiz.pinned #genQ>:not(.gi),#quiz.pinned #genJ{display:none}   /* v3.13：固定中は下のカードに原文を二重に出さない（図・紙面だけ残す） */   /* v3.12：原文の柱書き（前提文）も固定枠に */
@@ -3446,18 +3447,18 @@ body.ls-on{padding-bottom:45vh}
   var GEN_OPEN={};
   function genQHtml(I){ var g=I.g, x=I.x;
     if (I.all){ var ops=x.f?'':(x.o||[]).map(function(t,i){ return '<div class="go"><span class="k">'+(i+1)+'.</span>'+esc(t)+'</div>'; }).join('');
-      return '<div class="gh">'+esc(g.y)+' 学科'+esc(g.s)+' No.'+esc(g.n)+'（原文・問題まるごと）</div>'+(x.s?'<div class="gs">'+esc(x.s)+'</div>':'')+ops+
+      return '<div class="gh">'+esc(g.y)+' 学科'+esc(g.s)+' No.'+esc(g.n)+'（原文・問題まるごと）</div>'+(x.s?'<div class="gs"><span class="qal">問</span>'+esc(x.s)+'</div>':'')+ops+
         '<div class="gp">→ 正答は肢いくつ？</div>'+(I.img&&(x.f||!ops)?'<div class="gi"><a href="'+I.img+'" target="_blank" rel="noopener"><img alt="紙面" src="'+I.img+'"></a></div>':''); }
     var needImg=!!x.f || !I.ot, open=needImg || GEN_OPEN[g.k];
     return '<div class="gh">'+esc(g.y)+' 学科'+esc(g.s)+' No.'+esc(g.n)+'　<b style="color:var(--ink)">肢'+g.o+'</b>（原文）</div>'+
-      (x.s?'<div class="gs">'+esc(x.s)+'</div>':'')+
+      (x.s?'<div class="gs"><span class="qal">問</span>'+esc(x.s)+'</div>':'<span class="qal">問</span>')+
       (I.ot?'<div class="go"><span class="k">'+g.o+'.</span>'+esc(I.ot)+'</div>':'<div class="go" style="font-size:15px">肢'+g.o+'（図・表の問題なので、下の紙面の肢'+g.o+'を見てください）</div>')+
       '<div class="gp">'+(I.kind==='oth'?'→ 肢'+g.o+'は正答？':'→ 肢'+g.o+'は '+I.w[0]+'？ '+I.w[1]+'？')+'</div>'+
       (I.img?'<div class="gi">'+(needImg?'<div class="gp">※図・表がある問題なので、紙面（4肢とも）も出しています</div>':'<button class="small ghost" id="genOpen" data-nobusy>'+(open?'紙面を閉じる':'📄 4肢・紙面を見る')+'</button>')+
         (open?'<a href="'+I.img+'" target="_blank" rel="noopener"><img alt="紙面" src="'+I.img+'"></a>':'')+'</div>':''); }
   function genMsgHtml(I,id){ return '<div class="gp" style="color:var(--ng)">原文：'+(I&&I.wait?'読み込み中…（数秒かかることがあります）':I&&I.err?'読み込めませんでした（通信が不安定かもしれません）。 <button class="small ghost" id="'+id+'" data-nobusy>もう一度読む</button>':esc(I&&I.none||''))+'</div>'+
       (I&&(I.wait||I.err)?'<div class="muted" style="font-size:12px">下は QA（一問一答）の文です。原文が読めたら自動で切り替わります。</div>':'<div class="muted" style="font-size:12px">下は QA（一問一答）の文です。</div>'); }
-  function genJHtml(I){ return '<div class="jj '+I.j.cls+'">'+esc(I.j.m)+'</div>'+(I.j.c?'<div class="jc">'+esc(I.j.c)+'</div>':'')+'<div class="jl">解説（一問一答の答え）</div>'; }
+  function genJHtml(I){ return '<div class="jj '+I.j.cls+'"><span class="qal">答</span>'+esc(I.j.m)+'</div>'+(I.j.c?'<div class="jc">'+esc(I.j.c)+'</div>':'')+'<div class="jl">解説（一問一答の答え）</div>'; }
   function genApply(c){ c=c||cur(); if(!c||c.missing) return; var gv=genView(), g=genKey(c.id);
     $('genRow').classList.toggle('hidden',!g&&!gv); $('genTog').textContent=gv?'QA（一問一答）に戻す':'原文（1肢）で見る';
     var I=gv?genInfo(c):null, ok=I&&I.g;
@@ -3472,8 +3473,8 @@ body.ls-on{padding-bottom:45vh}
     $('quiz').classList.toggle('pinned',!!on);   // v2.84：上に固定している間は、下のカードの問題文・答えの文を出さない（本人の希望。同じ文が2回出るため）
     if (on){ var gv=genView(); $('pinView').textContent=gv?'QA':'原文'; $('pinA').classList.remove('hidden');
       var I=gv?genInfo(c):null;
-      if (I&&I.g){ $('pinQ').dataset.h=''; $('pinQ').innerHTML='<span class="muted" style="font-weight:400">'+esc(I.g.y+' 学科'+I.g.s+' No.'+I.g.n)+'</span>'+(!I.all&&I.x&&I.x.s?'<div class="pstem">'+esc(String(I.x.s))+'</div>':'　')+(I.all?'Q. ':'')+(I.all?esc(String(I.x.s||''))+'（4肢から選ぶ）':I.ot?esc(I.g.o+'. '+I.ot):'肢'+I.g.o+'（紙面を見てください）');
-        $('pinA').innerHTML='<b style="color:var(--'+I.j.cls+')">'+esc(I.j.m)+'</b>'+(I.j.c?'<span class="muted">（'+esc(I.j.c)+'）</span>':'')+'<br>A. '+esc(c.a||''); $('pinA').classList.remove('hidden'); }
+      if (I&&I.g){ $('pinQ').dataset.h=''; $('pinQ').innerHTML='<span class="muted" style="font-weight:400">'+esc(I.g.y+' 学科'+I.g.s+' No.'+I.g.n)+'</span>'+(!I.all&&I.x&&I.x.s?'<div class="pstem"><span class="qal">問</span>'+esc(String(I.x.s))+'</div>':'<br><span class="qal">問</span>')+(I.all?esc(String(I.x.s||''))+'（4肢から選ぶ）':I.ot?esc(I.g.o+'. '+I.ot):'肢'+I.g.o+'（紙面を見てください）');
+        $('pinA').innerHTML='<span class="qal">答</span><b style="color:var(--'+I.j.cls+')">'+esc(I.j.m)+'</b>'+(I.j.c?'<span class="muted">（'+esc(I.j.c)+'）</span>':'')+'<br>'+esc(c.a||''); $('pinA').classList.remove('hidden'); }
       else if (gv){ var ph=genMsgHtml(I,'pinRe')+'Q. '+esc(String(c.q||'')); if ($('pinQ').dataset.h!==ph){ $('pinQ').innerHTML=ph; $('pinQ').dataset.h=ph; var pr=$('pinRe'); if(pr) pr.onclick=genRetry; } $('pinA').textContent='A. '+String(c.a||''); }
       else { $('pinQ').dataset.h=''; $('pinQ').textContent='Q. '+String(c.q||''); $('pinA').textContent='A. '+String(c.a||''); }   // v2.31：何問目（◯ / ◯）と章・出典も見出しの行に
       var pr=String(c.pair||'').split(/\s*｜\s*/).filter(Boolean), pon=pr.length && pairOn();   // v2.83：あわせて覚えるも問題・答えの下に固定
@@ -3501,7 +3502,7 @@ body.ls-on{padding-bottom:45vh}
       box.innerHTML='<div class="h">✍ 一文一答</div><div class="lr"><b>'+esc(x[0])+'</b> → <b>'+esc(x[1])+'</b></div>'+(x[4]?'<div class="sd">'+esc(x[4])+'</div>':'')+
         (x[5]?'<div class="sd">補：'+esc(x[5])+'</div>':'')+(x[2]?'<div class="sd">🖼 '+esc(x[2])+'</div>':'')+(x[3]?'<div class="wn">⚠ '+esc(x[3])+'</div>':'')+(x[6]||[]).map(function(p){ return '<div class="lr" style="margin-top:6px">＋ <b>'+esc(p[0])+'</b> → <b>'+esc(p[1])+'</b></div>'+(p[2]?'<div class="sd">補：'+esc(p[2])+'</div>':''); }).join('');
       box.classList.remove('hidden'); }); }
-  var APP_VER='3.13';
+  var APP_VER='3.14';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
