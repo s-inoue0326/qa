@@ -1,7 +1,7 @@
 // QA（マイク対応版）の画面をスマホに保存しておき、次から一瞬で開く（v2.16）。
 // 開くときは保存した画面をすぐ出し、裏で GitHub の新しい版を取りに行く。中身が変わっていたら保存し直して、画面に「新しい版が届きました」と知らせる。
 // シートの読み書き（script.google.com への送信）には関わらない。
-const CACHE = 'qa-v1';   // v2.50 sw
+const CACHE = 'qa-v1';   // v2.50 sw（v3.41：?v= 付きは版ごと）
 const FILES = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 const HOME = new URL('./', self.location).href;
 self.addEventListener('install', e => {
@@ -9,7 +9,8 @@ self.addEventListener('install', e => {
   self.skipWaiting();
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  // v3.41：消すのはこのアプリの古い保存（名前が qa- で始まるもの）だけ。同じ github.io の別のアプリの保存は消さない
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && /^qa-/.test(k)).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const req = e.request;
@@ -17,7 +18,9 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   const page = req.mode === 'navigate' || url.href.split(/[?#]/)[0] === HOME || url.pathname.endsWith('/index.html');
-  const key = page ? HOME : url.href.split(/[?#]/)[0];
+  // v3.41：?v=（版番号）付きは版ごとに別に保存する。新しい版の画面に古い3D・原文が混ざらないように
+  const v = url.searchParams.get('v');
+  const key = page ? HOME : url.href.split(/[?#]/)[0] + (v ? '?v=' + v : '');
   // v2.50：画面（index.html）はいつも最新版を先に取りに行く（3秒で届かなければ保存版）。更新がすぐ反映されるように（iPadで古い版が残った）
   if (page) {
     e.respondWith(caches.open(CACHE).then(async c => {
@@ -40,7 +43,9 @@ self.addEventListener('fetch', e => {
         if (page && old) {
           const [a, b] = await Promise.all([old.text(), r.clone().text()]);
           if (a !== b) { await c.put(key, r.clone()); const cs = await self.clients.matchAll({ type: 'window' }); cs.forEach(cl => cl.postMessage({ type: 'updated' })); }
-        } else await c.put(key, r.clone());
+        } else { await c.put(key, r.clone());
+          if (v) { const base = key.split('?')[0]; for (const q of await c.keys()) { if (q.url.split('?')[0] === base && q.url !== key) await c.delete(q); } }   // 古い版の同じファイルは消す
+        }
       }
       return r;
     });

@@ -939,9 +939,10 @@ body.ls-on{padding-bottom:45vh}
     window.scrollTo(0,0); }
   function toast(t){ var e=$('toast'); e.textContent=t; e.classList.add('show'); clearTimeout(e._t); e._t=setTimeout(function(){ e.classList.remove('show'); },2000); }
   function status(){ var st=$('status');
-    if (S.failed.length){ st.className='pill err'; st.textContent='未保存 '+S.failed.length+'件'; }
+    if (S.failed.length){ st.className='pill err'; st.textContent='未保存 '+S.failed.length+'件 ▶再送'; st.onclick=function(){ showFailed(); }; st.style.cursor='pointer'; }
     else if (S.pending){ st.className='pill busy'; st.textContent='保存中…'; }
-    else { st.className='pill'; st.textContent=S.writes?'保存済み':'準備OK'; } }
+    else { st.className='pill'; st.textContent=S.writes?'保存済み':'準備OK'; }
+    if (!S.failed.length){ st.onclick=null; st.style.cursor=''; } }
   function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function errMsg(e){ var m=(e&&e.message)?e.message:String(e);
     if (m.indexOf('ROW_MOVED')>=0) return 'シートの行が動いたため保存できませんでした。ホームの「シートから読み直す」を押してください。';
@@ -1116,7 +1117,7 @@ body.ls-on{padding-bottom:45vh}
     if (S.chInfo && md==='新規') S.chInfo.done+=delta; remainBar(); }
 
   // ---------- 出題 ----------
-  function begin(sess, from, cards){
+  function begin(sess, from, cards){ S.dueN=0;   // v3.41
     S.sess=sess; S.local=null; S.n=sess.n; S.cards={}; S.answered={}; S.baseRes=Object.assign({'○':0,'△':0,'×':0,'×★':0}, sess.res||{});
     Object.keys(sess.judged||{}).forEach(function(k){ S.answered[k]={judge:sess.judged[k],pending:false,srv:true}; });   // 再開前の判定（数は baseRes に入っている）
     cards.forEach(function(c,i){ S.cards[from+i]=c; }); S.loadedEnd=from+cards.length; S.pos=from; todayBar();
@@ -1127,7 +1128,7 @@ body.ls-on{padding-bottom:45vh}
     setTimeout(function(){ try{ revFill(); }catch(e){} },1500);   // v3.19：「復」の問題を先に用意
     $('practiceTag').classList.toggle('hidden', sess.mode!=='practice');
     show('quiz'); render(); }
-  function beginLocal(list){ // 練習（このセッションの×・△をもう一度）
+  function beginLocal(list){ if (!ZR_IN) S.dueN=0;   // v3.41 // 練習（このセッションの×・△をもう一度）
     S.local={ tally:{'○':0,'△':0,'×':0,'×★':0} }; S.sess={sid:'local',mode:'practice',label:'もう一度',n:list.length,res:S.local.tally};
     if (window.TM){ TM.act=false; if (TM.nextLocal){ S.local.tm=true; TM.act=true; TM.nextLocal=false; } }
     S.n=list.length; S.cards={}; S.answered={}; list.forEach(function(c,i){ S.cards[i]=c; }); S.loadedEnd=list.length; S.pos=0;
@@ -1372,23 +1373,31 @@ body.ls-on{padding-bottom:45vh}
     if (!document.body.classList.contains('kb')) ansScroll(); if (HF.on) hfAnswer(); if (window.tmReveal) tmReveal(); };
 
   function send(job){
-    S.pending++; status(); var AJ=S.answered;   // v2.96：返事が来た時にずらし復習へ移っていても、送った学習の記録に付ける（以前は今の画面の記録に付けていた）
-    var p = job.type==='grade' ? api('answer',S.sess.sid,job.idx,job.card.ref,job.payload) : api('saveMemo',job.card.ref,job.memo,job.force?undefined:String(job.card.memo||''));
-    return p.then(function(r){ S.pending--; S.writes++;
+    S.pending++; status(); var AJ=job.aj||S.answered, JSID=job.sid||(S.sess&&S.sess.sid)||'';   // v3.41：再送でも元の学習に付ける（今の学習ではなく）   // v2.96：返事が来た時にずらし復習へ移っていても、送った学習の記録に付ける（以前は今の画面の記録に付けていた）
+    var p = job.type==='grade' ? api('answer',JSID,job.idx,job.card.ref,job.payload) : ((job.base==null&&(job.base=String(job.card.memo||''))),api('saveMemo',job.card.ref,job.memo,job.force?undefined:job.base));   // v3.41：比べる元は最初に送ったときの文（再送でも同じ）
+    return p.then(function(r){ S.pending--; S.writes++; sfDone(job);
       if (job.type==='grade' && r && r.dup){   // 別のタブ・古い画面ですでに記録していた
         if (AJ[job.idx]){ AJ[job.idx].judge=r.judge; AJ[job.idx].pending=false; }
         status(); return r; }
       if (job.type==='grade' && S.view==='past' && S.pos===job.idx) setTimeout(refreshJudged,0);
       if (job.type==='grade'){ var c=job.card; c.streak=r.streak; c.lastAt=r.lastAt; c.lastJudge=r.judge; c.next=r.next;
         if (c.first){ c.first=false; } if (AJ[job.idx]){ AJ[job.idx].judge=r.judge; AJ[job.idx].pending=false; }
-        if (typeof job.payload.memo==='string') c.memo=job.payload.memo; }
+        if (typeof job.payload.memo==='string') c.memo=job.payload.memo;
+        if (r.memoConflict!=null && typeof job.payload.memo==='string'){ c.memo=r.memoConflict; if (cur()===c) c._memo0=r.memoConflict; memoConflict(c, job.payload.memo, r.memoConflict); } }   // v3.41
       else if (r && r.conflict){ status(); memoConflict(job.card, job.memo, r.server); return null; }   // v2.20：もう一方の端末で先に変わっていた
       else job.card.memo=job.memo;   // v2.3：メモだけ保存の後に画面側でエラーになっていたのを修正
+      if (!(r && r.conflict)) zrMemoSync(job.card, job.type==='grade'?job.payload.memo:job.memo);
       status(); return r; })
     .catch(function(e){ S.pending--; S.failed.push({job:job,msg:errMsg(e)}); keepFailed(); status(); showFailed(); }); }
   // 保存できなかった回答は端末にも残す（読み込み直したあと再送できるように）。同じ回答の二重記録はサーバーが防ぐ
-  function keepFailed(){ try{ var a=S.failed.map(function(x){ var j=x.job; return {type:j.type, sid:j.sid||(S.sess&&S.sess.sid)||'', idx:j.idx, ref:j.card&&j.card.ref, payload:j.payload, memo:j.memo, q:j.card&&String(j.card.q||'').slice(0,30)}; });
-      if (a.length) localStorage.setItem('qa_failed',JSON.stringify(a)); else localStorage.removeItem('qa_failed'); }catch(e){} }
+  // v3.41：前回までの控えは消さずに合わせて残す（以前は今回の失敗分で上書きしていた）。送れた分だけ消す（sfDone）
+  function sfKey(x){ var id=x.ref&&(x.ref.id||x.ref.row)||''; return x.type==='grade'?('g|'+(x.sid||'')+'|'+x.idx+'|'+id):('m|'+id); }
+  function sfRead(){ try{ return JSON.parse(localStorage.getItem('qa_failed')||'[]')||[]; }catch(e){ return []; } }
+  function sfWrite(a){ try{ if (a.length) localStorage.setItem('qa_failed',JSON.stringify(a)); else localStorage.removeItem('qa_failed'); }catch(e){} }
+  function keepFailed(){ var a=S.failed.map(function(x){ var j=x.job; return {type:j.type, sid:j.sid||(S.sess&&S.sess.sid)||'', idx:j.idx, ref:j.card&&j.card.ref, payload:j.payload, memo:j.memo, q:j.card&&String(j.card.q||'').slice(0,30)}; });
+    var keys={}; a.forEach(function(x){ keys[sfKey(x)]=1; });
+    sfWrite(sfRead().filter(function(x){ return !keys[sfKey(x)]; }).concat(a)); }
+  function sfDone(job){ var k=sfKey({type:job.type, sid:job.sid||'', idx:job.idx, ref:job.card&&job.card.ref}); var a=sfRead(), b=a.filter(function(x){ return sfKey(x)!==k; }); if (b.length!==a.length) sfWrite(b); }
   function checkStoredFailed(){ var a=[]; try{ a=JSON.parse(localStorage.getItem('qa_failed')||'[]'); }catch(e){}
     if (!a.length || S.failed.length) return;
     S.auth401=false;
@@ -1399,7 +1408,7 @@ body.ls-on{padding-bottom:45vh}
       a.reduce(function(p,x){ return p.then(function(){
         var call=x.type==='grade'?api('answer',x.sid,x.idx,x.ref,x.payload):api('saveMemo',x.ref,x.memo);
         return call.then(function(){ ok++; },function(e){ ng++; left.push(x); why.push(errMsg(e)); }); }); },Promise.resolve())
-      .then(function(){ try{ if(left.length) localStorage.setItem('qa_failed',JSON.stringify(left)); else localStorage.removeItem('qa_failed'); }catch(e){}
+      .then(function(){ var sent={}; a.forEach(function(x){ if (left.indexOf(x)<0) sent[sfKey(x)]=1; }); sfWrite(sfRead().filter(function(x){ return !sent[sfKey(x)]; }));   // v3.41：送れた分だけ消す（そのあいだに増えた分は残す）
         // v2.33：失敗した理由を出す。送れない分は消さずに残し、中身を見てコピーできるようにする
         S.sfWhy=left.length?(why[why.length-1]||'不明'):''; banner(''); checkStoredFailed();
         toast('再送しました：'+ok+'件'+(ng?'（失敗 '+ng+'件）':'')); load(); }); }; }
@@ -1409,7 +1418,7 @@ body.ls-on{padding-bottom:45vh}
     box.querySelectorAll('[data-sfc]').forEach(function(b){ b.onclick=function(){ var ta=b.previousElementSibling; ta.select(); try{ (navigator.clipboard?navigator.clipboard.writeText(ta.value):Promise.reject()).then(function(){ toast('コピーしました'); },function(){ document.execCommand('copy'); toast('コピーしました'); }); }catch(e){ document.execCommand('copy'); } }; }); }
   function showFailed(){ if(!S.failed.length){ banner(''); return; }
     banner('保存できなかったものが '+S.failed.length+' 件あります：'+esc(S.failed[S.failed.length-1].msg)+' <button class="small" id="resend">再送</button> <button class="small" id="dropFail">閉じる</button>');
-    $('resend').onclick=function(){ var f=S.failed; S.failed=[]; keepFailed(); S.auth401=false; banner(''); status(); f.forEach(function(x){ send(x.job); }); };
+    $('resend').onclick=function(){ var f=S.failed; S.failed=[]; S.auth401=false; banner(''); status(); f.forEach(function(x){ send(x.job); }); };   // v3.41：端末の控えは送れた分だけ消す（送る前に消さない）
     $('dropFail').onclick=function(){ if (!confirm('未保存の分を消して閉じますか？（シートに保存されていない変更は失われます）')) return; S.failed=[]; keepFailed(); banner(''); status(); }; }
 
   $('grades').addEventListener('click',function(e){
@@ -1427,6 +1436,7 @@ body.ls-on{padding-bottom:45vh}
     var judge=judgeOf(r, firstMode?S.conf:'', firstMode);
     var memo=($('memo').value!==c._memo0)?cleanTex($('memo').value):null;
     var payload={result:r, conf:firstMode?S.conf:'', basis:firstMode?$('basis').value:'', cause:firstMode&&judge!=='○'?S.cause:'', memo:memo};
+    if (memo!==null) payload.base=String(c.memo||'');   // v3.41：別の端末で先にメモが変わっていたら、サーバーは判定だけ記録してメモは書かない
     var tmx=window.tmJudge?tmJudge(c,r):null;   // v2.50 タイマー周回の理解度
     if (tmx && !S.local && S.sess.mode!=='practice') payload.tm=tmx.tag;
     S.answered[S.pos]={judge:judge, pending:!S.local&&S.sess.mode!=='practice', result:r};
@@ -1438,10 +1448,11 @@ body.ls-on{padding-bottom:45vh}
       api('practiceMark',S.sess.sid,S.pos,judge,c.subj||'').then(pracGot).catch(function(){}); pracLocal(c.subj, judge); }   // 練習も途中データに残す（中断して再開できる）
     else {
       var idx=S.pos, before=c.streak; countToday(c,1);
-      send({type:'grade',sid:S.sess.sid,idx:idx,card:c,payload:payload}).then(function(res){ if(res&&res.dup){ toast('この問題は別の画面ですでに記録済みでした（'+res.judge+'）。二重には記録していません'); return; }
+      send({type:'grade',sid:S.sess.sid,aj:S.answered,idx:idx,card:c,payload:payload}).then(function(res){ if(res&&res.dup){ toast('この問題は別の画面ですでに記録済みでした（'+res.judge+'）。二重には記録していません'); return; }
         if(res) toast('記録：'+res.judge+'　'+
         (res.addedWeak?'弱点リストへ追加':'連続正解 '+before+'→'+res.streak)+(res.next?'　次回 '+res.next:'')); });
     }
+    if (memo!==null){ c.memo=memo; c._memo0=memo; }   // v3.41：判定で送ったメモを、返事を待たずに問題データへ（直後のずらし復習の写しにも入る）
     clearDraft(); S.pos++; render(); afterJudge(c, judge); if (T.unsent>200) talkFlush();
     busyGuard();
   }
@@ -1452,11 +1463,12 @@ body.ls-on{padding-bottom:45vh}
       if (S.view==='busy'){ S.view='ask'; errNote('判定のあと', '次の問題を表示できませんでした（'+(S.pos+1)+'問目）'); try{ render(); }catch(e){} } },8000); }
   // v2.55：練習で解いた問題のうち、予定日（次回テスト日）が今日以前のものは、本当の復習として記録する（本人の選択 2026-12-13）
   function isDue(c){ return c && !c.first && !c.missing && /^\d{4}\/\d{2}\/\d{2}$/.test(c.next||'') && c.next<=todayStr(); }
-  function dueRec(c, r){ if (!isDue(c) || (S.local && (S.local.zr || S.local.ls) && !c._rev)) return;   // v3.19：ずらしの「復」は本当の復習として記録   // v2.98：音声のセットは本当の復習に記録しない
+  function dueRec(c, r){ if (!isDue(c) || (S.local && (S.local.zr || S.local.ls) && !c._rev)) return; var AJ=S.answered, P=S.pos;   // v3.19：ずらしの「復」は本当の復習として記録   // v2.98：音声のセットは本当の復習に記録しない
       // ずらし復習の2・3回目は記録しない（1回目で記録済み）
     api('answer','',S.pos,c.ref,{result:r, conf:'', basis:'', cause:'', memo:null, due:true}).then(function(res){
       if (!res || res.skipped) return;
-      c.streak=res.streak; c.lastAt=res.lastAt; c.lastJudge=res.judge; c.next=res.next; countToday(c,1,'review');
+      if (AJ[P]) AJ[P].due={ref:c.ref, prev:{streak:c.streak, lastAt:c.lastAt, lastJudge:c.lastJudge, next:c.next}};   // v3.41：練習で「戻る」したら、この記録も取り消す
+      c.streak=res.streak; c.lastAt=res.lastAt; c.lastJudge=res.judge; c.next=res.next; countToday(c,1,'review'); S.dueN=(S.dueN||0)+1;
       toast('予定日が来ていたので復習として記録：'+res.judge+(res.next?'　次回 '+res.next:'')); })
     .catch(function(e){ toast('復習の記録を送れませんでした：'+errMsg(e)); }); }
   // ---------- 続けやすくする工夫（v2.10）：5問ごとの区切り・連続正解・ときどきの当たり ----------
@@ -1997,6 +2009,9 @@ body.ls-on{padding-bottom:45vh}
     S.pos--; S.autoRedo=S.answered[S.pos]?S.pos:null; render(); };   // v2.18：戻ったら確認なしで判定を取り消し、もう一度判定する
   function redo(){
     var pos=S.pos, past=S.answered[pos];
+    if ((S.local || S.sess.mode==='practice') && past.due && !past.dueUndone){ past.dueUndone=true; var dc=S.cards[pos]||{};   // v3.41：予定日が来ていて本当の復習に記録した分を先に取り消す
+      api('undoLast','',pos,past.due.ref&&past.due.ref.id||'').then(function(){ Object.assign(dc, past.due.prev); countToday(dc,-1,'review'); toast('復習の記録も取り消しました'); })
+        .catch(function(e){ toast('復習の記録は取り消せませんでした：'+errMsg(e)); }); }
     if (S.local || S.sess.mode==='practice'){ var t=S.local?S.local.tally:S.sess.res; if(t[past.judge]) t[past.judge]--; delete S.answered[pos];
       if (S.local){ var pc=S.cards[pos]||{}; api('pracCount',pc.subj||'',past.judge,-1).then(pracGot).catch(function(){}); }
       if (!S.local) api('practiceMark',S.sess.sid,pos,'').then(pracGot).catch(function(){}); render(); return; }
@@ -2095,6 +2110,7 @@ body.ls-on{padding-bottom:45vh}
   function tmClear(){ try{ localStorage.removeItem(TM_KEY); }catch(e){} }
   function tmSave(){ if (!TM.act || !TM.sid) return;
     var stage=S.page==='done'?'between':(S.local&&S.local.tm)?'loop':'r1', rj={};
+    if (stage==='r1' && S.page!=='quiz'){ var old=tmLoad(); if (old && old.sid===TM.sid && old.stage==='between') return; }   // v3.41：終了画面から進み具合・ホームへ移っても「次の周」の続きを消さない
     Object.keys(TM.rj).forEach(function(k){ var x=TM.rj[k]; rj[k]={ref:x.ref,j:x.j,tier:x.tier,t0:x.t0,pos:x.pos}; });
     var o={sid:TM.sid,label:TM.label,round:TM.round,stage:stage,tier:TM.tier,hard:TM.hard,setStart:TM.setStart,rj:rj,at:Date.now()};
     if (stage==='loop'){ var refs=[]; for (var i=0;i<S.n;i++){ var c=S.cards[i]; refs.push(c&&c.ref||null); } o.list=refs; o.pos=S.pos; o.posBase=TM.posBase||0; }
@@ -2194,9 +2210,14 @@ body.ls-on{padding-bottom:45vh}
     var c=cur(); if (c && !c.missing && S.view==='ask'){ var fm=c.first && S.sess.mode==='first'; $('firstBox').classList.toggle('hidden',!fm); } };
   window.tmLeave=function(){ TM.phase=''; TM.card=null; TM.paused=0; tmCls(''); $('tmBrk').classList.add('hidden'); $('tmBar').classList.add('hidden'); document.body.classList.remove('tm-on'); tmSave(); };
   // 周の切り替え
+  // v3.41：サーバーは1回に40問までしか返さないので、40問ずつに分けて読んでつなぐ（以前は41問目以降が抜けた）
+  function refsCards(refs){ var out=[], i=0;
+    function next(){ if (i>=refs.length) return Promise.resolve(out); var part=refs.slice(i,i+40); i+=40;
+      return api('getCardsByRefs',part).then(function(cs){ cs=cs||[]; for (var k=0;k<part.length;k++) out.push(cs[k]||null); return next(); }); }
+    return next(); }
   function tmCardsFor(q){ var miss=q.filter(function(x){ return !TM.cards[x.k]; });
     if (!miss.length) return Promise.resolve();
-    return api('getCardsByRefs',miss.map(function(x){ return x.ref; })).then(function(cs){ cs=cs||[];
+    return refsCards(miss.map(function(x){ return x.ref; })).then(function(cs){ cs=cs||[];
       miss.forEach(function(x,i){ var c=cs[i]; if (c && !c.missing) TM.cards[x.k]=c; }); }); }
   function tmStartRound(q){
     return tmCardsFor(q).then(function(){
@@ -2240,7 +2261,7 @@ body.ls-on{padding-bottom:45vh}
     TM.setStart=(Date.now()-(sv.at||0)<TM_BRK)?(sv.setStart||Date.now()):Date.now();
     if (sv.stage==='between'){ TM.round=sv.round; TM.rj=sv.rj||{}; tmStartRound(tmQueue()); return; }
     var refs=(sv.list||[]).slice(sv.pos||0).filter(Boolean);
-    api('getCardsByRefs',refs).then(function(cs){ cs=(cs||[]).filter(function(c){ return c && !c.missing; });
+    refsCards(refs).then(function(cs){ cs=(cs||[]).filter(function(c){ return c && !c.missing; });
       if (!cs.length){ toast('問題が見つかりませんでした'); tmClear(); tmHome(); return; }
       TM.round=sv.round; TM.rj=sv.rj||{}; TM.posBase=(sv.posBase||0)+(sv.pos||0); TM.act=true; TM.nextLocal=true;
       cs.forEach(function(c){ c.first=false; }); clearDraft(); beginLocal(cs); tmSave(); })
@@ -2508,6 +2529,9 @@ body.ls-on{padding-bottom:45vh}
         .catch(function(){}).then(function(){ if (S.sess!==sess || S.pos!==pos || S.view!=='busy') return; if (!zrReview(bs, false, null, rv)) render(); });
       return true; }
     return zrReview(bs, false, null, rv); }   // v3.08 slide2：新しい肢の前に2つ前の肢へ戻る（各肢2回）
+  // v3.41：ずらし復習（問題の写し）で保存したメモを、元の問題データにも入れる（次の窓でまた古いメモが出ないように）
+  function zrMemoSync(c, memo){ try{ if (typeof memo!=='string' || !c || c._zrI==null) return; var z=S.local&&S.local.zr; var m=z&&z.cards&&z.cards[c._zrI];
+      if (m && m.ref && c.ref && (m.ref.id||m.ref.row)===(c.ref.id||c.ref.row)){ m.memo=memo; m._memo0=memo; } }catch(e){} }
   function zrEnd(){
     if (!zrOk() || ZR.sid!==zrSid() || ZR.fin) return false;
     ZR.fin=true; var L=ZR.last; ZR.tm[L]=Date.now()-(ZR.t0[L]||Date.now()); ZR.pass[L]=1;
@@ -2534,7 +2558,7 @@ body.ls-on{padding-bottom:45vh}
     var fin=!!z.fin, b=ZR.last; z.fin=false;
     ZR_IN=true; try{ zrRestore(true); } finally{ ZR_IN=false; }
     if (fin) ZR.fin=false; else { ZR.last=b-1; ZR.t0[b-1]=Date.now(); }
-    if (S.pos>0 && !fin) S.pos--; else if (fin) S.pos=Math.max(0,S.pos);   // 最後の復習（fin）は最後の問題の上にいる
+    if (S.pos>0 && !fin) S.pos--; else if (fin) S.pos=Math.max(0,Math.min(S.pos,S.n-1));   // v3.41：仕上げ復習から戻ると最後の問題へ（以前は終了位置のままで、また仕上げ復習に入った）   // 最後の復習（fin）は最後の問題の上にいる
     S.autoRedo=S.answered[S.pos]?S.pos:null; S._topPos=-1; zrSave();
     toast('🔁 ずらし復習の前の問題に戻りました（判定し直すと、また復習に入ります）'); render(); return true; }
   function zrBackIn(){   // v2.74：ずらし復習が終わった直後に「戻る」→ 復習の最後の問題へ（メインの前の問題ではなく）
@@ -2610,7 +2634,7 @@ body.ls-on{padding-bottom:45vh}
     if (!S.local && S.baseRes) Object.keys(S.baseRes).forEach(function(k){ t[k]=(t[k]||0)+(S.baseRes[k]||0); });
     $('sO').textContent=t['○']||0; $('sS').textContent=t['△']||0; $('sX').textContent=t['×']||0; $('sXs').textContent=t['×★']||0;
     var correct=t['○']||0, pred=S.sess.predict;
-    $('doneNote').textContent=S.local||S.sess.mode==='practice'?'練習なので、シートの記録は変えていません。':
+    $('doneNote').textContent=S.local||S.sess.mode==='practice'?((S.dueN?'練習なので記録は変えていません（予定日が来ていた '+S.dueN+'問だけは復習として記録しました）。':'練習なので、シートの記録は変えていません。')):
       S.sess.mode==='final'?('○は'+(t['○']||0)+'問（卒業のまま）。△・×は弱点リストで復習に戻ります。'):
       ('○は'+correct+'問'+(pred?'（予測 '+pred+'問）':'')+'。△・×・×★は弱点リストに入り、翌日から復習します。');
     $('reflBox').classList.toggle('hidden', !!S.local); wordsFinish();
@@ -2860,7 +2884,9 @@ body.ls-on{padding-bottom:45vh}
     var h=rows[0];
     return rows.slice(1).map(function(r){ return '・'+(r[0]||'')+'：'+r.slice(1).map(function(c,i){ return (h[i+1]?h[i+1]+' ':'')+c; }).filter(function(x){ return x.trim(); }).join('／'); }).join('\n'); }
   function htmlToText(html){
-    var box=document.createElement('div'); box.style.cssText='position:fixed;left:-9999px;top:0;white-space:pre-wrap'; box.innerHTML=html; document.body.appendChild(box);
+    var doc=new DOMParser().parseFromString('<div>'+String(html||'')+'</div>','text/html');   // v3.41：貼り付けたHTMLは画面に入れる前に、読み込みの起きない文書で読む
+    [].forEach.call(doc.querySelectorAll('script,style,img,iframe,object,embed,link,meta,video,audio,source,svg'),function(x){ x.remove(); });
+    var box=document.createElement('div'); box.style.cssText='position:fixed;left:-9999px;top:0;white-space:pre-wrap'; while (doc.body.firstChild) box.appendChild(document.adoptNode(doc.body.firstChild)); document.body.appendChild(box);
     [].forEach.call(box.querySelectorAll('table'),function(tb){ var rows=[].map.call(tb.querySelectorAll('tr'),function(tr){ return [].map.call(tr.querySelectorAll('th,td'),function(c){ return (c.innerText||c.textContent||'').replace(/\s+/g,' ').trim(); }); });
       var pre=document.createElement('div'); pre.textContent='\n'+rowsToText(rows)+'\n'; tb.parentNode.replaceChild(pre,tb); });
     [].forEach.call(box.querySelectorAll('script,style'),function(x){ x.remove(); });
@@ -3258,14 +3284,20 @@ body.ls-on{padding-bottom:45vh}
       if (!S.sess || S.sess.sid!==sid || $('quiz').classList.contains('hidden')) return;
       if (!r){ banner('別の画面で新しい学習が始まっています。この画面は「中断」してホームから開き直してください'); return; }
       Object.keys(r.done||{}).forEach(function(k){ if(!S.answered[k]) S.answered[k]={judge:r.done[k],pending:false}; });
-      if (r.i>S.pos){ var from=S.pos; S.pos=r.i; if (S.pos>=S.loadedEnd && S.pos<S.n) S.loadedEnd=S.pos;
-        clearDraft(); toast('別の画面で '+r.i+' 問目まで進んでいたので、続きに移りました'); render(); }
+      if (r.i>S.pos){ var go=function(){ S.pos=r.i; if (S.pos>=S.loadedEnd && S.pos<S.n) S.loadedEnd=S.pos; clearDraft(); render(); };
+        var c0=cur(), dirty=(c0 && $('memo').value!==c0._memo0) || ($('basis') && $('basis').value) || S.gqJump;   // v3.41：書きかけ・受け渡しで開いた問題のときは勝手に移らない
+        if (dirty){ banner('別の画面で '+r.i+' 問目まで進んでいます。<div class="qmenu"><button class="small" id="posGo">続きへ移る（書きかけは消えます）</button><button class="small" id="posStay">このまま</button></div>');
+          $('posGo').onclick=function(){ banner(''); go(); }; $('posStay').onclick=function(){ banner(''); }; return; }
+        go(); toast('別の画面で '+r.i+' 問目まで進んでいたので、続きに移りました'); }
     }).catch(function(){});
   });
   window.addEventListener('beforeunload',function(e){ if(S.pending||S.failed.length){ e.preventDefault(); e.returnValue=''; } });
   // マイク対応版：Google版の「開く」から来たときは #api=…&k=… を覚えて、アドレスから消す
   function extHash(){ var hm=/[#&]api=([^&]+)&k=([^&]+)/.exec(location.hash||''); if (!hm) return false;
-    extSet({api:decodeURIComponent(hm[1]), key:decodeURIComponent(hm[2])}); try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} return true; }
+    var na=decodeURIComponent(hm[1]), nk=decodeURIComponent(hm[2]), oc=extCfg();   // v3.41：窓口のURLの形を確かめ、つないである端末で違う先に変えるときは確認する
+    if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(na) || !nk){ try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} toast('リンクの窓口の形が違うので、つなぎ先は変えませんでした'); return false; }
+    if (oc.api && oc.api!==na && !confirm('記録の送り先（窓口）をリンクの先に変えますか？\n心当たりがなければ「キャンセル」を押してください。')){ try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} return false; }
+    extSet({api:na, key:nk}); try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} return true; }
   // ライト版の「続きから」から来たとき：?resume=<セッションID> または #resume=<セッションID> を受けて、ホームを出さず問題画面へ直接入る
   var pendingResume=null;
   function resumeParam(){ var found=false;
@@ -3819,7 +3851,7 @@ body.ls-on{padding-bottom:45vh}
   $('f3Btn').onclick=function(){ var c=cur(); if (!c) return; var b=$('f3Btn'); b.textContent='3Dを読み込み中…';
     f3Load().then(function(F){ b.textContent='🧊 3Dで見る'; if (!F.open(c.id,{reveal:S.view==='past' || !$('ansBox').classList.contains('hidden')})) toast('この端末では3Dを表示できません'); })
       .catch(function(){ b.textContent='🧊 3Dで見る'; toast('3Dを読み込めませんでした'); }); };
-  var APP_VER='3.40';
+  var APP_VER='3.41';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
@@ -3841,7 +3873,7 @@ body.ls-on{padding-bottom:45vh}
     var h='';
     if (S.page==='quiz' && S.sess){
       try{ saveDraft(); }catch(e){}
-      var c=cur(); if (c && !c.missing && S.view==='ask' && $('memo').value!==c._memo0){ send({type:'memo',card:c,memo:$('memo').value}); setTimeout(verGo,800); return; }   // 書きかけの学習メモを先に保存
+      var c=cur(); if (c && !c.missing && S.view==='ask' && $('memo').value!==c._memo0){ var mv=$('memo').value; c._memo0=mv; send({type:'memo',card:c,memo:mv}); setTimeout(verGo,800); return; }   // v3.41：送ったら比べる元も新しい文にする（以前は保存を何度も繰り返して切り替わらなかった）   // 書きかけの学習メモを先に保存
       if (window.TM && TM.act){ try{ TM.phase=''; tmSave(); }catch(e){} }
       if (S.local){ if (window.TM && TM.act && S.local.tm){ try{ localStorage.setItem('qa_tmAuto',String(Date.now())); }catch(e){} } }
       else h='#resume='+encodeURIComponent(S.sess.sid); }
