@@ -693,7 +693,7 @@ body.ls-on{padding-bottom:45vh}
       <div class="seg hidden" id="zrUnitSeg"><button data-v="no4">問No4つ（見開き）</button><button data-v="opt4">4肢ずつ</button><button data-v="slide4">4肢の窓を1つずつ</button><button data-v="slide2">2肢の窓を1つずつ</button><button data-v="opt8">8肢ずつ</button><button data-v="no1">問No1つ（4肢）</button></div>
       <label class="zrmiss hidden" id="zrRevH"><input type="checkbox"> 📅「復」を入れる（予定日が来た問題）<small>法規（2肢の窓）は毎回、その他（4肢の窓）は4つ目の窓からいちばん古い肢の場所に、予定日がいちばん古い問題を1問入れます。本当の復習として記録します。出す問題がないときは入れません。</small><span class="rvrow">法規を解くとき：<span class="seg"><button type="button" data-rv="H:same" data-nobusy>法規だけ</button><button type="button" data-rv="H:all" data-nobusy>全科目</button></span></span><span class="rvrow">ほかの4科目のとき：<span class="seg"><button type="button" data-rv="O:mix4" data-nobusy>4科目ミックス</button><button type="button" data-rv="O:same" data-nobusy>同じ科目だけ</button></span></span></label><label class="zrmiss hidden" id="zrKH"><input type="checkbox"> 構造計算（紙の問題）でもずらしを使う<small>標準は使いません（1問に時間がかかるため）。チェックすると法規と同じ「2肢の窓＋復」＝①②復 → ①③復 → ②④復 …（「復」は構造計算の問題だけ）。</small></label><label class="zrmiss hidden" id="zrMissH"><input type="checkbox"> ×△のやり直し・練習でも使う<small>チェックあり：「×と△をもう一度」「章内すべての×△」で解き直すときも、ずらしの並びで出ます（解き直しは練習なので記録しません）。チェックなし：ずらしは通常の学習だけで使います。</small></label>
       <div class="zrhelp hidden" id="zrHelp"></div>
-      <label class="tmopt"><input type="checkbox" id="palOn"><span>🏛 記憶の宮殿<small>RCマンションのモデルルームを、玄関→下駄箱→分電盤→浴室→レンジフード→ソファ→窓→バルコニーの順に歩きながら、1か所に1問ずつ置いて解きます（8問で1部屋）。場所と問題を結びつけて思い出す「場所法」です。答えたときだけ次の場所へ歩き、読んでいる間は動きません。</small></span></label>
+      <label class="tmopt hidden" id="palOpt"><input type="checkbox" id="palOn"><span>🏛 記憶の宮殿<small>RCマンションのモデルルームを、玄関→下駄箱→分電盤→浴室→レンジフード→ソファ→窓→バルコニーの順に歩きながら、1か所に1問ずつ置いて解きます（8問で1部屋）。場所と問題を結びつけて思い出す「場所法」です。答えたときだけ次の場所へ歩き、読んでいる間は動きません。</small></span></label>
       <details class="tmcfg" id="tmCfgBox"><summary>⚙ タイマーの時間を変える</summary><div id="tmCfgBody"></div></details>
       <button id="startBtn" class="primary">始める</button>
       <div class="nav"><button id="reloadBtn" class="ghost">シートから読み直す</button><button id="importBtn" class="ghost">新しい問題を取り込む</button></div>
@@ -3948,7 +3948,8 @@ body.ls-on{padding-bottom:45vh}
     f3Load().then(function(F){ b.textContent='🧊 3Dで見る'; if (!F.open(c.id,{reveal:S.view==='past' || !$('ansBox').classList.contains('hidden')})) toast('この端末では3Dを表示できません'); })
       .catch(function(){ b.textContent='🧊 3Dで見る'; toast('3Dを読み込めませんでした'); }); };
   // ---------- v3.44：記憶の宮殿（palace/palace.js＋palace.glb、three.js は game/gm3d_lib.js）。オンのとき、問題ごとに部屋の次の場所へ歩く ----------
-  var PAL={p:null, on:localStorage.getItem('qa_pal')==='1', fail:false};
+  var PAL_SHOW=false;   // v3.46：本人の指示で記憶の宮殿はいったん非表示（true に戻せば出る）
+  var PAL={p:null, on:PAL_SHOW && localStorage.getItem('qa_pal')==='1', fail:false}; if (PAL_SHOW) $('palOpt').classList.remove('hidden');
   $('palOn').checked=PAL.on; $('palOn').onchange=function(){ PAL.on=this.checked; try{ localStorage.setItem('qa_pal',PAL.on?'1':'0'); }catch(e){} };
   function palLoad(){ if (PAL.p) return PAL.p; var b=IN_GAS?'https://s-inoue0326.github.io/qa/':''; window.PALACE_BASE=b; window.APP_VER_PAL=APP_VER;
     function one(f){ return new Promise(function(ok,ng){ var sc=document.createElement('script'); sc.src=b+f+'?v='+APP_VER; sc.onload=ok; sc.onerror=ng; document.head.appendChild(sc); }); }
@@ -3958,7 +3959,7 @@ body.ls-on{padding-bottom:45vh}
     var k=S.pos%8, room=Math.floor(S.pos/8)+1; box.classList.remove('hidden');
     var cap=function(){ var P=window.PALACE; $('palCap').innerHTML=P?'<i style="background:'+P.COLS[k]+'"></i>部屋'+room+'・'+(k+1)+' '+esc(P.NAMES[k])+'（'+P.CNAME[k]+'の敷物）に Q'+(S.pos+1)+' を置く':'🏛 記憶の宮殿を読み込み中…'; };
     cap(); palLoad().then(function(){ cap(); PALACE.redraw(); PALACE.go(k,S.pos+1); }).catch(function(){ PAL.fail=true; box.classList.add('hidden'); toast('この端末では記憶の宮殿（3D）を表示できません'); }); }
-  var APP_VER='3.51';
+  var APP_VER='3.52';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
