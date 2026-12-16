@@ -815,7 +815,7 @@ body.ls-on{padding-bottom:45vh}
       <button id="revealBtn" class="reveal" data-nobusy>A.</button>
 
       <div id="ansBox" class="hidden">
-        <div class="ans"><div class="t"><span id="ansLbl">答え＋根拠</span><span><span id="srcTag"></span><button class="small ghost pinbtn hidden" id="pinOn" data-nobusy>📌 上に固定</button><button class="starbtn" id="starBtn" data-nobusy title="コレクションに入れる">☆</button></span></div><div class="gj hidden" id="genJ"></div><span id="aText"></span>
+        <div class="ans"><div class="t"><span id="ansLbl">答え＋根拠</span><span><span id="srcTag"></span><button class="small ghost pinbtn hidden" id="pinOn" data-nobusy>📌 上に固定</button><button class="starbtn" id="starBtn" data-nobusy title="コレクションに入れる">☆</button></span></div><div class="gj hidden" id="genJ"></div><span id="aText"></span><div class="gj hidden" id="genW"></div>
           <div class="note hidden" id="checkNote"></div>
           <div class="ichi hidden" id="ichiBox"></div>
           <div id="urlBox" class="hidden" style="margin-top:8px"></div>
@@ -1030,7 +1030,7 @@ body.ls-on{padding-bottom:45vh}
   function total(mode, subj, ch){ var c=(S.home&&S.home.counts[mode])||{}, n=0;
     Object.keys(c).forEach(function(s){ if(subj && s!==subj) return; Object.keys(c[s]).forEach(function(k){ if(ch && k!==ch) return; n+=c[s][k]; }); }); return n; }
   // 章の名前（問題集「キーワード別問題集」の章立て。分割ファイル一覧_科目別.md と同じ）
-  var CH_NAMES={"計画":{"1":"建築設計の手法","2":"住宅","3":"集合住宅","4":"事務所","5":"商業建築（融合・その他）","6":"学校","7":"病院・高齢者施設","8":"公共建築（融合・その他）","9":"面積・寸法","10":"各部・開口部・窓","11":"安全性・バリアフリー","12":"環境・配置・形態","13":"計画各論総合・その他","14":"都市計画論","15":"まちづくり","16":"建築史","17":"建築物の保存・再生","18":"建築士の業務、設計・工事監理の契約","19":"建築積算","20":"マネジメント"},"環境設備":{"1":"環境工学の用語と単位","2":"室内気候","3":"換気","4":"伝熱・結露","5":"日照・日射・採光","6":"照明","7":"音響","8":"色彩","9":"防火・防災","10":"空調・冷暖房・換気設備","11":"給排水設備","12":"電気設備","13":"照明設備","14":"防災設備","15":"建築設備総合"},"法規":{"1":"用語の定義","2":"面積・高さ・階数","3":"建築手続","4":"一般構造","5":"耐火・防火","6":"避難規定","7":"内装制限","8":"建築設備","9":"構造強度","10":"構造計算","11":"道路・壁面線","12":"用途制限","13":"建蔽率・容積率","14":"高さ制限","15":"防火・準防火地域","16":"建築協定・地区計画","17":"建築基準法総合問題","18":"建築士法","19":"都市計画法・景観法","20":"消防法","21":"バリアフリー法","22":"品確法・耐震改修促進法 他","23":"関連法規総合・その他"},"構造":{"1":"断面の性質・応力度","2":"静定構造物","3":"静定トラス","4":"部材の変形","5":"不静定構造物","6":"座屈","7":"振動・固有周期","8":"全塑性モーメント","9":"崩壊荷重・崩壊メカニズム","10":"荷重・外力","11":"地震力","12":"木構造","13":"鉄筋コンクリート構造","14":"鉄骨構造","15":"プレストレストコンクリート","16":"各種構造総合","17":"地盤・土質","18":"基礎","19":"擁壁・地下外壁","20":"免震構造・制振構造","21":"耐震設計・耐震計画","22":"構造計画・構造設計","23":"木材・木質系材料","24":"コンクリート","25":"金属材料","26":"融合問題"},"施工":{"1":"監理業務委託契約","2":"施工計画・施工管理","3":"現場管理","4":"材料管理・品質管理","5":"各種届出","6":"敷地・地盤調査","7":"仮設工事","8":"土工事・山留め工事","9":"地業・基礎工事","10":"鉄筋工事","11":"型枠工事","12":"コンクリート工事","13":"プレキャスト鉄筋コンクリート工事","14":"鉄骨工事","15":"木工事","16":"防水・屋根工事","17":"左官工事・タイル工事","18":"金属工事・ガラス工事","19":"内外装工事","20":"設備工事","21":"改修工事","22":"各種工事用語・総合","23":"施工機器・施工法","24":"工事契約・請負契約"}};
+  var CH_NAMES={"構造計算":{"1":"たわみ","2":"水平力","3":"座屈","4":"固有周期","5":"崩壊荷重","6":"","7":"","8":"","9":""},"計画":{"1":"建築設計の手法","2":"住宅","3":"集合住宅","4":"事務所","5":"商業建築（融合・その他）","6":"学校","7":"病院・高齢者施設","8":"公共建築（融合・その他）","9":"面積・寸法","10":"各部・開口部・窓","11":"安全性・バリアフリー","12":"環境・配置・形態","13":"計画各論総合・その他","14":"都市計画論","15":"まちづくり","16":"建築史","17":"建築物の保存・再生","18":"建築士の業務、設計・工事監理の契約","19":"建築積算","20":"マネジメント"},"環境設備":{"1":"環境工学の用語と単位","2":"室内気候","3":"換気","4":"伝熱・結露","5":"日照・日射・採光","6":"照明","7":"音響","8":"色彩","9":"防火・防災","10":"空調・冷暖房・換気設備","11":"給排水設備","12":"電気設備","13":"照明設備","14":"防災設備","15":"建築設備総合"},"法規":{"1":"用語の定義","2":"面積・高さ・階数","3":"建築手続","4":"一般構造","5":"耐火・防火","6":"避難規定","7":"内装制限","8":"建築設備","9":"構造強度","10":"構造計算","11":"道路・壁面線","12":"用途制限","13":"建蔽率・容積率","14":"高さ制限","15":"防火・準防火地域","16":"建築協定・地区計画","17":"建築基準法総合問題","18":"建築士法","19":"都市計画法・景観法","20":"消防法","21":"バリアフリー法","22":"品確法・耐震改修促進法 他","23":"関連法規総合・その他"},"構造":{"1":"断面の性質・応力度","2":"静定構造物","3":"静定トラス","4":"部材の変形","5":"不静定構造物","6":"座屈","7":"振動・固有周期","8":"全塑性モーメント","9":"崩壊荷重・崩壊メカニズム","10":"荷重・外力","11":"地震力","12":"木構造","13":"鉄筋コンクリート構造","14":"鉄骨構造","15":"プレストレストコンクリート","16":"各種構造総合","17":"地盤・土質","18":"基礎","19":"擁壁・地下外壁","20":"免震構造・制振構造","21":"耐震設計・耐震計画","22":"構造計画・構造設計","23":"木材・木質系材料","24":"コンクリート","25":"金属材料","26":"融合問題"},"施工":{"1":"監理業務委託契約","2":"施工計画・施工管理","3":"現場管理","4":"材料管理・品質管理","5":"各種届出","6":"敷地・地盤調査","7":"仮設工事","8":"土工事・山留め工事","9":"地業・基礎工事","10":"鉄筋工事","11":"型枠工事","12":"コンクリート工事","13":"プレキャスト鉄筋コンクリート工事","14":"鉄骨工事","15":"木工事","16":"防水・屋根工事","17":"左官工事・タイル工事","18":"金属工事・ガラス工事","19":"内外装工事","20":"設備工事","21":"改修工事","22":"各種工事用語・総合","23":"施工機器・施工法","24":"工事契約・請負契約"}};
   function chLabel(subj, ch){ if(ch===''||ch==null) return ''; var k=String(parseFloat(ch)), n=CH_NAMES[subj]&&CH_NAMES[subj][k]; return ch+'章'+(n?' '+n:''); }
   function chNum(x){ var n=parseFloat(x); return isNaN(n)?9999:n; }
   function renderHome(){
@@ -3821,7 +3821,9 @@ body.ls-on{padding-bottom:45vh}
   var GEN=null, GEN_P=null, GEN_ERR=0, GEN_T=null;
   function genLoad(force){ if (GEN_P) return GEN_P; if (GEN && !force) return Promise.resolve(GEN);
     var u=(IN_GAS?'https://s-inoue0326.github.io/qa/genbun.json':'genbun.json')+(GEN_ERR?'?r='+Date.now():'');
-    GEN_P=fetch(u,GEN_ERR?{cache:'no-store'}:undefined).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }).then(function(j){ if(!j||typeof j!=='object') throw new Error('json'); GEN=j; GEN_ERR=0; GEN_P=null; genApply(); pinUpd(); return GEN; })
+    var pu=(IN_GAS?'https://s-inoue0326.github.io/qa/paper.json':'paper.json')+(GEN_ERR?'?r='+Date.now():'');   // v3.46：紙の問題（弱点克服 構造力学）の原文。genbun.json と同じ形で足す
+    var pp=fetch(pu,GEN_ERR?{cache:'no-store'}:undefined).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }).catch(function(){ return {}; });
+    GEN_P=Promise.all([fetch(u,GEN_ERR?{cache:'no-store'}:undefined).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }),pp]).then(function(a){ var j=a[0]; if(!j||typeof j!=='object') throw new Error('json'); var pj=a[1]||{}; Object.keys(pj).forEach(function(k){ j[k]=pj[k]; }); GEN=j; GEN_ERR=0; GEN_P=null; genApply(); pinUpd(); return GEN; })
       .catch(function(){ GEN_P=null; GEN_ERR++; genApply(); pinUpd(); clearTimeout(GEN_T); if (GEN_ERR<4 && genView()) GEN_T=setTimeout(function(){ genLoad(); },5000*GEN_ERR); return null; });
     return GEN_P; }
   function genRetry(){ GEN_ERR=GEN_ERR||1; clearTimeout(GEN_T); genLoad(); genApply(); pinUpd(); }
@@ -3830,7 +3832,8 @@ body.ls-on{padding-bottom:45vh}
     try{ if (S.local && S.local.zr) return true;   // v2.94：ずらし復習の中は（設定の読み違いがあっても）必ず原文が標準
       if (typeof zrOn!=='function' || !zrOn() || !S.sess) return null;
       if (zrOk() && ZR.sid===zrSid()) return false; }catch(e){} return null; }
-  function genView(){ if (window.gmBossNow && gmBossNow() && genZr()===null){   // v2.96：ずらし中はずらしの決まり（1回目QA・復習は原文）を優先（本人に確認中）
+  function genView(){ var c0=cur(); if (c0 && !c0.missing && isPaper(c0.id)) return true;   // v3.46：紙の問題は原文（紙面）だけ（本人の選択）
+    if (window.gmBossNow && gmBossNow() && genZr()===null){   // v2.96：ずらし中はずらしの決まり（1回目QA・復習は原文）を優先（本人に確認中）
     var cb=cur(); if (gvOverOf(cb)) return S._gvOver.v; return !!(cb && genKey(cb.id) && (!GEN || GEN[genKey(cb.id).k])); }   // v2.90 ボス戦は原文形式
     var z=genZr(); if (z===null) return genViewStd();
     var c=cur(); if (gvOverOf(c)) return S._gvOver.v;   // その問題だけ手で切り替えた（次の問題には引き継がない）
@@ -3839,14 +3842,19 @@ body.ls-on{padding-bottom:45vh}
     var c=cur(); S._gvOver={c:c, id:c&&c.id, loc:S.local||null, pos:S.pos, v:!genView()}; }
   function gvOverOf(c){ var o=S._gvOver; return !!(o && c && o.c===c && o.id===c.id && o.loc===(S.local||null) && o.pos===S.pos); }   // v2.94：手の切替は「その学習のその問題」だけ（復習・別の周に持ち越さない）
   function fmtTagUpd(){ var el=$('fmtTag'), c=cur(); if (!el) return; if (!c || c.missing){ el.textContent=''; return; }
-    var g=genView() && genKey(c.id); el.textContent=g?'📄 原文（過去問）':'📘 QA（一問一答）'; el.className='fmttag '+(g?'g':'q'); var pf=$('pinFmt'); if (pf){ pf.textContent=el.textContent; pf.className=el.className; } }
+    var g=genView() && genKey(c.id); el.textContent=g?(g.p?'📄 原文（紙の問題）':'📄 原文（過去問）'):'📘 QA（一問一答）'; el.className='fmttag '+(g?'g':'q'); var pf=$('pinFmt'); if (pf){ pf.textContent=el.textContent; pf.className=el.className; } }
   try{ if (localStorage.getItem('qa_view')==='g') setTimeout(function(){ genLoad(); },1500); }catch(e){}   // v2.69：原文で見る設定なら先に読んでおく
-  function genKey(id){ var m=String(id||'').trim().replace(/[Ｒ]/,'R').match(/^([RH]\d+)-([ⅠⅡⅢⅣⅤ])-(\d+)-(\d+)/); return m?{k:m[1]+'-'+m[2]+'-'+m[3], o:+m[4], y:m[1], s:m[2], n:m[3]}:null; }
+  function isPaper(id){ return /^P-\d+-\d+-\d+-\d+$/.test(String(id||'').trim()); }
+  function genRoot(){ return IN_GAS?'https://s-inoue0326.github.io/qa/':''; }
+  function genKey(id){ var pm=String(id||'').trim().match(/^P-(\d+)-(\d+)-(\d+)-(\d+)$/); if (pm) return {k:pm[0], o:0, p:1, pg:pm[1], ch:pm[2], no:pm[3], y:'', s:'', n:''};   // v3.46：紙の問題 P-ページ-章-番号-(1わかる/2できる)
+    var m=String(id||'').trim().replace(/[Ｒ]/,'R').match(/^([RH]\d+)-([ⅠⅡⅢⅣⅤ])-(\d+)-(\d+)/); return m?{k:m[1]+'-'+m[2]+'-'+m[3], o:+m[4], y:m[1], s:m[2], n:m[3]}:null; }
   // v2.49：原文形式を「1肢ずつ」に作り直し（本人の指摘）。問題画面でいつでも切り替え。問い＝その肢の原文、A.＝その肢の正誤（正答表から）＋解説（一問一答の答え）
   var GEN_NEG=/不適当な|誤っている|適合しない|該当しない|含まれない|不要な|必要としない|定められていない|認められない|対象とならない|ないもの/, GEN_POS=/適当な|正しい|適合する/;
   function genBase(){ return IN_GAS?'https://s-inoue0326.github.io/qa/genbun/':'genbun/'; }
   function genInfo(c){ var g=genKey(c&&c.id); if(!g) return {none:'この問題は過去問の番号がない（テキスト等の）問題なので、原文はありません'};
     if (!GEN){ if (GEN_ERR && !GEN_P) return {err:1}; genLoad(); return {wait:1}; }
+    if (g.p){ var px=GEN[g.k]; if (!px) return {none:'この紙の問題（'+g.k+'）の紙面データはまだ入っていません'};
+      return {g:g,x:px,all:1,paper:1,ot:'',kind:'all',w:['',''],j:{m:'正答：肢'+String(px.c||''),cls:'ok',c:''},img:px.i?genRoot()+px.i:'',wimg:px.w?genRoot()+px.w:''}; }
     var x=GEN[g.k]; if(!x) return {none:g.k+' の原文はまだ入っていません（'+(/^H/.test(g.y)?'平成の問題は未収録':'データなし')+'）'};
     var cr=String(x.c||'').split(','), isA=cr.indexOf(String(g.o))>=0;
     if (g.o<1 || g.o>4){   // v2.69：肢0＝問題まるごとの行（4肢から正答を選ぶ）
@@ -3861,7 +3869,7 @@ body.ls-on{padding-bottom:45vh}
   var GEN_OPEN={};
   function genQHtml(I){ var g=I.g, x=I.x;
     if (I.all){ var ops=x.f?'':(x.o||[]).map(function(t,i){ return '<div class="go"><span class="k">'+(i+1)+'.</span>'+esc(t)+'</div>'; }).join('');
-      return '<div class="gh">'+esc(g.y)+' 学科'+esc(g.s)+' No.'+esc(g.n)+'（原文・問題まるごと）</div>'+(x.s?'<div class="gs">問. '+esc(x.s)+'</div>':'')+ops+
+      return '<div class="gh">'+(I.paper?esc((x.h||'')+'　'+(x.b||'')):esc(g.y)+' 学科'+esc(g.s)+' No.'+esc(g.n)+'（原文・問題まるごと）')+'</div>'+(x.s?'<div class="gs">問. '+esc(x.s)+'</div>':'')+ops+
         '<div class="gp">→ 正答は肢いくつ？</div>'+(I.img&&(x.f||!ops)?'<div class="gi"><a href="'+I.img+'" target="_blank" rel="noopener"><img alt="紙面" src="'+I.img+'"></a></div>':''); }
     var needImg=!!x.f || !I.ot, open=needImg || GEN_OPEN[g.k];
     return '<div class="gh">'+esc(g.y)+' 学科'+esc(g.s)+' No.'+esc(g.n)+'　<b style="color:var(--ink)">肢'+g.o+'</b>（原文）</div>'+
@@ -3872,22 +3880,26 @@ body.ls-on{padding-bottom:45vh}
         (open?'<a href="'+I.img+'" target="_blank" rel="noopener"><img alt="紙面" src="'+I.img+'"></a>':'')+'</div>':''); }
   function genMsgHtml(I,id){ return '<div class="gp" style="color:var(--ng)">原文：'+(I&&I.wait?'読み込み中…（数秒かかることがあります）':I&&I.err?'読み込めませんでした（通信が不安定かもしれません）。 <button class="small ghost" id="'+id+'" data-nobusy>もう一度読む</button>':esc(I&&I.none||''))+'</div>'+
       (I&&(I.wait||I.err)?'<div class="muted" style="font-size:12px">下は QA（一問一答）の文です。原文が読めたら自動で切り替わります。</div>':'<div class="muted" style="font-size:12px">下は QA（一問一答）の文です。</div>'); }
-  function genJHtml(I){ return '<div class="jj '+I.j.cls+'"><span style="color:var(--ink)">答. </span>'+esc(I.j.m)+'</div>'+(I.j.c?'<div class="jc">'+esc(I.j.c)+'</div>':'')+'<div class="jl">解説（一問一答の答え）</div>'; }
+  function genJHtml(I){ if (I.paper) return '<div class="jj ok"><span style="color:var(--ink)">答. </span>'+esc(I.j.m)+'</div><div class="jl">解き方（このページの問題）</div>';
+    return '<div class="jj '+I.j.cls+'"><span style="color:var(--ink)">答. </span>'+esc(I.j.m)+'</div>'+(I.j.c?'<div class="jc">'+esc(I.j.c)+'</div>':'')+'<div class="jl">解説（一問一答の答え）</div>'; }
   function genApply(c){ c=c||cur(); if(!c||c.missing) return; var gv=genView(), g=genKey(c.id);
-    $('genRow').classList.toggle('hidden',!g&&!gv); $('genTog').textContent=gv?'QA（一問一答）に戻す':'原文（1肢）で見る';
+    $('genRow').classList.toggle('hidden',(!g&&!gv)||!!(g&&g.p));   // 紙の問題は切り替えなし $('genTog').textContent=gv?'QA（一問一答）に戻す':'原文（1肢）で見る';
     var I=gv?genInfo(c):null, ok=I&&I.g;
     $('qText').classList.toggle('hidden',!!ok); $('genQ').classList.toggle('hidden',!gv); $('genJ').classList.toggle('hidden',!ok);
     $('ansLbl').textContent=ok?'正誤＋解説':'答え＋根拠'; $('revealBtn').textContent=ok?'答.':'A.';   // v3.15：原文は「答」
     if (gv){ var h=ok?genQHtml(I):genMsgHtml(I,'genRe');
       if ($('genQ').dataset.h!==h){ $('genQ').innerHTML=h; $('genQ').dataset.h=h; var b=$('genOpen'); if(b) b.onclick=function(){ GEN_OPEN[I.g.k]=!GEN_OPEN[I.g.k]; genApply(); }; var rb=$('genRe'); if(rb) rb.onclick=genRetry; } }
-    $('genJ').innerHTML=ok?genJHtml(I):''; fmtTagUpd(); }
+    $('genJ').innerHTML=ok?genJHtml(I):'';
+    var wh=ok&&I.paper&&I.wimg?'<div class="jl">📄 '+esc(I.x.wh||'わかる')+'（同じ型の問題と解き方の紙面）</div><a href="'+I.wimg+'" target="_blank" rel="noopener"><img alt="解き方の紙面" loading="lazy" src="'+I.wimg+'"></a>':'';
+    if ($('genW').dataset.h!==wh){ $('genW').innerHTML=wh; $('genW').dataset.h=wh; } $('genW').classList.toggle('hidden',!wh); fmtTagUpd(); }
   $('genTog').onclick=function(){ genFlip(); if (genView() && !GEN && GEN_ERR && !GEN_P) genRetry(); genApply(); pinUpd(); };
   function pinUpd(){ try{ mimgApply(); }catch(e){} var c=cur(), shown=c && !c.missing && !$('quiz').classList.contains('hidden') && !$('ansBox').classList.contains('hidden'), on=shown && pinWant();
     $('pinBox').classList.toggle('hidden',!on); $('pinOn').classList.toggle('hidden', !shown || on);
     $('quiz').classList.toggle('pinned',!!on);   // v2.84：上に固定している間は、下のカードの問題文・答えの文を出さない（本人の希望。同じ文が2回出るため）
     if (on){ var gv=genView(); $('pinView').textContent=gv?'QA':'原文'; $('pinA').classList.remove('hidden');
       var I=gv?genInfo(c):null;
-      if (I&&I.g){ $('pinQ').dataset.h=''; $('pinQ').innerHTML='<span class="muted" style="font-weight:400">'+esc(I.g.y+' 学科'+I.g.s+' No.'+I.g.n)+'</span>'+(!I.all&&I.x&&I.x.s?'<div class="pstem">問. '+esc(String(I.x.s))+'</div>':'<br>問. ')+(I.all?esc(String(I.x.s||''))+'（4肢から選ぶ）':I.ot?esc(I.g.o+'. '+I.ot):'肢'+I.g.o+'（紙面を見てください）');
+      $('pinView').classList.toggle('hidden',!!(I&&I.paper));
+      if (I&&I.g){ $('pinQ').dataset.h=''; $('pinQ').innerHTML='<span class="muted" style="font-weight:400">'+esc(I.paper?(I.x.h||'')+'　'+(I.x.b||''):I.g.y+' 学科'+I.g.s+' No.'+I.g.n)+'</span>'+(!I.all&&I.x&&I.x.s?'<div class="pstem">問. '+esc(String(I.x.s))+'</div>':'<br>問. ')+(I.all?esc(String(I.x.s||''))+'（4肢から選ぶ）':I.ot?esc(I.g.o+'. '+I.ot):'肢'+I.g.o+'（紙面を見てください）');
         $('pinA').innerHTML='答. <b style="color:var(--'+I.j.cls+')">'+esc(I.j.m)+'</b>'+(I.j.c?'<span class="muted">（'+esc(I.j.c)+'）</span>':'')+'<br>'+esc(c.a||''); $('pinA').classList.remove('hidden'); }
       else if (gv){ var ph=genMsgHtml(I,'pinRe')+'Q. '+esc(String(c.q||'')); if ($('pinQ').dataset.h!==ph){ $('pinQ').innerHTML=ph; $('pinQ').dataset.h=ph; var pr=$('pinRe'); if(pr) pr.onclick=genRetry; } $('pinA').textContent='A. '+String(c.a||''); }
       else { $('pinQ').dataset.h=''; $('pinQ').textContent='Q. '+String(c.q||''); $('pinA').textContent='A. '+String(c.a||''); }   // v2.31：何問目（◯ / ◯）と章・出典も見出しの行に
@@ -3939,7 +3951,7 @@ body.ls-on{padding-bottom:45vh}
     var k=S.pos%8, room=Math.floor(S.pos/8)+1; box.classList.remove('hidden');
     var cap=function(){ var P=window.PALACE; $('palCap').innerHTML=P?'<i style="background:'+P.COLS[k]+'"></i>部屋'+room+'・'+(k+1)+' '+esc(P.NAMES[k])+'（'+P.CNAME[k]+'の敷物）に Q'+(S.pos+1)+' を置く':'🏛 記憶の宮殿を読み込み中…'; };
     cap(); palLoad().then(function(){ cap(); PALACE.redraw(); PALACE.go(k,S.pos+1); }).catch(function(){ PAL.fail=true; box.classList.add('hidden'); toast('この端末では記憶の宮殿（3D）を表示できません'); }); }
-  var APP_VER='3.45';
+  var APP_VER='3.46';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
