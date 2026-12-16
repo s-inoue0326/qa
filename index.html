@@ -51,7 +51,8 @@ body{padding:0 16px calc(28px + env(safe-area-inset-bottom))}
 .pinqa.gen .pqa{max-height:none}
 .gtog{display:flex;justify-content:flex-end;margin:-4px 0 4px}
 .gq .gh{font-size:12px;color:var(--sub);margin-bottom:4px}
-.gq .gs{font-size:16px;line-height:1.6;color:var(--ink);margin-bottom:8px}   /* v3.13：前提文（柱書き）も肢と同じく読める濃さに（本人「原文は原文で」） */
+.gq .gs{font-size:19px;line-height:1.6;color:var(--ink);margin-bottom:8px}   /* v3.24：前提文もQAの問題文と同じ大きさ（本人「この文字のサイズで原文も」） */
+body.kb .gq .gs,body.kb .gq .go{font-size:16px;line-height:1.5}   /* v3.13：前提文（柱書き）も肢と同じく読める濃さに（本人「原文は原文で」） */
 .gq .go{font-size:19px;line-height:1.6;word-break:break-word}
 .gq .go .k{font-weight:700;margin-right:4px}
 .gq .gp{font-size:13px;color:var(--sub);margin-top:6px}
@@ -2327,7 +2328,7 @@ body.ls-on{padding-bottom:45vh}
           tr2+=rvCell(rs, info); }
         rows2+=tr2+'</tr>'; }
       return '<div class="hd">🔁 いま：'+(revNow?'📅 復習（予定日が来た問題・記録する）':num(cur)+'問目（'+(z?'2回目・記録しない':'1回目・記録する')+'）')+'　窓'+W+'</div><table>'+rows2+'</table>'+
-        '<div class="muted" style="text-align:center">青＝いま解いている肢／灰色＝解いた肢／点線＝初めて出る肢'+(rvOn?'／橙の「復」＝予定日が来た問題を1問':'')+'</div>'; }
+        '<div class="muted" style="text-align:center">青＝いま解いている肢／灰色＝解いた肢／点線＝初めて出る肢'+(rvOn?'／橙の「復」＝予定日が来た問題を1問（点線の「復」は次に出す予定の問題）':'')+'</div>'; }
     if (zrUnit()==='slide4'){
       if (z && z.rev) w=z.bs[0]-1;   // v3.21：「復」の窓は いちばん古い肢の場所が復
       if (revNow) cur=w;
@@ -2344,7 +2345,7 @@ body.ls-on{padding-bottom:45vh}
           tr+='<td class="'+st+(isNew&&st!=='done'?' new':'')+'">'+num(x)+'</td>'; }
         rows+=tr+'</tr>'; }
       return '<div class="hd">🔁 いま：'+(revNow?'📅 復習（予定日が来た問題・記録する）':num(cur)+'問目（'+pass+'回目'+(pass===1?'・記録する':'・記録しない')+'）')+'　窓'+(w+1)+'</div><table>'+rows+'</table>'+
-        '<div class="muted" style="text-align:center">青＝いま解いている肢／灰色＝解いた肢／点線＝初めて出る肢'+(rvOn?'／橙の「復」＝予定日が来た問題を1問':'')+'</div>'; }
+        '<div class="muted" style="text-align:center">青＝いま解いている肢／灰色＝解いた肢／点線＝初めて出る肢'+(rvOn?'／橙の「復」＝予定日が来た問題を1問（点線の「復」は次に出す予定の問題）':'')+'</div>'; }
     var chips=[], seq=z?z.bs.slice():[cur];   // ほかの並び：A・B・C のかたまり
     seq.forEach(function(b){ chips.push('<td class="'+(b===cur?'now':(b<cur?'done':''))+'">'+zrLet(b)+'</td>'); });
     if (z && !z.fin) chips.push('<td class="new">'+zrLet(z.bs[z.bs.length-1]+1)+'</td>');
@@ -2452,7 +2453,7 @@ body.ls-on{padding-bottom:45vh}
     if (rv) names.unshift('📅復');
     ZR_IN=true; try{ beginLocal(list); } finally{ ZR_IN=false; } S.local.zr=snap; render(); snap.prevMs=prevMs; snap.names=names;
     S.sess.label='🔁 ずらし復習 '+names.join('・');
-    $('practiceTag').textContent='🔁 ずらし復習 '+names.join('・')+'　記録しない　前回 '+zrMs(prevMs)+' → 目標 '+zrMs(prevMs*0.8);
+    $('practiceTag').textContent='🔁 ずらし復習 '+names.join('・')+(rv?'　📅復は記録する・ほかは記録しない':'　記録しない')+'　前回 '+zrMs(prevMs)+' → 目標 '+zrMs(prevMs*0.8);
     toast('🔁 戻って '+bs.map(zrLet).join('・')+' をもう一度（前回 '+zrMs(prevMs)+'・もっと速く）'); return true; }
   function zrBackOut(){   // v2.96：ずらし復習の最初の問題で「戻る」→ 復習をやめて、復習の直前に解いたメインの問題へ（判定やり直し）。もう一度判定するとまた同じ復習に入る
     var z=S.local && S.local.zr; if (!z || S.pos!==0) return false;
@@ -3661,7 +3662,7 @@ body.ls-on{padding-bottom:45vh}
       box.innerHTML='<div class="h">✍ 一文一答</div><div class="lr"><b>'+esc(x[0])+'</b> → <b>'+esc(x[1])+'</b></div>'+(x[4]?'<div class="sd">'+esc(x[4])+'</div>':'')+
         (x[5]?'<div class="sd">補：'+esc(x[5])+'</div>':'')+(x[2]?'<div class="sd">🖼 '+esc(x[2])+'</div>':'')+(x[3]?'<div class="wn">⚠ '+esc(x[3])+'</div>':'')+(x[6]||[]).map(function(p){ return '<div class="lr" style="margin-top:6px">＋ <b>'+esc(p[0])+'</b> → <b>'+esc(p[1])+'</b></div>'+(p[2]?'<div class="sd">補：'+esc(p[2])+'</div>':''); }).join('');
       box.classList.remove('hidden'); }); }
-  var APP_VER='3.23';
+  var APP_VER='3.24';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
