@@ -2423,12 +2423,14 @@ body.ls-on{padding-bottom:45vh}
       var z=S.local && S.local.zr, main=z?z.sess:S.sess; if (!main || main.sid==='local' || (z && z.local) || (!z && S.local)) return;
       if (ZR.sid!==main.sid) return;
       var o={zr:{sid:ZR.sid, base:ZR.base, last:ZR.last, fin:!!ZR.fin, tm:ZR.tm||{}, pass:ZR.pass||{}, rvAt:ZR.rvAt||{}}, at:Date.now()};   // v3.29：図の「復」の中身も残す（更新・続きからで消えていた）
-      if (z) o.rev={bs:z.bs, fin:!!z.fin, mainPos:z.pos, lpos:S.pos, items:Object.keys(S.cards).map(function(k){ var c=S.cards[k]; return [c._zrI, c._zrB]; })};
+      if (z) o.rev={bs:z.bs, fin:!!z.fin, mainPos:z.pos, lpos:S.pos, items:Object.keys(S.cards).map(function(k){ var c=S.cards[k]; return c._rev?[null,null,c]:[c._zrI, c._zrB]; })};   // v3.33：「復」の問題は中身ごと残す（更新・続きからのあと別の問題になっていた）
       localStorage.setItem('qa_zrS', JSON.stringify(o)); }catch(e){} }
   function zrResumeRev(rev){   // 読み込み直しの前にずらし復習の途中だった → 同じ復習を同じ位置から
-    rev.items=(rev.items||[]).filter(function(x){ return x && x[0]!=null; });   // v3.19：「復」の問題は残さない
+    var rc=null; (rev.items||[]).forEach(function(x){ if (x && x[2] && x[2]._rev) rc=x[2]; });   // v3.33：本人「復習はやりきりたい」→ 解いていた「復」の問題も戻す
+    if (rc && rc._rk) REV.used[rc._rk]=1;
+    rev.items=(rev.items||[]).filter(function(x){ return x && x[0]!=null; });
     var need=rev.items.map(function(x){ return x[0]; }).filter(function(i){ return !S.cards[i]; });
-    var go=function(){ zrReview(rev.bs, rev.fin, rev.items); if (S.local && S.local.zr){ S.pos=Math.min(rev.lpos||0, S.n-1); render(); toast('🔁 ずらし復習の続きから再開しました'); } else render(); };
+    var go=function(){ zrReview(rev.bs, rev.fin, rev.items, rc, true); if (S.local && S.local.zr){ S.pos=Math.min(rev.lpos||0, S.n-1); render(); toast('🔁 ずらし復習の続きから再開しました'); } else render(); };
     if (!need.length){ go(); return; }
     var from=Math.min.apply(null,need), to=Math.max.apply(null,need);
     $('qText').textContent='ずらし復習の続きを読み込み中…';
@@ -2497,12 +2499,12 @@ body.ls-on{padding-bottom:45vh}
     ZR.fin=true; var L=ZR.last; ZR.tm[L]=Date.now()-(ZR.t0[L]||Date.now()); ZR.pass[L]=1;
     var bs=zrUnit()==='slide4'?[L-2,L-1,L].filter(function(x){ return x>=0; }):(L>=1?[L-1,L]:[L]); if (!zrPos(L).length) return false;
     return zrReview(bs, true); }
-  function zrReview(bs, fin, items, rv){
+  function zrReview(bs, fin, items, rv, again){
     var list=[], add=function(i,b){ if (!S.cards[i]) return; var c=Object.assign({}, S.cards[i]); c.first=false; c._zrB=b; c._zrI=i; var aj=S.answered[i]; c._zrMiss=!!(aj && aj.judge && aj.judge!=='○'); list.push(c); };
     if (items) items.forEach(function(x){ add(x[0],x[1]); });
     else bs.forEach(function(b){ zrPos(b).forEach(function(i){ var c=Object.assign({}, S.cards[i]); c.first=false; c._zrB=b; c._zrI=i; var aj=S.answered[i]; c._zrMiss=!!(aj && aj.judge && aj.judge!=='○'); list.push(c); }); });
     if (rv){ var rc=Object.assign({}, rv); rc.first=false; rc._rev=true; rc._zrMiss=false; rc._zrB=null; list.unshift(rc);   // v3.19：「復」は窓の先頭
-      try{ var bb=ZR.last, rowK=zrUnit()==='slide2'?bb-1:bb-3; ZR.rvAt=ZR.rvAt||{}; ZR.rvAt[rowK]={subj:rv.subj, ch:rv.ch}; }catch(e){} }   // v3.22：図の「復」マスに出す
+      if (!again) try{ var bb=ZR.last, rowK=zrUnit()==='slide2'?bb-1:bb-3; ZR.rvAt=ZR.rvAt||{}; ZR.rvAt[rowK]={subj:rv.subj, ch:rv.ch}; }catch(e){} }   // v3.22：図の「復」マスに出す
     if (!list.length) return false;
     var snap={local:S.local, sess:S.sess, n:S.n, cards:S.cards, answered:S.answered, loadedEnd:S.loadedEnd, pos:S.pos, baseRes:S.baseRes, chInfo:S.chInfo,
       combo:S.combo, setN:S.setN, sinceLuck:S.sinceLuck, tmAct:window.TM?TM.act:false, fin:fin, bs:bs, t0:Date.now(), rev:!!rv};
@@ -3732,7 +3734,7 @@ body.ls-on{padding-bottom:45vh}
   $('f3Btn').onclick=function(){ var c=cur(); if (!c) return; var b=$('f3Btn'); b.textContent='3Dを読み込み中…';
     f3Load().then(function(F){ b.textContent='🧊 3Dで見る'; if (!F.open(c.id,{reveal:S.view==='past' || !$('ansBox').classList.contains('hidden')})) toast('この端末では3Dを表示できません'); })
       .catch(function(){ b.textContent='🧊 3Dで見る'; toast('3Dを読み込めませんでした'); }); };
-  var APP_VER='3.32';
+  var APP_VER='3.33';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
