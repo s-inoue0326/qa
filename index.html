@@ -548,6 +548,11 @@ body.ls-on{padding-bottom:45vh}
 .gmsheet .gmevo{width:180px;height:180px;object-fit:contain;display:block;margin:6px auto}
 .gmsheet .gmpick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0} .gmsheet .gmpick button{margin:0;padding:8px} .gmsheet .gmpick img{width:120px;height:120px;display:block;margin:0 auto} .gmsheet .gmpick small{display:block;font-size:11px;font-weight:400}
 .gmsheet .gmtown{display:flex;gap:10px;align-items:center} .gmsheet .gmtown img{width:110px;height:110px} .gmsheet .gmtown button{width:auto;margin-top:6px}
+.gmsheet .gmcoin{font-size:22px;font-weight:800;text-align:center;margin:6px 0;color:#a06a00}
+.gmsheet .gmrw,.gmsheet .gmtk{display:flex;align-items:center;gap:6px;margin:4px 0;font-size:13px} .gmsheet .gmrw span,.gmsheet .gmtk span{flex:1}
+.gmsheet .gmrw b{min-width:42px;text-align:right;color:#a06a00} .gmsheet .gmrw b:after{content:'🪙';font-size:11px}
+.gmsheet .gmrw button,.gmsheet .gmtk button{width:auto;margin:0} .gmsheet .gmrw.add input{flex:1;min-width:0;padding:5px;font-size:13px} .gmsheet .gmrw.add input[type=number]{flex:0 0 70px}
+.gmsheet .gmtk{background:linear-gradient(90deg,#fff6d8,#ffe9b8);border-radius:8px;padding:5px 8px} .gmsheet .gmtk small{color:#8a6a2a}
 .gmsheet .gmbase{background:linear-gradient(135deg,#fff4d6,#ffe1b0);border-radius:10px;padding:8px 10px;margin:8px 0;font-size:13px;color:#4a3000}
 .gmsheet .gmreg{margin:8px 0} .gmsheet .gmregh{font-weight:700;font-size:13px} .gmsheet .gmregh small{font-weight:400;color:#777}
 .gmsheet .gmspots{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;margin-top:3px} .gmsheet .gmspot{text-align:center;border-radius:8px;padding:4px 1px;background:#e9f6e5;font-size:10px;line-height:1.2}
@@ -636,7 +641,7 @@ body.ls-on{padding-bottom:45vh}
       <div class="seg" id="limitSeg"><button data-v="0" class="on">すべて</button><button data-v="10">10</button><button data-v="20">20</button><button data-v="40">40</button></div>
       <label class="tmopt"><input type="checkbox" id="tmOn"><span>⏱ タイマー周回<small>1問ずつ時間を決めて解きます。赤の画面で問題を読んで答えを考え、青の画面で答えを読んで理解したら、○△×を押します。×と△の問題は次の周にもう一度出て、×は1問にかける時間が増えます（2分→4分→8分）。50分ごとに10分休憩。時間は下の⚙で変えられます。</small></span></label>
       <label class="tmopt"><input type="checkbox" id="gmOn"><span>⚔ バトル（仲間を育てる）<small>ブロックの仲間（フェニックス／ユニコーン）が○1pt・△0.3ptで育ち、3段階に進化。答えるたびにモンスターと戦い、倒すとなかまに。時間をあけて思い出すほど攻撃が強い（初めて○25・1日あけて○50・7日あけて○80）。×は敵として復活、3体倒すと原文形式のボス。ポイントで自分の建物のブロックが積み上がり、3Dプリント用データも保存できます。😪で眠気をえらぶと、焚き火（歩いて思い出す）・コーヒー仮眠・撤退をすすめます。シートの記録には影響しません。</small></span></label>
-      <div style="margin:-4px 0 8px 30px"><button class="small" id="gmTownH" data-nobusy style="width:auto">🏗 なかまと自分の建物を見る</button> <button class="small" id="gmMapH" data-nobusy style="width:auto">🗺 冒険の地図</button></div>
+      <div style="margin:-4px 0 8px 30px"><button class="small" id="gmTownH" data-nobusy style="width:auto">🏗 なかまと自分の建物を見る</button> <button class="small" id="gmMapH" data-nobusy style="width:auto">🗺 冒険の地図</button> <button class="small" id="gmRwH" data-nobusy style="width:auto">🎁 ごほうび</button></div>
       <label class="tmopt"><input type="checkbox" id="zrOn"><span>🔁 ずらし繰り返し<small>4肢の窓を1つずつずらして 1-2-3-4 → 2-3-4-5 → 3-4-5-6 … と解きます（各肢4回）。1回目はいつもどおり記録、2回目以降は練習（記録しない）。下のボタンで並びを変えられます。前の回より速く解けたかも出ます。</small></span></label>
       <div class="seg hidden" id="zrUnitSeg"><button data-v="no4">問No4つ（見開き）</button><button data-v="opt4">4肢ずつ</button><button data-v="slide4">4肢の窓を1つずつ</button><button data-v="slide2">2肢の窓を1つずつ</button><button data-v="opt8">8肢ずつ</button><button data-v="no1">問No1つ（4肢）</button></div>
       <label class="zrmiss hidden" id="zrRevH"><input type="checkbox"> 📅「復」を入れる（予定日が来た問題）<small>法規（2肢の窓）は毎回、その他（4肢の窓）は4つ目の窓からいちばん古い肢の場所に、予定日がいちばん古い問題を1問入れます。本当の復習として記録します。出す問題がないときは入れません。</small><span class="rvrow">法規を解くとき：<span class="seg"><button type="button" data-rv="H:same" data-nobusy>法規だけ</button><button type="button" data-rv="H:all" data-nobusy>全科目</button></span></span><span class="rvrow">ほかの4科目のとき：<span class="seg"><button type="button" data-rv="O:mix4" data-nobusy>4科目ミックス</button><button type="button" data-rv="O:same" data-nobusy>同じ科目だけ</button></span></span></label><label class="zrmiss hidden" id="zrMissH"><input type="checkbox"> ×△のやり直し・練習でも使う<small>チェックあり：「×と△をもう一度」「章内すべての×△」で解き直すときも、ずらしの並びで出ます（解き直しは練習なので記録しません）。チェックなし：ずらしは通常の学習だけで使います。</small></label>
@@ -3698,7 +3703,7 @@ body.ls-on{padding-bottom:45vh}
       box.innerHTML='<div class="h">✍ 一文一答</div><div class="lr"><b>'+esc(x[0])+'</b> → <b>'+esc(x[1])+'</b></div>'+(x[4]?'<div class="sd">'+esc(x[4])+'</div>':'')+
         (x[5]?'<div class="sd">補：'+esc(x[5])+'</div>':'')+(x[2]?'<div class="sd">🖼 '+esc(x[2])+'</div>':'')+(x[3]?'<div class="wn">⚠ '+esc(x[3])+'</div>':'')+(x[6]||[]).map(function(p){ return '<div class="lr" style="margin-top:6px">＋ <b>'+esc(p[0])+'</b> → <b>'+esc(p[1])+'</b></div>'+(p[2]?'<div class="sd">補：'+esc(p[2])+'</div>':''); }).join('');
       box.classList.remove('hidden'); }); }
-  var APP_VER='3.29';
+  var APP_VER='3.30';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
@@ -3826,6 +3831,23 @@ body.ls-on{padding-bottom:45vh}
       return '<div class="gmsec'+(o?' op':'')+'"><b>'+(o?x.emoji+' '+esc(x.name):'🔒 ？？？')+'</b> <small>'+(o?esc(x.open):'かけら '+n+' / 4')+'</small></div>'; }).join('');
     gmSheet(h+'<div class="btns"><button class="primary" id="gmOk" data-nobusy>閉じる</button></div>'); $('gmOk').onclick=gmClose; }
   window.gmMap=gmMap;
+  // ---------- v3.30 自分へのごほうび券：コインをためて、自分で決めたごほうびと交換（お金は動かさない）----------
+  var GM_RW0=[{n:'☕ カフェで好きな飲み物',c:100},{n:'📚 読みたい本を1冊',c:300},{n:'🎬 映画を1本',c:500}];
+  function gmRw(){ var g=gmGet(); if (!g.rw) g.rw=GM_RW0.slice(); g.tk=g.tk||[]; var cn=g.coin||0;
+    var h='<div class="h2">🎁 自分へのごほうび</div><div class="gmcoin">🪙 '+cn+' コイン</div><div class="muted" style="font-size:12px">1問答えるごとに1コイン（○×は関係なし。同じ問題を同じ日に2回目以降は0.3）。ごほうびは自分で決めて登録します。</div>';
+    h+='<div class="gmregh" style="margin-top:8px">交換できるごほうび</div>'+g.rw.map(function(r,i){ var ok=cn>=r.c;
+      return '<div class="gmrw"><span>'+esc(r.n)+'</span><b>'+r.c+'</b><button class="small'+(ok?' primary':'')+'" data-rwx="'+i+'" data-nobusy'+(ok?'':' disabled')+'>'+(ok?'交換':'あと'+(Math.round((r.c-cn)*10)/10))+'</button><button class="small" data-rwd="'+i+'" data-nobusy title="消す">✕</button></div>'; }).join('');
+    h+='<div class="gmrw add"><input id="gmRwN" placeholder="ごほうび（例：温泉に行く）"><input id="gmRwC" type="number" min="1" placeholder="コイン"><button class="small" id="gmRwA" data-nobusy>追加</button></div>';
+    var un=g.tk.filter(function(t){ return !t.u; }), us=g.tk.filter(function(t){ return t.u; });
+    h+='<div class="gmregh" style="margin-top:8px">🎟 持っている券</div>'+(un.length?un.map(function(t){ return '<div class="gmtk"><span>'+esc(t.n)+'</span><small>'+t.d+'</small><button class="small" data-tku="'+g.tk.indexOf(t)+'" data-nobusy>使った</button></div>'; }).join(''):'<div class="muted" style="font-size:12px">まだない</div>');
+    if (us.length) h+='<div class="muted" style="font-size:11px;margin-top:4px">使った券 '+us.length+'枚（最近：'+esc(us[us.length-1].n)+'）</div>';
+    gmPut(g); gmSheet(h+'<div class="btns"><button class="primary" id="gmOk" data-nobusy>閉じる</button></div>'); $('gmOk').onclick=gmClose;
+    function q(a,f){ [].forEach.call(document.querySelectorAll('#gmSheet ['+a+']'), function(b){ b.onclick=function(){ var g=gmGet(); g.rw=g.rw||GM_RW0.slice(); g.tk=g.tk||[]; f(g, +b.getAttribute(a)); gmPut(g); gmRw(); }; }); }
+    q('data-rwx', function(g,i){ var r=g.rw[i]; if (!r || (g.coin||0)<r.c) return; g.coin=Math.round((g.coin-r.c)*10)/10; g.tk.push({n:r.n, d:todayStr(), u:0}); gmSnd('lv'); toast('🎟 「'+r.n+'」の券を手に入れた！'); });
+    q('data-rwd', function(g,i){ g.rw.splice(i,1); });
+    q('data-tku', function(g,i){ if (g.tk[i]) g.tk[i].u=todayStr(); });
+    $('gmRwA').onclick=function(){ var n=$('gmRwN').value.trim(), c=Math.round(+$('gmRwC').value); if (!n || !(c>0)){ toast('ごほうびの名前とコイン数を入れてください'); return; } var g=gmGet(); g.rw=g.rw||GM_RW0.slice(); g.rw.push({n:n.slice(0,40), c:c}); g.rw.sort(function(a,b){ return a.c-b.c; }); gmPut(g); gmRw(); }; }
+  window.gmRw=gmRw;
   function gmScnKey(area){ for (var i=0;i<GM_AREA.length;i++) if (GM_AREA[i][1]===area) return GM_SCN[i]; return 'town'; }
   function gmBoss(){ var g=gmGet(); return gmOn() && !!(g.enemy && g.enemy.boss); }
   window.gmBossNow=gmBoss;
@@ -3861,6 +3883,8 @@ body.ls-on{padding-bottom:45vh}
       else { g.kills++; g.todayKills=(g.todayKills||0)+1; g.kc++; g.rooms=(g.rooms||0)+1; msg={kill:true, name:beaten.name};
         gmNewEnemy(g, area); if (g.enemy.boss) msg.bossCome=true; } }
     var aev=gmAdvStep(g, area);
+    // v3.30 ごほうびコイン：答えた数で1枚（○×関係なし）。同じ問題を同じ日に2回目以降は0.3枚
+    var cn=(g.dmg[x.k]||0)>1?0.3:1; g.coin=Math.round(((g.coin||0)+cn)*10)/10;
     gmPut(g);
     if (aev.length) setTimeout(function(){ gmSnd('lv'); gmAdvMsg(aev); }, (msg&&(msg.bossCome||msg.boss))?4200:1500);
     var st1=gmStage(g.pts), b1=Math.floor(g.pts/GM_BLK);
@@ -3931,7 +3955,7 @@ body.ls-on{padding-bottom:45vh}
     var pn=GM_PET[gmPetKind(g)], sleepy=g.sleepy && g.sleepy.v>=4, php=(g.php==null?GM_PHP:g.php), xpPct=nx?Math.min(100,Math.round((g.pts-GM_EVO[st-1])/(nx-GM_EVO[st-1])*100)):100;
     bar.classList.toggle('boss', !!e.boss); bar.className=bar.className.replace(/\s*\bsc(-\w+)?\b/g,'')+' sc sc-'+gmScene(e, ar);
     bar.innerHTML='<div class="gmtop"><span class="gmar">'+(e.boss?'<span class="gmbtag">BOSS</span>👑 ボス戦（原文形式・ダメージ1.5倍）':ar[2]+' '+esc(e.area||ar[1]||'ダンジョン')+'　ボスまで'+(GM_SEQ.length-(g.rooms||0))+'体')+'</span>'+
-      '<button id="gmZz" class="gmb" data-nobusy title="眠気をえらぶ">😪</button><button id="gmFire" class="gmb" data-nobusy title="焚き火（歩いて思い出す）">🔥</button><button id="gmMapB" class="gmb" data-nobusy title="冒険の地図">🗺</button><button id="gmTown" class="gmb" data-nobusy title="なかまと建物">🏗</button><button id="gmInfo" class="gmb" data-nobusy title="説明">？</button></div>'+
+      '<button id="gmZz" class="gmb" data-nobusy title="眠気をえらぶ">😪</button><button id="gmFire" class="gmb" data-nobusy title="焚き火（歩いて思い出す）">🔥</button><button id="gmMapB" class="gmb" data-nobusy title="冒険の地図">🗺</button><button id="gmRwB" class="gmb" data-nobusy title="ごほうび">🎁</button><button id="gmTown" class="gmb" data-nobusy title="なかまと建物">🏗</button><button id="gmInfo" class="gmb" data-nobusy title="説明">？</button></div>'+
       '<div class="gmfield">'+
         '<div class="gmside"><div class="gmpw"><div class="gmxv" title="進化の経験値"><i style="height:'+xpPct+'%"></i><b>EXP</b></div><img id="gmPetI" class="gmpet st'+st+'" src="'+gmPetSrc(g, sleepy?'sleep':'idle')+'" alt=""></div><div class="gmnm">'+esc(pn[st])+'<small> Lv.'+L.lv+'</small></div>'+
           '<div class="gmhp gmphp"><i id="gmPhpI" class="'+(php<=30?'lo':php<=60?'mid':'')+'" style="width:'+php+'%"></i></div><div class="gmsm"><span id="gmPhpT">HP '+php+' / '+GM_PHP+'</span>・'+(nx?'しんかまで '+(Math.round((nx-g.pts)*10)/10)+'pt':'最終進化')+'</div></div>'+
@@ -3940,7 +3964,7 @@ body.ls-on{padding-bottom:45vh}
           '<div class="gmhp"><i id="gmHpI" style="width:'+pct+'%"></i></div><div class="gmsm">HP '+e.hp+' / '+e.max+'</div></div>'+
       '</div>'+
       '<div class="gmst">今日 '+(g.todayPts||0)+'pt・'+(g.todayKills||0)+'体・復活待ち '+rv+'体・今週 '+gmWeek(g)+'/5日'+(g.sleepy?'・眠気 '+g.sleepy.v:'')+'</div><div id="gmFx" class="gmfx"></div>';
-    $('gmZz').onclick=function(){ gmSleepy(); }; $('gmFire').onclick=function(){ gmFire(); }; $('gmTown').onclick=function(){ gmTown(); }; $('gmMapB').onclick=function(){ gmMap(); }; $('gmInfo').onclick=gmHelp; try{ gm3Pet(); }catch(e){} }
+    $('gmZz').onclick=function(){ gmSleepy(); }; $('gmFire').onclick=function(){ gmFire(); }; $('gmTown').onclick=function(){ gmTown(); }; $('gmMapB').onclick=function(){ gmMap(); }; $('gmRwB').onclick=function(){ gmRw(); }; $('gmInfo').onclick=gmHelp; try{ gm3Pet(); }catch(e){} }
   // 答えたあとの動き（約1秒）：○＝キャラが攻撃→敵がのけぞる、△＝弱い攻撃、×＝敵の反撃、撃破＝敵がにっこり（なかまに）
   function gmAnim(judge, dmg, x, beaten, msg){ var bar=$('gmBar'); gmUI(); if (!bar || bar.classList.contains('hidden')) return;
     var g=gmGet(), pi=$('gmPetI'), mi=$('gmMonI'), fx=$('gmFx'); if (!pi || !mi) return;
@@ -3981,6 +4005,7 @@ body.ls-on{padding-bottom:45vh}
     '・<b>攻撃</b>：時間をあけて思い出すほど強い。初めて○＝25、1日以上あけて○＝50、7日以上あけて○＝80、△＝10、×＝0（敵の反撃）。<br>'+
     '・同じ問題を同じ日に2回目以降解くと、攻撃もポイントも3割（連打では育ちません）。<br>'+
     '・×と△の問題は「復活待ち」。あとで○にすると倒せる（25）。×をつけても損はしないので、<b>採点は正直に</b>。<br>'+
+    '・🎁 <b>ごほうび</b>：1問答えるごとに1コイン。自分で決めたごほうびと交換して券にする（お金は動きません）。<br>'+
     '・🗺 <b>冒険</b>：その地方（科目）の問題を4問答えるごとに霧が晴れて場所を発見（かけらが手に入る）→ 次の4問で復興。かけら4つで隠しエリア、復興した数で拠点の城塞が育つ。○×は関係なし。<br>'+
     '・敵は<b>雑魚（HP25）・小（50）・中（75）・大（100）</b>。雑魚は○1問、大きい敵は3〜4問で倒れる。<b>倒すまで同じ敵と戦い、倒したら歩いて次の敵へ</b>。倒すと<b>なかま</b>に（図鑑 '+GM_EN.length+'体）。'+GM_SEQ.length+'体倒すとボス（HP120）、3回目ごとに大ボス（HP225）。<b>ボス戦は原文形式</b>（原文がある問題だけ）でダメージ1.5倍。<br>'+
     '・😪眠気、🔥焚き火（歩いて思い出す2分）、🏗なかまと建物（3Dプリント用データ）。<br>'+
@@ -4113,6 +4138,7 @@ body.ls-on{padding-bottom:45vh}
     l.forEach(function(u){ var i=new Image(); i.src=u; }); }, 3000);
   // ---------- ホームのオンオフ ----------
   if ($('gmMapH')) $('gmMapH').onclick=function(){ gmMap(); };
+  if ($('gmRwH')) $('gmRwH').onclick=function(){ gmRw(); };
   window.gmTown=gmTown; if ($('gmTownH')) $('gmTownH').onclick=function(){ var g=gmGet(); if (!g.pet) gmPick(gmTown); else gmTown(); };
   (function(){ var b=$('gmOn'); if (!b) return; b.checked=gmOn(); b.onchange=function(){ try{ localStorage.setItem('qa_gmOn', this.checked?'1':'0'); }catch(e){} toast(this.checked?'⚔ バトルをオンにしました':'バトルを切りました（記録はいつもどおり）'); try{ if (S.pet) renderPet(S.pet); }catch(e){} }; })();
   startApp();
