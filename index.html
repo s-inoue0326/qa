@@ -361,6 +361,10 @@ input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-
 .hw .hwbar .pc{width:30px;height:30px;border-radius:50%;padding:0!important;border:2px solid #fff}
 .hw .hwbar .pc.hl{font-size:14px;line-height:26px}
 .mimgs .th .mk{position:absolute;left:0;bottom:0;width:26px;height:26px;padding:0;border-radius:0 8px 0 0;background:rgba(255,200,0,.9);color:#111;font-size:14px;line-height:26px}
+.mimgs .th .tx{position:absolute;right:0;bottom:0;width:26px;height:26px;padding:0;border-radius:8px 0 0 0;background:rgba(30,110,220,.9);color:#fff;font-size:13px;line-height:26px}
+.mimgs.big .th .tx{width:34px;height:34px;line-height:34px;font-size:16px;border-radius:10px 0 0 0}
+#hwOcr.on{background:#1e6edc;color:#fff}
+.hwtx{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0;padding:4px 8px;border-radius:8px;background:rgba(30,110,220,.08);font-size:13px;color:var(--sub)}
 .mimgs.big .th .mk{width:34px;height:34px;line-height:34px;font-size:17px;border-radius:0 10px 0 0}
 .mimgs .th.marked{outline:3px solid rgba(255,200,0,.95);outline-offset:-3px}
 .mimgs .th img.lay{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;object-position:top;mix-blend-mode:multiply;pointer-events:none}
@@ -814,6 +818,7 @@ body.ls-on{padding-bottom:45vh}
         <!-- v2.29：ボタン・画像はメモ欄の上（長いメモでも下まで行かずに押せる） -->
         <div class="mkbar" id="mkBar"><button class="small mkm" id="mkMark" data-nobusy title="選んだ文字に黄色のマーカー">🖍 マーカー</button><button class="small mkb" id="mkBold" data-nobusy title="選んだ文字を赤の太字に">B 太字</button><button class="small ghost" id="mkOff" data-nobusy title="選んだ所（または今いる所）の印を外す">印を外す</button><button class="small ghost" id="mkUndo" data-nobusy disabled title="ひとつ前に戻す（印も文字も）">↶ 戻る</button><button class="small ghost" id="mkRedo" data-nobusy disabled title="戻したのをやり直す">↷ 進む</button><span class="sep"></span>
           <span class="seg" id="mkSeg"><button data-mv="all" data-nobusy>全文</button><button data-mv="marks" data-nobusy>🔍 印だけ</button><button data-mv="hide" data-nobusy>🙈 隠す</button></span></div>
+        <div class="hwtx hidden" id="hwTx"><span>🔤 手書きを文字にした分（【手書き】）：</span><button class="small" id="hwTxFix" data-nobusy title="文字の読み違いをメモ欄で直す">✎ 直す</button><button class="small ghost" id="hwTxUndo" data-nobusy title="文字にした【手書き】をメモから消す（手書きの画像は残る）">↩ 文字化を取り消す</button></div>
         <div class="mkview hidden" id="mkView"></div>
         <div class="mkfull hidden" id="mkFullRow"><button class="small ghost" id="mkFull" data-nobusy>✎ 全文を見る・書く</button></div>
         <div class="mkwrap" id="mkWrap"><div class="mkmir" id="mkMir" aria-hidden="true"></div><textarea id="memo" class="grow" placeholder="例：1.35mは「ベッド幅＋左右の手すき」で覚える"></textarea></div>
@@ -857,7 +862,7 @@ body.ls-on{padding-bottom:45vh}
     <button class="pc on" data-pc="#111" style="background:#111" data-nobusy title="黒"></button><button class="pc" data-pc="#d22" style="background:#d22" data-nobusy title="赤"></button><button class="pc" data-pc="#16c" style="background:#16c" data-nobusy title="青"></button><button class="pc hl" data-pc="rgba(255,200,0,.45)" data-hl="1" style="background:#ffd84d" data-nobusy title="蛍光ペン（黄）">🖍</button><button class="pc hl" data-pc="rgba(255,60,120,.35)" data-hl="1" style="background:#ff8fb0" data-nobusy title="蛍光ペン（ピンク）">🖍</button>
     <button data-pw="1.4" data-nobusy>細</button><button data-pw="2.2" class="on" data-nobusy>中</button><button data-pw="4" data-nobusy>太</button>
     <button id="hwErase" data-nobusy>消しゴム</button><button id="hwUndo" data-nobusy>↶</button><button id="hwRedo" data-nobusy>↷</button><button id="hwClear" data-nobusy>全消し</button>
-    <button id="hwAns" data-nobusy>答えも表示</button>
+    <button id="hwAns" data-nobusy>答えも表示</button><button id="hwOcr" data-nobusy title="保存すると、手書きの文字をGeminiで文字にして学習メモに入れます">🔤 文字にする</button>
     <span style="flex:1"></span><button id="hwCancel" class="ghost" data-nobusy>閉じる</button><button id="hwSave" class="primary" data-nobusy>保存</button>
   </div>
   <div class="hwarea" id="hwArea"><canvas id="hwBg"></canvas><canvas id="hwInk"></canvas></div>
@@ -1263,7 +1268,7 @@ body.ls-on{padding-bottom:45vh}
   $('causeChips').addEventListener('click',function(e){ var b=e.target.closest('.chip'); if(!b) return; S.cause=(S.cause===b.dataset.v)?'':b.dataset.v; setChips('causeChips',S.cause); saveDraft(); });
   $('basis').addEventListener('input',function(){ saveDraft(); grow($('basis')); }); $('memo').addEventListener('input',function(){ saveDraft(); grow($('memo')); memoHistPush(); memoNoteReset(); });
   // v2.18：学習メモは文字の量に合わせて高さが伸びる
-  function grow(t){ if(t&&t.id==='memo') mkRefresh(); if(!t||t.offsetParent===null) return; var sy=window.scrollY, sx=window.scrollX; t.style.height='auto'; t.style.height=Math.max(70,t.scrollHeight+2)+'px'; if (window.scrollY!==sy) window.scrollTo(sx,sy); }
+  function grow(t){ if(t&&t.id==='memo'){ mkRefresh(); try{ hwTxUI(); }catch(e){} } if(!t||t.offsetParent===null) return; var sy=window.scrollY, sx=window.scrollX; t.style.height='auto'; t.style.height=Math.max(70,t.scrollHeight+2)+'px'; if (window.scrollY!==sy) window.scrollTo(sx,sy); }
   function growAll(){ grow($('memo')); grow($('basis')); }
   window.addEventListener('resize',function(){ growAll(); });
   // v2.18：学習メモの「戻す・進む」（この問題を開いてからの書き換えを、まとまりごとに戻せる）
@@ -2776,7 +2781,7 @@ body.ls-on{padding-bottom:45vh}
   function mimgBig(){ try{ return localStorage.getItem('qa_mbig')!=='0'; }catch(e){ return true; } }
   // v2.48：大きく出すのは答え（A.）を見たあとだけ（本人の希望）。答える前は小さいまま
   function mimgApply(){ var a=!$('ansBox').classList.contains('hidden'); $('mimgList').classList.toggle('big', mimgBig() && a); }
-  function renderMimg(c){
+  function renderMimg(c){ try{ hwTxUI(); }catch(e){}
     var box=$('mimgList'), ids=mimgIds(c), big=mimgBig(); mimgApply();
     $('mimgTog').classList.toggle('hidden', !c || c.missing || !ids.length); $('mimgSize').textContent=big?'🖼 大きく表示：オン（押すと小さく）':'🖼 大きく表示：オフ（押すと大きく）';
     if(!c||c.missing){ box.innerHTML=''; return; }
@@ -2784,7 +2789,7 @@ body.ls-on{padding-bottom:45vh}
     var base=ids.filter(function(id){ return lays.indexOf(id)<0; }), shown=only?base.filter(function(id){ return mkd.indexOf(id)>=0; }):base;
     box.innerHTML=shown.map(function(id){ var ly=LY[id]; return '<div class="th'+(mkd.indexOf(id)>=0?' marked':'')+'" data-mid="'+esc(id)+'">'+(S.mimgCache[id]?'<img alt="" src="'+S.mimgCache[id]+'">':'')+
       (ly&&S.mimgCache[ly]?'<img alt="" class="lay" src="'+S.mimgCache[ly]+'">':'')+
-      '<button class="x" data-del="'+esc(id)+'">×</button><button class="mk" data-mk="'+esc(id)+'" title="この画像に蛍光ペン・赤丸で印を付ける（あとで消す・書き直すこともできます）">🖍</button></div>'; }).join('')+(c._mbusy?'<div class="th busy">保存中…</div>':'')+
+      '<button class="x" data-del="'+esc(id)+'">×</button><button class="mk" data-mk="'+esc(id)+'" title="この画像に蛍光ペン・赤丸で印を付ける（あとで消す・書き直すこともできます）">🖍</button><button class="tx" data-tx="'+esc(id)+'" title="この画像の手書きをGeminiで文字にして、学習メモ（メモパレの下）に入れる">🔤</button></div>'; }).join('')+(c._mbusy?'<div class="th busy">保存中…</div>':'')+
       (only&&shown.length<base.length?'<div class="mkmore">ほかの画像 '+(base.length-shown.length)+'枚は「全文」で表示</div>':'');
     var need=ids.filter(function(id){ return S.mimgCache[id]===undefined; });
     if (need.length) api('getMemoImages',need).then(function(m){ need.forEach(function(id){ S.mimgCache[id]=m[id]||''; }); if(cur()===c) renderMimg(c); }).catch(function(){}); }
@@ -2892,6 +2897,7 @@ body.ls-on{padding-bottom:45vh}
         toast('🖍 印を保存しました（元の画像に重ねて表示・🖍でいつでも消す/書き直す）'); })
       .catch(function(e){ c._mbusy--; if(cur()===c) renderMimg(c); banner('印を保存できませんでした：'+esc(errMsg(e))); }); }
   $('mimgList').addEventListener('click',function(e){
+    var tx=e.target.closest('[data-tx]'); if (tx){ e.stopPropagation(); var tid=tx.getAttribute('data-tx'); if (!S.mimgCache[tid]){ toast('画像を読み込み中です。少し待ってから'); return; } hwOcrRun(cur(), S.mimgCache[tid], false); return; }
     var mk=e.target.closest('[data-mk]'); if (mk){ e.stopPropagation(); var mid=mk.getAttribute('data-mk'); if (!S.mimgCache[mid]){ toast('画像を読み込み中です。少し待ってから'); return; } hwOpen(mid); return; }
     var d=e.target.closest('[data-del]'); var c=cur();
     if (d){ if(!confirm('この画像を学習メモから外しますか？')) return; var id=d.getAttribute('data-del');
@@ -3475,6 +3481,54 @@ body.ls-on{padding-bottom:45vh}
   $('hwRedo').onclick=function(){ if(!HW.redo.length) return; HW.strokes.push(HW.redo.pop()); hwInk(); hwBtns(); };
   $('hwClear').onclick=function(){ if (!HW.strokes.length && !HW.base) return; if(!confirm('書いたものを全部消しますか？（↶ で戻せます）')) return; HW.strokes.push({clear:true, pts:[]}); HW.redo=[]; hwInk(); hwBtns(); };
   $('hwAns').onclick=function(){ HW.ans=!HW.ans; hwDrawBg(); hwBtns(); };
+  // ======================================================================
+  // v3.38 手書きを文字に：保存した手書きを Gemini（Apps Script の hwText）で文字に起こし、学習メモのメモパレのすぐ下に【手書き】として入れる。
+  // 手書きは本人の言葉なので、Gemini の解説（AIの文）より上に置く。メモパレは常にいちばん上（memo-pare-top-rule）。画像は今までどおり残す。
+  // ======================================================================
+  function hwOcrOn(){ try{ return localStorage.getItem('qa_hwOcr')!=='0'; }catch(e){ return true; } }
+  function hwOcrBtn(){ var on=hwOcrOn(); $('hwOcr').classList.toggle('on',on); $('hwOcr').textContent='🔤 文字にする：'+(on?'オン':'オフ'); }
+  $('hwOcr').onclick=function(){ try{ localStorage.setItem('qa_hwOcr',hwOcrOn()?'0':'1'); }catch(e){} hwOcrBtn(); toast(hwOcrOn()?'保存すると手書きを文字にして学習メモに入れます':'文字にはしません（画像だけ保存）'); };
+  // 書いた線だけ（問題文の下敷きなし）を白地に。書いた所だけ切り抜く＝印刷の文字と混ざらず、読み取りが正確になる
+  function hwInkOnly(){ var from=0; HW.strokes.forEach(function(s,i){ if (s.clear) from=i+1; });
+    var ss=HW.strokes.slice(from).filter(function(s){ return !s.erase && !s.hl && s.pts&&s.pts.length; }); if (!ss.length) return '';
+    var x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; ss.forEach(function(s){ s.pts.forEach(function(p){ x0=Math.min(x0,p[0]); y0=Math.min(y0,p[1]); x1=Math.max(x1,p[0]); y1=Math.max(y1,p[1]); }); });
+    x0=Math.max(0,x0-20); y0=Math.max(0,y0-20); x1=Math.min(HW.W,x1+20); y1=Math.min(HW.H,y1+20); var w=x1-x0, h=y1-y0; if (w<4||h<4) return '';
+    var d=HW.dpr, k=Math.min(d, 1600/w, 1600/h), out=document.createElement('canvas'); out.width=Math.round(w*k); out.height=Math.round(h*k); var g=out.getContext('2d');
+    g.fillStyle='#fff'; g.fillRect(0,0,out.width,out.height); g.drawImage($('hwInk'), x0*d, y0*d, w*d, h*d, 0, 0, out.width, out.height);
+    return out.toDataURL('image/jpeg',0.9); }
+  // メモパレの段落（いちばん上から続くもの）のすぐ下に入れる
+  function hwMemoPut(old, text){ old=String(old||''); var add='【手書き】'+String(text).replace(/\r/g,'').replace(/\n[ \t\u3000]*\n+/g,'\n').trim();   // 段落を1つに（取り消し・直すで、まとまりとして扱う）
+    var L=old.split('\n'), i=0, n=L.length;
+    while (i<n && !L[i].trim()) i++;
+    var cut=-1; while (i<n && /^[\s\u200b]*メモパレ/.test(L[i])){ while (i<n && L[i].trim()) i++; cut=i; while (i<n && !L[i].trim()) i++; }
+    if (cut<0) return old.trim()?add+'\n\n'+old.replace(/^\n+/,''):add;
+    var head=L.slice(0,cut).join('\n'), rest=L.slice(cut).join('\n').replace(/^\n+/,'');
+    return head+'\n\n'+add+(rest.trim()?'\n\n'+rest:''); }
+  function hwOcrRun(c, url, auto){ if (!c||c.missing||!c.ref||!url) return; var q=String(c.q||'').slice(0,12);
+    toast('🔤 手書きを文字にしています…（そのまま先へ進んで大丈夫）');
+    api('hwText', url, auto?'ink':'page').then(function(r){ var t=String(r&&r.text||'').trim();
+      if (!t || /^（?手書きなし）?$/.test(t)){ toast('手書きの文字が見つかりませんでした'); return; }
+      return hwPutMemo(c, t).then(function(){ toast('🔤 文字にして学習メモに入れました'+(cur()===c?'':'（「'+q+'…」）')); }); })
+      .catch(function(e){ banner('手書きを文字にできませんでした：'+esc(errMsg(e))+'（画像は保存されています。あとで画像の🔤からやり直せます）'); }); }
+  function hwPutMemo(c, t){
+    if (cur()===c && !c.missing){ var m=$('memo'); m.value=hwMemoPut(m.value,t); m.dispatchEvent(new Event('input')); $('memoBtn').click(); return Promise.resolve(); }
+    var p=api('getCardsByRefs',[c.ref]);
+    return p.then(function(cs){ var x=cs&&cs[0]; if(!x) throw new Error('問題が見つかりません'); var memo=hwMemoPut(x.memo,t);
+      return api('saveMemo',c.ref,memo,String(x.memo||'')).then(function(r){ if (r&&r.conflict){ memo=hwMemoPut(r.server,t); return api('saveMemo',c.ref,memo); } }).then(function(){ c.memo=memo; c._memo0=memo; }); }); }
+  hwOcrBtn();
+  // 【手書き】の段落（その行から空行の手前まで）。新しいものほど上（メモパレのすぐ下）に入るので、最初の1つ＝いちばん新しい分
+  function hwTxFind(t){ var L=String(t||'').split('\n'), i, a=-1; for (i=0;i<L.length;i++) if (/^[\s\u200b]*【手書き】/.test(L[i])){ a=i; break; }
+    if (a<0) return null; var b=a; while (b+1<L.length && L[b+1].trim()) b++;
+    var st=0; for (i=0;i<a;i++) st+=L[i].length+1; var en=st; for (i=a;i<=b;i++) en+=L[i].length+(i<b?1:0); return {a:a,b:b,st:st,en:en,L:L}; }
+  function hwTxUI(){ var c=cur(), on=!!(c && !c.missing && S.page==='quiz' && hwTxFind($('memo').value)); $('hwTx').classList.toggle('hidden',!on); }
+  $('memo').addEventListener('input',function(){ hwTxUI(); });
+  $('hwTxFix').onclick=function(){ if (mkOnly()) { var f=$('mkFull'); if (f) f.click(); }
+    var m=$('memo'), x=hwTxFind(m.value); if(!x) return; m.focus(); try{ m.setSelectionRange(x.st+'【手書き】'.length, x.en); }catch(e){}
+    toast('読み違いを直したら「メモだけ保存」（判定しても保存されます）'); };
+  $('hwTxUndo').onclick=function(){ var m=$('memo'), x=hwTxFind(m.value); if(!x) return;
+    if (!confirm('文字にした【手書き】をメモから消しますか？（手書きの画像は残ります。メモの「戻す」で元に戻せます）')) return;
+    var L=x.L.slice(0); L.splice(x.a, x.b-x.a+1); if (x.a<L.length && x.a>0 && !L[x.a].trim() && !L[x.a-1].trim()) L.splice(x.a,1); else if (x.a===0) while (L.length && !L[0].trim()) L.shift();
+    m.value=L.join('\n'); m.dispatchEvent(new Event('input')); $('memoBtn').click(); toast('文字化を取り消しました'); };
   $('hwCancel').onclick=function(){ if (HW.strokes.length && !confirm('保存せずに閉じますか？')) return; hwClose(); };
   window.addEventListener('resize',function(){ if (!HW.on) return; hwSize(); hwDrawBg(); hwInk(); });
   $('hwSave').onclick=function(){ var c=HW.card; if (!HW.strokes.length){ toast('まだ何も書いていません'); return; }
@@ -3483,7 +3537,8 @@ body.ls-on{padding-bottom:45vh}
     var h=Math.min(HW.H, Math.ceil(maxY+30)), k=Math.min(HW.dpr, 1400/HW.W), out=document.createElement('canvas');
     out.width=Math.round(HW.W*k); out.height=Math.round(h*k); var g=out.getContext('2d');
     g.drawImage($('hwBg'),0,0,HW.W*HW.dpr,h*HW.dpr,0,0,out.width,out.height); g.drawImage($('hwInk'),0,0,HW.W*HW.dpr,h*HW.dpr,0,0,out.width,out.height);
-    var url=out.toDataURL('image/jpeg',0.88); hwClose();
+    var url=out.toDataURL('image/jpeg',0.88), ink=hwOcrOn()?hwInkOnly():''; hwClose();
+    if (ink) hwOcrRun(c, ink, true);   // v3.38：手書きの文字だけの絵を Gemini に読ませて、学習メモに入れる（画像の保存とは別に進む）
     c._mbusy=(c._mbusy||0)+1; if(cur()===c) renderMimg(c);
     api('addMemoImage',c.ref,url).then(function(r){ c._mbusy--; S.mimgCache[r.id]=url; c.mimg=r.list; if(cur()===c) renderMimg(c); toast('手書きメモを保存しました（学習メモの画像 '+mimgIds(c).length+'枚）'); })
       .catch(function(e){ c._mbusy--; if(cur()===c) renderMimg(c); banner('手書きメモを保存できませんでした：'+esc(errMsg(e))); }); };
@@ -3743,7 +3798,7 @@ body.ls-on{padding-bottom:45vh}
   $('f3Btn').onclick=function(){ var c=cur(); if (!c) return; var b=$('f3Btn'); b.textContent='3Dを読み込み中…';
     f3Load().then(function(F){ b.textContent='🧊 3Dで見る'; if (!F.open(c.id,{reveal:S.view==='past' || !$('ansBox').classList.contains('hidden')})) toast('この端末では3Dを表示できません'); })
       .catch(function(){ b.textContent='🧊 3Dで見る'; toast('3Dを読み込めませんでした'); }); };
-  var APP_VER='3.37';
+  var APP_VER='3.38';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
