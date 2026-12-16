@@ -691,7 +691,7 @@ body.ls-on{padding-bottom:45vh}
       <div style="margin:-4px 0 8px 30px"><button class="small" id="gmTownH" data-nobusy style="width:auto">🏗 なかまと自分の建物を見る</button> <button class="small" id="gmMapH" data-nobusy style="width:auto">🗺 冒険の地図</button> <button class="small" id="gmRwH" data-nobusy style="width:auto">🎁 ごほうび</button></div>
       <label class="tmopt"><input type="checkbox" id="zrOn"><span>🔁 ずらし繰り返し<small>4肢の窓を1つずつずらして 1-2-3-4 → 2-3-4-5 → 3-4-5-6 … と解きます（各肢4回）。1回目はいつもどおり記録、2回目以降は練習（記録しない）。下のボタンで並びを変えられます。前の回より速く解けたかも出ます。</small></span></label>
       <div class="seg hidden" id="zrUnitSeg"><button data-v="no4">問No4つ（見開き）</button><button data-v="opt4">4肢ずつ</button><button data-v="slide4">4肢の窓を1つずつ</button><button data-v="slide2">2肢の窓を1つずつ</button><button data-v="opt8">8肢ずつ</button><button data-v="no1">問No1つ（4肢）</button></div>
-      <label class="zrmiss hidden" id="zrRevH"><input type="checkbox"> 📅「復」を入れる（予定日が来た問題）<small>法規（2肢の窓）は毎回、その他（4肢の窓）は4つ目の窓からいちばん古い肢の場所に、予定日がいちばん古い問題を1問入れます。本当の復習として記録します。出す問題がないときは入れません。</small><span class="rvrow">法規を解くとき：<span class="seg"><button type="button" data-rv="H:same" data-nobusy>法規だけ</button><button type="button" data-rv="H:all" data-nobusy>全科目</button></span></span><span class="rvrow">ほかの4科目のとき：<span class="seg"><button type="button" data-rv="O:mix4" data-nobusy>4科目ミックス</button><button type="button" data-rv="O:same" data-nobusy>同じ科目だけ</button></span></span></label><label class="zrmiss hidden" id="zrMissH"><input type="checkbox"> ×△のやり直し・練習でも使う<small>チェックあり：「×と△をもう一度」「章内すべての×△」で解き直すときも、ずらしの並びで出ます（解き直しは練習なので記録しません）。チェックなし：ずらしは通常の学習だけで使います。</small></label>
+      <label class="zrmiss hidden" id="zrRevH"><input type="checkbox"> 📅「復」を入れる（予定日が来た問題）<small>法規（2肢の窓）は毎回、その他（4肢の窓）は4つ目の窓からいちばん古い肢の場所に、予定日がいちばん古い問題を1問入れます。本当の復習として記録します。出す問題がないときは入れません。</small><span class="rvrow">法規を解くとき：<span class="seg"><button type="button" data-rv="H:same" data-nobusy>法規だけ</button><button type="button" data-rv="H:all" data-nobusy>全科目</button></span></span><span class="rvrow">ほかの4科目のとき：<span class="seg"><button type="button" data-rv="O:mix4" data-nobusy>4科目ミックス</button><button type="button" data-rv="O:same" data-nobusy>同じ科目だけ</button></span></span></label><label class="zrmiss hidden" id="zrKH"><input type="checkbox"> 構造計算（紙の問題）でもずらしを使う<small>標準は使いません（1問に時間がかかるため）。チェックすると法規と同じ「2肢の窓＋復」＝①②復 → ①③復 → ②④復 …（「復」は構造計算の問題だけ）。</small></label><label class="zrmiss hidden" id="zrMissH"><input type="checkbox"> ×△のやり直し・練習でも使う<small>チェックあり：「×と△をもう一度」「章内すべての×△」で解き直すときも、ずらしの並びで出ます（解き直しは練習なので記録しません）。チェックなし：ずらしは通常の学習だけで使います。</small></label>
       <div class="zrhelp hidden" id="zrHelp"></div>
       <label class="tmopt"><input type="checkbox" id="palOn"><span>🏛 記憶の宮殿<small>RCマンションのモデルルームを、玄関→下駄箱→分電盤→浴室→レンジフード→ソファ→窓→バルコニーの順に歩きながら、1か所に1問ずつ置いて解きます（8問で1部屋）。場所と問題を結びつけて思い出す「場所法」です。答えたときだけ次の場所へ歩き、読んでいる間は動きません。</small></span></label>
       <details class="tmcfg" id="tmCfgBox"><summary>⚙ タイマーの時間を変える</summary><div id="tmCfgBody"></div></details>
@@ -793,7 +793,7 @@ body.ls-on{padding-bottom:45vh}
     <div id="tmBar" class="tmbar hidden"><span class="ph" id="tmPh"></span><span class="tt" id="tmT"></span><span class="ri" id="tmRi"></span><button id="tmCfgBtn" data-nobusy title="タイマーの時間を変える">⚙</button><button id="tmPause" data-nobusy title="一時停止／再開">⏸</button><button id="tmStop" data-nobusy title="タイマーをやめる（ふつうの解き方に戻す）">✕</button><div class="tmact" id="tmAct"></div></div>
     <div class="todaybar"><span><span id="miniPet" class="minipet pet hidden"></span><span id="todayBar"></span></span><span id="remainBar"></span></div>
     <div class="meta"><span id="progress">1 / 1</span><span id="practiceTag" class="practice hidden">練習（予定日が来た問題だけ復習に記録）</span><button id="tmHere" class="small hidden" data-nobusy>⏱ タイマー周回で解く</button><button id="zrHere" class="small" data-nobusy>🔁 ずらし</button></div>
-    <div id="zrQ" class="zrhelp hidden"><label class="tmopt" style="margin:0 0 6px"><input type="checkbox" id="zrOnQ"><span>🔁 ずらし繰り返し<small>ここで変えると、次の問題から新しい並びで始めます（解き終えた分はそのまま）。</small></span></label><div class="seg" id="zrUnitSegQ"></div><label class="zrmiss hidden" id="zrRevQ"><input type="checkbox"> 📅「復」を入れる（予定日が来た問題）<small>法規（2肢の窓）は毎回、その他（4肢の窓）は4つ目の窓からいちばん古い肢の場所に、予定日がいちばん古い問題を1問入れます。本当の復習として記録します。出す問題がないときは入れません。</small><span class="rvrow">法規を解くとき：<span class="seg"><button type="button" data-rv="H:same" data-nobusy>法規だけ</button><button type="button" data-rv="H:all" data-nobusy>全科目</button></span></span><span class="rvrow">ほかの4科目のとき：<span class="seg"><button type="button" data-rv="O:mix4" data-nobusy>4科目ミックス</button><button type="button" data-rv="O:same" data-nobusy>同じ科目だけ</button></span></span></label><label class="zrmiss hidden" id="zrMissQ"><input type="checkbox"> ×△のやり直し・練習でも使う<small>チェックあり：「×と△をもう一度」「章内すべての×△」で解き直すときも、ずらしの並びで出ます（解き直しは練習なので記録しません）。チェックなし：ずらしは通常の学習だけで使います。</small></label><div id="zrHelpQ"></div><div style="text-align:right;margin-top:6px"><button class="small" id="zrQClose" data-nobusy>閉じる</button></div></div>
+    <div id="zrQ" class="zrhelp hidden"><label class="tmopt" style="margin:0 0 6px"><input type="checkbox" id="zrOnQ"><span>🔁 ずらし繰り返し<small>ここで変えると、次の問題から新しい並びで始めます（解き終えた分はそのまま）。</small></span></label><div class="seg" id="zrUnitSegQ"></div><label class="zrmiss hidden" id="zrRevQ"><input type="checkbox"> 📅「復」を入れる（予定日が来た問題）<small>法規（2肢の窓）は毎回、その他（4肢の窓）は4つ目の窓からいちばん古い肢の場所に、予定日がいちばん古い問題を1問入れます。本当の復習として記録します。出す問題がないときは入れません。</small><span class="rvrow">法規を解くとき：<span class="seg"><button type="button" data-rv="H:same" data-nobusy>法規だけ</button><button type="button" data-rv="H:all" data-nobusy>全科目</button></span></span><span class="rvrow">ほかの4科目のとき：<span class="seg"><button type="button" data-rv="O:mix4" data-nobusy>4科目ミックス</button><button type="button" data-rv="O:same" data-nobusy>同じ科目だけ</button></span></span></label><label class="zrmiss hidden" id="zrKQ"><input type="checkbox"> 構造計算（紙の問題）でもずらしを使う<small>標準は使いません（1問に時間がかかるため）。チェックすると法規と同じ「2肢の窓＋復」＝①②復 → ①③復 → ②④復 …（「復」は構造計算の問題だけ）。</small></label><label class="zrmiss hidden" id="zrMissQ"><input type="checkbox"> ×△のやり直し・練習でも使う<small>チェックあり：「×と△をもう一度」「章内すべての×△」で解き直すときも、ずらしの並びで出ます（解き直しは練習なので記録しません）。チェックなし：ずらしは通常の学習だけで使います。</small></label><div id="zrHelpQ"></div><div style="text-align:right;margin-top:6px"><button class="small" id="zrQClose" data-nobusy>閉じる</button></div></div>
     <div id="goalBar" class="goalbar hidden"></div>
     <div id="gmBar" class="gmbar hidden"></div>
     <div id="palBox" class="palbox hidden"><div id="palView" class="palview"></div><div id="palCap" class="palcap"></div></div>
@@ -2422,7 +2422,10 @@ body.ls-on{padding-bottom:45vh}
   function zrOn(){ try{ return localStorage.getItem('qa_zr')==='1'; }catch(e){ return false; } }
   function zrHoki(){   // v3.08：いま法規を解いているか（法規は並びを別に覚える。標準＝2肢の窓）
     if (!S.sess || S.page!=='quiz') return false; var c=S.cards && (S.cards[S.pos] || (ZR.base!=null && S.cards[ZR.base])); return !!(c && c.subj==='法規'); }
-  function zrUnit(){ try{ return zrHoki() ? (localStorage.getItem('qa_zrUnitH')||'slide2') : (localStorage.getItem('qa_zrUnit')||'slide4'); }catch(e){ return 'slide4'; } }
+  function zrKei(){   // v3.51：いま構造計算（紙の問題）を解いているか。本人の決定：標準はずらし無し、使うときは法規と同じ「1-2-復」（2肢の窓＋毎回「復」）
+    if (!S.sess || S.page!=='quiz') return false; var c=S.cards && (S.cards[S.pos] || (ZR.base!=null && S.cards[ZR.base])); return !!(c && c.subj==='構造計算'); }
+  function zrKeiOn(){ try{ return localStorage.getItem('qa_zrK')==='1'; }catch(e){ return false; } }
+  function zrUnit(){ try{ return zrKei() ? (localStorage.getItem('qa_zrUnitK')||'slide2') : zrHoki() ? (localStorage.getItem('qa_zrUnitH')||'slide2') : (localStorage.getItem('qa_zrUnit')||'slide4'); }catch(e){ return 'slide4'; } }
   try{ if (localStorage.getItem('qa_zrStd')!=='slide4'){ localStorage.setItem('qa_zrUnit','slide4'); localStorage.setItem('qa_zrStd','slide4'); } }catch(e){}   // v2.62：本人の選択で標準＝4肢の窓を1つずつ（1回だけ切り替える）
   function zrKey(c){ return c?[c.year||'',c.subj||'',c.no||''].join('-'):''; }
   function zrLet(b){ return String.fromCharCode(65+b%26)+(b>=26?Math.floor(b/26)+1:''); }
@@ -2511,6 +2514,7 @@ body.ls-on{padding-bottom:45vh}
     if (ZR_IN || !zrOn() || !S.sess) return false;
     if (S.local && (S.local.zr || S.local.tm || S.local.ret || S.local.ls)) return false;   // v2.98：音声のセットでもずらしは使わない
     if ((S.local || S.sess.mode==='practice') && !zrMissOn()) return false;
+    if (zrKei() && !zrKeiOn()) return false;   // v3.51：構造計算は標準でずらしを使わない
     return true; }
   function zrLoad(){ try{ return JSON.parse(localStorage.getItem('qa_zrS')||'null'); }catch(e){ return null; } }
   function zrSave(){   // v2.79：ずらしの状態を端末に残す（メインの学習だけ。×△のその場のやり直しは残さない）
@@ -2540,6 +2544,7 @@ body.ls-on{padding-bottom:45vh}
   function revK(r){ return r.s==='B'?'B'+r.id:'W'+r.row; }
   function revScope(){ var c=S.cards && S.cards[S.pos], sj=(c && c.subj) || '';
     if (sj==='法規') return zrRevH()==='all' ? '' : '法規';
+    if (sj==='構造計算') return '構造計算';   // v3.51：構造計算の「復」は構造計算だけ（法規と同じく別扱い・紙と電卓で解くため）
     return zrRevO()==='same' && sj ? sj : '!法規'; }
   function revFits(c, sc){ return !sc || (sc.charAt(0)==='!' ? c.subj!==sc.slice(1) : c.subj===sc); }
   function revFill(){
@@ -2556,7 +2561,7 @@ body.ls-on{padding-bottom:45vh}
       if (!want.length) return;
       REV.loading=true; var i0=REV.i-want.length;
       api('getCardsByRefs',want.map(function(x){ return x.s==='B'?{s:'B',id:x.id}:{s:'W',row:x.row,q:x.q}; })).then(function(cs){ REV.loading=false;
-        (cs||[]).forEach(function(c,i){ if (c && !c.missing && want[i]){ c._rk=revK(want[i]); c._rnext=want[i].next; REV.ready.push(c); } }); try{ zrGridUI(); }catch(e){} })
+        (cs||[]).forEach(function(c,i){ if (c && !c.missing && want[i] && !(REV.key==='!法規' && c.subj==='構造計算')){ /* v3.51：4科目ミックスに構造計算は入れない */ c._rk=revK(want[i]); c._rnext=want[i].next; REV.ready.push(c); } }); try{ zrGridUI(); }catch(e){} })
         .catch(function(){ REV.loading=false; REV.err=(REV.err||0)+1; REV.i=Math.min(REV.i, Math.max(0,i0)); setTimeout(function(){ revFill(); },20000); });   // v3.29：読めなかった分は飛ばさずにもう一度
     }catch(e){ REV.loading=false; } }
   function revTake(){   // 用意できている1問を出す（なければ null＝「復」は入れない。待たない）
@@ -2653,8 +2658,8 @@ body.ls-on{padding-bottom:45vh}
       no4:['問No4つ（見開き）','試験の問題番号（問No）4つ分＝約16肢を1かたまりに。紙の問題集の見開き1つ分で、昔のやり方そのまま。','A(No.1〜4) → B(No.5〜8) → A → B → C …','どの肢も3回。戻るまで16〜32肢あと（長め）。'],
       no1:['問No1つ（4肢）','問題番号1つ分（その問題の4つの選択肢）を1かたまりに。区切りが必ず問題の切れ目になります。','A(No.1の4肢) → B(No.2) → A → B → C(No.3) …','どの肢も3回。戻るまで4〜8肢あと。']};
     var segQ=$('zrUnitSegQ'); segQ.innerHTML=$('zrUnitSeg').innerHTML;
-    function helpHtml(){ var h=HELP[zrUnit()]||HELP.slide4, hk=zrHoki();
-      return (S.page==='quiz'?'<div class="muted">'+(hk?'法規の並び（法規だけ別に覚えます。標準は2肢の窓）':'法規以外の並び（法規は別に覚えます）')+'</div>':'<div class="muted">ここで選ぶのは法規以外の並びです。法規は標準で「2肢の窓を1つずつ」。法規の問題画面の🔁で変えられます。</div>')+
+    function helpHtml(){ var h=HELP[zrUnit()]||HELP.slide4, hk=zrHoki(), kk=zrKei();
+      return (S.page==='quiz'?'<div class="muted">'+(kk?'構造計算の並び（構造計算だけ別に覚えます。標準は2肢の窓＋「復」＝法規と同じ 1-2-復。「復」は構造計算の問題だけ）':hk?'法規の並び（法規だけ別に覚えます。標準は2肢の窓）':'法規以外の並び（法規は別に覚えます）')+'</div>':'<div class="muted">ここで選ぶのは法規以外の並びです。法規は標準で「2肢の窓を1つずつ」。法規の問題画面の🔁で変えられます。</div>')+
         '<b>いま選んでいる並び：'+h[0]+'</b><br>'+h[1]+'<br>並び：'+h[2]+'<br>'+h[3]+
         '<div class="muted" style="margin-top:4px">※「肢」＝アプリの1問（選択肢1つ）。「問No」＝試験の問題番号で、1つの問Noに4肢あります。1回目だけ記録、2回目からは練習（記録しない）。</div>'+
         '<details style="margin-top:4px"><summary>ほかの並びとの違い</summary><table>'+['slide4','slide2','opt4','opt8','no1','no4'].map(function(k){ var x=HELP[k]; return '<tr><td><b>'+x[0]+'</b></td><td>'+x[2]+'<br>'+x[3]+'</td></tr>'; }).join('')+'</table></details>'; }
@@ -2666,12 +2671,14 @@ body.ls-on{padding-bottom:45vh}
       ['zrMissH','zrMissQ'].forEach(function(id){ var el=$(id); el.classList.toggle('hidden',!on); el.querySelector('input').checked=zrMissOn(); });
       ['zrRevH','zrRevQ'].forEach(function(id){ var el=$(id); el.classList.toggle('hidden',!on || !(u==='slide2'||u==='slide4')); el.querySelector('input').checked=zrRevOn();   // v3.19
         [].forEach.call(el.querySelectorAll('button[data-rv]'),function(b){ var p=b.dataset.rv.split(':'); b.classList.toggle('on', (p[0]==='H'?zrRevH():zrRevO())===p[1]); b.disabled=!zrRevOn(); }); });
-      $('zrHere').textContent='🔁 ずらし：'+(on?(HELP[u]||HELP.slide4)[0]:'オフ'); }
+      ['zrKH','zrKQ'].forEach(function(id){ var el=$(id); el.classList.toggle('hidden',!on); el.querySelector('input').checked=zrKeiOn(); });   // v3.51
+      $('zrHere').textContent='🔁 ずらし：'+(on && !(zrKei() && !zrKeiOn())?(HELP[u]||HELP.slide4)[0]:'オフ'+(on?'（構造計算）':'')); }
     window.zrPaint=paint; paint();
     function changed(){ var inMain=S.sess && !S.local && S.page==='quiz';
       ZR={}; paint(); if (inMain || (S.local && S.local.zr)) toast(zrOn()?'🔁 次の問題から「'+(HELP[zrUnit()]||HELP.slide4)[0]+'」で始めます':'🔁 ずらし繰り返しをやめました（次の問題から）'); }
     function setOn(v){ try{ localStorage.setItem('qa_zr',v?'1':'0'); }catch(e){} changed(); if (!v && S.local && S.local.zr){ $('zrQ').classList.add('hidden'); zrRestore(true); } }
-    function setUnit(e){ var b=e.target.closest('button[data-v]'); if(!b) return; try{ localStorage.setItem(zrHoki()?'qa_zrUnitH':'qa_zrUnit',b.dataset.v); }catch(x){} changed(); }
+    function setUnit(e){ var b=e.target.closest('button[data-v]'); if(!b) return; try{ localStorage.setItem(zrKei()?'qa_zrUnitK':zrHoki()?'qa_zrUnitH':'qa_zrUnit',b.dataset.v); }catch(x){} changed(); }
+    ['zrKH','zrKQ'].forEach(function(id){ $(id).querySelector('input').onchange=function(){ try{ localStorage.setItem('qa_zrK',this.checked?'1':'0'); }catch(e){} changed(); }; });   // v3.51
     $('zrOn').onchange=function(){ setOn(this.checked); }; $('zrOnQ').onchange=function(){ setOn(this.checked); };
     $('zrUnitSeg').onclick=setUnit; segQ.onclick=setUnit;
     ['zrMissH','zrMissQ'].forEach(function(id){ $(id).querySelector('input').onchange=function(){ try{ localStorage.setItem('qa_zrMiss',this.checked?'1':'0'); }catch(e){} changed(); }; });
@@ -3234,7 +3241,7 @@ body.ls-on{padding-bottom:45vh}
         :'<div class="muted" style="margin:4px 0 8px">今日のおすすめはありません（どの章も、次に聞く日がまだ来ていません）。</div>';
       [].forEach.call($('lsRec').querySelectorAll('[data-rec]'),function(b){ b.onclick=function(){ var k=b.getAttribute('data-rec').split('|'); S.lsWant=k[1]; $('lsSubj').value=k[0]; $('lsSubj').onchange(); }; }); })(lsPlanOf()); }
   // ---------- v2.98：設定を別の端末へ引き継ぐ（サーバーに預ける） ----------
-  var CFG_KEYS=['qa_ls','qa_lsDict','qa_lsV','qa_hfrate','qa_tmCfg','qa_tm','qa_tmIdle','qa_tmJudgeBtn','qa_zr','qa_zrUnit','qa_zrUnitH','qa_zrStd','qa_zrMiss','qa_zrRev','qa_zrRevH','qa_zrRevO','qa_pin','qa_view','qa_mbig','qa_mkView','qa_swipe','qa_gmOn','qa_gmSnd','qa_gm3d','qa_fun','qa_luck','qa_pair'];
+  var CFG_KEYS=['qa_ls','qa_lsDict','qa_lsV','qa_hfrate','qa_tmCfg','qa_tm','qa_tmIdle','qa_tmJudgeBtn','qa_zr','qa_zrUnit','qa_zrUnitH','qa_zrUnitK','qa_zrK','qa_zrStd','qa_zrMiss','qa_zrRev','qa_zrRevH','qa_zrRevO','qa_pin','qa_view','qa_mbig','qa_mkView','qa_swipe','qa_gmOn','qa_gmSnd','qa_gm3d','qa_fun','qa_luck','qa_pair'];
   $('cfgPut').onclick=function(){ var o={}; CFG_KEYS.forEach(function(k){ try{ var v=localStorage.getItem(k); if (v!==null && v.length<3000) o[k]=v; }catch(e){} });
     $('cfgMsg').textContent='預けています…';
     api('cfgSave',o,/iPad|Macintosh/.test(navigator.userAgent)?'iPad':/Android/.test(navigator.userAgent)?'Android':'PC').then(function(r){ $('cfgMsg').textContent='預けました（'+Object.keys(o).length+'項目・'+r.at+'）。引き継ぎたい端末で「② 読み込む」を押してください'; })
@@ -3951,7 +3958,7 @@ body.ls-on{padding-bottom:45vh}
     var k=S.pos%8, room=Math.floor(S.pos/8)+1; box.classList.remove('hidden');
     var cap=function(){ var P=window.PALACE; $('palCap').innerHTML=P?'<i style="background:'+P.COLS[k]+'"></i>部屋'+room+'・'+(k+1)+' '+esc(P.NAMES[k])+'（'+P.CNAME[k]+'の敷物）に Q'+(S.pos+1)+' を置く':'🏛 記憶の宮殿を読み込み中…'; };
     cap(); palLoad().then(function(){ cap(); PALACE.redraw(); PALACE.go(k,S.pos+1); }).catch(function(){ PAL.fail=true; box.classList.add('hidden'); toast('この端末では記憶の宮殿（3D）を表示できません'); }); }
-  var APP_VER='3.50';
+  var APP_VER='3.51';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
