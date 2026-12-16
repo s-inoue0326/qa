@@ -57,5 +57,27 @@
       if (pg) pg.position.y=Math.abs(Math.sin(t*2.2))*0.15; };
     st.controls=C; var od=st.dispose; st.dispose=function(){ C.dispose(); od(); };
     return Promise.resolve(st); }
-  window.GM3D={pet:pet, town:town, ok:true, ROT:0};
+  // ---- 主人公（v3.37）：骨組み入りの hero.glb。動き idle/attack/joy/hit は Blender で作ったものを再生。
+  //   装備は取り付け点（attach_hand_R / attach_hand_L / attach_head / attach_body）の子に置くだけ（決まりは game/hero/SPEC.md）
+  function hero(el, url, opt){ opt=opt||{}; var st=base(el,{fov:30}); if (!st) return Promise.reject('webgl');
+    st.cam.position.set(0,1.0,4.6); st.cam.lookAt(0,0.8,0);
+    return new Promise(function(ok,ng){ new L.GLTFLoader().load(url, ok, undefined, ng); }).then(function(gl){
+      var m=gl.scene; matFix(m); var g=fit(m, 1.6); g.rotation.y=(opt.face||0); st.sc.add(g);
+      var mx=new T.AnimationMixer(m), acts={}; (gl.animations||[]).forEach(function(c){ acts[c.name]=mx.clipAction(c); });
+      var cur=null; function go(n, once){ var a=acts[n]; if (!a) return false; a.reset(); a.setLoop(once?T.LoopOnce:T.LoopRepeat, once?1:Infinity); a.clampWhenFinished=!!once; if (cur && cur!==a) a.crossFadeFrom(cur, 0.12, false); a.play(); cur=a; return true; }
+      mx.addEventListener('finished', function(){ go('idle'); });
+      if (!go('idle')) { /* 動きが無いモデルでも表示はする */ }
+      // 装備ごとに、武器の先まで入るようにカメラを合わせる（大きい剣ほど少し引く）
+      var hb=new T.Box3().setFromObject(g), hc=hb.getCenter(new T.Vector3()), hs=hb.getSize(new T.Vector3());   // 体だけの大きさ（装備の前）
+      st.frame=function(){ var b=new T.Box3().setFromObject(g), c=b.getCenter(new T.Vector3()), vh=2*Math.tan(st.cam.fov*Math.PI/360);
+        var d=hs.y*1.3/vh+hs.z/2, y=hb.min.y+hs.y*0.56, x=Math.max(hc.x-hs.y*0.15, Math.min(hc.x+hs.y*0.15, c.x));   // 体の高さで合わせ、長い武器の側へ少しだけ寄せる
+        st.cam.position.set(x, y+d*0.04, hc.z+d); st.cam.lookAt(x, y, hc.z); };
+      st.frame();
+      var t0=null; st.tick=function(dt, t){ mx.update(dt); if (!acts.idle){ g.position.y=Math.sin(t*2)*0.04; } };
+      st.play=function(a){ if (!go(a, true)){ /* 動きが無ければ少し跳ねるだけ */ } };
+      var slots={}; st.equip=function(key, node, glb){ var at=m.getObjectByName(node); if (slots[key]){ if (slots[key].parent) slots[key].parent.remove(slots[key]); slots[key]=null; } if (!at || !glb){ st.frame(); return Promise.resolve(false); }
+        return loadGlb(glb).then(function(o){ matFix(o); o.userData.equip=key; at.add(o); slots[key]=o; st.frame(); return true; }).catch(function(){ return false; }); };
+      st.hasNode=function(n){ return !!m.getObjectByName(n); }; st.slots=slots; st.T=T; st.m=m;   // テスト用（gm3HeroDbg）
+      return st; }); }
+  window.GM3D={pet:pet, town:town, hero:hero, ok:true, ROT:0};
 })();
