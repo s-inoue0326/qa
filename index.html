@@ -3538,10 +3538,13 @@ body.ls-on{padding-bottom:45vh}
     return head+'\n\n'+add+(rest.trim()?'\n\n'+rest:''); }
   function hwOcrRun(c, url, auto){ if (!c||c.missing||!c.ref||!url) return; var q=String(c.q||'').slice(0,12);
     toast('🔤 手書きを文字にしています…（そのまま先へ進んで大丈夫）');
-    api('hwText', url, auto?'ink':'page').then(function(r){ var t=String(r&&r.text||'').trim();
+    var printed=auto?'':[c.q,c.a,c.pair||''].filter(Boolean).join('\n').slice(0,2000);   // v3.43：前の画像（問題文の下敷きあり）は、印刷の文を Gemini に渡して「これは写さない」と指示し、
+    api('hwText', url, auto?'ink':'page', printed).then(function(r){ var t=auto?String(r&&r.text||'').trim():hwDropPrinted(String(r&&r.text||''), printed);   // 返ってきた文からも問題文・答えと同じ行を落とす
       if (!t || /^（?手書きなし）?$/.test(t)){ toast('手書きの文字が見つかりませんでした'); return; }
       return hwPutMemo(c, t).then(function(){ toast('🔤 文字にして学習メモに入れました'+(cur()===c?'':'（「'+q+'…」）')); }); })
       .catch(function(e){ banner('手書きを文字にできませんでした：'+esc(errMsg(e))+'（画像は保存されています。あとで画像の🔤からやり直せます）'); }); }
+  function hwDropPrinted(t, printed){ var nm=function(x){ return String(x||'').replace(/[\s\u3000、。，．,.・「」『』（）()]/g,''); }, P=nm(printed);
+    return t.split('\n').filter(function(L){ var k=nm(L.replace(/^(答え|答|Q|A)[.．:：]/,'')); return !(k.length>=4 && P.indexOf(k)>=0); }).join('\n').trim(); }
   function hwPutMemo(c, t){
     if (cur()===c && !c.missing){ var m=$('memo'); m.value=hwMemoPut(m.value,t); m.dispatchEvent(new Event('input')); $('memoBtn').click(); return Promise.resolve(); }
     var p=api('getCardsByRefs',[c.ref]);
@@ -3851,7 +3854,7 @@ body.ls-on{padding-bottom:45vh}
   $('f3Btn').onclick=function(){ var c=cur(); if (!c) return; var b=$('f3Btn'); b.textContent='3Dを読み込み中…';
     f3Load().then(function(F){ b.textContent='🧊 3Dで見る'; if (!F.open(c.id,{reveal:S.view==='past' || !$('ansBox').classList.contains('hidden')})) toast('この端末では3Dを表示できません'); })
       .catch(function(){ b.textContent='🧊 3Dで見る'; toast('3Dを読み込めませんでした'); }); };
-  var APP_VER='3.42';
+  var APP_VER='3.43';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
