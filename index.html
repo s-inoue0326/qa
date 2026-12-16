@@ -504,6 +504,22 @@ body.ls-on{padding-bottom:45vh}
 @keyframes gmjoy{0%{transform:scale(.8)}60%{transform:scale(1.12)}100%{transform:none}}
 .gmbar .gmnm{font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .gmbar .gmnm small{font-weight:400;opacity:.8}
 .gmbar .gmsm{font-size:11px;opacity:.8} .gmbar .gmxp i{background:linear-gradient(90deg,#4ade80,#22d3ee)}
+.gmbar .gmpw{display:flex;align-items:flex-end;justify-content:center;gap:8px} .gmbar .gmpw .gmpet,.gmbar .gmpw .gm3pet{margin:0}
+.gmbar .gmxv{position:relative;width:14px;height:96px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.35);border-radius:7px;overflow:hidden;flex:none;margin-bottom:6px}
+.gmbar .gmxv i{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(0deg,#a855f7,#22d3ee);transition:height .5s}
+.gmbar .gmxv b{position:absolute;left:50%;bottom:50%;transform:translate(-50%,50%) rotate(-90deg);font-size:8px;font-weight:900;letter-spacing:.1em;color:#fff;text-shadow:0 0 2px #000;white-space:nowrap}
+.gmbar .gmphp i{background:linear-gradient(90deg,#22c55e,#4ade80)} .gmbar .gmphp i.mid{background:linear-gradient(90deg,#eab308,#facc15)} .gmbar .gmphp i.lo{background:linear-gradient(90deg,#dc2626,#f87171)}
+/* v3.22 待機中の軽い動き（ゆっくり・小さく）。攻撃などの動きの間は止める */
+.gmbar .gmpet:not(.lunge):not(.hit):not(.faint):not(.revive){animation:gmbob 2.6s ease-in-out infinite}
+.gmbar .gmmon:not(.hit):not(.counter):not(.caught){animation:gmsway 3.4s ease-in-out infinite;transform-origin:50% 100%}
+.gmbar .gmmon.bossmon:not(.hit):not(.counter):not(.caught){animation:gmbreath 2.2s ease-in-out infinite}
+.gmbar .gmpet.faint{transform:translateY(14px) rotate(-80deg) scale(.9);filter:grayscale(1) brightness(.7);opacity:.6;transition:transform .5s,filter .5s,opacity .5s}
+.gmbar .gmpet.revive{animation:gmrev 1s ease-out;filter:drop-shadow(0 0 12px #ffd166) brightness(1.2)}
+@keyframes gmbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px) scale(1.02)}}
+@keyframes gmsway{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg) translateY(-2px)}}
+@keyframes gmbreath{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+@keyframes gmrev{0%{transform:scale(.4) translateY(20px);opacity:.3}60%{transform:scale(1.15)}100%{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.gmbar .gmpet,.gmbar .gmmon{animation:none!important}}
 .gmbar .gmfx{top:auto;bottom:22px;left:0;right:0;text-align:center;font-size:15px}
 .gmsheet .gmevo{width:180px;height:180px;object-fit:contain;display:block;margin:6px auto}
 .gmsheet .gmpick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0} .gmsheet .gmpick button{margin:0;padding:8px} .gmsheet .gmpick img{width:120px;height:120px;display:block;margin:0 auto} .gmsheet .gmpick small{display:block;font-size:11px;font-weight:400}
@@ -3682,6 +3698,7 @@ body.ls-on{padding-bottom:45vh}
   //   ポイントでブロックが1つずつ積み上がる「自分の建物」（ジオラマ）→ 3Dプリント用の STL を書き出せる。
   // 攻撃力は v2.90 のまま「思い出しにくさ」で決まる（時間をあけて○ほど強い）。×は敵として復活、3体倒すとボス（原文形式）。
   // 記録・間隔反復には一切さわらない（端末の localStorage qa_gm だけ）。ホームの「⚔ バトル」で切れる。
+  var GM_PHP=100, GM_PHIT=[20,30];   // 仲間のHP・×で受けるダメージ（ふつう・ボス）
   var GM_KEY='qa_gm', GM_ENEMY_HP=150, GM_BOSS_HP=300, GM_ROOMS=3, GM_EVO=[0,150,500], GM_BLK=2;   // 進化：150pt・500pt、建物：2ptで1ブロック
   var GM_AREA=[[/計画/,'計画の街','🏘'],[/環境|設備/,'環境・設備の塔','🗼'],[/法規/,'法規の迷宮','📜'],[/構造/,'構造の要塞','🏯'],[/施工/,'施工の工房','🏗']];
   var GM_MON=[['grass','ハッパッパ'],['water','ジャブジャブン'],['ghost','フワフワン'],['metal','ガッチン'],['ice','カチコチン']];
@@ -3726,6 +3743,9 @@ body.ls-on{padding-bottom:45vh}
     if (judge==='○') delete g.revive[x.k];
     if (judge==='×' || judge==='×★' || judge==='△'){ g.revive[x.k]={t:Date.now(), q:String(c.q||'').slice(0,120), a:String(c.a||'').slice(0,200), j:judge}; }
     var ks=Object.keys(g.revive); if (ks.length>60){ ks.sort(function(a,b){ return g.revive[a].t-g.revive[b].t; }).slice(0,ks.length-60).forEach(function(k){ delete g.revive[k]; }); }
+    // v3.22 仲間のHP：×で敵の反撃（ボスは強め）。0になったら倒れる演出→すぐ全回復（罰はなし＝×を正直に付けても損しない）
+    var pdmg=(judge==='×' || judge==='×★')?(boss?GM_PHIT[1]:GM_PHIT[0]):0, faint=false;
+    if (g.php==null) g.php=GM_PHP; g.php=Math.max(0, g.php-pdmg); if (g.php<=0){ faint=true; g.faints=(g.faints||0)+1; g.php=GM_PHP; }
     g.pts=Math.round((g.pts+x.pt)*10)/10; g.todayPts=Math.round(((g.todayPts||0)+x.pt)*10)/10;
     g.enemy.hp=Math.max(0, g.enemy.hp-dmg); g.exp+=dmg; g.today=(g.today||0)+dmg;
     var lv0=gmLv(g.exp-dmg).lv, lv1=gmLv(g.exp).lv, msg=null, beaten=null;
@@ -3736,6 +3756,7 @@ body.ls-on{padding-bottom:45vh}
         else gmNewEnemy(g, area); } }
     gmPut(g);
     var st1=gmStage(g.pts), b1=Math.floor(g.pts/GM_BLK);
+    if (faint){ msg=msg||{}; msg.faint=true; } x.pdmg=pdmg;
     gmAnim(judge, dmg, x, beaten, msg);
     if (lv1>lv0) setTimeout(function(){ gmSnd('lv'); toast('⚔ レベルアップ！ Lv.'+lv1); }, 700);
     if (st1>st0) setTimeout(function(){ gmEvolve(st1); }, 900);
@@ -3775,13 +3796,13 @@ body.ls-on{padding-bottom:45vh}
     if (!e || !e.mon){ gmNewEnemy(g, ar[1]); gmPut(g); e=g.enemy; }
     if (!e.boss && e.area!==ar[1] && e.hp===e.max){ e.area=ar[1]; gmPut(g); }
     var L=gmLv(g.exp), rv=Object.keys(g.revive).length, st=gmStage(g.pts), nx=GM_EVO[st]||null, pct=Math.round(e.hp/e.max*100);
-    var pn=GM_PET[gmPetKind(g)], sleepy=g.sleepy && g.sleepy.v>=4;
+    var pn=GM_PET[gmPetKind(g)], sleepy=g.sleepy && g.sleepy.v>=4, php=(g.php==null?GM_PHP:g.php), xpPct=nx?Math.min(100,Math.round((g.pts-GM_EVO[st-1])/(nx-GM_EVO[st-1])*100)):100;
     bar.classList.toggle('boss', !!e.boss);
     bar.innerHTML='<div class="gmtop"><span class="gmar">'+(e.boss?'<span class="gmbtag">BOSS</span>👑 ボス戦（原文形式・ダメージ1.5倍）':ar[2]+' '+esc(e.area||ar[1]||'ダンジョン')+'　ボスまで'+(GM_ROOMS-(g.rooms||0))+'体')+'</span>'+
       '<button id="gmZz" class="gmb" data-nobusy title="眠気をえらぶ">😪</button><button id="gmFire" class="gmb" data-nobusy title="焚き火（歩いて思い出す）">🔥</button><button id="gmTown" class="gmb" data-nobusy title="なかまと建物">🏗</button><button id="gmInfo" class="gmb" data-nobusy title="説明">？</button></div>'+
       '<div class="gmfield">'+
-        '<div class="gmside"><img id="gmPetI" class="gmpet st'+st+'" src="'+gmPetSrc(g, sleepy?'sleep':'idle')+'" alt=""><div class="gmnm">'+esc(pn[st])+'<small> Lv.'+L.lv+'</small></div>'+
-          '<div class="gmhp gmxp"><i style="width:'+(nx?Math.min(100,Math.round((g.pts-GM_EVO[st-1])/(nx-GM_EVO[st-1])*100)):100)+'%"></i></div><div class="gmsm">'+(nx?'しんかまで '+(Math.round((nx-g.pts)*10)/10)+'pt':'最終進化')+'</div></div>'+
+        '<div class="gmside"><div class="gmpw"><div class="gmxv" title="進化の経験値"><i style="height:'+xpPct+'%"></i><b>EXP</b></div><img id="gmPetI" class="gmpet st'+st+'" src="'+gmPetSrc(g, sleepy?'sleep':'idle')+'" alt=""></div><div class="gmnm">'+esc(pn[st])+'<small> Lv.'+L.lv+'</small></div>'+
+          '<div class="gmhp gmphp"><i id="gmPhpI" class="'+(php<=30?'lo':php<=60?'mid':'')+'" style="width:'+php+'%"></i></div><div class="gmsm"><span id="gmPhpT">HP '+php+' / '+GM_PHP+'</span>・'+(nx?'しんかまで '+(Math.round((nx-g.pts)*10)/10)+'pt':'最終進化')+'</div></div>'+
         '<div class="gmvs">VS</div>'+
         '<div class="gmside">'+(e.boss?'<span class="gmbw"><span class="gmcrown">👑</span>':'')+'<img id="gmMonI" class="gmmon'+(e.boss?' bossmon':'')+'" src="'+gmMonSrc(e.mon,e.boss?'wild_attack':'wild_idle')+'" alt="">'+(e.boss?'</span>':'')+'<div class="gmnm'+(e.boss?' bn':'')+'">'+esc(e.name)+'</div>'+
           '<div class="gmhp"><i id="gmHpI" style="width:'+pct+'%"></i></div><div class="gmsm">HP '+e.hp+' / '+e.max+'</div></div>'+
@@ -3799,9 +3820,17 @@ body.ls-on{padding-bottom:45vh}
       setTimeout(function(){ pi.classList.remove('lunge'); mi.classList.remove('hit');
         if (beaten){ mi.src=gmMonSrc(beaten.mon,'smile_joy'); mi.classList.add('caught'); pi.src=gmPetSrc(g,'joy'); gm3Play('joy'); gmSnd(beaten.boss?'boss':'kill');
           fx.textContent=beaten.name+' がなかまになった！'; fx.className='gmfx show'; } }, 650); }
-    else { mi.src=gmMonSrc((beaten||g.enemy).mon,'wild_attack'); mi.classList.add('counter'); gmSnd('miss'); setTimeout(function(){ pi.classList.add('hit'); gm3Play('hit'); }, 200);
-      setTimeout(function(){ mi.classList.remove('counter'); pi.classList.remove('hit'); }, 650); }
-    GMA.t=setTimeout(function(){ GMA.lock=0; fx.className='gmfx'; gmUI(); }, beaten?1300:1000); }
+    else { mi.src=gmMonSrc((beaten||g.enemy).mon,'wild_attack'); mi.classList.add('counter'); gmSnd('miss');
+      var hb=$('gmPhpI'), ht=$('gmPhpT'), before=(msg&&msg.faint)?x.pdmg:Math.min(GM_PHP,(g.php||0)+(x.pdmg||0));
+      if (hb && x.pdmg){ hb.style.transition='none'; hb.style.width=before+'%'; void hb.offsetWidth; hb.style.transition=''; ht.textContent='HP '+before+' / '+GM_PHP; }
+      setTimeout(function(){ pi.classList.add('hit'); gm3Play('hit'); if (hb && x.pdmg){ var a=(msg&&msg.faint)?0:g.php; hb.style.width=a+'%'; ht.textContent='HP '+a+' / '+GM_PHP; fx.textContent='−'+x.pdmg+' 反撃を受けた'; fx.className='gmfx show miss'; } }, 200);
+      setTimeout(function(){ mi.classList.remove('counter'); pi.classList.remove('hit');
+        if (msg && msg.faint){ pi.classList.add('faint'); fx.textContent='力つきた…'; fx.className='gmfx show miss'; gmSnd('faint'); } }, 650);
+      if (msg && msg.faint){ GMA.lock=Date.now()+2900;
+        setTimeout(function(){ pi.classList.remove('faint'); pi.classList.add('revive'); pi.src=gmPetSrc(g,'joy'); gm3Play('joy'); gmSnd('revive');
+          if (hb){ hb.style.width='100%'; ht.textContent='HP '+GM_PHP+' / '+GM_PHP; } fx.textContent='✨ ふっかつ！ HPが全回復'; fx.className='gmfx show'; }, 1600);
+        setTimeout(function(){ pi.classList.remove('revive'); }, 2600); } }
+    GMA.t=setTimeout(function(){ GMA.lock=0; fx.className='gmfx'; gmUI(); }, (msg&&msg.faint)?2900:beaten?1300:1000); }
   function gmEvolve(st){ var g=gmGet(), pn=GM_PET[gmPetKind(g)]; gmSnd('lv');
     gmSheet('<div style="text-align:center"><div class="big">✨ しんか！</div><img class="gmevo" src="'+gmPetSrc(g,'joy')+'" alt=""><div style="font-size:18px;font-weight:700">'+esc(pn[st])+'</div>'+
       '<div class="muted">'+g.pts+'pt（○1・△0.3）'+(GM_EVO[st]?'・次は '+GM_EVO[st]+'pt':'・これが最終の姿')+'</div></div><div class="btns"><button class="primary" id="gmOk" data-nobusy>つづける</button></div>');
@@ -3815,7 +3844,8 @@ body.ls-on{padding-bottom:45vh}
       '<div class="muted" style="font-size:12px">○で1pt・△で0.3pt。'+GM_EVO[1]+'ptと'+GM_EVO[2]+'ptで進化します。あとで🏗から変えられます（ポイントは引き継ぎ）。</div>');
     [].forEach.call(document.querySelectorAll('#gmSheet [data-pet]'), function(b){ b.onclick=function(){ var g=gmGet(); g.pet=b.dataset.pet; gmPut(g); gmClose(); gmUI(); try{ if (S.pet) renderPet(S.pet); }catch(e){} if (after) after(); }; }); }
   function gmHelp(){ gmSheet('<div class="h2">⚔ バトルのルール</div>'+
-    '<div class="gmhelp">・<b>育てる仲間</b>：○で1pt、△で0.3pt。'+GM_EVO[1]+'ptと'+GM_EVO[2]+'ptで進化。2ptごとに「自分の建物」のブロックが1つ積み上がります（🏗）。<br>'+
+    '<div class="gmhelp">・<b>育てる仲間</b>：○で1pt、△で0.3pt。'+GM_EVO[1]+'ptと'+GM_EVO[2]+'ptで進化。2ptごとに「自分の建物」のブロックが1つ積み上がります（🏗）。左の縦のゲージ（EXP）が進化までの経験値です。<br>'+
+    '・<b>仲間のHP</b>：×で敵の反撃を受けて減ります（ふつう'+GM_PHIT[0]+'、ボス'+GM_PHIT[1]+'）。0になると倒れますが、すぐに復活して全回復します（失うものはありません）。<br>'+
     '・<b>攻撃</b>：時間をあけて思い出すほど強い。初めて○＝25、1日以上あけて○＝50、7日以上あけて○＝80、△＝10、×＝0（敵の反撃）。<br>'+
     '・同じ問題を同じ日に2回目以降解くと、攻撃もポイントも3割（連打では育ちません）。<br>'+
     '・×と△の問題は「復活待ち」。あとで○にすると倒せる（25）。×をつけても損はしないので、<b>採点は正直に</b>。<br>'+
@@ -3932,6 +3962,8 @@ body.ls-on{padding-bottom:45vh}
     else if (k==='weak'){ gmTone(330,0.2,0.1,'triangle',0.15,220); }
     else if (k==='miss'){ gmTone(196,0,0.18,'sine',0.12,150); }
     else if (k==='kill'){ [523,659,784].forEach(function(f,i){ gmTone(f,i*0.07,0.12,'square',0.08); }); }
+    else if (k==='faint'){ gmTone(440,0,0.25,'triangle',0.1,220); gmTone(220,0.25,0.4,'triangle',0.1,110); }
+    else if (k==='revive'){ [392,523,659,784,1047].forEach(function(f,i){ gmTone(f,i*0.07,0.14,'triangle',0.09); }); }
     else if (k==='bossin'){ gmTone(110,0,0.35,'sawtooth',0.12); gmTone(104,0.35,0.45,'sawtooth',0.12); }
     else if (k==='boss'){ [523,659,784,1047].forEach(function(f,i){ gmTone(f,i*0.1,0.16,'square',0.09); }); gmTone(1047,0.42,0.4,'triangle',0.12); }
     else if (k==='lv'){ [784,988,1175].forEach(function(f,i){ gmTone(f,i*0.08,0.1,'triangle',0.12); }); }
