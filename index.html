@@ -1136,9 +1136,15 @@ body.ls-on{padding-bottom:45vh}
   function homeTmN(sv){ return !sv?0:sv.stage==='loop'?Math.max(0,(sv.list||[]).length-(sv.pos||0)):sv.stage==='between'?tmQueueOf(sv.rj).length:0; }
   function homeTmOk(){ var sv=tmLoad(), n=homeTmN(sv); if (!n || !TM.on) return true;   // タイマー周回の続きは端末に1つだけ：ほかをタイマーで始めると消える
     return confirm('タイマー周回の続き（'+(sv.label||'')+'・あと'+n+'問）は、ほかの学習をタイマーで始めると消えます。始めますか？'); }
-  function homeStart(mode){ if (S.hstart){ toast('読み込み中です'); return; } if (!homeTmOk()) return;
+  //   最後に初回を解いていた章。その章が終わっていたら、同じ科目の次の章（未回答がある章）
+  window.homeActDbg=function(f){ f(S); homeAct(); };   // テスト用
+  function homeLastFirst(){ var x=null; try{ x=JSON.parse(localStorage.getItem('qa_lastFirst')||'null'); }catch(e){} if (!x) return null;
+    var c=((S.home&&S.home.counts.first)||{})[x.subj]||{}; if (c[x.ch]>0) return {subj:x.subj, ch:x.ch, n:c[x.ch]};
+    var ks=Object.keys(c).filter(function(k){ return c[k]>0; }).sort(function(a,b){ return chNum(a)-chNum(b); }), nx=ks.filter(function(k){ return chNum(k)>chNum(x.ch); })[0]||ks[0];
+    return nx?{subj:x.subj, ch:nx, n:c[nx]}:null; }
+  function homeStart(mode, sj, ch){ if (S.hstart){ toast('読み込み中です'); return; } if (!homeTmOk()) return;
     var b=document.querySelector('#modeSeg button[data-v="'+mode+'"]'); if (b) b.click(); var l=document.querySelector('#limitSeg button[data-v="0"]'); if (l) l.click();
-    $('subj').value=''; buildCh(); refreshStart(); if ($('startBtn').disabled){ toast('この条件の問題はありません'); return; } $('startBtn').click(); }
+    $('subj').value=sj||''; buildCh(); if (sj && ch) $('ch').value=ch; refreshStart(); if ($('startBtn').disabled){ toast('この条件の問題はありません'); return; } $('startBtn').click(); }
   //   続きを解く：返事を待つ間は二重に押せない。待っている間に別の学習は始めない。失敗したらすぐ元に戻す。
   function homeResume(sid){ if (S.hstart) return; if (!homeTmOk()) return; S.hstart={sid:sid}; var me=S.hstart; homeAct();
     api('resumeSession',sid).then(function(r){ if (S.hstart!==me) return; S.hstart=null; if (!r){ toast('この学習は終わっています'); goHome(); return; } begin(r.session, r.from, r.cards); })
@@ -1151,12 +1157,14 @@ body.ls-on{padding-bottom:45vh}
     else if (ses.length){ var x=ses[0], left=Math.max(0,x.n-x.i), pc=x.n?Math.round(x.i*100/x.n):0, lb=String(x.label||'').replace(/^(\S+) (\d+)章$/,function(_,sj,ch){ return sj+' '+chLabel(sj,ch); });
       main='ses'; h='<button class="hgo" id="hGo" data-hsid="'+esc(x.sid)+'"><div class="m">▶ 続きを解く</div><div class="s2">'+esc(({first:'初回',review:'復習',practice:'練習',final:'総復習'}[x.mode]||''))+'　'+esc(lb)+'</div><div class="pb"><i style="width:'+pc+'%"></i></div><div class="s">'+x.i+' / '+x.n+'問済み・残り'+left+'問</div></button>'; }
     else if (rv>0){ main='rv'; h='<button class="hgo" id="hGo" data-hmode="review"><div class="m">▶ 今日の復習を解く</div><div class="s2">予定日が来た問題 '+rv+'問</div><div class="s">答えを見る前に、まず思い出してみよう</div></button>'; }
-    else if (fs>0){ main='first'; h='<button class="hgo" id="hGo" data-hmode="first"><div class="m">▶ 新しい問題を解く</div><div class="s2">まだ解いていない問題 '+fs+'問</div></button>'; }
+    else if (fs>0){ main='first'; var lf=homeLastFirst();
+      h=lf?'<button class="hgo" id="hGo" data-hmode="first" data-hsj="'+esc(lf.subj)+'" data-hch="'+esc(lf.ch)+'"><div class="m">▶ 新しい問題を解く</div><div class="s2">'+esc(lf.subj+' '+chLabel(lf.subj,lf.ch))+'</div><div class="s">まだ解いていない問題 '+lf.n+'問</div></button>'
+        :'<button class="hgo" id="hGo" data-hpick="1"><div class="m">▶ 新しい問題を選ぶ</div><div class="s2">科目と章を選んで始めます</div></button>'; }
     else h='<div class="hdone">今日の予定は完了です。おつかれさま！</div>';
     h+='<div class="hsub">'+(main!=='rv' && rv>0?'<button id="hRev">📅 今日の復習 '+rv+'問</button>':'')+'<button id="hMore">ほかを選ぶ</button></div>';
     el.innerHTML=h;
     var tb=$('tmResume'); if (tb && main==='tm') tb.classList.add('hidden');
-    var g=$('hGo'); if (g) g.onclick=function(){ if (g.getAttribute('data-htm')){ tmResume(tmLoad()); return; } var sid=g.getAttribute('data-hsid'); if (sid){ homeResume(sid); return; } homeStart(g.getAttribute('data-hmode')); };
+    var g=$('hGo'); if (g) g.onclick=function(){ if (g.getAttribute('data-htm')){ tmResume(tmLoad()); return; } var sid=g.getAttribute('data-hsid'); if (sid){ homeResume(sid); return; } if (g.getAttribute('data-hpick')){ var b=document.querySelector('#modeSeg button[data-v="first"]'); if (b) b.click(); homeOpenStart(); return; } homeStart(g.getAttribute('data-hmode'), g.getAttribute('data-hsj'), g.getAttribute('data-hch')); };
     if ($('hRev')) $('hRev').onclick=function(){ homeStart('review'); };
     $('hMore').onclick=homeOpenStart; }
   function homeWorld(){ var el=$('worldCard'); if (!el) return; el.classList.remove('hidden');
@@ -1187,8 +1195,8 @@ body.ls-on{padding-bottom:45vh}
       if (p.week) localStorage.setItem('qa_wkDays', JSON.stringify({wk:m, n:p.week.cur})); }catch(e){} }
   var HW_BUSY=false;
   function homeWeek(){ var el=$('weekCard'); if (!el) return; var c=homeWeekDays(), today=(new Date().getDay()+6)%7, d=(c&&c.d)||{};
-    try{ if ((S.today&&S.today.total>0) || stToday().total>0) d[today]=1; }catch(e){}
-    try{ (stSrv().week||[]).forEach(function(x){ if (x.sec>0){ var q=String(x.day).split('/'), dd=new Date(+q[0],+q[1]-1,+q[2]), md=new Date(); md.setDate(md.getDate()-today); md.setHours(0,0,0,0); if (dd>=md) d[(dd.getDay()+6)%7]=1; } }); }catch(e){}
+    try{ if ((S.today&&S.today.total>0) || stToday().total>=600) d[today]=1; }catch(e){}   // 丸＝問題に答えた日＋紙・アプリで10分以上（本人 2026-12-17）
+    try{ (stSrv().week||[]).forEach(function(x){ if (x.sec>=600){ var q=String(x.day).split('/'), dd=new Date(+q[0],+q[1]-1,+q[2]), md=new Date(); md.setDate(md.getDate()-today); md.setHours(0,0,0,0); if (dd>=md) d[(dd.getDay()+6)%7]=1; } }); }catch(e){}
     var n=0; for (var i=0;i<7;i++) if (d[i]) n++;
     var dots='<div class="hwk">'+'月火水木金土日'.split('').map(function(x,i){ return '<div class="'+(d[i]?'on':'')+(i===today?' td':'')+'"><i></i>'+x+(i===today?'<span class="hwt">・今日</span>':'')+'</div>'; }).join('')+'</div>';
     var st=(S.pet&&S.pet.stats)||{}, sub=st.week!=null?'今週 '+st.week+'問'+(st.lastWeek?'（先週 '+st.lastWeek+'問）':''):(c&&c.q!=null?'今週 '+c.q+'問'+(c.pq?'（先週 '+c.pq+'問）':''):'');
@@ -1306,6 +1314,7 @@ body.ls-on{padding-bottom:45vh}
     Object.keys(sess.judged||{}).forEach(function(k){ S.answered[k]={judge:sess.judged[k],pending:false,srv:true}; });   // 再開前の判定（数は baseRes に入っている）
     cards.forEach(function(c,i){ S.cards[from+i]=c; }); S.loadedEnd=from+cards.length; S.pos=from; todayBar();
     var m=/^(\S+) (\d+)章$/.exec(String(sess.label||'')); S.chInfo=null;
+    try{ if (m && sess.mode==='first') localStorage.setItem('qa_lastFirst', JSON.stringify({subj:m[1], ch:m[2]})); }catch(e){}   // v3.54：ホームの「新しい問題を解く」は最後に初回を解いていた章（本人 2026-12-17）
     if (sess.mode==='first' && m && S.home) S.chInfo={name:m[1]+' '+m[2]+'章', remain:total('first',m[1],m[2]), done:0};   // ホームの未回答数（再開前の分は除かれている）
     remainBar(); S.combo=0; S.setN=0; S.sinceLuck=0; $('setSheet').classList.add('hidden');
     if (window.tmBegin) tmBegin(sess);
@@ -4084,7 +4093,7 @@ body.ls-on{padding-bottom:45vh}
     var k=S.pos%8, room=Math.floor(S.pos/8)+1; box.classList.remove('hidden');
     var cap=function(){ var P=window.PALACE; $('palCap').innerHTML=P?'<i style="background:'+P.COLS[k]+'"></i>部屋'+room+'・'+(k+1)+' '+esc(P.NAMES[k])+'（'+P.CNAME[k]+'の敷物）に Q'+(S.pos+1)+' を置く':'🏛 記憶の宮殿を読み込み中…'; };
     cap(); palLoad().then(function(){ cap(); PALACE.redraw(); PALACE.go(k,S.pos+1); }).catch(function(){ PAL.fail=true; box.classList.add('hidden'); toast('この端末では記憶の宮殿（3D）を表示できません'); }); }
-  var APP_VER='3.54';
+  var APP_VER='3.55';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
