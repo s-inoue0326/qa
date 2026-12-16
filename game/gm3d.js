@@ -16,7 +16,7 @@
     var st={r:r, sc:sc, cam:cam, el:el, on:true, last:0, tick:null, dead:false};
     function loop(t){ if (st.dead) return; requestAnimationFrame(loop);
       if (!st.on || document.hidden || !el.isConnected || el.offsetParent===null) return;
-      if (t-st.last<33) return; var dt=Math.min(0.1,(t-(st.last||t))/1000); st.last=t;   // 30fps まで
+      if (t-st.last<((st.busy&&st.busy())?33:66)) return;   /* 動いている間は30fps、待機中（ゆらゆら）は15fpsで電池を節約 */ var dt=Math.min(0.1,(t-(st.last||t))/1000); st.last=t;   // 30fps まで
       if (st.tick) st.tick(dt, t/1000); r.render(sc, cam); }
     requestAnimationFrame(loop);
     st.resize=function(){ var w=el.clientWidth, h=el.clientHeight; if (!w||!h) return; r.setSize(w,h); cam.aspect=w/h; cam.updateProjectionMatrix(); };
@@ -33,7 +33,7 @@
         else if (act==='hit'){ var q=Math.min(1,k/0.5); g.position.x=-dir*Math.sin(q*Math.PI)*0.35; g.rotation.z=Math.sin(q*Math.PI*4)*0.15*(1-q); if (q>=1){ act=null; g.rotation.z=0; } }
         else if (act==='joy'){ var j=Math.min(1,k/1.0); g.position.y=Math.abs(Math.sin(j*Math.PI*3))*0.35; g.rotation.y=baseRy+Math.sin(j*Math.PI*2)*0.6; if (j>=1) act=null; }
         else { g.position.set(0, Math.sin(t*2)*0.05, 0); g.rotation.y=baseRy+Math.sin(t*0.7)*0.35; g.rotation.z=0; } };
-      st.play=function(a){ act=a; t0=performance.now()/1000; };
+      st.play=function(a){ act=a; t0=performance.now()/1000; }; st.busy=function(){ return !!act; };
       return st; }); }
 
   // ---- 自分の建物：ブロックを3Dで、指で回せる。前回見た所から増えた分は上から落ちてくる ----
@@ -56,7 +56,7 @@
     var t0=null; st.tick=function(dt, t){ C.update(); if (t0===null) t0=t; var k=t-t0;
       drops.forEach(function(e){ var q=Math.max(0, Math.min(1,(k-e.d)/0.45)), yy=e.p[2]+0.5+(1-q)*(1-q)*8; m4.makeTranslation(e.p[0]-cx+0.5, yy, e.p[1]-cy+0.5); e.im.setMatrixAt(e.j,m4); e.im.instanceMatrix.needsUpdate=true; });
       if (pg) pg.position.y=Math.abs(Math.sin(t*2.2))*0.15; };
-    st.controls=C; var od=st.dispose; st.dispose=function(){ C.dispose(); od(); };
+    st.busy=function(){ return true; }; st.controls=C; var od=st.dispose; st.dispose=function(){ C.dispose(); od(); };
     return Promise.resolve(st); }
   // ---- 主人公（v3.37）：骨組み入りの hero.glb。動き idle/attack/joy/hit は Blender で作ったものを再生。
   //   装備は取り付け点（attach_hand_R / attach_hand_L / attach_head / attach_body）の子に置くだけ（決まりは game/hero/SPEC.md）
@@ -75,6 +75,7 @@
         st.cam.position.set(x, y+d*0.04, hc.z+d); st.cam.lookAt(x, y, hc.z); };
       st.frame();
       var t0=null; st.tick=function(dt, t){ mx.update(dt); if (!acts.idle){ g.position.y=Math.sin(t*2)*0.04; } };
+      st.busy=function(){ return !!cur && cur!==acts.idle; };
       st.play=function(a){ if (!go(a, true)){ /* 動きが無ければ少し跳ねるだけ */ } };
       var slots={}; st.equip=function(key, node, glb){ var at=m.getObjectByName(node); if (slots[key]){ if (slots[key].parent) slots[key].parent.remove(slots[key]); slots[key]=null; } if (!at || !glb){ st.frame(); return Promise.resolve(false); }
         return loadGlb(glb).then(function(o){ matFix(o); o.userData.equip=key; at.add(o); slots[key]=o; st.frame(); return true; }).catch(function(){ return false; }); };
