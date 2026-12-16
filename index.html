@@ -3539,9 +3539,25 @@ body.ls-on{padding-bottom:45vh}
     g.drawImage($('hwBg'),0,0,HW.W*HW.dpr,h*HW.dpr,0,0,out.width,out.height); g.drawImage($('hwInk'),0,0,HW.W*HW.dpr,h*HW.dpr,0,0,out.width,out.height);
     var url=out.toDataURL('image/jpeg',0.88), ink=hwOcrOn()?hwInkOnly():''; hwClose();
     if (ink) hwOcrRun(c, ink, true);   // v3.38：手書きの文字だけの絵を Gemini に読ませて、学習メモに入れる（画像の保存とは別に進む）
+    hwSendImg(c, url); };
+  // v3.39：保存に失敗しても書いた絵は捨てない。端末に残し（qa_hwFail、最大5件）、バナーの「もう一度保存」で送り直す
+  function hwFailGet(){ try{ return JSON.parse(localStorage.getItem('qa_hwFail')||'[]'); }catch(e){ return []; } }
+  function hwFailSet(a){ try{ localStorage.setItem('qa_hwFail',JSON.stringify(a.slice(-5))); }catch(e){ try{ localStorage.setItem('qa_hwFail',JSON.stringify(a.slice(-1))); }catch(e2){} } }
+  function hwSendImg(c, url, k){
     c._mbusy=(c._mbusy||0)+1; if(cur()===c) renderMimg(c);
-    api('addMemoImage',c.ref,url).then(function(r){ c._mbusy--; S.mimgCache[r.id]=url; c.mimg=r.list; if(cur()===c) renderMimg(c); toast('手書きメモを保存しました（学習メモの画像 '+mimgIds(c).length+'枚）'); })
-      .catch(function(e){ c._mbusy--; if(cur()===c) renderMimg(c); banner('手書きメモを保存できませんでした：'+esc(errMsg(e))); }); };
+    api('addMemoImage',c.ref,url).then(function(r){ c._mbusy--; S.mimgCache[r.id]=url; c.mimg=r.list; if(cur()===c) renderMimg(c);
+        if (k!=null){ var a=hwFailGet(); a.splice(k,1); hwFailSet(a); banner(''); if (a.length) hwFailBanner(); }
+        toast('手書きメモを保存しました（学習メモの画像 '+mimgIds(c).length+'枚）'); })
+      .catch(function(e){ c._mbusy--; if(cur()===c) renderMimg(c);
+        if (k==null){ var a=hwFailGet(); a.push({ref:c.ref, q:String(c.q||'').slice(0,20), url:url, at:Date.now()}); hwFailSet(a); }
+        hwFailBanner(errMsg(e)); }); }
+  function hwFailBanner(why){ var a=hwFailGet(); if (!a.length) return;
+    banner('手書きメモを保存できませんでした'+(why?'：'+esc(why):'')+'。書いたものはこの端末に残してあります（'+a.length+'件）。'+
+      '<div class="qmenu"><button class="small" id="hwRetry" data-nobusy>もう一度保存</button><button class="small ghost" id="hwDrop" data-nobusy>捨てる</button></div>');
+    $('hwRetry').onclick=function(){ var b=hwFailGet(), x=b[b.length-1]; if(!x) return; var c0=null; Object.keys(S.cards||{}).forEach(function(q){ var y=S.cards[q]; if (y && sameRefC(y.ref,x.ref)) c0=y; });
+      hwSendImg(c0||{ref:x.ref, q:x.q}, x.url, b.length-1); };
+    $('hwDrop').onclick=function(){ if (!confirm('残してある手書きを捨てますか？（元に戻せません）')) return; var b=hwFailGet(); b.pop(); hwFailSet(b); banner(''); if (b.length) hwFailBanner(); }; }
+  setTimeout(function(){ try{ if (hwFailGet().length) hwFailBanner(); }catch(e){} }, 3000);
 
   // ======================================================================
   // v2.20 両方の端末で書いたとき：上書きせずに知らせる・「🔄 最新」で読み直す
@@ -3591,7 +3607,12 @@ body.ls-on{padding-bottom:45vh}
       :'<div class="muted">待っている答えはありません</div>'; }
   function gqConv(t){ t=pickGemini(t)||(/^\s*\|.*\|\s*$/m.test(t)?mdTables(t):t); return cleanTex(t); }
   // v2.23：Geminiの答えはメモのいちばん上に入れ、前からあるメモとの間を3行あける（本人の希望）
-  function gqPre(old, add){ old=String(old||''); return old.trim()?add.replace(/\s+$/,'')+'\n\n\n\n'+old.replace(/^\n+/,''):add; }
+  // v3.39：ただし本人の文（メモパレ・【手書き】の段落）は常に上。Geminiの答えはその下に入れる（memo-pare-top-rule）
+  function gqPre(old, add){ old=String(old||''); add=add.replace(/\s+$/,''); if (!old.trim()) return add;
+    var L=old.split('\n'), i=0, n=L.length, cut=-1; while (i<n && !L[i].trim()) i++;
+    while (i<n && /^[\s\u200b]*(メモパレ|【手書き】)/.test(L[i])){ while (i<n && L[i].trim()) i++; cut=i; while (i<n && !L[i].trim()) i++; }
+    if (cut<0) return add+'\n\n\n\n'+old.replace(/^\n+/,'');
+    var rest=L.slice(cut).join('\n').replace(/^\n+/,''); return L.slice(0,cut).join('\n')+'\n\n'+add+(rest.trim()?'\n\n\n\n'+rest:''); }
   function gqSave(i, text){ var a=gqGet(), x=a[i]; if(!x||!text.trim()) return; var add=gqConv(text);
     var local=null; Object.keys(S.cards||{}).forEach(function(k){ var c=S.cards[k]; if (c && sameRefC(c.ref,x.ref)) local=c; });
     var done=function(c){ var b=gqGet(); var y=b.filter(function(z){ return sameRefC(z.ref,x.ref); })[0]; if (y){ y.done=1; y.txt=1; gqSet(b); } gqRender(); toast('「'+x.q.slice(0,15)+'…」の学習メモに保存しました（記憶のフレーズ・要点まとめだけ）'); };
@@ -3798,7 +3819,7 @@ body.ls-on{padding-bottom:45vh}
   $('f3Btn').onclick=function(){ var c=cur(); if (!c) return; var b=$('f3Btn'); b.textContent='3Dを読み込み中…';
     f3Load().then(function(F){ b.textContent='🧊 3Dで見る'; if (!F.open(c.id,{reveal:S.view==='past' || !$('ansBox').classList.contains('hidden')})) toast('この端末では3Dを表示できません'); })
       .catch(function(){ b.textContent='🧊 3Dで見る'; toast('3Dを読み込めませんでした'); }); };
-  var APP_VER='3.38';
+  var APP_VER='3.39';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
