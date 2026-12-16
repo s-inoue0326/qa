@@ -548,6 +548,15 @@ body.ls-on{padding-bottom:45vh}
 .gmsheet .gmevo{width:180px;height:180px;object-fit:contain;display:block;margin:6px auto}
 .gmsheet .gmpick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0} .gmsheet .gmpick button{margin:0;padding:8px} .gmsheet .gmpick img{width:120px;height:120px;display:block;margin:0 auto} .gmsheet .gmpick small{display:block;font-size:11px;font-weight:400}
 .gmsheet .gmtown{display:flex;gap:10px;align-items:center} .gmsheet .gmtown img{width:110px;height:110px} .gmsheet .gmtown button{width:auto;margin-top:6px}
+.gmsheet .gmbase{background:linear-gradient(135deg,#fff4d6,#ffe1b0);border-radius:10px;padding:8px 10px;margin:8px 0;font-size:13px;color:#4a3000}
+.gmsheet .gmreg{margin:8px 0} .gmsheet .gmregh{font-weight:700;font-size:13px} .gmsheet .gmregh small{font-weight:400;color:#777}
+.gmsheet .gmspots{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;margin-top:3px} .gmsheet .gmspot{text-align:center;border-radius:8px;padding:4px 1px;background:#e9f6e5;font-size:10px;line-height:1.2}
+.gmsheet .gmspot span{display:block;font-size:20px} .gmsheet .gmspot small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gmsheet .gmspot.brk{background:#efe6dc;filter:grayscale(.7)} .gmsheet .gmspot.fog{background:linear-gradient(#d8dde3,#c4cbd3);color:#8a939c}
+.gmsheet .gmfr{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px} .gmsheet .gmfr span{font-size:11px;background:#e3efff;border-radius:6px;padding:1px 6px}
+.gmsheet .gmsec{font-size:12px;margin:3px 0;padding:5px 8px;border-radius:8px;background:#f1f1f4} .gmsheet .gmsec.op{background:linear-gradient(90deg,#f3e8ff,#e0f2ff)}
+.gmadvm{display:none;margin:4px 0 6px;padding:7px 10px;border-radius:10px;background:linear-gradient(90deg,#2c1f4a,#174a5a);color:#fff;font-size:13px;line-height:1.5;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.gmadvm.show{display:block;animation:gmadvin .4s} @keyframes gmadvin{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}} .gmadvm small{opacity:.7}
 .gmsheet .gmcols{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:8px 0} .gmsheet .gmcol{text-align:center;font-size:11px} .gmsheet .gmcol img{width:100%;max-width:80px} .gmsheet .gmcol b{display:block} .gmsheet .gmcol.no img{filter:brightness(0) opacity(.25)}
 .gmpetimg{object-fit:contain;vertical-align:middle}
 .gmbar .gm3pet{width:132px;height:132px;margin:0 auto;pointer-events:none} .gm3pet canvas,.gm3town canvas{display:block}
@@ -627,7 +636,7 @@ body.ls-on{padding-bottom:45vh}
       <div class="seg" id="limitSeg"><button data-v="0" class="on">すべて</button><button data-v="10">10</button><button data-v="20">20</button><button data-v="40">40</button></div>
       <label class="tmopt"><input type="checkbox" id="tmOn"><span>⏱ タイマー周回<small>1問ずつ時間を決めて解きます。赤の画面で問題を読んで答えを考え、青の画面で答えを読んで理解したら、○△×を押します。×と△の問題は次の周にもう一度出て、×は1問にかける時間が増えます（2分→4分→8分）。50分ごとに10分休憩。時間は下の⚙で変えられます。</small></span></label>
       <label class="tmopt"><input type="checkbox" id="gmOn"><span>⚔ バトル（仲間を育てる）<small>ブロックの仲間（フェニックス／ユニコーン）が○1pt・△0.3ptで育ち、3段階に進化。答えるたびにモンスターと戦い、倒すとなかまに。時間をあけて思い出すほど攻撃が強い（初めて○25・1日あけて○50・7日あけて○80）。×は敵として復活、3体倒すと原文形式のボス。ポイントで自分の建物のブロックが積み上がり、3Dプリント用データも保存できます。😪で眠気をえらぶと、焚き火（歩いて思い出す）・コーヒー仮眠・撤退をすすめます。シートの記録には影響しません。</small></span></label>
-      <div style="margin:-4px 0 8px 30px"><button class="small" id="gmTownH" data-nobusy style="width:auto">🏗 なかまと自分の建物を見る</button></div>
+      <div style="margin:-4px 0 8px 30px"><button class="small" id="gmTownH" data-nobusy style="width:auto">🏗 なかまと自分の建物を見る</button> <button class="small" id="gmMapH" data-nobusy style="width:auto">🗺 冒険の地図</button></div>
       <label class="tmopt"><input type="checkbox" id="zrOn"><span>🔁 ずらし繰り返し<small>4肢の窓を1つずつずらして 1-2-3-4 → 2-3-4-5 → 3-4-5-6 … と解きます（各肢4回）。1回目はいつもどおり記録、2回目以降は練習（記録しない）。下のボタンで並びを変えられます。前の回より速く解けたかも出ます。</small></span></label>
       <div class="seg hidden" id="zrUnitSeg"><button data-v="no4">問No4つ（見開き）</button><button data-v="opt4">4肢ずつ</button><button data-v="slide4">4肢の窓を1つずつ</button><button data-v="slide2">2肢の窓を1つずつ</button><button data-v="opt8">8肢ずつ</button><button data-v="no1">問No1つ（4肢）</button></div>
       <label class="zrmiss hidden" id="zrRevH"><input type="checkbox"> 📅「復」を入れる（予定日が来た問題）<small>法規（2肢の窓）は毎回、その他（4肢の窓）は4つ目の窓からいちばん古い肢の場所に、予定日がいちばん古い問題を1問入れます。本当の復習として記録します。出す問題がないときは入れません。</small><span class="rvrow">法規を解くとき：<span class="seg"><button type="button" data-rv="H:same" data-nobusy>法規だけ</button><button type="button" data-rv="H:all" data-nobusy>全科目</button></span></span><span class="rvrow">ほかの4科目のとき：<span class="seg"><button type="button" data-rv="O:mix4" data-nobusy>4科目ミックス</button><button type="button" data-rv="O:same" data-nobusy>同じ科目だけ</button></span></span></label><label class="zrmiss hidden" id="zrMissH"><input type="checkbox"> ×△のやり直し・練習でも使う<small>チェックあり：「×と△をもう一度」「章内すべての×△」で解き直すときも、ずらしの並びで出ます（解き直しは練習なので記録しません）。チェックなし：ずらしは通常の学習だけで使います。</small></label>
@@ -3686,7 +3695,7 @@ body.ls-on{padding-bottom:45vh}
       box.innerHTML='<div class="h">✍ 一文一答</div><div class="lr"><b>'+esc(x[0])+'</b> → <b>'+esc(x[1])+'</b></div>'+(x[4]?'<div class="sd">'+esc(x[4])+'</div>':'')+
         (x[5]?'<div class="sd">補：'+esc(x[5])+'</div>':'')+(x[2]?'<div class="sd">🖼 '+esc(x[2])+'</div>':'')+(x[3]?'<div class="wn">⚠ '+esc(x[3])+'</div>':'')+(x[6]||[]).map(function(p){ return '<div class="lr" style="margin-top:6px">＋ <b>'+esc(p[0])+'</b> → <b>'+esc(p[1])+'</b></div>'+(p[2]?'<div class="sd">補：'+esc(p[2])+'</div>':''); }).join('');
       box.classList.remove('hidden'); }); }
-  var APP_VER='3.27';
+  var APP_VER='3.28';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
@@ -3788,6 +3797,32 @@ body.ls-on{padding-bottom:45vh}
     var fresh=cand.filter(function(d){ return !g.caught[d.id]; }), d=(fresh.length?fresh:cand)[(g.kc||0)%(fresh.length||cand.length)], T=GM_TIER[t];
     g.euid=(g.euid||0)+1;
     g.enemy={mon:d.id, name:d.name, tier:t, hp:T.hp, max:T.hp, area:area, boss:boss, big:t==='X', uid:g.euid}; return g.enemy; }
+  // ---------- v3.28 冒険（霧の地図・かけら→隠しエリア・拠点の復興）。中身は ChatGPT が作った文（project-files 冒険データ/adv.json）----------
+  //   進み方は「答えた数」だけ（○×に関係なし＝採点を甘くしても得しない）。その地方で4問ごとに 発見（霧が晴れる・かけら）→ 復興 を交互に。
+  var GM_ADV={"regions":[{"key":"town","name":"計画の街","intro":"霧の向こうに、忘れられた街並みが浮かび上がる。","spots":[{"name":"古代の広場","emoji":"🏛️","find":"石畳の中央に、不思議な紋章が刻まれている。","broken":"石畳が割れ、噴水も枯れている。","fixed":"噴水が蘇り、広場に人々が集う。","frag":"広場の紋章"},{"name":"崩れた石橋","emoji":"🌉","find":"深い渓谷に、かつて街を結んだ橋が眠っている。","broken":"橋の中央が崩落している。","fixed":"渓谷の向こうへ道がつながる。","frag":"石橋の欠片"},{"name":"忘却の図書館","emoji":"📚","find":"朽ちた書架の奥に、古代都市の記録を見つけた。","broken":"書架が倒れ、書物が散乱している。","fixed":"失われた知識が書架に戻る。","frag":"都市の古文書"},{"name":"天空庭園","emoji":"🌿","find":"屋上に広がる庭園で、小さな芽が揺れている。","broken":"植物が枯れ、庭園が荒れている。","fixed":"緑豊かな庭園が空に広がる。","frag":"天空の種"},{"name":"黄昏の劇場","emoji":"🎭","find":"誰もいない舞台に、一筋の夕日が差し込む。","broken":"客席は荒れ、舞台は沈黙している。","fixed":"舞台に光と歓声が戻る。","frag":"劇場の仮面"},{"name":"星見の時計台","emoji":"🕰️","find":"止まった時計の奥で、銀色の歯車が光っている。","broken":"時計の針が止まっている。","fixed":"街に鐘の音が響き渡る。","frag":"時の歯車"},{"name":"交易の市場","emoji":"⚖️","find":"古びた露店に、遠い国の交易品が残されている。","broken":"露店が倒れ、通りは静まり返る。","fixed":"商人が集い、活気が戻る。","frag":"交易の銀貨"},{"name":"白銀の都市宮殿","emoji":"🏰","find":"巨大な扉の先に、失われた都市の模型が眠る。","broken":"宮殿の屋根と柱が崩れている。","fixed":"白銀の宮殿が街の象徴となる。","frag":"都市の王冠"}]},{"key":"tower","name":"環境設備の塔","intro":"雲を貫く塔から、かすかな光が漏れている。","spots":[{"name":"風詠みの風車","emoji":"🌬️","find":"丘の上で、巨大な羽根が風を待っている。","broken":"羽根が折れ、風車が止まっている。","fixed":"風車が回り、街に力を届ける。","frag":"風の羽根"},{"name":"光導の灯台","emoji":"🔦","find":"暗い海岸に、光を失った灯台が立っている。","broken":"灯火が消え、海岸は闇に沈む。","fixed":"灯台の光が遠い海まで届く。","frag":"導光の結晶"},{"name":"水の神殿","emoji":"💧","find":"干上がった水路の奥から、水音が聞こえる。","broken":"水路が詰まり、泉が枯れている。","fixed":"澄んだ水が神殿を巡る。","frag":"清泉の雫"},{"name":"地熱の機関室","emoji":"🌋","find":"地下深くで、赤い鉱石が静かに脈打つ。","broken":"巨大な機関が停止している。","fixed":"機関が目覚め、暖かな光を放つ。","frag":"地熱の核"},{"name":"太陽の観測所","emoji":"☀️","find":"巨大な鏡が、雲の切れ間を見つめている。","broken":"鏡が割れ、光を失っている。","fixed":"黄金の光が観測所を満たす。","frag":"太陽の鏡"},{"name":"蒼天の通風路","emoji":"🍃","find":"塔を貫く空洞から、不思議な風の音が響く。","broken":"瓦礫が風の通り道を塞いでいる。","fixed":"爽やかな風が塔を吹き抜ける。","frag":"蒼風の石"},{"name":"静寂の音響殿","emoji":"🎵","find":"静かな円形広間に、透明な音が響いた。","broken":"壁面が崩れ、音が乱れている。","fixed":"美しい旋律が広間を満たす。","frag":"共鳴の音叉"},{"name":"天象の中枢塔","emoji":"⚡","find":"塔の頂上に、巨大な結晶装置が眠っている。","broken":"結晶装置は光を失っている。","fixed":"塔全体に青白い光が巡る。","frag":"天象の心臓"}]},{"key":"maze","name":"法規の迷宮","intro":"霧の奥に、無数の門と石壁が姿を現す。","spots":[{"name":"境界の石門","emoji":"🚪","find":"石門に、この地を守る古い誓いが刻まれている。","broken":"門が傾き、石標が倒れている。","fixed":"石門が再建され、道が開く。","frag":"境界の石印"},{"name":"封印の書庫","emoji":"📜","find":"封じられた書庫に、古代の巻物が残されている。","broken":"書庫の扉が壊れ、巻物が散る。","fixed":"巻物が整然と保管される。","frag":"封印の巻物"},{"name":"無限回廊","emoji":"🌀","find":"幾重にも重なる回廊に、隠された道を見つけた。","broken":"回廊が崩れ、道が途切れている。","fixed":"回廊がつながり、迷宮が開く。","frag":"回廊の羅針盤"},{"name":"紅蓮の防壁","emoji":"🔥","find":"黒く焼けた石壁に、赤い宝石が埋まっている。","broken":"防壁に深い亀裂が走っている。","fixed":"紅蓮の防壁が再びそびえ立つ。","frag":"紅蓮の石"},{"name":"光の脱出路","emoji":"🕯️","find":"暗い通路の先に、小さな光が見える。","broken":"通路が瓦礫で塞がれている。","fixed":"灯火が道を照らし、出口へ導く。","frag":"導きの灯火"},{"name":"影測りの庭","emoji":"🌗","find":"石の庭に、巨大な影がゆっくりと伸びていく。","broken":"石柱が倒れ、庭が荒れている。","fixed":"石柱が立ち、美しい影を描く。","frag":"影の日時計"},{"name":"誓約の評議殿","emoji":"🔏","find":"円卓の中央に、古代の守護者の印章が眠る。","broken":"円卓が割れ、広間は無人となる。","fixed":"広間が蘇り、守護者が集う。","frag":"誓約の印章"},{"name":"黄金の審判門","emoji":"🔑","find":"迷宮の最深部に、黄金の門が姿を現す。","broken":"門は錆びつき、閉ざされている。","fixed":"黄金の門が静かに開かれる。","frag":"審判の鍵"}]},{"key":"fort","name":"構造の要塞","intro":"山岳の霧が晴れ、巨大な要塞が姿を現す。","spots":[{"name":"巨人の基壇","emoji":"🪨","find":"大地の奥に、巨人が築いた巨大な石盤が眠る。","broken":"石盤が割れ、基壇が崩れている。","fixed":"巨大な基壇が堂々と蘇る。","frag":"大地の礎"},{"name":"鋼鉄の大橋","emoji":"⛓️","find":"谷を渡る鋼鉄の骨組みが、朝日に輝いている。","broken":"鋼材が朽ち、橋が途切れている。","fixed":"鋼鉄の大橋が谷を結ぶ。","frag":"鋼鉄の鎖"},{"name":"不屈の柱廊","emoji":"🏛️","find":"巨大な石柱が並ぶ、忘れられた広間を発見した。","broken":"柱が欠け、天井が崩れている。","fixed":"力強い柱廊が広間を彩る。","frag":"不屈の柱石"},{"name":"弧月の大聖堂","emoji":"🌙","find":"月を思わせる巨大なアーチが姿を現す。","broken":"美しいアーチが崩れている。","fixed":"優美なアーチが空間を包む。","frag":"弧月の要石"},{"name":"震動の王座","emoji":"👑","find":"揺れる大地の上に、古代王の玉座が眠る。","broken":"玉座の間に亀裂が走っている。","fixed":"王座の間が威厳を取り戻す。","frag":"震動の宝珠"},{"name":"吊翼の回廊","emoji":"🪽","find":"断崖の間に、空へ伸びる回廊が見える。","broken":"回廊は断ち切られている。","fixed":"回廊が断崖の間をつなぐ。","frag":"吊翼の結晶"},{"name":"鉄筋の地下宮","emoji":"⛏️","find":"地下の石壁に、複雑な金属の網が現れた。","broken":"地下宮は崩れ、金属が露出する。","fixed":"堅牢な地下宮が再建される。","frag":"融合の鋼片"},{"name":"龍骨の城塞","emoji":"🐉","find":"巨大な龍の骨格にも似た城塞がそびえ立つ。","broken":"城塞の骨組みが崩れている。","fixed":"龍骨の城塞が山頂に蘇る。","frag":"龍骨の核心"}]},{"key":"work","name":"施工の工房","intro":"静まり返った工房に、かすかな槌音が響く。","spots":[{"name":"始まりの採石場","emoji":"⛏️","find":"岩盤の中に、淡く輝く不思議な鉱石を見つけた。","broken":"採石場は瓦礫に埋もれている。","fixed":"採石場に職人たちが戻る。","frag":"原初の鉱石"},{"name":"炎の鍛冶場","emoji":"🔨","find":"冷え切った炉の奥に、消えない火種が残っている。","broken":"炉の火が消え、道具も錆びる。","fixed":"炉に火が灯り、槌音が響く。","frag":"鍛冶の火種"},{"name":"型枠の工房","emoji":"🪵","find":"巨大な作業台に、未知の造形を描く図面がある。","broken":"木材が朽ち、作業台も壊れる。","fixed":"新しい造形が次々と生まれる。","frag":"造形の設計図"},{"name":"天空の揚重塔","emoji":"🏗️","find":"空を指す巨大な機械が、再起動を待っている。","broken":"機械が停止し、歯車も錆びる。","fixed":"巨大な機械が空へ資材を運ぶ。","frag":"揚重の歯車"},{"name":"石灰の窯","emoji":"🏺","find":"白い粉に覆われた窯から、古い職人印が現れた。","broken":"窯が崩れ、灰が積もっている。","fixed":"窯が蘇り、煙が空へ昇る。","frag":"白灰の職人印"},{"name":"精密の測量台","emoji":"📐","find":"高台の観測台に、星形の測量器が残されている。","broken":"観測台が傾き、道具も壊れる。","fixed":"観測台が新たな道を描き出す。","frag":"星形の測量器"},{"name":"蒼炎の溶接炉","emoji":"🧰","find":"金属の山の中から、蒼く輝く鋼片を発見した。","broken":"炉が停止し、鋼片が散乱する。","fixed":"蒼い光が工房を照らす。","frag":"蒼炎の鋼片"},{"name":"創造の大工房","emoji":"⚙️","find":"工房の最深部に、古代建築家の設計台が眠る。","broken":"設計台が壊れ、装置が沈黙する。","fixed":"創造の装置が再び動き始める。","frag":"創造の設計盤"}]}],"secrets":[{"name":"幻の浮遊都市","emoji":"☁️","need":["天空の種","蒼風の石","弧月の要石","揚重の歯車"],"open":"雲海が割れ、伝説の浮遊都市へ続く天空の橋が現れた。"},{"name":"深海の結晶宮殿","emoji":"🌊","need":["清泉の雫","封印の巻物","融合の鋼片","原初の鉱石"],"open":"深海を覆う闇が消え、青い結晶に包まれた宮殿が姿を現した。"},{"name":"時を超える地下都市","emoji":"⌛","need":["時の歯車","回廊の羅針盤","大地の礎","造形の設計図"],"open":"古代の機構が動き出し、時の流れから忘れられた地下都市への道が開く。"},{"name":"星辰の天文神殿","emoji":"🌌","need":["都市の古文書","太陽の鏡","影の日時計","星形の測量器"],"open":"四つの断片が星座を描き、夜空に浮かぶ天文神殿が解放された。"},{"name":"始祖の世界建築殿","emoji":"💎","need":["都市の王冠","天象の心臓","審判の鍵","龍骨の核心"],"open":"世界の創造主が残した、伝説の巨大建築への最後の門が開かれた。"}],"base":{"name":"暁の建築城塞","lines":["最初の礎が据えられ、君の冒険の拠点が生まれた。","建物が大地から立ち上がり、旅人たちを迎え始める。","新たな階層が空へ伸び、遠い冒険の地を見渡せる。","拠点に無数の灯火がともり、復興の象徴となった。","君が積み重ねた知識が、空に届く城塞となった。"]}};
+  var GM_ADVN=4, GM_BASEAT=[1,8,16,28,40];
+  function gmAdv(g){ g.adv=g.adv||{}; var a=g.adv; a.s=a.s||{}; a.fr=a.fr||[]; a.op=a.op||[]; return a; }
+  function gmAdvReg(k){ for (var i=0;i<GM_ADV.regions.length;i++) if (GM_ADV.regions[i].key===k) return GM_ADV.regions[i]; return GM_ADV.regions[0]; }
+  function gmAdvCnt(n){ var st=Math.floor((n||0)/GM_ADVN); return {disc:Math.min(8,Math.floor((st+1)/2)), fix:Math.min(8,Math.floor(st/2)), next:GM_ADVN-(n||0)%GM_ADVN}; }
+  function gmAdvFixed(a){ var t=0; GM_ADV.regions.forEach(function(r){ t+=gmAdvCnt(a.s[r.key]).fix; }); return t; }
+  function gmAdvStep(g, area){ var a=gmAdv(g), k=gmScnKey(area), r=gmAdvReg(k), c0=gmAdvCnt(a.s[k]), f0=gmAdvFixed(a); a.s[k]=(a.s[k]||0)+1; var c1=gmAdvCnt(a.s[k]), ev=[];
+    if (c1.disc>c0.disc){ var sp=r.spots[c1.disc-1]; if (c1.disc===1) ev.push('🗺 '+r.name+'：'+r.intro); ev.push('☁ 霧が晴れた！ '+sp.emoji+' '+sp.name+' を発見　🔹かけら「'+sp.frag+'」'); if (a.fr.indexOf(sp.frag)<0) a.fr.push(sp.frag);
+      GM_ADV.secrets.forEach(function(x){ if (a.op.indexOf(x.name)<0 && x.need.every(function(f){ return a.fr.indexOf(f)>=0; })){ a.op.push(x.name); ev.push('✨ 隠しエリア '+x.emoji+' '+x.name+' が開いた！ '+x.open); } }); }
+    if (c1.fix>c0.fix){ var sp2=r.spots[c1.fix-1]; ev.push('🔧 '+sp2.emoji+' '+sp2.name+' が復興した！ '+sp2.fixed); }
+    var f1=gmAdvFixed(a); GM_BASEAT.forEach(function(t,i){ if (f0<t && f1>=t) ev.push('🏰 '+GM_ADV.base.name+'：'+GM_ADV.base.lines[i]); });
+    return ev; }
+  function gmMap(){ var g=gmGet(), a=gmAdv(g), f=gmAdvFixed(a), bl=0; GM_BASEAT.forEach(function(t,i){ if (f>=t) bl=i+1; });
+    var h='<div class="h2">🗺 冒険の地図</div><div class="muted" style="font-size:12px">その地方の問題を'+GM_ADVN+'問答えるごとに、霧が晴れて場所を発見 → 次の'+GM_ADVN+'問で復興。○×は関係なし（答えた数だけ）。</div>';
+    h+='<div class="gmbase"><b>🏰 '+esc(GM_ADV.base.name)+'</b>（拠点・復興した場所 '+f+' / 40）<br>'+(bl?esc(GM_ADV.base.lines[bl-1]):'<span class="muted">どこかを1か所復興すると、礎が据えられる。</span>')+(bl<5?'<br><small class="muted">次の成長まで あと'+(GM_BASEAT[bl]-f)+'か所</small>':'')+'</div>';
+    GM_ADV.regions.forEach(function(r){ var c=gmAdvCnt(a.s[r.key]);
+      h+='<div class="gmreg"><div class="gmregh">'+esc(r.name)+' <small>発見 '+c.disc+'/8・復興 '+c.fix+'/8'+(c.fix<8?'・次まで あと'+c.next+'問':'・制覇！')+'</small></div><div class="gmspots">'+
+        r.spots.map(function(sp,i){ var st=i<c.fix?'fix':i<c.disc?'brk':'fog';
+          return '<div class="gmspot '+st+'" title="'+esc(st==='fog'?'まだ霧の中':st==='brk'?sp.broken:sp.fixed)+'"><span>'+(st==='fog'?'☁':sp.emoji)+'</span><small>'+(st==='fog'?'？？？':esc(sp.name))+'</small></div>'; }).join('')+'</div></div>'; });
+    h+='<div class="gmregh" style="margin-top:8px">🔹 かけら '+a.fr.length+' / 40</div><div class="gmfr">'+(a.fr.length?a.fr.map(function(x){ return '<span>'+esc(x)+'</span>'; }).join(''):'<span class="muted">まだない</span>')+'</div>';
+    h+='<div class="gmregh" style="margin-top:8px">✨ 隠しエリア</div>'+GM_ADV.secrets.map(function(x){ var o=a.op.indexOf(x.name)>=0, n=x.need.filter(function(f){ return a.fr.indexOf(f)>=0; }).length;
+      return '<div class="gmsec'+(o?' op':'')+'"><b>'+(o?x.emoji+' '+esc(x.name):'🔒 ？？？')+'</b> <small>'+(o?esc(x.open):'かけら '+n+' / 4')+'</small></div>'; }).join('');
+    gmSheet(h+'<div class="btns"><button class="primary" id="gmOk" data-nobusy>閉じる</button></div>'); $('gmOk').onclick=gmClose; }
+  window.gmMap=gmMap;
   function gmScnKey(area){ for (var i=0;i<GM_AREA.length;i++) if (GM_AREA[i][1]===area) return GM_SCN[i]; return 'town'; }
   function gmBoss(){ var g=gmGet(); return gmOn() && !!(g.enemy && g.enemy.boss); }
   window.gmBossNow=gmBoss;
@@ -3822,7 +3857,9 @@ body.ls-on{padding-bottom:45vh}
       if (beaten.boss){ g.bosses++; msg={boss:true, name:beaten.name}; g.rooms=0; g.kc++; gmNewEnemy(g, area); }
       else { g.kills++; g.todayKills=(g.todayKills||0)+1; g.kc++; g.rooms=(g.rooms||0)+1; msg={kill:true, name:beaten.name};
         gmNewEnemy(g, area); if (g.enemy.boss) msg.bossCome=true; } }
+    var aev=gmAdvStep(g, area);
     gmPut(g);
+    if (aev.length) setTimeout(function(){ gmSnd('lv'); gmAdvMsg(aev); }, (msg&&(msg.bossCome||msg.boss))?4200:1500);
     var st1=gmStage(g.pts), b1=Math.floor(g.pts/GM_BLK);
     if (faint){ msg=msg||{}; msg.faint=true; } x.pdmg=pdmg;
     // 次の問題の描画が判定より先に来て歩き出していたら、いったん止めて攻撃の動きのあとに歩く
@@ -3839,6 +3876,10 @@ body.ls-on{padding-bottom:45vh}
     if (msg && msg.boss) setTimeout(function(){ gmFloorClear(msg.name, beaten); }, 1300);
   }
   window.gmHit=gmHit;
+  // 冒険のお知らせ：バトル欄の下に数秒だけ出す（読んでいる問題文はふさがない）
+  function gmAdvMsg(ev){ var bar=$('gmBar'); if (!bar || bar.classList.contains('hidden')){ toast(ev[0]); return; } var d=$('gmAdvM'); if (!d){ d=document.createElement('div'); d.id='gmAdvM'; d.className='gmadvm'; bar.parentNode.insertBefore(d, bar.nextSibling); }
+    d.innerHTML=ev.map(function(x){ return '<div>'+esc(x)+'</div>'; }).join('')+'<small>🗺 で地図</small>'; d.classList.add('show'); d.onclick=function(){ d.classList.remove('show'); gmMap(); };
+    clearTimeout(gmAdvMsg.t); gmAdvMsg.t=setTimeout(function(){ d.classList.remove('show'); }, 7000); }
   function gmGenOn(){ try{ genLoad().then(function(){ genApply(cur()); pinUpd(); }); genApply(cur()); pinUpd(); }catch(e){} }
   // ---------- バトル画面 ----------
   var GMA={t:null, lock:0};
@@ -3887,7 +3928,7 @@ body.ls-on{padding-bottom:45vh}
     var pn=GM_PET[gmPetKind(g)], sleepy=g.sleepy && g.sleepy.v>=4, php=(g.php==null?GM_PHP:g.php), xpPct=nx?Math.min(100,Math.round((g.pts-GM_EVO[st-1])/(nx-GM_EVO[st-1])*100)):100;
     bar.classList.toggle('boss', !!e.boss); bar.className=bar.className.replace(/\s*\bsc(-\w+)?\b/g,'')+' sc sc-'+gmScene(e, ar);
     bar.innerHTML='<div class="gmtop"><span class="gmar">'+(e.boss?'<span class="gmbtag">BOSS</span>👑 ボス戦（原文形式・ダメージ1.5倍）':ar[2]+' '+esc(e.area||ar[1]||'ダンジョン')+'　ボスまで'+(GM_SEQ.length-(g.rooms||0))+'体')+'</span>'+
-      '<button id="gmZz" class="gmb" data-nobusy title="眠気をえらぶ">😪</button><button id="gmFire" class="gmb" data-nobusy title="焚き火（歩いて思い出す）">🔥</button><button id="gmTown" class="gmb" data-nobusy title="なかまと建物">🏗</button><button id="gmInfo" class="gmb" data-nobusy title="説明">？</button></div>'+
+      '<button id="gmZz" class="gmb" data-nobusy title="眠気をえらぶ">😪</button><button id="gmFire" class="gmb" data-nobusy title="焚き火（歩いて思い出す）">🔥</button><button id="gmMapB" class="gmb" data-nobusy title="冒険の地図">🗺</button><button id="gmTown" class="gmb" data-nobusy title="なかまと建物">🏗</button><button id="gmInfo" class="gmb" data-nobusy title="説明">？</button></div>'+
       '<div class="gmfield">'+
         '<div class="gmside"><div class="gmpw"><div class="gmxv" title="進化の経験値"><i style="height:'+xpPct+'%"></i><b>EXP</b></div><img id="gmPetI" class="gmpet st'+st+'" src="'+gmPetSrc(g, sleepy?'sleep':'idle')+'" alt=""></div><div class="gmnm">'+esc(pn[st])+'<small> Lv.'+L.lv+'</small></div>'+
           '<div class="gmhp gmphp"><i id="gmPhpI" class="'+(php<=30?'lo':php<=60?'mid':'')+'" style="width:'+php+'%"></i></div><div class="gmsm"><span id="gmPhpT">HP '+php+' / '+GM_PHP+'</span>・'+(nx?'しんかまで '+(Math.round((nx-g.pts)*10)/10)+'pt':'最終進化')+'</div></div>'+
@@ -3896,7 +3937,7 @@ body.ls-on{padding-bottom:45vh}
           '<div class="gmhp"><i id="gmHpI" style="width:'+pct+'%"></i></div><div class="gmsm">HP '+e.hp+' / '+e.max+'</div></div>'+
       '</div>'+
       '<div class="gmst">今日 '+(g.todayPts||0)+'pt・'+(g.todayKills||0)+'体・復活待ち '+rv+'体・今週 '+gmWeek(g)+'/5日'+(g.sleepy?'・眠気 '+g.sleepy.v:'')+'</div><div id="gmFx" class="gmfx"></div>';
-    $('gmZz').onclick=function(){ gmSleepy(); }; $('gmFire').onclick=function(){ gmFire(); }; $('gmTown').onclick=function(){ gmTown(); }; $('gmInfo').onclick=gmHelp; try{ gm3Pet(); }catch(e){} }
+    $('gmZz').onclick=function(){ gmSleepy(); }; $('gmFire').onclick=function(){ gmFire(); }; $('gmTown').onclick=function(){ gmTown(); }; $('gmMapB').onclick=function(){ gmMap(); }; $('gmInfo').onclick=gmHelp; try{ gm3Pet(); }catch(e){} }
   // 答えたあとの動き（約1秒）：○＝キャラが攻撃→敵がのけぞる、△＝弱い攻撃、×＝敵の反撃、撃破＝敵がにっこり（なかまに）
   function gmAnim(judge, dmg, x, beaten, msg){ var bar=$('gmBar'); gmUI(); if (!bar || bar.classList.contains('hidden')) return;
     var g=gmGet(), pi=$('gmPetI'), mi=$('gmMonI'), fx=$('gmFx'); if (!pi || !mi) return;
@@ -3937,6 +3978,7 @@ body.ls-on{padding-bottom:45vh}
     '・<b>攻撃</b>：時間をあけて思い出すほど強い。初めて○＝25、1日以上あけて○＝50、7日以上あけて○＝80、△＝10、×＝0（敵の反撃）。<br>'+
     '・同じ問題を同じ日に2回目以降解くと、攻撃もポイントも3割（連打では育ちません）。<br>'+
     '・×と△の問題は「復活待ち」。あとで○にすると倒せる（25）。×をつけても損はしないので、<b>採点は正直に</b>。<br>'+
+    '・🗺 <b>冒険</b>：その地方（科目）の問題を4問答えるごとに霧が晴れて場所を発見（かけらが手に入る）→ 次の4問で復興。かけら4つで隠しエリア、復興した数で拠点の城塞が育つ。○×は関係なし。<br>'+
     '・敵は<b>雑魚（HP25）・小（50）・中（75）・大（100）</b>。雑魚は○1問、大きい敵は3〜4問で倒れる。<b>倒すまで同じ敵と戦い、倒したら歩いて次の敵へ</b>。倒すと<b>なかま</b>に（図鑑 '+GM_EN.length+'体）。'+GM_SEQ.length+'体倒すとボス（HP120）、3回目ごとに大ボス（HP225）。<b>ボス戦は原文形式</b>（原文がある問題だけ）でダメージ1.5倍。<br>'+
     '・😪眠気、🔥焚き火（歩いて思い出す2分）、🏗なかまと建物（3Dプリント用データ）。<br>'+
     '・ゲームは端末の中だけ。シートの記録・次回の予定日には一切影響しません。ホームの「⚔ バトル」で切れます。</div>'+
@@ -4067,6 +4109,7 @@ body.ls-on{padding-bottom:45vh}
   setTimeout(function(){ if (!gmOn()) return; var g=gmGet(), l=[]; ['idle','attack','joy','sleep'].forEach(function(p){ l.push(gmPetSrc(g,p)); }); var e0=g.enemy; if (e0 && e0.mon) ['wild_idle','wild_attack','smile_joy'].forEach(function(p){ l.push(gmMonSrc(e0.mon,p)); });
     l.forEach(function(u){ var i=new Image(); i.src=u; }); }, 3000);
   // ---------- ホームのオンオフ ----------
+  if ($('gmMapH')) $('gmMapH').onclick=function(){ gmMap(); };
   window.gmTown=gmTown; if ($('gmTownH')) $('gmTownH').onclick=function(){ var g=gmGet(); if (!g.pet) gmPick(gmTown); else gmTown(); };
   (function(){ var b=$('gmOn'); if (!b) return; b.checked=gmOn(); b.onchange=function(){ try{ localStorage.setItem('qa_gmOn', this.checked?'1':'0'); }catch(e){} toast(this.checked?'⚔ バトルをオンにしました':'バトルを切りました（記録はいつもどおり）'); try{ if (S.pet) renderPet(S.pet); }catch(e){} }; })();
   startApp();
