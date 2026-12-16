@@ -387,6 +387,7 @@ body.tm-read,body.tm-check,body.tm-over,body.tm-pause{transition:background .3s}
 .zrgrid .hd{font-weight:700;margin-bottom:4px} .zrgrid table{border-collapse:separate;border-spacing:4px;margin:0 auto}
 .zrgrid td{min-width:44px;height:30px;text-align:center;border-radius:8px;border:1px solid var(--line);font-weight:700;font-size:14px;color:var(--ink)}
 .zrgrid td.lb{border:none;font-size:11px;font-weight:400;color:var(--sub);min-width:0;padding-right:4px;text-align:right}
+.zrgrid td.rv{padding:0 1px}.zrgrid td.rv .rvx{display:block;font-size:9px;line-height:9px;font-weight:700;white-space:nowrap;overflow:hidden;max-width:44px;margin:0 auto}.zrgrid td.rv .rvx b{font-size:9px;line-height:9px}
 .zrgrid td.rv{color:#b4540a;border-color:#e8a25c;background:#fff7ee;border-style:dashed} .zrgrid td.rv.done{background:#f1ebe4;color:#b9a28a;border-style:solid;border-color:var(--line)} .zrgrid td.rv.now{background:#d9730d;color:#fff;border-color:#d9730d;box-shadow:0 0 0 2px #f3c08f;border-style:solid}
 .zrgrid td.done{background:#e7ecf3;color:#8a94a6} .zrgrid td.now{background:#2f5bd3;color:#fff;border-color:#2f5bd3;box-shadow:0 0 0 2px #9bb3f0}
 .zrgrid td.new{border-style:dashed} .zrgrid tr.cur td.lb{color:var(--accent);font-weight:700}
@@ -2284,6 +2285,11 @@ body.ls-on{padding-bottom:45vh}
   function zrGridUI(){   // v2.75：いまどこを解いているか（行＝窓、列＝肢）。本人の図「［1］［2］［3］［4］:1回目 …」
     var el=$('zrGrid'); if (!el) return; var h=''; try{ h=zrGridHtml(); }catch(e){ h=''; }
     el.innerHTML=h; el.classList.toggle('hidden', !h); }
+  // v3.22：「復」のマスに、どの科目・何章（章の名前の略）の問題かを小さく出す（本人「復→計9→学校」。マスの大きさは変えない）
+  function rvAbbr(c){ if (!c || !c.subj) return ''; var sj=String(c.subj).charAt(0), k=String(parseFloat(c.ch)), n=(CH_NAMES[c.subj]&&CH_NAMES[c.subj][k])||'';
+    n=n.split(/[・（(、，,]/)[0].slice(0,4); return esc(sj+(c.ch!=null&&c.ch!==''?k:''))+(n?'<br>'+esc(n):''); }
+  function rvCell(st, info){ var a=rvAbbr(info); return '<td class="rv '+st+'">'+(a?'<span class="rvx"><b>復</b><br>'+a+'</span>':'復')+'</td>'; }
+  function rvQueue(){ var sc=revScope(); return REV.ready.filter(function(c){ return !REV.used[c._rk] && revFits(c, sc); }); }
   function zrGridHtml(){
     if (!zrOn() || S.page!=='quiz') return '';
     var z=S.local && S.local.zr, cur, w, last=-1, revNow=false, rvOn=zrRevOn();
@@ -2294,13 +2300,15 @@ body.ls-on{padding-bottom:45vh}
     if (zrUnit()==='slide2' && !(z && z.fin)){   // v3.08 2肢の窓：1-2 → 1-3 → 2-4 → 3-5 …（本人の図）
       var W=z?ZR.last:Math.max(1,cur), rows2='';
       if (revNow) cur=W-2;
+      var q2=rvOn?rvQueue():[], qi=0;
       for (var r2=Math.max(1,W-1); r2<=W+1; r2++){
         var cells=r2>=2?[r2-2,r2]:[0,1], tr2='<tr'+(r2===W?' class="cur"':'')+'><td class="lb">'+(r2===W?'▶ ':'')+'窓'+r2+'</td>';
         cells.forEach(function(x,j){ var st=r2<W?'done':r2>W?'':(z?(j===0&&!revNow?'now':''):(x===cur?'now':x<cur?'done':''));
           var isNew=(r2===1)||(j===1); tr2+='<td class="'+st+(isNew&&st!=='done'?' new':'')+'">'+num(x)+'</td>'; });
         if (rvOn){   // v3.21：窓のあとの「復」（本人の図 ①②復 ①③復…）。窓W-1の復＝窓Wの復習の最初
           var rs=r2<W-1?'done':r2===W-1?(z?(revNow?'now':'done'):'done'):'';
-          tr2+='<td class="rv '+rs+'">復</td>'; }
+          var info=rs===''?q2[qi++]:(revNow&&rs==='now'?S.cards[S.pos]:(ZR.rvAt||{})[r2]);
+          tr2+=rvCell(rs, info); }
         rows2+=tr2+'</tr>'; }
       return '<div class="hd">🔁 いま：'+(revNow?'📅 復習（予定日が来た問題・記録する）':num(cur)+'問目（'+(z?'2回目・記録しない':'1回目・記録する')+'）')+'　窓'+W+'</div><table>'+rows2+'</table>'+
         '<div class="muted" style="text-align:center">青＝いま解いている肢／灰色＝解いた肢／点線＝初めて出る肢'+(rvOn?'／橙の「復」＝予定日が来た問題を1問':'')+'</div>'; }
@@ -2308,7 +2316,7 @@ body.ls-on{padding-bottom:45vh}
       if (z && z.rev) w=z.bs[0]-1;   // v3.21：「復」の窓は いちばん古い肢の場所が復
       if (revNow) cur=w;
       if (!z) w=Math.max(0,cur-3);
-      var pass=w-Math.max(0,cur-3)+1, rows='';
+      var pass=w-Math.max(0,cur-3)+1, rows='', q4=rvOn?rvQueue():[], qj=0;
       for (var r=Math.max(0,w-1); r<=w+1; r++){
         if (last>=0 && r>w) break;
         var tr='<tr'+(r===w?' class="cur"':'')+'><td class="lb">'+(r===w?'▶ ':'')+'窓'+(r+1)+'</td>';
@@ -2316,7 +2324,7 @@ body.ls-on{padding-bottom:45vh}
           if (last>=0 && x>last){ tr+='<td style="visibility:hidden"></td>'; continue; }
           var st=r<w?'done':r>w?'':(x<cur?'done':x===cur?'now':'');
           var isNew=(r===0) || (x===r+3);   // その窓で初めて出る肢（1回目）
-          if (rvOn && x===r && r>=3 && !(z && r===w && !z.rev)){ tr+='<td class="rv '+st+'">復</td>'; continue; }   // v3.21：4つ目の窓から、いちばん古い肢の場所が「復」
+          if (rvOn && x===r && r>=3 && !(z && r===w && !z.rev)){ tr+=rvCell(st, st===''?q4[qj++]:(st==='now'&&revNow?S.cards[S.pos]:(ZR.rvAt||{})[r])); continue; }   // v3.21：4つ目の窓から、いちばん古い肢の場所が「復」
           tr+='<td class="'+st+(isNew&&st!=='done'?' new':'')+'">'+num(x)+'</td>'; }
         rows+=tr+'</tr>'; }
       return '<div class="hd">🔁 いま：'+(revNow?'📅 復習（予定日が来た問題・記録する）':num(cur)+'問目（'+pass+'回目'+(pass===1?'・記録する':'・記録しない')+'）')+'　窓'+(w+1)+'</div><table>'+rows+'</table>'+
@@ -2418,7 +2426,8 @@ body.ls-on{padding-bottom:45vh}
     var list=[], add=function(i,b){ if (!S.cards[i]) return; var c=Object.assign({}, S.cards[i]); c.first=false; c._zrB=b; c._zrI=i; var aj=S.answered[i]; c._zrMiss=!!(aj && aj.judge && aj.judge!=='○'); list.push(c); };
     if (items) items.forEach(function(x){ add(x[0],x[1]); });
     else bs.forEach(function(b){ zrPos(b).forEach(function(i){ var c=Object.assign({}, S.cards[i]); c.first=false; c._zrB=b; c._zrI=i; var aj=S.answered[i]; c._zrMiss=!!(aj && aj.judge && aj.judge!=='○'); list.push(c); }); });
-    if (rv){ var rc=Object.assign({}, rv); rc.first=false; rc._rev=true; rc._zrMiss=false; rc._zrB=null; list.unshift(rc); }   // v3.19：「復」は窓の先頭
+    if (rv){ var rc=Object.assign({}, rv); rc.first=false; rc._rev=true; rc._zrMiss=false; rc._zrB=null; list.unshift(rc);   // v3.19：「復」は窓の先頭
+      try{ var bb=ZR.last, rowK=zrUnit()==='slide2'?bb-1:bb-3; ZR.rvAt=ZR.rvAt||{}; ZR.rvAt[rowK]={subj:rv.subj, ch:rv.ch}; }catch(e){} }   // v3.22：図の「復」マスに出す
     if (!list.length) return false;
     var snap={local:S.local, sess:S.sess, n:S.n, cards:S.cards, answered:S.answered, loadedEnd:S.loadedEnd, pos:S.pos, baseRes:S.baseRes, chInfo:S.chInfo,
       combo:S.combo, setN:S.setN, sinceLuck:S.sinceLuck, tmAct:window.TM?TM.act:false, fin:fin, bs:bs, t0:Date.now(), rev:!!rv};
@@ -3636,7 +3645,7 @@ body.ls-on{padding-bottom:45vh}
       box.innerHTML='<div class="h">✍ 一文一答</div><div class="lr"><b>'+esc(x[0])+'</b> → <b>'+esc(x[1])+'</b></div>'+(x[4]?'<div class="sd">'+esc(x[4])+'</div>':'')+
         (x[5]?'<div class="sd">補：'+esc(x[5])+'</div>':'')+(x[2]?'<div class="sd">🖼 '+esc(x[2])+'</div>':'')+(x[3]?'<div class="wn">⚠ '+esc(x[3])+'</div>':'')+(x[6]||[]).map(function(p){ return '<div class="lr" style="margin-top:6px">＋ <b>'+esc(p[0])+'</b> → <b>'+esc(p[1])+'</b></div>'+(p[2]?'<div class="sd">補：'+esc(p[2])+'</div>':''); }).join('');
       box.classList.remove('hidden'); }); }
-  var APP_VER='3.21';
+  var APP_VER='3.22';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
