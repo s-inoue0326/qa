@@ -662,6 +662,7 @@ body.ls-on{padding-bottom:45vh}
 .gmbar .gm3pet{width:132px;height:132px;margin:0 auto;pointer-events:none} .gmbar .gm3mon{width:118px;height:118px} .gm3hide{display:none!important} .gm3pet canvas,.gm3town canvas{display:block}
 .gm3town{width:100%;max-width:460px;height:340px;margin:6px auto;border-radius:12px;background:linear-gradient(#bfe3ff,#eaf6ff);touch-action:none} .gm3sw{display:block;text-align:center;font-size:13px;margin:4px 0}
 #lsCard button,#lsBox button{white-space:normal;max-width:100%;overflow-wrap:anywhere;text-align:left}#lsCard select{max-width:100%;width:100%}#lsCard .lsRow button,#lsBox .lsRow button{text-align:center}   /* v3.04：長い章名でもはみ出さない */
+#ideaSheet .ideaRow{border-top:1px solid var(--line);padding:6px 0} #ideaSheet .ideaRow.done{opacity:.55} #ideaSheet .ideaBar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0} #ideaSheet .ideaBar .primary{flex:1 1 160px;padding:12px}   /* v3.58 💡あとで */
 </style>
 </head>
 <body>
@@ -673,6 +674,7 @@ body.ls-on{padding-bottom:45vh}
     <button id="lsBtn" class="micbtn hidden" data-nobusy title="聞き流し（問題→間→答えを読み上げ。記録しない）">🔊 聞き流し</button>
     <button id="gqBtn" class="micbtn hidden" data-nobusy title="Geminiの答え待ち（答えが出たら、その問題の学習メモに貼る）">💬</button>
     <button id="hoBtn" class="micbtn" data-nobusy title="もう一方の端末（iPad・Android）と問題を受け渡す">📲</button>
+    <button id="ideaBtn" class="micbtn" data-nobusy title="💡あとで：アプリの直し・思いつきをひとこと置いて、勉強に戻る">💡</button>
     <button id="micBtn" class="micbtn hidden" data-nobusy title="独り言（声に出して考える）">🎤 独り言</button>
     <span id="status" class="pill">読み込み中…</span>
     <button id="quitBtn" class="ghost hidden">中断</button>
@@ -974,6 +976,18 @@ body.ls-on{padding-bottom:45vh}
 <div id="swipeFx" class="swipefx"></div>
 <div id="setSheet" class="sheet hidden"></div>
 <div id="ttSheet" class="sheet hidden"></div>
+<div id="ideaSheet" class="sheet hidden" style="max-height:88vh;overflow:auto">
+  <div style="display:flex;justify-content:space-between;align-items:baseline"><div class="big">💡 あとで</div><button class="ghost" id="ideaX" data-nobusy>閉じる</button></div>
+  <div class="muted" style="font-size:13px;margin:2px 0 6px">アプリの直し・思いつきは、ひとことだけ置いて勉強に戻りましょう。依頼は休憩中にまとめて。</div>
+  <div id="ideaCtx" class="muted" style="font-size:12px;margin-bottom:4px"></div>
+  <div id="ideaTxtBox"><textarea id="ideaIn" rows="3" style="width:100%;font-size:17px" placeholder="ひとこと（Apple Pencil でここに直接書けます／マイク入力も可）"></textarea></div>
+  <div id="ideaHw" class="hidden"><canvas id="ideaCv" style="width:100%;height:200px;border:1px dashed var(--line);border-radius:10px;background:#fff;touch-action:none;display:block"></canvas>
+    <div class="muted" style="font-size:12px;margin-top:2px">書いた字は置いたあとに自動で文字になります（数秒、裏で）。</div></div>
+  <div class="ideaBar"><button id="ideaGo" class="primary" data-nobusy>置いて戻る</button><button class="small" id="ideaMode" data-nobusy>✏️ 手書きで</button><button class="small hidden" id="ideaClr" data-nobusy>書き直す</button></div>
+  <details id="ideaListD" style="margin-top:12px"><summary id="ideaSum" style="cursor:pointer">📋 置いたもの（休憩中に見る）</summary>
+    <div class="ideaBar"><button class="small" id="ideaCopy" data-nobusy>未をまとめてコピー</button><button class="small" id="ideaAllDone" data-nobusy>未を全部 済にする</button><label style="font-size:13px"><input type="checkbox" id="ideaShowDone"> 済も見る</label><button class="small" id="ideaRe" data-nobusy title="読み直す">🔄</button></div>
+    <div id="ideaList"></div></details>
+</div>
 <div id="tmCfgSheet" class="sheet hidden" style="max-height:85vh;overflow:auto"><div style="display:flex;justify-content:space-between;align-items:baseline"><div class="big">⏱ タイマーの時間</div><button class="ghost" id="tmCfgX" data-nobusy>閉じる</button></div>
   <div class="muted" style="font-size:12px">開いている間はタイマーを止めています。変えた時間は今の問題からすぐ使います。</div><div id="tmCfgSlot"></div></div>
 <div id="luck" class="luck hidden"></div>
@@ -1030,7 +1044,7 @@ body.ls-on{padding-bottom:45vh}
     if (id!=='quiz' && window.tmLeave) tmLeave(); if (id==='home' && window.lsHomeRefresh) setTimeout(function(){ try{ lsHomeRefresh(); }catch(e){} },0);
     if (id!=='quiz' && window.talkStop) talkStop(); else if (window.talkUI) talkUI();
     if (window.wakeSet) wakeSet(id==='quiz');
-    $('ttBtn').classList.toggle('hidden', id==='setup'); $('hoBtn').classList.toggle('hidden', id==='setup'); if (window.studyLeave && id!=='quiz') studyLeave();
+    $('ttBtn').classList.toggle('hidden', id==='setup'); $('hoBtn').classList.toggle('hidden', id==='setup'); $('ideaBtn').classList.toggle('hidden', id==='setup'); if (window.studyLeave && id!=='quiz') studyLeave();
     window.scrollTo(0,0); }
   function toast(t){ var e=$('toast'); e.textContent=t; e.classList.add('show'); clearTimeout(e._t); e._t=setTimeout(function(){ e.classList.remove('show'); },2000); }
   function status(){ var st=$('status');
@@ -4142,7 +4156,7 @@ body.ls-on{padding-bottom:45vh}
     var k=S.pos%8, room=Math.floor(S.pos/8)+1; box.classList.remove('hidden');
     var cap=function(){ var P=window.PALACE; $('palCap').innerHTML=P?'<i style="background:'+P.COLS[k]+'"></i>部屋'+room+'・'+(k+1)+' '+esc(P.NAMES[k])+'（'+P.CNAME[k]+'の敷物）に Q'+(S.pos+1)+' を置く':'🏛 記憶の宮殿を読み込み中…'; };
     cap(); palLoad().then(function(){ cap(); PALACE.redraw(); PALACE.go(k,S.pos+1); }).catch(function(){ PAL.fail=true; box.classList.add('hidden'); toast('この端末では記憶の宮殿（3D）を表示できません'); }); }
-  var APP_VER='3.57';
+  var APP_VER='3.58';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
@@ -4726,6 +4740,73 @@ body.ls-on{padding-bottom:45vh}
   window.gmTown=gmTown; if ($('gmTownH')) $('gmTownH').onclick=function(){ var g=gmGet(); if (!g.pet) gmPick(gmTown); else gmTown(); };
   (function(){ var b=$('gmOn'); if (!b) return; b.checked=gmOn(); b.onchange=function(){ try{ localStorage.setItem('qa_gmOn', this.checked?'1':'0'); }catch(e){} toast(this.checked?'⚔ バトルをオンにしました':'バトルを切りました（記録はいつもどおり）'); try{ if (S.pet) renderPet(S.pet); }catch(e){} try{ homeWorld(); }catch(e){} }; })();
   startApp();
+  // ---------- v3.58 💡あとで（本人の要望 2026-12-17）：勉強中に浮かんだアプリの直し・思いつきを、ひとことだけ置いて勉強に戻る ----------
+  //  サーバー：Apps Script の「あとで.gs」（シート「あとで依頼」）。送る前に端末にも控え（qa_ideaQ）、届かなければ次に開いたとき送り直す。
+  //  手書き：iPad は Apple Pencil で入力欄に直接書ける（スクリブル）。「✏️ 手書きで」は絵で置き、裏で Gemini（hwText）が文字にする。
+  //  勉強の邪魔をしないよう、ボタンに件数は出さない。タイマー周回中は開いている間だけ一時停止し、閉じたら再開する。
+  (function(){
+    var IQ='qa_ideaQ', IL='qa_ideaL', I={hw:false, drew:false, tmP:false, list:null, busy:false};
+    var q=function(){ try{ return JSON.parse(localStorage.getItem(IQ)||'[]'); }catch(e){ return []; } };
+    var qSet=function(a){ try{ localStorage.setItem(IQ, JSON.stringify(a)); }catch(e){} };
+    var dev=function(){ var u=navigator.userAgent||''; return /iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)?'iPad':/Android/.test(u)?'Android':/iPhone/.test(u)?'iPhone':'PC'; };
+    var ctx=function(){ if ($('quiz').classList.contains('hidden')) return null; var c=cur(); if (!c || c.missing) return null;
+      return {id:c.id||'', subj:c.subj||'', ch:c.ch?String(c.ch):'', q:String(c.q||'').replace(/\s+/g,' ').slice(0,40)}; };
+    var cv=$('ideaCv'), g=null, last=null;
+    var cvInit=function(){ var r=cv.getBoundingClientRect(), d=window.devicePixelRatio||1; cv.width=Math.round(r.width*d); cv.height=Math.round(r.height*d);
+      g=cv.getContext('2d'); g.setTransform(d,0,0,d,0,0); g.fillStyle='#fff'; g.fillRect(0,0,r.width,r.height); g.lineCap='round'; g.lineJoin='round'; g.strokeStyle='#111'; g.lineWidth=2.6; I.drew=false; };
+    var pt=function(e){ var r=cv.getBoundingClientRect(); return [e.clientX-r.left, e.clientY-r.top]; };
+    cv.addEventListener('pointerdown',function(e){ e.preventDefault(); try{ cv.setPointerCapture(e.pointerId); }catch(x){} last=pt(e); g.beginPath(); g.arc(last[0],last[1],1.2,0,7); g.fillStyle='#111'; g.fill(); I.drew=true; });
+    cv.addEventListener('pointermove',function(e){ if(!last) return; e.preventDefault(); var p=pt(e); g.beginPath(); g.moveTo(last[0],last[1]); g.lineTo(p[0],p[1]); g.stroke(); last=p; });
+    ['pointerup','pointercancel','pointerleave'].forEach(function(ev){ cv.addEventListener(ev,function(){ last=null; }); });
+    var mode=function(hw){ I.hw=hw; $('ideaHw').classList.toggle('hidden',!hw); $('ideaTxtBox').classList.toggle('hidden',hw); $('ideaClr').classList.toggle('hidden',!hw);
+      $('ideaMode').textContent=hw?'⌨ 文字で':'✏️ 手書きで'; try{ localStorage.setItem('qa_ideaHw', hw?'1':'0'); }catch(e){} if (hw) setTimeout(cvInit,0); };
+    var tmHold=function(on){ try{ if (on){ I.tmP=false; if (TM.phase && TM.phase!=='brk' && !TM.paused){ $('tmPause').click(); I.tmP=true; } }
+      else if (I.tmP){ I.tmP=false; if (TM.paused) $('tmPause').click(); } }catch(e){} };
+    var open=function(){ var c=ctx(); I.ctx=c;
+      $('ideaCtx').textContent=c?('📌 '+[c.id, c.subj, c.ch?(c.ch+'章'):''].filter(Boolean).join('　')+' を解いていたとき（自動で添えます）'):'';
+      $('ideaIn').value=''; $('ideaSheet').classList.remove('hidden'); tmHold(true);
+      var hw=false; try{ hw=localStorage.getItem('qa_ideaHw')==='1'; }catch(e){} mode(hw);
+      if (!hw && dev()!=='iPad') setTimeout(function(){ try{ $('ideaIn').focus(); }catch(e){} },60);   // iPad はペンで書くのでキーボードを出さない
+      $('ideaListD').open=false; flush(); };
+    var close=function(){ $('ideaSheet').classList.add('hidden'); try{ $('ideaIn').blur(); }catch(e){} tmHold(false); };
+    // 送る（端末の控え→サーバー）。手書きは先に文字にする。失敗したものは控えに残る
+    var flush=function(){ if (I.busy) return Promise.resolve(); var a=q(); if (!a.length) return Promise.resolve(); I.busy=true; var x=a[0];
+      var p=(x.img && !x.t)?api('hwText', x.img, 'ink').then(function(r){ var t=String(r&&r.text||'').trim(); x.t=(!t||/手書きなし/.test(t))?'〔手書き：文字にできませんでした〕':'✏️'+t.replace(/\s*\n+\s*/g,' / '); }):Promise.resolve();
+      return p.then(function(){ return api('addIdea', {t:x.t, id:x.id, subj:x.subj, ch:x.ch, q:x.q, dev:x.dev, uid:x.uid}); })
+        .then(function(l){ qSet(q().filter(function(y){ return y.uid!==x.uid; })); I.list=l; try{ localStorage.setItem(IL, JSON.stringify(l)); }catch(e){} I.busy=false; listUI(); return flush(); })
+        .catch(function(e){ I.busy=false; if (x.img && x.t){ var b=q(); b.forEach(function(y){ if (y.uid===x.uid){ y.t=x.t; delete y.img; } }); qSet(b); } listUI(); });   // 文字になった分は絵を捨てて控えを軽く
+    };
+    var put=function(){ var t=$('ideaIn').value.trim(), c=I.ctx||{}, x={uid:Date.now().toString(36)+Math.random().toString(36).slice(2,7), id:c.id||'', subj:c.subj||'', ch:c.ch||'', q:c.q||'', dev:dev()};
+      if (I.hw){ if (!I.drew){ toast('まだ何も書いていません'); return; } var r=cv.getBoundingClientRect(), k=Math.min(1,1000/cv.width), o=document.createElement('canvas'); o.width=Math.round(cv.width*k); o.height=Math.round(cv.height*k);
+        o.getContext('2d').drawImage(cv,0,0,o.width,o.height); x.img=o.toDataURL('image/jpeg',0.8); x.t=''; }
+      else { if (!t){ toast('ひとこと書いてから置いてください'); return; } x.t=t; }
+      var a=q(); a.push(x); qSet(a); close(); toast('💡 置きました。勉強に戻りましょう'); flush(); };
+    var fmt=function(x){ return x.t+(x.id?'（'+[x.id, x.subj, x.ch?x.ch+'章':''].filter(Boolean).join('・')+'）':''); };
+    var listUI=function(){ var l=I.list; if (!l){ try{ l=JSON.parse(localStorage.getItem(IL)||'null'); }catch(e){} } l=l||[];
+      var wait=q(), showDone=$('ideaShowDone').checked, un=l.filter(function(x){ return x.st==='未'; });
+      $('ideaSum').textContent='📋 置いたもの　未 '+un.length+'件'+(wait.length?'（送信待ち '+wait.length+'件）':'')+'（休憩中に見る）';
+      var h=wait.map(function(x){ return '<div class="ideaRow"><span class="muted">⏳ 送信待ち</span> '+esc(x.t||'✏️ 手書き（文字にする前）')+'</div>'; }).join('');
+      h+=l.filter(function(x){ return showDone || x.st==='未'; }).map(function(x){ var i=l.indexOf(x);
+        return '<div class="ideaRow'+(x.st==='済'?' done':'')+'"><div>'+esc(x.t)+'</div><div class="muted" style="font-size:12px">'+esc(x.at.slice(5))+(x.id?'　'+esc([x.id,x.subj,x.ch?x.ch+'章':''].filter(Boolean).join('・')):'')+(x.dev?'　'+esc(x.dev):'')+'</div>'+
+          '<div class="ideaBar">'+(x.st==='未'?'<button class="small" data-ii="'+i+'" data-st="済">✓ 済</button>':'<button class="small" data-ii="'+i+'" data-st="未">未に戻す</button>')+'<button class="small" data-ii="'+i+'" data-st="取消">消す</button></div></div>'; }).join('');
+      $('ideaList').innerHTML=h||'<div class="muted">まだありません</div>'; };
+    var reload=function(){ return api('ideaAll').then(function(l){ I.list=l||[]; try{ localStorage.setItem(IL, JSON.stringify(I.list)); }catch(e){} listUI(); }).catch(function(e){ toast('一覧を読めませんでした：'+errMsg(e)); }); };
+    $('ideaBtn').onclick=function(){ if ($('ideaSheet').classList.contains('hidden')) open(); else close(); };
+    $('ideaX').onclick=close; $('ideaGo').onclick=put; $('ideaMode').onclick=function(){ mode(!I.hw); }; $('ideaClr').onclick=cvInit;
+    $('ideaListD').addEventListener('toggle',function(){ if (this.open){ listUI(); reload(); } });
+    $('ideaShowDone').onchange=listUI; $('ideaRe').onclick=function(){ flush().then(reload); };
+    $('ideaList').addEventListener('click',function(e){ var b=e.target.closest('[data-ii]'); if(!b||!I.list) return; var x=I.list[+b.getAttribute('data-ii')], st=b.getAttribute('data-st'); if(!x) return;
+      api('setIdea', x.row, x.t, st).then(function(l){ I.list=l; try{ localStorage.setItem(IL, JSON.stringify(l)); }catch(e){} listUI(); toast(st==='済'?'済にしました':st==='取消'?'消しました':'未に戻しました'); }).catch(function(e){ toast(errMsg(e)); reload(); }); });
+    $('ideaCopy').onclick=function(){ var l=(I.list||[]).filter(function(x){ return x.st==='未'; }); if (!l.length){ toast('未のものはありません'); return; }
+      var t='【QAアプリ：勉強中にメモした依頼 '+l.length+'件】\n'+l.slice().reverse().map(function(x,i){ return (i+1)+'. '+fmt(x); }).join('\n');
+      var done=function(){ toast(l.length+'件コピーしました（Claude に貼って依頼）'); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done,function(){ prompt('コピーしてください',t); }); else prompt('コピーしてください',t); };
+    $('ideaAllDone').onclick=function(){ var l=(I.list||[]).filter(function(x){ return x.st==='未'; }); if (!l.length) return;
+      if (!confirm('未の '+l.length+'件を「済」にします（依頼し終えたとき用）')) return;
+      l.reduce(function(p,x){ return p.then(function(){ return api('setIdea', x.row, x.t, '済'); }); }, Promise.resolve()).then(function(r){ I.list=r; try{ localStorage.setItem(IL, JSON.stringify(r)); }catch(e){} listUI(); toast('済にしました'); }).catch(function(e){ toast(errMsg(e)); reload(); }); };
+    setTimeout(function(){ if (q().length) flush(); }, 8000);   // 前回届かなかった分を、起動後に送り直す
+  })();
+
 })();
 </script>
 </body>
