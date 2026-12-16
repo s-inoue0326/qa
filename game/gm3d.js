@@ -26,10 +26,10 @@
   function pet(el, url, opt){ opt=opt||{}; var st=base(el,{fov:30}); if (!st) return Promise.reject('webgl');
     st.cam.position.set(0,1.1,4.2); st.cam.lookAt(0,0.8,0);
     return loadGlb(url).then(function(m){ var g=fit(m, 1.7); g.rotation.y=(window.GM3D.ROT||0)+(opt.face||0); st.sc.add(g);
-      var act=null, t0=0, baseRy=g.rotation.y;
+      var act=null, t0=0, baseRy=g.rotation.y, dir=opt.dir||1;   // dir=-1 は左向き（敵）
       st.tick=function(dt, t){ var k=act?(t-t0):0;
-        if (act==='attack'){ var p=Math.min(1,k/0.7); g.position.x=Math.sin(p*Math.PI)*0.9; g.rotation.y=baseRy+p*Math.PI*2; g.position.y=Math.sin(p*Math.PI)*0.25; if (p>=1) act=null; }
-        else if (act==='hit'){ var q=Math.min(1,k/0.5); g.position.x=-Math.sin(q*Math.PI)*0.35; g.rotation.z=Math.sin(q*Math.PI*4)*0.15*(1-q); if (q>=1){ act=null; g.rotation.z=0; } }
+        if (act==='attack'){ var p=Math.min(1,k/0.7); g.position.x=dir*Math.sin(p*Math.PI)*0.9; g.rotation.y=baseRy+dir*p*Math.PI*2; g.position.y=Math.sin(p*Math.PI)*0.25; if (p>=1) act=null; }
+        else if (act==='hit'){ var q=Math.min(1,k/0.5); g.position.x=-dir*Math.sin(q*Math.PI)*0.35; g.rotation.z=Math.sin(q*Math.PI*4)*0.15*(1-q); if (q>=1){ act=null; g.rotation.z=0; } }
         else if (act==='joy'){ var j=Math.min(1,k/1.0); g.position.y=Math.abs(Math.sin(j*Math.PI*3))*0.35; g.rotation.y=baseRy+Math.sin(j*Math.PI*2)*0.6; if (j>=1) act=null; }
         else { g.position.set(0, Math.sin(t*2)*0.05, 0); g.rotation.y=baseRy+Math.sin(t*0.7)*0.35; g.rotation.z=0; } };
       st.play=function(a){ act=a; t0=performance.now()/1000; };
