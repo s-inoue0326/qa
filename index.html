@@ -1137,6 +1137,12 @@ body.ls-on{padding-bottom:45vh}
   function homeTmOk(){ var sv=tmLoad(), n=homeTmN(sv); if (!n || !TM.on) return true;   // タイマー周回の続きは端末に1つだけ：ほかをタイマーで始めると消える
     return confirm('タイマー周回の続き（'+(sv.label||'')+'・あと'+n+'問）は、ほかの学習をタイマーで始めると消えます。始めますか？'); }
   //   最後に初回を解いていた章。その章が終わっていたら、同じ科目の次の章（未回答がある章）
+  // v3.56：iPad を横に向けたとき、縦で拡大していた倍率が残って左側が画面の外に出ることがある（本人の写真 2026-12-17）。
+  //   向きが変わったら、いったん拡大を1倍に戻して左上に合わせる（そのあとのピンチ拡大はいつもどおりできる）。
+  (function(){ var mv=document.querySelector('meta[name=viewport]'); if (!mv) return; var base=mv.getAttribute('content');
+    function fix(){ mv.setAttribute('content', base+', maximum-scale=1'); setTimeout(function(){ mv.setAttribute('content', base); try{ window.scrollTo(0, window.scrollY); }catch(e){} }, 400); }
+    window.addEventListener('orientationchange', fix);
+    try{ var mq=window.matchMedia('(orientation: landscape)'); if (mq.addEventListener) mq.addEventListener('change', fix); }catch(e){} })();
   window.homeActDbg=function(f){ f(S); homeAct(); };   // テスト用
   function homeLastFirst(){ var x=null; try{ x=JSON.parse(localStorage.getItem('qa_lastFirst')||'null'); }catch(e){} if (!x) return null;
     var c=((S.home&&S.home.counts.first)||{})[x.subj]||{}; if (c[x.ch]>0) return {subj:x.subj, ch:x.ch, n:c[x.ch]};
@@ -4093,7 +4099,7 @@ body.ls-on{padding-bottom:45vh}
     var k=S.pos%8, room=Math.floor(S.pos/8)+1; box.classList.remove('hidden');
     var cap=function(){ var P=window.PALACE; $('palCap').innerHTML=P?'<i style="background:'+P.COLS[k]+'"></i>部屋'+room+'・'+(k+1)+' '+esc(P.NAMES[k])+'（'+P.CNAME[k]+'の敷物）に Q'+(S.pos+1)+' を置く':'🏛 記憶の宮殿を読み込み中…'; };
     cap(); palLoad().then(function(){ cap(); PALACE.redraw(); PALACE.go(k,S.pos+1); }).catch(function(){ PAL.fail=true; box.classList.add('hidden'); toast('この端末では記憶の宮殿（3D）を表示できません'); }); }
-  var APP_VER='3.55';
+  var APP_VER='3.56';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
