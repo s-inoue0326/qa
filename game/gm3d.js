@@ -3,7 +3,8 @@
 (function(){
   var L=window.GM_THREE; if (!L) return; var T=L.THREE;
   var cache={};   // GLB は1回だけ読む
-  function loadGlb(url){ if (!cache[url]) cache[url]=new Promise(function(ok,ng){ new L.GLTFLoader().load(url, function(g){ ok(g.scene); }, undefined, ng); }); return cache[url].then(function(s){ return s.clone(true); }); }
+  function loadGlb(url){ if (!cache[url]) cache[url]=new Promise(function(ok,ng){ new L.GLTFLoader().load(url, function(g){ ok(g.scene); }, undefined, ng); }).catch(function(e){ delete cache[url]; throw e; });   // 失敗は覚えない（次に読み直せる）
+    return cache[url].then(function(s){ return s.clone(true); }); }
   function matFix(o){ o.traverse(function(n){ if (n.isMesh && n.material){ [].concat(n.material).forEach(function(m){ if ('metalness' in m){ m.metalness=0; m.roughness=0.75; } m.needsUpdate=true; }); } }); return o; }
   function fit(obj, h){ matFix(obj); var b=new T.Box3().setFromObject(obj), s=b.getSize(new T.Vector3()), c=b.getCenter(new T.Vector3()), k=h/(s.y||1);
     obj.scale.multiplyScalar(k); obj.position.set(-c.x*k, -b.min.y*k, -c.z*k); var p=new T.Group(); p.add(obj); return p; }
@@ -25,7 +26,7 @@
   // ---- バトル欄のキャラ：その場でふわふわ、○で前へ突進＋1回転、×でのけぞる、撃破で跳ねる ----
   function pet(el, url, opt){ opt=opt||{}; var st=base(el,{fov:30}); if (!st) return Promise.reject('webgl');
     st.cam.position.set(0,1.1,4.2); st.cam.lookAt(0,0.8,0);
-    return loadGlb(url).then(function(m){ var g=fit(m, 1.7); g.rotation.y=(window.GM3D.ROT||0)+(opt.face||0); st.sc.add(g);
+    return loadGlb(url).catch(function(e){ st.dispose(); throw e; }).then(function(m){ var g=fit(m, 1.7); g.rotation.y=(window.GM3D.ROT||0)+(opt.face||0); st.sc.add(g);
       var act=null, t0=0, baseRy=g.rotation.y, dir=opt.dir||1;   // dir=-1 は左向き（敵）
       st.tick=function(dt, t){ var k=act?(t-t0):0;
         if (act==='attack'){ var p=Math.min(1,k/0.7); g.position.x=dir*Math.sin(p*Math.PI)*0.9; g.rotation.y=baseRy+dir*p*Math.PI*2; g.position.y=Math.sin(p*Math.PI)*0.25; if (p>=1) act=null; }
@@ -61,7 +62,7 @@
   //   装備は取り付け点（attach_hand_R / attach_hand_L / attach_head / attach_body）の子に置くだけ（決まりは game/hero/SPEC.md）
   function hero(el, url, opt){ opt=opt||{}; var st=base(el,{fov:30}); if (!st) return Promise.reject('webgl');
     st.cam.position.set(0,1.0,4.6); st.cam.lookAt(0,0.8,0);
-    return new Promise(function(ok,ng){ new L.GLTFLoader().load(url, ok, undefined, ng); }).then(function(gl){
+    return new Promise(function(ok,ng){ new L.GLTFLoader().load(url, ok, undefined, ng); }).catch(function(e){ st.dispose(); throw e; }).then(function(gl){
       var m=gl.scene; matFix(m); var g=fit(m, 1.6); g.rotation.y=(opt.face||0); st.sc.add(g);
       var mx=new T.AnimationMixer(m), acts={}; (gl.animations||[]).forEach(function(c){ acts[c.name]=mx.clipAction(c); });
       var cur=null; function go(n, once){ var a=acts[n]; if (!a) return false; a.reset(); a.setLoop(once?T.LoopOnce:T.LoopRepeat, once?1:Infinity); a.clampWhenFinished=!!once; if (cur && cur!==a) a.crossFadeFrom(cur, 0.12, false); a.play(); cur=a; return true; }

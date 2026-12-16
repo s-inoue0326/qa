@@ -659,7 +659,7 @@ body.ls-on{padding-bottom:45vh}
       <label class="f">問題数</label>
       <div class="seg" id="limitSeg"><button data-v="0" class="on">すべて</button><button data-v="10">10</button><button data-v="20">20</button><button data-v="40">40</button></div>
       <label class="tmopt"><input type="checkbox" id="tmOn"><span>⏱ タイマー周回<small>1問ずつ時間を決めて解きます。赤の画面で問題を読んで答えを考え、青の画面で答えを読んで理解したら、○△×を押します。×と△の問題は次の周にもう一度出て、×は1問にかける時間が増えます（2分→4分→8分）。50分ごとに10分休憩。時間は下の⚙で変えられます。</small></span></label>
-      <label class="tmopt"><input type="checkbox" id="gmOn"><span>⚔ バトル（仲間を育てる）<small>ブロックの仲間（フェニックス／ユニコーン）が○1pt・△0.3ptで育ち、3段階に進化。答えるたびにモンスターと戦い、倒すとなかまに。時間をあけて思い出すほど攻撃が強い（初めて○25・1日あけて○50・7日あけて○80）。×は敵として復活、3体倒すと原文形式のボス。ポイントで自分の建物のブロックが積み上がり、3Dプリント用データも保存できます。😪で眠気をえらぶと、焚き火（歩いて思い出す）・コーヒー仮眠・撤退をすすめます。シートの記録には影響しません。</small></span></label>
+      <label class="tmopt"><input type="checkbox" id="gmOn"><span>⚔ バトル（仲間を育てる）<small>ブロックの仲間（フェニックス／ユニコーン）が○1pt・△0.3ptで育ち、3段階に進化。答えるたびに主人公と仲間でモンスターと戦い、倒すとお金かブロック（ブロック20個で新しい仲間）。時間をあけて思い出すほど攻撃が強い（初めて○25・1日あけて○50・7日あけて○80）。×は敵として復活、8体倒すと原文形式のボス。ポイントで自分の建物のブロックが積み上がり、3Dプリント用データも保存できます。😪で眠気をえらぶと、焚き火（歩いて思い出す）・コーヒー仮眠・撤退をすすめます。シートの記録には影響しません。</small></span></label>
       <div style="margin:-4px 0 8px 30px"><button class="small" id="gmTownH" data-nobusy style="width:auto">🏗 なかまと自分の建物を見る</button> <button class="small" id="gmMapH" data-nobusy style="width:auto">🗺 冒険の地図</button> <button class="small" id="gmRwH" data-nobusy style="width:auto">🎁 ごほうび</button></div>
       <label class="tmopt"><input type="checkbox" id="zrOn"><span>🔁 ずらし繰り返し<small>4肢の窓を1つずつずらして 1-2-3-4 → 2-3-4-5 → 3-4-5-6 … と解きます（各肢4回）。1回目はいつもどおり記録、2回目以降は練習（記録しない）。下のボタンで並びを変えられます。前の回より速く解けたかも出ます。</small></span></label>
       <div class="seg hidden" id="zrUnitSeg"><button data-v="no4">問No4つ（見開き）</button><button data-v="opt4">4肢ずつ</button><button data-v="slide4">4肢の窓を1つずつ</button><button data-v="slide2">2肢の窓を1つずつ</button><button data-v="opt8">8肢ずつ</button><button data-v="no1">問No1つ（4肢）</button></div>
@@ -3819,7 +3819,7 @@ body.ls-on{padding-bottom:45vh}
   $('f3Btn').onclick=function(){ var c=cur(); if (!c) return; var b=$('f3Btn'); b.textContent='3Dを読み込み中…';
     f3Load().then(function(F){ b.textContent='🧊 3Dで見る'; if (!F.open(c.id,{reveal:S.view==='past' || !$('ansBox').classList.contains('hidden')})) toast('この端末では3Dを表示できません'); })
       .catch(function(){ b.textContent='🧊 3Dで見る'; toast('3Dを読み込めませんでした'); }); };
-  var APP_VER='3.39';
+  var APP_VER='3.40';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
@@ -4110,26 +4110,27 @@ body.ls-on{padding-bottom:45vh}
     function one(f){ return new Promise(function(ok,ng){ var sc=document.createElement('script'); sc.src=gmBase()+f+'?v='+APP_VER; sc.onload=ok; sc.onerror=ng; document.head.appendChild(sc); }); }
     GM3.p=one('gm3d_lib.js').then(function(){ return one('gm3d.js'); }).then(function(){ if (!window.GM3D) throw 'nolib'; return window.GM3D; }).catch(function(e){ GM3.p=null; throw e; });
     return GM3.p; }
+  var GM3BAD={};   // 読めなかった3D（この起動中は絵のまま。毎問読み直さない）
   function gm3Glb(g, st){ var id=gmCurId(g), f;
     if (gmIsPet(id)) f=GM_GLB[gmPetKind(g)+'_'+(st||gmStage(g.pts))];
     else { var m=(g.mons||{})[id]||{lv:1}; f=GM_GLB[id+'_'+(st||gmMonStage(id, m.lv))]; }
     return f?gmBase()+f:null; }
   // 敵：3Dモデルがあれば絵の代わりに出す（ボスは絵のまま＝王冠・オーラを残す）
-  function gm3Mon(){ var g=gmGet(), e=g.enemy, img=$('gmMonI'), f=(gm3On() && e && !e.boss && /^[a-z]\d+$/.test(e.mon||''))?GM_GLB[e.mon+'_1']:null, url=f?gmBase()+f:null; if (!img) return;
+  function gm3Mon(){ var g=gmGet(), e=g.enemy, img=$('gmMonI'), f=(gm3On() && e && !e.boss && /^[a-z]\d+$/.test(e.mon||''))?GM_GLB[e.mon+'_1']:null, url=f?gmBase()+f:null; if (url && GM3BAD[url]) url=null; if (!img) return;
     if (!url){ if (GM3E.st){ GM3E.st.dispose(); GM3E.st=null; GM3E.key=''; } return; }
     if (!GM3E.el){ GM3E.el=document.createElement('div'); GM3E.el.className='gm3pet gm3mon'; }
     GM3E.el.style.cssText=img.style.cssText; img.classList.add('gm3hide'); img.parentNode.insertBefore(GM3E.el, img);
     if (GM3E.key===url) return; GM3E.key=url; if (GM3E.st){ GM3E.st.dispose(); GM3E.st=null; }
     gm3Seq().then(function(M){ return M.pet(GM3E.el, url, {face:-0.5, dir:-1}); }).then(function(st){ if (GM3E.key!==url){ st.dispose(); return; } GM3E.st=st; })
-      .catch(function(){ GM3E.key=''; if (GM3E.el) GM3E.el.remove(); var i=$('gmMonI'); if (i) i.classList.remove('gm3hide'); }); }
+      .catch(function(){ GM3BAD[url]=1; GM3E.key=''; if (GM3E.el) GM3E.el.remove(); var i=$('gmMonI'); if (i) i.classList.remove('gm3hide'); }); }
   function gm3MPlay(a){ try{ if (GM3E.st && GM3E.st.play && GM3E.el && GM3E.el.isConnected) GM3E.st.play(a); }catch(e){} }
-  function gm3Pet(){ var g=gmGet(), url=gm3On()?gm3Glb(g):null, img=$('gmPetI'); if (!img) return;
+  function gm3Pet(){ var g=gmGet(), url=gm3On()?gm3Glb(g):null, img=$('gmPetI'); if (url && GM3BAD[url]) url=null; if (!img) return;
     if (!url){ if (GM3.st){ GM3.st.dispose(); GM3.st=null; GM3.key=''; } return; }
     if (!GM3.el){ GM3.el=document.createElement('div'); GM3.el.className='gm3pet'; }
     img.style.display='none'; img.parentNode.insertBefore(GM3.el, img);
     if (GM3.key===url) return; GM3.key=url; if (GM3.st){ GM3.st.dispose(); GM3.st=null; }
     gm3Seq().then(function(M){ return M.pet(GM3.el, url, {face:0.35}); }).then(function(st){ if (GM3.key!==url){ st.dispose(); return; } GM3.st=st; })
-      .catch(function(){ GM3.key=''; if (GM3.el) GM3.el.remove(); var i=$('gmPetI'); if (i) i.style.display=''; }); }
+      .catch(function(){ GM3BAD[url]=1; GM3.key=''; if (GM3.el) GM3.el.remove(); var i=$('gmPetI'); if (i) i.style.display=''; }); }
   // v3.37 主人公の3D：hero.glb に、今の武器・防具の glb を取り付け点の子として付ける（決まりは game/hero/SPEC.md）
   var GM3H={st:null, el:null, key:'', eq:''};
   function gmEqNode(id){ return /^w/.test(id)?'attach_hand_R':id==='a3'?'attach_head':id==='a4'?'attach_hand_L':'attach_body'; }
@@ -4228,14 +4229,14 @@ body.ls-on{padding-bottom:45vh}
     [].forEach.call(document.querySelectorAll('#gmSheet [data-pet]'), function(b){ b.onclick=function(){ var g=gmGet(); g.pet=b.dataset.pet; g.cur=g.pet; gmPut(g); gmClose(); gmUI(); try{ if (S.pet) renderPet(S.pet); }catch(e){} if (after) after(); }; }); }
   function gmHelp(){ gmSheet('<div class="h2">⚔ バトルのルール</div>'+
     '<div class="gmhelp">・<b>育てる仲間</b>：○で1pt、△で0.3pt。'+GM_EVO[1]+'ptと'+GM_EVO[2]+'ptで進化。2ptごとに「自分の建物」のブロックが1つ積み上がります（🏗）。左の縦のゲージ（EXP）が進化までの経験値です。<br>'+
-    '・<b>仲間のHP</b>：×で敵の反撃を受けて減ります（ふつう'+GM_PHIT[0]+'、ボス'+GM_PHIT[1]+'）。0になると倒れますが、すぐに復活して全回復します（失うものはありません）。<br>'+
+    '・<b>仲間のHP</b>：×で敵の反撃を受けて減ります（ふつう'+GM_PHIT[0]+'、ボス'+GM_PHIT[1]+'）。0になると休憩（回復アイテムがあれば自動で使って回復）。休憩中は主人公が一人で戦い、10問答えると戻ります（失うものはありません）。<br>'+
     '・<b>攻撃</b>：時間をあけて思い出すほど強い。初めて○＝25、1日以上あけて○＝50、7日以上あけて○＝80、△＝10、×＝0（敵の反撃）。<br>'+
     '・同じ問題を同じ日に2回目以降解くと、攻撃もポイントも3割（連打では育ちません）。<br>'+
     '・×と△の問題は「復活待ち」。あとで○にすると倒せる（25）。×をつけても損はしないので、<b>採点は正直に</b>。<br>'+
     '・🎒 <b>主人公と仲間</b>：○△で答えるたびに主人公と仲間が交互に攻撃、×の反撃も交互に受ける（HPは2人分）。仲間はHP0で休憩（回復薬があれば自動で回復）、休憩中は主人公が一人で戦い、10問答えると仲間が戻る。主人公は0でもすぐ復活。敵を倒すとお金かブロック。お金'+GM_CHEST+'Gで宝箱（武器・防具・回復）、ブロック'+GM_NEWMON+'個で新しい仲間。仲間はLvで1〜2回進化。<br>'+
     '・🎁 <b>ごほうび</b>：1問答えるごとに1コイン。自分で決めたごほうびと交換して券にする（お金は動きません）。<br>'+
     '・🗺 <b>冒険</b>：その地方（科目）の問題を4問答えるごとに霧が晴れて場所を発見（かけらが手に入る）→ 次の4問で復興。かけら4つで隠しエリア、復興した数で拠点の城塞が育つ。○×は関係なし。<br>'+
-    '・敵は<b>雑魚（HP25）・小（50）・中（75）・大（100）</b>。雑魚は○1問、大きい敵は3〜4問で倒れる。<b>倒すまで同じ敵と戦い、倒したら歩いて次の敵へ</b>。倒すと<b>なかま</b>に（図鑑 '+GM_EN.length+'体）。'+GM_SEQ.length+'体倒すとボス（HP120）、3回目ごとに大ボス（HP225）。<b>ボス戦は原文形式</b>（原文がある問題だけ）でダメージ1.5倍。<br>'+
+    '・敵は<b>雑魚（HP25）・小（50）・中（75）・大（100）</b>。雑魚は○1問、大きい敵は3〜4問で倒れる。<b>倒すまで同じ敵と戦い、倒したら歩いて次の敵へ</b>。倒した敵は<b>図鑑</b>にのります（'+GM_EN.length+'体）。新しい仲間はブロックを集めて作ります。'+GM_SEQ.length+'体倒すとボス（HP120）、3回目ごとに大ボス（HP225）。<b>ボス戦は原文形式</b>（原文がある問題だけ）でダメージ1.5倍。<br>'+
     '・😪眠気、🔥焚き火（歩いて思い出す2分）、🏗なかまと建物（3Dプリント用データ）。<br>'+
     '・ゲームは端末の中だけ。シートの記録・次回の予定日には一切影響しません。ホームの「⚔ バトル」で切れます。</div>'+
     '<label class="f"><input type="checkbox" id="gmSnd" '+(gmSndOn()?'checked':'')+'> 効果音を鳴らす（答えたあと・敵に出会ったときだけ）</label>'+
