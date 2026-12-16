@@ -1,0 +1,211 @@
+[
+{
+"id": "g1",
+"name": "ハッパッパ",
+"base": "grass",
+"tier": "z",
+"hue": 0
+},
+{
+"id": "w1",
+"name": "ジャブジャブン",
+"base": "water",
+"tier": "z",
+"hue": 0
+},
+{
+"id": "h1",
+"name": "フワフワン",
+"base": "ghost",
+"tier": "z",
+"hue": 0
+},
+{
+"id": "m1",
+"name": "ガッチン",
+"base": "metal",
+"tier": "z",
+"hue": 0
+},
+{
+"id": "i1",
+"name": "カチコチン",
+"base": "ice",
+"tier": "z",
+"hue": 0
+},
+{
+"id": "g2",
+"name": "モリモリッパ",
+"base": "grass",
+"tier": "s",
+"hue": -35,
+"sat": 1.2
+},
+{
+"id": "w2",
+"name": "ミズタマン",
+"base": "water",
+"tier": "s",
+"hue": 70
+},
+{
+"id": "h2",
+"name": "モヤモヤン",
+"base": "ghost",
+"tier": "s",
+"hue": 90,
+"sat": 1.3
+},
+{
+"id": "m2",
+"name": "ボルトン",
+"base": "metal",
+"tier": "s",
+"hue": 0,
+"sat": 1,
+"tint": "#e8b838"
+},
+{
+"id": "i2",
+"name": "ツララン",
+"base": "ice",
+"tier": "s",
+"hue": 120
+},
+{
+"id": "g3",
+"name": "ツタグルン",
+"base": "grass",
+"tier": "m",
+"hue": -80,
+"sat": 1.2
+},
+{
+"id": "w3",
+"name": "ウズマキン",
+"base": "water",
+"tier": "m",
+"hue": 150
+},
+{
+"id": "h3",
+"name": "ユラユラン",
+"base": "ghost",
+"tier": "m",
+"hue": -120,
+"sat": 1.3
+},
+{
+"id": "m3",
+"name": "テッコツン",
+"base": "metal",
+"tier": "m",
+"hue": 0,
+"sat": 1,
+"tint": "#d0703c"
+},
+{
+"id": "i3",
+"name": "フブキン",
+"base": "ice",
+"tier": "m",
+"hue": -150
+},
+{
+"id": "g4",
+"name": "ジュモク大王",
+"base": "grass",
+"tier": "l",
+"hue": 160,
+"sat": 1.1
+},
+{
+"id": "w4",
+"name": "オオナミザブーン",
+"base": "water",
+"tier": "l",
+"hue": -90,
+"sat": 1.2
+},
+{
+"id": "h4",
+"name": "オボロ大将",
+"base": "ghost",
+"tier": "l",
+"hue": 200,
+"sat": 1.4
+},
+{
+"id": "m4",
+"name": "テッコツゴーレム",
+"base": "metal",
+"tier": "l",
+"hue": 0,
+"sat": 1,
+"tint": "#7a3030"
+},
+{
+"id": "i4",
+"name": "グレイシャ",
+"base": "ice",
+"tier": "l",
+"hue": 60,
+"sat": 1.2
+},
+{
+"id": "b1",
+"name": "区画王ゾーニング",
+"base": "grass",
+"tier": "B",
+"hue": 120,
+"sat": 1.3,
+"area": "town"
+},
+{
+"id": "b2",
+"name": "雷鳴のデンキング",
+"base": "water",
+"tier": "B",
+"hue": 200,
+"sat": 1.4,
+"area": "tower"
+},
+{
+"id": "b3",
+"name": "条文の亡霊ジョウブン",
+"base": "ghost",
+"tier": "B",
+"hue": 30,
+"sat": 1.5,
+"area": "maze"
+},
+{
+"id": "b4",
+"name": "鉄骨魔人テッコツマジン",
+"base": "metal",
+"tier": "B",
+"hue": 0,
+"sat": 1,
+"area": "fort",
+"tint": "#3c9a70"
+},
+{
+"id": "b5",
+"name": "寒中コンクリン",
+"base": "ice",
+"tier": "B",
+"hue": 260,
+"sat": 1.3,
+"area": "work"
+},
+{
+"id": "x1",
+"name": "混沌の解体王カイタイオー",
+"base": "metal",
+"tier": "X",
+"hue": 0,
+"sat": 1,
+"tint": "#5a2a7a"
+}
+]
