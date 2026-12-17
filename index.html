@@ -1054,6 +1054,7 @@ body.ls-on{padding-bottom:45vh}
   var API_RETRY=['getHome','getCards','getCardsByRefs','sessionPos','getProgress','getMissed','getHandoff','saveMemo','getImages','getCollection','resumeSession','addStudy','pracCount','startSession'];
   // v2.37：1回目は20秒で見切ってすぐ送り直す（iPadで送信がサーバーに届かず止まることがある。届いていれば普段は10秒以内に返る）
   var API_WAIT1=20000;
+  var API_IDEM=['getHome','getCards','getCardsByRefs','sessionPos','getProgress','getMissed','getHandoff','getImages','getCollection','resumeSession'];   // v3.81：何度実行しても同じ結果になる操作
   function apiTO(p,ms){ return new Promise(function(res,rej){ var t=setTimeout(function(){ var e=new Error(TO_MSG); e.timeout=true; rej(e); },ms||API_WAIT);
     p.then(function(r){ clearTimeout(t); res(r); },function(e){ clearTimeout(t); rej(e); }); }); }
   function apiCall(fn,a,ms,rid){ ms=ms||API_WAIT;
@@ -1072,7 +1073,8 @@ body.ls-on{padding-bottom:45vh}
     var b=(S.clickBtn && Date.now()-S.clickAt<400)?S.clickBtn:null, mine=b?busyOn(b):false; if (b) S.clickBtn=null;
     // v2.38：マイク対応版は受付番号（rid）を付けて、返事が来なければ同じ番号で最大4回まで送り直す（サーバーは同じ番号を二重に実行しない）
     if (!IN_GAS){ var rid=Date.now().toString(36)+Math.random().toString(36).slice(2,10), waits=[15000,20000,25000,30000];
-      var tryN=function(k){ return apiCall(fn,a,waits[k],rid).catch(function(e){ var again=e && (e.timeout||e.net||/BUSY_RETRY/.test(String(e.message||''))); if (again && k+1<waits.length) return tryN(k+1); throw e; }); };
+      var tryN=function(k){ return apiCall(fn,a,waits[k],rid).catch(function(e){ var busy=/BUSY_RETRY/.test(String(e&&e.message||'')), again=e && (e.timeout||e.net||busy); if (busy && API_IDEM.indexOf(fn)>=0) rid=Date.now().toString(36)+Math.random().toString(36).slice(2,10);   // v3.81：読むだけの操作は、前の分がサーバーで固まっていても新しい番号で読み直す（12-17 15:51 に「続き」の読み込みが固まり BUSY_RETRY が続いた）
+        if (again && k+1<waits.length) return tryN(k+1); throw e; }); };
       return tryN(0).then(function(r){ if(mine) busyOff(b); return r; },function(e){ if(mine) busyOff(b); throw e; }); }
     var retry=API_RETRY.indexOf(fn)>=0;
     return apiCall(fn,a,retry?API_WAIT1:API_WAIT).catch(function(e){ if (retry && e && (e.timeout||e.net)) return apiCall(fn,a); throw e; })
@@ -4304,7 +4306,7 @@ body.ls-on{padding-bottom:45vh}
     var k=S.pos%8, room=Math.floor(S.pos/8)+1; box.classList.remove('hidden');
     var cap=function(){ var P=window.PALACE; $('palCap').innerHTML=P?'<i style="background:'+P.COLS[k]+'"></i>部屋'+room+'・'+(k+1)+' '+esc(P.NAMES[k])+'（'+P.CNAME[k]+'の敷物）に Q'+(S.pos+1)+' を置く':'🏛 記憶の宮殿を読み込み中…'; };
     cap(); palLoad().then(function(){ cap(); PALACE.redraw(); PALACE.go(k,S.pos+1); }).catch(function(){ PAL.fail=true; box.classList.add('hidden'); toast('この端末では記憶の宮殿（3D）を表示できません'); }); }
-  var APP_VER='3.80';
+  var APP_VER='3.81';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
