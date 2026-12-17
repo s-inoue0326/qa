@@ -557,7 +557,8 @@ body.ls-on{padding-bottom:45vh}
 .gmbar.shake{animation:gmshake .28s}
 @keyframes gmshake{0%,100%{transform:none}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 .gmsheet{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px}
-.gmsheet .gmin{background:var(--card);color:var(--ink);border-radius:16px;padding:16px;max-width:560px;width:100%;max-height:90vh;overflow:auto}
+.gmsheet .gmin{background:var(--card);color:var(--ink);border-radius:16px;padding:16px;max-width:560px;width:100%;max-height:90vh;max-height:90dvh;overflow:auto;-webkit-overflow-scrolling:touch}
+.gmsheet .gmxx{position:sticky;top:0;float:right;z-index:5;width:auto;margin:-6px -6px 4px 8px;padding:6px 12px;font-size:14px;font-weight:700;border-radius:999px;background:#2b3240!important;color:#fff!important;border:none;box-shadow:0 2px 6px rgba(0,0,0,.3)}
 .gmsheet .gmhelp{font-size:14px;line-height:1.7;margin:6px 0}
 .gmsheet .gmzz{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:8px 0} .gmsheet .gmzz button{margin:0;padding:8px 2px} .gmsheet .gmzz small{display:block;font-size:10px;font-weight:400}
 .gmsheet .gmrv{border-top:1px solid var(--line);padding:8px 0;font-size:14px} .gmsheet .gmrv button{width:auto;margin:4px 0 0}
@@ -4165,7 +4166,7 @@ body.ls-on{padding-bottom:45vh}
     var k=S.pos%8, room=Math.floor(S.pos/8)+1; box.classList.remove('hidden');
     var cap=function(){ var P=window.PALACE; $('palCap').innerHTML=P?'<i style="background:'+P.COLS[k]+'"></i>部屋'+room+'・'+(k+1)+' '+esc(P.NAMES[k])+'（'+P.CNAME[k]+'の敷物）に Q'+(S.pos+1)+' を置く':'🏛 記憶の宮殿を読み込み中…'; };
     cap(); palLoad().then(function(){ cap(); PALACE.redraw(); PALACE.go(k,S.pos+1); }).catch(function(){ PAL.fail=true; box.classList.add('hidden'); toast('この端末では記憶の宮殿（3D）を表示できません'); }); }
-  var APP_VER='3.65';
+  var APP_VER='3.66';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
@@ -4621,8 +4622,15 @@ body.ls-on{padding-bottom:45vh}
       '<div class="muted">'+g.pts+'pt（○1・△0.3）'+(GM_EVO[st]?'・次は '+GM_EVO[st]+'pt':'・これが最終の姿')+'</div></div><div class="btns"><button class="primary" id="gmOk" data-nobusy>つづける</button></div>');
     $('gmOk').onclick=gmClose; }
   function gmSheet(html){ if (window.TM && TM.act && TM.phase && TM.phase!=='brk' && !TM.paused){ try{ tmStop('⚔ バトルの画面を開いています'); }catch(e){} }   // タイマー周回は止めて待つ（▶で再開）
-    var s=$('gmSheet'); s.innerHTML='<div class="gmin">'+html+'</div>'; s.classList.remove('hidden'); return s; }
-  function gmClose(){ if (GM3.town){ GM3.town.dispose(); GM3.town=null; } $('gmSheet').classList.add('hidden'); clearInterval(GMT.iv); GMT.iv=null; }
+    var s=$('gmSheet'), was=!s.classList.contains('hidden'); s.innerHTML='<div class="gmin"><button class="gmxx" id="gmXX" data-nobusy title="閉じる">✕ 閉じる</button>'+html+'</div>'; s.classList.remove('hidden');
+    $('gmXX').onclick=function(){ gmClose(); };   // v3.66：どの画面にも、いつも見える所に「✕ 閉じる」（本人：地図から戻れない）
+    if (!was){ try{ history.pushState({gmSheet:1}, ''); }catch(e){} } return s; }
+  function gmClose(){ if (GM3.town){ GM3.town.dispose(); GM3.town=null; } var s=$('gmSheet'), was=!s.classList.contains('hidden'); s.classList.add('hidden'); clearInterval(GMT.iv); GMT.iv=null;
+    if (was && history.state && history.state.gmSheet){ GMT.skip=1; try{ history.back(); }catch(e){ GMT.skip=0; } } }
+  // v3.66：外側（暗い所）をタップ・ブラウザの戻る・Esc でも閉じる
+  $('gmSheet').addEventListener('click', function(e){ if (e.target===this) gmClose(); });
+  window.addEventListener('popstate', function(){ if (GMT.skip){ GMT.skip=0; return; } var s=$('gmSheet'); if (s && !s.classList.contains('hidden')) gmClose(); });
+  document.addEventListener('keydown', function(e){ if (e.key==='Escape'){ var s=$('gmSheet'); if (s && !s.classList.contains('hidden')) gmClose(); } });
   var GMT={iv:null};
   function gmPick(after){ var g=gmGet();
     gmSheet('<div class="h2">いっしょに育てる仲間をえらぶ</div><div class="gmpick">'+['phoenix','unicorn'].map(function(k){ return '<button class="second" data-pet="'+k+'" data-nobusy><img src="'+gmBase()+'pet_'+k+'_1_idle.webp" alt=""><b>'+GM_PET[k][0]+'</b><small>'+GM_PET[k][1]+' → '+GM_PET[k][2]+' → '+GM_PET[k][3]+'</small></button>'; }).join('')+'</div>'+
