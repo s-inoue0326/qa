@@ -1194,7 +1194,7 @@ body.ls-on{padding-bottom:45vh}
     else if (tn && (!ses.length || (sv.at||0)>=su)){ main='tm'; h='<button class="hgo" id="hGo" data-htm="1"><div class="m">▶ 続きを解く</div><div class="s2">⏱ タイマー周回　'+esc(sv.label||'')+'</div><div class="s">'+(sv.stage==='loop'?'第'+sv.round+'周 あと'+tn+'問':'第'+(sv.round+1)+'周 '+tn+'問')+'</div></button>'; }
     else if (ses.length){ var x=ses[0], left=Math.max(0,x.n-x.i), pc=x.n?Math.round(x.i*100/x.n):0, lb=String(x.label||'').replace(/^(\S+) (\d+)章$/,function(_,sj,ch){ return sj+' '+chLabel(sj,ch); });
       var cm=x.mode==='first'&&/^(\S+) (\d+)章$/.exec(String(x.label||'')), ct=cm?chTotGet(cm[1],cm[2]):0, cr=cm?total('first',cm[1],cm[2]):0, cnt=x.i+' / '+x.n+'問済み・残り'+left+'問';
-      if (ct && cr<=ct){ cnt='章の'+(ct-cr)+' / '+ct+'問済み・残り'+cr+'問'; pc=Math.round((ct-cr)*100/ct); }   // v3.69：初回は章の通しで（本人 2026-12-17）
+      if (ct && cr<=ct && ct-cr>=x.i && cr>=left){ cnt='章の'+(ct-cr)+' / '+ct+'問済み・残り'+cr+'問'; pc=Math.round((ct-cr)*100/ct); }   // v3.69：初回は章の通しで（本人 2026-12-17）
       main='ses'; h='<button class="hgo" id="hGo" data-hsid="'+esc(x.sid)+'"><div class="m">▶ 続きを解く</div><div class="s2">'+esc(({first:'初回',review:'復習',practice:'練習',final:'総復習'}[x.mode]||''))+'　'+esc(lb)+'</div><div class="pb"><i style="width:'+pc+'%"></i></div><div class="s">'+cnt+'</div></button>'; }
     else if (rv>0){ main='rv'; h='<button class="hgo" id="hGo" data-hmode="review"><div class="m">▶ 今日の復習を解く</div><div class="s2">予定日が来た問題 '+rv+'問</div><div class="s">答えを見る前に、まず思い出してみよう</div></button>'; }
     else if (fs>0){ main='first'; var lf=homeLastFirst();
@@ -1261,11 +1261,11 @@ body.ls-on{padding-bottom:45vh}
   var HW_MEM=null, HW_LAST=0, HW_FAIL=0;
   function homeWeekDays(){ var m=monStr(), c=HW_MEM; if (!c){ try{ c=JSON.parse(localStorage.getItem('qa_wkDots')||'null'); }catch(e){} } return (c && c.wk===m)?c:null; }
   function homeWeekN(d){ var n=0; for (var i=0;i<7;i++) if (d&&d[i]) n++; return n; }
-  function homeWeekPut(p){ try{ var m=monStr(), md=new Date(), days={}; md.setDate(md.getDate()-((md.getDay()+6)%7)); md.setHours(0,0,0,0);
+  function homeWeekPut(p){ chTotPut(p); try{ var m=monStr(), md=new Date(), days={}; md.setDate(md.getDate()-((md.getDay()+6)%7)); md.setHours(0,0,0,0);
       (p.days||[]).forEach(function(x){ var q=String(x.d).split('/'), d=new Date(+q[0],+q[1]-1,+q[2]); if (d>=md && x.n>0) days[(d.getDay()+6)%7]=1; });
       HW_MEM={wk:m, d:days, n:p.week&&p.week.cur, q:p.week&&p.week.curN, pq:p.week&&p.week.prevN, at:Date.now()}; HW_LAST=Date.now(); HW_FAIL=0;
       localStorage.setItem('qa_wkDots', JSON.stringify(HW_MEM));
-      try{ var pp={}; (p.subjects||[]).forEach(function(sj){ pp[sj.subj]={}; sj.chapters.forEach(function(c){ pp[sj.subj][String(c.ch)]=c.todo; }); }); localStorage.setItem('qa_planP', JSON.stringify({at:Date.now(), s:pp})); }catch(e){} chTotPut(p);   // v3.57 冬休みの1周計画
+      try{ var pp={}; (p.subjects||[]).forEach(function(sj){ pp[sj.subj]={}; sj.chapters.forEach(function(c){ pp[sj.subj][String(c.ch)]=c.todo; }); }); localStorage.setItem('qa_planP', JSON.stringify({at:Date.now(), s:pp})); }catch(e){}   // v3.57 冬休みの1周計画
       if (p.week) localStorage.setItem('qa_wkDays', JSON.stringify({wk:m, n:p.week.cur})); }catch(e){} }
   var HW_BUSY=false;
   function homeWeek(){ var el=$('weekCard'); if (!el) return; var c=homeWeekDays(), today=(new Date().getDay()+6)%7, d=(c&&c.d)||{};
@@ -1375,7 +1375,11 @@ body.ls-on{padding-bottom:45vh}
   //   章の問題数は進み具合（getProgress）の total を端末に覚えておく（qa_chTot）。無ければ裏で1回読む。
   function chTotGet(sj,ch){ try{ var t=JSON.parse(localStorage.getItem('qa_chTot')||'{}'); return (t[sj]||{})[String(ch)]||0; }catch(e){ return 0; } }
   function chTotPut(p){ try{ var t={}; (p.subjects||[]).forEach(function(x){ t[x.subj]={}; (x.chapters||[]).forEach(function(c){ t[x.subj][String(c.ch)]=c.total; }); }); localStorage.setItem('qa_chTot', JSON.stringify(t)); }catch(e){} }
-  function chOffSet(ci, sj, ch, srv){ var f=function(){ var tot=chTotGet(sj,ch); if (!tot) return false; ci.tot=tot; ci.off=Math.max(0, tot-ci.remain-(srv||0)); return true; };
+  var CHOFF={};   // sid → 通し番号のずれ（1問だけ・ずらし復習から戻ったときはホームの数が古いので、最初に決めた値を使う）
+  function chOffSet(ci, sj, ch, srv, sess){ var sid=sess&&sess.sid, n=(sess&&sess.n)||0;
+    var f=function(){ var tot=chTotGet(sj,ch); if (!tot) return false; var o=(sid&&CHOFF[sid]&&CHOFF[sid].tot===tot)?CHOFF[sid].off:Math.max(0, tot-ci.remain-(srv||0));
+      if (o+n>tot) return true;   // 数が合わない（章の問題数が変わった・別の学習で進めた）ときは、この回の番号のまま
+      ci.tot=tot; ci.off=o; if (sid) CHOFF[sid]={off:o, tot:tot}; return true; };
     if (f()) return; api('getProgress').then(function(p){ chTotPut(p); if (f() && S.chInfo===ci && S.page==='quiz' && !S.local){ $('progress').textContent=progTxt(); try{ zrGridUI(); }catch(e){} } }).catch(function(){}); }
   function chOffNow(){ var z=S.local&&S.local.zr, ci=z?z.chInfo:(S.local?null:S.chInfo); return ci&&ci.off!=null?ci.off:0; }
   function progTxt(){ var ci=S.chInfo; if (!S.local && ci && ci.off!=null && ci.tot) return (ci.off+S.pos+1)+' / '+ci.tot; return (S.pos+1)+' / '+S.n; }
@@ -1400,7 +1404,7 @@ body.ls-on{padding-bottom:45vh}
     var m=/^(\S+) (\d+)章$/.exec(String(sess.label||'')); S.chInfo=null;
     try{ if (m && sess.mode==='first') localStorage.setItem('qa_lastFirst', JSON.stringify({subj:m[1], ch:m[2]})); }catch(e){}   // v3.54：ホームの「新しい問題を解く」は最後に初回を解いていた章（本人 2026-12-17）
     if (sess.mode==='first' && m && S.home) S.chInfo={name:m[1]+' '+m[2]+'章', remain:total('first',m[1],m[2]), done:0};   // ホームの未回答数（再開前の分は除かれている）
-    if (S.chInfo) chOffSet(S.chInfo, m[1], m[2], Object.keys(sess.judged||{}).length);   // v3.69：章の通し番号（本人 2026-12-17「何問目か分からない」）
+    if (S.chInfo) chOffSet(S.chInfo, m[1], m[2], Object.keys(sess.judged||{}).length, sess);   // v3.69：章の通し番号（本人 2026-12-17「何問目か分からない」）
     remainBar(); S.combo=0; S.setN=0; S.sinceLuck=0; $('setSheet').classList.add('hidden');
     if (window.tmBegin) tmBegin(sess);
     setTimeout(function(){ try{ revFill(); }catch(e){} },1500);   // v3.19：「復」の問題を先に用意
