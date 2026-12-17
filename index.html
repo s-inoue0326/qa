@@ -1203,7 +1203,7 @@ body.ls-on{padding-bottom:45vh}
   function exArr(x){ return (Array.isArray(x)?x:(x?[x]:[])).map(String).filter(function(t){ return t.trim(); }); }   // v3.84（⑬）：送れなかった文は配列で全部持つ
   function pendSet(c, mine, base, extra){ var k=dRefKey(c); if(!k) return; var a=pendAll(); a[k]={memo:String(mine||''), base:String(base||''), extra:exArr(extra), q:String(c.q||'').slice(0,30), at:Date.now()}; try{ localStorage.setItem(PKEY,JSON.stringify(a)); }catch(e){} }
   function pendDel(c){ var k=dRefKey(c); var a=pendAll(); if (a[k]){ delete a[k]; try{ localStorage.setItem(PKEY,JSON.stringify(a)); }catch(e){} } }
-  function pendCheck(c){ var p=pendAll()[dRefKey(c)]; if (!p) return false; if (p.memo===String(c.memo||'') && exArr(p.extra).every(function(t){ return t===String(c.memo||''); })){ pendDel(c); return false; }
+  function pendCheck(c){ var p=pendAll()[dRefKey(c)]; if (!p) return false; var sv=mSrv(c); if (p.memo===sv && exArr(p.extra).every(function(t){ return t===sv; })){ pendDel(c); return false; }   /* v3.98：シートで確かめた文と同じときだけ片づける */
     setTimeout(function(){ if (cur()===c) memoConflict(c, p.memo, String(c.memo||''), p.base, p.extra); },0); return true; }
   function clearDraft(){ try{ localStorage.removeItem(DKEY); }catch(e){} }
 
@@ -1651,7 +1651,7 @@ body.ls-on{padding-bottom:45vh}
     var firstMode=c.first && S.sess.mode==='first';
     $('firstBox').classList.toggle('hidden', !firstMode || S.view==='past');
     S.conf=''; S.cause=''; setChips('confChips',''); setChips('causeChips','');
-    $('basis').value=''; $('memo').value=c.memo||''; c._memo0=c.memo||''; c._memoSrv=c.memo||''; c._touched=false; memoNoteReset();
+    $('basis').value=''; $('memo').value=c.memo||''; c._memo0=c.memo||''; if (!(c._memoSrv!=null && pendAll()[dRefKey(c)])) c._memoSrv=c.memo||''; c._touched=false; memoNoteReset();   /* v3.98：未決の食い違いがある間は、シートで確かめた文を描き直しで上書きしない */
     var d=loadDraft(); if (d && S.view==='ask'){ S.conf=d.conf||''; S.cause=d.cause||''; setChips('confChips',S.conf); setChips('causeChips',S.cause); $('basis').value=d.basis||'';
       if (d.memo!==undefined && d.memo===String(c.memo||'')) delete d.memo;   // 表示中の文と同じなら戻すものは無い（端末の下書きはそのまま）
       if (d.memo!==undefined){ if (d.base===mSrv(c)){ $('memo').value=d.memo; c._touched=true; } else { c._draftMine={memo:d.memo, base:d.base}; setTimeout(function(){ if (cur()===c) memoConflict(c, d.memo, String(c.memo||''), d.base); },0); } } }
@@ -1866,6 +1866,7 @@ body.ls-on{padding-bottom:45vh}
     return p.then(function(r){ unfly(); S.pending--; S.writes++; sfDone(job); (job.olderJobs||[]).forEach(function(o){ if (String(o.memo)===String(job.memo)) sfDone(o); });   // ⑭：違う文の古い控えは端末に残す（中身を見て本人が消す）
       if (job.type==='grade' && r && r.dup){   // 別のタブ・古い画面ですでに記録していた
         if (AJ[job.idx]){ AJ[job.idx].judge=r.judge; AJ[job.idx].pending=false; }
+        if (job.payload && typeof job.payload.memo==='string') setTimeout(function(){ send({type:'memo',card:job.card,memo:job.payload.memo,base:job.payload.base}); },0);   // v3.98：判定は記録済みでも、いっしょに書いたメモは比べる元付きで保存し直す（競合なら知らせる）
         status(); return r; }
       if (job.type==='grade' && S.view==='past' && S.pos===job.idx) setTimeout(refreshJudged,0);
       if (job.type==='grade'){ var c=job.card; c.streak=r.streak; c.lastAt=r.lastAt; c.lastJudge=r.judge; c.next=r.next;
@@ -4490,7 +4491,7 @@ body.ls-on{padding-bottom:45vh}
     var k=S.pos%8, room=Math.floor(S.pos/8)+1; box.classList.remove('hidden');
     var cap=function(){ var P=window.PALACE; $('palCap').innerHTML=P?'<i style="background:'+P.COLS[k]+'"></i>部屋'+room+'・'+(k+1)+' '+esc(P.NAMES[k])+'（'+P.CNAME[k]+'の敷物）に Q'+(S.pos+1)+' を置く':'🏛 記憶の宮殿を読み込み中…'; };
     cap(); palLoad().then(function(){ cap(); PALACE.redraw(); PALACE.go(k,S.pos+1); }).catch(function(){ PAL.fail=true; box.classList.add('hidden'); toast('この端末では記憶の宮殿（3D）を表示できません'); }); }
-  var APP_VER='3.97';
+  var APP_VER='3.98';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
