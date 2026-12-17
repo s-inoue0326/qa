@@ -1780,7 +1780,7 @@ body.ls-on{padding-bottom:45vh}
   function showFailed(){ if(!S.failed.length){ banner(''); return; }
     banner('保存できなかったものが '+S.failed.length+' 件あります：'+esc(S.failed[S.failed.length-1].msg)+' <button class="small" id="resend">再送</button> <button class="small" id="dropFail">閉じる</button>');
     $('resend').onclick=function(){ var f=S.failed; S.failed=[]; S.auth401=false; banner(''); status(); f.forEach(function(x){ send(x.job); }); };   // v3.41：端末の控えは送れた分だけ消す（送る前に消さない）
-    $('dropFail').onclick=function(){ if (!confirm('未保存の分を消して閉じますか？（シートに保存されていない変更は失われます）')) return; S.failed=[]; keepFailed(); banner(''); status(); }; }
+    $('dropFail').onclick=function(){ if (!confirm('未保存の分を消して閉じますか？（シートに保存されていない変更は失われます）')) return; var keys={}; S.failed.forEach(function(x){ var j=x.job; keys[sfKey({uid:j.uid, type:j.type, sid:j.sid||'', idx:j.idx, ref:j.card&&j.card.ref})]=1; }); S.failed=[]; sfWrite(sfRead().filter(function(x){ return !keys[sfKey(x)]; })); banner(''); status(); }; }   // v3.84：消すと答えたら端末の控えからも消す
 
   $('grades').addEventListener('click',function(e){
     var b=e.target.closest('button[data-r]'); if(!b || S.view!=='ask') return;
@@ -4014,21 +4014,25 @@ body.ls-on{padding-bottom:45vh}
     if (!mine.trim() || mine===base) return server; if (!server.trim() || server===base) return mine;
     var add=mine.indexOf(base)===0?mine.slice(base.length).replace(/^\n+/,''):mine;
     return server.indexOf(add)>=0?server:server+'\n'+add; }
-  function memoConflict(c, mine, server, base0){ var base=String(base0!=null?base0:(c.memo||'')); pendSet(c, mine, base);   // v3.72：比べる元を呼び出し側から渡す（判定の競合で、先に c.memo をサーバー文にしていたため「両方残す」が端末文だけになり得た）
+  function memoConflict(c, mine, server, base0){ var base=String(base0!=null?base0:(c.memo||'')); mine=String(mine==null?'':mine); server=String(server==null?'':server);   // v3.72：比べる元を呼び出し側から渡す
+    // v3.84（Astra3⑩）：知らせを出す時点で「この端末の内容」を決める。欄に未保存の別の文（D）があればそれ、送れなかった文（B）が違えば B も控えて両方残すに入れる
+    var fv=cur()===c?$('memo').value:null, me0=mine, extra='';
+    if (fv!=null && fv.trim() && fv!==mine && fv!==server && fv!==base && fv!==String(c._memo0==null?'':c._memo0)){ me0=fv; if (mine.trim() && mine!==server) extra=mine; }
+    pendSet(c, extra?me0+'\n\n――保存できなかった文――\n'+extra:me0, base);
+    var cut=function(t){ t=String(t); return esc(t.slice(0,80))+(t.length>80?'…':''); };
     var b=$('banner'); b.classList.remove('info');
-    b.innerHTML='📲 <b>もう一方の端末で、この問題の学習メモが先に書き換えられていました。</b>上書きはしていません。<div class="muted">もう一方の端末：'+esc(String(server).slice(0,80))+(String(server).length>80?'…':'')+'</div><div class="muted">この端末：'+esc(String(mine).slice(0,80))+(String(mine).length>80?'…':'')+'</div>'+
+    b.innerHTML='📲 <b>もう一方の端末で、この問題の学習メモが先に書き換えられていました。</b>上書きはしていません。<div class="muted">もう一方の端末：'+cut(server)+'</div><div class="muted">この端末：'+cut(me0)+'</div>'+(extra?'<div class="muted">保存できなかった文：'+cut(extra)+'（両方残すと、これも残ります）</div>':'')+
       '<div class="qmenu"><button class="small" id="mcBoth" data-nobusy>両方残す（おすすめ）</button><button class="small" id="mcMine" data-nobusy>この端末の内容で上書き</button><button class="small" id="mcTheirs" data-nobusy>向こうの内容にする</button></div>';
     b.classList.remove('hidden');
     var put=function(t){ if (cur()===c){ $('memo').value=t; grow($('memo')); memoHistPush(); } };
     var done0=function(){ delete c._draftMine; pendDel(c); setTimeout(function(){ if (cur()===c) saveDraft(); },0); };
-    // v3.84（Astra3⑨）：知らせを出した時点の欄を控え、そこから直していれば今の欄を「この端末の内容」とする。両方残すは部分一致で削らず、全文をつなぐ（迷ったら残す）
     var f0=cur()===c?$('memo').value:null;
-    var mineNow=function(){ return (cur()===c && $('memo').value!==f0) ? $('memo').value : mine; };
-    $('mcBoth').onclick=function(){ banner(''); done0(); var t=mineNow(), m;
-      if (!t.trim() || t===server || server.indexOf(t)>=0) m=server;
-      else if (!server.trim() || t.indexOf(server)===0) m=t;
-      else m=server+'\n\n――この端末で書いた内容――\n'+t;
-      if (t!==mine && mine.trim() && m.indexOf(mine)<0) m+='\n\n――知らせが出た時のこの端末の内容――\n'+mine;   // 知らせのあとに書き直していても、元の文も残す
+    var mineNow=function(){ return (cur()===c && $('memo').value!==f0) ? $('memo').value : me0; };   // 知らせのあとに直していれば今の欄
+    $('mcBoth').onclick=function(){ banner(''); done0(); var t=mineNow(), parts=[], m;
+      // 部分一致では省かない（完全に同じ文と空だけ省く）
+      [[server,''],[t,'――この端末で書いた内容――'],[me0,'――知らせが出た時のこの端末の内容――'],[extra,'――保存できなかった文――']].forEach(function(x){
+        var v=String(x[0]||''); if (!v.trim()) return; for (var i=0;i<parts.length;i++) if (parts[i][0]===v) return; parts.push([v,x[1]]); });
+      m=parts.map(function(x,i){ return (i&&x[1]?x[1]+'\n':'')+x[0]; }).join('\n\n');
       c.memo=server; c._memo0=m; put(m); send({type:'memo',card:c,memo:m}).then(function(r){ if(r){ toast('両方の内容を残して保存しました'); memoNoteReset(); } }); };
     $('mcMine').onclick=function(){ banner(''); done0(); var t=mineNow(); c.memo=server; c._memo0=t; put(t); send({type:'memo',card:c,memo:t,base:server}).then(function(r){ if(r){ toast('この端末の内容で保存しました'); memoNoteReset(); } }); };
     $('mcTheirs').onclick=function(){ banner(''); done0(); c.memo=server; c._memo0=server; put(server); memoNoteReset(); toast('向こうの内容にしました'); }; }
