@@ -1428,11 +1428,11 @@ body.ls-on{padding-bottom:45vh}
     if (ci && ci.tot){ var d=Math.max(0, Math.min(ci.tot, ci.tot-Math.max(0, ci.remain-ci.done))); pct=d/ci.tot*100; t='青いゲージ＝'+ci.name+'の初回 '+d+' / '+ci.tot+'問（'+Math.round(pct)+'%）'; }
     else { pct=S.n?S.pos/S.n*100:0; t='青いゲージ＝この回 '+S.pos+' / '+S.n+'問'; }
     f.style.width=pct+'%'; if (l.textContent!==t) l.textContent=t; }
-  function countToday(c, delta, mo){   // 判定のたびに、今日の数を端末でも足す（シートと同じ数え方）
+  function countToday(c, delta, mo, ci){   // v3.77：ci＝数える章（取り消しの応答が遅れて別の学習に移っていても、始めたときの章へ）   // 判定のたびに、今日の数を端末でも足す（シートと同じ数え方）
     if (!S.today) S.today={total:0,mode:{},subj:{}}; var md={first:'新規',review:'復習',final:'総復習'}[mo||S.sess.mode]; if(!md) return;
     var sj=c.subj||'その他'; S.today.total+=delta; S.today.mode[md]=(S.today.mode[md]||0)+delta;
     var r=S.today.subj[sj]=S.today.subj[sj]||{}; r[md]=(r[md]||0)+delta; todayBar();
-    if (S.chInfo && md==='新規') S.chInfo.done+=delta; remainBar(); }
+    var cx=ci===undefined?S.chInfo:ci; if (cx && md==='新規') cx.done+=delta; remainBar(); }
 
   // ---------- 出題 ----------
   function begin(sess, from, cards){ S.dueN=0; S.laterJ=null;   // v3.41
@@ -1549,9 +1549,9 @@ body.ls-on{padding-bottom:45vh}
     $('relWait').textContent=w?'（図を読み込み中…）':''; }
   function refreshJudged(){   // 記録した判定と「やり直す」（保存が終わったら押せるようになる）
     var past=S.answered[S.pos]; if (!past) return; var j=$('judged'); j.classList.remove('hidden');
-    var btn=past.pending?'<span class="muted">保存中…（終わるとやり直せます）</span>':'<button class="small" id="redoBtn">この判定をやり直す</button>';
+    var btn=past.undoing?'<span class="muted">取り消し中…</span>':past.pending?'<span class="muted">保存中…（終わるとやり直せます）</span>':'<button class="small" id="redoBtn">この判定をやり直す</button>';
     j.innerHTML='記録した判定：<b>'+esc(past.judge)+'</b>'+(past.pending?'（保存中）':'')+'<div class="nav" style="margin-top:8px">'+btn+'<button class="small" id="fwdBtn">次へ →</button></div>';
-    if ($('redoBtn')) $('redoBtn').onclick=redo; $('fwdBtn').onclick=function(){ var c=cur(); if(c && !c.missing && $('memo').value!==c._memo0) send({type:'memo',card:c,memo:$('memo').value}); S.pos++; render(); };
+    if ($('redoBtn')) $('redoBtn').onclick=redo; if (past.undoing) $('fwdBtn').disabled=true; $('fwdBtn').onclick=function(){ var p0=S.answered[S.pos]; if (p0 && p0.undoing){ toast('取り消し中です。少し待ってください'); return; } var c=cur(); if(c && !c.missing && $('memo').value!==c._memo0) send({type:'memo',card:c,memo:$('memo').value}); S.pos++; render(); };
     if (S.autoRedo===S.pos && !past.pending){ S.autoRedo=null; redo(); } }
   // 分散学習の間隔（シートの数式と同じ）。弱点リスト：連続正解0〜4 → 1・3・7・14・30日。問題バンク：初回○は14日、復習○は 3・7・14・30日、5回で卒業
   function todayStr(){ var d=new Date(); return d.getFullYear()+'/'+('0'+(d.getMonth()+1)).slice(-2)+'/'+('0'+d.getDate()).slice(-2); }
@@ -2362,9 +2362,9 @@ body.ls-on{padding-bottom:45vh}
     if (past.pending){ toast('保存が終わるまで少し待ってください'); return; }
     if (past.undoing) return; past.undoing=true;   // v3.77（Astra3 指摘）：取り消しの二重送信を防ぐ
     if ($('redoBtn')) $('redoBtn').disabled=true;
-    var A0=S.answered, C0=S.cards, B0=S.baseRes, sid0=S.sess.sid;   // 応答が来る前に復習へ移っても、始めたときの学習だけを書き換える
-    api('undoLast',sid0,pos).then(function(r){ past.undoing=false; var same=(S.answered===A0); if (!past.srv && (r.card||C0[pos])) countToday(r.card||C0[pos],-1); if (past.srv && B0 && B0[past.judge]) B0[past.judge]--; delete A0[pos]; if (r.card) C0[r.idx]=r.card; if (same && S.pos===pos){ S.pos=r.idx; render(); } toast('判定を取り消しました。もう一度判定してください'); })
-      .catch(function(e){ past.undoing=false; if ($('redoBtn')) $('redoBtn').disabled=false; banner('取り消せませんでした：'+esc(errMsg(e))); }); }
+    var A0=S.answered, C0=S.cards, B0=S.baseRes, sid0=S.sess.sid, M0=S.sess.mode, CI0=S.chInfo||null; S.pending++; status(); try{ refreshJudged(); }catch(e){}   // 応答が来る前に復習へ移っても、始めたときの学習だけを書き換える
+    api('undoLast',sid0,pos).then(function(r){ past.undoing=false; S.pending=Math.max(0,S.pending-1); status(); var same=(S.answered===A0); if (!past.srv && (r.card||C0[pos])) countToday(r.card||C0[pos],-1,M0,CI0); if (past.srv && B0 && B0[past.judge]) B0[past.judge]--; delete A0[pos]; if (r.card) C0[r.idx]=r.card; if (same && S.pos===pos){ S.pos=r.idx; render(); } toast('判定を取り消しました。もう一度判定してください'); })
+      .catch(function(e){ past.undoing=false; S.pending=Math.max(0,S.pending-1); status(); if ($('redoBtn')) $('redoBtn').disabled=false; banner('取り消せませんでした：'+esc(errMsg(e))); }); }
   $('quitBtn').onclick=function(){
     var c=cur(); if(c && !c.missing && S.view==='ask' && $('memo').value!==c._memo0) send({type:'memo',card:c,memo:$('memo').value});
     if (S.local && S.local.zr){ toast('ずらし復習を飛ばして、元の学習に戻りました'); zrRestore(true); return; }
