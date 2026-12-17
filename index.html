@@ -1216,7 +1216,8 @@ body.ls-on{padding-bottom:45vh}
     var b=document.querySelector('#modeSeg button[data-v="'+mode+'"]'); if (b) b.click(); var l=document.querySelector('#limitSeg button[data-v="0"]'); if (l) l.click();
     $('subj').value=sj||''; buildCh(); if (sj && ch) $('ch').value=ch; refreshStart(); if ($('startBtn').disabled){ toast('この条件の問題はありません'); return; } $('startBtn').click(); }
   //   続きを解く：返事を待つ間は二重に押せない。待っている間に別の学習は始めない。失敗したらすぐ元に戻す。
-  function homeResume(sid){ if (S.hstart) return; if (!homeTmOk()) return; S.hstart={sid:sid}; var me=S.hstart; homeAct();
+  function undoWait(){ if (S.undoN){ toast('判定の取り消しを保存中です。数秒たってから押してください'); return true; } return false; }   // v3.77（Astra3 指摘）：取り消し中に同じ学習を開き直すと二重に取り消すため
+  function homeResume(sid){ if (S.hstart || undoWait()) return; if (!homeTmOk()) return; S.hstart={sid:sid}; var me=S.hstart; homeAct();
     api('resumeSession',sid).then(function(r){ if (S.hstart!==me) return; S.hstart=null; if (!r){ toast('この学習は終わっています'); goHome(); return; } begin(r.session, r.from, r.cards); })
       .catch(function(e){ if (S.hstart!==me) return; S.hstart=null; homeAct(); banner('続きを読み込めませんでした：'+esc(errMsg(e))); }); }
   function homeOpenStart(){ var d=$('startDet'); if (d){ d.open=true; d.scrollIntoView({behavior:'smooth',block:'start'}); } var r=$('resumeBox'); if (r && !r.classList.contains('hidden')) r.open=true; }
@@ -1386,7 +1387,7 @@ body.ls-on{padding-bottom:45vh}
       clearTimeout(d._t); d.classList.remove('armed'); d.textContent='削除';
       if(!confirm('本当に削除しますか？\n「'+(d.getAttribute('data-label')||'この中断中の学習')+'」を一覧から消します（それまでの回答の記録は消えません）')) return; d.classList.add('busy'); d.textContent='削除中…';
       api('deleteSession',d.getAttribute('data-del')).then(function(){ toast('削除しました'); load(); }).catch(function(e){ d.classList.remove('busy'); d.textContent='削除'; banner(esc(errMsg(e))); }); return; }
-    var b=e.target.closest('[data-sid]'); if(!b) return; if (S.hstart){ toast('読み込み中です'); return; } if (!homeTmOk()) return; b.classList.add('busy'); b.textContent='読み込み中…';
+    var b=e.target.closest('[data-sid]'); if(!b) return; if (S.hstart){ toast('読み込み中です'); return; } if (undoWait()) return; if (!homeTmOk()) return; b.classList.add('busy'); b.textContent='読み込み中…';
     api('resumeSession',b.getAttribute('data-sid')).then(function(r){ b.classList.remove('busy'); b.textContent='続きから'; if(!r){ toast('この学習は終わっています'); goHome(); return; } begin(r.session, r.from, r.cards); })
       .catch(function(e){ b.classList.remove('busy'); b.textContent='続きから'; banner(esc(errMsg(e))); }); });
   // ---------- 今日解いた問題（科目×モード） ----------
@@ -2347,7 +2348,7 @@ body.ls-on{padding-bottom:45vh}
   $('laterBtn').onclick=function(){ if (S.page!=='quiz' || !S.sess) return; if (S.answered[S.pos] && !S.answered[S.pos].pending){ toast('この問題は判定済みです'); return; }
     var c=cur(); if(c && !c.missing && $('memo').value!==c._memo0) send({type:'memo',card:c,memo:$('memo').value}); clearDraft();
     var L=laterList(); var k=L.indexOf(S.pos); if (k>=0) L.splice(k,1); L.push(S.pos); laterSave(L); toast('⏭ あとで：この回の最後にもう一度出します'); S.pos++; render(); };
-  $('skipBtn').onclick=function(){ var c=cur(); if(c && !c.missing && $('memo').value!==c._memo0) send({type:'memo',card:c,memo:$('memo').value}); clearDraft(); S.pos++; render(); };
+  $('skipBtn').onclick=function(){ var p0=S.answered[S.pos]; if (p0 && p0.undoing){ toast('取り消し中です。少し待ってください'); return; } var c=cur(); if(c && !c.missing && $('memo').value!==c._memo0) send({type:'memo',card:c,memo:$('memo').value}); clearDraft(); S.pos++; render(); };
   $('backBtn').onclick=function(){ if (S.pos<=0 && zrBackOut()) return; if(S.pos<=0) return; var c=cur(); if(c && !c.missing && S.view!=='busy' && $('memo').value!==c._memo0) send({type:'memo',card:c,memo:$('memo').value});
     if (zrBackIn()) return;
     S.pos--; S.autoRedo=S.answered[S.pos]?S.pos:null; render(); };   // v2.18：戻ったら確認なしで判定を取り消し、もう一度判定する
@@ -2362,9 +2363,9 @@ body.ls-on{padding-bottom:45vh}
     if (past.pending){ toast('保存が終わるまで少し待ってください'); return; }
     if (past.undoing) return; past.undoing=true;   // v3.77（Astra3 指摘）：取り消しの二重送信を防ぐ
     if ($('redoBtn')) $('redoBtn').disabled=true;
-    var A0=S.answered, C0=S.cards, B0=S.baseRes, sid0=S.sess.sid, M0=S.sess.mode, CI0=S.chInfo||null; S.pending++; status(); try{ refreshJudged(); }catch(e){}   // 応答が来る前に復習へ移っても、始めたときの学習だけを書き換える
-    api('undoLast',sid0,pos).then(function(r){ past.undoing=false; S.pending=Math.max(0,S.pending-1); status(); var same=(S.answered===A0); if (!past.srv && (r.card||C0[pos])) countToday(r.card||C0[pos],-1,M0,CI0); if (past.srv && B0 && B0[past.judge]) B0[past.judge]--; delete A0[pos]; if (r.card) C0[r.idx]=r.card; if (same && S.pos===pos){ S.pos=r.idx; render(); } toast('判定を取り消しました。もう一度判定してください'); })
-      .catch(function(e){ past.undoing=false; S.pending=Math.max(0,S.pending-1); status(); if ($('redoBtn')) $('redoBtn').disabled=false; banner('取り消せませんでした：'+esc(errMsg(e))); }); }
+    var A0=S.answered, C0=S.cards, B0=S.baseRes, sid0=S.sess.sid, M0=S.sess.mode, CI0=S.chInfo||null; S.pending++; S.undoN=(S.undoN||0)+1; status(); var fin1=function(){ if (fin1.d) return; fin1.d=1; past.undoing=false; S.pending=Math.max(0,S.pending-1); S.undoN=Math.max(0,(S.undoN||0)-1); status(); }; try{ refreshJudged(); }catch(e){}   // 応答が来る前に復習へ移っても、始めたときの学習だけを書き換える
+    api('undoLast',sid0,pos).then(function(r){ fin1(); var same=(S.answered===A0); if (!past.srv && (r.card||C0[pos])) countToday(r.card||C0[pos],-1,M0,CI0); if (past.srv && B0 && B0[past.judge]) B0[past.judge]--; delete A0[pos]; if (r.card) C0[r.idx]=r.card; if (same && S.pos===pos){ S.pos=r.idx; render(); } toast('判定を取り消しました。もう一度判定してください'); })
+      .catch(function(e){ fin1(); if (S.answered===A0 && S.pos===pos && S.answered[pos]===past){ try{ refreshJudged(); }catch(x){} } banner('取り消せませんでした：'+esc(errMsg(e))); }); }
   $('quitBtn').onclick=function(){
     var c=cur(); if(c && !c.missing && S.view==='ask' && $('memo').value!==c._memo0) send({type:'memo',card:c,memo:$('memo').value});
     if (S.local && S.local.zr){ toast('ずらし復習を飛ばして、元の学習に戻りました'); zrRestore(true); return; }
