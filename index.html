@@ -4160,7 +4160,7 @@ body.ls-on{padding-bottom:45vh}
     var k=S.pos%8, room=Math.floor(S.pos/8)+1; box.classList.remove('hidden');
     var cap=function(){ var P=window.PALACE; $('palCap').innerHTML=P?'<i style="background:'+P.COLS[k]+'"></i>部屋'+room+'・'+(k+1)+' '+esc(P.NAMES[k])+'（'+P.CNAME[k]+'の敷物）に Q'+(S.pos+1)+' を置く':'🏛 記憶の宮殿を読み込み中…'; };
     cap(); palLoad().then(function(){ cap(); PALACE.redraw(); PALACE.go(k,S.pos+1); }).catch(function(){ PAL.fail=true; box.classList.add('hidden'); toast('この端末では記憶の宮殿（3D）を表示できません'); }); }
-  var APP_VER='3.60';
+  var APP_VER='3.61';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
@@ -4546,10 +4546,10 @@ body.ls-on{padding-bottom:45vh}
   //   原因：絵の差し替え（立ち→攻撃→喜び）のたびにまだ読んでいない絵を待つ間と、描き直しで <img> を作り直す間に空白になる。
   //   対策：使う絵は先に読み込んでおき、読み終わってから入れ替える。描き直しても仲間と敵の <img> は同じものを使い続ける。
   var GMIMG={};
-  function gmPre(url){ if (!url) return null; var im=GMIMG[url]; if (!im){ im=new Image(); im.decoding='async'; im.src=url; GMIMG[url]=im; } return im; }
+  function gmPre(url){ if (!url) return null; var im=GMIMG[url]; if (!im){ im=new Image(); im.decoding='async'; im.src=url; GMIMG[url]=im; if (im.decode) im.decode().then(function(){ im._dec=1; },function(){}); } return im; }
   function gmSwap(img, url){ if (!img || !url) return; img._want=url; if (img.getAttribute('src')===url) return; var im=gmPre(url);
-    function go(){ if (img._want===url) img.src=url; }
-    if (im.complete && im.naturalWidth) go(); else { var dn=function(){ im.removeEventListener('load',dn); im.removeEventListener('error',dn); go(); }; im.addEventListener('load',dn); im.addEventListener('error',dn); } }
+    function go(){ if (img._want===url) img.src=url; }   // v3.61：iPad（Safari）は読み込み済みでも描く準備（decode）が済むまで空になることがあるので、decode のあとに差し替える
+    if (im.complete && im.naturalWidth){ if (im._dec) go(); else if (im.decode) im.decode().then(function(){ im._dec=1; go(); }, go); else go(); } else { var dn=function(){ im.removeEventListener('load',dn); im.removeEventListener('error',dn); go(); }; im.addEventListener('load',dn); im.addEventListener('error',dn); } }
   function gmPreAll(g, e){ try{ ['idle','attack','joy','sleep'].forEach(function(k){ gmPre(gmPetSrc(g,k)); }); if (e && e.mon) ['wild_idle','wild_attack','smile_joy'].forEach(function(k){ gmPre(gmMonSrc(e.mon,k)); }); }catch(x){} }
   function gmUI(){ var bar=$('gmBar'); if (!bar) return; var on=gmOn() && !$('quiz').classList.contains('hidden');
     bar.classList.toggle('hidden', !on); if (!on) return; if (GMA.lock>Date.now()) return;   // 動きの途中は描き直さない
@@ -4564,11 +4564,11 @@ body.ls-on{padding-bottom:45vh}
     bar.innerHTML='<div class="gmtop"><span class="gmar">'+(e.boss?'<span class="gmbtag">BOSS</span>👑 ボス戦（原文形式・ダメージ1.5倍）':ar[2]+' '+esc(e.area||ar[1]||'ダンジョン')+'　ボスまで'+(GM_SEQ.length-(g.rooms||0))+'体')+'</span>'+
       '<button id="gmZz" class="gmb" data-nobusy title="眠気をえらぶ">😪</button><button id="gmFire" class="gmb" data-nobusy title="焚き火（歩いて思い出す）">🔥</button><button id="gmMapB" class="gmb" data-nobusy title="冒険の地図">🗺</button><button id="gmRwB" class="gmb" data-nobusy title="ごほうび">🎁</button><button id="gmBagB" class="gmb" data-nobusy title="主人公と仲間・持ち物">🎒</button><button id="gmTown" class="gmb" data-nobusy title="なかまと建物">🏗</button><button id="gmInfo" class="gmb" data-nobusy title="説明">？</button></div><div id="gmFx" class="gmfx"></div>'+
       '<div class="gmfield">'+
-        '<div class="gmside gmduo"><div class="gmpw"><div class="gmxv" title="仲間の進化まで"><i style="height:'+gmEvoPct(g)+'%"></i><b>EXP</b></div><img id="gmHeroI" class="gmhero'+(nxt==='hero'?' nx':'')+'" src="'+gmHeroSrc('idle')+'" onerror="this.onerror=null;this.src=\''+gmBase()+'hero/hero_idle.svg\'" alt=""><img id="gmPetI" class="gmpet st'+st+(gmIsPet(gmCurId(g))?'':' ev'+gmMonStage(gmCurId(g),M.lv))+(M.rest>0?' rest':(nxt==='mon'?' nx':''))+'" src="'+gmPetSrc(g, sleepy?'sleep':'idle')+'" alt=""></div>'+
+        '<div class="gmside gmduo"><div class="gmpw"><div class="gmxv" title="仲間の進化まで"><i style="height:'+gmEvoPct(g)+'%"></i><b>EXP</b></div><img id="gmHeroI" decoding="sync" class="gmhero'+(nxt==='hero'?' nx':'')+'" src="'+gmHeroSrc('idle')+'" onerror="this.onerror=null;this.src=\''+gmBase()+'hero/hero_idle.svg\'" alt=""><img id="gmPetI" decoding="sync" class="gmpet st'+st+(gmIsPet(gmCurId(g))?'':' ev'+gmMonStage(gmCurId(g),M.lv))+(M.rest>0?' rest':(nxt==='mon'?' nx':''))+'" src="'+gmPetSrc(g, sleepy?'sleep':'idle')+'" alt=""></div>'+
           '<div class="gmtwo"><div><div class="gmnm">'+esc(H.name)+'<small> Lv.'+H.lv+'</small></div><div class="gmhp gmphp"><i id="gmHhpI" class="'+(hp1<=30?'lo':hp1<=60?'mid':'')+'" style="width:'+hp1+'%"></i></div><div class="gmsm" id="gmHhpT">HP '+H.hp+'/'+hs.max+'</div></div>'+
           '<div><div class="gmnm">'+esc(gmPName(g))+'<small> Lv.'+M.lv+'</small></div><div class="gmhp gmphp"><i id="gmPhpI" class="'+(hp2<=30?'lo':hp2<=60?'mid':'')+'" style="width:'+hp2+'%"></i></div><div class="gmsm" id="gmPhpT">'+(M.rest>0?'💤 休憩 あと'+M.rest+'問':'HP '+M.hp+'/'+ms.max)+'</div></div></div></div>'+
         '<div class="gmvs">VS</div>'+
-        '<div class="gmside">'+(e.boss?'<span class="gmbw"><span class="gmcrown">👑</span>':'')+'<img id="gmMonI" class="gmmon'+(e.boss?' bossmon':'')+(e.big?' bigboss':'')+'" style="'+gmSz(e)+'" src="'+gmMonSrc(e.mon,e.boss?'wild_attack':'wild_idle')+'" alt="">'+(e.boss?'</span>':'')+'<div class="gmnm'+(e.boss?' bn':'')+'"><span class="gmtier t'+e.tier+'">'+((GM_TIER[e.tier]||{}).n||'')+'</span>'+esc(e.name)+'</div>'+
+        '<div class="gmside">'+(e.boss?'<span class="gmbw"><span class="gmcrown">👑</span>':'')+'<img id="gmMonI" decoding="sync" class="gmmon'+(e.boss?' bossmon':'')+(e.big?' bigboss':'')+'" style="'+gmSz(e)+'" src="'+gmMonSrc(e.mon,e.boss?'wild_attack':'wild_idle')+'" alt="">'+(e.boss?'</span>':'')+'<div class="gmnm'+(e.boss?' bn':'')+'"><span class="gmtier t'+e.tier+'">'+((GM_TIER[e.tier]||{}).n||'')+'</span>'+esc(e.name)+'</div>'+
           '<div class="gmhp"><i id="gmHpI" style="width:'+pct+'%"></i></div><div class="gmsm">HP '+e.hp+' / '+e.max+'</div></div>'+
       '</div>'+
       '<div class="gmst">💰'+(g.gold||0)+'G・🧩'+(g.mb||0)+'/'+GM_NEWMON+'・今日 '+(g.todayPts||0)+'pt・'+(g.todayKills||0)+'体・復活待ち '+rv+'体・今週 '+gmWeek(g)+'/5日'+(g.sleepy?'・眠気 '+g.sleepy.v:'')+'</div>';
