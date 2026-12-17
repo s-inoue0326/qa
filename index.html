@@ -2576,17 +2576,19 @@ body.ls-on{padding-bottom:45vh}
   function tmCfgGet(){ var c={}; try{ c=JSON.parse(localStorage.getItem('qa_tmCfg')||'{}')||{}; }catch(e){} var o={};
     Object.keys(TM_DEF).forEach(function(k){ var v=Number(c[k]); o[k]=(v>0&&isFinite(v))?v:TM_DEF[k]; }); return o; }
   function tmCfgApply(){ var c=tmCfgGet(); TM_T=[null,{r:c.r1,c:c.c1},{r:c.r2,c:c.c2},{r:c.r3,c:c.c3}]; TM_OVER=c.over*1000; TM_SET=c.set*60000; TM_BRK=c.brk*60000; return c; }
-  function tmCfgUI(){ var c=tmCfgApply(), same=Object.keys(TM_DEF).every(function(k){ return c[k]===TM_DEF[k]; }) && tmIdleOn();
+  function tmCfgUI(){ var c=tmCfgApply(), same=Object.keys(TM_DEF).every(function(k){ return c[k]===TM_DEF[k]; }) && tmIdleOn() && tmKeiOn();
     $('tmCfgBody').innerHTML=TM_LBL.map(function(x){ return '<label class="tmcf"><span>'+x[1]+'</span><input type="number" inputmode="numeric" min="1" step="1" data-tmc="'+x[0]+'" value="'+c[x[0]]+'"><small>'+x[2]+'</small></label>'+
         (x[0].charAt(0)==='c'?'<div class="muted tmsum">→ 1問 '+tmMin(Number(x[0].charAt(1)))+'</div>':''); }).join('')+
       '<div class="muted" style="margin:6px 0">変えるとすぐ保存され、次からもこの設定で始まります。'+(same?'（今は初期設定です）':'')+'</div>'+
       '<label class="tmcf" style="align-items:flex-start"><input type="checkbox" id="tmIdle"'+(tmIdleOn()?' checked':'')+' style="width:auto;margin-top:3px"><span>勝手に進まないようにする（おすすめ）：その問題で一度も触らずに時間切れになったら×にせず止める・2分以上アプリを離れたら止める</span></label>'+
+      '<label class="tmcf" style="align-items:flex-start"><input type="checkbox" id="tmKei"'+(tmKeiOn()?' checked':'')+' style="width:auto;margin-top:3px"><span>🧮 構造計算は測りっぱなし（おすすめ・標準）：時間切れで止めず、かかった時間を計るだけ。答えは自分で開き、○△×も自分で選びます。チェックを外すと、ほかの科目と同じ区切り（読む→確認→時間切れで×）になります。</span></label>'+
       '<button class="small" id="tmReset" data-nobusy'+(same?' disabled':'')+'>初期設定に戻す（2分→4分→8分・50分ごとに10分休憩）</button>';
     [].forEach.call($('tmCfgBody').querySelectorAll('[data-tmc]'),function(el){ el.onchange=function(){ var c2=tmCfgGet(), v=Math.round(Number(el.value));
       if (!(v>0)){ el.value=c2[el.getAttribute('data-tmc')]; toast('1以上の数を入れてください'); return; }
       c2[el.getAttribute('data-tmc')]=v; try{ localStorage.setItem('qa_tmCfg',JSON.stringify(c2)); }catch(e){} tmCfgUI(); tmRetime(); toast('タイマーの設定を保存しました'); }; });
+    $('tmKei').onchange=function(){ try{ localStorage.setItem('qa_tmKei',this.checked?'1':'0'); }catch(e){} tmCfgUI(); toast(this.checked?'構造計算は測りっぱなしにしました（次の問題から）':'構造計算もほかの科目と同じ区切りにしました（次の問題から）'); };
     $('tmIdle').onchange=function(){ try{ localStorage.setItem('qa_tmIdle',this.checked?'1':'0'); }catch(e){} toast(this.checked?'勝手に進まないようにしました':'時間切れで×にして進みます'); };
-    $('tmReset').onclick=function(){ if (!confirm('タイマーの時間を初期設定に戻しますか？')) return; try{ localStorage.removeItem('qa_tmCfg'); localStorage.removeItem('qa_tmIdle'); }catch(e){} tmCfgUI(); tmRetime(); toast('初期設定に戻しました'); }; }
+    $('tmReset').onclick=function(){ if (!confirm('タイマーの時間を初期設定に戻しますか？')) return; try{ localStorage.removeItem('qa_tmCfg'); localStorage.removeItem('qa_tmIdle'); localStorage.removeItem('qa_tmKei'); }catch(e){} tmCfgUI(); tmRetime(); toast('初期設定に戻しました'); }; }
   // v2.54：解いている問題の残り時間にも、変えた時間をすぐ反映する
   function tmRetime(){ if (!TM.act || !TM.card || (TM.phase!=='read' && TM.phase!=='check')) return;
     var t=TM_T[tmTier(TM.card)], nl=(TM.phase==='read'?t.r:t.c)*1000, d=nl-TM.len; TM.len=nl;
@@ -2655,31 +2657,34 @@ body.ls-on{padding-bottom:45vh}
     if (TM.card===c && TM.phase){ tmUI(); return; }   // 同じ問題の描き直し
     TM.card=c; TM.auto=false;
     if (Date.now()-TM.setStart>=TM_SET){ tmBreak(); return; }
-    tmPhase('read'); };
+    tmPhase(tmKeiFree(c)?'up':'read'); };
+  // 🛠#24・#25（本人 12-18）：構造計算は1分半では解けない → 新しい問題も復習と同じく「測りっぱなし」（時間切れで止めない・自動で進まない）が標準。⚙で今までの区切りにも戻せる（localStorage qa_tmKei='0'）
+  function tmKeiOn(){ try{ return localStorage.getItem('qa_tmKei')!=='0'; }catch(e){ return true; } }
+  function tmKeiFree(c){ return !!(c && c.subj==='構造計算' && tmKeiOn()); }
   function tmPhase(ph){ var t=TM_T[tmTier(TM.card)]; TM.phase=ph; TM.paused=0; TM.wait=0;
-    TM.len=ph==='read'?t.r*1000:ph==='check'?t.c*1000:TM_OVER; TM.end=Date.now()+TM.len; if (ph==='read') TM.qStart=Date.now();
-    tmCls(ph); tmUI();
+    TM.len=ph==='read'?t.r*1000:ph==='check'?t.c*1000:ph==='up'?1e12:TM_OVER; TM.end=Date.now()+TM.len; if (ph==='read'||ph==='up') TM.qStart=Date.now();
+    tmCls(ph==='up'?'check':ph); tmUI();
     if (window.tmHoldApply) window.tmHoldApply(); }   // 🛠・💡を開いている間に次の問題が出たら、止まった状態で始める（閉じると再開）
   window.tmReveal=function(){ if (TM.act && TM.phase==='read' && S.view==='ask'){ tmBeep(1,660,0.2); tmPhase('check'); } };
   function tmUI(){ if (!TM.act) return;
-    var ph=TM.wait&&!TM.phase?'⏳ 次の問題へ…':TM.paused?(TM.why||'⏸ 一時停止'):({read:'🟥 読む',check:'🟦 確認・理解',over:'○△×を選ぶ',brk:'🟩 休憩'}[TM.phase]||'⏱ 見直し中');
+    var ph=TM.wait&&!TM.phase?'⏳ 次の問題へ…':TM.paused?(TM.why||'⏸ 一時停止'):({read:'🟥 読む',check:'🟦 確認・理解',over:'○△×を選ぶ',brk:'🟩 休憩',up:'⏱ 測りっぱなし（構造計算）'}[TM.phase]||'⏱ 見直し中');
     $('tmPh').textContent=ph;
-    $('tmT').textContent=TM.phase?mmss(TM.paused||TM.end-Date.now()):'';
+    $('tmT').textContent=TM.phase==='up'?mmss((TM.paused?TM.pauseAt:Date.now())-TM.qStart):TM.phase?mmss(TM.paused||TM.end-Date.now()):'';   // 測りっぱなしは経過時間
     var c=TM.card||cur(), t=c?tmTier(c):1, zz=S.local&&S.local.zr, left=zz?Math.max(0,zz.n-Object.keys(zz.answered||{}).length):Math.max(0,S.n-Object.keys(S.answered).length), q=tmQueue().length;   // v3.63：まだ答えていない問題の数（ずらし復習の間は元の周の数）
     var setLeft=Math.max(0,TM_SET-((TM.paused?TM.pauseAt:Date.now())-TM.setStart));
     $('tmRi').innerHTML='第<b>'+TM.round+'</b>周・この周あと<b>'+left+'</b>問'+(q?'・次の周へ '+q+'問':'')+'・<br>'+tmMin(t)+'の問題・休憩まで '+mmss(setLeft);
     $('tmPause').textContent=TM.paused?'▶':'⏸'; try{ remainBar(); }catch(e){}
     var bh=$('tmBar').offsetHeight; if (bh && bh!==TM.bh){ TM.bh=bh; document.body.style.setProperty('--tmh',(bh+8)+'px'); }
     // v2.83：上の帯の ○△× は標準で出さない（本人：スワイプとタップでどこでも判定できる）。v2.52：待たずに先へ進むボタン（読む→「答えへ」、確認→その場で ○△×）。帯は上に固定なので、いつでも押せる
-    var act=(S.view!=='ask'||!TM.phase||TM.phase==='brk')?'':TM.phase==='read'?'read':'judge';
+    var act=(S.view!=='ask'||!TM.phase||TM.phase==='brk')?'':(TM.phase==='read'||(TM.phase==='up'&&!$('revealBtn').classList.contains('hidden')))?'read':'judge';
     if ($('tmAct').getAttribute('data-k')!==act){ $('tmAct').setAttribute('data-k',act);
       $('tmAct').innerHTML=act==='read'?'<button class="a-go" data-tma="go" data-nobusy>答えへ ▶（読み終わった）</button>':
         (act==='judge' && localStorage.getItem('qa_tmJudgeBtn')==='1')?'<button class="a-ng" data-tma="ng" data-nobusy>× 次へ</button><button class="a-un" data-tma="unsure" data-nobusy>△ 次へ</button><button class="a-ok" data-tma="ok" data-nobusy>○ 次へ</button>':''; } }
   $('tmAct').addEventListener('click',function(e){ var b=e.target.closest('[data-tma]'); if(!b) return; var k=b.getAttribute('data-tma');
-    if (k==='go'){ if (!$('revealBtn').classList.contains('hidden')) $('revealBtn').click(); else { tmBeep(1,660,0.2); tmPhase('check'); } return; }
+    if (k==='go'){ if (!$('revealBtn').classList.contains('hidden')) $('revealBtn').click(); else if (TM.phase!=='up'){ tmBeep(1,660,0.2); tmPhase('check'); } return; }
     var g=document.querySelector('#grades button[data-r='+k+']'); if (g && S.view==='ask' && !$('grades').classList.contains('hidden')) g.click(); });
   $('tmPause').onclick=function(){ if (!TM.phase || TM.phase==='brk') return;
-    if (TM.paused){ TM.end=Date.now()+TM.paused; TM.setStart+=Date.now()-TM.pauseAt; TM.paused=0; TM.why=''; tmCls(TM.phase); }
+    if (TM.paused){ TM.end=Date.now()+TM.paused; TM.setStart+=Date.now()-TM.pauseAt; if (TM.phase==='up') TM.qStart+=Date.now()-TM.pauseAt; TM.paused=0; TM.why=''; tmCls(TM.phase==='up'?'check':TM.phase); }   // 測りっぱなしは止めていた分を経過に入れない
     else { TM.paused=Math.max(1,TM.end-Date.now()); TM.pauseAt=Date.now(); tmCls('pause'); }
     tmUI(); };
   // v3.84：上に重なる枠（🛠・💡）を開いている間は、タイマー周回とずらし復習の時計を止める。枠の数で数え、最後の枠を閉じたときだけ再開する
@@ -4491,7 +4496,7 @@ body.ls-on{padding-bottom:45vh}
     var k=S.pos%8, room=Math.floor(S.pos/8)+1; box.classList.remove('hidden');
     var cap=function(){ var P=window.PALACE; $('palCap').innerHTML=P?'<i style="background:'+P.COLS[k]+'"></i>部屋'+room+'・'+(k+1)+' '+esc(P.NAMES[k])+'（'+P.CNAME[k]+'の敷物）に Q'+(S.pos+1)+' を置く':'🏛 記憶の宮殿を読み込み中…'; };
     cap(); palLoad().then(function(){ cap(); PALACE.redraw(); PALACE.go(k,S.pos+1); }).catch(function(){ PAL.fail=true; box.classList.add('hidden'); toast('この端末では記憶の宮殿（3D）を表示できません'); }); }
-  var APP_VER='3.98';
+  var APP_VER='3.99';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
