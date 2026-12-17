@@ -359,11 +359,17 @@ details.subj summary .top{display:flex;justify-content:space-between;font-weight
 .hdone{margin-top:12px;background:#2c4fc4;border-radius:12px;padding:12px 14px;font-weight:700}
 .hsub{display:flex;gap:8px;margin-top:10px}.hsub button{flex:1;min-height:46px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:12px;font:inherit;font-size:15px;cursor:pointer}
 .hworld{padding:0;overflow:hidden}
-.hw-map{position:relative;height:190px;background-color:#6b8f6b;background-repeat:no-repeat;background-size:260% auto}
+.hw-map{position:relative;aspect-ratio:2/1;min-height:170px;background-color:#2c5560;background-repeat:no-repeat;background-size:100% auto;background-position:center 55%}
+.gmflip{scale:-1 1}   /* v3.67：仲間のモンスターは子馬と同じ右向きに */
+.hw-pin{position:absolute;z-index:2;transform:translate(-50%,-100%);pointer-events:none;text-align:center}
+.hw-pin b{display:block;background:#ffd166;color:#3a2a00;font-size:12px;font-weight:800;border-radius:8px;padding:2px 7px;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.5);white-space:nowrap}
+.hw-pin i{display:block;width:0;height:0;margin:0 auto;border:7px solid transparent;border-top-color:#fff;border-bottom:0}
+.hw-pin:after{content:"";position:absolute;left:50%;top:100%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:rgba(255,209,102,.55);animation:hwpulse 1.6s ease-out infinite}
+@keyframes hwpulse{from{transform:scale(.4);opacity:1}to{transform:scale(2.4);opacity:0}}
 .hw-map:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.2) 0%,rgba(0,0,0,0) 35%,rgba(0,0,0,.6))}
 .hw-where{position:absolute;left:12px;top:10px;z-index:2;color:#fff;font-weight:800;font-size:14px;background:rgba(0,0,0,.62);border-radius:10px;padding:4px 10px}
 .hw-party{position:absolute;left:0;right:0;bottom:6px;z-index:2;display:flex;align-items:flex-end;justify-content:space-between;padding:0 16px}
-.hw-party img{height:92px;filter:drop-shadow(0 3px 3px rgba(0,0,0,.4))}.hw-party img.pet{height:64px;margin-left:-14px}
+.hw-party img{height:76px;filter:drop-shadow(0 3px 3px rgba(0,0,0,.4))}.hw-party img.pet{height:54px;margin-left:-14px}
 .hw-foe{text-align:center;color:#fff;font-size:12px;text-shadow:0 1px 2px #000}.hw-foe img{height:84px}
 .hw-body{padding:12px 16px 14px}
 .hw-story{background:#fbf6ea;border:1px solid #eadfa8;border-radius:12px;padding:10px 12px;font-size:15px;line-height:1.6;color:#1d2433}
@@ -1203,14 +1209,14 @@ body.ls-on{padding-bottom:45vh}
     if (!gmOn()){ el.className='card hworld off'; el.innerHTML='<div class="hw-off"><span class="muted">⚔ ゲーム（ツギテ大陸）はオフ</span><button id="hwOn">ゲームをオン</button></div>'; $('hwOn').onclick=function(){ homeGm(true); }; return; }
     el.className='card hworld';
     var g=gmGet(), a=gmAdv(g), w=gmWst(a), k=g.enemy?gmScnKey(g.enemy.area):(g.hwK||'town'), r=gmAdvReg(k), R=GM_WORLD.regions[k]||{}, c=gmAdvCnt(a.s[k]), M=GM_WORLD.map.regions[k]||{x:768,y:576}, b=gmBase();
-    var cw=1/2.6, bx=Math.max(0,Math.min(1,(M.x/1536-cw/2)/(1-cw))), by=Math.max(0,Math.min(1,(M.y/1152-0.32)/0.36));
+    var px=M.x/1536*100, py=(M.y/1152*0.75-0.25*0.55)/0.5*100;   // v3.67：大陸の地図をまるごと（幅いっぱい・縦は中ほど）出し、今の地方に印
     var foe='';
     if (g.enemy){ var mid=g.enemy.hp<g.enemy.max; foe='<div class="hw-foe"><img src="'+gmMonSrc(g.enemy.mon,'wild_idle')+'" alt="" onerror="this.style.display=\'none\'"><div>'+(mid?'戦いの途中：':'次の相手：')+esc(g.enemy.name)+'</div></div>'; }
     var last=w.log.length?w.log[w.log.length-1]:'', fixAll=GM_WRK.every(function(x){ return gmAdvCnt(a.s[x]).fix>=8; });
     var story=last?'<div class="hw-story"><div class="n">前回の物語</div>'+esc(String(last).replace(/^\S+\s/,''))+'</div>':'<div class="hw-story"><div class="n">旅のはじまり</div>浜の待合所から手紙が届いている。問題に答えると、旅が始まる。</div>';
     var prog=fixAll?'ツギテ大陸の5つの地方をすべて復興しました。地図の「旅の図面帳」で物語を読み返せます。':c.fix>=8?esc(r.name)+'は制覇！ ほかの科目の地方も進めよう。':esc(r.name)+'：発見 '+c.disc+' / 8か所・復興 '+c.fix+' / 8か所（'+esc(r.name.replace(/の.*/,''))+'の問題に答えると進みます）';
-    el.innerHTML='<div class="hw-map" style="background-image:url('+b+'world/map.webp);background-position:'+(bx*100).toFixed(1)+'% '+(by*100).toFixed(1)+'%"><div class="hw-where">🗺 '+esc(r.name)+(R.hub?' ― '+esc(R.hub):'')+'</div>'+
-      '<div class="hw-party"><div><img src="'+gmHeroSrc('idle')+'" alt="主人公" onerror="this.style.display=\'none\'"><img class="pet" src="'+gmPetSrc(g,'idle')+'" alt="仲間" onerror="this.style.display=\'none\'"></div>'+foe+'</div></div>'+
+    el.innerHTML='<div class="hw-map" style="background-image:url('+b+'world/map.webp)"><div class="hw-pin" style="left:'+px.toFixed(1)+'%;top:'+Math.max(36,Math.min(96,py)).toFixed(1)+'%"><b>📍 いまここ</b><i></i></div><div class="hw-where">🗺 '+esc(r.name)+(R.hub?' ― '+esc(R.hub):'')+'</div>'+
+      '<div class="hw-party"><div><img src="'+gmHeroSrc('idle')+'" alt="主人公" onerror="this.style.display=\'none\'"><img class="pet'+(gmIsPet(gmCurId(g))?'':' gmflip')+'" src="'+gmPetSrc(g,'idle')+'" alt="仲間" onerror="this.style.display=\'none\'"></div>'+foe+'</div></div>'+
       '<div class="hw-body">'+story+'<div class="hw-prog">'+prog+'</div><div class="hw-btns"><button id="hwMap">🗺 地図</button><button id="hwTown">🏗 仲間・建物</button><button id="hwRw">🎁 ごほうび</button></div>'+
       '<div class="hw-off"><span class="muted" style="font-size:13px">この端末の冒険（敵と物語はこの端末に保存）</span><button id="hwOff">ゲームをオフ</button></div></div>';
     $('hwMap').onclick=function(){ gmMap(); }; $('hwRw').onclick=function(){ gmRw(); }; $('hwTown').onclick=function(){ var g=gmGet(); if (!g.pet) gmPick(gmTown); else gmTown(); };
@@ -4166,7 +4172,7 @@ body.ls-on{padding-bottom:45vh}
     var k=S.pos%8, room=Math.floor(S.pos/8)+1; box.classList.remove('hidden');
     var cap=function(){ var P=window.PALACE; $('palCap').innerHTML=P?'<i style="background:'+P.COLS[k]+'"></i>部屋'+room+'・'+(k+1)+' '+esc(P.NAMES[k])+'（'+P.CNAME[k]+'の敷物）に Q'+(S.pos+1)+' を置く':'🏛 記憶の宮殿を読み込み中…'; };
     cap(); palLoad().then(function(){ cap(); PALACE.redraw(); PALACE.go(k,S.pos+1); }).catch(function(){ PAL.fail=true; box.classList.add('hidden'); toast('この端末では記憶の宮殿（3D）を表示できません'); }); }
-  var APP_VER='3.66';
+  var APP_VER='3.67';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
@@ -4352,7 +4358,7 @@ body.ls-on{padding-bottom:45vh}
   window.gmBossNow=gmBoss;
   // 育てるキャラの絵（ホームのペット欄・ペットの画面・解いている画面の小さいキャラも、この絵に差し替え）
   window.gmPetImg=function(p, size){ if (!gmOn()) return ''; var g=gmGet(), pose=(p&&p.mood==='sleep')?'sleep':'idle';
-    return '<img class="gmpetimg" src="'+gmPetSrc(g,pose)+'" alt="" style="width:'+Math.round(size*1.25)+'px;height:'+Math.round(size*1.25)+'px">'; };
+    return '<img class="gmpetimg'+(gmIsPet(gmCurId(g))?'':' gmflip')+'" src="'+gmPetSrc(g,pose)+'" alt="" style="width:'+Math.round(size*1.25)+'px;height:'+Math.round(size*1.25)+'px">'; };
   // 攻撃力：初めて○＝25、前回から1日以上あけて○＝50、7日以上＝80、復活した敵（前に×）を○＝25。△＝10、×＝0。
   //   同じ問題を同じ日に2回目以降は3割（ずらし・やり直しの連打で強くならない）。ボス戦は1.5倍。
   // 育成ポイント（本人の指定）：○＝1、△＝0.3、×＝0。同じ問題を同じ日に2回目以降は3割。
@@ -4581,7 +4587,7 @@ body.ls-on{padding-bottom:45vh}
     T.innerHTML='<div class="gmtop"><span class="gmar">'+(e.boss?'<span class="gmbtag">BOSS</span>👑 ボス戦（原文形式・ダメージ1.5倍）':ar[2]+' '+esc(e.area||ar[1]||'ダンジョン')+'　ボスまで'+(GM_SEQ.length-(g.rooms||0))+'体')+'</span>'+
       '<button id="gmZz" class="gmb" data-nobusy title="眠気をえらぶ">😪</button><button id="gmFire" class="gmb" data-nobusy title="焚き火（歩いて思い出す）">🔥</button><button id="gmMapB" class="gmb" data-nobusy title="冒険の地図">🗺</button><button id="gmRwB" class="gmb" data-nobusy title="ごほうび">🎁</button><button id="gmBagB" class="gmb" data-nobusy title="主人公と仲間・持ち物">🎒</button><button id="gmTown" class="gmb" data-nobusy title="なかまと建物">🏗</button><button id="gmInfo" class="gmb" data-nobusy title="説明">？</button></div><div id="gmFx" class="gmfx"></div>'+
       '<div class="gmfield">'+
-        '<div class="gmside gmduo"><div class="gmpw"><div class="gmxv" title="仲間の進化まで"><i style="height:'+gmEvoPct(g)+'%"></i><b>EXP</b></div><img id="gmHeroI" decoding="sync" class="gmhero'+(nxt==='hero'?' nx':'')+'" src="'+gmHeroSrc('idle')+'" onerror="this.onerror=null;this.src=\''+gmBase()+'hero/hero_idle.svg\'" alt=""><img id="gmPetI" decoding="sync" class="gmpet st'+st+(gmIsPet(gmCurId(g))?'':' ev'+gmMonStage(gmCurId(g),M.lv))+(M.rest>0?' rest':(nxt==='mon'?' nx':''))+'" src="'+gmPetSrc(g, sleepy?'sleep':'idle')+'" alt=""></div>'+
+        '<div class="gmside gmduo"><div class="gmpw"><div class="gmxv" title="仲間の進化まで"><i style="height:'+gmEvoPct(g)+'%"></i><b>EXP</b></div><img id="gmHeroI" decoding="sync" class="gmhero'+(nxt==='hero'?' nx':'')+'" src="'+gmHeroSrc('idle')+'" onerror="this.onerror=null;this.src=\''+gmBase()+'hero/hero_idle.svg\'" alt=""><img id="gmPetI" decoding="sync" class="gmpet st'+st+(gmIsPet(gmCurId(g))?'':' ev'+gmMonStage(gmCurId(g),M.lv)+' gmflip')+(M.rest>0?' rest':(nxt==='mon'?' nx':''))+'" src="'+gmPetSrc(g, sleepy?'sleep':'idle')+'" alt=""></div>'+
           '<div class="gmtwo"><div><div class="gmnm">'+esc(H.name)+'<small> Lv.'+H.lv+'</small></div><div class="gmhp gmphp"><i id="gmHhpI" class="'+(hp1<=30?'lo':hp1<=60?'mid':'')+'" style="width:'+hp1+'%"></i></div><div class="gmsm" id="gmHhpT">HP '+H.hp+'/'+hs.max+'</div></div>'+
           '<div><div class="gmnm">'+esc(gmPName(g))+'<small> Lv.'+M.lv+'</small></div><div class="gmhp gmphp"><i id="gmPhpI" class="'+(hp2<=30?'lo':hp2<=60?'mid':'')+'" style="width:'+hp2+'%"></i></div><div class="gmsm" id="gmPhpT">'+(M.rest>0?'💤 休憩 あと'+M.rest+'問':'HP '+M.hp+'/'+ms.max)+'</div></div></div></div>'+
         '<div class="gmvs">VS</div>'+
