@@ -2685,7 +2685,7 @@ body.ls-on{padding-bottom:45vh}
   function tmIdleOn(){ try{ return localStorage.getItem('qa_tmIdle')!=='0'; }catch(e){ return true; } }
   function tmStop(why, rest){ if (!TM.phase || TM.phase==='brk' || TM.paused) return; TM.paused=Math.max(1,rest||TM.end-Date.now()); TM.pauseAt=Date.now(); TM.why=why; tmCls('pause'); tmUI(); tmBeep(2,440,0.3); toast(why+'（▶で再開）'); }
   TM.touchAt=0; TM.hidAt=0;
-  ['pointerdown','touchstart','keydown'].forEach(function(ev){ document.addEventListener(ev,function(e){ if (window.__reqHold) return; if (e && e.target && e.target.closest && e.target.closest('#verBanner,#reqBtn,#reqBan,#ideaBtn,#reqSheet,#reqDraw,#ideaSheet')) return; TM.touchAt=Date.now(); },{capture:true,passive:true}); });   // v3.84：版の知らせへのタップは問題への操作に数えない
+  ['pointerdown','touchstart','keydown'].forEach(function(ev){ document.addEventListener(ev,function(e){ if (window.__reqHold) return; if (e && e.target && e.target.closest && e.target.closest('#verBanner,#reqBtn,#reqBan,#ideaBtn,#reqSheet,#reqDraw,#ideaSheet,#lbox')) return; TM.touchAt=Date.now(); },{capture:true,passive:true}); });   // v3.84：版の知らせへのタップは問題への操作に数えない
   document.addEventListener('visibilitychange',function(){ if (document.hidden){ TM.hidAt=Date.now(); return; }
     var away=TM.hidAt?Date.now()-TM.hidAt:0; TM.hidAt=0; if (away>=120000 && TM.act && tmIdleOn()) tmStop('⏸ 画面を離れていたので止めました'); });
   setInterval(function(){ if (TM.wait && !TM.phase && (!TM.act || S.page!=='quiz' || ($('done') && !$('done').classList.contains('hidden')) || Date.now()-TM.wait>15000)) tmCls('');
@@ -2693,6 +2693,7 @@ body.ls-on{padding-bottom:45vh}
     if (document.hidden && TM.hidAt && Date.now()-TM.hidAt>=120000 && TM.phase!=='brk' && tmIdleOn()){ tmStop('⏸ 画面を離れていたので止めました'); return; }
     if (TM.phase==='brk'){ $('tmBrkT').textContent=mmss(left); if (left<=0) tmBreakEnd(); return; }
     if (S.page!=='quiz') return;
+    if (!$('lbox').classList.contains('hidden')) return;   // 🛠#7：紙面などを拡大しているあいだは時間を進めない（閉じたら残り時間から再開。lbClosed で end をずらす）
     if (left<=0){
       if (TM.phase==='read'){ if (S.view==='ask' && !$('revealBtn').classList.contains('hidden')) $('revealBtn').click(); else { tmBeep(1,660,0.2); tmPhase('check'); } }   // 自動で答えを開く
       else if (TM.phase==='check'){ tmBeep(3,990,0.15); tmPhase('over'); var g=$('grades'); if (g && g.scrollIntoView) g.scrollIntoView({behavior:'smooth',block:'center'}); }
@@ -3765,8 +3766,9 @@ body.ls-on{padding-bottom:45vh}
         if (r.study) studyGot(r.study); PW.reset(true); })
       .catch(function(e){ b.classList.remove('busy'); b.textContent='記録する'; banner('記録できませんでした：'+esc(errMsg(e))); }); };
   // ---------- 拡大表示 ----------
-  function zoom(src){ $('lbox').innerHTML='<span class="cl">閉じる ×</span><img alt="" src="'+src+'">'; $('lbox').scrollTop=0; $('lbox').classList.remove('hidden'); }
-  $('lbox').onclick=function(){ this.classList.add('hidden'); this.innerHTML=''; };
+  function zoom(src){ S.lbAt=Date.now(); $('lbox').innerHTML='<span class="cl">閉じる ×</span><img alt="" src="'+src+'">'; $('lbox').scrollTop=0; $('lbox').classList.remove('hidden'); }
+  $('lbox').onclick=function(){ this.classList.add('hidden'); this.innerHTML='';
+    if (S.lbAt && window.TM && TM.act && TM.phase && TM.phase!=='brk' && !TM.paused) TM.end+=Date.now()-S.lbAt; S.lbAt=0; };   // 🛠#7：拡大していた時間はタイマーに数えない
   ['relList','qImg'].forEach(function(id){ $(id).addEventListener('click',function(e){ if(e.target.tagName==='IMG') zoom(e.target.src); }); });
   // ---------- Geminiで調べる（定型文をコピーしてGeminiを開く） ----------
   S.sel='';
@@ -4507,6 +4509,8 @@ body.ls-on{padding-bottom:45vh}
   // v3.xx（🛠#7）：アプリを裏に回したとき（別のアプリ・タブを見に行ったとき）、アドレスに「続きの印」を付けておく。
   //   iPad は裏の画面をメモリ不足で読み込み直すことがあり、印がないとホームに戻っていた。戻ってきて読み込み直しがなければ印は消す
   function hideMark(){ if (IN_GAS || S.page!=='quiz' || !S.sess || location.hash) return; var h='';
+    if (S.view!=='ask') return;   // 判定のあと次の問題を用意している途中（ずらし復習の読み込み中など）は付けない：前の問題のメモが次の問題の下書きになるため
+    try{ if (S.pending || S.sfBusy || S.failed.length || sfRead().length) return; }catch(e){ return; }   // 保存できていない記録・送信中の記録（判定・メモ）があるときは付けない（サーバーの古い位置から再開してしまうため。ホームから再送される）
     if (S.local){ if (S.local.tm) return; var ms=(S.local.zr && S.local.zr.sess && S.local.zr.sess.sid) || S.local.ret || '';
       if (ms && ms!=='local'){ try{ zrSave(); }catch(e){} h='#resume='+encodeURIComponent(ms); } }
     else if (S.sess.sid && S.sess.sid!=='local') h='#resume='+encodeURIComponent(S.sess.sid);
