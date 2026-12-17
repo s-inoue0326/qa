@@ -599,25 +599,26 @@ body.ls-on{padding-bottom:45vh}
 .gmbossin img{width:240px;height:240px;object-fit:contain;filter:drop-shadow(0 0 18px #ff3b3b) drop-shadow(0 0 30px #b0179b) saturate(1.3);animation:gmbig .6s ease-out}
 .gmbossin .n{font-size:22px;font-weight:800;color:#ffd166;margin-top:4px} .gmbossin .s{font-size:13px;opacity:.85;margin-top:6px;text-align:center;line-height:1.6}
 /* v3.85 ボスを倒したあとの勝利の画面（本人 2026-12-17「倒した後の演出がない。手に入れたアイテムなど、仲良い感じに」） */
-.gmwin{position:fixed;inset:0;z-index:9998;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;overflow-y:auto;padding:max(14px,env(safe-area-inset-top)) 12px 18px;background:radial-gradient(circle at 50% 30%,#3b2a00 0%,#160f2b 70%);color:#fff;animation:gmbin .3s}
+.gmwin{position:fixed;inset:0;z-index:9998;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;overflow-y:auto;overflow-x:hidden;padding:max(14px,env(safe-area-inset-top)) 12px 18px;background:radial-gradient(circle at 50% 30%,#3b2a00 0%,#160f2b 70%);color:#fff;animation:gmbin .3s}
+.gmwin .rayw{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .gmwin .ray{position:absolute;left:50%;top:190px;width:900px;height:900px;margin:-450px 0 0 -450px;pointer-events:none;opacity:.35;background:repeating-conic-gradient(#ffd166 0 6deg,transparent 6deg 20deg);border-radius:50%;-webkit-mask:radial-gradient(circle,#000 0,transparent 62%);mask:radial-gradient(circle,#000 0,transparent 62%);animation:gmwray 14s linear infinite}
 @keyframes gmwray{to{transform:rotate(360deg)}}
 .gmwin .vt{position:relative;font-size:34px;font-weight:900;letter-spacing:.1em;color:#ffd166;text-shadow:0 0 14px #ff9f1c,0 2px 0 #7a4a00;animation:gmwpop .6s cubic-bezier(.2,1.6,.4,1)}
 .gmwin .vn{position:relative;font-size:15px;font-weight:700;margin:2px 0 4px;text-align:center}
 @keyframes gmwpop{from{transform:scale(.2);opacity:0}to{transform:none;opacity:1}}
-.gmwin .stage{position:relative;width:min(360px,94vw);height:210px;flex:none}
+.gmwin .stage{position:relative;width:min(360px,94vw);height:230px;flex:none}
 .gmwin .stage img{position:absolute;bottom:0;object-fit:contain}
-.gmwin .wb{width:120px;height:120px;left:50%;margin-left:-60px;bottom:44px !important;opacity:.95;animation:gmwwave 1.1s ease-in-out infinite;transform-origin:50% 90%}
-.gmwin .wh{width:112px;height:112px;left:10%;animation:gmwinL .7s ease-out both,gmwjump .55s .9s ease-in-out 4}
-.gmwin .wp{width:112px;height:112px;right:10%;animation:gmwinR .7s ease-out both,gmwjump .55s 1s ease-in-out 4}
+.gmwin .wb{width:92px;height:92px;left:50%;margin-left:-46px;bottom:100px !important;opacity:.9;animation:gmwwave 1.1s ease-in-out infinite;transform-origin:50% 90%}
+.gmwin .wh{width:118px;height:118px;left:20%;animation:gmwinL .7s ease-out both,gmwjump .55s .9s ease-in-out 4}
+.gmwin .wp{width:118px;height:118px;right:20%;animation:gmwinR .7s ease-out both,gmwjump .55s 1s ease-in-out 4}
 .gmwin .wp.flip{animation-name:gmwinRf,gmwjump;transform:scaleX(-1)}
-.gmwin .wx{position:absolute;top:max(8px,env(safe-area-inset-top));right:8px;z-index:2;min-width:40px;min-height:40px;border-radius:20px;border:1px solid rgba(255,255,255,.5);background:rgba(0,0,0,.35);color:#fff;font-size:15px}
+.gmwin .wx{position:fixed;top:max(8px,env(safe-area-inset-top));right:8px;z-index:2;min-width:40px;min-height:40px;border-radius:20px;border:1px solid rgba(255,255,255,.5);background:rgba(0,0,0,.35);color:#fff;font-size:15px}
 @keyframes gmwinL{from{transform:translateX(-60px);opacity:0}to{transform:none;opacity:1}}
 @keyframes gmwinR{from{transform:translateX(60px);opacity:0}to{transform:none;opacity:1}}
 @keyframes gmwinRf{from{transform:translateX(60px) scaleX(-1);opacity:0}to{transform:scaleX(-1);opacity:1}}
 @keyframes gmwjump{0%,100%{translate:0 0}45%{translate:0 -26px}}
 @keyframes gmwwave{0%,100%{rotate:-6deg}50%{rotate:6deg}}
-.gmwin .hi5{position:absolute;left:50%;bottom:8px;margin-left:-22px;font-size:40px;opacity:0;animation:gmwhi .5s .75s ease-out both}
+.gmwin .hi5{position:absolute;left:50%;bottom:70px;margin-left:-24px;font-size:44px;z-index:1;opacity:0;animation:gmwhi .5s .75s ease-out both}
 @keyframes gmwhi{0%{transform:scale(.2);opacity:0}60%{transform:scale(1.4);opacity:1}100%{transform:scale(1);opacity:1}}
 .gmwin .say{position:absolute;font-size:12px;font-weight:700;color:#3a2a00;background:#fff8e1;border-radius:10px;padding:3px 8px;white-space:nowrap;opacity:0;animation:gmwbin .3s both}
 .gmwin .say:after{content:'';position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-top-color:#fff8e1;border-bottom:0}
@@ -631,6 +632,8 @@ body.ls-on{padding-bottom:45vh}
 .gmwin .btns{position:relative;margin-top:12px;opacity:0;animation:gmwbin .3s both}
 .gmwin .conf{position:absolute;top:-12px;width:8px;height:12px;pointer-events:none;animation:gmwconf linear forwards}
 @keyframes gmwconf{to{transform:translateY(105vh) rotate(720deg)}}
+@media (min-width:700px){.gmwin .stage{zoom:1.45}.gmwin .vt{font-size:48px}.gmwin .vn{font-size:18px}.gmwin .loot{display:grid;grid-template-columns:1fr 1fr;width:min(720px,94vw)}}
+.gmwin .wcard b{color:#ffd166;font-weight:900}
 @media (prefers-reduced-motion: reduce){.gmwin *{animation-duration:.01s !important;animation-iteration-count:1 !important}.gmwin .conf,.gmwin .ray{display:none}}
 @keyframes gmbin{from{opacity:0}to{opacity:1}} @keyframes gmbz{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}} @keyframes gmbig{from{transform:scale(.3) translateY(40px);opacity:0}to{transform:none;opacity:1}}
 .gmbar .gmpet.lunge{transform:translateX(38px) scale(1.08)} .gmbar .gmmon.hit{animation:gmhit .35s;filter:brightness(1.8)}
@@ -4834,18 +4837,18 @@ body.ls-on{padding-bottom:45vh}
   var GM_WSAY={b1:'区画、ちゃんと守ってね',b2:'雷にはアースだぞ',b3:'条文、また読みに来てよ',b4:'ボルトは締めすぎ注意な',b5:'寒い日は養生してね',x1:'解体の順番、守ってね'};
   function gmWinIc(x){ var g=gmGet();
     if (/^💰/.test(x)) return gmItIcon('coin',44); if (/^🧩/.test(x)) return gmItIcon('block',44);
-    if (/^🎁/.test(x)) return g.lastChest?gmItIcon(g.lastChest,44):gmItIcon('chest_open',44);
+    if (/^🎁/.test(x)) return g.lastChest?gmItIcon(g.lastChest,44):gmItIcon('chest_open',44); if (/^⬆/.test(x)) return '<span>🆙</span>';
     var m=/^(\S+)\s/.exec(x); return '<span>'+(m?m[1]:'⭐')+'</span>'; }
   function gmWin(name, beaten, ev){ var g=gmRpg(gmGet()); if (!beaten){ gmFloorClear(name, beaten); return; } var old=$('gmWin'); if (old) old.remove();
     var d=document.createElement('div'); d.className='gmwin'; d.id='gmWin';
     var te=GM_KEXP[beaten.tier]||10, list=['⭐ 経験値 +'+te+'（'+esc(g.hero.name||'主人公')+'と'+esc(gmPName(g))+'）'].concat((ev||[]).map(String));
     var big=function(x){ return /^(🎁|⬆|✨|📐|🧩 ブロックが)/.test(x); };
-    var h='<div class="ray"></div><button class="wx" id="gmWinX" data-nobusy aria-label="閉じる">✕ 閉じる</button><div class="vt">VICTORY!</div><div class="vn">👑 '+esc(name)+' を倒した！<br><small style="opacity:.8">フロア制覇 '+g.bosses+'回目</small></div>'+
+    var h='<div class="rayw"><div class="ray"></div></div><button class="wx" id="gmWinX" data-nobusy aria-label="閉じる">✕ 閉じる</button><div class="vt">VICTORY!</div><div class="vn">👑 '+esc(name)+' を倒した！<br><small style="opacity:.8">フロア制覇 '+g.bosses+'回目</small></div>'+
       '<div class="stage" data-overlap-ok><img class="wb" data-role="foe" src="'+gmMonSrc(beaten.mon,'smile_joy')+'" alt="">'+
-      '<img class="wh" src="'+gmHeroSrc('joy')+'" alt=""><img class="wp'+(gmIsPet(gmCurId(g))?' flip':'')+'" src="'+gmPetSrc(g,'joy')+'" alt=""><div class="hi5">✋</div>'+
-      '<div class="say" style="left:4%;top:56px;animation-delay:1.3s">やったね！</div><div class="say" style="right:4%;top:56px;animation-delay:1.6s">いえーい！</div>'+
-      '<div class="say" style="left:0;right:0;margin:0 auto;width:fit-content;top:0;animation-delay:2.1s">まいった！ '+esc(GM_WSAY[beaten.mon]||'また遊ぼう')+'</div></div>'+
-      '<div class="loot">'+list.map(function(x,i){ return '<div class="wcard'+(big(x)?' big':'')+'" style="animation-delay:'+(1.1+i*0.3).toFixed(2)+'s"><div class="ic">'+gmWinIc(x)+'</div><div>'+esc(x.replace(/^\S+\s/,''))+'</div></div>'; }).join('')+'</div>'+
+      '<img class="wh" src="'+gmHeroSrc('joy')+'" alt=""><img class="wp'+(gmIsPet(gmCurId(g))?' flip':'')+'" src="'+gmPetSrc(g,'joy')+'" alt=""><div class="hi5">💥</div>'+
+      '<div class="say" style="left:2%;top:70px;animation-delay:1.3s">やったね！</div><div class="say" style="right:2%;top:70px;animation-delay:1.6s">いえーい！</div>'+
+      '<div class="say" style="left:0;right:0;margin:0 auto;width:fit-content;top:6px;animation-delay:2.1s">まいった！ '+esc(GM_WSAY[beaten.mon]||'また遊ぼう')+'</div></div>'+
+      '<div class="loot">'+list.map(function(x,i){ return '<div class="wcard'+(big(x)?' big':'')+'" style="animation-delay:'+(1.1+i*0.3).toFixed(2)+'s"><div class="ic">'+gmWinIc(x)+'</div><div>'+esc(x.replace(/^\S+\s/,'')).replace(/([+＋]?\d+(?:G|個|\/\d+)?)/g,'<b>$1</b>')+'</div></div>'; }).join('')+'</div>'+
       '<div class="btns" style="animation-delay:'+(1.3+list.length*0.3).toFixed(2)+'s"><button class="primary" id="gmWinGo" data-nobusy>つづける</button></div>';
     d.innerHTML=h; document.body.appendChild(d);
     if (!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)){ var cs=['#ffd166','#ef476f','#06d6a0','#118ab2','#fff']; for (var i=0;i<36;i++){ var c=document.createElement('i'); c.className='conf'; c.style.left=(Math.random()*100)+'%'; c.style.background=cs[i%5]; c.style.animationDuration=(2.2+Math.random()*2.2)+'s'; c.style.animationDelay=(Math.random()*1.2)+'s'; d.appendChild(c); } }
@@ -4853,7 +4856,7 @@ body.ls-on{padding-bottom:45vh}
     $('gmWinGo').onclick=$('gmWinX').onclick=function(){ d.remove(); gmFloorClear(name, beaten); }; }
   window.gmWin=gmWin;
   function gmFloorClear(name, beaten){ var g=gmGet(), rv=Object.keys(g.revive).length;
-    gmSheet('<div style="text-align:center"><div class="big">👑 '+esc(name)+' を倒した！</div>'+(beaten?'<img class="gmevo" src="'+gmMonSrc(beaten.mon,'smile_joy')+'" alt="">':'')+'<div class="muted" style="margin:6px 0 10px">フロア制覇 '+g.bosses+'回目・今日 '+(g.todayPts||0)+'pt</div></div>'+
+    gmSheet('<div style="text-align:center"><div class="big" style="font-size:clamp(20px,6vw,30px)">🏁 フロア制覇！</div>'+(beaten?'<img class="gmevo" src="'+gmMonSrc(beaten.mon,'smile_joy')+'" alt="">':'')+'<div class="muted" style="margin:6px 0 10px">フロア制覇 '+g.bosses+'回目・今日 '+(g.todayPts||0)+'pt</div></div>'+
       '<div>次へ進む前に、いまの眠気は？</div>'+gmZzBtns()+
       (rv?'<div class="btns"><button class="second" id="gmGoFire" data-nobusy>🔥 焚き火で一息（2分・歩いて思い出す）</button></div>':'')+
       '<div class="btns"><button class="ghost" id="gmGoOn" data-nobusy>このまま次のフロアへ</button></div>');
