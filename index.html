@@ -5088,7 +5088,8 @@ body.ls-on{padding-bottom:45vh}
       else if (R.tmP){ R.tmP=false; if (TM.paused) $('tmPause').click(); } }catch(e){}
       try{ var zb=document.querySelector('#zrTm button[data-zr=pause]'), zz=S.local&&S.local.zr; if (on){ R.zrP=false; if (zb && zz && !zz.pausedAt){ zb.click(); R.zrP=true; } }
         else if (R.zrP){ R.zrP=false; if (zb && zz && zz.pausedAt) zb.click(); } }catch(e){} };   // ずらし復習の時計も止める
-    var shoot=function(){ var n=++R.cap; R.shots=R.shots.filter(function(x){ return x!=='…' && x!=='x'; }); R.shots.unshift('…'); shotsUI();
+    var shoot=function(){ if (R.shots.filter(function(x){ return /^data:image/.test(x); }).length>=3){ shotsUI(); toast('写真は3枚までです'); return; }   // 写真の読み込みと重なって4枚にならないように
+      var n=++R.cap; R.shots=R.shots.filter(function(x){ return x!=='…' && x!=='x'; }); R.shots.unshift('…'); shotsUI();
       var t0=Date.now(), to=new Promise(function(_,rej){ setTimeout(function(){ rej(new Error('30秒で時間切れ')); }, 30000); });   // 固まっても30秒で諦める
       Promise.race([capture(), to]).then(function(d){ if (n!==R.cap) return; R.capInfo='写真 '+(Date.now()-t0)+'ms'; var i=R.shots.indexOf('…'); if (i>=0) R.shots[i]=d; shotsUI(); })
         .catch(function(e){ if (n!==R.cap) return; var m=String(e&&e.message||e||'不明').slice(0,80); R.capInfo='写せず '+(Date.now()-t0)+'ms '+m;
@@ -5204,7 +5205,7 @@ body.ls-on{padding-bottom:45vh}
     $('reqX').onclick=close; $('reqGo').onclick=put; $('reqShowDone').onchange=listUI; $('reqRe').onclick=function(){ flush().then(function(){ return reload(); }); };
     $('reqFile').onchange=function(){ var fs=[].slice.call(this.files||[]).slice(0,3); this.value='';
       var seq=R.openSeq; fs.forEach(function(f){ R.imgLoading=(R.imgLoading||0)+1; var rd=new FileReader(); rd.onerror=function(){ R.imgLoading--; }; rd.onload=function(){ var im=new Image(); im.onerror=function(){ R.imgLoading--; }; im.onload=function(){ R.imgLoading--; var m=Math.min(1,1400/Math.max(im.width,im.height)), c=document.createElement('canvas'); c.width=Math.round(im.width*m); c.height=Math.round(im.height*m);
-        c.getContext('2d').drawImage(im,0,0,c.width,c.height); if (R.shots.filter(function(x){ return x!=='x'; }).length>=3){ toast('写真は3枚までです'); return; } if (seq!==R.openSeq) return; R.shots.push(c.toDataURL('image/jpeg',0.75)); shotsUI(); }; im.src=rd.result; }; rd.readAsDataURL(f); }); };
+        c.getContext('2d').drawImage(im,0,0,c.width,c.height); if (R.shots.filter(function(x){ return x!=='x'; }).length>=3){ toast('写真は3枚までです'); return; } if (seq!==R.openSeq) return; R.shots.push(c.toDataURL('image/jpeg',0.75)); if (R.shots.filter(function(x){ return x!=='x'; }).length>=3) R.shots=R.shots.filter(function(x){ return x!=='x'; }); shotsUI(); }; im.src=rd.result; }; rd.readAsDataURL(f); }); };
     $('reqShots').addEventListener('click',function(e){ if (e.target.closest('#reqShoot')){ var sh=$('reqSheet'); sh.style.visibility='hidden'; setTimeout(function(){ shoot(); setTimeout(function(){ sh.style.visibility=''; },50); },30); return; }
       var pn=e.target.closest('[data-rqpen]'); if (pn){ draw(+pn.getAttribute('data-rqpen')); return; }
       var b=e.target.closest('[data-rqx]'); if (!b) return; var i=+b.getAttribute('data-rqx'); if (R.shots[i]==='…') R.cap++; R.shots.splice(i,1); shotsUI(); });
