@@ -27,7 +27,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.includes('/marugoe/')) return;   // v3.77：丸覚えリスト・練習ページはアプリとは別のページ（保存も差し替えもしない）
-  const page = req.mode === 'navigate' || url.href.split(/[?#]/)[0] === HOME || url.pathname.endsWith('/index.html');
+  const page = url.href.split(/[?#]/)[0] === HOME || url.pathname.endsWith('/index.html');   // v3.92：navigate を全部ホーム扱いにしない（画像を開くとホームが返っていた：🛠49）
   // v3.41：?v=（版番号）付きは版ごとに別に保存する。新しい版の画面に古い3D・原文が混ざらないように
   const v = url.searchParams.get('v');
   const key = page ? HOME : url.href.split(/[?#]/)[0] + (v ? '?v=' + v : '');

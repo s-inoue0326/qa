@@ -3778,6 +3778,8 @@ body.ls-on{padding-bottom:45vh}
   function zoom(src){ $('lbox').innerHTML='<span class="cl">閉じる ×</span><img alt="" src="'+src+'">'; $('lbox').scrollTop=0; $('lbox').classList.remove('hidden'); }
   $('lbox').onclick=function(){ this.classList.add('hidden'); this.innerHTML=''; };
   ['relList','qImg'].forEach(function(id){ $(id).addEventListener('click',function(e){ if(e.target.tagName==='IMG') zoom(e.target.src); }); });
+  // v3.92：原文・解き方の紙面の画像はアプリの中で拡大（以前は別ページで開いていたため、ホーム画面のアプリではホームに戻ったように見えた：🛠49）
+  document.addEventListener('click',function(e){ var t=e.target; if (t && t.tagName==='IMG' && t.classList.contains('gzoom')){ e.preventDefault(); e.stopPropagation(); zoom(t.src); } }, true);
   // ---------- Geminiで調べる（定型文をコピーしてGeminiを開く） ----------
   S.sel='';
   document.addEventListener('selectionchange',function(){ var t=String(window.getSelection()||'').trim(); if(t && t.length<=40) S.sel=t; });
@@ -4396,14 +4398,14 @@ body.ls-on{padding-bottom:45vh}
   function genQHtml(I){ var g=I.g, x=I.x;
     if (I.all){ var ops=x.f?'':(x.o||[]).map(function(t,i){ return '<div class="go"><span class="k">'+(i+1)+'.</span>'+esc(t)+'</div>'; }).join('');
       return '<div class="gh">'+(I.paper?esc((x.h||'')+'　'+(x.b||'')):esc(g.y)+' 学科'+esc(g.s)+' No.'+esc(g.n)+'（原文・問題まるごと）')+'</div>'+genKyuH(x)+(x.s?'<div class="gs">問. '+esc(x.s)+'</div>':'')+ops+
-        '<div class="gp">→ 正答は肢いくつ？</div>'+(I.img&&(x.f||!ops)?'<div class="gi"><a href="'+I.img+'" target="_blank" rel="noopener"><img alt="紙面" src="'+I.img+'"></a></div>':''); }
+        '<div class="gp">→ 正答は肢いくつ？</div>'+(I.img&&(x.f||!ops)?'<div class="gi"><img class="gzoom" alt="紙面" src="'+I.img+'"></div>':''); }
     var needImg=!!x.f || !I.ot, open=needImg || GEN_OPEN[g.k];
     return '<div class="gh">'+esc(g.y)+' 学科'+esc(g.s)+' No.'+esc(g.n)+'　<b style="color:var(--ink)">肢'+g.o+'</b>（原文）</div>'+genKyuH(x)+
       (x.s?'<div class="gs">問. '+esc(x.s)+'</div>':'問. ')+
       (I.ot?'<div class="go"><span class="k">'+g.o+'.</span>'+esc(I.ot)+'</div>':'<div class="go" style="font-size:15px">肢'+g.o+'（図・表の問題なので、下の紙面の肢'+g.o+'を見てください）</div>')+
       '<div class="gp">'+(I.kind==='oth'?'→ 肢'+g.o+'は正答？':'→ 肢'+g.o+'は '+I.w[0]+'？ '+I.w[1]+'？')+'</div>'+
       (I.img?'<div class="gi">'+(needImg?'<div class="gp">※図・表がある問題なので、紙面（4肢とも）も出しています</div>':'<button class="small ghost" id="genOpen" data-nobusy>'+(open?'紙面を閉じる':'📄 4肢・紙面を見る')+'</button>')+
-        (open?'<a href="'+I.img+'" target="_blank" rel="noopener"><img alt="紙面" src="'+I.img+'"></a>':'')+'</div>':''); }
+        (open?'<img class="gzoom" alt="紙面" src="'+I.img+'">':'')+'</div>':''); }
   function genMsgHtml(I,id){ return '<div class="gp" style="color:var(--ng)">原文：'+(I&&I.wait?'読み込み中…（数秒かかることがあります）':I&&I.err?'読み込めませんでした（通信が不安定かもしれません）。 <button class="small ghost" id="'+id+'" data-nobusy>もう一度読む</button>':esc(I&&I.none||''))+'</div>'+
       (I&&(I.wait||I.err)?'<div class="muted" style="font-size:12px">下は QA（一問一答）の文です。原文が読めたら自動で切り替わります。</div>':'<div class="muted" style="font-size:12px">下は QA（一問一答）の文です。</div>'); }
   function genJHtml(I){ if (I.paper) return '<div class="jj ok"><span style="color:var(--ink)">答. </span>'+esc(I.j.m)+'</div><div class="jl">解き方（このページの問題）</div>';
@@ -4417,7 +4419,7 @@ body.ls-on{padding-bottom:45vh}
     if (gv){ var h=ok?genQHtml(I):genMsgHtml(I,'genRe');
       if ($('genQ').dataset.h!==h){ $('genQ').innerHTML=h; $('genQ').dataset.h=h; var b=$('genOpen'); if(b) b.onclick=function(){ GEN_OPEN[I.g.k]=!GEN_OPEN[I.g.k]; genApply(); }; var rb=$('genRe'); if(rb) rb.onclick=genRetry; } }
     $('genJ').innerHTML=ok?genJHtml(I):'';
-    var wh=ok&&I.paper&&I.wimg?'<div class="jl">📄 '+esc(I.x.wh||'わかる')+'（同じ型の問題と解き方の紙面）</div><a href="'+I.wimg+'" target="_blank" rel="noopener"><img alt="解き方の紙面" loading="lazy" src="'+I.wimg+'"></a>':'';
+    var wh=ok&&I.paper&&I.wimg?'<div class="jl">📄 '+esc(I.x.wh||'わかる')+'（同じ型の問題と解き方の紙面）</div><img class="gzoom" alt="解き方の紙面" loading="lazy" src="'+I.wimg+'">':'';
     if ($('genW').dataset.h!==wh){ $('genW').innerHTML=wh; $('genW').dataset.h=wh; } $('genW').classList.toggle('hidden',!wh); fmtTagUpd(); }
   $('genTog').onclick=function(){ genFlip(); if (genView() && !GEN && GEN_ERR && !GEN_P) genRetry(); genApply(); pinUpd(); };
   function pinUpd(){ try{ mimgApply(); }catch(e){} var c=cur(), shown=c && !c.missing && !$('quiz').classList.contains('hidden') && !$('ansBox').classList.contains('hidden'), on=shown && pinWant();
@@ -4479,7 +4481,7 @@ body.ls-on{padding-bottom:45vh}
     var k=S.pos%8, room=Math.floor(S.pos/8)+1; box.classList.remove('hidden');
     var cap=function(){ var P=window.PALACE; $('palCap').innerHTML=P?'<i style="background:'+P.COLS[k]+'"></i>部屋'+room+'・'+(k+1)+' '+esc(P.NAMES[k])+'（'+P.CNAME[k]+'の敷物）に Q'+(S.pos+1)+' を置く':'🏛 記憶の宮殿を読み込み中…'; };
     cap(); palLoad().then(function(){ cap(); PALACE.redraw(); PALACE.go(k,S.pos+1); }).catch(function(){ PAL.fail=true; box.classList.add('hidden'); toast('この端末では記憶の宮殿（3D）を表示できません'); }); }
-  var APP_VER='3.91';
+  var APP_VER='3.92';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
