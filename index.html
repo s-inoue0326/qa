@@ -3638,7 +3638,7 @@ body.ls-on{padding-bottom:45vh}
         :'<div class="muted" style="margin:4px 0 8px">今日のおすすめはありません（どの章も、次に聞く日がまだ来ていません）。</div>';
       [].forEach.call($('lsRec').querySelectorAll('[data-rec]'),function(b){ b.onclick=function(){ var k=b.getAttribute('data-rec').split('|'); S.lsWant=k[1]; $('lsSubj').value=k[0]; $('lsSubj').onchange(); }; }); })(lsPlanOf()); }
   // ---------- v2.98：設定を別の端末へ引き継ぐ（サーバーに預ける） ----------
-  var CFG_KEYS=['qa_cue','qa_kizuki','qa_ls','qa_lsDict','qa_lsV','qa_hfrate','qa_tmCfg','qa_tm','qa_tmIdle','qa_tmJudgeBtn','qa_zr','qa_zrUnit','qa_zrUnitH','qa_zrUnitK','qa_zrK','qa_zrStd','qa_zrMiss','qa_zrRev','qa_zrRevH','qa_zrRevO','qa_pin','qa_view','qa_mbig','qa_mkView','qa_swipe','qa_gmOn','qa_gmSnd','qa_gm3d','qa_fun','qa_luck','qa_pair'];
+  var CFG_KEYS=['qa_cue','qa_ls','qa_lsDict','qa_lsV','qa_hfrate','qa_tmCfg','qa_tm','qa_tmIdle','qa_tmJudgeBtn','qa_zr','qa_zrUnit','qa_zrUnitH','qa_zrUnitK','qa_zrK','qa_zrStd','qa_zrMiss','qa_zrRev','qa_zrRevH','qa_zrRevO','qa_pin','qa_view','qa_mbig','qa_mkView','qa_swipe','qa_gmOn','qa_gmSnd','qa_gm3d','qa_fun','qa_luck','qa_pair'];
   $('cfgPut').onclick=function(){ var o={}; CFG_KEYS.forEach(function(k){ try{ var v=localStorage.getItem(k); if (v!==null && v.length<3000) o[k]=v; }catch(e){} });
     $('cfgMsg').textContent='預けています…';
     api('cfgSave',o,/iPad|Macintosh/.test(navigator.userAgent)?'iPad':/Android/.test(navigator.userAgent)?'Android':'PC').then(function(r){ $('cfgMsg').textContent='預けました（'+Object.keys(o).length+'項目・'+r.at+'）。引き継ぎたい端末で「② 読み込む」を押してください'; })
