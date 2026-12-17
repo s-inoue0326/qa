@@ -2360,9 +2360,11 @@ body.ls-on{padding-bottom:45vh}
       if (S.local){ var pc=S.cards[pos]||{}; api('pracCount',pc.subj||'',past.judge,-1).then(pracGot).catch(function(){}); }
       if (!S.local) api('practiceMark',S.sess.sid,pos,'').then(pracGot).catch(function(){}); render(); return; }
     if (past.pending){ toast('保存が終わるまで少し待ってください'); return; }
+    if (past.undoing) return; past.undoing=true;   // v3.77（Astra3 指摘）：取り消しの二重送信を防ぐ
     if ($('redoBtn')) $('redoBtn').disabled=true;
-    api('undoLast',S.sess.sid,pos).then(function(r){ if (!past.srv && cur()) countToday(r.card||cur(),-1); if (past.srv && S.baseRes && S.baseRes[past.judge]) S.baseRes[past.judge]--; delete S.answered[pos]; if (r.card) S.cards[r.idx]=r.card; if (S.pos===pos){ S.pos=r.idx; render(); } toast('判定を取り消しました。もう一度判定してください'); })
-      .catch(function(e){ if ($('redoBtn')) $('redoBtn').disabled=false; banner('取り消せませんでした：'+esc(errMsg(e))); }); }
+    var A0=S.answered, C0=S.cards, B0=S.baseRes, sid0=S.sess.sid;   // 応答が来る前に復習へ移っても、始めたときの学習だけを書き換える
+    api('undoLast',sid0,pos).then(function(r){ past.undoing=false; var same=(S.answered===A0); if (!past.srv && (r.card||C0[pos])) countToday(r.card||C0[pos],-1); if (past.srv && B0 && B0[past.judge]) B0[past.judge]--; delete A0[pos]; if (r.card) C0[r.idx]=r.card; if (same && S.pos===pos){ S.pos=r.idx; render(); } toast('判定を取り消しました。もう一度判定してください'); })
+      .catch(function(e){ past.undoing=false; if ($('redoBtn')) $('redoBtn').disabled=false; banner('取り消せませんでした：'+esc(errMsg(e))); }); }
   $('quitBtn').onclick=function(){
     var c=cur(); if(c && !c.missing && S.view==='ask' && $('memo').value!==c._memo0) send({type:'memo',card:c,memo:$('memo').value});
     if (S.local && S.local.zr){ toast('ずらし復習を飛ばして、元の学習に戻りました'); zrRestore(true); return; }
@@ -2920,6 +2922,7 @@ body.ls-on{padding-bottom:45vh}
     for (var i=H.length-1;i>=0;i--){ if (H[i].mainSess===S.sess && H[i].mainPos===S.pos){ hi=i; break; } }
     var L=hi>=0?H[hi]:null; if (!L) return false; H.splice(hi,1);
     if (L.b!=null){ ZR.last=L.b; ZR.t0[L.b]=Date.now(); }
+    L.z.reIn=true; L.z.t0=Date.now(); L.z.pausedAt=0;   // v3.77（Astra3 指摘）：戻って入ったしるし・経過時間をここから数える
     var z=L.z; z.local=S.local; z.n=S.n; z.cards=S.cards; z.answered=S.answered; z.loadedEnd=S.loadedEnd; z.pos=S.pos; z.baseRes=S.baseRes; z.chInfo=S.chInfo;
     z.combo=S.combo; z.setN=S.setN; z.sinceLuck=S.sinceLuck; z.tmAct=window.TM?TM.act:false;
     z.bs.forEach(function(b){ if (ZR.pass[b]>1) ZR.pass[b]--; });
@@ -2936,7 +2939,7 @@ body.ls-on{padding-bottom:45vh}
     S.sess=z.sess; S.n=z.n; S.cards=z.cards; S.answered=z.answered; S.loadedEnd=z.loadedEnd; S.pos=z.pos; S.baseRes=z.baseRes; S.chInfo=z.chInfo;
     S.combo=z.combo; S.setN=z.setN; S.sinceLuck=z.sinceLuck; S.local=z.local||null; S._topPos=-1;
     ZR.lastRev=keep; if (keep){ keep.mainPos=S.pos; keep.mainSess=S.sess; keep.b=ZR.last; ZR.hist=(ZR.hist||[]).concat([keep]).slice(-40); }
-    if (!skip && !(keep&&keep.z.fin) && S.answered[S.pos]) S.autoRedo=S.pos;   // v3.74：戻って入った復習を終えたら、メインの問題も判定し直し（表の順に進む）
+    if (!skip && z.reIn && !z.fin && S.answered[S.pos]) S.autoRedo=S.pos; z.reIn=false;   // v3.74：戻って入った復習を終えたら、メインの問題も判定し直し（表の順に進む）
     if (window.TM) TM.act=z.tmAct;
     $('practiceTag').textContent=(S.local&&S.local.ls)?'🔊 音声（復習の記録・正答率に入らない）':'練習（予定日が来た問題だけ復習に記録）'; $('practiceTag').classList.toggle('hidden', !S.local && S.sess.mode!=='practice');
     if (ZR.sid===zrSid()) ZR.t0[ZR.last]=Date.now();
