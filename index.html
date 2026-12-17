@@ -1216,8 +1216,7 @@ body.ls-on{padding-bottom:45vh}
     var b=document.querySelector('#modeSeg button[data-v="'+mode+'"]'); if (b) b.click(); var l=document.querySelector('#limitSeg button[data-v="0"]'); if (l) l.click();
     $('subj').value=sj||''; buildCh(); if (sj && ch) $('ch').value=ch; refreshStart(); if ($('startBtn').disabled){ toast('この条件の問題はありません'); return; } $('startBtn').click(); }
   //   続きを解く：返事を待つ間は二重に押せない。待っている間に別の学習は始めない。失敗したらすぐ元に戻す。
-  function undoWait(){ if (S.undoN){ toast('判定の取り消しを保存中です。数秒たってから押してください'); return true; } return false; }   // v3.77（Astra3 指摘）：取り消し中に同じ学習を開き直すと二重に取り消すため
-  function homeResume(sid){ if (S.hstart || undoWait()) return; if (!homeTmOk()) return; S.hstart={sid:sid}; var me=S.hstart; homeAct();
+  function homeResume(sid){ if (S.hstart) return; if (!homeTmOk()) return; S.hstart={sid:sid}; var me=S.hstart; homeAct();
     api('resumeSession',sid).then(function(r){ if (S.hstart!==me) return; S.hstart=null; if (!r){ toast('この学習は終わっています'); goHome(); return; } begin(r.session, r.from, r.cards); })
       .catch(function(e){ if (S.hstart!==me) return; S.hstart=null; homeAct(); banner('続きを読み込めませんでした：'+esc(errMsg(e))); }); }
   function homeOpenStart(){ var d=$('startDet'); if (d){ d.open=true; d.scrollIntoView({behavior:'smooth',block:'start'}); } var r=$('resumeBox'); if (r && !r.classList.contains('hidden')) r.open=true; }
@@ -1387,7 +1386,7 @@ body.ls-on{padding-bottom:45vh}
       clearTimeout(d._t); d.classList.remove('armed'); d.textContent='削除';
       if(!confirm('本当に削除しますか？\n「'+(d.getAttribute('data-label')||'この中断中の学習')+'」を一覧から消します（それまでの回答の記録は消えません）')) return; d.classList.add('busy'); d.textContent='削除中…';
       api('deleteSession',d.getAttribute('data-del')).then(function(){ toast('削除しました'); load(); }).catch(function(e){ d.classList.remove('busy'); d.textContent='削除'; banner(esc(errMsg(e))); }); return; }
-    var b=e.target.closest('[data-sid]'); if(!b) return; if (S.hstart){ toast('読み込み中です'); return; } if (undoWait()) return; if (!homeTmOk()) return; b.classList.add('busy'); b.textContent='読み込み中…';
+    var b=e.target.closest('[data-sid]'); if(!b) return; if (S.hstart){ toast('読み込み中です'); return; } if (!homeTmOk()) return; b.classList.add('busy'); b.textContent='読み込み中…';
     api('resumeSession',b.getAttribute('data-sid')).then(function(r){ b.classList.remove('busy'); b.textContent='続きから'; if(!r){ toast('この学習は終わっています'); goHome(); return; } begin(r.session, r.from, r.cards); })
       .catch(function(e){ b.classList.remove('busy'); b.textContent='続きから'; banner(esc(errMsg(e))); }); });
   // ---------- 今日解いた問題（科目×モード） ----------
@@ -2363,7 +2362,7 @@ body.ls-on{padding-bottom:45vh}
     if (past.pending){ toast('保存が終わるまで少し待ってください'); return; }
     var uk=(S.sess&&S.sess.sid||'')+'|'+pos; S.undoK=S.undoK||{}; if (past.undoing || S.undoK[uk]){ toast('取り消しを保存中です'); return; } past.undoing=true; S.undoK[uk]=1;   // v3.77：同じ学習・位置の取り消しは同時に1つだけ（再開の応答で画面が作り直されても二重に送らない）   // v3.77（Astra3 指摘）：取り消しの二重送信を防ぐ
     if ($('redoBtn')) $('redoBtn').disabled=true;
-    var A0=S.answered, C0=S.cards, B0=S.baseRes, sid0=S.sess.sid, M0=S.sess.mode, CI0=S.chInfo||null; S.pending++; S.undoN=(S.undoN||0)+1; status(); var fin1=function(keepK){ if (!keepK) delete S.undoK[uk]; if (fin1.d) return; fin1.d=1; past.undoing=false; S.pending=Math.max(0,S.pending-1); S.undoN=Math.max(0,(S.undoN||0)-1); status(); }; try{ refreshJudged(); }catch(e){} setTimeout(function(){ if (fin1.d) return; fin1(true); if (S.answered===A0 && S.pos===pos && S.answered[pos]===past){ try{ refreshJudged(); }catch(x){} } banner('取り消しの返事がまだ来ません（通信が不安定かもしれません）。ほかの問題・学習には進めます。この問題は返事が来てから取り消されます'); },25000);   // v3.77（Astra3 指摘）：返事が来ないまま止まらないように   // 応答が来る前に復習へ移っても、始めたときの学習だけを書き換える
+    var A0=S.answered, C0=S.cards, B0=S.baseRes, sid0=S.sess.sid, M0=S.sess.mode, CI0=S.chInfo||null; var fin1=function(keepK){ if (!keepK) delete S.undoK[uk]; if (fin1.d) return; fin1.d=1; past.undoing=false; }; try{ refreshJudged(); }catch(e){} setTimeout(function(){ if (fin1.d) return; fin1(true); if (S.answered===A0 && S.pos===pos && S.answered[pos]===past){ try{ refreshJudged(); }catch(x){} } banner('取り消しの返事がまだ来ません（通信が不安定かもしれません）。ほかの問題・学習には進めます。この問題は返事が来てから取り消されます'); },25000);   // v3.77（Astra3 指摘）：返事が来ないまま止まらないように   // 応答が来る前に復習へ移っても、始めたときの学習だけを書き換える
     api('undoLast',sid0,pos).then(function(r){ fin1(); var same=(S.answered===A0); if (!past.srv && (r.card||C0[pos])) countToday(r.card||C0[pos],-1,M0,CI0); if (past.srv && B0 && B0[past.judge]) B0[past.judge]--; delete A0[pos]; if (r.card) C0[r.idx]=r.card; if (same && S.pos===pos){ S.pos=r.idx; render(); } toast('判定を取り消しました。もう一度判定してください'); })
       .catch(function(e){ fin1(); if (S.answered===A0 && S.pos===pos && S.answered[pos]===past){ try{ refreshJudged(); }catch(x){} } banner('取り消せませんでした：'+esc(errMsg(e))); }); }
   $('quitBtn').onclick=function(){
@@ -2924,8 +2923,6 @@ body.ls-on{padding-bottom:45vh}
     var L=hi>=0?H[hi]:null; if (!L) return false; H.splice(hi,1);
     if (L.b!=null){ ZR.last=L.b; ZR.t0[L.b]=Date.now(); }
     L.z.reIn=true; L.z.t0=Date.now(); L.z.pausedAt=0;
-    try{ var byId={}; Object.keys(S.cards).forEach(function(k){ var m=S.cards[k]; if (m && m.id) byId[m.id]=m; });   // v3.77（Astra3 指摘）：復習のカードは別の写しなので、メイン側で後から保存したメモ・画像を写し直す
-      Object.keys(L.cards).forEach(function(k){ var c=L.cards[k], m=c&&byId[c.id]; if (m && m!==c){ ['memo','_memo0','mimg'].forEach(function(f){ if (f in m) c[f]=m[f]; }); } }); }catch(e){}   // v3.77（Astra3 指摘）：戻って入ったしるし・経過時間をここから数える
     var z=L.z; z.local=S.local; z.n=S.n; z.cards=S.cards; z.answered=S.answered; z.loadedEnd=S.loadedEnd; z.pos=S.pos; z.baseRes=S.baseRes; z.chInfo=S.chInfo;
     z.combo=S.combo; z.setN=S.setN; z.sinceLuck=S.sinceLuck; z.tmAct=window.TM?TM.act:false;
     z.bs.forEach(function(b){ if (ZR.pass[b]>1) ZR.pass[b]--; });
