@@ -4292,14 +4292,14 @@ body.ls-on{padding-bottom:45vh}
   function genQHtml(I){ var g=I.g, x=I.x;
     if (I.all){ var ops=x.f?'':(x.o||[]).map(function(t,i){ return '<div class="go"><span class="k">'+(i+1)+'.</span>'+esc(t)+'</div>'; }).join('');
       return '<div class="gh">'+(I.paper?esc((x.h||'')+'　'+(x.b||'')):esc(g.y)+' 学科'+esc(g.s)+' No.'+esc(g.n)+'（原文・問題まるごと）')+'</div>'+genKyuH(x)+(x.s?'<div class="gs">問. '+esc(x.s)+'</div>':'')+ops+
-        '<div class="gp">→ 正答は肢いくつ？</div>'+(I.img&&(x.f||!ops)?'<div class="gi"><a href="'+I.img+'" target="_blank" rel="noopener"><img alt="紙面" src="'+I.img+'"></a></div>':''); }
+        '<div class="gp">→ 正答は肢いくつ？</div>'+(I.img&&(x.f||!ops)?'<div class="gi"><img alt="紙面" data-zoom="1" src="'+I.img+'"></div>':''); }
     var needImg=!!x.f || !I.ot, open=needImg || GEN_OPEN[g.k];
     return '<div class="gh">'+esc(g.y)+' 学科'+esc(g.s)+' No.'+esc(g.n)+'　<b style="color:var(--ink)">肢'+g.o+'</b>（原文）</div>'+genKyuH(x)+
       (x.s?'<div class="gs">問. '+esc(x.s)+'</div>':'問. ')+
       (I.ot?'<div class="go"><span class="k">'+g.o+'.</span>'+esc(I.ot)+'</div>':'<div class="go" style="font-size:15px">肢'+g.o+'（図・表の問題なので、下の紙面の肢'+g.o+'を見てください）</div>')+
       '<div class="gp">'+(I.kind==='oth'?'→ 肢'+g.o+'は正答？':'→ 肢'+g.o+'は '+I.w[0]+'？ '+I.w[1]+'？')+'</div>'+
       (I.img?'<div class="gi">'+(needImg?'<div class="gp">※図・表がある問題なので、紙面（4肢とも）も出しています</div>':'<button class="small ghost" id="genOpen" data-nobusy>'+(open?'紙面を閉じる':'📄 4肢・紙面を見る')+'</button>')+
-        (open?'<a href="'+I.img+'" target="_blank" rel="noopener"><img alt="紙面" src="'+I.img+'"></a>':'')+'</div>':''); }
+        (open?'<img alt="紙面" data-zoom="1" src="'+I.img+'">':'')+'</div>':''); }
   function genMsgHtml(I,id){ return '<div class="gp" style="color:var(--ng)">原文：'+(I&&I.wait?'読み込み中…（数秒かかることがあります）':I&&I.err?'読み込めませんでした（通信が不安定かもしれません）。 <button class="small ghost" id="'+id+'" data-nobusy>もう一度読む</button>':esc(I&&I.none||''))+'</div>'+
       (I&&(I.wait||I.err)?'<div class="muted" style="font-size:12px">下は QA（一問一答）の文です。原文が読めたら自動で切り替わります。</div>':'<div class="muted" style="font-size:12px">下は QA（一問一答）の文です。</div>'); }
   function genJHtml(I){ if (I.paper) return '<div class="jj ok"><span style="color:var(--ink)">答. </span>'+esc(I.j.m)+'</div><div class="jl">解き方（このページの問題）</div>';
@@ -4313,8 +4313,10 @@ body.ls-on{padding-bottom:45vh}
     if (gv){ var h=ok?genQHtml(I):genMsgHtml(I,'genRe');
       if ($('genQ').dataset.h!==h){ $('genQ').innerHTML=h; $('genQ').dataset.h=h; var b=$('genOpen'); if(b) b.onclick=function(){ GEN_OPEN[I.g.k]=!GEN_OPEN[I.g.k]; genApply(); }; var rb=$('genRe'); if(rb) rb.onclick=genRetry; } }
     $('genJ').innerHTML=ok?genJHtml(I):'';
-    var wh=ok&&I.paper&&I.wimg?'<div class="jl">📄 '+esc(I.x.wh||'わかる')+'（同じ型の問題と解き方の紙面）</div><a href="'+I.wimg+'" target="_blank" rel="noopener"><img alt="解き方の紙面" loading="lazy" src="'+I.wimg+'"></a>':'';
+    var wh=ok&&I.paper&&I.wimg?'<div class="jl">📄 '+esc(I.x.wh||'わかる')+'（同じ型の問題と解き方の紙面）</div><img alt="解き方の紙面" data-zoom="1" loading="lazy" src="'+I.wimg+'">':'';
     if ($('genW').dataset.h!==wh){ $('genW').innerHTML=wh; $('genW').dataset.h=wh; } $('genW').classList.toggle('hidden',!wh); fmtTagUpd(); }
+  // v3.xx（🛠#7）：原文の紙面は別のタブで開かず、アプリの中で拡大する（別タブ→戻ると iPad が画面を読み込み直し、ホームに戻っていた）
+  ['genQ','genW'].forEach(function(id){ $(id).addEventListener('click',function(e){ var im=e.target.closest('img[data-zoom]'); if(!im) return; e.preventDefault(); e.stopPropagation(); zoom(im.getAttribute('src')); }); });
   $('genTog').onclick=function(){ genFlip(); if (genView() && !GEN && GEN_ERR && !GEN_P) genRetry(); genApply(); pinUpd(); };
   function pinUpd(){ try{ mimgApply(); }catch(e){} var c=cur(), shown=c && !c.missing && !$('quiz').classList.contains('hidden') && !$('ansBox').classList.contains('hidden'), on=shown && pinWant();
     $('pinBox').classList.toggle('hidden',!on); $('pinOn').classList.toggle('hidden', !shown || on);
@@ -4422,6 +4424,17 @@ body.ls-on{padding-bottom:45vh}
       else h='#resume='+encodeURIComponent(S.sess.sid); }
     try{ history.replaceState(null,'',location.pathname+location.search+h); }catch(e){}
     location.reload(); }
+  // v3.xx（🛠#7）：アプリを裏に回したとき（別のアプリ・タブを見に行ったとき）、アドレスに「続きの印」を付けておく。
+  //   iPad は裏の画面をメモリ不足で読み込み直すことがあり、印がないとホームに戻っていた。戻ってきて読み込み直しがなければ印は消す
+  function hideMark(){ if (IN_GAS || S.page!=='quiz' || !S.sess || location.hash) return; var h='';
+    if (S.local){ if (S.local.tm) return; var ms=(S.local.zr && S.local.zr.sess && S.local.zr.sess.sid) || S.local.ret || '';
+      if (ms && ms!=='local'){ try{ zrSave(); }catch(e){} h='#resume='+encodeURIComponent(ms); } }
+    else if (S.sess.sid && S.sess.sid!=='local') h='#resume='+encodeURIComponent(S.sess.sid);
+    if (!h) return; try{ saveDraft(); }catch(e){}
+    try{ history.replaceState(null,'',location.pathname+location.search+h); S.hideMark=h; }catch(e){} }
+  function hideUnmark(){ if (S.hideMark && location.hash===S.hideMark){ try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} } S.hideMark=''; }
+  document.addEventListener('visibilitychange',function(){ if (document.hidden) hideMark(); else hideUnmark(); });
+  window.addEventListener('pagehide',hideMark); window.addEventListener('pageshow',function(e){ if (e.persisted) hideUnmark(); });
   setTimeout(verCheck,8000); setInterval(function(){ if (!document.hidden && !(S.verLater && Date.now()-S.verLater<30*60000)) verCheck(); },180000);
   document.addEventListener('visibilitychange',function(){ if (!document.hidden) verCheck(); });
   function startApp(){ var c=extCfg(); if (!IN_GAS && !(c.api && c.key)){ $('extApi').value=c.api||''; $('extKey').value=c.key||''; show('setup'); $('status').textContent='接続の設定'; return; } if (pendingResume) tryResume(); load(); }
