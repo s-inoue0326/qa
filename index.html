@@ -1969,7 +1969,7 @@ body.ls-on{padding-bottom:45vh}
     return {q:String(c.q||''), a:a2, one:'', via:'問い・答え'}; }
   // v3.04：読みのひらがな版（yomi.json＝{ID:[問,答,一言]}。辞書＋形態素解析で作り、Claude と Gemini で点検済み）。端末に漢字を読ませない
   var YOMI=null, YOMI_P=null;
-  function yomiLoad(){ if (YOMI_P) return YOMI_P; var u=IN_GAS?'https://s-inoue0326.github.io/qa/yomi.json':'yomi.json';
+  function yomiLoad(){ if (YOMI_P) return YOMI_P; var u=(IN_GAS?'https://s-inoue0326.github.io/qa/yomi.json':'yomi.json')+'?v='+(APP_VER||'0');   // v3.69：版ごとに取り直す（古い保存の読みが残らないように）
     YOMI_P=fetch(u).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }).then(function(j){ YOMI=j||{}; return YOMI; }).catch(function(){ YOMI_P=null; return null; }); return YOMI_P; }
   function lsUserKeys(){ return (window.LSA_DICT||[]).map(function(d){ return d[0]; }).concat(lsDictParse(lsDictTxt()).map(function(d){ return d[0]; })); }
   function lsChunks(t){ var out=[], buf=''; String(t).split(/(?<=[。．！？!?])/).forEach(function(p){ if ((buf+p).length>90 && buf){ out.push(buf); buf=p; } else buf+=p; }); if (buf.trim()) out.push(buf); return out.length?out:['']; }
@@ -4053,8 +4053,8 @@ body.ls-on{padding-bottom:45vh}
   // v2.69：読み込みに失敗しても黙って QA の文に戻さない（iPadで原文に切り替えても QA の「…は？」のままだった）。失敗は表示＋自動でもう一度
   var GEN=null, GEN_P=null, GEN_ERR=0, GEN_T=null;
   function genLoad(force){ if (GEN_P) return GEN_P; if (GEN && !force) return Promise.resolve(GEN);
-    var u=(IN_GAS?'https://s-inoue0326.github.io/qa/genbun.json':'genbun.json')+(GEN_ERR?'?r='+Date.now():'');
-    var pu=(IN_GAS?'https://s-inoue0326.github.io/qa/paper.json':'paper.json')+(GEN_ERR?'?r='+Date.now():'');   // v3.46：紙の問題（弱点克服 構造力学）の原文。genbun.json と同じ形で足す
+    var u=(IN_GAS?'https://s-inoue0326.github.io/qa/genbun.json':'genbun.json')+'?v='+(APP_VER||'0')+(GEN_ERR?'&r='+Date.now():'');   // v3.69：版ごとに取り直す
+    var pu=(IN_GAS?'https://s-inoue0326.github.io/qa/paper.json':'paper.json')+'?v='+(APP_VER||'0')+(GEN_ERR?'&r='+Date.now():'');   // v3.46：紙の問題（弱点克服 構造力学）の原文。genbun.json と同じ形で足す
     var pp=fetch(pu,GEN_ERR?{cache:'no-store'}:undefined).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }).catch(function(){ return {}; });
     GEN_P=Promise.all([fetch(u,GEN_ERR?{cache:'no-store'}:undefined).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }),pp]).then(function(a){ var j=a[0]; if(!j||typeof j!=='object') throw new Error('json'); var pj=a[1]||{}; Object.keys(pj).forEach(function(k){ j[k]=pj[k]; }); GEN=j; GEN_ERR=0; GEN_P=null; genApply(); pinUpd(); return GEN; })
       .catch(function(){ GEN_P=null; GEN_ERR++; genApply(); pinUpd(); clearTimeout(GEN_T); if (GEN_ERR<4 && genView()) GEN_T=setTimeout(function(){ genLoad(); },5000*GEN_ERR); return null; });
@@ -4067,7 +4067,7 @@ body.ls-on{padding-bottom:45vh}
       if (zrOk() && ZR.sid===zrSid()) return false; }catch(e){} return null; }
   function genView(){ var c0=cur(); if (c0 && !c0.missing && isPaper(c0.id)) return true;   // v3.46：紙の問題は原文（紙面）だけ（本人の選択）
     if (window.gmBossNow && gmBossNow() && genZr()===null){   // v2.96：ずらし中はずらしの決まり（1回目QA・復習は原文）を優先（本人に確認中）
-    var cb=cur(); if (gvOverOf(cb)) return S._gvOver.v; return !!(cb && genKey(cb.id) && (!GEN || GEN[genKey(cb.id).k])); }   // v2.90 ボス戦は原文形式
+    var cb=cur(); if (gvOverOf(cb)) return S._gvOver.v; return !!(cb && genKey(cb.id) && (!GEN || (GEN[genKey(cb.id).k] && GEN[genKey(cb.id).k].hide!==true))); }   // v3.69：改正前で隠した原文（hide）は一問一答で出す   // v2.90 ボス戦は原文形式
     var z=genZr(); if (z===null) return genViewStd();
     var c=cur(); if (gvOverOf(c)) return S._gvOver.v;   // その問題だけ手で切り替えた（次の問題には引き継がない）
     return z && !!(c && genKey(c.id)); }
@@ -4089,6 +4089,7 @@ body.ls-on{padding-bottom:45vh}
     if (g.p){ var px=GEN[g.k]; if (!px) return {none:'この紙の問題（'+g.k+'）の紙面データはまだ入っていません'};
       return {g:g,x:px,all:1,paper:1,ot:'',kind:'all',w:['',''],j:{m:'正答：肢'+String(px.c||''),cls:'ok',c:''},img:px.i?genRoot()+px.i:'',wimg:px.w?genRoot()+px.w:''}; }
     var x=GEN[g.k]; if(!x) return {none:g.k+' の原文はまだ入っていません（'+(/^H/.test(g.y)?'平成の問題は未収録':'データなし')+'）'};
+    if (x.hide===true || (x.hideO||[]).indexOf(g.o)>=0) return {none:x.hideMsg||'この原文は2025年4月の改正前の基準のため出していません'};   // v3.69：本人「改正前の問題は要らない」(2026-12-17)
     var cr=String(x.c||'').split(','), isA=cr.indexOf(String(g.o))>=0;
     if (g.o<1 || g.o>4){   // v2.69：肢0＝問題まるごとの行（4肢から正答を選ぶ）
       return {g:g,x:x,all:1,ot:'',kind:'all',w:['',''],j:{m:'正答：肢'+cr.join('・肢'),cls:'ok',c:''},img:x.i?genBase()+encodeURIComponent(x.i):''}; }
@@ -4154,7 +4155,7 @@ body.ls-on{padding-bottom:45vh}
   // v2.41：略語の注記（※）も出す。v2.40：一文一答（手書き用リスト）の左・右・イメージの種を、答えの枠に出す。データは GitHub の ichimon.json（シートは使わない）
   var ICHI=null, ICHI_P=null;
   function ichiLoad(){ if (ICHI_P) return ICHI_P;
-    var u=IN_GAS?'https://s-inoue0326.github.io/qa/ichimon.json':'ichimon.json';
+    var u=(IN_GAS?'https://s-inoue0326.github.io/qa/ichimon.json':'ichimon.json')+'?v='+(APP_VER||'0');   // v3.69：版ごとに取り直す
     ICHI_P=fetch(u).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }).then(function(j){ ICHI=j||{}; return ICHI; }).catch(function(){ ICHI_P=null; return null; });
     return ICHI_P; }
   function ichiShow(c){ var box=$('ichiBox'); if(!box) return; box.classList.add('hidden'); box.innerHTML='';
