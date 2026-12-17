@@ -1186,7 +1186,8 @@ body.ls-on{padding-bottom:45vh}
   // v3.99（高1）：下書きは1つの問題ぶんしか持てない。別の問題・別の位置の書きかけ（メモ）が入っていたら、上書きする前に控えへ（入らなければ上書きしない）
   function draftGuard(id, pos, sid){ try{ var o=JSON.parse(localStorage.getItem(DKEY)||'null'); if (!o || o.v!==3 || o.memo===undefined || !String(o.memo).trim()) return true;
       if (o.id===id && o.pos===pos && o.sid===sid) return true; var oc=cardById(o.id), t=String(o.memo);
-      if (oc && (t===mSrv(oc) || t===String(oc.memo||'') || (oc._fly||[]).indexOf(t)>=0)) return true;   // 保存済み・送信中の文なら控えは要らない
+      var fly=oc?(oc._fly||[]):[]; if (oc && fly.indexOf(t)>=0) return true;   // 送信中の文なら控えは要らない
+      if (oc && !fly.length && (t===mSrv(oc) || t===String(oc.memo||''))) return true;   // 保存済みの文なら要らない（↶で戻した文は、別の文が送信中なら控えへ）
       return keepAddRef(oc&&oc.ref||{id:o.id}, oc?oc.q:(o.q||''), t, '別の問題へ移る前の書きかけ'); }catch(e){ return true; } }
   function saveDraft(){ try{ if(!S.sess || $('verWait')) return; var c=cur(), d={v:3,sid:S.sess.sid,pos:S.pos,id:dRefKey(c),q:String(c&&c.q||'').slice(0,30),conf:S.conf,cause:S.cause,basis:$('basis').value};
     if (!draftGuard(d.id, d.pos, d.sid)) return;
@@ -1236,10 +1237,8 @@ body.ls-on{padding-bottom:45vh}
   function exArr(x){ return (Array.isArray(x)?x:(x?[x]:[])).map(String).filter(function(t){ return t.trim(); }); }   // v3.84（⑬）：送れなかった文は配列で全部持つ
   function pendSet(c, mine, base, extra){ var k=dRefKey(c); if(!k) return; var a=pendAll(); a[k]={memo:String(mine||''), base:String(base||''), extra:exArr(extra), q:String(c.q||'').slice(0,30), at:Date.now()}; try{ localStorage.setItem(PKEY,JSON.stringify(a)); }catch(e){} }
   function pendDel(c){ var k=dRefKey(c); var a=pendAll(); if (a[k]){ delete a[k]; try{ localStorage.setItem(PKEY,JSON.stringify(a)); }catch(e){} } }
-  function pendCheck(c){ var p=pendAll()[dRefKey(c)]; if (p){ var okAll=[p.memo].concat(exArr(p.extra)).every(function(t){ return String(t)===mSrv(c) || keepAdd(c, t, 'もう一方の端末と食い違った文'); }); if (okAll) pendDel(c); } keepUI(); return false;   /* v3.99：前の版の控え（qa_memoPend）は控えの一覧へ移す */
-    if (!p) return false; var sv=mSrv(c); if (p.memo===sv && exArr(p.extra).every(function(t){ return t===sv; })){ pendDel(c); return false; }   /* v3.98：シートで確かめた文と同じときだけ片づける */
-    setTimeout(function(){ if (cur()===c) memoConflict(c, p.memo, sv, p.base, p.extra); },0); return true; }
-  function clearDraft(){ try{ localStorage.removeItem(DKEY); }catch(e){} }
+  function pendCheck(c){ var p=pendAll()[dRefKey(c)]; if (p){ var okAll=[p.memo].concat(exArr(p.extra)).every(function(t){ return String(t)===mSrv(c) || keepAdd(c, t, 'もう一方の端末と食い違った文'); }); if (okAll) pendDel(c); } keepUI(); return false;   /* v3.99：前の版の控え（qa_memoPend）は控えの一覧へ移す */ }
+  function clearDraft(){ try{ if (!draftGuard(dRefKey(cur()), S.pos, S.sess&&S.sess.sid)) return; localStorage.removeItem(DKEY); }catch(e){} }   // v3.99：別の問題の書きかけは控えに入れてから消す（入らなければ消さない）
 
   // ---------- ホーム ----------
   function load(){
@@ -2401,8 +2400,11 @@ body.ls-on{padding-bottom:45vh}
     var c0=cur(); $('lsStar').textContent=(c0&&c0.star)?'★ 気になる':'☆ 気になる'; $('lsStar').classList.toggle('on',!!(c0&&c0.star)); }
   function lsStar(i){ var c=S.cards[i]; if (!c || c.missing || !c.ref) return; var on=!c.star; c.star=on; if (cur()===c) showStar(c); lsUI();
     api('setStar',c.ref,on).then(function(){ toast(on?'☆ 気になる（コレクション）に入れました':'コレクションから外しました'); }).catch(function(er){ c.star=!on; lsUI(); banner('保存できませんでした：'+esc(errMsg(er))); }); }
-  function lsMemo(i){ var c=S.cards[i]; if (!c || c.missing) return; lsHalt(''); LS.memoI=i;
-    $('lsMemoT').textContent=(i+1)+'問目：'+String(lsItem(c).q).slice(0,40); $('lsMemoIn').value=c.memo||''; $('lsMemoBox').classList.remove('hidden'); $('lsMemoIn').focus(); }
+  // v3.99：聞き流しの ✎ は「控え」に入れるだけ（シート・欄・下書きには触れない）。問題は位置でなく ref で持つ
+  function lsMemoKeepOpen(){ try{ var v=$('lsMemoIn').value, m=LS.memoC; if (m && v.trim() && !$('lsMemoBox').classList.contains('hidden')) return keepAddRef(m.ref, m.q, v, '聞き流しで書いたメモ（保存前に閉じた）'); }catch(e){} return true; }
+  function lsMemo(i){ var c=S.cards[i]; if (!c || c.missing || !c.ref) return; lsHalt(''); if (!lsMemoKeepOpen()){ toast('端末がいっぱいで、書きかけを控えに残せません'); return; }
+    LS.memoC={ref:c.ref, q:String(c.q||'')};
+    $('lsMemoT').textContent=(i+1)+'問目：'+String(lsItem(c).q).slice(0,40); $('lsMemoIn').value=''; $('lsMemoBox').classList.remove('hidden'); $('lsMemoIn').focus(); }
   function lsYomi(i){ var c=S.cards[i]; if (!c || c.missing) return; lsHalt(''); LS.yomiI=i; var it=lsItem(c), t=[it.q,it.a,it.one].join(' ').replace(/《[^》]*》/g,''), seen={}, ws=[];
     (t.match(/[一-龠々〆ヶ]+/g)||[]).forEach(function(w){ if (w && !seen[w]){ seen[w]=1; ws.push(w); } });
     $('lsYomiW0').innerHTML=ws.slice(0,30).map(function(w){ return '<button class="small ghost" style="margin:0 4px 4px 0" data-yw="'+esc(w)+'">'+esc(w)+'</button>'; }).join('')||'<span class="muted">漢字の言葉がありません</span>';
@@ -2422,7 +2424,7 @@ body.ls-on{padding-bottom:45vh}
       '<div class="lsCfg hidden" id="lsYomiBox"><div style="font-weight:700">読み違いを直す（全部の問題・全部の端末に効きます）</div><div class="muted" style="font-size:12px">言葉を押すか打ち込んで、正しいよみをひらがなで。例：梁＝はり</div><div id="lsYomiW0" style="margin:4px 0;line-height:2"></div>'+
       '<div class="lsRow"><input id="lsYomiW" placeholder="言葉（例：大梁）" style="flex:1;min-width:0"><input id="lsYomiY" placeholder="よみ（例：おおばり）" style="flex:1;min-width:0"></div>'+
       '<div id="lsYomiT" class="muted" style="font-size:12px;margin-top:4px"></div><div class="lsRow" style="margin-top:4px"><button class="small" id="lsYomiSave" data-nobusy>保存して読み直す</button><button class="small ghost" id="lsYomiTry" data-nobusy>🔈 試す</button><button class="small ghost" id="lsYomiX" data-nobusy>閉じる</button></div></div>'+
-      '<div class="lsCfg hidden" id="lsMemoBox"><div id="lsMemoT" style="font-weight:700"></div><textarea id="lsMemoIn" placeholder="気になったこと（学習メモに入ります）"></textarea><div class="lsRow" style="margin-top:4px"><button class="small" id="lsMemoSave" data-nobusy>保存して続きを聞く</button><button class="small ghost" id="lsMemoX" data-nobusy>閉じる</button></div></div>'+
+      '<div class="lsCfg hidden" id="lsMemoBox"><div id="lsMemoT" style="font-weight:700"></div><textarea id="lsMemoIn" placeholder="気になったこと（「📝 控え」に入ります。あとで問題を開いて「この文を使う」で学習メモへ）"></textarea><div class="lsRow" style="margin-top:4px"><button class="small" id="lsMemoSave" data-nobusy>控えに入れて続きを聞く</button><button class="small ghost" id="lsMemoX" data-nobusy>閉じる</button></div></div>'+
       '<div id="lsHist"></div>'+
       '<div class="lsRow" style="margin-top:6px"><button class="small ghost hidden" id="lsBack" data-nobusy></button><button class="small ghost" id="lsCfgB" data-nobusy>⚙ 速さと間</button></div>'+
       '<div class="lsCfg hidden" id="lsCfgP">'+
@@ -2454,13 +2456,10 @@ body.ls-on{padding-bottom:45vh}
         .catch(function(er){ toast('この端末には入れました（共有は失敗：'+errMsg(er)+'）'); });
       $('lsYomiBox').classList.add('hidden'); lsRun(); };
     $('lsPeekB').onclick=function(){ lsPeek(S.pos); };
-    $('lsMemoX').onclick=function(){ $('lsMemoBox').classList.add('hidden'); };
-    // v3.99（高3）：聞き流しで同じ問題のメモを保存するとき、通常の欄の下書き（D）が残っていれば控えへ入れてから下書きから外す（描き直しで D が欄に戻らないように）
-    function lsDraftOut(c, v){ try{ var o=JSON.parse(localStorage.getItem(DKEY)||'null'); if (!o || o.memo===undefined || o.id!==dRefKey(c)) return true; var t=String(o.memo);
-      if (t!==v && t!==mSrv(c) && t.trim() && !keepAdd(c, t, '聞き流しで保存する前の書きかけ')) return false; delete o.memo; delete o.base; localStorage.setItem(DKEY, JSON.stringify(o)); return true; }catch(e){ return true; } }
-  $('lsMemoSave').onclick=function(){ var c=S.cards[LS.memoI], v=$('lsMemoIn').value; $('lsMemoBox').classList.add('hidden');
-      if (c && v!==(c.memo||'')){ if (!keepBeforeReplace(c, v, '聞き流しのメモで置き換える前の書きかけ')){ $('lsMemoBox').classList.remove('hidden'); toast('端末がいっぱいで、欄の書きかけを控えに残せないので保存していません（この欄の文をコピーしてください）'); return; } if (!lsDraftOut(c, v)){ $('lsMemoBox').classList.remove('hidden'); toast('端末がいっぱいで、前の書きかけを控えに残せないので保存していません'); return; } var sp=send({type:'memo',card:c,memo:v}); if (cur()===c){ $('memo').value=v; c._memo0=v; c._touched=false; } toast('学習メモを保存しています…');
-        sp.then(function(r){ if (r && !r.conflict) toast('学習メモに保存しました'); else if (r===undefined) toast('学習メモを保存できませんでした（「未保存」から再送できます）'); }); }
+    $('lsMemoX').onclick=function(){ if (!lsMemoKeepOpen()){ toast('端末がいっぱいで、書きかけを控えに残せません（コピーしてください）'); return; } $('lsMemoIn').value=''; LS.memoC=null; $('lsMemoBox').classList.add('hidden'); };
+    $('lsMemoSave').onclick=function(){ var m=LS.memoC, v=$('lsMemoIn').value; if (!m || !v.trim()){ $('lsMemoBox').classList.add('hidden'); lsRun(); return; }
+      if (!keepAddRef(m.ref, m.q, v, '聞き流しで書いたメモ')){ toast('端末がいっぱいで、控えに入れられませんでした（この文をコピーしてください）'); return; }
+      $('lsMemoIn').value=''; $('lsMemoBox').classList.add('hidden'); LS.memoC=null; toast('「📝 控え」に入れました。問題を開いて「この文を使う」で学習メモにできます');
       lsRun(); };
     $('lsHist').addEventListener('click',function(e){ var bt=e.target.closest('button[data-lh]'); if(!bt) return; var i=Number(bt.getAttribute('data-i')), k=bt.getAttribute('data-lh');
       if (k==='star') lsStar(i); else if (k==='memo') lsMemo(i); else if (k==='peek') lsPeek(i); else { LS.tok++; try{ TTS && TTS.cancel(); }catch(er){} S.pos=i; LS.pos=i; render(); lsRun(); } });
@@ -3110,9 +3109,11 @@ body.ls-on{padding-bottom:45vh}
       return true; }
     return zrReview(bs, false, null, rv); }   // v3.08 slide2：新しい肢の前に2つ前の肢へ戻る（各肢2回）
   // v3.41：ずらし復習（問題の写し）で保存したメモを、元の問題データにも入れる（次の窓でまた古いメモが出ないように）
-  function zrMemoSync(c, memo){ try{ if (typeof memo!=='string' || !c || c._zrI==null) return; var z=S.local&&S.local.zr; var m=z&&z.cards&&z.cards[c._zrI];
-      if (m && m.ref && c.ref && (m.ref.id||m.ref.row)===(c.ref.id||c.ref.row)){ m.memo=memo; m._memo0=memo; m._memoSrv=memo; return; }
-      Object.keys(S.cards||{}).forEach(function(k){ var o=S.cards[k]; if (o && o!==c && o.ref && c.ref && (o.ref.id||o.ref.row)===(c.ref.id||c.ref.row)){ o.memo=memo; o._memoSrv=memo; if (cur()!==o) o._memo0=memo; } }); }catch(e){} }   /* ⑱：復習を抜けたあとに届いた保存も、元の学習の同じ問題へ */
+  // v3.99：保存・競合で決まったシートの文を、同じ問題の元のカード・ずらし復習の写しのすべてへ（表示中で書きかけでなければ欄も）
+  function zrMemoSync(c, memo){ try{ if (typeof memo!=='string' || !c || !c.ref) return; var id=dRefKey(c), z=S.local&&S.local.zr, lists=[];
+      if (z && z.cards) lists.push(z.cards); lists.push(S.cards||{});
+      lists.forEach(function(L){ Object.keys(L).forEach(function(k){ var o=L[k]; if (!o || o===c || !o.ref || dRefKey(o)!==id) return; o.memo=memo; o._memoSrv=memo;
+        if (cur()!==o) o._memo0=memo; else if (!o._touched && !(o._fly||[]).length){ o._memo0=memo; $('memo').value=memo; grow($('memo')); } }); }); }catch(e){} }
   function zrEnd(){
     if (!zrOk() || ZR.sid!==zrSid() || ZR.fin) return false;
     ZR.fin=true; var L=ZR.last; ZR.tm[L]=Date.now()-(ZR.t0[L]||Date.now()); ZR.pass[L]=1;
@@ -4225,7 +4226,7 @@ body.ls-on{padding-bottom:45vh}
     var seen=[], allOk=true; cand.forEach(function(t){ t=String(t||''); if (!t.trim() || t===server) return; if (seen.indexOf(t)<0) seen.push(t); if (!keepAdd(c, t, 'もう一方の端末で先に書き換えられていた')) allOk=false; });
     if (cur()===c && $('memo').value.trim() && (c._touched || (c._fly||[]).length)){ if (seen.indexOf($('memo').value)<0) seen.push($('memo').value); if (!keepBeforeReplace(c, server, '食い違ったときに欄にあった文', true)) allOk=false; }   // 送信中・書きかけの欄は、シートと同じ文でも控えに残す
     if (!allOk){ banner('📲 学習メモが食い違いましたが、端末がいっぱいで控えを残せませんでした。いまの欄の文をコピーしてから続けてください。'); return false; }   // 控えに残せないときは欄を書き換えない
-    delete c._draftMine; c.memo=server; c._memo0=server; c._memoSrv=server;
+    delete c._draftMine; c.memo=server; c._memo0=server; c._memoSrv=server; zrMemoSync(c, server);
     if (cur()===c){ $('memo').value=server; c._touched=false; grow($('memo')); memoHistReset(); memoNoteReset(); saveDraft(); }
     keepUI(); var n=seen.length; if (!n) return true;
     var b=$('banner'); b.classList.remove('info');
