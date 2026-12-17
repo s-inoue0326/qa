@@ -4274,7 +4274,7 @@ body.ls-on{padding-bottom:45vh}
         (x[5]?'<div class="sd">補：'+esc(x[5])+'</div>':'')+(x[2]?'<div class="sd">🖼 '+esc(x[2])+'</div>':'')+(x[3]?'<div class="wn">⚠ '+esc(x[3])+'</div>':'')+(x[6]||[]).map(function(p){ return '<div class="lr" style="margin-top:6px">＋ <b>'+esc(p[0])+'</b> → <b>'+esc(p[1])+'</b></div>'+(p[2]?'<div class="sd">補：'+esc(p[2])+'</div>':''); }).join('');
       box.classList.remove('hidden'); }); }
   // ---------- 問題の3D図（v3.32）：three.js（game/gm3d_lib.js）＋ fig3d/fig3d.js を、押したときだけ読む ----------
-  var F3_IDS=['R2-Ⅳ-3'];   // 3D図がある問題（肢の番号を外した番号）。増やすときは fig3d.js と両方に足す
+  var F3_IDS=['R2-Ⅳ-3','P-7-1-1','P-47-3-1','P-77-5-1','P-131-8-1'];   // 3D図がある問題（肢の番号を外した番号）。増やすときは fig3d.js と両方に足す
   var F3={p:null};
   function f3Key(id){ return String(id||'').trim().replace(/-\d+$/,''); }
   function f3Show(c){ var on=!!(c && c.id && F3_IDS.indexOf(f3Key(c.id))>=0); $('f3Row').classList.toggle('hidden',!on); }
@@ -4297,7 +4297,7 @@ body.ls-on{padding-bottom:45vh}
     var k=S.pos%8, room=Math.floor(S.pos/8)+1; box.classList.remove('hidden');
     var cap=function(){ var P=window.PALACE; $('palCap').innerHTML=P?'<i style="background:'+P.COLS[k]+'"></i>部屋'+room+'・'+(k+1)+' '+esc(P.NAMES[k])+'（'+P.CNAME[k]+'の敷物）に Q'+(S.pos+1)+' を置く':'🏛 記憶の宮殿を読み込み中…'; };
     cap(); palLoad().then(function(){ cap(); PALACE.redraw(); PALACE.go(k,S.pos+1); }).catch(function(){ PAL.fail=true; box.classList.add('hidden'); toast('この端末では記憶の宮殿（3D）を表示できません'); }); }
-  var APP_VER='3.79';
+  var APP_VER='3.80';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
