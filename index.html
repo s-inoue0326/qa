@@ -4563,32 +4563,32 @@ body.ls-on{padding-bottom:45vh}
     return f?gmBase()+f:null; }
   // 敵：3Dモデルがあれば絵の代わりに出す（ボスは絵のまま＝王冠・オーラを残す）
   function gm3Mon(){ var g=gmGet(), e=g.enemy, img=$('gmMonI'), f=(gm3On() && e && !e.boss && /^[a-z]\d+$/.test(e.mon||''))?GM_GLB[e.mon+'_1']:null, url=f?gmBase()+f:null; if (url && GM3BAD[url]) url=null; if (!img) return;
-    if (!url){ if (GM3E.st){ GM3E.st.dispose(); GM3E.st=null; GM3E.key=''; } if (GM3E.el && GM3E.el.parentNode) GM3E.el.remove(); img.classList.remove('gm3hide'); return; }   // v3.62：作り直さなくなったので、3Dを使わない敵では3Dの枠を外す
+    if (!url){ GM3E.key=''; if (GM3E.st){ GM3E.st.dispose(); GM3E.st=null; } if (GM3E.el && GM3E.el.parentNode) GM3E.el.remove(); img.classList.remove('gm3hide'); return; }   // v3.62：作り直さなくなったので、3Dを使わない敵では3Dの枠を外す
     if (!GM3E.el){ GM3E.el=document.createElement('div'); GM3E.el.className='gm3pet gm3mon'; }
     GM3E.el.style.cssText=img.style.cssText; var px=parseFloat(img.style.width)||118, w3=Math.round(px*1.4); GM3E.el.style.width=w3+'px'; GM3E.el.style.marginLeft=GM3E.el.style.marginRight='calc(50% - '+(w3/2)+'px)'; if (GM3E.st){ img.classList.add('gm3hide'); GM3E.el.classList.remove('gm3ld'); } else GM3E.el.classList.add('gm3ld'); if (GM3E.el.nextSibling!==img) img.parentNode.insertBefore(GM3E.el, img);
     if (GM3E.key===url){ if (GM3E.st && GM3E.st.resize) GM3E.st.resize(); return; } GM3E.key=url; if (GM3E.st){ GM3E.st.dispose(); GM3E.st=null; }
-    gm3Seq().then(function(M){ return M.pet(GM3E.el, url, {face:-0.4, dir:-1, amp:0.2, spin:false}); }).then(function(st){ if (GM3E.key!==url){ st.dispose(); return; } GM3E.st=st; GM3E.el.classList.remove('gm3ld'); var i=$('gmMonI'); if (i) i.classList.add('gm3hide'); })
+    gm3Seq().then(function(M){ return M.pet(GM3E.el, url, {face:-0.4, dir:-1, amp:0.2, spin:false}); }).then(function(st){ if (GM3E.key!==url){ st.dispose(); return; } GM3E.st=st; if (!GM3E.el.isConnected) return; GM3E.el.classList.remove('gm3ld'); var i=$('gmMonI'); if (i) i.classList.add('gm3hide'); })
       .catch(function(){ GM3BAD[url]=1; GM3E.key=''; if (GM3E.el) GM3E.el.remove(); var i=$('gmMonI'); if (i) i.classList.remove('gm3hide'); }); }
   function gm3MPlay(a){ try{ if (GM3E.st && GM3E.st.play && GM3E.el && GM3E.el.isConnected){ GM3E.st.play(a); if (a==='attack'){ var el=GM3E.el; el.classList.add('counter'); setTimeout(function(){ el.classList.remove('counter'); }, 650); } } }catch(e){} }
   function gm3Pet(){ var g=gmGet(), url=gm3On()?gm3Glb(g):null, img=$('gmPetI'); if (url && GM3BAD[url]) url=null; if (!img) return;
-    if (!url){ if (GM3.st){ GM3.st.dispose(); GM3.st=null; GM3.key=''; } if (GM3.el && GM3.el.parentNode) GM3.el.remove(); return; }
+    if (!url){ GM3.key=''; if (GM3.st){ GM3.st.dispose(); GM3.st=null; } if (GM3.el && GM3.el.parentNode) GM3.el.remove(); return; }
     if (!GM3.el){ GM3.el=document.createElement('div'); GM3.el.className='gm3pet'; }
     if (GM3.st){ img.style.display='none'; GM3.el.classList.remove('gm3ld'); } else GM3.el.classList.add('gm3ld'); if (GM3.el.nextSibling!==img) img.parentNode.insertBefore(GM3.el, img);
     if (GM3.key===url) return; GM3.key=url; if (GM3.st){ GM3.st.dispose(); GM3.st=null; }
-    gm3Seq().then(function(M){ return M.pet(GM3.el, url, {face:0.35}); }).then(function(st){ if (GM3.key!==url){ st.dispose(); return; } GM3.st=st; GM3.el.classList.remove('gm3ld'); var i=$('gmPetI'); if (i) i.style.display='none'; })
+    gm3Seq().then(function(M){ return M.pet(GM3.el, url, {face:0.35}); }).then(function(st){ if (GM3.key!==url){ st.dispose(); return; } GM3.st=st; if (!GM3.el.isConnected) return; GM3.el.classList.remove('gm3ld'); var i=$('gmPetI'); if (i) i.style.display='none'; })
       .catch(function(){ GM3BAD[url]=1; GM3.key=''; if (GM3.el) GM3.el.remove(); var i=$('gmPetI'); if (i) i.style.display=''; }); }
   // v3.37 主人公の3D：hero.glb に、今の武器・防具の glb を取り付け点の子として付ける（決まりは game/hero/SPEC.md）
   var GM3H={st:null, el:null, key:'', eq:''};
   function gmEqNode(id){ return /^w/.test(id)?'attach_hand_R':id==='a3'?'attach_head':id==='a4'?'attach_hand_L':'attach_body'; }
   function gm3Hero(){ var g=gmGet(), img=$('gmHeroI'); if (!img || !g.hero) return; var url=gm3On()?gmBase()+'hero/hero.glb':null;
-    if (!url){ if (GM3H.st){ GM3H.st.dispose(); GM3H.st=null; GM3H.key=''; GM3H.eq=''; } if (GM3H.el && GM3H.el.parentNode) GM3H.el.remove(); return; }
+    if (!url){ if (GM3H.key!=='x') GM3H.key=''; GM3H.eq=''; if (GM3H.st){ GM3H.st.dispose(); GM3H.st=null; } if (GM3H.el && GM3H.el.parentNode) GM3H.el.remove(); return; }
     if (GM3H.key==='x') return;
     if (!GM3H.el){ GM3H.el=document.createElement('div'); GM3H.el.className='gm3pet gm3hero'; }
     if (GM3H.st){ img.style.display='none'; GM3H.el.classList.remove('gm3ld'); } else GM3H.el.classList.add('gm3ld'); if (GM3H.el.nextSibling!==img) img.parentNode.insertBefore(GM3H.el, img);
     var eq=(g.hero.w||'')+'|'+(g.hero.a||'');
     function wear(st){ if (GM3H.eq===eq) return; GM3H.eq=eq; ['w','a'].forEach(function(k){ var id=g.hero[k]; st.equip(k, id?gmEqNode(id):'', id?gmBase()+'equip/'+id+'.glb':null); }); }
     if (GM3H.key===url){ if (GM3H.st) wear(GM3H.st); return; } GM3H.key=url; GM3H.eq=''; if (GM3H.st){ GM3H.st.dispose(); GM3H.st=null; }
-    gm3Seq().then(function(M){ if (!M.hero) throw 'old'; return M.hero(GM3H.el, url, {face:0.35}); }).then(function(st){ if (GM3H.key!==url){ st.dispose(); return; } GM3H.st=st; wear(st); GM3H.el.classList.remove('gm3ld'); var i=$('gmHeroI'); if (i) i.style.display='none'; })
+    gm3Seq().then(function(M){ if (!M.hero) throw 'old'; return M.hero(GM3H.el, url, {face:0.35}); }).then(function(st){ if (GM3H.key!==url){ st.dispose(); return; } GM3H.st=st; wear(st); if (!GM3H.el.isConnected) return; GM3H.el.classList.remove('gm3ld'); var i=$('gmHeroI'); if (i) i.style.display='none'; })
       .catch(function(){ GM3H.key='x'; if (GM3H.el) GM3H.el.remove(); var i=$('gmHeroI'); if (i) i.style.display=''; }); }
   function gm3HPlay(a){ try{ if (GM3H.st && GM3H.st.play && GM3H.el && GM3H.el.isConnected) GM3H.st.play(a); }catch(e){} }
   // 2Dの主人公の絵：Blender で描いた絵（game/hero/hero_<動き>.webp）。まだ無いときは仮の絵
