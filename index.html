@@ -1589,11 +1589,7 @@ body.ls-on{padding-bottom:45vh}
     var btn=past.pending?'<span class="muted">保存中…（終わるとやり直せます）</span>':'<button class="small" id="redoBtn">この判定をやり直す</button>';
     j.innerHTML='記録した判定：<b>'+esc(past.judge)+'</b>'+(past.pending?'（保存中）':'')+'<div class="nav" style="margin-top:8px">'+btn+'<button class="small" id="fwdBtn">次へ →</button></div>';
     if ($('redoBtn')) $('redoBtn').onclick=redo; $('fwdBtn').onclick=function(){ var c=cur(); if(c && !c.missing && $('memo').value!==c._memo0) send({type:'memo',card:c,memo:$('memo').value}); S.pos++; render(); };
-    if (S.autoRedo===S.pos && !past.pending){ S.autoRedo=null;
-      if (past.srv && !S.srvBackOk){   // v3.8x：開き直し・版の切り替えより前の判定は、最初の1回だけ確認してから取り消す（更新後に「戻る」で本編の判定が消えた件）
-        if (!confirm('この問題は、アプリを開き直す（更新する）前に判定した問題です。\n判定を取り消して、もう一度解きますか？\n\n「キャンセル」なら判定はそのままで、元の問題に戻ります。')){ if (S.pos+1<S.n){ S.pos++; setTimeout(render,0); } return; }
-        S.srvBackOk=true; }
-      redo(); } }
+    if (S.autoRedo===S.pos && !past.pending){ S.autoRedo=null; redo(); } }
   // 分散学習の間隔（シートの数式と同じ）。弱点リスト：連続正解0〜4 → 1・3・7・14・30日。問題バンク：初回○は14日、復習○は 3・7・14・30日、5回で卒業
   function todayStr(){ var d=new Date(); return d.getFullYear()+'/'+('0'+(d.getMonth()+1)).slice(-2)+'/'+('0'+d.getDate()).slice(-2); }
   function after(n){ var d=new Date(); d.setDate(d.getDate()+n); return (d.getMonth()+1)+'/'+d.getDate(); }
@@ -2397,7 +2393,11 @@ body.ls-on{padding-bottom:45vh}
     var c=cur(); if(c && !c.missing && $('memo').value!==c._memo0) send({type:'memo',card:c,memo:$('memo').value}); clearDraft();
     var L=laterList(); var k=L.indexOf(S.pos); if (k>=0) L.splice(k,1); L.push(S.pos); laterSave(L); toast('⏭ あとで：この回の最後にもう一度出します'); S.pos++; render(); };
   $('skipBtn').onclick=function(){ var c=cur(); if(c && !c.missing && $('memo').value!==c._memo0) send({type:'memo',card:c,memo:$('memo').value}); clearDraft(); S.pos++; render(); };
-  $('backBtn').onclick=function(){ if (S.pos<=0 && zrBackOut()) return; if(S.pos<=0) return; var c=cur(); if(c && !c.missing && S.view!=='busy' && $('memo').value!==c._memo0) send({type:'memo',card:c,memo:$('memo').value});
+  function srvAsk(a){   // v3.84：開き直し・版の切り替えより前の判定を「戻る」で取り消すときは、最初の1回だけ確認（本人の選択 12-17）。キャンセルなら何も変えない
+    if (!a || !a.srv || S.srvBackOk) return true;
+    if (!confirm('この問題は、アプリを開き直す（更新する）前に判定した問題です。\n判定を取り消して、もう一度解きますか？\n\n「キャンセル」なら何も変わりません（今の問題のまま）。')) return false;
+    S.srvBackOk=true; return true; }
+  $('backBtn').onclick=function(){ if (S.pos<=0 && zrBackOut()) return; if(S.pos<=0) return; if (!S.local && !srvAsk(S.answered[S.pos-1])) return; var c=cur(); if(c && !c.missing && S.view!=='busy' && $('memo').value!==c._memo0) send({type:'memo',card:c,memo:$('memo').value});
     if (zrBackIn()) return;
     S.pos--; S.autoRedo=S.answered[S.pos]?S.pos:null; render(); };   // v2.18：戻ったら確認なしで判定を取り消し、もう一度判定する
   function redo(){
@@ -2957,6 +2957,7 @@ body.ls-on{padding-bottom:45vh}
     toast('🔁 戻って '+bs.map(zrLet).join('・')+' をもう一度（前回 '+zrMs(prevMs)+'・もっと速く）'); return true; }
   function zrBackOut(){   // v2.96：ずらし復習の最初の問題で「戻る」→ 復習をやめて、復習の直前に解いたメインの問題へ（判定やり直し）。もう一度判定するとまた同じ復習に入る
     var z=S.local && S.local.zr; if (!z || S.pos!==0) return false;
+    if (!z.local){ var tp=z.fin?Math.max(0,Math.min(z.pos,z.n-1)):z.pos-1; if (tp>=0 && !srvAsk(z.answered[tp])) return true; }   // v3.84：更新前の判定なら先に確認（キャンセルなら何もしない）
     var fin=!!z.fin, b=ZR.last; z.fin=false;
     ZR_IN=true; try{ zrRestore(true); } finally{ ZR_IN=false; }
     if (fin) ZR.fin=false; else { ZR.last=b-1; ZR.t0[b-1]=Date.now(); }
