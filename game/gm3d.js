@@ -27,12 +27,21 @@
   function pet(el, url, opt){ opt=opt||{}; var st=base(el,{fov:30}); if (!st) return Promise.reject('webgl');
     st.cam.position.set(0,1.1,4.2); st.cam.lookAt(0,0.8,0);
     return loadGlb(url).catch(function(e){ st.dispose(); throw e; }).then(function(m){ var g=fit(m, 1.7); g.rotation.y=(window.GM3D.ROT||0)+(opt.face||0); st.sc.add(g);
-      var act=null, t0=0, baseRy=g.rotation.y, dir=opt.dir||1;   // dir=-1 は左向き（敵）
+      var act=null, t0=0, baseRy=g.rotation.y, dir=opt.dir||1, amp=(opt.amp==null?0.35:opt.amp), spin=(opt.spin!==false), trav=spin?0.9:0;   // dir=-1 は左向き（敵）
+      // 待機でいちばん横を向いた姿（左右とも）が枠に入るところまでカメラを引く（今まで入っていたモデルは 4.2 のまま）
+      st.frame=function(){ var th=Math.tan(st.cam.fov*Math.PI/360), A=st.cam.aspect, d=4.2, v=new T.Vector3(), ry=g.rotation.y, px=g.position.x, py=g.position.y; g.position.set(0,0,0);
+        [baseRy-amp, baseRy+amp].forEach(function(a){ g.rotation.y=a; g.updateMatrixWorld(true);
+          g.traverse(function(n){ if (!n.isMesh) return; var P=n.geometry.attributes.position; for (var i=0;i<P.count;i++){ v.fromBufferAttribute(P,i).applyMatrix4(n.matrixWorld); d=Math.max(d, Math.abs(v.x)*1.06/(th*A)+v.z); } }); });
+        g.rotation.y=ry; g.position.set(px,py,0); st.cam.position.set(0, 0.8+0.3*d/4.2, d); st.cam.lookAt(0,0.8,0); st.dbg={d:+d.toFixed(2)}; };
+      st.frame(); var rs=st.resize, sw=el.clientWidth, sh=el.clientHeight;
+      st.resize=function(){ var w=el.clientWidth, h=el.clientHeight; if (!w || !h || (w===sw && h===sh)) return; sw=w; sh=h; rs(); st.frame(); st.r.render(st.sc, st.cam); };   // 大きさが変わったときだけ（setSize は絵を消すので、すぐ描き直す）
       st.tick=function(dt, t){ var k=act?(t-t0):0;
-        if (act==='attack'){ var p=Math.min(1,k/0.7); g.position.x=dir*Math.sin(p*Math.PI)*0.9; g.rotation.y=baseRy+dir*p*Math.PI*2; g.position.y=Math.sin(p*Math.PI)*0.25; if (p>=1) act=null; }
-        else if (act==='hit'){ var q=Math.min(1,k/0.5); g.position.x=-dir*Math.sin(q*Math.PI)*0.35; g.rotation.z=Math.sin(q*Math.PI*4)*0.15*(1-q); if (q>=1){ act=null; g.rotation.z=0; } }
-        else if (act==='joy'){ var j=Math.min(1,k/1.0); g.position.y=Math.abs(Math.sin(j*Math.PI*3))*0.35; g.rotation.y=baseRy+Math.sin(j*Math.PI*2)*0.6; if (j>=1) act=null; }
-        else { g.position.set(0, Math.sin(t*2)*0.05, 0); g.rotation.y=baseRy+Math.sin(t*0.7)*0.35; g.rotation.z=0; } };
+        if (act==='attack'){ var p=Math.min(1,k/0.7); g.position.x=dir*Math.sin(p*Math.PI)*trav; g.position.y=Math.sin(p*Math.PI)*0.25;
+          if (spin) g.rotation.y=baseRy+dir*p*Math.PI*2; else { g.rotation.y=baseRy; g.rotation.z=Math.sin(p*Math.PI*4)*0.12; }
+          if (p>=1){ act=null; g.rotation.z=0; } }
+        else if (act==='hit'){ var q=Math.min(1,k/0.5); g.position.x=-dir*Math.sin(q*Math.PI)*(spin?0.35:0.15); g.rotation.z=Math.sin(q*Math.PI*4)*0.15*(1-q); if (q>=1){ act=null; g.rotation.z=0; } }
+        else if (act==='joy'){ var j=Math.min(1,k/1.0); g.position.y=Math.abs(Math.sin(j*Math.PI*3))*0.35; g.rotation.y=baseRy+Math.sin(j*Math.PI*2)*Math.min(0.6,amp*1.7); if (j>=1) act=null; }
+        else { g.position.set(0, Math.sin(t*2)*0.05, 0); g.rotation.y=baseRy+Math.sin(t*0.7)*amp; g.rotation.z=0; } };
       st.play=function(a){ act=a; t0=performance.now()/1000; }; st.busy=function(){ return !!act; };
       return st; }); }
 

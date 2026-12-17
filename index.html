@@ -313,7 +313,7 @@ button.armed{color:#fff!important;background:var(--ng)!important;border-color:va
 .sum div{border:1px solid var(--line);border-radius:12px;padding:8px 2px;font-size:12px}
 .sum span{display:block;font-size:22px;font-weight:700}
 .hidden{display:none!important}
-.practice{font-size:12px;color:var(--unsure);font-weight:600}
+.practice{font-size:12px;color:var(--unsure);font-weight:600;white-space:pre-line;line-height:1.5} #progress{white-space:nowrap;flex:none} .meta{flex-wrap:wrap} .meta .practice{order:5;flex:1 1 100%}
 /* 進み具合 */
 .big{font-size:40px;font-weight:800;line-height:1.1}
 .big small{font-size:15px;font-weight:600;color:var(--sub);margin-left:4px}
@@ -466,7 +466,7 @@ body.tm-read,body.tm-check,body.tm-over,body.tm-pause{background:transparent}
 .zrtm .zrbtns button{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px}   /* v3.11：3つを1段に（本人「調整して移動」） */
 .zrtm .zrbtns button{background:rgba(255,255,255,.18)!important;color:#fff!important;border:1px solid rgba(255,255,255,.7)!important;width:auto;margin:0;padding:6px 6px}
 .zrgrid{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:0 0 8px;font-size:12px;color:var(--ink)}
-.zrgrid .hd{font-weight:700;margin-bottom:4px} .zrgrid table{border-collapse:separate;border-spacing:4px;margin:0 auto}
+.zrgrid .hd{font-weight:700;margin-bottom:4px} .zrgrid.nowup .hd{display:none} .zrtm .zrnow{margin-top:4px;padding:3px 8px;background:rgba(255,255,255,.14);border-radius:8px;font-weight:700;font-size:13px} .zrgrid table{border-collapse:separate;border-spacing:4px;margin:0 auto}
 .zrgrid td{min-width:44px;height:30px;text-align:center;border-radius:8px;border:1px solid var(--line);font-weight:700;font-size:14px;color:var(--ink)}
 .zrgrid td.lb{border:none;font-size:11px;font-weight:400;color:var(--sub);min-width:0;padding-right:4px;text-align:right}
 .zrgrid td.rv{padding:0 1px}.zrgrid td.rv .rvx{display:block;font-size:9px;line-height:9px;font-weight:700;white-space:nowrap;overflow:hidden;max-width:44px;margin:0 auto}.zrgrid td.rv .rvx b{font-size:9px;line-height:9px}
@@ -625,7 +625,8 @@ body.ls-on{padding-bottom:45vh}
 @keyframes gmbang{0%{transform:scale(.2);opacity:0}60%{transform:scale(1.3);opacity:1}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.gmbar.sc.walk{animation:none}}
 
-.gmbar .gmfx{top:auto;bottom:22px;left:0;right:0;text-align:center;font-size:15px}
+.gmbar .gmfx{position:relative;z-index:3;top:auto;right:auto;display:block;height:22px;line-height:20px;margin:2px 0 0;text-align:center;font-size:15px}
+@media (max-width:440px){.gmbar .gmfx{font-size:13px;line-height:18px}}
 .gmsheet .gmevo{width:180px;height:180px;object-fit:contain;display:block;margin:6px auto}
 .gmsheet .gmpick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0} .gmsheet .gmpick button{margin:0;padding:8px} .gmsheet .gmpick img{width:120px;height:120px;display:block;margin:0 auto} .gmsheet .gmpick small{display:block;font-size:11px;font-weight:400}
 .gmsheet .gmtown{display:flex;gap:10px;align-items:center} .gmsheet .gmtown img{width:110px;height:110px} .gmsheet .gmtown button{width:auto;margin-top:6px}
@@ -659,7 +660,7 @@ body.ls-on{padding-bottom:45vh}
 .gmadvm.show{display:block;animation:gmadvin .4s} @keyframes gmadvin{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}} .gmadvm small{opacity:.7}
 .gmsheet .gmcols{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:8px 0} .gmsheet .gmcol{text-align:center;font-size:11px} .gmsheet .gmcol img{width:100%;max-width:80px} .gmsheet .gmcol b{display:block} .gmsheet .gmcol.no img{filter:brightness(0) opacity(.25)}
 .gmpetimg{object-fit:contain;vertical-align:middle}
-.gmbar .gm3pet{width:132px;height:132px;margin:0 auto;pointer-events:none} .gmbar .gm3mon{width:118px;height:118px} .gm3hide{display:none!important} .gm3pet canvas,.gm3town canvas{display:block}
+.gmbar .gm3pet{width:132px;height:132px;margin:0 auto;pointer-events:none} .gmbar .gm3mon{width:118px;height:118px;transition:transform .2s} .gmbar .gm3mon.counter{transform:translateX(-34px) scale(1.06)} .gmbar.walk .gm3mon{opacity:0} .gmbar.meet .gm3mon{animation:gmenter .45s ease-out} .gm3hide{display:none!important} .gm3pet canvas,.gm3town canvas{display:block}
 .gm3town{width:100%;max-width:460px;height:340px;margin:6px auto;border-radius:12px;background:linear-gradient(#bfe3ff,#eaf6ff);touch-action:none} .gm3sw{display:block;text-align:center;font-size:13px;margin:4px 0}
 #lsCard button,#lsBox button{white-space:normal;max-width:100%;overflow-wrap:anywhere;text-align:left}#lsCard select{max-width:100%;width:100%}#lsCard .lsRow button,#lsBox .lsRow button{text-align:center}   /* v3.04：長い章名でもはみ出さない */
 #ideaSheet .ideaRow{border-top:1px solid var(--line);padding:6px 0} #ideaSheet .ideaRow.done{opacity:.55} #ideaSheet .ideaBar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0} #ideaSheet .ideaBar .primary{flex:1 1 160px;padding:12px}   /* v3.58 💡あとで */
@@ -1359,7 +1360,7 @@ body.ls-on{padding-bottom:45vh}
         return pracLine()+'<div class="muted" style="margin-top:6px">🎤 独り言 今日 <b style="color:var(--ink)">'+n.toLocaleString()+'</b>字'+(k.total?'・合計 '+k.total.toLocaleString()+'字（1日の最高 '+(k.best||0).toLocaleString()+'字）':'・解く画面の右上「🎤 独り言」で始められます')+'</div>'; })();
     todayBar(); try{ heroUI(); }catch(e){} }
   function todayBar(){ var t=S.today||{mode:{}}, m=t.mode||{};
-    var pr=S.prac||{}; $('todayBar').textContent='今日 '+(t.total||0)+'問（'+TMODES.filter(function(k){ return m[k]; }).map(function(k){ return k+(m[k]); }).join('・')+(TMODES.some(function(k){ return m[k]; })?'':'まだ0')+'）'+(pr.total?'＋練習'+pr.total:''); }
+    var pr=S.prac||{}; $('todayBar').textContent='今日の記録 '+(t.total||0)+'問（'+TMODES.filter(function(k){ return m[k]; }).map(function(k){ return k+(m[k]); }).join('・')+(TMODES.some(function(k){ return m[k]; })?'':'まだ0')+'）'+(pr.total?'　練習 '+pr.total+'問':''); }
   function remainBar(){   // あと○問で章クリア（初回で章を選んだとき）／あと○問（そのほか）
     if (!S.sess || S.local){ $('remainBar').textContent=''; return; }
     var left=Math.max(0,S.n-Object.keys(S.answered).length);
@@ -2638,11 +2639,11 @@ body.ls-on{padding-bottom:45vh}
     var z=S.local && S.local.zr, el=$('zrTm'); if (!el) return;
     if (!z || S.page!=='quiz'){ el.classList.add('hidden'); return; }
     var used=(z.pausedAt||Date.now())-z.t0, goal=z.prevMs*0.8;
-    if (!el.querySelector('.zrtxt')) el.innerHTML='<div class="zrtxt"></div><div class="zrbtns"><button class="small" data-zr="pause" data-nobusy>⏸ 止める</button><button class="small" data-zr="skip" data-nobusy>⏭ 復習を飛ばす</button><button class="small" data-zr="off" data-nobusy>⏹ ずらしをやめる</button></div>';
+    if (!el.querySelector('.zrtxt')) el.innerHTML='<div class="zrtxt"></div><div class="zrnow hidden"></div><div class="zrbtns"><button class="small" data-zr="pause" data-nobusy>⏸ 止める</button><button class="small" data-zr="skip" data-nobusy>⏭ 復習を飛ばす</button><button class="small" data-zr="off" data-nobusy>⏹ ずらしをやめる</button></div>';
     var pb=el.querySelector('button[data-zr=pause]'); if (pb) pb.textContent=z.pausedAt?'▶ 再開':'⏸ 止める';   // v2.77：復習の時計も止められる
     el.querySelector('.zrtxt').innerHTML=(z.pausedAt?'<b>⏸ 停止中</b> ':'')+'<b>🔁 '+zrMs(used)+'</b>目標 '+zrMs(goal)+'（前回 '+zrMs(z.prevMs)+'）'+(used>goal&&goal>0?' ⚡少し急いで':'')+
       '<br>'+(z.tmAct?'⏱ タイマー周回はこの間お休みです。ずらし復習が終わると、元の問題からタイマーが続きます。':'記録しない練習です。速めに答えてOK。');
-    el.classList.remove('hidden'); }
+    el.classList.remove('hidden'); zrNowSync(); }
   $('zrTm').addEventListener('click',function(e){ var b=e.target.closest('button[data-zr]'); if (!b || !(S.local && S.local.zr)) return;   // v2.73：復習中すぐ止める
     var zz=S.local.zr; if (b.dataset.zr==='pause'){ if (zz.pausedAt){ zz.t0+=Date.now()-zz.pausedAt; zz.pausedAt=0; } else zz.pausedAt=Date.now(); zrTmUI(); return; }
     if (b.dataset.zr==='off'){ try{ localStorage.setItem('qa_zr','0'); }catch(x){} ZR={}; if (window.zrPaint) zrPaint(); toast('🔁 ずらし繰り返しをやめました。元の問題に戻ります'); }
@@ -2651,7 +2652,10 @@ body.ls-on{padding-bottom:45vh}
   setInterval(zrTmUI, 1000);
   function zrGridUI(){   // v2.75：いまどこを解いているか（行＝窓、列＝肢）。本人の図「［1］［2］［3］［4］:1回目 …」
     var el=$('zrGrid'); if (!el) return; var h=''; try{ h=zrGridHtml(); }catch(e){ h=''; }
-    el.innerHTML=h; el.classList.toggle('hidden', !h); }
+    el.innerHTML=h; el.classList.toggle('hidden', !h); zrNowSync(); }
+  // v3.60：ずらし復習中は「いま：◯問目…窓◯」を上に貼りつく帯（#zrTm）にも出す（表の見出しは帯の下に隠れやすいため）
+  function zrNowSync(){ var t=$('zrTm'), n=t&&t.querySelector('.zrnow'), hd=document.querySelector('#zrGrid .hd'), on=!!(S.local&&S.local.zr&&hd&&n);
+    if (n){ n.innerHTML=on?hd.innerHTML:''; n.classList.toggle('hidden',!on); } var g=$('zrGrid'); if (g) g.classList.toggle('nowup', on); }
   // v3.22：「復」のマスに、どの科目・何章（章の名前の略）の問題かを小さく出す（本人「復→計9→学校」。マスの大きさは変えない）
   function rvAbbr(c){ if (!c || !c.subj) return ''; var sj=String(c.subj).charAt(0), k=String(parseFloat(c.ch)), n=(CH_NAMES[c.subj]&&CH_NAMES[c.subj][k])||'';
     n=n.split(/[・（(、，,]/)[0].slice(0,4); return esc(sj+(c.ch!=null&&c.ch!==''?k:''))+(n?'<br>'+esc(n):''); }
@@ -2813,7 +2817,7 @@ body.ls-on{padding-bottom:45vh}
     if (rv) names.unshift('📅復');
     ZR_IN=true; try{ beginLocal(list); } finally{ ZR_IN=false; } S.local.zr=snap; render(); snap.prevMs=prevMs; snap.names=names;
     S.sess.label='🔁 ずらし復習 '+names.join('・');
-    $('practiceTag').textContent='🔁 ずらし復習 '+names.join('・')+(rv?'　📅復は記録する・ほかは記録しない':'　記録しない')+'　前回 '+zrMs(prevMs)+' → 目標 '+zrMs(prevMs*0.8);
+    $('practiceTag').textContent='🔁 ずらし復習：'+names.join('・')+'\n'+(rv?'📝 記録するのは📅復だけ（ほかは練習）':'📝 記録しない練習')+'\n⏱ 前回 '+zrMs(prevMs)+' → 目標 '+zrMs(prevMs*0.8);   // v3.60：3行に分けて、ひと目で分かるように
     toast('🔁 戻って '+bs.map(zrLet).join('・')+' をもう一度（前回 '+zrMs(prevMs)+'・もっと速く）'); return true; }
   function zrBackOut(){   // v2.96：ずらし復習の最初の問題で「戻る」→ 復習をやめて、復習の直前に解いたメインの問題へ（判定やり直し）。もう一度判定するとまた同じ復習に入る
     var z=S.local && S.local.zr; if (!z || S.pos!==0) return false;
@@ -4156,7 +4160,7 @@ body.ls-on{padding-bottom:45vh}
     var k=S.pos%8, room=Math.floor(S.pos/8)+1; box.classList.remove('hidden');
     var cap=function(){ var P=window.PALACE; $('palCap').innerHTML=P?'<i style="background:'+P.COLS[k]+'"></i>部屋'+room+'・'+(k+1)+' '+esc(P.NAMES[k])+'（'+P.CNAME[k]+'の敷物）に Q'+(S.pos+1)+' を置く':'🏛 記憶の宮殿を読み込み中…'; };
     cap(); palLoad().then(function(){ cap(); PALACE.redraw(); PALACE.go(k,S.pos+1); }).catch(function(){ PAL.fail=true; box.classList.add('hidden'); toast('この端末では記憶の宮殿（3D）を表示できません'); }); }
-  var APP_VER='3.59';
+  var APP_VER='3.60';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
@@ -4488,11 +4492,11 @@ body.ls-on{padding-bottom:45vh}
   function gm3Mon(){ var g=gmGet(), e=g.enemy, img=$('gmMonI'), f=(gm3On() && e && !e.boss && /^[a-z]\d+$/.test(e.mon||''))?GM_GLB[e.mon+'_1']:null, url=f?gmBase()+f:null; if (url && GM3BAD[url]) url=null; if (!img) return;
     if (!url){ if (GM3E.st){ GM3E.st.dispose(); GM3E.st=null; GM3E.key=''; } return; }
     if (!GM3E.el){ GM3E.el=document.createElement('div'); GM3E.el.className='gm3pet gm3mon'; }
-    GM3E.el.style.cssText=img.style.cssText; img.classList.add('gm3hide'); img.parentNode.insertBefore(GM3E.el, img);
-    if (GM3E.key===url) return; GM3E.key=url; if (GM3E.st){ GM3E.st.dispose(); GM3E.st=null; }
-    gm3Seq().then(function(M){ return M.pet(GM3E.el, url, {face:-0.5, dir:-1}); }).then(function(st){ if (GM3E.key!==url){ st.dispose(); return; } GM3E.st=st; })
+    GM3E.el.style.cssText=img.style.cssText; var px=parseFloat(img.style.width)||118, w3=Math.round(px*1.4); GM3E.el.style.width=w3+'px'; GM3E.el.style.marginLeft=GM3E.el.style.marginRight='calc(50% - '+(w3/2)+'px)'; img.classList.add('gm3hide'); img.parentNode.insertBefore(GM3E.el, img);
+    if (GM3E.key===url){ if (GM3E.st && GM3E.st.resize) GM3E.st.resize(); return; } GM3E.key=url; if (GM3E.st){ GM3E.st.dispose(); GM3E.st=null; }
+    gm3Seq().then(function(M){ return M.pet(GM3E.el, url, {face:-0.4, dir:-1, amp:0.2, spin:false}); }).then(function(st){ if (GM3E.key!==url){ st.dispose(); return; } GM3E.st=st; })
       .catch(function(){ GM3BAD[url]=1; GM3E.key=''; if (GM3E.el) GM3E.el.remove(); var i=$('gmMonI'); if (i) i.classList.remove('gm3hide'); }); }
-  function gm3MPlay(a){ try{ if (GM3E.st && GM3E.st.play && GM3E.el && GM3E.el.isConnected) GM3E.st.play(a); }catch(e){} }
+  function gm3MPlay(a){ try{ if (GM3E.st && GM3E.st.play && GM3E.el && GM3E.el.isConnected){ GM3E.st.play(a); if (a==='attack'){ var el=GM3E.el; el.classList.add('counter'); setTimeout(function(){ el.classList.remove('counter'); }, 650); } } }catch(e){} }
   function gm3Pet(){ var g=gmGet(), url=gm3On()?gm3Glb(g):null, img=$('gmPetI'); if (url && GM3BAD[url]) url=null; if (!img) return;
     if (!url){ if (GM3.st){ GM3.st.dispose(); GM3.st=null; GM3.key=''; } return; }
     if (!GM3.el){ GM3.el=document.createElement('div'); GM3.el.className='gm3pet'; }
@@ -4558,7 +4562,7 @@ body.ls-on{padding-bottom:45vh}
     bar.classList.toggle('boss', !!e.boss); bar.className=bar.className.replace(/\s*\bsc(-\w+)?\b/g,'')+' sc sc-'+gmScene(e, ar);
     gmPreAll(g, e); var oPi=$('gmPetI'), oMi=$('gmMonI');
     bar.innerHTML='<div class="gmtop"><span class="gmar">'+(e.boss?'<span class="gmbtag">BOSS</span>👑 ボス戦（原文形式・ダメージ1.5倍）':ar[2]+' '+esc(e.area||ar[1]||'ダンジョン')+'　ボスまで'+(GM_SEQ.length-(g.rooms||0))+'体')+'</span>'+
-      '<button id="gmZz" class="gmb" data-nobusy title="眠気をえらぶ">😪</button><button id="gmFire" class="gmb" data-nobusy title="焚き火（歩いて思い出す）">🔥</button><button id="gmMapB" class="gmb" data-nobusy title="冒険の地図">🗺</button><button id="gmRwB" class="gmb" data-nobusy title="ごほうび">🎁</button><button id="gmBagB" class="gmb" data-nobusy title="主人公と仲間・持ち物">🎒</button><button id="gmTown" class="gmb" data-nobusy title="なかまと建物">🏗</button><button id="gmInfo" class="gmb" data-nobusy title="説明">？</button></div>'+
+      '<button id="gmZz" class="gmb" data-nobusy title="眠気をえらぶ">😪</button><button id="gmFire" class="gmb" data-nobusy title="焚き火（歩いて思い出す）">🔥</button><button id="gmMapB" class="gmb" data-nobusy title="冒険の地図">🗺</button><button id="gmRwB" class="gmb" data-nobusy title="ごほうび">🎁</button><button id="gmBagB" class="gmb" data-nobusy title="主人公と仲間・持ち物">🎒</button><button id="gmTown" class="gmb" data-nobusy title="なかまと建物">🏗</button><button id="gmInfo" class="gmb" data-nobusy title="説明">？</button></div><div id="gmFx" class="gmfx"></div>'+
       '<div class="gmfield">'+
         '<div class="gmside gmduo"><div class="gmpw"><div class="gmxv" title="仲間の進化まで"><i style="height:'+gmEvoPct(g)+'%"></i><b>EXP</b></div><img id="gmHeroI" class="gmhero'+(nxt==='hero'?' nx':'')+'" src="'+gmHeroSrc('idle')+'" onerror="this.onerror=null;this.src=\''+gmBase()+'hero/hero_idle.svg\'" alt=""><img id="gmPetI" class="gmpet st'+st+(gmIsPet(gmCurId(g))?'':' ev'+gmMonStage(gmCurId(g),M.lv))+(M.rest>0?' rest':(nxt==='mon'?' nx':''))+'" src="'+gmPetSrc(g, sleepy?'sleep':'idle')+'" alt=""></div>'+
           '<div class="gmtwo"><div><div class="gmnm">'+esc(H.name)+'<small> Lv.'+H.lv+'</small></div><div class="gmhp gmphp"><i id="gmHhpI" class="'+(hp1<=30?'lo':hp1<=60?'mid':'')+'" style="width:'+hp1+'%"></i></div><div class="gmsm" id="gmHhpT">HP '+H.hp+'/'+hs.max+'</div></div>'+
@@ -4567,7 +4571,7 @@ body.ls-on{padding-bottom:45vh}
         '<div class="gmside">'+(e.boss?'<span class="gmbw"><span class="gmcrown">👑</span>':'')+'<img id="gmMonI" class="gmmon'+(e.boss?' bossmon':'')+(e.big?' bigboss':'')+'" style="'+gmSz(e)+'" src="'+gmMonSrc(e.mon,e.boss?'wild_attack':'wild_idle')+'" alt="">'+(e.boss?'</span>':'')+'<div class="gmnm'+(e.boss?' bn':'')+'"><span class="gmtier t'+e.tier+'">'+((GM_TIER[e.tier]||{}).n||'')+'</span>'+esc(e.name)+'</div>'+
           '<div class="gmhp"><i id="gmHpI" style="width:'+pct+'%"></i></div><div class="gmsm">HP '+e.hp+' / '+e.max+'</div></div>'+
       '</div>'+
-      '<div class="gmst">💰'+(g.gold||0)+'G・🧩'+(g.mb||0)+'/'+GM_NEWMON+'・今日 '+(g.todayPts||0)+'pt・'+(g.todayKills||0)+'体・復活待ち '+rv+'体・今週 '+gmWeek(g)+'/5日'+(g.sleepy?'・眠気 '+g.sleepy.v:'')+'</div><div id="gmFx" class="gmfx"></div>';
+      '<div class="gmst">💰'+(g.gold||0)+'G・🧩'+(g.mb||0)+'/'+GM_NEWMON+'・今日 '+(g.todayPts||0)+'pt・'+(g.todayKills||0)+'体・復活待ち '+rv+'体・今週 '+gmWeek(g)+'/5日'+(g.sleepy?'・眠気 '+g.sleepy.v:'')+'</div>';
     $('gmZz').onclick=function(){ gmSleepy(); }; $('gmFire').onclick=function(){ gmFire(); }; $('gmTown').onclick=function(){ gmTown(); }; $('gmMapB').onclick=function(){ gmMap(); }; $('gmRwB').onclick=function(){ gmRw(); }; $('gmBagB').onclick=function(){ gmBag(); }; $('gmInfo').onclick=gmHelp;
     [[oPi,'gmPetI'],[oMi,'gmMonI']].forEach(function(a){ var o=a[0], n=$(a[1]); if (!o || !n || o===n) return; var u=n.getAttribute('src'); o.className=n.className; o.setAttribute('style', n.getAttribute('style')||''); n.parentNode.replaceChild(o, n); gmSwap(o, u); });
     try{ gm3Pet(); }catch(e){} try{ gm3Mon(); }catch(e){} try{ gm3Hero(); }catch(e){} }
