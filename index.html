@@ -4160,7 +4160,7 @@ body.ls-on{padding-bottom:45vh}
     var k=S.pos%8, room=Math.floor(S.pos/8)+1; box.classList.remove('hidden');
     var cap=function(){ var P=window.PALACE; $('palCap').innerHTML=P?'<i style="background:'+P.COLS[k]+'"></i>部屋'+room+'・'+(k+1)+' '+esc(P.NAMES[k])+'（'+P.CNAME[k]+'の敷物）に Q'+(S.pos+1)+' を置く':'🏛 記憶の宮殿を読み込み中…'; };
     cap(); palLoad().then(function(){ cap(); PALACE.redraw(); PALACE.go(k,S.pos+1); }).catch(function(){ PAL.fail=true; box.classList.add('hidden'); toast('この端末では記憶の宮殿（3D）を表示できません'); }); }
-  var APP_VER='3.61';
+  var APP_VER='3.62';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
@@ -4490,17 +4490,17 @@ body.ls-on{padding-bottom:45vh}
     return f?gmBase()+f:null; }
   // 敵：3Dモデルがあれば絵の代わりに出す（ボスは絵のまま＝王冠・オーラを残す）
   function gm3Mon(){ var g=gmGet(), e=g.enemy, img=$('gmMonI'), f=(gm3On() && e && !e.boss && /^[a-z]\d+$/.test(e.mon||''))?GM_GLB[e.mon+'_1']:null, url=f?gmBase()+f:null; if (url && GM3BAD[url]) url=null; if (!img) return;
-    if (!url){ if (GM3E.st){ GM3E.st.dispose(); GM3E.st=null; GM3E.key=''; } return; }
+    if (!url){ if (GM3E.st){ GM3E.st.dispose(); GM3E.st=null; GM3E.key=''; } if (GM3E.el && GM3E.el.parentNode) GM3E.el.remove(); img.classList.remove('gm3hide'); return; }   // v3.62：作り直さなくなったので、3Dを使わない敵では3Dの枠を外す
     if (!GM3E.el){ GM3E.el=document.createElement('div'); GM3E.el.className='gm3pet gm3mon'; }
-    GM3E.el.style.cssText=img.style.cssText; var px=parseFloat(img.style.width)||118, w3=Math.round(px*1.4); GM3E.el.style.width=w3+'px'; GM3E.el.style.marginLeft=GM3E.el.style.marginRight='calc(50% - '+(w3/2)+'px)'; img.classList.add('gm3hide'); img.parentNode.insertBefore(GM3E.el, img);
+    GM3E.el.style.cssText=img.style.cssText; var px=parseFloat(img.style.width)||118, w3=Math.round(px*1.4); GM3E.el.style.width=w3+'px'; GM3E.el.style.marginLeft=GM3E.el.style.marginRight='calc(50% - '+(w3/2)+'px)'; img.classList.add('gm3hide'); if (GM3E.el.nextSibling!==img) img.parentNode.insertBefore(GM3E.el, img);
     if (GM3E.key===url){ if (GM3E.st && GM3E.st.resize) GM3E.st.resize(); return; } GM3E.key=url; if (GM3E.st){ GM3E.st.dispose(); GM3E.st=null; }
     gm3Seq().then(function(M){ return M.pet(GM3E.el, url, {face:-0.4, dir:-1, amp:0.2, spin:false}); }).then(function(st){ if (GM3E.key!==url){ st.dispose(); return; } GM3E.st=st; })
       .catch(function(){ GM3BAD[url]=1; GM3E.key=''; if (GM3E.el) GM3E.el.remove(); var i=$('gmMonI'); if (i) i.classList.remove('gm3hide'); }); }
   function gm3MPlay(a){ try{ if (GM3E.st && GM3E.st.play && GM3E.el && GM3E.el.isConnected){ GM3E.st.play(a); if (a==='attack'){ var el=GM3E.el; el.classList.add('counter'); setTimeout(function(){ el.classList.remove('counter'); }, 650); } } }catch(e){} }
   function gm3Pet(){ var g=gmGet(), url=gm3On()?gm3Glb(g):null, img=$('gmPetI'); if (url && GM3BAD[url]) url=null; if (!img) return;
-    if (!url){ if (GM3.st){ GM3.st.dispose(); GM3.st=null; GM3.key=''; } return; }
+    if (!url){ if (GM3.st){ GM3.st.dispose(); GM3.st=null; GM3.key=''; } if (GM3.el && GM3.el.parentNode) GM3.el.remove(); return; }
     if (!GM3.el){ GM3.el=document.createElement('div'); GM3.el.className='gm3pet'; }
-    img.style.display='none'; img.parentNode.insertBefore(GM3.el, img);
+    img.style.display='none'; if (GM3.el.nextSibling!==img) img.parentNode.insertBefore(GM3.el, img);
     if (GM3.key===url) return; GM3.key=url; if (GM3.st){ GM3.st.dispose(); GM3.st=null; }
     gm3Seq().then(function(M){ return M.pet(GM3.el, url, {face:0.35}); }).then(function(st){ if (GM3.key!==url){ st.dispose(); return; } GM3.st=st; })
       .catch(function(){ GM3BAD[url]=1; GM3.key=''; if (GM3.el) GM3.el.remove(); var i=$('gmPetI'); if (i) i.style.display=''; }); }
@@ -4508,10 +4508,10 @@ body.ls-on{padding-bottom:45vh}
   var GM3H={st:null, el:null, key:'', eq:''};
   function gmEqNode(id){ return /^w/.test(id)?'attach_hand_R':id==='a3'?'attach_head':id==='a4'?'attach_hand_L':'attach_body'; }
   function gm3Hero(){ var g=gmGet(), img=$('gmHeroI'); if (!img || !g.hero) return; var url=gm3On()?gmBase()+'hero/hero.glb':null;
-    if (!url){ if (GM3H.st){ GM3H.st.dispose(); GM3H.st=null; GM3H.key=''; GM3H.eq=''; } return; }
+    if (!url){ if (GM3H.st){ GM3H.st.dispose(); GM3H.st=null; GM3H.key=''; GM3H.eq=''; } if (GM3H.el && GM3H.el.parentNode) GM3H.el.remove(); return; }
     if (GM3H.key==='x') return;
     if (!GM3H.el){ GM3H.el=document.createElement('div'); GM3H.el.className='gm3pet gm3hero'; }
-    img.style.display='none'; img.parentNode.insertBefore(GM3H.el, img);
+    img.style.display='none'; if (GM3H.el.nextSibling!==img) img.parentNode.insertBefore(GM3H.el, img);
     var eq=(g.hero.w||'')+'|'+(g.hero.a||'');
     function wear(st){ if (GM3H.eq===eq) return; GM3H.eq=eq; ['w','a'].forEach(function(k){ var id=g.hero[k]; st.equip(k, id?gmEqNode(id):'', id?gmBase()+'equip/'+id+'.glb':null); }); }
     if (GM3H.key===url){ if (GM3H.st) wear(GM3H.st); return; } GM3H.key=url; GM3H.eq=''; if (GM3H.st){ GM3H.st.dispose(); GM3H.st=null; }
@@ -4549,8 +4549,19 @@ body.ls-on{padding-bottom:45vh}
   function gmPre(url){ if (!url) return null; var im=GMIMG[url]; if (!im){ im=new Image(); im.decoding='async'; im.src=url; GMIMG[url]=im; if (im.decode) im.decode().then(function(){ im._dec=1; },function(){}); } return im; }
   function gmSwap(img, url){ if (!img || !url) return; img._want=url; if (img.getAttribute('src')===url) return; var im=gmPre(url);
     function go(){ if (img._want===url) img.src=url; }   // v3.61：iPad（Safari）は読み込み済みでも描く準備（decode）が済むまで空になることがあるので、decode のあとに差し替える
-    if (im.complete && im.naturalWidth){ if (im._dec) go(); else if (im.decode) im.decode().then(function(){ im._dec=1; go(); }, go); else go(); } else { var dn=function(){ im.removeEventListener('load',dn); im.removeEventListener('error',dn); go(); }; im.addEventListener('load',dn); im.addEventListener('error',dn); } }
+    if (im.complete && im.naturalWidth){ if (im._dec) go(); else if (im.decode) im.decode().then(function(){ im._dec=1; go(); }, go); else go(); } else { var dn=function(ev){ im.removeEventListener('load',dn); im.removeEventListener('error',dn); if (ev && ev.type==='error'){ if (!img.getAttribute('src')) go(); return; } go(); }; im.addEventListener('load',dn); im.addEventListener('error',dn); } }   // v3.62：読めない絵には替えない（今の絵を残す）
   function gmPreAll(g, e){ try{ ['idle','attack','joy','sleep'].forEach(function(k){ gmPre(gmPetSrc(g,k)); }); if (e && e.mon) ['wild_idle','wild_attack','smile_joy'].forEach(function(k){ gmPre(gmMonSrc(e.mon,k)); }); }catch(x){} }
+  // v3.62：live の子を、新しく組んだ T の子に合わせる。同じ種類・同じ id の要素は使い回す。3D の枠（.gm3pet）は触らない。絵の src は読み込み済みになってから替える（gmSwap）
+  function gmMorph(o, n){ var oc=[].filter.call(o.childNodes, function(x){ return !(x.nodeType===1 && x.classList.contains('gm3pet')); }), nc=[].slice.call(n.childNodes), i;
+    for (i=0;i<nc.length;i++){ var a=oc[i], b=nc[i];
+      if (a && a.nodeType===b.nodeType && (a.nodeType!==1 || (a.tagName===b.tagName && (a.id||'')===(b.id||'')))){
+        if (a.nodeType===1){ gmAttrs(a,b); gmMorph(a,b); } else if (a.nodeValue!==b.nodeValue) a.nodeValue=b.nodeValue; }
+      else if (a) o.replaceChild(b, a); else o.appendChild(b); }
+    for (; i<oc.length; i++) if (oc[i].parentNode===o) o.removeChild(oc[i]); }
+  function gmAttrs(a, b){ var isImg=a.tagName==='IMG', k;
+    [].slice.call(a.attributes).forEach(function(t){ if (!b.hasAttribute(t.name) && !(isImg && t.name==='src')) a.removeAttribute(t.name); });
+    [].slice.call(b.attributes).forEach(function(t){ if (isImg && t.name==='src') return; if (a.getAttribute(t.name)!==t.value) a.setAttribute(t.name, t.value); });
+    if (isImg){ k=b.getAttribute('src'); if (a.id) gmSwap(a, k); else if (a.getAttribute('src')!==k) a.setAttribute('src', k); } }
   function gmUI(){ var bar=$('gmBar'); if (!bar) return; var on=gmOn() && !$('quiz').classList.contains('hidden');
     bar.classList.toggle('hidden', !on); if (!on) return; if (GMA.lock>Date.now()) return;   // 動きの途中は描き直さない
     var g=gmGet(), c=cur(), ar=gmArea(c), e=g.enemy;
@@ -4560,8 +4571,8 @@ body.ls-on{padding-bottom:45vh}
     gmRpg(g); gmPut(g); var H=g.hero, M=g.mons[gmCurId(g)], hs=gmStat(g,'hero'), ms=gmStat(g,'mon'), hp1=Math.round(H.hp/hs.max*100), hp2=Math.round(M.hp/ms.max*100), nxt=(M.rest>0)?'hero':((g.turn||0)%2?'mon':'hero');
     var pn=GM_PET[gmPetKind(g)], sleepy=g.sleepy && g.sleepy.v>=4, php=(g.php==null?GM_PHP:g.php), xpPct=nx?Math.min(100,Math.round((g.pts-GM_EVO[st-1])/(nx-GM_EVO[st-1])*100)):100;
     bar.classList.toggle('boss', !!e.boss); bar.className=bar.className.replace(/\s*\bsc(-\w+)?\b/g,'')+' sc sc-'+gmScene(e, ar);
-    gmPreAll(g, e); var oPi=$('gmPetI'), oMi=$('gmMonI');
-    bar.innerHTML='<div class="gmtop"><span class="gmar">'+(e.boss?'<span class="gmbtag">BOSS</span>👑 ボス戦（原文形式・ダメージ1.5倍）':ar[2]+' '+esc(e.area||ar[1]||'ダンジョン')+'　ボスまで'+(GM_SEQ.length-(g.rooms||0))+'体')+'</span>'+
+    gmPreAll(g, e); var T=document.createElement('div');
+    T.innerHTML='<div class="gmtop"><span class="gmar">'+(e.boss?'<span class="gmbtag">BOSS</span>👑 ボス戦（原文形式・ダメージ1.5倍）':ar[2]+' '+esc(e.area||ar[1]||'ダンジョン')+'　ボスまで'+(GM_SEQ.length-(g.rooms||0))+'体')+'</span>'+
       '<button id="gmZz" class="gmb" data-nobusy title="眠気をえらぶ">😪</button><button id="gmFire" class="gmb" data-nobusy title="焚き火（歩いて思い出す）">🔥</button><button id="gmMapB" class="gmb" data-nobusy title="冒険の地図">🗺</button><button id="gmRwB" class="gmb" data-nobusy title="ごほうび">🎁</button><button id="gmBagB" class="gmb" data-nobusy title="主人公と仲間・持ち物">🎒</button><button id="gmTown" class="gmb" data-nobusy title="なかまと建物">🏗</button><button id="gmInfo" class="gmb" data-nobusy title="説明">？</button></div><div id="gmFx" class="gmfx"></div>'+
       '<div class="gmfield">'+
         '<div class="gmside gmduo"><div class="gmpw"><div class="gmxv" title="仲間の進化まで"><i style="height:'+gmEvoPct(g)+'%"></i><b>EXP</b></div><img id="gmHeroI" decoding="sync" class="gmhero'+(nxt==='hero'?' nx':'')+'" src="'+gmHeroSrc('idle')+'" onerror="this.onerror=null;this.src=\''+gmBase()+'hero/hero_idle.svg\'" alt=""><img id="gmPetI" decoding="sync" class="gmpet st'+st+(gmIsPet(gmCurId(g))?'':' ev'+gmMonStage(gmCurId(g),M.lv))+(M.rest>0?' rest':(nxt==='mon'?' nx':''))+'" src="'+gmPetSrc(g, sleepy?'sleep':'idle')+'" alt=""></div>'+
@@ -4572,8 +4583,8 @@ body.ls-on{padding-bottom:45vh}
           '<div class="gmhp"><i id="gmHpI" style="width:'+pct+'%"></i></div><div class="gmsm">HP '+e.hp+' / '+e.max+'</div></div>'+
       '</div>'+
       '<div class="gmst">💰'+(g.gold||0)+'G・🧩'+(g.mb||0)+'/'+GM_NEWMON+'・今日 '+(g.todayPts||0)+'pt・'+(g.todayKills||0)+'体・復活待ち '+rv+'体・今週 '+gmWeek(g)+'/5日'+(g.sleepy?'・眠気 '+g.sleepy.v:'')+'</div>';
+    gmMorph(bar, T);   // v3.62：作り直さず、変わった所だけ書き換える（子馬・敵の絵や3Dを画面から外さない＝iPadで一瞬消えない）
     $('gmZz').onclick=function(){ gmSleepy(); }; $('gmFire').onclick=function(){ gmFire(); }; $('gmTown').onclick=function(){ gmTown(); }; $('gmMapB').onclick=function(){ gmMap(); }; $('gmRwB').onclick=function(){ gmRw(); }; $('gmBagB').onclick=function(){ gmBag(); }; $('gmInfo').onclick=gmHelp;
-    [[oPi,'gmPetI'],[oMi,'gmMonI']].forEach(function(a){ var o=a[0], n=$(a[1]); if (!o || !n || o===n) return; var u=n.getAttribute('src'); o.className=n.className; o.setAttribute('style', n.getAttribute('style')||''); n.parentNode.replaceChild(o, n); gmSwap(o, u); });
     try{ gm3Pet(); }catch(e){} try{ gm3Mon(); }catch(e){} try{ gm3Hero(); }catch(e){} }
   // 答えたあとの動き（約1秒）：○＝キャラが攻撃→敵がのけぞる、△＝弱い攻撃、×＝敵の反撃、撃破＝敵がにっこり（なかまに）
   function gmAnim(judge, dmg, x, beaten, msg){ var bar=$('gmBar'); gmUI(); if (!bar || bar.classList.contains('hidden')) return;
