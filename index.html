@@ -5286,10 +5286,11 @@ body.ls-on{padding-bottom:45vh}
     var shoot=function(){ if (R.shots.filter(function(x){ return /^data:image/.test(x); }).length>=3){ shotsUI(); toast('写真は3枚までです'); return; }   // 写真の読み込みと重なって4枚にならないように
       var n=++R.cap; R.shots=R.shots.filter(function(x){ return x!=='…' && x!=='x'; }); R.shots.unshift('…'); shotsUI();
       var t0=Date.now(), to=new Promise(function(_,rej){ setTimeout(function(){ rej(new Error('30秒で時間切れ')); }, 30000); });   // 固まっても30秒で諦める
-      Promise.race([capture(), to]).then(function(d){ if (n!==R.cap) return; R.capInfo='写真 '+(Date.now()-t0)+'ms'; var i=R.shots.indexOf('…'); if (i>=0) R.shots[i]=d; shotsUI(); })
+      Promise.race([capture(), to]).then(function(d){ if (n!==R.cap) return; R.capInfo='写真 '+(Date.now()-t0)+'ms'; var i=R.shots.indexOf('…'); if (i>=0) R.shots[i]=d; shotsUI(); sendAfter(); })
         .catch(function(e){ if (n!==R.cap) return; var m=String(e&&e.message||e||'不明').slice(0,80); R.capInfo='写せず '+(Date.now()-t0)+'ms '+m;
           try{ var L=JSON.parse(localStorage.getItem('qa_errLog')||'[]'); L.unshift({t:new Date().toLocaleString(), w:'🛠写真', m:m+'（'+(Date.now()-t0)+'ms）', s:String(e&&e.stack||'').slice(0,400), v:APP_VER}); localStorage.setItem('qa_errLog', JSON.stringify(L.slice(0,20))); }catch(x){}   // 次の依頼に理由が自動で付く
-          var i=R.shots.indexOf('…'); if (i>=0) R.shots[i]='x'; shotsUI(); toast('画面を写せませんでした（文章だけでも送れます）'); }); };
+          var i=R.shots.indexOf('…'); if (i>=0) R.shots[i]='x'; shotsUI(); toast('画面を写せませんでした（文章だけでも送れます）'); sendAfter(); }); };
+    var sendAfter=function(){ var w=R.sendWait; R.sendWait=0; $('reqGo').textContent='新しく頼む（送る）'; if (w && w===R.openSeq && R.open && R.shots.indexOf('…')<0) put(); };   // 撮影中に「送る」を押していたら、写し終わったところで送る
     var open=function(noShot){ if (R.open && !$('reqSheet').classList.contains('hidden')) return;   // 二重に開かない
       var o; try{ o=ctx(); }catch(e){ o={}; } R.ctx=o; R.open=true; window.__reqHold=true; R.shots=[]; R.openSeq=(R.openSeq||0)+1; R.retryX=null; R.capInfo='';   // 開き直したら別の依頼（前の問題IDと uid を使い回さない）
       tmHold(true);   // タイマーはすぐ止める（判定待ちの自動×を防ぐ）。写真は止めた色で写る
@@ -5298,7 +5299,7 @@ body.ls-on{padding-bottom:45vh}
       $('reqIn').value=''; $('reqSheet').classList.remove('hidden'); $('reqSheet').scrollTop=0;   // 写真と📸はいつも一番上に見える
       if (dev()!=='iPad') setTimeout(function(){ try{ $('reqIn').focus({preventScroll:true}); }catch(e){} },80);
       listUI(); flush().then(reload); };
-    var close=function(){ dEnd(false); R.open=false; window.__reqHold=false; R.cap++; $('reqSheet').classList.add('hidden'); try{ $('reqIn').blur(); }catch(e){} tmHold(false); };
+    var close=function(){ R.sendWait=0; $('reqGo').textContent='新しく頼む（送る）'; dEnd(false); R.open=false; window.__reqHold=false; R.cap++; $('reqSheet').classList.add('hidden'); try{ $('reqIn').blur(); }catch(e){} tmHold(false); };
     // ---- v3.84 写真に書き込む（本人の要望 2026-12-17：Claude のアプリと同じように、写した画面に丸や線を書きたい）----
     //  写真を押す→全画面で指・Apple Pencil で書く（色4つ・太さ3つ・戻す・全部消す）→「できた」で写真を書き込み入りに置き換える。
     var D={i:-1, src:'', img:null, st:[], cur:null, col:'#e53935', w:6, seq:0};
@@ -5335,11 +5336,12 @@ body.ls-on{padding-bottom:45vh}
       else if (v==='cancel'){ if (D.st.length && !confirm('書き込みを捨てて戻りますか？')) return; dEnd(false); } });
     window.addEventListener('resize',function(){ if (D.img) dFit(); });
     // ---- 送る（端末の控え→サーバー）----
-    var flush=function(){ if (R.busy) return Promise.resolve(); var a=q(); if (!a.length) return Promise.resolve(); R.busy=true; var x=a[0];
-      return api('addReq', x).then(function(l){ qSet(q().filter(function(y){ return y.uid!==x.uid; })); R.busy=false; setList(l); return flush(); })
-        .catch(function(e){ R.busy=false; listUI(); }); };
+    // 本人「送れた感じなのに届いていない」（12-17）：送る処理が止まったままだと控えが出ていかない。2分で止まりを外し、失敗は理由を残して一覧に出す
+    var flush=function(){ if (R.busy && Date.now()-R.busy<120000) return Promise.resolve(); var a=q(); if (!a.length) return Promise.resolve(); var my=R.busy=Date.now(); var x=a[0];
+      return api('addReq', x).then(function(l){ qSet(q().filter(function(y){ return y.uid!==x.uid; })); if (R.busy===my) R.busy=0; R.sendErr=''; setList(l); return flush(); })
+        .catch(function(e){ if (R.busy===my) R.busy=0; R.sendErr=errMsg(e); try{ var L=JSON.parse(localStorage.getItem('qa_errLog')||'[]'); L.unshift({t:new Date().toLocaleString(), w:'🛠送信', m:R.sendErr, v:APP_VER}); localStorage.setItem('qa_errLog', JSON.stringify(L.slice(0,20))); }catch(z){} listUI(); }); };
     var put=function(){ var t=$('reqIn').value.trim(), o=R.ctx||{}, imgs=R.shots.filter(function(s){ return /^data:image/.test(s); });
-      if (R.shots.indexOf('…')>=0){ toast('まだ写しています。待たずに送るなら写真の × を押してください'); return; }
+      if (R.shots.indexOf('…')>=0){ R.sendWait=R.openSeq; $('reqGo').textContent='写し終わったら送ります…'; toast('写し終わったら自動で送ります（待たずに送るなら写真の ×）'); return; }   // 本人「送れなくなった」：撮影中は押しても止まっていた
       if (!t && !imgs.length){ toast('ひとこと書いてから送ってください'); return; }
       if (R.sending) { toast('送っています…'); return; }
       if (R.imgLoading>0){ toast('写真を読み込んでいます。少し待ってから送ってください'); return; }   // 直接送っている最中の連打で二重にしない
@@ -5371,6 +5373,7 @@ body.ls-on{padding-bottom:45vh}
       [].slice.call(box.querySelectorAll('[data-rqin]')).forEach(function(i){ R.draft[i.getAttribute('data-rqin')]=i.value; });   // 書きかけの返事を残す
       if (fo && fo.getAttribute && fo.getAttribute('data-rqin') && box.contains(fo)){ foT=fo.getAttribute('data-rqin'); try{ caret=fo.selectionStart; }catch(e){} }
       var h=wait.map(function(x){ return '<div class="rqTopic"><div class="rqHd"><span class="rqSt">📤 送信待ち（電波が戻ったら送ります）</span></div><div class="rqMsg me">'+esc(x.t||'（写真だけ）')+'</div></div>'; }).join('');
+      if (wait.length) h='<div class="rqBar" style="margin:4px 0"><button class="small" id="reqFlushNow" data-nobusy>📤 今すぐ送る（'+wait.length+'件）</button>'+(R.sendErr?'<span class="muted" style="font-size:12px">前回：'+esc(R.sendErr)+'</span>':'')+'</div>'+h;   // 送れていない依頼が見えて、自分で送り直せる
       h+=l.filter(function(t){ return showDone || t.st!=='済' || t.unread; }).map(function(t){
         var last=t.msgs[t.msgs.length-1], ask=last && last.from==='Claude' && last.opts.length;
         return '<div class="rqTopic'+(t.st==='済'?' done':'')+(t.unread?' new':'')+'" data-tp="'+t.topic+'"><div class="rqHd"><b>#'+t.topic+'</b><span class="rqSt">'+(t.unread?'🔴 新しい返事':esc(stTxt[t.st]||t.st))+'</span><span>'+esc(t.at.slice(5))+'</span></div>'+
@@ -5417,9 +5420,10 @@ body.ls-on{padding-bottom:45vh}
       if (ri) addRimg(ri.getAttribute('data-rqin'), fs); else addShots(fs); toast('📋 写真を貼りました'); });
     $('reqShots').addEventListener('click',function(e){ if (e.target.closest('#reqShoot')){ var sh=$('reqSheet'); sh.style.visibility='hidden'; setTimeout(function(){ shoot(); setTimeout(function(){ sh.style.visibility=''; },50); },30); return; }
       var pn=e.target.closest('[data-rqpen]'); if (pn){ draw(+pn.getAttribute('data-rqpen')); return; }
-      var b=e.target.closest('[data-rqx]'); if (!b) return; var i=+b.getAttribute('data-rqx'); if (R.shots[i]==='…') R.cap++; R.shots.splice(i,1); shotsUI(); });
+      var b=e.target.closest('[data-rqx]'); if (!b) return; var i=+b.getAttribute('data-rqx'); var was=R.shots[i]==='…'; if (was) R.cap++; R.shots.splice(i,1); shotsUI(); if (was) sendAfter(); });
     $('reqList').addEventListener('click',function(e){ var b=e.target.closest('button'); if (!b) return; var tp;
       if ((tp=b.getAttribute('data-rqopt'))){ var k=tp+'|'+b.getAttribute('data-mr'); if (R.optSent[k]) return; R.optSent[k]=1; b.disabled=true; reply(+tp, '【選択】'+b.getAttribute('data-v'), function(){ delete R.optSent[k]; listUI(); }); return; }   // 連打で二重に送らない
+      if (b.id==='reqFlushNow'){ R.busy=0; b.disabled=true; b.textContent='送っています…'; flush().then(function(){ toast(q().length?'送れませんでした：'+(R.sendErr||'通信'):'送りました'); listUI(); }); return; }
       if ((tp=b.getAttribute('data-rqsend'))){ var inp=$('reqList').querySelector('[data-rqin="'+tp+'"]'), v=inp&&inp.value; if (inp){ inp.value=''; R.draft[tp]=''; } reply(+tp, v, null, true); return; }
       if ((tp=b.getAttribute('data-rqst'))){ api('reqSet', +tp, b.getAttribute('data-v')).then(function(l){ setList(l); toast('解決にしました（「済も見る」で見られます）'); }).catch(function(x){ toast(errMsg(x)); }); return; }
       var ids=b.getAttribute('data-rqimg'); if (ids){ b.textContent='読み込み中…'; api('reqImgs', ids.split(',')).then(function(o){ Object.keys(o||{}).forEach(function(k){ if (o[k]) R.imgs[k]=o[k]; }); listUI(); }).catch(function(x){ toast(errMsg(x)); listUI(); }); } });
