@@ -1473,7 +1473,7 @@ body.ls-on{padding-bottom:45vh}
     Object.keys(sess.judged||{}).forEach(function(k){ S.answered[k]={judge:sess.judged[k],pending:false,srv:true}; });   // 再開前の判定（数は baseRes に入っている）
     cards.forEach(function(c,i){ S.cards[from+i]=c; }); S.loadedEnd=from+cards.length; S.pos=from;
     try{ var va=JSON.parse(localStorage.getItem('qa_verAt')||'null'); localStorage.removeItem('qa_verAt');   // v3.72：版の切り替え前にいた問題と照合（読み込んだ範囲にあればそこから）
-      if (va && va.sid===sess.sid && va.pos!==from && S.cards[va.pos] && (!va.id || S.cards[va.pos].id===va.id) && !S.answered[va.pos]) S.pos=va.pos; }catch(e){}
+      if (va && va.sid===sess.sid && va.pos<from && va.at && Date.now()-va.at<10*60000 && S.cards[va.pos] && (!va.id || S.cards[va.pos].id===va.id) && !S.answered[va.pos]) S.pos=va.pos; }catch(e){}
     todayBar();
     var m=/^(\S+) (\d+)章$/.exec(String(sess.label||'')); S.chInfo=null;
     try{ if (m && sess.mode==='first') localStorage.setItem('qa_lastFirst', JSON.stringify({subj:m[1], ch:m[2]})); }catch(e){}   // v3.54：ホームの「新しい問題を解く」は最後に初回を解いていた章（本人 2026-12-17）
@@ -2913,8 +2913,8 @@ body.ls-on{padding-bottom:45vh}
       var sv=zrLoad(); if (!S.local && sv && sv.zr && sv.zr.sid===zrSid() && S.pos>=sv.zr.base){   // v2.79：更新・読み込み直しのあとも続きから
         ZR=sv.zr; ZR.t0={}; ZR.t0[ZR.last]=Date.now(); ZR.lastRev=null;
         if (sv.rev && S.pos===sv.rev.mainPos){ zrResumeRev(sv.rev); return true; }
-        /* v3.84：読み込んだ位置で、まだ出していない復習があればそのまま続けて出す（以前はここで return し、判定直後の版切り替えで復習が2窓分抜けた） */ }
-      else { ZR={sid:zrSid(), base:S.pos, last:0, fin:false, t0:{0:Date.now()}, tm:{}, pass:{}}; return false; } }
+        return false; }
+      ZR={sid:zrSid(), base:S.pos, last:0, fin:false, t0:{0:Date.now()}, tm:{}, pass:{}}; return false; }
     if (S.pos<ZR.base) return false;
     var b=zrBlock(S.pos); if (b<=ZR.last) return false;
     var prev=ZR.last; ZR.last=b; ZR.tm[prev]=Date.now()-(ZR.t0[prev]||Date.now()); ZR.pass[prev]=1; ZR.t0[b]=Date.now();
@@ -2928,7 +2928,7 @@ body.ls-on{padding-bottom:45vh}
     if (need.length && !S.local){ var from=Math.min.apply(null,need), to=Math.max.apply(null,need), sess=S.sess, pos=S.pos;
       $('qText').textContent='ずらし復習の問題を読み込み中…';
       api('getCards',sess.sid,from,to-from+1).then(function(cs){ cs.forEach(function(c,i){ if(!S.cards[from+i]) S.cards[from+i]=c; }); })
-        .catch(function(){}).then(function(){ if (S.sess!==sess || S.pos!==pos || S.local || S.answered[pos]) return; if (!zrReview(bs, false, null, rv)) render(); });   // v3.84：読み込み直しの直後（画面がまだ出ていない）も復習を出す
+        .catch(function(){}).then(function(){ if (S.sess!==sess || S.pos!==pos || S.view!=='busy') return; if (!zrReview(bs, false, null, rv)) render(); });
       return true; }
     return zrReview(bs, false, null, rv); }   // v3.08 slide2：新しい肢の前に2つ前の肢へ戻る（各肢2回）
   // v3.41：ずらし復習（問題の写し）で保存したメモを、元の問題データにも入れる（次の窓でまた古いメモが出ないように）
@@ -2985,7 +2985,7 @@ body.ls-on{padding-bottom:45vh}
     $('practiceTag').textContent=(S.local&&S.local.ls)?'🔊 音声（復習の記録・正答率に入らない）':'練習（予定日が来た問題だけ復習に記録）'; $('practiceTag').classList.toggle('hidden', !S.local && S.sess.mode!=='practice');
     if (ZR.sid===zrSid()) ZR.t0[ZR.last]=Date.now();
     zrSave();
-    show('quiz'); if (z.fin) finish(); else render(); }
+    show('quiz'); if (z.fin) finish(); else { render(); setTimeout(verRest,0); } }
   (function(){   // v2.65：ホームと問題画面（🔁ずらし）の両方から変えられる
     var HELP={   // v2.63：ボタンの意味（本人「よくわからない」）。1問No＝試験の1問＝4肢（アプリでは4問）
       slide2:['2つ前に戻る（各2回）','新しい肢を解く前に、2つ前の肢に1回だけ戻ります。法規の標準（時間がかかるので）。','①② → ①③ → ②④ → ③⑤ → ④⑥ …','どの肢も2回出ます。「3つ前まで戻る」の半分の時間で進みます。「復」を入れると ①②復 → ①③復 → ②④復 …（1肢あたり約3問ぶんの時間）。'],
@@ -4349,17 +4349,27 @@ body.ls-on{padding-bottom:45vh}
   function verCancel(){ S.verPend=null; clearTimeout(S.verT); S.verT=0; var o=$('verWait'); if (o){ o.remove(); verInert(false); } }
   function verInert(on){ Array.prototype.forEach.call(document.body.children, function(e){ if (e.id==='verWait') return; if (on){ if (!e.inert){ e.inert=true; e.dataset.verInert='1'; } } else if (e.dataset.verInert){ e.inert=false; delete e.dataset.verInert; } }); }
   function verBlocked(){ S.verPend=null; var b=$('verBanner'); if (!b) return; b.innerHTML='保存できなかった記録があるので、ここでは切り替えません。「未保存」を再送してから、ホームで「今すぐ切り替える」を押してください。<div class="qmenu"><button class="small" id="verOk" data-nobusy>閉じる</button></div>'; $('verOk').onclick=function(){ b.remove(); S.verLater=Date.now(); }; }
+  function zrWillReview(){ try{ if (!zrOk()) return false; if (ZR.sid!==zrSid()) return true;   // 判定のあと、この位置でずらしの復習が始まるか（zrCheck と同じ条件・副作用なし）。分からないときは「始まる」扱い
+      if (S.pos<ZR.base || S.pos>=S.n) return false; var b=zrBlock(S.pos); if (b<=ZR.last) return false;
+      var u=zrUnit(); if (b!==ZR.last+1 || b<(u==='slide4'?4:2)) return false; return true; }catch(e){ return true; } }
+  function verRest(){   // v3.84：ずらし復習が終わって本編の新しい問題に戻った瞬間（復習の予定がなく、位置が qa_zrS に保存済み）に予約の切り替えをする
+    var P=S.verPend; if (!P || S.verT || $('verWait') || S.page!=='quiz' || S.local || !S.sess || S.sess.sid!==P.sid || S.laterJ!=null || S.pos>=S.n || S.answered[S.pos]) return;
+    if ((S.apiErrN||0)!==(P.err||0) || S.failed.length){ verBlocked(); return; }
+    verWaitGo(null, null); }
   function verJudge(c, judge){ var P=S.verPend;
     if (!P || S.verT || S.page!=='quiz' || S.local || !S.sess || S.sess.sid!==P.sid || S.laterJ!=null || S.pos>=S.n) return false;
+    if (zrWillReview()) return false;   // v3.84：この判定でずらしの復習が始まるときは切り替えない（復習が終わって本編に戻ったときに切り替える＝verRest）
     if ((S.apiErrN||0)!==(P.err||0) || S.failed.length){ verBlocked(); return false; }   // 予約のあと保存に失敗したことがある：自動では切り替えない（失敗した記録を消さないため）
     try{ if (window.gmHit){ gmHit(c, judge); S.gmSkip=c; } }catch(e){}   // バトルの判定は切り替える前に反映（afterJudge で二重にしない）
+    return verWaitGo(c, judge); }
+  function verWaitGo(c, judge){
     var o=document.createElement('div'); o.id='verWait';
     o.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(255,255,255,.94);display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;text-align:center;font-size:18px;padding:24px';
     o.innerHTML='<div>記録を保存してから、新しい版に切り替えます…</div><button class="small" id="verWaitNo" data-nobusy>切り替えずに続ける</button>';
     document.body.appendChild(o); verInert(true); try{ $('verWaitNo').focus(); }catch(e){}
-    var t0=Date.now(), sid=S.sess.sid, pos=S.pos, err0=P.err||0, id=(S.cards[S.pos]&&S.cards[S.pos].id)||'';
+    var P=S.verPend||{}, t0=Date.now(), sid=S.sess.sid, pos=S.pos, err0=P.err||0, id=(S.cards[S.pos]&&S.cards[S.pos].id)||'';
     var goOn=function(msg){ clearTimeout(S.verT); S.verT=0; o.remove(); verInert(false); if (msg) toast(msg);   // 切り替えずに次の問題を出して続ける
-      if (S.page==='quiz' && S.sess && S.sess.sid===sid && S.pos===pos && !S.local){ try{ render(); afterJudge(c, judge); busyGuard(); }catch(e){} } };
+      if (S.page==='quiz' && S.sess && S.sess.sid===sid && S.pos===pos && !S.local){ try{ render(); if (c){ afterJudge(c, judge); busyGuard(); } }catch(e){} } };
     $('verWaitNo').onclick=function(){ S.verPend=null; S.verLater=Date.now(); var b=$('verBanner'); if (b) b.remove(); goOn(''); };
     (function w(){ S.verT=0; if (!S.verPend){ goOn(''); return; }
       if (S.page!=='quiz' || !S.sess || S.sess.sid!==sid || S.pos!==pos || S.local){ clearTimeout(S.verT); S.verT=0; o.remove(); verInert(false); S.gmSkip=null; return; }   // 待つ間に別の画面・学習へ移った：何もしない（予約は残る）
@@ -4367,7 +4377,7 @@ body.ls-on{padding-bottom:45vh}
       if (bad){ verBlocked(); goOn(''); return; }   // 失敗した書き込みがあるときは切り替えない（端末に残った分を失わないように）
       if (busy && Date.now()-t0<30000){ S.verT=setTimeout(w,400); return; }
       if (busy){ goOn('保存が終わらないので、切り替えは次の問題に延ばしました'); return; }
-      try{ if (id) localStorage.setItem('qa_verAt', JSON.stringify({sid:sid, pos:pos, id:id})); else localStorage.removeItem('qa_verAt'); }catch(e){}
+      try{ if (id) localStorage.setItem('qa_verAt', JSON.stringify({sid:sid, pos:pos, id:id, at:Date.now()})); else localStorage.removeItem('qa_verAt'); }catch(e){}
       S.verPend=null; verGo(true); })();
     return true; }
   function verGo(fromJudge){ if (S.failed.length){ verBlocked(); showFailed(); return; }   // v3.84：保存できなかった判定があるうちは切り替えない（切り替えるとサーバーの古い位置から始まり、解き直しになっていた）
