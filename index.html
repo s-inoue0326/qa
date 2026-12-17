@@ -1520,7 +1520,7 @@ body.ls-on{padding-bottom:45vh}
     S.conf=''; S.cause=''; setChips('confChips',''); setChips('causeChips','');
     $('basis').value=''; $('memo').value=c.memo||''; c._memo0=c.memo||''; c._eid=null; memoNoteReset();
     var d=loadDraft(); if (d && S.view==='ask'){ S.conf=d.conf||''; S.cause=d.cause||''; setChips('confChips',S.conf); setChips('causeChips',S.cause); $('basis').value=d.basis||'';
-      if (d.memo!==undefined && d.memo===String(c.memo||'')){ delete d.memo; setTimeout(function(){ if (cur()===c) saveDraft(); },0); }   // v3.83：書きかけがもう保存されている（シートと同じ）なら下書きから外す
+      if (d.memo!==undefined && d.memo===String(c.memo||'')){ c._eid=d.eid||null; delete d.memo; }   // v3.84：表示中の文と同じなら戻すものは無い（下書き自体は消さない）   // v3.83：書きかけがもう保存されている（シートと同じ）なら下書きから外す
       if (d.memo!==undefined){ if (d.base===String(c._memo0||'')){ $('memo').value=d.memo; c._eid=d.eid||newEid(); if (!d.eid) setTimeout(function(){ if (cur()===c) saveDraft(); },0); } else { c._draftMine={memo:d.memo, base:d.base, eid:d.eid||null}; setTimeout(function(){ if (cur()===c) memoConflict(c, d.memo, String(c.memo||''), d.base); },0); } } }
     if (!c._draftMine && !pendCheck(c)) oldDraftCheck(c);   // v3.72：書き始めた後にメモが変わっていたら、かぶせずに知らせる
     memoHistReset(); growAll();
@@ -1725,24 +1725,28 @@ body.ls-on{padding-bottom:45vh}
 
   function send(job){
     if (!job.uid) job.uid=Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-    if (job.eid===undefined) job.eid=(job.card&&job.card._eid)||null;   // v3.82：送ったときの書きかけ番号   // v3.72：控えを1件ずつ見分ける
+    if (job.eid===undefined) job.eid=(job.card&&job.card._eid)||null;
+    if (job.card && (typeof job.payload==='object'&&job.payload&&typeof job.payload.memo==='string' || job.type!=='grade')) job.sq=job.card._sq=(job.card._sq||0)+1;   // v3.84：メモを送るたびの通し番号（古い返事で巻き戻さない）   // v3.82：送ったときの書きかけ番号   // v3.72：控えを1件ずつ見分ける
     S.pending++; status(); var AJ=job.aj||S.answered, JSID=job.sid||(S.sess&&S.sess.sid)||'';   // v3.41：再送でも元の学習に付ける（今の学習ではなく）   // v2.96：返事が来た時にずらし復習へ移っていても、送った学習の記録に付ける（以前は今の画面の記録に付けていた）
     var p = job.type==='grade' ? api('answer',JSID,job.idx,job.card.ref,job.payload) : ((job.base==null&&(job.base=String(job.card.memo||''))),api('saveMemo',job.card.ref,job.memo,job.force?undefined:job.base));   // v3.41：比べる元は最初に送ったときの文（再送でも同じ）
     return p.then(function(r){ S.pending--; S.writes++; sfDone(job);
       if (job.type==='grade' && r && r.dup){   // 別のタブ・古い画面ですでに記録していた
         if (AJ[job.idx]){ AJ[job.idx].judge=r.judge; AJ[job.idx].pending=false; }
+        if (job.payload && typeof job.payload.memo==='string') send({type:'memo',card:job.card,memo:job.payload.memo,base:job.payload.base,eid:job.eid});   // v3.84：メモは保存されたか分からないので、比べる元付きで送り直す
         status(); return r; }
       if (job.type==='grade' && S.view==='past' && S.pos===job.idx) setTimeout(refreshJudged,0);
       if (job.type==='grade'){ var c=job.card; c.streak=r.streak; c.lastAt=r.lastAt; c.lastJudge=r.judge; c.next=r.next;
         if (c.first){ c.first=false; } if (AJ[job.idx]){ AJ[job.idx].judge=r.judge; AJ[job.idx].pending=false; }
         if (typeof job.payload.memo==='string') c.memo=job.payload.memo;
         if (r.memoConflict!=null && typeof job.payload.memo==='string'){ var b0=job.payload.base; c.memo=r.memoConflict; if (cur()===c) c._memo0=r.memoConflict; memoConflict(c, job.payload.memo, r.memoConflict, b0); } }   // v3.41
+      else if (r && r.conflict && String(r.server)===String(job.memo)){ r={saved:true}; }   // v3.84：シートがもう同じ文なら保存済み
       else if (r && r.conflict){ status(); memoConflict(job.card, job.memo, r.server, job.base); return null; }   // v2.20：もう一方の端末で先に変わっていた
       else job.card.memo=job.memo;   // v2.3：メモだけ保存の後に画面側でエラーになっていたのを修正
       if (!(r && r.conflict)) zrMemoSync(job.card, job.type==='grade'?job.payload.memo:job.memo);
       if (!(r && (r.conflict || r.memoConflict!=null))){ var sm=job.type==='grade'?job.payload.memo:job.memo, sb=job.type==='grade'?job.payload.base:job.base;
         draftSaved(job.card, sm, sb, job.eid);
-        if (typeof sm==='string' && job.card){ job.card._memo0=sm; if (cur()===job.card) saveDraft(); } }   // v3.83：比べる元＝シートに入った文（欄がまだ違えば、それは未保存の書きかけとして次に送る）   // 送ったあと書き換えていなければ、保存できた文を比べる元に   // v3.80：保存できた文を比べる元に（中断→続けるで保存済みの文を書きかけと見なさない）
+        if (typeof sm==='string' && job.card && job.sq===job.card._sq){ var old0=job.card._memo0; job.card._memo0=sm; job.card.memo=sm;
+          if (cur()===job.card && $('memo').value===old0 && old0!==sm){ $('memo').value=sm; grow($('memo')); memoHistReset(); } } }   // v3.84：いちばん新しい送信の返事だけで比べる元をシートの文に。欄を触っていなければ欄もそろえる（下書きは書き換えない）   // v3.83：比べる元＝シートに入った文（欄がまだ違えば、それは未保存の書きかけとして次に送る）   // 送ったあと書き換えていなければ、保存できた文を比べる元に   // v3.80：保存できた文を比べる元に（中断→続けるで保存済みの文を書きかけと見なさない）
       status(); return r; })
     .catch(function(e){ S.pending--; S.failed.push({job:job,msg:errMsg(e)}); keepFailed(); status(); showFailed(); }); }
   // 保存できなかった回答は端末にも残す（読み込み直したあと再送できるように）。同じ回答の二重記録はサーバーが防ぐ
@@ -4038,6 +4042,7 @@ body.ls-on{padding-bottom:45vh}
     return api('getCardsByRefs',[c.ref]).then(function(cs){ var n=cs&&cs[0]; if(!n||cur()!==c) return;
       var dirty=$('memo').value!==c._memo0, srv=String(n.memo||''), changed=srv!==String(c.memo||''), imgCh=String(n.mimg||'')!==String(c.mimg||'');
       if (imgCh){ c.mimg=n.mimg; renderMimg(c); }
+      if (changed) c._sq=(c._sq||0)+1;   // v3.84：読み直した後に届いた古い返事で巻き戻さない
       if (changed && !dirty){ c.memo=srv; c._memo0=srv; $('memo').value=srv; grow($('memo')); memoHistReset(); memoNoteReset(); }
       else if (changed && dirty){ memoConflict(c, $('memo').value, srv, c._memo0); return; }
       if (!quiet || changed || imgCh) toast(changed||imgCh?'もう一方の端末の書き込みを読み込みました':'最新です（変更はありません）'); })
@@ -4306,7 +4311,7 @@ body.ls-on{padding-bottom:45vh}
     var k=S.pos%8, room=Math.floor(S.pos/8)+1; box.classList.remove('hidden');
     var cap=function(){ var P=window.PALACE; $('palCap').innerHTML=P?'<i style="background:'+P.COLS[k]+'"></i>部屋'+room+'・'+(k+1)+' '+esc(P.NAMES[k])+'（'+P.CNAME[k]+'の敷物）に Q'+(S.pos+1)+' を置く':'🏛 記憶の宮殿を読み込み中…'; };
     cap(); palLoad().then(function(){ cap(); PALACE.redraw(); PALACE.go(k,S.pos+1); }).catch(function(){ PAL.fail=true; box.classList.add('hidden'); toast('この端末では記憶の宮殿（3D）を表示できません'); }); }
-  var APP_VER='3.83';
+  var APP_VER='3.84';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
