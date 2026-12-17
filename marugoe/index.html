@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>覚える場所を絞るリスト</title>
+<meta name="claude:search" content="一級建築士の学科試験で、記憶の宮殿に置くもの・丸覚えする表や式や数値・大まかに覚えるグラフを科目別にまとめたリスト。科目と種類で絞り込み、各項目を開くと過去問の一問一答の例と根拠の強さが見られる。青焼き図面風の見た目。暗記リスト、チェックリスト。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f8f5,#0e1a26);--ink:light-dark(#14212e,#e6edf3);--sub:light-dark(#4b5b69,#a9b8c6);--band:#123a63;--band2:#0b2a4a;--acc:#e2552d;--line:light-dark(#d5dce2,#263849);--card:light-dark(#fff,#13243a);--pal:#2f7bd0;--rote:#e2552d;--graph:#1d9a6c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+header{background:var(--band);color:#fff;background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);background-size:24px 24px}
+.w{max-width:1240px;margin:auto;padding:0 18px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:28px;padding-block:34px 30px;align-items:center}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.1;margin:0 0 12px;font-weight:900}
+.lead{margin:0 0 14px;color:#d8e6f4;max-width:36em}
+.keys{display:flex;flex-wrap:wrap;gap:18px}
+.keys div{font-size:13px;color:#cfe0f0}.keys b{display:block;font-size:30px;line-height:1.1;color:#fff}
+.map{background:var(--band2);border:1px solid rgba(255,255,255,.25);padding:14px;border-radius:6px}
+.map table{width:100%;border-collapse:collapse;font-size:14px}
+.map th{font-weight:700;text-align:left;padding:4px 6px;color:#cfe0f0;font-size:13px}
+.map td{padding:4px 6px;border-top:1px solid rgba(255,255,255,.12)}
+.cell{display:flex;align-items:center;gap:6px}.cell i{display:block;height:12px;border-radius:2px}
+.cell span{font-variant-numeric:tabular-nums;font-size:13px}
+.lg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;margin-top:8px;color:#cfe0f0}.lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+nav{background:var(--bg);border-bottom:1px solid var(--line)}
+.f{display:flex;flex-wrap:wrap;gap:8px;padding:10px 0;align-items:center}
+.f button{font:inherit;font-size:14px;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.f button[aria-pressed=true]{background:var(--band);color:#fff;border-color:var(--band)}
+.f input{font:inherit;font-size:16px;min-height:40px;padding:0 12px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--ink);flex:1 1 180px}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+main{padding:18px 0 40px}
+.count{color:var(--sub);font-size:14px;margin:0 0 10px}
+.it{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--k);border-radius:6px;margin:0 0 10px}
+.it summary{list-style:none;cursor:pointer;padding:12px 14px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:start}
+.it summary::-webkit-details-marker{display:none}
+.no{font-weight:900;color:var(--sub);font-variant-numeric:tabular-nums;width:2.2em}
+.tt{font-weight:700}.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;font-size:12.5px;color:var(--sub)}
+.tags span{border:1px solid var(--line);border-radius:4px;padding:0 6px}.tags .fst{background:var(--acc);color:#fff;border-color:var(--acc)}
+.st{font-weight:900;font-size:18px;width:1.6em;text-align:center;border-radius:4px;color:#fff;background:var(--sc)}
+.bd{padding:0 14px 14px 56px}
+.bd p{margin:6px 0}.bd .lab{font-size:13px;color:var(--sub);font-weight:700;margin-right:6px}
+.cards{margin:8px 0 0;padding:0;list-style:none;font-size:14.5px;border-top:1px dashed var(--line)}
+.cards li{padding:5px 0;border-bottom:1px dashed var(--line);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:10px}
+.cards li small{color:var(--sub)}
+.next{background:var(--band);color:#fff;padding:30px 0 34px}
+.next h2{font-size:clamp(24px,3.5vw,34px);line-height:1.15;margin:0 0 6px}
+.next .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin-top:16px}
+.next .g div{background:var(--band2);border:1px solid rgba(255,255,255,.2);border-radius:6px;padding:14px}
+.next h3{margin:0 0 6px;font-size:18px}.next p{margin:0;color:#d8e6f4;font-size:15px}
+.notes{padding:26px 0 40px;font-size:15px;color:var(--sub)}.notes h2{color:var(--ink);font-size:20px;margin:0 0 6px}
+@media(min-width:900px){nav{position:sticky;top:0;z-index:5}}
+@media(max-width:760px){.top{grid-template-columns:1fr}.bd{padding-left:14px}.cards li{grid-template-columns:1fr}}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:10px;margin:10px 0}
+.figs figure{margin:0;background:#fff;border:1px solid var(--line);border-radius:6px;overflow:hidden;display:flex;flex-direction:column}
+.figs img{width:100%;height:auto;max-height:520px;object-fit:contain;background:#fff;cursor:zoom-in}
+.figs figcaption{font-size:13px;padding:6px 8px;color:#333;background:#f3f5f7;line-height:1.45}
+.figs figcaption a{color:#123a63;font-weight:700}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.acts a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:22px;text-decoration:none;font-size:14px;font-weight:700;border:1px solid light-dark(var(--band),#9cc3ea);color:light-dark(var(--band),#e6edf3);background:var(--card)}
+.acts a.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.cards li a{color:var(--sub);font-size:13px;display:inline-block;padding:6px 0}
+#zoom{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:50;padding:12px}
+#zoom img{max-width:100%;max-height:100%;background:#fff}
+.more{font:inherit;font-size:13px;border:0;background:none;color:var(--band);text-decoration:underline;cursor:pointer;padding:6px 0}
+.topnav{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.topnav a{background:#fff;color:#123a63;font-weight:700;text-decoration:none;padding:8px 14px;border-radius:20px;font-size:14px}
+</style>
+</head>
+<body>
+<header><div class="w top">
+<div>
+<h1>覚える場所を<br>絞るリスト</h1>
+<p class="lead">一級建築士の学科5科目で、記憶の宮殿に置くもの・丸覚えする表や式・大まかに形を覚える図を、過去7年分の問題バンクで出題の多さを確かめて並べました。まずは赤い印の18項目から置いてください。各項目を開くと、図と、関係する問題をアプリで解くボタンがあります。</p>
+<div class="keys" id="keys"></div>
+<div class="topnav"><a href="practice.html">練習ページを開く（5分単語・穴埋め・手書き・早押し）</a><a href="https://s-inoue0326.github.io/qa/">一問一答アプリ</a></div>
+</div>
+<div class="map"><table id="map"></table>
+<div class="lg"><span><i style="background:var(--pal)"></i>メモパレ向き</span><span><i style="background:var(--rote)"></i>丸覚え（表・式・数値）</span><span><i style="background:var(--graph)"></i>大まかに覚える図</span></div></div>
+</div></header>
+<nav><div class="w">
+<div class="f" id="fs"></div>
+<div class="f" id="fk"></div>
+<div class="f"><input id="q" type="search" placeholder="言葉でさがす（例：かぶり、dB、日影）" aria-label="さがす"></div>
+</div></nav>
+<div id="zoom" onclick="this.style.display='none'"><img alt=""></div>
+<main class="w"><p class="count" id="cnt">読み込み中…</p><div id="list"></div></main>
+<section class="next"><div class="w">
+<h2>このリストで練習する</h2>
+<p><a href="practice.html" style="color:#fff;font-weight:700">練習ページ</a>に4つの練習があります。項目を開いて「この項目で練習」からも始められます。</p>
+<div class="g">
+<div><h3>5分単語（メモパレ）</h3><p>20組を5分で覚え、順番どおりに思い出す。1列20点・1か所違い10点・2か所以上0点。</p></div>
+<div><h3>表の穴埋め</h3><p>覚える中身の数値を空けて出す。タップで答え、間違えたマスは次も出る。</p></div>
+<div><h3>グラフ手書き</h3><p>白紙に指やペンで描き、描き終えたら見本を重ねて比べる。</p></div>
+<div><h3>数値の早押し</h3><p>問いに数値の4択で答える。1問8秒、待ち時間にスマホで。</p></div>
+</div></div></section>
+<section class="w notes">
+<h2>法改正と更新履歴（Astra3 のレビューで直したこと）</h2>
+<p><b>2026-12-17 第2版：</b>図80枚と、関係する問題をアプリで解くボタン、練習ページを追加。2回目のレビューで、確認申請（1号は200㎡「超」、新2号は「階数2以上 または 200㎡超」）、木造の構造計算に高さ16m超、車椅子席（400席2・401〜500席3・1,000席5）、省エネ義務の除外（10㎡以下など）を直し、旧基準の答えの組（壁倍率5.0、客席500席まで2席）を外しました。片持ち梁のM図・筋かいの履歴ループ・斜線制限の図を描き直し、合わない図を外しています。</p>
+<p>2025〜26年の改正（確認申請の新2号・新3号、木造の壁量計算と壁倍率7倍、バリアフリーの車椅子席・駐車台数、省エネ適合義務）を入れ、条件が抜けると正誤が逆になる数値（15階以上の歩行距離、竪穴区画の省略、スランプ21cmの許容差、かぶりの部位別、屋内消火栓の3倍の条件など）を直しました。抜けていた図（トラス、崩壊機構、煙の流れ、冷凍サイクル、PCa接合、用途地域、確認の要否）を足し、出題の少ない項目は「誤答したら足す」に下げました。</p>
+<h2>根拠と注意</h2>
+<p>強さ A＝問題バンク（R1〜R7）のうち5年以上で関連の肢あり、B＝3〜4年、C＝2年以下。キーワード検索による目安で、分野の広さを表します（その数値そのものが毎年出るという意味ではありません）。開くと出てくる例はバンクの一問一答の組そのものです。法規は法令集を持ち込めるので、丸覚えは「毎年出る数値」と「引く場所」に絞っています。改正で変わる数値（壁倍率の上限 7倍など）は出どころの資料を確認してください。</p>
+<p>外部の出どころ：<a href="https://www.tac-school.co.jp/kouza_kenchiku/kenchiku_exam_toppa1.html">TAC 試験分析（出題数・合格基準）</a>／<a href="https://www.tac-school.co.jp/kouza_kenchiku/kenchiku_izawashikijitsureiannkihou_ichiran.html">TAC 井澤式「実例」暗記法の一覧</a>／<a href="https://www.mlit.go.jp/jutakukentiku/build/content/001711952.pdf">国交省 壁量計算等の見直し</a>／<a href="https://artofmemory.com/wiki/Random_Words_Event/">記憶競技の Random Words の決まり</a></p>
+</section>
+<script>
+{
+const K={palace:['メモパレ向き','var(--pal)'],rote:['丸覚え','var(--rote)'],graph:['大まかに覚える図','var(--graph)']};
+const SC={A:'#1d6fb8',B:'#7b8d9c',C:'#b3bec8'};
+const SUBJ=['計画','環境設備','法規','構造','施工'];
+const e=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let D=[],fs='全部',fk='まず覚える18';
+const $=id=>document.getElementById(id);
+const QA='https://s-inoue0326.github.io/qa/#ids=';const R={'Ⅰ':'1','Ⅱ':'2','Ⅲ':'3','Ⅳ':'4','Ⅴ':'5'};
+const qid=i=>{const p=i.replace(/[ⅠⅡⅢⅣⅤ]/g,c=>R[c]).split('-');return p.length===4?p.slice(0,3).join('-')+':'+p[3]:i};
+function chips(el,arr,cur,set){el.innerHTML=arr.map(a=>`<button type="button" aria-pressed="${a===cur}">${e(a)}</button>`).join('');
+ el.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{set(arr[i]);render()});}
+function render(){
+ chips($('fs'),['全部',...SUBJ],fs,v=>fs=v);
+ chips($('fk'),['まず覚える18','全部','メモパレ向き','丸覚え','大まかに覚える図','誤答したら足す'],fk,v=>fk=v);
+ const q=$('q').value.trim();
+ const L=D.filter(x=>(fs==='全部'||x.subj===fs)&&(fk==='全部'||(fk==='まず覚える18'?x.first:fk==='誤答したら足す'?x.tier!=='常設':K[x.kind][0]===fk))&&(!q||(x.title+x.body+x.cards.map(c=>c.join(' ')).join(' ')).includes(q)));
+ $('cnt').textContent=`${L.length} 項目`;
+ $('list').innerHTML=L.map(x=>`<details class="it" style="--k:${K[x.kind][1]}"><summary><span class="no">${x.no}</span><span><span class="tt">${e(x.title)}</span><span class="tags"><span>${e(x.subj)}</span><span>${K[x.kind][0]}</span><span>${e(x.form)}</span><span>関連の肢 ${x.hits}・${x.years.length}年</span>${x.first?'<span class="fst">まず覚える</span>':''}${x.tier!=='常設'?`<span>${e(x.tier)}</span>`:''}${x.fixed?'<span>レビューで修正</span>':''}</span></span><span class="st" style="--sc:${SC[x.strength]}" title="根拠の強さ">${x.strength}</span></summary>
+<div class="bd"><p><span class="lab">覚える中身</span>${e(x.body)}</p><p><span class="lab">なぜ</span>${e(x.why)}</p><p><span class="lab">出どころ</span>${e(x.src)}${x.ext&&x.ext.startsWith('http')?` <a href="${e(x.ext)}">資料</a>`:x.ext?'／'+e(x.ext):''}</p>
+${x.imgs.length?`<div class="figs">${x.imgs.map(g=>`<figure><img loading="lazy" src="${g.f}" alt="${e(g.cap)}"><figcaption>${e(g.cap)}${g.q?`<br>学習メモの図　関連問題：<a href="${QA}${qid(g.q)}" target="_blank" rel="noopener">${e(g.q)}</a>`:''}</figcaption></figure>`).join('')}</div>`:'<p class="count">図はまだありません（文字の表で覚える項目）</p>'}
+<div class="acts"><a class="p" href="${x.qurl}" target="_blank" rel="noopener">関係する問題をアプリで解く（${x.qn}問・${x.qk}肢）</a><a href="practice.html#no=${x.no}">この項目で練習</a></div>
+<ul class="cards">${x.cards.slice(0,12).map(c=>`<li><span>${e(c[0])}</span><span>${e(c[1])}</span><small><a href="${QA}${qid(c[2])}" target="_blank" rel="noopener">${e(c[2])}</a></small></li>`).join('')}</ul>${x.cards.length>12?`<p class="count">ほか ${x.cards.length-12} 組（「関係する問題をアプリで解く」でまとめて解けます）</p>`:''}</div></details>`).join('');
+ document.querySelectorAll('.figs img').forEach(i=>i.onclick=()=>{const z=$('zoom');z.querySelector('img').src=i.src;z.style.display='flex'});
+}
+function head(){
+ const n=k=>D.filter(x=>x.kind===k).length;
+ $('keys').innerHTML=`<div><b>${D.length}</b>項目</div><div><b>${n('palace')}</b>メモパレ向き</div><div><b>${n('rote')}</b>丸覚え</div><div><b>${n('graph')}</b>図・グラフ</div>`;
+ const mx=Math.max(...SUBJ.flatMap(s=>Object.keys(K).map(k=>D.filter(x=>x.subj===s&&x.kind===k).length)));
+ $('map').innerHTML='<tr><th>科目</th><th>メモパレ</th><th>丸覚え</th><th>図</th></tr>'+SUBJ.map(s=>'<tr><td>'+s+'</td>'+Object.keys(K).map(k=>{const c=D.filter(x=>x.subj===s&&x.kind===k).length;return `<td><span class="cell"><i style="width:${c/mx*70}px;background:${K[k][1]}"></i><span>${c}</span></span></td>`}).join('')+'</tr>').join('');
+}
+$('q').addEventListener('input',render);
+fetch('list.json').then(r=>r.json()).then(j=>{D=j;head();render()}).catch(()=>{$('cnt').textContent='データを読み込めませんでした'});
+}
+</script>
+</body>
+</html>

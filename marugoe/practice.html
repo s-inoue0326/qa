@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>練習ページ：覚える場所を絞るリスト</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f7f8f5;--ink:#14212e;--sub:#4b5b69;--band:#123a63;--acc:#e2552d;--line:#d5dce2;--card:#fff;--ok:#1d9a6c;--ng:#d23c3c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif}
+header{background:var(--band);color:#fff;background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);background-size:24px 24px}
+.w{max-width:980px;margin:auto;padding:0 16px}
+header .w{padding-block:18px 0}
+h1{margin:0 0 4px;font-size:clamp(24px,4vw,34px);font-weight:900}
+header p{margin:0 0 12px;color:#d8e6f4;font-size:14px}
+header a{color:#fff}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs button{font:inherit;font-weight:700;font-size:15px;border:0;padding:10px 16px;border-radius:8px 8px 0 0;background:rgba(255,255,255,.15);color:#fff;cursor:pointer;white-space:nowrap}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--band)}
+main{padding:16px 0 60px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+select,button,input{font:inherit}
+select{min-height:42px;border-radius:8px;border:1px solid var(--line);padding:0 10px;background:#fff;max-width:100%}
+.b{min-height:44px;padding:0 18px;border-radius:22px;border:1px solid var(--band);background:#fff;color:var(--band);font-weight:700;cursor:pointer}
+.b.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.b:disabled{opacity:.4}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:12px}
+.note{color:var(--sub);font-size:14px;margin:4px 0 10px}
+.timer{font-size:28px;font-weight:900;font-variant-numeric:tabular-nums;color:var(--band)}
+ol.words{margin:0;padding:0;list-style:none;counter-reset:n;columns:2 320px;column-gap:18px}
+ol.words li{counter-increment:n;display:grid;grid-template-columns:2.2em 1fr;gap:6px;padding:6px 0;border-bottom:1px dashed var(--line);break-inside:avoid}
+ol.words li::before{content:counter(n);font-weight:900;color:var(--acc);text-align:right}
+.q{font-size:14px;color:var(--sub)}.a{font-weight:700}
+.rc{display:grid;grid-template-columns:2.2em 1fr auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line)}
+.rc .n{font-weight:900;color:var(--acc);text-align:right}
+.rc input{width:100%;min-height:38px;border:1px solid var(--line);border-radius:6px;padding:0 8px}
+.rc .ans{grid-column:2/4;font-weight:700;color:var(--band);display:none}
+.rc.show .ans{display:block}
+.mk{display:flex;gap:4px}.mk button{min-width:44px;min-height:40px;border-radius:8px;border:1px solid var(--line);background:#fff;font-weight:900;cursor:pointer}
+.mk button.on.o{background:var(--ok);color:#fff;border-color:var(--ok)}.mk button.on.x{background:var(--ng);color:#fff;border-color:var(--ng)}
+.score{font-size:22px;font-weight:900}
+.fill p{margin:0;padding:8px 0;border-bottom:1px dashed var(--line);line-height:2.1}
+.bl{display:inline-block;min-width:3.2em;padding:0 8px;margin:0 2px;border-radius:6px;border:2px dashed var(--acc);background:#fff4ef;color:transparent;cursor:pointer;font-weight:900;line-height:1.7}
+.bl.open{color:var(--band);border-style:solid;border-color:var(--band);background:#eef4fb}
+.bl.ng{border-color:var(--ng);background:#fde8e8;color:var(--ng)}
+.bl.ok{border-color:var(--ok);background:#e6f6ef;color:var(--ok)}
+.cv{position:relative;width:100%;aspect-ratio:4/3;background:#fff;border:1px solid var(--line);border-radius:8px;touch-action:none;overflow:hidden}
+.cv canvas{position:absolute;inset:0;width:100%;height:100%}
+.cv img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;pointer-events:none;transition:opacity .2s}
+.chk label{display:block;padding:6px 0;font-size:15px}
+.chk input{width:22px;height:22px;vertical-align:middle;margin-right:8px}
+.ql{font-size:20px;font-weight:700;margin:6px 0 12px}
+.ch{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ch button{min-height:60px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:17px;font-weight:700;cursor:pointer;padding:6px}
+.ch button.ok{background:var(--ok);color:#fff}.ch button.ng{background:var(--ng);color:#fff}
+.tb{height:8px;background:#e5e9ee;border-radius:4px;overflow:hidden;margin:8px 0}.tb i{display:block;height:100%;background:var(--acc);width:100%}
+.res li{margin:4px 0}
+.res a,.lnk{color:var(--band);font-weight:700}
+.fig img{max-width:100%;max-height:360px;display:block;margin:8px auto;background:#fff}
+@media(max-width:560px){.ch{grid-template-columns:1fr}.tabs button{flex:1 1 45%;border-radius:8px;margin-bottom:4px}}
+.b.on{background:var(--band);color:#fff}
+.mk button{min-height:44px}.bl{min-height:40px;line-height:2}
+.fc{font-size:13px;color:var(--sub);margin-top:4px}
+</style>
+</head>
+<body>
+<header><div class="w">
+<h1>練習ページ</h1>
+<p><a href="index.html">← 覚える場所を絞るリスト</a>　｜　<a href="https://s-inoue0326.github.io/qa/">一問一答アプリ</a></p>
+<div class="tabs" role="tablist" id="tabs"></div>
+</div></header>
+<main class="w">
+<div class="bar"><select id="scope" aria-label="範囲"></select></div>
+<div id="view"></div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const e=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const QA='https://s-inoue0326.github.io/qa/#ids=';const RM={'Ⅰ':'1','Ⅱ':'2','Ⅲ':'3','Ⅳ':'4','Ⅴ':'5'};
+const qid=i=>{const p=i.replace(/[ⅠⅡⅢⅣⅤ]/g,c=>RM[c]).split('-');return p.length===4?p.slice(0,3).join('-')+':'+p[3]:i};
+const qlink=i=>`<a class="lnk" href="${QA}${qid(i)}" target="_blank" rel="noopener">${e(i)}</a>`;
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('mgp_'+k)||'null');localStorage.setItem('mgp_'+k,JSON.stringify(v))}catch(_){return null}};
+const MODES=[['words','5分単語'],['fill','穴埋め'],['draw','グラフ手書き'],['quick','早押し']];
+const HAS_NUM=/\d/;
+let D=[],mode='words',scope='first',timerId=null,toId=null,gen=0;
+function stopTimer(){if(timerId){clearInterval(timerId);timerId=null}if(toId){clearTimeout(toId);toId=null}gen++}
+const grp=ids=>{const g={};ids.forEach(i=>{const k=qid(i).split(':');(g[k[0]]=g[k[0]]||[]);if(!g[k[0]].includes(k[1]))g[k[0]].push(k[1])});return QA+Object.entries(g).map(([k,v])=>k+':'+v.join('')).join(',')};
+function items(){if(scope==='first')return D.filter(x=>x.first);if(scope==='graph')return D.filter(x=>x.kind==='graph'&&x.imgs.length);if(scope==='all')return D;if(scope.startsWith('s:'))return D.filter(x=>x.subj===scope.slice(2));return D.filter(x=>String(x.no)===scope)}
+function fillScope(){
+ const opts=[...(mode==='draw'?[['graph','図・グラフの項目（28）']]:[['first','まず覚える18項目']]),['all','全部（93項目）'],...['計画','環境設備','法規','構造','施工'].map(s=>['s:'+s,s+'の項目すべて'])];
+ const ok=x=>mode==='draw'?x.imgs.length>0:mode==='fill'?HAS_NUM.test(x.body):true;
+ $('scope').innerHTML=opts.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('')+'<optgroup label="1項目だけ">'+D.filter(ok).map(x=>`<option value="${x.no}">${x.no} ${e(x.title)}</option>`).join('')+'</optgroup>';
+ if(![...$('scope').options].some(o=>o.value===scope))scope=mode==='draw'?'graph':'first';
+ if(mode==='draw'&&scope==='first')scope='graph';
+ $('scope').value=scope;
+}
+function tabs(){
+ $('tabs').innerHTML=MODES.map(m=>`<button role="tab" aria-selected="${m[0]===mode}">${m[1]}</button>`).join('');
+ $('tabs').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{mode=MODES[i][0];go()});
+}
+function go(){stopTimer();tabs();fillScope();history.replaceState(null,'',`#mode=${mode}&no=${scope}`);({words,fill,draw,quick})[mode]()}
+$('scope').onchange=()=>{scope=$('scope').value;go()};
+
+/* ---------- 5分単語 ---------- */
+function words(){
+ stopTimer();const my=gen;
+ const pool=shuf(items().flatMap(x=>x.cards.map(c=>({q:c[0],a:c[1],id:c[2],no:x.no}))));
+ const seen=new Set(),list=[];for(const c of pool){if(seen.has(c.a))continue;seen.add(c.a);list.push(c);if(list.length===20)break}
+ const full=list.length>=20,bk=full?'words_best':'words_best_short',best=store(bk);
+ $('view').innerHTML=`<div class="card">${full?'':`<p class="note" style="color:var(--acc);font-weight:700">この範囲は ${list.length} 組しかないので短縮練習です（記録は20組と別）。範囲を広げると20組になります。</p>`}<p class="note">記憶競技の「5分単語」と同じ形です。下の${list.length}組を5分で覚え、あとで番号の順（1→20、左の列から）に思い出します。メモパレの場所に1組ずつ置いていくのがおすすめです。採点は${list.length}組まとめて1列：全部正解20点・1か所違い10点・2か所以上0点。${best!=null?`これまでの最高：${best}点`:''}</p>
+ <div class="bar"><span class="timer" id="tm">5:00</span><button class="b p" id="st">覚え始める</button><button class="b" id="dn" disabled>覚えた（思い出しへ）</button><button class="b" id="nw">別の20組</button>
+ <label class="note"><input type="checkbox" id="hint" checked> 思い出すときに問いを出す（外すと番号だけ＝本番と同じ）</label></div>
+ <ol class="words" id="wl" style="filter:blur(6px)">${list.map(c=>`<li><span><span class="q">${e(c.q)}</span><br><span class="a">${e(c.a)}</span></span></li>`).join('')}</ol></div>`;
+ $('nw').onclick=words;
+ $('st').onclick=()=>{$('wl').style.filter='';$('st').disabled=true;$('dn').disabled=false;let t=300;timerId=setInterval(()=>{if(my!==gen)return;t--;$('tm').textContent=`${t/60|0}:${String(t%60).padStart(2,'0')}`;if(t<=0){recall()}},1000)};
+ $('dn').onclick=recall;
+ function recall(){stopTimer();const my2=gen;const hint=$('hint').checked;
+  $('view').innerHTML=`<div class="card"><p class="note">番号の順に答えを思い出してください。書けたら（または口で言えたら）「答え」を押して ○／× をつけます。入力欄は使わなくてもかまいません。</p><div id="rl">${list.map((c,i)=>`<div class="rc"><span class="n">${i+1}</span><span>${hint?`<span class="q">${e(c.q)}</span>`:''}<input aria-label="${i+1}番の答え" placeholder="答え"></span><span class="mk"><button class="sh">答え</button><button class="o" disabled>○</button><button class="x" disabled>×</button></span><span class="ans">${hint?'':e(c.q)+' → '}${e(c.a)}　<small>${qlink(c.id)}</small></span></div>`).join('')}</div>
+  <div class="bar" style="margin-top:12px"><button class="b p" id="sc">採点する</button><span class="score" id="sv"></span></div></div>`;
+  const R=[...document.querySelectorAll('.rc')],res=Array(list.length).fill(null);
+  R.forEach((r,i)=>{const[s,o,x]=r.querySelectorAll('button');s.onclick=()=>{r.classList.add('show');o.disabled=x.disabled=false};
+   o.onclick=()=>{res[i]=1;o.classList.add('on','o');x.classList.remove('on','x');$('sv').textContent=''};x.onclick=()=>{res[i]=0;x.classList.add('on','x');o.classList.remove('on','o');$('sv').textContent=''}});
+  $('sc').onclick=()=>{if(res.includes(null)){$('sv').textContent=`まだ ${res.filter(v=>v===null).length} 組に ○× がありません`;return}
+   const ng=res.filter(v=>v===0).length,pt=ng===0?20:ng===1?10:0,b=store(bk);if(b==null||pt>b)store(bk,pt);
+   $('sv').innerHTML=`${pt}点（正解 ${list.length-ng}／${list.length}）　<button class="b" id="ag">もう一度</button>`;$('ag').onclick=words;
+   const miss=list.filter((c,i)=>res[i]===0);if(miss.length)$('sv').insertAdjacentHTML('beforeend',`　<a class="lnk" href="${grp(miss.map(c=>c.id))}" target="_blank" rel="noopener">間違えた組をアプリで解く</a>`)}
+ }
+}
+
+/* ---------- 表の穴埋め ---------- */
+const UNIT='(?:mm|cm|m²|m³|㎡|㎥|m|kN|N|kg|t|%|％|℃|dB|Hz|lx|cd|W|kW|L|K|ppm|倍|台|席|人|階|年|日|時間|分|秒|本|山|回|号|戸|万|度|°|d|φ|ルクス|mm²)';
+const NUM=new RegExp('(\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?(?:[/／]\\d+)?)(?='+UNIT+'|[〜～・、／/)）\\s]*\\d*'+UNIT+')','g');
+const SKIP=/(?:令|法|条|第|の|JASS|JIS|CO|SO|NO|[A-Za-z,])\s*$/;
+function blanks(body){let k=0;return body.split('／').map(p=>e(p).replace(NUM,(m,_1,off,str)=>{if(SKIP.test(str.slice(Math.max(0,off-5),off))||/^202[4-7]$/.test(m))return m;return `\u0000${k++}\u0001${m}\u0002`}))}
+function fill(){
+ stopTimer();
+ const L=items().filter(x=>blanks(x.body).join('').includes('\u0000'));
+ const pick=L.filter(y=>String(y.no)===scope);const x=pick[0]||L[Math.random()*L.length|0];
+ if(!x){$('view').innerHTML='<p>この範囲には穴埋めにできる数値の項目がありません。</p>';return}
+ const ng=store('fill_ng_'+x.no)||[];const half=store('fill_half');
+ const parts=blanks(x.body);const tot=parts.join('').split('\u0000').length-1;
+ let hideSet=new Set();
+ if(ng.length)ng.filter(i=>i<tot).forEach(i=>hideSet.add(i));
+ if(!hideSet.size){for(let i=0;i<tot;i++)if(!half||Math.random()<.5)hideSet.add(i);if(!hideSet.size)hideSet.add(Math.random()*tot|0)}
+ const html=parts.map(p=>'<p>'+p.replace(/\u0000(\d+)\u0001([^\u0002]*)\u0002/g,(_,i,m)=>hideSet.has(+i)?`<span class="bl" data-i="${i}" tabindex="0" role="button">${m}</span>`:`<b>${m}</b>`)+'</p>').join('');
+ $('view').innerHTML=`<div class="card"><h2 style="margin:0 0 4px;font-size:19px">${x.no} ${e(x.title)}</h2>
+ <p class="note">空欄の数値を思い出してから押します。1回目で答えが出て、2回目で ○、3回目で × に切り替わります（もう一度押すと ○ に戻る）。全部に ○× をつけると記録できます。× のマスは次回この項目で優先して出ます。${ng.length?`前回 × だった ${hideSet.size} マスだけを出しています。`:''}</p>
+ <div class="bar"><label class="note"><input type="checkbox" id="hf" ${half?'checked':''}> 半分だけ空ける</label><button class="b" id="nx">${L.length>1?'別の項目':'やり直す'}</button><button class="b" id="cl">×の記録を消す</button><a class="lnk" href="${x.qurl}" target="_blank" rel="noopener">関係する問題をアプリで解く（${x.qn}問・${x.qk}肢）</a></div>
+ <div class="fill">${html}</div>
+ ${x.imgs.length?`<details style="margin-top:10px"><summary class="lnk" style="cursor:pointer">図を見る</summary><div class="fig">${x.imgs.map(g=>`<img src="${g.f}" alt="${e(g.cap)}"><p class="note" style="text-align:center">${e(g.cap)}</p>`).join('')}</div></details>`:''}
+ <div class="bar" style="margin-top:10px"><button class="b p" id="sv">結果を記録</button><span id="msg" class="note"></span></div></div>`;
+ document.querySelectorAll('.bl').forEach(b=>{b.onclick=()=>{if(!b.classList.contains('open'))b.classList.add('open');else if(b.classList.contains('ok'))b.classList.replace('ok','ng');else if(b.classList.contains('ng'))b.classList.replace('ng','ok');else b.classList.add('ok')}});
+ $('hf').onchange=()=>{store('fill_half',$('hf').checked);store('fill_ng_'+x.no,[]);scope=String(x.no);fill()};
+ $('nx').onclick=()=>{if(L.length>1&&/^\d+$/.test(scope))scope=String(L.filter(y=>y.no!==x.no)[Math.random()*(L.length-1)|0].no);fill()};
+ $('cl').onclick=()=>{store('fill_ng_'+x.no,[]);fill()};
+ $('sv').onclick=()=>{const B=[...document.querySelectorAll('.bl')];const un=B.filter(b=>!b.classList.contains('ok')&&!b.classList.contains('ng')).length;
+  if(un){$('msg').textContent=`まだ ${un} マスに ○× がありません`;return}
+  const bad=B.filter(b=>b.classList.contains('ng')).map(b=>+b.dataset.i);
+  store('fill_ng_'+x.no,bad);$('msg').textContent=`${B.length} マス中 × ${bad.length}。${bad.length?'次回は × のマスだけ出します。':'全部 ○ です。'}`};
+}
+
+/* ---------- グラフ手書き ---------- */
+function draw(){
+ stopTimer();
+ const L=items().filter(x=>x.imgs.length);const x=L.find(y=>String(y.no)===scope)||L[Math.random()*L.length|0];
+ if(!x){$('view').innerHTML='<p>この範囲には図のある項目がありません。</p>';return}
+ let gi=0;
+ $('view').innerHTML=`<div class="card"><h2 style="margin:0 0 4px;font-size:19px">${x.no} ${e(x.title)}</h2>
+ <p class="note">白紙に、思い出せるだけ描きます（横軸・縦軸と単位、曲線の形、効く条件や数値）。描き終えたら「見本を重ねる」で比べ、3つの点で自己採点します。</p>
+ <div class="bar">${x.imgs.length>1?`<select id="gs">${x.imgs.map((g,i)=>`<option value="${i}">見本${i+1}</option>`).join('')}</select>`:''}
+ <button class="b on" id="pen">ペン</button><button class="b" id="er">消しゴム</button><button class="b" id="un">1つ戻す</button><button class="b" id="cl">全部消す</button></div>
+ <div class="cv" id="cv"><canvas id="c"></canvas><img id="ov" alt="見本"></div>
+ <div class="bar" style="margin-top:10px"><button class="b p" id="ov1">見本を重ねる</button><label class="note">濃さ <input type="range" id="op" min="10" max="100" value="55"></label><button class="b" id="nx">${L.length>1?'別の図':'描き直す'}</button></div>
+ <p class="note" id="cap"></p>
+ <div class="chk card" style="background:#f3f5f7"><b>自己採点</b><label><input type="checkbox"> 軸（何と何か・単位・向き）が合っている</label><label><input type="checkbox"> 曲線や図の形（山・谷・交点の位置）が合っている</label><label><input type="checkbox"> 条件や数値が書けた</label><button class="b" id="sv">記録</button> <span class="note" id="msg"></span></div></div>`;
+ const cv=$('c'),box=$('cv'),ov=$('ov');let ctx,er=false,strokes=[],cur=null,pid=null,on=false;
+ function size(){if(!document.body.contains(box))return;const r=box.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;ctx=cv.getContext('2d');ctx.setTransform(d,0,0,d,0,0);redraw()}
+ function redraw(){if(!ctx)return;const r=box.getBoundingClientRect();ctx.clearRect(0,0,r.width,r.height);for(const s of strokes){ctx.globalCompositeOperation=s.er?'destination-out':'source-over';ctx.strokeStyle=ctx.fillStyle='#123a63';ctx.lineWidth=s.er?22:3;ctx.lineCap=ctx.lineJoin='round';
+  if(s.p.length===1){ctx.beginPath();ctx.arc(s.p[0][0]*r.width,s.p[0][1]*r.height,s.er?11:2.5,0,7);ctx.fill();continue}
+  ctx.beginPath();s.p.forEach((p,i)=>i?ctx.lineTo(p[0]*r.width,p[1]*r.height):ctx.moveTo(p[0]*r.width,p[1]*r.height));ctx.stroke()}ctx.globalCompositeOperation='source-over'}
+ const pt=ev=>{const r=box.getBoundingClientRect();return[(ev.clientX-r.left)/r.width,(ev.clientY-r.top)/r.height]};
+ cv.onpointerdown=ev=>{if(pid!==null)return;if(ev.pointerType==='touch'&&window._pen)return;if(ev.pointerType==='pen')window._pen=true;pid=ev.pointerId;cv.setPointerCapture(pid);cur={er,p:[pt(ev)]};strokes.push(cur);redraw()};
+ cv.onpointermove=ev=>{if(ev.pointerId!==pid||!cur)return;cur.p.push(pt(ev));redraw()};
+ cv.onpointerup=cv.onpointercancel=ev=>{if(ev.pointerId===pid){cur=null;pid=null}};
+ const mode2=v=>{er=v;$('pen').classList.toggle('on',!v);$('er').classList.toggle('on',v)};
+ $('pen').onclick=()=>mode2(false);$('er').onclick=()=>mode2(true);$('un').onclick=()=>{strokes.pop();redraw()};$('cl').onclick=()=>{strokes=[];redraw()};
+ const reset=()=>{strokes=[];redraw();document.querySelectorAll('.chk input').forEach(c=>c.checked=false);$('msg').textContent='';on=false;ov.style.opacity=0;$('ov1').textContent='見本を重ねる';$('cap').textContent='（説明は見本を重ねると出ます）'};
+ const setImg=()=>{ov.src=x.imgs[gi].f;reset()};
+ const showCap=()=>{const g=x.imgs[gi];$('cap').innerHTML=`見本：${e(g.cap)}${g.q?`（関連問題 ${qlink(g.q)}）`:''}`};
+ if($('gs'))$('gs').onchange=()=>{gi=+$('gs').value;setImg()};
+ $('ov1').onclick=()=>{on=!on;ov.style.opacity=on?$('op').value/100:0;$('ov1').textContent=on?'見本を隠す':'見本を重ねる';if(on)showCap()};
+ $('op').oninput=()=>{if(on)ov.style.opacity=$('op').value/100};
+ $('nx').onclick=()=>{if(L.length>1&&/^\d+$/.test(scope))scope=String(L.filter(y=>y.no!==x.no)[Math.random()*(L.length-1)|0].no);draw()};
+ $('sv').onclick=()=>{const n=[...document.querySelectorAll('.chk input:checked')].length;const k='draw_'+x.no+'_'+gi;const h=store(k)||[];h.push([Date.now(),n]);store(k,h.slice(-20));$('msg').textContent=`${n}／3 を記録（この見本の直近20回のうち ${Math.min(h.length,20)} 回目）`};
+ size();setImg();window.onresize=size;
+}
+
+/* ---------- 数値の早押し ---------- */
+const norm=a=>a.replace(/[（(][^）)]*[）)]/g,'').replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/(\d+(?:\.\d+)?)\s*cm/g,(m,n)=>(+n*10)+'mm').replace(/[\s　]/g,'').replace(/[〜～~]/g,'〜');
+const show=a=>a.replace(/[（(][^）)]*[）)]/g,'').trim()||a;
+const NUMU=new RegExp('\\d(?:'+UNIT+')|\\d\\s*[/／]\\s*\\d|[±×]\\s*\\d|\\d\\s*[〜]\\s*\\d');
+const qok=c=>NUMU.test(norm(c[1]))&&norm(c[1]).length<=22&&!/^(?:令|法|第|JIS|JASS)/.test(norm(c[1]))&&!/図|架構|ラーメンの|トラスの/.test(c[0]);
+function quick(){
+ stopTimer();
+ let pool=items().flatMap(x=>x.cards.filter(qok).map(c=>({q:c[0],a:c[1],id:c[2],no:x.no})));
+ const byq={};pool.forEach(c=>{(byq[c.q]=byq[c.q]||new Set()).add(norm(c.a))});pool=pool.filter(c=>byq[c.q].size===1);
+ const all=D.flatMap(x=>x.cards.filter(qok).map(c=>({a:c[1],no:x.no})));
+ function mut(a){const ns=a.match(/\d+(?:\.\d+)?/g)||[];const out=[];ns.forEach(n=>{const v=+n;const f=x=>Number.isInteger(x)?String(x):String(+x.toFixed(2));
+   [v*2,v/2,v*1.5,v+10,v-5,v+5].filter(x=>x>0&&x!==v&&(Number.isInteger(v)?Number.isInteger(x):true)).forEach(x=>out.push(a.replace(n,f(x))))});return shuf(out)}
+ function opts(c){const na=norm(c.a),seen=new Set([na]),ds=[];
+  const nums=t=>new Set(norm(t).match(/\d+(?:\.\d+)?/g)||[]);const cn=nums(c.a);const share=a=>[...nums(a)].some(n=>cn.has(n));
+  const add=(a,chk)=>{const n=norm(a);if(ds.length<3&&!seen.has(n)&&n&&!(chk&&share(a))){seen.add(n);ds.push(show(a))}};
+  mut(show(c.a)).slice(0,2).forEach(a=>add(a,false));shuf(D.find(x=>x.no===c.no).cards.filter(qok).map(k=>k[1])).slice(0,6).forEach(a=>add(a,true));mut(show(c.a)).forEach(a=>add(a,false));shuf(all.map(o=>o.a)).forEach(a=>add(a,true));
+  return ds.length<3?null:shuf([show(c.a),...ds])}
+ const qs=shuf(pool).map(c=>({c,o:opts(c)})).filter(z=>z.o).slice(0,10);
+ if(qs.length<4){$('view').innerHTML=`<div class="card"><p>この範囲で出せる数値の問題は ${qs.length} 問だけです。上の範囲を「全部」か科目に広げてください。</p></div>`;return}
+ let i=0,res=[];const bk='quick_best_'+qs.length;
+ function next(){stopTimer();if(i>=qs.length)return end();const {c,o}=qs[i];let t=80;const my=gen;
+  $('view').innerHTML=`<div class="card"><div class="bar"><b>${i+1}／${qs.length}</b><span class="note">1問8秒。迷ったら次へ。</span></div><div class="tb"><i id="tb"></i></div><p class="ql">${e(c.q)}</p><div class="ch">${o.map(a=>`<button>${e(a)}</button>`).join('')}</div><p class="note" id="fb"></p></div>`;
+  const B=[...document.querySelectorAll('.ch button')];
+  const ans=(k)=>{if(my!==gen)return;stopTimer();const ok=k>=0&&o[k]===show(c.a);res.push({c,ok});B.forEach((b,j)=>{b.disabled=true;if(o[j]===show(c.a))b.classList.add('ok');else if(j===k)b.classList.add('ng')});
+   $('fb').innerHTML=(ok?'○ 正解':'× 正解は「'+e(c.a)+'」')+`　${qlink(c.id)}　<button class="b" id="go">次へ</button>`;i++;$('go').onclick=next;
+   if(ok){const g2=gen;toId=setTimeout(()=>{if(g2===gen)next()},1500)}};
+  B.forEach((b,j)=>b.onclick=()=>ans(j));
+  timerId=setInterval(()=>{if(my!==gen)return;t--;$('tb').style.width=(t/80*100)+'%';if(t<=0)ans(-1)},100);
+ }
+ function end(){const ok=res.filter(r=>r.ok).length;const miss=res.filter(r=>!r.ok);const b=store(bk);if(b==null||ok>b)store(bk,ok);
+  $('view').innerHTML=`<div class="card"><p class="score">${ok}／${res.length} 問</p><p class="note">${res.length}問の練習でのこれまでの最高：${Math.max(ok,b||0)}問</p>
+  ${miss.length?`<b>間違えた問題</b><ul class="res">${miss.map(r=>`<li>${e(r.c.q)} → <b>${e(r.c.a)}</b>　${qlink(r.c.id)}</li>`).join('')}</ul><p><a class="lnk" href="${grp(miss.map(r=>r.c.id))}" target="_blank" rel="noopener">間違えた問題をまとめてアプリで解く</a></p>`:''}
+  <div class="bar"><button class="b p" id="ag">もう一度</button></div></div>`;$('ag').onclick=quick}
+ next();
+}
+
+const h=new URLSearchParams(location.hash.slice(1));
+fetch('list.json').then(r=>r.json()).then(j=>{D=j;
+ if(h.get('no')){scope=h.get('no');const x=D.find(y=>String(y.no)===scope);if(x&&!h.get('mode'))mode=x.kind==='graph'?'draw':HAS_NUM.test(x.body)&&x.kind==='rote'?'fill':'words'}
+ if(h.get('mode')&&MODES.some(m=>m[0]===h.get('mode')))mode=h.get('mode');
+ go()}).catch(()=>{$('view').textContent='データを読み込めませんでした'});
+}
+</script>
+</body>
+</html>
