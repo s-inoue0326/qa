@@ -1727,6 +1727,7 @@ body.ls-on{padding-bottom:45vh}
 
   function send(job){
     if (!job.uid) job.uid=Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+    if (job.card && cur()===job.card && !memoDirty(job.card)) job.card._touched=false;   // ⑮：送る時点で欄が書きかけでなければ、触った印を下ろす
     var flyT=job.type==='grade'?(job.payload&&typeof job.payload.memo==='string'?job.payload.memo:null):job.memo, flyC=job.card; if (flyC && flyT!=null){ (flyC._fly=flyC._fly||[]).push(String(flyT)); }
     var unfly=function(){ if (flyC && flyT!=null && flyC._fly){ var i=flyC._fly.indexOf(String(flyT)); if (i>=0) flyC._fly.splice(i,1); } };
     S.pending++; status(); var AJ=job.aj||S.answered, JSID=job.sid||(S.sess&&S.sess.sid)||'';   // v3.41：再送でも元の学習に付ける（今の学習ではなく）   // v2.96：返事が来た時にずらし復習へ移っていても、送った学習の記録に付ける（以前は今の画面の記録に付けていた）
@@ -4031,6 +4032,7 @@ body.ls-on{padding-bottom:45vh}
     var fv=cur()===c?$('memo').value:null, me0=mine, ex=[];   // v3.84（⑪）：base と同じ文でも、欄で戻した未保存の文なら「この端末」に入れる。控えは D と B を別々に持つ（重ねない）
     if (c._touched && fv!=null && fv.trim() && fv!==mine && fv!==server && fv!==mSrv(c)){ me0=fv; ex.push(mine); }   // ⑬：本人が触った欄だけ「この端末」にする
     exArr(extra0).forEach(function(t){ ex.push(t); });
+    var prev=pendAll()[dRefKey(c)]; if (prev) ex=ex.concat(exArr(prev.memo),exArr(prev.extra));   // ⑮：まだ選んでいない前の競合の文も残す
     ex=ex.filter(function(t,i){ return t.trim() && t!==me0 && t!==server && ex.indexOf(t)===i; });
     var extra=ex.join('\n\n');
     pendSet(c, me0, base, ex);
