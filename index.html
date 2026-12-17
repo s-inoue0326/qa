@@ -1112,6 +1112,8 @@ body.ls-on{padding-bottom:45vh}
   // 書きかけの入力を端末に残す（ページが閉じられても戻せるように）
   var DKEY='ichimon_draft_v2';
   // v3.72：問題IDと「書き始めたときのメモ（base）」も残す。メモは書き換えたときだけ残す（以前は表示中の古いメモ全文を残し、再開時に新しいメモの上へかぶせていた）
+  // v3.76：保存できたメモと同じ書きかけは下書きから外す（残すと、あとで別の端末が戻した文の上に復活していた）
+  function draftSaved(c, memo){ if (typeof memo!=='string') return; try{ var d=JSON.parse(localStorage.getItem(DKEY)||'null'); if (!d || d.id!==dRefKey(c) || d.memo!==memo) return; delete d.memo; delete d.base; localStorage.setItem(DKEY,JSON.stringify(d)); }catch(e){} }
   function dRefKey(c){ return c&&c.ref?String(c.ref.id||c.ref.row||''):''; }
   function saveDraft(){ try{ if(!S.sess) return; var c=cur(), d={v:3,sid:S.sess.sid,pos:S.pos,id:dRefKey(c),conf:S.conf,cause:S.cause,basis:$('basis').value};
     if (c && $('memo').value!==String(c._memo0||'')){ d.memo=$('memo').value; d.base=String(c._memo0||''); }
@@ -1734,6 +1736,7 @@ body.ls-on{padding-bottom:45vh}
       else if (r && r.conflict){ status(); memoConflict(job.card, job.memo, r.server, job.base); return null; }   // v2.20：もう一方の端末で先に変わっていた
       else job.card.memo=job.memo;   // v2.3：メモだけ保存の後に画面側でエラーになっていたのを修正
       if (!(r && r.conflict)) zrMemoSync(job.card, job.type==='grade'?job.payload.memo:job.memo);
+      if (!(r && (r.conflict || r.memoConflict!=null))) draftSaved(job.card, job.type==='grade'?job.payload.memo:job.memo);
       status(); return r; })
     .catch(function(e){ S.pending--; S.failed.push({job:job,msg:errMsg(e)}); keepFailed(); status(); showFailed(); }); }
   // 保存できなかった回答は端末にも残す（読み込み直したあと再送できるように）。同じ回答の二重記録はサーバーが防ぐ
@@ -1746,6 +1749,7 @@ body.ls-on{padding-bottom:45vh}
     sfWrite(sfRead().filter(function(x){ return !keys[sfKey(x)]; }).concat(a)); }
   function sfDone(job){ var k=sfKey({uid:job.uid, type:job.type, sid:job.sid||'', idx:job.idx, ref:job.card&&job.card.ref}); var a=sfRead(), b=a.filter(function(x){ return sfKey(x)!==k; }); if (b.length!==a.length) sfWrite(b); }
   function checkStoredFailed(){ var a=[]; try{ a=JSON.parse(localStorage.getItem('qa_failed')||'[]'); }catch(e){}
+    var nu=0; a.forEach(function(x){ if (!x.uid){ x.uid='o'+Date.now().toString(36)+(nu++); } }); if (nu) sfWrite(a);   // v3.76：古い控えにも1件ずつ番号（同じ問題の2件がまとめて消えないように）
     if (!a.length || S.failed.length) return;
     S.auth401=false;
     banner((S.sfWhy?'再送できなかったものが '+a.length+' 件あります。理由：'+esc(S.sfWhy)+'（中身は端末に残っています）':'前回保存できなかった回答・メモが '+a.length+' 件あります。')+'<div class="qmenu"><button class="small" id="sfSend">再送する</button><button class="small" id="sfView" data-nobusy>中身を見る（コピーできます）</button><button class="small" id="sfDrop" data-nobusy>消す</button></div><div id="sfBody"></div>');
@@ -1761,7 +1765,7 @@ body.ls-on{padding-bottom:45vh}
         var call=x.type==='grade'?api('answer',x.sid,x.idx,x.ref,x.payload):api('saveMemo',x.ref,x.memo,x.base);
         return call.then(function(r){
           if (x.type!=='grade' && r && r.conflict){ ng++; left.push(x); why.push('もう一方の端末でメモが書き換わっていたので送っていません'); return; }
-          if (x.type==='grade' && r && r.memoConflict!=null){ ok++; var m={type:'memo',ref:x.ref,memo:x.payload&&x.payload.memo,base:x.payload&&x.payload.base,q:x.q}; left.push(m); why.push('判定は保存。メモはもう一方の端末で書き換わっていたので送っていません'); return; }
+          if (x.type==='grade' && r && r.memoConflict!=null){ ok++; var m={type:'memo',ref:x.ref,memo:x.payload&&x.payload.memo,base:x.payload&&x.payload.base,q:x.q,uid:x.uid,fmt:372}; left.push(m); why.push('判定は保存。メモはもう一方の端末で書き換わっていたので送っていません'); return; }
           ok++; },function(e){ ng++; left.push(x); why.push(errMsg(e)); }); }); },Promise.resolve())
       .then(function(){ var sent={}; a.forEach(function(x){ if (left.indexOf(x)<0) sent[sfKey(x)]=1; }); var keepNew=left.filter(function(x){ return a.indexOf(x)<0; }); sfWrite(sfRead().filter(function(x){ return !sent[sfKey(x)]; }).concat(keepNew));   // v3.41：送れた分だけ消す（そのあいだに増えた分は残す）
         // v2.33：失敗した理由を出す。送れない分は消さずに残し、中身を見てコピーできるようにする
@@ -4018,7 +4022,7 @@ body.ls-on{padding-bottom:45vh}
     $('mcBoth').onclick=function(){ banner(''); done0(); var m=memoMerge(base,mine,server);
       var f=cur()===c?$('memo').value:mine; if (f!==mine && f!==server) m=(f.indexOf(server)===0)?memoMerge(server,f,m):memoMerge(base,f,server);   // 知らせを見ている間に書き足した分も残す
       c.memo=server; c._memo0=m; put(m); send({type:'memo',card:c,memo:m}).then(function(r){ if(r){ toast('両方の内容を残して保存しました'); memoNoteReset(); } }); };
-    $('mcMine').onclick=function(){ banner(''); done0(); c.memo=server; c._memo0=mine; put(mine); send({type:'memo',card:c,memo:mine,force:true}).then(function(r){ if(r){ toast('この端末の内容で保存しました'); memoNoteReset(); } }); };
+    $('mcMine').onclick=function(){ banner(''); done0(); c.memo=server; c._memo0=mine; put(mine); send({type:'memo',card:c,memo:mine,base:server}).then(function(r){ if(r){ toast('この端末の内容で保存しました'); memoNoteReset(); } }); };
     $('mcTheirs').onclick=function(){ banner(''); done0(); c.memo=server; c._memo0=server; put(server); memoNoteReset(); toast('向こうの内容にしました'); }; }
   // 今の問題を、シートから読み直す（メモ・画像）。書きかけがあれば、両方残すかを聞く
   function refreshCur(quiet){ var c=cur(); if(!c||c.missing||!c.ref) return Promise.resolve();
@@ -4293,7 +4297,7 @@ body.ls-on{padding-bottom:45vh}
     var k=S.pos%8, room=Math.floor(S.pos/8)+1; box.classList.remove('hidden');
     var cap=function(){ var P=window.PALACE; $('palCap').innerHTML=P?'<i style="background:'+P.COLS[k]+'"></i>部屋'+room+'・'+(k+1)+' '+esc(P.NAMES[k])+'（'+P.CNAME[k]+'の敷物）に Q'+(S.pos+1)+' を置く':'🏛 記憶の宮殿を読み込み中…'; };
     cap(); palLoad().then(function(){ cap(); PALACE.redraw(); PALACE.go(k,S.pos+1); }).catch(function(){ PAL.fail=true; box.classList.add('hidden'); toast('この端末では記憶の宮殿（3D）を表示できません'); }); }
-  var APP_VER='3.78';
+  var APP_VER='3.79';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
