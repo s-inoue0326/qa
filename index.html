@@ -2383,7 +2383,7 @@ body.ls-on{padding-bottom:45vh}
   (function(){
     // v2.84：○×のスワイプを画面のどこからでも（上の帯・余白・ボタンや文字の上からも）。△は「2本指で軽くタップ」（どこでも）＋答えの枠の2回タップ
     var card=document.querySelector('#quiz .card'), x0=0, y0=0, on=false, dx=0, dy=0, moved=false, lastTap=0, lastX=0, lastY=0, two=null;
-    var ok=function(t){ if (!t || !t.closest) return true; if (t.closest('input,select,.mimgs,.lbox,.hw,canvas,.sheet,.psheet,#lsBox,.gmsheet')) return false;
+    var ok=function(t){ if (!t || !t.closest) return true; if (t.closest('input,select,.mimgs,.lbox,.hw,canvas,.sheet,.psheet,#lsBox,.gmsheet,.gmwin')) return false;
       var ed=t.closest('textarea,[contenteditable=true],[contenteditable=""]'); return !(ed && ed===document.activeElement); };   // 書いている途中の欄・画像の書き込み・開いた画面の上は除く
     var ready=function(){ return swipeOn() && S.view==='ask' && !$('quiz').classList.contains('hidden') && !$('ansBox').classList.contains('hidden')
       && $('lbox').classList.contains('hidden') && $('hw').classList.contains('hidden'); };
@@ -4866,6 +4866,7 @@ body.ls-on{padding-bottom:45vh}
     if (/^🎁/.test(x)) return g.lastChest?gmItIcon(g.lastChest,44):gmItIcon('chest_open',44); if (/^⬆/.test(x)) return '<span>🆙</span>';
     var m=/^(\S+)\s/.exec(x); return '<span>'+(m?m[1]:'⭐')+'</span>'; }
   function gmWin(name, beaten, ev){ var g=gmRpg(gmGet()); if (!beaten){ gmFloorClear(name, beaten); return; } var old=$('gmWin'); if (old) old.remove();
+    if (window.TM && TM.act && TM.phase && TM.phase!=='brk' && !TM.paused){ try{ tmStop('🏆 勝利の画面を開いています'); }catch(e){} }   // Astra3 指摘：裏で次の問題の時間が進んで×にならないよう、フロア制覇の画面と同じく止める（▶で再開）
     var d=document.createElement('div'); d.className='gmwin'; d.id='gmWin';
     var te=GM_KEXP[beaten.tier]||10, list=['⭐ 経験値 +'+te+'（'+esc(g.hero.name||'主人公')+'と'+esc(gmPName(g))+'）'].concat((ev||[]).map(String));
     var big=function(x){ return /^(🎁|⬆|✨|📐|🧩 ブロックが)/.test(x); };
