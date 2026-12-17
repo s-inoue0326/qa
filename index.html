@@ -4172,7 +4172,7 @@ body.ls-on{padding-bottom:45vh}
     var k=S.pos%8, room=Math.floor(S.pos/8)+1; box.classList.remove('hidden');
     var cap=function(){ var P=window.PALACE; $('palCap').innerHTML=P?'<i style="background:'+P.COLS[k]+'"></i>部屋'+room+'・'+(k+1)+' '+esc(P.NAMES[k])+'（'+P.CNAME[k]+'の敷物）に Q'+(S.pos+1)+' を置く':'🏛 記憶の宮殿を読み込み中…'; };
     cap(); palLoad().then(function(){ cap(); PALACE.redraw(); PALACE.go(k,S.pos+1); }).catch(function(){ PAL.fail=true; box.classList.add('hidden'); toast('この端末では記憶の宮殿（3D）を表示できません'); }); }
-  var APP_VER='3.67';
+  var APP_VER='3.68';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
@@ -4196,7 +4196,9 @@ body.ls-on{padding-bottom:45vh}
       try{ saveDraft(); }catch(e){}
       var c=cur(); if (c && !c.missing && S.view==='ask' && $('memo').value!==c._memo0){ var mv=$('memo').value; c._memo0=mv; send({type:'memo',card:c,memo:mv}); setTimeout(verGo,800); return; }   // v3.41：送ったら比べる元も新しい文にする（以前は保存を何度も繰り返して切り替わらなかった）   // 書きかけの学習メモを先に保存
       if (window.TM && TM.act){ try{ TM.phase=''; tmSave(); }catch(e){} }
-      if (S.local){ if (window.TM && TM.act && S.local.tm){ try{ localStorage.setItem('qa_tmAuto',String(Date.now())); }catch(e){} } }
+      if (S.local){ if (window.TM && TM.act && S.local.tm){ try{ localStorage.setItem('qa_tmAuto',String(Date.now())); }catch(e){} }
+        else { var ms=(S.local.zr && S.local.zr.sess && S.local.zr.sess.sid) || S.local.ret || ''; try{ zrSave(); }catch(e){}   // v3.68：ずらし復習・1問だけの途中でも、元の学習へ戻る印を付ける（付けずにホームへ戻り、学習が分かれていた）
+          if (ms && ms!=='local') h='#resume='+encodeURIComponent(ms); } }
       else h='#resume='+encodeURIComponent(S.sess.sid); }
     try{ history.replaceState(null,'',location.pathname+location.search+h); }catch(e){}
     location.reload(); }
