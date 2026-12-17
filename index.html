@@ -1474,11 +1474,6 @@ body.ls-on{padding-bottom:45vh}
     cards.forEach(function(c,i){ S.cards[from+i]=c; }); S.loadedEnd=from+cards.length; S.pos=from;
     try{ var va=JSON.parse(localStorage.getItem('qa_verAt')||'null'); localStorage.removeItem('qa_verAt');   // v3.72：版の切り替え前にいた問題と照合（読み込んだ範囲にあればそこから）
       if (va && va.sid===sess.sid && va.pos!==from && S.cards[va.pos] && (!va.id || S.cards[va.pos].id===va.id) && !S.answered[va.pos]) S.pos=va.pos; }catch(e){}
-    try{ var JM={ok:'○',unsure:'△',ng:'×'}, fl=sfRead().filter(function(x){ return x && x.type==='grade' && x.fmt===372 && x.sid===sess.sid && x.idx>=from && x.idx<S.loadedEnd && x.payload && JM[x.payload.result] && !S.answered[x.idx] && S.cards[x.idx] && (!x.ref || !S.cards[x.idx].ref || String(x.ref.id||x.ref.row||'')===String(S.cards[x.idx].ref.id||S.cards[x.idx].ref.row||'')); });
-      if (fl.length){   // v3.84：端末に残った「保存できなかった判定」（この学習の分）は、解いた扱いにして先へ進め、裏で送り直す（以前はサーバーの位置から始まり、その分を解き直していた）
-        var mx=from; fl.forEach(function(x){ S.answered[x.idx]={judge:JM[x.payload.result],pending:true}; mx=Math.max(mx,x.idx+1); send({type:'grade', sid:sess.sid, idx:x.idx, card:S.cards[x.idx], payload:x.payload, uid:x.uid, eid:x.eid, aj:S.answered}); });
-        if (S.pos<mx){ var q=mx; while (q<S.loadedEnd && S.answered[q]) q++; S.pos=Math.min(q, S.n-1); }
-        toast('保存できていなかった '+fl.length+' 問の判定を送り直して、その続きから始めます'); } }catch(e){}
     todayBar();
     var m=/^(\S+) (\d+)章$/.exec(String(sess.label||'')); S.chInfo=null;
     try{ if (m && sess.mode==='first') localStorage.setItem('qa_lastFirst', JSON.stringify({subj:m[1], ch:m[2]})); }catch(e){}   // v3.54：ホームの「新しい問題を解く」は最後に初回を解いていた章（本人 2026-12-17）
@@ -2918,8 +2913,8 @@ body.ls-on{padding-bottom:45vh}
       var sv=zrLoad(); if (!S.local && sv && sv.zr && sv.zr.sid===zrSid() && S.pos>=sv.zr.base){   // v2.79：更新・読み込み直しのあとも続きから
         ZR=sv.zr; ZR.t0={}; ZR.t0[ZR.last]=Date.now(); ZR.lastRev=null;
         if (sv.rev && S.pos===sv.rev.mainPos){ zrResumeRev(sv.rev); return true; }
-        return false; }
-      ZR={sid:zrSid(), base:S.pos, last:0, fin:false, t0:{0:Date.now()}, tm:{}, pass:{}}; return false; }
+        /* v3.84：読み込んだ位置で、まだ出していない復習があればそのまま続けて出す（以前はここで return し、判定直後の版切り替えで復習が2窓分抜けた） */ }
+      else { ZR={sid:zrSid(), base:S.pos, last:0, fin:false, t0:{0:Date.now()}, tm:{}, pass:{}}; return false; } }
     if (S.pos<ZR.base) return false;
     var b=zrBlock(S.pos); if (b<=ZR.last) return false;
     var prev=ZR.last; ZR.last=b; ZR.tm[prev]=Date.now()-(ZR.t0[prev]||Date.now()); ZR.pass[prev]=1; ZR.t0[b]=Date.now();
@@ -2933,7 +2928,7 @@ body.ls-on{padding-bottom:45vh}
     if (need.length && !S.local){ var from=Math.min.apply(null,need), to=Math.max.apply(null,need), sess=S.sess, pos=S.pos;
       $('qText').textContent='ずらし復習の問題を読み込み中…';
       api('getCards',sess.sid,from,to-from+1).then(function(cs){ cs.forEach(function(c,i){ if(!S.cards[from+i]) S.cards[from+i]=c; }); })
-        .catch(function(){}).then(function(){ if (S.sess!==sess || S.pos!==pos || S.view!=='busy') return; if (!zrReview(bs, false, null, rv)) render(); });
+        .catch(function(){}).then(function(){ if (S.sess!==sess || S.pos!==pos || S.local || S.answered[pos]) return; if (!zrReview(bs, false, null, rv)) render(); });   // v3.84：読み込み直しの直後（画面がまだ出ていない）も復習を出す
       return true; }
     return zrReview(bs, false, null, rv); }   // v3.08 slide2：新しい肢の前に2つ前の肢へ戻る（各肢2回）
   // v3.41：ずらし復習（問題の写し）で保存したメモを、元の問題データにも入れる（次の窓でまた古いメモが出ないように）
