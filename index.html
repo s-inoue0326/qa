@@ -2543,7 +2543,7 @@ body.ls-on{padding-bottom:45vh}
   function tmPhase(ph){ var t=TM_T[tmTier(TM.card)]; TM.phase=ph; TM.paused=0; TM.wait=0;
     TM.len=ph==='read'?t.r*1000:ph==='check'?t.c*1000:TM_OVER; TM.end=Date.now()+TM.len; if (ph==='read') TM.qStart=Date.now();
     tmCls(ph); tmUI();
-    if (window.__reqHold && window.reqTmHold) window.reqTmHold(); }   // 🛠を開いている間に次の問題が出たら、止まった状態で始める（閉じると再開）
+    if (window.tmHoldApply) window.tmHoldApply(); }   // 🛠・💡を開いている間に次の問題が出たら、止まった状態で始める（閉じると再開）
   window.tmReveal=function(){ if (TM.act && TM.phase==='read' && S.view==='ask'){ tmBeep(1,660,0.2); tmPhase('check'); } };
   function tmUI(){ if (!TM.act) return;
     var ph=TM.wait&&!TM.phase?'⏳ 次の問題へ…':TM.paused?(TM.why||'⏸ 一時停止'):({read:'🟥 読む',check:'🟦 確認・理解',over:'○△×を選ぶ',brk:'🟩 休憩'}[TM.phase]||'⏱ 見直し中');
@@ -2566,12 +2566,25 @@ body.ls-on{padding-bottom:45vh}
     if (TM.paused){ TM.end=Date.now()+TM.paused; TM.setStart+=Date.now()-TM.pauseAt; TM.paused=0; TM.why=''; tmCls(TM.phase); }
     else { TM.paused=Math.max(1,TM.end-Date.now()); TM.pauseAt=Date.now(); tmCls('pause'); }
     tmUI(); };
+  // v3.84：上に重なる枠（🛠・💡）を開いている間は、タイマー周回とずらし復習の時計を止める。枠の数で数え、最後の枠を閉じたときだけ再開する
+  //   （以前は枠ごとに止めていたので、💡→🛠と開いて💡を閉じると🛠を開いたまま時計が動いた）
+  var TMH={n:{}, tmP:false, zrP:false};
+  function tmHoldN(){ return Object.keys(TMH.n).length; }
+  function tmHoldApply(){ if (!tmHoldN()) return;   // 止めるべき枠があるのに動いている時計を止める（新しい問題・ずらしの窓が始まったときにも呼ぶ）
+    try{ if (TM.phase && TM.phase!=='brk' && !TM.paused){ $('tmPause').click(); TMH.tmP=true; } }catch(e){}
+    try{ var zz=S.local&&S.local.zr; if (zz && !zz.pausedAt){ zz.pausedAt=Date.now(); TMH.zrP=true; try{ zrTmUI(); }catch(x){} } }catch(e){} }
+  window.tmHoldSet=function(name, on){
+    if (on){ TMH.n[name]=1; tmHoldApply(); return; }
+    if (!TMH.n[name]) return; delete TMH.n[name]; if (tmHoldN()) return;
+    try{ if (TMH.tmP){ TMH.tmP=false; if (TM.paused) $('tmPause').click(); } }catch(e){}
+    try{ if (TMH.zrP){ TMH.zrP=false; var zz=S.local&&S.local.zr; if (zz && zz.pausedAt){ zz.t0+=Date.now()-zz.pausedAt; zz.pausedAt=0; try{ zrTmUI(); }catch(x){} } } }catch(e){} };
+  window.tmHoldApply=tmHoldApply;
   // v2.57 勝手に進む対策（本人の希望）：①その問題で一度も画面に触れていないまま時間切れ→△にせず一時停止
   //  ②アプリを2分以上離れていた（裏に回った・画面を消した）→戻ったときに一時停止。どちらも ▶ で再開
   function tmIdleOn(){ try{ return localStorage.getItem('qa_tmIdle')!=='0'; }catch(e){ return true; } }
   function tmStop(why, rest){ if (!TM.phase || TM.phase==='brk' || TM.paused) return; TM.paused=Math.max(1,rest||TM.end-Date.now()); TM.pauseAt=Date.now(); TM.why=why; tmCls('pause'); tmUI(); tmBeep(2,440,0.3); toast(why+'（▶で再開）'); }
   TM.touchAt=0; TM.hidAt=0;
-  ['pointerdown','touchstart','keydown'].forEach(function(ev){ document.addEventListener(ev,function(e){ if (window.__reqHold) return; if (e && e.target && e.target.closest && e.target.closest('#verBanner')) return; TM.touchAt=Date.now(); },{capture:true,passive:true}); });   // v3.84：版の知らせへのタップは問題への操作に数えない
+  ['pointerdown','touchstart','keydown'].forEach(function(ev){ document.addEventListener(ev,function(e){ if (window.__reqHold) return; if (e && e.target && e.target.closest && e.target.closest('#verBanner,#reqBtn,#reqBan,#ideaBtn,#reqSheet,#reqDraw,#ideaSheet')) return; TM.touchAt=Date.now(); },{capture:true,passive:true}); });   // v3.84：版の知らせへのタップは問題への操作に数えない
   document.addEventListener('visibilitychange',function(){ if (document.hidden){ TM.hidAt=Date.now(); return; }
     var away=TM.hidAt?Date.now()-TM.hidAt:0; TM.hidAt=0; if (away>=120000 && TM.act && tmIdleOn()) tmStop('⏸ 画面を離れていたので止めました'); });
   setInterval(function(){ if (TM.wait && !TM.phase && (!TM.act || S.page!=='quiz' || ($('done') && !$('done').classList.contains('hidden')) || Date.now()-TM.wait>15000)) tmCls('');
@@ -2784,6 +2797,7 @@ body.ls-on{padding-bottom:45vh}
   function zrTmUI(){   // v2.68：ずらし復習中の帯（タイマーは休み・経過時間と目標）
     var z=S.local && S.local.zr, el=$('zrTm'); if (!el) return;
     if (!z || S.page!=='quiz'){ el.classList.add('hidden'); return; }
+    if (z && !z.pausedAt && window.tmHoldApply) tmHoldApply();   // 🛠・💡を開いている間に始まった窓も止めておく
     var used=(z.pausedAt||Date.now())-z.t0, goal=z.prevMs*0.8;
     if (!el.querySelector('.zrtxt')) el.innerHTML='<div class="zrtxt"></div><div class="zrnow hidden"></div><div class="zrbtns"><button class="small" data-zr="pause" data-nobusy>⏸ 止める</button><button class="small" data-zr="skip" data-nobusy>⏭ 復習を飛ばす</button><button class="small" data-zr="off" data-nobusy>⏹ ずらしをやめる</button></div>';
     var pb=el.querySelector('button[data-zr=pause]'); if (pb) pb.textContent=z.pausedAt?'▶ 再開':'⏸ 止める';   // v2.77：復習の時計も止められる
@@ -4983,8 +4997,7 @@ body.ls-on{padding-bottom:45vh}
     ['pointerup','pointercancel','pointerleave'].forEach(function(ev){ cv.addEventListener(ev,function(){ last=null; }); });
     var mode=function(hw){ I.hw=hw; $('ideaHw').classList.toggle('hidden',!hw); $('ideaTxtBox').classList.toggle('hidden',hw); $('ideaClr').classList.toggle('hidden',!hw);
       $('ideaMode').textContent=hw?'⌨ 文字で':'✏️ 手書きで'; try{ localStorage.setItem('qa_ideaHw', hw?'1':'0'); }catch(e){} if (hw) setTimeout(cvInit,0); };
-    var tmHold=function(on){ try{ if (on){ I.tmP=false; if (TM.phase && TM.phase!=='brk' && !TM.paused){ $('tmPause').click(); I.tmP=true; } }
-      else if (I.tmP){ I.tmP=false; if (TM.paused) $('tmPause').click(); } }catch(e){} };
+    var tmHold=function(on){ window.tmHoldSet('idea', on); };
     var open=function(){ var c=ctx(); I.ctx=c;
       $('ideaCtx').textContent=c?('📌 '+[c.id, c.subj, c.ch?(c.ch+'章'):''].filter(Boolean).join('　')+' を解いていたとき（自動で添えます）'):'';
       $('ideaIn').value=''; $('ideaSheet').classList.remove('hidden'); tmHold(true);
@@ -5094,11 +5107,7 @@ body.ls-on{padding-bottom:45vh}
         .catch(function(e){ done(); throw e; }); };
     var shotsUI=function(){ $('reqShots').innerHTML=R.shots.map(function(s,i){ return '<div class="rqShot">'+(s==='…'?'📸 写しています…':s==='x'?'<span style="padding:4px;text-align:center">写せませんでした<br>📸 で写し直せます</span>':'<img src="'+s+'" alt="" data-rqpen="'+i+'"><button class="pen" data-rqpen="'+i+'" data-nobusy>✏️ 書き込む</button>')+'<button class="x" data-rqx="'+i+'" data-nobusy title="'+(s==='…'?'写すのをやめる':'外す')+'">×</button></div>'; }).join('') +
       (R.shots.indexOf('…')<0 && R.shots.filter(function(x){ return x!=='x'; }).length<3?'<button class="small" id="reqShoot" data-nobusy style="align-self:center">📸 今の画面を写す</button>':''); };
-    var tmHold=function(on){ try{ if (on){ R.tmP=false; if (TM.phase && TM.phase!=='brk' && !TM.paused){ $('tmPause').click(); R.tmP=true; } }
-      else if (R.tmP){ R.tmP=false; if (TM.paused) $('tmPause').click(); } }catch(e){}
-      try{ var zb=document.querySelector('#zrTm button[data-zr=pause]'), zz=S.local&&S.local.zr; if (on){ R.zrP=false; if (zb && zz && !zz.pausedAt){ zb.click(); R.zrP=true; } }
-        else if (R.zrP){ R.zrP=false; if (zb && zz && zz.pausedAt) zb.click(); } }catch(e){} };   // ずらし復習の時計も止める
-    window.reqTmHold=function(){ try{ if (R.open && TM.phase && TM.phase!=='brk' && !TM.paused){ $('tmPause').click(); R.tmP=true; } }catch(e){} };   // タイマーが新しい段階を始めたとき（上の tmPhase から）
+    var tmHold=function(on){ window.tmHoldSet('req', on); };   // ずらし復習の時計も止める
     var shoot=function(){ if (R.shots.filter(function(x){ return /^data:image/.test(x); }).length>=3){ shotsUI(); toast('写真は3枚までです'); return; }   // 写真の読み込みと重なって4枚にならないように
       var n=++R.cap; R.shots=R.shots.filter(function(x){ return x!=='…' && x!=='x'; }); R.shots.unshift('…'); shotsUI();
       var t0=Date.now(), to=new Promise(function(_,rej){ setTimeout(function(){ rej(new Error('30秒で時間切れ')); }, 30000); });   // 固まっても30秒で諦める
@@ -5106,9 +5115,10 @@ body.ls-on{padding-bottom:45vh}
         .catch(function(e){ if (n!==R.cap) return; var m=String(e&&e.message||e||'不明').slice(0,80); R.capInfo='写せず '+(Date.now()-t0)+'ms '+m;
           try{ var L=JSON.parse(localStorage.getItem('qa_errLog')||'[]'); L.unshift({t:new Date().toLocaleString(), w:'🛠写真', m:m+'（'+(Date.now()-t0)+'ms）', s:String(e&&e.stack||'').slice(0,400), v:APP_VER}); localStorage.setItem('qa_errLog', JSON.stringify(L.slice(0,20))); }catch(x){}   // 次の依頼に理由が自動で付く
           var i=R.shots.indexOf('…'); if (i>=0) R.shots[i]='x'; shotsUI(); toast('画面を写せませんでした（文章だけでも送れます）'); }); };
-    var open=function(noShot){ var o=ctx(); R.ctx=o; R.open=true; window.__reqHold=true; R.shots=[]; R.openSeq=(R.openSeq||0)+1; R.retryX=null; R.capInfo='';   // 開き直したら別の依頼（前の問題IDと uid を使い回さない）
+    var open=function(noShot){ if (R.open && !$('reqSheet').classList.contains('hidden')) return;   // 二重に開かない
+      var o; try{ o=ctx(); }catch(e){ o={}; } R.ctx=o; R.open=true; window.__reqHold=true; R.shots=[]; R.openSeq=(R.openSeq||0)+1; R.retryX=null; R.capInfo='';   // 開き直したら別の依頼（前の問題IDと uid を使い回さない）
       tmHold(true);   // タイマーはすぐ止める（判定待ちの自動×を防ぐ）。写真は止めた色で写る
-      if (noShot===true) shotsUI(); else shoot();
+      try{ if (noShot===true) shotsUI(); else shoot(); }catch(e){ R.shots=R.shots.filter(function(x){ return x!=='…'; }); try{ shotsUI(); }catch(x){} }   // 写す準備で失敗しても枠は開く（閉じれば時計も戻る）
       $('reqCtx').textContent='📌 '+[o.id, o.subj, o.ch?o.ch+'章':'', scrTxt(o), 'v'+APP_VER].filter(Boolean).join('　')+'（自動で添えます）';
       $('reqIn').value=''; $('reqSheet').classList.remove('hidden'); $('reqSheet').scrollTop=0;   // 写真と📸はいつも一番上に見える
       if (dev()!=='iPad') setTimeout(function(){ try{ $('reqIn').focus({preventScroll:true}); }catch(e){} },80);
