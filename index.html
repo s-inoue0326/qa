@@ -4402,7 +4402,7 @@ body.ls-on{padding-bottom:45vh}
     var ot=x.f?'':((x.o||[])[g.o-1]||'');   // 図・表の問題は文字が崩れるので、紙面で見せる
     return {g:g,x:x,ot:ot,kind:kind,w:w,j:j,img:x.i?genBase()+encodeURIComponent(x.i):''}; }
   var GEN_OPEN={};
-  function genKyuH(x){ return x&&x.kyu?'<div class="gkyu">⚠ 2025年4月の改正前の旧基準の問題（今の法令とは数値・正誤が違う所があります）</div>':''; }   // v3.64：旧基準の原文に注記（本人選択 2026-12-17）
+  function genKyuH(x){ if (x&&x.rev) return '<div class="gkyu">⚙ '+esc(x.rev)+'</div>'; return x&&x.kyu?'<div class="gkyu">⚠ 2025年4月の改正前の旧基準の問題（今の法令とは数値・正誤が違う所があります）</div>':''; }   // v3.64：旧基準の原文に注記（本人選択 2026-12-17）
   function genKyuA(x){ return x&&x.kyu?'<div class="gkyu">⚠ '+esc(x.kyu)+'</div>':''; }
   function genQHtml(I){ var g=I.g, x=I.x;
     if (I.all){ var ops=x.f?'':(x.o||[]).map(function(t,i){ return '<div class="go"><span class="k">'+(i+1)+'.</span>'+esc(t)+'</div>'; }).join('');
