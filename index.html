@@ -688,7 +688,7 @@ body.ls-on{padding-bottom:45vh}
 #reqDraw{position:fixed;inset:0;z-index:10000;background:#222;display:flex;flex-direction:column;touch-action:none;-webkit-user-select:none;user-select:none}
 #reqDraw .rdBar{display:flex;flex-direction:column;gap:6px;padding:8px calc(8px + env(safe-area-inset-right)) 8px calc(8px + env(safe-area-inset-left));padding-top:calc(8px + env(safe-area-inset-top));background:#111;color:#fff}
 #reqDraw .rdBar button{min-height:44px;min-width:44px;border-radius:10px;border:1px solid #555;background:#333;color:#fff;font-size:16px;padding:0 10px}
-#reqDraw .rdBar .col{width:44px;padding:0;border:3px solid #333} #reqDraw .rdBar .col.on,#reqDraw .rdBar .wd.on{border-color:#fff;box-shadow:0 0 0 2px #4da3ff}
+#reqDraw .rdBar .col{width:44px;padding:0;border:3px solid #888} #reqDraw .rdBar .col.on,#reqDraw .rdBar .wd.on{border-color:#fff;box-shadow:0 0 0 2px #4da3ff}
 #reqDraw .rdBar .ok{background:#1f6feb;border-color:#1f6feb;font-weight:700} #reqDraw .rdRow{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center} #reqDraw .rdG{display:inline-flex;gap:6px}
 #reqDraw .rdWrap{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
 @media (max-width:520px){ #reqDraw .rdRow{gap:4px 8px} #reqDraw .rdG{gap:4px} #reqDraw .rdBar button{padding:0 7px;font-size:15px} #reqDraw .rdBar .col{width:40px;min-width:40px} #reqDraw .rdTip{font-size:12px} }
@@ -1251,7 +1251,7 @@ body.ls-on{padding-bottom:45vh}
   //   向きが変わったら、いったん拡大を1倍に戻して左上に合わせる（そのあとのピンチ拡大はいつもどおりできる）。
   (function(){ var mv=document.querySelector('meta[name=viewport]'); if (!mv) return; var base=mv.getAttribute('content');
     function fix(){ mv.setAttribute('content', base+', maximum-scale=1'); setTimeout(function(){ mv.setAttribute('content', base); try{ window.scrollTo(0, window.scrollY); }catch(e){} }, 400); }
-    window.addEventListener('orientationchange', fix);
+    window.addEventListener('orientationchange', fix); window.__zoomFix=fix;
     try{ var mq=window.matchMedia('(orientation: landscape)'); if (mq.addEventListener) mq.addEventListener('change', fix); }catch(e){} })();
   window.homeActDbg=function(f){ f(S); homeAct(); };   // テスト用
   function homeLastFirst(){ var x=null; try{ x=JSON.parse(localStorage.getItem('qa_lastFirst')||'null'); }catch(e){} if (!x) return null;
@@ -2359,7 +2359,7 @@ body.ls-on{padding-bottom:45vh}
   (function(){
     // v2.84：○×のスワイプを画面のどこからでも（上の帯・余白・ボタンや文字の上からも）。△は「2本指で軽くタップ」（どこでも）＋答えの枠の2回タップ
     var card=document.querySelector('#quiz .card'), x0=0, y0=0, on=false, dx=0, dy=0, moved=false, lastTap=0, lastX=0, lastY=0, two=null;
-    var ok=function(t){ if (!t || !t.closest) return true; if (t.closest('input,select,.mimgs,.lbox,.hw,canvas,.sheet,.psheet,#lsBox,.gmsheet')) return false;
+    var ok=function(t){ if (!t || !t.closest) return true; if (t.closest('input,select,.mimgs,.lbox,.hw,canvas,.sheet,.psheet,#lsBox,.gmsheet,#reqDraw')) return false;
       var ed=t.closest('textarea,[contenteditable=true],[contenteditable=""]'); return !(ed && ed===document.activeElement); };   // 書いている途中の欄・画像の書き込み・開いた画面の上は除く
     var ready=function(){ return swipeOn() && S.view==='ask' && !$('quiz').classList.contains('hidden') && !$('ansBox').classList.contains('hidden')
       && $('lbox').classList.contains('hidden') && $('hw').classList.contains('hidden'); };
@@ -5096,20 +5096,20 @@ body.ls-on{padding-bottom:45vh}
       $('reqIn').value=''; $('reqSheet').classList.remove('hidden');
       if (dev()!=='iPad') setTimeout(function(){ try{ $('reqIn').focus({preventScroll:true}); }catch(e){} },80);
       listUI(); flush().then(reload); };
-    var close=function(){ if (D.img) dEnd(false); R.open=false; R.cap++; $('reqSheet').classList.add('hidden'); try{ $('reqIn').blur(); }catch(e){} tmHold(false); };
+    var close=function(){ dEnd(false); R.open=false; R.cap++; $('reqSheet').classList.add('hidden'); try{ $('reqIn').blur(); }catch(e){} tmHold(false); };
     // ---- v3.84 写真に書き込む（本人の要望 2026-12-17：Claude のアプリと同じように、写した画面に丸や線を書きたい）----
     //  写真を押す→全画面で指・Apple Pencil で書く（色4つ・太さ3つ・戻す・全部消す）→「できた」で写真を書き込み入りに置き換える。
     var D={i:-1, src:'', img:null, st:[], cur:null, col:'#e53935', w:6, seq:0};
     var dc=function(){ return $('reqDrawC'); };
-    var dFit=function(){ var c=dc(), im=D.img; if (!im) return; var wr=c.parentNode, W=wr.clientWidth-16, H=wr.clientHeight-16, m=Math.min(W/im.width, H/im.height);
+    var dFit=function(){ var c=dc(), im=D.img; if (!im) return; var wr=c.parentNode, cs=getComputedStyle(wr), W=wr.clientWidth-(parseFloat(cs.paddingLeft)||0)-(parseFloat(cs.paddingRight)||0), H=wr.clientHeight-(parseFloat(cs.paddingTop)||0)-(parseFloat(cs.paddingBottom)||0), m=Math.min(W/im.width, H/im.height);
       c.style.width=Math.floor(im.width*m)+'px'; c.style.height=Math.floor(im.height*m)+'px'; };
     var dPaint=function(){ var c=dc(), g=c.getContext('2d'); g.drawImage(D.img,0,0,c.width,c.height); g.lineCap='round'; g.lineJoin='round';
       D.st.concat(D.cur?[D.cur]:[]).forEach(function(s){ g.strokeStyle=s.c; g.fillStyle=s.c; g.lineWidth=s.w; var p=s.p;
         if (p.length===1){ g.beginPath(); g.arc(p[0][0],p[0][1],s.w/2,0,Math.PI*2); g.fill(); return; }
         g.beginPath(); g.moveTo(p[0][0],p[0][1]); for (var k=1;k<p.length;k++) g.lineTo(p[k][0],p[k][1]); g.stroke(); }); };
     var draw=function(i){ var s=R.shots[i]; if (!/^data:image/.test(s||'')) return; var n=++D.seq, im=new Image();
-      im.onload=function(){ if (n!==D.seq) return; D.i=i; D.src=s; D.img=im; D.st=[]; D.cur=null; var c=dc(); c.width=im.width; c.height=im.height;
-        $('reqDraw').classList.remove('hidden'); try{ $('reqIn').blur(); }catch(e){} dFit(); dPaint(); };
+      im.onload=function(){ if (n!==D.seq || !R.open || R.shots[i]!==s) return; D.i=i; D.src=s; D.img=im; D.st=[]; D.cur=null; var c=dc(); c.width=im.width; c.height=im.height;
+        $('reqDraw').classList.remove('hidden'); try{ $('reqIn').blur(); }catch(e){} try{ if (window.__zoomFix && window.visualViewport && visualViewport.scale>1.01) window.__zoomFix(); }catch(e){} dFit(); dPaint(); setTimeout(dFit,450); };   // ピンチ拡大のままだとボタンが画面外に出るので1倍に戻す
       im.onerror=function(){ toast('写真を開けませんでした'); }; im.src=s; };
     var dEnd=function(save){ D.seq++; $('reqDraw').classList.add('hidden'); D.cur=null;
       if (save && D.st.length){ var j=R.shots.indexOf(D.src); if (j<0) j=(R.shots[D.i]===D.src)?D.i:-1;   // 書いている間に外された写真には戻さない
@@ -5117,11 +5117,13 @@ body.ls-on{padding-bottom:45vh}
       D.img=null; D.st=[]; };
     var dPt=function(e){ var c=dc(), r=c.getBoundingClientRect(); return [ (e.clientX-r.left)*c.width/r.width, (e.clientY-r.top)*c.height/r.height ]; };
     var dK=function(){ var c=dc(), r=c.getBoundingClientRect(); return r.width?c.width/r.width:1; };   // 太さは画面で見た太さに合わせる
-    dc().addEventListener('pointerdown',function(e){ if (!D.img) return; e.preventDefault(); try{ dc().setPointerCapture(e.pointerId); }catch(x){} D.cur={c:D.col, w:D.w*dK(), p:[dPt(e)], id:e.pointerId}; dPaint(); });
+    dc().addEventListener('pointerdown',function(e){ if (!D.img) return; e.preventDefault();
+      if (D.cur){ if (e.pointerType==='pen' && D.cur.t!=='pen') D.cur=null; else return; }   // 書いている途中に別の指・手のひらが触れても線を消さない（ペンが来たら指の線は捨ててペンを優先）
+      try{ dc().setPointerCapture(e.pointerId); }catch(x){} D.cur={c:D.col, w:D.w*dK(), p:[dPt(e)], id:e.pointerId, t:e.pointerType}; dPaint(); });
     dc().addEventListener('pointermove',function(e){ if (!D.cur || e.pointerId!==D.cur.id) return; e.preventDefault();
       var ev=e.getCoalescedEvents?e.getCoalescedEvents():[e]; (ev.length?ev:[e]).forEach(function(x){ D.cur.p.push(dPt(x)); }); dPaint(); });
     var dUp=function(e){ if (!D.cur || e.pointerId!==D.cur.id) return; D.st.push(D.cur); D.cur=null; dPaint(); };
-    dc().addEventListener('pointerup',dUp); dc().addEventListener('pointercancel',dUp);
+    dc().addEventListener('pointerup',dUp); dc().addEventListener('pointercancel',function(e){ if (!D.cur || e.pointerId!==D.cur.id) return; D.cur=null; dPaint(); });   // 取り消された線は残さない
     $('reqDraw').addEventListener('touchmove',function(e){ e.preventDefault(); },{passive:false});   // iPad で書いている間に画面が動かない
     $('reqDraw').addEventListener('click',function(e){ var b=e.target.closest('button'); if (!b) return; var v;
       if ((v=b.getAttribute('data-rc'))){ D.col=v; [].forEach.call($('reqDraw').querySelectorAll('.col'),function(x){ x.classList.toggle('on', x===b); }); return; }
