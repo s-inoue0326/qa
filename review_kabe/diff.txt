@@ -1,0 +1,21 @@
+diff --git a/index.html b/index.html
+index dfc8725..8f1293b 100644
+--- a/index.html
++++ b/index.html
+@@ -4074,6 +4074,7 @@ body.ls-on{padding-bottom:45vh}
+     if (g.p){ var px=GEN[g.k]; if (!px) return {none:'この紙の問題（'+g.k+'）の紙面データはまだ入っていません'};
+       return {g:g,x:px,all:1,paper:1,ot:'',kind:'all',w:['',''],j:{m:'正答：肢'+String(px.c||''),cls:'ok',c:''},img:px.i?genRoot()+px.i:'',wimg:px.w?genRoot()+px.w:''}; }
+     var x=GEN[g.k]; if(!x) return {none:g.k+' の原文はまだ入っていません（'+(/^H/.test(g.y)?'平成の問題は未収録':'データなし')+'）'};
++    if (x.hide===true || (x.hideO||[]).indexOf(g.o)>=0) return {none:'この原文は2025年4月の改正前の基準のため出していません（今の法令では解けない・正誤が変わる）。下の一問一答は改正後の内容に作り直してあります'};   // v3.69：本人「改正前の問題は要らない」(2026-12-17)
+     var cr=String(x.c||'').split(','), isA=cr.indexOf(String(g.o))>=0;
+     if (g.o<1 || g.o>4){   // v2.69：肢0＝問題まるごとの行（4肢から正答を選ぶ）
+       return {g:g,x:x,all:1,ot:'',kind:'all',w:['',''],j:{m:'正答：肢'+cr.join('・肢'),cls:'ok',c:''},img:x.i?genBase()+encodeURIComponent(x.i):''}; }
+@@ -4172,7 +4173,7 @@ body.ls-on{padding-bottom:45vh}
+     var k=S.pos%8, room=Math.floor(S.pos/8)+1; box.classList.remove('hidden');
+     var cap=function(){ var P=window.PALACE; $('palCap').innerHTML=P?'<i style="background:'+P.COLS[k]+'"></i>部屋'+room+'・'+(k+1)+' '+esc(P.NAMES[k])+'（'+P.CNAME[k]+'の敷物）に Q'+(S.pos+1)+' を置く':'🏛 記憶の宮殿を読み込み中…'; };
+     cap(); palLoad().then(function(){ cap(); PALACE.redraw(); PALACE.go(k,S.pos+1); }).catch(function(){ PAL.fail=true; box.classList.add('hidden'); toast('この端末では記憶の宮殿（3D）を表示できません'); }); }
+-  var APP_VER='3.68';
++  var APP_VER='3.69';
+   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
+   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
+   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
