@@ -4227,13 +4227,23 @@ body.ls-on{padding-bottom:45vh}
   // v2.46：固定枠で「原文（試験の4択）」と「QA（一問一答）」を切り替え。原文は GitHub の genbun.json（公式の問題PDFから）。端末ごとに覚える（qa_view）
   // v2.69：読み込みに失敗しても黙って QA の文に戻さない（iPadで原文に切り替えても QA の「…は？」のままだった）。失敗は表示＋自動でもう一度
   var GEN=null, GEN_P=null, GEN_ERR=0, GEN_T=null;
+  // v3.84：原文の読み込みを強くする（本人 #6：iPadのボス戦中に「読み込めませんでした」）。①読めた後の画面更新のエラーを「読み込み失敗」と数えない ②45秒で見切り ③GitHub Pages がだめなら jsDelivr（同じ GitHub の中身）から ④あきらめず 5→10→20→40→60秒おき、画面に戻った・回線が戻ったときもすぐ ⑤失敗の理由を qa_errLog に残す（🛠の自動添付に出る）
+  function genLog(m){ try{ var L=JSON.parse(localStorage.getItem('qa_errLog')||'[]'); L.unshift({t:new Date().toLocaleString(), w:'原文の読み込み', m:String(m).slice(0,120), s:'', v:APP_VER}); localStorage.setItem('qa_errLog', JSON.stringify(L.slice(0,20))); }catch(x){} }
+  function genGet(u,ms){ var ac=null; try{ ac=new AbortController(); }catch(e){} var t=setTimeout(function(){ try{ ac&&ac.abort(); }catch(e){} },ms||45000);
+    var o=GEN_ERR?{cache:'no-store'}:{}; if (ac) o.signal=ac.signal;
+    return fetch(u,o).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(function(j){ clearTimeout(t); if(!j||typeof j!=='object') throw new Error('中身が空'); return j; },function(e){ clearTimeout(t); throw new Error((e&&e.name==='AbortError')?'45秒で届かず':String(e&&e.message||e)); }); }
   function genLoad(force){ if (GEN_P) return GEN_P; if (GEN && !force) return Promise.resolve(GEN);
-    var u=(IN_GAS?'https://s-inoue0326.github.io/qa/genbun.json':'genbun.json')+'?v='+(APP_VER||'0')+(GEN_ERR?'&r='+Date.now():'');   // v3.69：版ごとに取り直す
-    var pu=(IN_GAS?'https://s-inoue0326.github.io/qa/paper.json':'paper.json')+'?v='+(APP_VER||'0')+(GEN_ERR?'&r='+Date.now():'');   // v3.46：紙の問題（弱点克服 構造力学）の原文。genbun.json と同じ形で足す
-    var pp=fetch(pu,GEN_ERR?{cache:'no-store'}:undefined).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }).catch(function(){ return {}; });
-    GEN_P=Promise.all([fetch(u,GEN_ERR?{cache:'no-store'}:undefined).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }),pp]).then(function(a){ var j=a[0]; if(!j||typeof j!=='object') throw new Error('json'); var pj=a[1]||{}; Object.keys(pj).forEach(function(k){ j[k]=pj[k]; }); GEN=j; GEN_ERR=0; GEN_P=null; genApply(); pinUpd(); return GEN; })
-      .catch(function(){ GEN_P=null; GEN_ERR++; genApply(); pinUpd(); clearTimeout(GEN_T); if (GEN_ERR<4 && genView()) GEN_T=setTimeout(function(){ genLoad(); },5000*GEN_ERR); return null; });
+    var q='?v='+(APP_VER||'0')+(GEN_ERR?'&r='+Date.now():''), gh='https://s-inoue0326.github.io/qa/', cdn='https://cdn.jsdelivr.net/gh/s-inoue0326/qa@main/';
+    var u=(IN_GAS?gh:'')+'genbun.json'+q, pu=(IN_GAS?gh:'')+'paper.json'+q;   // v3.69：版ごとに取り直す。v3.46：紙の問題の原文（paper.json）も同じ形で足す
+    var pp=genGet(pu).catch(function(){ return genGet(cdn+'paper.json'+q).catch(function(){ return {}; }); });
+    var why='';
+    GEN_P=Promise.all([genGet(u).catch(function(e){ why=e.message; return genGet(cdn+'genbun.json'+q).catch(function(e2){ throw new Error(why+' / 予備も '+e2.message); }); }),pp]).then(function(a){ var j=a[0], pj=a[1]||{}; Object.keys(pj).forEach(function(k){ j[k]=pj[k]; }); GEN=j; GEN_ERR=0; GEN_P=null; clearTimeout(GEN_T);
+        if (why) genLog('本体はだめ（'+why+'）→予備から読めた');
+        try{ genApply(); }catch(e){ genLog('表示 '+(e&&e.message)); } try{ pinUpd(); }catch(e){} return GEN; },
+      function(e){ GEN_P=null; GEN_ERR++; genLog((navigator.onLine===false?'オフライン ':'')+String(e&&e.message||e)+'（'+GEN_ERR+'回目）');
+        try{ genApply(); }catch(x){} try{ pinUpd(); }catch(x){} clearTimeout(GEN_T); if (genView()) GEN_T=setTimeout(function(){ genLoad(); },1000*[5,10,20,40,60][Math.min(GEN_ERR-1,4)]); return null; });
     return GEN_P; }
+  try{ var genWake=function(){ if (!GEN && !GEN_P && GEN_ERR && genView()) genRetry(); }; document.addEventListener('visibilitychange',function(){ if(!document.hidden) genWake(); }); window.addEventListener('online',genWake); }catch(e){}
   function genRetry(){ GEN_ERR=GEN_ERR||1; clearTimeout(GEN_T); genLoad(); genApply(); pinUpd(); }
   function genViewStd(){ try{ return localStorage.getItem('qa_view')==='g'; }catch(e){ return false; } }
   function genZr(){   // v2.82：ずらし繰り返しの間の標準＝1回目は QA、2回目以降（ずらし復習）は原文。null＝ずらしの外
@@ -4264,13 +4274,13 @@ body.ls-on{padding-bottom:45vh}
     if (!GEN){ if (GEN_ERR && !GEN_P) return {err:1}; genLoad(); return {wait:1}; }
     if (g.p){ var px=GEN[g.k]; if (!px) return {none:'この紙の問題（'+g.k+'）の紙面データはまだ入っていません'};
       return {g:g,x:px,all:1,paper:1,ot:'',kind:'all',w:['',''],j:{m:'正答：肢'+String(px.c||''),cls:'ok',c:''},img:px.i?genRoot()+px.i:'',wimg:px.w?genRoot()+px.w:''}; }
-    var x=GEN[g.k]; if(!x) return {none:g.k+' の原文はまだ入っていません（'+(/^H/.test(g.y)?'平成の問題は未収録':'データなし')+'）'};
+    var x=GEN[g.k]; if(!x) return {none:g.k+' の原文はまだ入っていません（'+(/^H/.test(g.y)?'平成は30年の法規だけ収録':'データなし')+'）'};
     if (x.hide===true || (x.hideO||[]).indexOf(g.o)>=0) return {none:x.hideMsg||'この原文は2025年4月の改正前の基準のため出していません'};   // v3.69：本人「改正前の問題は要らない」(2026-12-17)
     var cr=String(x.c||'').split(','), isA=cr.indexOf(String(g.o))>=0;
     if (g.o<1 || g.o>4){   // v2.69：肢0＝問題まるごとの行（4肢から正答を選ぶ）
       return {g:g,x:x,all:1,ot:'',kind:'all',w:['',''],j:{m:'正答：肢'+cr.join('・肢'),cls:'ok',c:''},img:x.i?genBase()+encodeURIComponent(x.i):''}; }
     var st=String(x.s||''), w=/正しい|誤って/.test(st)?['正しい','誤り']:['適当','不適当'];
-    var kind=GEN_NEG.test(st)?'neg':GEN_POS.test(st)?'pos':'oth', j, sel=w[0]==='正しい'?['正しいもの','誤っているもの']:['適当なもの','不適当なもの'];
+    var stq=st.split(/どれか|ものは、次の/)[0], kind=GEN_NEG.test(stq)?'neg':GEN_POS.test(stq)?'pos':'oth', j, sel=w[0]==='正しい'?['正しいもの','誤っているもの']:['適当なもの','不適当なもの'];
     if (kind==='neg') j=isA?{m:'× '+w[1],cls:'ng',c:'この肢がこの問題の正答（'+sel[1]+'を選ぶ問題）'}:{m:'○ '+w[0],cls:'ok',c:'正答は肢'+cr.join('・肢')+'（'+sel[1]+'を選ぶ問題）'};
     else if (kind==='pos') j=isA?{m:'○ '+w[0],cls:'ok',c:'この肢がこの問題の正答（'+sel[0]+'を選ぶ問題）'}:{m:'× '+w[1],cls:'ng',c:'正答は肢'+cr.join('・肢')+'（'+sel[0]+'を選ぶ問題）'};
     else j=isA?{m:'◎ この肢が正答',cls:'ok',c:''}:{m:'この肢は正答ではない',cls:'ng',c:'正答は肢'+cr.join('・肢')};
