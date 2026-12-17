@@ -2470,7 +2470,7 @@ body.ls-on{padding-bottom:45vh}
   (function(){
     // v2.84：○×のスワイプを画面のどこからでも（上の帯・余白・ボタンや文字の上からも）。△は「2本指で軽くタップ」（どこでも）＋答えの枠の2回タップ
     var card=document.querySelector('#quiz .card'), x0=0, y0=0, on=false, dx=0, dy=0, moved=false, lastTap=0, lastX=0, lastY=0, two=null;
-    var ok=function(t){ if (!t || !t.closest) return true; if (t.closest('input,select,.mimgs,.lbox,.hw,canvas,.sheet,.psheet,#lsBox,.gmsheet,.gmwin,#reqDraw')) return false;
+    var ok=function(t){ if (!t || !t.closest) return true; if (t.closest('input,select,.mimgs,.lbox,.hw,canvas,.sheet,.psheet,#lsBox,.gmsheet,.gmwin,#reqDraw,.gzoom')) return false;
       var ed=t.closest('textarea,[contenteditable=true],[contenteditable=""]'); return !(ed && ed===document.activeElement); };   // 書いている途中の欄・画像の書き込み・開いた画面の上は除く
     var ready=function(){ return swipeOn() && S.view==='ask' && !$('quiz').classList.contains('hidden') && !$('ansBox').classList.contains('hidden')
       && $('lbox').classList.contains('hidden') && $('hw').classList.contains('hidden'); };
@@ -3778,8 +3778,8 @@ body.ls-on{padding-bottom:45vh}
         if (r.study) studyGot(r.study); PW.reset(true); })
       .catch(function(e){ b.classList.remove('busy'); b.textContent='記録する'; banner('記録できませんでした：'+esc(errMsg(e))); }); };
   // ---------- 拡大表示 ----------
-  function zoom(src){ $('lbox').innerHTML='<span class="cl">閉じる ×</span><img alt="" src="'+src+'">'; $('lbox').scrollTop=0; $('lbox').classList.remove('hidden'); }
-  $('lbox').onclick=function(){ this.classList.add('hidden'); this.innerHTML=''; };
+  function zoom(src){ $('lbox').innerHTML='<span class="cl">閉じる ×</span><img alt="" src="'+src+'">'; $('lbox').scrollTop=0; $('lbox').classList.remove('hidden'); try{ window.tmHoldSet('lbox', true); }catch(e){} }   // v3.92：拡大中はタイマーを止める（Astra3）
+  $('lbox').onclick=function(){ this.classList.add('hidden'); this.innerHTML=''; try{ window.tmHoldSet('lbox', false); }catch(e){} };
   ['relList','qImg'].forEach(function(id){ $(id).addEventListener('click',function(e){ if(e.target.tagName==='IMG') zoom(e.target.src); }); });
   // v3.92：原文・解き方の紙面の画像はアプリの中で拡大（以前は別ページで開いていたため、ホーム画面のアプリではホームに戻ったように見えた：🛠49）
   document.addEventListener('click',function(e){ var t=e.target; if (t && t.tagName==='IMG' && t.classList.contains('gzoom')){ e.preventDefault(); e.stopPropagation(); zoom(t.src); } }, true);
