@@ -1259,7 +1259,7 @@ body.ls-on{padding-bottom:45vh}
         '<div class="muted">'+x.i+' / '+x.n+'問'+(when?'　最後 '+when:'')+'</div></div><div class="btns"><button class="small ghost" data-del="'+esc(x.sid)+'" data-label="'+esc(lb)+'" data-nobusy>削除</button><button class="small" data-sid="'+esc(x.sid)+'">続きから</button></div></div>'; }).join('');
     S.prac=h.prac||S.prac||null; if (h.study) ST.srv=h.study; renderStudy(); ttUI(); if (window.tmHome) tmHome();
     renderToday(h.todayCount); try{ sesBig(ses); heroUI(); }catch(e){}
-    try{ $('resumeSum').textContent='中断中の学習（'+ses.length+'件）'; homeWorld(); homeWeek(); homeCue(); homePlan(); }catch(e){ console.log(e); } try{ if (!$('kzIn') && !$('kzKeepMe')) homeKz(); }catch(e){}
+    try{ $('resumeSum').textContent='中断中の学習（'+ses.length+'件）'; homeWorld(); homeWeek(); homeCue(); homePlan(); }catch(e){ console.log(e); } try{ if (!$('kzIn') && !$('kzKeepMe')){ homeKz(); kzAuto(); } }catch(e){}
     buildSubj(); refreshStart();
   }
   // ---------- v3.44：ホームのいちばん上（今日の数・今週・学習時間）と「続きから」の大きなカード ----------
@@ -1416,7 +1416,17 @@ body.ls-on{padding-bottom:45vh}
   function kzApiKey(){ return IN_GAS?'gas':String(extCfg().api||''); }
   function kzLocalText(){ try{ return localStorage.getItem('qa_kizuki')||''; }catch(e){ return ''; } }
   function kzBase(){ try{ var o=JSON.parse(localStorage.getItem('qa_kizukiV')||'null'); return (o && o.k===kzApiKey())?(Number(o.v)||0):0; }catch(e){ return 0; } }
-  function kzSetV(k, v){ try{ localStorage.setItem('qa_kizukiV', JSON.stringify({k:k, v:v})); return true; }catch(e){ return false; } }
+  function kzSetV(k, v, t){ try{ localStorage.setItem('qa_kizukiV', JSON.stringify({k:k, v:v})); localStorage.setItem('qa_kizukiSync', JSON.stringify({k:k, t:String(t==null?kzLocalText():t)})); return true; }catch(e){ return false; } }
+  // v3.99：自動でそろえる（本人 🛠#21「ボタンなしで」）。そろえ済みの文（qa_kizukiSync＝{k:接続先, t:文}）と今の文が違えば「まだ送っていない」。
+  //   ホームを開いたとき：まだ送っていない文があれば送る（kzSend）、なければ読む（kzLoad、違えば今の文は控えへ）。保存したらすぐ送る。
+  //   両方で書き換えていたときだけ、どちらを残すか選んでもらう（kzSend の3択）。接続先が変わっていたら自動では何もしない（ボタンで）。通信は1回だけ・古い返事は捨てる（v3.89 と同じ）。
+  var KZ_AUTO=0;
+  function kzSynced(){ try{ return JSON.parse(localStorage.getItem('qa_kizukiSync')||'null'); }catch(e){ return null; } }
+  function kzAuto(force){ if ($('kzIn') || $('kzKeepMe')) return; if (!force && Date.now()-KZ_AUTO<20000) return; KZ_AUTO=Date.now();
+    var k=kzApiKey(); if (!k) return; var sy=kzSynced(), cur=kzLocalText();
+    if (sy && sy.k!==k) return;   // 接続先が変わった：自動では何もしない（homeKz に案内）
+    var dirty=sy?cur!==String(sy.t||''):cur!=='';
+    if (dirty) kzSend(null, k, true); else kzLoad(true); }
   function kzMsg(h){ var m=$('kzMsg'); if (m) m.innerHTML=h||''; }
   // v3.87：気づきの通信は1回だけ（共通の自動再送 tryN を通さない）。送る直前に、押したときの接続先と今の接続先が同じかを確かめる
   function kzCall(fn, a, k){ if (kzApiKey()!==k) return Promise.reject(new Error('接続先が変わったので送りませんでした')); return apiCall(fn, a, 30000, ''); }
@@ -1424,34 +1434,34 @@ body.ls-on{padding-bottom:45vh}
   function kzUse(t, k, v, why){ var cur=kzLocalText();
     if (cur && cur!==t){ try{ localStorage.setItem('qa_kizukiBak', cur); }catch(e){ kzMsg('この端末の空きが足りず、今の文を控えに残せないので置き換えませんでした'); return false; } }
     if (!kzPut(t)){ kzMsg('この端末に保存できなかったので、置き換えませんでした'); return false; }
-    if (!kzSetV(k, v)){ kzPut(cur); kzMsg('この端末に保存できなかったので、元に戻しました'); return false; }
+    if (!kzSetV(k, v, t)){ kzPut(cur); kzMsg('この端末に保存できなかったので、元に戻しました'); return false; }
     homeKz(); kzMsg(why+(cur && cur!==t?'（前の文は控えに残しました）':'')); return true; }
   function kzBakText(){ try{ return localStorage.getItem('qa_kizukiBak')||''; }catch(e){ return ''; } }
   function kzBakUndo(){ var b=kzBakText(), cur=kzLocalText(); if (!b || b===cur) return;   // 控えと今の文を入れ替える（どちらも消えない）
     try{ localStorage.setItem('qa_kizukiBak', cur); }catch(e){ kzMsg('この端末の空きが足りず、戻せませんでした'); return; }
     if (!kzPut(b)){ try{ localStorage.setItem('qa_kizukiBak', b); }catch(e){} kzMsg('この端末に保存できず、戻せませんでした'); return; }
     ++KZ_SEQ; homeKz(); kzMsg('控えの文に戻しました（まだ送っていません。入れ替えた文は控えにあります）'); }
-  function kzLoad(){ var k=kzApiKey(), q=++KZ_SEQ; kzMsg('読んでいます…');
+  function kzLoad(quiet){ var k=kzApiKey(), q=++KZ_SEQ; if (!quiet) kzMsg('読んでいます…');
     kzCall('kzGet', [], k).then(function(r){ if (q!==KZ_SEQ || k!==kzApiKey()) return; if ($('kzIn')){ kzMsg(''); return; }
       var t=String((r&&r.t)||''), v=Number(r&&r.at)||0;
-      if (!v){ kzMsg('ほかの端末から送った気づきは、まだありません'); return; }
-      if (t===kzLocalText()){ kzMsg(kzSetV(k, v)?'ほかの端末と同じ内容です':'ほかの端末と同じ内容です（この端末に記録できませんでした）'); return; }
-      kzUse(t, k, v, 'ほかの端末の分を読みました'+(r.saved?'（'+esc(r.saved)+' に送った文）':'')); })
-      .catch(function(e){ if (q===KZ_SEQ) kzMsg('読めませんでした：'+esc(errMsg(e))); }); }
-  function kzSend(force, k0){ var k=k0||kzApiKey(), t=kzLocalText(), q=++KZ_SEQ, base=force!=null?force:kzBase(); kzMsg('送っています…');
+      if (!v){ if (!quiet) kzMsg('ほかの端末から送った気づきは、まだありません'); return; }
+      if (t===kzLocalText()){ var sv=kzSetV(k, v, t); if (!quiet || !sv) kzMsg(sv?'ほかの端末と同じ内容です':'ほかの端末と同じ内容です（この端末に記録できませんでした）'); return; }
+      kzUse(t, k, v, 'ほかの端末で書いた分にしました'+(r.saved?'（'+esc(r.saved)+' に送った文）':'')); })
+      .catch(function(e){ if (q===KZ_SEQ && !quiet) kzMsg('読めませんでした：'+esc(errMsg(e))); }); }
+  function kzSend(force, k0, auto){ var k=k0||kzApiKey(), t=kzLocalText(), q=++KZ_SEQ, base=force!=null?force:kzBase(); kzMsg(auto?'ほかの端末へ送っています…':'送っています…');
     kzCall('kzSet', [t, base], k).then(function(r){ if (q!==KZ_SEQ || k!==kzApiKey()) return;
       if (r && r.conflict){ var c=r.cur||{}, ct=String(c.t||''), cv=Number(c.at)||0;
-        if (ct===t){ kzMsg(kzSetV(k, cv)?'ほかの端末と同じ内容です':'ほかの端末と同じ内容です（この端末に記録できませんでした）'); return; }
+        if (ct===t){ if (kzLocalText()!==t){ kzMsg(''); return; } kzMsg(kzSetV(k, cv, t)?(auto?'':'ほかの端末と同じ内容です'):'ほかの端末と同じ内容です（この端末に記録できませんでした）'); return; }
         kzMsg('<b>ほかの端末で、あとから書き換えています'+(c.saved?'（'+esc(c.saved)+'）':'')+'。</b>どちらを残しますか？<div class="kzt" style="background:#fff;border:1px dashed #d8b84a;border-radius:8px;padding:6px 8px;margin:6px 0">'+(ct?esc(ct):'（空）')+'</div>'+
           '<div class="kzb" style="justify-content:flex-start;flex-wrap:wrap"><button class="small" id="kzKeepMe" data-nobusy>この端末の文で上書き</button><button class="small" id="kzKeepThem" data-nobusy>ほかの端末の文を使う</button><button class="small ghost" id="kzCancel" data-nobusy>やめる</button></div>');
         var qc=KZ_SEQ;   // 選ぶまでのあいだに、ほかの操作・ほかのタブの変更・接続先の変更があれば、この選択は使わない
         var ok=function(){ if (KZ_SEQ!==qc || kzApiKey()!==k){ kzMsg('状況が変わったので、もう一度「送る」を押してください'); return false; } if (kzLocalText()!==t){ kzMsg('この端末の文が変わったので、もう一度「送る」を押してください'); return false; } return true; };
-        $('kzKeepMe').onclick=function(){ if (ok()) kzSend(cv, k); };
+        $('kzKeepMe').onclick=function(){ if (ok()) kzSend(cv, k); };   // 3択は自動では選ばない
         $('kzKeepThem').onclick=function(){ if (ok()){ ++KZ_SEQ; kzUse(ct, k, cv, 'ほかの端末の文にしました'); } };
         $('kzCancel').onclick=function(){ ++KZ_SEQ; kzMsg(''); }; return; }
-      var vok=kzLocalText()===t?kzSetV(k, Number(r&&r.at)||0):true;
-      kzMsg(vok?'ほかの端末へ送りました。ほかの端末では「☁ ほかの端末の分を読む」で出ます':'ほかの端末へは送りましたが、この端末に記録できませんでした（次に送るときは、どちらを残すか聞きます）'); })
-      .catch(function(e){ if (q===KZ_SEQ) kzMsg('送れませんでした：'+esc(errMsg(e))+'（この端末には残っています）'); }); }
+      var vok=kzLocalText()===t?kzSetV(k, Number(r&&r.at)||0, t):true;
+      kzMsg(vok?'☁ ほかの端末へ送りました（ほかの端末でも、開くと出ます）':'ほかの端末へは送りましたが、この端末に記録できませんでした（次に送るときは、どちらを残すか聞きます）'); })
+      .catch(function(e){ if (q===KZ_SEQ) kzMsg('ほかの端末へは送れませんでした：'+esc(errMsg(e))+'（この端末には残っています。次に開いたときにまた送ります）'); }); }
   // 同じ端末のほかのタブで気づきが変わったら：やりかけの通信・選択は使わない。入力中なら保存を止める（古い文で上書きしない）
   window.addEventListener('storage', function(e){ if (!e.key || !/^qa_kizuki/.test(e.key)) return; ++KZ_SEQ;
     if ($('kzIn')){ KZ_STALE=true; var b=$('kzOk'); if (b) b.disabled=true; var w=$('kzStale'); if (w) w.textContent='ほかのタブで気づきが変わりました。この入力欄は保存できません（必要なら文をコピーしてから「やめる」）'; }
@@ -1461,10 +1471,11 @@ body.ls-on{padding-bottom:45vh}
     if (edit){ el.innerHTML='<div class="kzh">💡 学習の気づき</div><textarea id="kzIn" maxlength="2000" placeholder="例：法規は「ただし書き」を先に読む／構造は単位をそろえてから計算">'+esc(t)+'</textarea><div class="kzb"><button class="small ghost" id="kzNo" data-nobusy>やめる</button><button class="small" id="kzOk" data-nobusy>保存</button></div>';
       ++KZ_SEQ; KZ_STALE=false; el.insertAdjacentHTML('beforeend','<div id="kzStale" class="muted" style="font-size:12.5px;color:#b3261e"></div>');
       var i=$('kzIn'); i.focus(); $('kzNo').onclick=function(){ homeKz(); };
-      var t0=t; $('kzOk').onclick=function(){ if (KZ_STALE) return; if (kzLocalText()!==t0){ KZ_STALE=true; this.disabled=true; var w=$('kzStale'); if (w) w.textContent='ほかのタブで気づきが変わりました。この入力欄は保存できません（必要なら文をコピーしてから「やめる」）'; return; } var v=i.value.replace(/\s+$/,'').slice(0,2000); if (!kzPut(v)){ toast('この端末に保存できませんでした（空き容量が足りない可能性）。文はそのまま残しています'); return; } homeKz(); toast('気づきを保存しました（この端末）'); }; return; }
+      var t0=t; $('kzOk').onclick=function(){ if (KZ_STALE) return; if (kzLocalText()!==t0){ KZ_STALE=true; this.disabled=true; var w=$('kzStale'); if (w) w.textContent='ほかのタブで気づきが変わりました。この入力欄は保存できません（必要なら文をコピーしてから「やめる」）'; return; } var v=i.value.replace(/\s+$/,'').slice(0,2000); if (!kzPut(v)){ toast('この端末に保存できませんでした（空き容量が足りない可能性）。文はそのまま残しています'); return; } homeKz(); toast('気づきを保存しました'); kzAuto(true); }; return; }
     el.innerHTML='<div class="kzh">💡 学習の気づき<button class="small ghost" id="kzEd" data-nobusy>'+(t?'✏ 直す':'✏ 書く')+'</button></div>'+(t?'<div class="kzt">'+esc(t)+'</div>':'<div class="muted" style="font-size:13px;margin-top:4px">気づいたことを書いておくと、開くたびにここに出ます</div>');
     var bk=kzBakText(); if (bk && bk!==t) el.innerHTML+='<div class="muted" style="font-size:12.5px;margin-top:6px">控えの文があります（「読む」の前の文など）<button class="small ghost" id="kzBak" data-nobusy style="margin-left:6px">控えの文に戻す</button></div>';
-    el.innerHTML+='<div class="kzb" style="justify-content:flex-start;flex-wrap:wrap;margin-top:8px"><button class="small ghost" id="kzLd" data-nobusy>☁ ほかの端末の分を読む</button><button class="small ghost" id="kzSd" data-nobusy>☁ ほかの端末へ送る</button></div><div id="kzMsg" class="muted" style="font-size:12.5px;margin-top:4px"></div>';
+    el.innerHTML+='<div class="kzb" style="justify-content:flex-start;flex-wrap:wrap;margin-top:8px"><button class="small ghost" id="kzLd" data-nobusy>☁ 読み直す</button><button class="small ghost" id="kzSd" data-nobusy>☁ 送り直す</button></div><div id="kzMsg" class="muted" style="font-size:12.5px;margin-top:4px"></div>';
+    var sy0=kzSynced(); if (sy0 && sy0.k!==kzApiKey()) el.insertAdjacentHTML('beforeend','<div class="muted" style="font-size:12.5px">接続先が変わったので、自動ではそろえていません（そろえるときは上のボタンで）</div>');
     $('kzLd').onclick=kzLoad; if ($('kzBak')) $('kzBak').onclick=kzBakUndo; $('kzSd').onclick=function(){ kzSend(); };
     $('kzEd').onclick=function(){ homeKz(true); }; }
   function homeCue(edit){ var el=$('cueCard'); if (!el) return; var t=localStorage.getItem('qa_cue')||'電車で座ったら → QAを開く';
@@ -4491,7 +4502,7 @@ body.ls-on{padding-bottom:45vh}
     var k=S.pos%8, room=Math.floor(S.pos/8)+1; box.classList.remove('hidden');
     var cap=function(){ var P=window.PALACE; $('palCap').innerHTML=P?'<i style="background:'+P.COLS[k]+'"></i>部屋'+room+'・'+(k+1)+' '+esc(P.NAMES[k])+'（'+P.CNAME[k]+'の敷物）に Q'+(S.pos+1)+' を置く':'🏛 記憶の宮殿を読み込み中…'; };
     cap(); palLoad().then(function(){ cap(); PALACE.redraw(); PALACE.go(k,S.pos+1); }).catch(function(){ PAL.fail=true; box.classList.add('hidden'); toast('この端末では記憶の宮殿（3D）を表示できません'); }); }
-  var APP_VER='3.98';
+  var APP_VER='3.99';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
