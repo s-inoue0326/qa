@@ -1082,7 +1082,8 @@ body.ls-on{padding-bottom:45vh}
   var IN_GAS=!!(window.google&&google.script&&google.script.run);
   function extCfg(){ try{ return JSON.parse(localStorage.getItem('qa_ext')||'null')||{}; }catch(e){ return {}; } }
   function extSet(c){ try{ localStorage.setItem('qa_ext',JSON.stringify(c)); }catch(e){} }
-  function show(id){ S.page=id; S.pageSeq=(S.pageSeq||0)+1; if ((S.verPend || ($('verBanner') && $('verBanner').dataset.q)) && id!=='quiz'){ verCancel(); var vb=$('verBanner'); if (vb) vb.remove(); setTimeout(function(){ verCheck(); },300); }   // v3.72：問題画面を出たら、切り替えの知らせを出し直す
+  function show(id){ S.page=id; S.pageSeq=(S.pageSeq||0)+1; if (id==='quiz' && $('verBanner') && !$('verBanner').dataset.q){ $('verBanner').remove(); setTimeout(function(){ verCheck(); },300); }   // v3.84：学習を始めたら、ホームの「今すぐ切り替える」付きの知らせは外す（学習中用の知らせに出し直す）
+    if ((S.verPend || ($('verBanner') && $('verBanner').dataset.q)) && id!=='quiz'){ verCancel(); var vb=$('verBanner'); if (vb) vb.remove(); setTimeout(function(){ verCheck(); },300); }   // v3.72：問題画面を出たら、切り替えの知らせを出し直す
   ['home','pre','quiz','done','prog','paper','petPage','setup','rwait'].forEach(function(s){ $(s).classList.toggle('hidden', s!==id); });
     if (window.zrPaint) try{ zrPaint(); }catch(e){}   // v3.08：法規と法規以外で🔁の並びの表示を切り替える
     if (id!=='quiz'){ $('setSheet').classList.add('hidden'); $('luck').classList.add('hidden'); if ($('palBox')) $('palBox').classList.add('hidden'); }
@@ -2556,7 +2557,7 @@ body.ls-on{padding-bottom:45vh}
   function tmIdleOn(){ try{ return localStorage.getItem('qa_tmIdle')!=='0'; }catch(e){ return true; } }
   function tmStop(why, rest){ if (!TM.phase || TM.phase==='brk' || TM.paused) return; TM.paused=Math.max(1,rest||TM.end-Date.now()); TM.pauseAt=Date.now(); TM.why=why; tmCls('pause'); tmUI(); tmBeep(2,440,0.3); toast(why+'（▶で再開）'); }
   TM.touchAt=0; TM.hidAt=0;
-  ['pointerdown','touchstart','keydown'].forEach(function(ev){ document.addEventListener(ev,function(){ TM.touchAt=Date.now(); },{capture:true,passive:true}); });
+  ['pointerdown','touchstart','keydown'].forEach(function(ev){ document.addEventListener(ev,function(e){ if (e && e.target && e.target.closest && e.target.closest('#verBanner')) return; TM.touchAt=Date.now(); },{capture:true,passive:true}); });   // v3.84：版の知らせへのタップは問題への操作に数えない
   document.addEventListener('visibilitychange',function(){ if (document.hidden){ TM.hidAt=Date.now(); return; }
     var away=TM.hidAt?Date.now()-TM.hidAt:0; TM.hidAt=0; if (away>=120000 && TM.act && tmIdleOn()) tmStop('⏸ 画面を離れていたので止めました'); });
   setInterval(function(){ if (TM.wait && !TM.phase && (!TM.act || S.page!=='quiz' || ($('done') && !$('done').classList.contains('hidden')) || Date.now()-TM.wait>15000)) tmCls('');
