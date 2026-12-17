@@ -26,7 +26,8 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.includes('/marugoe/')) return;   // v3.77：丸覚えリスト・練習ページはアプリとは別のページ（保存も差し替えもしない）
+  if (url.pathname.includes('/marugoe/')) return;
+  if (url.searchParams.get('r') && /\/(genbun|paper)\.json$/.test(url.pathname)) return;   // v3.94：読み直し（r 付き）は保存版を返さず、そのまま取りに行く（Astra3）   // v3.77：丸覚えリスト・練習ページはアプリとは別のページ（保存も差し替えもしない）
   const page = url.href.split(/[?#]/)[0] === HOME || url.pathname.endsWith('/index.html');   // v3.92：navigate を全部ホーム扱いにしない（画像を開くとホームが返っていた：🛠49）
   // v3.41：?v=（版番号）付きは版ごとに別に保存する。新しい版の画面に古い3D・原文が混ざらないように
   const v = url.searchParams.get('v');

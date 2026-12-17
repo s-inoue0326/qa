@@ -1135,6 +1135,9 @@ body.ls-on{padding-bottom:45vh}
       .then(function(r){ if(mine) busyOff(b); return r; },function(e){ if(mine) busyOff(b); throw e; }); }
   // Google の枠の中（google.script.run がある）か、枠の外のマイク対応版か
   var IN_GAS=!!(window.google&&google.script&&google.script.run);
+  // v3.94：アプリの入口（/qa/）でないURL（例 /qa/paper/…webp）で開かれていたら、URLを入口に戻す。相対の読み込み先（原文・紙面・3D）がずれて404になっていた（🛠54・55、Astra3）
+  var APP_ROOT=(location.pathname.match(/^.*?\/qa\//)||[''])[0]||location.pathname.replace(/[^\/]*$/,'');
+  try{ if (!IN_GAS && location.pathname!==APP_ROOT && !/\/index\.html$/.test(location.pathname)) history.replaceState(history.state, '', APP_ROOT+location.search+location.hash); }catch(e){}
   function extCfg(){ try{ return JSON.parse(localStorage.getItem('qa_ext')||'null')||{}; }catch(e){ return {}; } }
   function extSet(c){ try{ localStorage.setItem('qa_ext',JSON.stringify(c)); }catch(e){} }
   function show(id){ S.page=id; S.pageSeq=(S.pageSeq||0)+1; if (id==='quiz' && $('verBanner') && !$('verBanner').dataset.q){ $('verBanner').remove(); setTimeout(function(){ verCheck(); },300); }   // v3.84：学習を始めたら、ホームの「今すぐ切り替える」付きの知らせは外す（学習中用の知らせに出し直す）
@@ -4344,7 +4347,7 @@ body.ls-on{padding-bottom:45vh}
     return fetch(u,o).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(function(j){ clearTimeout(t); if(!j||typeof j!=='object') throw new Error('中身が空'); return j; },function(e){ clearTimeout(t); throw new Error((e&&e.name==='AbortError')?'45秒で届かず':String(e&&e.message||e)); }); }
   function genLoad(force){ if (GEN_P) return GEN_P; if (GEN && !force) return Promise.resolve(GEN);
     var q='?v='+(APP_VER||'0')+(GEN_ERR?'&r='+Date.now():''), gh='https://s-inoue0326.github.io/qa/', cdn='https://cdn.jsdelivr.net/gh/s-inoue0326/qa@main/';
-    var u=(IN_GAS?gh:'')+'genbun.json'+q, pu=(IN_GAS?gh:'')+'paper.json'+q;   // v3.69：版ごとに取り直す。v3.46：紙の問題の原文（paper.json）も同じ形で足す
+    var u=(IN_GAS?gh:APP_ROOT)+'genbun.json'+q, pu=(IN_GAS?gh:APP_ROOT)+'paper.json'+q;   // v3.69：版ごとに取り直す。v3.46：紙の問題の原文（paper.json）も同じ形で足す
     var pp=genGet(pu).catch(function(){ return genGet(cdn+'paper.json'+q).catch(function(){ return {}; }); });
     var why='';
     GEN_P=Promise.all([genGet(u).catch(function(e){ why=e.message; return genGet(cdn+'genbun.json'+q).catch(function(e2){ throw new Error(why+' / 予備も '+e2.message); }); }),pp]).then(function(a){ var j=a[0], pj=a[1]||{}; Object.keys(pj).forEach(function(k){ j[k]=pj[k]; }); GEN=j; GEN_ERR=0; GEN_P=null; clearTimeout(GEN_T);
@@ -4374,12 +4377,14 @@ body.ls-on{padding-bottom:45vh}
     var g=genView() && genKey(c.id); el.textContent=g?(g.p?'📄 原文（紙の問題）':'📄 原文（過去問）'):'📘 QA（一問一答）'; el.className='fmttag '+(g?'g':'q'); var pf=$('pinFmt'); if (pf){ pf.textContent=el.textContent; pf.className=el.className; } }
   try{ if (localStorage.getItem('qa_view')==='g') setTimeout(function(){ genLoad(); },1500); }catch(e){}   // v2.69：原文で見る設定なら先に読んでおく
   function isPaper(id){ return /^P-\d+-\d+-\d+-\d+$/.test(String(id||'').trim()); }
-  function genRoot(){ return IN_GAS?'https://s-inoue0326.github.io/qa/':''; }
+  // v3.94：紙面画像が読めなければ jsDelivr へ1回だけ切り替える（白いまま残らないように）
+  window.genImgErr=function(im){ try{ if (im.dataset.f) { genLog('紙面画像が読めません（予備も）：'+im.src.slice(-60)); return; } im.dataset.f='1'; var m=/\/qa\/(.*)$/.exec(im.src)||/^https?:\/\/[^\/]+\/(.*)$/.exec(im.src); if (m) { genLog('紙面画像を予備から：'+m[1].slice(-60)); im.src='https://cdn.jsdelivr.net/gh/s-inoue0326/qa@main/'+m[1]; } }catch(e){} };
+  function genRoot(){ return IN_GAS?'https://s-inoue0326.github.io/qa/':APP_ROOT; }
   function genKey(id){ var pm=String(id||'').trim().match(/^P-(\d+)-(\d+)-(\d+)-(\d+)$/); if (pm) return {k:pm[0], o:0, p:1, pg:pm[1], ch:pm[2], no:pm[3], y:'', s:'', n:''};   // v3.46：紙の問題 P-ページ-章-番号-(1わかる/2できる)
     var m=String(id||'').trim().replace(/[Ｒ]/,'R').match(/^([RH]\d+)-([ⅠⅡⅢⅣⅤ])-(\d+)-(\d+)/); return m?{k:m[1]+'-'+m[2]+'-'+m[3], o:+m[4], y:m[1], s:m[2], n:m[3]}:null; }
   // v2.49：原文形式を「1肢ずつ」に作り直し（本人の指摘）。問題画面でいつでも切り替え。問い＝その肢の原文、A.＝その肢の正誤（正答表から）＋解説（一問一答の答え）
   var GEN_NEG=/不適当な|誤っている|適合しない|該当しない|含まれない|不要な|必要としない|定められていない|認められない|対象とならない|ないもの/, GEN_POS=/適当な|正しい|適合する/;
-  function genBase(){ return IN_GAS?'https://s-inoue0326.github.io/qa/genbun/':'genbun/'; }
+  function genBase(){ return IN_GAS?'https://s-inoue0326.github.io/qa/genbun/':APP_ROOT+'genbun/'; }
   function genInfo(c){ var g=genKey(c&&c.id); if(!g) return {none:'この問題は過去問の番号がない（テキスト等の）問題なので、原文はありません'};
     if (!GEN){ if (GEN_ERR && !GEN_P) return {err:1}; genLoad(); return {wait:1}; }
     if (g.p){ var px=GEN[g.k]; if (!px) return {none:'この紙の問題（'+g.k+'）の紙面データはまだ入っていません'};
@@ -4402,14 +4407,14 @@ body.ls-on{padding-bottom:45vh}
   function genQHtml(I){ var g=I.g, x=I.x;
     if (I.all){ var ops=x.f?'':(x.o||[]).map(function(t,i){ return '<div class="go"><span class="k">'+(i+1)+'.</span>'+esc(t)+'</div>'; }).join('');
       return '<div class="gh">'+(I.paper?esc((x.h||'')+'　'+(x.b||'')):esc(g.y)+' 学科'+esc(g.s)+' No.'+esc(g.n)+'（原文・問題まるごと）')+'</div>'+genKyuH(x)+(x.s?'<div class="gs">問. '+esc(x.s)+'</div>':'')+ops+
-        '<div class="gp">→ 正答は肢いくつ？</div>'+(I.img&&(x.f||!ops)?'<div class="gi"><img class="gzoom" alt="紙面" src="'+I.img+'"></div>':''); }
+        '<div class="gp">→ 正答は肢いくつ？</div>'+(I.img&&(x.f||!ops)?'<div class="gi"><img class="gzoom" onerror="genImgErr(this)" alt="紙面" src="'+I.img+'"></div>':''); }
     var needImg=!!x.f || !I.ot, open=needImg || GEN_OPEN[g.k];
     return '<div class="gh">'+esc(g.y)+' 学科'+esc(g.s)+' No.'+esc(g.n)+'　<b style="color:var(--ink)">肢'+g.o+'</b>（原文）</div>'+genKyuH(x)+
       (x.s?'<div class="gs">問. '+esc(x.s)+'</div>':'問. ')+
       (I.ot?'<div class="go"><span class="k">'+g.o+'.</span>'+esc(I.ot)+'</div>':'<div class="go" style="font-size:15px">肢'+g.o+'（図・表の問題なので、下の紙面の肢'+g.o+'を見てください）</div>')+
       '<div class="gp">'+(I.kind==='oth'?'→ 肢'+g.o+'は正答？':'→ 肢'+g.o+'は '+I.w[0]+'？ '+I.w[1]+'？')+'</div>'+
       (I.img?'<div class="gi">'+(needImg?'<div class="gp">※図・表がある問題なので、紙面（4肢とも）も出しています</div>':'<button class="small ghost" id="genOpen" data-nobusy>'+(open?'紙面を閉じる':'📄 4肢・紙面を見る')+'</button>')+
-        (open?'<img class="gzoom" alt="紙面" src="'+I.img+'">':'')+'</div>':''); }
+        (open?'<img class="gzoom" onerror="genImgErr(this)" alt="紙面" src="'+I.img+'">':'')+'</div>':''); }
   function genMsgHtml(I,id){ return '<div class="gp" style="color:var(--ng)">原文：'+(I&&I.wait?'読み込み中…（数秒かかることがあります）':I&&I.err?'読み込めませんでした（通信が不安定かもしれません）。 <button class="small ghost" id="'+id+'" data-nobusy>もう一度読む</button>':esc(I&&I.none||''))+'</div>'+
       (I&&(I.wait||I.err)?'<div class="muted" style="font-size:12px">下は QA（一問一答）の文です。原文が読めたら自動で切り替わります。</div>':'<div class="muted" style="font-size:12px">下は QA（一問一答）の文です。</div>'); }
   function genJHtml(I){ if (I.paper) return '<div class="jj ok"><span style="color:var(--ink)">答. </span>'+esc(I.j.m)+'</div><div class="jl">解き方（このページの問題）</div>';
@@ -4423,7 +4428,7 @@ body.ls-on{padding-bottom:45vh}
     if (gv){ var h=ok?genQHtml(I):genMsgHtml(I,'genRe');
       if ($('genQ').dataset.h!==h){ $('genQ').innerHTML=h; $('genQ').dataset.h=h; var b=$('genOpen'); if(b) b.onclick=function(){ GEN_OPEN[I.g.k]=!GEN_OPEN[I.g.k]; genApply(); }; var rb=$('genRe'); if(rb) rb.onclick=genRetry; } }
     $('genJ').innerHTML=ok?genJHtml(I):'';
-    var wh=ok&&I.paper&&I.wimg?'<div class="jl">📄 '+esc(I.x.wh||'わかる')+'（同じ型の問題と解き方の紙面）</div><img class="gzoom" alt="解き方の紙面" loading="lazy" src="'+I.wimg+'">':'';
+    var wh=ok&&I.paper&&I.wimg?'<div class="jl">📄 '+esc(I.x.wh||'わかる')+'（同じ型の問題と解き方の紙面）</div><img class="gzoom" onerror="genImgErr(this)" alt="解き方の紙面" loading="lazy" src="'+I.wimg+'">':'';
     if ($('genW').dataset.h!==wh){ $('genW').innerHTML=wh; $('genW').dataset.h=wh; } $('genW').classList.toggle('hidden',!wh); fmtTagUpd(); }
   $('genTog').onclick=function(){ genFlip(); if (genView() && !GEN && GEN_ERR && !GEN_P) genRetry(); genApply(); pinUpd(); };
   function pinUpd(){ try{ mimgApply(); }catch(e){} var c=cur(), shown=c && !c.missing && !$('quiz').classList.contains('hidden') && !$('ansBox').classList.contains('hidden'), on=shown && pinWant();
