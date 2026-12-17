@@ -5064,10 +5064,10 @@ body.ls-on{padding-bottom:45vh}
         el.setAttribute('data-rqfx','1'); fx.push({el:el, r:r, neg:neg}); });
       var hide=function(n){ if (!n || n.nodeType!==1) return; if (n.getAttribute('data-rqfx')) n.style.visibility='hidden';
         if ((n.tagName==='TEXTAREA'||n.tagName==='INPUT') && !n.value) n.removeAttribute('placeholder'); };   // 薄い例文が濃く写って本人の文字に見えないように
-      // v3.84：見えていない部分（隠れた画面・閉じた枠・画面より下）は写さない。iPad で時間切れになり写真が出なかった（WebKit で全体を写すと約10秒→約4秒）
+      // v3.84：見えていない部分（隠れた画面・閉じた枠など矩形のない要素）は写さない。iPad で時間切れになり写真が出なかった（WebKit で全体を写すと約10秒→約3秒）
       var flt=function(n){ if (n.nodeType!==1) return true; if (n.id==='reqSheet'||n.id==='reqBan'||n.id==='reqDraw') return false;
-        if (!n.getClientRects().length) return n.tagName==='svg'||getComputedStyle(n).display==='contents';
-        return n.getBoundingClientRect().top < H+50; };
+        if (n instanceof SVGElement) return true;   // defs・clipPath・グラデーションの定義は矩形がなくても要る
+        return n.getClientRects().length>0 || getComputedStyle(n).display==='contents'; };
       var done=function(){ fx.forEach(function(f){ f.el.removeAttribute('data-rqfx'); }); };
       return loadLib().then(function(M){
         var bs=getComputedStyle(document.body), mt=parseFloat(bs.marginTop)||0;
@@ -5083,7 +5083,7 @@ body.ls-on{padding-bottom:45vh}
                 return o.toDataURL('image/jpeg',0.72); }); }); })
         .catch(function(e){ done(); throw e; }); };
     var shotsUI=function(){ $('reqShots').innerHTML=R.shots.map(function(s,i){ return '<div class="rqShot">'+(s==='…'?'📸 写しています…':s==='x'?'<span style="padding:4px;text-align:center">写せませんでした<br>📸 で写し直せます</span>':'<img src="'+s+'" alt="" data-rqpen="'+i+'"><button class="pen" data-rqpen="'+i+'" data-nobusy>✏️ 書き込む</button>')+'<button class="x" data-rqx="'+i+'" data-nobusy title="'+(s==='…'?'写すのをやめる':'外す')+'">×</button></div>'; }).join('') +
-      (R.shots.indexOf('…')<0 && R.shots.length<3?'<button class="small" id="reqShoot" data-nobusy style="align-self:center">📸 今の画面を写す</button>':''); };
+      (R.shots.indexOf('…')<0 && R.shots.filter(function(x){ return x!=='x'; }).length<3?'<button class="small" id="reqShoot" data-nobusy style="align-self:center">📸 今の画面を写す</button>':''); };
     var tmHold=function(on){ try{ if (on){ R.tmP=false; if (TM.phase && TM.phase!=='brk' && !TM.paused){ $('tmPause').click(); R.tmP=true; } }
       else if (R.tmP){ R.tmP=false; if (TM.paused) $('tmPause').click(); } }catch(e){}
       try{ var zb=document.querySelector('#zrTm button[data-zr=pause]'), zz=S.local&&S.local.zr; if (on){ R.zrP=false; if (zb && zz && !zz.pausedAt){ zb.click(); R.zrP=true; } }
@@ -5117,7 +5117,7 @@ body.ls-on{padding-bottom:45vh}
         $('reqDraw').classList.remove('hidden'); try{ $('reqIn').blur(); }catch(e){} try{ if (window.__zoomFix && window.visualViewport && visualViewport.scale>1.01) window.__zoomFix(); }catch(e){} dFit(); dPaint(); setTimeout(dFit,450); };   // ピンチ拡大のままだとボタンが画面外に出るので1倍に戻す
       im.onerror=function(){ toast('写真を開けませんでした'); }; im.src=s; };
     var dEnd=function(save){ D.seq++; $('reqDraw').classList.add('hidden'); D.cur=null;
-      if (save && D.st.length){ var j=R.shots.indexOf(D.src); if (j<0) j=(R.shots[D.i]===D.src)?D.i:-1;   // 書いている間に外された写真には戻さない
+      if (save && D.st.length){ var j=(R.shots[D.i]===D.src)?D.i:R.shots.indexOf(D.src);   // 同じ写真が2枚あっても書いた方を置き換える   // 書いている間に外された写真には戻さない
         if (j>=0){ dPaint(); R.shots[j]=dc().toDataURL('image/jpeg',0.8); shotsUI(); toast('書き込みを入れました'); } }
       D.img=null; D.st=[]; };
     var dPt=function(e){ var c=dc(), r=c.getBoundingClientRect(); return [ (e.clientX-r.left)*c.width/r.width, (e.clientY-r.top)*c.height/r.height ]; };
@@ -5204,7 +5204,7 @@ body.ls-on{padding-bottom:45vh}
     $('reqX').onclick=close; $('reqGo').onclick=put; $('reqShowDone').onchange=listUI; $('reqRe').onclick=function(){ flush().then(function(){ return reload(); }); };
     $('reqFile').onchange=function(){ var fs=[].slice.call(this.files||[]).slice(0,3); this.value='';
       var seq=R.openSeq; fs.forEach(function(f){ R.imgLoading=(R.imgLoading||0)+1; var rd=new FileReader(); rd.onerror=function(){ R.imgLoading--; }; rd.onload=function(){ var im=new Image(); im.onerror=function(){ R.imgLoading--; }; im.onload=function(){ R.imgLoading--; var m=Math.min(1,1400/Math.max(im.width,im.height)), c=document.createElement('canvas'); c.width=Math.round(im.width*m); c.height=Math.round(im.height*m);
-        c.getContext('2d').drawImage(im,0,0,c.width,c.height); if (R.shots.length>=3){ toast('写真は3枚までです'); return; } if (seq!==R.openSeq) return; R.shots.push(c.toDataURL('image/jpeg',0.75)); shotsUI(); }; im.src=rd.result; }; rd.readAsDataURL(f); }); };
+        c.getContext('2d').drawImage(im,0,0,c.width,c.height); if (R.shots.filter(function(x){ return x!=='x'; }).length>=3){ toast('写真は3枚までです'); return; } if (seq!==R.openSeq) return; R.shots.push(c.toDataURL('image/jpeg',0.75)); shotsUI(); }; im.src=rd.result; }; rd.readAsDataURL(f); }); };
     $('reqShots').addEventListener('click',function(e){ if (e.target.closest('#reqShoot')){ var sh=$('reqSheet'); sh.style.visibility='hidden'; setTimeout(function(){ shoot(); setTimeout(function(){ sh.style.visibility=''; },50); },30); return; }
       var pn=e.target.closest('[data-rqpen]'); if (pn){ draw(+pn.getAttribute('data-rqpen')); return; }
       var b=e.target.closest('[data-rqx]'); if (!b) return; var i=+b.getAttribute('data-rqx'); if (R.shots[i]==='…') R.cap++; R.shots.splice(i,1); shotsUI(); });
