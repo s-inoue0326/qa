@@ -1412,7 +1412,7 @@ body.ls-on{padding-bottom:45vh}
     kzMsg(why+(cur && cur!==t?'　<button class="small ghost" id="kzBak" data-nobusy>前の文に戻す</button>':''));
     var bk=$('kzBak'); if (bk) bk.onclick=function(){ var b=''; try{ b=localStorage.getItem('qa_kizukiBak')||''; }catch(e){} if (b){ kzPut(b); homeKz(); kzMsg('前の文に戻しました（まだ送っていません）'); } }; }
   function kzLoad(){ var k=kzApiKey(), q=++KZ_SEQ; kzMsg('読んでいます…');
-    api('kzGet').then(function(r){ if (q!==KZ_SEQ || k!==kzApiKey()) return;   // 押したあとに接続先を変えていたら捨てる var t=String((r&&r.t)||''), v=Number(r&&r.at)||0;
+    api('kzGet').then(function(r){ if (q!==KZ_SEQ || k!==kzApiKey()) return; /* 押したあとに接続先を変えていたら捨てる */ var t=String((r&&r.t)||''), v=Number(r&&r.at)||0;
       if (!v){ kzMsg('ほかの端末から送った気づきは、まだありません'); return; }
       if (t===kzLocalText()){ kzSetV(k, v); kzMsg('ほかの端末と同じ内容です'); return; }
       kzUse(t, k, v, 'ほかの端末の分を読みました'+(r.saved?'（'+esc(r.saved)+' に送った文）':'')); })
