@@ -677,6 +677,7 @@ body.ls-on{padding-bottom:45vh}
 .gmadvm.show{display:block;animation:gmadvin .4s} @keyframes gmadvin{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}} .gmadvm small{opacity:.7}
 .gmsheet .gmcols{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:8px 0} .gmsheet .gmcol{text-align:center;font-size:11px} .gmsheet .gmcol img{width:100%;max-width:80px} .gmsheet .gmcol b{display:block} .gmsheet .gmcol.no img{filter:brightness(0) opacity(.25)}
 .gmpetimg{object-fit:contain;vertical-align:middle}
+.gm3pet.gm3ld{position:absolute!important;opacity:0!important;pointer-events:none}   /* v3.74：3Dの読み込み中は絵を出したまま、裏で用意 */
 .gmbar .gm3pet{width:132px;height:132px;margin:0 auto;pointer-events:none} .gmbar .gm3mon{width:118px;height:118px;transition:transform .2s} .gmbar .gm3mon.counter{transform:translateX(-34px) scale(1.06)} .gmbar.walk .gm3mon{opacity:0} .gmbar.meet .gm3mon{animation:gmenter .45s ease-out} .gm3hide{display:none!important} .gm3pet canvas,.gm3town canvas{display:block}
 .gm3town{width:100%;max-width:460px;height:340px;margin:6px auto;border-radius:12px;background:linear-gradient(#bfe3ff,#eaf6ff);touch-action:none} .gm3sw{display:block;text-align:center;font-size:13px;margin:4px 0}
 #lsCard button,#lsBox button{white-space:normal;max-width:100%;overflow-wrap:anywhere;text-align:left}#lsCard select{max-width:100%;width:100%}#lsCard .lsRow button,#lsBox .lsRow button{text-align:center}   /* v3.04：長い章名でもはみ出さない */
@@ -4230,7 +4231,7 @@ body.ls-on{padding-bottom:45vh}
     var k=S.pos%8, room=Math.floor(S.pos/8)+1; box.classList.remove('hidden');
     var cap=function(){ var P=window.PALACE; $('palCap').innerHTML=P?'<i style="background:'+P.COLS[k]+'"></i>部屋'+room+'・'+(k+1)+' '+esc(P.NAMES[k])+'（'+P.CNAME[k]+'の敷物）に Q'+(S.pos+1)+' を置く':'🏛 記憶の宮殿を読み込み中…'; };
     cap(); palLoad().then(function(){ cap(); PALACE.redraw(); PALACE.go(k,S.pos+1); }).catch(function(){ PAL.fail=true; box.classList.add('hidden'); toast('この端末では記憶の宮殿（3D）を表示できません'); }); }
-  var APP_VER='3.73';
+  var APP_VER='3.74';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
@@ -4564,17 +4565,17 @@ body.ls-on{padding-bottom:45vh}
   function gm3Mon(){ var g=gmGet(), e=g.enemy, img=$('gmMonI'), f=(gm3On() && e && !e.boss && /^[a-z]\d+$/.test(e.mon||''))?GM_GLB[e.mon+'_1']:null, url=f?gmBase()+f:null; if (url && GM3BAD[url]) url=null; if (!img) return;
     if (!url){ if (GM3E.st){ GM3E.st.dispose(); GM3E.st=null; GM3E.key=''; } if (GM3E.el && GM3E.el.parentNode) GM3E.el.remove(); img.classList.remove('gm3hide'); return; }   // v3.62：作り直さなくなったので、3Dを使わない敵では3Dの枠を外す
     if (!GM3E.el){ GM3E.el=document.createElement('div'); GM3E.el.className='gm3pet gm3mon'; }
-    GM3E.el.style.cssText=img.style.cssText; var px=parseFloat(img.style.width)||118, w3=Math.round(px*1.4); GM3E.el.style.width=w3+'px'; GM3E.el.style.marginLeft=GM3E.el.style.marginRight='calc(50% - '+(w3/2)+'px)'; img.classList.add('gm3hide'); if (GM3E.el.nextSibling!==img) img.parentNode.insertBefore(GM3E.el, img);
+    GM3E.el.style.cssText=img.style.cssText; var px=parseFloat(img.style.width)||118, w3=Math.round(px*1.4); GM3E.el.style.width=w3+'px'; GM3E.el.style.marginLeft=GM3E.el.style.marginRight='calc(50% - '+(w3/2)+'px)'; if (GM3E.st){ img.classList.add('gm3hide'); GM3E.el.classList.remove('gm3ld'); } else GM3E.el.classList.add('gm3ld'); if (GM3E.el.nextSibling!==img) img.parentNode.insertBefore(GM3E.el, img);
     if (GM3E.key===url){ if (GM3E.st && GM3E.st.resize) GM3E.st.resize(); return; } GM3E.key=url; if (GM3E.st){ GM3E.st.dispose(); GM3E.st=null; }
-    gm3Seq().then(function(M){ return M.pet(GM3E.el, url, {face:-0.4, dir:-1, amp:0.2, spin:false}); }).then(function(st){ if (GM3E.key!==url){ st.dispose(); return; } GM3E.st=st; })
+    gm3Seq().then(function(M){ return M.pet(GM3E.el, url, {face:-0.4, dir:-1, amp:0.2, spin:false}); }).then(function(st){ if (GM3E.key!==url){ st.dispose(); return; } GM3E.st=st; GM3E.el.classList.remove('gm3ld'); var i=$('gmMonI'); if (i) i.classList.add('gm3hide'); })
       .catch(function(){ GM3BAD[url]=1; GM3E.key=''; if (GM3E.el) GM3E.el.remove(); var i=$('gmMonI'); if (i) i.classList.remove('gm3hide'); }); }
   function gm3MPlay(a){ try{ if (GM3E.st && GM3E.st.play && GM3E.el && GM3E.el.isConnected){ GM3E.st.play(a); if (a==='attack'){ var el=GM3E.el; el.classList.add('counter'); setTimeout(function(){ el.classList.remove('counter'); }, 650); } } }catch(e){} }
   function gm3Pet(){ var g=gmGet(), url=gm3On()?gm3Glb(g):null, img=$('gmPetI'); if (url && GM3BAD[url]) url=null; if (!img) return;
     if (!url){ if (GM3.st){ GM3.st.dispose(); GM3.st=null; GM3.key=''; } if (GM3.el && GM3.el.parentNode) GM3.el.remove(); return; }
     if (!GM3.el){ GM3.el=document.createElement('div'); GM3.el.className='gm3pet'; }
-    img.style.display='none'; if (GM3.el.nextSibling!==img) img.parentNode.insertBefore(GM3.el, img);
+    if (GM3.st){ img.style.display='none'; GM3.el.classList.remove('gm3ld'); } else GM3.el.classList.add('gm3ld'); if (GM3.el.nextSibling!==img) img.parentNode.insertBefore(GM3.el, img);
     if (GM3.key===url) return; GM3.key=url; if (GM3.st){ GM3.st.dispose(); GM3.st=null; }
-    gm3Seq().then(function(M){ return M.pet(GM3.el, url, {face:0.35}); }).then(function(st){ if (GM3.key!==url){ st.dispose(); return; } GM3.st=st; })
+    gm3Seq().then(function(M){ return M.pet(GM3.el, url, {face:0.35}); }).then(function(st){ if (GM3.key!==url){ st.dispose(); return; } GM3.st=st; GM3.el.classList.remove('gm3ld'); var i=$('gmPetI'); if (i) i.style.display='none'; })
       .catch(function(){ GM3BAD[url]=1; GM3.key=''; if (GM3.el) GM3.el.remove(); var i=$('gmPetI'); if (i) i.style.display=''; }); }
   // v3.37 主人公の3D：hero.glb に、今の武器・防具の glb を取り付け点の子として付ける（決まりは game/hero/SPEC.md）
   var GM3H={st:null, el:null, key:'', eq:''};
@@ -4583,11 +4584,11 @@ body.ls-on{padding-bottom:45vh}
     if (!url){ if (GM3H.st){ GM3H.st.dispose(); GM3H.st=null; GM3H.key=''; GM3H.eq=''; } if (GM3H.el && GM3H.el.parentNode) GM3H.el.remove(); return; }
     if (GM3H.key==='x') return;
     if (!GM3H.el){ GM3H.el=document.createElement('div'); GM3H.el.className='gm3pet gm3hero'; }
-    img.style.display='none'; if (GM3H.el.nextSibling!==img) img.parentNode.insertBefore(GM3H.el, img);
+    if (GM3H.st){ img.style.display='none'; GM3H.el.classList.remove('gm3ld'); } else GM3H.el.classList.add('gm3ld'); if (GM3H.el.nextSibling!==img) img.parentNode.insertBefore(GM3H.el, img);
     var eq=(g.hero.w||'')+'|'+(g.hero.a||'');
     function wear(st){ if (GM3H.eq===eq) return; GM3H.eq=eq; ['w','a'].forEach(function(k){ var id=g.hero[k]; st.equip(k, id?gmEqNode(id):'', id?gmBase()+'equip/'+id+'.glb':null); }); }
     if (GM3H.key===url){ if (GM3H.st) wear(GM3H.st); return; } GM3H.key=url; GM3H.eq=''; if (GM3H.st){ GM3H.st.dispose(); GM3H.st=null; }
-    gm3Seq().then(function(M){ if (!M.hero) throw 'old'; return M.hero(GM3H.el, url, {face:0.35}); }).then(function(st){ if (GM3H.key!==url){ st.dispose(); return; } GM3H.st=st; wear(st); })
+    gm3Seq().then(function(M){ if (!M.hero) throw 'old'; return M.hero(GM3H.el, url, {face:0.35}); }).then(function(st){ if (GM3H.key!==url){ st.dispose(); return; } GM3H.st=st; wear(st); GM3H.el.classList.remove('gm3ld'); var i=$('gmHeroI'); if (i) i.style.display='none'; })
       .catch(function(){ GM3H.key='x'; if (GM3H.el) GM3H.el.remove(); var i=$('gmHeroI'); if (i) i.style.display=''; }); }
   function gm3HPlay(a){ try{ if (GM3H.st && GM3H.st.play && GM3H.el && GM3H.el.isConnected) GM3H.st.play(a); }catch(e){} }
   // 2Dの主人公の絵：Blender で描いた絵（game/hero/hero_<動き>.webp）。まだ無いときは仮の絵
