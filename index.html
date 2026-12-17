@@ -5064,7 +5064,10 @@ body.ls-on{padding-bottom:45vh}
         el.setAttribute('data-rqfx','1'); fx.push({el:el, r:r, neg:neg}); });
       var hide=function(n){ if (!n || n.nodeType!==1) return; if (n.getAttribute('data-rqfx')) n.style.visibility='hidden';
         if ((n.tagName==='TEXTAREA'||n.tagName==='INPUT') && !n.value) n.removeAttribute('placeholder'); };   // 薄い例文が濃く写って本人の文字に見えないように
-      var flt=function(n){ return !(n.nodeType===1 && (n.id==='reqSheet'||n.id==='reqBan')); };
+      // v3.84：見えていない部分（隠れた画面・閉じた枠・画面より下）は写さない。iPad で時間切れになり写真が出なかった（WebKit で全体を写すと約10秒→約4秒）
+      var flt=function(n){ if (n.nodeType!==1) return true; if (n.id==='reqSheet'||n.id==='reqBan'||n.id==='reqDraw') return false;
+        if (!n.getClientRects().length) return n.tagName==='svg'||getComputedStyle(n).display==='contents';
+        return n.getBoundingClientRect().top < H+50; };
       var done=function(){ fx.forEach(function(f){ f.el.removeAttribute('data-rqfx'); }); };
       return loadLib().then(function(M){
         var bs=getComputedStyle(document.body), mt=parseFloat(bs.marginTop)||0;
@@ -5079,17 +5082,19 @@ body.ls-on{padding-bottom:45vh}
               .then(function(){ done(); var base=out, m=1180/Math.max(base.width,base.height), o=base; if (m<1){ o=document.createElement('canvas'); o.width=Math.round(base.width*m); o.height=Math.round(base.height*m); o.getContext('2d').drawImage(base,0,0,o.width,o.height); }
                 return o.toDataURL('image/jpeg',0.72); }); }); })
         .catch(function(e){ done(); throw e; }); };
-    var shotsUI=function(){ $('reqShots').innerHTML=R.shots.map(function(s,i){ return '<div class="rqShot">'+(s==='…'?'📸 写しています…':s==='x'?'写せませんでした':'<img src="'+s+'" alt="" data-rqpen="'+i+'"><button class="pen" data-rqpen="'+i+'" data-nobusy>✏️ 書き込む</button>')+'<button class="x" data-rqx="'+i+'" data-nobusy title="'+(s==='…'?'写すのをやめる':'外す')+'">×</button></div>'; }).join('') +
+    var shotsUI=function(){ $('reqShots').innerHTML=R.shots.map(function(s,i){ return '<div class="rqShot">'+(s==='…'?'📸 写しています…':s==='x'?'<span style="padding:4px;text-align:center">写せませんでした<br>📸 で写し直せます</span>':'<img src="'+s+'" alt="" data-rqpen="'+i+'"><button class="pen" data-rqpen="'+i+'" data-nobusy>✏️ 書き込む</button>')+'<button class="x" data-rqx="'+i+'" data-nobusy title="'+(s==='…'?'写すのをやめる':'外す')+'">×</button></div>'; }).join('') +
       (R.shots.indexOf('…')<0 && R.shots.length<3?'<button class="small" id="reqShoot" data-nobusy style="align-self:center">📸 今の画面を写す</button>':''); };
     var tmHold=function(on){ try{ if (on){ R.tmP=false; if (TM.phase && TM.phase!=='brk' && !TM.paused){ $('tmPause').click(); R.tmP=true; } }
       else if (R.tmP){ R.tmP=false; if (TM.paused) $('tmPause').click(); } }catch(e){}
       try{ var zb=document.querySelector('#zrTm button[data-zr=pause]'), zz=S.local&&S.local.zr; if (on){ R.zrP=false; if (zb && zz && !zz.pausedAt){ zb.click(); R.zrP=true; } }
         else if (R.zrP){ R.zrP=false; if (zb && zz && zz.pausedAt) zb.click(); } }catch(e){} };   // ずらし復習の時計も止める
     var shoot=function(){ var n=++R.cap; R.shots=R.shots.filter(function(x){ return x!=='…' && x!=='x'; }); R.shots.unshift('…'); shotsUI();
-      var to=new Promise(function(_,rej){ setTimeout(function(){ rej(new Error('timeout')); }, 15000); });   // 固まっても15秒で諦める
-      Promise.race([capture(), to]).then(function(d){ if (n!==R.cap) return; var i=R.shots.indexOf('…'); if (i>=0) R.shots[i]=d; shotsUI(); })
-        .catch(function(e){ if (n!==R.cap) return; R.shots=R.shots.filter(function(x){ return x!=='…'; }); shotsUI(); toast('画面を写せませんでした（文章だけでも送れます）'); }); };
-    var open=function(noShot){ var o=ctx(); R.ctx=o; R.open=true; R.shots=[]; R.openSeq=(R.openSeq||0)+1; R.retryX=null;   // 開き直したら別の依頼（前の問題IDと uid を使い回さない）
+      var t0=Date.now(), to=new Promise(function(_,rej){ setTimeout(function(){ rej(new Error('30秒で時間切れ')); }, 30000); });   // 固まっても30秒で諦める
+      Promise.race([capture(), to]).then(function(d){ if (n!==R.cap) return; R.capInfo='写真 '+(Date.now()-t0)+'ms'; var i=R.shots.indexOf('…'); if (i>=0) R.shots[i]=d; shotsUI(); })
+        .catch(function(e){ if (n!==R.cap) return; var m=String(e&&e.message||e||'不明').slice(0,80); R.capInfo='写せず '+(Date.now()-t0)+'ms '+m;
+          try{ var L=JSON.parse(localStorage.getItem('qa_errLog')||'[]'); L.unshift({t:new Date().toLocaleString(), w:'🛠写真', m:m+'（'+(Date.now()-t0)+'ms）', s:String(e&&e.stack||'').slice(0,400), v:APP_VER}); localStorage.setItem('qa_errLog', JSON.stringify(L.slice(0,20))); }catch(x){}   // 次の依頼に理由が自動で付く
+          var i=R.shots.indexOf('…'); if (i>=0) R.shots[i]='x'; shotsUI(); toast('画面を写せませんでした（文章だけでも送れます）'); }); };
+    var open=function(noShot){ var o=ctx(); R.ctx=o; R.open=true; R.shots=[]; R.openSeq=(R.openSeq||0)+1; R.retryX=null; R.capInfo='';   // 開き直したら別の依頼（前の問題IDと uid を使い回さない）
       tmHold(true);   // タイマーはすぐ止める（判定待ちの自動×を防ぐ）。写真は止めた色で写る
       if (noShot===true) shotsUI(); else shoot();
       $('reqCtx').textContent='📌 '+[o.id, o.subj, o.ch?o.ch+'章':'', scrTxt(o), 'v'+APP_VER].filter(Boolean).join('　')+'（自動で添えます）';
@@ -5141,10 +5146,10 @@ body.ls-on{padding-bottom:45vh}
       if (!t && !imgs.length){ toast('ひとこと書いてから送ってください'); return; }
       if (R.sending) { toast('送っています…'); return; }
       if (R.imgLoading>0){ toast('写真を読み込んでいます。少し待ってから送ってください'); return; }   // 直接送っている最中の連打で二重にしない
-      var x=(R.retryX && R.retryX.seq===R.openSeq && R.retryX.t===t && R.retryX.imgs.join('|')===imgs.join('|'))?R.retryX:{seq:R.openSeq, uid:Date.now().toString(36)+Math.random().toString(36).slice(2,7), t:t, imgs:imgs, id:o.id||'', scr:scrTxt(o), ver:APP_VER, dev:dev(), info:JSON.stringify(o)};   // 送り直しは同じ uid（サーバーが二重にしない）
+      var x=(R.retryX && R.retryX.seq===R.openSeq && R.retryX.t===t && R.retryX.imgs.join('|')===imgs.join('|'))?R.retryX:{seq:R.openSeq, uid:Date.now().toString(36)+Math.random().toString(36).slice(2,7), t:t, imgs:imgs, id:o.id||'', scr:scrTxt(o), ver:APP_VER, dev:dev(), info:JSON.stringify(R.capInfo?Object.assign({cap:R.capInfo},o):o)};   // 送り直しは同じ uid（サーバーが二重にしない）
       var seq=R.openSeq;
       var ok=function(){ R.retryX=null; if (seq!==R.openSeq || !R.open){ toast('🛠 前の依頼を送りました'); return; }   // 開き直した後に届いた古い送信は、今の枠に触らない
-        R.shots=R.shots.filter(function(v){ return imgs.indexOf(v)<0; }); shotsUI();
+        R.shots=R.shots.filter(function(v){ return imgs.indexOf(v)<0 && v!=='x'; }); shotsUI();
         if (($('reqIn').value.trim()!==t && $('reqIn').value.trim()) || R.shots.length || R.imgLoading>0){ toast('送りました（後から足した文・写真は残しています）'); return; }   // 送っている間に書き足した文は消さない
         $('reqIn').value=''; close(); toast('🛠 送りました。返事はここに届きます。勉強に戻りましょう'); };
       var a=q(); a.push(x); if (qSet(a)){ ok(); flush(); return; }
