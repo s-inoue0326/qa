@@ -1115,7 +1115,7 @@ body.ls-on{padding-bottom:45vh}
   // v3.76：保存できたメモと同じ書きかけは下書きから外す（残すと、あとで別の端末が戻した文の上に復活していた）
   // v3.84（Astra3⑫）：シートにあると確かめた文（_memoSrv）。保存済みか・下書きから外すか・競合の候補にするかは、これと比べる（_memo0＝送った文ではない）
   // ⑬：欄が「本人が触った書きかけ」か（入力・↶戻すで立て、描き直しで下ろす）。触っていない欄は下書きにも自動送信にもしない
-  function memoDirty(c){ return !!(c && c._touched && $('memo').value!==mSrv(c)); }
+  function memoDirty(c){ if (!(c && c._touched)) return false; var v=$('memo').value; return v!==mSrv(c) || (c._fly||[]).some(function(t){ return t!==v; }); }   // ⑭：同じ問題で別の文を保存中なら、戻した文も書きかけ扱い
   function mSrv(c){ return String(c&&c._memoSrv!=null?c._memoSrv:(c&&c._memo0||'')); }
   function dRefKey(c){ return c&&c.ref?String(c.ref.id||c.ref.row||''):''; }
   function saveDraft(){ try{ if(!S.sess) return; var c=cur(), d={v:3,sid:S.sess.sid,pos:S.pos,id:dRefKey(c),conf:S.conf,cause:S.cause,basis:$('basis').value};
@@ -1727,9 +1727,11 @@ body.ls-on{padding-bottom:45vh}
 
   function send(job){
     if (!job.uid) job.uid=Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+    var flyT=job.type==='grade'?(job.payload&&typeof job.payload.memo==='string'?job.payload.memo:null):job.memo, flyC=job.card; if (flyC && flyT!=null){ (flyC._fly=flyC._fly||[]).push(String(flyT)); }
+    var unfly=function(){ if (flyC && flyT!=null && flyC._fly){ var i=flyC._fly.indexOf(String(flyT)); if (i>=0) flyC._fly.splice(i,1); } };
     S.pending++; status(); var AJ=job.aj||S.answered, JSID=job.sid||(S.sess&&S.sess.sid)||'';   // v3.41：再送でも元の学習に付ける（今の学習ではなく）   // v2.96：返事が来た時にずらし復習へ移っていても、送った学習の記録に付ける（以前は今の画面の記録に付けていた）
     var p = job.type==='grade' ? api('answer',JSID,job.idx,job.card.ref,job.payload) : ((job.base==null&&(job.base=String(job.card.memo||''))),api('saveMemo',job.card.ref,job.memo,job.force?undefined:job.base));   // v3.41：比べる元は最初に送ったときの文（再送でも同じ）
-    return p.then(function(r){ S.pending--; S.writes++; sfDone(job); (job.olderJobs||[]).forEach(sfDone);
+    return p.then(function(r){ unfly(); S.pending--; S.writes++; sfDone(job); (job.olderJobs||[]).forEach(function(o){ if (String(o.memo)===String(job.memo)) sfDone(o); });   // ⑭：違う文の古い控えは端末に残す（中身を見て本人が消す）
       if (job.type==='grade' && r && r.dup){   // 別のタブ・古い画面ですでに記録していた
         if (AJ[job.idx]){ AJ[job.idx].judge=r.judge; AJ[job.idx].pending=false; }
         status(); return r; }
@@ -1744,7 +1746,7 @@ body.ls-on{padding-bottom:45vh}
       if (!(r && r.conflict)) zrMemoSync(job.card, job.type==='grade'?job.payload.memo:job.memo);
       if (cur()===job.card) saveDraft();   // 保存できた文は下書きから外す（欄がその文のときだけ外れる）
       status(); return r; })
-    .catch(function(e){ S.pending--; S.failed.push({job:job,msg:errMsg(e)}); keepFailed(); status(); showFailed(); }); }
+    .catch(function(e){ unfly(); S.pending--; S.failed.push({job:job,msg:errMsg(e)}); keepFailed(); status(); showFailed(); }); }
   // 保存できなかった回答は端末にも残す（読み込み直したあと再送できるように）。同じ回答の二重記録はサーバーが防ぐ
   // v3.41：前回までの控えは消さずに合わせて残す（以前は今回の失敗分で上書きしていた）。送れた分だけ消す（sfDone）
   function sfKey(x){ if (x.uid) return 'u|'+(x.type||'')+'|'+x.uid; var id=x.ref&&(x.ref.id||x.ref.row)||''; return x.type==='grade'?('g|'+(x.sid||'')+'|'+x.idx+'|'+id):('m|'+id); }
