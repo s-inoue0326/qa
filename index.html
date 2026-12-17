@@ -1696,6 +1696,7 @@ body.ls-on{padding-bottom:45vh}
     if (!document.body.classList.contains('kb')) ansScroll(); if (HF.on) hfAnswer(); if (window.tmReveal) tmReveal(); };
 
   function send(job){
+    try{ if (job.card && typeof job.memo==='string' && !job._mat){ job._mat=1; job.card._memoAt=Date.now(); } }catch(e){}   // v3.77：メモを保存し始めた時刻（戻って入る復習で、どちらのメモが新しいか比べる）
     if (!job.uid) job.uid=Date.now().toString(36)+Math.random().toString(36).slice(2,7);   // v3.72：控えを1件ずつ見分ける
     S.pending++; status(); var AJ=job.aj||S.answered, JSID=job.sid||(S.sess&&S.sess.sid)||'';   // v3.41：再送でも元の学習に付ける（今の学習ではなく）   // v2.96：返事が来た時にずらし復習へ移っていても、送った学習の記録に付ける（以前は今の画面の記録に付けていた）
     var p = job.type==='grade' ? api('answer',JSID,job.idx,job.card.ref,job.payload) : ((job.base==null&&(job.base=String(job.card.memo||''))),api('saveMemo',job.card.ref,job.memo,job.force?undefined:job.base));   // v3.41：比べる元は最初に送ったときの文（再送でも同じ）
@@ -1784,7 +1785,7 @@ body.ls-on{padding-bottom:45vh}
         if(res) toast('記録：'+res.judge+'　'+
         (res.addedWeak?'弱点リストへ追加':'連続正解 '+before+'→'+res.streak)+(res.next?'　次回 '+res.next:'')); });
     }
-    if (memo!==null){ c.memo=memo; c._memo0=memo; }   // v3.41：判定で送ったメモを、返事を待たずに問題データへ（直後のずらし復習の写しにも入る）
+    if (memo!==null){ c.memo=memo; c._memo0=memo; c._memoAt=Date.now(); }   // v3.41：判定で送ったメモを、返事を待たずに問題データへ（直後のずらし復習の写しにも入る）
     clearDraft(); S.pos++; render(); afterJudge(c, judge); if (T.unsent>200) talkFlush();
     busyGuard();
   }
@@ -2886,7 +2887,7 @@ body.ls-on{padding-bottom:45vh}
     return zrReview(bs, false, null, rv); }   // v3.08 slide2：新しい肢の前に2つ前の肢へ戻る（各肢2回）
   // v3.41：ずらし復習（問題の写し）で保存したメモを、元の問題データにも入れる（次の窓でまた古いメモが出ないように）
   function zrMemoSync(c, memo){ try{ if (typeof memo!=='string' || !c || c._zrI==null) return; var z=S.local&&S.local.zr; var m=z&&z.cards&&z.cards[c._zrI];
-      if (m && m.ref && c.ref && (m.ref.id||m.ref.row)===(c.ref.id||c.ref.row)){ m.memo=memo; m._memo0=memo; } }catch(e){} }
+      if (m && m.ref && c.ref && (m.ref.id||m.ref.row)===(c.ref.id||c.ref.row)){ m.memo=memo; m._memo0=memo; m._memoAt=c._memoAt||Date.now(); } }catch(e){} }
   function zrEnd(){
     if (!zrOk() || ZR.sid!==zrSid() || ZR.fin) return false;
     ZR.fin=true; var L=ZR.last; ZR.tm[L]=Date.now()-(ZR.t0[L]||Date.now()); ZR.pass[L]=1;
@@ -2923,6 +2924,8 @@ body.ls-on{padding-bottom:45vh}
     var L=hi>=0?H[hi]:null; if (!L) return false; H.splice(hi,1);
     if (L.b!=null){ ZR.last=L.b; ZR.t0[L.b]=Date.now(); }
     L.z.reIn=true; L.z.t0=Date.now(); L.z.pausedAt=0;
+    try{ var rk=function(x){ return x&&x.ref?String(x.ref.id||x.ref.row||''):''; }, byR={}; Object.keys(S.cards).forEach(function(k){ var m=S.cards[k], q=rk(m); if (q) byR[q]=m; });   // v3.77（Astra3 指摘）：復習の写しより元の問題のメモが新しいときだけ、新しい方を見せる（保存中の書きかけは上書きしない）
+      Object.keys(L.cards).forEach(function(k){ var c=L.cards[k], m=byR[rk(c)]; if (m && m!==c && (m._memoAt||0)>(c._memoAt||0)){ c.memo=m.memo; c._memo0=m._memo0; c._memoAt=m._memoAt; } }); }catch(e){}
     var z=L.z; z.local=S.local; z.n=S.n; z.cards=S.cards; z.answered=S.answered; z.loadedEnd=S.loadedEnd; z.pos=S.pos; z.baseRes=S.baseRes; z.chInfo=S.chInfo;
     z.combo=S.combo; z.setN=S.setN; z.sinceLuck=S.sinceLuck; z.tmAct=window.TM?TM.act:false;
     z.bs.forEach(function(b){ if (ZR.pass[b]>1) ZR.pass[b]--; });
