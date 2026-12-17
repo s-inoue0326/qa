@@ -1863,7 +1863,7 @@ body.ls-on{padding-bottom:45vh}
     var unfly=function(){ if (flyC && flyT!=null && flyC._fly){ var i=flyC._fly.indexOf(String(flyT)); if (i>=0) flyC._fly.splice(i,1); } };
     S.pending++; status(); var AJ=job.aj||S.answered, JSID=job.sid||(S.sess&&S.sess.sid)||'';   // v3.41：再送でも元の学習に付ける（今の学習ではなく）   // v2.96：返事が来た時にずらし復習へ移っていても、送った学習の記録に付ける（以前は今の画面の記録に付けていた）
     var p = job.type==='grade' ? api('answer',JSID,job.idx,job.card.ref,job.payload) : ((job.base==null&&(job.base=String(job.card.memo||''))),api('saveMemo',job.card.ref,job.memo,job.force?undefined:job.base));   // v3.41：比べる元は最初に送ったときの文（再送でも同じ）
-    return p.then(function(r){ unfly(); S.pending--; S.writes++; sfDone(job); (job.olderJobs||[]).forEach(function(o){ if (String(o.memo)===String(job.memo)) sfDone(o); });   // ⑭：違う文の古い控えは端末に残す（中身を見て本人が消す）
+    return p.then(function(r){ unfly(); S.pending--; S.writes++; sfDone(job); (job.olderJobs||[]).forEach(function(o){ if (String(o.memo)===String(job.memo)) sfDone(o); else { sfManual(o); toast('前に書いて送れなかった別の文を、確認用の控えに残しました（ホームの「中身を見る」で見られます）'); } });   // ⑭：違う文の古い控えは端末に残す（中身を見て本人が消す）
       if (job.type==='grade' && r && r.dup){   // 別のタブ・古い画面ですでに記録していた
         if (AJ[job.idx]){ AJ[job.idx].judge=r.judge; AJ[job.idx].pending=false; }
         status(); return r; }
@@ -1887,34 +1887,38 @@ body.ls-on{padding-bottom:45vh}
   function keepFailed(){ var a=S.failed.map(function(x){ var j=x.job; return {type:j.type, sid:j.sid||(S.sess&&S.sess.sid)||'', idx:j.idx, ref:j.card&&j.card.ref, payload:j.payload, memo:j.memo, base:j.base, uid:j.uid, fmt:372, q:j.card&&String(j.card.q||'').slice(0,30)}; });
     var keys={}; a.forEach(function(x){ keys[sfKey(x)]=1; });
     sfWrite(sfRead().filter(function(x){ return !keys[sfKey(x)]; }).concat(a)); }
+  function sfManual(job){ var k=sfKey({uid:job.uid, type:job.type, sid:job.sid||'', idx:job.idx, ref:job.card&&job.card.ref}); var a=sfRead(), ch=false; a.forEach(function(x){ if (sfKey(x)===k && !x.manual){ x.manual=true; ch=true; } }); if (ch) sfWrite(a); }   // v3.91：新しい文が保存できた後の古い控えは、確認・コピー用（自動では送らない・版切替を止めない）
   function sfDone(job){ var k=sfKey({uid:job.uid, type:job.type, sid:job.sid||'', idx:job.idx, ref:job.card&&job.card.ref}); var a=sfRead(), b=a.filter(function(x){ return sfKey(x)!==k; }); if (b.length!==a.length) sfWrite(b); }
   function checkStoredFailed(){ var a=[]; try{ a=JSON.parse(localStorage.getItem('qa_failed')||'[]'); }catch(e){}
     var nu=0; a.forEach(function(x){ if (!x.uid){ x.uid='o'+Date.now().toString(36)+(nu++); } }); if (nu) sfWrite(a);   // v3.76：古い控えにも1件ずつ番号（同じ問題の2件がまとめて消えないように）
     if (!a.length || S.failed.length) return;
     S.auth401=false;
-    banner((S.sfWhy?'再送できなかったものが '+a.length+' 件あります。理由：'+esc(S.sfWhy)+'（中身は端末に残っています）':'前回保存できなかった回答・メモが '+a.length+' 件あります。')+'<div class="qmenu"><button class="small" id="sfSend">再送する</button><button class="small" id="sfView" data-nobusy>中身を見る（コピーできます）</button><button class="small" id="sfDrop" data-nobusy>消す</button></div><div id="sfBody"></div>');
+    var nN=a.filter(function(x){ return !x.manual; }).length, nM=a.length-nN;   // v3.95：まだ送っていない分と、確認・コピー用の控えを分けて見せる
+    banner((nN?(S.sfWhy?'再送できなかったものが '+nN+' 件あります。理由：'+esc(S.sfWhy)+'（中身は端末に残っています）':'前回保存できなかった回答・メモが '+nN+' 件あります。'):'')+(nM?'<div class="muted">確認・コピー用の学習メモの控えが '+nM+' 件あります（自動では送りません。中身を見て、要らなければ消してください）</div>':'')+'<div class="qmenu">'+(nN?'<button class="small" id="sfSend">再送する</button>':'')+'<button class="small" id="sfView" data-nobusy>中身を見る（コピーできます）</button>'+(nM?'<button class="small" id="sfDropM" data-nobusy>確認用の控えだけ消す</button>':'')+'<button class="small" id="sfDrop" data-nobusy>'+(nN?'全部消す':'消す')+'</button></div><div id="sfBody"></div>');
+    if ($('sfDropM')) $('sfDropM').onclick=function(){ if(!confirm('確認・コピー用の控え '+nM+' 件を消しますか？（まだ送っていない分は残ります）')) return; sfWrite(sfRead().filter(function(x){ return !x.manual; })); banner(''); checkStoredFailed(); };
     $('sfView').onclick=function(){ sfShow(a); };
-    $('sfDrop').onclick=function(){ if(!confirm('保存できなかった分を消しますか？')) return; try{ localStorage.removeItem('qa_failed'); }catch(e){} banner(''); };
-    $('sfSend').onclick=function(){ if (S.sfBusy) return; S.sfBusy=true; this.disabled=true; var ok=0, ng=0, left=[], why=[];   // v3.80：送っている間は2回押せない
+    $('sfDrop').onclick=function(){ if(!confirm(nN?'まだシートに保存されていない回答・メモ '+nN+' 件も含めて、全部消しますか？（消すと戻せません）':'確認・コピー用の控えを消しますか？')) return; try{ localStorage.removeItem('qa_failed'); }catch(e){} banner(''); };
+    if ($('sfSend')) $('sfSend').onclick=function(){ if (S.sfBusy) return; S.sfBusy=true; this.disabled=true; var ok=0, ng=0, left=[], why=[], whyN=[];   // v3.80：送っている間は2回押せない
       a.reduce(function(p,x){ return p.then(function(){
+        if (x.manual){ left.push(x); why.push('確認・コピー用の控えです（自動では送りません。中身を見て、要らなければ消してください）'); return; }   // v3.91
         // v3.72：メモの再送は比べる元（base）付きで送り、向こうで書き換わっていたら送らず控えを残す（以前は base なしで上書きし、競合も成功に数えていた）
         if (x.type==='grade' && x.fmt!==372 && x.payload && typeof x.payload.memo==='string'){   // v3.71以前の判定の控え：メモの比べる元が当てにならないので、判定だけ送り、メモは確認用に残す
           var pl={}; for (var k0 in x.payload) pl[k0]=x.payload[k0]; var om=pl.memo; pl.memo=null; delete pl.base;
-          return api('answer',x.sid,x.idx,x.ref,pl).then(function(){ ok++; left.push({type:'memo',ref:x.ref,memo:om,q:x.q,uid:x.uid}); why.push('判定は保存。前の版のメモは自動では送りません（中身を見て確認してください）'); },function(e){ ng++; left.push(x); why.push(errMsg(e)); }); }
-        if (x.type!=='grade' && x.base==null){ ng++; left.push(x); why.push('比べる元が無い古い控えなので自動では送りません（中身を見てコピーしてください）'); return; }
+          return api('answer',x.sid,x.idx,x.ref,pl).then(function(){ ok++; left.push({manual:true,type:'memo',ref:x.ref,memo:om,q:x.q,uid:x.uid}); why.push('判定は保存。前の版のメモは自動では送りません（中身を見て確認してください）'); },function(e){ ng++; left.push(x); why.push(errMsg(e)); }); }
+        if (x.type!=='grade' && x.base==null){ ng++; x.manual=true; left.push(x); why.push('比べる元が無い古い控えなので自動では送りません（中身を見てコピーしてください）'); return; }
         var call=x.type==='grade'?api('answer',x.sid,x.idx,x.ref,x.payload):api('saveMemo',x.ref,x.memo,x.base);
         return call.then(function(r){
           if (x.type!=='grade' && r && r.conflict && String(r.server)===String(x.memo)){ ok++; return; }   // もう同じ文が入っている
-          if (x.type!=='grade' && r && r.conflict){ ng++; left.push(x); why.push('もう一方の端末でメモが書き換わっていたので送っていません'); return; }
-          if (x.type==='grade' && r && r.memoConflict!=null){ ok++; var m={type:'memo',ref:x.ref,memo:x.payload&&x.payload.memo,base:x.payload&&x.payload.base,q:x.q,uid:x.uid,fmt:372}; left.push(m); why.push('判定は保存。メモはもう一方の端末で書き換わっていたので送っていません'); return; }
-          var sm2=x.type==='grade'?(x.payload&&x.payload.memo):x.memo, sb2=x.type==='grade'?(x.payload&&x.payload.base):x.base; if (r && r.dup){ if (typeof sm2==='string'){ left.push({type:'memo',ref:x.ref,memo:sm2,q:x.q,uid:x.uid}); why.push('判定はすでに記録済み。メモは保存されたか分からないので自動では送りません（中身を見て確認してください）'); } ok++; return; }
-          ok++; },function(e){ ng++; left.push(x); why.push(errMsg(e)); }); }); },Promise.resolve())
-      .then(function(){ var sent={}; a.forEach(function(x){ if (left.indexOf(x)<0) sent[sfKey(x)]=1; }); var keepNew=left.filter(function(x){ return a.indexOf(x)<0; }); sfWrite(sfRead().filter(function(x){ return !sent[sfKey(x)]; }).concat(keepNew));   // v3.41：送れた分だけ消す（そのあいだに増えた分は残す）
+          if (x.type!=='grade' && r && r.conflict){ ng++; x.manual=true; left.push(x); why.push('もう一方の端末でメモが書き換わっていたので送っていません'); return; }
+          if (x.type==='grade' && r && r.memoConflict!=null){ ok++; var m={manual:true,type:'memo',ref:x.ref,memo:x.payload&&x.payload.memo,base:x.payload&&x.payload.base,q:x.q,uid:x.uid,fmt:372}; left.push(m); why.push('判定は保存。メモはもう一方の端末で書き換わっていたので送っていません'); return; }
+          var sm2=x.type==='grade'?(x.payload&&x.payload.memo):x.memo, sb2=x.type==='grade'?(x.payload&&x.payload.base):x.base; if (r && r.dup){ if (typeof sm2==='string'){ left.push({manual:true,type:'memo',ref:x.ref,memo:sm2,q:x.q,uid:x.uid}); why.push('判定はすでに記録済み。メモは保存されたか分からないので自動では送りません（中身を見て確認してください）'); } ok++; return; }
+          ok++; },function(e){ ng++; left.push(x); why.push(errMsg(e)); whyN.push(errMsg(e)); }); }); },Promise.resolve())
+      .then(function(){ var sent={}; a.forEach(function(x){ if (left.indexOf(x)<0) sent[sfKey(x)]=1; }); var keepNew=left.filter(function(x){ return a.indexOf(x)<0; }); var man={}; left.forEach(function(x){ if (x.manual) man[sfKey(x)]=1; }); sfWrite(sfRead().filter(function(x){ return !sent[sfKey(x)]; }).map(function(x){ if (man[sfKey(x)]) x.manual=true; return x; }).concat(keepNew));   /* v3.95：確認用の印を読み直した控えにも付ける */   // v3.41：送れた分だけ消す（そのあいだに増えた分は残す）
         // v2.33：失敗した理由を出す。送れない分は消さずに残し、中身を見てコピーできるようにする
-        S.sfBusy=false; S.sfWhy=left.length?(why[why.length-1]||'不明'):''; banner(''); checkStoredFailed();
+        S.sfBusy=false; S.sfWhy=whyN.length?whyN[whyN.length-1]:''; banner(''); checkStoredFailed();
         toast('再送しました：'+ok+'件'+(ng?'（失敗 '+ng+'件）':'')); load(); }); }; }
   function sfShow(list){ var h=list.map(function(x,i){ var t=x.type==='grade'?('判定：'+((x.payload&&x.payload.result)||'')+(x.payload&&x.payload.memo?'\n\n学習メモ：\n'+x.payload.memo:'')):('学習メモ：\n'+(x.memo||''));
-      return '<div style="margin-top:8px"><div class="muted">'+(i+1)+'. '+esc((x.ref&&(x.ref.id||''))+' '+(x.q||''))+'</div><textarea readonly style="width:100%;min-height:120px">'+esc(t)+'</textarea><button class="small" data-sfc="'+i+'" data-nobusy>📋 コピー</button></div>'; }).join('');
+      return '<div style="margin-top:8px"><div class="muted">'+(i+1)+'. '+(x.manual?'【確認用】':'【未送信】')+esc((x.ref&&(x.ref.id||''))+' '+(x.q||''))+'</div><textarea readonly style="width:100%;min-height:120px">'+esc(t)+'</textarea><button class="small" data-sfc="'+i+'" data-nobusy>📋 コピー</button></div>'; }).join('');
     var box=$('sfBody'); if(!box) return; box.innerHTML=h;
     box.querySelectorAll('[data-sfc]').forEach(function(b){ b.onclick=function(){ var ta=b.previousElementSibling; ta.select(); try{ (navigator.clipboard?navigator.clipboard.writeText(ta.value):Promise.reject()).then(function(){ toast('コピーしました'); },function(){ document.execCommand('copy'); toast('コピーしました'); }); }catch(e){ document.execCommand('copy'); } }; }); }
   function showFailed(){ if(!S.failed.length){ banner(''); return; }
@@ -1922,7 +1926,7 @@ body.ls-on{padding-bottom:45vh}
     $('resend').onclick=function(){ var f=S.failed; S.failed=[]; S.auth401=false; banner(''); status();
       // v3.84（Astra3⑫）：同じ問題のメモは並べて送らず、いちばん新しい1件だけ送る。古い文で違うものは、競合したとき「保存できなかった文」として見せる
       var last={}, ord=function(j){ return String(j.uid||''); }; f.forEach(function(x){ var j=x.job; if (j.type!=='memo') return; var k=dRefKey(j.card); if (!last[k] || ord(j)>ord(last[k])) last[k]=j; });
-      f.forEach(function(x){ var j=x.job; if (j.type==='memo'){ var L=last[dRefKey(j.card)]; if (L!==j){ L.olders=exArr(L.olders); if (String(j.memo)!==String(L.memo) && L.olders.indexOf(String(j.memo))<0) L.olders.push(String(j.memo)); (L.olderJobs=L.olderJobs||[]).push(j); return; /* ⑬：古い分の控えは、結果が決まるまで端末から消さない */ } } });
+      f.forEach(function(x){ var j=x.job; if (j.type==='memo'){ var L=last[dRefKey(j.card)]; if (L!==j){ L.olders=exArr(L.olders); if (String(j.memo)!==String(L.memo) && L.olders.indexOf(String(j.memo))<0) L.olders.push(String(j.memo)); (L.olderJobs=L.olderJobs||[]).push(j); (j.olderJobs||[]).forEach(function(o){ L.olderJobs.push(o); }); exArr(j.olders).forEach(function(t){ if (t!==String(L.memo) && L.olders.indexOf(t)<0) L.olders.push(t); }); return; /* ⑬：古い分の控えは、結果が決まるまで端末から消さない */ } } });
       f.forEach(function(x){ var j=x.job; if (j.type!=='memo' || last[dRefKey(j.card)]===j) send(j); }); };   // v3.41：端末の控えは送れた分だけ消す（送る前に消さない）
     $('dropFail').onclick=function(){ if (!confirm('未保存の分を消して閉じますか？（シートに保存されていない変更は失われます）')) return; var keys={}; S.failed.forEach(function(x){ var j=x.job; keys[sfKey({uid:j.uid, type:j.type, sid:j.sid||'', idx:j.idx, ref:j.card&&j.card.ref})]=1; }); S.failed=[]; sfWrite(sfRead().filter(function(x){ return !keys[sfKey(x)]; })); banner(''); status(); }; }   // v3.84：消すと答えたら端末の控えからも消す
 
@@ -4490,7 +4494,7 @@ body.ls-on{padding-bottom:45vh}
     var k=S.pos%8, room=Math.floor(S.pos/8)+1; box.classList.remove('hidden');
     var cap=function(){ var P=window.PALACE; $('palCap').innerHTML=P?'<i style="background:'+P.COLS[k]+'"></i>部屋'+room+'・'+(k+1)+' '+esc(P.NAMES[k])+'（'+P.CNAME[k]+'の敷物）に Q'+(S.pos+1)+' を置く':'🏛 記憶の宮殿を読み込み中…'; };
     cap(); palLoad().then(function(){ cap(); PALACE.redraw(); PALACE.go(k,S.pos+1); }).catch(function(){ PAL.fail=true; box.classList.add('hidden'); toast('この端末では記憶の宮殿（3D）を表示できません'); }); }
-  var APP_VER='3.96';
+  var APP_VER='3.97';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
@@ -4522,7 +4526,7 @@ body.ls-on{padding-bottom:45vh}
   function verCancel(){ S.verPend=null; clearTimeout(S.verT); S.verT=0; var o=$('verWait'); if (o){ o.remove(); verInert(false); } }
   function verInert(on){ Array.prototype.forEach.call(document.body.children, function(e){ if (e.id==='verWait') return; if (on){ if (!e.inert){ e.inert=true; e.dataset.verInert='1'; } } else if (e.dataset.verInert){ e.inert=false; delete e.dataset.verInert; } }); }
   function verBlocked(){ S.verPend=null; var b=$('verBanner'); if (!b) return; b.innerHTML='保存できなかった記録があるので、ここでは切り替えません。「未保存」を再送してから、ホームで「今すぐ切り替える」を押してください。<div class="qmenu"><button class="small" id="verOk" data-nobusy>閉じる</button></div>'; $('verOk').onclick=function(){ b.remove(); S.verLater=Date.now(); }; }
-  function verGo(fromJudge){ if (S.failed.length || sfRead().length){ var vb=$('verBanner'); if (vb) vb.remove(); if (S.failed.length) showFailed(); toast('保存できなかった記録が端末に残っているので、先に「再送する」を押してください（切り替えると位置が戻るため）'); return; }   // v3.84：保存できなかった判定があるうちは切り替えない（端末に残った控えも含む）
+  function verGo(fromJudge){ if (S.failed.length || sfRead().some(function(x){ return !x.manual; })){ /* v3.91：自動では送らない控え（確認・コピー用）は版切替を止めない（端末には残る） */ var vb=$('verBanner'); if (vb) vb.remove(); if (S.failed.length) showFailed(); toast('保存できなかった記録が端末に残っているので、先に「再送する」を押してください（切り替えると位置が戻るため）'); return; }   // v3.84：保存できなかった判定があるうちは切り替えない（端末に残った控えも含む）
     if (S.page==='quiz'){ toast('学習の途中では切り替えません。次にホームへ戻ったときに押してください'); return; }
     if (S.pending || S.apiIn>0 || S.sfBusy){ toast('保存・再送の通信中です。終わってから押してください'); return; }   // v3.84：再送の途中で切り替えると、送れた控えが端末に残り、あとで取り消した判定が復活しうる   // v3.84：保存できなかった判定があるうちは切り替えない（切り替えるとサーバーの古い位置から始まり、解き直しになっていた）
     if (S.pending){ toast('保存中です。少し待ってから押してください'); setTimeout(function(){ if (!S.pending && $('verBanner')) verGo(); },1500); return; }
