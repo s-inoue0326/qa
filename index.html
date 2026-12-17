@@ -2398,7 +2398,8 @@ body.ls-on{padding-bottom:45vh}
     var t0=Date.now(), ok=confirm('この問題は、アプリを開き直す（更新する）前に判定した問題です。\n判定を取り消して、もう一度解きますか？\n\n「キャンセル」なら何も変わりません（今の問題のまま）。'), d=Date.now()-t0;
     try{ if (window.TM && TM.act && TM.phase && !TM.paused){ TM.end+=d; if (TM.setStart) TM.setStart+=d; }   // 確認を開いていた間はタイマーを進めない
       if (!ok && window.TM && TM.qStart) TM.touchAt=Math.min(TM.touchAt||0, TM.qStart); }catch(e){}   // キャンセルなら「戻る」を押したことを操作に数えない（時間切れで勝手に×にしない）
-    if (!ok) return false;
+    if (!ok){ S.clickBtn=null; return false; }
+    if (S.clickBtn) S.clickAt=Date.now();   // 確認を閉じた時刻で付け直す（確認に時間がかかっても、読み込み中の連打防止が効くように）
     S.srvBackOk=true; return true; }
   $('backBtn').onclick=function(){ if (S.pos<=0 && zrBackOut()) return; if(S.pos<=0) return; if (!S.local && !srvAsk(S.answered[S.pos-1])) return; var c=cur(); if(c && !c.missing && S.view!=='busy' && $('memo').value!==c._memo0) send({type:'memo',card:c,memo:$('memo').value});
     if (zrBackIn()) return;
