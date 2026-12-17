@@ -1387,7 +1387,7 @@ body.ls-on{padding-bottom:45vh}
   //   iPad と Android で同じになるよう、サーバー（気づき.gs の kzGet/kzSet）に預ける。端末にも控え（qa_kizuki・qa_kizukiAt＝書いた時刻、qa_kizukiDirty＝まだ預けていない）
   var KZ_LAST=0;
   function kzLocal(){ try{ return {t:localStorage.getItem('qa_kizuki')||'', at:Number(localStorage.getItem('qa_kizukiAt'))||0, dirty:localStorage.getItem('qa_kizukiDirty')==='1'}; }catch(e){ return {t:'',at:0,dirty:false}; } }
-  function kzPut(t, at, dirty){ try{ if (t) localStorage.setItem('qa_kizuki', t); else localStorage.removeItem('qa_kizuki'); localStorage.setItem('qa_kizukiAt', String(at)); if (dirty) localStorage.setItem('qa_kizukiDirty','1'); else localStorage.removeItem('qa_kizukiDirty'); }catch(e){} }
+  function kzPut(t, at, dirty){ try{ if (t) localStorage.setItem('qa_kizuki', t); else localStorage.removeItem('qa_kizuki'); localStorage.setItem('qa_kizukiAt', String(at)); if (dirty) localStorage.setItem('qa_kizukiDirty','1'); else localStorage.removeItem('qa_kizukiDirty'); return true; }catch(e){ return false; } }
   function kzPush(){ var L=kzLocal(); return api('kzSet', L.t, L.at).then(function(r){ if (kzLocal().at===L.at) kzPut(L.t, L.at, false); return r; }); }
   function kzSync(){   // ホームを開いたときに、ほかの端末で書いた分を読む（30秒に1回まで）
     if (Date.now()-KZ_LAST<30000) return; KZ_LAST=Date.now();
@@ -1397,7 +1397,7 @@ body.ls-on{padding-bottom:45vh}
   function homeKz(edit){ var el=$('kzCard'); if (!el) return; var t=''; try{ t=localStorage.getItem('qa_kizuki')||''; }catch(e){}
     if (edit){ el.innerHTML='<div class="kzh">💡 学習の気づき</div><textarea id="kzIn" maxlength="2000" placeholder="例：法規は「ただし書き」を先に読む／構造は単位をそろえてから計算">'+esc(t)+'</textarea><div class="kzb"><button class="small ghost" id="kzNo" data-nobusy>やめる</button><button class="small" id="kzOk" data-nobusy>保存</button></div>';
       var i=$('kzIn'); i.focus(); $('kzNo').onclick=function(){ homeKz(); };
-      $('kzOk').onclick=function(){ var v=i.value.replace(/\s+$/,'').slice(0,2000); kzPut(v, Date.now(), true); homeKz();
+      $('kzOk').onclick=function(){ var v=i.value.replace(/\s+$/,'').slice(0,2000); if (!kzPut(v, Date.now(), true)){ toast('この端末に保存できませんでした（空き容量が足りない可能性）。文はそのまま残しています'); return; } homeKz();
         kzPush().then(function(){ toast('気づきを保存しました（ほかの端末にも出ます）'); }).catch(function(){ toast('この端末に保存しました。ほかの端末へは、次に開いたときに送ります'); }); }; return; }
     el.innerHTML='<div class="kzh">💡 学習の気づき<button class="small ghost" id="kzEd" data-nobusy>'+(t?'✏ 直す':'✏ 書く')+'</button></div>'+(t?'<div class="kzt">'+esc(t)+'</div>':'<div class="muted" style="font-size:13px;margin-top:4px">気づいたことを書いておくと、開くたびにここに出ます</div>');
     $('kzEd').onclick=function(){ homeKz(true); }; }
@@ -4383,7 +4383,7 @@ body.ls-on{padding-bottom:45vh}
     var k=S.pos%8, room=Math.floor(S.pos/8)+1; box.classList.remove('hidden');
     var cap=function(){ var P=window.PALACE; $('palCap').innerHTML=P?'<i style="background:'+P.COLS[k]+'"></i>部屋'+room+'・'+(k+1)+' '+esc(P.NAMES[k])+'（'+P.CNAME[k]+'の敷物）に Q'+(S.pos+1)+' を置く':'🏛 記憶の宮殿を読み込み中…'; };
     cap(); palLoad().then(function(){ cap(); PALACE.redraw(); PALACE.go(k,S.pos+1); }).catch(function(){ PAL.fail=true; box.classList.add('hidden'); toast('この端末では記憶の宮殿（3D）を表示できません'); }); }
-  var APP_VER='3.84';
+  var APP_VER='3.85';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
@@ -4865,7 +4865,7 @@ body.ls-on{padding-bottom:45vh}
     if (was && history.state && history.state.gmSheet){ GMT.skip=1; try{ history.back(); }catch(e){ GMT.skip=0; } } }
   // v3.66：外側（暗い所）をタップ・ブラウザの戻る・Esc でも閉じる
   $('gmSheet').addEventListener('click', function(e){ if (e.target===this) gmClose(); });
-  window.addEventListener('popstate', function(){ if (GMT.skip){ GMT.skip=0; return; } var s=$('gmSheet'); if (s && !s.classList.contains('hidden')) gmClose(); });
+  window.addEventListener('popstate', function(){ if (GMT.skip){ GMT.skip=0; return; } if (window.__gmWinPop && $('gmWin')){ window.__gmWinPop(); return; } var s=$('gmSheet'); if (s && !s.classList.contains('hidden')) gmClose(); });
   document.addEventListener('keydown', function(e){ if (e.key==='Escape'){ var s=$('gmSheet'); if (s && !s.classList.contains('hidden')) gmClose(); } });
   var GMT={iv:null};
   function gmPick(after){ var g=gmGet();
@@ -4911,7 +4911,10 @@ body.ls-on{padding-bottom:45vh}
     d.innerHTML=h; document.body.appendChild(d);
     if (!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)){ var cs=['#ffd166','#ef476f','#06d6a0','#118ab2','#fff']; for (var i=0;i<36;i++){ var c=document.createElement('i'); c.className='conf'; c.style.left=(Math.random()*100)+'%'; c.style.background=cs[i%5]; c.style.animationDuration=(2.2+Math.random()*2.2)+'s'; c.style.animationDelay=(Math.random()*1.2)+'s'; d.appendChild(c); } }
     gmSnd('win'); setTimeout(function(){ if (d.isConnected) gmSnd('lv'); }, 800);
-    $('gmWinGo').onclick=$('gmWinX').onclick=function(){ d.remove(); gmFloorClear(name, beaten); }; }
+    var done=false, fin=function(){ if (done) return; done=true; d.remove(); window.__gmWinPop=null; gmFloorClear(name, beaten); };
+    try{ history.pushState({gmWin:1}, ''); }catch(e){}   // v3.85（Astra3）：ブラウザの「戻る」でアプリから出ず、勝利画面を閉じて先へ進む
+    window.__gmWinPop=fin;
+    $('gmWinGo').onclick=$('gmWinX').onclick=function(){ if (history.state && history.state.gmWin){ window.__gmWinPop=null; GMT.skip=1; try{ history.back(); }catch(e){ GMT.skip=0; } setTimeout(fin,80); } else fin(); }; }
   window.gmWin=gmWin;
   function gmFloorClear(name, beaten){ var g=gmGet(), rv=Object.keys(g.revive).length;
     gmSheet('<div style="text-align:center"><div class="big" style="font-size:clamp(20px,6vw,30px)">🏁 フロア制覇！</div>'+(beaten?'<img class="gmevo" src="'+gmMonSrc(beaten.mon,'smile_joy')+'" alt="">':'')+'<div class="muted" style="margin:6px 0 10px">フロア制覇 '+g.bosses+'回目・今日 '+(g.todayPts||0)+'pt</div></div>'+
