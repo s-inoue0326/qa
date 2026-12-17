@@ -1469,7 +1469,6 @@ body.ls-on{padding-bottom:45vh}
   // ---------- 出題 ----------
   function begin(sess, from, cards){ S.dueN=0; S.laterJ=null;   // v3.41
     S.sess=sess; S.local=null; S.n=sess.n; S.cards={}; S.answered={}; S.baseRes=Object.assign({'○':0,'△':0,'×':0,'×★':0}, sess.res||{});
-    S.srvBackOk=false;
     Object.keys(sess.judged||{}).forEach(function(k){ S.answered[k]={judge:sess.judged[k],pending:false,srv:true}; });   // 再開前の判定（数は baseRes に入っている）
     cards.forEach(function(c,i){ S.cards[from+i]=c; }); S.loadedEnd=from+cards.length; S.pos=from;
     try{ var va=JSON.parse(localStorage.getItem('qa_verAt')||'null'); localStorage.removeItem('qa_verAt');   // v3.72：版の切り替え前にいた問題と照合（読み込んだ範囲にあればそこから）
@@ -2393,15 +2392,7 @@ body.ls-on{padding-bottom:45vh}
     var c=cur(); if(c && !c.missing && $('memo').value!==c._memo0) send({type:'memo',card:c,memo:$('memo').value}); clearDraft();
     var L=laterList(); var k=L.indexOf(S.pos); if (k>=0) L.splice(k,1); L.push(S.pos); laterSave(L); toast('⏭ あとで：この回の最後にもう一度出します'); S.pos++; render(); };
   $('skipBtn').onclick=function(){ var c=cur(); if(c && !c.missing && $('memo').value!==c._memo0) send({type:'memo',card:c,memo:$('memo').value}); clearDraft(); S.pos++; render(); };
-  function srvAsk(a){   // v3.84：開き直し・版の切り替えより前の判定を「戻る」で取り消すときは、最初の1回だけ確認（本人の選択 12-17）。キャンセルなら何も変えない
-    if (!a || !a.srv || S.srvBackOk) return true;
-    var t0=Date.now(), ok=confirm('この問題は、アプリを開き直す（更新する）前に判定した問題です。\n判定を取り消して、もう一度解きますか？\n\n「キャンセル」なら何も変わりません（今の問題のまま）。'), d=Date.now()-t0;
-    try{ if (window.TM && TM.act && TM.phase && !TM.paused){ TM.end+=d; if (TM.setStart) TM.setStart+=d; }   // 確認を開いていた間はタイマーを進めない
-      if (!ok && window.TM && TM.qStart) TM.touchAt=Math.min(TM.touchAt||0, TM.qStart); }catch(e){}   // キャンセルなら「戻る」を押したことを操作に数えない（時間切れで勝手に×にしない）
-    if (!ok){ S.clickBtn=null; return false; }
-    if (S.clickBtn) S.clickAt=Date.now();   // 確認を閉じた時刻で付け直す（確認に時間がかかっても、読み込み中の連打防止が効くように）
-    S.srvBackOk=true; return true; }
-  $('backBtn').onclick=function(){ if (S.pos<=0 && zrBackOut()) return; if(S.pos<=0) return; if (!S.local && !srvAsk(S.answered[S.pos-1])) return; var c=cur(); if(c && !c.missing && S.view!=='busy' && $('memo').value!==c._memo0) send({type:'memo',card:c,memo:$('memo').value});
+  $('backBtn').onclick=function(){ if (S.pos<=0 && zrBackOut()) return; if(S.pos<=0) return; var c=cur(); if(c && !c.missing && S.view!=='busy' && $('memo').value!==c._memo0) send({type:'memo',card:c,memo:$('memo').value});
     if (zrBackIn()) return;
     S.pos--; S.autoRedo=S.answered[S.pos]?S.pos:null; render(); };   // v2.18：戻ったら確認なしで判定を取り消し、もう一度判定する
   function redo(){
@@ -2961,7 +2952,6 @@ body.ls-on{padding-bottom:45vh}
     toast('🔁 戻って '+bs.map(zrLet).join('・')+' をもう一度（前回 '+zrMs(prevMs)+'・もっと速く）'); return true; }
   function zrBackOut(){   // v2.96：ずらし復習の最初の問題で「戻る」→ 復習をやめて、復習の直前に解いたメインの問題へ（判定やり直し）。もう一度判定するとまた同じ復習に入る
     var z=S.local && S.local.zr; if (!z || S.pos!==0) return false;
-    if (!z.local){ var tp=z.fin?Math.max(0,Math.min(z.pos,z.n-1)):z.pos-1; if (tp>=0 && !srvAsk(z.answered[tp])) return true; }   // v3.84：更新前の判定なら先に確認（キャンセルなら何もしない）
     var fin=!!z.fin, b=ZR.last; z.fin=false;
     ZR_IN=true; try{ zrRestore(true); } finally{ ZR_IN=false; }
     if (fin) ZR.fin=false; else { ZR.last=b-1; ZR.t0[b-1]=Date.now(); }
