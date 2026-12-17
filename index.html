@@ -5063,10 +5063,16 @@ body.ls-on{padding-bottom:45vh}
         for (var p=el.parentElement; p && p!==document.body; p=p.parentElement){ if (p.hasAttribute('data-rqfx')) return; }
         el.setAttribute('data-rqfx','1'); fx.push({el:el, r:r, neg:neg}); });
       var hide=function(n){ if (!n || n.nodeType!==1) return; if (n.getAttribute('data-rqfx')) n.style.visibility='hidden';
+        // v3.84：3Dのキャラ（WebGL）は写真に写らない（白く抜ける）ので、写真では同じキャラの絵を出す。ぼかし・動きの効果は Safari で四角く化けるので写真では外す
+        var cl=n.classList; if (cl && cl.contains('gm3hide')){ cl.remove('gm3hide'); n.style.setProperty('display','block','important'); }
+        if (n.id==='gmHeroI') n.style.setProperty('display','block','important');   // 主人公の3Dの裏に隠れている絵
+        if (n.style){ n.style.filter='none'; n.style.animation='none'; }
         if ((n.tagName==='TEXTAREA'||n.tagName==='INPUT') && !n.value) n.removeAttribute('placeholder'); };   // 薄い例文が濃く写って本人の文字に見えないように
       // v3.84：見えていない部分（隠れた画面・閉じた枠など矩形のない要素）は写さない。iPad で時間切れになり写真が出なかった（WebKit で全体を写すと約10秒→約3秒）
       var flt=function(n){ if (n.nodeType!==1) return true; if (n.id==='reqSheet'||n.id==='reqBan'||n.id==='reqDraw') return false;
         if (n instanceof SVGElement) return true;   // defs・clipPath・グラデーションの定義は矩形がなくても要る
+        if (n.classList.contains('gm3pet')) return false;   // 3D（WebGL）は写真に写らないので、代わりに裏の絵を写す（下の2行と hide）
+        if (n.id==='gmHeroI' || n.classList.contains('gm3hide')) return true;
         return n.getClientRects().length>0 || getComputedStyle(n).display==='contents'; };
       var done=function(){ fx.forEach(function(f){ f.el.removeAttribute('data-rqfx'); }); };
       return loadLib().then(function(M){
@@ -5099,7 +5105,7 @@ body.ls-on{padding-bottom:45vh}
       tmHold(true);   // タイマーはすぐ止める（判定待ちの自動×を防ぐ）。写真は止めた色で写る
       if (noShot===true) shotsUI(); else shoot();
       $('reqCtx').textContent='📌 '+[o.id, o.subj, o.ch?o.ch+'章':'', scrTxt(o), 'v'+APP_VER].filter(Boolean).join('　')+'（自動で添えます）';
-      $('reqIn').value=''; $('reqSheet').classList.remove('hidden');
+      $('reqIn').value=''; $('reqSheet').classList.remove('hidden'); $('reqSheet').scrollTop=0;   // 写真と📸はいつも一番上に見える
       if (dev()!=='iPad') setTimeout(function(){ try{ $('reqIn').focus({preventScroll:true}); }catch(e){} },80);
       listUI(); flush().then(reload); };
     var close=function(){ dEnd(false); R.open=false; R.cap++; $('reqSheet').classList.add('hidden'); try{ $('reqIn').blur(); }catch(e){} tmHold(false); };
@@ -5200,7 +5206,7 @@ body.ls-on{padding-bottom:45vh}
     var tick=function(){ clearTimeout(R.poll); var l=getList(), act=l.some(function(t){ return t.st==='未'||t.st==='受付'; })||q().length;
       R.poll=setTimeout(function(){ if (document.visibilityState==='visible' && S.page!=='setup'){ flush().then(function(){ return reload(true); }).then(tick, tick); } else tick(); }, act?120000:900000); };
     document.addEventListener('visibilitychange',function(){ if (document.visibilityState==='visible' && S.page!=='setup' && (getList().some(function(t){ return t.st!=='済'; })||q().length)) flush().then(function(){ return reload(true); }); });
-    $('reqBtn').onclick=function(){ if ($('reqSheet').classList.contains('hidden')) open(unread()>0 ? true : undefined); else close(); };   // 新しい返事を見に来たときは写さない（「📸 今の画面を写す」で写せる）
+    $('reqBtn').onclick=function(){ if ($('reqSheet').classList.contains('hidden')) open(); else close(); };   // v3.84：🛠はいつも今の画面を写す（返事があるときに写さなかったため、本人が📸を探せず写真なしで送っていた。要らなければ写真の×）。上の知らせから開いたときだけ写さない
     $('reqBan').onclick=function(){ $('reqBan').classList.add('hidden'); if ($('reqSheet').classList.contains('hidden')) open(true); setTimeout(function(){ var t=$('reqList').querySelector('.rqTopic.new')||$('reqList').querySelector('.rqTopic'); if (t) t.scrollIntoView({block:'start'}); },300); };
     $('reqX').onclick=close; $('reqGo').onclick=put; $('reqShowDone').onchange=listUI; $('reqRe').onclick=function(){ flush().then(function(){ return reload(); }); };
     $('reqFile').onchange=function(){ var fs=[].slice.call(this.files||[]).slice(0,3); this.value='';
