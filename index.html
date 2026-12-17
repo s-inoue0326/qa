@@ -3,15 +3,6 @@
 <head>
 <base target="_top">
 <meta charset="utf-8">
-<script>/* 🛠（構造計算の画像を押すとホームに戻る）：古い裏方（sw.js v3.91 まで）は、画像のページへの移動にもアプリ（ホーム）を返していた。
-   そのためアプリが「…/paper/P-…webp」などのアドレスのまま動き、紙面が白い・原文が 404・画像を押すとまたホーム、になっていた。
-   画面の正しい場所（アプリのフォルダ）でなければ、最初にそこへ移り直す（位置の印 #resume などはそのまま持っていく） */
-(function(){ try{ if (window.google && google.script) return;
-  var p=location.pathname, m=/^(.*?\/)(?:paper|genbun|game|bg|fig3d|palace|lib)\/[^?#]*$/.exec(p) || (/\.(webp|png|jpe?g|gif|svg|json|js|glb|txt|webmanifest)$/i.test(p) ? /^(.*\/)[^\/]*$/.exec(p) : null);
-  if (!m || m[1]===p) return;
-  try{ var L=JSON.parse(localStorage.getItem('qa_errLog')||'[]'); L.unshift({t:new Date().toLocaleString(), w:'開いた場所', m:'画像などのアドレス（'+p.slice(-60)+'）で開いていたので、アプリの場所へ戻した', s:'', v:''}); localStorage.setItem('qa_errLog', JSON.stringify(L.slice(0,20))); }catch(x){}
-  location.replace(m[1]+location.search+location.hash); }catch(e){} })();
-</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>QA</title>
 <meta name="theme-color" content="#12151b">
@@ -4504,7 +4495,7 @@ body.ls-on{padding-bottom:45vh}
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
     try{ var mf=document.createElement('link'); mf.rel='manifest'; mf.href='manifest.webmanifest'; document.head.appendChild(mf); }catch(e){}
-    navigator.serviceWorker.register('sw.js').then(function(r){ try{ r.update(); }catch(e){} }).catch(function(){});   // 古い裏方が残らないよう、開くたびに新しい sw.js を確かめる
+    navigator.serviceWorker.register('sw.js').then(function(r){ return r.update(); }).catch(function(){});   // 古い裏方が残らないよう、開くたびに新しい sw.js を確かめる
     navigator.serviceWorker.addEventListener('message',function(e){ if (e.data && e.data.type==='updated') verShow(''); });
   }
   // v2.52：解いている最中でも新しい版に切り替える（問題の位置はそのまま）。3分ごと・画面に戻ったときに GitHub の版番号を見る
