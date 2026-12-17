@@ -2292,7 +2292,10 @@ body.ls-on{padding-bottom:45vh}
   function pairOn(){ try{ return localStorage.getItem('qa_pair')!=='0'; }catch(e){ return true; } }   // v2.80：本人の訂正で「あわせて覚える」は標準で出す
   // v2.86：新しい問題（ずらし復習に入る・戻るときも）は一番上から。iPad は指を離した直後の慣性スクロール中だと scrollTo が効かないので、少しあとにもう一度（その間に触ったらやめる）
   var TOUCH_AT=0; document.addEventListener('touchstart',function(){ TOUCH_AT=Date.now(); },{passive:true,capture:true});
-  function toTop(){ var t0=Date.now(), go=function(){ if (TOUCH_AT>t0) return; window.scrollTo(0,0); try{ document.scrollingElement.scrollTop=0; $('pinQA').scrollTop=0; }catch(e){} };
+  // v3.74：ずらしの表が出ているときは、表を上に隠して（消さない）タイマーの帯から下を最初に見せる（本人 2026-12-17：問題文が最初から全部見えるように）
+  function topY(){ try{ var g=$('zrGrid'); if (!g || g.classList.contains('hidden') || $('quiz').classList.contains('hidden') || !g.offsetHeight) return 0;
+      var h=document.querySelector('header'), hh=h?h.getBoundingClientRect().height:0; return Math.max(0, Math.round(g.getBoundingClientRect().bottom+window.scrollY-hh)); }catch(e){ return 0; } }
+  function toTop(){ var t0=Date.now(), go=function(){ if (TOUCH_AT>t0) return; var y=topY(); window.scrollTo(0,y); try{ document.scrollingElement.scrollTop=y; $('pinQA').scrollTop=0; }catch(e){} };
     go(); [80,250,600].forEach(function(ms){ setTimeout(go,ms); }); }
   function swipeOn(){ try{ return localStorage.getItem('qa_swipe')!=='0'; }catch(e){ return true; } }
   (function(){
@@ -4267,7 +4270,7 @@ body.ls-on{padding-bottom:45vh}
     var k=S.pos%8, room=Math.floor(S.pos/8)+1; box.classList.remove('hidden');
     var cap=function(){ var P=window.PALACE; $('palCap').innerHTML=P?'<i style="background:'+P.COLS[k]+'"></i>部屋'+room+'・'+(k+1)+' '+esc(P.NAMES[k])+'（'+P.CNAME[k]+'の敷物）に Q'+(S.pos+1)+' を置く':'🏛 記憶の宮殿を読み込み中…'; };
     cap(); palLoad().then(function(){ cap(); PALACE.redraw(); PALACE.go(k,S.pos+1); }).catch(function(){ PAL.fail=true; box.classList.add('hidden'); toast('この端末では記憶の宮殿（3D）を表示できません'); }); }
-  var APP_VER='3.75';
+  var APP_VER='3.76';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
