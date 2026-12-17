@@ -5169,11 +5169,11 @@ body.ls-on{padding-bottom:45vh}
         var r=el.getBoundingClientRect(); if (r.width<2||r.height<2||r.bottom<=0||r.top>=H||r.right<=0||r.left>=W) return;
         for (var p=el.parentElement; p && p!==document.body; p=p.parentElement){ if (p.hasAttribute('data-rqfx')) return; }
         el.setAttribute('data-rqfx','1'); fx.push({el:el, r:r, neg:neg}); });
-      var sz3={}; [].forEach.call(document.querySelectorAll('.gm3pet:not(.gm3mon)'),function(el){ var r=el.getBoundingClientRect(); if (!r.width) return; for (var x=el.nextElementSibling; x; x=x.nextElementSibling){ if (x.id==='gmHeroI'||x.id==='gmPetI'){ sz3[x.id]={w:Math.round(r.width), h:Math.round(r.height)}; break; } } });
+      var sz3={}; [].forEach.call(document.querySelectorAll('.gm3pet:not(.gm3mon):not(.gm3ld)'),function(el){ var r=el.getBoundingClientRect(), cs=getComputedStyle(el); if (!r.width) return; for (var x=el.nextElementSibling; x; x=x.nextElementSibling){ if (x.id==='gmHeroI'||x.id==='gmPetI'){ sz3[x.id]={w:Math.round(r.width), h:Math.round(r.height), ml:cs.marginLeft, mr:cs.marginRight, mt:cs.marginTop, mb:cs.marginBottom}; break; } } });
       var hide=function(n){ if (!n || n.nodeType!==1) return; if (n.getAttribute('data-rqfx')) n.style.visibility='hidden';
         // v3.84：3Dのキャラ（WebGL）は写真に写らない（白く抜ける）ので、写真では同じキャラの絵を出す。ぼかし・動きの効果は Safari で四角く化けるので写真では外す
         var cl=n.classList; if (cl && cl.contains('gm3hide')){ cl.remove('gm3hide'); n.style.setProperty('display','block','important'); }
-        if (n.id==='gmHeroI' || n.id==='gmPetI'){ n.style.setProperty('display','block','important'); var z=sz3[n.id]; if (z){ n.style.setProperty('width',z.w+'px','important'); n.style.setProperty('height',z.h+'px','important'); n.style.setProperty('object-fit','contain','important'); } }   // 主人公・仲間の3Dの裏に隠れている絵（3Dの枠と同じ大きさで並びをずらさない）
+        if (n.id==='gmHeroI' || n.id==='gmPetI'){ n.style.setProperty('display','block','important'); var z=sz3[n.id]; if (z){ n.style.setProperty('width',z.w+'px','important'); n.style.setProperty('height',z.h+'px','important'); n.style.setProperty('object-fit','contain','important'); ['ml:margin-left','mr:margin-right','mt:margin-top','mb:margin-bottom'].forEach(function(k){ k=k.split(':'); n.style.setProperty(k[1], z[k[0]], 'important'); }); } }   // 主人公・仲間の3Dの裏に隠れている絵（3Dの枠と同じ大きさで並びをずらさない）
         if (cl && cl.contains('bossmon')) n.style.setProperty('transform','none','important');
         if (n.style){ n.style.filter='none'; n.style.animation='none'; }
         if ((n.tagName==='TEXTAREA'||n.tagName==='INPUT') && !n.value) n.removeAttribute('placeholder'); };   // 薄い例文が濃く写って本人の文字に見えないように
