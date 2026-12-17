@@ -1400,7 +1400,7 @@ body.ls-on{padding-bottom:45vh}
   //   iPad と Android で同じになるよう、サーバー（気づき.gs の kzGet/kzSet）に預ける。端末にも控え（qa_kizuki・qa_kizukiAt＝書いた時刻、qa_kizukiDirty＝まだ預けていない）
   var KZ_LAST=0;
   function kzLocal(){ try{ return {t:localStorage.getItem('qa_kizuki')||'', at:Number(localStorage.getItem('qa_kizukiAt'))||0, dirty:localStorage.getItem('qa_kizukiDirty')==='1'}; }catch(e){ return {t:'',at:0,dirty:false}; } }
-  function kzPut(t, at, dirty){ try{ if (t) localStorage.setItem('qa_kizuki', t); else localStorage.removeItem('qa_kizuki'); localStorage.setItem('qa_kizukiAt', String(at)); if (dirty) localStorage.setItem('qa_kizukiDirty','1'); else localStorage.removeItem('qa_kizukiDirty'); }catch(e){} }
+  function kzPut(t, at, dirty){ try{ if (t) localStorage.setItem('qa_kizuki', t); else localStorage.removeItem('qa_kizuki'); localStorage.setItem('qa_kizukiAt', String(at)); if (dirty) localStorage.setItem('qa_kizukiDirty','1'); else localStorage.removeItem('qa_kizukiDirty'); return true; }catch(e){ return false; } }
   function kzPush(){ var L=kzLocal(); return api('kzSet', L.t, L.at).then(function(r){ if (kzLocal().at===L.at) kzPut(L.t, L.at, false); return r; }); }
   function kzSync(){   // ホームを開いたときに、ほかの端末で書いた分を読む（30秒に1回まで）
     if (Date.now()-KZ_LAST<30000) return; KZ_LAST=Date.now();
@@ -1410,7 +1410,7 @@ body.ls-on{padding-bottom:45vh}
   function homeKz(edit){ var el=$('kzCard'); if (!el) return; var t=''; try{ t=localStorage.getItem('qa_kizuki')||''; }catch(e){}
     if (edit){ el.innerHTML='<div class="kzh">💡 学習の気づき</div><textarea id="kzIn" maxlength="2000" placeholder="例：法規は「ただし書き」を先に読む／構造は単位をそろえてから計算">'+esc(t)+'</textarea><div class="kzb"><button class="small ghost" id="kzNo" data-nobusy>やめる</button><button class="small" id="kzOk" data-nobusy>保存</button></div>';
       var i=$('kzIn'); i.focus(); $('kzNo').onclick=function(){ homeKz(); };
-      $('kzOk').onclick=function(){ var v=i.value.replace(/\s+$/,'').slice(0,2000); kzPut(v, Date.now(), true); homeKz();
+      $('kzOk').onclick=function(){ var v=i.value.replace(/\s+$/,'').slice(0,2000); if (!kzPut(v, Date.now(), true)){ toast('この端末に保存できませんでした（空き容量が足りない可能性）。文はそのまま残しています'); return; } homeKz();
         kzPush().then(function(){ toast('気づきを保存しました（ほかの端末にも出ます）'); }).catch(function(){ toast('この端末に保存しました。ほかの端末へは、次に開いたときに送ります'); }); }; return; }
     el.innerHTML='<div class="kzh">💡 学習の気づき<button class="small ghost" id="kzEd" data-nobusy>'+(t?'✏ 直す':'✏ 書く')+'</button></div>'+(t?'<div class="kzt">'+esc(t)+'</div>':'<div class="muted" style="font-size:13px;margin-top:4px">気づいたことを書いておくと、開くたびにここに出ます</div>');
     $('kzEd').onclick=function(){ homeKz(true); }; }
@@ -4878,7 +4878,7 @@ body.ls-on{padding-bottom:45vh}
     if (was && history.state && history.state.gmSheet){ GMT.skip=1; try{ history.back(); }catch(e){ GMT.skip=0; } } }
   // v3.66：外側（暗い所）をタップ・ブラウザの戻る・Esc でも閉じる
   $('gmSheet').addEventListener('click', function(e){ if (e.target===this) gmClose(); });
-  window.addEventListener('popstate', function(){ if (GMT.skip){ GMT.skip=0; return; } var s=$('gmSheet'); if (s && !s.classList.contains('hidden')) gmClose(); });
+  window.addEventListener('popstate', function(){ if (GMT.skip){ GMT.skip=0; return; } if (window.__gmWinPop && $('gmWin')){ window.__gmWinPop(); return; } var s=$('gmSheet'); if (s && !s.classList.contains('hidden')) gmClose(); });
   document.addEventListener('keydown', function(e){ if (e.key==='Escape'){ var s=$('gmSheet'); if (s && !s.classList.contains('hidden')) gmClose(); } });
   var GMT={iv:null};
   function gmPick(after){ var g=gmGet();
@@ -4924,7 +4924,10 @@ body.ls-on{padding-bottom:45vh}
     d.innerHTML=h; document.body.appendChild(d);
     if (!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)){ var cs=['#ffd166','#ef476f','#06d6a0','#118ab2','#fff']; for (var i=0;i<36;i++){ var c=document.createElement('i'); c.className='conf'; c.style.left=(Math.random()*100)+'%'; c.style.background=cs[i%5]; c.style.animationDuration=(2.2+Math.random()*2.2)+'s'; c.style.animationDelay=(Math.random()*1.2)+'s'; d.appendChild(c); } }
     gmSnd('win'); setTimeout(function(){ if (d.isConnected) gmSnd('lv'); }, 800);
-    $('gmWinGo').onclick=$('gmWinX').onclick=function(){ d.remove(); gmFloorClear(name, beaten); }; }
+    var done=false, fin=function(){ if (done) return; done=true; d.remove(); window.__gmWinPop=null; gmFloorClear(name, beaten); };
+    try{ history.pushState({gmWin:1}, ''); }catch(e){}   // v3.85（Astra3）：ブラウザの「戻る」でアプリから出ず、勝利画面を閉じて先へ進む
+    window.__gmWinPop=fin;
+    $('gmWinGo').onclick=$('gmWinX').onclick=function(){ if (history.state && history.state.gmWin){ window.__gmWinPop=null; GMT.skip=1; try{ history.back(); }catch(e){ GMT.skip=0; } setTimeout(fin,80); } else fin(); }; }
   window.gmWin=gmWin;
   function gmFloorClear(name, beaten){ var g=gmGet(), rv=Object.keys(g.revive).length;
     gmSheet('<div style="text-align:center"><div class="big" style="font-size:clamp(20px,6vw,30px)">🏁 フロア制覇！</div>'+(beaten?'<img class="gmevo" src="'+gmMonSrc(beaten.mon,'smile_joy')+'" alt="">':'')+'<div class="muted" style="margin:6px 0 10px">フロア制覇 '+g.bosses+'回目・今日 '+(g.todayPts||0)+'pt</div></div>'+
@@ -5217,9 +5220,11 @@ body.ls-on{padding-bottom:45vh}
         g.beginPath(); g.moveTo(p[0][0],p[0][1]); for (var k=1;k<p.length;k++) g.lineTo(p[k][0],p[k][1]); g.stroke(); }); };
     var draw=function(i){ var s=R.shots[i]; if (!/^data:image/.test(s||'')) return; var n=++D.seq, im=new Image();
       im.onload=function(){ if (n!==D.seq || !R.open || R.shots[i]!==s) return; D.i=i; D.src=s; D.img=im; D.st=[]; D.cur=null; var c=dc(); c.width=im.width; c.height=im.height;
+        if (window.TM && TM.act && TM.phase && TM.phase!=='brk' && !TM.paused){ try{ tmStop('✏ 書き込みの画面を開いています'); }catch(e){} }   // v3.85（Astra3）：書き込み中に裏の問題の時間が進んで×にならないように
+        Array.prototype.forEach.call(document.body.children, function(e){ if (e.id!=='reqDraw' && !e.inert){ e.inert=true; e.dataset.rdInert='1'; } });   // 裏の画面は押せない（キーボードでも）
         $('reqDraw').classList.remove('hidden'); try{ $('reqIn').blur(); }catch(e){} try{ if (window.__zoomFix && window.visualViewport && visualViewport.scale>1.01) window.__zoomFix(); }catch(e){} dFit(); dPaint(); setTimeout(dFit,450); };   // ピンチ拡大のままだとボタンが画面外に出るので1倍に戻す
       im.onerror=function(){ toast('写真を開けませんでした'); }; im.src=s; };
-    var dEnd=function(save){ D.seq++; $('reqDraw').classList.add('hidden'); D.cur=null;
+    var dEnd=function(save){ D.seq++; $('reqDraw').classList.add('hidden'); D.cur=null; Array.prototype.forEach.call(document.body.children, function(e){ if (e.dataset.rdInert){ e.inert=false; delete e.dataset.rdInert; } });
       if (save && D.st.length){ var j=(R.shots[D.i]===D.src)?D.i:R.shots.indexOf(D.src);   // 同じ写真が2枚あっても書いた方を置き換える   // 書いている間に外された写真には戻さない
         if (j>=0){ dPaint(); R.shots[j]=dc().toDataURL('image/jpeg',0.8); shotsUI(); toast('書き込みを入れました'); } }
       D.img=null; D.st=[]; };
