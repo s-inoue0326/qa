@@ -1132,10 +1132,10 @@ body.ls-on{padding-bottom:45vh}
   // v3.72：まだ選んでいない「メモの食い違い」を問題ごとに端末へ残す（版の切替・中断・判定で消えないように。開いたときにもう一度出す）
   var PKEY='qa_memoPend';
   function pendAll(){ try{ return JSON.parse(localStorage.getItem(PKEY)||'{}')||{}; }catch(e){ return {}; } }
-  function pendSet(c, mine, base){ var k=dRefKey(c); if(!k) return; var a=pendAll(); a[k]={memo:String(mine||''), base:String(base||''), q:String(c.q||'').slice(0,30), at:Date.now()}; try{ localStorage.setItem(PKEY,JSON.stringify(a)); }catch(e){} }
+  function pendSet(c, mine, base, extra){ var k=dRefKey(c); if(!k) return; var a=pendAll(); a[k]={memo:String(mine||''), base:String(base||''), extra:String(extra||''), q:String(c.q||'').slice(0,30), at:Date.now()}; try{ localStorage.setItem(PKEY,JSON.stringify(a)); }catch(e){} }
   function pendDel(c){ var k=dRefKey(c); var a=pendAll(); if (a[k]){ delete a[k]; try{ localStorage.setItem(PKEY,JSON.stringify(a)); }catch(e){} } }
-  function pendCheck(c){ var p=pendAll()[dRefKey(c)]; if (!p) return false; if (p.memo===String(c.memo||'')){ pendDel(c); return false; }
-    setTimeout(function(){ if (cur()===c) memoConflict(c, p.memo, String(c.memo||''), p.base); },0); return true; }
+  function pendCheck(c){ var p=pendAll()[dRefKey(c)]; if (!p) return false; if (p.memo===String(c.memo||'') && (!p.extra || p.extra===String(c.memo||''))){ pendDel(c); return false; }
+    setTimeout(function(){ if (cur()===c) memoConflict(c, p.memo, String(c.memo||''), p.base, p.extra); },0); return true; }
   function clearDraft(){ try{ localStorage.removeItem(DKEY); }catch(e){} }
 
   // ---------- ホーム ----------
@@ -4014,11 +4014,12 @@ body.ls-on{padding-bottom:45vh}
     if (!mine.trim() || mine===base) return server; if (!server.trim() || server===base) return mine;
     var add=mine.indexOf(base)===0?mine.slice(base.length).replace(/^\n+/,''):mine;
     return server.indexOf(add)>=0?server:server+'\n'+add; }
-  function memoConflict(c, mine, server, base0){ var base=String(base0!=null?base0:(c.memo||'')); mine=String(mine==null?'':mine); server=String(server==null?'':server);   // v3.72：比べる元を呼び出し側から渡す
+  function memoConflict(c, mine, server, base0, extra0){ var base=String(base0!=null?base0:(c.memo||'')); mine=String(mine==null?'':mine); server=String(server==null?'':server);   // v3.72：比べる元を呼び出し側から渡す
     // v3.84（Astra3⑩）：知らせを出す時点で「この端末の内容」を決める。欄に未保存の別の文（D）があればそれ、送れなかった文（B）が違えば B も控えて両方残すに入れる
-    var fv=cur()===c?$('memo').value:null, me0=mine, extra='';
-    if (fv!=null && fv.trim() && fv!==mine && fv!==server && fv!==base && fv!==String(c._memo0==null?'':c._memo0)){ me0=fv; if (mine.trim() && mine!==server) extra=mine; }
-    pendSet(c, extra?me0+'\n\n――保存できなかった文――\n'+extra:me0, base);
+    var fv=cur()===c?$('memo').value:null, me0=mine, extra=String(extra0||'');   // v3.84（⑪）：base と同じ文でも、欄で戻した未保存の文なら「この端末」に入れる。控えは D と B を別々に持つ（重ねない）
+    if (fv!=null && fv.trim() && fv!==mine && fv!==server && fv!==String(c._memo0==null?'':c._memo0)){ me0=fv; if (!extra && mine.trim() && mine!==server) extra=mine; }
+    if (extra===me0 || extra===server) extra='';
+    pendSet(c, me0, base, extra);
     var cut=function(t){ t=String(t); return esc(t.slice(0,80))+(t.length>80?'…':''); };
     var b=$('banner'); b.classList.remove('info');
     b.innerHTML='📲 <b>もう一方の端末で、この問題の学習メモが先に書き換えられていました。</b>上書きはしていません。<div class="muted">もう一方の端末：'+cut(server)+'</div><div class="muted">この端末：'+cut(me0)+'</div>'+(extra?'<div class="muted">保存できなかった文：'+cut(extra)+'（両方残すと、これも残ります）</div>':'')+
