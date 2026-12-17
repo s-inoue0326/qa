@@ -2915,7 +2915,11 @@ body.ls-on{padding-bottom:45vh}
     S.autoRedo=S.answered[S.pos]?S.pos:null; S._topPos=-1; zrSave();
     toast('🔁 ずらし復習の前の問題に戻りました（判定し直すと、また復習に入ります）'); render(); return true; }
   function zrBackIn(){   // v2.74：ずらし復習が終わった直後に「戻る」→ 復習の最後の問題へ（メインの前の問題ではなく）
-    var L=ZR.lastRev; if (!L || (S.local && S.local.zr) || S.sess!==L.mainSess || S.pos!==L.mainPos || S.answered[S.pos]) return false;
+    // v3.74：直前の1回だけでなく、もっと前の復習にも表の順に戻る（本人 2026-12-17「表のとおりに戻れるように」）。ZR.hist＝終えた復習の控え
+    if (S.local && S.local.zr) return false; var H=ZR.hist||[], hi=-1;
+    for (var i=H.length-1;i>=0;i--){ if (H[i].mainSess===S.sess && H[i].mainPos===S.pos){ hi=i; break; } }
+    var L=hi>=0?H[hi]:null; if (!L) return false; H.splice(hi,1);
+    if (L.b!=null){ ZR.last=L.b; ZR.t0[L.b]=Date.now(); }
     var z=L.z; z.local=S.local; z.n=S.n; z.cards=S.cards; z.answered=S.answered; z.loadedEnd=S.loadedEnd; z.pos=S.pos; z.baseRes=S.baseRes; z.chInfo=S.chInfo;
     z.combo=S.combo; z.setN=S.setN; z.sinceLuck=S.sinceLuck; z.tmAct=window.TM?TM.act:false;
     z.bs.forEach(function(b){ if (ZR.pass[b]>1) ZR.pass[b]--; });
@@ -2931,7 +2935,8 @@ body.ls-on{padding-bottom:45vh}
     var keep=(!skip && !z.fin)?{z:z, local:S.local, sess:S.sess, n:S.n, cards:S.cards, answered:S.answered, loadedEnd:S.loadedEnd, tag:$('practiceTag').textContent}:null;   // v2.74：直後の「戻る」で復習の最後の問題へ戻れるように
     S.sess=z.sess; S.n=z.n; S.cards=z.cards; S.answered=z.answered; S.loadedEnd=z.loadedEnd; S.pos=z.pos; S.baseRes=z.baseRes; S.chInfo=z.chInfo;
     S.combo=z.combo; S.setN=z.setN; S.sinceLuck=z.sinceLuck; S.local=z.local||null; S._topPos=-1;
-    ZR.lastRev=keep; if (keep){ keep.mainPos=S.pos; keep.mainSess=S.sess; }
+    ZR.lastRev=keep; if (keep){ keep.mainPos=S.pos; keep.mainSess=S.sess; keep.b=ZR.last; ZR.hist=(ZR.hist||[]).concat([keep]).slice(-40); }
+    if (!skip && !(keep&&keep.z.fin) && S.answered[S.pos]) S.autoRedo=S.pos;   // v3.74：戻って入った復習を終えたら、メインの問題も判定し直し（表の順に進む）
     if (window.TM) TM.act=z.tmAct;
     $('practiceTag').textContent=(S.local&&S.local.ls)?'🔊 音声（復習の記録・正答率に入らない）':'練習（予定日が来た問題だけ復習に記録）'; $('practiceTag').classList.toggle('hidden', !S.local && S.sess.mode!=='practice');
     if (ZR.sid===zrSid()) ZR.t0[ZR.last]=Date.now();
@@ -4270,7 +4275,7 @@ body.ls-on{padding-bottom:45vh}
     var k=S.pos%8, room=Math.floor(S.pos/8)+1; box.classList.remove('hidden');
     var cap=function(){ var P=window.PALACE; $('palCap').innerHTML=P?'<i style="background:'+P.COLS[k]+'"></i>部屋'+room+'・'+(k+1)+' '+esc(P.NAMES[k])+'（'+P.CNAME[k]+'の敷物）に Q'+(S.pos+1)+' を置く':'🏛 記憶の宮殿を読み込み中…'; };
     cap(); palLoad().then(function(){ cap(); PALACE.redraw(); PALACE.go(k,S.pos+1); }).catch(function(){ PAL.fail=true; box.classList.add('hidden'); toast('この端末では記憶の宮殿（3D）を表示できません'); }); }
-  var APP_VER='3.76';
+  var APP_VER='3.77';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
