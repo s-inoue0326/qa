@@ -1362,10 +1362,12 @@ body.ls-on{padding-bottom:45vh}
   function todayBar(){ var t=S.today||{mode:{}}, m=t.mode||{};
     var pr=S.prac||{}; $('todayBar').textContent='今日の記録 '+(t.total||0)+'問（'+TMODES.filter(function(k){ return m[k]; }).map(function(k){ return k+(m[k]); }).join('・')+(TMODES.some(function(k){ return m[k]; })?'':'まだ0')+'）'+(pr.total?'　練習 '+pr.total+'問':''); }
   function remainBar(){   // あと○問で章クリア（初回で章を選んだとき）／あと○問（そのほか）
-    if (!S.sess || S.local){ $('remainBar').textContent=''; return; }
-    var left=Math.max(0,S.n-Object.keys(S.answered).length);
-    if (S.chInfo){ var r=Math.max(0,S.chInfo.remain-S.chInfo.done); $('remainBar').innerHTML=r?'あと<b>'+r+'問</b>で'+esc(S.chInfo.name)+'の初回が終わる':'<b>'+esc(S.chInfo.name)+' 初回クリア！</b>'; }
-    else $('remainBar').innerHTML='この回 あと<b>'+left+'問</b>'; }
+    // v3.63：ずらし復習の間も、元の章の残りを出したままにする（本人 2026-12-17：答えるたびに必ず更新。タイマーの帯の更新でも毎回描き直す）
+    var z=S.local&&S.local.zr, ci=z?z.chInfo:S.chInfo, el=$('remainBar'), h='';
+    if (!S.sess || (S.local && !z)) h='';
+    else if (ci){ var r=Math.max(0,ci.remain-ci.done); h=r?'あと<b>'+r+'問</b>で'+esc(ci.name)+'の初回が終わる':'<b>'+esc(ci.name)+' 初回クリア！</b>'; }
+    else if (!z) h='この回 あと<b>'+Math.max(0,S.n-Object.keys(S.answered).length)+'問</b>';
+    if (el && el.innerHTML!==h) el.innerHTML=h; }
   function countToday(c, delta, mo){   // 判定のたびに、今日の数を端末でも足す（シートと同じ数え方）
     if (!S.today) S.today={total:0,mode:{},subj:{}}; var md={first:'新規',review:'復習',final:'総復習'}[mo||S.sess.mode]; if(!md) return;
     var sj=c.subj||'その他'; S.today.total+=delta; S.today.mode[md]=(S.today.mode[md]||0)+delta;
@@ -2403,10 +2405,10 @@ body.ls-on{padding-bottom:45vh}
     var ph=TM.wait&&!TM.phase?'⏳ 次の問題へ…':TM.paused?(TM.why||'⏸ 一時停止'):({read:'🟥 読む',check:'🟦 確認・理解',over:'○△×を選ぶ',brk:'🟩 休憩'}[TM.phase]||'⏱ 見直し中');
     $('tmPh').textContent=ph;
     $('tmT').textContent=TM.phase?mmss(TM.paused||TM.end-Date.now()):'';
-    var c=TM.card||cur(), t=c?tmTier(c):1, left=Math.max(0,S.n-S.pos), q=tmQueue().length;
+    var c=TM.card||cur(), t=c?tmTier(c):1, zz=S.local&&S.local.zr, left=zz?Math.max(0,zz.n-Object.keys(zz.answered||{}).length):Math.max(0,S.n-Object.keys(S.answered).length), q=tmQueue().length;   // v3.63：まだ答えていない問題の数（ずらし復習の間は元の周の数）
     var setLeft=Math.max(0,TM_SET-((TM.paused?TM.pauseAt:Date.now())-TM.setStart));
     $('tmRi').innerHTML='第<b>'+TM.round+'</b>周・この周あと<b>'+left+'</b>問'+(q?'・次の周へ '+q+'問':'')+'・<br>'+tmMin(t)+'の問題・休憩まで '+mmss(setLeft);
-    $('tmPause').textContent=TM.paused?'▶':'⏸';
+    $('tmPause').textContent=TM.paused?'▶':'⏸'; try{ remainBar(); }catch(e){}
     var bh=$('tmBar').offsetHeight; if (bh && bh!==TM.bh){ TM.bh=bh; document.body.style.setProperty('--tmh',(bh+8)+'px'); }
     // v2.83：上の帯の ○△× は標準で出さない（本人：スワイプとタップでどこでも判定できる）。v2.52：待たずに先へ進むボタン（読む→「答えへ」、確認→その場で ○△×）。帯は上に固定なので、いつでも押せる
     var act=(S.view!=='ask'||!TM.phase||TM.phase==='brk')?'':TM.phase==='read'?'read':'judge';
@@ -4160,7 +4162,7 @@ body.ls-on{padding-bottom:45vh}
     var k=S.pos%8, room=Math.floor(S.pos/8)+1; box.classList.remove('hidden');
     var cap=function(){ var P=window.PALACE; $('palCap').innerHTML=P?'<i style="background:'+P.COLS[k]+'"></i>部屋'+room+'・'+(k+1)+' '+esc(P.NAMES[k])+'（'+P.CNAME[k]+'の敷物）に Q'+(S.pos+1)+' を置く':'🏛 記憶の宮殿を読み込み中…'; };
     cap(); palLoad().then(function(){ cap(); PALACE.redraw(); PALACE.go(k,S.pos+1); }).catch(function(){ PAL.fail=true; box.classList.add('hidden'); toast('この端末では記憶の宮殿（3D）を表示できません'); }); }
-  var APP_VER='3.62';
+  var APP_VER='3.63';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
