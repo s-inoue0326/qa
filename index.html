@@ -2665,20 +2665,20 @@ body.ls-on{padding-bottom:45vh}
     TM.len=ph==='read'?t.r*1000:ph==='check'?t.c*1000:ph==='up'?1e12:TM_OVER; TM.end=Date.now()+TM.len; if (ph==='read'||ph==='up') TM.qStart=Date.now();
     tmCls(ph==='up'?'check':ph); tmUI();
     if (window.tmHoldApply) window.tmHoldApply(); }   // 🛠・💡を開いている間に次の問題が出たら、止まった状態で始める（閉じると再開）
-  window.tmReveal=function(){ if (TM.act && TM.phase==='read' && S.view==='ask'){ tmBeep(1,660,0.2); tmPhase('check'); } };
+  window.tmReveal=function(){ if (TM.act && S.view==='ask'){ if (TM.phase==='read'){ tmBeep(1,660,0.2); tmPhase('check'); } else if (TM.phase==='up') tmUI(); } };
   function tmUI(){ if (!TM.act) return;
-    var ph=TM.wait&&!TM.phase?'⏳ 次の問題へ…':TM.paused?(TM.why||'⏸ 一時停止'):({read:'🟥 読む',check:'🟦 確認・理解',over:'○△×を選ぶ',brk:'🟩 休憩',up:'⏱ 測りっぱなし（構造計算）'}[TM.phase]||'⏱ 見直し中');
+    var ph=TM.wait&&!TM.phase?'⏳ 次の問題へ…':TM.paused?(TM.why||'⏸ 一時停止'):({read:'🟥 読む',check:'🟦 確認・理解',over:'○△×を選ぶ',brk:'🟩 休憩',up:'⏱ 測りっぱなし'}[TM.phase]||'⏱ 見直し中');
     $('tmPh').textContent=ph;
     $('tmT').textContent=TM.phase==='up'?mmss((TM.paused?TM.pauseAt:Date.now())-TM.qStart):TM.phase?mmss(TM.paused||TM.end-Date.now()):'';   // 測りっぱなしは経過時間
     var c=TM.card||cur(), t=c?tmTier(c):1, zz=S.local&&S.local.zr, left=zz?Math.max(0,zz.n-Object.keys(zz.answered||{}).length):Math.max(0,S.n-Object.keys(S.answered).length), q=tmQueue().length;   // v3.63：まだ答えていない問題の数（ずらし復習の間は元の周の数）
     var setLeft=Math.max(0,TM_SET-((TM.paused?TM.pauseAt:Date.now())-TM.setStart));
-    $('tmRi').innerHTML='第<b>'+TM.round+'</b>周・この周あと<b>'+left+'</b>問'+(q?'・次の周へ '+q+'問':'')+'・<br>'+tmMin(t)+'の問題・休憩まで '+mmss(setLeft);
+    $('tmRi').innerHTML='第<b>'+TM.round+'</b>周・この周あと<b>'+left+'</b>問'+(q?'・次の周へ '+q+'問':'')+'・<br>'+(TM.phase==='up'?'時間制限なし':tmMin(t)+'の問題')+'・休憩まで '+mmss(setLeft);
     $('tmPause').textContent=TM.paused?'▶':'⏸'; try{ remainBar(); }catch(e){}
     var bh=$('tmBar').offsetHeight; if (bh && bh!==TM.bh){ TM.bh=bh; document.body.style.setProperty('--tmh',(bh+8)+'px'); }
     // v2.83：上の帯の ○△× は標準で出さない（本人：スワイプとタップでどこでも判定できる）。v2.52：待たずに先へ進むボタン（読む→「答えへ」、確認→その場で ○△×）。帯は上に固定なので、いつでも押せる
     var act=(S.view!=='ask'||!TM.phase||TM.phase==='brk')?'':(TM.phase==='read'||(TM.phase==='up'&&!$('revealBtn').classList.contains('hidden')))?'read':'judge';
     if ($('tmAct').getAttribute('data-k')!==act){ $('tmAct').setAttribute('data-k',act);
-      $('tmAct').innerHTML=act==='read'?'<button class="a-go" data-tma="go" data-nobusy>答えへ ▶（読み終わった）</button>':
+      $('tmAct').innerHTML=act==='read'?'<button class="a-go" data-tma="go" data-nobusy>答えへ ▶（'+(TM.phase==='up'?'解き終わった':'読み終わった')+'）</button>':
         (act==='judge' && localStorage.getItem('qa_tmJudgeBtn')==='1')?'<button class="a-ng" data-tma="ng" data-nobusy>× 次へ</button><button class="a-un" data-tma="unsure" data-nobusy>△ 次へ</button><button class="a-ok" data-tma="ok" data-nobusy>○ 次へ</button>':''; } }
   $('tmAct').addEventListener('click',function(e){ var b=e.target.closest('[data-tma]'); if(!b) return; var k=b.getAttribute('data-tma');
     if (k==='go'){ if (!$('revealBtn').classList.contains('hidden')) $('revealBtn').click(); else if (TM.phase!=='up'){ tmBeep(1,660,0.2); tmPhase('check'); } return; }
@@ -2707,10 +2707,10 @@ body.ls-on{padding-bottom:45vh}
   TM.touchAt=0; TM.hidAt=0;
   ['pointerdown','touchstart','keydown'].forEach(function(ev){ document.addEventListener(ev,function(e){ if (window.__reqHold) return; if (e && e.target && e.target.closest && e.target.closest('#verBanner,#reqBtn,#reqBan,#ideaBtn,#reqSheet,#reqDraw,#ideaSheet')) return; TM.touchAt=Date.now(); },{capture:true,passive:true}); });   // v3.84：版の知らせへのタップは問題への操作に数えない
   document.addEventListener('visibilitychange',function(){ if (document.hidden){ TM.hidAt=Date.now(); return; }
-    var away=TM.hidAt?Date.now()-TM.hidAt:0; TM.hidAt=0; if (away>=120000 && TM.act && tmIdleOn()) tmStop('⏸ 画面を離れていたので止めました'); });
+    var away=TM.hidAt?Date.now()-TM.hidAt:0; TM.hidAt=0; if (away>=120000 && TM.act && TM.phase!=='up' && tmIdleOn()) tmStop('⏸ 画面を離れていたので止めました'); });
   setInterval(function(){ if (TM.wait && !TM.phase && (!TM.act || S.page!=='quiz' || ($('done') && !$('done').classList.contains('hidden')) || Date.now()-TM.wait>15000)) tmCls('');
     if (!TM.act || !TM.phase || TM.paused) return; var left=TM.end-Date.now();
-    if (document.hidden && TM.hidAt && Date.now()-TM.hidAt>=120000 && TM.phase!=='brk' && tmIdleOn()){ tmStop('⏸ 画面を離れていたので止めました'); return; }
+    if (document.hidden && TM.hidAt && Date.now()-TM.hidAt>=120000 && TM.phase!=='brk' && TM.phase!=='up' && tmIdleOn()){ tmStop('⏸ 画面を離れていたので止めました'); return; }
     if (TM.phase==='brk'){ $('tmBrkT').textContent=mmss(left); if (left<=0) tmBreakEnd(); return; }
     if (S.page!=='quiz') return;
     if (left<=0){
@@ -2727,7 +2727,7 @@ body.ls-on{padding-bottom:45vh}
     var sym={ok:'○',unsure:'△',ng:'×'}[r]||'△', nt=r==='ok'?0:r==='unsure'?t:Math.min(3,t+1);
     if (r==='ng' && t===3) TM.hard[k]={id:(c.ref&&c.ref.id)||'', q:String(c.q||'').slice(0,60)}; else if (r==='ok') delete TM.hard[k];
     TM.rj[k]={ref:c.ref, j:sym, tier:nt||t, t0:t, pos:(TM.posBase||0)+S.pos}; TM.cards[k]=c; if (nt) TM.tier[k]=nt;
-    var used=TM.qStart&&TM.card===c?mmss(Date.now()-TM.qStart):'';
+    var used=TM.qStart&&TM.card===c?mmss(((TM.phase==='up'&&TM.paused)?TM.pauseAt:Date.now())-TM.qStart):'';   // 測りっぱなしで止めたまま判定しても、止めていた分は入れない
     TM.phase=''; TM.card=null; TM.wait=Date.now(); tmCls('read'); tmUI(); tmSave();   // v3.25：次の問題が出るまで（読み込み・保存で約2秒）も色を消さない（本人「2秒くらい色のない時間がある」）
     return {sym:sym, auto:auto, tag:'⏱第'+TM.round+'周 '+tmMin(t)+' '+sym+(auto?'（未入力）':'')+(used?' '+used:'')}; };
   window.tmLog=function(c,x){ api('loopLog',TM.sid||'',c.ref,x.tag,x.sym).catch(function(e){ toast('理解度を記録できませんでした：'+errMsg(e)); }); };
@@ -3742,7 +3742,7 @@ body.ls-on{padding-bottom:45vh}
         :'<div class="muted" style="margin:4px 0 8px">今日のおすすめはありません（どの章も、次に聞く日がまだ来ていません）。</div>';
       [].forEach.call($('lsRec').querySelectorAll('[data-rec]'),function(b){ b.onclick=function(){ var k=b.getAttribute('data-rec').split('|'); S.lsWant=k[1]; $('lsSubj').value=k[0]; $('lsSubj').onchange(); }; }); })(lsPlanOf()); }
   // ---------- v2.98：設定を別の端末へ引き継ぐ（サーバーに預ける） ----------
-  var CFG_KEYS=['qa_cue','qa_ls','qa_lsDict','qa_lsV','qa_hfrate','qa_tmCfg','qa_tm','qa_tmIdle','qa_tmJudgeBtn','qa_zr','qa_zrUnit','qa_zrUnitH','qa_zrUnitK','qa_zrK','qa_zrStd','qa_zrMiss','qa_zrRev','qa_zrRevH','qa_zrRevO','qa_pin','qa_view','qa_mbig','qa_mkView','qa_swipe','qa_gmOn','qa_gmSnd','qa_gm3d','qa_fun','qa_luck','qa_pair'];
+  var CFG_KEYS=['qa_cue','qa_ls','qa_lsDict','qa_lsV','qa_hfrate','qa_tmCfg','qa_tm','qa_tmIdle','qa_tmKei','qa_tmJudgeBtn','qa_zr','qa_zrUnit','qa_zrUnitH','qa_zrUnitK','qa_zrK','qa_zrStd','qa_zrMiss','qa_zrRev','qa_zrRevH','qa_zrRevO','qa_pin','qa_view','qa_mbig','qa_mkView','qa_swipe','qa_gmOn','qa_gmSnd','qa_gm3d','qa_fun','qa_luck','qa_pair'];
   $('cfgPut').onclick=function(){ var o={}; CFG_KEYS.forEach(function(k){ try{ var v=localStorage.getItem(k); if (v!==null && v.length<3000) o[k]=v; }catch(e){} });
     $('cfgMsg').textContent='預けています…';
     api('cfgSave',o,/iPad|Macintosh/.test(navigator.userAgent)?'iPad':/Android/.test(navigator.userAgent)?'Android':'PC').then(function(r){ $('cfgMsg').textContent='預けました（'+Object.keys(o).length+'項目・'+r.at+'）。引き継ぎたい端末で「② 読み込む」を押してください'; })
