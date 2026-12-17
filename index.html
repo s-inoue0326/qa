@@ -4021,10 +4021,15 @@ body.ls-on{padding-bottom:45vh}
     b.classList.remove('hidden');
     var put=function(t){ if (cur()===c){ $('memo').value=t; grow($('memo')); memoHistPush(); } };
     var done0=function(){ delete c._draftMine; pendDel(c); setTimeout(function(){ if (cur()===c) saveDraft(); },0); };
+    // v3.84（Astra3⑧）：両方残す＝mine・今の欄・サーバー文のどれも落とさない。上書き＝知らせのあとに欄を直していれば、その欄の内容を使う（古い mine で書き換えない）
+    var addTo=function(m, f){ f=String(f||''); if (!f.trim() || f===m) return m; var ps=[m,server,mine,base], add=f;
+      for (var i=0;i<ps.length;i++){ if (ps[i] && f.indexOf(ps[i])===0){ add=f.slice(ps[i].length).replace(/^\n+/,''); break; } }
+      return (!add.trim() || m.indexOf(add)>=0) ? m : m+'\n'+add; };
     $('mcBoth').onclick=function(){ banner(''); done0(); var m=memoMerge(base,mine,server);
-      var f=cur()===c?$('memo').value:mine; if (f!==mine && f!==server) m=(f.indexOf(server)===0)?memoMerge(server,f,m):memoMerge(base,f,server);   // 知らせを見ている間に書き足した分も残す
+      if (m.indexOf(mine)<0 && mine.trim() && mine!==base) m=addTo(m, mine);
+      if (cur()===c) m=addTo(m, $('memo').value);   // 知らせを見ている間に書き足した分も残す
       c.memo=server; c._memo0=m; put(m); send({type:'memo',card:c,memo:m}).then(function(r){ if(r){ toast('両方の内容を残して保存しました'); memoNoteReset(); } }); };
-    $('mcMine').onclick=function(){ banner(''); done0(); c.memo=server; c._memo0=mine; put(mine); send({type:'memo',card:c,memo:mine,base:server}).then(function(r){ if(r){ toast('この端末の内容で保存しました'); memoNoteReset(); } }); };
+    $('mcMine').onclick=function(){ banner(''); done0(); var t=cur()===c?$('memo').value:mine; c.memo=server; c._memo0=t; send({type:'memo',card:c,memo:t,base:server}).then(function(r){ if(r){ toast('この端末の内容で保存しました'); memoNoteReset(); } }); };
     $('mcTheirs').onclick=function(){ banner(''); done0(); c.memo=server; c._memo0=server; put(server); memoNoteReset(); toast('向こうの内容にしました'); }; }
   // 今の問題を、シートから読み直す（メモ・画像）。書きかけがあれば、両方残すかを聞く
   function refreshCur(quiet){ var c=cur(); if(!c||c.missing||!c.ref) return Promise.resolve();
