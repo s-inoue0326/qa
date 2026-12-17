@@ -1115,11 +1115,11 @@ body.ls-on{padding-bottom:45vh}
   // v3.76：保存できたメモと同じ書きかけは下書きから外す（残すと、あとで別の端末が戻した文の上に復活していた）
   // v3.82：書きかけごとの番号（eid）。書き換えるたびに新しい番号。保存の返事は「送ったときの番号」と下書きの番号が同じときだけ下書きを外す（本文が同じでも別の書きかけは消さない）
   function newEid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
-  function draftSaved(c, memo, base, eid){ if (typeof memo!=='string' || !eid) return; try{ var d=JSON.parse(localStorage.getItem(DKEY)||'null'); if (!d || d.id!==dRefKey(c) || d.eid!==eid || d.memo!==memo || (base!=null && d.base!==String(base))) return;   /* v3.80：比べる元も同じときだけ（遅れて届いた返事で、そのあと書いた下書きを消さない） */ delete d.memo; delete d.base; localStorage.setItem(DKEY,JSON.stringify(d)); }catch(e){} }
+  function draftSaved(c, memo, base, eid){ if (typeof memo!=='string' || !eid) return; try{ var d=JSON.parse(localStorage.getItem(DKEY)||'null'); if (!d || d.id!==dRefKey(c) || d.eid!==eid || d.memo!==memo) return;   /* v3.80：比べる元も同じときだけ（遅れて届いた返事で、そのあと書いた下書きを消さない） */ delete d.memo; delete d.base; localStorage.setItem(DKEY,JSON.stringify(d)); }catch(e){} }
   function dRefKey(c){ return c&&c.ref?String(c.ref.id||c.ref.row||''):''; }
   function saveDraft(){ try{ if(!S.sess) return; var c=cur(), d={v:3,sid:S.sess.sid,pos:S.pos,id:dRefKey(c),conf:S.conf,cause:S.cause,basis:$('basis').value};
     if (c && $('memo').value!==String(c._memo0||'')){ d.memo=$('memo').value; d.base=String(c._memo0||''); d.eid=c._eid||(c._eid=newEid()); }
-    else if (c && c._draftMine){ d.memo=c._draftMine.memo; d.base=c._draftMine.base; }   // 競合の知らせが出ている間は、書きかけを消さずに持っておく
+    else if (c && c._draftMine){ d.memo=c._draftMine.memo; d.base=c._draftMine.base; d.eid=c._draftMine.eid||null; }   // 競合の知らせが出ている間は、書きかけを消さずに持っておく
     localStorage.setItem(DKEY, JSON.stringify(d)); }catch(e){} }
   function loadDraft(){ try{ var d=JSON.parse(localStorage.getItem(DKEY)||'null'); var c=cur();
     if (!(d && S.sess && d.sid===S.sess.sid && d.pos===S.pos)) return null;
@@ -1520,7 +1520,8 @@ body.ls-on{padding-bottom:45vh}
     S.conf=''; S.cause=''; setChips('confChips',''); setChips('causeChips','');
     $('basis').value=''; $('memo').value=c.memo||''; c._memo0=c.memo||''; c._eid=null; memoNoteReset();
     var d=loadDraft(); if (d && S.view==='ask'){ S.conf=d.conf||''; S.cause=d.cause||''; setChips('confChips',S.conf); setChips('causeChips',S.cause); $('basis').value=d.basis||'';
-      if (d.memo!==undefined){ if (d.base===String(c._memo0||'')){ $('memo').value=d.memo; c._eid=d.eid||newEid(); } else { c._draftMine={memo:d.memo, base:d.base}; setTimeout(function(){ if (cur()===c) memoConflict(c, d.memo, String(c.memo||''), d.base); },0); } } }
+      if (d.memo!==undefined && d.memo===String(c.memo||'')){ delete d.memo; setTimeout(function(){ if (cur()===c) saveDraft(); },0); }   // v3.83：書きかけがもう保存されている（シートと同じ）なら下書きから外す
+      if (d.memo!==undefined){ if (d.base===String(c._memo0||'')){ $('memo').value=d.memo; c._eid=d.eid||newEid(); if (!d.eid) setTimeout(function(){ if (cur()===c) saveDraft(); },0); } else { c._draftMine={memo:d.memo, base:d.base, eid:d.eid||null}; setTimeout(function(){ if (cur()===c) memoConflict(c, d.memo, String(c.memo||''), d.base); },0); } } }
     if (!c._draftMine && !pendCheck(c)) oldDraftCheck(c);   // v3.72：書き始めた後にメモが変わっていたら、かぶせずに知らせる
     memoHistReset(); growAll();
     $('aText').textContent=c.a; try{ genApply(c); }catch(e){} $('srcTag').textContent=c.src?'出典：'+c.src:''; showStar(c);
@@ -1632,7 +1633,7 @@ body.ls-on{padding-bottom:45vh}
     if (MH.list.length>100){ MH.list.shift(); MH.i--; }
     MH.t=now; memoHistBtns(); }
   function memoHistBtns(){ $('memoUndo').disabled=MH.i<=0; $('memoRedo').disabled=MH.i>=MH.list.length-1; if ($('mkUndo')){ $('mkUndo').disabled=$('memoUndo').disabled; $('mkRedo').disabled=$('memoRedo').disabled; } }
-  function memoHistGo(d){ var j=MH.i+d; if(j<0||j>=MH.list.length) return; MH.i=j; MH.t=0; var m=$('memo'); m.value=MH.list[j]; saveDraft(); grow(m); memoHistBtns(); memoNoteReset(); }
+  function memoHistGo(d){ var j=MH.i+d; if(j<0||j>=MH.list.length) return; MH.i=j; MH.t=0; var m=$('memo'); m.value=MH.list[j]; var c0=cur(); if (c0) c0._eid=newEid(); saveDraft(); grow(m); memoHistBtns(); memoNoteReset(); }
   // ======================================================================
   // v2.64 学習メモの印：文字を選んで🖍マーカー（==…==）・B太字（!!…!!）。2回目は「🔍 印だけ」「🙈 隠す（タップで開く）」
   // 印はメモの文字そのものに入るので、保存・両端末の同期・メモパレを一番上に置くルールはこれまでどおり
@@ -1741,7 +1742,7 @@ body.ls-on{padding-bottom:45vh}
       if (!(r && r.conflict)) zrMemoSync(job.card, job.type==='grade'?job.payload.memo:job.memo);
       if (!(r && (r.conflict || r.memoConflict!=null))){ var sm=job.type==='grade'?job.payload.memo:job.memo, sb=job.type==='grade'?job.payload.base:job.base;
         draftSaved(job.card, sm, sb, job.eid);
-        if (typeof sm==='string' && job.card && job.eid && job.card._eid===job.eid && (cur()!==job.card || $('memo').value===sm)) job.card._memo0=sm; }   // 送ったあと書き換えていなければ、保存できた文を比べる元に   // v3.80：保存できた文を比べる元に（中断→続けるで保存済みの文を書きかけと見なさない）
+        if (typeof sm==='string' && job.card){ job.card._memo0=sm; if (cur()===job.card) saveDraft(); } }   // v3.83：比べる元＝シートに入った文（欄がまだ違えば、それは未保存の書きかけとして次に送る）   // 送ったあと書き換えていなければ、保存できた文を比べる元に   // v3.80：保存できた文を比べる元に（中断→続けるで保存済みの文を書きかけと見なさない）
       status(); return r; })
     .catch(function(e){ S.pending--; S.failed.push({job:job,msg:errMsg(e)}); keepFailed(); status(); showFailed(); }); }
   // 保存できなかった回答は端末にも残す（読み込み直したあと再送できるように）。同じ回答の二重記録はサーバーが防ぐ
@@ -1769,9 +1770,11 @@ body.ls-on{padding-bottom:45vh}
         if (x.type!=='grade' && x.base==null){ ng++; left.push(x); why.push('比べる元が無い古い控えなので自動では送りません（中身を見てコピーしてください）'); return; }
         var call=x.type==='grade'?api('answer',x.sid,x.idx,x.ref,x.payload):api('saveMemo',x.ref,x.memo,x.base);
         return call.then(function(r){
+          if (x.type!=='grade' && r && r.conflict && String(r.server)===String(x.memo)){ draftSaved({ref:x.ref}, x.memo, x.base, x.eid); ok++; return; }   // もう同じ文が入っている
           if (x.type!=='grade' && r && r.conflict){ ng++; left.push(x); why.push('もう一方の端末でメモが書き換わっていたので送っていません'); return; }
-          if (x.type==='grade' && r && r.memoConflict!=null){ ok++; var m={type:'memo',ref:x.ref,memo:x.payload&&x.payload.memo,base:x.payload&&x.payload.base,q:x.q,uid:x.uid,fmt:372}; left.push(m); why.push('判定は保存。メモはもう一方の端末で書き換わっていたので送っていません'); return; }
-          var sm2=x.type==='grade'?(x.payload&&x.payload.memo):x.memo, sb2=x.type==='grade'?(x.payload&&x.payload.base):x.base; if (!(r && r.dup)) draftSaved({ref:x.ref}, sm2, sb2, x.eid);   // v3.80：再送で保存できた書きかけも下書きから外す
+          if (x.type==='grade' && r && r.memoConflict!=null){ ok++; var m={type:'memo',ref:x.ref,memo:x.payload&&x.payload.memo,base:x.payload&&x.payload.base,q:x.q,uid:x.uid,eid:x.eid,fmt:372}; left.push(m); why.push('判定は保存。メモはもう一方の端末で書き換わっていたので送っていません'); return; }
+          var sm2=x.type==='grade'?(x.payload&&x.payload.memo):x.memo, sb2=x.type==='grade'?(x.payload&&x.payload.base):x.base; if (r && r.dup){ if (typeof sm2==='string'){ left.push({type:'memo',ref:x.ref,memo:sm2,base:sb2,q:x.q,uid:x.uid,eid:x.eid,fmt:372}); why.push('判定はすでに記録済み。メモは次の再送で確かめます'); } ok++; return; }
+          draftSaved({ref:x.ref}, sm2, sb2, x.eid);   // v3.80：再送で保存できた書きかけも下書きから外す
           ok++; },function(e){ ng++; left.push(x); why.push(errMsg(e)); }); }); },Promise.resolve())
       .then(function(){ var sent={}; a.forEach(function(x){ if (left.indexOf(x)<0) sent[sfKey(x)]=1; }); var keepNew=left.filter(function(x){ return a.indexOf(x)<0; }); sfWrite(sfRead().filter(function(x){ return !sent[sfKey(x)]; }).concat(keepNew));   // v3.41：送れた分だけ消す（そのあいだに増えた分は残す）
         // v2.33：失敗した理由を出す。送れない分は消さずに残し、中身を見てコピーできるようにする
@@ -4303,7 +4306,7 @@ body.ls-on{padding-bottom:45vh}
     var k=S.pos%8, room=Math.floor(S.pos/8)+1; box.classList.remove('hidden');
     var cap=function(){ var P=window.PALACE; $('palCap').innerHTML=P?'<i style="background:'+P.COLS[k]+'"></i>部屋'+room+'・'+(k+1)+' '+esc(P.NAMES[k])+'（'+P.CNAME[k]+'の敷物）に Q'+(S.pos+1)+' を置く':'🏛 記憶の宮殿を読み込み中…'; };
     cap(); palLoad().then(function(){ cap(); PALACE.redraw(); PALACE.go(k,S.pos+1); }).catch(function(){ PAL.fail=true; box.classList.add('hidden'); toast('この端末では記憶の宮殿（3D）を表示できません'); }); }
-  var APP_VER='3.82';
+  var APP_VER='3.83';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
