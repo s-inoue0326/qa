@@ -356,7 +356,9 @@ details.subj summary .top{display:flex;justify-content:space-between;font-weight
 .hero .ring{flex-shrink:0;width:96px;height:96px}
 .hero h2{margin:0 0 6px;font-size:22px;line-height:1.25;font-weight:900;color:#fff}
 .hero .pills{display:flex;flex-wrap:wrap;gap:6px}
-.hero .pills span{background:#2c4fc4;padding:4px 10px;border-radius:999px;font-size:13px}
+.hero .pills span{background:#2c4fc4;padding:4px 10px;border-radius:999px;font-size:12.5px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}   /* v3.84：札の中で折り返さない（本人 Android 411px） */
+.kz{background:#fff8d6;border:1px solid #f0d77a;color:#3a3220;padding:10px 12px;margin-bottom:10px} .kz .kzh{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#7a5a00} .kz .kzh button{margin-left:auto}
+.kz .kzt{white-space:pre-wrap;font-size:15px;line-height:1.6;margin-top:4px;word-break:break-word} .kz textarea{width:100%;min-height:96px;font-size:15px;margin-top:6px;box-sizing:border-box} .kz .kzb{display:flex;gap:8px;margin-top:6px;justify-content:flex-end}
 .hero .pills span.hot{background:#ffb35c;color:#1b1f2a;font-weight:700}
 /* v3.54 ホーム（開きたくなるホーム：今日の1手・ツギテ大陸の窓・今週・合図・たたむ） */
 #heroCard.hero{display:block}
@@ -754,6 +756,7 @@ body.ls-on{padding-bottom:45vh}
 
   <!-- ホーム -->
   <section id="home" class="hidden">
+    <div id="kzCard" class="card kz"></div>
     <div id="heroCard" class="hero"></div>
     <a class="card" id="mgCard" href="marugoe/" style="display:block;text-decoration:none;color:inherit;font-weight:700">🧠 覚える場所を絞るリスト・練習（5分単語・穴埋め・グラフ手書き・早押し）<div class="muted" style="font-weight:400;margin-top:4px">メモパレ・丸覚え・図の93項目。図と、関係する問題をアプリで解くボタン付き</div></a>   <!-- v3.77 丸覚えリストへの入口 -->
     <div id="planCard" class="card hplan hidden"></div>
@@ -1236,7 +1239,7 @@ body.ls-on{padding-bottom:45vh}
         '<div class="muted">'+x.i+' / '+x.n+'問'+(when?'　最後 '+when:'')+'</div></div><div class="btns"><button class="small ghost" data-del="'+esc(x.sid)+'" data-label="'+esc(lb)+'" data-nobusy>削除</button><button class="small" data-sid="'+esc(x.sid)+'">続きから</button></div></div>'; }).join('');
     S.prac=h.prac||S.prac||null; if (h.study) ST.srv=h.study; renderStudy(); ttUI(); if (window.tmHome) tmHome();
     renderToday(h.todayCount); try{ sesBig(ses); heroUI(); }catch(e){}
-    try{ $('resumeSum').textContent='中断中の学習（'+ses.length+'件）'; homeWorld(); homeWeek(); homeCue(); homePlan(); }catch(e){ console.log(e); }
+    try{ $('resumeSum').textContent='中断中の学習（'+ses.length+'件）'; homeWorld(); homeWeek(); homeCue(); homePlan(); }catch(e){ console.log(e); } try{ if (!$('kzIn')) homeKz(); }catch(e){}
     buildSubj(); refreshStart();
   }
   // ---------- v3.44：ホームのいちばん上（今日の数・今週・学習時間）と「続きから」の大きなカード ----------
@@ -1380,6 +1383,13 @@ body.ls-on{padding-bottom:45vh}
     var last=Math.max(HW_LAST,(c&&c.at)||0, HW_FAIL);   // 失敗しても、保存できなくても、20分は読み直さない
     if (!HW_BUSY && Date.now()-last>20*60000){ HW_BUSY=true; HW_LAST=Date.now(); setTimeout(function(){ api('getProgress').then(function(p){ HW_BUSY=false; homeWeekPut(p); homeWeek(); try{ heroUI(); homePlan(); }catch(e){} }).catch(function(){ HW_BUSY=false; HW_FAIL=Date.now(); homeWeek(); }); }, 1500); } }
   //   自分で決めた合図（実行意図）。通知はなし（本人 2026-12-17）。
+  // v3.84：学習の気づき（本人 🛠#2「学習の気づきを毎回起動時に出せるように／メモ欄」）。ホームのいちばん上にいつも出す。端末に保存（qa_kizuki）し、設定の引き継ぎにも入れる
+  function homeKz(edit){ var el=$('kzCard'); if (!el) return; var t=''; try{ t=localStorage.getItem('qa_kizuki')||''; }catch(e){}
+    if (edit){ el.innerHTML='<div class="kzh">💡 学習の気づき</div><textarea id="kzIn" maxlength="2000" placeholder="例：法規は「ただし書き」を先に読む／構造は単位をそろえてから計算">'+esc(t)+'</textarea><div class="kzb"><button class="small ghost" id="kzNo" data-nobusy>やめる</button><button class="small" id="kzOk" data-nobusy>保存</button></div>';
+      var i=$('kzIn'); i.focus(); $('kzNo').onclick=function(){ homeKz(); };
+      $('kzOk').onclick=function(){ var v=i.value.replace(/\s+$/,''); try{ if (v) localStorage.setItem('qa_kizuki', v.slice(0,2000)); else localStorage.removeItem('qa_kizuki'); }catch(e){} toast('気づきを保存しました'); homeKz(); }; return; }
+    el.innerHTML='<div class="kzh">💡 学習の気づき<button class="small ghost" id="kzEd" data-nobusy>'+(t?'✏ 直す':'✏ 書く')+'</button></div>'+(t?'<div class="kzt">'+esc(t)+'</div>':'<div class="muted" style="font-size:13px;margin-top:4px">気づいたことを書いておくと、開くたびにここに出ます</div>');
+    $('kzEd').onclick=function(){ homeKz(true); }; }
   function homeCue(edit){ var el=$('cueCard'); if (!el) return; var t=localStorage.getItem('qa_cue')||'電車で座ったら → QAを開く';
     if (edit){ el.innerHTML='<input id="hcIn" maxlength="40" value="'+esc(t)+'"><button id="hcOk">保存</button>'; var i=$('hcIn'); i.focus();
       $('hcOk').onclick=function(){ var v=i.value.trim(); try{ if (v) localStorage.setItem('qa_cue', v.slice(0,40)); }catch(e){} homeCue(); }; return; }
@@ -3626,7 +3636,7 @@ body.ls-on{padding-bottom:45vh}
         :'<div class="muted" style="margin:4px 0 8px">今日のおすすめはありません（どの章も、次に聞く日がまだ来ていません）。</div>';
       [].forEach.call($('lsRec').querySelectorAll('[data-rec]'),function(b){ b.onclick=function(){ var k=b.getAttribute('data-rec').split('|'); S.lsWant=k[1]; $('lsSubj').value=k[0]; $('lsSubj').onchange(); }; }); })(lsPlanOf()); }
   // ---------- v2.98：設定を別の端末へ引き継ぐ（サーバーに預ける） ----------
-  var CFG_KEYS=['qa_cue','qa_ls','qa_lsDict','qa_lsV','qa_hfrate','qa_tmCfg','qa_tm','qa_tmIdle','qa_tmJudgeBtn','qa_zr','qa_zrUnit','qa_zrUnitH','qa_zrUnitK','qa_zrK','qa_zrStd','qa_zrMiss','qa_zrRev','qa_zrRevH','qa_zrRevO','qa_pin','qa_view','qa_mbig','qa_mkView','qa_swipe','qa_gmOn','qa_gmSnd','qa_gm3d','qa_fun','qa_luck','qa_pair'];
+  var CFG_KEYS=['qa_kizuki','qa_cue','qa_ls','qa_lsDict','qa_lsV','qa_hfrate','qa_tmCfg','qa_tm','qa_tmIdle','qa_tmJudgeBtn','qa_zr','qa_zrUnit','qa_zrUnitH','qa_zrUnitK','qa_zrK','qa_zrStd','qa_zrMiss','qa_zrRev','qa_zrRevH','qa_zrRevO','qa_pin','qa_view','qa_mbig','qa_mkView','qa_swipe','qa_gmOn','qa_gmSnd','qa_gm3d','qa_fun','qa_luck','qa_pair'];
   $('cfgPut').onclick=function(){ var o={}; CFG_KEYS.forEach(function(k){ try{ var v=localStorage.getItem(k); if (v!==null && v.length<3000) o[k]=v; }catch(e){} });
     $('cfgMsg').textContent='預けています…';
     api('cfgSave',o,/iPad|Macintosh/.test(navigator.userAgent)?'iPad':/Android/.test(navigator.userAgent)?'Android':'PC').then(function(r){ $('cfgMsg').textContent='預けました（'+Object.keys(o).length+'項目・'+r.at+'）。引き継ぎたい端末で「② 読み込む」を押してください'; })
@@ -4362,7 +4372,7 @@ body.ls-on{padding-bottom:45vh}
     var k=S.pos%8, room=Math.floor(S.pos/8)+1; box.classList.remove('hidden');
     var cap=function(){ var P=window.PALACE; $('palCap').innerHTML=P?'<i style="background:'+P.COLS[k]+'"></i>部屋'+room+'・'+(k+1)+' '+esc(P.NAMES[k])+'（'+P.CNAME[k]+'の敷物）に Q'+(S.pos+1)+' を置く':'🏛 記憶の宮殿を読み込み中…'; };
     cap(); palLoad().then(function(){ cap(); PALACE.redraw(); PALACE.go(k,S.pos+1); }).catch(function(){ PAL.fail=true; box.classList.add('hidden'); toast('この端末では記憶の宮殿（3D）を表示できません'); }); }
-  var APP_VER='3.85';
+  var APP_VER='3.84';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
