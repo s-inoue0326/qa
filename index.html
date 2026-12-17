@@ -1082,7 +1082,7 @@ body.ls-on{padding-bottom:45vh}
   var IN_GAS=!!(window.google&&google.script&&google.script.run);
   function extCfg(){ try{ return JSON.parse(localStorage.getItem('qa_ext')||'null')||{}; }catch(e){ return {}; } }
   function extSet(c){ try{ localStorage.setItem('qa_ext',JSON.stringify(c)); }catch(e){} }
-  function show(id){ S.page=id; S.pageSeq=(S.pageSeq||0)+1; if (S.verPend && id!=='quiz'){ verCancel(); var vb=$('verBanner'); if (vb) vb.remove(); setTimeout(function(){ verCheck(); },300); }   // v3.72：問題画面を出たら、切り替えの知らせを出し直す
+  function show(id){ S.page=id; S.pageSeq=(S.pageSeq||0)+1; if ((S.verPend || ($('verBanner') && $('verBanner').dataset.q)) && id!=='quiz'){ verCancel(); var vb=$('verBanner'); if (vb) vb.remove(); setTimeout(function(){ verCheck(); },300); }   // v3.72：問題画面を出たら、切り替えの知らせを出し直す
   ['home','pre','quiz','done','prog','paper','petPage','setup','rwait'].forEach(function(s){ $(s).classList.toggle('hidden', s!==id); });
     if (window.zrPaint) try{ zrPaint(); }catch(e){}   // v3.08：法規と法規以外で🔁の並びの表示を切り替える
     if (id!=='quiz'){ $('setSheet').classList.add('hidden'); $('luck').classList.add('hidden'); if ($('palBox')) $('palBox').classList.add('hidden'); }
@@ -1834,7 +1834,7 @@ body.ls-on{padding-bottom:45vh}
         (res.addedWeak?'弱点リストへ追加':'連続正解 '+before+'→'+res.streak)+(res.next?'　次回 '+res.next:'')); });
     }
     if (memo!==null){ c.memo=memo; c._memo0=memo; }   // v3.41：判定で送ったメモを、返事を待たずに問題データへ（直後のずらし復習の写しにも入る）
-    clearDraft(); S.pos++; if (verJudge(c, judge)) return; render(); afterJudge(c, judge); if (T.unsent>200) talkFlush();
+    clearDraft(); S.pos++; render(); afterJudge(c, judge); if (T.unsent>200) talkFlush();
     busyGuard();
   }
   // v3.18：判定のあと「busy」のまま何も表示されない状態が続いたら（読み込みが返ってこない等）、画面を描き直して動けるようにする
@@ -2985,7 +2985,7 @@ body.ls-on{padding-bottom:45vh}
     $('practiceTag').textContent=(S.local&&S.local.ls)?'🔊 音声（復習の記録・正答率に入らない）':'練習（予定日が来た問題だけ復習に記録）'; $('practiceTag').classList.toggle('hidden', !S.local && S.sess.mode!=='practice');
     if (ZR.sid===zrSid()) ZR.t0[ZR.last]=Date.now();
     zrSave();
-    show('quiz'); if (z.fin) finish(); else { render(); setTimeout(verRest,0); } }
+    show('quiz'); if (z.fin) finish(); else render(); }
   (function(){   // v2.65：ホームと問題画面（🔁ずらし）の両方から変えられる
     var HELP={   // v2.63：ボタンの意味（本人「よくわからない」）。1問No＝試験の1問＝4肢（アプリでは4問）
       slide2:['2つ前に戻る（各2回）','新しい肢を解く前に、2つ前の肢に1回だけ戻ります。法規の標準（時間がかかるので）。','①② → ①③ → ②④ → ③⑤ → ④⑥ …','どの肢も2回出ます。「3つ前まで戻る」の半分の時間で進みます。「復」を入れると ①②復 → ①③復 → ②④復 …（1肢あたり約3問ぶんの時間）。'],
@@ -4336,9 +4336,11 @@ body.ls-on{padding-bottom:45vh}
     if (S.verLater && Date.now()-S.verLater<30*60000) return;   // v3.72：「あとで」を押したら30分は出さない（以前は画面に戻るたびに出ていた）
     var b=document.createElement('div'); b.className='banner'; b.id='verBanner'; b.style.borderColor='var(--accent)'; b.style.color='var(--ink)';
     var q=S.page==='quiz' && S.sess;
-    b.innerHTML='新しい版'+(v?'（v'+esc(v)+'）':'')+'が届きました。'+(q?'いまの問題はそのまま解いて、次の問題に進むときに切り替えます。':'')+'<div class="qmenu"><button class="small" id="verGo" data-nobusy>'+(q?'次の問題で切り替える':'今すぐ切り替える')+'</button><button class="small" id="verLater" data-nobusy>あとで</button></div>';
+    if (q){ b.dataset.q='1'; b.innerHTML='新しい版'+(v?'（v'+esc(v)+'）':'')+'が届きました。学習の途中では切り替えません（位置がずれないように）。「中断してホームへ」で戻ると、切り替えボタンが出ます。<div class="qmenu"><button class="small" id="verLater" data-nobusy>閉じる</button></div>';   // v3.84：学習中の切り替えはやめた（Astra3 3回のレビューで、ずらし・タイマー・通信の遅れの経路に穴が続いたため）
+      $('banner').parentNode.insertBefore(b,$('banner')); $('verLater').onclick=function(){ b.remove(); S.verLater=Date.now(); }; return; }
+    b.innerHTML='新しい版'+(v?'（v'+esc(v)+'）':'')+'が届きました。<div class="qmenu"><button class="small" id="verGo" data-nobusy>今すぐ切り替える</button><button class="small" id="verLater" data-nobusy>あとで</button></div>';
     $('banner').parentNode.insertBefore(b,$('banner'));
-    $('verGo').onclick=function(){ if (S.page==='quiz' && S.sess){ S.verPend={sid:verSid(), err:S.apiErrN||0}; verPendUI(); } else verGo(); };
+    $('verGo').onclick=function(){ verGo(); };
     $('verLater').onclick=function(){ b.remove(); S.verLater=Date.now(); }; }
   // v3.72：版の切り替えは問題と問題の合間だけ。判定（記録）した直後、次の問題を出す前に、保存と通信が全部終わるのを待ってから切り替える。
   //   記録せず次へ・あとで・ずらし復習・周回の第2周以降・1問だけ（S.local）・別の学習へ移ったとき・最後の問題 では切り替えない（予約は残る）。Astra3 レビュー（12-17）反映。
@@ -4349,38 +4351,8 @@ body.ls-on{padding-bottom:45vh}
   function verCancel(){ S.verPend=null; clearTimeout(S.verT); S.verT=0; var o=$('verWait'); if (o){ o.remove(); verInert(false); } }
   function verInert(on){ Array.prototype.forEach.call(document.body.children, function(e){ if (e.id==='verWait') return; if (on){ if (!e.inert){ e.inert=true; e.dataset.verInert='1'; } } else if (e.dataset.verInert){ e.inert=false; delete e.dataset.verInert; } }); }
   function verBlocked(){ S.verPend=null; var b=$('verBanner'); if (!b) return; b.innerHTML='保存できなかった記録があるので、ここでは切り替えません。「未保存」を再送してから、ホームで「今すぐ切り替える」を押してください。<div class="qmenu"><button class="small" id="verOk" data-nobusy>閉じる</button></div>'; $('verOk').onclick=function(){ b.remove(); S.verLater=Date.now(); }; }
-  function zrWillReview(){ try{ if (!zrOk()) return false; if (ZR.sid!==zrSid()) return true;   // 判定のあと、この位置でずらしの復習が始まるか（zrCheck と同じ条件・副作用なし）。分からないときは「始まる」扱い
-      if (S.pos<ZR.base || S.pos>=S.n) return false; var b=zrBlock(S.pos); if (b<=ZR.last) return false;
-      var u=zrUnit(); if (b!==ZR.last+1 || b<(u==='slide4'?4:2)) return false; return true; }catch(e){ return true; } }
-  function verRest(){   // v3.84：ずらし復習が終わって本編の新しい問題に戻った瞬間（復習の予定がなく、位置が qa_zrS に保存済み）に予約の切り替えをする
-    var P=S.verPend; if (!P || S.verT || $('verWait') || S.page!=='quiz' || S.local || !S.sess || S.sess.sid!==P.sid || S.laterJ!=null || S.pos>=S.n || S.answered[S.pos]) return;
-    if ((S.apiErrN||0)!==(P.err||0) || S.failed.length){ verBlocked(); return; }
-    verWaitGo(null, null); }
-  function verJudge(c, judge){ var P=S.verPend;
-    if (!P || S.verT || S.page!=='quiz' || S.local || !S.sess || S.sess.sid!==P.sid || S.laterJ!=null || S.pos>=S.n) return false;
-    if (zrWillReview()) return false;   // v3.84：この判定でずらしの復習が始まるときは切り替えない（復習が終わって本編に戻ったときに切り替える＝verRest）
-    if ((S.apiErrN||0)!==(P.err||0) || S.failed.length){ verBlocked(); return false; }   // 予約のあと保存に失敗したことがある：自動では切り替えない（失敗した記録を消さないため）
-    try{ if (window.gmHit){ gmHit(c, judge); S.gmSkip=c; } }catch(e){}   // バトルの判定は切り替える前に反映（afterJudge で二重にしない）
-    return verWaitGo(c, judge); }
-  function verWaitGo(c, judge){
-    var o=document.createElement('div'); o.id='verWait';
-    o.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(255,255,255,.94);display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;text-align:center;font-size:18px;padding:24px';
-    o.innerHTML='<div>記録を保存してから、新しい版に切り替えます…</div><button class="small" id="verWaitNo" data-nobusy>切り替えずに続ける</button>';
-    document.body.appendChild(o); verInert(true); try{ $('verWaitNo').focus(); }catch(e){}
-    var P=S.verPend||{}, t0=Date.now(), sid=S.sess.sid, pos=S.pos, err0=P.err||0, id=(S.cards[S.pos]&&S.cards[S.pos].id)||'';
-    var goOn=function(msg){ clearTimeout(S.verT); S.verT=0; o.remove(); verInert(false); if (msg) toast(msg);   // 切り替えずに次の問題を出して続ける
-      if (S.page==='quiz' && S.sess && S.sess.sid===sid && S.pos===pos && !S.local){ try{ render(); if (c){ afterJudge(c, judge); busyGuard(); } }catch(e){} } };
-    $('verWaitNo').onclick=function(){ S.verPend=null; S.verLater=Date.now(); var b=$('verBanner'); if (b) b.remove(); goOn(''); };
-    (function w(){ S.verT=0; if (!S.verPend){ goOn(''); return; }
-      if (S.page!=='quiz' || !S.sess || S.sess.sid!==sid || S.pos!==pos || S.local){ clearTimeout(S.verT); S.verT=0; o.remove(); verInert(false); S.gmSkip=null; return; }   // 待つ間に別の画面・学習へ移った：何もしない（予約は残る）
-      var busy=S.pending || S.apiIn>0 || S.failed.length, bad=(S.apiErrN||0)!==err0;
-      if (bad){ verBlocked(); goOn(''); return; }   // 失敗した書き込みがあるときは切り替えない（端末に残った分を失わないように）
-      if (busy && Date.now()-t0<30000){ S.verT=setTimeout(w,400); return; }
-      if (busy){ goOn('保存が終わらないので、切り替えは次の問題に延ばしました'); return; }
-      try{ if (id) localStorage.setItem('qa_verAt', JSON.stringify({sid:sid, pos:pos, id:id, at:Date.now()})); else localStorage.removeItem('qa_verAt'); }catch(e){}
-      S.verPend=null; verGo(true); })();
-    return true; }
-  function verGo(fromJudge){ if (S.failed.length){ verBlocked(); showFailed(); return; }   // v3.84：保存できなかった判定があるうちは切り替えない（切り替えるとサーバーの古い位置から始まり、解き直しになっていた）
+  function verGo(fromJudge){ if (S.failed.length || sfRead().length){ var vb=$('verBanner'); if (vb) vb.remove(); if (S.failed.length) showFailed(); else checkStoredFailed(); toast('保存できなかった記録が端末に残っているので、先に「再送する」を押してください（切り替えると位置が戻るため）'); return; }   // v3.84：保存できなかった判定があるうちは切り替えない（端末に残った控えも含む）
+    if (S.page==='quiz'){ toast('学習の途中では切り替えません。「中断してホームへ」で戻ってから押してください'); return; }   // v3.84：保存できなかった判定があるうちは切り替えない（切り替えるとサーバーの古い位置から始まり、解き直しになっていた）
     if (S.pending){ toast('保存中です。少し待ってから押してください'); setTimeout(function(){ if (!S.pending && $('verBanner')) verGo(); },1500); return; }
     var h='';
     if (S.page==='quiz' && S.sess){
