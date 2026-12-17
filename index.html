@@ -684,6 +684,15 @@ body.ls-on{padding-bottom:45vh}
 #reqBtn{position:relative} #reqBtn .dot{position:absolute;top:-3px;right:-3px;width:10px;height:10px;border-radius:50%;background:var(--ng);border:2px solid var(--card)}   /* v3.78 🛠 アプリから依頼 */
 #reqSheet .rqShots{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0} #reqSheet .rqShot{position:relative;width:96px;height:96px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#f3f3f3;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--sub)}
 #reqSheet .rqShot img{width:100%;height:100%;object-fit:cover;object-position:top} #reqSheet .rqShot .x{position:absolute;top:2px;right:2px;min-width:28px;min-height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:14px;padding:0}
+#reqSheet .rqShot img{cursor:pointer} #reqSheet .rqShot .pen{position:absolute;left:0;right:0;bottom:0;border:0;border-radius:0;background:rgba(0,0,0,.62);color:#fff;font-size:13px;padding:5px 0;min-height:30px}
+#reqDraw{position:fixed;inset:0;z-index:10000;background:#222;display:flex;flex-direction:column;touch-action:none;-webkit-user-select:none;user-select:none}
+#reqDraw .rdBar{display:flex;flex-direction:column;gap:6px;padding:8px calc(8px + env(safe-area-inset-right)) 8px calc(8px + env(safe-area-inset-left));padding-top:calc(8px + env(safe-area-inset-top));background:#111;color:#fff}
+#reqDraw .rdBar button{min-height:44px;min-width:44px;border-radius:10px;border:1px solid #555;background:#333;color:#fff;font-size:16px;padding:0 10px}
+#reqDraw .rdBar .col{width:44px;padding:0;border:3px solid #333} #reqDraw .rdBar .col.on,#reqDraw .rdBar .wd.on{border-color:#fff;box-shadow:0 0 0 2px #4da3ff}
+#reqDraw .rdBar .ok{background:#1f6feb;border-color:#1f6feb;font-weight:700} #reqDraw .rdRow{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center} #reqDraw .rdG{display:inline-flex;gap:6px}
+#reqDraw .rdWrap{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+@media (max-width:520px){ #reqDraw .rdRow{gap:4px 8px} #reqDraw .rdG{gap:4px} #reqDraw .rdBar button{padding:0 7px;font-size:15px} #reqDraw .rdBar .col{width:40px;min-width:40px} #reqDraw .rdTip{font-size:12px} }
+#reqDraw canvas{background:#fff;touch-action:none;box-shadow:0 0 0 1px #555} #reqDraw .rdTip{color:#bbb;font-size:13px;flex:1;text-align:center;min-width:0}
 #reqSheet .rqBar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0} #reqSheet .rqBar .primary{flex:1 1 160px;padding:12px}
 #reqSheet .rqTopic{border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:8px 0} #reqSheet .rqTopic.done{opacity:.6} #reqSheet .rqTopic.new{border-color:var(--ng);box-shadow:0 0 0 2px rgba(220,60,60,.15)}
 #reqSheet .rqHd{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap;font-size:13px;color:var(--sub)} #reqSheet .rqSt{border-radius:999px;padding:1px 8px;font-size:12px;border:1px solid var(--line)}
@@ -1021,7 +1030,7 @@ body.ls-on{padding-bottom:45vh}
 </div>
 <div id="reqSheet" class="sheet hidden" style="max-height:90vh;overflow:auto">
   <div style="display:flex;justify-content:space-between;align-items:baseline"><div class="big">🛠 Claudeに頼む</div><button class="ghost" id="reqX" data-nobusy>閉じる</button></div>
-  <div class="muted" style="font-size:13px;margin:2px 0 4px">今の画面を写しました。気づいたことをひとこと書いて送るだけ。返事・質問はここに届きます。</div>
+  <div class="muted" style="font-size:13px;margin:2px 0 4px">今の画面を写しました。写真の「✏️ 書き込む」で丸や線を書けます。気づいたことをひとこと書いて送るだけ。返事・質問はここに届きます。</div>
   <div class="rqShots" id="reqShots"></div>
   <div id="reqCtx" class="muted" style="font-size:12px"></div>
   <textarea id="reqIn" rows="3" style="width:100%;font-size:17px;margin-top:6px" placeholder="例：答えを押すと画面が上に飛ぶ（Apple Pencil で直接書けます／マイク入力も可）"></textarea>
@@ -1030,6 +1039,10 @@ body.ls-on{padding-bottom:45vh}
   <div id="reqList"></div>
 </div>
 <div id="reqBan" class="hidden"></div>
+<div id="reqDraw" class="hidden"><div class="rdBar"><div class="rdRow"><button data-rd="cancel" data-nobusy>✕ やめる</button><div class="rdTip">指やペンで、気になる所に丸や線を書いてください</div><button class="ok" data-rd="ok" data-nobusy>✓ できた</button></div>
+  <div class="rdRow"><span class="rdG"><button class="col on" data-rc="#e53935" data-nobusy style="background:#e53935" title="赤"></button><button class="col" data-rc="#1e88e5" data-nobusy style="background:#1e88e5" title="青"></button><button class="col" data-rc="#fdd835" data-nobusy style="background:#fdd835" title="黄"></button><button class="col" data-rc="#111111" data-nobusy style="background:#111" title="黒"></button></span>
+  <span class="rdG"><button class="wd" data-rw="3" data-nobusy>細</button><button class="wd on" data-rw="6" data-nobusy>中</button><button class="wd" data-rw="12" data-nobusy>太</button></span>
+  <span class="rdG"><button data-rd="undo" data-nobusy>↶ 戻す</button><button data-rd="clear" data-nobusy>全部消す</button></span></div></div><div class="rdWrap"><canvas id="reqDrawC"></canvas></div></div>
 <div id="tmCfgSheet" class="sheet hidden" style="max-height:85vh;overflow:auto"><div style="display:flex;justify-content:space-between;align-items:baseline"><div class="big">⏱ タイマーの時間</div><button class="ghost" id="tmCfgX" data-nobusy>閉じる</button></div>
   <div class="muted" style="font-size:12px">開いている間はタイマーを止めています。変えた時間は今の問題からすぐ使います。</div><div id="tmCfgSlot"></div></div>
 <div id="luck" class="luck hidden"></div>
@@ -5066,7 +5079,7 @@ body.ls-on{padding-bottom:45vh}
               .then(function(){ done(); var base=out, m=1180/Math.max(base.width,base.height), o=base; if (m<1){ o=document.createElement('canvas'); o.width=Math.round(base.width*m); o.height=Math.round(base.height*m); o.getContext('2d').drawImage(base,0,0,o.width,o.height); }
                 return o.toDataURL('image/jpeg',0.72); }); }); })
         .catch(function(e){ done(); throw e; }); };
-    var shotsUI=function(){ $('reqShots').innerHTML=R.shots.map(function(s,i){ return '<div class="rqShot">'+(s==='…'?'📸 写しています…':s==='x'?'写せませんでした':'<img src="'+s+'" alt="">')+'<button class="x" data-rqx="'+i+'" data-nobusy title="'+(s==='…'?'写すのをやめる':'外す')+'">×</button></div>'; }).join('') +
+    var shotsUI=function(){ $('reqShots').innerHTML=R.shots.map(function(s,i){ return '<div class="rqShot">'+(s==='…'?'📸 写しています…':s==='x'?'写せませんでした':'<img src="'+s+'" alt="" data-rqpen="'+i+'"><button class="pen" data-rqpen="'+i+'" data-nobusy>✏️ 書き込む</button>')+'<button class="x" data-rqx="'+i+'" data-nobusy title="'+(s==='…'?'写すのをやめる':'外す')+'">×</button></div>'; }).join('') +
       (R.shots.indexOf('…')<0 && R.shots.length<3?'<button class="small" id="reqShoot" data-nobusy style="align-self:center">📸 今の画面を写す</button>':''); };
     var tmHold=function(on){ try{ if (on){ R.tmP=false; if (TM.phase && TM.phase!=='brk' && !TM.paused){ $('tmPause').click(); R.tmP=true; } }
       else if (R.tmP){ R.tmP=false; if (TM.paused) $('tmPause').click(); } }catch(e){}
@@ -5083,7 +5096,40 @@ body.ls-on{padding-bottom:45vh}
       $('reqIn').value=''; $('reqSheet').classList.remove('hidden');
       if (dev()!=='iPad') setTimeout(function(){ try{ $('reqIn').focus({preventScroll:true}); }catch(e){} },80);
       listUI(); flush().then(reload); };
-    var close=function(){ R.open=false; R.cap++; $('reqSheet').classList.add('hidden'); try{ $('reqIn').blur(); }catch(e){} tmHold(false); };
+    var close=function(){ if (D.img) dEnd(false); R.open=false; R.cap++; $('reqSheet').classList.add('hidden'); try{ $('reqIn').blur(); }catch(e){} tmHold(false); };
+    // ---- v3.84 写真に書き込む（本人の要望 2026-12-17：Claude のアプリと同じように、写した画面に丸や線を書きたい）----
+    //  写真を押す→全画面で指・Apple Pencil で書く（色4つ・太さ3つ・戻す・全部消す）→「できた」で写真を書き込み入りに置き換える。
+    var D={i:-1, src:'', img:null, st:[], cur:null, col:'#e53935', w:6, seq:0};
+    var dc=function(){ return $('reqDrawC'); };
+    var dFit=function(){ var c=dc(), im=D.img; if (!im) return; var wr=c.parentNode, W=wr.clientWidth-16, H=wr.clientHeight-16, m=Math.min(W/im.width, H/im.height);
+      c.style.width=Math.floor(im.width*m)+'px'; c.style.height=Math.floor(im.height*m)+'px'; };
+    var dPaint=function(){ var c=dc(), g=c.getContext('2d'); g.drawImage(D.img,0,0,c.width,c.height); g.lineCap='round'; g.lineJoin='round';
+      D.st.concat(D.cur?[D.cur]:[]).forEach(function(s){ g.strokeStyle=s.c; g.fillStyle=s.c; g.lineWidth=s.w; var p=s.p;
+        if (p.length===1){ g.beginPath(); g.arc(p[0][0],p[0][1],s.w/2,0,Math.PI*2); g.fill(); return; }
+        g.beginPath(); g.moveTo(p[0][0],p[0][1]); for (var k=1;k<p.length;k++) g.lineTo(p[k][0],p[k][1]); g.stroke(); }); };
+    var draw=function(i){ var s=R.shots[i]; if (!/^data:image/.test(s||'')) return; var n=++D.seq, im=new Image();
+      im.onload=function(){ if (n!==D.seq) return; D.i=i; D.src=s; D.img=im; D.st=[]; D.cur=null; var c=dc(); c.width=im.width; c.height=im.height;
+        $('reqDraw').classList.remove('hidden'); try{ $('reqIn').blur(); }catch(e){} dFit(); dPaint(); };
+      im.onerror=function(){ toast('写真を開けませんでした'); }; im.src=s; };
+    var dEnd=function(save){ D.seq++; $('reqDraw').classList.add('hidden'); D.cur=null;
+      if (save && D.st.length){ var j=R.shots.indexOf(D.src); if (j<0) j=(R.shots[D.i]===D.src)?D.i:-1;   // 書いている間に外された写真には戻さない
+        if (j>=0){ dPaint(); R.shots[j]=dc().toDataURL('image/jpeg',0.8); shotsUI(); toast('書き込みを入れました'); } }
+      D.img=null; D.st=[]; };
+    var dPt=function(e){ var c=dc(), r=c.getBoundingClientRect(); return [ (e.clientX-r.left)*c.width/r.width, (e.clientY-r.top)*c.height/r.height ]; };
+    var dK=function(){ var c=dc(), r=c.getBoundingClientRect(); return r.width?c.width/r.width:1; };   // 太さは画面で見た太さに合わせる
+    dc().addEventListener('pointerdown',function(e){ if (!D.img) return; e.preventDefault(); try{ dc().setPointerCapture(e.pointerId); }catch(x){} D.cur={c:D.col, w:D.w*dK(), p:[dPt(e)], id:e.pointerId}; dPaint(); });
+    dc().addEventListener('pointermove',function(e){ if (!D.cur || e.pointerId!==D.cur.id) return; e.preventDefault();
+      var ev=e.getCoalescedEvents?e.getCoalescedEvents():[e]; (ev.length?ev:[e]).forEach(function(x){ D.cur.p.push(dPt(x)); }); dPaint(); });
+    var dUp=function(e){ if (!D.cur || e.pointerId!==D.cur.id) return; D.st.push(D.cur); D.cur=null; dPaint(); };
+    dc().addEventListener('pointerup',dUp); dc().addEventListener('pointercancel',dUp);
+    $('reqDraw').addEventListener('touchmove',function(e){ e.preventDefault(); },{passive:false});   // iPad で書いている間に画面が動かない
+    $('reqDraw').addEventListener('click',function(e){ var b=e.target.closest('button'); if (!b) return; var v;
+      if ((v=b.getAttribute('data-rc'))){ D.col=v; [].forEach.call($('reqDraw').querySelectorAll('.col'),function(x){ x.classList.toggle('on', x===b); }); return; }
+      if ((v=b.getAttribute('data-rw'))){ D.w=+v; [].forEach.call($('reqDraw').querySelectorAll('.wd'),function(x){ x.classList.toggle('on', x===b); }); return; }
+      v=b.getAttribute('data-rd');
+      if (v==='undo'){ D.st.pop(); dPaint(); } else if (v==='clear'){ D.st=[]; dPaint(); } else if (v==='ok') dEnd(true);
+      else if (v==='cancel'){ if (D.st.length && !confirm('書き込みを捨てて戻りますか？')) return; dEnd(false); } });
+    window.addEventListener('resize',function(){ if (D.img) dFit(); });
     // ---- 送る（端末の控え→サーバー）----
     var flush=function(){ if (R.busy) return Promise.resolve(); var a=q(); if (!a.length) return Promise.resolve(); R.busy=true; var x=a[0];
       return api('addReq', x).then(function(l){ qSet(q().filter(function(y){ return y.uid!==x.uid; })); R.busy=false; setList(l); return flush(); })
@@ -5153,6 +5199,7 @@ body.ls-on{padding-bottom:45vh}
       var seq=R.openSeq; fs.forEach(function(f){ R.imgLoading=(R.imgLoading||0)+1; var rd=new FileReader(); rd.onerror=function(){ R.imgLoading--; }; rd.onload=function(){ var im=new Image(); im.onerror=function(){ R.imgLoading--; }; im.onload=function(){ R.imgLoading--; var m=Math.min(1,1400/Math.max(im.width,im.height)), c=document.createElement('canvas'); c.width=Math.round(im.width*m); c.height=Math.round(im.height*m);
         c.getContext('2d').drawImage(im,0,0,c.width,c.height); if (R.shots.length>=3){ toast('写真は3枚までです'); return; } if (seq!==R.openSeq) return; R.shots.push(c.toDataURL('image/jpeg',0.75)); shotsUI(); }; im.src=rd.result; }; rd.readAsDataURL(f); }); };
     $('reqShots').addEventListener('click',function(e){ if (e.target.closest('#reqShoot')){ var sh=$('reqSheet'); sh.style.visibility='hidden'; setTimeout(function(){ shoot(); setTimeout(function(){ sh.style.visibility=''; },50); },30); return; }
+      var pn=e.target.closest('[data-rqpen]'); if (pn){ draw(+pn.getAttribute('data-rqpen')); return; }
       var b=e.target.closest('[data-rqx]'); if (!b) return; var i=+b.getAttribute('data-rqx'); if (R.shots[i]==='…') R.cap++; R.shots.splice(i,1); shotsUI(); });
     $('reqList').addEventListener('click',function(e){ var b=e.target.closest('button'); if (!b) return; var tp;
       if ((tp=b.getAttribute('data-rqopt'))){ var k=tp+'|'+b.getAttribute('data-mr'); if (R.optSent[k]) return; R.optSent[k]=1; b.disabled=true; reply(+tp, '【選択】'+b.getAttribute('data-v'), function(){ delete R.optSent[k]; listUI(); }); return; }   // 連打で二重に送らない
