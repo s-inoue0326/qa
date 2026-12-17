@@ -2395,7 +2395,10 @@ body.ls-on{padding-bottom:45vh}
   $('skipBtn').onclick=function(){ var c=cur(); if(c && !c.missing && $('memo').value!==c._memo0) send({type:'memo',card:c,memo:$('memo').value}); clearDraft(); S.pos++; render(); };
   function srvAsk(a){   // v3.84：開き直し・版の切り替えより前の判定を「戻る」で取り消すときは、最初の1回だけ確認（本人の選択 12-17）。キャンセルなら何も変えない
     if (!a || !a.srv || S.srvBackOk) return true;
-    if (!confirm('この問題は、アプリを開き直す（更新する）前に判定した問題です。\n判定を取り消して、もう一度解きますか？\n\n「キャンセル」なら何も変わりません（今の問題のまま）。')) return false;
+    var t0=Date.now(), ok=confirm('この問題は、アプリを開き直す（更新する）前に判定した問題です。\n判定を取り消して、もう一度解きますか？\n\n「キャンセル」なら何も変わりません（今の問題のまま）。'), d=Date.now()-t0;
+    try{ if (window.TM && TM.act && TM.phase && !TM.paused){ TM.end+=d; if (TM.setStart) TM.setStart+=d; }   // 確認を開いていた間はタイマーを進めない
+      if (!ok && window.TM && TM.qStart) TM.touchAt=Math.min(TM.touchAt||0, TM.qStart); }catch(e){}   // キャンセルなら「戻る」を押したことを操作に数えない（時間切れで勝手に×にしない）
+    if (!ok) return false;
     S.srvBackOk=true; return true; }
   $('backBtn').onclick=function(){ if (S.pos<=0 && zrBackOut()) return; if(S.pos<=0) return; if (!S.local && !srvAsk(S.answered[S.pos-1])) return; var c=cur(); if(c && !c.missing && S.view!=='busy' && $('memo').value!==c._memo0) send({type:'memo',card:c,memo:$('memo').value});
     if (zrBackIn()) return;
