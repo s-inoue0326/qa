@@ -863,7 +863,7 @@ body.ls-on{padding-bottom:45vh}
     <div id="zrGrid" class="zrgrid hidden"></div>
     <div id="tmBar" class="tmbar hidden"><span class="ph" id="tmPh"></span><span class="tt" id="tmT"></span><span class="ri" id="tmRi"></span><button id="tmCfgBtn" data-nobusy title="タイマーの時間を変える">⚙</button><button id="tmPause" data-nobusy title="一時停止／再開">⏸</button><button id="tmStop" data-nobusy title="タイマーをやめる（ふつうの解き方に戻す）">✕</button><div class="tmact" id="tmAct"></div></div>
     <div class="todaybar"><span><span id="miniPet" class="minipet pet hidden"></span><span id="todayBar"></span></span><span id="remainBar"></span></div>
-    <div class="meta"><span id="progress">1 / 1</span><span id="practiceTag" class="practice hidden">練習（予定日が来た問題だけ復習に記録）</span><button id="tmHere" class="small hidden" data-nobusy>⏱ タイマー周回で解く</button><button id="zrHere" class="small" data-nobusy>🔁 ずらし</button></div>
+    <div class="meta"><span id="progress">1 / 1</span><span id="practiceTag" class="practice hidden">練習（予定日が来た問題だけ復習に記録）</span><button id="tmHere" class="small hidden" data-nobusy>⏱ タイマー周回で解く</button><button id="zrHere" class="small" data-nobusy>🔁 ずらし</button><button id="laterBtn" class="small" data-nobusy title="この問題を記録せず、この回のいちばん最後に回します">⏭ あとで</button></div>
     <div id="zrQ" class="zrhelp hidden"><label class="tmopt" style="margin:0 0 6px"><input type="checkbox" id="zrOnQ"><span>🔁 ずらし繰り返し<small>ここで変えると、次の問題から新しい並びで始めます（解き終えた分はそのまま）。</small></span></label><div class="seg" id="zrUnitSegQ"></div><label class="zrmiss hidden" id="zrRevQ"><input type="checkbox"> 📅「復」を入れる（予定日が来た問題）<small>法規（2肢の窓）は毎回、その他（4肢の窓）は4つ目の窓からいちばん古い肢の場所に、予定日がいちばん古い問題を1問入れます。本当の復習として記録します。出す問題がないときは入れません。</small><span class="rvrow">法規を解くとき：<span class="seg"><button type="button" data-rv="H:same" data-nobusy>法規だけ</button><button type="button" data-rv="H:all" data-nobusy>全科目</button></span></span><span class="rvrow">ほかの4科目のとき：<span class="seg"><button type="button" data-rv="O:mix4" data-nobusy>4科目ミックス</button><button type="button" data-rv="O:same" data-nobusy>同じ科目だけ</button></span></span></label><label class="zrmiss hidden" id="zrKQ"><input type="checkbox"> 構造計算（紙の問題）でもずらしを使う<small>標準は使いません（1問に時間がかかるため）。チェックすると法規と同じ「2肢の窓＋復」＝①②復 → ①③復 → ②④復 …（「復」は構造計算の問題だけ）。</small></label><label class="zrmiss hidden" id="zrMissQ"><input type="checkbox"> ×△のやり直し・練習でも使う<small>チェックあり：「×と△をもう一度」「章内すべての×△」で解き直すときも、ずらしの並びで出ます（解き直しは練習なので記録しません）。チェックなし：ずらしは通常の学習だけで使います。</small></label><div id="zrHelpQ"></div><div style="text-align:right;margin-top:6px"><button class="small" id="zrQClose" data-nobusy>閉じる</button></div></div>
     <div id="goalBar" class="goalbar hidden"></div>
     <div id="gmBar" class="gmbar hidden"></div>
@@ -1397,7 +1397,7 @@ body.ls-on{padding-bottom:45vh}
     if (S.chInfo && md==='新規') S.chInfo.done+=delta; remainBar(); }
 
   // ---------- 出題 ----------
-  function begin(sess, from, cards){ S.dueN=0;   // v3.41
+  function begin(sess, from, cards){ S.dueN=0; S.laterJ=null;   // v3.41
     S.sess=sess; S.local=null; S.n=sess.n; S.cards={}; S.answered={}; S.baseRes=Object.assign({'○':0,'△':0,'×':0,'×★':0}, sess.res||{});
     Object.keys(sess.judged||{}).forEach(function(k){ S.answered[k]={judge:sess.judged[k],pending:false,srv:true}; });   // 再開前の判定（数は baseRes に入っている）
     cards.forEach(function(c,i){ S.cards[from+i]=c; }); S.loadedEnd=from+cards.length; S.pos=from; todayBar();
@@ -1427,6 +1427,7 @@ body.ls-on{padding-bottom:45vh}
       .catch(function(){ S.loadingAt=null; }); }
   function render(){
     if (S.gqJump && S.pos!==S.gqJump.pos){ S.gqJump=null; if ($('gqBack')) banner(''); }   // v2.28：開いた問題から動いたら「◯問目を開いています」を消す（番号の食い違い）
+    if (S.laterJ!=null && S.pos!==S.laterJ){ var lj=S.laterJ; S.laterJ=null; if (S.pos===lj+1) S.pos=S.n; }   // v3.70：あとでの問題を解いたら、次のあとで（無ければ終わり）へ
     if (S.pos>=S.n){ finish(); return; }
     var c=cur(); if (!c){ $('qText').textContent='読み込み中…'; if (S.pos<S.loadedEnd || S.pos<(S.firstLoaded||0)) loadAt(S.pos); else prefetch(); return; }
     if (c.missing){ toast('シートから消えた・動いた問題を飛ばしました'); S.pos++; render(); return; }
@@ -2285,6 +2286,15 @@ body.ls-on{padding-bottom:45vh}
   })();
   $('memoBtn').onclick=function(){ var c=cur(); if(!c) return; if($('memo').value===c._memo0){ toast('メモは変わっていません'); return; }
     var m=$('memo').value; c._memo0=m; $('memoNote').textContent='保存中…'; send({type:'memo',card:c,memo:m}).then(function(r){ if(!r){ memoNoteReset(); return; } toast('メモを保存しました'+(r.weakToo?'（弱点リストにも反映）':'')); if (cur()===c && $('memo').value===m){ $('memoNote').textContent='✓ 保存しました'+(r.weakToo?'（弱点リストにも反映）':''); $('memoNote').classList.add('memook'); } }); };
+  // v3.70：「⏭ あとで」＝記録せず、この回のいちばん最後に回す（本人 2026-12-17「一回飛ばしたい」）。回した位置は端末に残す（qa_later、学習ごと）。
+  function laterList(){ if (S.local) return (S.local.later=S.local.later||[]); try{ var t=JSON.parse(localStorage.getItem('qa_later')||'{}'); return (S.sess&&t[S.sess.sid])||[]; }catch(e){ return []; } }
+  function laterSave(L){ if (S.local){ S.local.later=L; return; } if (!S.sess) return; try{ var t=JSON.parse(localStorage.getItem('qa_later')||'{}'), ks=Object.keys(t); if (ks.length>20) delete t[ks[0]]; if (L.length) t[S.sess.sid]=L; else delete t[S.sess.sid]; localStorage.setItem('qa_later', JSON.stringify(t)); }catch(e){} }
+  function laterNext(){   // この回の最後まで来たら、あとで回した問題（まだ判定していないもの）へ戻る
+    var L=laterList().filter(function(p){ return !S.answered[p] && p<S.n; }); laterSave(L);   // 判定した分だけ消す（開いたまま中断しても残る）
+    if (!L.length) return false; var p=L[0]; S.pos=p; S.laterJ=p; toast('⏭ あとで回した問題です（残り '+L.length+'問）'); render(); return true; }
+  $('laterBtn').onclick=function(){ if (S.page!=='quiz' || !S.sess) return; if (S.answered[S.pos] && !S.answered[S.pos].pending){ toast('この問題は判定済みです'); return; }
+    var c=cur(); if(c && !c.missing && $('memo').value!==c._memo0) send({type:'memo',card:c,memo:$('memo').value}); clearDraft();
+    var L=laterList(); var k=L.indexOf(S.pos); if (k>=0) L.splice(k,1); L.push(S.pos); laterSave(L); toast('⏭ あとで：この回の最後にもう一度出します'); S.pos++; render(); };
   $('skipBtn').onclick=function(){ var c=cur(); if(c && !c.missing && $('memo').value!==c._memo0) send({type:'memo',card:c,memo:$('memo').value}); clearDraft(); S.pos++; render(); };
   $('backBtn').onclick=function(){ if (S.pos<=0 && zrBackOut()) return; if(S.pos<=0) return; var c=cur(); if(c && !c.missing && S.view!=='busy' && $('memo').value!==c._memo0) send({type:'memo',card:c,memo:$('memo').value});
     if (zrBackIn()) return;
@@ -2918,6 +2928,7 @@ body.ls-on{padding-bottom:45vh}
 
   // ---------- 終了 ----------
   function finish(){
+    if (laterNext()) return;   // v3.70：あとで回した問題が残っていれば、そこへ戻る
     if (S.local && S.local.zr){ zrRestore(); return; }   // v2.60：ずらし復習が終わった→元の学習へ
     if (S.local && S.local.ret){ backTo(S.local.ret); return; }
     if (zrEnd()) return;   // v2.60：最後の2まとまりをもう一度
@@ -4188,7 +4199,7 @@ body.ls-on{padding-bottom:45vh}
     var k=S.pos%8, room=Math.floor(S.pos/8)+1; box.classList.remove('hidden');
     var cap=function(){ var P=window.PALACE; $('palCap').innerHTML=P?'<i style="background:'+P.COLS[k]+'"></i>部屋'+room+'・'+(k+1)+' '+esc(P.NAMES[k])+'（'+P.CNAME[k]+'の敷物）に Q'+(S.pos+1)+' を置く':'🏛 記憶の宮殿を読み込み中…'; };
     cap(); palLoad().then(function(){ cap(); PALACE.redraw(); PALACE.go(k,S.pos+1); }).catch(function(){ PAL.fail=true; box.classList.add('hidden'); toast('この端末では記憶の宮殿（3D）を表示できません'); }); }
-  var APP_VER='3.69';
+  var APP_VER='3.70';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
