@@ -2770,11 +2770,11 @@ body.ls-on{padding-bottom:45vh}
   //  休憩中は問題画面を見えなくし（タップ・フォーカスが届かない）、キーと声の操作も受けない。
   //  ずらしの1回目の時計は、休憩に入った瞬間の経過を控えて、明けたらそこへ戻す（v4.02 の ovQ と同じ方式。休憩の時間を「前回」に入れない）
   function tmBrkIn(){ TM.zrQ=null;
-    try{ if (!(S.local && S.local.zr) && typeof ZR!=='undefined' && ZR.t0 && ZR.t0[ZR.last]) TM.zrQ=Date.now()-ZR.t0[ZR.last]; }catch(e){}
+    // （ずらし1回目の時計は控えない）
     try{ if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); $('quiz').style.visibility='hidden'; }catch(e){} }
   function tmBrkOut(){
     try{ $('quiz').style.visibility=''; }catch(e){}
-    try{ if (TM.zrQ!=null && !(S.local && S.local.zr) && typeof ZR!=='undefined' && ZR.t0 && ZR.t0[ZR.last]) ZR.t0[ZR.last]=Date.now()-TM.zrQ; }catch(e){}
+    // ずらし1回目の時計は親と同じ扱い（休憩の分を戻す処理は外した：画面を閉じている間に休憩が終わると二重に引かれるため、Astra3）
     TM.zrQ=null; }
   ['keydown','keyup','keypress'].forEach(function(ev){ document.addEventListener(ev,function(e){ if (TM.phase==='brk' && !$('tmBrk').classList.contains('hidden')){ e.preventDefault(); e.stopImmediatePropagation(); } },true); });   // 休憩中はキーを全部捨てる（休憩画面のボタンは押して閉じる）
   function tmBreak(){ try{ if (window.gmBreak) gmBreak(); }catch(e){} tmBrkIn(); TM.phase='brk'; TM.end=Date.now()+TM_BRK; TM.paused=0; tmCls('');
