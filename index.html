@@ -503,7 +503,7 @@ body.tm-on .fmttag.q{color:#2f5bd3!important} body.tm-on .fmttag.g{color:#9a5b00
 .tmbar button{background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:10px;padding:6px 9px;font-size:14px;width:auto;margin:0}
 body.tm-over .grades button{min-height:76px;font-size:20px}
 body.tm-over #grades{outline:4px solid #fff;outline-offset:4px;border-radius:12px}
-.tmbrk{position:fixed;inset:0;z-index:50;background:#1f8a4c;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
+.tmbrk{position:fixed;inset:0;z-index:65;background:#1f8a4c;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
 .tmbrk .tt{font-size:64px;font-weight:800;font-variant-numeric:tabular-nums}
 .tmbrk button{background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.6);border-radius:12px;padding:10px 16px;font-size:16px;width:auto}
 .tmopt{display:flex;gap:8px;align-items:flex-start;margin:12px 0 4px;font-weight:600}
@@ -1941,7 +1941,7 @@ body.ls-on{padding-bottom:45vh}
     $('dropFail').onclick=function(){ if (!confirm('未保存の分を消して閉じますか？（シートに保存されていない変更は失われます）')) return; var keys={}; S.failed.forEach(function(x){ var j=x.job; keys[sfKey({uid:j.uid, type:j.type, sid:j.sid||'', idx:j.idx, ref:j.card&&j.card.ref})]=1; }); S.failed=[]; sfWrite(sfRead().filter(function(x){ return !keys[sfKey(x)]; })); banner(''); status(); }; }   // v3.84：消すと答えたら端末の控えからも消す
 
   $('grades').addEventListener('click',function(e){
-    var b=e.target.closest('button[data-r]'); if(!b || S.view!=='ask') return;
+    var b=e.target.closest('button[data-r]'); if(!b || S.view!=='ask' || (typeof TM!=='undefined' && TM.act && TM.phase==='brk')) return;   // 🛠#31：休憩画面の上のスワイプ・キーで裏の問題を判定しない
     try{ gradeClick(b); }catch(err){   // v3.17：途中でエラーが起きても「判定できない・スワイプも効かない」のまま固まらないように
       try{ console.error(err); }catch(x){} if (S.view==='busy') S.view='ask';
       try{ render(); }catch(x){} errNote('判定', err); }
@@ -2491,7 +2491,7 @@ body.ls-on{padding-bottom:45vh}
     var ok=function(t){ if (!t || !t.closest) return true; if (t.closest('input,select,.mimgs,.lbox,.hw,canvas,.sheet,.psheet,#lsBox,.gmsheet,.gmwin,#reqDraw,.gzoom,.gmquick')) return false;
       var ed=t.closest('textarea,[contenteditable=true],[contenteditable=""]'); return !(ed && ed===document.activeElement); };   // 書いている途中の欄・画像の書き込み・開いた画面の上は除く
     var ready=function(){ return swipeOn() && S.view==='ask' && !$('quiz').classList.contains('hidden') && !$('ansBox').classList.contains('hidden')
-      && $('lbox').classList.contains('hidden') && $('hw').classList.contains('hidden'); };
+      && $('lbox').classList.contains('hidden') && $('hw').classList.contains('hidden') && $('tmBrk').classList.contains('hidden'); };
     var showFx=function(m,col){ var fx=$('swipeFx'); fx.textContent=m; fx.style.color=col; fx.classList.add('show'); setTimeout(function(){ fx.classList.remove('show'); },350); };
     var tri=function(){ showFx('△','var(--unsure)'); var bu=document.querySelector('#grades button[data-r=unsure]'); if (bu) bu.click(); };
     var reset=function(){ card.classList.remove('drag'); card.classList.add('back'); card.style.transform=''; $('swipeFx').classList.remove('show'); };
@@ -2760,14 +2760,14 @@ body.ls-on{padding-bottom:45vh}
     $('tmBrkN').textContent='インターバル '+Math.min(TM_IV.ivn,(TM.ivN||0)+1)+' / '+TM_IV.ivn+' 回目'+(i<TM_SEG.length-1?'・次は '+TM_SEG[i+1][1]+'（'+TM_IV[TM_SEG[i+1][0]]+'分）':'・次は 勉強（'+TM_IV.ivs+'分）');
     $('tmBrk').style.background=x[3]; if (i) tmBeep(2,740,0.3); }
   function tmBreak(){ try{ if (window.gmBreak) gmBreak(); }catch(e){} TM.phase='brk'; TM.end=Date.now()+TM_BRK; TM.paused=0; tmCls('');
-    if (TM_IV){ $('tmBrk').classList.remove('hidden'); tmSeg(0); tmBeep(2,520,0.45); tmUI(); return; }
-    $('tmBrkH').textContent='休憩'; $('tmBrkM').innerHTML='立って歩く・遠くを見る・目を閉じる（スマホは見ない）。<br>終わると音が鳴り、次の問題から自動で始まります。'; $('tmBrkN').textContent=''; $('tmBrk').dataset.bg=''; $('tmBrk').style.background='';
+    if (TM_IV){ TM.ivQ=(TM.card&&TM.qStart)?Date.now()-TM.qStart:0; $('tmBrkSkip').textContent='休憩を終えて勉強へ'; $('tmBrk').classList.remove('hidden'); tmSeg(0); tmBeep(2,520,0.45); tmUI(); return; }
+    $('tmBrkH').textContent='休憩'; $('tmBrkM').innerHTML='立って歩く・遠くを見る・目を閉じる（スマホは見ない）。<br>終わると音が鳴り、次の問題から自動で始まります。'; $('tmBrkN').textContent=''; $('tmBrkSkip').textContent='休憩を終えて次へ'; $('tmBrk').dataset.bg=''; $('tmBrk').style.background='';
     tmBrkBg(); $('tmBrkT').textContent=mmss(TM_BRK); $('tmBrk').classList.remove('hidden'); tmBeep(2,520,0.45); tmUI();
     if (HF.on && typeof hfSay==='function') hfSay('50分たちました。10分休憩しましょう'); }
   function tmBreakEnd(){ $('tmBrk').classList.add('hidden'); TM.setStart=Date.now(); TM.phase=''; tmBeep(2,880,0.2);
     if (TM_IV){ TM.ivN=(TM.ivN||0)+1; if (TM.ivN>=TM_IV.ivn){ toast('🎉 インターバル '+TM_IV.ivn+'回 おわり！おつかれさまでした'); TM.ivN=0; } else toast('🔁 勉強 '+TM_IV.ivs+'分（'+(TM.ivN+1)+' / '+TM_IV.ivn+' 回目）'); }
     tmSave();
-    var c=TM.card||cur(); TM.card=null; if (S.page==='quiz' && S.view==='ask' && c && !c.missing){ tmOnRender(c); if (TM_IV && TM.phase==='read' && $('revealBtn').classList.contains('hidden')) tmPhase('check'); } }   // 🛠#31：答えを開いたまま切り替わったら、戻ると確認から
+    var c=TM.card||cur(); TM.card=null; if (S.page==='quiz' && S.view==='ask' && c && !c.missing){ tmOnRender(c); if (TM_IV && TM.phase==='read' && $('revealBtn').classList.contains('hidden')) tmPhase('check'); if (TM.ivQ && TM.qStart){ TM.qStart-=TM.ivQ; } } TM.ivQ=0; }   // 休憩前に使った時間は記録に残す（休憩の分は入れない）   // 🛠#31：答えを開いたまま切り替わったら、戻ると確認から
   $('tmBrkSkip').onclick=tmBreakEnd;
   // v2.51：解いている途中（中断中の学習の続きなど）からでもタイマー周回に切り替える／やめる
   $('tmHere').onclick=function(){ if (!S.sess) return; TM.on=true; $('tmOn').checked=true; try{ localStorage.setItem('qa_tm','1'); }catch(e){}
