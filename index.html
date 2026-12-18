@@ -4423,7 +4423,12 @@ body.ls-on{padding-bottom:45vh}
   var GEN_OPEN={};
   function genKyuH(x){ if (x&&x.rev) return '<div class="gkyu">⚙ '+esc(x.rev)+'</div>'; return x&&x.kyu?'<div class="gkyu">⚠ 2025年4月の改正前の旧基準の問題（今の法令とは数値・正誤が違う所があります）</div>':''; }   // v3.64：旧基準の原文に注記（本人選択 2026-12-17）
   function genKyuA(x){ return x&&x.kyu?'<div class="gkyu">⚠ '+esc(x.kyu)+'</div>':''; }
+  window.__genQHtml=function(I){ return genQHtml(I); };   // テスト用
   function genQHtml(I){ var g=I.g, x=I.x;
+    if (I.all && I.paper && (x.o||[]).length){   // 🛠#38：紙の問題は紙面の切り抜きに選択肢が写っていないことがあるので、図の下に選択肢の文字をいつも出す
+      return '<div class="gh">'+esc((x.h||'')+'　'+(x.b||''))+'</div>'+genKyuH(x)+(x.s?'<div class="gs">問. '+esc(x.s)+'</div>':'')+
+        (I.img?'<div class="gi"><img class="gzoom" onerror="genImgErr(this)" alt="紙面" src="'+I.img+'"></div>':'')+
+        x.o.map(function(t,i){ return '<div class="go"><span class="k">'+(i+1)+'.</span>'+esc(t)+'</div>'; }).join('')+'<div class="gp">→ 正答は肢いくつ？</div>'; }
     if (I.all){ var ops=x.f?'':(x.o||[]).map(function(t,i){ return '<div class="go"><span class="k">'+(i+1)+'.</span>'+esc(t)+'</div>'; }).join('');
       return '<div class="gh">'+(I.paper?esc((x.h||'')+'　'+(x.b||'')):esc(g.y)+' 学科'+esc(g.s)+' No.'+esc(g.n)+'（原文・問題まるごと）')+'</div>'+genKyuH(x)+(x.s?'<div class="gs">問. '+esc(x.s)+'</div>':'')+ops+
         '<div class="gp">→ 正答は肢いくつ？</div>'+(I.img&&(x.f||!ops)?'<div class="gi"><img class="gzoom" onerror="genImgErr(this)" alt="紙面" src="'+I.img+'"></div>':''); }
