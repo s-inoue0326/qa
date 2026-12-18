@@ -1460,13 +1460,23 @@ body.ls-on{padding-bottom:45vh}
   //   それ以外（旧版から上げた直後・書きかけがある等）は、ほかの端末の文を見せて本人に選んでもらう
   function kzClean(k){ var sy=kzSynced(), vr=kzVrec(); return !!(sy && sy.k===k && vr && vr.k===k && sy.v!=null && Number(sy.v)===Number(vr.v) && /* 前の版だけが版（qa_kizukiV）を進めていたら、そろえ済みとみなさない */ kzLocalText()===String(sy.t||'') && !kzDirtyGet() && !kzDrafts().length); }
   // 通信は同時に1本だけ（Astra3 中）。途中で頼まれた分は、終わってからもう一度だけ
-  var KZ_BUSY=false, KZ_AGAIN=false;
-  function kzDone(){ KZ_BUSY=false; if (KZ_AGAIN){ KZ_AGAIN=false; setTimeout(function(){ kzAuto(true); }, 50); } }
-  function kzAuto(force){ if ($('kzIn') || $('kzKeepMe')) return; if (KZ_BUSY){ if (force) KZ_AGAIN=true; return; }
-    if (!force && Date.now()-KZ_AUTO<20000) return; KZ_AUTO=Date.now();
-    var pl=kzPlan(); if (!pl) return;   // 接続先が変わった：自動では何もしない（homeKz に案内）
+  var KZ_BUSY=false;
+  function kzDone(){ KZ_BUSY=false; }
+  // v4.04（Astra3 10回目・公開係の方針）：送るのは、本人が「保存」「控えの文に戻す」を押したその場の1回だけ（kzSaveSend）。
+  //   開いたとき・電波が戻ったとき・閉じたときなどの裏の送信はしない。送れなかった・送っていない文は「まだ送っていない」と出し、「☁ ほかの端末へ送り直す」で送る。
+  //   開いたときに自動でするのは「読む」だけ（この端末が前にそろえた文のまま＝kzClean のとき）。
+  function kzAuto(){ if ($('kzIn') || $('kzKeepMe') || KZ_BUSY) return;
+    if (Date.now()-KZ_AUTO<20000) return; KZ_AUTO=Date.now();
+    var pl=kzPlan(); if (!pl) return;
     if (pl==='ask'){ kzAskFirst(); return; }
-    if (pl==='send') kzSend(null, kzApiKey(), true); else kzLoad(true); }
+    if (pl==='send') return;   // まだ送っていない文：homeKz が案内を出す（自動では送らない）
+    kzLoad(true); }
+  // 保存した瞬間の1回だけ送る。欄を開いたときの送り先・記録の送り先・今の送り先が合わなければ送らず、確かめる（Astra3 10回目 高3）
+  function kzSaveSend(kOpen){ var k=kzApiKey(); if (!k) return;
+    if (kOpen!==k || kzPlan()!=='send'){ try{ var d=JSON.parse(kzDirtyGet()||'null'); if (d && d.k!=='?'){ d.k='?'; localStorage.setItem('qa_kzDirty', JSON.stringify(d)); } }catch(e){}
+      KZ_AUTO=Date.now(); if ($('kzMsg') && !$('kzIn')) kzAskFirst(); if ($('home') && $('home').classList.contains('hidden')) toast('📝 気づき：つなぎ先を確かめてから送ります。ホームの「学習の気づき」で「送ってそろえる」を押してください', 7000); return; }
+    if (KZ_BUSY){ kzMsg('ほかの端末とそろえている途中だったので、この文はまだ送っていません。「☁ ほかの端末へ送り直す」で送れます'); return; }
+    KZ_AUTO=Date.now(); kzSend(null, k, true); }
   function kzMoved(){ var k=kzApiKey(), sy=kzSynced(), v=kzVrec(), dk=kzDirtyK(); return !!((sy && sy.k!==k) || (v && v.k && v.k!==k) || (dk!=null && dk!=='?' && dk!==k)); }
   function kzAskFirst(){ var k=kzApiKey(), t=kzLocalText(); if (!$('kzMsg')) return; var moved=kzMoved();
     kzMsg('<b>'+(moved?'つなぎ先（シート）が前と違います。この端末の気づきを、今のつなぎ先に送ってそろえますか？':'この端末の気づきを、ほかの端末とそろえ始めますか？')+'</b>（今のつなぎ先に送ります。ほかの端末で書いた文があれば、どちらを残すか選べます）'+
@@ -1499,7 +1509,7 @@ body.ls-on{padding-bottom:45vh}
     if (!kzBaksPut(b)){ kzMsg('この端末の空きが足りず、戻せませんでした'); return; }
     if (!kzSave(x.t)){ kzBakRestore(r0); kzMsg('この端末に保存できず、戻せませんでした'); return; }
     kzBaksPut(b.filter(function(y){ return y.id!==id; }));
-    ++KZ_SEQ; homeKz(); kzMsg('控えの文に戻しました（入れ替えた文は控えにあります）'); kzAuto(true); }
+    ++KZ_SEQ; homeKz(); kzMsg('控えの文に戻しました（入れ替えた文は控えにあります）'); kzSaveSend(kzApiKey()); }
   function kzBakDrop(id){ var o0=id==='old'?kzBakOld():null; if (!confirm('この控えの文を捨てますか？（元に戻せません）')) return;
     if (id==='old' && kzBakOld()!==o0){ toast('ほかのタブ（前の版）で控えが変わったので、捨てませんでした'); homeKz(); return; }   // 確かめている間に前の版が控えを書き換えていたら消さない（Astra3 7回目 高1）
     kzBaksPut(kzBaks().filter(function(y){ return y.id!==id; })); homeKz(); }   // 確かめている間にほかのタブが足した分を消さないよう、確かめたあとで読み直す
@@ -1513,9 +1523,9 @@ body.ls-on{padding-bottom:45vh}
       if (!quiet || !kzClean(k)){ kzAsk(t, v, k, kzLocalText(), r.saved, 'ほかの端末で書いた文があります'); return; }   // 手動の読み直しも、違えば必ず選ぶ（Astra3 3回目）
       kzUse(t, k, v, 'ほかの端末で書いた文に置きかえました'+(r.saved?'（'+esc(r.saved)+' に送った文）':'')); })
       .catch(function(e){ if (q===KZ_SEQ && !quiet) kzMsg('読めませんでした：'+esc(errMsg(e))); }).then(kzDone, kzDone); }
-  function kzSend(force, k0, auto, chain){ if (KZ_BUSY && !chain){ if (auto) KZ_AGAIN=true; else kzMsg('ほかの端末とそろえている途中です。少し待ってから押してください'); return; }
+  function kzSend(force, k0, auto, chain){ if (KZ_BUSY && !chain){ kzMsg('ほかの端末とそろえている途中です。少し待ってから押してください'); return; }
     var k=k0||kzApiKey(), t=kzLocalText(), d0=kzDirtyGet(), vr0=JSON.stringify(kzVrec()), q=++KZ_SEQ, base=force!=null?force:kzBase(); kzMsg(auto?'ほかの端末へ送っています…':'送っています…'); KZ_BUSY=true;
-    var sent=function(v){ var vr=kzVrec(); if (JSON.stringify(vr)!==vr0 && vr && vr.k && vr.k!==k) return;   // 遅れて届いた返事：送ったあとに版の記録が別の送り先へ変わっていたら何もしない（Astra3 8回目 高1）
+    var sent=function(v){ if (JSON.stringify(kzVrec())!==vr0) return;   // 送り始めから版の記録が変わっていたら（ほかのタブ・前の版）、何も更新しない。未送信の印は残るので、あとで送り直せる（Astra3 10回目 高1）   // 遅れて届いた返事：送ったあとに版の記録が別の送り先へ変わっていたら何もしない（Astra3 8回目 高1）
       if (v>kzBase() || kzLocalText()===t) kzSetV(k, v, t); if (kzLocalText()===t) kzDirtyClear(d0); };   // 送れた版を記録。送っている間に書き直していれば、印は残して次に送る
     var again=false;
     kzCall('kzSet', [t, base], k).then(function(r){ if (k!==kzApiKey()) return;
@@ -1541,7 +1551,6 @@ body.ls-on{padding-bottom:45vh}
   window.addEventListener('storage', function(e){ if (!e.key || !/^qa_kizuki/.test(e.key)) return; ++KZ_SEQ;
     if ($('kzIn')){ KZ_STALE=true; var b=$('kzOk'); if (b) b.disabled=true; var w=$('kzStale'); if (w) w.textContent='ほかのタブで気づきが変わりました。この入力欄は保存できません（必要なら文をコピーしてから「やめる」）'; }
     else { try{ homeKz(); }catch(x){} } });
-  window.addEventListener('online', function(){ if (kzDirtyGet()) setTimeout(function(){ kzAuto(true); }, 1500); });
   function kzPut(t){ try{ if (t) localStorage.setItem('qa_kizuki', t); else localStorage.removeItem('qa_kizuki'); return true; }catch(e){ return false; } }
   function kzSave(t){ var ask=kzPlan()==='ask'; if (!kzDirtyMark(ask?'?':undefined)) return false; return kzPut(t); }   // 「送ってそろえる」を確かめる前なら、保存しても確かめるまで送らない（Astra3 9回目 高3）   // 本人の保存：先に「まだ送っていない」の印
   // v4.03（Astra3 3回目）：書きかけは本文・控えとは別の箱 qa_kzDraft（[{id, base:書き始めの文, v:書きかけ, at}]）。自動同期では一切触らない。
@@ -1570,12 +1579,12 @@ body.ls-on{padding-bottom:45vh}
     if (edit && $('kzSheet') && !$('kzSheet').classList.contains('hidden')){ try{ $('kzIn').focus(); }catch(e){} return; }   // v4.01 問題画面の枠で書いている途中
     if (edit){ el.innerHTML='<div class="kzh">💡 学習の気づき</div><textarea id="kzIn" maxlength="2000" placeholder="例：法規は「ただし書き」を先に読む／構造は単位をそろえてから計算">'+esc(t)+'</textarea><div id="kzDrBox"></div><div class="kzb"><button class="small ghost" id="kzNo" data-nobusy>やめる</button><button class="small" id="kzOk" data-nobusy>保存</button></div>';
       ++KZ_SEQ; KZ_STALE=false; el.insertAdjacentHTML('beforeend','<div id="kzStale" class="muted" style="font-size:12.5px;color:#b3261e"></div>');
-      var i=$('kzIn'), DB=kzDraftBind(i, t, $('kzDrBox')); i.focus(); $('kzNo').onclick=function(){ DB.drop(); homeKz(); if (kzDirtyGet()) kzAuto(true); };
-      var t0=t; $('kzOk').onclick=function(){ if (KZ_STALE) return; if (kzLocalText()!==t0){ KZ_STALE=true; this.disabled=true; var w=$('kzStale'); if (w) w.textContent='ほかのタブで気づきが変わりました。この入力欄は保存できません（必要なら文をコピーしてから「やめる」）'; return; } var v=i.value.replace(/\s+$/,''); if (v.length>2000){ toast('2000字を超えています（'+v.length+'字）。短くしてから保存してください',6000); return; } if (!kzSave(v)){ toast('この端末に保存できませんでした（空き容量が足りない可能性）。文はそのまま残しています'); return; } DB.drop(); homeKz(); toast('気づきを保存しました'); kzAuto(true); }; return; }
+      var i=$('kzIn'), kOpen=kzApiKey(), DB=kzDraftBind(i, t, $('kzDrBox')); i.focus(); $('kzNo').onclick=function(){ DB.drop(); homeKz(); };
+      var t0=t; $('kzOk').onclick=function(){ if (KZ_STALE) return; if (kzLocalText()!==t0){ KZ_STALE=true; this.disabled=true; var w=$('kzStale'); if (w) w.textContent='ほかのタブで気づきが変わりました。この入力欄は保存できません（必要なら文をコピーしてから「やめる」）'; return; } var v=i.value.replace(/\s+$/,''); if (v.length>2000){ toast('2000字を超えています（'+v.length+'字）。短くしてから保存してください',6000); return; } if (!kzSave(v)){ toast('この端末に保存できませんでした（空き容量が足りない可能性）。文はそのまま残しています'); return; } DB.drop(); homeKz(); toast('気づきを保存しました'); kzSaveSend(kOpen); }; return; }
     el.innerHTML='<div class="kzh">💡 学習の気づき<button class="small ghost" id="kzEd" data-nobusy>'+(t?'✏ 直す':'✏ 書く')+'</button></div>'+(t?'<div class="kzt">'+esc(t)+'</div>':'<div class="muted" style="font-size:13px;margin-top:4px">気づいたことを書いておくと、開くたびにここに出ます</div>');
     var bks=kzBaks().filter(function(x){ return x.t!==t; }); if (bks.length) el.innerHTML+='<details style="margin-top:6px"><summary class="muted" style="font-size:12.5px;cursor:pointer">控えの文が '+bks.length+'件あります（ほかの端末の文に置きかわる前の文など。捨てるまで残ります）</summary>'+bks.slice().reverse().map(function(x){ return '<div style="font-size:13px;border:1px dashed #d8b84a;border-radius:8px;padding:4px 8px;margin:3px 0;white-space:pre-wrap">'+esc(x.t.length>120?x.t.slice(0,120)+'…':x.t)+'<div><button class="small ghost" data-kzbu="'+esc(x.id)+'" data-nobusy>この文に戻す</button><button class="small ghost" data-kzbx="'+esc(x.id)+'" data-nobusy>捨てる</button></div></div>'; }).join('')+'</details>';
     el.innerHTML+='<div class="kzb" style="justify-content:flex-start;flex-wrap:wrap;margin-top:8px"><button class="small ghost" id="kzLd" data-nobusy>☁ ほかの端末から読み直す</button><button class="small ghost" id="kzSd" data-nobusy>☁ ほかの端末へ送り直す</button></div><div id="kzMsg" class="muted" style="font-size:12.5px;margin-top:4px"></div>';
-    var pl0=kzPlan(), mv0=pl0==='ask' && kzMoved(); if (pl0 && !mv0) el.insertAdjacentHTML('beforeend','<div class="muted" style="font-size:12.5px">☁ ほかの端末とは自動でそろいます（ボタンは、うまくそろわないときだけ）</div>'); else if (mv0) el.insertAdjacentHTML('beforeend','<div class="muted" style="font-size:12.5px">つなぎ先（シート）が変わったので、自動ではそろえていません。そろえるときは上の「☁ ほかの端末から読み直す」か「☁ ほかの端末へ送り直す」を押してください</div>');
+    var pl0=kzPlan(), mv0=pl0==='ask' && kzMoved(); if (pl0==='send' && !mv0) el.insertAdjacentHTML('beforeend','<div class="muted" style="font-size:12.5px;color:#9a6700">まだほかの端末へ送っていない文があります。送るときは「☁ ほかの端末へ送り直す」を押してください</div>'); else if (pl0 && !mv0) el.insertAdjacentHTML('beforeend','<div class="muted" style="font-size:12.5px">☁ 保存するとほかの端末へ送り、開くとほかの端末の文を読みます（ボタンは、うまくそろわないときだけ）</div>'); else if (mv0) el.insertAdjacentHTML('beforeend','<div class="muted" style="font-size:12.5px">つなぎ先（シート）が変わったので、自動ではそろえていません。そろえるときは上の「☁ ほかの端末から読み直す」か「☁ ほかの端末へ送り直す」を押してください</div>');
     $('kzLd').onclick=function(){ kzLoad(); }; el.querySelectorAll('[data-kzbu]').forEach(function(b){ b.onclick=function(){ kzBakUndo(b.getAttribute('data-kzbu')); }; }); el.querySelectorAll('[data-kzbx]').forEach(function(b){ b.onclick=function(){ kzBakDrop(b.getAttribute('data-kzbx')); }; }); $('kzSd').onclick=function(){ kzSend(); };
     $('kzEd').onclick=function(){ homeKz(true); }; }
   // v4.01：問題を解いている途中でも気づきを書ける（本人 🛠#37）。問題画面の「💡 気づき」→ 下から出る枠で書いて保存。
@@ -1583,7 +1592,7 @@ body.ls-on{padding-bottom:45vh}
   //   開いている間はタイマー周回・ずらしの時計を止める（🛠・💡あとでと同じ）。保存したらすぐほかの端末へ送る（kzAuto）。
   function kzQClose(keep){ var sh=$('kzSheet'); if (!sh || sh.classList.contains('hidden')) return;
     if (!keep && sh._db) sh._db.drop(); sh._db=null;   // 「閉じる」は書きかけを箱に残す（入力のたびに入れてある）
-    sh.classList.add('hidden'); sh.innerHTML=''; try{ window.tmHoldSet('kz', false); }catch(e){} try{ homeKz(); }catch(e){} if (kzDirtyGet()) kzAuto(true); }
+    sh.classList.add('hidden'); sh.innerHTML=''; try{ window.tmHoldSet('kz', false); }catch(e){} try{ homeKz(); }catch(e){} }
   function kzQOpen(){ var sh=$('kzSheet'); if (!sh) return; if (!sh.classList.contains('hidden')){ kzQClose(true); return; }
     var t=kzLocalText(), st=false; if ($('kzIn')){ st=KZ_STALE; try{ homeKz(); }catch(e){} }   // ホームで書きかけの分は箱に入っているので、こちらで続きから出る
     sh.innerHTML='<div style="display:flex;justify-content:space-between;align-items:baseline"><div class="big">💡 学習の気づき</div><button class="ghost" id="kzQX" data-nobusy>閉じる（書きかけは残す）</button></div>'+
@@ -1594,10 +1603,10 @@ body.ls-on{padding-bottom:45vh}
     sh.classList.remove('hidden'); sh._t0=t; ++KZ_SEQ; KZ_STALE=st; try{ window.tmHoldSet('kz', true); }catch(e){}
     var i=$('kzIn'), t0=t; if (st){ $('kzOk').disabled=true; $('kzStale').textContent='ほかのタブで気づきが変わりました。この入力欄は保存できません（必要なら文をコピーしてから「やめる」）'; } i.focus(); try{ i.setSelectionRange(i.value.length, i.value.length); }catch(e){}
     $('kzQX').onclick=function(){ kzQClose(true); }; $('kzQNo').onclick=function(){ kzQClose(false); };
-    sh._db=kzDraftBind(i, t0, $('kzDrBox'));   // 書いている途中で再読み込み・中断しても残す
+    sh._db=kzDraftBind(i, t0, $('kzDrBox')); var kOpen=kzApiKey();   // 書いている途中で再読み込み・中断しても残す
     $('kzOk').onclick=function(){ if (KZ_STALE) return; if (kzLocalText()!==t0){ KZ_STALE=true; this.disabled=true; var w=$('kzStale'); if (w) w.textContent='ほかのタブで気づきが変わりました。この入力欄は保存できません（必要なら文をコピーしてから「やめる」）'; return; }
       var v=i.value.replace(/\s+$/,''); if (v.length>2000){ toast('2000字を超えています（'+v.length+'字）。短くしてから保存してください',6000); return; } if (!kzSave(v)){ toast('この端末に保存できませんでした（空き容量が足りない可能性）。文はそのまま残しています'); return; }
-      kzQClose(false); toast('📝 気づきを保存しました'); kzAuto(true); }; }
+      kzQClose(false); toast('📝 気づきを保存しました'); kzSaveSend(kOpen); }; }
   function homeCue(edit){ var el=$('cueCard'); if (!el) return; var t=localStorage.getItem('qa_cue')||'電車で座ったら → QAを開く';
     if (edit){ el.innerHTML='<input id="hcIn" maxlength="40" value="'+esc(t)+'"><button id="hcOk">保存</button>'; var i=$('hcIn'); i.focus();
       $('hcOk').onclick=function(){ var v=i.value.trim(); try{ if (v) localStorage.setItem('qa_cue', v.slice(0,40)); }catch(e){} homeCue(); }; return; }
