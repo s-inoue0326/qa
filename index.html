@@ -2672,11 +2672,11 @@ body.ls-on{padding-bottom:45vh}
     TM.card=c; TM.auto=false;
     if (Date.now()-TM.setStart>=TM_SET){ tmBreak(); return; }
     tmPhase('read'); };
-  function tmOverOut(){ if (TM.phase==='over' && TM.overAt){ var oz=Math.max(0,(TM.paused?TM.pauseAt:Date.now())-TM.overAt); if (TM.qStart) TM.qStart+=oz; TM.setStart+=oz; TM.overAt=0; } }   // 時間切れのまま置いていた時間は、記録の時間と休憩までの時間に入れない
+  function tmOverOut(){ if (TM.phase==='over' && TM.ovQ!=null){ var n=Date.now(); if (TM.qStart) TM.qStart=n-TM.ovQ; TM.setStart=n-TM.ovS; TM.ovQ=TM.ovS=null; TM.paused=0; TM.why=''; } }   // 時間切れのまま置いた・止めた・離れた時間は、記録の時間と休憩までの時間に入れない（時間切れになった瞬間の経過に戻す）
   function tmPhase(ph){ var t=tmTT(TM.card); tmOverOut();
     if (TM.paused && ph==='check' && TM.phase==='read' && TM.card && TM.card.subj==='構造計算'){ TM.phase=ph; TM.len=t.c*1000; TM.paused=TM.len; TM.end=Date.now()+TM.len; tmUI(); return; }   // 構造計算：止めたまま答えを開いても止めたまま（止めていた分は再開時に記録から外す）
     TM.phase=ph; TM.paused=0; TM.wait=0;
-    TM.len=ph==='read'?t.r*1000:ph==='check'?t.c*1000:1e12; TM.end=Date.now()+TM.len; if (ph==='read') TM.qStart=Date.now(); if (ph==='over') TM.overAt=Date.now();   // 🛠#29：時間切れ（over）は自動で進まない。延長か×を選ぶまで待つ
+    TM.len=ph==='read'?t.r*1000:ph==='check'?t.c*1000:1e12; TM.end=Date.now()+TM.len; if (ph==='read') TM.qStart=Date.now(); if (ph==='over'){ TM.overAt=Date.now(); TM.ovQ=TM.qStart?Date.now()-TM.qStart:0; TM.ovS=Date.now()-TM.setStart; }   // 🛠#29：時間切れ（over）は自動で進まない。延長か×を選ぶまで待つ
     tmCls(ph); tmUI();
     if (window.tmHoldApply) window.tmHoldApply(); }   // 🛠・💡を開いている間に次の問題が出たら、止まった状態で始める（閉じると再開）
   window.tmReveal=function(){ if (TM.act && S.view==='ask' && TM.phase==='read'){ tmBeep(1,660,0.2); tmPhase('check'); } };
