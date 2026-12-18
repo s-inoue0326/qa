@@ -2672,7 +2672,9 @@ body.ls-on{padding-bottom:45vh}
     TM.card=c; TM.auto=false;
     if (Date.now()-TM.setStart>=TM_SET){ tmBreak(); return; }
     tmPhase('read'); };
-  function tmPhase(ph){ var t=tmTT(TM.card); TM.phase=ph; TM.paused=0; TM.wait=0;
+  function tmPhase(ph){ var t=tmTT(TM.card);
+    if (TM.paused && ph==='check' && TM.phase==='read' && TM.card && TM.card.subj==='構造計算'){ TM.phase=ph; TM.len=t.c*1000; TM.paused=TM.len; TM.end=Date.now()+TM.len; tmUI(); return; }   // 構造計算：止めたまま答えを開いても止めたまま（止めていた分は再開時に記録から外す）
+    TM.phase=ph; TM.paused=0; TM.wait=0;
     TM.len=ph==='read'?t.r*1000:ph==='check'?t.c*1000:1e12; TM.end=Date.now()+TM.len; if (ph==='read') TM.qStart=Date.now(); if (ph==='over') TM.overAt=Date.now();   // 🛠#29：時間切れ（over）は自動で進まない。延長か×を選ぶまで待つ
     tmCls(ph); tmUI();
     if (window.tmHoldApply) window.tmHoldApply(); }   // 🛠・💡を開いている間に次の問題が出たら、止まった状態で始める（閉じると再開）
@@ -2698,7 +2700,7 @@ body.ls-on{padding-bottom:45vh}
     if (k==='ngx'){ if (TM.paused) $('tmPause').click(); var gx=document.querySelector('#grades button[data-r=ng]'); if (gx && S.view==='ask' && !$('grades').classList.contains('hidden')){ gx.click(); } return; }
     var g=document.querySelector('#grades button[data-r='+k+']'); if (g && S.view==='ask' && !$('grades').classList.contains('hidden')) g.click(); });
   $('tmPause').onclick=function(){ if (!TM.phase || TM.phase==='brk') return;
-    if (TM.paused){ TM.end=Date.now()+TM.paused; TM.setStart+=Date.now()-TM.pauseAt; if (TM.phase==='over') TM.overAt+=Date.now()-TM.pauseAt; TM.paused=0; TM.why=''; tmCls(TM.phase); }
+    if (TM.paused){ TM.end=Date.now()+TM.paused; TM.setStart+=Date.now()-TM.pauseAt; if (TM.phase==='over') TM.overAt+=Date.now()-TM.pauseAt; if (TM.qStart && TM.card && TM.card.subj==='構造計算') TM.qStart+=Date.now()-TM.pauseAt; TM.paused=0; TM.why=''; tmCls(TM.phase); }
     else { TM.paused=Math.max(1,TM.end-Date.now()); TM.pauseAt=Date.now(); tmCls('pause'); }
     tmUI(); };
   // v3.84：上に重なる枠（🛠・💡）を開いている間は、タイマー周回とずらし復習の時計を止める。枠の数で数え、最後の枠を閉じたときだけ再開する
@@ -2739,7 +2741,7 @@ body.ls-on{padding-bottom:45vh}
     var sym={ok:'○',unsure:'△',ng:'×'}[r]||'△', nt=r==='ok'?0:r==='unsure'?t:Math.min(3,t+1);
     if (r==='ng' && t===3) TM.hard[k]={id:(c.ref&&c.ref.id)||'', q:String(c.q||'').slice(0,60)}; else if (r==='ok') delete TM.hard[k];
     TM.rj[k]={ref:c.ref, j:sym, tier:nt||t, t0:t, pos:(TM.posBase||0)+S.pos}; TM.cards[k]=c; if (nt) TM.tier[k]=nt;
-    var used=TM.qStart&&TM.card===c?mmss(Date.now()-TM.qStart):'';
+    var used=TM.qStart&&TM.card===c?mmss(((TM.paused&&c.subj==='構造計算')?TM.pauseAt:Date.now())-TM.qStart):'';
     TM.phase=''; TM.card=null; TM.wait=Date.now(); tmCls('read'); tmUI(); tmSave();   // v3.25：次の問題が出るまで（読み込み・保存で約2秒）も色を消さない（本人「2秒くらい色のない時間がある」）
     return {sym:sym, auto:auto, tag:'⏱第'+TM.round+'周 '+(c&&c.subj==='構造計算'?Math.round((TM_K.r+TM_K.c)/60)+'分':tmMin(t))+' '+sym+(auto?'（未入力）':'')+(used?' '+used:'')}; };
   window.tmLog=function(c,x){ api('loopLog',TM.sid||'',c.ref,x.tag,x.sym).catch(function(e){ toast('理解度を記録できませんでした：'+errMsg(e)); }); };
@@ -3981,7 +3983,7 @@ body.ls-on{padding-bottom:45vh}
     var q=!$('quiz').classList.contains('hidden') && document.visibilityState==='visible';
     if (q && (HF.on || T.on)) ST.act=Math.max(ST.act, Date.now()-1000*60);   // 声で解いている間は触らなくても数える
     var active=q && Date.now()-ST.act<5*60*1000;
-    if (q && window.TM && TM.act){ active=!!TM.phase && TM.phase!=='brk' && !TM.paused; }   // v2.53：タイマー周回中は、動いている間だけ数える（一時停止・休憩は数えない）
+    if (q && window.TM && TM.act){ active=!!TM.phase && TM.phase!=='brk' && TM.phase!=='over' && !TM.paused; }   // v2.53：タイマー周回中は、動いている間だけ数える（一時停止・休憩は数えない）
     if (window.pstTick) pstTick();
     if (active){ ST.unsent++; var v=stLocal(); v.app++; try{ localStorage.setItem('qa_study',JSON.stringify(v)); }catch(e){} if (ST.unsent>=120) studyFlush(); }
     ST.idle=q && !active;
