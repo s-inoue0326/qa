@@ -2672,7 +2672,8 @@ body.ls-on{padding-bottom:45vh}
     TM.card=c; TM.auto=false;
     if (Date.now()-TM.setStart>=TM_SET){ tmBreak(); return; }
     tmPhase('read'); };
-  function tmPhase(ph){ var t=tmTT(TM.card);
+  function tmOverOut(){ if (TM.phase==='over' && TM.overAt){ var oz=Math.max(0,(TM.paused?TM.pauseAt:Date.now())-TM.overAt); if (TM.qStart) TM.qStart+=oz; TM.setStart+=oz; TM.overAt=0; } }   // 時間切れのまま置いていた時間は、記録の時間と休憩までの時間に入れない
+  function tmPhase(ph){ var t=tmTT(TM.card); tmOverOut();
     if (TM.paused && ph==='check' && TM.phase==='read' && TM.card && TM.card.subj==='構造計算'){ TM.phase=ph; TM.len=t.c*1000; TM.paused=TM.len; TM.end=Date.now()+TM.len; tmUI(); return; }   // 構造計算：止めたまま答えを開いても止めたまま（止めていた分は再開時に記録から外す）
     TM.phase=ph; TM.paused=0; TM.wait=0;
     TM.len=ph==='read'?t.r*1000:ph==='check'?t.c*1000:1e12; TM.end=Date.now()+TM.len; if (ph==='read') TM.qStart=Date.now(); if (ph==='over') TM.overAt=Date.now();   // 🛠#29：時間切れ（over）は自動で進まない。延長か×を選ぶまで待つ
@@ -2737,7 +2738,7 @@ body.ls-on{padding-bottom:45vh}
     tmUI(); },250);
   // ○△×を押した（判定のクリックから呼ばれる）。記録用の文字を返す
   window.tmJudge=function(c,r){ if (!TM.act) return null;
-    var k=tmKey(c), t=tmTier(c), auto=TM.auto && TM.phase==='over'; TM.auto=false;
+    var k=tmKey(c), t=tmTier(c), auto=TM.auto && TM.phase==='over'; TM.auto=false; tmOverOut();
     var sym={ok:'○',unsure:'△',ng:'×'}[r]||'△', nt=r==='ok'?0:r==='unsure'?t:Math.min(3,t+1);
     if (r==='ng' && t===3) TM.hard[k]={id:(c.ref&&c.ref.id)||'', q:String(c.q||'').slice(0,60)}; else if (r==='ok') delete TM.hard[k];
     TM.rj[k]={ref:c.ref, j:sym, tier:nt||t, t0:t, pos:(TM.posBase||0)+S.pos}; TM.cards[k]=c; if (nt) TM.tier[k]=nt;
