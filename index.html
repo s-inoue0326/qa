@@ -1454,8 +1454,9 @@ body.ls-on{padding-bottom:45vh}
     if (sy) return sy.k!==k ? '' : (kzDirtyGet() || cur!==String(sy.t||'')) ? 'send' : 'load';
     var v=kzVrec();   // v3.89 から上げた直後（そろえ済みの記録なし）：前に送った先（qa_kizukiV）が今と違えば何もしない（Astra3 高2）
     if (v && v.k) return v.k!==k ? '' : 'send';   // 同じ先なら、消した文も含めて今の文を送る（ほかの端末が新しければ3択）（Astra3 高3）
-    return (cur || kzDirtyGet()) ? 'send' : 'load'; }
-  function kzDirty(){ var p=kzPlan(); return p==='send' || p===''; }
+    if (kzDirtyGet()) return 'send';
+    return cur ? 'ask' : 'load'; }   // 前の版で一度もそろえていない文（記録なし）：自動では送らず、最初の1回だけ本人に送ってよいか確かめる（Astra3 8回目 高2）
+  function kzDirty(){ var p=kzPlan(); return p!=='load'; }
   // v4.03（Astra3 2回目）：読んだ文で黙って置き換えるのは、この端末が「前にそろえた文のまま」（そろえ済みの記録あり・同じ送り先・未送信の印なし・書きかけなし）のときだけ。
   //   それ以外（旧版から上げた直後・書きかけがある等）は、ほかの端末の文を見せて本人に選んでもらう
   function kzClean(k){ var sy=kzSynced(), vr=kzVrec(); return !!(sy && sy.k===k && vr && vr.k===k && sy.v!=null && Number(sy.v)===Number(vr.v) && /* 前の版だけが版（qa_kizukiV）を進めていたら、そろえ済みとみなさない */ kzLocalText()===String(sy.t||'') && !kzDirtyGet() && !kzDrafts().length); }
@@ -1465,7 +1466,13 @@ body.ls-on{padding-bottom:45vh}
   function kzAuto(force){ if ($('kzIn') || $('kzKeepMe')) return; if (KZ_BUSY){ if (force) KZ_AGAIN=true; return; }
     if (!force && Date.now()-KZ_AUTO<20000) return; KZ_AUTO=Date.now();
     var pl=kzPlan(); if (!pl) return;   // 接続先が変わった：自動では何もしない（homeKz に案内）
+    if (pl==='ask'){ kzAskFirst(); return; }
     if (pl==='send') kzSend(null, kzApiKey(), true); else kzLoad(true); }
+  function kzAskFirst(){ var k=kzApiKey(), t=kzLocalText(); if (!$('kzMsg')) return;
+    kzMsg('<b>この端末の気づきを、ほかの端末とそろえ始めますか？</b>（今のつなぎ先に送ります。ほかの端末で書いた文があれば、どちらを残すか選べます）'+
+      '<div class="kzb" style="justify-content:flex-start;flex-wrap:wrap"><button class="small" id="kzKeepMe" data-nobusy>送ってそろえる</button><button class="small ghost" id="kzCancel" data-nobusy>あとで</button></div>');
+    var qc=KZ_SEQ; $('kzKeepMe').onclick=function(){ if (KZ_SEQ!==qc || kzApiKey()!==k || kzLocalText()!==t){ kzMsg('状況が変わったので、もう一度開き直してください'); return; } kzSend(null, k); };
+    $('kzCancel').onclick=function(){ ++KZ_SEQ; kzMsg(''); }; }
   function kzMsg(h){ var m=$('kzMsg'); if (m) m.innerHTML=h||''; }
   // v3.87：気づきの通信は1回だけ（共通の自動再送 tryN を通さない）。送る直前に、押したときの接続先と今の接続先が同じかを確かめる
   function kzCall(fn, a, k){ if (kzApiKey()!==k) return Promise.reject(new Error('接続先が変わったので送りませんでした')); return apiCall(fn, a, 30000, ''); }
@@ -1508,7 +1515,8 @@ body.ls-on{padding-bottom:45vh}
       .catch(function(e){ if (q===KZ_SEQ && !quiet) kzMsg('読めませんでした：'+esc(errMsg(e))); }).then(kzDone, kzDone); }
   function kzSend(force, k0, auto, chain){ if (KZ_BUSY && !chain){ if (auto) KZ_AGAIN=true; else kzMsg('ほかの端末とそろえている途中です。少し待ってから押してください'); return; }
     var k=k0||kzApiKey(), t=kzLocalText(), d0=kzDirtyGet(), q=++KZ_SEQ, base=force!=null?force:kzBase(); kzMsg(auto?'ほかの端末へ送っています…':'送っています…'); KZ_BUSY=true;
-    var sent=function(v){ if (v>kzBase() || kzLocalText()===t) kzSetV(k, v, t); if (kzLocalText()===t) kzDirtyClear(d0); };   // 送れた版を記録。送っている間に書き直していれば、印は残して次に送る
+    var sent=function(v){ var vr=kzVrec(); if (vr && vr.k && vr.k!==k) return;   // 遅れて届いた返事：今の版の記録が別の送り先なら何もしない（Astra3 8回目 高1）
+      if (v>kzBase() || kzLocalText()===t) kzSetV(k, v, t); if (kzLocalText()===t) kzDirtyClear(d0); };   // 送れた版を記録。送っている間に書き直していれば、印は残して次に送る
     var again=false;
     kzCall('kzSet', [t, base], k).then(function(r){ if (k!==kzApiKey()) return;
       if (q!==KZ_SEQ){ var rv=r && !r.conflict ? Number(r.at)||0 : 0; if (rv) sent(rv); return; }   // 古い返事でも、送れた版だけは記録する（サーバーは t・版 rv）
@@ -2222,6 +2230,7 @@ body.ls-on{padding-bottom:45vh}
     var c=cur(), shown=!$('ansBox').classList.contains('hidden');
     if (/^(ストップ|すとっぷ|終わり|おわり|終了|ハンズフリー(終わり|終了|オフ))$/.test(t)){ hfStop(); hfSay('ハンズフリーを止めます'); return true; }
     if (window.TM && TM.phase==='brk') return false;   // 🛠#31：休憩中は声の操作で裏の問題を動かさない
+    if ($('kzSheet') && !$('kzSheet').classList.contains('hidden')) return false;   // 気づきを書いている間も（Astra3 8回目 高3）
     if (/^(もう一度|もういちど|もう1回|もう一回|もういっかい|繰り返し|くりかえし|リピート)$/.test(t)){ HF.key=''; hfOnRender(true); return true; }
     if (/^(ゆっくり|遅く|おそく)$/.test(t)){ hfSetRate(-0.15); return true; }
     if (/^(速く|早く|はやく)$/.test(t)){ hfSetRate(0.15); return true; }
@@ -2840,7 +2849,7 @@ body.ls-on{padding-bottom:45vh}
   window.tmHoldSet=function(name, on){
     if (on){ TMH.n[name]=1; tmHoldApply(); return; }
     if (!TMH.n[name]) return; delete TMH.n[name]; if (tmHoldN()) return;
-    try{ if (TMH.tmP){ TMH.tmP=false; if (TM.paused) $('tmPause').click(); } }catch(e){}
+    try{ if (TMH.tmP){ TMH.tmP=false; if (TM.paused){ var held=Date.now()-TM.pauseAt, adj=TM.qStart && !(TM.card && TM.card.subj==='構造計算'); $('tmPause').click(); if (adj) TM.qStart+=held; } } }catch(e){}   // 枠で自動に止めた分は、構造計算以外の記録の時間にも入れない（構造計算は tmPause が引く。Astra3 8回目 高4）
     try{ if (TMH.zrP){ TMH.zrP=false; var zz=S.local&&S.local.zr; if (zz && zz.pausedAt){ zz.t0+=Date.now()-zz.pausedAt; zz.pausedAt=0; try{ zrTmUI(); }catch(x){} } } }catch(e){} };
   window.tmHoldApply=tmHoldApply;
   // v2.57 勝手に進む対策（本人の希望）：①その問題で一度も画面に触れていないまま時間切れ→△にせず一時停止
