@@ -2108,10 +2108,10 @@ body.ls-on{padding-bottom:45vh}
   // 声の合図。考えを話している途中の言葉で誤って動かないよう、合図の言葉だけを短く言ったときに限る
   function hfCmd(text){
     if (!HF.on || HF.speaking || $('quiz').classList.contains('hidden')) return false;
-    if (window.TM && TM.phase==='brk') return false;   // 🛠#31：休憩中は声の操作で裏の問題を動かさない
     var t=hfNorm(text); if (!t || t.length>12) return false;
     var c=cur(), shown=!$('ansBox').classList.contains('hidden');
     if (/^(ストップ|すとっぷ|終わり|おわり|終了|ハンズフリー(終わり|終了|オフ))$/.test(t)){ hfStop(); hfSay('ハンズフリーを止めます'); return true; }
+    if (window.TM && TM.phase==='brk') return false;   // 🛠#31：休憩中は声の操作で裏の問題を動かさない
     if (/^(もう一度|もういちど|もう1回|もう一回|もういっかい|繰り返し|くりかえし|リピート)$/.test(t)){ HF.key=''; hfOnRender(true); return true; }
     if (/^(ゆっくり|遅く|おそく)$/.test(t)){ hfSetRate(-0.15); return true; }
     if (/^(速く|早く|はやく)$/.test(t)){ hfSetRate(0.15); return true; }
