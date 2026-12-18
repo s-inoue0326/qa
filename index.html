@@ -638,6 +638,16 @@ body.ls-on{padding-bottom:45vh}
 @media (min-width:700px){.gmwin .stage{zoom:1.45}.gmwin .vt{font-size:48px}.gmwin .vn{font-size:18px}.gmwin .loot{display:grid;grid-template-columns:1fr 1fr;width:min(720px,94vw)}}
 .gmwin .wcard b{color:#ffd166;font-weight:900}
 @media (prefers-reduced-motion: reduce){.gmwin *{animation-duration:.01s !important;animation-iteration-count:1 !important}.gmwin .conf,.gmwin .ray{display:none}}
+/* v4.00（仮） 問題中に仲間を入れ替える（本人 #34 2026-12-18）：話す仲間・バトル欄の仲間を押すと小さな選び窓 */
+.gmquick{position:fixed;z-index:9990;left:50%;transform:translateX(-50%);width:min(440px,94vw);background:var(--card,#fff);color:var(--ink,#222);border:2px solid #e0a526;border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.28);padding:8px 10px 10px;animation:gmbin .15s}
+.gmquick .qh{display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:14px;margin-bottom:6px}
+.gmquick .qh button{min-width:40px;min-height:36px;border-radius:18px;border:1px solid var(--line,#ccc);background:transparent;font-size:13px}
+.gmquick .qr{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+.gmquick .qc{flex:none;width:84px;border:2px solid transparent;border-radius:12px;background:rgba(0,0,0,.04);padding:4px 2px;text-align:center;font-size:11px;line-height:1.25}
+.gmquick .qc.on{border-color:#e0a526;background:rgba(224,165,38,.15)}
+.gmquick .qc img{width:64px;height:64px;object-fit:contain;display:block;margin:0 auto}
+.gmquick .qc b{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tpPet.gmpick,#gmPetI.gmpick{cursor:pointer}
 @keyframes gmbin{from{opacity:0}to{opacity:1}} @keyframes gmbz{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}} @keyframes gmbig{from{transform:scale(.3) translateY(40px);opacity:0}to{transform:none;opacity:1}}
 .gmbar .gmpet.lunge{transform:translateX(38px) scale(1.08)} .gmbar .gmmon.hit{animation:gmhit .35s;filter:brightness(1.8)}
 .gmbar .gmmon.counter{transform:translateX(-34px) scale(1.06)} .gmbar .gmpet.hit{animation:gmhit .35s}
@@ -2475,7 +2485,7 @@ body.ls-on{padding-bottom:45vh}
   (function(){
     // v2.84：○×のスワイプを画面のどこからでも（上の帯・余白・ボタンや文字の上からも）。△は「2本指で軽くタップ」（どこでも）＋答えの枠の2回タップ
     var card=document.querySelector('#quiz .card'), x0=0, y0=0, on=false, dx=0, dy=0, moved=false, lastTap=0, lastX=0, lastY=0, two=null;
-    var ok=function(t){ if (!t || !t.closest) return true; if (t.closest('input,select,.mimgs,.lbox,.hw,canvas,.sheet,.psheet,#lsBox,.gmsheet,.gmwin,#reqDraw,.gzoom')) return false;
+    var ok=function(t){ if (!t || !t.closest) return true; if (t.closest('input,select,.mimgs,.lbox,.hw,canvas,.sheet,.psheet,#lsBox,.gmsheet,.gmwin,#reqDraw,.gzoom,.gmquick')) return false;
       var ed=t.closest('textarea,[contenteditable=true],[contenteditable=""]'); return !(ed && ed===document.activeElement); };   // 書いている途中の欄・画像の書き込み・開いた画面の上は除く
     var ready=function(){ return swipeOn() && S.view==='ask' && !$('quiz').classList.contains('hidden') && !$('ansBox').classList.contains('hidden')
       && $('lbox').classList.contains('hidden') && $('hw').classList.contains('hidden'); };
@@ -3923,7 +3933,8 @@ body.ls-on{padding-bottom:45vh}
     if (!on || pr.quiz===false || T.on || T.fb){ el.classList.add('hidden'); return; }   // 独り言がONのときは出さない（もう話している）
     var p=S.pet||{stage:'ちびけん', mood:'awake', prefs:{}, items:[]};
     $('tpPet').innerHTML=petSvg({stage:p.stage, mood:p.stage==='たまご'?'egg':'awake', prefs:p.prefs, items:p.items},40);
-    $('tpBub').textContent=TP_MSG[(S.pos||0)%TP_MSG.length]; el.classList.remove('hidden'); }
+    $('tpBub').textContent=TP_MSG[(S.pos||0)%TP_MSG.length]; el.classList.remove('hidden');
+    var tp=$('tpPet'); try{ tp.classList.toggle('gmpick', gmOn()); tp.title=gmOn()?'押すと仲間を入れ替え':''; }catch(e){} tp.onclick=function(e){ try{ if (window.gmQuick && gmQuick(tp)) e.stopPropagation(); }catch(x){} }; }
 
   // ---------- 練習の○△×（本番とは分けて数える・v2.17） ----------
   function pracLocal(subj, judge){ var p=S.prac=S.prac||{total:0,judge:{},subj:{}}; p.total++; p.judge[judge]=(p.judge[judge]||0)+1; p.subj[subj||'その他']=(p.subj[subj||'その他']||0)+1; todayBar(); }
@@ -4768,6 +4779,25 @@ body.ls-on{padding-bottom:45vh}
     [].forEach.call(document.querySelectorAll('#gmSheet [data-cur]'), function(b){ b.onclick=function(){ var g=gmRpg(gmGet()), id=b.dataset.cur; g.cur=id; if (gmIsPet(id)) g.pet=id; gmRpg(g); gmPut(g); GM3.key=''; gmBag(); gmUI(); try{ if (S.pet) renderPet(S.pet); }catch(e){} }; });
     $('gmHn').onclick=function(){ var g=gmRpg(gmGet()), n=prompt('主人公の名前', g.hero.name); if (n && n.trim()){ g.hero.name=n.trim().slice(0,10); gmPut(g); gmBag(); gmUI(); } }; }
   window.gmBag=gmBag;
+  // ---------- 問題中に仲間を入れ替える（本人 #34 2026-12-18「問題中に仲間のモンスター変更できるようにして」）----------
+  //   問題文の下の話す仲間、またはバトル欄の仲間を押すと、小さな選び窓（仲間の絵が横に並ぶ）。押せばすぐ入れ替わる。
+  //   全画面にしないのでタイマー周回は止めない（数秒で終わる操作）。🎒 からも今までどおり入れ替えられる。
+  function gmQuick(anchor){ if (!gmOn()) return false; var g=gmRpg(gmGet()); gmPut(g); var ids=Object.keys(g.mons||{}); if (ids.length<2){ toast('入れ替えられる仲間は、まだ1体です（🧩ブロック20個で新しい仲間）'); return true; }
+    var old=$('gmQuick'); if (old){ old.remove(); return true; }
+    var d=document.createElement('div'); d.className='gmquick'; d.id='gmQuick';
+    var cur=gmCurId(g), h='<div class="qh"><span>🔁 いっしょに戦う仲間</span><button id="gmQx" data-nobusy aria-label="閉じる">✕ 閉じる</button></div><div class="qr">';
+    ids.forEach(function(id){ var m=g.mons[id], sv=g.cur; g.cur=id; var src=gmPetSrc(g,'idle'), nm=gmPName(g,id); g.cur=sv;
+      h+='<button class="qc'+(id===cur?' on':'')+(gmIsPet(id)?'':' ')+'" data-q="'+id+'" data-nobusy><img src="'+src+'" alt=""'+(gmIsPet(id)?'':' class="gmflip"')+'><b>'+esc(nm)+'</b>Lv.'+m.lv+(m.rest>0?'<br>💤休憩':'')+(id===cur?'<br>戦闘中':'')+'</button>'; });
+    d.innerHTML=h+'</div>'; document.body.appendChild(d);
+    var r=anchor&&anchor.getBoundingClientRect?anchor.getBoundingClientRect():null, H=innerHeight, dh=d.offsetHeight;
+    var top=r?(r.bottom+8+dh<H?r.bottom+8:Math.max(8,r.top-8-dh)):Math.max(8,(H-dh)/2); d.style.top=Math.round(top)+'px';
+    function close(){ d.remove(); document.removeEventListener('pointerdown',out,true); }
+    function out(e){ if (!d.contains(e.target) && e.target!==anchor && !(anchor&&anchor.contains&&anchor.contains(e.target))) close(); }
+    setTimeout(function(){ document.addEventListener('pointerdown',out,true); },0);
+    $('gmQx').onclick=close;
+    [].forEach.call(d.querySelectorAll('[data-q]'), function(b){ b.onclick=function(){ var g=gmRpg(gmGet()), id=b.dataset.q; if (id!==gmCurId(g)){ g.cur=id; if (gmIsPet(id)) g.pet=id; gmRpg(g); gmPut(g); GM3.key=''; gmUI(); try{ if (S.pet) renderPet(S.pet); }catch(e){} try{ if (!$('talkPet').classList.contains('hidden')) tpShow(true); }catch(e){} toast('🔁 '+gmPName(g)+' と交代した'); } close(); }; });
+    return true; }
+  window.gmQuick=gmQuick;
   function gmHit(c, judge){ if (!gmOn() || !c || c.missing) return; gmAudio(); GMW.hit=Date.now();
     var g=gmGet(), area=gmArea(c)[1], x=gmPower(c, judge, g);
     if (!g.enemy || !g.enemy.mon || !g.enemy.tier) gmNewEnemy(g, area);
@@ -4928,7 +4958,7 @@ body.ls-on{padding-bottom:45vh}
     bar.classList.toggle('boss', !!e.boss); bar.className=bar.className.replace(/\s*\bsc(-\w+)?\b/g,'')+' sc sc-'+gmScene(e, ar);
     gmPreAll(g, e); var T=document.createElement('div');
     T.innerHTML='<div class="gmtop"><span class="gmar">'+(e.boss?'<span class="gmbtag">BOSS</span>👑 ボス戦（原文形式・ダメージ1.5倍）':ar[2]+' '+esc(e.area||ar[1]||'ダンジョン')+'　ボスまで'+(GM_SEQ.length-(g.rooms||0))+'体')+'</span>'+
-      '<button id="gmZz" class="gmb" data-nobusy title="眠気をえらぶ">😪</button><button id="gmFire" class="gmb" data-nobusy title="焚き火（歩いて思い出す）">🔥</button><button id="gmMapB" class="gmb" data-nobusy title="冒険の地図">🗺</button><button id="gmRwB" class="gmb" data-nobusy title="ごほうび">🎁</button><button id="gmBagB" class="gmb" data-nobusy title="主人公と仲間・持ち物">🎒</button><button id="gmTown" class="gmb" data-nobusy title="なかまと建物">🏗</button><button id="gmInfo" class="gmb" data-nobusy title="説明">？</button></div><div id="gmFx" class="gmfx"></div>'+
+      '<button id="gmZz" class="gmb" data-nobusy title="眠気をえらぶ">😪</button><button id="gmFire" class="gmb" data-nobusy title="焚き火（歩いて思い出す）">🔥</button><button id="gmMapB" class="gmb" data-nobusy title="冒険の地図">🗺</button><button id="gmRwB" class="gmb" data-nobusy title="ごほうび">🎁</button><button id="gmQB" class="gmb" data-nobusy title="仲間を入れ替え">🔁</button><button id="gmBagB" class="gmb" data-nobusy title="主人公と仲間・持ち物">🎒</button><button id="gmTown" class="gmb" data-nobusy title="なかまと建物">🏗</button><button id="gmInfo" class="gmb" data-nobusy title="説明">？</button></div><div id="gmFx" class="gmfx"></div>'+
       '<div class="gmfield">'+
         '<div class="gmside gmduo"><div class="gmpw"><div class="gmxv" title="仲間の進化まで"><i style="height:'+gmEvoPct(g)+'%"></i><b>EXP</b></div><img id="gmHeroI" decoding="sync" class="gmhero'+(nxt==='hero'?' nx':'')+'" src="'+gmHeroSrc('idle')+'" onerror="this.onerror=null;this.src=\''+gmBase()+'hero/hero_idle.svg\'" alt=""><img id="gmPetI" decoding="sync" class="gmpet st'+st+(gmIsPet(gmCurId(g))?'':' ev'+gmMonStage(gmCurId(g),M.lv)+' gmflip')+(M.rest>0?' rest':(nxt==='mon'?' nx':''))+'" src="'+gmPetSrc(g, sleepy?'sleep':'idle')+'" alt=""></div>'+
           '<div class="gmtwo"><div><div class="gmnm">'+esc(H.name)+'<small> Lv.'+H.lv+'</small></div><div class="gmhp gmphp"><i id="gmHhpI" class="'+(hp1<=30?'lo':hp1<=60?'mid':'')+'" style="width:'+hp1+'%"></i></div><div class="gmsm" id="gmHhpT">HP '+H.hp+'/'+hs.max+'</div></div>'+
@@ -4939,7 +4969,7 @@ body.ls-on{padding-bottom:45vh}
       '</div>'+
       '<div class="gmst">💰'+(g.gold||0)+'G・🧩'+(g.mb||0)+'/'+GM_NEWMON+'・今日 '+(g.todayPts||0)+'pt・'+(g.todayKills||0)+'体・復活待ち '+rv+'体・今週 '+gmWeek(g)+'/5日'+(g.sleepy?'・眠気 '+g.sleepy.v:'')+'</div>';
     gmMorph(bar, T);   // v3.62：作り直さず、変わった所だけ書き換える（子馬・敵の絵や3Dを画面から外さない＝iPadで一瞬消えない）
-    $('gmZz').onclick=function(){ gmSleepy(); }; $('gmFire').onclick=function(){ gmFire(); }; $('gmTown').onclick=function(){ gmTown(); }; $('gmMapB').onclick=function(){ gmMap(); }; $('gmRwB').onclick=function(){ gmRw(); }; $('gmBagB').onclick=function(){ gmBag(); }; $('gmInfo').onclick=gmHelp;
+    $('gmZz').onclick=function(){ gmSleepy(); }; $('gmFire').onclick=function(){ gmFire(); }; $('gmTown').onclick=function(){ gmTown(); }; $('gmMapB').onclick=function(){ gmMap(); }; $('gmRwB').onclick=function(){ gmRw(); }; $('gmBagB').onclick=function(){ gmBag(); }; $('gmQB').onclick=function(){ gmQuick($('gmQB')); }; (function(){ var pi=$('gmPetI'); if (pi){ pi.classList.add('gmpick'); pi.onclick=function(){ gmQuick(pi); }; } })(); $('gmInfo').onclick=gmHelp;
     try{ gm3Pet(); }catch(e){} try{ gm3Mon(); }catch(e){} try{ gm3Hero(); }catch(e){} }
   // 答えたあとの動き（約1秒）：○＝キャラが攻撃→敵がのけぞる、△＝弱い攻撃、×＝敵の反撃、撃破＝敵がにっこり（なかまに）
   function gmAnim(judge, dmg, x, beaten, msg){ var bar=$('gmBar'); gmUI(); if (!bar || bar.classList.contains('hidden')) return;
