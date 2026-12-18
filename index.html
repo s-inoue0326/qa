@@ -2661,7 +2661,8 @@ body.ls-on{padding-bottom:45vh}
     if (stage==='r1' && S.page!=='quiz'){ var old=tmLoad(); if (old && old.sid===TM.sid && old.stage==='between') return; }   // v3.41：終了画面から進み具合・ホームへ移っても「次の周」の続きを消さない
     Object.keys(TM.rj).forEach(function(k){ var x=TM.rj[k]; rj[k]={ref:x.ref,j:x.j,tier:x.tier,t0:x.t0,pos:x.pos}; });
     var o={sid:TM.sid,label:TM.label,round:TM.round,stage:stage,tier:TM.tier,hard:TM.hard,setStart:TM.setStart,rj:rj,at:Date.now()};
-    if (stage==='loop'){ var refs=[]; for (var i=0;i<S.n;i++){ var c=S.cards[i]; refs.push(c&&c.ref||null); } o.list=refs; o.pos=S.pos; o.posBase=TM.posBase||0; }
+    if (stage==='loop'){ var refs=[]; for (var i=0;i<S.n;i++){ var c=S.cards[i]; refs.push(c&&c.ref||null); } o.list=refs; o.pos=TM.justPos===S.pos?S.pos+1:S.pos; o.posBase=TM.posBase||0; }   // Astra3 高5：判定した直後（S.pos++ の前）に保存しても、続きは次の問題から（同じ問題を二重に記録しない）
+    if (TM.phase==='brk' && TM.brkAt) o.brk={at:TM.brkAt, ph:TM.prevPh||'', iv:TM.ivQ||0};   // 休憩中の再読み込みでも続きから
     try{ localStorage.setItem(TM_KEY,JSON.stringify(o)); }catch(e){} }
   function tmQueueOf(rj){ return Object.keys(rj||{}).map(function(k){ var x=rj[k]; x.k=k; return x; }).filter(function(x){ return x.j!=='○'; }).sort(function(a,b){ return a.pos-b.pos; }); }
   function tmQueue(){ return tmQueueOf(TM.rj); }
@@ -2672,9 +2673,9 @@ body.ls-on{padding-bottom:45vh}
     TM.act=!!TM.on; TM.phase=''; TM.card=null; TM.paused=0; tmCls(''); $('tmBrk').classList.add('hidden');
     if (!TM.act){ $('tmBar').classList.add('hidden'); return; }
     var sv=tmLoad(); TM.cards={}; TM.posBase=0; TM.round=1; TM.sid=sess.sid; TM.label=sess.label||'';
-    if (sv && sv.sid===sess.sid && sv.stage==='r1'){ TM.tier=sv.tier||{}; TM.rj=sv.rj||{}; TM.hard=sv.hard||{}; TM.setStart=sv.setStart||Date.now(); }
+    TM.resBrk=null; if (sv && sv.sid===sess.sid && sv.stage==='r1'){ TM.tier=sv.tier||{}; TM.rj=sv.rj||{}; TM.hard=sv.hard||{}; TM.setStart=sv.setStart||Date.now(); if (sv.brk && sv.brk.at) TM.resBrk=sv.brk; }
     else { TM.tier={}; TM.rj={}; TM.hard={}; TM.setStart=Date.now(); }
-    if (Date.now()-TM.setStart>TM_SET+TM_BRK) TM.setStart=Date.now();   // 長く空いたら、新しいセット
+    if (Date.now()-TM.setStart>TM_SET+TM_BRK && !TM.resBrk) TM.setStart=Date.now();   // 長く空いたら、新しいセット
     tmAudio(); };
   window.tmOnRender=function(c){
     var zrv=!!(S.local && S.local.zr); $('tmHere').classList.toggle('hidden', !!TM.act || zrv); zrTmUI();   // v2.68：ずらし復習中は「タイマー周回で解く」を出さず、休みの帯を出す
@@ -2683,7 +2684,8 @@ body.ls-on{padding-bottom:45vh}
     $('firstBox').classList.add('hidden'); $('causeBox').classList.add('hidden'); S.conf=''; S.cause='';   // 自信・原因は省く（1問の手間を10秒以内に）
     if (S.view!=='ask'){ TM.phase=''; TM.card=null; tmCls(''); tmUI(); return; }   // 戻って見ている問題は計らない
     if (TM.card===c && TM.phase){ tmUI(); return; }   // 同じ問題の描き直し
-    TM.card=c; TM.auto=false;
+    TM.card=c; TM.auto=false; TM.justPos=-1;
+    if (TM.resBrk){ var rb=TM.resBrk; TM.resBrk=null; tmBrkResume(rb, c); return; }
     if (Date.now()-TM.setStart>=TM_SET){ tmBreak(); return; }
     tmPhase('read'); };
   function tmPhase(ph){ var t=tmTT(TM.card); TM.phase=ph; TM.paused=0; TM.wait=0;
@@ -2737,10 +2739,10 @@ body.ls-on{padding-bottom:45vh}
   document.addEventListener('visibilitychange',function(){ if (document.hidden){ TM.hidAt=Date.now(); return; }
     var away=TM.hidAt?Date.now()-TM.hidAt:0; TM.hidAt=0; if (away>=120000 && TM.act && tmIdleOn()){ var wasP=TM.paused; tmStop('⏸ 画面を離れていたので止めました'); if (!wasP && TM.paused) TM.pauseAt-=away; } });   // 離れていた分は記録の時間・「+超過」に入れない（再開時に止めていた分として引く）   // 時間切れ中に離れた分は「+超過」に入れない
   setInterval(function(){ if (TM.wait && !TM.phase && (!TM.act || S.page!=='quiz' || ($('done') && !$('done').classList.contains('hidden')) || Date.now()-TM.wait>15000)) tmCls('');
+    if ((TM.act || (S.local && S.local.zr && S.local.zr.tmAct)) && TM_IV && TM.phase!=='brk' && !TM.paused && S.page==='quiz' && !document.hidden && TM.setStart && Date.now()-TM.setStart>=TM_SET && !$('quiz').classList.contains('hidden')){ tmBreak(); return; }   // 🛠#31：インターバルは問題の途中・合間・ずらし復習の間も時間どおりに切り替える
     if (!TM.act || !TM.phase || TM.paused) return; var left=TM.end-Date.now();
     if (document.hidden && TM.hidAt && Date.now()-TM.hidAt>=120000 && TM.phase!=='brk' && tmIdleOn()){ tmStop('⏸ 画面を離れていたので止めました'); if (TM.paused && TM.hidAt) TM.pauseAt=TM.hidAt; return; }
     if (TM.phase==='brk'){ $('tmBrkT').textContent=mmss(left); if (left<=0){ if (TM_IV && TM.segI<TM_SEG.length-1) tmSeg(TM.segI+1); else tmBreakEnd(); } return; }
-    if (TM_IV && S.page==='quiz' && Date.now()-TM.setStart>=TM_SET){ tmBreak(); return; }   // 🛠#31：インターバルは問題の途中でも時間どおりに切り替える（戻ると同じ問題をやり直す：答えを開く前なら読む、開いていたら確認から）
     if (S.page!=='quiz') return;
     if (left<=0){
       if (TM.phase==='read'){ if (S.view==='ask' && !$('revealBtn').classList.contains('hidden')) $('revealBtn').click(); else { tmBeep(1,660,0.2); tmPhase('check'); } }   // 自動で答えを開く
@@ -2753,25 +2755,51 @@ body.ls-on{padding-bottom:45vh}
     var k=tmKey(c), t=tmTier(c), auto=TM.auto && TM.phase==='over'; TM.auto=false;
     var sym={ok:'○',unsure:'△',ng:'×'}[r]||'△', nt=r==='ok'?0:r==='unsure'?t:Math.min(3,t+1);
     if (r==='ng' && t===3) TM.hard[k]={id:(c.ref&&c.ref.id)||'', q:String(c.q||'').slice(0,60)}; else if (r==='ok') delete TM.hard[k];
-    TM.rj[k]={ref:c.ref, j:sym, tier:nt||t, t0:t, pos:(TM.posBase||0)+S.pos}; TM.cards[k]=c; if (nt) TM.tier[k]=nt;
+    TM.rj[k]={ref:c.ref, j:sym, tier:nt||t, t0:t, pos:(TM.posBase||0)+S.pos}; TM.cards[k]=c; if (nt) TM.tier[k]=nt; TM.justPos=S.pos;
     var used=TM.qStart&&TM.card===c?mmss((TM.paused?TM.pauseAt:Date.now())-TM.qStart):'';   // 止めていた分は入れない
     TM.phase=''; TM.card=null; TM.wait=Date.now(); tmCls('read'); tmUI(); tmSave();   // v3.25：次の問題が出るまで（読み込み・保存で約2秒）も色を消さない（本人「2秒くらい色のない時間がある」）
     return {sym:sym, auto:auto, tag:'⏱第'+TM.round+'周 '+(c&&c.subj==='構造計算'?Math.round((TM_K.r+TM_K.c)/60)+'分':tmMin(t))+' '+sym+(auto?'（未入力）':'')+(used?' '+used:'')}; };
   window.tmLog=function(c,x){ api('loopLog',TM.sid||'',c.ref,x.tag,x.sym).catch(function(e){ toast('理解度を記録できませんでした：'+errMsg(e)); }); };
   // 休憩（50分ごとに10分）
-  function tmSeg(i){ var x=TM_SEG[i], ms=TM_IV[x[0]]*60000; TM.segI=i; TM.end=Date.now()+ms;
+  function tmSeg(i, end){ var x=TM_SEG[i], ms=end?Math.max(0,end-Date.now()):TM_IV[x[0]]*60000; TM.segI=i; TM.end=Date.now()+ms;
     $('tmBrkH').textContent=x[1]; $('tmBrkM').textContent=x[2]; $('tmBrkT').textContent=mmss(ms);
     $('tmBrkN').textContent='インターバル '+Math.min(TM_IV.ivn,tmIvNGet()+1)+' / '+TM_IV.ivn+' 回目'+(i<TM_SEG.length-1?'・次は '+TM_SEG[i+1][1]+'（'+TM_IV[TM_SEG[i+1][0]]+'分）':'・次は 勉強（'+TM_IV.ivs+'分）');
-    $('tmBrk').style.background=x[3]; if (i) tmBeep(2,740,0.3); }
-  function tmBreak(){ try{ if (window.gmBreak) gmBreak(); }catch(e){} TM.phase='brk'; TM.end=Date.now()+TM_BRK; TM.paused=0; tmCls('');
-    if (TM_IV){ TM.ivQ=(TM.card&&TM.qStart)?Date.now()-TM.qStart:0; $('tmBrkSkip').textContent='休憩を終えて勉強へ'; $('tmBrk').classList.remove('hidden'); tmSeg(0); tmBeep(2,520,0.45); tmUI(); return; }
+    $('tmBrk').style.background=x[3]; if (i && !end) tmBeep(2,740,0.3); }
+  // 🛠#31（Astra3 高1〜3・6）：休憩に入るとき／終わるときにまとめてやること
+  //  ・解いていた問題の段階と、休憩前に使った時間（ivQ）を覚える。問題の合間（段階なし）から入ったときは 0（前の問題の時間を二重に数えない）
+  //  ・書きかけの学習メモは先に送る。裏の問題画面は inert（キー・タップが届かない）
+  //  ・休憩の時間は、ずらしの時計（1回目 ZR.t0・復習の z.t0）に入れない
+  //  ・休憩中の再読み込みでも続きから（qa_tmS の brk）
+  function tmBrkIn(at){ var prev=TM.phase, now=Date.now(); TM.brkAt=at||now;
+    if (!at){ TM.prevPh=/^(read|check|over)$/.test(prev)?prev:''; TM.ivQ=(TM_IV && TM.prevPh && TM.qStart)?(TM.paused?TM.pauseAt:now)-TM.qStart:0; }
+    try{ var c=cur(); if (c && !c.missing && S.view==='ask' && memoDirty(c)) send({type:'memo',card:c,memo:$('memo').value}); }catch(e){}
+    try{ var zz=S.local&&S.local.zr; if (zz && !zz.pausedAt){ zz.pausedAt=TM.brkAt; TM.brkZr=1; } }catch(e){}
+    try{ if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); $('quiz').inert=true; }catch(e){} }
+  function tmBrkOut(){ var now=Date.now(), dur=TM.brkAt?now-TM.brkAt:0; TM.brkAt=0;
+    try{ $('quiz').inert=false; }catch(e){}
+    try{ var zz=S.local&&S.local.zr; if (TM.brkZr && zz && zz.pausedAt){ zz.t0+=now-zz.pausedAt; zz.pausedAt=0; } else if (!zz && dur>0 && typeof ZR!=='undefined' && ZR.t0 && ZR.t0[ZR.last]) ZR.t0[ZR.last]+=dur; }catch(e){}
+    TM.brkZr=0; }
+  document.addEventListener('keydown',function(e){ if (TM.phase==='brk' && !$('tmBrk').classList.contains('hidden') && !(e.target && e.target.closest && e.target.closest('#tmBrk'))){ e.preventDefault(); e.stopImmediatePropagation(); } },true);   // 休憩中は裏の問題にキーを届けない（スペースで答え・Enterで戻る など）
+  function tmBrkShow(){
+    if (TM_IV){ $('tmBrkSkip').textContent='休憩を終えて勉強へ'; $('tmBrk').classList.remove('hidden'); return; }
     $('tmBrkH').textContent='休憩'; $('tmBrkM').innerHTML='立って歩く・遠くを見る・目を閉じる（スマホは見ない）。<br>終わると音が鳴り、次の問題から自動で始まります。'; $('tmBrkN').textContent=''; $('tmBrkSkip').textContent='休憩を終えて次へ'; $('tmBrk').dataset.bg=''; $('tmBrk').style.background='';
-    tmBrkBg(); $('tmBrkT').textContent=mmss(TM_BRK); $('tmBrk').classList.remove('hidden'); tmBeep(2,520,0.45); tmUI();
-    if (HF.on && typeof hfSay==='function') hfSay(Math.round(TM_SET/60000)+'分たちました。'+Math.round(TM_BRK/60000)+'分休憩しましょう'); }
-  function tmBreakEnd(){ $('tmBrk').classList.add('hidden'); TM.setStart=Date.now(); TM.phase=''; tmBeep(2,880,0.2);
+    tmBrkBg(); $('tmBrkT').textContent=mmss(Math.max(0,TM.end-Date.now())); $('tmBrk').classList.remove('hidden'); }
+  function tmBreak(){ try{ if (window.gmBreak) gmBreak(); }catch(e){} tmBrkIn(); TM.phase='brk'; TM.end=Date.now()+TM_BRK; TM.paused=0; tmCls('');
+    tmBrkShow(); if (TM_IV) tmSeg(0); tmBeep(2,520,0.45); tmUI(); tmSave();
+    if (!TM_IV && HF.on && typeof hfSay==='function') hfSay(Math.round(TM_SET/60000)+'分たちました。'+Math.round(TM_BRK/60000)+'分休憩しましょう'); }
+  // 再読み込みのあと：休憩の残りがあれば続きから（インターバルは今の区切りを計算し直す）。なければ休憩明けとして始める
+  function tmBrkResume(b, c){ var now=Date.now(); TM.card=c; TM.prevPh=b.ph||''; TM.ivQ=b.iv||0;
+    var segs=TM_IV?TM_SEG.map(function(x){ return TM_IV[x[0]]*60000; }):[TM_BRK], el=now-b.at, i=0, acc=0;
+    while (i<segs.length && el>=acc+segs[i]){ acc+=segs[i]; i++; }
+    if (i>=segs.length){ TM.brkAt=b.at; TM.phase='brk'; tmBreakEnd(); return; }
+    tmBrkIn(b.at); TM.phase='brk'; TM.paused=0; tmCls(''); TM.end=b.at+acc+segs[i];
+    tmBrkShow(); if (TM_IV) tmSeg(i, TM.end); tmUI(); }
+  function tmBreakEnd(){ $('tmBrk').classList.add('hidden'); tmBrkOut(); TM.setStart=Date.now(); TM.phase=''; tmBeep(2,880,0.2);
     if (TM_IV){ TM.ivN=tmIvNGet()+1; if (TM.ivN>=TM_IV.ivn){ toast('🎉 インターバル '+TM_IV.ivn+'回 おわり！おつかれさまでした'); TM.ivN=0; } else toast('🔁 勉強 '+TM_IV.ivs+'分（'+(TM.ivN+1)+' / '+TM_IV.ivn+' 回目）'); tmIvNSet(TM.ivN); }
-    tmSave();
-    var c=TM.card||cur(); TM.card=null; if (S.page==='quiz' && S.view==='ask' && c && !c.missing){ tmOnRender(c); if (TM_IV && TM.phase==='read' && $('revealBtn').classList.contains('hidden')) tmPhase('check'); if (TM.ivQ && TM.qStart){ TM.qStart-=TM.ivQ; } } TM.ivQ=0; }   // 休憩前に使った時間は記録に残す（休憩の分は入れない）   // 🛠#31：答えを開いたまま切り替わったら、戻ると確認から
+    var c=TM.card||cur(), pp=TM.prevPh, iq=TM.ivQ; TM.card=null; TM.prevPh=''; TM.ivQ=0; tmSave();
+    if (S.page==='quiz' && S.view==='ask' && c && !c.missing){ tmOnRender(c);
+      if (TM_IV && TM.phase==='read' && pp && pp!=='read'){ if (!$('revealBtn').classList.contains('hidden')) $('revealBtn').click(); if (TM.phase==='read') tmPhase('check'); }   // 答えを開いていたら、戻ると確認から
+      if (TM_IV && iq>0 && TM.qStart) TM.qStart-=iq; } }   // 休憩前に使った時間は記録に残す（休憩の分は入れない）
   $('tmBrkSkip').onclick=tmBreakEnd;
   // v2.51：解いている途中（中断中の学習の続きなど）からでもタイマー周回に切り替える／やめる
   $('tmHere').onclick=function(){ if (!S.sess) return; TM.on=true; $('tmOn').checked=true; try{ localStorage.setItem('qa_tm','1'); }catch(e){}
@@ -2834,7 +2862,9 @@ body.ls-on{padding-bottom:45vh}
     TM.sid=sv.sid; TM.label=sv.label||''; TM.tier=sv.tier||{}; TM.hard=sv.hard||{}; TM.cards={}; TM.act=true;
     TM.setStart=(Date.now()-(sv.at||0)<TM_BRK)?(sv.setStart||Date.now()):Date.now();
     if (sv.stage==='between'){ TM.round=sv.round; TM.rj=sv.rj||{}; tmStartRound(tmQueue()); return; }
+    TM.resBrk=(sv.brk && sv.brk.at)?sv.brk:null;
     var refs=(sv.list||[]).slice(sv.pos||0).filter(Boolean);
+    if (!refs.length && (sv.list||[]).length && (sv.pos||0)>=(sv.list||[]).length){ TM.round=sv.round; TM.rj=sv.rj||{}; TM.resBrk=null; tmStartRound(tmQueue()); return; }   // 周の最後の問題を答えた直後に閉じた → 次の周へ
     refsCards(refs).then(function(cs){ cs=(cs||[]).filter(function(c){ return c && !c.missing; });
       if (!cs.length){ toast('問題が見つかりませんでした'); tmClear(); tmHome(); return; }
       TM.round=sv.round; TM.rj=sv.rj||{}; TM.posBase=(sv.posBase||0)+(sv.pos||0); TM.act=true; TM.nextLocal=true;
@@ -4559,7 +4589,7 @@ body.ls-on{padding-bottom:45vh}
     var k=S.pos%8, room=Math.floor(S.pos/8)+1; box.classList.remove('hidden');
     var cap=function(){ var P=window.PALACE; $('palCap').innerHTML=P?'<i style="background:'+P.COLS[k]+'"></i>部屋'+room+'・'+(k+1)+' '+esc(P.NAMES[k])+'（'+P.CNAME[k]+'の敷物）に Q'+(S.pos+1)+' を置く':'🏛 記憶の宮殿を読み込み中…'; };
     cap(); palLoad().then(function(){ cap(); PALACE.redraw(); PALACE.go(k,S.pos+1); }).catch(function(){ PAL.fail=true; box.classList.add('hidden'); toast('この端末では記憶の宮殿（3D）を表示できません'); }); }
-  var APP_VER='4.02';
+  var APP_VER='4.03';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
