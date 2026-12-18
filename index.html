@@ -823,7 +823,7 @@ body.ls-on{padding-bottom:45vh}
       <div class="seg" id="orderSeg"><button data-v="sheet" class="on">章・年度の順</button><button data-v="gap">間が空いた順</button><button data-v="shuffle">シャッフル</button></div>
       <label class="f">問題数</label>
       <div class="seg" id="limitSeg"><button data-v="0" class="on">すべて</button><button data-v="10">10</button><button data-v="20">20</button><button data-v="40">40</button></div>
-      <label class="tmopt"><input type="checkbox" id="tmOn"><span>⏱ タイマー周回<small>1問ずつ時間を決めて解きます。赤の画面で問題を読んで答えを考え、青の画面で答えを読んで理解したら、○△×を押します。×と△の問題は次の周にもう一度出て、×は1問にかける時間が増えます（2分→4分→8分）。50分ごとに10分休憩。時間は下の⚙で変えられます。</small></span></label>
+      <label class="tmopt"><input type="checkbox" id="tmOn"><span>⏱ タイマー周回<small>1問ずつ時間を決めて解きます。赤の画面で問題を読んで答えを考え、青の画面で答えを読んで理解したら、○△×を押します。×と△の問題は次の周にもう一度出て、×は1問にかける時間が増えます（2分→4分→8分）。構造計算は問題10分・解答10分。時間が過ぎても勝手に進まず、「延長」か「×で次の問題へ」を選びます。50分ごとに10分休憩。時間は下の⚙で変えられます。</small></span></label>
       <label class="tmopt"><input type="checkbox" id="gmOn"><span>⚔ バトル（仲間を育てる）<small>ブロックの仲間（フェニックス／ユニコーン）が○1pt・△0.3ptで育ち、3段階に進化。答えるたびに主人公と仲間でモンスターと戦い、倒すとお金かブロック（ブロック20個で新しい仲間）。時間をあけて思い出すほど攻撃が強い（初めて○25・1日あけて○50・7日あけて○80）。×は敵として復活、8体倒すと原文形式のボス。ポイントで自分の建物のブロックが積み上がり、3Dプリント用データも保存できます。😪で眠気をえらぶと、焚き火（歩いて思い出す）・コーヒー仮眠・撤退をすすめます。シートの記録には影響しません。</small></span></label>
       <div style="margin:-4px 0 8px 30px"><button class="small" id="gmTownH" data-nobusy style="width:auto">🏗 なかまと自分の建物を見る</button> <button class="small" id="gmMapH" data-nobusy style="width:auto">🗺 冒険の地図</button> <button class="small" id="gmRwH" data-nobusy style="width:auto">🎁 ごほうび</button></div>
       <label class="tmopt"><input type="checkbox" id="zrOn"><span>🔁 ずらし繰り返し<small>新しい肢を解くたびに前の肢へ戻って解き直します（下の図）。標準は「3つ前まで戻る」＝1-2-3-4 → 2-3-4-5 → 3-4-5-6 … と解きます（各肢4回）。1回目はいつもどおり記録、2回目以降は練習（記録しない）。下のボタンで並びを変えられます。前の回より速く解けたかも出ます。</small></span></label>
@@ -2576,7 +2576,7 @@ body.ls-on{padding-bottom:45vh}
   // ======================================================================
   // v2.50 タイマー周回（本人の構想 2026-12-13）
   //  1問＝読む（赤）→確認・理解（青）。○は周回から外れる／△は次の周も同じ時間／×は次の周で1段階長く（2分→4分→8分）。
-  //  確認の時間が切れたら5秒待ち、押さなければ×（未入力・v2.92から。以前は△）で次へ（v2.57：その問題で一度も触っていなければ止める）。50分ごとに10分休憩（緑）。
+  //  確認の時間が切れたら止まって「延長」か「×で次の問題へ」を選ぶ（🛠#29・v4.00。以前は5秒待って×）。構造計算は問題10分・解答10分（TM_K）。50分ごとに10分休憩（緑）。
   //  第1周の○△×はこれまでの判定として記録（13列目に⏱）。第2周以降（と練習）は回答ログにだけ残す（集計外）。
   // ======================================================================
   var TM_T=[null,{r:30,c:90},{r:60,c:180},{r:120,c:360}], TM_SET=50*60000, TM_BRK=10*60000, TM_OVER=5000, TM_KEY='qa_tmS';
@@ -2931,10 +2931,13 @@ body.ls-on{padding-bottom:45vh}
   //   → 画面を閉じたら止める（2分未満で戻ったら自動で再開・離れていた分は数えない）。上限は1問10分（復習の問題数×10分で止める）。
   //   上限に届いた・それ以上の時間は「前回」「目標」に使わない（以前の 338分・550分 もこれで消える）。
   var ZR_QCAP=10*60000;
-  function zrCap(n){ return ZR_QCAP*Math.max(1,n||1); }
-  function zrTmOk(b, ms){ try{ return ms>0 && ms<zrCap(zrPos(b).length); }catch(e){ return false; } }
+  function zrQCap(c){ return (c && c.subj==='構造計算') ? Math.max(ZR_QCAP,(TM_K.r+TM_K.c)*1000) : ZR_QCAP; }   // 構造計算はタイマーの 問題＋解答（標準20分）まで認める
+  function zrCapOf(cs){ var t=0, n=0; (cs||[]).forEach(function(c){ if (c){ t+=zrQCap(c); n++; } }); return n?t:ZR_QCAP; }
+  function zrCards(){ return Object.keys(S.cards||{}).map(function(k){ return S.cards[k]; }); }
+  function zrTmOk(b, ms){ try{ return ms>0 && ms<zrCapOf(zrPos(b).map(function(i){ return S.cards[i]; })); }catch(e){ return false; } }
   function zrAway(z, at){ if (!z || z.pausedAt) return; z.pausedAt=at||Date.now(); z.awayP=1; }
-  document.addEventListener('visibilitychange',function(){ var z=S.local && S.local.zr; if (!z) return;
+  document.addEventListener('visibilitychange',function(){ var z=S.local && S.local.zr;
+    if (!z){ try{ if (document.hidden){ ZR.hidAt=Date.now(); } else if (ZR.hidAt){ var aw=Date.now()-ZR.hidAt; ZR.hidAt=0; if (ZR.t0 && ZR.t0[ZR.last]) ZR.t0[ZR.last]+=aw; } }catch(e){} return; }   // 1回目（メイン）を解いている間も、閉じていた分は数えない
     if (document.hidden){ zrAway(z); z.hidAt=Date.now(); return; }
     var away=z.hidAt?Date.now()-z.hidAt:0; z.hidAt=0;
     if (z.awayP && z.pausedAt){ z.awayP=0; if (away<120000){ z.t0+=Date.now()-z.pausedAt; z.pausedAt=0; } else toast('⏸ 画面を閉じていたので、ずらし復習の時計を止めました（▶ 再開で続き）'); }
@@ -2946,7 +2949,7 @@ body.ls-on{padding-bottom:45vh}
     if (!z || S.page!=='quiz'){ el.classList.add('hidden'); return; }
     if (z && !z.pausedAt && window.tmHoldApply) tmHoldApply();   // 🛠・💡を開いている間に始まった窓も止めておく
     var now=Date.now(); if (!z.pausedAt && z.tick && now-z.tick>120000) zrAway(z, z.tick+1000); z.tick=now;   // 画面が消えたまま時計だけ進んだとき（知らせが来なかった）も止める
-    var cap=zrCap(S.n); if (!z.pausedAt && now-z.t0>=cap){ z.pausedAt=z.t0+cap; z.capHit=1; toast('⏸ ずらし復習の時計が上限（1問10分）に届いたので止めました'); }
+    var cap=zrCapOf(zrCards()); if (!z.pausedAt && now-z.t0>=cap){ z.pausedAt=z.t0+cap; z.capHit=1; toast('⏸ ずらし復習の時計が上限（1問10分・構造計算は1問'+Math.round((TM_K.r+TM_K.c)/60)+'分）に届いたので止めました'); }
     var used=(z.pausedAt||now)-z.t0, goal=z.prevMs*0.8;
     if (!el.querySelector('.zrtxt')) el.innerHTML='<div class="zrtxt"></div><div class="zrnow hidden"></div><div class="zrbtns"><button class="small" data-zr="pause" data-nobusy>⏸ 止める</button><button class="small" data-zr="skip" data-nobusy>⏭ 復習を飛ばす</button><button class="small" data-zr="off" data-nobusy>⏹ ずらしをやめる</button></div>';
     var pb=el.querySelector('button[data-zr=pause]'); if (pb) pb.textContent=z.pausedAt?'▶ 再開':'⏸ 止める';   // v2.77：復習の時計も止められる
@@ -3149,7 +3152,7 @@ body.ls-on{padding-bottom:45vh}
   function zrRestore(skip){
     var z=S.local.zr, used=(z.pausedAt||Date.now())-z.t0; if (z.pausedAt){ z.t0+=Date.now()-z.pausedAt; z.pausedAt=0; }
     if (!skip){ var cnt={}, all=0; Object.keys(S.cards).forEach(function(k){ var x=S.cards[k]; if (x){ cnt[x._zrB]=(cnt[x._zrB]||0)+1; all++; } });
-      var ok=used>0 && used<zrCap(all) && !z.capHit && !z.capReset;   // 🛠#27：上限に届いた回・長すぎる回は記録しない
+      var ok=used>0 && used<zrCapOf(zrCards()) && !z.capHit && !z.capReset;   // 🛠#27：上限に届いた回・長すぎる回は記録しない
       z.bs.forEach(function(b){ ZR.pass[b]=(ZR.pass[b]||1)+1; if (ok) ZR.tm[b]=used*((cnt[b]||0)/Math.max(1,all)); else delete ZR.tm[b]; });
       var d=used-z.prevMs; toast(ok?'🔁 ずらし復習 '+zrMs(used)+(z.prevMs>0?'（前回 '+zrMs(z.prevMs)+(d<0?'・'+zrMs(-d)+'速くなった！':'')+'）':''):'🔁 ずらし復習おわり（時間は長すぎたので記録しません）'); }
     var keep=(!skip && !z.fin)?{z:z, local:S.local, sess:S.sess, n:S.n, cards:S.cards, answered:S.answered, loadedEnd:S.loadedEnd, tag:$('practiceTag').textContent}:null;   // v2.74：直後の「戻る」で復習の最後の問題へ戻れるように
