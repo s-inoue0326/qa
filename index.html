@@ -648,6 +648,8 @@ body.ls-on{padding-bottom:45vh}
 .gmquick .qc img{width:64px;height:64px;object-fit:contain;display:block;margin:0 auto}
 .gmquick .qc b{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #tpPet.gmpick,#gmPetI.gmpick{cursor:pointer}
+#tpPet.gmpick{position:relative}#tpPet.gmpick:after{content:'🔁';position:absolute;right:-4px;bottom:-2px;font-size:12px;line-height:1;background:#fff;border:1px solid #e0a526;border-radius:8px;padding:1px 2px}
+.toast.show{color:#fff}
 @keyframes gmbin{from{opacity:0}to{opacity:1}} @keyframes gmbz{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}} @keyframes gmbig{from{transform:scale(.3) translateY(40px);opacity:0}to{transform:none;opacity:1}}
 .gmbar .gmpet.lunge{transform:translateX(38px) scale(1.08)} .gmbar .gmmon.hit{animation:gmhit .35s;filter:brightness(1.8)}
 .gmbar .gmmon.counter{transform:translateX(-34px) scale(1.06)} .gmbar .gmpet.hit{animation:gmhit .35s}
@@ -3933,7 +3935,7 @@ body.ls-on{padding-bottom:45vh}
     if (!on || pr.quiz===false || T.on || T.fb){ el.classList.add('hidden'); return; }   // 独り言がONのときは出さない（もう話している）
     var p=S.pet||{stage:'ちびけん', mood:'awake', prefs:{}, items:[]};
     $('tpPet').innerHTML=petSvg({stage:p.stage, mood:p.stage==='たまご'?'egg':'awake', prefs:p.prefs, items:p.items},40);
-    $('tpBub').textContent=TP_MSG[(S.pos||0)%TP_MSG.length]; el.classList.remove('hidden');
+    $('tpBub').textContent=TP_MSG[(S.pos||0)%TP_MSG.length]+(gmOn()&&(+localStorage.getItem('qa_gmQn')||0)<5?'（仲間を押すと交代）':''); el.classList.remove('hidden');
     var tp=$('tpPet'); try{ tp.classList.toggle('gmpick', gmOn()); tp.title=gmOn()?'押すと仲間を入れ替え':''; }catch(e){} tp.onclick=function(e){ try{ if (window.gmQuick && gmQuick(tp)) e.stopPropagation(); }catch(x){} }; }
 
   // ---------- 練習の○△×（本番とは分けて数える・v2.17） ----------
@@ -4782,7 +4784,7 @@ body.ls-on{padding-bottom:45vh}
   // ---------- 問題中に仲間を入れ替える（本人 #34 2026-12-18「問題中に仲間のモンスター変更できるようにして」）----------
   //   問題文の下の話す仲間、またはバトル欄の仲間を押すと、小さな選び窓（仲間の絵が横に並ぶ）。押せばすぐ入れ替わる。
   //   全画面にしないのでタイマー周回は止めない（数秒で終わる操作）。🎒 からも今までどおり入れ替えられる。
-  function gmQuick(anchor){ if (!gmOn()) return false; var g=gmRpg(gmGet()); gmPut(g); var ids=Object.keys(g.mons||{}); if (ids.length<2){ toast('入れ替えられる仲間は、まだ1体です（🧩ブロック20個で新しい仲間）'); return true; }
+  function gmQuick(anchor){ if (!gmOn()) return false; try{ localStorage.setItem('qa_gmQn', String((+localStorage.getItem('qa_gmQn')||0)+1)); }catch(e){} var g=gmRpg(gmGet()); gmPut(g); var ids=Object.keys(g.mons||{}); if (ids.length<2){ toast('入れ替えられる仲間は、まだ1体です（🧩ブロック20個で新しい仲間）'); return true; }
     var old=$('gmQuick'); if (old){ old.remove(); return true; }
     var d=document.createElement('div'); d.className='gmquick'; d.id='gmQuick';
     var cur=gmCurId(g), h='<div class="qh"><span>🔁 いっしょに戦う仲間</span><button id="gmQx" data-nobusy aria-label="閉じる">✕ 閉じる</button></div><div class="qr">';
