@@ -1046,8 +1046,8 @@ body.ls-on{padding-bottom:45vh}
 </div>
 <div id="toast" class="toast"></div>
 <div id="gmSheet" class="gmsheet hidden"></div>
-<div id="tmBrk" class="tmbrk hidden"><div style="font-size:20px;font-weight:700">休憩</div><div class="tt" id="tmBrkT">10:00</div>
-  <div>立って歩く・遠くを見る・目を閉じる（スマホは見ない）。<br>終わると音が鳴り、次の問題から自動で始まります。</div><div id="gmBrkL"></div><button id="tmBrkSkip" data-nobusy>休憩を終えて次へ</button></div>
+<div id="tmBrk" class="tmbrk hidden"><div style="font-size:20px;font-weight:700" id="tmBrkH">休憩</div><div class="tt" id="tmBrkT">10:00</div>
+  <div id="tmBrkM">立って歩く・遠くを見る・目を閉じる（スマホは見ない）。<br>終わると音が鳴り、次の問題から自動で始まります。</div><div id="tmBrkN" class="muted" style="color:#fff"></div><div id="gmBrkL"></div><button id="tmBrkSkip" data-nobusy>休憩を終えて次へ</button></div>
 <!-- v2.20 手書きメモ -->
 <div id="hw" class="hw hidden">
   <div class="hwbar" id="hwTools">
@@ -2583,24 +2583,34 @@ body.ls-on{padding-bottom:45vh}
   var TM=window.TM={on:false, act:false, round:1, sid:'', label:'', tier:{}, rj:{}, hard:{}, cards:{}, phase:'', end:0, len:0, paused:0, pauseAt:0, setStart:0, auto:false, card:null, nextLocal:false, posBase:0, qStart:0};
   try{ TM.on=localStorage.getItem('qa_tm')==='1'; }catch(e){}
   // 時間の設定（本人の希望：調整できる・次回へ引き継ぐ・初期設定に戻せる）。端末に覚える（localStorage qa_tmCfg）
-  var TM_DEF={r1:30,c1:90,r2:60,c2:180,r3:120,c3:360,kr:10,kc:10,over:5,set:50,brk:10};
+  var TM_DEF={r1:30,c1:90,r2:60,c2:180,r3:120,c3:360,kr:10,kc:10,over:5,set:50,brk:10,iv:0,ivs:25,ivx:2,ivm:2,ivb:1,ivn:20};
   var TM_LBL=[['r1','第1段階 読む','秒'],['c1','第1段階 確認・理解','秒'],['r2','第2段階 読む','秒'],['c2','第2段階 確認・理解','秒'],['r3','第3段階 読む','秒'],['c3','第3段階 確認・理解','秒'],
     ['kr','🧮 構造計算 問題（読む）','分'],['kc','🧮 構造計算 解答（確認）','分'],['set','1セット（この時間ごとに休憩）','分'],['brk','休憩','分']];
+  // 🛠#31（本人 12-18）：本人が使っているインターバルタイマーと同じ動き（勉強25分→運動2分→瞑想2分→呼吸1分 を20回）。「50分ごとに10分休憩」の代わりに選べる。切り替わりは音と色
+  var TM_IVL=[['ivs','🔁 勉強','分'],['ivx','🏃 運動','分'],['ivm','🧘 瞑想','分'],['ivb','🌬 呼吸','分'],['ivn','くり返す回数','回']];
+  var TM_SEG=[['ivx','🏃 運動','体を動かす（スクワット・ストレッチ・歩く）','#d9480f'],['ivm','🧘 瞑想','目を閉じて、呼吸に気持ちを向ける','#6741d9'],['ivb','🌬 呼吸','ゆっくり吸って、長く吐く','#0b7285']];
   function tmCfgGet(){ var c={}; try{ c=JSON.parse(localStorage.getItem('qa_tmCfg')||'{}')||{}; }catch(e){} var o={};
     Object.keys(TM_DEF).forEach(function(k){ var v=Number(c[k]); o[k]=(v>0&&isFinite(v))?v:TM_DEF[k]; }); return o; }
   var TM_K={r:600,c:600};   // 🛠#29：構造計算は 問題10分・解答10分（段階に関係なく）
   function tmTT(c){ return (c && c.subj==='構造計算') ? TM_K : TM_T[tmTier(c)]; }
-  function tmCfgApply(){ var c=tmCfgGet(); TM_T=[null,{r:c.r1,c:c.c1},{r:c.r2,c:c.c2},{r:c.r3,c:c.c3}]; TM_K={r:c.kr*60,c:c.kc*60}; TM_OVER=c.over*1000; TM_SET=c.set*60000; TM_BRK=c.brk*60000; return c; }
+  function tmCfgApply(){ var c=tmCfgGet(); TM_T=[null,{r:c.r1,c:c.c1},{r:c.r2,c:c.c2},{r:c.r3,c:c.c3}]; TM_K={r:c.kr*60,c:c.kc*60}; TM_OVER=c.over*1000; TM_SET=c.set*60000; TM_BRK=c.brk*60000;
+    if (c.iv===1){ TM_SET=c.ivs*60000; TM_BRK=(c.ivx+c.ivm+c.ivb)*60000; }   // 🛠#31 インターバル
+    TM_IV=c.iv===1?c:null; return c; }
+  var TM_IV=null;
   function tmCfgUI(){ var c=tmCfgApply(), same=Object.keys(TM_DEF).every(function(k){ return c[k]===TM_DEF[k]; }) && tmIdleOn();
-    $('tmCfgBody').innerHTML=TM_LBL.map(function(x){ return '<label class="tmcf"><span>'+x[1]+'</span><input type="number" inputmode="numeric" min="1" step="1" data-tmc="'+x[0]+'" value="'+c[x[0]]+'"><small>'+x[2]+'</small></label>'+
+    var ivh='<div class="tmcf" style="display:block;margin-top:8px"><b>休憩の取り方</b><div class="seg" id="tmIvSeg" style="margin-top:4px"><button type="button" data-iv="0" data-nobusy'+(c.iv===1?'':' class="on"')+'>50分ごとに休憩</button><button type="button" data-iv="1" data-nobusy'+(c.iv===1?' class="on"':'')+'>インターバル</button></div></div>'+
+      (c.iv===1?TM_IVL.map(function(x){ return '<label class="tmcf"><span>'+x[1]+'</span><input type="number" inputmode="numeric" min="1" step="1" data-tmc="'+x[0]+'" value="'+c[x[0]]+'"><small>'+x[2]+'</small></label>'; }).join('')+
+        '<div class="muted tmsum">→ 1回 '+(c.ivs+c.ivx+c.ivm+c.ivb)+'分 × '+c.ivn+'回（約'+Math.round((c.ivs+c.ivx+c.ivm+c.ivb)*c.ivn/6)/10+'時間）。切り替わるときに音が鳴り、色が変わります。</div>':'');
+    $('tmCfgBody').innerHTML=TM_LBL.filter(function(x){ return !(c.iv===1 && (x[0]==='set'||x[0]==='brk')); }).map(function(x){ return '<label class="tmcf"><span>'+x[1]+'</span><input type="number" inputmode="numeric" min="1" step="1" data-tmc="'+x[0]+'" value="'+c[x[0]]+'"><small>'+x[2]+'</small></label>'+
         (/^c\d$/.test(x[0])?'<div class="muted tmsum">→ 1問 '+tmMin(Number(x[0].charAt(1)))+'</div>':x[0]==='kc'?'<div class="muted tmsum">→ 構造計算は1問 '+(c.kr+c.kc)+'分（×でも長くならない）</div>':''); }).join('')+
-      '<div class="muted" style="margin:6px 0">時間が過ぎても○△×を押していないときは、止まって「⏩ 延長する」か「× で次の問題へ」を選びます（勝手に進みません）。</div>'+
+      ivh+'<div class="muted" style="margin:6px 0">時間が過ぎても○△×を押していないときは、止まって「⏩ 延長する」か「× で次の問題へ」を選びます（勝手に進みません）。</div>'+
       '<div class="muted" style="margin:6px 0">変えるとすぐ保存され、次からもこの設定で始まります。'+(same?'（今は初期設定です）':'')+'</div>'+
       '<label class="tmcf" style="align-items:flex-start"><input type="checkbox" id="tmIdle"'+(tmIdleOn()?' checked':'')+' style="width:auto;margin-top:3px"><span>2分以上アプリを離れたら止める（おすすめ）</span></label>'+
       '<button class="small" id="tmReset" data-nobusy'+(same?' disabled':'')+'>初期設定に戻す（2分→4分→8分・50分ごとに10分休憩）</button>';
     [].forEach.call($('tmCfgBody').querySelectorAll('[data-tmc]'),function(el){ el.onchange=function(){ var c2=tmCfgGet(), v=Math.round(Number(el.value));
       if (!(v>0)){ el.value=c2[el.getAttribute('data-tmc')]; toast('1以上の数を入れてください'); return; }
       c2[el.getAttribute('data-tmc')]=v; try{ localStorage.setItem('qa_tmCfg',JSON.stringify(c2)); }catch(e){} tmCfgUI(); tmRetime(); toast('タイマーの設定を保存しました'); }; });
+    [].forEach.call($('tmCfgBody').querySelectorAll('[data-iv]'),function(el){ el.onclick=function(){ var c2=tmCfgGet(); c2.iv=Number(el.getAttribute('data-iv')); try{ localStorage.setItem('qa_tmCfg',JSON.stringify(c2)); }catch(e){} tmCfgUI(); toast(c2.iv===1?'🔁 インターバル（勉強→運動→瞑想→呼吸）にしました':'50分ごとに休憩にしました'); }; });
     $('tmIdle').onchange=function(){ try{ localStorage.setItem('qa_tmIdle',this.checked?'1':'0'); }catch(e){} toast(this.checked?'離れたら止めるようにしました':'離れても止めないようにしました'); };
     $('tmReset').onclick=function(){ if (!confirm('タイマーの時間を初期設定に戻しますか？')) return; try{ localStorage.removeItem('qa_tmCfg'); localStorage.removeItem('qa_tmIdle'); }catch(e){} tmCfgUI(); tmRetime(); toast('初期設定に戻しました'); }; }
   // v2.54：解いている問題の残り時間にも、変えた時間をすぐ反映する
@@ -2725,7 +2735,8 @@ body.ls-on{padding-bottom:45vh}
   setInterval(function(){ if (TM.wait && !TM.phase && (!TM.act || S.page!=='quiz' || ($('done') && !$('done').classList.contains('hidden')) || Date.now()-TM.wait>15000)) tmCls('');
     if (!TM.act || !TM.phase || TM.paused) return; var left=TM.end-Date.now();
     if (document.hidden && TM.hidAt && Date.now()-TM.hidAt>=120000 && TM.phase!=='brk' && tmIdleOn()){ tmStop('⏸ 画面を離れていたので止めました'); if (TM.paused && TM.hidAt) TM.pauseAt=TM.hidAt; return; }
-    if (TM.phase==='brk'){ $('tmBrkT').textContent=mmss(left); if (left<=0) tmBreakEnd(); return; }
+    if (TM.phase==='brk'){ $('tmBrkT').textContent=mmss(left); if (left<=0){ if (TM_IV && TM.segI<TM_SEG.length-1) tmSeg(TM.segI+1); else tmBreakEnd(); } return; }
+    if (TM_IV && S.page==='quiz' && Date.now()-TM.setStart>=TM_SET){ tmBreak(); return; }   // 🛠#31：インターバルは問題の途中でも時間どおりに切り替える（戻ると同じ問題をやり直す：答えを開く前なら読む、開いていたら確認から）
     if (S.page!=='quiz') return;
     if (left<=0){
       if (TM.phase==='read'){ if (S.view==='ask' && !$('revealBtn').classList.contains('hidden')) $('revealBtn').click(); else { tmBeep(1,660,0.2); tmPhase('check'); } }   // 自動で答えを開く
@@ -2744,10 +2755,19 @@ body.ls-on{padding-bottom:45vh}
     return {sym:sym, auto:auto, tag:'⏱第'+TM.round+'周 '+(c&&c.subj==='構造計算'?Math.round((TM_K.r+TM_K.c)/60)+'分':tmMin(t))+' '+sym+(auto?'（未入力）':'')+(used?' '+used:'')}; };
   window.tmLog=function(c,x){ api('loopLog',TM.sid||'',c.ref,x.tag,x.sym).catch(function(e){ toast('理解度を記録できませんでした：'+errMsg(e)); }); };
   // 休憩（50分ごとに10分）
-  function tmBreak(){ try{ if (window.gmBreak) gmBreak(); }catch(e){} TM.phase='brk'; TM.end=Date.now()+TM_BRK; TM.paused=0; tmCls(''); tmBrkBg(); $('tmBrkT').textContent=mmss(TM_BRK); $('tmBrk').classList.remove('hidden'); tmBeep(2,520,0.45); tmUI();
+  function tmSeg(i){ var x=TM_SEG[i], ms=TM_IV[x[0]]*60000; TM.segI=i; TM.end=Date.now()+ms;
+    $('tmBrkH').textContent=x[1]; $('tmBrkM').textContent=x[2]; $('tmBrkT').textContent=mmss(ms);
+    $('tmBrkN').textContent='インターバル '+Math.min(TM_IV.ivn,(TM.ivN||0)+1)+' / '+TM_IV.ivn+' 回目'+(i<TM_SEG.length-1?'・次は '+TM_SEG[i+1][1]+'（'+TM_IV[TM_SEG[i+1][0]]+'分）':'・次は 勉強（'+TM_IV.ivs+'分）');
+    $('tmBrk').style.background=x[3]; if (i) tmBeep(2,740,0.3); }
+  function tmBreak(){ try{ if (window.gmBreak) gmBreak(); }catch(e){} TM.phase='brk'; TM.end=Date.now()+TM_BRK; TM.paused=0; tmCls('');
+    if (TM_IV){ $('tmBrk').classList.remove('hidden'); tmSeg(0); tmBeep(2,520,0.45); tmUI(); return; }
+    $('tmBrkH').textContent='休憩'; $('tmBrkM').innerHTML='立って歩く・遠くを見る・目を閉じる（スマホは見ない）。<br>終わると音が鳴り、次の問題から自動で始まります。'; $('tmBrkN').textContent=''; $('tmBrk').dataset.bg=''; $('tmBrk').style.background='';
+    tmBrkBg(); $('tmBrkT').textContent=mmss(TM_BRK); $('tmBrk').classList.remove('hidden'); tmBeep(2,520,0.45); tmUI();
     if (HF.on && typeof hfSay==='function') hfSay('50分たちました。10分休憩しましょう'); }
-  function tmBreakEnd(){ $('tmBrk').classList.add('hidden'); TM.setStart=Date.now(); TM.phase=''; tmBeep(2,880,0.2); tmSave();
-    var c=TM.card||cur(); TM.card=null; if (S.page==='quiz' && S.view==='ask' && c && !c.missing) tmOnRender(c); }
+  function tmBreakEnd(){ $('tmBrk').classList.add('hidden'); TM.setStart=Date.now(); TM.phase=''; tmBeep(2,880,0.2);
+    if (TM_IV){ TM.ivN=(TM.ivN||0)+1; if (TM.ivN>=TM_IV.ivn){ toast('🎉 インターバル '+TM_IV.ivn+'回 おわり！おつかれさまでした'); TM.ivN=0; } else toast('🔁 勉強 '+TM_IV.ivs+'分（'+(TM.ivN+1)+' / '+TM_IV.ivn+' 回目）'); }
+    tmSave();
+    var c=TM.card||cur(); TM.card=null; if (S.page==='quiz' && S.view==='ask' && c && !c.missing){ tmOnRender(c); if (TM_IV && TM.phase==='read' && $('revealBtn').classList.contains('hidden')) tmPhase('check'); } }   // 🛠#31：答えを開いたまま切り替わったら、戻ると確認から
   $('tmBrkSkip').onclick=tmBreakEnd;
   // v2.51：解いている途中（中断中の学習の続きなど）からでもタイマー周回に切り替える／やめる
   $('tmHere').onclick=function(){ if (!S.sess) return; TM.on=true; $('tmOn').checked=true; try{ localStorage.setItem('qa_tm','1'); }catch(e){}
