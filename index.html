@@ -2689,7 +2689,7 @@ body.ls-on{padding-bottom:45vh}
     // v2.83：上の帯の ○△× は標準で出さない（本人：スワイプとタップでどこでも判定できる）。v2.52：待たずに先へ進むボタン（読む→「答えへ」、確認→その場で ○△×）。帯は上に固定なので、いつでも押せる
     var act=(S.view!=='ask'||!TM.phase||TM.phase==='brk')?'':TM.phase==='over'?'over':TM.phase==='read'?'read':'judge';
     if ($('tmAct').getAttribute('data-k')!==act){ $('tmAct').setAttribute('data-k',act);
-      $('tmAct').innerHTML=act==='over'?'<button class="a-ext" data-tma="ext" data-nobusy>⏩ 延長する（+'+mmss(tmTT(c).c*1000)+'）</button><button class="a-ng" data-tma="ngx" data-nobusy>× で次の問題へ</button>':
+      $('tmAct').innerHTML=act==='over'?'<button class="a-ext" data-tma="ext" data-nobusy>⏩ 延長 +'+mmss(tmTT(c).c*1000)+'</button><button class="a-ng" data-tma="ngx" data-nobusy>× で次の問題へ</button>':
         act==='read'?'<button class="a-go" data-tma="go" data-nobusy>答えへ ▶（読み終わった）</button>':
         (act==='judge' && localStorage.getItem('qa_tmJudgeBtn')==='1')?'<button class="a-ng" data-tma="ng" data-nobusy>× 次へ</button><button class="a-un" data-tma="unsure" data-nobusy>△ 次へ</button><button class="a-ok" data-tma="ok" data-nobusy>○ 次へ</button>':''; } }
   $('tmAct').addEventListener('click',function(e){ var b=e.target.closest('[data-tma]'); if(!b) return; var k=b.getAttribute('data-tma');
@@ -2721,7 +2721,7 @@ body.ls-on{padding-bottom:45vh}
   TM.touchAt=0; TM.hidAt=0;
   ['pointerdown','touchstart','keydown'].forEach(function(ev){ document.addEventListener(ev,function(e){ if (window.__reqHold) return; if (e && e.target && e.target.closest && e.target.closest('#verBanner,#reqBtn,#reqBan,#ideaBtn,#reqSheet,#reqDraw,#ideaSheet')) return; TM.touchAt=Date.now(); },{capture:true,passive:true}); });   // v3.84：版の知らせへのタップは問題への操作に数えない
   document.addEventListener('visibilitychange',function(){ if (document.hidden){ TM.hidAt=Date.now(); return; }
-    var away=TM.hidAt?Date.now()-TM.hidAt:0; TM.hidAt=0; if (away>=120000 && TM.act && tmIdleOn()) tmStop('⏸ 画面を離れていたので止めました'); });
+    var away=TM.hidAt?Date.now()-TM.hidAt:0; TM.hidAt=0; if (away>=120000 && TM.act && tmIdleOn()){ var wasP=TM.paused; tmStop('⏸ 画面を離れていたので止めました'); if (!wasP && TM.paused && TM.phase==='over') TM.overAt+=away; } });   // 時間切れ中に離れた分は「+超過」に入れない
   setInterval(function(){ if (TM.wait && !TM.phase && (!TM.act || S.page!=='quiz' || ($('done') && !$('done').classList.contains('hidden')) || Date.now()-TM.wait>15000)) tmCls('');
     if (!TM.act || !TM.phase || TM.paused) return; var left=TM.end-Date.now();
     if (document.hidden && TM.hidAt && Date.now()-TM.hidAt>=120000 && TM.phase!=='brk' && tmIdleOn()){ tmStop('⏸ 画面を離れていたので止めました'); return; }
@@ -2729,7 +2729,7 @@ body.ls-on{padding-bottom:45vh}
     if (S.page!=='quiz') return;
     if (left<=0){
       if (TM.phase==='read'){ if (S.view==='ask' && !$('revealBtn').classList.contains('hidden')) $('revealBtn').click(); else { tmBeep(1,660,0.2); tmPhase('check'); } }   // 自動で答えを開く
-      else if (TM.phase==='check'){ tmBeep(3,990,0.15); tmPhase('over'); var g=$('grades'); if (g && g.scrollIntoView) g.scrollIntoView({behavior:'smooth',block:'center'}); }
+      else if (TM.phase==='check'){ tmBeep(3,990,0.15); tmPhase('over'); var g=$('grades'); if (g && g.scrollIntoView) g.scrollIntoView({behavior:'smooth',block:'end'}); }   // スマホで○△×が固定枠の裏に隠れないように下端へ
       // 🛠#29：時間切れ（over）は自動で×にしない。帯の「延長する」「× で次の問題へ」か、○△×を自分で選ぶまで待つ
       return; }
     tmUI(); },250);
