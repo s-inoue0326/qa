@@ -220,7 +220,7 @@ function checkPack(p){
   for(const q of p.Q){q.n=Number(q.n);if(!p.subjects.includes(q.s)||!Number.isInteger(q.n)||q.n<1||!p.probPages.includes(q.p)||!in01(q.y0)||!in01(q.y1)||!(q.y1>q.y0)) bad('問題の位置がおかしい（'+q.s+' '+q.n+'）');
     const k=qid(q);if(seen.has(k))bad('同じ問題が2つ（'+k+'）');seen.add(k);
     const as=p.A.filter(a=>a.s===q.s&&Number(a.n)===q.n);if(as.length!==1)bad('正答が1つではありません（'+k+'）');}
-  for(const a of p.A){a.n=Number(a.n);a.a=Number(a.a);if(!Number.isInteger(a.a)||a.a<1||a.a>4)bad('正答が1〜4ではありません（'+a.s+' '+a.n+'）');
+  for(const a of p.A){a.n=Number(a.n);a.a=Number(a.a);if(!Number.isInteger(a.a)||a.a<1||a.a>4)bad('正答が1〜4ではありません（'+a.s+' '+a.n+'）');if(a.neg!==undefined&&typeof a.neg!=='boolean')bad('問い方の形が違います（'+a.s+' '+a.n+'）');
     if(!Array.isArray(a.seg)||!a.seg.length)bad('解説の位置がありません（'+a.s+' '+a.n+'）');
     for(const sg of a.seg){if(!Array.isArray(sg)||!pageOk(sg[0])||!p.colX[sg[1]]||!in01(sg[2])||!in01(sg[3])||!(sg[3]>sg[2]))bad('解説の位置がおかしい（'+a.s+' '+a.n+'）');}}
   return p;
@@ -230,7 +230,7 @@ $('fin').addEventListener('change',async e=>{
   try{const p=checkPack(JSON.parse(await f.text()));
     {const im=new Image();im.src=p.pages[p.probPages[0]];try{await im.decode();}catch(x){throw new Error('紙面の画像を読めません');}if(!im.naturalWidth)throw new Error('紙面の画像が空です');im.removeAttribute('src');}
     const old=await dbGet('meta',p.id);
-    if(old){const sig=m=>JSON.stringify(m.Q.map(q=>[q.s,q.n,q.p]))+JSON.stringify(m.A.map(a=>[a.s,a.n,a.a]));
+    if(old){const sig=m=>JSON.stringify(m.Q.map(q=>[q.s,q.n,q.p]))+JSON.stringify(m.A.map(a=>[a.s,a.n,a.a]))+JSON.stringify(m.Q.map(q=>negQ(m,q)));   // 問い方（肢の正誤の元）が変わっても過去の判定が反転するので差し替えない
       if(sig(old)!==sig(metaOf(p))){$('finMsg').textContent='取り込めませんでした（同じ模試IDで問題・正答が違うファイルです。採点が食い違うので差し替えません）';e.target.value='';return;}
       if(!confirm('「'+p.title+'」はもう取り込んであります。紙面を差し替えますか？（答え・書き込み・復習の記録は残ります）')){$('finMsg').textContent='やめました';e.target.value='';return;}}
     await retry(()=>new Promise((ok,ng)=>{const t=DB.transaction(['packs','meta'],'readwrite');t.objectStore('packs').put(p);t.objectStore('meta').put(metaOf(p));t.oncomplete=ok;t.onerror=()=>ng(t.error);t.onabort=()=>ng(t.error);}));$('finMsg').textContent='取り込みました：'+p.title;showHome();}
@@ -466,8 +466,8 @@ function showResult(m,a){
   h+='<table class="res" style="margin-top:8px"><tr><th>科目</th><th>点</th><th>×</th><th>△</th></tr>';
   for(const s of m.subjects){const qs=m.Q.filter(q=>q.s===s);let o=0,x=0,k=0;for(const q of qs){const id=qid(q),c=corr(m,q);if(c&&a.ans[id]===c)o++;else x++;if(a.skip[id])k++;}
     h+='<tr><td>'+esc(s)+'</td><td><b>'+o+'</b>/'+qs.length+'</td><td class="ng">'+x+'</td><td class="skc">'+k+'</td></tr>';}
-  {let lo=0,rv=0,sk=0,na=0;for(const q of m.Q)for(const r of liRes(m,q,a)){if(!r.my)na++;else if(r.my==='s')sk++;else if(r.low)lo++;else if(r.hi)rv++;}
-    if(lo+rv+sk)h+='</table><table class="res" style="margin-top:8px"><tr><th>肢の判断</th><th class="ok">合っていた</th><th class="ng">逆だった</th><th class="skc">△</th><th>空</th></tr><tr><td>'+(m.Q.length*4)+'肢</td><td class="ok">'+lo+'</td><td class="ng">'+rv+'</td><td class="skc">'+sk+'</td><td>'+na+'</td></tr>';}
+  {let lo=0,rv=0,sk=0,na=0,un=0;for(const q of m.Q)for(const r of liRes(m,q,a)){if(!r.my)na++;else if(r.my==='s')sk++;else if(r.low)lo++;else if(r.hi)rv++;else un++;}   // un＝問い方が分からず正誤を出せない肢
+    if(lo+rv+sk+un)h+='</table><table class="res" style="margin-top:8px"><tr><th>肢の判断</th><th class="ok">合っていた</th><th class="ng">逆だった</th><th class="skc">△</th><th>空</th>'+(un?'<th>判定不能</th>':'')+'</tr><tr><td>'+(m.Q.length*4)+'肢</td><td class="ok">'+lo+'</td><td class="ng">'+rv+'</td><td class="skc">'+sk+'</td><td>'+na+'</td>'+(un?'<td>'+un+'</td>':'')+'</tr>';}
   h+='</table><div class="row" style="margin-top:12px"><button class="pri" id="rRv">🔁 この回の×・△・肢を復習する</button><button id="rSee">紙面と書き込みを見る</button></div></div>';
   h+='<div class="card"><h2>1問ずつ</h2><div class="muted" style="margin-bottom:6px">肢 1〜4：付けた印を肢1→4の順に表示。緑＝合っていた、赤地＝逆だった、黄地＝△、・＝空。</div><table class="res"><tr><th>問題</th><th>あなた</th><th>正答</th><th>結果</th><th>肢 1〜4</th></tr>';
   for(const q of m.Q){const id=qid(q),my=a.ans[id],c=corr(m,q),ok=!!c&&my===c;
@@ -560,7 +560,7 @@ function rvCard(m,r,d){
 }
 function rvCnt(items){const n=f=>items.filter(r=>f(r)&&!r.done).length;return {left:n(()=>true),x:n(r=>r.x),s:n(r=>r.sk),l:n(r=>r.li),all:items.length};}
 function liBox(m,r){const L=liRes(m,r.q,r.a);if(!L.some(x=>x.my))return '';   // 答えを出したあとに、肢ごとの判断と正誤を並べる
-  return '<table class="res" style="margin:8px 0"><tr><th>肢</th><th>あなた</th><th>正誤</th><th>判定</th></tr>'+L.map(x=>'<tr><td>'+x.i+'</td><td>'+(LIM[x.my]||'—')+'</td><td>'+(x.t==='o'?'○ 正しい':x.t==='x'?'× 誤り':'')+'</td><td>'+(x.hi?'<span class="ng">'+(x.my==='s'?'△ 重要':'逆だった・重要')+'</span>':x.low?'<span class="ok">合っていた</span>':'')+'</td></tr>').join('')+'</table>';}
+  return '<table class="res" style="margin:8px 0"><tr><th>肢</th><th>あなた</th><th>正誤</th><th>判定</th></tr>'+L.map(x=>'<tr><td>'+x.i+'</td><td>'+(LIM[x.my]||'—')+'</td><td>'+(x.t==='o'?'○ 正しい':x.t==='x'?'× 誤り':'')+'</td><td>'+(x.hi?'<span class="ng">'+(x.my==='s'?'△ 重要':'逆だった・重要')+'</span>':x.low?'<span class="ok">合っていた</span>':x.my&&!x.t?'<span class="muted">判定不能</span>':'')+'</td></tr>').join('')+'</table>';}
 function cntRefresh(m){const items=RVITEMS;   // 手元の一覧で数え直す（全記録は読み直さない）
   const cnt=rvCnt(items);const T={left:'まだ',x:'×',s:'△',l:'肢',all:'全部'};
   document.querySelectorAll('#review [data-f]').forEach(b=>b.textContent=T[b.dataset.f]+'（'+cnt[b.dataset.f]+'）');}
