@@ -23,6 +23,9 @@ h1{font-size:22px;margin:4px 0 8px}h2{font-size:18px;margin:0 0 8px}
 /* 解く画面 */
 #solve{position:fixed;inset:0;display:flex;flex-direction:column;background:#8a949e}
 #sbar{flex:none;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px calc(8px + env(safe-area-inset-right)) 6px calc(8px + env(safe-area-inset-left));padding-top:calc(6px + env(safe-area-inset-top));background:#16212c;color:#fff}
+/* iPad（iPadOS 26〜）は窓の左上に「・・・」（窓のボタン）が重なるので、左上をあける（本人：← 中断が押せない） */
+body.ipad #sbar{padding-left:calc(96px + env(safe-area-inset-left))}
+body.ipad .w>.row:first-child,body.ipad .w>h1:first-child{padding-left:88px}
 #sbar button{background:#2b3846;color:#fff;border-color:#45576a;padding:0 10px}
 #sbar button.on{outline:3px solid #4da3ff;outline-offset:-3px}
 #sbar .col{width:44px;padding:0}
@@ -136,7 +139,8 @@ table.res td,table.res th{border-bottom:1px solid var(--line);padding:6px 4px;te
 
 <script>
 'use strict';
-const MOSHI_VER='1.8';
+const MOSHI_VER='1.9';
+{const u=navigator.userAgent||'';if(/iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))document.body.classList.add('ipad');}
 const TAB=Math.random().toString(36).slice(2,10);   // この画面の印（同じ回を2つの画面で書かないため）
 document.getElementById('ver').textContent='模試 v'+MOSHI_VER;
 const $=id=>document.getElementById(id);
