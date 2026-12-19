@@ -792,6 +792,13 @@ body.ls-on{padding-bottom:45vh}
   <section id="home" class="hidden">
     <div id="kzCard" class="card kz"></div>
     <div id="heroCard" class="hero"></div>
+    <details class="card" id="lsCard"><summary style="font-weight:700;cursor:pointer">🔊 音声で復習（聞き流し）</summary>
+      <div class="muted" style="margin:6px 0">一度解いた問題だけを、章ごとに約15分のセットに分けて読み上げます（前回×△ → 弱点リスト → 予定日が来た問題 → 残りの順。×△はセットの最後にもう一度）。正答率・次回の予定には入りません。</div>
+      <div id="lsRec"></div>
+      <div id="lsResume"></div>
+      <div style="display:flex;gap:8px;margin-bottom:6px"><select id="lsSubj" style="flex:1;min-width:0"><option value="">科目を選ぶ</option><option>計画</option><option>環境設備</option><option>施工</option><option>構造</option></select><select id="lsCh" style="display:none"><option value="">章を選ぶ</option></select></div>
+      <div id="lsChList"></div>
+      <div id="lsSets"></div></details>   <!-- 音声で復習はホームの模試の上（本人 12-20：奥にあって探すのが手間） -->
     <a class="card" id="msCard" href="moshi/" style="display:block;text-decoration:none;color:inherit;font-weight:700">📝 模試（本番形式）<div class="muted" style="font-weight:400;margin-top:4px">紙面にペンで○×を書きながら解き、解答用紙で採点。×と△はいつもの問題とは別に復習</div></a>   <!-- 模試ページへの入口（2026-12-19） -->
     <a class="card" id="mgCard" href="marugoe/" style="display:block;text-decoration:none;color:inherit;font-weight:700">🧠 覚える場所を絞るリスト・練習（5分単語・穴埋め・グラフ手書き・早押し）<div class="muted" style="font-weight:400;margin-top:4px">メモパレ・丸覚え・図の93項目。図と、関係する問題をアプリで解くボタン付き</div></a>   <!-- v3.77 丸覚えリストへの入口 -->
     <div id="planCard" class="card hplan hidden"></div>
@@ -850,13 +857,6 @@ body.ls-on{padding-bottom:45vh}
     <details class="card fold" id="moreDet"><summary>進み具合・紙の問題・その他</summary>
     <button id="progBtn" class="second">進み具合を見る</button>
     <button id="paperBtn" class="second">紙の問題を記録（構造計算）</button>
-    <details class="card" id="lsCard"><summary style="font-weight:700;cursor:pointer">🔊 音声で復習（聞き流し）</summary>
-      <div class="muted" style="margin:6px 0">一度解いた問題だけを、章ごとに約15分のセットに分けて読み上げます（前回×△ → 弱点リスト → 予定日が来た問題 → 残りの順。×△はセットの最後にもう一度）。正答率・次回の予定には入りません。</div>
-      <div id="lsRec"></div>
-      <div id="lsResume"></div>
-      <div style="display:flex;gap:8px;margin-bottom:6px"><select id="lsSubj" style="flex:1;min-width:0"><option value="">科目を選ぶ</option><option>計画</option><option>環境設備</option><option>施工</option><option>構造</option></select><select id="lsCh" style="display:none"><option value="">章を選ぶ</option></select></div>
-      <div id="lsChList"></div>
-      <div id="lsSets"></div></details>
     <details class="card" id="cfgCard"><summary style="font-weight:700;cursor:pointer">🔁 設定を別の端末へ引き継ぐ</summary>
       <div class="muted" style="margin:6px 0">速さ・間・読み辞書・タイマー・ずらし・表示の切替などの設定を、いったん預けて、別の端末で読み込みます。①設定してある端末で「預ける」→ ②引き継ぎたい端末で「読み込む」。</div>
       <div class="qmenu" style="margin:0"><button class="small" id="cfgPut">① この端末の設定を預ける</button><button class="small" id="cfgGet">② 預けた設定を読み込む</button></div>
@@ -4743,7 +4743,7 @@ body.ls-on{padding-bottom:45vh}
     var k=S.pos%8, room=Math.floor(S.pos/8)+1; box.classList.remove('hidden');
     var cap=function(){ var P=window.PALACE; $('palCap').innerHTML=P?'<i style="background:'+P.COLS[k]+'"></i>部屋'+room+'・'+(k+1)+' '+esc(P.NAMES[k])+'（'+P.CNAME[k]+'の敷物）に Q'+(S.pos+1)+' を置く':'🏛 記憶の宮殿を読み込み中…'; };
     cap(); palLoad().then(function(){ cap(); PALACE.redraw(); PALACE.go(k,S.pos+1); }).catch(function(){ PAL.fail=true; box.classList.add('hidden'); toast('この端末では記憶の宮殿（3D）を表示できません'); }); }
-  var APP_VER='4.07';
+  var APP_VER='4.08';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
