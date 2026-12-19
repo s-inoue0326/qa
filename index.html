@@ -4995,7 +4995,7 @@ body.ls-on{padding-bottom:45vh}
   function gmSkLv(o){ return 1+Math.floor(((o&&o.sx)||0)/GM_SKLV); }
   function gmSkList(who, lv){ return Object.keys(GM_SK).filter(function(k){ return GM_SK[k].who===who && GM_SK[k].lv<=lv; }); }
   // 1回答ぶん進める。出すときは {id,who,lv,dmg,heal} を返す
-  function gmSkKey(c){ if (!c) return ''; var r=c.ref||{}; if (c.id) return 'q:id:'+c.id; if (r.id) return 'q:id:'+r.id; if (c.k) return 'q:k:'+c.k; if (r.row!=null) return 'q:row:'+(r.sheet||r.s||'')+'#'+r.row; return ''; }   // 種類を頭に付けて別の問題どうしがぶつからない（'__proto__' にもならない）   // 奥義のゲージ・技経験値は「同じ問題は1日1回」だけ進む（取り消し・ずらし・周回・再開でも再加算しない）
+  function gmSkKey(c){ if (!c) return ''; var r=c.ref||{}; if (c.id) return 'q:id:'+c.id; if (r.id) return 'q:id:'+r.id; if (c.k) return 'q:k:'+c.k; if (r.row!=null && String(r.row).trim()!=='') return 'q:row:'+(r.sheet||r.s||'')+'#'+r.row; return ''; }   // 種類を頭に付けて別の問題どうしがぶつからない（'__proto__' にもならない）   // 奥義のゲージ・技経験値は「同じ問題は1日1回」だけ進む（取り消し・ずらし・周回・再開でも再加算しない）
   function gmSkTick(g, key, rest0){ var sk=g.sk=g.sk||{gauge:0, turn:0, guard:0, hlast:''}, M=g.mons[gmCurId(g)], off=rest0 || !M || M.rest>0;
     var td=todayStr(); if (!sk.day || sk.day.d!==td || !sk.day.ids || typeof sk.day.ids!=='object' || Array.isArray(sk.day.ids)) sk.day={d:td, ids:{}}; delete sk.keys; if (!key || Object.prototype.hasOwnProperty.call(sk.day.ids, key)) return null; sk.day.ids[key]=1;   // 識別できない問題は数えない
     g.hero.sx=(g.hero.sx||0)+1; if (!off) M.sx=(M.sx||0)+1;
@@ -5052,7 +5052,7 @@ body.ls-on{padding-bottom:45vh}
     (function(){ function row(who, o, nm){ var lv=gmSkLv(o), nx=GM_SKLV-(((o&&o.sx)||0)%GM_SKLV);
         return '<div class="gmregh" style="margin-top:6px">⚡ '+esc(nm)+'の奥義（技Lv.'+lv+'・次のLvまで '+nx+'問）</div>'+Object.keys(GM_SK).filter(function(k){ return GM_SK[k].who===who; }).map(function(k){ var t=GM_SK[k], ok=t.lv<=lv;
           return '<div class="gmrw" style="'+(ok?'':'opacity:.45')+'"><span><img src="'+gmBase()+'skill/icon_'+k+'.webp" alt="" style="width:28px;height:28px;vertical-align:middle"> '+esc(t.n)+'：'+esc(t.d)+(ok?'':'（技Lv.'+t.lv+'で覚える）')+'</span></div>'; }).join(''); }
-      h+=row('hero', H, H.name)+row('mon', M, gmPName(g))+'<div class="muted" style="font-size:12px">'+GM_SKN+'問答えるごとに、主人公と仲間が交代で自動で出します（○×に関係なし）。あと '+(GM_SKN-Math.max(0,Math.min(GM_SKN-1,(g.sk&&g.sk.gauge)|0)))+'問（同じ問題は1日1回だけ数える。今日もう答えた問題ではゲージは進みません）。</div>'; })();
+      h+=row('hero', H, H.name)+row('mon', M, gmPName(g))+'<div class="muted" style="font-size:12px">'+GM_SKN+'問答えるごとに、主人公と仲間が交代で自動で出します（○×に関係なし）。あと '+(GM_SKN-Math.max(0,Math.min(GM_SKN-1,(g.sk&&g.sk.gauge)|0)))+'問（同じ問題は1日1回だけ数える。今日もう答えた問題・問題を識別できない場合は数えません）。</div>'; })();
     h+='<div class="gmcoin" style="font-size:16px">'+gmItIcon('coin',24)+' '+(g.gold||0)+' G（'+GM_CHEST+'Gごとに宝箱）　'+gmItIcon('block',24)+' '+(g.mb||0)+' / '+GM_NEWMON+'（新しい仲間）</div>';
     var bag=Object.keys(H.bag).filter(function(k){ return H.bag[k]>0; });
     h+='<div class="gmregh">回復アイテム</div>'+(bag.length?bag.map(function(k){ var t=gmItem(k); return '<div class="gmrw"><span>'+gmItIcon(k)+t.n+' ×'+H.bag[k]+'</span><button class="small" data-use="'+k+'" data-who="hero" data-nobusy>主人公に</button><button class="small" data-use="'+k+'" data-who="mon" data-nobusy>仲間に</button></div>'; }).join(''):'<div class="muted" style="font-size:12px">なし（宝箱から出る）</div>');
