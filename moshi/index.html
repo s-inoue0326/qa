@@ -61,6 +61,8 @@ body.finger .pg canvas{touch-action:none}
 .ar .ch{width:44px;min-width:44px;min-height:44px;padding:0;border-radius:50%;font-weight:700}
 .ar .ch.on{background:#16212c;color:#fff;border-color:#16212c}
 .ar .sk{min-width:44px;min-height:44px;width:44px;padding:0;font-weight:700;color:var(--sk)}
+.ar .qmb{min-width:44px;min-height:44px;width:44px;padding:0;font-weight:800;color:#6b4bb0}
+.ar .qmb.on{background:#6b4bb0;color:#fff;border-color:#6b4bb0}
 .ar .sk.on{background:var(--sk);color:#fff;border-color:var(--sk)}
 @media (max-width:899px){
   #sbody{flex-direction:column}
@@ -68,7 +70,7 @@ body.finger .pg canvas{touch-action:none}
   #sheet.min{height:0;padding:0;border:none}
   #pages{padding-bottom:20vh}
 }
-@media (min-width:900px){ #sheet.min{display:none} #sheet{width:316px} }
+@media (min-width:900px){ #sheet.min{display:none} #sheet{width:352px} }   /* 答え4つ・△・？が1行に入る幅 */
 /* 解答用紙は1列（本人：左右ジグザグだと答えにくい） */
 .fbtn{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-weight:700;color:var(--acc);cursor:pointer}
 .fbtn input{position:absolute;opacity:0;width:1px;height:1px}
@@ -127,6 +129,11 @@ table.res td,table.res th{border-bottom:1px solid var(--line);padding:6px 4px;te
 <div id="result" class="w hide"></div>
 <div id="review" class="w hide"></div>
 <div id="toast" class="hide"></div>
+<div id="qmP" class="hide" style="position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.4);display:flex;align-items:flex-start;justify-content:center;padding:40px 10px;overflow-y:auto"><div class="box" style="background:#fff;border-radius:12px;padding:14px;width:min(560px,100%)">
+  <b id="qmH">質問メモ</b><div class="muted">気になったこと・分からなかったことを書いてください。採点すると問題の写真と一緒に Claude に送り、解説がアプリの🛠に届きます。開いている間は時計を止めます。</div>
+  <textarea id="qmT" style="width:100%;box-sizing:border-box;min-height:120px;font-size:17px;padding:8px;border:1px solid var(--line);border-radius:8px;margin-top:6px" placeholder="例：肢3の「〜」がなぜ不適当か分からない"></textarea>
+  <div class="row" style="margin-top:10px;justify-content:flex-end"><button id="qmDel">消す</button><button id="qmOk" class="pri">保存して閉じる</button></div>
+</div></div>
 <button id="rqF" title="このページの直してほしい所を頼む">🛠</button>
 <div id="rqP" class="hide"><div class="box">
   <b>🛠 模試ページの直してほしい所</b><div class="muted">ひとこと書いて送ってください。返事はアプリの🛠に届きます。開いている間は時計を止めます。</div>
@@ -139,7 +146,7 @@ table.res td,table.res th{border-bottom:1px solid var(--line);padding:6px 4px;te
 
 <script>
 'use strict';
-const MOSHI_VER='1.9';
+const MOSHI_VER='2.0';
 {const u=navigator.userAgent||'';if(/iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))document.body.classList.add('ipad');}
 const TAB=Math.random().toString(36).slice(2,10);   // この画面の印（同じ回を2つの画面で書かないため）
 document.getElementById('ver').textContent='模試 v'+MOSHI_VER;
@@ -259,13 +266,15 @@ $('fin').addEventListener('change',async e=>{
 });
 function download(name,obj){const a=document.createElement('a');const u=URL.createObjectURL(new Blob([JSON.stringify(obj)],{type:'application/json'}));a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);}
 $('bkOut').onclick=async()=>{download('模試の記録_'+new Date().toISOString().slice(0,10)+'.json',{kind:'qa-moshi-backup',fmt:3,at:new Date().toISOString(),att:(await dbAll('att')).map(applyLs)});};
-function attHash(a){const t=JSON.stringify([a.pack,a.no,a.ans,a.skip,a.lim||{},a.ink,a.hist,Math.round((a.el||0)/1000),a.paused,a.graded,a.score||0,a.gradedAt||0,a.rv||{},a.pos]);let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(36)+':'+t.length;}
+function attHash(a){const t=JSON.stringify([a.pack,a.no,a.ans,a.skip,a.lim||{},a.qm||{},a.ink,a.hist,Math.round((a.el||0)/1000),a.paused,a.graded,a.score||0,a.gradedAt||0,a.rv||{},a.pos]);let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(36)+':'+t.length;}
 function checkAtt(a){   // 記録1件の形を確かめる。欠け・型違いは補わずに拒否
   const obj=v=>v&&typeof v==='object'&&!Array.isArray(v),num=v=>typeof v==='number'&&isFinite(v),bad=t=>{throw new Error(t+'（'+(a&&a.key||'?')+'）');};
   if(!obj(a)||typeof a.key!=='string'||!a.key||typeof a.pack!=='string'||!Number.isInteger(a.no)||a.no<1) bad('記録の形が違います');
   if(!Number.isInteger(a.v)||a.v<0) bad('更新番号がありません');
   if(!obj(a.ans)||Object.values(a.ans).some(v=>!Number.isInteger(v)||v<1||v>4)) bad('答えの形が違います');
   if(!obj(a.skip)||Object.values(a.skip).some(v=>v!==true)) bad('△の形が違います');
+  if(a.qm!==undefined&&(!obj(a.qm)||Object.values(a.qm).some(v=>typeof v!=='string'))) bad('質問メモの形が違います');
+  if(a.qmAt!==undefined&&!num(a.qmAt)) bad('質問メモの送信日時の形が違います');
   if(a.lim!==undefined&&(!obj(a.lim)||Object.values(a.lim).some(L=>!obj(L)||Object.entries(L).some(([i,v])=>!/^[1-4]$/.test(i)||!['o','x','s'].includes(v))))) bad('肢の○△×の形が違います');
   if(!obj(a.ink)) bad('書き込みの形が違います');
   for(const L of Object.values(a.ink)) if(!Array.isArray(L)||L.some(s=>!obj(s)||typeof s.c!=='string'||!Array.isArray(s.p)||!s.p.length||s.p.some(q=>!Array.isArray(q)||q.length<2||!num(q[0])||!num(q[1])))) bad('書き込みの形が違います');
@@ -292,16 +301,16 @@ $('bkIn').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)re
 
 /* ---------- 解く ---------- */
 let tool={c:'#111',eras:false}, curStroke=null, tickT=null, tmBase=0, tmRun=false, restored=false, dirty=false, base=0, stopped=false;
-function newAtt(id,no){const n=Date.now();return {key:id+'#'+no+'#'+rid(),pack:id,no,v:0,ans:{},skip:{},lim:{},ink:{},hist:[],el:0,paused:false,graded:false,pos:{p:0,f:0},created:n,saved:n,rv:{}};}
+function newAtt(id,no){const n=Date.now();return {key:id+'#'+no+'#'+rid(),pack:id,no,v:0,ans:{},skip:{},lim:{},qm:{},ink:{},hist:[],el:0,paused:false,graded:false,pos:{p:0,f:0},created:n,saved:n,rv:{}};}
 async function startNew(id,no){const a=newAtt(id,no);await dbAdd('att',a);await openAttempt(id,a);}
 const LSK=k=>'qa_moshi_bk_'+k, LOCK=k=>'qa_moshi_lock_'+k;
 function lsWrite(){   // 同期で書く軽い控え（線は入れない）。iPad が裏でページを破棄しても答え・△・時間・位置は残る。成否を返す
   if(!ATT||ATT.graded||VIEW||stopped)return false;if(!lockMine()){stopSaving('別の画面でこの回を開いたので、この画面は読むだけにしました。一覧へ戻ってから開き直してください。');return false;}tmSync();
-  try{localStorage.setItem(LSK(ATT.key),JSON.stringify({v:ATT.v,ans:ATT.ans,skip:ATT.skip,lim:ATT.lim||{},el:ATT.el,paused:ATT.paused,pos:ATT.pos}));return true;}catch(e){return false;}}
+  try{localStorage.setItem(LSK(ATT.key),JSON.stringify({v:ATT.v,ans:ATT.ans,skip:ATT.skip,lim:ATT.lim||{},qm:ATT.qm||{},el:ATT.el,paused:ATT.paused,pos:ATT.pos}));return true;}catch(e){return false;}}
 function applyLs(a){   // 控えの方が新しい（v が大きい）未採点の回は、答え・△・時間・位置を控えから戻した写しを返す
   try{const b=JSON.parse(localStorage.getItem(LSK(a.key))||'null');
     if(b&&!a.graded&&b.v===(a.v||0)&&(b.el||0)>(a.el||0))return Object.assign({},a,{el:b.el});   // 同じ v でも時間は控えの方が進んでいれば採る
-    if(b&&!a.graded&&Number.isInteger(b.v)&&b.v>(a.v||0))return Object.assign({},a,{v:b.v,ans:b.ans||a.ans,skip:b.skip||a.skip,lim:b.lim||a.lim||{},el:Math.max(a.el||0,b.el||0),paused:!!b.paused,pos:b.pos||a.pos});}catch(e){}
+    if(b&&!a.graded&&Number.isInteger(b.v)&&b.v>(a.v||0))return Object.assign({},a,{v:b.v,ans:b.ans||a.ans,skip:b.skip||a.skip,lim:b.lim||a.lim||{},qm:b.qm||a.qm||{},el:Math.max(a.el||0,b.el||0),paused:!!b.paused,pos:b.pos||a.pos});}catch(e){}
   return a;}
 function lockTake(){try{localStorage.setItem(LOCK(ATT.key),JSON.stringify({tab:TAB,t:Date.now()}));}catch(e){}}
 window.addEventListener('storage',e=>{if(!ATT||stopped||e.key!==LOCK(ATT.key))return;   // 別の画面が同じ回を開いた→この画面は読むだけ
@@ -319,13 +328,13 @@ async function saveNow(){   // 成否を返す。失敗しても ATT は手放�
   if(!ATT||stopped)return !stopped;
   if(!lockMine()){stopSaving('別の画面でこの回を開いたので、この画面は保存を止めました。一覧へ戻ってから開き直してください。');return false;}
   tmSync();if(!VIEW&&ATT.el!==savedEl)bump();const view=!!VIEW;const lsOk=lastLsOk=view?true:lsWrite();const A=ATT,b0=base;
-  const snap={v:A.v,ans:Object.assign({},A.ans),skip:Object.assign({},A.skip),lim:JSON.parse(JSON.stringify(A.lim||{})),ink:JSON.parse(JSON.stringify(A.ink)),hist:A.hist.slice(),el:A.el,paused:A.paused,pos:Object.assign({},A.pos)};
+  const snap={v:A.v,ans:Object.assign({},A.ans),skip:Object.assign({},A.skip),lim:JSON.parse(JSON.stringify(A.lim||{})),qm:Object.assign({},A.qm||{}),ink:JSON.parse(JSON.stringify(A.ink)),hist:A.hist.slice(),el:A.el,paused:A.paused,pos:Object.assign({},A.pos)};
   if(snap.v===b0)return true;   // 変わっていない
   saving=patchAtt(A.key,cur=>{
       if((cur.v||0)!==b0) throw biz('別の画面でこの回が更新されています');
       if(cur.graded&&!view) throw biz('この回は別の画面で採点済みです');
       cur.v=snap.v;cur.ink=snap.ink;cur.hist=snap.hist;cur.pos=snap.pos;
-      if(!view){cur.ans=snap.ans;cur.skip=snap.skip;cur.lim=snap.lim;cur.el=snap.el;cur.paused=snap.paused;}
+      if(!view){cur.ans=snap.ans;cur.skip=snap.skip;cur.lim=snap.lim;cur.qm=snap.qm;cur.el=snap.el;cur.paused=snap.paused;}
     }).then(()=>{base=snap.v;savedEl=snap.el;if(A.v===snap.v)dirty=false;$('saveErr').classList.add('hide');return true;},
     e=>{if(e&&e.biz){stopSaving(e.message+'。この画面は保存を止めました。一覧へ戻ってから開き直してください。');return false;}
       $('saveErr').classList.remove('hide');$('saveRetry').classList.remove('hide');
@@ -423,20 +432,21 @@ $('finger').onclick=()=>{document.body.classList.toggle('finger');$('finger').cl
 
 /* 解答用紙 */
 function buildSheet(){
-  const S=$('sheet');let h='<div class="muted" style="margin:4px 0">番号を押すと紙面のその問題へ。迷った問題は △ も付けてください。下の段は肢ごとの判断：押すたびに ○（正しい）→ ×（誤り）→ △（わからない）→ 空。</div>';let cur='';ATT.lim=ATT.lim||{};
+  const S=$('sheet');let h='<div class="muted" style="margin:4px 0">番号を押すと紙面のその問題へ。迷った問題は △ も付けてください。「？」は質問メモ（採点すると Claude に送り、解説がアプリの🛠に届きます）。下の段は肢ごとの判断：押すたびに ○（正しい）→ ×（誤り）→ △（わからない）→ 空。</div>';let cur='';ATT.lim=ATT.lim||{};
   META.Q.forEach(q=>{if(q.s!==cur){if(cur)h+='</div>';cur=q.s;h+='<h3>'+esc(q.s)+'</h3><div class="grid">';}const k=qid(q);
     h+='<div class="qb" data-k="'+esc(k)+'"><div class="ar"><button class="qn" data-go="'+esc(k)+'">'+q.n+'</button>';
     for(let i=1;i<=4;i++)h+='<button class="ch'+(ATT.ans[k]===i?' on':'')+'" data-a="'+i+'">'+i+'</button>';
-    h+='<button class="sk'+(ATT.skip[k]?' on':'')+'" data-s="1" title="自信がない（△）">△</button></div>';
+    h+='<button class="sk'+(ATT.skip[k]?' on':'')+'" data-s="1" title="自信がない（△）">△</button><button class="qmb'+((ATT.qm||{})[k]?' on':'')+'" data-q="1" title="質問メモ（採点後に解説をもらう）">？</button></div>';
     const L=ATT.lim[k]||{};h+='<div class="lr"><span class="muted">肢</span>';for(let i=1;i<=4;i++)h+='<button class="li '+(L[i]||'')+'" data-l="'+i+'">'+i+'<b>'+(LIM[L[i]]||'')+'</b></button>';h+='</div></div>';});
   S.innerHTML=h+'</div>';cntUpd();
 }
 $('sheet').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!ATT)return;const row=b.closest('.qb');const k=row&&row.dataset.k;
   if(b.dataset.go){const q=META.Q.find(x=>qid(x)===b.dataset.go);const i=PACK.probPages.indexOf(q.p);ATT.pos={p:i,f:Math.max(0,q.y0-0.004)};if(innerWidth<900)$('sheet').classList.add('min');restorePos();requestAnimationFrame(restorePos);touch();return;}
-  if((b.dataset.a||b.dataset.s||b.dataset.l)&&stopped){toast('この画面は保存を止めています。一覧へ戻って開き直してください');return;}
-  if((b.dataset.a||b.dataset.s||b.dataset.l)&&ATT.graded){toast('採点済みの回は答えを変えられません（書き込みはできます）');return;}
+  if((b.dataset.a||b.dataset.s||b.dataset.l||b.dataset.q)&&stopped){toast('この画面は保存を止めています。一覧へ戻って開き直してください');return;}
+  if((b.dataset.a||b.dataset.s||b.dataset.l||b.dataset.q)&&ATT.graded){toast('採点済みの回は答えを変えられません（書き込みはできます）');return;}
   if(b.dataset.a){const v=+b.dataset.a;if(ATT.ans[k]===v)delete ATT.ans[k];else ATT.ans[k]=v;row.querySelectorAll('.ch').forEach(x=>x.classList.toggle('on',+x.dataset.a===ATT.ans[k]));}
   if(b.dataset.s){if(ATT.skip[k])delete ATT.skip[k];else ATT.skip[k]=true;b.classList.toggle('on',!!ATT.skip[k]);}
+  if(b.dataset.q){qmOpen(k);return;}
   if(b.dataset.l){const i=b.dataset.l,NX={'':'o',o:'x',x:'s',s:''};ATT.lim=ATT.lim||{};const L=ATT.lim[k]=ATT.lim[k]||{};const v=NX[L[i]||''];if(v)L[i]=v;else delete L[i];if(!Object.keys(L).length)delete ATT.lim[k];
     b.className='li '+(v||'');b.querySelector('b').textContent=LIM[v]||'';}
   cntUpd();touch();});
@@ -447,7 +457,7 @@ $('sheetT').onclick=()=>$('sheet').classList.toggle('min');
 function tmSync(){if(tmRun&&ATT){const n=performance.now();ATT.el+=n-tmBase;tmBase=n;}}
 function tmShow(){if(!ATT)return;const lim=META.limitMin*60000;const t=$('tm');const left=lim-ATT.el;t.textContent=left>=0?'残り '+hms(left):'超過 '+hms(-left);t.classList.toggle('low',left<10*60000);$('tmPause').textContent=ATT.paused?'▶':'⏸';}
 let tmT=null;
-function tmCanRun(){return !!ATT&&!stopped&&!VIEW&&!ATT.graded&&!ATT.paused&&!document.hidden&&!RQ.open&&!$('solve').classList.contains('hide');}   // 時計を動かしてよいかは、ここ1か所で決める
+function tmCanRun(){return !!ATT&&!stopped&&!VIEW&&!ATT.graded&&!ATT.paused&&!document.hidden&&!RQ.open&&!QM.k&&!$('solve').classList.contains('hide');}   // 時計を動かしてよいかは、ここ1か所で決める
 function tmResume(){tmSync();tmRun=tmCanRun();tmBase=performance.now();}
 function tmStart(){clearInterval(tmT);if(!ATT||ATT.graded||stopped){tmRun=false;return;}tmResume();tmShow();tmT=setInterval(()=>{tmSync();tmShow();if(tmRun)lsWrite();},1000);}   // 時間は控えに毎秒（v は10秒おきに上げる）
 function tmStop(){tmSync();tmRun=false;clearInterval(tmT);}
@@ -467,13 +477,13 @@ $('sDone').onclick=async()=>{if(busy||VIEW)return;
   busy=true;$('busyOv').classList.remove('hide');   // 採点が終わるまで画面全体を触れなくする
   try{tmStop();if(curStroke)finishStroke();
     if(!(await saveAll())){toast('保存できなかったので採点していません',6000);if(!stopped)tmStart();return;}
-    const ans=Object.assign({},ATT.ans),skip=Object.assign({},ATT.skip),lim=JSON.parse(JSON.stringify(ATT.lim||{})),el=ATT.el,b0=base;
+    const ans=Object.assign({},ATT.ans),skip=Object.assign({},ATT.skip),lim=JSON.parse(JSON.stringify(ATT.lim||{})),qm=Object.assign({},ATT.qm||{}),el=ATT.el,b0=base;
     let sc=0;for(const q of META.Q){const c=corr(META,q);if(c&&ans[qid(q)]===c)sc++;}
     let a;try{a=await patchAtt(ATT.key,cur=>{if(cur.graded)throw biz('この回はもう採点済みです');if((cur.v||0)!==b0)throw biz('別の画面でこの回が更新されています');
-      cur.ans=ans;cur.skip=skip;cur.lim=lim;cur.el=el;cur.graded=true;cur.gradedAt=Date.now();cur.score=sc;cur.v=(cur.v||0)+1;});}
+      cur.ans=ans;cur.skip=skip;cur.lim=lim;cur.qm=qm;cur.el=el;cur.graded=true;cur.gradedAt=Date.now();cur.score=sc;cur.v=(cur.v||0)+1;});}
     catch(e){toast('採点を保存できませんでした：'+(e.message||e),6000);if(!stopped)tmStart();return;}
     try{localStorage.removeItem(LSK(a.key));}catch(e){}
-    const m=META;leaveSolve();ATT=null;showResult(m,a);
+    const m=META;leaveSolve();ATT=null;showResult(m,a);if(Object.keys(a.qm||{}).length)qmSend(m,a,false);   // 質問メモがあれば自動で送る
   }finally{busy=false;$('busyOv').classList.add('hide');}
 };
 
@@ -489,6 +499,7 @@ function showResult(m,a){
   {let lo=0,rv=0,sk=0,na=0,un=0;for(const q of m.Q)for(const r of liRes(m,q,a)){if(!r.my)na++;else if(r.my==='s')sk++;else if(r.low)lo++;else if(r.hi)rv++;else un++;}   // un＝問い方が分からず正誤を出せない肢
     if(lo+rv+sk+un)h+='</table><table class="res" style="margin-top:8px"><tr><th>肢の判断</th><th class="ok">合っていた</th><th class="ng">逆だった</th><th class="skc">△</th><th>空</th>'+(un?'<th>判定不能</th>':'')+'</tr><tr><td>'+(m.Q.length*4)+'肢</td><td class="ok">'+lo+'</td><td class="ng">'+rv+'</td><td class="skc">'+sk+'</td><td>'+na+'</td>'+(un?'<td>'+un+'</td>':'')+'</tr>';}
   h+='</table><div class="row" style="margin-top:12px"><button class="pri" id="rRv">🔁 この回の×・△・肢を復習する</button><button id="rSee">紙面と書き込みを見る</button></div></div>';
+  h+=qmSection(m,a);
   h+='<div class="card"><h2>1問ずつ</h2><div class="muted" style="margin-bottom:6px">肢 1〜4：付けた印を肢1→4の順に表示。緑＝合っていた、赤地＝逆だった、黄地＝△、・＝空。</div><table class="res"><tr><th>問題</th><th>あなた</th><th>正答</th><th>結果</th><th>肢 1〜4</th></tr>';
   for(const q of m.Q){const id=qid(q),my=a.ans[id],c=corr(m,q),ok=!!c&&my===c;
     h+='<tr><td>'+esc(q.s)+' '+q.n+'</td><td>'+(my||'—')+(a.skip[id]?' <span class="skc">△</span>':'')+'</td><td>'+c+'</td><td class="'+(ok?'ok':'ng')+'">'+(ok?'○':'×')+'</td><td class="lis">'+liStr(m,q,a)+'</td></tr>';}
@@ -496,6 +507,7 @@ function showResult(m,a){
   R.innerHTML=h;
   $('rHome').onclick=showHome;$('rRv').onclick=()=>showReview(m,a.key);
   $('rSee').onclick=()=>openView(m,a);
+  const qb=$('qmSend');if(qb)qb.onclick=()=>qmSend(m,a,true);
 }
 function liStr(m,q,a){return liRes(m,q,a).map(r=>'<span class="'+(r.my==='s'?'hs':r.hi?'hi':r.low?'lo':'na')+'">'+(LIM[r.my]||'·')+'</span>').join('');}   // 赤地＝逆だった・△（復習の重要度が高い）
 /* 採点後に紙面と書き込みを見る（書き足しはできる・答えと時間は変えない） */
@@ -552,7 +564,7 @@ function rvCard(m,r,d){
   const id=qid(r.q),my=r.a.ans[id],A=m.A.find(y=>y.s===r.q.s&&y.n===r.q.n)||{},c=A.a,pack=RVM;
   d.querySelectorAll('canvas').forEach(x=>{rvIO.unobserve(x);x.width=0;x.height=0;});
   d.innerHTML='<div class="row" style="justify-content:space-between"><b>'+esc(r.q.s)+' 〔問題'+r.q.n+'〕</b><span>'+(r.x?'<span class="tag x">×</span> ':'')+(r.sk?'<span class="tag s">△</span> ':'')+(r.li?'<span class="tag l">肢</span> ':'')+(r.done?'<span class="tag d">克服</span> ':'')+'<span class="muted">'+r.a.no+'回目の答え '+(my||'—')+'・復習 '+(r.st.n||0)+'回'+((r.st.streak||0)?'・連続 '+r.st.streak:'')+'</span></span></div>'+
-    '<div class="pqw" style="margin-top:8px"></div><div class="muted" style="margin:4px 0">紙面の書き込みも一緒に出しています</div>'+
+    ((r.a.qm||{})[id]?'<div style="margin-top:6px;padding:6px 8px;background:#f1ecfa;border-radius:8px"><b style="color:#6b4bb0">？ 質問メモ</b> '+esc(r.a.qm[id])+'</div>':'')+'<div class="pqw" style="margin-top:8px"></div><div class="muted" style="margin:4px 0">紙面の書き込みも一緒に出しています</div>'+
     '<div class="row"><span>答え：</span>'+[1,2,3,4].map(i=>'<button class="ch" data-a="'+i+'" style="width:52px;border-radius:50%;font-weight:700">'+i+'</button>').join('')+'<button data-peek="1">答えを見る</button></div>'+
     '<div class="ansBox hide" style="margin-top:10px"></div>';
   d.querySelector('.pqw').appendChild(cropCanvas(pack,r.q.p,r.q.y0,r.q.y1,[0,1],r.a.ink[r.q.p]));
@@ -584,6 +596,32 @@ function liBox(m,r){const L=liRes(m,r.q,r.a);if(!L.some(x=>x.my))return '';   //
 function cntRefresh(m){const items=RVITEMS;   // 手元の一覧で数え直す（全記録は読み直さない）
   const cnt=rvCnt(items);const T={left:'まだ',x:'×',s:'△',l:'肢',all:'全部'};
   document.querySelectorAll('#review [data-f]').forEach(b=>b.textContent=T[b.dataset.f]+'（'+cnt[b.dataset.f]+'）');}
+/* ---------- ？質問メモ（解いている間に書き、採点したら問題の写真つきで Claude へ。解説はアプリの🛠に届く） ---------- */
+const QM={k:null};
+function qmOpen(k){if(!ATT||QM.k)return;if(curStroke)finishStroke();const q=META.Q.find(x=>qid(x)===k);QM.k=k;tmResume();$('qmH').textContent='？ '+q.s+' 〔問題'+q.n+'〕の質問メモ';$('qmT').value=(ATT.qm||{})[k]||'';$('qmP').classList.remove('hide');setTimeout(()=>{try{$('qmT').focus();}catch(e){}},50);}
+function qmClose(save){const k=QM.k;if(!k)return;if(save!==null&&ATT&&!ATT.graded&&!stopped){const t=save?$('qmT').value.trim():'';ATT.qm=ATT.qm||{};if(t)ATT.qm[k]=t;else delete ATT.qm[k];
+    const b=$('sheet').querySelector('.qb[data-k="'+CSS.escape(k)+'"] .qmb');if(b)b.classList.toggle('on',!!t);touch();}
+  QM.k=null;$('qmP').classList.add('hide');tmResume();}
+$('qmOk').onclick=()=>qmClose(true);$('qmDel').onclick=()=>{if(!$('qmT').value.trim()||confirm('この質問メモを消しますか？'))qmClose(false);};
+function qmSection(m,a){const ks=Object.keys(a.qm||{});if(!ks.length)return '';
+  let h='<div class="card"><h2>？ 質問メモ（'+ks.length+'件）</h2><div class="muted" id="qmSt">'+(a.qmAt?'Claude に送りました（'+new Date(a.qmAt).toLocaleString()+'）。解説はアプリの🛠に届きます。':'まだ送っていません。')+'</div><table class="res">';
+  for(const q of m.Q){const k=qid(q);if(a.qm[k])h+='<tr><td style="white-space:nowrap">'+esc(q.s)+' '+q.n+'</td><td style="text-align:left">'+esc(a.qm[k])+'</td></tr>';}
+  return h+'</table><div class="row" style="margin-top:8px"><button id="qmSend">'+(a.qmAt?'もう一度送る':'Claude に送って解説をもらう')+'</button></div></div>';}
+async function qmCrop(pack,q,ink){const im=await pageImg(pack,q.p);if(!im.naturalWidth)return '';const W=im.naturalWidth,H=im.naturalHeight,sy=q.y0*H,sh=(q.y1-q.y0)*H,k=Math.min(1,900/W);
+  const c=document.createElement('canvas');c.width=Math.round(W*k);c.height=Math.round(sh*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,sy,W,sh,0,0,c.width,c.height);
+  if(ink){g.save();g.scale(k,k);drawStrokes(g,W,ink,0,sy);g.restore();}const u=c.toDataURL('image/jpeg',0.7);c.width=0;return u;}
+let qmBusy=false;
+async function qmSend(m,a,manual){if(qmBusy)return;const ks=m.Q.filter(q=>(a.qm||{})[qid(q)]);if(!ks.length)return;qmBusy=true;const st=()=>$('qmSt');
+  try{if(st())st().textContent='送っています…';const pack=await dbGet('packs',m.id);const imgs=[];
+    if(pack)for(const q of ks.slice(0,10)){try{const u=await qmCrop(pack,q,(a.ink||{})[q.p]);if(u)imgs.push(u);}catch(e){}}
+    const lines=ks.map(q=>{const k=qid(q),c=corr(m,q),my=a.ans[k];return '・'+q.s+' 問題'+q.n+'（あなた '+(my||'—')+(a.skip[k]?'△':'')+'／正答 '+c+'）：'+a.qm[k];});
+    const x={uid:rid(),t:'【模試の質問】'+m.title+' '+a.no+'回目（'+ks.length+'件）。解説をお願いします。\n'+lines.join('\n'),imgs,id:'',scr:'模試 質問メモ '+a.no+'回目',ver:'模試'+MOSHI_VER,dev:rqDev(),info:JSON.stringify({page:'模試',kind:'質問メモ',pack:m.id,no:a.no,q:ks.map(qid)})};
+    let msg;try{await rqPost(x);msg='Claude に送りました。解説はアプリの🛠に届きます。';}
+    catch(e){if(!(e&&e.fatal)&&rqQueue(x))msg='今は送れなかったので控えました。アプリを開くと送ります。';else throw e;}
+    const at=Date.now();try{await patchAtt(a.key,cur=>{cur.qmAt=at;});a.qmAt=at;}catch(e){}
+    if(st())st().textContent=msg;const b=$('qmSend');if(b)b.textContent='もう一度送る';toast('？ 質問メモ：'+msg,5000);}
+  catch(e){if(st())st().textContent='送れませんでした（'+(e&&e.message||e)+'）。下のボタンで送り直せます。';if(manual)toast('送れませんでした：'+(e&&e.message||e),5000);}
+  finally{qmBusy=false;}}
 /* ---------- 🛠 直してほしい所（アプリ本体の🛠と同じ窓口・同じシートへ） ---------- */
 const RQ={open:false,img:'',sending:false};
 function rqScreen(){for(const id of ['solve','result','review','home'])if(!$(id).classList.contains('hide'))return id;return '';}
