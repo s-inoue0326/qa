@@ -2768,7 +2768,7 @@ body.ls-on{padding-bottom:45vh}
     $('tolMsgC').onchange=function(){ try{ localStorage.setItem('qa_tolMsg', this.checked?'1':'0'); }catch(e){} }; }
   function tolTable(o){ var ks=Object.keys(o.d).sort().reverse().slice(0,14); if (!ks.length) return '<div class="muted" style="font-size:13px">まだ記録がありません。</div>';
     var f=function(v){ return (typeof v==='number')?v:'—'; };
-    return '<div class="muted" style="font-size:12px">前＝始める前のストレス・最大＝いちばんつらかった度（0〜10）／越えた＝逃げたい波を越えた回数/押した回数／挑戦＝前回×△の問題</div><table class="toltb"><tr><th>日</th><th>前</th><th>最大</th><th>越えた</th><th>挑戦</th><th>答え</th><th>○率</th></tr>'+
+    return '<div class="muted" style="font-size:12px">前＝始める前のストレス・最大＝いちばんつらかった度（0〜10）／越えた＝逃げたい波を越えた回数/押した回数／挑戦＝前回×△の問題に答えた数／答え＝その日に答えた数／○率＝そのうち○の割合</div><table class="toltb"><tr><th>日</th><th>前</th><th>最大</th><th>越えた</th><th>挑戦</th><th>答え</th><th>○率</th></tr>'+
       ks.map(function(k){ var d=o.d[k]||{}; return '<tr><td>'+esc(k.slice(5))+'</td><td>'+f(d.s)+'</td><td>'+f(d.p)+'</td><td>'+(d.b||0)+'/'+(d.u||0)+'</td><td>'+(d.c||0)+'</td><td>'+(d.n||0)+'</td><td>'+(d.n?Math.round((d.o||0)*100/d.n)+'%':'—')+'</td></tr>'; }).join('')+'</table>'; }
   // 終わりの画面：この日の数＋いちばんつらかった度
   function tolDone(){ var el=$('tolDone'); if (!el) return; var o=tolGet(), d=tolDay(o), p=(typeof d.p==='number')?d.p:null;
@@ -2793,7 +2793,7 @@ body.ls-on{padding-bottom:45vh}
       $('tolRest').onclick=function(){ tolClose(); try{ $('quitBtn').click(); }catch(e){} };
       $('tolGo').onclick=tolClose; return; }
     var left=30;
-    sh.innerHTML='<div class="big">「'+esc(k)+'」に気づけた</div>'+
+    sh.innerHTML='<div style="display:flex;justify-content:space-between;align-items:baseline"><div class="big">「'+esc(k)+'」に気づけた</div><button class="ghost" id="tolBack" data-nobusy>選び直す</button></div>'+
       '<div class="tolstep"><b>3. 受け入れる</b>　この感覚があっても大丈夫。消そうとしなくていい。</div>'+
       '<div class="tolstep" style="color:var(--sub)">'+esc(TOL_EMO[k])+'</div>'+
       '<div class="tolbr"><i></i><span id="tolBrT">ゆっくり息を吐いて、吸う（あと30秒・待たずに進んでよい）</span></div>'+
@@ -2801,6 +2801,7 @@ body.ls-on{padding-bottom:45vh}
       '<div class="tolbtns"><button class="primary" id="tolOne" data-nobusy>この感覚のまま あと1問</button><button class="second" id="tolRest" data-nobusy>やっぱり休む（中断）</button></div>';
     clearInterval(TOL_T); TOL_T=setInterval(function(){ left--; var t=$('tolBrT'); if (!t || left<=0){ clearInterval(TOL_T); TOL_T=null; if (t) t.textContent='よし、1問いこう'; return; } t.textContent='ゆっくり息を吐いて、吸う（あと'+left+'秒・待たずに進んでよい）'; }, 1000);
     $('tolOne').onclick=function(){ S.tolWait=Date.now(); tolClose(); };
+    $('tolBack').onclick=function(){ var o2=tolGet(), d2=tolDay(o2); d2.u=Math.max(0,(d2.u||0)-1); if (d2.l[k]>0) d2.l[k]--; tolPut(o2); tolClose(); tolOpen(); };
     $('tolRest').onclick=function(){ tolClose(); try{ $('quitBtn').click(); }catch(e){} }; }
   $('tolBtn').onclick=function(){ tolOpen(); };
    // v4.01 問題画面から気づきを書く（🛠#37）
