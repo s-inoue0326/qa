@@ -266,7 +266,7 @@ $('fin').addEventListener('change',async e=>{
 });
 function download(name,obj){const a=document.createElement('a');const u=URL.createObjectURL(new Blob([JSON.stringify(obj)],{type:'application/json'}));a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);}
 $('bkOut').onclick=async()=>{download('模試の記録_'+new Date().toISOString().slice(0,10)+'.json',{kind:'qa-moshi-backup',fmt:3,at:new Date().toISOString(),att:(await dbAll('att')).map(applyLs)});};
-function attHash(a){const t=JSON.stringify([a.pack,a.no,a.ans,a.skip,a.lim||{},a.qm||{},a.ink,a.hist,Math.round((a.el||0)/1000),a.paused,a.graded,a.score||0,a.gradedAt||0,a.rv||{},a.pos]);let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(36)+':'+t.length;}
+function attHash(a){const t=JSON.stringify([a.pack,a.no,a.ans,a.skip,a.lim||{},Object.keys(a.qm||{}).sort().map(k=>[k,a.qm[k]]),a.ink,a.hist,Math.round((a.el||0)/1000),a.paused,a.graded,a.score||0,a.gradedAt||0,a.rv||{},a.pos]);let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(36)+':'+t.length;}
 function checkAtt(a){   // 記録1件の形を確かめる。欠け・型違いは補わずに拒否
   const obj=v=>v&&typeof v==='object'&&!Array.isArray(v),num=v=>typeof v==='number'&&isFinite(v),bad=t=>{throw new Error(t+'（'+(a&&a.key||'?')+'）');};
   if(!obj(a)||typeof a.key!=='string'||!a.key||typeof a.pack!=='string'||!Number.isInteger(a.no)||a.no<1) bad('記録の形が違います');
@@ -275,6 +275,7 @@ function checkAtt(a){   // 記録1件の形を確かめる。欠け・型違い�
   if(!obj(a.skip)||Object.values(a.skip).some(v=>v!==true)) bad('△の形が違います');
   if(a.qm!==undefined&&(!obj(a.qm)||Object.values(a.qm).some(v=>typeof v!=='string'))) bad('質問メモの形が違います');
   if(a.qmAt!==undefined&&!num(a.qmAt)) bad('質問メモの送信日時の形が違います');
+  if(a.qmPend!==undefined&&(!obj(a.qmPend)||typeof a.qmPend.uid!=='string'||!num(a.qmPend.at))) bad('質問メモの送信待ちの形が違います');
   if(a.lim!==undefined&&(!obj(a.lim)||Object.values(a.lim).some(L=>!obj(L)||Object.entries(L).some(([i,v])=>!/^[1-4]$/.test(i)||!['o','x','s'].includes(v))))) bad('肢の○△×の形が違います');
   if(!obj(a.ink)) bad('書き込みの形が違います');
   for(const L of Object.values(a.ink)) if(!Array.isArray(L)||L.some(s=>!obj(s)||typeof s.c!=='string'||!Array.isArray(s.p)||!s.p.length||s.p.some(q=>!Array.isArray(q)||q.length<2||!num(q[0])||!num(q[1])))) bad('書き込みの形が違います');
@@ -373,7 +374,7 @@ async function openAttempt(id,a){
   requestAnimationFrame(()=>{restorePos();restored=true;P.querySelectorAll('.pg').forEach(d=>pio.observe(d));});
   tmStart();clearInterval(tickT);tickT=setInterval(()=>{if(!ATT||stopped)return;if(!lockMine()){stopSaving('別の画面でこの回を開いたので、この画面は読むだけにしました。一覧へ戻ってから開き直してください。');return;}lockTake();if(tmRun){bump();}if(dirty)saveNow();},10000);   // 読んでいるだけでも10秒おきに時間を保存。印は自分のものの時だけ更新（閉じずに終わった印は20秒で古くなる）
 }
-function leaveSolve(){tmStop();clearInterval(tickT);tickT=null;lockFree();clearTimeout(rzT);rzBusy=false;pio.disconnect();PACK=null;const P=$('pages');P.querySelectorAll('canvas').forEach(c=>{c.width=0;c.height=0;});P.innerHTML='';curStroke=null;
+function leaveSolve(){if(QM.k){QM.k=null;$('qmP').classList.add('hide');}tmStop();clearInterval(tickT);tickT=null;lockFree();clearTimeout(rzT);rzBusy=false;pio.disconnect();PACK=null;const P=$('pages');P.querySelectorAll('canvas').forEach(c=>{c.width=0;c.height=0;});P.innerHTML='';curStroke=null;
   $('tmPause').classList.remove('hide');$('sDone').classList.remove('hide');$('sBack').textContent='← 中断';VIEW=null;}
 /* 位置＝{何ページ目, そのページの中の割合}。回転・解答用紙の開閉で幅が変わっても同じ所に戻す */
 function curPos(){const P=$('pages'),top=P.scrollTop;const ds=P.querySelectorAll('.pg');for(let i=0;i<ds.length;i++){const d=ds[i];if(d.offsetTop+d.offsetHeight>top)return {p:i,f:Math.max(0,(top-d.offsetTop)/d.offsetHeight)};}return {p:0,f:0};}
@@ -463,11 +464,11 @@ function tmStart(){clearInterval(tmT);if(!ATT||ATT.graded||stopped){tmRun=false;
 function tmStop(){tmSync();tmRun=false;clearInterval(tmT);}
 $('tmPause').onclick=()=>{if(stopped)return;tmSync();ATT.paused=!ATT.paused;tmResume();tmShow();touch();toast(ATT.paused?'時間を止めました':'再開しました');};
 document.addEventListener('visibilitychange',()=>{if(!ATT||$('solve').classList.contains('hide'))return;
-  if(document.hidden){if(curStroke)finishStroke();tmSync();tmRun=false;bump();lsWrite();saveAll();}else{tmResume();}});
-window.addEventListener('pagehide',()=>{if(ATT&&!$('solve').classList.contains('hide')){if(curStroke)finishStroke();tmSync();tmRun=false;bump();lsWrite();saveAll();}});
+  if(document.hidden){qmKeep();if(curStroke)finishStroke();tmSync();tmRun=false;bump();lsWrite();saveAll();}else{tmResume();}});
+window.addEventListener('pagehide',()=>{if(ATT&&!$('solve').classList.contains('hide')){qmKeep();if(curStroke)finishStroke();tmSync();tmRun=false;bump();lsWrite();saveAll();}});
 window.addEventListener('pageshow',()=>{if(ATT)tmResume();});
 let busy=false;
-async function backDefault(){if(busy)return;busy=true;try{tmStop();if(curStroke)finishStroke();
+async function backDefault(){if(busy)return;busy=true;try{qmKeep();tmStop();if(curStroke)finishStroke();
   if(!(await saveAll())){if(!confirm(lastLsOk?'保存できていません。戻ると、書き込みの線は最後に保存した所まで、答え・時間・位置はこの端末の控えから戻ります。戻りますか？':'保存も控えもできていません。戻ると最後に保存した所からになります。先に「ファイルに退避」を押すのがおすすめです。それでも戻りますか？')){tmStart();return;}}
   leaveSolve();ATT=null;showHome();}finally{busy=false;}}
 $('sBack').onclick=()=>{if(VIEW)return backView();backDefault();};
@@ -475,15 +476,15 @@ $('sDone').onclick=async()=>{if(busy||VIEW)return;
   const n=META.Q.length-Object.keys(ATT.ans).length;
   if(!confirm(n?'まだ '+n+'問 答えを選んでいません（未回答は×になります）。採点しますか？':'採点しますか？'))return;
   busy=true;$('busyOv').classList.remove('hide');   // 採点が終わるまで画面全体を触れなくする
-  try{tmStop();if(curStroke)finishStroke();
+  try{qmKeep();tmStop();if(curStroke)finishStroke();
     if(!(await saveAll())){toast('保存できなかったので採点していません',6000);if(!stopped)tmStart();return;}
     const ans=Object.assign({},ATT.ans),skip=Object.assign({},ATT.skip),lim=JSON.parse(JSON.stringify(ATT.lim||{})),qm=Object.assign({},ATT.qm||{}),el=ATT.el,b0=base;
     let sc=0;for(const q of META.Q){const c=corr(META,q);if(c&&ans[qid(q)]===c)sc++;}
     let a;try{a=await patchAtt(ATT.key,cur=>{if(cur.graded)throw biz('この回はもう採点済みです');if((cur.v||0)!==b0)throw biz('別の画面でこの回が更新されています');
-      cur.ans=ans;cur.skip=skip;cur.lim=lim;cur.qm=qm;cur.el=el;cur.graded=true;cur.gradedAt=Date.now();cur.score=sc;cur.v=(cur.v||0)+1;});}
+      cur.ans=ans;cur.skip=skip;cur.lim=lim;cur.qm=qm;if(Object.keys(qm).length)cur.qmPend={uid:rid(),at:Date.now()};cur.el=el;cur.graded=true;cur.gradedAt=Date.now();cur.score=sc;cur.v=(cur.v||0)+1;});}
     catch(e){toast('採点を保存できませんでした：'+(e.message||e),6000);if(!stopped)tmStart();return;}
     try{localStorage.removeItem(LSK(a.key));}catch(e){}
-    const m=META;leaveSolve();ATT=null;showResult(m,a);if(Object.keys(a.qm||{}).length)qmSend(m,a,false);   // 質問メモがあれば自動で送る
+    const m=META;leaveSolve();ATT=null;showResult(m,a);qmPump();   // 質問メモがあれば送る（送れなければ次に開いたときに同じ番号で送り直す）
   }finally{busy=false;$('busyOv').classList.add('hide');}
 };
 
@@ -507,7 +508,7 @@ function showResult(m,a){
   R.innerHTML=h;
   $('rHome').onclick=showHome;$('rRv').onclick=()=>showReview(m,a.key);
   $('rSee').onclick=()=>openView(m,a);
-  const qb=$('qmSend');if(qb)qb.onclick=()=>qmSend(m,a,true);
+  const qb=$('qmSend');if(qb)qb.onclick=()=>qmResend(a.key);
 }
 function liStr(m,q,a){return liRes(m,q,a).map(r=>'<span class="'+(r.my==='s'?'hs':r.hi?'hi':r.low?'lo':'na')+'">'+(LIM[r.my]||'·')+'</span>').join('');}   // 赤地＝逆だった・△（復習の重要度が高い）
 /* 採点後に紙面と書き込みを見る（書き足しはできる・答えと時間は変えない） */
@@ -603,25 +604,36 @@ function qmClose(save){const k=QM.k;if(!k)return;if(save!==null&&ATT&&!ATT.grade
     const b=$('sheet').querySelector('.qb[data-k="'+CSS.escape(k)+'"] .qmb');if(b)b.classList.toggle('on',!!t);touch();}
   QM.k=null;$('qmP').classList.add('hide');tmResume();}
 $('qmOk').onclick=()=>qmClose(true);$('qmDel').onclick=()=>{if(!$('qmT').value.trim()||confirm('この質問メモを消しますか？'))qmClose(false);};
+function qmKeep(){const k=QM.k;if(!k||!ATT||ATT.graded||stopped)return;const t=$('qmT').value.trim();ATT.qm=ATT.qm||{};if(t)ATT.qm[k]=t;else delete ATT.qm[k];bump();lsWrite();}   // 書きかけのメモを閉じずに記録へ（裏に回す・戻る・採点の前）
+function qmStTxt(a){return a.qmPend?'送る準備中です（送れなければ、次にこのページを開いたときに自動で送り直します）。':a.qmAt?'Claude に送りました（'+new Date(a.qmAt).toLocaleString()+'）。解説はアプリの🛠に届きます。':'まだ送っていません。';}
 function qmSection(m,a){const ks=Object.keys(a.qm||{});if(!ks.length)return '';
-  let h='<div class="card"><h2>？ 質問メモ（'+ks.length+'件）</h2><div class="muted" id="qmSt">'+(a.qmAt?'Claude に送りました（'+new Date(a.qmAt).toLocaleString()+'）。解説はアプリの🛠に届きます。':'まだ送っていません。')+'</div><table class="res">';
+  let h='<div class="card"><h2>？ 質問メモ（'+ks.length+'件）</h2><div class="muted" id="qmSt" data-k="'+esc(a.key)+'">'+qmStTxt(a)+'</div><table class="res">';
   for(const q of m.Q){const k=qid(q);if(a.qm[k])h+='<tr><td style="white-space:nowrap">'+esc(q.s)+' '+q.n+'</td><td style="text-align:left">'+esc(a.qm[k])+'</td></tr>';}
-  return h+'</table><div class="row" style="margin-top:8px"><button id="qmSend">'+(a.qmAt?'もう一度送る':'Claude に送って解説をもらう')+'</button></div></div>';}
-async function qmCrop(pack,q,ink){const im=await pageImg(pack,q.p);if(!im.naturalWidth)return '';const W=im.naturalWidth,H=im.naturalHeight,sy=q.y0*H,sh=(q.y1-q.y0)*H,k=Math.min(1,900/W);
+  return h+'</table><div class="row" style="margin-top:8px"><button id="qmSend">'+(a.qmAt?'もう一度送る':'今すぐ送る')+'</button></div></div>';}
+function qmShow(a,msg){const e=$('qmSt');if(e&&e.dataset.k===a.key)e.textContent=msg||qmStTxt(a);}   // 開いている結果がその回のときだけ書き換える
+async function qmCrop(pack,q,ink){const im=await pageImg(pack,q.p);if(!im.naturalWidth)return null;const W=im.naturalWidth,H=im.naturalHeight,sy=q.y0*H,sh=(q.y1-q.y0)*H,k=Math.min(1,700/W);
   const c=document.createElement('canvas');c.width=Math.round(W*k);c.height=Math.round(sh*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,sy,W,sh,0,0,c.width,c.height);
-  if(ink){g.save();g.scale(k,k);drawStrokes(g,W,ink,0,sy);g.restore();}const u=c.toDataURL('image/jpeg',0.7);c.width=0;return u;}
-let qmBusy=false;
-async function qmSend(m,a,manual){if(qmBusy)return;const ks=m.Q.filter(q=>(a.qm||{})[qid(q)]);if(!ks.length)return;qmBusy=true;const st=()=>$('qmSt');
-  try{if(st())st().textContent='送っています…';const pack=await dbGet('packs',m.id);const imgs=[];
-    if(pack)for(const q of ks.slice(0,10)){try{const u=await qmCrop(pack,q,(a.ink||{})[q.p]);if(u)imgs.push(u);}catch(e){}}
-    const lines=ks.map(q=>{const k=qid(q),c=corr(m,q),my=a.ans[k];return '・'+q.s+' 問題'+q.n+'（あなた '+(my||'—')+(a.skip[k]?'△':'')+'／正答 '+c+'）：'+a.qm[k];});
-    const x={uid:rid(),t:'【模試の質問】'+m.title+' '+a.no+'回目（'+ks.length+'件）。解説をお願いします。\n'+lines.join('\n'),imgs,id:'',scr:'模試 質問メモ '+a.no+'回目',ver:'模試'+MOSHI_VER,dev:rqDev(),info:JSON.stringify({page:'模試',kind:'質問メモ',pack:m.id,no:a.no,q:ks.map(qid)})};
-    let msg;try{await rqPost(x);msg='Claude に送りました。解説はアプリの🛠に届きます。';}
-    catch(e){if(!(e&&e.fatal)&&rqQueue(x))msg='今は送れなかったので控えました。アプリを開くと送ります。';else throw e;}
-    const at=Date.now();try{await patchAtt(a.key,cur=>{cur.qmAt=at;});a.qmAt=at;}catch(e){}
-    if(st())st().textContent=msg;const b=$('qmSend');if(b)b.textContent='もう一度送る';toast('？ 質問メモ：'+msg,5000);}
-  catch(e){if(st())st().textContent='送れませんでした（'+(e&&e.message||e)+'）。下のボタンで送り直せます。';if(manual)toast('送れませんでした：'+(e&&e.message||e),5000);}
-  finally{qmBusy=false;}}
+  if(ink){g.save();g.scale(k,k);drawStrokes(g,W,ink,0,sy);g.restore();}return c;}
+async function qmImgs(m,a,ks){   // アプリ本体の🛠と同じく写真は3枚まで：問題の切り出しを縦に並べて3枚にまとめる
+  const pack=await dbGet('packs',m.id);if(!pack)return [];const cs=[];for(const q of ks){try{const c=await qmCrop(pack,q,(a.ink||{})[q.p]);if(c)cs.push(c);}catch(e){}}
+  const out=[],per=Math.ceil(cs.length/3)||1;for(let i=0;i<cs.length;i+=per){const g0=cs.slice(i,i+per),W=Math.max(...g0.map(c=>c.width)),H=g0.reduce((t,c)=>t+c.height+8,0);
+    const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);let y=0;for(const x of g0){g.drawImage(x,0,y);y+=x.height+8;g.fillStyle='#999';g.fillRect(0,y-5,W,2);}
+    out.push(c.toDataURL('image/jpeg',0.7));c.width=0;}
+  cs.forEach(c=>c.width=0);return out;}
+/* 送るのはこの1本だけ：採点のときに qmPend（受付番号 uid を1回だけ発行）を記録に入れ、ここで同じ uid で送る（サーバーは同じ uid を二重にしない）。成功したら qmPend を消して qmAt。失敗したら残して、次に開いたときに送り直す */
+let qmRun=null,qmAgain=false;
+function qmPump(){if(qmRun){qmAgain=true;return qmRun;}qmRun=(async()=>{do{qmAgain=false;let list=[];try{list=(await dbAll('att')).filter(a=>a.qmPend&&a.graded).sort((x,y)=>x.qmPend.at-y.qmPend.at);}catch(e){break;}
+      const metas=new Map((await dbAll('meta').catch(()=>[])).map(m=>[m.id,m]));
+      for(const a of list){const m=metas.get(a.pack);if(!m)continue;const ks=m.Q.filter(q=>(a.qm||{})[qid(q)]);const uid=a.qmPend.uid;
+        if(!ks.length){await patchAtt(a.key,cur=>{if(cur.qmPend&&cur.qmPend.uid===uid)delete cur.qmPend;}).catch(()=>{});continue;}
+        qmShow(a,'送っています…');
+        try{const lines=ks.map(q=>{const k=qid(q),c=corr(m,q),my=a.ans[k];return '・'+q.s+' 問題'+q.n+'（あなた '+(my||'—')+(a.skip[k]?'△':'')+'／正答 '+c+'）：'+a.qm[k];});
+          const x={uid,t:'【模試の質問】'+m.title+' '+a.no+'回目（'+ks.length+'件）。解説をお願いします。\n'+lines.join('\n'),imgs:await qmImgs(m,a,ks),id:'',scr:'模試 質問メモ '+a.no+'回目',ver:'模試'+MOSHI_VER,dev:rqDev(),info:JSON.stringify({page:'模試',kind:'質問メモ',pack:m.id,no:a.no,q:ks.map(qid)})};
+          await rqPost(x);const at=Date.now();const b=await patchAtt(a.key,cur=>{if(cur.qmPend&&cur.qmPend.uid===uid){delete cur.qmPend;cur.qmAt=at;}});
+          qmShow(b);const sb=$('qmSend');if(sb&&$('qmSt')&&$('qmSt').dataset.k===a.key)sb.textContent='もう一度送る';toast('？ 質問メモを Claude に送りました。解説はアプリの🛠に届きます',5000);}
+        catch(e){qmShow(a,'送れませんでした（'+(e&&e.message||e)+'）。次にこのページを開いたとき、または「今すぐ送る」で送り直します。');break;}}   // 1件失敗したら止める（電波が戻ってから）
+    }while(qmAgain);})().finally(()=>{qmRun=null;});return qmRun;}
+async function qmResend(key){try{const b=await patchAtt(key,cur=>{if(!cur.qmPend)cur.qmPend={uid:rid(),at:Date.now()};});qmShow(b);qmPump();}catch(e){toast('送れませんでした：'+(e.message||e),5000);}}   // 送り済みをもう一度送るときだけ新しい番号
 /* ---------- 🛠 直してほしい所（アプリ本体の🛠と同じ窓口・同じシートへ） ---------- */
 const RQ={open:false,img:'',sending:false};
 function rqScreen(){for(const id of ['solve','result','review','home'])if(!$(id).classList.contains('hide'))return id;return '';}
@@ -650,7 +662,7 @@ $('rqGo').onclick=async()=>{if(RQ.sending)return;const t=$('rqT').value.trim();i
   finally{RQ.sending=false;$('rqGo').textContent='送る';$('rqNo').style.opacity='';}};
 new MutationObserver(()=>{$('rqF').classList.toggle('hide',!$('solve').classList.contains('hide'));}).observe($('solve'),{attributes:true,attributeFilter:['class']});
 $('rqF').classList.toggle('hide',!$('solve').classList.contains('hide'));
-dbOpen().then(showHome).catch(e=>{document.body.innerHTML='<div class="w"><h1>保存場所を開けませんでした</h1><p>'+esc(e&&e.message||e)+'</p><p><a href="../">アプリへ戻る</a></p></div>';});
+dbOpen().then(()=>{showHome();setTimeout(qmPump,3000);}).catch(e=>{document.body.innerHTML='<div class="w"><h1>保存場所を開けませんでした</h1><p>'+esc(e&&e.message||e)+'</p><p><a href="../">アプリへ戻る</a></p></div>';});
 </script>
 </body>
 </html>
