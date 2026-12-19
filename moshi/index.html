@@ -39,14 +39,14 @@ body.finger .pg canvas{touch-action:none}
 #sheet h3{margin:10px 0 4px;font-size:15px}
 .qb{border-bottom:1px dashed #e3e8ed;padding-bottom:3px}
 .ar{display:flex;align-items:center;gap:4px;padding:3px 0}
-.lr{display:flex;align-items:center;gap:4px;padding-left:12px}
+.lr{display:flex;align-items:center;gap:4px;padding-left:12px;margin-top:5px}
 .lr .muted{width:32px;text-align:center}
-.lr .li{min-width:44px;width:44px;min-height:40px;padding:0;border-radius:8px;font-size:12px;color:#7a8794;display:flex;align-items:center;justify-content:center;gap:1px}
+.lr .li{min-width:44px;width:44px;min-height:40px;padding:0;border-radius:8px;font-size:14px;color:var(--sub);display:flex;align-items:center;justify-content:center;gap:1px}
 .lr .li b{font-size:18px}
 .lr .li.o{background:#e6f4ea;border-color:var(--ok);color:var(--ok)}
 .lr .li.x{background:#fde8e6;border-color:var(--ng);color:var(--ng)}
-.lr .li.s{background:#fff2df;border-color:var(--sk);color:var(--sk)}
-.lis{font-weight:700;letter-spacing:1px}.lis .hi{color:#fff;background:var(--ng);border-radius:4px;padding:0 2px}.lis .lo{color:var(--ok)}.lis .na{color:#b8c2cc}
+.lr .li.s{background:#fff2df;border-color:var(--sk);color:#8a5e00}
+.lis{font-weight:700;letter-spacing:1px}.lis .hi{color:#fff;background:var(--ng);border-radius:4px;padding:0 2px}.lis .hs{color:#fff;background:var(--sk);border-radius:4px;padding:0 2px}.lis .lo{color:var(--ok)}.lis .na{color:#b8c2cc}
 .ar .qn{width:44px;text-align:center;font-weight:700;color:var(--acc);min-height:44px;min-width:44px;padding:0;border:none;background:none}
 .ar .ch{width:44px;min-width:44px;min-height:44px;padding:0;border-radius:50%;font-weight:700}
 .ar .ch.on{background:#16212c;color:#fff;border-color:#16212c}
@@ -468,8 +468,8 @@ function showResult(m,a){
     h+='<tr><td>'+esc(s)+'</td><td><b>'+o+'</b>/'+qs.length+'</td><td class="ng">'+x+'</td><td class="skc">'+k+'</td></tr>';}
   {let lo=0,rv=0,sk=0,na=0;for(const q of m.Q)for(const r of liRes(m,q,a)){if(!r.my)na++;else if(r.my==='s')sk++;else if(r.low)lo++;else if(r.hi)rv++;}
     if(lo+rv+sk)h+='</table><table class="res" style="margin-top:8px"><tr><th>肢の判断</th><th class="ok">合っていた</th><th class="ng">逆だった</th><th class="skc">△</th><th>空</th></tr><tr><td>'+(m.Q.length*4)+'肢</td><td class="ok">'+lo+'</td><td class="ng">'+rv+'</td><td class="skc">'+sk+'</td><td>'+na+'</td></tr>';}
-  h+='</table><div class="row" style="margin-top:12px"><button class="pri" id="rRv">🔁 この回の×と△を復習する</button><button id="rSee">紙面と書き込みを見る</button></div></div>';
-  h+='<div class="card"><h2>1問ずつ</h2><table class="res"><tr><th>問題</th><th>あなた</th><th>正答</th><th>結果</th><th>肢 1〜4</th></tr>';
+  h+='</table><div class="row" style="margin-top:12px"><button class="pri" id="rRv">🔁 この回の×・△・肢を復習する</button><button id="rSee">紙面と書き込みを見る</button></div></div>';
+  h+='<div class="card"><h2>1問ずつ</h2><div class="muted" style="margin-bottom:6px">肢 1〜4：付けた印を肢1→4の順に表示。緑＝合っていた、赤地＝逆だった、黄地＝△、・＝空。</div><table class="res"><tr><th>問題</th><th>あなた</th><th>正答</th><th>結果</th><th>肢 1〜4</th></tr>';
   for(const q of m.Q){const id=qid(q),my=a.ans[id],c=corr(m,q),ok=!!c&&my===c;
     h+='<tr><td>'+esc(q.s)+' '+q.n+'</td><td>'+(my||'—')+(a.skip[id]?' <span class="skc">△</span>':'')+'</td><td>'+c+'</td><td class="'+(ok?'ok':'ng')+'">'+(ok?'○':'×')+'</td><td class="lis">'+liStr(m,q,a)+'</td></tr>';}
   h+='</table></div>';
@@ -477,7 +477,7 @@ function showResult(m,a){
   $('rHome').onclick=showHome;$('rRv').onclick=()=>showReview(m,a.key);
   $('rSee').onclick=()=>openView(m,a);
 }
-function liStr(m,q,a){return liRes(m,q,a).map(r=>'<span class="'+(r.hi?'hi':r.low?'lo':'na')+'">'+(LIM[r.my]||'·')+'</span>').join('');}   // 赤地＝逆だった・△（復習の重要度が高い）
+function liStr(m,q,a){return liRes(m,q,a).map(r=>'<span class="'+(r.my==='s'?'hs':r.hi?'hi':r.low?'lo':'na')+'">'+(LIM[r.my]||'·')+'</span>').join('');}   // 赤地＝逆だった・△（復習の重要度が高い）
 /* 採点後に紙面と書き込みを見る（書き足しはできる・答えと時間は変えない） */
 let VIEW=null;
 async function openView(m,a){try{a=await dbGet('att',a.key);VIEW={m,a};await openAttempt(m.id,a);}catch(e){VIEW=null;toast(e.message||String(e),5000);return;}VIEW={m,a};tmStop();$('tm').textContent='採点済み';$('tmPause').classList.add('hide');$('sDone').classList.add('hide');$('sBack').textContent='← 結果へ';}
@@ -520,7 +520,7 @@ async function showReview(m,onlyKey){
   const cnt=rvCnt(items);
   const show=items.filter(r=>RVF==='all'||(RVF==='left'&&!r.done)||(RVF==='x'&&r.x&&!r.done)||(RVF==='s'&&r.sk&&!r.done)||(RVF==='l'&&r.li&&!r.done));
   const ak=onlyKey&&atts.find(a=>a.key===onlyKey);
-  let h='<div class="row" style="justify-content:space-between"><button id="vHome">← 一覧へ</button>'+(ak?'<button id="vRes">← '+ak.no+'回目の結果へ</button>':'')+'</div><h1>🔁 ×△の復習</h1><div class="muted">'+esc(m.title)+(ak?'・'+ak.no+'回目の×と△':'・各問題の最新の回の×と△')+'と、肢の判断が逆だった・△だった問題（いつもの問題とは別）。最初に選んだ答えで正誤を出し、解説を表示します。正解して「できた」が2回続くと克服です。紙面は2本指で拡大できます。</div>';
+  let h='<div class="row" style="justify-content:space-between"><button id="vHome">← 一覧へ</button>'+(ak?'<button id="vRes">← '+ak.no+'回目の結果へ</button>':'')+'</div><h1>🔁 ×・△・肢の復習</h1><div class="muted">'+esc(m.title)+(ak?'・'+ak.no+'回目の×と△':'・各問題の最新の回の×と△')+'と、肢の判断が逆だった・△だった問題（いつもの問題とは別）。最初に選んだ答えで正誤を出し、解説を表示します。正解して「できた」が2回続くと克服です。紙面は2本指で拡大できます。</div>';
   h+='<div class="row" style="margin:10px 0">';for(const [k,t] of [['left','まだ（'+cnt.left+'）'],['x','×（'+cnt.x+'）'],['s','△（'+cnt.s+'）'],['l','肢（'+cnt.l+'）'],['all','全部（'+cnt.all+'）']])h+='<button data-f="'+k+'" class="'+(RVF===k?'pri':'')+'">'+t+'</button>';h+='</div>';
   if(!show.length)h+='<div class="card">'+(items.length?'ここに出す問題はありません。🎉':'採点した回に×・△・肢の逆と△がありません。')+'</div>';
   h+='<div id="rvl"></div>';V.innerHTML=h;window.scrollTo(0,0);
@@ -560,7 +560,7 @@ function rvCard(m,r,d){
 }
 function rvCnt(items){const n=f=>items.filter(r=>f(r)&&!r.done).length;return {left:n(()=>true),x:n(r=>r.x),s:n(r=>r.sk),l:n(r=>r.li),all:items.length};}
 function liBox(m,r){const L=liRes(m,r.q,r.a);if(!L.some(x=>x.my))return '';   // 答えを出したあとに、肢ごとの判断と正誤を並べる
-  return '<table class="res" style="margin:8px 0"><tr><th>肢</th><th>あなた</th><th>正誤</th><th></th></tr>'+L.map(x=>'<tr><td>'+x.i+'</td><td>'+(LIM[x.my]||'—')+'</td><td>'+(x.t==='o'?'○ 正しい':x.t==='x'?'× 誤り':'')+'</td><td>'+(x.hi?'<span class="ng">'+(x.my==='s'?'△ 重要':'逆だった・重要')+'</span>':x.low?'<span class="ok">合っていた</span>':'')+'</td></tr>').join('')+'</table>';}
+  return '<table class="res" style="margin:8px 0"><tr><th>肢</th><th>あなた</th><th>正誤</th><th>判定</th></tr>'+L.map(x=>'<tr><td>'+x.i+'</td><td>'+(LIM[x.my]||'—')+'</td><td>'+(x.t==='o'?'○ 正しい':x.t==='x'?'× 誤り':'')+'</td><td>'+(x.hi?'<span class="ng">'+(x.my==='s'?'△ 重要':'逆だった・重要')+'</span>':x.low?'<span class="ok">合っていた</span>':'')+'</td></tr>').join('')+'</table>';}
 function cntRefresh(m){const items=RVITEMS;   // 手元の一覧で数え直す（全記録は読み直さない）
   const cnt=rvCnt(items);const T={left:'まだ',x:'×',s:'△',l:'肢',all:'全部'};
   document.querySelectorAll('#review [data-f]').forEach(b=>b.textContent=T[b.dataset.f]+'（'+cnt[b.dataset.f]+'）');}
