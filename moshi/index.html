@@ -37,7 +37,16 @@ body.finger .pg canvas{touch-action:none}
 /* 解答用紙 */
 #sheet{flex:none;width:300px;overflow:auto;background:#fff;border-left:1px solid var(--line);padding:8px 8px 40px}
 #sheet h3{margin:10px 0 4px;font-size:15px}
-.ar{display:flex;align-items:center;gap:4px;padding:3px 0;border-bottom:1px dashed #e3e8ed}
+.qb{border-bottom:1px dashed #e3e8ed;padding-bottom:3px}
+.ar{display:flex;align-items:center;gap:4px;padding:3px 0}
+.lr{display:flex;align-items:center;gap:4px;padding-left:12px}
+.lr .muted{width:32px;text-align:center}
+.lr .li{min-width:44px;width:44px;min-height:40px;padding:0;border-radius:8px;font-size:12px;color:#7a8794;display:flex;align-items:center;justify-content:center;gap:1px}
+.lr .li b{font-size:18px}
+.lr .li.o{background:#e6f4ea;border-color:var(--ok);color:var(--ok)}
+.lr .li.x{background:#fde8e6;border-color:var(--ng);color:var(--ng)}
+.lr .li.s{background:#fff2df;border-color:var(--sk);color:var(--sk)}
+.lis{font-weight:700;letter-spacing:1px}.lis .hi{color:#fff;background:var(--ng);border-radius:4px;padding:0 2px}.lis .lo{color:var(--ok)}.lis .na{color:#b8c2cc}
 .ar .qn{width:44px;text-align:center;font-weight:700;color:var(--acc);min-height:44px;min-width:44px;padding:0;border:none;background:none}
 .ar .ch{width:44px;min-width:44px;min-height:44px;padding:0;border-radius:50%;font-weight:700}
 .ar .ch.on{background:#16212c;color:#fff;border-color:#16212c}
@@ -63,7 +72,7 @@ table.res td,table.res th{border-bottom:1px solid var(--line);padding:6px 4px;te
 .crop{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:#fff}
 .rvq{border-top:3px solid var(--line);padding-top:10px;margin-top:14px}
 .tag{display:inline-block;border-radius:6px;padding:0 8px;font-size:13px;font-weight:700;color:#fff}
-.tag.x{background:var(--ng)}.tag.s{background:var(--sk)}.tag.d{background:var(--ok)}
+.tag.x{background:var(--ng)}.tag.l{background:#8a5cc2}.tag.s{background:var(--sk)}.tag.d{background:var(--ok)}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#16212c;color:#fff;padding:10px 16px;border-radius:12px;z-index:50;max-width:90vw}
 </style>
 </head>
@@ -111,7 +120,7 @@ table.res td,table.res th{border-bottom:1px solid var(--line);padding:6px 4px;te
 
 <script>
 'use strict';
-const MOSHI_VER='1.5';
+const MOSHI_VER='1.6';
 const TAB=Math.random().toString(36).slice(2,10);   // この画面の印（同じ回を2つの画面で書かないため）
 document.getElementById('ver').textContent='模試 v'+MOSHI_VER;
 const $=id=>document.getElementById(id);
@@ -151,6 +160,12 @@ let PACK=null, META=null, ATT=null;     // 開いている模試（画像あり�
 const qid=q=>q.s+'-'+q.n;
 const metaOf=p=>({id:p.id,title:p.title,org:p.org||'',limitMin:p.limitMin,subjects:p.subjects,Q:p.Q,A:p.A,colX:p.colX,probPages:p.probPages});
 const corr=(m,q)=>{const a=m.A.find(y=>y.s===q.s&&y.n===q.n);return a?a.a:0;};
+/* 肢ごとの ○△×：問い方（1＝不適当・誤っているものを選ぶ、0＝正しいものを選ぶ）と正答から、各肢の正誤を出す。模試の中身ではなく問い方だけを持つ */
+const POL={'zk-kiso1-r9':{'計画':'1111111111','環境設備':'1111110111','法規':'1111101111','構造':'0000000000','施工':'1111111111'}};
+const negQ=(m,q)=>{const a=m.A.find(y=>y.s===q.s&&y.n===q.n);if(a&&typeof a.neg==='boolean')return a.neg;const t=(POL[m.id]||{})[q.s];return t&&t[q.n-1]?t[q.n-1]==='1':null;};
+const liTrue=(m,q,i)=>{const c=corr(m,q),n=negQ(m,q);if(!c||n===null)return '';return ((i===c)===n)?'x':'o';};   // その肢が正しい(o)か誤り(x)か
+const LIM={o:'○',x:'×',s:'△'};
+function liRes(m,q,a){const L=((a&&a.lim)||{})[qid(q)]||{};const out=[];for(let i=1;i<=4;i++){const my=L[i]||'',t=liTrue(m,q,i);out.push({i,my,t,hi:my==='s'||(!!my&&!!t&&my!==t),low:!!my&&!!t&&my===t});}return out;}   // hi＝復習の重要度が高い（逆だった・△）
 function hideAll(){for(const id of ['home','solve','result','review'])$(id).classList.add('hide');}
 
 /* ---------- 一覧 ---------- */
@@ -224,13 +239,14 @@ $('fin').addEventListener('change',async e=>{
 });
 function download(name,obj){const a=document.createElement('a');const u=URL.createObjectURL(new Blob([JSON.stringify(obj)],{type:'application/json'}));a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);}
 $('bkOut').onclick=async()=>{download('模試の記録_'+new Date().toISOString().slice(0,10)+'.json',{kind:'qa-moshi-backup',fmt:3,at:new Date().toISOString(),att:(await dbAll('att')).map(applyLs)});};
-function attHash(a){const t=JSON.stringify([a.pack,a.no,a.ans,a.skip,a.ink,a.hist,Math.round((a.el||0)/1000),a.paused,a.graded,a.score||0,a.gradedAt||0,a.rv||{},a.pos]);let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(36)+':'+t.length;}
+function attHash(a){const t=JSON.stringify([a.pack,a.no,a.ans,a.skip,a.lim||{},a.ink,a.hist,Math.round((a.el||0)/1000),a.paused,a.graded,a.score||0,a.gradedAt||0,a.rv||{},a.pos]);let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(36)+':'+t.length;}
 function checkAtt(a){   // 記録1件の形を確かめる。欠け・型違いは補わずに拒否
   const obj=v=>v&&typeof v==='object'&&!Array.isArray(v),num=v=>typeof v==='number'&&isFinite(v),bad=t=>{throw new Error(t+'（'+(a&&a.key||'?')+'）');};
   if(!obj(a)||typeof a.key!=='string'||!a.key||typeof a.pack!=='string'||!Number.isInteger(a.no)||a.no<1) bad('記録の形が違います');
   if(!Number.isInteger(a.v)||a.v<0) bad('更新番号がありません');
   if(!obj(a.ans)||Object.values(a.ans).some(v=>!Number.isInteger(v)||v<1||v>4)) bad('答えの形が違います');
   if(!obj(a.skip)||Object.values(a.skip).some(v=>v!==true)) bad('△の形が違います');
+  if(a.lim!==undefined&&(!obj(a.lim)||Object.values(a.lim).some(L=>!obj(L)||Object.entries(L).some(([i,v])=>!/^[1-4]$/.test(i)||!['o','x','s'].includes(v))))) bad('肢の○△×の形が違います');
   if(!obj(a.ink)) bad('書き込みの形が違います');
   for(const L of Object.values(a.ink)) if(!Array.isArray(L)||L.some(s=>!obj(s)||typeof s.c!=='string'||!Array.isArray(s.p)||!s.p.length||s.p.some(q=>!Array.isArray(q)||q.length<2||!num(q[0])||!num(q[1])))) bad('書き込みの形が違います');
   if(!Array.isArray(a.hist)||a.hist.some(h=>!obj(h)||!h.i)) bad('取り消しの履歴の形が違います');
@@ -256,16 +272,16 @@ $('bkIn').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)re
 
 /* ---------- 解く ---------- */
 let tool={c:'#111',eras:false}, curStroke=null, tickT=null, tmBase=0, tmRun=false, restored=false, dirty=false, base=0, stopped=false;
-function newAtt(id,no){const n=Date.now();return {key:id+'#'+no+'#'+rid(),pack:id,no,v:0,ans:{},skip:{},ink:{},hist:[],el:0,paused:false,graded:false,pos:{p:0,f:0},created:n,saved:n,rv:{}};}
+function newAtt(id,no){const n=Date.now();return {key:id+'#'+no+'#'+rid(),pack:id,no,v:0,ans:{},skip:{},lim:{},ink:{},hist:[],el:0,paused:false,graded:false,pos:{p:0,f:0},created:n,saved:n,rv:{}};}
 async function startNew(id,no){const a=newAtt(id,no);await dbAdd('att',a);await openAttempt(id,a);}
 const LSK=k=>'qa_moshi_bk_'+k, LOCK=k=>'qa_moshi_lock_'+k;
 function lsWrite(){   // 同期で書く軽い控え（線は入れない）。iPad が裏でページを破棄しても答え・△・時間・位置は残る。成否を返す
   if(!ATT||ATT.graded||VIEW||stopped)return false;if(!lockMine()){stopSaving('別の画面でこの回を開いたので、この画面は読むだけにしました。一覧へ戻ってから開き直してください。');return false;}tmSync();
-  try{localStorage.setItem(LSK(ATT.key),JSON.stringify({v:ATT.v,ans:ATT.ans,skip:ATT.skip,el:ATT.el,paused:ATT.paused,pos:ATT.pos}));return true;}catch(e){return false;}}
+  try{localStorage.setItem(LSK(ATT.key),JSON.stringify({v:ATT.v,ans:ATT.ans,skip:ATT.skip,lim:ATT.lim||{},el:ATT.el,paused:ATT.paused,pos:ATT.pos}));return true;}catch(e){return false;}}
 function applyLs(a){   // 控えの方が新しい（v が大きい）未採点の回は、答え・△・時間・位置を控えから戻した写しを返す
   try{const b=JSON.parse(localStorage.getItem(LSK(a.key))||'null');
     if(b&&!a.graded&&b.v===(a.v||0)&&(b.el||0)>(a.el||0))return Object.assign({},a,{el:b.el});   // 同じ v でも時間は控えの方が進んでいれば採る
-    if(b&&!a.graded&&Number.isInteger(b.v)&&b.v>(a.v||0))return Object.assign({},a,{v:b.v,ans:b.ans||a.ans,skip:b.skip||a.skip,el:Math.max(a.el||0,b.el||0),paused:!!b.paused,pos:b.pos||a.pos});}catch(e){}
+    if(b&&!a.graded&&Number.isInteger(b.v)&&b.v>(a.v||0))return Object.assign({},a,{v:b.v,ans:b.ans||a.ans,skip:b.skip||a.skip,lim:b.lim||a.lim||{},el:Math.max(a.el||0,b.el||0),paused:!!b.paused,pos:b.pos||a.pos});}catch(e){}
   return a;}
 function lockTake(){try{localStorage.setItem(LOCK(ATT.key),JSON.stringify({tab:TAB,t:Date.now()}));}catch(e){}}
 window.addEventListener('storage',e=>{if(!ATT||stopped||e.key!==LOCK(ATT.key))return;   // 別の画面が同じ回を開いた→この画面は読むだけ
@@ -283,13 +299,13 @@ async function saveNow(){   // 成否を返す。失敗しても ATT は手放�
   if(!ATT||stopped)return !stopped;
   if(!lockMine()){stopSaving('別の画面でこの回を開いたので、この画面は保存を止めました。一覧へ戻ってから開き直してください。');return false;}
   tmSync();if(!VIEW&&ATT.el!==savedEl)bump();const view=!!VIEW;const lsOk=lastLsOk=view?true:lsWrite();const A=ATT,b0=base;
-  const snap={v:A.v,ans:Object.assign({},A.ans),skip:Object.assign({},A.skip),ink:JSON.parse(JSON.stringify(A.ink)),hist:A.hist.slice(),el:A.el,paused:A.paused,pos:Object.assign({},A.pos)};
+  const snap={v:A.v,ans:Object.assign({},A.ans),skip:Object.assign({},A.skip),lim:JSON.parse(JSON.stringify(A.lim||{})),ink:JSON.parse(JSON.stringify(A.ink)),hist:A.hist.slice(),el:A.el,paused:A.paused,pos:Object.assign({},A.pos)};
   if(snap.v===b0)return true;   // 変わっていない
   saving=patchAtt(A.key,cur=>{
       if((cur.v||0)!==b0) throw biz('別の画面でこの回が更新されています');
       if(cur.graded&&!view) throw biz('この回は別の画面で採点済みです');
       cur.v=snap.v;cur.ink=snap.ink;cur.hist=snap.hist;cur.pos=snap.pos;
-      if(!view){cur.ans=snap.ans;cur.skip=snap.skip;cur.el=snap.el;cur.paused=snap.paused;}
+      if(!view){cur.ans=snap.ans;cur.skip=snap.skip;cur.lim=snap.lim;cur.el=snap.el;cur.paused=snap.paused;}
     }).then(()=>{base=snap.v;savedEl=snap.el;if(A.v===snap.v)dirty=false;$('saveErr').classList.add('hide');return true;},
     e=>{if(e&&e.biz){stopSaving(e.message+'。この画面は保存を止めました。一覧へ戻ってから開き直してください。');return false;}
       $('saveErr').classList.remove('hide');$('saveRetry').classList.remove('hide');
@@ -387,19 +403,22 @@ $('finger').onclick=()=>{document.body.classList.toggle('finger');$('finger').cl
 
 /* 解答用紙 */
 function buildSheet(){
-  const S=$('sheet');let h='<div class="muted" style="margin:4px 0">番号を押すと紙面のその問題へ。迷った問題は △ も付けてください。</div>';let cur='';
+  const S=$('sheet');let h='<div class="muted" style="margin:4px 0">番号を押すと紙面のその問題へ。迷った問題は △ も付けてください。下の段は肢ごとの判断：押すたびに ○（正しい）→ ×（誤り）→ △（わからない）→ 空。</div>';let cur='';ATT.lim=ATT.lim||{};
   META.Q.forEach(q=>{if(q.s!==cur){if(cur)h+='</div>';cur=q.s;h+='<h3>'+esc(q.s)+'</h3><div class="grid">';}const k=qid(q);
-    h+='<div class="ar" data-k="'+esc(k)+'"><button class="qn" data-go="'+esc(k)+'">'+q.n+'</button>';
+    h+='<div class="qb" data-k="'+esc(k)+'"><div class="ar"><button class="qn" data-go="'+esc(k)+'">'+q.n+'</button>';
     for(let i=1;i<=4;i++)h+='<button class="ch'+(ATT.ans[k]===i?' on':'')+'" data-a="'+i+'">'+i+'</button>';
-    h+='<button class="sk'+(ATT.skip[k]?' on':'')+'" data-s="1" title="自信がない（△）">△</button></div>';});
+    h+='<button class="sk'+(ATT.skip[k]?' on':'')+'" data-s="1" title="自信がない（△）">△</button></div>';
+    const L=ATT.lim[k]||{};h+='<div class="lr"><span class="muted">肢</span>';for(let i=1;i<=4;i++)h+='<button class="li '+(L[i]||'')+'" data-l="'+i+'">'+i+'<b>'+(LIM[L[i]]||'')+'</b></button>';h+='</div></div>';});
   S.innerHTML=h+'</div>';cntUpd();
 }
-$('sheet').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!ATT)return;const row=b.closest('.ar');const k=row&&row.dataset.k;
+$('sheet').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!ATT)return;const row=b.closest('.qb');const k=row&&row.dataset.k;
   if(b.dataset.go){const q=META.Q.find(x=>qid(x)===b.dataset.go);const i=PACK.probPages.indexOf(q.p);ATT.pos={p:i,f:Math.max(0,q.y0-0.004)};if(innerWidth<900)$('sheet').classList.add('min');restorePos();requestAnimationFrame(restorePos);touch();return;}
-  if((b.dataset.a||b.dataset.s)&&stopped){toast('この画面は保存を止めています。一覧へ戻って開き直してください');return;}
-  if((b.dataset.a||b.dataset.s)&&ATT.graded){toast('採点済みの回は答えを変えられません（書き込みはできます）');return;}
+  if((b.dataset.a||b.dataset.s||b.dataset.l)&&stopped){toast('この画面は保存を止めています。一覧へ戻って開き直してください');return;}
+  if((b.dataset.a||b.dataset.s||b.dataset.l)&&ATT.graded){toast('採点済みの回は答えを変えられません（書き込みはできます）');return;}
   if(b.dataset.a){const v=+b.dataset.a;if(ATT.ans[k]===v)delete ATT.ans[k];else ATT.ans[k]=v;row.querySelectorAll('.ch').forEach(x=>x.classList.toggle('on',+x.dataset.a===ATT.ans[k]));}
   if(b.dataset.s){if(ATT.skip[k])delete ATT.skip[k];else ATT.skip[k]=true;b.classList.toggle('on',!!ATT.skip[k]);}
+  if(b.dataset.l){const i=b.dataset.l,NX={'':'o',o:'x',x:'s',s:''};ATT.lim=ATT.lim||{};const L=ATT.lim[k]=ATT.lim[k]||{};const v=NX[L[i]||''];if(v)L[i]=v;else delete L[i];if(!Object.keys(L).length)delete ATT.lim[k];
+    b.className='li '+(v||'');b.querySelector('b').textContent=LIM[v]||'';}
   cntUpd();touch();});
 function cntUpd(){$('cnt').textContent=Object.keys(ATT.ans).length+'/'+META.Q.length;}
 $('sheetT').onclick=()=>$('sheet').classList.toggle('min');
@@ -428,10 +447,10 @@ $('sDone').onclick=async()=>{if(busy||VIEW)return;
   busy=true;$('busyOv').classList.remove('hide');   // 採点が終わるまで画面全体を触れなくする
   try{tmStop();if(curStroke)finishStroke();
     if(!(await saveAll())){toast('保存できなかったので採点していません',6000);if(!stopped)tmStart();return;}
-    const ans=Object.assign({},ATT.ans),skip=Object.assign({},ATT.skip),el=ATT.el,b0=base;
+    const ans=Object.assign({},ATT.ans),skip=Object.assign({},ATT.skip),lim=JSON.parse(JSON.stringify(ATT.lim||{})),el=ATT.el,b0=base;
     let sc=0;for(const q of META.Q){const c=corr(META,q);if(c&&ans[qid(q)]===c)sc++;}
     let a;try{a=await patchAtt(ATT.key,cur=>{if(cur.graded)throw biz('この回はもう採点済みです');if((cur.v||0)!==b0)throw biz('別の画面でこの回が更新されています');
-      cur.ans=ans;cur.skip=skip;cur.el=el;cur.graded=true;cur.gradedAt=Date.now();cur.score=sc;cur.v=(cur.v||0)+1;});}
+      cur.ans=ans;cur.skip=skip;cur.lim=lim;cur.el=el;cur.graded=true;cur.gradedAt=Date.now();cur.score=sc;cur.v=(cur.v||0)+1;});}
     catch(e){toast('採点を保存できませんでした：'+(e.message||e),6000);if(!stopped)tmStart();return;}
     try{localStorage.removeItem(LSK(a.key));}catch(e){}
     const m=META;leaveSolve();ATT=null;showResult(m,a);
@@ -447,15 +466,18 @@ function showResult(m,a){
   h+='<table class="res" style="margin-top:8px"><tr><th>科目</th><th>点</th><th>×</th><th>△</th></tr>';
   for(const s of m.subjects){const qs=m.Q.filter(q=>q.s===s);let o=0,x=0,k=0;for(const q of qs){const id=qid(q),c=corr(m,q);if(c&&a.ans[id]===c)o++;else x++;if(a.skip[id])k++;}
     h+='<tr><td>'+esc(s)+'</td><td><b>'+o+'</b>/'+qs.length+'</td><td class="ng">'+x+'</td><td class="skc">'+k+'</td></tr>';}
+  {let lo=0,rv=0,sk=0,na=0;for(const q of m.Q)for(const r of liRes(m,q,a)){if(!r.my)na++;else if(r.my==='s')sk++;else if(r.low)lo++;else if(r.hi)rv++;}
+    if(lo+rv+sk)h+='</table><table class="res" style="margin-top:8px"><tr><th>肢の判断</th><th class="ok">合っていた</th><th class="ng">逆だった</th><th class="skc">△</th><th>空</th></tr><tr><td>'+(m.Q.length*4)+'肢</td><td class="ok">'+lo+'</td><td class="ng">'+rv+'</td><td class="skc">'+sk+'</td><td>'+na+'</td></tr>';}
   h+='</table><div class="row" style="margin-top:12px"><button class="pri" id="rRv">🔁 この回の×と△を復習する</button><button id="rSee">紙面と書き込みを見る</button></div></div>';
-  h+='<div class="card"><h2>1問ずつ</h2><table class="res"><tr><th>問題</th><th>あなた</th><th>正答</th><th>結果</th></tr>';
+  h+='<div class="card"><h2>1問ずつ</h2><table class="res"><tr><th>問題</th><th>あなた</th><th>正答</th><th>結果</th><th>肢 1〜4</th></tr>';
   for(const q of m.Q){const id=qid(q),my=a.ans[id],c=corr(m,q),ok=!!c&&my===c;
-    h+='<tr><td>'+esc(q.s)+' '+q.n+'</td><td>'+(my||'—')+(a.skip[id]?' <span class="skc">△</span>':'')+'</td><td>'+c+'</td><td class="'+(ok?'ok':'ng')+'">'+(ok?'○':'×')+'</td></tr>';}
+    h+='<tr><td>'+esc(q.s)+' '+q.n+'</td><td>'+(my||'—')+(a.skip[id]?' <span class="skc">△</span>':'')+'</td><td>'+c+'</td><td class="'+(ok?'ok':'ng')+'">'+(ok?'○':'×')+'</td><td class="lis">'+liStr(m,q,a)+'</td></tr>';}
   h+='</table></div>';
   R.innerHTML=h;
   $('rHome').onclick=showHome;$('rRv').onclick=()=>showReview(m,a.key);
   $('rSee').onclick=()=>openView(m,a);
 }
+function liStr(m,q,a){return liRes(m,q,a).map(r=>'<span class="'+(r.hi?'hi':r.low?'lo':'na')+'">'+(LIM[r.my]||'·')+'</span>').join('');}   // 赤地＝逆だった・△（復習の重要度が高い）
 /* 採点後に紙面と書き込みを見る（書き足しはできる・答えと時間は変えない） */
 let VIEW=null;
 async function openView(m,a){try{a=await dbGet('att',a.key);VIEW={m,a};await openAttempt(m.id,a);}catch(e){VIEW=null;toast(e.message||String(e),5000);return;}VIEW={m,a};tmStop();$('tm').textContent='採点済み';$('tmPause').classList.add('hide');$('sDone').classList.add('hide');$('sBack').textContent='← 結果へ';}
@@ -469,8 +491,8 @@ function reviewItems(m,atts,onlyKey){
   const m2=new Map();
   const list=(atts||[]).filter(x=>x.graded&&(!onlyKey||x.key===onlyKey)).sort((x,y)=>(x.gradedAt||0)-(y.gradedAt||0)||(x.saved||0)-(y.saved||0));   // 採点した日時の順（別の端末から読み込んだ回でも新しい方が勝つ）
   for(const a of list){
-    for(const q of m.Q){const id=qid(q),c=corr(m,q),ok=!!c&&a.ans[id]===c;
-      if(!ok||a.skip[id]) m2.set(id,{q,a,x:!ok,sk:!!a.skip[id]}); else m2.delete(id);}}
+    for(const q of m.Q){const id=qid(q),c=corr(m,q),ok=!!c&&a.ans[id]===c,li=liRes(m,q,a).some(r=>r.hi);
+      if(!ok||a.skip[id]||li) m2.set(id,{q,a,x:!ok,sk:!!a.skip[id],li}); else m2.delete(id);}}
   return [...m2.values()].map(r=>{const st=(r.a.rv||{})[qid(r.q)]||{};return Object.assign(r,{st,done:(st.streak||0)>=2});});
 }
 let RVF='left',RVK=null,RVM=null,rvGen=0,RVITEMS=[];
@@ -495,12 +517,12 @@ async function showReview(m,onlyKey){
   let atts;try{atts=(await dbAll('att')).filter(a=>a.pack===m.id);}catch(e){toast('記録を読めませんでした：'+(e.message||e),5000);return;}   // 読めてから画面を切り替える
   rvRelease(true);RVM=pack;RVK=onlyKey;leaveSolve();hideAll();const V=$('review');V.classList.remove('hide');
   const items=RVITEMS=reviewItems(m,atts,onlyKey);
-  const cnt={left:items.filter(r=>!r.done).length,x:items.filter(r=>r.x&&!r.done).length,s:items.filter(r=>r.sk&&!r.done).length,all:items.length};
-  const show=items.filter(r=>RVF==='all'||(RVF==='left'&&!r.done)||(RVF==='x'&&r.x&&!r.done)||(RVF==='s'&&r.sk&&!r.done));
+  const cnt=rvCnt(items);
+  const show=items.filter(r=>RVF==='all'||(RVF==='left'&&!r.done)||(RVF==='x'&&r.x&&!r.done)||(RVF==='s'&&r.sk&&!r.done)||(RVF==='l'&&r.li&&!r.done));
   const ak=onlyKey&&atts.find(a=>a.key===onlyKey);
-  let h='<div class="row" style="justify-content:space-between"><button id="vHome">← 一覧へ</button>'+(ak?'<button id="vRes">← '+ak.no+'回目の結果へ</button>':'')+'</div><h1>🔁 ×△の復習</h1><div class="muted">'+esc(m.title)+(ak?'・'+ak.no+'回目の×と△':'・各問題の最新の回の×と△')+'（いつもの問題とは別）。最初に選んだ答えで正誤を出し、解説を表示します。正解して「できた」が2回続くと克服です。紙面は2本指で拡大できます。</div>';
-  h+='<div class="row" style="margin:10px 0">';for(const [k,t] of [['left','まだ（'+cnt.left+'）'],['x','×（'+cnt.x+'）'],['s','△（'+cnt.s+'）'],['all','全部（'+cnt.all+'）']])h+='<button data-f="'+k+'" class="'+(RVF===k?'pri':'')+'">'+t+'</button>';h+='</div>';
-  if(!show.length)h+='<div class="card">'+(items.length?'ここに出す問題はありません。🎉':'採点した回に×と△がありません。')+'</div>';
+  let h='<div class="row" style="justify-content:space-between"><button id="vHome">← 一覧へ</button>'+(ak?'<button id="vRes">← '+ak.no+'回目の結果へ</button>':'')+'</div><h1>🔁 ×△の復習</h1><div class="muted">'+esc(m.title)+(ak?'・'+ak.no+'回目の×と△':'・各問題の最新の回の×と△')+'と、肢の判断が逆だった・△だった問題（いつもの問題とは別）。最初に選んだ答えで正誤を出し、解説を表示します。正解して「できた」が2回続くと克服です。紙面は2本指で拡大できます。</div>';
+  h+='<div class="row" style="margin:10px 0">';for(const [k,t] of [['left','まだ（'+cnt.left+'）'],['x','×（'+cnt.x+'）'],['s','△（'+cnt.s+'）'],['l','肢（'+cnt.l+'）'],['all','全部（'+cnt.all+'）']])h+='<button data-f="'+k+'" class="'+(RVF===k?'pri':'')+'">'+t+'</button>';h+='</div>';
+  if(!show.length)h+='<div class="card">'+(items.length?'ここに出す問題はありません。🎉':'採点した回に×・△・肢の逆と△がありません。')+'</div>';
   h+='<div id="rvl"></div>';V.innerHTML=h;window.scrollTo(0,0);
   $('vHome').onclick=showHome;if(ak)$('vRes').onclick=async()=>{rvRelease(true);let a=ak;try{a=(await dbGet('att',ak.key))||ak;}catch(e){}showResult(m,a);};   // 復習した分を含む最新の記録で
   V.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{RVF=b.dataset.f;showReview(m,onlyKey);});
@@ -509,7 +531,7 @@ async function showReview(m,onlyKey){
 function rvCard(m,r,d){
   const id=qid(r.q),my=r.a.ans[id],A=m.A.find(y=>y.s===r.q.s&&y.n===r.q.n)||{},c=A.a,pack=RVM;
   d.querySelectorAll('canvas').forEach(x=>{rvIO.unobserve(x);x.width=0;x.height=0;});
-  d.innerHTML='<div class="row" style="justify-content:space-between"><b>'+esc(r.q.s)+' 〔問題'+r.q.n+'〕</b><span>'+(r.x?'<span class="tag x">×</span> ':'')+(r.sk?'<span class="tag s">△</span> ':'')+(r.done?'<span class="tag d">克服</span> ':'')+'<span class="muted">'+r.a.no+'回目の答え '+(my||'—')+'・復習 '+(r.st.n||0)+'回'+((r.st.streak||0)?'・連続 '+r.st.streak:'')+'</span></span></div>'+
+  d.innerHTML='<div class="row" style="justify-content:space-between"><b>'+esc(r.q.s)+' 〔問題'+r.q.n+'〕</b><span>'+(r.x?'<span class="tag x">×</span> ':'')+(r.sk?'<span class="tag s">△</span> ':'')+(r.li?'<span class="tag l">肢</span> ':'')+(r.done?'<span class="tag d">克服</span> ':'')+'<span class="muted">'+r.a.no+'回目の答え '+(my||'—')+'・復習 '+(r.st.n||0)+'回'+((r.st.streak||0)?'・連続 '+r.st.streak:'')+'</span></span></div>'+
     '<div class="pqw" style="margin-top:8px"></div><div class="muted" style="margin:4px 0">紙面の書き込みも一緒に出しています</div>'+
     '<div class="row"><span>答え：</span>'+[1,2,3,4].map(i=>'<button class="ch" data-a="'+i+'" style="width:52px;border-radius:50%;font-weight:700">'+i+'</button>').join('')+'<button data-peek="1">答えを見る</button></div>'+
     '<div class="ansBox hide" style="margin-top:10px"></div>';
@@ -519,7 +541,7 @@ function rvCard(m,r,d){
   const reveal=pick=>{if(first!==null)return;first=pick;
     d.querySelectorAll('.ch,[data-peek]').forEach(x=>x.disabled=true);d.querySelectorAll('.ch').forEach(x=>x.classList.toggle('on',+x.dataset.a===pick));
     const good=pick===c;box.classList.remove('hide');
-    box.innerHTML=(pick?'<div class="'+(good?'ok':'ng')+'" style="font-size:20px">'+(good?'○ 正解':'× ちがいます')+'（正答 '+c+'）</div>':'<div style="font-size:20px"><b>正答 '+c+'</b>（答えを選ばずに見たので、今回は「まだ」になります）</div>')+'<div class="sol"></div>'+
+    box.innerHTML=(pick?'<div class="'+(good?'ok':'ng')+'" style="font-size:20px">'+(good?'○ 正解':'× ちがいます')+'（正答 '+c+'）</div>':'<div style="font-size:20px"><b>正答 '+c+'</b>（答えを選ばずに見たので、今回は「まだ」になります）</div>')+liBox(m,r)+'<div class="sol"></div>'+
       '<div class="row" style="margin-top:8px">'+(good?'<button class="pri" data-m="ok">✓ できた</button><button data-m="ng">たまたま（まだ）</button>':'<span class="muted">連続はここで0に戻しました。また出します。</span>')+'</div>';
     if(!good){const go=()=>record(false).then(a=>{r.a.rv=a.rv;r.st=a.rv[id];r.done=false;cntRefresh(m);const n=box.querySelector('.row');if(n)n.innerHTML='<span class="muted">連続はここで0に戻しました。また出します。</span>';},
         e=>{const n=box.querySelector('.row');if(n){n.innerHTML='<span class="ng">記録できませんでした（'+esc(e.message||e)+'）</span> <button>もう一度記録</button>';n.querySelector('button').onclick=()=>{n.innerHTML='<span class="muted">記録しています…</span>';go();};}});
@@ -536,8 +558,11 @@ function rvCard(m,r,d){
   d.querySelectorAll('.ch').forEach(b=>b.onclick=()=>reveal(+b.dataset.a));
   d.querySelector('[data-peek]').onclick=()=>reveal(0);
 }
+function rvCnt(items){const n=f=>items.filter(r=>f(r)&&!r.done).length;return {left:n(()=>true),x:n(r=>r.x),s:n(r=>r.sk),l:n(r=>r.li),all:items.length};}
+function liBox(m,r){const L=liRes(m,r.q,r.a);if(!L.some(x=>x.my))return '';   // 答えを出したあとに、肢ごとの判断と正誤を並べる
+  return '<table class="res" style="margin:8px 0"><tr><th>肢</th><th>あなた</th><th>正誤</th><th></th></tr>'+L.map(x=>'<tr><td>'+x.i+'</td><td>'+(LIM[x.my]||'—')+'</td><td>'+(x.t==='o'?'○ 正しい':x.t==='x'?'× 誤り':'')+'</td><td>'+(x.hi?'<span class="ng">'+(x.my==='s'?'△ 重要':'逆だった・重要')+'</span>':x.low?'<span class="ok">合っていた</span>':'')+'</td></tr>').join('')+'</table>';}
 function cntRefresh(m){const items=RVITEMS;   // 手元の一覧で数え直す（全記録は読み直さない）
-  const cnt={left:items.filter(r=>!r.done).length,x:items.filter(r=>r.x&&!r.done).length,s:items.filter(r=>r.sk&&!r.done).length,all:items.length};const T={left:'まだ',x:'×',s:'△',all:'全部'};
+  const cnt=rvCnt(items);const T={left:'まだ',x:'×',s:'△',l:'肢',all:'全部'};
   document.querySelectorAll('#review [data-f]').forEach(b=>b.textContent=T[b.dataset.f]+'（'+cnt[b.dataset.f]+'）');}
 dbOpen().then(showHome).catch(e=>{document.body.innerHTML='<div class="w"><h1>保存場所を開けませんでした</h1><p>'+esc(e&&e.message||e)+'</p><p><a href="../">アプリへ戻る</a></p></div>';});
 </script>
