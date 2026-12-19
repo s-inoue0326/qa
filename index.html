@@ -4795,32 +4795,44 @@ body.ls-on{padding-bottom:45vh}
   //   敵を足す＝ここに1行＋絵4枚。動きを足す＝絵を足して POSE に名前を足す（無い絵は wild_idle で代用）。元の絵は game/orig と project-files に保管。
   //   tier：z＝雑魚 s＝小 m＝中 l＝大 B＝ボス X＝大ボス。area はボスが出る地方（town/tower/maze/fort/work）。
   var GM_EN=[
-    {id:'g1', name:'ハッパッパ', base:'grass', tier:'z'},
-    {id:'w1', name:'ジャブジャブン', base:'water', tier:'z'},
-    {id:'h1', name:'フワフワン', base:'ghost', tier:'z'},
-    {id:'m1', name:'ガッチン', base:'metal', tier:'z'},
-    {id:'i1', name:'カチコチン', base:'ice', tier:'z'},
-    {id:'g2', name:'モリモリッパ', base:'grass', tier:'s'},
-    {id:'w2', name:'ミズタマン', base:'water', tier:'s'},
-    {id:'h2', name:'モヤモヤン', base:'ghost', tier:'s'},
-    {id:'m2', name:'ボルトン', base:'metal', tier:'s'},
-    {id:'i2', name:'ツララン', base:'ice', tier:'s'},
-    {id:'g3', name:'ツタグルン', base:'grass', tier:'m'},
-    {id:'w3', name:'ウズマキン', base:'water', tier:'m'},
-    {id:'h3', name:'ユラユラン', base:'ghost', tier:'m'},
-    {id:'m3', name:'テッコツン', base:'metal', tier:'m'},
-    {id:'i3', name:'フブキン', base:'ice', tier:'m'},
-    {id:'g4', name:'ジュモク大王', base:'grass', tier:'l'},
-    {id:'w4', name:'オオナミザブーン', base:'water', tier:'l'},
-    {id:'h4', name:'オボロ大将', base:'ghost', tier:'l'},
-    {id:'m4', name:'テッコツゴーレム', base:'metal', tier:'l'},
-    {id:'i4', name:'グレイシャ', base:'ice', tier:'l'},
+    {id:'g1', name:'ハッパッパ', base:'grass', tier:'z', old:1},
+    {id:'w1', name:'ジャブジャブン', base:'water', tier:'z', old:1},
+    {id:'h1', name:'フワフワン', base:'ghost', tier:'z', old:1},
+    {id:'m1', name:'ガッチン', base:'metal', tier:'z', old:1},
+    {id:'i1', name:'カチコチン', base:'ice', tier:'z', old:1},
+    {id:'g2', name:'モリモリッパ', base:'grass', tier:'s', old:1},
+    {id:'w2', name:'ミズタマン', base:'water', tier:'s', old:1},
+    {id:'h2', name:'モヤモヤン', base:'ghost', tier:'s', old:1},
+    {id:'m2', name:'ボルトン', base:'metal', tier:'s', old:1},
+    {id:'i2', name:'ツララン', base:'ice', tier:'s', old:1},
+    {id:'g3', name:'ツタグルン', base:'grass', tier:'m', old:1},
+    {id:'w3', name:'ウズマキン', base:'water', tier:'m', old:1},
+    {id:'h3', name:'ユラユラン', base:'ghost', tier:'m', old:1},
+    {id:'m3', name:'テッコツン', base:'metal', tier:'m', old:1},
+    {id:'i3', name:'フブキン', base:'ice', tier:'m', old:1},
+    {id:'g4', name:'ジュモク大王', base:'grass', tier:'l', old:1},
+    {id:'w4', name:'オオナミザブーン', base:'water', tier:'l', old:1},
+    {id:'h4', name:'オボロ大将', base:'ghost', tier:'l', old:1},
+    {id:'m4', name:'テッコツゴーレム', base:'metal', tier:'l', old:1},
+    {id:'i4', name:'グレイシャ', base:'ice', tier:'l', old:1},
     {id:'b1', name:'区画王ゾーニング', base:'grass', tier:'B', area:'town'},
     {id:'b2', name:'雷鳴のデンキング', base:'water', tier:'B', area:'tower'},
     {id:'b3', name:'条文の亡霊ジョウブン', base:'ghost', tier:'B', area:'maze'},
     {id:'b4', name:'鉄骨魔人テッコツマジン', base:'metal', tier:'B', area:'fort'},
     {id:'b5', name:'寒中コンクリン', base:'ice', tier:'B', area:'work'},
-    {id:'x1', name:'混沌の解体王カイタイオー', base:'metal', tier:'X'}
+    {id:'x1', name:'混沌の解体王カイタイオー', base:'metal', tier:'X', area:'work'},
+    // v4.xx 本人 12-17〜18「ボスが色違いだけ」「色違いばかりでつまらない、40体以上、色違いは無し」→ Blender（Astra3）で形から作った専用の姿。
+    //   ボス b1〜b5・大ボス x1〜x5（5地方×2）、ふつうの敵 e01〜e30。一覧と注文書は game/orig/boss10/（spec.md・enemies30.md）。
+    {id:'x2', name:'日影の大入道ヒカゲダイダラ', tier:'X', area:'town'},
+    {id:'x3', name:'結露の女王ケツロクィーン', tier:'X', area:'tower'},
+    {id:'x4', name:'斜線の番人シャセンガード', tier:'X', area:'maze'},
+    {id:'x5', name:'大地震ナマズオウ', tier:'X', area:'fort'},
+    {id:'e01', name:'コウエンドリ', tier:'z'}, {id:'e02', name:'ノキサキン', tier:'z'}, {id:'e03', name:'ドレンポタ', tier:'z'}, {id:'e04', name:'ダンネツモフ', tier:'z'}, {id:'e05', name:'ハンコロン', tier:'z'},
+    {id:'e06', name:'トビラガミ', tier:'z'}, {id:'e07', name:'ボルトッコ', tier:'z'}, {id:'e08', name:'テッキンヘビ', tier:'z'}, {id:'e09', name:'スコップン', tier:'z'}, {id:'e10', name:'コーンちゃん', tier:'z'},
+    {id:'e11', name:'ルーバード', tier:'s'}, {id:'e12', name:'ダクトン', tier:'s'}, {id:'e13', name:'ケツロスライム', tier:'s'}, {id:'e14', name:'ヨウトチズ', tier:'s'}, {id:'e15', name:'ブレースン', tier:'s'},
+    {id:'e16', name:'アシバザル', tier:'s'}, {id:'e17', name:'ミキサッコ', tier:'s'}, {id:'e18', name:'シャッケイ', tier:'s'},
+    {id:'e19', name:'アトリウムドン', tier:'m'}, {id:'e20', name:'ボイラーグマ', tier:'m'}, {id:'e21', name:'ハンキョウガラス', tier:'m'}, {id:'e22', name:'ナイショウボウ', tier:'m'}, {id:'e23', name:'ハリウスタ', tier:'m'}, {id:'e24', name:'カタワクガメ', tier:'m'},
+    {id:'e25', name:'ヒロバオオカミ', tier:'l'}, {id:'e26', name:'クウチョウリュウ', tier:'l'}, {id:'e27', name:'ジョウレイノ大狸', tier:'l'}, {id:'e28', name:'メンシンゾウ', tier:'l'}, {id:'e29', name:'タワークレーン鳥', tier:'l'}, {id:'e30', name:'ヨウジョウオバケ', tier:'l'}
   ];
   var GM_TIER={z:{n:'雑魚',hp:25,sz:.72}, s:{n:'小',hp:50,sz:.86}, m:{n:'中',hp:75,sz:1}, l:{n:'大',hp:100,sz:1.15}, B:{n:'ボス',hp:120,sz:1.27}, X:{n:'大ボス',hp:225,sz:1.4}};
   var GM_SEQ=['z','z','s','z','m','s','z','l'];   // 1フロアの敵の順（このあとボス。3回目ごとのボスは大ボス）
@@ -4851,8 +4863,8 @@ body.ls-on{padding-bottom:45vh}
   // 次の敵：フロアの順（GM_SEQ）で強さを決め、その強さの中でまだ倒していない敵を優先。8体のあとボス、3回目ごとに大ボス
   function gmNewEnemy(g, area){ g.rooms=g.rooms||0; var t, boss=false;
     if (g.rooms>=GM_SEQ.length){ t=((g.bosses||0)%3===2)?'X':'B'; boss=true; } else t=GM_SEQ[g.rooms];
-    var cand=GM_EN.filter(function(d){ return d.tier===t; }), sk=gmScnKey(area);
-    if (t==='B'){ var a=cand.filter(function(d){ return d.area===sk; }); if (a.length) cand=a; }
+    var cand=GM_EN.filter(function(d){ return d.tier===t && !d.old; }), sk=gmScnKey(area);
+    if (t==='B' || t==='X'){ var a=cand.filter(function(d){ return d.area===sk; }); if (a.length) cand=a; }
     var fresh=cand.filter(function(d){ return !g.caught[d.id]; }), d=(fresh.length?fresh:cand)[(g.kc||0)%(fresh.length||cand.length)], T=GM_TIER[t];
     g.euid=(g.euid||0)+1;
     g.enemy={mon:d.id, name:d.name, tier:t, hp:T.hp, max:T.hp, area:area, boss:boss, big:t==='X', uid:g.euid}; return g.enemy; }
@@ -4985,7 +4997,7 @@ body.ls-on{padding-bottom:45vh}
     g.lastChest=t.id; if (t.k==='h'){ g.hero.bag[t.id]=(g.hero.bag[t.id]||0)+1; ev.push('🎁 宝箱！ '+t.n+' を手に入れた（🎒にしまった）'); return; }
     var now=gmItem(g.hero[t.k]); if (!now || t.v>now.v){ g.hero[t.k]=t.id; ev.push('🎁 宝箱！ '+t.n+' を手に入れて装備した（'+(t.k==='w'?'攻撃':'防御')+' +'+t.v+'）'); }
     else { g.gold+=30; ev.push('🎁 宝箱！ '+t.n+'（今の装備の方が強いので売って 30G）'); } }
-  function gmNewMon(g, ev){ var own=g.mons, c=GM_EN.filter(function(d){ return !own[d.id] && d.tier!=='B' && d.tier!=='X'; }); if (!c.length) c=GM_EN.filter(function(d){ return !own[d.id]; }); if (!c.length){ g.gold+=100; ev.push('🧩 ブロックで作れる仲間は全部そろった（100G に交換）'); return; }
+  function gmNewMon(g, ev){ var own=g.mons, c=GM_EN.filter(function(d){ return !own[d.id] && d.tier!=='B' && d.tier!=='X' && !d.old; }); if (!c.length) c=GM_EN.filter(function(d){ return !own[d.id]; }); if (!c.length){ g.gold+=100; ev.push('🧩 ブロックで作れる仲間は全部そろった（100G に交換）'); return; }
     var d=c[Math.floor(Math.random()*c.length)]; own[d.id]={lv:1, exp:0, hp:null}; ev.push('🧩 ブロックが'+GM_NEWMON+'個たまって、新しい仲間「'+d.name+'」ができた！ 🎒で入れ替えられる'); }
   function gmUseItem(id, who){ var g=gmRpg(gmGet()), t=gmItem(id); if (!t || !(g.hero.bag[id]>0)) return; var o=who==='hero'?g.hero:g.mons[gmCurId(g)], mx=gmStat(g, who==='hero'?'hero':'mon').max;
     o.hp=Math.min(mx, o.hp+t.v); if (who!=='hero' && o.rest){ o.rest=0; } g.hero.bag[id]--; if (!g.hero.bag[id]) delete g.hero.bag[id]; gmPut(g); toast('💚 '+t.n+'で '+(who==='hero'?g.hero.name:gmPName(g))+' のHPが回復'); }
@@ -5134,7 +5146,7 @@ body.ls-on{padding-bottom:45vh}
   function gm3Play(a){ try{ if (GM3.st && GM3.st.play && GM3.el && GM3.el.isConnected) GM3.st.play(a); }catch(e){} }
   // ボス登場：画面いっぱいの演出（約2.5秒、タップで閉じる）。タイマー周回は止めない
   function gmBossIn(e){ if (!e) return; var d=document.createElement('div'); d.className='gmbossin'; d.id='gmBossIn';
-    d.innerHTML='<div class="t">'+(e.big?'☠ 大ボス 出現':'⚠ BOSS 出現')+'</div><img src="'+gmMonSrc(e.mon,'wild_attack')+'" alt=""><div class="n">👑 '+esc(e.name)+'</div><div class="s">HP '+e.max+'・ダメージ1.5倍・原文形式で出題<br><small>タップで閉じる</small></div>';
+    d.innerHTML='<div class="t">'+(e.big?'☠ 大ボス 出現':'⚠ BOSS 出現')+'</div><img src="'+gmBase()+'enemy/'+e.mon+'_intro.webp" onerror="this.onerror=null;this.src=\''+gmMonSrc(e.mon,'wild_attack')+'\'" alt=""><div class="n">👑 '+esc(e.name)+'</div><div class="s">HP '+e.max+'・ダメージ1.5倍・原文形式で出題<br><small>タップで閉じる</small></div>';
     d.onclick=function(){ d.remove(); }; document.body.appendChild(d); try{ $('gmBar').classList.add('shake'); setTimeout(function(){ $('gmBar').classList.remove('shake'); },400); }catch(x){}
     setTimeout(function(){ if (d.parentNode) d.remove(); }, 2600); }
   var GM_SCN=['town','tower','maze','fort','work'];
@@ -5258,7 +5270,7 @@ body.ls-on{padding-bottom:45vh}
   // ---------- v3.85 ボスを倒したあとの勝利の画面（本人 2026-12-17「倒した後の演出がない。手に入れたアイテムなど、仲良い感じに」）----------
   //   主人公と仲間が左右から駆け寄ってハイタッチ→倒したボスも笑顔で手を振る（仲直り）→ 手に入れた物をカードで1枚ずつ。
   //   「つづける」で今までのフロア制覇の画面（眠気・焚き火）へ。タイマー周回は止めない（読む時間を奪わないよう、カードは約2秒で出そろう）。
-  var GM_WSAY={b1:'区画、ちゃんと守ってね',b2:'雷にはアースだぞ',b3:'条文、また読みに来てよ',b4:'ボルトは締めすぎ注意な',b5:'寒い日は養生してね',x1:'解体の順番、守ってね'};
+  var GM_WSAY={x2:'日影は冬至で測ってね',x3:'結露は断熱と換気だよ',x4:'斜線、ちゃんと引いてね',x5:'揺れには免震だね',b1:'区画、ちゃんと守ってね',b2:'雷にはアースだぞ',b3:'条文、また読みに来てよ',b4:'ボルトは締めすぎ注意な',b5:'寒い日は養生してね',x1:'解体の順番、守ってね'};
   function gmWinIc(x){ var g=gmGet();
     if (/^💰/.test(x)) return gmItIcon('coin',44); if (/^🧩/.test(x)) return gmItIcon('block',44);
     if (/^🎁/.test(x)) return g.lastChest?gmItIcon(g.lastChest,44):gmItIcon('chest_open',44); if (/^⬆/.test(x)) return '<span>🆙</span>';
@@ -5309,8 +5321,8 @@ body.ls-on{padding-bottom:45vh}
       var win=edge && (x+y)%2===1 && z>0, col=z===0?['#d9d4c7','#b9b2a1','#c8c1b0']:win?['#e8e6df','#7fb3e6','#a9cdf0']:['#eeeae0','#c9c3b5','#dcd7ca'];
       box(x,y,z,col[0],col[1],col[2]); }); }
   function gmTown(){ var g=gmGet(), n=Math.floor(g.pts/GM_BLK), fl=Math.floor(n/GM_FLOOR), rest=GM_FLOOR-n%GM_FLOOR, pn=GM_PET[gmPetKind(g)], st=gmStage(g.pts);
-    var nc=GM_EN.filter(function(d){ return g.caught[d.id]; }).length;
-    var cs='<div class="muted" style="text-align:center;margin-top:8px">図鑑（倒した敵） '+nc+' / '+GM_EN.length+'</div>'+GM_EN.map(function(d){ var k=g.caught[d.id]||0; return '<div class="gmcol'+(k?'':' no')+'"><img src="'+gmMonSrc(d.id,k?'smile_idle':'wild_idle')+'" alt=""><b>'+(k?d.name:'？？？')+'</b><small>'+GM_TIER[d.tier].n+'・'+(k?'×'+k:'まだ')+'</small></div>'; }).join('');
+    var ZK=GM_EN.filter(function(d){ return !d.old || g.caught[d.id]; }), nc=ZK.filter(function(d){ return g.caught[d.id]; }).length;
+    var cs='<div class="muted" style="text-align:center;margin-top:8px">図鑑（倒した敵） '+nc+' / '+ZK.length+'</div>'+ZK.map(function(d){ var k=g.caught[d.id]||0; return '<div class="gmcol'+(k?'':' no')+'"><img src="'+gmMonSrc(d.id,k?'smile_idle':'wild_idle')+'" alt=""><b>'+(k?d.name:'？？？')+'</b><small>'+GM_TIER[d.tier].n+'・'+(k?'×'+k:'まだ')+'</small></div>'; }).join('');
     gmSheet('<div class="h2">🏗 なかまと自分の建物</div>'+
       '<div class="gmtown"><img src="'+gmPetSrc(g,'joy')+'" alt=""><div><b>'+esc(gmPName(g))+'</b><br>'+g.pts+'pt'+(GM_EVO[st]?'・しんかまで '+(Math.round((GM_EVO[st]-g.pts)*10)/10)+'pt':'・最終進化')+'<br><button class="small" id="gmChg" data-nobusy>仲間を変える</button></div></div>'+
       '<div id="gm3T" class="gm3town hidden"></div><canvas id="gmCv" width="600" height="440" style="width:100%;max-width:420px;display:block;margin:6px auto"></canvas>'+
