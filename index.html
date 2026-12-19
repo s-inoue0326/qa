@@ -4865,7 +4865,7 @@ body.ls-on{padding-bottom:45vh}
     if (g.rooms>=GM_SEQ.length){ t=((g.bosses||0)%3===2)?'X':'B'; boss=true; } else t=GM_SEQ[g.rooms];
     var cand=GM_EN.filter(function(d){ return d.tier===t && !d.old; }), sk=gmScnKey(area);
     if (t==='B' || t==='X'){ var a=cand.filter(function(d){ return d.area===sk; }); if (a.length) cand=a; }
-    var fresh=cand.filter(function(d){ return !g.caught[d.id]; }), d=(fresh.length?fresh:cand)[(g.kc||0)%(fresh.length||cand.length)], T=GM_TIER[t];
+    var fresh=cand.filter(function(d){ return !g.caught[d.id]; }), d=fresh.length?fresh[(g.kc||0)%fresh.length]:cand[Math.floor(Math.random()*cand.length)], T=GM_TIER[t];   // 全部倒したあとはその強さの中からランダム（Astra3 中②：余りで選ぶと同じ2種が交互になる）
     g.euid=(g.euid||0)+1;
     g.enemy={mon:d.id, name:d.name, tier:t, hp:T.hp, max:T.hp, area:area, boss:boss, big:t==='X', uid:g.euid}; return g.enemy; }
   // ---------- v3.28 冒険（霧の地図・かけら→隠しエリア・拠点の復興）。中身は ChatGPT が作った文（project-files 冒険データ/adv.json）----------
@@ -4997,7 +4997,7 @@ body.ls-on{padding-bottom:45vh}
     g.lastChest=t.id; if (t.k==='h'){ g.hero.bag[t.id]=(g.hero.bag[t.id]||0)+1; ev.push('🎁 宝箱！ '+t.n+' を手に入れた（🎒にしまった）'); return; }
     var now=gmItem(g.hero[t.k]); if (!now || t.v>now.v){ g.hero[t.k]=t.id; ev.push('🎁 宝箱！ '+t.n+' を手に入れて装備した（'+(t.k==='w'?'攻撃':'防御')+' +'+t.v+'）'); }
     else { g.gold+=30; ev.push('🎁 宝箱！ '+t.n+'（今の装備の方が強いので売って 30G）'); } }
-  function gmNewMon(g, ev){ var own=g.mons, c=GM_EN.filter(function(d){ return !own[d.id] && d.tier!=='B' && d.tier!=='X' && !d.old; }); if (!c.length) c=GM_EN.filter(function(d){ return !own[d.id]; }); if (!c.length){ g.gold+=100; ev.push('🧩 ブロックで作れる仲間は全部そろった（100G に交換）'); return; }
+  function gmNewMon(g, ev){ var own=g.mons, c=GM_EN.filter(function(d){ return !own[d.id] && d.tier!=='B' && d.tier!=='X' && !d.old; }); if (!c.length) c=GM_EN.filter(function(d){ return !own[d.id] && !d.old; }); if (!c.length){ g.gold+=100; ev.push('🧩 ブロックで作れる仲間は全部そろった（100G に交換）'); return; }
     var d=c[Math.floor(Math.random()*c.length)]; own[d.id]={lv:1, exp:0, hp:null}; ev.push('🧩 ブロックが'+GM_NEWMON+'個たまって、新しい仲間「'+d.name+'」ができた！ 🎒で入れ替えられる'); }
   function gmUseItem(id, who){ var g=gmRpg(gmGet()), t=gmItem(id); if (!t || !(g.hero.bag[id]>0)) return; var o=who==='hero'?g.hero:g.mons[gmCurId(g)], mx=gmStat(g, who==='hero'?'hero':'mon').max;
     o.hp=Math.min(mx, o.hp+t.v); if (who!=='hero' && o.rest){ o.rest=0; } g.hero.bag[id]--; if (!g.hero.bag[id]) delete g.hero.bag[id]; gmPut(g); toast('💚 '+t.n+'で '+(who==='hero'?g.hero.name:gmPName(g))+' のHPが回復'); }
@@ -5261,7 +5261,7 @@ body.ls-on{padding-bottom:45vh}
     '・🎒 <b>主人公と仲間</b>：○△で答えるたびに主人公と仲間が交互に攻撃、×の反撃も交互に受ける（HPは2人分）。仲間はHP0で休憩（回復薬があれば自動で回復）、休憩中は主人公が一人で戦い、10問答えると仲間が戻る。主人公は0でもすぐ復活。敵を倒すとお金かブロック。お金'+GM_CHEST+'Gで宝箱（武器・防具・回復）、ブロック'+GM_NEWMON+'個で新しい仲間。仲間はLvで1〜2回進化。<br>'+
     '・🎁 <b>ごほうび</b>：1問答えるごとに1コイン。自分で決めたごほうびと交換して券にする（お金は動きません）。<br>'+
     '・🗺 <b>冒険</b>：その地方（科目）の問題を4問答えるごとに霧が晴れて場所を発見（かけらが手に入る）→ 次の4問で復興。かけら4つで隠しエリア、復興した数で拠点の城塞が育つ。○×は関係なし。<br>'+
-    '・敵は<b>雑魚（HP25）・小（50）・中（75）・大（100）</b>。雑魚は○1問、大きい敵は3〜4問で倒れる。<b>倒すまで同じ敵と戦い、倒したら歩いて次の敵へ</b>。倒した敵は<b>図鑑</b>にのります（'+GM_EN.length+'体）。新しい仲間はブロックを集めて作ります。'+GM_SEQ.length+'体倒すとボス（HP120）、3回目ごとに大ボス（HP225）。<b>ボス戦は原文形式</b>（原文がある問題だけ）でダメージ1.5倍。<br>'+
+    '・敵は<b>雑魚（HP25）・小（50）・中（75）・大（100）</b>。雑魚は○1問、大きい敵は3〜4問で倒れる。<b>倒すまで同じ敵と戦い、倒したら歩いて次の敵へ</b>。倒した敵は<b>図鑑</b>にのります（'+GM_EN.filter(function(d){ return !d.old; }).length+'体）。新しい仲間はブロックを集めて作ります。'+GM_SEQ.length+'体倒すとボス（HP120）、3回目ごとに大ボス（HP225）。<b>ボス戦は原文形式</b>（原文がある問題だけ）でダメージ1.5倍。<br>'+
     '・😪眠気、🔥焚き火（歩いて思い出す2分）、🏗なかまと建物（3Dプリント用データ）。<br>'+
     '・ゲームは端末の中だけ。シートの記録・次回の予定日には一切影響しません。ホームのツギテ大陸の「ゲームをオフ」で切れます。</div>'+
     '<label class="f"><input type="checkbox" id="gmSnd" '+(gmSndOn()?'checked':'')+'> 効果音を鳴らす（答えたあと・敵に出会ったときだけ）</label>'+
