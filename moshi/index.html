@@ -32,6 +32,12 @@ h1{font-size:22px;margin:4px 0 8px}h2{font-size:18px;margin:0 0 8px}
 #pages{position:relative;flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:10px 8px 60vh}
 .pg{position:relative;aspect-ratio:595/842;margin:0 auto 12px;max-width:1100px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 .pg img{display:block;width:100%;height:100%;object-fit:contain;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;pointer-events:none}
+*{touch-action:manipulation}   /* 本人：答えるときにダブルタップで拡大されて答えにくい→ダブルタップ拡大を止める（2本指の拡大とスクロールは残す） */
+#rqF{position:fixed;right:10px;bottom:10px;z-index:30;min-width:48px;min-height:48px;border-radius:50%;font-size:22px;padding:0;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+#rqP{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.4);display:flex;align-items:flex-start;justify-content:center;padding:40px 10px}
+#rqP .box{background:#fff;border-radius:12px;padding:14px;width:min(560px,100%);box-shadow:0 4px 20px rgba(0,0,0,.3)}
+#rqP textarea{width:100%;box-sizing:border-box;min-height:110px;font-size:17px;padding:8px;border:1px solid var(--line);border-radius:8px}
+#rqP img{max-width:100%;max-height:30vh;display:block;margin-top:6px;border:1px solid var(--line)}
 .pg canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-x pan-y pinch-zoom}
 body.finger .pg canvas{touch-action:none}
 /* 解答用紙 */
@@ -105,6 +111,7 @@ table.res td,table.res th{border-bottom:1px solid var(--line);padding:6px 4px;te
     <button id="eras" title="消しゴム（なぞった線を消す）">消しゴム</button>
     <button id="undo" title="1つ戻す">↶</button>
     <button id="finger" title="指でも書く（オフのときは指でスクロール）">✋指で書く</button>
+    <button id="rqS" title="このページの直してほしい所を頼む">🛠</button>
     <span style="flex:1"></span>
     <button id="sheetT">解答用紙 <b id="cnt">0/50</b></button>
     <button id="sDone" class="pri">採点する</button>
@@ -116,11 +123,19 @@ table.res td,table.res th{border-bottom:1px solid var(--line);padding:6px 4px;te
 <div id="result" class="w hide"></div>
 <div id="review" class="w hide"></div>
 <div id="toast" class="hide"></div>
+<button id="rqF" title="このページの直してほしい所を頼む">🛠</button>
+<div id="rqP" class="hide"><div class="box">
+  <b>🛠 模試ページの直してほしい所</b><div class="muted">ひとこと書いて送ってください。返事はアプリの🛠に届きます。開いている間は時計を止めます。</div>
+  <textarea id="rqT" placeholder="例：解答用紙のボタンが小さい"></textarea>
+  <label style="display:flex;align-items:center;gap:6px;margin-top:6px;min-height:44px"><input type="checkbox" id="rqImgOn" checked style="width:22px;height:22px"> 今のページの写真を付ける</label>
+  <img id="rqImg" class="hide" alt="">
+  <div class="row" style="margin-top:10px;justify-content:flex-end"><button id="rqNo">やめる</button><button id="rqGo" class="pri">送る</button></div>
+</div></div>
 <div id="busyOv" class="hide" style="position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;color:#fff;font-size:20px;font-weight:700">採点しています…</div>
 
 <script>
 'use strict';
-const MOSHI_VER='1.6';
+const MOSHI_VER='1.7';
 const TAB=Math.random().toString(36).slice(2,10);   // この画面の印（同じ回を2つの画面で書かないため）
 document.getElementById('ver').textContent='模試 v'+MOSHI_VER;
 const $=id=>document.getElementById(id);
@@ -427,7 +442,7 @@ $('sheetT').onclick=()=>$('sheet').classList.toggle('min');
 function tmSync(){if(tmRun&&ATT){const n=performance.now();ATT.el+=n-tmBase;tmBase=n;}}
 function tmShow(){if(!ATT)return;const lim=META.limitMin*60000;const t=$('tm');const left=lim-ATT.el;t.textContent=left>=0?'残り '+hms(left):'超過 '+hms(-left);t.classList.toggle('low',left<10*60000);$('tmPause').textContent=ATT.paused?'▶':'⏸';}
 let tmT=null;
-function tmCanRun(){return !!ATT&&!stopped&&!VIEW&&!ATT.graded&&!ATT.paused&&!document.hidden&&!$('solve').classList.contains('hide');}   // 時計を動かしてよいかは、ここ1か所で決める
+function tmCanRun(){return !!ATT&&!stopped&&!VIEW&&!ATT.graded&&!ATT.paused&&!document.hidden&&!RQ.open&&!$('solve').classList.contains('hide');}   // 時計を動かしてよいかは、ここ1か所で決める
 function tmResume(){tmSync();tmRun=tmCanRun();tmBase=performance.now();}
 function tmStart(){clearInterval(tmT);if(!ATT||ATT.graded||stopped){tmRun=false;return;}tmResume();tmShow();tmT=setInterval(()=>{tmSync();tmShow();if(tmRun)lsWrite();},1000);}   // 時間は控えに毎秒（v は10秒おきに上げる）
 function tmStop(){tmSync();tmRun=false;clearInterval(tmT);}
@@ -564,6 +579,34 @@ function liBox(m,r){const L=liRes(m,r.q,r.a);if(!L.some(x=>x.my))return '';   //
 function cntRefresh(m){const items=RVITEMS;   // 手元の一覧で数え直す（全記録は読み直さない）
   const cnt=rvCnt(items);const T={left:'まだ',x:'×',s:'△',l:'肢',all:'全部'};
   document.querySelectorAll('#review [data-f]').forEach(b=>b.textContent=T[b.dataset.f]+'（'+cnt[b.dataset.f]+'）');}
+/* ---------- 🛠 直してほしい所（アプリ本体の🛠と同じ窓口・同じシートへ） ---------- */
+const RQ={open:false,img:'',sending:false};
+function rqScreen(){for(const id of ['solve','result','review','home'])if(!$(id).classList.contains('hide'))return id;return '';}
+function rqShot(){   // 解く画面：いま見ているページの紙面＋書き込みを1枚に（ページの外は写さない）
+  try{if(rqScreen()!=='solve'||!ATT)return '';const ps=curPos(),d=$('pages').querySelectorAll('.pg')[ps.p];if(!d)return '';const im=d.querySelector('img'),cv=d.querySelector('canvas');if(!im||!im.complete||!im.naturalWidth)return '';
+    const W=900,H=Math.round(W*842/595),c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);g.drawImage(im,0,0,W,H);
+    drawStrokes(g,W,ATT.ink[d.dataset.p],0,0);const u=c.toDataURL('image/jpeg',0.75);c.width=0;return u;}catch(e){return '';}}
+function rqInfo(){const sc=rqScreen(),o={page:'模試',mv:MOSHI_VER,scr:sc};if(META)o.pack=META.id;if(ATT){o.no=ATT.no;o.pos=ATT.pos;o.el=Math.round((ATT.el||0)/1000);o.ans=Object.keys(ATT.ans||{}).length;}return o;}
+function rqOpen(){if(RQ.open)return;if(curStroke)finishStroke();RQ.open=true;tmResume();RQ.img=rqShot();const I=$('rqImg');if(RQ.img){I.src=RQ.img;I.classList.remove('hide');$('rqImgOn').parentNode.classList.remove('hide');}else{I.removeAttribute('src');I.classList.add('hide');$('rqImgOn').parentNode.classList.add('hide');}
+  $('rqP').classList.remove('hide');setTimeout(()=>{try{$('rqT').focus();}catch(e){}},50);}
+function rqClose(){RQ.open=false;$('rqP').classList.add('hide');$('rqImg').removeAttribute('src');RQ.img='';tmResume();}
+function rqDev(){const u=navigator.userAgent||'';return /iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)?'iPad':/Android/.test(u)?'Android':/iPhone/.test(u)?'iPhone':'PC';}
+async function rqPost(x){let cfg={};try{cfg=JSON.parse(localStorage.getItem('qa_ext')||'null')||{};}catch(e){}if(!cfg.api)throw new Error('アプリの送り先が見つかりません');
+  const id=rid();let last;for(const ms of [20000,25000,30000]){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms);
+    try{const r=await fetch(cfg.api,{method:'POST',body:JSON.stringify({fn:'addReq',args:[x],key:cfg.key,rid:id}),signal:ac.signal});const j=JSON.parse(await r.text());clearTimeout(t);if(j.err)throw Object.assign(new Error(j.err),{fatal:true});return j.res;}
+    catch(e){clearTimeout(t);last=e;if(e.fatal)break;}}   // 同じ受付番号で送り直す（サーバーは二重にしない）
+  throw last;}
+function rqQueue(x){try{const a=JSON.parse(localStorage.getItem('qa_reqQ')||'[]');a.push(x);localStorage.setItem('qa_reqQ',JSON.stringify(a));return true;}catch(e){return false;}}   // アプリ本体の🛠の控え（アプリを開くと本体が送る）
+$('rqF').onclick=rqOpen;$('rqS').onclick=rqOpen;$('rqNo').onclick=()=>{if(!RQ.sending)rqClose();};
+$('rqGo').onclick=async()=>{if(RQ.sending)return;const t=$('rqT').value.trim();if(!t){toast('ひとこと書いてから送ってください');return;}
+  const o=rqInfo(),imgs=(RQ.img&&$('rqImgOn').checked)?[RQ.img]:[];
+  const x={uid:rid(),t:'【模試】'+t,imgs,id:'',scr:'模試 '+({solve:'解く',result:'結果',review:'復習',home:'一覧'}[o.scr]||o.scr)+(ATT?' '+ATT.no+'回目 p'+(((ATT.pos&&ATT.pos.p)||0)+1):''),ver:'模試'+MOSHI_VER,dev:rqDev(),info:JSON.stringify(o)};
+  RQ.sending=true;$('rqGo').textContent='送っています…';
+  try{await rqPost(x);$('rqT').value='';rqClose();toast('🛠 送りました。返事はアプリの🛠に届きます',4000);}
+  catch(e){if(rqQueue(x)){$('rqT').value='';rqClose();toast('今は送れなかったので控えました。アプリを開くと送ります（'+(e&&e.message||e)+'）',6000);}else toast('送れませんでした（文は残しています）：'+(e&&e.message||e),6000);}
+  finally{RQ.sending=false;$('rqGo').textContent='送る';}};
+new MutationObserver(()=>{$('rqF').classList.toggle('hide',!$('solve').classList.contains('hide'));}).observe($('solve'),{attributes:true,attributeFilter:['class']});
+$('rqF').classList.toggle('hide',!$('solve').classList.contains('hide'));
 dbOpen().then(showHome).catch(e=>{document.body.innerHTML='<div class="w"><h1>保存場所を開けませんでした</h1><p>'+esc(e&&e.message||e)+'</p><p><a href="../">アプリへ戻る</a></p></div>';});
 </script>
 </body>
