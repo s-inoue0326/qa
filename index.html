@@ -1184,7 +1184,7 @@ body.ls-on{padding-bottom:45vh}
   try{ if (!IN_GAS && location.pathname!==APP_ROOT && !/\/index\.html$/.test(location.pathname)) history.replaceState(history.state, '', APP_ROOT+location.search+location.hash); }catch(e){}
   function extCfg(){ try{ return JSON.parse(localStorage.getItem('qa_ext')||'null')||{}; }catch(e){ return {}; } }
   function extSet(c){ try{ localStorage.setItem('qa_ext',JSON.stringify(c)); }catch(e){ return false; } try{ kzOnK(); }catch(e){} return true; }   // 保存できなかったら送り先は変わっていないので、気づきも切り替えない（Astra3 13回目 条件7）
-  function show(id){ if (id!=='quiz'){ try{ kzQClose(true); }catch(e){} try{ tolClose(); }catch(e){} }   // v4.03 気づきの枠を開いたまま問題画面を離れたら、書きかけを残して閉じる（時計の止めも解く）
+  function show(id){ if (id!=='quiz'){ try{ kzQClose(true); }catch(e){} try{ tolClose(); S.tolWait=null; }catch(e){} }   // v4.03 気づきの枠を開いたまま問題画面を離れたら、書きかけを残して閉じる（時計の止めも解く）
     S.page=id; S.pageSeq=(S.pageSeq||0)+1; if (id==='quiz' && $('verBanner') && !$('verBanner').dataset.q){ $('verBanner').remove(); setTimeout(function(){ verCheck(); },300); }   // v3.84：学習を始めたら、ホームの「今すぐ切り替える」付きの知らせは外す（学習中用の知らせに出し直す）
     if ((S.verPend || ($('verBanner') && $('verBanner').dataset.q)) && id!=='quiz'){ verCancel(); var vb=$('verBanner'); if (vb) vb.remove(); setTimeout(function(){ verCheck(); },300); }   // v3.72：問題画面を出たら、切り替えの知らせを出し直す
   ['home','pre','quiz','done','prog','paper','petPage','setup','rwait'].forEach(function(s){ $(s).classList.toggle('hidden', s!==id); });
@@ -1886,7 +1886,7 @@ body.ls-on{padding-bottom:45vh}
     if (window.LS && LS.on && LS.play && LS.pos!==S.pos) setTimeout(lsRun,0);   // v2.72：聞き流し中に手で問題を動かしたら、その問題から読む
     if (window.tmOnRender) tmOnRender(c);
     try{ if (window.gmOnRender) gmOnRender(c); }catch(e){}   // v2.90
-    try{ tolSeen(c); }catch(e){}   // v4.08 前回の判定を控える（苦手に挑戦を数える）・枠を開いたまま問題が動いたら閉じる
+    try{ tolSeen(); }catch(e){}   // v4.08 枠を開いたまま問題が動いたら閉じる
     zrGridUI();   // v2.75
     zrSave();   // v2.79
   }
@@ -2143,6 +2143,7 @@ body.ls-on{padding-bottom:45vh}
     if (memo!==null) payload.base=String(c.memo||'');   // v3.41：別の端末で先にメモが変わっていたら、サーバーは判定だけ記録してメモは書かない
     var tmx=window.tmJudge?tmJudge(c,r):null;   // v2.50 タイマー周回の理解度
     if (tmx && !S.local && S.sess.mode!=='practice') payload.tm=tmx.tag;
+    try{ S.tolLJ={c:c, j:String(c.lastJudge||''), zm:!!c._zrMiss}; }catch(e){}   // v4.08 判定で書き換わる前の「前回の判定」を控える（🌊の挑戦）
     S.answered[S.pos]={judge:judge, pending:!S.local&&S.sess.mode!=='practice', result:r};
     if (tmx && (S.local || S.sess.mode==='practice')) tmLog(c,tmx);
     if (S.local || S.sess.mode==='practice') dueRec(c, r);   // v2.55：練習でも、予定日が来ている問題は本当の復習として記録
@@ -2304,7 +2305,7 @@ body.ls-on{padding-bottom:45vh}
     if (/^(もう一度|もういちど|もう1回|もう一回|もういっかい|繰り返し|くりかえし|リピート)$/.test(t)){ HF.key=''; hfOnRender(true); return true; }
     if (/^(ゆっくり|遅く|おそく)$/.test(t)){ hfSetRate(-0.15); return true; }
     if (/^(速く|早く|はやく)$/.test(t)){ hfSetRate(0.15); return true; }
-    if (/^(スキップ|飛ばす|とばす|パス)$/.test(t) && S.view==='ask'){ hfSay('スキップします',function(){ $('skipBtn').click(); }); return true; }
+    if (/^(スキップ|飛ばす|とばす|パス)$/.test(t) && S.view==='ask'){ hfSay('スキップします',function(){ if ($('tolSheet').classList.contains('hidden')) $('skipBtn').click(); }); return true; }
     if (S.view==='past' && /^(次|つぎ|次へ|進む)$/.test(t) && $('fwdBtn')){ $('fwdBtn').click(); return true; }
     if (S.view!=='ask' || !c) return false;
     if (!shown){
@@ -2729,7 +2730,6 @@ body.ls-on{padding-bottom:45vh}
   // Astra3（151fcfd）の指摘で単純化：枠は画面全体を覆う（裏は押せない）・ずらし復習/聞き流し/ハンズフリー/休憩中は開かない・
   //   問題画面を離れる・問題が動いたら必ず閉じる・「休む」は中断せず時計を止めるだけ・前回の判定と重複はメモリの表（カードに書かない）。
   var TOL_KEY='qa_tol', TOL_T=null, TOLO=null, TOL_WARN=false;
-  var TOLM={day:'', lj:{}, ans:{}};   // その日に初めて見たときの前回判定（id→判定）と、この日の回答（位置ごと：戻るでやり直しても二重に数えない）
   var TOL_EMO={'面倒':'始める前がいちばん重い。1問だけ手を動かせば、気分はあとからついてきます。',
     '退屈':'退屈は、脳が別の刺激を探しているサイン。スマホを開かず、退屈を眺めながら1問。',
     '焦り':'焦るのは、この試験を大事にしているから。先のことは置いて、いまの1問だけ。',
@@ -2743,26 +2743,20 @@ body.ls-on{padding-bottom:45vh}
     '「もうやめたい」＝この感覚があっても、あと1問','勉強が苦痛でも、その苦痛に自分の行動を決めさせない','緊張するのは、この試験を大切にしているから'];
   function tolDaysAgo(n){ var d=new Date(); d.setDate(d.getDate()-n); return d.getFullYear()+'/'+('0'+(d.getMonth()+1)).slice(-2)+'/'+('0'+d.getDate()).slice(-2); }
   function tolGet(){ var o=null; try{ o=JSON.parse(localStorage.getItem(TOL_KEY)||'null'); }catch(e){} o=(o&&typeof o==='object')?o:{}; o.d=(o.d&&typeof o.d==='object')?o.d:{}; return o; }
-  function tolPut(o){ var lim=tolDaysAgo(60); Object.keys(o.d).forEach(function(k){ if (k<lim) delete o.d[k]; });
+  function tolPut(o){ var lim=tolDaysAgo(59), td=todayStr(); Object.keys(o.d).forEach(function(k){ if (k<lim) delete o.d[k]; else if (k!==td && o.d[k]) delete o.d[k].ci; });   // 60日分。挑戦の重複よけ（ci）は今日の分だけ持つ
     try{ localStorage.setItem(TOL_KEY, JSON.stringify(o)); return true; }catch(e){ if (!TOL_WARN){ TOL_WARN=true; toast('🌊 の記録を保存できませんでした（端末の空き容量）。学習はそのまま続けられます', 4000); } return false; } }
-  function tolDay(o, k){ k=k||todayStr(); var d=o.d[k]; if (!d || typeof d!=='object') d=o.d[k]={u:0,b:0,c:0,n:0,o:0,l:{}}; d.l=d.l||{}; return d; }
+  function tolDay(o, k){ k=k||todayStr(); var d=o.d[k]; if (!d || typeof d!=='object') d=o.d[k]={u:0,b:0,c:0,l:{}}; d.l=d.l||{}; return d; }
   function tolMsgOn(){ try{ return localStorage.getItem('qa_tolMsg')!=='0'; }catch(e){ return true; } }
   function tolCoin(n){ if (!gmOn()) return 0; try{ var g=gmGet(); g.coin=Math.round(((g.coin||0)+n)*10)/10; localStorage.setItem(GM_KEY, JSON.stringify(g)); return n; }catch(e){ return 0; } }   // 保存できたときだけ「+」を出す
-  function tolMem(){ var k=todayStr(); if (TOLM.day!==k) TOLM={day:k, lj:{}, ans:{}}; return TOLM; }
-  function tolCid(c){ return String((c&&(c.id||c.ref))||''); }
   function tolSid(){ return String((S.sess&&S.sess.sid)||''); }
-  // render のたび：その日に初めて出た問題の「前回の判定」を控える（判定の返事で c.lastJudge が書き換わる前。ずらしの写しも同じ id なので最初の値のまま）
-  function tolSeen(c){ if (c && !c.missing){ var m=tolMem(), id=tolCid(c); if (id && !(id in m.lj)) m.lj[id]=String(c.lastJudge||''); }
-    if (TOLO && (TOLO.pos!==S.pos || TOLO.sid!==tolSid() || TOLO.loc!==!!S.local)) tolClose(); }   // 枠を開いている間に問題が動いたら（端末の同期など）閉じる
-  // 判定のたび（afterJudge から）：答えた数・○・苦手に挑戦・逃げたい波を越えた
-  function tolJudge(c, judge){ if (!c || c.missing) return; var m=tolMem(), o=tolGet(), d=tolDay(o), msg='', id=tolCid(c), ok=judge==='○';
-    var key=tolSid()+(S.local?(S.local.zr?':z':':l'):'')+':'+(S.pos-1)+':'+id, prev=m.ans[key];
-    if (prev){ if (prev.o!==ok){ d.o=Math.max(0,(d.o||0)+(ok?1:-1)); prev.o=ok; } }   // 「戻る」でやり直した：○の数だけ差し替え、回数・挑戦・コインは足さない
-    else { m.ans[key]={o:ok}; d.n++; if (ok) d.o++;
-      if (/^(×|×★|△)$/.test(m.lj[id]||'')){ d.c++; tolCoin(0.5); } }
-    var w=S.tolWait; if (w && (Date.now()-w.t>=20*60000 || w.sid!==tolSid())) w=S.tolWait=null;
-    if (w && !prev){ S.tolWait=null; d.b++; var cn=tolCoin(2); msg='🌊 逃げたい波を越えた！ 今日'+d.b+'回目'+(cn?'（🪙+2）':''); }
-    else if (!prev && /^×/.test(judge) && tolMsgOn() && Date.now()-(S.tolMsgAt||0)>15*60000){ S.tolMsgAt=Date.now(); msg=['また間違えた＝本番前に弱点を見つけた','思い出せない苦しさ＝記憶を引き出す練習','ここで覚え直せば、本番で取れる1問'][Math.floor(Math.random()*3)]; }
+  function tolSeen(){ if (TOLO && (TOLO.pos!==S.pos || TOLO.sid!==tolSid() || TOLO.loc!==!!S.local)) tolClose(); }   // 枠を開いている間に問題が動いたら閉じる
+  // 判定のたび（afterJudge から）。数えるのは「挑戦」（前回×△・ずらしで×の問題、同じ問題は1日1回）と「逃げたい波を越えた」だけ（○の数・回答数は数えない＝やり直し・再送で狂わない）
+  function tolJudge(c, judge){ if (!c || c.missing) return; var o=tolGet(), d=tolDay(o), msg='', sn=(S.tolLJ&&S.tolLJ.c===c)?S.tolLJ:null; S.tolLJ=null;
+    var id=(typeof c.id==='string'||typeof c.id==='number')?String(c.id):'';
+    if (sn && id && (/^(×|×★|△)$/.test(sn.j) || sn.zm)){ d.ci=Array.isArray(d.ci)?d.ci:[]; if (d.ci.indexOf(id)<0){ d.ci.push(id); d.c++; tolCoin(0.5); } }
+    var w=S.tolWait; if (w && Date.now()-w.t>=20*60000) w=S.tolWait=null;
+    if (w){ S.tolWait=null; d.b++; var cn=tolCoin(2); msg='🌊 逃げたい波を越えた！ 今日'+d.b+'回目'+(cn?'（🪙+2）':''); }
+    else if (/^×/.test(judge) && tolMsgOn() && Date.now()-(S.tolMsgAt||0)>15*60000){ S.tolMsgAt=Date.now(); msg=['また間違えた＝本番前に弱点を見つけた','思い出せない苦しさ＝記憶を引き出す練習','ここで覚え直せば、本番で取れる1問'][Math.floor(Math.random()*3)]; }
     var saved=tolPut(o); if (msg && saved) setTimeout(function(){ toast(msg, 3200); }, 450);
     try{ if (!$('done').classList.contains('hidden')) tolDone(); }catch(e){} }   // 最後の問題は終わりの画面が先に出るので、出し直す
   function tolScale(id, v){ var h='<div class="tolsc" id="'+id+'">'; for (var i=0;i<=10;i++) h+='<button data-v="'+i+'" data-nobusy class="'+(v===i?'on':'')+'" aria-label="'+i+'点">'+i+'</button>'; return h+'</div>'; }
@@ -2775,7 +2769,7 @@ body.ls-on{padding-bottom:45vh}
     if (s===null || edit) h+='<div class="muted" style="font-size:13px">勉強を始める前のストレスは？（0＝なし〜10＝最大・押さなくても進めます）</div>'+tolScale('tolS', s);
     else h+='<div class="muted" style="font-size:13px">始める前のストレス '+s+' / 10　<button class="linkbtn" id="tolSEd" data-nobusy style="font-size:13px;display:inline;width:auto;min-height:36px">変える</button></div>';
     h+='<details id="tolDet"'+(open?' open':'')+'><summary style="min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--accent)">2週間の記録・使い方</summary>'+tolTable(o)+
-      '<div class="muted" style="font-size:12.5px;margin-top:8px;line-height:1.6">問題画面の「🌊 逃げたい」：逃げたくなった瞬間に押す→気持ちに名前をつける→受け入れる→この感覚のまま あと1問。答えると「越えた」に数えます。眠気・体調不良のときは休む方へ案内します（我慢しない）。ずらし復習・聞き流し・ハンズフリーの間は使えません。<br>前回×△の問題に挑むと、○×に関係なく数えます（自己採点を甘くしないため、○の数には報酬を付けません）。<br>記録はこの端末だけ。2週間ほど続けて、ストレス・つらさと正答率の動きを見比べます。</div>'+
+      '<div class="muted" style="font-size:12.5px;margin-top:8px;line-height:1.6">問題画面の「🌊 逃げたい」：逃げたくなった瞬間に押す→気持ちに名前をつける→受け入れる→この感覚のまま あと1問。答えると「越えた」に数えます。眠気・体調不良のときは休む方へ案内します（我慢しない）。ずらし復習・聞き流し・ハンズフリーの間は使えません。<br>前回×△の問題に挑むと、○×に関係なく数えます（自己採点を甘くしないため、○の数には報酬を付けません）。<br>記録はこの端末だけ。2週間ほど続けて、ストレス・つらさの動きと「進み具合」の正答率を見比べます。</div>'+
       '<label style="display:flex;gap:8px;align-items:center;min-height:44px;font-size:14px"><input type="checkbox" id="tolMsgC"'+(tolMsgOn()?' checked':'')+'> ×のあとに、ひとこと（見方を変える言葉）を出す（15分に1回まで）</label></details>';
     el.innerHTML=h;
     if ($('tolS')) $('tolS').onclick=function(e){ var b=e.target.closest('button[data-v]'); if (!b) return; var o2=tolGet(); tolDay(o2).s=Number(b.dataset.v); tolPut(o2); tolHome(); };
@@ -2783,25 +2777,26 @@ body.ls-on{padding-bottom:45vh}
     $('tolMsgC').onchange=function(){ try{ localStorage.setItem('qa_tolMsg', this.checked?'1':'0'); }catch(e){} }; }
   function tolTable(o){ var lim=tolDaysAgo(13), ks=Object.keys(o.d).filter(function(k){ return k>=lim; }).sort().reverse(); if (!ks.length) return '<div class="muted" style="font-size:13px">まだ記録がありません。</div>';
     var f=function(v){ return (typeof v==='number')?v:'—'; };
-    return '<div class="muted" style="font-size:12px">前＝始める前のストレス・最大＝いちばんつらかった度（0〜10）／越えた＝逃げたい波を越えた回数/押した回数／挑戦＝前回×△の問題に答えた数／答え＝その日に答えた数／○率＝そのうち○の割合</div><table class="toltb"><tr><th>日</th><th>前</th><th>最大</th><th>越えた</th><th>挑戦</th><th>答え</th><th>○率</th></tr>'+
-      ks.map(function(k){ var d=o.d[k]||{}; return '<tr><td>'+esc(k.slice(5))+'</td><td>'+f(d.s)+'</td><td>'+f(d.p)+'</td><td>'+(d.b||0)+'/'+(d.u||0)+'</td><td>'+(d.c||0)+'</td><td>'+(d.n||0)+'</td><td>'+(d.n?Math.round((d.o||0)*100/d.n)+'%':'—')+'</td></tr>'; }).join('')+'</table>'; }
+    return '<div class="muted" style="font-size:12px">前＝始める前のストレス・最大＝いちばんつらかった度（0〜10）／越えた＝逃げたい波を越えた回数/押した回数／挑戦＝前回×△の問題に答えた数（同じ問題は1日1回）。正答率は「進み具合」で見られます</div><table class="toltb"><tr><th>日</th><th>前</th><th>最大</th><th>越えた</th><th>挑戦</th></tr>'+
+      ks.map(function(k){ var d=o.d[k]||{}; return '<tr><td>'+esc(k.slice(5))+'</td><td>'+f(d.s)+'</td><td>'+f(d.p)+'</td><td>'+(d.b||0)+'/'+(d.u||0)+'</td><td>'+(d.c||0)+'</td></tr>'; }).join('')+'</table>'; }
   // 終わりの画面：この日の数＋いちばんつらかった度
   function tolDone(){ var el=$('tolDone'); if (!el) return; var o=tolGet(), d=o.d[todayStr()]||{b:0,c:0}, p=(typeof d.p==='number')?d.p:null;
     el.innerHTML='<div class="muted" style="margin-top:8px;font-size:14px">🌊 今日：逃げたい波を越えた '+(d.b||0)+'回・前回×△の問題に挑戦 '+(d.c||0)+'問</div>'+
       '<div class="muted" style="font-size:13px;margin-top:4px">今日いちばんつらかった度は？（0〜10・任意）</div>'+tolScale('tolP', p);
     $('tolP').onclick=function(e){ var b=e.target.closest('button[data-v]'); if (!b) return; var o2=tolGet(); tolDay(o2).p=Number(b.dataset.v); tolPut(o2); tolDone(); }; }
   // 問題画面の「🌊 逃げたい」：画面全体を覆う枠（裏の問題・時計・上のボタンは押せない）
-  function tolClose(){ clearInterval(TOL_T); TOL_T=null; TOLO=null; var ov=$('tolSheet'); if (ov && !ov.classList.contains('hidden')){ ov.classList.add('hidden'); $('tolBox').innerHTML=''; } try{ window.tmHoldSet('tol', false); }catch(e){} }   // 何度呼んでも安全
+  function tolInert(on){ ['quiz'].concat(document.querySelector('header')?['__hdr']:[]).forEach(function(k){ var e=k==='__hdr'?document.querySelector('header'):$(k); if (!e) return; if (on){ if (!e.inert){ e.inert=true; e.dataset.tolInert='1'; } } else if (e.dataset.tolInert){ e.inert=false; delete e.dataset.tolInert; } }); }   // 開いている間は裏の問題・上のボタンに触れない（フォーカスも）
+  function tolClose(){ clearInterval(TOL_T); TOL_T=null; try{ if (TOLO && TOLO.at && typeof ZR!=='undefined' && ZR.t0 && ZR.t0[ZR.last] && !(S.local&&S.local.zr)) ZR.t0[ZR.last]+=Date.now()-TOLO.at; }catch(e){} tolInert(false); TOLO=null; var ov=$('tolSheet'); if (ov && !ov.classList.contains('hidden')){ ov.classList.add('hidden'); $('tolBox').innerHTML=''; } try{ window.tmHoldSet('tol', false); }catch(e){} }   // 何度呼んでも安全
   function tolOpen(){ var ov=$('tolSheet'), sh=$('tolBox'); if (!ov || !sh) return; if (!ov.classList.contains('hidden')){ tolClose(); return; }
     if ($('quiz').classList.contains('hidden')) return;
     if ((S.local && S.local.zr) || (window.LS && LS.on) || (typeof HF!=='undefined' && HF.on) || (window.TM && TM.phase==='brk')){ toast('ずらし復習・聞き流し・ハンズフリー・休憩の間は使えません', 3000); return; }
-    TOLO={pos:S.pos, sid:tolSid(), loc:!!S.local};
+    TOLO={pos:S.pos, sid:tolSid(), loc:!!S.local, at:Date.now()};
     var ch=function(obj, cls){ return '<div class="tolch'+(cls?' '+cls:'')+'">'+Object.keys(obj).map(function(k){ return '<button data-k="'+esc(k)+'" data-nobusy>'+esc(k)+'</button>'; }).join('')+'</div>'; };
     sh.innerHTML='<div style="display:flex;justify-content:space-between;align-items:baseline"><div class="big">🌊 逃げたい波（30秒）</div><button class="ghost" id="tolX" data-nobusy>閉じる</button></div>'+
       '<div class="tolstep"><b>1. 気づく</b>　いま、勉強から逃げたい気持ちがある。気づけたのが第一歩です。</div>'+
       '<div class="tolstep"><b>2. 名前をつける</b>　いちばん近いのは？</div>'+ch(TOL_EMO)+
       '<div class="muted" style="font-size:13px">体のサイン（我慢しない方がいいもの）</div>'+ch(TOL_BODY,'body');
-    ov.classList.remove('hidden'); try{ window.tmHoldSet('tol', true); }catch(e){}
+    ov.classList.remove('hidden'); try{ window.tmHoldSet('tol', true); }catch(e){} tolInert(true);
     $('tolX').onclick=tolClose;
     sh.querySelectorAll('.tolch button').forEach(function(b){ b.onclick=function(){ tolPick(b.dataset.k); }; }); }
   function tolRest(){ S.tolWait=null; tolClose();   // 中断はしない：位置はそのまま、時計だけ止める（やめるときは上の「中断」）
@@ -2822,7 +2817,7 @@ body.ls-on{padding-bottom:45vh}
       '<div class="tolstep"><b>4. 行動する</b>　この感覚を残したまま、あと1問。</div>'+
       '<div class="tolbtns"><button class="primary" id="tolOne" data-nobusy>この感覚のまま あと1問</button><button class="second" id="tolRest" data-nobusy>やっぱり休む（時計を止める）</button></div>';
     clearInterval(TOL_T); TOL_T=setInterval(function(){ left--; var t=$('tolBrT'); if (!t || left<=0){ clearInterval(TOL_T); TOL_T=null; if (t) t.textContent='よし、1問いこう'; return; } t.textContent='ゆっくり息を吐いて、吸う（あと'+left+'秒・待たずに進んでよい）'; }, 1000);
-    $('tolOne').onclick=function(){ S.tolWait={t:Date.now(), sid:tolSid()}; tolClose(); };
+    $('tolOne').onclick=function(){ S.tolWait={t:Date.now()}; tolClose(); };
     $('tolRest').onclick=tolRest; $('tolBack').onclick=undo; }
   function tolBackOpen(){ clearInterval(TOL_T); TOL_T=null; var ov=$('tolSheet'); if (ov) ov.classList.add('hidden'); TOLO=null; tolOpen(); if (ov && ov.classList.contains('hidden')) tolClose(); }   // 時計の止めは続けたまま最初の画面へ（開けなければ止めも解く）
   $('tolBtn').onclick=function(){ tolOpen(); };
@@ -4235,7 +4230,7 @@ body.ls-on{padding-bottom:45vh}
       if (!r){ banner('別の画面で新しい学習が始まっています。この画面は「中断」してホームから開き直してください'); return; }
       Object.keys(r.done||{}).forEach(function(k){ if(!S.answered[k]) S.answered[k]={judge:r.done[k],pending:false}; });
       if (r.i>S.pos){ var go=function(){ S.pos=r.i; if (S.pos>=S.loadedEnd && S.pos<S.n) S.loadedEnd=S.pos; clearDraft(); render(); };
-        var c0=cur(), dirty=memoDirty(c0) || ($('basis') && $('basis').value) || S.gqJump;   // v3.41：書きかけ・受け渡しで開いた問題のときは勝手に移らない
+        var c0=cur(), dirty=memoDirty(c0) || ($('basis') && $('basis').value) || S.gqJump || !$('tolSheet').classList.contains('hidden');   // v3.41：書きかけ・受け渡しで開いた問題のときは勝手に移らない
         if (dirty){ banner('別の画面で '+r.i+' 問目まで進んでいます。<div class="qmenu"><button class="small" id="posGo">続きへ移る（書きかけは消えます）</button><button class="small" id="posStay">このまま</button></div>');
           $('posGo').onclick=function(){ banner(''); go(); }; $('posStay').onclick=function(){ banner(''); }; return; }
         go(); toast('別の画面で '+r.i+' 問目まで進んでいたので、続きに移りました'); }
