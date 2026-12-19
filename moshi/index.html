@@ -26,7 +26,7 @@ h1{font-size:22px;margin:4px 0 8px}h2{font-size:18px;margin:0 0 8px}
 #sbar button{background:#2b3846;color:#fff;border-color:#45576a;padding:0 10px}
 #sbar button.on{outline:3px solid #4da3ff;outline-offset:-3px}
 #sbar .col{width:44px;padding:0}
-@media (max-width:400px){#sbar{gap:3px}#sbar button{padding:0 6px}#sbar .col{width:40px}}   /* 幅360pxでも帯を増やさない */
+@media (max-width:400px){#sbar{gap:3px}#sbar button{padding:0 6px}}   /* 幅360pxでも帯を増やさない */
 #tm{font-variant-numeric:tabular-nums;font-weight:700;font-size:18px;min-width:92px;text-align:center}
 #tm.low{color:#ffb4a8}
 #sbody{flex:1;display:flex;min-height:0}
@@ -602,10 +602,10 @@ $('rqF').onclick=rqOpen;$('rqS').onclick=rqOpen;$('rqNo').onclick=()=>{if(RQ.sen
 $('rqGo').onclick=async()=>{if(RQ.sending)return;const t=$('rqT').value.trim();if(!t){toast('ひとこと書いてから送ってください');return;}
   const o=rqInfo(),imgs=(RQ.img&&$('rqImgOn').checked)?[RQ.img]:[];
   const x={uid:rid(),t:'【模試】'+t,imgs,id:'',scr:'模試 '+(o.scr==='solve'&&VIEW?'採点後に見る':{solve:'解く',result:'結果',review:'復習',home:'一覧'}[o.scr]||o.scr)+(ATT?' '+ATT.no+'回目 p'+(((ATT.pos&&ATT.pos.p)||0)+1):''),ver:'模試'+MOSHI_VER,dev:rqDev(),info:JSON.stringify(o)};
-  RQ.sending=true;$('rqGo').textContent='送っています…';$('rqNo').disabled=true;
+  RQ.sending=true;$('rqGo').textContent='送っています…';$('rqNo').style.opacity=.45;
   try{await rqPost(x);$('rqT').value='';rqClose();toast('🛠 送りました。返事はアプリの🛠に届きます',4000);}
   catch(e){if(!(e&&e.fatal)&&rqQueue(x)){$('rqT').value='';rqClose();toast('今は送れなかったので控えました。アプリを開くと送ります（'+(e&&e.message||e)+'）',6000);}else toast('送れませんでした（文は残しています）：'+(e&&e.message||e),6000);}
-  finally{RQ.sending=false;$('rqGo').textContent='送る';$('rqNo').disabled=false;}};
+  finally{RQ.sending=false;$('rqGo').textContent='送る';$('rqNo').style.opacity='';}};
 new MutationObserver(()=>{$('rqF').classList.toggle('hide',!$('solve').classList.contains('hide'));}).observe($('solve'),{attributes:true,attributeFilter:['class']});
 $('rqF').classList.toggle('hide',!$('solve').classList.contains('hide'));
 dbOpen().then(showHome).catch(e=>{document.body.innerHTML='<div class="w"><h1>保存場所を開けませんでした</h1><p>'+esc(e&&e.message||e)+'</p><p><a href="../">アプリへ戻る</a></p></div>';});
