@@ -177,9 +177,9 @@ const dbAdd=(st,v)=>tx(st,'readwrite',s=>{s.add(v);});   // 同じキーがあ�
 const dbDel=(st,k)=>retry(()=>tx(st,'readwrite',s=>{s.delete(k);}));
 /* 記録の書き換えはこの1本だけ：同じトランザクションで今の記録を読み、fn で必要な項目だけ変えて書く（回全体の古い写しで上書きしない）。
    fn が false を返したら書かない。戻り値は書いた後の記録 */
-function patchAtt(key,fn){return retry(()=>new Promise((ok,ng)=>{const t=DB.transaction('att','readwrite');const s=t.objectStore('att');let out=null,err=null;
+function patchAtt(key,fn,keepSaved){return retry(()=>new Promise((ok,ng)=>{const t=DB.transaction('att','readwrite');const s=t.objectStore('att');let out=null,err=null;
   const g=s.get(key);g.onsuccess=()=>{const cur=g.result;if(!cur){err=biz('記録が見つかりません');t.abort();return;}
-    let r;try{r=fn(cur);}catch(e){err=e;t.abort();return;}if(r===false){out=cur;return;}cur.saved=Date.now();s.put(cur);out=cur;};
+    let r;try{r=fn(cur);}catch(e){err=e;t.abort();return;}if(r===false){out=cur;return;}if(!keepSaved)cur.saved=Date.now();s.put(cur);out=cur;};
   t.oncomplete=()=>ok(out);t.onerror=()=>ng(err||t.error);t.onabort=()=>ng(err||t.error||new Error('中断'));}));}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}
 
@@ -275,7 +275,6 @@ function checkAtt(a){   // 記録1件の形を確かめる。欠け・型違い�
   if(!obj(a.skip)||Object.values(a.skip).some(v=>v!==true)) bad('△の形が違います');
   if(a.qm!==undefined&&(!obj(a.qm)||Object.values(a.qm).some(v=>typeof v!=='string'))) bad('質問メモの形が違います');
   if(a.qmAt!==undefined&&!num(a.qmAt)) bad('質問メモの送信日時の形が違います');
-  if(a.qmPend!==undefined&&(!obj(a.qmPend)||typeof a.qmPend.uid!=='string'||!num(a.qmPend.at))) bad('質問メモの送信待ちの形が違います');
   if(a.lim!==undefined&&(!obj(a.lim)||Object.values(a.lim).some(L=>!obj(L)||Object.entries(L).some(([i,v])=>!/^[1-4]$/.test(i)||!['o','x','s'].includes(v))))) bad('肢の○△×の形が違います');
   if(!obj(a.ink)) bad('書き込みの形が違います');
   for(const L of Object.values(a.ink)) if(!Array.isArray(L)||L.some(s=>!obj(s)||typeof s.c!=='string'||!Array.isArray(s.p)||!s.p.length||s.p.some(q=>!Array.isArray(q)||q.length<2||!num(q[0])||!num(q[1])))) bad('書き込みの形が違います');
@@ -481,10 +480,10 @@ $('sDone').onclick=async()=>{if(busy||VIEW)return;
     const ans=Object.assign({},ATT.ans),skip=Object.assign({},ATT.skip),lim=JSON.parse(JSON.stringify(ATT.lim||{})),qm=Object.assign({},ATT.qm||{}),el=ATT.el,b0=base;
     let sc=0;for(const q of META.Q){const c=corr(META,q);if(c&&ans[qid(q)]===c)sc++;}
     let a;try{a=await patchAtt(ATT.key,cur=>{if(cur.graded)throw biz('この回はもう採点済みです');if((cur.v||0)!==b0)throw biz('別の画面でこの回が更新されています');
-      cur.ans=ans;cur.skip=skip;cur.lim=lim;cur.qm=qm;if(Object.keys(qm).length)cur.qmPend={uid:rid(),at:Date.now()};cur.el=el;cur.graded=true;cur.gradedAt=Date.now();cur.score=sc;cur.v=(cur.v||0)+1;});}
+      cur.ans=ans;cur.skip=skip;cur.lim=lim;cur.qm=qm;cur.el=el;cur.graded=true;cur.gradedAt=Date.now();cur.score=sc;cur.v=(cur.v||0)+1;});}
     catch(e){toast('採点を保存できませんでした：'+(e.message||e),6000);if(!stopped)tmStart();return;}
     try{localStorage.removeItem(LSK(a.key));}catch(e){}
-    const m=META;leaveSolve();ATT=null;showResult(m,a);qmPump();   // 質問メモがあれば送る（送れなければ次に開いたときに同じ番号で送り直す）
+    const m=META;leaveSolve();ATT=null;showResult(m,a);
   }finally{busy=false;$('busyOv').classList.add('hide');}
 };
 
@@ -508,7 +507,7 @@ function showResult(m,a){
   R.innerHTML=h;
   $('rHome').onclick=showHome;$('rRv').onclick=()=>showReview(m,a.key);
   $('rSee').onclick=()=>openView(m,a);
-  const qb=$('qmSend');if(qb)qb.onclick=()=>qmResend(a.key);
+  const qb=$('qmSend');if(qb)qb.onclick=()=>qmSend(a.key);
 }
 function liStr(m,q,a){return liRes(m,q,a).map(r=>'<span class="'+(r.my==='s'?'hs':r.hi?'hi':r.low?'lo':'na')+'">'+(LIM[r.my]||'·')+'</span>').join('');}   // 赤地＝逆だった・△（復習の重要度が高い）
 /* 採点後に紙面と書き込みを見る（書き足しはできる・答えと時間は変えない） */
@@ -605,12 +604,12 @@ function qmClose(save){const k=QM.k;if(!k)return;if(save!==null&&ATT&&!ATT.grade
   QM.k=null;$('qmP').classList.add('hide');tmResume();}
 $('qmOk').onclick=()=>qmClose(true);$('qmDel').onclick=()=>{if(!$('qmT').value.trim()||confirm('この質問メモを消しますか？'))qmClose(false);};
 function qmKeep(){const k=QM.k;if(!k||!ATT||ATT.graded||stopped)return;const t=$('qmT').value.trim();ATT.qm=ATT.qm||{};if(t)ATT.qm[k]=t;else delete ATT.qm[k];bump();lsWrite();}   // 書きかけのメモを閉じずに記録へ（裏に回す・戻る・採点の前）
-function qmStTxt(a){return a.qmPend?'送る準備中です（送れなければ、次にこのページを開いたときに自動で送り直します）。':a.qmAt?'Claude に送りました（'+new Date(a.qmAt).toLocaleString()+'）。解説はアプリの🛠に届きます。':'まだ送っていません。';}
+function qmStTxt(a){return a.qmAt?'Claude に送りました（'+new Date(a.qmAt).toLocaleString()+'）。解説はアプリの🛠に届きます。':'まだ送っていません。下のボタンで、問題の写真と一緒に Claude に送れます。';}
 function qmSection(m,a){const ks=Object.keys(a.qm||{});if(!ks.length)return '';
   let h='<div class="card"><h2>？ 質問メモ（'+ks.length+'件）</h2><div class="muted" id="qmSt" data-k="'+esc(a.key)+'">'+qmStTxt(a)+'</div><table class="res">';
   for(const q of m.Q){const k=qid(q);if(a.qm[k])h+='<tr><td style="white-space:nowrap">'+esc(q.s)+' '+q.n+'</td><td style="text-align:left">'+esc(a.qm[k])+'</td></tr>';}
-  return h+'</table><div class="row" style="margin-top:8px"><button id="qmSend">'+(a.qmAt?'もう一度送る':'今すぐ送る')+'</button></div></div>';}
-function qmShow(a,msg){const e=$('qmSt');if(e&&e.dataset.k===a.key)e.textContent=msg||qmStTxt(a);}   // 開いている結果がその回のときだけ書き換える
+  return h+'</table><div class="row" style="margin-top:8px"><button id="qmSend" class="pri">？ Claude に送って解説をもらう</button></div></div>';}
+function qmShow(key,msg){const e=$('qmSt');if(e&&e.dataset.k===key)e.textContent=msg;}   // 開いている結果がその回のときだけ書き換える
 async function qmCrop(pack,q,ink){const im=await pageImg(pack,q.p);if(!im.naturalWidth)return null;const W=im.naturalWidth,H=im.naturalHeight,sy=q.y0*H,sh=(q.y1-q.y0)*H,k=Math.min(1,700/W);
   const c=document.createElement('canvas');c.width=Math.round(W*k);c.height=Math.round(sh*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,sy,W,sh,0,0,c.width,c.height);
   if(ink){g.save();g.scale(k,k);drawStrokes(g,W,ink,0,sy);g.restore();}return c;}
@@ -620,20 +619,21 @@ async function qmImgs(m,a,ks){   // アプリ本体の🛠と同じく写真は3
     const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);let y=0;for(const x of g0){g.drawImage(x,0,y);y+=x.height+8;g.fillStyle='#999';g.fillRect(0,y-5,W,2);}
     out.push(c.toDataURL('image/jpeg',0.7));c.width=0;}
   cs.forEach(c=>c.width=0);return out;}
-/* 送るのはこの1本だけ：採点のときに qmPend（受付番号 uid を1回だけ発行）を記録に入れ、ここで同じ uid で送る（サーバーは同じ uid を二重にしない）。成功したら qmPend を消して qmAt。失敗したら残して、次に開いたときに送り直す */
-let qmRun=null,qmAgain=false;
-function qmPump(){if(qmRun){qmAgain=true;return qmRun;}qmRun=(async()=>{do{qmAgain=false;let list=[];try{list=(await dbAll('att')).filter(a=>a.qmPend&&a.graded).sort((x,y)=>x.qmPend.at-y.qmPend.at);}catch(e){break;}
-      const metas=new Map((await dbAll('meta').catch(()=>[])).map(m=>[m.id,m]));
-      for(const a of list){const m=metas.get(a.pack);if(!m)continue;const ks=m.Q.filter(q=>(a.qm||{})[qid(q)]);const uid=a.qmPend.uid;
-        if(!ks.length){await patchAtt(a.key,cur=>{if(cur.qmPend&&cur.qmPend.uid===uid)delete cur.qmPend;}).catch(()=>{});continue;}
-        qmShow(a,'送っています…');
-        try{const lines=ks.map(q=>{const k=qid(q),c=corr(m,q),my=a.ans[k];return '・'+q.s+' 問題'+q.n+'（あなた '+(my||'—')+(a.skip[k]?'△':'')+'／正答 '+c+'）：'+a.qm[k];});
-          const x={uid,t:'【模試の質問】'+m.title+' '+a.no+'回目（'+ks.length+'件）。解説をお願いします。\n'+lines.join('\n'),imgs:await qmImgs(m,a,ks),id:'',scr:'模試 質問メモ '+a.no+'回目',ver:'模試'+MOSHI_VER,dev:rqDev(),info:JSON.stringify({page:'模試',kind:'質問メモ',pack:m.id,no:a.no,q:ks.map(qid)})};
-          await rqPost(x);const at=Date.now();const b=await patchAtt(a.key,cur=>{if(cur.qmPend&&cur.qmPend.uid===uid){delete cur.qmPend;cur.qmAt=at;}});
-          qmShow(b);const sb=$('qmSend');if(sb&&$('qmSt')&&$('qmSt').dataset.k===a.key)sb.textContent='もう一度送る';toast('？ 質問メモを Claude に送りました。解説はアプリの🛠に届きます',5000);}
-        catch(e){qmShow(a,'送れませんでした（'+(e&&e.message||e)+'）。次にこのページを開いたとき、または「今すぐ送る」で送り直します。');break;}}   // 1件失敗したら止める（電波が戻ってから）
-    }while(qmAgain);})().finally(()=>{qmRun=null;});return qmRun;}
-async function qmResend(key){try{const b=await patchAtt(key,cur=>{if(!cur.qmPend)cur.qmPend={uid:rid(),at:Date.now()};});qmShow(b);qmPump();}catch(e){toast('送れませんでした：'+(e.message||e),5000);}}   // 送り済みをもう一度送るときだけ新しい番号
+/* 送るのは結果画面のボタンだけ（自動では送らない）。押したときに記録を読み直し、送ってあれば知らせる。送れたら qmAt だけ書く（saved・v は変えない） */
+let qmBusy=false;
+async function qmSend(key){if(qmBusy){toast('送っています…');return;}qmBusy=true;const b=$('qmSend');if(b)b.style.opacity='.45';
+  try{const a=await dbGet('att',key);if(!a||!a.graded){toast('記録が見つかりません');return;}
+    if(a.qmAt&&!confirm('この回の質問メモは、もう送ってあります（'+new Date(a.qmAt).toLocaleString()+'）。もう一度送りますか？'))return;
+    const m=(await dbAll('meta')).find(x=>x.id===a.pack);if(!m){toast('模試ファイルが見つかりません');return;}
+    const ks=m.Q.filter(q=>(a.qm||{})[qid(q)]);if(!ks.length){toast('質問メモがありません');return;}
+    qmShow(key,'送っています…（写真を作っています）');
+    const lines=ks.map(q=>{const k=qid(q),c=corr(m,q),my=a.ans[k];return '・'+q.s+' 問題'+q.n+'（あなた '+(my||'—')+(a.skip[k]?'△':'')+'／正答 '+c+'）：'+a.qm[k];});
+    const x={uid:rid(),t:'【模試の質問】'+m.title+' '+a.no+'回目（'+ks.length+'件）。解説をお願いします。\n'+lines.join('\n'),imgs:await qmImgs(m,a,ks),id:'',scr:'模試 質問メモ '+a.no+'回目',ver:'模試'+MOSHI_VER,dev:rqDev(),info:JSON.stringify({page:'模試',kind:'質問メモ',pack:m.id,no:a.no,q:ks.map(qid)})};
+    qmShow(key,'送っています…');await rqPost(x);
+    const at=Date.now();let n=null;try{n=await patchAtt(key,cur=>{cur.qmAt=at;},true);}catch(e){}
+    qmShow(key,n?qmStTxt(n):'Claude に送りました。解説はアプリの🛠に届きます。');toast('？ 質問メモを Claude に送りました。解説はアプリの🛠に届きます',5000);}
+  catch(e){qmShow(key,'送れませんでした（'+(e&&e.message||e)+'）。電波を確かめて、もう一度ボタンを押してください。');}
+  finally{qmBusy=false;if(b)b.style.opacity='';}}
 /* ---------- 🛠 直してほしい所（アプリ本体の🛠と同じ窓口・同じシートへ） ---------- */
 const RQ={open:false,img:'',sending:false};
 function rqScreen(){for(const id of ['solve','result','review','home'])if(!$(id).classList.contains('hide'))return id;return '';}
@@ -662,7 +662,7 @@ $('rqGo').onclick=async()=>{if(RQ.sending)return;const t=$('rqT').value.trim();i
   finally{RQ.sending=false;$('rqGo').textContent='送る';$('rqNo').style.opacity='';}};
 new MutationObserver(()=>{$('rqF').classList.toggle('hide',!$('solve').classList.contains('hide'));}).observe($('solve'),{attributes:true,attributeFilter:['class']});
 $('rqF').classList.toggle('hide',!$('solve').classList.contains('hide'));
-dbOpen().then(()=>{showHome();setTimeout(qmPump,3000);}).catch(e=>{document.body.innerHTML='<div class="w"><h1>保存場所を開けませんでした</h1><p>'+esc(e&&e.message||e)+'</p><p><a href="../">アプリへ戻る</a></p></div>';});
+dbOpen().then(showHome).catch(e=>{document.body.innerHTML='<div class="w"><h1>保存場所を開けませんでした</h1><p>'+esc(e&&e.message||e)+'</p><p><a href="../">アプリへ戻る</a></p></div>';});
 </script>
 </body>
 </html>
