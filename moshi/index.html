@@ -26,6 +26,7 @@ h1{font-size:22px;margin:4px 0 8px}h2{font-size:18px;margin:0 0 8px}
 #sbar button{background:#2b3846;color:#fff;border-color:#45576a;padding:0 10px}
 #sbar button.on{outline:3px solid #4da3ff;outline-offset:-3px}
 #sbar .col{width:44px;padding:0}
+@media (max-width:400px){#sbar{gap:3px}#sbar button{padding:0 6px}#sbar .col{width:40px}}   /* 幅360pxでも帯を増やさない */
 #tm{font-variant-numeric:tabular-nums;font-weight:700;font-size:18px;min-width:92px;text-align:center}
 #tm.low{color:#ffb4a8}
 #sbody{flex:1;display:flex;min-height:0}
@@ -135,7 +136,7 @@ table.res td,table.res th{border-bottom:1px solid var(--line);padding:6px 4px;te
 
 <script>
 'use strict';
-const MOSHI_VER='1.7';
+const MOSHI_VER='1.8';
 const TAB=Math.random().toString(36).slice(2,10);   // この画面の印（同じ回を2つの画面で書かないため）
 document.getElementById('ver').textContent='模試 v'+MOSHI_VER;
 const $=id=>document.getElementById(id);
@@ -597,14 +598,14 @@ async function rqPost(x){let cfg={};try{cfg=JSON.parse(localStorage.getItem('qa_
     catch(e){clearTimeout(t);last=e;if(e.fatal)break;}}   // 同じ受付番号で送り直す（サーバーは二重にしない）
   throw last;}
 function rqQueue(x){try{const a=JSON.parse(localStorage.getItem('qa_reqQ')||'[]');a.push(x);localStorage.setItem('qa_reqQ',JSON.stringify(a));return true;}catch(e){return false;}}   // アプリ本体の🛠の控え（アプリを開くと本体が送る）
-$('rqF').onclick=rqOpen;$('rqS').onclick=rqOpen;$('rqNo').onclick=()=>{if(!RQ.sending)rqClose();};
+$('rqF').onclick=rqOpen;$('rqS').onclick=rqOpen;$('rqNo').onclick=()=>{if(RQ.sending){toast('送っています。終わるまでお待ちください');return;}rqClose();};
 $('rqGo').onclick=async()=>{if(RQ.sending)return;const t=$('rqT').value.trim();if(!t){toast('ひとこと書いてから送ってください');return;}
   const o=rqInfo(),imgs=(RQ.img&&$('rqImgOn').checked)?[RQ.img]:[];
-  const x={uid:rid(),t:'【模試】'+t,imgs,id:'',scr:'模試 '+({solve:'解く',result:'結果',review:'復習',home:'一覧'}[o.scr]||o.scr)+(ATT?' '+ATT.no+'回目 p'+(((ATT.pos&&ATT.pos.p)||0)+1):''),ver:'模試'+MOSHI_VER,dev:rqDev(),info:JSON.stringify(o)};
-  RQ.sending=true;$('rqGo').textContent='送っています…';
+  const x={uid:rid(),t:'【模試】'+t,imgs,id:'',scr:'模試 '+(o.scr==='solve'&&VIEW?'採点後に見る':{solve:'解く',result:'結果',review:'復習',home:'一覧'}[o.scr]||o.scr)+(ATT?' '+ATT.no+'回目 p'+(((ATT.pos&&ATT.pos.p)||0)+1):''),ver:'模試'+MOSHI_VER,dev:rqDev(),info:JSON.stringify(o)};
+  RQ.sending=true;$('rqGo').textContent='送っています…';$('rqNo').disabled=true;
   try{await rqPost(x);$('rqT').value='';rqClose();toast('🛠 送りました。返事はアプリの🛠に届きます',4000);}
-  catch(e){if(rqQueue(x)){$('rqT').value='';rqClose();toast('今は送れなかったので控えました。アプリを開くと送ります（'+(e&&e.message||e)+'）',6000);}else toast('送れませんでした（文は残しています）：'+(e&&e.message||e),6000);}
-  finally{RQ.sending=false;$('rqGo').textContent='送る';}};
+  catch(e){if(!(e&&e.fatal)&&rqQueue(x)){$('rqT').value='';rqClose();toast('今は送れなかったので控えました。アプリを開くと送ります（'+(e&&e.message||e)+'）',6000);}else toast('送れませんでした（文は残しています）：'+(e&&e.message||e),6000);}
+  finally{RQ.sending=false;$('rqGo').textContent='送る';$('rqNo').disabled=false;}};
 new MutationObserver(()=>{$('rqF').classList.toggle('hide',!$('solve').classList.contains('hide'));}).observe($('solve'),{attributes:true,attributeFilter:['class']});
 $('rqF').classList.toggle('hide',!$('solve').classList.contains('hide'));
 dbOpen().then(showHome).catch(e=>{document.body.innerHTML='<div class="w"><h1>保存場所を開けませんでした</h1><p>'+esc(e&&e.message||e)+'</p><p><a href="../">アプリへ戻る</a></p></div>';});
