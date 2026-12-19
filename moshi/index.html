@@ -130,7 +130,7 @@ table.res td,table.res th{border-bottom:1px solid var(--line);padding:6px 4px;te
 <div id="review" class="w hide"></div>
 <div id="toast" class="hide"></div>
 <div id="qmP" class="hide" style="position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.4);display:flex;align-items:flex-start;justify-content:center;padding:40px 10px;overflow-y:auto"><div class="box" style="background:#fff;border-radius:12px;padding:14px;width:min(560px,100%)">
-  <b id="qmH">質問メモ</b><div class="muted">気になったこと・分からなかったことを書いてください。採点すると問題の写真と一緒に Claude に送り、解説がアプリの🛠に届きます。開いている間は時計を止めます。</div>
+  <b id="qmH">質問メモ</b><div class="muted">気になったこと・分からなかったことを書いてください。採点のあと、結果の画面のボタンで問題の写真と一緒に Claude に送ると、解説がアプリの🛠に届きます。開いている間は時計を止めます。</div>
   <textarea id="qmT" style="width:100%;box-sizing:border-box;min-height:120px;font-size:17px;padding:8px;border:1px solid var(--line);border-radius:8px;margin-top:6px" placeholder="例：肢3の「〜」がなぜ不適当か分からない"></textarea>
   <div class="row" style="margin-top:10px;justify-content:flex-end"><button id="qmDel">消す</button><button id="qmOk" class="pri">保存して閉じる</button></div>
 </div></div>
@@ -432,7 +432,7 @@ $('finger').onclick=()=>{document.body.classList.toggle('finger');$('finger').cl
 
 /* 解答用紙 */
 function buildSheet(){
-  const S=$('sheet');let h='<div class="muted" style="margin:4px 0">番号を押すと紙面のその問題へ。迷った問題は △ も付けてください。「？」は質問メモ（採点すると Claude に送り、解説がアプリの🛠に届きます）。下の段は肢ごとの判断：押すたびに ○（正しい）→ ×（誤り）→ △（わからない）→ 空。</div>';let cur='';ATT.lim=ATT.lim||{};
+  const S=$('sheet');let h='<div class="muted" style="margin:4px 0">番号を押すと紙面のその問題へ。迷った問題は △ も付けてください。「？」は質問メモ（採点のあと結果の画面から Claude に送ると、解説がアプリの🛠に届きます）。下の段は肢ごとの判断：押すたびに ○（正しい）→ ×（誤り）→ △（わからない）→ 空。</div>';let cur='';ATT.lim=ATT.lim||{};
   META.Q.forEach(q=>{if(q.s!==cur){if(cur)h+='</div>';cur=q.s;h+='<h3>'+esc(q.s)+'</h3><div class="grid">';}const k=qid(q);
     h+='<div class="qb" data-k="'+esc(k)+'"><div class="ar"><button class="qn" data-go="'+esc(k)+'">'+q.n+'</button>';
     for(let i=1;i<=4;i++)h+='<button class="ch'+(ATT.ans[k]===i?' on':'')+'" data-a="'+i+'">'+i+'</button>';
@@ -597,13 +597,13 @@ function cntRefresh(m){const items=RVITEMS;   // 手元の一覧で数え直す�
   const cnt=rvCnt(items);const T={left:'まだ',x:'×',s:'△',l:'肢',all:'全部'};
   document.querySelectorAll('#review [data-f]').forEach(b=>b.textContent=T[b.dataset.f]+'（'+cnt[b.dataset.f]+'）');}
 /* ---------- ？質問メモ（解いている間に書き、採点したら問題の写真つきで Claude へ。解説はアプリの🛠に届く） ---------- */
-const QM={k:null};
-function qmOpen(k){if(!ATT||QM.k)return;if(curStroke)finishStroke();const q=META.Q.find(x=>qid(x)===k);QM.k=k;tmResume();$('qmH').textContent='？ '+q.s+' 〔問題'+q.n+'〕の質問メモ';$('qmT').value=(ATT.qm||{})[k]||'';$('qmP').classList.remove('hide');setTimeout(()=>{try{$('qmT').focus();}catch(e){}},50);}
-function qmClose(save){const k=QM.k;if(!k)return;if(save!==null&&ATT&&!ATT.graded&&!stopped){const t=save?$('qmT').value.trim():'';ATT.qm=ATT.qm||{};if(t)ATT.qm[k]=t;else delete ATT.qm[k];
+const QM={k:null,a:null};
+function qmOpen(k){if(!ATT||QM.k)return;if(curStroke)finishStroke();const q=META.Q.find(x=>qid(x)===k);QM.k=k;QM.a=ATT.key;tmResume();$('qmH').textContent='？ '+q.s+' 〔問題'+q.n+'〕の質問メモ';$('qmT').value=(ATT.qm||{})[k]||'';$('qmP').classList.remove('hide');setTimeout(()=>{try{$('qmT').focus();}catch(e){}},50);}
+function qmClose(save){const k=QM.k;if(!k)return;if(save!==null&&ATT&&ATT.key===QM.a&&!ATT.graded&&!stopped){const t=save?$('qmT').value.trim():'';ATT.qm=ATT.qm||{};if(t)ATT.qm[k]=t;else delete ATT.qm[k];
     const b=$('sheet').querySelector('.qb[data-k="'+CSS.escape(k)+'"] .qmb');if(b)b.classList.toggle('on',!!t);touch();}
   QM.k=null;$('qmP').classList.add('hide');tmResume();}
 $('qmOk').onclick=()=>qmClose(true);$('qmDel').onclick=()=>{if(!$('qmT').value.trim()||confirm('この質問メモを消しますか？'))qmClose(false);};
-function qmKeep(){const k=QM.k;if(!k||!ATT||ATT.graded||stopped)return;const t=$('qmT').value.trim();ATT.qm=ATT.qm||{};if(t)ATT.qm[k]=t;else delete ATT.qm[k];bump();lsWrite();}   // 書きかけのメモを閉じずに記録へ（裏に回す・戻る・採点の前）
+function qmKeep(){const k=QM.k;if(!k||!ATT||ATT.key!==QM.a||ATT.graded||stopped)return;const t=$('qmT').value.trim();ATT.qm=ATT.qm||{};if(t)ATT.qm[k]=t;else delete ATT.qm[k];bump();lsWrite();}   // 書きかけのメモを閉じずに記録へ（裏に回す・戻る・採点の前）
 function qmStTxt(a){return a.qmAt?'Claude に送りました（'+new Date(a.qmAt).toLocaleString()+'）。解説はアプリの🛠に届きます。':'まだ送っていません。下のボタンで、問題の写真と一緒に Claude に送れます。';}
 function qmSection(m,a){const ks=Object.keys(a.qm||{});if(!ks.length)return '';
   let h='<div class="card"><h2>？ 質問メモ（'+ks.length+'件）</h2><div class="muted" id="qmSt" data-k="'+esc(a.key)+'">'+qmStTxt(a)+'</div><table class="res">';
