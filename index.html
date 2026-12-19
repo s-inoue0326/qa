@@ -2159,7 +2159,7 @@ body.ls-on{padding-bottom:45vh}
   function funOn(){ try{ return localStorage.getItem('qa_fun')!=='0'; }catch(e){ return true; } }
   function luckOn(){ try{ return localStorage.getItem('qa_luck')==='1'; }catch(e){ return false; } }
   function afterJudge(c, judge){
-    try{ if (window.gmHit && S.gmSkip!==c) gmHit(c, judge); S.gmSkip=null; }catch(e){}   // v2.90 ダンジョン（v3.74：版切替の待ちで反映済みなら二重にしない）
+    try{ if (window.gmHit && S.gmSkip!==c) gmHit(c, judge); S.gmSkip=null; }catch(e){} S.gmSnap=null;   // v2.90 ダンジョン（v3.74：版切替の待ちで反映済みなら二重にしない）
     S.combo = judge==='○' ? (S.combo||0)+1 : 0; if (judge==='○') petHop();
     S.setN=(S.setN||0)+1; S.sinceLuck=(S.sinceLuck||0)+1;
     if (!funOn()) return;
@@ -4995,9 +4995,9 @@ body.ls-on{padding-bottom:45vh}
   function gmSkLv(o){ return 1+Math.floor(((o&&o.sx)||0)/GM_SKLV); }
   function gmSkList(who, lv){ return Object.keys(GM_SK).filter(function(k){ return GM_SK[k].who===who && GM_SK[k].lv<=lv; }); }
   // 1回答ぶん進める。出すときは {id,who,lv,dmg,heal} を返す
-  function gmSkKey(c){ return String((c && (c.id||c.k)) || ''); }   // 奥義のゲージ・技経験値は「同じ問題は1日1回」だけ進む（取り消し・ずらし・周回・再開でも再加算しない）
+  function gmSkKey(c){ if (!c) return ''; var r=c.ref||{}; return String(c.id||r.id||c.k||((r.sheet||r.s||'')+(r.row!=null?'#'+r.row:''))||''); }   // 奥義のゲージ・技経験値は「同じ問題は1日1回」だけ進む（取り消し・ずらし・周回・再開でも再加算しない）
   function gmSkTick(g, key, rest0){ var sk=g.sk=g.sk||{gauge:0, turn:0, guard:0, hlast:''}, M=g.mons[gmCurId(g)], off=rest0 || !M || M.rest>0;
-    var td=todayStr(); if (!sk.day || sk.day.d!==td) sk.day={d:td, ids:{}}; delete sk.keys; if (key){ if (sk.day.ids[key]) return null; sk.day.ids[key]=1; }
+    var td=todayStr(); if (!sk.day || sk.day.d!==td || !sk.day.ids || typeof sk.day.ids!=='object') sk.day={d:td, ids:{}}; delete sk.keys; if (!key || Object.prototype.hasOwnProperty.call(sk.day.ids, key)) return null; sk.day.ids[key]=1;   // 識別できない問題は数えない
     g.hero.sx=(g.hero.sx||0)+1; if (!off) M.sx=(M.sx||0)+1;
     sk.gauge=Math.max(0, Math.min(GM_SKN-1, sk.gauge|0))+1; if (sk.gauge<GM_SKN) return null; sk.gauge=0;
     var who=(sk.turn||0)%2?'mon':'hero'; if (who==='mon' && off) who='hero'; else sk.turn=(sk.turn||0)+1;
