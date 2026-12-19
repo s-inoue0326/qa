@@ -65,7 +65,7 @@ body.finger .pg canvas{touch-action:none}
   #pages{padding-bottom:20vh}
 }
 @media (min-width:900px){ #sheet.min{display:none} #sheet{width:316px} }
-@media (max-width:899px) and (min-width:600px){ #sheet .grid{display:grid;grid-template-columns:1fr 1fr;column-gap:20px} }
+/* 解答用紙は1列（本人：左右ジグザグだと答えにくい） */
 .fbtn{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-weight:700;color:var(--acc);cursor:pointer}
 .fbtn input{position:absolute;opacity:0;width:1px;height:1px}
 /* 結果・復習 */
