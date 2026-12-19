@@ -5149,6 +5149,7 @@ body.ls-on{padding-bottom:45vh}
     d.innerHTML='<div class="t">'+(e.big?'☠ 大ボス 出現':'⚠ BOSS 出現')+'</div><img src="'+gmBase()+'enemy/'+e.mon+'_intro.webp" onerror="this.onerror=null;this.src=\''+gmMonSrc(e.mon,'wild_attack')+'\'" alt=""><div class="n">👑 '+esc(e.name)+'</div><div class="s">HP '+e.max+'・ダメージ1.5倍・原文形式で出題<br><small>タップで閉じる</small></div>';
     d.onclick=function(){ d.remove(); }; document.body.appendChild(d); try{ $('gmBar').classList.add('shake'); setTimeout(function(){ $('gmBar').classList.remove('shake'); },400); }catch(x){}
     setTimeout(function(){ if (d.parentNode) d.remove(); }, 2600); }
+  window.gmBossIn=gmBossIn;
   var GM_SCN=['town','tower','maze','fort','work'];
   function gmScene(e, ar){ if (e && e.boss) return 'boss'; for (var i=0;i<GM_AREA.length;i++) if (GM_AREA[i][1]===((e&&e.area)||ar[1])) return GM_SCN[i]; return 'town'; }
   function gmWalkOn(){ try{ return localStorage.getItem('qa_gmWalk')!=='0'; }catch(e){ return true; } }
@@ -5322,7 +5323,7 @@ body.ls-on{padding-bottom:45vh}
       box(x,y,z,col[0],col[1],col[2]); }); }
   function gmTown(){ var g=gmGet(), n=Math.floor(g.pts/GM_BLK), fl=Math.floor(n/GM_FLOOR), rest=GM_FLOOR-n%GM_FLOOR, pn=GM_PET[gmPetKind(g)], st=gmStage(g.pts);
     var ZK=GM_EN.filter(function(d){ return !d.old || g.caught[d.id]; }), nc=ZK.filter(function(d){ return g.caught[d.id]; }).length;
-    var cs='<div class="muted" style="text-align:center;margin-top:8px">図鑑（倒した敵） '+nc+' / '+ZK.length+'</div>'+ZK.map(function(d){ var k=g.caught[d.id]||0; return '<div class="gmcol'+(k?'':' no')+'"><img src="'+gmMonSrc(d.id,k?'smile_idle':'wild_idle')+'" alt=""><b>'+(k?d.name:'？？？')+'</b><small>'+GM_TIER[d.tier].n+'・'+(k?'×'+k:'まだ')+'</small></div>'; }).join('');
+    var cs='<div class="muted" style="text-align:center;margin-top:8px;grid-column:1/-1;width:100%">図鑑（倒した敵） '+nc+' / '+ZK.length+'</div>'+ZK.map(function(d){ var k=g.caught[d.id]||0; return '<div class="gmcol'+(k?'':' no')+'"><img src="'+gmMonSrc(d.id,k?'smile_idle':'wild_idle')+'" alt=""><b>'+(k?d.name:'？？？')+'</b><small>'+GM_TIER[d.tier].n+'・'+(k?'×'+k:'まだ')+'</small></div>'; }).join('');
     gmSheet('<div class="h2">🏗 なかまと自分の建物</div>'+
       '<div class="gmtown"><img src="'+gmPetSrc(g,'joy')+'" alt=""><div><b>'+esc(gmPName(g))+'</b><br>'+g.pts+'pt'+(GM_EVO[st]?'・しんかまで '+(Math.round((GM_EVO[st]-g.pts)*10)/10)+'pt':'・最終進化')+'<br><button class="small" id="gmChg" data-nobusy>仲間を変える</button></div></div>'+
       '<div id="gm3T" class="gm3town hidden"></div><canvas id="gmCv" width="600" height="440" style="width:100%;max-width:420px;display:block;margin:6px auto"></canvas>'+
