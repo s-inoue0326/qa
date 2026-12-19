@@ -224,7 +224,7 @@ $('fin').addEventListener('change',async e=>{
 });
 function download(name,obj){const a=document.createElement('a');const u=URL.createObjectURL(new Blob([JSON.stringify(obj)],{type:'application/json'}));a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);}
 $('bkOut').onclick=async()=>{download('模試の記録_'+new Date().toISOString().slice(0,10)+'.json',{kind:'qa-moshi-backup',fmt:3,at:new Date().toISOString(),att:(await dbAll('att')).map(applyLs)});};
-function attHash(a){const t=JSON.stringify([a.pack,a.no,a.ans,a.skip,a.ink,Math.round((a.el||0)/1000),a.graded,a.score||0,a.rv||{},a.pos]);let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(36)+':'+t.length;}
+function attHash(a){const t=JSON.stringify([a.pack,a.no,a.ans,a.skip,a.ink,a.hist,Math.round((a.el||0)/1000),a.paused,a.graded,a.score||0,a.gradedAt||0,a.rv||{},a.pos]);let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(36)+':'+t.length;}
 function checkAtt(a){   // 記録1件の形を確かめる。欠け・型違いは補わずに拒否
   const obj=v=>v&&typeof v==='object'&&!Array.isArray(v),num=v=>typeof v==='number'&&isFinite(v),bad=t=>{throw new Error(t+'（'+(a&&a.key||'?')+'）');};
   if(!obj(a)||typeof a.key!=='string'||!a.key||typeof a.pack!=='string'||!Number.isInteger(a.no)||a.no<1) bad('記録の形が違います');
@@ -311,6 +311,8 @@ async function openAttempt(id,a){
   if(lockOther(a.key)&&!confirm('この回は別の画面（タブ）で開いているようです。ここで開くと、あちらの画面は読むだけになります。ここで開きますか？'))throw biz('開くのをやめました');
   ATT={key:a.key};lockTake();   // 印を取ってから、最新の記録と控えを読み直す（確認を待つ間にあちらで答えた分を失わない）
   {const k=a.key;try{a=await dbGet('att',k);}catch(e){ATT=null;throw e;}if(!a){ATT=null;throw biz('記録が見つかりません');}}
+  if(!lockMine()){ATT=null;throw biz('別の画面でこの回が開かれました');}   // 読み直す間に別の画面が印を取った
+  if(a.graded&&!VIEW){ATT=null;showResult(metaOf(p),a);return;}   // 待つ間に別の画面で採点された→結果へ
   const fromIdb=a.v||0;a=applyLs(a);
   pio.disconnect();PACK=p;META=metaOf(p);ATT=a;restored=false;stopped=false;base=fromIdb;savedEl=a.el;dirty=a.v!==fromIdb;lastW=0;lockTake();
   $('saveErr').classList.add('hide');$('saveRetry').classList.remove('hide');
@@ -326,7 +328,7 @@ async function openAttempt(id,a){
   requestAnimationFrame(()=>{restorePos();restored=true;P.querySelectorAll('.pg').forEach(d=>pio.observe(d));});
   tmStart();clearInterval(tickT);tickT=setInterval(()=>{if(!ATT||stopped)return;if(!lockMine()){stopSaving('別の画面でこの回を開いたので、この画面は読むだけにしました。一覧へ戻ってから開き直してください。');return;}lockTake();if(tmRun){bump();}if(dirty)saveNow();},10000);   // 読んでいるだけでも10秒おきに時間を保存。印は自分のものの時だけ更新（閉じずに終わった印は20秒で古くなる）
 }
-function leaveSolve(){clearInterval(tickT);tickT=null;lockFree();clearTimeout(rzT);rzBusy=false;pio.disconnect();PACK=null;const P=$('pages');P.querySelectorAll('canvas').forEach(c=>{c.width=0;c.height=0;});P.innerHTML='';curStroke=null;
+function leaveSolve(){tmStop();clearInterval(tickT);tickT=null;lockFree();clearTimeout(rzT);rzBusy=false;pio.disconnect();PACK=null;const P=$('pages');P.querySelectorAll('canvas').forEach(c=>{c.width=0;c.height=0;});P.innerHTML='';curStroke=null;
   $('tmPause').classList.remove('hide');$('sDone').classList.remove('hide');$('sBack').textContent='← 中断';VIEW=null;}
 /* 位置＝{何ページ目, そのページの中の割合}。回転・解答用紙の開閉で幅が変わっても同じ所に戻す */
 function curPos(){const P=$('pages'),top=P.scrollTop;const ds=P.querySelectorAll('.pg');for(let i=0;i<ds.length;i++){const d=ds[i];if(d.offsetTop+d.offsetHeight>top)return {p:i,f:Math.max(0,(top-d.offsetTop)/d.offsetHeight)};}return {p:0,f:0};}
@@ -465,7 +467,7 @@ async function backView(){if(busy)return;busy=true;try{if(curStroke)finishStroke
    復習では最初に選んだ答えで判定し、正解して「できた」を押すと1回。2回続けば克服。 */
 function reviewItems(m,atts,onlyKey){
   const m2=new Map();
-  const list=(atts||[]).filter(x=>x.graded&&(!onlyKey||x.key===onlyKey)).sort((x,y)=>(x.gradedAt||0)-(y.gradedAt||0));   // 採点した日時の順（別の端末から読み込んだ回でも新しい方が勝つ）
+  const list=(atts||[]).filter(x=>x.graded&&(!onlyKey||x.key===onlyKey)).sort((x,y)=>(x.gradedAt||0)-(y.gradedAt||0)||(x.saved||0)-(y.saved||0));   // 採点した日時の順（別の端末から読み込んだ回でも新しい方が勝つ）
   for(const a of list){
     for(const q of m.Q){const id=qid(q),c=corr(m,q),ok=!!c&&a.ans[id]===c;
       if(!ok||a.skip[id]) m2.set(id,{q,a,x:!ok,sk:!!a.skip[id]}); else m2.delete(id);}}
