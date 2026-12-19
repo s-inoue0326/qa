@@ -34,10 +34,10 @@ h1{font-size:22px;margin:4px 0 8px}h2{font-size:18px;margin:0 0 8px}
 .pg img{display:block;width:100%;height:100%;object-fit:contain;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;pointer-events:none}
 *{touch-action:manipulation}   /* 本人：答えるときにダブルタップで拡大されて答えにくい→ダブルタップ拡大を止める（2本指の拡大とスクロールは残す） */
 #rqF{position:fixed;right:10px;bottom:10px;z-index:30;min-width:48px;min-height:48px;border-radius:50%;font-size:22px;padding:0;box-shadow:0 2px 8px rgba(0,0,0,.25)}
-#rqP{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.4);display:flex;align-items:flex-start;justify-content:center;padding:40px 10px}
+#rqP{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.4);display:flex;align-items:flex-start;justify-content:center;padding:40px 10px;overflow-y:auto;-webkit-overflow-scrolling:touch}
 #rqP .box{background:#fff;border-radius:12px;padding:14px;width:min(560px,100%);box-shadow:0 4px 20px rgba(0,0,0,.3)}
 #rqP textarea{width:100%;box-sizing:border-box;min-height:110px;font-size:17px;padding:8px;border:1px solid var(--line);border-radius:8px}
-#rqP img{max-width:100%;max-height:30vh;display:block;margin-top:6px;border:1px solid var(--line)}
+#rqP img{max-width:100%;max-height:min(30vh,220px);display:block;margin-top:6px;border:1px solid var(--line)}
 .pg canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-x pan-y pinch-zoom}
 body.finger .pg canvas{touch-action:none}
 /* 解答用紙 */
