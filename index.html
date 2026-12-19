@@ -578,7 +578,8 @@ body.ls-on{padding-bottom:45vh}
 .gmbar .gmsk .sn small{display:block;font-size:12px;font-weight:700;color:#fff;text-shadow:0 1px 2px #000}
 .gmbar .gmsk.still{animation:none}
 @keyframes gmskin{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
-.gmskg{letter-spacing:-1px;color:#ffd166}
+.gmskg{color:#ffd166;font-weight:700;white-space:nowrap}.gmskg i{font-style:normal;font-size:15px;letter-spacing:-1px}
+.gmbar .gmsk .sn small span{white-space:nowrap}
 .gmbar .gmfx{position:absolute;right:12px;top:30px;font-weight:700;color:#ffd166;opacity:0;transition:opacity .2s;pointer-events:none;text-shadow:0 1px 2px #000}
 .gmbar .gmfx.show{opacity:1} .gmbar .gmfx.miss{color:#9ad1ff}
 .gmbar.shake{animation:gmshake .28s}
@@ -5010,7 +5011,7 @@ body.ls-on{padding-bottom:45vh}
   function gmSkShow(r){ var bar=$('gmBar'); if (!r || !bar || bar.classList.contains('hidden')) return; var S0=GM_SK[r.id], g=gmGet(), still=!!(window.TM && TM.act);
     var old=bar.querySelector('.gmsk'); if (old) old.remove(); var d=document.createElement('div'); d.className='gmsk'+(still?' still':''); d.setAttribute('data-nobusy','');
     var nm=(r.who==='hero'?g.hero.name:gmPName(g)), sub=S0.k==='atk'?'−'+r.dmg:S0.k==='heal'?'HP回復':'反撃を2回 受け流す';
-    d.innerHTML=(still?'':'<img class="sf" src="'+gmBase()+'skill/fx_'+r.id+'_01.webp" alt="">')+'<img class="si" src="'+gmBase()+'skill/icon_'+r.id+'.webp" alt=""><div class="sn">'+esc(S0.n)+'<small>'+esc(nm)+'の奥義（技Lv.'+r.lv+'）・'+sub+'</small></div>';
+    d.innerHTML=(still?'':'<img class="sf" src="'+gmBase()+'skill/fx_'+r.id+'_01.webp" alt="">')+'<img class="si" src="'+gmBase()+'skill/icon_'+r.id+'.webp" alt=""><div class="sn">'+esc(S0.n)+'<small><span>'+esc(nm)+'の奥義（技Lv.'+r.lv+'）</span> <span>'+sub+'</span></small></div>';
     bar.appendChild(d); try{ gmSnd(S0.k==='atk'?'hit':'lv'); }catch(e){}
     var f=1, fi=d.querySelector('.sf'), tk=still?null:setInterval(function(){ f++; if (f>S0.fr){ clearInterval(tk); return; } fi.src=gmBase()+'skill/fx_'+r.id+'_0'+f+'.webp'; }, Math.round(850/S0.fr));
     function off(){ clearInterval(tk); clearTimeout(d.t); if (d.parentNode) d.remove(); }
@@ -5249,7 +5250,7 @@ body.ls-on{padding-bottom:45vh}
         '<div class="gmside">'+(e.boss?'<span class="gmbw"><span class="gmcrown">👑</span>':'')+'<img id="gmMonI" decoding="sync" class="gmmon'+(e.boss?' bossmon':'')+(e.big?' bigboss':'')+'" style="'+gmSz(e)+'" src="'+gmMonSrc(e.mon,e.boss?'wild_attack':'wild_idle')+'" alt="">'+(e.boss?'</span>':'')+'<div class="gmnm'+(e.boss?' bn':'')+'"><span class="gmtier t'+e.tier+'">'+((GM_TIER[e.tier]||{}).n||'')+'</span>'+esc(e.name)+'</div>'+
           '<div class="gmhp"><i id="gmHpI" style="width:'+pct+'%"></i></div><div class="gmsm">HP '+e.hp+' / '+e.max+'</div></div>'+
       '</div>'+
-      '<div class="gmst"><span class="gmskg" title="奥義ゲージ（8問ごと・○×関係なし）">⚡'+'▰'.repeat((g.sk&&g.sk.gauge)||0)+'▱'.repeat(GM_SKN-((g.sk&&g.sk.gauge)||0))+'</span>・💰'+(g.gold||0)+'G・🧩'+(g.mb||0)+'/'+GM_NEWMON+'・今日 '+(g.todayPts||0)+'pt・'+(g.todayKills||0)+'体・復活待ち '+rv+'体・今週 '+gmWeek(g)+'/5日'+(g.sleepy?'・眠気 '+g.sleepy.v:'')+'</div>';
+      '<div class="gmst"><span class="gmskg" title="奥義ゲージ（8問ごと・○×関係なし）">⚡奥義 <i>'+'▰'.repeat((g.sk&&g.sk.gauge)||0)+'▱'.repeat(GM_SKN-((g.sk&&g.sk.gauge)||0))+'</i> '+((g.sk&&g.sk.gauge)||0)+'/'+GM_SKN+'</span>・💰'+(g.gold||0)+'G・🧩'+(g.mb||0)+'/'+GM_NEWMON+'・今日 '+(g.todayPts||0)+'pt・'+(g.todayKills||0)+'体・復活待ち '+rv+'体・今週 '+gmWeek(g)+'/5日'+(g.sleepy?'・眠気 '+g.sleepy.v:'')+'</div>';
     gmMorph(bar, T);   // v3.62：作り直さず、変わった所だけ書き換える（子馬・敵の絵や3Dを画面から外さない＝iPadで一瞬消えない）
     $('gmZz').onclick=function(){ gmSleepy(); }; $('gmFire').onclick=function(){ gmFire(); }; $('gmTown').onclick=function(){ gmTown(); }; $('gmMapB').onclick=function(){ gmMap(); }; $('gmRwB').onclick=function(){ gmRw(); }; $('gmBagB').onclick=function(){ gmBag(); }; $('gmQB').onclick=function(){ gmQuick($('gmQB')); }; (function(){ var pi=$('gmPetI'); if (pi){ pi.classList.add('gmpick'); pi.onclick=function(){ gmQuick(pi); }; } })(); $('gmInfo').onclick=gmHelp;
     try{ gm3Pet(); }catch(e){} try{ gm3Mon(); }catch(e){} try{ gm3Hero(); }catch(e){} }
