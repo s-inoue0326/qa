@@ -1791,7 +1791,7 @@ body.ls-on{padding-bottom:45vh}
     if (S.chInfo && md==='新規') S.chInfo.done+=delta; remainBar(); }
 
   // ---------- 出題 ----------
-  function begin(sess, from, cards){ S.dueN=0; S.laterJ=null; S.switching=0; S.tolWait=null;   // v4.08 新しい学習を始めたら🌊の「あと1問」は消す
+  function begin(sess, from, cards){ S.dueN=0; S.laterJ=null; S.switching=0; S.tolWait=null; try{ tolClose(); }catch(e){}   // v4.08 新しい学習を始めたら🌊の「あと1問」は消す
     // v3.41
     S.sess=sess; S.local=null; S.n=sess.n; S.cards={}; S.answered={}; S.baseRes=Object.assign({'○':0,'△':0,'×':0,'×★':0}, sess.res||{});
     Object.keys(sess.judged||{}).forEach(function(k){ S.answered[k]={judge:sess.judged[k],pending:false,srv:true}; });   // 再開前の判定（数は baseRes に入っている）
@@ -1808,7 +1808,7 @@ body.ls-on{padding-bottom:45vh}
     setTimeout(function(){ try{ revFill(); }catch(e){} },1500);   // v3.19：「復」の問題を先に用意
     $('practiceTag').classList.toggle('hidden', sess.mode!=='practice');
     show('quiz'); render(); }
-  function beginLocal(list){ if (!ZR_IN) S.dueN=0; S.switching=0; S.tolWait=null;   // v4.08 🌊の「あと1問」は新しい学習で消す
+  function beginLocal(list){ if (!ZR_IN) S.dueN=0; S.switching=0; S.tolWait=null; try{ tolClose(); }catch(e){}   // v4.08 🌊の「あと1問」は新しい学習で消す
     // v3.41 // 練習（このセッションの×・△をもう一度）
     S.local={ tally:{'○':0,'△':0,'×':0,'×★':0} }; S.sess={sid:'local',mode:'practice',label:'もう一度',n:list.length,res:S.local.tally};
     if (window.TM){ TM.act=false; if (TM.nextLocal){ S.local.tm=true; TM.act=true; TM.nextLocal=false; } }
@@ -2761,7 +2761,7 @@ body.ls-on{padding-bottom:45vh}
     if (sn.w){ d.b++; coin+=2; msg='🌊 逃げたい波を越えた！ 今日'+d.b+'回目'; }
     else if (/^×/.test(judge) && tolMsgOn() && Date.now()-(S.tolMsgAt||0)>15*60000){ S.tolMsgAt=Date.now(); msg=['また間違えた＝本番前に弱点を見つけた','思い出せない苦しさ＝記憶を引き出す練習','ここで覚え直せば、本番で取れる1問'][Math.floor(Math.random()*3)]; }
     if (!tolPut(o)) return;   // 記録できたときだけコイン（二重に付けない）
-    var cn=coin?tolCoin(coin):0; if (msg) setTimeout(function(){ if (!sn.w && $('toast').classList.contains('show')) return; toast(msg+(sn.w&&cn?'（🪙+'+cn+'）':''), 3200); }, 450);   // ×のひとことは、ほかの知らせを上書きしない
+    var cn=coin?tolCoin(coin):0; if (msg){ var tries=0; setTimeout(function say(){ if ($('toast').classList.contains('show')){ if (sn.w && tries++<4){ setTimeout(say,1500); } return; } toast(msg+(sn.w&&cn?'（🪙+'+cn+'）':''), 3200); }, 450); }   // ×のひとことは、ほかの知らせを上書きしない
     try{ if (!$('done').classList.contains('hidden')) tolDone(); }catch(e){} }   // 最後の問題は終わりの画面が先に出るので、出し直す
   function tolScale(id, v){ var h='<div class="tolsc" id="'+id+'">'; for (var i=0;i<=10;i++) h+='<button data-v="'+i+'" data-nobusy class="'+(v===i?'on':'')+'" aria-label="'+i+'点">'+i+'</button>'; return h+'</div>'; }
   // ホームのカード
@@ -2790,7 +2790,8 @@ body.ls-on{padding-bottom:45vh}
     $('tolP').onclick=function(e){ var b=e.target.closest('button[data-v]'); if (!b) return; var o2=tolGet(); tolDay(o2).p=Number(b.dataset.v); tolPut(o2); tolDone(); }; }
   // 問題画面の「🌊 逃げたい」：画面全体を覆う枠（裏の問題・時計・上のボタンは押せない）
   function tolClose(){ clearInterval(TOL_T); TOL_T=null; TOLO=null; var ov=$('tolSheet'); if (ov && !ov.classList.contains('hidden')){ ov.classList.add('hidden'); try{ if (ov.open && ov.close) ov.close(); }catch(e){} $('tolBox').innerHTML=''; }
-    try{ window.tmHoldSet('tol', false); }catch(e){} }   // 何度呼んでも安全（時計・ずらしの時計の止めは既存の tmHoldSet で）
+    try{ window.tmHoldSet('tol', false); }catch(e){}
+    try{ if ($('gmSheet') && !$('gmSheet').classList.contains('hidden') && window.TM && TM.phase && TM.phase!=='brk' && !TM.paused) $('tmPause').click(); }catch(e){} }   // ゲームの画面（眠気の確認など）が出ている間は再開しない。何度呼んでも安全（時計・ずらしの時計の止めは既存の tmHoldSet で）
   function tolOpen(){ var ov=$('tolSheet'), sh=$('tolBox'); if (!ov || !sh) return; if (!ov.classList.contains('hidden')){ tolClose(); return; }
     var why=tolWhyNot(); if (why){ toast('🌊 '+why, 3200); return; }
     TOLO={pos:S.pos, sid:tolSid(), loc:!!S.local, at:Date.now()};
@@ -2809,6 +2810,7 @@ body.ls-on{padding-bottom:45vh}
     if ((S.local && S.local.zr) || (window.LS && LS.on) || (typeof HF!=='undefined' && HF.on) || (window.TM && TM.phase==='brk')) return 'ずらし復習・聞き流し・ハンズフリー・休憩の間は使えません';
     if (Object.keys(TMH.n).some(function(k){ return k!=='tol'; })) return 'ほかの枠を閉じてから押してください';
     if (S.switching) return '学習を切り替えている途中です';
+    if (($('tmCfgSheet') && !$('tmCfgSheet').classList.contains('hidden')) || ($('gmSheet') && !$('gmSheet').classList.contains('hidden'))) return 'ほかの枠を閉じてから押してください';
     return ''; }
   function tolBtnUI(){ var b=$('tolBtn'); if (!b) return; var ok=!!$('tolSheet').showModal && !tolWhyNot(); b.classList.toggle('hidden', !ok); }   // 使えないときはボタンを隠す
   $('tolSheet').addEventListener('cancel', function(e){ e.preventDefault(); tolClose(); });   // Esc でも同じ閉じ方
@@ -4669,9 +4671,9 @@ body.ls-on{padding-bottom:45vh}
         return; }
       openOne(x.ref,'Geminiの答えを貼る問題'); } });
   // v2.21：1問だけ開いたときは、解き終わったら元の学習（中断せずに）へ自動で戻る
-  function openOne(ref,label,retSid){ var ret=retSid || (S.sess && !S.local && S.sess.sid!=='local' && !$('quiz').classList.contains('hidden') ? S.sess.sid : '');
-    api('getCardsByRefs',[ref]).then(function(cs){ if(!cs||!cs.length){ toast('問題が見つかりませんでした'); return; }
-      cs.forEach(function(c){ c.first=false; }); beginLocal(cs); S.sess.label=label; S.local.ret=ret||''; }).catch(function(e){ banner('開けませんでした：'+esc(errMsg(e))); }); }
+  function openOne(ref,label,retSid){ S.switching=1; var ret=retSid || (S.sess && !S.local && S.sess.sid!=='local' && !$('quiz').classList.contains('hidden') ? S.sess.sid : '');
+    api('getCardsByRefs',[ref]).then(function(cs){ if(!cs||!cs.length){ S.switching=0; toast('問題が見つかりませんでした'); return; }
+      cs.forEach(function(c){ c.first=false; }); beginLocal(cs); S.sess.label=label; S.local.ret=ret||''; }).catch(function(e){ S.switching=0; banner('開けませんでした：'+esc(errMsg(e))); }); }
   function backTo(sid, pos){ S.switching=1; var tries=0;
     (function ask(){ if (S.pending && tries++<20){ setTimeout(ask,500); return; }
       api('resumeSession',sid).then(function(r){ if(!r){ S.switching=0; toast('元の学習は終わっています'); goHome(); return; }
@@ -4700,11 +4702,11 @@ body.ls-on{padding-bottom:45vh}
     b.classList.remove('hidden');
     $('hoNo').onclick=function(){ hoMark(h.at); b.classList.add('hidden'); };
     $('hoOne').onclick=function(){ hoMark(h.at); b.classList.add('hidden'); if (!h.ref){ toast('問題の情報がありません'); return; } openOne(h.ref,'受け取った問題（'+(h.name||'')+'から）', real?h.sid:''); };
-    if ($('hoAll')) $('hoAll').onclick=function(){ hoMark(h.at); b.classList.add('hidden'); var tries=0;
+    if ($('hoAll')) $('hoAll').onclick=function(){ hoMark(h.at); b.classList.add('hidden'); var tries=0; S.switching=1;
       (function go(){ if (S.pending && tries++<20){ setTimeout(go,500); return; }
       api('resumeSession',h.sid).then(function(r){ if(!r){ toast('その学習は終わっています。この1問だけ開きます'); if (h.ref) openOne(h.ref,'受け取った問題'); return; }
         begin(r.session, r.from, r.cards); if (h.pos>=0 && h.pos<r.from){ S.pos=h.pos; render(); } toast((h.name||'別の端末')+'の続きから開きました'); })
-      .catch(function(e){ banner('開けませんでした：'+esc(errMsg(e))); }); })(); }; }
+      .catch(function(e){ S.switching=0; banner('開けませんでした：'+esc(errMsg(e))); }); })(); }; }
   $('hoBtn').onclick=function(){ var c=cur(), onQ=!$('quiz').classList.contains('hidden') && c && !c.missing;
     $('hoSend').classList.toggle('hidden',!onQ); $('hoSendNote').textContent=onQ?'「'+String(c.q||'').slice(0,30)+'…」':'問題を開いているときに送れます';
     $('hoMe').textContent='この端末：'+myDev().name; $('hoSheet').classList.remove('hidden'); };
