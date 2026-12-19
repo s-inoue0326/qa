@@ -111,7 +111,7 @@ table.res td,table.res th{border-bottom:1px solid var(--line);padding:6px 4px;te
 
 <script>
 'use strict';
-const MOSHI_VER='1.3';
+const MOSHI_VER='1.4';
 const TAB=Math.random().toString(36).slice(2,10);   // この画面の印（同じ回を2つの画面で書かないため）
 document.getElementById('ver').textContent='模試 v'+MOSHI_VER;
 const $=id=>document.getElementById(id);
@@ -124,7 +124,8 @@ const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
    packs＝模試ファイル（紙面画像あり・解くときだけ読む）、meta＝一覧・採点・復習用（画像なし）、att＝回ごとの記録。
    回ごとに更新番号 v を1本だけ持つ（答え・△・線・位置・時間が変わるたびに +1）。IndexedDB・控え（localStorage）・書き出しファイルすべてに v を入れ、新旧は v だけで決める。
    控えは操作のたびに同期で、IndexedDB へは線を書き終えたとき・10秒おき・中断・採点・裏に回したとき。
-   同じ回は1つの画面だけが書く（localStorage の印。別の画面で開いたら、前の画面は保存を止める）。 ---------- */
+   同じ回は1つの画面だけが書く（開いたときに localStorage へ印。別の画面で開くと、前の画面はすぐ「読むだけ」になり時計・入力・保存を止める）。
+   記録の読み込み（控えファイル）は既存の回を上書きせず、いつも「読み込んだ回」として足す。 ---------- */
 let DB;
 function dbOpen(){return new Promise((ok,ng)=>{const r=indexedDB.open('qa_moshi3',1);   // 公開前の試作（qa_moshi）は引き継がない
   r.onupgradeneeded=()=>{const d=r.result;for(const [n,k] of [['packs','id'],['meta','id'],['att','key']]) if(!d.objectStoreNames.contains(n)) d.createObjectStore(n,{keyPath:k});};
@@ -168,11 +169,11 @@ async function showHome(){
     const rv=reviewItems(m,mine,null);const left=rv.filter(r=>!r.done).length;
     const c=document.createElement('div');c.className='card';
     let h='<h2>'+esc(m.title)+'</h2><div class="muted">'+esc(m.org)+'・'+m.Q.length+'問・目安 '+Math.floor(m.limitMin/60)+'時間'+(m.limitMin%60?m.limitMin%60+'分':'')+'</div><div class="row" style="margin-top:10px">';
-    for(const a of curs) h+='<button class="pri" data-act="cont" data-k="'+esc(a.key)+'">▶ 続きから（'+a.no+'回目・'+Object.keys(a.ans).length+'/'+m.Q.length+'問・'+hms(a.el)+'）</button>';
+    for(const a of curs) h+='<button class="pri" data-act="cont" data-k="'+esc(a.key)+'">▶ 続きから（'+a.no+'回目'+(a.imported?'・読み込んだ回':'')+'・'+Object.keys(a.ans).length+'/'+m.Q.length+'問・'+hms(a.el)+'）</button>';
     if(!curs.length) h+='<button class="pri" data-act="new">▶ '+(mine.length?(nextNo(mine))+'回目を解く（白紙から）':'解く')+'</button>';
     h+='<button data-act="rv" '+(rv.length?'':'disabled')+'>🔁 ×△の復習（残り '+left+'／'+rv.length+'問）</button></div>';
     const done=mine.filter(a=>a.graded);
-    if(done.length){h+='<div style="margin-top:10px">';for(const a of done) h+='<button data-act="res" data-k="'+esc(a.key)+'" style="margin:4px 6px 0 0">'+a.no+'回目 '+a.score+'/'+m.Q.length+'点（'+new Date(a.gradedAt).toLocaleDateString('ja-JP')+'）</button>';h+='</div>';}
+    if(done.length){h+='<div style="margin-top:10px">';for(const a of done) h+='<button data-act="res" data-k="'+esc(a.key)+'" style="margin:4px 6px 0 0">'+a.no+'回目'+(a.imported?'（読み込み）':'')+' '+a.score+'/'+m.Q.length+'点（'+new Date(a.gradedAt).toLocaleDateString('ja-JP')+'）</button>';h+='</div>';}
     h+='<details style="margin-top:10px"><summary class="muted" style="padding:10px 0;cursor:pointer">この模試を消す</summary><button data-act="del" style="margin-top:6px;color:var(--ng)">模試と記録をこの端末から消す</button></details>';
     c.innerHTML=h;
     c.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const act=b.dataset.act;if(!act)return;
@@ -232,7 +233,7 @@ function checkAtt(a){   // 記録1件の形を確かめる。欠け・型違い�
   if(!obj(a.ink)) bad('書き込みの形が違います');
   for(const L of Object.values(a.ink)) if(!Array.isArray(L)||L.some(s=>!obj(s)||typeof s.c!=='string'||!Array.isArray(s.p)||!s.p.length||s.p.some(q=>!Array.isArray(q)||q.length<2||!num(q[0])||!num(q[1])))) bad('書き込みの形が違います');
   if(!Array.isArray(a.hist)||a.hist.some(h=>!obj(h)||!h.i)) bad('取り消しの履歴の形が違います');
-  if(!obj(a.rv)||Object.values(a.rv).some(st=>!obj(st)||!Number.isInteger(st.n)||!Number.isInteger(st.streak))) bad('復習の記録の形が違います');
+  if(!obj(a.rv)||Object.values(a.rv).some(st=>!obj(st)||!Number.isInteger(st.n)||!Number.isInteger(st.streak)||!Array.isArray(st.log))) bad('復習の記録の形が違います');
   if(!num(a.el)||a.el<0||typeof a.graded!=='boolean'||typeof a.paused!=='boolean'||!num(a.saved)||!num(a.created)) bad('時間・日時の形が違います');
   if(!obj(a.pos)||!Number.isInteger(a.pos.p)||a.pos.p<0||!num(a.pos.f)||a.pos.f<0||a.pos.f>1) bad('位置の形が違います');
   if(a.graded&&(!Number.isInteger(a.score)||!num(a.gradedAt))) bad('点数の形が違います');
@@ -240,14 +241,15 @@ function checkAtt(a){   // 記録1件の形を確かめる。欠け・型違い�
 $('bkIn').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
   try{const d=JSON.parse(await f.text());if(d.kind!=='qa-moshi-backup'||d.fmt!==3||!Array.isArray(d.att))throw new Error('この版の記録の控えではありません');
     const list=d.att.map(checkAtt);   // 1件でもおかしければ何も変えない
-    const keys=new Set();for(const a of list){if(keys.has(a.key))throw new Error('同じ回が2つ入っています（'+a.key+'）');keys.add(a.key);}
-    const have=new Map((await dbAll('att')).map(a=>[a.key,applyLs(a)]));
-    // 回のキーは端末ごとに別（模試ID#回#乱数）なので、別の端末で解いた回は並べて入る。同じ回は更新番号 v が大きい方だけ。採点済みを未採点で上書きしない。復習の記録は回数の多い方
-    const put=list.filter(a=>{const h=have.get(a.key);if(!h)return true;if(h.graded&&!a.graded)return false;if(a.graded&&!h.graded)return true;
-      const rvN=x=>Object.values(x.rv||{}).reduce((s,t)=>s+(t.n||0),0);return a.v>h.v||rvN(a)>rvN(h);});
-    await retry(()=>new Promise((ok,ng)=>{const t=DB.transaction('att','readwrite');const s=t.objectStore('att');for(const a of put)s.put(a);t.oncomplete=ok;t.onerror=()=>ng(t.error);t.onabort=()=>ng(t.error);}));
-    for(const a of put){try{localStorage.removeItem(LSK(a.key));}catch(x){}}
-    toast('読み込みました（新しい記録 '+put.length+'件）');showHome();}catch(err){toast('読み込めませんでした：'+(err.message||err),6000);}
+    const metas=new Map((await dbAll('meta')).map(m=>[m.id,m]));
+    for(const a of list){const m=metas.get(a.pack);if(!m)throw new Error('先に模試ファイル（'+a.pack+'）を取り込んでください');if(a.pos.p>=m.probPages.length)throw new Error('位置の形が違います（'+a.key+'）');}
+    const all=await dbAll('att');
+    // 既存の回は上書きしない。いつも「読み込んだ回」として新しいキーで足す（同じファイルを2回読んだときは足さない）
+    const seen=new Set(all.map(a=>a.src||(a.key+'@'+a.v)));
+    const add=[];for(const a of list){const src=a.src||(a.key+'@'+a.v);if(seen.has(src))continue;seen.add(src);
+      const c=JSON.parse(JSON.stringify(a));c.src=src;c.imported=Date.now();c.key=a.pack+'#'+a.no+'#'+rid();add.push(c);}
+    await retry(()=>new Promise((ok,ng)=>{const t=DB.transaction('att','readwrite');const s=t.objectStore('att');for(const a of add)s.add(a);t.oncomplete=ok;t.onerror=()=>ng(t.error);t.onabort=()=>ng(t.error);}));
+    toast(add.length?'読み込みました（'+add.length+'件を「読み込んだ回」として追加）':'新しい記録はありませんでした（同じものは読み込み済み）',5000);showHome();}catch(err){toast('読み込めませんでした：'+(err.message||err),6000);}
   e.target.value='';});
 
 /* ---------- 解く ---------- */
@@ -256,25 +258,27 @@ function newAtt(id,no){const n=Date.now();return {key:id+'#'+no+'#'+rid(),pack:i
 async function startNew(id,no){const a=newAtt(id,no);await dbAdd('att',a);await openAttempt(id,a);}
 const LSK=k=>'qa_moshi_bk_'+k, LOCK=k=>'qa_moshi_lock_'+k;
 function lsWrite(){   // 同期で書く軽い控え（線は入れない）。iPad が裏でページを破棄しても答え・△・時間・位置は残る。成否を返す
-  if(!ATT||ATT.graded||VIEW||stopped)return false;tmSync();
+  if(!ATT||ATT.graded||VIEW||stopped)return false;if(!lockMine()){stopSaving('別の画面でこの回を開いたので、この画面は読むだけにしました。一覧へ戻ってから開き直してください。');return false;}tmSync();
   try{localStorage.setItem(LSK(ATT.key),JSON.stringify({v:ATT.v,ans:ATT.ans,skip:ATT.skip,el:ATT.el,paused:ATT.paused,pos:ATT.pos}));return true;}catch(e){return false;}}
 function applyLs(a){   // 控えの方が新しい（v が大きい）未採点の回は、答え・△・時間・位置を控えから戻した写しを返す
   try{const b=JSON.parse(localStorage.getItem(LSK(a.key))||'null');if(b&&!a.graded&&Number.isInteger(b.v)&&b.v>(a.v||0))return Object.assign({},a,{v:b.v,ans:b.ans||a.ans,skip:b.skip||a.skip,el:Math.max(a.el||0,b.el||0),paused:!!b.paused,pos:b.pos||a.pos});}catch(e){}
   return a;}
 function lockTake(){try{localStorage.setItem(LOCK(ATT.key),JSON.stringify({tab:TAB,t:Date.now()}));}catch(e){}}
+window.addEventListener('storage',e=>{if(!ATT||stopped||e.key!==LOCK(ATT.key))return;   // 別の画面が同じ回を開いた→この画面は読むだけ
+  try{const l=JSON.parse(e.newValue||'null');if(l&&l.tab!==TAB)stopSaving('別の画面でこの回を開いたので、この画面は読むだけにしました（時計・答え・書き込み・保存を止めています）。一覧へ戻ってから開き直してください。');}catch(x){}});
 function lockMine(){try{const l=JSON.parse(localStorage.getItem(LOCK(ATT.key))||'null');return !l||l.tab===TAB;}catch(e){return true;}}
 function lockOther(key){try{const l=JSON.parse(localStorage.getItem(LOCK(key))||'null');return l&&l.tab!==TAB&&Date.now()-l.t<20000;}catch(e){return false;}}
 function lockFree(){try{if(ATT&&lockMine())localStorage.removeItem(LOCK(ATT.key));}catch(e){}}
-function stopSaving(msg){stopped=true;tmStop();$('saveErr').classList.remove('hide');$('saveErrMsg').textContent=msg;$('saveRetry').classList.add('hide');}
+function stopSaving(msg){stopped=true;tmStop();curStroke=null;$('saveErr').classList.remove('hide');$('saveErrMsg').textContent=msg;$('saveRetry').classList.add('hide');}
 let lsT=0;
 function bump(){if(!ATT)return;ATT.v++;dirty=true;}
 function touch(){bump();lsWrite();}
-let saving=null,lastLsOk=true;
+let saving=null,lastLsOk=true,savedEl=0;
 async function saveNow(){   // 成否を返す。失敗しても ATT は手放さない。解く画面が持つ項目だけを今の記録に入れる（採点・復習の記録は触らない）
   while(saving) await saving;
   if(!ATT||stopped)return !stopped;
   if(!lockMine()){stopSaving('別の画面でこの回を開いたので、この画面は保存を止めました。一覧へ戻ってから開き直してください。');return false;}
-  tmSync();const view=!!VIEW;const lsOk=lastLsOk=view?true:lsWrite();const A=ATT,b0=base;
+  tmSync();if(!VIEW&&ATT.el!==savedEl)bump();const view=!!VIEW;const lsOk=lastLsOk=view?true:lsWrite();const A=ATT,b0=base;
   const snap={v:A.v,ans:Object.assign({},A.ans),skip:Object.assign({},A.skip),ink:JSON.parse(JSON.stringify(A.ink)),hist:A.hist.slice(),el:A.el,paused:A.paused,pos:Object.assign({},A.pos)};
   if(snap.v===b0)return true;   // 変わっていない
   saving=patchAtt(A.key,cur=>{
@@ -282,7 +286,7 @@ async function saveNow(){   // 成否を返す。失敗しても ATT は手放�
       if(cur.graded&&!view) throw biz('この回は別の画面で採点済みです');
       cur.v=snap.v;cur.ink=snap.ink;cur.hist=snap.hist;cur.pos=snap.pos;
       if(!view){cur.ans=snap.ans;cur.skip=snap.skip;cur.el=snap.el;cur.paused=snap.paused;}
-    }).then(()=>{base=snap.v;if(A.v===snap.v)dirty=false;$('saveErr').classList.add('hide');return true;},
+    }).then(()=>{base=snap.v;savedEl=snap.el;if(A.v===snap.v)dirty=false;$('saveErr').classList.add('hide');return true;},
     e=>{if(e&&e.biz){stopSaving(e.message+'。この画面は保存を止めました。一覧へ戻ってから開き直してください。');return false;}
       $('saveErr').classList.remove('hide');$('saveRetry').classList.remove('hide');
       $('saveErrMsg').textContent='保存できませんでした（'+(e&&e.message||e)+'）。'+(view?'書き込みの線はまだ保存されていません。':lsOk?'答え・時間・位置はこの端末の控えに残っています（線はまだ保存されていません）。':'控えにも書けませんでした。先に「ファイルに退避」を押してください。');return false;});
@@ -301,8 +305,8 @@ async function openAttempt(id,a){
   if(!a)throw new Error('記録が見つかりません');
   const p=await dbGet('packs',id);if(!p)throw new Error('模試ファイルが見つかりません。取り込み直してください');
   const fromIdb=a.v||0;a=applyLs(a);
-  if(lockOther(a.key)&&!confirm('この回は別の画面（タブ）で開いているようです。ここで開くと、あちらの画面は保存を止めます。ここで開きますか？'))throw biz('開くのをやめました');
-  pio.disconnect();PACK=p;META=metaOf(p);ATT=a;restored=false;stopped=false;base=fromIdb;dirty=a.v!==fromIdb;lastW=0;lockTake();
+  if(lockOther(a.key)&&!confirm('この回は別の画面（タブ）で開いているようです。ここで開くと、あちらの画面は読むだけになります。ここで開きますか？'))throw biz('開くのをやめました');
+  pio.disconnect();PACK=p;META=metaOf(p);ATT=a;restored=false;stopped=false;base=fromIdb;savedEl=a.el;dirty=a.v!==fromIdb;lastW=0;lockTake();
   $('saveErr').classList.add('hide');$('saveRetry').classList.remove('hide');
   hideAll();$('solve').classList.remove('hide');
   const P=$('pages');P.innerHTML='';
@@ -314,7 +318,7 @@ async function openAttempt(id,a){
   }
   buildSheet();
   requestAnimationFrame(()=>{restorePos();restored=true;P.querySelectorAll('.pg').forEach(d=>pio.observe(d));});
-  tmStart();clearInterval(tickT);tickT=setInterval(()=>{if(!ATT||stopped)return;lockTake();if(tmRun){bump();}if(dirty)saveNow();},10000);   // 読んでいるだけでも10秒おきに時間を保存（印も更新）
+  tmStart();clearInterval(tickT);tickT=setInterval(()=>{if(!ATT||stopped)return;if(!lockMine()){stopSaving('別の画面でこの回を開いたので、この画面は読むだけにしました。一覧へ戻ってから開き直してください。');return;}lockTake();if(tmRun){bump();}if(dirty)saveNow();},10000);   // 読んでいるだけでも10秒おきに時間を保存。印は自分のものの時だけ更新（閉じずに終わった印は20秒で古くなる）
 }
 function leaveSolve(){clearInterval(tickT);tickT=null;lockFree();clearTimeout(rzT);rzBusy=false;pio.disconnect();PACK=null;const P=$('pages');P.querySelectorAll('canvas').forEach(c=>{c.width=0;c.height=0;});P.innerHTML='';curStroke=null;
   $('tmPause').classList.remove('hide');$('sDone').classList.remove('hide');$('sBack').textContent='← 中断';VIEW=null;}
@@ -331,6 +335,7 @@ function bindInk(cv,pg){
   cv.addEventListener('touchstart',e=>{const T=e.touches;for(let i=0;i<T.length;i++){if(T[i].touchType==='stylus'||document.body.classList.contains('finger')){e.preventDefault();return;}}},{passive:false});
   cv.addEventListener('touchmove',e=>{if(curStroke)e.preventDefault();},{passive:false});
   cv.addEventListener('pointerdown',e=>{
+    if(stopped||!ATT)return;
     const finger=document.body.classList.contains('finger');
     if(e.pointerType==='touch'&&!finger)return;
     if(e.pointerType==='mouse'&&e.button!==0)return;
@@ -368,8 +373,8 @@ function eraseAt(pg,pt){const L=ATT.ink[pg];if(!L)return;const R=0.012;let hit=f
   if(hit)redraw(pg);return hit;}
 
 document.querySelectorAll('#sbar .col').forEach(b=>b.onclick=()=>{tool.c=b.dataset.c;tool.eras=false;document.querySelectorAll('#sbar .col,#eras').forEach(x=>x.classList.remove('on'));b.classList.add('on');});
-$('eras').onclick=()=>{tool.eras=true;document.querySelectorAll('#sbar .col').forEach(x=>x.classList.remove('on'));$('eras').classList.add('on');};
-$('undo').onclick=()=>{const h=ATT.hist;while(h.length){const e=h.pop();const L=ATT.ink[e.pg]||[];const k=L.findIndex(s=>s.i===e.i);if(k>=0){L.splice(k,1);redraw(e.pg);bump();saveNow();return;}}toast('戻せる書き込みがありません');};
+$('eras').onclick=()=>{if(stopped)return;tool.eras=true;document.querySelectorAll('#sbar .col').forEach(x=>x.classList.remove('on'));$('eras').classList.add('on');};
+$('undo').onclick=()=>{if(stopped){toast('この画面は読むだけです');return;}const h=ATT.hist;while(h.length){const e=h.pop();const L=ATT.ink[e.pg]||[];const k=L.findIndex(s=>s.i===e.i);if(k>=0){L.splice(k,1);redraw(e.pg);bump();saveNow();return;}}toast('戻せる書き込みがありません');};
 $('finger').onclick=()=>{document.body.classList.toggle('finger');$('finger').classList.toggle('on',document.body.classList.contains('finger'));toast(document.body.classList.contains('finger')?'指でも書けます（スクロールは解答用紙側か、オフに戻して）':'指はスクロール、ペンで書きます');};
 
 /* 解答用紙 */
@@ -506,14 +511,14 @@ function rvCard(m,r,d){
     const good=pick===c;box.classList.remove('hide');
     box.innerHTML=(pick?'<div class="'+(good?'ok':'ng')+'" style="font-size:20px">'+(good?'○ 正解':'× ちがいます')+'（正答 '+c+'）</div>':'<div style="font-size:20px"><b>正答 '+c+'</b>（答えを選ばずに見たので、今回は「まだ」になります）</div>')+'<div class="sol"></div>'+
       '<div class="row" style="margin-top:8px">'+(good?'<button class="pri" data-m="ok">✓ できた</button><button data-m="ng">たまたま（まだ）</button>':'<span class="muted">連続はここで0に戻しました。また出します。</span>')+'</div>';
-    if(!good){const go=()=>record(false).then(a=>{r.a=a;r.st=a.rv[id];r.done=false;cntRefresh(m);const n=box.querySelector('.muted');if(n)n.textContent='連続はここで0に戻しました。また出します。';},
+    if(!good){const go=()=>record(false).then(a=>{r.a.rv=a.rv;r.st=a.rv[id];r.done=false;cntRefresh(m);const n=box.querySelector('.muted');if(n)n.textContent='連続はここで0に戻しました。また出します。';},
         e=>{const n=box.querySelector('.row');if(n){n.innerHTML='<span class="ng">記録できませんでした（'+esc(e.message||e)+'）</span> <button>もう一度記録</button>';n.querySelector('button').onclick=go;}});
       box.querySelector('.row').innerHTML='<span class="muted">記録しています…</span>';go();}   // ×・答えを見たときは、その場で記録（離れても連続が切れる）
     const S=box.querySelector('.sol');
     for(const sg of A.seg||[]){const y0=Math.abs(sg[2]-0.075)<1e-4?0.066:sg[2];const cv=cropCanvas(pack,sg[0],y0,sg[3],m.colX[sg[1]],null);cv.style.marginTop='6px';S.appendChild(cv);}
     box.querySelectorAll('[data-m]').forEach(b=>b.onclick=async()=>{box.querySelectorAll('[data-m]').forEach(x=>x.disabled=true);
       try{const ok=good&&b.dataset.m==='ok';const a=await record(ok);const st=a.rv[id];
-        r.a=a;r.st=st;r.done=st.streak>=2;
+        r.a.rv=a.rv;r.st=st;r.done=st.streak>=2;
         toast(ok?(r.done?'克服！':'できた（あと1回で克服）'):'また出します');
         if(r.done&&RVF!=='all'){d.querySelectorAll('canvas').forEach(x=>{rvIO.unobserve(x);x.width=0;x.height=0;});d.remove();}else{rvCard(m,r,d);}
         cntRefresh(m);
