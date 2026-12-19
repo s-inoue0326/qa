@@ -4994,10 +4994,12 @@ body.ls-on{padding-bottom:45vh}
   function gmSkLv(o){ return 1+Math.floor(((o&&o.sx)||0)/GM_SKLV); }
   function gmSkList(who, lv){ return Object.keys(GM_SK).filter(function(k){ return GM_SK[k].who===who && GM_SK[k].lv<=lv; }); }
   // 1回答ぶん進める。出すときは {id,who,lv,dmg,heal} を返す
-  function gmSkTick(g){ var sk=g.sk=g.sk||{gauge:0, turn:0, guard:0, hlast:''}, M=g.mons[gmCurId(g)];
-    g.hero.sx=(g.hero.sx||0)+1; if (M && !(M.rest>0)) M.sx=(M.sx||0)+1;
-    sk.gauge=(sk.gauge||0)+1; if (sk.gauge<GM_SKN) return null; sk.gauge=0;
-    var who=(sk.turn||0)%2?'mon':'hero'; if (who==='mon' && (!M || M.rest>0)) who='hero'; else sk.turn=(sk.turn||0)+1;
+  function gmSkKey(c){ try{ if (!S.sess) return ''; S.sess._gk=S.sess._gk||String(Math.random()).slice(2,10); return S.sess._gk+':'+S.pos+':'+(c.id||c.k||''); }catch(e){ return ''; } }
+  function gmSkTick(g, key, rest0){ var sk=g.sk=g.sk||{gauge:0, turn:0, guard:0, hlast:''}, M=g.mons[gmCurId(g)], off=rest0 || !M || M.rest>0;
+    sk.keys=Array.isArray(sk.keys)?sk.keys:[]; if (key){ if (sk.keys.indexOf(key)>=0) return null; sk.keys.push(key); if (sk.keys.length>40) sk.keys.splice(0, sk.keys.length-40); }   // 「戻る」で取り消して判定し直しても、同じ出題では進めない
+    g.hero.sx=(g.hero.sx||0)+1; if (!off) M.sx=(M.sx||0)+1;
+    sk.gauge=Math.max(0, Math.min(GM_SKN-1, sk.gauge|0))+1; if (sk.gauge<GM_SKN) return null; sk.gauge=0;
+    var who=(sk.turn||0)%2?'mon':'hero'; if (who==='mon' && off) who='hero'; else sk.turn=(sk.turn||0)+1;
     var o=who==='hero'?g.hero:M, lv=gmSkLv(o), L=gmSkList(who, lv), id=L[0];
     if (who==='hero' && L.indexOf('menshin')>=0 && sk.hlast==='sumidashi') id='menshin';
     if (who==='hero') sk.hlast=id;
@@ -5006,7 +5008,7 @@ body.ls-on{padding-bottom:45vh}
     else if (k==='def'){ sk.guard=2; }
     else if (k==='heal'){ var f=Math.min(0.5, 0.25+0.02*lv), hs=gmStat(g,'hero'), ms=gmStat(g,'mon'); r.heal=Math.round(hs.max*f);
       g.hero.hp=Math.min(hs.max, g.hero.hp+Math.round(hs.max*f)); if (M) M.hp=Math.min(ms.max, M.hp+Math.round(ms.max*f)); }
-    return r; }
+    sk.last=id; return r; }
   // 見せ方：答えたあと0.85秒（押せばすぐ消える）。タイマー周回中は動かさず技名だけ
   function gmSkShow(r){ var bar=$('gmBar'); if (!r || !bar || bar.classList.contains('hidden')) return; var S0=GM_SK[r.id], g=gmGet(), still=!!(window.TM && TM.act);
     var old=bar.querySelector('.gmsk'); if (old) old.remove(); var d=document.createElement('div'); d.className='gmsk'+(still?' still':''); d.setAttribute('data-nobusy','');
@@ -5085,8 +5087,7 @@ body.ls-on{padding-bottom:45vh}
     gmRpg(g); var rev=[], rest=gmResting(g), atkr=(judge==='○'||judge==='△')?(rest?'hero':((g.turn||0)%2?'mon':'hero')):null; if (atkr && !rest) g.turn=(g.turn||0)+1;
     // v3.36 休憩中の仲間：答えるたびにHPが1割ずつ戻り、10問で戦いに戻る（○×関係なし）
     if (rest){ var RM=g.mons[gmCurId(g)], RS=gmStat(g,'mon'); RM.rest--; RM.hp=Math.min(RS.max, RM.hp+Math.ceil(RS.max/GM_REST)); if (RM.rest<=0){ RM.rest=0; RM.hp=RS.max; rev.push('💪 '+gmPName(g)+' が休憩から戻ってきた！（HP全回復）'); } }
-    var skr=gmSkTick(g);
-    var boss=!!g.enemy.boss, A=atkr?gmStat(g, atkr):null, dmg=Math.round(x.p*(boss?1.5:1)*(A?A.atk/12:1))+(skr?skr.dmg:0), st0=gmStage(g.pts), b0=Math.floor(g.pts/GM_BLK); x.atkr=atkr;
+    var boss=!!g.enemy.boss, A=atkr?gmStat(g, atkr):null, dmg=Math.round(x.p*(boss?1.5:1)*(A?A.atk/12:1)), st0=gmStage(g.pts), b0=Math.floor(g.pts/GM_BLK); x.atkr=atkr;
     g.dmg[x.k]=(g.dmg[x.k]||0)+1; g.week[todayStr()]=1;
     if (judge==='○') delete g.revive[x.k];
     if (judge==='×' || judge==='×★' || judge==='△'){ g.revive[x.k]={t:Date.now(), q:String(c.q||'').slice(0,120), a:String(c.a||'').slice(0,200), j:judge}; }
@@ -5102,7 +5103,10 @@ body.ls-on{padding-bottom:45vh}
           else { o.rest=GM_REST; x.rest=true; rev.push('💤 '+gmPName(g)+' は休憩に入った（'+GM_REST+'問答えると戻る）。それまで主人公が一人で戦う'); } } }
       x.tgt=tgt; x.tmax=T.max; x.hpAfter=faint?0:o.hp; }
     g.pts=Math.round((g.pts+x.pt)*10)/10; g.todayPts=Math.round(((g.todayPts||0)+x.pt)*10)/10;
+    // 奥義は反撃のあとに1回答ぶん進める（同じ出題のやり直しでは進まない）。奥義のダメージは経験値に入れず、敵を倒しきらない（倒すのは通常の攻撃だけ）
+    var skr=gmSkTick(g, gmSkKey(c), rest);
     g.enemy.hp=Math.max(0, g.enemy.hp-dmg); g.exp+=dmg; g.today=(g.today||0)+dmg; if (atkr && dmg>0) gmGainExp(g, atkr, dmg, rev);
+    if (skr && skr.dmg){ skr.dmg=Math.min(skr.dmg, Math.max(0, g.enemy.hp-1)); g.enemy.hp-=skr.dmg; }
     var lv0=gmLv(g.exp-dmg).lv, lv1=gmLv(g.exp).lv, msg=null, beaten=null;
     if (g.enemy.hp<=0){ beaten=Object.assign({}, g.enemy); g.caught[beaten.mon]=(g.caught[beaten.mon]||0)+1;
       if (GM_CATCH && !g.mons[beaten.mon]) g.mons[beaten.mon]={lv:1, exp:0, hp:null};
@@ -5114,6 +5118,7 @@ body.ls-on{padding-bottom:45vh}
       if (beaten.boss){ g.bosses++; msg={boss:true, name:beaten.name}; g.rooms=0; g.kc++; gmNewEnemy(g, area); }
       else { g.kills++; g.todayKills=(g.todayKills||0)+1; g.kc++; g.rooms=(g.rooms||0)+1; msg={kill:true, name:beaten.name};
         gmNewEnemy(g, area); if (g.enemy.boss) msg.bossCome=true; } }
+    if (skr && beaten && beaten.boss) rev.push('⚡ 奥義「'+GM_SK[skr.id].n+'」を出した');
     var aev=rev.concat(gmAdvStep(g, area)); if (boss){ try{ aev=aev.concat(gmBp(g, area)); }catch(e){} }
     // v3.30 ごほうびコイン：答えた数で1枚（○×関係なし）。同じ問題を同じ日に2回目以降は0.3枚
     var cn=(g.dmg[x.k]||0)>1?0.3:1; g.coin=Math.round(((g.coin||0)+cn)*10)/10;
@@ -5125,7 +5130,7 @@ body.ls-on{padding-bottom:45vh}
     // v3.27 歩くのは敵を倒したときだけ（倒していなければ同じ敵と戦い続ける）
     var wb=$('gmBar'); if (GMW.pend){ clearTimeout(GMW.t0); GMW.pend=0; } if (wb && Date.now()-(GMW.at||0)<400 && (wb.classList.contains('walk')||wb.classList.contains('meet'))){ clearTimeout(GMW.t1); clearTimeout(GMW.t2); wb.classList.remove('walk','meet'); GMA.lock=0; }
     if (!beaten) GMW.eid=g.enemy.uid;
-    gmAnim(judge, dmg, x, beaten, msg); if (skr) setTimeout(function(){ gmSkShow(skr); }, 1050);
+    gmAnim(judge, dmg, x, beaten, msg); if (skr && !beaten && !(msg && (msg.faint||msg.bossCome)) && !(window.TM && TM.act) && !x.rest) gmSkShow(skr);   // 撃破・ボス登場・気絶・タイマー周回中は演出を出さず、ゲージの横に技名だけ
     if (beaten && !msg.bossCome){ clearTimeout(GMW.t0); GMW.pend=1; GMW.t0=setTimeout(function(){ GMW.pend=0; if (S.view==='ask' && gmWalkOn()) gmWalk(); else GMA.lock=0, gmUI(); }, Math.max(0,GMA.lock-Date.now())+60); }
     else if (beaten) GMW.eid=g.enemy.uid;
     if (st1>st0) setTimeout(function(){ gmEvolve(st1); }, 900);
@@ -5250,7 +5255,7 @@ body.ls-on{padding-bottom:45vh}
         '<div class="gmside">'+(e.boss?'<span class="gmbw"><span class="gmcrown">👑</span>':'')+'<img id="gmMonI" decoding="sync" class="gmmon'+(e.boss?' bossmon':'')+(e.big?' bigboss':'')+'" style="'+gmSz(e)+'" src="'+gmMonSrc(e.mon,e.boss?'wild_attack':'wild_idle')+'" alt="">'+(e.boss?'</span>':'')+'<div class="gmnm'+(e.boss?' bn':'')+'"><span class="gmtier t'+e.tier+'">'+((GM_TIER[e.tier]||{}).n||'')+'</span>'+esc(e.name)+'</div>'+
           '<div class="gmhp"><i id="gmHpI" style="width:'+pct+'%"></i></div><div class="gmsm">HP '+e.hp+' / '+e.max+'</div></div>'+
       '</div>'+
-      '<div class="gmst"><span class="gmskg" title="奥義ゲージ（8問ごと・○×関係なし）">⚡奥義 <i>'+'▰'.repeat((g.sk&&g.sk.gauge)||0)+'▱'.repeat(GM_SKN-((g.sk&&g.sk.gauge)||0))+'</i> '+((g.sk&&g.sk.gauge)||0)+'/'+GM_SKN+'</span>・💰'+(g.gold||0)+'G・🧩'+(g.mb||0)+'/'+GM_NEWMON+'・今日 '+(g.todayPts||0)+'pt・'+(g.todayKills||0)+'体・復活待ち '+rv+'体・今週 '+gmWeek(g)+'/5日'+(g.sleepy?'・眠気 '+g.sleepy.v:'')+'</div>';
+      '<div class="gmst"><span class="gmskg" title="奥義ゲージ（8問ごと・○×関係なし）">⚡奥義 <i>'+'▰'.repeat(Math.max(0,Math.min(GM_SKN,(g.sk&&g.sk.gauge)|0)))+'▱'.repeat(GM_SKN-Math.max(0,Math.min(GM_SKN,(g.sk&&g.sk.gauge)|0)))+'</i> '+Math.max(0,Math.min(GM_SKN,(g.sk&&g.sk.gauge)|0))+'/'+GM_SKN+(g.sk&&g.sk.last&&GM_SK[g.sk.last]?'（前回 '+GM_SK[g.sk.last].n+'）':'')+'</span>・💰'+(g.gold||0)+'G・🧩'+(g.mb||0)+'/'+GM_NEWMON+'・今日 '+(g.todayPts||0)+'pt・'+(g.todayKills||0)+'体・復活待ち '+rv+'体・今週 '+gmWeek(g)+'/5日'+(g.sleepy?'・眠気 '+g.sleepy.v:'')+'</div>';
     gmMorph(bar, T);   // v3.62：作り直さず、変わった所だけ書き換える（子馬・敵の絵や3Dを画面から外さない＝iPadで一瞬消えない）
     $('gmZz').onclick=function(){ gmSleepy(); }; $('gmFire').onclick=function(){ gmFire(); }; $('gmTown').onclick=function(){ gmTown(); }; $('gmMapB').onclick=function(){ gmMap(); }; $('gmRwB').onclick=function(){ gmRw(); }; $('gmBagB').onclick=function(){ gmBag(); }; $('gmQB').onclick=function(){ gmQuick($('gmQB')); }; (function(){ var pi=$('gmPetI'); if (pi){ pi.classList.add('gmpick'); pi.onclick=function(){ gmQuick(pi); }; } })(); $('gmInfo').onclick=gmHelp;
     try{ gm3Pet(); }catch(e){} try{ gm3Mon(); }catch(e){} try{ gm3Hero(); }catch(e){} }
@@ -5270,7 +5275,7 @@ body.ls-on{padding-bottom:45vh}
       var th=x.tgt==='hero', hb=$(th?'gmHhpI':'gmPhpI'), ht=$(th?'gmHhpT':'gmPhpT'), mx=x.tmax||100, tn=th?gmGet().hero.name:gmPName(g);
       if (th && hi){ pi=hi; gm3HPlay('hit'); }
       if (hb && x.pdmg){ hb.style.transition='none'; hb.style.width=Math.round(x.hpBefore/mx*100)+'%'; void hb.offsetWidth; hb.style.transition=''; ht.textContent='HP '+x.hpBefore+'/'+mx; }
-      setTimeout(function(){ pi.classList.add('hit'); if (!th) gm3Play('hit'); if (hb && x.pdmg){ hb.style.width=Math.round(x.hpAfter/mx*100)+'%'; ht.textContent='HP '+x.hpAfter+'/'+mx; fx.textContent=tn+'が −'+x.pdmg+' の反撃を受けた'; fx.className='gmfx show miss'; } }, 200);
+      setTimeout(function(){ if (x.guard){ fx.textContent='🛡 免震層・零で受け流した（0ダメージ・残り'+((gmGet().sk||{}).guard||0)+'回）'; fx.className='gmfx show'; return; } pi.classList.add('hit'); if (!th) gm3Play('hit'); if (hb && x.pdmg){ hb.style.width=Math.round(x.hpAfter/mx*100)+'%'; ht.textContent='HP '+x.hpAfter+'/'+mx; fx.textContent=tn+'が −'+x.pdmg+' の反撃を受けた'; fx.className='gmfx show miss'; } }, 200);
       setTimeout(function(){ mi.classList.remove('counter'); pi.classList.remove('hit');
         if (msg && msg.faint){ pi.classList.add('faint'); fx.textContent='力つきた…'; fx.className='gmfx show miss'; gmSnd('faint'); }
         else if (x.rest){ pi.classList.add('rest'); fx.textContent='💤 休憩に入った'; fx.className='gmfx show miss'; gmSnd('faint'); } }, 650);
@@ -5303,6 +5308,7 @@ body.ls-on{padding-bottom:45vh}
     '・<b>仲間のHP</b>：×で敵の反撃を受けて減ります（ふつう'+GM_PHIT[0]+'、ボス'+GM_PHIT[1]+'）。0になると休憩（回復アイテムがあれば自動で使って回復）。休憩中は主人公が一人で戦い、10問答えると戻ります（失うものはありません）。<br>'+
     '・<b>攻撃</b>：時間をあけて思い出すほど強い。初めて○＝25、1日以上あけて○＝50、7日以上あけて○＝80、△＝10、×＝0（敵の反撃）。<br>'+
     '・同じ問題を同じ日に2回目以降解くと、攻撃もポイントも3割（連打では育ちません）。<br>'+
+    '・<b>奥義</b>：'+GM_SKN+'問答えるごとに、主人公と仲間が交代で自動で出す（○×に関係なし。取り消して判定し直しても進まない）。技Lvは'+GM_SKLV+'問ごと。奥義のダメージで敵は倒れきらず、経験値にもならない。<br>'+
     '・×と△の問題は「復活待ち」。あとで○にすると倒せる（25）。×をつけても損はしないので、<b>採点は正直に</b>。<br>'+
     '・🎒 <b>主人公と仲間</b>：○△で答えるたびに主人公と仲間が交互に攻撃、×の反撃も交互に受ける（HPは2人分）。仲間はHP0で休憩（回復薬があれば自動で回復）、休憩中は主人公が一人で戦い、10問答えると仲間が戻る。主人公は0でもすぐ復活。敵を倒すとお金かブロック。お金'+GM_CHEST+'Gで宝箱（武器・防具・回復）、ブロック'+GM_NEWMON+'個で新しい仲間。仲間はLvで1〜2回進化。<br>'+
     '・🎁 <b>ごほうび</b>：1問答えるごとに1コイン。自分で決めたごほうびと交換して券にする（お金は動きません）。<br>'+
