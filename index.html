@@ -4078,12 +4078,13 @@ body.ls-on{padding-bottom:45vh}
   function lsSetGo(j, from){ var P=S.lsPlan; if (!P) return; var st=P.sets[j], key=P.subj+'|'+P.ch+'|'+(j+1)+'/'+P.sets.length, label='🔊 '+P.subj+' '+chLabel(P.subj,P.ch)+' セット'+(j+1)+'/'+P.sets.length;
     LS.intro=P.subj+'、'+chLabel(P.subj,P.ch).replace(/章\s*/,'章、')+'。セット'+(j+1)+'。';   // v3.00：最初に章の名前を読む
     lsBegin(st.map(function(x){ return {s:'B',id:x.id}; }), st.filter(function(x){ return x.pr===1; }).map(function(x){ return x.id; }), label, key, from); }
-  function lsBegin(refs, again, label, key, from){ banner('<div class="muted">読み込み中…</div>');
+  var LS_BUSY=false;
+  function lsBegin(refs, again, label, key, from){ if (LS_BUSY){ toast('いま音声を準備しています。少しお待ちください'); return; } LS_BUSY=true; banner('<div class="muted">🔊 音声を準備しています…（数秒〜20秒ほど。この画面のままお待ちください）</div>'); try{ window.scrollTo(0,0); }catch(e){}   // v4.10：押した場所から見えるよう上へ（本人「押しても反応しない」）
     var ch=[]; for (var i=0;i<refs.length;i+=40) ch.push(refs.slice(i,i+40));   // サーバーは1回40問まで
     Promise.all(ch.map(function(part){ return api('getCardsByRefs',part); })).then(function(a){ var cs=[]; a.forEach(function(x){ cs=cs.concat(x||[]); });   // v3.01：40問ずつを同時に読む（順番待ちしない）
  banner(''); cs=(cs||[]).filter(function(c){ return c && !c.missing; });
       var list=cs.slice(); cs.forEach(function(c){ if (again.indexOf(c.id)>=0) list.push(c); });   // ×△はセットの最後にもう一度
-      if (!list.length){ toast('読める問題がありませんでした'); return; }
+      if (!list.length){ LS_BUSY=false; banner(''); toast('読める問題がありませんでした'); return; }
       var p=lsProg()[key], pos=(from!==undefined)?from:(p&&p.pos>0&&p.pos<list.length?p.pos:0);
       S.local={ tally:{'○':0,'△':0,'×':0,'×★':0}, ls:true, lsKey:key }; S.sess={sid:'local',mode:'practice',label:label,n:list.length,res:S.local.tally};
       if (window.TM) TM.act=false;
@@ -4091,9 +4092,9 @@ body.ls-on{padding-bottom:45vh}
       $('practiceTag').textContent='🔊 音声（復習の記録・正答率に入らない）'; $('practiceTag').classList.remove('hidden');
       var P=S.lsPlan||{}, ids=list.slice(pos).map(function(c){ return c.id; }).concat(list.slice(0,pos).map(function(c){ return c.id; }));
       if (lsMp3On()) banner('<div class="muted">自然な声を準備中…（初回だけ数秒）</div>');
-      Promise.race([lsMp3Prep(ids, P.subj, P.ch, 20), new Promise(function(ok){ setTimeout(ok, 25000); })]).then(function(){ banner(''); show('quiz'); render(); lsStart(); });
+      Promise.race([lsMp3Prep(ids, P.subj, P.ch, 20), new Promise(function(ok){ setTimeout(ok, 25000); })]).catch(function(){}).then(function(){ LS_BUSY=false; banner(''); show('quiz'); render(); lsStart(); });
       if (pos>0) toast('続きから（'+(pos+1)+'問目）。最初からは ⏮ を続けて押すか、↩ で戻れます'); })
-      .catch(function(e){ banner('始められませんでした：'+esc(errMsg(e))); }); }
+      .catch(function(e){ LS_BUSY=false; banner('始められませんでした：'+esc(errMsg(e))); }); }
   function lsResumeUI(){ var pr=lsProg(), ks=Object.keys(pr).filter(function(k){ return pr[k].pos>0 && pr[k].pos<pr[k].n; }).sort(function(a,b){ return pr[b].at-pr[a].at; }).slice(0,3);
     $('lsResume').innerHTML=ks.map(function(k){ return '<button class="small" style="margin:0 6px 6px 0" data-lres="'+esc(k)+'">▶ 続き：'+esc(String(pr[k].label||k).replace(/^🔊 /,''))+'（'+pr[k].pos+'／'+pr[k].n+'）</button>'; }).join('');
     [].forEach.call($('lsResume').querySelectorAll('[data-lres]'),function(b){ b.onclick=function(){ var k=b.getAttribute('data-lres'), m=/^(.+)\|(.+)\|(\d+)\/(\d+)$/.exec(k); if(!m) return;
@@ -4882,7 +4883,7 @@ body.ls-on{padding-bottom:45vh}
     var k=S.pos%8, room=Math.floor(S.pos/8)+1; box.classList.remove('hidden');
     var cap=function(){ var P=window.PALACE; $('palCap').innerHTML=P?'<i style="background:'+P.COLS[k]+'"></i>部屋'+room+'・'+(k+1)+' '+esc(P.NAMES[k])+'（'+P.CNAME[k]+'の敷物）に Q'+(S.pos+1)+' を置く':'🏛 記憶の宮殿を読み込み中…'; };
     cap(); palLoad().then(function(){ cap(); PALACE.redraw(); PALACE.go(k,S.pos+1); }).catch(function(){ PAL.fail=true; box.classList.add('hidden'); toast('この端末では記憶の宮殿（3D）を表示できません'); }); }
-  var APP_VER='4.09';
+  var APP_VER='4.10';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
