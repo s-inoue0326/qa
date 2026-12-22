@@ -142,7 +142,7 @@ table.res td,table.res th{border-bottom:1px solid var(--line);padding:6px 4px;te
 <div id="toast" class="hide"></div>
 <div id="qmP" class="hide"><div class="box" id="qmBox">
   <div id="qmBar" title="ここを持って動かせます"><span class="grip">⠿</span><b id="qmH">質問メモ</b><button id="qmMin" title="たたむ／ひらく">▁</button></div>
-  <div id="qmBody"><div class="muted" style="font-size:13px">上の帯を持って動かせます。採点のあと結果の画面のボタンで送ると、解説がアプリの🛠に届きます。開いている間は時計を止めます（たたむと動きます）。</div>
+  <div id="qmBody"><div class="muted" style="font-size:13px">上の帯を持って動かせます。採点すると、結果と一緒に自動で Claude に届き、解説がアプリの🛠に届きます。開いている間は時計を止めます（たたむと動きます）。</div>
   <textarea id="qmT" placeholder="例：肢3の「〜」がなぜ不適当か分からない"></textarea>
   <div class="row" style="margin-top:8px;justify-content:flex-end"><button id="qmDel">消す</button><button id="qmOk" class="pri">保存して閉じる</button></div></div>
 </div></div>
@@ -445,7 +445,7 @@ $('finger').onclick=()=>{document.body.classList.toggle('finger');$('finger').cl
 
 /* 解答用紙 */
 function buildSheet(){
-  const S=$('sheet');let h='<div class="muted" style="margin:4px 0">番号を押すと紙面のその問題へ。迷った問題は △ も付けてください。「？」は質問メモ（採点のあと結果の画面から Claude に送ると、解説がアプリの🛠に届きます）。下の段は肢ごとの判断：押すたびに ○（正しい）→ ×（誤り）→ △（わからない）→ 空。</div>';let cur='';ATT.lim=ATT.lim||{};
+  const S=$('sheet');let h='<div class="muted" style="margin:4px 0">番号を押すと紙面のその問題へ。迷った問題は △ も付けてください。「？」は質問メモ（採点すると結果と一緒に自動で Claude に届き、解説がアプリの🛠に届きます）。下の段は肢ごとの判断：押すたびに ○（正しい）→ ×（誤り）→ △（わからない）→ 空。</div>';let cur='';ATT.lim=ATT.lim||{};
   META.Q.forEach(q=>{if(q.s!==cur){if(cur)h+='</div>';cur=q.s;h+='<h3>'+esc(q.s)+'</h3><div class="grid">';}const k=qid(q);
     h+='<div class="qb" data-k="'+esc(k)+'"><div class="ar"><button class="qn" data-go="'+esc(k)+'">'+q.n+'</button>';
     for(let i=1;i<=4;i++)h+='<button class="ch'+(ATT.ans[k]===i?' on':'')+'" data-a="'+i+'">'+i+'</button>';
@@ -630,7 +630,7 @@ $('qmMin').onclick=e=>{e.stopPropagation();qmMin(!QM.min);};
 {const rq=()=>{if(QM.k)qmPlace(parseFloat($('qmBox').style.left),parseFloat($('qmBox').style.top));};window.addEventListener('resize',rq);if(window.visualViewport)visualViewport.addEventListener('resize',rq);}
 $('qmOk').onclick=()=>qmClose(true);$('qmDel').onclick=()=>{if(!$('qmT').value.trim()||confirm('この質問メモを消しますか？'))qmClose(false);};
 function qmKeep(){const k=QM.k;if(!k||!ATT||ATT.key!==QM.a||ATT.graded||stopped)return;const t=$('qmT').value.trim();ATT.qm=ATT.qm||{};if(t)ATT.qm[k]=t;else delete ATT.qm[k];bump();lsWrite();}   // 書きかけのメモを閉じずに記録へ（裏に回す・戻る・採点の前）
-function qmStTxt(a){const t=a.qmAt||a.resAt;return t?'Claude に届きました（'+new Date(t).toLocaleString()+'）。解説はアプリの🛠に届きます。':'採点した結果と一緒に、自動で Claude に届きます（このページを開いたとき）。問題の写真つきで送り直したいときは下のボタンで。';}
+function qmStTxt(a){const t=a.qmAt||a.resAt;return t?'Claude に届きました（'+new Date(t).toLocaleString()+'）。解説はアプリの🛠に届きます。':a.imported?'読み込んだ回は自動では送りません。送るときは下のボタンで送ってください。':'採点した結果と一緒に、自動で Claude に届きます（このページを開いたとき）。問題の写真つきで送り直したいときは下のボタンで。';}
 function qmSection(m,a){const ks=Object.keys(a.qm||{});if(!ks.length)return '';
   let h='<div class="card"><h2>？ 質問メモ（'+ks.length+'件）</h2><div class="muted" id="qmSt" data-k="'+esc(a.key)+'">'+qmStTxt(a)+'</div><table class="res">';
   for(const q of m.Q){const k=qid(q);if(a.qm[k])h+='<tr><td style="white-space:nowrap">'+esc(q.s)+' '+q.n+'</td><td style="text-align:left">'+esc(a.qm[k])+'</td></tr>';}
