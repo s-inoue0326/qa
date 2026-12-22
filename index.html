@@ -1210,12 +1210,12 @@ body.ls-on{padding-bottom:45vh}
   function errMsg(e){ var m=(e&&e.message)?e.message:String(e);
     if (m.indexOf('ROW_MOVED')>=0) return 'シートの行が動いたため保存できませんでした。ホームの「くわしく選んで始める」の中の「シートから読み直す」を押してください。';
     if (/HTTP 401|HTTP 403|Authorization|権限/.test(m)){ S.auth401=true;   // Googleのログインが切れた（長く開いたまま・日付が変わった・複数アカウント）
-      return 'Googleへのログインが切れたため、シートとやり取りできませんでした（'+(m.match(/HTTP \d+/)||['認証'])[0]+'）。下の「読み込み直す」を押してください。答えた分は端末に残してあり、'+(S.sfNg?'ただし端末の保存場所がいっぱいで控えを残せていません。この画面を閉じず、「読み込み直す」も押さずに🛠で知らせてください。':'読み込み直したあと再送できます。'); }
+      return 'Googleへのログインが切れたため、シートとやり取りできませんでした（'+(m.match(/HTTP \d+/)||['認証'])[0]+'）。'+(S.sfNg?'端末の保存場所がいっぱいで、答えた分の控えを残せていません。この画面を閉じず、読み込み直しもせずに、🛠で知らせてください。':'下の「読み込み直す」を押してください。答えた分は端末に残してあり、読み込み直したあと再送できます。'); }
     return m; }
   function appUrl(){ return (S.home && S.home.url) || ''; }
   function reloadApp(){ if (!IN_GAS){ location.reload(); return; } var u=appUrl(); try{ if (u){ window.open(u,'_top'); return; } }catch(e){} location.reload(); }
   function banner(html){ var b=$('banner'); b.classList.remove('info'); if(!html){ b.classList.add('hidden'); b.innerHTML=''; return; }
-    if (S.auth401) html+='<div class="qmenu"><button class="small" id="authReload" data-nobusy>読み込み直す</button></div>';
+    if (S.auth401 && !S.sfNg) html+='<div class="qmenu"><button class="small" id="authReload" data-nobusy>読み込み直す</button></div>';
     b.innerHTML=html; b.classList.remove('hidden'); if ($('authReload')) $('authReload').onclick=reloadApp; }
   function judgeOf(result, conf, first){
     if (result==='ok') return (first && (conf==='迷'||conf==='勘')) ? '△' : '○';
@@ -1434,7 +1434,7 @@ body.ls-on{padding-bottom:45vh}
       :'<div class="sub">期間が終わりました：'+done+' / '+all+'章を1周（残り '+chLeft+'章・'+qLeft+'問）</div>';
     el.innerHTML='<div class="h">🎯 冬休みの目標：6科目を1周（12/17〜1/5）</div>'+head+'<div class="pb"><i style="width:'+pc+'%"></i></div><div class="muted" style="font-size:13px">'+done+' / '+all+'章 クリア（12/17の時点で初回が残っていた章）</div>'+rows.join('');
     [].forEach.call(el.querySelectorAll('button[data-psj]'), function(b){ b.onclick=function(){ homeStart('first', b.getAttribute('data-psj'), b.getAttribute('data-pch')); }; }); }
-  function homeGm(on){ try{ localStorage.setItem('qa_gmOn', on?'1':'0'); }catch(e){} try{ gmStop(GMSAVE.stop); }catch(e){} var b=$('gmOn'); if (b) b.checked=on; toast(on?'⚔ ゲームをオンにしました':'ゲームを切りました（記録はいつもどおり）'); try{ if (S.pet) renderPet(S.pet); }catch(e){} homeWorld(); }
+  function homeGm(on){ if (!gmOnSet(on)){ var b0=$('gmOn'); if (b0) b0.checked=gmOn(); toast('保存場所がいっぱいで、切り替えられませんでした'); return; } try{ gmStop(GMSAVE.stop); }catch(e){} var b=$('gmOn'); if (b) b.checked=on; toast(on?'⚔ ゲームをオンにしました':'ゲームを切りました（記録はいつもどおり）'); try{ if (S.pet) renderPet(S.pet); }catch(e){} homeWorld(); }
   //   今週の勉強日数：サーバーの日別の記録（進み具合と同じ getProgress）を、ホームを開いたときに裏で読む（20分ごと）。届くまでは「更新中」。
   var HW_MEM=null, HW_LAST=0, HW_FAIL=0;
   function homeWeekDays(){ var m=monStr(), c=HW_MEM; if (!c){ try{ c=JSON.parse(localStorage.getItem('qa_wkDots')||'null'); }catch(e){} } return (c && c.wk===m)?c:null; }
@@ -2084,7 +2084,7 @@ body.ls-on{padding-bottom:45vh}
       if (!(r && r.conflict)) zrMemoSync(job.card, job.type==='grade'?job.payload.memo:job.memo);
       if (cur()===job.card) saveDraft();   // 保存できた文は下書きから外す（欄がその文のときだけ外れる）
       status(); return r; })
-    .catch(function(e){ unfly(); S.pending--; S.failed.push({job:job,msg:errMsg(e)}); keepFailed(); status(); showFailed(); }); }
+    .catch(function(e){ unfly(); S.pending--; var f={job:job,msg:''}; S.failed.push(f); keepFailed(); f.msg=errMsg(e); status(); showFailed(); }); }   // 控えを先に残してから案内を作る（残せたかで文が変わる）
   // 保存できなかった回答は端末にも残す（読み込み直したあと再送できるように）。同じ回答の二重記録はサーバーが防ぐ
   // v3.41：前回までの控えは消さずに合わせて残す（以前は今回の失敗分で上書きしていた）。送れた分だけ消す（sfDone）
   function sfKey(x){ if (x.uid) return 'u|'+(x.type||'')+'|'+x.uid; var id=x.ref&&(x.ref.id||x.ref.row)||''; return x.type==='grade'?('g|'+(x.sid||'')+'|'+x.idx+'|'+id):('m|'+id); }
@@ -5001,6 +5001,8 @@ body.ls-on{padding-bottom:45vh}
   function gmEnDef(id){ for (var i=0;i<GM_EN.length;i++) if (GM_EN[i].id===id) return GM_EN[i]; return GM_EN[0]; }
   var GM_PET={phoenix:['フェニックス','ヒナ','ほのおの鳥','炎の王'], unicorn:['ユニコーン','子馬','つばさの馬','光の聖獣']};
   function gmBase(){ return IN_GAS?'https://s-inoue0326.github.io/qa/game/':'game/'; }
+  function gmOnSet(on){ var v=on?'1':'0'; function w(){ try{ localStorage.setItem('qa_gmOn', v); return localStorage.getItem('qa_gmOn')===v; }catch(e){ return false; } }
+    return w() || !!(window.freeCaches && window.freeCaches(w)); }
   function gmOn(){ try{ return localStorage.getItem('qa_gmOn')!=='0'; }catch(e){ return true; } }
   function gmSndOn(){ try{ return localStorage.getItem('qa_gmSnd')!=='0'; }catch(e){ return true; } }
   function gmGet(){ var g=null; try{ g=JSON.parse(localStorage.getItem(GM_KEY)||'null'); }catch(e){} g=g||{};
@@ -5652,7 +5654,7 @@ body.ls-on{padding-bottom:45vh}
   if ($('gmMapH')) $('gmMapH').onclick=function(){ gmMap(); };
   if ($('gmRwH')) $('gmRwH').onclick=function(){ gmRw(); };
   window.gmTown=gmTown; if ($('gmTownH')) $('gmTownH').onclick=function(){ var g=gmGet(); if (!g.pet) gmPick(gmTown); else gmTown(); };
-  (function(){ var b=$('gmOn'); if (!b) return; b.checked=gmOn(); b.onchange=function(){ try{ localStorage.setItem('qa_gmOn', this.checked?'1':'0'); }catch(e){} try{ gmStop(GMSAVE.stop); }catch(e){} toast(this.checked?'⚔ バトルをオンにしました':'バトルを切りました（記録はいつもどおり）'); try{ if (S.pet) renderPet(S.pet); }catch(e){} try{ homeWorld(); }catch(e){} }; })();
+  (function(){ var b=$('gmOn'); if (!b) return; b.checked=gmOn(); b.onchange=function(){ if (!gmOnSet(this.checked)){ this.checked=gmOn(); toast('保存場所がいっぱいで、切り替えられませんでした'); return; } try{ gmStop(GMSAVE.stop); }catch(e){} toast(this.checked?'⚔ バトルをオンにしました':'バトルを切りました（記録はいつもどおり）'); try{ if (S.pet) renderPet(S.pet); }catch(e){} try{ homeWorld(); }catch(e){} }; })();
   startApp();
   // ---------- v3.58 💡あとで（本人の要望 2026-12-17）：勉強中に浮かんだアプリの直し・思いつきを、ひとことだけ置いて勉強に戻る ----------
   //  サーバー：Apps Script の「あとで.gs」（シート「あとで依頼」）。送る前に端末にも控え（qa_ideaQ）、届かなければ次に開いたとき送り直す。
