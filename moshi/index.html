@@ -40,12 +40,13 @@ body.ipad .w>.row:first-child,body.ipad .w>h1:first-child{padding-left:88px}
 #rqF{position:fixed;right:10px;bottom:10px;z-index:30;min-width:48px;min-height:48px;border-radius:50%;font-size:22px;padding:0;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 /* 質問メモ：問題に重ならないよう、持って動かせる小さな枠（本人🛠#45）。後ろの紙面もそのまま触れる */
 #qmP{position:fixed;inset:0;z-index:50;pointer-events:none}
-#qmBox{position:fixed;pointer-events:auto;background:#fff;border-radius:12px;width:min(420px,92vw);box-shadow:0 4px 22px rgba(0,0,0,.35);border:2px solid #6b4bb0;overflow:hidden}
+#qmBox{position:fixed;pointer-events:auto;background:#fff;border-radius:12px;width:min(420px,92vw);box-shadow:0 4px 22px rgba(0,0,0,.35);border:2px solid #6b4bb0;overflow:hidden;max-height:calc(100dvh - 8px);display:flex;flex-direction:column}
 #qmBar{display:flex;align-items:center;gap:6px;background:#6b4bb0;color:#fff;padding:0 4px 0 10px;min-height:44px;cursor:move;touch-action:none;-webkit-user-select:none;user-select:none}
 #qmBar b{flex:1;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #qmBar .grip{font-size:20px;opacity:.8}
 #qmBar button{min-width:44px;min-height:40px;padding:0;background:transparent;color:#fff;border:none;font-size:18px;font-weight:800}
-#qmBody{padding:8px 10px 10px}
+#qmBody{padding:8px 10px 10px;overflow-y:auto;min-height:0}
+@media (max-height:480px){#qmT{min-height:56px}#qmBody .muted{display:none}}
 #qmBox.min #qmBody{display:none}
 #qmT{width:100%;box-sizing:border-box;min-height:96px;font-size:17px;padding:8px;border:1px solid var(--line);border-radius:8px;margin-top:6px}
 #rqP{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.4);display:flex;align-items:flex-start;justify-content:center;padding:40px 10px;overflow-y:auto;-webkit-overflow-scrolling:touch}
@@ -486,7 +487,7 @@ $('sDone').onclick=async()=>{if(busy||VIEW)return;
   const n=META.Q.length-Object.keys(ATT.ans).length;
   if(!confirm(n?'まだ '+n+'問 答えを選んでいません（未回答は×になります）。採点しますか？':'採点しますか？'))return;
   busy=true;$('busyOv').classList.remove('hide');   // 採点が終わるまで画面全体を触れなくする
-  try{qmKeep();tmStop();if(curStroke)finishStroke();
+  try{if(QM.k)qmClose(true);tmStop();if(curStroke)finishStroke();
     if(!(await saveAll())){toast('保存できなかったので採点していません',6000);if(!stopped)tmStart();return;}
     const ans=Object.assign({},ATT.ans),skip=Object.assign({},ATT.skip),lim=JSON.parse(JSON.stringify(ATT.lim||{})),qm=Object.assign({},ATT.qm||{}),el=ATT.el,b0=base;
     let sc=0;for(const q of META.Q){const c=corr(META,q);if(c&&ans[qid(q)]===c)sc++;}
@@ -614,17 +615,17 @@ function qmClose(save){const k=QM.k;if(!k)return;if(save!==null&&ATT&&ATT.key===
     const b=$('sheet').querySelector('.qb[data-k="'+CSS.escape(k)+'"] .qmb');if(b)b.classList.toggle('on',!!t);touch();}
   QM.k=null;QM.min=false;$('qmP').classList.add('hide');tmResume();}
 const QMPOS='qa_moshi_qmpos';
-function qmPlace(x,y){const B=$('qmBox'),W=innerWidth,H=innerHeight,w=B.offsetWidth,h=B.offsetHeight;   // 置く場所：覚えた位置（なければ右上）。画面の外には出さない
-  if(x===undefined){let p=null;try{p=JSON.parse(localStorage.getItem(QMPOS)||'null');}catch(e){}if(p&&typeof p.x==='number'){x=p.x*W;y=p.y*H;}else{x=W-w-10;y=($('sbar').offsetHeight||60)+10;}}
-  x=Math.max(4,Math.min(W-w-4,x));y=Math.max(4,Math.min(H-Math.min(h,60)-4,y));B.style.left=x+'px';B.style.top=y+'px';return [x,y];}
-function qmMin(on){QM.min=!!on;$('qmBox').classList.toggle('min',QM.min);$('qmMin').textContent=QM.min?'▢':'▁';tmResume();if(!QM.min)qmPlace(parseFloat($('qmBox').style.left)||undefined,parseFloat($('qmBox').style.top)||undefined);}
+function qmPlace(x,y){const B=$('qmBox'),vv=window.visualViewport,W=innerWidth,H=vv?vv.height:innerHeight,w=B.offsetWidth,h=B.offsetHeight;   // 置く場所：覚えた位置（なければ右上）。画面の外には出さない
+  if(x===undefined){let p=null;try{p=JSON.parse(localStorage.getItem(QMPOS)||'null');}catch(e){}if(p&&typeof p.x==='number'&&typeof p.y==='number'){x=p.x*W;y=p.y*H;}else{x=W-w-10;y=($('sbar').offsetHeight||60)+10;}}
+  x=Math.max(4,Math.min(W-w-4,x));const lim=(!QM.min&&h+8<=H)?h:Math.min(h,60);y=Math.max(4,Math.min(H-lim-4,y));B.style.left=x+'px';B.style.top=y+'px';return [x,y];}
+function qmMin(on){if(on)qmKeep();QM.min=!!on;$('qmBox').classList.toggle('min',QM.min);$('qmMin').textContent=QM.min?'▢':'▁';tmResume();if(!QM.min)qmPlace(parseFloat($('qmBox').style.left)||undefined,parseFloat($('qmBox').style.top)||undefined);}
 $('qmMin').onclick=e=>{e.stopPropagation();qmMin(!QM.min);};
 {let d=null;const bar=$('qmBar');
   bar.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;const B=$('qmBox');d={id:e.pointerId,dx:e.clientX-B.offsetLeft,dy:e.clientY-B.offsetTop};try{bar.setPointerCapture(e.pointerId);}catch(x){}e.preventDefault();});
   bar.addEventListener('pointermove',e=>{if(!d||e.pointerId!==d.id)return;qmPlace(e.clientX-d.dx,e.clientY-d.dy);e.preventDefault();});
   const up=e=>{if(!d||e.pointerId!==d.id)return;d=null;const B=$('qmBox');try{localStorage.setItem(QMPOS,JSON.stringify({x:B.offsetLeft/innerWidth,y:B.offsetTop/innerHeight}));}catch(x){}};
   bar.addEventListener('pointerup',up);bar.addEventListener('pointercancel',up);}
-window.addEventListener('resize',()=>{if(QM.k)qmPlace(parseFloat($('qmBox').style.left),parseFloat($('qmBox').style.top));});
+{const rq=()=>{if(QM.k)qmPlace(parseFloat($('qmBox').style.left),parseFloat($('qmBox').style.top));};window.addEventListener('resize',rq);if(window.visualViewport)visualViewport.addEventListener('resize',rq);}
 $('qmOk').onclick=()=>qmClose(true);$('qmDel').onclick=()=>{if(!$('qmT').value.trim()||confirm('この質問メモを消しますか？'))qmClose(false);};
 function qmKeep(){const k=QM.k;if(!k||!ATT||ATT.key!==QM.a||ATT.graded||stopped)return;const t=$('qmT').value.trim();ATT.qm=ATT.qm||{};if(t)ATT.qm[k]=t;else delete ATT.qm[k];bump();lsWrite();}   // 書きかけのメモを閉じずに記録へ（裏に回す・戻る・採点の前）
 function qmStTxt(a){return a.qmAt?'Claude に送りました（'+new Date(a.qmAt).toLocaleString()+'）。解説はアプリの🛠に届きます。':'まだ送っていません。下のボタンで、問題の写真と一緒に Claude に送れます。';}
