@@ -2165,7 +2165,7 @@ body.ls-on{padding-bottom:45vh}
     }
     if (memo!==null){ c.memo=memo; c._memo0=memo; }   // v3.41：判定で送ったメモを、返事を待たずに問題データへ（直後のずらし復習の写しにも入る）
     S.gmSnap={c:c, tm:!!(window.TM && TM.act)};   // 奥義：回答した瞬間の状態を控える（render でずらし・休憩に移っても、これを見る）
-    clearDraft(); S.pos++; render(); afterJudge(c, judge); if (T.unsent>200) talkFlush();
+    clearDraft(); S.pos++; var rErr=null; try{ render(); }catch(e){ rErr=e; } afterJudge(c, judge); if (rErr) throw rErr; if (T.unsent>200) talkFlush();   // 次の問題の表示で失敗しても、ゲームの処理は飛ばさない（Astra3 #48）
     busyGuard();
   }
   // v3.18：判定のあと「busy」のまま何も表示されない状態が続いたら（読み込みが返ってこない等）、画面を描き直して動けるようにする
@@ -2753,7 +2753,7 @@ body.ls-on{padding-bottom:45vh}
     try{ localStorage.setItem(TOL_KEY, JSON.stringify(o)); return true; }catch(e){ if (!TOL_WARN){ TOL_WARN=true; toast('🌊 の記録を保存できませんでした（端末の空き容量）。学習はそのまま続けられます', 4000); } return false; } }
   function tolDay(o, k){ k=k||todayStr(); var d=o.d[k]; if (!d || typeof d!=='object') d=o.d[k]={u:0,b:0,c:0,l:{}}; d.l=d.l||{}; return d; }
   function tolMsgOn(){ try{ return localStorage.getItem('qa_tolMsg')!=='0'; }catch(e){ return true; } }
-  function tolCoin(n){ if (!gmOn()) return 0; try{ var g=gmGet(); g.coin=Math.round(((g.coin||0)+n)*10)/10; localStorage.setItem(GM_KEY, JSON.stringify(g)); return n; }catch(e){ return 0; } }   // 保存できたときだけ「+」を出す
+  function tolCoin(n){ if (!gmOn()) return 0; try{ var g=gmGet(); g.coin=Math.round(((g.coin||0)+n)*10)/10; gmPut(g); return n; }catch(e){ return 0; } }   // 保存できたときだけ「+」を出す
   function tolSid(){ return String((S.sess&&S.sess.sid)||''); }
   function tolSeen(){ try{ tolBtnUI(); }catch(e){} if (TOLO && (TOLO.pos!==S.pos || TOLO.sid!==tolSid() || TOLO.loc!==!!S.local)) tolClose(); }   // 枠を開いている間に問題が動いたら閉じる
   // 判定のたび（afterJudge から）。数えるのは「挑戦」（前回×△・ずらしで×の問題、同じ問題は1日1回）と「逃げたい波を越えた」だけ（○の数・回答数は数えない＝やり直し・再送で狂わない）
@@ -4996,7 +4996,7 @@ body.ls-on{padding-bottom:45vh}
   function gmBase(){ return IN_GAS?'https://s-inoue0326.github.io/qa/game/':'game/'; }
   function gmOn(){ try{ return localStorage.getItem('qa_gmOn')!=='0'; }catch(e){ return true; } }
   function gmSndOn(){ try{ return localStorage.getItem('qa_gmSnd')!=='0'; }catch(e){ return true; } }
-  function gmGet(){ var g=null; try{ g=JSON.parse(localStorage.getItem(GM_KEY)||'null'); }catch(e){} g=g||{};
+  function gmGet(){ var g=null; try{ g=JSON.parse(((typeof GMSAVE==='object' && GMSAVE && GMSAVE.mem!=null)?GMSAVE.mem:localStorage.getItem(GM_KEY))||'null'); }catch(e){} g=g||{};   // 保存できなかったときは、メモリの控え（いちばん新しい状態）を読む
     g.exp=g.exp||0; g.kills=g.kills||0; g.bosses=g.bosses||0; g.revive=g.revive||{}; g.week=g.week||{}; g.dmg=g.dmg||{}; g.kc=g.kc||0; g.pts=g.pts||0; g.caught=g.caught||{};
     if (g.day!==todayStr()){ g.day=todayStr(); g.dmg={}; g.today=0; g.todayKills=0; g.todayPts=0; }
     if (!g.v327){ g.v327=1; var mp={grass:'g1',water:'w1',ghost:'h1',metal:'m1',ice:'i1'}; Object.keys(mp).forEach(function(k){ if (g.caught[k]){ g.caught[mp[k]]=(g.caught[mp[k]]||0)+g.caught[k]; delete g.caught[k]; } }); g.rooms=0; g.enemy=null; }
@@ -5005,17 +5005,21 @@ body.ls-on{padding-bottom:45vh}
   //   ゲームの記録の保存に失敗しても、これまでは黙って捨てていた（この端末の保存場所がいっぱいだと、戦いが毎回元に戻る）。
   //   失敗したら ①作り直せる控え（ホームの控え・あとで依頼の一覧）を消して ②ゲームの記録を小さくして（復活待ちの問題文を外す）保存し直し、
   //   それでもだめなら一度だけ知らせ、🛠の情報に残す。
-  var GMSAVE={ng:'', told:0};
+  var GMSAVE={ng:'', told:0, mem:null, rec:''};
   function gmErr(where, e){ var m=String(e&&e.message||e||'').slice(0,120); GMSAVE.last=where+'：'+m; try{ var L=JSON.parse(localStorage.getItem('qa_errLog')||'[]'); L.unshift({t:new Date().toLocaleString(), w:where, m:m, s:String(e&&e.stack||'').slice(0,400), v:APP_VER}); localStorage.setItem('qa_errLog', JSON.stringify(L.slice(0,20))); }catch(x){} }
+  // 保存の成否はここだけで決める。戻り値 true＝端末に保存できた。false＝メモリにだけ持っている（アプリを閉じると消える）
   function gmPut(g){ var j=JSON.stringify(g);
-    try{ localStorage.setItem(GM_KEY, j); GMSAVE.ng=''; return true; }catch(e){ GMSAVE.ng=String(e&&e.name||e).slice(0,60); }
-    ['qa_home','qa_ideaL','qa_lsAll'].forEach(function(k){ try{ localStorage.removeItem(k); }catch(x){} });   // 作り直せる控え（ネットから読み直す）
-    try{ localStorage.setItem(GM_KEY, j); GMSAVE.ng=''; return true; }catch(e){}
-    try{ var r=g.revive||{}, ks=Object.keys(r).sort(function(a,b){ return (r[b].t||0)-(r[a].t||0); }); g.revive={}; ks.slice(0,30).forEach(function(k){ g.revive[k]={t:r[k].t, j:r[k].j}; }); if (g.sk) g.sk.day={d:(g.sk.day||{}).d||'', ids:(g.sk.day||{}).ids||{}};
-      localStorage.setItem(GM_KEY, JSON.stringify(g)); GMSAVE.ng=''; return true; }catch(e){ GMSAVE.ng=String(e&&e.name||e).slice(0,60); }
-    if (!GMSAVE.told){ GMSAVE.told=1; gmErr('ゲームの保存', GMSAVE.ng); try{ toast('⚠ この端末の保存場所がいっぱいで、ゲームの記録（敵のHP・pt）を保存できません。勉強の記録はシートに入っているので大丈夫です。🛠で知らせてください', 9000); }catch(x){} }
+    function tryJ(x){ try{ localStorage.setItem(GM_KEY, x); return true; }catch(e){ GMSAVE.ng=String(e&&e.name||e).slice(0,60); return false; } }
+    function ok(how){ GMSAVE.mem=null; if (how){ GMSAVE.rec=how+'（'+new Date().toLocaleString()+'）'; try{ localStorage.setItem('qa_gmSaveFix', GMSAVE.rec); }catch(x){} gmErr('ゲームの保存', '保存場所がいっぱい→'+how+'で回復'); } GMSAVE.ng=''; return true; }
+    if (tryJ(j)) return ok('');
+    var drop=['qa_lsAll','qa_ideaL','qa_home'];   // 作り直せる控え（ネットから読み直す）を、影響の小さい順に1つずつ
+    for (var i=0;i<drop.length;i++){ try{ if (localStorage.getItem(drop[i])==null) continue; localStorage.removeItem(drop[i]); }catch(x){ continue; } if (tryJ(j)) return ok(drop[i]+' を消して'); }
+    var g2=JSON.parse(j); Object.keys(g2.revive||{}).forEach(function(k){ var r=g2.revive[k]; if (r){ delete r.q; delete r.a; } });   // 小さくする：復活待ちの問題文だけ外す（件数・時刻・判定は残す＝攻撃の強さは変わらない）
+    var j2=JSON.stringify(g2); if (tryJ(j2)) return ok('復活待ちの問題文を外して');
+    GMSAVE.mem=j;
+    if (!GMSAVE.told){ GMSAVE.told=1; gmErr('ゲームの保存', GMSAVE.ng); try{ toast('⚠ この端末の保存場所がいっぱいで、ゲームの記録（敵のHP・pt・仲間）を端末に残せません。アプリを閉じるまでは続きから遊べます。🛠で知らせてください', 9000); }catch(x){} }
     return false; }
-  window.GMSAVE_GET=function(){ return (GMSAVE.ng?'保存NG '+GMSAVE.ng:'')+(GMSAVE.last?' 最後のエラー '+GMSAVE.last:''); }; window.lsUse=function(){ return lsUse(); };
+  window.GMSAVE_GET=function(){ var f=''; try{ f=localStorage.getItem('qa_gmSaveFix')||''; }catch(e){} return (GMSAVE.mem!=null?'保存NG（メモリだけ） '+GMSAVE.ng:'')+(GMSAVE.rec||f?' 回復 '+(GMSAVE.rec||f):'')+(GMSAVE.last?' 最後のエラー '+GMSAVE.last:''); }; window.lsUse=function(){ return lsUse(); };
   // 🛠の情報用：この端末の保存場所の使い方（大きい順）
   function lsUse(){ var a=[], tot=0; try{ for (var i=0;i<localStorage.length;i++){ var k=localStorage.key(i), n=(k||'').length+String(localStorage.getItem(k)||'').length; tot+=n; a.push([k,n]); } }catch(e){}
     a.sort(function(x,y){ return y[1]-x[1]; }); return Math.round(tot/1024)+'KB（'+a.slice(0,6).map(function(x){ return x[0]+' '+Math.round(x[1]/1024)+'KB'; }).join('・')+'）'; }
@@ -5458,7 +5462,7 @@ body.ls-on{padding-bottom:45vh}
     var s=$('gmSheet'), was=!s.classList.contains('hidden'); s.innerHTML='<div class="gmin"><button class="gmxx" id="gmXX" data-nobusy title="閉じる">✕ 閉じる</button>'+html+'</div>'; s.classList.remove('hidden');
     $('gmXX').onclick=function(){ gmClose(); };   // v3.66：どの画面にも、いつも見える所に「✕ 閉じる」（本人：地図から戻れない）
     if (!was){ try{ history.pushState({gmSheet:1}, ''); }catch(e){} } return s; }
-  function gmClose(){ if (GM3.town){ GM3.town.dispose(); GM3.town=null; } var s=$('gmSheet'), was=!s.classList.contains('hidden'); s.classList.add('hidden'); clearInterval(GMT.iv); GMT.iv=null;
+  function gmClose(){ try{ if (S.page==='home' && typeof homeWorld==='function') setTimeout(homeWorld, 0); }catch(e){} if (GM3.town){ GM3.town.dispose(); GM3.town=null; } var s=$('gmSheet'), was=!s.classList.contains('hidden'); s.classList.add('hidden'); clearInterval(GMT.iv); GMT.iv=null;
     if (was && history.state && history.state.gmSheet){ GMT.skip=1; try{ history.back(); }catch(e){ GMT.skip=0; } } }
   // v3.66：外側（暗い所）をタップ・ブラウザの戻る・Esc でも閉じる
   $('gmSheet').addEventListener('click', function(e){ if (e.target===this) gmClose(); });
