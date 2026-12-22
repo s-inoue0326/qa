@@ -578,7 +578,7 @@ body.ls-on{padding-bottom:45vh}
 .gmbar .gmsk .sn small{display:block;font-size:12px;font-weight:700;color:#fff;text-shadow:0 1px 2px #000}
 .gmbar .gmsk.still{animation:none}
 @keyframes gmskin{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
-.gmsavng{position:fixed;left:8px;right:8px;top:max(8px,env(safe-area-inset-top));z-index:9997;padding:8px 10px;border-radius:10px;background:#7a1f1f;color:#fff;font-size:13px;font-weight:700;line-height:1.45;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.gmsavng{flex:1 0 100%;order:99;padding:8px 10px;border-radius:10px;background:#7a1f1f;color:#fff;font-size:13px;font-weight:700;line-height:1.45;box-shadow:0 2px 8px rgba(0,0,0,.35)}
 .gmskg{color:#ffd166;font-weight:700;white-space:nowrap}.gmskg i{font-style:normal;font-size:15px;letter-spacing:-1px}
 .gmbar .gmsk .sn small span{white-space:nowrap}
 .gmbar .gmfx{position:absolute;right:12px;top:30px;font-weight:700;color:#ffd166;opacity:0;transition:opacity .2s;pointer-events:none;text-shadow:0 1px 2px #000}
@@ -1210,7 +1210,7 @@ body.ls-on{padding-bottom:45vh}
   function errMsg(e){ var m=(e&&e.message)?e.message:String(e);
     if (m.indexOf('ROW_MOVED')>=0) return 'シートの行が動いたため保存できませんでした。ホームの「くわしく選んで始める」の中の「シートから読み直す」を押してください。';
     if (/HTTP 401|HTTP 403|Authorization|権限/.test(m)){ S.auth401=true;   // Googleのログインが切れた（長く開いたまま・日付が変わった・複数アカウント）
-      return 'Googleへのログインが切れたため、シートとやり取りできませんでした（'+(m.match(/HTTP \d+/)||['認証'])[0]+'）。下の「読み込み直す」を押してください。答えた分は端末に残してあり、読み込み直したあと再送できます。'; }
+      return 'Googleへのログインが切れたため、シートとやり取りできませんでした（'+(m.match(/HTTP \d+/)||['認証'])[0]+'）。下の「読み込み直す」を押してください。答えた分は端末に残してあり、'+(S.sfNg?'ただし端末の保存場所がいっぱいで控えを残せていません。この画面を閉じず、「読み込み直す」も押さずに🛠で知らせてください。':'読み込み直したあと再送できます。'); }
     return m; }
   function appUrl(){ return (S.home && S.home.url) || ''; }
   function reloadApp(){ if (!IN_GAS){ location.reload(); return; } var u=appUrl(); try{ if (u){ window.open(u,'_top'); return; } }catch(e){} location.reload(); }
@@ -2089,7 +2089,13 @@ body.ls-on{padding-bottom:45vh}
   // v3.41：前回までの控えは消さずに合わせて残す（以前は今回の失敗分で上書きしていた）。送れた分だけ消す（sfDone）
   function sfKey(x){ if (x.uid) return 'u|'+(x.type||'')+'|'+x.uid; var id=x.ref&&(x.ref.id||x.ref.row)||''; return x.type==='grade'?('g|'+(x.sid||'')+'|'+x.idx+'|'+id):('m|'+id); }
   function sfRead(){ try{ return JSON.parse(localStorage.getItem('qa_failed')||'[]')||[]; }catch(e){ return []; } }
-  function sfWrite(a){ try{ if (a.length) localStorage.setItem('qa_failed',JSON.stringify(a)); else localStorage.removeItem('qa_failed'); }catch(e){} }
+  // 保存場所がいっぱいのとき、作り直せる控え（ネットから読み直す）を影響の小さい順に1つずつ消し、そのたびに fn() で書き直す。書けたら消した名前を返す
+  function freeCaches(fn){ var drop=['qa_lsAll','qa_ideaL','qa_home'];
+    for (var i=0;i<drop.length;i++){ try{ if (localStorage.getItem(drop[i])==null) continue; localStorage.removeItem(drop[i]); }catch(x){ continue; } if (fn()) return drop[i]; }
+    return ''; }
+  window.freeCaches=freeCaches;
+  function sfWrite(a){ function w(){ try{ if (a.length) localStorage.setItem('qa_failed',JSON.stringify(a)); else localStorage.removeItem('qa_failed'); return true; }catch(e){ return false; } }
+    S.sfNg=!(w() || freeCaches(w)); }   // 回答の控えはゲームより先に空きを取り戻す（🛠#48）
   function keepFailed(){ var a=S.failed.map(function(x){ var j=x.job; return {type:j.type, sid:j.sid||(S.sess&&S.sess.sid)||'', idx:j.idx, ref:j.card&&j.card.ref, payload:j.payload, memo:j.memo, base:j.base, uid:j.uid, fmt:372, q:j.card&&String(j.card.q||'').slice(0,30)}; });
     var keys={}; a.forEach(function(x){ keys[sfKey(x)]=1; });
     sfWrite(sfRead().filter(function(x){ return !keys[sfKey(x)]; }).concat(a)); }
@@ -2694,7 +2700,7 @@ body.ls-on{padding-bottom:45vh}
     var tri=function(){ showFx('△','var(--unsure)'); var bu=document.querySelector('#grades button[data-r=unsure]'); if (bu) bu.click(); };
     var reset=function(){ card.classList.remove('drag'); card.classList.add('back'); card.style.transform=''; $('swipeFx').classList.remove('show'); };
     document.addEventListener('touchstart',function(e){
-      if (e.touches.length===2 && ready() && ok(e.target)){   // 2本指：△の候補（指を動かしたら＝拡大縮小なら取りやめ）
+      if (e.touches.length===2 && ready() && [].every.call(e.touches,function(x){ return ok(x.target); })){   // 2本指：△の候補（指を動かしたら＝拡大縮小なら取りやめ）
         two={t:Date.now(), p:[].map.call(e.touches,function(x){ return [x.clientX,x.clientY]; })}; if (on){ on=false; reset(); } return; }
       if (e.touches.length>2){ two=null; on=false; reset(); return; }
       if (e.touches.length!==1) return;
@@ -5013,13 +5019,12 @@ body.ls-on{padding-bottom:45vh}
   function gmPut(g){ var j=JSON.stringify(g);
     function tryJ(){ try{ localStorage.setItem(GM_KEY, j); GMSAVE.ng=''; return true; }catch(e){ GMSAVE.ng=String(e&&e.name||e).slice(0,60); return false; } }
     if (tryJ()) return true;
-    var drop=['qa_lsAll','qa_ideaL','qa_home'];
-    for (var i=0;i<drop.length;i++){ try{ if (localStorage.getItem(drop[i])==null) continue; localStorage.removeItem(drop[i]); }catch(x){ continue; } if (tryJ()){ GMSAVE.rec=drop[i]+' を消した（'+new Date().toLocaleString()+'）'; return true; } }
+    var d=window.freeCaches?window.freeCaches(tryJ):''; if (d){ GMSAVE.rec=d+' を消した（'+new Date().toLocaleString()+'）'; return true; }
     GMSAVE.last='ゲームの保存：'+GMSAVE.ng; return false; }   // 端末の空きを使わないよう、記録はメモリだけ（🛠の情報に載せる）
   // ゲームの停止（🛠#48）：立てるのは gmHit の保存失敗だけ、下ろすのは次の gmHit の保存成功だけ。止まっている間は帯を出し、コイン・ごほうびも進めない
   function gmStop(on){ GMSAVE.stop=!!on; var b=document.getElementById('gmSaveNg');
     if (!GMSAVE.stop || !gmOn()){ if (b) b.remove(); return; }
-    if (!b){ b=document.createElement('div'); b.id='gmSaveNg'; b.className='gmsavng'; b.textContent='⚠ この端末の保存場所がいっぱいで、ゲーム（バトル）を止めています。勉強はそのまま続けられ、記録はいつもどおり送ります。空きができると、次の回答から自動で再開します。🛠で知らせてください'; document.body.appendChild(b); } }
+    if (!b){ b=document.createElement('div'); b.id='gmSaveNg'; b.className='gmsavng'; b.textContent='⚠ この端末の保存場所がいっぱいで、ゲーム（バトル）を止めています。勉強はそのまま続けられ、記録はいつもどおり送ります。空きができると、次の回答から自動で再開します。🛠で知らせてください'; var hd=document.querySelector('header'); if (hd) hd.style.flexWrap='wrap'; (hd||document.body).appendChild(b); } }
   window.GMSAVE_GET=function(){ return (GMSAVE.stop?'ゲーム停止中 '+GMSAVE.ng:'')+(GMSAVE.rec?' 回復 '+GMSAVE.rec:'')+(GMSAVE.last?' 最後のエラー '+GMSAVE.last:''); }; window.lsUse=function(){ return lsUse(); };
   // 🛠の情報用：この端末の保存場所の使い方（大きい順）
   function lsUse(){ var a=[], tot=0; try{ for (var i=0;i<localStorage.length;i++){ var k=localStorage.key(i), n=(k||'').length+String(localStorage.getItem(k)||'').length; tot+=n; a.push([k,n]); } }catch(e){}
@@ -5117,12 +5122,12 @@ body.ls-on{padding-bottom:45vh}
     var un=g.tk.filter(function(t){ return !t.u; }), us=g.tk.filter(function(t){ return t.u; });
     h+='<div class="gmregh" style="margin-top:8px">🎟 持っている券</div>'+(un.length?un.map(function(t){ return '<div class="gmtk"><span>'+esc(t.n)+'</span><small>'+t.d+'</small><button class="small" data-tku="'+g.tk.indexOf(t)+'" data-nobusy>使った</button></div>'; }).join(''):'<div class="muted" style="font-size:12px">まだない</div>');
     if (us.length) h+='<div class="muted" style="font-size:11px;margin-top:4px">使った券 '+us.length+'枚（最近：'+esc(us[us.length-1].n)+'）</div>';
-    gmPut(g); gmSheet(h+'<div class="btns"><button class="primary" id="gmOk" data-nobusy>閉じる</button></div>'); $('gmOk').onclick=gmClose;
+    if (!GMSAVE.stop) gmPut(g); gmSheet(h+'<div class="btns"><button class="primary" id="gmOk" data-nobusy>閉じる</button></div>'); $('gmOk').onclick=gmClose;
     function q(a,f){ [].forEach.call(document.querySelectorAll('#gmSheet ['+a+']'), function(b){ b.onclick=function(){ if (GMSAVE.stop){ toast('保存場所がいっぱいの間は、ごほうびを使えません'); return; } var g=gmGet(); g.rw=g.rw||GM_RW0.slice(); g.tk=g.tk||[]; f(g, +b.getAttribute(a)); gmPut(g); gmRw(); }; }); }
     q('data-rwx', function(g,i){ var r=g.rw[i]; if (!r || (g.coin||0)<r.c) return; g.coin=Math.round((g.coin-r.c)*10)/10; g.tk.push({n:r.n, d:todayStr(), u:0}); gmSnd('lv'); toast('🎟 「'+r.n+'」の券を手に入れた！'); });
     q('data-rwd', function(g,i){ g.rw.splice(i,1); });
     q('data-tku', function(g,i){ if (g.tk[i]) g.tk[i].u=todayStr(); });
-    $('gmRwA').onclick=function(){ var n=$('gmRwN').value.trim(), c=Math.round(+$('gmRwC').value); if (!n || !(c>0)){ toast('ごほうびの名前とコイン数を入れてください'); return; } var g=gmGet(); g.rw=g.rw||GM_RW0.slice(); g.rw.push({n:n.slice(0,40), c:c}); g.rw.sort(function(a,b){ return a.c-b.c; }); gmPut(g); gmRw(); }; }
+    $('gmRwA').onclick=function(){ if (GMSAVE.stop){ toast('保存場所がいっぱいの間は、ごほうびを足せません'); return; } var n=$('gmRwN').value.trim(), c=Math.round(+$('gmRwC').value); if (!n || !(c>0)){ toast('ごほうびの名前とコイン数を入れてください'); return; } var g=gmGet(); g.rw=g.rw||GM_RW0.slice(); g.rw.push({n:n.slice(0,40), c:c}); g.rw.sort(function(a,b){ return a.c-b.c; }); gmPut(g); gmRw(); }; }
   window.gmRw=gmRw;
   function gmScnKey(area){ for (var i=0;i<GM_AREA.length;i++) if (GM_AREA[i][1]===area) return GM_SCN[i]; return 'town'; }
   function gmBoss(){ var g=gmGet(); return gmOn() && !!(g.enemy && g.enemy.boss); }
@@ -5647,7 +5652,7 @@ body.ls-on{padding-bottom:45vh}
   if ($('gmMapH')) $('gmMapH').onclick=function(){ gmMap(); };
   if ($('gmRwH')) $('gmRwH').onclick=function(){ gmRw(); };
   window.gmTown=gmTown; if ($('gmTownH')) $('gmTownH').onclick=function(){ var g=gmGet(); if (!g.pet) gmPick(gmTown); else gmTown(); };
-  (function(){ var b=$('gmOn'); if (!b) return; b.checked=gmOn(); b.onchange=function(){ try{ localStorage.setItem('qa_gmOn', this.checked?'1':'0'); }catch(e){} toast(this.checked?'⚔ バトルをオンにしました':'バトルを切りました（記録はいつもどおり）'); try{ if (S.pet) renderPet(S.pet); }catch(e){} try{ homeWorld(); }catch(e){} }; })();
+  (function(){ var b=$('gmOn'); if (!b) return; b.checked=gmOn(); b.onchange=function(){ try{ localStorage.setItem('qa_gmOn', this.checked?'1':'0'); }catch(e){} try{ gmStop(GMSAVE.stop); }catch(e){} toast(this.checked?'⚔ バトルをオンにしました':'バトルを切りました（記録はいつもどおり）'); try{ if (S.pet) renderPet(S.pet); }catch(e){} try{ homeWorld(); }catch(e){} }; })();
   startApp();
   // ---------- v3.58 💡あとで（本人の要望 2026-12-17）：勉強中に浮かんだアプリの直し・思いつきを、ひとことだけ置いて勉強に戻る ----------
   //  サーバー：Apps Script の「あとで.gs」（シート「あとで依頼」）。送る前に端末にも控え（qa_ideaQ）、届かなければ次に開いたとき送り直す。
