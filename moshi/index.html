@@ -94,6 +94,8 @@ table.res td,table.res th{border-bottom:1px solid var(--line);padding:6px 4px;te
 .sol .crop{max-width:620px}
 .crop{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:#fff}
 .rvq{border-top:3px solid var(--line);padding-top:10px;margin-top:14px}
+.kai{margin-top:10px;padding:10px 12px;background:#f3f8ef;border:1px solid #cfe3c2;border-radius:10px}.kaiH{font-weight:700;color:#2f6b2a;margin-bottom:4px}.kaiT{white-space:pre-wrap;line-height:1.7;font-size:15px;overflow-wrap:anywhere}
+.kaiD{border-top:1px solid #eee;padding:6px 0}.kaiD summary{cursor:pointer;padding:6px 0}
 .tag{display:inline-block;border-radius:6px;padding:0 8px;font-size:13px;font-weight:700;color:#fff}
 .tag.x{background:var(--ng)}.tag.l{background:#8a5cc2}.tag.s{background:var(--sk)}.tag.d{background:var(--ok)}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#16212c;color:#fff;padding:10px 16px;border-radius:12px;z-index:50;max-width:90vw}
@@ -158,7 +160,7 @@ table.res td,table.res th{border-bottom:1px solid var(--line);padding:6px 4px;te
 
 <script>
 'use strict';
-const MOSHI_VER='2.3';
+const MOSHI_VER='2.4';
 {const u=navigator.userAgent||'';if(/iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))document.body.classList.add('ipad');}
 const TAB=Math.random().toString(36).slice(2,10);   // この画面の印（同じ回を2つの画面で書かないため）
 document.getElementById('ver').textContent='模試 v'+MOSHI_VER;
@@ -513,7 +515,7 @@ function showResult(m,a){
     if(lo+rv+sk+un)h+='</table><table class="res" style="margin-top:8px"><tr><th>肢の判断</th><th class="ok">合っていた</th><th class="ng">逆だった</th><th class="skc">△</th><th>空</th>'+(un?'<th>判定不能</th>':'')+'</tr><tr><td>'+(m.Q.length*4)+'肢</td><td class="ok">'+lo+'</td><td class="ng">'+rv+'</td><td class="skc">'+sk+'</td><td>'+na+'</td>'+(un?'<td>'+un+'</td>':'')+'</tr>';}
   h+='</table><div class="row" style="margin-top:12px"><button class="pri" id="rRv">🔁 この回の×・△・肢を復習する</button><button id="rSee">紙面と書き込みを見る</button></div></div>';
   h+='<div class="card"><h2>📤 結果を Claude に送る</h2><div class="muted" id="resSt" data-k="'+esc(a.key)+'">'+resStTxt(a)+'</div><div class="row" style="margin-top:8px"><button id="resSend" class="pri">📤 送る</button></div></div>';
-  h+=qmSection(m,a);
+  h+=kaiSection(m,a);h+=qmSection(m,a);
   h+='<div class="card"><h2>1問ずつ</h2><div class="muted" style="margin-bottom:6px">肢 1〜4：付けた印を肢1→4の順に表示。緑＝合っていた、赤地＝逆だった、黄地＝△、・＝空。</div><table class="res"><tr><th>問題</th><th>あなた</th><th>正答</th><th>結果</th><th>肢 1〜4</th></tr>';
   for(const q of m.Q){const id=qid(q),my=a.ans[id],c=corr(m,q),ok=!!c&&my===c;
     h+='<tr><td>'+esc(q.s)+' '+q.n+'</td><td>'+(my||'—')+(a.skip[id]?' <span class="skc">△</span>':'')+'</td><td>'+c+'</td><td class="'+(ok?'ok':'ng')+'">'+(ok?'○':'×')+'</td><td class="lis">'+liStr(m,q,a)+'</td></tr>';}
@@ -522,6 +524,7 @@ function showResult(m,a){
   $('rHome').onclick=showHome;$('rRv').onclick=()=>showReview(m,a.key);
   $('rSee').onclick=()=>openView(m,a);
   const qb=$('qmSend');if(qb)qb.onclick=()=>qmSend(a.key);$('resSend').onclick=()=>resSend(a.key);
+  kaiLoad().then(n=>{const C=$('kaiCard');if(n&&C&&!$('result').classList.contains('hide')&&$('resSt')&&$('resSt').dataset.k===a.key){const w=document.createElement('div');w.innerHTML=kaiSection(m,a);C.replaceWith(w.firstChild);}});   // 新しい解説が届いていたら差し替える（開いた details は閉じる）
 }
 function liStr(m,q,a){return liRes(m,q,a).map(r=>'<span class="'+(r.my==='s'?'hs':r.hi?'hi':r.low?'lo':'na')+'">'+(LIM[r.my]||'·')+'</span>').join('');}   // 赤地＝逆だった・△（復習の重要度が高い）
 /* 採点後に紙面と書き込みを見る（書き足しはできる・答えと時間は変えない） */
@@ -572,6 +575,7 @@ async function showReview(m,onlyKey){
   h+='<div id="rvl"></div>';V.innerHTML=h;window.scrollTo(0,0);
   $('vHome').onclick=showHome;if(ak)$('vRes').onclick=async()=>{rvRelease(true);let a=ak;try{a=(await dbGet('att',ak.key))||ak;}catch(e){}showResult(m,a);};   // 復習した分を含む最新の記録で
   V.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{RVF=b.dataset.f;showReview(m,onlyKey);});
+  kaiLoad();   // 次に答えを開いたときに新しい解説が出るように（裏で読むだけ）
   const L=$('rvl');for(const r of show){const d=document.createElement('div');d.className='card';L.appendChild(d);rvCard(m,r,d);}
 }
 function rvCard(m,r,d){
@@ -594,6 +598,7 @@ function rvCard(m,r,d){
       box.querySelector('.row').innerHTML='<span class="muted">記録しています…</span>';go();}   // ×・答えを見たときは、その場で記録（離れても連続が切れる）
     const S=box.querySelector('.sol');
     for(const sg of A.seg||[]){const y0=Math.abs(sg[2]-0.075)<1e-4?0.066:sg[2];const cv=cropCanvas(pack,sg[0],y0,sg[3],m.colX[sg[1]],null);cv.style.marginTop='6px';S.appendChild(cv);}
+    if(kaiGet(m.id,id))S.insertAdjacentHTML('beforeend',kaiHtml(m.id,id));
     box.querySelectorAll('[data-m]').forEach(b=>b.onclick=async()=>{box.querySelectorAll('[data-m]').forEach(x=>x.disabled=true);
       try{const ok=good&&b.dataset.m==='ok';const a=await record(ok);const st=a.rv[id];
         r.a.rv=a.rv;r.st=st;r.done=st.streak>=2;
@@ -699,6 +704,30 @@ async function resSend(key){if(resBusy||resRun){toast('送っています…');r
   catch(e){if(e&&e.gone){resShow(key,'この回の記録が見つからないので、送るのをやめました。');return;}
   resShow(key,'送れませんでした（'+(e&&e.message||e)+'）。電波を確かめて、もう一度押してください。');}
   finally{resBusy=false;if(b)b.style.opacity='';}}
+/* ---------- 🧑‍🏫 Claude の解説：🛠のシートに Claude が1問1行で書く（問題IDの欄「模試解説 <模試ID> <科目-番号>」）。
+   ここは読むだけ。読めたものは端末に控え（qa_moshi_kai）、次からは通信なしでも出す。模試の中身はこのページに入れない ---------- */
+const KAIK='qa_moshi_kai';
+function kaiAll(){try{return JSON.parse(localStorage.getItem(KAIK)||'{}')||{};}catch(e){return {};}}
+function kaiGet(pack,k){const P=kaiAll()[pack];return P&&P[k]||null;}
+let kaiRun=null;
+function kaiLoad(){if(kaiRun)return kaiRun;kaiRun=(async()=>{let cfg={};try{cfg=JSON.parse(localStorage.getItem('qa_ext')||'null')||{};}catch(e){}if(!cfg.api)return 0;
+    const ac=new AbortController(),t=setTimeout(()=>ac.abort(),30000);let n=0;
+    try{const r=await fetch(cfg.api,{method:'POST',body:JSON.stringify({fn:'reqAll',args:[],key:cfg.key,rid:rid()}),signal:ac.signal});const j=JSON.parse(await r.text());if(j.err||!Array.isArray(j.res))return 0;
+      const all=kaiAll();
+      for(const tp of j.res)for(const x of tp.msgs||[]){const mm=/^模試解説 (\S+) (\S+)$/.exec(String(x.id||''));if(!mm||x.from!=='Claude'||!x.t)continue;
+        const P=all[mm[1]]=all[mm[1]]||{},o=P[mm[2]];if(o&&o.at>x.at)continue;if(!o||o.t!==x.t)n++;P[mm[2]]={t:String(x.t),at:String(x.at||'')};}
+      if(n)try{localStorage.setItem(KAIK,JSON.stringify(all));}catch(e){}
+      return n;}
+    catch(e){return 0;}finally{clearTimeout(t);}})().finally(()=>{kaiRun=null;});return kaiRun;}
+function kaiHtml(pack,k){const o=kaiGet(pack,k);if(!o)return '';
+  return '<div class="kai"><div class="kaiH">🧑‍🏫 Claude の解説</div><div class="kaiT">'+esc(o.t.replace(/^【模試の解説】[^\n]*\n?/,''))+'</div></div>';}
+function kaiSection(m,a){const ks=m.Q.filter(q=>kaiGet(m.id,qid(q)));
+  let h='<div class="card" id="kaiCard"><h2>🧑‍🏫 Claude の解説（'+ks.length+'問）</h2>';
+  if(!ks.length)return h+'<div class="muted">×・△・質問メモの問題の解説は、Claude が書くとここに出ます（アプリの🛠にも届きます）。</div></div>';
+  h+='<div class="muted" style="margin-bottom:6px">押すと開きます。復習の画面でも、答えのあとに出ます。</div>';
+  for(const q of ks){const k=qid(q),my=a.ans[k],c=corr(m,q),ok=!!c&&my===c;
+    h+='<details class="kaiD"><summary><b>'+esc(q.s)+' 〔問題'+q.n+'〕</b> <span class="'+(ok?'ok':'ng')+'">'+(ok?'○':'×')+'</span>'+(a.skip[k]?' <span class="skc">△</span>':'')+((a.qm||{})[k]?' <span style="color:#6b4bb0">？</span>':'')+'</summary>'+kaiHtml(m.id,k)+'</details>';}
+  return h+'</div>';}
 /* ---------- 🛠 直してほしい所（アプリ本体の🛠と同じ窓口・同じシートへ） ---------- */
 const RQ={open:false,img:'',sending:false};
 function rqScreen(){for(const id of ['solve','result','review','home'])if(!$(id).classList.contains('hide'))return id;return '';}
@@ -727,7 +756,7 @@ $('rqGo').onclick=async()=>{if(RQ.sending)return;const t=$('rqT').value.trim();i
   finally{RQ.sending=false;$('rqGo').textContent='送る';$('rqNo').style.opacity='';}};
 new MutationObserver(()=>{$('rqF').classList.toggle('hide',!$('solve').classList.contains('hide'));}).observe($('solve'),{attributes:true,attributeFilter:['class']});
 $('rqF').classList.toggle('hide',!$('solve').classList.contains('hide'));
-dbOpen().then(()=>{setTimeout(resAuto,1500);return showHome();}).catch(e=>{document.body.innerHTML='<div class="w"><h1>保存場所を開けませんでした</h1><p>'+esc(e&&e.message||e)+'</p><p><a href="../">アプリへ戻る</a></p></div>';});
+dbOpen().then(()=>{setTimeout(resAuto,1500);setTimeout(kaiLoad,3000);return showHome();}).catch(e=>{document.body.innerHTML='<div class="w"><h1>保存場所を開けませんでした</h1><p>'+esc(e&&e.message||e)+'</p><p><a href="../">アプリへ戻る</a></p></div>';});
 </script>
 </body>
 </html>
