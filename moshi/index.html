@@ -38,6 +38,16 @@ body.ipad .w>.row:first-child,body.ipad .w>h1:first-child{padding-left:88px}
 .pg img{display:block;width:100%;height:100%;object-fit:contain;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;pointer-events:none}
 *{touch-action:manipulation}   /* 本人：答えるときにダブルタップで拡大されて答えにくい→ダブルタップ拡大を止める（2本指の拡大とスクロールは残す） */
 #rqF{position:fixed;right:10px;bottom:10px;z-index:30;min-width:48px;min-height:48px;border-radius:50%;font-size:22px;padding:0;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+/* 質問メモ：問題に重ならないよう、持って動かせる小さな枠（本人🛠#45）。後ろの紙面もそのまま触れる */
+#qmP{position:fixed;inset:0;z-index:50;pointer-events:none}
+#qmBox{position:fixed;pointer-events:auto;background:#fff;border-radius:12px;width:min(420px,92vw);box-shadow:0 4px 22px rgba(0,0,0,.35);border:2px solid #6b4bb0;overflow:hidden}
+#qmBar{display:flex;align-items:center;gap:6px;background:#6b4bb0;color:#fff;padding:0 4px 0 10px;min-height:44px;cursor:move;touch-action:none;-webkit-user-select:none;user-select:none}
+#qmBar b{flex:1;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#qmBar .grip{font-size:20px;opacity:.8}
+#qmBar button{min-width:44px;min-height:40px;padding:0;background:transparent;color:#fff;border:none;font-size:18px;font-weight:800}
+#qmBody{padding:8px 10px 10px}
+#qmBox.min #qmBody{display:none}
+#qmT{width:100%;box-sizing:border-box;min-height:96px;font-size:17px;padding:8px;border:1px solid var(--line);border-radius:8px;margin-top:6px}
 #rqP{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.4);display:flex;align-items:flex-start;justify-content:center;padding:40px 10px;overflow-y:auto;-webkit-overflow-scrolling:touch}
 #rqP .box{background:#fff;border-radius:12px;padding:14px;width:min(560px,100%);box-shadow:0 4px 20px rgba(0,0,0,.3)}
 #rqP textarea{width:100%;box-sizing:border-box;min-height:110px;font-size:17px;padding:8px;border:1px solid var(--line);border-radius:8px}
@@ -129,10 +139,11 @@ table.res td,table.res th{border-bottom:1px solid var(--line);padding:6px 4px;te
 <div id="result" class="w hide"></div>
 <div id="review" class="w hide"></div>
 <div id="toast" class="hide"></div>
-<div id="qmP" class="hide" style="position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.4);display:flex;align-items:flex-start;justify-content:center;padding:40px 10px;overflow-y:auto"><div class="box" style="background:#fff;border-radius:12px;padding:14px;width:min(560px,100%)">
-  <b id="qmH">質問メモ</b><div class="muted">気になったこと・分からなかったことを書いてください。採点のあと、結果の画面のボタンで問題の写真と一緒に Claude に送ると、解説がアプリの🛠に届きます。開いている間は時計を止めます。</div>
-  <textarea id="qmT" style="width:100%;box-sizing:border-box;min-height:120px;font-size:17px;padding:8px;border:1px solid var(--line);border-radius:8px;margin-top:6px" placeholder="例：肢3の「〜」がなぜ不適当か分からない"></textarea>
-  <div class="row" style="margin-top:10px;justify-content:flex-end"><button id="qmDel">消す</button><button id="qmOk" class="pri">保存して閉じる</button></div>
+<div id="qmP" class="hide"><div class="box" id="qmBox">
+  <div id="qmBar" title="ここを持って動かせます"><span class="grip">⠿</span><b id="qmH">質問メモ</b><button id="qmMin" title="たたむ／ひらく">▁</button></div>
+  <div id="qmBody"><div class="muted" style="font-size:13px">上の帯を持って動かせます。採点のあと結果の画面のボタンで送ると、解説がアプリの🛠に届きます。開いている間は時計を止めます（たたむと動きます）。</div>
+  <textarea id="qmT" placeholder="例：肢3の「〜」がなぜ不適当か分からない"></textarea>
+  <div class="row" style="margin-top:8px;justify-content:flex-end"><button id="qmDel">消す</button><button id="qmOk" class="pri">保存して閉じる</button></div></div>
 </div></div>
 <button id="rqF" title="このページの直してほしい所を頼む">🛠</button>
 <div id="rqP" class="hide"><div class="box">
@@ -146,7 +157,7 @@ table.res td,table.res th{border-bottom:1px solid var(--line);padding:6px 4px;te
 
 <script>
 'use strict';
-const MOSHI_VER='2.0';
+const MOSHI_VER='2.1';
 {const u=navigator.userAgent||'';if(/iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))document.body.classList.add('ipad');}
 const TAB=Math.random().toString(36).slice(2,10);   // この画面の印（同じ回を2つの画面で書かないため）
 document.getElementById('ver').textContent='模試 v'+MOSHI_VER;
@@ -373,7 +384,7 @@ async function openAttempt(id,a){
   requestAnimationFrame(()=>{restorePos();restored=true;P.querySelectorAll('.pg').forEach(d=>pio.observe(d));});
   tmStart();clearInterval(tickT);tickT=setInterval(()=>{if(!ATT||stopped)return;if(!lockMine()){stopSaving('別の画面でこの回を開いたので、この画面は読むだけにしました。一覧へ戻ってから開き直してください。');return;}lockTake();if(tmRun){bump();}if(dirty)saveNow();},10000);   // 読んでいるだけでも10秒おきに時間を保存。印は自分のものの時だけ更新（閉じずに終わった印は20秒で古くなる）
 }
-function leaveSolve(){if(QM.k){QM.k=null;$('qmP').classList.add('hide');}tmStop();clearInterval(tickT);tickT=null;lockFree();clearTimeout(rzT);rzBusy=false;pio.disconnect();PACK=null;const P=$('pages');P.querySelectorAll('canvas').forEach(c=>{c.width=0;c.height=0;});P.innerHTML='';curStroke=null;
+function leaveSolve(){if(QM.k){QM.k=null;QM.min=false;$('qmP').classList.add('hide');}tmStop();clearInterval(tickT);tickT=null;lockFree();clearTimeout(rzT);rzBusy=false;pio.disconnect();PACK=null;const P=$('pages');P.querySelectorAll('canvas').forEach(c=>{c.width=0;c.height=0;});P.innerHTML='';curStroke=null;
   $('tmPause').classList.remove('hide');$('sDone').classList.remove('hide');$('sBack').textContent='← 中断';VIEW=null;}
 /* 位置＝{何ページ目, そのページの中の割合}。回転・解答用紙の開閉で幅が変わっても同じ所に戻す */
 function curPos(){const P=$('pages'),top=P.scrollTop;const ds=P.querySelectorAll('.pg');for(let i=0;i<ds.length;i++){const d=ds[i];if(d.offsetTop+d.offsetHeight>top)return {p:i,f:Math.max(0,(top-d.offsetTop)/d.offsetHeight)};}return {p:0,f:0};}
@@ -457,7 +468,7 @@ $('sheetT').onclick=()=>$('sheet').classList.toggle('min');
 function tmSync(){if(tmRun&&ATT){const n=performance.now();ATT.el+=n-tmBase;tmBase=n;}}
 function tmShow(){if(!ATT)return;const lim=META.limitMin*60000;const t=$('tm');const left=lim-ATT.el;t.textContent=left>=0?'残り '+hms(left):'超過 '+hms(-left);t.classList.toggle('low',left<10*60000);$('tmPause').textContent=ATT.paused?'▶':'⏸';}
 let tmT=null;
-function tmCanRun(){return !!ATT&&!stopped&&!VIEW&&!ATT.graded&&!ATT.paused&&!document.hidden&&!RQ.open&&!QM.k&&!$('solve').classList.contains('hide');}   // 時計を動かしてよいかは、ここ1か所で決める
+function tmCanRun(){return !!ATT&&!stopped&&!VIEW&&!ATT.graded&&!ATT.paused&&!document.hidden&&!RQ.open&&!(QM.k&&!QM.min)&&!$('solve').classList.contains('hide');}   // 時計を動かしてよいかは、ここ1か所で決める
 function tmResume(){tmSync();tmRun=tmCanRun();tmBase=performance.now();}
 function tmStart(){clearInterval(tmT);if(!ATT||ATT.graded||stopped){tmRun=false;return;}tmResume();tmShow();tmT=setInterval(()=>{tmSync();tmShow();if(tmRun)lsWrite();},1000);}   // 時間は控えに毎秒（v は10秒おきに上げる）
 function tmStop(){tmSync();tmRun=false;clearInterval(tmT);}
@@ -598,10 +609,22 @@ function cntRefresh(m){const items=RVITEMS;   // 手元の一覧で数え直す�
   document.querySelectorAll('#review [data-f]').forEach(b=>b.textContent=T[b.dataset.f]+'（'+cnt[b.dataset.f]+'）');}
 /* ---------- ？質問メモ（解いている間に書き、採点したら問題の写真つきで Claude へ。解説はアプリの🛠に届く） ---------- */
 const QM={k:null,a:null};
-function qmOpen(k){if(!ATT||QM.k)return;if(curStroke)finishStroke();const q=META.Q.find(x=>qid(x)===k);QM.k=k;QM.a=ATT.key;tmResume();$('qmH').textContent='？ '+q.s+' 〔問題'+q.n+'〕の質問メモ';$('qmT').value=(ATT.qm||{})[k]||'';$('qmP').classList.remove('hide');setTimeout(()=>{try{$('qmT').focus();}catch(e){}},50);}
+function qmOpen(k){if(!ATT)return;if(QM.k){if(QM.k===k){qmMin(false);return;}qmClose(true);}if(curStroke)finishStroke();const q=META.Q.find(x=>qid(x)===k);QM.k=k;QM.a=ATT.key;tmResume();$('qmH').textContent='？ '+q.s+' 〔問題'+q.n+'〕の質問メモ';$('qmT').value=(ATT.qm||{})[k]||'';$('qmP').classList.remove('hide');qmMin(false);qmPlace();setTimeout(()=>{try{$('qmT').focus({preventScroll:true});}catch(e){}},50);}
 function qmClose(save){const k=QM.k;if(!k)return;if(save!==null&&ATT&&ATT.key===QM.a&&!ATT.graded&&!stopped){const t=save?$('qmT').value.trim():'';ATT.qm=ATT.qm||{};if(t)ATT.qm[k]=t;else delete ATT.qm[k];
     const b=$('sheet').querySelector('.qb[data-k="'+CSS.escape(k)+'"] .qmb');if(b)b.classList.toggle('on',!!t);touch();}
-  QM.k=null;$('qmP').classList.add('hide');tmResume();}
+  QM.k=null;QM.min=false;$('qmP').classList.add('hide');tmResume();}
+const QMPOS='qa_moshi_qmpos';
+function qmPlace(x,y){const B=$('qmBox'),W=innerWidth,H=innerHeight,w=B.offsetWidth,h=B.offsetHeight;   // 置く場所：覚えた位置（なければ右上）。画面の外には出さない
+  if(x===undefined){let p=null;try{p=JSON.parse(localStorage.getItem(QMPOS)||'null');}catch(e){}if(p&&typeof p.x==='number'){x=p.x*W;y=p.y*H;}else{x=W-w-10;y=($('sbar').offsetHeight||60)+10;}}
+  x=Math.max(4,Math.min(W-w-4,x));y=Math.max(4,Math.min(H-Math.min(h,60)-4,y));B.style.left=x+'px';B.style.top=y+'px';return [x,y];}
+function qmMin(on){QM.min=!!on;$('qmBox').classList.toggle('min',QM.min);$('qmMin').textContent=QM.min?'▢':'▁';tmResume();if(!QM.min)qmPlace(parseFloat($('qmBox').style.left)||undefined,parseFloat($('qmBox').style.top)||undefined);}
+$('qmMin').onclick=e=>{e.stopPropagation();qmMin(!QM.min);};
+{let d=null;const bar=$('qmBar');
+  bar.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;const B=$('qmBox');d={id:e.pointerId,dx:e.clientX-B.offsetLeft,dy:e.clientY-B.offsetTop};try{bar.setPointerCapture(e.pointerId);}catch(x){}e.preventDefault();});
+  bar.addEventListener('pointermove',e=>{if(!d||e.pointerId!==d.id)return;qmPlace(e.clientX-d.dx,e.clientY-d.dy);e.preventDefault();});
+  const up=e=>{if(!d||e.pointerId!==d.id)return;d=null;const B=$('qmBox');try{localStorage.setItem(QMPOS,JSON.stringify({x:B.offsetLeft/innerWidth,y:B.offsetTop/innerHeight}));}catch(x){}};
+  bar.addEventListener('pointerup',up);bar.addEventListener('pointercancel',up);}
+window.addEventListener('resize',()=>{if(QM.k)qmPlace(parseFloat($('qmBox').style.left),parseFloat($('qmBox').style.top));});
 $('qmOk').onclick=()=>qmClose(true);$('qmDel').onclick=()=>{if(!$('qmT').value.trim()||confirm('この質問メモを消しますか？'))qmClose(false);};
 function qmKeep(){const k=QM.k;if(!k||!ATT||ATT.key!==QM.a||ATT.graded||stopped)return;const t=$('qmT').value.trim();ATT.qm=ATT.qm||{};if(t)ATT.qm[k]=t;else delete ATT.qm[k];bump();lsWrite();}   // 書きかけのメモを閉じずに記録へ（裏に回す・戻る・採点の前）
 function qmStTxt(a){return a.qmAt?'Claude に送りました（'+new Date(a.qmAt).toLocaleString()+'）。解説はアプリの🛠に届きます。':'まだ送っていません。下のボタンで、問題の写真と一緒に Claude に送れます。';}
