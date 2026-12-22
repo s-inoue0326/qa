@@ -5015,9 +5015,14 @@ body.ls-on{padding-bottom:45vh}
   // 次の敵：フロアの順（GM_SEQ）で強さを決め、その強さの中でまだ倒していない敵を優先。8体のあとボス、3回目ごとに大ボス
   function gmNewEnemy(g, area){ g.rooms=g.rooms||0; var t, boss=false;
     if (g.rooms>=GM_SEQ.length){ t=((g.bosses||0)%3===2)?'X':'B'; boss=true; } else t=GM_SEQ[g.rooms];
-    var cand=GM_EN.filter(function(d){ return d.tier===t && !d.old; }), sk=gmScnKey(area);
-    if (t==='B' || t==='X'){ var a=cand.filter(function(d){ return d.area===sk; }); if (a.length) cand=a; }
-    var fresh=cand.filter(function(d){ return !g.caught[d.id]; }), d=fresh.length?fresh[(g.kc||0)%fresh.length]:cand[Math.floor(Math.random()*cand.length)], T=GM_TIER[t];   // 全部倒したあとはその強さの中からランダム（Astra3 中②：余りで選ぶと同じ2種が交互になる）
+    // 🛠#47（本人「ずっと大ボス解体王ばっかり」）：ボスを地方だけで選ぶと、同じ科目では毎回同じボスになっていた。
+    //   まだ倒していない子を先に（地方が合う子を優先、いなければほかの地方から）。全部倒したあとは、直前に出た子を外してランダム（地方が合う子を半分の確率で優先）。ふつうの敵も直前と同じ子は続けない。
+    var all=GM_EN.filter(function(d){ return d.tier===t && !d.old; }), sk=gmScnKey(area), isB=(t==='B'||t==='X'), last=(g.lastEn||{})[t];
+    function rnd(a){ return a[Math.floor(Math.random()*a.length)]; }
+    var fresh=all.filter(function(d){ return !g.caught[d.id]; }), d;
+    if (fresh.length){ var fa=isB?fresh.filter(function(x){ return x.area===sk; }):[]; d=fa.length?fa[0]:(isB?rnd(fresh):fresh[(g.kc||0)%fresh.length]); }
+    else { var pool=all.length>1?all.filter(function(x){ return x.id!==last; }):all, pa=isB?pool.filter(function(x){ return x.area===sk; }):[]; d=(pa.length && Math.random()<0.5)?pa[0]:rnd(pool); }
+    var T=GM_TIER[t]; g.lastEn=g.lastEn||{}; g.lastEn[t]=d.id;
     g.euid=(g.euid||0)+1;
     g.enemy={mon:d.id, name:d.name, tier:t, hp:T.hp, max:T.hp, area:area, boss:boss, big:t==='X', uid:g.euid}; return g.enemy; }
   // ---------- v3.28 冒険（霧の地図・かけら→隠しエリア・拠点の復興）。中身は ChatGPT が作った文（project-files 冒険データ/adv.json）----------
