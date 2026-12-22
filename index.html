@@ -578,6 +578,7 @@ body.ls-on{padding-bottom:45vh}
 .gmbar .gmsk .sn small{display:block;font-size:12px;font-weight:700;color:#fff;text-shadow:0 1px 2px #000}
 .gmbar .gmsk.still{animation:none}
 @keyframes gmskin{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
+.gmbar .gmsavng{margin:4px 0;padding:4px 8px;border-radius:8px;background:#7a1f1f;color:#fff;font-size:12.5px;font-weight:700;line-height:1.4}
 .gmskg{color:#ffd166;font-weight:700;white-space:nowrap}.gmskg i{font-style:normal;font-size:15px;letter-spacing:-1px}
 .gmbar .gmsk .sn small span{white-space:nowrap}
 .gmbar .gmfx{position:absolute;right:12px;top:30px;font-weight:700;color:#ffd166;opacity:0;transition:opacity .2s;pointer-events:none;text-shadow:0 1px 2px #000}
@@ -4996,7 +4997,9 @@ body.ls-on{padding-bottom:45vh}
   function gmBase(){ return IN_GAS?'https://s-inoue0326.github.io/qa/game/':'game/'; }
   function gmOn(){ try{ return localStorage.getItem('qa_gmOn')!=='0'; }catch(e){ return true; } }
   function gmSndOn(){ try{ return localStorage.getItem('qa_gmSnd')!=='0'; }catch(e){ return true; } }
-  function gmGet(){ var g=null; try{ g=JSON.parse(((typeof GMSAVE==='object' && GMSAVE && GMSAVE.mem!=null)?GMSAVE.mem:localStorage.getItem(GM_KEY))||'null'); }catch(e){} g=g||{};   // 保存できなかったときは、メモリの控え（いちばん新しい状態）を読む
+  function gmGet(){ var g=null, d=null; try{ d=localStorage.getItem(GM_KEY); }catch(e){}
+    try{ if (typeof GMSAVE==='object' && GMSAVE && GMSAVE.mem!=null){ var m=JSON.parse(GMSAVE.mem), dk=JSON.parse(d||'null'); if (dk && (dk.rev||0)>=(m.rev||0)) GMSAVE.mem=null; else g=m; } }catch(e){}   // 保存できなかった間はメモリの控えを読む。端末の方が新しければ（ほかの画面が保存した）控えは捨てる
+    if (!g){ try{ g=JSON.parse(d||'null'); }catch(e){} } g=g||{};
     g.exp=g.exp||0; g.kills=g.kills||0; g.bosses=g.bosses||0; g.revive=g.revive||{}; g.week=g.week||{}; g.dmg=g.dmg||{}; g.kc=g.kc||0; g.pts=g.pts||0; g.caught=g.caught||{};
     if (g.day!==todayStr()){ g.day=todayStr(); g.dmg={}; g.today=0; g.todayKills=0; g.todayPts=0; }
     if (!g.v327){ g.v327=1; var mp={grass:'g1',water:'w1',ghost:'h1',metal:'m1',ice:'i1'}; Object.keys(mp).forEach(function(k){ if (g.caught[k]){ g.caught[mp[k]]=(g.caught[mp[k]]||0)+g.caught[k]; delete g.caught[k]; } }); g.rooms=0; g.enemy=null; }
@@ -5005,21 +5008,20 @@ body.ls-on{padding-bottom:45vh}
   //   ゲームの記録の保存に失敗しても、これまでは黙って捨てていた（この端末の保存場所がいっぱいだと、戦いが毎回元に戻る）。
   //   失敗したら ①作り直せる控え（ホームの控え・あとで依頼の一覧）を消して ②ゲームの記録を小さくして（復活待ちの問題文を外す）保存し直し、
   //   それでもだめなら一度だけ知らせ、🛠の情報に残す。
-  var GMSAVE={ng:'', told:0, mem:null, rec:''};
+  var GMSAVE={ng:'', mem:null, rec:''};
   function gmErr(where, e){ var m=String(e&&e.message||e||'').slice(0,120); GMSAVE.last=where+'：'+m; try{ var L=JSON.parse(localStorage.getItem('qa_errLog')||'[]'); L.unshift({t:new Date().toLocaleString(), w:where, m:m, s:String(e&&e.stack||'').slice(0,400), v:APP_VER}); localStorage.setItem('qa_errLog', JSON.stringify(L.slice(0,20))); }catch(x){} }
   // 保存の成否はここだけで決める。戻り値 true＝端末に保存できた。false＝メモリにだけ持っている（アプリを閉じると消える）
-  function gmPut(g){ var j=JSON.stringify(g);
+  function gmPut(g){ g.rev=(g.rev||0)+1; var j=JSON.stringify(g);   // rev：保存のたびに1つ進む番号（メモリの控えと端末の記録のどちらが新しいか比べる）
     function tryJ(x){ try{ localStorage.setItem(GM_KEY, x); return true; }catch(e){ GMSAVE.ng=String(e&&e.name||e).slice(0,60); return false; } }
-    function ok(how){ GMSAVE.mem=null; if (how){ GMSAVE.rec=how+'（'+new Date().toLocaleString()+'）'; try{ localStorage.setItem('qa_gmSaveFix', GMSAVE.rec); }catch(x){} gmErr('ゲームの保存', '保存場所がいっぱい→'+how+'で回復'); } GMSAVE.ng=''; return true; }
+    function ok(how){ GMSAVE.mem=null; if (how) GMSAVE.rec=how+'（'+new Date().toLocaleString()+'）'; GMSAVE.ng=''; return true; }   // 回復の跡はメモリだけ（🛠の情報に載せる。端末の空きは使わない）
     if (tryJ(j)) return ok('');
     var drop=['qa_lsAll','qa_ideaL','qa_home'];   // 作り直せる控え（ネットから読み直す）を、影響の小さい順に1つずつ
     for (var i=0;i<drop.length;i++){ try{ if (localStorage.getItem(drop[i])==null) continue; localStorage.removeItem(drop[i]); }catch(x){ continue; } if (tryJ(j)) return ok(drop[i]+' を消して'); }
     var g2=JSON.parse(j); Object.keys(g2.revive||{}).forEach(function(k){ var r=g2.revive[k]; if (r){ delete r.q; delete r.a; } });   // 小さくする：復活待ちの問題文だけ外す（件数・時刻・判定は残す＝攻撃の強さは変わらない）
-    var j2=JSON.stringify(g2); if (tryJ(j2)) return ok('復活待ちの問題文を外して');
-    GMSAVE.mem=j;
-    if (!GMSAVE.told){ GMSAVE.told=1; gmErr('ゲームの保存', GMSAVE.ng); try{ toast('⚠ この端末の保存場所がいっぱいで、ゲームの記録（敵のHP・pt・仲間）を端末に残せません。アプリを閉じるまでは続きから遊べます。🛠で知らせてください', 9000); }catch(x){} }
+    if (tryJ(JSON.stringify(g2))) return ok('復活待ちの問題文を外して');
+    GMSAVE.mem=j; GMSAVE.last='ゲームの保存：'+GMSAVE.ng;   // バトル欄に帯を出す（gmUI）
     return false; }
-  window.GMSAVE_GET=function(){ var f=''; try{ f=localStorage.getItem('qa_gmSaveFix')||''; }catch(e){} return (GMSAVE.mem!=null?'保存NG（メモリだけ） '+GMSAVE.ng:'')+(GMSAVE.rec||f?' 回復 '+(GMSAVE.rec||f):'')+(GMSAVE.last?' 最後のエラー '+GMSAVE.last:''); }; window.lsUse=function(){ return lsUse(); };
+  window.GMSAVE_GET=function(){ return (GMSAVE.mem!=null?'保存NG（メモリだけ） '+GMSAVE.ng:'')+(GMSAVE.rec?' 回復 '+GMSAVE.rec:'')+(GMSAVE.last?' 最後のエラー '+GMSAVE.last:''); }; window.lsUse=function(){ return lsUse(); };
   // 🛠の情報用：この端末の保存場所の使い方（大きい順）
   function lsUse(){ var a=[], tot=0; try{ for (var i=0;i<localStorage.length;i++){ var k=localStorage.key(i), n=(k||'').length+String(localStorage.getItem(k)||'').length; tot+=n; a.push([k,n]); } }catch(e){}
     a.sort(function(x,y){ return y[1]-x[1]; }); return Math.round(tot/1024)+'KB（'+a.slice(0,6).map(function(x){ return x[0]+' '+Math.round(x[1]/1024)+'KB'; }).join('・')+'）'; }
@@ -5409,9 +5411,9 @@ body.ls-on{padding-bottom:45vh}
     bar.classList.toggle('hidden', !on); if (!on) return; if (GMA.lock>Date.now()) return;   // 動きの途中は描き直さない
     var g=gmGet(), c=cur(), ar=gmArea(c), e=g.enemy;
     if (!e || !e.mon || !e.tier){ gmNewEnemy(g, ar[1]); gmPut(g); e=g.enemy; }
-    if (!e.boss && e.area!==ar[1] && e.hp===e.max){ e.area=ar[1]; gmPut(g); }
+    if (!e.boss && e.area!==ar[1] && e.hp===e.max){ e.area=ar[1]; }   // 表示だけ（保存しない＝ほかの画面の新しい記録を古い状態で上書きしない）
     var L=gmLv(g.exp), rv=Object.keys(g.revive).length, st=gmStage(g.pts), nx=GM_EVO[st]||null, pct=Math.round(e.hp/e.max*100);
-    gmRpg(g); gmPut(g); var H=g.hero, M=g.mons[gmCurId(g)], hs=gmStat(g,'hero'), ms=gmStat(g,'mon'), hp1=Math.round(H.hp/hs.max*100), hp2=Math.round(M.hp/ms.max*100), nxt=(M.rest>0)?'hero':((g.turn||0)%2?'mon':'hero');
+    gmRpg(g); var H=g.hero, M=g.mons[gmCurId(g)], hs=gmStat(g,'hero'), ms=gmStat(g,'mon'), hp1=Math.round(H.hp/hs.max*100), hp2=Math.round(M.hp/ms.max*100), nxt=(M.rest>0)?'hero':((g.turn||0)%2?'mon':'hero');
     var pn=GM_PET[gmPetKind(g)], sleepy=!!(g.sleepy && g.sleepy.nap), php=(g.php==null?GM_PHP:g.php), xpPct=nx?Math.min(100,Math.round((g.pts-GM_EVO[st-1])/(nx-GM_EVO[st-1])*100)):100;
     bar.classList.toggle('boss', !!e.boss); bar.className=bar.className.replace(/\s*\bsc(-\w+)?\b/g,'')+' sc sc-'+gmScene(e, ar);
     gmPreAll(g, e); var T=document.createElement('div');
@@ -5425,6 +5427,7 @@ body.ls-on{padding-bottom:45vh}
         '<div class="gmside">'+(e.boss?'<span class="gmbw"><span class="gmcrown">👑</span>':'')+'<img id="gmMonI" decoding="sync" class="gmmon'+(e.boss?' bossmon':'')+(e.big?' bigboss':'')+'" style="'+gmSz(e)+'" src="'+gmMonSrc(e.mon,e.boss?'wild_attack':'wild_idle')+'" alt="">'+(e.boss?'</span>':'')+'<div class="gmnm'+(e.boss?' bn':'')+'"><span class="gmtier t'+e.tier+'">'+((GM_TIER[e.tier]||{}).n||'')+'</span>'+esc(e.name)+'</div>'+
           '<div class="gmhp"><i id="gmHpI" style="width:'+pct+'%"></i></div><div class="gmsm">HP '+e.hp+' / '+e.max+'</div></div>'+
       '</div>'+
+      (GMSAVE.mem!=null?'<div class="gmsavng">⚠ この端末の保存場所がいっぱいで、ゲームの記録を残せていません（アプリを閉じると戻ります）。🛠で知らせてください</div>':'')+
       '<div class="gmst"><span class="gmskg" title="奥義ゲージ（8問ごと・○×関係なし）">⚡奥義 <i>'+'▰'.repeat(Math.max(0,Math.min(GM_SKN,(g.sk&&g.sk.gauge)|0)))+'▱'.repeat(GM_SKN-Math.max(0,Math.min(GM_SKN,(g.sk&&g.sk.gauge)|0)))+'</i> '+Math.max(0,Math.min(GM_SKN,(g.sk&&g.sk.gauge)|0))+'/'+GM_SKN+(g.sk&&g.sk.last&&GM_SK[g.sk.last]?'（前回 '+GM_SK[g.sk.last].n+'）':'')+'</span>・💰'+(g.gold||0)+'G・🧩'+(g.mb||0)+'/'+GM_NEWMON+'・今日 '+(g.todayPts||0)+'pt・'+(g.todayKills||0)+'体・復活待ち '+rv+'体・今週 '+gmWeek(g)+'/5日'+(g.sleepy?'・眠気 '+g.sleepy.v:'')+'</div>';
     gmMorph(bar, T);   // v3.62：作り直さず、変わった所だけ書き換える（子馬・敵の絵や3Dを画面から外さない＝iPadで一瞬消えない）
     $('gmZz').onclick=function(){ gmSleepy(); }; $('gmFire').onclick=function(){ gmFire(); }; $('gmTown').onclick=function(){ gmTown(); }; $('gmMapB').onclick=function(){ gmMap(); }; $('gmRwB').onclick=function(){ gmRw(); }; $('gmBagB').onclick=function(){ gmBag(); }; $('gmQB').onclick=function(){ gmQuick($('gmQB')); }; (function(){ var pi=$('gmPetI'); if (pi){ pi.classList.add('gmpick'); pi.onclick=function(){ gmQuick(pi); }; } })(); $('gmInfo').onclick=gmHelp;
