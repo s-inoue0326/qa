@@ -1210,12 +1210,12 @@ body.ls-on{padding-bottom:45vh}
   function errMsg(e){ var m=(e&&e.message)?e.message:String(e);
     if (m.indexOf('ROW_MOVED')>=0) return 'シートの行が動いたため保存できませんでした。ホームの「くわしく選んで始める」の中の「シートから読み直す」を押してください。';
     if (/HTTP 401|HTTP 403|Authorization|権限/.test(m)){ S.auth401=true;   // Googleのログインが切れた（長く開いたまま・日付が変わった・複数アカウント）
-      return 'Googleへのログインが切れたため、シートとやり取りできませんでした（'+(m.match(/HTTP \d+/)||['認証'])[0]+'）。'+(S.sfNg?'端末の保存場所がいっぱいで、答えた分の控えを残せていません。この画面を閉じず、読み込み直しもせずに、🛠で知らせてください。':'下の「読み込み直す」を押してください。答えた分は端末に残してあり、読み込み直したあと再送できます。'); }
+      return 'Googleへのログインが切れたため、シートとやり取りできませんでした（'+(m.match(/HTTP \d+/)||['認証'])[0]+'）。'+(sfLost()?'端末の保存場所がいっぱいで、答えた分の控えを残せていません。この画面を閉じず、読み込み直しもせずに、🛠で知らせてください。':'下の「読み込み直す」を押してください。答えた分は端末に残してあり、読み込み直したあと再送できます。'); }
     return m; }
   function appUrl(){ return (S.home && S.home.url) || ''; }
   function reloadApp(){ if (!IN_GAS){ location.reload(); return; } var u=appUrl(); try{ if (u){ window.open(u,'_top'); return; } }catch(e){} location.reload(); }
   function banner(html){ var b=$('banner'); b.classList.remove('info'); if(!html){ b.classList.add('hidden'); b.innerHTML=''; return; }
-    if (S.auth401 && !S.sfNg) html+='<div class="qmenu"><button class="small" id="authReload" data-nobusy>読み込み直す</button></div>';
+    if (S.auth401 && !sfLost()) html+='<div class="qmenu"><button class="small" id="authReload" data-nobusy>読み込み直す</button></div>';
     b.innerHTML=html; b.classList.remove('hidden'); if ($('authReload')) $('authReload').onclick=reloadApp; }
   function judgeOf(result, conf, first){
     if (result==='ok') return (first && (conf==='迷'||conf==='勘')) ? '△' : '○';
@@ -2088,17 +2088,18 @@ body.ls-on{padding-bottom:45vh}
   // 保存できなかった回答は端末にも残す（読み込み直したあと再送できるように）。同じ回答の二重記録はサーバーが防ぐ
   // v3.41：前回までの控えは消さずに合わせて残す（以前は今回の失敗分で上書きしていた）。送れた分だけ消す（sfDone）
   function sfKey(x){ if (x.uid) return 'u|'+(x.type||'')+'|'+x.uid; var id=x.ref&&(x.ref.id||x.ref.row)||''; return x.type==='grade'?('g|'+(x.sid||'')+'|'+x.idx+'|'+id):('m|'+id); }
-  function sfRead(){ try{ return JSON.parse(localStorage.getItem('qa_failed')||'[]')||[]; }catch(e){ return []; } }
+  function sfRead(){ try{ var a=JSON.parse(localStorage.getItem('qa_failed')||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
   // 保存場所がいっぱいのとき、作り直せる控え（ネットから読み直す）を影響の小さい順に1つずつ消し、そのたびに fn() で書き直す。書けたら消した名前を返す
   function freeCaches(fn){ var drop=['qa_lsAll','qa_ideaL','qa_home'];
     for (var i=0;i<drop.length;i++){ try{ if (localStorage.getItem(drop[i])==null) continue; localStorage.removeItem(drop[i]); }catch(x){ continue; } if (fn()) return drop[i]; }
     return ''; }
   window.freeCaches=freeCaches;
   function sfWrite(a){ function w(){ try{ if (a.length) localStorage.setItem('qa_failed',JSON.stringify(a)); else localStorage.removeItem('qa_failed'); return true; }catch(e){ return false; } }
-    S.sfNg=!(w() || freeCaches(w)); }   // 回答の控えはゲームより先に空きを取り戻す（🛠#48）
+    return !!(w() || freeCaches(w)); }   // 回答の控えはゲームより先に空きを取り戻す（🛠#48）。書けたら true
+  function sfLost(){ return S.failed.some(function(f){ return !f.kept; }); }   // 控えを残せなかった回答があるか（そのつど数える）
   function keepFailed(){ var a=S.failed.map(function(x){ var j=x.job; return {type:j.type, sid:j.sid||(S.sess&&S.sess.sid)||'', idx:j.idx, ref:j.card&&j.card.ref, payload:j.payload, memo:j.memo, base:j.base, uid:j.uid, fmt:372, q:j.card&&String(j.card.q||'').slice(0,30)}; });
     var keys={}; a.forEach(function(x){ keys[sfKey(x)]=1; });
-    sfWrite(sfRead().filter(function(x){ return !keys[sfKey(x)]; }).concat(a)); }
+    var ok=sfWrite(sfRead().filter(function(x){ return !keys[sfKey(x)]; }).concat(a)); S.failed.forEach(function(f){ if (ok) f.kept=true; else if (f.kept==null) f.kept=false; }); }
   function sfDone(job){ var k=sfKey({uid:job.uid, type:job.type, sid:job.sid||'', idx:job.idx, ref:job.card&&job.card.ref}); var a=sfRead(), b=a.filter(function(x){ return sfKey(x)!==k; }); if (b.length!==a.length) sfWrite(b); }
   function checkStoredFailed(){ var a=[]; try{ a=JSON.parse(localStorage.getItem('qa_failed')||'[]'); }catch(e){}
     var nu=0; a.forEach(function(x){ if (!x.uid){ x.uid='o'+Date.now().toString(36)+(nu++); } }); if (nu) sfWrite(a);   // v3.76：古い控えにも1件ずつ番号（同じ問題の2件がまとめて消えないように）
