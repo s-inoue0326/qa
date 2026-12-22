@@ -1394,8 +1394,10 @@ body.ls-on{padding-bottom:45vh}
     var prog=fixAll?'ツギテ大陸の5つの地方をすべて復興しました。地図の「旅の図面帳」で物語を読み返せます。':c.fix>=8?esc(r.name)+'は制覇！ ほかの科目の地方も進めよう。':esc(r.name)+'：発見 '+c.disc+' / 8か所・復興 '+c.fix+' / 8か所（'+esc(r.name.replace(/の.*/,''))+'の問題に答えると進みます）';
     el.innerHTML='<div class="hw-map" style="background-image:url('+b+'world/map.webp)"><div class="hw-pin" style="left:'+px.toFixed(1)+'%;top:'+Math.max(36,Math.min(96,py)).toFixed(1)+'%"><b>📍 いまここ</b><i></i></div><div class="hw-where">🗺 '+esc(r.name)+(R.hub?' ― '+esc(R.hub):'')+'</div>'+
       '<div class="hw-party"><div><img src="'+gmHeroSrc('idle')+'" alt="主人公" onerror="this.style.display=\'none\'"><img class="pet'+(gmIsPet(gmCurId(g))?'':' gmflip')+'" src="'+gmPetSrc(g,'idle')+'" alt="仲間" onerror="this.style.display=\'none\'"></div>'+foe+'</div></div>'+
-      '<div class="hw-body">'+story+'<div class="hw-prog">'+prog+'</div><div class="hw-btns"><button id="hwMap">🗺 地図</button><button id="hwTown">🏗 仲間・建物</button><button id="hwRw">🎁 ごほうび</button></div>'+
+      '<div class="hw-body">'+story+'<div class="hw-prog">'+prog+'</div><div class="hw-btns"><button id="hwSwap" data-nobusy>🔁 戦う仲間を替える</button><button id="hwMap">🗺 地図</button><button id="hwTown">🏗 図鑑・建物</button><button id="hwRw">🎁 ごほうび</button></div>'+
       '<div class="hw-off"><span class="muted" style="font-size:13px">この端末の冒険（敵と物語はこの端末に保存）</span><button id="hwOff">ゲームをオフ</button></div></div>';
+    $('hwSwap').onclick=function(){ if (window.gmQuick) gmQuick($('hwSwap')); };   // 🛠#49（本人「モンスター変えられない。もしくは分かりにくい」）：ホームの「仲間・建物」は図鑑と建物で、入れ替えはバトル欄の🔁だけだった
+    (function(){ var pi=el.querySelector('.hw-party img.pet'); if (pi){ pi.style.cursor='pointer'; pi.title='押すと仲間を入れ替え'; pi.onclick=function(){ if (window.gmQuick) gmQuick(pi); }; } })();
     $('hwMap').onclick=function(){ gmMap(); }; $('hwRw').onclick=function(){ gmRw(); }; $('hwTown').onclick=function(){ var g=gmGet(); if (!g.pet) gmPick(gmTown); else gmTown(); };
     $('hwOff').onclick=function(){ homeGm(false); }; }
   // ---------- v3.57 冬休みの1周計画（本人 2026-12-17）----------
@@ -2185,7 +2187,7 @@ body.ls-on{padding-bottom:45vh}
   function funOn(){ try{ return localStorage.getItem('qa_fun')!=='0'; }catch(e){ return true; } }
   function luckOn(){ try{ return localStorage.getItem('qa_luck')==='1'; }catch(e){ return false; } }
   function afterJudge(c, judge){
-    try{ if (window.gmHit && S.gmSkip!==c) gmHit(c, judge); S.gmSkip=null; }catch(e){} S.gmSnap=null;   // v2.90 ダンジョン（v3.74：版切替の待ちで反映済みなら二重にしない）
+    try{ if (window.gmHit && S.gmSkip!==c) gmHit(c, judge); S.gmSkip=null; }catch(e){ try{ gmErr('バトルの処理', e); }catch(x){} } S.gmSnap=null;   // v2.90 ダンジョン（v3.74：版切替の待ちで反映済みなら二重にしない）
     S.combo = judge==='○' ? (S.combo||0)+1 : 0; if (judge==='○') petHop();
     S.setN=(S.setN||0)+1; S.sinceLuck=(S.sinceLuck||0)+1;
     try{ tolJudge(c, judge); }catch(e){ console.log(e); }   // v4.08 苦痛に強くなる練習
@@ -3918,7 +3920,7 @@ body.ls-on{padding-bottom:45vh}
     var pct2=Math.min(100,Math.round((p.xp-p.from)*100/Math.max(1,p.to-p.from)));
     $('petCard').innerHTML='<div class="petcard"><div class="pv pet'+(p.mood==='sleep'?' sleep':'')+'" id="petView">'+petSvg(p,76)+'</div><div class="pi"><div class="nm">'+esc(name)+'　<span class="muted" style="font-weight:400">Lv.'+p.level+'・'+esc(p.stage)+'</span></div>'+
       '<div class="xpbar"><i style="width:'+pct2+'%"></i></div><div class="msg">'+esc(petMsg(p))+'</div>'+
-      '<div class="msg">次のLvまで '+(p.to-p.xp)+'XP・アイテム '+got+'/'+(p.items||[]).length+'　<button class="ghost" id="petOpen" data-nobusy style="font-size:12px;padding:0">ひらく ›</button></div></div></div>';
+      '<div class="msg">次のLvまで '+(p.to-p.xp)+'XP・アイテム '+got+'/'+(p.items||[]).length+'　<button class="ghost" id="petOpen" data-nobusy style="font-size:12px;padding:0">ひらく ›</button></div>'+'</div></div>';
     $('petCard').classList.remove('hidden');
     $('petView').onclick=function(){ var v=$('petView'); v.classList.remove('hop'); void v.offsetWidth; v.classList.add('hop'); };
     $('petOpen').onclick=openPetPage;
@@ -4999,7 +5001,24 @@ body.ls-on{padding-bottom:45vh}
     if (g.day!==todayStr()){ g.day=todayStr(); g.dmg={}; g.today=0; g.todayKills=0; g.todayPts=0; }
     if (!g.v327){ g.v327=1; var mp={grass:'g1',water:'w1',ghost:'h1',metal:'m1',ice:'i1'}; Object.keys(mp).forEach(function(k){ if (g.caught[k]){ g.caught[mp[k]]=(g.caught[mp[k]]||0)+g.caught[k]; delete g.caught[k]; } }); g.rooms=0; g.enemy=null; }
     return g; }
-  function gmPut(g){ try{ localStorage.setItem(GM_KEY, JSON.stringify(g)); }catch(e){} }
+  // 🛠#47・#48（本人「倒したのに、更新したのにまた出た」：大ボスの HP 31 も今日の pt も奥義のゲージも増えない）：
+  //   ゲームの記録の保存に失敗しても、これまでは黙って捨てていた（この端末の保存場所がいっぱいだと、戦いが毎回元に戻る）。
+  //   失敗したら ①作り直せる控え（ホームの控え・あとで依頼の一覧）を消して ②ゲームの記録を小さくして（復活待ちの問題文を外す）保存し直し、
+  //   それでもだめなら一度だけ知らせ、🛠の情報に残す。
+  var GMSAVE={ng:'', told:0};
+  function gmErr(where, e){ var m=String(e&&e.message||e||'').slice(0,120); GMSAVE.last=where+'：'+m; try{ var L=JSON.parse(localStorage.getItem('qa_errLog')||'[]'); L.unshift({t:new Date().toLocaleString(), w:where, m:m, s:String(e&&e.stack||'').slice(0,400), v:APP_VER}); localStorage.setItem('qa_errLog', JSON.stringify(L.slice(0,20))); }catch(x){} }
+  function gmPut(g){ var j=JSON.stringify(g);
+    try{ localStorage.setItem(GM_KEY, j); GMSAVE.ng=''; return true; }catch(e){ GMSAVE.ng=String(e&&e.name||e).slice(0,60); }
+    ['qa_home','qa_ideaL','qa_lsAll'].forEach(function(k){ try{ localStorage.removeItem(k); }catch(x){} });   // 作り直せる控え（ネットから読み直す）
+    try{ localStorage.setItem(GM_KEY, j); GMSAVE.ng=''; return true; }catch(e){}
+    try{ var r=g.revive||{}, ks=Object.keys(r).sort(function(a,b){ return (r[b].t||0)-(r[a].t||0); }); g.revive={}; ks.slice(0,30).forEach(function(k){ g.revive[k]={t:r[k].t, j:r[k].j}; }); if (g.sk) g.sk.day={d:(g.sk.day||{}).d||'', ids:(g.sk.day||{}).ids||{}};
+      localStorage.setItem(GM_KEY, JSON.stringify(g)); GMSAVE.ng=''; return true; }catch(e){ GMSAVE.ng=String(e&&e.name||e).slice(0,60); }
+    if (!GMSAVE.told){ GMSAVE.told=1; gmErr('ゲームの保存', GMSAVE.ng); try{ toast('⚠ この端末の保存場所がいっぱいで、ゲームの記録（敵のHP・pt）を保存できません。勉強の記録はシートに入っているので大丈夫です。🛠で知らせてください', 9000); }catch(x){} }
+    return false; }
+  window.GMSAVE_GET=function(){ return (GMSAVE.ng?'保存NG '+GMSAVE.ng:'')+(GMSAVE.last?' 最後のエラー '+GMSAVE.last:''); }; window.lsUse=function(){ return lsUse(); };
+  // 🛠の情報用：この端末の保存場所の使い方（大きい順）
+  function lsUse(){ var a=[], tot=0; try{ for (var i=0;i<localStorage.length;i++){ var k=localStorage.key(i), n=(k||'').length+String(localStorage.getItem(k)||'').length; tot+=n; a.push([k,n]); } }catch(e){}
+    a.sort(function(x,y){ return y[1]-x[1]; }); return Math.round(tot/1024)+'KB（'+a.slice(0,6).map(function(x){ return x[0]+' '+Math.round(x[1]/1024)+'KB'; }).join('・')+'）'; }
   function gmArea(c){ var s=String((c&&c.subj)||''); for (var i=0;i<GM_AREA.length;i++) if (GM_AREA[i][0].test(s)) return GM_AREA[i]; return [null,'','🕳']; }
   function gmLv(exp){ var lv=1, need=200, e=exp; while (e>=need){ e-=need; lv++; need=200+lv*60; } return {lv:lv, cur:e, need:need}; }
   function gmWeek(g){ var d=new Date(), wd=(d.getDay()+6)%7, n=0; for (var i=0;i<=wd;i++){ var x=new Date(d); x.setDate(d.getDate()-i); var k=x.getFullYear()+'/'+('0'+(x.getMonth()+1)).slice(-2)+'/'+('0'+x.getDate()).slice(-2); if (g.week[k]) n++; } return n; }
@@ -5225,7 +5244,7 @@ body.ls-on{padding-bottom:45vh}
     function out(e){ if (!d.contains(e.target) && e.target!==anchor && !(anchor&&anchor.contains&&anchor.contains(e.target))) close(); }
     setTimeout(function(){ document.addEventListener('pointerdown',out,true); },0);
     $('gmQx').onclick=close;
-    [].forEach.call(d.querySelectorAll('[data-q]'), function(b){ b.onclick=function(){ var g=gmRpg(gmGet()), id=b.dataset.q; if (id!==gmCurId(g)){ g.cur=id; if (gmIsPet(id)) g.pet=id; gmRpg(g); gmPut(g); GM3.key=''; gmUI(); try{ if (S.pet) renderPet(S.pet); }catch(e){} try{ if (!$('talkPet').classList.contains('hidden')) tpShow(true); }catch(e){} toast('🔁 '+gmPName(g)+' と交代した'); } close(); }; });
+    [].forEach.call(d.querySelectorAll('[data-q]'), function(b){ b.onclick=function(){ var g=gmRpg(gmGet()), id=b.dataset.q; if (id!==gmCurId(g)){ g.cur=id; if (gmIsPet(id)) g.pet=id; gmRpg(g); gmPut(g); GM3.key=''; gmUI(); try{ if (S.pet) renderPet(S.pet); }catch(e){} try{ if (S.page==='home' && typeof homeWorld==='function') homeWorld(); }catch(e){} try{ if (!$('talkPet').classList.contains('hidden')) tpShow(true); }catch(e){} toast('🔁 '+gmPName(g)+' と交代した'); } close(); }; });
     return true; }
   window.gmQuick=gmQuick;
   function gmHit(c, judge){ if (!gmOn() || !c || c.missing) return; gmAudio(); GMW.hit=Date.now(); var snapTm=!!(S.gmSnap && S.gmSnap.c===c && S.gmSnap.tm); S.gmSnap=null;
@@ -5709,6 +5728,7 @@ body.ls-on{padding-bottom:45vh}
       o.sheets=[].slice.call(document.querySelectorAll('.sheet:not(.hidden)')).map(function(e){ return e.id; }).filter(function(x){ return x!=='reqSheet'; }).join(',');
       o.scroll=Math.round(window.scrollY); o.vw=window.innerWidth+'x'+window.innerHeight+'@'+(window.devicePixelRatio||1); o.ua=navigator.userAgent;
       try{ o.err=JSON.parse(localStorage.getItem('qa_errLog')||'[]').slice(0,3).map(function(x){ return x.t+' '+x.w+' '+x.m; }); }catch(e){}
+      try{ o.ls=window.lsUse?window.lsUse():""; if (window.GMSAVE_GET){ var gs=GMSAVE_GET(); if (gs) o.gm=gs; } }catch(e){}
       return o; };
     var VW={ask:'答える前',busy:'保存中',ans:'答えを見た後',shown:'答えを見た後'};
     var scrTxt=function(o){ return [o.page, o.view&&o.page==='問題'?('('+(VW[o.view]||o.view)+')'):'', o.pos?o.pos:'', o.pin?'固定枠':'', o.tm?'⏱'+o.tm:'', o.zr||'', o.sheets?'開いている枠:'+o.sheets:''].filter(Boolean).join(' '); };
