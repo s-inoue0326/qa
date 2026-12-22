@@ -661,7 +661,7 @@ async function qmSend(key){if(qmBusy){toast('送っています…');return;}qmB
   catch(e){qmShow(key,'送れませんでした（'+(e&&e.message||e)+'）。電波を確かめて、もう一度ボタンを押してください。');}
   finally{qmBusy=false;if(b)b.style.opacity='';}}
 /* ---------- 📤 結果を送る：×・△・肢の逆と△・質問メモ・答えを🛠の窓口へ（写真なし）。Claude が解説と復習資料を作るため。模試の中身（問題文）は送らない ---------- */
-function resStTxt(a){return a.resAt?'Claude に届きました（'+new Date(a.resAt).toLocaleString()+'）。解説と復習資料は Claude が作ってアプリの🛠で知らせます。':'採点した結果（×・△・肢の印・質問メモ）は、このページを開くと自動で Claude に送ります。';}
+function resStTxt(a){return a.resAt?'Claude に届きました（'+new Date(a.resAt).toLocaleString()+'）。解説と復習資料は Claude が作ってアプリの🛠で知らせます。':a.imported?'読み込んだ回は自動では送りません。送るときは下のボタンで送ってください。':'採点した結果（×・△・肢の印・質問メモ）は、このページを開くと自動で Claude に送ります。';}
 function resBuild(m,a,uid){const rows=[],Q={};let nx=0,ns=0,nl=0;
   for(const q of m.Q){const k=qid(q),c=corr(m,q),my=a.ans[k]||0,ok=!!c&&my===c,L=liRes(m,q,a),hi=L.filter(r=>r.hi).map(r=>r.i);
     Q[k]={a:my,c,sk:a.skip[k]?1:0,li:L.map(r=>r.my||'-').join(''),qm:(a.qm||{})[k]||''};
@@ -673,14 +673,17 @@ function resBuild(m,a,uid){const rows=[],Q={};let nx=0,ns=0,nl=0;
 const resShow=(key,t)=>{const e=$('resSt');if(e&&e.dataset.k===key)e.textContent=t;};
 /* 自動：このページを開いたとき（と採点の後）、まだ送っていない採点済みの回を1件ずつ送る。受付番号はその回で決まった1つ（'mres-'+key）なので、2つの画面・送り直しでもサーバーは二重にしない。
    読み込んだ回（別の端末の記録）は送らない。送れたら resAt だけ書く（saved・v は変えない）。送れなければ何も書かず、次に開いたときにまた送る */
-let resRun=null;
-function resAuto(){if(resRun)return resRun;resRun=(async()=>{let list=[];try{list=(await dbAll('att')).filter(a=>a.graded&&!a.resAt&&!a.imported).sort((x,y)=>(x.gradedAt||0)-(y.gradedAt||0));}catch(e){return;}
+let resRun=null,resAgain=false;
+const RESF='qa_moshi_resFail';function resFail(){try{return JSON.parse(localStorage.getItem(RESF)||'{}')||{};}catch(e){return {};}}   // 窓口が断った回数（記録には書かない。3回で自動はやめ、手動だけ）
+function resAuto(){if(resRun){resAgain=true;return resRun;}resRun=(async()=>{const go=async()=>{let list=[];const F=resFail();try{list=(await dbAll('att')).filter(a=>a.graded&&!a.resAt&&!a.imported&&(F[a.key]||0)<3).sort((x,y)=>(x.gradedAt||0)-(y.gradedAt||0));}catch(e){return;}
     if(!list.length)return;const metas=new Map((await dbAll('meta').catch(()=>[])).map(m=>[m.id,m]));
     for(const a0 of list){const a=await dbGet('att',a0.key).catch(()=>null);if(!a||!a.graded||a.resAt)continue;const m=metas.get(a.pack);if(!m)continue;
       resShow(a.key,'送っています…');
       try{await rqPost(resBuild(m,a,'mres-'+a.key));const at=Date.now();await patchAtt(a.key,cur=>{if(cur.resAt)return false;cur.resAt=at;},true);resShow(a.key,resStTxt({resAt:at}));toast('📤 '+a.no+'回目の結果を Claude に送りました',4000);}
-      catch(e){resShow(a.key,'まだ送れていません（'+(e&&e.message||e)+'）。次にこのページを開いたときに自動で送ります。');break;}}
-  })().finally(()=>{resRun=null;});return resRun;}
+      catch(e){if(e&&e.fatal){const F=resFail();F[a.key]=(F[a.key]||0)+1;try{localStorage.setItem(RESF,JSON.stringify(F));}catch(x){}resShow(a.key,'送れませんでした（'+(e.message||e)+'）。下のボタンで送り直せます。');continue;}
+        resShow(a.key,'まだ送れていません（'+(e&&e.message||e)+'）。次にこのページを開いたときに自動で送ります。');break;}}};
+    if(navigator.locks&&navigator.locks.request)await navigator.locks.request('qa_moshi_res',{ifAvailable:true},async l=>{if(l)await go();});else await go();   // 2画面で同時に送らない
+  })().finally(()=>{resRun=null;if(resAgain){resAgain=false;resAuto();}});return resRun;}
 let resBusy=false;
 async function resSend(key){if(resBusy||resRun){toast('送っています…');return;}resBusy=true;const b=$('resSend');if(b)b.style.opacity='.45';
   try{const a=await dbGet('att',key);if(!a||!a.graded){toast('記録が見つかりません');return;}
@@ -719,7 +722,7 @@ $('rqGo').onclick=async()=>{if(RQ.sending)return;const t=$('rqT').value.trim();i
   finally{RQ.sending=false;$('rqGo').textContent='送る';$('rqNo').style.opacity='';}};
 new MutationObserver(()=>{$('rqF').classList.toggle('hide',!$('solve').classList.contains('hide'));}).observe($('solve'),{attributes:true,attributeFilter:['class']});
 $('rqF').classList.toggle('hide',!$('solve').classList.contains('hide'));
-dbOpen().then(()=>{showHome();setTimeout(resAuto,1500);}).catch(e=>{document.body.innerHTML='<div class="w"><h1>保存場所を開けませんでした</h1><p>'+esc(e&&e.message||e)+'</p><p><a href="../">アプリへ戻る</a></p></div>';});
+dbOpen().then(()=>{setTimeout(resAuto,1500);return showHome();}).catch(e=>{document.body.innerHTML='<div class="w"><h1>保存場所を開けませんでした</h1><p>'+esc(e&&e.message||e)+'</p><p><a href="../">アプリへ戻る</a></p></div>';});
 </script>
 </body>
 </html>
