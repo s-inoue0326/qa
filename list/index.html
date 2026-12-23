@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<title>確認事項</title>
+<link rel="icon" href="data:,">
+<!-- 控えめ表示（2026-12-24）。アプリ本体（../index.html）とは別のページ。
+     問題は公開済みの ../ichimon.json だけを使う。○△✕は Apps Script（控えめ.gs の glMark）へ送る。
+     別のPCには「復習リストを読む・○△✕を付ける」しかできない専用の鍵（qa_gl）だけを置く。本来の鍵（qa_ext）は、アプリをつないである自分の端末にだけある。 -->
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;background:#fff;color:#222;font:12px/1.55 -apple-system,"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;-webkit-text-size-adjust:100%}
+button,select,textarea{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;margin:0;text-align:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#v:focus{outline:0}
+button:focus-visible,select:focus-visible{outline:2px solid #6b8fc9;outline-offset:-2px}
+h1,h2,p{margin:0;font-size:inherit;font-weight:inherit}
+[hidden]{display:none!important}
+/* 上の細い帯 */
+#bar{flex:none;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center;padding:2px 10px;border-bottom:1px solid #ccc;background:#f5f5f5;color:#444;font-size:11px}
+#bar select{border:0;background:transparent;padding:3px 0;max-width:12em}
+#bar button{padding:3px 4px}
+#st{margin-left:auto;color:#555}
+#st.ng{color:#a33}
+#set{flex:none;padding:8px 12px;border-bottom:1px solid #ccc;background:#fafafa}
+#set button{border:1px solid #999;padding:4px 10px;margin:4px 6px 4px 0;background:#fff}
+#set textarea{width:100%;height:4.5em;font-size:11px}
+#v{flex:1;overflow:auto;position:relative}
+main{padding:8px 14px 24px}
+.q{display:block;width:100%;min-height:25px;padding:3px 0;overflow-wrap:anywhere}
+.a{display:none;overflow-wrap:anywhere}
+.on>.a{display:block}
+.cur>.q{background:#0000000d;box-shadow:-2px 0 0 #888}
+.n{color:#555}
+.m{display:flex;gap:2px;align-items:center}
+.m button,.mk{font-family:"Hiragino Sans","Yu Gothic UI",Meiryo,"Noto Sans CJK JP",sans-serif}
+.m button{width:36px;height:27px;text-align:center;color:#555;font-size:1.15em}
+.m button:hover,.m button[aria-pressed=true]{background:#0001;font-weight:700}
+.m button:disabled{opacity:.45;cursor:default}
+.mk{color:#555;float:right;padding:0 8px}
+.more{border:1px solid #aaa;padding:4px 14px;margin-top:10px}
+/* 点検表 */
+.list h1{font-weight:700;margin-bottom:4px}
+.list .r{display:grid;grid-template-columns:3em minmax(0,1fr) 3.6em;border:1px solid #aaa;border-top:0}
+.list .r>*{padding:1px 6px}.list .r>*+*{border-left:1px solid #ccc}
+.list .hd{background:#e9ecef;border-top:1px solid #aaa;font-weight:700}
+.list .c,.list .hd>*{text-align:center}.list .r:not(.hd) .c{padding-top:4px}
+.list h2{background:#f6f6f6;border:1px solid #aaa;border-top:0;padding:1px 8px;font-weight:700}
+.list .a{border-top:1px dotted #bbb;padding-top:2px}
+/* 仕様書 */
+.spec main,.spec .one{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP","Noto Serif JP",serif}
+.spec h1{font-size:1.2em;text-align:center;border-bottom:1px solid #333;padding-bottom:4px;margin-bottom:4px}
+.spec h2{font-weight:700;margin-top:6px}
+.spec .i{padding-left:3em}.spec .no{float:left;margin-left:-3em}
+/* PDF資料 */
+#v.pdf{background:#d6d7d9}
+.pdf .bar{position:sticky;top:0;background:#3b3d40;color:#e8e8e8;padding:4px 12px;font-size:11px;z-index:2}
+.pdf main{padding:8px 12px 24px;max-width:720px;margin:0 auto}
+.pdf section{background:#fff;padding:12px 18px 8px;margin-bottom:8px;box-shadow:0 1px 3px #0005}
+.pdf h2{font-weight:700;font-size:1.08em}
+.pdf .pg{text-align:center;color:#666;font-size:.9em}
+.pdf .a{background:#f4f4f4;padding:3px 8px}
+.pdf [data-i]{scroll-margin-top:34px}
+.pdf .more{background:#fff}
+#v.pdf:has(.one){background:#fff}
+/* 黒い画面 */
+body.dk{background:#1e1e1e;color:#c8c8c8;color-scheme:dark}
+.dk #bar{background:#2b2b2b;color:#b5b5b5;border-color:#444}.dk #bar option{background:#2b2b2b}.dk #st{color:#a5a5a5}.dk #st.ng{color:#e09a9a}
+.dk #set{background:#262626;border-color:#444}.dk #set button{background:#333;border-color:#777}
+.code{font-family:ui-monospace,Consolas,Menlo,"Noto Sans Mono CJK JP","Noto Sans JP",monospace}
+.code main{padding-left:0}
+.code .l{position:relative;padding-left:42px}
+.code .l::before{content:attr(data-n);position:absolute;left:0;top:0;width:30px;text-align:right;color:#858585}
+.code .i::before{top:3px}
+.code h1,.code h2{color:#6ea8d8}.code h2{margin-top:5px}
+.code .a{color:#c4ad94}
+.code .n,.code .m button,.code .mk,.code .one .no2{color:#a5a5a5}
+.code .cur>.q{background:#ffffff12}.code .m button:hover,.code .m button[aria-pressed=true]{background:#fff2}
+.code .more{margin-left:42px;border-color:#777}
+/* 1問だけ（小さいウィンドウ） */
+.one{padding:5px 9px;min-height:100%;cursor:pointer}
+.one .x{display:flex;gap:8px;align-items:baseline}
+.one .x>:first-child{flex:1;overflow-wrap:anywhere}
+.one .no2{color:#555;flex:none;padding:0 2px}
+.one .m{float:right;margin-left:6px}.one .m button{width:27px;height:22px}
+@media (pointer:coarse){.q{min-height:40px;padding:9px 0}.code .i::before{top:9px}.m button,.one .m button{width:46px;height:42px}#bar select,#bar button{padding:9px 4px}}
+</style></head><body>
+<div id="bar"><select id="rg" aria-label="範囲"></select><select id="lk" aria-label="見た目"><option value="list">点検表</option><option value="spec">仕様書</option><option value="pdf">PDF資料</option><option value="code">黒い画面</option></select><button id="mini" title="1問だけの小さい別ウィンドウで開く">小窓</button><button id="cfg" aria-expanded="false">設定</button><span id="st" role="status"></span></div>
+<div id="set" hidden></div>
+<div id="v" tabindex="0" aria-label="確認事項"></div>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const get=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
+const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+const today=()=>{const d=new Date();return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate()};
+const SUB=[['Ⅰ','計画'],['Ⅱ','環境設備'],['Ⅲ','法規'],['Ⅳ','構造'],['Ⅴ','施工']], RG=[['due','今日の分'],['miss','弱点']].concat(SUB);
+const subOf=id=>(SUB.find(s=>id.includes('-'+s[0]+'-'))||['','その他'])[1];
+const C=[['○','○','覚えていた'],['△','△','あやしい'],['×','✕','忘れていた']], SHOW={'○':'○','△':'△','×':'✕'};
+const N=20, WAIT=6000;   // 1回に出す問題数／○△✕を付け直せる時間
+
+/* ---------- つなぎ先 ---------- */
+const LOCAL=/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const okApi=u=>/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)||(LOCAL&&/^http:\/\/(localhost|127\.0\.0\.1):\d+\//.test(u));
+let ask=null;   // リンクで別のつなぎ先が来たとき、替える前に確かめる
+{const m=/^#c=([^&]+)&k=(gl[0-9a-f]{32,80})$/.exec(location.hash);
+ if(m){let a='';try{a=decodeURIComponent(m[1])}catch(e){}
+  history.replaceState(null,'',location.pathname);   // 鍵をアドレス欄と履歴に残さない
+  if(okApi(a)){const o=get('qa_gl',null),n={api:a,key:m[2]};if(o&&o.api&&o.api!==a)ask=n;else put('qa_gl',n)}}}
+const full=()=>{const c=get('qa_ext',null);return c&&c.api&&c.key&&okApi(c.api)?c:null};
+const cred=()=>full()||(c=>c&&c.api&&c.key&&okApi(c.api)?c:null)(get('qa_gl',null));
+const rnd=()=>Date.now().toString(36)+[...crypto.getRandomValues(new Uint8Array(6))].map(b=>(b%36).toString(36)).join('');
+async function api(fn,args,rid,ms){const c=cred();if(!c)throw new Error('NOCONF');
+ const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms||30000);
+ try{const r=await fetch(c.api,{method:'POST',body:JSON.stringify({fn,args,key:c.key,rid:rid||''}),signal:ac.signal});
+  const j=JSON.parse(await r.text());if(j.err)throw Object.assign(new Error(j.err),{srv:true});return j.res}finally{clearTimeout(t)}}
+
+/* ---------- ○△✕の記録：付けて6秒は直せる。そのあと1件ずつ送る。送れるまで端末に控える ---------- */
+const Q=()=>{const q=get('qa_glq',[]);return Array.isArray(q)?q:[]};
+const M=()=>{const m=get('qa_glm',null);return m&&m.day===today()&&m.m?m.m:{}};
+let mem={},sending=false,errTxt='',timer=0;
+const markOf=id=>M()[id]||mem[id]||'';
+const locked=id=>!!markOf(id)&&!!cred()&&!Q().some(x=>x.id===id&&!x.go);   // 送った（送っている）ものは直せない
+function setMark(id,j){
+ if(locked(id))return;
+ const q=Q().filter(x=>!(x.id===id&&!x.go)),m=M(),off=markOf(id)===j;
+ if(off){delete m[id];delete mem[id]}else{m[id]=j;mem[id]=j}
+ put('qa_glm',{day:today(),m});
+ if(cred()){if(!off)q.push({id,j,u:rnd(),at:Date.now()});if(!put('qa_glq',q))errTxt='このPCの保存場所がいっぱいで、記録できません'}
+ plan()}
+function plan(ms){clearTimeout(timer);status();const q=Q();if(!q.length||!cred())return;
+ timer=setTimeout(pump,ms!=null?ms:Math.max(200,Math.min(...q.map(x=>x.at))+WAIT-Date.now()))}
+async function pump(){
+ if(sending)return;sending=true;let back=null;
+ const go=async()=>{for(;;){
+   const x=Q().find(x=>x.go||Date.now()-x.at>=WAIT);if(!x)return;
+   put('qa_glq',Q().map(y=>y.u===x.u?{...y,go:1}:y));if($('v').querySelector(`[data-i="${x.id}"].on,#one`))draw(1);status();
+   try{await api('glMark',[x.id,x.j,x.u],x.u);errTxt='';put('qa_glq',Q().filter(y=>y.u!==x.u));status()}
+   catch(e){
+    if(e.srv&&/KEY_NG/.test(e.message)){errTxt='記録できません：つなぎ直しが必要です（設定）';back=-1;return}
+    if(e.srv&&/ないID|形が違/.test(e.message)){put('qa_glq',Q().filter(y=>y.u!==x.u));continue}   // 送り直しても通らないもの
+    errTxt='未送信があります（自動で送り直します）';back=30000;return}}};
+ try{if(navigator.locks)await navigator.locks.request('qa_glq',go);else await go()}finally{sending=false}
+ if(back===-1)status();else plan(back)}
+addEventListener('pagehide',()=>{const c=cred();if(!c)return;for(const x of Q().slice(0,20))if(!x.go)try{fetch(c.api,{method:'POST',keepalive:true,body:JSON.stringify({fn:'glMark',args:[x.id,x.j,x.u],key:c.key,rid:x.u})}).catch(()=>{})}catch(e){}});   // 閉じる直前の分。届いたか分からないので控えは残し、次に開いたとき同じ番号で送る（サーバーが二重を防ぐ）
+addEventListener('online',()=>plan(500));
+function status(){const e=$('st'),n=Q().length,d=Object.keys(M()).length;e.className=errTxt?'ng':'';
+ e.textContent=errTxt?errTxt+(n?` ${n}件`:''):!cred()?(d?d+'件（記録なし）':'記録なし'):n?`送信待ち ${n}`:d?`記録済み ${d}`:''}
+
+/* ---------- 問題 ---------- */
+let D={},L=null,lerr='',pool=[],ids=[],open={},cur=0,off=0,ln=0;
+let vw=Object.assign({lk:'list',rg:'due'},get('qa_glv',{}));
+if(!['list','spec','pdf','code'].includes(vw.lk))vw.lk='list';if(!RG.some(r=>r[0]===vw.rg))vw.rg='due';
+const small=()=>innerWidth<430||innerHeight<260;
+const shuf=a=>{a=a.slice();for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function setPool(){
+ const all=Object.keys(D),r=vw.rg;
+ pool=shuf((r==='due'?(L?L.due:[]):r==='miss'?(L?L.miss:[]):all.filter(id=>id.includes('-'+r+'-'))).filter(id=>D[id]&&!markOf(id)));
+ off=0;page()}
+function page(){ids=pool.slice(off,off+N);
+ ids.sort((a,b)=>SUB.findIndex(s=>a.includes('-'+s[0]+'-'))-SUB.findIndex(s=>b.includes('-'+s[0]+'-')));
+ open={};cur=0;draw()}
+const more=()=>{off+=N;if(off>=pool.length)setPool();else page()};
+const mb=id=>{const lk=locked(id);return `<div class="m">${C.map(c=>`<button data-m="${id}" data-c="${c[0]}" aria-label="${c[2]}" aria-pressed="${markOf(id)===c[0]}"${lk?' disabled':''}>${c[1]}</button>`).join('')}</div>`};
+function item(id,no){const x=D[id],c=(open[id]?' on':'')+(ids[cur]===id?' cur':''),mk=SHOW[markOf(id)]||'',sp=`<span class="mk">${mk}</span>`,k=vw.lk;
+ const b=h=>`<button class="q" data-k="${id}" tabindex="-1" aria-expanded="${!!open[id]}">${h}</button>`;
+ const a=(p='')=>`<div class="a">${p}${esc(x[1])}${x[5]?`<div class="n">${esc(x[5])}</div>`:''}${mb(id)}</div>`;
+ if(k==='list')return `<div class="r" data-i="${id}"><div class="c">${no}</div><div class="i${c}">${b(esc(x[0]))}${a()}</div><div class="c">${mk}</div></div>`;
+ if(k==='code')return `<div data-i="${id}" class="l i${c}" data-n="${++ln}">${b(sp+'- '+esc(x[0]))}${a('&gt; ')}</div>`;
+ return `<div data-i="${id}" class="i${c}">${b(sp+(k==='spec'?`<span class="no">${no}</span>`:no+'　')+esc(x[0]))}${a()}</div>`}
+function one(){const id=ids[cur],x=D[id],s=SHOW[markOf(id)]||'';
+ return `<div class="one" id="one"><div class="x"><span>${esc(x[0])}</span><button class="no2" id="menu" title="範囲・見た目・設定">${s} ${off+cur+1}/${pool.length}</button></div>${open[id]?`${mb(id)}<div>${esc(x[1])}</div><div class="n">${esc(x[5])}</div>`:''}${errTxt?`<div class="n">※${esc(errTxt)}</div>`:''}</div>`}
+function empty(){
+ if(!Object.keys(D).length)return lerr||'読み込み中…';
+ if(vw.rg==='due'||vw.rg==='miss'){if(!cred())return 'この範囲は学習記録とつないだときに出ます。上の範囲で科目を選ぶと、つながなくても見られます。';
+  if(!L)return lerr||'読み込み中…';return vw.rg==='due'?'今日の分はもうありません。上の範囲で「弱点」か科目を選べます。':'弱点は残っていません。'}
+ return 'この範囲は今日ぜんぶ見ました。'}
+function draw(keep){const e=$('v'),y=e.scrollTop,k=vw.lk,sm=small();e.className=k;document.body.className=k==='code'?'dk':'';
+ $('bar').hidden=sm&&!barOn;
+ let h;
+ if(!ids.length)h=`<div class="${sm?'one':''}"${sm?'':' style="padding:14px"'}>${esc(empty())}${sm?'<div><button class="more" id="menu">範囲・設定</button></div>':''}</div>`;
+ else if(sm)h=one();
+ else{ln=1;const g=[];ids.forEach(id=>{const s=subOf(id);if(!g.length||g[g.length-1][0]!==s)g.push([s,[]]);g[g.length-1][1].push(id)});
+  let t='';h='';
+  if(k==='pdf')t='<div class="bar">確認事項.pdf</div>';
+  if(k==='spec')h='<h1>確認事項</h1>';
+  if(k==='list')h='<h1>確認事項一覧</h1><div class="r hd"><div>No</div><div>項目</div><div>判定</div></div>';
+  if(k==='code')h='<h1 class="l" data-n="1"># notes</h1>';
+  h=t+'<main>'+h+g.map((x,i)=>{const hd=k==='code'?`<h2 class="l" data-n="${++ln}">## ${x[0]}</h2>`:`<h2>${i+1}　${x[0]}</h2>`,b=x[1].map((id,j)=>item(id,(i+1)+'.'+(j+1))).join('');
+   return k==='pdf'?`<section>${hd}${b}<p class="pg">${i+1}</p></section>`:hd+b}).join('')+`<button class="more" id="more">${off+N<pool.length?`次の${Math.min(N,pool.length-off-N)}件（残り${pool.length-off-N}件）`:'もう一度読み込む'}</button></main>`}
+ e.innerHTML=h;e.scrollTop=keep?y:0;status()}
+
+/* ---------- 操作 ---------- */
+let barOn=false;
+const row=()=>$('v').querySelector(`[data-i="${ids[cur]}"]`);
+const see=()=>{const e=row();if(e)e.scrollIntoView({block:'nearest'})};
+function seen(){const e=row();if(!e)return true;const q=e.getBoundingClientRect(),b=$('v').getBoundingClientRect();return q.bottom>b.top+4&&q.top<b.bottom-4}
+function first(){const b=$('v').getBoundingClientRect(),e=[...$('v').querySelectorAll('[data-i]')].find(x=>x.getBoundingClientRect().top>=b.top+(vw.lk==='pdf'?32:0));if(e)cur=ids.indexOf(e.dataset.i)}
+function step(d){if(!ids.length)return;
+ if(!small()&&!seen())first();
+ else if(small()&&d>0&&cur===ids.length-1){more();return}
+ else cur=Math.max(0,Math.min(ids.length-1,cur+d));
+ if(small())open[ids[cur]]=false;draw(1);see()}
+function tog(){const id=ids[cur];if(!id)return;if(small()&&open[id]){step(1);return}open[id]=!open[id];draw(1);see()}
+function mark(id,j){if(locked(id))return;const was=markOf(id)===j;cur=ids.indexOf(id);setMark(id,j);if(was){draw(1);return}open[id]=false;if(small()||cur<ids.length-1)step(1);else draw(1)}
+const closeAll=()=>{open={};barOn=false;$('set').hidden=true;$('cfg').setAttribute('aria-expanded','false');draw(1);see()};
+$('v').addEventListener('click',e=>{const b=e.target.closest('button');
+ if(!b){if(e.target.closest('#one')&&!String(getSelection()))tog();return}
+ if(b.dataset.m)mark(b.dataset.m,b.dataset.c);
+ else if(b.dataset.k){cur=ids.indexOf(b.dataset.k);tog()}
+ else if(b.id==='more')more();
+ else if(b.id==='menu'){barOn=!barOn;draw(1)}
+ $('v').focus({preventScroll:true})});
+document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.key==='Escape'){closeAll();$('v').focus();return}
+ if(e.target.closest('#bar,#set'))return;
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();step(e.key==='ArrowDown'?1:-1)}
+ else if((e.key===' '||e.key==='Enter')&&!e.target.closest('button')){e.preventDefault();if(!e.repeat)tog()}
+ else if(/^[123]$/.test(e.key)&&!e.repeat&&ids[cur]&&open[ids[cur]])mark(ids[cur],C[e.key-1][0])});
+$('rg').innerHTML=RG.map(r=>`<option value="${r[0]}">${r[1]}</option>`).join('');$('rg').value=vw.rg;$('lk').value=vw.lk;
+$('rg').onchange=()=>{vw.rg=$('rg').value;put('qa_glv',vw);barOn=false;setPool();$('v').focus()};
+$('lk').onchange=()=>{vw.lk=$('lk').value;put('qa_glv',vw);barOn=false;draw(1);see();$('v').focus()};
+$('mini').onclick=()=>{const w=open_();if(!w){errTxt='小窓を開けませんでした（ポップアップが止められています）';status()}};
+const open_=()=>window.open(location.pathname,'qa_gl_mini','popup,width=360,height=170');
+let wasSmall=small();addEventListener('resize',()=>{const s=small();if(s!==wasSmall){wasSmall=s;barOn=false;draw(1);see()}});
+addEventListener('storage',e=>{if(e.key==='qa_glq'||e.key==='qa_glm')draw(1)});
+
+/* ---------- 設定 ---------- */
+$('cfg').onclick=()=>{const s=$('set');s.hidden=!s.hidden;$('cfg').setAttribute('aria-expanded',String(!s.hidden));if(!s.hidden)cfg()};
+function cfg(msg){const f=full(),g=!f&&cred(),s=$('set');
+ s.innerHTML=(msg?`<p>${esc(msg)}</p>`:'')+(f?`<p>この端末はアプリとつながっています。別のPCで使うときは、下のリンクを別のPCで開いてください。このリンクでできるのは「復習する問題の番号を読む」「○△✕を付ける」だけです。</p><button data-s="link">別のPC用リンクを出す</button><button data-s="renew">前に出したリンクを使えなくする</button><div id="lnk"></div>`
+  :g?`<p>このPCには、○△✕を付けるためだけの鍵と、今日付けた問題の番号が入っています。</p><button data-s="out">このPCから消す</button>`
+  :`<p>学習記録とつながっていません。○△✕は記録されません。自分の端末でこのページの「設定」を開き、別のPC用リンクを出してください。</p>`)}
+let sure=0;
+$('set').addEventListener('click',async e=>{const b=e.target.closest('[data-s]');if(!b)return;const w=b.dataset.s;
+ if(w==='yes'){put('qa_gl',ask);ask=null;$('set').hidden=true;start();return}
+ if(w==='no'){ask=null;$('set').hidden=true;return}
+ if(w==='out'){if(Q().length&&Date.now()-sure>8000){sure=Date.now();cfg(`まだ送っていない○△✕が${Q().length}件あり、消すと記録に残りません。それでも消すなら、もう一度押してください。`);return}
+  try{['qa_gl','qa_glq','qa_glm','qa_glv'].forEach(k=>localStorage.removeItem(k))}catch(x){}mem={};L=null;errTxt='';cfg('消しました。');setPool();return}
+ if(w==='copy'){try{await navigator.clipboard.writeText($('lt').value);b.textContent='コピーしました'}catch(x){$('lt').select()}return}
+ if(w==='renew'&&Date.now()-sure>8000){sure=Date.now();b.textContent='もう一度押すと、前のリンクは使えなくなります';return}
+ sure=0;b.disabled=true;const t=b.textContent;b.textContent='読み込み中…';
+ try{const r=await api(w==='renew'?'glRenew':'glInfo',[],rnd());
+  $('lnk').innerHTML=`<textarea id="lt" readonly aria-label="別のPC用リンク">${esc(location.origin+location.pathname+'#c='+encodeURIComponent(full().api)+'&k='+r.key)}</textarea><button data-s="copy">コピー</button>`}
+ catch(x){$('lnk').textContent='リンクを出せませんでした：'+x.message}
+ b.disabled=false;b.textContent=w==='renew'?'前に出したリンクを使えなくする':t});
+
+/* ---------- はじめ ---------- */
+async function start(){status();draw();
+ const a=fetch('../ichimon.json?d='+today().replace(/\//g,'-')).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{D=j}).catch(()=>{lerr='問題を読み込めませんでした。電波かネットの制限を確かめて、開き直してください。'});
+ const b=cred()?api('glList',[],rnd()).then(r=>{L=r}).catch(e=>{lerr=/KEY_NG/.test(e.message)?'つなぎ先の鍵が古くなっています。自分の端末でリンクを出し直してください。':/使えない操作/.test(e.message)?'学習記録の側の準備がまだです。上の範囲で科目を選ぶと見られます。':'復習する問題を読めませんでした。開き直すか、上の範囲で科目を選んでください。'}):0;
+ await a;if(vw.rg!=='due'&&vw.rg!=='miss'){setPool();await b}else{await b;setPool()}
+ put('qa_glq',Q().map(x=>({...x,go:undefined})));plan()}
+if(ask){$('set').hidden=false;$('set').innerHTML='<p>今とは別のつなぎ先のリンクです。こちらに替えますか？</p><button data-s="yes">替える</button><button data-s="no">今のまま</button>'}
+start();$('v').focus();
+}
+</script></body></html>
