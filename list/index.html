@@ -146,8 +146,9 @@ function plan(ms){clearTimeout(timer);status();const q=wait();if(!q.length)retur
 async function pump(){
  if(sending)return;sending=true;let back=null;
  const go=async()=>{for(;;){let x=null;
-   await mut(a=>{const i=a.findIndex(y=>y.a===dst()&&dst()&&(y.s===1||(y.s===0&&Date.now()-y.at>=WAIT)));if(i<0)return a;x={...a[i],s:1};const b=a.slice();b[i]=x;return b});
+   const kept=await mut(a=>{const i=a.findIndex(y=>y.a===dst()&&dst()&&(y.s===1||(y.s===0&&Date.now()-y.at>=WAIT)));if(i<0)return a;x={...a[i],s:1};const b=a.slice();b[i]=x;return b});
    if(!x)return;
+   if(!kept){back=30000;return}   // 「送信中」を保存できないまま送ると、別の窓から直せてしまう。保存できるまで送らない
    draw(1);
    const set=s=>mut(a=>a.map(y=>y.u===x.u?{...y,s}:y));
    try{const r=await api('glMark',[x.id,x.j,x.u,x.day],x.u);if(!r||!/^(review|log|dup)$/.test(r.rec))throw new Error('返事の形が違います');if(!memo)errTxt='';await set(2);status()}
