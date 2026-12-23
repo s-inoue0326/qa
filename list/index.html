@@ -96,7 +96,7 @@ const $=i=>document.getElementById(i);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const get=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
 const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
-const today=()=>{const d=new Date();return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate()};
+const today=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'/'+p(d.getMonth()+1)+'/'+p(d.getDate())};
 const SUB=[['Ⅰ','計画'],['Ⅱ','環境設備'],['Ⅲ','法規'],['Ⅳ','構造'],['Ⅴ','施工']], RG=[['due','今日の分'],['miss','弱点']].concat(SUB);
 const subOf=id=>(SUB.find(s=>id.includes('-'+s[0]+'-'))||['','その他'])[1];
 const C=[['○','○','覚えていた'],['△','△','あやしい'],['×','✕','忘れていた']], SHOW={'○':'○','△':'△','×':'✕'};
@@ -105,11 +105,14 @@ const N=20, WAIT=6000;   // 1回に出す問題数／○△✕を付け直せる
 /* ---------- つなぎ先 ---------- */
 const LOCAL=/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const okApi=u=>/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)||(LOCAL&&/^http:\/\/(localhost|127\.0\.0\.1):\d+\//.test(u));
-let ask=null;   // リンクで別のつなぎ先が来たとき、替える前に確かめる
-{const m=/^#c=([^&]+)&k=(gl[0-9a-f]{32,80})$/.exec(location.hash);
- if(m){let a='';try{a=decodeURIComponent(m[1])}catch(e){}
-  history.replaceState(null,'',location.pathname);   // 鍵をアドレス欄と履歴に残さない
-  if(okApi(a)){const o=get('qa_gl',null),n={api:a,key:m[2]};if(o&&o.api&&o.api!==a)ask=n;else put('qa_gl',n)}}}
+let ask=null,linkErr='';   // ask：別のつなぎ先のリンクが来たとき、替える前に確かめる
+function takeLink(){const m=/^#c=([^&]+)&k=(gl[0-9a-f]{32,80})$/.exec(location.hash);if(!m)return false;
+ let a='';try{a=decodeURIComponent(m[1])}catch(e){}
+ history.replaceState(null,'',location.pathname);   // 鍵をアドレス欄と履歴に残さない
+ if(!okApi(a))return false;
+ const o=get('qa_gl',null),n={api:a,key:m[2]};
+ if(o&&o.api&&o.api!==a)ask=n;else if(!put('qa_gl',n))linkErr='このPCに保存できないため、つなげませんでした。ブラウザの設定を確かめて、リンクを開き直してください';
+ return true}
 const full=()=>{const c=get('qa_ext',null);return c&&c.api&&c.key&&okApi(c.api)?c:null};
 const cred=()=>full()||(c=>c&&c.api&&c.key&&okApi(c.api)?c:null)(get('qa_gl',null));
 const rnd=()=>Date.now().toString(36)+[...crypto.getRandomValues(new Uint8Array(6))].map(b=>(b%36).toString(36)).join('');
@@ -118,37 +121,45 @@ async function api(fn,args,rid,ms){const c=cred();if(!c)throw new Error('NOCONF'
  try{const r=await fetch(c.api,{method:'POST',body:JSON.stringify({fn,args,key:c.key,rid:rid||''}),signal:ac.signal});
   const j=JSON.parse(await r.text());if(j.err)throw Object.assign(new Error(j.err),{srv:true});return j.res}finally{clearTimeout(t)}}
 
-/* ---------- ○△✕の記録：付けて6秒は直せる。そのあと1件ずつ送る。送れるまで端末に控える ---------- */
-const Q=()=>{const q=get('qa_glq',[]);return Array.isArray(q)?q:[]};
-const M=()=>{const m=get('qa_glm',null);return m&&m.day===today()&&m.m?m.m:{}};
-let mem={},sending=false,errTxt='',timer=0;
-const markOf=id=>M()[id]||mem[id]||'';
-const locked=id=>!!markOf(id)&&!!cred()&&!Q().some(x=>x.id===id&&!x.go);   // 送った（送っている）ものは直せない
-function setMark(id,j){
- if(locked(id))return;
- const q=Q().filter(x=>!(x.id===id&&!x.go)),m=M(),off=markOf(id)===j;
- if(off){delete m[id];delete mem[id]}else{m[id]=j;mem[id]=j}
- put('qa_glm',{day:today(),m});
- if(cred()){if(!off)q.push({id,j,u:rnd(),at:Date.now()});if(!put('qa_glq',q))errTxt='このPCの保存場所がいっぱいで、記録できません'}
- plan()}
-function plan(ms){clearTimeout(timer);status();const q=Q();if(!q.length||!cred())return;
- timer=setTimeout(pump,ms!=null?ms:Math.max(200,Math.min(...q.map(x=>x.at))+WAIT-Date.now()))}
+/* ---------- ○△✕の記録（一本道）：付ける → 6秒は直せる(0) → 確定して送る(1) → 記録済み(2)。
+   受け付けられなかったもの(3)、つないでいないときの印(9)は記録済みと数えない。
+   端末の控え qa_gls に1つの並びで持ち、変えるときは必ず mut() の中（どのウィンドウからでも1つずつ）。
+   閉じる直前の分は、次に開いたときに同じ受付番号で送る（サーバーは同じ番号を二重に書かない）。 ---------- */
+let sending=false,errTxt='',timer=0,memo=null;   // memo：保存できないときの、この画面だけの控え
+const A=()=>{const a=memo||get('qa_gls',[]);return Array.isArray(a)?a:[]};
+async function mut(f){const go=()=>{const a=f(A());if(put('qa_gls',a)){memo=null;return true}memo=a;errTxt='このPCに保存できません。閉じると未送信の分が消えます';return false};
+ return navigator.locks?navigator.locks.request('qa_gls',go):go()}
+const dst=()=>{const c=cred();return c?c.api:''};
+const recOf=id=>A().find(x=>x.id===id&&(x.day===today()||x.s<2)&&(x.s===9||x.a===dst()));
+const markOf=id=>(recOf(id)||{}).j||'';
+const locked=id=>{const x=recOf(id);return !!x&&(x.s===1||x.s===2)};
+const wait=()=>A().filter(x=>x.s<2&&x.a===dst());
+async function setMark(id,j){let ok=true;
+ await mut(a=>{const x=a.find(x=>x.id===id&&(x.day===today()||x.s<2)&&(x.s===9||x.a===dst()));
+  if(x&&(x.s===1||x.s===2)){ok=false;return a}   // 送り始めたものは直せない
+  const b=a.filter(y=>y!==x);
+  if(!x||x.j!==j)b.push({id,j,u:rnd(),at:Date.now(),day:today(),s:cred()?0:9,a:dst()});
+  return b});
+ plan();return ok}
+function plan(ms){clearTimeout(timer);status();const q=wait();if(!q.length)return;
+ timer=setTimeout(pump,ms!=null?ms:q.some(x=>x.s===1)?300:Math.max(200,Math.min(...q.map(x=>x.at))+WAIT-Date.now()))}
 async function pump(){
  if(sending)return;sending=true;let back=null;
- const go=async()=>{for(;;){
-   const x=Q().find(x=>x.go||Date.now()-x.at>=WAIT);if(!x)return;
-   put('qa_glq',Q().map(y=>y.u===x.u?{...y,go:1}:y));if($('v').querySelector(`[data-i="${x.id}"].on,#one`))draw(1);status();
-   try{await api('glMark',[x.id,x.j,x.u],x.u);errTxt='';put('qa_glq',Q().filter(y=>y.u!==x.u));status()}
+ const go=async()=>{for(;;){let x=null;
+   await mut(a=>{const i=a.findIndex(y=>y.a===dst()&&dst()&&(y.s===1||(y.s===0&&Date.now()-y.at>=WAIT)));if(i<0)return a;x={...a[i],s:1};const b=a.slice();b[i]=x;return b});
+   if(!x)return;
+   draw(1);
+   const set=s=>mut(a=>a.map(y=>y.u===x.u?{...y,s}:y));
+   try{const r=await api('glMark',[x.id,x.j,x.u,x.day],x.u);if(!r||!/^(review|log|dup)$/.test(r.rec))throw new Error('返事の形が違います');if(!memo)errTxt='';await set(2);status()}
    catch(e){
+    if(e.srv&&/GL_BAD/.test(e.message)){await set(3);draw(1);continue}   // 送り直しても通らないもの
     if(e.srv&&/KEY_NG/.test(e.message)){errTxt='記録できません：つなぎ直しが必要です（設定）';back=-1;return}
-    if(e.srv&&/ないID|形が違/.test(e.message)){put('qa_glq',Q().filter(y=>y.u!==x.u));continue}   // 送り直しても通らないもの
-    errTxt='未送信があります（自動で送り直します）';back=30000;return}}};
- try{if(navigator.locks)await navigator.locks.request('qa_glq',go);else await go()}finally{sending=false}
- if(back===-1)status();else plan(back)}
-addEventListener('pagehide',()=>{const c=cred();if(!c)return;for(const x of Q().slice(0,20))if(!x.go)try{fetch(c.api,{method:'POST',keepalive:true,body:JSON.stringify({fn:'glMark',args:[x.id,x.j,x.u],key:c.key,rid:x.u})}).catch(()=>{})}catch(e){}});   // 閉じる直前の分。届いたか分からないので控えは残し、次に開いたとき同じ番号で送る（サーバーが二重を防ぐ）
+    errTxt='まだ送れていません（自動で送り直します）';back=30000;return}}};
+ try{if(navigator.locks)await navigator.locks.request('qa_gls_send',{ifAvailable:true},async l=>{if(l)await go();else back=3000});else await go()}finally{sending=false}
+ if(back===-1)draw(1);else plan(back)}
 addEventListener('online',()=>plan(500));
-function status(){const e=$('st'),n=Q().length,d=Object.keys(M()).length;e.className=errTxt?'ng':'';
- e.textContent=errTxt?errTxt+(n?` ${n}件`:''):!cred()?(d?d+'件（記録なし）':'記録なし'):n?`送信待ち ${n}`:d?`記録済み ${d}`:''}
+function status(){const e=$('st'),w=wait(),t=A().filter(x=>x.day===today()&&(x.s===9||x.a===dst())),n=s=>t.filter(x=>x.s===s).length;e.className=errTxt||n(3)?'ng':'';
+ e.textContent=(errTxt?errTxt+(w.length?` ${w.length}件`:''):[!cred()?'記録なし':'',w.length?`送信待ち ${w.length}${w.some(x=>!x.s)?'（6秒は直せます）':''}`:'',n(2)?`記録済み ${n(2)}`:''].filter(Boolean).join('　'))+(n(3)?`　記録できなかったもの ${n(3)}`:'')}
 
 /* ---------- 問題 ---------- */
 let D={},L=null,lerr='',pool=[],ids=[],open={},cur=0,off=0,ln=0;
@@ -158,13 +169,13 @@ const small=()=>innerWidth<430||innerHeight<260;
 const shuf=a=>{a=a.slice();for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 function setPool(){
  const all=Object.keys(D),r=vw.rg;
- pool=shuf((r==='due'?(L?L.due:[]):r==='miss'?(L?L.miss:[]):all.filter(id=>id.includes('-'+r+'-'))).filter(id=>D[id]&&!markOf(id)));
+ pool=shuf((r==='due'?(L?L.due:[]):r==='miss'?(L?L.miss:[]):all.filter(id=>id.includes('-'+r+'-'))).filter(id=>D[id]&&!locked(id)));
  off=0;page()}
-function page(){ids=pool.slice(off,off+N);
+function page(last){ids=pool.slice(off,off+N);
  ids.sort((a,b)=>SUB.findIndex(s=>a.includes('-'+s[0]+'-'))-SUB.findIndex(s=>b.includes('-'+s[0]+'-')));
- open={};cur=0;draw()}
+ open={};cur=last?ids.length-1:0;draw();if(last)see()}
 const more=()=>{off+=N;if(off>=pool.length)setPool();else page()};
-const mb=id=>{const lk=locked(id);return `<div class="m">${C.map(c=>`<button data-m="${id}" data-c="${c[0]}" aria-label="${c[2]}" aria-pressed="${markOf(id)===c[0]}"${lk?' disabled':''}>${c[1]}</button>`).join('')}</div>`};
+const mb=id=>{const lk=locked(id);return `<div class="m">${C.map(c=>`<button data-m="${id}" data-c="${c[0]}" title="${c[2]}${lk?"（送信済み）":""}" aria-label="${c[2]}" aria-pressed="${markOf(id)===c[0]}"${lk?' disabled':''}>${c[1]}</button>`).join('')}</div>`};
 function item(id,no){const x=D[id],c=(open[id]?' on':'')+(ids[cur]===id?' cur':''),mk=SHOW[markOf(id)]||'',sp=`<span class="mk">${mk}</span>`,k=vw.lk;
  const b=h=>`<button class="q" data-k="${id}" tabindex="-1" aria-expanded="${!!open[id]}">${h}</button>`;
  const a=(p='')=>`<div class="a">${p}${esc(x[1])}${x[5]?`<div class="n">${esc(x[5])}</div>`:''}${mb(id)}</div>`;
@@ -172,14 +183,14 @@ function item(id,no){const x=D[id],c=(open[id]?' on':'')+(ids[cur]===id?' cur':'
  if(k==='code')return `<div data-i="${id}" class="l i${c}" data-n="${++ln}">${b(sp+'- '+esc(x[0]))}${a('&gt; ')}</div>`;
  return `<div data-i="${id}" class="i${c}">${b(sp+(k==='spec'?`<span class="no">${no}</span>`:no+'　')+esc(x[0]))}${a()}</div>`}
 function one(){const id=ids[cur],x=D[id],s=SHOW[markOf(id)]||'';
- return `<div class="one" id="one"><div class="x"><span>${esc(x[0])}</span><button class="no2" id="menu" title="範囲・見た目・設定">${s} ${off+cur+1}/${pool.length}</button></div>${open[id]?`${mb(id)}<div>${esc(x[1])}</div><div class="n">${esc(x[5])}</div>`:''}${errTxt?`<div class="n">※${esc(errTxt)}</div>`:''}</div>`}
+ return `<div class="one" id="one"><div class="x"><span>${esc(x[0])}</span><button class="no2" id="menu" title="範囲・見た目・設定">${s} ${off+cur+1}/${pool.length}</button></div>${open[id]?`${mb(id)}<div>${esc(x[1])}</div><div class="n">${esc(x[5])}</div>`:''}${errTxt?`<div class="n">※${esc(errTxt)}</div>`:!cred()?'<div class="n">※記録されません</div>':''}</div>`}
 function empty(){
  if(!Object.keys(D).length)return lerr||'読み込み中…';
  if(vw.rg==='due'||vw.rg==='miss'){if(!cred())return 'この範囲は学習記録とつないだときに出ます。上の範囲で科目を選ぶと、つながなくても見られます。';
   if(!L)return lerr||'読み込み中…';return vw.rg==='due'?'今日の分はもうありません。上の範囲で「弱点」か科目を選べます。':'弱点は残っていません。'}
  return 'この範囲は今日ぜんぶ見ました。'}
 function draw(keep){const e=$('v'),y=e.scrollTop,k=vw.lk,sm=small();e.className=k;document.body.className=k==='code'?'dk':'';
- $('bar').hidden=sm&&!barOn;
+ $('bar').hidden=sm&&!barOn&&!full()&&!matchMedia('(pointer:coarse)').matches;   // 自分の端末・スマホでは「設定」が見えるよう帯を出しておく
  let h;
  if(!ids.length)h=`<div class="${sm?'one':''}"${sm?'':' style="padding:14px"'}>${esc(empty())}${sm?'<div><button class="more" id="menu">範囲・設定</button></div>':''}</div>`;
  else if(sm)h=one();
@@ -190,7 +201,7 @@ function draw(keep){const e=$('v'),y=e.scrollTop,k=vw.lk,sm=small();e.className=
   if(k==='list')h='<h1>確認事項一覧</h1><div class="r hd"><div>No</div><div>項目</div><div>判定</div></div>';
   if(k==='code')h='<h1 class="l" data-n="1"># notes</h1>';
   h=t+'<main>'+h+g.map((x,i)=>{const hd=k==='code'?`<h2 class="l" data-n="${++ln}">## ${x[0]}</h2>`:`<h2>${i+1}　${x[0]}</h2>`,b=x[1].map((id,j)=>item(id,(i+1)+'.'+(j+1))).join('');
-   return k==='pdf'?`<section>${hd}${b}<p class="pg">${i+1}</p></section>`:hd+b}).join('')+`<button class="more" id="more">${off+N<pool.length?`次の${Math.min(N,pool.length-off-N)}件（残り${pool.length-off-N}件）`:'もう一度読み込む'}</button></main>`}
+   return k==='pdf'?`<section>${hd}${b}<p class="pg">${i+1}</p></section>`:hd+b}).join('')+`<button class="more" id="more">${off+N<pool.length?`次の${Math.min(N,pool.length-off-N)}件へ`+(pool.length-off-N>N?`（残り${pool.length-off-N}件）`:''):'残りを最初から'}</button></main>`}
  e.innerHTML=h;e.scrollTop=keep?y:0;status()}
 
 /* ---------- 操作 ---------- */
@@ -201,45 +212,53 @@ function seen(){const e=row();if(!e)return true;const q=e.getBoundingClientRect(
 function first(){const b=$('v').getBoundingClientRect(),e=[...$('v').querySelectorAll('[data-i]')].find(x=>x.getBoundingClientRect().top>=b.top+(vw.lk==='pdf'?32:0));if(e)cur=ids.indexOf(e.dataset.i)}
 function step(d){if(!ids.length)return;
  if(!small()&&!seen())first();
- else if(small()&&d>0&&cur===ids.length-1){more();return}
+ else if(d>0&&cur===ids.length-1){more();return}
+ else if(d<0&&cur===0&&off>0){off-=N;page(1);return}   // 前の20件へ戻って付け直せる
  else cur=Math.max(0,Math.min(ids.length-1,cur+d));
  if(small())open[ids[cur]]=false;draw(1);see()}
 function tog(){const id=ids[cur];if(!id)return;if(small()&&open[id]){step(1);return}open[id]=!open[id];draw(1);see()}
-function mark(id,j){if(locked(id))return;const was=markOf(id)===j;cur=ids.indexOf(id);setMark(id,j);if(was){draw(1);return}open[id]=false;if(small()||cur<ids.length-1)step(1);else draw(1)}
+let marking=null;   // 付けている最中（ごく短い）に来たキー・クリックは、終わってから順に扱う
+const after=f=>marking?marking.then(()=>after(f)):f();
+function mark(id,j){marking=mark1(id,j).catch(()=>{}).then(()=>{marking=null});return marking}
+async function mark1(id,j){if(locked(id))return;
+ const was=markOf(id)===j;cur=ids.indexOf(id);
+  if(!await setMark(id,j)||was){draw(1);return}
+  open[id]=false;if(small()||cur<ids.length-1)step(1);else draw(1)}   // 一覧の最後の行に付けたときは、その場にとどまる
 const closeAll=()=>{open={};barOn=false;$('set').hidden=true;$('cfg').setAttribute('aria-expanded','false');draw(1);see()};
 $('v').addEventListener('click',e=>{const b=e.target.closest('button');
  if(!b){if(e.target.closest('#one')&&!String(getSelection()))tog();return}
- if(b.dataset.m)mark(b.dataset.m,b.dataset.c);
- else if(b.dataset.k){cur=ids.indexOf(b.dataset.k);tog()}
+ if(b.dataset.m)after(()=>mark(b.dataset.m,b.dataset.c));
+ else if(b.dataset.k)after(()=>{cur=ids.indexOf(b.dataset.k);tog()});
  else if(b.id==='more')more();
  else if(b.id==='menu'){barOn=!barOn;draw(1)}
  $('v').focus({preventScroll:true})});
-document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;
- if(e.key==='Escape'){closeAll();$('v').focus();return}
+document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key,rep=e.repeat;
+ if(k==='Escape'){after(()=>{closeAll();$('v').focus()});return}
  if(e.target.closest('#bar,#set'))return;
- if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();step(e.key==='ArrowDown'?1:-1)}
- else if((e.key===' '||e.key==='Enter')&&!e.target.closest('button')){e.preventDefault();if(!e.repeat)tog()}
- else if(/^[123]$/.test(e.key)&&!e.repeat&&ids[cur]&&open[ids[cur]])mark(ids[cur],C[e.key-1][0])});
+ if(k==='ArrowDown'||k==='ArrowUp'){e.preventDefault();after(()=>step(k==='ArrowDown'?1:-1))}
+ else if((k===' '||k==='Enter')&&!e.target.closest('button')){e.preventDefault();if(!rep)after(tog)}
+ else if(/^[123]$/.test(k)&&!rep)after(()=>{const id=ids[cur];if(id&&open[id])return mark(id,C[k-1][0])})});
 $('rg').innerHTML=RG.map(r=>`<option value="${r[0]}">${r[1]}</option>`).join('');$('rg').value=vw.rg;$('lk').value=vw.lk;
 $('rg').onchange=()=>{vw.rg=$('rg').value;put('qa_glv',vw);barOn=false;setPool();$('v').focus()};
 $('lk').onchange=()=>{vw.lk=$('lk').value;put('qa_glv',vw);barOn=false;draw(1);see();$('v').focus()};
 $('mini').onclick=()=>{const w=open_();if(!w){errTxt='小窓を開けませんでした（ポップアップが止められています）';status()}};
 const open_=()=>window.open(location.pathname,'qa_gl_mini','popup,width=360,height=170');
 let wasSmall=small();addEventListener('resize',()=>{const s=small();if(s!==wasSmall){wasSmall=s;barOn=false;draw(1);see()}});
-addEventListener('storage',e=>{if(e.key==='qa_glq'||e.key==='qa_glm')draw(1)});
+addEventListener('storage',e=>{if(e.key==='qa_gls'||e.key==='qa_gl'||e.key==='qa_ext'||e.key===null){draw(1);plan()}});
 
 /* ---------- 設定 ---------- */
-$('cfg').onclick=()=>{const s=$('set');s.hidden=!s.hidden;$('cfg').setAttribute('aria-expanded',String(!s.hidden));if(!s.hidden)cfg()};
+$('cfg').onclick=()=>{const s=$('set');s.hidden=!s.hidden;$('cfg').setAttribute('aria-expanded',String(!s.hidden));if(!s.hidden)cfg();else $('v').focus()};
+const HELP='<p>クリックかスペースで答え、1 ○・2 △・3 ✕、↓↑で移動、Escで閉じる。</p><p>○△✕は付けて6秒後に学習記録へ送ります。送るまでは直せ、送った後は直せません。</p>';
 function cfg(msg){const f=full(),g=!f&&cred(),s=$('set');
  s.innerHTML=(msg?`<p>${esc(msg)}</p>`:'')+(f?`<p>この端末はアプリとつながっています。別のPCで使うときは、下のリンクを別のPCで開いてください。このリンクでできるのは「復習する問題の番号を読む」「○△✕を付ける」だけです。</p><button data-s="link">別のPC用リンクを出す</button><button data-s="renew">前に出したリンクを使えなくする</button><div id="lnk"></div>`
   :g?`<p>このPCには、○△✕を付けるためだけの鍵と、今日付けた問題の番号が入っています。</p><button data-s="out">このPCから消す</button>`
-  :`<p>学習記録とつながっていません。○△✕は記録されません。自分の端末でこのページの「設定」を開き、別のPC用リンクを出してください。</p>`)}
+  :`<p>学習記録とつながっていません。○△✕は記録されません。自分の端末でこのページの「設定」を開き、別のPC用リンクを出してください。</p>`)+HELP}
 let sure=0;
 $('set').addEventListener('click',async e=>{const b=e.target.closest('[data-s]');if(!b)return;const w=b.dataset.s;
- if(w==='yes'){put('qa_gl',ask);ask=null;$('set').hidden=true;start();return}
+ if(w==='yes'){if(!put('qa_gl',ask)){linkErr='このPCに保存できないため、替えられませんでした';cfg(linkErr);return}ask=null;errTxt='';$('set').hidden=true;start();return}
  if(w==='no'){ask=null;$('set').hidden=true;return}
- if(w==='out'){if(Q().length&&Date.now()-sure>8000){sure=Date.now();cfg(`まだ送っていない○△✕が${Q().length}件あり、消すと記録に残りません。それでも消すなら、もう一度押してください。`);return}
-  try{['qa_gl','qa_glq','qa_glm','qa_glv'].forEach(k=>localStorage.removeItem(k))}catch(x){}mem={};L=null;errTxt='';cfg('消しました。');setPool();return}
+ if(w==='out'){if(wait().length&&Date.now()-sure>8000){sure=Date.now();cfg(`まだ送っていない○△✕が${wait().length}件あり、消すと記録に残りません。それでも消すなら、もう一度押してください。`);return}
+  try{['qa_gl','qa_gls','qa_glv'].forEach(k=>localStorage.removeItem(k))}catch(x){}memo=null;L=null;errTxt='';cfg('消しました。');setPool();return}
  if(w==='copy'){try{await navigator.clipboard.writeText($('lt').value);b.textContent='コピーしました'}catch(x){$('lt').select()}return}
  if(w==='renew'&&Date.now()-sure>8000){sure=Date.now();b.textContent='もう一度押すと、前のリンクは使えなくなります';return}
  sure=0;b.disabled=true;const t=b.textContent;b.textContent='読み込み中…';
@@ -253,8 +272,10 @@ async function start(){status();draw();
  const a=fetch('../ichimon.json?d='+today().replace(/\//g,'-')).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{D=j}).catch(()=>{lerr='問題を読み込めませんでした。電波かネットの制限を確かめて、開き直してください。'});
  const b=cred()?api('glList',[],rnd()).then(r=>{L=r}).catch(e=>{lerr=/KEY_NG/.test(e.message)?'つなぎ先の鍵が古くなっています。自分の端末でリンクを出し直してください。':/使えない操作/.test(e.message)?'学習記録の側の準備がまだです。上の範囲で科目を選ぶと見られます。':'復習する問題を読めませんでした。開き直すか、上の範囲で科目を選んでください。'}):0;
  await a;if(vw.rg!=='due'&&vw.rg!=='miss'){setPool();await b}else{await b;setPool()}
- put('qa_glq',Q().map(x=>({...x,go:undefined})));plan()}
-if(ask){$('set').hidden=false;$('set').innerHTML='<p>今とは別のつなぎ先のリンクです。こちらに替えますか？</p><button data-s="yes">替える</button><button data-s="no">今のまま</button>'}
-start();$('v').focus();
+ await mut(a=>a.filter(x=>x.s<2||x.day===today()));plan()}   // 前の日の済んだ印だけ片づける。送りかけは残して同じ番号で送り直す
+function askShow(){if(linkErr){$('set').hidden=false;cfg(linkErr);return}
+ if(!ask)return;const n=wait().length;$('set').hidden=false;$('set').innerHTML=`<p>今とは別のつなぎ先のリンクです。こちらに替えますか？${n?`まだ送っていない○△✕が${n}件あり、替えると送られません。`:''}</p><button data-s="yes">替える</button><button data-s="no">今のまま</button>`}
+addEventListener('hashchange',()=>{if(takeLink()){if(ask||linkErr)askShow();else{errTxt='';start()}}});
+takeLink();askShow();start();$('v').focus();
 }
 </script></body></html>

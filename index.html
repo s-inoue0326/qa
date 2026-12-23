@@ -1186,6 +1186,7 @@ body.ls-on{padding-bottom:45vh}
   // v3.94：アプリの入口（/qa/）でないURL（例 /qa/paper/…webp）で開かれていたら、URLを入口に戻す。相対の読み込み先（原文・紙面・3D）がずれて404になっていた（🛠54・55、Astra3）
   var APP_ROOT=(location.pathname.match(/^.*?\/qa\//)||[''])[0]||location.pathname.replace(/[^\/]*$/,'');
   try{ if (!IN_GAS && location.pathname!==APP_ROOT && !/\/index\.html$/.test(location.pathname)) history.replaceState(history.state, '', APP_ROOT+location.search+location.hash); }catch(e){}
+  if (IN_GAS){ $('glCard').href='https://s-inoue0326.github.io/qa/list/'; $('glCard').target='_blank'; }   // Google版は相対の場所に /list/ が無い
   function extCfg(){ try{ return JSON.parse(localStorage.getItem('qa_ext')||'null')||{}; }catch(e){ return {}; } }
   function extSet(c){ try{ localStorage.setItem('qa_ext',JSON.stringify(c)); }catch(e){ return false; } try{ kzOnK(); }catch(e){} return true; }   // 保存できなかったら送り先は変わっていないので、気づきも切り替えない（Astra3 13回目 条件7）
   function show(id){ if (id!=='quiz'){ try{ kzQClose(true); }catch(e){} try{ tolClose(); S.tolWait=null; S.switching=0; }catch(e){} }   // v4.03 気づきの枠を開いたまま問題画面を離れたら、書きかけを残して閉じる（時計の止めも解く）
