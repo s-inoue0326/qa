@@ -1163,7 +1163,8 @@ body.ls-on{padding-bottom:45vh}
   function apiCall(fn,a,ms,rid){ ms=ms||API_WAIT;
     if (!IN_GAS){   // マイク対応版：Apps Script の窓口（doPost）を通す
       var cfg=extCfg(), ac=window.AbortController?new AbortController():null, at=ac?setTimeout(function(){ ac.abort(); },ms):0;
-      return apiTO(fetch(cfg.api,{method:'POST',body:JSON.stringify({fn:fn,args:a,key:cfg.key,rid:rid||''}),signal:ac?ac.signal:undefined}).then(function(r){ return r.text(); }).then(function(t){ clearTimeout(at); return t; }),ms)   // 🛠#52：本文が途中で止まったときも、時間切れにする
+      return apiTO(fetch(cfg.api,{method:'POST',body:JSON.stringify({fn:fn,args:a,key:cfg.key,rid:rid||''}),signal:ac?ac.signal:undefined}).then(function(r){ clearTimeout(at); return r; }),ms)
+        .then(function(r){ return r.text(); })
         .then(function(t){ var j; try{ j=JSON.parse(t); }catch(e){ throw new Error('窓口から正しい返事がありません。Apps Script の窓口のデプロイで「アクセスできるユーザー」が「全員」になっているか確かめてください'); }
           if (j.err) throw new Error(j.err); return j.res; })
         .catch(function(e){ if (e && e.name==='AbortError'){ e=new Error(TO_MSG); e.timeout=true; } else if (/Failed to fetch|NetworkError|Load failed/.test(String(e&&e.message||e))){ e=new Error('通信できませんでした（電波・窓口のURLを確かめてください）'); e.net=true; } throw e; }); }
@@ -3423,11 +3424,11 @@ body.ls-on{padding-bottom:45vh}
     if (sj==='構造計算') return '構造計算';   // v3.51：構造計算の「復」は構造計算だけ（法規と同じく別扱い・紙と電卓で解くため）
     return zrRevO()==='same' && sj ? sj : '!法規'; }
   function revFits(c, sc){ return !sc || (sc.charAt(0)==='!' ? c.subj!==sc.slice(1) : c.subj===sc); }
-  function revFill(){
+  function revFill(){   // 🛠#52：返事の本文が途中で止まっても先読みが止まらないよう、100秒で見切る（apiTO）
     try{ if (!zrRevOn() || !zrOn() || !S.sess || REV.loading) return;
       var sc=revScope();
       if (REV.key!==sc || Date.now()-REV.at>60*60000){ REV.loading=true;
-        api('dueRefs',sc,400).then(function(r){ REV.loading=false; REV.err=0; REV.key=sc; REV.at=Date.now(); REV.refs=(r&&r.refs)||[]; REV.total=(r&&r.total)||0; REV.i=0;
+        apiTO(api('dueRefs',sc,400),100000).then(function(r){ REV.loading=false; REV.err=0; REV.key=sc; REV.at=Date.now(); REV.refs=(r&&r.refs)||[]; REV.total=(r&&r.total)||0; REV.i=0;
           REV.ready=REV.ready.filter(function(c){ return revFits(c, sc); }); revFill(); })
           .catch(function(){ REV.loading=false; REV.err=(REV.err||0)+1; setTimeout(function(){ revFill(); try{ zrGridUI(); }catch(e){} }, 20000); });   // v3.29：失敗したら20秒後にもう一度（以前は1時間あきらめていた）
         return; }
@@ -3437,7 +3438,7 @@ body.ls-on{padding-bottom:45vh}
       while (REV.i<REV.refs.length && want.length<5){ var x=REV.refs[REV.i++], k=revK(x); if (REV.used[k] || have[k]) continue; want.push(x); }
       if (!want.length) return;
       REV.loading=true; var i0=REV.i-want.length;
-      api('getCardsByRefs',want.map(function(x){ return x.s==='B'?{s:'B',id:x.id}:{s:'W',row:x.row,q:x.q}; })).then(function(cs){ REV.loading=false;
+      apiTO(api('getCardsByRefs',want.map(function(x){ return x.s==='B'?{s:'B',id:x.id}:{s:'W',row:x.row,q:x.q}; })),100000).then(function(cs){ REV.loading=false;
         (cs||[]).forEach(function(c,i){ if (c && !c.missing && want[i] && !(REV.key==='!法規' && c.subj==='構造計算')){ /* v3.51：4科目ミックスに構造計算は入れない */ c._rk=revK(want[i]); c._rnext=want[i].next; c._rat=Date.now(); REV.ready.push(c); } }); try{ zrGridUI(); }catch(e){} })
         .catch(function(){ REV.loading=false; REV.err=(REV.err||0)+1; REV.i=Math.min(REV.i, Math.max(0,i0)); setTimeout(function(){ revFill(); },20000); });   // v3.29：読めなかった分は飛ばさずにもう一度
     }catch(e){ REV.loading=false; } }
@@ -3445,7 +3446,7 @@ body.ls-on{padding-bottom:45vh}
   function revOld(ms){ return REV.ready.some(function(c){ return Date.now()-(c._rat||0)>ms; }); }
   function revFresh(){   // 4分で読み直し始め、5分を超えたものは出さない（revTake）
     if (Date.now()-(REV.ft||0)<60000 || !revOld(4*60000)) return false;
-    REV.ft=Date.now(); REV.loading=true; var old=REV.ready.slice(), end=function(ng){ if (end.d) return; end.d=1; REV.loading=false; REV.ferr=ng; if (!ng && !S.local) revFill(); };   // 復習の途中（S.local）は科目の範囲が変わるので足さない
+    REV.ft=Date.now(); REV.loading=true; REV.ferr=false; var old=REV.ready.slice(), end=function(ng){ if (end.d) return; end.d=1; REV.loading=false; REV.ferr=ng; if (!ng && !S.local) revFill(); };   // 復習の途中（S.local）は科目の範囲が変わるので足さない
     setTimeout(function(){ end(true); },100000);   // 返事が最後まで来なくても、先読みを止めたままにしない
     api('getCardsByRefs',old.map(function(c){ return c.ref; })).then(function(cs){ if (end.d) return;   // 見切ったあとに遅れて届いた返事は使わない
       old.forEach(function(o,i){ var k=REV.ready.indexOf(o), n=cs&&cs[i]; if (k<0 || !n) return;
