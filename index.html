@@ -3403,7 +3403,7 @@ body.ls-on{padding-bottom:45vh}
     var sess=S.sess, pos0=S.pos, go=function(){   // 🛠#52：端末に残した「復」も、出す前に今のシートの中身にする（読めなければ残した分のまま）
       if (!rc || !rc.ref){ go1(); return; }
       $('qText').textContent='ずらし復習の続きを読み込み中…';
-      var done=false, fin=function(){ if (done) return; done=true; if (S.sess===sess && S.pos===pos0 && !S.local) go1(); };
+      var done=false, fin=function(){ if (done) return; done=true; if (S.sess===sess && S.pos===pos0 && !S.local && S.page==='quiz') go1(); };
       setTimeout(fin,6000);   // 通信が遅いときは待たせない
       api('getCardsByRefs',[rc.ref]).then(function(cs){ var n=cs&&cs[0]; if (done || !n || n.missing) return;
         var same=n.id===rc.id; Object.keys(n).forEach(function(k){ if (same && /^_?memo/.test(k)) return; rc[k]=n[k]; }); }).catch(function(){}).then(fin); };
@@ -3445,16 +3445,19 @@ body.ls-on{padding-bottom:45vh}
   // 🛠#52：先読みした「復」が5分より古ければ、出す前に読み直す（シートの問題を直したあとに、直す前の原文・答えが出ていた）
   function revFresh(){
     var now=Date.now(); if (now-(REV.ft||0)<60000 || !REV.ready.some(function(c){ return now-(c._rat||0)>5*60000; })) return false;
-    REV.ft=now; REV.loading=true; var old=REV.ready.slice();
-    api('getCardsByRefs',old.map(function(c){ return c.ref; })).then(function(cs){ REV.loading=false;
+    REV.ft=now; REV.loading=true; var old=REV.ready.slice(), end=function(ng){ if (end.d) return; end.d=1; REV.loading=false; REV.ferr=ng; if (!S.local) revFill(); };   // 復習の途中（S.local）は科目の範囲が変わるので足さない
+    setTimeout(function(){ end(true); },100000);   // 返事が最後まで来なくても、先読みを止めたままにしない
+    api('getCardsByRefs',old.map(function(c){ return c.ref; })).then(function(cs){
       old.forEach(function(o,i){ var k=REV.ready.indexOf(o), n=cs&&cs[i]; if (k<0 || !n) return;
         if (n.missing){ REV.ready.splice(k,1); return; }   // シートから消えた・問いが変わった問題は出さない
         n._rk=o._rk; n._rnext=o._rnext; n._rat=Date.now(); REV.ready[k]=n; });
-      revFill(); try{ zrGridUI(); }catch(e){} })
-      .catch(function(){ REV.loading=false; revFill(); });   // 読めなければ今の分をそのまま使う
+      end(false); try{ zrGridUI(); }catch(e){} })
+      .catch(function(){ end(true); });   // 読めなければ今の分をそのまま使う
     return true; }
+  setInterval(function(){ try{ if (S.page==='quiz' && S.sess && !document.hidden && !REV.loading) revFresh(); }catch(e){} },30000);   // 出す直前でなく、解いている間に読み直しておく
   function revTake(){   // 用意できている1問を出す（なければ null＝「復」は入れない。待たない）
     var sc=revScope(), c=null;
+    if (REV.loading && !REV.ferr && REV.ready.some(function(x){ return Date.now()-(x._rat||0)>10*60000; })) return null;   // 長く閉じていた直後は、読み直しが終わるまで「復」を出さない（次の番で出る）
     while (REV.ready.length){ var x=REV.ready.shift(); if (REV.used[x._rk]) continue; if (!revFits(x, sc)) continue; c=x; break; }
     if (c) REV.used[c._rk]=1; revFill(); return c; }
   window.revFill=revFill;
