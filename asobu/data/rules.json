@@ -1,0 +1,1064 @@
+{
+ "version": "0.2",
+ "text": {
+  "grade": "小学1〜2年",
+  "kana": "ひらがな・カタカナ中心、漢字なし、ことばの間を空ける",
+  "maxChars": 20,
+  "maxLines": 2,
+  "slowDefault": true,
+  "hideFormula": true
+ },
+ "types": {
+  "hi": "ヒ",
+  "ku": "クサ",
+  "tu": "ツチ",
+  "ka": "カミナリ",
+  "mi": "ミズ"
+ },
+ "beats": {
+  "hi": "ku",
+  "ku": "tu",
+  "tu": "ka",
+  "ka": "mi",
+  "mi": "hi"
+ },
+ "typeUp": 1.5,
+ "typeDown": 0.7,
+ "roles": {
+  "spd": {
+   "name": "スピード",
+   "up": "spd"
+  },
+  "def": {
+   "name": "まもり",
+   "up": "def"
+  },
+  "atk": {
+   "name": "こうげき",
+   "up": "atk"
+  },
+  "mag": {
+   "name": "まほう",
+   "up": "mag"
+  }
+ },
+ "roleBonus": 1.2,
+ "stageBonus": 0.15,
+ "stats": {
+  "hero": {
+   "hp": [
+    100,
+    8
+   ],
+   "atk": [
+    10,
+    2
+   ],
+   "spd": [
+    10,
+    1
+   ],
+   "mag": [
+    10,
+    2
+   ],
+   "def": [
+    5,
+    1
+   ]
+  },
+  "friend": {
+   "hp": [
+    90,
+    8
+   ],
+   "atk": [
+    12,
+    2
+   ],
+   "spd": [
+    10,
+    1
+   ],
+   "mag": [
+    12,
+    2
+   ],
+   "def": [
+    4,
+    1
+   ]
+  },
+  "enemy": {
+   "hp": [
+    52,
+    11
+   ],
+   "atk": [
+    13,
+    2.2
+   ],
+   "spd": [
+    9,
+    1
+   ],
+   "mag": [
+    12,
+    2
+   ],
+   "def": [
+    4,
+    1
+   ]
+  }
+ },
+ "tiers": {
+  "z": {
+   "name": "ちび",
+   "hp": 0.7,
+   "atk": 1.2,
+   "exp": 14,
+   "mat": 2,
+   "home": 4,
+   "coin": 8
+  },
+  "s": {
+   "name": "小",
+   "hp": 0.9,
+   "atk": 1.35,
+   "exp": 20,
+   "mat": 3,
+   "home": 6,
+   "coin": 12
+  },
+  "m": {
+   "name": "中",
+   "hp": 1.15,
+   "atk": 1.5,
+   "exp": 28,
+   "mat": 4,
+   "home": 9,
+   "coin": 18
+  },
+  "l": {
+   "name": "大",
+   "hp": 1.4,
+   "atk": 1.65,
+   "exp": 38,
+   "mat": 5,
+   "home": 12,
+   "coin": 26
+  },
+  "B": {
+   "name": "ボス",
+   "hp": 2.8,
+   "atk": 2.05,
+   "exp": 100,
+   "mat": 10,
+   "home": 20,
+   "coin": 80
+  },
+  "X": {
+   "name": "大ボス",
+   "hp": 3.6,
+   "atk": 2.2,
+   "exp": 180,
+   "mat": 15,
+   "home": 30,
+   "coin": 150
+  }
+ },
+ "level": {
+  "max": 50,
+  "needBase": 40,
+  "needPerLv": 30,
+  "expPerFoeLv": 0.35
+ },
+ "defK": 30,
+ "guard": 0.4,
+ "retry": {
+  "hpDown": 0.1,
+  "maxDown": 0.5
+ },
+ "dodge": {
+  "base": 0.5,
+  "perSpd": 0.02,
+  "min": 0.3,
+  "max": 0.85
+ },
+ "kira": {
+  "start": 1,
+  "max": 5
+ },
+ "foe": {
+  "pow": 10,
+  "bigPow": 20,
+  "chargeRate": 0.35
+ },
+ "items": [
+  {
+   "id": "w1",
+   "k": "w",
+   "name": "ハジマリノツルギ",
+   "v": 2,
+   "lv": 1,
+   "mat": 0,
+   "was": "木の定規"
+  },
+  {
+   "id": "w2",
+   "k": "w",
+   "name": "ソヨカゼノツルギ",
+   "v": 5,
+   "lv": 3,
+   "mat": 8,
+   "was": "鉄筋の剣"
+  },
+  {
+   "id": "w3",
+   "k": "w",
+   "name": "ナミノツルギ",
+   "v": 8,
+   "lv": 8,
+   "mat": 14,
+   "was": "鋼のスケール"
+  },
+  {
+   "id": "w4",
+   "k": "w",
+   "name": "イナズマノヤリ",
+   "v": 11,
+   "lv": 13,
+   "mat": 20,
+   "was": "測量の槍"
+  },
+  {
+   "id": "w5",
+   "k": "w",
+   "name": "タイヨウノタイケン",
+   "v": 15,
+   "lv": 19,
+   "mat": 28,
+   "was": "H形鋼の大剣"
+  },
+  {
+   "id": "w6",
+   "k": "w",
+   "name": "ホシフリノツルギ",
+   "v": 20,
+   "lv": 26,
+   "mat": 40,
+   "was": "免震の聖剣"
+  },
+  {
+   "id": "a1",
+   "k": "a",
+   "name": "タビビトノフク",
+   "v": 2,
+   "lv": 1,
+   "mat": 0,
+   "was": "作業着"
+  },
+  {
+   "id": "a2",
+   "k": "a",
+   "name": "カゼノマント",
+   "v": 4,
+   "lv": 3,
+   "mat": 8,
+   "was": "安全ベスト"
+  },
+  {
+   "id": "a3",
+   "k": "a",
+   "name": "ナミノカブト",
+   "v": 6,
+   "lv": 8,
+   "mat": 14,
+   "was": "ヘルメットの鎧"
+  },
+  {
+   "id": "a4",
+   "k": "a",
+   "name": "ダイチノタテ",
+   "v": 9,
+   "lv": 13,
+   "mat": 20,
+   "was": "型枠の盾"
+  },
+  {
+   "id": "a5",
+   "k": "a",
+   "name": "タイヨウノヨロイ",
+   "v": 12,
+   "lv": 19,
+   "mat": 28,
+   "was": "耐火被覆のよろい"
+  },
+  {
+   "id": "a6",
+   "k": "a",
+   "name": "ホシフリノヨロイ",
+   "v": 16,
+   "lv": 26,
+   "mat": 40,
+   "was": "制震の大鎧"
+  }
+ ],
+ "heroForms": [
+  {
+   "lv": 1,
+   "name": "タビビト"
+  },
+  {
+   "lv": 10,
+   "name": "ケンシ"
+  },
+  {
+   "lv": 20,
+   "name": "ナイト"
+  }
+ ],
+ "stage": [
+  "battle",
+  "dig",
+  "battle",
+  "build",
+  "battle",
+  "dig",
+  "battle",
+  "boss"
+ ],
+ "digMat": 6,
+ "moves": [
+  {
+   "id": "tap",
+   "name": "タイアタリ",
+   "who": "all",
+   "pow": 10,
+   "cost": 0,
+   "gain": 1
+  },
+  {
+   "id": "hi1",
+   "name": "ヒノコ",
+   "who": "hi",
+   "type": "hi",
+   "pow": 10,
+   "cost": 0,
+   "gain": 1
+  },
+  {
+   "id": "hi2",
+   "name": "ホノオダマ",
+   "who": "hi",
+   "type": "hi",
+   "pow": 19,
+   "cost": 2,
+   "stat": "mag"
+  },
+  {
+   "id": "hi3",
+   "name": "タイヨウドン",
+   "who": "hi",
+   "type": "hi",
+   "pow": 36,
+   "cost": 5,
+   "stat": "mag"
+  },
+  {
+   "id": "ku1",
+   "name": "ハッパナゲ",
+   "who": "ku",
+   "type": "ku",
+   "pow": 10,
+   "cost": 0,
+   "gain": 1
+  },
+  {
+   "id": "ku2",
+   "name": "ツルムチ",
+   "who": "ku",
+   "type": "ku",
+   "pow": 19,
+   "cost": 2,
+   "stat": "mag"
+  },
+  {
+   "id": "ku3",
+   "name": "モリノアラシ",
+   "who": "ku",
+   "type": "ku",
+   "pow": 36,
+   "cost": 5,
+   "stat": "mag"
+  },
+  {
+   "id": "tu1",
+   "name": "ツチツブテ",
+   "who": "tu",
+   "type": "tu",
+   "pow": 10,
+   "cost": 0,
+   "gain": 1
+  },
+  {
+   "id": "tu2",
+   "name": "イワオトシ",
+   "who": "tu",
+   "type": "tu",
+   "pow": 19,
+   "cost": 2,
+   "stat": "mag"
+  },
+  {
+   "id": "tu3",
+   "name": "ダイチワリ",
+   "who": "tu",
+   "type": "tu",
+   "pow": 36,
+   "cost": 5,
+   "stat": "mag"
+  },
+  {
+   "id": "ka1",
+   "name": "チクリデンキ",
+   "who": "ka",
+   "type": "ka",
+   "pow": 10,
+   "cost": 0,
+   "gain": 1
+  },
+  {
+   "id": "ka2",
+   "name": "イナズマ",
+   "who": "ka",
+   "type": "ka",
+   "pow": 19,
+   "cost": 2,
+   "stat": "mag"
+  },
+  {
+   "id": "ka3",
+   "name": "ライメイドカン",
+   "who": "ka",
+   "type": "ka",
+   "pow": 36,
+   "cost": 5,
+   "stat": "mag"
+  },
+  {
+   "id": "mi1",
+   "name": "ミズデッポウ",
+   "who": "mi",
+   "type": "mi",
+   "pow": 10,
+   "cost": 0,
+   "gain": 1
+  },
+  {
+   "id": "mi2",
+   "name": "ウズシオ",
+   "who": "mi",
+   "type": "mi",
+   "pow": 19,
+   "cost": 2,
+   "stat": "mag"
+  },
+  {
+   "id": "mi3",
+   "name": "オオナミザブン",
+   "who": "mi",
+   "type": "mi",
+   "pow": 36,
+   "cost": 5,
+   "stat": "mag"
+  },
+  {
+   "id": "sumidashi",
+   "name": "イッセンギリ",
+   "who": "hero",
+   "pow": 19,
+   "cost": 2,
+   "was": "墨出し一閃"
+  },
+  {
+   "id": "haikin",
+   "name": "レンゾクギリ",
+   "who": "hero",
+   "pow": 27,
+   "cost": 3,
+   "lv": 10,
+   "was": "配筋乱舞"
+  },
+  {
+   "id": "gattai",
+   "name": "ナカマトガッタイ",
+   "who": "hero",
+   "pow": 40,
+   "cost": 5,
+   "lv": 15,
+   "was": "柱梁一体打設"
+  },
+  {
+   "id": "tenku",
+   "name": "テンクウオトシ",
+   "who": "hero",
+   "pow": 44,
+   "cost": 5,
+   "lv": 25,
+   "was": "天空逆打ち工法"
+  },
+  {
+   "id": "shitsujun",
+   "name": "イヤシノシズク",
+   "who": "friend",
+   "cost": 2,
+   "pow": 0,
+   "heal": 0.3,
+   "was": "しっとり湿潤養生"
+  }
+ ],
+ "monsters": [
+  {
+   "id": "e01",
+   "name": "コウエンドリ",
+   "tier": "z",
+   "type": "ku",
+   "role": "spd",
+   "area": "town",
+   "art": "done"
+  },
+  {
+   "id": "e02",
+   "name": "ノキサキン",
+   "tier": "z",
+   "type": "hi",
+   "role": "mag",
+   "area": "town",
+   "art": "done"
+  },
+  {
+   "id": "e03",
+   "name": "ドレンポタ",
+   "tier": "z",
+   "type": "mi",
+   "role": "def",
+   "area": "tower",
+   "art": "done"
+  },
+  {
+   "id": "e04",
+   "name": "ダンネツモフ",
+   "tier": "z",
+   "type": "ku",
+   "role": "def",
+   "area": "tower",
+   "art": "done"
+  },
+  {
+   "id": "e05",
+   "name": "ハンコロン",
+   "tier": "z",
+   "type": "hi",
+   "role": "atk",
+   "area": "maze",
+   "art": "done"
+  },
+  {
+   "id": "e06",
+   "name": "トビラガミ",
+   "tier": "z",
+   "type": "hi",
+   "role": "def",
+   "area": "maze",
+   "art": "done"
+  },
+  {
+   "id": "e07",
+   "name": "ボルトッコ",
+   "tier": "z",
+   "type": "ka",
+   "role": "atk",
+   "area": "fort",
+   "art": "done"
+  },
+  {
+   "id": "e08",
+   "name": "テッキンヘビ",
+   "tier": "z",
+   "type": "ka",
+   "role": "spd",
+   "area": "fort",
+   "art": "done"
+  },
+  {
+   "id": "e09",
+   "name": "スコップン",
+   "tier": "z",
+   "type": "tu",
+   "role": "atk",
+   "area": "work",
+   "art": "done"
+  },
+  {
+   "id": "e10",
+   "name": "コーンチャン",
+   "tier": "z",
+   "type": "hi",
+   "role": "mag",
+   "area": "work",
+   "art": "done"
+  },
+  {
+   "id": "e11",
+   "name": "ルーバード",
+   "tier": "s",
+   "type": "ku",
+   "role": "spd",
+   "area": "town",
+   "art": "done"
+  },
+  {
+   "id": "e12",
+   "name": "ダクトン",
+   "tier": "s",
+   "type": "mi",
+   "role": "spd",
+   "area": "tower",
+   "art": "done"
+  },
+  {
+   "id": "e13",
+   "name": "ケツロスライム",
+   "tier": "s",
+   "type": "mi",
+   "role": "mag",
+   "area": "tower",
+   "art": "done"
+  },
+  {
+   "id": "e14",
+   "name": "ヨウトチズ",
+   "tier": "s",
+   "type": "ku",
+   "role": "mag",
+   "area": "maze",
+   "art": "done"
+  },
+  {
+   "id": "e15",
+   "name": "ブレースン",
+   "tier": "s",
+   "type": "ka",
+   "role": "atk",
+   "area": "fort",
+   "art": "done"
+  },
+  {
+   "id": "e16",
+   "name": "アシバザル",
+   "tier": "s",
+   "type": "ka",
+   "role": "spd",
+   "area": "work",
+   "art": "done"
+  },
+  {
+   "id": "e17",
+   "name": "ミキサッコ",
+   "tier": "s",
+   "type": "tu",
+   "role": "def",
+   "area": "work",
+   "art": "done"
+  },
+  {
+   "id": "e18",
+   "name": "シャッケイ",
+   "tier": "s",
+   "type": "ku",
+   "role": "mag",
+   "area": "town",
+   "art": "done"
+  },
+  {
+   "id": "e19",
+   "name": "アトリウムドン",
+   "tier": "m",
+   "type": "tu",
+   "role": "atk",
+   "area": "town",
+   "art": "done"
+  },
+  {
+   "id": "e20",
+   "name": "ボイラーグマ",
+   "tier": "m",
+   "type": "hi",
+   "role": "atk",
+   "area": "tower",
+   "art": "done"
+  },
+  {
+   "id": "e21",
+   "name": "ハンキョウガラス",
+   "tier": "m",
+   "type": "ka",
+   "role": "mag",
+   "area": "tower",
+   "art": "done"
+  },
+  {
+   "id": "e22",
+   "name": "ナイショウボウ",
+   "tier": "m",
+   "type": "hi",
+   "role": "def",
+   "area": "maze",
+   "art": "done"
+  },
+  {
+   "id": "e23",
+   "name": "ハリウスタ",
+   "tier": "m",
+   "type": "ka",
+   "role": "atk",
+   "area": "fort",
+   "art": "done"
+  },
+  {
+   "id": "e24",
+   "name": "カタワクガメ",
+   "tier": "m",
+   "type": "tu",
+   "role": "def",
+   "area": "work",
+   "art": "done"
+  },
+  {
+   "id": "e25",
+   "name": "ヒロバオオカミ",
+   "tier": "l",
+   "type": "ku",
+   "role": "spd",
+   "area": "town",
+   "art": "done"
+  },
+  {
+   "id": "e26",
+   "name": "クウチョウリュウ",
+   "tier": "l",
+   "type": "mi",
+   "role": "spd",
+   "area": "tower",
+   "art": "done"
+  },
+  {
+   "id": "e27",
+   "name": "ジョウレイダヌキ",
+   "tier": "l",
+   "type": "ku",
+   "role": "mag",
+   "area": "maze",
+   "art": "done"
+  },
+  {
+   "id": "e28",
+   "name": "メンシンゾウ",
+   "tier": "l",
+   "type": "tu",
+   "role": "def",
+   "area": "fort",
+   "art": "done"
+  },
+  {
+   "id": "e29",
+   "name": "タワークレーンドリ",
+   "tier": "l",
+   "type": "ka",
+   "role": "spd",
+   "area": "work",
+   "art": "done"
+  },
+  {
+   "id": "e30",
+   "name": "ヨウジョウオバケ",
+   "tier": "l",
+   "type": "mi",
+   "role": "mag",
+   "area": "work",
+   "art": "done"
+  },
+  {
+   "id": "b1",
+   "name": "ゾーニングオー",
+   "tier": "B",
+   "type": "hi",
+   "role": "atk",
+   "area": "town",
+   "art": "done"
+  },
+  {
+   "id": "b2",
+   "name": "デンキング",
+   "tier": "B",
+   "type": "ka",
+   "role": "spd",
+   "area": "tower",
+   "art": "done"
+  },
+  {
+   "id": "b3",
+   "name": "ジョウブンレイ",
+   "tier": "B",
+   "type": "ku",
+   "role": "mag",
+   "area": "maze",
+   "art": "done"
+  },
+  {
+   "id": "b4",
+   "name": "テッコツマジン",
+   "tier": "B",
+   "type": "tu",
+   "role": "atk",
+   "area": "fort",
+   "art": "done"
+  },
+  {
+   "id": "b5",
+   "name": "コンクリン",
+   "tier": "B",
+   "type": "mi",
+   "role": "def",
+   "area": "work",
+   "art": "done"
+  },
+  {
+   "id": "x1",
+   "name": "カイタイオー",
+   "tier": "X",
+   "type": "tu",
+   "role": "atk",
+   "area": "work",
+   "art": "done"
+  },
+  {
+   "id": "x2",
+   "name": "ヒカゲダイダラ",
+   "tier": "X",
+   "type": "hi",
+   "role": "mag",
+   "area": "town",
+   "art": "done"
+  },
+  {
+   "id": "x3",
+   "name": "ケツロクィーン",
+   "tier": "X",
+   "type": "mi",
+   "role": "mag",
+   "area": "tower",
+   "art": "done"
+  },
+  {
+   "id": "x4",
+   "name": "シャセンガード",
+   "tier": "X",
+   "type": "tu",
+   "role": "def",
+   "area": "maze",
+   "art": "done"
+  },
+  {
+   "id": "x5",
+   "name": "ナマズオー",
+   "tier": "X",
+   "type": "mi",
+   "role": "atk",
+   "area": "fort",
+   "art": "done"
+  },
+  {
+   "id": "n01",
+   "name": "マッチョッチ",
+   "tier": "z",
+   "type": "hi",
+   "role": "atk",
+   "desc": "力こぶがマッチの火のちびっこ力もち",
+   "art": "idea"
+  },
+  {
+   "id": "n02",
+   "name": "ホカパン",
+   "tier": "s",
+   "type": "hi",
+   "role": "def",
+   "desc": "焼きたてパンのこうらのカメ",
+   "art": "idea"
+  },
+  {
+   "id": "n03",
+   "name": "ヒバナッツ",
+   "tier": "z",
+   "type": "hi",
+   "role": "spd",
+   "desc": "しっぽが線香花火のリス",
+   "art": "idea"
+  },
+  {
+   "id": "n04",
+   "name": "ヒマワリオン",
+   "tier": "l",
+   "type": "hi",
+   "role": "mag",
+   "desc": "たてがみがヒマワリのライオン",
+   "art": "idea"
+  },
+  {
+   "id": "n05",
+   "name": "サラダモグ",
+   "tier": "z",
+   "type": "ku",
+   "role": "def",
+   "desc": "サラダボウルをかぶったモグラ",
+   "art": "idea"
+  },
+  {
+   "id": "n06",
+   "name": "キノコンガ",
+   "tier": "l",
+   "type": "ku",
+   "role": "atk",
+   "desc": "背中にキノコが生えたゴリラ",
+   "art": "idea"
+  },
+  {
+   "id": "n07",
+   "name": "ワタゲロ",
+   "tier": "z",
+   "type": "ku",
+   "role": "spd",
+   "desc": "綿毛で空を飛ぶカエル",
+   "art": "idea"
+  },
+  {
+   "id": "n08",
+   "name": "ツルブランコ",
+   "tier": "s",
+   "type": "ku",
+   "role": "mag",
+   "desc": "つるで揺れるナマケモノ",
+   "art": "idea"
+  },
+  {
+   "id": "n09",
+   "name": "ゴロイワン",
+   "tier": "m",
+   "type": "tu",
+   "role": "def",
+   "desc": "ころがる岩の子犬",
+   "art": "idea"
+  },
+  {
+   "id": "n10",
+   "name": "スナドケイダー",
+   "tier": "m",
+   "type": "tu",
+   "role": "mag",
+   "desc": "おなかが砂時計のクモ",
+   "art": "idea"
+  },
+  {
+   "id": "n11",
+   "name": "ホネゴンタ",
+   "tier": "l",
+   "type": "tu",
+   "role": "atk",
+   "desc": "骨をつなぎ直したがる恐竜の化石",
+   "art": "idea"
+  },
+  {
+   "id": "n12",
+   "name": "ドログルマ",
+   "tier": "s",
+   "type": "tu",
+   "role": "spd",
+   "desc": "泥のタイヤで走るイノシシ",
+   "art": "idea"
+  },
+  {
+   "id": "n13",
+   "name": "ビリビリンゴ",
+   "tier": "z",
+   "type": "ka",
+   "role": "mag",
+   "desc": "かじると電気が走るリンゴ",
+   "art": "idea"
+  },
+  {
+   "id": "n14",
+   "name": "デンチュン",
+   "tier": "z",
+   "type": "ka",
+   "role": "spd",
+   "desc": "電池のおなかのスズメ",
+   "art": "idea"
+  },
+  {
+   "id": "n15",
+   "name": "ゼンマイマイ",
+   "tier": "s",
+   "type": "ka",
+   "role": "def",
+   "desc": "ぜんまいのからのカタツムリ",
+   "art": "idea"
+  },
+  {
+   "id": "n16",
+   "name": "ゴロニャリ",
+   "tier": "m",
+   "type": "ka",
+   "role": "atk",
+   "desc": "雷雲にねころぶネコ",
+   "art": "idea"
+  },
+  {
+   "id": "n17",
+   "name": "ラムネッシー",
+   "tier": "l",
+   "type": "mi",
+   "role": "mag",
+   "desc": "ラムネびんの首長竜",
+   "art": "idea"
+  },
+  {
+   "id": "n18",
+   "name": "プリンペン",
+   "tier": "s",
+   "type": "mi",
+   "role": "def",
+   "desc": "プリンをかぶったペンギン",
+   "art": "idea"
+  },
+  {
+   "id": "n19",
+   "name": "アワワニ",
+   "tier": "m",
+   "type": "mi",
+   "role": "atk",
+   "desc": "口から泡を出すワニ",
+   "art": "idea"
+  },
+  {
+   "id": "n20",
+   "name": "ユキモチ",
+   "tier": "z",
+   "type": "mi",
+   "role": "spd",
+   "desc": "もちの体の雪ウサギ",
+   "art": "idea"
+  }
+ ]
+}

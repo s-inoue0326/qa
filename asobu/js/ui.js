@@ -1,0 +1,312 @@
+// 画面。ルールの計算は engine.js / core.js、絵の場所は data/art.json、話は data/town.json。ここには数字を書かない。
+(function () {
+  'use strict';
+  var app = document.getElementById('app'), R, A, ART, C, s, T = Clock, V = '?v=1', shots = {}, scene = 0, rested = false;
+  function el(html) { var d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
+  function $(q, p) { return (p || app).querySelector(q); }
+  function $$(q, p) { return Array.prototype.slice.call((p || app).querySelectorAll(q)); }
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function show(html) { scene++; T.clear(); $$('.ov', document.body).forEach(function (o) { o.remove(); }); app.innerHTML = html; app.className = s && s.opt.still ? 'still' : ''; return scene; }
+  function on(q, f, p) { $$(q, p).forEach(function (b) { b.addEventListener('click', function (e) { Sound.unlock(); Sound.play('tap'); f(b, e); }); }); }
+  function blk(t) { return '<span class="blk" style="background-image:url(' + Pixel.tile(t) + ')"></span>'; }
+  var saveBad = false;
+  function save() { return GameSave.put(s).then(function () { saveBad = false; }, function () { if (!saveBad) { saveBad = true; ask('ほぞん できなかったよ。<br>おうちの ひとに みせてね。', ['わかった']); } }); }
+  function log(k, n, x) { s.log.push({ t: Date.now(), k: k, n: n, s: Math.round(s.playSec), x: x }); if (s.log.length > 400) s.log.shift(); }
+  document.addEventListener('pointerdown', Sound.unlock, true); document.addEventListener('touchend', Sound.unlock, true);
+
+  // ---- 絵 ----
+  function heroArt() { var f = ART.hero.forms[0]; ART.hero.forms.forEach(function (x) { if (s.hero.lv >= x.lv) f = x; }); return f; }
+  function monArt(id) { var o = {}, m = ART.monster; ['wild', 'attack', 'smile', 'joy', 'intro'].forEach(function (k) { o[k] = m[k].replace('{id}', id); }); return o; }
+  function friendArt(id) { var a = ART.starters[id]; if (a) return { idle: a.idle, attack: a.attack, hit: a.idle, joy: a.joy, out: a.sleep, flip: false }; a = monArt(id); return { idle: a.smile, attack: a.attack, hit: a.wild, joy: a.joy, out: a.smile, flip: true }; }
+  function load(list) { return Promise.all(list.map(function (u) { return shots[u] || (shots[u] = new Promise(function (ok) { var i = new Image(); i.onload = i.onerror = function () { (i.decode ? i.decode() : Promise.resolve()).then(ok, ok); }; i.src = u; shots[u + '#'] = i; })); })); }
+  function unit(cls, a, style) { return '<div class="u idle ' + cls + (a.flip ? ' flip' : '') + '" style="' + style + '"><div class="in">' + ['idle', 'attack', 'hit', 'joy', 'out', 'guard', 'dodge'].filter(function (k) { return a[k]; }).map(function (k) { return '<img data-p="' + k + '" class="' + (k === 'idle' ? 'on' : '') + '" src="' + a[k] + '" alt="">'; }).join('') + '</div></div>'; }
+  function pose(u, p) { var im = $$('img', u), h = im.filter(function (i) { return i.dataset.p === p; })[0]; if (h) im.forEach(function (i) { i.classList.toggle('on', i === h); }); return !!h; }   // その動きの絵が無ければ何もしない
+
+  // ---- 話・たずねる箱 ----
+  function talk(pages, img) {
+    return new Promise(function (ok) {
+      if (!pages || !pages.length) return ok(); var i = 0, o = el('<div class="ov"><div class="panel talk"><div class="tx"></div><span class="nx">▼ つぎ</span></div></div>');
+      if (img) o.classList.add('pic'), $('.panel', o).before(el('<img class="who" src="' + img + '" alt="" style="bottom:calc(20px + 7.2em);width:min(46vw,34vh)">'));
+      function put() { $('.tx', o).innerHTML = pages[i].map(esc).join('<br>'); } put(); var t0 = Date.now();
+      o.addEventListener('click', function () { if (Date.now() - t0 < 250) return; t0 = Date.now(); Sound.unlock(); Sound.play('tap'); if (++i < pages.length) put(); else { o.remove(); ok(); } });
+      document.body.appendChild(o);
+    });
+  }
+  function ask(html, btns, cls) {
+    return new Promise(function (ok) {
+      var o = el('<div class="ov mid"><div class="panel ' + (cls || '') + '"><div class="ah" style="font-size:22px;text-align:center;margin-bottom:14px">' + html + '</div><div class="row c">' + btns.map(function (b, i) { return '<button data-i="' + i + '" class="' + (i ? '' : 'go') + '">' + b + '</button>'; }).join('') + '</div></div></div>');
+      $$('button[data-i]', o).forEach(function (b) { b.addEventListener('click', function () { Sound.unlock(); Sound.play('tap'); o.remove(); ok(+b.dataset.i); }); }); document.body.appendChild(o);
+    });
+  }
+  function once(k, pages, img) { if (s.seen[k]) return Promise.resolve(); s.seen[k] = 1; save(); return talk(pages, img); }
+
+  // ---- なまえを きめる（カタカナの ならび。スイッチでも同じ形で使える） ----
+  var KANA = ['アイウエオ', 'カキクケコ', 'サシスセソ', 'タチツテト', 'ナニヌネノ', 'ハヒフヘホ', 'マミムメモ', 'ヤユヨー・', 'ラリルレロ', 'ワヲンッャ'];
+  var DAK = { 'カ': 'ガ', 'キ': 'ギ', 'ク': 'グ', 'ケ': 'ゲ', 'コ': 'ゴ', 'サ': 'ザ', 'シ': 'ジ', 'ス': 'ズ', 'セ': 'ゼ', 'ソ': 'ゾ', 'タ': 'ダ', 'チ': 'ヂ', 'ツ': 'ヅ', 'テ': 'デ', 'ト': 'ド', 'ハ': 'バ', 'ヒ': 'ビ', 'フ': 'ブ', 'ヘ': 'ベ', 'ホ': 'ボ', 'バ': 'パ', 'ビ': 'ピ', 'ブ': 'プ', 'ベ': 'ペ', 'ボ': 'ポ', 'ウ': 'ヴ' };
+  var SMA = { 'ア': 'ァ', 'イ': 'ィ', 'ウ': 'ゥ', 'エ': 'ェ', 'オ': 'ォ', 'ヤ': 'ャ', 'ユ': 'ュ', 'ヨ': 'ョ', 'ツ': 'ッ' };
+  function back(m, k) { Object.keys(m).forEach(function (a) { if (m[a] === k) k = a; }); return k; }
+  function naming(title, now, base) {
+    return new Promise(function (ok) {
+      var v = now, cells = ''; for (var r = 0; r < 5; r++) for (var c = 9; c >= 0; c--) cells += '<button data-k="' + KANA[c][r] + '">' + KANA[c][r] + '</button>';
+      var o = el('<div class="ov mid"><div class="panel"><h2 style="text-align:center">' + title + '</h2><div class="nm"></div><div class="kana">' + cells + '</div><div class="row c" style="margin-top:12px"><button data-a="dk">ガ・パ</button><button data-a="sm">ちいさく</button><button data-a="bs">1つ けす</button>' + (base ? '<button data-a="rs">もとの なまえ</button>' : '') + '<button data-a="ok" class="go">きめた</button></div></div></div>');
+      function put() { $('.nm', o).textContent = v || '　'; $('[data-a=ok]', o).disabled = !v.replace(/[・ー]/g, ''); } put();
+      o.addEventListener('click', function (e) {
+        var b = e.target.closest('button'); if (!b) return; Sound.play('tap'); var k = b.dataset.k, a = b.dataset.a, z = v.slice(-1), h = v.slice(0, -1);
+        if (k && v.length < 8) v += k; else if (a === 'bs') v = h; else if (a === 'rs') v = base;
+        else if (a === 'dk' && z) v = h + (DAK[z] || (back(DAK, back(DAK, z)))); else if (a === 'sm' && z) v = h + (SMA[z] || back(SMA, z));
+        else if (a === 'ok') { o.remove(); return ok(v); } put();
+      }); document.body.appendChild(o);
+    });
+  }
+
+  // ---- はじめの画面 ----
+  function title() {
+    var st = s && s.friend, h = heroArtSafe();
+    show('<div class="scr title px" style="background-image:url(' + Pixel.field() + ')"><h1>ツギテ<br>アイランド</h1><div class="cast" style="image-rendering:auto"><img src="' + h.joy + '" alt=""><img src="' + ART.starters.p1.joy + '" alt=""><img src="' + ART.starters.p2.joy + '" alt=""></div><div class="row c" style="flex-direction:column"><button class="go" id="go">' + (st ? 'つづきから' : 'はじめる') + '</button></div></div>');
+    on('#go', function () { if (st) map(); else opening(); });
+  }
+  function heroArtSafe() { return s ? heroArt() : ART.hero.forms[0]; }
+  async function opening() {
+    var h = ART.hero.forms[0]; await talk(A.story.open); s.hero.name = await naming('きみの なまえは？', s.hero.name);
+    var pick = null; show('<div class="scr"><div class="in2"><h2 class="c" style="text-align:center">いっしょに いく なかまは？</h2><div class="pick">' + A.starters.map(function (f) { return '<button data-f="' + f.id + '"><img src="' + ART.starters[f.id].idle + '" alt=""><br>' + f.name + '<br><span class="sub">' + blk(f.type) + ' ' + R.types[f.type] + '</span></button>'; }).join('') + '</div><div class="row c" style="margin-top:20px"><button class="go" id="ok" disabled>この こに する</button></div></div></div>');
+    on('[data-f]', function (b) { pick = b.dataset.f; $$('[data-f]').forEach(function (x) { x.classList.toggle('on', x === b); }); $('#ok').disabled = false; });
+    on('#ok', async function () { s.friend = pick; s.friends = [pick]; log('start', 0); await save(); map(); });
+  }
+
+  // ---- 地図 ----
+  var KIND = { battle: ['たたかう', '<svg viewBox="0 0 24 24"><path d="M4 3l11 11-2 2L2 5V3zM20 3l-7 7 2 2 7-7V3zM5 14l5 5-2 2-2-2-3 3-1-1 3-3-2-2zM19 14l-5 5 2 2 2-2 3 3 1-1-3-3 2-2z" fill="#2b2340"/></svg>'],
+    dig: ['ほる', '<svg viewBox="0 0 24 24"><path d="M3 9C8 2 16 2 21 9c-4-3-7-3.500-8-3v16h-3V6C8 6 6 6.500 3 9z" fill="#2b2340"/></svg>'],
+    build: ['たてる', '<svg viewBox="0 0 24 24"><path d="M12 2l11 10h-3v10h-6v-7h-4v7H4V12H1z" fill="#2b2340"/></svg>'],
+    boss: ['ボス', '<svg viewBox="0 0 24 24"><path d="M2 6l5 5 5-8 5 8 5-5-2 14H4z" fill="#2b2340"/></svg>'] };
+  function bags() { return '<div class="bags">' + C.TYPES.map(function (t) { return '<span class="cnt">' + blk(t) + s.bag[t] + '</span>'; }).join('') + '</div>'; }
+  function map(sel) {
+    var last = A.nodes.length - 1; if (sel == null) sel = Math.min(s.clear, last); var cr = A.crop, M = ART.map;
+    function at(n) { return [(n.x - cr[0]) / cr[2] * 100, (n.y - cr[1]) / cr[3] * 100]; }
+    show('<div class="top"><div class="me">' + esc(s.hero.name) + ' <span>レベル' + s.hero.lv + '</span><div class="bar exp"><i style="width:' + Math.min(100, s.hero.exp / C.need(s) * 100) + '%"></i></div></div><button id="isl"' + (craftable() || C.homeList(s).some(function (m) { return C.canBuild(s, m.id); }) ? ' class="bdg"' : '') + '>しま</button><button id="dic">ずかん</button><button id="set">せってい</button></div>'
+      + '<div class="mapw"><div class="map"><img src="' + M.src + '" alt="" style="width:' + (M.w / cr[2] * 100) + '%;left:' + (-cr[0] / cr[2] * 100) + '%;top:' + (-cr[1] / cr[3] * 100) + '%">'
+      + '<svg viewBox="0 0 100 100" preserveAspectRatio="none">' + A.nodes.slice(1).map(function (n, i) { var a = at(A.nodes[i]), b = at(n), d = i < s.clear; return '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" stroke="' + (d ? '#ffd84d' : '#fff8e6') + '" stroke-width="6" stroke-linecap="round" stroke-dasharray="' + (d ? 'none' : '1 11') + '" vector-effect="non-scaling-stroke"/>'; }).join('') + '</svg>'
+      + A.nodes.map(function (n, i) { var p = at(n); return '<button class="nd ' + (i < s.clear ? 'done' : i === s.clear ? 'now' : 'lock') + (i === sel ? ' sel' : '') + '" data-n="' + i + '" aria-label="' + (i + 1) + ' ' + KIND[n.kind][0] + '" style="left:' + p[0] + '%;top:' + p[1] + '%"' + (i > s.clear ? ' disabled' : '') + '>' + KIND[n.kind][1] + '</button>'; }).join('')
+      + '</div><div class="side"><div class="panel info row"><div class="grow"><h2>' + (sel + 1) + '. ' + KIND[A.nodes[sel].kind][0] + '</h2><div class="sub">' + (sel < s.clear ? 'もう クリア したよ' : A.nodes[sel].kind === 'boss' ? 'さいごの ばしょだよ' : 'ボスまで あと ' + (last - s.clear) + 'こ') + '</div></div><button class="go" id="go">' + (sel < s.clear ? 'もういちど' : 'いく！') + '</button></div>' + bags() + '</div></div>');
+    on('[data-n]', function (b) { map(+b.dataset.n); }); on('#go', function (b) { b.disabled = true; enter(sel); }); on('#isl', function () { island(); }); on('#dic', function () { dic('mon'); }); on('#set', setting);
+    load(monsNext()); return save().then(function () { if (s.clear > last && !s.ended) { s.ended = true; save(); return talk(A.story.end, monArt(A.nodes[last].foes[0]).joy).then(function () { return 'end'; }); } if (craftable()) return once('craft', A.story.craft); });
+  }
+  function craftable() { return ['w', 'a'].some(function (k) { return C.canCraft(s, C.nextItem(s, k)); }); }
+  function monsNext() { var n = A.nodes[Math.min(s.clear, A.nodes.length - 1)], l = []; (n.foes || []).forEach(function (id) { var a = monArt(id); l.push(a.wild, a.attack, a.smile, a.joy); }); return l; }
+  async function enter(n) {
+    var nd = A.nodes[n], me = scene; if (A.story[n + 1] && n === s.clear) await once('n' + n, A.story[n + 1], nd.kind === 'boss' ? monArt(nd.foes[0]).wild : null); if (me !== scene) return;
+    log('in', n); if (nd.kind === 'dig') dig(n); else if (nd.kind === 'build') island(n); else fights(n);
+  }
+  async function done(n) {
+    C.clearNode(s, n); log('clear', n); await save(); if (await map() !== 'end' && T.active > 600 && !rested) { rested = true; if (await ask('10ぷん あそんだよ。<br>きょうは ここまでに する？', ['おしまい', 'もうすこし']) === 0) bye(); }
+  }
+  function bye() { show('<div class="scr title px" style="background-image:url(' + Pixel.field(true) + ')"><h1>また あそぼう</h1><div class="cast" style="image-rendering:auto"><img src="' + friendArt(s.friend).joy + '" alt=""' + (friendArt(s.friend).flip ? ' class="fl"' : '') + '></div><div class="panel c" style="text-align:center">ほぞん したよ。<br>とじても だいじょうぶ。<br><button id="bk" style="margin-top:10px">まだ あそぶ</button></div></div>'); on('#bk', function () { map(); }); }
+
+  // ---- たたかう ----
+  async function fights(n) {
+    var foes, i; if (s.run && s.run.n === n) { foes = s.run.foes; i = s.run.i; } else { foes = C.foesOf(s, n); i = 0; s.run = { n: n, i: 0, foes: foes }; save(); }
+    for (; i < foes.length; i++) { s.run = { n: n, i: i, foes: foes }; var r = await battle(n, foes, i); if (r !== 'win') return; }
+    done(n);
+  }
+  async function battle(n, foes, idx) {
+    var id = foes[idx], boss = C.mon(id).tier === 'B', B = C.startBattle(s, n, id), HA = heroArt(), FA = friendArt(s.friend), MA = monArt(id), type = C.mon(id).type, ftype = C.mon(s.friend).type;
+    await load([MA.wild, MA.attack, MA.smile, MA.joy, HA.idle, HA.attack, HA.hit, HA.joy, HA.guard, HA.dodge, HA.sleep, FA.idle, FA.attack, FA.joy, FA.out].concat(boss ? [MA.intro] : []).filter(Boolean));
+    var bg = ART.battleBg || Pixel.field(boss), k = Pixel;
+    var me = show('<div class="arena" style="background-image:url(' + bg + ')">'
+      + '<div class="plate" id="pE"><b></b><div class="bar foe"><i></i></div></div><div class="say" id="say"></div>'
+      + unit('hero', { idle: HA.idle, attack: HA.attack, hit: HA.hit, joy: HA.joy, guard: HA.guard, dodge: HA.dodge, out: HA.sleep || HA.hit }, '') + unit('friend', FA, '') + unit('foe' + (boss ? ' boss' : ''), { idle: MA.wild, attack: MA.attack, hit: MA.wild, joy: MA.joy, out: MA.smile }, '')
+      + '<div class="plate" id="pH"><b></b><div class="bar"><i></i></div></div><div class="plate" id="pF"><b></b><div class="bar"><i></i></div></div>'
+      + '<button id="ps" style="position:absolute;z-index:12;left:10px;top:10px;min-height:48px;padding:2px 14px">❚❚ とめる</button></div><div class="cmd"></div>');
+    var ar = $('.arena'), cmd = $('.cmd'), U = { hero: $('.u.hero'), friend: $('.u.friend'), enemy: $('.u.foe') }, P = { hero: $('#pH'), friend: $('#pF'), enemy: $('#pE') }, say = $('#say'), busy = true;
+    function place() {
+      if (me !== scene) return; var w = ar.clientWidth, h = ar.clientHeight, a = Math.min(h * 0.5, w * 0.3), e = Math.min(h * (boss ? 0.68 : 0.56), w * (boss ? 0.45 : 0.38)), base = h * 0.8, pw = Math.min(w * 0.27, 240);
+      function set(u, x, z, y) { u.style.cssText = 'left:' + x + 'px;top:' + (y - z) + 'px;width:' + z + 'px;height:' + z + 'px'; }
+      set(U.hero, w * 0.02, a, base - h * 0.02); set(U.friend, w * 0.29, a * 0.9, base); set(U.enemy, w - e - w * 0.03, e, base + (boss ? e * 0.13 : 0));
+      P.hero.style.cssText = 'left:' + (w * 0.02) + 'px;bottom:6px;width:' + pw + 'px'; P.friend.style.cssText = 'left:' + (w * 0.02 + pw + 6) + 'px;bottom:6px;width:' + pw + 'px';
+      P.enemy.style.cssText = 'right:' + (w * 0.03) + 'px;bottom:6px;width:' + Math.min(w * 0.38, 330) + 'px'; say.style.right = (w * 0.03) + 'px'; say.style.top = Math.max(10, base - e - 48) + 'px'; fit();
+    }
+    function fit() { ['hero', 'friend', 'enemy'].forEach(function (k) { var b = $('b', P[k]), z = 17; b.style.fontSize = z + 'px'; while (b.scrollWidth > b.clientWidth && z > 11) b.style.fontSize = (--z) + 'px'; }); }   // 長い名前は字を小さくして入れる
+    place(); var ro = new ResizeObserver(place); ro.observe(ar);
+    function names() { $('b', P.hero).textContent = s.hero.name; $('b', P.friend).innerHTML = blk(ftype) + ' ' + esc(C.nameOf(s, s.friend)); $('b', P.enemy).innerHTML = blk(type) + ' ' + esc(C.nameOf(s, id)); fit(); }
+    function bars(X) { ['hero', 'friend', 'enemy'].forEach(function (k) { var u = X[k], r = u.hp / u.s.hp, b = $('.bar', P[k]); $('i', b).style.width = r * 100 + '%'; if (k !== 'enemy') b.classList.toggle('low', r < 0.35); }); }
+    function saying() { var x = B.next; say.style.display = ''; say.className = 'say' + (x === 'big' ? ' big' : x === 'charge' ? ' chg' : ''); say.textContent = x === 'big' ? 'おおわざが くる！' : x === 'charge' ? 'ちからを ためるぞ' : 'こうげき するぞ'; }
+    function center(u) { return [u.offsetLeft + u.offsetWidth / 2, u.offsetTop + u.offsetHeight / 2, u.offsetWidth]; }
+    function num(who, txt, cls, sub) { var c = center(U[who]), d = el('<div class="num ' + (cls || '') + '">' + txt + (sub ? '<span class="t">' + sub + '</span>' : '') + '</div>'); ar.appendChild(d); d.style.left = Math.max(4, Math.min(ar.clientWidth - d.offsetWidth - 6, c[0] - d.offsetWidth / 2)) + 'px'; d.style.top = Math.max(76, c[1] - c[2] * (cls === 'dg' ? 0.95 : 0.35)) + 'px'; T.anim(d, [{ transform: 'translateY(16px) scale(.6)' }, { transform: 'translateY(-14px) scale(1.1)', offset: 0.35 }, { transform: 'translateY(-18px) scale(1)' }], 750).then(function () { d.remove(); }); }
+    function shake(who, big) { var d = big ? 5 : 3; pose(U[who], 'hit'); T.anim(U[who], [0, -d, d, -d, d, 0].map(function (v) { return { transform: 'translateX(' + v + '%)' }; }), 280).then(function () { if (!B.over && U[who].dataset.out !== '1') pose(U[who], 'idle'); }); }
+    function slash(who, big) { var c = center(U[who]), z = c[2] * (big ? 1.15 : 0.85), d = el('<svg class="slash" viewBox="0 0 100 100"><path d="M8 82Q46 60 92 10Q66 70 8 82z" fill="#fff" stroke="#ffd22e" stroke-width="3"/></svg>'); d.style.cssText = 'left:' + (c[0] - z / 2) + 'px;top:' + (c[1] - z / 2) + 'px;width:' + z + 'px;height:' + z + 'px'; ar.appendChild(d); T.anim(d, [{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'scale(1)', offset: 0.4 }, { opacity: 0, transform: 'scale(1.15)' }], 260, { keep: true }).then(function () { d.remove(); }); }
+    async function moveName(t) { var d = el('<div class="mv">' + t + '</div>'); ar.appendChild(d); await T.wait(330); T.wait(260).then(function () { d.remove(); }); }
+    async function lunge(u, dx, ms) { await T.anim(u, [{ transform: 'none' }, { transform: 'translateX(' + (-dx * 0.12) + 'px)', offset: 0.3 }, { transform: 'translateX(' + dx + 'px)' }], ms, { fill: 'forwards', easing: 'ease-in' }); }
+    function home(u, dx) { u.getAnimations && u.getAnimations().forEach(function (a) { if (a.effect && a.effect.getTiming().fill === 'forwards') a.cancel(); }); T.anim(u, [{ transform: 'translateX(' + dx + 'px)' }, { transform: 'none' }], 200); }
+    async function orbs(from, to, t, n) { if (T.still) return T.wait(250); var a = center(U[from]), b = center(U[to]), ps = []; for (var i = 0; i < n; i++) { var z = n > 1 ? 34 : 46, d = el('<div class="orb" style="width:' + z + 'px;height:' + z + 'px;left:' + (a[0] - z / 2) + 'px;top:' + (a[1] - z / 2) + 'px;background-image:url(' + Pixel.tile(t) + ')"></div>'); ar.appendChild(d); var dy = (i - (n - 1) / 2) * 26; (function (d, dy) { ps.push(T.anim(d, [{ transform: 'translate(0,0) rotate(0)' }, { transform: 'translate(' + (b[0] - a[0]) / 2 + 'px,' + ((b[1] - a[1]) / 2 - 60 + dy) + 'px) rotate(180deg)' }, { transform: 'translate(' + (b[0] - a[0]) + 'px,' + (b[1] - a[1] + dy) + 'px) rotate(360deg)' }], 300 + i * 40, { easing: 'linear' }).then(function () { d.remove(); })); })(d, dy); } await Promise.all(ps); }
+    var shld = null;
+    function shieldUp() { if (shld) return; var w = ar.clientWidth, h = ar.clientHeight, z = Math.min(h * 0.56, w * 0.32); U.friend.style.marginLeft = -w * 0.09 + 'px'; shld = el('<div class="shield" style="width:' + z + 'px;height:' + z * 1.16 + 'px;left:' + (w * 0.52 - z / 2) + 'px;top:' + (h * 0.82 - z * 1.16) + 'px">' + Pixel.SHIELD + '</div>'); ar.appendChild(shld); Sound.play('guard'); return T.anim(shld, [{ transform: 'translateY(40%) scale(.5)' }, { transform: 'translateY(-6%) scale(1.08)', offset: 0.7 }, { transform: 'none' }], 260); }
+    function shieldDown() { if (shld) { var d = shld; shld = null; U.friend.style.marginLeft = ''; T.anim(d, [{ opacity: 1 }, { opacity: 0 }], 200, { keep: true }).then(function () { d.remove(); }); } }
+    function rate(a, b) { return GameRules.typeRate(R, a, b); }
+
+    async function party(ev, X) {            // 主人公と仲間の動き。X＝その手が終わったときの状態
+      for (var i = 0; i < ev.length; i++) {
+        var e = ev[i], who = e[0]; if (who === 'enemy' || me !== scene) continue;
+        if (e[1] === 'guard') { pose(U.hero, 'guard'); await shieldUp(); continue; }
+        if (e[1] === 'dodge') { T.anim(U.hero, [{ transform: 'none' }, { transform: 'translateY(-10%)' }, { transform: 'none' }], 260); T.anim(U.friend, [{ transform: 'none' }, { transform: 'translateY(-10%)' }, { transform: 'none' }], 260); await T.wait(200); continue; }
+        var m = GameRules.find(R.moves, e[1]), u = U[who]; pose(u, 'attack');
+        if (m.heal) { await moveName(m.name); Sound.play('heal'); ['hero', 'friend'].forEach(function (k) { if (B[k].hp > 0) { num(k, '＋', 'heal', 'げんき'); B2hp(k, X); } }); await T.wait(450); pose(u, 'idle'); continue; }
+        if (m.cost) await moveName(m.name);
+        var c = center(u), f = center(U.enemy), dx = f[0] - c[0] - f[2] * 0.42, big = m.cost >= 3;
+        if (m.type) { await T.anim(u, [{ transform: 'none' }, { transform: 'translateX(12%)' }, { transform: 'none' }], 160); await orbs(who, 'enemy', m.type, m.cost >= 5 ? 5 : m.cost ? 3 : 1); }
+        else { await lunge(u, dx, 260); slash('enemy', big); }
+        var rt = rate(m.type, type); Sound.play(m.cost ? 'big' : 'hit'); shake('enemy', m.cost); num('enemy', e[2], rt > 1 ? 'up' : rt < 1 ? 'dn' : '', rt > 1 ? 'ばつぐん！' : rt < 1 ? 'いまいち' : ''); foeHp -= e[2]; $('.bar i', P.enemy).style.width = Math.max(0, foeHp / B.enemy.s.hp * 100) + '%';
+        await T.wait(170); if (!m.type) home(u, dx); await T.wait(170); pose(u, 'idle');
+      }
+    }
+    function B2hp(k, X) { var u = B[k], v = Math.min(u.s.hp, u.hp + Math.round(u.s.hp * R.moves.filter(function (m) { return m.heal; })[0].heal)); $('.bar i', P[k]).style.width = v / u.s.hp * 100 + '%'; }
+    function timing() {                      // よける：わが かさなったら おす
+      return new Promise(function (ok) {
+        var len = s.opt.slow ? 2200 : 1600, w = s.opt.slow ? 450 : 330, t0 = T.now, o = el('<div class="tim"><b>まるが かさなったら おす！</b><div class="rg"><i></i><u></u></div></div>'), u = $('u', o), end = false; ar.appendChild(o); cmd.innerHTML = '<div class="hd"><span class="grow">よく みてね…</span></div>';
+        function hot() { return Math.abs(T.now - t0 - len) <= w; }
+        function fin(j) { if (end) return; end = true; T.onFrame = null; cmd.removeEventListener('pointerdown', tap); document.removeEventListener('keydown', key); o.remove(); ok(j); }
+        function tap(e) { if (T.paused || (e.target.closest && e.target.closest('#ps'))) return; e.preventDefault(); if ((T.now - t0) / len < 0.5) return; fin(hot()); }   // まるが大きいうちの連打は数えない
+        function key(e) { if (e.key === ' ' || e.key === 'Enter') tap(e); }
+        T.onFrame = function () { if (me !== scene) return fin(false); var p = (T.now - t0) / len; u.style.transform = 'scale(' + Math.max(0.55, 2.6 - 1.6 * p) + ')'; var h = hot(); if (h !== o.classList.contains('hot')) { o.classList.toggle('hot', h); $('i', o).textContent = h ? 'おす' : ''; if (h) { $('b', o).textContent = 'いまだ！'; Sound.play('get'); } } if (T.now - t0 > len + w) fin(false); };
+        o.addEventListener('pointerdown', tap); cmd.addEventListener('pointerdown', tap); document.addEventListener('keydown', key);
+      });
+    }
+    async function foeTurn(ev, act) {
+      var hits = ev.filter(function (e) { return e[0] === 'enemy'; }); if (!hits.length) return; var u = U.enemy;
+      if (hits[0][1] === 'charge') { Sound.play('charge'); say.style.display = ''; say.className = 'say chg'; say.textContent = 'ググググ…'; await T.anim(u, [{ transform: 'none', filter: 'brightness(1)' }, { transform: 'scale(1.12)', filter: 'brightness(1.5)' }, { transform: 'scale(1.04)', filter: 'brightness(1.2)' }], 620); return; }
+      var big = hits[0][1] === 'big', tg = hits.length > 1 ? 'friend' : hits[0][3], c = center(u), f = center(U[tg]), dx = f[0] - c[0] + c[2] * 0.4; pose(u, 'attack'); say.style.display = 'none';
+      if (big) { await T.anim(u, [{ transform: 'none' }, { transform: 'scale(1.18)' }], 200); }
+      await lunge(u, dx, big ? 300 : 260);
+      hits.forEach(function (h) {
+        var k = h[3], d = h[2];
+        if (act.hero === 'dodge' && d === 0) { Sound.play('dodge'); num(k, 'よけた！', 'dg'); pose(U[k], 'dodge') || pose(U[k], 'joy'); T.anim(U[k], [{ transform: 'none' }, { transform: 'translate(3%,-34%) rotate(-14deg)', offset: 0.3 }, { transform: 'translate(3%,-34%) rotate(-14deg)', offset: 0.6 }, { transform: 'none' }], 760).then(function () { if (!B.over) pose(U[k], 'idle'); }); }
+        else { if (act.hero === 'guard') { Sound.play('guard'); if (k === 'hero') T.wait(420).then(function () { if (!B.over && U.hero.dataset.out !== '1') pose(U.hero, 'idle'); }); if (shld) T.anim(shld, [{ transform: 'none' }, { transform: 'translateX(-9%) rotate(-3deg)' }, { transform: 'none' }], 240); num(k, d, 'dn', 'ガード！'); } else { Sound.play(big ? 'big' : 'hit'); num(k, d, '', act.hero === 'dodge' ? 'おしい！' : ''); slash(k, big); shake(k, big); } }
+      });
+      if (big && act.hero !== 'dodge') T.anim(ar, [0, -5, 5, -4, 3, 0].map(function (v) { return { transform: 'translate(' + v + 'px,' + (-v / 2) + 'px)' }; }), 300);
+      bars(B); await T.wait(260); home(u, dx); pose(u, 'idle'); await T.wait(act.hero === 'dodge' ? 540 : 240);
+      ['hero', 'friend'].forEach(function (k) { if (B[k].hp <= 0 && U[k].dataset.out !== '1') { U[k].dataset.out = '1'; U[k].classList.add('out'); U[k].classList.remove('idle'); pose(U[k], 'out'); num(k, 'ヘトヘト', 'dn'); } });
+    }
+    // 手をえらぶ
+    function kira(n) { var o = ''; for (var i = 0; i < R.kira.max; i++) o += '<span class="' + (i < n ? 'on' : '') + '">' + Pixel.KIRA + '</span>'; return '<span class="kira" aria-label="キラ ' + n + '">' + o + '</span>'; }
+    function choose(who, ki) {
+      return new Promise(function (ok) {
+        var list = C.movesOf(s, who).map(function (m) { var c = m.cost || 0; return { id: m.id, n: m.name, ic: m.type ? blk(m.type) : '', d: m.heal ? 'げんきに なる' : m.type && rate(m.type, type) > 1 ? 'ばつぐん！' : '', c: c, off: c > ki }; });
+        if (who === 'hero') list.push({ id: 'guard', n: 'まもる', ic: '<span class="ic">' + Pixel.SHIELD + '</span>', d: 'キラ ＋1', hot: B.next === 'big' }, { id: 'dodge', n: 'よける', ic: '<span class="ic">' + Pixel.DODGE + '</span>', d: B.next === 'charge' ? 'いまは こないよ' : 'タイミング！', hot: B.next === 'big', off: B.next === 'charge' });
+        cmd.innerHTML = '<div class="hd"><span class="grow">' + (who === 'hero' ? esc(s.hero.name) : esc(C.nameOf(s, s.friend))) + 'は どうする？</span>' + kira(ki) + '</div><div class="g4">' + list.map(function (m) { return '<button data-m="' + m.id + '"' + (m.off ? ' disabled' : '') + (m.hot ? ' class="hot"' : '') + '><span class="in1">' + m.ic + '<span>' + m.n + '</span></span><small>' + (m.c ? Pixel.KIRA + '×' + m.c + ' ' : '') + (m.d || (m.c ? 'つよい わざ' : 'キラ ＋1')) + '</small></button>'; }).join('') + '</div>';
+        T.speed(1); on('[data-m]', function (b) { $$('button', cmd).forEach(function (x) { x.disabled = true; }); ok(b.dataset.m); }, cmd);
+      });
+    }
+    ar.addEventListener('click', function (e) { if (busy && !e.target.closest('button') && !$('.tim', ar)) T.speed(3); });
+    cmd.addEventListener('click', function (e) { if (busy && !e.target.closest('button') && !$('.tim', ar)) T.speed(3); });   // ボタンを押した指では早送りしない
+    on('#ps', async function () { if (T.paused) return; T.pause(true); var r = await ask('とまって いるよ', ['つづける', 'ちずへ もどる']); if (me !== scene) return; T.pause(false); if (r === 1) { ro.disconnect(); map(n); } });
+
+    names(); bars(B); say.style.display = 'none'; cmd.innerHTML = '<div class="hd"><span class="grow">' + esc(C.nameOf(s, id)) + 'が あらわれた！</span></div>' + (foes.length > 1 ? '<div class="sub" style="color:#d9cff2">' + (idx + 1) + 'ひきめ ／ ' + foes.length + 'ひき</div>' : '');
+    if (boss) { var bi = el('<div class="tim" style="background:rgba(30,16,60,.82)"><img src="' + MA.intro + '" alt="" style="width:min(80%,60vh)"><b>ボス ' + esc(C.nameOf(s, id)) + '</b></div>'); ar.appendChild(bi); Sound.play('charge'); await T.anim($('img', bi), [{ transform: 'scale(.7)' }, { transform: 'scale(1)' }], 1500); bi.remove(); }
+    else { Sound.play('get'); await T.anim(U.enemy, [{ transform: 'translateX(60%)' }, { transform: 'none' }], 420); await T.wait(300); }
+    var foeHp = B.enemy.hp;
+    while (!B.over) {
+      if (me !== scene) return 'left'; saying(); shieldDown(); if (B.hero.hp > 0) pose(U.hero, 'idle'); busy = false; var act = { just: false }, ki = B.kira;
+      if (B.hero.hp > 0) { act.hero = await choose('hero', B.kira); ki = C.kiraAfter(B, act.hero); } else act.hero = 'tap';
+      if (me !== scene) return 'left';
+      if (B.friend.hp > 0) act.friend = s.opt.auto ? C.autoFriend(s, B, ki) : await choose('friend', ki); else act.friend = 'tap';
+      if (me !== scene) return 'left'; busy = true; if (B.next !== 'big') say.style.display = 'none'; cmd.innerHTML = '<div class="hd"><span class="grow">いけー！</span>' + kira(ki) + '</div><div class="sub" style="color:#d9cff2">がめんを さわると はやく なるよ</div>';
+      var seed = C.nextSeed(s), n0 = B.log.length, pre = C.step(C.copy(B), act, seed); foeHp = B.enemy.hp;
+      await party(pre.log[n0], pre); if (me !== scene) return 'left';
+      if (pre.over !== 'win' && act.hero === 'dodge' && B.next !== 'charge') { T.speed(1); act.just = await timing(); if (me !== scene) return 'left'; }
+      C.step(B, act, seed); bars(B); await foeTurn(B.log[n0], act); if (me !== scene) return 'left';
+    }
+    busy = false; ro.disconnect(); say.style.display = 'none'; shieldDown(); T.speed(1);
+    if (B.over === 'win') {
+      var g = C.win(s, n, id); if (idx + 1 < foes.length) s.run = { n: n, i: idx + 1, foes: foes }; else C.clearNode(s, n); save();
+      Sound.play('win'); pose(U.enemy, 'joy'); ['hero', 'friend'].forEach(function (k) { if (B[k].hp > 0) { pose(U[k], 'joy'); T.anim(U[k], [{ transform: 'none' }, { transform: 'translateY(-14%)' }, { transform: 'none' }, { transform: 'translateY(-14%)' }, { transform: 'none' }], 700); } });
+      say.className = 'say'; say.textContent = 'にっこり！'; say.style.display = ''; await T.wait(750); if (me !== scene) return 'left';
+      cmd.innerHTML = '<div class="hd"><span class="grow">' + esc(C.nameOf(s, id)) + 'は おちついた！</span></div><div class="row c" style="flex:1;font-size:22px;gap:20px"><span class="cnt">' + blk(g.type) + ' ブロック ＋' + g.mat + '</span>' + (g.lv > g.lv0 ? '<span style="color:#ffe14d">レベル ' + g.lv + 'に なった！</span>' : '') + '<button class="go" id="nx">' + (idx + 1 < foes.length ? 'つぎへ' : 'やったー！') + '</button></div>';
+      if (g.lv > g.lv0) Sound.play('get'); await new Promise(function (ok) { on('#nx', ok, cmd); }); return 'win';
+    }
+    C.lose(s, n); log('lose', n, id); await save(); Sound.play('lose'); cmd.innerHTML = '';
+    var r = await ask('つかれちゃった…<br>つぎは すこし らくに なるよ。', ['もういちど', 'ちずへ もどる']); if (me !== scene) return 'left';
+    if (r === 0) return battle(n, foes, idx); map(n); return 'lose';
+  }
+
+  // ---- ほる ----
+  function dig(n) {
+    var D = s.dig && s.dig.n === n ? s.dig : (s.dig = { n: n, w: C.wall(s), hp: null, got: [] }), w = D.w, got = D.got, hp = D.hp || (D.hp = w.map(function () { return 2; })), left = C.digMax - got.length;   // とちゅうで もどっても つづきから ほれる
+    show('<div class="scr"><div class="in2"><div class="row"><h2 class="grow">ブロックを ほろう！</h2><button id="bk">もどる</button></div><div class="row" style="margin-top:8px"><span class="grow" id="lf"></span><span id="gt" style="min-height:32px"></span></div><div class="wall">' + w.map(function (t, i) { return '<button data-i="' + i + '" aria-label="' + R.types[t] + '" style="background-image:url(' + Pixel.tile(t) + ')"></button>'; }).join('') + '</div><div class="panel c" style="text-align:center" id="hint"></div></div></div>');
+    var pool = C.homeList(s).sort(function (a, b) { return C.homeNeed(a.id) - C.homeNeed(b.id); });
+    function want() { var b = Object.assign({}, s.bag), i, k; got.forEach(function (t) { b[t]++; }); for (i = 0; i < pool.length; i++) { k = C.homeNeed(pool[i].id) - b[pool[i].type]; if (k > 0) return [pool[i], k]; b[pool[i].type] -= C.homeNeed(pool[i].id); } return null; }   // つぎに おうちを たてられそうな こ
+    function put() { $('#lf').textContent = 'あと ' + left + 'こ ほれるよ'; $('#gt').innerHTML = got.map(blk).join(' '); var x = want(), m = x && x[0]; if (!m) { $('#hint').textContent = 'すきな いろを ほろう。'; return; } $('#hint').innerHTML = esc(C.nameOf(s, m.id)) + 'の おうち<br>' + blk(m.type) + ' あと ' + x[1] + 'こ'; } put();
+    $$('[data-i]').forEach(function (b) { var h = hp[+b.dataset.i]; if (h === 1) b.classList.add('cr'); if (h <= 0) { b.classList.add('gone'); b.disabled = true; } });
+    $$('[data-i]').forEach(function (b) { b.addEventListener('pointerdown', function () {
+      var i = +b.dataset.i; if (!left || hp[i] <= 0) return; Sound.unlock(); hp[i]--; Sound.play('dig'); T.anim(b, [{ transform: 'scale(1)' }, { transform: 'scale(.86)' }, { transform: 'scale(1)' }], 130);
+      if (hp[i] > 0) { b.classList.add('cr'); return; } b.classList.remove('cr'); b.classList.add('gone'); b.disabled = true; got.push(w[i]); left--; Sound.play('get'); put();
+      if (left) save(); else { s.dig = null; got.forEach(function (t) { s.bag[t]++; }); $('#bk').disabled = true; C.clearNode(s, n); save(); ask('ブロックを 6こ ゲット！<br>' + got.map(blk).join(' '), ['やったー！']).then(function () { done(n); }); }
+    }); });
+    on('#bk', function () { map(n); });
+  }
+
+  // ---- しま（おうち・なかま・つくる） ----
+  function island(n) {
+    var bl = C.homeList(s).sort(function (a, b) { return C.homeNeed(a.id) - C.homeNeed(b.id); }), IT = ['w', 'a'].map(function (k) { return C.nextItem(s, k); });
+    show('<div class="top"><div class="me" style="font-size:22px">' + (n != null ? 'おうちを たてよう' : 'きみの しま') + '</div>' + '<button id="bk">ちずへ</button>' + '</div><div class="scr"><div class="in2"><div style="background:#234f68;border-radius:12px;padding:8px;margin-bottom:14px">' + bags() + '</div>'
+      + (bl.length ? '<h2>おうちが ほしい こ</h2><div class="cards">' + bl.map(function (m) { var k = C.homeNeed(m.id), h = s.bag[m.type]; return '<div class="card"><img src="' + monArt(m.id).wild + '" alt=""><div>' + esc(C.nameOf(s, m.id)) + '</div><div>' + blk(m.type) + ' ' + Math.min(h, k) + ' ／ ' + k + '</div><button data-b="' + m.id + '"' + (C.canBuild(s, m.id) ? ' style="background:#ffd84d"' : ' disabled') + '>' + (C.canBuild(s, m.id) ? 'たてる！' : 'あと ' + (k - h) + 'こ') + '</button></div>'; }).join('') + '</div>' : '')
+      + '<h2 style="margin-top:20px">そうびを つくる</h2><div class="cards">' + IT.map(function (it, i) { var now = GameRules.find(R.items, s.hero[i ? 'a' : 'w']); if (!it) return '<div class="card">' + now.name + '<br>さいきょう！</div>'; return '<div class="card"><img src="' + ART.item.replace('{id}', it.id) + '" alt=""><div>' + it.name + '</div><div class="sub">' + (i ? 'まもり' : 'こうげき') + ' ＋' + (it.v - now.v) + '</div><button data-c="' + it.id + '"' + (C.canCraft(s, it) ? '' : ' disabled') + '>' + (s.hero.lv < it.lv ? 'レベル' + it.lv + 'から' : 'ブロック ' + it.mat + 'こ') + '</button></div>'; }).join('') + '</div>'
+      + '<h2 style="margin-top:20px">なかま</h2><div class="cards">' + s.friends.map(function (f) { var a = friendArt(f), h = s.homes[f]; return '<div class="card' + (f === s.friend ? ' on' : '') + '">' + (h ? '<canvas data-h="' + f + '"></canvas>' : '') + '<img src="' + a.idle + '" alt=""' + (a.flip ? ' class="fl"' : '') + '><div>' + blk(C.mon(f).type) + ' ' + esc(C.nameOf(s, f)) + '</div><button data-f="' + f + '"' + (f === s.friend ? ' disabled' : '') + '>' + (f === s.friend ? 'いっしょに いるよ' : 'いっしょに いく') + '</button><button data-r="' + f + '">なまえを かえる</button></div>'; }).join('') + '</div></div></div>' + (n != null && n >= s.clear ? '<div class="ft"><button class="go" id="fin">つぎへ すすむ</button></div>' : ''));
+    $$('canvas[data-h]').forEach(function (c) { Pixel.home(c, s.homes[c.dataset.h], C.mon(c.dataset.h).type, true); });
+    on('#bk', function () { map(n); }); on('#fin', async function () { if (bl.some(function (m) { return C.canBuild(s, m.id); }) && await ask('おうちを たてられるよ。<br>たてないで すすむ？', ['たてる', 'すすむ']) === 0) return; done(n); });
+    on('[data-b]', function (b) { building(b.dataset.b, n); });
+    on('[data-c]', async function (b) { var it = GameRules.find(R.items, b.dataset.c), u = C.costOf(s, it); if (await ask(it.name + 'を つくる？<br>' + Object.keys(u).map(function (t) { return blk(t) + ' ' + u[t]; }).join('　'), ['つくる', 'やめる'])) return; if (C.craft(s, it)) { Sound.play('win'); log('craft', it.id); await save(); island(n); } });
+    on('[data-f]', function (b) { s.friend = b.dataset.f; save(); keep(function () { island(n); }); }); on('[data-r]', async function (b) { var f = b.dataset.r; await rename(f); keep(function () { island(n); }); });
+  }
+  function keep(f) { var y = $('.scr').scrollTop; f(); $('.scr').scrollTop = y; }
+  async function rename(id) { var b = C.mon(id).name, v = await naming('なまえを つけてね', C.nameOf(s, id).slice(0, 8), b); if (v === b) delete s.names[id]; else s.names[id] = v; return save(); }
+  function building(id, n) {
+    var need = C.homeNeed(id), t = C.mon(id).type, cells = [];
+    show('<div class="top"><div class="me" style="font-size:19px">' + esc(C.nameOf(s, id)) + 'の おうち</div><button id="bk">やめる</button></div><div class="scr"><div class="in2 bl"><canvas class="plot"></canvas><div class="sd"><p id="lf" style="font-size:22px;margin:8px 0"></p><div class="row"><button id="un">1つ もどす</button><button id="sm">おてほん</button><button class="go" id="ok">できた！</button></div></div></div></div>');
+    var cv = $('.plot'); function put() { Pixel.home(cv, cells, t); var k = need - cells.length; $('#lf').innerHTML = k ? blk(t) + ' あと ' + k + 'こ<br><span class="sub">おきたい ところを さわってね</span>' : 'ぜんぶ おけたよ！'; $('#ok').disabled = !!k; $('#un').disabled = !cells.length; } put();
+    var me = scene, ro = new ResizeObserver(function () { if (me !== scene) return ro.disconnect(); put(); }); ro.observe(cv);
+    cv.addEventListener('pointerdown', function (e) { if (cells.length >= need) return; var r = cv.getBoundingClientRect(), p = Pixel.pickCol(cv, cells, e.clientX - r.left - cv.clientLeft, e.clientY - r.top - cv.clientTop); if (!p) return; var z = cells.filter(function (c) { return c[0] === p[0] && c[1] === p[1]; }).length; if (z >= Pixel.MAXZ) return; Sound.unlock(); Sound.play('put'); cells.push([p[0], p[1], z]); put(); });
+    on('#un', function () { cells.pop(); put(); }); on('#sm', function () { cells = C.sample(need); put(); }); on('#bk', function () { island(n); });
+    on('#ok', async function () {
+      if (!C.build(s, id, cells)) return; log('home', id); await save(); var a = monArt(id);
+      show('<div class="scr title px" style="background-image:url(' + Pixel.field() + ')"><h1 style="font-size:clamp(30px,7vw,60px)">' + esc(C.nameOf(s, id)) + 'が<br>なかまに なった！</h1><div class="cast" style="image-rendering:auto"><canvas style="width:46%;height:34vh"></canvas><img src="' + a.joy + '" alt="" class="fl" style="width:44%"></div><div class="row c"><button class="go" id="tg">いっしょに いく</button><button id="nm">なまえを つける</button><button id="lt">しまへ</button></div></div>');
+      Pixel.home($('canvas'), cells, t, true); Sound.play('friend'); T.anim($('.cast img'), [0, -12, 0, -12, 0].map(function (v) { return { transform: 'translateY(' + v + '%) scaleX(-1)' }; }), 1100);
+      on('#tg', function () { s.friend = id; save(); island(n); }); on('#lt', function () { island(n); }); on('#nm', async function () { await rename(id); $('h1').innerHTML = esc(C.nameOf(s, id)) + 'が<br>なかまに なった！'; });
+    });
+  }
+
+  // ---- ずかん（モンスター・わざ） ----
+  function dic(tab) {
+    var body;
+    if (tab === 'mon') body = '<div class="cards">' + C.pool().map(function (m) { var k = s.beaten[m.id], nm = s.names[m.id]; return '<div class="card"><img class="' + (k ? '' : 'hid') + '" src="' + monArt(m.id)[k ? 'smile' : 'wild'] + '" alt=""><div>' + (k ? esc(C.nameOf(s, m.id)) : '？？？') + '</div>' + (k ? (nm ? '<div class="sub">もと： ' + m.name + '</div>' : '') + '<div class="sub">' + blk(m.type) + ' ' + R.types[m.type] + '・' + R.roles[m.role].name + '</div><button data-r="' + m.id + '">なまえを かえる</button>' : '<div class="sub">まだ あって いないよ</div>') + '</div>'; }).join('') + '</div>';
+    else if (tab === 'move') {
+      var pow = function (m) { return m.heal ? 'ふたりが げんきに なる' : 'つよさ ' + '★'.repeat(m.pow <= 10 ? 1 : m.pow < 25 ? 2 : m.pow < 35 ? 3 : 4); }, cost = function (m) { return m.cost ? 'キラを ' + m.cost + 'こ つかう' : 'キラが 1こ たまる'; };
+      var one = function (m) { var lk = (m.lv || 1) > s.hero.lv; return '<div class="panel"' + (lk ? ' style="opacity:.65"' : '') + '><div>' + (m.type ? blk(m.type) + ' ' : '') + m.name + '</div><div class="sub">' + pow(m) + '<br>' + (lk ? 'レベル' + m.lv + 'で おぼえる' : cost(m)) + '</div></div>'; };
+      var ft = C.mon(s.friend).type;
+      body = '<h2>' + esc(s.hero.name) + 'の わざ</h2><div class="mvl">' + R.moves.filter(function (m) { return m.who === 'hero' || m.who === 'all'; }).map(one).join('') + '</div><h2 style="margin-top:16px">' + esc(C.nameOf(s, s.friend)) + 'の わざ</h2><div class="mvl">' + R.moves.filter(function (m) { return m.who === ft || m.who === 'friend'; }).map(one).join('') + '</div><h2 style="margin-top:16px">ほかの なかまの わざ</h2><div class="mvl">' + R.moves.filter(function (m) { return m.type && m.who !== ft; }).map(one).join('') + '</div>';
+    } else body = '<div class="panel" style="font-size:20px"><h2>つよい いろ</h2>' + Object.keys(R.beats).map(function (t) { return '<p style="margin:10px 0">' + blk(t) + ' ' + R.types[t] + ' は ' + blk(R.beats[t]) + ' ' + R.types[R.beats[t]] + 'に つよい</p>'; }).join('') + '</div>';
+    show('<div class="top"><div class="me" style="font-size:22px">ずかん</div><button id="bk">ちずへ</button></div><div class="scr"><div class="in2"><div class="tabs">' + [['mon', 'モンスター'], ['move', 'わざ'], ['type', 'つよい いろ']].map(function (x) { return '<button data-t="' + x[0] + '" class="' + (x[0] === tab ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' + body + '</div></div>');
+    on('#bk', function () { map(); }); on('[data-t]', function (b) { dic(b.dataset.t); }); on('[data-r]', async function (b) { await rename(b.dataset.r); keep(function () { dic('mon'); }); });
+  }
+
+  // ---- せってい ----
+  function setting() {
+    var L = [['slow', 'よける あいず', 'ゆっくり', 'はやい'], ['auto', 'なかまの わざ', 'おまかせ', 'じぶんで'], ['still', 'えの うごき', 'とめる', 'うごく'], ['sound', 'おと', 'あり', 'なし']];
+    show('<div class="top"><div class="me" style="font-size:22px">せってい</div><button id="bk">ちずへ</button></div><div class="scr"><div class="in2"><div class="panel">' + L.map(function (x) { return '<div class="row" style="margin:8px 0"><span class="grow">' + x[1] + '</span>' + [true, false].map(function (v) { return '<button data-o="' + x[0] + '" data-v="' + (v ? 1 : '') + '" style="min-width:104px' + (s.opt[x[0]] === v ? ';background:#ffd84d' : '') + '">' + x[v ? 2 : 3] + '</button>'; }).join('') + '</div>'; }).join('') + '</div><div class="row c" style="margin-top:16px"><button id="ad">おうちの ひとへ</button></div><div id="ab"></div></div></div>');
+    on('#bk', function () { map(); }); on('[data-o]', function (b) { s.opt[b.dataset.o] = !!b.dataset.v; apply(); save(); setting(); });
+    on('#ad', function () { $('#ab').innerHTML = adult(); on('#rs', async function () { if (await ask('ぜんぶ きえちゃうよ。<br>ほんとうに いい？', ['やめる', 'けして はじめる']) === 1) { await GameSave.clear(); s = C.newSave(Date.now()); apply(); title(); } }); });
+  }
+  /*ADULT*/
+  function adult() {
+    var n = {}, L = s.log, f = function (v) { return Math.floor(v / 60) + '分' + ('0' + Math.round(v % 60)).slice(-2) + '秒'; }, inAt = {};
+    L.forEach(function (e) { if (e.k === 'in' && inAt[e.n] == null) inAt[e.n] = e.s; if (typeof e.n === 'number') { n[e.n] = n[e.n] || { lose: 0, again: 0 }; if (e.k === 'lose') n[e.n].lose++; if (e.k === 'in') n[e.n].again++; if (e.k === 'clear' && n[e.n].t == null && inAt[e.n] != null) n[e.n].t = e.s - inAt[e.n]; } });
+    return '<div class="panel" style="margin-top:16px;font-weight:400;font-size:16px"><b>おうちの方へ</b><p>遊んだ時間の合計：' + f(s.playSec) + '　進んだマス：' + s.clear + '／' + A.nodes.length + '</p><table class="ad"><tr><th>マス</th><th>かかった時間</th><th>負け</th><th>入った回数</th></tr>' + A.nodes.map(function (x, i) { var o = n[i]; return '<tr><td>' + (i + 1) + ' ' + KIND[x.kind][0] + '</td><td>' + (o && o.t != null ? f(o.t) : '−') + '</td><td>' + (o ? o.lose : '−') + '</td><td>' + (o ? o.again : '−') + '</td></tr>'; }).join('') + '</table><p>時間がとても長いマスが、手の止まった所の目安です。記録はこの端末の中だけにあり、勉強アプリの記録とは別です。端末やブラウザの設定で、長く開かないと消えることがあります。</p><button id="rs">記録を消して最初から</button></div>';
+  }
+  /*END*/
+  function apply() { Sound.on = s.opt.sound; T.still = s.opt.still; }
+
+  // ---- はじめ ----
+  var get = function (f) { return fetch(f + V).then(function (r) { if (!r.ok) throw new Error(f); return r.json(); }); };
+  Promise.all([get('data/rules.json'), get('data/town.json'), get('data/art.json'), GameSave.load().catch(function () { return null; })]).then(function (a) {
+    R = a[0]; A = a[1]; ART = a[2]; C = GameCore.make(R, GameRules, A); s = a[3] && a[3].v === 1 ? a[3] : C.newSave(Date.now()); apply();
+    var last = 0; setInterval(function () { var n = T.active; if (n > last && s.friend) s.playSec += Math.min(3, n - last); last = n; }, 1000);
+    title(); load([ART.map.src]);
+  }).catch(function (e) { app.innerHTML = '<div class="panel" style="margin:20vh auto;max-width:480px">よみこめなかったよ。<br>もういちど ひらいてね。</div>'; console.error(e); });
+})();

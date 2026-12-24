@@ -1,0 +1,86 @@
+// ドット絵をその場で描く部品（ブロック・しるし・戦いの背景・おうち）。絵のファイルが無い所だけに使う。
+(function (root) {
+  'use strict';
+  var COL = { hi: ['#f2643d', '#d9482a', '#ff8f5e'], ku: ['#5dbb46', '#43993a', '#8fdc6a'], tu: ['#b98250', '#94643a', '#d6a674'], ka: ['#f7c62f', '#dca514', '#ffe37a'], mi: ['#3fa3ea', '#2682c9', '#83cbff'] };
+  var ICON = {
+    hi: ['...#...', '...##..', '.#.##..', '.#####.', '##.####', '##...##', '.##.##.'],
+    ku: ['.....##', '..####.', '.####.#', '####.##', '###.##.', '##.##..', '#......'],
+    tu: ['.......', '..###..', '.#####.', '.##.###', '###.###', '#######', '.......'],
+    ka: ['...###.', '..###..', '.###...', '.#####.', '...##..', '..##...', '..#....'],
+    mi: ['...#...', '..###..', '..###..', '.#####.', '.#.###.', '.#..##.', '..###..']
+  };
+  function rnd(seed) { var s = seed >>> 0; return function () { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return (s >>> 8) / 16777216; }; }
+  function cv(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+  var cache = {};
+  function tile(t) {                       // 16×16 のブロックの正面（色としるしの両方で見分けられる）
+    if (cache['t' + t]) return cache['t' + t];
+    var c = cv(16, 16), g = c.getContext('2d'), k = COL[t], r = rnd(t.charCodeAt(0) * 91 + t.charCodeAt(1));
+    for (var y = 0; y < 16; y++) for (var x = 0; x < 16; x++) { var v = r(); g.fillStyle = v < 0.16 ? k[1] : v > 0.86 ? k[2] : k[0]; g.fillRect(x, y, 1, 1); }
+    g.fillStyle = k[2]; g.fillRect(0, 0, 16, 1); g.fillRect(0, 0, 1, 16); g.fillStyle = k[1]; g.fillRect(0, 15, 16, 1); g.fillRect(15, 0, 1, 16);
+    ICON[t].forEach(function (l, j) { for (var i = 0; i < 7; i++) if (l[i] === '#') { g.fillStyle = 'rgba(40,25,10,.35)'; g.fillRect(i + 5, j + 5, 1, 1); } });
+    ICON[t].forEach(function (l, j) { for (var i = 0; i < 7; i++) if (l[i] === '#') { g.fillStyle = '#fffdf2'; g.fillRect(i + 4, j + 4, 1, 1); } });
+    return (cache['t' + t] = c.toDataURL());
+  }
+  function P(g, c, x, y, w, h) { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+  function speck(g, r, x, y, w, h, cs, p) { for (var j = 0; j < h; j += 2) for (var i = 0; i < w; i += 2) if (r() < p) P(g, cs[Math.floor(r() * cs.length)], x + i, y + j, 2, 2); }
+  function field(boss) {                   // 戦いの背景（320×200）。地面は下 40%
+    var id = 'f' + (boss ? 1 : 0); if (cache[id]) return cache[id];
+    var c = cv(320, 200), g = c.getContext('2d'), r = rnd(boss ? 77 : 41), i;
+    var sky = boss ? ['#5a4f94', '#7a64a8', '#a47fb4', '#d49fae', '#f0bf9e'] : ['#6fc3f2', '#86cff5', '#9fdaf7', '#b9e5f8', '#d2eff9'];
+    sky.forEach(function (s, k) { P(g, s, 0, k * 26, 320, 27); });
+    var cl = boss ? '#c9a4c4' : '#ffffff';
+    [[20, 22, 46], [128, 12, 60], [236, 30, 52]].forEach(function (a) { P(g, cl, a[0], a[1], a[2], 6); P(g, cl, a[0] + 8, a[1] - 5, a[2] - 22, 6); P(g, cl, a[0] - 6, a[1] + 5, a[2] + 8, 5); });
+    var far = boss ? ['#6b5b94', '#7a6aa3'] : ['#8fcfb4', '#9fd9c0'];
+    for (i = 0; i < 20; i++) { var hh = 16 + Math.floor(r() * 5) * 5; P(g, far[i % 2], i * 16, 120 - hh, 16, hh); }
+    function house(x, w, h, wall, roof) { P(g, wall, x, 120 - h, w, h); for (var k = 0; k < 5; k++) P(g, k % 2 ? roof[0] : roof[1], x - 5 + k * 4, 120 - h - k * 4 - 4, w + 10 - k * 8, 4); P(g, boss ? '#ffd76a' : '#7fb4d6', x + 6, 120 - h + 7, 7, 7); if (w > 30) P(g, boss ? '#ffd76a' : '#7fb4d6', x + w - 13, 120 - h + 7, 7, 7); P(g, '#7a4e2c', x + w / 2 - 4, 108, 8, 12); }
+    var rf = boss ? ['#7d3a4c', '#8e4657'] : ['#d2604a', '#e0735a'], wl = boss ? '#a98f9d' : '#f3e4c4';
+    house(8, 42, 30, wl, rf); house(66, 30, 24, wl, rf); house(222, 34, 26, wl, rf); house(270, 44, 32, wl, rf);
+    // とけいの とう
+    P(g, boss ? '#80405a' : '#b9573f', 146, 46, 28, 74); for (i = 0; i < 5; i++) P(g, i % 2 ? rf[0] : rf[1], 141 + i * 4, 42 - i * 4, 38 - i * 8, 4); P(g, '#fff6df', 152, 54, 16, 16); P(g, '#6b3a26', 155, 104, 10, 16); [78, 90].forEach(function (y) { P(g, boss ? '#ffd76a' : '#7fb4d6', 151, y, 5, 7); P(g, boss ? '#ffd76a' : '#7fb4d6', 164, y, 5, 7); }); speck(g, r, 146, 72, 28, 48, [boss ? '#6f354d' : '#a64b35'], 0.12); P(g, '#3a2c3c', 159, 57, 2, 6); P(g, '#3a2c3c', 159, 61, 5, 2);
+    function tree(x, h) { P(g, '#7d5430', x + 7, 120 - h * 0.4, 5, h * 0.4); var a = boss ? ['#3f6b5c', '#4c7d69'] : ['#4fa644', '#69bf55']; P(g, a[0], x, 120 - h, 20, h * 0.62); P(g, a[1], x + 3, 120 - h - 5, 13, 8); speck(g, r, x, 120 - h, 20, h * 0.6, [a[1]], 0.3); }
+    tree(50, 34); tree(106, 40); tree(188, 38); tree(208, 28); tree(258, 30);
+    var gr = boss ? ['#5f8f5a', '#558250', '#6d9d65'] : ['#7ccb52', '#6dbd48', '#92da64'];
+    P(g, gr[0], 0, 118, 320, 82); speck(g, r, 0, 118, 320, 82, [gr[1], gr[2]], 0.22);
+    var pa = boss ? ['#a88d74', '#9a7f67'] : ['#e3c68d', '#d6b679']; for (i = 0; i < 20; i++) P(g, pa[0], i * 16, 146 + (i % 5 === 2 ? 2 : 0), 16, 30); speck(g, r, 0, 150, 320, 24, [pa[1]], 0.2);
+    for (i = 0; i < 14; i++) { var fx = Math.floor(r() * 158) * 2, fy = 180 + Math.floor(r() * 8) * 2; P(g, ['#fff', '#ffd84d', '#ff9ec0'][i % 3], fx, fy, 2, 2); }
+    return (cache[id] = c.toDataURL());
+  }
+  // ---- おうち（ななめ上から見たブロック）。cells=[[x,y,z],…]、しき地は4×4、高さ5まで ----
+  function shade(hex, k) { var n = parseInt(hex.slice(1), 16), f = function (v) { return Math.max(0, Math.min(255, Math.round(v * k))); }; return 'rgb(' + f(n >> 16) + ',' + f(n >> 8 & 255) + ',' + f(n & 255) + ')'; }
+  function geo(w, h) { var u = Math.min(w / 8.6, h / 9.4); return { u: u, ox: w / 2, oy: h - u * 4.7, ch: u * 1.02 }; }
+  function pos(q, x, y, z) { return [q.ox + (x - y) * q.u, q.oy + (x + y) * q.u / 2 - z * q.ch]; }
+  function quad(g, a, b, c, d) { g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(c[0], c[1]); g.lineTo(d[0], d[1]); g.closePath(); g.fill(); }
+  function face(g, a, b, d, base, seed) {  // a=かど, b=よこ, d=たて。4×4 の色むらで塗る
+    var r = rnd(seed), n = 4; g.fillStyle = shade(base, 1); quad(g, a, b, [b[0] + d[0] - a[0], b[1] + d[1] - a[1]], d);
+    var ex = [(b[0] - a[0]) / n, (b[1] - a[1]) / n], ey = [(d[0] - a[0]) / n, (d[1] - a[1]) / n];
+    for (var i = 0; i < n; i++) for (var j = 0; j < n; j++) { var v = r(); if (v > 0.45) continue; g.fillStyle = shade(base, v < 0.22 ? 0.9 : 1.09); var p = [a[0] + ex[0] * i + ey[0] * j, a[1] + ex[1] * i + ey[1] * j]; quad(g, p, [p[0] + ex[0], p[1] + ex[1]], [p[0] + ex[0] + ey[0], p[1] + ex[1] + ey[1]], [p[0] + ey[0], p[1] + ey[1]]); }
+    g.strokeStyle = 'rgba(40,30,20,.28)'; g.lineWidth = 1; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(b[0] + d[0] - a[0], b[1] + d[1] - a[1]); g.lineTo(d[0], d[1]); g.closePath(); g.stroke();
+  }
+  function cube(g, q, x, y, z, base, thick) {
+    var a = pos(q, x, y, z + 1), b = pos(q, x + 1, y, z + 1), c = pos(q, x + 1, y + 1, z + 1), d = pos(q, x, y + 1, z + 1), t = q.ch * (thick || 1), s = x * 7 + y * 31 + z * 101 + 5;
+    face(g, a, b, d, shade2(base, 1.12), s); face(g, d, c, [d[0], d[1] + t], shade2(base, 0.93), s + 1); face(g, c, b, [c[0], c[1] + t], shade2(base, 0.75), s + 2);
+  }
+  function shade2(hex, k) { var n = parseInt(hex.slice(1), 16), f = function (v) { return Math.max(0, Math.min(255, Math.round(v * k))); }; return '#' + ((1 << 24) + (f(n >> 16) << 16) + (f(n >> 8 & 255) << 8) + f(n & 255)).toString(16).slice(1); }
+  function home(can, cells, type, done) {
+    var d = Math.min(2, window.devicePixelRatio || 1), w = can.clientWidth || 200, h = can.clientHeight || 200; if (can.width !== Math.round(w * d)) { can.width = Math.round(w * d); can.height = Math.round(h * d); }
+    var g = can.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); var q = geo(w, h), x, y;
+    for (x = 0; x < 4; x++) for (y = 0; y < 4; y++) cube(g, q, x, y, -1, (x + y) % 2 ? '#efdcae' : '#e6d09c', 0.6);
+    cells.slice().sort(function (a, b) { return (a[0] + a[1] + a[2]) - (b[0] + b[1] + b[2]) || a[2] - b[2]; }).forEach(function (c) { cube(g, q, c[0], c[1], c[2], COL[type][0]); });
+    if (done && cells.length) {          // できあがり：いちばん手前のブロックに とびら、いちばん上に はた
+      var f = cells.filter(function (c) { return c[2] === 0; }).sort(function (a, b) { return (b[0] + b[1]) - (a[0] + a[1]); })[0], hid = cells.some(function (c) { return c[2] === 0 && c[0] === f[0] && c[1] === f[1] + 1; });
+      if (f && !hid) { var L = pos(q, f[0], f[1] + 1, 0), Q = pos(q, f[0] + 1, f[1] + 1, 0), at = function (k, v) { return [L[0] + (Q[0] - L[0]) * k, L[1] + (Q[1] - L[1]) * k - q.ch * v]; }; g.fillStyle = '#6b4426'; quad(g, at(0.28, 0), at(0.72, 0), at(0.72, 0.72), at(0.28, 0.72)); g.fillStyle = '#ffd84d'; quad(g, at(0.6, 0.32), at(0.67, 0.32), at(0.67, 0.42), at(0.6, 0.42)); }
+      var top = cells.reduce(function (m, c) { return c[2] > m[2] || (c[2] === m[2] && c[0] + c[1] < m[0] + m[1]) ? c : m; }), p = pos(q, top[0] + 0.5, top[1] + 0.5, top[2] + 1), u = q.u; g.fillStyle = '#7a5230'; g.fillRect(p[0] - u * 0.06, p[1] - u * 1.1, u * 0.13, u * 1.1); g.fillStyle = '#ff5a4d'; g.fillRect(p[0] + u * 0.07, p[1] - u * 1.1, u * 0.7, u * 0.42); }
+  }
+  function inPoly(p, v) { var o = false; for (var i = 0, j = v.length - 1; i < v.length; j = i++) if ((v[i][1] > p[1]) !== (v[j][1] > p[1]) && p[0] < (v[j][0] - v[i][0]) * (p[1] - v[i][1]) / (v[j][1] - v[i][1]) + v[i][0]) o = !o; return o; }
+  function pickCol(can, cells, px, py) {   // さわった所の列 [x,y]（手前から調べる）
+    var q = geo(can.clientWidth, can.clientHeight), l = [], x, y; for (x = 0; x < 4; x++) for (y = 0; y < 4; y++) l.push([x, y]);
+    l.sort(function (a, b) { return (b[0] + b[1]) - (a[0] + a[1]); });
+    for (var i = 0; i < l.length; i++) { x = l[i][0]; y = l[i][1]; var z = cells.filter(function (c) { return c[0] === x && c[1] === y; }).length;
+      if (inPoly([px, py], [pos(q, x, y, z), pos(q, x + 1, y, z), pos(q, x + 1, y, 0), pos(q, x + 1, y + 1, 0), pos(q, x, y + 1, 0), pos(q, x, y + 1, z)])) return [x, y]; }
+    return null;
+  }
+  var SHIELD = '<svg viewBox="0 0 100 116"><path d="M50 2 96 16v40c0 30-22 48-46 58C26 104 4 86 4 56V16z" fill="#8a5a12"/><path d="M50 7 91 20v36c0 27-20 43-41 52C29 99 9 83 9 56V20z" fill="#ffc93c"/><path d="M50 18 81 28v28c0 20-15 32-31 40C34 88 19 76 19 56V28z" fill="#2c7be0"/><path d="M50 18v78C34 88 19 76 19 56V28z" fill="#4c9bf5"/><path d="M50 34l6.500 13.500 15 2-11 10.300 2.700 14.700L50 67.500 36.800 74.500l2.700-14.700-11-10.300 15-2z" fill="#fff3b8"/></svg>';
+  var KIRA = '<svg viewBox="0 0 24 24"><path d="M12 1l3.300 7.400 8 .9-6 5.400 1.700 7.900L12 18.600 5 22.600l1.700-7.900-6-5.400 8-.9z" fill="currentColor" stroke="#7a5200" stroke-width="1.300" stroke-linejoin="round"/></svg>';
+  var DODGE = '<svg viewBox="0 0 48 48"><path d="M4 14h18M2 24h14M6 34h18" stroke="#8fd6ff" stroke-width="5" stroke-linecap="round"/><path d="M24 10l18 14-18 14z" fill="#fff" stroke="#1d5f94" stroke-width="3" stroke-linejoin="round"/></svg>';
+  root.Pixel = { COL: COL, tile: tile, field: field, home: home, pickCol: pickCol, SHIELD: SHIELD, KIRA: KIRA, DODGE: DODGE, MAXZ: 5 };
+})(this);

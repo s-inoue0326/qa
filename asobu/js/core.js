@@ -1,0 +1,92 @@
+// あそびの進み方だけを決める部品（画面・音・保存には触らない）。戦いの計算は engine.js、数字と名前は data/*.json。
+// ブラウザでは window.GameCore、node では require。スイッチなどへ移すときは engine.js とこのファイルを書き直せば、同じ遊びになる。
+(function (root) {
+  'use strict';
+  var TYPES = ['hi', 'ku', 'tu', 'ka', 'mi'];
+  function make(R, G, A) {      // R=rules.json  G=engine.js  A=地方のデータ
+    var C = {};
+    function mon(id) { return G.find(R.monsters, id) || G.find(A.starters, id); }
+    function nextSeed(s) { s.seed = (Math.imul(s.seed, 1664525) + 1013904223) >>> 0; return s.seed; }
+    C.TYPES = TYPES; C.mon = mon; C.nextSeed = nextSeed;
+
+    C.newSave = function (seed) {
+      return { v: 1, seed: seed >>> 0, hero: { name: 'アオ', lv: 1, exp: 0, w: 'w1', a: 'a1' }, friend: '', friends: [], names: {},
+        beaten: {}, bag: { hi: 0, ku: 0, tu: 0, ka: 0, mi: 0 }, clear: 0, run: null, tries: {}, homes: {}, seen: {}, ended: false,
+        opt: { slow: true, still: false, sound: true, auto: false }, log: [], playSec: 0 };
+    };
+    C.nameOf = function (s, id) { return s.names[id] || mon(id).name; };
+    C.bagTotal = function (s) { return TYPES.reduce(function (n, t) { return n + s.bag[t]; }, 0); };
+    C.need = function (s) { return G.need(R, s.hero.lv); };
+
+    // ---- たたかう ----
+    C.foeLv = function (n) { return 1 + A.index * 4 + Math.floor(n / 2); };
+    C.unit = function (st, type) { return { s: st, hp: st.hp, type: type || null }; };
+    C.heroStats = function (s) { return G.stats(R, 'hero', s.hero.lv, { w: s.hero.w, a: s.hero.a }); };
+    C.friendStats = function (s, id) { return G.stats(R, 'friend', s.hero.lv, { role: mon(id).role }); };   // 仲間は主人公と同じLv（経験値がいつも同じだけ入るため）
+    C.foesOf = function (s, n) {                                    // 1回目は決まった順、クリア後はくじ
+      var f = A.nodes[n].foes; if (n >= s.clear || f.length < 2) return f.slice();
+      var pool = R.monsters.filter(function (m) { return m.art === 'done' && m.area === A.id && 'BX'.indexOf(m.tier) < 0; }), r = G.rng(nextSeed(s));
+      return f.map(function () { return pool[Math.floor(r() * pool.length)].id; });
+    };
+    C.startBattle = function (s, n, id) {
+      var m = mon(id), f = mon(s.friend);
+      return G.newBattle(R, C.unit(C.heroStats(s)), C.unit(C.friendStats(s, s.friend), f.type),
+        C.unit(G.stats(R, 'enemy', C.foeLv(n), { tier: m.tier, role: m.role }), m.type), s.tries[n] || 0);
+    };
+    C.movesOf = function (s, who) {
+      var t = who === 'hero' ? null : mon(s.friend).type;
+      return R.moves.filter(function (m) { return (m.lv || 1) <= s.hero.lv && (m.who === who || (t && m.who === t) || (who === 'hero' && m.id === 'tap')); });
+    };
+    C.kiraAfter = function (B, id) {                                // 主人公の手のあと、仲間が使えるキラ
+      if (id === 'guard') return Math.min(R.kira.max, B.kira + 1); if (id === 'dodge') return B.kira;
+      var m = G.find(R.moves, id); return Math.min(R.kira.max, B.kira - (m.cost || 0) + (m.gain || 0));
+    };
+    C.autoFriend = function (s, B, kira) {                          // おまかせ：弱っていたら回復、そうでなければ使えるいちばん強い技
+      var ms = C.movesOf(s, 'friend').filter(function (m) { return (m.cost || 0) <= kira; });
+      var low = [B.hero, B.friend].some(function (u) { return u.hp > 0 && u.hp < u.s.hp * 0.35; }), h = ms.filter(function (m) { return m.heal; })[0];
+      if (low && h) return h.id;
+      return ms.filter(function (m) { return !m.heal; }).sort(function (a, b) { return b.pow - a.pow; })[0].id;
+    };
+    C.copy = function (B) { return JSON.parse(JSON.stringify(B)); };
+    C.step = function (B, act, seed) { return G.step(R, B, act, G.rng(seed)); };
+
+    C.win = function (s, n, id) {                                   // 1体に勝った。もらえる物を返す
+      var m = mon(id), T = R.tiers[m.tier], lv0 = s.hero.lv, exp = Math.round(T.exp * (1 + C.foeLv(n) * R.level.expPerFoeLv));
+      G.gainExp(R, s.hero, exp); s.bag[m.type] += T.mat; var first = !s.beaten[id]; s.beaten[id] = (s.beaten[id] || 0) + 1; delete s.tries[n];
+      return { exp: exp, type: m.type, mat: T.mat, lv0: lv0, lv: s.hero.lv, first: first };
+    };
+    C.lose = function (s, n) { s.tries[n] = (s.tries[n] || 0) + 1; };
+    C.clearNode = function (s, n) { s.run = null; if (n === s.clear) { s.clear++; return true; } return false; };
+
+    // ---- ほる ----
+    C.wall = function (s) {
+      var r = G.rng(nextSeed(s)), a = []; Object.keys(A.wall).forEach(function (t) { for (var i = 0; i < A.wall[t]; i++) a.push(t); });
+      for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a;
+    };
+    C.digMax = R.digMat;
+
+    // ---- つくる（ブロックはいちばん多い色から1個ずつ使う） ----
+    C.nextItem = function (s, k) { var now = +s.hero[k].slice(1); return G.find(R.items, k + (now + 1)); };
+    C.canCraft = function (s, it) { return !!it && s.hero.lv >= it.lv && C.bagTotal(s) >= it.mat; };
+    C.costOf = function (s, it) {
+      var b = Object.assign({}, s.bag), use = {}; for (var i = 0; i < it.mat; i++) { var t = TYPES.slice().sort(function (x, y) { return b[y] - b[x]; })[0]; if (!b[t]) break; b[t]--; use[t] = (use[t] || 0) + 1; } return use;
+    };
+    C.craft = function (s, it) { if (!C.canCraft(s, it)) return false; var u = C.costOf(s, it); Object.keys(u).forEach(function (t) { s.bag[t] -= u[t]; }); s.hero[it.k] = it.id; return true; };
+
+    // ---- たてる ----
+    C.homeNeed = function (id) { return R.tiers[mon(id).tier].home; };
+    C.homeList = function (s) { return R.monsters.filter(function (m) { return m.area === A.id && s.beaten[m.id] && !s.homes[m.id]; }); };
+    C.canBuild = function (s, id) { return !s.homes[id] && G.canBuild(R, s.bag, mon(id), s.beaten); };
+    C.build = function (s, id, cells) {
+      if (!C.canBuild(s, id) || cells.length !== C.homeNeed(id)) return false;
+      s.bag[mon(id).type] -= cells.length; s.homes[id] = cells; if (s.friends.indexOf(id) < 0) s.friends.push(id); return true;
+    };
+    C.sample = function (n) {                                       // おてほんの形（2×2を積み、のこりは前にならべる）
+      var o = [], z = 0; while (n - o.length >= 4 && z < 4) { [[1, 1], [2, 1], [1, 2], [2, 2]].forEach(function (p) { o.push([p[0], p[1], z]); }); z++; }
+      [[0, 1], [3, 1], [0, 2], [3, 2], [1, 0], [2, 0]].forEach(function (p) { if (o.length < n) o.push([p[0], p[1], 0]); }); return o;
+    };
+    C.pool = function () { return R.monsters.filter(function (m) { return m.area === A.id && m.tier !== 'X' && m.art === 'done'; }); };
+    return C;
+  }
+  if (typeof module !== 'undefined') module.exports = { make: make }; else root.GameCore = { make: make };
+})(this);
