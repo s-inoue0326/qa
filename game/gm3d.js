@@ -83,7 +83,7 @@
       st.frame=function(){ var b=new T.Box3().setFromObject(g), c=b.getCenter(new T.Vector3()), vh=2*Math.tan(st.cam.fov*Math.PI/360);
         var d=hs.y*1.3/vh+hs.z/2, y=hb.min.y+hs.y*0.56, x=Math.max(hc.x-hs.y*0.15, Math.min(hc.x+hs.y*0.15, c.x));   // 体の高さで合わせ、長い武器の側へ少しだけ寄せる
         st.cam.position.set(x, y+d*0.04, hc.z+d); st.cam.lookAt(x, y, hc.z); };
-      st.frame();
+      st.frame(); if (acts.idle) mx.update(0);   // 止める設定で開いても、idle の最初の姿勢を当てておく
       var t0=null; st.tick=function(dt, t){ if (window.GM3D_STILL && (!cur || cur===acts.idle)){ if (!acts.idle) g.position.y=0; return; } mx.update(dt); if (!acts.idle){ g.position.y=Math.sin(t*2)*0.04; } };   // ⏸ の間は待機の動きを止める
       st.busy=function(){ return !!cur && cur!==acts.idle; };
       st.play=function(a){ if (!go(a, true)){ /* 動きが無ければ少し跳ねるだけ */ } };

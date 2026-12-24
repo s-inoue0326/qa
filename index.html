@@ -5508,10 +5508,13 @@ body.ls-on{padding-bottom:45vh}
   // 🛠#54 回答していない間の小さなバトル（ダメージなし・音なし）。数秒おきに、どちらかが軽く攻撃し、相手がガード🛡かひらりとよける。
   // 止める：ゲームがオフ・問題の画面でない・裏のタブ・休憩中・⏱一時停止・答えた直後の動き・ゲームの画面を開いている・動きを減らす設定・10分さわっていない
   // 12-25 本人「もう少しテンポ良く・動きを止められるように・盾が小さくて分からない・よける動作がない」→ 間隔 2.2〜3.5秒、盾は大きく、よけるは大きく跳んで残像。⏸で止める（qa_gmIdle='0'、待機のゆれも止める）
-  var GMI={t:null, act:Date.now(), busy:false};
+  var GMI={t:null, act:Date.now(), busy:false, an:[]};
+  function gmIdleAn(a){ if (a){ GMI.an.push(a); a.onfinish=function(){ var i=GMI.an.indexOf(a); if (i>=0) GMI.an.splice(i,1); }; } return a; }   // 待機の動きを控えておき、⏸で取り消す
   function gmMoveOn(){ try{ return localStorage.getItem('qa_gmIdle')!=='0'; }catch(e){ return true; } }
   function gmMvApply(){ var on=gmMoveOn(), bar=$('gmBar'), b=$('gmMv'); window.GM3D_STILL=!on;   // 3D（gm3d.js）も待機のゆれだけ止める
-    if (bar) bar.classList.toggle('still', !on); if (b) b.textContent=on?'⏸':'▶'; }
+    if (bar) bar.classList.toggle('still', !on); if (b) b.textContent=on?'⏸':'▶';
+    if (!on){ GMI.an.splice(0).forEach(function(a){ try{ a.cancel(); }catch(e){} }); [].forEach.call(document.querySelectorAll('.gmidf'),function(m){ m.remove(); }); } }
+  window.addEventListener('storage', function(e){ if (e.key==='qa_gmIdle') try{ gmMvApply(); }catch(x){} });   // 別のタブで切り替えたとき
   function gmIdleOk(){ try{
     if (!gmOn() || !gmMoveOn() || document.visibilityState!=='visible') return false;
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
@@ -5529,16 +5532,16 @@ body.ls-on{padding-bottom:45vh}
   function gmIdleVis(img, d){ if (img && img.offsetWidth && getComputedStyle(img).display!=='none') return img; return (d && d.el && d.el.isConnected && d.el.offsetWidth)?d.el:null; }
   function gmIdleMark(bar, el, ch, k){ try{ var b=bar.getBoundingClientRect(), r=el.getBoundingClientRect(), m=document.createElement('span'); m.className='gmidf '+(k||''); m.textContent=ch;
       m.style.left=Math.round(r.left-b.left+r.width/2)+'px'; m.style.top=Math.round(r.top-b.top+r.height*(k==='g'?0.3:0.05))+'px'; bar.appendChild(m);
-      if (m.animate) m.animate([{opacity:0,scale:'.4',translate:'-50% 0'},{opacity:1,scale:'1.15',translate:'-50% -4px',offset:.25},{opacity:1,scale:'1',translate:'-50% -6px',offset:.7},{opacity:0,scale:'1',translate:'-50% -10px'}],{duration:620,easing:'ease-out'});
+      if (m.animate) gmIdleAn(m.animate([{opacity:0,scale:'.4',translate:'-50% 0'},{opacity:1,scale:'1.15',translate:'-50% -4px',offset:.25},{opacity:1,scale:'1',translate:'-50% -6px',offset:.7},{opacity:0,scale:'1',translate:'-50% -10px'}],{duration:620,easing:'ease-out'}));
       setTimeout(function(){ m.remove(); },660); }catch(e){} }
   function gmIdleOnce(){ if (!gmIdleOk()) return; var bar=$('gmBar');
     var mon=gmIdleVis($('gmMonI'), GM3E), pet=gmIdleVis($('gmPetI'), GM3), hero=gmIdleVis($('gmHeroI'), GM3H); if (!mon || !(pet||hero) || !mon.animate) return;
     var mine=(hero && pet)?(Math.random()<0.5?hero:pet):(pet||hero), enemyTurn=Math.random()<0.5;
     var atk=enemyTurn?mon:mine, def=enemyTurn?mine:mon, dir=enemyTurn?-1:1, guard=Math.random()<0.55;
-    atk.animate([{translate:'0 0'},{translate:(dir*-6)+'px 0',offset:.2},{translate:(dir*22)+'px -3px',offset:.5},{translate:'0 0'}],{duration:400,easing:'ease-in-out'});
+    gmIdleAn(atk.animate([{translate:'0 0'},{translate:(dir*-6)+'px 0',offset:.2},{translate:(dir*22)+'px -3px',offset:.5},{translate:'0 0'}],{duration:400,easing:'ease-in-out'}));
     setTimeout(function(){ if (!def.isConnected || !gmIdleOk()) return;
-      if (guard){ def.animate([{translate:'0 0'},{translate:(dir*6)+'px 0',offset:.3},{translate:'0 0'}],{duration:320,easing:'ease-out'}); gmIdleMark(bar, def, '🛡', 'g'); }
-      else { def.animate([{translate:'0 0',opacity:1},{translate:(dir*30)+'px -26px',opacity:.45,offset:.4},{translate:(dir*18)+'px -8px',opacity:.8,offset:.7},{translate:'0 0',opacity:1}],{duration:460,easing:'ease-out'}); gmIdleMark(bar, def, 'ひらり！', 'd'); } }, 170); }
+      if (guard){ gmIdleAn(def.animate([{translate:'0 0'},{translate:(dir*6)+'px 0',offset:.3},{translate:'0 0'}],{duration:320,easing:'ease-out'})); gmIdleMark(bar, def, '🛡', 'g'); }
+      else { gmIdleAn(def.animate([{translate:'0 0',opacity:1},{translate:(dir*30)+'px -26px',opacity:.45,offset:.4},{translate:(dir*18)+'px -8px',opacity:.8,offset:.7},{translate:'0 0',opacity:1}],{duration:460,easing:'ease-out'})); gmIdleMark(bar, def, 'ひらり！', 'd'); } }, 170); }
   function gmIdleLoop(){ clearTimeout(GMI.t); GMI.t=setTimeout(function(){ try{ gmIdleOnce(); }catch(e){} gmIdleLoop(); }, 2200+Math.random()*1300); }
   ['pointerdown','keydown','touchstart'].forEach(function(ev){ document.addEventListener(ev, function(){ GMI.act=Date.now(); }, {passive:true, capture:true}); });
   gmIdleLoop();
