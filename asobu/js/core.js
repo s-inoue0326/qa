@@ -11,7 +11,7 @@
 
     C.newSave = function (seed) {
       return { v: 1, seed: seed >>> 0, hero: { name: 'アオ', lv: 1, exp: 0, w: 'w1', a: 'a1' }, friend: '', friends: [], names: {},
-        beaten: {}, bag: { hi: 0, ku: 0, tu: 0, ka: 0, mi: 0 }, clear: 0, run: null, tries: {}, homes: {}, seen: {}, ended: false,
+        beaten: {}, bag: { hi: 0, ku: 0, tu: 0, ka: 0, mi: 0 }, clear: 0, run: {}, dig: {}, tries: {}, homes: {}, seen: {}, ended: false,
         opt: { slow: true, still: false, sound: true, auto: false }, log: [], playSec: 0 };
     };
     C.nameOf = function (s, id) { return s.names[id] || mon(id).name; };
@@ -56,7 +56,8 @@
       return { exp: exp, type: m.type, mat: T.mat, lv0: lv0, lv: s.hero.lv, first: first };
     };
     C.lose = function (s, n) { s.tries[n] = (s.tries[n] || 0) + 1; };
-    C.clearNode = function (s, n) { s.run = null; if (n === s.clear) { s.clear++; return true; } return false; };
+    // とちゅうの所（s.run＝連戦、s.dig＝ほった壁）はマスごとに持つ。クリアしたマスの分だけ消す
+    C.clearNode = function (s, n) { delete s.run[n]; delete s.dig[n]; if (n === s.clear) { s.clear++; return true; } return false; };
 
     // ---- ほる ----
     C.wall = function (s) {
