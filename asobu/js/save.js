@@ -13,10 +13,10 @@
     return dbp;
   }
   function tx(mode, f) {
-    return open().then(function (db) { return new Promise(function (ok, ng) { var t = db.transaction(ST, mode), r = f(t.objectStore(ST)); t.oncomplete = function () { ok(r.result); }; t.onerror = t.onabort = function () { ng(t.error); }; }); });
+    return open().then(function (db) { return new Promise(function (ok, ng) { var t = db.transaction(ST, mode), r = f(t.objectStore(ST)); t.oncomplete = function () { ok(r.result); }; t.onerror = t.onabort = function () { ng(t.error); }; }); }).catch(function (e) { dbp = null; throw e; });   // 失敗したら、つぎは開き直す
   }
   root.GameSave = {
-    load: function () { return tx('readonly', function (s) { return s.get(KEY); }); },
+    load: function () { return Promise.race([tx('readonly', function (s) { return s.get(KEY); }), new Promise(function (ok, ng) { setTimeout(function () { ng(new Error('load timeout')); }, 8000); })]); },   // 返事が無いときも失敗にする（「記録なし」とまちがえない）
     put: function (v) { var c = JSON.parse(JSON.stringify(v)); return tx('readwrite', function (s) { return s.put(c, KEY); }); },
     clear: function () { return tx('readwrite', function (s) { return s.delete(KEY); }); }
   };

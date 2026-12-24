@@ -6,3 +6,4 @@
 - 点検：`node asobu/test/test.js`（文の決まり・絵の有無・1,200周の通し）、`PLAYWRIGHT=… node asobu/test/shots.js . <出力先> [iPad縦|iPad横|スマホ|スマホ横]`（本物のブラウザで最初からボスまで＋写真）。
 - js や data を直したら、index.html の `?v=` と ui.js の `V` を1つ上げる。
 - 新しい主人公を入れる：`python3 asobu/test/hero_v2.py <ゲーム/主人公v2/絵>`。
+- `test/resume.js` 「つづきから」（連戦・ほる）と、保存・読み込みに失敗したときの動きを実際のブラウザで試す。とちゅうの所は `run`・`dig` にマスごとに持つ。
