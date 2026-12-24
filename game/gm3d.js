@@ -41,6 +41,7 @@
           if (p>=1){ act=null; g.rotation.z=0; } }
         else if (act==='hit'){ var q=Math.min(1,k/0.5); g.position.x=-dir*Math.sin(q*Math.PI)*(spin?0.35:0.15); g.rotation.z=Math.sin(q*Math.PI*4)*0.15*(1-q); if (q>=1){ act=null; g.rotation.z=0; } }
         else if (act==='joy'){ var j=Math.min(1,k/1.0); g.position.y=Math.abs(Math.sin(j*Math.PI*3))*0.35; g.rotation.y=baseRy+Math.sin(j*Math.PI*2)*Math.min(0.6,amp*1.7); if (j>=1) act=null; }
+        else if (window.GM3D_STILL){ g.position.set(0,0,0); g.rotation.y=baseRy; g.rotation.z=0; }   // ⏸：待機のゆれだけ止める（攻撃・喜びは動く）
         else { g.position.set(0, Math.sin(t*2)*0.05, 0); g.rotation.y=baseRy+Math.sin(t*0.7)*amp; g.rotation.z=0; } };
       st.play=function(a){ act=a; t0=performance.now()/1000; }; st.busy=function(){ return !!act; };
       return st; }); }
@@ -83,7 +84,7 @@
         var d=hs.y*1.3/vh+hs.z/2, y=hb.min.y+hs.y*0.56, x=Math.max(hc.x-hs.y*0.15, Math.min(hc.x+hs.y*0.15, c.x));   // 体の高さで合わせ、長い武器の側へ少しだけ寄せる
         st.cam.position.set(x, y+d*0.04, hc.z+d); st.cam.lookAt(x, y, hc.z); };
       st.frame();
-      var t0=null; st.tick=function(dt, t){ mx.update(dt); if (!acts.idle){ g.position.y=Math.sin(t*2)*0.04; } };
+      var t0=null; st.tick=function(dt, t){ if (window.GM3D_STILL && (!cur || cur===acts.idle)){ if (!acts.idle) g.position.y=0; return; } mx.update(dt); if (!acts.idle){ g.position.y=Math.sin(t*2)*0.04; } };   // ⏸ の間は待機の動きを止める
       st.busy=function(){ return !!cur && cur!==acts.idle; };
       st.play=function(a){ if (!go(a, true)){ /* 動きが無ければ少し跳ねるだけ */ } };
       var slots={}; st.equip=function(key, node, glb){ var at=m.getObjectByName(node); if (slots[key]){ if (slots[key].parent) slots[key].parent.remove(slots[key]); slots[key]=null; } if (!at || !glb){ st.frame(); return Promise.resolve(false); }
