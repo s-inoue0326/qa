@@ -8,10 +8,10 @@ Object.keys(A.story).forEach(function (k) { A.story[k].forEach(function (p) { if
 ['js/ui.js'].forEach(function (f) { fs.readFileSync(P + f, 'utf8').replace(/\/\*ADULT\*\/[\s\S]*?\/\*END\*\//g, '').split('\n').forEach(function (l, i) { l = l.replace(/(^|\s)\/\/.*$/, ''); if (KAN.test(l)) ng(f + ':' + (i + 1) + ' ' + l.trim().slice(0, 80)); }); });
 if (/localStorage|sessionStorage|qa_/.test(fs.readFileSync(P + 'js/ui.js', 'utf8'))) ng('localStorage');
 // 絵のファイルが全部あるか
-var files = [art.map.src]; art.hero.forms.forEach(function (f) { ['idle', 'attack', 'joy'].forEach(function (k) { if (!f[k]) ng('主人公の絵 ' + k); }); Object.keys(f).forEach(function (k) { if (k !== 'lv') files.push(f[k]); }); });
+var files = [art.map.src]; art.hero.forms.forEach(function (f) { ['idle', 'attack', 'joy'].forEach(function (k) { if (!f[k]) ng('主人公の絵 ' + k); }); Object.keys(f).forEach(function (k) { if (k !== 'lv') R.items.forEach(function (i) { if (i.k === 'w') files.push(f[k].replace('{w}', i.id)); }); }); });
 Object.keys(art.starters).forEach(function (k) { ['idle', 'attack', 'joy', 'sleep'].forEach(function (p) { files.push(art.starters[k][p]); }); });
 C.pool().forEach(function (m) { ['wild', 'attack', 'smile', 'joy'].concat(m.tier === 'B' ? ['intro'] : []).forEach(function (p) { files.push(art.monster[p].replace('{id}', m.id)); }); });
-R.items.forEach(function (i) { files.push(art.item.replace('{id}', i.id)); });
+R.items.forEach(function (i) { files.push(art.item[i.k].replace('{id}', i.id)); });
 files.forEach(function (f) { if (!fs.existsSync(P + f)) ng('絵がない ' + f); });
 
 function pick(a, r) { return a[Math.floor(r() * a.length)]; }

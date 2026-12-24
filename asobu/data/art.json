@@ -1,14 +1,37 @@
 {
  "_": "絵の一覧。絵を差し替えるときはここだけを書きかえる（画面のコードは絵の場所を知らない）。場所は asobu/ から見た位置。",
  "hero": {
-  "_": "forms は Lv の小さい順。今の Lv 以下でいちばん大きいものを使う。新しい主人公（タビビト1・ケンシ10・ナイト20）ができたらここに足す",
+  "_": "forms は Lv の小さい順。今の Lv 以下でいちばん大きいものを使う。{w} は もっている武器の番号（w1〜w6）",
   "forms": [
    {
     "lv": 1,
-    "idle": "../game/hero/hero_w1a1_idle.webp",
-    "attack": "../game/hero/hero_w1a1_attack.webp",
-    "hit": "../game/hero/hero_w1a1_hit.webp",
-    "joy": "../game/hero/hero_w1a1_joy.webp"
+    "idle": "../game/hero/v2/hero_1_idle.webp",
+    "hit": "../game/hero/v2/hero_1_hit.webp",
+    "sleep": "../game/hero/v2/hero_1_sleep.webp",
+    "attack": "../game/hero/v2/hero_1_{w}_attack.webp",
+    "joy": "../game/hero/v2/hero_1_{w}_joy.webp",
+    "guard": "../game/hero/v2/hero_1_{w}_guard.webp",
+    "dodge": "../game/hero/v2/hero_1_{w}_dodge.webp"
+   },
+   {
+    "lv": 10,
+    "idle": "../game/hero/v2/hero_2_idle.webp",
+    "hit": "../game/hero/v2/hero_2_hit.webp",
+    "sleep": "../game/hero/v2/hero_2_sleep.webp",
+    "attack": "../game/hero/v2/hero_2_{w}_attack.webp",
+    "joy": "../game/hero/v2/hero_2_{w}_joy.webp",
+    "guard": "../game/hero/v2/hero_2_{w}_guard.webp",
+    "dodge": "../game/hero/v2/hero_2_{w}_dodge.webp"
+   },
+   {
+    "lv": 20,
+    "idle": "../game/hero/v2/hero_3_idle.webp",
+    "hit": "../game/hero/v2/hero_3_hit.webp",
+    "sleep": "../game/hero/v2/hero_3_sleep.webp",
+    "attack": "../game/hero/v2/hero_3_{w}_attack.webp",
+    "joy": "../game/hero/v2/hero_3_{w}_joy.webp",
+    "guard": "../game/hero/v2/hero_3_{w}_guard.webp",
+    "dodge": "../game/hero/v2/hero_3_{w}_dodge.webp"
    }
   ]
  },
@@ -34,7 +57,10 @@
   "joy": "../game/enemy/{id}_smile_joy.webp",
   "intro": "../game/enemy/{id}_intro.webp"
  },
- "item": "../game/items/{id}.webp",
+ "item": {
+  "w": "../game/hero/v2/item_{id}.webp",
+  "a": "../game/items/{id}.webp"
+ },
  "map": {
   "src": "../game/world/map.webp",
   "w": 1536,

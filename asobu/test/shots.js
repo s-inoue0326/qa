@@ -9,7 +9,7 @@ function check() { // はみ出し・小さいボタン・ボタンどうしの�
   var bs = Array.prototype.slice.call(top.querySelectorAll('button')).map(function (b) { return [b, b.getBoundingClientRect()]; }).filter(function (x) { return x[1].width; });
   bs.forEach(function (x) { var r = x[1], n = x[0].textContent.trim() || x[0].getAttribute('aria-label'); if (r.left < -1 || r.right > W + 1) o.push('横はみ出し:' + n); if (r.width < 43.5 || r.height < 43.5) o.push('小さい:' + n + Math.round(r.width) + 'x' + Math.round(r.height)); if (!x[0].classList.contains('bdg') && (x[0].scrollWidth > x[0].clientWidth + 2 || x[0].scrollHeight > x[0].clientHeight + 3)) o.push('文字切れ:' + n); });
   for (var i = 0; i < bs.length; i++) for (var j = i + 1; j < bs.length; j++) { var a = bs[i][1], b = bs[j][1], w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top); if (w > 3 && h > 3 && !bs[i][0].closest('.scr') === !bs[j][0].closest('.scr')) o.push('重なり:' + (bs[i][0].textContent || bs[i][0].dataset.n) + '×' + (bs[j][0].textContent || bs[j][0].dataset.n)); }
-  document.querySelectorAll('.plate b').forEach(function (b) { if (b.scrollWidth > b.clientWidth + 1) o.push('名前切れ:' + b.textContent); });
+  document.querySelectorAll('.plate b').forEach(function (b) { var r = document.createRange(); r.selectNodeContents(b); if (r.getBoundingClientRect().width > b.getBoundingClientRect().width + 0.05) o.push('名前切れ:' + b.textContent); });
   if (!document.querySelector('.ad')) { var k = document.body.innerText.match(/[\u4e00-\u9fff]+/); if (k) o.push('漢字:' + k[0]); } return o;
 }
 var cur; (async function () {

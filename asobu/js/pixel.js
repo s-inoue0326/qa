@@ -79,7 +79,7 @@
       if (inPoly([px, py], [pos(q, x, y, z), pos(q, x + 1, y, z), pos(q, x + 1, y, 0), pos(q, x + 1, y + 1, 0), pos(q, x, y + 1, 0), pos(q, x, y + 1, z)])) return [x, y]; }
     return null;
   }
-  var SHIELD = '<svg viewBox="0 0 100 116"><path d="M50 2 96 16v40c0 30-22 48-46 58C26 104 4 86 4 56V16z" fill="#8a5a12"/><path d="M50 7 91 20v36c0 27-20 43-41 52C29 99 9 83 9 56V20z" fill="#ffc93c"/><path d="M50 18 81 28v28c0 20-15 32-31 40C34 88 19 76 19 56V28z" fill="#2c7be0"/><path d="M50 18v78C34 88 19 76 19 56V28z" fill="#4c9bf5"/><path d="M50 34l6.500 13.500 15 2-11 10.300 2.700 14.700L50 67.500 36.800 74.500l2.700-14.700-11-10.300 15-2z" fill="#fff3b8"/></svg>';
+  var SHIELD = '<svg viewBox="0 0 100 116"><path d="M50 2 96 16v40c0 30-22 48-46 58C26 104 4 86 4 56V16z" fill="#8a5a12"/><path d="M50 7 91 20v36c0 27-20 43-41 52C29 99 9 83 9 56V20z" fill="#ffc93c"/><path d="M50 18 81 28v28c0 20-15 32-31 40C34 88 19 76 19 56V28z" fill="#1d4fa8"/><path d="M50 18v78C34 88 19 76 19 56V28z" fill="#2f6fd6"/><path d="M43 32h14v13h13v14H57v21H43V59H30V45h13z" fill="#ffc93c" stroke="#8a5a12" stroke-width="2"/></svg>';
   var KIRA = '<svg viewBox="0 0 24 24"><path d="M12 1l3.300 7.400 8 .9-6 5.400 1.700 7.900L12 18.600 5 22.600l1.700-7.900-6-5.400 8-.9z" fill="currentColor" stroke="#7a5200" stroke-width="1.300" stroke-linejoin="round"/></svg>';
   var DODGE = '<svg viewBox="0 0 48 48"><path d="M4 14h18M2 24h14M6 34h18" stroke="#8fd6ff" stroke-width="5" stroke-linecap="round"/><path d="M24 10l18 14-18 14z" fill="#fff" stroke="#1d5f94" stroke-width="3" stroke-linejoin="round"/></svg>';
   root.Pixel = { COL: COL, tile: tile, field: field, home: home, pickCol: pickCol, SHIELD: SHIELD, KIRA: KIRA, DODGE: DODGE, MAXZ: 5 };
