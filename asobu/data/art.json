@@ -5,10 +5,33 @@
   "forms": [
    {
     "lv": 1,
-    "idle": "../game/hero/hero_w1a1_idle.webp",
-    "attack": "../game/hero/hero_w1a1_attack.webp",
-    "hit": "../game/hero/hero_w1a1_hit.webp",
-    "joy": "../game/hero/hero_w1a1_joy.webp"
+    "idle": "../game/hero/v2/hero_1_idle.webp",
+    "attack": "../game/hero/v2/hero_1_attack.webp",
+    "hit": "../game/hero/v2/hero_1_hit.webp",
+    "joy": "../game/hero/v2/hero_1_joy.webp",
+    "guard": "../game/hero/v2/hero_1_guard.webp",
+    "dodge": "../game/hero/v2/hero_1_dodge.webp",
+    "sleep": "../game/hero/v2/hero_1_sleep.webp"
+   },
+   {
+    "lv": 10,
+    "idle": "../game/hero/v2/hero_2_idle.webp",
+    "attack": "../game/hero/v2/hero_2_attack.webp",
+    "hit": "../game/hero/v2/hero_2_hit.webp",
+    "joy": "../game/hero/v2/hero_2_joy.webp",
+    "guard": "../game/hero/v2/hero_2_guard.webp",
+    "dodge": "../game/hero/v2/hero_2_dodge.webp",
+    "sleep": "../game/hero/v2/hero_2_sleep.webp"
+   },
+   {
+    "lv": 20,
+    "idle": "../game/hero/v2/hero_3_idle.webp",
+    "attack": "../game/hero/v2/hero_3_attack.webp",
+    "hit": "../game/hero/v2/hero_3_hit.webp",
+    "joy": "../game/hero/v2/hero_3_joy.webp",
+    "guard": "../game/hero/v2/hero_3_guard.webp",
+    "dodge": "../game/hero/v2/hero_3_dodge.webp",
+    "sleep": "../game/hero/v2/hero_3_sleep.webp"
    }
   ]
  },
