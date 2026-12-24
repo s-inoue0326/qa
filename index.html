@@ -3399,7 +3399,14 @@ body.ls-on{padding-bottom:45vh}
     if (rc && rc._rk) REV.used[rc._rk]=1;
     rev.items=(rev.items||[]).filter(function(x){ return x && x[0]!=null; });
     var need=rev.items.map(function(x){ return x[0]; }).filter(function(i){ return !S.cards[i]; });
-    var go=function(){ zrReview(rev.bs, rev.fin, rev.items, rc, true); if (S.local && S.local.zr){ S.pos=Math.min(rev.lpos||0, S.n-1); render(); toast('🔁 ずらし復習の続きから再開しました'); } else render(); };
+    var go1=function(){ zrReview(rev.bs, rev.fin, rev.items, rc, true); if (S.local && S.local.zr){ S.pos=Math.min(rev.lpos||0, S.n-1); render(); toast('🔁 ずらし復習の続きから再開しました'); } else render(); };
+    var sess=S.sess, pos0=S.pos, go=function(){   // 🛠#52：端末に残した「復」も、出す前に今のシートの中身にする（読めなければ残した分のまま）
+      if (!rc || !rc.ref){ go1(); return; }
+      $('qText').textContent='ずらし復習の続きを読み込み中…';
+      var done=false, fin=function(){ if (done) return; done=true; if (S.sess===sess && S.pos===pos0 && !S.local) go1(); };
+      setTimeout(fin,6000);   // 通信が遅いときは待たせない
+      api('getCardsByRefs',[rc.ref]).then(function(cs){ var n=cs&&cs[0]; if (done || !n || n.missing) return;
+        var same=n.id===rc.id; Object.keys(n).forEach(function(k){ if (same && /^_?memo/.test(k)) return; rc[k]=n[k]; }); }).catch(function(){}).then(fin); };
     if (!need.length){ go(); return; }
     var from=Math.min.apply(null,need), to=Math.max.apply(null,need);
     $('qText').textContent='ずらし復習の続きを読み込み中…';
@@ -3425,15 +3432,27 @@ body.ls-on{padding-bottom:45vh}
           REV.ready=REV.ready.filter(function(c){ return revFits(c, sc); }); revFill(); })
           .catch(function(){ REV.loading=false; REV.err=(REV.err||0)+1; setTimeout(function(){ revFill(); try{ zrGridUI(); }catch(e){} }, 20000); });   // v3.29：失敗したら20秒後にもう一度（以前は1時間あきらめていた）
         return; }
+      if (revFresh()) return;
       if (REV.ready.length>=3) return;
       var want=[], have={}; REV.ready.forEach(function(c){ have[c._rk]=1; });
       while (REV.i<REV.refs.length && want.length<5){ var x=REV.refs[REV.i++], k=revK(x); if (REV.used[k] || have[k]) continue; want.push(x); }
       if (!want.length) return;
       REV.loading=true; var i0=REV.i-want.length;
       api('getCardsByRefs',want.map(function(x){ return x.s==='B'?{s:'B',id:x.id}:{s:'W',row:x.row,q:x.q}; })).then(function(cs){ REV.loading=false;
-        (cs||[]).forEach(function(c,i){ if (c && !c.missing && want[i] && !(REV.key==='!法規' && c.subj==='構造計算')){ /* v3.51：4科目ミックスに構造計算は入れない */ c._rk=revK(want[i]); c._rnext=want[i].next; REV.ready.push(c); } }); try{ zrGridUI(); }catch(e){} })
+        (cs||[]).forEach(function(c,i){ if (c && !c.missing && want[i] && !(REV.key==='!法規' && c.subj==='構造計算')){ /* v3.51：4科目ミックスに構造計算は入れない */ c._rk=revK(want[i]); c._rnext=want[i].next; c._rat=Date.now(); REV.ready.push(c); } }); try{ zrGridUI(); }catch(e){} })
         .catch(function(){ REV.loading=false; REV.err=(REV.err||0)+1; REV.i=Math.min(REV.i, Math.max(0,i0)); setTimeout(function(){ revFill(); },20000); });   // v3.29：読めなかった分は飛ばさずにもう一度
     }catch(e){ REV.loading=false; } }
+  // 🛠#52：先読みした「復」が5分より古ければ、出す前に読み直す（シートの問題を直したあとに、直す前の原文・答えが出ていた）
+  function revFresh(){
+    var now=Date.now(); if (now-(REV.ft||0)<60000 || !REV.ready.some(function(c){ return now-(c._rat||0)>5*60000; })) return false;
+    REV.ft=now; REV.loading=true; var old=REV.ready.slice();
+    api('getCardsByRefs',old.map(function(c){ return c.ref; })).then(function(cs){ REV.loading=false;
+      old.forEach(function(o,i){ var k=REV.ready.indexOf(o), n=cs&&cs[i]; if (k<0 || !n) return;
+        if (n.missing){ REV.ready.splice(k,1); return; }   // シートから消えた・問いが変わった問題は出さない
+        n._rk=o._rk; n._rnext=o._rnext; n._rat=Date.now(); REV.ready[k]=n; });
+      revFill(); try{ zrGridUI(); }catch(e){} })
+      .catch(function(){ REV.loading=false; revFill(); });   // 読めなければ今の分をそのまま使う
+    return true; }
   function revTake(){   // 用意できている1問を出す（なければ null＝「復」は入れない。待たない）
     var sc=revScope(), c=null;
     while (REV.ready.length){ var x=REV.ready.shift(); if (REV.used[x._rk]) continue; if (!revFits(x, sc)) continue; c=x; break; }
