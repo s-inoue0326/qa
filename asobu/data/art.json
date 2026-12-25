@@ -1,7 +1,7 @@
 {
  "_": "絵の一覧。絵を差し替えるときはここだけを書きかえる（画面のコードは絵の場所を知らない）。場所は asobu/ から見た位置。",
  "hero": {
-  "_": "forms は Lv の小さい順。今の Lv 以下でいちばん大きいものを使う。{w} は もっている武器の番号（w1〜w6）",
+  "_": "forms は Lv の小さい順。今の Lv 以下でいちばん大きいものを使う。{w} は もっている武器の番号（w1〜w6）。leg は歩くとき足だけを動かすための 割合［左右の足の境目, 足の上のはし, 足の左のはし］",
   "forms": [
    {
     "lv": 1,
@@ -11,7 +11,12 @@
     "attack": "../game/hero/v2/hero_1_{w}_attack.webp",
     "joy": "../game/hero/v2/hero_1_{w}_joy.webp",
     "guard": "../game/hero/v2/hero_1_{w}_guard.webp",
-    "dodge": "../game/hero/v2/hero_1_{w}_dodge.webp"
+    "dodge": "../game/hero/v2/hero_1_{w}_dodge.webp",
+    "leg": [
+     0.578,
+     0.835,
+     0
+    ]
    },
    {
     "lv": 10,
@@ -21,7 +26,12 @@
     "attack": "../game/hero/v2/hero_2_{w}_attack.webp",
     "joy": "../game/hero/v2/hero_2_{w}_joy.webp",
     "guard": "../game/hero/v2/hero_2_{w}_guard.webp",
-    "dodge": "../game/hero/v2/hero_2_{w}_dodge.webp"
+    "dodge": "../game/hero/v2/hero_2_{w}_dodge.webp",
+    "leg": [
+     0.578,
+     0.82,
+     0
+    ]
    },
    {
     "lv": 20,
@@ -31,7 +41,12 @@
     "attack": "../game/hero/v2/hero_3_{w}_attack.webp",
     "joy": "../game/hero/v2/hero_3_{w}_joy.webp",
     "guard": "../game/hero/v2/hero_3_{w}_guard.webp",
-    "dodge": "../game/hero/v2/hero_3_{w}_dodge.webp"
+    "dodge": "../game/hero/v2/hero_3_{w}_dodge.webp",
+    "leg": [
+     0.5375,
+     0.865,
+     0.375
+    ]
    }
   ]
  },
@@ -60,11 +75,6 @@
  "item": {
   "w": "../game/hero/v2/item_{id}.webp",
   "a": "../game/items/{id}.webp"
- },
- "map": {
-  "src": "../game/world/map.webp",
-  "w": 1536,
-  "h": 1152
  },
  "battleBg": null,
  "_battleBg": "背景の絵ができたら場所を書く。空（null）なら js/pixel.js がドットの広場を描く"

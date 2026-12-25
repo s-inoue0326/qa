@@ -2,6 +2,8 @@
 - 勉強アプリとは別のページ。保存は IndexedDB の `kids_save` だけ。localStorage（qa_…）は読み書きしない。sw.js もこのページを保存しない。
 - `data/rules.json` 名前と数字の全部／`data/town.json` 1地方の話・マス・敵の順／`data/art.json` 絵の場所（差し替えはここだけ）。
 - `js/engine.js` 戦いの計算／`js/core.js` 進み方（この2つは画面に触らない。スイッチへ移すときに書き直す部分）。
+- 歩くマップ：`data/field.json`（マップの形＝文字の表、出来事 `ev`、おうちの場所 `plots`）／`js/field.js`（通れる・道さがし・つぎの目的地。画面に触らない）／`js/tiles.js`（マップの絵を描く）／`js/walk.js`（描いて動かす。指・十字ボタン・矢印キー）。この4つは子供用の文や話を知らないので、別のアプリでも使える。
+- 出来事を足す：`field.json` の `ev` に1行（`kind`・`at`、よけた後の場所 `after`、ふさぐマス `block`、進む順番 `node`・`i`）。新しい種類は `js/ui.js` の `LOOK`（見た目）と `EV`（中身）に1つずつ足す。べんきょうの問題を足すときもここ。
 - `js/ui.js` 画面／`js/clock.js` 時間・ポーズ・音／`js/pixel.js` ブロックと背景をその場で描く／`js/save.js` 保存。
 - 点検：`node asobu/test/test.js`（文の決まり・絵の有無・1,200周の通し）、`PLAYWRIGHT=… node asobu/test/shots.js . <出力先> [iPad縦|iPad横|スマホ|スマホ横]`（本物のブラウザで最初からボスまで＋写真）。
 - js や data を直したら、index.html の `?v=` と ui.js の `V` を1つ上げる。

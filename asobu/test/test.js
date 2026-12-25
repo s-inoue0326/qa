@@ -8,11 +8,28 @@ Object.keys(A.story).forEach(function (k) { A.story[k].forEach(function (p) { if
 ['js/ui.js'].forEach(function (f) { fs.readFileSync(P + f, 'utf8').replace(/\/\*ADULT\*\/[\s\S]*?\/\*END\*\//g, '').split('\n').forEach(function (l, i) { l = l.replace(/(^|\s)\/\/.*$/, ''); if (KAN.test(l)) ng(f + ':' + (i + 1) + ' ' + l.trim().slice(0, 80)); }); });
 if (/localStorage|sessionStorage|qa_/.test(fs.readFileSync(P + 'js/ui.js', 'utf8'))) ng('localStorage');
 // 絵のファイルが全部あるか
-var files = [art.map.src]; art.hero.forms.forEach(function (f) { ['idle', 'attack', 'joy'].forEach(function (k) { if (!f[k]) ng('主人公の絵 ' + k); }); Object.keys(f).forEach(function (k) { if (k !== 'lv') R.items.forEach(function (i) { if (i.k === 'w') files.push(f[k].replace('{w}', i.id)); }); }); });
+var files = []; art.hero.forms.forEach(function (f) { ['idle', 'attack', 'joy'].forEach(function (k) { if (!f[k]) ng('主人公の絵 ' + k); }); Object.keys(f).forEach(function (k) { if (typeof f[k] === 'string') R.items.forEach(function (i) { if (i.k === 'w') files.push(f[k].replace('{w}', i.id)); }); }); });
 Object.keys(art.starters).forEach(function (k) { ['idle', 'attack', 'joy', 'sleep'].forEach(function (p) { files.push(art.starters[k][p]); }); });
 C.pool().forEach(function (m) { ['wild', 'attack', 'smile', 'joy'].concat(m.tier === 'B' ? ['intro'] : []).forEach(function (p) { files.push(art.monster[p].replace('{id}', m.id)); }); });
 R.items.forEach(function (i) { files.push(art.item[i.k].replace('{id}', i.id)); });
 files.forEach(function (f) { if (!fs.existsSync(P + f)) ng('絵がない ' + f); });
+
+// 歩くマップ：形・文・進む順番（手前の出来事を終えるまで先へ行けず、終えれば必ず行ける）
+(function () {
+  var F = J('data/field.json'), M = require('../js/field.js').make(F), n = 0, near = function (e, st) { return M.blocksOf(e, st).some(function (p) { return ok(p, st); }); };
+  F.rows.forEach(function (r, i) { if (r.length !== M.w) ng('マップの幅 ' + i); });
+  var talks = []; F.ev.forEach(function (e) { (e.talk || []).forEach(function (p) { talks.push(p); }); if (e.name) talks.push([e.name]); if (fs.readFileSync(P + 'js/ui.js', 'utf8').indexOf('\n    ' + e.kind + ':') < 0) ng('出来事の種類 ' + e.kind); });
+  talks.forEach(function (p) { if (p.length > R.text.maxLines) ng('行数 ' + p); p.forEach(function (l) { if (l.length > R.text.maxChars || KAN.test(l)) ng('文 ' + l); }); });
+  A.nodes.forEach(function (nd, i) { var c = F.ev.filter(function (e) { return e.node === i; }).length; if (c !== (nd.foes ? nd.foes.length : 1)) ng('マス' + (i + 1) + 'の出来事の数'); });
+  var plot = []; F.plots.forEach(function (p) { [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(function (d) { plot.push([p[0] + d[0], p[1] + d[1]]); if (!M.free(p[0] + d[0], p[1] + d[1], {})) ng('おうちの場所 ' + p); }); }); if (F.plots.length < C.pool().length) ng('おうちの場所が足りない');
+  function ok(p, st) { var q = M.path(F.start, p, M.solids(st)), z = q.length ? q[q.length - 1] : F.start; return Math.abs(z[0] - p[0]) + Math.abs(z[1] - p[1]) <= 1; }
+  [[], plot].forEach(function (x) {
+    var end = {}, st = { done: function (e) { return !!end[e.id]; }, extra: x }, e, walk = 0;
+    while ((e = M.goal(st))) { if (!near(e, st)) return ng('行けない ' + e.id); F.ev.forEach(function (f) { if (f.node != null && !end[f.id] && f !== e && (f.node > e.node || f.i > e.i) && near(f, st)) ng(e.id + ' の前に ' + f.id + ' へ行ける'); }); end[e.id] = 1; if (++n > 99) return ng('終わらない'); }
+    F.ev.forEach(function (f) { if (!near(f, st)) ng('さいごに行けない ' + f.id); });
+  });
+  console.log('マップ', M.w + '×' + M.h, '出来事', F.ev.length);
+})();
 
 function pick(a, r) { return a[Math.floor(r() * a.length)]; }
 function play(style, seed, starter) {

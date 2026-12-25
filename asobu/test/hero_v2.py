@@ -13,7 +13,7 @@ b = [i.getbbox() for i in ims.values()]; x0, y0, x1, y1 = min(v[0] for v in b), 
 z = max(x1 - x0, y1 - y0) + 6; cx = (x0 + x1) // 2; box = (cx - z // 2, y1 + 4 - z, cx - z // 2 + z, y1 + 4); print('切る所', (x0, y0, x1, y1), box)
 for (n, k), im in ims.items(): im.crop(box).save(f'{out}/{k}.webp', quality=88, method=6)
 for n, lv in ((1, 1), (2, 10), (3, 20)):
-    f = {'lv': lv}; f.update({p: f'{URL}hero_{n}_{p}.webp' for p in ('idle', 'hit', 'sleep')}); f.update({p: f'{URL}hero_{n}_{{w}}_{p}.webp' for p in ('attack', 'joy', 'guard', 'dodge')}); forms.append(f)
+    f = {'lv': lv, 'leg': {1: [0.578, 0.835, 0], 2: [0.578, 0.82, 0], 3: [0.5375, 0.865, 0.375]}[n]}; f.update({p: f'{URL}hero_{n}_{p}.webp' for p in ('idle', 'hit', 'sleep')}); f.update({p: f'{URL}hero_{n}_{{w}}_{p}.webp' for p in ('attack', 'joy', 'guard', 'dodge')}); forms.append(f)
 for w in W:
     im = Image.open(f'{wsrc}/{w}.png').convert('RGBA'); im = im.crop(im.getbbox()); s = max(im.size); c = Image.new('RGBA', (s + 8, s + 8)); c.paste(im, ((s + 8 - im.width) // 2, (s + 8 - im.height) // 2)); c.thumbnail((192, 192), Image.LANCZOS); c.save(f'{out}/item_{w}.webp', quality=88, method=6)
 p = os.path.join(root, 'asobu/data/art.json'); a = json.load(open(p, encoding='utf-8'))
