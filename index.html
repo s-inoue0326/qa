@@ -2010,7 +2010,7 @@ body.ls-on{padding-bottom:45vh}
   function mcHold(on){ if (MC.hold===on) return; MC.hold=on; try{ window.tmHoldSet('machi', on); }catch(e){} }
   function mcFrame(src, title, on){ mcCut(); var b=document.createElement('div'); b.id='machiBox'; b.className='mapbox'; b.setAttribute('role','dialog'); b.setAttribute('aria-label',title);
     b.innerHTML='<div class="mt"><span>🏘 '+esc(title)+'</span>'+(on?'<span class="mcT" id="mcT"></span><button id="mcRe" data-nobusy style="display:none">▶ 再開</button><button id="mcSet" data-nobusy aria-label="町の設定">⚙</button>':'')+'<button id="mcX" data-nobusy>'+(on?'町をオフ':'閉じる ×')+'</button></div><iframe></iframe>';
-    var f=b.querySelector('iframe'); f.title=title; f.onload=function(){ try{ f.contentWindow.focus(); }catch(e){} }; f.src='machi/index.html?v='+APP_VER+src; document.body.appendChild(b); MC.box=b; MC.on=on;
+    var f=b.querySelector('iframe'); f.title=title; f.onload=function(){ try{ f.contentWindow.focus(); }catch(e){} }; f.src='machi/?v='+APP_VER+src; document.body.appendChild(b); MC.box=b; MC.on=on;
     [$('quiz'),$('home')].forEach(function(e){ if (e) e.inert=true; }); $('mcX').onclick=function(){ machiClose(on); try{ homeMachi(); }catch(e){} };   // 「確かめる」を閉じても、町のオンは消さない
     if (on){ $('mcSet').onclick=function(){ var w=mcWin(); if (w) w.menu(); }; $('mcRe').onclick=function(){ if (TM.paused && !MC.hold) $('tmPause').click(); }; } }
   function machiOpen(){ if (MC.box || !mcCan()) return; var go=function(j){ MC.ic=j||{}; if (MC.box || !mcCan()) return; mcOnSet(true); MC.touch=Date.now(); MC.back=null; mcFrame('', '施工9章の町', true); mcHold(true); };
