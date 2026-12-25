@@ -23,7 +23,7 @@
     use: function (id) { KEY = id; },
     id: function () { return KEY; },
     load: function () { return slow(tx('readonly', function (s) { return s.get(KEY); })); },
-    put: function (v) { var c = JSON.parse(JSON.stringify(v)); c.at = Date.now(); return tx('readwrite', function (s) { return s.put(c, KEY); }); },
+    put: function (v) { var k = KEY, c = JSON.parse(JSON.stringify(v)); c.at = Date.now(); return tx('readwrite', function (s) { return s.put(c, k); }); },
     clear: function () { return tx('readwrite', function (s) { return s.delete(KEY); }); }
   };
 })(this);

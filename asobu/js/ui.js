@@ -1,7 +1,7 @@
 // 画面。ルールの計算は engine.js / core.js、絵の場所は data/art.json、話は data/town.json。ここには数字を書かない。
 (function () {
   'use strict';
-  var app = document.getElementById('app'), R, A, ART, C, s, T = Clock, V = '?v=14', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false;
+  var app = document.getElementById('app'), R, A, ART, C, s, T = Clock, V = '?v=15', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false;
   function el(html) { var d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
   function $(q, p) { return (p || app).querySelector(q); }
   function $$(q, p) { return Array.prototype.slice.call((p || app).querySelectorAll(q)); }
@@ -81,13 +81,13 @@
   // ---- はじめの画面 ----
   function title() {
     var st = s && s.friend, h = heroArt();
-    show('<div class="scr title px" style="background-image:url(' + Pixel.field() + ')"><h1>ツギテ<br>アイランド</h1><div class="cast" style="image-rendering:auto"><img class="he" src="' + h.joy + '" alt=""><img src="' + ART.starters.p1.joy + '" alt=""><img src="' + ART.starters.p2.joy + '" alt=""></div><div class="row c" style="flex-direction:column"><button class="go" id="go">' + (st ? 'つづきから' : 'はじめる') + '</button>' + (st || KIDS.length ? '<div class="panel kid">' + (st ? esc(s.hero.name) + ' レベル' + s.hero.lv : 'あたらしい こ') + '</div><button id="who">べつの こが あそぶ</button>' : '') + '</div></div>'); on('#who', who);
+    show('<div class="scr title px" style="background-image:url(' + Pixel.field() + ')"><h1>ツギテ<br>アイランド</h1><div class="cast" style="image-rendering:auto"><img class="he" src="' + h.joy + '" alt=""><img src="' + ART.starters.p1.joy + '" alt=""><img src="' + ART.starters.p2.joy + '" alt=""></div><div class="row c gos"><button class="go" id="go">' + (st ? 'つづきから' : 'はじめる') + '</button>' + (st || KIDS.length ? '<div class="panel kid">' + (st ? esc(s.hero.name) + ' レベル' + s.hero.lv : 'あたらしい こ') + '</div><button id="who">べつの こが あそぶ</button>' : '') + '</div></div>'); on('#who', who);
     Bgm.play('title'); on('#go', async function () { if (!st) return opening(); if (!s.seen.intro) { await intro(); s.seen.intro = 1; } field(); });
   }
   // だれが あそぶかを えらぶ。記録は1人ずつ別（save.js）
   async function who() {
     KIDS = await GameSave.all(); var L = KIDS.filter(function (k) { return k.id !== GameSave.id(); }), free = ['main', 'p2', 'p3', 'p4'].filter(function (i) { return i !== GameSave.id() && !KIDS.some(function (k) { return k.id === i; }); })[0];
-    var i = await ask('だれが あそぶ？', ['もどる'].concat(L.map(function (k) { return esc(k.v.hero.name) + ' レベル' + k.v.hero.lv; }), free ? ['あたらしい こ'] : []), 'list'); if (!i) return;
+    var i = await ask('だれが あそぶ？<br><span class="sub">いまは ' + (s.friend ? esc(s.hero.name) + ' レベル' + s.hero.lv : 'あたらしい こ') + '</span>', ['このまま'].concat(L.map(function (k) { return esc(k.v.hero.name) + ' レベル' + k.v.hero.lv; }), free ? ['あたらしい こ'] : []), 'list'); if (!i) return;
     var k = L[i - 1]; GameSave.use(k ? k.id : free); s = k ? k.v : C.newSave(Date.now()); rested = false; fix(s); apply(); await dressUp(); title();
   }
   function intro() { return Story.play(A.story.intro, { mon: monArt, sample: C.sample, boy: boyArt().idle, girl: girlPic('stand'), pets: ['p1', 'p2'].map(function (p) { return ART.starters[p].joy; }) }); }
@@ -298,12 +298,12 @@
         var rnd = Math.random, lv = s.quiz.lv, x, r = { right: true, eased: false, fast: false }, t0 = T.active, one = t0;
         function put(l) {
           T.speed(1); one = T.active; cmd.innerHTML = '<div class="hd"><span class="grow">' + (r.right ? 'もんだいを といて こうげき！' : 'もういちど やってみよう') + '</span>' + (lv > 1 && r.right && !r.eased ? '<button data-e>やさしく する</button>' : '') + '</div><div class="qz">' + x.q + '</div><div class="g4 g3">' + l.map(function (c) { return '<button data-q="' + c + '">' + c + '</button>'; }).join('') + '</div>';
-          on('[data-e]', function () { lv--; r.eased = true; make(); }, cmd);
+          on('[data-e]', function () { lv--; r.eased = true; make(); $('.hd .grow', cmd).textContent = 'やさしい もんだいに したよ'; }, cmd);
           on('[data-q]', async function (b) {
             $$('button', cmd).forEach(function (y) { y.disabled = true; });
             if (b.dataset.q === x.a) { r.sec = Math.min(180, T.active - t0); r.k = x.k; b.classList.add('hot'); Sound.play('get'); $('.hd', cmd).innerHTML = '<span class="grow">' + (r.right ? 'こうげき できるよ！' : 'できたね！ こうげき できるよ。') + '</span>'; $('.qz', cmd).innerHTML = 'せいかい！ ' + (B.ask ? '' : kira(C.quizKira(s, n, r.right, wild))); await T.wait(B.ask ? 450 : 800); return ok(r); }
             if (r.right && T.active - one < 2) r.fast = true; r.right = false;
-            cmd.innerHTML = '<div class="hd"><span class="grow">いっしょに かぞえよう</span></div><div class="qs">' + see(x.see) + '<div>こたえは <b>' + x.a + '</b></div></div><div class="row c rt"><button class="go" data-n>もういちど</button></div>'; on('[data-n]', function () { put(Quiz.shuffle(x.c, rnd)); }, cmd);
+            cmd.innerHTML = '<div class="hd"><span class="grow">いっしょに かぞえよう</span></div><div class="qs">' + see(x.see) + '<div>' + (x.see.t === 'mul' ? x.see.n[0] + 'が ' + x.see.n[1] + 'こ<br>' : '') + 'こたえは <b>' + x.a + '</b></div></div><div class="row c rt"><button class="go" data-n>もういちど</button></div>'; on('[data-n]', function () { put(Quiz.shuffle(x.c, rnd)); }, cmd);
           }, cmd);
         }
         function make() { x = Quiz.make(lv, rnd); put(x.c); }
@@ -470,7 +470,7 @@
   function study() {
     var q = s.quiz, k = Object.keys(q.days).filter(function (d) { return q.days[d].n; }).sort().slice(-7), pc = function (a, b) { return b ? Math.round(a / b * 100) + '%' : '−'; };
     if (!q.all) return '<p>算数の問題の記録は、まだありません。</p>';
-    return '<b>算数の問題（' + esc(s.hero.name) + 'さん）</b><p>いまの段：' + q.lv + '／' + Quiz.MAX + '　これまで ' + q.all + '問、1回目で正解 ' + pc(q.ok, q.all) + '、2秒未満で外した ' + pc(q.fast, q.all) + '</p><table class="ad"><tr><th>日</th><th>問題</th><th>1回目で正解</th><th>1分あたり</th><th>問題の時間の割合</th><th>別の日にまた出て正解</th></tr>' + k.map(function (d) { var o = q.days[d], play = Math.max(o.play, o.sec); return '<tr><td>' + d.slice(5).replace('-', '/') + '</td><td>' + o.n + '</td><td>' + pc(o.ok, o.n) + '</td><td>' + (o.n / Math.max(play, 1) * 60).toFixed(1) + '問</td><td>' + pc(o.sec, play) + '</td><td>' + (o.re ? pc(o.reOk, o.re) + '（' + o.re + '問）' : '−') + '</td></tr>'; }).join('') + '</table>';
+    return '<b>算数の問題（' + esc(s.hero.name) + 'さん）</b><p>いまの段：' + q.lv + '／' + Quiz.MAX + '　これまで ' + q.all + '問、1回目で正解 ' + pc(q.ok, q.all) + '、2秒未満で外した ' + pc(q.fast, q.all) + '</p><div class="adw"><table class="ad"><tr><th>日</th><th>問題</th><th>1回目<br>で正解</th><th>1分<br>あたり</th><th>問題の<br>時間</th><th>別の日に<br>また正解</th></tr>' + k.map(function (d) { var o = q.days[d], play = Math.max(o.play, o.sec); return '<tr><td>' + d.slice(5).replace('-', '/') + '</td><td>' + o.n + '</td><td>' + pc(o.ok, o.n) + '</td><td>' + (o.n / Math.max(play, 1) * 60).toFixed(1) + '問</td><td>' + pc(o.sec, play) + '</td><td>' + (o.re ? pc(o.reOk, o.re) + '（' + o.re + '問）' : '−') + '</td></tr>'; }).join('') + '</table></div><p class="sub">「問題の時間」は遊んだ時間のうち問題を考えた割合、「別の日にまた正解」は前に出た問題が別の日にまた出たとき、1回目で合った割合です。</p>';
   }
   function adult() {
     var n = {}, L = s.log, f = function (v) { return Math.floor(v / 60) + '分' + ('0' + Math.round(v % 60)).slice(-2) + '秒'; }, inAt = {};
