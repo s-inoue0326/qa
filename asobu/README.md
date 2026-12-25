@@ -4,6 +4,11 @@
 - `js/engine.js` 戦いの計算／`js/core.js` 進み方（この2つは画面に触らない。スイッチへ移すときに書き直す部分）。
 - 歩くマップ：`data/field.json`（マップの形＝文字の表、出来事 `ev`、おうちの場所 `plots`）／`js/field.js`（通れる・道さがし・つぎの目的地。画面に触らない）／`js/tiles.js`（マップの絵を描く）／`js/walk.js`（描いて動かす。指・十字ボタン・矢印キー）。この4つは子供用の文や話を知らないので、別のアプリでも使える。
 - 出来事を足す：`field.json` の `ev` に1行（`kind`・`at`、よけた後の場所 `after`、ふさぐマス `block`、進む順番 `node`・`i`）。新しい種類は `js/ui.js` の `LOOK`（見た目）と `EV`（中身）に1つずつ足す。べんきょうの問題を足すときもここ。
+- 導入の話：文と絵の順番は `town.json` の `story.intro`、絵の作りは `js/story.js`（`pic` の種類ごとに1つ）。はじめの1回と「せってい→おはなしを みる」で出る。
+- 音楽：`js/music.js`。自作の曲を文字（和音と音の長さ）で書き、その場で鳴らす（音のファイルは無い）。`Bgm.play('town')` で切り替え、`Bgm.play(null)` で止める。問題を考える間は止める。
+- 町の人：文は `town.json` の `people`（進んだマスの数で変わる）、立つ場所は `field.json` の `person`、絵は `art.json` の `people`。絵が null の人は町に出ない。
+- 戦いの始めの問題：`js/quiz.js`（いまは仮の足し算3段）。`SETS` を替えれば中身が替わる。もらえるキラは `rules.json` の `quiz`。
+- お金と道具：`rules.json` の `mode`（難しさ3つの倍率。`lose`＝負けたときに減るコインの割合）・`area`・`tiers.coin`・`items.coin`・`heal`。ブロックは家だけに使う。
 - 急に出会う敵：`field.json` の `foes`（hidden＝見えない、visible＝全部見える）、`show`（見えたままの強い相手）、`safe`（出ない四角）、`zones`（出る相手。消すと、くじで出会う戦いは起きない）。割合は `rules.json` の `meet`、難しさは `mode`、よける合図の長さと幅は `timing`。勉強用の町では `zones` を消し、battle を置かなければ敵は出ない。
 - 体力：へった分だけを `hurt` に持つ。石（warp）と やすむ所（rest）で0に戻る。負けると `rest`（最後に通った石）へ。
 - 仲間が倒れた絵 `asobu/img/ko_*.webp` は仮（もとの絵の目を描きかえたもの。`test/ko.py`）。正式な絵ができたら `art.json` の `ko` を替える。

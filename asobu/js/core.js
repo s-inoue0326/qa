@@ -12,11 +12,14 @@
     C.newSave = function (seed) {
       return { v: 1, seed: seed >>> 0, hero: { name: 'アオ', lv: 1, exp: 0, w: 'w1', a: 'a1', kind: 'boy', wear: 'y2k', hair: 'twin5' }, friend: '', friends: [], names: {},
         beaten: {}, bag: { hi: 0, ku: 0, tu: 0, ka: 0, mi: 0 }, clear: 0, run: {}, dig: {}, open: {}, warp: {}, pos: null, rest: null, hurt: {}, tries: {}, homes: {}, seen: {}, ended: false,
-        opt: { hard: false, slow: true, still: false, sound: true, auto: false }, log: [], playSec: 0 };
+        coin: 0, pot: R.heal.start, quiz: { lv: 1, run: 0, ok: 0, all: 0 },
+        opt: { mode: 'normal', slow: true, still: false, sound: true, bgm: true, auto: false }, log: [], playSec: 0 };
     };
     C.nameOf = function (s, id) { return s.names[id] || mon(id).name; };
     C.bagTotal = function (s) { return TYPES.reduce(function (n, t) { return n + s.bag[t]; }, 0); };
     C.need = function (s) { return G.need(R, s.hero.lv); };
+
+    C.mode = function (s) { return R.mode[s.opt.mode]; };
 
     // ---- たたかう ----
     C.foeLv = function (n) { return 1 + A.index * 4 + Math.floor(n / 2); };
@@ -30,7 +33,7 @@
     };
     C.startBattle = function (s, n, id, wild) {                      // wild＝歩いていて急に出会った相手
       var m = mon(id), f = mon(s.friend), e = G.stats(R, 'enemy', C.foeLv(n), { tier: m.tier, role: m.role }), h = C.unit(C.heroStats(s)), p = C.unit(C.friendStats(s, s.friend), f.type);
-      var md = R.mode[s.opt.hard ? 'hard' : 'normal']; e.hp = Math.round(e.hp * md.hp); e.atk = Math.round(e.atk * md.atk);
+      var md = C.mode(s), ar = R.area[A.index]; e.hp = Math.round(e.hp * md.hp * ar); e.atk = Math.round(e.atk * md.atk * ar);
       h.hp = C.hpOf(s, 'hero'); p.hp = C.hpOf(s, s.friend); return G.newBattle(R, h, p, C.unit(e, m.type), wild ? 0 : s.tries[n] || 0);
     };
     // ---- 体力（戦いが終わっても残る）。s.hurt＝へった分だけを持つので、レベルが上がると その分だけ元気になる ----
@@ -38,7 +41,7 @@
     C.hpOf = function (s, k) { return Math.max(1, C.maxHp(s, k) - (s.hurt[k] || 0)); };
     C.keepHp = function (s, B) { [['hero', B.hero], [s.friend, B.friend]].forEach(function (x) { var u = x[1]; s.hurt[x[0]] = u.s.hp - (u.hp > 0 ? u.hp : Math.round(u.s.hp * R.koHp)); }); };   // たおれた子は、戦いのあと少しだけ起き上がる
     C.dodgeTime = function (s, B) {                                  // よける合図 [短い長さ, 長い長さ, 合う幅]。はやさ（元気な子の平均）が相手より上なら、幅が広がる
-      var t = R.timing, q = t[s.opt.hard ? 'hard' : s.opt.slow ? 'slow' : 'normal'], l = [B.hero, B.friend].filter(function (u) { return u.hp > 0; }), v = l.reduce(function (n, u) { return n + u.s.spd; }, 0) / l.length;
+      var t = R.timing, q = t[s.opt.mode === 'hard' ? 'hard' : s.opt.slow ? 'slow' : 'normal'], l = [B.hero, B.friend].filter(function (u) { return u.hp > 0; }), v = l.reduce(function (n, u) { return n + u.s.spd; }, 0) / l.length;
       return [q[0], q[1], Math.round(q[2] * Math.min(t.max, Math.max(t.min, 1 + (v - B.enemy.s.spd) * t.perSpd)))];
     };
     C.tired = function (s) { return ['hero', s.friend].some(function (k) { return C.hpOf(s, k) < C.maxHp(s, k) * R.tired; }); };
@@ -67,11 +70,19 @@
     C.step = function (B, act, seed) { return G.step(R, B, act, G.rng(seed)); };
 
     C.win = function (s, n, id, wild) {                                   // 1体に勝った。もらえる物を返す
-      var m = mon(id), T = R.tiers[m.tier], lv0 = s.hero.lv, exp = Math.round(T.exp * (1 + C.foeLv(n) * R.level.expPerFoeLv));
-      G.gainExp(R, s.hero, exp); s.bag[m.type] += T.mat; var first = !s.beaten[id]; s.beaten[id] = (s.beaten[id] || 0) + 1; if (!wild) delete s.tries[n];
-      return { exp: exp, type: m.type, mat: T.mat, lv0: lv0, lv: s.hero.lv, first: first };
+      var m = mon(id), T = R.tiers[m.tier], lv0 = s.hero.lv, md = C.mode(s), exp = Math.round(T.exp * (1 + C.foeLv(n) * R.level.expPerFoeLv) * md.exp), coin = Math.round(T.coin * (1 + (C.foeLv(n) - 1) * R.coinPerFoeLv) * md.coin), pot = s.pot < R.heal.max && G.rng(nextSeed(s))() < R.heal.drop * md.drop;
+      G.gainExp(R, s.hero, exp); s.bag[m.type] += T.mat; s.coin += coin; if (pot) s.pot++; var first = !s.beaten[id]; s.beaten[id] = (s.beaten[id] || 0) + 1; if (!wild) delete s.tries[n];
+      return { exp: exp, coin: coin, pot: pot, type: m.type, mat: T.mat, lv0: lv0, lv: s.hero.lv, first: first };
     };
-    C.lose = function (s, n) { s.tries[n] = (s.tries[n] || 0) + 1; };
+    C.lose = function (s, n, wild) { var c = Math.floor(s.coin * C.mode(s).lose); s.coin -= c; if (!wild) s.tries[n] = (s.tries[n] || 0) + 1; return c; };   // へるのは コインだけ。へった数を返す
+    // ---- 戦いの始めの もんだい。right＝1回目で合ったか。むずかしさ（s.quiz.lv）は、3回つづけて合うと上がり、まちがえると下がる ----
+    C.quizDone = function (s, B, n, right, wild, max) {
+      var q = s.quiz; q.all++; if (right) { q.ok++; if (++q.run >= 3) { q.run = 0; q.lv = Math.min(max, q.lv + 1); } } else { q.run = 0; q.lv = Math.max(1, q.lv - 1); }
+      B.kira = Math.min(R.kira.max, (right ? R.quiz.right : R.quiz.wrong) + (wild ? 0 : s.tries[n] || 0));
+    };
+    // ---- くすり（歩いているときに使う。ふたりとも げんきに なる） ----
+    C.canPot = function (s) { return s.pot > 0 && ['hero', s.friend].some(function (k) { return C.hpOf(s, k) < C.maxHp(s, k); }); };
+    C.usePot = function (s) { if (!C.canPot(s)) return false; s.pot--; ['hero', s.friend].forEach(function (k) { s.hurt[k] = Math.max(0, C.maxHp(s, k) - C.hpOf(s, k) - Math.round(C.maxHp(s, k) * R.heal.rate)); }); return true; };
     // とちゅうの所（s.run＝連戦、s.dig＝ほった壁）はマスごとに持つ。クリアしたマスの分だけ消す
     C.clearNode = function (s, n) { delete s.run[n]; delete s.dig[n]; if (n === s.clear) { s.clear++; return true; } return false; };
 
@@ -82,13 +93,11 @@
     };
     C.digMax = R.digMat;
 
-    // ---- つくる（ブロックはいちばん多い色から1個ずつ使う） ----
+    // ---- かう（そうびと くすりは まちの おみせで コインで。ブロックは おうちだけに使う） ----
     C.nextItem = function (s, k) { var now = +s.hero[k].slice(1); return G.find(R.items, k + (now + 1)); };
-    C.canCraft = function (s, it) { return !!it && s.hero.lv >= it.lv && C.bagTotal(s) >= it.mat; };
-    C.costOf = function (s, it) {
-      var b = Object.assign({}, s.bag), use = {}; for (var i = 0; i < it.mat; i++) { var t = TYPES.slice().sort(function (x, y) { return b[y] - b[x]; })[0]; if (!b[t]) break; b[t]--; use[t] = (use[t] || 0) + 1; } return use;
-    };
-    C.craft = function (s, it) { if (!C.canCraft(s, it)) return false; var u = C.costOf(s, it); Object.keys(u).forEach(function (t) { s.bag[t] -= u[t]; }); s.hero[it.k] = it.id; return true; };
+    C.canBuy = function (s, it) { return !!it && s.hero.lv >= it.lv && s.coin >= it.coin; };
+    C.buy = function (s, it) { if (!C.canBuy(s, it)) return false; s.coin -= it.coin; s.hero[it.k] = it.id; return true; };
+    C.buyPot = function (s) { if (s.pot >= R.heal.max || s.coin < R.heal.price) return false; s.coin -= R.heal.price; s.pot++; return true; };
 
     // ---- たてる ----
     C.homeNeed = function (id) { return R.tiers[mon(id).tier].home; };

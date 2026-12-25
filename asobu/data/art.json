@@ -133,9 +133,13 @@
    0.58
   ]
  },
+  "people": { "_": "町の人の絵［ふつう idle・うれしい joy］。絵が無い人（null）は町に出ない。320×320、足もとは縦299、左右のまん中",
+    "osa": null, "sensei": null, "yado": null, "mise": null, "daiku": null, "kodomo": null, "tsuri": null, "tabi": null },
  "item": {
   "w": "../game/hero/v2/item_{id}.webp",
-  "a": "../game/items/{id}.webp"
+  "a": "../game/items/{id}_v3.webp",
+  "pot": "../game/items/h1_v3.webp",
+  "coin": "../game/items/coin.webp"
  },
  "battleBg": null,
  "_battleBg": "背景の絵ができたら場所を書く。空（null）なら js/pixel.js がドットの広場を描く",

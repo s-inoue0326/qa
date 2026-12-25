@@ -3,7 +3,8 @@ var fs = require('fs'), P = __dirname + '/../', J = function (f) { return JSON.p
 var R = J('data/rules.json'), A = J('data/town.json'), art = J('data/art.json'), G = require('../js/engine.js'), C = require('../js/core.js').make(R, G, A), bad = 0;
 function ng(m) { bad++; console.log('NG', m); }
 var KAN = /[\u4e00-\u9fff]/;
-Object.keys(A.story).forEach(function (k) { A.story[k].forEach(function (p) { if (p.length > R.text.maxLines) ng('行数 ' + k + p); p.forEach(function (l) { if (l.length > R.text.maxChars || KAN.test(l)) ng('文 ' + k + ' ' + l); }); }); });
+var STY = fs.readFileSync(P + 'js/story.js', 'utf8'); A.story.intro.forEach(function (x) { if (STY.indexOf('\n    ' + x.pic + ':') < 0) ng('おはなしの絵 ' + x.pic); });
+Object.keys(A.story).forEach(function (k) { A.story[k].map(function (p) { return p.say || p; }).forEach(function (p) { if (p.length > R.text.maxLines) ng('行数 ' + k + p); p.forEach(function (l) { if (l.length > R.text.maxChars || KAN.test(l)) ng('文 ' + k + ' ' + l); }); }); });
 // 画面のコードに漢字が残っていないか（説明の行 // と、おとな向けの ADULT の部分は除く）
 ['js/ui.js'].forEach(function (f) { fs.readFileSync(P + f, 'utf8').replace(/\/\*ADULT\*\/[\s\S]*?\/\*END\*\//g, '').split('\n').forEach(function (l, i) { l = l.replace(/(^|\s)\/\/.*$/, ''); if (KAN.test(l)) ng(f + ':' + (i + 1) + ' ' + l.trim().slice(0, 80)); }); });
 if (/localStorage|sessionStorage|qa_/.test(fs.readFileSync(P + 'js/ui.js', 'utf8'))) ng('localStorage');
@@ -22,6 +23,7 @@ files.forEach(function (f) { if (!fs.existsSync(P + f)) ng('絵がない ' + f);
   var F = J('data/field.json'), M = require('../js/field.js').make(F), n = 0, near = function (e, st) { return M.blocksOf(e, st).some(function (p) { return ok(p, st); }); };
   F.rows.forEach(function (r, i) { if (r.length !== M.w) ng('マップの幅 ' + i); });
   var talks = []; F.ev.forEach(function (e) { (e.talk || []).forEach(function (p) { talks.push(p); }); if (e.name) talks.push([e.name]); if (fs.readFileSync(P + 'js/ui.js', 'utf8').indexOf('\n    ' + e.kind + ':') < 0) ng('出来事の種類 ' + e.kind); });
+  F.ev.forEach(function (e) { if (e.who && (!A.people[e.who] || A.people[e.who].says[0][0] !== 0 || !(e.who in art.people))) ng('町の人 ' + e.who); }); Object.keys(A.people).forEach(function (k) { if (k !== '_') { talks.push([A.people[k].name]); A.people[k].says.forEach(function (x) { talks = talks.concat(x[1]); }); } });
   talks.forEach(function (p) { if (p.length > R.text.maxLines) ng('行数 ' + p); p.forEach(function (l) { if (l.length > R.text.maxChars || KAN.test(l)) ng('文 ' + l); }); });
   A.nodes.forEach(function (nd, i) { var c = F.ev.filter(function (e) { return e.node === i; }).length; if (c !== (nd.foes ? nd.foes.length : 1)) ng('マス' + (i + 1) + 'の出来事の数'); });
   var plot = []; F.plots.forEach(function (p) { [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(function (d) { plot.push([p[0] + d[0], p[1] + d[1]]); if (!M.free(p[0] + d[0], p[1] + d[1], {})) ng('おうちの場所 ' + p); }); }); if (F.plots.length < C.pool().length) ng('おうちの場所が足りない');
@@ -36,17 +38,16 @@ files.forEach(function (f) { if (!fs.existsSync(P + f)) ng('絵がない ' + f);
 
 function pick(a, r) { return a[Math.floor(r() * a.length)]; }
 function play(style, seed, starter, hard) {
-  var s = C.newSave(seed), r = G.rng(seed + 7), o = { fight: 0, turn: 0, bossTurn: 0, lose: 0, bossTry: 0, home4: 0 }; s.friend = starter; s.friends = [starter]; s.opt.hard = !!hard; o.wild = 0;
+  var s = C.newSave(seed), r = G.rng(seed + 7), o = { fight: 0, turn: 0, bossTurn: 0, lose: 0, bossTry: 0, home4: 0 }; s.friend = starter; s.friends = [starter]; s.opt.mode = hard; function shopAll() { ['w', 'a'].forEach(function (k) { var it = C.nextItem(s, k); if (it) C.buy(s, it); }); while (s.pot < 3 && s.coin >= R.heal.price * 3) C.buyPot(s); } o.wild = 0;
   A.nodes.forEach(function (nd, n) {
     if (nd.kind === 'dig') { var w = C.wall(s), want = style === 'random' ? w.slice(0, 6) : w.slice().sort(function (a, b) { return (b === 'ku') - (a === 'ku'); }).slice(0, 6); want.forEach(function (t) { s.bag[t]++; }); }
     else if (nd.kind === 'build') {
       C.homeList(s).forEach(function (m) { if (C.canBuild(s, m.id) && (style !== 'random' || r() < 0.5)) { if (!C.build(s, m.id, C.sample(C.homeNeed(m.id)))) ng('build'); o.home4++; } });
-      ['w', 'a'].forEach(function (k) { var it = C.nextItem(s, k); if (C.canCraft(s, it)) C.craft(s, it); });
     } else C.foesOf(s, n).forEach(function (id, i) {
       if (!i) C.heal(s);                                             // マスの手前に、休める石がある
       var list = [[id, false]], m = r() < 0.2 && C.meet(s, ',', 99, { nodes: [n - 2, n].filter(function (x) { return x >= 0 && A.nodes[x].kind === 'battle'; }).concat(n === 7 ? 6 : []) }); if (m) { list.unshift([m.id, true, m.n]); o.wild++; }
       list.forEach(function (L) { for (var t = 0; t < 40; t++) {
-        id = L[0]; var wild = L[1], nn = wild ? L[2] : n, B = C.startBattle(s, nn, id, wild);
+        id = L[0]; var wild = L[1], nn = wild ? L[2] : n, B; if (C.hpOf(s, 'hero') < C.maxHp(s, 'hero') * 0.45) C.usePot(s); B = C.startBattle(s, nn, id, wild); C.quizDone(s, B, nn, r() < (style === 'random' ? 0.33 : 0.7), wild, 3);
         while (!B.over && B.turn < 60) {
           var hm = C.movesOf(s, 'hero').filter(function (m) { return (m.cost || 0) <= B.kira; }), a = {};
           a.hero = style === 'random' ? pick(hm.map(function (m) { return m.id; }).concat([]), r) : hm.sort(function (x, y) { return y.pow - x.pow; })[0].id;
@@ -56,17 +57,18 @@ function play(style, seed, starter, hard) {
           var f = function (x) { return JSON.stringify(x.log[n0].filter(function (e) { return e[0] !== 'enemy'; })); }; if (f(pre) !== f(B)) ng('先読みと本番がちがう');
         }
         C.keepHp(s, B); if (C.hpOf(s, 'hero') < 1 || C.hpOf(s, 'hero') > C.maxHp(s, 'hero')) ng('体力'); o.fight++; if (nd.kind === 'boss') { o.bossTurn += B.turn + 1; o.bossTry++; } else o.turn += B.turn + 1;
-        if (B.over === 'win') { C.win(s, nn, id, wild); break; } o.lose++; C.heal(s); if (wild) break; C.lose(s, n);
+        if (B.over === 'win') { C.win(s, nn, id, wild); shopAll(); if (!(s.coin >= 0 && s.pot >= 0 && s.pot <= R.heal.max)) ng('コイン'); break; } o.lose++; C.heal(s); C.lose(s, n, wild); if (wild) break;
       }
       if (!wild && B.over !== 'win') ng('つまった ' + id); });
     });
     C.clearNode(s, n);
   });
-  if (s.clear !== 8) ng('clear'); TYPES(s); o.lv = s.hero.lv; return o;
+  if (s.clear !== 8) ng('clear'); TYPES(s); o.lv = s.hero.lv; o.w = +s.hero.w[1]; o.coin = s.coin; return o;
 }
 function TYPES(s) { C.TYPES.forEach(function (t) { if (!(s.bag[t] >= 0)) ng('ブロックがマイナス'); }); }
-[false, true].forEach(function (hard) { ['random', 'normal'].forEach(function (st) { ['p1', 'p2'].forEach(function (p) {
+var Z = require('../js/quiz.js'), zr = G.rng(5); for (var zi = 0; zi < 3000; zi++) { var zq = Z.make(1 + zi % Z.MAX, zr); if (zq.c.length !== 3 || zq.c.filter(function (c) { return c === zq.a; }).length !== 1 || zq.see[0] + zq.see[1] !== +zq.a || KAN.test(zq.q)) ng('もんだい ' + JSON.stringify(zq)); }
+Object.keys(R.mode).forEach(function (hard) { ['random', 'normal'].forEach(function (st) { ['p1', 'p2'].forEach(function (p) {
   var N = 300, z = {}; for (var i = 0; i < N; i++) { var o = play(st, 100 + i, p, hard); Object.keys(o).forEach(function (k) { z[k] = (z[k] || 0) + o[k] / N; }); }
-  console.log(hard ? 'むずかしい' : 'ふつう', st, p, Object.keys(z).map(function (k) { return k + '=' + z[k].toFixed(2); }).join(' '));
+  console.log(R.mode[hard].name, st, p, Object.keys(z).map(function (k) { return k + '=' + z[k].toFixed(2); }).join(' '));
 }); }); });
 console.log(bad ? 'NG ' + bad + '件' : 'OK'); process.exit(bad ? 1 : 0);
