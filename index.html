@@ -385,7 +385,7 @@ details.subj summary .top{display:flex;justify-content:space-between;font-weight
 .hw-map:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.2) 0%,rgba(0,0,0,0) 35%,rgba(0,0,0,.6))}
 .hw-where{position:absolute;left:12px;top:10px;z-index:2;color:#fff;font-weight:800;font-size:14px;background:rgba(0,0,0,.62);border-radius:10px;padding:4px 10px}
 .hw-party{position:absolute;left:0;right:0;bottom:6px;z-index:2;display:flex;align-items:flex-end;justify-content:space-between;padding:0 16px}
-.hw-party img{height:76px;filter:drop-shadow(0 3px 3px rgba(0,0,0,.4))}.hw-party img.hwh{height:92px}.hw-party img.pet{height:54px;margin-left:-14px}
+.hw-party img{height:76px;filter:drop-shadow(0 3px 3px rgba(0,0,0,.4))}.hw-party img.hwh{height:108px;margin:-12px 12px -4px -25px}.hw-party img.pet{height:54px;margin-left:-14px}
 .hw-foe{text-align:center;color:#fff;font-size:12px;text-shadow:0 1px 2px #000}.hw-foe img{height:84px}
 .hw-body{padding:12px 16px 14px}
 .hw-story{background:#fbf6ea;border:1px solid #eadfa8;border-radius:12px;padding:10px 12px;font-size:15px;line-height:1.6;color:#1d2433}
@@ -415,7 +415,7 @@ details.fold>summary::-webkit-details-marker{display:none}
 details.fold>summary:before{content:"▸";color:var(--sub);margin-right:8px}details.fold[open]>summary:before{content:"▾"}
 details.fold[open]{padding-bottom:12px}
 details.fold>.card,details.fold>details.card{margin-left:0;margin-right:0}
-@media(max-width:400px){.hero .ring{width:72px;height:72px}.hw-btns{flex-wrap:wrap}.hw-btns button{font-size:13px}.hgo .s2{font-size:16px}.hw-foe div{font-size:11px;white-space:nowrap}.hw-party img{height:72px}.hw-party .hw-foe img,.hw-foe img{height:64px}.hw-party img.hwh{height:84px}.hw-party img.pet{height:48px}.hcue .ic{display:none}.hwk .hwt{display:none}}
+@media(max-width:400px){.hero .ring{width:72px;height:72px}.hw-btns{flex-wrap:wrap}.hw-btns button{font-size:13px}.hgo .s2{font-size:16px}.hw-foe div{font-size:11px;white-space:nowrap}.hw-party img{height:72px}.hw-party .hw-foe img,.hw-foe img{height:64px}.hw-party img.hwh{height:99px;margin:-11px 11px -4px -23px}.hw-party img.pet{height:48px}.hcue .ic{display:none}.hwk .hwt{display:none}}
 .sesbig{display:block;width:100%;text-align:left;border:0;border-radius:16px;background:#2556d6;color:#fff;padding:14px 16px;margin:4px 0 8px;cursor:pointer}
 .sesbig .k{font-size:12px;color:#cdd8ff;display:flex;justify-content:space-between}
 .sesbig .t{font-size:19px;font-weight:900;margin:2px 0 8px}
@@ -629,7 +629,7 @@ body.ls-on{padding-bottom:45vh}
 .gmwin .stage img{position:absolute;bottom:0;object-fit:contain}
 .gmwin .wb{width:126px;height:126px;left:50%;margin-left:-63px;bottom:104px !important;filter:drop-shadow(0 0 10px rgba(255,209,102,.7));animation:gmwwave 1.1s ease-in-out infinite;transform-origin:50% 90%}
 @media (max-width:330px){.gmwin .wb{width:100px;height:100px;margin-left:-50px;bottom:110px !important}}
-.gmwin .wh{width:118px;height:118px;left:20%;animation:gmwinL .7s ease-out both,gmwjump .55s .9s ease-in-out 4}
+.gmwin .wh{width:130px;height:139px;left:20%;bottom:-5px !important;margin-left:-30px;animation:gmwinL .7s ease-out both,gmwjump .55s .9s ease-in-out 4}
 .gmwin .wp{width:118px;height:118px;right:20%;animation:gmwinR .7s ease-out both,gmwjump .55s 1s ease-in-out 4}
 .gmwin .wp.flip{animation-name:gmwinRf,gmwjump;transform:scaleX(-1)}
 .gmwin .wx{position:fixed;top:max(8px,env(safe-area-inset-top));right:8px;z-index:2;min-width:40px;min-height:40px;border-radius:20px;border:1px solid rgba(255,255,255,.5);background:rgba(0,0,0,.35);color:#fff;font-size:15px}
@@ -726,12 +726,12 @@ body.ls-on{padding-bottom:45vh}
 .gmsheet .gmtown{display:flex;gap:10px;align-items:center} .gmsheet .gmtown img{width:110px;height:110px} .gmsheet .gmtown button{width:auto;margin-top:6px}
 @media (max-width:440px){.gmbar .gmb{padding:2px 5px;font-size:13px}}
 .gmbar .gmduo .gmpw{display:flex;align-items:flex-end;justify-content:center;gap:2px} .gmbar .gmduo .gmpet{width:96px;height:96px;margin:0}
-.gmbar .gmhero{width:122px;height:128px;margin:0 -18px -4px 0;object-fit:contain;transition:transform .2s;position:relative;z-index:2} .gmbar .gmhero.lunge{transform:translateX(12px) scale(1.04)} .gmbar .gmhero.hit{animation:gmhit .35s} .gmbar .gmhero.faint{transform:rotate(-80deg) translateY(10px);opacity:.6}
-.gmbar .gmhero.revive{animation:gmjoy .6s} @media (max-width:440px){.gmbar .gmduo .gmpw{justify-content:flex-start} .gmbar .gmduo .gmxv{display:none} .gmbar .gmhero{width:108px;height:113px;margin:0 -22px -4px -10px} .gmbar .gmpw .gm3pet:not(.gm3mon){margin:0 -14px 0 -8px}} .gmbar:not(.still) .gmhero:not(.lunge):not(.hit):not(.faint):not(.revive){animation:gmbob 3s ease-in-out infinite} .gmbar .gmpet.rest{filter:grayscale(.85) brightness(.85);opacity:.6;transform:rotate(-8deg) translateY(6px)} .gmbar .gmhero.nx,.gmbar .gmpet.nx{filter:drop-shadow(0 0 5px #ffe066)}
+.gmbar .gmhero{width:141px;height:150px;margin:-17px -2px -10px -35px;object-fit:contain;transition:transform .2s;position:relative;z-index:2} .gmbar .gmhero.lunge{transform:translateX(12px) scale(1.04)} .gmbar .gmhero.hit{animation:gmhit .35s} .gmbar .gmhero.faint{animation:gmhkod .3s ease-in} @keyframes gmhkod{from{transform:translateY(-16px) rotate(18deg)}}
+.gmbar .gmhero.revive{animation:gmjoy .6s} @media (max-width:440px){.gmbar .gmduo .gmpw{justify-content:flex-start} .gmbar .gmduo .gmxv{display:none} .gmbar .gmhero{width:125px;height:133px;margin:-15px -7px -9px -41px} .gmbar .gmhero.faint{transform:translateX(12px)} .gmbar .gmpw .gm3pet:not(.gm3mon){margin:0 -14px 0 -8px}} .gmbar:not(.still) .gmhero:not(.lunge):not(.hit):not(.faint):not(.revive){animation:gmbob 3s ease-in-out infinite} .gmbar .gmpet.rest{filter:grayscale(.85) brightness(.85);opacity:.6;transform:rotate(-8deg) translateY(6px)} .gmbar .gmhero.nx,.gmbar .gmpet.nx{filter:drop-shadow(0 0 5px #ffe066)}
 .gmbar .gmtwo{display:grid;grid-template-columns:1fr 1fr;gap:4px} .gmbar .gmtwo .gmnm{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .gmbar .gmtwo .gmsm{font-size:10px}
 /* v4.20 公開前の見た目点検（長い名前・⏸の大きさ・390のバー・ひらり！の字） */ .gmbar .gmtwo{grid-template-columns:minmax(0,1fr) minmax(0,1fr)} .gmbar .gmb{min-width:36px;min-height:36px} @media (max-width:440px){.gmbar .gmtop{flex-wrap:wrap;gap:4px}.gmbar .gmar,.gmbar.sc .gmar{flex:0 0 100%;box-sizing:border-box}.gmbar .gmb{flex:1 1 0;min-width:0;padding:2px 0}} .gmquick .qn{align-items:stretch} .gmquick .qn button{margin:0;min-height:40px;white-space:nowrap} .gmbar .gmidf.d{-webkit-text-stroke:0;text-shadow:0 0 2px #000,1px 0 0 #000,-1px 0 0 #000,0 1px 0 #000,0 -1px 0 #000}
 .gmbar .gmpet.ev2{filter:drop-shadow(0 0 6px #7fd4ff) saturate(1.2);transform:scale(1.06)} .gmbar .gmpet.ev3{filter:drop-shadow(0 0 8px #ffd700) drop-shadow(0 0 14px #ff8c00) saturate(1.35);transform:scale(1.12)}
-.gmsheet .gmrpg{display:flex;gap:8px;align-items:center;margin:6px 0;padding:6px;border-radius:10px;background:#f4f6fb;font-size:13px} .gmsheet .gmrpg img{width:72px;height:72px;object-fit:contain;image-rendering:pixelated} .gmsheet .gmrpg img.gmhp3{width:104px;height:108px;image-rendering:auto;margin:0 -4px} @media (max-width:440px){.gmsheet .gmrpg img.gmhp3{width:80px;height:84px}} .gmsheet .gmrpg button{width:auto;margin:0 0 0 4px;padding:1px 6px}
+.gmsheet .gmrpg{display:flex;gap:8px;align-items:center;margin:6px 0;padding:6px;border-radius:10px;background:#f4f6fb;font-size:13px} .gmsheet .gmrpg img{width:72px;height:72px;object-fit:contain;image-rendering:pixelated} .gmsheet .gmrpg img.gmhp3{width:120px;height:128px;image-rendering:auto;margin:-14px 10px -5px -34px} @media (max-width:440px){.gmsheet .gmrpg img.gmhp3{width:92px;height:99px;margin:-11px 6px -4px -27px}} .gmsheet .gmrpg button{width:auto;margin:0 0 0 4px;padding:1px 6px}
 .gmsheet .gmcol[data-cur]{cursor:pointer;border-radius:8px} .gmsheet .gmcol.on{background:#fff3c4;outline:2px solid #f0b400}
 .gmit{vertical-align:middle;object-fit:contain;margin-right:3px;image-rendering:auto} .gmrpg img.gmit{image-rendering:auto} .gmadvm .gmchest{float:right;margin-left:6px} .gmadvm .gmchest .gmit{filter:drop-shadow(0 0 6px #ffe066)}
 .gmsheet .gmcoin{font-size:22px;font-weight:800;text-align:center;margin:6px 0;color:#a06a00}
@@ -5212,7 +5212,7 @@ body.ls-on{padding-bottom:45vh}
     if (rep && !(judge==='○' && rev)){ if (p>0){ p=Math.max(3, Math.round(p*0.3)); why+='・今日2回目以降は3割'; } pt=Math.round(pt*0.3*10)/10; }
     return {p:p, pt:pt, why:why, k:k, gap:gap}; }
   // ---------- v3.34 RPG：主人公＋仲間1体の2人で戦う。交互に攻撃・交互に反撃を受ける。お金→自動で宝箱、ブロック→新しい仲間 ----------
-  //   アイテム名・主人公はオリジナル。主人公の絵は game/hero/v3_<段>_<武器>_<動き>.webp（gmHeroSrc）
+  //   アイテム名・主人公はオリジナル。主人公の絵は game/hero/v4_<段>_<武器>_<動き>.webp（gmHeroSrc）
   var GM_IT=[
     {id:'w1',k:'w',n:'はがねのつるぎ',v:2,r:1},{id:'w2',k:'w',n:'ほのおの剣',v:5,r:1},{id:'w3',k:'w',n:'いかずちのハンマー',v:8,r:2},{id:'w4',k:'w',n:'こおりのヤリ',v:11,r:3},{id:'w5',k:'w',n:'りゅうの大剣',v:15,r:4},{id:'w6',k:'w',n:'ひかりの聖剣',v:20,r:6},
     {id:'a1',k:'a',n:'たびびとのふく',v:2,r:1},{id:'a2',k:'a',n:'かぜのマント',v:4,r:1},{id:'a3',k:'a',n:'はがねのかぶと',v:6,r:2},{id:'a4',k:'a',n:'まもりの盾',v:9,r:3},{id:'a5',k:'a',n:'ほのおのよろい',v:12,r:4},{id:'a6',k:'a',n:'ひかりのよろい',v:16,r:6},
@@ -5426,11 +5426,11 @@ body.ls-on{padding-bottom:45vh}
     gm3Seq().then(function(M){ return M.pet(GM3.el, url, {face:0.35}); }).then(function(st){ if (GM3.key!==url){ st.dispose(); return; } GM3.st=st; if (!GM3.el.isConnected) return; GM3.el.classList.remove('gm3ld'); var i=$('gmPetI'); if (i) i.style.display='none'; })
       .catch(function(){ GM3BAD[url]=1; GM3.key=''; if (GM3.el) GM3.el.remove(); var i=$('gmPetI'); if (i) i.style.display=''; }); }
   // 主人公は本人の見本から切り抜いた絵（12-25 本人「この絵で入れる」。3Dに作り直すと顔が変わるので、3D表示がオンでも絵を使う）
-  //   姿は3段階：Lv1〜9 はちまき、10〜19 肩当て、20〜 かぶと。絵は game/hero/v3_<段>_<武器>_<動き>.webp（くらう・眠るは武器ごとに分けない。眠る絵の2・3段目は見本どおりの剣を持つ）
-  var GM_HFORM=[1,10,20], GM_HFNM=['はちまき','肩当て','かぶと'];
+  //   姿は3段階：Lv1〜9 青い上着、10〜19 肩当て、20〜 かぶと。絵は game/hero/v4_<段>_<武器>_<動き>.webp（300×320、体の中心は x200・足もと y306。くらう・眠る・力つきる(ko)は武器ごとに分けない）
+  var GM_HFORM=[1,10,20], GM_HFNM=['青い上着','肩当て','かぶと'];
   function gmHeroForm(lv){ var n=1; GM_HFORM.forEach(function(v,i){ if ((lv||1)>=v) n=i+1; }); return n; }
   function gmHeroSrc(pose){ var h=(gmGet().hero)||{}, p=pose||'idle', w=/^w[1-6]$/.test(h.w||'')?h.w:'w1';
-    return gmBase()+'hero/v3_'+gmHeroForm(h.lv)+'_'+((p==='hit'||p==='sleep')?'':w+'_')+p+'.webp'; }
+    return gmBase()+'hero/v4_'+gmHeroForm(h.lv)+'_'+((p==='hit'||p==='sleep'||p==='ko')?'':w+'_')+p+'.webp'; }
   function gmHeroRest(){ var s=gmGet().sleepy; return gmHeroSrc(s&&s.nap?'sleep':'idle'); }   // 待つ姿（眠いときは仲間と同じく眠る）
   function gmHPose(p){ gmSwap($('gmHeroI'), gmHeroSrc(p)); }
   // 待機バトルの姿を ms だけ見せて、待つ姿へ戻す（その間に答えたら、答えた動きの方を残す）
@@ -5466,7 +5466,7 @@ body.ls-on{padding-bottom:45vh}
   function gmSwap(img, url){ if (!img || !url) return; img._want=url; if (img.getAttribute('src')===url) return; var im=gmPre(url);
     function go(){ if (img._want===url) img.src=url; }   // v3.61：iPad（Safari）は読み込み済みでも描く準備（decode）が済むまで空になることがあるので、decode のあとに差し替える
     if (im.complete && im.naturalWidth){ if (im._dec) go(); else if (im.decode) im.decode().then(function(){ im._dec=1; go(); }, go); else go(); } else { var dn=function(ev){ im.removeEventListener('load',dn); im.removeEventListener('error',dn); if (ev && ev.type==='error'){ if (!img.getAttribute('src')) go(); return; } go(); }; im.addEventListener('load',dn); im.addEventListener('error',dn); } }   // v3.62：読めない絵には替えない（今の絵を残す）
-  function gmPreAll(g, e){ try{ ['idle','attack','joy','sleep'].forEach(function(k){ gmPre(gmPetSrc(g,k)); }); ['idle','attack','guard','dodge','hit','joy','sleep'].forEach(function(k){ gmPre(gmHeroSrc(k)); }); if (e && e.mon) ['wild_idle','wild_attack','smile_joy'].forEach(function(k){ gmPre(gmMonSrc(e.mon,k)); }); }catch(x){} }
+  function gmPreAll(g, e){ try{ ['idle','attack','joy','sleep'].forEach(function(k){ gmPre(gmPetSrc(g,k)); }); ['idle','attack','guard','dodge','hit','joy','sleep','ko'].forEach(function(k){ gmPre(gmHeroSrc(k)); }); if (e && e.mon) ['wild_idle','wild_attack','smile_joy'].forEach(function(k){ gmPre(gmMonSrc(e.mon,k)); }); }catch(x){} }
   // v3.62：live の子を、新しく組んだ T の子に合わせる。同じ種類・同じ id の要素は使い回す。3D の枠（.gm3pet）は触らない。絵の src は読み込み済みになってから替える（gmSwap）
   function gmMorph(o, n){ var oc=[].filter.call(o.childNodes, function(x){ return !(x.nodeType===1 && (x.classList.contains('gm3pet')||x.classList.contains('gmsk'))); }), nc=[].slice.call(n.childNodes), i;
     for (i=0;i<nc.length;i++){ var a=oc[i], b=nc[i];
@@ -5564,7 +5564,7 @@ body.ls-on{padding-bottom:45vh}
       if (hb && x.pdmg){ hb.style.transition='none'; hb.style.width=Math.round(x.hpBefore/mx*100)+'%'; void hb.offsetWidth; hb.style.transition=''; ht.textContent='HP '+x.hpBefore+'/'+mx; }
       setTimeout(function(){ if (x.guard){ fx.textContent='🛡 免震層・零で受け流した（0ダメージ・残り'+((gmGet().sk||{}).guard||0)+'回）'; fx.className='gmfx show'; return; } pi.classList.add('hit'); if (!th) gm3Play('hit'); else hp('hit'); if (hb && x.pdmg){ hb.style.width=Math.round(x.hpAfter/mx*100)+'%'; ht.textContent='HP '+x.hpAfter+'/'+mx; fx.textContent=tn+'が −'+x.pdmg+' の反撃を受けた'; fx.className='gmfx show miss'; } }, 200);
       setTimeout(function(){ mi.classList.remove('counter'); pi.classList.remove('hit');
-        if (msg && msg.faint){ pi.classList.add('faint'); fx.textContent='力つきた…'; fx.className='gmfx show miss'; gmSnd('faint'); }
+        if (msg && msg.faint){ if (th) hp('ko'); pi.classList.add('faint'); fx.textContent='力つきた…'; fx.className='gmfx show miss'; gmSnd('faint'); }
         else if (x.rest){ pi.classList.add('rest'); fx.textContent='💤 休憩に入った'; fx.className='gmfx show miss'; gmSnd('faint'); } }, 650);
       if (msg && msg.faint){ GMA.lock=Date.now()+2900;
         setTimeout(function(){ pi.classList.remove('faint'); pi.classList.add('revive'); if (!th){ gmSwap(pi,gmPetSrc(g,'joy')); gm3Play('joy'); } else hp('joy'); gmSnd('revive');
