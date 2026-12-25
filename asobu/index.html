@@ -39,10 +39,10 @@ button:focus-visible{outline:4px solid #fff;outline-offset:2px}
 .fld{position:relative;flex:1;min-height:0;overflow:hidden;background:#4b7f3a}.fld canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .todo{position:absolute;left:10px;top:10px;background:rgba(255,248,230,.95);border:3px solid var(--line);border-radius:10px;padding:4px 12px;font-size:18px;pointer-events:none}.todo span{color:#a34a00;font-size:15px}
 #bg{position:absolute;right:10px;bottom:10px;pointer-events:none;background:rgba(35,79,104,.88);border-radius:10px;padding:6px 10px}#bg .bags{flex-direction:column;gap:5px}
-.pad{position:absolute;left:14px;bottom:16px;width:174px;height:174px}.pad button{position:absolute;width:58px;height:58px;min-height:0;padding:0;display:grid;place-items:center;background:rgba(255,248,230,.86);color:#4a3a2a;touch-action:none;box-shadow:0 3px 0 rgba(43,28,12,.5)}.pad button.on{background:#ffd84d}.pad svg{width:30px;height:30px;pointer-events:none}
+.pad{position:absolute;pointer-events:none;left:14px;bottom:16px;width:174px;height:174px}.pad button{pointer-events:auto;position:absolute;width:58px;height:58px;min-height:0;padding:0;display:grid;place-items:center;background:rgba(255,248,230,.86);color:#4a3a2a;touch-action:none;box-shadow:0 3px 0 rgba(43,28,12,.5)}.pad button.on{background:#ffd84d}.pad svg{width:30px;height:30px;pointer-events:none}
 .pad [data-d=up]{left:58px;top:0}.pad [data-d=left]{left:0;top:58px}.pad [data-d=left] svg{transform:rotate(-90deg)}.pad [data-d=right]{right:0;top:58px}.pad [data-d=right] svg{transform:rotate(90deg)}.pad [data-d=down]{left:58px;bottom:0}.pad [data-d=down] svg{transform:rotate(180deg)}
 .toast{position:absolute;left:50%;top:56px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:10px;padding:8px 18px;font-size:20px;white-space:nowrap;pointer-events:none}
-.ov .mp{width:auto;max-width:max-content;display:flex;flex-direction:column;align-items:center;gap:10px}.mp canvas{height:min(72vh,150vw);width:auto;border-radius:8px;border:3px solid var(--line)}.list .row{flex-direction:column;align-items:stretch}
+.ov .mp{width:auto;max-width:max-content;display:flex;flex-direction:column;align-items:center;gap:10px}.mapv{width:calc(min(72vh,150vw)*32/63);overflow:auto;-webkit-overflow-scrolling:touch}.mp canvas{display:block;box-sizing:border-box;width:100%;height:auto;border-radius:8px;border:3px solid var(--line)}.list .row{flex-direction:column;align-items:stretch}
 .bags{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;color:#fff;font-size:18px}
 /* 戦い */
 .arena{position:relative;flex:1.35;min-height:0;overflow:hidden;background-size:cover;background-position:50% 100%;image-rendering:pixelated}
@@ -106,7 +106,7 @@ table.ad{width:100%;border-collapse:collapse;font-size:15px;font-weight:400}tabl
 @media (max-width:480px){.plate .blk{width:14px;height:14px;vertical-align:-2px}.top button{padding:4px 9px;font-size:15px}.plate{padding:3px 5px}.say{font-size:16px}.say.big{font-size:18px}.cards{grid-template-columns:1fr 1fr}.card img{width:96px;height:96px}.card>div{font-size:16px}.kana{flex-direction:column}.kb{gap:6px}.kb button{min-height:44px;padding:2px 10px;font-size:16px}.kb .go{font-size:20px;padding:2px 24px}.top .me{font-size:15px}}
 @media (max-height:480px) and (orientation:landscape){
  .toast{top:auto;bottom:12px;font-size:17px}
- .top{padding:3px 10px}.top button{min-height:44px}.bdg::after{top:-3px}.todo{padding:1px 10px;font-size:16px}.pad{width:150px;height:150px}.pad button{width:50px;height:50px}.pad [data-d=up],.pad [data-d=down]{left:50px}.pad [data-d=left],.pad [data-d=right]{top:50px}.mp{flex-direction:row!important}
+ .top{padding:3px 10px}.top button{min-height:44px}.bdg::after{top:-3px}.todo{padding:1px 10px;font-size:16px}.pad{width:150px;height:150px}.pad button{width:50px;height:50px}.pad [data-d=up],.pad [data-d=down]{left:50px}.pad [data-d=left],.pad [data-d=right]{top:50px}.mp{flex-direction:row!important}.mp .mapv{max-height:84vh;width:min(58vw,480px)}#bg{top:8px;bottom:auto;padding:4px 10px}#bg .bags{flex-direction:row;gap:10px}
  .cmd{height:36%;min-height:136px;padding:5px 10px;gap:5px}.cmd .hd{min-height:32px;font-size:16px}.g4 button{min-height:60px;font-size:18px}.g4 .ic{width:28px;height:28px}.plate{padding:2px 6px}.say{font-size:15px;padding:2px 8px}.say.big{font-size:17px}
  .scr.title{padding:3vh 12px}.title h1{font-size:34px}.cast img{max-width:150px}.kana button{min-height:44px;box-shadow:0 2px 0 rgba(43,28,12,.45)}.kana>div{gap:2px 5px}.kb{bottom:-8px;margin:4px -14px -8px;padding:5px 10px 6px}.kb button{min-height:44px;padding:2px 12px;font-size:16px}.nm{margin:0 auto 6px;font-size:22px}.ov .panel{padding:8px 14px}.ov h2{font-size:18px;margin:0}.tim b{top:4px;font-size:22px}.tim .rg{margin-top:26px}.tim .rg i{font-size:18px;border-width:5px}.tim img{margin-top:26px}.ov{padding:8px}.ov .panel{max-height:96vh}.pick img{max-width:110px}.wall{width:min(100%,133vh - 190px)}
 }
@@ -114,14 +114,14 @@ table.ad{width:100%;border-collapse:collapse;font-size:15px;font-weight:400}tabl
 </head>
 <body>
 <div id="app"></div>
-<script src="js/engine.js?v=4"></script>
-<script src="js/core.js?v=4"></script>
-<script src="js/save.js?v=4"></script>
-<script src="js/pixel.js?v=4"></script>
-<script src="js/clock.js?v=4"></script>
-<script src="js/field.js?v=4"></script>
-<script src="js/tiles.js?v=4"></script>
-<script src="js/walk.js?v=4"></script>
-<script src="js/ui.js?v=4"></script>
+<script src="js/engine.js?v=5"></script>
+<script src="js/core.js?v=5"></script>
+<script src="js/save.js?v=5"></script>
+<script src="js/pixel.js?v=5"></script>
+<script src="js/clock.js?v=5"></script>
+<script src="js/field.js?v=5"></script>
+<script src="js/tiles.js?v=5"></script>
+<script src="js/walk.js?v=5"></script>
+<script src="js/ui.js?v=5"></script>
 </body>
 </html>

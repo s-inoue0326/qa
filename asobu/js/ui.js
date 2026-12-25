@@ -1,7 +1,7 @@
 // 画面。ルールの計算は engine.js / core.js、絵の場所は data/art.json、話は data/town.json。ここには数字を書かない。
 (function () {
   'use strict';
-  var app = document.getElementById('app'), R, A, ART, C, s, T = Clock, V = '?v=4', shots = {}, scene = 0, rested = false;
+  var app = document.getElementById('app'), R, A, ART, C, s, T = Clock, V = '?v=5', shots = {}, scene = 0, rested = false;
   function el(html) { var d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
   function $(q, p) { return (p || app).querySelector(q); }
   function $$(q, p) { return Array.prototype.slice.call((p || app).querySelectorAll(q)); }
@@ -131,7 +131,12 @@
           if (Date.now() - posAt > 2500) { posAt = Date.now(); save(); }
         },
         onEvent: function (e) { run++; Sound.unlock(); Sound.play('tap'); Promise.resolve(EV[e.kind](e)).catch(function (x) { console.error(x); }).then(function () { run--; }); } });
-      $$('[data-d]').forEach(function (b) { var d = b.dataset.d; b.addEventListener('pointerdown', function (e) { e.preventDefault(); b.classList.add('on'); walk.press(d); }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (k) { b.addEventListener(k, function () { b.classList.remove('on'); if (walk) walk.release(d); }); }); });
+      var pad = $('.pad'), pid = null, cur = null;   // 十字ボタン：押したまま指をすべらせると、向きが変わる
+      function dir(d) { if (d === cur) return; if (cur) walk.release(cur); cur = d; $$('button', pad).forEach(function (b) { b.classList.toggle('on', b.dataset.d === d); }); if (d) walk.press(d); }
+      function under(e) { var q = document.elementFromPoint(e.clientX, e.clientY); q = q && q.closest('[data-d]'); return q ? q.dataset.d : null; }
+      pad.addEventListener('pointerdown', function (e) { var b = e.target.closest('[data-d]'); if (!b || !walk) return; e.preventDefault(); pid = e.pointerId; try { b.setPointerCapture(pid); } catch (x) {} cur = null; dir(b.dataset.d); });
+      pad.addEventListener('pointermove', function (e) { if (e.pointerId === pid && walk) { var d = under(e); if (d) dir(d); } });
+      ['pointerup', 'pointercancel'].forEach(function (k) { pad.addEventListener(k, function (e) { if (e.pointerId !== pid) return; pid = null; if (walk) dir(null); }); });
     });
     return Promise.all([ready, save()]).then(function () {
       if (me !== scene) return; if (s.clear > last && !s.ended) { s.ended = true; save(); return talk(A.story.end, monArt(A.nodes[last].foes[0]).joy).then(function () { return 'end'; }); }
@@ -141,9 +146,9 @@
   function keepPos() { save(); }
   function toast(t) { var f = $('.fld'); if (!f) return; var d = el('<div class="toast">' + t + '</div>'); f.appendChild(d); setTimeout(function () { d.remove(); }, 2200); }
   function overview() {
-    var o = el('<div class="ov mid"><div class="panel mp"><canvas></canvas><button class="go">とじる</button></div></div>'), h = heroArt(), g = FM.goal(fieldState()), m = homesOn().map(function (x) { return { img: homePic(x.id), x: x.p[0] + 0.5, y: x.p[1] + 1, size: 2.4 }; });
+    var o = el('<div class="ov mid"><div class="panel mp"><div class="mapv"><canvas></canvas></div><button class="go">とじる</button></div></div>'), h = heroArt(), g = FM.goal(fieldState()), m = homesOn().map(function (x) { return { img: homePic(x.id), x: x.p[0] + 0.5, y: x.p[1] + 1, size: 2.4 }; });
     FM.F.ev.forEach(function (e) { if (e.kind === 'warp' && s.warp[e.id]) m.push({ img: propOf('warp'), x: e.at[0], y: e.at[1], size: 1.6 }); if (g === e) { var a = LOOK[e.kind](e, 0); m.push({ img: a.img, x: e.at[0], y: e.at[1], size: a.pixel ? 2 : 3.6, goal: true }); } });
-    m.push({ img: img(h.idle), x: s.pos[0], y: s.pos[1], size: 4.4 }); Walk.overview($('canvas', o), FM, FA0, m); $('button', o).addEventListener('click', function () { Sound.play('tap'); o.remove(); }); document.body.appendChild(o);
+    m.push({ img: img(h.idle), x: s.pos[0], y: s.pos[1], size: 4.4 }); Walk.overview($('canvas', o), FM, FA0, m); $('button', o).addEventListener('click', function () { Sound.play('tap'); o.remove(); }); document.body.appendChild(o); var v = $('.mapv', o); v.scrollTop = v.scrollHeight * s.pos[1] / FM.h - v.clientHeight / 2;
   }
   async function done(n) {
     C.clearNode(s, n); log('clear', n); await save(); if (await field() !== 'end' && T.active > 600 && !rested) { rested = true; if (await ask('10ぷん あそんだよ。<br>きょうは ここまでに する？', ['おしまい', 'もうすこし']) === 0) bye(); }
@@ -179,7 +184,7 @@
     function num(who, txt, cls, sub) { var c = center(U[who]), d = el('<div class="num ' + (cls || '') + '">' + txt + (sub ? '<span class="t">' + sub + '</span>' : '') + '</div>'); ar.appendChild(d); d.style.left = Math.max(10, Math.min(ar.clientWidth - d.offsetWidth - 6, c[0] - d.offsetWidth / 2)) + 'px'; d.style.top = (cls === 'dg' && (ar.clientHeight < 320 || c[1] - c[2] * 0.95 < 76) ? ar.clientHeight * 0.62 : Math.max(76, c[1] - c[2] * (cls === 'dg' ? 0.95 : 0.35))) + 'px'; T.anim(d, [{ transform: 'translateY(16px) scale(.6)' }, { transform: 'translateY(-14px) scale(1.1)', offset: 0.35 }, { transform: 'translateY(-18px) scale(1)' }], 750).then(function () { d.remove(); }); }
     function shake(who, big) { var d = big ? 5 : 3; pose(U[who], 'hit'); T.anim(U[who], [0, -d, d, -d, d, 0].map(function (v) { return { transform: 'translateX(' + v + '%)' }; }), 280).then(function () { if (!B.over && U[who].dataset.out !== '1') pose(U[who], 'idle'); }); }
     function slash(who, big) { var c = center(U[who]), z = c[2] * (big ? 1.15 : 0.85), d = el('<svg class="slash" viewBox="0 0 100 100"><path d="M8 82Q46 60 92 10Q66 70 8 82z" fill="#fff" stroke="#ffd22e" stroke-width="3"/></svg>'); d.style.cssText = 'left:' + (c[0] - z / 2) + 'px;top:' + (c[1] - z / 2) + 'px;width:' + z + 'px;height:' + z + 'px'; ar.appendChild(d); T.anim(d, [{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'scale(1)', offset: 0.4 }, { opacity: 0, transform: 'scale(1.15)' }], 260, { keep: true }).then(function () { d.remove(); }); }
-    async function moveName(t) { var d = el('<div class="mv">' + t + '</div>'); ar.appendChild(d); await T.wait(330); T.wait(260).then(function () { d.remove(); }); }
+    async function moveName(t) { var d = el('<div class="mapv">' + t + '</div>'); ar.appendChild(d); await T.wait(330); T.wait(260).then(function () { d.remove(); }); }
     async function lunge(u, dx, ms) { await T.anim(u, [{ transform: 'none' }, { transform: 'translateX(' + (-Math.sign(dx) * Math.min(Math.abs(dx) * 0.12, 18)) + 'px)', offset: 0.3 }, { transform: 'translateX(' + dx + 'px)' }], ms, { fill: 'forwards', easing: 'ease-in' }); }
     function home(u, dx) { u.getAnimations && u.getAnimations().forEach(function (a) { if (a.effect && a.effect.getTiming().fill === 'forwards') a.cancel(); }); T.anim(u, [{ transform: 'translateX(' + dx + 'px)' }, { transform: 'none' }], 200); }
     async function orbs(from, to, t, n) { if (T.still) return T.wait(250); var a = center(U[from]), b = center(U[to]), ps = []; for (var i = 0; i < n; i++) { var z = n > 1 ? 34 : 46, d = el('<div class="orb" style="width:' + z + 'px;height:' + z + 'px;left:' + (a[0] - z / 2) + 'px;top:' + (a[1] - z / 2) + 'px;background-image:url(' + Pixel.tile(t) + ')"></div>'); ar.appendChild(d); var dy = (i - (n - 1) / 2) * 26; (function (d, dy) { ps.push(T.anim(d, [{ transform: 'translate(0,0) rotate(0)' }, { transform: 'translate(' + (b[0] - a[0]) / 2 + 'px,' + ((b[1] - a[1]) / 2 - 60 + dy) + 'px) rotate(180deg)' }, { transform: 'translate(' + (b[0] - a[0]) + 'px,' + (b[1] - a[1] + dy) + 'px) rotate(360deg)' }], 300 + i * 40, { easing: 'linear' }).then(function () { d.remove(); })); })(d, dy); } await Promise.all(ps); }
@@ -347,8 +352,9 @@
   }
   /*END*/
   function fix(s) {                              // 歩くマップができる前の記録にも、足りない欄を足す（消さない）
+    if (!s.run || s.run.foes) s.run = s.run ? { [s.run.n]: { i: s.run.i, foes: s.run.foes } } : {}; if (!s.dig || s.dig.w) s.dig = s.dig ? { [s.dig.n]: { w: s.dig.w, hp: s.dig.hp, got: s.dig.got } } : {};   // いちばん古い試作の形
     s.open = s.open || {}; s.warp = s.warp || {}; Object.keys(s.run).forEach(function (n) { if (n < s.clear) delete s.run[n]; });
-    if (!s.pos) { var e = FM.F.ev.filter(function (x) { return x.node === s.clear - 1; }).pop(); s.pos = e && FM.free(e.at[0], e.at[1], FM.solids({ done: function (x) { return x.node < s.clear; } })) ? e.at.slice() : FM.F.start.slice(); }
+    if (!s.pos) { var e = FM.F.ev.filter(function (x) { return x.node === s.clear - 1; }).pop(), sol = FM.solids({ done: function (x) { return x.node < s.clear; } }), l = e ? [[0, 0], [0, 1], [-1, 0], [1, 0], [0, -1]].map(function (d) { return [e.at[0] + d[0], e.at[1] + d[1]]; }).filter(function (p) { return FM.free(p[0], p[1], sol); }) : []; s.pos = l[0] || FM.F.start.slice(); }
   }
   function apply() { Sound.on = s.opt.sound; T.still = s.opt.still; }
 

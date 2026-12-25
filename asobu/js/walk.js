@@ -5,10 +5,10 @@
   var FLIP = { left: true, right: false };
   function start(o) {
     var c = o.canvas, g = c.getContext('2d'), M = o.map, U = o.art.U, on = true, last = 0, st = o.state(), sol = M.solids(st), W = {}, T = root.Clock;
-    var x = o.pos[0], y = o.pos[1], fx = x, fy = y, t = 1, face = false, walked = 0, held = null, route = [], want = null, tail = [x, y], tf = [x, y], tface = false, hint = [], dpr = 1, k = 3, cam = [0, 0], boxes = [], pid = null, moved = false, time = 0;
-    function size() { dpr = Math.min(2, window.devicePixelRatio || 1); var w = c.clientWidth, h = c.clientHeight; k = Math.max(2, Math.round(Math.max(46, Math.min(84, Math.min(w, h * 1.15) / 8.2)) * dpr / U)); c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+    var x = o.pos[0], y = o.pos[1], fx = x, fy = y, t = 1, face = false, walked = 0, held = null, route = [], want = null, tail = [x, y], tf = [x, y], tface = false, hint = [], dpr = 1, k = 3, cam = [0, 0], boxes = [], pid = null, moved = false, time = 0, dirty = true;
+    function size() { dpr = Math.min(2, window.devicePixelRatio || 1); var w = c.clientWidth, h = c.clientHeight; k = Math.max(2, Math.round(Math.max(46, Math.min(84, Math.min(w, h * 1.15) / 8.2)) * dpr / U)); c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); dirty = true; }
     function guide() { var e = M.goal(st); hint = []; if (e && !o.noGuide) { var b = M.blocksOf(e, st), p = b[b.length - 1]; hint = M.path([x, y], e.block ? e.at : p, sol); } W.goal = e; }
-    W.refresh = function () { st = o.state(); sol = M.solids(st); guide(); };
+    W.refresh = function () { dirty = true; st = o.state(); sol = M.solids(st); guide(); };
     function fire(e) { held = null; route = []; want = null; o.onEvent(e); }
     function step(nx, ny) {                 // となりのマスへ1歩。出来事があれば起こす
       if (nx !== x) face = nx < x; if (M.free(nx, ny, sol)) { tf = tail; tail = [x, y]; if (tail[0] !== tf[0]) tface = tail[0] < tf[0]; fx = x; fy = y; x = nx; y = ny; t = 0; return true; }
@@ -34,8 +34,8 @@
     function up(ev) { if (ev.pointerId === pid) { pid = null; if (moved) route = route.slice(0, 1); } }   // 指でなぞって歩いているときは、はなすと止まる
     var KEY = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
     function kd(ev) { var d = KEY[ev.key]; if (d && !ev.repeat && !o.busy()) W.press(d); if (d) ev.preventDefault(); } function ku(ev) { var d = KEY[ev.key]; if (d) W.release(d); }
-    function blur() { held = null; pid = null; }
-    c.addEventListener('pointerdown', down); c.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up); window.addEventListener('keydown', kd); window.addEventListener('keyup', ku); window.addEventListener('blur', blur);
+    function blur() { held = null; pid = null; } function hide() { if (document.hidden) blur(); }
+    c.addEventListener('pointerdown', down); c.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up); window.addEventListener('keydown', kd); window.addEventListener('keyup', ku); window.addEventListener('blur', blur); document.addEventListener('visibilitychange', hide);
     var ro = new ResizeObserver(size); ro.observe(c); size(); guide();
 
     function shadow(px, py, w) { g.fillStyle = 'rgba(20,40,20,.28)'; g.beginPath(); g.ellipse(px, py, w * 0.34, w * 0.1, 0, 0, 7); g.fill(); }
@@ -66,7 +66,7 @@
         if (a.pixel) { g.imageSmoothingEnabled = false; Y = (m.y + 1) * B - cam[1]; g.drawImage(a.img, Math.round(X - a.img.width * k / 2), Math.round(Y - a.img.height * k), a.img.width * k, a.img.height * k); s = B; }
         else { if (!a.flat) shadow(X, Y, s * 0.8); sprite(a.img, X, Y + s * 0.03 + (still || !a.live ? 0 : -Math.abs(Math.sin(time * 2.4 + m.n)) * B * 0.06), s, a.flip); }
         if (m.e) boxes.push([X + cam[0] - s * (a.pixel ? 0.5 : 0.36), Y + cam[1] - s * (a.pixel ? 1 : 0.8), X + cam[0] + s * (a.pixel ? 0.5 : 0.36), Y + cam[1], m.e]);
-        if (m.e && W.goal === m.e && !(a.gate && m.a === a.gate)) { var yy = Y - (a.pixel ? 1.7 * B : s * 0.95) - (still ? 0 : Math.abs(Math.sin(time * 3.2)) * B * 0.18), z = B * 0.22; g.fillStyle = '#ffd22e'; g.strokeStyle = '#7a3600'; g.lineWidth = k * 1.5; g.lineJoin = 'round'; g.beginPath(); g.moveTo(X - z, yy - z * 1.3); g.lineTo(X + z, yy - z * 1.3); g.lineTo(X, yy); g.closePath(); g.stroke(); g.fill(); }
+        if (m.e && W.goal === m.e && a.gate !== true) { var yy = Y - (a.pixel ? 1.7 * B : s * 0.95) - (still ? 0 : Math.abs(Math.sin(time * 3.2)) * B * 0.18), z = B * 0.22; g.fillStyle = '#ffd22e'; g.strokeStyle = '#7a3600'; g.lineWidth = k * 1.5; g.lineJoin = 'round'; g.beginPath(); g.moveTo(X - z, yy - z * 1.3); g.lineTo(X + z, yy - z * 1.3); g.lineTo(X, yy); g.closePath(); g.stroke(); g.fill(); }
       }
       for (var ry = r0; ry <= r1; ry++) {
         var S = o.art.rows[ry]; if (S) { g.imageSmoothingEnabled = false; g.drawImage(S, sx, 0, sw, o.art.TALL, sx * k - cam[0], (ry + 1) * B - o.art.TALL * k - cam[1], sw * k, o.art.TALL * k); }
@@ -74,12 +74,12 @@
       }
     }
     function frame(ms) {
-      if (!on) return; requestAnimationFrame(frame); var dt = Math.min(0.05, (ms - last) / 1000 || 0); last = ms; time += dt; if (o.busy()) { held = null; pid = null; route = []; draw(); return; }
+      if (!on) return; requestAnimationFrame(frame); var dt = Math.min(0.05, (ms - last) / 1000 || 0); last = ms; time += dt; if (o.busy()) { held = null; pid = null; route = []; if (dirty) { dirty = false; draw(); } return; } dirty = true;
       var left = dt * (o.speed || 5) * (T ? T.boost : 1), guard = 0;
       while (left > 0 && on && guard++ < 20) { if (t >= 1) { if (!next() || t >= 1) break; } var a = Math.min(left, 1 - t); t += a; walked += a; left -= a; if (t >= 0.9999) { t = 1; fx = x; fy = y; guide(); if (o.onMove([x, y]) === false) break; } }
       if (on) draw();
     }
-    W.stop = function () { on = false; ro.disconnect(); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); window.removeEventListener('blur', blur); };
+    W.stop = function () { on = false; ro.disconnect(); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); window.removeEventListener('blur', blur); document.removeEventListener('visibilitychange', hide); };
     W.hint = function () { return hint; }; W.canvas = c; draw(); requestAnimationFrame(function (ms) { last = ms; frame(ms); }); root.Walk.now = W; return W;
   }
   // 全体図（ちず）。1マス px ドットで描く

@@ -43,7 +43,7 @@ var cur; (async function () {
         if (!await p.locator('#fd').count()) return; if (await p.locator('.talk').count()) { await once('はなし' + key); await talkAll(); continue; } if (await p.locator('.ov .go').count()) return;
         var q = await p.evaluate(function () { var w = Walk.now; if (!w || !w.idle()) return null; var h = w.hint(), b, r, m; for (var i = Math.min(h.length, 6) - 1; i >= 0; i--) { b = w.screen(h[i][0], h[i][1]); if (document.elementFromPoint(b[0], b[1]) === w.canvas) return b.slice(0, 2); } var e = w.goal; if (!e) return null; m = (e.block || [e.at])[0]; b = w.screen(m[0], m[1]); return document.elementFromPoint(b[0], b[1]) === w.canvas ? b.slice(0, 2) : 'pad' + (m[0] > w.pos()[0] ? 'right' : m[0] < w.pos()[0] ? 'left' : m[1] < w.pos()[1] ? 'up' : 'down'); });
         if (process.env.DBG) console.log(JSON.stringify(q), JSON.stringify(await p.evaluate(function () { var w = Walk.now; return w && [w.pos(), w.goal && w.goal.id, w.hint().slice(0, 3)]; })));
-        if (typeof q === 'string') { var d = p.locator('[data-d=' + q.slice(3) + ']'); await d.dispatchEvent('pointerdown'); await p.waitForTimeout(120); await d.dispatchEvent('pointerup').catch(function () {}); }
+        if (typeof q === 'string') { var d = p.locator('[data-d=' + q.slice(3) + ']'); await d.dispatchEvent('pointerdown', {}, { timeout: 500 }).catch(function () {}); await p.waitForTimeout(120); await d.dispatchEvent('pointerup', {}, { timeout: 500 }).catch(function () {}); }
         else if (q) { await p.mouse.click(q[0], q[1]); if (key && !seen['あるく' + key]) { await p.waitForTimeout(170); await once('あるく' + key); } }
         await p.waitForTimeout(50);
       }
