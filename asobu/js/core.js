@@ -40,7 +40,7 @@
     C.isKid = function (id) { return !!G.find(R.egg.list, id); };
     C.evolved = function (s, id) { return C.isKid(id) && T.evolved(s.hero, id); };
     C.canFuse = function (s, B) { return C.evolved(s, s.friend) && T.fuseReady(s.hero) && G.fuseCan(R, B, s.friend); };
-    C.unfuse = function (s, B) { if (B.fuse && !B.fuse.used && !B.over) s.hero.fuse = R.fuse.need; };   // ひっさつわざを使わずに 戦いを やめたら、ゲージを もどす
+    C.unfuse = function (s, B) { if (B.fuse && !B.fuse.used && B.fuse.left > 0 && B.friend.hp > 0 && !B.over) s.hero.fuse = R.fuse.need; };   // ひっさつわざを使わずに 戦いを やめたら、ゲージを もどす
     C.fuse = function (s, B) { if (!C.canFuse(s, B) || !G.fuseStart(R, B, s.friend)) return false; T.fuseUse(s.hero); return true; };
     C.fuseGauge = function (s) { return C.evolved(s, s.friend) ? Math.min(1, (s.hero.fuse || 0) / R.fuse.need) : null; };
     // あと何問で しんかするか。数は たりていて 日にちだけ たりないときは 0
