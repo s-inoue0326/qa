@@ -14,7 +14,7 @@
     T.why = function (g) { var s = S(g, T.top(g)), m = L.master; return T.mastered(g, T.top(g)) ? '' : s.last.length < m.last || sum(s.last) < m.ok ? 'more' : 'tomorrow'; };   // 画面の案内：もう少し解く／続きは あした
     // 出す段：いつもは今の段、4問に1問は前の段の おさらい。2問つづけてまちがえたら1つ下の段を出し、合ったら今の段へ戻る
     T.pick = function (g, rand) { var top = T.top(g); g.now = Math.min(g.now, top); if (g.now < top) return g.now; return top > 1 && rand() < L.review ? 1 + Math.floor(rand() * (top - 1)) : top; };
-    // 1問終わった。a = { step, k:問題の名前, right:1回目で合った, eased:「やさしく する」を押した, day:'2026-12-25' }。入った経験値を返す（戦いに負けても入る）
+    // 1問終わった。a = { step, k:問題の名前, right:1回目で合った, eased:「やさしく する」を押した, day:'2026-12-25', quit:まちがえたまま やめた（経験値なし） }。入った経験値を返す（戦いに負けても入る）
     T.answer = function (g, a) {
       var top = T.top(g), s = S(g, a.step), good = a.right && !a.eased, q = g.seen[a.k], other = !!q && q.d !== a.day;
       if (!q || q.d !== a.day) q = g.seen[a.k] = { d: a.day, n: 0 }; q.n++;
@@ -24,7 +24,7 @@
       if (good) { g.bad = 0; g.now = top; } else if (++g.bad >= L.down) { g.bad = 0; g.now = Math.max(1, a.step - 1); }
       g.hot.push(good ? 1 : 0); if (g.hot.length > L.hot.last) g.hot.shift(); var hot = g.hot.length >= L.hot.last && sum(g.hot) >= L.hot.ok;
       var e = L.exp * (a.right ? 1 : L.fixed); if (a.eased) e *= L.easy; else if (a.step < top && !other) e *= L.easy;     // かんたんな段は、別の日の おさらいのときだけ 全部入る
-      if (q.n > L.sameDayFull) e *= L.sameDayRate; if (hot && a.step === top) e *= L.hot.rate; e = Math.round(e); T.gain(g, e); return e;
+      if (q.n > L.sameDayFull) e *= L.sameDayRate; if (hot && a.step === top) e *= L.hot.rate; e = a.quit ? 0 : Math.round(e); T.gain(g, e); return e;
     };
     // 経験値をレベルにする。上限のレベルは、今の段が身についたときだけ上がる。入りきらない分は bank にためて、次の章で入る（むだにならない）
     T.gain = function (g, e) {

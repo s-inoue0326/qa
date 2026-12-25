@@ -1,7 +1,7 @@
 // 画面。ルールの計算は engine.js / core.js、絵の場所は data/art.json、話は data/town.json。ここには数字を書かない。
 (function () {
   'use strict';
-  var app = document.getElementById('app'), R, A, ART, DEX, C, s, T = Clock, V = '?v=23', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false;
+  var app = document.getElementById('app'), R, A, ART, DEX, C, s, T = Clock, V = '?v=24', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false;
   function el(html) { var d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
   function $(q, p) { return (p || app).querySelector(q); }
   function $$(q, p) { return Array.prototype.slice.call((p || app).querySelectorAll(q)); }
@@ -135,7 +135,7 @@
       if (isDone(e)) { await talk(e.talk, monArt(id).smile); if (n < s.clear && nd.kind !== 'boss' && await ask(esc(C.nameOf(s, id)) + 'と<br>また しょうぶする？', ['やめる', 'しょうぶ！']) === 1) { log('in', n); await iris(); if (await battle(n, [id], 0, true) === 'win') { await save(); field(); } } return; }
       if (hidden(e)) await startle();
       if (A.story[n + 1]) await once('n' + n, A.story[n + 1], nd.kind === 'boss' ? monArt(id).wild : null);
-      if (nd.kind === 'boss') { var dr = C.door(s); if (!dr.open) return talk([['おしろの とびらは', 'まだ しまって いるよ。']].concat(dr.why === 'tomorrow' ? [['あした また 3もん', 'とけたら ひらくよ。']] : [[dr.why ? 'もんだいを たくさん といて' : 'あと すこし！', 'レベル' + dr.cap + 'に なると ひらくよ。']]), monArt(id).wild); await once('lamp', A.story.lamp); }
+      if (nd.kind === 'boss') { var dr = C.door(s); if (!dr.open) return talk([['おしろの とびらは', 'まだ しまって いるよ。']].concat(s.hero.lv < dr.cap - 1 ? [['もんだいを たくさん といて', 'レベル' + dr.cap + 'に なると ひらくよ。']] : dr.why === 'tomorrow' ? [['あした また 3もん', 'とけたら ひらくよ。']] : dr.why ? [['さいごの 10もんの うち', '1かいで あたり ' + dr.hit + 'もん。'], ['8もん あたるように', 'ゆっくり といて みよう。']] : [['あと すこし！', 'レベル' + dr.cap + 'に なると ひらくよ。']]), monArt(id).wild); await once('lamp', A.story.lamp); }
       if (e.show && await ask((nd.kind === 'boss' ? 'ボスの ' : 'つよい ') + esc(C.nameOf(s, id)) + 'だ！' + (C.tired(s) ? '<br>げんきが へって いるよ。' : '') + '<br>たたかう？', ['たたかう！', 'まだ']) === 1) return;
       if (first) log('in', n); var D = s.run[n] || (s.run[n] = { i: 0, foes: nd.foes.slice() }); if (nd.kind === 'boss') D.foes = [id]; D.i = e.i; save(); await iris();
       if (await battle(n, D.foes, e.i) !== 'win') return; quiet = 0; if (n < s.clear) done(n); else field();
@@ -205,7 +205,7 @@
       });
     });
     return Promise.all([ready, save()]).then(async function () {
-      if (me !== scene) return; if (s.clear > last && s.told !== s.hero.won) { var w = s.hero.won, pg = w === 1 && !s.ended ? A.story.end : []; s.told = w; s.ended = true; save(); if (pg.length) { await talk(pg, monArt(R.boss.order[w - 1]).smile); if (me !== scene) return 'end'; } await talk(C.door(s).end ? A.story.fin : A.story.next, monArt(C.bossId(s)).wild); return 'end'; }
+      if (me !== scene) return; if (s.fell) { delete s.fell; save(); await talk(A.story.fell.map(function (p) { return p.map(function (l) { return l.replace('{lv}', s.hero.lv); }); })); if (me !== scene) return 'end'; } if (s.clear > last && s.told !== s.hero.won) { var w = s.hero.won, pg = w === 1 && !s.ended ? A.story.end : []; s.told = w; s.ended = true; save(); if (pg.length) { await talk(pg, monArt(R.boss.order[w - 1]).smile); if (me !== scene) return 'end'; } await talk(C.door(s).end ? A.story.fin : A.story.next, monArt(C.bossId(s)).wild); return 'end'; }
       if (s.clear >= last && C.door(s).open && s.gate !== s.hero.won) { s.gate = s.hero.won; save(); Sound.play('win'); return talk(A.story.gate, monArt(C.bossId(s)).wild); }
       if (!s.seen.walk) return once('walk', A.story.walk); if (!s.seen.adv && (s.clear || (s.run[0] && s.run[0].i))) return once('adv', A.story.adv); if (canShop() && s.warp.w2) return once('craft', A.story.craft);
     });
@@ -322,8 +322,8 @@
     function kira(n) { var o = ''; for (var i = 0; i < R.kira.max; i++) o += '<span class="' + (i < n ? 'on' : '') + '">' + Pixel.KIRA + '</span>'; return '<span class="kira" aria-label="キラ ' + n + '">' + o + '</span>'; }
     function choose(who, ki, first) {
       return new Promise(function (ok) {
-        var list = C.movesOf(s, who).map(function (m) { var c = m.cost || 0; return { id: m.id, n: m.name, ic: m.type ? blk(m.type) : '', d: eff(m) || (m.type && rate(m.type, type) > 1 ? 'ばつぐん！' : ''), c: c, off: c > ki }; });
-        cmd.innerHTML = '<div class="hd"><span class="grow">' + (who === 'hero' ? esc(s.hero.name) : esc(C.nameOf(s, s.friend))) + 'は どうする？</span>' + (first && !boss ? '<button data-x>にげる</button>' : '') + kira(ki) + '</div><div class="g4' + (list.length > 4 ? ' m5' : list.length === 3 ? ' m3' : '') + '">' + list.map(function (m) { return '<button data-m="' + m.id + '"' + (m.off ? ' disabled' : '') + (m.hot ? ' class="hot"' : '') + '><span class="in1">' + m.ic + '<span' + (m.n.length > 7 && m.n.indexOf('ノ') < 0 ? ' class="ln"' : '') + '>' + m.n.replace(/ノ(?=.{3})/, 'ノ<wbr>') + '</span></span><small>' + (m.c ? Pixel.KIRA + '×' + m.c + ' ' : '') + (m.d || (m.c ? power(GameRules.find(R.moves, m.id)) : 'キラ ＋1')) + '</small></button>'; }).join('') + '</div>';
+        var list = C.movesOf(s, who).map(function (m) { var c = m.cost || 0; return { id: m.id, n: m.name, br: m.br, ic: m.type ? blk(m.type) : '', d: eff(m) || (m.type && rate(m.type, type) > 1 ? 'ばつぐん！' : ''), c: c, off: c > ki }; });
+        cmd.innerHTML = '<div class="hd"><span class="grow">' + (who === 'hero' ? esc(s.hero.name) : esc(C.nameOf(s, s.friend))) + 'は どうする？</span>' + (first && !boss ? '<button data-x>にげる</button>' : '') + kira(ki) + '</div><div class="g4' + (list.length > 4 ? ' m5' : list.length === 3 ? ' m3' : '') + '">' + list.map(function (m) { return '<button data-m="' + m.id + '"' + (m.off ? ' disabled' : '') + (m.hot ? ' class="hot"' : '') + '><span class="in1">' + m.ic + '<span' + (m.n.length > 7 && m.n.indexOf('ノ') < 0 ? ' class="ln"' : '') + '>' + (m.br ? m.n.slice(0, m.br) + '<wbr>' + m.n.slice(m.br) : m.n.replace(/ノ(?=.{3})/, 'ノ<wbr>')) + '</span></span><small>' + (m.c ? Pixel.KIRA + '×' + m.c + ' ' : '') + (m.d || (m.c ? power(GameRules.find(R.moves, m.id)) : 'キラ ＋1')) + '</small></button>'; }).join('') + '</div>';
         T.speed(1); on('[data-m]', function (b) { $$('button', cmd).forEach(function (x) { x.disabled = true; }); ok(b.dataset.m); }, cmd); on('[data-x]', function () { $$('button', cmd).forEach(function (x) { x.disabled = true; }); ok('run'); }, cmd);
       });
     }
@@ -337,9 +337,9 @@
     await once('quiz', A.story.quiz); if (me !== scene) return 'left'; if (!await solve()) return 'left'; Bgm.play(boss ? 'boss' : 'battle');
     async function solve() {                 // 手番ごとの もんだい。ボスでは、1回目で合うと ランプが つく
       var L = B.lamp, more = L && L.asked < L.max, first = !B.ask;
-      await quizBox(cmd, { step: C.askStep(s, B), easy: !boss, head: more ? 'ランプを つけよう！ ' + (L.asked + 1) + '／' + L.max : 'もんだいを といて こうげき！', done: function (r) {
+      await quizBox(cmd, { step: C.askStep(s, B), easy: !boss, head: L && L.ok >= L.need ? 'ランプが ぜんぶ ついた！' : more ? 'ランプを つけよう！ ' + (L.asked + 1) + '／' + L.max : 'もんだいを といて こうげき！', done: function (r) {
         var ok0 = L && L.ok, e = C.quizDone(s, B, n, r, wild, today()), lit = L && B.lamp.ok > ok0; save(); if (L) { lamps(); if (lit) { var v = $$('.lmp svg', P.enemy)[B.lamp.ok - 1]; T.anim(v, [{ transform: 'scale(1)' }, { transform: 'scale(2.2)' }, { transform: 'scale(1)' }], 500); } }
-        return { exp: e, say: lit ? 'ランプが ついた！' + (B.lamp.ok >= B.lamp.need ? ' ぜんぶ そろったよ！' : '') : 'こうげき できるよ！', pic: first ? kira(B.kira) : '', ms: first ? 900 : 600 };
+        return { exp: e, say: lit ? 'ランプが ついた！' + (B.lamp.ok >= B.lamp.need ? ' ボスが よわった！' : '') : 'こうげき できるよ！', pic: first ? kira(B.kira) : '', ms: first ? 900 : 600 };
       } }); return me === scene;
     }
     var foeHp = B.enemy.hp;
@@ -374,14 +374,14 @@
   // o = { step: 段, x: 前にまちがえた もんだい（無ければ新しく作る）, easy: 「やさしく する」を出す, head: 上の文, ok: 合ったときに足す絵, slow: 合ったあとの間 }
   function quizBox(cmd, o) {
     return new Promise(function (ok) {
-      var rnd = Math.random, lv = o.step, x, r = { step: o.step, right: true, eased: false, fast: false }, t0 = T.active, one = t0;
+      C.settle(s); var rnd = Math.random, lv = o.step, x, r = { step: o.step, right: true, eased: false, fast: false }, t0 = T.active, one = t0;
       function put(l) {
         T.speed(1); one = T.active; cmd.innerHTML = '<div class="hd"><span class="grow">' + (r.right ? o.head : 'もういちど やってみよう') + '</span>' + (o.easy && lv > 1 && r.right && !r.eased ? '<button data-e>やさしく する</button>' : '') + '</div><div class="qz">' + x.q + '</div><div class="g4 g3">' + l.map(function (c) { return '<button data-q="' + c + '">' + c + '</button>'; }).join('') + '</div>';
         on('[data-e]', function () { lv--; r.eased = true; make(); $('.hd .grow', cmd).textContent = 'やさしい もんだいに したよ'; }, cmd);
         on('[data-q]', async function (b) {
           $$('button', cmd).forEach(function (y) { y.disabled = true; });
           if (b.dataset.q === x.a) { r.sec = Math.min(180, T.active - t0); r.k = x.k; b.classList.add('hot'); Sound.play('get'); var up = o.done(r); $('.hd', cmd).innerHTML = '<span class="grow">' + (r.right ? '' : 'できたね！ ') + up.say + '</span>'; $('.qz', cmd).innerHTML = 'せいかい！ <small class="xp">けいけん ＋' + up.exp + '</small> ' + (up.pic || ''); await T.wait(up.ms); return ok(r); }
-          if (r.right && T.active - one < 2) r.fast = true; r.right = false;
+          if (r.right && T.active - one < 2) r.fast = true; r.right = false; r.sec = Math.min(180, T.active - t0); r.k = x.k; C.pend(s, r, today()); save();
           cmd.innerHTML = '<div class="hd"><span class="grow">いっしょに かぞえよう</span></div><div class="qs">' + see(x.see) + '<div>' + (x.see.t === 'mul' ? x.see.n[0] + 'が ' + x.see.n[1] + 'こ<br>' : '') + 'こたえは <b>' + x.a + '</b></div></div><div class="row c rt"><button class="go" data-n>もういちど</button></div>'; on('[data-n]', function () { put(Quiz.shuffle(x.c, rnd)); }, cmd);
         }, cmd);
       }
@@ -399,11 +399,11 @@
   var LAMP = '<svg viewBox="0 0 20 24"><path d="M7 4a3 3 0 0 1 6 0" fill="none" stroke="#5b3a1d" stroke-width="2"/><path class="gl" d="M4 7h12v13H4z" stroke="#4a2f16" stroke-width="1.500"/><path d="M3 5h14v3H3zM3 19h14v3H3z" fill="#8a5a2c"/></svg>';
   function eff(m) { return m.heal ? 'げんきに なる' : m.shield ? 'まもりの かべ' : m.up ? 'つぎが つよい' : m.skip ? 'あいてが ねむる' : m.revive ? 'なかまを おこす' : ''; }
   function power(m) { return 'つよさ ' + (m.pow <= 10 ? 1 : m.pow < 25 ? 2 : m.pow < 35 ? 3 : m.pow < 50 ? 4 : m.pow < 70 ? 5 : 6); }
-  function doorText() { var d = C.door(s); return d.open ? 'ボスに あおう' : d.why === 'tomorrow' ? 'あした また 3もん とこう' : d.why === 'more' ? 'レベル' + d.cap + 'を めざそう' : 'レベル' + d.cap + 'まで あと ' + (d.cap - s.hero.lv); }
+  function doorText() { var d = C.door(s); return d.open ? 'ボスに あおう' : s.hero.lv < d.cap - 1 ? 'レベル' + d.cap + 'を めざそう' : d.why === 'tomorrow' ? 'あした また 3もん' : d.why === 'more' ? '1かいで あたり ' + d.hit + '／8' : 'レベル' + d.cap + 'まで あと ' + (d.cap - s.hero.lv); }
   // 戦いや とっくんのあと：上がったレベルと おぼえた技を知らせる
   async function grew(lv0) {
     var l = C.learned(s, lv0); if (s.hero.lv <= lv0) return; Sound.play('win');
-    var i = await ask('<b>レベル ' + s.hero.lv + 'に なった！</b>' + (l.length ? '<br>あたらしい わざを おぼえた！<div class="lrn">' + l.map(function (m) { return '<div>' + (m.type ? blk(m.type) + ' ' : '') + m.name + ' <small>' + (eff(m) || power(m)) + '</small></div>'; }).join('') + '</div>' : ''), l.length ? ['やったー！', 'わざを えらぶ'] : ['やったー！']); if (i === 1) return new Promise(function (ok) { moves('hero', ok); });
+    var i = await ask('<b>レベル ' + s.hero.lv + 'に なった！</b>' + (l.length ? '<br>あたらしい わざを おぼえた！<div class="lrn">' + l.map(function (m) { return '<div>' + (m.type ? blk(m.type) + ' ' : '') + m.name + ' <small>' + (eff(m) || power(m)) + '　' + (C.kin(s, 'hero').indexOf(m.who) >= 0 ? esc(s.hero.name) : esc(C.nameOf(s, s.friend))) + '</small></div>'; }).join('') + '</div>' : ''), l.length ? ['やったー！', 'わざを えらぶ'] : ['やったー！']); if (i === 1) return new Promise(function (ok) { moves('hero', ok); });
   }
   // もっていく わざを えらぶ（4つまで）。きほんの技は いつも使える
   function moves(who, back, od) {
@@ -606,7 +606,7 @@
   /*END*/
   function fix(s) {                              // 歩くマップができる前の記録にも、足りない欄を足す（消さない）
     if (!s.run || s.run.foes) s.run = s.run ? { [s.run.n]: { i: s.run.i, foes: s.run.foes } } : {}; if (!s.dig || s.dig.w) s.dig = s.dig ? { [s.dig.n]: { w: s.dig.w, hp: s.dig.hp, got: s.dig.got } } : {};   // いちばん古い試作の形
-    s.open = s.open || {}; s.warp = s.warp || {}; s.hurt = s.hurt || {}; s.met = s.met || {}; s.opt.mode = R.mode[s.opt.mode] ? s.opt.mode : s.opt.hard ? 'hard' : 'normal'; delete s.opt.hard; s.coin = s.coin || 0; s.pot = s.pot || 0; s.quiz = s.quiz && s.quiz.days ? s.quiz : C.newQuiz(); C.upgrade(s); s.plan = s.plan && s.plan.days ? s.plan : C.newPlan(); s.opt.bgm = s.opt.bgm !== false; s.hero.kind = s.hero.kind || 'boy'; [['wear', Dress.OUTFITS, Dress.FIRST.o], ['hair', Dress.HAIRS, Dress.FIRST.h]].forEach(function (x) { if (!x[1].some(function (y) { return y.id === s.hero[x[0]]; })) s.hero[x[0]] = x[2]; }); Object.keys(s.run).forEach(function (n) { if (n < s.clear) delete s.run[n]; });
+    s.open = s.open || {}; s.warp = s.warp || {}; s.hurt = s.hurt || {}; s.met = s.met || {}; s.opt.mode = R.mode[s.opt.mode] ? s.opt.mode : s.opt.hard ? 'hard' : 'normal'; delete s.opt.hard; s.coin = s.coin || 0; s.pot = s.pot || 0; s.quiz = s.quiz && s.quiz.days ? s.quiz : C.newQuiz(); C.upgrade(s); C.settle(s); s.plan = s.plan && s.plan.days ? s.plan : C.newPlan(); s.opt.bgm = s.opt.bgm !== false; s.hero.kind = s.hero.kind || 'boy'; [['wear', Dress.OUTFITS, Dress.FIRST.o], ['hair', Dress.HAIRS, Dress.FIRST.h]].forEach(function (x) { if (!x[1].some(function (y) { return y.id === s.hero[x[0]]; })) s.hero[x[0]] = x[2]; }); Object.keys(s.run).forEach(function (n) { if (n < s.clear) delete s.run[n]; });
     if (!s.pos) { var e = FM.F.ev.filter(function (x) { return x.node === s.clear - 1; }).pop(), sol = FM.solids({ done: function (x) { return x.node < s.clear; } }), l = e ? [[0, 0], [0, 1], [-1, 0], [1, 0], [0, -1]].map(function (d) { return [e.at[0] + d[0], e.at[1] + d[1]]; }).filter(function (p) { return FM.free(p[0], p[1], sol); }) : []; s.pos = l[0] || FM.F.start.slice(); }
   }
   function apply() { Pad.map = s.opt.pad = s.opt.pad || {}; Pad.onMap = function () { save(); }; Sound.on = s.opt.sound; Bgm.on = s.opt.bgm; Bgm.refresh(); T.still = s.opt.still; }

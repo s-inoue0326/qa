@@ -35,6 +35,9 @@
   function foeIntent(R, B, rand) { if (B.next === 'charge') return 'big'; return B.turn >= 1 && rand() < R.foe.chargeRate ? 'charge' : 'normal'; }
 
   // 1ターン。act = {hero:moveId|'guard'|'dodge', friend:moveId, just:true|false（よけるのタイミングが合ったか）, def:'guard'|'dodge'（攻めたあとに、相手の攻撃を うけるか よけるか。このときの よける は、タイミングだけで決まる）}
+  // ボスのランプ：1つ つくごとに ボスの攻撃が弱まり、ぜんぶ つくと こちらの攻撃が よく効く（数字は rules.json の boss.weak。無ければ前と同じ）
+  function lampHit(R, B) { var w = B.lamp && R.boss && R.boss.weak; return w && B.lamp.ok >= B.lamp.need ? w.hit : 1; }
+  function lampGuard(R, B) { var w = B.lamp && R.boss && R.boss.weak; return w ? 1 - w.perLamp * B.lamp.ok : 1; }
   function step(R, B, act, rand) {
     var ev = [], foe = B.enemy, stance = null;
     function use(u, id, who) {
@@ -47,7 +50,7 @@
       if (m.up) { B.up = m.up; ev.push([who, id, 'up']); return; }                                                       // 次の攻撃1回が 強くなる
       if (m.skip) { if (foe.boss) B.kira = Math.min(R.kira.max, B.kira + 1); else B.skip = m.skip; ev.push([who, id, foe.boss ? 'nosleep' : 'skip']); return; }   // 相手の番を とばす（ボスには きかない。かわりに キラが1つ もどる）
       if (m.heal) { [B.hero, B.friend].forEach(function (x) { if (x.hp > 0) x.hp = Math.min(x.s.hp, x.hp + Math.round(x.s.hp * m.heal)); }); ev.push([who, id, 'heal']); return; }
-      var d = damage(R, u.s, m, foe.s, foe.type); if (B.up) { d = Math.round(d * B.up); B.up = 0; }
+      var d = damage(R, u.s, m, foe.s, foe.type); if (B.up) { d = Math.round(d * B.up); B.up = 0; } d = Math.round(d * lampHit(R, B));
       foe.hp = Math.max(B.lamp && B.lamp.ok < B.lamp.need ? 1 : 0, foe.hp - d); ev.push([who, m.id, d]);   // ボス：ランプが足りない間は、あと1で とまる
     }
     use(B.hero, act.hero, 'hero'); if (foe.hp > 0) use(B.friend, act.friend, 'friend');
@@ -60,6 +63,7 @@
       var targets = big ? alive : [alive[Math.floor(rand() * alive.length)]];
       targets.forEach(function (t) {
         var d = damage(R, foe.s, { pow: big ? R.foe.bigPow : R.foe.pow, type: foe.type }, t.s, t.type);
+        d = Math.max(1, Math.round(d * lampGuard(R, B)));
         if (B.shield) d = Math.max(1, Math.round(d * B.shield.rate));
         if (stance === 'guard') d = Math.max(1, Math.round(d * R.guard));
         if (stance === 'dodge' && (act.just || (!act.def && rand() < dodgeRate(R, t.s, foe.s)))) { d = 0; B.kira = Math.min(R.kira.max, B.kira + 1); }

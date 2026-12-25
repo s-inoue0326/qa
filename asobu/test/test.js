@@ -112,6 +112,12 @@ Object.keys(R.mode).forEach(function (hard) { ['random', 'normal'].forEach(funct
   R.monsters.forEach(function (m) { if (m.art === 'done' && R.boss.order.indexOf(m.id) < 0 && C.isBoss(m.id)) ng('出ないボス ' + m.id); });
   var o = C.newSave(3), T0 = C.T; ['bank', 'won', 'now', 'bad', 'st', 'seen', 'miss', 'train', 'hot'].forEach(function (k) { delete o.hero[k]; }); delete o.set; delete o.boss; o.friend = 'p1'; o.friends = ['p1', 'e01']; o.clear = 8; o.hero.lv = 12; o.hero.exp = 300; o.coin = 77; o.quiz.lv = 7; o.quiz.all = 200; C.upgrade(o);
   if (o.hero.won !== 1 || o.hero.lv !== 12 || o.coin !== 77 || o.quiz.all !== 200 || o.friends.length !== 2 || !T0.mastered(o.hero, 7) || T0.mastered(o.hero, 8) || C.movesOf(o, 'friend').map(function (m) { return m.id; }).indexOf('hi3') < 0) ng('前の記録 ' + JSON.stringify(o.hero)); var again = JSON.stringify(o); C.upgrade(o); if (JSON.stringify(o) !== again) ng('2回目の移し');
+  // レベルが下がる移し：いまの段が まだなら上の1つ手前まで（扉は閉じたまま）。こえた分は bank に残り、わけを1回だけ話す
+  var o2 = C.newSave(4); ['bank', 'won', 'now', 'bad', 'st', 'seen', 'miss', 'train', 'hot'].forEach(function (k) { delete o2.hero[k]; }); o2.friend = 'p1'; o2.clear = 5; o2.hero.lv = 16; o2.hero.exp = 7; o2.quiz.lv = 1; C.upgrade(o2);
+  var over = 7; for (var lv = 9; lv < 16; lv++) over += G.need(R, lv); if (o2.hero.lv !== 9 || C.door(o2).open || o2.hero.bank !== over || o2.fell !== 16) ng('下がる移し ' + JSON.stringify([o2.hero.lv, o2.hero.bank, over, o2.fell]));
+  // まちがえたまま やめた問題も1回だけ残り、経験値は入らない。「やさしく」で合った分は 1回目で正解に数えない
+  var o3 = C.newSave(5), wr = { step: 1, k: 'a', sec: 3, fast: false, eased: false, right: false }; C.pend(o3, wr, '2026-12-25'); C.settle(o3); C.settle(o3); if (o3.quiz.all !== 1 || o3.quiz.ok || o3.hero.st[1].last.join() !== '0' || o3.hero.exp || o3.hero.bank) ng('やめた問題');
+  C.pend(o3, wr, '2026-12-25'); C.quizDone(o3, null, 0, wr, true, '2026-12-25'); C.settle(o3); if (o3.quiz.all !== 2) ng('二重に数えた'); C.quizDone(o3, null, 0, { step: 1, k: 'b', sec: 3, right: true, eased: true }, true, '2026-12-25'); if (o3.quiz.ok) ng('やさしく');
   C.pickMoves(o, 'hero', ['sumidashi']); if (C.movesOf(o, 'hero').length !== 2) ng('わざを えらぶ'); C.pickMoves(o, 'hero', ['a', 'b', 'c', 'd', 'e']); if (C.movesOf(o, 'hero').length !== 2) ng('5つは もてない'); C.pickMoves(o, 'hero', null); if (C.movesOf(o, 'hero').length < 3) ng('おまかせ');
 })();
 console.log(bad ? 'NG ' + bad + '件' : 'OK'); process.exit(bad ? 1 : 0);

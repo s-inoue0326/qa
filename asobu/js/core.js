@@ -32,7 +32,8 @@
     C.foeIdx = function (s, n, boss) { var c = C.chap(s), i = 0; if (boss) return 4; if (!s.hero.won) return Math.min(3, Math.floor(n / 2)); while (i < 3 && R.foe.lvIn[i + 1] <= s.hero.lv - c * R.learn.lvPerStep) i++; return i; };
     C.foeLv = function (s, n, boss) { return T.foeLv({ won: C.chap(s) }, C.foeIdx(s, n, boss)); };
     // ボスの扉：open＝開いている、cap＝いまの章で上がれるレベル、why＝more（もっと解く）・tomorrow（別の日に3問）・''（あと少しレベルを上げる）
-    C.door = function (s) { return { open: T.door(s.hero), cap: T.cap(s.hero), why: T.why(s.hero), end: s.hero.won >= ORDER.length }; };
+    C.hits = function (s) { var x = s.hero.st[T.top(s.hero)]; return x ? x.last.reduce(function (a, b) { return a + b; }, 0) : 0; };   // さいごの10問で、1回目に合った数
+    C.door = function (s) { return { open: T.door(s.hero), cap: T.cap(s.hero), why: T.why(s.hero), hit: C.hits(s), end: s.hero.won >= ORDER.length }; };
     C.unit = function (st, type) { return { s: st, hp: st.hp, type: type || null }; };
     C.heroStats = function (s) { return G.stats(R, 'hero', s.hero.lv, { w: s.hero.w, a: s.hero.a }); };
     C.friendStats = function (s, id) { return G.stats(R, 'friend', s.hero.lv, { role: mon(id).role }); };   // 仲間は主人公と同じLv（経験値がいつも同じだけ入るため）
@@ -102,11 +103,14 @@
     C.newQuiz = function () { return { all: 0, ok: 0, sec: 0, fast: 0, seen: {}, days: {} }; };
     C.quizDay = function (s, day) { var D = s.quiz.days, k = Object.keys(D).sort(); if (!D[day]) { D[day] = { n: 0, ok: 0, sec: 0, play: 0, re: 0, reOk: 0 }; if (k.length >= 90) delete D[k[0]]; } return D[day]; };
     C.quizDone = function (s, B, n, r, wild, day) {
-      var q = s.quiz, d = C.quizDay(s, day), e; q.all++; d.n++; q.sec += r.sec; d.sec += r.sec; if (r.right) { q.ok++; d.ok++; } if (r.fast) q.fast++;
-      if (q.seen[r.k] && q.seen[r.k] !== day) { d.re++; if (r.right) d.reOk++; } q.seen[r.k] = day;   // 前に出たのとは別の日に、また出た
-      e = T.answer(s.hero, { step: r.step, k: r.k, right: r.right, eased: r.eased, day: day });
+      var q = s.quiz, d = C.quizDay(s, day), e, good = r.right && !r.eased; delete s.pend; q.all++; d.n++; q.sec += r.sec; d.sec += r.sec; if (good) { q.ok++; d.ok++; } if (r.fast) q.fast++;
+      if (q.seen[r.k] && q.seen[r.k] !== day) { d.re++; if (good) d.reOk++; } q.seen[r.k] = day;   // 前に出たのとは別の日に、また出た
+      e = T.answer(s.hero, { step: r.step, k: r.k, right: r.right, eased: r.eased, day: day, quit: r.quit });
       if (B) { if (B.lamp) T.bossAnswer(B, r.right); if (!B.ask) B.kira = C.quizKira(s, n, r.right, wild || B.lamp); B.ask = (B.ask || 0) + 1; } return e;
     };
+    // まちがえたら すぐに書きとめ（s.pend）、合う前に やめた・よみこみなおした ときも、次に開いたときに まちがいとして のこす
+    C.pend = function (s, r, day) { s.pend = { step: r.step, k: r.k, sec: r.sec, fast: r.fast, eased: r.eased, right: false, quit: true, day: day }; };
+    C.settle = function (s) { var r = s.pend; if (r) C.quizDone(s, null, 0, r, true, r.day); };
     C.quizKira = function (s, n, right, wild) { return Math.min(R.kira.max, (right ? R.quiz.right : R.quiz.wrong) + (wild ? 0 : s.tries[n] || 0)); };
     // ---- くすり（歩いているときに使う。ふたりとも げんきに なる） ----
     C.canPot = function (s) { return s.pot > 0 && ['hero', s.friend].some(function (k) { return C.hpOf(s, k) < C.maxHp(s, k); }); };
@@ -165,8 +169,10 @@
     // ---- レベル100の決まりが できる前の記録を移す（消さない） ----
     C.upgrade = function (s) {
       s.set = s.set || {}; s.boss = s.boss || {}; if (s.hero.won != null) return s;
-      var h = s.hero, lv = h.lv, q = s.quiz.lv || 1, g = T.create(), i; Object.keys(g).forEach(function (k) { if (h[k] == null) h[k] = g[k]; }); h.won = s.clear > C.last ? 1 : 0; h.lv = Math.min(lv, T.cap(h)); h.now = T.top(h); if (h.lv === T.cap(h)) h.exp = 0; h.exp = Math.min(h.exp || 0, G.need(R, h.lv) - 1);
+      var h = s.hero, lv = h.lv, q = s.quiz.lv || 1, g = T.create(), i; Object.keys(g).forEach(function (k) { if (h[k] == null) h[k] = g[k]; }); h.won = s.clear > C.last ? 1 : 0; h.now = T.top(h); h.exp = h.exp || 0;
       q = q > 5 ? q + 1 : q; for (i = 1; i < q; i++) h.st[i] = { n: 0, last: [], first: Array(R.learn.master.fast.first).fill(1), other: 0, days: [], old: 1 };   // 前の決まりで もう通った段は、身についたことにする
+      // レベルは いまの章の上まで（いまの段が まだなら その1つ手前まで）。こえた分は すてずに bank へ
+      var top = T.cap(h) - (T.mastered(h, T.top(h)) ? 0 : 1); if (lv > top) { h.bank = h.exp; for (i = top; i < lv; i++) h.bank += G.need(R, i); h.lv = top; h.exp = 0; s.fell = lv; }
       h.know = R.moves.filter(function (m) { return m.cost && (m.lv || 1) > h.lv && (/^(hi|ku|tu|ka|mi)[23]$/.test(m.id) || (['haikin', 'gattai', 'tenku'].indexOf(m.id) >= 0 && m.lv <= lv)); }).map(function (m) { return m.id; });   // 前に つかえた技は 取り上げない
       delete s.quiz.lv; delete s.quiz.run; return s;
     };
