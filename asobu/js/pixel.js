@@ -47,10 +47,14 @@
   }
   // ---- おうち（ななめ上から見たブロック）。cells=[[x,y,z],…]、しき地は4×4、高さ5まで ----
   function shade(hex, k) { var n = parseInt(hex.slice(1), 16), f = function (v) { return Math.max(0, Math.min(255, Math.round(v * k))); }; return 'rgb(' + f(n >> 16) + ',' + f(n >> 8 & 255) + ',' + f(n & 255) + ')'; }
-  // 見る向き：r＝まわした回数（0〜3）、top＝まうえから、lift＝下のボタンの分だけ しき地を上げる高さ。cells はいつも もとの向きで持ち、描くときだけ回す
-  function spin(x, y, r) { for (var i = 0, t; i < r; i++) { t = x; x = 3 - y; y = t; } return [x, y]; }
-  function geo(w, h, top, lift) { if (top) { var k = Math.min(w, h) / 8.8; return { u: k, ox: w / 2, oy: h / 2 - k * 4, ch: 0, top: true }; } var u = Math.min(w / 8.6, h / 9.4); return { u: u, ox: w / 2, oy: h - u * 4.7 - Math.max(0, Math.min(lift || 0, h - u * 9.4)), ch: u * 1.02 }; }
-  function pos(q, x, y, z) { return [q.ox + (x - y) * q.u, q.oy + (x + y) * q.u / (q.top ? 1 : 2) - z * q.ch]; }
+  // 見る向き：a＝まわした角度（0〜。ラジアン。途中の角度でも描ける）、tilt＝0 ななめから〜1 まうえから、lift＝下のボタンの分だけ しき地を上げる高さ。cells はいつも もとの向きで持ち、描くときだけ回す
+  function geo(w, h, v) {
+    v = v || {}; var m = v.tilt || 0, a = v.a || 0, u = Math.min(w / 8.6, h / 9.4), k = Math.min(w, h) / 8.8, y0 = h - u * 2.7 - Math.max(0, Math.min(v.lift || 0, h - u * 9.4)), mix = function (p, q) { return p + (q - p) * m; };
+    return { u: mix(u, k), ox: w / 2, oy: mix(y0, h / 2), ch: u * 1.02 * (1 - m), sy: mix(0.5, 1), top: m > 0.99, c: Math.cos(a), s: Math.sin(a) };   // oy＝しき地のまん中
+  }
+  function pos(q, x, y, z) { x -= 2; y -= 2; var X = x * q.c - y * q.s, Y = x * q.s + y * q.c; return [q.ox + (X - Y) * q.u, q.oy + (X + Y) * q.u * q.sy - z * q.ch]; }
+  function near(q) { return [q.c + q.s >= 0 ? 1 : -1, q.c - q.s >= 0 ? 1 : -1]; }   // よこ・たての、手前がどちらか
+  function order(q) { var n = near(q), l = [], i, j; for (i = 0; i < 4; i++) for (j = 0; j < 4; j++) l.push([n[0] > 0 ? i : 3 - i, n[1] > 0 ? j : 3 - j]); return l; }   // 奥から手前へ
   function quad(g, a, b, c, d) { g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(c[0], c[1]); g.lineTo(d[0], d[1]); g.closePath(); g.fill(); }
   function face(g, a, b, d, base, seed) {  // a=かど, b=よこ, d=たて。4×4 の色むらで塗る
     var r = rnd(seed), n = 4; g.fillStyle = shade(base, 1); quad(g, a, b, [b[0] + d[0] - a[0], b[1] + d[1] - a[1]], d);
@@ -59,17 +63,19 @@
     g.strokeStyle = 'rgba(40,30,20,.28)'; g.lineWidth = 1; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(b[0] + d[0] - a[0], b[1] + d[1] - a[1]); g.lineTo(d[0], d[1]); g.closePath(); g.stroke();
   }
   function cube(g, q, x, y, z, base, thick) {
-    var a = pos(q, x, y, z + 1), b = pos(q, x + 1, y, z + 1), c = pos(q, x + 1, y + 1, z + 1), d = pos(q, x, y + 1, z + 1), t = q.ch * (thick || 1), s = x * 7 + y * 31 + z * 101 + 5;
-    face(g, a, b, d, shade2(base, 1.12), s); face(g, d, c, [d[0], d[1] + t], shade2(base, 0.93), s + 1); face(g, c, b, [c[0], c[1] + t], shade2(base, 0.75), s + 2);
+    var P = [[0, 0], [1, 0], [1, 1], [0, 1]].map(function (d) { return pos(q, x + d[0], y + d[1], z + 1); }), t = q.ch * (thick || 1), s = x * 7 + y * 31 + z * 101 + 5, n = near(q);
+    face(g, P[0], P[1], P[3], shade2(base, 1.12), s); if (q.ch < 1) return;
+    [[n[0] > 0 ? 1 : 3, n[0] > 0 ? 2 : 0, (q.c - q.s) * n[0]], [n[1] > 0 ? 2 : 0, n[1] > 0 ? 3 : 1, -(q.c + q.s) * n[1]]].forEach(function (f, i) {   // 見えている よこの2面。右を向くほど暗い
+      if (Math.abs(i ? q.c - q.s : q.c + q.s) < 0.02) return; var a = P[f[0]], b = P[f[1]], l = a[0] < b[0] ? a : b, r = l === a ? b : a; face(g, l, r, [l[0], l[1] + t], shade2(base, 0.84 - 0.09 * Math.max(-1.2, Math.min(1.2, f[2]))), s + 1 + i);
+    });
   }
   function shade2(hex, k) { var n = parseInt(hex.slice(1), 16), f = function (v) { return Math.max(0, Math.min(255, Math.round(v * k))); }; return '#' + ((1 << 24) + (f(n >> 16) << 16) + (f(n >> 8 & 255) << 8) + f(n & 255)).toString(16).slice(1); }
   function home(can, cells, type, done, v) {
-    v = v || {}; if (v.r) cells = cells.map(function (c) { return spin(c[0], c[1], v.r).concat(c[2]); });
-    var d = Math.min(2, window.devicePixelRatio || 1), w = can.clientWidth || 200, h = can.clientHeight || 200; if (can.width !== Math.round(w * d)) { can.width = Math.round(w * d); can.height = Math.round(h * d); }
-    var g = can.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); var q = geo(w, h, v.top, v.lift), x, y;
-    for (x = 0; x < 4; x++) for (y = 0; y < 4; y++) cube(g, q, x, y, -1, (x + y) % 2 ? '#efdcae' : '#e6d09c', 0.6);
-    cells.slice().sort(function (a, b) { return (a[0] + a[1] + a[2]) - (b[0] + b[1] + b[2]) || a[2] - b[2]; }).forEach(function (c) { cube(g, q, c[0], c[1], c[2], COL[type][0]); });
-    if (v.top) { g.fillStyle = '#fff'; g.strokeStyle = '#2b2340'; g.lineWidth = q.u * 0.22; g.lineJoin = 'round'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 ' + q.u * 0.9 + 'px sans-serif'; for (x = 0; x < 4; x++) for (y = 0; y < 4; y++) { var n = cells.filter(function (c) { return c[0] === x && c[1] === y; }).length, m = pos(q, x + 0.5, y + 0.5, 0); if (n) { g.strokeText(n, m[0], m[1]); g.fillText(n, m[0], m[1]); } } }   // まうえからは、つんだ数を出す
+    v = v || {}; var d = Math.min(2, window.devicePixelRatio || 1), w = can.clientWidth || 200, h = can.clientHeight || 200; if (can.width !== Math.round(w * d)) { can.width = Math.round(w * d); can.height = Math.round(h * d); }
+    var g = can.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); var q = geo(w, h, v), l = order(q), x, y;
+    l.forEach(function (p) { cube(g, q, p[0], p[1], -1, (p[0] + p[1]) % 2 ? '#efdcae' : '#e6d09c', 0.6); });
+    l.forEach(function (p) { cells.filter(function (c) { return c[0] === p[0] && c[1] === p[1]; }).sort(function (a, b) { return a[2] - b[2]; }).forEach(function (c) { cube(g, q, c[0], c[1], c[2], COL[type][0]); }); });
+    if (q.top) { g.fillStyle = '#fff'; g.strokeStyle = '#2b2340'; g.lineWidth = q.u * 0.22; g.lineJoin = 'round'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 ' + q.u * 0.9 + 'px sans-serif'; for (x = 0; x < 4; x++) for (y = 0; y < 4; y++) { var n = cells.filter(function (c) { return c[0] === x && c[1] === y; }).length, m = pos(q, x + 0.5, y + 0.5, 0); if (n) { g.strokeText(n, m[0], m[1]); g.fillText(n, m[0], m[1]); } } }   // まうえからは、つんだ数を出す
     if (done && cells.length) {          // できあがり：いちばん手前のブロックに とびら、いちばん上に はた
       var f = cells.filter(function (c) { return c[2] === 0; }).sort(function (a, b) { return (b[0] + b[1]) - (a[0] + a[1]); })[0], hid = cells.some(function (c) { return c[2] === 0 && c[0] === f[0] && c[1] === f[1] + 1; });
       if (f && !hid) { var L = pos(q, f[0], f[1] + 1, 0), Q = pos(q, f[0] + 1, f[1] + 1, 0), at = function (k, v) { return [L[0] + (Q[0] - L[0]) * k, L[1] + (Q[1] - L[1]) * k - q.ch * v]; }; g.fillStyle = '#6b4426'; quad(g, at(0.28, 0), at(0.72, 0), at(0.72, 0.72), at(0.28, 0.72)); g.fillStyle = '#ffd84d'; quad(g, at(0.6, 0.32), at(0.67, 0.32), at(0.67, 0.42), at(0.6, 0.42)); }
@@ -77,15 +83,14 @@
   }
   function inPoly(p, v) { var o = false; for (var i = 0, j = v.length - 1; i < v.length; j = i++) if ((v[i][1] > p[1]) !== (v[j][1] > p[1]) && p[0] < (v[j][0] - v[i][0]) * (p[1] - v[i][1]) / (v[j][1] - v[i][1]) + v[i][0]) o = !o; return o; }
   function pickCol(can, cells, px, py, v) {   // さわった所の列 [x,y]（手前から調べる）
-    v = v || {}; cells = cells.map(function (c) { return spin(c[0], c[1], v.r || 0); }); var q = geo(can.clientWidth, can.clientHeight, v.top, v.lift), l = [], x, y; for (x = 0; x < 4; x++) for (y = 0; y < 4; y++) l.push([x, y]);
-    l.sort(function (a, b) { return (b[0] + b[1]) - (a[0] + a[1]); });
-    for (var i = 0; i < l.length; i++) { x = l[i][0]; y = l[i][1]; var z = cells.filter(function (c) { return c[0] === x && c[1] === y; }).length;
-      if (inPoly([px, py], [pos(q, x, y, z), pos(q, x + 1, y, z), pos(q, x + 1, y, 0), pos(q, x + 1, y + 1, 0), pos(q, x, y + 1, 0), pos(q, x, y + 1, z)])) return spin(x, y, (4 - (v.r || 0)) % 4); }
+    var q = geo(can.clientWidth, can.clientHeight, v), n = near(q), l = order(q).reverse();
+    for (var i = 0; i < l.length; i++) { var x = l[i][0], y = l[i][1], z = cells.filter(function (c) { return c[0] === x && c[1] === y; }).length, X = n[0] > 0 ? x + 1 : x, Y = n[1] > 0 ? y + 1 : y, X0 = 2 * x + 1 - X, Y0 = 2 * y + 1 - Y;
+      if ([[pos(q, x, y, z), pos(q, x + 1, y, z), pos(q, x + 1, y + 1, z), pos(q, x, y + 1, z)], [pos(q, X, Y0, z), pos(q, X, Y, z), pos(q, X, Y, 0), pos(q, X, Y0, 0)], [pos(q, X0, Y, z), pos(q, X, Y, z), pos(q, X, Y, 0), pos(q, X0, Y, 0)]].some(function (f) { return inPoly([px, py], f); })) return [x, y]; }
     return null;
   }
   var SHIELD = '<svg viewBox="0 0 100 116"><path d="M50 2 96 16v40c0 30-22 48-46 58C26 104 4 86 4 56V16z" fill="#8a5a12"/><path d="M50 7 91 20v36c0 27-20 43-41 52C29 99 9 83 9 56V20z" fill="#ffc93c"/><path d="M50 18 81 28v28c0 20-15 32-31 40C34 88 19 76 19 56V28z" fill="#1d4fa8"/><path d="M50 18v78C34 88 19 76 19 56V28z" fill="#2f6fd6"/><path d="M43 32h14v13h13v14H57v21H43V59H30V45h13z" fill="#ffc93c" stroke="#8a5a12" stroke-width="2"/></svg>';
   var KIRA = '<svg viewBox="0 0 24 24"><path d="M12 1l3.300 7.400 8 .9-6 5.400 1.700 7.900L12 18.600 5 22.600l1.700-7.900-6-5.400 8-.9z" fill="currentColor" stroke="#7a5200" stroke-width="1.300" stroke-linejoin="round"/></svg>';
   var DODGE = '<svg viewBox="0 0 48 48"><path d="M4 14h18M2 24h14M6 34h18" stroke="#8fd6ff" stroke-width="5" stroke-linecap="round"/><path d="M24 10l18 14-18 14z" fill="#fff" stroke="#1d5f94" stroke-width="3" stroke-linejoin="round"/></svg>';
   var TURN = '<svg viewBox="0 0 24 24" width="26" height="26"><path d="M5 13a7 7 0 1 0 2.500-5.400" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M3 4l1 7 6.500-2.500z" fill="currentColor"/></svg>';
-  root.Pixel = { TURN: TURN, mid: function (can, v) { return pos(geo(can.clientWidth, can.clientHeight, v.top, v.lift), 2, 2, 0)[1]; }, COL: COL, tile: tile, field: field, home: home, pickCol: pickCol, SHIELD: SHIELD, KIRA: KIRA, DODGE: DODGE, MAXZ: 5 };
+  root.Pixel = { TURN: TURN, mid: function (can, v) { return geo(can.clientWidth, can.clientHeight, v).oy; }, COL: COL, tile: tile, field: field, home: home, pickCol: pickCol, SHIELD: SHIELD, KIRA: KIRA, DODGE: DODGE, MAXZ: 5 };
 })(this);

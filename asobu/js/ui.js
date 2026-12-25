@@ -1,7 +1,7 @@
 // 画面。ルールの計算は engine.js / core.js、絵の場所は data/art.json、話は data/town.json。ここには数字を書かない。
 (function () {
   'use strict';
-  var app = document.getElementById('app'), R, A, ART, DEX, C, s, T = Clock, V = '?v=19', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false;
+  var app = document.getElementById('app'), R, A, ART, DEX, C, s, T = Clock, V = '?v=20', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false;
   function el(html) { var d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
   function $(q, p) { return (p || app).querySelector(q); }
   function $$(q, p) { return Array.prototype.slice.call((p || app).querySelectorAll(q)); }
@@ -416,19 +416,34 @@
   function keep(f) { var y = $('.scr').scrollTop; f(); $('.scr').scrollTop = y; }
   async function rename(id) { var b = C.mon(id).name, v = await naming('なまえを つけてね', C.nameOf(s, id), b); if (v === b) delete s.names[id]; else s.names[id] = v; return save(); }
   function building(id, n) {
-    var need = C.homeNeed(id), t = C.mon(id).type, cells = [], a = monArt(id), turned = false, V0 = { r: 0, top: false, lift: 60 }, full = null;
+    var need = C.homeNeed(id), t = C.mon(id).type, cells = [], a = monArt(id), turned = false, V0 = { a: 0, tilt: 0, lift: 60 }, up = false, full = null;
     show('<div class="top"><div class="me" style="font-size:19px">' + esc(C.nameOf(s, id)) + 'の おうち</div><button id="bk">やめる</button></div><div class="scr"><div class="in2 bl"><div class="pw"><canvas class="plot"></canvas><img class="hm" src="' + a.wild + '" alt=""><div class="wish"></div><i class="ptr">▼</i><button id="tn">' + Pixel.TURN + 'まわす</button><button id="tp"></button></div><div class="sd"><div class="slots"></div><p id="lf"></p><div class="row"><button class="go" id="ok">できた！</button><button id="un">1つ もどす</button><button id="sm">おまかせ</button></div></div></div></div>');
     var cv = $('.plot');
     function put() {                             // のこりは 空のわくで見せる。ぜんぶ うまったら なかまが よろこび、できた！が はずむ
       Pixel.home(cv, cells, t, false, V0); var k = need - cells.length, h = ''; for (var i = 0; i < need; i++) h += i < cells.length ? blk(t) : '<span class="blk no"></span>'; $('.slots').innerHTML = h;
-      $('#lf').textContent = k ? 'すきな かたちで いいよ。あと ' + k + 'こ' : 'おうちが できたよ！'; $('#un').disabled = !cells.length; $('.ptr').style.display = cells.length || V0.top ? 'none' : ''; $('.ptr').style.setProperty('--py', Pixel.mid(cv, V0) - 46 + 'px'); $('#tp').textContent = V0.top ? 'ななめから' : 'うえから';
+      $('#lf').textContent = k ? 'すきな かたちで いいよ。あと ' + k + 'こ' : 'おうちが できたよ！'; $('#un').disabled = !cells.length; $('.ptr').style.display = cells.length || up ? 'none' : ''; $('.ptr').style.setProperty('--py', Pixel.mid(cv, V0) - 46 + 'px'); $('#tp').textContent = up ? 'ななめから' : 'うえから';
       if (full !== !k) { full = !k; $('.hm').src = k ? a.wild : a.joy; $('.wish').textContent = k ? 'おうち ほしいな' : 'やったー！'; $('.bl').classList.toggle('full', full); if (full) Sound.play('get'); }
     } put(); once('home', A.story.home, a.wild);
     var me = scene, ro = new ResizeObserver(function () { if (me !== scene) return ro.disconnect(); put(); }); ro.observe(cv);
     function nudge(q) { T.anim($(q), [0, -6, 6, -4, 0].map(function (v) { return { transform: 'translateX(' + v + 'px)' }; }), 260); }
-    cv.addEventListener('pointerdown', function (e) { if (cells.length >= need) return nudge('#ok'); var r = cv.getBoundingClientRect(), p = Pixel.pickCol(cv, cells, e.clientX - r.left - cv.clientLeft, e.clientY - r.top - cv.clientTop, V0); if (!p) return; var z = cells.filter(function (c) { return c[0] === p[0] && c[1] === p[1]; }).length; if (z >= Pixel.MAXZ) return nudge('.plot'); Sound.unlock(); Sound.play('put'); cells.push([p[0], p[1], z]); put(); if (z === 1 && !turned) { turned = true; hint(); } });
+    function place(e) { if (cells.length >= need) return nudge('#ok'); var r = cv.getBoundingClientRect(), p = Pixel.pickCol(cv, cells, e.clientX - r.left - cv.clientLeft, e.clientY - r.top - cv.clientTop, V0); if (!p) return; var z = cells.filter(function (c) { return c[0] === p[0] && c[1] === p[1]; }).length; if (z >= Pixel.MAXZ) return nudge('.plot'); Sound.unlock(); Sound.play('put'); cells.push([p[0], p[1], z]); put(); if (z === 1 && !turned) { turned = true; hint(); } }
+    var drag = null; cv.addEventListener('pointerdown', function (e) { if (drag) return; drag = { id: e.pointerId, x: e.clientX, a: V0.a, mv: false }; try { cv.setPointerCapture(e.pointerId); } catch (x) {} });
+    cv.addEventListener('pointermove', function (e) { if (!drag || e.pointerId !== drag.id) return; var d = e.clientX - drag.x; if (!drag.mv && Math.abs(d) < 12) return; if (!drag.mv) { drag.mv = true; turned = true; goal = null; drag.x += d > 0 ? 12 : -12; d = e.clientX - drag.x; } V0.a = drag.a - d / cv.clientWidth * Math.PI; draw(); });
+    cv.addEventListener('pointerup', function (e) { if (!drag || e.pointerId !== drag.id) return; var m = drag.mv; drag = null; if (m) put(); else place(e); }); cv.addEventListener('pointercancel', function () { drag = null; });
     function hint() { [0, 500].forEach(function (d) { T.wait(d).then(function () { if (me === scene) T.anim($('#tn'), [{ transform: 'none' }, { transform: 'translateY(-12px) scale(1.12)' }, { transform: 'none' }], 420); }); }); }   // はじめて2段つんだら「まわす」を はずませて知らせる
-    on('#tn', function () { turned = true; V0.r = (V0.r + 1) % 4; put(); T.anim(cv, [{ opacity: 0.35 }, { opacity: 1 }], 180); }); on('#tp', function () { V0.top = !V0.top; put(); });
+    // まわす：ちょんと押すと 90度だけ、押しつづけると はなすまで、ゆっくり回る。絵を指でなぞっても回る。うえから も、なめらかに かたむける
+    var Q = Math.PI / 2, held = false, goal = null, tick = 0, down = 0;
+    function draw() { Pixel.home(cv, cells, t, false, V0); }
+    function spin() { if (tick) return; var last = 0; tick = requestAnimationFrame(function go(ms) {
+      tick = 0; if (me !== scene) return; var dt = last ? Math.min(0.05, (ms - last) / 1000) : 0.016, w = (up ? 1 : 0) - V0.tilt; last = ms;
+      if (held || goal !== null) { V0.a += dt * 1.5; if (!held && V0.a >= goal) { V0.a = goal; goal = null; } }
+      if (w) V0.tilt = Math.abs(w) < dt * 2.2 ? (up ? 1 : 0) : V0.tilt + (w > 0 ? 1 : -1) * dt * 2.2;
+      if (held || goal !== null || V0.tilt !== (up ? 1 : 0)) { draw(); tick = requestAnimationFrame(go); } else put();
+    }); }
+    function quarter() { goal = (Math.floor(((goal === null ? V0.a : goal) + 0.02) / Q) + 1) * Q; spin(); }
+    var tn = $('#tn'); tn.addEventListener('pointerdown', function (e) { turned = true; held = true; down = Date.now(); try { tn.setPointerCapture(e.pointerId); } catch (x) {} spin(); });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (k) { tn.addEventListener(k, function () { if (!held) return; held = false; if (Date.now() - down < 280) quarter(); }); });
+    tn.addEventListener('contextmenu', function (e) { e.preventDefault(); }); on('#tn', function (b, e) { if (!e.detail) { turned = true; quarter(); } }); on('#tp', function () { up = !up; put(); spin(); });
     on('#un', function () { cells.pop(); put(); }); on('#sm', function () { cells = C.sample(need); put(); }); on('#bk', function () { island(n); });
     on('#ok', async function () {
       if (cells.length < need) return nudge('.slots'); if (!C.build(s, id, cells)) return; log('home', id); await save();
