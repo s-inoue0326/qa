@@ -487,7 +487,7 @@
   }
   async function grow(id) {
     await load([kidPic(id, 1, 'idle'), kidPic(id, 2, 'joy')]);
-    await stage('<img class="g0 fl" src="' + kidPic(id, 1, 'idle') + '" alt=""><img class="g1 fl" src="' + kidPic(id, 2, 'joy') + '" alt="">', '<b>' + esc(C.nameOf(s, id)) + 'が しんかした！</b><br>つよく なったよ。<br>ゲージが たまると<br>「がったい」できるよ！', ['やったー！'], async function (o) {
+    await stage('<img class="g0 fl" src="' + kidPic(id, 1, 'idle') + '" alt=""><img class="g1 fl" src="' + kidPic(id, 2, 'joy') + '" alt="">', '<b>' + esc(C.nameOf(s, id)) + 'が しんかした！</b><br>ゲージが たまると<br>「がったい」できるよ！', ['やったー！'], async function (o) {
       var a = $('.g0', o), b = $('.g1', o); Sound.play('charge'); await T.anim(a, [{ filter: 'brightness(1)', transform: 'scaleX(-1)' }, { filter: 'brightness(4)', transform: 'scaleX(-1) scale(.9)' }, { filter: 'brightness(9)', transform: 'scaleX(-1) scale(1.12)' }], 1100, { keep: true });
       $('.stg2', o).classList.add('op'); Sound.play('friend'); await T.anim(b, [{ filter: 'brightness(9)', transform: 'scaleX(-1) scale(1.12)' }, { filter: 'brightness(1)', transform: 'scaleX(-1)' }], 700, { keep: true });
     });
