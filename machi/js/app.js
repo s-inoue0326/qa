@@ -48,7 +48,7 @@
   (function tags() {                      // 敵の上の札（はじめて／復習）
     requestAnimationFrame(tags); var b = $('#tags'); if (!b || !W) return; if (busy) { b.hidden = true; return; } b.hidden = false; var n = nextQ(), h = '', r = $('#fld').getBoundingClientRect(), a = W.screen(0, 0), u = W.screen(1, 0)[0] - a[0];
     if (!b.firstChild) { QS.forEach(function () { var d = document.createElement('div'); d.className = 'tag'; b.appendChild(d); }); }
-    QS.forEach(function (q, i) { var d = b.children[i], p = W.screen(q.at[0], q.at[1]), x = p[0] - r.left, y = p[1] - r.top - u * (i === n ? 2.25 : 1.45), v = !isDone(i) && x > -20 && x < r.width + 20 && y > 40 && y < r.height; d.hidden = !v; if (!v) return; if (d.offsetWidth) x = Math.max(d.offsetWidth / 2 + 4, Math.min(r.width - d.offsetWidth / 2 - 4, x)); var t = seen(i); d.textContent = t[0]; d.className = 'tag ' + t[1]; d.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px) translate(-50%,-100%)'; });
+    QS.forEach(function (q, i) { var d = b.children[i], p = W.screen(q.at[0], q.at[1]), x = p[0] - r.left, y = p[1] - r.top - u * (i === n ? 2.25 : 1.45), pd = $('.pad'), v = !isDone(i) && !(x < pd.offsetLeft + pd.offsetWidth + 30 && y > pd.offsetTop - 4) && x > -20 && x < r.width + 20 && y > 40 && y < r.height; d.hidden = !v; if (!v) return; if (d.offsetWidth) x = Math.max(d.offsetWidth / 2 + 4, Math.min(r.width - d.offsetWidth / 2 - 4, x)); var t = seen(i); d.textContent = t[0]; d.className = 'tag ' + t[1]; d.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px) translate(-50%,-100%)'; });
   })();
 
   // ---- 問題 ----

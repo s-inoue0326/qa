@@ -286,7 +286,7 @@ body{overflow-x:clip}   /* v3.09：横にはみ出すと Android で上の帯が
 .mapbox{position:fixed;inset:0;z-index:50;background:#fff;display:flex;flex-direction:column}
 .mapbox .mt{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#1864ab;color:#fff;padding:6px calc(12px + env(safe-area-inset-right)) 6px calc(12px + env(safe-area-inset-left));padding-top:calc(6px + env(safe-area-inset-top));font-weight:700}
 .mapbox .mt span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .mapbox .mt button{flex-shrink:0;min-height:44px;min-width:44px;padding:0 16px;border:1px solid #fff;border-radius:10px;background:transparent;color:#fff;font-size:16px}
-.mapbox .mt .mcT{flex:none;margin-left:auto;max-width:46vw;font-variant-numeric:tabular-nums;font-size:15px} #machiBtn{display:block;width:100%;min-height:48px;margin:8px 0;background:#2f7d47;color:#fff;border:0;border-radius:12px;font-weight:700;font-size:16px} #machiBtn.hidden{display:none} body.ls-on #machiBtn{display:none}
+.mapbox .mt .mcT{flex:none;margin-left:auto;max-width:46vw;font-variant-numeric:tabular-nums;font-size:15px} #quiz .card:has(#ansBox:not(.hidden)) #machiBtn{display:none} @media (max-width:600px){#machiBox .mt:has(.mcT:not(:empty))>span:first-child{display:none} #machiBox .mt .mcT{margin-left:0;margin-right:auto}} #machiBtn{display:block;width:100%;min-height:48px;margin:8px 0;background:#2f7d47;color:#fff;border:0;border-radius:12px;font-weight:700;font-size:16px} #machiBtn.hidden{display:none} body.ls-on #machiBtn{display:none}
 .mapbox iframe{flex:1;width:100%;border:0;background:#dfe3e8} body.ls-on .mapbtn,body.ls-on #pinMap,#quiz.pinned .mapbtn{display:none!important} @media (max-width:480px){#pinMap .wd{display:none} .pinqa .pt .pbs button{padding-left:8px;padding-right:8px} .pinqa #pinT{flex:1 0 4em} .pinqa #pinFmt{flex:0 1 auto;min-width:0;padding-left:5px;padding-right:5px;font-size:11px}}
 .mapbtn{display:block;width:100%;white-space:normal;margin:10px 0;min-height:48px}
 .lbox{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.85);overflow:auto;padding:10px;text-align:center}
@@ -1010,6 +1010,7 @@ body.ls-on{padding-bottom:45vh}
       <div class="gtog hidden" id="genRow"><button class="small ghost" id="genTog" data-nobusy>原文</button></div><div class="q" id="qText"></div><div class="gq hidden" id="genQ"></div>
       <div class="qimg hidden" id="qImg"></div>
       <div class="f3row hidden" id="f3Row"><button class="small ghost" id="f3Btn" data-nobusy>🧊 3Dで見る</button></div>
+      <button id="machiBtn" class="hidden" data-nobusy>🏘 町を歩いて解く</button>
       <div id="talkPet" class="talkpet hidden"><span class="pet" id="tpPet"></span><span class="bub" id="tpBub"></span></div>
 
       <div id="firstBox" class="hidden">
@@ -1018,7 +1019,6 @@ body.ls-on{padding-bottom:45vh}
         <textarea id="basis" placeholder="根拠メモ（任意）例：1/8→算入" style="min-height:48px"></textarea>
       </div>
 
-      <button id="machiBtn" class="hidden" data-nobusy>🏘 町を歩いて解く</button>
       <button id="revealBtn" class="reveal" data-nobusy>A.</button>
 
       <div id="ansBox" class="hidden">
@@ -1191,10 +1191,11 @@ body.ls-on{padding-bottom:45vh}
   function api(){ S.apiIn=(S.apiIn||0)+1; var done=function(){ S.apiIn=Math.max(0,S.apiIn-1); }, p;   // v3.72：通信中の数（版の切り替えは全部終わってから）
     try{ p=api0.apply(null,arguments); }catch(e){ done(); throw e; }
     var fn0=arguments[0]; return Promise.resolve(p).then(function(r){ done(); return r; },function(e){ done(); if (API_REC.indexOf(fn0)>=0) S.apiErrN=(S.apiErrN||0)+1; throw e; }); }   // 数えるのは学習の記録の書き込みの失敗だけ
+  function newRid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,10); }
   function api0(fn){ var a=[].slice.call(arguments,1);
     var b=(S.clickBtn && Date.now()-S.clickAt<400)?S.clickBtn:null, mine=b?busyOn(b):false; if (b) S.clickBtn=null;
     // v2.38：マイク対応版は受付番号（rid）を付けて、返事が来なければ同じ番号で最大4回まで送り直す（サーバーは同じ番号を二重に実行しない）
-    if (!IN_GAS){ var rid=Date.now().toString(36)+Math.random().toString(36).slice(2,10), waits=[15000,20000,25000,30000];
+    if (!IN_GAS){ var rid=S.ridNext||newRid(), waits=[15000,20000,25000,30000];
       var tryN=function(k){ return apiCall(fn,a,waits[k],rid).catch(function(e){ var again=e && (e.timeout||e.net||/BUSY_RETRY/.test(String(e.message||''))); if (again && k+1<waits.length) return tryN(k+1); throw e; }); };
       return tryN(0).then(function(r){ if(mine) busyOff(b); return r; },function(e){ if(mine) busyOff(b); throw e; }); }
     var retry=API_RETRY.indexOf(fn)>=0;
@@ -2006,19 +2007,22 @@ body.ls-on{padding-bottom:45vh}
   function mcCan(){ var h=mcCh(), c=cur(); return !!(!IN_GAS && h && !S.local && S.page==='quiz' && S.view==='ask' && c && !c.missing && h.ids.indexOf(c.id)>=0 && !HF.on && !(window.LS && LS.on)); }
   function mcWin(){ var f=MC.box&&MC.box.querySelector('iframe'); try{ return f&&f.contentWindow&&f.contentWindow.MACHI||null; }catch(e){ return null; } }
   function mcHold(on){ if (MC.hold===on) return; MC.hold=on; try{ window.tmHoldSet('machi', on); }catch(e){} }
-  function mcFrame(src, title, on){ var b=document.createElement('div'); b.id='machiBox'; b.className='mapbox'; b.setAttribute('role','dialog'); b.setAttribute('aria-label',title);
+  function mcFrame(src, title, on){ mcCut(); var b=document.createElement('div'); b.id='machiBox'; b.className='mapbox'; b.setAttribute('role','dialog'); b.setAttribute('aria-label',title);
     b.innerHTML='<div class="mt"><span>🏘 '+esc(title)+'</span>'+(on?'<span class="mcT" id="mcT"></span><button id="mcRe" data-nobusy style="display:none">▶ 再開</button><button id="mcSet" data-nobusy aria-label="町の設定">⚙</button>':'')+'<button id="mcX" data-nobusy>'+(on?'町をオフ':'閉じる ×')+'</button></div><iframe></iframe>';
-    var f=b.querySelector('iframe'); f.title=title; f.onload=function(){ try{ f.contentWindow.focus(); }catch(e){} }; f.src='machi/index.html?v='+APP_VER+src; document.body.appendChild(b); MC.box=b;
-    [$('quiz'),$('home')].forEach(function(e){ if (e) e.inert=true; }); $('mcX').onclick=function(){ machiClose(true); };
+    var f=b.querySelector('iframe'); f.title=title; f.onload=function(){ try{ f.contentWindow.focus(); }catch(e){} }; f.src='machi/index.html?v='+APP_VER+src; document.body.appendChild(b); MC.box=b; MC.on=on;
+    [$('quiz'),$('home')].forEach(function(e){ if (e) e.inert=true; }); $('mcX').onclick=function(){ machiClose(on); try{ homeMachi(); }catch(e){} };   // 「確かめる」を閉じても、町のオンは消さない
     if (on){ $('mcSet').onclick=function(){ var w=mcWin(); if (w) w.menu(); }; $('mcRe').onclick=function(){ if (TM.paused && !MC.hold) $('tmPause').click(); }; } }
   function machiOpen(){ if (MC.box || !mcCan()) return; var go=function(j){ MC.ic=j||{}; if (MC.box || !mcCan()) return; mcOnSet(true); MC.touch=Date.now(); MC.back=null; mcFrame('', '施工9章の町', true); mcHold(true); };
     ichiLoad().then(go, function(){ go(null); }); }
-  function machiClose(off){ if (off) mcOnSet(false); if (!MC.box) return; mcHold(false); try{ if (S.sess && !S.local) ZR={sid:zrSid(), base:S.pos, last:0, fin:false, t0:{0:Date.now()}, tm:{}, pass:{}}; }catch(e){}   // ずらし復習は、ここから新しく数える（町で解いた問題へは戻らない）
-    MC.box.remove(); MC.box=null; MC.back=null; [$('quiz'),$('home')].forEach(function(e){ if (e) e.inert=false; }); try{ machiSync(); }catch(e){} }
+  function machiClose(off){ if (off) mcOnSet(false); if (!MC.box) return; mcCut(); var town=MC.on, re=false; mcHold(false); try{ if (town && S.sess && !S.local){ re=true; ZR={sid:zrSid(), base:S.pos, last:0, fin:false, t0:{0:Date.now()}, tm:{}, pass:{}}; } }catch(e){}   // ずらし復習は、ここから新しく数える（町で解いた問題へは戻らない）
+    MC.box.remove(); MC.box=null; MC.on=false; MC.back=null; [$('quiz'),$('home')].forEach(function(e){ if (e) e.inert=false; }); if (re) try{ zrSave(); zrGridUI(); }catch(e){}   // 閉じた直後に読み込み直しても、数え直しが残る
+    try{ machiSync(); if (town && S.view==='ask' && window.gmOnRender) gmOnRender(cur()); }catch(e){} }
+  window.mcBusy=function(){ return !!(MC.box || (mcOn() && mcCan())); };   // 町にいる（これから開く）間は、戦い・眠気・仲間選びの画面を出さない
   function machiSync(){   // 問題を描くたびに呼ばれる
     var can=mcCan(); $('machiBtn').classList.toggle('hidden', !can);
     if (MC.back && can && cur().id===MC.back){ MC.back=null; var w=mcWin(); if (w) w.redo(); }
     if (!MC.box && can && mcOn()) machiOpen(); }
+  function mcBackFail(p){ if (!MC.back) return; MC.back=null; S.autoRedo=null; S.pos=p; render(); toast('まだ直せませんでした。少し待ってからもう一度押してください'); }
   $('machiBtn').onclick=machiOpen;
   window.__machi={   // 町（machi/js/app.js）が使う窓口
     cur:function(){ return mcCan()?cur().id:''; },
@@ -2028,23 +2032,27 @@ body.ls-on{padding-bottom:45vh}
     reveal:function(){ if (!$('revealBtn').classList.contains('hidden')) $('revealBtn').click(); },
     grade:function(id,g){ if (!mcCan() || cur().id!==id) return false; var b=document.querySelector('#grades button[data-r='+({'○':'ok','△':'unsure','×':'ng'}[g])+']'), p=S.pos; if (!b) return false; mcHold(false); b.click(); return S.pos!==p; },
     canBack:function(){ var c=S.pos>0&&S.cards[S.pos-1], h=mcCh(); return !!(h && !S.local && c && S.answered[S.pos-1] && h.ids.indexOf(c.id)>=0); },
-    back:function(){ if (!this.canBack() || MC.back) return; var p=S.pos; MC.back=S.cards[p-1].id; $('backBtn').click(); setTimeout(function(){ if (MC.back && S.view==='past'){ MC.back=null; S.autoRedo=null; S.pos=p; render(); toast('まだ直せませんでした。少し待ってからもう一度押してください'); } },12000); },
-    left:function(){ return Math.max(0, S.n-Object.keys(S.answered).length); }, touch:function(){ MC.touch=Date.now(); try{ TM.touchAt=Date.now(); }catch(e){} }, close:function(off){ machiClose(off); try{ homeMachi(); }catch(e){} },
+    back:function(){ if (!this.canBack() || MC.back) return; var p=S.pos; MC.back=S.cards[p-1].id; var id=MC.back; $('backBtn').click(); setTimeout(function(){ if (MC.back!==id) return; if (MC.undo) toast('通信に時間がかかっています。返事を待っています'); else mcBackFail(p); },12000); },   // 取り消しの通信を始めたあとは、時間では位置を変えない（結果で決める）
+    left:function(){ return Math.max(0, S.n-Object.keys(S.answered).length); }, touch:function(){ MC.touch=Date.now(); try{ TM.touchAt=Date.now(); }catch(e){} try{ ST.act=Date.now(); }catch(e){} }, close:function(off){ machiClose(off); try{ homeMachi(); }catch(e){} },
     checkList:function(){ return mcDue().map(function(id){ var x=(MC.ic||{})[id]||[]; return {id:id, q:x[0]||id, a:x[1]||'', s:''}; }); },
     check:function(id,ok){ var o=mcGet(), q=o.q[id]; if (!q) return; o.chk[id]={d:todayStr(), ok:ok?1:0, u:1}; mcPut(o); mcSend(); }, result:mcResult };
   // 時間：問題画面で実際に解いている時間だけ足す（ずらし復習・歩き・地図で思い出す時間も入れる。休憩・一時停止・3分さわっていない間・別の章の「復」は入れない）
-  setInterval(function(){ var n=Date.now(), d=Math.min(2000, n-(MC.last||n)); MC.last=n; var h=mcCh(), c=cur(); if (!h || S.page!=='quiz' || document.hidden || n-MC.touch>180000 || (c && c._rev) || (TM.act && (TM.phase==='brk' || (TM.paused && !MC.hold)))) return; MC.t+=d; if (MC.t>=15000) mcFlush(); },1000);
+  function mcTick(){ var n=Date.now(), d=Math.min(2000, n-(MC.last||n)); MC.last=n; var h=mcCh(), c=cur(); if (!h || S.page!=='quiz' || document.hidden || n-MC.touch>180000 || (c && c._rev) || (TM.act && (TM.phase==='brk' || (TM.paused && !MC.hold)))) return; MC.t+=d; if (MC.t>=15000) mcFlush(); }
+  setInterval(mcTick,1000);
+  function mcCut(){ mcTick(); mcFlush(); }   // 町と普段の形を切り替える直前に、それまでの時間を付け終える（切り替えたあとの形に混ざらない）
   setInterval(function(){ if (MC.box) mcBar(); },250);
   function mcFlush(){ if (!MC.t) return; var o=mcGet(); o.acc[MC.box?'t':'n']+=Math.round(MC.t/1000); MC.t=0; mcPut(o); }
   ['pointerdown','keydown','wheel','touchmove'].forEach(function(e){ document.addEventListener(e,function(){ MC.touch=Date.now(); },{capture:true,passive:true}); });
   function mcBar(){ var e=$('mcT'); if (!e) return; var p=TM.act&&TM.paused&&!MC.hold, t=S.failed.length?'⚠ 未保存 '+S.failed.length+'件（オフで再送）':MC.back?'前の問題に戻しています…':!TM.act?'':MC.hold?'⏱ 停止中':$('tmPh').textContent+' '+$('tmT').textContent; if (e.textContent!==t) e.textContent=t; $('mcRe').style.display=p?'':'none';
     if (!MC.hold && S.view==='ask' && !$('ansBox').classList.contains('hidden')){ var w=mcWin(); if (w) w.show(); } }   // 「読む」の時間が切れて答えが開いたら、町の画面でも開く
-  function machiLog(c, judge){ var h=mcCh(); if (!h || S.local || !c || !c.id) return ''; mcFlush(); var o=mcGet(), m=MC.box?'t':'n', q=o.q[c.id], s=o.acc[m]||0; o.acc[m]=0;
-    o.q[c.id]={d:todayStr(), m:m, j:judge, s:s+((q&&q.s)||0), p:h.pre.indexOf(c.id)>=0?1:0}; delete o.chk[c.id]; mcPut(o); return (m==='t'?'🏘町':'📄普段')+' 計'+mmss(s*1000); }
+  function machiLog(c, judge){ var h=mcCh(); if (!h || S.local || !c || !c.id) return ''; mcCut(); var o=mcGet(), m=MC.box?'t':'n', s=o.acc[m]||0; o.acc[m]=0;
+    o.q[c.id]={d:todayStr(), m:m, j:judge, s:s, p:h.pre.indexOf(c.id)>=0?1:0}; delete o.chk[c.id]; mcPut(o); return (m==='t'?'🏘町':'📄普段')+' 計'+mmss(s*1000); }
+  function mcUndo(id){ var o=mcGet(), q=o.q[id]; if (!q) return; mcCut(); o=mcGet(); o.acc[q.m]=(o.acc[q.m]||0)+(q.s||0); delete o.q[id]; delete o.chk[id]; mcPut(o); }   // 判定を取り消したら、比べる記録も取り消す。使った時間は、使った形（町か普段）の側へ戻す
   function mcDue(){ var o=mcGet(), t=todayStr(); return Object.keys(o.q).filter(function(id){ return o.q[id].d<t && !o.chk[id] && dayDiff(o.q[id].d,t)<=7; }).sort(function(a,b){ function k(x){ var n=0; for (var i=0;i<x.length;i++) n=(n*31+x.charCodeAt(i))%997; return n; } return k(a)-k(b)||(a<b?-1:1); }); }   // 並びは混ぜる（どちらの形で解いたかを見せない）
   function mcResult(){ var o=mcGet(), r={}; ['t','n'].forEach(function(m){ var n=0, all=0, s=0, ok=0, chk=0; Object.keys(o.q).forEach(function(id){ var q=o.q[id]; if (q.m!==m) return; all++; if (q.p) return; n++; s+=q.s; if (o.chk[id]){ chk++; ok+=o.chk[id].ok; } }); var v=n?s/n+(o.acc[m]||0)/all:0; r[m]={n:n, ok:ok, chk:chk, sec:Math.round(v), per:n?Math.floor(Math.round(v)/60)+'分'+('0'+Math.round(v)%60).slice(-2)+'秒':null}; }); return r; }
-  function mcSend(){ if (MC.snd) return; var o=mcGet(), id=Object.keys(o.chk).filter(function(k){ return o.chk[k].u; })[0]; if (!id || !o.q[id]) return; MC.snd=true; var q=o.q[id], k=o.chk[id];   // 確かめの結果は「集計外」の行に残す（連続正解・予定日は変わらない）
-    api('loopLog','',{s:'B',id:id},'🏘確かめ '+(q.m==='t'?'町':'普段')+' '+dayDiff(q.d,k.d)+'日後 計'+mmss(q.s*1000)+(q.p?' 試作で既見':''),k.ok?'○':'×').then(function(){ var o2=mcGet(); if (o2.chk[id]) delete o2.chk[id].u; mcPut(o2); MC.snd=false; mcSend(); }).catch(function(){ MC.snd=false; }); }
+  function mcSend(){ if (MC.snd) return; var o=mcGet(), id=Object.keys(o.chk).filter(function(k){ return o.chk[k].u; })[0]; if (!id || !o.q[id]) return; MC.snd=true; var q=o.q[id], k=o.chk[id]; if (!k.r){ k.r=newRid(); mcPut(o); }   // 確かめの結果は「集計外」の行に残す（連続正解・予定日は変わらない）
+    S.ridNext=k.r; var pr; try{ pr=api('loopLog','',{s:'B',id:id},'🏘確かめ '+(q.m==='t'?'町':'普段')+' '+dayDiff(q.d,k.d)+'日後 計'+mmss(q.s*1000)+(q.p?' 試作で既見':''),k.ok?'○':'×'); }finally{ S.ridNext=''; }   // 送り直しても同じ受付番号（サーバーが覚えている10分は二重に書かれない）
+    pr.then(function(){ var o2=mcGet(); if (o2.chk[id]) delete o2.chk[id].u; mcPut(o2); MC.snd=false; mcSend(); }).catch(function(){ MC.snd=false; }); }
   function homeMachi(){ var e=$('machiCard'); if (!e) return; if (IN_GAS){ e.classList.add('hidden'); return; } mcSend(); var L=mcDue(); e.classList.toggle('hidden', !L.length); if (!L.length) return;
     e.innerHTML='<b>🏘 前の日の'+L.length+'問、覚えていますか（約'+Math.max(1,Math.round(L.length*15/60))+'分）</b><div class="muted" style="margin:4px 0 8px">施工9章。町で解いた問題と普段の形で解いた問題を混ぜて出し、どちらがよく残ったかを比べます。</div><button class="primary" id="mcCk" data-nobusy>確かめる</button>';
     $('mcCk').onclick=function(){ if (MC.box) return; ichiLoad().then(function(j){ if (!j){ toast('問題を読み込めませんでした'); return; } MC.ic=j; if (!MC.box) mcFrame('&check=1', '覚えているかの確かめ', false); }, function(){ toast('問題を読み込めませんでした'); }); }; }
@@ -2967,8 +2975,8 @@ body.ls-on{padding-bottom:45vh}
       if (!S.local) api('practiceMark',S.sess.sid,pos,'').then(pracGot).catch(function(){}); render(); return; }
     if (past.pending){ toast('保存が終わるまで少し待ってください'); return; }
     if ($('redoBtn')) $('redoBtn').disabled=true;
-    api('undoLast',S.sess.sid,pos).then(function(r){ if (!past.srv && cur()) countToday(r.card||cur(),-1); if (past.srv && S.baseRes && S.baseRes[past.judge]) S.baseRes[past.judge]--; delete S.answered[pos]; if (r.card) S.cards[r.idx]=r.card; if (S.pos===pos){ S.pos=r.idx; render(); } toast('判定を取り消しました。もう一度判定してください'); })
-      .catch(function(e){ if ($('redoBtn')) $('redoBtn').disabled=false; banner('取り消せませんでした：'+esc(errMsg(e))); }); }
+    MC.undo=true; api('undoLast',S.sess.sid,pos).then(function(r){ MC.undo=false; try{ mcUndo((r.card||S.cards[pos]||{}).id); }catch(e){} if (!past.srv && cur()) countToday(r.card||cur(),-1); if (past.srv && S.baseRes && S.baseRes[past.judge]) S.baseRes[past.judge]--; delete S.answered[pos]; if (r.card) S.cards[r.idx]=r.card; if (S.pos===pos){ S.pos=r.idx; render(); } toast('判定を取り消しました。もう一度判定してください'); })
+      .catch(function(e){ MC.undo=false; if (MC.back && S.pos===pos) mcBackFail(pos+1); if ($('redoBtn')) $('redoBtn').disabled=false; banner('取り消せませんでした：'+esc(errMsg(e))); }); }
   $('quitBtn').onclick=function(){
     var c=cur(); if(c && !c.missing && S.view==='ask' && memoDirty(c)) send({type:'memo',card:c,memo:$('memo').value});
     if (S.local && S.local.zr){ toast('ずらし復習を飛ばして、元の学習に戻りました'); zrRestore(true); return; }
@@ -5447,7 +5455,7 @@ body.ls-on{padding-bottom:45vh}
     var wb=$('gmBar'); if (GMW.pend){ clearTimeout(GMW.t0); GMW.pend=0; } if (wb && Date.now()-(GMW.at||0)<400 && (wb.classList.contains('walk')||wb.classList.contains('meet'))){ clearTimeout(GMW.t1); clearTimeout(GMW.t2); wb.classList.remove('walk','meet'); GMA.lock=0; }
     if (!beaten) GMW.eid=g.enemy.uid;
     gmAnim(judge, dmg, x, beaten, msg); if (skr && !beaten && !(msg && (msg.faint||msg.bossCome)) && !(window.TM && TM.act) && !snapTm && !x.rest) gmSkShow(skr);   // 撃破・ボス登場・気絶・タイマー周回中は演出を出さず、ゲージの横に技名だけ
-    if (beaten && !msg.bossCome){ clearTimeout(GMW.t0); GMW.pend=1; GMW.t0=setTimeout(function(){ GMW.pend=0; if (S.view==='ask' && gmWalkOn()) gmWalk(); else GMA.lock=0, gmUI(); }, Math.max(0,GMA.lock-Date.now())+60); }
+    if (beaten && !msg.bossCome){ clearTimeout(GMW.t0); GMW.pend=1; GMW.t0=setTimeout(function(){ GMW.pend=0; if (S.view==='ask' && gmWalkOn() && !mcBusy()) gmWalk(); else GMA.lock=0, gmUI(); }, Math.max(0,GMA.lock-Date.now())+60); }
     else if (beaten) GMW.eid=g.enemy.uid;
     if (st1>st0) setTimeout(function(){ gmEvolve(st1); }, 900);
     else if (b1>b0 && b1%10===0) setTimeout(function(){ toast('🧱 建物が '+b1+'ブロックになった（'+Math.floor(b1/GM_FLOOR)+'階ぶん）'); }, 900);
@@ -5797,12 +5805,12 @@ body.ls-on{padding-bottom:45vh}
   window.gmBreak=function(){ var el=$('gmBrkL'); if (!el) return; if (!gmOn()){ el.innerHTML=''; return; } var g=gmGet(), ks=Object.keys(g.revive).sort(function(a,b){ return g.revive[b].t-g.revive[a].t; }).slice(0,3);
     el.innerHTML='<img src="'+gmPetSrc(g,'sleep')+'" alt="" style="width:120px;height:120px">'+(ks.length?'<div style="font-weight:700;margin-top:4px">🔥 焚き火：歩きながら声に出して思い出す</div>'+ks.map(function(k){ return '<div class="gmbq">'+esc(g.revive[k].q)+'</div>'; }).join(''):''); };
   function gmZzDue(){ var g=gmGet(); return gmOn() && (!g.sleepy || Date.now()-g.sleepy.t>3600000) && $('gmSheet').classList.contains('hidden') && $('setSheet').classList.contains('hidden') && !(window.TM && TM.phase==='brk'); }
-  window.gmOnRender=function(c){ gmUI(); if (gmBoss()){ try{ genApply(c); }catch(e){} }
+  window.gmOnRender=function(c){ if (window.mcBusy && mcBusy()) return; gmUI(); if (gmBoss()){ try{ genApply(c); }catch(e){} }
     // v3.27 歩いて出会うのは「まだ見ていない敵」のときだけ（学習を始めたとき・敵を倒したあと）
     try{ var ge=gmGet().enemy, eu=ge&&ge.uid; if (c && !c.missing && eu && eu!==GMW.eid && !GMW.pend && gmOn() && gmWalkOn() && S.view==='ask' && $('gmSheet').classList.contains('hidden')){ var w=Math.max(GMA.lock, (GMW.hit||0)+1150)-Date.now();
-          clearTimeout(GMW.t0); GMW.pend=1; GMW.t0=setTimeout(function(){ GMW.pend=0; var e2=gmGet().enemy; if (e2 && e2.uid!==GMW.eid && S.view==='ask') gmWalk(); }, Math.max(0,w)+150); } }catch(e){}
-    var g=gmGet(); if (gmOn() && !g.pet && $('gmSheet').classList.contains('hidden') && !S._gmPicking){ S._gmPicking=1; setTimeout(function(){ gmPick(function(){ if (gmZzDue()) gmSleepy(); }); }, 500); return; }
-    if (gmZzDue() && S.view==='ask' && !S._gmAsked){ S._gmAsked=Date.now(); setTimeout(function(){ if (gmZzDue()) gmSleepy(); }, 600); }
+          clearTimeout(GMW.t0); GMW.pend=1; GMW.t0=setTimeout(function(){ GMW.pend=0; var e2=gmGet().enemy; if (e2 && e2.uid!==GMW.eid && S.view==='ask' && !mcBusy()) gmWalk(); }, Math.max(0,w)+150); } }catch(e){}
+    var g=gmGet(); if (gmOn() && !g.pet && $('gmSheet').classList.contains('hidden') && !S._gmPicking){ S._gmPicking=1; setTimeout(function(){ if (mcBusy()){ S._gmPicking=0; return; } gmPick(function(){ if (gmZzDue()) gmSleepy(); }); }, 500); return; }
+    if (gmZzDue() && S.view==='ask' && !S._gmAsked){ S._gmAsked=Date.now(); setTimeout(function(){ if (mcBusy()){ S._gmAsked=0; return; } if (gmZzDue()) gmSleepy(); }, 600); }
     else if (S._gmAsked && Date.now()-S._gmAsked>3600000) S._gmAsked=0; };
   // ---------- 効果音（Web Audio。答えたあとだけ0.1〜0.6秒）----------
   var GA=null;
