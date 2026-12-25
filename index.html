@@ -708,7 +708,8 @@ body.ls-on{padding-bottom:45vh}
 :where(.gmbar.sc) :where(img.gmhero,img.gmpet,img.gmmon){filter:drop-shadow(0 5px 2px rgba(0,0,0,.45))} .gmbar.sc .gm3pet{background:radial-gradient(ellipse 32% 6% at 50% 94%,rgba(0,0,0,.45) 40%,transparent)}   /* 足元の影。印（次に動く側の光など）の filter はそちらを優先 */
 .gmbar.sc .gmsm,.gmbar.sc .gmst{opacity:1} .gmbar.sc .gmsm,.gmbar.sc .gmnm,.gmbar.sc .gmst,.gmbar.sc .gmar{background:rgba(0,0,0,.42);border-radius:6px;padding:0 6px;display:inline-block;max-width:100%} .gmbar.sc .gmar{flex:0 1 auto;margin-right:auto}
 .gmbar.sc.walk{animation:gmwalk .9s linear}
-@keyframes gmwalk{from{background-position:0 0,50% 100%}to{background-position:0 0,calc(50% - 150px) 100%}}
+@keyframes gmwalk{from{background-position:0 0,calc(50% + 150px) 100%}to{background-position:0 0,50% 100%}}   /* v4.21：定位置で止まる（終わりで景色が飛ばない） */
+.gmbar.sc .gmfx{width:fit-content;max-width:100%;margin-left:auto;margin-right:auto;padding:0 8px;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .gmbar.sc .gmfx.show{background:rgba(0,0,0,.5)} .gmbar.sc .gmidf{text-shadow:0 0 3px #000,0 1px 3px #000,0 0 6px rgba(0,0,0,.8)}   /* v4.21 点検：明るい背景（街・工房）でもメッセージを読めるように */
 .gmbar.walk .gmmon,.gmbar.walk .gmbw,.gmbar.walk .gmside:last-child .gmnm,.gmbar.walk .gmside:last-child .gmhp,.gmbar.walk .gmside:last-child .gmsm{opacity:0;animation:none!important}
 .gmbar.walk .gmpet{animation:gmstep .3s ease-in-out infinite!important}
 .gmbar.meet .gmmon{animation:gmenter .45s ease-out!important}
@@ -4954,7 +4955,7 @@ body.ls-on{padding-bottom:45vh}
     var k=S.pos%8, room=Math.floor(S.pos/8)+1; box.classList.remove('hidden');
     var cap=function(){ var P=window.PALACE; $('palCap').innerHTML=P?'<i style="background:'+P.COLS[k]+'"></i>部屋'+room+'・'+(k+1)+' '+esc(P.NAMES[k])+'（'+P.CNAME[k]+'の敷物）に Q'+(S.pos+1)+' を置く':'🏛 記憶の宮殿を読み込み中…'; };
     cap(); palLoad().then(function(){ cap(); PALACE.redraw(); PALACE.go(k,S.pos+1); }).catch(function(){ PAL.fail=true; box.classList.add('hidden'); toast('この端末では記憶の宮殿（3D）を表示できません'); }); }
-  var APP_VER='4.20';
+  var APP_VER='4.21';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
