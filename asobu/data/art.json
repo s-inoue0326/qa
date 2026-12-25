@@ -134,7 +134,7 @@
   ]
  },
   "people": { "_": "町の人の絵［ふつう idle・うれしい joy］。絵が無い人（null）は町に出ない。320×320、足もとは縦299、左右のまん中",
-    "osa": null, "sensei": null, "yado": null, "mise": null, "daiku": null, "kodomo": null, "tsuri": null, "tabi": null },
+    "osa": { "idle": "img/people/osa_idle.webp", "joy": "img/people/osa_joy.webp" }, "sensei": { "idle": "img/people/sensei_idle.webp", "joy": "img/people/sensei_joy.webp" }, "yado": { "idle": "img/people/yado_idle.webp", "joy": "img/people/yado_joy.webp" }, "mise": { "idle": "img/people/mise_idle.webp", "joy": "img/people/mise_joy.webp" }, "daiku": { "idle": "img/people/daiku_idle.webp", "joy": "img/people/daiku_joy.webp" }, "kodomo": { "idle": "img/people/kodomo_idle.webp", "joy": "img/people/kodomo_joy.webp" }, "tsuri": { "idle": "img/people/tsuri_idle.webp", "joy": "img/people/tsuri_joy.webp" }, "tabi": { "idle": "img/people/tabi_idle.webp", "joy": "img/people/tabi_joy.webp" } },
  "item": {
   "w": "../game/hero/v2/item_{id}.webp",
   "a": "../game/items/{id}_v3.webp",
