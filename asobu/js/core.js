@@ -12,7 +12,7 @@
     C.newSave = function (seed) {
       return { v: 1, seed: seed >>> 0, hero: { name: 'アオ', lv: 1, exp: 0, w: 'w1', a: 'a1', kind: 'boy', wear: 'y2k', hair: 'twin5' }, friend: '', friends: [], names: {},
         beaten: {}, met: {}, bag: { hi: 0, ku: 0, tu: 0, ka: 0, mi: 0 }, clear: 0, run: {}, dig: {}, open: {}, warp: {}, pos: null, rest: null, hurt: {}, tries: {}, homes: {}, seen: {}, ended: false,
-        coin: 0, pot: R.heal.start, quiz: C.newQuiz(),
+        coin: 0, pot: R.heal.start, quiz: C.newQuiz(), plan: C.newPlan(),
         opt: { mode: 'normal', slow: true, still: false, sound: true, bgm: true, auto: false }, log: [], playSec: 0 };
     };
     C.nameOf = function (s, id) { return s.names[id] || mon(id).name; };
@@ -115,6 +115,16 @@
       if (!C.canBuild(s, id) || cells.length !== C.homeNeed(id)) return false;
       s.bag[mon(id).type] -= cells.length; s.homes[id] = cells; if (s.friends.indexOf(id) < 0) s.friends.push(id); return true;
     };
+    // ---- 設計図（data/rules.json の plan。形づくりと答え合わせは build.js） ----
+    C.newPlan = function () { return { lv: 1, run: 0, all: 0, ok: 0, days: {} }; };
+    C.planKind = function (s, need) { var L = R.plan.levels[s.plan.lv - 1]; return need && need > R.plan.maxHome ? { kind: 'see', n: need } : { kind: L.kind, n: need || L.n }; };   // 大きな おうちは 見本の立体だけ
+    // 1つ できたとき。tries＝「できた！」を押した回数、hint＝ヒントを見た。1回目で2つつづけて合えば次の段、何度もまちがえたら1つ前の段へ。もらえるコインを返す（大工さんの仕事は1日の数だけ）
+    C.planDone = function (s, tries, hint, day, job) {
+      var p = s.plan, P = R.plan, d = p.days[day] = p.days[day] || { n: 0, ok: 0, job: 0 }, one = tries === 1 && !hint, coin = P.coin[p.lv - 1];
+      p.all++; d.n++; if (one) { p.ok++; d.ok++; p.run++; } else p.run = 0; if (job && ++d.job > P.perDay) coin = 0; s.coin += coin;
+      if (p.run >= P.up && p.lv < P.levels.length) { p.lv++; p.run = 0; } else if (tries >= P.down && p.lv > 1) p.lv--; return coin;
+    };
+    C.planMiss = function (s) { var p = s.plan; p.run = 0; if (p.lv > 1) p.lv--; };   // むずかしくて やめたとき
     C.sample = function (n) {                                       // おてほんの形（2×2を積み、のこりは前にならべる）
       var o = [], z = 0; while (n - o.length >= 4 && z < 4) { [[1, 1], [2, 1], [1, 2], [2, 2]].forEach(function (p) { o.push([p[0], p[1], z]); }); z++; }
       [[0, 1], [3, 1], [0, 2], [3, 2], [1, 0], [2, 0]].forEach(function (p) { if (o.length < n) o.push([p[0], p[1], 0]); }); return o;

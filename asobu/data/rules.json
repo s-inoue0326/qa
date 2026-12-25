@@ -197,6 +197,7 @@
  "coinPerFoeLv": 0.1,
  "heal": {"id": "h1", "price": 24, "rate": 0.5, "drop": 0.125, "start": 0, "max": 9},
  "quiz": {"right": 3, "wrong": 2},
+ "plan": {"levels": [{"kind": "see", "n": 4}, {"kind": "see", "n": 6}, {"kind": "turn", "n": 5}, {"kind": "turn", "n": 7}, {"kind": "view", "n": 5}, {"kind": "view", "n": 7}], "coin": [6, 8, 10, 12, 14, 16], "up": 2, "down": 3, "perDay": 3, "maxHome": 9},
  "timing": { "slow": [2200, 2200, 450], "normal": [1300, 1900, 330], "hard": [900, 1800, 210], "perSpd": 0.02, "min": 0.8, "max": 1.4 },
  "meet": { "gap": 14, "rate": { ":": 0.015, ".": 0.05, "*": 0.05, ",": 0.1 }, "tiers": "zsm" },
  "kira": {

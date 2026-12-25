@@ -47,10 +47,10 @@
   }
   // ---- おうち（ななめ上から見たブロック）。cells=[[x,y,z],…]、しき地は4×4、高さ5まで ----
   function shade(hex, k) { var n = parseInt(hex.slice(1), 16), f = function (v) { return Math.max(0, Math.min(255, Math.round(v * k))); }; return 'rgb(' + f(n >> 16) + ',' + f(n >> 8 & 255) + ',' + f(n & 255) + ')'; }
-  // 見る向き：a＝まわした角度（0〜。ラジアン。途中の角度でも描ける）、tilt＝0 ななめから〜1 まうえから、lift＝下のボタンの分だけ しき地を上げる高さ。cells はいつも もとの向きで持ち、描くときだけ回す
+  // 見る向き：a＝まわした角度（0〜。ラジアン。途中の角度でも描ける）、tilt＝0 ななめから〜1 まうえから、lift＝下のボタンの分だけ しき地を上げる高さ、left・right＝左のボタンと 右の みほんの分だけ あける幅、hi＝見本の高さ（小さなわくに大きく描く）。cells はいつも もとの向きで持ち、描くときだけ回す
   function geo(w, h, v) {
-    v = v || {}; var m = v.tilt || 0, a = v.a || 0, u = Math.min(w / 8.6, h / 9.4), k = Math.min(w, h) / 8.8, y0 = h - u * 2.7 - Math.max(0, Math.min(v.lift || 0, h - u * 9.4)), mix = function (p, q) { return p + (q - p) * m; };
-    return { u: mix(u, k), ox: w / 2, oy: mix(y0, h / 2), ch: u * 1.02 * (1 - m), sy: mix(0.5, 1), top: m > 0.99, c: Math.cos(a), s: Math.sin(a) };   // oy＝しき地のまん中
+    v = v || {}; var L = v.left || 0; w -= (v.right || 0) + L; var m = v.tilt || 0, a = v.a || 0, R = 4.3 + (v.hi || 5.1), u = Math.min(w / 8.6, h / R), k = Math.min(w, h) / 8.8, y0 = h - u * 2.7 - Math.max(0, Math.min(v.lift || 0, h - u * R)) - (v.hi ? (h - u * R) / 2 : 0), mix = function (p, q) { return p + (q - p) * m; };
+    return { u: mix(u, k), ox: L + w / 2, oy: mix(y0, h / 2), ch: u * 1.02 * (1 - m), sy: mix(0.5, 1), top: m > 0.99, c: Math.cos(a), s: Math.sin(a) };   // oy＝しき地のまん中
   }
   function pos(q, x, y, z) { x -= 2; y -= 2; var X = x * q.c - y * q.s, Y = x * q.s + y * q.c; return [q.ox + (X - Y) * q.u, q.oy + (X + Y) * q.u * q.sy - z * q.ch]; }
   function near(q) { return [q.c + q.s >= 0 ? 1 : -1, q.c - q.s >= 0 ? 1 : -1]; }   // よこ・たての、手前がどちらか
@@ -74,12 +74,26 @@
     v = v || {}; var d = Math.min(2, window.devicePixelRatio || 1), w = can.clientWidth || 200, h = can.clientHeight || 200; if (can.width !== Math.round(w * d)) { can.width = Math.round(w * d); can.height = Math.round(h * d); }
     var g = can.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); var q = geo(w, h, v), l = order(q), x, y;
     l.forEach(function (p) { cube(g, q, p[0], p[1], -1, (p[0] + p[1]) % 2 ? '#efdcae' : '#e6d09c', 0.6); });
-    l.forEach(function (p) { cells.filter(function (c) { return c[0] === p[0] && c[1] === p[1]; }).sort(function (a, b) { return a[2] - b[2]; }).forEach(function (c) { cube(g, q, c[0], c[1], c[2], COL[type][0]); }); });
+    var fix = {}; (v.fix || []).forEach(function (c) { fix[c.join()] = 1; });   // はいいろ＝はじめから積んである（うごかせない）
+    function side(far) { if (!v.mark) return; var n = near(q); [['まえ', 2.9, 4.8, n[1]], ['よこ', 4.8, 2.9, n[0]]].forEach(function (m) { if ((m[3] < 0) !== far) return; var p = pos(q, m[1], m[2], -0.3); g.font = '700 ' + Math.max(13, q.u * 0.5) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 5; g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.fillStyle = '#b85400'; g.strokeText(m[0], p[0], p[1]); g.fillText(m[0], p[0], p[1]); }); }
+    side(true);
+    l.forEach(function (p) { cells.filter(function (c) { return c[0] === p[0] && c[1] === p[1]; }).sort(function (a, b) { return a[2] - b[2]; }).forEach(function (c) { cube(g, q, c[0], c[1], c[2], fix[c.join()] ? '#b3ada3' : COL[type][0]); }); }); side(false);
     if (q.top) { g.fillStyle = '#fff'; g.strokeStyle = '#2b2340'; g.lineWidth = q.u * 0.22; g.lineJoin = 'round'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 ' + q.u * 0.9 + 'px sans-serif'; for (x = 0; x < 4; x++) for (y = 0; y < 4; y++) { var n = cells.filter(function (c) { return c[0] === x && c[1] === y; }).length, m = pos(q, x + 0.5, y + 0.5, 0); if (n) { g.strokeText(n, m[0], m[1]); g.fillText(n, m[0], m[1]); } } }   // まうえからは、つんだ数を出す
     if (done && cells.length) {          // できあがり：いちばん手前のブロックに とびら、いちばん上に はた
       var f = cells.filter(function (c) { return c[2] === 0; }).sort(function (a, b) { return (b[0] + b[1]) - (a[0] + a[1]); })[0], hid = cells.some(function (c) { return c[2] === 0 && c[0] === f[0] && c[1] === f[1] + 1; });
       if (f && !hid) { var L = pos(q, f[0], f[1] + 1, 0), Q = pos(q, f[0] + 1, f[1] + 1, 0), at = function (k, v) { return [L[0] + (Q[0] - L[0]) * k, L[1] + (Q[1] - L[1]) * k - q.ch * v]; }; g.fillStyle = '#6b4426'; quad(g, at(0.28, 0), at(0.72, 0), at(0.72, 0.72), at(0.28, 0.72)); g.fillStyle = '#ffd84d'; quad(g, at(0.6, 0.32), at(0.67, 0.32), at(0.67, 0.42), at(0.6, 0.42)); }
       var top = cells.reduce(function (m, c) { return c[2] > m[2] || (c[2] === m[2] && c[0] + c[1] < m[0] + m[1]) ? c : m; }), p = pos(q, top[0] + 0.5, top[1] + 0.5, top[2] + 1), u = q.u; g.fillStyle = '#7a5230'; g.fillRect(p[0] - u * 0.06, p[1] - u * 1.1, u * 0.13, u * 1.1); g.fillStyle = '#ff5a4d'; g.fillRect(p[0] + u * 0.07, p[1] - u * 1.1, u * 0.7, u * 0.42); }
+  }
+  // うえ・まえ・よこの図。V＝Plan.views の形、ok＝合っているか（答え合わせのあとだけ）
+  function plans(can, V, type, ok) {
+    var d = Math.min(2, window.devicePixelRatio || 1), w = can.clientWidth, h = can.clientHeight, g; can.width = Math.round(w * d); can.height = Math.round(h * d); g = can.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h);
+    var tall = h > w, f = Math.max(12, Math.min(18, h * 0.16)), k = tall ? Math.min((w - 12) / 4, (h - f * 4.5) / 12) : Math.min((w - 24) / 3 / 4, (h - f * 1.5) / 4), gap = (w - k * 12) / 4;   // たて長のわくでは 上から順に ならべる
+    V.forEach(function (l, i) {
+      var x = tall ? (w - k * 4) / 2 : gap + i * (k * 4 + gap), y = tall ? h - 2 - (3 - i) * (k * 4 + f * 1.4) + f * 1.4 : h - k * 4 - 1, no = ok && !ok[i], W = Math.max.apply(null, l.map(function (c) { return c[0]; })) + 1, H = Math.max.apply(null, l.map(function (c) { return c[1]; })) + 1, dx = Math.floor((4 - W) / 2), dy = i ? 0 : Math.floor((4 - H) / 2);
+      g.fillStyle = no ? '#ffd9d3' : '#fff'; g.fillRect(x, y, k * 4, k * 4); g.fillStyle = COL[type][0]; l.forEach(function (c) { g.fillRect(x + (c[0] + dx) * k, i ? y + (3 - c[1]) * k : y + (c[1] + dy) * k, k, k); });
+      g.strokeStyle = 'rgba(43,28,12,.35)'; g.lineWidth = 1; for (var j = 0; j <= 4; j++) { g.beginPath(); g.moveTo(x + j * k, y); g.lineTo(x + j * k, y + 4 * k); g.moveTo(x, y + j * k); g.lineTo(x + 4 * k, y + j * k); g.stroke(); }
+      if (no) { g.strokeStyle = '#d8321f'; g.lineWidth = 3; g.strokeRect(x, y, k * 4, k * 4); } g.fillStyle = no ? '#c62518' : '#2b2340'; g.font = '700 ' + f + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText(['うえ', 'まえ', 'よこ'][i], x + k * 2, y - f * 0.3);
+    });
   }
   function inPoly(p, v) { var o = false; for (var i = 0, j = v.length - 1; i < v.length; j = i++) if ((v[i][1] > p[1]) !== (v[j][1] > p[1]) && p[0] < (v[j][0] - v[i][0]) * (p[1] - v[i][1]) / (v[j][1] - v[i][1]) + v[i][0]) o = !o; return o; }
   function pickCol(can, cells, px, py, v) {   // さわった所の列 [x,y]（手前から調べる）
@@ -92,5 +106,5 @@
   var KIRA = '<svg viewBox="0 0 24 24"><path d="M12 1l3.300 7.400 8 .9-6 5.400 1.700 7.900L12 18.600 5 22.600l1.700-7.900-6-5.400 8-.9z" fill="currentColor" stroke="#7a5200" stroke-width="1.300" stroke-linejoin="round"/></svg>';
   var DODGE = '<svg viewBox="0 0 48 48"><path d="M4 14h18M2 24h14M6 34h18" stroke="#8fd6ff" stroke-width="5" stroke-linecap="round"/><path d="M24 10l18 14-18 14z" fill="#fff" stroke="#1d5f94" stroke-width="3" stroke-linejoin="round"/></svg>';
   var TURN = '<svg viewBox="0 0 24 24" width="26" height="26"><path d="M5 13a7 7 0 1 0 2.500-5.400" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M3 4l1 7 6.500-2.500z" fill="currentColor"/></svg>';
-  root.Pixel = { TURN: TURN, mid: function (can, v) { return geo(can.clientWidth, can.clientHeight, v).oy; }, COL: COL, tile: tile, field: field, home: home, pickCol: pickCol, SHIELD: SHIELD, KIRA: KIRA, DODGE: DODGE, MAXZ: 5 };
+  root.Pixel = { TURN: TURN, mid: function (can, v) { return geo(can.clientWidth, can.clientHeight, v).oy; }, COL: COL, tile: tile, field: field, home: home, plans: plans, pickCol: pickCol, SHIELD: SHIELD, KIRA: KIRA, DODGE: DODGE, MAXZ: 5 };
 })(this);

@@ -1,7 +1,7 @@
 // 画面。ルールの計算は engine.js / core.js、絵の場所は data/art.json、話は data/town.json。ここには数字を書かない。
 (function () {
   'use strict';
-  var app = document.getElementById('app'), R, A, ART, DEX, C, s, T = Clock, V = '?v=20', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false;
+  var app = document.getElementById('app'), R, A, ART, DEX, C, s, T = Clock, V = '?v=21', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false;
   function el(html) { var d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
   function $(q, p) { return (p || app).querySelector(q); }
   function $$(q, p) { return Array.prototype.slice.call((p || app).querySelectorAll(q)); }
@@ -143,6 +143,7 @@
     build: async function (e) { var n = e.node; if (n === s.clear) await once('n' + n, A.story[n + 1]); log('in', n); island(n); },
     chest: async function (e) { if (s.open[e.id]) return talk([['からっぽだよ。']]); s.open[e.id] = 1; var o = ''; Object.keys(e.give).forEach(function (t) { s.bag[t] += e.give[t]; o += blk(t) + ' ＋' + e.give[t]; }); Sound.play('win'); walk.refresh(); save(); await ask('ブロックを みつけた！<br>' + o, ['やったー！']); put(); },
     rest: async function (e) { if (await ask('ここで やすむ？', ['やすむ', 'やめる'])) return; s.rest = e.id; C.heal(s); Sound.play('heal'); hud(); toast('げんきに なった！'); return save(); },
+    job: function () { return job(); },
     shop: async function (e) { var p = A.people[e.who], a = ART.people[e.who]; await once('shop', p.says[0][1], a && a.joy); keepPos(); shop(); },
     warp: async function (e) {
       var hurt = Object.keys(s.hurt).some(function (k) { return s.hurt[k] > 0; }); s.rest = e.id; if (hurt) { C.heal(s); Sound.play('heal'); hud(); toast('げんきに なった！'); } save();
@@ -401,7 +402,7 @@
       + '<h2 style="margin-top:20px">なかま</h2><div class="cards">' + s.friends.map(function (f) { var a = friendArt(f), h = s.homes[f]; return '<div class="card' + (f === s.friend ? ' on' : '') + '">' + (h ? '<canvas data-h="' + f + '"></canvas>' : '') + '<img src="' + a.idle + '" alt=""' + (a.flip ? ' class="fl"' : '') + '><div>' + blk(C.mon(f).type) + ' ' + esc(C.nameOf(s, f)) + '</div><button data-f="' + f + '"' + (f === s.friend ? ' disabled' : '') + '>' + (f === s.friend ? 'いっしょに いるよ' : 'いっしょに いく') + '</button><button data-r="' + f + '">なまえを かえる</button></div>'; }).join('') + '</div></div></div>' + (n != null && n >= s.clear ? '<div class="ft"><button class="go" id="fin">つぎへ すすむ</button></div>' : ''));
     $$('canvas[data-h]').forEach(function (c) { Pixel.home(c, s.homes[c.dataset.h], C.mon(c.dataset.h).type, true); });
     on('#bk', function () { field(); }); on('#ks', async function () { await kise(); island(n); }); on('#fin', async function () { if (bl.some(function (m) { return C.canBuild(s, m.id); }) && await ask('おうちを たてられるよ。<br>たてないで すすむ？', ['たてる', 'すすむ']) === 0) return; done(n); });
-    on('[data-b]', function (b) { building(b.dataset.b, n); });
+    on('[data-b]', function (b) { build(b.dataset.b, n); });
     on('[data-f]', function (b) { s.friend = b.dataset.f; save(); keep(function () { island(n); }); }); on('[data-r]', async function (b) { var f = b.dataset.r; await rename(f); keep(function () { island(n); }); });
   }
   // ---- おみせ（コインで かう） ----
@@ -415,18 +416,27 @@
   }
   function keep(f) { var y = $('.scr').scrollTop; f(); $('.scr').scrollTop = y; }
   async function rename(id) { var b = C.mon(id).name, v = await naming('なまえを つけてね', C.nameOf(s, id), b); if (v === b) delete s.names[id]; else s.names[id] = v; return save(); }
-  function building(id, n) {
-    var need = C.homeNeed(id), t = C.mon(id).type, cells = [], a = monArt(id), turned = false, V0 = { a: 0, tilt: 0, lift: 60 }, up = false, full = null;
-    show('<div class="top"><div class="me" style="font-size:19px">' + esc(C.nameOf(s, id)) + 'の おうち</div><button id="bk">やめる</button></div><div class="scr"><div class="in2 bl"><div class="pw"><canvas class="plot"></canvas><img class="hm" src="' + a.wild + '" alt=""><div class="wish"></div><i class="ptr">▼</i><button id="tn">' + Pixel.TURN + 'まわす</button><button id="tp"></button></div><div class="sd"><div class="slots"></div><p id="lf"></p><div class="row"><button class="go" id="ok">できた！</button><button id="un">1つ もどす</button><button id="sm">おまかせ</button></div></div></div></div>');
+  // つくりかたを えらぶ。はじめは おてほんを まねる（せっけいず）を すすめる
+  async function build(id, n) { await once('home', A.story.home, monArt(id).wild); var w = await ask('どうやって つくる？', ['せっけいずを まねる', 'じぶんで かんがえる']); building(id, n, w ? null : draft(C.homeNeed(id))); }
+  function draft(need) { var k = C.planKind(s, need); return Plan.make(GameRules.rng(C.nextSeed(s)), k.n, k.kind); }
+  // だいくさんの しごと（せっけいずの れんしゅう。材料は いらない）
+  async function job() { var d = s.plan.days[today()], left = R.plan.perDay - (d ? d.job : 0); if (await ask('せっけいずの しごとを する？' + (left > 0 ? '' : '<br>きょうの コインは おしまい'), ['する', 'また あとで'])) return; building(null, null, draft()); }
+  // plan＝せっけいず（無ければ じゆう）。id が無いときは だいくさんの しごと
+  function building(id, n, plan) {
+    var need = id ? C.homeNeed(id) : plan.n, t = id ? C.mon(id).type : C.TYPES[s.plan.all % C.TYPES.length], fix = plan ? plan.fix : [], cells = fix.slice(), a = id ? monArt(id) : { wild: ART.people.daiku.idle, joy: ART.people.daiku.joy }, tries = 0, hint2 = false, wrong = null, erase = false, turned = false, V0 = { a: 0, tilt: 0, lift: 60, fix: fix, mark: !!plan && plan.kind === 'view' }, SA = 0, up = false, full = null;
+    show('<div class="top"><div class="me" style="font-size:19px">' + (id ? esc(C.nameOf(s, id)) + 'の おうち' : 'せっけいずの しごと') + '</div><button id="bk">やめる</button></div><div class="scr"><div class="in2 bl' + (plan ? ' pl' : '') + '"><div class="pw"><canvas class="plot"></canvas><img class="hm" src="' + a.wild + '" alt="">' + (plan ? '<div class="smp' + (plan.kind === 'view' ? ' v3' : '') + '"><canvas></canvas>' + (plan.kind === 'view' ? '' : '<b>みほん</b>') + '</div>' : '<div class="wish"></div>') + '<i class="ptr">▼</i><button id="tn">' + Pixel.TURN + 'まわす</button><button id="tp"></button></div><div class="sd"><div class="slots"></div><p id="lf"></p><div class="row"><button class="go" id="ok">できた！</button><button id="un">1つ もどす</button><button id="er">けす</button>' + (plan ? '<button id="hi">ヒント</button>' : '<button id="sm">おまかせ</button>') + '</div></div></div></div>');
     var cv = $('.plot');
     function put() {                             // のこりは 空のわくで見せる。ぜんぶ うまったら なかまが よろこび、できた！が はずむ
-      Pixel.home(cv, cells, t, false, V0); var k = need - cells.length, h = ''; for (var i = 0; i < need; i++) h += i < cells.length ? blk(t) : '<span class="blk no"></span>'; $('.slots').innerHTML = h;
-      $('#lf').textContent = k ? 'すきな かたちで いいよ。あと ' + k + 'こ' : 'おうちが できたよ！'; $('#un').disabled = !cells.length; $('.ptr').style.display = cells.length || up ? 'none' : ''; $('.ptr').style.setProperty('--py', Pixel.mid(cv, V0) - 46 + 'px'); $('#tp').textContent = up ? 'ななめから' : 'うえから';
-      if (full !== !k) { full = !k; $('.hm').src = k ? a.wild : a.joy; $('.wish').textContent = k ? 'おうち ほしいな' : 'やったー！'; $('.bl').classList.toggle('full', full); if (full) Sound.play('get'); }
-    } put(); once('home', A.story.home, a.wild);
-    var me = scene, ro = new ResizeObserver(function () { if (me !== scene) return ro.disconnect(); put(); }); ro.observe(cv);
+      var wide = plan && cv.clientWidth > cv.clientHeight * 1.5; V0.right = wide ? $('.smp').offsetWidth + 16 : 0; V0.left = wide ? $('#tp').offsetWidth + 20 : 0; Pixel.home(cv, cells, t, false, V0); var k = need - cells.length, h = ''; for (var i = 0; i < need; i++) h += i < fix.length ? '<span class="blk gry"></span>' : i < cells.length ? blk(t) : '<span class="blk no"></span>'; $('.slots').innerHTML = h;
+      $('#lf').textContent = wrong || (k ? (plan ? 'みほんを まねてね。あと ' : 'すきな かたちで いいよ。あと ') + k + 'こ' : plan ? '「できた！」を おしてね。' : 'おうちが できたよ！'); $('#lf').classList.toggle('ng', !!wrong); $('#un').disabled = $('#er').disabled = cells.length <= fix.length; if ($('#er').disabled) erase = false; $('#er').classList.toggle('on', erase); cv.classList.toggle('del', erase); $('.ptr').style.display = plan || cells.length || up ? 'none' : ''; $('.ptr').style.setProperty('--py', Pixel.mid(cv, V0) - 46 + 'px'); $('#tp').textContent = up ? 'ななめから' : 'うえから';
+      if (full !== !k) { full = !k; $('.bl').classList.toggle('full', full); if (!plan) { $('.hm').src = k ? a.wild : a.joy; $('.wish').textContent = k ? 'おうち ほしいな' : 'やったー！'; if (full) Sound.play('get'); } }
+    }
+    function sample(ok) { if (!plan) return; var c = $('.smp canvas'); if (plan.kind === 'view' && !hint2) Pixel.plans(c, Plan.views(plan.cells), t, ok); else Pixel.home(c, plan.cells, t, false, { a: SA, hi: Math.max.apply(null, plan.cells.map(function (c) { return c[2] + 1; })) }); }
+    put(); sample(); if (plan) once('plan_' + plan.kind, A.story['plan_' + plan.kind], a.wild);
+    var me = scene, ro = new ResizeObserver(function () { if (me !== scene) return ro.disconnect(); put(); sample(); }); ro.observe(cv);
     function nudge(q) { T.anim($(q), [0, -6, 6, -4, 0].map(function (v) { return { transform: 'translateX(' + v + 'px)' }; }), 260); }
-    function place(e) { if (cells.length >= need) return nudge('#ok'); var r = cv.getBoundingClientRect(), p = Pixel.pickCol(cv, cells, e.clientX - r.left - cv.clientLeft, e.clientY - r.top - cv.clientTop, V0); if (!p) return; var z = cells.filter(function (c) { return c[0] === p[0] && c[1] === p[1]; }).length; if (z >= Pixel.MAXZ) return nudge('.plot'); Sound.unlock(); Sound.play('put'); cells.push([p[0], p[1], z]); put(); if (z === 1 && !turned) { turned = true; hint(); } }
+    function place(e) { if (!erase && cells.length >= need) return nudge('#ok'); var r = cv.getBoundingClientRect(), p = Pixel.pickCol(cv, cells, e.clientX - r.left - cv.clientLeft, e.clientY - r.top - cv.clientTop, V0); if (!p) return; var z = cells.filter(function (c) { return c[0] === p[0] && c[1] === p[1]; }).length; if (erase) { for (var i = cells.length - 1; i >= fix.length; i--) if (cells[i][0] === p[0] && cells[i][1] === p[1] && cells[i][2] === z - 1) { cells.splice(i, 1); wrong = null; Sound.play('tap'); return put(); } return nudge('.plot'); }
+      if (z >= Pixel.MAXZ) return nudge('.plot'); wrong = null; Sound.unlock(); Sound.play('put'); cells.push([p[0], p[1], z]); put(); if (z === 1 && !turned) { turned = true; hint(); } }
     var drag = null; cv.addEventListener('pointerdown', function (e) { if (drag) return; drag = { id: e.pointerId, x: e.clientX, a: V0.a, mv: false }; try { cv.setPointerCapture(e.pointerId); } catch (x) {} });
     cv.addEventListener('pointermove', function (e) { if (!drag || e.pointerId !== drag.id) return; var d = e.clientX - drag.x; if (!drag.mv && Math.abs(d) < 12) return; if (!drag.mv) { drag.mv = true; turned = true; goal = null; drag.x += d > 0 ? 12 : -12; d = e.clientX - drag.x; } V0.a = drag.a - d / cv.clientWidth * Math.PI; draw(); });
     cv.addEventListener('pointerup', function (e) { if (!drag || e.pointerId !== drag.id) return; var m = drag.mv; drag = null; if (m) put(); else place(e); }); cv.addEventListener('pointercancel', function () { drag = null; });
@@ -444,10 +454,18 @@
     var tn = $('#tn'); tn.addEventListener('pointerdown', function (e) { turned = true; held = true; down = Date.now(); try { tn.setPointerCapture(e.pointerId); } catch (x) {} spin(); });
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (k) { tn.addEventListener(k, function () { if (!held) return; held = false; if (Date.now() - down < 280) quarter(); }); });
     tn.addEventListener('contextmenu', function (e) { e.preventDefault(); }); on('#tn', function (b, e) { if (!e.detail) { turned = true; quarter(); } }); on('#tp', function () { up = !up; put(); spin(); });
-    on('#un', function () { cells.pop(); put(); }); on('#sm', function () { cells = C.sample(need); put(); }); on('#bk', function () { island(n); });
+    on('#un', function () { if (cells.length > fix.length) cells.splice(cells.length - 1, 1); wrong = null; put(); }); on('#er', function () { erase = !erase; put(); }); on('#sm', function () { cells = C.sample(need); erase = false; put(); }); on('#bk', function () { if (id) island(n); else field(); });
+    // ヒント：みほんが ゆっくり ひとまわりする。うえ・まえ・よこの えのときは、りったいの みほんに かわる
+    on('#hi', function () { if (SA) return; hint2 = true; $('.smp').classList.remove('v3'); sample(); $('#hi').disabled = true; var last = 0; requestAnimationFrame(function go(ms) { if (me !== scene) return; SA += last ? Math.min(0.05, (ms - last) / 1000) * 1.2 : 0.01; last = ms; if (SA >= Math.PI * 2) { SA = 0; $('#hi').disabled = false; return sample(); } sample(); requestAnimationFrame(go); }); });
+    async function judge() {                     // せっけいずと くらべる。答えは見せず、ちがう数だけ知らせる
+      tries++; var c = Plan.check(plan, cells); if (!c.miss) return true; Sound.play('guard'); wrong = plan.kind === 'view' ? 'あかい わくの えと ちがうよ。' : 'あと ' + c.miss + 'こ、ばしょが ちがうよ。'; put(); if (plan.kind === 'view' && !hint2) sample(c.ok); nudge('.smp');
+      if (id && tries % 3 === 0 && await ask('むずかしい？', ['もういちど', 'じぶんで かんがえる']) === 1) { C.planMiss(s); save(); building(id, n, null); } return false;
+    }
     on('#ok', async function () {
-      if (cells.length < need) return nudge('.slots'); if (!C.build(s, id, cells)) return; log('home', id); await save();
-      show('<div class="scr title px" style="background-image:url(' + Pixel.field() + ')"><h1 style="font-size:clamp(30px,7vw,60px)">' + esc(C.nameOf(s, id)) + 'が<br>なかまに なった！</h1><div class="cast" style="image-rendering:auto"><canvas style="width:46%;height:34vh"></canvas><img src="' + a.joy + '" alt="" class="fl" style="width:44%"></div><div class="row c"><button class="go" id="tg">いっしょに いく</button><button id="nm">なまえを つける</button><button id="lt">しまへ</button></div></div>');
+      if (cells.length < need) return nudge('.slots'); if (plan && !await judge()) return; if (id && !C.build(s, id, cells)) return;
+      var gain = plan ? C.planDone(s, tries, hint2, today(), !id) : 0, was = plan && '<div class="same">せっけいずと おなじ！' + (gain ? ' ' + coins('＋' + gain) : '') + '</div>'; log(id ? 'home' : 'job', id || plan.kind); await save();
+      if (!id) { put(); Sound.play('win'); $('.hm').src = a.joy; T.anim(cv, [{ transform: 'none' }, { transform: 'scale(1.04)' }, { transform: 'none' }], 500); var again = await ask(was, ['もう 1つ', 'おしまい']); if (again) return field(); return building(null, null, draft()); }
+      show('<div class="scr title px" style="background-image:url(' + Pixel.field() + ')"><h1 style="font-size:clamp(30px,7vw,60px)">' + esc(C.nameOf(s, id)) + 'が<br>なかまに なった！</h1>' + (was || '') + '<div class="cast" style="image-rendering:auto"><canvas style="width:46%;height:34vh"></canvas><img src="' + a.joy + '" alt="" class="fl" style="width:44%"></div><div class="row c"><button class="go" id="tg">いっしょに いく</button><button id="nm">なまえを つける</button><button id="lt">しまへ</button></div></div>');
       Pixel.home($('canvas'), cells, t, true); Sound.play('friend'); T.anim($('.cast img'), [0, -12, 0, -12, 0].map(function (v) { return { transform: 'translateY(' + v + '%) scaleX(-1)' }; }), 1100);
       on('#tg', function () { s.friend = id; save(); island(n); }); on('#lt', function () { island(n); }); on('#nm', async function () { await rename(id); $('h1').innerHTML = esc(C.nameOf(s, id)) + 'が<br>なかまに なった！'; });
     });
@@ -523,12 +541,12 @@
   function adult() {
     var n = {}, L = s.log, f = function (v) { return Math.floor(v / 60) + '分' + ('0' + Math.round(v % 60)).slice(-2) + '秒'; }, inAt = {};
     L.forEach(function (e) { if (e.k === 'in' && inAt[e.n] == null) inAt[e.n] = e.s; if (typeof e.n === 'number') { n[e.n] = n[e.n] || { lose: 0, again: 0 }; if (e.k === 'lose') n[e.n].lose++; if (e.k === 'in') n[e.n].again++; if (e.k === 'clear' && n[e.n].t == null && inAt[e.n] != null) n[e.n].t = e.s - inAt[e.n]; } });
-    return '<div class="panel" style="margin-top:16px;font-weight:400;font-size:16px"><b>おうちの方へ</b><p>遊んだ時間の合計：' + f(s.playSec) + '　進んだマス：' + s.clear + '／' + A.nodes.length + '</p>' + study() + '<table class="ad"><tr><th>マス</th><th>かかった時間</th><th>負け</th><th>入った回数</th></tr>' + A.nodes.map(function (x, i) { var o = n[i]; return '<tr><td>' + (i + 1) + ' ' + KIND[x.kind] + '</td><td>' + (o && o.t != null ? f(o.t) : '−') + '</td><td>' + (o ? o.lose : '−') + '</td><td>' + (o ? o.again : '−') + '</td></tr>'; }).join('') + '</table><p>時間がとても長いマスが、手の止まった所の目安です。記録はこの端末の中だけにあり、勉強アプリの記録とは別です。端末やブラウザの設定で、長く開かないと消えることがあります。</p><button id="rs">記録を消して最初から</button></div>';
+    return '<div class="panel" style="margin-top:16px;font-weight:400;font-size:16px"><b>おうちの方へ</b><p>遊んだ時間の合計：' + f(s.playSec) + '　進んだマス：' + s.clear + '／' + A.nodes.length + '</p>' + study() + (s.plan.all ? '<b>設計図をまねる練習（空間を思い浮かべる力）</b><p>いまの段：' + s.plan.lv + '／' + R.plan.levels.length + '　これまで ' + s.plan.all + '回、ヒントなしの1回目で正解 ' + Math.round(s.plan.ok / s.plan.all * 100) + '%</p>' : '') + '<table class="ad"><tr><th>マス</th><th>かかった時間</th><th>負け</th><th>入った回数</th></tr>' + A.nodes.map(function (x, i) { var o = n[i]; return '<tr><td>' + (i + 1) + ' ' + KIND[x.kind] + '</td><td>' + (o && o.t != null ? f(o.t) : '−') + '</td><td>' + (o ? o.lose : '−') + '</td><td>' + (o ? o.again : '−') + '</td></tr>'; }).join('') + '</table><p>時間がとても長いマスが、手の止まった所の目安です。記録はこの端末の中だけにあり、勉強アプリの記録とは別です。端末やブラウザの設定で、長く開かないと消えることがあります。</p><button id="rs">記録を消して最初から</button></div>';
   }
   /*END*/
   function fix(s) {                              // 歩くマップができる前の記録にも、足りない欄を足す（消さない）
     if (!s.run || s.run.foes) s.run = s.run ? { [s.run.n]: { i: s.run.i, foes: s.run.foes } } : {}; if (!s.dig || s.dig.w) s.dig = s.dig ? { [s.dig.n]: { w: s.dig.w, hp: s.dig.hp, got: s.dig.got } } : {};   // いちばん古い試作の形
-    s.open = s.open || {}; s.warp = s.warp || {}; s.hurt = s.hurt || {}; s.met = s.met || {}; s.opt.mode = R.mode[s.opt.mode] ? s.opt.mode : s.opt.hard ? 'hard' : 'normal'; delete s.opt.hard; s.coin = s.coin || 0; s.pot = s.pot || 0; s.quiz = s.quiz && s.quiz.days ? s.quiz : C.newQuiz(); s.opt.bgm = s.opt.bgm !== false; s.hero.kind = s.hero.kind || 'boy'; [['wear', Dress.OUTFITS, Dress.FIRST.o], ['hair', Dress.HAIRS, Dress.FIRST.h]].forEach(function (x) { if (!x[1].some(function (y) { return y.id === s.hero[x[0]]; })) s.hero[x[0]] = x[2]; }); Object.keys(s.run).forEach(function (n) { if (n < s.clear) delete s.run[n]; });
+    s.open = s.open || {}; s.warp = s.warp || {}; s.hurt = s.hurt || {}; s.met = s.met || {}; s.opt.mode = R.mode[s.opt.mode] ? s.opt.mode : s.opt.hard ? 'hard' : 'normal'; delete s.opt.hard; s.coin = s.coin || 0; s.pot = s.pot || 0; s.quiz = s.quiz && s.quiz.days ? s.quiz : C.newQuiz(); s.plan = s.plan && s.plan.days ? s.plan : C.newPlan(); s.opt.bgm = s.opt.bgm !== false; s.hero.kind = s.hero.kind || 'boy'; [['wear', Dress.OUTFITS, Dress.FIRST.o], ['hair', Dress.HAIRS, Dress.FIRST.h]].forEach(function (x) { if (!x[1].some(function (y) { return y.id === s.hero[x[0]]; })) s.hero[x[0]] = x[2]; }); Object.keys(s.run).forEach(function (n) { if (n < s.clear) delete s.run[n]; });
     if (!s.pos) { var e = FM.F.ev.filter(function (x) { return x.node === s.clear - 1; }).pop(), sol = FM.solids({ done: function (x) { return x.node < s.clear; } }), l = e ? [[0, 0], [0, 1], [-1, 0], [1, 0], [0, -1]].map(function (d) { return [e.at[0] + d[0], e.at[1] + d[1]]; }).filter(function (p) { return FM.free(p[0], p[1], sol); }) : []; s.pos = l[0] || FM.F.start.slice(); }
   }
   function apply() { Pad.map = s.opt.pad = s.opt.pad || {}; Pad.onMap = function () { save(); }; Sound.on = s.opt.sound; Bgm.on = s.opt.bgm; Bgm.refresh(); T.still = s.opt.still; }

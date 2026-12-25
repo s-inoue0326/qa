@@ -16,6 +16,16 @@ if (/localStorage|sessionStorage|qa_/.test(fs.readFileSync(P + 'js/ui.js', 'utf8
   var n = function () { return C.dex(s, D).filter(function (d) { return d.st; }).length; }; if (n() !== 2) ng('はじめのずかん'); s.met.e01 = 1; s.beaten.e02 = 1; if (n() !== 4) ng('会ったずかん');
   var f = function (q) { return C.dexFind(C.dex(s, D), q).map(function (d) { return d.id; }).join(); }; if (f('こう') !== 'e01' || f('ルーバ') !== '' || f('').split(',').length !== ids.length) ng('ずかんで さがす');
 })();
+// 設計図：どの段も作れて、かくれたブロックが無く、答えが合い、1つ ずらすと合わない。段の上がり下がり
+(function () {
+  var PL = require('../js/build.js'), rnd = G.rng(7), P0 = R.plan, L = P0.levels.slice(); R.monsters.forEach(function (m) { var n = R.tiers[m.tier].home; if (!L.some(function (l) { return l.n === n && l.kind === 'see'; })) L.push({ kind: 'see', n: n }); if (n <= P0.maxHome) ['turn', 'view'].forEach(function (k) { if (!L.some(function (l) { return l.n === n && l.kind === k; })) L.push({ kind: k, n: n }); }); });
+  if (P0.coin.length !== P0.levels.length) ng('設計図のコイン');
+  L.forEach(function (l) { for (var i = 0; i < 150; i++) { var p = PL.make(rnd, l.n, l.kind); if (!p) return ng('設計図が作れない ' + l.kind + l.n); if (p.cells.length !== l.n || !PL.clear(p.cells) || p.cells.some(function (c) { return c[0] < 0 || c[0] > 3 || c[1] < 0 || c[1] > 3 || c[2] > 4; })) ng('設計図の形 ' + l.kind + l.n); if (PL.check(p, p.cells).miss) ng('設計図の答え');
+    if (l.kind !== 'view' && PL.check(p, PL.rot(p.cells, i % 4)).miss) ng('まわした答え'); if (l.kind === 'turn' && !p.fix.length) ng('はいいろが無い'); p.fix.forEach(function (c, j) { if (c[2] && !p.fix.slice(0, j).some(function (d) { return d[0] === c[0] && d[1] === c[1] && d[2] === c[2] - 1; })) ng('はいいろが うく'); });
+    var tower = p.cells.map(function (c, j) { return [j % 2, 0, Math.floor(j / 2)]; }); if (!PL.same(tower, p.cells) && !PL.check(p, tower).miss && l.kind !== 'view') ng('ちがう形が合う'); } });
+  var v = PL.views([[0, 0, 0], [0, 0, 1], [1, 0, 0], [0, 1, 0]]); if (JSON.stringify(v) !== '[[[0,0],[0,1],[1,0]],[[0,0],[0,1],[1,0]],[[0,0],[1,0],[1,1]]]') ng('うえ・まえ・よこ ' + JSON.stringify(v));
+  var s = C.newSave(1); C.planDone(s, 1, false, 'a', true); C.planDone(s, 1, false, 'a', true); if (s.plan.lv !== 2) ng('段が上がらない'); C.planDone(s, 1, true, 'a', true); if (s.plan.lv !== 2 || s.plan.ok !== 2) ng('ヒントは1回目に数えない'); var c0 = s.coin; C.planDone(s, 1, false, 'a', true); if (s.coin !== c0) ng('仕事のコインは1日3回まで'); C.planDone(s, 3, false, 'a', false); if (s.plan.lv !== 1 || s.coin === c0) ng('段が下がらない'); if (C.planKind({ plan: { lv: 6 } }, 20).kind !== 'see') ng('大きなおうち');
+})();
 // 絵のファイルが全部あるか
 var files = []; art.hero.forms.forEach(function (f) { ['idle', 'attack', 'joy'].forEach(function (k) { if (!f[k]) ng('主人公の絵 ' + k); }); Object.keys(f).forEach(function (k) { if (typeof f[k] === 'string') R.items.forEach(function (i) { if (i.k === 'w') files.push(f[k].replace('{w}', i.id)); }); }); });
 Object.keys(art.starters).forEach(function (k) { ['idle', 'attack', 'joy', 'ko'].forEach(function (p) { files.push(art.starters[k][p]); }); });
