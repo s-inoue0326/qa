@@ -733,7 +733,7 @@ body.ls-on{padding-bottom:45vh}
 .gmbar .gmpet.ev2{filter:drop-shadow(0 0 6px #7fd4ff) saturate(1.2);transform:scale(1.06)} .gmbar .gmpet.ev3{filter:drop-shadow(0 0 8px #ffd700) drop-shadow(0 0 14px #ff8c00) saturate(1.35);transform:scale(1.12)}
 .gmsheet .gmrpg{display:flex;gap:8px;align-items:center;margin:6px 0;padding:6px;border-radius:10px;background:#f4f6fb;font-size:13px} .gmsheet .gmrpg img{width:72px;height:72px;object-fit:contain;image-rendering:pixelated} .gmsheet .gmrpg img.gmhp3{width:104px;height:108px;image-rendering:auto;margin:0 -4px} @media (max-width:440px){.gmsheet .gmrpg img.gmhp3{width:80px;height:84px}} .gmsheet .gmrpg button{width:auto;margin:0 0 0 4px;padding:1px 6px}
 .gmsheet .gmcol[data-cur]{cursor:pointer;border-radius:8px} .gmsheet .gmcol.on{background:#fff3c4;outline:2px solid #f0b400}
-.gmit{vertical-align:middle;object-fit:contain;margin-right:3px} .gmadvm .gmchest{float:right;margin-left:6px} .gmadvm .gmchest .gmit{filter:drop-shadow(0 0 6px #ffe066)}
+.gmit{vertical-align:middle;object-fit:contain;margin-right:3px;image-rendering:auto} .gmrpg img.gmit{image-rendering:auto} .gmadvm .gmchest{float:right;margin-left:6px} .gmadvm .gmchest .gmit{filter:drop-shadow(0 0 6px #ffe066)}
 .gmsheet .gmcoin{font-size:22px;font-weight:800;text-align:center;margin:6px 0;color:#a06a00}
 .gmsheet .gmrw,.gmsheet .gmtk{display:flex;align-items:center;gap:6px;margin:4px 0;font-size:13px} .gmsheet .gmrw span,.gmsheet .gmtk span{flex:1}
 .gmsheet .gmrw b{min-width:42px;text-align:right;color:#a06a00} .gmsheet .gmrw b:after{content:'🪙';font-size:11px}
@@ -4955,7 +4955,7 @@ body.ls-on{padding-bottom:45vh}
     var k=S.pos%8, room=Math.floor(S.pos/8)+1; box.classList.remove('hidden');
     var cap=function(){ var P=window.PALACE; $('palCap').innerHTML=P?'<i style="background:'+P.COLS[k]+'"></i>部屋'+room+'・'+(k+1)+' '+esc(P.NAMES[k])+'（'+P.CNAME[k]+'の敷物）に Q'+(S.pos+1)+' を置く':'🏛 記憶の宮殿を読み込み中…'; };
     cap(); palLoad().then(function(){ cap(); PALACE.redraw(); PALACE.go(k,S.pos+1); }).catch(function(){ PAL.fail=true; box.classList.add('hidden'); toast('この端末では記憶の宮殿（3D）を表示できません'); }); }
-  var APP_VER='4.21';
+  var APP_VER='4.22';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
