@@ -1,55 +1,73 @@
 {
  "_": "絵の一覧。絵を差し替えるときはここだけを書きかえる（画面のコードは絵の場所を知らない）。場所は asobu/ から見た位置。",
  "hero": {
-  "_": "forms は Lv の小さい順。今の Lv 以下でいちばん大きいものを使う。{w} は もっている武器の番号（w1〜w6）。leg は歩くとき足だけを動かすための 割合［左右の足の境目, 足の上のはし, 足の左のはし］",
+  "_": "forms は Lv の小さい順。今の Lv 以下でいちばん大きいものを使う。{w} は もっている武器の番号（w1〜w6）。leg は歩くとき足だけを動かすための 割合［左右の足の境目, 足の上のはし, 足の左のはし］。body は余白のある絵の合わせ方［体の中心の横の割合, 足もとの縦の割合, 歩くときの倍率, 戦うときの倍率］",
   "forms": [
    {
     "lv": 1,
-    "idle": "../game/hero/v2/hero_1_idle.webp",
-    "hit": "../game/hero/v2/hero_1_hit.webp",
-    "sleep": "../game/hero/v2/hero_1_sleep.webp",
-    "attack": "../game/hero/v2/hero_1_{w}_attack.webp",
-    "joy": "../game/hero/v2/hero_1_{w}_joy.webp",
-    "guard": "../game/hero/v2/hero_1_{w}_guard.webp",
-    "dodge": "../game/hero/v2/hero_1_{w}_dodge.webp",
+    "idle": "../game/hero/v4_1_{w}_idle.webp",
+    "hit": "../game/hero/v4_1_hit.webp",
+    "attack": "../game/hero/v4_1_{w}_attack.webp",
+    "joy": "../game/hero/v4_1_{w}_joy.webp",
+    "guard": "../game/hero/v4_1_{w}_guard.webp",
+    "dodge": "../game/hero/v4_1_{w}_dodge.webp",
     "leg": [
-     0.578,
-     0.835,
+     0.685,
+     0.806,
      0
     ],
-    "ko": "img/ko_hero_1.webp"
+    "ko": "../game/hero/v4_1_ko.webp",
+    "lay": 1,
+    "body": [
+     0.667,
+     0.956,
+     1.13,
+     1.2
+    ]
    },
    {
     "lv": 10,
-    "idle": "../game/hero/v2/hero_2_idle.webp",
-    "hit": "../game/hero/v2/hero_2_hit.webp",
-    "sleep": "../game/hero/v2/hero_2_sleep.webp",
-    "attack": "../game/hero/v2/hero_2_{w}_attack.webp",
-    "joy": "../game/hero/v2/hero_2_{w}_joy.webp",
-    "guard": "../game/hero/v2/hero_2_{w}_guard.webp",
-    "dodge": "../game/hero/v2/hero_2_{w}_dodge.webp",
+    "idle": "../game/hero/v4_2_{w}_idle.webp",
+    "hit": "../game/hero/v4_2_hit.webp",
+    "attack": "../game/hero/v4_2_{w}_attack.webp",
+    "joy": "../game/hero/v4_2_{w}_joy.webp",
+    "guard": "../game/hero/v4_2_{w}_guard.webp",
+    "dodge": "../game/hero/v4_2_{w}_dodge.webp",
     "leg": [
-     0.578,
-     0.82,
+     0.685,
+     0.803,
      0
     ],
-    "ko": "img/ko_hero_2.webp"
+    "ko": "../game/hero/v4_2_ko.webp",
+    "lay": 1,
+    "body": [
+     0.667,
+     0.956,
+     1.13,
+     1.2
+    ]
    },
    {
     "lv": 20,
-    "idle": "../game/hero/v2/hero_3_idle.webp",
-    "hit": "../game/hero/v2/hero_3_hit.webp",
-    "sleep": "../game/hero/v2/hero_3_sleep.webp",
-    "attack": "../game/hero/v2/hero_3_{w}_attack.webp",
-    "joy": "../game/hero/v2/hero_3_{w}_joy.webp",
-    "guard": "../game/hero/v2/hero_3_{w}_guard.webp",
-    "dodge": "../game/hero/v2/hero_3_{w}_dodge.webp",
+    "idle": "../game/hero/v4_3_{w}_idle.webp",
+    "hit": "../game/hero/v4_3_hit.webp",
+    "attack": "../game/hero/v4_3_{w}_attack.webp",
+    "joy": "../game/hero/v4_3_{w}_joy.webp",
+    "guard": "../game/hero/v4_3_{w}_guard.webp",
+    "dodge": "../game/hero/v4_3_{w}_dodge.webp",
     "leg": [
-     0.5375,
-     0.865,
-     0.375
+     0.685,
+     0.838,
+     0.523
     ],
-    "ko": "img/ko_hero_3.webp"
+    "ko": "../game/hero/v4_3_ko.webp",
+    "lay": 1,
+    "body": [
+     0.667,
+     0.956,
+     1.13,
+     1.2
+    ]
    }
   ]
  },
@@ -86,5 +104,5 @@
  },
  "battleBg": null,
  "_battleBg": "背景の絵ができたら場所を書く。空（null）なら js/pixel.js がドットの広場を描く",
- "_ko": "ko＝負けて たおれた絵（目がバッテン）。今は仮で、もとの絵の目だけを描きかえたもの。lay のある絵は、はじめから寝ている"
+ "_ko": "ko＝負けて たおれた絵（目がバッテン）。主人公は正式な絵、仲間のモンスターは今は仮で、もとの絵の目だけを描きかえたもの（test/ko.py）。lay のある絵は、はじめから寝ている"
 }
