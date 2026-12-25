@@ -49,8 +49,14 @@
   function shade(hex, k) { var n = parseInt(hex.slice(1), 16), f = function (v) { return Math.max(0, Math.min(255, Math.round(v * k))); }; return 'rgb(' + f(n >> 16) + ',' + f(n >> 8 & 255) + ',' + f(n & 255) + ')'; }
   // 見る向き：a＝まわした角度（0〜。ラジアン。途中の角度でも描ける）、tilt＝0 ななめから〜1 まうえから、lift＝下のボタンの分だけ しき地を上げる高さ、left・right＝左のボタンと 右の みほんの分だけ あける幅、hi＝見本の高さ（小さなわくに大きく描く）。cells はいつも もとの向きで持ち、描くときだけ回す
   function geo(w, h, v) {
-    v = v || {}; var L = v.left || 0; w -= (v.right || 0) + L; var m = v.tilt || 0, a = v.a || 0, R = 4.3 + (v.hi || 5.1), u = Math.min(w / 8.6, h / R), k = Math.min(w, h) / 8.8, y0 = h - u * 2.7 - Math.max(0, Math.min(v.lift || 0, h - u * R)) - (v.hi ? (h - u * R) / 2 : 0), mix = function (p, q) { return p + (q - p) * m; };
-    return { u: mix(u, k), ox: L + w / 2, oy: mix(y0, h / 2), ch: u * 1.02 * (1 - m), sy: mix(0.5, 1), top: m > 0.99, c: Math.cos(a), s: Math.sin(a) };   // oy＝しき地のまん中
+    v = v || {}; var L = v.left || 0, T = v.top || 0; w -= (v.right || 0) + L; h -= T + (v.bottom || 0); var m = v.tilt || 0, a = v.a || 0, R = 4.3 + (v.hi || 5.1), u = Math.min(w / 8.6, h / R), k = Math.min(w, h) / 8.8, y0 = h - u * 2.7 - Math.max(0, Math.min(v.lift || 0, h - u * R)) - (v.hi ? (h - u * R) / 2 : 0), mix = function (p, q) { return p + (q - p) * m; };
+    return { u: mix(u, k), ox: L + w / 2, oy: T + mix(y0, h / 2), ch: u * 1.02 * (1 - m), sy: mix(0.5, 1), top: m > 0.99, c: Math.cos(a), s: Math.sin(a) };   // oy＝しき地のまん中
+  }
+  // みほんの札（smp）と ボタン（tn・tp）の下に しき地が かくれないように、あける はば。上か右の、しき地が大きくなる方をあける
+  function room(can, smp, tn, tp, mark) {   // mark＝「まえ・よこ」の字を ボタンの上に出す
+    var o = { left: 0, right: 0, top: 0, bottom: 0 }; if (!smp) return o; var r = can.getBoundingClientRect(), s = smp.getBoundingClientRect(), w = can.clientWidth, h = can.clientHeight, ph = root.matchMedia('(max-height:480px) and (orientation:landscape)').matches; if (mark && !ph) { o.bottom = r.bottom - tn.getBoundingClientRect().top - 8; h -= o.bottom; } if (s.left >= r.right - 8) return o;   // 札が 外の列にある
+    if (ph) { o.right = r.right - s.left; [tn, tp].forEach(function (b) { var q = b.getBoundingClientRect(); if (q.left + q.right < r.left + r.right) o.left = Math.max(o.left, q.right - r.left + 4); else o.right = Math.max(o.right, r.right - q.left); }); o.right += mark ? 18 : 4; return o; }
+    var a = r.right - s.left + 8, b = s.bottom - r.top + 8; if (Math.min((w - a) / 8.6, h / 9.4) > Math.min(w / 8.6, (h - b) / 9.4)) o.right = a; else o.top = b; return o;
   }
   function pos(q, x, y, z) { x -= 2; y -= 2; var X = x * q.c - y * q.s, Y = x * q.s + y * q.c; return [q.ox + (X - Y) * q.u, q.oy + (X + Y) * q.u * q.sy - z * q.ch]; }
   function near(q) { return [q.c + q.s >= 0 ? 1 : -1, q.c - q.s >= 0 ? 1 : -1]; }   // よこ・たての、手前がどちらか
@@ -75,7 +81,7 @@
     var g = can.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); var q = geo(w, h, v), l = order(q), x, y;
     l.forEach(function (p) { cube(g, q, p[0], p[1], -1, (p[0] + p[1]) % 2 ? '#efdcae' : '#e6d09c', 0.6); });
     var fix = {}; (v.fix || []).forEach(function (c) { fix[c.join()] = 1; });   // はいいろ＝はじめから積んである（うごかせない）
-    function side(far) { if (!v.mark) return; var n = near(q); [['まえ', 2.9, 4.8, n[1]], ['よこ', 4.8, 2.9, n[0]]].forEach(function (m) { if ((m[3] < 0) !== far) return; var p = pos(q, m[1], m[2], -0.3); g.font = '700 ' + Math.max(13, q.u * 0.5) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 5; g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.fillStyle = '#b85400'; g.strokeText(m[0], p[0], p[1]); g.fillText(m[0], p[0], p[1]); }); }
+    function side(far) { if (!v.mark) return; var n = near(q); [['まえ', 2, 5, n[1]], ['よこ', 5, 2, n[0]]].forEach(function (m) { if ((m[3] < 0) !== far) return; var p = pos(q, m[1], m[2], -0.3); g.font = '700 ' + Math.max(13, q.u * 0.5) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 5; g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.fillStyle = '#b85400'; g.strokeText(m[0], p[0], p[1]); g.fillText(m[0], p[0], p[1]); var e = pos(q, m[1] > 4 ? 4.15 : 2, m[2] > 4 ? 4.15 : 2, -0.3), f = pos(q, 2, 2, -0.3), l = Math.hypot(f[0] - e[0], f[1] - e[1]), X = (f[0] - e[0]) / l, Y = (f[1] - e[1]) / l, z = q.u * 0.42; g.beginPath(); g.moveTo(e[0], e[1]); g.lineTo(e[0] - (X + Y * 0.45) * z, e[1] - (Y - X * 0.45) * z); g.lineTo(e[0] - (X - Y * 0.45) * z, e[1] - (Y + X * 0.45) * z); g.closePath(); g.stroke(); g.fill(); }); }   // 矢印は しき地を さす
     side(true);
     l.forEach(function (p) { cells.filter(function (c) { return c[0] === p[0] && c[1] === p[1]; }).sort(function (a, b) { return a[2] - b[2]; }).forEach(function (c) { cube(g, q, c[0], c[1], c[2], fix[c.join()] ? '#b3ada3' : COL[type][0]); }); }); side(false);
     if (q.top) { g.fillStyle = '#fff'; g.strokeStyle = '#2b2340'; g.lineWidth = q.u * 0.22; g.lineJoin = 'round'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 ' + q.u * 0.9 + 'px sans-serif'; for (x = 0; x < 4; x++) for (y = 0; y < 4; y++) { var n = cells.filter(function (c) { return c[0] === x && c[1] === y; }).length, m = pos(q, x + 0.5, y + 0.5, 0); if (n) { g.strokeText(n, m[0], m[1]); g.fillText(n, m[0], m[1]); } } }   // まうえからは、つんだ数を出す
@@ -106,5 +112,5 @@
   var KIRA = '<svg viewBox="0 0 24 24"><path d="M12 1l3.300 7.400 8 .9-6 5.400 1.700 7.900L12 18.600 5 22.600l1.700-7.900-6-5.400 8-.9z" fill="currentColor" stroke="#7a5200" stroke-width="1.300" stroke-linejoin="round"/></svg>';
   var DODGE = '<svg viewBox="0 0 48 48"><path d="M4 14h18M2 24h14M6 34h18" stroke="#8fd6ff" stroke-width="5" stroke-linecap="round"/><path d="M24 10l18 14-18 14z" fill="#fff" stroke="#1d5f94" stroke-width="3" stroke-linejoin="round"/></svg>';
   var TURN = '<svg viewBox="0 0 24 24" width="26" height="26"><path d="M5 13a7 7 0 1 0 2.500-5.400" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M3 4l1 7 6.500-2.500z" fill="currentColor"/></svg>';
-  root.Pixel = { TURN: TURN, mid: function (can, v) { return geo(can.clientWidth, can.clientHeight, v).oy; }, COL: COL, tile: tile, field: field, home: home, plans: plans, pickCol: pickCol, SHIELD: SHIELD, KIRA: KIRA, DODGE: DODGE, MAXZ: 5 };
+  root.Pixel = { TURN: TURN, mid: function (can, v) { return geo(can.clientWidth, can.clientHeight, v).oy; }, COL: COL, tile: tile, field: field, home: home, room: room, plans: plans, pickCol: pickCol, SHIELD: SHIELD, KIRA: KIRA, DODGE: DODGE, MAXZ: 5 };
 })(this);
