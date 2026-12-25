@@ -17,8 +17,8 @@ function is(k, a, b) { var ok = JSON.stringify(a) === JSON.stringify(b); if (!ok
   var fight = async function (id) { await at(id); await p.waitForSelector('.talk'); await talk(); await p.locator('.ov button').nth(1).click(); await p.waitForSelector('.arena'); };
   var dig = async function (id) { await at(id); await p.waitForSelector('.wall'); };
   await p.route('**/field.json*', async function (r) { var F = await (await r.fetch()).json(); delete F.zones; await r.fulfill({ json: F }); });   // くじで急に出会う戦いは、ここでは止める（同じ結果になるように）
-  await p.goto(url); await p.click('#go'); await talk(); await p.click('[data-k=ア]'); await p.click('[data-a=ok]'); await p.waitForSelector('[data-f]');
-  await p.reload(); await p.click('#go'); await talk(); is('名前を決めた直後の再読み込み', await p.textContent('.nm'), 'アオア'); await p.click('[data-a=ok]'); await p.click('[data-f=p1]'); await p.click('#ok'); await p.waitForSelector('#fd');
+  await p.goto(url); await p.click('#go'); await talk(); await p.click('#kok'); await p.click('[data-k=ア]'); await p.click('[data-a=ok]'); await p.waitForSelector('[data-f]');
+  await p.reload(); await p.click('#go'); await talk(); await p.click('#kok'); is('名前を決めた直後の再読み込み', await p.textContent('.nm'), 'アオア'); await p.click('[data-a=ok]'); await p.click('[data-f=p1]'); await p.click('#ok'); await p.waitForSelector('#fd');
   // 歩くマップができる前の記録（場所の欄なし）で、マス3の連戦の2ひきめから
   await set('s.clear=2;s.seen={craft:1,walk:1,n2:1};s.hero.lv=6;s.run[2]={i:1,foes:["e11","e01","e18"]};delete s.pos;delete s.open;delete s.warp;'); await cont();
   await at('n3b'); await p.waitForSelector('.arena'); is('連戦は2ひきめから', /コウエンドリ/.test(await p.textContent('#pE')), true); await p.click('#ps'); await p.locator('.ov button').nth(1).click(); await p.waitForSelector('#fd');

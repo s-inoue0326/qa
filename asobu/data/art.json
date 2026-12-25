@@ -71,6 +71,29 @@
    }
   ]
  },
+ "girl": {
+  "_": "女の子。体の絵は js/dress.js が 服・髪・武器を重ねて作る（返す名前は forms と同じ。服と髪の一覧、歩く足の割合も dress.js）。{c}＝服_髪。body の意味は forms と同じ。dance の body は［体の中心の横の割合, 足もとの縦の割合, 戦う画面での倍率］、ms は1コマの長さ",
+  "lay": 1,
+  "body": [
+   0.667,
+   0.956,
+   1.13,
+   1.12
+  ],
+  "stand": "img/girl/{c}_stand.webp",
+  "dance": {
+   "src": "img/girl/{c}_dance.webp",
+   "cols": 6,
+   "rows": 4,
+   "n": 24,
+   "ms": 95,
+   "body": [
+    0.5,
+    0.92,
+    1.12
+   ]
+  }
+ },
  "starters": {
   "p1": {
    "idle": "../game/pet_phoenix_1_idle.webp",

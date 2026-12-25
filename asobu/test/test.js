@@ -12,6 +12,9 @@ var files = []; art.hero.forms.forEach(function (f) { ['idle', 'attack', 'joy'].
 Object.keys(art.starters).forEach(function (k) { ['idle', 'attack', 'joy', 'ko'].forEach(function (p) { files.push(art.starters[k][p]); }); });
 C.pool().forEach(function (m) { ['wild', 'attack', 'smile', 'joy', 'ko'].concat(m.tier === 'B' ? ['intro'] : []).forEach(function (p) { files.push(art.monster[p].replace('{id}', m.id)); }); });
 R.items.forEach(function (i) { files.push(art.item[i.k].replace('{id}', i.id)); });
+var DR = new Function(fs.readFileSync(P + 'js/dress.js', 'utf8') + ';return Dress;')();
+DR.OUTFITS.concat(DR.HAIRS).forEach(function (x) { if (KAN.test(x.n) || x.n.length > R.text.maxChars) ng('きせかえの名前 ' + x.n); });
+DR.OUTFITS.forEach(function (w) { if (!DR.LEG[w.id]) ng('足の割合 ' + w.id); DR.HAIRS.forEach(function (h) { [art.girl.stand, art.girl.dance.src, 'img/girl/{c}_body.webp', 'img/girl/{c}_weapon.webp'].forEach(function (f) { files.push(f.replace('{c}', w.id + '_' + h.id)); }); }); });
 files.forEach(function (f) { if (!fs.existsSync(P + f)) ng('絵がない ' + f); });
 
 // 歩くマップ：形・文・進む順番（手前の出来事を終えるまで先へ行けず、終えれば必ず行ける）

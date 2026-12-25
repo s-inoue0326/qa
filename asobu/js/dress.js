@@ -1,0 +1,56 @@
+// 女の子の着せ替え：体の絵に、持っている武器の絵を重ねて、動きごとの絵の場所（blob URL）を返す。
+// 使い方： Dress.make('y2k', 'twin5', 'w1').then(function (a) { a.idle, a.attack, a.guard, a.dodge, a.joy, a.hit, a.sleep, a.ko });
+//          Dress.free('y2k', 'twin5', 'w1')（いらなくなった絵を片づける）、Dress.stand('y2k', 'twin5')（ボタン用の小さい立ち絵の場所）
+//          Dress.dance(canvas, { o: 'y2k', h: 'twin5' }, { step: 95 }) → { stop: function }（踊り。step は1コマのミリ秒）
+var Dress = (function () {
+  'use strict';
+  var BASE = 'img/girl/', W = 300, H = 320, D = 320, FRAMES = 24;
+  var BODY = ['idle', 'attack', 'guard', 'dodge', 'joy', 'hit', 'sleep', 'ko'], ARMED = BODY.slice(0, 5);   // 前の5つは武器を持つ
+  var OUTFITS = [['fudan', 'あかい ジャケット'], ['ballet', 'バレエ'], ['dot', 'みずたま'], ['dance', 'ダンス'], ['y2k', 'むらさき ジャージ'], ['winter', 'ふゆの ニット']].map(pair);
+  var HAIRS = [['layer', 'はねた かみ'], ['bob', 'ボブ'], ['twin5', 'ツインテール'], ['pony5', 'ポニーテール'], ['half', 'おだんご']].map(pair);
+  var FIRST = { o: 'y2k', h: 'twin5' }, imgs = {};
+  var LEG = { fudan: [0.707, 0.82, 0], ballet: [0.707, 0.82, 0], dot: [0.707, 0.82, 0], dance: [0.707, 0.806, 0], y2k: [0.707, 0.82, 0], winter: [0.707, 0.82, 0] };   // 歩くとき足だけを動かすための割合（art.json の leg と同じ形）。スカートのすそより下だけを動かす
+  var BODY_AT = [0.667, 0.956], DANCE_AT = [0.5, 0.92];   // 体の中心と足もとの割合（戦う絵、踊りの絵）
+  function pair(x) { return { id: x[0], n: x[1] }; }
+  function has(l, id) { return l.some(function (x) { return x.id === id; }); }
+  function key(c) { return (has(OUTFITS, c && c.o) ? c.o : FIRST.o) + '_' + (has(HAIRS, c && c.h) ? c.h : FIRST.h); }   // 知らない番号のときは最初の姿
+  function load(u) {
+    if (!imgs[u]) imgs[u] = new Promise(function (ok, ng) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = function () { delete imgs[u]; ng(new Error('絵が読めない: ' + u)); }; i.src = BASE + u; });
+    return imgs[u];
+  }
+  function toUrl(cv) { return new Promise(function (ok, ng) { cv.toBlob(function (b) { b ? ok(URL.createObjectURL(b)) : ng(new Error('絵が作れない')); }); }); }
+  var made = {};   // 作った組み合わせ。同じものは作り直さない
+  function num(w) { return Math.min(6, Math.max(1, +String(w || 'w1').slice(1) || 1)); }
+  function make(o, h, w) {
+    var k = key({ o: o, h: h }), n = num(w), id = k + '_' + n;
+    if (!made[id]) {
+      made[id] = Promise.all([load(k + '_body.webp'), load(k + '_weapon.webp')]).then(function (im) {
+        delete imgs[k + '_body.webp']; delete imgs[k + '_weapon.webp'];   // 大きい元の絵は、切り分けたら手放す
+        return Promise.all(BODY.map(function (p, i) {
+          var cv = document.createElement('canvas'), x = cv.getContext('2d'), j = ARMED.indexOf(p); cv.width = W; cv.height = H;
+          x.drawImage(im[0], i % 4 * W, (i >> 2) * H, W, H, 0, 0, W, H);
+          if (j >= 0) x.drawImage(im[1], j * W, (n - 1) * H, W, H, 0, 0, W, H);
+          return toUrl(cv);
+        }));
+      }).then(function (u) { var a = {}; BODY.forEach(function (p, i) { a[p] = u[i]; }); return a; });
+      made[id].catch(function () { delete made[id]; });   // 読めなかったものは、次に呼ばれたとき読み直す
+    }
+    return made[id];
+  }
+  function free(o, h, w) {   // もう画面に出していない組み合わせを片づける
+    var k = key({ o: o, h: h }), id = k + '_' + num(w), a = made[id]; if (!a) return; delete made[id];
+    a.then(function (u) { BODY.forEach(function (p) { URL.revokeObjectURL(u[p]); }); }, function () {});
+  }
+  function dance(cv, c, opt) {
+    var on = true, f = 0, t = 0, step = opt && opt.step || 95, x = cv.getContext('2d'), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+    load(key(c) + '_dance.webp').then(function (im) {
+      (function tick(now) {
+        if (!on) return;
+        if (!t || now - t >= step) { t = now || 1; x.clearRect(0, 0, cv.width, cv.height); x.drawImage(im, f % 6 * D, (f / 6 | 0) * D, D, D, 0, 0, cv.width, cv.height); f = (f + 1) % FRAMES; }
+        if (!still) requestAnimationFrame(tick);
+      })(0);
+    }, function () {});
+    return { stop: function () { on = false; } };
+  }
+  return { OUTFITS: OUTFITS, HAIRS: HAIRS, FIRST: FIRST, make: make, free: free, dance: dance, stand: function (o, h) { return BASE + key({ o: o, h: h }) + '_stand.webp'; }, LEG: LEG, BODY_AT: BODY_AT, DANCE_AT: DANCE_AT };
+})();

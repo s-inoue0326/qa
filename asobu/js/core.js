@@ -10,7 +10,7 @@
     C.TYPES = TYPES; C.mon = mon; C.nextSeed = nextSeed;
 
     C.newSave = function (seed) {
-      return { v: 1, seed: seed >>> 0, hero: { name: 'アオ', lv: 1, exp: 0, w: 'w1', a: 'a1' }, friend: '', friends: [], names: {},
+      return { v: 1, seed: seed >>> 0, hero: { name: 'アオ', lv: 1, exp: 0, w: 'w1', a: 'a1', kind: 'boy', wear: 'y2k', hair: 'twin5' }, friend: '', friends: [], names: {},
         beaten: {}, bag: { hi: 0, ku: 0, tu: 0, ka: 0, mi: 0 }, clear: 0, run: {}, dig: {}, open: {}, warp: {}, pos: null, rest: null, hurt: {}, tries: {}, homes: {}, seen: {}, ended: false,
         opt: { hard: false, slow: true, still: false, sound: true, auto: false }, log: [], playSec: 0 };
     };

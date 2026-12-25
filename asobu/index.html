@@ -105,8 +105,15 @@ h2{margin:0 0 8px;font-size:clamp(22px,4.6vw,30px);line-height:1.3}
 .kana{display:flex;flex-direction:row-reverse;gap:5px}.kana>div{flex:1;display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.kb{position:sticky;bottom:-14px;margin:8px -16px -14px;padding:8px 12px 12px;background:var(--pap)}.kana button{min-height:44px;padding:0;font-size:20px;border-width:2px;box-shadow:0 3px 0 rgba(43,28,12,.45)}
 .nm{font-size:32px;letter-spacing:.12em;border-bottom:4px solid var(--line);min-height:1.5em;text-align:center;margin:4px auto 12px;max-width:380px}
 .pick{display:flex;gap:12px;justify-content:center}.pick button{flex:1;max-width:260px;padding:8px}.pick img{width:100%;max-width:170px;aspect-ratio:1}.pick .on{background:#ffd84d}
+/* きせかえ・おどり */
+.dnc{position:absolute;display:block;background-repeat:no-repeat}.u.dan img{opacity:0!important}
+.kise{flex:1;min-height:0;display:flex;flex-direction:column;background:#e7f3da}.kise .stg{position:relative;flex:0 0 36%;background-size:cover;background-position:50% 100%;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+.kise .big{position:relative;height:100%;aspect-ratio:1}.kise .big img{width:100%;height:100%;object-fit:contain;display:block}.kise .big .dnc{inset:0}.kise .stg button{position:absolute;right:10px;bottom:12px}
+.kise .scr{min-height:0}.ks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px;margin-bottom:18px}.ks button{padding:4px 4px 8px;font-size:clamp(15px,2.4vw,19px);line-height:1.2;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px}.ks .on,.who2 .on{background:#ffd84d;border-color:var(--gob)}
+.ks i{display:block;width:100%;height:clamp(78px,13vh,130px);background:no-repeat 50% 60%/auto 125%}.ks.hr i{background-size:auto 175%;background-position:50% 12%}.who2{display:flex;gap:10px;margin-bottom:16px}.who2 button{flex:1}
 table.ad{width:100%;border-collapse:collapse;font-size:15px;font-weight:400}table.ad td,table.ad th{border-bottom:1px solid #cbbd9f;padding:4px 6px;text-align:left}
 @media (orientation:landscape){
+ .kise{flex-direction:row}.kise .stg{flex:0 0 42%}.kise .big{height:auto;width:min(100%,78vh)}
  .cmd{min-height:200px;max-height:250px;flex:none;height:32%}.arena{flex:1}.g4{grid-template-columns:repeat(4,1fr)}
  
  .bl{display:flex;gap:14px}.bl .pw{flex:1 1 0;min-width:0}.bl .plot{height:68vh}.bl .sd{flex:0 0 270px}
@@ -123,15 +130,16 @@ table.ad{width:100%;border-collapse:collapse;font-size:15px;font-weight:400}tabl
 </head>
 <body>
 <div id="app"></div>
-<script src="js/engine.js?v=11"></script>
-<script src="js/core.js?v=11"></script>
-<script src="js/save.js?v=11"></script>
-<script src="js/pixel.js?v=11"></script>
-<script src="js/clock.js?v=11"></script>
-<script src="js/field.js?v=11"></script>
-<script src="js/tiles.js?v=11"></script>
-<script src="js/walk.js?v=11"></script>
-<script src="js/fx.js?v=11"></script>
-<script src="js/ui.js?v=11"></script>
+<script src="js/engine.js?v=12"></script>
+<script src="js/core.js?v=12"></script>
+<script src="js/save.js?v=12"></script>
+<script src="js/pixel.js?v=12"></script>
+<script src="js/clock.js?v=12"></script>
+<script src="js/field.js?v=12"></script>
+<script src="js/tiles.js?v=12"></script>
+<script src="js/walk.js?v=12"></script>
+<script src="js/fx.js?v=12"></script>
+<script src="js/dress.js?v=12"></script>
+<script src="js/ui.js?v=12"></script>
 </body>
 </html>
