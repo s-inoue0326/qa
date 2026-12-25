@@ -3,7 +3,7 @@ from PIL import Image,ImageDraw,ImageFilter
 import numpy as np
 import os
 Q=os.path.dirname(os.path.abspath(__file__))+'/../../';G=Q+'game/';O=Q+'asobu/img/'
-E={'hero_1':('hero/v2/hero_1_hit',(.56,.395),(.66,.365),.045),'hero_2':('hero/v2/hero_2_hit',(.561,.412),(.658,.375),.045),'hero_3':('hero/v2/hero_3_hit',(.53,.403),(.636,.37),.045),
+E={
 'p1':('pet_phoenix_1_sleep',(.583,.79),(.686,.785),.045),'p2':('pet_unicorn_1_sleep',(.603,.73),(.70,.713),.045),
 'e01':('enemy/e01_wild_idle',(.214,.43),(.403,.468),.075),'e02':('enemy/e02_wild_idle',(.272,.49),(.447,.52),.075),'e11':('enemy/e11_wild_idle',(.22,.385),(.42,.42),.075),'e18':('enemy/e18_wild_idle',(.14,.50),(.33,.535),.075),'e19':('enemy/e19_wild_idle',(.155,.308),(.297,.328),.07),'e25':('enemy/e25_wild_idle',(.158,.45),(.347,.47),.075),'b1':('enemy/b1_wild_idle',(.172,.468),(.289,.484),.06)}
 sh=Image.new('RGB',(6*330,2*330),'#9c9')
