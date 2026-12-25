@@ -1,7 +1,7 @@
 // 画面。ルールの計算は engine.js / core.js、絵の場所は data/art.json、話は data/town.json。ここには数字を書かない。
 (function () {
   'use strict';
-  var app = document.getElementById('app'), R, A, ART, DEX, C, s, T = Clock, V = '?v=21', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false;
+  var app = document.getElementById('app'), R, A, ART, DEX, C, s, T = Clock, V = '?v=22', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false;
   function el(html) { var d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
   function $(q, p) { return (p || app).querySelector(q); }
   function $$(q, p) { return Array.prototype.slice.call((p || app).querySelectorAll(q)); }
@@ -531,7 +531,7 @@
     show('<div class="top"><div class="me" style="font-size:22px">せってい</div><button id="bk">もどる</button></div><div class="scr"><div class="in2"><div class="panel"><div class="row mdr" style="margin:8px 0"><span class="grow kp">むずかしさ</span>' + MD + '</div>' + L.map(function (x) { return '<div class="row" style="margin:8px 0"><span class="grow kp">' + x[1] + (x[4] ? '<br><span class="sub">' + x[4] + '</span>' : '') + '</span>' + [true, false].map(function (v) { return '<button data-o="' + x[0] + '" data-v="' + (v ? 1 : '') + '"' + (x[0] === 'slow' && s.opt.mode === 'hard' ? ' disabled' : '') + ' class="opt" style="' + (s.opt[x[0]] === v ? 'background:#ffd84d' : '') + '">' + x[v ? 2 : 3] + '</button>'; }).join('') + '</div>'; }).join('') + '</div><div class="row c" style="margin-top:16px">' + (Object.keys(s.opt.pad).length ? '<button id="pd">コントローラーの Aを きめなおす</button>' : '') + '<button id="st">おはなしを みる</button><button id="ad">おうちの ひとへ</button></div><div id="ab"></div></div></div>');
     on('#bk', function () { field(); }); on('[data-md]', function (b) { s.opt.mode = b.dataset.md; save(); setting(); }); on('[data-o]', function (b) { s.opt[b.dataset.o] = !!b.dataset.v; apply(); Sound.unlock(); Bgm.refresh(); save(); setting(); });
     on('#pd', function () { s.opt.pad = {}; apply(); save(); ask('つぎに ボタンを おすと<br>もういちど きくよ。', ['わかった']).then(setting); });
-    on('#st', async function () { await intro(); tune(); }); on('#ad', function () { $('#ab').innerHTML = adult(); on('#rs', async function () { if (await ask('ぜんぶ きえちゃうよ。<br>ほんとうに いい？', ['やめる', 'けして はじめる']) === 1) { try { await GameSave.clear(); } catch (e) { return ask('けせなかったよ。<br>もういちど ためしてね。', ['わかった']); } s = C.newSave(Date.now()); fix(s); await dressUp(); warn(false); apply(); title(); } }); });
+    on('#st', async function () { await intro(); tune(); }); on('#ad', function () { $('#ab').innerHTML = adult(); backup(); on('#rs', async function () { if (await ask('ぜんぶ きえちゃうよ。<br>ほんとうに いい？', ['やめる', 'けして はじめる']) === 1) { try { await GameSave.clear(); } catch (e) { return ask('けせなかったよ。<br>もういちど ためしてね。', ['わかった']); } s = C.newSave(Date.now()); fix(s); await dressUp(); warn(false); apply(); title(); } }); });
   }
   /*ADULT*/
   function study() {
@@ -542,7 +542,13 @@
   function adult() {
     var n = {}, L = s.log, f = function (v) { return Math.floor(v / 60) + '分' + ('0' + Math.round(v % 60)).slice(-2) + '秒'; }, inAt = {};
     L.forEach(function (e) { if (e.k === 'in' && inAt[e.n] == null) inAt[e.n] = e.s; if (typeof e.n === 'number') { n[e.n] = n[e.n] || { lose: 0, again: 0 }; if (e.k === 'lose') n[e.n].lose++; if (e.k === 'in') n[e.n].again++; if (e.k === 'clear' && n[e.n].t == null && inAt[e.n] != null) n[e.n].t = e.s - inAt[e.n]; } });
-    return '<div class="panel" style="margin-top:16px;font-weight:400;font-size:16px"><b>おうちの方へ</b><p>遊んだ時間の合計：' + f(s.playSec) + '　進んだマス：' + s.clear + '／' + A.nodes.length + '</p>' + study() + (s.plan.all ? '<b>設計図をまねる練習（空間を思い浮かべる力）</b><p>いまの段：' + s.plan.lv + '／' + R.plan.levels.length + '　これまで ' + s.plan.all + '回、ヒントなしの1回目で正解 ' + Math.round(s.plan.ok / s.plan.all * 100) + '%</p>' : '') + '<table class="ad"><tr><th>マス</th><th>かかった時間</th><th>負け</th><th>入った回数</th></tr>' + A.nodes.map(function (x, i) { var o = n[i]; return '<tr><td>' + (i + 1) + ' ' + KIND[x.kind] + '</td><td>' + (o && o.t != null ? f(o.t) : '−') + '</td><td>' + (o ? o.lose : '−') + '</td><td>' + (o ? o.again : '−') + '</td></tr>'; }).join('') + '</table><p>時間がとても長いマスが、手の止まった所の目安です。記録はこの端末の中だけにあり、勉強アプリの記録とは別です。端末やブラウザの設定で、長く開かないと消えることがあります。</p><button id="rs">記録を消して最初から</button></div>';
+    return '<div class="panel" style="margin-top:16px;font-weight:400;font-size:16px"><b>おうちの方へ</b><p>遊んだ時間の合計：' + f(s.playSec) + '　進んだマス：' + s.clear + '／' + A.nodes.length + '</p>' + study() + (s.plan.all ? '<b>設計図をまねる練習（空間を思い浮かべる力）</b><p>いまの段：' + s.plan.lv + '／' + R.plan.levels.length + '　これまで ' + s.plan.all + '回、ヒントなしの1回目で正解 ' + Math.round(s.plan.ok / s.plan.all * 100) + '%</p>' : '') + '<table class="ad"><tr><th>マス</th><th>かかった時間</th><th>負け</th><th>入った回数</th></tr>' + A.nodes.map(function (x, i) { var o = n[i]; return '<tr><td>' + (i + 1) + ' ' + KIND[x.kind] + '</td><td>' + (o && o.t != null ? f(o.t) : '−') + '</td><td>' + (o ? o.lose : '−') + '</td><td>' + (o ? o.again : '−') + '</td></tr>'; }).join('') + '</table><p>時間がとても長いマスが、手の止まった所の目安です。記録はこの端末の中にあり、勉強アプリの記録とは別です。端末やブラウザの設定で、長く開かないと消えることがあります。</p><p id="hk">控えの状態を確かめています…</p><p style="margin:0 0 28px"><a href="../hikae/" style="display:inline-flex;align-items:center;min-height:46px;padding:6px 18px;border:2px solid #8795a3;border-radius:10px;background:#fff;color:#1c2733;text-decoration:none">控えを見る・つなぐ</a></p><button id="rs">記録を消して最初から</button></div>';
+  }
+  function backup() {                            // 端末の控え（../hikae/）の状態を出す
+    var H = window.Hikae, put = function (t) { var e = $('#hk'); if (e) e.textContent = t; };
+    if (!H) return put('控えの部品を読めませんでした。');
+    var day = function (t) { var d = new Date(t); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2); };
+    H.status().then(function (a) { put('自動の控え：' + (!a.link ? 'まだつながっていません。端末がこわれると記録は戻せません。' : a.at ? '最後は ' + day(a.at) + ' です。' : a.err ? 'まだ1回も送れていません。' : 'つながっています。まもなく1回目を送ります。') + (a.link && a.err ? '前回（' + day(a.err.at) + '）は送れませんでした：' + a.err.t + '。' : '')); }).catch(function () { put('控えの状態を読めませんでした。'); });
   }
   /*END*/
   function fix(s) {                              // 歩くマップができる前の記録にも、足りない欄を足す（消さない）

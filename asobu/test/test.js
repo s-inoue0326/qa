@@ -8,6 +8,7 @@ Object.keys(A.story).forEach(function (k) { A.story[k].map(function (p) { return
 // 画面のコードに漢字が残っていないか（説明の行 // と、おとな向けの ADULT の部分は除く）
 ['js/ui.js'].forEach(function (f) { fs.readFileSync(P + f, 'utf8').replace(/\/\*ADULT\*\/[\s\S]*?\/\*END\*\//g, '').split('\n').forEach(function (l, i) { l = l.replace(/(^|\s)\/\/.*$/, ''); if (KAN.test(l)) ng(f + ':' + (i + 1) + ' ' + l.trim().slice(0, 80)); }); });
 if (/localStorage|sessionStorage|qa_/.test(fs.readFileSync(P + 'js/ui.js', 'utf8'))) ng('localStorage');
+var vs = fs.readFileSync(P + 'index.html', 'utf8').match(/"js\/\w+\.js\?v=\d+/g).concat(fs.readFileSync(P + 'js/ui.js', 'utf8').match(/ V = '\?v=\d+/)).map(function (x) { return x.match(/\d+$/)[0]; }); if (vs.some(function (v) { return v !== vs[0]; })) ng('版の数字が そろっていない ' + vs);
 // ずかん：番号は62ひき分が1つずつ、絵のある子には説明、文の決まり、影と会った子の数、ひらがなでも さがせる
 (function () {
   var D = J('data/dex.json'), ids = R.monsters.concat(A.starters).map(function (m) { return m.id; }), s = C.newSave(1);

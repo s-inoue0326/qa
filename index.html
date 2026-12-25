@@ -896,6 +896,7 @@ body.ls-on{padding-bottom:45vh}
     <details class="card fold" id="moreDet"><summary>進み具合・紙の問題・その他</summary>
     <button id="progBtn" class="second">進み具合を見る</button>
     <button id="paperBtn" class="second">紙の問題を記録（構造計算）</button>
+    <a class="card" id="hkCard" href="hikae/" style="display:block;font-weight:700;text-decoration:none;color:inherit">🗄 端末の控えを見る・戻す</a>
     <details class="card" id="cfgCard"><summary style="font-weight:700;cursor:pointer">🔁 設定を別の端末へ引き継ぐ</summary>
       <div class="muted" style="margin:6px 0">速さ・間・読み辞書・タイマー・ずらし・表示の切替などの設定を、いったん預けて、別の端末で読み込みます。①設定してある端末で「預ける」→ ②引き継ぎたい端末で「読み込む」。</div>
       <div class="qmenu" style="margin:0"><button class="small" id="cfgPut">① この端末の設定を預ける</button><button class="small" id="cfgGet">② 預けた設定を読み込む</button></div>
@@ -1208,6 +1209,9 @@ body.ls-on{padding-bottom:45vh}
   var APP_ROOT=(location.pathname.match(/^.*?\/qa\//)||[''])[0]||location.pathname.replace(/[^\/]*$/,'');
   try{ if (!IN_GAS && location.pathname!==APP_ROOT && !/\/index\.html$/.test(location.pathname)) history.replaceState(history.state, '', APP_ROOT+location.search+location.hash); }catch(e){}
   if (IN_GAS){ $('glCard').href='https://s-inoue0326.github.io/qa/list/'; $('glCard').target='_blank'; }   // Google版は相対の場所に /list/ が無い
+  // 端末の控え（2026-12-25）：端末の中だけの記録を、本人のドライブへ自動で送る。問題を解いている間・記録の通信中は送らない。Google版には部品が無いので読まない
+  if (IN_GAS) $('hkCard').classList.add('hidden');
+  else { window.HikaeBusy=function(){ return (S.page==='quiz' && !document.hidden) || S.apiIn>0 || !!S.pending || !!S.sfBusy; }; var hkS=document.createElement('script'); hkS.src='hikae/hikae.js?v=2'; hkS.async=true; hkS.dataset.gap='60'; document.head.appendChild(hkS); }
   function extCfg(){ try{ return JSON.parse(localStorage.getItem('qa_ext')||'null')||{}; }catch(e){ return {}; } }
   function extSet(c){ try{ localStorage.setItem('qa_ext',JSON.stringify(c)); }catch(e){ return false; } try{ kzOnK(); }catch(e){} return true; }   // 保存できなかったら送り先は変わっていないので、気づきも切り替えない（Astra3 13回目 条件7）
   function show(id){ if (id!=='quiz'){ try{ kzQClose(true); }catch(e){} try{ tolClose(); S.tolWait=null; S.switching=0; }catch(e){} }   // v4.03 気づきの枠を開いたまま問題画面を離れたら、書きかけを残して閉じる（時計の止めも解く）
@@ -5028,7 +5032,7 @@ body.ls-on{padding-bottom:45vh}
     var k=S.pos%8, room=Math.floor(S.pos/8)+1; box.classList.remove('hidden');
     var cap=function(){ var P=window.PALACE; $('palCap').innerHTML=P?'<i style="background:'+P.COLS[k]+'"></i>部屋'+room+'・'+(k+1)+' '+esc(P.NAMES[k])+'（'+P.CNAME[k]+'の敷物）に Q'+(S.pos+1)+' を置く':'🏛 記憶の宮殿を読み込み中…'; };
     cap(); palLoad().then(function(){ cap(); PALACE.redraw(); PALACE.go(k,S.pos+1); }).catch(function(){ PAL.fail=true; box.classList.add('hidden'); toast('この端末では記憶の宮殿（3D）を表示できません'); }); }
-  var APP_VER='4.27';
+  var APP_VER='4.28';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
