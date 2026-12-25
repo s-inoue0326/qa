@@ -56,10 +56,11 @@
       g.drawImage(im, 0, 0, iw, ly + 2, X0, by, s, (ly + 2) * q); if (x0) g.drawImage(im, 0, ly, x0, ih - ly, X0, by + ly * q, x0 * q, (ih - ly) * q); g.restore();
     }
     function draw() {
-      var B = U * k, w = c.width, h = c.height, e = t < 1 ? t : 1, hx = (fx + (x - fx) * e + 0.5) * B, hy = (fy + (y - fy) * e + 0.86) * B, mw = M.w * B, mh = M.h * B;
-      cam = [Math.round(mw < w ? (mw - w) / 2 : Math.max(0, Math.min(mw - w, hx - w / 2))), Math.round(mh < h ? (mh - h) / 2 : Math.max(0, Math.min(mh - h, hy - h * 0.52)))];
+      var B = U * k, w = c.width, h = c.height, e = t < 1 ? t : 1, hx = (fx + (x - fx) * e + 0.5) * B, hy = (fy + (y - fy) * e + 0.86) * B, mw = M.w * B, mh = M.h * B, foot = o.foot && o.foot() ? 190 * dpr : 0;   // foot＝画面のボタンが出ている間は、地図の下の端でも主人公がボタンに隠れないよう、下をあける
+      cam = [Math.round(mw < w ? (mw - w) / 2 : Math.max(0, Math.min(mw - w, hx - w / 2))), Math.round(mh < h ? (mh - h) / 2 : Math.max(0, Math.min(mh - h + foot, hy - h * (foot && h < 480 * dpr ? 0.42 : 0.52))))];
       var still = T && T.still, sx = Math.max(0, Math.floor(cam[0] / k)), sy = Math.max(0, Math.floor(cam[1] / k)), sw = Math.min(M.w * U - sx, Math.ceil(w / k) + 2), sh = Math.min(M.h * U - sy, Math.ceil(h / k) + 2);
       g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#4b7f3a'; g.fillRect(0, 0, w, h); g.imageSmoothingEnabled = false; g.drawImage(o.art.ground, sx, sy, sw, sh, sx * k - cam[0], sy * k - cam[1], sw * k, sh * k);
+      for (var fy0 = mh - cam[1]; foot && fy0 < h; fy0 += B) g.drawImage(o.art.ground, sx, (M.h - 1) * U, sw, U, sx * k - cam[0], fy0, sw * k, B);
       hint.forEach(function (p, i) { if (i > 7) return; var z = k * (still ? 5 : 4.5 + 1.2 * Math.sin(time * 5 - i * 0.9)), px = (p[0] + 0.5) * B - cam[0], py = (p[1] + 0.5) * B - cam[1]; g.fillStyle = 'rgba(122,82,0,.55)'; g.fillRect(px - z / 2 - k, py - z / 2 - k, z + 2 * k, z + 2 * k); g.fillStyle = '#ffe14d'; g.fillRect(px - z / 2, py - z / 2, z, z); });
       var L = []; boxes = [];
       M.F.ev.forEach(function (ev, i) { var a = o.actor(ev, hx / B); if (!a) return; var p = M.where(ev, st); L.push({ y: p[1], x: p[0], a: a, e: ev, n: i }); if (a.gate && !st.done(ev)) (ev.block || []).forEach(function (q) { L.push({ y: q[1], x: q[0], a: a.gate, e: ev, n: i }); }); });

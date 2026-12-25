@@ -3,7 +3,7 @@
 // A＝けってい・はなす、B＝もどる・はしる、X・Y＝歩く画面のメニュー、＋＝とめる・せってい
 (function (root) {
   'use strict';
-  var P = { field: null, map: {}, onMap: null, onUse: null }, cur = null, used = false, polling = false;
+  var P = { field: null, map: null, onMap: null, onUse: null }, cur = null, used = false, polling = false;
   var BACK = /^(もどる|やめる|とじる|このまま|まだ|とばす|わかった)$/;
   function vis(b) { var r = b.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !b.disabled && getComputedStyle(b).visibility !== 'hidden'; }
   function layer() { return Array.prototype.slice.call(document.querySelectorAll('.ov')).pop() || document.getElementById('app'); }
@@ -40,22 +40,24 @@
 
   // ---- キーボード（歩く向きは walk.js が見る） ----
   var KEY = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'a', ' ': 'a', z: 'a', x: 'b', Escape: 'b', Shift: 'b' };
-  document.addEventListener('keydown', function (e) { var k = KEY[e.key]; if (!k || document.querySelector('.tim .rg')) return; if (!inField() || k.length === 1) e.preventDefault(); if (e.repeat && k.length === 1) return; P.press(k, true); });
+  var fresh = {};                                // 歩く画面から押したままのキーでは、次の画面の わくを動かさない
+  document.addEventListener('keydown', function (e) { var k = KEY[e.key]; if (!k) return; if (!e.repeat) fresh[k] = !inField(); if (document.querySelector('.tim .rg')) return; if (e.repeat && !fresh[k] && !inField()) return e.preventDefault(); if (!inField() || k.length === 1) e.preventDefault(); if (e.repeat && k.length === 1) return; P.press(k, true); });
   document.addEventListener('keyup', function (e) { var k = KEY[e.key]; if (k) P.press(k, false); });
 
   // ---- 本物のコントローラー。機械によって A と B の番号が逆なので、はじめに「A を おしてね」と聞いて おぼえる（P.map） ----
   var old = {}, held = null, next = 0, ask = null, walkDir = null, lock = false;   // lock＝歩いたまま戦いに入ったとき、たおしたままのスティックで わくが動かないようにする
   function read(g) {
-    var o = {}, v = function (i) { return !!(g.buttons[i] && g.buttons[i].pressed); }, x = g.axes[0] || 0, y = g.axes[1] || 0, m = P.map[g.id], w = Math.abs(x) > Math.abs(y);
+    var o = {}, v = function (i) { return !!(g.buttons[i] && g.buttons[i].pressed); }, x = g.axes[0] || 0, y = g.axes[1] || 0, m = P.map ? P.map[g.id] : null, w = Math.abs(x) > Math.abs(y);
     o.up = v(12) || (!w && y < -0.5); o.down = v(13) || (!w && y > 0.5); o.left = v(14) || (w && x < -0.5); o.right = v(15) || (w && x > 0.5);
-    o.f0 = v(0); o.f1 = v(1); if (m != null) { o.a = v(m); o.b = v(1 - m); o.x = v(m ? 3 : 2); o.y = v(m ? 2 : 3); } o.plus = v(9) || v(8); return o;
+    o.f0 = v(0); o.f1 = v(1); o.f2 = v(2) || v(3); if (m != null) { o.a = v(m); o.b = v(1 - m); o.x = v(m ? 3 : 2); o.y = v(m ? 2 : 3); } o.plus = v(9) || v(8); return o;
   }
   function poll(ms) {
     var l = navigator.getGamepads ? Array.prototype.filter.call(navigator.getGamepads(), function (g) { return g && g.connected; }) : [];
     if (!l.length) { polling = false; if (walkDir && P.field) P.field.dir(null); if (old.b) P.press('b', false); walkDir = null; old = {}; close(); using(false); return; }
     requestAnimationFrame(poll); var g = l.filter(function (q) { return q.buttons.some(function (z) { return z.pressed; }) || Math.max(Math.abs(q.axes[0] || 0), Math.abs(q.axes[1] || 0)) > 0.5; })[0] || l[0], n = read(g);
     if (Object.keys(n).some(function (k) { return n[k]; })) using(true);
-    if (P.map[g.id] == null) { if (!ask && (n.f0 || n.f1 || n.plus)) open(); else if (ask && ((n.f0 && !old.f0) || (n.f1 && !old.f1))) { P.map[g.id] = n.f1 ? 1 : 0; close(); if (P.onMap) P.onMap(P.map); n = read(g); } old = n; if (ask) return; }
+    if (!P.map) { old = n; return; }                                                          // 記録を読み終わるまでは聞かない
+    if (P.map[g.id] == null) { if (!ask && (n.f0 || n.f1 || n.f2 || n.plus)) open(); else if (ask && ((n.f0 && !old.f0) || (n.f1 && !old.f1))) { P.map[g.id] = n.f1 ? 1 : 0; close(); if (P.onMap) P.onMap(P.map); n = read(g); } old = n; if (ask) return; }
     var d = ['up', 'down', 'left', 'right'].filter(function (k) { return n[k]; })[0] || null;
     if (inField()) { if (d !== walkDir) { walkDir = d; P.field.dir(d); } held = d; next = ms + 350; }
     else { if (walkDir) { walkDir = null; lock = true; if (P.field) P.field.dir(null); } if (!d) lock = false; if (lock) { held = d; next = 1e15; } else if (d !== held) { held = d; next = ms + 350; if (d) P.press(d, true); } else if (d && ms > next) { next = ms + 150; P.press(d, true); } }
