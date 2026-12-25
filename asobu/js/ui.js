@@ -1,7 +1,7 @@
 // 画面。ルールの計算は engine.js / core.js、絵の場所は data/art.json、話は data/town.json。ここには数字を書かない。
 (function () {
   'use strict';
-  var app = document.getElementById('app'), R, A, ART, DEX, C, s, T = Clock, V = '?v=18', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false;
+  var app = document.getElementById('app'), R, A, ART, DEX, C, s, T = Clock, V = '?v=19', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false;
   function el(html) { var d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
   function $(q, p) { return (p || app).querySelector(q); }
   function $$(q, p) { return Array.prototype.slice.call((p || app).querySelectorAll(q)); }
@@ -18,8 +18,9 @@
   function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function log(k, n, x) { s.log.push({ t: Date.now(), k: k, n: n, s: Math.round(s.playSec), x: x }); if (s.log.length > 400) s.log.shift(); }
   // 押したまま画面が変わったら、指を離したときの「おした」は無かったことにする（スティックを押したまま戦いに入ると、下の答えを押してしまうため）
-  var downAt = 0; document.addEventListener('pointerdown', function () { downAt = scene; }, true);
-  document.addEventListener('click', function (e) { if (e.isTrusted && e.detail && downAt !== scene) { e.stopPropagation(); e.preventDefault(); } }, true);
+  // あとから重なった ふきだし（.ov）も同じ。押し始めたときに無かったものは、押したことにしない
+  var downAt = 0, downOv = []; document.addEventListener('pointerdown', function () { downAt = scene; downOv = $$('.ov', document.body); }, true);
+  document.addEventListener('click', function (e) { var ov = e.target.closest && e.target.closest('.ov'); if (e.isTrusted && e.detail && (downAt !== scene || (ov && downOv.indexOf(ov) < 0))) { e.stopPropagation(); e.preventDefault(); } }, true);
   document.addEventListener('pointerdown', Sound.unlock, true); document.addEventListener('touchend', Sound.unlock, true);
 
   // ---- 絵 ----
@@ -173,7 +174,8 @@
       if (me !== scene) return; var run = 0, town = FM.safe(s.pos[0], s.pos[1]);
       function act(f) { run++; Promise.resolve(f()).catch(function (x) { console.error(x); }).then(function () { run--; }); }
       walk = Walk.start({ canvas: $('#fd'), map: FM, art: FA0, pos: s.pos, state: fieldState, hero: { img: img(h.idle), leg: h.leg, body: h.body }, friend: { img: img(fa.idle), flip: fa.flip }, extras: function () { return home; },
-        actor: function (e, hx) { return LOOK[e.kind](e, hx); }, foot: function () { return document.documentElement.classList.contains('gp') ? 0 : 1; }, busy: function () { return run > 0 || T.paused || !!document.querySelector('.ov'); },
+        actor: function (e, hx) { return LOOK[e.kind](e, hx); }, onHero: function (x, y) { ['#hpx', '#bg'].forEach(function (q) { var b = $(q); if (!b) return; b.classList.toggle('thin', x + 26 > b.offsetLeft && x - 26 < b.offsetLeft + b.offsetWidth && y > b.offsetTop && y - 70 < b.offsetTop + b.offsetHeight); }); },   // 主人公が重なっている間は、板をすかす
+        foot: function () { return document.documentElement.classList.contains('gp') ? 0 : 1; }, busy: function () { return run > 0 || T.paused || !!document.querySelector('.ov'); },
         onMove: function (p) {
           s.pos = p; FM.F.ev.forEach(function (e) { if (e.kind === 'warp' && !s.warp[e.id] && Math.abs(e.at[0] - p[0]) + Math.abs(e.at[1] - p[1]) <= 3) { s.warp[e.id] = 1; s.rest = e.id; Sound.play('heal'); toast('ワープの いしが ひかった！'); } });
           if (Date.now() - posAt > 2500) { posAt = Date.now(); save(); }
@@ -412,7 +414,7 @@
     on('[data-c]', async function (b) { var it = GameRules.find(R.items, b.dataset.c); if (await ask(it.name + 'を かう？<br>' + coins(it.coin), ['かう', 'やめる'])) return; if (C.buy(s, it)) { Sound.play('win'); log('buy', it.id); await save(); await dressUp(); shop(); } });
   }
   function keep(f) { var y = $('.scr').scrollTop; f(); $('.scr').scrollTop = y; }
-  async function rename(id) { var b = C.mon(id).name, v = await naming('なまえを つけてね', C.nameOf(s, id).slice(0, 8), b); if (v === b) delete s.names[id]; else s.names[id] = v; return save(); }
+  async function rename(id) { var b = C.mon(id).name, v = await naming('なまえを つけてね', C.nameOf(s, id), b); if (v === b) delete s.names[id]; else s.names[id] = v; return save(); }
   function building(id, n) {
     var need = C.homeNeed(id), t = C.mon(id).type, cells = [], a = monArt(id), turned = false, V0 = { r: 0, top: false, lift: 60 }, full = null;
     show('<div class="top"><div class="me" style="font-size:19px">' + esc(C.nameOf(s, id)) + 'の おうち</div><button id="bk">やめる</button></div><div class="scr"><div class="in2 bl"><div class="pw"><canvas class="plot"></canvas><img class="hm" src="' + a.wild + '" alt=""><div class="wish"></div><i class="ptr">▼</i><button id="tn">' + Pixel.TURN + 'まわす</button><button id="tp"></button></div><div class="sd"><div class="slots"></div><p id="lf"></p><div class="row"><button class="go" id="ok">できた！</button><button id="un">1つ もどす</button><button id="sm">おまかせ</button></div></div></div></div>');
@@ -476,7 +478,7 @@
     if (tab === 'mon') {
       var all = C.dex(s, DEX), l = C.dexFind(all, dexQ), near = all.filter(function (d) { return d.here; }), got = function (a) { return a.filter(function (d) { return d.st; }).length; };
       body = '<div class="dxh"><div>みつけた <b>' + got(all) + '</b>／' + all.length + '<span>この しまは <b>' + got(near) + '</b>／' + near.length + '</span></div><button id="dq">' + LENS + (dexQ ? esc(dexQ) : 'なまえで さがす') + '</button>' + (dexQ ? '<button id="dz">けす</button>' : '') + '</div>'
-        + (l.length ? '<div class="dex">' + l.map(function (d) { return '<button data-n="' + d.id + '">' + dexPic(d) + '<small>No.' + d.no + '</small><span>' + (d.st ? esc(d.name) : '？？？') + '</span></button>'; }).join('') + '</div>' : '<div class="panel" style="text-align:center">みつからなかったよ。<br>あった ことの ある こだけ<br>さがせるよ。</div>');
+        + (l.length ? '<div class="dex">' + l.map(function (d) { return '<button data-n="' + d.id + '">' + dexPic(d) + '<small>No.' + d.no + '</small><span' + (d.st && d.name.length > 7 ? ' class="lg"' : '') + '>' + (d.st ? esc(d.name) : '？？？') + '</span></button>'; }).join('') + '</div>' : '<div class="panel" style="text-align:center">みつからなかったよ。<br>あった ことの ある こだけ<br>さがせるよ。</div>');
     }
     else if (tab === 'move') {
       var pow = function (m) { return m.heal ? 'ふたりが げんきに なる' : 'つよさ ' + '★'.repeat(m.pow <= 10 ? 1 : m.pow < 25 ? 2 : m.pow < 35 ? 3 : 4); }, cost = function (m) { return m.cost ? 'キラを ' + m.cost + 'こ つかう' : 'キラが 1こ たまる'; };

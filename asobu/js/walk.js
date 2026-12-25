@@ -77,6 +77,7 @@
         if (m.e) boxes.push([X + cam[0] - s * (a.pixel ? 0.5 : 0.36), Y + cam[1] - s * (a.pixel ? 1 : 0.8), X + cam[0] + s * (a.pixel ? 0.5 : 0.36), Y + cam[1], m.e]);
         if (m.e && W.goal === m.e && a.gate !== true) { var yy = Y - (a.pixel ? 1.7 * B : s * 0.95) - (still ? 0 : Math.abs(Math.sin(time * 3.2)) * B * 0.18), z = B * 0.22; g.fillStyle = '#ffd22e'; g.strokeStyle = '#7a3600'; g.lineWidth = k * 1.5; g.lineJoin = 'round'; g.beginPath(); g.moveTo(X - z, yy - z * 1.3); g.lineTo(X + z, yy - z * 1.3); g.lineTo(X, yy); g.closePath(); g.stroke(); g.fill(); }
       }
+      if (o.onHero) o.onHero((hx - cam[0]) / dpr, (hy - cam[1]) / dpr);
       for (var ry = r0; ry <= r1; ry++) {
         var S = o.art.rows[ry]; if (S) { g.imageSmoothingEnabled = false; g.drawImage(S, sx, 0, sw, o.art.TALL, sx * k - cam[0], (ry + 1) * B - o.art.TALL * k - cam[1], sw * k, o.art.TALL * k); }
         while (j < L.length && L[j].y < ry + 0.999) { if (L[j].y >= r0 - 2) put(L[j]); j++; }
