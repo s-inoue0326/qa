@@ -102,8 +102,8 @@
    "sleep": "../game/pet_phoenix_1_sleep.webp",
    "ko": "img/ko_p1.webp",
    "mouth": [
-    0.66,
-    0.69
+    0.69,
+    0.65
    ],
    "lay": 1
   },
@@ -114,8 +114,8 @@
    "sleep": "../game/pet_unicorn_1_sleep.webp",
    "ko": "img/ko_p2.webp",
    "mouth": [
-    0.76,
-    0.62
+    0.77,
+    0.48
    ],
    "lay": 1
   }

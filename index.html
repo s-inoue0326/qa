@@ -5396,7 +5396,7 @@ body.ls-on{padding-bottom:45vh}
   // ---------- バトル画面 ----------
   var GMA={t:null, lock:0, n:0};
   // ---------- 3D表示（v2.93、three.js）：Tripoで作ったキャラ（GLB）と建物ブロックを3Dで。読めない端末は今までの絵のまま ----------
-  var GM_GLB={'phoenix_3':'pet_phoenix_3.glb', 'unicorn_3':'pet_unicorn_3.glb', 'm1_1':'mon_metal.glb'};   // 3Dモデルがある姿（増やすときはここに足す）。仲間＝種類_段階、モンスター＝id_段階（敵として出るときは段階1）
+  var GM_GLB={'m1_1':'mon_metal.glb'};   // 3Dモデルがある姿（増やすときはここに足す）。仲間＝種類_段階、モンスター＝id_段階（敵として出るときは段階1）
   var GM3E={st:null, key:'', el:null};   // 敵の3D（v3.35）
   var GM3={p:null, st:null, key:'', el:null};
   function gm3On(){ try{ return localStorage.getItem('qa_gm3d')!=='0'; }catch(e){ return true; } }
