@@ -47,8 +47,10 @@
   }
   // ---- おうち（ななめ上から見たブロック）。cells=[[x,y,z],…]、しき地は4×4、高さ5まで ----
   function shade(hex, k) { var n = parseInt(hex.slice(1), 16), f = function (v) { return Math.max(0, Math.min(255, Math.round(v * k))); }; return 'rgb(' + f(n >> 16) + ',' + f(n >> 8 & 255) + ',' + f(n & 255) + ')'; }
-  function geo(w, h) { var u = Math.min(w / 8.6, h / 9.4); return { u: u, ox: w / 2, oy: h - u * 4.7, ch: u * 1.02 }; }
-  function pos(q, x, y, z) { return [q.ox + (x - y) * q.u, q.oy + (x + y) * q.u / 2 - z * q.ch]; }
+  // 見る向き：r＝まわした回数（0〜3）、top＝まうえから、lift＝下のボタンの分だけ しき地を上げる高さ。cells はいつも もとの向きで持ち、描くときだけ回す
+  function spin(x, y, r) { for (var i = 0, t; i < r; i++) { t = x; x = 3 - y; y = t; } return [x, y]; }
+  function geo(w, h, top, lift) { if (top) { var k = Math.min(w, h) / 8.8; return { u: k, ox: w / 2, oy: h / 2 - k * 4, ch: 0, top: true }; } var u = Math.min(w / 8.6, h / 9.4); return { u: u, ox: w / 2, oy: h - u * 4.7 - Math.max(0, Math.min(lift || 0, h - u * 9.4)), ch: u * 1.02 }; }
+  function pos(q, x, y, z) { return [q.ox + (x - y) * q.u, q.oy + (x + y) * q.u / (q.top ? 1 : 2) - z * q.ch]; }
   function quad(g, a, b, c, d) { g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(c[0], c[1]); g.lineTo(d[0], d[1]); g.closePath(); g.fill(); }
   function face(g, a, b, d, base, seed) {  // a=かど, b=よこ, d=たて。4×4 の色むらで塗る
     var r = rnd(seed), n = 4; g.fillStyle = shade(base, 1); quad(g, a, b, [b[0] + d[0] - a[0], b[1] + d[1] - a[1]], d);
@@ -61,26 +63,29 @@
     face(g, a, b, d, shade2(base, 1.12), s); face(g, d, c, [d[0], d[1] + t], shade2(base, 0.93), s + 1); face(g, c, b, [c[0], c[1] + t], shade2(base, 0.75), s + 2);
   }
   function shade2(hex, k) { var n = parseInt(hex.slice(1), 16), f = function (v) { return Math.max(0, Math.min(255, Math.round(v * k))); }; return '#' + ((1 << 24) + (f(n >> 16) << 16) + (f(n >> 8 & 255) << 8) + f(n & 255)).toString(16).slice(1); }
-  function home(can, cells, type, done) {
+  function home(can, cells, type, done, v) {
+    v = v || {}; if (v.r) cells = cells.map(function (c) { return spin(c[0], c[1], v.r).concat(c[2]); });
     var d = Math.min(2, window.devicePixelRatio || 1), w = can.clientWidth || 200, h = can.clientHeight || 200; if (can.width !== Math.round(w * d)) { can.width = Math.round(w * d); can.height = Math.round(h * d); }
-    var g = can.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); var q = geo(w, h), x, y;
+    var g = can.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); var q = geo(w, h, v.top, v.lift), x, y;
     for (x = 0; x < 4; x++) for (y = 0; y < 4; y++) cube(g, q, x, y, -1, (x + y) % 2 ? '#efdcae' : '#e6d09c', 0.6);
     cells.slice().sort(function (a, b) { return (a[0] + a[1] + a[2]) - (b[0] + b[1] + b[2]) || a[2] - b[2]; }).forEach(function (c) { cube(g, q, c[0], c[1], c[2], COL[type][0]); });
+    if (v.top) { g.fillStyle = '#fff'; g.strokeStyle = '#2b2340'; g.lineWidth = q.u * 0.22; g.lineJoin = 'round'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 ' + q.u * 0.9 + 'px sans-serif'; for (x = 0; x < 4; x++) for (y = 0; y < 4; y++) { var n = cells.filter(function (c) { return c[0] === x && c[1] === y; }).length, m = pos(q, x + 0.5, y + 0.5, 0); if (n) { g.strokeText(n, m[0], m[1]); g.fillText(n, m[0], m[1]); } } }   // まうえからは、つんだ数を出す
     if (done && cells.length) {          // できあがり：いちばん手前のブロックに とびら、いちばん上に はた
       var f = cells.filter(function (c) { return c[2] === 0; }).sort(function (a, b) { return (b[0] + b[1]) - (a[0] + a[1]); })[0], hid = cells.some(function (c) { return c[2] === 0 && c[0] === f[0] && c[1] === f[1] + 1; });
       if (f && !hid) { var L = pos(q, f[0], f[1] + 1, 0), Q = pos(q, f[0] + 1, f[1] + 1, 0), at = function (k, v) { return [L[0] + (Q[0] - L[0]) * k, L[1] + (Q[1] - L[1]) * k - q.ch * v]; }; g.fillStyle = '#6b4426'; quad(g, at(0.28, 0), at(0.72, 0), at(0.72, 0.72), at(0.28, 0.72)); g.fillStyle = '#ffd84d'; quad(g, at(0.6, 0.32), at(0.67, 0.32), at(0.67, 0.42), at(0.6, 0.42)); }
       var top = cells.reduce(function (m, c) { return c[2] > m[2] || (c[2] === m[2] && c[0] + c[1] < m[0] + m[1]) ? c : m; }), p = pos(q, top[0] + 0.5, top[1] + 0.5, top[2] + 1), u = q.u; g.fillStyle = '#7a5230'; g.fillRect(p[0] - u * 0.06, p[1] - u * 1.1, u * 0.13, u * 1.1); g.fillStyle = '#ff5a4d'; g.fillRect(p[0] + u * 0.07, p[1] - u * 1.1, u * 0.7, u * 0.42); }
   }
   function inPoly(p, v) { var o = false; for (var i = 0, j = v.length - 1; i < v.length; j = i++) if ((v[i][1] > p[1]) !== (v[j][1] > p[1]) && p[0] < (v[j][0] - v[i][0]) * (p[1] - v[i][1]) / (v[j][1] - v[i][1]) + v[i][0]) o = !o; return o; }
-  function pickCol(can, cells, px, py) {   // さわった所の列 [x,y]（手前から調べる）
-    var q = geo(can.clientWidth, can.clientHeight), l = [], x, y; for (x = 0; x < 4; x++) for (y = 0; y < 4; y++) l.push([x, y]);
+  function pickCol(can, cells, px, py, v) {   // さわった所の列 [x,y]（手前から調べる）
+    v = v || {}; cells = cells.map(function (c) { return spin(c[0], c[1], v.r || 0); }); var q = geo(can.clientWidth, can.clientHeight, v.top, v.lift), l = [], x, y; for (x = 0; x < 4; x++) for (y = 0; y < 4; y++) l.push([x, y]);
     l.sort(function (a, b) { return (b[0] + b[1]) - (a[0] + a[1]); });
     for (var i = 0; i < l.length; i++) { x = l[i][0]; y = l[i][1]; var z = cells.filter(function (c) { return c[0] === x && c[1] === y; }).length;
-      if (inPoly([px, py], [pos(q, x, y, z), pos(q, x + 1, y, z), pos(q, x + 1, y, 0), pos(q, x + 1, y + 1, 0), pos(q, x, y + 1, 0), pos(q, x, y + 1, z)])) return [x, y]; }
+      if (inPoly([px, py], [pos(q, x, y, z), pos(q, x + 1, y, z), pos(q, x + 1, y, 0), pos(q, x + 1, y + 1, 0), pos(q, x, y + 1, 0), pos(q, x, y + 1, z)])) return spin(x, y, (4 - (v.r || 0)) % 4); }
     return null;
   }
   var SHIELD = '<svg viewBox="0 0 100 116"><path d="M50 2 96 16v40c0 30-22 48-46 58C26 104 4 86 4 56V16z" fill="#8a5a12"/><path d="M50 7 91 20v36c0 27-20 43-41 52C29 99 9 83 9 56V20z" fill="#ffc93c"/><path d="M50 18 81 28v28c0 20-15 32-31 40C34 88 19 76 19 56V28z" fill="#1d4fa8"/><path d="M50 18v78C34 88 19 76 19 56V28z" fill="#2f6fd6"/><path d="M43 32h14v13h13v14H57v21H43V59H30V45h13z" fill="#ffc93c" stroke="#8a5a12" stroke-width="2"/></svg>';
   var KIRA = '<svg viewBox="0 0 24 24"><path d="M12 1l3.300 7.400 8 .9-6 5.400 1.700 7.900L12 18.600 5 22.600l1.700-7.900-6-5.400 8-.9z" fill="currentColor" stroke="#7a5200" stroke-width="1.300" stroke-linejoin="round"/></svg>';
   var DODGE = '<svg viewBox="0 0 48 48"><path d="M4 14h18M2 24h14M6 34h18" stroke="#8fd6ff" stroke-width="5" stroke-linecap="round"/><path d="M24 10l18 14-18 14z" fill="#fff" stroke="#1d5f94" stroke-width="3" stroke-linejoin="round"/></svg>';
-  root.Pixel = { COL: COL, tile: tile, field: field, home: home, pickCol: pickCol, SHIELD: SHIELD, KIRA: KIRA, DODGE: DODGE, MAXZ: 5 };
+  var TURN = '<svg viewBox="0 0 24 24" width="26" height="26"><path d="M5 13a7 7 0 1 0 2.500-5.400" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M3 4l1 7 6.500-2.500z" fill="currentColor"/></svg>';
+  root.Pixel = { TURN: TURN, mid: function (can, v) { return pos(geo(can.clientWidth, can.clientHeight, v.top, v.lift), 2, 2, 0)[1]; }, COL: COL, tile: tile, field: field, home: home, pickCol: pickCol, SHIELD: SHIELD, KIRA: KIRA, DODGE: DODGE, MAXZ: 5 };
 })(this);

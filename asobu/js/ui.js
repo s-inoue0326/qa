@@ -1,7 +1,7 @@
 // 画面。ルールの計算は engine.js / core.js、絵の場所は data/art.json、話は data/town.json。ここには数字を書かない。
 (function () {
   'use strict';
-  var app = document.getElementById('app'), R, A, ART, C, s, T = Clock, V = '?v=10', shots = {}, scene = 0, rested = false;
+  var app = document.getElementById('app'), R, A, ART, C, s, T = Clock, V = '?v=11', shots = {}, scene = 0, rested = false;
   function el(html) { var d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
   function $(q, p) { return (p || app).querySelector(q); }
   function $$(q, p) { return Array.prototype.slice.call((p || app).querySelectorAll(q)); }
@@ -337,14 +337,21 @@
   function keep(f) { var y = $('.scr').scrollTop; f(); $('.scr').scrollTop = y; }
   async function rename(id) { var b = C.mon(id).name, v = await naming('なまえを つけてね', C.nameOf(s, id).slice(0, 8), b); if (v === b) delete s.names[id]; else s.names[id] = v; return save(); }
   function building(id, n) {
-    var need = C.homeNeed(id), t = C.mon(id).type, cells = [];
-    show('<div class="top"><div class="me" style="font-size:19px">' + esc(C.nameOf(s, id)) + 'の おうち</div><button id="bk">やめる</button></div><div class="scr"><div class="in2 bl"><canvas class="plot"></canvas><div class="sd"><p id="lf" style="font-size:22px;margin:8px 0"></p><div class="row"><button id="un">1つ もどす</button><button id="sm">おてほん</button><button class="go" id="ok">できた！</button></div></div></div></div>');
-    var cv = $('.plot'); function put() { Pixel.home(cv, cells, t); var k = need - cells.length; $('#lf').innerHTML = k ? blk(t) + ' あと ' + k + 'こ<br><span class="sub">おきたい ところを さわってね</span>' : 'ぜんぶ おけたよ！'; $('#ok').disabled = !!k; $('#un').disabled = !cells.length; } put();
+    var need = C.homeNeed(id), t = C.mon(id).type, cells = [], a = monArt(id), V0 = { r: 0, top: false, lift: 60 }, full = null;
+    show('<div class="top"><div class="me" style="font-size:19px">' + esc(C.nameOf(s, id)) + 'の おうち</div><button id="bk">やめる</button></div><div class="scr"><div class="in2 bl"><div class="pw"><canvas class="plot"></canvas><img class="hm" src="' + a.wild + '" alt=""><div class="wish"></div><i class="ptr">▼</i><button id="tn">' + Pixel.TURN + 'まわす</button><button id="tp"></button></div><div class="sd"><div class="slots"></div><p id="lf"></p><div class="row"><button class="go" id="ok">できた！</button><button id="un">1つ もどす</button><button id="sm">おまかせ</button></div></div></div></div>');
+    var cv = $('.plot');
+    function put() {                             // のこりは 空のわくで見せる。ぜんぶ うまったら なかまが よろこび、できた！が はずむ
+      Pixel.home(cv, cells, t, false, V0); var k = need - cells.length, h = ''; for (var i = 0; i < need; i++) h += i < cells.length ? blk(t) : '<span class="blk no"></span>'; $('.slots').innerHTML = h;
+      $('#lf').textContent = k ? 'すきな かたちで いいよ。あと ' + k + 'こ' : 'おうちが できたよ！'; $('#un').disabled = !cells.length; $('.ptr').style.display = cells.length || V0.top ? 'none' : ''; $('.ptr').style.setProperty('--py', Pixel.mid(cv, V0) - 46 + 'px'); $('#tp').textContent = V0.top ? 'ななめから' : 'うえから';
+      if (full !== !k) { full = !k; $('.hm').src = k ? a.wild : a.joy; $('.wish').textContent = k ? 'おうち ほしいな' : 'やったー！'; $('.bl').classList.toggle('full', full); if (full) Sound.play('get'); }
+    } put(); once('home', A.story.home, a.wild);
     var me = scene, ro = new ResizeObserver(function () { if (me !== scene) return ro.disconnect(); put(); }); ro.observe(cv);
-    cv.addEventListener('pointerdown', function (e) { if (cells.length >= need) return; var r = cv.getBoundingClientRect(), p = Pixel.pickCol(cv, cells, e.clientX - r.left - cv.clientLeft, e.clientY - r.top - cv.clientTop); if (!p) return; var z = cells.filter(function (c) { return c[0] === p[0] && c[1] === p[1]; }).length; if (z >= Pixel.MAXZ) return; Sound.unlock(); Sound.play('put'); cells.push([p[0], p[1], z]); put(); });
+    function nudge(q) { T.anim($(q), [0, -6, 6, -4, 0].map(function (v) { return { transform: 'translateX(' + v + 'px)' }; }), 260); }
+    cv.addEventListener('pointerdown', function (e) { if (cells.length >= need) return nudge('#ok'); var r = cv.getBoundingClientRect(), p = Pixel.pickCol(cv, cells, e.clientX - r.left - cv.clientLeft, e.clientY - r.top - cv.clientTop, V0); if (!p) return; var z = cells.filter(function (c) { return c[0] === p[0] && c[1] === p[1]; }).length; if (z >= Pixel.MAXZ) return; Sound.unlock(); Sound.play('put'); cells.push([p[0], p[1], z]); put(); });
+    on('#tn', function () { V0.r = (V0.r + 1) % 4; put(); T.anim(cv, [{ opacity: 0.35 }, { opacity: 1 }], 180); }); on('#tp', function () { V0.top = !V0.top; put(); });
     on('#un', function () { cells.pop(); put(); }); on('#sm', function () { cells = C.sample(need); put(); }); on('#bk', function () { island(n); });
     on('#ok', async function () {
-      if (!C.build(s, id, cells)) return; log('home', id); await save(); var a = monArt(id);
+      if (cells.length < need) return nudge('.slots'); if (!C.build(s, id, cells)) return; log('home', id); await save();
       show('<div class="scr title px" style="background-image:url(' + Pixel.field() + ')"><h1 style="font-size:clamp(30px,7vw,60px)">' + esc(C.nameOf(s, id)) + 'が<br>なかまに なった！</h1><div class="cast" style="image-rendering:auto"><canvas style="width:46%;height:34vh"></canvas><img src="' + a.joy + '" alt="" class="fl" style="width:44%"></div><div class="row c"><button class="go" id="tg">いっしょに いく</button><button id="nm">なまえを つける</button><button id="lt">しまへ</button></div></div>');
       Pixel.home($('canvas'), cells, t, true); Sound.play('friend'); T.anim($('.cast img'), [0, -12, 0, -12, 0].map(function (v) { return { transform: 'translateY(' + v + '%) scaleX(-1)' }; }), 1100);
       on('#tg', function () { s.friend = id; save(); island(n); }); on('#lt', function () { island(n); }); on('#nm', async function () { await rename(id); $('h1').innerHTML = esc(C.nameOf(s, id)) + 'が<br>なかまに なった！'; });
