@@ -683,8 +683,8 @@ body.ls-on{padding-bottom:45vh}
 .gmbar .gmphp i{background:linear-gradient(90deg,#22c55e,#4ade80)} .gmbar .gmphp i.mid{background:linear-gradient(90deg,#eab308,#facc15)} .gmbar .gmphp i.lo{background:linear-gradient(90deg,#dc2626,#f87171)}
 /* v3.22 待機中の軽い動き（ゆっくり・小さく）。攻撃などの動きの間は止める */
 .gmbar:not(.still) .gmpet:not(.lunge):not(.hit):not(.faint):not(.revive){animation:gmbob 2.6s ease-in-out infinite}
-.gmbar:not(.still) .gmmon:not(.hit):not(.counter):not(.caught){animation:gmsway 3.4s ease-in-out infinite;transform-origin:50% 100%}
-.gmbar:not(.still) .gmmon.bossmon:not(.hit):not(.counter):not(.caught){animation:gmbreath 2.2s ease-in-out infinite}
+.gmbar:not(.still) .gmmon:not(.hit):not(.counter):not(.caught):not(.down){animation:gmsway 3.4s ease-in-out infinite;transform-origin:50% 100%}
+.gmbar:not(.still) .gmmon.bossmon:not(.hit):not(.counter):not(.caught):not(.down){animation:gmbreath 2.2s ease-in-out infinite}
 .gmbar .gmpet.faint{transform:translateY(14px) rotate(-80deg) scale(.9);filter:grayscale(1) brightness(.7);opacity:.6;transition:transform .5s,filter .5s,opacity .5s}
 .gmbar .gmpet.revive{animation:gmrev 1s ease-out;filter:drop-shadow(0 0 12px #ffd166) brightness(1.2)}
 @keyframes gmbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px) scale(1.02)}}
@@ -726,8 +726,8 @@ body.ls-on{padding-bottom:45vh}
 .gmsheet .gmtown{display:flex;gap:10px;align-items:center} .gmsheet .gmtown img{width:110px;height:110px} .gmsheet .gmtown button{width:auto;margin-top:6px}
 @media (max-width:440px){.gmbar .gmb{padding:2px 5px;font-size:13px}}
 .gmbar .gmduo .gmpw{display:flex;align-items:flex-end;justify-content:center;gap:2px} .gmbar .gmduo .gmpet{width:96px;height:96px;margin:0}
-.gmbar .gmhero{width:141px;height:150px;margin:-17px -2px -10px -35px;object-fit:contain;transition:transform .2s;position:relative;z-index:2} .gmbar .gmhero.lunge{transform:translateX(12px) scale(1.04)} .gmbar .gmhero.hit{animation:gmhit .35s} .gmbar .gmhero.faint{animation:gmhkod .3s ease-in} @keyframes gmhkod{from{transform:translateY(-16px) rotate(18deg)}}
-.gmbar .gmhero.revive{animation:gmjoy .6s} @media (max-width:440px){.gmbar .gmduo .gmpw{justify-content:flex-start} .gmbar .gmduo .gmxv{display:none} .gmbar .gmhero{width:125px;height:133px;margin:-15px -7px -9px -41px} .gmbar .gmhero.faint{transform:translateX(12px)} .gmbar .gmpw .gm3pet:not(.gm3mon){margin:0 -14px 0 -8px}} .gmbar:not(.still) .gmhero:not(.lunge):not(.hit):not(.faint):not(.revive){animation:gmbob 3s ease-in-out infinite} .gmbar .gmpet.rest{filter:grayscale(.85) brightness(.85);opacity:.6;transform:rotate(-8deg) translateY(6px)} .gmbar .gmhero.nx,.gmbar .gmpet.nx{filter:drop-shadow(0 0 5px #ffe066)}
+.gmbar .gmhero{width:141px;height:150px;margin:-17px -2px -4px -35px;object-fit:contain;transition:transform .2s;position:relative;z-index:2} .gmbar .gmhero.lunge{transform:translateX(12px) scale(1.04)} .gmbar .gmhero.hit{animation:gmhit .35s} .gmbar .gmhero.faint{animation:gmhkod .3s ease-in} @keyframes gmhkod{from{transform:translateY(-16px) rotate(18deg)}}
+.gmbar .gmhero.revive{animation:gmjoy .6s} @media (max-width:440px){.gmbar .gmduo .gmpw{justify-content:flex-start} .gmbar .gmduo .gmxv{display:none} .gmbar .gmhero{width:125px;height:133px;margin:-15px -7px -4px -41px} .gmbar .gmhero.faint{transform:translateX(12px)} .gmbar .gmpw .gm3pet:not(.gm3mon){margin:0 -14px 0 -8px}} .gmbar:not(.still) .gmhero:not(.lunge):not(.hit):not(.faint):not(.revive){animation:gmbob 3s ease-in-out infinite} .gmbar .gmpet.rest{filter:grayscale(.85) brightness(.85);opacity:.6;transform:rotate(-8deg) translateY(6px)} .gmbar .gmhero.nx,.gmbar .gmpet.nx{filter:drop-shadow(0 0 5px #ffe066)}
 .gmbar .gmtwo{display:grid;grid-template-columns:1fr 1fr;gap:4px} .gmbar .gmtwo .gmnm{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .gmbar .gmtwo .gmsm{font-size:10px}
 /* v4.20 公開前の見た目点検（長い名前・⏸の大きさ・390のバー・ひらり！の字） */ .gmbar .gmtwo{grid-template-columns:minmax(0,1fr) minmax(0,1fr)} .gmbar .gmb{min-width:36px;min-height:36px} @media (max-width:440px){.gmbar .gmtop{flex-wrap:wrap;gap:4px}.gmbar .gmar,.gmbar.sc .gmar{flex:0 0 100%;box-sizing:border-box}.gmbar .gmb{flex:1 1 0;min-width:0;padding:2px 0}} .gmquick .qn{align-items:stretch} .gmquick .qn button{margin:0;min-height:40px;white-space:nowrap} .gmbar .gmidf.d{-webkit-text-stroke:0;text-shadow:0 0 2px #000,1px 0 0 #000,-1px 0 0 #000,0 1px 0 #000,0 -1px 0 #000}
 .gmbar .gmpet.ev2{filter:drop-shadow(0 0 6px #7fd4ff) saturate(1.2);transform:scale(1.06)} .gmbar .gmpet.ev3{filter:drop-shadow(0 0 8px #ffd700) drop-shadow(0 0 14px #ff8c00) saturate(1.35);transform:scale(1.12)}
@@ -5104,8 +5104,11 @@ body.ls-on{padding-bottom:45vh}
   function gmCurId(g){ return (g&&g.cur)||gmPetKind(g); }
   // 今たたかう仲間の絵：育てる仲間（フェニックス・ユニコーン）は今までの絵、ブロックで作った仲間は敵の絵の笑顔版
   function gmPetSrc(g, pose){ var id=gmCurId(g); if (!gmIsPet(id)) return gmMonSrc(id, {attack:'wild_attack', joy:'smile_joy'}[pose]||'smile_idle');
-    return gmBase()+'pet_'+id+'_'+gmStage(g.pts)+'_'+(pose||'idle')+'.webp'; }
-  function gmMonSrc(m, pose){ if (/^[a-z]\d+$/.test(m||'')) return gmBase()+'enemy/'+m+'_'+(GM_POSE[pose]?pose:'wild_idle')+'.webp'; return gmBase()+'monster_'+m+'_'+pose+'.webp'; }
+    return gmBase()+'b_pet_'+id+'_'+gmStage(g.pts)+'_'+(pose||'idle')+'.webp'; }
+  // 見本に寄せたブロックの絵（12-25 本人OK）がある敵。game/b_mon_<種類>_<動き>.webp。くらう hurt・倒れる ko（目がバッテン）の絵もある
+  var GM_BMON={g1:'grass',w1:'water',h1:'ghost',m1:'metal',i1:'ice',grass:'grass',water:'water',ghost:'ghost',metal:'metal',ice:'ice'};
+  function gmMonSrc(m, pose){ if (GM_BMON[m]) return gmBase()+'b_mon_'+GM_BMON[m]+'_'+(GM_POSE[pose]||pose==='hurt'||pose==='ko'?pose:'wild_idle')+'.webp';
+    if (/^[a-z]\d+$/.test(m||'')) return gmBase()+'enemy/'+m+'_'+(GM_POSE[pose]?pose:'wild_idle')+'.webp'; return gmBase()+'monster_'+m+'_'+pose+'.webp'; }
   function gmMonName(m){ for (var i=0;i<GM_MON.length;i++) if (GM_MON[i][0]===m) return GM_MON[i][1]; return ''; }
   // 次の敵：フロアの順（GM_SEQ）で強さを決め、その強さの中でまだ倒していない敵を優先。8体のあとボス、3回目ごとに大ボス
   function gmNewEnemy(g, area){ g.rooms=g.rooms||0; var t, boss=false;
@@ -5212,7 +5215,7 @@ body.ls-on{padding-bottom:45vh}
     if (rep && !(judge==='○' && rev)){ if (p>0){ p=Math.max(3, Math.round(p*0.3)); why+='・今日2回目以降は3割'; } pt=Math.round(pt*0.3*10)/10; }
     return {p:p, pt:pt, why:why, k:k, gap:gap}; }
   // ---------- v3.34 RPG：主人公＋仲間1体の2人で戦う。交互に攻撃・交互に反撃を受ける。お金→自動で宝箱、ブロック→新しい仲間 ----------
-  //   アイテム名・主人公はオリジナル。主人公の絵は game/hero/v4_<段>_<武器>_<動き>.webp（gmHeroSrc）
+  //   アイテム名・主人公はオリジナル。主人公の絵は game/hero/v5_<段>_<武器>_<動き>.webp（gmHeroSrc）
   var GM_IT=[
     {id:'w1',k:'w',n:'はがねのつるぎ',v:2,r:1},{id:'w2',k:'w',n:'ほのおの剣',v:5,r:1},{id:'w3',k:'w',n:'いかずちのハンマー',v:8,r:2},{id:'w4',k:'w',n:'こおりのヤリ',v:11,r:3},{id:'w5',k:'w',n:'りゅうの大剣',v:15,r:4},{id:'w6',k:'w',n:'ひかりの聖剣',v:20,r:6},
     {id:'a1',k:'a',n:'たびびとのふく',v:2,r:1},{id:'a2',k:'a',n:'かぜのマント',v:4,r:1},{id:'a3',k:'a',n:'はがねのかぶと',v:6,r:2},{id:'a4',k:'a',n:'まもりの盾',v:9,r:3},{id:'a5',k:'a',n:'ほのおのよろい',v:12,r:4},{id:'a6',k:'a',n:'ひかりのよろい',v:16,r:6},
@@ -5396,7 +5399,7 @@ body.ls-on{padding-bottom:45vh}
   // ---------- バトル画面 ----------
   var GMA={t:null, lock:0, n:0};
   // ---------- 3D表示（v2.93、three.js）：Tripoで作ったキャラ（GLB）と建物ブロックを3Dで。読めない端末は今までの絵のまま ----------
-  var GM_GLB={'phoenix_3':'pet_phoenix_3.glb', 'unicorn_3':'pet_unicorn_3.glb', 'm1_1':'mon_metal.glb'};   // 3Dモデルがある姿（増やすときはここに足す）。仲間＝種類_段階、モンスター＝id_段階（敵として出るときは段階1）
+  var GM_GLB={};   // 3Dモデルがある姿（増やすときはここに足す）。仲間＝種類_段階、モンスター＝id_段階（敵として出るときは段階1）
   var GM3E={st:null, key:'', el:null};   // 敵の3D（v3.35）
   var GM3={p:null, st:null, key:'', el:null};
   function gm3On(){ try{ return localStorage.getItem('qa_gm3d')!=='0'; }catch(e){ return true; } }
@@ -5425,12 +5428,12 @@ body.ls-on{padding-bottom:45vh}
     if (GM3.key===url) return; GM3.key=url; if (GM3.st){ GM3.st.dispose(); GM3.st=null; }
     gm3Seq().then(function(M){ return M.pet(GM3.el, url, {face:0.35}); }).then(function(st){ if (GM3.key!==url){ st.dispose(); return; } GM3.st=st; if (!GM3.el.isConnected) return; GM3.el.classList.remove('gm3ld'); var i=$('gmPetI'); if (i) i.style.display='none'; })
       .catch(function(){ GM3BAD[url]=1; GM3.key=''; if (GM3.el) GM3.el.remove(); var i=$('gmPetI'); if (i) i.style.display=''; }); }
-  // 主人公は本人の見本から切り抜いた絵（12-25 本人「この絵で入れる」。3Dに作り直すと顔が変わるので、3D表示がオンでも絵を使う）
-  //   姿は3段階：Lv1〜9 青い上着、10〜19 肩当て、20〜 かぶと。絵は game/hero/v4_<段>_<武器>_<動き>.webp（300×320、体の中心は x200・足もと y306。くらう・眠る・力つきる(ko)は武器ごとに分けない）
+  // 主人公と仲間（フェニックス・ユニコーン）は、ChatGPT の見本に寄せた Blender の絵（12-25 本人「この絵で入れる」）。3D表示がオンでも絵を使う。仲間の絵は game/b_pet_<種類>_<段>_<動き>.webp
+  //   姿は3段階：Lv1〜9 青い上着、10〜19 肩当て、20〜 かぶと。絵は game/hero/v5_<段>_<武器>_<動き>.webp（300×320、体の中心は x200・足もと y306。くらう・眠る・力つきる(ko)は武器ごとに分けない）
   var GM_HFORM=[1,10,20], GM_HFNM=['青い上着','肩当て','かぶと'];
   function gmHeroForm(lv){ var n=1; GM_HFORM.forEach(function(v,i){ if ((lv||1)>=v) n=i+1; }); return n; }
   function gmHeroSrc(pose){ var h=(gmGet().hero)||{}, p=pose||'idle', w=/^w[1-6]$/.test(h.w||'')?h.w:'w1';
-    return gmBase()+'hero/v4_'+gmHeroForm(h.lv)+'_'+((p==='hit'||p==='sleep'||p==='ko')?'':w+'_')+p+'.webp'; }
+    return gmBase()+'hero/v5_'+gmHeroForm(h.lv)+'_'+((p==='hit'||p==='sleep'||p==='ko')?'':w+'_')+p+'.webp'; }
   function gmHeroRest(){ var s=gmGet().sleepy; return gmHeroSrc(s&&s.nap?'sleep':'idle'); }   // 待つ姿（眠いときは仲間と同じく眠る）
   function gmHPose(p){ gmSwap($('gmHeroI'), gmHeroSrc(p)); }
   // 待機バトルの姿を ms だけ見せて、待つ姿へ戻す（その間に答えたら、答えた動きの方を残す）
@@ -5466,7 +5469,7 @@ body.ls-on{padding-bottom:45vh}
   function gmSwap(img, url){ if (!img || !url) return; img._want=url; if (img.getAttribute('src')===url) return; var im=gmPre(url);
     function go(){ if (img._want===url) img.src=url; }   // v3.61：iPad（Safari）は読み込み済みでも描く準備（decode）が済むまで空になることがあるので、decode のあとに差し替える
     if (im.complete && im.naturalWidth){ if (im._dec) go(); else if (im.decode) im.decode().then(function(){ im._dec=1; go(); }, go); else go(); } else { var dn=function(ev){ im.removeEventListener('load',dn); im.removeEventListener('error',dn); if (ev && ev.type==='error'){ if (!img.getAttribute('src')) go(); return; } go(); }; im.addEventListener('load',dn); im.addEventListener('error',dn); } }   // v3.62：読めない絵には替えない（今の絵を残す）
-  function gmPreAll(g, e){ try{ ['idle','attack','joy','sleep'].forEach(function(k){ gmPre(gmPetSrc(g,k)); }); ['idle','attack','guard','dodge','hit','joy','sleep','ko'].forEach(function(k){ gmPre(gmHeroSrc(k)); }); if (e && e.mon) ['wild_idle','wild_attack','smile_joy'].forEach(function(k){ gmPre(gmMonSrc(e.mon,k)); }); }catch(x){} }
+  function gmPreAll(g, e){ try{ ['idle','attack','joy','sleep'].forEach(function(k){ gmPre(gmPetSrc(g,k)); }); ['idle','attack','guard','dodge','hit','joy','sleep','ko'].forEach(function(k){ gmPre(gmHeroSrc(k)); }); if (e && e.mon) ['wild_idle','wild_attack'].concat(GM_BMON[e.mon]?['hurt','ko']:['smile_joy']).forEach(function(k){ gmPre(gmMonSrc(e.mon,k)); }); }catch(x){} }
   // v3.62：live の子を、新しく組んだ T の子に合わせる。同じ種類・同じ id の要素は使い回す。3D の枠（.gm3pet）は触らない。絵の src は読み込み済みになってから替える（gmSwap）
   function gmMorph(o, n){ var oc=[].filter.call(o.childNodes, function(x){ return !(x.nodeType===1 && (x.classList.contains('gm3pet')||x.classList.contains('gmsk'))); }), nc=[].slice.call(n.childNodes), i;
     for (i=0;i<nc.length;i++){ var a=oc[i], b=nc[i];
@@ -5536,11 +5539,11 @@ body.ls-on{padding-bottom:45vh}
   function gmIdleOnce(){ if (!gmIdleOk()) return; var bar=$('gmBar');
     var mon=gmIdleVis($('gmMonI'), GM3E), pet=gmIdleVis($('gmPetI'), GM3), hero=gmIdleVis($('gmHeroI')); if (!mon || !(pet||hero) || !mon.animate) return;
     var mine=(hero && pet)?(Math.random()<0.5?hero:pet):(pet||hero), enemyTurn=Math.random()<0.5;
-    var atk=enemyTurn?mon:mine, def=enemyTurn?mine:mon, dir=enemyTurn?-1:1, guard=Math.random()<0.55; if (atk===hero) gmHFlash('attack', 480);
-    gmIdleAn(atk.animate([{translate:'0 0'},{translate:(dir*-6)+'px 0',offset:.2},{translate:(dir*22)+'px -3px',offset:.5},{translate:'0 0'}],{duration:400,easing:'ease-in-out'}));
-    var hx=innerWidth<=440?2:14;   // 主人公がよける幅：スマホは左端に近いので、姿の絵で見せて横にはほとんど動かさない
+    var sm=innerWidth<=440, atk=enemyTurn?mon:mine, def=enemyTurn?mine:mon, dir=enemyTurn?-1:1, guard=Math.random()<0.55; if (atk===hero) gmHFlash('attack', 480);
+    gmIdleAn(atk.animate([{translate:'0 0'},{translate:(sm&&atk===hero?0:dir*-6)+'px 0',offset:.2},{translate:(dir*22)+'px -3px',offset:.5},{translate:'0 0'}],{duration:400,easing:'ease-in-out'}));
+    var hx=sm?0:14;   // 主人公がよける幅：スマホは左端に近いので、姿の絵で見せて横にはほとんど動かさない
     setTimeout(function(){ if (!def.isConnected || !gmIdleOk()) return;
-      if (guard){ gmIdleAn(def.animate([{translate:'0 0'},{translate:(dir*6)+'px 0',offset:.3},{translate:'0 0'}],{duration:320,easing:'ease-out'})); if (def===hero) gmHFlash('guard', 720); else gmIdleMark(bar, def, '🛡', 'g'); }   // 主人公は大きな盾を構える絵があるので 🛡 は出さない
+      if (guard){ gmIdleAn(def.animate([{translate:'0 0'},{translate:(sm&&def===hero?0:dir*6)+'px 0',offset:.3},{translate:'0 0'}],{duration:320,easing:'ease-out'})); if (def===hero) gmHFlash('guard', 720); else gmIdleMark(bar, def, '🛡', 'g'); }   // 主人公は大きな盾を構える絵があるので 🛡 は出さない
       else { gmIdleAn(def.animate([{translate:'0 0',opacity:1},{translate:(dir*(def===hero?hx:30))+'px '+(def===hero?-16:-26)+'px',opacity:def===hero?.75:.45,offset:.4},{translate:(dir*(def===hero?hx/2:18))+'px -8px',opacity:.85,offset:.7},{translate:'0 0',opacity:1}],{duration:460,easing:'ease-out'})); if (def===hero) gmHFlash('dodge', 640); gmIdleMark(bar, def, 'ひらり！', 'd'); } }, 170); }
   function gmIdleLoop(){ clearTimeout(GMI.t); GMI.t=setTimeout(function(){ try{ gmIdleOnce(); }catch(e){} gmIdleLoop(); }, 2200+Math.random()*1300); }
   ['pointerdown','keydown','touchstart'].forEach(function(ev){ document.addEventListener(ev, function(){ GMI.act=Date.now(); }, {passive:true, capture:true}); });
@@ -5553,10 +5556,11 @@ body.ls-on{padding-bottom:45vh}
    
     fx.textContent=(dmg>0?'−'+dmg+'　':'')+x.why+(x.pt?'　+'+x.pt+'pt':''); fx.className='gmfx show'+(dmg>0?'':' miss');
     var hi=$('gmHeroI'), ai=(x.atkr==='hero' && hi)?hi:pi; if (x.atkr) fx.textContent=(x.atkr==='hero'?gmGet().hero.name:gmPName(g))+'の攻撃！ '+fx.textContent;
+    var foeId=(beaten||g.enemy||{}).mon, blk=!!GM_BMON[foeId];   // ブロックの絵がある敵は、くらう顔と、目がバッテンで倒れる絵を出す
     if (judge==='○' || judge==='△'){ if (ai===pi){ gmSwap(pi,gmPetSrc(g,'attack')); gm3Play('attack'); } else { hp('attack'); } ai.classList.add('lunge'); gmSnd(judge==='○'?'hit':'weak');
-      setTimeout(function(){ mi.classList.add('hit'); gm3MPlay('hit'); if (beaten) $('gmHpI').style.width='0%'; }, 220);
-      setTimeout(function(){ ai.classList.remove('lunge'); mi.classList.remove('hit');
-        if (beaten){ gmSwap(mi,gmMonSrc(beaten.mon,'smile_joy')); mi.classList.add('caught'); gmSwap(pi,gmPetSrc(g,'joy')); gm3Play('joy'); hp('joy'); gm3MPlay('joy'); gmSnd(beaten.boss?'boss':'kill');
+      setTimeout(function(){ mi.classList.add('hit'); if (blk) gmSwap(mi,gmMonSrc(foeId,'hurt')); gm3MPlay('hit'); if (beaten) $('gmHpI').style.width='0%'; }, 220);
+      setTimeout(function(){ ai.classList.remove('lunge'); mi.classList.remove('hit'); if (blk && !beaten) gmSwap(mi,gmMonSrc(foeId,'wild_idle'));
+        if (beaten){ gmSwap(mi,gmMonSrc(beaten.mon,blk?'ko':'smile_joy')); mi.classList.add(blk?'down':'caught'); gmSwap(pi,gmPetSrc(g,'joy')); gm3Play('joy'); hp('joy'); gm3MPlay('joy'); gmSnd(beaten.boss?'boss':'kill');
           fx.textContent=beaten.name+' をたおした！'; fx.className='gmfx show'; } }, 650); }
     else { gmSwap(mi,gmMonSrc((beaten||g.enemy).mon,'wild_attack')); mi.classList.add('counter'); gm3MPlay('attack'); if (!x.guard) gmSnd('miss');
       var th=x.tgt==='hero', hb=$(th?'gmHhpI':'gmPhpI'), ht=$(th?'gmHhpT':'gmPhpT'), mx=x.tmax||100, tn=th?gmGet().hero.name:gmPName(g);
@@ -5572,7 +5576,7 @@ body.ls-on{padding-bottom:45vh}
         setTimeout(function(){ pi.classList.remove('revive'); }, 2600); } }
     GMA.t=setTimeout(function(){ GMA.lock=0; fx.className='gmfx'; gmUI(); }, (msg&&msg.faint)?2900:beaten?1300:1000); }
   function gmEvolve(st){ var g=gmGet(), pn=GM_PET[gmPetKind(g)]; gmSnd('lv');
-    gmSheet('<div style="text-align:center"><div class="big">✨ しんか！</div><img class="gmevo" src="'+gmBase()+'pet_'+gmPetKind(g)+'_'+st+'_joy.webp" alt=""><div style="font-size:18px;font-weight:700">'+esc(pn[st])+'</div>'+
+    gmSheet('<div style="text-align:center"><div class="big">✨ しんか！</div><img class="gmevo" src="'+gmBase()+'b_pet_'+gmPetKind(g)+'_'+st+'_joy.webp" alt=""><div style="font-size:18px;font-weight:700">'+esc(pn[st])+'</div>'+
       '<div class="muted">'+g.pts+'pt（○1・△0.3）'+(GM_EVO[st]?'・次は '+GM_EVO[st]+'pt':'・これが最終の姿')+'</div></div><div class="btns"><button class="primary" id="gmOk" data-nobusy>つづける</button></div>');
     $('gmOk').onclick=gmClose; }
   function gmSheet(html){ if (window.TM && TM.act && TM.phase && TM.phase!=='brk' && !TM.paused){ try{ tmStop('⚔ バトルの画面を開いています'); }catch(e){} }   // タイマー周回は止めて待つ（▶で再開）
@@ -5587,7 +5591,7 @@ body.ls-on{padding-bottom:45vh}
   document.addEventListener('keydown', function(e){ if (e.key==='Escape'){ var s=$('gmSheet'); if (s && !s.classList.contains('hidden')) gmClose(); } });
   var GMT={iv:null, fin:null};   // fin：仮眠の終わりの処理（✕・戻る・Esc で閉じても1回だけ動く）
   function gmPick(after){ var g=gmGet();
-    gmSheet('<div class="h2">いっしょに育てる仲間をえらぶ</div><div class="gmpick">'+['phoenix','unicorn'].map(function(k){ return '<button class="second" data-pet="'+k+'" data-nobusy><img src="'+gmBase()+'pet_'+k+'_1_idle.webp" alt=""><b>'+GM_PET[k][0]+'</b><small>'+GM_PET[k][1]+' → '+GM_PET[k][2]+' → '+GM_PET[k][3]+'</small></button>'; }).join('')+'</div>'+
+    gmSheet('<div class="h2">いっしょに育てる仲間をえらぶ</div><div class="gmpick">'+['phoenix','unicorn'].map(function(k){ return '<button class="second" data-pet="'+k+'" data-nobusy><img src="'+gmBase()+'b_pet_'+k+'_1_idle.webp" alt=""><b>'+GM_PET[k][0]+'</b><small>'+GM_PET[k][1]+' → '+GM_PET[k][2]+' → '+GM_PET[k][3]+'</small></button>'; }).join('')+'</div>'+
       '<div class="muted" style="font-size:12px">○で1pt・△で0.3pt。'+GM_EVO[1]+'ptと'+GM_EVO[2]+'ptで進化します。あとで🏗から変えられます（ポイントは引き継ぎ）。</div>');
     [].forEach.call(document.querySelectorAll('#gmSheet [data-pet]'), function(b){ b.onclick=function(){ var g=gmGet(); g.pet=b.dataset.pet; g.cur=g.pet; gmPut(g); gmClose(); gmUI(); try{ if (S.pet) renderPet(S.pet); }catch(e){} if (after) after(); }; }); }
   function gmHelp(){ gmSheet('<div class="h2">⚔ バトルのルール</div>'+
@@ -5758,7 +5762,7 @@ body.ls-on{padding-bottom:45vh}
     else if (k==='alarm'){ for (var i=0;i<6;i++) gmTone(i%2?988:784,i*0.25,0.2,'square',0.15); }
   }catch(e){} }
   // 絵を先に読んでおく（解いている途中で絵が遅れて出ないように）
-  setTimeout(function(){ if (!gmOn()) return; var g=gmGet(), l=[]; ['idle','attack','joy','sleep'].forEach(function(p){ l.push(gmPetSrc(g,p)); }); var e0=g.enemy; if (e0 && e0.mon) ['wild_idle','wild_attack','smile_joy'].forEach(function(p){ l.push(gmMonSrc(e0.mon,p)); });
+  setTimeout(function(){ if (!gmOn()) return; var g=gmGet(), l=[]; ['idle','attack','joy','sleep'].forEach(function(p){ l.push(gmPetSrc(g,p)); }); var e0=g.enemy; if (e0 && e0.mon) ['wild_idle','wild_attack'].concat(GM_BMON[e0.mon]?['hurt','ko']:['smile_joy']).forEach(function(p){ l.push(gmMonSrc(e0.mon,p)); });
     l.forEach(function(u){ var i=new Image(); i.src=u; }); }, 3000);
   // ---------- ホームのオンオフ ----------
   if ($('gmMapH')) $('gmMapH').onclick=function(){ gmMap(); };

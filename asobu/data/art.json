@@ -5,18 +5,18 @@
   "forms": [
    {
     "lv": 1,
-    "idle": "../game/hero/v4_1_{w}_idle.webp",
-    "hit": "../game/hero/v4_1_hit.webp",
-    "attack": "../game/hero/v4_1_{w}_attack.webp",
-    "joy": "../game/hero/v4_1_{w}_joy.webp",
-    "guard": "../game/hero/v4_1_{w}_guard.webp",
-    "dodge": "../game/hero/v4_1_{w}_dodge.webp",
+    "idle": "../game/hero/v5_1_{w}_idle.webp",
+    "hit": "../game/hero/v5_1_hit.webp",
+    "attack": "../game/hero/v5_1_{w}_attack.webp",
+    "joy": "../game/hero/v5_1_{w}_joy.webp",
+    "guard": "../game/hero/v5_1_{w}_guard.webp",
+    "dodge": "../game/hero/v5_1_{w}_dodge.webp",
     "leg": [
      0.685,
      0.806,
      0
     ],
-    "ko": "../game/hero/v4_1_ko.webp",
+    "ko": "../game/hero/v5_1_ko.webp",
     "lay": 1,
     "body": [
      0.667,
@@ -27,18 +27,18 @@
    },
    {
     "lv": 10,
-    "idle": "../game/hero/v4_2_{w}_idle.webp",
-    "hit": "../game/hero/v4_2_hit.webp",
-    "attack": "../game/hero/v4_2_{w}_attack.webp",
-    "joy": "../game/hero/v4_2_{w}_joy.webp",
-    "guard": "../game/hero/v4_2_{w}_guard.webp",
-    "dodge": "../game/hero/v4_2_{w}_dodge.webp",
+    "idle": "../game/hero/v5_2_{w}_idle.webp",
+    "hit": "../game/hero/v5_2_hit.webp",
+    "attack": "../game/hero/v5_2_{w}_attack.webp",
+    "joy": "../game/hero/v5_2_{w}_joy.webp",
+    "guard": "../game/hero/v5_2_{w}_guard.webp",
+    "dodge": "../game/hero/v5_2_{w}_dodge.webp",
     "leg": [
      0.685,
      0.803,
      0
     ],
-    "ko": "../game/hero/v4_2_ko.webp",
+    "ko": "../game/hero/v5_2_ko.webp",
     "lay": 1,
     "body": [
      0.667,
@@ -49,18 +49,18 @@
    },
    {
     "lv": 20,
-    "idle": "../game/hero/v4_3_{w}_idle.webp",
-    "hit": "../game/hero/v4_3_hit.webp",
-    "attack": "../game/hero/v4_3_{w}_attack.webp",
-    "joy": "../game/hero/v4_3_{w}_joy.webp",
-    "guard": "../game/hero/v4_3_{w}_guard.webp",
-    "dodge": "../game/hero/v4_3_{w}_dodge.webp",
+    "idle": "../game/hero/v5_3_{w}_idle.webp",
+    "hit": "../game/hero/v5_3_hit.webp",
+    "attack": "../game/hero/v5_3_{w}_attack.webp",
+    "joy": "../game/hero/v5_3_{w}_joy.webp",
+    "guard": "../game/hero/v5_3_{w}_guard.webp",
+    "dodge": "../game/hero/v5_3_{w}_dodge.webp",
     "leg": [
      0.685,
      0.838,
      0.523
     ],
-    "ko": "../game/hero/v4_3_ko.webp",
+    "ko": "../game/hero/v5_3_ko.webp",
     "lay": 1,
     "body": [
      0.667,
@@ -96,11 +96,11 @@
  },
  "starters": {
   "p1": {
-   "idle": "../game/pet_phoenix_1_idle.webp",
-   "attack": "../game/pet_phoenix_1_attack.webp",
-   "joy": "../game/pet_phoenix_1_joy.webp",
-   "sleep": "../game/pet_phoenix_1_sleep.webp",
-   "ko": "img/ko_p1.webp",
+   "idle": "../game/b_pet_phoenix_1_idle.webp",
+   "attack": "../game/b_pet_phoenix_1_attack.webp",
+   "joy": "../game/b_pet_phoenix_1_joy.webp",
+   "sleep": "../game/b_pet_phoenix_1_sleep.webp",
+   "ko": "img/ko_p1b.webp",
    "mouth": [
     0.66,
     0.69
@@ -108,11 +108,11 @@
    "lay": 1
   },
   "p2": {
-   "idle": "../game/pet_unicorn_1_idle.webp",
-   "attack": "../game/pet_unicorn_1_attack.webp",
-   "joy": "../game/pet_unicorn_1_joy.webp",
-   "sleep": "../game/pet_unicorn_1_sleep.webp",
-   "ko": "img/ko_p2.webp",
+   "idle": "../game/b_pet_unicorn_1_idle.webp",
+   "attack": "../game/b_pet_unicorn_1_attack.webp",
+   "joy": "../game/b_pet_unicorn_1_joy.webp",
+   "sleep": "../game/b_pet_unicorn_1_sleep.webp",
+   "ko": "img/ko_p2b.webp",
    "mouth": [
     0.76,
     0.62
@@ -134,7 +134,7 @@
   ]
  },
   "people": { "_": "町の人の絵［ふつう idle・うれしい joy］。絵が無い人（null）は町に出ない。320×320、足もとは縦299、左右のまん中",
-    "osa": null, "sensei": null, "yado": null, "mise": null, "daiku": null, "kodomo": null, "tsuri": null, "tabi": null },
+    "osa": { "idle": "img/people/osa_idle.webp", "joy": "img/people/osa_joy.webp" }, "sensei": { "idle": "img/people/sensei_idle.webp", "joy": "img/people/sensei_joy.webp" }, "yado": { "idle": "img/people/yado_idle.webp", "joy": "img/people/yado_joy.webp" }, "mise": { "idle": "img/people/mise_idle.webp", "joy": "img/people/mise_joy.webp" }, "daiku": { "idle": "img/people/daiku_idle.webp", "joy": "img/people/daiku_joy.webp" }, "kodomo": { "idle": "img/people/kodomo_idle.webp", "joy": "img/people/kodomo_joy.webp" }, "tsuri": { "idle": "img/people/tsuri_idle.webp", "joy": "img/people/tsuri_joy.webp" }, "tabi": { "idle": "img/people/tabi_idle.webp", "joy": "img/people/tabi_joy.webp" } },
  "item": {
   "w": "../game/hero/v2/item_{id}.webp",
   "a": "../game/items/{id}_v3.webp",
