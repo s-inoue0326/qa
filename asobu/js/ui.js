@@ -227,7 +227,7 @@
     function B2hp(k, X) { var u = B[k], v = Math.min(u.s.hp, u.hp + Math.round(u.s.hp * R.moves.filter(function (m) { return m.heal; })[0].heal)); $('.bar i', P[k]).style.width = v / u.s.hp * 100 + '%'; }
     function timing() {                      // よける：わが かさなったら おす
       return new Promise(function (ok) {
-        var q = C.dodgeTime(s, B), len = q[0] + Math.random() * (q[1] - q[0]), w = q[2], t0 = T.now, o = el('<div class="tim"><b>まるが かさなったら おす！</b><div class="rg"><i></i><u></u></div></div>'), u = $('u', o), end = false; ar.appendChild(o); cmd.innerHTML = '<div class="hd"><span class="grow">よく みてね…</span></div>';
+        say.style.display = 'none'; var q = C.dodgeTime(s, B), len = q[0] + Math.random() * (q[1] - q[0]), w = q[2], t0 = T.now, o = el('<div class="tim"><b>まるが かさなったら おす！</b><div class="rg"><i></i><u></u></div></div>'), u = $('u', o), end = false; ar.appendChild(o); cmd.innerHTML = '<div class="hd"><span class="grow">よく みてね…</span></div>';
         function hot() { return Math.abs(T.now - t0 - len) <= w; }
         function fin(j) { if (end) return; end = true; T.onFrame = null; cmd.removeEventListener('pointerdown', tap); document.removeEventListener('keydown', key); o.remove(); ok(j); }
         function tap(e) { if (T.paused || (e.target.closest && e.target.closest('#ps'))) return; e.preventDefault(); if ((T.now - t0) / len < 0.5) return; fin(hot()); }   // まるが大きいうちの連打は数えない
@@ -243,7 +243,7 @@
         on('[data-g]', function (b) { $$('button', cmd).forEach(function (x) { x.disabled = true; }); ok(b.dataset.g); }, cmd);
       });
     }
-    function leave() { C.keepHp(s, B); quiet = 0; ro.disconnect(); field(); return 'left'; }
+    function leave() { if (!B.over) C.keepHp(s, B); quiet = 0; ro.disconnect(); field(); return 'left'; }
     async function foeTurn(ev, act) {
       var hits = ev.filter(function (e) { return e[0] === 'enemy'; }); if (!hits.length) return; var u = U.enemy;
       if (hits[0][1] === 'charge') { Sound.play('charge'); say.style.display = ''; say.className = 'say chg'; say.textContent = 'ググググ…'; await T.anim(u, [{ transform: 'none', filter: 'brightness(1)' }, { transform: 'scale(1.12)', filter: 'brightness(1.5)' }, { transform: 'scale(1.04)', filter: 'brightness(1.2)' }], 620); return; }
@@ -365,7 +365,7 @@
   // ---- せってい ----
   function setting() {
     var L = [['hard', 'むずかしさ', 'むずかしい', 'ふつう'], ['slow', 'よける あいず', 'ゆっくり', 'はやい', 'ふつうの ときだけ'], ['auto', 'なかまの わざ', 'おまかせ', 'じぶんで'], ['still', 'えの うごき', 'とめる', 'うごく'], ['sound', 'おと', 'あり', 'なし']];
-    show('<div class="top"><div class="me" style="font-size:22px">せってい</div><button id="bk">もどる</button></div><div class="scr"><div class="in2"><div class="panel">' + L.map(function (x) { return '<div class="row" style="margin:8px 0"><span class="grow">' + x[1] + (x[4] ? '<br><span class="sub">' + x[4] + '</span>' : '') + '</span>' + (x[0] === 'hard' ? [false, true] : [true, false]).map(function (v) { return '<button data-o="' + x[0] + '" data-v="' + (v ? 1 : '') + '" style="min-width:104px' + (s.opt[x[0]] === v ? ';background:#ffd84d' : '') + '">' + x[v ? 2 : 3] + '</button>'; }).join('') + '</div>'; }).join('') + '</div><div class="row c" style="margin-top:16px"><button id="ad">おうちの ひとへ</button></div><div id="ab"></div></div></div>');
+    show('<div class="top"><div class="me" style="font-size:22px">せってい</div><button id="bk">もどる</button></div><div class="scr"><div class="in2"><div class="panel">' + L.map(function (x) { return '<div class="row" style="margin:8px 0"><span class="grow kp">' + x[1] + (x[4] ? '<br><span class="sub">' + x[4] + '</span>' : '') + '</span>' + (x[0] === 'hard' ? [false, true] : [true, false]).map(function (v) { return '<button data-o="' + x[0] + '" data-v="' + (v ? 1 : '') + '"' + (x[0] === 'slow' && s.opt.hard ? ' disabled' : '') + ' class="opt" style="' + (s.opt[x[0]] === v ? 'background:#ffd84d' : '') + '">' + x[v ? 2 : 3] + '</button>'; }).join('') + '</div>'; }).join('') + '</div><div class="row c" style="margin-top:16px"><button id="ad">おうちの ひとへ</button></div><div id="ab"></div></div></div>');
     on('#bk', function () { field(); }); on('[data-o]', function (b) { s.opt[b.dataset.o] = !!b.dataset.v; apply(); save(); setting(); });
     on('#ad', function () { $('#ab').innerHTML = adult(); on('#rs', async function () { if (await ask('ぜんぶ きえちゃうよ。<br>ほんとうに いい？', ['やめる', 'けして はじめる']) === 1) { try { await GameSave.clear(); } catch (e) { return ask('けせなかったよ。<br>もういちど ためしてね。', ['わかった']); } s = C.newSave(Date.now()); fix(s); warn(false); apply(); title(); } }); });
   }
