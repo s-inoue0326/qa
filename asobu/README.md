@@ -12,11 +12,11 @@
 - お金と道具：`rules.json` の `mode`（難しさ3つの倍率。`lose`＝負けたときに減るコインの割合）・`area`・`tiers.coin`・`items.coin`・`heal`。ブロックは家だけに使う。
 - 急に出会う敵：`field.json` の `foes`（hidden＝見えない、visible＝全部見える）、`show`（見えたままの強い相手）、`safe`（出ない四角）、`zones`（出る相手。消すと、くじで出会う戦いは起きない）。割合は `rules.json` の `meet`、難しさは `mode`、よける合図の長さと幅は `timing`。勉強用の町では `zones` を消し、battle を置かなければ敵は出ない。
 - 体力：へった分だけを `hurt` に持つ。石（warp）と やすむ所（rest）で0に戻る。負けると `rest`（最後に通った石）へ。
-- 仲間が倒れた絵 `asobu/img/ko_*.webp` は仮（もとの絵の目を描きかえたもの。`test/ko.py`）。正式な絵ができたら `art.json` の `ko` を替える。
+- 仲間が倒れた絵 `asobu/img/ko_*.webp`：フェニ・ユニコ（`ko_p1b`・`ko_p2b`）は正式な絵。ほか（`ko_e*`）は仮で、もとの絵の目を描きかえたもの（`test/ko.py`）。正式な絵ができたら `art.json` の `ko` を替える。
 - `js/ui.js` 画面／`js/clock.js` 時間・ポーズ・音／`js/pixel.js` ブロックと背景をその場で描く／`js/save.js` 保存。
 - 点検：`node asobu/test/test.js`（文の決まり・絵の有無・1,200周の通し）、`PLAYWRIGHT=… node asobu/test/shots.js . <出力先> [iPad縦|iPad横|スマホ|スマホ横]`（本物のブラウザで最初からボスまで＋写真）。
 - js や data を直したら、index.html の `?v=` と ui.js の `V` を1つ上げる。
-- 主人公の絵：`game/hero/v4_<段>_<武器>_<動き>.webp`（勉強アプリと同じ絵）。余白の合わせ方 `body` と足の分け方 `leg` は `art.json`。武器の見出しの絵だけ `game/hero/v2/item_*.webp`。
+- 主人公の絵：`game/hero/v5_<段>_<武器>_<動き>.webp`（勉強アプリと同じ絵）。余白の合わせ方 `body` と足の分け方 `leg` は `art.json`。武器の見出しの絵だけ `game/hero/v2/item_*.webp`。
 - `test/resume.js` 「つづきから」（連戦・ほる）と、保存・読み込みに失敗したときの動きを実際のブラウザで試す。とちゅうの所は `run`・`dig` にマスごとに持つ。
 
 ## 女の子・きせかえ・わざの見た目
