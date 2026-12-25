@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<title>端末の控え</title><link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light}*{box-sizing:border-box}
+body{margin:0;background:#f3f5f7;color:#1c2733;font:17px/1.7 -apple-system,"Hiragino Sans","Noto Sans JP",Meiryo,sans-serif}
+main{max-width:640px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:22px;margin:0 0 12px}h2{font-size:18px;margin:0 0 6px}p{margin:6px 0}
+section{background:#fff;border:1px solid #d5dce3;border-radius:12px;padding:16px;margin:0 0 14px}
+button,label.f{font:inherit;display:inline-block;min-height:46px;padding:8px 16px;border:1px solid #8795a3;border-radius:10px;background:#fff;color:inherit;cursor:pointer;margin:6px 6px 0 0}
+button.m{background:#1b5fae;border-color:#1b5fae;color:#fff}button:disabled{opacity:.5}
+ul{list-style:none;padding:0;margin:8px 0 0}li{border-top:1px solid #e3e8ec;padding:10px 0;display:flex;gap:10px;align-items:center;justify-content:space-between}
+li button{margin:0;white-space:nowrap}.s{color:#54626f;font-size:15px}.ng{color:#a3261c}textarea{width:100%;font:14px/1.5 monospace;height:5.5em;margin-top:8px}
+.c{display:block;padding:8px 0}.c input{width:22px;height:22px;vertical-align:-5px;margin-right:8px}[hidden]{display:none!important}
+</style></head><body><main>
+<h1>端末の控え</h1>
+<section><h2>この端末</h2><p id="st">確かめています…</p><p class="s">あそぶページの記録、模試の書き込み、勉強アプリの設定とゲームを、自分のGoogleドライブ（QA端末控え）へ自動で送ります。</p><button class="m" id="now" hidden>いま控える</button>
+<div id="un" hidden><p>勉強アプリをつないだ端末で「つなぐリンク」を作り、この端末のブラウザで開いてください。リンクの文字を貼っても使えます。</p><textarea id="lk" aria-label="つなぐリンク"></textarea><button class="m" id="lkb">つなぐ</button></div></section>
+<section id="ls" hidden><h2>控えから戻す</h2><p class="s" id="lm">読み込んでいます…</p><ul id="li"></ul></section>
+<section><h2>ファイルから戻す</h2><p class="s">ドライブの「QA端末控え」から保存したファイルを選びます。</p><label class="f">ファイルを選ぶ<input type="file" id="fi" hidden></label></section>
+<section id="rs" hidden><h2>この端末に戻す</h2><p id="ri"></p><div id="rc"></div><p class="s">選んだ物だけを、控えの時点に置きかえます。その前に、今の記録も控えます。先に、あそぶページや勉強アプリを開いている画面を閉じてください。</p><button class="m" id="rb">戻す</button><button id="rx">やめる</button><p id="rm"></p></section>
+<section id="mk" hidden><h2>ほかの端末をつなぐ</h2><p class="s">勉強アプリをつないでいない端末（お子さん用など）に使います。このリンクでできるのは控えを送ることだけで、記録は読めません。</p><button id="mb">つなぐリンクを作る</button><textarea id="mt" readonly hidden aria-label="つなぐリンク"></textarea><button id="mc" hidden>コピー</button></section>
+</main><script src="hikae.js?v=1"></script><script>
+(async()=>{const $=i=>document.getElementById(i),H=Hikae,f=t=>new Date(t).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});let cur=null;
+async function state(m){const c=await H.cred(),l=await H.get('last');$('now').hidden=!c;$('un').hidden=!!c;$('st').textContent=(m?m+' ':'')+(c?(l?'最後の控え：'+f(l.at):'つながっています。まだ控えはありません。'):'まだつながっていません。この端末の記録は、この端末の中だけにあります。')}
+async function now(){$('now').disabled=true;$('st').textContent='送っています…';try{const r=await H.run(0);await state(r.no==='empty'?'この端末には、控える記録がまだありません。':r.no==='busy'?'別の画面で送っています。':'控えました。')}catch(e){await state('控えられませんでした（'+e.message+'）。')}$('now').disabled=false;list()}
+async function list(){if(!H.full())return;$('ls').hidden=$('mk').hidden=false;try{const a=await H.call('bkList',[]);$('li').textContent='';$('lm').textContent=a.length?'戻したい控えを選びます。':'控えはまだありません。';const my=(await H.me()).id;
+ a.forEach(x=>{const li=document.createElement('li'),s=document.createElement('span'),b=document.createElement('button');s.textContent=x.at+'　'+x.name+(x.dev===my?'（この端末）':'')+'　'+Math.ceil(x.n/1024)+'KB';b.textContent='選ぶ';b.onclick=async()=>{b.disabled=true;try{pick(await H.call('bkGet',[x.id]))}catch(e){$('lm').textContent='読めませんでした（'+e.message+'）'}b.disabled=false};li.append(s,b);$('li').append(li)})}catch(e){$('lm').textContent='一覧を読めませんでした（'+e.message+'）'}}
+async function pick(o){const d=await H.unpack(o),P=[['kids','あそぶページの記録',(d.kids||[]).map(x=>{const v=x[1]||{},h=v.hero||{};return (h.name||x[0])+' Lv'+(h.lv||1)+' コイン'+(v.coin||0)+' 算数'+((v.quiz||{}).all||0)+'問'}).join('、')],['moshi','模試の書き込み',(d.moshi||[]).length?(d.moshi.length+'回分'):''],['ls','勉強アプリの設定とゲーム',Object.keys(d.ls).length?Object.keys(d.ls).length+'項目':'']];
+ cur=d;$('ri').textContent=(o.name||'')+'　'+(o.at||'')+' の控え';$('rc').textContent='';P.forEach(p=>{if(!p[2])return;const l=document.createElement('label'),i=document.createElement('input');l.className='c';i.type='checkbox';i.value=p[0];l.append(i,p[1]+'：'+p[2]);$('rc').append(l)});$('rm').textContent='';$('rs').hidden=false;$('rs').scrollIntoView({behavior:'smooth'})}
+$('fi').onchange=async e=>{const x=e.target.files[0];e.target.value='';if(!x)return;try{await pick(JSON.parse(await x.text()))}catch(er){$('rs').hidden=false;$('ri').textContent='';$('rc').textContent='';cur=null;$('rm').textContent='このファイルは読めませんでした（'+er.message+'）'}};
+$('rx').onclick=()=>{$('rs').hidden=true;cur=null};
+$('rb').onclick=async()=>{const p={};$('rc').querySelectorAll('input:checked').forEach(i=>p[i.value]=1);if(!cur||!Object.keys(p).length){$('rm').textContent='戻す物を選んでください。';return}$('rb').disabled=true;
+ try{$('rm').textContent='今の記録を控えています…';const b=await H.collect();await H.put('before',{at:Date.now(),d:b});if(await H.cred()){const r=await H.run(0);if(r.no==='busy')throw new Error('別の画面で送っている最中です。少し待ってください')}$('rm').textContent='戻しています…';const r=await H.restore(cur,p);$('rm').textContent='戻しました：'+r.join('、')+'。開いているアプリの画面は、一度閉じて開き直してください。'}catch(e){$('rm').textContent='戻せませんでした（'+e.message+'）'}$('rb').disabled=false};
+$('now').onclick=now;$('lkb').onclick=async()=>{if(await H.link($('lk').value))now();else $('st').textContent='リンクの形が違います。全部の文字を貼ってください。'};
+$('mb').onclick=async()=>{$('mb').disabled=true;try{const r=await H.call('bkInfo',[]);$('mt').value=location.origin+location.pathname+'#c='+encodeURIComponent(H.full().api)+'&k='+r.key;$('mt').hidden=$('mc').hidden=false}catch(e){$('mt').hidden=false;$('mt').value='作れませんでした（'+e.message+'）'}$('mb').disabled=false};
+$('mc').onclick=()=>navigator.clipboard.writeText($('mt').value).then(()=>{$('mc').textContent='コピーしました'},()=>$('mt').select());
+if(location.hash){const h=location.hash;history.replaceState(null,'',location.pathname);if(await H.link(h)){await now();return}}
+await state();list()})();
+</script></body></html>

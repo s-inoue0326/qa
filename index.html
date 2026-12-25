@@ -896,6 +896,7 @@ body.ls-on{padding-bottom:45vh}
     <details class="card fold" id="moreDet"><summary>進み具合・紙の問題・その他</summary>
     <button id="progBtn" class="second">進み具合を見る</button>
     <button id="paperBtn" class="second">紙の問題を記録（構造計算）</button>
+    <a class="card" href="hikae/" style="display:block;font-weight:700;text-decoration:none;color:inherit">🗄 端末の控えを見る・戻す</a>
     <details class="card" id="cfgCard"><summary style="font-weight:700;cursor:pointer">🔁 設定を別の端末へ引き継ぐ</summary>
       <div class="muted" style="margin:6px 0">速さ・間・読み辞書・タイマー・ずらし・表示の切替などの設定を、いったん預けて、別の端末で読み込みます。①設定してある端末で「預ける」→ ②引き継ぎたい端末で「読み込む」。</div>
       <div class="qmenu" style="margin:0"><button class="small" id="cfgPut">① この端末の設定を預ける</button><button class="small" id="cfgGet">② 預けた設定を読み込む</button></div>
@@ -6129,5 +6130,6 @@ body.ls-on{padding-bottom:45vh}
 
 })();
 </script>
+<script src="hikae/hikae.js?v=1" data-gap="60" async></script><!-- 端末の控え（2026-12-25）：端末の中だけの記録を、本人のドライブへ自動で送る。Google版では qa_ext が無いので何もしない -->
 </body>
 </html>
