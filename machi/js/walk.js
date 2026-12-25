@@ -1,0 +1,91 @@
+// 歩く画面の部品。マップを描き、指・十字ボタン・矢印キーで主人公を動かす。話・出来事の中身・保存のことは知らない（使う側が関数で渡す）。
+// Walk.start({ canvas, map（field.js）, art（tiles.js）, pos, state(), hero:{img,leg:[x,y]}, friend:{img,flip}, actor(出来事)→{img,size,…}, extras()→[…], onEvent, onMove, busy() })
+(function (root) {
+  'use strict';
+  var FLIP = { left: true, right: false };
+  function start(o) {
+    var c = o.canvas, g = c.getContext('2d'), M = o.map, U = o.art.U, on = true, last = 0, st = o.state(), sol = M.solids(st), W = {}, T = root.Clock;
+    var x = o.pos[0], y = o.pos[1], fx = x, fy = y, t = 1, face = false, walked = 0, held = null, route = [], want = null, tail = [x, y], tf = [x, y], tface = false, hint = [], dpr = 1, k = 3, cam = [0, 0], boxes = [], pid = null, moved = false, time = 0;
+    function size() { dpr = Math.min(2, window.devicePixelRatio || 1); var w = c.clientWidth, h = c.clientHeight; k = Math.max(2, Math.round(Math.max(46, Math.min(84, Math.min(w, h * 1.15) / 8.2)) * dpr / U)); c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+    function guide() { var e = M.goal(st); hint = []; if (e && !o.noGuide) { var b = M.blocksOf(e, st), p = b[b.length - 1]; hint = M.path([x, y], e.block ? e.at : p, sol); } W.goal = e; }
+    W.refresh = function () { st = o.state(); sol = M.solids(st); guide(); };
+    function fire(e) { held = null; route = []; want = null; o.onEvent(e); }
+    function step(nx, ny) {                 // となりのマスへ1歩。出来事があれば起こす
+      if (nx !== x) face = nx < x; if (M.free(nx, ny, sol)) { tf = tail; tail = [x, y]; if (tail[0] !== tf[0]) tface = tail[0] < tf[0]; fx = x; fy = y; x = nx; y = ny; t = 0; return true; }
+      var e = M.eventAt(nx, ny, st); route = []; if (e) { fire(e); return true; } return false;
+    }
+    function next() {                       // マスに着いたとき、つぎの1歩を決める
+      if (held) { var d = M.DIR[held]; return step(x + d[0], y + d[1]); }
+      if (route.length) { var p = route.shift(); return step(p[0], p[1]); }
+      if (want) { var w = want; want = null; var near = M.blocksOf(w, st).filter(function (p) { return Math.abs(p[0] - x) + Math.abs(p[1] - y) === 1; })[0]; if (near) { if (near[0] !== x) face = near[0] < x; fire(w); } }
+      return false;
+    }
+    function go(tx, ty, e) { var b = e ? M.blocksOf(e, st)[0] : [tx, ty]; if (e && e.block && !st.done(e)) b = e.block.reduce(function (m, p) { return Math.abs(p[0] - x) + Math.abs(p[1] - y) < Math.abs(m[0] - x) + Math.abs(m[1] - y) ? p : m; }, b); route = M.path([x, y], b, sol); want = e || null; }
+    W.go = go; W.pos = function () { return [x, y]; }; W.idle = function () { return t >= 1 && !held && !route.length && !want; };
+    W.press = function (d) { held = d; route = []; want = null; }; W.release = function (d) { if (!d || held === d) held = null; };
+    function tileAt(ev) { var r = c.getBoundingClientRect(), px = (ev.clientX - r.left) * dpr + cam[0], py = (ev.clientY - r.top) * dpr + cam[1]; return [Math.floor(px / (U * k)), Math.floor(py / (U * k)), px, py]; }
+    W.screen = function (tx, ty) { var r = c.getBoundingClientRect(); return [((tx + 0.5) * U * k - cam[0]) / dpr + r.left, ((ty + 0.5) * U * k - cam[1]) / dpr + r.top, r]; };
+    function aim(ev, first) {
+      var p = tileAt(ev), hit = first && boxes.filter(function (b) { return p[2] >= b[0] && p[2] <= b[2] && p[3] >= b[1] && p[3] <= b[3]; }).pop(), e = hit ? hit[4] : M.eventAt(p[0], p[1], st);
+      if (!first && e) return; if (p[0] === x && p[1] === y && !e) { route = []; want = null; return; } go(p[0], p[1], e);
+    }
+    function down(ev) { if (o.busy()) return; pid = ev.pointerId; moved = false; held = null; aim(ev, true); ev.preventDefault(); }
+    function move(ev) { if (ev.pointerId !== pid || o.busy() || want) return; moved = true; aim(ev, false); }
+    function up(ev) { if (ev.pointerId === pid) { pid = null; if (moved) route = route.slice(0, 1); } }   // 指でなぞって歩いているときは、はなすと止まる
+    var KEY = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+    function kd(ev) { var d = KEY[ev.key]; if (d && !ev.repeat && !o.busy()) W.press(d); if (d) ev.preventDefault(); } function ku(ev) { var d = KEY[ev.key]; if (d) W.release(d); }
+    function blur() { held = null; pid = null; }
+    c.addEventListener('pointerdown', down); c.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up); window.addEventListener('keydown', kd); window.addEventListener('keyup', ku); window.addEventListener('blur', blur);
+    var ro = new ResizeObserver(function () { size(); if (on) draw(); }); ro.observe(c); size(); guide();
+
+    function shadow(px, py, w) { g.fillStyle = 'rgba(20,40,20,.28)'; g.beginPath(); g.ellipse(px, py, w * 0.34, w * 0.1, 0, 0, 7); g.fill(); }
+    function sprite(im, px, py, s, flip, leg, ph) {   // px,py＝足もとの中心、s＝たて横の大きさ
+      var iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height; if (!iw) return; var h = s * ih / iw; g.save(); g.translate(px, py); if (flip) g.scale(-1, 1);
+      if (!leg) { g.drawImage(im, -s / 2, -h, s, h); g.restore(); return; }
+      var q = s / iw, lx = leg[0] * iw, ly = leg[1] * ih, x0 = leg[2] * iw, a = Math.sin(ph), up = s * 0.055;                 // 足を左と右に分けて、かわりばんこに上げる
+      [[x0, lx - x0, a], [lx, iw - lx, -a]].forEach(function (p) { g.drawImage(im, p[0], ly, p[1], ih - ly, -s / 2 + p[0] * q + p[2] * up * 0.8, -h + ly * q - Math.max(0, p[2]) * up, p[1] * q, (ih - ly) * q); });
+      g.rotate(a * 0.03); var by = -h + (0.25 + Math.abs(Math.cos(ph)) * 0.5) * up;   // 体は下へ沈ませる（足とのすきまを出さない）
+      g.drawImage(im, 0, 0, iw, ly + 2, -s / 2, by, s, (ly + 2) * q); if (x0) g.drawImage(im, 0, ly, x0, ih - ly, -s / 2, by + ly * q, x0 * q, (ih - ly) * q); g.restore();
+    }
+    function draw() {
+      var B = U * k, w = c.width, h = c.height, e = t < 1 ? t : 1, hx = (fx + (x - fx) * e + 0.5) * B, hy = (fy + (y - fy) * e + 0.86) * B, mw = M.w * B, mh = M.h * B;
+      cam = [Math.round(mw < w ? (mw - w) / 2 : Math.max(0, Math.min(mw - w, hx - w / 2))), Math.round(mh < h ? (mh - h) / 2 : Math.max(0, Math.min(mh - h, hy - h * (h < 5.5 * B ? 0.8 : 0.52))))];   // 問題を開いて景色が低いときは、主人公の上にある目印が見えるように上を広く
+      var still = T && T.still, sx = Math.max(0, Math.floor(cam[0] / k)), sy = Math.max(0, Math.floor(cam[1] / k)), sw = Math.min(M.w * U - sx, Math.ceil(w / k) + 2), sh = Math.min(M.h * U - sy, Math.ceil(h / k) + 2);
+      g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#4b7f3a'; g.fillRect(0, 0, w, h); g.imageSmoothingEnabled = false; g.drawImage(o.art.ground, sx, sy, sw, sh, sx * k - cam[0], sy * k - cam[1], sw * k, sh * k);
+      hint.forEach(function (p, i) { if (i > 7) return; var z = k * (still ? 5 : 4.5 + 1.2 * Math.sin(time * 5 - i * 0.9)), px = (p[0] + 0.5) * B - cam[0], py = (p[1] + 0.5) * B - cam[1]; g.fillStyle = 'rgba(122,82,0,.55)'; g.fillRect(px - z / 2 - k, py - z / 2 - k, z + 2 * k, z + 2 * k); g.fillStyle = '#ffe14d'; g.fillRect(px - z / 2, py - z / 2, z, z); });
+      var L = []; boxes = [];
+      M.F.ev.forEach(function (ev, i) { var a = o.actor(ev, hx / B); if (!a) return; var p = M.where(ev, st); L.push({ y: p[1], x: p[0], a: a, e: ev, n: i }); if (a.gate && !st.done(ev)) (ev.block || []).forEach(function (q) { L.push({ y: q[1], x: q[0], a: a.gate, e: ev, n: i }); }); });
+      (o.extras ? o.extras() : []).forEach(function (a) { L.push({ y: a.y, x: a.x, a: a, n: 0 }); });
+      var fr = o.friend, te = e; if (fr) L.push({ me: 2, y: tf[1] + (tail[1] - tf[1]) * te }); L.push({ me: 1, y: fy + (y - fy) * e });
+      L.sort(function (a, b) { return a.y - b.y || (b.me || 0) - (a.me || 0); }); var j = 0, r0 = Math.max(0, Math.floor(cam[1] / B)), r1 = Math.min(M.h - 1, Math.ceil((cam[1] + h + o.art.TALL * k) / B));
+      function put(m) {
+        g.imageSmoothingEnabled = true;
+        if (m.me === 1) { var mv = t < 1; shadow(hx - cam[0], hy - cam[1], B * 1.1); sprite(o.hero.img, hx - cam[0], hy - cam[1] + B * 0.06, B * 2, face, mv && !still ? o.hero.leg : null, walked * 5.2); return; }
+        if (m.me === 2) { var ax = (tf[0] + (tail[0] - tf[0]) * te + 0.5) * B - cam[0], ay = (m.y + 0.8) * B - cam[1], go = t < 1 && !still ? Math.abs(Math.sin(walked * 4)) * B * 0.16 : 0; if (tail[0] === x && tail[1] === y) return; shadow(ax, ay, B * 0.9); sprite(fr.img, ax, ay - go + B * 0.04, B * 1.55, tface !== !!fr.flip); return; }
+        var a = m.a, s = (a.size || 1) * B, X = (m.x + (a.dx || 0) + 0.5) * B - cam[0], Y = (m.y + (a.dy || 0) + 0.9) * B - cam[1]; if (X < -s || X > w + s || Y < -B || Y > h + 2 * s) return;
+        if (a.pixel) { g.imageSmoothingEnabled = false; Y = (m.y + 1) * B - cam[1]; g.drawImage(a.img, Math.round(X - a.img.width * k / 2), Math.round(Y - a.img.height * k), a.img.width * k, a.img.height * k); s = B; }
+        else { if (!a.flat) shadow(X, Y, s * 0.8); sprite(a.img, X, Y + s * 0.03 + (still || !a.live ? 0 : -Math.abs(Math.sin(time * 2.4 + m.n)) * B * 0.06), s, a.flip); }
+        if (m.e) boxes.push([X + cam[0] - s * (a.pixel ? 0.5 : 0.36), Y + cam[1] - s * (a.pixel ? 1 : 0.8), X + cam[0] + s * (a.pixel ? 0.5 : 0.36), Y + cam[1], m.e]);
+        if (m.e && W.goal === m.e && !(a.gate && m.a === a.gate)) { var yy = Y - (a.pixel ? 1.7 * B : s * 0.95) - (still ? 0 : Math.abs(Math.sin(time * 3.2)) * B * 0.18), z = B * 0.22; g.fillStyle = '#ffd22e'; g.strokeStyle = '#7a3600'; g.lineWidth = k * 1.5; g.lineJoin = 'round'; g.beginPath(); g.moveTo(X - z, yy - z * 1.3); g.lineTo(X + z, yy - z * 1.3); g.lineTo(X, yy); g.closePath(); g.stroke(); g.fill(); }
+      }
+      for (var ry = r0; ry <= r1; ry++) {
+        var S = o.art.rows[ry]; if (S) { g.imageSmoothingEnabled = false; g.drawImage(S, sx, 0, sw, o.art.TALL, sx * k - cam[0], (ry + 1) * B - o.art.TALL * k - cam[1], sw * k, o.art.TALL * k); }
+        while (j < L.length && L[j].y < ry + 0.999) { if (L[j].y >= r0 - 2) put(L[j]); j++; }
+      }
+    }
+    function frame(ms) {
+      if (!on) return; requestAnimationFrame(frame); var dt = Math.min(0.05, (ms - last) / 1000 || 0); last = ms; time += dt; if (o.busy()) { held = null; pid = null; route = []; draw(); return; }
+      var left = dt * (o.speed || 5) * (T ? T.boost : 1), guard = 0;
+      while (left > 0 && on && guard++ < 20) { if (t >= 1) { if (!next() || t >= 1) break; } var a = Math.min(left, 1 - t); t += a; walked += a; left -= a; if (t >= 0.9999) { t = 1; fx = x; fy = y; guide(); if (o.onMove([x, y]) === false) break; } }
+      if (on) draw();
+    }
+    W.stop = function () { on = false; ro.disconnect(); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); window.removeEventListener('blur', blur); };
+    W.hint = function () { return hint; }; W.canvas = c; draw(); requestAnimationFrame(function (ms) { last = ms; frame(ms); }); root.Walk.now = W; return W;
+  }
+  // 全体図（ちず）。1マス px ドットで描く
+  function overview(can, M, art, marks) {
+    var w = M.w * art.U, h = M.h * art.U, c = document.createElement('canvas'); c.width = w; c.height = h; var g = c.getContext('2d'); g.drawImage(art.ground, 0, 0); art.rows.forEach(function (r, i) { if (r) g.drawImage(r, 0, (i + 1) * art.U - art.TALL); });
+    can.width = w; can.height = h; g = can.getContext('2d'); g.drawImage(c, 0, 0); marks.forEach(function (m) { var z = m.size * art.U; g.drawImage(m.img, (m.x + 0.5) * art.U - z / 2, (m.y + 1) * art.U - z, z, z * (m.img.naturalHeight || m.img.height) / (m.img.naturalWidth || m.img.width)); });
+  }
+  root.Walk = { start: start, overview: overview, now: null };
+})(this);

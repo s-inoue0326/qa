@@ -1,0 +1,44 @@
+// 時間・動き・音の部品。止める（ポーズ）・早送りは、ここ1か所で全部に効く。
+(function (root) {
+  'use strict';
+  var T = { now: 0, paused: false, rate: 1, boost: 1 /* 点検のときだけ速くする */, still: false, active: 0 }, waits = [], anims = [], last = 0;
+  function tick(ms) {
+    var dt = Math.min(100, ms - last); last = ms;
+    if (!T.paused) { T.now += dt * T.rate * T.boost; T.active += dt / 1000; for (var i = waits.length - 1; i >= 0; i--) if (T.now >= waits[i][0]) { var w = waits.splice(i, 1)[0]; w[1](); } }
+    if (T.onFrame) T.onFrame(); requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(function (m) { last = m; tick(m); });
+  T.wait = function (ms) { return new Promise(function (ok) { waits.push([T.now + ms, ok]); }); };
+  T.anim = function (el, kf, ms, opt) {       // うごきを とめる設定のときは、場所を動かさず時間だけ待つ
+    if (!el) return T.wait(ms); if (T.still && !(opt && opt.keep)) return T.wait(ms);
+    var a = el.animate(kf, Object.assign({ duration: ms, easing: 'ease-out' }, opt || {})); a.playbackRate = T.rate * T.boost; anims.push(a);
+    var off = function () { var i = anims.indexOf(a); if (i >= 0) anims.splice(i, 1); }; a.onfinish = a.oncancel = off; if (T.paused) a.pause(); return T.wait(ms);
+  };
+  T.pause = function (on) { T.paused = on; anims.forEach(function (a) { if (on) a.pause(); else a.play(); }); document.documentElement.classList.toggle('paused', on); };
+  T.speed = function (r) { if (T.rate === r) return; T.rate = r; anims.forEach(function (a) { a.playbackRate = r * T.boost; }); };
+  T.clear = function () { waits.length = 0; anims.slice().forEach(function (a) { a.cancel(); }); T.rate = 1; if (T.paused) T.pause(false); };
+
+  var GA = null, S = { on: true };
+  function tone(f, t0, d, type, vol, f2) { var o = GA.createOscillator(), g = GA.createGain(), t = GA.currentTime + t0; o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(GA.destination); o.start(t); o.stop(t + d + 0.02); }
+  function noise(d, vol, hz) { var n = Math.floor(GA.sampleRate * d), b = GA.createBuffer(1, n, GA.sampleRate), x = b.getChannelData(0); for (var i = 0; i < n; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / n); var s = GA.createBufferSource(), g = GA.createGain(), f = GA.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = hz; s.buffer = b; g.gain.value = vol; s.connect(f); f.connect(g); g.connect(GA.destination); s.start(); }
+  S.unlock = function () { if (!S.on) return; try { if (!GA) { var A = window.AudioContext || window.webkitAudioContext; if (A) GA = new A(); } if (GA && GA.state !== 'running') GA.resume(); } catch (e) {} };
+  function seq(a, gap, d, type, v) { a.forEach(function (f, i) { tone(f, i * gap, d, type, v); }); }
+  S.play = function (k) {
+    if (!S.on || !GA) return; try {
+      if (k === 'tap') tone(620, 0, 0.06, 'triangle', 0.1);
+      else if (k === 'hit') { noise(0.12, 0.3, 1400); tone(320, 0, 0.14, 'square', 0.07, 110); }
+      else if (k === 'big') { noise(0.3, 0.4, 700); tone(220, 0, 0.35, 'square', 0.1, 55); }
+      else if (k === 'guard') { tone(1180, 0, 0.25, 'triangle', 0.16); tone(1770, 0, 0.3, 'triangle', 0.08); noise(0.06, 0.2, 3000); }
+      else if (k === 'dodge') tone(420, 0, 0.18, 'sine', 0.16, 1300);
+      else if (k === 'charge') tone(110, 0, 0.6, 'sawtooth', 0.08, 330);
+      else if (k === 'heal') seq([523, 659, 880, 1047], 0.07, 0.2, 'sine', 0.12);
+      else if (k === 'dig') { noise(0.09, 0.35, 900); tone(180, 0, 0.08, 'square', 0.05, 90); }
+      else if (k === 'get') seq([784, 1175], 0.07, 0.14, 'triangle', 0.13);
+      else if (k === 'put') { noise(0.05, 0.25, 500); tone(240, 0, 0.09, 'triangle', 0.16, 160); }
+      else if (k === 'win') seq([523, 659, 784, 1047], 0.09, 0.2, 'square', 0.07);
+      else if (k === 'friend') seq([523, 659, 784, 1047, 784, 1047, 1319], 0.11, 0.24, 'square', 0.07);
+      else if (k === 'lose') seq([392, 330, 262], 0.16, 0.26, 'triangle', 0.12);
+    } catch (e) {}
+  };
+  root.Clock = T; root.Sound = S;
+})(this);
