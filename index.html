@@ -5422,7 +5422,7 @@ body.ls-on{padding-bottom:45vh}
     gm3Seq().then(function(M){ return M.pet(GM3.el, url, {face:0.35}); }).then(function(st){ if (GM3.key!==url){ st.dispose(); return; } GM3.st=st; if (!GM3.el.isConnected) return; GM3.el.classList.remove('gm3ld'); var i=$('gmPetI'); if (i) i.style.display='none'; })
       .catch(function(){ GM3BAD[url]=1; GM3.key=''; if (GM3.el) GM3.el.remove(); var i=$('gmPetI'); if (i) i.style.display=''; }); }
   // 主人公は本人の見本から切り抜いた絵（12-25 本人「この絵で入れる」。3Dに作り直すと顔が変わるので、3D表示がオンでも絵を使う）
-  //   姿は3段階：Lv1〜9 はちまき、10〜19 肩当て、20〜 かぶと。絵は game/hero/v3_<段>_<武器>_<動き>.webp（くらう・眠るは武器なし）
+  //   姿は3段階：Lv1〜9 はちまき、10〜19 肩当て、20〜 かぶと。絵は game/hero/v3_<段>_<武器>_<動き>.webp（くらう・眠るは武器ごとに分けない。眠る絵の2・3段目は見本どおりの剣を持つ）
   var GM_HFORM=[1,10,20], GM_HFNM=['はちまき','肩当て','かぶと'];
   function gmHeroForm(lv){ var n=1; GM_HFORM.forEach(function(v,i){ if ((lv||1)>=v) n=i+1; }); return n; }
   function gmHeroSrc(pose){ var h=(gmGet().hero)||{}, p=pose||'idle', w=/^w[1-6]$/.test(h.w||'')?h.w:'w1';
@@ -5525,7 +5525,7 @@ body.ls-on{padding-bottom:45vh}
     return true; }catch(e){ return false; } }
   function gmIdleVis(img, d){ if (img && img.offsetWidth && getComputedStyle(img).display!=='none') return img; return (d && d.el && d.el.isConnected && d.el.offsetWidth)?d.el:null; }
   function gmIdleMark(bar, el, ch, k){ try{ var b=bar.getBoundingClientRect(), r=el.getBoundingClientRect(), m=document.createElement('span'); m.className='gmidf '+(k||''); m.textContent=ch;
-      m.style.left=Math.round(r.left-b.left+r.width/2)+'px'; m.style.top=Math.round(r.top-b.top+r.height*(k==='g'?0.3:0.05))+'px'; bar.appendChild(m);
+      var hd=k==='d' && el.id==='gmHeroI'; m.style.left=Math.round(r.left-b.left+r.width*(hd?1.02:0.5))+'px'; m.style.top=Math.round(r.top-b.top+(hd?-8:r.height*(k==='g'?0.3:0.05)))+'px'; bar.appendChild(m);
       if (m.animate) gmIdleAn(m.animate([{opacity:0,scale:'.4',translate:'-50% 0'},{opacity:1,scale:'1.15',translate:'-50% -4px',offset:.25},{opacity:1,scale:'1',translate:'-50% -6px',offset:.7},{opacity:0,scale:'1',translate:'-50% -10px'}],{duration:620,easing:'ease-out'}));
       setTimeout(function(){ m.remove(); },660); }catch(e){} }
   function gmIdleOnce(){ if (!gmIdleOk()) return; var bar=$('gmBar');
@@ -5533,9 +5533,10 @@ body.ls-on{padding-bottom:45vh}
     var mine=(hero && pet)?(Math.random()<0.5?hero:pet):(pet||hero), enemyTurn=Math.random()<0.5;
     var atk=enemyTurn?mon:mine, def=enemyTurn?mine:mon, dir=enemyTurn?-1:1, guard=Math.random()<0.55; if (atk===hero) gmHFlash('attack', 480);
     gmIdleAn(atk.animate([{translate:'0 0'},{translate:(dir*-6)+'px 0',offset:.2},{translate:(dir*22)+'px -3px',offset:.5},{translate:'0 0'}],{duration:400,easing:'ease-in-out'}));
+    var hx=innerWidth<=440?2:14;   // 主人公がよける幅：スマホは左端に近いので、姿の絵で見せて横にはほとんど動かさない
     setTimeout(function(){ if (!def.isConnected || !gmIdleOk()) return;
       if (guard){ gmIdleAn(def.animate([{translate:'0 0'},{translate:(dir*6)+'px 0',offset:.3},{translate:'0 0'}],{duration:320,easing:'ease-out'})); if (def===hero) gmHFlash('guard', 720); else gmIdleMark(bar, def, '🛡', 'g'); }   // 主人公は大きな盾を構える絵があるので 🛡 は出さない
-      else { gmIdleAn(def.animate([{translate:'0 0',opacity:1},{translate:(dir*(def===hero?20:30))+'px -26px',opacity:def===hero?.75:.45,offset:.4},{translate:(dir*(def===hero?12:18))+'px -8px',opacity:.85,offset:.7},{translate:'0 0',opacity:1}],{duration:460,easing:'ease-out'})); if (def===hero) gmHFlash('dodge', 640); gmIdleMark(bar, def, 'ひらり！', 'd'); } }, 170); }
+      else { gmIdleAn(def.animate([{translate:'0 0',opacity:1},{translate:(dir*(def===hero?hx:30))+'px '+(def===hero?-16:-26)+'px',opacity:def===hero?.75:.45,offset:.4},{translate:(dir*(def===hero?hx/2:18))+'px -8px',opacity:.85,offset:.7},{translate:'0 0',opacity:1}],{duration:460,easing:'ease-out'})); if (def===hero) gmHFlash('dodge', 640); gmIdleMark(bar, def, 'ひらり！', 'd'); } }, 170); }
   function gmIdleLoop(){ clearTimeout(GMI.t); GMI.t=setTimeout(function(){ try{ gmIdleOnce(); }catch(e){} gmIdleLoop(); }, 2200+Math.random()*1300); }
   ['pointerdown','keydown','touchstart'].forEach(function(ev){ document.addEventListener(ev, function(){ GMI.act=Date.now(); }, {passive:true, capture:true}); });
   gmIdleLoop();
