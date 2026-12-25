@@ -57,7 +57,7 @@
     },
     ku3: function (a, b, z, I, gy) {             // 森のあらし：葉っぱのたつまき
       var P = []; for (var i = 0; i < 40; i++) P.push([rnd(0, 1), rnd(0, TAU), rnd(0.8, 1.15), rnd(0.06, 0.105)]);
-      return function (g, t, w, h, over) { var k = cl(t / (I * 0.4)) * (over > 0 ? cl(1 - over / 380) : 1), cx = b[0]; g.globalAlpha = k; g.lineCap = 'round'; for (var j = 0; j < 7; j++) { var y = gy - j / 6 * z * 1.25, r = z * (0.2 + j * 0.065); g.beginPath(); g.ellipse(cx + Math.sin(t / 90 + j) * z * 0.04, y, r, r * 0.24, 0, t / 80 + j, t / 80 + j + 4.2); g.lineWidth = z * 0.035; g.strokeStyle = j % 2 ? 'rgba(225,255,205,.9)' : 'rgba(120,205,105,.9)'; g.stroke(); } P.forEach(function (p, i) { var s = (p[0] + t / 900) % 1, r = z * (0.22 + s * 0.42) * p[2], A = p[1] + t / 85; leaf(g, cx + Math.cos(A) * r, gy - s * z * 1.3 + Math.sin(A) * r * 0.24, z * p[3], A * 1.4, i % 3 ? '#4cbf3f' : '#a6e04f'); }); g.globalAlpha = 1; };
+      return function (g, t, w, h, over) { var k = cl(t / (I * 0.4)) * (over > 0 ? cl(1 - over / 380) : 1), cx = b[0]; g.globalAlpha = k; g.lineCap = 'round'; for (var j = 0; j < 7; j++) { var y = gy - j / 6 * z * 1.25, r = z * (0.2 + j * 0.065); g.beginPath(); g.ellipse(cx + Math.sin(t / 90 + j) * z * 0.04, y, r, r * 0.24, 0, t / 130 + j, t / 130 + j + 4.2); g.lineWidth = z * 0.035; g.strokeStyle = j % 2 ? 'rgba(225,255,205,.6)' : 'rgba(120,205,105,.6)'; g.stroke(); } P.forEach(function (p, i) { var s = (p[0] + t / 900) % 1, r = z * (0.22 + s * 0.42) * p[2], A = p[1] + t / 125; leaf(g, cx + Math.cos(A) * r, gy - s * z * 1.3 + Math.sin(A) * r * 0.24, z * p[3], A * 1.4, i % 3 ? '#4cbf3f' : '#a6e04f'); }); g.globalAlpha = 1; };
     },
     tu1: function (a, b, z, I) {                 // 小石：山なりに投げる
       var P = []; for (var i = 0; i < 6; i++) P.push([i * I * 0.055, rnd(0.2, 0.5), rnd(0.05, 0.085), rockShape(), rnd(-0.16, 0.16)]);
@@ -88,7 +88,7 @@
   function sky(L, b, z, wd, I) { var P = L.map(function (l) { return [l, jag([b[0] + l[0] * z * 0.6 + rnd(-0.2, 0.2) * z, -20], [b[0] + l[0] * z * 0.7, b[1] + z * 0.2], 7, z * 0.13)]; }); return function (g, t, w, h) { if (t < I) flash(g, w, h, '#1d1546', 0.38 * cl(t / 160) * cl((I - t) / 120)); P.forEach(function (p) { var o = t - p[0][1]; if (o < 0 || o > 240) return; g.globalAlpha = o < 150 ? 1 : 1 - (o - 150) / 90; bolt(g, p[1], z * wd); g.globalAlpha = 1; }); }; }
 
   function run(ar, move, bs, I, end, still) {
-    var c = document.createElement('canvas'), d = Math.min(2, root.devicePixelRatio || 1), w = ar.clientWidth, h = ar.clientHeight, g, t0 = T.now, ok, pr = new Promise(function (f) { ok = f; }); c.className = 'fx'; c.width = w * d; c.height = h * d; g = c.getContext('2d'); ar.appendChild(c);
+    var c = document.createElement('canvas'), d = ar.clientWidth > 800 ? 1 : Math.min(2, root.devicePixelRatio || 1), w = ar.clientWidth, h = ar.clientHeight, g, t0 = T.now, ok, pr = new Promise(function (f) { ok = f; }); c.className = 'fx'; c.width = w * d; c.height = h * d; g = c.getContext('2d'); ar.appendChild(c);
     function put(t) { g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); if (move) move(g, Math.min(t, I + 900), w, h, t - I); bs.draw(g, t - I, w, h); }
     if (still) { put(I + 90); T.wait(320).then(function () { c.remove(); }); T.wait(250).then(ok); return pr; }   // えの うごき「とめる」のときは、動かない1枚だけ
     (function loop() { if (!c.isConnected) return; var t = T.now - t0; if (t >= end) return c.remove(); put(t); requestAnimationFrame(loop); })();

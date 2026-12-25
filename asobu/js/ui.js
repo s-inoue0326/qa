@@ -352,7 +352,7 @@
   function keep(f) { var y = $('.scr').scrollTop; f(); $('.scr').scrollTop = y; }
   async function rename(id) { var b = C.mon(id).name, v = await naming('なまえを つけてね', C.nameOf(s, id).slice(0, 8), b); if (v === b) delete s.names[id]; else s.names[id] = v; return save(); }
   function building(id, n) {
-    var need = C.homeNeed(id), t = C.mon(id).type, cells = [], a = monArt(id), V0 = { r: 0, top: false, lift: 60 }, full = null;
+    var need = C.homeNeed(id), t = C.mon(id).type, cells = [], a = monArt(id), turned = false, V0 = { r: 0, top: false, lift: 60 }, full = null;
     show('<div class="top"><div class="me" style="font-size:19px">' + esc(C.nameOf(s, id)) + 'の おうち</div><button id="bk">やめる</button></div><div class="scr"><div class="in2 bl"><div class="pw"><canvas class="plot"></canvas><img class="hm" src="' + a.wild + '" alt=""><div class="wish"></div><i class="ptr">▼</i><button id="tn">' + Pixel.TURN + 'まわす</button><button id="tp"></button></div><div class="sd"><div class="slots"></div><p id="lf"></p><div class="row"><button class="go" id="ok">できた！</button><button id="un">1つ もどす</button><button id="sm">おまかせ</button></div></div></div></div>');
     var cv = $('.plot');
     function put() {                             // のこりは 空のわくで見せる。ぜんぶ うまったら なかまが よろこび、できた！が はずむ
@@ -362,8 +362,9 @@
     } put(); once('home', A.story.home, a.wild);
     var me = scene, ro = new ResizeObserver(function () { if (me !== scene) return ro.disconnect(); put(); }); ro.observe(cv);
     function nudge(q) { T.anim($(q), [0, -6, 6, -4, 0].map(function (v) { return { transform: 'translateX(' + v + 'px)' }; }), 260); }
-    cv.addEventListener('pointerdown', function (e) { if (cells.length >= need) return nudge('#ok'); var r = cv.getBoundingClientRect(), p = Pixel.pickCol(cv, cells, e.clientX - r.left - cv.clientLeft, e.clientY - r.top - cv.clientTop, V0); if (!p) return; var z = cells.filter(function (c) { return c[0] === p[0] && c[1] === p[1]; }).length; if (z >= Pixel.MAXZ) return; Sound.unlock(); Sound.play('put'); cells.push([p[0], p[1], z]); put(); });
-    on('#tn', function () { V0.r = (V0.r + 1) % 4; put(); T.anim(cv, [{ opacity: 0.35 }, { opacity: 1 }], 180); }); on('#tp', function () { V0.top = !V0.top; put(); });
+    cv.addEventListener('pointerdown', function (e) { if (cells.length >= need) return nudge('#ok'); var r = cv.getBoundingClientRect(), p = Pixel.pickCol(cv, cells, e.clientX - r.left - cv.clientLeft, e.clientY - r.top - cv.clientTop, V0); if (!p) return; var z = cells.filter(function (c) { return c[0] === p[0] && c[1] === p[1]; }).length; if (z >= Pixel.MAXZ) return nudge('.plot'); Sound.unlock(); Sound.play('put'); cells.push([p[0], p[1], z]); put(); if (z === 1 && !turned) { turned = true; hint(); } });
+    function hint() { [0, 500].forEach(function (d) { T.wait(d).then(function () { if (me === scene) T.anim($('#tn'), [{ transform: 'none' }, { transform: 'translateY(-12px) scale(1.12)' }, { transform: 'none' }], 420); }); }); }   // はじめて2段つんだら「まわす」を はずませて知らせる
+    on('#tn', function () { turned = true; V0.r = (V0.r + 1) % 4; put(); T.anim(cv, [{ opacity: 0.35 }, { opacity: 1 }], 180); }); on('#tp', function () { V0.top = !V0.top; put(); });
     on('#un', function () { cells.pop(); put(); }); on('#sm', function () { cells = C.sample(need); put(); }); on('#bk', function () { island(n); });
     on('#ok', async function () {
       if (cells.length < need) return nudge('.slots'); if (!C.build(s, id, cells)) return; log('home', id); await save();
