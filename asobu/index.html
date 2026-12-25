@@ -38,7 +38,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:2px}
 /* 歩く画面 */
 .fld{position:relative;flex:1;min-height:0;overflow:hidden;background:#4b7f3a}.fld canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .todo{position:absolute;left:10px;top:10px;background:rgba(255,248,230,.95);border:3px solid var(--line);border-radius:10px;padding:4px 12px;font-size:18px;pointer-events:none}.todo span{color:#a34a00;font-size:15px}
-#hpx{position:absolute;left:10px;top:58px;pointer-events:none;background:rgba(35,79,104,.88);border-radius:10px;padding:5px 8px;display:grid;gap:3px}#hpx>div{display:flex;align-items:center;gap:6px}#hpx .fc{width:30px;height:30px;overflow:hidden;flex:none}#hpx img{width:100%;height:100%;object-fit:contain;display:block}#hpx .he img{width:200%;height:auto;margin:-40% 0 0 -83%}#hpx .bar{width:clamp(84px,16vw,140px);margin:0}
+#hpx{position:absolute;left:10px;top:58px;pointer-events:none;background:rgba(35,79,104,.88);border-radius:10px;padding:5px 8px;display:grid;gap:3px}#hpx>div{display:flex;align-items:center;gap:6px}#hpx .fc{width:30px;height:30px;overflow:hidden;flex:none}#hpx img{width:100%;height:100%;object-fit:contain;display:block}#hpx .he img{width:180%;height:auto;margin:-36% 0 0 -72%}#hpx .bar{width:clamp(84px,16vw,140px);margin:0}
 .bang{position:absolute;left:50%;top:24%;transform:translate(-50%,0);font-size:clamp(54px,min(17vw,17vh),120px);line-height:1;color:#ffe14d;-webkit-text-stroke:12px #2b2340;paint-order:stroke fill;pointer-events:none;z-index:6}.iris{position:absolute;inset:0;overflow:hidden;z-index:7}.iris i{position:absolute;left:50%;top:52%;width:160vmax;height:160vmax;transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 0 0 200vmax #1d1730}
 #bg{position:absolute;right:10px;bottom:10px;pointer-events:none;background:rgba(35,79,104,.88);border-radius:10px;padding:6px 10px}#bg .bags{flex-direction:column;gap:5px}
 .pad{position:absolute;pointer-events:none;left:14px;bottom:16px;width:174px;height:174px}.pad button{pointer-events:auto;position:absolute;width:58px;height:58px;min-height:0;padding:0;display:grid;place-items:center;background:rgba(255,248,230,.86);color:#4a3a2a;touch-action:none;box-shadow:0 3px 0 rgba(43,28,12,.5)}.pad button.on{background:#ffd84d}.pad svg{width:30px;height:30px;pointer-events:none}
@@ -50,7 +50,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:2px}
 .arena{position:relative;flex:1.35;min-height:0;overflow:hidden;background-size:cover;background-position:50% 100%;image-rendering:pixelated}
 .fl{transform:scaleX(-1)}.ft{background:#234f68;padding:10px;text-align:center}.shield{opacity:.93}.u{position:absolute;image-rendering:auto;transition:margin-left .2s}.u .in{position:relative;width:100%;height:100%}
 .u img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0}.u img.on{opacity:1}
-.u.flip img{transform:scaleX(-1)}.bd img{transform-origin:var(--ox) var(--oy);transform:translateX(var(--tx)) scale(var(--z))}.cast .he{transform-origin:67% 95%;transform:translateX(-14%) scale(1.2)}
+.u.flip img{transform:scaleX(-1)}.bd img{transform-origin:var(--ox) var(--oy);transform:translateX(var(--tx)) scale(var(--z))}.cast .he{transform-origin:67% 95%;transform:translate(-14%,5%) scale(1.2)}
 .u::after{content:"";position:absolute;left:18%;right:18%;bottom:2%;height:8%;border-radius:50%;background:rgba(20,40,20,.28);z-index:-1}
 .u.boss::after{display:none}.u{z-index:2}.u.out{filter:grayscale(.35) brightness(.92)}.u .in{transition:transform .35s ease-in}.u.out .in{transform:translateY(24%) rotate(-82deg)}.u.out.lay .in{transform:none}
 .idle .in{animation:breath 1.4s ease-in-out infinite alternate}@keyframes breath{to{transform:translateY(-3%)}}
@@ -119,14 +119,14 @@ table.ad{width:100%;border-collapse:collapse;font-size:15px;font-weight:400}tabl
 </head>
 <body>
 <div id="app"></div>
-<script src="js/engine.js?v=8"></script>
-<script src="js/core.js?v=8"></script>
-<script src="js/save.js?v=8"></script>
-<script src="js/pixel.js?v=8"></script>
-<script src="js/clock.js?v=8"></script>
-<script src="js/field.js?v=8"></script>
-<script src="js/tiles.js?v=8"></script>
-<script src="js/walk.js?v=8"></script>
-<script src="js/ui.js?v=8"></script>
+<script src="js/engine.js?v=9"></script>
+<script src="js/core.js?v=9"></script>
+<script src="js/save.js?v=9"></script>
+<script src="js/pixel.js?v=9"></script>
+<script src="js/clock.js?v=9"></script>
+<script src="js/field.js?v=9"></script>
+<script src="js/tiles.js?v=9"></script>
+<script src="js/walk.js?v=9"></script>
+<script src="js/ui.js?v=9"></script>
 </body>
 </html>
