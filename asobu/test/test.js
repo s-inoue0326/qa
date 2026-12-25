@@ -38,7 +38,7 @@ files.forEach(function (f) { if (!fs.existsSync(P + f)) ng('絵がない ' + f);
 
 function pick(a, r) { return a[Math.floor(r() * a.length)]; }
 function play(style, seed, starter, hard) {
-  var s = C.newSave(seed), r = G.rng(seed + 7), o = { fight: 0, turn: 0, bossTurn: 0, lose: 0, bossTry: 0, home4: 0 }; s.friend = starter; s.friends = [starter]; s.opt.mode = hard; function shopAll() { ['w', 'a'].forEach(function (k) { var it = C.nextItem(s, k); if (it) C.buy(s, it); }); while (s.pot < 3 && s.coin >= R.heal.price * 3) C.buyPot(s); } o.wild = 0;
+  var s = C.newSave(seed), r = G.rng(seed + 7), o = { fight: 0, turn: 0, bossTurn: 0, lose: 0, bossTry: 0, home4: 0 }; s.friend = starter; s.friends = [starter]; s.opt.mode = hard; function shopAll() { ['w', 'a'].forEach(function (k) { var it = C.nextItem(s, k); if (it) C.buy(s, it); }); while (s.pot < 3 && s.coin >= R.heal.price * 3) C.buyPot(s); } o.wild = 0; o.quiz = 0;
   A.nodes.forEach(function (nd, n) {
     if (nd.kind === 'dig') { var w = C.wall(s), want = style === 'random' ? w.slice(0, 6) : w.slice().sort(function (a, b) { return (b === 'ku') - (a === 'ku'); }).slice(0, 6); want.forEach(function (t) { s.bag[t]++; }); }
     else if (nd.kind === 'build') {
@@ -47,8 +47,8 @@ function play(style, seed, starter, hard) {
       if (!i) C.heal(s);                                             // マスの手前に、休める石がある
       var list = [[id, false]], m = r() < 0.2 && C.meet(s, ',', 99, { nodes: [n - 2, n].filter(function (x) { return x >= 0 && A.nodes[x].kind === 'battle'; }).concat(n === 7 ? 6 : []) }); if (m) { list.unshift([m.id, true, m.n]); o.wild++; }
       list.forEach(function (L) { for (var t = 0; t < 40; t++) {
-        id = L[0]; var wild = L[1], nn = wild ? L[2] : n, B; if (C.hpOf(s, 'hero') < C.maxHp(s, 'hero') * 0.45) C.usePot(s); B = C.startBattle(s, nn, id, wild); C.quizDone(s, B, nn, r() < (style === 'random' ? 0.33 : 0.7), wild, 3);
-        while (!B.over && B.turn < 60) {
+        id = L[0]; var wild = L[1], nn = wild ? L[2] : n, B; if (C.hpOf(s, 'hero') < C.maxHp(s, 'hero') * 0.45) C.usePot(s); B = C.startBattle(s, nn, id, wild);
+        while (!B.over && B.turn < 60) { C.quizDone(s, B, nn, { k: 'x' + B.turn, right: r() < (style === 'random' ? 0.33 : 0.7), sec: 5 }, wild, 8, '2026-01-0' + (1 + n)); o.quiz++;
           var hm = C.movesOf(s, 'hero').filter(function (m) { return (m.cost || 0) <= B.kira; }), a = {};
           a.hero = style === 'random' ? pick(hm.map(function (m) { return m.id; }).concat([]), r) : hm.sort(function (x, y) { return y.pow - x.pow; })[0].id;
           var dt = C.dodgeTime(s, B); if (!(dt[2] >= 210 * 0.8 - 1 && dt[2] <= 450 * 1.4 + 1)) ng('よける幅 ' + dt); a.def = r() < 0.5 ? 'dodge' : 'guard'; a.just = r() < 0.3; var k = C.kiraAfter(B, a.hero);
@@ -57,7 +57,7 @@ function play(style, seed, starter, hard) {
           var f = function (x) { return JSON.stringify(x.log[n0].filter(function (e) { return e[0] !== 'enemy'; })); }; if (f(pre) !== f(B)) ng('先読みと本番がちがう');
         }
         C.keepHp(s, B); if (C.hpOf(s, 'hero') < 1 || C.hpOf(s, 'hero') > C.maxHp(s, 'hero')) ng('体力'); o.fight++; if (nd.kind === 'boss') { o.bossTurn += B.turn + 1; o.bossTry++; } else o.turn += B.turn + 1;
-        if (B.over === 'win') { C.win(s, nn, id, wild); shopAll(); if (!(s.coin >= 0 && s.pot >= 0 && s.pot <= R.heal.max)) ng('コイン'); break; } o.lose++; C.heal(s); C.lose(s, n, wild); if (wild) break;
+        if (B.over === 'win') { C.win(s, nn, id, wild, B); shopAll(); if (!(s.coin >= 0 && s.pot >= 0 && s.pot <= R.heal.max)) ng('コイン'); break; } o.lose++; C.heal(s); C.lose(s, n, wild); if (wild) break;
       }
       if (!wild && B.over !== 'win') ng('つまった ' + id); });
     });
@@ -66,7 +66,14 @@ function play(style, seed, starter, hard) {
   if (s.clear !== 8) ng('clear'); TYPES(s); o.lv = s.hero.lv; o.w = +s.hero.w[1]; o.coin = s.coin; return o;
 }
 function TYPES(s) { C.TYPES.forEach(function (t) { if (!(s.bag[t] >= 0)) ng('ブロックがマイナス'); }); }
-var Z = require('../js/quiz.js'), zr = G.rng(5); for (var zi = 0; zi < 3000; zi++) { var zq = Z.make(1 + zi % Z.MAX, zr); if (zq.c.length !== 3 || zq.c.filter(function (c) { return c === zq.a; }).length !== 1 || zq.see[0] + zq.see[1] !== +zq.a || KAN.test(zq.q)) ng('もんだい ' + JSON.stringify(zq)); }
+function right(q) { var n = q.see.n, m = q.q.match(/\d+/g).map(Number), a = +q.a; return a > 0 && (/いくつ/.test(q.q) ? m[0] + a === 10 && n[0] === m[0] && n[1] === a : /＋/.test(q.q) ? m[0] + m[1] === a && n[0] + n[1] === a : /−/.test(q.q) ? m[0] - m[1] === a && n[0] === a && n[1] === m[1] : m[0] * m[1] === a && n[0] * n[1] === a); }
+(function () {   // もんだいを1問も とかずに、レベル・コイン・マスが進まないこと
+  var s = C.newSave(9); s.friend = 'p1'; s.friends = ['p1']; var B = C.startBattle(s, 0, 'e01'), old = JSON.stringify(s), no = function (k, f) { var t = false; try { f(); } catch (e) { t = true; } if (!t || JSON.stringify(s) !== old) ng('もんだいなしで ' + k); }, act = { hero: 'tap', friend: 'tap', def: 'guard' };
+  no('こうげき', function () { C.step(B, act, 1); }); B.over = 'win'; no('かち', function () { C.win(s, 0, 'e01', false, B); }); B.over = null;
+  C.quizDone(s, B, 0, { k: 'a', right: true, sec: 1 }, false, 8, '2026-01-01'); if (B.kira !== R.quiz.right) ng('キラ'); C.step(B, act, 1); if (!B.over) { old = JSON.stringify(s); no('2かいめの こうげき', function () { C.step(B, act, 1); }); }
+  C.quizDone(s, B, 0, { k: 'a', right: true, sec: 1 }, false, 8, '2026-01-02'); var d = s.quiz.days['2026-01-02']; if (d.re !== 1 || d.reOk !== 1 || s.quiz.days['2026-01-01'].re) ng('別の日の記録');
+})();
+var Z = require('../js/quiz.js'), zr = G.rng(5); for (var zi = 0; zi < 3000; zi++) { var zq = Z.make(1 + zi % Z.MAX, zr); if (zq.c.length !== 3 || zq.c.filter(function (c) { return c === zq.a; }).length !== 1 || !right(zq) || KAN.test(zq.q)) ng('もんだい ' + JSON.stringify(zq)); }
 Object.keys(R.mode).forEach(function (hard) { ['random', 'normal'].forEach(function (st) { ['p1', 'p2'].forEach(function (p) {
   var N = 300, z = {}; for (var i = 0; i < N; i++) { var o = play(st, 100 + i, p, hard); Object.keys(o).forEach(function (k) { z[k] = (z[k] || 0) + o[k] / N; }); }
   console.log(R.mode[hard].name, st, p, Object.keys(z).map(function (k) { return k + '=' + z[k].toFixed(2); }).join(' '));

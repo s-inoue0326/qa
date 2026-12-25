@@ -3,6 +3,7 @@ var fs = require('fs'), path = require('path'), http = require('http');
 var pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/asobu_shots'; fs.mkdirSync(OUT, { recursive: true });
 var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png' };
 var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, function (e, b) { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });
+function solve(q) { var m = (q.match(/\d+/g) || []).map(Number); return /いくつ/.test(q) ? String(10 - m[0]) : /＋/.test(q) ? String(m[0] + m[1]) : /−/.test(q) ? String(m[0] - m[1]) : /×/.test(q) ? String(m[0] * m[1]) : null; }
 var A = JSON.parse(fs.readFileSync(ROOT + '/asobu/data/town.json', 'utf8'));
 var SIZES = [['iPad縦', 820, 1180], ['iPad横', 1180, 820], ['スマホ', 390, 844], ['スマホ横', 844, 390]], bad = 0;
 function check() { // はみ出し・小さいボタン・ボタンどうしの重なり・見えている漢字
@@ -33,7 +34,7 @@ var cur; (async function () {
         if (await p.locator('.talk').count()) { await once(await p.locator('.u.hero.out').count() ? 'まけた' : 'たたかいのはなし'); await talkAll(); continue; }
         if (await p.locator('#nx').count()) { await once(node === 7 ? 'ボスにかった' : 'かった'); await p.click('#nx').catch(function () {}); await p.waitForTimeout(150); continue; }
         if (await p.locator('.cmd [data-n]').count()) { await once('もんだいの こたえ'); await p.click('[data-n]').catch(function () {}); continue; }
-        if (await p.locator('.cmd [data-q]:not([disabled])').count()) { await once('もんだい'); var qa = await p.textContent('.qz').catch(function () { return ''; }), qm = qa.match(/(\d+) ＋ (\d+)/), qr = qm && String(+qm[1] + +qm[2]); if (qr) await p.locator(seen['もんだいの こたえ'] ? '[data-q="' + qr + '"]' : '[data-q]:not([data-q="' + qr + '"])').first().click({ timeout: 800 }).catch(function () {}); continue; }
+        if (await p.locator('.cmd [data-q]:not([disabled])').count()) { await once('もんだい'); var qa = await p.textContent('.qz').catch(function () { return ''; }), qr = solve(qa); if (qr) await p.locator(seen['もんだいの こたえ'] ? '[data-q="' + qr + '"]' : '[data-q]:not([data-q="' + qr + '"])').first().click({ timeout: 800 }).catch(function () {}); continue; }
         if (await p.locator('.u.out').count()) await once('たおれた');
         var big = await p.locator('.say.big').count(), en = p.locator('.cmd [data-m]:not([disabled])');
         if (await p.locator('.cmd [data-g=guard]:not([disabled])').count()) {

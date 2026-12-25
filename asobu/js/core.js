@@ -12,7 +12,7 @@
     C.newSave = function (seed) {
       return { v: 1, seed: seed >>> 0, hero: { name: 'アオ', lv: 1, exp: 0, w: 'w1', a: 'a1', kind: 'boy', wear: 'y2k', hair: 'twin5' }, friend: '', friends: [], names: {},
         beaten: {}, bag: { hi: 0, ku: 0, tu: 0, ka: 0, mi: 0 }, clear: 0, run: {}, dig: {}, open: {}, warp: {}, pos: null, rest: null, hurt: {}, tries: {}, homes: {}, seen: {}, ended: false,
-        coin: 0, pot: R.heal.start, quiz: { lv: 1, run: 0, ok: 0, all: 0 },
+        coin: 0, pot: R.heal.start, quiz: C.newQuiz(),
         opt: { mode: 'normal', slow: true, still: false, sound: true, bgm: true, auto: false }, log: [], playSec: 0 };
     };
     C.nameOf = function (s, id) { return s.names[id] || mon(id).name; };
@@ -67,19 +67,27 @@
       return ms.filter(function (m) { return !m.heal; }).sort(function (a, b) { return b.pow - a.pow; })[0].id;
     };
     C.copy = function (B) { return JSON.parse(JSON.stringify(B)); };
-    C.step = function (B, act, seed) { return G.step(R, B, act, G.rng(seed)); };
+    C.step = function (B, act, seed) { if (!(B.ask > B.turn)) throw new Error('もんだいを といていない'); return G.step(R, B, act, G.rng(seed)); };
 
-    C.win = function (s, n, id, wild) {                                   // 1体に勝った。もらえる物を返す
+    C.win = function (s, n, id, wild, B) {                                   // 1体に勝った。もらえる物を返す
+      if (B.over !== 'win' || !(B.ask > B.turn)) throw new Error('かっていない');
       var m = mon(id), T = R.tiers[m.tier], lv0 = s.hero.lv, md = C.mode(s), exp = Math.round(T.exp * (1 + C.foeLv(n) * R.level.expPerFoeLv) * md.exp), coin = Math.round(T.coin * (1 + (C.foeLv(n) - 1) * R.coinPerFoeLv) * md.coin), pot = s.pot < R.heal.max && G.rng(nextSeed(s))() < R.heal.drop * md.drop;
       G.gainExp(R, s.hero, exp); s.bag[m.type] += T.mat; s.coin += coin; if (pot) s.pot++; var first = !s.beaten[id]; s.beaten[id] = (s.beaten[id] || 0) + 1; if (!wild) delete s.tries[n];
       return { exp: exp, coin: coin, pot: pot, type: m.type, mat: T.mat, lv0: lv0, lv: s.hero.lv, first: first };
     };
     C.lose = function (s, n, wild) { var c = Math.floor(s.coin * C.mode(s).lose); s.coin -= c; if (!wild) s.tries[n] = (s.tries[n] || 0) + 1; return c; };   // へるのは コインだけ。へった数を返す
-    // ---- 戦いの始めの もんだい。right＝1回目で合ったか。むずかしさ（s.quiz.lv）は、3回つづけて合うと上がり、まちがえると下がる ----
-    C.quizDone = function (s, B, n, right, wild, max) {
-      var q = s.quiz; q.all++; if (right) { q.ok++; if (++q.run >= 3) { q.run = 0; q.lv = Math.min(max, q.lv + 1); } } else { q.run = 0; q.lv = Math.max(1, q.lv - 1); }
-      B.kira = Math.min(R.kira.max, (right ? R.quiz.right : R.quiz.wrong) + (wild ? 0 : s.tries[n] || 0));
+    // ---- 手番ごとの もんだい。解かないと こうげきできず、経験値もコインも増えない（C.step と C.win が確かめる） ----
+    // r = { k: 問題の名前, right: 1回目で合ったか, eased: やさしくしたか, sec: かかった秒, fast: 早すぎる まちがいか }、day = 今日の日付の文字
+    // むずかしさ（s.quiz.lv）は、3回つづけて1回目で合うと上がり、まちがえるか やさしくすると下がる。はじめの1問だけ、もらえるキラが変わる
+    C.newQuiz = function () { return { lv: 1, run: 0, all: 0, ok: 0, sec: 0, fast: 0, seen: {}, days: {} }; };
+    C.quizDay = function (s, day) { var D = s.quiz.days, k = Object.keys(D).sort(); if (!D[day]) { D[day] = { n: 0, ok: 0, sec: 0, play: 0, re: 0, reOk: 0 }; if (k.length >= 90) delete D[k[0]]; } return D[day]; };
+    C.quizDone = function (s, B, n, r, wild, max, day) {
+      var q = s.quiz, d = C.quizDay(s, day), good = r.right && !r.eased; q.all++; d.n++; q.sec += r.sec; d.sec += r.sec; if (r.right) { q.ok++; d.ok++; } if (r.fast) q.fast++;
+      if (q.seen[r.k] && q.seen[r.k] !== day) { d.re++; if (r.right) d.reOk++; } q.seen[r.k] = day;   // 前に出たのとは別の日に、また出た
+      if (good) { if (++q.run >= 3) { q.run = 0; q.lv = Math.min(max, q.lv + 1); } } else { q.run = 0; q.lv = Math.max(1, q.lv - 1); }
+      if (!B.ask) B.kira = C.quizKira(s, n, r.right, wild); B.ask = (B.ask || 0) + 1;
     };
+    C.quizKira = function (s, n, right, wild) { return Math.min(R.kira.max, (right ? R.quiz.right : R.quiz.wrong) + (wild ? 0 : s.tries[n] || 0)); };
     // ---- くすり（歩いているときに使う。ふたりとも げんきに なる） ----
     C.canPot = function (s) { return s.pot > 0 && ['hero', s.friend].some(function (k) { return C.hpOf(s, k) < C.maxHp(s, k); }); };
     C.usePot = function (s) { if (!C.canPot(s)) return false; s.pot--; ['hero', s.friend].forEach(function (k) { s.hurt[k] = Math.max(0, C.maxHp(s, k) - C.hpOf(s, k) - Math.round(C.maxHp(s, k) * R.heal.rate)); }); return true; };
