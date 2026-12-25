@@ -68,14 +68,18 @@
   async function run(gap) {
     if (!(await cred())) return { no: 'link' };
     var last = (await get('last')) || {};
-    if (gap && Date.now() - (last.at || 0) < gap * 60000) return { no: 'wait' };
+    if (gap && Date.now() - Math.max(last.at || 0, last.chk || 0, ((await get('err')) || {}).at || 0) < gap * 60000) return { no: 'wait' };   // 失敗した後も同じだけ空ける
     var d = await collect(), t = JSON.stringify(d), sum = hash(t);
     if (!Object.keys(d.ls).length && !(d.kids && d.kids.length) && !(d.moshi && d.moshi.length)) return { no: 'empty' };   // 記録が消えた端末の「空」を控えとして送らない
-    if (gap && sum === last.sum) return { no: 'same' };
+    if (gap && sum === last.sum) { last.chk = Date.now(); await put('last', last); return { no: 'same' }; }
     var p = await pack(t), m = await me(); if (p.z.length > MAX) throw new Error('控えが大きすぎます');
     await call('bkPut', [{ dev: m.id, name: m.name, sum: sum, n: t.length, enc: p.enc, z: p.z }]);
     await put('last', { at: Date.now(), sum: sum }); return { ok: 1 };
   }
+  // 失敗は残しておき、控えのページとあそぶページに出す
+  async function safe(gap) { try { return await run(gap); } catch (e) { try { await put('err', { at: Date.now(), t: why(e) }); } catch (x) { } throw e; } }
+  function why(e) { var t = String(e && e.message || e); return /KEY_NG/.test(t) ? 'つなぎ直しが必要です' : /abort|fetch|network|load failed/i.test(t) || (e && e.name === 'AbortError') ? '通信できませんでした' : t.slice(0, 80); }
+  async function status() { var a = await Promise.all([cred(), get('last'), get('err')]), l = a[1], e = a[2]; return { link: !!a[0], at: l ? l.at : 0, err: e && e.at > Math.max(l ? l.at : 0, l && l.chk || 0) ? e : null }; }
   function lock(f) { return navigator.locks ? navigator.locks.request('qa_hikae', { ifAvailable: true }, function (l) { return l ? f() : { no: 'busy' }; }) : f(); }
   async function restore(d, part) {
     var done = [];
@@ -97,12 +101,13 @@
     var a = ''; try { a = decodeURIComponent(m[1]); } catch (e) { }
     if (!okApi(a)) return false; await put('link', { api: a, key: m[2] }); return true;
   }
-  var H = root.Hikae = { run: function (g) { return lock(function () { return run(g); }); }, call: call, full: full, cred: cred, link: link, collect: collect, pack: pack, unpack: unpack, restore: restore, me: me, get: get, put: put, hash: hash };
-  // <script src=…hikae.js data-gap="60"> と書いたページでは、開いて20秒後と、その後10分おきに確かめて送る
+  var H = root.Hikae = { run: function (g) { return lock(function () { return safe(g); }); }, status: status, why: why, call: call, full: full, cred: cred, link: link, collect: collect, pack: pack, unpack: unpack, restore: restore, me: me, get: get, put: put, hash: hash };
+  // <script src=…hikae.js data-gap="60"> と書いたページでは、開いて20秒後と、その後1分おきに「前から60分たったか」を見て、たっていれば送る。
+  // window.HikaeBusy() が true の間（問題を解いている・記録を送っている）は送らない
   var me0 = document.currentScript, gap = me0 && +me0.dataset.gap;
   if (gap) {
-    var go = function () { H.run(gap).catch(function (e) { put('err', { at: Date.now(), t: String(e && e.message || e).slice(0, 200) }).catch(function () { }); }); };
+    var go = function () { try { if (root.HikaeBusy && root.HikaeBusy()) return; } catch (e) { return; } H.run(gap).catch(function () { }); };
     setTimeout(function () { try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(function () { }); } catch (e) { } go(); }, 20000);
-    setInterval(go, 600000);
+    setInterval(go, 60000);
   }
 })(window);
