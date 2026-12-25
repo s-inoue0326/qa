@@ -8,6 +8,14 @@ Object.keys(A.story).forEach(function (k) { A.story[k].map(function (p) { return
 // 画面のコードに漢字が残っていないか（説明の行 // と、おとな向けの ADULT の部分は除く）
 ['js/ui.js'].forEach(function (f) { fs.readFileSync(P + f, 'utf8').replace(/\/\*ADULT\*\/[\s\S]*?\/\*END\*\//g, '').split('\n').forEach(function (l, i) { l = l.replace(/(^|\s)\/\/.*$/, ''); if (KAN.test(l)) ng(f + ':' + (i + 1) + ' ' + l.trim().slice(0, 80)); }); });
 if (/localStorage|sessionStorage|qa_/.test(fs.readFileSync(P + 'js/ui.js', 'utf8'))) ng('localStorage');
+// ずかん：番号は62ひき分が1つずつ、絵のある子には説明、文の決まり、影と会った子の数、ひらがなでも さがせる
+(function () {
+  var D = J('data/dex.json'), ids = R.monsters.concat(A.starters).map(function (m) { return m.id; }), s = C.newSave(1);
+  if (D.order.slice().sort().join() !== ids.sort().join()) ng('ずかんの番号'); Object.keys(D.txt).forEach(function (k) { if (ids.indexOf(k) < 0 || D.txt[k].length > R.text.maxLines) ng('ずかんの説明 ' + k); D.txt[k].forEach(function (l) { if (l.length > R.text.maxChars || KAN.test(l)) ng('文 ' + l); }); });
+  C.dex(s, D).forEach(function (d) { if (d.art && !d.txt.length) ng('ずかんの説明がない ' + d.id); if (d.art) ['smile', 'wild'].forEach(function (k) { if (!d.pet && !fs.existsSync(P + art.monster[k].replace('{id}', d.id))) ng('絵がない ' + d.id); }); if (R.beats[d.weak] !== d.m.type) ng('よわい いろ ' + d.id); });
+  var n = function () { return C.dex(s, D).filter(function (d) { return d.st; }).length; }; if (n() !== 2) ng('はじめのずかん'); s.met.e01 = 1; s.beaten.e02 = 1; if (n() !== 4) ng('会ったずかん');
+  var f = function (q) { return C.dexFind(C.dex(s, D), q).map(function (d) { return d.id; }).join(); }; if (f('こう') !== 'e01' || f('ルーバ') !== '' || f('').split(',').length !== ids.length) ng('ずかんで さがす');
+})();
 // 絵のファイルが全部あるか
 var files = []; art.hero.forms.forEach(function (f) { ['idle', 'attack', 'joy'].forEach(function (k) { if (!f[k]) ng('主人公の絵 ' + k); }); Object.keys(f).forEach(function (k) { if (typeof f[k] === 'string') R.items.forEach(function (i) { if (i.k === 'w') files.push(f[k].replace('{w}', i.id)); }); }); });
 Object.keys(art.starters).forEach(function (k) { ['idle', 'attack', 'joy', 'ko'].forEach(function (p) { files.push(art.starters[k][p]); }); });

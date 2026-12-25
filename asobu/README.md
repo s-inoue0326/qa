@@ -10,6 +10,8 @@
 - 問題：手番ごとに1問（解かないと攻撃できない。`core.js` の `C.step`・`C.win` が確かめる）。中身は `js/quiz.js` の `SETS`（10をつくる〜九九の8段）。はじめの1問でもらえるキラは `rules.json` の `quiz`。
 - 記録：`s.quiz`（段・日ごとの問題数と時間・別の日にまた出た問題）。「せってい→おうちの ひとへ」に出る。記録は1人ずつ別（`js/save.js` の main・p2〜p4、最後に遊んだ子から始まる）。
 - お金と道具：`rules.json` の `mode`（難しさ3つの倍率。`lose`＝負けたときに減るコインの割合）・`area`・`tiers.coin`・`items.coin`・`heal`。ブロックは家だけに使う。
+- そうさ：`js/pad.js`。画面のスティックと A・B・X・Y、本物のコントローラー（ブラウザの Gamepad API）、キーボード（矢印・Enter・x）を同じ動きにまとめる。歩く画面の割り当ては `ui.js` の `Pad.field`。A と B の番号は機械で逆になるので、はじめに「A を おしてね」と聞いて `s.opt.pad` に覚える。
+- ずかん：番号の順と説明は `data/dex.json`（ふえたら後ろに足す）、会った・たおした・さがすの決まりは `core.js` の `C.dex`・`C.dexFind`、画面は `ui.js` の `dic`・`page`。会った子（`s.met`）は絵と説明、たおした子は「よわい いろ」も出る。まだの子は影、絵の無い子（rules.json の art が done でない）は「？」。
 - 急に出会う敵：`field.json` の `foes`（hidden＝見えない、visible＝全部見える）、`show`（見えたままの強い相手）、`safe`（出ない四角）、`zones`（出る相手。消すと、くじで出会う戦いは起きない）。割合は `rules.json` の `meet`、難しさは `mode`、よける合図の長さと幅は `timing`。勉強用の町では `zones` を消し、battle を置かなければ敵は出ない。
 - 体力：へった分だけを `hurt` に持つ。石（warp）と やすむ所（rest）で0に戻る。負けると `rest`（最後に通った石）へ。
 - 仲間が倒れた絵 `asobu/img/ko_*.webp`：フェニ・ユニコ（`ko_p1b`・`ko_p2b`）は正式な絵。ほか（`ko_e*`）は仮で、もとの絵の目を描きかえたもの（`test/ko.py`）。正式な絵ができたら `art.json` の `ko` を替える。

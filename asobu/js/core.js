@@ -11,7 +11,7 @@
 
     C.newSave = function (seed) {
       return { v: 1, seed: seed >>> 0, hero: { name: 'アオ', lv: 1, exp: 0, w: 'w1', a: 'a1', kind: 'boy', wear: 'y2k', hair: 'twin5' }, friend: '', friends: [], names: {},
-        beaten: {}, bag: { hi: 0, ku: 0, tu: 0, ka: 0, mi: 0 }, clear: 0, run: {}, dig: {}, open: {}, warp: {}, pos: null, rest: null, hurt: {}, tries: {}, homes: {}, seen: {}, ended: false,
+        beaten: {}, met: {}, bag: { hi: 0, ku: 0, tu: 0, ka: 0, mi: 0 }, clear: 0, run: {}, dig: {}, open: {}, warp: {}, pos: null, rest: null, hurt: {}, tries: {}, homes: {}, seen: {}, ended: false,
         coin: 0, pot: R.heal.start, quiz: C.newQuiz(),
         opt: { mode: 'normal', slow: true, still: false, sound: true, bgm: true, auto: false }, log: [], playSec: 0 };
     };
@@ -119,6 +119,16 @@
       var o = [], z = 0; while (n - o.length >= 4 && z < 4) { [[1, 1], [2, 1], [1, 2], [2, 2]].forEach(function (p) { o.push([p[0], p[1], z]); }); z++; }
       [[0, 1], [3, 1], [0, 2], [3, 2], [1, 0], [2, 0]].forEach(function (p) { if (o.length < n) o.push([p[0], p[1], 0]); }); return o;
     };
+    // ずかん。D＝data/dex.json。st＝0 まだ・1 会った・2 たおした（はじめの仲間は 選ぶときに会っている）、here＝この島で会える、art＝絵がある
+    C.dex = function (s, D) {
+      var here = C.pool().map(function (m) { return m.id; });
+      return D.order.map(function (id, i) {
+        var m = mon(id), pet = !!G.find(A.starters, id), weak = Object.keys(R.beats).filter(function (t) { return R.beats[t] === m.type; })[0];
+        return { no: ('00' + (i + 1)).slice(-3), id: id, m: m, pet: pet, name: C.nameOf(s, id), txt: D.txt[id] || [], here: pet || here.indexOf(id) >= 0, art: pet || m.art === 'done', st: pet || s.beaten[id] ? 2 : s.met[id] ? 1 : 0, win: s.beaten[id] || 0, weak: weak };
+      });
+    };
+    C.kata = function (t) { return t.replace(/[ぁ-ゖ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) + 96); }); };
+    C.dexFind = function (l, q) { q = C.kata(q || ''); return q ? l.filter(function (d) { return d.st && (d.name.indexOf(q) >= 0 || d.m.name.indexOf(q) >= 0); }) : l; };   // 会ったことのある子だけを さがせる
     C.pool = function () { return R.monsters.filter(function (m) { return m.area === A.id && m.tier !== 'X' && m.art === 'done'; }); };
     return C;
   }
