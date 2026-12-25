@@ -5211,8 +5211,8 @@ body.ls-on{padding-bottom:45vh}
   //   アイテム名・主人公はオリジナル。主人公の絵は game/hero/v3_<段>_<武器>_<動き>.webp（gmHeroSrc）
   var GM_IT=[
     {id:'w1',k:'w',n:'はがねのつるぎ',v:2,r:1},{id:'w2',k:'w',n:'ほのおの剣',v:5,r:1},{id:'w3',k:'w',n:'いかずちのハンマー',v:8,r:2},{id:'w4',k:'w',n:'こおりのヤリ',v:11,r:3},{id:'w5',k:'w',n:'りゅうの大剣',v:15,r:4},{id:'w6',k:'w',n:'ひかりの聖剣',v:20,r:6},
-    {id:'a1',k:'a',n:'作業着',v:2,r:1},{id:'a2',k:'a',n:'安全ベスト',v:4,r:1},{id:'a3',k:'a',n:'ヘルメットの鎧',v:6,r:2},{id:'a4',k:'a',n:'型枠の盾',v:9,r:3},{id:'a5',k:'a',n:'耐火被覆のよろい',v:12,r:4},{id:'a6',k:'a',n:'制震の大鎧',v:16,r:6},
-    {id:'h1',k:'h',n:'缶コーヒー',v:30,r:1},{id:'h2',k:'h',n:'おにぎり',v:60,r:1},{id:'h3',k:'h',n:'現場の弁当',v:120,r:2},{id:'h4',k:'h',n:'栄養ドリンク（全回復）',v:999,r:3}];
+    {id:'a1',k:'a',n:'たびびとのふく',v:2,r:1},{id:'a2',k:'a',n:'かぜのマント',v:4,r:1},{id:'a3',k:'a',n:'はがねのかぶと',v:6,r:2},{id:'a4',k:'a',n:'まもりの盾',v:9,r:3},{id:'a5',k:'a',n:'ほのおのよろい',v:12,r:4},{id:'a6',k:'a',n:'ひかりのよろい',v:16,r:6},
+    {id:'h1',k:'h',n:'ミニポーション',v:30,r:1},{id:'h2',k:'h',n:'おにぎり',v:60,r:1},{id:'h3',k:'h',n:'ほねつき肉',v:120,r:2},{id:'h4',k:'h',n:'ひかりのポーション（全回復）',v:999,r:3}];
   var GM_GOLD={z:8,s:15,m:25,l:40,B:100,X:200}, GM_MBLK={z:1,s:2,m:3,l:5,B:10,X:20}, GM_KEXP={z:10,s:20,m:30,l:45,B:100,X:200}, GM_CTR={z:8,s:12,m:16,l:20,B:28,X:36};
   var GM_CHEST=100, GM_NEWMON=20;   // お金100で宝箱1つ、ブロック20個で新しい仲間1体
   var GM_CATCH=false;   // true にすると、倒した敵も今までどおり仲間になる
@@ -5432,7 +5432,7 @@ body.ls-on{padding-bottom:45vh}
   // 待機バトルの姿を ms だけ見せて、待つ姿へ戻す（その間に答えたら、答えた動きの方を残す）
   function gmHFlash(p, ms){ var i=$('gmHeroI'), u=gmHeroSrc(p); if (!i) return; clearTimeout(GMI.ht); GMI.hu=u; gmSwap(i,u); GMI.ht=setTimeout(gmHBack, ms); }
   function gmHBack(){ var i=$('gmHeroI'), u=GMI.hu; clearTimeout(GMI.ht); GMI.hu=null; if (u && i && i._want===u && Date.now()>=GMA.lock) gmSwap(i, gmHeroRest()); }
-  function gmItIcon(id, sz){ return '<img class="gmit" src="'+gmBase()+'items/'+id+(/^w[1-6]$/.test(id)?'_v3':'')+'.webp" alt="" style="width:'+(sz||28)+'px;height:'+(sz||28)+'px">'; }
+  function gmItIcon(id, sz){ return '<img class="gmit" src="'+gmBase()+'items/'+id+(/^[wah][1-6]$/.test(id)?'_v3':'')+'.webp" alt="" style="width:'+(sz||28)+'px;height:'+(sz||28)+'px">'; }
   function gm3Play(a){ try{ if (GM3.st && GM3.st.play && GM3.el && GM3.el.isConnected) GM3.st.play(a); }catch(e){} }
   // ボス登場：画面いっぱいの演出（約2.5秒、タップで閉じる）。タイマー周回は止めない
   function gmBossIn(e){ if (!e) return; var d=document.createElement('div'); d.className='gmbossin'; d.id='gmBossIn';
