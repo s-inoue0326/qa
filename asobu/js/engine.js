@@ -5,7 +5,7 @@
   'use strict';
   function rng(seed) { var s = seed >>> 0; return function () { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }
   function find(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return null; }
-  function need(R, lv) { return R.level.needBase + lv * R.level.needPerLv; }
+  function need(R, lv) { return Math.round(R.level.needBase + lv * R.level.needPerLv); }
 
   function stats(R, kind, lv, opt) {           // kind: 'hero' | 'friend' | 'enemy'
     opt = opt || {}; var b = R.stats[kind], o = {};
@@ -15,12 +15,13 @@
     if (opt.stage) { ['hp', 'atk', 'def', 'spd', 'mag'].forEach(function (k) { o[k] *= 1 + (opt.stage - 1) * R.stageBonus; }); }
     if (opt.w) o.atk += find(R.items, opt.w).v;
     if (opt.a) o.def += find(R.items, opt.a).v;
-    Object.keys(o).forEach(function (k) { o[k] = Math.round(o[k]); });
+    Object.keys(o).forEach(function (k) { o[k] = Math.round(o[k]); }); o.lv = lv;
     return o;
   }
   function typeRate(R, a, d) { if (!a || !d) return 1; return R.beats[a] === d ? R.typeUp : R.beats[d] === a ? R.typeDown : 1; }
   function damage(R, st, move, dst, dstType) {
-    var p = st[move.stat || 'atk'] * move.pow / 10 * R.defK / (R.defK + dst.def);
+    // defKPerLv：レベルが上がっても まもりだけで ほとんど効かなくならないようにする。magDef：まほうは まもりを 少し通りぬける（どちらも rules に無ければ前と同じ計算）
+    var K = R.defK + (R.defKPerLv || 0) * ((st.lv || 1) - 1), def = dst.def * (move.stat === 'mag' && R.magDef ? R.magDef : 1), p = st[move.stat || 'atk'] * move.pow / 10 * K / (K + def);
     return Math.max(1, Math.round(p * typeRate(R, move.type, dstType)));
   }
   function dodgeRate(R, me, foe) { return Math.min(R.dodge.max, Math.max(R.dodge.min, R.dodge.base + (me.spd - foe.spd) * R.dodge.perSpd)); }
@@ -41,11 +42,17 @@
       if (id === 'guard' || id === 'dodge') { stance = id; if (id === 'guard') B.kira = Math.min(R.kira.max, B.kira + 1); ev.push([who, id]); return; }
       var m = find(R.moves, id); if (!m || (m.cost || 0) > B.kira) m = find(R.moves, 'tap');
       B.kira = Math.min(R.kira.max, B.kira - (m.cost || 0) + (m.gain || 0));
+      if (m.revive) { var dn = [B.hero, B.friend].filter(function (x) { return x.hp <= 0; })[0]; if (dn) dn.hp = Math.round(dn.s.hp * m.revive); else u.hp = Math.min(u.s.hp, u.hp + Math.round(u.s.hp * m.revive)); ev.push([who, id, 'revive']); return; }
+      if (m.shield) { B.shield = { rate: m.shield, left: m.turns }; ev.push([who, id, 'shield']); return; }              // 相手の攻撃が left 回ぶん 弱くなる
+      if (m.up) { B.up = m.up; ev.push([who, id, 'up']); return; }                                                       // 次の攻撃1回が 強くなる
+      if (m.skip) { if (foe.boss) B.kira = Math.min(R.kira.max, B.kira + 1); else B.skip = m.skip; ev.push([who, id, foe.boss ? 'nosleep' : 'skip']); return; }   // 相手の番を とばす（ボスには きかない。かわりに キラが1つ もどる）
       if (m.heal) { [B.hero, B.friend].forEach(function (x) { if (x.hp > 0) x.hp = Math.min(x.s.hp, x.hp + Math.round(x.s.hp * m.heal)); }); ev.push([who, id, 'heal']); return; }
-      var d = damage(R, u.s, m, foe.s, foe.type); foe.hp = Math.max(0, foe.hp - d); ev.push([who, m.id, d]);
+      var d = damage(R, u.s, m, foe.s, foe.type); if (B.up) { d = Math.round(d * B.up); B.up = 0; }
+      foe.hp = Math.max(B.lamp && B.lamp.ok < B.lamp.need ? 1 : 0, foe.hp - d); ev.push([who, m.id, d]);   // ボス：ランプが足りない間は、あと1で とまる
     }
     use(B.hero, act.hero, 'hero'); if (foe.hp > 0) use(B.friend, act.friend, 'friend');
     if (foe.hp <= 0) { B.over = 'win'; B.log.push(ev); return B; }
+    if (B.skip) { B.skip--; ev.push(['enemy', 'sleep']); if (B.hero.hp <= 0 && B.friend.hp <= 0) B.over = 'lose'; B.turn++; B.log.push(ev); return B; }
     if (B.next === 'charge') ev.push(['enemy', 'charge']);
     else {
       var big = B.next === 'big', alive = [B.hero, B.friend].filter(function (x) { return x.hp > 0; });
@@ -53,13 +60,16 @@
       var targets = big ? alive : [alive[Math.floor(rand() * alive.length)]];
       targets.forEach(function (t) {
         var d = damage(R, foe.s, { pow: big ? R.foe.bigPow : R.foe.pow, type: foe.type }, t.s, t.type);
+        if (B.shield) d = Math.max(1, Math.round(d * B.shield.rate));
         if (stance === 'guard') d = Math.max(1, Math.round(d * R.guard));
         if (stance === 'dodge' && (act.just || (!act.def && rand() < dodgeRate(R, t.s, foe.s)))) { d = 0; B.kira = Math.min(R.kira.max, B.kira + 1); }
         t.hp = Math.max(0, t.hp - d); ev.push(['enemy', big ? 'big' : 'normal', d, t === B.hero ? 'hero' : 'friend']);   // 4つ目＝だれに当たったか（画面用。計算には使わない）
       });
     }
+    if (B.shield && B.next !== 'charge' && --B.shield.left <= 0) B.shield = null;
     if (B.hero.hp <= 0 && B.friend.hp <= 0) B.over = 'lose';
-    B.turn++; B.next = foeIntent(R, B, rand); B.log.push(ev); return B;
+    B.turn++; if (!B.over && B.lamp && B.lamp.asked >= B.lamp.max && B.lamp.ok < B.lamp.need) B.over = 'lose';   // ボス：max問で ランプが そろわなければ 負け（そろっていれば、たおすまで つづく）
+    B.next = foeIntent(R, B, rand); B.log.push(ev); return B;
   }
   function gainExp(R, u, n) { u.exp = (u.exp || 0) + n; while (u.lv < R.level.max && u.exp >= need(R, u.lv)) { u.exp -= need(R, u.lv); u.lv++; } return u; }
   function canBuild(R, bag, mon, beaten) { var T = R.tiers[mon.tier]; return !!beaten[mon.id] && (bag[mon.type] || 0) >= T.home; }

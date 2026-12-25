@@ -1,5 +1,6 @@
 {
- "version": "0.2",
+ "version": "0.3",
+ "plan": {"levels": [{"kind": "see", "n": 4}, {"kind": "see", "n": 6}, {"kind": "turn", "n": 5}, {"kind": "turn", "n": 7}, {"kind": "view", "n": 5}, {"kind": "view", "n": 7}], "coin": [6, 8, 10, 12, 14, 16], "up": 2, "down": 3, "perDay": 3, "maxHome": 9},
  "text": {
   "grade": "小学1〜2年",
   "kana": "ひらがな・カタカナ中心、漢字なし、ことばの間を空ける",
@@ -169,10 +170,9 @@
   }
  },
  "level": {
-  "max": 50,
-  "needBase": 40,
-  "needPerLv": 30,
-  "expPerFoeLv": 0.35
+  "max": 100,
+  "needBase": 28,
+  "needPerLv": 1.45
  },
  "defK": 30,
  "guard": 0.4,
@@ -189,17 +189,77 @@
  "koHp": 0.2,
  "tired": 0.4,
  "mode": {
-  "easy": {"name": "やさしい", "hp": 1.25, "atk": 1.3, "exp": 0.8, "coin": 1.5, "drop": 2, "lose": 0},
-  "normal": {"name": "ふつう", "hp": 1.45, "atk": 1.6, "exp": 0.5, "coin": 1, "drop": 1, "lose": 0.2},
-  "hard": {"name": "むずかしい", "hp": 1.6, "atk": 1.8, "exp": 0.45, "coin": 0.8, "drop": 0.5, "lose": 0.5}
+  "easy": {
+   "name": "やさしい",
+   "hp": 1.25,
+   "atk": 1.3,
+   "exp": 0.8,
+   "coin": 1.5,
+   "drop": 2,
+   "lose": 0
+  },
+  "normal": {
+   "name": "ふつう",
+   "hp": 1.45,
+   "atk": 1.6,
+   "exp": 0.5,
+   "coin": 1,
+   "drop": 1,
+   "lose": 0.2
+  },
+  "hard": {
+   "name": "むずかしい",
+   "hp": 1.6,
+   "atk": 1.8,
+   "exp": 0.45,
+   "coin": 0.8,
+   "drop": 0.5,
+   "lose": 0.5
+  }
  },
- "area": [0.94, 1, 0.96, 0.88, 0.82],
  "coinPerFoeLv": 0.1,
- "heal": {"id": "h1", "price": 24, "rate": 0.5, "drop": 0.125, "start": 0, "max": 9},
- "quiz": {"right": 3, "wrong": 2},
- "plan": {"levels": [{"kind": "see", "n": 4}, {"kind": "see", "n": 6}, {"kind": "turn", "n": 5}, {"kind": "turn", "n": 7}, {"kind": "view", "n": 5}, {"kind": "view", "n": 7}], "coin": [6, 8, 10, 12, 14, 16], "up": 2, "down": 3, "perDay": 3, "maxHome": 9},
- "timing": { "slow": [2200, 2200, 450], "normal": [1300, 1900, 330], "hard": [900, 1800, 210], "perSpd": 0.02, "min": 0.8, "max": 1.4 },
- "meet": { "gap": 14, "rate": { ":": 0.015, ".": 0.05, "*": 0.05, ",": 0.1 }, "tiers": "zsm" },
+ "heal": {
+  "id": "h1",
+  "price": 24,
+  "rate": 0.5,
+  "drop": 0.125,
+  "start": 0,
+  "max": 9
+ },
+ "quiz": {
+  "right": 3,
+  "wrong": 2
+ },
+ "timing": {
+  "slow": [
+   2200,
+   2200,
+   450
+  ],
+  "normal": [
+   1300,
+   1900,
+   330
+  ],
+  "hard": [
+   900,
+   1800,
+   210
+  ],
+  "perSpd": 0.02,
+  "min": 0.8,
+  "max": 1.4
+ },
+ "meet": {
+  "gap": 14,
+  "rate": {
+   ":": 0.015,
+   ".": 0.05,
+   "*": 0.05,
+   ",": 0.1
+  },
+  "tiers": "zsm"
+ },
  "kira": {
   "start": 1,
   "max": 5
@@ -207,7 +267,14 @@
  "foe": {
   "pow": 10,
   "bigPow": 20,
-  "chargeRate": 0.35
+  "chargeRate": 0.35,
+  "lvIn": [
+   1,
+   3,
+   6,
+   8,
+   10
+  ]
  },
  "items": [
   {
@@ -232,8 +299,8 @@
    "id": "w3",
    "k": "w",
    "name": "イカズチノハンマー",
-   "v": 8,
-   "lv": 7,
+   "v": 14,
+   "lv": 15,
    "coin": 270,
    "was": "鋼のスケール"
   },
@@ -241,8 +308,8 @@
    "id": "w4",
    "k": "w",
    "name": "コオリノヤリ",
-   "v": 11,
-   "lv": 11,
+   "v": 28,
+   "lv": 35,
    "coin": 400,
    "was": "測量の槍"
   },
@@ -250,8 +317,8 @@
    "id": "w5",
    "k": "w",
    "name": "リュウノタイケン",
-   "v": 15,
-   "lv": 15,
+   "v": 45,
+   "lv": 55,
    "coin": 560,
    "was": "H形鋼の大剣"
   },
@@ -259,8 +326,8 @@
    "id": "w6",
    "k": "w",
    "name": "ヒカリノツルギ",
-   "v": 20,
-   "lv": 19,
+   "v": 65,
+   "lv": 75,
    "coin": 750,
    "was": "免震の聖剣"
   },
@@ -286,8 +353,8 @@
    "id": "a3",
    "k": "a",
    "name": "ナミノカブト",
-   "v": 6,
-   "lv": 7,
+   "v": 10,
+   "lv": 15,
    "coin": 270,
    "was": "ヘルメットの鎧"
   },
@@ -295,8 +362,8 @@
    "id": "a4",
    "k": "a",
    "name": "ダイチノタテ",
-   "v": 9,
-   "lv": 11,
+   "v": 20,
+   "lv": 35,
    "coin": 400,
    "was": "型枠の盾"
   },
@@ -304,8 +371,8 @@
    "id": "a5",
    "k": "a",
    "name": "タイヨウノヨロイ",
-   "v": 12,
-   "lv": 15,
+   "v": 32,
+   "lv": 55,
    "coin": 560,
    "was": "耐火被覆のよろい"
   },
@@ -313,8 +380,8 @@
    "id": "a6",
    "k": "a",
    "name": "ホシフリノヨロイ",
-   "v": 16,
-   "lv": 19,
+   "v": 46,
+   "lv": 75,
    "coin": 750,
    "was": "制震の大鎧"
   }
@@ -329,7 +396,7 @@
    "name": "ケンシ"
   },
   {
-   "lv": 20,
+   "lv": 40,
    "name": "ナイト"
   }
  ],
@@ -360,7 +427,8 @@
    "type": "hi",
    "pow": 10,
    "cost": 0,
-   "gain": 1
+   "gain": 1,
+   "lv": 1
   },
   {
    "id": "hi2",
@@ -369,7 +437,8 @@
    "type": "hi",
    "pow": 19,
    "cost": 2,
-   "stat": "mag"
+   "stat": "mag",
+   "lv": 4
   },
   {
    "id": "hi3",
@@ -378,6 +447,37 @@
    "type": "hi",
    "pow": 36,
    "cost": 5,
+   "stat": "mag",
+   "lv": 20
+  },
+  {
+   "id": "hi4",
+   "name": "ヒバナノワ",
+   "who": "hi",
+   "type": "hi",
+   "pow": 27,
+   "cost": 2,
+   "lv": 42,
+   "stat": "mag"
+  },
+  {
+   "id": "hi5",
+   "name": "マグマバシラ",
+   "who": "hi",
+   "type": "hi",
+   "pow": 38,
+   "cost": 3,
+   "lv": 62,
+   "stat": "mag"
+  },
+  {
+   "id": "hi6",
+   "name": "タイヨウノオウカン",
+   "who": "hi",
+   "type": "hi",
+   "pow": 62,
+   "cost": 5,
+   "lv": 82,
    "stat": "mag"
   },
   {
@@ -387,7 +487,8 @@
    "type": "ku",
    "pow": 10,
    "cost": 0,
-   "gain": 1
+   "gain": 1,
+   "lv": 1
   },
   {
    "id": "ku2",
@@ -396,7 +497,8 @@
    "type": "ku",
    "pow": 19,
    "cost": 2,
-   "stat": "mag"
+   "stat": "mag",
+   "lv": 4
   },
   {
    "id": "ku3",
@@ -405,6 +507,37 @@
    "type": "ku",
    "pow": 36,
    "cost": 5,
+   "stat": "mag",
+   "lv": 20
+  },
+  {
+   "id": "ku4",
+   "name": "コノハノウズ",
+   "who": "ku",
+   "type": "ku",
+   "pow": 27,
+   "cost": 2,
+   "lv": 42,
+   "stat": "mag"
+  },
+  {
+   "id": "ku5",
+   "name": "ネッコノアミ",
+   "who": "ku",
+   "type": "ku",
+   "pow": 38,
+   "cost": 3,
+   "lv": 62,
+   "stat": "mag"
+  },
+  {
+   "id": "ku6",
+   "name": "センネンノモリ",
+   "who": "ku",
+   "type": "ku",
+   "pow": 62,
+   "cost": 5,
+   "lv": 82,
    "stat": "mag"
   },
   {
@@ -414,7 +547,8 @@
    "type": "tu",
    "pow": 10,
    "cost": 0,
-   "gain": 1
+   "gain": 1,
+   "lv": 1
   },
   {
    "id": "tu2",
@@ -423,7 +557,8 @@
    "type": "tu",
    "pow": 19,
    "cost": 2,
-   "stat": "mag"
+   "stat": "mag",
+   "lv": 4
   },
   {
    "id": "tu3",
@@ -432,6 +567,37 @@
    "type": "tu",
    "pow": 36,
    "cost": 5,
+   "stat": "mag",
+   "lv": 20
+  },
+  {
+   "id": "tu4",
+   "name": "ツチノコブシ",
+   "who": "tu",
+   "type": "tu",
+   "pow": 27,
+   "cost": 2,
+   "lv": 42,
+   "stat": "mag"
+  },
+  {
+   "id": "tu5",
+   "name": "イワノトリデ",
+   "who": "tu",
+   "type": "tu",
+   "pow": 38,
+   "cost": 3,
+   "lv": 62,
+   "stat": "mag"
+  },
+  {
+   "id": "tu6",
+   "name": "ヤマウゴカシ",
+   "who": "tu",
+   "type": "tu",
+   "pow": 62,
+   "cost": 5,
+   "lv": 82,
    "stat": "mag"
   },
   {
@@ -441,7 +607,8 @@
    "type": "ka",
    "pow": 10,
    "cost": 0,
-   "gain": 1
+   "gain": 1,
+   "lv": 1
   },
   {
    "id": "ka2",
@@ -450,7 +617,8 @@
    "type": "ka",
    "pow": 19,
    "cost": 2,
-   "stat": "mag"
+   "stat": "mag",
+   "lv": 4
   },
   {
    "id": "ka3",
@@ -459,6 +627,37 @@
    "type": "ka",
    "pow": 36,
    "cost": 5,
+   "stat": "mag",
+   "lv": 20
+  },
+  {
+   "id": "ka4",
+   "name": "デンキノムチ",
+   "who": "ka",
+   "type": "ka",
+   "pow": 27,
+   "cost": 2,
+   "lv": 42,
+   "stat": "mag"
+  },
+  {
+   "id": "ka5",
+   "name": "カミナリグモ",
+   "who": "ka",
+   "type": "ka",
+   "pow": 38,
+   "cost": 3,
+   "lv": 62,
+   "stat": "mag"
+  },
+  {
+   "id": "ka6",
+   "name": "テンノイカズチ",
+   "who": "ka",
+   "type": "ka",
+   "pow": 62,
+   "cost": 5,
+   "lv": 82,
    "stat": "mag"
   },
   {
@@ -468,7 +667,8 @@
    "type": "mi",
    "pow": 10,
    "cost": 0,
-   "gain": 1
+   "gain": 1,
+   "lv": 1
   },
   {
    "id": "mi2",
@@ -477,7 +677,8 @@
    "type": "mi",
    "pow": 19,
    "cost": 2,
-   "stat": "mag"
+   "stat": "mag",
+   "lv": 4
   },
   {
    "id": "mi3",
@@ -486,6 +687,37 @@
    "type": "mi",
    "pow": 36,
    "cost": 5,
+   "stat": "mag",
+   "lv": 20
+  },
+  {
+   "id": "mi4",
+   "name": "アワノアラシ",
+   "who": "mi",
+   "type": "mi",
+   "pow": 27,
+   "cost": 2,
+   "lv": 42,
+   "stat": "mag"
+  },
+  {
+   "id": "mi5",
+   "name": "コオリノハシラ",
+   "who": "mi",
+   "type": "mi",
+   "pow": 38,
+   "cost": 3,
+   "lv": 62,
+   "stat": "mag"
+  },
+  {
+   "id": "mi6",
+   "name": "ウミノオオウズ",
+   "who": "mi",
+   "type": "mi",
+   "pow": 62,
+   "cost": 5,
+   "lv": 82,
    "stat": "mag"
   },
   {
@@ -494,7 +726,18 @@
    "who": "hero",
    "pow": 19,
    "cost": 2,
-   "was": "墨出し一閃"
+   "was": "墨出し一閃",
+   "lv": 1,
+   "kind": "sword"
+  },
+  {
+   "id": "s05",
+   "name": "カゼキリ",
+   "who": "hero",
+   "kind": "sword",
+   "lv": 5,
+   "pow": 14,
+   "cost": 1
   },
   {
    "id": "haikin",
@@ -503,7 +746,8 @@
    "pow": 27,
    "cost": 3,
    "lv": 10,
-   "was": "配筋乱舞"
+   "was": "配筋乱舞",
+   "kind": "sword"
   },
   {
    "id": "gattai",
@@ -512,16 +756,212 @@
    "pow": 40,
    "cost": 5,
    "lv": 15,
-   "was": "柱梁一体打設"
+   "was": "柱梁一体打設",
+   "kind": "sword"
   },
   {
    "id": "tenku",
    "name": "テンクウオトシ",
    "who": "hero",
-   "pow": 44,
+   "pow": 46,
    "cost": 5,
    "lv": 25,
-   "was": "天空逆打ち工法"
+   "was": "天空逆打ち工法",
+   "kind": "sword"
+  },
+  {
+   "id": "s35",
+   "name": "ヤマクダキ",
+   "who": "hero",
+   "kind": "sword",
+   "lv": 35,
+   "pow": 32,
+   "cost": 3
+  },
+  {
+   "id": "s45",
+   "name": "ホシフリギリ",
+   "who": "hero",
+   "kind": "sword",
+   "lv": 45,
+   "pow": 24,
+   "cost": 2
+  },
+  {
+   "id": "s55",
+   "name": "ナミワリ",
+   "who": "hero",
+   "kind": "sword",
+   "lv": 55,
+   "pow": 37,
+   "cost": 3
+  },
+  {
+   "id": "s65",
+   "name": "ニジイロギリ",
+   "who": "hero",
+   "kind": "sword",
+   "lv": 65,
+   "pow": 28,
+   "cost": 2
+  },
+  {
+   "id": "s75",
+   "name": "リュウセイランブ",
+   "who": "hero",
+   "kind": "sword",
+   "lv": 75,
+   "pow": 58,
+   "cost": 5
+  },
+  {
+   "id": "s85",
+   "name": "タイヨウノツルギ",
+   "who": "hero",
+   "kind": "sword",
+   "lv": 85,
+   "pow": 43,
+   "cost": 3
+  },
+  {
+   "id": "s95",
+   "name": "ミライギリ",
+   "who": "hero",
+   "kind": "sword",
+   "lv": 95,
+   "pow": 33,
+   "cost": 2
+  },
+  {
+   "id": "s100",
+   "name": "チエノヒカリ",
+   "who": "hero",
+   "kind": "sword",
+   "lv": 100,
+   "pow": 75,
+   "cost": 5
+  },
+  {
+   "id": "m03",
+   "name": "ヒカリノタマ",
+   "who": "hero",
+   "kind": "magic",
+   "lv": 3,
+   "cost": 2,
+   "pow": 20,
+   "stat": "mag"
+  },
+  {
+   "id": "m08",
+   "name": "イヤシノヒカリ",
+   "who": "hero",
+   "kind": "magic",
+   "lv": 8,
+   "cost": 2,
+   "pow": 0,
+   "heal": 0.25
+  },
+  {
+   "id": "m13",
+   "name": "マモリノカベ",
+   "who": "hero",
+   "kind": "magic",
+   "lv": 13,
+   "cost": 2,
+   "pow": 0,
+   "shield": 0.5,
+   "turns": 3
+  },
+  {
+   "id": "m18",
+   "name": "チカラノウタ",
+   "who": "hero",
+   "kind": "magic",
+   "lv": 18,
+   "cost": 1,
+   "pow": 0,
+   "up": 1.6
+  },
+  {
+   "id": "m23",
+   "name": "ユメミノウタ",
+   "who": "hero",
+   "kind": "magic",
+   "lv": 23,
+   "cost": 2,
+   "pow": 0,
+   "skip": 1
+  },
+  {
+   "id": "m30",
+   "name": "ホシノアメ",
+   "who": "hero",
+   "kind": "magic",
+   "lv": 30,
+   "cost": 3,
+   "pow": 33,
+   "stat": "mag"
+  },
+  {
+   "id": "m40",
+   "name": "オオイヤシ",
+   "who": "hero",
+   "kind": "magic",
+   "lv": 40,
+   "cost": 3,
+   "pow": 0,
+   "heal": 0.5
+  },
+  {
+   "id": "m50",
+   "name": "ニジノマモリ",
+   "who": "hero",
+   "kind": "magic",
+   "lv": 50,
+   "cost": 2,
+   "pow": 0,
+   "shield": 0.35,
+   "turns": 3
+  },
+  {
+   "id": "m60",
+   "name": "トキノスナドケイ",
+   "who": "hero",
+   "kind": "magic",
+   "lv": 60,
+   "cost": 3,
+   "pow": 0,
+   "skip": 2
+  },
+  {
+   "id": "m70",
+   "name": "ギンガノウズ",
+   "who": "hero",
+   "kind": "magic",
+   "lv": 70,
+   "cost": 5,
+   "pow": 60,
+   "stat": "mag"
+  },
+  {
+   "id": "m80",
+   "name": "ヨビモドシ",
+   "who": "hero",
+   "kind": "magic",
+   "lv": 80,
+   "cost": 3,
+   "pow": 0,
+   "revive": 0.5
+  },
+  {
+   "id": "m90",
+   "name": "テンチノヒカリ",
+   "who": "hero",
+   "kind": "magic",
+   "lv": 90,
+   "cost": 3,
+   "pow": 46,
+   "stat": "mag"
   },
   {
    "id": "shitsujun",
@@ -530,7 +970,8 @@
    "cost": 2,
    "pow": 0,
    "heal": 0.3,
-   "was": "しっとり湿潤養生"
+   "was": "しっとり湿潤養生",
+   "lv": 1
   }
  ],
  "monsters": [
@@ -1074,5 +1515,106 @@
    "desc": "もちの体の雪ウサギ",
    "art": "idea"
   }
- ]
+ ],
+ "learn": {
+  "_": "レベル＝学習。経験値は戦いに勝つことではなく、問題から入る（負けた戦いの分も入る）",
+  "steps": [
+   "10をつくる",
+   "10までの たし・ひき",
+   "くりあがりの たし算",
+   "くりさがりの ひき算",
+   "2けたと1けた",
+   "2けたと2けた",
+   "九九 2・5のだん",
+   "九九 2〜5のだん",
+   "九九 ぜんぶ",
+   "あなあき九九"
+  ],
+  "lvPerStep": 10,
+  "exp": 10,
+  "fixed": 0.5,
+  "easy": 0.3,
+  "sameDayFull": 3,
+  "sameDayRate": 0.3,
+  "hot": {
+   "last": 10,
+   "ok": 9,
+   "rate": 2
+  },
+  "master": {
+   "last": 10,
+   "ok": 8,
+   "otherDay": 3,
+   "fast": {
+    "first": 10,
+    "ok": 9
+   }
+  },
+  "review": 0.25,
+  "down": 2
+ },
+ "boss": {
+  "order": ["b1", "x1", "b2", "x2", "b3", "x3", "b4", "x4", "b5", "x5"], "_": "ボス＝テスト。max問のうち need問を1回目で合うと、ランプが全部ついて たおせる。need は難しさや回数で変えない",
+  "max": 12,
+  "need": 8,
+  "review": 4,
+  "train": {
+   "n": 5,
+   "hpDown": 0.1,
+   "maxDown": 0.5
+  }
+ },
+ "defKPerLv": 1,
+ "magDef": 0.6,
+ "slots": 4,
+ "chapter": {
+  "hp": [
+   1.85,
+   1.43,
+   1.3,
+   1.26,
+   1.3,
+   1.34,
+   1.38,
+   1.4,
+   1.42,
+   1.42
+  ],
+  "atk": [
+   1.33,
+   1.29,
+   1.27,
+   1.24,
+   1.29,
+   1.33,
+   1.32,
+   1.33,
+   1.35,
+   1.36
+  ],
+  "boss": [
+   0.63,
+   0.57,
+   0.77,
+   0.64,
+   0.81,
+   0.65,
+   0.82,
+   0.62,
+   0.8,
+   0.61
+  ],
+  "bossAtk": [
+   0.47,
+   0.44,
+   0.51,
+   0.46,
+   0.6,
+   0.53,
+   0.55,
+   0.54,
+   0.56,
+   0.54
+  ]
+ }
 }
