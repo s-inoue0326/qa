@@ -669,7 +669,7 @@ body.ls-on{padding-bottom:45vh}
 #tpPet.gmpick{position:relative}#tpPet.gmpick:after{content:'🔁';position:absolute;right:-4px;bottom:-2px;font-size:12px;line-height:1;background:#fff;border:1px solid #e0a526;border-radius:8px;padding:1px 2px}
 .toast.show{color:#fff}
 @keyframes gmbin{from{opacity:0}to{opacity:1}} @keyframes gmbz{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}} @keyframes gmbig{from{transform:scale(.3) translateY(40px);opacity:0}to{transform:none;opacity:1}}
-.gmbar .gmpet.lunge{transform:translateX(38px) scale(1.08)} .gmbar .gmmon.hit{animation:gmhit .35s;filter:brightness(1.8)}
+.gmbar .gmpet.lunge{transform:translateX(38px) scale(1.08)} .gmbar .gmmon.hit{animation:gmhit .35s;filter:brightness(1.8)} .gmbar .gmmon.hit.blk{filter:brightness(1.22)} .gmbar .gmmon.down{animation:gmdown .35s ease-out} @keyframes gmdown{0%{transform:translateY(-14px)}70%{transform:translateY(3px) scale(1.04,.94)}100%{transform:none}}
 .gmbar .gmmon.counter{transform:translateX(-34px) scale(1.06)} .gmbar .gmpet.hit{animation:gmhit .35s}
 .gmbar .gmmon.caught{animation:gmjoy .5s}
 @keyframes gmhit{0%,100%{transform:none}25%{transform:translateX(8px) rotate(4deg)}60%{transform:translateX(-6px) rotate(-3deg)}}
@@ -727,7 +727,7 @@ body.ls-on{padding-bottom:45vh}
 @media (max-width:440px){.gmbar .gmb{padding:2px 5px;font-size:13px}}
 .gmbar .gmduo .gmpw{display:flex;align-items:flex-end;justify-content:center;gap:2px} .gmbar .gmduo .gmpet{width:96px;height:96px;margin:0}
 .gmbar .gmhero{width:141px;height:150px;margin:-17px -2px -4px -35px;object-fit:contain;transition:transform .2s;position:relative;z-index:2} .gmbar .gmhero.lunge{transform:translateX(12px) scale(1.04)} .gmbar .gmhero.hit{animation:gmhit .35s} .gmbar .gmhero.faint{animation:gmhkod .3s ease-in} @keyframes gmhkod{from{transform:translateY(-16px) rotate(18deg)}}
-.gmbar .gmhero.revive{animation:gmjoy .6s} @media (max-width:440px){.gmbar .gmduo .gmpw{justify-content:flex-start} .gmbar .gmduo .gmxv{display:none} .gmbar .gmhero{width:125px;height:133px;margin:-15px -7px -4px -41px} .gmbar .gmhero.faint{transform:translateX(12px)} .gmbar .gmpw .gm3pet:not(.gm3mon){margin:0 -14px 0 -8px}} .gmbar:not(.still) .gmhero:not(.lunge):not(.hit):not(.faint):not(.revive){animation:gmbob 3s ease-in-out infinite} .gmbar .gmpet.rest{filter:grayscale(.85) brightness(.85);opacity:.6;transform:rotate(-8deg) translateY(6px)} .gmbar .gmhero.nx,.gmbar .gmpet.nx{filter:drop-shadow(0 0 5px #ffe066)}
+.gmbar .gmhero.revive{animation:gmjoy .6s} @media (max-width:440px){.gmbar .gmduo .gmpw{justify-content:flex-start} .gmbar .gmduo .gmxv{display:none} .gmbar .gmhero{width:125px;height:133px;margin:-15px -19px -4px -29px} .gmbar .gmhero:is([src*="_attack"],[src*="_guard"],[src*="_dodge"]){left:16px} .gmbar .gmhero.faint{transform:translateX(12px)} .gmbar .gmpw .gm3pet:not(.gm3mon){margin:0 -14px 0 -8px}} .gmbar:not(.still) .gmhero:not(.lunge):not(.hit):not(.faint):not(.revive){animation:gmbob 3s ease-in-out infinite} .gmbar .gmpet.rest{filter:grayscale(.85) brightness(.85);opacity:.6;transform:rotate(-8deg) translateY(6px)} .gmbar .gmhero.nx,.gmbar .gmpet.nx{filter:drop-shadow(0 0 5px #ffe066)}
 .gmbar .gmtwo{display:grid;grid-template-columns:1fr 1fr;gap:4px} .gmbar .gmtwo .gmnm{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .gmbar .gmtwo .gmsm{font-size:10px}
 /* v4.20 公開前の見た目点検（長い名前・⏸の大きさ・390のバー・ひらり！の字） */ .gmbar .gmtwo{grid-template-columns:minmax(0,1fr) minmax(0,1fr)} .gmbar .gmb{min-width:36px;min-height:36px} @media (max-width:440px){.gmbar .gmtop{flex-wrap:wrap;gap:4px}.gmbar .gmar,.gmbar.sc .gmar{flex:0 0 100%;box-sizing:border-box}.gmbar .gmb{flex:1 1 0;min-width:0;padding:2px 0}} .gmquick .qn{align-items:stretch} .gmquick .qn button{margin:0;min-height:40px;white-space:nowrap} .gmbar .gmidf.d{-webkit-text-stroke:0;text-shadow:0 0 2px #000,1px 0 0 #000,-1px 0 0 #000,0 1px 0 #000,0 -1px 0 #000}
 .gmbar .gmpet.ev2{filter:drop-shadow(0 0 6px #7fd4ff) saturate(1.2);transform:scale(1.06)} .gmbar .gmpet.ev3{filter:drop-shadow(0 0 8px #ffd700) drop-shadow(0 0 14px #ff8c00) saturate(1.35);transform:scale(1.12)}
@@ -5558,7 +5558,7 @@ body.ls-on{padding-bottom:45vh}
     var hi=$('gmHeroI'), ai=(x.atkr==='hero' && hi)?hi:pi; if (x.atkr) fx.textContent=(x.atkr==='hero'?gmGet().hero.name:gmPName(g))+'の攻撃！ '+fx.textContent;
     var foeId=(beaten||g.enemy||{}).mon, blk=!!GM_BMON[foeId];   // ブロックの絵がある敵は、くらう顔と、目がバッテンで倒れる絵を出す
     if (judge==='○' || judge==='△'){ if (ai===pi){ gmSwap(pi,gmPetSrc(g,'attack')); gm3Play('attack'); } else { hp('attack'); } ai.classList.add('lunge'); gmSnd(judge==='○'?'hit':'weak');
-      setTimeout(function(){ mi.classList.add('hit'); if (blk) gmSwap(mi,gmMonSrc(foeId,'hurt')); gm3MPlay('hit'); if (beaten) $('gmHpI').style.width='0%'; }, 220);
+      setTimeout(function(){ mi.classList.add('hit'); if (blk){ mi.classList.add('blk'); gmSwap(mi,gmMonSrc(foeId,'hurt')); } gm3MPlay('hit'); if (beaten) $('gmHpI').style.width='0%'; }, 220);
       setTimeout(function(){ ai.classList.remove('lunge'); mi.classList.remove('hit'); if (blk && !beaten) gmSwap(mi,gmMonSrc(foeId,'wild_idle'));
         if (beaten){ gmSwap(mi,gmMonSrc(beaten.mon,blk?'ko':'smile_joy')); mi.classList.add(blk?'down':'caught'); gmSwap(pi,gmPetSrc(g,'joy')); gm3Play('joy'); hp('joy'); gm3MPlay('joy'); gmSnd(beaten.boss?'boss':'kill');
           fx.textContent=beaten.name+' をたおした！'; fx.className='gmfx show'; } }, 650); }
@@ -5625,7 +5625,7 @@ body.ls-on{padding-bottom:45vh}
     var te=GM_KEXP[beaten.tier]||10, list=['⭐ 経験値 +'+te+'（'+esc(g.hero.name||'主人公')+'と'+esc(gmPName(g))+'）'].concat((ev||[]).map(String));
     var big=function(x){ return /^(🎁|⬆|✨|📐|🧩 ブロックが)/.test(x); };
     var h='<div class="rayw"><div class="ray"></div></div><button class="wx" id="gmWinX" data-nobusy aria-label="閉じる">✕ 閉じる</button><div class="vt">VICTORY!</div><div class="vn">👑 '+esc(name)+' を倒した！<br><small style="opacity:.8">フロア制覇 '+g.bosses+'回目</small></div>'+
-      '<div class="stage" data-overlap-ok><img class="wb" data-role="foe" src="'+gmMonSrc(beaten.mon,'smile_joy')+'" alt="">'+
+      '<div class="stage" data-overlap-ok><img class="wb" data-role="foe" src="'+gmMonSrc(beaten.mon,GM_BMON[beaten.mon]?'ko':'smile_joy')+'" alt="">'+
       '<img class="wh" src="'+gmHeroSrc('joy')+'" alt=""><img class="wp'+(gmIsPet(gmCurId(g))?' flip':'')+'" src="'+gmPetSrc(g,'joy')+'" alt=""><div class="hi5">💥</div>'+
       '<div class="say" style="left:2%;top:70px;animation-delay:1.3s">やったね！</div><div class="say" style="right:2%;top:70px;animation-delay:1.6s">いえーい！</div>'+
       '<div class="say" style="left:0;right:0;margin:0 auto;width:fit-content;top:6px;animation-delay:2.1s">まいった！ '+esc(GM_WSAY[beaten.mon]||'また遊ぼう')+'</div></div>'+
@@ -5640,7 +5640,7 @@ body.ls-on{padding-bottom:45vh}
     $('gmWinGo').onclick=$('gmWinX').onclick=function(){ if (history.state && history.state.gmWin){ window.__gmWinPop=null; GMT.skip=1; try{ history.back(); }catch(e){ GMT.skip=0; } setTimeout(fin,80); } else fin(); }; }
   window.gmWin=gmWin;
   function gmFloorClear(name, beaten){ var g=gmGet(), rv=Object.keys(g.revive).length;
-    gmSheet('<div style="text-align:center"><div class="big" style="font-size:clamp(20px,6vw,30px)">🏁 フロア制覇！</div>'+(beaten?'<img class="gmevo" src="'+gmMonSrc(beaten.mon,'smile_joy')+'" alt="">':'')+'<div class="muted" style="margin:6px 0 10px">フロア制覇 '+g.bosses+'回目・今日 '+(g.todayPts||0)+'pt</div></div>'+
+    gmSheet('<div style="text-align:center"><div class="big" style="font-size:clamp(20px,6vw,30px)">🏁 フロア制覇！</div>'+(beaten?'<img class="gmevo" src="'+gmMonSrc(beaten.mon,GM_BMON[beaten.mon]?'ko':'smile_joy')+'" alt="">':'')+'<div class="muted" style="margin:6px 0 10px">フロア制覇 '+g.bosses+'回目・今日 '+(g.todayPts||0)+'pt</div></div>'+
       '<div>次へ進む前に、いまの眠気は？</div>'+gmZzBtns()+
       (rv?'<div class="btns"><button class="second" id="gmGoFire" data-nobusy>🔥 焚き火で一息（2分・歩いて思い出す）</button></div>':'')+
       '<div class="btns"><button class="ghost" id="gmGoOn" data-nobusy>このまま次のフロアへ</button></div>');
