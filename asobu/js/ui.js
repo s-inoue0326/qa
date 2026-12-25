@@ -1,7 +1,7 @@
 // 画面。ルールの計算は engine.js / core.js、絵の場所は data/art.json、話は data/town.json。ここには数字を書かない。
 (function () {
   'use strict';
-  var app = document.getElementById('app'), R, A, ART, C, s, T = Clock, V = '?v=9', shots = {}, scene = 0, rested = false;
+  var app = document.getElementById('app'), R, A, ART, C, s, T = Clock, V = '?v=10', shots = {}, scene = 0, rested = false;
   function el(html) { var d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
   function $(q, p) { return (p || app).querySelector(q); }
   function $$(q, p) { return Array.prototype.slice.call((p || app).querySelectorAll(q)); }
@@ -21,7 +21,7 @@
   // ---- 絵 ----
   function heroArt() { var f = ART.hero.forms[0], h = s ? s.hero : { lv: 1, w: 'w1' }, o = {}; ART.hero.forms.forEach(function (x) { if (h.lv >= x.lv) f = x; }); Object.keys(f).forEach(function (k) { o[k] = typeof f[k] === 'string' ? f[k].replace('{w}', h.w) : f[k]; }); return o; }   // レベルで姿、もっている武器で絵が変わる
   function monArt(id) { var o = {}, m = ART.monster; ['wild', 'attack', 'smile', 'joy', 'intro', 'ko'].forEach(function (k) { o[k] = m[k].replace('{id}', id); }); return o; }
-  function friendArt(id) { var a = ART.starters[id]; if (a) return { idle: a.idle, attack: a.attack, hit: a.idle, joy: a.joy, out: a.ko, lay: a.lay, flip: false }; a = monArt(id); return { idle: a.smile, attack: a.attack, hit: a.wild, joy: a.joy, out: a.ko, flip: true }; }
+  function friendArt(id) { var a = ART.starters[id]; if (a) return { idle: a.idle, attack: a.attack, hit: a.idle, joy: a.joy, out: a.ko, lay: a.lay, flip: false, mouth: a.mouth }; a = monArt(id); return { idle: a.smile, attack: a.attack, hit: a.wild, joy: a.joy, out: a.ko, flip: true }; }
   function load(list) { return Promise.all(list.map(function (u) { return shots[u] || (shots[u] = new Promise(function (ok) { var i = new Image(); i.onload = i.onerror = function () { (i.decode ? i.decode() : Promise.resolve()).then(ok, ok); }; i.src = u; shots[u + '#'] = i; })); })); }
   function unit(cls, a, style) { return '<div class="u idle ' + cls + (a.flip ? ' flip' : '') + (a.lay ? ' lay' : '') + '" style="' + style + '"><div class="in' + (a.body ? ' bd" style="--ox:' + (3.1 + a.body[0] * 93.8) + '%;--oy:' + a.body[1] * 100 + '%;--tx:' + (46.9 - a.body[0] * 93.8) + '%;--z:' + a.body[3] : '') + '">' + ['idle', 'attack', 'hit', 'joy', 'out', 'guard', 'dodge'].filter(function (k) { return a[k]; }).map(function (k) { return '<img data-p="' + k + '" class="' + (k === 'idle' ? 'on' : '') + '" src="' + a[k] + '" alt="">'; }).join('') + '</div></div>'; }
   function pose(u, p) { var im = $$('img', u), h = im.filter(function (i) { return i.dataset.p === p; })[0]; if (h) im.forEach(function (i) { i.classList.toggle('on', i === h); }); return !!h; }   // その動きの絵が無ければ何もしない
@@ -176,11 +176,11 @@
   // ---- たたかう ----
   async function battle(n, foes, idx, wild) {         // wild＝急に出会った相手・もういちどの しょうぶ（マスの進み方は変わらない）
     var id = foes[idx], boss = C.mon(id).tier === 'B', B = C.startBattle(s, n, id, wild), HA = heroArt(), FA = friendArt(s.friend), MA = monArt(id), type = C.mon(id).type, ftype = C.mon(s.friend).type;
-    await load([MA.wild, MA.attack, MA.smile, MA.joy, HA.idle, HA.attack, HA.hit, HA.joy, HA.guard, HA.dodge, HA.ko, FA.idle, FA.attack, FA.joy, FA.out].concat(boss ? [MA.intro] : []).filter(Boolean));
+    await load([MA.wild, MA.attack, MA.ko, HA.idle, HA.attack, HA.hit, HA.joy, HA.guard, HA.dodge, HA.ko, FA.idle, FA.attack, FA.joy, FA.out].concat(boss ? [MA.intro] : []).filter(Boolean));
     var bg = ART.battleBg || Pixel.field(boss), k = Pixel;
     var me = show('<div class="arena" style="background-image:url(' + bg + ')">'
       + '<div class="plate" id="pE"><b></b><div class="bar foe"><i></i></div></div><div class="say" id="say"></div>'
-      + unit('hero', { idle: HA.idle, attack: HA.attack, hit: HA.hit, joy: HA.joy, guard: HA.guard, dodge: HA.dodge, out: HA.ko, lay: HA.lay, body: HA.body }, '') + unit('friend', FA, '') + unit('foe' + (boss ? ' boss' : ''), { idle: MA.wild, attack: MA.attack, hit: MA.wild, joy: MA.joy, out: MA.smile }, '')
+      + unit('hero', { idle: HA.idle, attack: HA.attack, hit: HA.hit, joy: HA.joy, guard: HA.guard, dodge: HA.dodge, out: HA.ko, lay: HA.lay, body: HA.body }, '') + unit('friend', FA, '') + unit('foe' + (boss ? ' boss' : ''), { idle: MA.wild, attack: MA.attack, hit: MA.wild, joy: MA.joy, out: MA.ko }, '')
       + '<div class="plate" id="pH"><b></b><div class="bar"><i></i></div></div><div class="plate" id="pF"><b></b><div class="bar"><i></i></div></div>'
       + '<button id="ps" style="position:absolute;z-index:12;left:10px;top:10px;min-height:48px;padding:2px 14px">❚❚ とめる</button></div><div class="cmd"></div>');
     var ar = $('.arena'), cmd = $('.cmd'), U = { hero: $('.u.hero'), friend: $('.u.friend'), enemy: $('.u.foe') }, P = { hero: $('#pH'), friend: $('#pF'), enemy: $('#pE') }, say = $('#say'), busy = true;
@@ -205,7 +205,10 @@
     async function moveName(t) { var d = el('<div class="mv">' + t + '</div>'); ar.appendChild(d); await T.wait(330); T.wait(260).then(function () { d.remove(); }); }
     async function lunge(u, dx, ms) { await T.anim(u, [{ transform: 'none' }, { transform: 'translateX(' + (-Math.sign(dx) * Math.min(Math.abs(dx) * 0.12, 18)) + 'px)', offset: 0.3 }, { transform: 'translateX(' + dx + 'px)' }], ms, { fill: 'forwards', easing: 'ease-in' }); }
     function home(u, dx) { u.getAnimations && u.getAnimations().forEach(function (a) { if (a.effect && a.effect.getTiming().fill === 'forwards') a.cancel(); }); T.anim(u, [{ transform: 'translateX(' + dx + 'px)' }, { transform: 'none' }], 200); }
-    async function orbs(from, to, t, n) { if (T.still) return T.wait(250); var a = center(U[from]), b = center(U[to]), ps = []; for (var i = 0; i < n; i++) { var z = n > 1 ? 34 : 46, d = el('<div class="orb" style="width:' + z + 'px;height:' + z + 'px;left:' + (a[0] - z / 2) + 'px;top:' + (a[1] - z / 2) + 'px;background-image:url(' + Pixel.tile(t) + ')"></div>'); ar.appendChild(d); var dy = (i - (n - 1) / 2) * 26; (function (d, dy) { ps.push(T.anim(d, [{ transform: 'translate(0,0) rotate(0)' }, { transform: 'translate(' + (b[0] - a[0]) / 2 + 'px,' + ((b[1] - a[1]) / 2 - 60 + dy) + 'px) rotate(180deg)' }, { transform: 'translate(' + (b[0] - a[0]) + 'px,' + (b[1] - a[1] + dy) + 'px) rotate(360deg)' }], 300 + i * 40, { easing: 'linear' }).then(function () { d.remove(); })); })(d, dy); } await Promise.all(ps); }
+    function gy(u) { return u.offsetTop + u.offsetHeight * 0.96; }
+    function magic(from, t, lv) { var u = U[from], m = FA.mouth || ART.monster.mouth, b = center(U.enemy); return Fx.play(ar, { type: t, lv: lv, a: [u.offsetLeft + u.offsetWidth * (FA.flip ? 1 - m[0] : m[0]), u.offsetTop + u.offsetHeight * m[1]], b: b, gy: gy(U.enemy) }); }   // 仲間のわざ：口から出る
+    function burst(who, big) { Fx.hit(ar, { type: type, lv: big ? 3 : 1, b: center(U[who]), gy: gy(U[who]) }); }   // 敵のこうげき：敵の色に合ったしるし
+    function foeDown() { var u = U.enemy; T.wait(120).then(function () { Sound.play('put'); }); u.dataset.out = '1'; u.classList.remove('idle'); u.classList.add('out'); pose(u, 'out'); return T.wait(480); }   // 負けた敵：目がバッテンになって たおれる
     var shld = null;
     function shieldUp() { if (shld) return; var w = ar.clientWidth, h = ar.clientHeight, z = Math.min(h * 0.56, w * 0.32); U.friend.style.marginLeft = -w * 0.09 + 'px'; shld = el('<div class="shield" style="width:' + z + 'px;height:' + z * 1.16 + 'px;left:' + (w * 0.52 - z / 2) + 'px;top:' + (h * 0.82 - z * 1.16) + 'px">' + Pixel.SHIELD + '</div>'); ar.appendChild(shld); Sound.play('guard'); return T.anim(shld, [{ transform: 'translateY(40%) scale(.5)' }, { transform: 'translateY(-6%) scale(1.08)', offset: 0.7 }, { transform: 'none' }], 260); }
     function shieldDown() { if (shld) { var d = shld; shld = null; U.friend.style.marginLeft = ''; T.anim(d, [{ opacity: 1 }, { opacity: 0 }], 200, { keep: true }).then(function () { d.remove(); }); } }
@@ -218,7 +221,7 @@
         if (m.heal) { await moveName(m.name); Sound.play('heal'); ['hero', 'friend'].forEach(function (k) { if (B[k].hp > 0) { num(k, '＋', 'heal', 'げんき'); B2hp(k, X); } }); await T.wait(450); pose(u, 'idle'); continue; }
         if (m.cost) await moveName(m.name);
         var c = center(u), f = center(U.enemy), dx = f[0] - c[0] - f[2] * 0.42, big = m.cost >= 3;
-        if (m.type) { await T.anim(u, [{ transform: 'none' }, { transform: 'translateX(12%)' }, { transform: 'none' }], 160); await orbs(who, 'enemy', m.type, m.cost >= 5 ? 5 : m.cost ? 3 : 1); }
+        if (m.type) { await T.anim(u, [{ transform: 'none' }, { transform: 'translateX(12%)' }, { transform: 'none' }], 160); await magic(who, m.type, m.cost >= 5 ? 3 : m.cost ? 2 : 1); }
         else { await lunge(u, dx, 260); slash('enemy', big); }
         var rt = rate(m.type, type); Sound.play(m.cost ? 'big' : 'hit'); shake('enemy', m.cost); num('enemy', e[2], rt > 1 ? 'up' : rt < 1 ? 'dn' : '', rt > 1 ? 'ばつぐん！' : rt < 1 ? 'いまいち' : ''); foeHp -= e[2]; $('.bar i', P.enemy).style.width = Math.max(0, foeHp / B.enemy.s.hp * 100) + '%';
         await T.wait(170); if (!m.type) home(u, dx); await T.wait(170); pose(u, 'idle');
@@ -253,7 +256,7 @@
       hits.forEach(function (h) {
         var k = h[3], d = h[2];
         if (act.def === 'dodge' && d === 0) { Sound.play('dodge'); num(k, 'よけた！', 'dg'); pose(U[k], 'dodge') || pose(U[k], 'joy'); T.anim(U[k], [{ transform: 'none' }, { transform: 'translate(3%,-34%) rotate(-14deg)', offset: 0.3 }, { transform: 'translate(3%,-34%) rotate(-14deg)', offset: 0.6 }, { transform: 'none' }], 760).then(function () { if (!B.over) pose(U[k], 'idle'); }); }
-        else { if (act.def === 'guard') { Sound.play('guard'); if (k === 'hero') T.wait(420).then(function () { if (!B.over && U.hero.dataset.out !== '1') pose(U.hero, 'idle'); }); if (shld) T.anim(shld, [{ transform: 'none' }, { transform: 'translateX(-9%) rotate(-3deg)' }, { transform: 'none' }], 240); num(k, d, 'dn', 'ガード！'); } else { Sound.play(big ? 'big' : 'hit'); num(k, d, '', act.def === 'dodge' ? 'おしい！' : ''); slash(k, big); shake(k, big); } }
+        else { if (act.def === 'guard') { Sound.play('guard'); if (k === 'hero') T.wait(420).then(function () { if (!B.over && U.hero.dataset.out !== '1') pose(U.hero, 'idle'); }); if (shld) T.anim(shld, [{ transform: 'none' }, { transform: 'translateX(-9%) rotate(-3deg)' }, { transform: 'none' }], 240); num(k, d, 'dn', 'ガード！'); } else { Sound.play(big ? 'big' : 'hit'); num(k, d, '', act.def === 'dodge' ? 'おしい！' : ''); slash(k, big); burst(k, big); shake(k, big); } }
       });
       if (big && act.def !== 'dodge') T.anim(ar, [0, -5, 5, -4, 3, 0].map(function (v) { return { transform: 'translate(' + v + 'px,' + (-v / 2) + 'px)' }; }), 300);
       bars(B); await T.wait(260); home(u, dx); pose(u, 'idle'); await T.wait(act.def === 'dodge' ? 540 : 240);
@@ -293,9 +296,9 @@
     C.keepHp(s, B); quiet = 0; busy = false; ro.disconnect(); say.style.display = 'none'; shieldDown(); T.speed(1);
     if (B.over === 'win') {
       var g = C.win(s, n, id, wild); if (!wild) { if (idx + 1 < foes.length) s.run[n] = { i: idx + 1, foes: foes }; else C.clearNode(s, n); } save();
-      Sound.play('win'); pose(U.enemy, 'joy'); ['hero', 'friend'].forEach(function (k) { if (B[k].hp > 0) { pose(U[k], 'joy'); T.anim(U[k], [{ transform: 'none' }, { transform: 'translateY(-14%)' }, { transform: 'none' }, { transform: 'translateY(-14%)' }, { transform: 'none' }], 700); } });
-      say.className = 'say'; say.textContent = 'にっこり！'; say.style.display = ''; await T.wait(750); if (me !== scene) return 'left';
-      cmd.innerHTML = '<div class="hd"><span class="grow">' + esc(C.nameOf(s, id)) + 'は おちついた！</span></div><div class="row c" style="flex:1;font-size:22px;gap:20px"><span class="cnt">' + blk(g.type) + ' ブロック ＋' + g.mat + '</span>' + (g.lv > g.lv0 ? '<span style="color:#ffe14d">レベル ' + g.lv + 'に なった！</span>' : '') + '<button class="go" id="nx">' + (idx + 1 < foes.length ? 'つぎへ' : 'やったー！') + '</button></div>';
+      await foeDown(); if (me !== scene) return 'left'; Sound.play('win'); ['hero', 'friend'].forEach(function (k) { if (B[k].hp > 0) { pose(U[k], 'joy'); T.anim(U[k], [{ transform: 'none' }, { transform: 'translateY(-14%)' }, { transform: 'none' }, { transform: 'translateY(-14%)' }, { transform: 'none' }], 700); } });
+      await T.wait(750); if (me !== scene) return 'left';
+      cmd.innerHTML = '<div class="hd"><span class="grow">' + esc(C.nameOf(s, id)) + 'に かった！</span></div><div class="row c" style="flex:1;font-size:22px;gap:20px"><span class="cnt">' + blk(g.type) + ' ブロック ＋' + g.mat + '</span>' + (g.lv > g.lv0 ? '<span style="color:#ffe14d">レベル ' + g.lv + 'に なった！</span>' : '') + '<button class="go" id="nx">' + (idx + 1 < foes.length ? 'つぎへ' : 'やったー！') + '</button></div>';
       if (g.lv > g.lv0) Sound.play('get'); await new Promise(function (ok) { on('#nx', ok, cmd); }); return 'win';
     }
     if (wild) log('wild', null, id); else { C.lose(s, n); log('lose', n, id); } C.heal(s); s.pos = restPos(); Sound.play('lose'); cmd.innerHTML = '<div class="hd"><span class="grow">やられちゃった…</span></div>'; await save(); await T.wait(1100); if (me !== scene) return 'left';

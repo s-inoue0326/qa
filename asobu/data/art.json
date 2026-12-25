@@ -78,6 +78,10 @@
    "joy": "../game/pet_phoenix_1_joy.webp",
    "sleep": "../game/pet_phoenix_1_sleep.webp",
    "ko": "img/ko_p1.webp",
+   "mouth": [
+    0.66,
+    0.69
+   ],
    "lay": 1
   },
   "p2": {
@@ -86,6 +90,10 @@
    "joy": "../game/pet_unicorn_1_joy.webp",
    "sleep": "../game/pet_unicorn_1_sleep.webp",
    "ko": "img/ko_p2.webp",
+   "mouth": [
+    0.76,
+    0.62
+   ],
    "lay": 1
   }
  },
@@ -96,7 +104,11 @@
   "smile": "../game/enemy/{id}_smile_idle.webp",
   "joy": "../game/enemy/{id}_smile_joy.webp",
   "intro": "../game/enemy/{id}_intro.webp",
-  "ko": "img/ko_{id}.webp"
+  "ko": "img/ko_{id}.webp",
+  "mouth": [
+   0.25,
+   0.58
+  ]
  },
  "item": {
   "w": "../game/hero/v2/item_{id}.webp",
