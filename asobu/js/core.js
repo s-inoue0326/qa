@@ -40,6 +40,7 @@
     C.isKid = function (id) { return !!G.find(R.egg.list, id); };
     C.evolved = function (s, id) { return C.isKid(id) && T.evolved(s.hero, id); };
     C.canFuse = function (s, B) { return C.evolved(s, s.friend) && T.fuseReady(s.hero) && G.fuseCan(R, B, s.friend); };
+    C.unfuse = function (s, B) { if (B.fuse && !B.fuse.used && !B.over) s.hero.fuse = R.fuse.need; };   // ひっさつわざを使わずに 戦いを やめたら、ゲージを もどす
     C.fuse = function (s, B) { if (!C.canFuse(s, B) || !G.fuseStart(R, B, s.friend)) return false; T.fuseUse(s.hero); return true; };
     C.fuseGauge = function (s) { return C.evolved(s, s.friend) ? Math.min(1, (s.hero.fuse || 0) / R.fuse.need) : null; };
     // あと何問で しんかするか。数は たりていて 日にちだけ たりないときは 0
@@ -116,7 +117,7 @@
     C.quizDone = function (s, B, n, r, wild, day) {
       var q = s.quiz, d = C.quizDay(s, day), e, good = r.right && !r.eased; delete s.pend; q.all++; d.n++; q.sec += r.sec; d.sec += r.sec; if (good) { q.ok++; d.ok++; } if (r.fast) q.fast++;
       if (q.seen[r.k] && q.seen[r.k] !== day) { d.re++; if (good) d.reOk++; } q.seen[r.k] = day;   // 前に出たのとは別の日に、また出た
-      var a = { step: r.step, k: r.k, right: r.right, eased: r.eased, day: day, quit: r.quit }, o = T.eggStep(s.hero, a, s.friends);   // たまごは T.answer より先（おさらいの問題かを見分けるため）
+      var a = { step: r.step, k: r.k, right: r.right, eased: r.eased, day: day, quit: r.quit }, o = {}; try { o = T.eggStep(s.hero, a, s.friends); } catch (x) { console.error(x); }   // たまごは T.answer より先（おさらいの問題かを見分けるため）
       if (o.hatch) { s.friends.push(o.hatch); news(s, 'hatch', o.hatch); } if (o.found) news(s, 'egg');
       e = T.answer(s.hero, a); T.fuseAdd(s.hero, a); if (C.isKid(s.friend) && T.palStep(s.hero, s.friend, a)) news(s, 'grow', s.friend);
       if (B) { if (B.lamp) T.bossAnswer(B, r.right); if (!B.ask) B.kira = C.quizKira(s, n, r.right, wild || B.lamp); B.ask = (B.ask || 0) + 1; } return e;

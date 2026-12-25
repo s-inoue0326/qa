@@ -1646,7 +1646,7 @@
   "turns": 3,
   "kinds": {"yoroi": {"name": "ヨロイ", "hit": 1.15}, "kigurumi": {"name": "キグルミ", "guard": 0.8}},
   "list": [
-   {"id": "k137", "name": "メララ", "type": "hi", "kind": "yoroi", "move": {"name": "バクエンパンチ", "rate": 1}},
+   {"id": "k137", "name": "メララ", "type": "hi", "kind": "yoroi", "move": {"name": "バクエンパンチ", "br": 4, "rate": 1}},
    {"id": "k138", "name": "ゴロロ", "type": "ka", "kind": "yoroi", "move": {"name": "イナズマオオキリ", "br": 4, "rate": 1}},
    {"id": "k001", "name": "ゴムム", "type": "tu", "kind": "kigurumi", "move": {"name": "ビヨーンショット", "br": 4, "rate": 0.7, "slow": 0.5}},
    {"id": "k143", "name": "ヌママ", "type": "mi", "kind": "kigurumi", "move": {"name": "ドロンコウォール", "br": 4, "rate": 0.5, "shield": 0.6, "turns": 3}},
