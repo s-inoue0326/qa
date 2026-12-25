@@ -11,8 +11,8 @@
 
     C.newSave = function (seed) {
       return { v: 1, seed: seed >>> 0, hero: { name: 'アオ', lv: 1, exp: 0, w: 'w1', a: 'a1' }, friend: '', friends: [], names: {},
-        beaten: {}, bag: { hi: 0, ku: 0, tu: 0, ka: 0, mi: 0 }, clear: 0, run: {}, dig: {}, open: {}, warp: {}, pos: null, tries: {}, homes: {}, seen: {}, ended: false,
-        opt: { slow: true, still: false, sound: true, auto: false }, log: [], playSec: 0 };
+        beaten: {}, bag: { hi: 0, ku: 0, tu: 0, ka: 0, mi: 0 }, clear: 0, run: {}, dig: {}, open: {}, warp: {}, pos: null, rest: null, hurt: {}, tries: {}, homes: {}, seen: {}, ended: false,
+        opt: { hard: false, slow: true, still: false, sound: true, auto: false }, log: [], playSec: 0 };
     };
     C.nameOf = function (s, id) { return s.names[id] || mon(id).name; };
     C.bagTotal = function (s) { return TYPES.reduce(function (n, t) { return n + s.bag[t]; }, 0); };
@@ -28,10 +28,22 @@
       var pool = R.monsters.filter(function (m) { return m.art === 'done' && m.area === A.id && 'BX'.indexOf(m.tier) < 0; }), r = G.rng(nextSeed(s));
       return f.map(function () { return pool[Math.floor(r() * pool.length)].id; });
     };
-    C.startBattle = function (s, n, id) {
-      var m = mon(id), f = mon(s.friend);
-      return G.newBattle(R, C.unit(C.heroStats(s)), C.unit(C.friendStats(s, s.friend), f.type),
-        C.unit(G.stats(R, 'enemy', C.foeLv(n), { tier: m.tier, role: m.role }), m.type), s.tries[n] || 0);
+    C.startBattle = function (s, n, id, wild) {                      // wild＝歩いていて急に出会った相手
+      var m = mon(id), f = mon(s.friend), e = G.stats(R, 'enemy', C.foeLv(n), { tier: m.tier, role: m.role }), h = C.unit(C.heroStats(s)), p = C.unit(C.friendStats(s, s.friend), f.type);
+      var md = R.mode[s.opt.hard ? 'hard' : 'normal']; e.hp = Math.round(e.hp * md.hp); e.atk = Math.round(e.atk * md.atk);
+      h.hp = C.hpOf(s, 'hero'); p.hp = C.hpOf(s, s.friend); return G.newBattle(R, h, p, C.unit(e, m.type), wild ? 0 : s.tries[n] || 0);
+    };
+    // ---- 体力（戦いが終わっても残る）。s.hurt＝へった分だけを持つので、レベルが上がると その分だけ元気になる ----
+    C.maxHp = function (s, k) { return (k === 'hero' ? C.heroStats(s) : C.friendStats(s, k)).hp; };
+    C.hpOf = function (s, k) { return Math.max(1, C.maxHp(s, k) - (s.hurt[k] || 0)); };
+    C.keepHp = function (s, B) { [['hero', B.hero], [s.friend, B.friend]].forEach(function (x) { var u = x[1]; s.hurt[x[0]] = u.s.hp - (u.hp > 0 ? u.hp : Math.round(u.s.hp * R.koHp)); }); };   // たおれた子は、戦いのあと少しだけ起き上がる
+    C.tired = function (s) { return ['hero', s.friend].some(function (k) { return C.hpOf(s, k) < C.maxHp(s, k) * R.tired; }); };
+    C.heal = function (s) { s.hurt = {}; };
+    // ---- 歩いているときに急に出会う。tile＝今のマスの文字、walked＝前の戦いから歩いた数。出会わなければ null ----
+    C.meet = function (s, tile, walked, zone) {
+      var p = R.meet.rate[tile] || 0; if (!p || walked < R.meet.gap) return null; var r = G.rng(nextSeed(s)); r(); if (r() >= p) return null;
+      var ns = zone.nodes.filter(function (n) { return n <= s.clear; }); if (!ns.length) ns = zone.nodes.slice(0, 1); var ids = []; ns.forEach(function (n) { A.nodes[n].foes.forEach(function (id) { if (ids.indexOf(id) < 0 && R.meet.tiers.indexOf(mon(id).tier) >= 0) ids.push(id); }); });
+      return { n: ns[ns.length - 1], id: ids[Math.floor(r() * ids.length)] };
     };
     C.movesOf = function (s, who) {
       var t = who === 'hero' ? null : mon(s.friend).type;
@@ -50,9 +62,9 @@
     C.copy = function (B) { return JSON.parse(JSON.stringify(B)); };
     C.step = function (B, act, seed) { return G.step(R, B, act, G.rng(seed)); };
 
-    C.win = function (s, n, id) {                                   // 1体に勝った。もらえる物を返す
+    C.win = function (s, n, id, wild) {                                   // 1体に勝った。もらえる物を返す
       var m = mon(id), T = R.tiers[m.tier], lv0 = s.hero.lv, exp = Math.round(T.exp * (1 + C.foeLv(n) * R.level.expPerFoeLv));
-      G.gainExp(R, s.hero, exp); s.bag[m.type] += T.mat; var first = !s.beaten[id]; s.beaten[id] = (s.beaten[id] || 0) + 1; delete s.tries[n];
+      G.gainExp(R, s.hero, exp); s.bag[m.type] += T.mat; var first = !s.beaten[id]; s.beaten[id] = (s.beaten[id] || 0) + 1; if (!wild) delete s.tries[n];
       return { exp: exp, type: m.type, mat: T.mat, lv0: lv0, lv: s.hero.lv, first: first };
     };
     C.lose = function (s, n) { s.tries[n] = (s.tries[n] || 0) + 1; };

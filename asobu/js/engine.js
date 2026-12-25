@@ -33,7 +33,7 @@
   }
   function foeIntent(R, B, rand) { if (B.next === 'charge') return 'big'; return B.turn >= 1 && rand() < R.foe.chargeRate ? 'charge' : 'normal'; }
 
-  // 1ターン。act = {hero:moveId|'guard'|'dodge', friend:moveId, just:true|false（よけるのタイミングが合ったか）}
+  // 1ターン。act = {hero:moveId|'guard'|'dodge', friend:moveId, just:true|false（よけるのタイミングが合ったか）, def:'guard'|'dodge'（攻めたあとに、相手の攻撃を うけるか よけるか。このときの よける は、タイミングだけで決まる）}
   function step(R, B, act, rand) {
     var ev = [], foe = B.enemy, stance = null;
     function use(u, id, who) {
@@ -49,11 +49,12 @@
     if (B.next === 'charge') ev.push(['enemy', 'charge']);
     else {
       var big = B.next === 'big', alive = [B.hero, B.friend].filter(function (x) { return x.hp > 0; });
+      if (act.def) stance = act.def;
       var targets = big ? alive : [alive[Math.floor(rand() * alive.length)]];
       targets.forEach(function (t) {
         var d = damage(R, foe.s, { pow: big ? R.foe.bigPow : R.foe.pow, type: foe.type }, t.s, t.type);
         if (stance === 'guard') d = Math.max(1, Math.round(d * R.guard));
-        if (stance === 'dodge' && (act.just || rand() < dodgeRate(R, t.s, foe.s))) { d = 0; B.kira = Math.min(R.kira.max, B.kira + 1); }
+        if (stance === 'dodge' && (act.just || (!act.def && rand() < dodgeRate(R, t.s, foe.s)))) { d = 0; B.kira = Math.min(R.kira.max, B.kira + 1); }
         t.hp = Math.max(0, t.hp - d); ev.push(['enemy', big ? 'big' : 'normal', d, t === B.hero ? 'hero' : 'friend']);   // 4つ目＝だれに当たったか（画面用。計算には使わない）
       });
     }

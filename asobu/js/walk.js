@@ -10,8 +10,9 @@
     function guide() { var e = M.goal(st); hint = []; if (e && !o.noGuide) { var b = M.blocksOf(e, st), p = b[b.length - 1]; hint = M.path([x, y], e.block ? e.at : p, sol); } W.goal = e; }
     W.refresh = function () { dirty = true; st = o.state(); sol = M.solids(st); guide(); };
     function fire(e) { held = null; route = []; want = null; o.onEvent(e); }
+    function unseen(e) { return e && st.hide && st.hide(e) ? e : null; }   // 見えない相手
     function step(nx, ny) {                 // となりのマスへ1歩。出来事があれば起こす
-      if (nx !== x) face = nx < x; if (M.free(nx, ny, sol)) { tf = tail; tail = [x, y]; if (tail[0] !== tf[0]) tface = tail[0] < tf[0]; fx = x; fy = y; x = nx; y = ny; t = 0; return true; }
+      if (nx !== x) face = nx < x; var u = unseen(M.eventAt(nx, ny, st)); if (u) { fire(u); return true; } if (M.free(nx, ny, sol)) { tf = tail; tail = [x, y]; if (tail[0] !== tf[0]) tface = tail[0] < tf[0]; fx = x; fy = y; x = nx; y = ny; t = 0; return true; }
       var e = M.eventAt(nx, ny, st); route = []; if (e) { fire(e); return true; } return false;
     }
     function next() {                       // マスに着いたとき、つぎの1歩を決める
@@ -26,7 +27,7 @@
     function tileAt(ev) { var r = c.getBoundingClientRect(), px = (ev.clientX - r.left) * dpr + cam[0], py = (ev.clientY - r.top) * dpr + cam[1]; return [Math.floor(px / (U * k)), Math.floor(py / (U * k)), px, py]; }
     W.screen = function (tx, ty) { var r = c.getBoundingClientRect(); return [((tx + 0.5) * U * k - cam[0]) / dpr + r.left, ((ty + 0.5) * U * k - cam[1]) / dpr + r.top, r]; };
     function aim(ev, first) {
-      var p = tileAt(ev), hit = first && boxes.filter(function (b) { return p[2] >= b[0] && p[2] <= b[2] && p[3] >= b[1] && p[3] <= b[3]; }).pop(), e = hit ? hit[4] : M.eventAt(p[0], p[1], st);
+      var p = tileAt(ev), hit = first && boxes.filter(function (b) { return p[2] >= b[0] && p[2] <= b[2] && p[3] >= b[1] && p[3] <= b[3]; }).pop(), e = hit ? hit[4] : M.eventAt(p[0], p[1], st); if (unseen(e)) e = null;
       if (!first && e) return; if (p[0] === x && p[1] === y && !e) { route = []; want = null; return; } go(p[0], p[1], e);
     }
     function down(ev) { if (o.busy()) return; pid = ev.pointerId; moved = false; held = null; aim(ev, true); ev.preventDefault(); }
@@ -36,7 +37,7 @@
     function kd(ev) { var d = KEY[ev.key]; if (d && !ev.repeat && !o.busy()) W.press(d); if (d) ev.preventDefault(); } function ku(ev) { var d = KEY[ev.key]; if (d) W.release(d); }
     function blur() { held = null; pid = null; } function hide() { if (document.hidden) blur(); }
     c.addEventListener('pointerdown', down); c.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up); window.addEventListener('keydown', kd); window.addEventListener('keyup', ku); window.addEventListener('blur', blur); document.addEventListener('visibilitychange', hide);
-    var ro = new ResizeObserver(size); ro.observe(c); size(); guide();
+    var ro = new ResizeObserver(function () { size(); if (on) draw(); }); ro.observe(c); size(); guide();
 
     function shadow(px, py, w) { g.fillStyle = 'rgba(20,40,20,.28)'; g.beginPath(); g.ellipse(px, py, w * 0.34, w * 0.1, 0, 0, 7); g.fill(); }
     function sprite(im, px, py, s, flip, leg, ph) {   // px,py＝足もとの中心、s＝たて横の大きさ

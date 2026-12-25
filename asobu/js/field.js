@@ -1,5 +1,5 @@
 // 歩くマップの決まりだけの部品（画面・音・保存・話には触らない）。マップの形と出来事は data/field.json のような表で渡す。
-// st は使う側が用意する今の状態：st.done(出来事) … もう終わったか、st.extra … ほかに通れないマス [[x,y],…]
+// st は使う側が用意する今の状態：st.hide(出来事) … 見えない相手（その場所へ入ると急に起きる）、st.done(出来事) … もう終わったか、st.extra … ほかに通れないマス [[x,y],…]
 (function (root) {
   'use strict';
   var DIR = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }, WALK = '.:=,*-';
@@ -11,7 +11,7 @@
     M.tile = function (x, y) { return y < 0 || y >= M.h || x < 0 || x >= M.w ? '#' : F.rows[y][x]; };
     M.where = function (e, st) { return e.after && st.done(e) ? e.after : e.at; };                       // 終わった出来事は after の場所へよける
     M.blocksOf = function (e, st) { return [M.where(e, st)].concat(!st.done(e) && e.block ? e.block : []); };
-    M.solids = function (st) { var o = Object.assign({}, hard); (st.extra || []).forEach(function (p) { o[key(p[0], p[1])] = 1; }); F.ev.forEach(function (e) { M.blocksOf(e, st).forEach(function (p) { o[key(p[0], p[1])] = 1; }); }); return o; };
+    M.solids = function (st) { var o = Object.assign({}, hard); (st.extra || []).forEach(function (p) { o[key(p[0], p[1])] = 1; }); F.ev.forEach(function (e) { if (!(st.hide && st.hide(e))) M.blocksOf(e, st).forEach(function (p) { o[key(p[0], p[1])] = 1; }); }); return o; };
     M.free = function (x, y, sol) { return WALK.indexOf(M.tile(x, y)) >= 0 && !sol[key(x, y)]; };
     M.eventAt = function (x, y, st) { return F.ev.filter(function (e) { return M.blocksOf(e, st).some(function (p) { return p[0] === x && p[1] === y; }); })[0] || null; };
     // from から to へのいちばん近い道。to に入れないときは、そのとなり（まで行けないときは、いちばん近い所）まで
@@ -23,6 +23,8 @@
       }
       var o = [], p = best; while (p) { o.unshift(p); p = prev[key(p[0], p[1])]; } o.shift(); return o;
     };
+    M.safe = function (x, y) { return (F.safe || []).some(function (r) { return x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]; }); };   // モンスターの出ない所
+    M.zone = function (y) { return (F.zones || []).filter(function (z) { return y >= z.y[0] && y <= z.y[1]; })[0] || null; };
     M.goal = function (st) { return F.ev.filter(function (e) { return e.node != null && !st.done(e); }).sort(function (a, b) { return a.node - b.node || (a.i || 0) - (b.i || 0); })[0] || null; };
     return M;
   }

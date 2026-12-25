@@ -16,7 +16,8 @@
      0.578,
      0.835,
      0
-    ]
+    ],
+    "ko": "img/ko_hero_1.webp"
    },
    {
     "lv": 10,
@@ -31,7 +32,8 @@
      0.578,
      0.82,
      0
-    ]
+    ],
+    "ko": "img/ko_hero_2.webp"
    },
    {
     "lv": 20,
@@ -46,7 +48,8 @@
      0.5375,
      0.865,
      0.375
-    ]
+    ],
+    "ko": "img/ko_hero_3.webp"
    }
   ]
  },
@@ -55,13 +58,17 @@
    "idle": "../game/pet_phoenix_1_idle.webp",
    "attack": "../game/pet_phoenix_1_attack.webp",
    "joy": "../game/pet_phoenix_1_joy.webp",
-   "sleep": "../game/pet_phoenix_1_sleep.webp"
+   "sleep": "../game/pet_phoenix_1_sleep.webp",
+   "ko": "img/ko_p1.webp",
+   "lay": 1
   },
   "p2": {
    "idle": "../game/pet_unicorn_1_idle.webp",
    "attack": "../game/pet_unicorn_1_attack.webp",
    "joy": "../game/pet_unicorn_1_joy.webp",
-   "sleep": "../game/pet_unicorn_1_sleep.webp"
+   "sleep": "../game/pet_unicorn_1_sleep.webp",
+   "ko": "img/ko_p2.webp",
+   "lay": 1
   }
  },
  "monster": {
@@ -70,12 +77,14 @@
   "attack": "../game/enemy/{id}_wild_attack.webp",
   "smile": "../game/enemy/{id}_smile_idle.webp",
   "joy": "../game/enemy/{id}_smile_joy.webp",
-  "intro": "../game/enemy/{id}_intro.webp"
+  "intro": "../game/enemy/{id}_intro.webp",
+  "ko": "img/ko_{id}.webp"
  },
  "item": {
   "w": "../game/hero/v2/item_{id}.webp",
   "a": "../game/items/{id}.webp"
  },
  "battleBg": null,
- "_battleBg": "背景の絵ができたら場所を書く。空（null）なら js/pixel.js がドットの広場を描く"
+ "_battleBg": "背景の絵ができたら場所を書く。空（null）なら js/pixel.js がドットの広場を描く",
+ "_ko": "ko＝負けて たおれた絵（目がバッテン）。今は仮で、もとの絵の目だけを描きかえたもの。lay のある絵は、はじめから寝ている"
 }
