@@ -751,7 +751,7 @@
   },
   {
    "id": "gattai",
-   "name": "ナカマトガッタイ", "br": 4,
+   "name": "ナカマアタック", "br": 4,
    "who": "hero",
    "pow": 40,
    "cost": 5,
@@ -1514,7 +1514,12 @@
    "role": "spd",
    "desc": "もちの体の雪ウサギ",
    "art": "idea"
-  }
+  },
+  {"id": "k137", "name": "メララ", "tier": "z", "type": "hi", "role": "atk", "art": "egg"},
+  {"id": "k138", "name": "ゴロロ", "tier": "z", "type": "ka", "role": "spd", "art": "egg"},
+  {"id": "k001", "name": "ゴムム", "tier": "z", "type": "tu", "role": "def", "art": "egg"},
+  {"id": "k143", "name": "ヌママ", "tier": "z", "type": "mi", "role": "def", "art": "egg"},
+  {"id": "k096", "name": "ヒトト", "tier": "z", "type": "ku", "role": "mag", "art": "egg"}
  ],
  "learn": {
   "_": "レベル＝学習。経験値は戦いに勝つことではなく、問題から入る（負けた戦いの分も入る）",
@@ -1616,6 +1621,36 @@
    0.54,
    0.56,
    0.54
+  ]
+ },
+ "egg": {
+  "_": "たまご。はじめの first 問で1つ目。そのあとは 前の日までの おさらいを review 問で1つ（1日1つまで）。ボスに勝っても1つ。hold＝まっている数の上限、hatch＝かえるまでの問題数。evolve＝いっしょに n 問・days 日で 進化。list＝絵ができて 本人のOKが出た子だけ書く",
+  "first": 10,
+  "review": 5,
+  "hold": 3,
+  "hatch": 5,
+  "evolve": {"n": 50, "days": 2},
+  "list": [
+   {"id": "k137", "type": "hi"},
+   {"id": "k143", "type": "mi"},
+   {"id": "k001", "type": "tu"},
+   {"id": "k138", "type": "ka"},
+   {"id": "k096", "type": "ku"}
+  ]
+ },
+ "fuse": {
+  "_": "合体。ゲージは 1回目で正解 right、解き直し fixed、need でいっぱい。turns＝続く手番。hit＝合体中の主人公の攻撃、guard＝合体中に うける ダメージ。move.rate＝その レベルで使える 主人公の いちばん強い技に かける数",
+  "need": 20,
+  "right": 2,
+  "fixed": 1,
+  "turns": 3,
+  "kinds": {"yoroi": {"name": "ヨロイ", "hit": 1.15}, "kigurumi": {"name": "キグルミ", "guard": 0.8}},
+  "list": [
+   {"id": "k137", "name": "メララ", "type": "hi", "kind": "yoroi", "move": {"name": "バクエンパンチ", "rate": 1}},
+   {"id": "k138", "name": "ゴロロ", "type": "ka", "kind": "yoroi", "move": {"name": "イナズマオオキリ", "br": 4, "rate": 1}},
+   {"id": "k001", "name": "ゴムム", "type": "tu", "kind": "kigurumi", "move": {"name": "ビヨーンショット", "br": 4, "rate": 0.7, "slow": 0.5}},
+   {"id": "k143", "name": "ヌママ", "type": "mi", "kind": "kigurumi", "move": {"name": "ドロンコウォール", "br": 4, "rate": 0.5, "shield": 0.6, "turns": 3}},
+   {"id": "k096", "name": "ヒトト", "type": "ku", "kind": "kigurumi", "move": {"name": "フタリギリ", "rate": 0.9, "hits": 2, "stat": "mag"}}
   ]
  }
 }

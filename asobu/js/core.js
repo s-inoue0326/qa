@@ -36,7 +36,18 @@
     C.door = function (s) { return { open: T.door(s.hero), cap: T.cap(s.hero), why: T.why(s.hero), hit: C.hits(s), end: s.hero.won >= ORDER.length }; };
     C.unit = function (st, type) { return { s: st, hp: st.hp, type: type || null }; };
     C.heroStats = function (s) { return G.stats(R, 'hero', s.hero.lv, { w: s.hero.w, a: s.hero.a }); };
-    C.friendStats = function (s, id) { return G.stats(R, 'friend', s.hero.lv, { role: mon(id).role }); };   // 仲間は主人公と同じLv（経験値がいつも同じだけ入るため）
+    // たまごから生まれる子（rules.json の egg.list）。しんかすると つよくなり、合体できる
+    C.isKid = function (id) { return !!G.find(R.egg.list, id); };
+    C.evolved = function (s, id) { return C.isKid(id) && T.evolved(s.hero, id); };
+    C.canFuse = function (s, B) { return C.evolved(s, s.friend) && T.fuseReady(s.hero) && G.fuseCan(R, B, s.friend); };
+    C.fuse = function (s, B) { if (!C.canFuse(s, B) || !G.fuseStart(R, B, s.friend)) return false; T.fuseUse(s.hero); return true; };
+    C.fuseGauge = function (s) { return C.evolved(s, s.friend) ? Math.min(1, (s.hero.fuse || 0) / R.fuse.need) : null; };
+    // あと何問で しんかするか。数は たりていて 日にちだけ たりないときは 0
+    C.toEvolve = function (s, id) { var p = (s.hero.pal || {})[id] || { n: 0 }; return Math.max(0, R.egg.evolve.n - p.n); };
+    C.egg = function (s) { var e = s.hero.egg; return e && e.id ? { id: e.id, type: mon(e.id).type, n: e.n, left: R.egg.hatch - e.n } : null; };
+    // 知らせること（たまご・生まれた・しんか）は s.news にためて、歩く画面に もどったときに見せる
+    function news(s, k, id) { (s.news = s.news || []).push({ k: k, id: id || '' }); }
+    C.friendStats = function (s, id) { return G.stats(R, 'friend', s.hero.lv, { role: mon(id).role, stage: C.evolved(s, id) ? 2 : 0 }); };   // 仲間は主人公と同じLv（経験値がいつも同じだけ入るため）
     C.foesOf = function (s, n) {                                    // 1回目は決まった順、クリア後はくじ
       var f = A.nodes[n].foes; if (n >= s.clear || f.length < 2) return f.slice();
       var pool = R.monsters.filter(function (m) { return m.art === 'done' && m.area === A.id && 'BX'.indexOf(m.tier) < 0; }), r = G.rng(nextSeed(s));
@@ -77,7 +88,7 @@
     C.movesOf = function (s, who) { return [C.basic(s, who)].concat(C.setOf(s, who).sort(function (a, b) { return a.cost - b.cost || a.pow - b.pow; })); };
     C.learned = function (s, lv0) { return T.newMoves(lv0, s.hero.lv, ['hero']).concat(T.newMoves(lv0, s.hero.lv, C.kin(s, 'friend'))); };
     C.kiraAfter = function (B, id) {                                // 主人公の手のあと、仲間が使えるキラ
-      if (id === 'guard') return Math.min(R.kira.max, B.kira + 1); if (id === 'dodge') return B.kira;
+      if (id === 'guard') return Math.min(R.kira.max, B.kira + 1); if (id === 'dodge' || id === 'fuse') return B.kira;
       var m = G.find(R.moves, id); return Math.min(R.kira.max, B.kira - (m.cost || 0) + (m.gain || 0) + (m.skip && B.enemy.boss ? 1 : 0));
     };
     C.autoFriend = function (s, B, kira) {                          // おまかせ：弱っていたら回復、そうでなければ使えるいちばん強い技
@@ -93,7 +104,7 @@
       if (B.over !== 'win' || !(B.ask > B.turn) || (B.lamp && B.lamp.ok < B.lamp.need)) throw new Error('かっていない');
       var m = mon(id), K = R.tiers[m.tier], boss = C.isBoss(id), md = C.mode(s), coin = Math.round(K.coin * (1 + (C.foeLv(s, n, boss) - 1) * R.coinPerFoeLv) * md.coin), pot = s.pot < R.heal.max && G.rng(nextSeed(s))() < R.heal.drop * md.drop;
       s.bag[m.type] += K.mat; s.coin += coin; if (pot) s.pot++; var first = !s.beaten[id]; s.beaten[id] = (s.beaten[id] || 0) + 1; if (!wild) delete s.tries[n];
-      if (boss) T.bossWon(s.hero);                                             // つぎの章へ。経験値は もんだいから入る（C.quizDone）
+      if (boss) { T.bossWon(s.hero); if (T.eggGet(s.hero, s.friends)) news(s, 'egg'); }                                             // つぎの章へ。経験値は もんだいから入る（C.quizDone）
       return { coin: coin, pot: pot, type: m.type, mat: K.mat, lv0: B.lv0, lv: s.hero.lv, first: first };
     };
     C.lose = function (s, n, wild, B) { var c = Math.floor(s.coin * C.mode(s).lose); s.coin -= c; if (!wild && !(B && B.lamp)) s.tries[n] = (s.tries[n] || 0) + 1; return c; };   // へるのは コインだけ。へった数を返す
@@ -105,7 +116,9 @@
     C.quizDone = function (s, B, n, r, wild, day) {
       var q = s.quiz, d = C.quizDay(s, day), e, good = r.right && !r.eased; delete s.pend; q.all++; d.n++; q.sec += r.sec; d.sec += r.sec; if (good) { q.ok++; d.ok++; } if (r.fast) q.fast++;
       if (q.seen[r.k] && q.seen[r.k] !== day) { d.re++; if (good) d.reOk++; } q.seen[r.k] = day;   // 前に出たのとは別の日に、また出た
-      e = T.answer(s.hero, { step: r.step, k: r.k, right: r.right, eased: r.eased, day: day, quit: r.quit });
+      var a = { step: r.step, k: r.k, right: r.right, eased: r.eased, day: day, quit: r.quit }, o = T.eggStep(s.hero, a, s.friends);   // たまごは T.answer より先（おさらいの問題かを見分けるため）
+      if (o.hatch) { s.friends.push(o.hatch); news(s, 'hatch', o.hatch); } if (o.found) news(s, 'egg');
+      e = T.answer(s.hero, a); T.fuseAdd(s.hero, a); if (C.isKid(s.friend) && T.palStep(s.hero, s.friend, a)) news(s, 'grow', s.friend);
       if (B) { if (B.lamp) T.bossAnswer(B, r.right); if (!B.ask) B.kira = C.quizKira(s, n, r.right, wild || B.lamp); B.ask = (B.ask || 0) + 1; } return e;
     };
     // まちがえたら すぐに書きとめ（s.pend）、合う前に やめた・よみこみなおした ときも、次に開いたときに まちがいとして のこす
@@ -158,7 +171,7 @@
       var here = C.pool(s).map(function (m) { return m.id; });
       return D.order.map(function (id, i) {
         var m = mon(id), pet = !!G.find(A.starters, id), weak = Object.keys(R.beats).filter(function (t) { return R.beats[t] === m.type; })[0];
-        return { no: ('00' + (i + 1)).slice(-3), id: id, m: m, pet: pet, name: C.nameOf(s, id), txt: D.txt[id] || [], here: pet || here.indexOf(id) >= 0, art: pet || m.art === 'done', st: pet || s.beaten[id] ? 2 : s.met[id] ? 1 : 0, win: s.beaten[id] || 0, weak: weak };
+        return { no: ('00' + (i + 1)).slice(-3), id: id, m: m, pet: pet, name: C.nameOf(s, id), txt: D.txt[id] || [], here: pet || here.indexOf(id) >= 0, art: pet || m.art === 'done' || m.art === 'egg', egg: m.art === 'egg', st: pet || s.beaten[id] || (m.art === 'egg' && s.friends.indexOf(id) >= 0) ? 2 : s.met[id] ? 1 : 0, win: s.beaten[id] || 0, weak: weak };
       });
     };
     C.kata = function (t) { return t.replace(/[ぁ-ゖ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) + 96); }); };

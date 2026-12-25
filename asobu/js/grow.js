@@ -38,6 +38,33 @@
     T.bossStart = function (g, B) { B.enemy.boss = true; var d = Math.min(R.boss.train.maxDown, g.train * R.boss.train.hpDown); B.enemy.hp = Math.round(B.enemy.hp * (1 - d)); B.lamp = { ok: 0, asked: 0, need: R.boss.need, max: R.boss.max }; return B; };
     T.bossSteps = function (g, rand) { var top = T.top(g), a = []; for (var i = 0; i < R.boss.max; i++) a.push(top > 1 && i % 3 === 2 ? 1 + Math.floor(rand() * (top - 1)) : top); return a; };   // 12問の段（3問に1問は前の段）
     T.bossAnswer = function (B, right) { B.lamp.asked++; if (right && B.lamp.asked <= B.lamp.max) B.lamp.ok = Math.min(B.lamp.need, B.lamp.ok + 1); return B.lamp; };   // ボスでは「やさしく する」は出さない
+    // ---- 合体のゲージ（戦いをまたいで残る。g.fuse が無い 前の記録は 0 から） ----
+    T.fuseAdd = function (g, a) { var F = R.fuse; if (!a.quit) g.fuse = Math.min(F.need, (g.fuse || 0) + (a.right && !a.eased ? F.right : F.fixed)); return g.fuse || 0; };   // 1問終わるごと。まちがえても へらない
+    T.fuseReady = function (g) { return (g.fuse || 0) >= R.fuse.need; };
+    T.fuseUse = function (g) { g.fuse = 0; };                                                 // 合体したとき
+    // ---- たまご（問題を解くと 新しい仲間が かえる。運では決めない） ----
+    // g.egg = { all:解いた数, wait:まっている たまご, rev:おさらいの数, day:さいごに おさらいで もらった日, id:いま あたためている子, n:あたためた数 }
+    function E(g) { return g.egg || (g.egg = { all: 0, wait: 0, rev: 0, day: '', id: '', n: 0 }); }
+    T.eggLeft = function (g, own) { var e = E(g); return R.egg.list.filter(function (x) { return own.indexOf(x.id) < 0 && x.id !== e.id; }).length - e.wait; };   // まだ会っていない子の数（まっている たまごの分は引く）
+    T.eggGet = function (g, own) { var e = E(g); if (e.wait >= R.egg.hold || T.eggLeft(g, own) <= 0) return false; e.wait++; return true; };
+    // 1問終わるごとに、T.answer の「前」に呼ぶ。返す物 { found:'first'|'review'|'', hatch:かえった子のid|'' }
+    T.eggStep = function (g, a, own) {
+      var e = E(g), o = { found: '', hatch: '' }; if (a.quit) return o; var s = S(g, a.step), q = g.seen[a.k];
+      if (e.id) { if (++e.n >= R.egg.hatch) { o.hatch = e.id; e.id = ''; e.n = 0; own = own.concat(o.hatch); } }
+      if (++e.all === R.egg.first && T.eggGet(g, own)) o.found = 'first';
+      if ((q && q.d !== a.day) || (a.step < T.top(g) && s.days.some(function (d) { return d !== a.day; }))) e.rev++;      // おさらい＝前の日に見た問題か、前の日に習った 前の段
+      if (e.rev >= R.egg.review && e.day !== a.day && T.eggGet(g, own)) { e.rev = 0; e.day = a.day; o.found = o.found || 'review'; } e.rev = Math.min(e.rev, R.egg.review);
+      return o;
+    };
+    // まっている たまごから 1つ えらぶ：属性のちがう 2つまで。まだ少ない属性の子が先
+    T.eggChoice = function (g, own) {
+      var e = E(g), c = {}, o = []; if (!e.wait || e.id) return o; R.egg.list.forEach(function (x) { if (own.indexOf(x.id) >= 0) c[x.type] = (c[x.type] || 0) + 1; });
+      R.egg.list.filter(function (x) { return own.indexOf(x.id) < 0; }).map(function (x, i) { return [c[x.type] || 0, i, x]; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).forEach(function (z) { if (o.length < 2 && !(o[0] && o[0].type === z[2].type)) o.push(z[2]); }); return o;
+    };
+    T.eggWarm = function (g, id) { var e = E(g); if (!e.wait || e.id) return false; e.wait--; e.id = id; e.n = 0; return true; };
+    // ---- 進化（いっしょに解いた数。レベルは主人公と同じなので、レベルでは決めない） ----
+    T.palStep = function (g, id, a) { if (a.quit) return false; var P = g.pal || (g.pal = {}), p = P[id] || (P[id] = { n: 0, d: 0, last: '' }), was = T.evolved(g, id); p.n++; if (p.last !== a.day) { p.last = a.day; p.d++; } return !was && T.evolved(g, id); };   // true＝いま 進化した
+    T.evolved = function (g, id) { var p = (g.pal || {})[id]; return !!p && p.n >= R.egg.evolve.n && p.d >= R.egg.evolve.days; };
     T.trained = function (g) { g.train++; };                                                  // まちがえた問題の とっくん（5問）を1回やり終えた
     T.bossWon = function (g) { g.bank = T.keep(g); g.won++; g.train = 0; g.now = T.top(g); g.bad = 0; T.gain(g, 0); };
     T.foeLv = function (g, i) { return Math.min(R.level.max, g.won * L.lvPerStep + R.foe.lvIn[i]); };   // 章の i 番目（0〜3＝ふつう、4＝ボス）の相手のレベル

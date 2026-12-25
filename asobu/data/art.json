@@ -94,6 +94,32 @@
    ]
   }
  },
+ "kid": {
+  "_": "たまごから生まれる子（rules.json の egg.list）。{id}＝番号、{s}＝1 しんか前・2 しんか後。絵は左向き。足もとは全部そろえてある（test/kid_art.py で作る）",
+  "idle": "img/kid/{id}_{s}_idle.webp",
+  "joy": "img/kid/{id}_{s}_joy.webp",
+  "attack": "img/kid/{id}_{s}_attack.webp",
+  "hit": "img/kid/{id}_{s}_hit.webp",
+  "ko": "img/kid/{id}_{s}_ko.webp"
+ },
+ "egg": {
+  "_": "たまご。{t}＝いろ、{n}＝0〜4 ひびの すすみ（とけた数）・5 かえったところ・6 手前のからだけ。at＝5 の絵の中で、生まれた子を置く［左右のまん中, 足もと, 大きさ］の割合",
+  "src": "img/egg/{t}_{n}.webp",
+  "at": [0.335, 0.745, 0.5]
+ },
+ "fuse": {
+  "_": "合体の動き（男の子）。join＝まとうところ（さいごのコマが 合体中の立ち姿）、hit＝ひっさつわざ。横 cols 列、1秒 fps コマ。絵は左向き（画面で左右を反転）。hero＝主人公の［左右のまん中, 足もと］、foe＝敵が いる横の場所、at＝当たるコマ",
+  "join": "img/fuse/{id}{g}_join.webp",
+  "hit": "img/fuse/{id}{g}_hit.webp",
+  "cols": 8,
+  "rows": 5,
+  "fps": 15,
+  "n": [38, 34],
+  "hero": [0.55, 0.795],
+  "foe": { "_": 0.26, "k096": 0.42 },
+  "girl": { "_": "女の子の動き（{g}＝_girl）。hero は上と同じ意味。つながるまでのコマ（until まで）は 飛んでくるブロックだけなので、いまの服と髪の絵を下に敷く。foot・x0・x1＝敷く位置の割合、move＝x0 から x1 へ動くコマ、size＝敷く絵の倍率", "hero": [0.5, 0.775], "until": 26, "foot": 0.764, "x0": 0.367, "x1": 0.5, "move": [14, 26], "size": 0.74 },
+  "at": { "k137": [15], "k138": [15], "k001": [19], "k143": [24], "k096": [15, 21] }
+ },
  "starters": {
   "p1": {
    "idle": "../game/b_pet_phoenix_1_idle.webp",

@@ -29,6 +29,15 @@ var cur; if (process.env.STOP) setTimeout(async function () { await cur.screensh
     await p.waitForSelector('.kana'); await shot('なまえ'); await p.click('[data-a=ok]'); await p.waitForSelector('[data-f]'); await p.click('[data-f=p1]'); await shot('なかまえらび'); await p.click('#ok');
     await p.waitForSelector('#fd'); await p.waitForTimeout(500); await shot('ちず');
     var seen = {}, once = async function (k) { if (!seen[k]) { seen[k] = 1; await shot(k); } };
+    // たまごを見つけた・えらぶ・うまれた・しんかした の画面を おわりまで
+    async function eggs() {
+      for (var g = 0; g < 40; g++) {
+        if (await p.locator('.talk').count()) { var e = /たまご/.test(await p.textContent('.talk').catch(function () { return ''; })); if (e) await once('たまごを みつけた'); await talkAll(); }
+        else if (await p.locator('.egs').count()) { await once('たまごを えらぶ'); await p.locator('.egs .row button').first().click().catch(function () {}); }
+        else if (await p.locator('.ov .stx').count()) { await p.waitForSelector('.ov:not(.wt2) .stx', { timeout: 15000 }); var k = /しんか/.test(await p.textContent('.ov .stx')) ? 'しんかした' : 'うまれた'; await once(k); await p.locator('.ov .go').click().catch(function () {}); }
+        else return; await p.waitForTimeout(120);
+      }
+    }
     async function fight(node) {               // 1回の戦い。勝っても、負けて石へ戻っても、歩く画面に出たら終わり
       for (var g = 0; g < 600; g++) {
         if (await p.locator('#fd').count()) return;
@@ -53,12 +62,12 @@ var cur; if (process.env.STOP) setTimeout(async function () { await cur.screensh
       throw new Error('戦いが終わらない');
     }
     // 目的の画面 sel が出るまで歩く。とちゅうで急に出会ったら戦う
-    var reach = async function (key, sel, node) { for (var g = 0; g < 30; g++) { await p.waitForSelector('#fd'); await talkAll(); await toNext(key); await p.waitForSelector(sel + ',.arena,#fd'); if (await p.locator(sel).count()) return; if (await p.locator('.arena').count()) await fight(node); } throw new Error('着かない ' + key); };
+    var reach = async function (key, sel, node) { for (var g = 0; g < 30; g++) { await p.waitForSelector('#fd'); await eggs(); await toNext(key); await p.waitForSelector(sel + ',.arena,#fd'); if (await p.locator(sel).count()) return; if (await p.locator('.arena').count()) await fight(node); } throw new Error('着かない ' + key); };
     var goal = function () { return p.waitForFunction(function () { return window.Walk && Walk.now && Walk.now.canvas === document.querySelector('#fd') && { id: Walk.now.goal && Walk.now.goal.id }; }).then(function (h) { return h.jsonValue(); }).then(function (x) { return x.id; }); };
     var toNext = async function (key) {
       var id = await p.evaluate(function () { return Walk.now && Walk.now.goal && Walk.now.goal.id; });
       for (var g = 0; g < 200; g++) {
-        if (!await p.locator('#fd').count()) return; if (await p.locator('.talk').count()) { await once('はなし' + key); await talkAll(); continue; } if (/たたかう？/.test(await p.locator('.ov .ah').first().textContent({ timeout: 50 }).catch(function () { return ''; }))) { await once('つよいあいて'); await p.locator('.ov .go').click(); await p.waitForTimeout(150); continue; } if (await p.locator('.bang').count()) await once('びっくり'); if (await p.locator('.ov .go').count()) return;
+        if (!await p.locator('#fd').count()) return; if (await p.locator('.talk').count()) { await once('はなし' + key); await talkAll(); continue; } if (/たたかう？/.test(await p.locator('.ov .ah').first().textContent({ timeout: 50 }).catch(function () { return ''; }))) { await once('つよいあいて'); await p.locator('.ov .go').click(); await p.waitForTimeout(150); continue; } if (await p.locator('.egs,.ov .stx').count()) { await eggs(); continue; } if (await p.locator('.bang').count()) await once('びっくり'); if (await p.locator('.ov .go').count()) return;
         var q = await p.evaluate(function () { var w = Walk.now; if (!w || !w.idle()) return null; var h = w.hint(), b, r, m; for (var i = Math.min(h.length, 6) - 1; i >= 0; i--) { b = w.screen(h[i][0], h[i][1]); if (document.elementFromPoint(b[0], b[1]) === w.canvas) return b.slice(0, 2); } var e = w.goal; if (!e) return null; m = (e.block || [e.at])[0]; b = w.screen(m[0], m[1]); return document.elementFromPoint(b[0], b[1]) === w.canvas ? b.slice(0, 2) : 'pad' + (m[0] > w.pos()[0] ? 'right' : m[0] < w.pos()[0] ? 'left' : m[1] < w.pos()[1] ? 'up' : 'down'); });
         if (process.env.DBG) console.log(JSON.stringify(q), JSON.stringify(await p.evaluate(function () { var w = Walk.now; return w && [w.pos(), w.goal && w.goal.id, w.hint().slice(0, 3)]; })));
         if (typeof q === 'string') { var d = await p.locator('[data-d=' + q.slice(3) + ']').boundingBox({ timeout: 500 }).catch(function () {}); if (d) { await p.mouse.move(d.x + 15, d.y + 15); await p.mouse.down(); await p.waitForTimeout(120); await p.mouse.up(); } }
@@ -68,7 +77,7 @@ var cur; if (process.env.STOP) setTimeout(async function () { await cur.screensh
       throw new Error('たどりつけない ' + id);
     };
     for (var node = 0; node < 8; node++) {
-      await p.waitForSelector('#fd'); await talkAll(); if (await p.locator('.ov .go').count()) { await once('10ぷん'); await p.locator('.ov button').nth(1).click(); }
+      await p.waitForSelector('#fd'); await eggs(); if (await p.locator('.ov .go').count()) { await once('10ぷん'); await p.locator('.ov button').nth(1).click(); }
       if (node === 7) { await toNext(8); await p.evaluate(function () { Clock.boost = 1; }); await p.waitForSelector('.tim img'); await p.waitForTimeout(400); await once('ボスとうじょう'); await p.waitForSelector('.cmd [data-q]'); await p.click('#ps'); await once('とめる'); await p.locator('.ov .go').click(); }
       else if (A.nodes[node].foes == null) await reach(node + 1, node === 3 ? '[data-b]' : '.wall', node);
       if (node === 1 || node === 5) { await p.waitForSelector('.wall'); await once('ほる'); for (var i = 0, k = 0; k < 6; i++) { var b = p.locator('.wall button[aria-label=クサ]:not([disabled])').first(); await b.dispatchEvent('pointerdown'); if (k === 2) await once('ほっている'); await b.dispatchEvent('pointerdown'); k++; if (k === 3 && node === 1) { await p.click('#bk'); await p.waitForSelector('#fd'); await reach('', '.wall', node); if (!/あと 3こ/.test(await p.textContent('#lf'))) { bad++; console.log('NG ほるの続き'); } } } await p.waitForSelector('.ov .go'); await once('ほった'); await p.locator('.ov .go').click(); }
