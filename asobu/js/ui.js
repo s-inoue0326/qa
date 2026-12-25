@@ -1,7 +1,7 @@
 // 画面。ルールの計算は engine.js / core.js、絵の場所は data/art.json、話は data/town.json。ここには数字を書かない。
 (function () {
   'use strict';
-  var app = document.getElementById('app'), R, A, ART, C, s, T = Clock, V = '?v=5', shots = {}, scene = 0, rested = false;
+  var app = document.getElementById('app'), R, A, ART, C, s, T = Clock, V = '?v=6', shots = {}, scene = 0, rested = false;
   function el(html) { var d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
   function $(q, p) { return (p || app).querySelector(q); }
   function $$(q, p) { return Array.prototype.slice.call((p || app).querySelectorAll(q)); }
@@ -113,7 +113,7 @@
     },
     talk: function (e) { return talk(e.talk, e.art === 'pet' ? ART.starters[PET()].idle : null); }
   };
-  function put() { var b = $('#bg'); if (b) b.innerHTML = bags(); }
+  function put() { var b = $('#bg'); if (!b) return; b.innerHTML = bags(); b.classList.add('on'); clearTimeout(b.t); b.t = setTimeout(function () { b.classList.remove('on'); }, 2600); }
   var DO = { battle: 'モンスターに あおう', boss: 'ボスに あおう', dig: 'いわを ほろう', build: 'おうちを たてよう' }, ARR = '<svg viewBox="0 0 24 24"><path d="M12 4l9 14H3z" fill="currentColor"/></svg>';
   function field() {
     if (!FM.free(s.pos[0], s.pos[1], FM.solids(fieldState()))) s.pos = FM.F.start.slice();   // 何かで通れない所にいたら、はじめの場所へ
@@ -135,7 +135,7 @@
       function dir(d) { if (d === cur) return; if (cur) walk.release(cur); cur = d; $$('button', pad).forEach(function (b) { b.classList.toggle('on', b.dataset.d === d); }); if (d) walk.press(d); }
       function under(e) { var q = document.elementFromPoint(e.clientX, e.clientY); q = q && q.closest('[data-d]'); return q ? q.dataset.d : null; }
       pad.addEventListener('pointerdown', function (e) { var b = e.target.closest('[data-d]'); if (!b || !walk) return; e.preventDefault(); pid = e.pointerId; try { b.setPointerCapture(pid); } catch (x) {} cur = null; dir(b.dataset.d); });
-      pad.addEventListener('pointermove', function (e) { if (e.pointerId === pid && walk) { var d = under(e); if (d) dir(d); } });
+      pad.addEventListener('pointermove', function (e) { if (e.pointerId === pid && walk) { var d = under(e), r = pad.getBoundingClientRect(), m = 24; if (d) dir(d); else if (e.clientX < r.left - m || e.clientX > r.right + m || e.clientY < r.top - m || e.clientY > r.bottom + m) dir(null); } });
       ['pointerup', 'pointercancel'].forEach(function (k) { pad.addEventListener(k, function (e) { if (e.pointerId !== pid) return; pid = null; if (walk) dir(null); }); });
     });
     return Promise.all([ready, save()]).then(function () {

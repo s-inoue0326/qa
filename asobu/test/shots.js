@@ -19,6 +19,8 @@ var cur; (async function () {
     p.on('pageerror', function (e) { bad++; console.log('ERR', z[0], e.message); }); p.on('response', function (r) { if (r.status() >= 400) { bad++; console.log('404', r.url()); } });
     var shot = async function (k) { var c = await p.evaluate(check); if (c.length) { bad++; console.log('?', z[0], k, c.join(' / ')); } await p.screenshot({ path: OUT + '/' + z[0] + '_' + ('0' + ++n).slice(-2) + k + '.jpg', type: 'jpeg', quality: 80 }); };
     var talkAll = async function () { while (await p.locator('.talk').count()) { await p.waitForTimeout(270); await p.locator('.talk').click({ timeout: 2000 }).catch(function () {}); } };
+    await p.exposeFunction('bare', function (k) { bad++; console.log('? 見た目の指定がない:', z[0], k); });
+    await p.addInitScript(function () { var seen = {}; new MutationObserver(function (l) { l.forEach(function (m) { if (!m.target.classList || !m.target.classList.contains('arena')) return; m.addedNodes.forEach(function (n) { if (n.nodeType !== 1 || !n.isConnected || seen[n.className]) return; if (getComputedStyle(n).position === 'static') { seen[n.className] = 1; window.bare(n.className + ' ' + n.textContent.slice(0, 12)); } }); }); }).observe(document, { childList: true, subtree: true }); });   // 戦いの画面に出す物（技名の帯など）が、飾りなしで出ていないか
     await p.goto(url); await p.waitForSelector('#go'); await p.waitForTimeout(400); await shot('はじめ'); await p.click('#go'); await p.waitForSelector('.talk'); await shot('はなし'); await talkAll();
     await p.waitForSelector('.kana'); await shot('なまえ'); await p.click('[data-a=ok]'); await p.waitForSelector('[data-f]'); await p.click('[data-f=p1]'); await shot('なかまえらび'); await p.click('#ok');
     await p.waitForSelector('#fd'); await p.waitForTimeout(500); await shot('ちず');
