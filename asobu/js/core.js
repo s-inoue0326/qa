@@ -37,6 +37,10 @@
     C.maxHp = function (s, k) { return (k === 'hero' ? C.heroStats(s) : C.friendStats(s, k)).hp; };
     C.hpOf = function (s, k) { return Math.max(1, C.maxHp(s, k) - (s.hurt[k] || 0)); };
     C.keepHp = function (s, B) { [['hero', B.hero], [s.friend, B.friend]].forEach(function (x) { var u = x[1]; s.hurt[x[0]] = u.s.hp - (u.hp > 0 ? u.hp : Math.round(u.s.hp * R.koHp)); }); };   // たおれた子は、戦いのあと少しだけ起き上がる
+    C.dodgeTime = function (s, B) {                                  // よける合図 [短い長さ, 長い長さ, 合う幅]。はやさ（元気な子の平均）が相手より上なら、幅が広がる
+      var t = R.timing, q = t[s.opt.hard ? 'hard' : s.opt.slow ? 'slow' : 'normal'], l = [B.hero, B.friend].filter(function (u) { return u.hp > 0; }), v = l.reduce(function (n, u) { return n + u.s.spd; }, 0) / l.length;
+      return [q[0], q[1], Math.round(q[2] * Math.min(t.max, Math.max(t.min, 1 + (v - B.enemy.s.spd) * t.perSpd)))];
+    };
     C.tired = function (s) { return ['hero', s.friend].some(function (k) { return C.hpOf(s, k) < C.maxHp(s, k) * R.tired; }); };
     C.heal = function (s) { s.hurt = {}; };
     // ---- 歩いているときに急に出会う。tile＝今のマスの文字、walked＝前の戦いから歩いた数。出会わなければ null ----

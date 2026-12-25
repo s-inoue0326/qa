@@ -47,7 +47,7 @@ function play(style, seed, starter, hard) {
         while (!B.over && B.turn < 60) {
           var hm = C.movesOf(s, 'hero').filter(function (m) { return (m.cost || 0) <= B.kira; }), a = {};
           a.hero = style === 'random' ? pick(hm.map(function (m) { return m.id; }).concat([]), r) : hm.sort(function (x, y) { return y.pow - x.pow; })[0].id;
-          a.def = r() < 0.5 ? 'dodge' : 'guard'; a.just = r() < 0.3; var k = C.kiraAfter(B, a.hero);
+          var dt = C.dodgeTime(s, B); if (!(dt[2] >= 210 * 0.8 - 1 && dt[2] <= 450 * 1.4 + 1)) ng('よける幅 ' + dt); a.def = r() < 0.5 ? 'dodge' : 'guard'; a.just = r() < 0.3; var k = C.kiraAfter(B, a.hero);
           a.friend = style === 'random' ? pick(C.movesOf(s, 'friend').filter(function (m) { return (m.cost || 0) <= k; }), r).id : C.autoFriend(s, B, k);
           var sd = C.nextSeed(s), pre = C.step(C.copy(B), { hero: a.hero, friend: a.friend }, sd), n0 = B.log.length; C.step(B, a, sd);
           var f = function (x) { return JSON.stringify(x.log[n0].filter(function (e) { return e[0] !== 'enemy'; })); }; if (f(pre) !== f(B)) ng('先読みと本番がちがう');
