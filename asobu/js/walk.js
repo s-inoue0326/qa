@@ -5,13 +5,14 @@
   var FLIP = { left: true, right: false };
   function start(o) {
     var c = o.canvas, g = c.getContext('2d'), M = o.map, U = o.art.U, on = true, last = 0, st = o.state(), sol = M.solids(st), W = {}, T = root.Clock;
-    var x = o.pos[0], y = o.pos[1], fx = x, fy = y, t = 1, face = false, walked = 0, held = null, route = [], want = null, tail = [x, y], tf = [x, y], tface = false, hint = [], dpr = 1, k = 3, cam = [0, 0], boxes = [], pid = null, moved = false, time = 0, dirty = true;
+    var x = o.pos[0], y = o.pos[1], fx = x, fy = y, t = 1, face = false, walked = 0, held = null, route = [], want = null, tail = [x, y], tf = [x, y], tface = false, hint = [], look = 'down', fast = 1, dpr = 1, k = 3, cam = [0, 0], boxes = [], pid = null, moved = false, time = 0, dirty = true;
     function size() { dpr = Math.min(2, window.devicePixelRatio || 1); var w = c.clientWidth, h = c.clientHeight; k = Math.max(2, Math.round(Math.max(46, Math.min(84, Math.min(w, h * 1.15) / 8.2)) * dpr / U)); c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); dirty = true; }
     function guide() { var e = M.goal(st); hint = []; if (e && !o.noGuide) { var b = M.blocksOf(e, st), p = b[b.length - 1]; hint = M.path([x, y], e.block ? e.at : p, sol); } W.goal = e; }
     W.refresh = function () { dirty = true; st = o.state(); sol = M.solids(st); guide(); };
     function fire(e) { held = null; route = []; want = null; o.onEvent(e); }
     function unseen(e) { return e && st.hide && st.hide(e) ? e : null; }   // 見えない相手
     function step(nx, ny) {                 // となりのマスへ1歩。出来事があれば起こす
+      look = nx < x ? 'left' : nx > x ? 'right' : ny < y ? 'up' : 'down';
       if (nx !== x) face = nx < x; var u = unseen(M.eventAt(nx, ny, st)); if (u) { fire(u); return true; } if (M.free(nx, ny, sol)) { tf = tail; tail = [x, y]; if (tail[0] !== tf[0]) tface = tail[0] < tf[0]; fx = x; fy = y; x = nx; y = ny; t = 0; return true; }
       var e = M.eventAt(nx, ny, st); route = []; if (e) { fire(e); return true; } return false;
     }
@@ -23,7 +24,13 @@
     }
     function go(tx, ty, e) { var b = e ? M.blocksOf(e, st)[0] : [tx, ty]; if (e && e.block && !st.done(e)) b = e.block.reduce(function (m, p) { return Math.abs(p[0] - x) + Math.abs(p[1] - y) < Math.abs(m[0] - x) + Math.abs(m[1] - y) ? p : m; }, b); route = M.path([x, y], b, sol); want = e || null; }
     W.go = go; W.pos = function () { return [x, y]; }; W.idle = function () { return t >= 1 && !held && !route.length && !want; };
-    W.press = function (d) { held = d; route = []; want = null; }; W.release = function (d) { if (!d || held === d) held = null; };
+    W.press = function (d) { held = look = d; route = []; want = null; }; W.release = function (d) { if (!d || held === d) held = null; };
+    W.run = function (v) { fast = v ? 1.7 : 1; };
+    // となりの出来事を起こす（A ボタン）。向いている方を先に見る。何も無ければ false
+    W.act = function () {
+      if (o.busy()) return true; if (t < 1) return true; var e = [look, 'up', 'left', 'right', 'down'].map(function (d) { return M.eventAt(x + M.DIR[d][0], y + M.DIR[d][1], st); }).filter(function (q) { return q && !unseen(q); })[0]; if (!e) return false;
+      var p = M.blocksOf(e, st)[0]; if (p[0] !== x) face = p[0] < x; fire(e); return true;
+    };
     function tileAt(ev) { var r = c.getBoundingClientRect(), px = (ev.clientX - r.left) * dpr + cam[0], py = (ev.clientY - r.top) * dpr + cam[1]; return [Math.floor(px / (U * k)), Math.floor(py / (U * k)), px, py]; }
     W.screen = function (tx, ty) { var r = c.getBoundingClientRect(); return [((tx + 0.5) * U * k - cam[0]) / dpr + r.left, ((ty + 0.5) * U * k - cam[1]) / dpr + r.top, r]; };
     function aim(ev, first) {
@@ -76,7 +83,7 @@
     }
     function frame(ms) {
       if (!on) return; requestAnimationFrame(frame); var dt = Math.min(0.05, (ms - last) / 1000 || 0); last = ms; time += dt; if (o.busy()) { held = null; pid = null; route = []; if (dirty) { dirty = false; draw(); } return; } dirty = true;
-      var left = dt * (o.speed || 5) * (T ? T.boost : 1), guard = 0;
+      var left = dt * (o.speed || 5) * fast * (T ? T.boost : 1), guard = 0;
       while (left > 0 && on && guard++ < 20) { if (t >= 1) { if (!next() || t >= 1) break; } var a = Math.min(left, 1 - t); t += a; walked += a; left -= a; if (t >= 0.9999) { t = 1; fx = x; fy = y; guide(); if (o.onMove([x, y]) === false) break; } }
       if (on) draw();
     }

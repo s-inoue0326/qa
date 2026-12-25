@@ -1,12 +1,12 @@
 // 画面。ルールの計算は engine.js / core.js、絵の場所は data/art.json、話は data/town.json。ここには数字を書かない。
 (function () {
   'use strict';
-  var app = document.getElementById('app'), R, A, ART, C, s, T = Clock, V = '?v=15', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false;
+  var app = document.getElementById('app'), R, A, ART, C, s, T = Clock, V = '?v=16', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false;
   function el(html) { var d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
   function $(q, p) { return (p || app).querySelector(q); }
   function $$(q, p) { return Array.prototype.slice.call((p || app).querySelectorAll(q)); }
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function show(html) { scene++; Bgm.hush(false); if (walk) { walk.stop(); walk = null; } T.clear(); $$('.ov', document.body).forEach(function (o) { o.remove(); }); app.innerHTML = html; app.className = s && s.opt.still ? 'still' : ''; return scene; }
+  function show(html) { scene++; Bgm.hush(false); Pad.field = null; Pad.clear(); if (walk) { walk.stop(); walk = null; } T.clear(); $$('.ov', document.body).forEach(function (o) { o.remove(); }); app.innerHTML = html; app.className = s && s.opt.still ? 'still' : ''; return scene; }
   function on(q, f, p) { $$(q, p).forEach(function (b) { b.addEventListener('click', function (e) { Sound.unlock(); Sound.play('tap'); f(b, e); }); }); }
   function blk(t) { return '<span class="blk" style="background-image:url(' + Pixel.tile(t) + ')"></span>'; }
   // 保存できたか（true / false）を返す。できない間は、画面が変わっても上に赤い帯を出しておく
@@ -164,7 +164,7 @@
     tune(); var last = A.nodes.length - 1, h = heroArt(), fa = friendArt(s.friend), us = [h.idle, fa.idle, ART.starters[PET()].idle].concat(C.TYPES.map(Pixel.tile), FM.F.ev.filter(function (e) { return e.kind === 'person'; }).map(function (e) { return ART.people[e.who].idle; })), home = homesOn().map(function (x) { return { img: homePic(x.id), x: x.p[0], y: x.p[1] + 1, dx: 0.5, dy: 0.25, size: 2.5, flat: true }; });
     A.nodes.forEach(function (n) { (n.foes || []).forEach(function (id) { var a = monArt(id); us.push(a.wild, a.smile); }); });
     var me = show('<div class="top"><div class="me">' + esc(s.hero.name) + ' <span>レベル' + s.hero.lv + '</span><div class="bar exp"><i style="width:' + Math.min(100, s.hero.exp / C.need(s) * 100) + '%"></i></div></div><button id="ov">ちず</button><button id="isl"' + (C.homeList(s).some(function (m) { return C.canBuild(s, m.id); }) ? ' class="bdg"' : '') + '>しま</button><button id="dic">ずかん</button><button id="set">せってい</button></div>'
-      + '<div class="fld"><canvas id="fd"></canvas><div class="todo">' + (s.clear > last ? 'すきに あるいて いいよ' : '<span>つぎは</span> ' + DO[goalKind()]) + '</div><div id="hpx"></div><div id="bg">' + bags() + '</div><div class="pad">' + ['up', 'left', 'right', 'down'].map(function (d) { return '<button data-d="' + d + '" aria-label="' + { up: 'うえ', left: 'ひだり', right: 'みぎ', down: 'した' }[d] + '">' + ARR + '</button>'; }).join('') + '</div></div>');
+      + '<div class="fld"><canvas id="fd"></canvas><div class="todo">' + (s.clear > last ? 'すきに あるいて いいよ' : '<span>つぎは</span> ' + DO[goalKind()]) + '</div><div id="hpx"></div><div id="bg">' + bags() + '</div><div class="pad">' + ['up', 'left', 'right', 'down'].map(function (d) { return '<span data-d="' + d + '">' + ARR + '</span>'; }).join('') + '<i class="knob"></i></div><div class="abxy">' + [['x', 'ちず'], ['y', 'しま'], ['a', 'はなす'], ['b', 'はしる']].map(function (x) { return '<button data-k="' + x[0] + '"><b>' + x[0].toUpperCase() + '</b><small>' + x[1] + '</small></button>'; }).join('') + '</div></div>');
     hud(); on('#isl', function () { keepPos(); island(); }); on('#dic', function () { dic('mon'); }); on('#set', setting); on('#ov', overview);
     var ready = load(us).then(function () {
       if (me !== scene) return; var run = 0, town = FM.safe(s.pos[0], s.pos[1]);
@@ -179,12 +179,22 @@
           var z = FM.zone(p[1]), m = z && C.meet(s, FM.tile(p[0], p[1]), quiet, z); if (m) { act(function () { return meet(m); }); return false; }
         },
         onEvent: function (e) { Sound.unlock(); Sound.play('tap'); act(function () { return EV[e.kind](e); }); } });
-      var pad = $('.pad'), pid = null, cur = null;   // 十字ボタン：押したまま指をすべらせると、向きが変わる
-      function dir(d) { if (d === cur) return; if (cur) walk.release(cur); cur = d; $$('button', pad).forEach(function (b) { b.classList.toggle('on', b.dataset.d === d); }); if (d) walk.press(d); }
-      function under(e) { var q = document.elementFromPoint(e.clientX, e.clientY); q = q && q.closest('[data-d]'); return q ? q.dataset.d : null; }
-      pad.addEventListener('pointerdown', function (e) { var b = e.target.closest('[data-d]'); if (!b || !walk) return; e.preventDefault(); pid = e.pointerId; try { b.setPointerCapture(pid); } catch (x) {} cur = null; dir(b.dataset.d); });
-      pad.addEventListener('pointermove', function (e) { if (e.pointerId === pid && walk) { var d = under(e), r = pad.getBoundingClientRect(), m = 24; if (d) dir(d); else if (e.clientX < r.left - m || e.clientX > r.right + m || e.clientY < r.top - m || e.clientY > r.bottom + m) dir(null); } });
-      ['pointerup', 'pointercancel'].forEach(function (k) { pad.addEventListener(k, function (e) { if (e.pointerId !== pid) return; pid = null; if (walk) dir(null); }); });
+      // スティック：まん中からの向きで歩く。指が外へ出ても、はなすまで つづく。まん中へもどすと止まる
+      var pad = $('.pad'), knob = $('.knob'), pid = null, cur = null;
+      function dir(d) { if (d === cur) return; if (cur) walk.release(cur); cur = d; if (d) walk.press(d); }
+      function tilt(e) {
+        var r = pad.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2, n = Math.hypot(x, y), m = r.width * 0.3, k = n > m ? m / n : 1; knob.style.transform = 'translate(' + x * k + 'px,' + y * k + 'px)';
+        var side = Math.abs(x) * (cur === 'left' || cur === 'right' ? 1.35 : 1) > Math.abs(y) * (cur === 'up' || cur === 'down' ? 1.35 : 1); dir(n < r.width * 0.1 ? null : side ? (x < 0 ? 'left' : 'right') : y < 0 ? 'up' : 'down');   // ななめで ふらつかないよう、今の向きを少し ひいきする
+      }
+      pad.addEventListener('pointerdown', function (e) { if (!walk || pid !== null) return; e.preventDefault(); pid = e.pointerId; try { pad.setPointerCapture(pid); } catch (x) {} pad.classList.add('on'); tilt(e); });
+      pad.addEventListener('pointermove', function (e) { if (e.pointerId === pid && walk) tilt(e); });
+      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (k) { pad.addEventListener(k, function (e) { if (e.pointerId !== pid) return; pid = null; pad.classList.remove('on'); knob.style.transform = ''; if (walk) dir(null); }); });
+      var go = function (q) { return function () { if (!run && !T.paused) $(q).click(); }; };
+      Pad.field = { dir: function (d) { if (walk) dir(d); }, a: function () { if (!run && !walk.act()) toast('ここには なにも ないよ。'); }, b: function (v) { if (walk) walk.run(v); }, x: go('#ov'), y: go('#isl'), plus: go('#set') };
+      $$('.abxy button').forEach(function (b) { var k = b.dataset.k;
+        b.addEventListener('pointerdown', function (e) { e.preventDefault(); Sound.unlock(); b.classList.add('on'); try { b.setPointerCapture(e.pointerId); } catch (x) {} Pad.press(k, true); });
+        ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) { b.addEventListener(n, function () { if (!b.classList.contains('on')) return; b.classList.remove('on'); Pad.press(k, false); }); });
+      });
     });
     return Promise.all([ready, save()]).then(function () {
       if (me !== scene) return; if (s.clear > last && !s.ended) { s.ended = true; save(); return talk(A.story.end, monArt(A.nodes[last].foes[0]).joy).then(function () { return 'end'; }); }
@@ -470,7 +480,7 @@
   function study() {
     var q = s.quiz, k = Object.keys(q.days).filter(function (d) { return q.days[d].n; }).sort().slice(-7), pc = function (a, b) { return b ? Math.round(a / b * 100) + '%' : '−'; };
     if (!q.all) return '<p>算数の問題の記録は、まだありません。</p>';
-    return '<b>算数の問題（' + esc(s.hero.name) + 'さん）</b><p>いまの段：' + q.lv + '／' + Quiz.MAX + '　これまで ' + q.all + '問、1回目で正解 ' + pc(q.ok, q.all) + '、2秒未満で外した ' + pc(q.fast, q.all) + '</p><div class="adw"><table class="ad"><tr><th>日</th><th>問題</th><th>1回目<br>で正解</th><th>1分<br>あたり</th><th>問題の<br>時間</th><th>別の日に<br>また正解</th></tr>' + k.map(function (d) { var o = q.days[d], play = Math.max(o.play, o.sec); return '<tr><td>' + d.slice(5).replace('-', '/') + '</td><td>' + o.n + '</td><td>' + pc(o.ok, o.n) + '</td><td>' + (o.n / Math.max(play, 1) * 60).toFixed(1) + '問</td><td>' + pc(o.sec, play) + '</td><td>' + (o.re ? pc(o.reOk, o.re) + '（' + o.re + '問）' : '−') + '</td></tr>'; }).join('') + '</table></div><p class="sub">「問題の時間」は遊んだ時間のうち問題を考えた割合、「別の日にまた正解」は前に出た問題が別の日にまた出たとき、1回目で合った割合です。</p>';
+    return '<b>算数の問題（' + esc(s.hero.name) + 'さん）</b><p>いまの段：' + q.lv + '／' + Quiz.MAX + '　これまで ' + q.all + '問、1回目で正解 ' + pc(q.ok, q.all) + '、2秒未満で外した ' + pc(q.fast, q.all) + '</p><div class="adw"><table class="ad"><tr><th>日</th><th>問題</th><th>1回目<br>で正解</th><th>1分<br>あたり</th><th>問題の<br>時間</th><th>別の日に<br>また正解</th></tr>' + k.map(function (d) { var o = q.days[d], play = Math.max(o.play, o.sec); return '<tr><td>' + d.slice(5).replace('-', '/') + '</td><td>' + o.n + '</td><td>' + pc(o.ok, o.n) + '</td><td>' + (o.n / Math.max(play, 1) * 60).toFixed(1) + '問</td><td>' + pc(o.sec, play) + '</td><td>' + (o.re ? pc(o.reOk, o.re) + '（' + o.re + '問）' : '−') + '</td></tr>'; }).join('') + '</table></div><p class="sub">問題の時間＝遊んだ時間のうち、問題を考えていた割合<br>別の日にまた正解＝前に出た問題が別の日にまた出て、1回目で合った割合</p>';
   }
   function adult() {
     var n = {}, L = s.log, f = function (v) { return Math.floor(v / 60) + '分' + ('0' + Math.round(v % 60)).slice(-2) + '秒'; }, inAt = {};
@@ -483,7 +493,7 @@
     s.open = s.open || {}; s.warp = s.warp || {}; s.hurt = s.hurt || {}; s.opt.mode = R.mode[s.opt.mode] ? s.opt.mode : s.opt.hard ? 'hard' : 'normal'; delete s.opt.hard; s.coin = s.coin || 0; s.pot = s.pot || 0; s.quiz = s.quiz && s.quiz.days ? s.quiz : C.newQuiz(); s.opt.bgm = s.opt.bgm !== false; s.hero.kind = s.hero.kind || 'boy'; [['wear', Dress.OUTFITS, Dress.FIRST.o], ['hair', Dress.HAIRS, Dress.FIRST.h]].forEach(function (x) { if (!x[1].some(function (y) { return y.id === s.hero[x[0]]; })) s.hero[x[0]] = x[2]; }); Object.keys(s.run).forEach(function (n) { if (n < s.clear) delete s.run[n]; });
     if (!s.pos) { var e = FM.F.ev.filter(function (x) { return x.node === s.clear - 1; }).pop(), sol = FM.solids({ done: function (x) { return x.node < s.clear; } }), l = e ? [[0, 0], [0, 1], [-1, 0], [1, 0], [0, -1]].map(function (d) { return [e.at[0] + d[0], e.at[1] + d[1]]; }).filter(function (p) { return FM.free(p[0], p[1], sol); }) : []; s.pos = l[0] || FM.F.start.slice(); }
   }
-  function apply() { Sound.on = s.opt.sound; Bgm.on = s.opt.bgm; Bgm.refresh(); T.still = s.opt.still; }
+  function apply() { Pad.map = s.opt.pad = s.opt.pad || {}; Pad.onMap = function () { save(); }; Sound.on = s.opt.sound; Bgm.on = s.opt.bgm; Bgm.refresh(); T.still = s.opt.still; }
 
   // ---- はじめ ----
   var get = function (f) { return fetch(f + V).then(function (r) { if (!r.ok) throw new Error(f); return r.json(); }); };
