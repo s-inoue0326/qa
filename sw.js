@@ -28,6 +28,7 @@ self.addEventListener('fetch', e => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.includes('/marugoe/')) return;   // v3.77：丸覚えリスト・練習ページはアプリとは別のページ（保存も差し替えもしない）
   if (url.pathname.includes('/qa/list/')) return;   // 控えめ表示（2026-12-24）もアプリとは別のページ
+  if (url.pathname.includes('/qa/machi/')) return;   // 町で解く（2026-12-25）の画面・絵。保存も差し替えもしない
   if (url.pathname.includes('/qa/map/')) return;   // つながりのマップ（🛠53）もアプリとは別のページ。端末の保存場所を使わない
   if (url.pathname.includes('/asobu/') || (req.mode !== 'navigate' && req.referrer && new URL(req.referrer).pathname.includes('/asobu/'))) return;   // 子供用のあそぶページ（2026-12-25）もアプリとは別のページ。そこから読む絵も、勉強アプリの保存場所には入れない
   if (url.pathname.includes('/moshi/')) return;   // 模試ページ（2026-12-19）もアプリとは別のページ。模試の中身は端末の IndexedDB にだけ置く
