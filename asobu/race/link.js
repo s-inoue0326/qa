@@ -9,10 +9,10 @@
   function b64(hex) { return btoa(hex.split(':').map(function (h) { return String.fromCharCode(parseInt(h, 16)); }).join('')).replace(/=+$/, ''); }
   function hex(b) { return atob(b).split('').map(function (c) { return ('0' + c.charCodeAt(0).toString(16)).slice(-2).toUpperCase(); }).join(':'); }
   function line(sdp, k) { var m = new RegExp('^a=' + k + ':(.*)$', 'm').exec(sdp); return m ? m[1].trim() : ''; }
-  // 端末の中の住所だけを、多くて4つ。v4 を先にする（IPv6 と 名前だけの住所は その後）
+  // 端末の中の住所だけを、いちばんよい種類（v4 → 名前だけの住所 → IPv6）から 多くて2つ。QR を粗くして、カメラで読みやすくするため
   function spots(sdp) {
     var l = []; sdp.replace(/^a=candidate:\S+ 1 udp \d+ (\S+) (\d+) typ host/gim, function (_, a, p) { if (/^(127\.|::1$|169\.254\.|fe80)/i.test(a)) return; l.push([/^[\d.]+$/.test(a) ? 0 : /\.local$/.test(a) ? 1 : 2, a.replace(/\.local$/, '').replace(/-/g, '') + (/\.local$/.test(a) ? '.l' : ''), p]); });
-    return l.sort(function (a, b) { return a[0] - b[0]; }).slice(0, 4).map(function (x) { return x[1] + ' ' + x[2]; });
+    l.sort(function (a, b) { return a[0] - b[0]; }); return l.filter(function (x) { return x[0] === l[0][0]; }).slice(0, 2).map(function (x) { return x[1] + ' ' + x[2]; });
   }
   function pack(sdp, ack) { return [MARK, line(sdp, 'ice-ufrag'), line(sdp, 'ice-pwd'), b64(line(sdp, 'fingerprint').split(' ')[1]), spots(sdp).join(','), ack || ''].join('|'); }
   function unpack(t) { var a = String(t).split('|'); if (a.length !== 6 || a[0] !== MARK || !/^[\w+/]{4,}$/.test(a[1]) || !/^[\w+/]{22,}$/.test(a[2]) || !/^[\w+/]{43}$/.test(a[3]) || !/^([\w.:]+ \d+)(,[\w.:]+ \d+)*$/.test(a[4])) return null; return { u: a[1], p: a[2], f: a[3], c: a[4].split(','), ack: a[5] }; }
@@ -36,7 +36,7 @@
       return pc.createOffer().then(function (o) { return pc.setLocalDescription(o); }).then(function () { return new Promise(function (ok) { var p = pc, end = setTimeout(ok, 2500); function see() { if (p.iceGatheringState === 'complete') { clearTimeout(end); ok(); } } p.addEventListener('icegatheringstatechange', see); see(); }); })
         .then(function () { if (my !== gen || dead) return; var s = pc.localDescription.sdp; if (!spots(s).length) throw new Error('Wi-Fi の住所が分からない'); sdp = s; me = line(s, 'ice-ufrag'); state('wait'); show(); });
     };
-    function again() { state('retry'); L.begin().catch(function () {}); }
+    function again() { state('retry'); L.begin().catch(function (e) { if (root.console) console.error(e); state('fail'); }); }
     // 相手の QR を読んだ。相手がこちらを読むのを待たずに つなぎ始めてよい。相手が作り直していたら、こちらも作り直す
     L.read = function (t) {
       var q = unpack(t); if (!q || !sdp || L.open || q.u === me) return false; if (used) { if (used.u !== q.u) again(); return true; }
@@ -69,7 +69,7 @@
     function stop() { if (st) st.getTracks().forEach(function (t) { t.stop(); }); st = null; }
     // 全体と、まん中の拡大を 代わるがわる見る（遠くても近くても読めるように）
     function look() {
-      if (off) return; var t0 = performance.now(), w = video.videoWidth, h = video.videoHeight; if (w && video.readyState > 1) { var z = n++ % 2 ? 1 : 0.55, sw = w * z, sh = h * z, k = Math.min(1, 640 / Math.max(sw, sh)); c.width = Math.round(sw * k); c.height = Math.round(sh * k); x.drawImage(video, (w - sw) / 2, (h - sh) / 2, sw, sh, 0, 0, c.width, c.height); var r = null; try { r = root.jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height, { inversionAttempts: 'dontInvert' }); } catch (e) {} if (r && r.data) hit(r.data); }
+      if (off) return; var t0 = performance.now(), w = video.videoWidth, h = video.videoHeight; if (w && video.readyState > 1) { var z = n++ % 2 ? 1 : 0.6, sw = w * z, sh = h * z, k = Math.min(1, (z === 1 ? 960 : 800) / Math.max(sw, sh)); c.width = Math.round(sw * k); c.height = Math.round(sh * k); x.drawImage(video, (w - sw) / 2, (h - sh) / 2, sw, sh, 0, 0, c.width, c.height); var r = null; try { r = root.jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height, { inversionAttempts: 'dontInvert' }); } catch (e) {} if (r && r.data) hit(r.data); }
       id = setTimeout(look, Math.max(60, performance.now() - t0));               // 読むのに かかった時間と同じだけ休む
     }
     return { open: open, turn: function () { face = face === 'user' ? 'environment' : 'user'; stop(); return open(); }, close: function () { off = true; clearTimeout(id); stop(); video.srcObject = null; } };

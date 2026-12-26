@@ -2,7 +2,7 @@
 // 使い方： var g = RaceCore.make({ course: 道の表, racers: ['boy', 'unicorn', …6つ], level: 0〜2, assist: 0〜2, auto: 真偽, lit: 門が光るか [真偽 ×6]（無ければ全部光る）, rand: 乱数 });
 //          g.step(1/60, { steer: -1〜1（右が＋）, go: アクセル, brake: ブレーキ, drift: R（ジャンプ・ドリフト）, item: L（押している間は後ろに構え、はなすと使う）, up・down: スティックの上下 });  → g.events に その間の出来事が入る（読んだら空にする）
 // 位置は three.js と同じ向き（x・y が上・z）。道のまん中からの ずれ o は、進む向きの右が＋
-// 2台の対戦： net: { host: 真偽 } を渡すと、racers の2人目が相手の人になる。自分の車（host は CPU の車も）だけを計算し、g.pack()（位置。何度も送る）と g.out（出来事。必ず送る）を相手へ渡し、相手からは g.take(位置)・g.hear(出来事) で受け取る。切れたら g.cut()
+// 2台の対戦： net: { host: 真偽 } を渡すと、racers の2人目が相手の人になる。自分の車（host は CPU の車も）だけを計算し、g.pack()（位置。何度も送る）と g.out（出来事。必ず送る）を相手へ渡し、相手からは g.take(位置)・g.hear(出来事) で受け取る。切れたら g.cut()。clock＝2台で そろえた時計（スタートからの秒）。ゴールの時こくに使う（片方の画面が止まっても、先に着いたほうが勝つ）
 (function (root) {
   'use strict';
   // 数字はここだけで変える（長さはおよそ m、時間は秒）
@@ -200,7 +200,7 @@
       if (g.state !== 'run') return; g.time += dt; g.best = Math.max(g.best || 0, Math.floor(me.s / T.len)); var lap0 = g.best;
       g.karts.forEach(function (k) {
         timers(k, dt); if (k.net) return glide(k, dt); if (k.me && !k.done) drive(k, dt, inp || {}); else rail(k, dt);
-        if (!k.done && k.s >= g.laps * T.len) { k.done = g.time; if (k.me) { k.drift = 0; k.lane = k.o; } say('goal', { k: k.k }); }
+        if (!k.done && k.s >= g.laps * T.len) { k.done = opt.clock ? Math.max(0.01, opt.clock()) : g.time; if (k.me) { k.drift = 0; k.lane = k.o; } say('goal', { k: k.k }); }
       });
       things(dt); bump(dt); ranks(); g.gates.forEach(function (G) { G.on = lit(me, G); }); var lap = Math.floor(me.s / T.len); if (lap > lap0 && lap > 0 && lap < g.laps) say('lap', { lap: lap + 1 }); if (me.done) g.over = true;
     };

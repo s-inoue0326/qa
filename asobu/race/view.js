@@ -59,7 +59,7 @@
           c.flame = [-0.14, 0.14].map(function (x) { var f = new T3.Mesh(new T3.ConeGeometry(0.075, 0.42, 7), new T3.MeshBasicMaterial({ color: '#ffb02e' })); f.rotation.x = -Math.PI / 2; f.position.set(x, 0.2, -0.86); f.visible = false; c.tilt.add(f); return f; });
           c.glow = i ? [] : [-0.4, 0.4].map(function (x) { var f = new T3.Mesh(new T3.IcosahedronGeometry(0.13, 0), new T3.MeshBasicMaterial({ color: '#ffffff' })); f.position.set(x, 0.1, -0.52); f.visible = false; c.root.add(f); return f; });   // ためた段の色で 後ろのタイヤが光る
           c.sh = new T3.Mesh(shGeo, shMat); c.sh.scale.set(2.6, 1, 3.3); c.ball = new T3.Mesh(new T3.IcosahedronGeometry(0.98, 2), bubble()); c.ball.position.y = 0.5; c.ball.visible = false; c.root.add(c.ball);
-          if (r.far) { c.far = mesh(r.far); c.far.position.y = 0.05; c.far.visible = false; c.tilt.add(c.far); } if (duo && i === 1) { var tg = label(160, 72); write(tg, '相手', '#ffffff', '#d6186f'); c.tag = new T3.Sprite(new T3.SpriteMaterial({ map: tg.t, fog: false, depthTest: false })); c.tag.renderOrder = 5; cars.add(c.tag); } c.root.add(c.tilt); c.root.scale.setScalar(K); c.root.rotation.order = 'YXZ'; cars.add(c.root, c.sh); return c;
+          if (r.far) { c.far = mesh(r.far); c.far.position.y = 0.05; c.far.visible = false; c.tilt.add(c.far); } if (duo && i === 1) { var tg = label(160, 72); write(tg, 'あいて', '#ffffff', '#d6186f'); c.tag = new T3.Sprite(new T3.SpriteMaterial({ map: tg.t, fog: false, depthTest: false })); c.tag.renderOrder = 5; cars.add(c.tag); } c.root.add(c.tilt); c.root.scale.setScalar(K); c.root.rotation.order = 'YXZ'; cars.add(c.root, c.sh); return c;
         });
         V.ok = true;
       });
@@ -110,7 +110,7 @@
       var L = LV[lv], cx = cam.position.x, cz = cam.position.z; V.groups.forEach(function (m) { var s = m.boundingSphere, d = Math.hypot(s.center.x - cx, s.center.z - cz) - s.radius; m.visible = d < (FINE.test(m.userData.n) ? L.fine : L.far); });
       // くぐり終わった門は、カメラの前で 画面を ふさぐので 消す
       if (ch != null) V.signs.forEach(function (m) { m.visible = (m.position.x - cx) * Math.sin(ch) + (m.position.z - cz) * Math.cos(ch) > 5; });
-      g.karts.forEach(function (k, i) { var c = V.cars[i], d = cam.position.distanceTo(c.root.position); if (k.me) return; c.root.visible = d > (mode === 'menu' ? 10.5 : 4) && d < L.far; c.sh.visible = c.root.visible; if (c.tag) { var z = Math.min(d, 90) * 0.045 * Math.tan(cam.fov * Math.PI / 360) / 0.55; c.tag.visible = c.root.visible && d > 6.5 && mode === 'race'; c.tag.position.set(k.x, k.y + 2.7 + z * 0.6, k.z); c.tag.scale.set(2.2 * z, z, 1); } if (c.far) { c.far.visible = d > L.lod; c.sit.visible = !c.far.visible; } });
+      g.karts.forEach(function (k, i) { var c = V.cars[i], d = cam.position.distanceTo(c.root.position); if (k.me) return; c.root.visible = d > (mode === 'menu' ? 10.5 : 4) && d < L.far; c.sh.visible = c.root.visible; if (c.tag) { var z = Math.max(24, Math.min(V.w, V.h, 900) * 0.042) / V.h * 2 * d * Math.tan(cam.fov * Math.PI / 360); c.tag.visible = c.root.visible && d > 6.5 && mode === 'race'; c.tag.position.set(k.x, k.y + 2.7 + z * 0.6, k.z); c.tag.scale.set(2.2 * z, z, 1); } if (c.far) { c.far.visible = d > L.lod; c.sit.visible = !c.far.visible; } });
     }
     function camera(g, dt, mode) {
       var k = g.me, tall = cam.aspect < 0.9, h, d = tall ? 7.4 : 6.0, up = tall ? 4.1 : 3.0, f = tall ? 74 : cam.aspect < 1.5 ? 60 : 54;
