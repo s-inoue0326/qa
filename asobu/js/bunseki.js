@@ -38,7 +38,7 @@
         var g = GROUP.filter(function (x) { return q.b === 'ma' ? x.ma && x.ma.indexOf(+q.st) >= 0 : x.b === q.b; })[0]; if (g) (P[g.id] = P[g.id] || []).push(good);
         var key = [q.b, q.st, q.k].join('|'), a = A[key] = A[key] || { q: q.q, a: q.a, unit: q.unit, b: q.b, n: 0, miss: 0, pick: {}, last: 1, day: day }; a.n++; a.last = good; a.day = day; if (!good) a.miss++; q.w.forEach(function (w) { a.pick[w] = (a.pick[w] || 0) + 1; });
         if (q.b === 'ma' && q.w.length && q.c) {   // 1回目にえらんだ まちがいだけ。まちがいの選択肢が2種類あった時に、どちらを選んだか
-          var t = {}, w = slip(q, q.w[0]); q.c.forEach(function (c) { if (String(c) !== String(q.a)) t[slip(q, c)] = 1; }); delete t['']; Object.keys(t).forEach(function (k) { var y = S[k] = S[k] || { id: k, n: 0, pick: 0 }; y.n++; if (k === w) y.pick++; });
+          var t = {}, w = slip(q, q.w[0]); q.c.forEach(function (c) { if (String(c) !== String(q.a)) t[slip(q, c)] = (t[slip(q, c)] || 0) + 1; }); if (t[w] > 1) t = {}; delete t['']; Object.keys(t).forEach(function (k) { var y = S[k] = S[k] || { id: k, n: 0, pick: 0 }; y.n++; if (k === w) y.pick++; });
         }
       });
       days[day].forEach(function (e) {             // 漢字とひらがなは、はじめての字（お手本を写す）を除いて、思い出して書けたかを見る
@@ -46,8 +46,8 @@
         if (e.b === 'kn') (e.l || []).forEach(function (x) { if (!x.fs) (P.kn = P.kn || []).push(x.g !== 'miss' && x.od && !x.pk ? 1 : 0); });
       });
     });
-    units.forEach(function (u) { u.n = u.l.length; u.now = rate(u.l.slice(-SPAN)); var b = u.l.slice(-2 * SPAN, -SPAN); u.was = b.length >= FEW ? rate(b) : null; u.up = u.was == null ? null : u.now - u.was; u.s = u.sec.length >= 3 ? avg(u.sec.slice(-SPAN)) : null; u.easy = easy[u.k] || 0; u.few = u.n < FEW; });
-    var some = units.filter(function (u) { return !u.few; }), grew = some.filter(function (u) { return u.up != null && u.up >= 0.2; }).sort(function (a, b) { return b.up - a.up; })[0] || null;
+    units.forEach(function (u) { u.n = u.l.length; u.now = rate(u.l.slice(-SPAN)); var b = u.l.slice(-2 * SPAN, -SPAN); u.was = b.length === SPAN ? rate(b) : null; u.up = u.was == null ? null : Math.round((u.now - u.was) * SPAN); u.s = u.sec.length >= 3 ? avg(u.sec.slice(-SPAN)) : null; u.easy = easy[u.k] || 0; u.few = u.n < FEW; });
+    var some = units.filter(function (u) { return !u.few; }), grew = some.filter(function (u) { return u.up != null && u.up >= 2; }).sort(function (a, b) { return b.up - a.up; })[0] || null;
     return {
       n: n, ok: ok, d: tot.d, x: tot.x, days: ds.length, units: units.slice().sort(function (a, b) { return a.few - b.few || a.now - b.now || b.n - a.n; }),
       powers: GROUP.filter(function (g) { return P[g.id]; }).map(function (g) { var l = P[g.id]; return { id: g.id, name: g.name, n: l.length, v: l.length >= FEW ? rate(l.slice(-20)) : null }; }),
@@ -55,8 +55,8 @@
       grew: grew,
       good: some.filter(function (u) { return u.now >= 0.9; }).sort(function (a, b) { return b.n - a.n; })[0] || null,
       again: Object.keys(A).map(function (k) { return A[k]; }).filter(function (a) { return a.miss >= 2 && !a.last; }).sort(function (a, b) { return b.miss - a.miss || (a.day < b.day ? 1 : -1); }),
-      // 選べる時の7割以上で選んでいる物だけ（まちがいの選択肢は2つなので、くせが無ければ およそ半分になる）
-      habits: Object.keys(S).map(function (k) { var y = S[k]; return { name: TAX[k].name, tip: TAX[k].tip, n: y.n, pick: y.pick }; }).filter(function (y) { return y.pick >= 6 && y.pick / y.n >= 0.7; }).sort(function (a, b) { return b.pick - a.pick; })
+      // 12回以上あって、選べる時の8割以上で選んでいる物だけ（まちがいの選択肢は2つで、種類がちがう問題だけを数える。くせが無ければ およそ半分になる）
+      habits: Object.keys(S).map(function (k) { var y = S[k]; return { name: TAX[k].name, tip: TAX[k].tip, n: y.n, pick: y.pick }; }).filter(function (y) { return y.n >= 12 && y.pick / y.n >= 0.8; }).sort(function (a, b) { return b.pick - a.pick; })
     };
   }
   var X = { make: make, slip: slip, GROUP: GROUP };

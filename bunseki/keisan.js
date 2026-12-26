@@ -24,27 +24,28 @@
       String(a.kw || '').split(/[、,，・\s／/]+/).filter(function (w, i, l) { return w.length > 1 && l.indexOf(w) === i; }).forEach(function (w) { var y = W[w] = W[w] || { w: w, n: 0, bad: 0, ids: [], ch: {} }; y.n++; if (a.weak) { y.bad++; y.ids.push(id); y.ch[a.s + '|' + a.c] = 1; } });
     });
     // 模試：対応する章があれば章へ、なければ科目の数だけ
+    var newest = {}; data.moshi.forEach(function (m) { if (!newest[m.pack] || newest[m.pack].at < m.at) newest[m.pack] = m; });   // 同じ模試を2回受けたら、章に足すのは新しい方だけ
     var mo = data.moshi.filter(function (m) { return !m.at || !o.days || Math.floor((m.at + 324e5) / 864e5) >= from; }).map(function (m) {
       var r = { t: m.t, no: m.no, score: m.score, at: m.at, n: 0, w: 0, sub: {}, bad: [] };
       Object.keys(m.Q).forEach(function (k) {
-        var v = m.Q[k], s = k.split('-')[0], w = !v[0] ? !!o.mx : v[1] ? !!o.mt : false, y = r.sub[s] = r.sub[s] || { n: 0, ok: 0, t: 0 }, c = chOf(MO, m, k); r.n++; y.n++; if (v[0]) y.ok++; if (v[1]) y.t++; if (!v[0] || v[1]) r.bad.push({ k: k, ok: v[0], t: v[1], ch: c });
-        if (c && (o.mx || o.mt)) { var z = ch(c); z.mn++; if (w) z.mw++; } if (w) r.w++;
+        var v = m.Q[k], s = k.split('-')[0], w = !!(!v[0] && o.mx || v[1] && o.mt), y = r.sub[s] = r.sub[s] || { n: 0, ok: 0, t: 0 }, c = chOf(MO, m, k); r.n++; y.n++; if (v[0]) y.ok++; if (v[1]) y.t++; if (!v[0] || v[1]) r.bad.push({ k: k, ok: v[0], t: v[1], ch: c });
+        if (c && newest[m.pack] === m && (o.mx || o.mt)) { var z = ch(c); z.mn++; if (w) z.mw++; } if (w) r.w++;
       }); return r;
     }).sort(function (a, b) { return b.at - a.at; });
-    var p0 = all.n ? all.w / all.n : 0, L = Object.keys(C).map(function (k) {
-      var c = C[k], n = c.n + c.mn * MW, w = c.w + c.mw * MW; c.rate = c.n ? c.w / c.n : null; c.few = n < FEW; c.est = (w + PRI * p0) / (n + PRI); c.per = c.ex / 7; c.gain = c.few ? 0 : c.per * c.est; return c;
+    var top = {}, p0 = all.n ? all.w / all.n : 0, L = Object.keys(C).map(function (k) {
+      var c = C[k], n = c.n + c.mn * MW, w = c.w + c.mw * MW; c.rate = c.n ? c.w / c.n : null; c.few = c.n + c.mn < FEW; c.est = (w + PRI * p0) / (n + PRI); c.per = c.ex / 7; c.gain = c.few ? 0 : c.per * c.est; return c;
     });
-    var by = { gain: function (a, b) { return b.gain - a.gain || b.est - a.est; }, rate: function (a, b) { return a.few - b.few || b.est - a.est; }, n: function (a, b) { return b.w - a.w || b.est - a.est; } }[o.sort] || null;
+    var by = { gain: function (a, b) { return b.gain - a.gain || b.est - a.est; }, rate: function (a, b) { return a.few - b.few || b.est - a.est; }, n: function (a, b) { return b.w - a.w || b.est - a.est; } }; by = by[o.sort] || by.gain;
     SUBJ.concat(L.map(function (c) { return c.s; })).forEach(function (s) { if (S[s]) return; var l = L.filter(function (c) { return c.s === s; }); if (!l.length) return; S[s] = { s: s, ch: l.sort(function (a, b) { return a.c - b.c; }) }; ['all', 'n', 'w', 'o', 't', 'x'].forEach(function (f) { S[s][f] = l.reduce(function (a, c) { return a + c[f]; }, 0); }); });
     // 復習の週ごと（同じ問題をもう一度解いた時の○の割合。設定の期間には左右されない）
-    var K = {}; data.log.forEach(function (r) { if (r[3] === '初回' || r[3] === '紙') return; var w = monday(day(r[2])), y = K[w] = K[w] || { w: w, n: 0, o: 0, t: 0, x: 0 }; y.n++; y[r[1] === '○' ? 'o' : r[1] === '△' ? 't' : 'x']++; });
+    var K = {}; data.log.forEach(function (r) { if (!/復習|控えめ/.test(r[3])) return; var w = monday(day(r[2])), y = K[w] = K[w] || { w: w, n: 0, o: 0, t: 0, x: 0 }; y.n++; y[r[1] === '○' ? 'o' : r[1] === '△' ? 't' : 'x']++; });
     // △の付け方が変わったか：初回の「○でない」のうち△の割合を、最近14日とその前でくらべる
     var F = data.log.filter(function (r) { return r[3] === '初回' && r[1] !== '○'; }), sh = function (l) { return l.length ? l.filter(function (r) { return r[1] === '△'; }).length / l.length : 0; }, end = F.length ? num(day(F[F.length - 1][2])) : 0, late = F.filter(function (r) { return num(day(r[2])) > end - 14; }), ear = F.filter(function (r) { return num(day(r[2])) <= end - 14; });
     return {
-      o: o, all: all, subs: Object.keys(S).map(function (s) { return S[s]; }), rank: L.filter(function (c) { return !c.few && c.w + c.mw > 0; }).sort(by), Q: Q, moshi: mo, weeks: Object.keys(K).sort().map(function (k) { return K[k]; }),
+      o: o, all: all, subs: Object.keys(S).map(function (s) { return S[s]; }), rank: L.filter(function (c) { return !c.few && c.n && c.w + c.mw > 0; }).sort(by), Q: Q, moshi: mo, weeks: Object.keys(K).sort().map(function (k) { return K[k]; }),
       again: Object.keys(Q).map(function (k) { return Q[k]; }).filter(function (a) { return a.weak && a.bad >= 2; }).sort(function (a, b) { return b.bad - a.bad || a.o - b.o || (a.at < b.at ? 1 : -1); }),
-      words: Object.keys(W).map(function (k) { return W[k]; }).filter(function (w) { return w.bad >= 3 && w.bad / w.n > p0; }).sort(function (a, b) { return (b.bad / b.n - p0) * Math.sqrt(b.n) - (a.bad / a.n - p0) * Math.sqrt(a.n); }),
-      shift: late.length >= 20 && ear.length >= 20 && Math.abs(sh(late) - sh(ear)) >= 0.25 ? { was: sh(ear), now: sh(late) } : null
+      words: Object.keys(W).map(function (k) { return W[k]; }).filter(function (w) { return w.bad >= 3 && w.bad / w.n > p0; }).sort(function (a, b) { return (b.bad / b.n - p0) * Math.sqrt(b.n) - (a.bad / a.n - p0) * Math.sqrt(a.n); }).filter(function (w) { var n = {}, t; w.ids.forEach(function (i) { var k = Q[i].s + '|' + Q[i].c; n[k] = (n[k] || 0) + 1; if (!t || n[k] > n[t]) t = k; }); return (top[t] = (top[t] || 0) + 1) <= 3; }),   // 1つの章の言葉ばかり並ばないように、章ごとに3つまで
+      shift: late.length >= 20 && ear.length >= 20 && sh(late) - sh(ear) >= 0.25 ? { was: sh(ear), now: sh(late) } : null
     };
   }
   var X = { make: make, DEF: DEF, FEW: FEW, MW: MW };

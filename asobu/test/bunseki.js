@@ -5,7 +5,7 @@ var nm = function (b, st) { return b + st; }, mk = function (d) { return B.make(
 is('記録なし', [mk({}).n, mk({}).powers, mk({}).weak], [0, [], null]);
 var bad10 = [], good10 = []; for (var i = 0; i < 10; i++) { bad10.push(q(3, '8+' + i, String(20 + i), [String(20 + i), String(10 + i), String(22 + i)], i < 6 ? [String(10 + i)] : [])); good10.push(q(3, '7+' + i, '15', ['15', '16', '14'], i < 1 ? ['14'] : [])); }
 var r = mk({ '2026-12-01': bad10, '2026-12-02': good10 });
-is('前より伸びた段', [r.grew && r.grew.name, Math.round(r.grew.up * 10)], ['ma3', 5]); is('くせ 10ちがい', r.habits.map(function (h) { return [h.name, h.n, h.pick]; }), [['10ちがいを選ぶ', 6, 6]]); is('秒の平均', r.units[0].s, 4);
+is('前より伸びた段', [r.grew && r.grew.name, r.grew.up], ['ma3', 5]); is('少ない時は くせを出さない', r.habits, []); r = mk({ a: bad10.concat(bad10) }); is('くせ 10ちがい', r.habits.map(function (h) { return [h.name, h.n, h.pick]; }), [['10ちがいを選ぶ', 12, 12]]); is('秒の平均', r.units[0].s, 4);
 r = mk({ '2026-12-01': [q(7, '2x3', '6', ['6', '8', '5'], ['8'])], '2026-12-03': [q(7, '2x3', '6', ['6', '8', '5'], ['8'])] }); is('同じ問題を2回', r.again.map(function (a) { return [a.q, a.miss, a.pick]; }), [['2x3', 2, { 8: 2 }]]); is('少ない段は にがてに出さない', r.weak, null);
 r = mk({ '2026-12-01': [q(7, '2x3', '6', ['6'], ['8']), q(7, '2x3', '6', ['6'], ['8']), q(7, '2x3', '6', ['6'], [])] }); is('最後に合えば 一覧から外す', r.again, []);
 r = mk({ d: [q(7, '2x3', '6', ['6'], [], { ts: 1 }), q(7, '2x3', '6', ['6'], [], { ok: 0, e: 1 })] }); is('調べる問題と やさしくする は数えない', r.n, 0); is('A4 にも出さない', K.sum([q(7, 'a', '6', ['6'], [], { ts: 1 }), q(7, 'b', '6', ['6'], [], { ok: 0, e: 1 })], nm).n, 0);
