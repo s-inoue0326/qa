@@ -125,7 +125,7 @@ Object.keys(R.mode).forEach(function (hard) { ['random', 'normal'].forEach(funct
   var F = art.fuse, kids = R.egg.list || R.fuse.list.map(function (f) { return f.id; }), need = [];
   R.monsters.filter(function (m) { return m.art === 'egg'; }).forEach(function (m) {
     if (!C.isKid(m.id)) ng('たまごの子 ' + m.id); [1, 2, 3].forEach(function (st) { Object.keys(art.kid).forEach(function (k) { if (k !== '_') need.push(art.kid[k].replace('{id}', m.id).replace('{s}', st)); }); });
-    ['', '_girl'].forEach(function (g) { need.push(F.join.replace('{id}', m.id).replace('{g}', g), F.hit.replace('{id}', m.id).replace('{g}', g)); }); var f = G.find(R.fuse.list, m.id); if (!f) return ng('合体がない ' + m.id); if (!(F.at[m.id] || []).length || F.at[m.id].some(function (x) { return x >= F.n[1]; })) ng('当たるコマ ' + m.id); if (KAN.test(f.move.name)) ng('合体わざの名前 ' + f.move.name);
+    ['', '_girl'].forEach(function (g) { need.push(F.join.replace('{id}', m.id).replace('{g}', g), F.hit.replace('{id}', m.id).replace('{g}', g)); }); var f = G.find(R.fuse.list, m.id); if (!f) return ng('合体がない ' + m.id); if (!(F.at[m.id] || []).length || F.at[m.id].some(function (x) { return x >= F.n[1]; })) ng('当たるコマ ' + m.id); if (!(F.from[m.id] < F.n[0])) ng('合体の始めるコマ ' + m.id); if (KAN.test(f.move.name)) ng('合体わざの名前 ' + f.move.name);
   });
   C.TYPES.forEach(function (t) { for (var n = 0; n < 7; n++) need.push(art.egg.src.replace('{t}', t).replace('{n}', n)); }); need.forEach(function (f) { if (!fs.existsSync(P + f)) ng('絵がない ' + f); });
   var s = C.newSave(9), k = 0, day = 1; s.friend = 'p1'; s.friends = ['p1', 'e01'];
