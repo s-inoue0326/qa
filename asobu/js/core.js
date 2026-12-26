@@ -38,17 +38,18 @@
     C.heroStats = function (s) { return G.stats(R, 'hero', s.hero.lv, { w: s.hero.w, a: s.hero.a }); };
     // たまごから生まれる子（rules.json の egg.list）。しんかすると つよくなり、合体できる
     C.isKid = function (id) { return !!G.find(R.egg.list, id); };
-    C.evolved = function (s, id) { return C.isKid(id) && T.evolved(s.hero, id); };
-    C.canFuse = function (s, B) { return C.evolved(s, s.friend) && T.fuseReady(s.hero) && G.fuseCan(R, B, s.friend); };
+    C.stage = function (s, id) { return C.isKid(id) ? T.stage(s.hero, id) : 0; };                    // たまごの子の姿 1〜3。ほかの子は 0
+    C.fuseKid = function (s, id) { return C.isKid(id) && T.fuseKid(s.hero, id); };                   // 合体できる姿か
+    C.canFuse = function (s, B) { return C.fuseKid(s, s.friend) && T.fuseReady(s.hero) && G.fuseCan(R, B, s.friend); };
     C.unfuse = function (s, B) { if (B.fuse && !B.fuse.used && B.fuse.left > 0 && B.friend.hp > 0 && !B.over) s.hero.fuse = R.fuse.need; };   // ひっさつわざを使わずに 戦いを やめたら、ゲージを もどす
     C.fuse = function (s, B) { if (!C.canFuse(s, B) || !G.fuseStart(R, B, s.friend)) return false; T.fuseUse(s.hero); return true; };
-    C.fuseGauge = function (s) { return C.evolved(s, s.friend) ? Math.min(1, (s.hero.fuse || 0) / R.fuse.need) : null; };
+    C.fuseGauge = function (s) { return C.fuseKid(s, s.friend) ? Math.min(1, (s.hero.fuse || 0) / R.fuse.need) : null; };
     // あと何問で しんかするか。数は たりていて 日にちだけ たりないときは 0
-    C.toEvolve = function (s, id) { var p = (s.hero.pal || {})[id] || { n: 0 }; return Math.max(0, R.egg.evolve.n - p.n); };
+    C.toEvolve = function (s, id) { var v = R.egg.evolve[C.stage(s, id) - 1], p = (s.hero.pal || {})[id] || { n: 0 }; return v ? Math.max(0, v.n - p.n) : null; };   // つぎの進化までの問題数。0＝あとは別の日に解く。null＝さいごの姿
     C.egg = function (s) { var e = s.hero.egg; return e && e.id ? { id: e.id, type: mon(e.id).type, n: e.n, left: R.egg.hatch - e.n } : null; };
     // 知らせること（たまご・生まれた・しんか）は s.news にためて、歩く画面に もどったときに見せる
     function news(s, k, id) { (s.news = s.news || []).push({ k: k, id: id || '' }); }
-    C.friendStats = function (s, id) { return G.stats(R, 'friend', s.hero.lv, { role: mon(id).role, stage: C.evolved(s, id) ? 2 : 0 }); };   // 仲間は主人公と同じLv（経験値がいつも同じだけ入るため）
+    C.friendStats = function (s, id) { return G.stats(R, 'friend', s.hero.lv, { role: mon(id).role, stage: C.isKid(id) ? T.evoStat(s.hero, id) : 0 }); };   // 仲間は主人公と同じLv（経験値がいつも同じだけ入るため）
     C.foesOf = function (s, n) {                                    // 1回目は決まった順、クリア後はくじ
       var f = A.nodes[n].foes; if (n >= s.clear || f.length < 2) return f.slice();
       var pool = R.monsters.filter(function (m) { return m.art === 'done' && m.area === A.id && 'BX'.indexOf(m.tier) < 0; }), r = G.rng(nextSeed(s));
@@ -182,7 +183,7 @@
     };
     // ---- レベル100の決まりが できる前の記録を移す（消さない） ----
     C.upgrade = function (s) {
-      s.set = s.set || {}; s.boss = s.boss || {}; if (s.hero.won != null) return s;
+      s.set = s.set || {}; s.boss = s.boss || {}; T.palFix(s.hero, s.friends.filter(C.isKid)); if (s.hero.won != null) return s;
       var h = s.hero, lv = h.lv, q = s.quiz.lv || 1, g = T.create(), i; Object.keys(g).forEach(function (k) { if (h[k] == null) h[k] = g[k]; }); h.won = s.clear > C.last ? 1 : 0; h.now = T.top(h); h.exp = h.exp || 0;
       q = q > 5 ? q + 1 : q; for (i = 1; i < q; i++) h.st[i] = { n: 0, last: [], first: Array(R.learn.master.fast.first).fill(1), other: 0, days: [], old: 1 };   // 前の決まりで もう通った段は、身についたことにする
       // レベルは いまの章の上まで（いまの段が まだなら その1つ手前まで）。こえた分は すてずに bank へ

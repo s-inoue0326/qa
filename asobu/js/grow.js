@@ -4,7 +4,7 @@
   'use strict';
   function make(R, G) {
     var L = R.learn, T = {}, N = L.steps.length;
-    T.create = function () { return { lv: 1, exp: 0, bank: 0, won: 0, now: 1, bad: 0, st: {}, seen: {}, miss: [], train: 0, hot: [] }; };
+    T.create = function () { return { lv: 1, exp: 0, bank: 0, won: 0, now: 1, bad: 0, st: {}, seen: {}, miss: [], train: 0, hot: [], pv: 2 }; };
     T.top = function (g) { return Math.min(N, g.won + 1); };                               // いま習っている段（1〜10）
     T.cap = function (g) { return Math.min(R.level.max, T.top(g) * L.lvPerStep); };         // いまのレベルの上限
     function S(g, k) { return g.st[k] || (g.st[k] = { n: 0, last: [], first: [], other: 0, days: [] }); }
@@ -62,9 +62,21 @@
       R.egg.list.filter(function (x) { return own.indexOf(x.id) < 0; }).map(function (x, i) { return [c[x.type] || 0, i, x]; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).forEach(function (z) { if (o.length < 2 && !(o[0] && o[0].type === z[2].type)) o.push(z[2]); }); return o;
     };
     T.eggWarm = function (g, id) { var e = E(g); if (!e.wait || e.id) return false; e.wait--; e.id = id; e.n = 0; return true; };
-    // ---- 進化（いっしょに解いた数。レベルは主人公と同じなので、レベルでは決めない） ----
-    T.palStep = function (g, id, a) { if (a.quit) return false; var P = g.pal || (g.pal = {}), p = P[id] || (P[id] = { n: 0, d: 0, last: '' }), was = T.evolved(g, id); p.n++; if (p.last !== a.day) { p.last = a.day; p.d++; } return !was && T.evolved(g, id); };   // true＝いま 進化した
-    T.evolved = function (g, id) { var p = (g.pal || {})[id]; return !!p && p.n >= R.egg.evolve.n && p.d >= R.egg.evolve.days; };
+    // ---- 進化（2回。いっしょに解いた数と日数。レベルは主人公と同じなので、レベルでは決めない） ----
+    // g.pal[id] = { n:いっしょに解いた数, d:日数, last:さいごの日, st:いまの姿 1〜3 }
+    function evoOk(p, i) { var v = R.egg.evolve[i]; return !!v && p.n >= v.n && p.d >= v.days; }
+    T.stage = function (g, id) { var p = (g.pal || {})[id]; return p && p.st || 1; };
+    T.palStep = function (g, id, a) {                                                         // true＝いま 進化した（1回に1段だけ。新しい姿は T.stage）
+      if (a.quit) return false; var P = g.pal || (g.pal = {}), p = P[id] || (P[id] = { n: 0, d: 0, last: '' }); p.st = T.stage(g, id); p.n++; if (p.last !== a.day) { p.last = a.day; p.d++; }
+      if (!evoOk(p, p.st - 1)) return false; p.st++; return true;
+    };
+    T.fuseKid = function (g, id) { return T.stage(g, id) >= R.fuse.from; };                   // 合体できる姿か
+    // 進化が1回だった版の記録を1度だけ直す（g.pv が目印）。kids＝その子が持っている たまごの子の id。もう かえっている子は2の姿、前の決まり（50問・2日）で進化していた子は3の姿
+    T.palFix = function (g, kids) {
+      if (g.pv >= 2) return false; var P = g.pal || (g.pal = {}); g.pv = 2;
+      kids.forEach(function (id) { var p = P[id] || (P[id] = { n: 0, d: 0, last: '' }); p.st = p.n >= 50 && p.d >= 2 ? 3 : 2; }); return true;
+    };
+    T.evoStat = function (g, id) { var st = T.stage(g, id); return st < 2 ? 0 : 1 + (R.egg.evolve[st - 2].rate - 1) / R.stageBonus; };   // G.stats の opt.stage に そのまま渡す値
     T.trained = function (g) { g.train++; };                                                  // まちがえた問題の とっくん（5問）を1回やり終えた
     T.bossWon = function (g) { g.bank = T.keep(g); g.won++; g.train = 0; g.now = T.top(g); g.bad = 0; T.gain(g, 0); };
     T.foeLv = function (g, i) { return Math.min(R.level.max, g.won * L.lvPerStep + R.foe.lvIn[i]); };   // 章の i 番目（0〜3＝ふつう、4＝ボス）の相手のレベル

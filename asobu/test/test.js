@@ -124,15 +124,17 @@ Object.keys(R.mode).forEach(function (hard) { ['random', 'normal'].forEach(funct
 (function () {
   var F = art.fuse, kids = R.egg.list || R.fuse.list.map(function (f) { return f.id; }), need = [];
   R.monsters.filter(function (m) { return m.art === 'egg'; }).forEach(function (m) {
-    if (!C.isKid(m.id)) ng('たまごの子 ' + m.id); [1, 2].forEach(function (st) { Object.keys(art.kid).forEach(function (k) { if (k !== '_') need.push(art.kid[k].replace('{id}', m.id).replace('{s}', st)); }); });
+    if (!C.isKid(m.id)) ng('たまごの子 ' + m.id); [1, 2, 3].forEach(function (st) { Object.keys(art.kid).forEach(function (k) { if (k !== '_') need.push(art.kid[k].replace('{id}', m.id).replace('{s}', st)); }); });
     ['', '_girl'].forEach(function (g) { need.push(F.join.replace('{id}', m.id).replace('{g}', g), F.hit.replace('{id}', m.id).replace('{g}', g)); }); var f = G.find(R.fuse.list, m.id); if (!f) return ng('合体がない ' + m.id); if (!(F.at[m.id] || []).length || F.at[m.id].some(function (x) { return x >= F.n[1]; })) ng('当たるコマ ' + m.id); if (KAN.test(f.move.name)) ng('合体わざの名前 ' + f.move.name);
   });
   C.TYPES.forEach(function (t) { for (var n = 0; n < 7; n++) need.push(art.egg.src.replace('{t}', t).replace('{n}', n)); }); need.forEach(function (f) { if (!fs.existsSync(P + f)) ng('絵がない ' + f); });
   var s = C.newSave(9), k = 0, day = 1; s.friend = 'p1'; s.friends = ['p1', 'e01'];
   var ask = function (n) { for (var i = 0; i < n; i++) C.quizDone(s, null, 0, { step: 1, k: 't' + k++, sec: 4, right: true }, true, '2026-12-' + (10 + day)); }, news = function () { var l = s.news || []; s.news = []; return l.map(function (x) { return x.k; }).join(); };
   ask(9); if (news()) ng('9問で たまご'); ask(1); if (news() !== 'egg') ng('10問で たまごが出ない'); var ch = C.T.eggChoice(s.hero, s.friends); if (ch.length !== 2 || ch[0].type === ch[1].type) ng('えらぶ たまご'); C.T.eggWarm(s.hero, ch[0].id);
-  if (!C.egg(s) || C.egg(s).left !== 5) ng('あと5もん'); ask(5); if (news() !== 'hatch' || s.friends.indexOf(ch[0].id) < 0) ng('かえらない'); s.friend = ch[0].id; if (C.evolved(s, s.friend) || C.fuseGauge(s) != null) ng('生まれてすぐ進化');
-  ask(50); if (C.evolved(s, s.friend)) ng('1日で進化'); day++; ask(1); if (news().split(',').indexOf('grow') < 0 || !C.evolved(s, s.friend)) ng('進化しない');
+  if (!C.egg(s) || C.egg(s).left !== 5) ng('あと5もん'); ask(5); if (news() !== 'hatch' || s.friends.indexOf(ch[0].id) < 0) ng('かえらない'); s.friend = ch[0].id; if (C.stage(s, s.friend) !== 1 || C.fuseGauge(s) != null) ng('生まれてすぐ進化');
+  ask(50); if (C.stage(s, s.friend) !== 1) ng('1日で進化'); day++; ask(1); if (news().split(',').indexOf('grow') < 0 || C.stage(s, s.friend) !== 2) ng('1回目の進化'); if (C.fuseGauge(s) != null || C.toEvolve(s, s.friend) !== 29) ng('2の姿で合体 ' + C.toEvolve(s, s.friend));
+  day++; ask(28); if (C.stage(s, s.friend) !== 2) ng('79問で進化'); ask(1); if (news().split(',').indexOf('grow') < 0 || C.stage(s, s.friend) !== 3 || C.toEvolve(s, s.friend) !== null) ng('2回目の進化');
+  var o = C.newSave(8); delete o.hero.pv; o.friends = ['p1', 'k137', 'k143']; o.hero.pal = { k137: { n: 60, d: 3, last: 'x' } }; C.upgrade(o); C.upgrade(o); if (C.stage(o, 'k137') !== 3 || C.stage(o, 'k143') !== 2 || C.stage(o, 'k001') !== 1 || C.stage(o, 'p1')) ng('前の記録の進化');
   var B = C.startBattle(s, 0, 'e01'); if (C.fuseGauge(s) !== 1 || !C.canFuse(s, B) || !C.fuse(s, B) || C.canFuse(s, B) || C.fuseGauge(s) !== 0) ng('合体'); for (var i = 0; i < 3 && !B.over; i++) { B.enemy.hp = B.enemy.s.hp = 9999; B.ask = B.turn + 1; C.step(B, { hero: i ? 'tap' : 'fuse', friend: 'guard', def: ['guard'] }, i + 1); } if (B.fuse && B.fuse.left > 0) ng('合体が3手番で終わらない');
 })();
 console.log(bad ? 'NG ' + bad + '件' : 'OK'); process.exit(bad ? 1 : 0);
