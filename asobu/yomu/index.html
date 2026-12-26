@@ -55,6 +55,7 @@ button:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(43,28,12,.55)}bu
     <p id="err" class="box warn" hidden></p>
     <p id="where" class="box">声の行き先：まだ分かりません。<b>機内モードにして Wi-Fi も切り</b>、このページを開いたまま読んでみてください。それで色が付けば、声は端末の中だけで処理されています。</p>
     <p class="box">聞こえた文：<span id="heard">（まだありません）</span></p>
+    <p class="box" id="dev"></p>
     <p class="box" id="sum">3回読むと、音読に使えそうかをここに出します。</p>
   </section>
 </div>
@@ -64,7 +65,7 @@ button:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(43,28,12,.55)}bu
 (function () {
   var $ = function (i) { return document.getElementById(i); }, SR = window.SpeechRecognition || window.webkitSpeechRecognition, UA = navigator.userAgent;
   var apple = /iPad|iPhone/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
-  var cur = 1, done = [], tries = [], rec = null, on = false, prev = '', now = '', t0 = 0, timer = 0, again = 0, offline = false, local = false, got = false, code = '';
+  var cur = 1, done = [], tries = [], rec = null, on = false, prev = '', now = '', t0 = 0, timer = 0, again = 0, offline = false, local = false, got = false, code = '', why = '', ran = 0;
   var LIMIT = 45000;   // 読みっぱなしでマイクが開き続けないように
 
   function envMsg() {
@@ -82,11 +83,13 @@ button:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(43,28,12,.55)}bu
   function all() { return count() === Yomu.TEXTS[cur].s.length; }
   function err(m) { $('err').hidden = !m; $('err').textContent = m || ''; }
 
+  var STOP = apple ? 'iPad の聞き取りの係が、すぐに止まりました。声の大きさのせいではありません。「設定」→「一般」→「キーボード」→「音声入力を有効にする」がオフだと、こうなることがあります。' : '聞き取りの係が、すぐに止まりました。声の大きさのせいではありません。';
   var ERR = {
     'not-allowed': 'マイクか音声認識が「許可しない」になっています。ページを開きなおし、聞かれたら「許可」を押してください。',
     'service-not-allowed': apple ? '音声認識が使えません。iPad の「設定」→「一般」→「キーボード」→「音声入力を有効にする」がオンかを見てください。' : 'この端末・ブラウザでは音声認識が使えません。',
     'audio-capture': 'マイクが見つからないか、ほかのアプリが使っています。',
     'network': 'ネットにつながらず、聞き取れませんでした。',
+    'aborted': STOP, 'quick': STOP,
     'language-not-supported': 'この端末は日本語の聞き取りに対応していません。'
   };
   function where() {
@@ -108,19 +111,21 @@ button:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(43,28,12,.55)}bu
     var r = rec = new SR(); r.lang = 'ja-JP'; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1; if (local) r.processLocally = true;
     var s0 = Date.now(), heard = false; now = '';
     r.onresult = function (e) { if (r !== rec) return; var s = ''; for (var i = 0; i < e.results.length; i++) s += e.results[i][0].transcript; if (s) { heard = got = true; again = 0; } now = s; $('say').textContent = 'いいね、そのまま よんでね'; hear(); };
-    r.onerror = function (e) { if (r !== rec || e.error === 'aborted' || e.error === 'no-speech') return; code = e.error; };
+    r.onerror = function (e) { if (r !== rec || e.error === 'no-speech') return; code = e.error; why = e.message || ''; };   // Safari は聞き取りに失敗すると 'aborted' に理由の文をつけて返す。自分で止めたときの aborted は r !== rec で除かれる
     r.onend = function () {
       if (r !== rec) return; prev += now; now = '';
       if (!on) return;
       // 少しだまると切れるブラウザがあるので、続きから聞きなおす。すぐ切れるのが続くときは止める
-      if (code || (!heard && Date.now() - s0 < 1500) || ++again > 4) return finish();
+      if (!heard && !code && Date.now() - s0 < 1500) code = 'quick';   // 理由なしで、すぐ終わった
+      if ((code === 'aborted' || code === 'quick') && !heard && !ran) { ran = 1; code = why = ''; return setTimeout(function () { if (on) try { begin(); } catch (x) { code = 'quick'; finish(); } }, 400); }   // 許可した直後だけの失敗かもしれないので、1回だけやり直す
+      if (code || ++again > 4) return finish();
       try { begin(); } catch (x) { finish(); }
     };
     r.start();
   }
   function start() {
     err(envMsg()); if (!SR) return;
-    done = []; prev = now = code = ''; got = false; again = 0; on = true; offline = navigator.onLine === false; $('heard').textContent = '（まだありません）'; $('say').textContent = 'きいているよ。よんでね'; t0 = Date.now(); draw();
+    done = []; prev = now = code = why = ''; ran = 0; got = false; again = 0; on = true; offline = navigator.onLine === false; $('heard').textContent = '（まだありません）'; $('say').textContent = 'きいているよ。よんでね'; t0 = Date.now(); draw();
     try { begin(); } catch (x) { code = 'service-not-allowed'; return finish(); }
     clearTimeout(timer); timer = setTimeout(finish, LIMIT);
   }
@@ -130,7 +135,7 @@ button:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(43,28,12,.55)}bu
     offline = offline && navigator.onLine === false;   // 読み始めと終わりの両方でネットが無いときだけ「ネットなし」と言う
     if (got) { tries.push(n === m ? 1 : 0); }
     $('say').textContent = code && !got ? 'いまは きけなかったよ。おうちの ひとに みせてね' : n === m ? 'さいごまで よめた！ すごい！' : n ? n + 'こ いろが ついたよ。もういちど よんでみよう' : 'うまく きこえなかったよ。もういちど よんでみよう';
-    if (code && !got) err((offline ? 'いまネットにつながっていません。' : '') + (ERR[code] || '聞き取りが止まりました（' + code + '）。')); else if (!got) err('声が聞こえませんでした。マイクに近づいて、もう一度読んでみてください。');
+    if (code && !got) err((offline ? 'いまネットにつながっていません。' : '') + (ERR[code] || '聞き取りが止まりました。') + '（理由：' + code + (why ? '／' + why : '') + '）'); else if (!got) err('声が聞こえませんでした。マイクに近づいて、もう一度読んでみてください。');
     where(); sum(); draw();
   }
   $('mic').onclick = function () { on ? finish() : start(); };
@@ -139,6 +144,10 @@ button:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(43,28,12,.55)}bu
   var m = envMsg(); if (m) { $('env').hidden = false; $('env').textContent = m; }
   // 端末の中だけで聞き取れるブラウザ（新しい Chrome など）で、日本語がもう入っていれば、そちらを使う
   if (SR && SR.available) try { SR.available({ langs: ['ja-JP'], processLocally: true }).then(function (s) { local = s === 'available'; }).catch(function () {}); } catch (x) {}
+  // このページの中だけで聞き取る方式（WebAssembly の SIMD が要る。Safari は 16.4 から）が、この端末で動かせるかの下調べ
+  var simd = false; try { simd = WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (x) {}
+  var ver = (UA.match(/Version\/([\d.]+)/) || UA.match(/Chrome\/(\d+)/) || [])[1] || '不明';
+  $('dev').textContent = 'この端末：' + (apple ? 'iPad・iPhone、Safari ' : 'ブラウザ ') + ver + '。声を外へ出さない方式は' + (simd ? '、動かせる見込みです（速さはまだ分かりません）。' : '使えません。');
   draw();
 })();
 </script>
