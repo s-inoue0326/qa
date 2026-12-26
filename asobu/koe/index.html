@@ -38,9 +38,10 @@ audio{width:100%;display:block}.two{display:grid;grid-template-columns:1fr 1fr;g
 <h1>おんどく ためし2</h1>
 <section class="panel ad" id="intro">
   <h2>はじめに、おうちの方へ</h2>
-  <p>声を録音して、<b>この端末の中だけで</b>文字にするページです。読めた所に色が付き、自分の声を聞き直せます。</p>
-  <div class="box good"><b>声は端末の外へ送りません。</b>録音は、次の文に進むか、ページを閉じると消えます。読み込みが終わった後は、機内モードでも動きます。</div>
-  <p>はじめに約87MBの部品を読み込みます。<b>Wi-Fi につないで</b>ください。端末に取っておければ、2回目からは速く開きます。聞き取りが動かない端末では、自動で「録音して、自分で聞き直す」形になります。</p>
+  <p class="full">声を録音して、<b>この端末の中だけで</b>文字にするページです。読みおわってボタンを押すと、読めた所に色が付きます。自分の声も聞き直せます。</p>
+  <p class="lite" hidden>声を録音して、<b>自分で聞き直す</b>ページです。iPad では、機械の聞き取りは使いません。<b>読んだだけでは色は付きません。</b>読みおわってボタンを押すと、すぐ自分の声が流れます。「⭕ よめた」を押すと、文ぜんぶに色が付きます。</p>
+  <div class="box good"><b>声は端末の外へ送りません。</b>録音は、次の文に進むか、ページを閉じると消えます。<span class="full">読み込みが終わった後は、機内モードでも動きます。</span></div>
+  <p class="full">はじめに約87MBの部品を読み込みます。<b>Wi-Fi につないで</b>ください。端末に取っておければ、2回目からは速く開きます。聞き取りが動かない端末では、自動で「録音して、自分で聞き直す」形になります。</p>
   <p>まだ試しの段階です。<b>先に大人が試してください。</b></p>
   <p id="note" class="box warn" hidden></p>
   <div id="bar" hidden><p id="barT">よみこんでいます…</p><progress id="pg" max="100" value="0"></progress></div>
@@ -61,7 +62,7 @@ audio{width:100%;display:block}.two{display:grid;grid-template-columns:1fr 1fr;g
     <p class="box" id="hbox">聞こえた文：<span id="heard">（まだありません）</span></p>
     <p class="box" id="sum">3回読むと、使えそうかをここに出します。</p>
   </section>
-  <p class="ad" style="color:#fff;text-align:center;margin:0">Powered by Moonshine AI</p>
+  <p class="ad full" style="color:#fff;text-align:center;margin:0">Powered by Moonshine AI</p>
 </div>
 </main>
 <script src="../yomu/match.js?v=1"></script>
@@ -69,6 +70,9 @@ audio{width:100%;display:block}.two{display:grid;grid-template-columns:1fr 1fr;g
 <script>
 (function () {
   var $ = function (i) { return document.getElementById(i); }, W = null, cur = 1, done = [], st = 'idle', tries = [], url = '', rec = null, str = null, timer = 0, job = 0, run = 0, wait = {}, self = false, dog = 0;
+  // iPad（iPadOS の Safari は Mac と名乗るので、指で触れるかも見る）は、重い部品を読まずに録音の形で始める。?kikitori=1 を付けたときだけ聞き取りも試す
+  var LITE = (/iPad/.test(navigator.userAgent) || /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) && !/[?&]kikitori=1/.test(location.search);
+  var ASK = 'きいてみて、よめていたら「⭕ よめた」を おしてね';
   var LIMIT = 20000, READY = 'ボタンを おして、よんでね';
   // 重すぎて iPad がページを開きなおすと、画面からは理由が分からない。印を残しておき、次に開いたときに知らせる（この印だけで、声や文は残さない）
   function mark(v) { try { v ? localStorage.setItem('koe_step', v) : localStorage.removeItem('koe_step'); } catch (e) {} }
@@ -88,18 +92,22 @@ audio{width:100%;display:block}.two{display:grid;grid-template-columns:1fr 1fr;g
   // --- 聞き取りなし（録音して、自分で聞き直して○）。聞き取りが動かないときは、自動でここへ来る ---
   function selfMode(why) {
     self = true; mark(''); watch(); if (W) W.terminate(); W = null; wait = {};
-    var net = /通信|読み込み \d|切れた/.test(why); $('self').hidden = false; $('hbox').hidden = $('sum').hidden = true;
-    $('self').textContent = '機械の聞き取りは使わず、録音して自分で聞き直す形で動いています。声は端末の外へ送りません。' + (why ? '（理由：' + (net ? '部品を読み込めませんでした。Wi-Fi を確かめて開きなおすと、もう一度ためせます' : 'この端末では聞き取りが動きませんでした') + '／' + why + '）' : '');
+    var net = /通信|読み込み \d|切れた/.test(why), old = '';
+    // 動かなかった理由を1つだけ端末に残す（日時と理由だけ。声や文は残さない）
+    try { if (why) localStorage.setItem('koe_why', new Date().toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' ' + why); else old = localStorage.getItem('koe_why') || ''; } catch (e) {}
+    $('self').hidden = false; $('hbox').hidden = $('sum').hidden = true;
+    $('self').textContent = '録音して自分で聞き直す形で動いています。色は機械の判定ではなく、「⭕ よめた」を押すと付きます。声は端末の外へ送りません。' + (why ? '（理由：' + (net ? '部品を読み込めませんでした。Wi-Fi を確かめて開きなおすと、もう一度ためせます' : 'この端末では聞き取りが動きませんでした') + '／' + why + '）' : old ? '（前に聞き取りが動かなかった記録：' + old + '）' : '');
   }
   function open() { $('intro').hidden = true; $('play').hidden = false; $('say').textContent = READY; scrollTo(0, 0); draw(); }
 
   // --- 読み込み ---
   $('again').onclick = function () { was = ''; $('again').hidden = true; $('agree').click(); };
   $('agree').onclick = function () {
+    if (LITE) { selfMode(was && '前回、' + (was === 'load' ? '部品を読み込んでいる' : '声を調べている') + '途中でページが閉じました'); was = ''; return open(); }
     if (was) { selfMode('前回、' + (was === 'load' ? '部品を読み込んでいる' : '声を調べている') + '途中でページが閉じました'); return open(); }
     note(''); $('bar').hidden = false; $('agree').hidden = true; mark('load'); if (W) W.terminate();
     var over = false, bad = function (m) { if (over) return; over = true; selfMode(m); open(); };
-    try { W = new Worker('worker.js?v=3', { type: 'module' }); } catch (x) { return bad(x.message); }
+    try { W = new Worker('worker.js?v=4', { type: 'module' }); } catch (x) { return bad(x.message); }
     W.onerror = function (e) { bad(e.message || 'この端末では動きません'); };
     watch(60, function () { bad('読み込みが進みません'); });
     W.onmessage = function (e) {
@@ -124,7 +132,8 @@ audio{width:100%;display:block}.two{display:grid;grid-template-columns:1fr 1fr;g
       r.start(); st = 'rec'; $('say').textContent = 'きいているよ。よみおわったら ボタンを おしてね'; draw(); timer = setTimeout(stop, LIMIT);
     }).catch(function (x) { free(); if (me !== run) return; idle('いまは きけなかったよ。おうちの ひとに みせてね'); err(x.name === 'NotAllowedError' ? 'マイクが「許可しない」になっています。ページを開きなおし、聞かれたら「許可」を押してください。' : 'マイクを使えませんでした。（理由：' + (x.message || x.name) + '）'); });
   }
-  function stop() { if (st !== 'rec') return; clearTimeout(timer); st = 'think'; $('say').textContent = 'きいた こえを しらべているよ'; draw(); rec.stop(); }
+  function stop() { if (st !== 'rec') return; clearTimeout(timer); if (self) $('au').load();   // 指で押した今のうちに触っておくと、iPad でも録音の直後に自動で鳴らせる
+    st = 'think'; $('say').textContent = 'きいた こえを しらべているよ'; draw(); rec.stop(); }
   function idle(m) { st = 'idle'; $('say').textContent = m; draw(); }
   function hear(x) { var id = ++job; return new Promise(function (k) { wait[id] = k; W.postMessage({ t: 'hear', id: id, x: x }, [x.buffer]); }); }
   function wave(b) {   // 録音 → 16000Hz・1本の音
@@ -134,7 +143,7 @@ audio{width:100%;display:block}.two{display:grid;grid-template-columns:1fr 1fr;g
   function add(t, more) { Yomu.match(Yomu.TEXTS[cur], t).forEach(function (x, i) { if (x) done[i] = true; }); $('heard').textContent = more ? $('heard').textContent + ' ／ ' + t : t || '（聞き取れませんでした）'; paint(); }
   function think(b, me) {
     var t0 = Date.now(), sec = 0, all = Yomu.TEXTS[cur].s.length; url = URL.createObjectURL(b); $('au').src = url;
-    if (self) { $('mine').hidden = false; return idle('じぶんの こえを きいてみよう'); }
+    if (self) { $('mine').hidden = false; idle(ASK); $('au').play().catch(function () {}); return; }   // すぐ自分の声を流す。止められたら ▶ を押せばよい
     mark('hear'); watch(45, function () { if (me === run && st === 'think') fail('声を調べ終わりません'); });
     wave(b).then(function (x) {
       sec = x.length / 16000; x = Oto.norm(x); if (!x || sec < .3) return false; var q = Oto.squeeze(x);
@@ -145,7 +154,7 @@ audio{width:100%;display:block}.two{display:grid;grid-template-columns:1fr 1fr;g
       $('mine').hidden = false; idle(!ok ? 'こえが きこえなかったよ。もういちど よんでみよう' : n === all ? 'さいごまで よめた！ すごい！' : n ? n + 'こ いろが ついたよ。じぶんの こえを きいてみよう' : 'きかいには わからなかったよ。じぶんの こえを きいてみよう'); if (!ok) err('音がほとんど入っていませんでした。');   // 画面の中へ送るので、いちばん後に
     }).catch(function (x) { if (me === run) fail(x.message); });
   }
-  function fail(m) { free(); run++; selfMode(m); if (url) $('mine').hidden = false; idle(url ? 'じぶんの こえを きいてみよう' : READY); }   // とちゅうで止まっても、録音はそのまま聞き直せる
+  function fail(m) { free(); run++; selfMode(m); if (url) $('mine').hidden = false; idle(url ? ASK : READY); }   // とちゅうで止まっても、録音はそのまま聞き直せる
   function sum() {
     var n = tries.length, f = tries.filter(function (x) { return x[0]; }).length, l = tries[n - 1], av = tries.reduce(function (a, x) { return a + x[1]; }, 0) / n;
     $('sum').textContent = n + '回読んで、全部に色が付いたのは' + f + '回。' + l[2].toFixed(1) + '秒の声を調べるのに ' + l[1].toFixed(1) + '秒かかりました。' + (n < 3 ? 'あと' + (3 - n) + '回で判定します。' : f / n < 2 / 3 ? '→ 聞き取りが足りません。' : av > 6 ? '→ 聞き取れますが、待ち時間が長めです。' : '→ 使えそうです。');
@@ -155,7 +164,11 @@ audio{width:100%;display:block}.two{display:grid;grid-template-columns:1fr 1fr;g
   addEventListener('pagehide', function () { mark(''); drop(); });
 
   var was = ''; try { was = localStorage.getItem('koe_step') || ''; } catch (e) {} mark('');
-  if (was) { note('前回は' + (was === 'load' ? '部品を読み込んでいる' : '声を調べている') + '途中で、ページが閉じられました。この端末には重すぎるようなので、録音して聞き直す形で始めます。'); $('agree').textContent = 'はじめる'; $('again').hidden = false; }
+  if (LITE) {
+    [].forEach.call(document.querySelectorAll('.full'), function (e) { e.hidden = true; }); document.querySelector('.lite').hidden = false; $('agree').textContent = 'はじめる';
+    try { caches.delete('kids-koe-v1').catch(function () {}); } catch (e) {}   // 前に取っておいた聞き取りの部品（約87MB）は、もう使わないので空ける
+    if (!window.MediaRecorder) note('このブラウザでは動きません。Safari で開いてください。');
+  } else if (was) { note('前回は' + (was === 'load' ? '部品を読み込んでいる' : '声を調べている') + '途中で、ページが閉じられました。この端末には重すぎるようなので、録音して聞き直す形で始めます。'); $('agree').textContent = 'はじめる'; $('again').hidden = false; }
   else if (!window.MediaRecorder) note('このブラウザでは動きません。iPad なら Safari で開いてください。');
 })();
 </script>

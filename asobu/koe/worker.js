@@ -11,7 +11,7 @@ async function get(name, size) {
   const url = BASE + name; let c = null; try { c = await caches.open(CACHE); const h = await c.match(url); if (h) { const b = await h.arrayBuffer(); if (b.byteLength === size) { got += size; tell(); return b; } await c.delete(url); } } catch (e) {}
   const r = await fetch(url).catch(() => { throw new Error('通信できませんでした'); }); if (!r.ok) throw new Error('読み込み ' + r.status);
   const out = new Uint8Array(size), rd = r.body.getReader(); let p = 0;
-  for (;;) { const { done, value } = await rd.read(); if (done) break; if (p + value.length > size) throw new Error('大きさが違う ' + name); out.set(value, p); p += value.length; got += value.length; tell(); }
+  for (;;) { const { done, value } = await rd.read().catch(() => { throw new Error('通信がとちゅうで切れました'); }); if (done) break; if (p + value.length > size) throw new Error('大きさが違う ' + name); out.set(value, p); p += value.length; got += value.length; tell(); }
   if (p !== size) throw new Error('とちゅうで切れた ' + name);
   try { if (c) await c.put(url, new Response(out)); } catch (e) {}   // 取っておけなくても、今回は動く
   return out.buffer;
