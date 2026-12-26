@@ -1,7 +1,7 @@
 // 画面。ルールの計算は engine.js / core.js、絵の場所は data/art.json、話は data/town.json。ここには数字を書かない。
 (function () {
   'use strict';
-  var app = document.getElementById('app'), R, A, ART, DEX, C, s, T = Clock, V = '?v=27', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false;
+  var app = document.getElementById('app'), R, A, ART, DEX, C, s, T = Clock, V = '?v=28', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false;
   function el(html) { var d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
   function $(q, p) { return (p || app).querySelector(q); }
   function $$(q, p) { return Array.prototype.slice.call((p || app).querySelectorAll(q)); }
@@ -291,16 +291,17 @@
 
     // ---- 合体 ---- 絵の動き（ART.fuse）。女の子は、つながるまで いまの服の絵を下に敷く。絵が読めないときは 仲間の色の光を まとう。合体中は U.hero と U.friend が同じ1人を指す
     function frame(i, n) { var F = ART.fuse; i.style.backgroundPosition = n % F.cols / (F.cols - 1) * 100 + '% ' + Math.floor(n / F.cols) / (F.rows - 1) * 100 + '%'; }
-    async function reel(i, n, at) { for (var k = T.still ? n - 1 : 0; k < n; k++) { frame(i, k); if (at) at(k); await T.wait(1000 / ART.fuse.fps); } if (T.still && at) for (k = 0; k < n - 1; k++) at(k); }
+    async function reel(i, n, at, from) { for (var k = T.still ? n - 1 : from || 0; k < n; k++) { frame(i, k); if (at) at(k); await T.wait(1000 / ART.fuse.fps); } if (T.still && at) for (k = 0; k < n - 1; k++) at(k); }
     async function gattai() {
       busy = true; say.style.display = 'none'; cmd.innerHTML = '<div class="hd"><span class="grow">' + esc(C.nameOf(s, s.friend)) + 'と がったい！</span></div>'; Sound.play('charge'); gauge();
       if (FP) await load(FP); var ok = FP && FP.every(function (u) { return shots[u + '#'].naturalWidth; }), F = ART.fuse; moveName('がったい！');
       if (ok) {
-        await T.anim(FU, [{ filter: 'brightness(1)' }, { filter: 'brightness(6)' }], 280); if (me !== scene) return;   // 光に つつまれてから、ブロックに分かれる
+        await T.anim(FU, [{ filter: 'brightness(1)' }, { filter: 'brightness(9)' }], 380); if (me !== scene) return;   // 光に つつまれてから、ブロックに分かれる
         var z = 175, bx = 'width:' + z + '%;height:' + z + '%;left:' + (50 - (1 - AT[0]) * z) + '%;top:' + (96 - AT[1] * z) + '%;background-size:' + F.cols * 100 + '% ' + F.rows * 100 + '%';
         FZ = el('<div class="u fz">' + (girl ? '<i class="on base"></i>' : '') + FP.slice(0, 2).map(function (u, i) { return '<i class="rl' + (i ? '' : ' on') + '" style="background-image:url(' + u + ');' + bx + '"></i>'; }).join('') + '</div>'); ar.appendChild(FZ); HU.classList.add('gone2'); FU.classList.add('gone2'); place();
         var g = F.girl, base = $('.base', FZ), gw = 300 / 360 * g.size * z, gh = 320 / 360 * g.size * z; if (base) base.style.cssText = 'transform:none;width:' + gw + '%;height:' + gh + '%;background-image:url(' + FP[2] + ');background-size:400% 200%;top:' + (96 - (AT[1] - g.foot) * z - gh * Dress.BODY_AT[1]) + '%';
-        await reel($('.rl', FZ), F.n[0], function (k) { if (base) { var t = Math.min(1, Math.max(0, (k - g.move[0]) / (g.move[1] - g.move[0]))), x = g.x0 + (g.x1 - g.x0) * t * t * (3 - 2 * t); base.style.left = 50 - (x - AT[0]) * z - gw * Dress.BODY_AT[0] + '%'; base.classList.toggle('on', k <= g.until); } if (k === 12 || k === 18) Sound.play('put'); if (k === 26) Sound.play('win'); });
+        T.anim(FZ, [{ filter: 'brightness(9)' }, { filter: 'brightness(1)' }], 420);   // 光ったまま、分かれる所（F.from）から始める
+        await reel($('.rl', FZ), F.n[0], function (k) { if (base) { var t = Math.min(1, Math.max(0, (k - g.move[0]) / (g.move[1] - g.move[0]))), x = g.x0 + (g.x1 - g.x0) * t * t * (3 - 2 * t); base.style.left = 50 - (x - AT[0]) * z - gw * Dress.BODY_AT[0] + '%'; base.classList.toggle('on', k <= g.until); } if (k === 12 || k === 18) Sound.play('put'); if (k === 26) Sound.play('win'); }, F.from);
       } else {
         pose(HU, 'joy'); var a = center(HU), b = center(FU); await T.anim(FU, [{ transform: 'none', filter: 'brightness(1)' }, { transform: 'translate(' + (a[0] - b[0]) + 'px,-10%) scale(.2)', filter: 'brightness(5)' }], 700, { easing: 'ease-in', keep: true }); if (me !== scene) return;
         FU.classList.add('gone2'); FZ = HU; HU.classList.add('aura', 't-' + ftype); Sound.play('win'); await T.anim(HU, [{ transform: 'none' }, { transform: 'scale(1.18)' }, { transform: 'none' }], 500); pose(HU, 'idle');
@@ -478,8 +479,8 @@
     play(o).then(function () { o.classList.remove('wt2'); }); return p;
   }
   async function hatch(id) {
-    var t = C.mon(id).type, at = ART.egg.at, z = at[2] * 100; await load([4, 5, 6].map(function (n) { return eggPic(t, n); }).concat(kidPic(id, 1, 'idle')));
-    var i = await stage('<img class="e0" src="' + eggPic(t, 4) + '" alt=""><span class="e1"><img src="' + eggPic(t, 5) + '" alt=""><img class="by fl" src="' + kidPic(id, 1, 'idle') + '" alt="" style="width:' + z + '%;height:' + z + '%;left:' + (at[0] * 100 - z / 2) + '%;top:' + (at[1] * 100 - z * 0.953) + '%"><img src="' + eggPic(t, 6) + '" alt=""></span>',
+    var t = C.mon(id).type, at = ART.egg.at, z = at[2] * 100; await load([4, 5, 6].map(function (n) { return eggPic(t, n); }).concat(kidPic(id, C.stage(s, id), 'idle')));
+    var i = await stage('<img class="e0" src="' + eggPic(t, 4) + '" alt=""><span class="e1"><img src="' + eggPic(t, 5) + '" alt=""><img class="by fl" src="' + kidPic(id, C.stage(s, id), 'idle') + '" alt="" style="width:' + z + '%;height:' + z + '%;left:' + (at[0] * 100 - z / 2) + '%;top:' + (at[1] * 100 - z * 0.953) + '%"><img src="' + eggPic(t, 6) + '" alt=""></span>',
       '<b>' + esc(C.nameOf(s, id)) + 'が うまれた！</b><br>' + blk(t) + ' ' + R.types[t] + 'の なかまだよ。', ['いっしょに いく', 'あとで'], async function (o) {
         var e = $('.e0', o); for (var n = 0; n < 3; n++) { Sound.play('dig'); await T.anim(e, [0, -9, 9, -6, 0].map(function (v) { return { transform: 'rotate(' + v + 'deg)' }; }), 330); await T.wait(160); }
         $('.stg2', o).classList.add('op'); Sound.play('friend'); await T.anim($('.by', o), [{ transform: 'scaleX(-1) translateY(30%)' }, { transform: 'scaleX(-1) translateY(-12%)', offset: 0.6 }, { transform: 'scaleX(-1)' }], 600);
