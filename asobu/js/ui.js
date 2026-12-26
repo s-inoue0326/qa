@@ -1,7 +1,7 @@
 // 画面。ルールの計算は engine.js / core.js、絵の場所は data/art.json、話は data/town.json。ここには数字を書かない。
 (function () {
   'use strict';
-  var app = document.getElementById('app'), R, A, ART, DEX, KAN, ALLK, C, s, T = Clock, V = '?v=37', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false;
+  var app = document.getElementById('app'), R, A, ART, DEX, KAN, ALLK, C, s, T = Clock, V = '?v=38', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false;
   function el(html) { var d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
   function $(q, p) { return (p || app).querySelector(q); }
   function $$(q, p) { return Array.prototype.slice.call((p || app).querySelectorAll(q)); }
@@ -49,6 +49,7 @@
     var o = {}, m = ART.monster; ['wild', 'attack', 'smile', 'joy', 'intro', 'ko'].forEach(function (k) { o[k] = m[k].replace('{id}', id); }); return o;
   }
   function friendArt(id) { var a = ART.starters[id]; if (a) return { idle: a.idle, attack: a.attack, hit: a.idle, joy: a.joy, out: a.ko, lay: a.lay, flip: false, mouth: a.mouth }; a = monArt(id); return { idle: a.smile, attack: a.attack, hit: a.hit || a.wild, joy: a.joy, out: a.ko, lay: a.lay, wd: a.wd, flip: true }; }
+  function scenery(k) { return 'img/bg/' + (k || ART.bg.title) + '.webp'; }   // 背景の絵。どのマスでどれを使うかは art.json の bg
   function load(list) { return Promise.all(list.map(function (u) { return shots[u] || (shots[u] = new Promise(function (ok) { var i = new Image(); i.onload = i.onerror = function () { (i.decode ? i.decode() : Promise.resolve()).then(ok, ok); }; i.src = u; shots[u + '#'] = i; })); })); }
   function unit(cls, a, style) { return '<div class="u idle ' + cls + (a.flip ? ' flip' : '') + (a.lay ? ' lay' : '') + (a.wd ? ' wd' : '') + '" style="' + style + '"><div class="in' + (a.body ? ' bd" style="--ox:' + (3.1 + a.body[0] * 93.8) + '%;--oy:' + a.body[1] * 100 + '%;--tx:' + (46.9 - a.body[0] * 93.8) + '%;--z:' + a.body[3] : '') + '">' + ['idle', 'attack', 'hit', 'joy', 'out', 'guard', 'dodge'].filter(function (k) { return a[k]; }).map(function (k) { return '<img data-p="' + k + '" class="' + (k === 'idle' ? 'on' : '') + '" src="' + a[k] + '" alt="">'; }).join('') + '</div></div>'; }
   function pose(u, p) { var im = $$('img', u), h = im.filter(function (i) { return i.dataset.p === p; })[0]; if (h) im.forEach(function (i) { i.classList.toggle('on', i === h); }); return !!h; }   // その動きの絵が無ければ何もしない
@@ -109,7 +110,7 @@
   // ---- はじめの画面 ----
   function title() {
     var st = s && s.friend, h = plainArt();
-    show('<div class="scr title px" style="background-image:url(' + Pixel.field() + ')"><h1>ツギテ<br>アイランド</h1><div class="cast" style="image-rendering:auto"><img class="' + (isGirl() ? 'gi' : 'he') + '" src="' + h.joy + '" alt=""><img src="' + ART.starters.p1.joy + '" alt=""><img src="' + ART.starters.p2.joy + '" alt=""></div><div class="row c gos"><button class="go" id="go">' + (st ? 'つづきから' : 'はじめる') + '</button>' + (st || KIDS.length ? '<div class="panel kid">' + (st ? esc(s.hero.name) + ' レベル' + s.hero.lv : '新しく始める') + '</div><button id="who">セーブデータを選ぶ</button>' : '') + '</div></div>'); on('#who', who);
+    show('<div class="scr title px" style="background-image:url(' + scenery() + ')"><h1>ツギテ<br>アイランド</h1><div class="cast" style="image-rendering:auto"><img class="' + (isGirl() ? 'gi' : 'he') + '" src="' + h.joy + '" alt=""><img src="' + ART.starters.p1.joy + '" alt=""><img src="' + ART.starters.p2.joy + '" alt=""></div><div class="row c gos"><button class="go" id="go">' + (st ? 'つづきから' : 'はじめる') + '</button>' + (st || KIDS.length ? '<div class="panel kid">' + (st ? esc(s.hero.name) + ' レベル' + s.hero.lv : '新しく始める') + '</div><button id="who">セーブデータを選ぶ</button>' : '') + '</div></div>'); on('#who', who);
     Bgm.play('title'); on('#go', async function () { if (!st) return opening(); if (!s.seen.intro) { await intro(); s.seen.intro = 1; } if (!s.hero.grade) await course(); if (s.cave && !s.cave.over) dungeon(); else field(); });
   }
   // だれが あそぶかを えらぶ。記録は1人ずつ別（save.js）
@@ -274,13 +275,13 @@
   async function done(n) {
     C.clearNode(s, n); log('clear', n); await save(); if (await field() !== 'end' && T.active > 600 && !rested) { rested = true; if (await ask('10分遊んだよ。<br>今日はここまでにする？', ['おしまい', 'もう少し']) === 0) bye(); }
   }
-  async function bye() { var ok = await save(); Bgm.play('title'); show('<div class="scr title px" style="background-image:url(' + Pixel.field(true) + ')"><h1>また遊ぼう</h1><div class="cast" style="image-rendering:auto"><img src="' + friendArt(s.friend)[C.isKid(s.friend) ? 'idle' : 'joy'] + '" alt=""' + (friendArt(s.friend).flip ? ' class="fl"' : '') + '></div><div class="panel c" style="text-align:center">' + (ok ? 'セーブしました。<br>閉じても大丈夫です。' : 'まだ保存できていません。<br>閉じずに待ってください。') + '<br><button id="bk" style="margin-top:10px">まだ遊ぶ</button></div></div>'); on('#bk', function () { field(); }); }
+  async function bye() { var ok = await save(); Bgm.play('title'); show('<div class="scr title px" style="background-image:url(' + scenery(ART.bg.end) + ')"><h1>また遊ぼう</h1><div class="cast" style="image-rendering:auto"><img src="' + friendArt(s.friend)[C.isKid(s.friend) ? 'idle' : 'joy'] + '" alt=""' + (friendArt(s.friend).flip ? ' class="fl"' : '') + '></div><div class="panel c" style="text-align:center">' + (ok ? 'セーブしました。<br>閉じても大丈夫です。' : 'まだ保存できていません。<br>閉じずに待ってください。') + '<br><button id="bk" style="margin-top:10px">まだ遊ぶ</button></div></div>'); on('#bk', function () { field(); }); }
 
   // ---- たたかう ----
   async function battle(n, foes, idx, wild) {         // wild＝急に出会った相手・もういちどの しょうぶ（マスの進み方は変わらない）
     var id = foes[idx], boss = C.isBoss(id), B = C.startBattle(s, n, id, wild), HA = heroArt(), FA = friendArt(s.friend), MA = monArt(id), type = C.mon(id).type, ftype = C.mon(s.friend).type; s.met[id] = 1; save();
-    await load([MA.wild, MA.attack, MA.ko, HA.idle, HA.attack, HA.hit, HA.joy, HA.guard, HA.dodge, HA.ko, HA.dance, FA.idle, FA.attack, FA.joy, FA.out].concat(boss ? [MA.intro] : []).filter(Boolean));
-    var bg = ART.battleBg || Pixel.field(boss), k = Pixel;
+    await load([scenery(ART.bg.at[n]), MA.wild, MA.attack, MA.ko, HA.idle, HA.attack, HA.hit, HA.joy, HA.guard, HA.dodge, HA.ko, HA.dance, FA.idle, FA.attack, FA.joy, FA.out].concat(boss ? [MA.intro] : []).filter(Boolean));
+    var bg = scenery(ART.bg.at[n]), k = Pixel;
     var fusing = C.fuseGauge(s) != null,   // 戦いのとちゅうで進化したときは、進化の場面を見てから（次の戦いから）
        girl = isGirl(), FP = fusing ? [ART.fuse.join, ART.fuse.hit].concat(girl ? [Dress.stand(s.hero.wear, s.hero.hair).replace('_stand', '_body')] : [boyPic('idle'), ART.fuse.join.replace('{g}', '_girl')]).map(function (u) { return u.replace('{id}', s.friend).replace('{g}', girl ? '_girl' : ''); }) : null, AT = (girl ? ART.fuse.girl : ART.fuse).hero;    // FP＝合体の動きの絵。重いので、ゲージが半分たまってから読む（gauge）
     var me = show('<div class="arena" style="background-image:url(' + bg + ')">'
@@ -405,7 +406,7 @@
     async function defend() {
       T.speed(1); var x = C.kanjiPick(s, KAN, today(), lastKan), big = B.next === 'big', mv = GameRules.foeMove(R, B, B.next), dm = R.guard; lastKan = x.k;
       say.style.display = ''; say.className = 'say' + (big ? ' big' : ''); say.textContent = (mv ? mv.name : big ? '大技' : '攻撃') + '！'; Sound.play('charge'); await T.anim(U.enemy, [{ transform: 'none' }, { transform: 'scale(1.07)' }, { transform: 'none' }], 420); if (me !== scene) return null;
-      Bgm.hush(true); var nw = C.kanjiNew(s, x.k), r = await Write.ask({ x: x, first: nw, all: ALLK, T: T, play: Sound.play, unlock: Sound.unlock, big: big, head: 'てきの ' + (mv ? mv.name : big ? 'おおわざ' : 'こうげき') + '！', aim: 'きれいに かいて ガード！', rule: [['かけた', 'ダメージ 0', 'a'], ['ざつ', per(dm.c), 'c'], ['ちがう', per(dm.d), 'd']], alt: 'よける', after: function (g, pk) { return guardWord(C.kanjiRank(s, { g: g, k: x.k, peek: pk })); } }); Bgm.hush(false); if (me !== scene) return null;
+      Bgm.hush(true); var nw = C.kanjiNew(s, x.k), r = await Write.ask({ x: x, first: nw, cue: C.kanjiCue(s, x), all: ALLK, T: T, play: Sound.play, unlock: Sound.unlock, big: big, head: 'てきの ' + (mv ? mv.name : big ? 'おおわざ' : 'こうげき') + '！', aim: 'きれいに かいて ガード！', rule: [['かけた', 'ダメージ 0', 'a'], ['ざつ', per(dm.c), 'c'], ['ちがう', per(dm.d), 'd']], alt: 'よける', after: function (g, pk) { return guardWord(C.kanjiRank(s, { g: g, k: x.k, peek: pk })); } }); Bgm.hush(false); if (me !== scene) return null;
       if (r.g === 'alt') return { guard: 'dodge', just: await timing() };
       var k = C.kanjiDone(s, r, today()); xpK += k.exp; save(); return { guard: k.rank };
     }
@@ -643,7 +644,7 @@
   }
   // とっくん：まちがえた もんだいを5つ。おわると、つぎの ボスの げんきが 少しへる
   async function train() {
-    var lv0 = s.hero.lv, n = R.boss.train.n, l = s.hero.miss.slice(-n).reverse(), a = ART.people.sensei, me = show('<div class="top"><div class="me" style="font-size:22px">特訓</div><button id="bk">やめる</button></div><div class="dojo" style="background-image:url(' + Pixel.field() + ')"><img src="' + a.idle + '" alt=""><div class="plate dj"></div></div><div class="cmd"></div>'), cmd = $('.cmd');
+    var lv0 = s.hero.lv, n = R.boss.train.n, l = s.hero.miss.slice(-n).reverse(), a = ART.people.sensei, me = show('<div class="top"><div class="me" style="font-size:22px">特訓</div><button id="bk">やめる</button></div><div class="dojo" style="background-image:url(' + scenery() + ')"><img src="' + a.idle + '" alt=""><div class="plate dj"></div></div><div class="cmd"></div>'), cmd = $('.cmd');
     on('#bk', function () { field(); }); Bgm.play('town');
     for (var i = 0; i < n; i++) {
       $('.dj').textContent = (i + 1) + '問目／' + n + '問'; var p = l[i] && l[i].split('|'), st = p ? +p[0] : C.T.top(s.hero), x = p && Quiz.again(st, p[1], Math.random);
@@ -758,7 +759,7 @@
       if (cells.length < need) return nudge('.slots'); if (plan && !await judge()) return; if (id && !C.build(s, id, cells)) return;
       var gain = plan ? C.planDone(s, tries, hint2, today(), !id) : 0, was = plan && '<div class="same">設計図と同じ！' + (gain ? ' ' + coins('＋' + gain) : '') + '</div>'; log(id ? 'home' : 'job', id || plan.kind); await save();
       if (!id) { put(); Sound.play('win'); $('.hm').src = a.joy; T.anim(cv, [{ transform: 'none' }, { transform: 'scale(1.04)' }, { transform: 'none' }], 500); var again = await ask(was, ['もう1つ', 'おしまい']); if (again) return field(); return building(null, null, draft()); }
-      show('<div class="scr title px" style="background-image:url(' + Pixel.field() + ')"><h1 style="font-size:clamp(30px,7vw,60px)">' + esc(C.nameOf(s, id)) + 'が<br>仲間になった！</h1>' + (was || '') + '<div class="cast" style="image-rendering:auto"><canvas class="hs"></canvas><img src="' + a.joy + '" alt="" class="fl" style="width:44%"></div><div class="row c"><button class="go" id="tg">連れて行く</button><button id="nm">名前をつける</button><button id="lt">島へ</button></div></div>');
+      show('<div class="scr title px" style="background-image:url(' + scenery() + ')"><h1 style="font-size:clamp(30px,7vw,60px)">' + esc(C.nameOf(s, id)) + 'が<br>仲間になった！</h1>' + (was || '') + '<div class="cast" style="image-rendering:auto"><canvas class="hs"></canvas><img src="' + a.joy + '" alt="" class="fl" style="width:44%"></div><div class="row c"><button class="go" id="tg">連れて行く</button><button id="nm">名前をつける</button><button id="lt">島へ</button></div></div>');
       Pixel.home($('canvas'), cells, t, true); Sound.play('friend'); T.anim($('.cast img'), [0, -12, 0, -12, 0].map(function (v) { return { transform: 'translateY(' + v + '%) scaleX(-1)' }; }), 1100);
       on('#tg', function () { s.friend = id; save(); island(n); }); on('#lt', function () { island(n); }); on('#nm', async function () { await rename(id); $('h1').innerHTML = esc(C.nameOf(s, id)) + 'が<br>仲間になった！'; });
     });
@@ -768,7 +769,7 @@
   function kise(first) {
     return new Promise(function (ok) {
       var h = s.hero, dan = !T.still, was = null;
-      show('<div class="top"><div class="me" style="font-size:22px">' + (first ? '主人公を選ぼう' : '着がえ') + '</div>' + (first ? '' : '<button id="bk">もどる</button>') + '</div><div class="kise"><div class="stg" style="background-image:url(' + Pixel.field() + ')"><div class="big"></div><button id="dn"></button></div><div class="scr"><div class="who2">' + [['boy', '男の子'], ['girl', '女の子']].map(function (x) { return '<button data-w="' + x[0] + '"><i style="background-image:url(' + (x[0] === 'boy' ? boyArt(true).idle : girlPic('stand')) + ')"></i>' + x[1] + '</button>'; }).join('') + '</div><div id="kb"></div></div></div>' + (first ? '<div class="ft"><button class="go" id="kok">決定</button></div>' : ''));
+      show('<div class="top"><div class="me" style="font-size:22px">' + (first ? '主人公を選ぼう' : '着がえ') + '</div>' + (first ? '' : '<button id="bk">もどる</button>') + '</div><div class="kise"><div class="stg" style="background-image:url(' + scenery() + ')"><div class="big"></div><button id="dn"></button></div><div class="scr"><div class="who2">' + [['boy', '男の子'], ['girl', '女の子']].map(function (x) { return '<button data-w="' + x[0] + '"><i style="background-image:url(' + (x[0] === 'boy' ? boyArt(true).idle : girlPic('stand')) + ')"></i>' + x[1] + '</button>'; }).join('') + '</div><div id="kb"></div></div></div>' + (first ? '<div class="ft"><button class="go" id="kok">決定</button></div>' : ''));
       var big = $('.big'), kb = $('#kb'), me = scene, now = '';
       function btns(k, L) { return L.map(function (x) { var t = Object.assign({}, h); t[k] = x.id; return '<button data-k="' + k + '" data-v="' + x.id + '" class="' + (h[k] === x.id ? 'on' : '') + '"><i style="background-image:url(' + (isGirl() ? girlPic('stand', t) : boyPic('idle', t.wear)) + ')"></i>' + x.n + '</button>'; }).join(''); }
       function fig() {                           // 大きな姿。おどりの絵が届くまでは、立っている絵を出しておく
@@ -864,13 +865,13 @@
   // 問題で調べる：1段3問ずつ。3問とも合えば上へ、そうでなければ下へ。経験値や記録には入れない
   async function check() {
     var i = await ask('どの学年から調べる？', C.GRADES.map(function (g) { return g + '年生'; }).concat('やめる'), 'list'); if (i >= C.GRADES.length) return;
-    var V = C.T.checkStart(C.GRADES[i]), n = 0, me = show('<div class="top"><div class="me" style="font-size:22px">始める所を調べる</div><button id="bk">やめる</button></div><div class="dojo" style="background-image:url(' + Pixel.field() + ')"><img src="' + ART.people.sensei.idle + '" alt=""><div class="plate dj"></div></div><div class="cmd"></div>'), cmd = $('.cmd'); on('#bk', setting);
+    var V = C.T.checkStart(C.GRADES[i]), n = 0, me = show('<div class="top"><div class="me" style="font-size:22px">始める所を調べる</div><button id="bk">やめる</button></div><div class="dojo" style="background-image:url(' + scenery() + ')"><img src="' + ART.people.sensei.idle + '" alt=""><div class="plate dj"></div></div><div class="cmd"></div>'), cmd = $('.cmd'); on('#bk', setting);
     while (!V.done) { var right = 0; for (var q = 0; q < 3; q++) { $('.dj').textContent = ++n + '問目'; var r = await quizBox(cmd, { step: V.step, test: true, head: '問題', done: function () { return { exp: 0, say: '次へ', ms: 350 }; } }); if (me !== scene) return; if (r.right) right++; } C.T.checkNext(V, right); }
     var j = await ask('調べ終わりました。<div class="sub">おすすめは ' + V.grade + '年生の<br>「' + R.learn.steps[R.learn.grades[V.grade][V.from - 1] - 1] + '」からです。</div>', ['ここから始める', '今のまま']); if (me !== scene) return; if (!j) { C.setMath(s, V.grade, V.from); await save(); } setting();
   }
   function kanjiHtml() {
     var c = C.kanjiStat(s, KAN); if (!c.n) return '<p>漢字の記録は、まだありません。</p>';
-    return '<b>漢字</b><p>書いた漢字 ' + c.n + '字、うち何日かあけても書けた字 ' + c.good + '字</p>' + (c.weak.length ? '<p>もう一度練習する字：<span class="kw">' + c.weak.slice(0, 20).join(' ') + '</span></p>' : '') + '<p class="sub">字の見分けは機械の目安です。まちがいの判定は甘めにしてあり、きれいさはゲームのダメージだけに使います。<br>漢字の線のデータ：KanjiVG（© Ulrich Apel、<a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener">kanjivg.tagaini.net</a>、CC BY-SA 3.0。線の点を減らして使っています）</p>';
+    return '<b>漢字</b><p>書いた漢字 ' + c.n + '字、うち何日かあけても書けた字 ' + c.good + '字</p>' + (c.t + c.ct ? '<p>穴埋めで、お手本を見ないで書けた割合：' + (c.t ? Math.round(c.o / c.t * 100) + '%（' + c.o + '／' + c.t + '回）' : 'まだ') + (c.ct ? '、はじめの数画を手がかりに出した時は ' + Math.round(c.co / c.ct * 100) + '%（' + c.co + '／' + c.ct + '回）' : '') + '</p>' : '') + (c.weak.length ? '<p>もう一度練習する字：<span class="kw">' + c.weak.slice(0, 20).join(' ') + '</span></p>' : '') + '<p class="sub">はじめての字は動く書き順をまねて書き、次からは文の□を読みだけで思い出して書きます。書けた字は、日をあけてまた出ます。75〜90%書けるくらいが、ちょうどよい難しさの目安です。<br>字の見分けは機械の目安です。まちがいの判定は甘めにしてあり、きれいさはゲームのダメージだけに使います。<br>漢字の線のデータ：KanjiVG（© Ulrich Apel、<a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener">kanjivg.tagaini.net</a>、CC BY-SA 3.0。線の点を減らして使っています）</p>';
   }
   function backup() {                            // 端末の控え（../hikae/）の状態を出す
     var H = window.Hikae, put = function (t) { var e = $('#hk'); if (e) e.textContent = t; };

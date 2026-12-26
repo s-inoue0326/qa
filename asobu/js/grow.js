@@ -134,8 +134,9 @@
     T.kanjiRank = function (a, g) { return a.saw && a.q < 'c' && !(g && T.kanjiNew(g, a.c)) ? 'c' : a.q; };   // step に渡す guard。T.kanji より先に呼ぶ
     T.kanji = function (g, a) {
       var q = T.kanjiRank(a, g), K = g.kan || (g.kan = {}), t = dayNo(a.day), p = K[a.c] || (K[a.c] = { b: 0, due: t, n: 0 }), now = p.due <= t || !p.n; p.n++;
-      var again = p.day === a.day; p.day = a.day;
-      if (q === 'd' || a.saw) { p.b = 0; p.due = t + (q === 'd' ? 0 : 1); } else if (now) { p.b = Math.min(R.kanji.wait.length - 1, p.b + 1); p.due = t + R.kanji.wait[p.b]; }      // 字の きれいさは おぼえた度合いに入れない（雑でも合っていれば すすむ）
+      var again = p.day === a.day; p.day = a.day; p.k = again ? (p.k || 1) + 1 : 1;                 // k＝その日に書いた回数
+      if (q === 'd' || a.saw) { p.b = 0; p.due = t + (p.k < 3 ? 0 : 1); }   // はじめて・お手本を見た・ちがった字は、同じ日のうちに もう一度「思い出して書く」（1日3回まで）
+      else if (now) { p.b = Math.min(R.kanji.wait.length - 1, p.b + 1); p.due = t + R.kanji.wait[p.b]; }      // 字の きれいさは おぼえた度合いに入れない（雑でも合っていれば すすむ）
       var e = Math.round(R.kanji.exp[q] * (again ? R.kanji.sameDay : 1)); T.gain(g, e); return e;
     };
     return T;
