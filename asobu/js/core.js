@@ -170,12 +170,16 @@
       return J[T.kanjiPick(s.hero, cur, prev, day, G.rng(nextSeed(s)), last)];
     };
     C.kanjiCount = function (J, g) { return Object.keys(J).filter(function (k) { return J[k].g === g; }).length; };
-    C.kanjiStat = function (s, J) { var K = s.hero.kan || {}, l = Object.keys(K).filter(function (k) { return J[k]; }); return { n: l.length, good: l.filter(function (k) { return K[k].b >= 2; }).length, weak: l.filter(function (k) { return K[k].b === 0; }) }; };
+    C.kanjiStat = function (s, J) { var K = s.hero.kan || {}, l = Object.keys(K).filter(function (k) { return J[k]; }); return { n: l.length, good: l.filter(function (k) { return K[k].b >= 2; }).length, weak: l.filter(function (k) { return K[k].b === 0; }), t: sum('t'), o: sum('o'), ct: sum('ct'), co: sum('co') }; function sum(a) { return l.reduce(function (v, k) { return v + (K[k][a] || 0); }, 0); } };
     C.setMath = function (s, g, from) { T.setGrade(s.hero, g, from); };
     C.setKanji = function (s, g, from) { s.grade = { kanji: g, from: from || 0 }; };   // from＝その学年の何字目から（0〜）
     var RANK = { good: 'a', ok: 'b', rough: 'c', miss: 'd' };
     // r＝write.js の答え { g, k, peek }。受けた段（engine.js の guard）と 経験値を返す
-    C.kanjiDone = function (s, r, day) { var a = { c: r.k, q: RANK[r.g], saw: r.peek, day: day }, d = C.quizDay(s, day), q = T.kanjiRank(a, s.hero), e = T.kanji(s.hero, a); d.kn = (d.kn || 0) + 1; d.kok = (d.kok || 0) + (q < 'd' && !r.peek ? 1 : 0); d.ksec = (d.ksec || 0) + r.sec; return { rank: q, exp: e }; };
+    C.kanjiDone = function (s, r, day) { var a = { c: r.k, q: RANK[r.g], saw: r.peek, day: day }, d = C.quizDay(s, day), q = T.kanjiRank(a, s.hero), nw = C.kanjiNew(s, r.k), e = T.kanji(s.hero, a); if (!nw) recall(s, r, d, q); d.kn = (d.kn || 0) + 1; d.kok = (d.kok || 0) + (q < 'd' && !r.peek ? 1 : 0); d.ksec = (d.ksec || 0) + r.sec; return { rank: q, exp: e }; };
+    // 穴埋め（思い出して書く）の記録。字ごと kan[字]＝{ t 手がかり無しで出た回数, o うち見ないで書けた, ct・co 手がかり有り }、日ごと kt・ko、直近10回 s.kanR
+    function recall(s, r, d, q) { var p = s.hero.kan[r.k], ok = q < 'd' && !r.peek ? 1 : 0, c = r.cue ? 'c' : ''; p[c + 't'] = (p[c + 't'] || 0) + 1; p[c + 'o'] = (p[c + 'o'] || 0) + ok; d.kt = (d.kt || 0) + 1; d.ko = (d.ko || 0) + ok; s.kanR = (s.kanR || []).concat(ok).slice(-10); }
+    // 手がかりに はじめの何画を見せるか（0＝なし）。まだ思い出せていない字だけに出し、書けたら消す。直近の書けた割合が cue.low より低い間は多めに出す
+    C.kanjiCue = function (s, x) { var p = (s.hero.kan || {})[x.k], U = R.kanji.cue, l = s.kanR || [], low = l.length >= 6 && l.reduce(function (a, b) { return a + b; }, 0) / l.length < U.low, n = x.s.length; if (!p || n < 3) return 0; var f = p.b === 0 ? (low ? U.more : U.part) : p.b === 1 && low ? U.part : 0; return f ? Math.max(1, Math.floor(n * f)) : 0; };
     C.kanjiNew = function (s, k) { return T.kanjiNew(s.hero, k); };
     C.kanjiRank = function (s, r) { return T.kanjiRank({ q: RANK[r.g], c: r.k, saw: r.peek }, s.hero); };
     // ---- くすり（歩いているときに使う。ふたりとも げんきに なる） ----

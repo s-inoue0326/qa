@@ -137,4 +137,13 @@ Object.keys(R.mode).forEach(function (hard) { ['random', 'normal'].forEach(funct
   var o = C.newSave(8); delete o.hero.pv; o.friends = ['p1', 'k137', 'k143']; o.hero.pal = { k137: { n: 60, d: 3, last: 'x' } }; C.upgrade(o); C.upgrade(o); if (C.stage(o, 'k137') !== 3 || C.stage(o, 'k143') !== 2 || C.stage(o, 'k001') !== 1 || C.stage(o, 'p1')) ng('前の記録の進化');
   var B = C.startBattle(s, 0, 'e01'); if (C.fuseGauge(s) !== 1 || !C.canFuse(s, B) || !C.fuse(s, B) || C.canFuse(s, B) || C.fuseGauge(s) !== 0) ng('合体'); for (var i = 0; i < 3 && !B.over; i++) { B.enemy.hp = B.enemy.s.hp = 9999; B.ask = B.turn + 1; C.step(B, { hero: i ? 'tap' : 'fuse', friend: 'tap', guard: 'b' }, i + 1); } if (B.fuse && B.fuse.left > 0) ng('合体が3手番で終わらない');
 })();
+// 漢字：はじめて→同じ日に穴埋め→書けたら日をあける。手がかりは 思い出せるまで。見ないで書けた割合が残る
+(function () {
+  var KJ = require('../js/kanji.js').load(J('data/kanji.json')), s = C.newSave(5), x = KJ['校'], day = '2026-12-26', due = function (d) { return Math.floor(Date.parse(d + 'T00:00:00Z') / 864e5); }, w = function (g, peek, cue, d) { return C.kanjiDone(s, { g: g, k: '校', peek: peek, cue: cue, sec: 5 }, d || day); };
+  if (!C.kanjiNew(s, '校') || C.kanjiCue(s, x)) ng('はじめての漢字'); if (w('good', true, 0).rank !== 'a') ng('はじめては見ても損をしない'); var p = s.hero.kan['校']; if (p.due !== due(day) || p.t || C.kanjiCue(s, x) !== 3) ng('はじめての次は 同じ日に手がかり付き');
+  if (w('good', true, 3).rank !== 'c' || p.ct !== 1 || p.co || p.due !== due(day)) ng('見たら 雑・同じ日にもう一度'); w('miss', false, 3); if (p.due !== due(day) + 1) ng('1日3回まで');
+  if (w('ok', false, 3, '2026-12-27').rank !== 'b' || p.co !== 1 || p.ct !== 3 || C.kanjiCue(s, x)) ng('書けたら手がかりを消す'); w('good', false, 0, '2026-12-28'); if (p.t !== 1 || p.o !== 1 || p.due !== due('2026-12-28') + 3) ng('書けた字は日をあける');
+  if (C.kanjiCue(s, KJ['一'])) ng('一画の字の手がかり'); s.kanR = [0, 0, 0, 0, 1, 0]; p.b = 0; if (C.kanjiCue(s, x) !== 5) ng('書けない日が続いたら手がかりを増やす'); var c = C.kanjiStat(s, KJ); if (c.t !== 1 || c.o !== 1 || c.ct !== 3 || c.co !== 1) ng('割合 ' + JSON.stringify(c));
+  if (art.bg.at.length !== A.nodes.length) ng('背景の数'); art.bg.at.concat(art.bg.title, art.bg.end).forEach(function (b) { if (!fs.existsSync(P + 'img/bg/' + b + '.webp')) ng('背景 ' + b); });
+})();
 console.log(bad ? 'NG ' + bad + '件' : 'OK'); process.exit(bad ? 1 : 0);

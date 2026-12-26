@@ -1,5 +1,6 @@
 {
  "_": "絵の一覧。絵を差し替えるときはここだけを書きかえる（画面のコードは絵の場所を知らない）。場所は asobu/ から見た位置。",
+ "bg": { "_": "背景（img/bg/）。at＝マスの番号ごとの戦いの場所、title＝題名・特訓・着がえ、end＝おわりの画面。作り方は README", "title": "kusa", "end": "shiro", "at": ["kusa", "kusa", "mori", "mori", "kusa", "kusa", "yama", "shiro"] },
  "hero": {
   "_": "男の子。{o}＝服（js/dress.js の OUTFITS、女の子と同じ7つ）、{w}＝もっている武器（w0＝素手）。lay と body は、余白のある絵の合わせ方［体の中心の横の割合, 足もとの縦の割合, 歩くときの倍率, 戦うときの倍率］。足の割合は dress.js の BOY_LEG",
   "idle": "img/boy/{o}_{w}_idle.webp",
