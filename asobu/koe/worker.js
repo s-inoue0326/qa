@@ -8,7 +8,7 @@ let enc, dec, tok, got = 0;
 // 1つ読む。端末に取ってあればそれを使う。とちゅうで切れた物は使わない
 async function get(name, size) {
   const url = BASE + name; let c = null; try { c = await caches.open(CACHE); const h = await c.match(url); if (h) { const b = await h.arrayBuffer(); if (b.byteLength === size) { got += size; tell(); return b; } await c.delete(url); } } catch (e) {}
-  const r = await fetch(url); if (!r.ok) throw new Error('読み込み ' + r.status);
+  const r = await fetch(url).catch(() => { throw new Error('通信できませんでした'); }); if (!r.ok) throw new Error('読み込み ' + r.status);
   const out = new Uint8Array(size), rd = r.body.getReader(); let p = 0;
   for (;;) { const { done, value } = await rd.read(); if (done) break; if (p + value.length > size) throw new Error('大きさが違う ' + name); out.set(value, p); p += value.length; got += value.length; tell(); }
   if (p !== size) throw new Error('とちゅうで切れた ' + name);
@@ -29,7 +29,7 @@ async function load() {
 const ints = (a, s) => new ort.Tensor('int64', BigInt64Array.from(a, BigInt), s);
 function text(ids) {   // 語のかけらは base64 の UTF-8
   const b = []; ids.forEach(i => { try { for (const c of atob(tok[i])) b.push(c.charCodeAt(0)); } catch (e) {} });
-  return new TextDecoder().decode(new Uint8Array(b)).replace(/▁/g, ' ').trim();
+  return new TextDecoder().decode(new Uint8Array(b)).replace(/▁/g, '').trim();
 }
 async function hear(x) {
   const n = x.length, h = (await enc.run({ input_values: new ort.Tensor('float32', x, [1, n]), attention_mask: ints(new Array(n).fill(1), [1, n]) })).last_hidden_state, mask = ints(new Array(n).fill(1), [1, n]);   // 音の長さのまま渡す（中で384こに1つへ間引かれる。短くして渡すと、約9秒より長い声で止まる）
