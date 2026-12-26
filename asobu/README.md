@@ -60,7 +60,7 @@
 - 書く画面の文には漢字を使わない（答えが見えてしまうため）。
 - 学年：算数は `hero.grade`・`hero.from`、漢字は `s.grade`。子供1人ずつ、教科ごとに持つ。「おうちの方へ」で変える。遊ぶ画面に学年は出さない。
 - ふりがな：文はふつうに漢字で書く。`js/ruby.js` が表を見て自動で付ける。表に無い字は `node asobu/test/ruby.js` が知らせる（`-v` で読みを全部出す。2通りの読みがある字は目で見る）。付けたくない所は `class="noruby"`。
-- 記録の形を変えるときは `core.js` の `C.VER` を上げ、`C.upgrade` で直す。直す前の写しが `old_main` などの名前で1つ残る（`GameSave.keep`）。
+- 記録の形を変えるときは `core.js` の `C.VER` を上げ、`C.upgrade` で直す。直す前の写しが、別の入れ物 `kids_save_old` に子ども1人1つ残る（`GameSave.keep`）。写しが作れないうちは、形を変えずに止まって知らせる（`copyOld`）。記録を消すと写しも消える。
 - 点検の順：`test.js` → `ruby.js` → `resume.js` → `shots.js`（`GRADE=1〜4` で学年を選べる）。画面を動かす助けは `test/play.js`。
 
 ## ダンジョン・教科の問題・レース（?v=31〜）

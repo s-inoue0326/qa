@@ -68,7 +68,7 @@
     function row(n, k, l, v) { return '<div class="rc-row"><span>' + n + '</span><div>' + l.map(function (x) { return '<button data-' + k + '="' + x[0] + '" class="' + (String(x[0]) === String(v) ? 'on' : '') + '" aria-pressed="' + (String(x[0]) === String(v)) + '">' + x[1] + '</button>'; }).join('') + '</div></div>'; }
     function menu() {
       mode = 'menu'; engine(false); bgm('town'); hud(false); prepare();
-      var o = ov('<div class="rc-tt rc-out"><span>ブロック</span> <span>カート</span></div><div class="rc-pn">' + (opt.pick ? opt.pick.map(function (p) { return row(p.n, 'p-' + p.k, p.list, p.get()); }).join('') : '') + row('コース', 'c', COURSES, S.course) + row('あいて', 'v', LEVELS.map(function (n, i) { return [i, n]; }), S.level) + row('ハンドル', 'h', [[1, 'おたすけ'], [0, 'じぶんで']], S.assist ? 1 : 0) + '<p class="rc-hint">もんだいが でたら、こたえの もんを くぐろう。<br>せいかいで スピード アップ！</p><div class="rc-c">' + (opt.solo ? '' : '<button data-back>もどる</button>') + '<button class="go" data-go>スタート</button></div></div>');
+      var o = ov('<div class="rc-tt rc-out"><span>ブロック</span> <span>カート</span></div><div class="rc-pn">' + (opt.pick ? opt.pick.map(function (p) { return row(p.n, 'p-' + p.k, p.list, p.get()); }).join('') : '') + row('コース', 'c', COURSES, S.course) + row('あいて', 'v', LEVELS.map(function (n, i) { return [i, n]; }), S.level) + row('ハンドル', 'h', [[1, 'おたすけ'], [0, 'じぶんで']], S.assist ? 1 : 0) + '<p class="rc-hint">もんだいが でたら、こたえの もんを くぐろう。<br>せいかいで スピード アップ！</p><div class="rc-c">' + (opt.solo ? '' : '<button data-back>もどる</button>') + '<button class="go" data-go>スタート</button></div></div>', 'pick');
       o.addEventListener('click', function (e) {
         var b = e.target.closest('button'), d = b && b.dataset, p; if (!b) return;
         if (d.go != null) return start(); if (d.back != null) return close();
@@ -161,7 +161,7 @@
     var api = { S: S, el: el, get g() { return g; }, get view() { return view; }, get mode() { return mode; }, tick: tick, close: close, stop: function () { cancelAnimationFrame(raf); raf = requestAnimationFrame(function () {}); frame = function () {}; } }; Race.now = api;   // 点検で使う
     songs(); var ret = new Promise(function (ok) { finish = ok; });
     parts().then(function () {
-      if (dead) return; view = root.RaceView.make($('canvas'), BASE, VER); view.still = !!opt.still || (window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches); size();
+      if (dead) return; view = root.RaceView.make($('canvas'), BASE, VER); $('canvas').addEventListener('webglcontextlost', function (e) { e.preventDefault(); if (mode === 'race' || mode === 'count') pause(); }); view.still = !!opt.still || (window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches); size();
       window.addEventListener('keydown', onKey, true); window.addEventListener('keyup', onKey, true); window.addEventListener('resize', size); window.addEventListener('blur', release); document.addEventListener('visibilitychange', hidden); $('.rc-load').remove(); menu(); raf = requestAnimationFrame(frame);
     }).catch(function (e) { if (root.console) console.error(e); if (dead) return; el.innerHTML = '<div class="rc-ov mid"><div class="rc-pn"><h2>レースを ひらけなかったよ</h2><div class="rc-c"><button class="go">もどる</button></div></div></div>'; el.querySelector('button').onclick = close; });
     return ret;

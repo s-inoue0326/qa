@@ -80,7 +80,7 @@ function play(style, seed, starter, hard) {
           var f = function (x) { return JSON.stringify(x.log[n0].filter(function (e) { return e[0] !== 'enemy'; })); }; if (f(pre) !== f(B)) ng('先読みと本番がちがう');
         }
         C.keepHp(s, B); if (C.hpOf(s, 'hero') < 1 || C.hpOf(s, 'hero') > C.maxHp(s, 'hero')) ng('体力'); o.fight++; if (B.lamp) { if (B.over === 'win' && B.lamp.ok < R.boss.need) ng('ランプ不足で勝った'); o.bossTurn += B.turn + 1; o.bossTry++; } else o.turn += B.turn + 1;
-        if (B.over === 'win') { C.win(s, nn, id, wild, B); shopAll(); if (!(s.coin >= 0 && s.pot >= 0 && s.pot <= R.heal.max)) ng('コイン'); } else { o.lose++; C.heal(s); C.lose(s, nn, wild, B); } if (s.hero.lv < lv0 || s.hero.lv > C.door(s).cap) ng('レベル'); return B; }
+        if (B.over === 'win') { C.win(s, nn, id, wild, B); if (s.tire.hero !== B.hero.s.mp - B.hero.mp) ng('勝って回復したMPが残らない'); shopAll(); if (!(s.coin >= 0 && s.pot >= 0 && s.pot <= R.heal.max)) ng('コイン'); } else { o.lose++; C.heal(s); C.lose(s, nn, wild, B); } if (s.hero.lv < lv0 || s.hero.lv > C.door(s).cap) ng('レベル'); return B; }
     });
     C.clearNode(s, n);
   });

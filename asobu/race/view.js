@@ -105,6 +105,7 @@
     }
     function camera(g, dt, mode) {
       var k = g.me, tall = cam.aspect < 0.9, h, d = tall ? 7.4 : 6.0, up = tall ? 4.1 : 3.0, f = tall ? 74 : cam.aspect < 1.5 ? 60 : 54;
+      var side = mode === 'menu' && V.h <= 480 && V.w > V.h; if (side !== !!V.side) { V.side = side; if (side) cam.setViewOffset(V.w, V.h, V.w * 0.26, 0, V.w, V.h); else cam.clearViewOffset(); }   // 横向きのスマホでは、右半分の箱にかくれないよう 車を左へよせる
       if (mode === 'menu') { var wide = cam.aspect > 1.8, a = k.h - 0.75 + Math.sin(t * 0.4) * 0.16; cam.fov = 40; cam.updateProjectionMatrix(); d = tall ? 11 : 9; cam.position.set(k.x + Math.sin(a) * d, k.y + 2.6, k.z + Math.cos(a) * d); cam.lookAt(k.x, k.y + (tall ? -1.3 : wide ? 0.6 : -1.2), k.z); ch = null; return; }   // 自分の車を 右前から見る
       if (mode === 'goal') { h = k.h + Math.PI + Math.sin(t * 0.35) * 0.5; ch = ch == null ? h : ch + root.RaceView.wrap(h - ch) * Math.min(1, dt * 2.2); d = tall ? 6.5 : 5.2; up = 2.0; f = tall ? 62 : 48; }
       else { h = k.h * 1; ch = ch == null ? h : ch + root.RaceView.wrap(h - ch) * Math.min(1, dt * 7.5); if (k.boost > 0 && !V.still) { f += 9; d += 0.5; } }
@@ -116,7 +117,7 @@
     // ratio＝細かさ、far＝見える遠さ、fine＝草やさくなど小さい物の見える遠さ、lod＝相手を軽い形に替える遠さ、dots＝つぶの量
     var LV = [{ ratio: 1.75, far: 380, fine: 220, lod: 26, dots: 1 }, { ratio: 1.4, far: 320, fine: 150, lod: 18, dots: 0.8 }, { ratio: 1.1, far: 250, fine: 100, lod: 12, dots: 0.5 }, { ratio: 0.85, far: 190, fine: 65, lod: 7, dots: 0.3 }], FINE = /bush|fence|rock|wall/, lv = 0, slow = 0, cnt = 0;
     function quality() { var L = LV[lv]; if (scene.fog) { scene.fog.near = L.far * (V.J && V.J.night ? 0.2 : 0.24); scene.fog.far = L.far * (V.J && V.J.night ? 0.88 : 1); } ren.setPixelRatio(Math.min(L.ratio, root.devicePixelRatio || 1)); if (V.w) ren.setSize(V.w, V.h, false); if (V.shades) V.shades.visible = lv < 3; }
-    V.size = function (w, h) { V.w = w; V.h = h; quality(); cam.aspect = w / h; cam.updateProjectionMatrix(); fov = 0; };
+    V.size = function (w, h) { V.w = w; V.h = h; V.side = false; cam.clearViewOffset(); quality(); cam.aspect = w / h; cam.updateProjectionMatrix(); fov = 0; };
     V.level = function (n) { lv = Math.max(0, Math.min(LV.length - 1, n)); slow = cnt = 0; quality(); };
     // 1コマの長さ（ミリ秒）を見て、45コマの平均が 1秒40コマより遅ければ 段を下げる
     V.pace = function (ms) { if (ms > 250) return; slow += ms; if (++cnt < 45) return; var a = slow / cnt; slow = cnt = 0; if (a > 25 && lv < LV.length - 1) V.level(lv + (a > 50 ? 2 : 1)); };
