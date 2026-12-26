@@ -7,7 +7,8 @@
   // 遊びの一覧。足すときは、ここに1行と、id.js（Mini.add で登録）を置く。libs は先に読む部品 [ファイル, 読めたかを見る名前]
   var LIST = [
     { id: 'bowl', n: 'ブロック ボウリング', s: '10をつくる計算《けいさん》・かけ算《ざん》', libs: [['lib/cannon.js', 'CANNON'], ['bowl_core.js', 'BowlCore']] },
-    { id: 'rhythm', n: 'とびとび太鼓《だいこ》', s: '2とび・5とび・九九《くく》をリズムで', libs: [['rhythm_core.js', 'RhythmCore']] }
+    { id: 'rhythm', n: 'とびとび太鼓《だいこ》', s: '2とび・5とび・九九《くく》をリズムで', libs: [['rhythm_core.js', 'RhythmCore']] },
+    { id: 'dig', n: '宝《たから》ほりアイランド', s: '地図《ちず》を読《よ》む・場所《ばしょ》を覚《おぼ》える', libs: [['dig_core.js', 'DigCore']] }
   ];
   var made = {};
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
@@ -67,7 +68,7 @@
     function press(k, on) {
       if (on && SND) SND.unlock(); if (on && k === 'P') return pause(); var o = $('.mi-ov'); if (!o) { if (G && G.btn) G.btn(k, on); return; } if (!on) return;
       var l = [].slice.call(o.querySelectorAll('button:not([disabled])')), c = o.querySelector('.mi-cur'); if (!c || c.disabled) { if (c) c.classList.remove('mi-cur'); c = o.querySelector('.go') || l[0]; if (c) c.classList.add('mi-cur'); if (k !== 'A' || o.querySelector('[data-i]:not([disabled])')) return; }
-      if (k === 'A') return c && c.click(); if (k === 'B') { var b = o.querySelector('[data-back]'); return b && b.click(); }
+      if (k === 'A') return Date.now() - o.made < 300 ? null : c && c.click(); if (k === 'B') { var b = o.querySelector('[data-back]'); return b && b.click(); }
       var R = c.getBoundingClientRect(), best = null, bd = 1e9; l.forEach(function (b) { if (b === c) return; var q = b.getBoundingClientRect(), dx = q.left + q.width / 2 - R.left - R.width / 2, dy = q.top + q.height / 2 - R.top - R.height / 2, a = k === 'l' ? -dx : k === 'r' ? dx : k === 'd' ? dy : -dy, s = k === 'l' || k === 'r' ? Math.abs(dy) : Math.abs(dx); if (a < 6) return; if (a + s * 2.5 < bd) { bd = a + s * 2.5; best = b; } });
       if (best) { c.classList.remove('mi-cur'); best.classList.add('mi-cur'); best.scrollIntoView({ block: 'nearest' }); }
     }
