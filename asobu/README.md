@@ -5,7 +5,7 @@
 - 歩くマップ：`data/field.json`（マップの形＝文字の表、出来事 `ev`、おうちの場所 `plots`）／`js/field.js`（通れる・道さがし・つぎの目的地。画面に触らない）／`js/tiles.js`（マップの絵を描く）／`js/walk.js`（描いて動かす。指・十字ボタン・矢印キー）。この4つは子供用の文や話を知らないので、別のアプリでも使える。
 - 出来事を足す：`field.json` の `ev` に1行（`kind`・`at`、よけた後の場所 `after`、ふさぐマス `block`、進む順番 `node`・`i`）。新しい種類は `js/ui.js` の `LOOK`（見た目）と `EV`（中身）に1つずつ足す。べんきょうの問題を足すときもここ。
 - 導入の話：文と絵の順番は `town.json` の `story.intro`、絵の作りは `js/story.js`（`pic` の種類ごとに1つ）。はじめの1回と「せってい→おはなしを みる」で出る。
-- 音楽：`bgm/*.mp3`（19曲。場面と曲の表は `js/music.js` の LOOP の名前どおり、歩く所の曲は `data/field.json` の zones の `bgm`）。`boss`・`field`・`town`・`rock`・`mini2` は Gemini のアプリで作った曲（「おうちの方へ」の下に「音楽の一部はGeminiで作成」と書いてある。消さない。人が作ったようには書かない）。ほかは Claude が作り、楽器の音源（MuseScore_General SoundFont、MIT・一部CC0/PD）で鳴らした物。作り方と前の8曲は共有フォルダの `ゲーム/BGM聞きくらべ/`（`作り方/`・`保管/`）。曲を替えたら `js/music.js` の `LOOP`（くり返す始めと終わりの秒）と `?v=` も替える。`test/bgm/` の `song.js`・`make.js` は前の曲の作り方で、回すと今の曲が消えるので使わない。`js/music.js` は切れ目なくくり返すだけ。`Bgm.play('town')` で切り替え、`Bgm.play(null)` で止める。問題を考える間は小さくする。
+- 音楽：`bgm/*.mp3`（19曲。場面と曲の表は `js/music.js` の LOOP の名前どおり、歩く所の曲は `data/field.json` の zones の `bgm`）。`boss`・`field`・`rock`・`mini2` は Gemini のアプリで作った曲（「おうちの方へ」の下に「音楽の一部はGeminiで作成」と書いてある。消さない。人が作ったようには書かない）。ほかは Claude が作り、楽器の音源（MuseScore_General SoundFont、MIT・一部CC0/PD）で鳴らした物。作り方と前の8曲は共有フォルダの `ゲーム/BGM聞きくらべ/`（`作り方/`・`保管/`）。曲を替えたら `js/music.js` の `LOOP`（くり返す始めと終わりの秒）と `?v=` も替える。`test/bgm/` の `song.js`・`make.js` は前の曲の作り方で、回すと今の曲が消えるので使わない。`js/music.js` は切れ目なくくり返すだけ。`Bgm.play('town')` で切り替え、`Bgm.play(null)` で止める。問題を考える間は小さくする。
 - 町の人：文は `town.json` の `people`（進んだマスの数で変わる）、立つ場所は `field.json` の `person`、絵は `art.json` の `people`。絵が null の人は町に出ない。
 - 問題：技を選んだあとに1問。1回目で合えば当たり、まちがえると外れる（`act.miss`。MPは減らない）。解かないと攻撃できない（`core.js` の `C.step`・`C.win` が確かめる）。中身は `js/quiz.js` の `SETS`（44段、1〜4年）。
 - 記録：`s.quiz`（段・日ごとの問題数と時間・別の日にまた出た問題）。「せってい→おうちの ひとへ」に出る。記録は1人ずつ別（`js/save.js` の main・p2〜p4、最後に遊んだ子から始まる）。
@@ -185,3 +185,10 @@
 - `rules.json` の `meet.auto`：`gap` 歩いたら `rate` の割合で出会う。`n` 問ごとに一度止まる。技は `C.autoPick`。演出は2.5倍の速さ（`quick()`）。
 - 比べ：`C.pace`（1日ごとの `an ao ap`＝オートの問題・1回目で正解・秒、`mn mo mp`＝自分で）。「おうちの方へ」に最近7日を出す。
 - 測った目安（すぐ答えた場合の、問題以外の時間）：自分で歩く 1問12秒 → オート 1問5秒。
+
+## たまごの仲間を足す（?v=53〜）
+30体（`k027` ほか、3組）を足した。合体の絵が無い子は、合体の代わりに「その子だけの技」を持つ。1回目の進化で覚え、2回目で強くなる。
+- **足し方**（番号は変えない・消さない）：①`rules.json` の `monsters`（`art:'egg'`、`tier` に `B` は使わない＝ボスと出る）・`egg.list`・`own.list`（合体の絵がある子は `own` でなく `fuse.list`）、`dex.json` の `order` の最後と `txt` に書く。②絵は `python3 asobu/test/kid_art.py <元の絵のフォルダ> k027 …` で 300KB ほど（1体15枚）。「切れている」と出たら絵を直す。③`test.js`・`ruby.js`・`zousetsu_check.js`。
+- **その子だけの技**（`own.list`）：`rel`＝同じ属性でその時いちばん強い技の何倍か、`mpr`＝最大MPの何割か（攻撃は満タンから3回ほど。ほかの技より強いので、安くしない）。だから、レベルが上がっても使い物になる。守り `shield`・休み `skip`・ため `up` の子もいる。計算は `C.ownMove`（`R.moves` に `w_番号` で足す。`rules.json` の `moves` には書かない）。
+- **出る順**：`T.eggChoice` は、まだ少ない属性の子、`egg.list` の上の子から。たまごは1日1つまで（ほかにボスで1つ）なので、全部（35体）そろうのは早くて1か月ほど。
+- **見る**：`FR=k027 ST=3 node asobu/test/battle_look.js . <出力先>`。

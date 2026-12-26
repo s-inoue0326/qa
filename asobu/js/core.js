@@ -40,7 +40,7 @@
     // たまごから生まれる子（rules.json の egg.list）。しんかすると つよくなり、合体できる
     C.isKid = function (id) { return !!G.find(R.egg.list, id); };
     C.stage = function (s, id) { return C.isKid(id) ? T.stage(s.hero, id) : 0; };                    // たまごの子の姿 1〜3。ほかの子は 0
-    C.fuseKid = function (s, id) { return C.isKid(id) && T.fuseKid(s.hero, id); };                   // 合体できる姿か
+    C.fuseKid = function (s, id) { return C.isKid(id) && !!G.find(R.fuse.list, id) && T.fuseKid(s.hero, id); };                   // 合体できる姿か
     C.canFuse = function (s, B) { return C.fuseKid(s, s.friend) && T.fuseReady(s.hero) && G.fuseCan(R, B, s.friend); };
     C.unfuse = function (s, B) { if (B.fuse && !B.fuse.used && B.fuse.left > 0 && B.friend.hp > 0 && !B.over) s.hero.fuse = R.fuse.need; };   // ひっさつわざを使わずに 戦いを やめたら、ゲージを もどす
     C.fuse = function (s, B) { if (!C.canFuse(s, B) || !G.fuseStart(R, B, s.friend)) return false; T.fuseUse(s.hero); return true; };
@@ -99,10 +99,16 @@
     C.cost = function (s, who, m) { return G.mpCost(who === 'hero' ? C.heroStats(s) : C.friendStats(s, s.friend), m); };
     // ---- わざ。MPのいらない きほんの技＋えらんだ4つまで。えらんでいなければ おまかせ（T.best） ----
     C.kin = function (s, who, id) { return who === 'hero' ? ['hero'] : ['friend', mon(id || s.friend).type]; };
+    // その子だけの技（rules.json の own）。1回目の進化で覚え、2回目の進化で強くなる。威力は、その時のレベルの同じ属性のいちばん強い技から決める
+    if (R.own) R.own.list.forEach(function (x) { if (G.find(R.moves, 'w_' + x.id)) return; var m = { id: 'w_' + x.id, who: x.id, own: x.id, lv: 1, pow: 0 }; ['name', 'txt', 'stat', 'shield', 'turns', 'skip', 'up', 'heal', 'to', 'mpr'].forEach(function (k) { if (x[k] != null) m[k] = x[k]; }); if (x.rel) m.type = mon(x.id).type; R.moves.push(m); });
+    C.ownMove = function (s, id) {
+      var x = R.own && G.find(R.own.list, id), st = C.stage(s, id); if (!x || st < 2) return null; var m = G.find(R.moves, 'w_' + id), U = st > 2 ? R.own.up : { pow: 1, mpr: 1 }, t = mon(id).type;
+      m.mpr = x.mpr * U.mpr; if (x.rel) m.pow = Math.round(R.moves.reduce(function (a, y) { return y.who === t && y.pow && y.lv <= s.hero.lv ? Math.max(a, y.pow) : a; }, 0) * x.rel * U.pow); return m;
+    };
     C.basic = function (s, who) { return G.find(R.moves, who === 'hero' ? 'tap' : mon(s.friend).type + '1'); };
-    C.known = function (s, who) { var k = C.kin(s, who), o = T.known(s.hero.lv, k); (s.hero.know || []).forEach(function (id) { var m = G.find(R.moves, id); if (m && k.indexOf(m.who) >= 0 && o.indexOf(m) < 0) o.push(m); }); return o.filter(costs).sort(function (a, b) { return (a.lv || 1) - (b.lv || 1); }); };
+    C.known = function (s, who) { var k = C.kin(s, who), o = T.known(s.hero.lv, k); (s.hero.know || []).forEach(function (id) { var m = G.find(R.moves, id); if (m && k.indexOf(m.who) >= 0 && o.indexOf(m) < 0) o.push(m); }); var w = who !== 'hero' && C.ownMove(s, s.friend); if (w) o.push(w); return o.filter(costs).sort(function (a, b) { return (a.lv || 1) - (b.lv || 1); }); };
     C.setKey = function (s, who) { return who === 'hero' ? 'hero' : s.friend; };
-    C.setOf = function (s, who) { var l = C.known(s, who), p = s.set[C.setKey(s, who)], o = p ? l.filter(function (m) { return p.indexOf(m.id) >= 0; }) : []; return o.length ? o : T.best(l); };
+    C.setOf = function (s, who) { var l = C.known(s, who), p = s.set[C.setKey(s, who)], o = p ? l.filter(function (m) { return p.indexOf(m.id) >= 0; }) : [], w = l.filter(function (m) { return m.own; }); if (o.length) return o; o = T.best(l.filter(function (m) { return !m.own; })); if (w.length && o.length >= R.slots) o.splice(1, 1); return o.concat(w); };   // その子だけの技は、おまかせなら いつも入る
     C.pickMoves = function (s, who, ids) { var k = C.setKey(s, who); if (!ids) delete s.set[k]; else if (ids.length && ids.length <= R.slots) s.set[k] = ids.slice(); };
     C.movesOf = function (s, who) { return [C.basic(s, who)].concat(C.setOf(s, who).sort(function (a, b) { return C.cost(s, who, a) - C.cost(s, who, b) || a.pow - b.pow; })); };
     // おぼえた技を だれが持ち（who）、戦いで使う組に入っているか（on）、組を自分で選んでいるか（own）
@@ -146,7 +152,7 @@
       if (q.seen[r.k] && q.seen[r.k] !== day) { d.re++; if (good) d.reOk++; } q.seen[r.k] = day;   // 前に出たのとは別の日に、また出た
       var a = { step: r.step, k: r.k, right: r.right, eased: r.eased, hint: r.hint, day: day, quit: r.quit }, o = {}; try { o = T.eggStep(s.hero, a, s.friends); } catch (x) { console.error(x); }   // たまごは T.answer より先（おさらいの問題かを見分けるため）
       if (o.hatch) { s.friends.push(o.hatch); news(s, 'hatch', o.hatch); } if (o.found) news(s, 'egg');
-      e = T.answer(s.hero, a); T.fuseAdd(s.hero, a); if (C.isKid(s.friend) && T.palStep(s.hero, s.friend, a)) news(s, 'grow', s.friend);
+      e = T.answer(s.hero, a); T.fuseAdd(s.hero, a); if (C.isKid(s.friend) && T.palStep(s.hero, s.friend, a)) { news(s, 'grow', s.friend); var w = C.ownMove(s, s.friend), p = s.set[s.friend]; if (w && p && p.length < R.slots && p.indexOf(w.id) < 0) p.push(w.id); }
       if (B) { if (B.lamp) T.bossAnswer(B, r.right); B.ask = (B.ask || 0) + 1; } return e;
     };
     // まちがえたら すぐに書きとめ（s.pend）、合う前に やめた・よみこみなおした ときも、次に開いたときに まちがいとして のこす
