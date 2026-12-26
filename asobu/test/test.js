@@ -27,6 +27,19 @@ var vs = fs.readFileSync(P + 'index.html', 'utf8').match(/"js\/\w+\.js\?v=\d+/g)
 })();
 // 絵のファイルが全部あるか
 var files = []; ['idle', 'attack', 'joy', 'guard', 'dodge', 'hit', 'ko', 'dance'].forEach(function (k) { if (!art.hero[k]) ng('主人公の絵 ' + k); });
+// ガードの段階・回復の技・回復の石・漢字の言葉
+(function () {
+  var g = R.guard; if (!(g.a < g.b && g.b < g.c && g.c < g.d && g.d === 1)) ng('ガードの段階');
+  var s = C.newSave(3); s.friend = 'p1'; s.friends = ['p1']; s.hero.lv = 20; var n = { a: 0, b: 0, w: 0 }, N = 2000;
+  [['a', 'a'], ['b', 'b'], ['b', 'w', true]].forEach(function (x) { for (var i = 0; i < N; i++) { var B = C.startBattle(s, 0, 'e01', true); B.next = 'normal'; B.ask = B.turn + 1; B.enemy.hp = B.enemy.s.hp = 9999; C.step(B, { hero: 'tap', friend: 'hi1', guard: x[0], word: x[2] }, C.nextSeed(s)); if (B.log[0].filter(function (e) { return e[0] === 'enemy'; })[0][2] === 0) n[x[1]]++; } });
+  if (Math.abs(n.a / N - g.lucky.a) > 0.05 || Math.abs(n.b / N - g.lucky.b) > 0.04 || Math.abs(n.w / N - g.lucky.b * g.lucky.word) > 0.05) ng('運のガード ' + JSON.stringify(n));
+  var B = C.startBattle(s, 0, 'e01', true); B.hero.hp = 50; B.friend.hp = 20; B.hero.mp = 99; B.next = 'charge'; B.ask = B.turn + 1; C.step(B, { hero: 'm08', friend: 'hi1' }, 1); if (B.hero.hp !== 50 || B.friend.hp <= 20) ng('回復は弱っている1人');
+  s.hurt = { hero: 30 }; if (!C.stoneHeal(s) || C.weary(s)) ng('石の1回目'); s.hurt = { hero: 30 }; if (C.stoneHeal(s) || C.stoneLeft(s) !== R.stone.need) ng('石は休む'); for (var i = 0; i < R.stone.need; i++) C.solved(s); if (!C.stoneHeal(s)) ng('石がもどる');
+  var K = require('../js/kanji.js'), J = K.load(JSON.parse(fs.readFileSync(P + 'data/kanji.json', 'utf8'))), L = JSON.parse(fs.readFileSync(P + 'data/words.json', 'utf8')).list, W = K.words({ list: L }, J), day = '2027-01-04';
+  if (W.length !== L.length) ng('言葉に kanji.json に無い字'); L.forEach(function (w) { if (!/^[^\[一-龥]*\[[ぁ-ゖー]+\][^\[一-龥]*$/.test(w[1]) || w[0].length > 4) ng('言葉の文 ' + w); });
+  C.setKanji(s, 2, 0); s.hero.kan = {}; for (i = 0; i < 40; i++) if (C.kanjiWord(s, W, J, day)) ng('書いたことのない字の言葉'); C.setWord(s, 2); var got = 0; for (i = 0; i < 60; i++) { var w = C.kanjiWord(s, W, J, day); if (w) { got++; if (w.w.g > 2 || w.list.filter(function (a) { return a.first; }).length > 2) ng('言葉 ' + w.w.w); } if (i % 2) { var x = C.kanjiPick(s, J, day); C.kanjiDone(s, { g: 'ok', k: x.k, peek: true, sec: 3 }, day); } } C.setKanji(s, 3, 0); if (C.wordMode(s) !== 2) ng('学年を変えたら言葉の設定が消えた'); console.log('漢字の言葉 ' + W.length + '語、多めで60回中 ' + got + '回');
+  s.hero.kan = {}; var e = C.kanjiWordDone(s, { g: 'ok', sec: 9, list: [{ k: '学', g: 'ok', peek: false, cue: 0, first: true }, { k: '校', g: 'good', peek: false, cue: 0, first: false }] }, day); if (e.rank !== 'b' || !(e.exp > 0) || !s.hero.kan['校']) ng('言葉の記録');
+})();
 Object.keys(art.starters).forEach(function (k) { ['idle', 'attack', 'joy', 'ko'].forEach(function (p) { files.push(art.starters[k][p]); }); });
 R.monsters.filter(function (m) { return m.art === 'done'; }).forEach(function (m) { ['wild', 'attack', 'smile', 'joy', 'ko'].concat(C.isBoss(m.id) ? ['intro'] : []).forEach(function (p) { files.push(art.monster[p].replace('{id}', m.id)); }); });
 R.items.forEach(function (i) { if (!i.wait && i.id !== 'w0') files.push(art.item[i.k].replace('{id}', i.id)); });
