@@ -4,10 +4,11 @@
   'use strict';
   // くり返す所 [はじめ, おわり]（秒）。make.js が出した数を貼る
   var LOOP = {"field":[1.7391,29.5652],"town":[2.4,40.8],"title":[2.1429,36.4286],"cave":[2.6087,44.3478],"battle":[1.4634,24.878],"boss":[1.3636,23.1818],"win":[1.7143,22.2857]};
-  var P = {}, cur = null, want = null, low = false, VOL = 0.6, DIR = 'bgm/', VER = (/\?v=\d+/.exec((root.document && document.currentScript || {}).src) || [''])[0];
+  var P = {}, used = [], cur = null, want = null, low = false, VOL = 0.6, DIR = 'bgm/', VER = (/\?v=\d+/.exec((root.document && document.currentScript || {}).src) || [''])[0];
   function vol() { return VOL * (low ? 0.25 : 1); }
   // 曲を読みこむ。だめなら 音楽なしで続け、つぎに呼ばれたときに もう一度ためす
-  function get(n) { var G = root.Sound.ctx(); if (!P[n]) P[n] = fetch(DIR + n + '.mp3' + VER).then(function (r) { if (!r.ok) throw new Error('bgm ' + r.status); return r.arrayBuffer(); }).then(function (a) { return new Promise(function (ok, ng) { G.decodeAudioData(a, ok, ng); }); }).catch(function (e) { console.error(e); setTimeout(function () { delete P[n]; }, 5000); return null; }); return P[n]; }
+  function get(n) { var G = root.Sound.ctx(); if (!P[n]) P[n] = fetch(DIR + n + '.mp3' + VER).then(function (r) { if (!r.ok) throw new Error('bgm ' + r.status); return r.arrayBuffer(); }).then(function (a) { return new Promise(function (ok, ng) { G.decodeAudioData(a, ok, ng); }); }).catch(function (e) { console.error(e); setTimeout(function () { delete P[n]; }, 5000); return null; });
+    used = used.filter(function (x) { return x !== n; }).concat(n); while (used.length > 2) delete P[used.shift()]; return P[n]; }   // 開いた曲は1つ15MBほど。古いiPadのために、最近の2曲だけ持つ
   function start(name) {
     var G = root.Sound.ctx(); stop(0.3); var me = cur = { name: name }; get(name).then(function (b) {
       if (cur !== me) return; if (!b) { cur = null; return; } var m = G.createGain(), s = G.createBufferSource(), t = G.currentTime; s.buffer = b; s.loop = true; s.loopStart = LOOP[name][0]; s.loopEnd = LOOP[name][1]; m.gain.setValueAtTime(0.0001, t); m.gain.linearRampToValueAtTime(vol(), t + 0.12); s.connect(m); m.connect(G.destination); s.start(t); me.m = m; me.s = s;

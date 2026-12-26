@@ -4,7 +4,7 @@ var pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(pr
 var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg' };
 var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, function (e, b) { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });
 var A = JSON.parse(fs.readFileSync(ROOT + '/asobu/data/town.json', 'utf8'));
-var SIZES = [['iPad縦', 820, 1180], ['iPad横', 1180, 820], ['スマホ', 390, 844], ['スマホ横', 844, 390]], bad = 0;
+var SIZES = [['iPad縦', 820, 1180], ['iPad横', 1180, 820], ['iPad第6世代', 768, 1024], ['iPad第6世代横', 1024, 768], ['スマホ', 390, 844], ['スマホ横', 844, 390]], bad = 0;
 function check() { // はみ出し・小さいボタン・ボタンどうしの重なり・見えている漢字
   var o = [], W = innerWidth, top = Array.prototype.slice.call(document.querySelectorAll('.ov')).pop() || document.getElementById('app');
   document.querySelectorAll('button .rt').forEach(function (x) { x.style.display = 'none'; });   // 角の札は わざと はみ出させている
@@ -66,7 +66,7 @@ var cur; if (process.env.STOP) setTimeout(async function () { await cur.screensh
     var toNext = async function (key) {
       var id = await p.evaluate(function () { return Walk.now && Walk.now.goal && Walk.now.goal.id; });
       for (var g = 0; g < 200; g++) {
-        if (!await p.locator('#fd').count()) return; if (await p.locator('.talk').count()) { await once('はなし' + key); await talkAll(); continue; } if (/だ！/.test(await H.text('.ov .ah')) && /戦う/.test(await H.text('.ov .go'))) { await once('つよいあいて'); await p.locator('.ov .go').click(); await p.waitForTimeout(150); continue; } if (await p.locator('.egs,.ov .stx').count()) { await eggs(); continue; } if (await p.locator('.bang').count()) await once('びっくり'); if (await p.locator('.ov .go').count()) return;
+        if (!await p.locator('#fd').count()) return; if (await p.locator('.talk').count()) { await once('はなし' + key); await talkAll(); continue; } if (/だ！/.test(await H.text('.ov .ah')) && /戦う/.test(await H.text('.ov .go'))) { await once('つよいあいて'); await p.locator('.ov .go').click(); await p.waitForTimeout(150); continue; } if (/もう一度勝負/.test(await H.text('.ov .ah'))) { await p.locator('.ov .go').click(); await p.waitForTimeout(150); continue; } if (await p.locator('.egs,.ov .stx').count()) { await eggs(); continue; } if (await p.locator('.bang').count()) await once('びっくり'); if (await p.locator('.ov .go').count()) return;
         var q = await p.evaluate(function () { var w = Walk.now; if (!w || !w.idle()) return null; var h = w.hint(), b, r, m; for (var i = Math.min(h.length, 6) - 1; i >= 0; i--) { b = w.screen(h[i][0], h[i][1]); if (document.elementFromPoint(b[0], b[1]) === w.canvas) return b.slice(0, 2); } var e = w.goal; if (!e) return null; m = (e.block || [e.at])[0]; b = w.screen(m[0], m[1]); return document.elementFromPoint(b[0], b[1]) === w.canvas ? b.slice(0, 2) : 'pad' + (m[0] > w.pos()[0] ? 'right' : m[0] < w.pos()[0] ? 'left' : m[1] < w.pos()[1] ? 'up' : 'down'); });
         if (process.env.DBG) console.log(JSON.stringify(q), JSON.stringify(await p.evaluate(function () { var w = Walk.now; return w && [w.pos(), w.goal && w.goal.id, w.hint().slice(0, 3)]; })));
         if (typeof q === 'string') { var d = await p.locator('[data-d=' + q.slice(3) + ']').boundingBox({ timeout: 500 }).catch(function () {}); if (d) { await p.mouse.move(d.x + 15, d.y + 15); await p.mouse.down(); await p.waitForTimeout(120); await p.mouse.up(); } }
@@ -75,9 +75,12 @@ var cur; if (process.env.STOP) setTimeout(async function () { await cur.screensh
       }
       throw new Error('たどりつけない ' + id);
     };
-    for (var node = 0; node < 8; node++) {
+    var FROM = +process.env.FROM || 0, jump = async function (f) { await p.evaluate(async function (f) { var s = await GameSave.load(); new Function('s', f)(s); await GameSave.put(s); }, f); await p.reload(); await p.click('#go'); await p.waitForSelector('#fd'); await p.waitForTimeout(300); await p.evaluate(function () { Clock.boost = 5; }); };
+    // FROM=7 なら、最後のマスから始める（ボスと そのあとの画面だけを早く見たいとき）
+    if (FROM) { await talkAll(); await jump('s.clear=' + FROM + ';s.warp={w1:1,w2:1,w4:1};s.pos=[10,12];s.friends=["p1","e01"];s.friend="e01";s.met={e01:1};s.beaten={e01:3,e11:1};s.coin=200;s.hero.lv=8;s.seen={intro:1,walk:1,adv:1,n0:1,n1:1,n2:1,n3:1,n4:1,n5:1,n6:1,def:1,type:1,quiz:1,craft:1}'); }
+    for (var node = FROM; node < 8; node++) {
       await p.waitForSelector('#fd'); await eggs(); if (await p.locator('.ov .go').count()) { await once('10ぷん'); await p.locator('.ov button').nth(1).click(); }
-      if (node === 7) { await toNext(8); await p.evaluate(function () { Clock.boost = 1; }); await p.waitForSelector('.tim img'); await p.waitForTimeout(400); await once('ボスとうじょう'); await p.waitForSelector('.cmd [data-q]'); await p.click('#ps'); await once('とめる'); await p.locator('.ov .go').click(); }
+      if (node === 7) { await talkAll(); await jump('var t=s.hero.now||1;s.hero.lv=Math.max(s.hero.lv,10);s.hero.st[t]={n:10,last:Array(10).fill(1),first:Array(10).fill(1),other:3,days:[]};s.hurt={};s.tire={}'); for (var gg = 0; gg < 20; gg++) { await toNext(8); await p.waitForSelector('.arena'); if (await p.locator('.lmp').count()) break; await fight(node); await p.waitForSelector('#fd'); } await p.evaluate(function () { Clock.boost = 1; }); await p.waitForSelector('.tim img'); await p.waitForTimeout(400); await once('ボスとうじょう'); await p.waitForSelector('.cmd [data-m]'); await p.click('#ps'); await once('とめる'); await p.locator('.ov .go').click(); }
       else if (A.nodes[node].foes == null) await reach(node + 1, node === 3 ? '[data-b]' : '.wall', node);
       if (node === 1 || node === 5) { await p.waitForSelector('.wall'); await once('ほる'); for (var i = 0, k = 0; k < 6; i++) { var b = p.locator('.wall button[aria-label=クサ]:not([disabled])').first(); await b.dispatchEvent('pointerdown'); if (k === 2) await once('ほっている'); await b.dispatchEvent('pointerdown'); k++; if (k === 3 && node === 1) { await p.click('#bk'); await p.waitForSelector('#fd'); await reach('', '.wall', node); if (!/あと 3個/.test(await H.text('#lf'))) { bad++; console.log('NG ほるの続き'); } } } await p.waitForSelector('.ov .go'); await once('ほった'); await p.locator('.ov .go').click(); }
       else if (node === 3) {
