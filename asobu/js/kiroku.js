@@ -1,0 +1,57 @@
+// 1問ごとの記録（A4のふりかえり用）。IndexedDB の kids_kiroku だけを使い、ゲームの記録（kids_save）には触れない。
+// 鍵は「子どもの記録の番号|日付|時こく」。書けなくても遊びは止めない（ふりかえりに出ないだけ）。
+// 問題 { t, b: 教科（'ma'＝算数、kk・ri…）, st: 段, k, q, a, c, see, w: [まちがえて選んだ答え], h: 見たヒント, r: もう一度の問題か, ok: 1＝正解まで行った }
+// 漢字 { t, b: 'kj', k, pre, yomi, post, g, pk: お手本を見た, fs: はじめて }／ひらがな { t, b: 'kn', w: 単語, pic, l: [{ k, g, od: 書き順, pk, fs }] }
+(function (root) {
+  'use strict';
+  var DB = 'kids_kiroku', ST = 'log', KEEP = 60, dbp = null, last = 0;
+  function open() {
+    return dbp = dbp || new Promise(function (ok, ng) {
+      var q = indexedDB.open(DB, 1); q.onupgradeneeded = function () { q.result.createObjectStore(ST); };
+      q.onsuccess = function () { var d = q.result; d.onversionchange = function () { d.close(); dbp = null; }; d.onclose = function () { dbp = null; }; ok(d); };
+      q.onerror = function () { dbp = null; ng(q.error); };
+    });
+  }
+  function tx(mode, f) { return open().then(function (db) { return new Promise(function (ok, ng) { var t = db.transaction(ST, mode), r = f(t.objectStore(ST)); t.oncomplete = function () { ok(r && r.result); }; t.onerror = t.onabort = function () { ng(t.error); }; }); }); }
+  function span(a) { return IDBKeyRange.bound(a + '|', a + '|\uffff'); }
+  function put(e) { var key = e.id, v = JSON.parse(JSON.stringify(e)); delete v.id; return tx('readwrite', function (s) { return s.put(v, key); }).catch(function (x) { console.error(x); }); }
+  function stamp(kid, day, e) { e.t = last = Math.max(Date.now(), last + 1); Object.defineProperty(e, 'id', { value: kid + '|' + day + '|' + e.t, enumerable: true, configurable: true }); return e; }
+
+  var K = {
+    // 問題に1回答えるたびに呼ぶ。e＝前の返事（同じ問題の2回目から）。miss＝まちがえて選んだ答え（合ったら null）
+    ans: function (e, kid, day, o, miss) {
+      if (!e) { var x = o.x; e = stamp(kid, day, { b: o.b || 'ma', st: o.st, k: x.k, q: x.q, a: x.a, c: x.c, see: x.see, w: [], ok: 0 }); if (o.r) e.r = 1; }
+      if (o.h) e.h = o.h; if (miss != null) e.w.push(miss); else e.ok = 1; put(e); return e;
+    },
+    kanji: function (kid, day, x, r, first) { put(stamp(kid, day, { b: 'kj', k: x.k, pre: x.pre, yomi: x.yomi, post: x.post, g: r.g, pk: r.peek ? 1 : 0, fs: first ? 1 : 0 })); },
+    kana: function (kid, day, w, r) { put(stamp(kid, day, { b: 'kn', w: w.word, pic: w.pic, l: r.list.map(function (a) { return { k: a.k, g: a.g, od: a.order ? 1 : 0, pk: a.peek ? 1 : 0, fs: a.first ? 1 : 0 }; }) })); },
+    day: function (kid, day) { return tx('readonly', function (s) { return s.getAll(span(kid + '|' + day)); }).then(function (l) { return l.sort(function (a, b) { return a.t - b.t; }); }); },
+    days: function (kid) { return tx('readonly', function (s) { return s.getAllKeys(span(kid)); }).then(function (l) { var o = {}; l.forEach(function (k) { o[k.split('|')[1]] = 1; }); return Object.keys(o).sort().reverse(); }); },
+    clear: function (kid) { return tx('readwrite', function (s) { return s.delete(span(kid)); }).catch(function (x) { console.error(x); }); },
+    // 古い日を消す（1人 KEEP 日分を残す）
+    trim: function (kid) { return K.days(kid).then(function (l) { return Promise.all(l.slice(KEEP).map(function (d) { return tx('readwrite', function (s) { return s.delete(span(kid + '|' + d)); }); })); }).catch(function (x) { console.error(x); }); },
+
+    // 1日分をまとめる（画面に触らない）。name(b, st)＝段の名前
+    // mark：o＝1回目に自分で正解、d＝ヒントや直しのあとで正解、x＝正解まで行っていない
+    sum: function (list, name) {
+      var qs = [], open = {}, units = [], U = {}, kj = [], J = {}, kn = [], H = {};
+      list.forEach(function (e) {
+        if (e.b === 'kj') { var j = J[e.k]; if (!j) kj.push(j = J[e.k] = { k: e.k, pre: e.pre, yomi: e.yomi, post: e.post, n: 0, ok: 0, first: 1 }); j.n++; if (!e.fs) j.first = 0; j.end = e.g !== 'miss' && !e.pk; if (j.end && !e.fs) j.ok++; return; }
+        if (e.b === 'kn') { kn.push({ w: e.w, pic: e.pic, l: e.l }); e.l.forEach(function (a) { H[a.k] = { good: a.g !== 'miss' && !!a.od, k: a.k }; }); return; }
+        // とちゅうでやめた問題・レースの「もう一度」は、同じ日のうちに出直した物と1つにする
+        var key = [e.b, e.st, e.k].join('|'), p = open[key]; if (p) { p.w = p.w.concat(e.w); p.h = Math.max(p.h || 0, e.h || 0); p.ok = e.ok; if (p.ok) delete open[key]; return; }
+        p = { b: e.b, st: e.st, k: e.k, q: e.q, a: e.a, c: e.c, see: e.see, w: e.w.slice(), h: e.h || 0, r: e.r, ok: e.ok }; qs.push(p); if (!p.ok) open[key] = p;
+      });
+      qs.forEach(function (q, i) { q.no = i + 1; q.mark = !q.ok ? 'x' : q.w.length || q.h ? 'd' : 'o'; q.unit = name(q.b, q.st); var u = U[q.unit]; if (!u) units.push(u = U[q.unit] = { b: q.b, name: q.unit, m: [], o: 0 }); u.m.push(q.mark); if (q.mark === 'o') u.o++; });
+      var bs = units.map(function (u) { return u.b; }); units = units.map(function (u, i) { return [bs.indexOf(u.b), i, u]; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).map(function (x) { return x[2]; });   // 教科ごとに並べる
+      var n = function (m) { return qs.filter(function (q) { return q.mark === m; }).length; }, seen = {}, rate = function (u) { return u.o / u.m.length; };
+      return { qs: qs, n: qs.length, o: n('o'), d: n('d'), x: n('x'), units: units, kj: kj, kn: kn,
+        best: units.filter(function (u) { return u.m.length >= 3 && rate(u) >= 0.8; }).sort(function (a, b) { return b.o - a.o; })[0] || null,
+        weak: units.filter(function (u) { return u.m.length - u.o >= 2; }).sort(function (a, b) { return b.m.length - b.o - (a.m.length - a.o) || rate(a) - rate(b); })[0] || null,
+        grew: qs.filter(function (q) { return q.r && q.mark === 'o'; }).length,
+        look: qs.filter(function (q) { var k = q.b + q.st + '|' + q.k; if (q.mark === 'o' || seen[k]) return false; return seen[k] = 1; }),
+        write: kj.filter(function (j) { return !j.end; }).map(function (j) { return { k: j.k, yomi: j.yomi }; }).concat(Object.keys(H).filter(function (k) { return !H[k].good; }).map(function (k) { return { k: k, yomi: '' }; })) };
+    }
+  };
+  if (typeof module !== 'undefined') module.exports = K; else root.Kiroku = K;
+})(this);
