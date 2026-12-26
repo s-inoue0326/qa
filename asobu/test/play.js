@@ -1,8 +1,9 @@
 // 点検用：実際の画面で、問題に答える・漢字を書く・ふりがなを除いた文を読む（shots.js・resume.js から使う）
-module.exports = async function (p) {
+module.exports = async function (p, packs) {
+  if (packs !== false) await p.route('**/packs.json', function (r) { return r.fulfill({ json: packs || { v: 1, packs: [] }, headers: { 'Access-Control-Allow-Origin': '*' } }); });   // 写真の問題は、点検では空にする（false＝点検の側で返す）
   await p.addInitScript(function () { document.addEventListener('DOMContentLoaded', function () {
-    [Quiz, window.QuizKyouka].forEach(function (Q) { if (Q) ['make', 'again', 'similar'].forEach(function (k) { var f = Q[k]; if (!f) return; Q[k] = function () { var x = f.apply(this, arguments); if (x) window.__ans = x.a; return x; }; }); });
-    var w = Write.ask; Write.ask = function (o) { window.__kan = o.x; return w(o); };
+    [Quiz, window.QuizKyouka, window.Pack].forEach(function (Q) { if (Q) ['make', 'again', 'similar'].forEach(function (k) { var f = Q[k]; if (!f) return; Q[k] = function () { var x = f.apply(this, arguments); if (x) window.__ans = x.a; return x; }; }); });
+    var w = Write.ask; Write.ask = function (o) { window.__kan = o; return w(o); };
   }); });
   var H = {
     text: function (sel) { return p.evaluate(function (q) { var e = Array.prototype.slice.call(document.querySelectorAll(q)).pop(); if (!e) return ''; e = e.cloneNode(true); e.querySelectorAll('rt').forEach(function (x) { x.remove(); }); return e.textContent; }, sel); },
@@ -14,10 +15,10 @@ module.exports = async function (p) {
     },
     // 漢字を書く。mess＝でたらめに書く（ちがう と判定される）
     draw: async function (mess) {
-      var S = mess ? [[[10, 10], [100, 12]], [[12, 100], [98, 96]], [[10, 20], [14, 90]]] : await p.evaluate(function () { return window.__kan.s; }), b = await p.locator('.wb').boundingBox();
+      var S = mess ? [[[10, 10], [100, 12]], [[12, 100], [98, 96]], [[10, 20], [14, 90]]] : await p.evaluate(function () { return window.__kan.x.s; }), b = await p.locator('.wb').boundingBox();
       for (var st of S) for (var j = 0; j < st.length; j++) { var x = b.x + st[j][0] / 109 * b.width, y = b.y + st[j][1] / 109 * b.height; await p.mouse.move(x, y); if (!j) await p.mouse.down(); if (j === st.length - 1) await p.mouse.up(); }
     },
-    write: async function (mess) { await p.waitForSelector('.wr .wb'); await p.waitForTimeout(80); await H.draw(mess); await p.locator('.wr [data-w=ok]').click(); for (var i = 0; i < 80 && await p.locator('.wr').count(); i++) { if (await p.locator('.wr .wk button').count() === 1) await p.locator('.wr .wk button').click({ timeout: 500 }).catch(function () {}); await p.waitForTimeout(60); } }
+    write: async function (mess) { await p.waitForSelector('.wr .wb'); for (var i = 0, last = null; i < 160 && await p.locator('.wr').count(); i++) { var k = await p.evaluate(function () { return !document.querySelector('.wr') || document.querySelector('.wr.dn') ? null : [].indexOf.call(document.querySelectorAll('.wr .bx b'), document.querySelector('.wr .bx .on')); }).catch(function () { return null; }); if (k !== null && k !== last) { await p.waitForTimeout(80); await H.draw(mess); await p.locator('.wr [data-w=ok]').click(); last = k; } if (await p.locator('.wr .wk button').count() === 1) await p.locator('.wr .wk button').click({ timeout: 500 }).catch(function () {}); await p.waitForTimeout(60); } }
   };
   return H;
 };

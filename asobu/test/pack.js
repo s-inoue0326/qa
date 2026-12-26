@@ -1,0 +1,40 @@
+// 写真から作った問題（js/pack.js）の点検と、足す道具
+//   node asobu/test/pack.js                              … 決まりの点検（出し方・記録・こわれた中身）
+//   node asobu/test/pack.js check <packs.json>           … 中身の点検（形・ふりがな・計算の答え）
+//   node asobu/test/pack.js add <新しい.json> <packs.json> … { g, t, q: […] }（まとめて [ … ] も可）を点検し、番号と日付を付けて足す。60日より前の物は外す
+var fs = require('fs'), P = require('../js/pack.js'), Ruby = require('../js/ruby.js'), bad = 0;
+function ng(m) { bad++; console.log('NG', m); }
+function kan(t) { var m = []; Ruby.parse(t.replace(/[一-龥々]+《[^》]*》/g, '・'), m); return m.join(''); }
+// 「37 ＋ 48 は？」の形なら、計算して答えを確かめる。確かめられない形は null
+function calc(x) {
+  var m = x[0].match(/^([\d.\s＋−×÷()（）]+)\s*(?:は？|＝\s*[□？])$/); if (!m) return null; var e = m[1].replace(/＋/g, '+').replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/').replace(/（/g, '(').replace(/）/g, ')');
+  var v = Function('return (' + e + ')')(), a = x[1].match(/^(\d+)\s*あまり\s*(\d+)$/), d = e.match(/^\s*(\d+)\s*\/\s*(\d+)\s*$/); if (a) return !!d && +a[1] * +d[2] + +a[2] === +d[1] && +a[2] < +d[2]; return /^[\d.]+$/.test(x[1]) ? Math.abs(v - x[1]) < 1e-9 : null;
+}
+function check(j) {
+  var n = 0, sure = 0, ids = {}; if (!j || j.v !== 1 || !Array.isArray(j.packs)) return ng('packs.json の形');
+  if (P.clean(j).length !== j.packs.length) ng('id・日付・学年・題名の形がちがうまとまりがある'); j.packs.forEach(function (p) {
+    if (ids[p.id]) ng('同じ番号 ' + p.id); ids[p.id] = 1; if (P.len(p.t) > P.LONG.t) ng('題名が長い ' + p.t); if (kan(p.t)) ng('ふりがなが無い ' + kan(p.t) + '｜' + p.t);
+    var qs = {}; p.q.forEach(function (x, i) { var w = P.why(x), at = p.id + ':' + i + ' '; n++; if (w) return ng(at + w); if (qs[x[0]]) ng(at + '同じ問い ' + x[0]); qs[x[0]] = 1; x.forEach(function (t) { if (kan(t)) ng(at + 'ふりがなが無い ' + kan(t) + '｜' + t); }); var c = calc(x); if (c === false) ng(at + '答えがちがう ' + x[0] + x[1]); if (c) sure++; });
+  });
+  console.log(j.packs.length + 'まとまり ' + n + '問（計算で答えを確かめた ' + sure + '問。残りは読んで確かめる）');
+}
+function add(a, f) {
+  var l = [].concat(JSON.parse(fs.readFileSync(a, 'utf8'))), j = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : { v: 1, packs: [] }, now = new Date(Date.now() + 9 * 3600e3), d = now.toISOString().slice(0, 10), old = new Date(now - 60 * 864e5).toISOString().slice(0, 10), key = 'p' + d.slice(2).replace(/-/g, '');
+  l.forEach(function (p) { var u = j.packs.filter(function (x) { return x.id.slice(0, 7) === key; }).map(function (x) { return x.id.charCodeAt(7); }), c = u.length ? Math.max.apply(null, u) + 1 : 97; if (c > 122) throw new Error('1日26まで'); j.packs.push({ id: key + String.fromCharCode(c), d: d, g: p.g, t: p.t, q: p.q }); });
+  j.packs = j.packs.filter(function (p) { return p.d >= old; }); check(j); if (bad) return console.log('直してから、もう一度。ファイルは変えていない'); 
+  fs.writeFileSync(f, '{"v":1,"packs":[\n' + j.packs.map(function (p) { return '{"id":' + JSON.stringify(p.id) + ',"d":"' + p.d + '","g":' + p.g + ',"t":' + JSON.stringify(p.t) + ',"q":[\n' + p.q.map(function (x) { return JSON.stringify(x); }).join(',\n') + ']}'; }).join(',\n') + '\n]}\n');
+}
+function self() {
+  var J = function (n) { return JSON.parse(fs.readFileSync(__dirname + '/../data/' + n + '.json', 'utf8')); }, G = require('../js/engine.js'), C = require('../js/core.js').make(J('rules'), G, J('town'), require('../js/kyouka.js')), s = C.newSave(1), rnd = G.rng(5), is = function (k, a, b) { if (JSON.stringify(a) !== JSON.stringify(b)) ng(k + ' ' + JSON.stringify(a) + ' ≠ ' + JSON.stringify(b)); };
+  var q = function (a) { return [a + ' ＋ 1 は？', String(a + 1), String(a), String(a + 2), 'かぞえる']; }, D = { v: 1, packs: [{ id: 'p260101a', d: '2026-01-01', g: 2, t: 'たし算', q: [q(1), ['こわれた'], q(3)] }, { id: 'p260102a', d: '2026-01-02', g: 3, t: 'x', q: [q(5)] }, { id: 'bad', d: '2026-01-02', g: 2, t: 'x', q: [q(5)] }, null] };
+  P.set(D); C.packs = P.all; is('だめなまとまりを落とす', P.all().map(function (p) { return p.id; }), ['p260101a', 'p260102a']); is('こわれた中身', [P.clean(null), P.clean({ v: 2 }), P.clean({ v: 1, packs: {} })], [null, null, null]); is('<を通さない', !!P.why(['<b>', '1', '2', '3', 'x']), true); is('同じ選択肢', !!P.why(['a', '1', '1', '3', 'x']), true);
+  var due = function (d) { return C.packDue(s, d).map(function (x) { return x.i; }); }, go = function (i, ok, d) { var c = s.coin, x = P.make(P.all()[0], i, rnd); is('答えが選択肢にある', x.c.indexOf(x.a) >= 0 && x.c.length, 3); C.subDone(s, { sub: 'pk', step: 'p260101a', k: x.k, right: ok, sec: 3 }, d); return s.coin - c; };
+  C.initSub(s, 2); is('学年が無いと出ない', due('2026-01-05'), []); for (var i = 0; i < 5; i++) if (C.subNext(s, '2026-01-05') === 'pk') ng('学年なしで出た'); s.pack = { g: 2, st: {} }; is('その学年だけ・こわれた問題はとばす', due('2026-01-05'), [0, 2]);
+  is('1問おき', [1, 2, 3, 4].map(function () { return C.subNext(s, '2026-01-05') === 'pk'; }), [true, false, true, false]);
+  is('まちがえるとコインなし', go(0, false, '2026-01-05'), 0); is('まちがいは後ろへ', due('2026-01-05'), [2, 0]); is('合うとコイン', go(0, true, '2026-01-05'), 5); is('同じ日にもう一度はコインなし', go(0, true, '2026-01-05'), 0); is('同じ日は1回に数える', s.pack.st.p260101a[0].r, 1); is('その日は出ない', due('2026-01-05'), [2]);
+  is('別の日に確かめ', due('2026-01-06'), [2, 0]); go(0, true, '2026-01-06'); go(2, true, '2026-01-06'); is('終わり', due('2026-01-09'), [2]); go(2, true, '2026-01-09'); is('全部終わり', due('2026-02-09'), []); is('結果', C.packCount(s, P.all()[0]), { n: 2, did: 2, ok: 2, miss: [0] });
+  C.pend(s, { sub: 'pk', step: 'p260101a', k: 'p260101a:0', right: false, sec: 1 }, '2026-02-10'); C.settle(s); is('合う前にやめたら まちがい', due('2026-02-10'), [0]); P.set({ v: 1, packs: [] }); is('問題が外れても動く', [due('2026-02-11'), C.subNext(s, '2026-02-11') !== 'pk'], [[], true]);
+  is('計算の確かめ', [calc(['37 ＋ 48 は？', '85']), calc(['37 ＋ 48 は？', '75']), calc(['17 ÷ 5 は？', '3 あまり 2']), calc(['17 ÷ 5 は？', '2 あまり 7']), calc(['「川」は？', '3'])], [true, false, true, false, null]);
+}
+var a = process.argv; if (a[2] === 'check') check(JSON.parse(fs.readFileSync(a[3], 'utf8'))); else if (a[2] === 'add') add(a[3], a[4]); else self();
+console.log(bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0);

@@ -71,8 +71,21 @@
     var miss = rival || me < LIM.like || dn > Math.max(1, T.length * 0.25) || g.d > (g.same ? LIM.miss : LIM.missN) || g.top > (g.same ? LIM.top : LIM.topN);
     return { g: miss ? 'miss' : g.same && g.d <= LIM.good ? 'good' : g.d <= LIM.ok ? 'ok' : 'rough', d: Math.round(g.d * 10) / 10, top: Math.round(g.top), like: me, near: rival ? near : null };
   }
+  // 書き順と向きが お手本どおりか（ひらがな用）。画数がちがえば false。点のような短い線は、順番だけ見て向きは見ない
+  function order(tpl, ink) {
+    ink = ink.filter(function (l) { return l.length; }); if (ink.length !== tpl.length) return false;
+    var A = ready(tpl), B = ready(ink), n = A.length, len = function (l) { return dist(l[0], l[N - 1]); }, go = function (a, b) { var f = 0; for (var i = 0; i < N; i++) f += dist(a[i], b[i]); return f / N; };
+    var m = match(A.map(function (a) { return B.map(function (b) { return pair(a, b); }); }));
+    for (var i = 0; i < n; i++) {
+      if (m[i] !== i && pair(A[i], B[i]) > pair(A[i], B[m[i]]) + 6) return false;
+      if (len(A[i]) > 14 && go(A[i], B[i]) > go(A[i], B[i].slice().reverse()) + 2) return false;
+    }
+    return true;
+  }
+  // ひらがな：{ words: [[単語, 絵文字]…], ch: { あ: { k, s: 線 } } }
+  function kana(J) { var r = {}; Object.keys(J.list).forEach(function (k) { r[k] = { k: k, s: J.list[k].map(unpack) }; }); return { words: J.words, ch: r }; }
   // データを読みこんだ形にする：{ 山: { k, g: 学年, pre, yomi, post, s: 線 } }
   function load(J) { var r = {}; Object.keys(J.list).forEach(function (k) { var x = J.list[k], m = /^(.*)\[(.+)\](.*)$/.exec(x[1]); r[k] = { k: k, g: x[0], pre: m[1], yomi: m[2], post: m[3], s: x[2].map(unpack) }; }); return r; }
-  var api = { load: load, judge: judge, LIM: LIM, even: even, _: { gap: gap, ready: ready } };
+  var api = { load: load, kana: kana, order: order, judge: judge, LIM: LIM, even: even, _: { gap: gap, ready: ready } };
   if (typeof module !== 'undefined') module.exports = api; else root.Kanji = api;
 })(typeof window !== 'undefined' ? window : this);

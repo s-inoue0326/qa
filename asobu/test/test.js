@@ -137,6 +137,24 @@ Object.keys(R.mode).forEach(function (hard) { ['random', 'normal'].forEach(funct
   var o = C.newSave(8); delete o.hero.pv; o.friends = ['p1', 'k137', 'k143']; o.hero.pal = { k137: { n: 60, d: 3, last: 'x' } }; C.upgrade(o); C.upgrade(o); if (C.stage(o, 'k137') !== 3 || C.stage(o, 'k143') !== 2 || C.stage(o, 'k001') !== 1 || C.stage(o, 'p1')) ng('前の記録の進化');
   var B = C.startBattle(s, 0, 'e01'); if (C.fuseGauge(s) !== 1 || !C.canFuse(s, B) || !C.fuse(s, B) || C.canFuse(s, B) || C.fuseGauge(s) !== 0) ng('合体'); for (var i = 0; i < 3 && !B.over; i++) { B.enemy.hp = B.enemy.s.hp = 9999; B.ask = B.turn + 1; C.step(B, { hero: i ? 'tap' : 'fuse', friend: 'tap', guard: 'b' }, i + 1); } if (B.fuse && B.fuse.left > 0) ng('合体が3手番で終わらない');
 })();
+// おぼえた技の知らせ：おまかせなら組に入ったか、自分で選んだ組なら まだ入っていないことが分かる
+(function () {
+  var s = C.newSave(9), seen = { on: 0, off: 0 }; s.friend = 'p1'; s.friends = ['p1'];
+  for (var lv = 1; lv < 100; lv++) { s.hero.lv = lv + 1; C.learned(s, lv).forEach(function (m) { var x = C.moveState(s, m); if (x.own) ng('おまかせなのに own ' + m.id); if (C.known(s, x.who).concat(C.basic(s, x.who)).every(function (k) { return k.id !== m.id; })) ng('持ち主ちがい ' + m.id); seen[x.on ? 'on' : 'off']++; }); }
+  console.log('おぼえた技 組に入る' + seen.on + '・入らない' + seen.off); if (!seen.on) ng('おまかせで入る技が無い');
+  s.hero.lv = 8; var h = C.known(s, 'hero').slice(-1)[0]; C.pickMoves(s, 'hero', [C.known(s, 'hero')[0].id]); var y = C.moveState(s, h); if (!y.own || y.on || y.who !== 'hero') ng('自分で選んだ組 ' + JSON.stringify(y));
+})();
+// ひらがな：単語の字がそろっている・新しい字は少しずつ・全部身についたら漢字へ・学年を変えても設定が残る
+(function () {
+  var W = require('../js/kanji.js').kana(J('data/kana.json')), day = function (n) { return new Date(Date.UTC(2026, 11, 1 + n)).toISOString().slice(0, 10); }, U = W.words.map(function (w) { return w[0]; });
+  W.words.forEach(function (w) { if (w[0].length < 2 || w[0].length > 4 || !w[1] || w[0].split('').some(function (k) { return !W.ch[k]; })) ng('ひらがなの単語 ' + w); }); if (U.some(function (w, i) { return U.indexOf(w) !== i; })) ng('単語が2つある');
+  var pics = W.words.map(function (w) { return w[1]; }); if (pics.some(function (w, i) { return pics.indexOf(w) !== i; })) ng('同じ絵の単語');
+  [[0.95, 12], [0.7, 12], [0.7, 25]].forEach(function (z) {
+    var s = C.newSave(7), r = G.rng(3), n = 0, d = 0, many = 0; C.setMath(s, 1, 1); C.setKanji(s, 1, 0); for (; d < 90; d++) { for (var i = 0; i < z[1]; i++) { var w = C.kanaWord(s, W, day(d)); if (!w) break; n++; if (n > 6 && w.list.filter(function (x) { return x.first; }).length > 1) many++; C.kanaDone(s, { g: 'ok', sec: 9, list: w.list.map(function (x) { var good = r() < z[0]; return { k: x.x.k, g: 'ok', order: good, peek: false, first: x.first, cue: x.cue }; }) }, day(d)); } if (C.kanaStat(s).good >= 45) break; }
+    var c = C.kanaStat(s); console.log('ひらがな 正しく書ける割合' + z[0] + '・1日' + z[1] + '語', (d + 1) + '日で全部', n + '語', c.good + '／' + c.all, '新しい字が2つ以上の単語 ' + many); if (c.good < 45) ng('ひらがなが終わらない'); var q = 0; for (i = 0; i < 200; i++) if (C.kanaWord(s, W, day(d + 40))) q++; if (q < 20 || q > 90) ng('復習の割合 ' + q);
+  });
+  var s = C.newSave(8); C.setMath(s, 4, 1); C.setKanji(s, 4, 0); if (C.kanaOn(s) || C.kanaWord(s, W, day(0))) ng('4年で ひらがなが出た'); C.setKana(s, 1); C.setKanji(s, 2, 0); if (!C.kanaOn(s)) ng('ひらがなの設定が消えた');
+})();
 // 漢字：はじめて→同じ日に穴埋め→書けたら日をあける。手がかりは 思い出せるまで。見ないで書けた割合が残る
 (function () {
   var KJ = require('../js/kanji.js').load(J('data/kanji.json')), s = C.newSave(5), x = KJ['校'], day = '2026-12-26', due = function (d) { return Math.floor(Date.parse(d + 'T00:00:00Z') / 864e5); }, w = function (g, peek, cue, d) { return C.kanjiDone(s, { g: g, k: '校', peek: peek, cue: cue, sec: 5 }, d || day); };
