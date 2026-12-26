@@ -11,7 +11,7 @@
 
   // 文 → [字, ふりがな]。《》のふりがなと、ruby.js の表の両方を使う
   function parts(t) {
-    var o = [], i = 0; String(t).replace(/([一-龥々]+)《([^》]+)》/g, function (m, k, y, at) { add(String(t).slice(i, at)); o.push([k, y]); i = at + m.length; return m; }); add(String(t).slice(i)); return o;
+    var o = [], i = 0; String(t).replace(/([一-龥々]+)《([^》]*)》/g, function (m, k, y, at) { add(String(t).slice(i, at)); o.push(y ? [k, y] : [k]); i = at + m.length; return m; }); add(String(t).slice(i)); return o;
     function add(s) { if (s) o = o.concat(root.Ruby ? root.Ruby.parse(s) : [[s]]); }
   }
   function atoms(t, ruby) { var o = []; parts(t).forEach(function (p) { var z = o[o.length - 1]; if (p[1] && /^(ひとり|ふたり)/.test(p[1]) && z && /^[12]$/.test(z[0])) { o.pop(); p = [z[0] + p[0], p[1]]; } if (p[1]) return o.push([p[0], ruby ? p[1] : '']); (p[0].match(/[A-Za-z0-9.,\/'°]+|[\ud800-\udbff][\udc00-\udfff]\ufe0f?|[\s\S]/g) || []).forEach(function (c) { o.push([c, '']); }); }); return o; }

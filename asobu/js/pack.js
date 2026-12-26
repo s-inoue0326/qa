@@ -23,7 +23,15 @@
     var m = x[0].match(/^([\d.\s＋−×÷()（）]+)\s*(?:は？|＝\s*[□？])$/), v; if (!m) return null; var e = m[1].replace(/＋/g, '+').replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/').replace(/（/g, '(').replace(/）/g, ')');
     try { v = Function('return (' + e + ')')(); } catch (er) { return null; } var a = x[1].match(/^(\d+)\s*あまり\s*(\d+)$/), d = e.match(/^\s*(\d+)\s*\/\s*(\d+)\s*$/); if (a) return !!d && +a[1] * +d[2] + +a[2] === +d[1] && +a[2] < +d[2]; return /^[\d.]+$/.test(x[1]) ? Math.abs(v - x[1]) < 1e-9 : null;
   }
-  function make(p, i, r) { var x = p && p.q[i]; if (!x) return null; var c = x.slice(1, 4); for (var n = 2; n > 0; n--) { var j = Math.floor(r() * (n + 1)), t = c[n]; c[n] = c[j]; c[j] = t; } return { k: p.id + ':' + i, q: x[0], a: x[1], c: c, see: { t: 'how', lines: [x[4]] } }; }
+  // 読みや漢字を問う問題で、ふりがなが答えを教えてしまわないように、その字に空の《》を付ける（空＝ふりがなを付けない）
+  function hide(x) {
+    var out = x[0].replace(/「[^」]*」/g, ''), bare = function (t) { return t.replace(/([一-龥々]+)(?!《|[一-龥々])/g, '$1《》'); }, y = x.slice();
+    if (/読み|よみ|(何|なん)と[、 　]*(読|よ)む/.test(out)) {
+      y[0] = y[0].replace(/《([^》]+)》/g, function (m, k) { return x[1].indexOf(k) === 0 ? '《》' : m; }); y[0] = /「[^」]*[一-龥々][^」]*」/.test(y[0]) ? y[0].replace(/「[^」]*」/g, bare) : bare(y[0]);
+    } else if (/漢字|かん字/.test(out)) for (var i = 1; i < 4; i++) y[i] = bare(y[i].replace(/《[^》]*》/g, ''));
+    return y;
+  }
+  function make(p, i, r) { var x = p && p.q[i]; if (!x) return null; x = hide(x); var c = x.slice(1, 4); for (var n = 2; n > 0; n--) { var j = Math.floor(r() * (n + 1)), t = c[n]; c[n] = c[j]; c[j] = t; } return { k: p.id + ':' + i, q: x[0], a: x[1], c: c, see: { t: 'how', lines: [x[4]] } }; }
 
   function db(mode, f) {
     return new Promise(function (ok, ng) {
@@ -59,6 +67,6 @@
     return own().then(function (o) { if (o.packs.length) tell(); }).catch(function () {}).then(function () { return raw ? 0 : rd('main').then(function (t) { if (t && !raw && take(t)) tell(); }).catch(function () {}); }).then(function () { return fetch(URL, { cache: 'no-cache' }); })
       .then(function (r) { if (!r.ok) throw new Error('packs ' + r.status); return r.text(); }).then(function (t) { if (t !== raw && take(t)) { tell(); return wr('main', t); } }).catch(function () { at = 0; });
   }
-  var Pack = { load: load, clean: clean, why: why, make: make, all: function () { return L; }, set: function (j) { G = clean(j) || []; mix(); }, len: len, LONG: LONG, calc: calc, add: add, sync: sync, own: own, get: rd, put: wr };
+  var Pack = { load: load, clean: clean, why: why, make: make, hide: hide, all: function () { return L; }, set: function (j) { G = clean(j) || []; mix(); }, len: len, LONG: LONG, calc: calc, add: add, sync: sync, own: own, get: rd, put: wr };
   if (typeof module !== 'undefined') module.exports = Pack; else root.Pack = Pack;
 })(this);

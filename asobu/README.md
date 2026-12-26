@@ -147,3 +147,4 @@
 - 問題は、この端末の IndexedDB `kids_pack` と、本人のドライブの「QA宿題の問題」だけ。GitHub には置かない。写真は残さない。
 - `toru/lib/` は pdf.js 4.10.38 legacy（Apache-2.0）と日本語の文字表。PDF を選んだときだけ読む。
 - 点検：`node asobu/test/ruby.js`（文の読み）。画面とサーバーの通しは project-files「ゲーム/宿題の問題/取り込み/t.js」。
+- 読みや漢字を問う問題では、`Pack.hide` がその字に空の《》を付け、ふりがなが答えを教えないようにする（空の《》＝ふりがなを付けない。`QuizKyouka.ruby` と a4.js が同じ決まり）。

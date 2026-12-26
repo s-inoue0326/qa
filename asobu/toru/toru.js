@@ -86,7 +86,7 @@
       var seen = {}, cut = 0, skip = 0, l = []; got.forEach(function (r) { skip += r.skip || 0; r.q.forEach(function (x) { if (Pack.why(x) || seen[x[0]] || Pack.calc(x) === false) return cut++; seen[x[0]] = 1; l.push(x); }); });
       if (!l.length) throw new Error((got[0].note || '').slice(0, 60) || '問題を作れませんでした。文字がはっきり写るように、撮り直してください。');
       bar(92, '答えを確かめています…'); var sure = true, ok = [];
-      for (i = 0; i < l.length; i += 20) { var part = l.slice(i, i + 20), c = part.map(function (x) { return Pack.make({ id: 'x', q: [x] }, 0, Math.random).c; }); try { var a = await call('toCheck', [part.map(function (x, n) { return [x[0]].concat(c[n]); })]); part.forEach(function (x, n) { if (Pack.calc(x) || c[n][a[n]] === x[1]) ok.push(x); else cut++; }); } catch (e) { console.error(e); sure = false; ok = ok.concat(part); } }
+      for (i = 0; i < l.length; i += 20) { var part = l.slice(i, i + 20), c = part.map(function (x) { return Pack.make({ id: 'x', q: [x] }, 0, Math.random); }); try { var a = await call('toCheck', [part.map(function (x, n) { return [x[0]].concat(c[n].c.map(function (t) { return t.replace(/《》/g, ''); })); })]); part.forEach(function (x, n) { if (Pack.calc(x) || c[n].c[a[n]] === c[n].a) ok.push(x); else cut++; }); } catch (e) { console.error(e); sure = false; ok = ok.concat(part); } }
       if (!ok.length) throw new Error('答えがはっきりする問題を作れませんでした。撮り直すか、別のページで試してください。');
       D = { g: g, t: (got[0].t || '宿題').replace(/[<>]/g, ''), q: ok, cut: cut, skip: skip, sure: sure, part: got.length < jobs.length }; await Pack.put('draft', D).catch(function () {}); view();
       if (D.part) say('一部のページは作れませんでした（' + why(err) + '）');
@@ -98,7 +98,7 @@
   // ---- 4 確かめて届ける ----
   function view() {
     var n = D.q.length; $('ti').value = QuizKyouka.plain(D.t).slice(0, 24); $('s4t').textContent = n + '問できました。いらない問題は、しるしを外します。' + (D.cut ? '答えがはっきりしない' + D.cut + '問は外しました。' : '') + (D.skip ? '図を見る問題など' + D.skip + '問は作れませんでした。' : '') + (D.sure ? '' : '答えの点検ができなかったので、答えも見てください。');
-    $('ql').textContent = ''; D.q.forEach(function (x, i) {
+    $('ql').textContent = ''; D.q.forEach(function (x, i) { x = Pack.hide(x);   // お子さんに見える形で見せる
       var l = el('label'), c = el('input'), d = el('div'), q = el('div'), a = el('div'); l.className = 'q'; c.type = 'checkbox'; c.checked = true; c.dataset.i = i; q.innerHTML = KY(x[0]); a.className = 'a'; a.innerHTML = '<b>' + KY(x[1]) + '</b><span>' + KY(x[2]) + '</span><span>' + KY(x[3]) + '</span>';   // KY は & と < を文字にする
       c.onchange = function () { l.classList.toggle('off', !c.checked); cnt(); }; d.append(q, a); l.append(c, d); $('ql').append(l);
     }); show('s4', true); cnt(); $('s4').scrollIntoView();

@@ -489,7 +489,7 @@ Thank you. と言われたら？|You're welcome.|Good morning.|How many?|「ど�
     make: function (id, r) { return NAME[id] ? build(id, r) : null; },
     // 前に まちがえた問題を、名前 k からもう一度つくる
     again: function (id, k, r) { if (!NAME[id]) return null; if (T[id]) { var i = +k.split(':')[1], l = T[id][i]; return l ? out(k, l[0], l[1], [l[2], l[3]], [l[4]], r) : null; } for (var n = 0; n < 100000; n++) { var x = M[id](r); if (x.k === k) return x; } return M[id](r); },
-    ruby: function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/([一-龥々]+)《([^》]+)》/g, '<ruby>$1<rt>$2</rt></ruby>'); },
+    ruby: function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/([一-龥々]+)《》/g, '<span class="noruby">$1</span>').replace(/([一-龥々]+)《([^》]+)》/g, '<ruby>$1<rt>$2</rt></ruby>'); },   // 《》が空＝ふりがなを付けない（読みを問う字）
     plain: function (s) { return String(s).replace(/《[^》]*》/g, ''); }
   };
   if (typeof module !== 'undefined') module.exports = Q; else root.QuizKyouka = Q;
