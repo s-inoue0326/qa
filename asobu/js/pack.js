@@ -24,11 +24,13 @@
     try { v = Function('return (' + e + ')')(); } catch (er) { return null; } var a = x[1].match(/^(\d+)\s*あまり\s*(\d+)$/), d = e.match(/^\s*(\d+)\s*\/\s*(\d+)\s*$/); if (a) return !!d && +a[1] * +d[2] + +a[2] === +d[1] && +a[2] < +d[2]; return /^[\d.]+$/.test(x[1]) ? Math.abs(v - x[1]) < 1e-9 : null;
   }
   // 読みや漢字を問う問題で、ふりがなが答えを教えてしまわないように、その字に空の《》を付ける（空＝ふりがなを付けない）
+  // 読みの問題＝答えが全部かなで、「…の 読みは」「何と 読む」「ひらがなで」の形。「本を 12ページ 読みました」の文章題は入らない
   function hide(x) {
-    var out = x[0].replace(/「[^」]*」/g, ''), bare = function (t) { return t.replace(/([一-龥々]+)(?!《|[一-龥々])/g, '$1《》'); }, y = x.slice();
-    if (/読み|よみ|(何|なん)と[、 　]*(読|よ)む/.test(out)) {
-      y[0] = y[0].replace(/《([^》]+)》/g, function (m, k) { return x[1].indexOf(k) === 0 ? '《》' : m; }); y[0] = /「[^」]*[一-龥々][^」]*」/.test(y[0]) ? y[0].replace(/「[^」]*」/g, bare) : bare(y[0]);
-    } else if (/漢字|かん字/.test(out)) for (var i = 1; i < 4; i++) y[i] = bare(y[i].replace(/《[^》]*》/g, ''));
+    var KJ = '一-龥々', out = x[0].replace(/「[^」]*」/g, '「」'), y = x.slice(), bare = function (t, in1) { return t.replace(new RegExp('([' + KJ + ']+)(《[^》]*》)?', 'g'), function (m, k) { return !in1 || k.split('').some(function (c) { return in1.indexOf(c) >= 0; }) ? k + '《》' : m; }); };
+    if (/^[ぁ-んァ-ヶー・\s]+$/.test(x[1]) && /(読み|よみ)(方|かた|がな)?[\s、]*[はをがでの]|(何|なん|どう)と?[\s、]*(読|よ)(む|み)|ひらがな[\s、]*(で|に)/.test(out)) {
+      var near = out.replace(/《[^》]*》/g, '').match(new RegExp('([' + KJ + '][' + KJ + 'ぁ-ん]*?)[\\s、]*[のを][\\s、]*(?:読み|よみ|ひらがな)')), quo = (x[0].replace(/《[^》]*》/g, '').match(/「[^」]*」/g) || []).filter(function (s) { return new RegExp('[' + KJ + ']').test(s); }).pop(), aim = near && !/^漢字/.test(near[1]) ? near[1] : quo;
+      if (aim) y[0] = bare(y[0], aim); else if (quo !== undefined || !/「」/.test(out)) y[0] = bare(y[0]);
+    } else if (/漢字|かん字/.test(out) && !/[0-9０-９]|画$/.test(x[1])) for (var i = 1; i < 4; i++) y[i] = bare(y[i]);
     return y;
   }
   function make(p, i, r) { var x = p && p.q[i]; if (!x) return null; x = hide(x); var c = x.slice(1, 4); for (var n = 2; n > 0; n--) { var j = Math.floor(r() * (n + 1)), t = c[n]; c[n] = c[j]; c[j] = t; } return { k: p.id + ':' + i, q: x[0], a: x[1], c: c, see: { t: 'how', lines: [x[4]] } }; }
