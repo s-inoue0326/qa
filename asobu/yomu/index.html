@@ -22,9 +22,11 @@ button:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(43,28,12,.55)}bu
 #text{font-size:clamp(32px,7.4vw,56px);line-height:1.75;min-height:3.5em;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:0 .35em;text-align:center}
 #text span{border-bottom:6px solid transparent;border-radius:8px;padding:0 .12em;line-height:1.45;margin:.1em 0;transition:background .25s}
 #text .ok{background:#ffe063;border-color:#e07a00}
-#say{text-align:center;font-size:22px;min-height:1.6em;margin:0}
+#say{text-align:center;font-size:clamp(22px,3.4vw,28px);min-height:1.6em;margin:0;text-wrap:balance}
+#say.live::before{content:"🎤 ";animation:live 1.2s ease-in-out infinite alternate}@keyframes live{to{opacity:.35}}
 .ad{font-weight:500;font-size:16px}.ad b{font-weight:700}.box{background:#fff;border:2px solid #cbb994;border-radius:8px;padding:8px 12px;margin:0 0 8px}
 .warn{background:#ffe9e0;border-color:#c4512a}.good{background:#e6f6df;border-color:#4d9a3a}
+@media (max-height:500px){h1{display:none}#text{font-size:clamp(24px,5vh,32px);line-height:1.4;min-height:0}#say{font-size:20px;padding:4px 12px}#mic{position:sticky;bottom:8px;min-height:52px}}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -73,7 +75,8 @@ button:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(43,28,12,.55)}bu
   function draw() {
     $('tabs').innerHTML = ''; Yomu.TEXTS.forEach(function (t, i) { var b = document.createElement('button'); b.textContent = t.n; b.setAttribute('aria-pressed', i === cur); b.disabled = on; b.onclick = function () { cur = i; done = []; $('say').textContent = 'ボタンを おして、よんでね'; draw(); }; $('tabs').appendChild(b); });
     $('text').innerHTML = ''; Yomu.TEXTS[cur].s.forEach(function (x, i) { var s = document.createElement('span'); s.textContent = x.t; if (done[i]) s.className = 'ok'; $('text').appendChild(s); });
-    $('mic').textContent = on ? 'おわる' : done.some(Boolean) ? 'もういちど よむ' : 'よみはじめる'; $('mic').classList.toggle('on', on);
+    $('mic').textContent = on ? 'おわる' : done.some(Boolean) ? 'もういちど よむ' : 'よみはじめる'; $('mic').classList.toggle('on', on); $('say').classList.toggle('live', on);
+    if (!SR) { $('mic').disabled = true; $('say').textContent = 'この がめんでは つかえないよ。おうちの ひとに みせてね'; }
   }
   function count() { return done.filter(Boolean).length; }
   function all() { return count() === Yomu.TEXTS[cur].s.length; }
@@ -104,7 +107,7 @@ button:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(43,28,12,.55)}bu
   function begin() {
     var r = rec = new SR(); r.lang = 'ja-JP'; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1; if (local) r.processLocally = true;
     var s0 = Date.now(), heard = false; now = '';
-    r.onresult = function (e) { if (r !== rec) return; var s = ''; for (var i = 0; i < e.results.length; i++) s += e.results[i][0].transcript; if (s) { heard = got = true; again = 0; } now = s; $('say').textContent = 'いいね、そのまま よんでね'; hear(); where(); };
+    r.onresult = function (e) { if (r !== rec) return; var s = ''; for (var i = 0; i < e.results.length; i++) s += e.results[i][0].transcript; if (s) { heard = got = true; again = 0; } now = s; $('say').textContent = 'いいね、そのまま よんでね'; hear(); };
     r.onerror = function (e) { if (r !== rec || e.error === 'aborted' || e.error === 'no-speech') return; code = e.error; };
     r.onend = function () {
       if (r !== rec) return; prev += now; now = '';
@@ -124,6 +127,7 @@ button:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(43,28,12,.55)}bu
   function finish() {
     if (!on) return; on = false; clearTimeout(timer); var r = rec; rec = null; try { r && r.stop(); } catch (x) {}
     var n = count(), m = Yomu.TEXTS[cur].s.length;
+    offline = offline && navigator.onLine === false;   // 読み始めと終わりの両方でネットが無いときだけ「ネットなし」と言う
     if (got) { tries.push(n === m ? 1 : 0); }
     $('say').textContent = code && !got ? 'いまは きけなかったよ。おうちの ひとに みせてね' : n === m ? 'さいごまで よめた！ すごい！' : n ? n + 'こ いろが ついたよ。もういちど よんでみよう' : 'うまく きこえなかったよ。もういちど よんでみよう';
     if (code && !got) err((offline ? 'いまネットにつながっていません。' : '') + (ERR[code] || '聞き取りが止まりました（' + code + '）。')); else if (!got) err('声が聞こえませんでした。マイクに近づいて、もう一度読んでみてください。');
