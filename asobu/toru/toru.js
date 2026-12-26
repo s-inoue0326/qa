@@ -8,7 +8,7 @@
   function say(t, btns) { $('mt').textContent = t || ''; $('mb').textContent = ''; (btns || []).forEach(function (b) { var e = el('button', b[0]); e.onclick = function () { say(''); b[1](); }; $('mb').append(e); }); show('msg', t); if (t) $('msg').scrollIntoView({ block: 'nearest' }); }
   function why(e) {
     var t = String(e && e.message || e);
-    return /NOKEY/.test(t) ? 'まだ準備ができていません。Claudeの鍵を入れると使えます（いちばん下の「大人の方へ」）。' : /LIMIT/.test(t) ? '今日の分（40ページ）を使い切りました。明日また使えます。' : /CREDIT/.test(t) ? '今月のClaudeの利用枠がなくなりました。' : /BUSY/.test(t) ? 'Claudeが混み合っています。少し待って、もう一度試してください。'
+    return /NOKEY/.test(t) ? H.full() ? 'まだ準備ができていません。Claudeの鍵を入れると使えます（いちばん下の「大人の方へ」）。' : 'まだ準備ができていません。大人の人に聞いてください。' : /LIMIT/.test(t) ? '今日使える分を使い切りました。明日また使えます。' : /CREDIT/.test(t) ? '今月のClaudeの利用枠がなくなりました。' : /BUSY/.test(t) ? 'Claudeが混み合っています。少し待って、もう一度試してください。'
       : /使えない操作/.test(t) ? '取り込みの準備がまだ終わっていません。' : /KEY_NG/.test(t) ? 'この端末のつなぎ直しが必要です。' : /abort|fetch|network|load failed/i.test(t) || e && e.name === 'AbortError' ? '通信できませんでした。電波のよい所で、もう一度試してください。' : t.slice(0, 80);
   }
   // Claude を呼ぶ操作は時間がかかる。受付番号 rid を付け、返事が届かず送り直しても、二重に作らない
@@ -78,7 +78,7 @@
   function bar(p, t) { document.querySelector('#pr .bar i').style.width = p + '%'; $('prt').textContent = t; }
   async function make() {
     var me = ++run, jobs = [], got = [], err = null, done = 0, sec = 0, lock = null; for (var i = 0; i < imgs.length; i += PER) jobs.push(imgs.slice(i, i + PER)); busy = true; ready(); say(''); show('pr', true); show('s4', false); show('s5', false);
-    var tk = setInterval(function () { sec++; bar(Math.min(90, 5 + done / jobs.length * 65 + Math.min(25, sec / 2.4)), '問題を作っています…（' + sec + '秒）　このまま待ってください。'); }, 1000); bar(4, '写真を送っています…');
+    var tk = setInterval(function () { sec++; bar(Math.min(90, 8 + done / jobs.length * 65 + Math.min(25, sec / 2.4)), '問題を作っています…（' + sec + '秒）　このまま待ってください。'); }, 1000); bar(8, '写真を送っています…');
     try { lock = navigator.wakeLock && await navigator.wakeLock.request('screen'); } catch (e) {}
     try {
       var next = 0, work = async function () { while (next < jobs.length) { var n = next++; try { got[n] = await call('toMake', [{ img: await Promise.all(jobs[n].map(function (x) { return b64(x.b); })), g: g, same: !!same }]); } catch (e) { err = e; console.error(e); if (/NOKEY|LIMIT|CREDIT|KEY_NG|使えない/.test(e.message)) next = jobs.length; } done++; } };
@@ -90,8 +90,8 @@
       if (!ok.length) throw new Error('答えがはっきりする問題を作れませんでした。撮り直すか、別のページで試してください。');
       D = { g: g, t: (got[0].t || '宿題').replace(/[<>]/g, ''), q: ok, cut: cut, skip: skip, sure: sure, part: got.length < jobs.length }; await Pack.put('draft', D).catch(function () {}); view();
       if (D.part) say('一部のページは作れませんでした（' + why(err) + '）');
-    } catch (e) { say(why(e), /NOKEY/.test(e.message) || !imgs.length ? [] : [['もう一度', make]]); if (/NOKEY/.test(e.message)) setup(); }
-    clearInterval(tk); if (lock) lock.release().catch(function () {}); busy = false; show('pr', false); ready(); fresh();
+    } catch (e) { say(why(e), /NOKEY|LIMIT|CREDIT|KEY_NG|使えない/.test(e.message) || !imgs.length ? [] : [['もう一度', make]]); if (/NOKEY/.test(e.message)) setup(); }
+    clearInterval(tk); if (lock) lock.release().catch(function () {}); busy = false; show('pr', false); ready(); fresh(true);
   }
   $('mk').onclick = make;
 
@@ -116,12 +116,16 @@
 
   // ---- つなぐ・大人の設定 ----
   function setup() { if (!H.full()) return; show('own', true); $('od').open = true; }
-  async function fresh() {
+  async function fresh(quiet) {          // quiet＝作った直後。知らせと「もう一度」のボタンを消さない
     var c = await H.cred(); show('link', !c); ['s1', 's2', 's3'].forEach(function (i) { show(i, c); }); show('own', !!H.full()); if (!c) return;
-    try { info = await H.call('toInfo', []); $('ki').textContent = info.ready ? 'Claudeの鍵：入っています。今日はあと' + info.left + 'ページ使えます。' : 'Claudeの鍵：まだ入っていません。'; if (!info.ready) { say(why('NOKEY')); setup(); } } catch (e) { $('ki').textContent = why(e); say(why(e)); }
+    try { info = await H.call('toInfo', []); $('ki').textContent = info.ready ? 'Claudeの鍵：入っています。今日はあと' + info.left + 'ページ使えます。' : 'Claudeの鍵：まだ入っていません。'; if (!info.ready && !quiet) { say(why('NOKEY')); setup(); } } catch (e) { $('ki').textContent = why(e); if (!quiet) say(why(e)); }
   }
   $('kb').onclick = async function () { var k = $('ke').value.trim(); if (!k) return; $('kb').disabled = true; $('ki').textContent = '確かめています…'; try { info = await H.call('toKey', [k]); $('ke').value = ''; $('ki').textContent = 'Claudeの鍵を入れました。使えます。'; say(''); } catch (e) { $('ki').textContent = why(e); } $('kb').disabled = false; };
   $('sh').onclick = async function () { $('sh').disabled = true; $('sl').hidden = false; try { var r = await H.call('bkInfo', []), u = location.origin + location.pathname + '#c=' + encodeURIComponent(H.full().api) + '&k=' + r.key; $('sl').value = u; if (navigator.share) await navigator.share({ title: '問題集の取り込み', url: u }).catch(function () {}); else await navigator.clipboard.writeText(u).then(function () { $('sh').textContent = 'コピーしました'; }, function () { $('sl').select(); }); } catch (e) { $('sl').value = '作れませんでした（' + why(e) + '）'; } $('sh').disabled = false; };
+  var sure2 = 0; $('rs').onclick = async function () {
+    if (!sure2) { sure2 = setTimeout(function () { sure2 = 0; $('rs').textContent = '渡したリンクを全部取り消す'; }, 8000); $('rs').textContent = 'もう一度押すと取り消します'; return; }
+    clearTimeout(sure2); sure2 = 0; $('rs').disabled = true; try { await H.call('toReset', []); $('rs').textContent = '取り消しました'; $('sl').value = ''; $('sl').hidden = true; } catch (e) { $('rs').textContent = '取り消せませんでした（もう一度）'; } $('rs').disabled = false;
+  };
   $('lkb').onclick = async function () { if (await H.link($('lk').value)) { say(''); fresh(); } else say('リンクの形が違います。全部の文字を貼ってください。'); };
   window.addEventListener('beforeunload', function (e) { if (busy) e.preventDefault(); });
   (async function () {

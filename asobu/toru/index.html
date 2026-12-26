@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
 <title>問題集の取り込み</title><link rel="icon" href="data:,">
-<script src="../js/ruby.js?v=43"></script>
+<script src="../js/ruby.js?v=44"></script>
 <style>
 :root{color-scheme:light}*{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:#e6f3e2;color:#33291c;font:700 18px/1.7 -apple-system,"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",Meiryo,sans-serif}
@@ -41,10 +41,10 @@ ol{padding-left:1.4em;margin:6px 0}.row{display:flex;gap:10px;flex-wrap:wrap;mar
 <section id="s4" hidden><h2><i>4</i>確かめて届ける</h2><p class="s" id="s4t"></p><label class="s">題名<input type="text" id="ti" maxlength="24"></label><div id="ql"></div><button class="go" id="ok">あそぶページに届ける</button><div class="row"><button id="re">作り直す</button></div></section>
 <section id="s5" hidden><h2>届きました！</h2><p id="s5t"></p><p class="s" id="s5s"></p><a class="b go" href="../">あそぶページを開く</a><div class="row"><button id="mo">もっと取り込む</button></div></section>
 <section id="own" class="noruby" hidden><details id="od"><summary>大人の方へ（設定）</summary>
-<p id="ki"></p><div class="s"><ol><li>パソコンなどのブラウザで claude.ai を開き、「設定」→「Billing」→「API credits」の「Link organization」を押す（1回だけ。つなぐ先は後から自分では変えられません）</li><li>platform.claude.com でAPIキーを作り、ここに貼る</li></ol><p>写真はAnthropicの決まりで、安全の確認のため向こうに最長30日ほど残ります。</p></div>
+<p id="ki"></p><div class="s"><ol><li>パソコンなどのブラウザで claude.ai を開き、Settings（設定）→ Billing → API credits の「Link organization」を押す（1回だけ。Max・Ultraプランで7日以上たってから。つなぐ先は後から自分では変えられません）</li><li>platform.claude.com/keys/api-keys の「Create key」で鍵を作り、ここに貼る（鍵は1回しか表示されません）</li></ol><p>写真はAnthropicの決まりで、安全の確認のため向こうに最長30日ほど残ります。</p></div>
 <input type="password" id="ke" autocomplete="off" placeholder="sk-ant-…" aria-label="Claudeの鍵"><div class="row"><button id="kb">鍵を入れる</button></div>
-<p style="margin-top:16px">ほかの端末でも使う</p><p class="s">このリンクを家族の端末で開くと、取り込みができ、作った問題も届きます。勉強アプリの記録は読めません。家族のほかには送らないでください。</p><div class="row"><button id="sh">リンクを作る</button></div><textarea id="sl" readonly hidden aria-label="つなぐリンク"></textarea></details></section>
+<p style="margin-top:16px">ほかの端末でも使う</p><p class="s">このリンクを家族の端末で開くと、取り込みができ、作った問題も届きます。勉強アプリの記録は読めません。家族のほかには送らないでください。</p><div class="row"><button id="sh">リンクを作る</button></div><textarea id="sl" readonly hidden aria-label="つなぐリンク"></textarea><p class="s">リンクが家族のほかに渡ってしまったら、取り消せます。つないであった家族の端末も切れるので、新しいリンクでつなぎ直してください。</p><div class="row"><button id="rs">渡したリンクを全部取り消す</button></div></details></section>
 <p class="s">写真は問題を作るためだけにClaude（Anthropic）へ送り、このページにもドライブにも残しません。作った問題は、家族のつないだ端末だけに届きます。</p>
 </main>
-<script src="../js/kyouka.js?v=43"></script><script src="../js/pack.js?v=43"></script><script src="../../hikae/hikae.js?v=2"></script><script src="toru.js?v=43"></script>
+<script src="../js/kyouka.js?v=44"></script><script src="../js/pack.js?v=44"></script><script src="../../hikae/hikae.js?v=2"></script><script src="toru.js?v=44"></script>
 </body></html>
