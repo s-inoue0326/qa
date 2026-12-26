@@ -89,3 +89,4 @@
 @media (max-height:480px){.rc-big{font-size:34px;margin:0 0 6px}.rc .rc-ans button{font-size:26px;min-height:54px}.rc-lamps i{width:32px;height:32px;font-size:19px}.rc-lamps{margin:0 0 2px}.rc-say{margin:6px 0 4px;font-size:17px}.rc-say.ng{font-size:20px}}
 @media (max-height:480px) and (max-width:740px){.rc-ov.pick .rc-pn{width:76%;gap:0 10px;padding:8px 10px 12px}.rc-ov.pick .rc-row button{font-size:13px;padding:2px 0}}   /* 小さいスマホの横向き */
 @media (prefers-reduced-motion:reduce){.rc-bL.has,.rc-warn.see,.rc-rank.pop{transform-origin:20% 40%;animation:none}}
+@media (min-aspect-ratio:115/100) and (min-height:481px){.rc-ov.pick{align-items:center;justify-content:flex-end}.rc-ov.pick .rc-pn{width:53%}}   /* iPadの横向き：箱を右へ寄せ、左に車を見せる */

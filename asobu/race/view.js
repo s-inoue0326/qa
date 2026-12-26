@@ -112,8 +112,8 @@
     }
     function camera(g, dt, mode) {
       var k = g.me, tall = cam.aspect < 0.9, h, d = tall ? 7.4 : 6.0, up = tall ? 4.1 : 3.0, f = tall ? 74 : cam.aspect < 1.5 ? 60 : 54;
-      var side = mode === 'menu' && V.h <= 480 && V.w > V.h; if (side !== !!V.side) { V.side = side; if (side) cam.setViewOffset(V.w, V.h, V.w * 0.26, 0, V.w, V.h); else cam.clearViewOffset(); }   // 横向きのスマホでは、右半分の箱にかくれないよう 車を左へよせる
-      if (mode === 'menu') { var wide = cam.aspect > 1.8, a = k.h - 0.75 + Math.sin(t * 0.4) * 0.16; cam.fov = 40; cam.updateProjectionMatrix(); d = tall ? 11 : 9; cam.position.set(k.x + Math.sin(a) * d, k.y + 2.6, k.z + Math.cos(a) * d); cam.lookAt(k.x, k.y + (tall ? (cam.aspect < 0.6 ? -1.3 : -0.6) : wide ? 0.6 : -0.95), k.z); ch = null; return; }   // 自分の車を 右前から見る
+      var side = mode === 'menu' && V.w > V.h * 1.15; if (side !== !!V.side) { V.side = side; if (side) cam.setViewOffset(V.w, V.h, V.w * (V.h <= 480 ? 0.26 : 0.27), 0, V.w, V.h); else cam.clearViewOffset(); }   // 横向きでは、右半分の箱にかくれないよう 車を左へよせる
+      if (mode === 'menu') { var wide = cam.aspect > 1.8, a = k.h - 0.75 + Math.sin(t * 0.4) * 0.16; cam.fov = 40; cam.updateProjectionMatrix(); d = tall ? 11 : side && !wide ? 11.5 : 9; cam.position.set(k.x + Math.sin(a) * d, k.y + 2.6, k.z + Math.cos(a) * d); cam.lookAt(k.x, k.y + (tall ? (cam.aspect < 0.6 ? -1.3 : -0.6) : wide || side ? 0.6 : -0.95), k.z); ch = null; return; }   // 自分の車を 右前から見る
       if (mode === 'goal') { h = k.h + Math.PI + Math.sin(t * 0.35) * 0.5; ch = ch == null ? h : ch + root.RaceView.wrap(h - ch) * Math.min(1, dt * 2.2); d = tall ? 6.5 : 5.2; up = 2.0; f = tall ? 62 : 48; }
       else if (V.back) { h = ch = k.h + Math.PI; back = true; }                    // X：後ろを見る
       else { if (back) { ch = null; back = false; } h = k.h * 1; ch = ch == null ? h : ch + root.RaceView.wrap(h - ch) * Math.min(1, dt * 7.5); if (k.boost > 0 && !V.still) { f += 9; d += 0.5; } }

@@ -5,7 +5,7 @@
   // くり返す所 [はじめ, おわり]（秒）。make.js が出した数を貼る
   var LOOP = {"field":[1.7391,29.5652],"town":[2.4,40.8],"title":[2.1429,36.4286],"cave":[2.6087,44.3478],"battle":[1.4634,24.878],"boss":[1.3636,23.1818],"win":[1.7143,22.2857],"race":[1.4286,24.2857]}, SAME = { race2: ['race', 1.12] };
   // SAME：同じ曲を速さだけ変えて使う（レースの最後の1周）
-  var P = {}, used = [], cur = null, want = null, low = false, VOL = 0.6, DIR = 'bgm/', VER = (/\?v=\d+/.exec((root.document && document.currentScript || {}).src) || [''])[0];
+  var P = {}, used = [], cur = null, want = null, low = false, VOL = 0.6, SRC = (root.document && document.currentScript || {}).src || '', DIR = (/^(.*\/)js\/music\.js/.exec(SRC) || ['', ''])[1] + 'bgm/', VER = (/\?v=\d+/.exec(SRC) || [''])[0];
   function vol() { return VOL * (low ? 0.25 : 1); }
   // 曲を読みこむ。だめなら 音楽なしで続け、つぎに呼ばれたときに もう一度ためす
   function get(n) { var G = root.Sound.ctx(); if (!P[n]) P[n] = fetch(DIR + n + '.mp3' + VER).then(function (r) { if (!r.ok) throw new Error('bgm ' + r.status); return r.arrayBuffer(); }).then(function (a) { return new Promise(function (ok, ng) { G.decodeAudioData(a, ok, ng); }); }).catch(function (e) { console.error(e); setTimeout(function () { delete P[n]; }, 5000); return null; });
