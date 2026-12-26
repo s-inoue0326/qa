@@ -29,7 +29,7 @@
     // ---- 部屋：親（V.host）がコースと相手の強さを決め、スタートを押す ----
     V.room = function () {
       if (!V.on) return A.menu(); room = true; rdy = [false, false]; L.send({ t: 'room', on: true }); A.lobby();
-      var S = A.S, o = A.ov('<div class="rc-tt rc-out"><span>2台《だい》で</span> <span>対戦《たいせん》</span></div><div class="rc-pn">' + A.picks() + (V.host ? A.rowC() + A.rowV() : '') + A.rowH() + '<p class="rc-lkt" data-say></p><div class="rc-c"><button data-no>対戦《たいせん》をやめる</button>' + (V.host ? '<button class="go" data-ok>スタート</button>' : '') + '</div></div>', 'pick');
+      var S = A.S, o = A.ov('<div class="rc-tt rc-out"><span>2台《だい》で</span> <span>対戦《たいせん》</span></div><div class="rc-pn">' + A.picks() + (V.host ? A.rowC() + A.rowV('ほかの車《くるま》') : '') + A.rowH() + '<p class="rc-lkt" data-say></p><div class="rc-c"><button data-no>対戦《たいせん》をやめる</button>' + (V.host ? '<button class="go" data-ok>スタート</button>' : '') + '</div></div>', 'pick');
       A.wire(o, function () { hi(); }); o.querySelector('[data-no]').onclick = V.quit; var b = o.querySelector('[data-ok]'); if (b) b.onclick = function () { if (!peerRoom || !V.peer || V.old) return; var m = { t: 'go', course: S.course, level: S.level, cpu: A.cast().slice(1, 5) }; L.send(m); go(m); }; tellRoom();
     };
     function tellRoom() {

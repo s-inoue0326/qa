@@ -110,7 +110,7 @@
       var L = LV[lv], cx = cam.position.x, cz = cam.position.z; V.groups.forEach(function (m) { var s = m.boundingSphere, d = Math.hypot(s.center.x - cx, s.center.z - cz) - s.radius; m.visible = d < (FINE.test(m.userData.n) ? L.fine : L.far); });
       // くぐり終わった門は、カメラの前で 画面を ふさぐので 消す
       if (ch != null) V.signs.forEach(function (m) { m.visible = (m.position.x - cx) * Math.sin(ch) + (m.position.z - cz) * Math.cos(ch) > 5; });
-      g.karts.forEach(function (k, i) { var c = V.cars[i], d = cam.position.distanceTo(c.root.position); if (k.me) return; c.root.visible = d > (mode === 'menu' ? 10.5 : 4) && d < L.far; c.sh.visible = c.root.visible; if (c.tag) { var z = Math.max(1, d / 14); c.tag.visible = c.root.visible && mode !== 'menu'; c.tag.position.set(k.x, k.y + 3.1 + z * 0.5, k.z); c.tag.scale.set(1.5 * z, 0.68 * z, 1); } if (c.far) { c.far.visible = d > L.lod; c.sit.visible = !c.far.visible; } });
+      g.karts.forEach(function (k, i) { var c = V.cars[i], d = cam.position.distanceTo(c.root.position); if (k.me) return; c.root.visible = d > (mode === 'menu' ? 10.5 : 4) && d < L.far; c.sh.visible = c.root.visible; if (c.tag) { var z = Math.min(d, 90) * 0.045 * Math.tan(cam.fov * Math.PI / 360) / 0.55; c.tag.visible = c.root.visible && d > 6.5 && mode === 'race'; c.tag.position.set(k.x, k.y + 2.7 + z * 0.6, k.z); c.tag.scale.set(2.2 * z, z, 1); } if (c.far) { c.far.visible = d > L.lod; c.sit.visible = !c.far.visible; } });
     }
     function camera(g, dt, mode) {
       var k = g.me, tall = cam.aspect < 0.9, h, d = tall ? 7.4 : 6.0, up = tall ? 4.1 : 3.0, f = tall ? 74 : cam.aspect < 1.5 ? 60 : 54;

@@ -88,7 +88,7 @@
     function off() { var o = $('.rc-ov'); if (o) o.remove(); }
     function row(n, k, l, v) { return '<div class="rc-row"><span>' + n + '</span><div>' + l.map(function (x) { return '<button data-' + k + '="' + x[0] + '" class="' + (String(x[0]) === String(v) ? 'on' : '') + '" aria-pressed="' + (String(x[0]) === String(v)) + '">' + x[1] + '</button>'; }).join('') + '</div></div>'; }
     function picks() { return opt.pick ? opt.pick.map(function (p) { return row(p.n, 'p-' + p.k, p.list, p.get()); }).join('') : ''; }
-    function rowC() { return row('コース', 'c', COURSES, S.course); } function rowV() { return row('相手《あいて》', 'v', LEVELS.map(function (n, i) { return [i, n]; }), S.level); }
+    function rowC() { return row('コース', 'c', COURSES, S.course); } function rowV(n) { return row(n || '相手《あいて》', 'v', LEVELS.map(function (n, i) { return [i, n]; }), S.level); }
     function rowH() { return row('ハンドル', 'h', [[2, 'おまかせ'], [1, 'おたすけ'], [0, '自分《じぶん》で']], S.assist) + row('アクセル', 't', [[1, '自動《じどう》'], [0, 'Aを押《お》す']], S.auto); }
     // 選ぶボタンの動き。changed は、キャラを変えたとき
     function wire(o, changed, tell) {
