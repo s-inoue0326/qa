@@ -109,3 +109,8 @@
 .rl-pile i{display:inline-flex;gap:3px;margin-right:6px}.rl-s p{line-height:1.5}
 /* 低い画面（スマホ横）の入口：3列で、絵は左・字は右 */
 @media (max-height:480px) and (min-width:621px){.mi-games{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.mi .mi-games button{grid-template-columns:38% minmax(0,1fr);grid-template-rows:minmax(100px,auto);border-width:3px}.mi-games img{height:100%;aspect-ratio:auto}.mi-games span{padding:4px 5px;font-size:11.5px;line-height:1.6;align-self:center}.mi-games b{font-size:14.5px;line-height:1.5}.ry-j{top:36%}}
+/* なぞって ころころ */
+.ko-g{position:absolute;left:50%;top:calc(10px + var(--t));transform:translateX(-50%);background:#fff8e6;border:4px solid #4a3a2a;border-radius:18px;padding:0 20px 4px;font-size:20px;white-space:nowrap;display:flex;align-items:baseline;gap:4px}.ko-g b{font-size:46px;line-height:1.25;color:#e0457b}
+.mi:has(.ko-g) .mi-tip{font-size:22px}.mi:has(.ko-g) .mi-msg.dg{top:24%}
+@media (max-width:900px) and (min-height:481px){.ko-g{top:calc(70px + var(--t))}}
+@media (max-height:480px){.ko-g{left:calc(12px + var(--l));top:calc(70px + var(--t));transform:none;font-size:16px;padding:0 12px 2px}.ko-g b{font-size:34px}.mi:has(.ko-g) .mi-tip{left:calc(12px + var(--l));bottom:calc(14px + var(--b));transform:none;max-width:27vw;font-size:15px;text-align:left}.mi:has(.ko-g) .mi-msg.dg{top:21%}}
