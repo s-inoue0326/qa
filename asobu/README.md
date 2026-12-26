@@ -5,7 +5,7 @@
 - 歩くマップ：`data/field.json`（マップの形＝文字の表、出来事 `ev`、おうちの場所 `plots`）／`js/field.js`（通れる・道さがし・つぎの目的地。画面に触らない）／`js/tiles.js`（マップの絵を描く）／`js/walk.js`（描いて動かす。指・十字ボタン・矢印キー）。この4つは子供用の文や話を知らないので、別のアプリでも使える。
 - 出来事を足す：`field.json` の `ev` に1行（`kind`・`at`、よけた後の場所 `after`、ふさぐマス `block`、進む順番 `node`・`i`）。新しい種類は `js/ui.js` の `LOOK`（見た目）と `EV`（中身）に1つずつ足す。べんきょうの問題を足すときもここ。
 - 導入の話：文と絵の順番は `town.json` の `story.intro`、絵の作りは `js/story.js`（`pic` の種類ごとに1つ）。はじめの1回と「せってい→おはなしを みる」で出る。
-- 音楽：`bgm/*.mp3`（7曲、自作）。曲は `test/bgm/song.js` に音符で書き、`node asobu/test/bgm/make.js` で音のファイルにする。`js/music.js` は切れ目なくくり返すだけ。`Bgm.play('town')` で切り替え、`Bgm.play(null)` で止める。問題を考える間は止める。
+- 音楽：`bgm/*.mp3`（8曲）。`boss.mp3` は Gemini のアプリで作った曲（「おうちの方へ」の下に「音楽の一部はGeminiで作成」と書いてある。消さない。人が作ったようには書かない）。ほかの7曲は Claude が作り、楽器の音源（MuseScore_General SoundFont、MIT・一部CC0/PD）で鳴らした物。作り方と前の8曲は共有フォルダの `ゲーム/BGM聞きくらべ/`（`作り方/`・`保管/`）。曲を替えたら `js/music.js` の `LOOP`（くり返す始めと終わりの秒）と `?v=` も替える。`test/bgm/` の `song.js`・`make.js` は前の曲の作り方で、回すと今の曲が消えるので使わない。`js/music.js` は切れ目なくくり返すだけ。`Bgm.play('town')` で切り替え、`Bgm.play(null)` で止める。問題を考える間は小さくする。
 - 町の人：文は `town.json` の `people`（進んだマスの数で変わる）、立つ場所は `field.json` の `person`、絵は `art.json` の `people`。絵が null の人は町に出ない。
 - 問題：技を選んだあとに1問。1回目で合えば当たり、まちがえると外れる（`act.miss`。MPは減らない）。解かないと攻撃できない（`core.js` の `C.step`・`C.win` が確かめる）。中身は `js/quiz.js` の `SETS`（44段、1〜4年）。
 - 記録：`s.quiz`（段・日ごとの問題数と時間・別の日にまた出た問題）。「せってい→おうちの ひとへ」に出る。記録は1人ずつ別（`js/save.js` の main・p2〜p4、最後に遊んだ子から始まる）。
