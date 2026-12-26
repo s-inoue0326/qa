@@ -43,7 +43,8 @@
   }
   var Ruby = { on: true, parse: parse, HAN: HAN, dup: DUP };
   if (typeof module !== 'undefined') { module.exports = Ruby; return; }
-  var SKIP = 'ruby,.noruby,.wr,select,script,style,svg';
+  var SKIP = 'ruby,r-b,.noruby,.wr,select,script,style,svg';
+  // r-b（付け終わった所）は二度と見ない。表に無い漢字が残っていると、付け直しが終わらず画面が固まるため
   function fix(n) {
     if (!Ruby.on || !HAN.test(n.nodeValue)) return; var p = n.parentElement; if (!p || p.closest(SKIP)) return;
     var b = document.createElement('r-b');

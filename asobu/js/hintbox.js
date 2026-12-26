@@ -1,5 +1,5 @@
 // 3段階ヒントを見せる箱（中身は hint.js）。保存・点数には触らない。閉じたら { lv: 見た所まで, m: ③でまちがえた回数, done: ③を最後まで解いた }。③の最後の1つ（もとの問題の答え）は、箱の中では聞かず、もとの問題で答えてもらう を返す
-// HintBox.open({ x: 問題, h: Hint.make の物, lv: 前に見た所（0〜3）, at: 開く所, m, done, lost: まちがえた直後の一言, KY: ふりがな, tap(), ok(), ng() })
+// HintBox.open({ x: 問題, h: Hint.make の物, lv: 前に見た所（0〜3）, at: 開く所, max: 進める所（③は2回まちがえてから。無ければ 3）, m, done, lost: まちがえた直後の一言, KY: ふりがな, tap(), ok(), ng() })
 (function (root) {
   'use strict';
   function rep(n, f) { var o = ''; for (var i = 0; i < n; i++) o += f(i); return o; }
@@ -41,14 +41,14 @@
     pic: function (v, KY) { return PIC[v.t](v, KY); },
     open: function (o) {
       return new Promise(function (ok) {
-        var d = document.createElement('div'), h = o.h, KY = o.KY, R = { lv: o.lv || 0, m: o.m || 0, done: !!o.done }, at = o.at, k = 0, N = h.steps.length - 1, t1 = 0, lost = o.lost; d.className = 'ov mid hbx'; document.body.appendChild(d);
+        var d = document.createElement('div'), h = o.h, KY = o.KY, R = { lv: o.lv || 0, m: o.m || 0, done: !!o.done }, at = o.at, max = o.max || 3, k = 0, N = h.steps.length - 1, t1 = 0, lost = o.lost; d.className = 'ov mid hbx'; document.body.appendChild(d);
         function on(q, f) { Array.prototype.slice.call(d.querySelectorAll(q)).forEach(function (b) { b.addEventListener('click', function () { f(b); }); }); }
         function close() { o.tap(); d.remove(); ok(R); }
         function draw() {
           R.lv = Math.max(R.lv, at); if (at === 3 && (R.done || !N)) { k = N; R.done = true; } t1 = Date.now();
           var body = at === 1 ? '<div class="hlk">' + KY(h.look) + '</div>' : at === 2 ? '<div class="hpc">' + PIC[h.show.t](h.show, KY) + '</div><div class="hsy">' + KY(h.say) + '</div>' : steps(), last = at === 3 && k >= N;
           d.innerHTML = '<div class="panel hp"><div class="hh"><b class="grow">' + (lost ? '<small>' + KY(lost) + '</small>' : '') + 'ヒント ' + at + '：' + (at === 2 && h.show.t === 'lines' ? '式で見てみよう' : Hint.NAME[at - 1]) + '</b>' + [1, 2, 3].map(function (n) { return '<i class="' + (n === at ? 'on' : n <= R.lv ? 'ok' : '') + '">' + n + '</i>'; }).join('') + '</div><div class="hq' + (o.x.q.length > 16 ? ' lg' : '') + '">' + KY(o.x.q) + '</div><div class="hb">' + body + '</div><div class="row c hf2">'
-            + (at > 1 ? '<button data-p>前へ</button>' : '') + '<button data-n' + (last ? ' class="go"' : '') + '>' + (last ? '自分で答える' : '問題へもどる') + '</button>' + (at < 3 ? '<button class="go" data-h>' + (at === 1 ? '図を見る' : 'いっしょに解く') + '</button>' : '') + '</div></div>';
+            + (at > 1 ? '<button data-p>前へ</button>' : '') + '<button data-n' + (last || at >= max ? ' class="go"' : '') + '>' + (last ? '自分で答える' : '問題へもどる') + '</button>' + (at < max ? '<button class="go" data-h>' + (at === 1 ? '図を見る' : 'いっしょに解く') + '</button>' : '') + '</div></div>';
           on('[data-n]', close); on('[data-p]', function () { o.tap(); lost = ''; at--; draw(); }); on('[data-h]', function () { o.tap(); lost = ''; at++; draw(); });
           on('[data-s]', function (b) {
             if (Date.now() - t1 < 300) return;   // 二度押しで、次の問いを押してしまわないように
