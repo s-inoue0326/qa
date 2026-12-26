@@ -106,3 +106,7 @@
 @media (max-aspect-ratio:1/1) and (min-width:601px){.rc-ov.lk{align-items:flex-start}}   /* 縦のiPad：QRを上のカメラの近くに出す */
 .rc button.sure{background:#ffd9c9;border-color:#b04300}
 .rc-lkt.end{min-height:0;margin:0 auto 10px;text-align:center}
+/* 問題と答えが、変な所で折れないように */
+.rc-big{text-wrap:balance}.rc .rc-ans button{white-space:nowrap;padding-left:4px;padding-right:4px}
+@media (max-width:600px){.rc .rc-long .rc-ans button{font-size:19px}.rc-wide .rc-ans{grid-template-columns:1fr}.rc .rc-wide .rc-ans button{min-height:54px;font-size:22px}}
+@media (max-height:480px){.rc-long .rc-big{font-size:26px}.miss .rc-lamps,.miss .rc-no{display:none}}
