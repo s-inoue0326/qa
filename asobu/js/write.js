@@ -1,6 +1,7 @@
 // 漢字を1字 手で書く画面。判定は kanji.js、数字（ダメージなど）は rules.json。ここは「どう書けたか」を返すだけ
 // 単語（ひらがな）のときは x の代わりに list: [{ x, first, cue }…]、pic: 絵文字、say: 読み上げ。1文字ずつ書き、書き順も見る → { g, list: [{ k, g, order, peek, cue, first }…], sec }
 // Write.ask({ x: 漢字（kanji.js の load の1つ）, all: ほかの漢字の線, head: 上の小さい文, aim: 大きい文, cue: 手がかりに見せる画数, rule: [[書けたぐあい, 結果, 色]…], after(g, peek): 書いた後の { t, s, c }, T: 時計, play: 音, snd }) → { g: 'good'|'ok'|'rough'|'miss', k, peek: お手本を見たか, cue, sec }。画面が変わって消えたときは返らない
+// 漢字2〜3文字の言葉のときは list に word: { pre, yomi, post } を付ける。文の□に1字ずつ書く。書き順では減点しない
 (function (root) {
   'use strict';
   var NS = 'http://www.w3.org/2000/svg';
@@ -14,8 +15,8 @@
   var WORD = { good: 'きれい！', ok: 'かけた！', rough: 'おしい！', miss: 'ちがう…' };
   function ask(o) {
     return new Promise(function (ok) {
-      var L = o.list, li = 0, done = [], x = o.x = L ? L[0].x : o.x, first = L ? L[0].first : o.first, cue = L ? L[0].cue : o.cue, T = o.T, play = o.play, t0 = T.active, ink = [], cur = null, id = null, pen = false, peek = !!first, end = false, d = document.createElement('div');
-      d.className = 'ov mid wr' + (L ? ' kn' : '') + (o.big ? ' bg' : ''); d.innerHTML = '<div class="panel wp"><div class="wq"><div class="wh">' + o.head + '</div>' + (o.aim ? '<div class="wa">' + o.aim + '</div>' : '') + '<svg class="mhn" viewBox="0 0 109 109"></svg><div class="ws">' + (L ? '<span class="em">' + o.pic + '</span>' + (o.say ? '<button data-w="say">きく</button>' : '') + '<span class="bx">' + L.map(function () { return '<b></b>'; }).join('') + '</span>' : esc(x.pre) + '<span class="nw"><span class="cz"><i>' + esc(x.yomi) + '</i><b></b></span>' + esc(x.post.match(/^[^ ]{0,4}/)[0]) + '</span>' + esc(x.post.replace(/^[^ ]{0,4}/, ''))) + '</div><div class="wn"></div>' + (o.rule ? '<div class="wl">' + o.rule.map(function (r) { return '<span class="' + r[2] + '">' + r[0] + '<b>' + r[1] + '</b></span>'; }).join('') + '</div>' : '') + '</div>' +
+      var L = o.list, KJ = L && o.word, li = 0, done = [], x = o.x = L ? L[0].x : o.x, first = L ? L[0].first : o.first, cue = L ? L[0].cue : o.cue, T = o.T, play = o.play, t0 = T.active, ink = [], cur = null, id = null, pen = false, peek = !!first, end = false, d = document.createElement('div');
+      d.className = 'ov mid wr' + (KJ ? ' kj' : L ? ' kn' : '') + (o.big ? ' bg' : ''); d.innerHTML = '<div class="panel wp"><div class="wq"><div class="wh">' + o.head + '</div>' + (o.aim ? '<div class="wa">' + o.aim + '</div>' : '') + '<svg class="mhn" viewBox="0 0 109 109"></svg><div class="ws">' + (KJ ? esc(KJ.pre) + '<span class="nw"><span class="cz"><i>' + esc(KJ.yomi) + '</i><span class="bx">' + L.map(function () { return '<b></b>'; }).join('') + '</span></span></span>' + esc(KJ.post) : L ? '<span class="em">' + o.pic + '</span>' + (o.say ? '<button data-w="say">きく</button>' : '') + '<span class="bx">' + L.map(function () { return '<b></b>'; }).join('') + '</span>' : esc(x.pre) + '<span class="nw"><span class="cz"><i>' + esc(x.yomi) + '</i><b></b></span>' + esc(x.post.match(/^[^ ]{0,4}/)[0]) + '</span>' + esc(x.post.replace(/^[^ ]{0,4}/, ''))) + '</div><div class="wn"></div>' + (o.rule ? '<div class="wlh">うける ダメージ</div><div class="wl">' + o.rule.map(function (r) { return '<span class="' + r[2] + '">' + r[0] + '<b>' + r[1] + '</b></span>'; }).join('') + '</div>' : '') + '</div>' +
         '<div class="wb"><svg viewBox="0 0 109 109"><path class="gr" d="M54.5 2V107M2 54.5H107"/><g class="tp"></g><g class="ik"></g><g class="nb"></g></svg></div>' +
         '<div class="wk"><button data-w="undo">1つ もどす</button><button data-w="clear">ぜんぶ けす</button><button data-w="peek">みる</button>' + (o.alt ? '<button data-w="alt">' + o.alt + '</button>' : '') + '<button class="go" data-w="ok">できた</button></div></div>';
       var q = function (s) { return d.querySelector(s); }, pad = q('.wb'), S = q('.wb svg'), IK = q('.ik'), TP = q('.tp'), NB = q('.nb'), note = q('.wn'), okb = q('[data-w=ok]');
@@ -56,18 +57,19 @@
         q('.mhn').innerHTML = x.s.map(function (l) { return '<path d="' + path(l) + '"/>'; }).join(''); if (L) d.querySelectorAll('.bx b').forEach(function (e, i) { e.classList.toggle('on', i === li); });
         if (first) watch('はじめて！ よくみてね');
         else if (cue) { d.classList.add('cu'); TP.innerHTML = x.s.slice(0, cue).map(function (l) { return '<path d="' + path(l) + '"/>'; }).join(''); note.textContent = 'うすい せんを てがかりに かこう'; }
-        else note.textContent = L ? 'え を みて かこう' : 'おもいだして かこう';
+        else note.textContent = L && !KJ ? 'え を みて かこう' : 'おもいだして かこう';
       }
       open();
       // 単語：1文字書き終わった。形か書き順がちがえば、動くお手本を見せてから次の文字へ
       async function letter() {
-        halt(); end = true; put(); var r = Kanji.judge(x.s, ink, o.all), od = r.g !== 'miss' && Kanji.order(x.s, ink), g = r.g === 'miss' ? 'miss' : !od || peek && !first ? 'rough' : r.g, bx = d.querySelectorAll('.bx b')[li];
+        halt(); end = true; put(); var r = Kanji.judge(x.s, ink, o.all), od = r.g !== 'miss' && (!!KJ || Kanji.order(x.s, ink)), g = r.g === 'miss' ? 'miss' : !od || peek && !first ? 'rough' : r.g, bx = d.querySelectorAll('.bx b')[li];
         done.push({ k: x.k, g: g, order: od, peek: peek && !first, cue: first ? 0 : cue || 0, first: !!first }); d.classList.remove('pk', 'cu'); d.classList.add('dn', 'g-' + g); TP.innerHTML = NB.innerHTML = ''; bx.textContent = x.k; bx.className = g === 'miss' || !od ? 'ng' : 'ok'; play(g === 'miss' ? 'guard' : 'put');
         if (g === 'miss' || !od) { note.innerHTML = '<b class="wg">' + (g === 'miss' ? 'こう かくよ' : 'かきじゅんは こう') + '</b>'; await T.wait(250); if (!d.isConnected) return; IK.innerHTML = ''; await model(Math.min(2400, 480 * x.s.length), true); if (!d.isConnected) return; await T.wait(T.still ? 1500 : 700); }
         else { note.innerHTML = '<b class="wg">' + WORD[g] + '</b>'; await T.wait(380); }
         if (!d.isConnected) return;
         if (++li < L.length) { d.classList.remove('dn', 'g-' + g); TP.innerHTML = NB.innerHTML = ''; x = o.x = L[li].x; first = L[li].first; cue = L[li].cue; peek = !!first; spots = null; end = false; clear(); return open(); }
-        var ms = done.filter(function (v) { return v.g === 'miss'; }).length, ro = done.filter(function (v) { return v.g === 'rough'; }).length, all = ms * 2 >= L.length ? 'miss' : ms || ro * 2 >= L.length ? 'rough' : done.every(function (v) { return v.g === 'good'; }) ? 'good' : 'ok';
+        if (KJ) { L.forEach(function (v, i) { d.querySelectorAll('.bx b')[i].classList.remove('on'); }); }
+        var ms = done.filter(function (v) { return v.g === 'miss'; }).length, ro = done.filter(function (v) { return v.g === 'rough'; }).length, all = (KJ ? ms * 3 >= L.length * 2 : ms * 2 >= L.length) ? 'miss' : ms || ro * 2 >= L.length ? 'rough' : done.every(function (v) { return v.g === 'good'; }) ? 'good' : 'ok';
         play(all === 'miss' ? 'lose' : all === 'rough' ? 'put' : 'get'); if (o.after) banner(o.after(all), WORD[all]); await T.wait(1200); if (!d.isConnected) return; d.remove(); ok({ g: all, list: done, sec: Math.min(180, T.active - t0) });
       }
       function banner(af, w1) { var bn = document.createElement('div'); bn.className = 'wz ' + af.c; bn.innerHTML = '<small>' + w1 + '</small><b>' + af.t + '</b><span>' + af.s + '</span>'; q('.wq').appendChild(bn); T.anim(bn, [{ transform: 'scale(.6)' }, { transform: 'scale(1.06)' }, { transform: 'scale(1)' }], 260); }

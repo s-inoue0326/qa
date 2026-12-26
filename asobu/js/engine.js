@@ -69,9 +69,16 @@
     B.fuse = { id: id, kind: f.kind, left: R.fuse.turns, move: m, used: false }; B.fused = true; return true;
   }
   function fuseRate(R, B, key) { return B.fuse && R.fuse.kinds[B.fuse.kind][key] || 1; }
+  // 回復する相手。to:'one'＝体力の割合が低いほう1人、'self'＝自分だけ、無し＝2人とも。倒れた人は回復しない
+  function healTo(B, u, m) {
+    var l = [B.hero, B.friend].filter(function (x) { return x.hp > 0; }); if (m.to === 'self') return [u];
+    return m.to === 'one' ? l.sort(function (a, b) { return a.hp / a.s.hp - b.hp / b.s.hp; }).slice(0, 1) : l;
+  }
   function mpAdd(u, n) { u.mp = Math.max(0, Math.min(u.s.mp || 0, u.mp + n)); }
   function canUse(R, u, id) { var m = find(R.moves, id); return !!m && mpCost(u.s, m) <= u.mp; }
   function guardRate(R, act) { return act.guard === 'dodge' ? (act.just ? R.guard.dodge : 1) : act.guard && R.guard[act.guard] != null ? R.guard[act.guard] : 1; }
+  // 漢字が書けたとき、運がよいと かんぺきガード（ダメージ0）。きれいなほど出やすい（rules.json の guard.lucky。word＝言葉を書いたときの倍）
+  function lucky(R, act, rand) { var p = (R.guard.lucky || {})[act.guard]; return p && rand() < p * (act.word ? R.guard.lucky.word || 1 : 1) ? 0 : 1; }
   function step(R, B, act, rand) {
     var ev = [], foe = B.enemy;
     if (B.fuse && (B.fuse.left <= 0 || B.friend.hp <= 0)) B.fuse = null; if (B.fuse && !act.miss) B.fuse.left--;
@@ -93,7 +100,7 @@
       if (m.shield) { B.shield = { rate: m.shield, left: m.turns }; ev.push([who, id, 'shield']); return; }              // 相手の攻撃が left 回ぶん 弱くなる
       if (m.up) { B.up = m.up; ev.push([who, id, 'up']); return; }                                                       // 次の攻撃1回が 強くなる
       if (m.skip) { B.skip = m.skip; ev.push([who, id, 'skip']); return; }                                                // 相手の番を とばす
-      if (m.heal) { [B.hero, B.friend].forEach(function (x) { if (x.hp > 0) x.hp = Math.min(x.s.hp, x.hp + Math.round(x.s.hp * m.heal)); }); ev.push([who, id, 'heal']); return; }
+      if (m.heal) { var to = healTo(B, u, m).map(function (x) { var n = Math.min(x.s.hp - x.hp, Math.round(x.s.hp * m.heal)); x.hp += n; return [x === B.hero ? 'hero' : 'friend', n]; }); ev.push([who, id, 'heal', to]); return; }
       var d = damage(R, u.s, m, foe.s, foe.type) * weaponRate(R, u.s, m, foe.type) * (B.foeShield || 1); if (B.up) { d *= B.up; B.up = 0; }
       d = Math.max(1, Math.round(d * lampHit(R, B) * (who === 'hero' ? fuseRate(R, B, 'hit') : 1))); hit(d); ev.push([who, m.id, d]);
     }
@@ -108,7 +115,7 @@
       else { if (sm.shield) B.foeShield = S.shield; else B.foeUp = S.up; ev.push(['enemy', 'sup', sm.id]); }
     }
     else {
-      var big = B.next === 'big', alive = [B.hero, B.friend].filter(function (x) { return x.hp > 0; }), rate = guardRate(R, act), name = foeMove(R, B, B.next);
+      var big = B.next === 'big', alive = [B.hero, B.friend].filter(function (x) { return x.hp > 0; }), rate = guardRate(R, act) * lucky(R, act, rand), name = foeMove(R, B, B.next);
       var targets = big ? alive : [alive[Math.floor(rand() * alive.length)]];
       targets.forEach(function (t) {
         var d = damage(R, foe.s, { pow: big ? R.foe.bigPow : R.foe.pow, type: foe.type, stat: big && foe.s.role === 'mag' ? 'mag' : 'atk' }, t.s, t.type);   // まほうが得意な敵の大技は、まほうの強さで計算
@@ -127,6 +134,6 @@
   }
   function gainExp(R, u, n) { u.exp = (u.exp || 0) + n; while (u.lv < R.level.max && u.exp >= need(R, u.lv)) { u.exp -= need(R, u.lv); u.lv++; } return u; }
   function canBuild(R, bag, mon, beaten) { var T = R.tiers[mon.tier]; return !!beaten[mon.id] && (bag[mon.type] || 0) >= T.home; }
-  var api = { rng: rng, find: find, need: need, stats: stats, typeRate: typeRate, damage: damage, mpCost: mpCost, canUse: canUse, weaponRate: weaponRate, foeMove: foeMove, mpAdd: mpAdd, dodgeRate: dodgeRate, newBattle: newBattle, step: step, fuseCan: fuseCan, fuseStart: fuseStart, gainExp: gainExp, canBuild: canBuild };
+  var api = { rng: rng, find: find, need: need, stats: stats, typeRate: typeRate, damage: damage, mpCost: mpCost, canUse: canUse, healTo: healTo, weaponRate: weaponRate, foeMove: foeMove, mpAdd: mpAdd, dodgeRate: dodgeRate, newBattle: newBattle, step: step, fuseCan: fuseCan, fuseStart: fuseStart, gainExp: gainExp, canBuild: canBuild };
   if (typeof module !== 'undefined') module.exports = api; else root.GameRules = api;
 })(this);
