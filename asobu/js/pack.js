@@ -26,9 +26,9 @@
   // 読みや漢字を問う問題で、ふりがなが答えを教えてしまわないように、その字に空の《》を付ける（空＝ふりがなを付けない）
   // 読みの問題＝答えが全部かなで、「…の 読みは」「何と 読む」「ひらがなで」の形。「本を 12ページ 読みました」の文章題は入らない
   function hide(x) {
-    var KJ = '一-龥々', out = x[0].replace(/「[^」]*」/g, '「」'), y = x.slice(), bare = function (t, in1) { return t.replace(new RegExp('([' + KJ + ']+)(《[^》]*》)?', 'g'), function (m, k) { return !in1 || k.split('').some(function (c) { return in1.indexOf(c) >= 0; }) ? k + '《》' : m; }); };
-    if (/^[ぁ-んァ-ヶー・\s]+$/.test(x[1]) && /(読み|よみ)(方|かた|がな)?[\s、]*[はをがでの]|(何|なん|どう)と?[\s、]*(読|よ)(む|み)|ひらがな[\s、]*(で|に)/.test(out)) {
-      var near = out.replace(/《[^》]*》/g, '').match(new RegExp('([' + KJ + '][' + KJ + 'ぁ-ん]*?)[\\s、]*[のを][\\s、]*(?:読み|よみ|ひらがな)')), quo = (x[0].replace(/《[^》]*》/g, '').match(/「[^」]*」/g) || []).filter(function (s) { return new RegExp('[' + KJ + ']').test(s); }).pop(), aim = near && !/^漢字/.test(near[1]) ? near[1] : quo;
+    var KJ = '一-龥々', out = x[0].replace(/《[^》]*》/g, '').replace(/「[^」]*」/g, '「」'), y = x.slice(), bare = function (t, in1) { return t.replace(new RegExp('([' + KJ + ']+)(《[^》]*》)?', 'g'), function (m, k) { return !in1 || k.split('').some(function (c) { return in1.indexOf(c) >= 0; }) ? k + '《》' : m; }); };
+    if ((/^[ぁ-んァ-ヶー・\s]+$/.test(x[1]) || /ひらがな.*何(文字|字)/.test(out)) && /(読み|よみ)(方|かた|がな)?[\s、]*[はをがでの]|(何|なん|どう)と?[\s、]*(読|よ)(む|み)|ひらがな[\s、]*(で|に)/.test(out)) {
+      var near = out.match(new RegExp('([' + KJ + '][' + KJ + 'ぁ-ん]*?)[\\s、]*[のを][\\s、]*(?:読み|よみ|ひらがな)')), quo = (x[0].replace(/《[^》]*》/g, '').match(/「[^」]*」/g) || []).filter(function (s) { return new RegExp('[' + KJ + ']').test(s); }).pop(), aim = near && !/^漢字/.test(near[1]) ? near[1] : quo;
       if (aim) y[0] = bare(y[0], aim); else if (quo !== undefined || !/「」/.test(out)) y[0] = bare(y[0]);
     } else if (/漢字|かん字/.test(out) && !/[0-9０-９]|画$/.test(x[1])) for (var i = 1; i < 4; i++) y[i] = bare(y[i]);
     return y;
