@@ -121,10 +121,32 @@
     try { info = await H.call('toInfo', []); $('ki').textContent = info.ready ? 'Claudeの鍵：入っています。今日はあと' + info.left + 'ページ使えます。' : 'Claudeの鍵：まだ入っていません。'; if (!info.ready && !quiet) { say(why('NOKEY')); setup(); } } catch (e) { $('ki').textContent = why(e); if (!quiet) say(why(e)); }
   }
   $('kb').onclick = async function () { var k = $('ke').value.trim(); if (!k) return; $('kb').disabled = true; $('ki').textContent = '確かめています…'; try { info = await H.call('toKey', [k]); $('ke').value = ''; $('ki').textContent = 'Claudeの鍵を入れました。使えます。'; say(''); } catch (e) { $('ki').textContent = why(e); } $('kb').disabled = false; };
-  $('sh').onclick = async function () { $('sh').disabled = true; $('sl').hidden = false; try { var r = await H.call('bkInfo', []), u = location.origin + location.pathname + '#c=' + encodeURIComponent(H.full().api) + '&k=' + r.key; $('sl').value = u; if (navigator.share) await navigator.share({ title: '問題集の取り込み', url: u }).catch(function () {}); else await navigator.clipboard.writeText(u).then(function () { $('sh').textContent = 'コピーしました'; }, function () { $('sl').select(); }); } catch (e) { $('sl').value = '作れませんでした（' + why(e) + '）'; } $('sh').disabled = false; };
+  // つなぐQRコードとリンク。コピーと送るは、押した時にすぐ動かす（通信を待った後だと、スマホが断ることがある）
+  function lib(f, has) { return has() ? Promise.resolve() : new Promise(function (o, x) { var c = document.createElement('script'); c.src = '../race/lib/' + f; c.onload = o; c.onerror = function () { c.remove(); x(new Error('network')); }; document.head.append(c); }); }
+  function qr(cv, text) {
+    var q = window.qrcode(0, 'L'), n, m = 4, u, x, i, j; q.addData(text, 'Byte'); q.make(); n = q.getModuleCount(); u = Math.ceil(900 / (n + m * 2)); cv.width = cv.height = (n + m * 2) * u;
+    x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.width); x.fillStyle = '#000'; for (i = 0; i < n; i++) for (j = 0; j < n; j++) if (q.isDark(i, j)) x.fillRect((j + m) * u, (i + m) * u, u, u);
+  }
+  $('sh').onclick = async function () {
+    $('sh').disabled = true; show('she', false);
+    try { var r = await H.call('bkInfo', []); $('sl').value = location.origin + location.pathname + '#c=' + encodeURIComponent(H.full().api) + '&k=' + r.key; show('sb', true); show('ss', !!navigator.share); $('sc').textContent = 'リンクをコピーする'; await lib('qrcode.js', function () { return window.qrcode; }); qr($('qr'), $('sl').value); $('qr').scrollIntoView({ block: 'center' }); }
+    catch (e) { $('she').textContent = '出せませんでした（' + why(e) + '）'; show('she', true); } $('sh').disabled = false;
+  };
+  $('sc').onclick = function () { var ok = function () { $('sc').textContent = 'コピーしました'; }, ng = function () { $('sl').focus(); $('sl').select(); $('sc').textContent = '下の文字を長押しでコピー'; }; if (navigator.clipboard) navigator.clipboard.writeText($('sl').value).then(ok, ng); else ng(); };
+  $('ss').onclick = function () { navigator.share({ title: '問題集の取り込み', url: $('sl').value }).catch(function () {}); };
+  // QRコードの写真を読む。大きさを変えて何度か試す（画面を撮ると、しま模様が出て読めない大きさがある）
+  async function readQr(f) {
+    await lib('jsqr.js', function () { return window.jsQR; }); var u = URL.createObjectURL(f), im = new Image(), c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }), z = [1000, 1500, 700, 2000, 450], i, k, d, r;
+    try { im.src = u; await im.decode(); for (i = 0; i < z.length; i++) { k = Math.min(1, z[i] / Math.max(im.naturalWidth, im.naturalHeight)); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); x.drawImage(im, 0, 0, c.width, c.height); d = x.getImageData(0, 0, c.width, c.height); r = window.jsQR(d.data, c.width, c.height); if (r && r.data) return r.data; } return ''; } finally { URL.revokeObjectURL(u); c.width = c.height = 0; }
+  }
+  $('qp').onchange = async function () {
+    var f = $('qp').files[0], t; if (!f) return; $('qp').disabled = true; $('qpt').textContent = '読んでいます…';
+    try { t = await readQr(f); if (!t) say('QRコードを読めませんでした。QRコードが画面いっぱいになるくらい近づけて、もう一度撮ってください。'); else if (await H.link(t)) { say('この端末がつながりました。'); fresh(true); } else say('ちがうQRコードです。取り込みのページの「つなぐQRコードを出す」で出したものを撮ってください。'); } catch (e) { console.error(e); say('写真を読めませんでした。もう一度撮ってください。'); }
+    $('qp').value = ''; $('qp').disabled = false; $('qpt').textContent = 'QRコードを撮ってつなぐ';
+  };
   var sure2 = 0; $('rs').onclick = async function () {
     if (!sure2) { sure2 = setTimeout(function () { sure2 = 0; $('rs').textContent = '渡したリンクを全部取り消す'; }, 8000); $('rs').textContent = 'もう一度押すと取り消します'; return; }
-    clearTimeout(sure2); sure2 = 0; $('rs').disabled = true; try { await H.call('toReset', []); $('rs').textContent = '取り消しました'; $('sl').value = ''; $('sl').hidden = true; } catch (e) { $('rs').textContent = '取り消せませんでした（もう一度）'; } $('rs').disabled = false;
+    clearTimeout(sure2); sure2 = 0; $('rs').disabled = true; try { await H.call('toReset', []); $('rs').textContent = '取り消しました'; $('sl').value = ''; $('qr').width = 0; show('sb', false); } catch (e) { $('rs').textContent = '取り消せませんでした（もう一度）'; } $('rs').disabled = false;
   };
   $('lkb').onclick = async function () { if (await H.link($('lk').value)) { say(''); fresh(); } else say('リンクの形が違います。全部の文字を貼ってください。'); };
   window.addEventListener('beforeunload', function (e) { if (busy) e.preventDefault(); });
