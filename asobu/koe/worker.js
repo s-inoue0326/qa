@@ -1,4 +1,5 @@
 // 声を文字にする係。画面が固まらないよう別の流れで動く。部品（約87MB）は BASE から読むだけで、声はどこへも送らない
+import './mem.js?v=3';
 import * as ort from './ort/ort.wasm.bundle.min.mjs';
 const BASE = 'https://raw.githubusercontent.com/s-inoue0326/qa/22672e151d4a47d3be5dce779cdd201d5748ddeb/';   // 枝 claude/yomu-model のコミット。中身が変わらないよう固定
 const FILES = [['ort-wasm-simd-threaded.wasm', 14848852], ['encoder_model.ort', 13238184], ['decoder_model_merged.ort', 58327272], ['tokens.txt', 549350]];

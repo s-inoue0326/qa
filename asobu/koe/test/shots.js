@@ -13,17 +13,23 @@ function check() { var o = [], W = innerWidth; if (document.documentElement.scro
     p.on('pageerror', function (e) { bad++; console.log('ERR', e.message); }); cx.on('request', function (r) { if (r.url().indexOf('http://127.0.0.1') && r.url().indexOf('blob:')) net.push([r.method(), r.url(), !!r.postData()]); });
     await cx.route('https://raw.githubusercontent.com/**', function (r) { if (down) return r.abort(); r.fulfill({ path: path.join(process.env.MODEL, path.basename(r.request().url())), headers: { 'access-control-allow-origin': '*' } }); });
     var shot = async function (k) { var c = await p.evaluate(check); if (c.length) { bad++; console.log('?', z[0], k, c.join(' / ')); } await p.screenshot({ path: OUT + '/' + z[0] + '_' + k + '.jpg', type: 'jpeg', quality: 80, fullPage: true }); };
-    await p.goto(url); await shot('1はじめ'); await p.click('#agree'); await p.waitForSelector('#note:not([hidden])'); ok(await p.isVisible('#agree'), '読み込めないとき、もう一度押せる'); down = false;
-    await p.click('#agree'); await p.waitForSelector('#play:not([hidden])'); await shot('2まえ'); var loaded = net.length;
+    // MODE：なし＝普通／ipad＝大きすぎるメモリだけ断る（iPad の Safari のまね）／oom＝どんな大きさでも断る／net＝部品が読めない／hang＝聞き取りの途中で止まる
+    var mode = process.env.MODE || '', self = mode === 'oom' || mode === 'net'; down = mode === 'net';
+    if (mode === 'ipad' || mode === 'oom') await cx.route('**/koe/mem.js*', function (r) { r.fulfill({ contentType: 'text/javascript', body: '{const N=WebAssembly.Memory;const F=function(d){if(d.shared&&d.maximum>' + (mode === 'oom' ? 0 : 8192) + ')throw new RangeError("Out of memory");return new N(d)};F.prototype=N.prototype;WebAssembly.Memory=F}\n' + fs.readFileSync(ROOT + '/asobu/koe/mem.js', 'utf8') }); });
+    if (mode === 'hang') await cx.route('**/koe/worker.js*', function (r) { r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(ROOT + '/asobu/koe/worker.js', 'utf8').replace("if (e.data.t === 'load') await load(); else", "if (e.data.t === 'load') await load(); else throw new Error('とちゅうで止まる試し'); if (0)") }); });
+    await p.goto(url); await shot('1はじめ'); await p.click('#agree'); await p.waitForSelector('#play:not([hidden])'); await shot('2まえ'); var loaded = net.length;
+    ok(await p.isVisible('#self') === self, '聞き取りなしへの切り替え'); if (self) console.log(z[0], await p.textContent('#self')); ok(/Wi-Fi/.test(await p.textContent('#self')) === (mode === 'net'), 'Wi-Fi の案内は通信のときだけ');
     await cx.setOffline(true);   // ここから先はネットなし
-    await p.click('#mic'); await p.waitForFunction("document.getElementById('mic').textContent==='よみおわった'"); await p.waitForTimeout(+process.env.SEC || 5000); await shot('3ろくおん'); await p.click('#mic'); await p.waitForTimeout(50); await shot('4しらべる'); await p.waitForSelector('#mine:not([hidden])');
-    console.log(z[0], await p.textContent('#say'), '|', await p.textContent('#heard'), '|', await p.textContent('#sum')); await shot('5けっか');
-    ok(await p.locator('#text .ok').count() >= 3, '色が付く'); ok(await p.evaluate("new Promise(k=>{var a=document.getElementById('au');a.onplaying=()=>k(true);a.onerror=()=>k(false);a.play().catch(()=>k(false))})"), '自分の声が鳴る'); ok(net.length === loaded, '録音の後の通信 ' + JSON.stringify(net.slice(loaded)));
-    await p.click('[data-v="1"]'); await p.click('#mic'); await p.waitForTimeout(400); await p.click('#mic'); await p.waitForSelector('#mine:not([hidden])'); ok(await p.locator('#mic').isEnabled(), '短くてもつづけられる ' + await p.textContent('#say'));
+    await p.click('#mic'); await p.waitForFunction("document.getElementById('mic').textContent==='よみおわった'"); await p.waitForTimeout(self ? 1500 : +process.env.SEC || 5000); await shot('3ろくおん'); await p.click('#mic'); await p.waitForSelector('#mine:not([hidden])');
+    console.log(z[0], mode, await p.textContent('#say'), '|', await p.textContent('#heard'), '|', await p.textContent('#sum')); await shot('5けっか');
+    if (mode === 'hang') ok(await p.isVisible('#self'), '途中で止まったら切り替え'); else if (!self) ok(await p.locator('#text .ok').count() >= 3, '色が付く');
+    ok(await p.evaluate("new Promise(k=>{var a=document.getElementById('au');a.onplaying=()=>k(true);a.onerror=()=>k(false);a.play().catch(()=>k(false))})"), '自分の声が鳴る'); ok(net.length === loaded, '録音の後の通信 ' + JSON.stringify(net.slice(loaded)));
+    await p.click('[data-v="1"]'); if (self || mode === 'hang') { ok(await p.locator('#text span:not(.ok)').count() === 0, '自分で○'); await shot('7まる'); }
+    await p.click('#mic'); await p.waitForFunction("document.getElementById('mic').textContent==='よみおわった'"); await p.waitForTimeout(400); await p.click('#mic'); await p.waitForSelector('#mine:not([hidden])'); ok(await p.locator('#mic').isEnabled(), '2回目も使える');
     await p.locator('#tabs button').nth(2).click(); ok(await p.isHidden('#mine') && !await p.evaluate("document.getElementById('au').getAttribute('src')"), '文を替えると録音が消える');
     ok(net.every(function (x) { return x[0] === 'GET' && !x[2] && /^https:\/\/raw\.githubusercontent\.com\//.test(x[1]); }), '送信は部品の読み込みだけ'); await cx.setOffline(false);
-    await p.evaluate("sessionStorage.setItem('koe_step','load')"); await p.addInitScript("sessionStorage.setItem('koe_step','load')"); await p.goto(url); ok(/重すぎる/.test(await p.textContent('#note')), '途中で閉じたときの知らせ'); await shot('6おもすぎ');
-    var t0 = Date.now(); down = true; await p.click('#agree'); await p.waitForSelector('#play:not([hidden])'); console.log('2回目の読み込み', Date.now() - t0, 'ms'); await br.close();
+    if (!mode) { await p.goto('about:blank'); await p.goto(url); await p.evaluate("localStorage.setItem('koe_step','load')"); var p2 = await cx.newPage(); await p2.goto(url); p = p2; ok(/重すぎる/.test(await p.textContent('#note')), '途中で閉じたときの知らせ'); await shot('6おもすぎ'); await p.click('#agree'); ok(await p.isVisible('#self') && await p.isVisible('#mic'), '次は聞き取りなしで始まる'); }
+    await br.close();
   }
   srv.close(); console.log(bad ? 'NG ' + bad + '件' : 'OK 全部合格'); process.exit(bad ? 1 : 0);
 })();

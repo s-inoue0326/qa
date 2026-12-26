@@ -40,11 +40,12 @@ audio{width:100%;display:block}.two{display:grid;grid-template-columns:1fr 1fr;g
   <h2>はじめに、おうちの方へ</h2>
   <p>声を録音して、<b>この端末の中だけで</b>文字にするページです。読めた所に色が付き、自分の声を聞き直せます。</p>
   <div class="box good"><b>声は端末の外へ送りません。</b>録音は、次の文に進むか、ページを閉じると消えます。読み込みが終わった後は、機内モードでも動きます。</div>
-  <p>はじめに約87MBの部品を読み込みます。<b>Wi-Fi につないで</b>ください。端末に取っておければ、2回目からは速く開きます。</p>
+  <p>はじめに約87MBの部品を読み込みます。<b>Wi-Fi につないで</b>ください。端末に取っておければ、2回目からは速く開きます。聞き取りが動かない端末では、自動で「録音して、自分で聞き直す」形になります。</p>
   <p>まだ試しの段階です。<b>先に大人が試してください。</b></p>
   <p id="note" class="box warn" hidden></p>
   <div id="bar" hidden><p id="barT">よみこんでいます…</p><progress id="pg" max="100" value="0"></progress></div>
   <button class="go" id="agree">よみこんで はじめる</button>
+  <button id="again" hidden style="width:100%;margin-top:14px">聞き取りも もう一度ためす</button>
 </section>
 <div id="play" hidden style="display:grid;gap:14px">
   <div class="tabs" id="tabs"></div>
@@ -56,7 +57,8 @@ audio{width:100%;display:block}.two{display:grid;grid-template-columns:1fr 1fr;g
   <section class="panel ad">
     <h2>おうちの方へ：結果</h2>
     <p id="err" class="box warn" hidden></p>
-    <p class="box">聞こえた文：<span id="heard">（まだありません）</span></p>
+    <p id="self" class="box" hidden></p>
+    <p class="box" id="hbox">聞こえた文：<span id="heard">（まだありません）</span></p>
     <p class="box" id="sum">3回読むと、使えそうかをここに出します。</p>
   </section>
   <p class="ad" style="color:#fff;text-align:center;margin:0">Powered by Moonshine AI</p>
@@ -66,10 +68,11 @@ audio{width:100%;display:block}.two{display:grid;grid-template-columns:1fr 1fr;g
 <script src="oto.js?v=1"></script>
 <script>
 (function () {
-  var $ = function (i) { return document.getElementById(i); }, W = null, cur = 1, done = [], st = 'idle', tries = [], url = '', rec = null, str = null, timer = 0, job = 0, run = 0, wait = {};
+  var $ = function (i) { return document.getElementById(i); }, W = null, cur = 1, done = [], st = 'idle', tries = [], url = '', rec = null, str = null, timer = 0, job = 0, run = 0, wait = {}, self = false, dog = 0;
   var LIMIT = 20000, READY = 'ボタンを おして、よんでね';
   // 重すぎて iPad がページを開きなおすと、画面からは理由が分からない。印を残しておき、次に開いたときに知らせる（この印だけで、声や文は残さない）
-  function mark(v) { try { v ? sessionStorage.setItem('koe_step', v) : sessionStorage.removeItem('koe_step'); } catch (e) {} }
+  function mark(v) { try { v ? localStorage.setItem('koe_step', v) : localStorage.removeItem('koe_step'); } catch (e) {} }
+  function watch(sec, f) { clearTimeout(dog); if (f) dog = setTimeout(f, sec * 1000); }   // 返事が来ないまま待ち続けないように
   function note(m) { $('note').hidden = !m; $('note').textContent = m || ''; }
   function err(m) { $('err').hidden = !m; $('err').textContent = m || ''; if (m) $('err').scrollIntoView({ block: 'nearest' }); }
   function count() { return done.filter(Boolean).length; }
@@ -82,16 +85,27 @@ audio{width:100%;display:block}.two{display:grid;grid-template-columns:1fr 1fr;g
   }
   function free() { clearTimeout(timer); if (str) str.getTracks().forEach(function (t) { t.stop(); }); str = null; rec = null; }
 
+  // --- 聞き取りなし（録音して、自分で聞き直して○）。聞き取りが動かないときは、自動でここへ来る ---
+  function selfMode(why) {
+    self = true; mark(''); watch(); if (W) W.terminate(); W = null; wait = {};
+    var net = /通信|読み込み \d|切れた/.test(why); $('self').hidden = false; $('hbox').hidden = $('sum').hidden = true;
+    $('self').textContent = '機械の聞き取りは使わず、録音して自分で聞き直す形で動いています。声は端末の外へ送りません。' + (why ? '（理由：' + (net ? '部品を読み込めませんでした。Wi-Fi を確かめて開きなおすと、もう一度ためせます' : 'この端末では聞き取りが動きませんでした') + '／' + why + '）' : '');
+  }
+  function open() { $('intro').hidden = true; $('play').hidden = false; $('say').textContent = READY; scrollTo(0, 0); draw(); }
+
   // --- 読み込み ---
+  $('again').onclick = function () { was = ''; $('again').hidden = true; $('agree').click(); };
   $('agree').onclick = function () {
-    note(''); $('agree').disabled = true; $('bar').hidden = false; $('agree').hidden = true; mark('load'); if (W) W.terminate();
-    var bad = function (m) { mark(''); W && W.terminate(); W = null; $('bar').hidden = true; $('agree').hidden = false; $('agree').disabled = false; note('読み込めませんでした。Wi-Fi を確かめて、もう一度押してください。（理由：' + m + '）'); };
-    try { W = new Worker('worker.js?v=2', { type: 'module' }); } catch (x) { return bad(x.message); }
+    if (was) { selfMode('前回、' + (was === 'load' ? '部品を読み込んでいる' : '声を調べている') + '途中でページが閉じました'); return open(); }
+    note(''); $('bar').hidden = false; $('agree').hidden = true; mark('load'); if (W) W.terminate();
+    var over = false, bad = function (m) { if (over) return; over = true; selfMode(m); open(); };
+    try { W = new Worker('worker.js?v=3', { type: 'module' }); } catch (x) { return bad(x.message); }
     W.onerror = function (e) { bad(e.message || 'この端末では動きません'); };
+    watch(60, function () { bad('読み込みが進みません'); });
     W.onmessage = function (e) {
-      var d = e.data;
+      if (over) return; var d = e.data; if (d.t === 'load') watch(d.v < 100 ? 60 : 120, function () { bad(d.v < 100 ? '通信が進みません' : '準備が終わりません'); });
       if (d.t === 'load') { $('pg').value = d.v; $('barT').textContent = d.v < 100 ? 'よみこんでいます… ' + d.v + '%' : 'じゅんびしています…'; }
-      else if (d.t === 'ready') { mark(''); W.onerror = function (x) { fail(x.message || '係が止まりました'); }; $('intro').hidden = true; $('play').hidden = false; $('say').textContent = READY; scrollTo(0, 0); draw(); }
+      else if (d.t === 'ready') { over = false; mark(''); watch(); bad = fail; W.onerror = function (x) { fail(x.message || '係が止まりました'); }; open(); }
       else if (d.t === 'text') { var f = wait[d.id]; delete wait[d.id]; f && f(d.text); }
       else if (d.at === 'load') bad(d.m); else fail(d.m);
     };
@@ -119,28 +133,30 @@ audio{width:100%;display:block}.two{display:grid;grid-template-columns:1fr 1fr;g
   }
   function add(t, more) { Yomu.match(Yomu.TEXTS[cur], t).forEach(function (x, i) { if (x) done[i] = true; }); $('heard').textContent = more ? $('heard').textContent + ' ／ ' + t : t || '（聞き取れませんでした）'; paint(); }
   function think(b, me) {
-    var t0 = Date.now(), sec = 0, all = Yomu.TEXTS[cur].s.length; url = URL.createObjectURL(b); $('au').src = url; mark('hear');
+    var t0 = Date.now(), sec = 0, all = Yomu.TEXTS[cur].s.length; url = URL.createObjectURL(b); $('au').src = url;
+    if (self) { $('mine').hidden = false; return idle('じぶんの こえを きいてみよう'); }
+    mark('hear'); watch(45, function () { if (me === run && st === 'think') fail('声を調べ終わりません'); });
     wave(b).then(function (x) {
       sec = x.length / 16000; x = Oto.norm(x); if (!x || sec < .3) return false; var q = Oto.squeeze(x);
       return hear(x).then(function (t) { if (me !== run) return; add(t); if (count() < all && q.length > 4800) return hear(q).then(function (t2) { if (me === run && t2 !== t) add(t2, true); }); }).then(function () { return true; });
     }).then(function (ok) {
-      mark(''); if (me !== run) return; var n = count(), ms = Date.now() - t0;
+      if (me !== run) return; mark(''); watch(); var n = count(), ms = Date.now() - t0;
       if (ok) { if (n || sec >= 2) { tries.push([n === all, ms / 1000, sec]); sum(); } } else err('音がほとんど入っていませんでした。');
       $('mine').hidden = false; idle(!ok ? 'こえが きこえなかったよ。もういちど よんでみよう' : n === all ? 'さいごまで よめた！ すごい！' : n ? n + 'こ いろが ついたよ。じぶんの こえを きいてみよう' : 'きかいには わからなかったよ。じぶんの こえを きいてみよう');
     }).catch(function (x) { if (me === run) fail(x.message); });
   }
-  function fail(m) { mark(''); free(); wait = {}; run++; if (url) $('mine').hidden = false; idle('きかいが とまったよ。おうちの ひとに みせてね'); err('聞き取りの係が止まりました。ページを開きなおしてください。（理由：' + m + '）'); }
+  function fail(m) { free(); run++; selfMode(m); if (url) $('mine').hidden = false; idle(url ? 'じぶんの こえを きいてみよう' : READY); }   // とちゅうで止まっても、録音はそのまま聞き直せる
   function sum() {
     var n = tries.length, f = tries.filter(function (x) { return x[0]; }).length, l = tries[n - 1], av = tries.reduce(function (a, x) { return a + x[1]; }, 0) / n;
     $('sum').textContent = n + '回読んで、全部に色が付いたのは' + f + '回。' + l[2].toFixed(1) + '秒の声を調べるのに ' + l[1].toFixed(1) + '秒かかりました。' + (n < 3 ? 'あと' + (3 - n) + '回で判定します。' : f / n < 2 / 3 ? '→ 聞き取りが足りません。' : av > 6 ? '→ 聞き取れますが、待ち時間が長めです。' : '→ 使えそうです。');
   }
-  [].forEach.call(document.querySelectorAll('[data-v]'), function (b) { b.onclick = function () { if (st !== 'idle') return; if (b.dataset.v === '1') { $('au').pause(); $('say').textContent = 'じぶんで たしかめられたね！'; } else start(); }; });
+  [].forEach.call(document.querySelectorAll('[data-v]'), function (b) { b.onclick = function () { if (st !== 'idle') return; if (b.dataset.v === '1') { $('au').pause(); if (self) { done = Yomu.TEXTS[cur].s.map(function () { return true; }); paint(); } $('say').textContent = self ? 'よめたね！ じぶんで たしかめられたね！' : 'じぶんで たしかめられたね！'; } else start(); }; });
   document.addEventListener('visibilitychange', function () { if (document.hidden && (st === 'rec' || st === 'open')) { run++; try { rec && rec.stop(); } catch (e) {} free(); idle(READY); } });
   addEventListener('pagehide', function () { mark(''); drop(); });
 
-  var was = ''; try { was = sessionStorage.getItem('koe_step') || ''; } catch (e) {} mark('');
-  if (was) note('前回は' + (was === 'load' ? '部品を読み込んでいる' : '声を調べている') + '途中で、ページが閉じられました。この端末には重すぎるおそれがあります。');
-  else if (!window.Worker || !window.WebAssembly || !window.MediaRecorder) note('このブラウザでは動きません。iPad なら Safari で開いてください。');
+  var was = ''; try { was = localStorage.getItem('koe_step') || ''; } catch (e) {} mark('');
+  if (was) { note('前回は' + (was === 'load' ? '部品を読み込んでいる' : '声を調べている') + '途中で、ページが閉じられました。この端末には重すぎるようなので、録音して聞き直す形で始めます。'); $('agree').textContent = 'はじめる'; $('again').hidden = false; }
+  else if (!window.MediaRecorder) note('このブラウザでは動きません。iPad なら Safari で開いてください。');
 })();
 </script>
 </body>

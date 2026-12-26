@@ -4,3 +4,6 @@
 - 文と照らし合わせは `../yomu/match.js`。聞き取りは、そのままの声で1回、足りなければ、だまっている所をつめて（`oto.js`）もう1回。
 - `ort/` は onnxruntime-web 1系の配布物そのまま（MIT）。画面に「Powered by Moonshine AI」を出すのは、使うための決まり。
 - 点検：`PLAYWRIGHT=… MODEL=<部品のフォルダ> WAV=<48kHz の wav> node asobu/koe/test/shots.js . <出力先> [画面の名前]`
+- iPad の Safari は大きな共有メモリを断るので、`mem.js` で最大を512MBに下げてから読む（WebKit bug 255103）。`ort/` の中身は変えていない。
+- 聞き取りが動かないとき（メモリ・通信・途中で止まる・返事がない・前回ページが閉じた）は、自動で「録音して、自分で聞き直して○」に切り替わる（`selfMode`）。端末に残すのは、途中で閉じた印（`koe_step`）だけ。
+- 点検の `MODE`：なし／ipad／oom／net／hang。5つとも通すこと。
