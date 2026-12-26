@@ -120,7 +120,7 @@
   }
   async function homework() {
     var me = scene; if (!s.pack) { var i = await ask('学校では何年生？<div class="sub">その学年の宿題の問題が出る。</div>', [1, 2, 3, 4, 5, 6].map(function (g) { return g + '年生'; }), 'yr'); if (me !== scene) return; s.pack = { g: i + 1, st: {} }; await save(); if (me !== scene) return; if (!C.packDue(s, today()).length) { await ask('今は、解く問題がないよ。', ['わかった']); return title(); } }
-    var lv0 = s.hero.lv, a = ART.people.sensei, n = 0, got = 0, q; me = show('<div class="top"><div class="me" style="font-size:22px">宿題の問題</div><button id="bk">やめる</button></div><div class="dojo" style="background-image:url(' + scenery() + ')"><img src="' + a.idle + '" alt=""><div class="plate dj"></div></div><div class="cmd"></div>'); var cmd = $('.cmd'); on('#bk', title); Bgm.play('town');
+    var lv0 = s.hero.lv, a = ART.people.sensei, n = 0, got = 0, q; me = show('<div class="top"><div class="me" style="font-size:22px">宿題の問題</div><button id="bk">やめる</button></div><div class="dojo" style="background-image:url(' + scenery() + ')"><img src="' + a.idle + '" alt=""><div class="plate dj"></div></div><div class="cmd"></div>'); var cmd = $('.cmd'); on('#bk', title); Bgm.play('study');
     while ((q = C.packDue(s, today())[0])) {
       $('.dj').textContent = 'あと' + C.packDue(s, today()).length + '問'; n++;
       await quizBox(cmd, { sub: 'pk', step: q.p.id, x: Pack.make(q.p, q.i, Math.random), head: KY(q.p.t), done: function (r) { var e = C.subDone(s, r, today()); got += r.coin || 0; save(); return { exp: e, say: r.coin ? 'コイン ＋' + r.coin : 'もう一度出るよ', ms: 800 }; } }); if (me !== scene) return;
@@ -228,7 +228,8 @@
   function put() { var b = $('#bg'); if (!b) return; b.innerHTML = bags(); b.classList.add('on'); clearTimeout(b.t); b.t = setTimeout(function () { b.classList.remove('on'); }, 2600); }
   var DO = { battle: 'モンスターを探そう', boss: 'ボスにいどもう', road: '黄色い道を進もう', dig: '岩をほろう', build: '家を建てよう' }, ARR = '<svg viewBox="0 0 24 24"><path d="M12 4l9 14H3z" fill="currentColor"/></svg>';
   function goalKind() { var g = FM.goal(fieldState()); return g && hidden(g) ? 'road' : A.nodes[Math.min(s.clear, C.last)].kind; }
-  function tune() { Bgm.play(FM.safe(s.pos[0], s.pos[1]) ? 'town' : 'field'); }
+  function tuneAt(p) { var z = FM.zone(p[1]); return FM.safe(p[0], p[1]) ? 'town' : z && z.bgm || 'field'; }   // 曲は場所で替わる（field.json の zones の bgm）
+  function tune() { Bgm.play(tuneAt(s.pos)); }
   // 画面のスティックと A・B・X・Y。w＝動かす相手（walk か ダンジョン）、F＝ボタンの働き
   function sticks(w, F) {
     // スティック：まん中からの向きで歩く。指が外へ出ても、はなすまで つづく。まん中へもどすと止まる
@@ -265,7 +266,7 @@
         onMove: function (p) {
           s.pos = p; FM.F.ev.forEach(function (e) { if (e.kind === 'warp' && !s.warp[e.id] && Math.abs(e.at[0] - p[0]) + Math.abs(e.at[1] - p[1]) <= 3) { s.warp[e.id] = 1; s.rest = e.id; Sound.play('heal'); toast('ワープ石が光った！'); } });
           if (Date.now() - posAt > 2500) { posAt = Date.now(); save(); }
-          var in1 = FM.safe(p[0], p[1]); if (in1 !== town) { town = in1; tune(); toast(in1 ? '町に入った。モンスターは出ない。' : 'モンスターが出る場所だ！'); }
+          var in1 = FM.safe(p[0], p[1]); tune(); if (in1 !== town) { town = in1; toast(in1 ? '町に入った。モンスターは出ない。' : 'モンスターが出る場所だ！'); }
           quiet++; if (in1 || (!s.clear && !(s.run[0] && s.run[0].i)) || FM.F.foes !== 'hidden' || FM.F.ev.some(function (e) { return (e.kind === 'warp' || (e.node != null && !isDone(e))) && Math.abs(e.at[0] - p[0]) + Math.abs(e.at[1] - p[1]) <= 2; })) return;
           var z = FM.zone(p[1]), m = z && C.meet(s, FM.tile(p[0], p[1]), quiet, z); if (m) { act(function () { return meet(m); }); return false; }
         },
@@ -512,7 +513,7 @@
       cmd.innerHTML = '<div class="hd"><span class="grow">' + esc(C.nameOf(s, id)) + 'に勝った！</span></div>' + expBox() + '<div class="row c wnr"><span class="cnt">' + blk(g.type) + ' ＋' + g.mat + '</span><span class="cnt">' + coins('＋' + g.coin) + '</span>' + (g.pot ? '<span class="cnt">' + pots('＋1') + '</span>' : '') + '<button class="go" id="nx">' + (idx + 1 < foes.length ? '次へ' : 'やったー！') + '</button></div>';
       fillExp(); await new Promise(function (ok) { on('#nx', ok, cmd); }); await grew(g.lv0); return 'win';
     }
-    var dim = B.lamp && B.lamp.ok < B.lamp.need && (B.hero.hp > 0 || B.friend.hp > 0); if (B.lamp) s.boss[id] = { ok: B.lamp.ok, n: B.lamp.asked }; var lost = C.lose(s, n, wild, B); if (wild) log('wild', null, id); else log('lose', n, id); C.heal(s); s.pos = innPos(); Bgm.play(null); Sound.play('lose'); cmd.innerHTML = '<div class="hd"><span class="grow">' + (dim ? 'ランプが足りなかった…' : '力つきてしまった…') + '</span></div>'; await save(); await T.wait(1100); if (me !== scene) return 'left';
+    var dim = B.lamp && B.lamp.ok < B.lamp.need && (B.hero.hp > 0 || B.friend.hp > 0); if (B.lamp) s.boss[id] = { ok: B.lamp.ok, n: B.lamp.asked }; var lost = C.lose(s, n, wild, B); if (wild) log('wild', null, id); else log('lose', n, id); C.heal(s); s.pos = innPos(); Bgm.play(null); Sound.play('lose'); cmd.innerHTML = '<div class="hd"><span class="grow">' + (dim ? 'ランプが足りなかった…' : '力つきてしまった…') + '</span></div>'; await save(); await T.wait(1100); if (me !== scene) return 'left'; Bgm.play('lose');
     await talk([dim ? ['ランプが ' + B.lamp.ok + '個ついた。', '全部で' + B.lamp.need + '個必要だ。'] : ['力つきてしまった…', '宿屋で目が覚めた。']].concat(lost ? [['コインを' + lost + '枚', '落としてしまった。']] : [], wild || B.lamp ? [] : [['次は少し', '楽になる。']])); if (me !== scene) return 'left'; await grew(B.lv0); if (B.lamp && await ask('特訓をする？<br>次のボスが少し<br>楽になる。', ['する', 'また今度']) === 0) { train(); return 'lose'; } field(); toast('HPとMPが全回復した！'); return 'lose';
   }
 
@@ -549,7 +550,7 @@
     async function over() {                    // おわり：クリア・力つきた・帰る
       var why = st.over, E = DG.end(st), lv0 = st.lv0, ev = FM.F.ev.filter(function (x) { return x.id === st.at; })[0], o = ''; if (why === 'clear') { E.coin += Math.round(ev.clear.coin * (1 + (s.hero.lv - 1) * R.coinPerFoeLv) * C.mode(s).coin); E.bag[st.type] = (E.bag[st.type] || 0) + ev.clear.mat; }
       s.coin += E.coin; s.pot = Math.min(R.heal.max, s.pot + E.pot); Object.keys(E.bag).forEach(function (k) { s.bag[k] += E.bag[k]; o += ' ' + blk(k) + '＋' + E.bag[k]; }); log('cave', E.floor, why || 'out'); s.caves = (s.caves || 0) + (why === 'clear' ? 1 : 0); s.cave = null; if (why === 'lose') { C.heal(s); s.pos = innPos(); } await save(); if (me !== scene) return;
-      if (why === 'lose') { Bgm.play(null); Sound.play('lose'); await T.wait(700); await talk([['力つきてしまった…', '宿屋で目が覚めた。']].concat(E.lost ? [['拾ったコインを' + E.lost + '枚', '落としてしまった。']] : [])); }
+      if (why === 'lose') { Bgm.play(null); Sound.play('lose'); await T.wait(700); Bgm.play('lose'); await talk([['力つきてしまった…', '宿屋で目が覚めた。']].concat(E.lost ? [['拾ったコインを' + E.lost + '枚', '落としてしまった。']] : [])); }
       else { if (why) { Bgm.play('win'); } await ask((why ? '<b>ダンジョンをクリアした！</b><br>' : '外へ出た。<br>') + coins('＋' + E.coin) + (E.pot ? ' ' + pots('＋' + E.pot) : '') + o, [why ? 'やったー！' : 'わかった']); }
       if (me !== scene) return; await grew(lv0); field();   // grew は「技を選ぶ」の画面に替わることがあるので、scene は見ない
     }
@@ -621,7 +622,7 @@
   // ---- たまご・しんか ----
   // ためてある知らせ（s.news）を順に見せ、待っている たまごが あれば えらんでもらう。画面が変わったら false
   async function tellAll(me) {
-    var was = s.friend + C.stage(s, s.friend); while (s.news && s.news.length) { var x = s.news.shift(); save(); await ({ egg: found, hatch: hatch, grow: grow })[x.k](x.id); if (x.k === 'grow' && x.id === s.friend) was = ''; if (me !== scene) return false; hud(); }
+    var was = s.friend + C.stage(s, s.friend), nw = s.news && s.news.length; if (nw) Bgm.play('evolve'); while (s.news && s.news.length) { var x = s.news.shift(); save(); await ({ egg: found, hatch: hatch, grow: grow })[x.k](x.id); if (x.k === 'grow' && x.id === s.friend) was = ''; if (me !== scene) return false; hud(); } if (nw) tune();
     var l = C.T.eggChoice(s.hero, s.friends); if (!l.length) { if (was === s.friend + C.stage(s, s.friend)) return true; field(); return false; }   // 連れている子の絵が変わったら、歩く画面を かき直す
     var i = await ask((l.length > 1 ? 'どちらのたまごを<br>あたためる？' : 'このたまごを<br>あたためよう！'), l.map(function (e) { return '<img src="' + eggPic(e.type, 0) + '" alt=""><span>' + blk(e.type) + ' ' + R.types[e.type] + '</span>'; }), 'nw egs');
     C.T.eggWarm(s.hero, l[i].id); Sound.play('get'); save(); if (me !== scene) return false; if (was !== s.friend + C.stage(s, s.friend)) { field(); return false; } hud(); return true;
@@ -674,7 +675,7 @@
   // とっくん：まちがえた もんだいを5つ。おわると、つぎの ボスの げんきが 少しへる
   async function train() {
     var lv0 = s.hero.lv, n = R.boss.train.n, l = s.hero.miss.slice(-n).reverse(), a = ART.people.sensei, me = show('<div class="top"><div class="me" style="font-size:22px">特訓</div><button id="bk">やめる</button></div><div class="dojo" style="background-image:url(' + scenery() + ')"><img src="' + a.idle + '" alt=""><div class="plate dj"></div></div><div class="cmd"></div>'), cmd = $('.cmd');
-    on('#bk', function () { field(); }); Bgm.play('town');
+    on('#bk', function () { field(); }); Bgm.play('study');
     for (var i = 0; i < n; i++) {
       $('.dj').textContent = (i + 1) + '問目／' + n + '問'; var p = l[i] && l[i].split('|'), st = p ? +p[0] : C.T.top(s.hero), x = p && Quiz.again(st, p[1], Math.random);
       await quizBox(cmd, { step: st, x: x, re: !!p, head: p ? '前にまちがえた問題' : '新しい問題', done: function (r) { var e = C.quizDone(s, null, 0, r, true, today()); save(); return { exp: e, say: 'その調子！', ms: 700 }; } }); if (me !== scene) return;
@@ -701,6 +702,7 @@
 
   // ---- しま（おうち・なかま・つくる） ----
   function island(n) {
+    Bgm.play('build');
     var bl = C.homeList(s).sort(function (a, b) { return C.homeNeed(a.id) - C.homeNeed(b.id); });
     show('<div class="top"><div class="me" style="font-size:22px">' + (n != null ? '家' : '島') + '</div><button id="stt">ステータス</button><button id="mv">技</button><button id="ks">着がえ</button><button id="bk">もどる</button>' + '</div><div class="scr"><div class="in2"><div style="background:#234f68;border-radius:12px;padding:8px;margin-bottom:14px">' + bags() + '</div>'
       + (bl.length ? '<h2>家がほしいモンスター</h2><div class="cards">' + bl.map(function (m) { var k = C.homeNeed(m.id), h = s.bag[m.type]; return '<div class="card"><img src="' + monArt(m.id).wild + '" alt=""><div>' + esc(C.nameOf(s, m.id)) + '</div><div>' + blk(m.type) + ' ' + Math.min(h, k) + ' ／ ' + k + '</div><button data-b="' + m.id + '"' + (C.canBuild(s, m.id) ? ' style="background:#ffd84d"' : ' disabled') + '>' + (C.canBuild(s, m.id) ? '建てる！' : 'あと ' + (k - h) + '個') + '</button></div>'; }).join('') + '</div>' : '')
@@ -744,6 +746,7 @@
   }
   // ---- おみせ（コインで かう） ----
   function shop() {
+    Bgm.play('shop');
     var p = A.people.mise, a = ART.people.mise;
     show('<div class="top"><div class="me" style="font-size:22px">お店</div><span class="cnt mn">' + coins(s.coin) + '</span><button id="bk">もどる</button></div><div class="scr"><div class="in2">' + (a ? '<div class="row" style="margin-bottom:12px"><img src="' + a.idle + '" alt="" style="width:110px"><div class="panel grow">何を買う？</div></div>' : '')
       + '<div class="cards">' + ['w', 'a'].map(function (k) { var it = C.nextItem(s, k), now = GameRules.find(R.items, s.hero[k]); if (!it) return '<div class="card"><img src="' + ART.item[k].replace('{id}', now.id) + '" alt="">' + now.name + '<br>最強装備！</div>'; var lk = s.hero.lv < it.lv, no = s.coin < it.coin; return '<div class="card"><img src="' + ART.item[k].replace('{id}', it.id) + '" alt=""><div>' + it.name + '</div><div class="sub">' + (k === 'a' ? 'ぼうぎょ' : 'こうげき') + ' ＋' + (it.v - now.v) + '</div><div class="cnt">' + coins(it.coin) + '</div><button data-c="' + it.id + '"' + (lk || no ? ' disabled' : ' style="background:#ffd84d"') + '>' + (lk ? 'レベル' + it.lv + 'から' : no ? 'あと ' + (it.coin - s.coin) + '枚' : '買う') + '</button></div>'; }).join('')
