@@ -96,13 +96,13 @@
     // ---- 問題：時間は計らない。q＝{ q: 式, a, c: 3つ, lead: 場面の文, pic: まちがえたときに見せる絵（HTML）, see: 記録とプリント用の絵（js/quiz.js と同じ形）, full: 答えの入った式, step, k }。1回目で合ったら true ----
     X.ask = function (q, log) {
       return new Promise(function (ok) {
-        var t0 = Date.now(), over = false, my = gen, o = X.ov('<div class="mi-pn mi-ask">' + (q.lead ? '<p class="mi-lead">' + q.lead + '</p>' : '') + '<b class="mi-q">' + esc(q.q) + '</b><div class="mi-ans">' + q.c.map(function (c, i) { return '<button data-i="' + i + '">' + esc(c) + '</button>'; }).join('') + '</div><p class="mi-say" role="status">ゆっくり考《かんが》えていいよ</p><div class="mi-see"></div><div class="mi-c"></div></div>', 'low'), b = [].slice.call(o.querySelectorAll('[data-i]'));
+        var t0 = Date.now(), over = false, my = gen, o = X.ov('<div class="mi-pn mi-ask">' + (q.lead ? '<p class="mi-lead">' + q.lead + '</p>' : '') + '<b class="mi-q">' + F(esc(q.q)) + '</b><div class="mi-ans">' + q.c.map(function (c, i) { return '<button data-i="' + i + '">' + F(esc(c)) + '</button>'; }).join('') + '</div><p class="mi-say" role="status">ゆっくり考《かんが》えていいよ</p><div class="mi-see"></div><div class="mi-c"></div></div>', 'low'), b = [].slice.call(o.querySelectorAll('[data-i]'));
         b.forEach(function (x, i) { x.onclick = function () {
           if (over || dead || my !== gen) return; over = true; var good = q.c[i] === q.a, say = o.querySelector('.mi-say'); if (log) log.push({ q: q, ok: good, pick: q.c[i] });
           b.forEach(function (y, j) { y.disabled = true; y.classList.remove('mi-cur'); y.classList.toggle('ok', q.c[j] === q.a); y.classList.toggle('ng', j === i && !good); }); X.snd(good ? 'friend' : 'put');
           if (opt.onAnswer && !q.mute) try { opt.onAnswer(q, good, { ok: good, pick: q.c[i], sec: Math.round((Date.now() - t0) / 1000) }); } catch (e) { console.error(e); }
-          say.className = 'mi-say ' + (good ? 'ok' : 'ng'); say.innerHTML = good ? F('正解《せいかい》！') : F('答《こた》えは ') + esc(q.full || q.q + ' ' + q.a); if (good) return X.later(function () { X.off(); ok(true); }, 800);
-          if (q.pic) o.querySelector('.mi-see').innerHTML = q.pic; o.querySelector('.mi-c').innerHTML = F('<button class="go">次《つぎ》へ</button>'); o.querySelector('.mi-c .go').onclick = function () { X.off(); ok(false); };
+          say.className = 'mi-say ' + (good ? 'ok' : 'ng'); say.innerHTML = good ? F('正解《せいかい》！') : F('答《こた》えは ' + esc(q.full || q.q + ' ' + q.a)); if (good) return X.later(function () { X.off(); ok(true); }, 800);
+          if (q.pic) o.querySelector('.mi-see').innerHTML = q.pic; o.made = Date.now(); o.querySelector('.mi-c').innerHTML = F('<button class="go">次《つぎ》へ</button>'); o.querySelector('.mi-c .go').onclick = function () { X.off(); ok(false); };
         }; });
       });
     };
@@ -113,10 +113,12 @@
       return new Promise(function (ok) { X.tip(''); var m = $('.mi-msg'); if (m) m.remove(); var o = X.ov('<div class="mi-pn"><h2>' + t + '</h2>' + body + (g ? '<p><b>' + esc(g) + '</b></p>' : '') + '<div class="mi-c"><button data-back>' + (opt.only ? '終《お》わる' : 'ほかの遊《あそ》び') + '</button><button class="go">もう1回《かい》</button></div></div>'); o.querySelector('.go').onclick = function () { X.off(); ok(true); }; o.querySelector('[data-back]').onclick = opt.only ? close : hub; });
     };
     function pause() {
-      if (stop || !G || $('.mi-ov') || !$('.mi-ps')) return; stop = true; if (BGM) BGM.hush && BGM.hush(true); if (G.pause) G.pause(true); var o = X.ov('<div class="mi-pn"><h2>ひと休《やす》み</h2><div class="mi-c"><button data-end>やめる</button><button class="go" data-back>つづける</button></div></div>');
+      var ask = $('.mi-ov'); if (stop || !G || ask && !ask.classList.contains('low') || !$('.mi-ps')) return; stop = true;   // 問題の途中でも止められる。問題は よけておいて、つづけるで 元にもどす
+      if (ask) { ask.remove(); var a = X.ov('<div class="mi-pn"><h2>ひと休《やす》み</h2><div class="mi-c"><button data-end>やめる</button><button class="go" data-back>つづける</button></div></div>'); a.querySelector('.go').onclick = function () { X.off(); ask.made = Date.now(); el.appendChild(ask); stop = false; }; a.querySelector('[data-end]').onclick = function () { stop = false; (opt.only ? close : hub)(); }; return; }
+      if (BGM) BGM.hush && BGM.hush(true); if (G.pause) G.pause(true); var o = X.ov('<div class="mi-pn"><h2>ひと休《やす》み</h2><div class="mi-c"><button data-end>やめる</button><button class="go" data-back>つづける</button></div></div>');
       o.querySelector('.go').onclick = function () { X.off(); stop = false; if (BGM && BGM.hush) BGM.hush(false); if (G && G.pause) G.pause(false); }; o.querySelector('[data-end]').onclick = function () { stop = false; if (BGM && BGM.hush) BGM.hush(false); (opt.only ? close : hub)(); };
     }
-    function onHide() { if (document.hidden) pause(); } document.addEventListener('visibilitychange', onHide);
+    function onHide() { if (document.hidden && !$('.mi-ov')) pause(); } document.addEventListener('visibilitychange', onHide);
 
     function wait(on) { $('.mi-load').style.display = on ? '' : 'none'; }
     function drop() { gen++; timers = []; if (G && G.end) G.end(); G = null; X.hud.innerHTML = ''; var m = $('.mi-msg'); if (m) m.remove(); if (scene) { scene.traverse(function (o) { if (o.isInstancedMesh && o !== cube) o.dispose(); if (o.isSprite && o.material.map) { o.material.map.dispose(); o.material.dispose(); } }); while (scene.children.length) scene.remove(scene.children[0]); } }

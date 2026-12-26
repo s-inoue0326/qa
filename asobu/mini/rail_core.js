@@ -1,10 +1,10 @@
 // すごろく鉄道の決まり（駅・お金・相手の考え方）。画面を知らない。金額は段ごとの表 LEVELS だけで変える
 (function (root) {
   'use strict';
-  //  coin 使うお金（大きい順）、step 金額のきざみ、start はじめのお金、job しごとの給料、shop お店のねだん、goal 目的駅のごほうび、bill おつりの問題で出すお金（無ければ ぴったり はらうだけ）
+  //  coin 使うお金（大きい順）、step 金額のきざみ、start はじめのお金、job しごとの給料、shop お店のねだん、goal 目的駅のごほうび、bill おつりの問題で出すお金
   var LEVELS = {
-    a: { coin: [10, 1], step: 1, start: 30, job: [11, 29], shop: [12, 48], goal: 20 },
-    b: { coin: [100, 50, 10], step: 10, start: 300, job: [110, 290], shop: [120, 480], goal: 200 },
+    a: { coin: [10, 1], step: 1, start: 30, job: [11, 29], shop: [12, 48], goal: 20, bill: [50] },
+    b: { coin: [100, 50, 10], step: 10, start: 300, job: [110, 290], shop: [120, 480], goal: 200, bill: [500] },
     c: { coin: [500, 100, 50, 10, 1], step: 1, start: 300, job: [111, 289], shop: [123, 487], goal: 200, bill: [500] },
     d: { coin: [5000, 1000, 500, 100, 50, 10], step: 10, start: 3000, job: [1110, 2890], shop: [1230, 4870], goal: 2000, bill: [5000] }
   };
@@ -18,10 +18,10 @@
     G.move = function (who, n) { var p = G.p[who], hit = 0; for (var i = 1; i <= n; i++) { p.at = (p.at + 1) % N; if (p.at === G.goal) { hit = i; p.money += L.goal; G.goal = (G.goal + int(5, 10)) % N; break; } } return { st: G.st[p.at], hit: hit, went: hit || n }; };     // 目的駅に着いたら、そこで止まる
     G.pay = function (help) { return yen(help ? [L.job[0] * 0.5, L.job[1] * 0.5] : L.job); };                    // help＝買えないお店・相手のお店で お手伝い（半分くらい）
     function half(v) { return Math.ceil(v / 2 / L.step) * L.step; }
-    G.work = function (who, v, right) { var tip = right ? half(v) : 0; G.p[who].money += v + tip; return tip; };                                       // 正解でチップが半分つく。まちがえても給料は入る
+    G.work = function (who, v, right) { var tip = right ? v : 0; G.p[who].money += v + tip; return tip; };                                       // 正解で2ばい。まちがえても給料は入る
     G.can = function (who, s) { return s.t === 'shop' && s.own < 0 && G.p[who].money >= s.price; };
-    G.buy = function (who, s, right) { G.p[who].money -= s.price; s.own = who; s.big = !!right; return G.worth(s); };                              // 1回目で正しくはらえたら 大きいお店（ねうち1.5倍）
-    G.worth = function (s) { return s.price + (s.big ? half(s.price) : 0); };
+    G.buy = function (who, s, right) { G.p[who].money -= s.price; s.own = who; s.big = !!right; return G.worth(s); };                              // 1回目で正しくはらえたら 大きいお店（ねうち2ばい）
+    G.worth = function (s) { return s.price * (s.big ? 2 : 1); };
     G.sale = function (who, s) { var v = half(s.price); G.p[who].money += v; return v; };
     G.shops = function (who) { return G.st.filter(function (s) { return s.own === who; }); };
     G.total = function (who) { return G.p[who].money + G.shops(who).reduce(function (n, s) { return n + G.worth(s); }, 0); };
@@ -32,5 +32,5 @@
     G.split = function (v) { return L.coin.map(function (c) { var n = Math.floor(v / c); v -= n * c; return [c, n]; }).filter(function (x) { return x[1]; }); };
     return G;
   }
-  root.RailCore = { LEVELS: LEVELS, N: N, TURNS: TURNS, SHOP: SHOP, KIND: KIND, CPU: 0.35, make: make };
+  root.RailCore = { LEVELS: LEVELS, N: N, TURNS: TURNS, SHOP: SHOP, KIND: KIND, CPU: 0.6, make: make };
 })(typeof window === 'undefined' ? globalThis : window);

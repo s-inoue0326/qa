@@ -105,4 +105,5 @@
 @media (max-height:480px){.rl-n{zoom:.72}.rl-tray{min-height:44px}.mi .rl-tray button,.mi .rl-coins button{min-height:38px;min-width:40px}.mi .rl-coins button{min-width:60px;min-height:42px}.rl-coins{margin-top:4px}.mi .rl-c b{font-size:30px}.rl-r{font-size:13px}}
 @media (max-width:620px){.rl-r{font-size:12px}.mi .rl-coins button{min-width:60px}.mi .rl-c button{width:96px}}
 @media (min-height:481px) and (min-width:621px){.rl-pile .rl-n{zoom:1.3}}
-@media (max-height:480px){.mi:has(.rl-s) .mi-msg.dg{top:34%}}
+@media (max-height:480px){.mi:has(.rl-s) .mi-msg.dg{top:34%}.mi:has(.rl-s) .mi-tip{top:auto;bottom:calc(8px + var(--b));max-width:calc(100% - 250px)}}
+.rl-pile i{display:inline-flex;gap:3px;margin-right:6px}.rl-s p{line-height:1.5}
