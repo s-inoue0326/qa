@@ -1,5 +1,5 @@
 // ミニゲームの入れ物。遊びを1つずつ別のファイルにして、ここが 画面・読みこみ・問題・入力・音・重さの調整を受け持つ。使い方は README.md
-//   Mini.open({ who, art: { idle, joy }, grade: 1〜4, still, only: 遊びのid, onAnswer: function (問題, 1回目で合ったか, { pick, sec }) {}, onResult: function (結果) { return 'ごほうびの ことば'; } }).then(function (結果の一覧) {})
+//   Mini.open({ who, art: { idle, joy }, grade: 1〜4, still, only: 遊びのid（選ぶ画面を出さない）, onAnswer: function (問題, 1回目で合ったか, { pick, sec }) {}, onResult: function (結果) { return 'ごほうびの ことば'; } }).then(function (結果の一覧) {})
 // 保存はしない。あそぶページの Sound・Bgm・Pad・Ruby があれば使う
 (function (root) {
   'use strict';
@@ -27,7 +27,7 @@
     function frame(ms) { if (dead) return; raf = requestAnimationFrame(frame); var dt = Math.min(0.05, (ms - last) / 1000); last = ms; if (!root.Mini.hold) step(dt, ms); }
     function step(dt) {
       if (stop || document.hidden) return; X.now += dt; for (var i = 0; i < timers.length; i++) if (X.now >= timers[i].at) { var t = timers.splice(i--, 1)[0]; if (t.g === gen) t.f(); }
-      pad(); if (G && G.tick) G.tick(dt); particles(dt); if (G && ren && !root.Mini.blind) { ren.render(scene, cam); ease(dt); }
+      pad(); if (G && G.tick) G.tick(dt); particles(dt); if (G && ren && !root.Mini.blind) { ease(dt); ren.render(scene, cam); }   // 大きさを変えると絵が消えるので、描く前に
     }
     X.step = step;
 
@@ -89,7 +89,7 @@
     };
     X.msg = function (h, cls, sec) { var m = $('.mi-msg'); if (m) m.remove(); m = document.createElement('div'); m.className = 'mi-msg mi-out show ' + (cls || ''); m.style.setProperty('--d', (sec || 1.6) + 's'); m.innerHTML = F(h); m.setAttribute('role', 'status'); el.appendChild(m); m.addEventListener('animationend', function () { m.remove(); }); };
     X.tip = function (h) { var m = $('.mi-tip'); if (m) m.remove(); if (!h) return; m = document.createElement('div'); m.className = 'mi-tip'; m.innerHTML = F(h); X.hud.appendChild(m); };
-    // ---- 問題：時間は計らない。q＝{ q: 式, a, c: 3つ, lead: 場面の文, see: まちがえたときに見せる絵, full: 答えの入った式, step, k }。1回目で合ったら true ----
+    // ---- 問題：時間は計らない。q＝{ q: 式, a, c: 3つ, lead: 場面の文, pic: まちがえたときに見せる絵（HTML）, see: 記録とプリント用の絵（js/quiz.js と同じ形）, full: 答えの入った式, step, k }。1回目で合ったら true ----
     X.ask = function (q, log) {
       return new Promise(function (ok) {
         var t0 = Date.now(), over = false, my = gen, o = X.ov('<div class="mi-pn mi-ask">' + (q.lead ? '<p class="mi-lead">' + q.lead + '</p>' : '') + '<b class="mi-q">' + esc(q.q) + '</b><div class="mi-ans">' + q.c.map(function (c, i) { return '<button data-i="' + i + '">' + esc(c) + '</button>'; }).join('') + '</div><p class="mi-say" role="status">ゆっくり考《かんが》えていいよ</p><div class="mi-see"></div><div class="mi-c"></div></div>', 'low'), b = [].slice.call(o.querySelectorAll('[data-i]'));
@@ -98,7 +98,7 @@
           b.forEach(function (y, j) { y.disabled = true; y.classList.remove('mi-cur'); y.classList.toggle('ok', q.c[j] === q.a); y.classList.toggle('ng', j === i && !good); }); X.snd(good ? 'friend' : 'put');
           if (opt.onAnswer && !q.mute) try { opt.onAnswer(q, good, { ok: good, pick: q.c[i], sec: Math.round((Date.now() - t0) / 1000) }); } catch (e) { console.error(e); }
           say.className = 'mi-say ' + (good ? 'ok' : 'ng'); say.innerHTML = good ? F('正解《せいかい》！') : F('答《こた》えは ') + esc(q.full || q.q + ' ' + q.a); if (good) return X.later(function () { X.off(); ok(true); }, 800);
-          if (q.see) o.querySelector('.mi-see').innerHTML = q.see; o.querySelector('.mi-c').innerHTML = F('<button class="go">次《つぎ》へ</button>'); o.querySelector('.mi-c .go').onclick = function () { X.off(); ok(false); };
+          if (q.pic) o.querySelector('.mi-see').innerHTML = q.pic; o.querySelector('.mi-c').innerHTML = F('<button class="go">次《つぎ》へ</button>'); o.querySelector('.mi-c .go').onclick = function () { X.off(); ok(false); };
         }; });
       });
     };

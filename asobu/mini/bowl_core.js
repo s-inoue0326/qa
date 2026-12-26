@@ -4,7 +4,7 @@
   var B = {
     lane: 2.2, gut: 0.95, head: -34, gap: 1.15, end: -39.4,        // レーンの半分の幅、みぞの幅、1番ピンの場所、ピンの間、奥のはし
     r: 0.58, big: 0.8, mass: 6.2, pinMass: 1.1, g: 34,            // ボール（光るボールは大きい）、重さ、重力
-    v: [20, 34], ang: 0.085, curve: 5.2,                           // 投げる速さ（弱〜強）、角度の限り（ラジアン）、曲がりの強さ
+    v: [20, 34], ang: 0.085, curve: 5.2, push: 7,                           // 投げる速さ（弱〜強）、角度の限り（ラジアン）、曲がりの強さ
     pin: { w: 0.44, h: 1.06, top: 0.36, th: 0.5, c: 0.75 }, f: [0.35, 0.12, 0.5, 0.5]                 // ピンの当たり：体の箱と頭の箱
   };
   B.spots = (function () { var l = []; for (var r = 0; r < 4; r++) for (var i = 0; i <= r; i++) l.push([(i - r / 2) * B.gap, B.head - r * B.gap * 0.866]); return l; })();
@@ -39,7 +39,7 @@
       if (G.state !== 'roll') return; acc += Math.min(dt, 0.1);
       while (acc >= H && G.state === 'roll') {
         acc -= H; G.t += H; if (G.curve && !G.hit && ball.position.z < -8 && ball.position.y > G.size * 0.8) ball.velocity.x += G.curve * B.curve * H * 1.2;
-        W.step(H); if (G.hit && ball.velocity.y > 1.2) ball.velocity.y = 1.2; if (!G.hit && ball.position.y < G.size * 0.6 && ball.position.z > B.head + 1) G.gutter = true;
+        W.step(H); if (G.hit && ball.velocity.y > 1.2) ball.velocity.y = 1.2; if (G.hit && ball.position.y > 0 && ball.position.z > B.end && ball.velocity.z > -B.push) ball.velocity.z -= 40 * H; if (!G.hit && ball.position.y < G.size * 0.6 && ball.position.z > B.head + 1) G.gutter = true;
         // おわり：当たってから静かになったとき、または時間切れ
         var past = ball.position.z < B.end || ball.velocity.length() < 0.6, calm = pins.every(function (b, i) { return !G.up[i] || b.sleepState === 2 || b.velocity.length() + b.angularVelocity.length() < 0.35 || b.position.y < -0.6; });
         if ((past && calm && G.t > (G.hit ? G.th + 1.1 : 1.2)) || (G.hit && G.t > G.th + 4.2) || G.t > 9) finish();
