@@ -1,9 +1,9 @@
-// 音楽を鳴らす部品。曲はすべて自作。battle は楽器の音源（MuseScore_General SoundFont、MIT・一部CC0/PD）で作った物、ほかは test/bgm/song.js と make.js で作った物
+// 音楽を鳴らす部品。boss は Gemini のアプリで作った曲。ほかの7曲は Claude が作り、楽器の音源（MuseScore_General SoundFont、MIT・一部CC0/PD）で鳴らした物
 // Bgm.play('town') で曲を替える（同じ曲なら続ける）。Bgm.on＝あり・なし。ctx は clock.js の Sound と同じものを使う
 (function (root) {
   'use strict';
-  // くり返す所 [はじめ, おわり]（秒）。make.js が出した数を貼る
-  var LOOP = {"field":[1.7391,29.5652],"town":[2.4,40.8],"title":[2.1429,36.4286],"cave":[2.6087,44.3478],"battle":[1.71429,56.57143],"boss":[1.3636,23.1818],"win":[1.7143,22.2857],"race":[1.4286,24.2857]}, SAME = { race2: ['race', 1.12] };
+  // くり返す所 [はじめ, おわり]（秒）。曲といっしょに渡される数を貼る
+  var LOOP = {"field":[1.81819,60.0],"town":[2.30769,57.69231],"title":[2.0339,50.84746],"cave":[2.60868,49.56522],"battle":[1.71429,56.57143],"boss":[16.06,54.46],"win":[1.81819,30.90909],"race":[1.41177,46.58823]}, SAME = { race2: ['race', 1.12] };
   // SAME：同じ曲を速さだけ変えて使う（レースの最後の1周）
   var P = {}, used = [], cur = null, want = null, low = false, VOL = 0.6, SRC = (root.document && document.currentScript || {}).src || '', DIR = (/^(.*\/)js\/music\.js/.exec(SRC) || ['', ''])[1] + 'bgm/', VER = (/\?v=\d+/.exec(SRC) || [''])[0];
   function vol() { return VOL * (low ? 0.25 : 1); }
