@@ -1,6 +1,6 @@
 // レースの計算（走り・相手・アイテム・こたえの門・順位）。画面・音・保存には触らない。
-// 使い方： var g = RaceCore.make({ course: 道の表, racers: ['boy', 'unicorn', …6つ], level: 0〜2, assist: true, quiz: 問題を出す関数, rand: 乱数 });
-//          g.step(1/60, { steer: -1〜1（右が＋）, brake: 真偽, drift: 真偽, item: 真偽 });  → g.events に その間の出来事が入る（読んだら空にする）
+// 使い方： var g = RaceCore.make({ course: 道の表, racers: ['boy', 'unicorn', …6つ], level: 0〜2, assist: 0〜2, auto: 真偽, quiz: 問題を出す関数, rand: 乱数 });
+//          g.step(1/60, { steer: -1〜1（右が＋）, go: アクセル, brake: ブレーキ, drift: R（ジャンプ・ドリフト）, item: L（押している間は後ろに構え、はなすと使う）, up・down: スティックの上下 });  → g.events に その間の出来事が入る（読んだら空にする）
 // 位置は three.js と同じ向き（x・y が上・z）。道のまん中からの ずれ o は、進む向きの右が＋
 (function (root) {
   'use strict';
@@ -9,11 +9,17 @@
     laps: 3, top: 25, accel: 11, brake: 26, offroad: 0.62, offroadAssist: 0.78, turn: 1.75, gravity: 30, jump: 9.5,
     starTop: 0.28, starMax: 10,                    // 星1つで上がる最高の速さ、数える上限
     boost: 1.36, boostAccel: 46,                   // 加速中の最高の速さ（倍）
-    drift: [0.75, 1.7], driftBoost: [0.75, 1.5],   // ドリフトを ためる時間と、はなしたときの加速の長さ
-    pad: 1.1, gate: 3.2, rocket: 1.9, start: 1.0,  // 加速の長さ：床・正解の門・ロケット・スタート
+    drift: [0.75, 1.75, 3.0], driftBoost: [0.62, 1.5, 2.3],   // ドリフトを ためる時間と、はなしたときの加速の長さ（青・オレンジ・ピンク）
+    hop: 0.26, hopHigh: 0.55, late: [0.27, 0.36],   // R の小さいジャンプの長さと高さ、R を押してから 曲げ始めてもよい時間（じぶんで・おたすけ）
+    pad: 1.1, gate: 3.2, rocket: 1.9,              // 加速の長さ：床・正解の門・ロケット
+    start: [0.7, 1.7], stall: 1.1,                 // スタートの加速（ふつう・ぴったり）と、早く押しすぎたときに 止まる長さ
+    trick: 1.0, trickAt: [0.25, 0.32],             // ジャンプアクションの加速と、R を押してよい時間（とぶ前・とんだ後）
+    draft: { near: 3.2, far: 15, side: 1.5, time: 1.3, boost: 1.1 },   // 前の車の後ろ：はなれ・横のずれ・ためる時間・加速の長さ
+    back: 6, coast: 9, lose: 3, hold: 2.7,         // バックの速さ、アクセルをはなしたときの へり、当たったときに落とす星、後ろに構えた物までの長さ
+    calm: 70,                                      // 門の手前この長さでは、相手は 自分をねらわない（考えている間に当てないため）
     spin: 1.0, safe: 3.0, shield: 7,               // くるっと回る長さ・そのあと当たらない長さ・まもりの長さ
     boxBack: 3.5, starBack: 9, lanes: 4.15, lead: 190,   // 箱と星がもどる時間、門の間かく、問題を見せ始める手前の長さ
-    level: [{ k: 1.125, item: 9, right: 0.35 }, { k: 1.15, item: 6.5, right: 0.5 }, { k: 1.19, item: 4.5, right: 0.65 }]   // 相手：速さ・アイテムを使うまでの秒・門で正解する割合
+    level: [{ k: 1.135, item: 9, right: 0.35 }, { k: 1.15, item: 6.5, right: 0.5, hold: true }, { k: 1.19, item: 4.5, right: 0.65, hold: true }]   // 相手：速さ・アイテムを使うまでの秒・門で正解する割合
   };
   var TAU = Math.PI * 2;
   function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
@@ -40,11 +46,11 @@
 
   function make(opt) {
     var J = opt.course, T = track(J), rnd = opt.rand || Math.random, L = R.level[opt.level == null ? 1 : opt.level], n = opt.racers.length;
-    var g = { T: T, karts: [], things: [], boxes: [], stars: [], gates: [], events: [], time: 0, laps: opt.laps || R.laps, state: 'wait', log: [], assist: opt.assist !== false, over: false, me: null };
+    var g = { T: T, karts: [], things: [], boxes: [], stars: [], gates: [], events: [], time: 0, laps: opt.laps || R.laps, state: 'wait', log: [], assist: opt.assist === true || opt.assist == null ? 1 : +opt.assist, auto: opt.auto !== false, over: false, me: null };
     function say(t, d) { d = d || {}; d.t = t; g.events.push(d); }
     opt.racers.forEach(function (id, k) {
       var me = k === 0, slot = me ? n - 1 : k - 1, row = Math.floor(slot / 2), s = -5 - row * 5.6 - (slot % 2) * 2.8, o = slot % 2 ? 3 : -3, q = T.pos(s, o);   // 自分は いちばん後ろから
-      g.karts.push({ k: k, id: id, me: me, x: q.x, y: q.y, z: q.z, h: q.h, i: q.i, s: s, o: o, v: 0, vy: 0, air: false, boost: 0, spin: 0, safe: 0, shield: 0, drift: 0, charge: 0, lv: 0, slide: 0, item: null, roll: 0, stars: 0, rank: slot + 1, done: 0, lane: o, laneT: 0, use: 0, skill: L.k - 0.022 * (k - 1), lean: 0, off: false, lastGate: '' });
+      g.karts.push({ k: k, id: id, me: me, x: q.x, y: q.y, z: q.z, h: q.h, i: q.i, s: s, o: o, v: 0, vy: 0, air: false, boost: 0, spin: 0, safe: 0, shield: 0, drift: 0, charge: 0, lv: 0, slide: 0, hop: 0, hy: 0, fly: 0, r: 9, trick: 0, draft: 0, stall: 0, item: null, roll: 0, item2: null, roll2: 0, trail: false, stars: 0, rank: slot + 1, done: 0, lane: o, laneT: 0, use: 0, skill: L.k - 0.022 * (k - 1), lean: 0, off: false, lastGate: '' });
     });
     var me = g.me = g.karts[0];
     J.boxes.forEach(function (i) { [-4.5, -1.5, 1.5, 4.5].forEach(function (o) { g.boxes.push({ s: i * T.step, o: o, off: 0 }); }); });
@@ -57,19 +63,25 @@
     function boost(k, t, why) { k.boost = Math.max(k.boost, t); if (k.me && why) say('boost', { why: why }); }
     function hit(k, why, by) {
       if (k.safe > 0 || k.spin > 0 || k.done) return false; if (k.shield > 0) { k.shield = 0; k.safe = 1; say('block', { k: k.k }); return false; }
-      k.spin = R.spin; k.safe = R.safe; k.drift = 0; k.charge = 0; k.boost = 0; k.v *= 0.45; say('hit', { k: k.k, why: why, by: by }); return true;
+      k.spin = R.spin; k.safe = R.safe; k.drift = 0; k.charge = 0; k.boost = 0; k.v *= 0.45; k.draft = 0; if (k.trail) drop(k); if (k.me) k.stars = Math.max(0, k.stars - R.lose); say('hit', { k: k.k, why: why, by: by }); return true;
     }
     function give(k) {                                                         // 後ろの人ほど 追いつきやすい物
       var r = rnd(), back = (k.rank - 1) / Math.max(1, n - 1); if (k.rank === 1) return r < 0.5 ? 'toy' : r < 0.85 ? 'shield' : 'boulder';
       return r < 0.25 + back * 0.35 ? 'rocket' : r < 0.70 + back * 0.12 ? 'boulder' : r < 0.86 ? 'shield' : 'toy';
     }
-    function use(k) {
-      var it = k.item; if (!it || k.roll > 0 || k.spin > 0) return; k.item = null; say('use', { k: k.k, item: it });
+    function drop(k) { k.item = k.item2; k.roll = k.roll2; k.item2 = null; k.roll2 = 0; k.trail = false; }   // 1つ目が無くなると、2つ目が前に来る
+    // 使う。dir：1＝前へ、-1＝後ろへ、0＝ふつう（ブロックは前へころがす、つみきは後ろへ置く）
+    function use(k, dir) {
+      var it = k.item; if (!it || k.roll > 0 || k.spin > 0) return; drop(k); say('use', { k: k.k, item: it, dir: dir || 0 });
       if (it === 'rocket') boost(k, R.rocket);
       else if (it === 'shield') k.shield = R.shield;
-      else if (it === 'toy') g.things.push({ t: 'toy', s: k.s - 3.4, o: clamp(k.o, -T.W + 0.8, T.W - 0.8), by: k.k, age: 0, life: 40 });
-      else g.things.push({ t: 'boulder', s: k.s + 3.2, o: k.o, v: Math.max(40, k.v + 14), by: k.k, age: 0, life: 5 });
+      else if (it === 'toy') g.things.push(dir > 0 ? { t: 'toy', s: k.s + 3, o: k.o, v: Math.max(38, k.v + 20), fly: 0.75, far: true, by: k.k, age: 0, life: 40 } : { t: 'toy', s: k.s - 3.4, o: clamp(k.o, -T.W + 0.8, T.W - 0.8), by: k.k, age: 0, life: 40 });
+      else g.things.push(dir < 0 ? { t: 'boulder', s: k.s - 3.6, o: k.o, v: -30, by: k.k, age: 0, life: 4 } : { t: 'boulder', s: k.s + 3.2, o: k.o, v: Math.max(40, k.v + 14), by: k.k, age: 0, life: 5 });
     }
+    function holdable(k) { return k.item && k.roll <= 0 && (k.item === 'toy' || k.item === 'boulder'); }
+    // 後ろに構えた物が身がわりになる
+    function save(k, s, o) { if (!k.trail || Math.abs(gap(k.s - R.hold, s)) > 1.7 || Math.abs(k.o - o) > 1.7) return false; var it = k.item; drop(k); say('block', { k: k.k }); say('break', { s: k.s - R.hold, o: k.o, item: it }); return true; }
+    function calm() { return g.gates.some(function (G) { var d = gap(G.s, me.s); return G.q && d > 0 && d < R.calm; }); }
     // ---- 問題 ----
     function ask(G) {
       var q = null, re = false; if (again.length && G.k === g.gates.length - 1) { q = again.shift(); re = true; }   // まちがえた問題は、あとの門で もう一度
@@ -86,43 +98,63 @@
       if (k.me && !k.done) g.gates.forEach(function (G) { var d = G.s - ((k.s % T.len) + T.len) % T.len; if (d < 0) d += T.len; if (!G.q && d < R.lead && d > 60 && k.s + d < g.laps * T.len) ask(G); });
     }
     function world(k, s0, dt) {
-      g.boxes.forEach(function (b) { if (!b.off && Math.abs(gap(k.s, b.s)) < 1.5 && Math.abs(k.o - b.o) < 1.5 && k.y - T.at(k.s).y < 2) { b.off = R.boxBack; if (!k.item) { k.item = give(k); k.roll = 0.9; k.use = L.item * (0.6 + rnd() * 0.8); } say('box', { k: k.k, s: b.s, o: b.o }); } });
+      g.boxes.forEach(function (b) { if (!b.off && Math.abs(gap(k.s, b.s)) < 1.5 && Math.abs(k.o - b.o) < 1.5 && k.y - T.at(k.s).y < 2) { b.off = R.boxBack; if (!k.item) { k.item = give(k); k.roll = 0.9; k.use = L.item * (0.6 + rnd() * 0.8); } else if (k.me && !k.item2) { k.item2 = give(k); k.roll2 = 0.9; } say('box', { k: k.k, s: b.s, o: b.o }); } });
       g.stars.forEach(function (b) { if (!b.off && Math.abs(gap(k.s, b.s)) < 1.4 && Math.abs(k.o - b.o) < 1.7) { b.off = R.starBack; if (k.stars < R.starMax) k.stars++; if (k.me) say('star', { n: k.stars, s: b.s, o: b.o }); } });
       if (!k.air) pads.forEach(function (p) { if (Math.abs(gap(k.s, p.s)) < 2.6 && Math.abs(k.o - p.o) < 2.5 && k.boost < R.pad - 0.3) boost(k, R.pad, 'pad'); });
-      if (!k.air) ramps.forEach(function (p) { if (passed(k, s0, p.s + 2.2) && Math.abs(k.o - p.o) < 3.7) { k.air = true; k.vy = R.jump; k.y += 1.2; if (k.me) say('jump'); } });
+      if (!k.air) ramps.forEach(function (p) { if (passed(k, s0, p.s + 2.2) && Math.abs(k.o - p.o) < 3.7) { k.air = true; k.vy = R.jump; k.y += 1.2; k.hop = 0; k.fly = 0; k.trick = 0; if (k.me) { say('jump'); if (k.r < R.trickAt[0]) trick(k, 0); } else if (rnd() < L.right) k.trick = 1; } });
       gates(k, s0);
       if (k.item && k.roll > 0) { k.roll -= dt; if (k.roll <= 0 && k.me) say('item', { item: k.item }); }
+      if (k.item2 && k.roll2 > 0) k.roll2 -= dt;
     }
     function height(k, dt) {
-      var y = T.at(k.s).y; if (k.air) { k.vy -= R.gravity * dt; k.y += k.vy * dt; if (k.y <= y) { k.y = y; k.air = false; k.vy = 0; if (k.me) { say('land'); } boost(k, 0.5); } } else k.y = y;
+      var y = T.at(k.s).y; if (k.air) { k.hy = 0; k.fly += dt; k.vy -= R.gravity * dt; k.y += k.vy * dt; if (k.y <= y) { k.y = y; k.air = false; k.vy = 0; if (k.me) { say('land'); if (k.hold) k.r = 0.1; } if (k.trick) boost(k, R.trick, 'trick'); k.trick = 0; } } else { if (k.hop > 0) k.hop = Math.max(0, k.hop - dt); k.hy = Math.sin(k.hop / R.hop * Math.PI) * R.hopHigh; k.y = y + k.hy; }
     }
-    function timers(k, dt) { ['boost', 'spin', 'safe', 'shield'].forEach(function (t) { if (k[t] > 0) k[t] = Math.max(0, k[t] - dt); }); }
+    function trick(k, st) { k.trick = Math.abs(st) > 0.4 ? (st > 0 ? 2 : 3) : 1; say('trick', { kind: k.trick }); }   // 1＝まわる、2・3＝横にまわる
+    // 前の車の すぐ後ろを走り続けると、風よけで加速する
+    function draft(k, dt) {
+      var D = R.draft, on = !k.air && !k.off && k.v > 14 && k.boost <= 0 && k.spin <= 0 && g.karts.some(function (q) { var d = gap(q.s, k.s); return q !== k && d > D.near && d < D.far && Math.abs(q.o - k.o) < D.side && q.v > 12; });
+      k.draft = on ? k.draft + dt : Math.max(0, k.draft - dt * 2); if (k.draft >= D.time) { k.draft = 0; boost(k, D.boost, 'draft'); }
+    }
+    function timers(k, dt) { ['boost', 'spin', 'safe', 'shield', 'stall'].forEach(function (t) { if (k[t] > 0) k[t] = Math.max(0, k[t] - dt); }); }
 
     // ---- 自分の車 ----
     function drive(k, dt, inp) {
       var st = clamp(inp.steer || 0, -1, 1), q = T.at(k.s), s0 = k.s, top = R.top + Math.min(k.stars, R.starMax) * R.starTop, off = Math.abs(k.o) > T.W + 0.9 && !k.air;
       if (k.spin > 0) { st = 0; inp = {}; } k.off = off;
-      if (off && k.boost <= 0) top *= g.assist ? R.offroadAssist : R.offroad; if (k.boost > 0) top *= R.boost; if (k.drift) top *= 0.96;
-      var ac = k.boost > 0 ? R.boostAccel : R.accel * clamp(1.5 - k.v / top, 0.25, 1.5);
-      if (k.spin > 0) k.v = Math.max(5, k.v - 16 * dt); else if (inp.brake) k.v = Math.max(5, k.v - R.brake * dt); else if (k.v < top) k.v = Math.min(top, k.v + ac * dt); else k.v = Math.max(top, k.v - 13 * dt);
-      // ドリフト：曲がりながら押し始め、はなすと ためた分だけ加速
-      if (inp.drift && !k.drift && !k.hold && Math.abs(st) > 0.25 && k.v > 13 && !k.air) { k.drift = st > 0 ? 1 : -1; k.charge = 0; k.lv = 0; say('drift'); }
+      if (off && k.boost <= 0) top *= g.assist ? R.offroadAssist : R.offroad; if (k.boost > 0) top *= R.boost; if (k.drift) top *= 0.98;
+      var ac = k.boost > 0 ? R.boostAccel : R.accel * clamp(1.5 - k.v / top, 0.25, 1.5), acc = (g.auto || inp.go) && k.stall <= 0;
+      if (inp.brake) k.boost = 0;                                                 // 加速中でも、ブレーキはきく
+      if (k.spin > 0) k.v = Math.max(5, k.v - 16 * dt); else if (inp.brake) k.v = k.v > 0 ? Math.max(0, k.v - R.brake * dt) : Math.max(-R.back, k.v - 8 * dt);   // 止まるまでブレーキ、止まったらバック
+      else if (!acc && k.boost <= 0) k.v = k.v > 0 ? Math.max(0, k.v - R.coast * dt) : Math.min(0, k.v + R.coast * dt); else if (k.v < top) k.v = Math.min(top, k.v + ac * dt); else k.v = Math.max(top, k.v - 13 * dt);
+      // R：小さくジャンプ。曲げながら押し続けると、着地からドリフト。はなすと ためた分だけ加速（ミニターボ）。ジャンプ台では アクション
+      k.r += dt; if (inp.drift && !k.hold) { k.r = 0; if (k.air) { if (!k.trick && k.fly < R.trickAt[1]) trick(k, st); } else if (k.spin <= 0 && k.v > 3) { k.hop = R.hop; say('hop'); } }
+      if (inp.drift && !k.drift && !k.air && k.hop <= 0 && k.r < R.late[g.assist ? 1 : 0] + 0.02 && Math.abs(st) > 0.25 && k.v > 13) { k.drift = st > 0 ? 1 : -1; k.charge = 0; k.lv = 0; say('drift'); }
       k.hold = !!inp.drift;
       if (k.drift) {
         if (!inp.drift || k.spin > 0 || k.v < 10) { if (k.lv && k.spin <= 0) { boost(k, R.driftBoost[k.lv - 1], 'drift' + k.lv); } k.drift = 0; k.charge = 0; k.lv = 0; }
-        else { k.charge += dt * (0.8 + 0.4 * st * k.drift); var lv = k.charge > R.drift[1] ? 2 : k.charge > R.drift[0] ? 1 : 0; if (lv > k.lv) { k.lv = lv; say('charge', { lv: lv }); } }
+        else { k.charge += dt * (0.8 + 0.4 * st * k.drift); var lv = 0; R.drift.forEach(function (c, i) { if (k.charge > c && (i < 2 || !g.assist)) lv = i + 1; }); if (lv > k.lv) { k.lv = lv; say('charge', { lv: lv }); } }   // 3つ目は、ハンドルが「じぶんで」のときだけ
       }
-      var yaw = k.drift ? k.drift * 0.95 + st * 0.75 : st, w = -yaw * R.turn * clamp(k.v / 14, 0, 1) * (k.air ? 0.4 : 1), al = wrap(q.h - k.h);
-      if (g.assist) { w += q.cur * k.v * (k.drift ? 0.55 : 0.92); if (!k.drift) w += clamp(al, -0.8, 0.8) * (3.2 * (1 - 0.55 * Math.abs(st))); if (Math.abs(st) < 0.15 && Math.abs(k.o) > T.W - 1.6 && !k.drift) w += (k.o > 0 ? 1 : -1) * 0.5; if (k.drift && Math.abs(k.o) > T.W - 2 && k.o * k.drift > 0) w += k.drift * 0.9; }
-      else if (Math.abs(al) > 1.5) w += al * 2;                                   // ぎゃくむきには しない
-      k.h = wrap(k.h + w * dt); if (g.assist) k.h = q.h - clamp(wrap(q.h - k.h), -0.75, 0.75);
+      var yaw = k.drift ? k.drift * 0.95 + st * 0.75 : st, w = -yaw * R.turn * clamp(k.v / 14, -0.5, 1) * (k.air ? 0.4 : 1), al = wrap(q.h - k.h);
+      if (g.assist === 2) { w += q.cur * k.v * (k.drift ? 0.55 : 0.92); if (!k.drift) w += clamp(al, -0.8, 0.8) * (3.2 * (1 - 0.55 * Math.abs(st))); if (Math.abs(st) < 0.15 && Math.abs(k.o) > T.W - 1.6 && !k.drift) w += (k.o > 0 ? 1 : -1) * 0.5; if (k.drift && Math.abs(k.o) > T.W - 2 && k.o * k.drift > 0) w += k.drift * 0.9; }
+      else {
+        if (Math.abs(al) > 1.5) w += al * 2;                                      // ぎゃくむきには しない
+        if (g.assist && k.v > 3) {                                                // おたすけ：このままだと道から出るときだけ、道のほうへ もどす
+          var F = T.find(k.x + Math.sin(k.h) * k.v * 0.5, k.z + Math.cos(k.h) * k.v * 0.5, k.i), ov = clamp((Math.abs(F.o) - T.W + 1.2) / 2.2, 0, 1), aim = T.pos(k.s + 13, clamp(k.o, -T.W + 2.5, T.W - 2.5));
+          if (ov > 0) { w = w * (1 - ov * 0.85) + clamp(wrap(Math.atan2(aim.x - k.x, aim.z - k.z) - k.h), -0.7, 0.7) * 4.2 * ov; if (!k.drift && k.v > 17) k.v -= 15 * ov * dt; }   // 助けてもらうと 少しおそくなる（本人が曲げたほうが速い）
+        }
+      }
+      k.h = wrap(k.h + w * dt); if (g.assist === 2) k.h = q.h - clamp(wrap(q.h - k.h), -0.75, 0.75);
       k.slide += ((k.drift ? k.drift * 0.42 : 0) - k.slide) * Math.min(1, dt * 7); k.lean += (st - k.lean) * Math.min(1, dt * 9);
       k.x += Math.sin(k.h) * k.v * dt; k.z += Math.cos(k.h) * k.v * dt;
       var f = T.find(k.x, k.z, k.i), lap = Math.floor(k.s / T.len), s = f.s + lap * T.len; if (s - k.s > T.len / 2) s -= T.len; else if (s - k.s < -T.len / 2) s += T.len; k.s = s; k.i = f.i; k.o = f.o;
       var lim = T.W + T.V - 2.2, ci = T.cur[k.i]; if (ci * k.o < 0) lim = Math.max(T.W, Math.min(lim, 0.6 / Math.abs(ci)));   // 急な曲がりの内がわは せまくする
-      if (Math.abs(k.o) > lim) { k.s = Math.max(k.s, s0 + k.v * Math.max(0, Math.cos(wrap(k.h - q.h))) * dt * 0.8); var c = T.pos(k.s, k.o > 0 ? lim : -lim); k.x = c.x; k.z = c.z; k.i = c.i; k.o = k.o > 0 ? lim : -lim; k.h += wrap(c.h - k.h) * Math.min(1, dt * 6); if (k.v > 15) { k.v -= 40 * dt; } if (!k.bump) { say('wall'); k.bump = 0.6; } }
+      if (Math.abs(k.o) > lim) { k.s = Math.max(k.s, s0 + k.v * Math.max(0, Math.cos(wrap(k.h - q.h))) * dt * 0.8); var c = T.pos(k.s, k.o > 0 ? lim : -lim); k.x = c.x; k.z = c.z; k.i = c.i; k.o = k.o > 0 ? lim : -lim; k.h += wrap(c.h - k.h) * Math.min(1, dt * 6); if (k.v > 15) { k.v -= 40 * dt; } if (k.drift) { k.drift = 0; k.charge = 0; k.lv = 0; } if (!k.bump) { say('wall'); k.bump = 0.6; }   // かべに当たると ドリフトは切れる
+        }
       if (k.bump) k.bump = Math.max(0, k.bump - dt);
-      if (inp.item) use(k); height(k, dt); world(k, s0, dt);
+      // L：ブロックと つみきは、押している間 後ろに構え、はなすと使う。ロケットとバリアは すぐ使う
+      if (inp.item && !k.l && k.item && k.roll <= 0) { if (holdable(k)) { k.trail = true; say('hold'); } else use(k); }
+      if (!inp.item && k.trail) use(k, inp.up ? 1 : inp.down ? -1 : 0);
+      k.l = !!inp.item; draft(k, dt); height(k, dt); world(k, s0, dt);
     }
     // ---- 相手（と、ゴールのあとの自分）：道にそって走る ----
     function rail(k, dt) {
@@ -132,17 +164,20 @@
       g.things.forEach(function (t) { if (t.t === 'toy') { var a = gap(t.s, k.s); if (a > 0 && a < 16 && Math.abs(t.o - k.o) < 1.6 && !(t.dodge && t.dodge[k.k] === false)) { t.dodge = t.dodge || {}; if (t.dodge[k.k] == null) t.dodge[k.k] = rnd() < 0.6; if (t.dodge[k.k]) k.lane = t.o > 0 ? t.o - 2.8 : t.o + 2.8; } } });
       var mv = clamp((k.lane - k.o) * 1.3, -4.6, 4.6); k.o += mv * dt; k.s += k.v * dt; var p = T.pos(k.s, k.o); k.x = p.x; k.z = p.z; k.i = p.i; k.h = p.h - Math.atan2(mv, Math.max(8, k.v)); k.lean += (clamp(-q.cur * 22 + mv * 0.12, -1, 1) - k.lean) * Math.min(1, dt * 6);
       k.slide += (0 - k.slide) * Math.min(1, dt * 7); height(k, dt); world(k, s0, dt);
-      if (k.item && k.roll <= 0 && !k.done && !k.me) { k.use -= dt; if (k.use <= 0) { var it = k.item, ahead = k.rank > 1; if (it === 'boulder' && ahead && me.rank === k.rank - 1 && g.time - (g.shot || -99) < 9) k.use = 2; else { if (it === 'boulder') g.shot = g.time; use(k); } } }
+      if (k.item && k.roll <= 0 && !k.done && !k.me) { k.trail = L.hold && holdable(k) && k.k % 2 === 1; k.use -= dt; if (k.use <= 0) { var it = k.item, ahead = k.rank > 1; if (it === 'boulder' && ahead && me.rank === k.rank - 1 && (g.time - (g.shot || -99) < 9 || calm())) k.use = 2; else { if (it === 'boulder') g.shot = g.time; use(k); } } }
     }
     function things(dt) {
       g.things.forEach(function (t) {
-        t.age += dt; if (t.t === 'boulder') {
-          t.s += t.v * dt; var tg = null, bd = 34; g.karts.forEach(function (k) { if (k.k === t.by || k.done) return; var d = k.s - t.s; d = gap(k.s, t.s); if (d > -1 && d < bd) { bd = d; tg = k; } });
+        t.age += dt; if (t.fly > 0) { t.fly -= dt; t.s += t.v * dt; return; } if (t.t === 'boulder') {
+          t.s += t.v * dt; var tg = null, bd = 34; g.karts.forEach(function (k) { if (k.k === t.by || k.done) return; var d = k.s - t.s; d = gap(k.s, t.s); if (t.v < 0) d = -d; if (d > -1 && d < bd) { bd = d; tg = k; } });
           if (tg) t.o += clamp(tg.o - t.o, -5.5 * dt, 5.5 * dt);
         }
-        g.karts.forEach(function (k) { if (t.dead || (k.k === t.by && t.age < (t.t === 'toy' ? 1.2 : 9)) || k.air) return; if (Math.abs(gap(k.s, t.s)) < 1.9 && Math.abs(k.o - t.o) < 1.55) { t.dead = true; hit(k, t.t, t.by); say('break', { s: t.s, o: t.o, item: t.t }); } });
+        g.karts.forEach(function (k) { if (t.dead || (k.k === t.by && t.age < (t.far ? 4 : t.t === 'toy' ? 1.2 : 9)) || k.air) return; if (save(k, t.s, t.o)) { t.dead = true; return; } if (Math.abs(gap(k.s, t.s)) < 1.9 && Math.abs(k.o - t.o) < 1.55) { t.dead = true; hit(k, t.t, t.by); say('break', { s: t.s, o: t.o, item: t.t }); } });
         if (t.age > t.life && !t.dead) { t.dead = true; if (t.t === 'boulder') say('break', { s: t.s, o: t.o, item: t.t }); }
       });
+      g.karts.forEach(function (a) { if (a.trail && a.spin <= 0) g.karts.forEach(function (b) { if (a !== b && a.trail && !b.air && Math.abs(gap(a.s - R.hold, b.s)) < 1.3 && Math.abs(a.o - b.o) < 1.3) { var it = a.item; drop(a); say('break', { s: a.s - R.hold, o: a.o, item: it }); hit(b, it, a.k); } }); });   // 構えた物に 後ろの車がぶつかる
+      // 自分をねらって 後ろから来る物までの長さ（知らせを出すため）
+      g.warn = 0; g.things.forEach(function (t) { if (t.t === 'boulder' && t.v > 0 && t.by !== me.k && Math.abs(t.o - me.o) < 2.5) { var d = gap(me.s, t.s); if (d > 0 && d < 40) g.warn = g.warn ? Math.min(g.warn, d) : d; } });
       g.things = g.things.filter(function (t) { return !t.dead; });
       [g.boxes, g.stars].forEach(function (l) { l.forEach(function (b) { if (b.off > 0) b.off = Math.max(0, b.off - dt); }); });
     }
@@ -157,9 +192,10 @@
     function ranks() {
       var l = g.karts.slice().sort(function (a, b) { return (a.done || 1e9) - (b.done || 1e9) || b.s - a.s; }), old = me.rank; l.forEach(function (k, i) { k.rank = i + 1; }); if (me.rank !== old && !me.done) say('rank', { rank: me.rank, up: me.rank < old }); g.order = l;
     }
-    g.go = function (dash) { g.state = 'run'; if (dash) boost(me, R.start, 'start'); say('go'); };
+    // dash：0＝なし、1＝ふつう、2＝ぴったり、-1＝早すぎて 止まる
+    g.go = function (dash) { g.state = 'run'; if (dash > 0) { boost(me, R.start[dash - 1], 'start'); me.v = 6 * dash; } else if (dash < 0) me.stall = R.stall; say('go', { dash: dash || 0 }); };
     g.step = function (dt, inp) {
-      if (g.state !== 'run') return; g.time += dt; var lap0 = Math.floor(me.s / T.len);
+      if (g.state !== 'run') return; g.time += dt; g.best = Math.max(g.best || 0, Math.floor(me.s / T.len)); var lap0 = g.best;
       g.karts.forEach(function (k) {
         timers(k, dt); if (k.me && !k.done) drive(k, dt, inp || {}); else rail(k, dt);
         if (!k.done && k.s >= g.laps * T.len) { k.done = g.time; if (k.me) { k.drift = 0; k.lane = k.o; } say('goal', { k: k.k }); }
@@ -167,7 +203,7 @@
       things(dt); bump(dt); ranks(); var lap = Math.floor(me.s / T.len); if (lap > lap0 && lap > 0 && lap < g.laps) say('lap', { lap: lap + 1 }); if (me.done) g.over = true;
     };
     g.lap = function () { return clamp(Math.floor(me.s / T.len) + 1, 1, g.laps); };
-    g.use = function () { use(me); };
+    g.use = function (dir) { use(me, dir); };
     // 結果：順位・時間・答えの一覧（again＝前にまちがえた問題の もう一度）
     g.result = function () { return { rank: me.rank, time: me.done || g.time, finished: !!me.done, right: g.log.filter(function (x) { return x.ok; }).length, total: g.log.length, stars: me.stars, log: g.log, order: (g.order || g.karts).map(function (k) { return k.id; }) }; };
     if (g.gates.length) g.gates.forEach(function (G) { if (G.s < R.lead) ask(G); });
