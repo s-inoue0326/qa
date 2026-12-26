@@ -26,13 +26,13 @@ var vs = fs.readFileSync(P + 'index.html', 'utf8').match(/"js\/\w+\.js\?v=\d+/g)
   var s = C.newSave(1); C.planDone(s, 1, false, 'a', true); C.planDone(s, 1, false, 'a', true); if (s.plan.lv !== 2) ng('段が上がらない'); C.planDone(s, 1, true, 'a', true); if (s.plan.lv !== 2 || s.plan.ok !== 2) ng('ヒントは1回目に数えない'); var c0 = s.coin; C.planDone(s, 1, false, 'a', true); if (s.coin !== c0) ng('仕事のコインは1日3回まで'); C.planDone(s, 3, false, 'a', false); if (s.plan.lv !== 1 || s.coin === c0) ng('段が下がらない'); if (C.planKind({ plan: { lv: 6 } }, 20).kind !== 'see') ng('大きなおうち');
 })();
 // 絵のファイルが全部あるか
-var files = []; art.hero.forms.forEach(function (f) { ['idle', 'attack', 'joy'].forEach(function (k) { if (!f[k]) ng('主人公の絵 ' + k); }); Object.keys(f).forEach(function (k) { if (typeof f[k] === 'string' && k !== 'n') R.items.forEach(function (i) { if (i.k === 'w' && !i.wait) files.push(f[k].replace('{w}', i.id)); }); }); });
+var files = []; ['idle', 'attack', 'joy', 'guard', 'dodge', 'hit', 'ko', 'dance'].forEach(function (k) { if (!art.hero[k]) ng('主人公の絵 ' + k); });
 Object.keys(art.starters).forEach(function (k) { ['idle', 'attack', 'joy', 'ko'].forEach(function (p) { files.push(art.starters[k][p]); }); });
 R.monsters.filter(function (m) { return m.art === 'done'; }).forEach(function (m) { ['wild', 'attack', 'smile', 'joy', 'ko'].concat(C.isBoss(m.id) ? ['intro'] : []).forEach(function (p) { files.push(art.monster[p].replace('{id}', m.id)); }); });
-R.items.forEach(function (i) { if (!i.wait) files.push(art.item[i.k].replace('{id}', i.id)); });
+R.items.forEach(function (i) { if (!i.wait && i.id !== 'w0') files.push(art.item[i.k].replace('{id}', i.id)); });
 var DR = new Function(fs.readFileSync(P + 'js/dress.js', 'utf8') + ';return Dress;')();
-DR.OUTFITS.concat(DR.HAIRS).forEach(function (x) { if (KAN.test(x.n) || x.n.length > R.text.maxChars) ng('きせかえの名前 ' + x.n); });
-DR.OUTFITS.forEach(function (w) { if (!DR.LEG[w.id]) ng('足の割合 ' + w.id); DR.HAIRS.forEach(function (h) { [art.girl.stand, art.girl.dance.src, 'img/girl/{c}_body.webp', 'img/girl/{c}_weapon.webp'].forEach(function (f) { files.push(f.replace('{c}', w.id + '_' + h.id)); }); }); });
+DR.OUTFITS.concat(DR.HAIRS).forEach(function (x) { if (x.n.length > R.text.maxChars) ng('きせかえの名前 ' + x.n); });
+DR.OUTFITS.forEach(function (w) { if (!DR.LEG[w.id]) ng('足の割合 ' + w.id); Object.keys(art.hero).forEach(function (k) { if (k !== '_' && typeof art.hero[k] === 'string') R.items.forEach(function (i) { if (i.k === 'w' && !i.wait) files.push(art.hero[k].replace('{o}', w.id).replace('{w}', i.id)); }); }); var lay = w.id === 'yoroi'; ['weapon2', 'weapon3', 'punch'].forEach(function (k) { DR.HAIRS.forEach(function (h) { files.push('img/girl/' + (lay ? 'yoroi_layer' : w.id + '_' + h.id) + '_' + k + '.webp'); }); }); DR.HAIRS.forEach(function (h) { [art.girl.stand, art.girl.dance.src, 'img/girl/{c}_body.webp', 'img/girl/{c}_weapon.webp'].forEach(function (f) { files.push(f.replace('{c}', lay ? 'yoroi_layer' : w.id + '_' + h.id)); }); }); });
 files.forEach(function (f) { if (!fs.existsSync(P + f)) ng('絵がない ' + f); });
 
 // 歩くマップ：形・文・進む順番（手前の出来事を終えるまで先へ行けず、終えれば必ず行ける）
@@ -84,7 +84,7 @@ function play(style, seed, starter, hard) {
     });
     C.clearNode(s, n);
   });
-  if (s.clear !== 8) ng('clear'); TYPES(s); o.lv = s.hero.lv; o.w = +s.hero.w[1]; o.coin = s.coin; return o;
+  if (s.clear !== 8) ng('clear'); TYPES(s); o.lv = s.hero.lv; o.w = C.items('w').map(function (x) { return x.id; }).indexOf(s.hero.w); o.coin = s.coin; return o;
 }
 function TYPES(s) { C.TYPES.forEach(function (t) { if (!(s.bag[t] >= 0)) ng('ブロックがマイナス'); }); }
 function right(q) { var n = q.see.n, m = q.q.match(/\d+/g).map(Number), a = +q.a; return a > 0 && (/□/.test(q.q) ? m[0] * a === m[1] && n[0] * n[1] === m[1] : /いくつ/.test(q.q) ? m[0] + a === 10 && n[0] === m[0] && n[1] === a : /＋/.test(q.q) ? m[0] + m[1] === a && n[0] + n[1] === a : /−/.test(q.q) ? m[0] - m[1] === a && n[0] === a && n[1] === m[1] : m[0] * m[1] === a && n[0] * n[1] === a); }

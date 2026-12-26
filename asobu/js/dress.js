@@ -6,14 +6,15 @@ var Dress = (function () {
   'use strict';
   var BASE = 'img/girl/', W = 300, H = 320, D = 320, FRAMES = 24;
   var BODY = ['idle', 'attack', 'guard', 'dodge', 'joy', 'hit', 'sleep', 'ko'], ARMED = BODY.slice(0, 5);   // 前の5つは武器を持つ
-  var OUTFITS = [['fudan', 'あかい ジャケット'], ['ballet', 'バレエ'], ['dot', 'みずたま'], ['dance', 'ダンス'], ['y2k', 'むらさき ジャージ'], ['winter', 'ふゆの ニット']].map(pair);
-  var HAIRS = [['layer', 'はねた かみ'], ['bob', 'ボブ'], ['twin5', 'ツインテール'], ['pony5', 'ポニーテール'], ['half', 'おだんご']].map(pair);
-  var FIRST = { o: 'y2k', h: 'twin5' }, imgs = {};
-  var LEG = { fudan: [0.707, 0.82, 0], ballet: [0.707, 0.82, 0], dot: [0.707, 0.82, 0], dance: [0.707, 0.806, 0], y2k: [0.707, 0.82, 0], winter: [0.707, 0.82, 0] };   // 歩くとき足だけを動かすための割合（art.json の leg と同じ形）。スカートのすそより下だけを動かす
+  var OUTFITS = [['fudan', 'ジャケット'], ['ballet', 'バレエ'], ['dot', '水玉'], ['dance', 'ダンス'], ['y2k', 'ジャージ'], ['winter', 'ニット'], ['yoroi', '鎧']].map(pair);
+  var HAIRS = [['layer', 'はねた髪'], ['bob', 'ボブ'], ['twin5', 'ツインテール'], ['pony5', 'ポニーテール'], ['half', 'お団子']].map(pair);
+  var FIRST = { o: 'fudan', h: 'twin5' }, imgs = {};
+  var LEG = { fudan: [0.707, 0.82, 0], ballet: [0.707, 0.82, 0], dot: [0.707, 0.82, 0], dance: [0.707, 0.806, 0], y2k: [0.707, 0.82, 0], winter: [0.707, 0.82, 0], yoroi: [0.707, 0.838, 0] };   // 歩くとき足だけを動かすための割合（art.json の leg と同じ形）。スカートのすそより下だけを動かす
+  function boyLeg(o) { return [0.685, o === 'yoroi' ? 0.838 : 0.806, 0]; }   // 男の子の足の割合
   var BODY_AT = [0.667, 0.956], DANCE_AT = [0.5, 0.92];   // 体の中心と足もとの割合（戦う絵、踊りの絵）
   function pair(x) { return { id: x[0], n: x[1] }; }
   function has(l, id) { return l.some(function (x) { return x.id === id; }); }
-  function key(c) { return (has(OUTFITS, c && c.o) ? c.o : FIRST.o) + '_' + (has(HAIRS, c && c.h) ? c.h : FIRST.h); }   // 知らない番号のときは最初の姿
+  function key(c) { if (c && c.o === 'yoroi') return 'yoroi_layer'; return (has(OUTFITS, c && c.o) ? c.o : FIRST.o) + '_' + (has(HAIRS, c && c.h) ? c.h : FIRST.h); }   // 知らない番号のときは最初の姿。鎧は、髪がかぶとの中に入るので1組だけ
   function load(u) {
     if (!imgs[u]) imgs[u] = new Promise(function (ok, ng) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = function () { delete imgs[u]; ng(new Error('絵が読めない: ' + u)); }; i.src = BASE + u; });
     return imgs[u];
@@ -54,5 +55,5 @@ var Dress = (function () {
     }, function () {});
     return { stop: function () { on = false; } };
   }
-  return { OUTFITS: OUTFITS, HAIRS: HAIRS, FIRST: FIRST, make: make, free: free, dance: dance, stand: function (o, h) { return BASE + key({ o: o, h: h }) + '_stand.webp'; }, LEG: LEG, BODY_AT: BODY_AT, DANCE_AT: DANCE_AT };
+  return { key: key, OUTFITS: OUTFITS, HAIRS: HAIRS, FIRST: FIRST, make: make, free: free, dance: dance, stand: function (o, h) { return BASE + key({ o: o, h: h }) + '_stand.webp'; }, LEG: LEG, boyLeg: boyLeg, BODY_AT: BODY_AT, DANCE_AT: DANCE_AT };
 })();
