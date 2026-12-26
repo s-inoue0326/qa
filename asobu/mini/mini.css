@@ -107,3 +107,5 @@
 @media (min-height:481px) and (min-width:621px){.rl-pile .rl-n{zoom:1.3}}
 @media (max-height:480px){.mi:has(.rl-s) .mi-msg.dg{top:34%}.mi:has(.rl-s) .mi-tip{top:auto;bottom:calc(8px + var(--b));max-width:calc(100% - 250px)}}
 .rl-pile i{display:inline-flex;gap:3px;margin-right:6px}.rl-s p{line-height:1.5}
+/* 低い画面（スマホ横）の入口：3列で、絵は左・字は右 */
+@media (max-height:480px) and (min-width:621px){.mi-games{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.mi .mi-games button{grid-template-columns:38% minmax(0,1fr);grid-template-rows:minmax(100px,auto);border-width:3px}.mi-games img{height:100%;aspect-ratio:auto}.mi-games span{padding:4px 5px;font-size:11.5px;line-height:1.6;align-self:center}.mi-games b{font-size:14.5px;line-height:1.5}.ry-j{top:36%}}

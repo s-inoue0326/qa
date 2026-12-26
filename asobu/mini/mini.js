@@ -107,6 +107,11 @@
       });
     };
     X.near = function (n, d) { var c = [n]; d.slice().sort(function () { return Math.random() - 0.5; }).forEach(function (x) { if (c.length < 3 && n + x >= 0 && c.indexOf(n + x) < 0) c.push(n + x); }); return c.sort(function () { return Math.random() - 0.5; }).map(String); };
+    // 終わりの「N問のうちM問」。2人のときは分けて書く（コインは1人目の分だけなので）
+    X.score = function (log, two) {
+      function part(w) { var l = log.filter(function (x) { return !!x.q.two === w; }); return l.length + '問《もん》のうち ' + l.filter(function (x) { return x.ok; }).length + '問《もん》'; }
+      return two ? '1回目《かいめ》で正解《せいかい》：1人《ひとり》目《め》 ' + part(false) + '、2人《ふたり》目《め》 ' + part(true) + '<br>（コインは 1人《ひとり》目《め》の分《ぶん》）' : '問題《もんだい》 ' + part(false) + '正解《せいかい》';
+    };
     // 終わりの画面：もう1回なら true
     X.result = function (t, body, r) {
       results.push(r); var g = ''; if (opt.onResult) try { g = opt.onResult(r) || ''; } catch (e) { console.error(e); }

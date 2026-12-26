@@ -103,7 +103,7 @@
       }
       mode = 'menu'; X.$('.mi-ps').style.display = 'none'; X.hud.querySelectorAll('.dg-top,.dg-map,.dg-peek').forEach(function (e) { e.style.display = 'none'; }); X.bgm('win'); X.burst(0, 3, 0, 70, 6); var g = [0, 1].map(function (w) { return log.filter(function (x) { return x.who === w && x.gold; }).length; }), al = [0, 1].map(function (w) { return log.filter(function (x) { return x.who === w; }).length; }), two = S.p === '2', all = g[0] + g[1], r = all / log.length, medal = r >= 0.9 ? '金《きん》メダル' : r >= 0.7 ? '銀《ぎん》メダル' : r >= 0.45 ? '銅《どう》メダル' : '宝《たから》';
       var h = '<div class="bw-res">' + (two ? g.map(function (v, i) { return '<div><span>' + NIN[i] + '</span><b>金《きん》の宝《たから》 ' + v + '／' + al[i] + '</b></div>'; }).join('') : '<div><span>' + medal + '</span><b>金《きん》の宝《たから》 ' + all + '／' + log.length + '</b></div>') + '</div><p>' + (r >= 0.9 && S.lv !== 'd' ? '1つ上《うえ》の むずかしさも できそう！' : r < 0.45 ? '宝《たから》の場所《ばしょ》を、「木《き》の右《みぎ》へ2つ」のように 言葉《ことば》にすると覚《おぼ》えやすいよ。' : '地図《ちず》だけで見《み》つけた宝《たから》が 金《きん》になるよ。') + '</p>';
-      if (await X.result('宝《たから》ほり 終《お》わり！', h, { game: 'dig', lv: S.lv, score: all, right: g[0], total: al[0], log: [] })) start();
+      if (await X.result('宝《たから》ほり 終《お》わり！', h, { game: 'dig', lv: S.lv, score: all, right: Math.ceil(g[0] / 2), total: al[0], log: [] })) start();
     }
     async function start() {
       mode = 'menu'; who = 0; turn = 0; isl.rotation.y = 0; X.bgm('town'); await X.menu('宝《たから》ほりアイランド', '地図《ちず》で宝《たから》の場所《ばしょ》を覚《おぼ》えて、島《しま》を掘《ほ》ろう。<br>ほかを掘《ほ》らずに見《み》つけると 金《きん》！', [['むずかしさ', 'lv', [['a', 'やさしい'], ['b', 'ふつう'], ['c', 'むずかしい'], ['d', '達人《たつじん》']]], ['人数《にんずう》', 'p', [['1', '1人《ひとり》'], ['2', '2人《ふたり》で交代《こうたい》']]]], S); game();
