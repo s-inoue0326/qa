@@ -792,10 +792,13 @@ body.ls-on{padding-bottom:45vh}
 .mtgl{margin:10px 0;padding:0;list-style:none;font-size:15px;line-height:1.7}.mtgl .ok{color:var(--ok);font-weight:700}
 .mtlink{display:inline-block;width:auto;min-height:44px;padding:0 6px;border:0;background:none;color:var(--accent);font:inherit;font-size:14px;cursor:pointer}
 .mttb{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}.mttb td,.mttb th{border-top:1px solid var(--line);padding:6px 4px;text-align:left}
-#mateSheet input{width:100%;font:inherit;font-size:16px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin:6px 0 10px}
-#mateQ{flex-shrink:0;margin-left:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:2px 8px;min-height:32px;font:inherit;font-size:13px;cursor:pointer}
-#mateQ img{width:36px;height:36px;object-fit:contain;display:block}
-#mateQ.on{padding:0;border:0;background:none;min-height:0}
+#mateSheet>*{max-width:640px;margin-left:auto;margin-right:auto}#mateSheet>label,#mateSheet>input,#mateSheet>button{display:block}#mateX{min-width:44px;min-height:44px}
+@media (max-height:480px){#mateSheet .mtrow>img{width:48px;height:48px}#mateSheet .mtrow{margin-top:4px!important;margin-bottom:8px!important}#mateSheet{padding-top:8px}}
+#mateSheet input{width:100%;font:inherit;font-size:16px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin:6px auto 10px}
+#mateQ{flex-shrink:0;margin-left:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:2px 8px;min-height:44px;font:inherit;font-size:13px;cursor:pointer}
+#mateQ img{width:44px;height:44px;object-fit:contain;display:block}
+header #mateQ{margin:0}   /* 余白のない幅（スマホ）では、いつも見えている上の帯の中に立つ。問題やボタンに重ならない */
+#mateQ.on{padding:0;border:0!important;background:none!important;min-height:0}
 @media (min-width:800px){#mateQ.on{position:fixed;z-index:2;left:calc(50% - 402px);bottom:calc(14px + env(safe-area-inset-bottom));width:76px;height:76px;margin:0}#mateQ.on img{width:76px;height:76px}}   /* 本文（幅640px）の外の余白に立つので、文字やボタンに重ならない。余白のない幅ではボタンの並びの中 */
 /* v4.08 🌊 苦痛に強くなる練習（受容・再評価・努力への報酬。2026-12-20） */
 .htol .h{font-weight:800;font-size:15px}.htol .tl{font-size:14px;margin:6px 0;line-height:1.5}
@@ -1233,7 +1236,7 @@ body.ls-on{padding-bottom:45vh}
   function extCfg(){ try{ return JSON.parse(localStorage.getItem('qa_ext')||'null')||{}; }catch(e){ return {}; } }
   function extSet(c){ try{ localStorage.setItem('qa_ext',JSON.stringify(c)); }catch(e){ return false; } try{ kzOnK(); }catch(e){} return true; }   // 保存できなかったら送り先は変わっていないので、気づきも切り替えない（Astra3 13回目 条件7）
   function show(id){ if (id!=='quiz'){ try{ kzQClose(true); }catch(e){} try{ tolClose(); S.tolWait=null; S.switching=0; }catch(e){} }   // v4.03 気づきの枠を開いたまま問題画面を離れたら、書きかけを残して閉じる（時計の止めも解く）
-    if (id!=='home') try{ mateClose(); }catch(e){} S.page=id; S.pageSeq=(S.pageSeq||0)+1; if (id==='quiz' && $('verBanner') && !$('verBanner').dataset.q){ $('verBanner').remove(); setTimeout(function(){ verCheck(); },300); }   // v3.84：学習を始めたら、ホームの「今すぐ切り替える」付きの知らせは外す（学習中用の知らせに出し直す）
+    if (id!=='home') try{ mateClose(); }catch(e){} if (id!=='quiz' && $('mateQ')) $('mateQ').classList.add('hidden'); if (id==='quiz' && /宣言しました/.test($('toast').textContent)) $('toast').classList.remove('show'); S.page=id; S.pageSeq=(S.pageSeq||0)+1; if (id==='quiz' && $('verBanner') && !$('verBanner').dataset.q){ $('verBanner').remove(); setTimeout(function(){ verCheck(); },300); }   // v3.84：学習を始めたら、ホームの「今すぐ切り替える」付きの知らせは外す（学習中用の知らせに出し直す）
     if ((S.verPend || ($('verBanner') && $('verBanner').dataset.q)) && id!=='quiz'){ verCancel(); var vb=$('verBanner'); if (vb) vb.remove(); setTimeout(function(){ verCheck(); },300); }   // v3.72：問題画面を出たら、切り替えの知らせを出し直す
   ['home','pre','quiz','done','prog','paper','petPage','setup','rwait'].forEach(function(s){ $(s).classList.toggle('hidden', s!==id); });
     if (window.zrPaint) try{ zrPaint(); }catch(e){}   // v3.08：法規と法規以外で🔁の並びの表示を切り替える
@@ -2912,11 +2915,12 @@ body.ls-on{padding-bottom:45vh}
   function mateOpen(){ if (S.loadedDay && S.loadedDay!==todayStr()){ toast('日付が変わりました。昨日の問題数は記録に残っています。今日の分を読み直します',4000); load(); return; }   // 前の日の数で報告しない
     var o=mateGet(), d=o.d[todayStr()], sh=$('mateSheet'); if (!d){ homeMate(); return; } var t=mateLine(d);
     sh.innerHTML='<div style="display:flex;justify-content:space-between;align-items:baseline"><div class="big">🤝 先生に報告</div><button class="ghost" id="mateX" data-nobusy>閉じる</button></div>'+
-      '<div class="mtrow" style="margin:8px 0 12px">'+mateImg('joy',76)+'<div class="mtbub">'+esc(t)+(window.speechSynthesis?'<br><button class="mtlink" id="mateV" data-nobusy style="padding:0">🔊 声で聞く</button>':'')+'</div></div>'+
+      '<div class="mtrow" style="margin-top:8px;margin-bottom:12px">'+mateImg('joy',76)+'<div class="mtbub">'+esc(t)+(window.speechSynthesis?'<br><button class="mtlink" id="mateV" data-nobusy style="padding:0">🔊 声で聞く</button>':'')+'</div></div>'+
       '<label for="mateW" style="font-weight:700">今日覚えたことを、一言で教えてください</label><div class="muted" style="font-size:13px">何も見ないで思い出すと、記憶に残りやすくなります。空のままでも報告できます</div>'+
       '<input id="mateW" maxlength="70" autocomplete="off" placeholder="例：住宅の居室の採光は床面積の1/7以上" value="'+esc(d.r&&d.r.w||'')+'"><button class="primary" id="mateOk" data-nobusy>報告して終わる</button>';
     sh.classList.remove('hidden'); $('mateX').onclick=mateClose;
     if ($('mateV')) $('mateV').onclick=function(){ try{ speechSynthesis.cancel(); var u=new SpeechSynthesisUtterance(t); u.lang='ja-JP'; speechSynthesis.speak(u); }catch(e){ toast('この端末では声を出せませんでした'); } };
+    $('mateW').onfocus=function(){ setTimeout(function(){ var w=$('mateW'); if (w) try{ w.scrollIntoView({block:'center'}); }catch(e){} },300); };   // 横向きのスマホでキーボードに隠れない
     $('mateW').onkeydown=function(e){ if (e.key==='Enter' && !e.isComposing && e.keyCode!==229){ e.preventDefault(); $('mateOk').click(); } };   // 変換を決める Enter では送らない
     $('mateOk').onclick=function(){ var o2=mateGet(), k=todayStr(), d2=o2.d[k]; if (!d2){ mateClose(); homeMate(); toast('日付が変わりました。昨日の問題数は記録に残っています',4000); return; } var w=$('mateW').value.trim().replace(/\s+/g,' ').slice(0,70), dn=d2.g.filter(function(g){ return !mateLeft(g); }).length;
       d2.r={at:Date.now(), n:mateN(), k:dn, w:w}; mateQ1(o2, k, '🤝報告 '+mateN()+'問 '+dn+'/'+d2.g.length+(w.length>40?' 続:'+w.slice(40):''), w.slice(0,40));
@@ -2937,9 +2941,11 @@ body.ls-on{padding-bottom:45vh}
   // 問題画面：黙って本を読んでいるだけ。押すと隠れ、もう一度押すと出る
   function mateHk(){ var c=cur(); return c&&c.subj==='構造計算'?'qa_mateHideK':'qa_mateHide'; }
   function mateHid(){ var k=mateHk(), v=null; try{ v=localStorage.getItem(k); }catch(e){} return v==null?k==='qa_mateHideK':v==='1'; }
-  function mateQUI(){ var b=$('mateQ'); if (!b) return; var on=!!mateGet().d[todayStr()]; b.classList.toggle('hidden', !on); if (!on) return; var hid=mateHid(), st=hid?'0':'1';
+  function mateQUI(){ var b=$('mateQ'); if (!b) return; var on=!!mateGet().d[todayStr()]; b.classList.toggle('hidden', !on); if (!on) return; var hid=mateHid(), st=hid?'0':'1', hd=document.querySelector('header'), up=!hid && innerWidth<800;
+    if ((b.parentNode===hd)!==up){ if (up) hd.insertBefore(b,$('talkBar')); else document.querySelector('#quiz .todaybar').appendChild(b); }
     if (b.dataset.st===st) return; b.dataset.st=st; b.classList.toggle('on', !hid); b.innerHTML=hid?'👤 先生':mateImg('idle',76); b.title=hid?'先生を出す':'押すと隠れます'; b.setAttribute('aria-label', b.title); }
   $('mateQ').onclick=function(){ var h=!mateHid(); try{ localStorage.setItem(mateHk(), h?'1':'0'); }catch(e){} mateQUI(); if (h) toast('先生を隠しました。「👤 先生」で戻せます'); else $('toast').classList.remove('show'); };
+  window.addEventListener('resize',function(){ if (S.page==='quiz') try{ mateQUI(); }catch(e){} });
   function mateDone(){ var el=$('mateDone'); if (!el) return; var d=mateGet().d[todayStr()]; el.innerHTML=d?'<div class="mtrow" style="margin-top:8px">'+mateImg('joy',76)+'<div class="mtbub">今日は <b>'+mateN()+'問</b> まで進みました。'+(d.r?'':'<div class="muted" style="font-size:13px">今日の勉強を終えるときは、ホームで報告してください</div>')+'</div></div>':''; }
   // ---------- v4.08 🌊 苦痛に強くなる練習（本人依頼 2026-12-20「ストレス対策の研究でアプリ全体を見直す」） ----------
   // ねらい：①勉強が苦痛でも行動を決めさせない（受容＝気づく→名前をつける→受け入れる→あと1問）
@@ -3258,7 +3264,7 @@ body.ls-on{padding-bottom:45vh}
   function tmIdleOn(){ try{ return localStorage.getItem('qa_tmIdle')!=='0'; }catch(e){ return true; } }
   function tmStop(why, rest){ if (!TM.phase || TM.phase==='brk' || TM.paused) return; TM.paused=Math.max(1,rest||TM.end-Date.now()); TM.pauseAt=Date.now(); TM.why=why; tmCls('pause'); tmUI(); tmBeep(2,440,0.3); toast(why+'（▶で再開）'); }
   TM.touchAt=0; TM.hidAt=0;
-  ['pointerdown','touchstart','keydown'].forEach(function(ev){ document.addEventListener(ev,function(e){ if (window.__reqHold) return; if (e && e.target && e.target.closest && e.target.closest('#verBanner,#reqBtn,#reqBan,#ideaBtn,#reqSheet,#reqDraw,#ideaSheet,#kzQBtn,#kzSheet,#tolBtn,#tolSheet')) return; TM.touchAt=Date.now(); },{capture:true,passive:true}); });   // v3.84：版の知らせへのタップは問題への操作に数えない
+  ['pointerdown','touchstart','keydown'].forEach(function(ev){ document.addEventListener(ev,function(e){ if (window.__reqHold) return; if (e && e.target && e.target.closest && e.target.closest('#verBanner,#reqBtn,#reqBan,#ideaBtn,#reqSheet,#reqDraw,#ideaSheet,#kzQBtn,#kzSheet,#tolBtn,#tolSheet,#mateQ')) return; TM.touchAt=Date.now(); },{capture:true,passive:true}); });   // v3.84：版の知らせへのタップは問題への操作に数えない
   document.addEventListener('visibilitychange',function(){ if (document.hidden){ TM.hidAt=Date.now(); return; }
     var away=TM.hidAt?Date.now()-TM.hidAt:0; TM.hidAt=0; if (away>=120000 && TM.act && tmIdleOn()){ var wasP=TM.paused; tmStop('⏸ 画面を離れていたので止めました'); if (!wasP && TM.paused && TM.phase==='over') TM.overAt+=away; } });   // 時間切れ中に離れた分は「+超過」に入れない
   setInterval(function(){ if (TM.wait && !TM.phase && (!TM.act || S.page!=='quiz' || ($('done') && !$('done').classList.contains('hidden')) || Date.now()-TM.wait>15000)) tmCls('');
@@ -5122,7 +5128,7 @@ body.ls-on{padding-bottom:45vh}
     var k=S.pos%8, room=Math.floor(S.pos/8)+1; box.classList.remove('hidden');
     var cap=function(){ var P=window.PALACE; $('palCap').innerHTML=P?'<i style="background:'+P.COLS[k]+'"></i>部屋'+room+'・'+(k+1)+' '+esc(P.NAMES[k])+'（'+P.CNAME[k]+'の敷物）に Q'+(S.pos+1)+' を置く':'🏛 記憶の宮殿を読み込み中…'; };
     cap(); palLoad().then(function(){ cap(); PALACE.redraw(); PALACE.go(k,S.pos+1); }).catch(function(){ PAL.fail=true; box.classList.add('hidden'); toast('この端末では記憶の宮殿（3D）を表示できません'); }); }
-  var APP_VER='4.29';
+  var APP_VER='4.30';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
