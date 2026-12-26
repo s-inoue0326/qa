@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
 <title>問題集の取り込み</title><link rel="icon" href="data:,">
-<script src="../js/ruby.js?v=48"></script>
+<script src="../js/ruby.js?v=49"></script>
 <style>
 :root{color-scheme:light}*{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:#e6f3e2;color:#33291c;font:700 18px/1.7 -apple-system,"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",Meiryo,sans-serif}
@@ -20,13 +20,13 @@ button:disabled{opacity:.45}button:focus-visible,.b:focus-within,header a:focus-
 .bar{height:22px;border:3px solid #4a3a28;border-radius:12px;background:#fff;overflow:hidden;margin:10px 0}.bar i{display:block;height:100%;background:#4caf50;width:0;transition:width .4s}
 .q{display:flex;gap:10px;align-items:flex-start;border-top:2px dashed #d3c3a5;padding:10px 0}.q input{width:28px;height:28px;margin:3px 0;flex:none}.q.off{opacity:.45}.q div{flex:1;min-width:0}.q .a{font-weight:400;font-size:16px}.q .a b{background:#d9f2d3;border-radius:6px;padding:0 8px}.q .a span{margin-left:12px}
 input[type=text],input[type=password],textarea{width:100%;font:inherit;font-weight:400;padding:8px 10px;border:2px solid #8a7a60;border-radius:10px;background:#fff}textarea{height:5.2em;font-size:14px}
-ol{padding-left:1.4em;margin:6px 0}.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}.row button{flex:1}#qr{display:block;scroll-margin-top:62px;width:min(100%,340px,100vh - 80px);height:auto;margin:12px auto 4px;background:#fff}.qrb{position:relative;margin-top:10px}.qrb input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font-size:0}#sb textarea{margin-top:10px}details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}rt{font-size:.5em;font-weight:400}
+ol{padding-left:1.4em;margin:6px 0}.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}.row button{flex:1}#qr{display:block;scroll-margin-top:62px;width:min(100%,340px,100vh - 80px);height:auto;margin:12px auto 4px;background:#fff}.qrb{position:relative;margin-top:10px}.qrb input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font-size:0}#sb textarea{margin-top:10px}details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}.ar::before{content:"▶";font-size:.7em;margin-right:8px}[open]>.ar::before{content:"▼"}#sb .row button{white-space:nowrap;flex-basis:100%}rt{font-size:.5em;font-weight:400}
 @media (max-width:420px){.in{gap:6px}.in .b{padding:6px 2px;font-size:16px}.gr{grid-template-columns:repeat(3,1fr)}}
 </style></head><body>
 <header><b>問題集の取り込み</b><a href="../">あそぶページ</a></header>
 <main>
 <section id="msg" hidden role="alert"><p id="mt"></p><div class="row" id="mb"></div></section>
-<section id="link" hidden><h2>はじめに1回だけ</h2><p>この端末は、まだつながっていません。</p><p class="s">大人の人が、Claudeの鍵を入れたスマホでこのページを開き、いちばん下の「大人の方へ（設定）」の中の「つなぐQRコードを出す」を押します。スマホに出たQRコードを、下のボタンで撮るとつながります。</p><label class="b go qrb"><span id="qpt">QRコードを撮ってつなぐ</span><input type="file" id="qp" accept="image/*" capture="environment"></label><details><summary class="s">リンクの文字を貼ってつなぐ</summary><textarea id="lk" aria-label="リンクの文字"></textarea><div class="row"><button id="lkb">貼ったリンクでつなぐ</button></div></details></section>
+<section id="link" hidden><h2>はじめに1回だけ</h2><p>この端末は、まだつながっていません。</p><p class="s">大人の人が、Claudeの鍵を入れたスマホでこのページを開き、いちばん下の「大人の方へ（設定）」の中の「つなぐQRコードを出す」を押します。スマホに出たQRコードを、下のボタンで撮るとつながります。</p><label class="b go qrb"><span id="qpt">QRコードを撮ってつなぐ</span><input type="file" id="qp" accept="image/*" capture="environment"></label><details><summary class="s ar">リンクの文字を貼ってつなぐ</summary><textarea id="lk" aria-label="リンクの文字"></textarea><div class="row"><button id="lkb">貼ったリンクでつなぐ</button></div></details></section>
 <section id="s1"><h2><i>1</i>問題を入れる</h2>
 <div class="in">
 <label class="b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="4"/></svg><span>カメラで<br>撮る</span><input type="file" id="cam" accept="image/*" capture="environment"></label>
@@ -37,14 +37,14 @@ ol{padding-left:1.4em;margin:6px 0}.row{display:flex;gap:10px;flex-wrap:wrap;mar
 <section id="pg" hidden><h2>使うページを選ぶ</h2><p class="s" id="pgt"></p><div class="ph" id="pgl"></div><div class="row"><button id="pgm">次のページを見る</button><button id="pgk" class="on">選んだページを入れる</button><button id="pgx">やめる</button></div></section>
 <section id="s2"><h2><i>2</i>何年生の問題？</h2><div class="gr" id="gr"></div>
 <div class="md" id="md"><button data-s="0">よく似た問題<small>数字や文を変えて練習</small></button><button data-s="1">そのままの問題<small>写真と同じ問題</small></button></div></section>
-<section id="s3"><h2><i>3</i>問題を作る</h2><button class="go" id="mk">問題を作る</button><div id="pr" hidden><div class="bar"><i></i></div><p id="prt" role="status"></p></div></section>
+<section id="s3"><h2><i>3</i>問題を作る</h2><p id="mkw" role="status"></p><button class="go" id="mk">問題を作る</button><div id="pr" hidden><div class="bar"><i></i></div><p id="prt" role="status"></p></div></section>
 <section id="s4" hidden><h2><i>4</i>確かめて届ける</h2><p class="s" id="s4t"></p><label class="s">題名<input type="text" id="ti" maxlength="24"></label><div id="ql"></div><button class="go" id="ok">あそぶページに届ける</button><div class="row"><button id="re">作り直す</button></div></section>
 <section id="s5" hidden><h2>届きました！</h2><p id="s5t"></p><p class="s" id="s5s"></p><a class="b go" href="../">あそぶページを開く</a><div class="row"><button id="mo">もっと取り込む</button></div></section>
-<section id="own" class="noruby" hidden><details id="od"><summary>大人の方へ（設定）</summary>
+<section id="own" class="noruby" hidden><details id="od"><summary class="ar">大人の方へ（設定）</summary>
 <p id="ki"></p><div class="s"><ol><li>パソコンなどのブラウザで claude.ai を開き、Settings（設定）→ Billing → API credits の「Link organization」を押す（1回だけ。Max・Ultraプランで7日以上たってから。つなぐ先は後から自分では変えられません）</li><li>platform.claude.com/keys/api-keys の「Create key」で鍵を作り、ここに貼る（鍵は1回しか表示されません）</li></ol><p>写真はAnthropicの決まりで、安全の確認のため向こうに最長30日ほど残ります。</p></div>
 <input type="password" id="ke" autocomplete="off" placeholder="sk-ant-…" aria-label="Claudeの鍵"><div class="row"><button id="kb">鍵を入れる</button></div>
 <p style="margin-top:16px">ほかの端末でも使う</p><p class="s">家族の端末をつなぐと、その端末でも取り込みができ、作った問題も届きます。つなぐ端末に、Claudeの鍵はいりません。勉強アプリの記録は読めません。</p><div class="row"><button id="sh">つなぐQRコードを出す</button></div><p id="she" class="ng" role="status" hidden></p><div id="sb" hidden><canvas id="qr" role="img" aria-label="つなぐQRコード"></canvas><p class="s">つなぐ端末でこのページを開き、「QRコードを撮ってつなぐ」を押して、これを撮ります。QRコードもリンクも、家族のほかには見せないでください。</p><p class="s" style="margin-top:12px">離れた所の端末には、リンクを送ります。</p><div class="row"><button id="sc">リンクをコピーする</button><button id="ss">リンクを送る</button></div><textarea id="sl" readonly aria-label="つなぐリンク"></textarea></div><p class="s">リンクが家族のほかに渡ってしまったら、取り消せます。つないであった家族の端末も切れるので、新しいリンクでつなぎ直してください。</p><div class="row"><button id="rs">渡したリンクを全部取り消す</button></div></details></section>
 <p class="s">写真は問題を作るためだけにClaude（Anthropic）へ送り、このページにもドライブにも残しません。作った問題は、家族のつないだ端末だけに届きます。</p>
 </main>
-<script src="../js/kyouka.js?v=48"></script><script src="../js/pack.js?v=48"></script><script src="../../hikae/hikae.js?v=2"></script><script src="toru.js?v=48"></script>
+<script src="../js/kyouka.js?v=49"></script><script src="../js/pack.js?v=49"></script><script src="../../hikae/hikae.js?v=2"></script><script src="toru.js?v=49"></script>
 </body></html>

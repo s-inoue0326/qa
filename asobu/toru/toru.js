@@ -71,7 +71,7 @@
   [1, 2, 3, 4, 5, 6].forEach(function (n) { var b = el('button', n + '年'); b.onclick = function () { g = n; pick(); }; $('gr').append(b); });
   $('md').querySelectorAll('button').forEach(function (b) { b.onclick = function () { same = +b.dataset.s; pick(); }; });
   function pick() { Array.from($('gr').children).forEach(function (b, i) { b.classList.toggle('on', i + 1 === g); b.setAttribute('aria-pressed', String(i + 1 === g)); }); $('md').querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', +b.dataset.s === same); b.setAttribute('aria-pressed', String(+b.dataset.s === same)); }); if (g) Pack.put('set', { g: g, same: same }).catch(function () {}); ready(); }
-  function ready() { $('mk').disabled = busy || !imgs.length || !g; }
+  function ready() { $('mk').disabled = busy || !imgs.length || !g; $('mkw').textContent = !imgs.length ? '先に、上の1で写真を入れてください。写真が入ると押せます。' : g ? '' : '先に、上の2で学年を選んでください。'; show('mkw', !busy && $('mkw').textContent); }   // 押せない間は、足りない物を言葉で出す
 
   // ---- 3 作る ----
   function b64(b) { return new Promise(function (ok, ng) { var r = new FileReader(); r.onload = function () { ok(r.result.split(',')[1]); }; r.onerror = ng; r.readAsDataURL(b); }); }
