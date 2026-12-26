@@ -168,6 +168,7 @@
     if (!box) return; urls.splice(0).forEach(function (u) { URL.revokeObjectURL(u); });
     var html = function (h) { box.innerHTML = '<b>1日のふりかえり（A4のPDF）</b>' + h; };
     Kiroku.days(o.kid).then(function (l) {
+      l = l.slice(0, 60);   // 記録は長く残すが、選ぶ日にちは60日分まで
       if (!box.isConnected) return; if (!l.length) return html('<p class="sub">問題を解くと、その日の分をA4の用紙にまとめられます。</p>');
       html('<div class="row" style="margin:8px 0;flex-wrap:wrap"><select aria-label="日にち">' + l.map(function (d) { var v = d.split('-'); return '<option value="' + d + '">' + +v[1] + '月' + +v[2] + '日</option>'; }).join('') + '</select><button data-mk>PDFを作る</button></div><p class="sub">その日に解いた問題と答え、まちがえた問題の考え方、もう一度の練習を1つにまとめます。</p><div class="a4o"></div>');
       var out = box.querySelector('.a4o'), b = box.querySelector('[data-mk]'), sel = box.querySelector('select'); sel.addEventListener('change', function () { out.innerHTML = ''; });

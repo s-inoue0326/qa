@@ -6,7 +6,7 @@
   'use strict';
   var DB = 'qa_hikae', ST = 'k', MAX = 6e6;
   var SECRET = /^(qa_ext|qa_gl|qa_bk)$/;                     // 鍵は控えない
-  var LIVE = /^(qa_failed|qa_tmS|qa_zrS|qa_home|qa_reqQ|qa_reqL|qa_ideaQ|qa_ideaL|qa_verAt|qa_errLog|qa_memoPend|qa_oldDraft|qa_gls|ichimon_draft_v2)$|^qa_(kzDirty|kizukiSync|kzDraft)/;   // 送りかけ・途中の位置。控えには入れるが、戻すときは書かない（古い答えを二重に送らないため）
+  var LIVE = /^(qa_failed|qa_tmS|qa_zrS|qa_home|qa_reqQ|qa_reqL|qa_ideaQ|qa_ideaL|qa_verAt|qa_errLog|qa_recQ|qa_memoPend|qa_oldDraft|qa_gls|ichimon_draft_v2)$|^qa_(kzDirty|kizukiSync|kzDraft)/;   // 送りかけ・途中の位置。控えには入れるが、戻すときは書かない（古い答えを二重に送らないため）
   var MINE = /^(qa_|mgp_|ichimon_)/;                         // 同じ github.io の別のページの物は触らない
   function rq(q) { return new Promise(function (ok, ng) { q.onsuccess = function () { ok(q.result); }; q.onerror = function () { ng(q.error); }; }); }
   // 無い入れ物は作らない（作りかけの空の入れ物ができると、元のページが壊れる）
@@ -34,7 +34,10 @@
   async function collect() {
     var ls = {}, i, k;
     for (i = 0; i < localStorage.length; i++) { k = localStorage.key(i); if (MINE.test(k) && !SECRET.test(k)) ls[k] = localStorage.getItem(k); }
-    return { v: 1, ls: ls, kids: await dump('kids_save', 'save'), moshi: await dump('qa_moshi3', 'att') };
+    // あそぶの1問ごとの記録（kids_kiroku、鍵は「番号|日付|時こく」）は、新しい120日分だけ入れる（送る量が大きくなりすぎないように）
+    var kir = await dump('kids_kiroku', 'log'), t = new Date(Date.now() - 120 * 864e5), from = t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2) + '-' + ('0' + t.getDate()).slice(-2);
+    if (kir) kir = kir.filter(function (r) { return String(r[0]).split('|')[1] >= from; });
+    return { v: 1, ls: ls, kids: await dump('kids_save', 'save'), kir: kir, moshi: await dump('qa_moshi3', 'att') };
   }
   function hash(s) { for (var h = 2166136261, i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(36) + '-' + s.length; }
   function b64(u) { for (var s = '', i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); }
@@ -91,6 +94,7 @@
       return rows.length;
     }
     if (part.kids) done.push('あそぶ ' + await into('kids_save', 'save', d.kids, function (b) { b.createObjectStore('save'); }) + '人分');
+    if (part.kids && d.kir) await into('kids_kiroku', 'log', d.kir, function (b) { b.createObjectStore('log'); });
     if (part.moshi) done.push('模試 ' + await into('qa_moshi3', 'att', d.moshi, function (b) { b.createObjectStore('packs', { keyPath: 'id' }); b.createObjectStore('meta', { keyPath: 'id' }); b.createObjectStore('att', { keyPath: 'key' }); }) + '回分');
     if (part.ls) { var n = 0; Object.keys(d.ls).forEach(function (k) { if (MINE.test(k) && !SECRET.test(k) && !LIVE.test(k)) { localStorage.setItem(k, d.ls[k]); n++; } }); done.push('勉強アプリの設定・ゲーム ' + n + '項目'); }
     return done;
