@@ -13,11 +13,11 @@
   }
   function start(o) {
     var c = o.canvas, g = c.getContext('2d'), M = o.map, U = o.art.U, on = true, last = 0, st = o.state(), sol = M.solids(st), W = {}, T = root.Clock;
-    var x = o.pos[0], y = o.pos[1], fx = x, fy = y, t = 1, face = false, walked = 0, held = null, route = [], want = null, tail = [x, y], tf = [x, y], tface = false, hint = [], look = 'down', fast = 1, dpr = 1, k = 3, cam = [0, 0], boxes = [], pid = null, moved = false, time = 0, dirty = true;
+    var x = o.pos[0], y = o.pos[1], fx = x, fy = y, t = 1, face = false, walked = 0, held = null, since = 0, used = true, tap = null, slow = 1, route = [], want = null, tail = [x, y], tf = [x, y], tface = false, hint = [], look = 'down', fast = 1, dpr = 1, k = 3, cam = [0, 0], boxes = [], pid = null, moved = false, time = 0, dirty = true, at = 0;
     function size() { dpr = Math.min(2, window.devicePixelRatio || 1); var w = c.clientWidth, h = c.clientHeight; k = Math.max(2, Math.round(Math.max(46, Math.min(84, Math.min(w, h * 1.15) / 8.2)) * dpr / U)); c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); dirty = true; }
     function guide() { var e = M.goal(st); hint = []; if (e && !o.noGuide) { var b = M.blocksOf(e, st), p = b[b.length - 1]; hint = M.path([x, y], e.block ? e.at : p, sol); } W.goal = e; }
     W.refresh = function () { dirty = true; st = o.state(); sol = M.solids(st); guide(); };
-    function fire(e) { held = null; route = []; want = null; o.onEvent(e); }
+    function fire(e) { held = tap = null; route = []; want = null; o.onEvent(e); }
     function unseen(e) { return e && st.hide && st.hide(e) ? e : null; }   // 見えない相手
     function step(nx, ny) {                 // となりのマスへ1歩。出来事があれば起こす
       look = nx < x ? 'left' : nx > x ? 'right' : ny < y ? 'up' : 'down';
@@ -25,14 +25,19 @@
       var e = M.eventAt(nx, ny, st); route = []; if (e) { fire(e); return true; } return false;
     }
     function next() {                       // マスに着いたとき、つぎの1歩を決める
-      if (held) { var d = M.DIR[held]; return step(x + d[0], y + d[1]); }
+      // ちょんと押したら1マスだけ。押し続けたとき（HOLD 以上）だけ続けて歩く。止まった所からの1歩目は少しゆっくり
+      var dir = tap || held && (!used || performance.now() - since >= HOLD / fast) && held; tap = null; slow = 1;
+      if (dir) { var d = M.DIR[dir]; if (performance.now() - ended > 60) slow = 0.75; used = true; return step(x + d[0], y + d[1]); }
+      if (held) return false;
       if (route.length) { var p = route.shift(); return step(p[0], p[1]); }
       if (want) { var w = want; want = null; var near = M.blocksOf(w, st).filter(function (p) { return Math.abs(p[0] - x) + Math.abs(p[1] - y) === 1; })[0]; if (near) { if (near[0] !== x) face = near[0] < x; fire(w); } }
       return false;
     }
     function go(tx, ty, e) { var b = e ? M.blocksOf(e, st)[0] : [tx, ty]; if (e && e.block && !st.done(e)) b = e.block.reduce(function (m, p) { return Math.abs(p[0] - x) + Math.abs(p[1] - y) < Math.abs(m[0] - x) + Math.abs(m[1] - y) ? p : m; }, b); route = M.path([x, y], b, sol); want = e || null; }
     W.go = go; W.pos = function () { return [x, y]; }; W.idle = function () { return t >= 1 && !held && !route.length && !want; };
-    W.press = function (d) { held = look = d; route = []; want = null; }; W.release = function (d) { if (!d || held === d) held = null; };
+    var HOLD = 280, ended = 0;
+    W.press = function (d) { if (held !== d) { since = t < 1 && since ? since : performance.now(); at = performance.now(); used = false; } held = look = d; route = []; want = null; };
+    W.release = function (d) { if (d && held !== d) return; if (held && !used && (t >= 1 || performance.now() - at >= 60)) tap = held; held = null; };   // 歩いている間に ちょんと押した分も1マス。指をはなすときの小さなぶれは数えない
     W.run = function (v) { fast = v ? 1.7 : 1; };
     // となりの出来事を起こす（A ボタン）。向いている方を先に見る。何も無ければ false
     W.act = function () {
@@ -84,9 +89,9 @@
       }
     }
     function frame(ms) {
-      if (!on) return; requestAnimationFrame(frame); var dt = Math.min(0.05, (ms - last) / 1000 || 0); last = ms; time += dt; if (o.busy()) { held = null; pid = null; route = []; if (dirty) { dirty = false; draw(); } return; } dirty = true;
-      var left = dt * (o.speed || 5) * fast * (T ? T.boost : 1), guard = 0;
-      while (left > 0 && on && guard++ < 20) { if (t >= 1) { if (!next() || t >= 1) break; } var a = Math.min(left, 1 - t); t += a; walked += a; left -= a; if (t >= 0.9999) { t = 1; fx = x; fy = y; guide(); if (o.onMove([x, y]) === false) break; } }
+      if (!on) return; requestAnimationFrame(frame); var dt = Math.min(0.05, (ms - last) / 1000 || 0); last = ms; time += dt; if (o.busy()) { held = tap = null; pid = null; route = []; if (dirty) { dirty = false; draw(); } return; } dirty = true;
+      var left = dt * (o.speed || 4.4) * fast * slow * (T ? T.boost : 1), guard = 0;
+      while (left > 0 && on && guard++ < 20) { if (t >= 1) { if (!next() || t >= 1) break; } var a = Math.min(left, 1 - t); t += a; walked += a; left -= a; if (t >= 0.9999) { t = 1; fx = x; fy = y; ended = performance.now(); guide(); if (o.onMove([x, y]) === false) break; } }
       if (on) draw();
     }
     W.stop = function () { on = false; ro.disconnect(); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); window.removeEventListener('blur', blur); document.removeEventListener('visibilitychange', hide); };

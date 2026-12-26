@@ -95,7 +95,7 @@
    },
    {
     "pic": "storm",
-    "bgm": "cave",
+    "bgm": "storm",
     "se": "big",
     "say": [
      "ところが、ある夜…",
@@ -104,7 +104,7 @@
    },
    {
     "pic": "broken",
-    "bgm": "cave",
+    "bgm": "storm",
     "se": "put",
     "say": [
      "人々は作り方を忘れ、",
@@ -113,7 +113,7 @@
    },
    {
     "pic": "angry",
-    "bgm": "cave",
+    "bgm": "storm",
     "say": [
      "悲しみのあまり、",
      "モンスターたちは暴れだした。"

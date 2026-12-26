@@ -86,6 +86,8 @@
   function kana(J) { var r = {}; Object.keys(J.list).forEach(function (k) { r[k] = { k: k, s: J.list[k].map(unpack) }; }); return { words: J.words, ch: r }; }
   // データを読みこんだ形にする：{ 山: { k, g: 学年, pre, yomi, post, s: 線 } }
   function load(J) { var r = {}; Object.keys(J.list).forEach(function (k) { var x = J.list[k], m = /^(.*)\[(.+)\](.*)$/.exec(x[1]); r[k] = { k: k, g: x[0], pre: m[1], yomi: m[2], post: m[3], s: x[2].map(unpack) }; }); return r; }
-  var api = { load: load, kana: kana, order: order, judge: judge, LIM: LIM, even: even, _: { gap: gap, ready: ready } };
+  // 2〜3文字の言葉（data/words.json）。字が全部 J にある物だけ。g＝いちばん上の学年
+  function words(W, J) { return W.list.filter(function (w) { return w[0].split('').every(function (c) { return J[c]; }); }).map(function (w) { var m = /^(.*)\[(.+)\](.*)$/.exec(w[1]); return { w: w[0], g: Math.max.apply(null, w[0].split('').map(function (c) { return J[c].g; })), pre: m[1], yomi: m[2], post: m[3] }; }); }
+  var api = { load: load, words: words, kana: kana, order: order, judge: judge, LIM: LIM, even: even, _: { gap: gap, ready: ready } };
   if (typeof module !== 'undefined') module.exports = api; else root.Kanji = api;
 })(typeof window !== 'undefined' ? window : this);
