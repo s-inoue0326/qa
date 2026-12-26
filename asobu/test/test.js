@@ -1,6 +1,6 @@
 // node asobu/test/test.js … 文の決まり（1行の字数・行数。漢字のふりがなは ruby.js）と、最初からボスまでの通し遊びを自動で試す
 var fs = require('fs'), P = __dirname + '/../', J = function (f) { return JSON.parse(fs.readFileSync(P + f, 'utf8')); };
-var R = J('data/rules.json'), A = J('data/town.json'), art = J('data/art.json'), G = require('../js/engine.js'), C = require('../js/core.js').make(R, G, A), bad = 0;
+var R = J('data/rules.json'), A = J('data/town.json'), art = J('data/art.json'), G = require('../js/engine.js'), C = require('../js/core.js').make(R, G, A, require('../js/kyouka.js')), bad = 0;
 function ng(m) { bad++; console.log('NG', m); }
 var Ruby = require('../js/ruby.js'), KAN = { test: function (t) { var m = []; Ruby.parse(t, m); return m.length > 0; } };   // ふりがなの表で読めない漢字があるか
 var STY = fs.readFileSync(P + 'js/story.js', 'utf8'); A.story.intro.forEach(function (x) { if (STY.indexOf('\n    ' + x.pic + ':') < 0) ng('おはなしの絵 ' + x.pic); });

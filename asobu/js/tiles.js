@@ -69,10 +69,29 @@
     else if (k === 'warp' || k === 'warpoff') { var o = k === 'warp'; P(g, 'rgba(20,40,20,.25)', 0, 20, 16, 4); noise(g, r, 1, 16, 14, 7, '#9a948c', ['#877f77'], 0.3); noise(g, r, 4, 2, 8, 15, o ? '#4cc3ff' : '#8b95a3', o ? ['#9be4ff', '#2aa2e2'] : ['#a4adb9', '#77818f'], 0.35); P(g, o ? '#e4faff' : '#b4bcc6', 5, 3, 2, 5); }
     else if (k === 'inn') { P(g, 'rgba(20,40,20,.25)', 2, 21, 12, 3); P(g, '#7a5230', 7, 13, 3, 10); P(g, '#7d2b22', 0, 2, 16, 13); P(g, '#fff3d6', 1, 3, 14, 11); [[3, 5, 4, 3], [9, 5, 4, 3], [3, 7, 10, 2], [5, 9, 6, 2], [7, 11, 2, 1]].forEach(function (h) { P(g, '#e8362a', h[0], h[1], h[2], h[3]); }); }   // やすむ所（赤いハート）
     else if (k === 'shop') { P(g, 'rgba(20,40,20,.25)', 0, 21, 16, 3); P(g, '#7a5230', 1, 8, 2, 14); P(g, '#7a5230', 13, 8, 2, 14); P(g, '#5f3f24', 0, 14, 16, 8); P(g, '#c98f55', 1, 15, 14, 6); P(g, '#ffd22e', 6, 16, 4, 4); P(g, '#a86a00', 7, 17, 2, 2); for (var q = 0; q < 4; q++) { P(g, q % 2 ? '#fff8e6' : '#2f7fd6', q * 4, 2, 4, 7); P(g, q % 2 ? '#e2d6bd' : '#1f5da3', q * 4, 8, 4, 2); } P(g, '#4a2f16', 0, 1, 16, 1); }   // おみせ（コインの しるし）
+    else if (k === 'cave') { P(g, '#6f675f', 0, 2, 16, 22); noise(g, r, 1, 3, 14, 20, '#8f887f', ['#7d756d', '#a39c93'], 0.3); P(g, '#1a1420', 3, 9, 10, 15); P(g, '#1a1420', 5, 7, 6, 2); P(g, '#c98f55', 2, 8, 2, 16); P(g, '#c98f55', 12, 8, 2, 16); P(g, '#a8784a', 2, 6, 12, 3); P(g, '#ff9d2e', 0, 11, 2, 3); P(g, '#ffe14d', 0, 10, 2, 1); P(g, '#ff9d2e', 14, 11, 2, 3); P(g, '#ffe14d', 14, 10, 2, 1); }   // ダンジョンの入口（たいまつ）
+    else if (k === 'race') { P(g, 'rgba(20,40,20,.25)', 1, 21, 14, 3); P(g, '#7a5230', 2, 2, 2, 21); P(g, '#5f3f24', 1, 1, 4, 2); for (var a = 0; a < 4; a++) for (var b = 0; b < 3; b++) P(g, (a + b) % 2 ? '#fff' : '#23202e', 4 + a * 3, 3 + b * 3, 3, 3); }   // レース場の旗
+    else if (k === 'pots') { P(g, 'rgba(20,40,20,.25)', 3, 21, 10, 2); P(g, '#e8362a', 4, 14, 8, 8); P(g, '#ff8a7a', 5, 15, 2, 4); P(g, '#fff', 6, 10, 4, 4); P(g, '#b9762f', 6, 8, 4, 2); }
+    else if (k === 'coin') { P(g, 'rgba(20,40,20,.25)', 2, 21, 12, 2); P(g, '#a86a00', 3, 13, 10, 9); P(g, '#ffd22e', 4, 14, 8, 7); P(g, '#fff3a8', 5, 15, 2, 4); P(g, '#c98a00', 8, 15, 2, 5); }
+    else if (k === 'mats') { P(g, 'rgba(20,40,20,.25)', 2, 21, 12, 2); blocks.forEach(function (b) { g.drawImage(b, 3, 12, 10, 10); }); P(g, 'rgba(255,255,255,.6)', 3, 12, 10, 1); }
     else if (k === 'spot') { P(g, '#7a5200', 3, 8, 10, 10); P(g, '#ffe14d', 4, 9, 8, 8); }
     else if (k === 'gate') { [0, 13].forEach(function (x) { P(g, '#5f3f24', x, 3, 3, 21); }); for (var i = 0; i < 3; i++) P(g, i % 2 ? '#b98250' : '#a87342', 2, 6 + i * 6, 12, 4); P(g, '#ffd84d', 6, 11, 4, 5); }
     else if (k === 'mine') { c = cv(16, 32); g = c.getContext('2d'); P(g, 'rgba(20,40,20,.25)', 0, 29, 16, 3); blocks.forEach(function (b, i) { g.drawImage(b, 0, i ? 1 : 16, 16, 15); }); P(g, '#fff', 0, 1, 16, 1); }
     return c;
   }
-  root.FieldArt = { build: build, prop: prop, U: U, TALL: TALL };
+  // ---- ダンジョンの1階ぶん。map の文字：# かべ、. へや、+ 通路、D しまった扉、O 開いた扉 ----
+  var CAVE = [{ f: ['#8d7a63', '#81705a', '#9a866d'], w: ['#6b5643', '#5c4938', '#7c6650'], t: '#2a2018' }, { f: ['#7f97ab', '#738a9e', '#90a8bb'], w: ['#4c6c8c', '#3f5c79', '#6385a6'], t: '#17222f' }, { f: ['#86769c', '#79698f', '#9787ad'], w: ['#5a4480', '#4b386d', '#735a9c'], t: '#1d1530' }];
+  function cave(map, floor) {
+    var h = map.length, w = map[0].length, c = cv(w * U, h * U), g = c.getContext('2d'), K = CAVE[(floor - 1) % CAVE.length], at = function (x, y) { return (map[y] || '')[x] || '#'; };
+    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+      var t = at(x, y), X = x * U, Y = y * U, r = rnd(x * 733 + y * 2917 + floor * 97), open = '.+'.indexOf(at(x, y + 1)) >= 0;
+      if (t === '.' || t === '+') { noise(g, r, X, Y, U, U, K.f[0], [K.f[1], K.f[2]], 0.18); if (t === '.') { P(g, 'rgba(0,0,0,.13)', X, Y + 15, U, 1); P(g, 'rgba(0,0,0,.13)', X + 15, Y, 1, U); } if ('.+'.indexOf(at(x, y - 1)) < 0) P(g, 'rgba(0,0,0,.25)', X, Y, U, 3); continue; }
+      if (!open) { P(g, K.t, X, Y, U, U); if ('.+DO'.indexOf(at(x - 1, y)) >= 0) P(g, K.w[2], X, Y, 2, U); if ('.+DO'.indexOf(at(x + 1, y)) >= 0) P(g, K.w[1], X + 14, Y, 2, U); if ('.+'.indexOf(at(x, y - 1)) >= 0) P(g, K.w[2], X, Y, U, 2); continue; }
+      noise(g, r, X, Y, U, U, K.w[0], [K.w[1], K.w[2]], 0.2); P(g, K.w[2], X, Y, U, 2); [5, 10].forEach(function (z, i) { P(g, K.w[1], X, Y + z, U, 1); P(g, K.w[1], X + (i ? 4 : 10), Y + z - 4, 1, 4); }); P(g, 'rgba(0,0,0,.35)', X, Y + 14, U, 2);
+      if (t === 'D') { P(g, '#3a2a18', X + 1, Y, 14, U); P(g, '#c98f55', X + 2, Y + 1, 12, 15); P(g, '#a8784a', X + 7, Y + 1, 2, 15); P(g, '#ffd84d', X + 5, Y + 6, 6, 5); P(g, '#7a5200', X + 7, Y + 8, 2, 2); }
+      if (t === 'O') { P(g, '#3a2a18', X + 1, Y, 14, U); P(g, '#0d0914', X + 2, Y + 1, 12, 15); for (var i = 0; i < 4; i++) P(g, ['#4a4358', '#6b6280', '#8d84a3', '#b5adc9'][i], X + 2 + (3 - i), Y + 4 + i * 3, 6 + i * 2, 2); }
+    }
+    return c;
+  }
+  root.FieldArt = { build: build, cave: cave, prop: prop, U: U, TALL: TALL };
 })(this);

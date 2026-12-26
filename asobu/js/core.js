@@ -2,14 +2,14 @@
 // ブラウザでは window.GameCore、node では require。スイッチなどへ移すときは engine.js とこのファイルを書き直せば、同じ遊びになる。
 (function (root) {
   'use strict';
-  function make(R, G, A) {      // R=rules.json  G=engine.js  A=地方のデータ
+  function make(R, G, A, K) {      // R=rules.json  G=engine.js  A=地方のデータ  K=kyouka.js（教科の問題。無くても動く）
     var C = {}, TYPES = Object.keys(R.types), T = (typeof module !== 'undefined' ? require('./grow.js') : root.GameGrow).make(R, G), ORDER = R.boss.order;   // T＝学習とレベルの決まり。s.hero が そのまま T の g（1人分の記録）
     C.T = T;
     function mon(id) { return G.find(R.monsters, id) || G.find(A.starters, id); }
     function nextSeed(s) { s.seed = (Math.imul(s.seed, 1664525) + 1013904223) >>> 0; return s.seed; }
     C.TYPES = TYPES; C.mon = mon; C.nextSeed = nextSeed;
 
-    C.VER = 30;                                                      // 記録の形の版。形を変えたら上げて、C.upgrade で直す
+    C.VER = 31;                                                      // 記録の形の版。形を変えたら上げて、C.upgrade で直す
     C.newBag = function () { var o = {}; TYPES.forEach(function (t) { o[t] = 0; }); return o; };
     C.newSave = function (seed) {
       return { v: 1, seed: seed >>> 0, hero: Object.assign({ name: 'アオ', w: C.items('w')[0].id, a: 'a1', kind: 'boy', wear: 'y2k', hair: 'twin5' }, T.create()), set: {}, boss: {}, friend: '', friends: [], names: {},
@@ -134,8 +134,34 @@
       if (B) { if (B.lamp) T.bossAnswer(B, r.right); B.ask = (B.ask || 0) + 1; } return e;
     };
     // まちがえたら すぐに書きとめ（s.pend）、合う前に やめた・よみこみなおした ときも、次に開いたときに まちがいとして のこす
-    C.pend = function (s, r, day) { s.pend = { step: r.step, k: r.k, sec: r.sec, fast: r.fast, eased: r.eased, right: false, quit: true, day: day }; };
-    C.settle = function (s) { var r = s.pend; if (r) C.quizDone(s, null, 0, r, true, r.day); };
+    C.pend = function (s, r, day) { s.pend = { sub: r.sub, step: r.step, k: r.k, sec: r.sec, fast: r.fast, eased: r.eased, right: false, quit: true, day: day }; };
+    C.settle = function (s) { var r = s.pend; if (r) (r.sub ? C.subDone(s, r, r.day) : C.quizDone(s, null, 0, r, true, r.day)); };
+    // ---- 教科の問題（国語・理科・社会・英語）。子ども1人ずつ、教科ごとに「始める段」を持つ ----
+    // s.sub[教科] = { at: 段の番号（0〜、C.subIds の並び）, on: 出すか, last: 今の段の最近10問, miss: まちがえた問題 }
+    C.SUBS = { kk: '国語', ri: '理科', sh: '社会', en: '英語' };
+    C.subIds = function (b) { return K ? K.ids.filter(function (i) { return i.slice(0, 2) === b; }) : []; };
+    C.setSub = function (s, b, at, on) { s.sub = s.sub || {}; s.sub[b] = { at: at, on: on, last: [], miss: (s.sub[b] || {}).miss || [] }; };
+    C.initSub = function (s, g) {                                    // 学年を選んだときの始まり。その学年の段が無い教科（1・2年の理科など）は出さない
+      Object.keys(C.SUBS).forEach(function (b) { var l = C.subIds(b), i = l.map(function (x) { return K.grade[x]; }).indexOf(g); C.setSub(s, b, Math.max(0, i), i >= 0); });
+    };
+    C.subOn = function (s) { return Object.keys(C.SUBS).filter(function (b) { return s.sub && s.sub[b] && s.sub[b].on && C.subIds(b).length; }); };
+    // 次に出す教科。算数と、出すことにした教科を順番に回す。'ma'＝算数
+    C.subNext = function (s) { var l = ['ma'].concat(C.subOn(s)); s.subTurn = ((s.subTurn || 0) + 1) % l.length; return l[s.subTurn]; };
+    // 教科の問題を1つ作る。4回に1回は、前にまちがえた問題。{ id, x }
+    C.subMake = function (s, b, rand) {
+      var v = s.sub[b], l = C.subIds(b), id, x, i, m; if (v.miss.length && rand() < 0.25) { m = v.miss[0].split('|'); x = K.again(m[0], m[1], rand); if (x) return { id: m[0], x: x }; }
+      id = l[Math.min(v.at, l.length - 1)]; if (v.at && rand() < 0.2) id = l[Math.floor(rand() * v.at)];
+      for (i = 0; i < 12; i++) { x = K.make(id, rand); if ((s.subSeen || []).indexOf(x.k) < 0) break; } return { id: id, x: x };
+    };
+    // r = { sub: 教科, step: 段の名前（kk01 など）, k, right, sec, fast }。経験値を返す。10問中8問を1回目で正解したら次の段へ
+    C.subDone = function (s, r, day) {
+      var v = s.sub[r.sub], l = C.subIds(r.sub), d = C.quizDay(s, day), S = s.subSt = s.subSt || {}, z = S[r.step] = S[r.step] || { n: 0, ok: 0 }, key = r.step + '|' + r.k, was = v.miss.indexOf(key), T0 = s.subDay = s.subDay && s.subDay.d === day ? s.subDay : { d: day, k: {} }, e = R.learn.exp * (r.right ? 1 : R.learn.fixed) * (T0.k[r.k] ? R.learn.easy : 1); delete s.pend;
+      T0.k[r.k] = 1; z.n++; if (r.right) z.ok++; d.sn = (d.sn || 0) + 1; d.sok = (d.sok || 0) + (r.right ? 1 : 0); d.sec += r.sec || 0; s.subSeen = (s.subSeen || []).filter(function (k) { return k !== r.k; }).concat(r.k).slice(-6);
+      if (was >= 0) v.miss.splice(was, 1); if (!r.right) v.miss = v.miss.concat(key).slice(-20); if (l[v.at] === r.step) { v.last = v.last.concat(r.right ? 1 : 0).slice(-10); if (v.last.length >= 10 && v.last.reduce(function (a, b) { return a + b; }, 0) >= 8 && v.at < l.length - 1) { v.at++; v.last = []; } }
+      e = Math.round(e); T.gain(s.hero, e); T.fuseAdd(s.hero, { right: r.right, quit: r.quit }); return e;
+    };
+    // ---- レース。コインは1回目で合った数で決め、1日の回数をこえたら増えない ----
+    C.raceDone = function (s, right, day, V) { var d = s.race = s.race && s.race.d === day ? s.race : { d: day, n: 0 }, c = d.n < V.perDay ? right * V.coin : 0; d.n++; s.coin += c; return { coin: c, left: Math.max(0, V.perDay - d.n) }; };
     // ---- 漢字（相手の攻撃を 書いて受ける）。J＝kanji.js の load、grade＝s.grade.kanji（1〜。0 のときは 算数の学年と同じ） ----
     C.kGrade = function (s) { return (s.grade && s.grade.kanji) || s.hero.grade || 1; };
     C.kanjiPick = function (s, J, day, last) {

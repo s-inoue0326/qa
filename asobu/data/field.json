@@ -113,6 +113,8 @@
   {"id": "h_kodomo", "kind": "person", "who": "kodomo", "at": [14, 37]},
   {"id": "h_tsuri", "kind": "person", "who": "tsuri", "at": [12, 39]},
   {"id": "h_tabi", "kind": "person", "who": "tabi", "at": [22, 39]},
+  {"id": "cave1", "kind": "cave", "at": [27, 44], "from": 1, "clear": {"coin": 40, "mat": 6}, "talk": [["ほら穴の入口だ。", "奥は暗い。"], ["まず草原で、強い敵に", "勝ってから来よう。"]]},
+  {"id": "race", "kind": "race", "at": [12, 33], "coin": 6, "perDay": 3},
   {"id": "inn", "kind": "rest", "at": [16, 32]},
   {"id": "w1", "kind": "warp", "at": [8, 59], "name": "始まりの原"},
   {"id": "w2", "kind": "warp", "at": [12, 36], "name": "ヒロバノ マチ"},

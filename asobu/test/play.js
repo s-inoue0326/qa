@@ -1,7 +1,7 @@
 // 点検用：実際の画面で、問題に答える・漢字を書く・ふりがなを除いた文を読む（shots.js・resume.js から使う）
 module.exports = async function (p) {
   await p.addInitScript(function () { document.addEventListener('DOMContentLoaded', function () {
-    ['make', 'again'].forEach(function (k) { var f = Quiz[k]; Quiz[k] = function () { var x = f.apply(this, arguments); if (x) window.__ans = x.a; return x; }; });
+    [Quiz, window.QuizKyouka].forEach(function (Q) { if (Q) ['make', 'again'].forEach(function (k) { var f = Q[k]; Q[k] = function () { var x = f.apply(this, arguments); if (x) window.__ans = x.a; return x; }; }); });
     var w = Write.ask; Write.ask = function (o) { window.__kan = o.x; return w(o); };
   }); });
   var H = {
