@@ -43,7 +43,7 @@
     var g = { T: T, karts: [], things: [], boxes: [], stars: [], gates: [], events: [], time: 0, laps: opt.laps || R.laps, state: 'wait', log: [], assist: opt.assist !== false, over: false, me: null };
     function say(t, d) { d = d || {}; d.t = t; g.events.push(d); }
     opt.racers.forEach(function (id, k) {
-      var me = k === 0, slot = me ? n - 1 : k - 1, row = Math.floor(slot / 2), s = -5 - row * 4.6 - (slot % 2) * 1.8, o = slot % 2 ? 2.6 : -2.6, q = T.pos(s, o);   // 自分は いちばん後ろから
+      var me = k === 0, slot = me ? n - 1 : k - 1, row = Math.floor(slot / 2), s = -5 - row * 5.6 - (slot % 2) * 2.8, o = slot % 2 ? 3 : -3, q = T.pos(s, o);   // 自分は いちばん後ろから
       g.karts.push({ k: k, id: id, me: me, x: q.x, y: q.y, z: q.z, h: q.h, i: q.i, s: s, o: o, v: 0, vy: 0, air: false, boost: 0, spin: 0, safe: 0, shield: 0, drift: 0, charge: 0, lv: 0, slide: 0, item: null, roll: 0, stars: 0, rank: slot + 1, done: 0, lane: o, laneT: 0, use: 0, skill: L.k - 0.022 * (k - 1), lean: 0, off: false, lastGate: '' });
     });
     var me = g.me = g.karts[0];
@@ -148,8 +148,8 @@
     }
     function bump(dt) {                                                         // 車どうしは、横に押し合うだけ
       for (var a = 0; a < n; a++) for (var b = a + 1; b < n; b++) {
-        var A = g.karts[a], B = g.karts[b], ds = gap(A.s, B.s), d = A.o - B.o; if (Math.abs(ds) > 2.3 || Math.abs(d) > 1.75 || A.air !== B.air) continue; var p = (1.75 - Math.abs(d)) * (d >= 0 ? 1 : -1) * Math.min(1, dt * 7);
-        [[A, p], [B, -p]].forEach(function (x) { var k = x[0], lim = T.W + 1; if (Math.abs(k.o + x[1]) > lim) return; k.o += x[1]; if (k.me && !k.done) { k.x += -Math.cos(T.h[k.i]) * x[1]; k.z += Math.sin(T.h[k.i]) * x[1]; } });
+        var A = g.karts[a], B = g.karts[b], ds = gap(A.s, B.s), d = A.o - B.o; if (Math.abs(ds) > 2.6 || Math.abs(d) > 1.95 || A.air !== B.air) continue; var p = (1.95 - Math.abs(d)) * (d >= 0 ? 1 : -1) * Math.min(1, dt * 12);
+        [[A, p], [B, -p]].forEach(function (x) { var k = x[0], lim = T.W + 1; if (Math.abs(k.o + x[1]) > lim) return; k.o += x[1]; if (!k.me || k.done) k.lane = clamp(k.o + (x[1] > 0 ? 0.6 : -0.6), -T.W + 1.2, T.W - 1.2); if (k.me && !k.done) { k.x += -Math.cos(T.h[k.i]) * x[1]; k.z += Math.sin(T.h[k.i]) * x[1]; } });
         if ((A.me || B.me) && !g.bumped) { g.bumped = 0.5; say('bump'); }
       }
       if (g.bumped) g.bumped = Math.max(0, g.bumped - dt);

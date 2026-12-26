@@ -34,4 +34,4 @@ Race.open({
 - `m/` 立体（.glb）と道の表（.json）。Blender（bpy）で作成。作り方は project-files の `ゲーム/レース/作り方/`（rlib.py・riders.py・props.py・course.py）
 - コースを足す：`course.py` の `COURSES` に1つ足して作り、`race.js` の `COURSES` に名前を足す
 - 直したら、読み込む側の `?r=` を1つ上げる（中のファイルにも同じ番号が付く）
-- 点検：`node asobu/race/test/test.js`（コース名を付けると片方だけ）
+- 点検：`node asobu/race/test/test.js`（コース名を付けると片方だけ）。写真は project-files の作り方にある s1.js・s2.js・emb.js

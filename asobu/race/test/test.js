@@ -7,6 +7,7 @@ function rng(s) { return () => { s = (s * 16807) % 2147483647; return s / 214748
 const go = (g, want, k) => { const m = g.me, a = g.T.at(m.s + 12), t = g.T.pos(m.s + 12, want), h = Math.atan2(t.x - m.x, t.z - m.z), d = Math.atan2(Math.sin(m.h - h), Math.cos(m.h - h)); return Math.max(-1, Math.min(1, g.assist ? (want - m.o) * k : d * 3.2)); };   // ねらう横の位置へ ハンドルを切る
 const BOT = {
   none: () => ({}),
+  mid: (g) => ({ steer: go(g, 0, 0.4) }),   // まん中を走るだけ
   kid: (g, r, m) => { const k = g.me, G = g.gates.find(x => x.q); if (G && m.q !== G.q) { m.q = G.q; m.lane = r() < 0.7 ? G.q.c.indexOf(G.q.q.a) : Math.floor(r() * 3); } const want = G ? (m.lane - 1) * C.R.lanes : Math.sin(g.time * 0.7) * 3; return { steer: go(g, want, 0.3), item: r() < 0.01 }; },
   miss: (g, r, m) => { const k = g.me, G = g.gates.find(x => x.q); if (G && m.q !== G.q) { m.q = G.q; m.lane = (G.q.c.indexOf(G.q.q.a) + 1 + Math.floor(r() * 2)) % 3; } return { steer: go(g, G ? (m.lane - 1) * C.R.lanes : Math.sin(g.time * 0.7) * 3, 0.3), item: r() < 0.01 }; },   // 問題を ぜんぶ まちがえる
   good: (g, r, m) => { const k = g.me, G = g.gates.find(x => x.q), q = g.T.at(k.s + 14), want = G ? (G.q.c.indexOf(G.q.q.a) - 1) * C.R.lanes : -q.cur * 60; const s = go(g, want, 0.5); const dr = Math.abs(q.cur) > 0.024 && Math.abs(k.o) < 5 && !(G && Math.abs(G.s - k.s % g.T.len) < 40); return (dr || k.drift && !k.lv && Math.abs(k.o) < 5.5) && k.lv < 2 ? { steer: k.drift ? Math.max(-1, Math.min(1, -k.o * 0.35)) : -Math.sign(q.cur), drift: true, item: r() < 0.03 } : { steer: s, item: r() < 0.03 }; },

@@ -44,6 +44,9 @@
     V.ask = function (k, c) { V.boards[k].forEach(function (L, i) { write(L, c ? c[i] || '' : '？', c ? null : '#b7a7d8'); }); };
     V.mark = function (k, c, a) { V.boards[k].forEach(function (L, i) { write(L, c[i], c[i] === a ? '#1f9d3a' : '#c9bfae'); }); };
 
+    // まもりの泡：ふちだけが見える
+    function bubble() { return new T3.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: 'varying float f; void main(){ vec4 p = modelViewMatrix * vec4(position, 1.0); vec3 n = normalize(normalMatrix * normal); f = 1.0 - abs(dot(n, normalize(p.xyz))); gl_Position = projectionMatrix * p; }', fragmentShader: 'varying float f; void main(){ gl_FragColor = vec4(mix(vec3(0.45, 0.9, 1.0), vec3(1.0), f * f), 0.06 + 0.8 * f * f * f); }' }); }
+
     // ---- 車とキャラ ----
     V.racers = function (ids) {
       return Promise.all([load('kart')].concat(ids.map(load))).then(function (a) {
@@ -52,7 +55,7 @@
           c.tilt.add(mesh(kt.main), mesh(kt.paint, pm)); c.sit = mesh(r.sit); c.sit.position.y = 0.05; c.tilt.add(c.sit); if (r.win) { c.win = mesh(r.win); c.win.position.y = 0.05; c.win.visible = false; c.tilt.add(c.win); }
           [[0.37, 0.44], [-0.37, 0.44], [0.38, -0.32], [-0.38, -0.32]].forEach(function (p, k) { var w = mesh(kt.wheel), s = new T3.Group(); if (p[0] < 0) w.rotation.y = Math.PI; var sp = new T3.Group(); sp.add(w); s.add(sp); s.position.set(p[0], 0.165, p[1]); s.scale.setScalar(k > 1 ? 1.08 : 1); c.root.add(s); c.wheels.push({ st: s, sp: sp }); });
           c.flame = [-0.14, 0.14].map(function (x) { var f = new T3.Mesh(new T3.ConeGeometry(0.075, 0.42, 7), new T3.MeshBasicMaterial({ color: '#ffb02e' })); f.rotation.x = -Math.PI / 2; f.position.set(x, 0.2, -0.86); f.visible = false; c.tilt.add(f); return f; });
-          c.sh = new T3.Mesh(shGeo, shMat); c.sh.scale.set(2.6, 1, 3.3); c.ball = new T3.Mesh(new T3.IcosahedronGeometry(0.98, 2), new T3.MeshBasicMaterial({ color: '#7fe6ff', transparent: true, opacity: 0.2, depthWrite: false })); c.ball.position.y = 0.5; c.ball.visible = false; c.root.add(c.ball);
+          c.sh = new T3.Mesh(shGeo, shMat); c.sh.scale.set(2.6, 1, 3.3); c.ball = new T3.Mesh(new T3.IcosahedronGeometry(0.98, 2), bubble()); c.ball.position.y = 0.5; c.ball.visible = false; c.root.add(c.ball);
           c.root.add(c.tilt); c.root.scale.setScalar(K); c.root.rotation.order = 'YXZ'; cars.add(c.root, c.sh); return c;
         });
         V.ok = true;
@@ -63,7 +66,7 @@
     var N = 170, dots = [], cube = new T3.InstancedMesh(new T3.BoxGeometry(1, 1, 1), new T3.MeshBasicMaterial(), N), next = 0, col = new T3.Color(); cube.frustumCulled = false; for (var i0 = 0; i0 < N; i0++) { cube.setMatrixAt(i0, HIDE); cube.setColorAt(i0, col); dots.push({ life: 0 }); } fx.add(cube);
     function emit(x, y, z, vx, vy, vz, s, c, life, g) { var d = dots[next]; d.x = x; d.y = y; d.z = z; d.vx = vx; d.vy = vy; d.vz = vz; d.s = s; d.life = d.max = life; d.g = g == null ? 12 : g; cube.setColorAt(next, col.set(c)); cube.instanceColor.needsUpdate = true; next = (next + 1) % N; }
     function r1() { return Math.random() * 2 - 1; }
-    V.burst = function (x, y, z, cs, n, v) { for (var i = 0; i < n; i++) emit(x + r1() * 0.5, y + 0.6 + r1() * 0.4, z + r1() * 0.5, r1() * v, 2 + Math.random() * v, r1() * v, 0.16 + Math.random() * 0.2, cs[i % cs.length], 0.6 + Math.random() * 0.5); };
+    V.burst = function (x, y, z, cs, n, v) { for (var i = 0; i < n; i++) emit(x + r1() * 0.5, y + 0.6 + r1() * 0.4, z + r1() * 0.5, r1() * v, 2 + Math.random() * v, r1() * v, 0.10 + Math.random() * 0.10, cs[i % cs.length], 0.6 + Math.random() * 0.5); };
     V.confetti = function (k) { for (var i = 0; i < 90; i++) emit(k.x + r1() * 6, k.y + 6 + Math.random() * 5, k.z + r1() * 6, r1() * 2, -1 - Math.random() * 2, r1() * 2, 0.2, ['#ffd84a', '#ff6fa5', '#48c6e8', '#6bcb57', '#ff8f2a'][i % 5], 2.2 + Math.random(), 1.5); };
     function particles(dt) { dots.forEach(function (d, i) { if (d.life <= 0) return; d.life -= dt; if (d.life <= 0) { cube.setMatrixAt(i, HIDE); return; } d.vy -= d.g * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt; cube.setMatrixAt(i, M4.compose(P3.set(d.x, d.y, d.z), Q.setFromEuler(E.set(d.life * 6, d.life * 5, 0)), S3.setScalar(d.s * Math.min(1, d.life / d.max * 2)))); }); cube.instanceMatrix.needsUpdate = true; }
 
@@ -81,20 +84,20 @@
         c.sh.position.set(k.x, q.y + 0.07, k.z); c.sh.rotation.y = k.h - k.slide; var on = k.boost > 0; c.flame.forEach(function (f) { f.visible = on; if (on) { f.scale.set(1.2, 0.8 + Math.random() * 0.7, 1.2); f.position.z = -0.86 - f.scale.y * 0.1; } });
         c.ball.visible = k.shield > 0 && (k.shield > 1.5 || Math.sin(t * 12) > 0); c.ball.scale.setScalar(1 + Math.sin(t * 5) * 0.03); if (c.win) { var w = !!k.done && k.rank <= 3; c.win.visible = w; c.sit.visible = !w; }
         if (V.quiet) return; var bx = -Math.sin(k.h - k.slide), bz = -Math.cos(k.h - k.slide), rx = -Math.cos(k.h), rz = Math.sin(k.h);
-        if (k.drift && k.me) [-1, 1].forEach(function (s) { if (Math.random() < 0.75) emit(k.x + bx * 0.8 + rx * s * 0.75, k.y + 0.15, k.z + bz * 0.8 + rz * s * 0.75, bx * 4 + r1() * 1.5, 2 + Math.random() * 2, bz * 4 + r1() * 1.5, k.lv ? 0.19 : 0.13, k.lv === 2 ? '#ff8a1f' : k.lv === 1 ? '#3fb4ff' : '#fff3c4', 0.32); });
+        if (k.drift && k.me) [-1, 1].forEach(function (s) { if (Math.random() < 0.75) emit(k.x + bx * 0.8 + rx * s * 0.75, k.y + 0.15, k.z + bz * 0.8 + rz * s * 0.75, bx * 4 + r1() * 1.5, 2 + Math.random() * 2, bz * 4 + r1() * 1.5, k.lv ? 0.12 : 0.09, k.lv === 2 ? '#ff8a1f' : k.lv === 1 ? '#3fb4ff' : '#fff3c4', 0.32); });
         if (k.off && k.v > 6 && Math.random() < 0.5) emit(k.x + bx, k.y + 0.1, k.z + bz, r1() * 2, 2, r1() * 2, 0.24, V.J.night ? '#ffffff' : '#8fce63', 0.45);
-        if (on && Math.random() < 0.5) emit(k.x + bx * 1.7, k.y + 0.5, k.z + bz * 1.7, bx * 5 + r1(), 0.6, bz * 5 + r1(), 0.17, Math.random() < 0.5 ? '#ffd84a' : '#ff8a1f', 0.3, 0);
+        if (on && Math.random() < 0.5) emit(k.x + bx * 1.7, k.y + 0.5, k.z + bz * 1.7, bx * 5 + r1(), 0.6, bz * 5 + r1(), 0.10, Math.random() < 0.5 ? '#ffd84a' : '#ff8a1f', 0.3, 0);
       });
       place(V.boxM, g.boxes, function (b) { var q = T.pos(b.s, b.o); return b.off ? HIDE.clone() : mat4(q.x, q.y + 0.25 + Math.sin(t * 2.4 + b.o) * 0.12, q.z, t * 1.3, 1).clone(); });
       place(V.starM, g.stars, function (b) { var q = T.pos(b.s, b.o); return b.off ? HIDE.clone() : mat4(q.x, q.y + 0.1, q.z, t * 2.4 + b.s * 0.2, 1).clone(); });
       place(V.toyM, g.things.filter(function (x) { return x.t === 'toy'; }), function (b) { var q = T.pos(b.s, b.o), s = Math.min(1, b.age * 4); return mat4(q.x, q.y, q.z, q.h + Math.PI, s).clone(); });
       place(V.rockM, g.things.filter(function (x) { return x.t === 'boulder'; }), function (b) { var q = T.pos(b.s, b.o); return M4.compose(P3.set(q.x, q.y + 0.8, q.z), Q.setFromEuler(E.set(b.age * 13, q.h, 0, 'YXZ')), S3.setScalar(1)).clone(); });
       V.sails.forEach(function (s) { s.rotation.z = t * 0.7; }); V.balloons.forEach(function (b, i) { b.position.y += Math.sin(t * 0.6 + i) * 0.004; });
-      particles(dt); camera(g, dt, mode); g.karts.forEach(function (k, i) { if (!k.me) V.cars[i].root.visible = cam.position.distanceToSquared(V.cars[i].root.position) > 16; }); ren.render(scene, cam);
+      particles(dt); camera(g, dt, mode); g.karts.forEach(function (k, i) { if (!k.me) V.cars[i].root.visible = cam.position.distanceToSquared(V.cars[i].root.position) > (mode === 'menu' ? 110 : 16); }); ren.render(scene, cam);
     };
     function camera(g, dt, mode) {
       var k = g.me, tall = cam.aspect < 0.9, h, d = tall ? 7.4 : 6.0, up = tall ? 4.1 : 3.0, f = tall ? 74 : cam.aspect < 1.5 ? 60 : 54;
-      if (mode === 'menu') { var a = t * 0.16 + 2.4, q = g.T.at(-8); cam.fov = tall ? 62 : 46; cam.updateProjectionMatrix(); cam.position.set(q.x + Math.sin(a) * 15, q.y + 5.4, q.z + Math.cos(a) * 15); cam.lookAt(q.x, q.y + (tall ? -3 : 0.4), q.z); ch = null; return; }
+      if (mode === 'menu') { var wide = cam.aspect > 1.8, a = k.h - 0.75 + Math.sin(t * 0.4) * 0.16; cam.fov = 40; cam.updateProjectionMatrix(); d = tall ? 11 : 9; cam.position.set(k.x + Math.sin(a) * d, k.y + 2.6, k.z + Math.cos(a) * d); cam.lookAt(k.x, k.y + (tall ? -1.3 : wide ? 0.6 : -1.2), k.z); ch = null; return; }   // 自分の車を 右前から見る
       if (mode === 'goal') { h = k.h + Math.PI + Math.sin(t * 0.35) * 0.5; ch = ch == null ? h : ch + root.RaceView.wrap(h - ch) * Math.min(1, dt * 2.2); d = tall ? 6.5 : 5.2; up = 2.0; f = tall ? 62 : 48; }
       else { h = k.h * 1; ch = ch == null ? h : ch + root.RaceView.wrap(h - ch) * Math.min(1, dt * 7.5); if (k.boost > 0 && !V.still) { f += 9; d += 0.5; } }
       fov = fov ? fov + (f - fov) * Math.min(1, dt * 5) : f; cam.fov = fov; cam.updateProjectionMatrix();
