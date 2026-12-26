@@ -110,3 +110,6 @@
 .rc-big{text-wrap:balance}.rc .rc-ans button{white-space:nowrap;padding-left:4px;padding-right:4px}
 @media (max-width:600px){.rc .rc-long .rc-ans button{font-size:19px}.rc-wide .rc-ans{grid-template-columns:1fr}.rc .rc-wide .rc-ans button{min-height:54px;font-size:22px}}
 @media (max-height:480px){.rc-long .rc-big{font-size:26px}.miss .rc-lamps,.miss .rc-no{display:none}}
+.rc-link.none .rc-lk,.rc-link.none [data-turn]{display:none}
+@media (max-width:600px){.rc .pick .rc-c:has([data-back]){flex-wrap:wrap}.rc .pick .rc-c:has([data-back]) .go{flex:1 0 100%;min-height:54px}}   /* あそぶページから開いたとき：ボタンが4つなので「スタート」を次の行に */
+@media (max-height:480px){.rc-link{padding-top:4px}.rc-link h2{font-size:18px;margin:0}.rc-qr{width:min(52vh,34vw)}}

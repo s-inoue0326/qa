@@ -14,6 +14,11 @@
     var l = []; sdp.replace(/^a=candidate:\S+ 1 udp \d+ (\S+) (\d+) typ host/gim, function (_, a, p) { if (/^(127\.|::1$|169\.254\.|fe80)/i.test(a)) return; l.push([/^[\d.]+$/.test(a) ? 0 : /\.local$/.test(a) ? 1 : 2, a.replace(/\.local$/, '').replace(/-/g, '') + (/\.local$/.test(a) ? '.l' : ''), p]); });
     l.sort(function (a, b) { return a[0] - b[0]; }); return l.filter(function (x) { return x[0] === l[0][0]; }).slice(0, 2).map(function (x) { return x[1] + ' ' + x[2]; });
   }
+  // つなぎに行ってよい住所か：家の中の住所と、この端末と同じ網の住所だけ（知らない QR を読んでも、外へは つなぎに行かない）
+  function near(c, mine) {
+    var a = c.split(' ')[0]; if (/^[0-9a-f]{32}\.l$/i.test(a) || /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)\d+\.\d+(\.\d+)?$/.test(a) || /^f[cd][0-9a-f]{2}:/i.test(a)) return true;
+    var v4 = /^\d+\.\d+\.\d+\.\d+$/.test(a), head = function (x) { return x.split(' ')[0].split(v4 ? '.' : ':').slice(0, v4 ? 3 : 4).join(v4 ? '.' : ':'); }; return mine.some(function (m) { return head(m) === head(c); });
+  }
   function pack(sdp, ack) { return [MARK, line(sdp, 'ice-ufrag'), line(sdp, 'ice-pwd'), b64(line(sdp, 'fingerprint').split(' ')[1]), spots(sdp).join(','), ack || ''].join('|'); }
   function unpack(t) { var a = String(t).split('|'); if (a.length !== 6 || a[0] !== MARK || !/^[\w+/]{4,}$/.test(a[1]) || !/^[\w+/]{22,}$/.test(a[2]) || !/^[\w+/]{43}$/.test(a[3]) || !/^([\w.:]+ \d+)(,[\w.:]+ \d+)*$/.test(a[4])) return null; return { u: a[1], p: a[2], f: a[3], c: a[4].split(','), ack: a[5] }; }
   // 相手の QR から、「返事」の文章を組み立てる
@@ -39,7 +44,7 @@
     function again() { state('retry'); L.begin().catch(function (e) { if (root.console) console.error(e); state('fail'); }); }
     // 相手の QR を読んだ。相手がこちらを読むのを待たずに つなぎ始めてよい。相手が作り直していたら、こちらも作り直す
     L.read = function (t) {
-      var q = unpack(t); if (!q || !sdp || L.open || q.u === me) return false; if (used) { if (used.u !== q.u) again(); return true; }
+      var q = unpack(t); if (!q || !sdp || L.open || q.u === me) return false; q.c = q.c.filter(function (c) { return near(c, spots(sdp)); }); if (!q.c.length) return false; if (used) { if (used.u !== q.u) again(); return true; }
       if (!got || got.u !== q.u) { got = q; show(); state('read'); }
       if (q.ack !== me) return true;                                             // 相手が まだこちらを読んでいない。こちらの QR を見せ続ける
       used = q; state('join'); var my = gen; pc.setRemoteDescription({ type: 'answer', sdp: answer(q, me > q.u) }).catch(function (e) { if (root.console) console.error(e); if (my === gen) again(); });

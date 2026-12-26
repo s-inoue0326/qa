@@ -26,7 +26,7 @@
       });
       say(o, 'カメラを使《つか》ってよいか聞《き》かれたら「許可《きょか》」を押《お》す。QRコードを読《よ》むためだけに使《つか》い、映像《えいぞう》はどこにも送《おく》らない');
       eye = root.RaceLink.eye(o.querySelector('video'), function (t) { if (ok() && L === P) P.read(t); });
-      eye.open().then(function () { if (!ok()) return; say(o, 'QRコードを作《つく》っているところ…'); return P.begin(); }).catch(function (e) { if (root.console) console.error(e); if (!ok()) return; shut(); say(o, !/NotAllowed|NotFound|NotReadable|Overconstrained|Security|Abort/.test(e && e.name || '') ? TEXT.fail : '<b>対戦《たいせん》を始《はじ》められなかった。</b>カメラが使《つか》えないと、つなげない。ページを開《ひら》き直《なお》して、もう一度《いちど》ためそう'); });
+      eye.open().then(function () { if (!ok()) return; say(o, 'QRコードを作《つく》っているところ…'); return P.begin(); }).catch(function (e) { if (root.console) console.error(e); if (!ok()) return; shut(); o.querySelector('.rc-link').classList.add('none'); say(o, !/NotAllowed|NotFound|NotReadable|Overconstrained|Security|Abort/.test(e && e.name || '') ? TEXT.fail : '<b>対戦《たいせん》を始《はじ》められなかった。</b>カメラが使《つか》えないと、つなげない。ページを開《ひら》き直《なお》して、もう一度《いちど》ためそう'); });
     };
     function joined() { shut(); V.on = true; V.host = L.host; V.peer = null; seen = sent = 0; peerRoom = false; A.snd('win'); awake(true); hi(); V.room(); }
     function hi() { L.send({ t: 'hi', who: A.S.who, ver: A.VER }); }
