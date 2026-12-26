@@ -147,8 +147,22 @@
       Object.keys(C.SUBS).forEach(function (b) { var l = C.subIds(b), i = l.map(function (x) { return K.grade[x]; }).indexOf(g); C.setSub(s, b, Math.max(0, i), i >= 0); });
     };
     C.subOn = function (s) { return Object.keys(C.SUBS).filter(function (b) { return s.sub && s.sub[b] && s.sub[b].on && C.subIds(b).length; }); };
-    // 次に出す教科。算数と、出すことにした教科を順番に回す。'ma'＝算数
-    C.subNext = function (s) { var l = ['ma'].concat(C.subOn(s)); s.subTurn = ((s.subTurn || 0) + 1) % l.length; return l[s.subTurn]; };
+    // ---- 写真から作った問題（pack.js）。s.pack = { g: 学校の学年（0＝出さない）, st: { まとまりの番号: { 問題の番号: { r: 1回目で合った日の数, d: 最後の日, n: 解いた回数, w: まちがえた回数 } } } }
+    // 1回目で合うと、別の日にもう一度出て、また合えば終わり。まちがえた問題は、合うまで出る
+    C.packs = function () { return []; };                            // ui.js が Pack.all に替える
+    C.packOf = function (s) { var g = s.pack && s.pack.g; return g ? C.packs().filter(function (p) { return p.g === g; }).sort(function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : a.id < b.id ? 1 : -1; }) : []; };
+    C.packDue = function (s, day) {                                  // 今日やる問題。新しい物→まちがえた物→別の日の確かめ
+      var l = []; C.packOf(s).forEach(function (p) { var S = s.pack.st[p.id] || {}; p.q.forEach(function (x, i) { var z = S[i]; if (x && (!z || z.r < 1 || (z.r < R.pack.days && z.d < day))) l.push({ p: p, i: i, o: !z ? 0 : z.r < 1 ? 1 : 2, n: z ? z.n : 0 }); }); });
+      return l.sort(function (a, b) { return a.o - b.o || a.n - b.n; });
+    };
+    C.packCount = function (s, p) { var S = s.pack && s.pack.st[p.id] || {}, l = p.q.map(function (x, i) { return x ? i : -1; }).filter(function (i) { return i >= 0; }); return { n: l.length, did: l.filter(function (i) { return S[i]; }).length, ok: l.filter(function (i) { return S[i] && S[i].r > 0; }).length, miss: l.filter(function (i) { return S[i] && S[i].w; }) }; };
+    C.packDone = function (s, r, day) {
+      var P = s.pack = s.pack || { g: 0, st: {} }, a = r.k.split(':'), S = P.st[a[0]] = P.st[a[0]] || {}, z = S[a[1]] = S[a[1]] || { r: 0, d: '', n: 0, w: 0 }, again = z.d === day, d = C.quizDay(s, day), e = Math.round(R.learn.exp * (r.right ? 1 : R.learn.fixed) * (again ? R.learn.easy : 1));
+      delete s.pend; z.n++; if (r.right) { if (!z.r || !again) { z.r++; s.coin += R.pack.coin; r.coin = R.pack.coin; } } else { z.w++; z.r = 0; } z.d = day;
+      d.sn = (d.sn || 0) + 1; d.sok = (d.sok || 0) + (r.right ? 1 : 0); d.sec += r.sec || 0; T.gain(s.hero, e); T.fuseAdd(s.hero, { right: r.right, quit: r.quit }); return e;
+    };
+    // 次に出す教科。算数と、出すことにした教科を順番に回す。'ma'＝算数、'pk'＝写真の問題（残っている間は1問おき）
+    C.subNext = function (s, day) { if (day && C.packDue(s, day).length) { s.pack.t = s.pack.t ? 0 : 1; if (s.pack.t) return 'pk'; } var l = ['ma'].concat(C.subOn(s)); s.subTurn = ((s.subTurn || 0) + 1) % l.length; return l[s.subTurn]; };
     // 教科の問題を1つ作る。4回に1回は、前にまちがえた問題。{ id, x }
     C.subMake = function (s, b, rand) {
       var v = s.sub[b], l = C.subIds(b), id, x, i, m; if (v.miss.length && rand() < 0.25) { m = v.miss[0].split('|'); x = K.again(m[0], m[1], rand); if (x) return { id: m[0], x: x }; }
@@ -157,6 +171,7 @@
     };
     // r = { sub: 教科, step: 段の名前（kk01 など）, k, right, sec, fast }。経験値を返す。10問中8問を1回目で正解したら次の段へ
     C.subDone = function (s, r, day) {
+      if (r.sub === 'pk') return C.packDone(s, r, day);
       var v = s.sub[r.sub], l = C.subIds(r.sub), d = C.quizDay(s, day), S = s.subSt = s.subSt || {}, z = S[r.step] = S[r.step] || { n: 0, ok: 0 }, key = r.step + '|' + r.k, was = v.miss.indexOf(key), T0 = s.subDay = s.subDay && s.subDay.d === day ? s.subDay : { d: day, k: {} }, e = R.learn.exp * (r.right ? 1 : R.learn.fixed) * (T0.k[r.k] ? R.learn.easy : 1); delete s.pend;
       T0.k[r.k] = 1; z.n++; if (r.right) z.ok++; d.sn = (d.sn || 0) + 1; d.sok = (d.sok || 0) + (r.right ? 1 : 0); d.sec += r.sec || 0; s.subSeen = (s.subSeen || []).filter(function (k) { return k !== r.k; }).concat(r.k).slice(-6);
       if (was >= 0) v.miss.splice(was, 1); if (!r.right) v.miss = v.miss.concat(key).slice(-20); if (l[v.at] === r.step) { v.last = v.last.concat(r.right ? 1 : 0).slice(-10); if (v.last.length >= 10 && v.last.reduce(function (a, b) { return a + b; }, 0) >= 8 && v.at < l.length - 1) { v.at++; v.last = []; } }

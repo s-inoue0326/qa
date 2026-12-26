@@ -1,7 +1,8 @@
 // 点検用：実際の画面で、問題に答える・漢字を書く・ふりがなを除いた文を読む（shots.js・resume.js から使う）
-module.exports = async function (p) {
+module.exports = async function (p, packs) {
+  if (packs !== false) await p.route('**/packs.json', function (r) { return r.fulfill({ json: packs || { v: 1, packs: [] }, headers: { 'Access-Control-Allow-Origin': '*' } }); });   // 写真の問題は、点検では空にする（false＝点検の側で返す）
   await p.addInitScript(function () { document.addEventListener('DOMContentLoaded', function () {
-    [Quiz, window.QuizKyouka].forEach(function (Q) { if (Q) ['make', 'again', 'similar'].forEach(function (k) { var f = Q[k]; if (!f) return; Q[k] = function () { var x = f.apply(this, arguments); if (x) window.__ans = x.a; return x; }; }); });
+    [Quiz, window.QuizKyouka, window.Pack].forEach(function (Q) { if (Q) ['make', 'again', 'similar'].forEach(function (k) { var f = Q[k]; if (!f) return; Q[k] = function () { var x = f.apply(this, arguments); if (x) window.__ans = x.a; return x; }; }); });
     var w = Write.ask; Write.ask = function (o) { window.__kan = o; return w(o); };
   }); });
   var H = {
