@@ -793,10 +793,10 @@ body.ls-on{padding-bottom:45vh}
 .mtlink{display:inline-block;width:auto;min-height:44px;padding:0 6px;border:0;background:none;color:var(--accent);font:inherit;font-size:14px;cursor:pointer}
 .mttb{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}.mttb td,.mttb th{border-top:1px solid var(--line);padding:6px 4px;text-align:left}
 #mateSheet input{width:100%;font:inherit;font-size:16px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin:6px 0 10px}
-#mateQ{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:2px 8px;min-height:36px;font:inherit;font-size:13px;cursor:pointer}
+#mateQ{flex-shrink:0;margin-left:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:2px 8px;min-height:32px;font:inherit;font-size:13px;cursor:pointer}
 #mateQ img{width:36px;height:36px;object-fit:contain;display:block}
-#mateQ.on{padding:0 4px}
-@media (min-width:800px){#mateQ.on{position:fixed;z-index:2;left:calc(50% - 402px);bottom:calc(14px + env(safe-area-inset-bottom));width:76px;height:76px;padding:0;border:0;background:none}#mateQ.on img{width:76px;height:76px}}   /* 本文（幅640px）の外の余白に立つので、文字やボタンに重ならない。余白のない幅ではボタンの並びの中 */
+#mateQ.on{padding:0;border:0;background:none;min-height:0}
+@media (min-width:800px){#mateQ.on{position:fixed;z-index:2;left:calc(50% - 402px);bottom:calc(14px + env(safe-area-inset-bottom));width:76px;height:76px;margin:0}#mateQ.on img{width:76px;height:76px}}   /* 本文（幅640px）の外の余白に立つので、文字やボタンに重ならない。余白のない幅ではボタンの並びの中 */
 /* v4.08 🌊 苦痛に強くなる練習（受容・再評価・努力への報酬。2026-12-20） */
 .htol .h{font-weight:800;font-size:15px}.htol .tl{font-size:14px;margin:6px 0;line-height:1.5}
 .htol .tq{color:var(--sub);font-size:13.5px;border-left:3px solid #7aa7ff;padding:2px 0 2px 8px;margin:6px 0}
@@ -1015,8 +1015,8 @@ body.ls-on{padding-bottom:45vh}
     <div id="zrTm" class="zrtm hidden"></div>
     <div id="zrGrid" class="zrgrid hidden"></div>
     <div id="tmBar" class="tmbar hidden"><span class="ph" id="tmPh"></span><span class="tt" id="tmT"></span><span class="ri" id="tmRi"></span><button id="tmCfgBtn" data-nobusy title="タイマーの時間を変える">⚙</button><button id="tmPause" data-nobusy title="一時停止／再開">⏸</button><button id="tmStop" data-nobusy title="タイマーをやめる（ふつうの解き方に戻す）">✕</button><div class="tmact" id="tmAct"></div></div>
-    <div class="todaybar"><span><span id="miniPet" class="minipet pet hidden"></span><span id="todayBar"></span></span><span id="remainBar"></span></div>
-    <div class="meta"><span id="progress">1 / 1</span><span id="practiceTag" class="practice hidden">練習（予定日が来た問題だけ復習に記録）</span><button id="tmHere" class="small hidden" data-nobusy>⏱ タイマー周回で解く</button><button id="zrHere" class="small" data-nobusy>🔁 ずらし</button><button id="laterBtn" class="small" data-nobusy title="この問題を記録せず、この回のいちばん最後に回します">⏭ あとで</button><button id="kzQBtn" class="small" data-nobusy title="学習の気づきを書く（ホームのいちばん上に出ます。ほかの端末とも自動でそろいます）">📝 学習の気づき</button><button id="mateQ" class="hidden" data-nobusy></button><button id="tolBtn" class="small" data-nobusy title="勉強から逃げたくなったら：30秒で気持ちに名前をつけて、あと1問（時計は止まります）">🌊 逃げたい</button></div>
+    <div class="todaybar"><span><span id="miniPet" class="minipet pet hidden"></span><span id="todayBar"></span></span><span id="remainBar"></span><button id="mateQ" class="hidden" data-nobusy></button></div>
+    <div class="meta"><span id="progress">1 / 1</span><span id="practiceTag" class="practice hidden">練習（予定日が来た問題だけ復習に記録）</span><button id="tmHere" class="small hidden" data-nobusy>⏱ タイマー周回で解く</button><button id="zrHere" class="small" data-nobusy>🔁 ずらし</button><button id="laterBtn" class="small" data-nobusy title="この問題を記録せず、この回のいちばん最後に回します">⏭ あとで</button><button id="kzQBtn" class="small" data-nobusy title="学習の気づきを書く（ホームのいちばん上に出ます。ほかの端末とも自動でそろいます）">📝 学習の気づき</button><button id="tolBtn" class="small" data-nobusy title="勉強から逃げたくなったら：30秒で気持ちに名前をつけて、あと1問（時計は止まります）">🌊 逃げたい</button></div>
     <div id="zrQ" class="zrhelp hidden"><div style="text-align:right;margin-bottom:4px"><button class="small" id="zrQClose2" data-nobusy>✕ 閉じる</button></div><label class="tmopt" style="margin:0 0 6px"><input type="checkbox" id="zrOnQ"><span>🔁 ずらし繰り返し<small>ここで変えると、次の問題から新しい並びで始めます（解き終えた分はそのまま）。</small></span></label><div class="seg zrpick" id="zrUnitSegQ"></div><div class="zrmiss hidden" id="zrKQ"><input type="checkbox" hidden>🧮 構造計算（紙の問題）を解くとき：<span class="seg zkseg"><button type="button" data-zk="1" data-nobusy>法規と同じ（標準）</button><button type="button" data-zk="0" data-nobusy>ずらしなし</button></span><small>法規と同じ並び：①②復 → ①③復 → ②④復 …（「復」は構造計算の問題だけ）。上の大きなボタンは法規以外の4科目用。</small></div><label class="zrmiss hidden" id="zrRevQ"><input type="checkbox"> 📅「復」を入れる（予定日が来た問題）<small>法規（2つ前に戻る）は毎回、その他（3つ前まで戻る）は4つ目の窓からいちばん古い肢の場所に、予定日がいちばん古い問題を1問入れます。本当の復習として記録します。出す問題がないときは入れません。</small><span class="rvrow">法規を解くとき：<span class="seg"><button type="button" data-rv="H:same" data-nobusy>法規だけ</button><button type="button" data-rv="H:all" data-nobusy>全科目</button></span></span><span class="rvrow">ほかの4科目のとき：<span class="seg"><button type="button" data-rv="O:mix4" data-nobusy>4科目ミックス</button><button type="button" data-rv="O:same" data-nobusy>同じ科目だけ</button></span></span></label><label class="zrmiss hidden" id="zrMissQ"><input type="checkbox"> ×△のやり直し・練習でも使う<small>チェックあり：「×と△をもう一度」「章内すべての×△」で解き直すときも、ずらしの並びで出ます（解き直しは練習なので記録しません）。チェックなし：ずらしは通常の学習だけで使います。</small></label><div id="zrHelpQ"></div><div style="text-align:right;margin-top:6px"><button class="small" id="zrQClose" data-nobusy>閉じる</button></div></div>
     <div id="goalBar" class="goalbar hidden"></div>
     <div id="gmBar" class="gmbar hidden"></div>
@@ -1233,7 +1233,7 @@ body.ls-on{padding-bottom:45vh}
   function extCfg(){ try{ return JSON.parse(localStorage.getItem('qa_ext')||'null')||{}; }catch(e){ return {}; } }
   function extSet(c){ try{ localStorage.setItem('qa_ext',JSON.stringify(c)); }catch(e){ return false; } try{ kzOnK(); }catch(e){} return true; }   // 保存できなかったら送り先は変わっていないので、気づきも切り替えない（Astra3 13回目 条件7）
   function show(id){ if (id!=='quiz'){ try{ kzQClose(true); }catch(e){} try{ tolClose(); S.tolWait=null; S.switching=0; }catch(e){} }   // v4.03 気づきの枠を開いたまま問題画面を離れたら、書きかけを残して閉じる（時計の止めも解く）
-    try{ mateClose(); }catch(e){} S.page=id; S.pageSeq=(S.pageSeq||0)+1; if (id==='quiz' && $('verBanner') && !$('verBanner').dataset.q){ $('verBanner').remove(); setTimeout(function(){ verCheck(); },300); }   // v3.84：学習を始めたら、ホームの「今すぐ切り替える」付きの知らせは外す（学習中用の知らせに出し直す）
+    if (id!=='home') try{ mateClose(); }catch(e){} S.page=id; S.pageSeq=(S.pageSeq||0)+1; if (id==='quiz' && $('verBanner') && !$('verBanner').dataset.q){ $('verBanner').remove(); setTimeout(function(){ verCheck(); },300); }   // v3.84：学習を始めたら、ホームの「今すぐ切り替える」付きの知らせは外す（学習中用の知らせに出し直す）
     if ((S.verPend || ($('verBanner') && $('verBanner').dataset.q)) && id!=='quiz'){ verCancel(); var vb=$('verBanner'); if (vb) vb.remove(); setTimeout(function(){ verCheck(); },300); }   // v3.72：問題画面を出たら、切り替えの知らせを出し直す
   ['home','pre','quiz','done','prog','paper','petPage','setup','rwait'].forEach(function(s){ $(s).classList.toggle('hidden', s!==id); });
     if (window.zrPaint) try{ zrPaint(); }catch(e){}   // v3.08：法規と法規以外で🔁の並びの表示を切り替える
@@ -1499,7 +1499,7 @@ body.ls-on{padding-bottom:45vh}
     var st=(S.pet&&S.pet.stats)||{}, sub=st.week!=null?'今週 '+st.week+'問'+(st.lastWeek?'（先週 '+st.lastWeek+'問）':''):(c&&c.q!=null?'今週 '+c.q+'問'+(c.pq?'（先週 '+c.pq+'問）':''):'');
     el.innerHTML='<div class="h">🗓 今週の勉強　'+(c?n+'日':HW_FAIL?n+'日（記録を読めませんでした）':'更新中…')+'</div>'+dots+(sub?'<div class="muted" style="font-size:13px">'+sub+'</div>':'');
     var last=Math.max(HW_LAST,(c&&c.at)||0, HW_FAIL);   // 失敗しても、保存できなくても、20分は読み直さない
-    if (!HW_BUSY && Date.now()-last>20*60000){ HW_BUSY=true; HW_LAST=Date.now(); setTimeout(function(){ api('getProgress').then(function(p){ HW_BUSY=false; homeWeekPut(p); homeWeek(); try{ heroUI(); homePlan(); }catch(e){} }).catch(function(){ HW_BUSY=false; HW_FAIL=Date.now(); homeWeek(); }); }, 1500); } }
+    if (!HW_BUSY && Date.now()-last>20*60000){ HW_BUSY=true; HW_LAST=Date.now(); setTimeout(function(){ api('getProgress').then(function(p){ HW_BUSY=false; homeWeekPut(p); homeWeek(); try{ heroUI(); homePlan(); homeMate(); }catch(e){} }).catch(function(){ HW_BUSY=false; HW_FAIL=Date.now(); homeWeek(); }); }, 1500); } }
   //   自分で決めた合図（実行意図）。通知はなし（本人 2026-12-17）。
   // v3.84：学習の気づき（本人 🛠#2「学習の気づきを毎回起動時に出せるように／メモ欄」）。ホームのいちばん上にいつも出す。
   //   v3.85：今回はこの端末だけに保存（qa_kizuki）。端末間の同期は、取り違え・上書きの心配をなくしてから別の版で（Astra3 4回目）。
@@ -2896,11 +2896,12 @@ body.ls-on{padding-bottom:45vh}
         [].forEach.call(el.querySelectorAll('[data-mg]'), function(b){ b.onclick=function(){ var k=b.getAttribute('data-mg'); if (MT_SEL.off[k]) delete MT_SEL.off[k]; else MT_SEL.off[k]=1; homeMate(); }; });
         $('mateGo').onclick=function(){ mateSay(gs, on); }; if ($('mateNo')) $('mateNo').onclick=function(){ MT_EDIT=false; homeMate(); }; return; } }
     var n=mateN(), r=d.r;
-    h='<div class="mtrow">'+mateImg(r?'joy':'idle',76)+'<div class="mtbub">'+(r?'おつかれさまでした。今日は <b>'+n+'問</b> 進みました。'+(r.w?'<div style="margin-top:4px">今日覚えたこと：「'+esc(r.w)+'」</div>':''):'今日は <b>'+n+'問</b> 進みました。となりで本を読んでいます。')+'</div></div>'+
+    h='<div class="mtrow">'+mateImg(r?'joy':'idle',76)+'<div class="mtbub">'+(r?'おつかれさまでした。今日は <b>'+n+'問</b> 進みました。'+(r.w?'<div style="margin-top:4px">今日覚えたこと：「'+esc(r.w)+'」</div>':''):'今日は <b>'+n+'問</b> 進みました。'+(n>d.b?'':'となりで一緒に勉強しています。'))+'</div></div>'+
       '<ul class="mtgl">'+d.g.map(function(g){ var L=mateLeft(g); return '<li>'+(L?'・'+esc(mateLabel(g))+'　あと'+L+'問':'<span class="ok">✓ '+esc(mateLabel(g))+'　クリア</span>')+'</li>'; }).join('')+'</ul>'+
-      '<button class="'+(r?'second':'primary')+'" id="mateRep" data-nobusy>'+(r?'もう一度報告する':'今日はここまで（先生に報告）')+'</button><button class="mtlink" id="mateEd" data-nobusy>宣言を変える</button>'+mateCmp(o);
+      '<button class="'+(!r&&n>d.b?'primary':'second')+'" id="mateRep" data-nobusy>'+(r?'もう一度報告する':'今日はここまで（先生に報告）')+'</button><button class="mtlink" id="mateEd" data-nobusy>宣言を変える</button>'+mateCmp(o);
     el.innerHTML=h; $('mateRep').onclick=mateOpen; $('mateEd').onclick=function(){ MT_SEL=null; MT_EDIT=true; homeMate(); }; }
-  function mateSay(gs, on){ if (!on.length) return; var o=mateGet(), k=todayStr(), old=o.d[k]; o.d[k]={g:on.map(function(g){ return {s:g.s, c:g.c}; }), at:Date.now(), b:old?old.b:mateN()}; if (old && old.r) o.d[k].r=old.r; if (!o.since) o.since=k;
+  function mateSay(gs, on){ if (!on.length) return; var o=mateGet(), k=todayStr(), old=o.d[k]; var kept=old?old.g.filter(function(g){ return !mateLeft(g) && !on.some(function(x){ return x.s===g.s && x.c===g.c; }); }):[];   // 宣言を変えても、もう終わった分は残す
+    o.d[k]={g:kept.concat(on.map(function(g){ return {s:g.s, c:g.c}; })), at:Date.now(), b:old?old.b:mateN()}; if (old && old.r) o.d[k].r=old.r; if (!o.since) o.since=k;
     var shown={}; gs.forEach(function(g){ shown[g.s]=1; }); o.off=o.off.filter(function(s){ return !shown[s]; }).concat(gs.filter(function(g){ return on.indexOf(g)<0; }).map(function(g){ return g.s; }));   // 外した科目は次の日も外しておく
     mateQ1(o, k, '🤝宣言 '+on.map(function(g){ return g.s+(g.c||''); }).join('・'), '開始時 '+o.d[k].b+'問');
     if (!matePut(o)){ toast('この端末の保存場所がいっぱいで、宣言を残せませんでした。勉強はそのまま始められます',4000); return; }
@@ -2908,7 +2909,7 @@ body.ls-on{padding-bottom:45vh}
   // 報告：何問進んだかを先生が言い、「今日覚えたこと」を一言だけ聞く（空でもよい）
   function mateLine(d){ var n=mateN(), left=d.g.filter(function(g){ return mateLeft(g)>0; }), dn=d.g.length-left.length;
     return '今日は'+n+'問、進みました。'+(dn===d.g.length?'宣言した分は、すべてクリアです。':(dn?'宣言した'+d.g.length+'つのうち、'+dn+'つをクリア。':'')+'次は、'+mateLabel(left[0])+'の残り'+mateLeft(left[0])+'問からです。'); }
-  function mateOpen(){ if (S.loadedDay && S.loadedDay!==todayStr()){ toast('日付が変わったので、読み直します'); load(); return; }   // 前の日の数で報告しない
+  function mateOpen(){ if (S.loadedDay && S.loadedDay!==todayStr()){ toast('日付が変わりました。昨日の問題数は記録に残っています。今日の分を読み直します',4000); load(); return; }   // 前の日の数で報告しない
     var o=mateGet(), d=o.d[todayStr()], sh=$('mateSheet'); if (!d){ homeMate(); return; } var t=mateLine(d);
     sh.innerHTML='<div style="display:flex;justify-content:space-between;align-items:baseline"><div class="big">🤝 先生に報告</div><button class="ghost" id="mateX" data-nobusy>閉じる</button></div>'+
       '<div class="mtrow" style="margin:8px 0 12px">'+mateImg('joy',76)+'<div class="mtbub">'+esc(t)+(window.speechSynthesis?'<br><button class="mtlink" id="mateV" data-nobusy style="padding:0">🔊 声で聞く</button>':'')+'</div></div>'+
@@ -2916,7 +2917,8 @@ body.ls-on{padding-bottom:45vh}
       '<input id="mateW" maxlength="70" autocomplete="off" placeholder="例：住宅の居室の採光は床面積の1/7以上" value="'+esc(d.r&&d.r.w||'')+'"><button class="primary" id="mateOk" data-nobusy>報告して終わる</button>';
     sh.classList.remove('hidden'); $('mateX').onclick=mateClose;
     if ($('mateV')) $('mateV').onclick=function(){ try{ speechSynthesis.cancel(); var u=new SpeechSynthesisUtterance(t); u.lang='ja-JP'; speechSynthesis.speak(u); }catch(e){ toast('この端末では声を出せませんでした'); } };
-    $('mateOk').onclick=function(){ var o2=mateGet(), k=todayStr(), d2=o2.d[k]; if (!d2){ mateClose(); homeMate(); return; } var w=$('mateW').value.trim().replace(/\s+/g,' ').slice(0,70), dn=d2.g.filter(function(g){ return !mateLeft(g); }).length;
+    $('mateW').onkeydown=function(e){ if (e.key==='Enter' && !e.isComposing && e.keyCode!==229){ e.preventDefault(); $('mateOk').click(); } };   // 変換を決める Enter では送らない
+    $('mateOk').onclick=function(){ var o2=mateGet(), k=todayStr(), d2=o2.d[k]; if (!d2){ mateClose(); homeMate(); toast('日付が変わりました。昨日の問題数は記録に残っています',4000); return; } var w=$('mateW').value.trim().replace(/\s+/g,' ').slice(0,70), dn=d2.g.filter(function(g){ return !mateLeft(g); }).length;
       d2.r={at:Date.now(), n:mateN(), k:dn, w:w}; mateQ1(o2, k, '🤝報告 '+mateN()+'問 '+dn+'/'+d2.g.length+(w.length>40?' 続:'+w.slice(40):''), w.slice(0,40));
       if (!matePut(o2)){ toast('この端末の保存場所がいっぱいで、報告を残せませんでした',4000); return; }
       mateClose(); homeMate(); toast('🤝 報告しました。おつかれさまでした'); }; }
@@ -2929,14 +2931,15 @@ body.ls-on{padding-bottom:45vh}
   function mateDays(p){ var o=mateGet(); if (!o.since) return; var t={}; (p.days||[]).slice(-60).forEach(function(x){ t[x.d]=x.n; }); o.n=t; matePut(o); }
   function mateCmp(o){ if (!o.since || !o.n) return ''; var td=todayStr(), A=[], B=[]; Object.keys(o.n).forEach(function(k){ if (k<o.since || k>=td) return; (o.d[k]?A:B).push(o.n[k]); });
     var f=function(a){ return a.length?Math.round(a.reduce(function(x,y){ return x+y; },0)/a.length)+'問':'—'; };
-    return '<details><summary style="min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--accent);font-size:14px">宣言した日と、しない日をくらべる</summary><table class="mttb"><tr><th></th><th>日数</th><th>1日の平均</th></tr><tr><td>宣言した日</td><td>'+A.length+'日</td><td>'+f(A)+'</td></tr><tr><td>しない日</td><td>'+B.length+'日</td><td>'+f(B)+'</td></tr></table>'+
-      '<div class="muted" style="font-size:12.5px;margin-top:6px;line-height:1.6">'+(A.length<5||B.length<5?'まだ日数が少ないので、差は参考程度です。':'')+'今日は入れていません。0問の日も数えます。やる気のある日ほど宣言しやすいので、差がそのまま効果とは限りません。ほかの端末で宣言した日は「しない日」に入ります。</div></details>'; }
+    var dt=document.querySelector('#mateCard details');   // 描き直しても、開いていれば開いたまま
+    return '<details'+(dt&&dt.open?' open':'')+'><summary style="min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--accent);font-size:14px">宣言した日と、しない日をくらべる</summary><table class="mttb"><tr><th></th><th>日数</th><th>1日の平均</th></tr><tr><td>この端末で宣言した日</td><td>'+A.length+'日</td><td>'+f(A)+'</td></tr><tr><td>それ以外の日</td><td>'+B.length+'日</td><td>'+f(B)+'</td></tr></table>'+
+      '<div class="muted" style="font-size:12.5px;margin-top:6px;line-height:1.6">'+(A.length<5||B.length<5?'まだ日数が少ないので、差は参考程度です。':'')+'今日は入れていません。0問の日も数えます。やる気のある日ほど宣言しやすいので、差がそのまま効果とは限りません。ほかの端末で宣言した日は「それ以外の日」に入ります。</div></details>'; }
   // 問題画面：黙って本を読んでいるだけ。押すと隠れ、もう一度押すと出る
   function mateHk(){ var c=cur(); return c&&c.subj==='構造計算'?'qa_mateHideK':'qa_mateHide'; }
   function mateHid(){ var k=mateHk(), v=null; try{ v=localStorage.getItem(k); }catch(e){} return v==null?k==='qa_mateHideK':v==='1'; }
   function mateQUI(){ var b=$('mateQ'); if (!b) return; var on=!!mateGet().d[todayStr()]; b.classList.toggle('hidden', !on); if (!on) return; var hid=mateHid(), st=hid?'0':'1';
-    if (b.dataset.st===st) return; b.dataset.st=st; b.classList.toggle('on', !hid); b.innerHTML=hid?'👤 先生を出す':mateImg('idle',76); b.title=hid?'先生を出す':'押すと隠れます'; b.setAttribute('aria-label', b.title); }
-  $('mateQ').onclick=function(){ var h=!mateHid(); try{ localStorage.setItem(mateHk(), h?'1':'0'); }catch(e){} mateQUI(); if (h) toast('先生を隠しました。「👤 先生を出す」で戻せます'); };
+    if (b.dataset.st===st) return; b.dataset.st=st; b.classList.toggle('on', !hid); b.innerHTML=hid?'👤 先生':mateImg('idle',76); b.title=hid?'先生を出す':'押すと隠れます'; b.setAttribute('aria-label', b.title); }
+  $('mateQ').onclick=function(){ var h=!mateHid(); try{ localStorage.setItem(mateHk(), h?'1':'0'); }catch(e){} mateQUI(); if (h) toast('先生を隠しました。「👤 先生」で戻せます'); else $('toast').classList.remove('show'); };
   function mateDone(){ var el=$('mateDone'); if (!el) return; var d=mateGet().d[todayStr()]; el.innerHTML=d?'<div class="mtrow" style="margin-top:8px">'+mateImg('joy',76)+'<div class="mtbub">今日は <b>'+mateN()+'問</b> まで進みました。'+(d.r?'':'<div class="muted" style="font-size:13px">今日の勉強を終えるときは、ホームで報告してください</div>')+'</div></div>':''; }
   // ---------- v4.08 🌊 苦痛に強くなる練習（本人依頼 2026-12-20「ストレス対策の研究でアプリ全体を見直す」） ----------
   // ねらい：①勉強が苦痛でも行動を決めさせない（受容＝気づく→名前をつける→受け入れる→あと1問）
