@@ -793,7 +793,7 @@ body.ls-on{padding-bottom:45vh}
 .mtlink{display:inline-block;width:auto;min-height:44px;padding:0 6px;border:0;background:none;color:var(--accent);font:inherit;font-size:14px;cursor:pointer}
 .mttb{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}.mttb td,.mttb th{border-top:1px solid var(--line);padding:6px 4px;text-align:left}
 #mateSheet>*{max-width:640px;margin-left:auto;margin-right:auto}#mateSheet>label,#mateSheet>input,#mateSheet>button{display:block}#mateX{min-width:44px;min-height:44px}
-@media (max-height:480px){#mateSheet .mtrow>img{width:48px;height:48px}#mateSheet .mtrow{margin-top:4px!important;margin-bottom:8px!important}#mateSheet{padding-top:8px}}
+@media (max-height:480px){#mateSheet .mtrow>img{width:48px;height:48px}#mateSheet .mtrow{margin-top:4px!important;margin-bottom:8px!important}#mateSheet{padding-top:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom))}#mateSheet .mtbub{padding:6px 12px}#mateSheet label+.muted{display:none}}
 #mateSheet input{width:100%;font:inherit;font-size:16px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin:6px auto 10px}
 #mateQ{flex-shrink:0;margin-left:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:2px 8px;min-height:44px;font:inherit;font-size:13px;cursor:pointer}
 #mateQ img{width:44px;height:44px;object-fit:contain;display:block}
@@ -1236,7 +1236,7 @@ header #mateQ{margin:0}   /* 余白のない幅（スマホ）では、いつも
   function extCfg(){ try{ return JSON.parse(localStorage.getItem('qa_ext')||'null')||{}; }catch(e){ return {}; } }
   function extSet(c){ try{ localStorage.setItem('qa_ext',JSON.stringify(c)); }catch(e){ return false; } try{ kzOnK(); }catch(e){} return true; }   // 保存できなかったら送り先は変わっていないので、気づきも切り替えない（Astra3 13回目 条件7）
   function show(id){ if (id!=='quiz'){ try{ kzQClose(true); }catch(e){} try{ tolClose(); S.tolWait=null; S.switching=0; }catch(e){} }   // v4.03 気づきの枠を開いたまま問題画面を離れたら、書きかけを残して閉じる（時計の止めも解く）
-    if (id!=='home') try{ mateClose(); }catch(e){} if (id!=='quiz' && $('mateQ')) $('mateQ').classList.add('hidden'); if (id==='quiz' && /宣言しました/.test($('toast').textContent)) $('toast').classList.remove('show'); S.page=id; S.pageSeq=(S.pageSeq||0)+1; if (id==='quiz' && $('verBanner') && !$('verBanner').dataset.q){ $('verBanner').remove(); setTimeout(function(){ verCheck(); },300); }   // v3.84：学習を始めたら、ホームの「今すぐ切り替える」付きの知らせは外す（学習中用の知らせに出し直す）
+    if (id!=='home') try{ mateClose(); }catch(e){} if (id!=='quiz' && $('mateQ')) $('mateQ').classList.add('hidden'); if (id==='quiz' && /(宣言|報告)しました/.test($('toast').textContent)) $('toast').classList.remove('show'); S.page=id; S.pageSeq=(S.pageSeq||0)+1; if (id==='quiz' && $('verBanner') && !$('verBanner').dataset.q){ $('verBanner').remove(); setTimeout(function(){ verCheck(); },300); }   // v3.84：学習を始めたら、ホームの「今すぐ切り替える」付きの知らせは外す（学習中用の知らせに出し直す）
     if ((S.verPend || ($('verBanner') && $('verBanner').dataset.q)) && id!=='quiz'){ verCancel(); var vb=$('verBanner'); if (vb) vb.remove(); setTimeout(function(){ verCheck(); },300); }   // v3.72：問題画面を出たら、切り替えの知らせを出し直す
   ['home','pre','quiz','done','prog','paper','petPage','setup','rwait'].forEach(function(s){ $(s).classList.toggle('hidden', s!==id); });
     if (window.zrPaint) try{ zrPaint(); }catch(e){}   // v3.08：法規と法規以外で🔁の並びの表示を切り替える
@@ -5086,7 +5086,8 @@ header #mateQ{margin:0}   /* 余白のない幅（スマホ）では、いつも
     var h=document.querySelector('header'); if (h) document.documentElement.style.setProperty('--hdr',h.offsetHeight+'px'); barH(); }
   function barH(){ var m=0; ['tmBar','zrTm'].forEach(function(id){ var e=$(id); if (e && !e.classList.contains('hidden') && e.offsetHeight) m=Math.max(m,e.offsetHeight+8); });   // v2.84：タイマー・ずらしの帯の下に固定枠を置く（帯に隠れないように）
     document.documentElement.style.setProperty('--barh',m+'px'); }
-  try{ var barRo=new ResizeObserver(barH); barRo.observe($('tmBar')); barRo.observe($('zrTm')); }catch(e){}
+  try{ var barRo=new ResizeObserver(barH); barRo.observe($('tmBar')); barRo.observe($('zrTm'));
+    var hdRo=new ResizeObserver(function(){ var h=document.querySelector('header'); if (h) document.documentElement.style.setProperty('--hdr',h.offsetHeight+'px'); }); hdRo.observe(document.querySelector('header')); }catch(e){}   // v4.31：一時停止などで上の帯が2段になっても、タイマーの帯がかぶらない
   $('pinOff').onclick=function(){ try{ localStorage.setItem('qa_pin','0'); }catch(e){} pinUpd(); };
   $('pinOn').onclick=function(){ try{ localStorage.setItem('qa_pin','1'); }catch(e){} pinUpd(); };
   $('pinView').onclick=function(){ genFlip(); if (genView() && !GEN && GEN_ERR && !GEN_P) genRetry(); $('pinQA').scrollTop=0; genApply(); pinUpd(); };
@@ -5128,7 +5129,7 @@ header #mateQ{margin:0}   /* 余白のない幅（スマホ）では、いつも
     var k=S.pos%8, room=Math.floor(S.pos/8)+1; box.classList.remove('hidden');
     var cap=function(){ var P=window.PALACE; $('palCap').innerHTML=P?'<i style="background:'+P.COLS[k]+'"></i>部屋'+room+'・'+(k+1)+' '+esc(P.NAMES[k])+'（'+P.CNAME[k]+'の敷物）に Q'+(S.pos+1)+' を置く':'🏛 記憶の宮殿を読み込み中…'; };
     cap(); palLoad().then(function(){ cap(); PALACE.redraw(); PALACE.go(k,S.pos+1); }).catch(function(){ PAL.fail=true; box.classList.add('hidden'); toast('この端末では記憶の宮殿（3D）を表示できません'); }); }
-  var APP_VER='4.30';
+  var APP_VER='4.31';
   $('verFoot').textContent='QA v'+APP_VER+(IN_GAS?'（Google版）':'（マイク対応版）');
   // 画面（index.html）をスマホに保存しておき、次から一瞬で開く。電波が弱くても開ける。新しい版は裏で取りに行き、届いたら知らせる（sw.js）
   if (!IN_GAS && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)){
