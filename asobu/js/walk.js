@@ -61,8 +61,16 @@
 
     function shadow(px, py, w) { g.fillStyle = 'rgba(20,40,20,.28)'; g.beginPath(); g.ellipse(px, py, w * 0.34, w * 0.1, 0, 0, 7); g.fill(); }
     // 地面は、画面より1マス広い下絵に描いておき、マスがずれたときだけ描き直す
-    var bed = document.createElement('canvas'), bg = bed.getContext('2d'), bk = '';
-    function floor(B, x0, y0, nx, ny) { var key = [B, x0, y0, nx, ny, o.art.skin].join(); if (key === bk) return; bk = key; if (bed.width !== nx * B || bed.height !== ny * B) { bed.width = nx * B; bed.height = ny * B; } o.art.floor(bg, B, x0, y0, x0 + nx - 1, y0 + ny - 1); }
+    // 地面は bed に描いておく。1マス動いたら、前の絵をずらして写し、新しく見えた所だけを描き足す（古い iPad でも歩きが引っかからないように）
+    var bed = document.createElement('canvas'), old = document.createElement('canvas'), bk = null;
+    function floor(B, x0, y0, nx, ny) {
+      var a = o.art, b = bk, key = [B, nx, ny, a.skin].join(), dx, dy, t; if (b && b.a === a && b.key === key && b.x === x0 && b.y === y0) return;
+      bk = { a: a, key: key, x: x0, y: y0 }; dx = b ? x0 - b.x : 0; dy = b ? y0 - b.y : 0;
+      if (!b || b.a !== a || b.key !== key || Math.abs(dx) >= nx || Math.abs(dy) >= ny) { [bed, old].forEach(function (c) { if (c.width !== nx * B || c.height !== ny * B) { c.width = nx * B; c.height = ny * B; } }); a.floor(bed.getContext('2d'), B, x0, y0, x0 + nx - 1, y0 + ny - 1); return; }
+      t = bed; bed = old; old = t; var c = bed.getContext('2d'); c.drawImage(old, -dx * B, -dy * B);
+      function strip(x, y, w, h) { if (!w || !h) return; c.save(); c.beginPath(); c.rect(x * B, y * B, w * B, h * B); c.clip(); a.floor(c, B, x0 + x, y0 + y, x0 + x + w - 1, y0 + y + h - 1, x * B, y * B); c.restore(); }
+      strip(dx > 0 ? nx - dx : 0, 0, Math.abs(dx), ny); strip(0, dy > 0 ? ny - dy : 0, nx, Math.abs(dy));
+    }
     function draw() {
       var B = U * k, w = c.width, h = c.height, e = t < 1 ? t : 1, hx = (fx + (x - fx) * e + 0.5) * B, hy = (fy + (y - fy) * e + 0.86) * B, mw = M.w * B, mh = M.h * B, foot = o.foot && o.foot() ? 190 * dpr : 0;   // foot＝画面のボタンが出ている間は、地図の下の端でも主人公がボタンに隠れないよう、下をあける
       cam = [Math.round(mw < w ? (mw - w) / 2 : Math.max(0, Math.min(mw - w, hx - w / 2))), Math.round(mh < h ? (mh - h) / 2 : Math.max(0, Math.min(mh - h + foot, hy - h * (foot && h < 480 * dpr ? 0.42 : 0.52))))];

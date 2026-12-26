@@ -165,7 +165,7 @@
   function homePic(id) { var k = 'h' + id + s.homes[id].length, c; if (PIC[k]) return PIC[k]; c = document.createElement('canvas'); Pixel.home(c, s.homes[id], C.mon(id).type, true); return (PIC[k] = c); }
   var PET = function () { return A.starters.filter(function (f) { return f.id !== s.friends[0]; })[0].id; };
   var LOOK = {                                   // 出来事の見た目
-    battle: function (e, hx) { if (hidden(e)) return null; var id = foeOf(e), d = isDone(e), a = monArt(id); return { img: img(d ? a.smile : a.wild), size: C.isBoss(id) ? 3.4 : 2, dy: C.isBoss(id) ? 0.75 : 0, flat: C.isBoss(id), live: true, flip: hx > (d ? e.after : e.at)[0] + 0.5 }; },
+    battle: function (e, hx) { if (hidden(e)) return null; var id = foeOf(e), d = isDone(e), a = monArt(id); return { img: img(d ? a.smile : a.wild), size: C.isBoss(id) ? 3.4 : 2, dy: C.isBoss(id) ? 0.25 : 0, flat: C.isBoss(id), live: true, flip: hx > (d ? e.after : e.at)[0] + 0.5 }; },
     dig: function () { return { img: propOf('mine'), pixel: true }; },
     build: function (e) { return { img: propOf('sign'), pixel: true, gate: { img: propOf('gate'), pixel: true, gate: true } }; },
     chest: function (e) { return { img: propOf(isDone(e) ? 'boxopen' : 'box'), pixel: true }; },
