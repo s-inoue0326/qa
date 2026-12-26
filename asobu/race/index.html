@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>ブロック カート</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="robots" content="noindex">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#58b7f2;overscroll-behavior:none}</style></head><body>
+<script src="../js/clock.js"></script><script src="../js/music.js"></script><script src="../js/quiz.js"></script><script src="race.js?r=3"></script>
+<script>
+// レースだけを試すページ。記録は残さない（あそぶページからは Race.open を直接呼ぶ）
+(function () {
+  var who = 'boy', grade = 2, STEP = { 1: [2, 3, 4], 2: [5, 6, 7], 3: [8, 9, 10] };   // 学年ごとの問題の段（js/quiz.js）
+  Race.open({ solo: true, who: who,
+    pick: [{ n: 'だれ', k: 'w', list: [['boy', 'おとこのこ'], ['girl_y2k_twin5', 'おんなのこ']], get: function () { return who; }, set: function (v) { return (who = v); } },
+           { n: 'もんだい', k: 'g', list: [[1, '1ねん'], [2, '2ねん'], [3, '3ねん']], get: function () { return grade; }, set: function (v) { grade = +v; } }],
+    quiz: function () { var l = STEP[grade]; return Quiz.make(l[Math.floor(Math.random() * l.length)], Math.random); } });
+})();
+</script></body></html>

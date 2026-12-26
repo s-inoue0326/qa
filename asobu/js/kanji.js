@@ -1,0 +1,78 @@
+// 手書きの漢字を お手本の線と比べる部品。画面・音・保存には触らない。
+// judge(お手本の線, 書いた線, ほかの漢字の線) → { g: 'good' きれい / 'ok' 書けた / 'rough' 雑 / 'miss' ちがう, d: ずれ（0＝ぴったり、100＝枠いっぱい） }
+// まちがいの判定は甘め：書き順・画数のつながり・向き・大きさ・位置では ちがう にしない。形が お手本と大きく離れたときと、ほかの漢字の方にはっきり近いときだけ ちがう。
+(function (root) {
+  'use strict';
+  var N = 12, LIM = { good: 6.5, ok: 10, miss: 18, missN: 15, top: 34, topN: 17, like: 0.8, rival: 0.07, close: 0.012 };
+  function unpack(s) { var r = []; for (var i = 0; i < s.length; i += 2) r.push([s.charCodeAt(i) - 0xA1, s.charCodeAt(i + 1) - 0xA1]); return r; }
+  function dist(a, b) { return Math.hypot(a[0] - b[0], a[1] - b[1]); }
+  // 線を同じ間かくの n 点にする
+  function even(l, n) {
+    var L = [0], i, r = [], j = 1; for (i = 1; i < l.length; i++) L.push(L[i - 1] + dist(l[i], l[i - 1]));
+    var all = L[L.length - 1]; if (!all) return Array.from({ length: n }, function () { return l[0].slice(); });
+    for (i = 0; i < n; i++) { var t = all * i / (n - 1); while (j < l.length - 1 && L[j] < t) j++; var k = (t - L[j - 1]) / ((L[j] - L[j - 1]) || 1); r.push([l[j - 1][0] + (l[j][0] - l[j - 1][0]) * k, l[j - 1][1] + (l[j][1] - l[j - 1][1]) * k]); }
+    return r;
+  }
+  // 大きさと位置をそろえる。たて横の比は少しだけ直す（一 や 川 のように片方が短い字を引きのばさない）
+  function fit(ls) {
+    var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; ls.forEach(function (l) { l.forEach(function (p) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }); });
+    var w = x1 - x0, h = y1 - y0, m = Math.max(w, h, 1), sx = 100 / Math.max(w, m * 0.75), sy = 100 / Math.max(h, m * 0.75);
+    return ls.map(function (l) { return l.map(function (p) { return [(p[0] - (x0 + x1) / 2) * sx, (p[1] - (y0 + y1) / 2) * sy]; }); });
+  }
+  function pair(a, b) { var f = 0, r = 0; for (var i = 0; i < N; i++) { f += dist(a[i], b[i]); r += dist(a[i], b[N - 1 - i]); } return Math.min(f, r) / N; }
+  // いちばん ずれの少ない線の組み合わせ（書き順は問わない）。ハンガリー法
+  function match(C) {
+    var n = C.length, u = Array(n + 1).fill(0), v = Array(n + 1).fill(0), p = Array(n + 1).fill(0), way = Array(n + 1).fill(0);
+    for (var i = 1; i <= n; i++) {
+      p[0] = i; var j0 = 0, mn = Array(n + 1).fill(1e9), used = Array(n + 1).fill(false);
+      do { used[j0] = true; var i0 = p[j0], dl = 1e9, j1 = 0; for (var j = 1; j <= n; j++) if (!used[j]) { var c = C[i0 - 1][j - 1] - u[i0] - v[j]; if (c < mn[j]) { mn[j] = c; way[j] = j0; } if (mn[j] < dl) { dl = mn[j]; j1 = j; } } for (j = 0; j <= n; j++) if (used[j]) { u[p[j]] += dl; v[j] -= dl; } else mn[j] -= dl; j0 = j1; } while (p[j0]);
+      do { var j2 = way[j0]; p[j0] = p[j2]; j0 = j2; } while (j0);
+    }
+    var r = Array(n); for (var k = 1; k <= n; k++) r[p[k] - 1] = k - 1; return r;
+  }
+  // a の線それぞれが b のどこかに乗っているか（つなげ書き・分け書き用）。はなれた点を重く見る
+  function cover(a, b) { return a.map(function (l) { var d = l.map(function (p) { var m = 1e9; b.forEach(function (k) { for (var i = 0; i < k.length; i++) m = Math.min(m, dist(p, k[i])); }); return m; }); var s = d.slice().sort(function (x, y) { return y - x; }); return (s[0] + s[1] + s[2] + d.reduce(function (x, y) { return x + y; }, 0) / d.length) / 4; }); }
+  function mean(l) { return l.reduce(function (x, y) { return x + y; }, 0) / l.length; }
+  // ずれ：d 全体の平均、top いちばん離れた線
+  function gap(T, U) {
+    if (T.length === U.length) {
+      var C = T.map(function (t) { return U.map(function (u) { return pair(t, u); }); }), m = match(C), l = m.map(function (j, i) { return C[i][j]; });
+      return { d: mean(l), top: Math.max.apply(null, l), same: true };
+    }
+    var a = cover(T, U), b = cover(U, T), n = Math.abs(T.length - U.length);
+    return { d: Math.max(mean(a), mean(b)) * 1.3 + n * 1.2, top: Math.max.apply(null, a.concat(b)) * 1.3, same: false };
+  }
+  function ready(ls) { return fit(ls).map(function (l) { return even(l, N); }); }
+  // 字の形の特ちょう：7×7のますごとに、どの向きの線がどれだけあるか（書き順・画数のちがいに左右されない）
+  var S = 7;
+  function shape(R) {
+    var f = new Float32Array(S * S * 4), sum = 0, i;
+    R.forEach(function (l) {
+      for (var i = 1; i < l.length; i++) {
+        var dx = l[i][0] - l[i - 1][0], dy = l[i][1] - l[i - 1][1], L = Math.hypot(dx, dy); if (!L) continue;
+        var k = Math.max(1, Math.round(L / 4)), a = Math.atan2(dy, dx); if (a < 0) a += Math.PI; a = a / Math.PI * 4; var a0 = Math.floor(a) % 4, a1 = (a0 + 1) % 4, w = a - Math.floor(a);
+        for (var j = 0; j < k; j++) {
+          var t = (j + 0.5) / k, x = (l[i - 1][0] + dx * t + 50) / 100 * (S - 1), y = (l[i - 1][1] + dy * t + 50) / 100 * (S - 1);
+          for (var v = 0; v < S; v++) { var wy = Math.exp(-(y - v) * (y - v) / 1.1); if (wy < 0.02) continue; for (var u = 0; u < S; u++) { var q = wy * Math.exp(-(x - u) * (x - u) / 1.1) * L / k, c = (v * S + u) * 4; f[c + a0] += q * (1 - w); f[c + a1] += q * w; } }
+        }
+      }
+    });
+    for (i = 0; i < f.length; i++) { f[i] = Math.sqrt(f[i]); sum += f[i] * f[i]; } sum = Math.sqrt(sum) || 1; for (i = 0; i < f.length; i++) f[i] /= sum;
+    return f;
+  }
+  function like(a, b) { for (var s = 0, i = 0; i < a.length; i++) s += a[i] * b[i]; return s; }
+  function prep(t) { if (!t.F) { t.R = ready(t); t.F = shape(t.R); } return t; }
+  function judge(tpl, ink, others) {
+    ink = ink.filter(function (l) { return l.length; }); if (!ink.length) return { g: 'miss', d: 100 };
+    var U = ready(ink), F = shape(U), T = prep(tpl).R, g = gap(T, U), me = like(F, tpl.F), best = me, near = null, dn = Math.abs(T.length - U.length);
+    (others || []).forEach(function (o) { var v = like(F, prep(o).F); if (v > best) { best = v; near = o; } });
+    // 似た漢字どうし（大と犬、石と右）は、形の近さがほぼ同じなので線の位置でも比べる
+    var rival = near && (best - me > LIM.rival || (best - me > LIM.close && Math.abs(near.length - U.length) <= dn && gap(near.R, U).d < g.d * 0.8));
+    var miss = rival || me < LIM.like || dn > Math.max(1, T.length * 0.25) || g.d > (g.same ? LIM.miss : LIM.missN) || g.top > (g.same ? LIM.top : LIM.topN);
+    return { g: miss ? 'miss' : g.same && g.d <= LIM.good ? 'good' : g.d <= LIM.ok ? 'ok' : 'rough', d: Math.round(g.d * 10) / 10, top: Math.round(g.top), like: me, near: rival ? near : null };
+  }
+  // データを読みこんだ形にする：{ 山: { k, g: 学年, pre, yomi, post, s: 線 } }
+  function load(J) { var r = {}; Object.keys(J.list).forEach(function (k) { var x = J.list[k], m = /^(.*)\[(.+)\](.*)$/.exec(x[1]); r[k] = { k: k, g: x[0], pre: m[1], yomi: m[2], post: m[3], s: x[2].map(unpack) }; }); return r; }
+  var api = { load: load, judge: judge, LIM: LIM, even: even, _: { gap: gap, ready: ready } };
+  if (typeof module !== 'undefined') module.exports = api; else root.Kanji = api;
+})(typeof window !== 'undefined' ? window : this);

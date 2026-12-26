@@ -2,22 +2,23 @@
 // ブラウザでは window.GameCore、node では require。スイッチなどへ移すときは engine.js とこのファイルを書き直せば、同じ遊びになる。
 (function (root) {
   'use strict';
-  var TYPES = ['hi', 'ku', 'tu', 'ka', 'mi'];
-  function make(R, G, A) {      // R=rules.json  G=engine.js  A=地方のデータ
-    var C = {}, T = (typeof module !== 'undefined' ? require('./grow.js') : root.GameGrow).make(R, G), ORDER = R.boss.order;   // T＝学習とレベルの決まり。s.hero が そのまま T の g（1人分の記録）
+  function make(R, G, A, K) {      // R=rules.json  G=engine.js  A=地方のデータ  K=kyouka.js（教科の問題。無くても動く）
+    var C = {}, TYPES = Object.keys(R.types), T = (typeof module !== 'undefined' ? require('./grow.js') : root.GameGrow).make(R, G), ORDER = R.boss.order;   // T＝学習とレベルの決まり。s.hero が そのまま T の g（1人分の記録）
     C.T = T;
     function mon(id) { return G.find(R.monsters, id) || G.find(A.starters, id); }
     function nextSeed(s) { s.seed = (Math.imul(s.seed, 1664525) + 1013904223) >>> 0; return s.seed; }
     C.TYPES = TYPES; C.mon = mon; C.nextSeed = nextSeed;
 
+    C.VER = 31;                                                      // 記録の形の版。形を変えたら上げて、C.upgrade で直す
+    C.newBag = function () { var o = {}; TYPES.forEach(function (t) { o[t] = 0; }); return o; };
     C.newSave = function (seed) {
-      return { v: 1, seed: seed >>> 0, hero: Object.assign({ name: 'アオ', w: 'w1', a: 'a1', kind: 'boy', wear: 'y2k', hair: 'twin5' }, T.create()), set: {}, boss: {}, friend: '', friends: [], names: {},
-        beaten: {}, met: {}, bag: { hi: 0, ku: 0, tu: 0, ka: 0, mi: 0 }, clear: 0, run: {}, dig: {}, open: {}, warp: {}, pos: null, rest: null, hurt: {}, tries: {}, homes: {}, seen: {}, ended: false,
+      return { v: 1, seed: seed >>> 0, hero: Object.assign({ name: 'アオ', w: C.items('w')[0].id, a: 'a1', kind: 'boy', wear: 'y2k', hair: 'twin5' }, T.create()), set: {}, boss: {}, friend: '', friends: [], names: {},
+        beaten: {}, met: {}, bag: C.newBag(), ver: C.VER, grade: { kanji: 0 }, tire: {}, clear: 0, run: {}, dig: {}, open: {}, warp: {}, pos: null, rest: null, hurt: {}, tries: {}, homes: {}, seen: {}, ended: false,
         coin: 0, pot: R.heal.start, quiz: C.newQuiz(), plan: C.newPlan(),
         opt: { mode: 'normal', slow: true, still: false, sound: true, bgm: true, auto: false }, log: [], playSec: 0 };
     };
     C.nameOf = function (s, id) { return s.names[id] || mon(id).name; };
-    C.bagTotal = function (s) { return TYPES.reduce(function (n, t) { return n + s.bag[t]; }, 0); };
+    C.bagTotal = function (s) { return TYPES.reduce(function (n, t) { return n + (s.bag[t] || 0); }, 0); };
     C.need = function (s) { return G.need(R, s.hero.lv); };
 
     C.mode = function (s) { return R.mode[s.opt.mode]; };
@@ -49,29 +50,38 @@
     C.egg = function (s) { var e = s.hero.egg; return e && e.id ? { id: e.id, type: mon(e.id).type, n: e.n, left: R.egg.hatch - e.n } : null; };
     // 知らせること（たまご・生まれた・しんか）は s.news にためて、歩く画面に もどったときに見せる
     function news(s, k, id) { (s.news = s.news || []).push({ k: k, id: id || '' }); }
-    C.friendStats = function (s, id) { return G.stats(R, 'friend', s.hero.lv, { role: mon(id).role, stage: C.isKid(id) ? T.evoStat(s.hero, id) : 0 }); };   // 仲間は主人公と同じLv（経験値がいつも同じだけ入るため）
+    C.friendStats = function (s, id) { return G.stats(R, 'friend', s.hero.lv, { role: mon(id).role, stage: C.isKid(id) ? T.evoStat(s.hero, id) : 0, st: mon(id).st }); };   // 仲間は主人公と同じLv（経験値がいつも同じだけ入るため）
     C.foesOf = function (s, n) {                                    // 1回目は決まった順、クリア後はくじ
       var f = A.nodes[n].foes; if (n >= s.clear || f.length < 2) return f.slice();
       var pool = R.monsters.filter(function (m) { return m.art === 'done' && m.area === A.id && 'BX'.indexOf(m.tier) < 0; }), r = G.rng(nextSeed(s));
       return f.map(function () { return pool[Math.floor(r() * pool.length)].id; });
     };
     C.startBattle = function (s, n, id, wild) {                      // wild＝歩いていて急に出会った相手
-      var m = mon(id), f = mon(s.friend), boss = C.isBoss(id), ch = R.chapter, c = C.chap(s), e = G.stats(R, 'enemy', C.foeLv(s, n, boss), { tier: m.tier, role: m.role }), h = C.unit(C.heroStats(s)), p = C.unit(C.friendStats(s, s.friend), f.type);
-      var md = C.mode(s), B; e.hp = Math.round(e.hp * md.hp * ch.hp[c] * (boss ? ch.boss[c] : 1)); e.atk = Math.round(e.atk * md.atk * ch.atk[c] * (boss ? ch.bossAtk[c] : 1));
-      h.hp = C.hpOf(s, 'hero'); p.hp = C.hpOf(s, s.friend); B = G.newBattle(R, h, p, C.unit(e, m.type), wild || boss ? 0 : s.tries[n] || 0); B.lv0 = s.hero.lv;
+      var m = mon(id), f = mon(s.friend), boss = C.isBoss(id), ch = R.chapter, c = C.chap(s), e = G.stats(R, 'enemy', C.foeLv(s, n, boss), { tier: m.tier, role: m.role, st: m.st }), h = C.unit(C.heroStats(s)), p = C.unit(C.friendStats(s, s.friend), f.type);
+      var md = C.mode(s), B; e.hp = Math.round(e.hp * md.hp * ch.hp[c] * (boss ? ch.boss[c] : 1)); ['atk', 'mag'].forEach(function (k) { e[k] = Math.round(e[k] * md.atk * ch.atk[c] * (boss ? ch.bossAtk[c] : 1)); });
+      var bg = !boss && R.begin[Object.keys(s.beaten).reduce(function (a, k) { return a + (+s.beaten[k] || 1); }, 0)]; if (bg) { e.hp = Math.round(e.hp * bg.hp); ['atk', 'mag'].forEach(function (k) { e[k] = Math.round(e[k] * bg.atk); }); }   // はじめの3戦だけ、相手を弱くする
+      h.hp = C.hpOf(s, 'hero'); p.hp = C.hpOf(s, s.friend); h.mp = C.mpOf(s, 'hero'); p.mp = C.mpOf(s, s.friend); B = G.newBattle(R, h, p, C.unit(e, m.type), wild || boss ? 0 : s.tries[n] || 0); B.lv0 = s.hero.lv;
       if (boss) { T.bossStart(s.hero, B); B.steps = T.bossSteps(s.hero, G.rng(nextSeed(s))); } return B;
     };
+    C.GRADES = Object.keys(R.learn.grades).map(Number).filter(Boolean);
+    C.easier = function (s, k) { var l = s.hero.grade ? [].concat.apply([], C.GRADES.map(function (g) { return R.learn.grades[g]; })) : R.learn.grades[0], i = l.indexOf(k); return i > 0 ? l[i - 1] : k; };   // 「やさしくする」で出す段
+    C.dexStats = function (s, m) { return m.art === 'egg' || G.find(A.starters, m.id) ? C.friendStats(s, m.id) : G.stats(R, 'enemy', s.hero.lv, { tier: m.tier, role: m.role, st: m.st }); };   // 図鑑：今の主人公と同じレベルのときの強さ
     C.askStep = function (s, B) { return B && B.lamp ? B.steps[B.lamp.asked % B.steps.length] : T.pick(s.hero, G.rng(nextSeed(s))); };   // つぎに出す もんだいの段
     // ---- 体力（戦いが終わっても残る）。s.hurt＝へった分だけを持つので、レベルが上がると その分だけ元気になる ----
     C.maxHp = function (s, k) { return (k === 'hero' ? C.heroStats(s) : C.friendStats(s, k)).hp; };
     C.hpOf = function (s, k) { return Math.max(1, C.maxHp(s, k) - (s.hurt[k] || 0)); };
-    C.keepHp = function (s, B) { [['hero', B.hero], [s.friend, B.friend]].forEach(function (x) { var u = x[1]; s.hurt[x[0]] = u.s.hp - (u.hp > 0 ? u.hp : Math.round(u.s.hp * R.koHp)); }); };   // たおれた子は、戦いのあと少しだけ起き上がる
+    C.maxMp = function (s, k) { return (k === 'hero' ? C.heroStats(s) : C.friendStats(s, k)).mp; };
+    C.mpOf = function (s, k) { return Math.max(0, C.maxMp(s, k) - (s.tire[k] || 0)); };          // s.tire＝つかった分のMP。戦いが終わっても残る
+    C.keepHp = function (s, B) { [['hero', B.hero], [s.friend, B.friend]].forEach(function (x) { var u = x[1]; s.hurt[x[0]] = u.s.hp - (u.hp > 0 ? u.hp : Math.round(u.s.hp * R.koHp)); s.tire[x[0]] = u.s.mp - u.mp; }); };   // たおれた子は、戦いのあと少しだけ起き上がる
     C.dodgeTime = function (s, B) {                                  // よける合図 [短い長さ, 長い長さ, 合う幅]。はやさ（元気な子の平均）が相手より上なら、幅が広がる
       var t = R.timing, q = t[s.opt.mode === 'hard' ? 'hard' : s.opt.slow ? 'slow' : 'normal'], l = [B.hero, B.friend].filter(function (u) { return u.hp > 0; }), v = l.reduce(function (n, u) { return n + u.s.spd; }, 0) / l.length;
       return [q[0], q[1], Math.round(q[2] * Math.min(t.max, Math.max(t.min, 1 + (v - B.enemy.s.spd) * t.perSpd)))];
     };
-    C.tired = function (s) { return ['hero', s.friend].some(function (k) { return C.hpOf(s, k) < C.maxHp(s, k) * R.tired; }); };
-    C.heal = function (s) { s.hurt = {}; };
+    C.tired = function (s) { return ['hero', s.friend].some(function (k) { return C.hpOf(s, k) < C.maxHp(s, k) * R.tired || C.mpOf(s, k) < C.maxMp(s, k) * R.tired; }); };   // HPかMPが少ない（強い相手の前で知らせる）
+    C.heal = function (s) { s.hurt = {}; s.tire = {}; };
+    C.weary = function (s) { return ['hero', s.friend].some(function (k) { return C.hpOf(s, k) < C.maxHp(s, k) || C.mpOf(s, k) < C.maxMp(s, k); }); };
+    C.innFee = function (s) { var c = R.inn.base + R.inn.perLv * s.hero.lv; return s.coin >= c ? c : 0; };   // 宿代。足りない時は 0（ただで休める）
+    C.stay = function (s) { var c = C.innFee(s); s.coin -= c; C.heal(s); return c; };
     // ---- 歩いているときに急に出会う。tile＝今のマスの文字、walked＝前の戦いから歩いた数。出会わなければ null ----
     C.meet = function (s, tile, walked, zone) {
       var p = R.meet.rate[tile] || 0; if (!p || walked < R.meet.gap) return null; var r = G.rng(nextSeed(s)); r(); if (r() >= p) return null;
@@ -80,24 +90,23 @@
       return { n: ns[ns.length - 1], id: ids[Math.floor(r() * ids.length)] };
     };
     C.wilds = function (s) { var a = C.areaOf(C.chap(s)), big = C.foeIdx(s, 0) > 2; return R.monsters.filter(function (m) { return m.area === a && m.art === 'done' && (R.meet.tiers.indexOf(m.tier) >= 0 || (big && m.tier === 'l')); }); };   // 2章目から、島で急に出会う子。大きい子は章の おわりごろだけ
-    // ---- わざ。キラをためる きほんの技＋えらんだ4つまで。えらんでいなければ おまかせ（T.best） ----
+    function costs(m) { return !!(m.mp || m.mpr); }
+    // MPは C.cost(s, だれ, 技)。画面に出す数もこれ
+    C.cost = function (s, who, m) { return G.mpCost(who === 'hero' ? C.heroStats(s) : C.friendStats(s, s.friend), m); };
+    // ---- わざ。MPのいらない きほんの技＋えらんだ4つまで。えらんでいなければ おまかせ（T.best） ----
     C.kin = function (s, who, id) { return who === 'hero' ? ['hero'] : ['friend', mon(id || s.friend).type]; };
     C.basic = function (s, who) { return G.find(R.moves, who === 'hero' ? 'tap' : mon(s.friend).type + '1'); };
-    C.known = function (s, who) { var k = C.kin(s, who), o = T.known(s.hero.lv, k); (s.hero.know || []).forEach(function (id) { var m = G.find(R.moves, id); if (m && k.indexOf(m.who) >= 0 && o.indexOf(m) < 0) o.push(m); }); return o.filter(function (m) { return m.cost; }).sort(function (a, b) { return (a.lv || 1) - (b.lv || 1); }); };
+    C.known = function (s, who) { var k = C.kin(s, who), o = T.known(s.hero.lv, k); (s.hero.know || []).forEach(function (id) { var m = G.find(R.moves, id); if (m && k.indexOf(m.who) >= 0 && o.indexOf(m) < 0) o.push(m); }); return o.filter(costs).sort(function (a, b) { return (a.lv || 1) - (b.lv || 1); }); };
     C.setKey = function (s, who) { return who === 'hero' ? 'hero' : s.friend; };
     C.setOf = function (s, who) { var l = C.known(s, who), p = s.set[C.setKey(s, who)], o = p ? l.filter(function (m) { return p.indexOf(m.id) >= 0; }) : []; return o.length ? o : T.best(l); };
     C.pickMoves = function (s, who, ids) { var k = C.setKey(s, who); if (!ids) delete s.set[k]; else if (ids.length && ids.length <= R.slots) s.set[k] = ids.slice(); };
-    C.movesOf = function (s, who) { return [C.basic(s, who)].concat(C.setOf(s, who).sort(function (a, b) { return a.cost - b.cost || a.pow - b.pow; })); };
+    C.movesOf = function (s, who) { return [C.basic(s, who)].concat(C.setOf(s, who).sort(function (a, b) { return C.cost(s, who, a) - C.cost(s, who, b) || a.pow - b.pow; })); };
     C.learned = function (s, lv0) { return T.newMoves(lv0, s.hero.lv, ['hero']).concat(T.newMoves(lv0, s.hero.lv, C.kin(s, 'friend'))); };
-    C.kiraAfter = function (B, id) {                                // 主人公の手のあと、仲間が使えるキラ
-      if (id === 'guard') return Math.min(R.kira.max, B.kira + 1); if (id === 'dodge' || id === 'fuse') return B.kira;
-      var m = G.find(R.moves, id); return Math.min(R.kira.max, B.kira - (m.cost || 0) + (m.gain || 0) + (m.skip && B.enemy.boss ? 1 : 0));
-    };
-    C.autoFriend = function (s, B, kira) {                          // おまかせ：弱っていたら回復、そうでなければ使えるいちばん強い技
-      var ms = C.movesOf(s, 'friend').filter(function (m) { return (m.cost || 0) <= kira; });
+    C.autoFriend = function (s, B) {                                // おまかせ：弱っていたら回復、そうでなければ使えるいちばん強い技
+      var ms = C.movesOf(s, 'friend').filter(function (m) { return G.canUse(R, B.friend, m.id); });
       var low = [B.hero, B.friend].some(function (u) { return u.hp > 0 && u.hp < u.s.hp * 0.35; }), h = ms.filter(function (m) { return m.heal; })[0];
       if (low && h) return h.id;
-      return ms.filter(function (m) { return m.pow; }).sort(function (a, b) { return b.pow - a.pow; })[0].id;
+      return ms.filter(function (m) { return m.pow; }).sort(function (a, b) { return b.pow * G.typeRate(R, b.type, B.enemy.type) - a.pow * G.typeRate(R, a.type, B.enemy.type); })[0].id;
     };
     C.copy = function (B) { return JSON.parse(JSON.stringify(B)); };
     C.step = function (B, act, seed) { if (!(B.ask > B.turn)) throw new Error('もんだいを といていない'); return G.step(R, B, act, G.rng(seed)); };
@@ -107,6 +116,7 @@
       var m = mon(id), K = R.tiers[m.tier], boss = C.isBoss(id), md = C.mode(s), coin = Math.round(K.coin * (1 + (C.foeLv(s, n, boss) - 1) * R.coinPerFoeLv) * md.coin), pot = s.pot < R.heal.max && G.rng(nextSeed(s))() < R.heal.drop * md.drop;
       s.bag[m.type] += K.mat; s.coin += coin; if (pot) s.pot++; var first = !s.beaten[id]; s.beaten[id] = (s.beaten[id] || 0) + 1; if (!wild) delete s.tries[n];
       if (boss) { T.bossWon(s.hero); if (T.eggGet(s.hero, s.friends)) news(s, 'egg'); }                                             // つぎの章へ。経験値は もんだいから入る（C.quizDone）
+      [B.hero, B.friend].forEach(function (u) { if (u.hp > 0) G.mpAdd(u, Math.round(u.s.mp * R.mp.win)); }); C.keepHp(s, B);   // 勝って回復したMPも、次の戦いへ持ちこす
       return { coin: coin, pot: pot, type: m.type, mat: K.mat, lv0: B.lv0, lv: s.hero.lv, first: first };
     };
     C.lose = function (s, n, wild, B) { var c = Math.floor(s.coin * C.mode(s).lose); s.coin -= c; if (!wild && !(B && B.lamp)) s.tries[n] = (s.tries[n] || 0) + 1; return c; };   // へるのは コインだけ。へった数を返す
@@ -116,17 +126,58 @@
     C.newQuiz = function () { return { all: 0, ok: 0, sec: 0, fast: 0, seen: {}, days: {} }; };
     C.quizDay = function (s, day) { var D = s.quiz.days, k = Object.keys(D).sort(); if (!D[day]) { D[day] = { n: 0, ok: 0, sec: 0, play: 0, re: 0, reOk: 0 }; if (k.length >= 90) delete D[k[0]]; } return D[day]; };
     C.quizDone = function (s, B, n, r, wild, day) {
-      var q = s.quiz, d = C.quizDay(s, day), e, good = r.right && !r.eased; delete s.pend; q.all++; d.n++; q.sec += r.sec; d.sec += r.sec; if (good) { q.ok++; d.ok++; } if (r.fast) q.fast++;
+      var q = s.quiz, d = C.quizDay(s, day), e, good = r.right && !r.eased && !r.hint; delete s.pend; q.all++; d.n++; q.sec += r.sec; d.sec += r.sec; if (good) { q.ok++; d.ok++; } if (r.fast) q.fast++;
       if (q.seen[r.k] && q.seen[r.k] !== day) { d.re++; if (good) d.reOk++; } q.seen[r.k] = day;   // 前に出たのとは別の日に、また出た
-      var a = { step: r.step, k: r.k, right: r.right, eased: r.eased, day: day, quit: r.quit }, o = {}; try { o = T.eggStep(s.hero, a, s.friends); } catch (x) { console.error(x); }   // たまごは T.answer より先（おさらいの問題かを見分けるため）
+      var a = { step: r.step, k: r.k, right: r.right, eased: r.eased, hint: r.hint, day: day, quit: r.quit }, o = {}; try { o = T.eggStep(s.hero, a, s.friends); } catch (x) { console.error(x); }   // たまごは T.answer より先（おさらいの問題かを見分けるため）
       if (o.hatch) { s.friends.push(o.hatch); news(s, 'hatch', o.hatch); } if (o.found) news(s, 'egg');
       e = T.answer(s.hero, a); T.fuseAdd(s.hero, a); if (C.isKid(s.friend) && T.palStep(s.hero, s.friend, a)) news(s, 'grow', s.friend);
-      if (B) { if (B.lamp) T.bossAnswer(B, r.right); if (!B.ask) B.kira = C.quizKira(s, n, r.right, wild || B.lamp); B.ask = (B.ask || 0) + 1; } return e;
+      if (B) { if (B.lamp) T.bossAnswer(B, r.right); B.ask = (B.ask || 0) + 1; } return e;
     };
     // まちがえたら すぐに書きとめ（s.pend）、合う前に やめた・よみこみなおした ときも、次に開いたときに まちがいとして のこす
-    C.pend = function (s, r, day) { s.pend = { step: r.step, k: r.k, sec: r.sec, fast: r.fast, eased: r.eased, right: false, quit: true, day: day }; };
-    C.settle = function (s) { var r = s.pend; if (r) C.quizDone(s, null, 0, r, true, r.day); };
-    C.quizKira = function (s, n, right, wild) { return Math.min(R.kira.max, (right ? R.quiz.right : R.quiz.wrong) + (wild ? 0 : s.tries[n] || 0)); };
+    C.pend = function (s, r, day) { s.pend = { sub: r.sub, step: r.step, k: r.k, sec: r.sec, fast: r.fast, eased: r.eased, hint: r.hint, hlog: r.hlog, right: false, quit: true, day: day }; };
+    C.settle = function (s) { var r = s.pend; if (r && r.hlog && C.hintLog) C.hintLog(s, r.hlog); if (r) (r.sub ? C.subDone(s, r, r.day) : C.quizDone(s, null, 0, r, true, r.day)); };
+    // ---- 教科の問題（国語・理科・社会・英語）。子ども1人ずつ、教科ごとに「始める段」を持つ ----
+    // s.sub[教科] = { at: 段の番号（0〜、C.subIds の並び）, on: 出すか, last: 今の段の最近10問, miss: まちがえた問題 }
+    C.SUBS = { kk: '国語', ri: '理科', sh: '社会', en: '英語' };
+    C.subIds = function (b) { return K ? K.ids.filter(function (i) { return i.slice(0, 2) === b; }) : []; };
+    C.setSub = function (s, b, at, on) { s.sub = s.sub || {}; s.sub[b] = { at: at, on: on, last: [], miss: (s.sub[b] || {}).miss || [] }; };
+    C.initSub = function (s, g) {                                    // 学年を選んだときの始まり。その学年の段が無い教科（1・2年の理科など）は出さない
+      Object.keys(C.SUBS).forEach(function (b) { var l = C.subIds(b), i = l.map(function (x) { return K.grade[x]; }).indexOf(g); C.setSub(s, b, Math.max(0, i), i >= 0); });
+    };
+    C.subOn = function (s) { return Object.keys(C.SUBS).filter(function (b) { return s.sub && s.sub[b] && s.sub[b].on && C.subIds(b).length; }); };
+    // 次に出す教科。算数と、出すことにした教科を順番に回す。'ma'＝算数
+    C.subNext = function (s) { var l = ['ma'].concat(C.subOn(s)); s.subTurn = ((s.subTurn || 0) + 1) % l.length; return l[s.subTurn]; };
+    // 教科の問題を1つ作る。4回に1回は、前にまちがえた問題。{ id, x }
+    C.subMake = function (s, b, rand) {
+      var v = s.sub[b], l = C.subIds(b), id, x, i, m; if (v.miss.length && rand() < 0.25) { m = v.miss[0].split('|'); x = K.again(m[0], m[1], rand); if (x) return { id: m[0], x: x }; }
+      id = l[Math.min(v.at, l.length - 1)]; if (v.at && rand() < 0.2) id = l[Math.floor(rand() * v.at)];
+      for (i = 0; i < 12; i++) { x = K.make(id, rand); if ((s.subSeen || []).indexOf(x.k) < 0) break; } return { id: id, x: x };
+    };
+    // r = { sub: 教科, step: 段の名前（kk01 など）, k, right, sec, fast }。経験値を返す。10問中8問を1回目で正解したら次の段へ
+    C.subDone = function (s, r, day) {
+      var v = s.sub[r.sub], l = C.subIds(r.sub), d = C.quizDay(s, day), S = s.subSt = s.subSt || {}, z = S[r.step] = S[r.step] || { n: 0, ok: 0 }, key = r.step + '|' + r.k, was = v.miss.indexOf(key), T0 = s.subDay = s.subDay && s.subDay.d === day ? s.subDay : { d: day, k: {} }, e = R.learn.exp * (r.right ? 1 : R.learn.fixed) * (T0.k[r.k] ? R.learn.easy : 1); delete s.pend;
+      T0.k[r.k] = 1; z.n++; if (r.right) z.ok++; d.sn = (d.sn || 0) + 1; d.sok = (d.sok || 0) + (r.right ? 1 : 0); d.sec += r.sec || 0; s.subSeen = (s.subSeen || []).filter(function (k) { return k !== r.k; }).concat(r.k).slice(-6);
+      if (was >= 0) v.miss.splice(was, 1); if (!r.right) v.miss = v.miss.concat(key).slice(-20); if (l[v.at] === r.step) { v.last = v.last.concat(r.right ? 1 : 0).slice(-10); if (v.last.length >= 10 && v.last.reduce(function (a, b) { return a + b; }, 0) >= 8 && v.at < l.length - 1) { v.at++; v.last = []; } }
+      e = Math.round(e); T.gain(s.hero, e); T.fuseAdd(s.hero, { right: r.right, quit: r.quit }); return e;
+    };
+    // ---- レース。コインは1回目で合った数で決め、1日の回数をこえたら増えない ----
+    C.raceDone = function (s, right, day, V) { var d = s.race = s.race && s.race.d === day ? s.race : { d: day, n: 0 }, c = d.n < V.perDay ? right * V.coin : 0; d.n++; s.coin += c; return { coin: c, left: Math.max(0, V.perDay - d.n) }; };
+    // ---- 漢字（相手の攻撃を 書いて受ける）。J＝kanji.js の load、grade＝s.grade.kanji（1〜。0 のときは 算数の学年と同じ） ----
+    C.kGrade = function (s) { return (s.grade && s.grade.kanji) || s.hero.grade || 1; };
+    C.kanjiPick = function (s, J, day, last) {
+      var g = C.kGrade(s), K = s.hero.kan || {}, l = Object.keys(J).sort(function (a, b) { return J[a].g - J[b].g; }), at = l.map(function (k) { return J[k].g; }).indexOf(g) + (s.grade.from || 0), end = l.map(function (k) { return J[k].g; }).lastIndexOf(g) + 1, cur = l.slice(at, end), prev = l.slice(Math.max(0, at - 160), at);
+      while (end < l.length && cur.every(function (k) { return K[k]; })) { end = Math.min(l.length, end + 40); cur = l.slice(at, end); }   // ぜんぶ書いたら、次の学年の字へ
+      return J[T.kanjiPick(s.hero, cur, prev, day, G.rng(nextSeed(s)), last)];
+    };
+    C.kanjiCount = function (J, g) { return Object.keys(J).filter(function (k) { return J[k].g === g; }).length; };
+    C.kanjiStat = function (s, J) { var K = s.hero.kan || {}, l = Object.keys(K).filter(function (k) { return J[k]; }); return { n: l.length, good: l.filter(function (k) { return K[k].b >= 2; }).length, weak: l.filter(function (k) { return K[k].b === 0; }) }; };
+    C.setMath = function (s, g, from) { T.setGrade(s.hero, g, from); };
+    C.setKanji = function (s, g, from) { s.grade = { kanji: g, from: from || 0 }; };   // from＝その学年の何字目から（0〜）
+    var RANK = { good: 'a', ok: 'b', rough: 'c', miss: 'd' };
+    // r＝write.js の答え { g, k, peek }。受けた段（engine.js の guard）と 経験値を返す
+    C.kanjiDone = function (s, r, day) { var a = { c: r.k, q: RANK[r.g], saw: r.peek, day: day }, d = C.quizDay(s, day), q = T.kanjiRank(a, s.hero), e = T.kanji(s.hero, a); d.kn = (d.kn || 0) + 1; d.kok = (d.kok || 0) + (q < 'd' && !r.peek ? 1 : 0); d.ksec = (d.ksec || 0) + r.sec; return { rank: q, exp: e }; };
+    C.kanjiNew = function (s, k) { return T.kanjiNew(s.hero, k); };
+    C.kanjiRank = function (s, r) { return T.kanjiRank({ q: RANK[r.g], c: r.k, saw: r.peek }, s.hero); };
     // ---- くすり（歩いているときに使う。ふたりとも げんきに なる） ----
     C.canPot = function (s) { return s.pot > 0 && ['hero', s.friend].some(function (k) { return C.hpOf(s, k) < C.maxHp(s, k); }); };
     C.usePot = function (s) { if (!C.canPot(s)) return false; s.pot--; ['hero', s.friend].forEach(function (k) { s.hurt[k] = Math.max(0, C.maxHp(s, k) - C.hpOf(s, k) - Math.round(C.maxHp(s, k) * R.heal.rate)); }); return true; };
@@ -141,7 +192,8 @@
     C.digMax = R.digMat;
 
     // ---- かう（そうびと くすりは まちの おみせで コインで。ブロックは おうちだけに使う） ----
-    C.nextItem = function (s, k) { var now = +s.hero[k].slice(1); return G.find(R.items, k + (now + 1)); };
+    C.items = function (k) { return R.items.filter(function (i) { return i.k === k && !i.wait && !i.off; }); };   // 並びは表の順。wait＝絵がまだ無い物
+    C.nextItem = function (s, k) { var l = C.items(k), i = l.map(function (x) { return x.id; }).indexOf(s.hero[k]); return l[i + 1] || null; };
     C.canBuy = function (s, it) { return !!it && s.hero.lv >= it.lv && s.coin >= it.coin; };
     C.buy = function (s, it) { if (!C.canBuy(s, it)) return false; s.coin -= it.coin; s.hero[it.k] = it.id; return true; };
     C.buyPot = function (s) { if (s.pot >= R.heal.max || s.coin < R.heal.price) return false; s.coin -= R.heal.price; s.pot++; return true; };
@@ -182,13 +234,17 @@
       var c = s ? C.chap(s) : 0, ar = ORDER.slice(0, c + 1).map(function (x, i) { return C.areaOf(i); }); return R.monsters.filter(function (m) { return m.art === 'done' && (C.isBoss(m.id) ? ORDER.slice(0, c + 1).indexOf(m.id) >= 0 : ar.indexOf(m.area) >= 0); });
     };
     // ---- レベル100の決まりが できる前の記録を移す（消さない） ----
+    // ?v=30 で属性が変わった子。家を作る前だった子どもが また集め直さなくてよいように、その子の家の分だけは 新しい属性のブロックを入れる（1回だけ）
+    var MOVED = ['e02', 'e19', 'e21', 'e30', 'x2'];
     C.upgrade = function (s) {
+      if (!s.ver) MOVED.forEach(function (id) { if (s.beaten[id] && !s.homes[id]) { var t = mon(id).type; s.bag[t] = Math.max(s.bag[t] || 0, C.homeNeed(id)); } });
+      s.tire = s.tire || {}; s.grade = s.grade || { kanji: 0 }; TYPES.forEach(function (t) { s.bag[t] = s.bag[t] || 0; }); s.ver = C.VER;
       s.set = s.set || {}; s.boss = s.boss || {}; T.palFix(s.hero, s.friends.filter(C.isKid)); if (s.hero.won != null) return s;
       var h = s.hero, lv = h.lv, q = s.quiz.lv || 1, g = T.create(), i; Object.keys(g).forEach(function (k) { if (h[k] == null) h[k] = g[k]; }); h.won = s.clear > C.last ? 1 : 0; h.now = T.top(h); h.exp = h.exp || 0;
       q = q > 5 ? q + 1 : q; for (i = 1; i < q; i++) h.st[i] = { n: 0, last: [], first: Array(R.learn.master.fast.first).fill(1), other: 0, days: [], old: 1 };   // 前の決まりで もう通った段は、身についたことにする
       // レベルは いまの章の上まで（いまの段が まだなら その1つ手前まで）。こえた分は すてずに bank へ
       var top = T.cap(h) - (T.mastered(h, T.top(h)) ? 0 : 1); if (lv > top) { h.bank = h.exp; for (i = top; i < lv; i++) h.bank += G.need(R, i); h.lv = top; h.exp = 0; s.fell = lv; }
-      h.know = R.moves.filter(function (m) { return m.cost && (m.lv || 1) > h.lv && (/^(hi|ku|tu|ka|mi)[23]$/.test(m.id) || (['haikin', 'gattai', 'tenku'].indexOf(m.id) >= 0 && m.lv <= lv)); }).map(function (m) { return m.id; });   // 前に つかえた技は 取り上げない
+      h.know = R.moves.filter(function (m) { return costs(m) && (m.lv || 1) > h.lv && (/^(hi|ku|tu|ka|mi)[23]$/.test(m.id) || (['haikin', 'gattai', 'tenku'].indexOf(m.id) >= 0 && m.lv <= lv)); }).map(function (m) { return m.id; });   // 前に つかえた技は 取り上げない
       delete s.quiz.lv; delete s.quiz.run; return s;
     };
     return C;

@@ -69,10 +69,40 @@
     else if (k === 'warp' || k === 'warpoff') { var o = k === 'warp'; P(g, 'rgba(20,40,20,.25)', 0, 20, 16, 4); noise(g, r, 1, 16, 14, 7, '#9a948c', ['#877f77'], 0.3); noise(g, r, 4, 2, 8, 15, o ? '#4cc3ff' : '#8b95a3', o ? ['#9be4ff', '#2aa2e2'] : ['#a4adb9', '#77818f'], 0.35); P(g, o ? '#e4faff' : '#b4bcc6', 5, 3, 2, 5); }
     else if (k === 'inn') { P(g, 'rgba(20,40,20,.25)', 2, 21, 12, 3); P(g, '#7a5230', 7, 13, 3, 10); P(g, '#7d2b22', 0, 2, 16, 13); P(g, '#fff3d6', 1, 3, 14, 11); [[3, 5, 4, 3], [9, 5, 4, 3], [3, 7, 10, 2], [5, 9, 6, 2], [7, 11, 2, 1]].forEach(function (h) { P(g, '#e8362a', h[0], h[1], h[2], h[3]); }); }   // やすむ所（赤いハート）
     else if (k === 'shop') { P(g, 'rgba(20,40,20,.25)', 0, 21, 16, 3); P(g, '#7a5230', 1, 8, 2, 14); P(g, '#7a5230', 13, 8, 2, 14); P(g, '#5f3f24', 0, 14, 16, 8); P(g, '#c98f55', 1, 15, 14, 6); P(g, '#ffd22e', 6, 16, 4, 4); P(g, '#a86a00', 7, 17, 2, 2); for (var q = 0; q < 4; q++) { P(g, q % 2 ? '#fff8e6' : '#2f7fd6', q * 4, 2, 4, 7); P(g, q % 2 ? '#e2d6bd' : '#1f5da3', q * 4, 8, 4, 2); } P(g, '#4a2f16', 0, 1, 16, 1); }   // おみせ（コインの しるし）
+    else if (k === 'cave') { P(g, '#6f675f', 0, 2, 16, 22); noise(g, r, 1, 3, 14, 20, '#8f887f', ['#7d756d', '#a39c93'], 0.3); P(g, '#1a1420', 3, 9, 10, 15); P(g, '#1a1420', 5, 7, 6, 2); P(g, '#c98f55', 2, 8, 2, 16); P(g, '#c98f55', 12, 8, 2, 16); P(g, '#a8784a', 2, 6, 12, 3); P(g, '#ff9d2e', 0, 11, 2, 3); P(g, '#ffe14d', 0, 10, 2, 1); P(g, '#ff9d2e', 14, 11, 2, 3); P(g, '#ffe14d', 14, 10, 2, 1); }   // ダンジョンの入口（たいまつ）
+    else if (k === 'race') { P(g, 'rgba(20,40,20,.25)', 1, 21, 14, 3); P(g, '#7a5230', 2, 2, 2, 21); P(g, '#5f3f24', 1, 1, 4, 2); for (var a = 0; a < 4; a++) for (var b = 0; b < 3; b++) P(g, (a + b) % 2 ? '#fff' : '#23202e', 4 + a * 3, 3 + b * 3, 3, 3); }   // レース場の旗
+    else if (k === 'pots') { P(g, 'rgba(20,40,20,.25)', 3, 21, 10, 2); P(g, '#e8362a', 4, 14, 8, 8); P(g, '#ff8a7a', 5, 15, 2, 4); P(g, '#fff', 6, 10, 4, 4); P(g, '#b9762f', 6, 8, 4, 2); }
+    else if (k === 'coin') { P(g, 'rgba(20,40,20,.25)', 2, 21, 12, 2); P(g, '#a86a00', 3, 13, 10, 9); P(g, '#ffd22e', 4, 14, 8, 7); P(g, '#fff3a8', 5, 15, 2, 4); P(g, '#c98a00', 8, 15, 2, 5); }
+    else if (k === 'mats') { P(g, 'rgba(20,40,20,.25)', 2, 21, 12, 2); blocks.forEach(function (b) { g.drawImage(b, 3, 12, 10, 10); }); P(g, 'rgba(255,255,255,.6)', 3, 12, 10, 1); }
     else if (k === 'spot') { P(g, '#7a5200', 3, 8, 10, 10); P(g, '#ffe14d', 4, 9, 8, 8); }
     else if (k === 'gate') { [0, 13].forEach(function (x) { P(g, '#5f3f24', x, 3, 3, 21); }); for (var i = 0; i < 3; i++) P(g, i % 2 ? '#b98250' : '#a87342', 2, 6 + i * 6, 12, 4); P(g, '#ffd84d', 6, 11, 4, 5); }
     else if (k === 'mine') { c = cv(16, 32); g = c.getContext('2d'); P(g, 'rgba(20,40,20,.25)', 0, 29, 16, 3); blocks.forEach(function (b, i) { g.drawImage(b, 0, i ? 1 : 16, 16, 15); }); P(g, '#fff', 0, 1, 16, 1); }
     return c;
   }
-  root.FieldArt = { build: build, prop: prop, U: U, TALL: TALL };
+  // ---- ダンジョンの1階ぶん。map の文字：# かべ、. へや、+ 通路、D しまった扉、O 開いた扉 ----
+  var CAVE = [{ f: ['#8d7a63', '#81705a', '#9a866d'], w: ['#6b5643', '#5c4938', '#7c6650'], t: '#2a2018' }, { f: ['#7f97ab', '#738a9e', '#90a8bb'], w: ['#4c6c8c', '#3f5c79', '#6385a6'], t: '#17222f' }, { f: ['#86769c', '#79698f', '#9787ad'], w: ['#5a4480', '#4b386d', '#735a9c'], t: '#1d1530' }];
+  // 正面の少し上から見た立体。ゆかは1マス 16×CH ドット（奥行きをちぢめる）、かべのブロックは高さ UP（奥と横）か LOW（手前）。
+  // 返す物：ground＝ゆか1枚、walls＝1行ずつの かべの帯（高さ UP+CH。人の前後に重ねるため）、torch＝たいまつの場所
+  var CH = 13, UP = 20, LOW = 5;
+  function cave(map, floor) {
+    var h = map.length, w = map[0].length, c = cv(w * U, h * CH), g = c.getContext('2d'), K = CAVE[(floor - 1) % CAVE.length], at = function (x, y) { return (map[y] || '')[x] || '#'; }, walk = function (x, y) { return '.+'.indexOf(at(x, y)) >= 0; }, S = [], F = [], x, y, i;
+    function brick(k, X, Y, H, r) {            // かべの正面。上から H ドット
+      noise(k, r, X, Y, U, H, K.w[0], [K.w[1], K.w[2]], 0.25); for (var z = 0, i = 0; z < H; z += 5, i++) { P(k, K.t, X, Y + z + 4, U, 1); P(k, K.t, X + [10, 4, 13, 7][i % 4], Y + z, 1, 4); P(k, 'rgba(255,240,215,.16)', X, Y + z, U, 1); } P(k, 'rgba(0,0,0,.28)', X, Y + H - 3, U, 3);
+    }
+    for (y = 0; y < h; y++) {
+      var s = cv(w * U, UP + CH), k = s.getContext('2d');
+      for (x = 0; x < w; x++) {
+        var t = at(x, y), X = x * U, r = rnd(x * 733 + y * 2917 + floor * 97);
+        if (walk(x, y)) { var Y = y * CH; noise(g, r, X, Y, U, CH, K.f[0], [K.f[1], K.f[2]], 0.22); P(g, 'rgba(255,250,235,.14)', X, Y, U, 1); P(g, 'rgba(0,0,0,.2)', X, Y + CH - 1, U, 1); P(g, 'rgba(0,0,0,.2)', X + 15, Y, 1, CH); if (!walk(x, y - 1)) P(g, 'rgba(0,0,0,.25)', X, Y, U, 4); if (!walk(x - 1, y)) P(g, 'rgba(0,0,0,.18)', X, Y, 3, CH); continue; }
+        var near = false; for (i = 0; i < 9; i++) if (walk(x - 1 + i % 3, y - 1 + Math.floor(i / 3))) near = true; if (!near) continue;
+        var H = walk(x, y - 1) && !walk(x, y + 1) ? LOW : UP, top = UP - H; brick(k, X, top + CH, H, r);
+        noise(k, r, X, top, U, CH, K.f[2], [K.f[0], K.w[2]], 0.25); P(k, 'rgba(255,250,235,.4)', X, top, U, 1); if (walk(x - 1, y) || at(x - 1, y) === '#') P(k, 'rgba(255,250,235,.18)', X, top, 1, CH); P(k, 'rgba(0,0,0,.22)', X + 15, top, 1, CH); P(k, 'rgba(0,0,0,.3)', X, top + CH - 1, U, 1);
+        if (t === 'D') { P(k, '#3a2a18', X, CH + 1, U, UP - 1); P(k, '#c98f55', X + 1, CH + 2, 14, UP - 2); [5, 10].forEach(function (q) { P(k, '#8a5c30', X + q, CH + 2, 1, UP - 2); }); P(k, '#7f7a88', X + 1, CH + 5, 14, 2); P(k, '#7f7a88', X + 1, CH + 15, 14, 2); P(k, '#ffd84d', X + 5, CH + 8, 6, 6); P(k, '#5a3a00', X + 7, CH + 10, 2, 3); }
+        else if (t === 'O') { P(k, '#3a2a18', X, CH + 1, U, UP - 1); P(k, '#0d0914', X + 1, CH + 2, 14, UP - 2); for (i = 0; i < 4; i++) P(k, ['#4a4358', '#6b6280', '#8d84a3', '#b5adc9'][i], X + 4 - i, CH + 9 + i * 3, 8 + i * 2, 3); }
+        else if (at(x, y + 1) === '.' && (x * 7 + y * 5) % 4 === 0 && at(x - 1, y) === '#' && at(x + 1, y) === '#') { P(k, '#5a3a1c', X + 7, CH + 8, 2, 6); P(k, '#c98f55', X + 6, CH + 7, 4, 2); P(k, '#ff8a1f', X + 6, CH + 2, 4, 5); P(k, '#ffe98a', X + 7, CH + 4, 2, 3); F.push([x, y]); }
+      } S.push(s);
+    }
+    return { ground: c, walls: S, torch: F, CH: CH, UP: UP };
+  }
+  root.FieldArt = { build: build, cave: cave, prop: prop, U: U, TALL: TALL };
 })(this);
