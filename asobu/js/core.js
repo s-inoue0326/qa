@@ -87,8 +87,8 @@
     C.innFee = function (s) { var c = R.inn.base + R.inn.perLv * s.hero.lv; return s.coin >= c ? c : 0; };   // 宿代。足りない時は 0（ただで休める）
     C.stay = function (s) { var c = C.innFee(s); s.coin -= c; C.heal(s); return c; };
     // ---- 歩いているときに急に出会う。tile＝今のマスの文字、walked＝前の戦いから歩いた数。出会わなければ null ----
-    C.meet = function (s, tile, walked, zone) {
-      var p = R.meet.rate[tile] || 0; if (!p || walked < R.meet.gap) return null; var r = G.rng(nextSeed(s)); r(); if (r() >= p) return null;
+    C.meet = function (s, tile, walked, zone, auto) {    // auto＝オート中（すぐ出会う）
+      var p = R.meet.rate[tile] || 0, U = R.meet.auto; if (!p || walked < (auto ? U.gap : R.meet.gap)) return null; var r = G.rng(nextSeed(s)); r(); if (r() >= (auto ? U.rate : p)) return null;
       if (s.hero.won) { var l = C.wilds(s); return { n: zone.nodes[zone.nodes.length - 1], id: l[Math.floor(r() * l.length)].id }; }
       var ns = zone.nodes.filter(function (n) { return n <= s.clear; }); if (!ns.length) ns = zone.nodes.slice(0, 1); var ids = []; ns.forEach(function (n) { A.nodes[n].foes.forEach(function (id) { if (ids.indexOf(id) < 0 && R.meet.tiers.indexOf(mon(id).tier) >= 0) ids.push(id); }); });
       return { n: ns[ns.length - 1], id: ids[Math.floor(r() * ids.length)] };
@@ -114,6 +114,16 @@
       if (h) return h.id;
       return ms.filter(function (m) { return m.pow; }).sort(function (a, b) { return b.pow * G.typeRate(R, b.type, B.enemy.type) - a.pow * G.typeRate(R, a.type, B.enemy.type); })[0].id;
     };
+    // オート：使える技から選ぶ。治す相手が弱っていれば回復、1回で倒せるなら いちばんMPの少ない技、そうでなければ いちばん効く技
+    C.autoPick = function (s, B, who) {
+      var u = B[who], ms = C.movesOf(s, who).filter(function (m) { return G.canUse(R, u, m.id); }), h = ms.filter(function (m) { return m.heal && G.healTo(B, u, m).some(function (x) { return x.hp < x.s.hp * 0.35; }); })[0]; if (h) return h.id;
+      var l = ms.filter(function (m) { return m.pow; }).map(function (m) { return { id: m.id, d: G.damage(R, u.s, m, B.enemy.s, B.enemy.type) * G.weaponRate(R, u.s, m, B.enemy.type), c: C.cost(s, who, m) }; }), k = l.filter(function (x) { return x.d >= B.enemy.hp; }).sort(function (a, b) { return a.c - b.c; })[0];
+      return (k || l.sort(function (a, b) { return b.d - a.d || a.c - b.c; })[0]).id;
+    };
+    // オートと自分で歩いた時の比べ。1日ごと an・ao・ap（オートの問題・1回目で正解・秒）、mn・mo・mp（自分で）
+    C.paceAdd = function (s, day, auto, right) { var d = C.quizDay(s, day), k = auto ? 'a' : 'm'; d[k + 'n'] = (d[k + 'n'] || 0) + 1; d[k + 'o'] = (d[k + 'o'] || 0) + (right ? 1 : 0); };
+    C.paceSec = function (s, day, auto, sec) { var d = C.quizDay(s, day), k = auto ? 'ap' : 'mp'; d[k] = (d[k] || 0) + sec; };
+    C.pace = function (s, days) { var D = s.quiz.days, l = Object.keys(D).sort().slice(-days), t = function (k) { return l.reduce(function (v, d) { return v + (D[d][k] || 0); }, 0); }; return ['a', 'm'].map(function (k) { return { n: t(k + 'n'), ok: t(k + 'o'), sec: t(k + 'p') }; }); };
     C.copy = function (B) { return JSON.parse(JSON.stringify(B)); };
     C.step = function (B, act, seed) { if (!(B.ask > B.turn)) throw new Error('もんだいを といていない'); return G.step(R, B, act, G.rng(seed)); };
 
