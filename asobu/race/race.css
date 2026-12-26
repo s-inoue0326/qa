@@ -90,3 +90,26 @@
 @media (max-height:480px) and (max-width:740px){.rc-ov.pick .rc-pn{width:76%;gap:0 10px;padding:8px 10px 12px}.rc-ov.pick .rc-row button{font-size:13px;padding:2px 0}}   /* 小さいスマホの横向き */
 @media (prefers-reduced-motion:reduce){.rc-bL.has,.rc-warn.see,.rc-rank.pop{transform-origin:20% 40%;animation:none}}
 @media (min-aspect-ratio:115/100) and (min-height:481px){.rc-ov.pick{align-items:center;justify-content:flex-end}.rc-ov.pick .rc-pn{width:53%}}   /* iPadの横向き：箱を右へ寄せ、左に車を見せる */
+/* 2台の対戦：つなぐ画面 */
+.rc-link{max-width:700px;text-align:center}.rc-lk{display:flex;justify-content:center;align-items:center;gap:16px}.rc-qr{width:min(56vw,46vh,420px);height:auto;aspect-ratio:1;background:#e9dfca;border:6px solid #fff;border-radius:10px;image-rendering:pixelated}.rc-qr.ok{border-color:#2fae4a}
+.rc-eye{flex:none;width:min(24vw,170px);aspect-ratio:3/4;background:#2b2340;border:4px solid var(--line);border-radius:12px;overflow:hidden}.rc-eye video{width:100%;height:100%;object-fit:cover;display:block}
+.rc-lkt{margin:12px auto 12px;min-height:4.8em;font-size:18px;line-height:1.75;max-width:30em}.rc-lkt b{color:#b04300}
+.rc button:disabled{opacity:.5}.rc-res li.foe{outline:3px solid #ff2e88;outline-offset:-3px}
+@media (max-height:480px){.rc-link{max-width:760px;display:grid;grid-template-columns:auto 1fr;gap:0 16px;align-items:center}.rc-link h2{grid-column:1/-1}.rc-link .rc-lk{grid-row:2/4}.rc-qr{width:min(58vh,34vw)}.rc-eye{width:min(17vw,96px)}.rc-lkt{font-size:15px;min-height:0;margin:4px 0;line-height:1.6;text-align:left}.rc-link .rc-c{margin:0;padding:4px 0 0;position:static}}
+@media (max-width:600px){.rc-lkt{font-size:16px}}
+.pick .rc-lkt{min-height:0;margin:4px auto 10px;text-align:center}
+@media (max-width:600px){.rc .pick .rc-c{flex-wrap:nowrap;gap:8px}.rc .pick .rc-c button{font-size:15px;padding:4px 9px}.rc .pick .rc-c button.go{font-size:22px;padding:4px 20px}}
+@media (max-height:480px){.rc-link{grid-template-columns:auto minmax(0,1fr)}.rc-link .rc-c{flex-wrap:wrap}.rc-link .rc-c button{padding:4px 12px;font-size:16px}.pick .rc-lkt{grid-column:1/-1;font-size:14px;line-height:1.7;margin:0;max-width:none}}
+.rc-lkt{word-break:normal;overflow-wrap:anywhere}
+@media (max-width:380px){.rc .pick .rc-c{gap:6px}.rc .pick .rc-c button{font-size:14px;padding:4px 5px}.rc .pick .rc-c button.go{font-size:20px;padding:4px 12px}}
+@media (max-height:480px){.rc-ask .rc-hint{display:block;margin:4px 0 10px}}
+@media (max-aspect-ratio:1/1) and (min-width:601px){.rc-ov.lk{align-items:flex-start}}   /* 縦のiPad：QRを上のカメラの近くに出す */
+.rc button.sure{background:#ffd9c9;border-color:#b04300}
+.rc-lkt.end{min-height:0;margin:0 auto 10px;text-align:center}
+/* 問題と答えが、変な所で折れないように */
+.rc-big{text-wrap:balance}.rc .rc-ans button{white-space:nowrap;padding-left:4px;padding-right:4px}
+@media (max-width:600px){.rc .rc-long .rc-ans button{font-size:19px}.rc-wide .rc-ans{grid-template-columns:1fr}.rc .rc-wide .rc-ans button{min-height:54px;font-size:22px}}
+@media (max-height:480px){.rc-long .rc-big{font-size:26px}.miss .rc-lamps,.miss .rc-no{display:none}}
+.rc-link.none .rc-lk,.rc-link.none [data-turn]{display:none}
+@media (max-width:600px){.rc .pick .rc-c:has([data-back]){flex-wrap:wrap}.rc .pick .rc-c:has([data-back]) .go{flex:1 0 100%;min-height:54px}}   /* あそぶページから開いたとき：ボタンが4つなので「スタート」を次の行に */
+@media (max-height:480px){.rc-link{padding-top:4px}.rc-link h2{font-size:18px;margin:0}.rc-qr{width:min(52vh,34vw)}}
