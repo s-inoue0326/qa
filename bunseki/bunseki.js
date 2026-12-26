@@ -31,7 +31,7 @@
     return '<div class="kp"><div><span>いまの弱点</span><b class="num">' + A.w + '<small> 問</small></b><span>解いた' + A.n + '問のうち ' + pc(A.w / A.n) + '</span></div><div><span>まだ解いていない</span><b class="num">' + (tot - D.nAll) + '<small> 問</small></b><span>全部で' + tot + '問</span></div><div><span>復習で○（最近4週）</span><b class="num">' + pc(n ? o / n : null) + '</b><span>' + n + '回のうち' + o + '回</span></div><div><span>' + (m ? '最新の模試' : '模試') + '</span><b class="num">' + (m ? m.score + '<small>／' + m.n + '点</small>' : '−') + '</b><span>' + (m ? esc(m.t) : 'まだ記録がありません') + (e != null && e >= 0 ? '<br>試験まで' + e + '日' : '') + '</span></div></div>';
   }
   function first() {
-    var l = R.rank.slice(0, 3); if (!l.length) return '<section><h2>まずここから</h2><p>いまの設定では、弱点に入る章がありません。「弱点に数える物」か「期間」を変えてみてください。</p></section>';
+    var l = R.rank.filter(function (c) { return c.ids.length; }).slice(0, 3); if (!l.length) return '<section><h2>まずここから</h2><p>いまの設定では、弱点に入る章がありません。「弱点に数える物」か「期間」を変えてみてください。</p></section>';
     var t = { gain: '本番でよく出て、間違いの割合も高い章の順です。', rate: '間違いの割合が高い章の順です。', n: '間違いの問題が多い章の順です。' }[O.sort];
     return '<section><h2>まずここから</h2><p class="sub">' + t + (R.shift && !O.t ? '最近は△が増えているので、△も数えると順番が変わります（すぐ下の「△も入れて見る」）。' : '') + '</p><div class="top">' + l.map(function (c) { return '<div><b>' + esc(nm(c)) + '</b><span class="sub">解いた' + c.n + '問のうち弱点 ' + c.w + '問（' + pc(c.rate) + '）' + (c.ex ? '<br>本番は1年に約' + c.per.toFixed(1) + '問' : '') + (c.mn ? '<br>模試では' + c.mn + '問中' + c.mw + '問が弱点' : '') + '</span><button data-c="' + esc(c.k) + '">中身を見る</button>' + solve(c.ids, 'この章の#問を解く') + '</div>'; }).join('') + '</div></section>';
   }
@@ -47,7 +47,7 @@
   }
   function rank() {
     var l = R.rank.slice(0, more.rank ? 200 : 10), S = [['gain', '出やすさも入れる'], ['rate', '割合だけ'], ['n', '問題数']];
-    return '<section><h2>弱い章の順位</h2><div class="set" style="margin:8px 0">' + S.map(function (x) { return '<button class="chip" data-k="sort" data-v="' + x[0] + '" aria-pressed="' + (O.sort === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div><table><tr><th>章</th><th>間違いの割合</th><th>弱点／<br>解いた数</th><th class="hid">模試の<br>弱点／問</th><th>年の<br>出題</th></tr>' + l.map(function (c) { return '<tr><td><button data-c="' + esc(c.k) + '">' + esc(nm(c)) + '</button></td><td class="num"><span class="mb"><i style="width:' + Math.round((c.rate || 0) * 100) + '%"></i></span>' + pc(c.rate) + '</td><td class="num">' + c.w + '／' + c.n + '</td><td class="num hid">' + (c.mn ? c.mw + '／' + c.mn : '−') + '</td><td class="num">' + (c.ex ? c.per.toFixed(1) : '−') + '</td></tr>'; }).join('') + '</table>' + (R.rank.length > 10 ? '<button data-m="rank" style="margin-top:8px">' + (more.rank ? '10章だけにする' : '残り' + (R.rank.length - 10) + '章も見る') + '</button>' : '') + '</section>';
+    return '<section><h2>弱い章の順位</h2><div class="set" style="margin:8px 0">' + S.map(function (x) { return '<button class="chip" data-k="sort" data-v="' + x[0] + '" aria-pressed="' + (O.sort === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div><table><tr><th>章</th><th>間違いの割合</th><th>弱点／<br>解いた数</th><th class="hid">模試の<br>弱点／問</th><th style="white-space:nowrap">年の<br>出題</th></tr>' + l.map(function (c) { return '<tr><td><button data-c="' + esc(c.k) + '">' + esc(nm(c)) + '</button></td><td class="num"><span class="mb"><i style="width:' + Math.round((c.rate || 0) * 100) + '%"></i></span>' + pc(c.rate) + '</td><td class="num">' + c.w + '／' + c.n + '</td><td class="num hid">' + (c.mn ? c.mw + '／' + c.mn : '−') + '</td><td class="num">' + (c.ex ? c.per.toFixed(1) : '−') + '</td></tr>'; }).join('') + '</table>' + (R.rank.length > 10 ? '<button data-m="rank" style="margin-top:8px">' + (more.rank ? '10章だけにする' : '残り' + (R.rank.length - 10) + '章も見る') + '</button>' : '') + '</section>';
   }
   function item(a, in1) { return '<li><span class="q">' + esc(a.q || a.id) + '</span><small>' + (in1 === true ? '' : esc(nm(a)) + '　') + a.n + '回：<span class="hist">' + a.hist.slice(-8).join('') + '</span>　<span class="nb">最後 ' + md(a.at) + '</span></small></li>'; }
   function again() {
@@ -87,7 +87,7 @@
     if (!hand && !D) { var o = await db('readonly', function (s) { return s.get('ana'); }); if (o && o.v === 1) put(o); }
     b.disabled = true; b.textContent = '読んでいます…';
     try { var r = await api('anaGet', []); put(r); db('readwrite', function (s) { return s.put(r, 'ana'); }); }
-    catch (e) { var t = /KEY_NG/.test(e.message) ? 'つなぎ直しが必要です。勉強アプリを開いてつなぎ直してください。' : '記録を読めませんでした。電波を確かめて、もう一度「読み直す」を押してください。'; if (D) $('ft').textContent = t + '（いま出ているのは ' + D.at + ' の時点）'; else $('msg').textContent = t; }
+    catch (e) { var t = /KEY_NG/.test(e.message) ? 'つなぎ直しが必要です。勉強アプリを開いてつなぎ直してください。' : /fetch|abort|network|load failed/i.test(e.message) || e.name === 'AbortError' ? '記録を読めませんでした。電波を確かめて、もう一度「読み直す」を押してください。' : '記録を読めませんでした（' + String(e.message).slice(0, 60) + '）。もう一度「読み直す」を押してください。'; if (D) $('ft').textContent = t + '（いま出ているのは ' + D.at + ' の時点）'; else $('msg').textContent = t; }
     b.disabled = false; b.textContent = '読み直す';
   }
   fetch('moshi.json?v=1').then(function (r) { return r.json(); }).then(function (m) { MO = m; draw(); }).catch(function () { });
