@@ -182,6 +182,7 @@
       e = Math.round(e); T.gain(s.hero, e); T.fuseAdd(s.hero, { right: r.right, quit: r.quit }); return e;
     };
     // ---- レース。コインは1回目で合った数で決め、1日の回数をこえたら増えない ----
+    C.miniDone = function (s, right, day, V) { var d = s.mini = s.mini && s.mini.d === day ? s.mini : { d: day, n: 0 }, c = d.n < V.perDay ? Math.min(right, V.max) * V.coin : 0; if (right) d.n++; s.coin += c; return { coin: c, left: Math.max(0, V.perDay - d.n) }; };   // ゲームセンター
     C.raceDone = function (s, right, day, V) { var d = s.race = s.race && s.race.d === day ? s.race : { d: day, n: 0 }, c = d.n < V.perDay ? right * V.coin : 0; d.n++; s.coin += c; return { coin: c, left: Math.max(0, V.perDay - d.n) }; };
     // ---- 漢字（相手の攻撃を 書いて受ける）。J＝kanji.js の load、grade＝s.grade.kanji（1〜。0 のときは 算数の学年と同じ） ----
     C.kGrade = function (s) { return (s.grade && s.grade.kanji) || s.hero.grade || 1; };
