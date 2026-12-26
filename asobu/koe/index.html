@@ -141,8 +141,8 @@ audio{width:100%;display:block}.two{display:grid;grid-template-columns:1fr 1fr;g
       return hear(x).then(function (t) { if (me !== run) return; add(t); if (count() < all && q.length > 4800) return hear(q).then(function (t2) { if (me === run && t2 !== t) add(t2, true); }); }).then(function () { return true; });
     }).then(function (ok) {
       if (me !== run) return; mark(''); watch(); var n = count(), ms = Date.now() - t0;
-      if (ok) { if (n || sec >= 2) { tries.push([n === all, ms / 1000, sec]); sum(); } } else err('音がほとんど入っていませんでした。');
-      $('mine').hidden = false; idle(!ok ? 'こえが きこえなかったよ。もういちど よんでみよう' : n === all ? 'さいごまで よめた！ すごい！' : n ? n + 'こ いろが ついたよ。じぶんの こえを きいてみよう' : 'きかいには わからなかったよ。じぶんの こえを きいてみよう');
+      if (ok) { if (n || sec >= 2) { tries.push([n === all, ms / 1000, sec]); sum(); } }
+      $('mine').hidden = false; idle(!ok ? 'こえが きこえなかったよ。もういちど よんでみよう' : n === all ? 'さいごまで よめた！ すごい！' : n ? n + 'こ いろが ついたよ。じぶんの こえを きいてみよう' : 'きかいには わからなかったよ。じぶんの こえを きいてみよう'); if (!ok) err('音がほとんど入っていませんでした。');   // 画面の中へ送るので、いちばん後に
     }).catch(function (x) { if (me === run) fail(x.message); });
   }
   function fail(m) { free(); run++; selfMode(m); if (url) $('mine').hidden = false; idle(url ? 'じぶんの こえを きいてみよう' : READY); }   // とちゅうで止まっても、録音はそのまま聞き直せる
