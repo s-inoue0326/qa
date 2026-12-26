@@ -812,7 +812,7 @@
     var bt = function (w, now) { return C.GRADES.map(function (x) { return '<button class="opt" data-' + w + '="' + x + '"' + (x === now ? ' style="background:#ffd84d"' : '') + '>' + x + '年</button>'; }).join(''); }, sel = function (id, l, now) { return '<select id="' + id + '" aria-label="始める所">' + l.map(function (t, i) { return '<option value="' + i + '"' + (i === now ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select>'; };
     var from = [['はじめから', 0], ['3分の1から', 1 / 3], ['3分の2から', 2 / 3]], N = C.kanjiCount(KAN, k), at = s.grade.from || 0;
     return '<b>学習の始める所（' + esc(h.name) + 'さん）</b>' + row('算数', bt('mg', g)) + (g ? row('', sel('mf', R.learn.grades[g].map(function (n) { return R.learn.steps[n - 1] + 'から'; }), (h.from || 1) - 1)) : '') + '<div class="row" style="margin:8px 0"><button id="ck">算数の始める所を問題で調べる</button></div>' + row('漢字', bt('kg', k)) + row('', sel('kf', from.map(function (x) { return x[0]; }), Math.round(at / N * 3)))
-      + Object.keys(C.SUBS).map(function (b) { var v = s.sub[b], l = C.subIds(b); return row(C.SUBS[b], sel('s_' + b, ['出さない'].concat(l.map(function (i) { return QuizKyouka.grade[i] + '年「' + QuizKyouka.name[i] + '」から'; })), v.on ? v.at + 1 : 0)); }).join('')
+      + Object.keys(C.SUBS).map(function (b) { var v = s.sub[b], l = C.subIds(b); return row(C.SUBS[b], sel('s_' + b, ['出さない'].concat(l.map(function (i) { return QuizKyouka.grade[i] + '年 ' + QuizKyouka.name[i] + ' から'; })), v.on ? v.at + 1 : 0)); }).join('')
       + '<p class="sub">国語・理科・社会・英語は、ダンジョンの扉を開ける問題で、算数と順番に出ます。10問中8問を1回目で合うと、次の段へ進みます。</p>' + subHtml()
       + '<p class="sub">上の学年を選べば予習、下の学年を選べば復習になります。変えても、レベル・仲間・これまでの記録はそのままです。遊ぶ画面に学年は出ません。</p>';
   }
