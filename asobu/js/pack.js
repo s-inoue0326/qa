@@ -1,9 +1,10 @@
 // 写真から作った問題（宿題・課題・問題集）。別の枝 claude/asobu-packs の packs.json を読む。画面・記録には触らない（記録は core.js の C.pack…）。
 // 読んだ物は端末に残し（IndexedDB の kids_pack）、通信が無い日も使う。形のおかしい問題は、ここで落とす
+// 取り込みページ（toru/）で作った問題は、この端末の「mine」に入れ、つないだ端末なら本人のドライブを通してほかの端末にも届く（GitHub には載らない）
 // packs.json = { v: 1, packs: [{ id: 'p261226a', d: '2026-12-26', g: 学年, t: '題名', q: [[問い, 答え, ちがう答え, ちがう答え, 考え方], …] }] }  漢字には《よみ》を付ける
 (function (root) {
   'use strict';
-  var URL = 'https://raw.githubusercontent.com/s-inoue0326/qa/claude/asobu-packs/packs.json', DB = 'kids_pack', LONG = { q: 70, a: 12, how: 60, t: 24 }, L = [], raw = '', at = 0;
+  var URL = 'https://raw.githubusercontent.com/s-inoue0326/qa/claude/asobu-packs/packs.json', DB = 'kids_pack', LONG = { q: 70, a: 12, how: 60, t: 24 }, G = [], M = [], L = G, raw = '', at = 0, KEEP = 60;
   function len(t) { return String(t).replace(/《[^》]*》/g, '').length; }
   // 1問の形を見る。だめな理由（文）か '' を返す
   function why(x) {
@@ -14,8 +15,13 @@
   // 読んだ物から、使える問題だけを残す。問題の番号 i は、もとの並びのまま（記録とずれないように）
   function clean(j) {
     var seen = {}; if (!j || j.v !== 1 || !Array.isArray(j.packs)) return null;
-    return j.packs.filter(function (p) { var ok = p && /^p\d{6}[a-z]$/.test(p.id) && !seen[p.id] && /^\d{4}-\d\d-\d\d$/.test(p.d) && p.g >= 1 && p.g <= 6 && typeof p.t === 'string' && p.t && !/[<>]/.test(p.t) && Array.isArray(p.q); if (ok) seen[p.id] = 1; return ok; })
+    return j.packs.filter(function (p) { var ok = p && /^(p\d{6}[a-z]|t\d{6}[0-9a-f]{6})$/.test(p.id) && !seen[p.id] && /^\d{4}-\d\d-\d\d$/.test(p.d) && p.g >= 1 && p.g <= 6 && typeof p.t === 'string' && p.t && !/[<>]/.test(p.t) && Array.isArray(p.q); if (ok) seen[p.id] = 1; return ok; })
       .map(function (p) { return { id: p.id, d: p.d, g: p.g, t: p.t, q: p.q.map(function (x) { return why(x) ? null : x; }) }; }).filter(function (p) { return p.q.some(Boolean); });
+  }
+  // 「37 ＋ 48 は？」の形なら、計算して答えを確かめる。確かめられない形は null
+  function calc(x) {
+    var m = x[0].match(/^([\d.\s＋−×÷()（）]+)\s*(?:は？|＝\s*[□？])$/), v; if (!m) return null; var e = m[1].replace(/＋/g, '+').replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/').replace(/（/g, '(').replace(/）/g, ')');
+    try { v = Function('return (' + e + ')')(); } catch (er) { return null; } var a = x[1].match(/^(\d+)\s*あまり\s*(\d+)$/), d = e.match(/^\s*(\d+)\s*\/\s*(\d+)\s*$/); if (a) return !!d && +a[1] * +d[2] + +a[2] === +d[1] && +a[2] < +d[2]; return /^[\d.]+$/.test(x[1]) ? Math.abs(v - x[1]) < 1e-9 : null;
   }
   function make(p, i, r) { var x = p && p.q[i]; if (!x) return null; var c = x.slice(1, 4); for (var n = 2; n > 0; n--) { var j = Math.floor(r() * (n + 1)), t = c[n]; c[n] = c[j]; c[j] = t; } return { k: p.id + ':' + i, q: x[0], a: x[1], c: c, see: { t: 'how', lines: [x[4]] } }; }
 
@@ -25,13 +31,34 @@
       q.onsuccess = function () { var d = q.result, t = d.transaction('p', mode), r = f(t.objectStore('p')); t.oncomplete = function () { d.close(); ok(r.result); }; t.onerror = t.onabort = function () { d.close(); ng(t.error); }; };
     });
   }
-  function take(t) { var l = null; try { l = clean(JSON.parse(t)); } catch (e) {} if (!l) return false; L = l; raw = t; return true; }
+  function take(t) { var l = null; try { l = clean(JSON.parse(t)); } catch (e) {} if (!l) return false; G = l; raw = t; mix(); return true; }
+  function mix() { L = G.concat(M); }
+  // ---- 取り込みページで作った分。mine＝{ v: 1, packs, sent: { 番号: 1 } }（sent＝ドライブに送ってある、またはそこから来た） ----
+  function rd(k) { return db('readonly', function (s) { return s.get(k); }); }
+  function wr(k, v) { return db('readwrite', function (s) { return s.put(v, k); }); }
+  function own() { return rd('mine').then(function (o) { o = o && o.v === 1 ? o : { v: 1, packs: [], sent: {} }; M = clean(o) || []; mix(); return o; }); }
+  function put(f) {                                // 読んで→変えて→書く、を1つの取引でする（2つの画面が同時に書いても消えない）
+    var out; return db('readwrite', function (s) { var q = s.get('mine'); q.onsuccess = function () { var o = q.result && q.result.v === 1 ? q.result : { v: 1, packs: [], sent: {} }, d = new Date(Date.now() - KEEP * 864e5).toISOString().slice(0, 10); f(o); o.packs = o.packs.filter(function (p) { return p.d >= d; }); s.put(o, 'mine'); out = o; }; return q; }).then(function () { M = clean(out) || []; mix(); return out; });
+  }
+  function add(l, sent) { return put(function (o) { [].concat(l).forEach(function (p) { if (!o.packs.some(function (x) { return x.id === p.id; })) o.packs.push(p); if (sent) o.sent[p.id] = 1; }); }); }
+  // ほかの端末と合わせる。つないでいない端末では何もしない。送った数と受け取った数を返す
+  function sync() {
+    var H = root.Hikae; if (!H) return Promise.resolve(null);
+    return H.cred().then(function (c) {
+      if (!c) return null; var up = 0, down = 0;
+      return own().then(function (o) { return o.packs.filter(function (p) { return !o.sent[p.id]; }).reduce(function (w, p) { return w.then(function () { return H.call('toSave', [p]); }).then(function () { up++; return put(function (x) { x.sent[p.id] = 1; }); }); }, Promise.resolve()); })
+        .then(function () { return Promise.all([H.call('toList', []), own()]); }).then(function (a) {
+          var ids = a[0].filter(function (i) { return !a[1].packs.some(function (p) { return p.id === i; }); }), w = Promise.resolve(); for (var i = 0; i < ids.length; i += 10) (function (part) { w = w.then(function () { return H.call('toGet', [part]); }).then(function (l) { l = clean({ v: 1, packs: l }) || []; down += l.length; if (l.length) return add(l, true); }); })(ids.slice(i, i + 10)); return w;
+        }).then(function () { return { up: up, down: down }; });
+    });
+  }
   // 端末の写し→ネットの順に読む。ページは待たない。中身が変わったら tell を呼ぶ。5分以内は読み直さない
   function load(tell) {
-    if (Date.now() - at < 300000) return Promise.resolve(); at = Date.now();
-    return (raw ? Promise.resolve() : db('readonly', function (s) { return s.get('main'); }).then(function (t) { if (t && !raw && take(t)) tell(); }).catch(function () {})).then(function () { return fetch(URL, { cache: 'no-cache' }); })
-      .then(function (r) { if (!r.ok) throw new Error('packs ' + r.status); return r.text(); }).then(function (t) { if (t !== raw && take(t)) { tell(); return db('readwrite', function (s) { return s.put(t, 'main'); }); } }).catch(function () { at = 0; });
+    if (Date.now() - at < 300000) return own().then(tell, function () {}); at = Date.now();
+    (function w(n) { if (root.Hikae) sync().then(function (r) { if (r && r.down) tell(); }).catch(function () {}); else if (n) setTimeout(function () { w(n - 1); }, 1000); })(8);   // 控えの部品（hikae.js）は後から読まれる
+    return own().then(function (o) { if (o.packs.length) tell(); }).catch(function () {}).then(function () { return raw ? 0 : rd('main').then(function (t) { if (t && !raw && take(t)) tell(); }).catch(function () {}); }).then(function () { return fetch(URL, { cache: 'no-cache' }); })
+      .then(function (r) { if (!r.ok) throw new Error('packs ' + r.status); return r.text(); }).then(function (t) { if (t !== raw && take(t)) { tell(); return wr('main', t); } }).catch(function () { at = 0; });
   }
-  var Pack = { load: load, clean: clean, why: why, make: make, all: function () { return L; }, set: function (j) { L = clean(j) || []; }, len: len, LONG: LONG };
+  var Pack = { load: load, clean: clean, why: why, make: make, all: function () { return L; }, set: function (j) { G = clean(j) || []; mix(); }, len: len, LONG: LONG, calc: calc, add: add, sync: sync, own: own, get: rd, put: wr };
   if (typeof module !== 'undefined') module.exports = Pack; else root.Pack = Pack;
 })(this);

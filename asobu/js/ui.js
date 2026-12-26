@@ -1,7 +1,7 @@
 // 画面。ルールの計算は engine.js / core.js、絵の場所は data/art.json、話は data/town.json。ここには数字を書かない。
 (function () {
   'use strict';
-  var app = document.getElementById('app'), R, A, ART, DEX, KAN, ALLK, KW, ALLW, C, s, T = Clock, V = '?v=42', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false;
+  var app = document.getElementById('app'), R, A, ART, DEX, KAN, ALLK, KW, ALLW, C, s, T = Clock, V = '?v=43', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false;
   function el(html) { var d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
   function $(q, p) { return (p || app).querySelector(q); }
   function $$(q, p) { return Array.prototype.slice.call((p || app).querySelectorAll(q)); }
@@ -110,7 +110,7 @@
   // ---- はじめの画面 ----
   function title() {
     var st = s && s.friend, h = plainArt();
-    show('<div class="scr title px" style="background-image:url(' + scenery() + ')"><h1>ツギテ<br>アイランド</h1><div class="cast" style="image-rendering:auto"><img class="' + (isGirl() ? 'gi' : 'he') + '" src="' + h.joy + '" alt=""><img src="' + ART.starters.p1.joy + '" alt=""><img src="' + ART.starters.p2.joy + '" alt=""></div><div class="row c gos"><button class="go" id="go">' + (st ? 'つづきから' : 'はじめる') + '</button>' + (st || KIDS.length ? '<div class="panel kid">' + (st ? esc(s.hero.name) + ' レベル' + s.hero.lv : '新しく始める') + '</div><button id="who">セーブデータを選ぶ</button>' : '') + '</div></div>'); on('#who', who); packBtn(); Pack.load(packBtn);
+    show('<div class="scr title px" style="background-image:url(' + scenery() + ')"><h1>ツギテ<br>アイランド</h1><div class="cast" style="image-rendering:auto"><img class="' + (isGirl() ? 'gi' : 'he') + '" src="' + h.joy + '" alt=""><img src="' + ART.starters.p1.joy + '" alt=""><img src="' + ART.starters.p2.joy + '" alt=""></div><div class="row c gos"><button class="go" id="go">' + (st ? 'つづきから' : 'はじめる') + '</button>' + (st || KIDS.length ? '<div class="panel kid">' + (st ? esc(s.hero.name) + ' レベル' + s.hero.lv : '新しく始める') + '</div><button id="who">セーブデータを選ぶ</button>' : '') + '<button id="tr">問題集を取り込む</button></div></div>'); on('#who', who); on('#tr', function () { location.href = 'toru/'; }); packBtn(); Pack.load(packBtn);
     Bgm.play('title'); on('#go', async function () { if (!st) return opening(); if (!s.seen.intro) { await intro(); s.seen.intro = 1; } if (!s.hero.grade) await course(); if (s.cave && !s.cave.over) dungeon(); else field(); });
   }
   // ---- 写真から作った問題（宿題など。中身は pack.js、どれを出すかは core.js の C.packDue） ----
@@ -881,7 +881,7 @@
     var g = s.pack ? s.pack.g : 0, l = C.packOf(s).slice(0, 10), txt = function (t) { return esc(QuizKyouka.plain(t)); };
     return '<b>宿題の問題（写真から作った問題）</b><div class="row" style="margin:8px 0"><span style="min-width:5em">学校の学年</span><select id="pg" aria-label="学校の学年">' + ['出さない', 1, 2, 3, 4, 5, 6].map(function (x, i) { return '<option value="' + i + '"' + (i === g ? ' selected' : '') + '>' + (i ? x + '年' : x) + '</option>'; }).join('') + '</select></div>'
       + (l.length ? '<table class="ad"><tr><th>日</th><th>問題</th><th style="white-space:nowrap">解いた</th><th style="white-space:nowrap">できた</th></tr>' + l.map(function (p) { var c = C.packCount(s, p); return '<tr><td style="white-space:nowrap">' + p.d.slice(5).replace('-', '/') + '</td><td style="white-space:normal">' + txt(p.t) + (c.miss.length ? '<div class="sub">まちがえた：' + c.miss.slice(0, 5).map(function (i) { return txt(p.q[i][0]); }).join('／') + '</div>' : '') + '</td><td style="white-space:nowrap">' + c.did + '／' + c.n + '</td><td>' + c.ok + '／' + c.n + '</td></tr>'; }).join('') + '</table>' : g ? '<p>この学年の問題は、まだ届いていません。</p>' : '')
-      + '<p class="sub">写真に撮った宿題や問題集から作った、よく似た問題です。はじめの画面の「宿題の問題」と、ダンジョンの扉に出ます。1回目で合った問題は別の日にもう一度出て、また合えば終わりです。まちがえた問題は、1回目で合うまで出ます。</p>';
+      + '<p class="sub">写真やPDFの宿題・問題集から作った問題です。はじめの画面の「問題集を取り込む」で足せます。はじめの画面の「宿題の問題」と、ダンジョンの扉に出ます。1回目で合った問題は別の日にもう一度出て、また合えば終わりです。まちがえた問題は、1回目で合うまで出ます。</p>';
   }
   function courseOn() {
     $('#pg').addEventListener('change', function (e) { s.pack = s.pack || { g: 0, st: {} }; s.pack.g = +e.target.value; re(); });

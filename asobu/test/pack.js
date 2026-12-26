@@ -5,11 +5,7 @@
 var fs = require('fs'), P = require('../js/pack.js'), Ruby = require('../js/ruby.js'), bad = 0;
 function ng(m) { bad++; console.log('NG', m); }
 function kan(t) { var m = []; Ruby.parse(t.replace(/[一-龥々]+《[^》]*》/g, '・'), m); return m.join(''); }
-// 「37 ＋ 48 は？」の形なら、計算して答えを確かめる。確かめられない形は null
-function calc(x) {
-  var m = x[0].match(/^([\d.\s＋−×÷()（）]+)\s*(?:は？|＝\s*[□？])$/); if (!m) return null; var e = m[1].replace(/＋/g, '+').replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/').replace(/（/g, '(').replace(/）/g, ')');
-  var v = Function('return (' + e + ')')(), a = x[1].match(/^(\d+)\s*あまり\s*(\d+)$/), d = e.match(/^\s*(\d+)\s*\/\s*(\d+)\s*$/); if (a) return !!d && +a[1] * +d[2] + +a[2] === +d[1] && +a[2] < +d[2]; return /^[\d.]+$/.test(x[1]) ? Math.abs(v - x[1]) < 1e-9 : null;
-}
+var calc = P.calc;
 function check(j) {
   var n = 0, sure = 0, ids = {}; if (!j || j.v !== 1 || !Array.isArray(j.packs)) return ng('packs.json の形');
   if (P.clean(j).length !== j.packs.length) ng('id・日付・学年・題名の形がちがうまとまりがある'); j.packs.forEach(function (p) {
