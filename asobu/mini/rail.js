@@ -1,0 +1,123 @@
+// すごろく鉄道：2枚のきっぷから1枚を選んで進み、しごとのお金を数え、お店を買う。お金の数え方・はらい方・おつりの練習。決まりは rail_core.js
+(function (root) {
+  'use strict';
+  var NIN = ['1人《ひとり》目《め》', '2人《ふたり》目《め》'], COL = ['#ff7a1a', '#2f7dff'], TYPE = { home: '#ff9db8', job: '#ffd84a', shop: '#7fe0a0' };
+  root.Mini.add('rail', async function (X) {
+    var T3 = X.T3, C = root.RailCore, F = X.F, N = C.N, a = await Promise.all([X.load('rail'), X.load('../race/m/props.glb')]), P = a[0], R = a[1], art = X.opt.art || {};
+    var S = { lv: X.grade >= 4 ? 'd' : X.grade === 3 ? 'c' : X.grade === 2 ? 'b' : 'a', p: '1' }, sc = X.scene, cam = X.cam, mode = 'menu', G = C.make('b'), t = 0, who = 0;
+
+    // ---- 島と線路 ----
+    X.sky('#46b0f5', '#c9efff', '#3fbfe0'); sc.fog = new T3.Fog('#c9efff', 60, 170);
+    function at(m, x, y, z, r, s) { m.position.set(x, y, z); if (r) m.rotation.y = r; if (s) m.scale.setScalar(s); return m; }
+    var geo = [], sea = new T3.Mesh(new T3.PlaneGeometry(500, 300), new T3.MeshBasicMaterial({ color: '#35bfe0' })); sea.rotation.x = -Math.PI / 2; at(sea, 0, -1.2, -50); sc.add(sea); geo.push(sea);
+    // 線路の形：少しゆがんだ輪。同じ長さで区切って駅を置く
+    function curve(u) { var q = u * Math.PI * 2, r = 1 + 0.07 * Math.sin(3 * q + 0.6); return [-Math.cos(q) * 10.6 * r, -Math.sin(q) * 6.6 * r]; }
+    var LEN = [0], SEG = 640, total = 0; for (var i = 1; i <= SEG; i++) { var p = curve((i - 1) / SEG), q = curve(i / SEG); total += Math.hypot(q[0] - p[0], q[1] - p[1]); LEN.push(total); }
+    function pos(s) { s = (s % N + N) % N / N * total; var lo = 0, hi = SEG; while (hi - lo > 1) { var m = (lo + hi) >> 1; if (LEN[m] <= s) lo = m; else hi = m; } var u = (lo + (s - LEN[lo]) / (LEN[hi] - LEN[lo])) / SEG, p = curve(u), q = curve(u + 0.002); return { x: p[0], z: p[1], r: -Math.atan2(q[1] - p[1], q[0] - p[0]) }; }      // s＝駅の番号（小数）
+    var sq = [], k; for (k = 0; k <= 72; k++) { var e = k / 72 * Math.PI * 2, rr = 1 + 0.07 * Math.sin(3 * e + 0.6) + 0.025 * Math.sin(9 * e); sq.push([-Math.cos(e) * 14.2 * rr, -Math.sin(e) * 9.9 * rr]); }
+    function land(k, y, h, c) { var s = new T3.Shape(); sq.forEach(function (p, i) { var x = Math.round(p[0] * k * 1.2) / 1.2, z = Math.round(p[1] * k * 1.2) / 1.2; if (i) { s.lineTo(x, s.pz); s.lineTo(x, -z); } else s.moveTo(x, -z); s.pz = -z; }); var m = new T3.Mesh(new T3.ExtrudeGeometry(s, { depth: h, bevelEnabled: false }), new T3.MeshLambertMaterial({ color: c })); m.rotation.x = -Math.PI / 2; m.position.y = y; geo.push(m); return m; }      // 角ばったブロックの岸
+    sc.add(land(1.07, -1.3, 0.5, '#ffe2a4'), land(1, -1.0, 1, '#6fc04e'));
+    // 草地のもよう・花・岩（線路のそばは空ける）
+    var bits = [], fl = [], rk = [], rnd = 7; function rn() { rnd = rnd * 16807 % 2147483647; return rnd / 2147483647; } for (k = 0; k < 260; k++) { var bx = Math.round((rn() * 2 - 1) * 12.5), bz = Math.round((rn() * 2 - 1) * 8.6), bd = Math.hypot(bx / 14.2, bz / 9.9), rd = Math.hypot(bx / 10.6, bz / 6.6); if (bd > 0.88) continue; bits.push([bx, 0.006 + k * 0.00004, bz, 0, 0.7 + rn() * 1.5]); if (Math.abs(rd - 1) > 0.22 && k % 3 === 0) fl.push([bx + rn() - 0.5, 0.1, bz + rn() - 0.5, rn() * 3, 0.7 + rn() * 0.6]); if (Math.abs(rd - 1) > 0.26 && k % 31 === 0) rk.push([bx, 0, bz, rn() * 6, 0.5]); }
+    var gr = X.many({ g: new T3.BoxGeometry(1, 0.01, 1), m: new T3.Matrix4() }, bits, new T3.MeshLambertMaterial()), fw = X.many({ g: new T3.BoxGeometry(0.2, 0.2, 0.2), m: new T3.Matrix4() }, fl, new T3.MeshLambertMaterial()), cc = new T3.Color(); bits.forEach(function (_, i) { gr.setColorAt(i, cc.set(['#7ccc58', '#63b344', '#86d45f'][i % 3])); }); fl.forEach(function (_, i) { fw.setColorAt(i, cc.set(['#ff8fb8', '#fff3b0', '#ffffff', '#ffb347'][i % 4])); }); geo.push(gr, fw); sc.add(gr, fw, X.many(R.rock, rk));
+    sc.add(X.many(P.rail, Array.from({ length: Math.round(total / 0.52) }, function (_, i, l) { var p = pos(i / Math.round(total / 0.52) * N); return [p.x, 0, p.z, p.r]; })));
+    var ps = Array.from({ length: N }, function (_, i) { return pos(i); }), edge = X.many(P.edge, ps.map(function (p) { return [p.x, 0.05, p.z]; })), stop = X.many(P.stop, ps.map(function (p) { return [p.x, 0.08, p.z]; })), col = new T3.Color(); sc.add(edge, stop);
+    function paintStops(l) { for (var i = 0; i < N; i++) stop.setColorAt(i, col.set(l && l.indexOf(i) >= 0 ? '#ff4f9a' : TYPE[C.KIND[i]])); stop.instanceColor.needsUpdate = true; } paintStops();
+    var BZ = -1.75, home = at(X.mesh(P.home), ps[0].x - 2.1, 0, ps[0].z + 0.2, 0.6, 0.95); sc.add(home); sc.add(X.many(P.coins, ps.map(function (p, i) { return [p.x, 0.08, p.z + BZ * 0.75, 0, C.KIND[i] === 'job' ? 1 : 0.0001]; })));
+    sc.add(at(X.mesh(P.mount), 1.2, 0, 0.6, 0.2, 0.9), at(X.mesh(P.mount), -3.4, 0, 1.2, 1.4, 0.6), at(X.mesh(P.wind), 5.2, 0, 1.4)); var vane = X.mesh(P.vane); at(vane, 5.2, 2.6, 2.0); sc.add(vane); var ship = X.mesh(P.ship); sc.add(ship);
+    sc.add(X.many(R.tree, [[-6, 0, 1.2, 0, 0.6], [-5.2, 0, 2.3, 1, 0.5], [3.6, 0, 2.6, 2, 0.5], [-12.4, 0, -4.8, 0, 0.55], [12.2, 0, 4.4, 0, 0.6], [7.4, 0, 0.4, 1, 0.5]]), X.many(R.palm, [[-12.6, -0.2, 5, 0, 0.6], [12.6, -0.2, -5, 2, 0.6], [2, -0.2, 9.6, 1, 0.55]]), X.many(R.cloud, [[-26, 12, -50, 0, 1.2], [24, 14, -56, 0, 1.4]]));
+
+    // ---- お店・旗・目的駅 ----
+    function dye(h, c) { var m = X.mat.clone(); m.color.set(c); h.traverse(function (o) { if (o.isMesh) o.material = m; }); return h; }
+    var spots = C.KIND.map(function (kd, i) { if (kd !== 'shop') return null; var h = new T3.Group(); at(h, ps[i].x, 0, ps[i].z + BZ); h.scale.setScalar(0.86); sc.add(h); var o = { h: h, lot: X.mesh(P.lot), shop: null, flags: [0, 1].map(function (w) { var f = X.mesh(P.flag); f.traverse(function (x) { if (x.isMesh) { x.material = X.mat.clone(); x.material.color.set(COL[w]); } }); at(f, 0.62, 1.4, 0.3); f.visible = false; h.add(f); return f; }), t: 9 }; h.add(o.lot); return o; });
+    function shopsReset() { spots.forEach(function (o, i) { if (!o) return; if (o.shop) o.h.remove(o.shop); o.shop = null; o.lot.visible = true; o.flags.forEach(function (f) { f.visible = false; }); o.h.scale.setScalar(0.86); o.big = false; }); }
+    function openShop(i) { var o = spots[i], s = G.st[i]; o.lot.visible = false; o.shop = X.mesh(P['s' + s.s]); o.h.add(o.shop); o.flags[s.own].visible = true; o.t = 0; o.big = s.big; X.burst(ps[i].x, 1.4, ps[i].z + BZ, 34, 4); }
+    var star = X.mesh(P.star); sc.add(star);
+
+    // ---- 汽車 ----
+    var pics = await Promise.all([X.pic(art.idle, 1.5), X.pic(art.joy || art.idle, 1.5)]), kid = new T3.Group(), joy = 0; pics.forEach(function (p) { if (p) kid.add(p); }); sc.add(kid);
+    var train = [0, 1].map(function (w) { var l = new T3.Group(), c = new T3.Group(); l.add(dye(X.mesh(P.loco), COL[w]), X.mesh(P.loco2)); c.add(dye(X.mesh(P.car), COL[w]), X.mesh(P.car2)); l.scale.setScalar(0.92); c.scale.setScalar(0.92); sc.add(l, c); return { l: l, c: c, s: 0, to: 0, v: 0, f: null }; });
+    function setTrain(w) { var o = train[w], d = train[1 - w], same = Math.abs(((o.s - d.s) % N + N) % N) < 0.6, back = same && w !== who ? 0.86 : 0, p = pos(o.s + 0.06 - back), q = pos(o.s - 0.36 - back); o.l.position.set(p.x, 0.12, p.z); o.l.rotation.y = p.r; o.c.position.set(q.x, 0.12, q.z); o.c.rotation.y = q.r; if (!w) kid.position.set(q.x, 1.15, q.z); }
+
+    // ---- カメラ：選ぶ時は 汽車の少し先まで、見わたす時は島全体 ----
+    var cp = null, cl = new T3.Vector3(), wide = false; function camera(dt) {
+      var tall = cam.aspect < 0.9, tn, d, x, z; cam.fov = 36; cam.updateProjectionMatrix(); tn = Math.tan(18 * Math.PI / 180);
+      if (mode === 'menu' || wide) { d = Math.max(11.5 / tn, 14.6 / (tn * cam.aspect)); x = mode === 'menu' ? Math.sin(t * 0.2) * 2 : 0; z = tall ? 1 : 0.6; }
+      else { var o = train[who], h = pos(o.s), f = pos(o.s + 3); x = (h.x * 1.2 + f.x) / 2.2; z = (h.z * 1.2 + f.z) / 2.2 - 0.4; d = Math.max(6.2 / tn, 6.6 / (tn * cam.aspect)); if (mode === 'ask') { z += tall ? 1.5 : 2.6; } if (mode === 'pick') z += tall ? 0.6 : 1; }
+      var e = 0.9, g = new T3.Vector3(x, Math.sin(e) * d, z + Math.cos(e) * d), l = new T3.Vector3(x, 0, z), k = 1 - Math.exp(-dt * 4); if (!cp) { cp = g.clone(); cl.copy(l); } cp.lerp(g, k); cl.lerp(l, k); cam.position.copy(cp); cam.lookAt(cl);
+    }
+
+    // ---- 1コマ ----
+    var puff = 0; function tick(dt) {
+      t += dt; joy = Math.max(0, joy - dt); vane.rotation.z = X.still ? 0 : t * 0.9; at(ship, Math.cos(t * 0.06) * 21, -1.1 + Math.sin(t) * 0.05, -Math.sin(t * 0.06) * 14 - 1); ship.rotation.y = t * 0.06 + Math.PI / 2;
+      train.forEach(function (o, w) { if (o.f) { var left = o.to - o.s, v = Math.min(3.1, 0.7 + left * 2.4); o.s = Math.min(o.to, o.s + v * dt); puff -= dt; if (puff < 0) { puff = 0.17; var p = o.l.position; X.dot(p.x, 1.6, p.z, 0, 1.6, 0, 0.26, '#ffffff', 0.7, -0.5); X.noise(0.06, 0.09, 900); } if (o.s >= o.to - 0.002) { o.s = o.to % N; var f = o.f; o.f = null; f(); } } setTrain(w); });
+      if (pics[0]) pics[0].visible = !(joy && pics[1]); if (pics[1]) pics[1].visible = !!joy; kid.position.y += joy && !X.still ? Math.abs(Math.sin(t * 10)) * 0.35 : 0;
+      var gp = ps[G.goal]; star.position.set(gp.x + 0.75, 0.1, gp.z - 0.5); star.rotation.y = X.still ? 0 : Math.sin(t * 2) * 0.15; star.visible = true;
+      spots.forEach(function (o) { if (!o || o.t > 1) return; o.t += dt; var u = Math.min(1, o.t / 0.6), s = (o.big ? 1.12 : 0.86) * (X.still ? 1 : u < 1 ? 1 + Math.sin(u * Math.PI * 2.5) * 0.3 * (1 - u) : 1); o.h.scale.set(s, s * (0.3 + 0.7 * u), s); }); camera(dt);
+    }
+
+    // ---- お金の絵（この遊び用に描いた丸と札） ----
+    var CC = { 1: ['#e6e9f0', 34], 5: ['#e9c25a', 38], 10: ['#d38a4e', 40], 50: ['#d5dbe6', 40], 100: ['#dfe5ee', 44], 500: ['#f0cf62', 50] };
+    function money(v) { if (v >= 1000) return '<svg class="rl-n" viewBox="0 0 76 40"><rect x="1.5" y="1.5" width="73" height="37" rx="4" fill="' + (v === 1000 ? '#bfe3f0' : '#e3d0f2') + '" stroke="#4a3a2a" stroke-width="2.5"/><path d="M6 6h64v28H6z" fill="none" stroke="#4a3a2a" stroke-opacity=".35"/><text x="38" y="27" font-size="20" font-weight="900" text-anchor="middle" fill="#2b2340">' + v + '</text></svg>'; var c = CC[v]; return '<svg class="rl-n" style="width:' + c[1] + 'px" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="' + c[0] + '" stroke="#4a3a2a" stroke-width="2.5"/><circle cx="24" cy="24" r="17.5" fill="none" stroke="#4a3a2a" stroke-opacity=".4" stroke-width="1.5"/><text x="24" y="' + (v > 99 ? 30.5 : 31.5) + '" font-size="' + (v > 99 ? 17 : 21) + '" font-weight="900" text-anchor="middle" fill="#2b2340">' + v + '</text></svg>'; }
+    function pile(v) { return '<div class="rl-pile">' + G.split(v).map(function (x) { return '<span>' + Array(x[1] + 1).join(money(x[0])) + '</span>'; }).join('') + '</div>'; }
+    function yen(v) { return v + '円《えん》'; }
+    function sum(v) { var l = G.split(v); return l.map(function (x) { return x[0] + '円《えん》が ' + x[1] + 'つで ' + x[0] * x[1] + '円《えん》'; }).join('、'); }
+    function note(q) { q.two = who === 1; q.mute = q.two || !q.step; return q; }
+
+    // ---- 問題：①もらったお金を数える ②ぴったり はらう ③おつり ----
+    function count(v, lead) { var c = G.L.coin, d = []; G.split(v).forEach(function (x) { d.push(x[0], -x[0]); }); d.push(c[c.length - 1] * 10, -c[c.length - 1] * 10); return X.ask(note({ step: null, lead: lead + pile(v), q: 'ぜんぶで 何円？', a: v + '円', c: X.near(v, d.filter(function (x) { return v + x > 0; })).map(function (x) { return x + '円'; }), full: v + '円', pic: '<p>' + F(sum(v)) + '</p>' }), log); }
+    function change(p, s) { var b = G.L.bill[0], v = b - p; return X.ask(note({ step: b === 500 && p > 114 && v > 100 ? 24 : null, k: b + '−' + p, lead: C.SHOP[s.s] + 'は ' + yen(p) + '。' + yen(b) + 'で はらった。おつりは？', q: b + ' − ' + p + ' は？', a: String(v), c: X.near(v, b === 500 ? [-100, 100, -10, 10, 1] : [-1000, 1000, -100, 100, 10].filter(function (x) { return v + x > 0; })), full: b + ' − ' + p + ' ＝ ' + v, see: { t: 'how', lines: [p + ' に いくつたすと ' + b + ' になるか考える', p + ' ＋ ' + v + ' ＝ ' + b] }, pic: '<p>' + p + ' ＋ <b>' + v + '</b> ＝ ' + b + '</p>' }), log); }
+    function pay(p, s) {
+      return new Promise(function (ok) {
+        var put = [], first = true, o = X.ov('<div class="mi-pn mi-ask"><p class="mi-lead">' + C.SHOP[s.s] + 'を買《か》おう。ぴったり はらってね</p><b class="mi-q">' + yen(p) + '</b><div class="rl-tray" aria-label="はらうお金"></div><div class="rl-coins">' + G.L.coin.map(function (c) { return '<button data-c="' + c + '" aria-label="' + c + '円">' + money(c) + '</button>'; }).join('') + '</div><p class="mi-say" role="status">お金《かね》をタッチして 出《だ》そう。出《だ》したお金《かね》をタッチすると もどるよ</p><div class="mi-c"><button data-back>全部《ぜんぶ》もどす</button><button class="go">はらう</button></div></div>', 'low'), tray = o.querySelector('.rl-tray'), say = o.querySelector('.mi-say');
+        function draw() { put.sort(function (a, b) { return b - a; }); tray.innerHTML = put.map(function (c, i) { return '<button data-r="' + i + '" aria-label="' + c + '円を もどす">' + money(c) + '</button>'; }).join(''); }
+        o.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; if (b.dataset.c) { if (put.length < 24) { put.push(+b.dataset.c); draw(); X.tone(900 + put.length * 30, 0.08, 0.08, 'triangle'); } } else if (b.dataset.r != null) { put.splice(+b.dataset.r, 1); draw(); } });
+        o.querySelector('[data-back]').onclick = function () { put = []; draw(); };
+        o.querySelector('.go').onclick = function () {
+          var v = put.reduce(function (n, c) { return n + c; }, 0); if (!v) { say.innerHTML = F('お金《かね》を出《だ》してね'); return; } if (v === p) { log.push({ q: note({ q: yen(p), full: '' }), ok: first }); X.snd('friend'); o.querySelectorAll('button').forEach(function (b) { b.disabled = true; }); say.className = 'mi-say ok'; say.innerHTML = F('ぴったり！'); return X.later(function () { X.off(); ok(first); }, 800); }
+          first = false; X.snd('put'); say.className = 'mi-say ng'; say.innerHTML = F(v > p ? 'いま ' + yen(v) + '。' + yen(v - p) + ' 多《おお》いよ' : 'いま ' + yen(v) + '。あと ' + yen(p - v)); };
+      });
+    }
+
+    // ---- 表示 ----
+    function hud() { var o = X.$('.pt-s'); if (!o) { o = document.createElement('div'); o.className = 'pt-s rl-s'; X.hud.appendChild(o); } o.innerHTML = [0, 1].map(function (i) { return '<div class="' + (i === who ? 'on' : '') + '" style="--c:' + COL[i] + '"><span>' + F(S.p === '2' ? NIN[i] : i ? 'ライバル' : 'きみ') + '</span><b>' + G.p[i].money + '</b><small>' + F('円《えん》') + '</small><span>' + F('お店《みせ》 ') + G.shops(i).length + '</span></div>'; }).join('') + '<p>' + F('あと ' + Math.max(0, C.TURNS - turn) + '回《かい》') + '</p>'; }
+    var tk = [], sel = -1, picked = null, turn = 0;
+    function cards() { var o = X.$('.pt-b'); if (!o) { o = document.createElement('div'); o.className = 'pt-b'; X.hud.appendChild(o); } o.innerHTML = mode !== 'pick' ? '' : '<div class="pt-c rl-c">' + tk.map(function (n, i) { return '<button data-t="' + i + '" class="' + (i === sel ? 'on' : '') + '" aria-label="' + n + '駅 すすむ"><small>' + F('きっぷ') + '</small><b>' + n + '</b></button>'; }).join('') + '</div><div class="pt-act"><button class="go rl-go"' + (sel < 0 ? ' disabled' : '') + '>' + F('出発《しゅっぱつ》') + '</button></div>'; o.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { if (root.Sound) root.Sound.unlock(); X.snd('tap'); look(+b.dataset.t); }; }); var g = o.querySelector('.rl-go'); if (g) g.onclick = leave; }
+    // きっぷを選ぶと、着く駅が光って、何の駅か分かる
+    function dest(n) { var f = G.far(who); return (G.p[who].at + (n >= f ? f : n)) % N; }
+    function look(i) { if (mode !== 'pick') return; sel = i; var n = tk[i], d = dest(n), s = G.st[d]; paintStops([d]); cards(); X.tip((n >= G.far(who) ? '目的《もくてき》の駅《えき》に着《つ》く！ ' + yen(G.L.goal) + 'もらえる。そこは ' : n + 'つ先《さき》は ') + (s.t !== 'shop' ? 'しごとの駅《えき》' : C.SHOP[s.s] + (s.own === who ? '（自分《じぶん》のお店《みせ》）' : s.own >= 0 ? '（相手《あいて》のお店《みせ》）' : ' ' + yen(s.price) + (G.can(who, s) ? '' : '（お金《かね》が足《た》りない）')))); }
+    function leave() { if (mode !== 'pick' || sel < 0) return; var f = picked; picked = null; mode = 'go'; cards(); X.tip(''); if (f) f(tk[sel]); }
+    function btn(k, on) { if (!on || mode !== 'pick') return; if (k === 'l' || k === 'r') look(sel < 0 ? (k === 'l' ? 0 : 1) : 1 - sel); else if (k === 'A') { if (sel < 0) look(0); else leave(); } }
+
+    // ---- 1ゲーム ----
+    var log = [];
+    async function game() {
+      G = C.make(S.lv); log = []; turn = 0; shopsReset(); paintStops(); train.forEach(function (o) { o.s = 0; }); var two = S.p === '2', first = two && Math.random() < 0.5 ? 1 : 0; X.bgm(root.Bgm && root.Bgm.LOOP && root.Bgm.LOOP.mini2 ? 'mini2' : 'field');
+      who = first; mode = 'show'; wide = true; hud(); X.msg('目的《もくてき》の駅《えき》は 星《ほし》の旗《はた》！', 'ok dg', 2); await X.wait(2100); wide = false;
+      for (turn = 0; turn < C.TURNS; turn++) for (var o = 0; o < 2; o++) { who = (first + turn + o) % 2; hud(); await one(who === 1 && !two); }
+      who = 0; mode = 'show'; wide = true; hud(); paintStops(); await X.wait(700); await finish(two);
+    }
+    async function one(cpu) {
+      var me = who, p = G.p[me], n; tk = G.tickets(); sel = -1; paintStops(); if (cpu) { mode = 'cpu'; X.msg('ライバルの番《ばん》', 'dg', 1); await X.wait(900); n = G.cpu(me, tk); } else { if (S.p === '2') X.msg(NIN[me] + 'の番《ばん》', 'ok dg', 1.1); mode = 'pick'; cards(); X.tip('きっぷを選《えら》ぼう。数《かず》だけ 駅《えき》を進《すす》むよ'); n = await new Promise(function (ok) { picked = ok; }); }
+      var from = p.at, m = G.move(me, n), tr = train[me]; X.tone(700, 0.25, 0.1, 'square', 690); tr.s = from; tr.to = from + m.went; await new Promise(function (ok) { tr.f = ok; }); paintStops(); hud();
+      if (m.hit) { if (!me) joy = 2; X.snd('friend'); X.burst(ps[p.at].x, 1.5, ps[p.at].z, 50, 5); X.msg('目的《もくてき》の駅《えき》に着《つ》いた！<small>＋' + yen(G.L.goal) + '</small>', 'ok dg', 1.9); await X.wait(1900); }
+      var s = m.st, i = p.at, ok, v; mode = cpu ? 'cpu' : 'ask';
+      if (s.own === me) { v = G.sale(me, s); X.snd('get'); X.msg('自分《じぶん》のお店《みせ》！<small>売上《うりあげ》 ＋' + yen(v) + '</small>', 'ok dg', 1.7); hud(); await X.wait(1700); }
+      else if (G.can(me, s)) {
+        if (cpu) { G.buy(me, s, Math.random() < C.CPU); openShop(i); X.snd('get'); X.msg('ライバルが ' + C.SHOP[s.s] + 'を買《か》った', 'dg', 1.5); hud(); await X.wait(1500); }
+        else { ok = G.L.bill && s.price < G.L.bill[0] && Math.random() < 0.5 ? await change(s.price, s) : await pay(s.price, s); G.buy(me, s, ok); openShop(i); if (!me) joy = 1.6; X.snd('get'); X.msg(ok ? '大《おお》きいお店《みせ》になった！' : 'お店《みせ》を買《か》った！', 'ok dg', 1.7); hud(); mode = 'show'; await X.wait(1700); }
+      } else {
+        var help = s.t === 'shop'; v = G.pay(help); if (cpu) { G.work(me, v, Math.random() < C.CPU); X.snd('get'); X.msg('ライバルは しごとをした', 'dg', 1.3); hud(); await X.wait(1300); }
+        else { ok = await count(v, help ? (s.own >= 0 ? '相手《あいて》のお店《みせ》で ' : 'お金《かね》が足《た》りないので、') + 'お手伝《てつだ》い。お金《かね》をもらった' : 'しごとをして お金《かね》をもらった'); var tip = G.work(me, v, ok); if (!me && ok) joy = 1.4; X.snd('get'); X.msg('＋' + yen(v) + (tip ? '<small>正解《せいかい》のチップ ＋' + yen(tip) + '</small>' : ''), 'ok dg', 1.7); hud(); mode = 'show'; await X.wait(1600); }
+      }
+    }
+    async function finish(two) {
+      var tt = [G.total(0), G.total(1)], win = tt[0] === tt[1] ? -1 : tt[0] > tt[1] ? 0 : 1; mode = 'menu'; wide = false; X.$('.mi-ps').style.display = 'none'; X.hud.querySelectorAll('.pt-s,.pt-b').forEach(function (e) { e.style.display = 'none'; }); X.tip(''); X.bgm('win'); if (win === 0) joy = 5; X.burst(0, 4, 2, 70, 6);
+      var mine = log.filter(function (x) { return !x.q.two; }), ok = log.filter(function (x) { return x.ok; }).length, bad = log.filter(function (x) { return !x.ok && x.q.full && x.q.full.indexOf('＝') > 0; }).slice(0, 3);
+      var h = '<div class="bw-res">' + tt.map(function (v, i) { var g = G.p[i].money; return '<div style="border-color:' + COL[i] + '"><span>' + (two ? NIN[i] : i ? 'ライバル' : 'きみ') + '</span><span class="rl-r">お金《かね》 ' + g + ' ＋ お店《みせ》 ' + (v - g) + '</span><b>' + yen(v) + '</b></div>'; }).join('') + '</div><p>問題《もんだい》 ' + log.length + '問《もん》のうち ' + ok + '問《もん》は 1回目《かいめ》で正解《せいかい》' + (bad.length ? '<br>もう一度《いちど》見《み》よう：' + bad.map(function (x) { return '<span style="white-space:nowrap">' + x.q.full + '</span>'; }).join('　') : '') + '</p>';
+      if (await X.result(win < 0 ? '引《ひ》き分《わ》け！' : two ? NIN[win] + 'の勝《か》ち！' : win ? 'ライバルの勝《か》ち' : 'きみの勝《か》ち！', h, { game: 'rail', lv: S.lv, score: tt[0], win: win === 0, right: mine.filter(function (x) { return x.ok; }).length, total: mine.length, log: log })) start();
+    }
+    async function start() { mode = 'menu'; who = 0; wide = false; G = C.make(S.lv); shopsReset(); paintStops(); train.forEach(function (o) { o.s = 0; o.f = null; }); X.bgm('town'); await X.menu('すごろく鉄道《てつどう》', '島《しま》を回《まわ》って お金《かね》をかせぎ、お店《みせ》を買《か》おう。<br>お金《かね》とお店《みせ》の合計《ごうけい》が 多《おお》い方《ほう》の勝《か》ち！', [['使《つか》うお金《かね》', 'lv', [['a', '10円《えん》と1円《えん》'], ['b', '100円《えん》まで'], ['c', '500円《えん》まで'], ['d', 'お札《さつ》も']]], ['人数《にんずう》', 'p', [['1', 'ライバルと対戦《たいせん》'], ['2', '2人《ふたり》で対戦《たいせん》']]]], S); game(); }
+    return { start: start, tick: tick, S: S, look: look, leave: leave, mode: function () { return mode; }, get core() { return G; }, btn: btn, end: function () { geo.forEach(function (m) { m.geometry.dispose(); m.material.dispose(); }); sc.fog = null; } };
+  });
+})(window);
