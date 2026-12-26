@@ -121,7 +121,7 @@
     m = /^(\d+)([-+＋−])(\d+)$/.exec(k); var c = ''; if (m) c = /[+＋]/.test(m[2]) ? m[1] % 10 + m[3] % 10 > 9 : m[1] % 10 < m[3] % 10;
     return k.replace(/^w\d+/, function (w) { return w.replace(/\d/g, function (d) { return 'abcdefghij'[d]; }); }).replace(/^w(.*),.*/, 'w$1').replace(/\d/g, '#') + c;
   }
-  function similar(step, k, r) { var g = kind(k), x, y = null; for (var i = 0; i < 1500; i++) { x = SETS[step - 1](r); if (x.k === k) continue; if (kind(x.k) === g) { y = x; break; } y = y || x; } if (y) y.c = shuffle(y.c, r); return y; }
+  function similar(step, k, r) { var g = kind(k), f = function (v) { return v.replace(/\d+/g, '#'); }, x, y = null, z = null; for (var i = 0; i < 1500; i++) { x = SETS[step - 1](r); if (x.k === k) continue; if (kind(x.k) === g) { y = x; break; } if (!z && f(x.k) === f(k)) z = x; y = y || x; } if (y && kind(y.k) !== g && z) y = z; if (y) y.c = shuffle(y.c, r); return y; }
   var Q = { MAX: SETS.length, similar: similar, kind: kind, shuffle: shuffle, again: again, make: function (lv, r) { var x = SETS[Math.max(1, Math.min(SETS.length, lv)) - 1](r); x.c = shuffle(x.c, r); return x; } };
   if (typeof module !== 'undefined') module.exports = Q; else root.Quiz = Q;
 })(this);

@@ -21,10 +21,10 @@
     for (var i = 0; i < A.length || i < B.length; i++) {
       var u = A[i] || 0, v = B[i] || 0, p = P[i] + 'の位：', z = s > 0 ? u + v + c : u - v - c, last = i >= Math.max(A.length, B.length) - 1;
       if (!c && i >= B.length) { if (o.length) o[o.length - 1].n += A.slice(i).map(function (d, j) { return P[i + j] + 'の位は ' + d + 'のまま。'; }).join(''); break; }
-      if (i >= B.length && z >= 0) { if (!(last && z === 0)) o.push(st(p + (s > 0 ? u + 'に、くり上がった 1をたすと？' : u + 'から、貸した 1を引くと？'), z, null, z > 9 && !last ? '0を書いて、' + P[i + 1] + 'の位へ 1くり上がる。' : '')); c = z > 9 ? 1 : 0; continue; }
+      if (i >= B.length && z >= 0) { if (!(last && z === 0)) o.push(st(p + (s > 0 ? u + 'に、くり上がった 1をたすと？' : u + 'から、くり下げた 1を引くと？'), z, null, z > 9 && !last ? '0を書いて、' + P[i + 1] + 'の位へ 1くり上がる。' : '')); c = z > 9 ? 1 : 0; continue; }
       if (s > 0) { o.push(st(p + u + ' ＋ ' + v + (c ? ' ＋ 1（くり上がり）' : '') + ' は？', z, null, z > 9 && !last ? (z - 10) + 'を書いて、' + P[i + 1] + 'の位へ 1くり上がる。' : '')); c = z > 9 ? 1 : 0; }
-      else if (z < 0) { o.push(st(p + '引けないので、上の位から10借りる。' + (u + 10) + ' − ' + v + (c ? ' − 1（貸した分）' : '') + ' は？', z + 10, null, '上の位は 1へる。')); c = 1; }
-      else { if (!(last && u === c && !v)) o.push(st(p + u + ' − ' + v + (c ? ' − 1（貸した分）' : '') + ' は？', z)); c = 0; }
+      else if (z < 0) { o.push(st(p + '引けないので、上の位から 1くり下げる。' + (u + 10) + ' − ' + v + (c ? ' − 1（くり下げた分）' : '') + ' は？', z + 10, null, '上の位は 1へる。')); c = 1; }
+      else { if (!(last && u === c && !v)) o.push(st(p + u + ' − ' + v + (c ? ' − 1（くり下げた分）' : '') + ' は？', z)); c = 0; }
     }
     return o;
   }
@@ -166,7 +166,7 @@
   // ── まちがえた直後の一言：選んだ答え c から分かる「見直す所」だけ。答え・大きい小さい・ほかの選択肢のことは言わない。理由が分からないときは決めつけず、たしかめ方をすすめる
   var WAY = 'とちゅうの計算を、もう一度見直してみよう。', PL = ['一', '十', '百', '千', '一万'];
   function place(a, c, carry) { var d = Math.abs(a - c), i = 0; if (!d) return WAY; while (d % 10 === 0) { d /= 10; i++; } return PL[i] + 'の位を、もう一度見てみよう。' + (carry && carry(i) || ''); }
-  function lowCarry(a, b, s) { return function (i) { if (!i) return ''; var t = Math.pow(10, i); return s > 0 ? (a % t + b % t >= t ? 'くり上がりは たしたかな？' : '') : (a % t < b % t ? '貸した分は 引いたかな？' : ''); }; }
+  function lowCarry(a, b, s) { return function (i) { if (!i) return ''; var t = Math.pow(10, i); return s > 0 ? (a % t + b % t >= t ? 'くり上がりは たしたかな？' : '') : (a % t < b % t ? 'くり下げた 1は 引いたかな？' : ''); }; }
   function back(q, n) { return q + 'を たしかめてみよう。' + n + 'になるかな？'; }                                     // 選んだ数を、もとの式に入れてみる
   function missAs(x, c) {
     var m = pm(x), a = m && m.a, b = m && m.b; if (!m) return null; if (a % 10 === 0 && b % 10 === 0) return '10が 何こになるか、もう一度数えてみよう。';
@@ -175,11 +175,14 @@
   function missWord(x, c) {
     var m = /^w(\d+):(\d+),(\d+)$/.exec(x.k), a = +m[2], b = +m[3], n = parseInt(c, 10), z = parseInt(x.a, 10);
     if (m[1] === '41') return n === a * b ? 'それは代金だね。聞かれているのは 何かな？' : n === z + a * b - a ? 'えんぴつを 何本買ったかな？ 代金を見直してみよう。' : 'おつりの計算を、もう一度見てみよう。';
-    if (m[1] === '42') return n === a * b - a ? 'ちがいではなく、「何倍」を聞かれているよ。' : back(a + ' × ' + n, a * b); return '何を聞かれているかな？ 問題と計算を、もう一度見直してみよう。';
+    if (m[1] === '42') return n === a * b - a ? 'ちがいではなく、「何倍」を聞かれているよ。' : back(a + ' × ' + n, a * b); var k = m[1].slice(-1);
+    if (m[1] === '40') return z < 12 ? back(b + ' × ' + n, a * b) : place(z, n); if (k === '0') return z < 20 ? '合わせた数を、もう一度数えてみよう。' : place(z, n, lowCarry(a, b, 1)); if (k === '1' || k === '2') return a < 20 ? back(n + ' ＋ ' + b, a) : place(z, n, lowCarry(a, b, -1));
+    if (k === '3') return (n - z) % a === 0 ? a + 'が いくつ分か、もう一度数えてみよう。' : a + 'の段を、もう一度となえてみよう。'; return k === '6' ? place(z, n, mulCarry(b, a)) : back(a + ' × ' + n, a * b);
   }
   function missUnit(x, c) {
     var m = /^(\d+)(km|kg|cm|m|L|分|時間)(?:(\d+)[^=]+)?=(.+)$/.exec(x.k), n = parseInt(c, 10), z = parseInt(x.a, 10); if (!m) { m = /^(\d+)時(?:(\d+)分)?$/; var f = function (t) { var q = m.exec(t); return q[1] * 60 + +(q[2] || 0); }; return Math.abs(f(c) - f(x.a)) === 60 ? '何時になるかを、もう一度見てみよう。' : '何分になるかを、もう一度見てみよう。'; }
-    var a = +m[1], b = +(m[3] || 0), d = n - z; if (b && d === b * 9) return 'さいごにたす ' + b + m[4] + 'を、もう一度見てみよう。'; if (a * 1 && (n - b) % a === 0 && /^10*$/.test((n - b) / a)) return '1' + m[2] + 'は 何' + m[4] + 'だったかな？'; return Math.abs(d) >= 10 ? '1' + m[2] + 'が いくつ分あるか、もう一度数えてみよう。' : 'さいごのたし算を、もう一度見てみよう。';
+    var a = +m[1], b = +(m[3] || 0), R = (z - b) / a; if (n === z - b) return 'さいごのたし算を、もう一度見てみよう。'; if (n === z + b * 9) return 'さいごにたす ' + b + m[4] + 'を、もう一度見てみよう。';
+    return n === z + R ? '1' + m[2] + 'が いくつ分あるか、もう一度数えてみよう。' : '1' + m[2] + 'は 何' + m[4] + 'だったかな？';
   }
   function missDec(u) { return function (x, c) {
     var d = Math.abs(Math.round(x.a * u) - Math.round(c * u)); if (/[×÷]/.test(x.k) && +c === Math.round(x.a * 10) && String(c).indexOf('.') < 0) return '小数点の場所を、もう一度見てみよう。';
@@ -187,14 +190,15 @@
   }; }
   function missFrac(x, c) { var d = +/\/(\d+)/.exec(x.k)[1], e = String(c).split('/')[1]; return e && +e !== d ? '分母（下の数）を、もう一度見てみよう。' : '分子（上の数）の計算を、もう一度見てみよう。'; }
   function missTimes(x, c) { var a = parseInt(x.k, 10); return (c - x.a) % a === 0 ? a + 'が いくつ分か、もう一度数えてみよう。' : a + 'の段を、もう一度となえてみよう。'; }
-  function missMul(x, c) { return place(+x.a, +c, function (i) { return i ? 'くり上がりは たしたかな？' : ''; }); }
+  function mulCarry(a, b) { return function (i) { var t = Math.pow(10, i); return i && String(b).split('').some(function (d) { return a % t * d >= t; }) ? 'くり上がりは たしたかな？' : ''; }; }
+  function missMul(x, c) { var m = x.k.split('×'); return place(+x.a, +c, mulCarry(+m[0], m[1])); }
   function missDiv(x, c) { var m = /^d?(\d+)[\/÷](\d+)$/.exec(x.k); return +x.a < 10 || +c < 12 ? back(m[2] + ' × ' + c, m[1]) : place(+x.a, +c); }
   function missRem(x, c) { var m = /^(\d+)÷(\d+)$/.exec(x.k), v = c.split(' あまり ').map(Number), b = +m[2]; return v[1] >= b ? 'あまりは、わる数より小さいかな？' : v[0] * b > +m[1] ? b + ' × ' + v[0] + ' が、' + m[1] + 'をこえていないかな？' : 'あまりの計算を、もう一度見てみよう。'; }
   function missMixed(x, c) {
     var m = /^（(\d+)＋(\d+)）×(\d+)$/.exec(x.k); if (m) return +c === +m[1] + m[2] * m[3] ? '（ ）の中を、先に計算したかな？' : WAY; m = /^(\d+)([＋−])(\d+)×(\d+)$/.exec(x.k); return +c === (m[2] === '＋' ? +m[1] + +m[3] : m[1] - m[3]) * m[4] ? 'どの計算を先にするんだったかな？' : WAY;
   }
   function missRound(x, c) { var m = /^(\d+)r(\d+)$/.exec(x.k), q = Math.floor(m[1] / m[2]), v = c / m[2]; return v === q || v === q + 1 ? '切り捨てか 切り上げかを、もう一度考えてみよう。' : '左の方の数字を、もう一度見てみよう。'; }
-  function missBig(x, c) { return c.replace(/\d/g, '') !== x.a.replace(/\d/g, '') ? '「万・億・兆」の所を、もう一度見てみよう。' : +c.replace(/\D/g, '') / parseInt(x.k, 10) % 10 === 0 ? '0の数を、もう一度見てみよう。' : '「倍」は、何算だったかな？'; }
+  function missBig(x, c) { return c.replace(/\d/g, '') !== x.a.replace(/\d/g, '') ? '「万・億・兆」の所を、もう一度見てみよう。' : /^10+$/.test(parseInt(c, 10) / parseInt(x.k, 10)) ? '0の数を、もう一度見てみよう。' : 'かけ算の所を、もう一度見直してみよう。'; }
   function missAngle(x, c) { var m = x.k.split('-'); return back(m[1] + '° ＋ ' + c, m[0] + '°'); }
   function missArea(x, c) { var m = /^S(\d+)x(\d+)$/.exec(x.k), n = parseInt(c, 10); return n === (+m[1] + +m[2]) * 2 ? 'まわりの長さではなく、面積を聞かれているよ。' : 'たて × よこ の計算を、もう一度見てみよう。'; }
   var M = { 1: function (x, c) { return back(x.k.split('-')[1] + 'と ' + c, 10); }, 7: missTimes, 8: missTimes, 9: missTimes, 17: missTimes, 18: missTimes, 10: missDiv, 21: missDiv, 33: missDiv, 34: missDiv, 38: missDiv, 11: function () { return '左から順に、もう一度計算してみよう。'; },

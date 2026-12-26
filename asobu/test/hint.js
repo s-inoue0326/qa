@@ -12,7 +12,7 @@ for (var st = 1; st <= Quiz.MAX; st++) for (var n = 0; n < 4000; n++) {
   nums(x.a).forEach(function (v) { if (nums(front).indexOf(v) >= 0 && nums(x.q).indexOf(v) < 0 && x.a.length > 1 && ['1/', '10', '90°', '0.1', '0.01'].indexOf(x.a.replace(/^1\/\d+/, '1/')) < 0) ng(k, '①②に答えの数 ' + v + '：' + front, x); });
   h.steps.forEach(function (s, j) {
     if (s.c.indexOf(s.a) < 0 || s.c.length < 2 || new Set(s.c).size !== s.c.length) ng(k, '選ぶもの ' + JSON.stringify(s), x);
-    var m = /(?:^|[：。])(?:[^。：]*?)(\d+) ([＋−×÷]) (\d+)(?: ([＋−]) (\d+))?(?:（くり上がり）|（貸した分）)? は？/.exec(s.q); if (m) { var a = +m[1], b = +m[3], z = { '＋': a + b, '−': a - b, '×': a * b, '÷': a / b }[m[2]]; if (m[4]) z += (m[4] === '＋' ? 1 : -1) * m[5]; if (j < h.steps.length - 1 && String(z) !== s.a) ng(k, '計算ちがい ' + s.q + s.a, x); }
+    var m = /(?:^|[：。])(?:[^。：]*?)(\d+) ([＋−×÷]) (\d+)(?: ([＋−]) (\d+))?(?:（くり上がり）|（くり下げた分）)? は？/.exec(s.q); if (m) { var a = +m[1], b = +m[3], z = { '＋': a + b, '−': a - b, '×': a * b, '÷': a / b }[m[2]]; if (m[4]) z += (m[4] === '＋' ? 1 : -1) * m[5]; if (j < h.steps.length - 1 && String(z) !== s.a) ng(k, '計算ちがい ' + s.q + s.a, x); }
     all.push(s.q, s.n, s.a);
   });
   // まちがえた直後の一言：答えの数を言わない（問題や選んだ答えにある数は別）・短い。数字を変えた問題：同じ段で、別の問題
