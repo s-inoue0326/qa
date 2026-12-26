@@ -1,7 +1,7 @@
 // レースの絵（three.js）。RaceCore の g を見て描くだけで、計算はしない。立体は m/*.glb（Blender で作成。作り方は README.md）
 (function (root) {
   'use strict';
-  var K = 1.9;                                                                  // 車とキャラの大きさ
+  var SPARK = ['', '#2ea8ff', '#ff8a1f', '#ff3f9f'], K = 1.9;                                                                  // 車とキャラの大きさ
   var PAINT = { boy: '#2f86e8', girl: '#ff7fb8', unicorn: '#a573ea', phoenix: '#ff8f2a', ghost: '#5c4fa0', grass: '#43b649', ice: '#35c5dc', metal: '#8f97a8', water: '#2563c9' };
   function paint(id) { return PAINT[id.split('_')[0]] || '#43b649'; }
   function make(canvas, base, ver) {
@@ -55,6 +55,7 @@
           c.tilt.add(mesh(kt.main), mesh(kt.paint, pm)); c.sit = mesh(r.sit); c.sit.position.y = 0.05; c.tilt.add(c.sit); if (r.win) { c.win = mesh(r.win); c.win.position.y = 0.05; c.win.visible = false; c.tilt.add(c.win); }
           [[0.37, 0.44], [-0.37, 0.44], [0.38, -0.32], [-0.38, -0.32]].forEach(function (p, k) { var w = mesh(kt.wheel), s = new T3.Group(); if (p[0] < 0) w.rotation.y = Math.PI; var sp = new T3.Group(); sp.add(w); s.add(sp); s.position.set(p[0], 0.165, p[1]); s.scale.setScalar(k > 1 ? 1.08 : 1); c.root.add(s); c.wheels.push({ st: s, sp: sp }); });
           c.flame = [-0.14, 0.14].map(function (x) { var f = new T3.Mesh(new T3.ConeGeometry(0.075, 0.42, 7), new T3.MeshBasicMaterial({ color: '#ffb02e' })); f.rotation.x = -Math.PI / 2; f.position.set(x, 0.2, -0.86); f.visible = false; c.tilt.add(f); return f; });
+          c.glow = i ? [] : [-0.4, 0.4].map(function (x) { var f = new T3.Mesh(new T3.IcosahedronGeometry(0.13, 0), new T3.MeshBasicMaterial({ color: '#ffffff' })); f.position.set(x, 0.1, -0.52); f.visible = false; c.root.add(f); return f; });   // ためた段の色で 後ろのタイヤが光る
           c.sh = new T3.Mesh(shGeo, shMat); c.sh.scale.set(2.6, 1, 3.3); c.ball = new T3.Mesh(new T3.IcosahedronGeometry(0.98, 2), bubble()); c.ball.position.y = 0.5; c.ball.visible = false; c.root.add(c.ball);
           if (r.far) { c.far = mesh(r.far); c.far.position.y = 0.05; c.far.visible = false; c.tilt.add(c.far); } c.root.add(c.tilt); c.root.scale.setScalar(K); c.root.rotation.order = 'YXZ'; cars.add(c.root, c.sh); return c;
         });
@@ -64,14 +65,15 @@
 
     // ---- 小さいブロックの つぶ（火花・土けむり・紙ふぶき） ----
     var N = 170, dots = [], cube = new T3.InstancedMesh(new T3.BoxGeometry(1, 1, 1), new T3.MeshBasicMaterial(), N), next = 0, col = new T3.Color(); cube.frustumCulled = false; for (var i0 = 0; i0 < N; i0++) { cube.setMatrixAt(i0, HIDE); cube.setColorAt(i0, col); dots.push({ life: 0 }); } fx.add(cube);
-    function emit(x, y, z, vx, vy, vz, s, c, life, g) { if (Math.random() > LV[lv].dots) return; var d = dots[next]; d.x = x; d.y = y; d.z = z; d.vx = vx; d.vy = vy; d.vz = vz; d.s = s; d.life = d.max = life; d.g = g == null ? 12 : g; cube.setColorAt(next, col.set(c)); cube.instanceColor.needsUpdate = true; next = (next + 1) % N; }
+    function emit(x, y, z, vx, vy, vz, s, c, life, g, must, long, yaw) { if (!must && Math.random() > LV[lv].dots) return; var d = dots[next]; d.x = x; d.y = y; d.z = z; d.vx = vx; d.vy = vy; d.vz = vz; d.s = s; d.life = d.max = life; d.g = g == null ? 12 : g; d.long = long || 0; d.yaw = yaw || 0; cube.setColorAt(next, col.set(c)); cube.instanceColor.needsUpdate = true; next = (next + 1) % N; }
+    var ONE = new T3.Vector3(1, 1, 1), LONG = new T3.Vector3();
     function r1() { return Math.random() * 2 - 1; }
     V.burst = function (x, y, z, cs, n, v) { for (var i = 0; i < n; i++) emit(x + r1() * 0.5, y + 0.6 + r1() * 0.4, z + r1() * 0.5, r1() * v, 2 + Math.random() * v, r1() * v, 0.10 + Math.random() * 0.10, cs[i % cs.length], 0.6 + Math.random() * 0.5); };
     V.confetti = function (k) { for (var i = 0; i < 90; i++) emit(k.x + r1() * 6, k.y + 6 + Math.random() * 5, k.z + r1() * 6, r1() * 2, -1 - Math.random() * 2, r1() * 2, 0.2, ['#ffd84a', '#ff6fa5', '#48c6e8', '#6bcb57', '#ff8f2a'][i % 5], 2.2 + Math.random(), 1.5); };
-    function particles(dt) { dots.forEach(function (d, i) { if (d.life <= 0) return; d.life -= dt; if (d.life <= 0) { cube.setMatrixAt(i, HIDE); return; } d.vy -= d.g * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt; cube.setMatrixAt(i, M4.compose(P3.set(d.x, d.y, d.z), Q.setFromEuler(E.set(d.life * 6, d.life * 5, 0)), S3.setScalar(d.s * Math.min(1, d.life / d.max * 2)))); }); cube.instanceMatrix.needsUpdate = true; }
+    function particles(dt) { dots.forEach(function (d, i) { if (d.life <= 0) return; d.life -= dt; if (d.life <= 0) { cube.setMatrixAt(i, HIDE); return; } d.vy -= d.g * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt; cube.setMatrixAt(i, M4.compose(P3.set(d.x, d.y, d.z), Q.setFromEuler(d.long ? E.set(0, d.yaw, 0) : E.set(d.life * 6, d.life * 5, 0)), S3.setScalar(d.s * Math.min(1, d.life / d.max * 2)).multiply(d.long ? LONG.set(1, 1, d.long) : ONE))); }); cube.instanceMatrix.needsUpdate = true; }
 
     // ---- 1コマ描く ----
-    var t = 0, ch = null, fov = 0, shake = 0;
+    var t = 0, back = false, ch = null, fov = 0, shake = 0;
     V.reset = function () { ch = null; shake = 0; dots.forEach(function (d, i) { d.life = 0; cube.setMatrixAt(i, HIDE); }); };
     V.shake = function (v) { if (!V.still) shake = v; };
     function place(m, l, f) { m.count = Math.min(m.instanceMatrix.count, l.length); for (var i = 0; i < m.count; i++) m.setMatrixAt(i, f(l[i]).multiply(m.base)); m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; }   // 今ある物だけを描く
@@ -80,19 +82,23 @@
       g.karts.forEach(function (k, i) {
         var c = V.cars[i], q = T.at(k.s), a = T.at(k.s + 1.5), b = T.at(k.s - 1.5), sp = k.spin > 0 ? (1 - k.spin / root.RaceCore.R.spin) * Math.PI * 4 : 0, hop = k.v > 3 && !k.air ? Math.abs(Math.sin(t * 17 + i)) * 0.012 : 0;
         c.root.position.set(k.x, k.y, k.z); c.root.rotation.set(k.air ? -Math.max(-0.35, Math.min(0.3, k.vy * 0.03)) : -Math.atan2(a.y - b.y, 3) * Math.cos(k.h - q.h), k.h - k.slide + sp, 0);
-        c.tilt.rotation.z = k.lean * 0.10; c.tilt.position.y = hop; c.sit.rotation.y = -k.lean * 0.12; var roll = (c.roll = (c.roll || 0) + k.v * dt / (0.165 * K)); c.wheels.forEach(function (w, j) { w.sp.rotation.x = roll; if (j < 2) w.st.rotation.y = -(k.lean * 0.38) + k.slide * 0.9; });
+        var tr = k.air && k.trick ? Math.min(1, k.fly / 0.5) : 0; tr = tr * tr * (3 - 2 * tr) * Math.PI * 2; if (k.trick === 1) c.root.rotation.y += tr;   // ジャンプ台の アクション
+        c.tilt.rotation.z = k.lean * 0.10 + (k.trick === 2 ? tr : k.trick === 3 ? -tr : 0); c.tilt.position.y = hop + (k.trick > 1 ? Math.sin(tr / 2) * 0.35 : 0); c.sit.rotation.y = -k.lean * 0.12; var roll = (c.roll = (c.roll || 0) + k.v * dt / (0.165 * K)); c.wheels.forEach(function (w, j) { w.sp.rotation.x = roll; if (j < 2) w.st.rotation.y = -(k.lean * 0.38) + k.slide * 0.9; });
         c.sh.position.set(k.x, q.y + 0.07, k.z); c.sh.rotation.y = k.h - k.slide; var on = k.boost > 0; c.flame.forEach(function (f) { f.visible = on; if (on) { f.scale.set(1.2, 0.8 + Math.random() * 0.7, 1.2); f.position.z = -0.86 - f.scale.y * 0.1; } });
+        c.glow.forEach(function (f) { f.visible = !!k.drift && k.lv > 0; if (f.visible) { f.material.color.set(SPARK[k.lv]); f.rotation.set(t * 9, t * 7, 0); f.scale.setScalar(1 + Math.random() * 0.5 + k.lv * 0.12); } });
         c.ball.visible = k.shield > 0 && (k.shield > 1.5 || Math.sin(t * 12) > 0); c.ball.scale.setScalar(1 + Math.sin(t * 5) * 0.03); if (c.win) { var w = !!k.done && k.rank <= 3; c.win.visible = w; c.sit.visible = !w; }
         if (V.quiet) return; var bx = -Math.sin(k.h - k.slide), bz = -Math.cos(k.h - k.slide), rx = -Math.cos(k.h), rz = Math.sin(k.h);
-        if (k.drift && k.me) [-1, 1].forEach(function (s) { if (Math.random() < 0.75) emit(k.x + bx * 0.8 + rx * s * 0.75, k.y + 0.15, k.z + bz * 0.8 + rz * s * 0.75, bx * 4 + r1() * 1.5, 2 + Math.random() * 2, bz * 4 + r1() * 1.5, k.lv ? 0.12 : 0.09, k.lv === 2 ? '#ff8a1f' : k.lv === 1 ? '#3fb4ff' : '#fff3c4', 0.32); });
+        if (k.drift && k.me) [-1, 1].forEach(function (s) { if (Math.random() < (k.lv ? 0.85 : 0.6)) emit(k.x + bx * 0.8 + rx * s * 0.75, k.y + 0.15, k.z + bz * 0.8 + rz * s * 0.75, bx * 4 + r1() * 1.5, 2 + Math.random() * 2, bz * 4 + r1() * 1.5, k.lv ? 0.12 + k.lv * 0.025 : 0.09, k.lv ? SPARK[k.lv] : '#fff3c4', 0.34, 12, true); });
+        if (k.me && k.draft > 0.25 && Math.random() < 0.7) { var ds = r1() < 0 ? -1 : 1; emit(k.x - bx * 3 + rx * ds * 1.5, k.y + 0.3 + Math.random() * 1.6, k.z - bz * 3 + rz * ds * 1.5, bx * 26, 0, bz * 26, 0.05, '#ffffff', 0.32, 0, true, 26, k.h); }   // 風よけの すじ
         if (k.off && k.v > 6 && Math.random() < 0.5) emit(k.x + bx, k.y + 0.1, k.z + bz, r1() * 2, 2, r1() * 2, 0.24, V.J.night ? '#ffffff' : '#8fce63', 0.45);
         if (on && Math.random() < 0.5) emit(k.x + bx * 1.7, k.y + 0.5, k.z + bz * 1.7, bx * 5 + r1(), 0.6, bz * 5 + r1(), 0.10, Math.random() < 0.5 ? '#ffd84a' : '#ff8a1f', 0.3, 0);
       });
       var here = function (b) { if (b.off) return false; var q = T.P[Math.round(b.s / T.step) % T.n]; return Math.hypot(q[0] - cam.position.x, q[2] - cam.position.z) < LV[lv].far; };
       place(V.boxM, g.boxes.filter(here), function (b) { var q = T.pos(b.s, b.o); return mat4(q.x, q.y + 0.25 + Math.sin(t * 2.4 + b.o) * 0.12, q.z, t * 1.3, 1).clone(); });
       place(V.starM, g.stars.filter(here), function (b) { var q = T.pos(b.s, b.o); return mat4(q.x, q.y + 0.1, q.z, t * 2.4 + b.s * 0.2, 1).clone(); });
-      place(V.toyM, g.things.filter(function (x) { return x.t === 'toy'; }), function (b) { var q = T.pos(b.s, b.o), s = Math.min(1, b.age * 4); return mat4(q.x, q.y, q.z, q.h + Math.PI, s).clone(); });
-      place(V.rockM, g.things.filter(function (x) { return x.t === 'boulder'; }), function (b) { var q = T.pos(b.s, b.o); return M4.compose(P3.set(q.x, q.y + 0.8, q.z), Q.setFromEuler(E.set(b.age * 13, q.h, 0, 'YXZ')), S3.setScalar(1)).clone(); });
+      var held = g.karts.filter(function (k) { return k.trail; }).map(function (k) { return { t: k.item, s: k.s - 1.95, o: k.o, age: 9, up: 0.1 + k.hy, k: 0.5 }; }), all = g.things.concat(held);   // 後ろに構えた物も いっしょに描く
+      place(V.toyM, all.filter(function (x) { return x.t === 'toy'; }), function (b) { var q = T.pos(b.s, b.o), s = (b.k || 1) * Math.min(1, b.age * 4); return mat4(q.x, q.y + (b.up || 0) + (b.fly > 0 ? Math.sin(b.fly / 0.75 * Math.PI) * 2.4 : 0), q.z, q.h + Math.PI, s).clone(); });
+      place(V.rockM, all.filter(function (x) { return x.t === 'boulder'; }), function (b) { var q = T.pos(b.s, b.o); return M4.compose(P3.set(q.x, q.y + 0.8 * (b.k || 1) + (b.up || 0), q.z), Q.setFromEuler(E.set(b.k ? 0 : b.age * 13, q.h + (b.k ? Math.PI : 0), 0, 'YXZ')), S3.setScalar(b.k || 1)).clone(); });
       V.sails.forEach(function (s) { s.rotation.z = t * 0.7; }); V.balloons.forEach(function (b, i) { b.position.y += Math.sin(t * 0.6 + i) * 0.004; });
       particles(dt); camera(g, dt, mode); seen(g, mode); ren.render(scene, cam);
     };
@@ -108,9 +114,10 @@
       var side = mode === 'menu' && V.h <= 480 && V.w > V.h; if (side !== !!V.side) { V.side = side; if (side) cam.setViewOffset(V.w, V.h, V.w * 0.26, 0, V.w, V.h); else cam.clearViewOffset(); }   // 横向きのスマホでは、右半分の箱にかくれないよう 車を左へよせる
       if (mode === 'menu') { var wide = cam.aspect > 1.8, a = k.h - 0.75 + Math.sin(t * 0.4) * 0.16; cam.fov = 40; cam.updateProjectionMatrix(); d = tall ? 11 : 9; cam.position.set(k.x + Math.sin(a) * d, k.y + 2.6, k.z + Math.cos(a) * d); cam.lookAt(k.x, k.y + (tall ? -1.3 : wide ? 0.6 : -1.2), k.z); ch = null; return; }   // 自分の車を 右前から見る
       if (mode === 'goal') { h = k.h + Math.PI + Math.sin(t * 0.35) * 0.5; ch = ch == null ? h : ch + root.RaceView.wrap(h - ch) * Math.min(1, dt * 2.2); d = tall ? 6.5 : 5.2; up = 2.0; f = tall ? 62 : 48; }
-      else { h = k.h * 1; ch = ch == null ? h : ch + root.RaceView.wrap(h - ch) * Math.min(1, dt * 7.5); if (k.boost > 0 && !V.still) { f += 9; d += 0.5; } }
+      else if (V.back) { h = ch = k.h + Math.PI; back = true; }                    // X：後ろを見る
+      else { if (back) { ch = null; back = false; } h = k.h * 1; ch = ch == null ? h : ch + root.RaceView.wrap(h - ch) * Math.min(1, dt * 7.5); if (k.boost > 0 && !V.still) { f += 9; d += 0.5; } }
       fov = fov ? fov + (f - fov) * Math.min(1, dt * 5) : f; cam.fov = fov; cam.updateProjectionMatrix();
-      cam.y = cam.y == null || ch === h ? k.y : cam.y + (k.y - cam.y) * Math.min(1, dt * 9); var y = cam.y, s = shake > 0 ? (shake = Math.max(0, shake - dt)) * 0.5 : 0;
+      var ky = k.y - k.hy; cam.y = cam.y == null || ch === h ? ky : cam.y + (ky - cam.y) * Math.min(1, dt * 9); var y = cam.y, s = shake > 0 ? (shake = Math.max(0, shake - dt)) * 0.5 : 0;
       cam.position.set(k.x - Math.sin(ch) * d + r1() * s, y + up + r1() * s, k.z - Math.cos(ch) * d); var L = mode === 'goal' ? 0 : 5.5; cam.lookAt(k.x + Math.sin(ch) * L, y + (mode === 'goal' ? 1.1 : tall ? 0.7 : 1.15), k.z + Math.cos(ch) * L);
     }
     // ---- 大きさと軽さ：遅い端末では、段を1つずつ下げて絵を軽くする（上げ直しはしない。行ったり来たりすると かえって がたつくため） ----
