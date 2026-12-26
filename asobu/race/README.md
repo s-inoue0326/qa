@@ -7,25 +7,25 @@
 ## 呼び方
 
 ```html
-<script src="race/race.js?r=5"></script>
+<script src="race/race.js?r=6"></script>
 ```
 ```js
 Race.open({
   who: 'boy_fudan',                 // 'boy_<服>' か 'girl_<服>_<髪>'（dress.js と同じ名前。例 girl_y2k_twin5。鎧は boy_yoroi・girl_yoroi_layer）
-  quiz: function () { return { q: '7 ＋ 5 は？', a: '12', c: ['12', '13', '11'] }; },   // 門に来るたびに1問。c は3つ
-  onAnswer: function (q, first, info) {},   // first＝1回目で合った。info＝{ again: もう一度の問題か, ok: 合ったか, pick: えらんだ答え }
+  quiz: function () { return { q: '7 ＋ 5 は？', a: '12', c: ['12', '13', '11'] }; },   // 走る前に6問。c は3つ。null を返すと 問題なしで、門は全部光る
+  onAnswer: function (q, first, info) {},   // first＝1回目で合った。info＝{ again: もう一度の問題か, ok: 合ったか, pick: えらんだ答え, sec: かかった秒 }
   onResult: function (r) { return 'コイン +5'; },   // 1レース終わるごと。返した文を結果の画面に出す（無くてよい）
   still: false, assist: 1, auto: 1, level: 0, course: 'shima'          // 動きをひかえめに・相手の強さ 0〜2・コース・ハンドル（2＝おまかせ、1＝おたすけ、0＝自分で）・アクセル自動（どれも無くてよい）
 }).then(function (list) {});        // 「もどる」「おわる」で閉じたとき。list＝終えたレースの結果
 ```
-結果 `r`：`rank`・`time`・`right`（正解の数。もう一度の問題も含む）・`total`・`log`（`{q, ok, pick, again}` の一覧）・`course`・`level`。
+結果 `r`：`rank`・`time`・`right`（1回目で正解した数）・`total`・`log`（`{q, ok, pick, again}` の一覧）・`course`・`level`。
 ページの `Sound`・`Bgm`・`Pad` があれば使います。閉じると、曲と `Pad.field` を元に戻します。開くまで大きいファイル（立体と three.js）は読みません。
 
 ## 決まり
 
-- 3周・6台・約90秒。門は1周に2つ、合計6問。まちがえても減る物は無く、正しい式を見せ、あとの門でもう一度出す。
+- 3周・6台・約90秒。問題は走る前に6問、時間は計らない（走りながらの計算は大人でも難しい、という本人の感想で 2026-12-26 に変更。走っている間に考えさせる物は足さない）。
+- 門は1周に2つ、合計6回。1問目が1つ目の門…と順に対応し、正解した門が光る。光った門は、どこをくぐっても加速する。まちがえた問題は答えを見せ、最後に1度だけもう一度出す（合えば光る。コインには数えない）。
 - 正解すると長く加速する。全部まちがえると、やさしい相手でも下の順位になる強さにしてある（`test/test.js` の miss と kid で確かめる）。
-- 門の手前では、相手は自分をアイテムでねらわない（考えている間に当てないため）。
 - 星は最高の速さが少し上がるだけで、コインではない。コインを渡すなら正解の数で決める。
 - 文字は「漢字《かんじ》」と書くと `F()` がふりがなにする（`ruby.js` の表には頼らない）。ボタンの中だけ かな。
 

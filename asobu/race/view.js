@@ -20,7 +20,7 @@
     var shTex = (function () { var c = document.createElement('canvas'); c.width = c.height = 64; var x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 4, 32, 32, 31); g.addColorStop(0, 'rgba(20,16,50,.55)'); g.addColorStop(0.6, 'rgba(20,16,50,.32)'); g.addColorStop(1, 'rgba(20,16,50,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); var t = new T3.CanvasTexture(c); t.keep = true; return t; })();
     var shMat = new T3.MeshBasicMaterial({ map: shTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); shMat.keep = true; var shGeo = new T3.PlaneGeometry(1, 1); shGeo.rotateX(-Math.PI / 2);
     function label(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; var t = new T3.CanvasTexture(c); t.colorSpace = T3.SRGBColorSpace; t.anisotropy = 4; return { c: c, x: c.getContext('2d'), t: t }; }
-    function write(L, s, col) { var x = L.x, w = L.c.width, h = L.c.height, f = h * 0.86; x.fillStyle = '#fff8ea'; x.fillRect(0, 0, w, h); x.textAlign = 'center'; x.textBaseline = 'middle'; do { x.font = '900 ' + f + 'px "Hiragino Maru Gothic ProN","Hiragino Sans","BIZ UDPGothic","Noto Sans JP",sans-serif'; f -= 4; } while (x.measureText(s).width > w * 0.9 && f > 12); x.fillStyle = col || '#2b2340'; x.fillText(s, w / 2, h * 0.54); L.t.needsUpdate = true; }
+    function write(L, s, col, bg) { var x = L.x, w = L.c.width, h = L.c.height, f = h * 0.86; x.fillStyle = bg || '#fff8ea'; x.fillRect(0, 0, w, h); x.textAlign = 'center'; x.textBaseline = 'middle'; do { x.font = '900 ' + f + 'px "Hiragino Maru Gothic ProN","Hiragino Sans","BIZ UDPGothic","Noto Sans JP",sans-serif'; f -= 4; } while (x.measureText(s).width > w * 0.9 && f > 12); x.fillStyle = col || '#2b2340'; x.fillText(s, w / 2, h * 0.54); L.t.needsUpdate = true; }
 
     // ---- コース ----
     V.course = function (id, J) {
@@ -32,17 +32,17 @@
         var sh = new T3.InstancedMesh(shGeo, shMat, tall.length); tall.forEach(function (q, i) { sh.setMatrixAt(i, mat4(q[0], q[1], q[2], 0, q[3])); }); sh.frustumCulled = false; world.add(sh); V.shades = sh;
         V.balloons = (it.balloon || []).map(function (q) { var b = mesh(P.balloon); b.position.set(q[0], q[1], q[2]); world.add(b); return b; });
         V.sails = (it.mill || []).map(function (q) { var b = mesh(P.sail), h = new T3.Group(); b.position.set(0, 7.9, 2.35); h.add(b); h.position.set(q[0], q[1], q[2]); h.rotation.y = q[3]; h.scale.setScalar(q[4]); world.add(h); return b; });
-        // こたえの門・加速の床・ジャンプ台
+        // 加速の門・加速の床・ジャンプ台
         var T = root.RaceCore.track(J), put = function (p, s, o, up, back) { var q = T.pos(s, o), m = mesh(p), n = T.at(s + 2), b = T.at(s - 2); m.rotation.order = 'YXZ'; m.position.set(q.x, q.y + (up || 0), q.z); m.rotation.set((back ? 1 : -1) * Math.atan2(n.y - b.y, 4), q.h + (back ? Math.PI : 0), 0); world.add(m); return m; };
         J.pads.forEach(function (p) { put(I.pad, p[0] * T.step, p[1]); }); J.ramps.forEach(function (p) { put(I.ramp, p[0] * T.step, p[1]); });
-        V.boards = J.gates.map(function (i) { return [-1, 0, 1].map(function (l) { var m = put(I.gate, i * T.step, l * root.RaceCore.R.lanes, 0, true), L = label(256, 104), pl = new T3.Mesh(new T3.PlaneGeometry(3.7, 1.5), new T3.MeshBasicMaterial({ map: L.t, fog: false })); m.rotation.x = 0; pl.position.set(0, 4.05, 0.27); m.add(pl); V.signs.push(m); write(L, '？', '#b7a7d8'); return L; }); });
+        V.lit = []; V.boards = J.gates.map(function (i) { return [-1, 0, 1].map(function (l) { var m = put(I.gate, i * T.step, l * root.RaceCore.R.lanes, 0, true), L = label(256, 104), pl = new T3.Mesh(new T3.PlaneGeometry(3.7, 1.5), new T3.MeshBasicMaterial({ map: L.t, fog: false })); m.rotation.x = 0; pl.position.set(0, 4.05, 0.27); m.add(pl); V.signs.push(m); return L; }); });
         V.boxM = inst(I.box, J.boxes.length * 4); V.starM = inst(I.star, J.stars.length * 4); V.toyM = inst(I.toy, 12); V.rockM = inst(I.boulder, 12);
         canvas.style.background = 'linear-gradient(' + J.sky[0] + ' 0%,' + J.sky[1] + ' 42%,' + J.fog + ' 50%,' + J.fog + ' 100%)';
       });
     };
     function inst(p, n) { var m = new T3.InstancedMesh(p.g, mat, n); m.frustumCulled = false; m.base = p.m; m.instanceMatrix.setUsage(T3.DynamicDrawUsage); for (var i = 0; i < n; i++) m.setMatrixAt(i, HIDE); world.add(m); return m; }
-    V.ask = function (k, c) { V.boards[k].forEach(function (L, i) { write(L, c ? c[i] || '' : '？', c ? null : '#b7a7d8'); }); };
-    V.mark = function (k, c, a) { V.boards[k].forEach(function (L, i) { write(L, c[i], c[i] === a ? '#1f9d3a' : '#c9bfae'); }); };
+    // 門の光：ついている門は 金色の星、ついていない門は 灰色
+    V.gate = function (k, on) { V.boards[k].forEach(function (L) { write(L, on ? '★' : '−', on ? '#ffffff' : '#b9b2c6', on ? '#ff9d1f' : '#e9e4ea'); }); };
 
     // まもりの泡：ふちだけが見える
     function bubble() { return new T3.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: 'varying float f; void main(){ vec4 p = modelViewMatrix * vec4(position, 1.0); vec3 n = normalize(normalMatrix * normal); f = 1.0 - abs(dot(n, normalize(p.xyz))); gl_Position = projectionMatrix * p; }', fragmentShader: 'varying float f; void main(){ gl_FragColor = vec4(mix(vec3(0.45, 0.9, 1.0), vec3(1.0), f * f), 0.06 + 0.8 * f * f * f); }' }); }
@@ -100,6 +100,7 @@
       place(V.toyM, all.filter(function (x) { return x.t === 'toy'; }), function (b) { var q = T.pos(b.s, b.o), s = (b.k || 1) * Math.min(1, b.age * 4); return mat4(q.x, q.y + (b.up || 0) + (b.fly > 0 ? Math.sin(b.fly / 0.75 * Math.PI) * 2.4 : 0), q.z, q.h + Math.PI, s).clone(); });
       place(V.rockM, all.filter(function (x) { return x.t === 'boulder'; }), function (b) { var q = T.pos(b.s, b.o); return M4.compose(P3.set(q.x, q.y + 0.8 * (b.k || 1) + (b.up || 0), q.z), Q.setFromEuler(E.set(b.k ? 0 : b.age * 13, q.h + (b.k ? Math.PI : 0), 0, 'YXZ')), S3.setScalar(b.k || 1)).clone(); });
       V.sails.forEach(function (s) { s.rotation.z = t * 0.7; }); V.balloons.forEach(function (b, i) { b.position.y += Math.sin(t * 0.6 + i) * 0.004; });
+      g.gates.forEach(function (G) { if (V.lit[G.k] !== G.on) { V.lit[G.k] = G.on; V.gate(G.k, G.on); } });
       particles(dt); camera(g, dt, mode); seen(g, mode); ren.render(scene, cam);
     };
     // 見えない物と、遠くの細かい物を描かない
@@ -111,8 +112,8 @@
     }
     function camera(g, dt, mode) {
       var k = g.me, tall = cam.aspect < 0.9, h, d = tall ? 7.4 : 6.0, up = tall ? 4.1 : 3.0, f = tall ? 74 : cam.aspect < 1.5 ? 60 : 54;
-      var side = mode === 'menu' && V.h <= 480 && V.w > V.h; if (side !== !!V.side) { V.side = side; if (side) cam.setViewOffset(V.w, V.h, V.w * 0.26, 0, V.w, V.h); else cam.clearViewOffset(); }   // 横向きのスマホでは、右半分の箱にかくれないよう 車を左へよせる
-      if (mode === 'menu') { var wide = cam.aspect > 1.8, a = k.h - 0.75 + Math.sin(t * 0.4) * 0.16; cam.fov = 40; cam.updateProjectionMatrix(); d = tall ? 11 : 9; cam.position.set(k.x + Math.sin(a) * d, k.y + 2.6, k.z + Math.cos(a) * d); cam.lookAt(k.x, k.y + (tall ? (cam.aspect < 0.6 ? -1.3 : -0.6) : wide ? 0.6 : -0.95), k.z); ch = null; return; }   // 自分の車を 右前から見る
+      var side = mode === 'menu' && V.w > V.h * 1.15; if (side !== !!V.side) { V.side = side; if (side) cam.setViewOffset(V.w, V.h, V.w * (V.h <= 480 ? 0.26 : 0.27), 0, V.w, V.h); else cam.clearViewOffset(); }   // 横向きでは、右半分の箱にかくれないよう 車を左へよせる
+      if (mode === 'menu') { var wide = cam.aspect > 1.8, a = k.h - 0.75 + Math.sin(t * 0.4) * 0.16; cam.fov = 40; cam.updateProjectionMatrix(); d = tall ? 11 : side && !wide ? 11.5 : 9; cam.position.set(k.x + Math.sin(a) * d, k.y + 2.6, k.z + Math.cos(a) * d); cam.lookAt(k.x, k.y + (tall ? (cam.aspect < 0.6 ? -1.3 : -0.6) : wide || side ? 0.6 : -0.95), k.z); ch = null; return; }   // 自分の車を 右前から見る
       if (mode === 'goal') { h = k.h + Math.PI + Math.sin(t * 0.35) * 0.5; ch = ch == null ? h : ch + root.RaceView.wrap(h - ch) * Math.min(1, dt * 2.2); d = tall ? 6.5 : 5.2; up = 2.0; f = tall ? 62 : 48; }
       else if (V.back) { h = ch = k.h + Math.PI; back = true; }                    // X：後ろを見る
       else { if (back) { ch = null; back = false; } h = k.h * 1; ch = ch == null ? h : ch + root.RaceView.wrap(h - ch) * Math.min(1, dt * 7.5); if (k.boost > 0 && !V.still) { f += 9; d += 0.5; } }
