@@ -68,7 +68,7 @@
     function press(k, on) {
       if (on && SND) SND.unlock(); if (on && k === 'P') return pause(); var o = $('.mi-ov'); if (!o) { if (G && G.btn) G.btn(k, on); return; } if (!on) return;
       var l = [].slice.call(o.querySelectorAll('button:not([disabled])')), c = o.querySelector('.mi-cur'); if (!c || c.disabled) { if (c) c.classList.remove('mi-cur'); c = o.querySelector('.go') || l[0]; if (c) c.classList.add('mi-cur'); if (k !== 'A' || o.querySelector('[data-i]:not([disabled])')) return; }
-      if (k === 'A') return c && c.click(); if (k === 'B') { var b = o.querySelector('[data-back]'); return b && b.click(); }
+      if (k === 'A') return Date.now() - o.made < 300 ? null : c && c.click(); if (k === 'B') { var b = o.querySelector('[data-back]'); return b && b.click(); }
       var R = c.getBoundingClientRect(), best = null, bd = 1e9; l.forEach(function (b) { if (b === c) return; var q = b.getBoundingClientRect(), dx = q.left + q.width / 2 - R.left - R.width / 2, dy = q.top + q.height / 2 - R.top - R.height / 2, a = k === 'l' ? -dx : k === 'r' ? dx : k === 'd' ? dy : -dy, s = k === 'l' || k === 'r' ? Math.abs(dy) : Math.abs(dx); if (a < 6) return; if (a + s * 2.5 < bd) { bd = a + s * 2.5; best = b; } });
       if (best) { c.classList.remove('mi-cur'); best.classList.add('mi-cur'); best.scrollIntoView({ block: 'nearest' }); }
     }

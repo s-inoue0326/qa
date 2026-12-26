@@ -1,6 +1,7 @@
 // 宝ほりの決まりの点検：node asobu/mini/test/dig.js
 require('../dig_core.js'); const D = globalThis.DigCore, assert = require('assert'); let s = 5; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
 for (const k in D.LEVELS) { let gold = 0, all = 0, digs = 0, N = 400; for (let r = 0; r < N; r++) for (const lv of D.LEVELS[k]) { const G = D.make(lv, rnd), key = o => o.x + ',' + o.z, set = new Set(G.marks.concat(G.tr).map(key)); assert.equal(set.size, G.marks.length + lv.t); G.tr.forEach(o => assert(o.d >= 1 && o.d <= lv.deep && o.x < lv.n && o.z < lv.n && !G.mark(o.x, o.z)));
+  const B = [[0, -1], [1, 0], [0, 1], [-1, 0]][lv.turn]; G.marks.forEach(m => m.k === 'flag' || assert(!G.at(m.x + B[0], m.z + B[1]), '木や家のすぐ奥に宝'));
   // 目印の種類が全部ちがう＝島の向きは必ず1通りに決まる
   assert.equal(new Set(G.marks.map(m => m.k)).size, G.marks.length); assert(G.marks.length >= 3);
   // でたらめに掘る子
