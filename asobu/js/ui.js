@@ -1,7 +1,7 @@
 // 画面。ルールの計算は engine.js / core.js、絵の場所は data/art.json、話は data/town.json。ここには数字を書かない。
 (function () {
   'use strict';
-  var app = document.getElementById('app'), R, A, ART, DEX, KAN, ALLK, KW, ALLW, C, s, T = Clock, V = '?v=39', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false;
+  var app = document.getElementById('app'), R, A, ART, DEX, KAN, ALLK, KW, ALLW, C, s, T = Clock, V = '?v=40', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false;
   function el(html) { var d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
   function $(q, p) { return (p || app).querySelector(q); }
   function $$(q, p) { return Array.prototype.slice.call((p || app).querySelectorAll(q)); }
@@ -633,16 +633,18 @@
   // 戦いや とっくんのあと：上がったレベルと おぼえた技を知らせる
   async function grew(lv0) {
     var l = C.learned(s, lv0); if (s.hero.lv <= lv0) return; Sound.play('win');
-    var i = await ask('<b>レベル ' + s.hero.lv + 'になった！</b>' + (l.length ? '<br>新しい技を覚えた！<div class="lrn">' + l.map(function (m) { return '<div>' + (m.type ? blk(m.type) + ' ' : '') + m.name + ' <small>' + (eff(m) || power(m)) + '　' + (C.kin(s, 'hero').indexOf(m.who) >= 0 ? esc(s.hero.name) : esc(C.nameOf(s, s.friend))) + '</small></div>'; }).join('') + '</div>' : ''), l.length ? ['やったー！', '技を選ぶ'] : ['やったー！']); if (i === 1) return new Promise(function (ok) { moves('hero', ok); });
+    var S = l.map(function (m) { return C.moveState(s, m); }), P = S.filter(function (x) { return x.own && !x.on; });   // P＝自分で選んだ組に、まだ入っていない技
+    var i = await ask('<b>レベル ' + s.hero.lv + 'になった！</b>' + (l.length ? '<br>新しい技を覚えた！<div class="lrn">' + l.map(function (m, k) { return '<div>' + (m.type ? blk(m.type) + ' ' : '') + m.name + ' <small>' + (eff(m) || power(m)) + '　' + esc(S[k].who === 'hero' ? s.hero.name : C.nameOf(s, s.friend)) + '</small><small class="lst">' + (S[k].on ? '戦いで使えるようになった！' : S[k].own ? 'まだ戦いで使う技に入っていない' : 'おまかせでは今の技のまま') + '</small></div>'; }).join('') + '</div>' + (P.length ? '戦いで使う技に入れる？' : S.some(function (x) { return !x.on; }) ? '<div class="sub">ステータスの「技を選ぶ」で入れかえられる</div>' : '') : ''), P.length ? ['入れかえる', '今のまま'] : ['やったー！']);
+    if (P.length && i === 0) return new Promise(function (ok) { moves(P[0].who, ok, null, l.map(function (m) { return m.id; })); });
   }
   // もっていく わざを えらぶ（4つまで）。きほんの技は いつも使える
-  function moves(who, back, od) {
+  function moves(who, back, od, nw) {   // nw＝今おぼえた技のid。上に出して NEW を付ける
     var l = C.known(s, who), set = C.setOf(s, who).map(function (m) { return m.id; }), l0 = l, auto = !s.set[C.setKey(s, who)], bs = C.basic(s, who);
-    od = od || set; l = l0.filter(function (m) { return od.indexOf(m.id) >= 0; }).concat(l0.filter(function (m) { return od.indexOf(m.id) < 0; }));   // ひらいた ときに もっている わざを 上に（おすたびに ならびが かわらないように od で おぼえる）
+    nw = nw || []; od = od || set.concat(nw); l = l0.filter(function (m) { return od.indexOf(m.id) >= 0; }).concat(l0.filter(function (m) { return od.indexOf(m.id) < 0; }));   // ひらいた ときに もっている わざを 上に（おすたびに ならびが かわらないように od で おぼえる）
     show('<div class="top"><div class="me" style="font-size:22px">技を選ぶ</div><button id="bk">もどる</button></div><div class="scr"><div class="in2"><div class="tabs">' + [['hero', esc(s.hero.name)], ['friend', esc(C.nameOf(s, s.friend))]].map(function (x) { return '<button data-w="' + x[0] + '" class="' + (x[0] === who ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div><div class="row mvh"><span class="grow">戦いで使う技 <b>' + set.length + '</b>／' + R.slots + '</span><button id="au"' + (auto ? ' style="background:#ffd84d"' : '') + '>おまかせ</button></div><div class="mvl"><div class="panel mvb"><div>' + (bs.type ? blk(bs.type) + ' ' : '') + bs.name + '</div><div class="sub">' + power(bs) + '　MP 0（いつも使える）</div></div>'
-      + l.map(function (m) { var o = set.indexOf(m.id) >= 0; return '<button data-m="' + m.id + '" class="panel mvb' + (o ? ' on' : '') + '" aria-pressed="' + o + '"><div>' + (m.type ? blk(m.type) + ' ' : '') + m.name + '</div><div class="sub">' + (m.txt || '') + '<br><b>' + (eff(m) || power(m)) + '　MP ' + C.cost(s, who, m) + '</b></div></button>'; }).join('') + '</div></div></div>');
-    on('#bk', function () { save(); back(); }); on('[data-w]', function (b) { moves(b.dataset.w, back); }); on('#au', function () { C.pickMoves(s, who, null); save(); keep(function () { moves(who, back); }); });
-    on('[data-m]', function (b) { var i = set.indexOf(b.dataset.m); if (i >= 0) { if (set.length < 2) return T.anim(b, [0, -5, 5, 0].map(function (v) { return { transform: 'translateX(' + v + 'px)' }; }), 200); set.splice(i, 1); } else if (set.length >= R.slots) return ask('選べるのは' + R.slots + 'つまで。<br>どれかを外してください。', ['わかった']); else set.push(b.dataset.m); Sound.play('tap'); C.pickMoves(s, who, set); save(); keep(function () { moves(who, back, od); }); });
+      + l.map(function (m) { var o = set.indexOf(m.id) >= 0; return '<button data-m="' + m.id + '" class="panel mvb' + (o ? ' on' : '') + '" aria-pressed="' + o + '"><div>' + (m.type ? blk(m.type) + ' ' : '') + m.name + (nw.indexOf(m.id) >= 0 ? ' <b class="nwb">NEW</b>' : '') + '</div><div class="sub">' + (m.txt || '') + '<br><b>' + (eff(m) || power(m)) + '　MP ' + C.cost(s, who, m) + '</b></div></button>'; }).join('') + '</div></div></div>');
+    on('#bk', function () { save(); back(); }); on('[data-w]', function (b) { moves(b.dataset.w, back, null, nw); }); on('#au', function () { C.pickMoves(s, who, null); save(); keep(function () { moves(who, back, null, nw); }); });
+    on('[data-m]', function (b) { var i = set.indexOf(b.dataset.m); if (i >= 0) { if (set.length < 2) return T.anim(b, [0, -5, 5, 0].map(function (v) { return { transform: 'translateX(' + v + 'px)' }; }), 200); set.splice(i, 1); } else if (set.length >= R.slots) return ask('選べるのは' + R.slots + 'つまで。<br>どれかを外してください。', ['わかった']); else set.push(b.dataset.m); Sound.play('tap'); C.pickMoves(s, who, set); save(); keep(function () { moves(who, back, od, nw); }); });
   }
   // とっくん：まちがえた もんだいを5つ。おわると、つぎの ボスの げんきが 少しへる
   async function train() {

@@ -101,6 +101,8 @@
     C.setOf = function (s, who) { var l = C.known(s, who), p = s.set[C.setKey(s, who)], o = p ? l.filter(function (m) { return p.indexOf(m.id) >= 0; }) : []; return o.length ? o : T.best(l); };
     C.pickMoves = function (s, who, ids) { var k = C.setKey(s, who); if (!ids) delete s.set[k]; else if (ids.length && ids.length <= R.slots) s.set[k] = ids.slice(); };
     C.movesOf = function (s, who) { return [C.basic(s, who)].concat(C.setOf(s, who).sort(function (a, b) { return C.cost(s, who, a) - C.cost(s, who, b) || a.pow - b.pow; })); };
+    // おぼえた技を だれが持ち（who）、戦いで使う組に入っているか（on）、組を自分で選んでいるか（own）
+    C.moveState = function (s, m) { var w = C.kin(s, 'hero').indexOf(m.who) >= 0 ? 'hero' : 'friend', st = C.setOf(s, w); return { who: w, on: st.some(function (x) { return x.id === m.id; }) || m.id === C.basic(s, w).id, own: !!s.set[C.setKey(s, w)] }; };
     C.learned = function (s, lv0) { return T.newMoves(lv0, s.hero.lv, ['hero']).concat(T.newMoves(lv0, s.hero.lv, C.kin(s, 'friend'))); };
     C.autoFriend = function (s, B) {                                // おまかせ：弱っていたら回復、そうでなければ使えるいちばん強い技
       var ms = C.movesOf(s, 'friend').filter(function (m) { return G.canUse(R, B.friend, m.id); });
