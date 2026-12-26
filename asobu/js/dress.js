@@ -20,16 +20,18 @@ var Dress = (function () {
   }
   function toUrl(cv) { return new Promise(function (ok, ng) { cv.toBlob(function (b) { b ? ok(URL.createObjectURL(b)) : ng(new Error('絵が作れない')); }); }); }
   var made = {};   // 作った組み合わせ。同じものは作り直さない
-  function num(w) { return Math.min(6, Math.max(1, +String(w || 'w1').slice(1) || 1)); }
+  // 武器の番号。0 は素手。武器の絵は、w1〜w6＝_weapon、w7〜w12＝_weapon2、w13・w14＝_weapon3 に、1つ1段で入っている
+  function num(w) { var n = w ? +String(w).slice(1) : 1; return n >= 0 && n <= 14 ? n : 1; }
+  function sheet(n) { return n === 0 ? ['_punch', 0] : n <= 6 ? ['_weapon', n - 1] : n <= 12 ? ['_weapon2', n - 7] : ['_weapon3', n - 13]; }
   function make(o, h, w) {
-    var k = key({ o: o, h: h }), n = num(w), id = k + '_' + n;
+    var k = key({ o: o, h: h }), n = num(w), id = k + '_' + n, sh = sheet(n), arm = k + sh[0] + '.webp';
     if (!made[id]) {
-      made[id] = Promise.all([load(k + '_body.webp'), load(k + '_weapon.webp')]).then(function (im) {
-        delete imgs[k + '_body.webp']; delete imgs[k + '_weapon.webp'];   // 大きい元の絵は、切り分けたら手放す
+      made[id] = Promise.all([load(k + '_body.webp'), load(arm)]).then(function (im) {
+        delete imgs[k + '_body.webp']; delete imgs[arm];   // 大きい元の絵は、切り分けたら手放す
         return Promise.all(BODY.map(function (p, i) {
           var cv = document.createElement('canvas'), x = cv.getContext('2d'), j = ARMED.indexOf(p); cv.width = W; cv.height = H;
-          x.drawImage(im[0], i % 4 * W, (i >> 2) * H, W, H, 0, 0, W, H);
-          if (j >= 0) x.drawImage(im[1], j * W, (n - 1) * H, W, H, 0, 0, W, H);
+          if (n === 0 && p === 'attack') x.drawImage(im[1], 0, 0, W, H);   // 素手の攻撃は、体ごと1枚の絵
+          else { x.drawImage(im[0], i % 4 * W, (i >> 2) * H, W, H, 0, 0, W, H); if (n && j >= 0) x.drawImage(im[1], j * W, sh[1] * H, W, H, 0, 0, W, H); }
           return toUrl(cv);
         }));
       }).then(function (u) { var a = {}; BODY.forEach(function (p, i) { a[p] = u[i]; }); return a; });
