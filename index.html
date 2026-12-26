@@ -854,6 +854,7 @@ header #mateQ{margin:0}   /* 余白のない幅（スマホ）では、いつも
       <div style="display:flex;gap:8px;margin-bottom:6px"><select id="lsSubj" style="flex:1;min-width:0"><option value="">科目を選ぶ</option><option>計画</option><option>環境設備</option><option>施工</option><option>構造</option></select><select id="lsCh" style="display:none"><option value="">章を選ぶ</option></select></div>
       <div id="lsChList"></div>
       <div id="lsSets"></div></details>   <!-- 音声で復習はホームの模試の上（本人 12-20：奥にあって探すのが手間） -->
+    <a class="card" id="anCard" href="bunseki/" style="display:block;text-decoration:none;color:inherit;font-weight:700">📊 弱点分析<div class="muted" style="font-weight:400;margin-top:4px">間違えた問題と模試から、弱い章・繰り返し間違える問題・よく出る言葉を見る。数える物は画面で変えられる</div></a>   <!-- 弱点分析への入口（2026-12-27） -->
     <a class="card" id="msCard" href="moshi/" style="display:block;text-decoration:none;color:inherit;font-weight:700">📝 模試（本番形式）<div class="muted" style="font-weight:400;margin-top:4px">紙面にペンで○×を書きながら解き、解答用紙で採点。×と△はいつもの問題とは別に復習</div></a>   <!-- 模試ページへの入口（2026-12-19） -->
     <a class="card" id="glCard" href="list/" style="display:block;text-decoration:none;color:inherit;font-weight:700">🗒 控えめ表示に切り替える<div class="muted" style="font-weight:400;margin-top:4px">文字だけの小さい画面で、復習をチラ見。○△×はいつもの記録に入る。別のPC用のリンクは、開いた先の「設定」から</div></a>   <!-- 控えめ表示への入口（2026-12-24） -->
     <a class="card" id="mapCard" href="map/" style="display:block;text-decoration:none;color:inherit;font-weight:700">🗺 つながりのマップ（全科目・章ごと）<div class="muted" style="font-weight:400;margin-top:4px">章の全体図・くらべる表・科目をまたぐつながり・単語リスト</div></a>   <!-- 単語リスト・図表カードの作り直し（🛠53） -->
@@ -1229,6 +1230,7 @@ header #mateQ{margin:0}   /* 余白のない幅（スマホ）では、いつも
   // v3.94：アプリの入口（/qa/）でないURL（例 /qa/paper/…webp）で開かれていたら、URLを入口に戻す。相対の読み込み先（原文・紙面・3D）がずれて404になっていた（🛠54・55、Astra3）
   var APP_ROOT=(location.pathname.match(/^.*?\/qa\//)||[''])[0]||location.pathname.replace(/[^\/]*$/,'');
   try{ if (!IN_GAS && location.pathname!==APP_ROOT && !/\/index\.html$/.test(location.pathname)) history.replaceState(history.state, '', APP_ROOT+location.search+location.hash); }catch(e){}
+  if (IN_GAS){ $('anCard').href='https://s-inoue0326.github.io/qa/bunseki/'; $('anCard').target='_blank'; }
   if (IN_GAS){ $('glCard').href='https://s-inoue0326.github.io/qa/list/'; $('glCard').target='_blank'; }   // Google版は相対の場所に /list/ が無い
   // 端末の控え（2026-12-25）：端末の中だけの記録を、本人のドライブへ自動で送る。問題を解いている間・記録の通信中は送らない。Google版には部品が無いので読まない
   if (IN_GAS) $('hkCard').classList.add('hidden');
@@ -1884,7 +1886,7 @@ header #mateQ{margin:0}   /* 余白のない幅（スマホ）では、いつも
     if (!(window.LS && LS.on) && zrCheck()) return;   // v2.72：聞き流し中は、ずらしの復習を差し込まない。v2.60：新しいまとまりに入った→前の2まとまりをもう一度
     var past=S.answered[S.pos]; S.view=past?'past':'ask'; talkNewQ();
     var topKey=S.pos+'|'+(S.local?(S.local.zr?'zr':'l'):'m')+'|'+(S.sess&&S.sess.sid||'');
-    if (S._topPos!==topKey){ S._topPos=topKey; toTop(); }   // v2.56：新しい問題は必ず一番上（問題文）から見せる
+    if (S._topPos!==topKey){ S._topPos=topKey; toTop(); rqStart(); }   // v2.56：新しい問題は必ず一番上（問題文）から見せる
     remainBar(); $('progress').textContent=progTxt(); goalTick(); wordsLoad(); wordsUI(); barUI();
     var src=[c.year,c.no,c.opt&&c.opt!=='0'?c.opt:''].filter(Boolean).join('-');
     $('where').textContent=[c.subj, c.ch?chLabel(c.subj,c.ch):'', src, c.sheet==='弱点'?'（弱点リスト）':''].filter(Boolean).join('　');
@@ -2280,6 +2282,23 @@ header #mateQ{margin:0}   /* 余白のない幅（スマホ）では、いつも
   function errNote(where, err){ var m=String(err&&err.message||err||'').slice(0,80); toast('⚠ '+where+'の処理でエラー：'+m+'（画面は動くように戻しました）');
     try{ var L=JSON.parse(localStorage.getItem('qa_errLog')||'[]'); L.unshift({t:new Date().toLocaleString(), w:where, m:m, s:String(err&&err.stack||'').slice(0,400), v:APP_VER}); localStorage.setItem('qa_errLog', JSON.stringify(L.slice(0,20))); }catch(x){} }
   window.addEventListener('error',function(e){ try{ errNote('画面', e.error||e.message); }catch(x){} });
+  // ---------- くわしい記録（2026-12-27、本人「データを残しておいて損はありません」）：1問ごとの判定と秒数 ----------
+  // ずらしの2・3回目、練習、×△のやり直しは、今まで1問ごとの判定が残らなかった。端末にためて、問題画面を離れたときにまとめて送る（シート「くわしい記録」）。
+  // 回答ログ・次回の予定・位置・タイマーには関わらない。送れなくても画面には何も出さず、次に送る（受付番号で二重に書かない）
+  var RQ_KEY='qa_recQ', RQ={ms:0, on:0, busy:false, ng:0};
+  function rqGet(){ try{ var q=JSON.parse(localStorage.getItem(RQ_KEY)||'[]'); return Array.isArray(q)?q:[]; }catch(e){ return []; } }
+  function rqSet(q){ try{ localStorage.setItem(RQ_KEY, JSON.stringify(q.slice(-3000))); }catch(e){} }
+  function rqStart(){ RQ.ms=0; RQ.on=document.hidden?0:Date.now(); }   // 問題が替わった。数えるのは画面が見えている間だけ
+  document.addEventListener('visibilitychange',function(){ if (document.hidden){ if (RQ.on) RQ.ms+=Date.now()-RQ.on; RQ.on=0; } else if (!RQ.on) RQ.on=Date.now(); });
+  function rqAdd(c, judge){ try{ if (!c || !c.id || c.missing) return; var L=S.local, m=S.sess&&S.sess.mode, d=new Date(), z=function(n){ return ('0'+n).slice(-2); };
+      var way=L?(L.zr?'ずらし'+(c._rev?'・復習':''):L.tm?'周回':L.ls?'聞き流し':L.ret?'1問だけ':'やり直し'):({first:'初回',review:'復習',final:'総復習',practice:'練習'}[m]||String(m||''));
+      var q=rqGet(); q.push([todayStr()+' '+z(d.getHours())+':'+z(d.getMinutes()), c.id, judge, way, judge==='取消'?0:Math.min(3600,Math.round((RQ.ms+(RQ.on?Date.now()-RQ.on:0))/1000)), S.sess&&S.sess.sid||'', newRid()]); rqSet(q); rqStart();
+    }catch(e){} }
+  function rqSend(){ var q=rqGet(), cf=IN_GAS?null:extCfg(); if (RQ.busy || !q.length || Date.now()<RQ.ng || S.apiIn>0 || S.pending || (S.page==='quiz' && q.length<60) || (cf && !(cf.api&&cf.key))) return;   // 解いている間は送らない（答えの保存を待たせない）
+    var a=q.slice(0,100), ua=navigator.userAgent; RQ.busy=true;
+    apiCall('recPut',[a, /iPad/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)?'iPad':/iPhone/.test(ua)?'iPhone':/Android/.test(ua)?'Android':/Windows/.test(ua)?'Windows':'その他'],40000)
+      .then(function(){ var h={}; a.forEach(function(r){ h[r[6]]=1; }); rqSet(rqGet().filter(function(r){ return !h[r[6]]; })); RQ.busy=false; },function(){ RQ.busy=false; RQ.ng=Date.now()+10*60000; }); }
+  setInterval(rqSend,20000);
   function gradeClick(b){
     S.view='busy';
     var c=cur(), r=b.dataset.r, firstMode=c.first && S.sess.mode==='first';
@@ -2291,7 +2310,7 @@ header #mateQ{margin:0}   /* 余白のない幅（スマホ）では、いつも
     if (tmx && !S.local && S.sess.mode!=='practice') payload.tm=tmx.tag;
     try{ var mct=machiLog(c, judge); if (mct) payload.tm=(payload.tm?payload.tm+' ':'')+mct; }catch(e){}   // 町と普段の形を比べる印（記録シートの13列目）
     try{ var tw=S.tolWait; S.tolWait=null; S.tolLJ={c:c, j:String(c.lastJudge||''), w:!!(tw && Date.now()-tw.t<20*60000)}; }catch(e){}   // v4.08 判定の最初に1回だけ：前回の判定と「あと1問」を読んで消費（🌊。終わりの画面との順序に左右されない）
-    S.answered[S.pos]={judge:judge, pending:!S.local&&S.sess.mode!=='practice', result:r};
+    S.answered[S.pos]={judge:judge, pending:!S.local&&S.sess.mode!=='practice', result:r}; rqAdd(c, judge);
     if (tmx && (S.local || S.sess.mode==='practice')) tmLog(c,tmx);
     if (S.local || S.sess.mode==='practice') dueRec(c, r);   // v2.55：練習でも、予定日が来ている問題は本当の復習として記録
     if (S.local && S.local.tm){ S.local.tally[judge]++; if (memo!==null) send({type:'memo',card:c,memo:memo}); }
@@ -3071,12 +3090,12 @@ header #mateQ{margin:0}   /* 余白のない幅（スマホ）では、いつも
     if ((S.local || S.sess.mode==='practice') && past.due && !past.dueUndone){ past.dueUndone=true; var dc=S.cards[pos]||{};   // v3.41：予定日が来ていて本当の復習に記録した分を先に取り消す
       api('undoLast','',pos,past.due.ref&&past.due.ref.id||'').then(function(){ Object.assign(dc, past.due.prev); countToday(dc,-1,'review'); toast('復習の記録も取り消しました'); })
         .catch(function(e){ toast('復習の記録は取り消せませんでした：'+errMsg(e)); }); }
-    if (S.local || S.sess.mode==='practice'){ var t=S.local?S.local.tally:S.sess.res; if(t[past.judge]) t[past.judge]--; delete S.answered[pos];
+    if (S.local || S.sess.mode==='practice'){ var t=S.local?S.local.tally:S.sess.res; if(t[past.judge]) t[past.judge]--; delete S.answered[pos]; rqAdd(S.cards[pos],'取消');
       if (S.local){ var pc=S.cards[pos]||{}; api('pracCount',pc.subj||'',past.judge,-1).then(pracGot).catch(function(){}); }
       if (!S.local) api('practiceMark',S.sess.sid,pos,'').then(pracGot).catch(function(){}); render(); return; }
     if (past.pending){ toast('保存が終わるまで少し待ってください'); return; }
     if ($('redoBtn')) $('redoBtn').disabled=true;
-    MC.undo=true; api('undoLast',S.sess.sid,pos).then(function(r){ MC.undo=false; try{ mcUndo((r.card||S.cards[pos]||{}).id); }catch(e){} if (!past.srv && cur()) countToday(r.card||cur(),-1); if (past.srv && S.baseRes && S.baseRes[past.judge]) S.baseRes[past.judge]--; delete S.answered[pos]; if (r.card) S.cards[r.idx]=r.card; if (S.pos===pos){ S.pos=r.idx; render(); } toast('判定を取り消しました。もう一度判定してください'); })
+    MC.undo=true; api('undoLast',S.sess.sid,pos).then(function(r){ MC.undo=false; try{ mcUndo((r.card||S.cards[pos]||{}).id); }catch(e){} if (!past.srv && cur()) countToday(r.card||cur(),-1); if (past.srv && S.baseRes && S.baseRes[past.judge]) S.baseRes[past.judge]--; delete S.answered[pos]; rqAdd(S.cards[pos],'取消'); if (r.card) S.cards[r.idx]=r.card; if (S.pos===pos){ S.pos=r.idx; render(); } toast('判定を取り消しました。もう一度判定してください'); })
       .catch(function(e){ MC.undo=false; if (MC.back && S.pos===pos) mcBackFail(pos+1); if ($('redoBtn')) $('redoBtn').disabled=false; banner('取り消せませんでした：'+esc(errMsg(e))); }); }
   $('quitBtn').onclick=function(){
     var c=cur(); if(c && !c.missing && S.view==='ask' && memoDirty(c)) send({type:'memo',card:c,memo:$('memo').value});
@@ -3891,6 +3910,7 @@ header #mateQ{margin:0}   /* 余白のない幅（スマホ）では、いつも
       .catch(function(e){ $('progBody').innerHTML=''; banner('進み具合を読めませんでした：'+esc(errMsg(e))); }); }
   function renderProg(p){
     var h=[], ts=p.todayStat, g=p.goal;
+    h.push('<a class="card" href="'+$('anCard').href+'"'+(IN_GAS?' target="_blank"':'')+' style="display:block;font-weight:700;text-decoration:none;color:inherit">📊 弱点分析を見る（弱い章・繰り返し間違える問題・模試）</a>');
     // 今日
     var goalTxt='';
     if (g.daily>0){ var left=g.daily-ts.n;
