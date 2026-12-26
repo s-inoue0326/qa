@@ -32,10 +32,10 @@
     var pics = await Promise.all([X.pic(art.idle, 2.1), X.pic(art.joy || art.idle, 2.1)]), kid = new T3.Group(), pal = X.mesh(a[2].sit), riv = X.mesh(a[3].sit), st = [X.mesh(P.stand), X.mesh(P.stand)], cans = [X.mesh(P.can), X.mesh(P.can)], joy = [0, 0]; pics.forEach(function (p) { if (p) kid.add(p); }); pal.scale.setScalar(1.5); riv.scale.setScalar(1.5); sc.add(kid, pal, riv, st[0], st[1], cans[0], cans[1]);
     function dye(h, c) { h.traverse(function (o) { if (o.isMesh) { o.material = X.mat.clone(); o.material.color.set(c); } }); } cans.forEach(function (h, i) { dye(h, WET[i]); });
     var home = [new T3.Vector3(), new T3.Vector3()]; function place2() { var x = G.n * 0.32, z = -G.n / 2 - 1.5; home[0].set(-x, 0, z); home[1].set(x, 0, z); st.forEach(function (m, i) { m.position.set(home[i].x, -0.3, z); cans[i].position.set(home[i].x + (i ? 1 : -1) * 0.75, -0.22, z + 0.5); cans[i].scale.setScalar(0.7); }); }
-    var ball = X.mesh(P.bomb), fly = null; dye(ball, COL[0]); ball.visible = false; sc.add(ball);
+    var ball = X.mesh(P.bomb), fly = null; dye(ball, COL[0]); var ballM; ball.traverse(function (o) { if (o.isMesh) ballM = o.material; }); ball.visible = false; sc.add(ball);
 
     // ---- カメラ ----
-    var cz = null; function camera(dt) { cam.fov = 38; cam.updateProjectionMatrix(); var tn = Math.tan(19 * Math.PI / 180), n = G.n, low = X.h < 480, need = (n * 0.5 + (low ? 1.6 : 2.6)) / tn, wide = (n * 0.62 + 0.6) / (tn * cam.aspect), d = Math.max(need, wide), e = low ? 1 : 0.86; cz = cz == null ? d : cz + (d - cz) * (1 - Math.exp(-dt * 4)); cam.position.set(mode === 'menu' ? Math.sin(t * 0.25) * 5 : 0, Math.sin(e) * cz, Math.cos(e) * cz); cam.lookAt(0, 0, cam.aspect < 0.9 ? 0.6 : low ? 0.3 : 0.7); }
+    var cz = null, lift = 0; function camera(dt) { cam.fov = 38; cam.updateProjectionMatrix(); var tn = Math.tan(19 * Math.PI / 180), n = G.n, low = X.h < 480, need = (n * 0.5 + (low ? 1.6 : 2.6)) / tn, wide = (n * 0.62 + 0.6) / (tn * cam.aspect), d = Math.max(need, wide), e = low ? 1 : 0.86; cz = cz == null ? d : cz + (d - cz) * (1 - Math.exp(-dt * 4)); var up = mode === 'ask' && cam.aspect >= 0.9 ? X.h * 0.2 : 0; lift += (up - lift) * (1 - Math.exp(-dt * 6)); if (lift > 1) cam.setViewOffset(X.w, X.h, 0, lift, X.w, X.h); else cam.clearViewOffset(); cam.position.set(mode === 'menu' ? Math.sin(t * 0.25) * 5 : 0, Math.sin(e) * cz, Math.cos(e) * cz); cam.lookAt(0, 0, cam.aspect < 0.9 ? 0.6 : low ? 0.3 : 0.7); }
 
     // ---- 1コマ ----
     function tick(dt) {
@@ -48,15 +48,16 @@
     // ---- カードを選んで置く ----
     var cards = [], cur = null, sel = -1, done = null;
     function shape() { var ok = G.fits(cur.x, cur.z, cur.w, cur.h, cur.any); cur.ok = ok; gp.scale.set(cur.w, 1, cur.h); gm.color.set(ok ? COL[who] : '#7b7f8c'); gm.opacity = ok ? 0.6 : 0.45; [[0, -cur.h / 2, cur.w, 0.1], [0, cur.h / 2, cur.w, 0.1], [-cur.w / 2, 0, 0.1, cur.h], [cur.w / 2, 0, 0.1, cur.h]].forEach(function (v, i) { gl[i].position.set(v[0], 0.04, v[1]); gl[i].scale.set(v[2], 0.24, v[3]); }); var b = X.$('.pt-go'); if (b) b.disabled = !ok; tip(); }
-    function tip() { X.tip(!cur ? 'カードを 1枚《まい》 選《えら》ぼう。広《ひろ》くぬれるのは どれ？' : !cur.ok ? '空《あ》いている所《ところ》へ 指《ゆび》で動《うご》かそう' : 'たて ' + cur.h + ' × よこ ' + cur.w + '　指《ゆび》で動《うご》かせるよ'); }
-    function choose(i) { if (mode !== 'card' && mode !== 'place' || cur && cur.any) return; sel = i; var k = cards[i], l = G.spots(k.b, k.a), w = k.b, h = k.a; if (!l.length) { l = G.spots(k.a, k.b); w = k.a; h = k.b; } var m = l.sort(function (p, q) { return dist(p, w, h) - dist(q, w, h); })[0]; cur = { x: m[0], z: m[1], w: w, h: h }; mode = 'place'; draw(); shape(); }
+    function tip() { X.tip(cur && cur.any ? '' : !cur ? 'カードを 1枚《まい》 選《えら》ぼう。広《ひろ》くぬれるのは どれ？' : !cur.ok && !G.spots(cur.w, cur.h).length ? 'この向《む》きでは 置《お》けない。「回《まわ》す」をおそう' : !cur.ok ? '空《あ》いている所《ところ》へ 指《ゆび》で動《うご》かそう' : (S.lv === 'a' ? '' : 'たて ' + cur.h + ' × よこ ' + cur.w + '　') + '指《ゆび》で動《うご》かせるよ'); }
+    function choose(i) { if (mode !== 'card' && mode !== 'place' || cur && cur.any) return; sel = i; var k = cards[i], l = G.spots(k.b, k.a), w = k.b, h = k.a; if (!l.length) { l = G.spots(k.a, k.b); w = k.a; h = k.b; } var m = l.sort(function (p, q) { return dist(p, w, h) - dist(q, w, h); })[0]; cur = { x: m[0], z: m[1], w: w, h: h }; mode = 'place'; same(); draw(); shape(); }
+    function same() { if (sel >= 0 && !cur.any) cards[sel] = { a: cur.h, b: cur.w }; }                              // カードの絵と字を、いまの向きに合わせる
     function dist(p, w, h) { return Math.abs(p[0] + w / 2 - G.n / 2) + Math.abs(p[1] + h / 2 - G.n / 2); }
     function clampCur() { cur.x = X.clamp(cur.x, 0, G.n - cur.w); cur.z = X.clamp(cur.z, 0, G.n - cur.h); shape(); }
-    function spin() { if (mode !== 'place') return; var cx = cur.x + cur.w / 2, cy = cur.z + cur.h / 2, w = cur.w; cur.w = cur.h; cur.h = w; cur.x = Math.round(cx - cur.w / 2); cur.z = Math.round(cy - cur.h / 2); clampCur(); }
+    function spin() { if (mode !== 'place') return; var cx = cur.x + cur.w / 2, cy = cur.z + cur.h / 2, w = cur.w; cur.w = cur.h; cur.h = w; cur.x = Math.round(cx - cur.w / 2); cur.z = Math.round(cy - cur.h / 2); same(); draw(); clampCur(); }
     function paint() { if (mode !== 'place' || !cur.ok) return; var c = cur; cur = null; mode = 'throw'; X.tip(''); draw(); shoot(c); }
     // 投げて、まん中から外へ ぬれていく
     function shoot(c) {
-      var tx = lx(c.x) + (c.w - 1) / 2, tz = lx(c.z) + (c.h - 1) / 2; dye(ball, COL[who]); X.snd('dodge'); joy[who] = 0.5; fly = { t: 0, s: Math.min(1.6, c.w * c.h * 0.06), a: home[who].clone().add(new T3.Vector3(0, 1.4, 0)), b: new T3.Vector3(tx, 0.2, tz), f: function () {
+      var tx = lx(c.x) + (c.w - 1) / 2, tz = lx(c.z) + (c.h - 1) / 2; ballM.color.set(COL[who]); X.snd('dodge'); joy[who] = 0.5; fly = { t: 0, s: Math.min(1.6, c.w * c.h * 0.06), a: home[who].clone().add(new T3.Vector3(0, 1.4, 0)), b: new T3.Vector3(tx, 0.2, tz), f: function () {
         var l = G.put(who, c.x, c.z, c.w, c.h, c.any), order = []; for (var j = 0; j < c.h; j++) for (var i = 0; i < c.w; i++) order.push({ q: (c.z + j) * G.n + c.x + i, d: Math.hypot(i - (c.w - 1) / 2, j - (c.h - 1) / 2) }); order.sort(function (p, q) { return p.d - q.d; }).forEach(function (o, k) { var p = pop[o.q]; p.n = who + 1; p.k = k; p.d = 0.01 + Math.min(k * 0.03, 0.9) * (X.still ? 0.2 : 1); });
         X.burst(tx, 0.4, tz, 34, 4.4, [COL[who], WET[who], COL[who]]); X.noise(0.3, 0.3, 420); X.tone(110, 0.25, 0.3, 'sine', 45); X.later(function () { var f = done; done = null; if (f) f(c, l); }, 700 + Math.min(order.length * 30, 900)); } };
     }
@@ -68,13 +69,13 @@
     function pm(e) { if (e.pointerId !== pid || mode !== 'place') return; var c = cell(e), x, z; if (!c) return; x = Math.round(c[0] - off[0]); z = Math.round(c[1] - off[1]); x = X.clamp(x, 0, G.n - cur.w); z = X.clamp(z, 0, G.n - cur.h); if (x !== cur.x || z !== cur.z) { cur.x = x; cur.z = z; shape(); X.tone(700, 0.03, 0.03, 'triangle'); } }
     function pu(e) { if (e.pointerId === pid) pid = null; }
     var EV = [['pointerdown', pd], ['pointermove', pm], ['pointerup', pu], ['pointercancel', pu]]; EV.forEach(function (x) { cv.addEventListener(x[0], x[1]); });
-    function btn(k, on) { if (!on) return; if (mode === 'card') { if (k === 'l' || k === 'r') { sel = (Math.max(0, sel) + (sel < 0 ? 0 : k === 'l' ? cards.length - 1 : 1)) % cards.length; draw(); } else if (k === 'A') { if (sel < 0) { sel = 0; draw(); } else choose(sel); } return; } if (mode !== 'place') return; if (k === 'A') return paint(); if (k === 'B') return spin(); var d = { l: [-1, 0], r: [1, 0], u: [0, -1], d: [0, 1] }[k]; if (d) { cur.x += d[0]; cur.z += d[1]; clampCur(); } }
+    function btn(k, on) { if (!on) return; if (mode === 'card') { if (k === 'l' || k === 'r') { sel = (Math.max(0, sel) + (sel < 0 ? 0 : k === 'l' ? cards.length - 1 : 1)) % cards.length; draw(); } else if (k === 'A') { if (sel < 0) { sel = 0; draw(); } else choose(sel); } return; } if (mode !== 'place') return; if (k === 'd' && !cur.any && cur.z + cur.h >= G.n) { if (!cur.any) { mode = 'card'; cur = null; draw(); tip(); } return; } if (k === 'A') return paint(); if (k === 'B') return spin(); var d = { l: [-1, 0], r: [1, 0], u: [0, -1], d: [0, 1] }[k]; if (d) { cur.x += d[0]; cur.z += d[1]; clampCur(); } }
 
     // ---- 表示 ----
-    function rect(k) { var s = 60 / Math.max(k.a, k.b, 4), h = ''; for (var j = 0; j < k.a; j++) for (var i = 0; i < k.b; i++) h += '<path d="M' + (32 - k.b * s / 2 + i * s + 0.6) + ' ' + (32 - k.a * s / 2 + j * s + 0.6) + 'h' + (s - 1.2) + 'v' + (s - 1.2) + 'h-' + (s - 1.2) + 'z"/>'; return '<svg viewBox="0 0 64 64" fill="' + COL[who] + '">' + h + '</svg>'; }
+    function rect(k) { var s = 60 / Math.max.apply(null, cards.map(function (c) { return Math.max(c.a, c.b); }).concat(4)), h = ''; for (var j = 0; j < k.a; j++) for (var i = 0; i < k.b; i++) h += '<path d="M' + (32 - k.b * s / 2 + i * s + 0.6) + ' ' + (32 - k.a * s / 2 + j * s + 0.6) + 'h' + (s - 1.2) + 'v' + (s - 1.2) + 'h-' + (s - 1.2) + 'z"/>'; return '<svg viewBox="0 0 64 64" fill="' + COL[who] + '">' + h + '</svg>'; }
     function draw() {
       var o = X.$('.pt-b'); if (!o) { o = document.createElement('div'); o.className = 'pt-b'; X.hud.appendChild(o); } var on = mode === 'card' || mode === 'place';
-      o.innerHTML = !on ? '' : cur && cur.any ? '<div class="pt-sp mi-out">スペシャル！ どこでも ぬれる</div><div class="pt-act">' + go() + '</div>' : '<div class="pt-c">' + cards.map(function (k, i) { return '<button data-i2="' + i + '" class="' + (i === sel ? 'on' : '') + '">' + rect(k) + '<b>' + k.a + ' × ' + k.b + '</b></button>'; }).join('') + '</div>' + (mode === 'place' ? '<div class="pt-act"><button class="pt-r">' + F('回《まわ》す') + '</button>' + go() + '</div>' : '');
+      o.innerHTML = !on ? '' : cur && cur.any ? '<div class="pt-sp mi-out">スペシャル！ どこでも ぬれる</div><div class="pt-act">' + go() + '</div>' : '<div class="pt-c">' + cards.map(function (k, i) { return '<button data-i2="' + i + '" class="' + (i === sel ? 'on' : '') + '">' + rect(k) + '<b>' + (S.lv === 'a' ? Math.max(k.a, k.b) + ' ＋ ' + Math.max(k.a, k.b) : k.a + ' × ' + k.b) + '</b></button>'; }).join('') + '</div>' + (mode === 'place' ? '<div class="pt-act"><button class="pt-r">' + F('回《まわ》す') + '</button>' + go() + '</div>' : '');
       function go() { return '<button class="go pt-go">' + F('投《な》げる') + '</button>'; }
       o.querySelectorAll('[data-i2]').forEach(function (b) { b.onclick = function () { if (root.Sound) root.Sound.unlock(); X.snd('tap'); choose(+b.dataset.i2); }; }); var r = o.querySelector('.pt-r'), g = o.querySelector('.pt-go'); if (r) r.onclick = function () { X.snd('tap'); spin(); }; if (g) g.onclick = paint;
     }
@@ -82,35 +83,41 @@
     function score(v) { if (v) shown = v; var o = X.$('.pt-s'); if (!o) { o = document.createElement('div'); o.className = 'pt-s'; X.hud.appendChild(o); } o.innerHTML = [0, 1].map(function (i) { return '<div class="' + (i === who ? 'on' : '') + '" style="--c:' + COL[i] + '"><span>' + F(S.p === '2' ? NIN[i] : i ? 'ライバル' : 'きみ') + '</span><b>' + shown[i] + '</b><small>マス</small>' + (i && S.p !== '2' ? '' : '<em>' + [0, 1, 2].map(function (k) { return '<i class="' + (k < G.power[i] ? 'f' : '') + '"></i>'; }).join('') + '</em>') + '</div>'; }).join('') + '<p>' + F('あと ' + Math.max(0, C.TURNS - G.turn) + '回《かい》') + '</p>'; }
 
     // ---- 問題 ----
-    function dots(w, h) { return '<svg class="pt-q" viewBox="0 0 ' + w * 10 + ' ' + h * 10 + '" style="max-width:' + w * 26 + 'px">' + Array.from({ length: w * h }, function (_, i) { return '<path d="M' + (i % w * 10 + 0.6) + ' ' + (Math.floor(i / w) * 10 + 0.6) + 'h8.8v8.8h-8.8z" fill="' + (Math.floor(i / w) % 2 ? '#ffb37a' : '#ff7a1a') + '"/>'; }).join('') + '</svg>'; }
+    // 絵は「たての数」を よこの列の数だけならべる（式と同じ考え方）。1年の問題は 2れつ
+    function dots(w, h, rows) { return '<svg class="pt-q" viewBox="0 0 ' + w * 10 + ' ' + h * 10 + '" style="max-width:' + w * 26 + 'px">' + Array.from({ length: w * h }, function (_, i) { return '<path d="M' + (i % w * 10 + 0.6) + ' ' + (Math.floor(i / w) * 10 + 0.6) + 'h8.8v8.8h-8.8z" fill="' + ((rows ? Math.floor(i / w) : i % w) % 2 ? '#ffb37a' : '#ff7a1a') + '"/>'; }).join('') + '</svg>'; }
     function ask(c) {
-      var h = c.h, w = c.w, n = h * w, q; if (h < 2 || w < 2) return null;
-      if (S.lv === 'a') { var b = Math.max(h, w); if (Math.min(h, w) !== 2) return null; q = { step: b * 2 <= 10 ? 2 : null, k: b + '+' + b, lead: b + 'マスが 2れつ。全部《ぜんぶ》で何《なん》マス？', q: b + ' ＋ ' + b + ' は？', a: String(n), c: X.near(n, [-1, 1, -2, 2]), full: b + ' ＋ ' + b + ' ＝ ' + n, see: { t: 'add', n: [b, b] }, pic: dots(b, 2) }; }
-      else if (G.L.hole && Math.random() < 0.4) q = { step: 10, k: 'd' + n + '/' + h, lead: n + 'マスぬれた。たては ' + h + 'マス。よこは何《なん》マス？', q: h + ' × □ ＝ ' + n + ' □は？', a: String(w), c: X.near(w, [-1, 1, -2, 2]), full: h + ' × ' + w + ' ＝ ' + n, see: { t: 'mul', n: [h, w] }, pic: dots(w, h) };
-      else q = { step: ROW[h] || null, k: h + 'x' + w, lead: 'たて ' + h + 'マス、よこ ' + w + 'マス。何《なん》マスぬれた？', q: h + ' × ' + w + ' は？', a: String(n), c: X.near(n, [-h, h, -1, 1]), full: h + ' × ' + w + ' ＝ ' + n, see: { t: 'mul', n: [h, w] }, pic: dots(w, h) };
-      q.two = who === 1; q.mute = q.two || !q.step; return q;
+      var h = c.h, w = c.w, n = h * w, q, say = who === 1 && S.p !== '2' ? 'ライバルがぬった。' : ''; if (h < 2 || w < 2) return null;
+      if (S.lv === 'a') { var b = Math.max(h, w); if (Math.min(h, w) !== 2) return null; q = { step: b * 2 <= 10 ? 2 : null, k: b + '+' + b, lead: say + b + 'マスが 2れつ。全部《ぜんぶ》で何《なん》マス？', q: b + ' ＋ ' + b + ' は？', a: String(n), c: X.near(n, [-1, 1, -2, 2]), full: b + ' ＋ ' + b + ' ＝ ' + n, see: { t: 'add', n: [b, b] }, pic: dots(b, 2, true) }; }
+      else if (G.L.hole && Math.random() < 0.4) q = { step: 10, k: 'd' + n + '/' + h, lead: say + n + 'マスぬれた。たては ' + h + 'マス。よこは何《なん》マス？', q: h + ' × □ ＝ ' + n + ' □は？', a: String(w), c: X.near(w, [-1, 1, -2, 2]), full: h + ' × ' + w + ' ＝ ' + n, see: { t: 'mul', n: [h, w] }, pic: dots(w, h) };
+      else q = { step: ROW[h] || null, k: h + 'x' + w, lead: say + 'たて ' + h + 'マス、よこ ' + w + 'マス。何《なん》マスぬれた？', q: h + ' × ' + w + ' は？', a: String(n), c: X.near(n, [-h, h, -1, 1]), full: h + ' × ' + w + ' ＝ ' + n, see: { t: 'mul', n: [h, w] }, pic: dots(w, h) };
+      q.c = q.c.map(function (v) { return v === '0' ? String(+q.a + 3) : v; }); q.two = who === 1 && S.p === '2'; q.mute = q.two || !q.step; return q;
     }
 
     // ---- 1ゲーム ----
     function wait() { return new Promise(function (ok) { done = function (c, l) { ok([c, l]); }; }); }
+    // 答えて、正解が3つたまったら スペシャル（ライバルがぬった広さも 自分が答える）
+    var log = [];
+    async function quiz(c, l) {
+      var q = ask(c), full = false, me = S.p === '2' ? who : 0; if (q) { mode = 'ask'; if (await X.ask(q, log)) full = G.right(me); } score(G.count()); if (!full) { if (q && who === me) X.msg('＋' + l.length + 'マス', 'ok dg', 1); return; }
+      who = me; X.snd('friend'); joy[me] = 1.6; score(); X.msg('スペシャル！<small>3 × 3 を どこでもぬれる</small>', 'ok dg', 1.7); await X.wait(1500); var b = G.best(me); sel = -1; cur = { x: b[0], z: b[1], w: 3, h: 3, any: true }; mode = 'place'; draw(); shape(); await wait(); G.power[me] = 0; mode = 'ask'; draw(); score(G.count());
+    }
     async function game() {
-      G = C.make(S.lv); board(); who = 0; shown = [0, 0]; var log = [], two = S.p === '2'; X.bgm(root.Bgm && root.Bgm.LOOP && root.Bgm.LOOP.mini ? 'mini' : 'field');
-      for (G.turn = 0; G.turn < C.TURNS && G.empty(); G.turn++) for (who = 0; who < 2 && G.empty(); who++) {
+      G = C.make(S.lv); board(); who = 0; shown = [0, 0]; log = []; var two = S.p === '2', first = two && Math.random() < 0.5 ? 1 : 0; X.bgm(root.Bgm && root.Bgm.LOOP && root.Bgm.LOOP.mini ? 'mini' : 'field');
+      for (G.turn = 0; G.turn < C.TURNS && G.empty(); G.turn++) for (var o = 0; o < 2 && G.empty(); o++) {
+        who = (first + G.turn + o) % 2;                                                              // 先に投げる人は 1回ごとに入れかわる
         score(); cards = G.cards(); sel = -1; cur = null;
-        if (who === 1 && !two) { mode = 'cpu'; draw(); X.msg('ライバルの番《ばん》', 'dg', 0.9); await X.wait(900); var k = G.cpu(cards), w1 = wait(); mode = 'throw'; shoot({ x: k.x, z: k.z, w: k.b, h: k.a }); await w1; score(G.count()); await X.wait(450); continue; }
-        if (two) X.msg(NIN[who] + 'の番《ばん》', 'ok dg', 1.1); mode = 'card'; draw(); tip(); var r = await wait(); mode = 'ask'; draw(); var q = ask(r[0]), full = false;
-        if (q) { if (await X.ask(q, log)) full = G.right(who); } score(G.count()); if (q && !full) X.msg('＋' + r[1].length + 'マス', 'ok', 1);
-        if (full) { X.snd('friend'); joy[who] = 1.6; X.msg('スペシャル！<small>3 × 3 を どこでもぬれる</small>', 'ok', 1.7); await X.wait(1500); var b = G.best(who); cur = { x: b[0], z: b[1], w: 3, h: 3, any: true }; mode = 'place'; draw(); shape(); r = await wait(); G.power[who] = 0; mode = 'ask'; draw(); score(G.count()); }
+        if (who === 1 && !two) { mode = 'cpu'; draw(); X.msg('ライバルの番《ばん》', 'dg', 0.9); await X.wait(900); var k = G.cpu(cards), w1 = wait(); mode = 'throw'; shoot({ x: k.x, z: k.z, w: k.b, h: k.a }); var rr = await w1; mode = 'ask'; await quiz(rr[0], rr[1]); await X.wait(500); continue; }
+        if (two) X.msg(NIN[who] + 'の番《ばん》', 'ok dg', 1.1); mode = 'card'; draw(); tip(); var r = await wait(); mode = 'ask'; draw(); await quiz(r[0], r[1]);
         await X.wait(700);
       }
       who = 0; mode = 'end'; cur = null; draw(); X.tip(''); var n = G.count(), hi = Math.max(n[0], n[1]), lo = Math.min(n[0], n[1]); score(n);
-      if (S.lv !== 'a' && hi !== lo) { var dq = { step: lo > 9 ? 6 : null, k: hi + '-' + lo, lead: hi + 'マスと ' + lo + 'マス。ちがいは何《なん》マス？', q: hi + ' − ' + lo + ' は？', a: String(hi - lo), c: X.near(hi - lo, [-10, 10, -1, 1]), full: hi + ' − ' + lo + ' ＝ ' + (hi - lo), see: { t: 'sub', n: [hi - lo, lo] } }; dq.two = two; dq.mute = two || !dq.step; await X.ask(dq, log); }
+      if (S.lv !== 'a' && hi !== lo) { var dq = { step: lo > 10 && hi <= 89 && hi - lo > 10 ? 6 : null, k: hi + '-' + lo, lead: hi + 'マスと ' + lo + 'マス。ちがいは何《なん》マス？', q: hi + ' − ' + lo + ' は？', a: String(hi - lo), c: X.near(hi - lo, hi - lo > 10 ? [-10, 10, -1, 1] : [1, 2, 3]), full: hi + ' − ' + lo + ' ＝ ' + (hi - lo), see: { t: 'sub', n: [hi - lo, lo] } }; dq.two = two; dq.mute = two || !dq.step; await X.ask(dq, log); }
       mode = 'menu'; X.$('.mi-ps').style.display = 'none'; X.hud.querySelectorAll('.pt-s,.pt-b').forEach(function (e) { e.style.display = 'none'; }); var win = n[0] === n[1] ? -1 : n[0] > n[1] ? 0 : 1; X.bgm('win'); if (win >= 0) { joy[win] = 6; X.burst(home[win].x, 3, home[win].z + 1, 60, 6); }
       var mine = log.filter(function (x) { return !x.q.two; }), ok = log.filter(function (x) { return x.ok; }).length, bad = log.filter(function (x) { return !x.ok; }).slice(0, 3);
       var h = '<div class="bw-res">' + n.map(function (v, i) { return '<div style="border-color:' + COL[i] + '"><span>' + (two ? NIN[i] : i ? 'ライバル' : 'きみ') + '</span><b>' + v + 'マス</b></div>'; }).join('') + '</div><p>問題《もんだい》 ' + log.length + '問《もん》のうち ' + ok + '問《もん》正解《せいかい》' + (bad.length ? '<br>もう一度《いちど》見《み》よう：' + bad.map(function (x) { return '<span style="white-space:nowrap">' + x.q.full + '</span>'; }).join('　') : '') + '</p>';
       if (await X.result(win < 0 ? '引《ひ》き分《わ》け！' : two ? NIN[win] + 'の勝《か》ち！' : win ? 'ライバルの勝《か》ち' : 'きみの勝《か》ち！', h, { game: 'paint', lv: S.lv, score: n[0], win: win === 0, right: mine.filter(function (x) { return x.ok; }).length, total: mine.length, log: log })) start();
     }
     async function start() { mode = 'menu'; cur = null; who = 0; G = C.make(S.lv); board(); X.bgm('town'); await X.menu('いろぬり広場《ひろば》', 'カードの長方形《ちょうほうけい》に ペンキをぬろう。広《ひろ》くぬった方《ほう》の勝《か》ち。<br>正解《せいかい》3回《かい》で、相手《あいて》の色《いろ》もぬりかえる スペシャル！', [['むずかしさ', 'lv', [['a', '2れつ'], ['b', '2〜5'], ['c', '2〜8'], ['d', '達人《たつじん》']]], ['人数《にんずう》', 'p', [['1', 'ライバルと対戦《たいせん》'], ['2', '2人《ふたり》で対戦《たいせん》']]]], S); game(); }
-    return { start: start, tick: tick, S: S, choose: choose, spin: spin, paint: paint, mode: function () { return mode; }, get core() { return G; }, get cards() { return cards; }, get cur() { return cur; }, btn: btn, pick: function (s) { if (G.L !== C.LEVELS[s.lv]) { G = C.make(s.lv); board(); } }, end: function () { EV.forEach(function (x) { cv.removeEventListener(x[0], x[1]); }); sc.fog = null; } };
+    return { start: start, tick: tick, S: S, choose: choose, spin: spin, paint: paint, mode: function () { return mode; }, get core() { return G; }, get cards() { return cards; }, get cur() { return cur; }, btn: btn, pick: function (s) { if (G.L !== C.LEVELS[s.lv]) { G = C.make(s.lv); board(); } }, end: function () { cam.clearViewOffset(); [sea, glint, pave, drops, gp].concat(gl).forEach(function (m) { m.geometry.dispose(); m.material.dispose(); }); EV.forEach(function (x) { cv.removeEventListener(x[0], x[1]); }); sc.fog = null; } };
   });
 })(window);

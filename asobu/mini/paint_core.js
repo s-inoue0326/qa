@@ -3,11 +3,11 @@
 (function (root) {
   'use strict';
   var LEVELS = {                                                   // n 板の1辺、pool 辺の長さ、max いちばん広いカード、cpu 相手がいちばん広い置き方を選ぶ割合
-    a: { n: 7, pool: [2, 3], max: 6, cpu: 0.35 },
-    b: { n: 9, pool: [2, 3, 4, 5], max: 15, cpu: 0.5 },
-    c: { n: 11, pool: [2, 3, 4, 5, 6, 7, 8], max: 32, cpu: 0.6 },
-    d: { n: 12, pool: [3, 4, 5, 6, 7, 8, 9], max: 42, cpu: 0.75, hole: true }
-  }, NEED = 3, TURNS = 6;
+    a: { n: 8, pool: [2, 3, 4, 5], max: 10, cpu: 0.7, two: true },
+    b: { n: 9, pool: [2, 3, 4, 5], max: 12, cpu: 0.8 },
+    c: { n: 11, pool: [2, 3, 4, 5, 6, 7, 8], max: 24, cpu: 0.9 },
+    d: { n: 12, pool: [3, 4, 5, 6, 7, 8, 9], max: 36, cpu: 0.8, hole: true }
+  }, NEED = 3, TURNS = 4;
   function make(lv, rnd) {
     rnd = rnd || Math.random; var L = LEVELS[lv], n = L.n, G = { L: L, n: n, c: Array(n * n).fill(0), power: [0, 0], turn: 0 };
     G.fits = function (x, z, w, h, any) { if (x < 0 || z < 0 || x + w > n || z + h > n) return false; if (any) return true; for (var j = z; j < z + h; j++) for (var i = x; i < x + w; i++) if (G.c[j * n + i]) return false; return true; };
@@ -16,8 +16,8 @@
     // カード3枚：広さのちがう物を、置ける物だけから。大きい物が置けなくなったら 小さい長方形も出す
     G.cards = function () {
       var all = [], small = []; function add(l, a, b) { var k = { a: a, b: b }; if (G.can(k)) l.push(k); }
-      L.pool.forEach(function (a) { L.pool.forEach(function (b) { if (a <= b && a * b <= L.max) add(all, a, b); }); }); if (all.length < 3) for (var b = 1; b <= 5; b++) for (var a = 1; a <= 2; a++) if (a <= b && a * b > 1 && !all.some(function (k) { return k.a === a && k.b === b; })) add(small, a, b); if (!all.length && !small.length) add(small, 1, 1);
-      var l = shuffle(all).concat(shuffle(small)).slice(0, 3); return l.map(function (k) { return rnd() < 0.5 ? k : { a: k.b, b: k.a }; }).sort(function (p, q) { return p.a * p.b - q.a * q.b; });
+      L.pool.forEach(function (a) { L.pool.forEach(function (b) { if (a <= b && a * b <= L.max && (!L.two || a === 2)) add(all, a, b); }); }); if (all.length < 3) for (var b = 1; b <= 5; b++) for (var a = 1; a <= 2; a++) if (a <= b && a * b > 1 && !all.some(function (k) { return k.a === a && k.b === b; })) add(small, a, b); if (!all.length && !small.length) add(small, 1, 1);
+      var l = [], seen = {}; shuffle(all).concat(shuffle(small)).forEach(function (k) { if (l.length < 3 && !seen[k.a * k.b]) { seen[k.a * k.b] = 1; l.push(k); } }); return l.map(function (k) { return rnd() < 0.5 ? k : { a: k.b, b: k.a }; });     // 広さの順には並べない（どれが広いかは自分で考える）
     };
     function shuffle(l) { l = l.slice(); for (var i = l.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), t = l[i]; l[i] = l[j]; l[j] = t; } return l; }
     G.put = function (who, x, z, w, h, any) { if (!G.fits(x, z, w, h, any)) return null; var l = []; for (var j = z; j < z + h; j++) for (var i = x; i < x + w; i++) { var q = j * n + i; if (G.c[q] !== who + 1) l.push(q); G.c[q] = who + 1; } return l; };
@@ -27,7 +27,7 @@
     // 3×3 で いちばん得な場所（相手・まだのマスが多い所）
     G.best = function (who) { var b = null, v = -1; G.spots(3, 3, true).forEach(function (s) { var t = 0; for (var j = 0; j < 3; j++) for (var i = 0; i < 3; i++) { var c = G.c[(s[1] + j) * n + s[0] + i]; t += c === 2 - who ? 2 : c ? 0 : 1; } if (t > v) { v = t; b = s; } }); return b; };
     // 相手：カードを選び、置く
-    G.cpu = function (cards) { cards = cards.slice(); var k = rnd() < L.cpu ? cards[cards.length - 1] : cards[Math.floor(rnd() * cards.length)], w = k.b, h = k.a, s = G.spots(w, h); if (!s.length || G.spots(h, w).length && rnd() < 0.5) { s = G.spots(h, w); var t = w; w = h; h = t; } var p = s[Math.floor(rnd() * s.length)]; return { a: h, b: w, x: p[0], z: p[1] }; };
+    G.cpu = function (cards) { cards = cards.slice().sort(function (p, q) { return p.a * p.b - q.a * q.b; }); var k = rnd() < L.cpu ? cards[cards.length - 1] : cards[Math.floor(rnd() * cards.length)], w = k.b, h = k.a, s = G.spots(w, h); if (!s.length || G.spots(h, w).length && rnd() < 0.5) { s = G.spots(h, w); var t = w; w = h; h = t; } var p = s[Math.floor(rnd() * s.length)]; return { a: h, b: w, x: p[0], z: p[1] }; };
     return G;
   }
   root.PaintCore = { LEVELS: LEVELS, NEED: NEED, TURNS: TURNS, make: make };
