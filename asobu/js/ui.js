@@ -169,6 +169,7 @@
     shop: function () { return { img: propOf('shop'), pixel: true }; },
     cave: function () { return { img: propOf('cave'), pixel: true }; },
     race: function () { return { img: propOf('race'), pixel: true }; },
+    mini: function () { return { img: propOf('mini'), pixel: true }; },
     warp: function (e) { return { img: propOf(s.warp[e.id] ? 'warp' : 'warpoff'), pixel: true }; },
     person: function (e, hx) { return { img: img(ART.people[e.who].idle), size: 2.2, live: true, flip: hx < e.at[0] + 0.5 }; },
     talk: function (e, hx) { return e.art === 'pet' ? { img: img(ART.starters[PET()].idle), size: 1.5, live: true, flip: hx < e.at[0] + 0.5 } : { img: propOf('sign'), pixel: true }; }
@@ -205,6 +206,14 @@
       log('race', 1); keepPos(); await Race.open({ who: isGirl() ? 'girl_' + combo(s.hero) : 'boy_' + combo(s.hero).split('_')[0], still: s.opt.still, quiz: quiz,
         onAnswer: function (q, first, info) { if (q.step) q.kr = note1(q.kr, { st: q.step, x: q, sec: info && info.sec }, info && !info.ok ? info.pick : null); if (info && info.again || !q.step) return; C.quizDone(s, null, 0, { step: q.step, k: q.k, right: !!first, eased: false, sec: Math.min(60, info && info.sec || 4), fast: false }, true, today()); save(); },
         onResult: function (r) { var n = r.log.filter(function (x) { return x.ok && !x.again; }).length, g = C.raceDone(s, n, today(), e); save(); return g.coin ? 'コイン ＋' + g.coin : n ? '今日のコインは もう終わり' : ''; } });
+      await save(); await grew(lv0); field();
+    },
+    mini: async function (e) {                    // ゲームセンター（mini/ の部品）。遊びの中の問題に1回目で合った数だけコイン
+      var d = s.mini && s.mini.d === today() ? s.mini.n : 0, left = Math.max(0, e.perDay - d), lv0 = s.hero.lv, a = plainArt(); if (await ask('ゲームセンターに入る？<div class="sub">遊びの中の問題に1回目で正解すると、1問 ' + coins(e.coin) + '<br>' + (left ? 'コインは今日あと' + left + '回' : '今日のコインは終わり（練習はできる）') + '</div>', ['入る', 'やめる'])) return;
+      if (!window.Mini) { toast('準備中…'); await new Promise(function (ok, ng) { var x = document.createElement('script'); x.src = 'mini/mini.js?m=2'; x.onload = ok; x.onerror = function () { x.remove(); ng(new Error('mini')); }; document.head.appendChild(x); }).catch(function () {}); if (!window.Mini) return ask('ゲームを読みこめませんでした。<br>もう一度試してください。', ['わかった']); }
+      log('mini', 1); keepPos(); await Mini.open({ art: { idle: a.idle, joy: a.joy }, grade: s.hero.grade || 1, still: s.opt.still,
+        onAnswer: function (q, first, info) { if (!q.step) return; q.kr = note1(q.kr, { st: q.step, x: q, sec: info.sec }, first ? null : info.pick); C.quizDone(s, null, 0, { step: q.step, k: q.k, right: !!first, eased: false, sec: Math.min(60, info.sec || 4), fast: false }, true, today()); save(); },
+        onResult: function (r) { var g = C.miniDone(s, r.right, today(), e); save(); return g.coin ? 'コイン ＋' + g.coin : r.right ? '今日のコインは もう終わり' : ''; } });
       await save(); await grew(lv0); field();
     },
     job: function () { return job(); },

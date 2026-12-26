@@ -1,0 +1,8 @@
+// リズムの判定の点検：node asobu/mini/test/rhythm.js（27のうち 当たった数。金25・銀20・銅14）
+require('../rhythm_core.js'); const R = globalThis.RhythmCore, assert = require('assert'); let s = 3; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647, g = () => (rnd() + rnd() + rnd() - 1.5) / 1.5;
+function run(n, mk, two) { R.reset(); const a = { got: 0, just: 0 }; for (let r = 0; r < 3; r++) { const G = R.make(n, r, 9), taps = mk(G).sort((a, b) => a[0] - b[0]); let i = 0; for (let t = 0; !G.end(t); t += 1 / 60) { while (i < taps.length && taps[i][0] <= t) { G.tap(taps[i][0], two ? taps[i][1] : null); i++; } G.miss(t, two); } const q = G.sum(); a.got += q.just + q.ok; a.just += q.just; } return a.got; }
+const kid = (b, w) => G => G.hits.map(h => [h.t + b + g() * w, h.who]), beat = f => G => Array.from({ length: Math.ceil(G.len * f) + 8 }, (_, i) => [(i / f + 3) / G.rate, 0]);
+const T = [['正確', kid(0, .04), 27], ['0.1秒おくれ', kid(.1, .05), 24], ['0.15秒早い', kid(-.15, .05), 20], ['0.25秒おくれ', kid(.25, .05), 18], ['ふらつく子', kid(.03, .16), 22], ['全部の拍', beat(1), -5], ['倍の速さで連打', beat(2), -5], ['早い空打ち1回つき', G => kid(0, .03)(G).concat(G.hits.map(h => [h.t - .7 / G.rate, 0])), null]];
+for (const [name, mk, lim] of T) { const o = [2, 3, 4, 5, 6, 7, 8, 9].map(n => run(n, mk)); console.log(name, o.join(' ')); if (lim != null) for (const v of o) assert(lim < 0 ? v <= -lim : v >= lim, name + ' ' + v); }
+// 2人：2人目が ずっと連打しても、1人目の太鼓（15こ）は消えない
+const o2 = [2, 3, 6, 9].map(n => run(n, G => kid(0, .03)(G).filter(x => !x[1]).concat(beat(2)(G).map(x => [x[0], 1])), true)); console.log('2人・となりが連打', o2.join(' ')); o2.forEach(v => assert(v >= 15 && v <= 18)); console.log('OK');
