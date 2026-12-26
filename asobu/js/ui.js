@@ -1,7 +1,7 @@
 // 画面。ルールの計算は engine.js / core.js、絵の場所は data/art.json、話は data/town.json。ここには数字を書かない。
 (function () {
   'use strict';
-  var app = document.getElementById('app'), R, A, ART, DEX, KAN, ALLK, C, s, T = Clock, V = '?v=33', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false;
+  var app = document.getElementById('app'), R, A, ART, DEX, KAN, ALLK, C, s, T = Clock, V = '?v=34', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false;
   function el(html) { var d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
   function $(q, p) { return (p || app).querySelector(q); }
   function $$(q, p) { return Array.prototype.slice.call((p || app).querySelectorAll(q)); }
@@ -545,12 +545,12 @@
         var o2 = { x: x, h: H, lv: hs.lv, m: hs.m, done: hs.done, at: miss ? Math.min(3, hs.lv + 1) : Math.max(1, hs.lv), lost: miss && (o.lost || 'おしい！ ヒントを見てみよう'), KY: KY, tap: function () { Sound.play('tap'); }, ok: function () { Sound.play('get'); }, ng: function () { Sound.play('guard'); } };
         hs.lv = Math.max(hs.lv, o2.at); seenHint(); T.speed(1); return HintBox.open(o2).then(function (v) { hs.lv = v.lv; hs.m = v.m; hs.done = v.done; seenHint(); });
       }
-      function seenHint() { if (!r.right) return keepMiss(); r.hint = hs.lv; if (o.keep) { o.keep.h = hs.lv; save(); } }   // 扉の問題は、「あとで」や読み込み直しのあとも、ヒントを見たことを覚えておく
+      function seenHint() { if (!r.right) return keepMiss(); r.hint = hs.lv; if (o.keep) { o.keep.h = hs.lv; o.keep.hs = hs; save(); } }   // 扉の問題は、「あとで」や読み込み直しのあとも、ヒントを見たことを覚えておく
       function hlog(done) { if (!hs) return null; var h = { t: hs.t, st: hs.st, k: hs.k, lv: hs.lv, how: hs.how, x: hs.x, m: hs.m, g: hs.g, ok: done ? 1 : 0 }; return h; }
-      function keepMiss() { r.hlog = hlog(false); C.pend(s, r, today()); save(); }
+      function keepMiss() { if (o.keep) delete o.keep.hs; r.hlog = hlog(false); C.pend(s, r, today()); save(); }
       function put(l) {
         T.speed(1); one = T.active; cmd.innerHTML = '<div class="hd"><span class="grow">' + (r.right ? o.head : 'もう一度やってみよう') + '</span>' + (H ? '<button data-i>ヒント</button>' : '') + (o.easy && r.right && !r.eased && C.easier(s, lv) !== lv ? '<button data-e>やさしくする</button>' : '') + (x.say && window.speechSynthesis ? '<button data-v>英語を聞く</button>' : '') + (o.quit ? '<button data-z>あとで</button>' : '') + '</div><div class="qz' + (QuizKyouka.plain(x.q).length > 16 ? ' lg' : '') + '">' + KY(x.q) + '</div><div class="g4 g3' + (l.some(function (c) { return QuizKyouka.plain(c).length > 4; }) ? ' sm' : '') + (l.some(function (c) { return QuizKyouka.plain(c).length > 9; }) ? ' xs' : '') + '">' + l.map(function (c) { return '<button data-q="' + esc(c) + '">' + KY(c) + '</button>'; }).join('') + '</div>';
-        on('[data-z]', function () { if (hs && r.right) { Hint.log(s, hlog(false)); save(); } ok(null); }, cmd); on('[data-i]', function () { hint(false).then(function () { if (cmd.isConnected) put(l); }); }, cmd); on('[data-v]', function () { try { speechSynthesis.cancel(); var w = new SpeechSynthesisUtterance(x.say); w.lang = 'en-US'; w.rate = 0.85; speechSynthesis.speak(w); } catch (e) {} }, cmd);
+        on('[data-z]', function () { if (hs && r.right && !o.keep) { Hint.log(s, hlog(false)); save(); } ok(null); }, cmd); on('[data-i]', function () { hint(false).then(function () { if (cmd.isConnected) put(l); }); }, cmd); on('[data-v]', function () { try { speechSynthesis.cancel(); var w = new SpeechSynthesisUtterance(x.say); w.lang = 'en-US'; w.rate = 0.85; speechSynthesis.speak(w); } catch (e) {} }, cmd);
         on('[data-e]', function () { if (hs) Hint.log(s, hlog(false)); r.hint = 0; lv = C.easier(s, lv); r.eased = true; make(); $('.hd .grow', cmd).textContent = 'やさしい問題にしたよ'; }, cmd);
         on('[data-q]', async function (b) {
           $$('button', cmd).forEach(function (y) { y.disabled = true; });
@@ -561,7 +561,7 @@
           cmd.innerHTML = '<div class="hd"><span class="grow">' + (o.lost || '考え方を見てみよう') + '</span></div><div class="qs">' + see(x.see) + '<div>' + (x.see.t === 'mul' ? x.see.n[0] + 'が' + x.see.n[1] + 'つ分<br>' : '') + '答えは <b>' + KY(x.a) + '</b></div></div><div class="row c rt"><button class="go" data-n>もう一度</button></div>'; on('[data-n]', function () { put(Quiz.shuffle(x.c, rnd)); }, cmd);
         }, cmd);
       }
-      function start() { H = o.sub || o.test || o.boss ? null : Hint.make(lv, x); hs = null; put(x.c); }
+      function start() { H = o.sub || o.test || o.boss ? null : Hint.make(lv, x); hs = H && o.keep && o.keep.hs || null; put(x.c); }
       function make() { x = Quiz.make(lv, rnd); start(); }
       Bgm.hush(true); if (o.x) { x = o.x; start(); } else make();
     }).then(function (r) { Bgm.hush(false); return r; });
