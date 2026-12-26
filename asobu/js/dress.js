@@ -6,30 +6,33 @@ var Dress = (function () {
   'use strict';
   var BASE = 'img/girl/', W = 300, H = 320, D = 320, FRAMES = 24;
   var BODY = ['idle', 'attack', 'guard', 'dodge', 'joy', 'hit', 'sleep', 'ko'], ARMED = BODY.slice(0, 5);   // 前の5つは武器を持つ
-  var OUTFITS = [['fudan', 'あかい ジャケット'], ['ballet', 'バレエ'], ['dot', 'みずたま'], ['dance', 'ダンス'], ['y2k', 'むらさき ジャージ'], ['winter', 'ふゆの ニット']].map(pair);
-  var HAIRS = [['layer', 'はねた かみ'], ['bob', 'ボブ'], ['twin5', 'ツインテール'], ['pony5', 'ポニーテール'], ['half', 'おだんご']].map(pair);
-  var FIRST = { o: 'y2k', h: 'twin5' }, imgs = {};
-  var LEG = { fudan: [0.707, 0.82, 0], ballet: [0.707, 0.82, 0], dot: [0.707, 0.82, 0], dance: [0.707, 0.806, 0], y2k: [0.707, 0.82, 0], winter: [0.707, 0.82, 0] };   // 歩くとき足だけを動かすための割合（art.json の leg と同じ形）。スカートのすそより下だけを動かす
+  var OUTFITS = [['fudan', 'ジャケット'], ['ballet', 'バレエ'], ['dot', '水玉'], ['dance', 'ダンス'], ['y2k', 'ジャージ'], ['winter', 'ニット'], ['yoroi', '鎧']].map(pair);
+  var HAIRS = [['layer', 'はねた髪'], ['bob', 'ボブ'], ['twin5', 'ツインテール'], ['pony5', 'ポニーテール'], ['half', 'お団子']].map(pair);
+  var FIRST = { o: 'fudan', h: 'twin5' }, imgs = {};
+  var LEG = { fudan: [0.707, 0.82, 0], ballet: [0.707, 0.82, 0], dot: [0.707, 0.82, 0], dance: [0.707, 0.806, 0], y2k: [0.707, 0.82, 0], winter: [0.707, 0.82, 0], yoroi: [0.707, 0.838, 0] };   // 歩くとき足だけを動かすための割合（art.json の leg と同じ形）。スカートのすそより下だけを動かす
+  function boyLeg(o) { return [0.685, o === 'yoroi' ? 0.838 : 0.806, 0]; }   // 男の子の足の割合
   var BODY_AT = [0.667, 0.956], DANCE_AT = [0.5, 0.92];   // 体の中心と足もとの割合（戦う絵、踊りの絵）
   function pair(x) { return { id: x[0], n: x[1] }; }
   function has(l, id) { return l.some(function (x) { return x.id === id; }); }
-  function key(c) { return (has(OUTFITS, c && c.o) ? c.o : FIRST.o) + '_' + (has(HAIRS, c && c.h) ? c.h : FIRST.h); }   // 知らない番号のときは最初の姿
+  function key(c) { if (c && c.o === 'yoroi') return 'yoroi_layer'; return (has(OUTFITS, c && c.o) ? c.o : FIRST.o) + '_' + (has(HAIRS, c && c.h) ? c.h : FIRST.h); }   // 知らない番号のときは最初の姿。鎧は、髪がかぶとの中に入るので1組だけ
   function load(u) {
     if (!imgs[u]) imgs[u] = new Promise(function (ok, ng) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = function () { delete imgs[u]; ng(new Error('絵が読めない: ' + u)); }; i.src = BASE + u; });
     return imgs[u];
   }
   function toUrl(cv) { return new Promise(function (ok, ng) { cv.toBlob(function (b) { b ? ok(URL.createObjectURL(b)) : ng(new Error('絵が作れない')); }); }); }
   var made = {};   // 作った組み合わせ。同じものは作り直さない
-  function num(w) { return Math.min(6, Math.max(1, +String(w || 'w1').slice(1) || 1)); }
+  // 武器の番号。0 は素手。武器の絵は、w1〜w6＝_weapon、w7〜w12＝_weapon2、w13・w14＝_weapon3 に、1つ1段で入っている
+  function num(w) { var n = w ? +String(w).slice(1) : 1; return n >= 0 && n <= 14 ? n : 1; }
+  function sheet(n) { return n === 0 ? ['_punch', 0] : n <= 6 ? ['_weapon', n - 1] : n <= 12 ? ['_weapon2', n - 7] : ['_weapon3', n - 13]; }
   function make(o, h, w) {
-    var k = key({ o: o, h: h }), n = num(w), id = k + '_' + n;
+    var k = key({ o: o, h: h }), n = num(w), id = k + '_' + n, sh = sheet(n), arm = k + sh[0] + '.webp';
     if (!made[id]) {
-      made[id] = Promise.all([load(k + '_body.webp'), load(k + '_weapon.webp')]).then(function (im) {
-        delete imgs[k + '_body.webp']; delete imgs[k + '_weapon.webp'];   // 大きい元の絵は、切り分けたら手放す
+      made[id] = Promise.all([load(k + '_body.webp'), load(arm)]).then(function (im) {
+        delete imgs[k + '_body.webp']; delete imgs[arm];   // 大きい元の絵は、切り分けたら手放す
         return Promise.all(BODY.map(function (p, i) {
           var cv = document.createElement('canvas'), x = cv.getContext('2d'), j = ARMED.indexOf(p); cv.width = W; cv.height = H;
-          x.drawImage(im[0], i % 4 * W, (i >> 2) * H, W, H, 0, 0, W, H);
-          if (j >= 0) x.drawImage(im[1], j * W, (n - 1) * H, W, H, 0, 0, W, H);
+          if (n === 0 && p === 'attack') x.drawImage(im[1], 0, 0, W, H);   // 素手の攻撃は、体ごと1枚の絵
+          else { x.drawImage(im[0], i % 4 * W, (i >> 2) * H, W, H, 0, 0, W, H); if (n && j >= 0) x.drawImage(im[1], j * W, sh[1] * H, W, H, 0, 0, W, H); }
           return toUrl(cv);
         }));
       }).then(function (u) { var a = {}; BODY.forEach(function (p, i) { a[p] = u[i]; }); return a; });
@@ -52,5 +55,5 @@ var Dress = (function () {
     }, function () {});
     return { stop: function () { on = false; } };
   }
-  return { OUTFITS: OUTFITS, HAIRS: HAIRS, FIRST: FIRST, make: make, free: free, dance: dance, stand: function (o, h) { return BASE + key({ o: o, h: h }) + '_stand.webp'; }, LEG: LEG, BODY_AT: BODY_AT, DANCE_AT: DANCE_AT };
+  return { key: key, OUTFITS: OUTFITS, HAIRS: HAIRS, FIRST: FIRST, make: make, free: free, dance: dance, stand: function (o, h) { return BASE + key({ o: o, h: h }) + '_stand.webp'; }, LEG: LEG, boyLeg: boyLeg, BODY_AT: BODY_AT, DANCE_AT: DANCE_AT };
 })();

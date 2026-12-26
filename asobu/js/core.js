@@ -9,10 +9,10 @@
     function nextSeed(s) { s.seed = (Math.imul(s.seed, 1664525) + 1013904223) >>> 0; return s.seed; }
     C.TYPES = TYPES; C.mon = mon; C.nextSeed = nextSeed;
 
-    C.VER = 31;                                                      // 記録の形の版。形を変えたら上げて、C.upgrade で直す
+    C.VER = 33;                                                      // 記録の形の版。形を変えたら上げて、C.upgrade で直す
     C.newBag = function () { var o = {}; TYPES.forEach(function (t) { o[t] = 0; }); return o; };
     C.newSave = function (seed) {
-      return { v: 1, seed: seed >>> 0, hero: Object.assign({ name: 'アオ', w: C.items('w')[0].id, a: 'a1', kind: 'boy', wear: 'y2k', hair: 'twin5' }, T.create()), set: {}, boss: {}, friend: '', friends: [], names: {},
+      return { v: 1, seed: seed >>> 0, hero: Object.assign({ name: 'アオ', w: C.items('w')[0].id, a: 'a1', kind: 'boy', wear: 'fudan', hair: 'twin5' }, T.create()), set: {}, boss: {}, friend: '', friends: [], names: {},
         beaten: {}, met: {}, bag: C.newBag(), ver: C.VER, grade: { kanji: 0 }, tire: {}, clear: 0, run: {}, dig: {}, open: {}, warp: {}, pos: null, rest: null, hurt: {}, tries: {}, homes: {}, seen: {}, ended: false,
         coin: 0, pot: R.heal.start, quiz: C.newQuiz(), plan: C.newPlan(),
         opt: { mode: 'normal', slow: true, still: false, sound: true, bgm: true, auto: false }, log: [], playSec: 0 };
@@ -237,6 +237,8 @@
     // ?v=30 で属性が変わった子。家を作る前だった子どもが また集め直さなくてよいように、その子の家の分だけは 新しい属性のブロックを入れる（1回だけ）
     var MOVED = ['e02', 'e19', 'e21', 'e30', 'x2'];
     C.upgrade = function (s) {
+      // ?v=33 から、男の子の服も女の子と同じ7つ（hero.wear）。前の「ナイト」は鎧、ほかは赤いジャケットにする
+      if ((s.ver || 0) < 33) { if ((s.hero.kind || 'boy') === 'boy') s.hero.wear = (s.hero.form == null ? s.hero.lv >= 20 : s.hero.form === 2) ? 'yoroi' : 'fudan'; delete s.hero.form; }
       if (!s.ver) MOVED.forEach(function (id) { if (s.beaten[id] && !s.homes[id]) { var t = mon(id).type; s.bag[t] = Math.max(s.bag[t] || 0, C.homeNeed(id)); } });
       s.tire = s.tire || {}; s.grade = s.grade || { kanji: 0 }; TYPES.forEach(function (t) { s.bag[t] = s.bag[t] || 0; }); s.ver = C.VER;
       s.set = s.set || {}; s.boss = s.boss || {}; T.palFix(s.hero, s.friends.filter(C.isKid)); if (s.hero.won != null) return s;

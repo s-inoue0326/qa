@@ -1,74 +1,21 @@
 {
  "_": "絵の一覧。絵を差し替えるときはここだけを書きかえる（画面のコードは絵の場所を知らない）。場所は asobu/ から見た位置。",
  "hero": {
-  "_": "forms は 着がえで えらべる服（記録 hero.form が 0 から数えた番号）。n＝名前。{w} は もっている武器の番号（w1〜）。w0＝武器なし（idle と joy だけ）。leg は歩くとき足だけを動かすための 割合［左右の足の境目, 足の上のはし, 足の左のはし］。body は余白のある絵の合わせ方［体の中心の横の割合, 足もとの縦の割合, 歩くときの倍率, 戦うときの倍率］",
-  "forms": [
-   {
-    "n": "たびびと",
-    "idle": "../game/hero/v5_1_{w}_idle.webp",
-    "hit": "../game/hero/v5_1_hit.webp",
-    "attack": "../game/hero/v5_1_{w}_attack.webp",
-    "joy": "../game/hero/v5_1_{w}_joy.webp",
-    "guard": "../game/hero/v5_1_{w}_guard.webp",
-    "dodge": "../game/hero/v5_1_{w}_dodge.webp",
-    "leg": [
-     0.685,
-     0.806,
-     0
-    ],
-    "ko": "../game/hero/v5_1_ko.webp",
-    "lay": 1,
-    "body": [
-     0.667,
-     0.956,
-     1.13,
-     1.12
-    ]
-   },
-   {
-    "n": "けんし",
-    "idle": "../game/hero/v5_2_{w}_idle.webp",
-    "hit": "../game/hero/v5_2_hit.webp",
-    "attack": "../game/hero/v5_2_{w}_attack.webp",
-    "joy": "../game/hero/v5_2_{w}_joy.webp",
-    "guard": "../game/hero/v5_2_{w}_guard.webp",
-    "dodge": "../game/hero/v5_2_{w}_dodge.webp",
-    "leg": [
-     0.685,
-     0.803,
-     0
-    ],
-    "ko": "../game/hero/v5_2_ko.webp",
-    "lay": 1,
-    "body": [
-     0.667,
-     0.956,
-     1.13,
-     1.12
-    ]
-   },
-   {
-    "n": "ナイト",
-    "idle": "../game/hero/v5_3_{w}_idle.webp",
-    "hit": "../game/hero/v5_3_hit.webp",
-    "attack": "../game/hero/v5_3_{w}_attack.webp",
-    "joy": "../game/hero/v5_3_{w}_joy.webp",
-    "guard": "../game/hero/v5_3_{w}_guard.webp",
-    "dodge": "../game/hero/v5_3_{w}_dodge.webp",
-    "leg": [
-     0.685,
-     0.838,
-     0.523
-    ],
-    "ko": "../game/hero/v5_3_ko.webp",
-    "lay": 1,
-    "body": [
-     0.667,
-     0.956,
-     1.13,
-     1.12
-    ]
-   }
+  "_": "男の子。{o}＝服（js/dress.js の OUTFITS、女の子と同じ7つ）、{w}＝もっている武器（w0＝素手）。lay と body は、余白のある絵の合わせ方［体の中心の横の割合, 足もとの縦の割合, 歩くときの倍率, 戦うときの倍率］。足の割合は dress.js の BOY_LEG",
+  "idle": "img/boy/{o}_{w}_idle.webp",
+  "attack": "img/boy/{o}_{w}_attack.webp",
+  "joy": "img/boy/{o}_{w}_joy.webp",
+  "guard": "img/boy/{o}_{w}_guard.webp",
+  "dodge": "img/boy/{o}_{w}_dodge.webp",
+  "hit": "img/boy/{o}_hit.webp",
+  "ko": "img/boy/{o}_ko.webp",
+  "dance": "img/boy/{o}_dance.webp",
+  "lay": 1,
+  "body": [
+   0.667,
+   0.956,
+   1.13,
+   1.12
   ]
  },
  "girl": {
@@ -105,7 +52,11 @@
  "egg": {
   "_": "たまご。{t}＝いろ、{n}＝0〜4 ひびの すすみ（とけた数）・5 かえったところ・6 手前のからだけ。at＝5 の絵の中で、生まれた子を置く［左右のまん中, 足もと, 大きさ］の割合",
   "src": "img/egg/{t}_{n}.webp",
-  "at": [0.335, 0.69, 0.62]
+  "at": [
+   0.335,
+   0.69,
+   0.62
+  ]
  },
  "fuse": {
   "_": "合体の動き（男の子）。join＝まとうところ（さいごのコマが 合体中の立ち姿）、hit＝ひっさつわざ。横 cols 列、1秒 fps コマ。絵は左向き（画面で左右を反転）。hero＝主人公の［左右のまん中, 足もと］、foe＝敵が いる横の場所、at＝当たるコマ",
@@ -114,12 +65,60 @@
   "cols": 8,
   "rows": 5,
   "fps": 15,
-  "n": [38, 34],
-  "hero": [0.55, 0.795],
-  "from": { "_": "始めるコマ。絵の子は さいごの姿と形がちがうので、ばらばらに分かれた後から見せる", "k137": 16, "k138": 14, "k001": 13, "k143": 13, "k096": 15 },
-  "foe": { "_": 0.26, "k096": 0.42 },
-  "girl": { "_": "女の子の動き（{g}＝_girl）。hero は上と同じ意味。つながるまでのコマ（until まで）は 飛んでくるブロックだけなので、いまの服と髪の絵を下に敷く。foot・x0・x1＝敷く位置の割合、move＝x0 から x1 へ動くコマ、size＝敷く絵の倍率", "hero": [0.5, 0.775], "until": 26, "foot": 0.764, "x0": 0.367, "x1": 0.5, "move": [14, 26], "size": 0.74 },
-  "at": { "k137": [15], "k138": [15], "k001": [19], "k143": [24], "k096": [15, 21] }
+  "n": [
+   38,
+   34
+  ],
+  "hero": [
+   0.55,
+   0.795
+  ],
+  "from": {
+   "_": "始めるコマ。絵の子は さいごの姿と形がちがうので、ばらばらに分かれた後から見せる",
+   "k137": 16,
+   "k138": 14,
+   "k001": 13,
+   "k143": 13,
+   "k096": 15
+  },
+  "foe": {
+   "_": 0.26,
+   "k096": 0.42
+  },
+  "girl": {
+   "_": "女の子の動き（{g}＝_girl）。hero は上と同じ意味。つながるまでのコマ（until まで）は 飛んでくるブロックだけなので、いまの服と髪の絵を下に敷く。foot・x0・x1＝敷く位置の割合、move＝x0 から x1 へ動くコマ、size＝敷く絵の倍率",
+   "hero": [
+    0.5,
+    0.775
+   ],
+   "until": 26,
+   "foot": 0.764,
+   "x0": 0.367,
+   "x1": 0.5,
+   "move": [
+    14,
+    26
+   ],
+   "size": 0.74
+  },
+  "at": {
+   "k137": [
+    15
+   ],
+   "k138": [
+    15
+   ],
+   "k001": [
+    19
+   ],
+   "k143": [
+    24
+   ],
+   "k096": [
+    15,
+    21
+   ]
+  }
  },
  "starters": {
   "p1": {
@@ -160,10 +159,43 @@
    0.58
   ]
  },
-  "people": { "_": "町の人の絵［ふつう idle・うれしい joy］。絵が無い人（null）は町に出ない。320×320、足もとは縦299、左右のまん中",
-    "osa": { "idle": "img/people/osa_idle.webp", "joy": "img/people/osa_joy.webp" }, "sensei": { "idle": "img/people/sensei_idle.webp", "joy": "img/people/sensei_joy.webp" }, "yado": { "idle": "img/people/yado_idle.webp", "joy": "img/people/yado_joy.webp" }, "mise": { "idle": "img/people/mise_idle.webp", "joy": "img/people/mise_joy.webp" }, "daiku": { "idle": "img/people/daiku_idle.webp", "joy": "img/people/daiku_joy.webp" }, "kodomo": { "idle": "img/people/kodomo_idle.webp", "joy": "img/people/kodomo_joy.webp" }, "tsuri": { "idle": "img/people/tsuri_idle.webp", "joy": "img/people/tsuri_joy.webp" }, "tabi": { "idle": "img/people/tabi_idle.webp", "joy": "img/people/tabi_joy.webp" } },
+ "people": {
+  "_": "町の人の絵［ふつう idle・うれしい joy］。絵が無い人（null）は町に出ない。320×320、足もとは縦299、左右のまん中",
+  "osa": {
+   "idle": "img/people/osa_idle.webp",
+   "joy": "img/people/osa_joy.webp"
+  },
+  "sensei": {
+   "idle": "img/people/sensei_idle.webp",
+   "joy": "img/people/sensei_joy.webp"
+  },
+  "yado": {
+   "idle": "img/people/yado_idle.webp",
+   "joy": "img/people/yado_joy.webp"
+  },
+  "mise": {
+   "idle": "img/people/mise_idle.webp",
+   "joy": "img/people/mise_joy.webp"
+  },
+  "daiku": {
+   "idle": "img/people/daiku_idle.webp",
+   "joy": "img/people/daiku_joy.webp"
+  },
+  "kodomo": {
+   "idle": "img/people/kodomo_idle.webp",
+   "joy": "img/people/kodomo_joy.webp"
+  },
+  "tsuri": {
+   "idle": "img/people/tsuri_idle.webp",
+   "joy": "img/people/tsuri_joy.webp"
+  },
+  "tabi": {
+   "idle": "img/people/tabi_idle.webp",
+   "joy": "img/people/tabi_joy.webp"
+  }
+ },
  "item": {
-  "w": "../game/hero/v2/item_{id}.webp",
+  "w": "../game/items/{id}_v3.webp",
   "a": "../game/items/{id}_v3.webp",
   "pot": "../game/items/h1_v3.webp",
   "coin": "../game/items/coin.webp"
