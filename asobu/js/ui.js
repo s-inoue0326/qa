@@ -1,7 +1,7 @@
 // 画面。ルールの計算は engine.js / core.js、絵の場所は data/art.json、話は data/town.json。ここには数字を書かない。
 (function () {
   'use strict';
-  var app = document.getElementById('app'), R, A, ART, DEX, KAN, WORDS, ALLK, KW, ALLW, C, s, T = Clock, V = '?v=53', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false;
+  var app = document.getElementById('app'), R, A, ART, DEX, KAN, WORDS, ALLK, KW, ALLW, C, s, T = Clock, V = '?v=54', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false;
   function el(html) { var d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
   function $(q, p) { return (p || app).querySelector(q); }
   function $$(q, p) { return Array.prototype.slice.call((p || app).querySelectorAll(q)); }
@@ -215,6 +215,14 @@
         onAnswer: function (q, first, info) { if (!q.step) return; q.kr = note1(q.kr, { st: q.step, x: q, sec: info.sec }, first ? null : info.pick); C.quizDone(s, null, 0, { step: q.step, k: q.k, right: !!first, eased: false, sec: Math.min(60, info.sec || 4), fast: false }, true, today()); save(); },
         onResult: function (r) { var g = C.miniDone(s, r.right, today(), e); save(); return g.coin ? 'コイン ＋' + g.coin : r.right ? '今日のコインは もう終わり' : ''; } });
       await save(); await grew(lv0); field();
+    },
+    kaiwa: async function () {                    // 会話の場面（js/kaiwa.js、中身は data/kaiwa.json）。1日1話。話を開いたときに読みこむ
+      var over = C.kaiwaOver(s, today()); if (await ask(over ? '今日の話は終わったよ。<br>もう一度聞く？<div class="sub">コインは1日1回</div>' : '「こんな時、君ならどうする？」<br>ちょっと聞いてくれる？<div class="sub">3分くらいの話</div>', over ? ['やめておく', '聞く'] : ['聞く', 'あとで']) !== (over ? 1 : 0)) return;
+      toast('準備中…'); var me = scene, K = null; try { if (!window.Kaiwa) await new Promise(function (ok, ng) { var x = document.createElement('script'); x.src = 'js/kaiwa.js' + V; x.onload = ok; x.onerror = function () { x.remove(); ng(new Error('kaiwa')); }; document.head.appendChild(x); }); K = await Kaiwa.load(V); } catch (x) { console.error(x); } if (me !== scene) return;
+      if (!K) return ask('話を読みこめませんでした。<br>もう一度試してください。', ['わかった']);
+      var E = C.kaiwaNext(s, K.list, today()), a = plainArt(); log('kaiwa', E.id); keepPos(); me = show('<div class="kvw"></div>'); Bgm.play('town');
+      try { await Kaiwa.play({ box: $('.kvw'), bg: scenery('kusa'), me: unit('', { idle: a.idle, body: a.body }, ''), still: s.opt.still, ep: E, ask: C.kaiwaAsk(s, today()), sound: function (k) { Sound.unlock(); Sound.play(k); }, onTry: function (y) { C.kaiwaTry(s, y); save(); }, onDone: function () { var c = C.kaiwaDone(s, E, today(), K.coin); save(); return c ? coins('＋' + c) : ''; } }); } catch (x) { console.error(x); if (me === scene) await ask('話を読みこめませんでした。<br>もう一度試してください。', ['わかった']); }
+      if (me !== scene) return; await save(); if (me !== scene) return; field();
     },
     job: function () { return job(); },
     train: async function () { if (await ask('特訓をする？<br>問題を' + R.boss.train.n + '問解く。', ['する', 'また今度'])) return; keepPos(); train(); },
@@ -909,6 +917,10 @@
     if (!q.all) return '<p>算数の問題の記録は、まだありません。</p>';
     return '<b>算数の問題（' + esc(s.hero.name) + 'さん）</b><p>レベル' + s.hero.lv + '、いまの段：' + '「' + R.learn.steps[C.T.top(s.hero) - 1] + '」　これまで ' + q.all + '問、1回目で正解 ' + pc(q.ok, q.all) + '、2秒未満で外した ' + pc(q.fast, q.all) + '</p><div class="adw"><table class="ad"><tr><th>日</th><th>問題</th><th>1回目<br>で正解</th><th>1分<br>あたり</th><th>問題の<br>時間</th><th>別の日に<br>また正解</th></tr>' + k.map(function (d) { var o = q.days[d], play = Math.max(o.play, o.sec); return '<tr><td>' + d.slice(5).replace('-', '/') + '</td><td>' + o.n + '</td><td>' + pc(o.ok, o.n) + '</td><td>' + (o.n / Math.max(play, 1) * 60).toFixed(1) + '問</td><td>' + pc(o.sec, play) + '</td><td>' + (o.re ? pc(o.reOk, o.re) + '（' + o.re + '問）' : '−') + '</td></tr>'; }).join('') + '</table></div><p class="sub">問題の時間＝遊んだ時間のうち、問題を考えていた割合<br>別の日にまた正解＝前に出た問題が別の日にまた出て、1回目で合った割合</p>' + steps();
   }
+  function kaiwaHtml() {                           // 会話の場面。家で話すきっかけに
+    var k = s.kaiwa; if (!k || !k.p) return '<b>町の子との会話</b><p>広場にいる「町の子」に話しかけると、「こんな時、何と言う？」を考える3分ほどの話が、1日1つ聞けます。</p>';
+    return '<b>町の子との会話</b><p>最近のひとこと：「' + esc(k.p) + '」（' + k.d.slice(5).replace('-', '/') + '）</p><p class="sub">正解・不正解はなく、どれを選んだかも記録していません。画面の中の練習だけで、ふだんの生活でも使えるようになるという証拠は弱いので、家での会話につなげるのがおすすめです。例えば「今日はどんな話だった？」と聞いてみてください。使っているのを見かけたら、「そう言ってくれて助かった」と、その場で伝えてあげてください。</p>';
+  }
   function paceHtml() {                            // オートと自分で歩いた時の比べ（最近7日）
     var p = C.pace(s, 7); if (!p[0].n) return '';
     return '<b>オートと、自分で歩いた時の比べ（最近7日）</b><table class="ad"><tr><th></th><th>戦いの<br>問題</th><th>10分<br>あたり</th><th>1回目<br>で正解</th></tr>' + p.map(function (x, i) { return '<tr><td>' + (i ? '自分で' : 'オート') + '</td><td>' + x.n + '問</td><td>' + (x.sec >= 60 ? (x.n / x.sec * 600).toFixed(1) + '問' : '−') + '</td><td>' + (x.n ? Math.round(x.ok / x.n * 100) + '%' : '−') + '</td></tr>'; }).join('') + '</table><p class="sub">オートで問題が増えても、1回目の正解が大きく下がっていたら、急いで答えています。その時は、自分で歩く方がおすすめです。「自分で」の時間には、家作りやお店の時間も入ります。</p>';
@@ -920,7 +932,7 @@
   function adult() {
     var n = {}, L = s.log, f = function (v) { return Math.floor(v / 60) + '分' + ('0' + Math.round(v % 60)).slice(-2) + '秒'; }, inAt = {};
     L.forEach(function (e) { if (e.k === 'in' && inAt[e.n] == null) inAt[e.n] = e.s; if (typeof e.n === 'number') { n[e.n] = n[e.n] || { lose: 0, again: 0 }; if (e.k === 'lose') n[e.n].lose++; if (e.k === 'in') n[e.n].again++; if (e.k === 'clear' && n[e.n].t == null && inAt[e.n] != null) n[e.n].t = e.s - inAt[e.n]; } });
-    return '<div class="panel noruby" style="margin-top:16px;font-weight:400;font-size:16px"><b>おうちの方へ</b><p>遊んだ時間の合計：' + f(s.playSec) + '　進んだマス：' + s.clear + '／' + A.nodes.length + '</p><div id="a4"></div><div id="wk"></div>' + courseHtml() + paceHtml() + study() + kanaHtml() + kanjiHtml() + '<p class="sub">ひらがなと漢字の線のデータ：KanjiVG（© Ulrich Apel、<a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener">kanjivg.tagaini.net</a>、CC BY-SA 3.0。線の点を減らして使っています）</p>' + (s.plan.all ? '<b>設計図をまねる練習（空間を思い浮かべる力）</b><p>いまの段：' + s.plan.lv + '／' + R.plan.levels.length + '　これまで ' + s.plan.all + '回、ヒントなしの1回目で正解 ' + Math.round(s.plan.ok / s.plan.all * 100) + '%</p>' : '') + '<table class="ad"><tr><th>マス</th><th>かかった時間</th><th>負け</th><th>入った回数</th></tr>' + A.nodes.map(function (x, i) { var o = n[i]; return '<tr><td>' + (i + 1) + ' ' + KIND[x.kind] + '</td><td>' + (o && o.t != null ? f(o.t) : '−') + '</td><td>' + (o ? o.lose : '−') + '</td><td>' + (o ? o.again : '−') + '</td></tr>'; }).join('') + '</table><p>時間がとても長いマスが、手の止まった所の目安です。記録はこの端末の中にあり、勉強アプリの記録とは別です。端末やブラウザの設定で、長く開かないと消えることがあります。</p><p class="sub">音楽の一部はGeminiで作成</p><p id="hk">控えの状態を確かめています…</p><p style="margin:0 0 28px"><a href="../hikae/" style="display:inline-flex;align-items:center;min-height:46px;padding:6px 18px;border:2px solid #8795a3;border-radius:10px;background:#fff;color:#1c2733;text-decoration:none">控えを見る・つなぐ</a></p><button id="rs">記録を消して最初から</button></div>';
+    return '<div class="panel noruby" style="margin-top:16px;font-weight:400;font-size:16px"><b>おうちの方へ</b><p>遊んだ時間の合計：' + f(s.playSec) + '　進んだマス：' + s.clear + '／' + A.nodes.length + '</p><div id="a4"></div><div id="wk"></div>' + courseHtml() + kaiwaHtml() + paceHtml() + study() + kanaHtml() + kanjiHtml() + '<p class="sub">ひらがなと漢字の線のデータ：KanjiVG（© Ulrich Apel、<a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener">kanjivg.tagaini.net</a>、CC BY-SA 3.0。線の点を減らして使っています）</p>' + (s.plan.all ? '<b>設計図をまねる練習（空間を思い浮かべる力）</b><p>いまの段：' + s.plan.lv + '／' + R.plan.levels.length + '　これまで ' + s.plan.all + '回、ヒントなしの1回目で正解 ' + Math.round(s.plan.ok / s.plan.all * 100) + '%</p>' : '') + '<table class="ad"><tr><th>マス</th><th>かかった時間</th><th>負け</th><th>入った回数</th></tr>' + A.nodes.map(function (x, i) { var o = n[i]; return '<tr><td>' + (i + 1) + ' ' + KIND[x.kind] + '</td><td>' + (o && o.t != null ? f(o.t) : '−') + '</td><td>' + (o ? o.lose : '−') + '</td><td>' + (o ? o.again : '−') + '</td></tr>'; }).join('') + '</table><p>時間がとても長いマスが、手の止まった所の目安です。記録はこの端末の中にあり、勉強アプリの記録とは別です。端末やブラウザの設定で、長く開かないと消えることがあります。</p><p class="sub">音楽の一部はGeminiで作成</p><p id="hk">控えの状態を確かめています…</p><p style="margin:0 0 28px"><a href="../hikae/" style="display:inline-flex;align-items:center;min-height:46px;padding:6px 18px;border:2px solid #8795a3;border-radius:10px;background:#fff;color:#1c2733;text-decoration:none">控えを見る・つなぐ</a></p><button id="rs">記録を消して最初から</button></div>';
   }
   // どこから始めるか。算数と漢字を別々に決める。遊ぶ画面には学年を出さない
   function courseHtml() {

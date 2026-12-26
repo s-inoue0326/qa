@@ -96,6 +96,15 @@ button:focus-visible{outline:4px solid #fff;outline-offset:2px}
 .talk{font-size:clamp(20px,4.4vw,30px);line-height:1.6;min-height:4.6em;position:relative}.talk .nx{position:absolute;right:12px;bottom:4px;font-size:20px;color:#b85400}
 .ov.pic{background:rgba(20,16,40,.72)}.bdg{position:relative}.bdg::after{content:"！";position:absolute;right:-7px;top:-9px;width:24px;height:24px;border-radius:50%;background:#e8362a;color:#fff;font-size:16px;line-height:24px;text-align:center}.ov .who{position:absolute;pointer-events:none}
 h2{margin:0 0 8px;font-size:clamp(22px,4.6vw,30px);line-height:1.3}
+/* 会話の場面 */
+.kvw{flex:1;min-height:0;display:flex;flex-direction:column}.kvs{position:relative;flex:1 1 0;min-height:0;overflow:hidden;background-size:cover;background-position:50% 82%}.kvs #bk{position:absolute;right:10px;top:10px;min-height:46px;font-size:17px;padding:2px 14px;z-index:5}
+.kva{position:absolute;right:max(2%,calc(50% - 400px));bottom:-1%;height:calc(92% * var(--hk,1));max-width:66%;aspect-ratio:1;z-index:3}.kva::after,.kvm::after{content:"";position:absolute;left:24%;right:24%;bottom:3%;height:7%;border-radius:50%;background:radial-gradient(closest-side,rgba(20,30,20,.5),rgba(20,30,20,0));z-index:-1}.kva img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;opacity:0}.kva img.on{opacity:1}
+.kvm{position:absolute;left:max(0%,calc(50% - 420px));bottom:-5%;height:84%;max-width:48%;aspect-ratio:1;z-index:2}.kvs{container-type:size}@supports(width:1cqw){.kvm{height:auto;max-width:none;width:min(48cqw,84cqh)}}.kvm::after{display:none}.kvm .u{inset:0}.kvm .u::after{bottom:6%}[data-who=kodomo]{--hk:.84}
+.kvb{position:absolute;inset:0;transform-origin:50% 95%;animation:kbr 1.7s ease-in-out infinite alternate}.kvh{position:absolute;inset:0;transform-origin:47% 50%;animation:ksw 3.1s ease-in-out infinite alternate}@keyframes kbr{from{transform:scaleY(1)}to{transform:scaleY(1.012) translateY(-.4%)}}@keyframes ksw{from{transform:rotate(-1.6deg)}to{transform:rotate(1.8deg) translateY(-.5%)}}
+.tk .kvh{animation:ktk .42s ease-in-out infinite alternate}@keyframes ktk{from{transform:rotate(-1.5deg)}to{transform:rotate(1.4deg) translateY(1%)}}[data-m=sad] .kvh{animation:ksd 2.6s ease-in-out infinite alternate}@keyframes ksd{from{transform:rotate(-3.5deg) translateY(1%)}to{transform:rotate(-5.5deg) translateY(1.6%)}}[data-m=joy] .kvb{animation:kjy .5s ease-in-out 4 alternate}@keyframes kjy{to{transform:translateY(-4%)}}.still .kvb,.still .kvh{animation:none!important}
+.kvp{flex:0 0 auto;height:max(40%,min(390px,60%));overflow:auto;background:var(--pap);border-top:4px solid var(--line);padding:14px max(16px,calc(50% - 400px)) 18px;display:flex;flex-direction:column;gap:10px}.kvn{font-size:18px;color:#8a4300}.kvn:empty{display:none}.kvt{flex:1 0 auto;font-size:clamp(21px,4.2vw,30px);line-height:1.65}.kvt:empty{display:none}.k-narr .kvt{color:#4d4256}.kvt b{font-size:1.1em}
+.kvq{display:flex;gap:12px;justify-content:flex-end;flex-wrap:wrap}.kvq.two button{flex:1}.kvq.list{flex-direction:column;flex-wrap:nowrap}.kvq button{font-size:clamp(18px,3.2vw,24px);min-height:58px}.kvq.list button{text-align:left;background:#fff;line-height:1.5}.kvf{margin-top:10px;background:#ffe9b8;border-radius:12px;padding:8px 14px;font-size:.82em}.kvc{margin-top:8px;font-size:.8em}
+@media (max-height:520px) and (orientation:landscape){.kvw{flex-direction:row}.kvs{flex:0 0 42%}.kvm{display:none}.kva{right:50%;transform:translateX(50%);max-width:100%}.kvp{flex:1;height:auto;min-width:0;border-top:0;border-left:4px solid var(--line);padding:10px 16px;gap:8px}.kvt{font-size:21px;line-height:1.55}.kvq button{font-size:18px;min-height:50px}}
 /* 保存できないときの帯（直るまで消えない） */
 #warn{position:fixed;left:0;right:0;top:0;z-index:60;height:calc(62px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 10px 0;background:#c62518;color:#fff;font-size:16px;line-height:1.3;display:flex;align-items:center;justify-content:center;gap:14px}#warn button{min-height:46px;padding:2px 14px}
 .bad #app,.bad .ov{top:calc(62px + env(safe-area-inset-top))}.bad #app{padding-top:0}.bad .ov .panel{max-height:calc(100% - 8px)}
@@ -229,35 +238,35 @@ table.ad{width:100%;border-collapse:collapse;font-size:15px;font-weight:400}tabl
 </head>
 <body>
 <div id="app"></div>
-<script src="js/engine.js?v=53"></script>
-<script src="js/grow.js?v=53"></script>
-<script src="js/core.js?v=53"></script>
-<script src="js/save.js?v=53"></script>
-<script src="js/pixel.js?v=53"></script>
-<script src="js/clock.js?v=53"></script>
-<script src="js/field.js?v=53"></script>
-<script src="js/tiles.js?v=53"></script>
-<script src="js/walk.js?v=53"></script>
-<script src="js/fx.js?v=53"></script>
-<script src="js/dress.js?v=53"></script>
-<script src="js/music.js?v=53"></script>
-<script src="js/story.js?v=53"></script>
-<script src="js/quiz.js?v=53"></script>
-<script src="js/kyouka.js?v=53"></script>
-<script src="js/pack.js?v=53"></script>
-<script src="js/hint.js?v=53"></script>
-<script src="js/hintbox.js?v=53"></script>
-<script src="js/dungeon.js?v=53"></script>
-<script src="js/cave.js?v=53"></script>
-<script src="js/pad.js?v=53"></script>
-<script src="js/build.js?v=53"></script>
-<script src="js/kanji.js?v=53"></script>
-<script src="js/write.js?v=53"></script>
-<script src="js/ruby.js?v=53"></script>
-<script src="js/kiroku.js?v=53"></script>
-<script src="js/a4.js?v=53"></script>
-<script src="js/bunseki.js?v=53"></script>
-<script src="js/ui.js?v=53"></script>
+<script src="js/engine.js?v=54"></script>
+<script src="js/grow.js?v=54"></script>
+<script src="js/core.js?v=54"></script>
+<script src="js/save.js?v=54"></script>
+<script src="js/pixel.js?v=54"></script>
+<script src="js/clock.js?v=54"></script>
+<script src="js/field.js?v=54"></script>
+<script src="js/tiles.js?v=54"></script>
+<script src="js/walk.js?v=54"></script>
+<script src="js/fx.js?v=54"></script>
+<script src="js/dress.js?v=54"></script>
+<script src="js/music.js?v=54"></script>
+<script src="js/story.js?v=54"></script>
+<script src="js/quiz.js?v=54"></script>
+<script src="js/kyouka.js?v=54"></script>
+<script src="js/pack.js?v=54"></script>
+<script src="js/hint.js?v=54"></script>
+<script src="js/hintbox.js?v=54"></script>
+<script src="js/dungeon.js?v=54"></script>
+<script src="js/cave.js?v=54"></script>
+<script src="js/pad.js?v=54"></script>
+<script src="js/build.js?v=54"></script>
+<script src="js/kanji.js?v=54"></script>
+<script src="js/write.js?v=54"></script>
+<script src="js/ruby.js?v=54"></script>
+<script src="js/kiroku.js?v=54"></script>
+<script src="js/a4.js?v=54"></script>
+<script src="js/bunseki.js?v=54"></script>
+<script src="js/ui.js?v=54"></script>
 <script src="../hikae/hikae.js?v=3" data-gap="30" async></script>
 </body>
 </html>
