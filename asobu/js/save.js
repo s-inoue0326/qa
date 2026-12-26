@@ -21,7 +21,7 @@
   // 1人に1つ記録を持つ（main・p2・p3…）。at＝最後に保存した時こく。use で だれの記録を使うかを替える
   root.GameSave = {
     MAX: 4,
-    all: function () { return slow(tx('readonly', function (s) { var o = { result: [] }; s.openCursor().onsuccess = function (e) { var c = e.target.result; if (c) { o.result.push({ id: c.key, v: c.value }); c.continue(); } }; return o; })); },
+    all: function () { return slow(tx('readonly', function (s) { var o = { result: [] }; s.openCursor().onsuccess = function (e) { var c = e.target.result; if (c) { o.result.push({ id: c.key, v: c.value }); c.continue(); } }; return o; })).then(function (l) { return l.filter(function (x) { return !/^old_/.test(x.id); }); }); },   // old_ は、試し版（?v=31）が ここに置いた写し
     use: function (id) { KEY = id; },
     id: function () { return KEY; },
     load: function () { return slow(tx('readonly', function (s) { return s.get(KEY); })); },

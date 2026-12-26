@@ -239,7 +239,7 @@
     C.upgrade = function (s) {
       // ?v=33 から、男の子の服も女の子と同じ7つ（hero.wear）。前の「ナイト」は鎧、ほかは赤いジャケットにする
       if ((s.ver || 0) < 33) { if ((s.hero.kind || 'boy') === 'boy') s.hero.wear = (s.hero.form == null ? s.hero.lv >= 20 : s.hero.form === 2) ? 'yoroi' : 'fudan'; delete s.hero.form; }
-      if (!s.ver) MOVED.forEach(function (id) { if (s.beaten[id] && !s.homes[id]) { var t = mon(id).type; s.bag[t] = Math.max(s.bag[t] || 0, C.homeNeed(id)); } });
+      if (!s.ver) { var need = {}; MOVED.forEach(function (id) { if (s.beaten[id] && !s.homes[id]) { var t = mon(id).type; need[t] = (need[t] || 0) + C.homeNeed(id); } }); Object.keys(need).forEach(function (t) { s.bag[t] = Math.max(s.bag[t] || 0, need[t]); }); }
       s.tire = s.tire || {}; s.grade = s.grade || { kanji: 0 }; TYPES.forEach(function (t) { s.bag[t] = s.bag[t] || 0; }); s.ver = C.VER;
       s.set = s.set || {}; s.boss = s.boss || {}; T.palFix(s.hero, s.friends.filter(C.isKid)); if (s.hero.won != null) return s;
       var h = s.hero, lv = h.lv, q = s.quiz.lv || 1, g = T.create(), i; Object.keys(g).forEach(function (k) { if (h[k] == null) h[k] = g[k]; }); h.won = s.clear > C.last ? 1 : 0; h.now = T.top(h); h.exp = h.exp || 0;

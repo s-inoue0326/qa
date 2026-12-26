@@ -115,6 +115,13 @@
     if (m[1]) x = hole(b, a / b, r); else if (step === 1 && a === 10) x = { k: k, q: b + ' と いくつで 10？', a: String(10 - b), c: near(10 - b, ONE, r), see: { t: 'add', n: [b, 10 - b] } }; else x = m[3] === 'x' ? mul(a, b, r) : (m[3] === '+' ? plus : minus)(a, b, step > 4 ? TEN : ONE, r);
     x.c = shuffle(x.c, r); return x;
   }
-  var Q = { MAX: SETS.length, shuffle: shuffle, again: again, make: function (lv, r) { var x = SETS[Math.max(1, Math.min(SETS.length, lv)) - 1](r); x.c = shuffle(x.c, r); return x; } };
+  // 数字だけを変えた、同じ種類の問題（つまずいた問題が、自分の力で解けるようになったかを見る）。種類＝同じ段・同じ形・同じけた数・くり上がり（下がり）の有る無し。九九・わり算は同じ段の数。作れなければ null
+  function kind(k) {
+    var m = /^(\d+)x\d+$/.exec(k) || /^d\d+\/(\d+)$/.exec(k) || /^\d+÷(\d)$/.exec(k); if (m) return 'r' + m[1];
+    m = /^(\d+)([-+＋−])(\d+)$/.exec(k); var c = ''; if (m) c = /[+＋]/.test(m[2]) ? m[1] % 10 + m[3] % 10 > 9 : m[1] % 10 < m[3] % 10;
+    return k.replace(/^w\d+/, function (w) { return w.replace(/\d/g, function (d) { return 'abcdefghij'[d]; }); }).replace(/^w(.*),.*/, 'w$1').replace(/\d/g, '#') + c;
+  }
+  function similar(step, k, r) { var g = kind(k), f = function (v) { return v.replace(/\d+/g, '#'); }, x, y = null, z = null; for (var i = 0; i < 1500; i++) { x = SETS[step - 1](r); if (x.k === k) continue; if (kind(x.k) === g) { y = x; break; } if (!z && f(x.k) === f(k)) z = x; y = y || x; } if (y && kind(y.k) !== g && z) y = z; if (y) y.c = shuffle(y.c, r); return y; }
+  var Q = { MAX: SETS.length, similar: similar, kind: kind, shuffle: shuffle, again: again, make: function (lv, r) { var x = SETS[Math.max(1, Math.min(SETS.length, lv)) - 1](r); x.c = shuffle(x.c, r); return x; } };
   if (typeof module !== 'undefined') module.exports = Q; else root.Quiz = Q;
 })(this);

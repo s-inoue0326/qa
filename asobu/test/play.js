@@ -1,7 +1,7 @@
 // 点検用：実際の画面で、問題に答える・漢字を書く・ふりがなを除いた文を読む（shots.js・resume.js から使う）
 module.exports = async function (p) {
   await p.addInitScript(function () { document.addEventListener('DOMContentLoaded', function () {
-    [Quiz, window.QuizKyouka].forEach(function (Q) { if (Q) ['make', 'again'].forEach(function (k) { var f = Q[k]; Q[k] = function () { var x = f.apply(this, arguments); if (x) window.__ans = x.a; return x; }; }); });
+    [Quiz, window.QuizKyouka].forEach(function (Q) { if (Q) ['make', 'again', 'similar'].forEach(function (k) { var f = Q[k]; if (!f) return; Q[k] = function () { var x = f.apply(this, arguments); if (x) window.__ans = x.a; return x; }; }); });
     var w = Write.ask; Write.ask = function (o) { window.__kan = o.x; return w(o); };
   }); });
   var H = {
@@ -9,7 +9,7 @@ module.exports = async function (p) {
     // 問題に答える。miss＝1回まちがえてから解き直す
     quiz: async function (miss) {
       await p.waitForSelector('.cmd [data-q]:not([disabled])'); var a = await p.evaluate(function () { return window.__ans; });
-      if (miss) { await p.locator('.cmd [data-q]:not([data-q="' + a + '"])').first().click(); await p.click('[data-n]'); await p.waitForSelector('.cmd [data-q]:not([disabled])'); }
+      if (miss) { await p.locator('.cmd [data-q]:not([data-q="' + a + '"])').first().click(); await p.waitForSelector('.cmd .qn,.cmd [data-n]'); if (await p.locator('.cmd [data-n]').count()) await p.click('.cmd [data-n]'); await p.waitForSelector('.cmd [data-q]:not([disabled])'); }
       await p.click('.cmd [data-q="' + a + '"]:not([disabled])');
     },
     // 漢字を書く。mess＝でたらめに書く（ちがう と判定される）

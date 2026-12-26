@@ -51,7 +51,7 @@ var cur; if (process.env.STOP) setTimeout(async function () { await cur.screensh
         if (await p.locator('#nx').count()) { await once(node === 7 ? 'ボスにかった' : 'かった'); await p.click('#nx').catch(function () {}); await p.waitForTimeout(150); continue; }
         if (await p.locator('.hbx [data-n]').count()) { await once('ヒント'); seen['もんだいの こたえ'] = 1; await p.click('.hbx [data-n]').catch(function () {}); continue; }
         if (await p.locator('.cmd [data-n]').count()) { await once('もんだいの こたえ'); await p.click('[data-n]').catch(function () {}); continue; }
-        if (await p.locator('.cmd [data-q]:not([disabled])').count()) { await once(await p.locator('.dojo').count() ? 'とっくん' : 'もんだい'); if (seen['もんだいの こたえ']) await H.quiz().catch(function () {}); else await p.locator('.cmd [data-q]:not([data-q="' + await p.evaluate(function () { return window.__ans; }) + '"])').first().click(); continue; }
+        if (await p.locator('.cmd [data-q]:not([disabled])').count()) { await once(await p.locator('.dojo').count() ? 'とっくん' : 'もんだい'); if (await p.locator('.cmd .qn').count()) await once(/さっき/.test(await H.text('.cmd .qn')) ? '数字をかえた問題' : 'まちがえた一言'); if (seen['もんだいの こたえ']) await H.quiz().catch(function () {}); else await p.locator('.cmd [data-q]:not([data-q="' + await p.evaluate(function () { return window.__ans; }) + '"])').first().click(); continue; }
         if (await p.locator('.u.out').count()) await once('たおれた');
         var big = await p.locator('.say.big').count(), en = p.locator('.cmd [data-m]:not([disabled])');
         if (await en.count()) {
