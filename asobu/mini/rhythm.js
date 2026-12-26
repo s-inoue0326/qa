@@ -4,6 +4,8 @@
   var TIMES = 9, W = 1.8, CH = 9.6, NCH = 6, NT = 18, GOAL = [25, 20, 14];                       // いくつ目まで、足場の間、背景1組の長さと数、足場を使い回す数、メダルの数（27のうち）
   var ROW = { 2: 7, 5: 7, 3: 8, 4: 8, 6: 17, 7: 17, 8: 18, 9: 18 };                                // 九九の段 → js/quiz.js の段
   var SCALE = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98], ROOT = [130.81, 98, 110, 87.31];     // 当たるたびに上がる音、低い音（ハ・ト・イ・ヘ）
+  var NIN = ['1人《ひとり》目《め》', '2人《ふたり》目《め》'];
+  function hatsu(n) { return n + '発《' + ({ 3: 'ぱつ', 6: 'ぱつ', 8: 'ぱつ', 1: 'ぱつ' }[n] || 'はつ') + '》'; }                // 3ぱつ・4はつ・6ぱつ の読み分け
   root.Mini.add('rhythm', async function (X) {
     var T3 = X.T3, C = root.RhythmCore, F = X.F, a = await Promise.all([X.load('rhythm')].concat(['ghost', 'grass', 'ice', 'metal', 'water', 'unicorn'].map(function (n) { return X.load('../race/m/' + n + '.glb'); }))), P = a[0], art = X.opt.art || {};
     var S = { n: String(X.grade >= 4 ? 7 : X.grade === 3 ? 6 : X.grade === 2 ? 3 : 2), p: '1' }, sc = X.scene, cam = X.cam, mode = 'menu', G = null, round = 0, t = 0, T = 0, px = 0;
@@ -43,13 +45,13 @@
     }
 
     // ---- 時計：音の時計に合わせる（音が出せないときは コマの時間で進む） ----
-    var a0 = null, last = 0, next = 0, song = false;
-    function clock(dt) { T += dt; last = performance.now(); var c = X.ctx(); if (!c || root.Mini.hold) { a0 = null; return; } var lat = c.outputLatency || c.baseLatency || 0; if (a0 == null) { a0 = c.currentTime - lat - T; return; } var d = c.currentTime - lat - a0 - T; T += Math.abs(d) > 0.06 ? d : d * 0.12; }
+    var a0 = null, last = 0, next = 0, cPrev = -1, still = 0;
+    function clock(dt) { T += dt; last = performance.now(); var c = X.ctx(); if (!c || root.Mini.hold) { a0 = null; return; } still = c.currentTime === cPrev ? still + dt : 0; cPrev = c.currentTime; if (still > 0.3) { a0 = null; return; } var lat = c.outputLatency || c.baseLatency || 0; if (a0 == null) { a0 = c.currentTime - lat - T; return; } var d = c.currentTime - lat - a0 - T; T += Math.abs(d) > 0.06 ? d : d * 0.12; }
     // 伴奏：0.25秒先まで音を予約する。1つ分（n 拍）を1小節にして、太鼓の拍だけ形を変える
     function band() {
-      var c = X.ctx(); if (!c || a0 == null || !G) return; var lat = c.outputLatency || c.baseLatency || 0, n = G.n;
+      var c = X.ctx(); if (!c || a0 == null || !G) return; var n = round === 2 ? 4 : G.n;       // 3回目は、伴奏から太鼓の場所が分からないように 4拍ずつ
       for (; ; next++) {
-        var v = next - C.B.count + 1, tm = (next) / G.rate, w = a0 + tm + lat; if (tm > T + 0.25 || v > G.len + 1) return; if (w < c.currentTime) continue;
+        var v = next - C.B.count + 1, tm = (next) / G.rate, w = a0 + tm; if (tm > T + 0.25 || v > G.len + 1) return; if (w < c.currentTime) continue;
         if (v < 1) { if (next < C.B.count) { X.tone(next === C.B.count - 1 ? 1174 : 880, 0.09, 0.16, 'square', null, w); } continue; }
         if (v > G.len) { [523.25, 659.25, 783.99].forEach(function (f) { X.tone(f, 0.9, 0.09, 'triangle', null, w); }); continue; }
         var bar = Math.floor((v - 1) / n), b = (v - 1) % n, r = ROOT[bar % 4], on = v % n === 0, half = 0.5 / G.rate; X.noise(0.04, b % 2 ? 0.05 : 0.08, 7000, w); X.noise(0.03, 0.035, 9000, w + half);
@@ -61,7 +63,7 @@
     // ---- 1コマ ----
     var trail = 0;
     function tick(dt) {
-      t += dt; if (mode === 'play' && G) { clock(dt); band(); G.miss(T).forEach(missed); var q = G.at(T); if (count !== null) counting(q); if (G.end(T)) { mode = 'rest'; var f = done; done = null; if (f) f(); } }
+      t += dt; if (mode === 'play' && G) { clock(dt); band(); G.miss(T, S.p === '2').forEach(missed); var q = G.at(T); if (count !== null) counting(q); if (G.end(T)) { mode = 'rest'; var f = done; done = null; if (f) f(); } }
       var g = mode === 'play' && G ? G.at(T) : px / W, k = Math.floor(g), u = g - k; if (mode === 'play' && G) { g = X.clamp(g, 1 - C.B.count - 1, G.len + 2); k = Math.floor(g); u = g - k; }
       var mv = u < 0.25 ? 0 : (u - 0.25) / 0.75, y = mode === 'play' && g < G.len + 2 && !(u < 0.25) ? Math.sin(mv * Math.PI) * 0.95 : 0; px = (k + mv) * W; kid.position.set(px, y, 0.1); joy = Math.max(0, joy - dt); var sq = mode === 'play' && u < 0.18 && !X.still ? 1 - (0.18 - u) * 0.7 : 1; kid.scale.set(2 - sq, sq, 1);
       if (pics[0]) pics[0].visible = !(joy && pics[1]); if (pics[1]) pics[1].visible = !!joy; at(sh, px, 0.03, 0.1); sh.material.opacity = 1 - y * 0.4;
@@ -77,14 +79,14 @@
     function reveal(h) { open[h.v] = 1; lamp(h); }
     function hit(who, ms) {
       if (mode !== 'play' || !G) return; var now = performance.now(), late = ms && !root.Mini.hold ? X.clamp((ms - last) / 1000, -0.06, 0.06) : 0; X.tone(150, 0.2, 0.34, 'sine', 62); X.noise(0.05, 0.16, 900); if (now && G.at(T) < 0.4) return;
-      var h = G.tap(T + late, S.p === '2' ? who : null); if (!h) { X.noise(0.04, 0.1, 2600); return; }
+      var h = G.tap(T + late, S.p === '2' ? who : null); if (!h) { X.noise(0.04, 0.1, 2600); if (G.hint) pop(G.hint === 'early' ? 'ちょっと 早《はや》い' : 'ちょっと おそい'); return; }
       reveal(h); var o = tiles[tailX(h.v)]; o.sq = 1; if (h.got === 3) return pop('太鼓《たいこ》のときだけ！'); joy = 0.45; X.tone(SCALE[h.i - 1], 0.4, 0.17, 'triangle'); if (h.got === 2) X.tone(SCALE[h.i - 1] * 1.5, 0.35, 0.07, 'triangle'); X.burst(h.v * W, 0.4, 0.4, h.got === 2 ? 14 : 6, h.got === 2 ? 4 : 2.6); pop(h.got === 2 ? 'ぴったり！' : 'いいね！', h.got === 2 ? 'p' : '');
     }
-    function missed(h) { reveal(h); pop(h.v + '<small style="font-size:.6em"> だったよ</small>'); }
+    function missed(h) { reveal(h); if (!h.tapped) pop(h.v + '<small style="font-size:.6em"> だったよ</small>'); }
     var cv = X.$('canvas'); function pd(e) { if (X.$('.mi-ov')) return; if (root.Sound) root.Sound.unlock(); hit(e.clientX < X.w / 2 ? 0 : 1, e.timeStamp); } cv.addEventListener('pointerdown', pd);
 
     // ---- 上のちょうちん：たたいた数が 順にならぶ（先の数は見せない） ----
-    function top() { var o = document.createElement('div'); o.className = 'ry-top'; o.innerHTML = '<div class="ry-l">' + Array(TIMES).fill('<i></i>').join('') + '</div><div class="ry-n">' + F(['1回目《かいめ》：太鼓《たいこ》を見《み》て', '2回目《かいめ》：太鼓《たいこ》は かくれている', '3回目《かいめ》：数字《すうじ》も かくれている'][round]) + '</div>'; X.hud.appendChild(o); if (S.p === '2') ['l', 'r'].forEach(function (k, i) { var b = document.createElement('div'); b.className = 'ry-side ' + k; b.innerHTML = F(i ? '2人《ふたり》目《め》' : '1人《ひとり》目《め》'); X.hud.appendChild(b); }); }
+    function top() { var o = document.createElement('div'); o.className = 'ry-top'; o.innerHTML = '<div class="ry-l">' + Array(TIMES).fill('<i></i>').join('') + '</div><div class="ry-n">' + F(['1回目《かいめ》：太鼓《たいこ》を見《み》て', '2回目《かいめ》：太鼓《たいこ》は かくれている', '3回目《かいめ》：数字《すうじ》も かくれている'][round]) + '</div>'; X.hud.appendChild(o); if (S.p === '2') ['l', 'r'].forEach(function (k, i) { var b = document.createElement('div'); b.className = 'ry-side ' + k; b.innerHTML = '<span>' + F(NIN[i]) + '</span>'; X.hud.appendChild(b); }); }
     function lamp(h) { var e = X.hud.querySelectorAll('.ry-l i')[h.i - 1]; if (e) { e.textContent = h.v; e.className = h.got > 0 && h.got < 3 ? 'hit' : 'miss'; } }
 
     // ---- 問題（曲と曲の間。時間は計らない） ----
@@ -105,17 +107,17 @@
         X.tip(round === 0 ? '太鼓《たいこ》に乗《の》った瞬間《しゅんかん》に 画面《がめん》をタッチ' : round === 1 ? n + 'とびの数《かず》に乗《の》ったら タッチ' : n + 'とびの数《かず》を 声《こえ》に出《だ》しながら タッチ');
         await new Promise(function (ok) { done = ok; }); var r = G.sum(), miss = G.hits.filter(function (h) { return h.got < 1 || h.got > 2; }).map(function (h) { return h.i; }); sum.just += r.just; sum.ok += r.ok; sum.miss += r.miss; X.tip(''); mode = 'rest'; joy = 1;
         X.msg((r.just + r.ok) + 'こ 当《あ》たり！<small>ぴったり ' + r.just + 'こ</small>', 'ok', 1.6); X.snd('get'); await X.wait(1700);
-        if (round < 2) { mode = 'ask'; X.$('.ry-top').style.visibility = 'hidden'; X.hud.querySelectorAll('.ry-side').forEach(function (x) { x.remove(); }); for (var i of pick(n, 3, used, miss)) await X.ask(ask(n, i), log); }     // 答えの数が見える物は かくしてから聞く
+        if (round < 2) { mode = 'ask'; X.$('.ry-top').style.visibility = 'hidden'; X.hud.querySelectorAll('.ry-side').forEach(function (x) { x.remove(); }); for (var i of pick(n, S.p === '2' ? 4 : 3, used, miss)) { var q = ask(n, i); if (S.p === '2') { q.two = log.length % 2 === 1; q.mute = q.mute || q.two; q.lead = NIN[q.two ? 1 : 0] + 'の問題《もんだい》<br>' + q.lead; } await X.ask(q, log); } }     // 答えの数が見える物は かくしてから聞く
       }
-      var right = log.filter(function (x) { return x.ok; }).length, got = sum.just + sum.ok; round = 0; var tp = X.$('.ry-top'); if (tp) tp.remove(); X.hud.querySelectorAll('.ry-side').forEach(function (x) { x.remove(); }); X.$('.mi-ps').style.display = 'none'; mode = 'fire'; shots = 3 + right; trail = 0; joy = 9; X.bgm('win'); X.msg('花火《はなび》 ' + shots + '発《ぱつ》！'.replace('《ぱつ》', '《' + (shots === 3 || shots === 4 ? 'ぱつ' : 'はつ') + '》'), 'big', 1.8); await X.wait(shots * 420 + 900); mode = 'rest'; joy = 0;
+      var right = log.filter(function (x) { return x.ok; }).length, mine = log.filter(function (x) { return !x.q.two; }), got = sum.just + sum.ok; round = 0; var tp = X.$('.ry-top'); if (tp) tp.remove(); X.hud.querySelectorAll('.ry-side').forEach(function (x) { x.remove(); }); X.$('.mi-ps').style.display = 'none'; mode = 'fire'; shots = 3 + right; trail = 0; joy = 9; X.bgm('win'); X.msg('花火《はなび》 ' + hatsu(shots) + '！', 'big', 1.8); await X.wait(shots * 420 + 900); mode = 'rest'; joy = 0;
       var medal = got >= GOAL[0] ? '金《きん》メダル' : got >= GOAL[1] ? '銀《ぎん》メダル' : got >= GOAL[2] ? '銅《どう》メダル' : '当《あ》たり', bad = log.filter(function (x) { return !x.ok; });
       var h = '<div class="bw-res"><div><span>' + medal + '</span><b>' + got + '／' + TIMES * 3 + '</b></div><div><span>ぴったり</span><b>' + sum.just + '</b></div></div><p>問題《もんだい》 ' + log.length + '問《もん》のうち ' + right + '問《もん》正解《せいかい》' + (bad.length ? '<br>もう一度《いちど》見《み》よう：' + bad.map(function (x) { return '<span style="white-space:nowrap">' + x.q.full + '</span>'; }).join('　') : '') + '</p>';
-      if (await X.result(n + 'とび おわり！', h, { game: 'rhythm', n: n, score: got, just: sum.just, right: right, total: log.length, log: log })) start();
+      if (await X.result(n + 'とび おわり！', h, { game: 'rhythm', n: n, score: got, just: sum.just, right: mine.filter(function (x) { return x.ok; }).length, total: mine.length, log: log })) start();
     }
     async function start() {
       mode = 'menu'; G = null; round = 0; open = {}; px = W; T = 0; cam.x0 = null; var n = function (x) { return [String(x), String(x)]; }; X.bgm('town');
       await X.menu('とびとび太鼓《だいこ》', 'とびとびの数《かず》の太鼓《たいこ》を、リズムに合《あ》わせてたたこう。<br>全部《ぜんぶ》で3回《かい》。だんだん太鼓《たいこ》と数字《すうじ》が かくれるよ。', [['いくつとび', 'n', [2, 3, 4, 5, 6, 7, 8, 9].map(n)], ['人数《にんずう》', 'p', [['1', '1人《ひとり》'], ['2', '2人《ふたり》で交代《こうたい》']]]], S); game();
     }
-    return { start: start, tick: tick, S: S, hit: hit, mode: function () { return mode; }, get core() { return G; }, get T() { return T; }, btn: function (k, on) { if (!on) return; if (S.p === '2') { if (k === 'l' || k === 'u' || k === 'd') hit(0); else if (k === 'A' || k === 'B' || k === 'r') hit(1); } else if (k === 'A' || k === 'B' || k === 'd') hit(0); }, pause: function () { a0 = null; }, end: function () { cv.removeEventListener('pointerdown', pd); sc.fog = null; X.hemi.color.set('#ffffff'); X.hemi.groundColor.set('#c9c0b0'); tex.dispose(); lm.dispose(); } };
+    return { start: start, tick: tick, S: S, hit: hit, mode: function () { return mode; }, get core() { return G; }, get T() { return T; }, btn: function (k, on) { if (!on) return; if (S.p === '2') { if (k === 'l' || k === 'u' || k === 'd') hit(0); else if (k === 'A' || k === 'B' || k === 'r') hit(1); } else if (k === 'A' || k === 'B' || k === 'd') hit(0); }, pause: function (on) { a0 = null; if (!on && G && mode === 'play') { T = Math.max(-0.5, T - 2 / G.rate); next = Math.max(0, Math.ceil(T * G.rate)); } }, end: function () { cv.removeEventListener('pointerdown', pd); sc.fog = null; X.hemi.color.set('#ffffff'); X.hemi.groundColor.set('#c9c0b0'); tex.dispose(); lm.dispose(); } };
   });
 })(window);
