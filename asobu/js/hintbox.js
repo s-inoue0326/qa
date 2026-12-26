@@ -1,0 +1,62 @@
+// 3段階ヒントを見せる箱（中身は hint.js）。保存・点数には触らない。閉じたら { lv: 見た所まで, m: ③でまちがえた回数, done: ③を最後まで解いた } を返す
+// HintBox.open({ x: 問題, h: Hint.make の物, lv: 前に見た所（0〜3）, at: 開く所, m, done, lost: まちがえた直後の一言, KY: ふりがな, tap(), ok(), ng() })
+(function (root) {
+  'use strict';
+  function rep(n, f) { var o = ''; for (var i = 0; i < n; i++) o += f(i); return o; }
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function pt(cx, cy, r, deg) { var a = (deg - 90) * Math.PI / 180; return (cx + r * Math.cos(a)).toFixed(1) + ' ' + (cy + r * Math.sin(a)).toFixed(1); }
+  function pie(cx, cy, r, a, b, cls) { return '<path class="' + cls + '" d="M' + cx + ' ' + cy + 'L' + pt(cx, cy, r, a) + 'A' + r + ' ' + r + ' 0 ' + (b - a > 180 ? 1 : 0) + ' 1 ' + pt(cx, cy, r, b) + 'Z"/>'; }
+  function cell(c) { return '<i class="' + c + '"></i>'; }
+  function group(n, f) { return '<span class="tf" style="--n:5">' + rep(n, f) + '</span>'; }
+  var PIC = {
+    frame: function (v) {                          // 10のわく。青・オレンジ・とった分（点線）・空き
+      var a = v.n[0], b = v.n[1] || 0, o;
+      if (v.cut) o = group(a, function (i) { return cell(i >= a - v.cut ? 'x' : ''); }) + (b ? group(b, function () { return cell(''); }) : '');
+      else if (a + b <= 10) o = group(10, function (i) { return cell(i < a ? '' : i < a + b ? 'b' : 'e'); });
+      else o = group(10, function (i) { return cell(i < a ? '' : 'e'); }) + group(b, function () { return cell('b'); });
+      return '<div class="dt hdt">' + o + '</div>';
+    },
+    rods: function (v) { return '<div class="rds">' + v.n.map(function (n, k) { return '<span class="rg2' + (k ? ' b' : '') + '">' + rep(Math.floor(n / 10), function () { return '<u></u>'; }) + (n % 10 ? '<span class="un">' + rep(n % 10, function () { return '<i></i>'; }) + '</span>' : '') + '</span>'; }).join('<b>＋</b>') + '</div>'; },
+    rows: function (v) { var r = Math.ceil(v.n / v.w); return '<div class="rws" style="--w:' + v.w + ';--r:' + r + '">' + rep(r * v.w, function (i) { return cell(i >= v.n ? 'e' : Math.floor(i / v.w) % 2 ? 'b' : ''); }) + '</div>'; },
+    tape: function (v) { return '<div class="tpe"><div class="al"><span>' + esc(v.all) + '</span></div><div class="br">' + v.p.map(function (p, i) { return '<span class="' + (/[□？]/.test(p[1]) ? 'q' : i % 2 ? 'b' : '') + '" style="flex:' + p[0] + ' 1 0">' + esc(p[1]) + '</span>'; }).join('') + '</div></div>'; },
+    tape2: function (v) { var m = Math.max(v.p[0][0], v.p[1][0]); return '<div class="tpe">' + v.p.map(function (p, i) { return '<div class="br" style="width:' + p[0] / m * 100 + '%"><span class="' + (i ? 'b' : '') + '" style="flex:1">' + esc(p[1]) + '</span></div>'; }).join('') + '</div>'; },
+    calc: function (v) { var n = Math.max(v.a.length, v.b.length), row = function (t, s) { t = ('      ' + t).slice(-n); return '<tr><th>' + s + '</th>' + t.split('').map(function (c, i) { return '<td class="' + (v.hot && i === n - 1 ? 'hot' : '') + '">' + (c === ' ' ? '' : c) + '</td>'; }).join('') + '</tr>'; }; return '<table class="hcl">' + row(v.a, '') + row(v.b, v.s) + '</table>'; },
+    mark: function (v) { return '<div class="mrk">' + esc(v.pre || '') + '<b>' + esc(v.hot) + '</b>' + esc(v.post || '') + '</div>'; },
+    digits: function (v) { return '<div class="dgs">' + v.d.map(function (d, i) { return '<b class="' + (v.hot[i] ? 'hot' : '') + '">' + d + '</b>'; }).join('') + '</div>'; },
+    lines: function (v, KY) { return '<div class="hln">' + v.l.map(function (t) { return '<p>' + KY(t) + '</p>'; }).join('') + '</div>'; },
+    clock: function (v) {
+      var a = v.m * 6, b = a + v.p * 6, h = (v.h % 12) * 30 + v.m / 2;
+      return '<svg class="hsv" viewBox="0 0 200 200"><circle cx="100" cy="100" r="96" class="fc0"/>' + pie(100, 100, 80, a, b, 'or') + rep(12, function (i) { var p = pt(100, 100, 80, (i + 1) * 30).split(' '); return '<text x="' + p[0] + '" y="' + p[1] + '" dy=".35em">' + (i + 1) + '</text>'; }) + '<path class="h1" d="M100 100L' + pt(100, 100, 44, h) + '"/><path class="h2" d="M100 100L' + pt(100, 100, 68, a) + '"/><circle cx="100" cy="100" r="5"/></svg>';
+    },
+    angle: function (v) { var s = v.all === 180 ? 270 : 0; return '<svg class="hsv' + (s ? ' hf' : '') + '" viewBox="' + (s ? '0 0 200 112' : '0 0 200 200') + '">' + pie(100, 100, 92, s, s + v.a, 'gy') + pie(100, 100, 92, s + v.a, s + v.all, 'or') + lab(s + v.a / 2, v.a + '°') + lab(s + (v.a + v.all) / 2, '？') + '</svg>'; function lab(d, t) { var p = pt(100, 100, 60, d).split(' '); return '<text x="' + p[0] + '" y="' + p[1] + '" dy=".35em" class="lb">' + t + '</text>'; } },
+    rect: function (v) { var o = '', i, w = v.b * 10, h = v.a * 10; for (i = 1; i < v.b; i++) o += 'M' + i * 10 + ' 0V' + h; for (i = 1; i < v.a; i++) o += 'M0 ' + i * 10 + 'H' + w; return '<svg class="hsv" viewBox="-42 -26 ' + (w + 48) + ' ' + (h + 30) + '"><rect width="' + w + '" height="' + h + '" class="ar"/><path d="' + o + '" class="gd"/><text x="' + w / 2 + '" y="-9">' + v.b + 'cm</text><text x="-21" y="' + h / 2 + '" dy=".35em">' + v.a + 'cm</text></svg>'; },
+    frac: function (v) { var a = v.n[0], n = a + (v.n[1] || 0), u = Math.ceil(n / v.d); return '<div class="frs">' + rep(u, function (k) { return '<div class="fr">' + rep(v.d, function (i) { var j = k * v.d + i; return cell(j >= n ? 'e' : v.cut && j >= a - v.cut ? 'x' : j >= a ? 'b' : ''); }) + '</div>'; }) + '</div>'; }
+  };
+  root.HintBox = {
+    pic: function (v, KY) { return PIC[v.t](v, KY); },
+    open: function (o) {
+      return new Promise(function (ok) {
+        var d = document.createElement('div'), h = o.h, KY = o.KY, R = { lv: o.lv || 0, m: o.m || 0, done: !!o.done }, at = o.at, k = 0, lost = o.lost; d.className = 'ov mid hbx'; document.body.appendChild(d);
+        function on(q, f) { Array.prototype.slice.call(d.querySelectorAll(q)).forEach(function (b) { b.addEventListener('click', function () { f(b); }); }); }
+        function close() { o.tap(); d.remove(); ok(R); }
+        function draw() {
+          R.lv = Math.max(R.lv, at); if (at === 3 && R.done) k = h.steps.length;
+          var body = at === 1 ? '<div class="hlk">' + KY(h.look) + '</div>' : at === 2 ? '<div class="hpc">' + PIC[h.show.t](h.show, KY) + '</div><div class="hsy">' + KY(h.say) + '</div>' : steps(), last = at === 3 && k >= h.steps.length;
+          d.innerHTML = '<div class="panel hp"><div class="hh"><b class="grow">' + (lost ? KY(lost) : 'ヒント ' + at + '：' + Hint.NAME[at - 1]) + '</b>' + [1, 2, 3].map(function (n) { return '<i class="' + (n === at ? 'on' : n <= R.lv ? 'ok' : '') + '">' + n + '</i>'; }).join('') + '</div><div class="hq' + (o.x.q.length > 16 ? ' lg' : '') + '">' + KY(o.x.q) + '</div><div class="hb">' + body + '</div><div class="row c hf2">'
+            + (at > 1 ? '<button data-p>前へ</button>' : '') + '<button data-n' + (last ? ' class="go"' : '') + '>' + (last ? '自分で答える' : '問題へもどる') + '</button>' + (at < 3 ? '<button class="go" data-h>' + (at === 1 ? '図を見る' : 'いっしょに解く') + '</button>' : '') + '</div></div>';
+          on('[data-n]', close); on('[data-p]', function () { o.tap(); lost = ''; at--; draw(); }); on('[data-h]', function () { o.tap(); lost = ''; at++; draw(); });
+          on('[data-s]', function (b) {
+            var q = h.steps[k]; if (b.dataset.s !== q.a) { R.m++; o.ng(); b.disabled = true; d.querySelector('.hno').textContent = 'おしい！ もう一度考えよう。'; return; }
+            o.ok(); k++; if (k >= h.steps.length) R.done = true; draw(); var b2 = d.querySelector('.hb'); b2.scrollTop = b2.scrollHeight;
+          });
+        }
+        function steps() {                         // ③：できた所を上に残し、今の1つだけを聞く
+          var q = h.steps[k], o2 = h.steps.slice(0, k).map(function (s, i) { return '<div class="sdn"><span>' + KY(s.q) + '</span> <b>' + KY(s.a) + '</b>' + (s.n ? '<small>' + KY(s.n) + '</small>' : '') + '</div>'; }).join('');
+          if (!q) return o2 + '<div class="hlk sm2">できたね！ 今の考え方で、もとの問題に答えよう。</div>';
+          return o2 + '<div class="snw"><div class="sq">' + KY(q.q) + '</div><div class="sc">' + Quiz.shuffle(q.c, Math.random).map(function (c) { return '<button data-s="' + esc(c) + '">' + KY(c) + '</button>'; }).join('') + '</div><div class="hno"></div></div>';
+        }
+        draw();
+      });
+    }
+  };
+})(this);

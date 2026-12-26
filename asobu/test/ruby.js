@@ -7,6 +7,7 @@ fs.readdirSync(D + '/js').filter(function (f) { return ['ruby.js', 'quiz.js', 'k
   var t = fs.readFileSync(D + '/js/' + f, 'utf8').replace(/\/\*ADULT\*\/[\s\S]*?\/\*END\*\//, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, ''); (t.match(/'(?:[^'\\\n]|\\.)*'/g) || []).forEach(function (s) { add(s.slice(1, -1)); });
 });
 if (Ruby.dup.length) console.log('同じ書き方が2つ:', Ruby.dup.join(' ')); for (var st = 1; st <= Quiz.MAX; st++) for (var n = 0; n < 300; n++) walk(Quiz.make(st, Math.random));
+require('./hint.js').forEach(add);   // 3段階ヒントの文
 var Ky = require('../js/kyouka.js'); Ky.ids.forEach(function (id) { if (!/^sa/.test(id)) for (var n = 0; n < 300; n++) { var x = Ky.make(id, Math.random); [x.q].concat(x.c, x.see.lines).forEach(function (t) { add(t.replace(/[一-龥々]+《[^》]*》/g, '・')); }); } });   // 《》のふりがなは、問題の側に入っている
 var bad = 0; L.forEach(function (s) { var m = [], p = Ruby.parse(s, m); if (m.length) { bad++; console.log('表に無い:', m.join(''), '｜', s); } if (process.argv[2] === '-v') console.log(p.map(function (x) { return x[1] ? x[0] + '(' + x[1] + ')' : x[0]; }).join('')); });
 console.log(L.size + '文', bad ? '足りない ' + bad : 'OK'); process.exit(bad ? 1 : 0);

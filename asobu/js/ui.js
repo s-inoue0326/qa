@@ -1,7 +1,7 @@
 // 画面。ルールの計算は engine.js / core.js、絵の場所は data/art.json、話は data/town.json。ここには数字を書かない。
 (function () {
   'use strict';
-  var app = document.getElementById('app'), R, A, ART, DEX, KAN, ALLK, C, s, T = Clock, V = '?v=31', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false;
+  var app = document.getElementById('app'), R, A, ART, DEX, KAN, ALLK, C, s, T = Clock, V = '?v=32', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false;
   function el(html) { var d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
   function $(q, p) { return (p || app).querySelector(q); }
   function $$(q, p) { return Array.prototype.slice.call((p || app).querySelectorAll(q)); }
@@ -442,7 +442,7 @@
     else { Sound.play('get'); await T.anim(U.enemy, [{ transform: 'translateX(60%)' }, { transform: 'none' }], 420); await T.wait(300); }
     await once('quiz', A.story.quiz); if (me !== scene) return 'left'; Bgm.play(boss ? 'boss' : 'battle'); var lastKan = '';
     async function solve() {                 // わざを選んだあとの もんだい。1回目で合えば当たる。ボスでは ランプもつく。当たるか（true / false）を返す。画面が変わったら null
-      var L = B.lamp, more = L && L.asked < L.max, r = await quizBox(cmd, { step: C.askStep(s, B), easy: !boss, head: L && L.ok >= L.need ? 'ランプは全部ついた！' : more ? 'ランプをつけろ！ ' + (L.asked + 1) + '／' + L.max : '正解すれば当たる！', lost: '攻撃は外れてしまう…', done: function (r) {
+      var L = B.lamp, more = L && L.asked < L.max, r = await quizBox(cmd, { step: C.askStep(s, B), easy: !boss, boss: boss, head: L && L.ok >= L.need ? 'ランプは全部ついた！' : more ? 'ランプをつけろ！ ' + (L.asked + 1) + '／' + L.max : '正解すれば当たる！', lost: '攻撃は外れてしまう…', done: function (r) {
         var ok0 = L && L.ok, e = C.quizDone(s, B, n, r, wild, today()), lit = L && B.lamp.ok > ok0; gauge(); save(); if (L) { lamps(); if (lit) { var v = $$('.lmp svg', P.enemy)[B.lamp.ok - 1]; T.anim(v, [{ transform: 'scale(1)' }, { transform: 'scale(2.2)' }, { transform: 'scale(1)' }], 500); } }
         return { exp: e, say: !r.right ? '次は当てよう！' : lit ? 'ランプがついた！' + (B.lamp.ok >= B.lamp.need ? ' ボスが弱った！' : '') : '攻撃が当たる！', ms: 560 };
       } }); return me === scene ? r.right : null;
@@ -531,23 +531,36 @@
   }
 
   // もんだいの箱（戦いと とっくん）。考える間は音楽を小さくする。まちがえたら、こたえを絵で見てから もういちど
+  // 算数は、ヒントを3段階で見られる（中身 hint.js、箱 hintbox.js）。まちがえたら、答えより先にヒントを出す。答えを見せるのは、③まで解いてもまだ合わないときだけ
+  // ボス（o.boss）と始める所の調べ（o.test）はテストなので出さない。使った記録は s.hint（Hint.log）
   // o = { step: 段, x: 前にまちがえた もんだい（無ければ新しく作る）, easy: 「やさしく する」を出す, head: 上の文, ok: 合ったときに足す絵, slow: 合ったあとの間 }
   function quizBox(cmd, o) {
     return new Promise(function (ok) {
-      C.settle(s); var rnd = Math.random, lv = o.step, x, r = { sub: o.sub, step: o.step, right: true, eased: false, fast: false }, t0 = T.active, one = t0;
+      C.settle(s); var rnd = Math.random, lv = o.step, x, r = { sub: o.sub, step: o.step, right: true, eased: false, fast: false }, t0 = T.active, one = t0, H = null, hs;
+      // ヒントを開く。miss＝まちがえた直後（次の段から開く）
+      function hint(miss) {
+        if (!hs) hs = { t: Date.now(), st: lv, k: x.k, lv: 0, how: miss ? 'miss' : 'ask', m: 0, g: 0, ok: 0, x: 0 }; if (r.right) r.hint = true; if (miss) hs.x++;
+        var o2 = { x: x, h: H, lv: hs.lv, m: hs.m, done: hs.done, at: miss ? Math.min(3, hs.lv + 1) : Math.max(1, hs.lv), lost: miss && (o.lost || 'おしい！ ヒントを見てみよう'), KY: KY, tap: function () { Sound.play('tap'); }, ok: function () { Sound.play('get'); }, ng: function () { Sound.play('guard'); } };
+        hs.lv = Math.max(hs.lv, o2.at); if (!r.right) keepMiss(); T.speed(1); return HintBox.open(o2).then(function (v) { hs.lv = v.lv; hs.m = v.m; hs.done = v.done; if (!r.right) keepMiss(); });
+      }
+      function hlog(done) { if (!hs) return null; var h = { t: hs.t, st: hs.st, k: hs.k, lv: hs.lv, how: hs.how, x: hs.x, m: hs.m, g: hs.g, ok: done ? 1 : 0 }; return h; }
+      function keepMiss() { r.hlog = hlog(false); C.pend(s, r, today()); save(); }
       function put(l) {
-        T.speed(1); one = T.active; cmd.innerHTML = '<div class="hd"><span class="grow">' + (r.right ? o.head : 'もう一度やってみよう') + '</span>' + (o.easy && r.right && !r.eased && C.easier(s, lv) !== lv ? '<button data-e>やさしくする</button>' : '') + (x.say && window.speechSynthesis ? '<button data-v>英語を聞く</button>' : '') + (o.quit ? '<button data-z>あとで</button>' : '') + '</div><div class="qz' + (QuizKyouka.plain(x.q).length > 16 ? ' lg' : '') + '">' + KY(x.q) + '</div><div class="g4 g3' + (l.some(function (c) { return QuizKyouka.plain(c).length > 4; }) ? ' sm' : '') + (l.some(function (c) { return QuizKyouka.plain(c).length > 9; }) ? ' xs' : '') + '">' + l.map(function (c) { return '<button data-q="' + esc(c) + '">' + KY(c) + '</button>'; }).join('') + '</div>';
-        on('[data-z]', function () { ok(null); }, cmd); on('[data-v]', function () { try { speechSynthesis.cancel(); var w = new SpeechSynthesisUtterance(x.say); w.lang = 'en-US'; w.rate = 0.85; speechSynthesis.speak(w); } catch (e) {} }, cmd);
+        T.speed(1); one = T.active; cmd.innerHTML = '<div class="hd"><span class="grow">' + (r.right ? o.head : 'もう一度やってみよう') + '</span>' + (H ? '<button data-i>ヒント</button>' : '') + (o.easy && r.right && !r.eased && !hs && C.easier(s, lv) !== lv ? '<button data-e>やさしくする</button>' : '') + (x.say && window.speechSynthesis ? '<button data-v>英語を聞く</button>' : '') + (o.quit ? '<button data-z>あとで</button>' : '') + '</div><div class="qz' + (QuizKyouka.plain(x.q).length > 16 ? ' lg' : '') + '">' + KY(x.q) + '</div><div class="g4 g3' + (l.some(function (c) { return QuizKyouka.plain(c).length > 4; }) ? ' sm' : '') + (l.some(function (c) { return QuizKyouka.plain(c).length > 9; }) ? ' xs' : '') + '">' + l.map(function (c) { return '<button data-q="' + esc(c) + '">' + KY(c) + '</button>'; }).join('') + '</div>';
+        on('[data-z]', function () { if (hs && r.right) { Hint.log(s, hlog(false)); save(); } ok(null); }, cmd); on('[data-i]', function () { hint(false).then(function () { if (cmd.isConnected) put(l); }); }, cmd); on('[data-v]', function () { try { speechSynthesis.cancel(); var w = new SpeechSynthesisUtterance(x.say); w.lang = 'en-US'; w.rate = 0.85; speechSynthesis.speak(w); } catch (e) {} }, cmd);
         on('[data-e]', function () { lv = C.easier(s, lv); r.eased = true; make(); $('.hd .grow', cmd).textContent = 'やさしい問題にしたよ'; }, cmd);
         on('[data-q]', async function (b) {
           $$('button', cmd).forEach(function (y) { y.disabled = true; });
-          if (b.dataset.q === x.a) { r.sec = Math.min(180, T.active - t0); r.k = x.k; b.classList.add('hot'); Sound.play('get'); var up = o.done(r); $('.hd', cmd).innerHTML = '<span class="grow">' + up.say + '</span>'; $('.qz', cmd).innerHTML = (r.right ? '正解！' : 'できた！') + (up.exp ? ' <small class="xp">経験値 ＋' + up.exp + '</small>' : ''); await T.wait(up.ms); return ok(r); }
-          if (r.right && T.active - one < 2) r.fast = true; r.right = false; if (o.test) return ok(r); r.sec = Math.min(180, T.active - t0); r.k = x.k; C.pend(s, r, today()); save();
+          if (b.dataset.q === x.a) { r.sec = Math.min(180, T.active - t0); r.k = x.k; if (hs) Hint.log(s, hlog(true)); delete r.hlog; b.classList.add('hot'); Sound.play('get'); var up = o.done(r); $('.hd', cmd).innerHTML = '<span class="grow">' + up.say + '</span>'; $('.qz', cmd).innerHTML = (r.right ? '正解！' : 'できた！') + (up.exp ? ' <small class="xp">経験値 ＋' + up.exp + '</small>' : ''); await T.wait(up.ms); return ok(r); }
+          if (r.right && T.active - one < 2) r.fast = true; r.right = false; if (o.test) return ok(r); r.sec = Math.min(180, T.active - t0); r.k = x.k;
+          if (H && !(hs && hs.done)) { await hint(true); if (cmd.isConnected) put(Quiz.shuffle(x.c, rnd)); return; }
+          if (hs) { hs.g = 1; hs.x++; } keepMiss();
           cmd.innerHTML = '<div class="hd"><span class="grow">' + (o.lost || '考え方を見てみよう') + '</span></div><div class="qs">' + see(x.see) + '<div>' + (x.see.t === 'mul' ? x.see.n[0] + 'が' + x.see.n[1] + 'つ分<br>' : '') + '答えは <b>' + KY(x.a) + '</b></div></div><div class="row c rt"><button class="go" data-n>もう一度</button></div>'; on('[data-n]', function () { put(Quiz.shuffle(x.c, rnd)); }, cmd);
         }, cmd);
       }
-      function make() { x = Quiz.make(lv, rnd); put(x.c); }
-      Bgm.hush(true); if (o.x) { x = o.x; put(x.c); } else make();
+      function start() { H = o.sub || o.test || o.boss ? null : Hint.make(lv, x); hs = null; put(x.c); }
+      function make() { x = Quiz.make(lv, rnd); start(); }
+      Bgm.hush(true); if (o.x) { x = o.x; start(); } else make();
     }).then(function (r) { Bgm.hush(false); return r; });
   }
   function KY(t) { return QuizKyouka.ruby(t); }   // 教科の問題の「漢字《かんじ》」を ふりがなにする
@@ -856,7 +869,7 @@
   var get = function (f) { return fetch(f + V).then(function (r) { if (!r.ok) throw new Error(f); return r.json(); }); };
   Promise.all([get('data/rules.json'), get('data/town.json'), get('data/art.json'), GameSave.all(), get('data/field.json'), get('data/dex.json'), get('data/kanji.json')]).then(function (a) {
     KAN = Kanji.load(a[6]); ALLK = Object.keys(KAN).map(function (k) { return KAN[k].s; });
-    R = a[0]; A = a[1]; ART = a[2]; DEX = a[5]; C = GameCore.make(R, GameRules, A, QuizKyouka); DG = GameDungeon.make(R, GameRules, C.mon); DG.coin = function (id) { return R.tiers[C.mon(id).tier].coin * (1 + (s.hero.lv - 1) * R.coinPerFoeLv) * C.mode(s).coin; }; KIDS = a[3]; if (KIDS.some(function (k) { return k.v.v !== 1; })) throw new Error('save version'); var now = KIDS.slice().sort(function (x, y) { return (y.v.at || 0) - (x.v.at || 0); })[0]; if (now) GameSave.use(now.id); s = now ? now.v : C.newSave(Date.now()); a[4].ev = a[4].ev.filter(function (e) { return e.kind !== 'person' || ART.people[e.who]; }); FM = GameField.make(a[4]); FA0 = FieldArt.build(a[4]); fix(s); apply();   // 記録が無いときだけ新しく始める。読めないときは下の catch へ（上書きしない）
+    R = a[0]; A = a[1]; ART = a[2]; DEX = a[5]; C = GameCore.make(R, GameRules, A, QuizKyouka); C.hintLog = Hint.log; DG = GameDungeon.make(R, GameRules, C.mon); DG.coin = function (id) { return R.tiers[C.mon(id).tier].coin * (1 + (s.hero.lv - 1) * R.coinPerFoeLv) * C.mode(s).coin; }; KIDS = a[3]; if (KIDS.some(function (k) { return k.v.v !== 1; })) throw new Error('save version'); var now = KIDS.slice().sort(function (x, y) { return (y.v.at || 0) - (x.v.at || 0); })[0]; if (now) GameSave.use(now.id); s = now ? now.v : C.newSave(Date.now()); a[4].ev = a[4].ev.filter(function (e) { return e.kind !== 'person' || ART.people[e.who]; }); FM = GameField.make(a[4]); FA0 = FieldArt.build(a[4]); fix(s); apply();   // 記録が無いときだけ新しく始める。読めないときは下の catch へ（上書きしない）
     var last = 0; setInterval(function () { var n = T.active; if (n > last && s.friend) { var p = Math.min(3, n - last); s.playSec += p; C.quizDay(s, today()).play += p; } last = n; }, 1000);
     return dressUp().then(title);
   }).catch(function (e) { app.innerHTML = '<div class="panel" style="margin:20vh auto;max-width:480px;text-align:center">読みこめませんでした。<br>記録は消えていません。<br><button class="go" id="re" style="margin-top:12px">もう一度</button></div>'; $('#re').addEventListener('click', function () { location.reload(); }); console.error(e); });

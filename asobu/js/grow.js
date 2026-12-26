@@ -34,16 +34,17 @@
       return p.length && rand() < (T.mastered(g, top) ? L.reviewAfter : L.review) ? p[Math.floor(rand() * p.length)] : top;
     };
     function lower(g, step) { var l = road(g), i = l.indexOf(step); return i > 0 ? l[i - 1] : i < 0 && l.indexOf(T.top(g)) > 0 ? l[l.indexOf(T.top(g)) - 1] : step; }   // 学年のはじめの段なら、下の学年の おわりの段
-    // 1問終わった。a = { step, k:問題の名前, right:1回目で合った, eased:「やさしく する」を押した, day:'2026-12-25', quit:まちがえたまま やめた（経験値なし） }。入った経験値を返す（戦いに負けても入る）
+    // 1問終わった。a = { step, k:問題の名前, right:1回目で合った, eased:「やさしく する」を押した, hint:答える前にヒントを見た, day:'2026-12-25', quit:まちがえたまま やめた（経験値なし） }。入った経験値を返す（戦いに負けても入る）
     T.answer = function (g, a) {
-      var s = S(g, a.step), top = T.top(g), good = a.right && !a.eased, q = g.seen[a.k], other = !!q && q.d !== a.day;
+      var s = S(g, a.step), top = T.top(g), good = a.right && !a.eased && !a.hint, q = g.seen[a.k], other = !!q && q.d !== a.day;
       if (!q || q.d !== a.day) q = g.seen[a.k] = { d: a.day, n: 0 }; q.n++;
       s.n++; s.last.push(good ? 1 : 0); if (s.last.length > L.master.last) s.last.shift(); if (s.first.length < L.master.fast.first) s.first.push(good ? 1 : 0);
       if (s.days.indexOf(a.day) < 0) { s.days.push(a.day); if (s.days.length > 5) s.days.shift(); } if (good && s.days.length > 1) s.other++;
       var i = g.miss.indexOf(a.step + '|' + a.k); if (!good && i < 0) { g.miss.push(a.step + '|' + a.k); if (g.miss.length > 20) g.miss.shift(); } if (good && other && i >= 0) g.miss.splice(i, 1);
       if (good) { g.bad = 0; g.now = top; } else if (++g.bad >= L.down) { g.bad = 0; g.now = lower(g, a.step); }
       g.hot.push(good ? 1 : 0); if (g.hot.length > L.hot.last) g.hot.shift(); var hot = g.hot.length >= L.hot.last && sum(g.hot) >= L.hot.ok;
-      var e = L.exp * (a.right ? 1 : L.fixed); if (a.eased) e *= L.easy; else if (a.step !== top && !other && s.days.length < 2) e *= L.easy;     // 前の段は、別の日の おさらいのときだけ 全部入る（その日に習ったばかりの段を くり返しても 3割）
+      var e = L.exp * (a.right ? 1 : L.fixed); if (a.hint && a.right) e *= L.hint || 0.7;   // ヒントを見て合った：まちがえて直した（fixed）より多く、自力より少ない
+      if (a.eased) e *= L.easy; else if (a.step !== top && !other && s.days.length < 2) e *= L.easy;     // 前の段は、別の日の おさらいのときだけ 全部入る（その日に習ったばかりの段を くり返しても 3割）
       if (q.n > L.sameDayFull) e *= L.sameDayRate; if (hot && a.step === top) e *= L.hot.rate; e = a.quit ? 0 : Math.round(e); T.gain(g, e); return e;
     };
     // 経験値をレベルにする。上限のレベルは、今の段が身についたときだけ上がる。入りきらない分は bank にためて、次の章で入る（むだにならない）

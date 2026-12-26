@@ -9,7 +9,7 @@ module.exports = async function (p) {
     // 問題に答える。miss＝1回まちがえてから解き直す
     quiz: async function (miss) {
       await p.waitForSelector('.cmd [data-q]:not([disabled])'); var a = await p.evaluate(function () { return window.__ans; });
-      if (miss) { await p.locator('.cmd [data-q]:not([data-q="' + a + '"])').first().click(); await p.click('[data-n]'); await p.waitForSelector('.cmd [data-q]'); }
+      if (miss) { await p.locator('.cmd [data-q]:not([data-q="' + a + '"])').first().click(); await p.click('[data-n]'); await p.waitForSelector('.cmd [data-q]:not([disabled])'); }
       await p.click('.cmd [data-q="' + a + '"]:not([disabled])');
     },
     // 漢字を書く。mess＝でたらめに書く（ちがう と判定される）
