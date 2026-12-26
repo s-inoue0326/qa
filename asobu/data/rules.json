@@ -1,12 +1,51 @@
 {
- "version": "0.3",
- "plan": {"levels": [{"kind": "see", "n": 4}, {"kind": "see", "n": 6}, {"kind": "turn", "n": 5}, {"kind": "turn", "n": 7}, {"kind": "view", "n": 5}, {"kind": "view", "n": 7}], "coin": [6, 8, 10, 12, 14, 16], "up": 2, "down": 3, "perDay": 3, "maxHome": 9},
+ "version": "0.5",
+ "plan": {
+  "levels": [
+   {
+    "kind": "see",
+    "n": 4
+   },
+   {
+    "kind": "see",
+    "n": 6
+   },
+   {
+    "kind": "turn",
+    "n": 5
+   },
+   {
+    "kind": "turn",
+    "n": 7
+   },
+   {
+    "kind": "view",
+    "n": 5
+   },
+   {
+    "kind": "view",
+    "n": 7
+   }
+  ],
+  "coin": [
+   6,
+   8,
+   10,
+   12,
+   14,
+   16
+  ],
+  "up": 2,
+  "down": 3,
+  "perDay": 3,
+  "maxHome": 9
+ },
  "text": {
-  "grade": "小学1〜2年",
-  "kana": "ひらがな・カタカナ中心、漢字なし、ことばの間を空ける",
-  "maxChars": 20,
-  "maxLines": 2,
-  "slowDefault": true,
+  "grade": "小学1〜4年（おうちの人が えらぶ）",
+  "kana": "ふつうのゲームの書き方。漢字はふりがなをつける",
+  "maxChars": 24,
+  "maxLines": 3,
+  "slowDefault": false,
   "hideFormula": true
  },
  "types": {
@@ -14,14 +53,18 @@
   "ku": "クサ",
   "tu": "ツチ",
   "ka": "カミナリ",
-  "mi": "ミズ"
+  "mi": "ミズ",
+  "li": "ヒカリ",
+  "ya": "ヤミ"
  },
  "beats": {
   "hi": "ku",
   "ku": "tu",
   "tu": "ka",
   "ka": "mi",
-  "mi": "hi"
+  "mi": "hi",
+  "li": "ya",
+  "ya": "li"
  },
  "typeUp": 1.5,
  "typeDown": 0.7,
@@ -66,6 +109,10 @@
    "def": [
     5,
     1
+   ],
+   "mp": [
+    20,
+    0.8
    ]
   },
   "friend": {
@@ -88,6 +135,10 @@
    "def": [
     4,
     1
+   ],
+   "mp": [
+    18,
+    0.7
    ]
   },
   "enemy": {
@@ -110,6 +161,10 @@
    "def": [
     4,
     1
+   ],
+   "mp": [
+    16,
+    0.7
    ]
   }
  },
@@ -171,11 +226,19 @@
  },
  "level": {
   "max": 100,
-  "needBase": 28,
-  "needPerLv": 1.45
+  "needBase": 57,
+  "needPerLv": 3
  },
  "defK": 30,
- "guard": 0.4,
+ "guard": {
+  "_": "a きれい・b 書けた・c 雑・d ちがう。受けるダメージの割合。dodge＝よけるが成功したとき（失敗は1）。mpBack＝きれいに書けたとき もどるMP",
+  "a": 0,
+  "b": 0,
+  "c": 0.3,
+  "d": 1,
+  "dodge": 0.5,
+  "mpBack": 0.05
+ },
  "retry": {
   "hpDown": 0.1,
   "maxDown": 0.5
@@ -226,10 +289,6 @@
   "start": 0,
   "max": 9
  },
- "quiz": {
-  "right": 3,
-  "wrong": 2
- },
  "timing": {
   "slow": [
    2200,
@@ -260,10 +319,6 @@
   },
   "tiers": "zsm"
  },
- "kira": {
-  "start": 1,
-  "max": 5
- },
  "foe": {
   "pow": 10,
   "bigPow": 20,
@@ -274,16 +329,54 @@
    6,
    8,
    10
-  ]
+  ],
+  "sup": {
+   "rate": 0.12,
+   "from": 1,
+   "heal": 0.2,
+   "shield": 0.5,
+   "up": 1.4
+  }
  },
  "items": [
+  {
+   "id": "w0",
+   "k": "w",
+   "name": "スデ",
+   "v": 0,
+   "lv": 1,
+   "coin": 0,
+   "txt": "武器なし。はじめから使える",
+   "wait": true
+  },
+  {
+   "id": "w13",
+   "k": "w",
+   "name": "コンボウ",
+   "v": 1,
+   "lv": 1,
+   "coin": 30,
+   "txt": "はじめの町で買える木の棒",
+   "wait": true
+  },
+  {
+   "id": "w14",
+   "k": "w",
+   "name": "タンケン",
+   "v": 2,
+   "lv": 2,
+   "coin": 70,
+   "txt": "軽くて使いやすい短い剣",
+   "wait": true
+  },
   {
    "id": "w1",
    "k": "w",
    "name": "ハガネノツルギ",
-   "v": 2,
-   "lv": 1,
-   "coin": 0,
+   "v": 3,
+   "lv": 4,
+   "coin": 110,
+   "txt": "鋼で作った りっぱな剣",
    "was": "木の定規"
   },
   {
@@ -291,9 +384,22 @@
    "k": "w",
    "name": "ホノオノツルギ",
    "v": 5,
-   "lv": 3,
+   "lv": 6,
    "coin": 140,
+   "txt": "ヒ属性。クサの相手に強い",
+   "type": "hi",
    "was": "鉄筋の剣"
+  },
+  {
+   "id": "w7",
+   "k": "w",
+   "name": "モリノブーメラン",
+   "v": 9,
+   "lv": 8,
+   "coin": 200,
+   "txt": "クサ属性。ツチの相手に強い",
+   "type": "ku",
+   "wait": true
   },
   {
    "id": "w3",
@@ -302,7 +408,20 @@
    "v": 14,
    "lv": 15,
    "coin": 270,
+   "txt": "カミナリ属性。ミズの相手に強い",
+   "type": "ka",
    "was": "鋼のスケール"
+  },
+  {
+   "id": "w8",
+   "k": "w",
+   "name": "イワノオノ",
+   "v": 21,
+   "lv": 25,
+   "coin": 330,
+   "txt": "ツチ属性。カミナリの相手に強い",
+   "type": "tu",
+   "wait": true
   },
   {
    "id": "w4",
@@ -311,7 +430,20 @@
    "v": 28,
    "lv": 35,
    "coin": 400,
+   "txt": "ミズ属性。ヒの相手に強い",
+   "type": "mi",
    "was": "測量の槍"
+  },
+  {
+   "id": "w9",
+   "k": "w",
+   "name": "カゼノソウケン",
+   "v": 36,
+   "lv": 45,
+   "coin": 480,
+   "txt": "軽い2本の剣。すばやさ+8",
+   "spd": 8,
+   "wait": true
   },
   {
    "id": "w5",
@@ -320,7 +452,20 @@
    "v": 45,
    "lv": 55,
    "coin": 560,
+   "txt": "ヒ属性。クサの相手に強い",
+   "type": "hi",
    "was": "H形鋼の大剣"
+  },
+  {
+   "id": "w10",
+   "k": "w",
+   "name": "ホシノツエ",
+   "v": 52,
+   "lv": 65,
+   "coin": 650,
+   "txt": "まほう+20。まほうの技が強くなる",
+   "mag": 20,
+   "wait": true
   },
   {
    "id": "w6",
@@ -329,7 +474,31 @@
    "v": 65,
    "lv": 75,
    "coin": 750,
+   "txt": "MP+10",
+   "mp": 10,
    "was": "免震の聖剣"
+  },
+  {
+   "id": "w11",
+   "k": "w",
+   "name": "カイオウノホコ",
+   "v": 76,
+   "lv": 85,
+   "coin": 860,
+   "txt": "ミズ属性。ヒの相手に強い",
+   "type": "mi",
+   "wait": true
+  },
+  {
+   "id": "w12",
+   "k": "w",
+   "name": "ミライノツルギ",
+   "v": 88,
+   "lv": 95,
+   "coin": 980,
+   "txt": "どの相手にも1.1倍",
+   "any": 1.1,
+   "wait": true
   },
   {
    "id": "a1",
@@ -414,321 +583,21 @@
  "moves": [
   {
    "id": "tap",
-   "name": "タイアタリ",
+   "name": "こうげき",
    "who": "all",
-   "pow": 10,
-   "cost": 0,
-   "gain": 1
-  },
-  {
-   "id": "hi1",
-   "name": "ヒノコ",
-   "who": "hi",
-   "type": "hi",
-   "pow": 10,
-   "cost": 0,
-   "gain": 1,
-   "lv": 1
-  },
-  {
-   "id": "hi2",
-   "name": "ホノオダマ",
-   "who": "hi",
-   "type": "hi",
-   "pow": 19,
-   "cost": 2,
-   "stat": "mag",
-   "lv": 4
-  },
-  {
-   "id": "hi3",
-   "name": "タイヨウドン",
-   "who": "hi",
-   "type": "hi",
-   "pow": 36,
-   "cost": 5,
-   "stat": "mag",
-   "lv": 20
-  },
-  {
-   "id": "hi4",
-   "name": "ヒバナノワ",
-   "who": "hi",
-   "type": "hi",
-   "pow": 27,
-   "cost": 2,
-   "lv": 42,
-   "stat": "mag"
-  },
-  {
-   "id": "hi5",
-   "name": "マグマバシラ",
-   "who": "hi",
-   "type": "hi",
-   "pow": 38,
-   "cost": 3,
-   "lv": 62,
-   "stat": "mag"
-  },
-  {
-   "id": "hi6",
-   "name": "タイヨウノオウカン",
-   "who": "hi",
-   "type": "hi",
-   "pow": 62,
-   "cost": 5,
-   "lv": 82,
-   "stat": "mag"
-  },
-  {
-   "id": "ku1",
-   "name": "ハッパナゲ",
-   "who": "ku",
-   "type": "ku",
-   "pow": 10,
-   "cost": 0,
-   "gain": 1,
-   "lv": 1
-  },
-  {
-   "id": "ku2",
-   "name": "ツルムチ",
-   "who": "ku",
-   "type": "ku",
-   "pow": 19,
-   "cost": 2,
-   "stat": "mag",
-   "lv": 4
-  },
-  {
-   "id": "ku3",
-   "name": "モリノアラシ",
-   "who": "ku",
-   "type": "ku",
-   "pow": 36,
-   "cost": 5,
-   "stat": "mag",
-   "lv": 20
-  },
-  {
-   "id": "ku4",
-   "name": "コノハノウズ",
-   "who": "ku",
-   "type": "ku",
-   "pow": 27,
-   "cost": 2,
-   "lv": 42,
-   "stat": "mag"
-  },
-  {
-   "id": "ku5",
-   "name": "ネッコノアミ",
-   "who": "ku",
-   "type": "ku",
-   "pow": 38,
-   "cost": 3,
-   "lv": 62,
-   "stat": "mag"
-  },
-  {
-   "id": "ku6",
-   "name": "センネンノモリ",
-   "who": "ku",
-   "type": "ku",
-   "pow": 62,
-   "cost": 5,
-   "lv": 82,
-   "stat": "mag"
-  },
-  {
-   "id": "tu1",
-   "name": "ツチツブテ",
-   "who": "tu",
-   "type": "tu",
-   "pow": 10,
-   "cost": 0,
-   "gain": 1,
-   "lv": 1
-  },
-  {
-   "id": "tu2",
-   "name": "イワオトシ",
-   "who": "tu",
-   "type": "tu",
-   "pow": 19,
-   "cost": 2,
-   "stat": "mag",
-   "lv": 4
-  },
-  {
-   "id": "tu3",
-   "name": "ダイチワリ",
-   "who": "tu",
-   "type": "tu",
-   "pow": 36,
-   "cost": 5,
-   "stat": "mag",
-   "lv": 20
-  },
-  {
-   "id": "tu4",
-   "name": "ツチノコブシ",
-   "who": "tu",
-   "type": "tu",
-   "pow": 27,
-   "cost": 2,
-   "lv": 42,
-   "stat": "mag"
-  },
-  {
-   "id": "tu5",
-   "name": "イワノトリデ",
-   "who": "tu",
-   "type": "tu",
-   "pow": 38,
-   "cost": 3,
-   "lv": 62,
-   "stat": "mag"
-  },
-  {
-   "id": "tu6",
-   "name": "ヤマウゴカシ",
-   "who": "tu",
-   "type": "tu",
-   "pow": 62,
-   "cost": 5,
-   "lv": 82,
-   "stat": "mag"
-  },
-  {
-   "id": "ka1",
-   "name": "チクリデンキ",
-   "who": "ka",
-   "type": "ka",
-   "pow": 10,
-   "cost": 0,
-   "gain": 1,
-   "lv": 1
-  },
-  {
-   "id": "ka2",
-   "name": "イナズマ",
-   "who": "ka",
-   "type": "ka",
-   "pow": 19,
-   "cost": 2,
-   "stat": "mag",
-   "lv": 4
-  },
-  {
-   "id": "ka3",
-   "name": "ライメイドカン", "br": 4,
-   "who": "ka",
-   "type": "ka",
-   "pow": 36,
-   "cost": 5,
-   "stat": "mag",
-   "lv": 20
-  },
-  {
-   "id": "ka4",
-   "name": "デンキノムチ",
-   "who": "ka",
-   "type": "ka",
-   "pow": 27,
-   "cost": 2,
-   "lv": 42,
-   "stat": "mag"
-  },
-  {
-   "id": "ka5",
-   "name": "カミナリグモ",
-   "who": "ka",
-   "type": "ka",
-   "pow": 38,
-   "cost": 3,
-   "lv": 62,
-   "stat": "mag"
-  },
-  {
-   "id": "ka6",
-   "name": "テンノイカズチ",
-   "who": "ka",
-   "type": "ka",
-   "pow": 62,
-   "cost": 5,
-   "lv": 82,
-   "stat": "mag"
-  },
-  {
-   "id": "mi1",
-   "name": "ミズデッポウ",
-   "who": "mi",
-   "type": "mi",
-   "pow": 10,
-   "cost": 0,
-   "gain": 1,
-   "lv": 1
-  },
-  {
-   "id": "mi2",
-   "name": "ウズシオ",
-   "who": "mi",
-   "type": "mi",
-   "pow": 19,
-   "cost": 2,
-   "stat": "mag",
-   "lv": 4
-  },
-  {
-   "id": "mi3",
-   "name": "オオナミザブン", "br": 4,
-   "who": "mi",
-   "type": "mi",
-   "pow": 36,
-   "cost": 5,
-   "stat": "mag",
-   "lv": 20
-  },
-  {
-   "id": "mi4",
-   "name": "アワノアラシ",
-   "who": "mi",
-   "type": "mi",
-   "pow": 27,
-   "cost": 2,
-   "lv": 42,
-   "stat": "mag"
-  },
-  {
-   "id": "mi5",
-   "name": "コオリノハシラ",
-   "who": "mi",
-   "type": "mi",
-   "pow": 38,
-   "cost": 3,
-   "lv": 62,
-   "stat": "mag"
-  },
-  {
-   "id": "mi6",
-   "name": "ウミノオオウズ",
-   "who": "mi",
-   "type": "mi",
-   "pow": 62,
-   "cost": 5,
-   "lv": 82,
-   "stat": "mag"
+   "pow": 12,
+   "txt": "武器や体で攻撃する。MPを使わない"
   },
   {
    "id": "sumidashi",
    "name": "イッセンギリ",
    "who": "hero",
-   "pow": 19,
-   "cost": 2,
+   "pow": 18,
    "was": "墨出し一閃",
    "lv": 1,
-   "kind": "sword"
+   "kind": "sword",
+   "mp": 2,
+   "txt": "一直線に切る"
   },
   {
    "id": "s05",
@@ -736,38 +605,44 @@
    "who": "hero",
    "kind": "sword",
    "lv": 5,
-   "pow": 14,
-   "cost": 1
+   "pow": 22,
+   "mp": 4,
+   "txt": "風のように切る"
   },
   {
    "id": "haikin",
    "name": "レンゾクギリ",
    "who": "hero",
    "pow": 27,
-   "cost": 3,
    "lv": 10,
    "was": "配筋乱舞",
-   "kind": "sword"
+   "kind": "sword",
+   "mp": 6,
+   "txt": "つづけて切る"
   },
   {
    "id": "gattai",
-   "name": "ナカマアタック", "br": 4,
+   "name": "ナカマアタック",
+   "br": 4,
    "who": "hero",
-   "pow": 40,
-   "cost": 5,
+   "pow": 32,
    "lv": 15,
    "was": "柱梁一体打設",
-   "kind": "sword"
+   "kind": "sword",
+   "mp": 9,
+   "txt": "仲間と力を合わせて攻撃"
   },
   {
    "id": "tenku",
-   "name": "テンクウオトシ", "br": 4,
+   "name": "テンクウオトシ",
+   "br": 4,
    "who": "hero",
-   "pow": 46,
-   "cost": 5,
+   "pow": 38,
    "lv": 25,
    "was": "天空逆打ち工法",
-   "kind": "sword"
+   "kind": "sword",
+   "mp": 12,
+   "txt": "空からとびおりて切る"
   },
   {
    "id": "s35",
@@ -775,8 +650,9 @@
    "who": "hero",
    "kind": "sword",
    "lv": 35,
-   "pow": 32,
-   "cost": 3
+   "pow": 43,
+   "mp": 16,
+   "txt": "山をくだく一げき"
   },
   {
    "id": "s45",
@@ -784,8 +660,9 @@
    "who": "hero",
    "kind": "sword",
    "lv": 45,
-   "pow": 24,
-   "cost": 2
+   "pow": 48,
+   "mp": 19,
+   "txt": "星が降るように切る"
   },
   {
    "id": "s55",
@@ -793,8 +670,9 @@
    "who": "hero",
    "kind": "sword",
    "lv": 55,
-   "pow": 37,
-   "cost": 3
+   "pow": 54,
+   "mp": 24,
+   "txt": "波を切りさく"
   },
   {
    "id": "s65",
@@ -802,17 +680,20 @@
    "who": "hero",
    "kind": "sword",
    "lv": 65,
-   "pow": 28,
-   "cost": 2
+   "pow": 60,
+   "mp": 29,
+   "txt": "七色に光る剣で切る"
   },
   {
    "id": "s75",
-   "name": "リュウセイランブ", "br": 5,
+   "name": "リュウセイランブ",
+   "br": 5,
    "who": "hero",
    "kind": "sword",
    "lv": 75,
-   "pow": 58,
-   "cost": 5
+   "pow": 66,
+   "mp": 34,
+   "txt": "流れ星のように切りまくる"
   },
   {
    "id": "s85",
@@ -820,8 +701,9 @@
    "who": "hero",
    "kind": "sword",
    "lv": 85,
-   "pow": 43,
-   "cost": 3
+   "pow": 72,
+   "mp": 40,
+   "txt": "太陽の力をこめて切る"
   },
   {
    "id": "s95",
@@ -829,8 +711,9 @@
    "who": "hero",
    "kind": "sword",
    "lv": 95,
-   "pow": 33,
-   "cost": 2
+   "pow": 80,
+   "mp": 48,
+   "txt": "未来を切りひらく"
   },
   {
    "id": "s100",
@@ -838,8 +721,9 @@
    "who": "hero",
    "kind": "sword",
    "lv": 100,
-   "pow": 75,
-   "cost": 5
+   "pow": 100,
+   "mp": 69,
+   "txt": "知恵の光をはなつ、最強の技"
   },
   {
    "id": "m03",
@@ -847,9 +731,10 @@
    "who": "hero",
    "kind": "magic",
    "lv": 3,
-   "cost": 2,
-   "pow": 20,
-   "stat": "mag"
+   "pow": 18,
+   "stat": "mag",
+   "mp": 2,
+   "txt": "光の玉をぶつける"
   },
   {
    "id": "m08",
@@ -857,9 +742,10 @@
    "who": "hero",
    "kind": "magic",
    "lv": 8,
-   "cost": 2,
    "pow": 0,
-   "heal": 0.25
+   "heal": 0.25,
+   "mpr": 0.14,
+   "txt": "2人のHPを25%回復"
   },
   {
    "id": "m13",
@@ -867,10 +753,11 @@
    "who": "hero",
    "kind": "magic",
    "lv": 13,
-   "cost": 2,
    "pow": 0,
    "shield": 0.5,
-   "turns": 3
+   "turns": 3,
+   "mpr": 0.12,
+   "txt": "次の3回、受けるダメージを半分にする"
   },
   {
    "id": "m18",
@@ -878,9 +765,10 @@
    "who": "hero",
    "kind": "magic",
    "lv": 18,
-   "cost": 1,
    "pow": 0,
-   "up": 1.6
+   "up": 1.6,
+   "mpr": 0.08,
+   "txt": "次の攻撃1回が1.6倍になる"
   },
   {
    "id": "m23",
@@ -888,9 +776,10 @@
    "who": "hero",
    "kind": "magic",
    "lv": 23,
-   "cost": 2,
    "pow": 0,
-   "skip": 1
+   "skip": 1,
+   "mpr": 0.14,
+   "txt": "相手を1回休みにする（ボスにはきかない）"
   },
   {
    "id": "m30",
@@ -898,9 +787,10 @@
    "who": "hero",
    "kind": "magic",
    "lv": 30,
-   "cost": 3,
-   "pow": 33,
-   "stat": "mag"
+   "pow": 36,
+   "stat": "mag",
+   "mp": 11,
+   "txt": "星の雨を降らせる"
   },
   {
    "id": "m40",
@@ -908,9 +798,10 @@
    "who": "hero",
    "kind": "magic",
    "lv": 40,
-   "cost": 3,
    "pow": 0,
-   "heal": 0.5
+   "heal": 0.5,
+   "mpr": 0.2,
+   "txt": "2人のHPを50%回復"
   },
   {
    "id": "m50",
@@ -918,10 +809,11 @@
    "who": "hero",
    "kind": "magic",
    "lv": 50,
-   "cost": 2,
    "pow": 0,
    "shield": 0.35,
-   "turns": 3
+   "turns": 3,
+   "mpr": 0.14,
+   "txt": "次の3回、受けるダメージを35%にする"
   },
   {
    "id": "m60",
@@ -929,9 +821,10 @@
    "who": "hero",
    "kind": "magic",
    "lv": 60,
-   "cost": 3,
    "pow": 0,
-   "skip": 2
+   "skip": 2,
+   "mpr": 0.22,
+   "txt": "相手を2回休みにする（ボスにはきかない）"
   },
   {
    "id": "m70",
@@ -939,9 +832,10 @@
    "who": "hero",
    "kind": "magic",
    "lv": 70,
-   "cost": 5,
-   "pow": 60,
-   "stat": "mag"
+   "pow": 62,
+   "stat": "mag",
+   "mp": 31,
+   "txt": "銀河のうずに まきこむ"
   },
   {
    "id": "m80",
@@ -949,9 +843,10 @@
    "who": "hero",
    "kind": "magic",
    "lv": 80,
-   "cost": 3,
    "pow": 0,
-   "revive": 0.5
+   "revive": 0.5,
+   "mpr": 0.22,
+   "txt": "たおれた仲間をHP半分で起こす"
   },
   {
    "id": "m90",
@@ -959,19 +854,1052 @@
    "who": "hero",
    "kind": "magic",
    "lv": 90,
-   "cost": 3,
-   "pow": 46,
-   "stat": "mag"
+   "pow": 80,
+   "stat": "mag",
+   "mp": 48,
+   "txt": "天と地の光を集めて うつ"
   },
   {
    "id": "shitsujun",
    "name": "イヤシノシズク",
    "who": "friend",
-   "cost": 2,
    "pow": 0,
    "heal": 0.3,
    "was": "しっとり湿潤養生",
-   "lv": 1
+   "lv": 1,
+   "mpr": 0.16,
+   "txt": "2人のHPを30%回復"
+  },
+  {
+   "id": "hi1",
+   "name": "ヒノコ",
+   "who": "hi",
+   "type": "hi",
+   "pow": 12,
+   "lv": 1,
+   "txt": "ヒ属性。MPを使わない"
+  },
+  {
+   "id": "hi2",
+   "name": "ホノオダマ",
+   "who": "hi",
+   "type": "hi",
+   "pow": 18,
+   "lv": 4,
+   "stat": "mag",
+   "mp": 2,
+   "txt": "ヒ属性。まほうの攻撃"
+  },
+  {
+   "id": "hi7",
+   "name": "ヒノタマタックル",
+   "who": "hi",
+   "type": "hi",
+   "pow": 24,
+   "lv": 10,
+   "mp": 5,
+   "txt": "ヒ属性。体でぶつかる攻撃"
+  },
+  {
+   "id": "his1",
+   "name": "ヤルキノホノオ",
+   "who": "hi",
+   "pow": 0,
+   "lv": 14,
+   "mpr": 0.08,
+   "txt": "次の攻撃1回が1.5倍になる",
+   "up": 1.5
+  },
+  {
+   "id": "hi3",
+   "name": "タイヨウドン",
+   "who": "hi",
+   "type": "hi",
+   "pow": 30,
+   "lv": 20,
+   "stat": "mag",
+   "mp": 8,
+   "txt": "ヒ属性。まほうの攻撃"
+  },
+  {
+   "id": "hi8",
+   "name": "モエルツメ",
+   "who": "hi",
+   "type": "hi",
+   "pow": 36,
+   "lv": 28,
+   "mp": 11,
+   "txt": "ヒ属性。体でぶつかる攻撃"
+  },
+  {
+   "id": "his2",
+   "name": "ヒノカベ",
+   "who": "hi",
+   "pow": 0,
+   "lv": 34,
+   "mpr": 0.12,
+   "txt": "次の3回、受けるダメージを半分にする",
+   "shield": 0.5,
+   "turns": 3
+  },
+  {
+   "id": "hi4",
+   "name": "ヒバナノワ",
+   "who": "hi",
+   "type": "hi",
+   "pow": 42,
+   "lv": 42,
+   "stat": "mag",
+   "mp": 15,
+   "txt": "ヒ属性。まほうの攻撃"
+  },
+  {
+   "id": "hi9",
+   "name": "ホノオノキバ",
+   "who": "hi",
+   "type": "hi",
+   "pow": 49,
+   "lv": 50,
+   "mp": 20,
+   "txt": "ヒ属性。体でぶつかる攻撃"
+  },
+  {
+   "id": "his3",
+   "name": "イノチノトモシビ",
+   "who": "hi",
+   "pow": 0,
+   "lv": 56,
+   "mpr": 0.17,
+   "txt": "2人のHPを35%回復",
+   "heal": 0.35
+  },
+  {
+   "id": "hi5",
+   "name": "マグマバシラ",
+   "who": "hi",
+   "type": "hi",
+   "pow": 56,
+   "lv": 62,
+   "stat": "mag",
+   "mp": 26,
+   "txt": "ヒ属性。まほうの攻撃"
+  },
+  {
+   "id": "hi10",
+   "name": "カザンフンカ",
+   "who": "hi",
+   "type": "hi",
+   "pow": 65,
+   "lv": 72,
+   "stat": "mag",
+   "mp": 34,
+   "txt": "ヒ属性。まほうの攻撃"
+  },
+  {
+   "id": "hi6",
+   "name": "タイヨウノオウカン",
+   "who": "hi",
+   "type": "hi",
+   "pow": 74,
+   "lv": 82,
+   "stat": "mag",
+   "mp": 42,
+   "txt": "ヒ属性。まほうの攻撃"
+  },
+  {
+   "id": "hi11",
+   "name": "フェニックス",
+   "who": "hi",
+   "type": "hi",
+   "pow": 84,
+   "lv": 92,
+   "stat": "mag",
+   "mp": 52,
+   "txt": "ヒ属性。まほうの攻撃"
+  },
+  {
+   "id": "ku1",
+   "name": "ハッパナゲ",
+   "who": "ku",
+   "type": "ku",
+   "pow": 12,
+   "lv": 1,
+   "txt": "クサ属性。MPを使わない"
+  },
+  {
+   "id": "ku2",
+   "name": "ツルムチ",
+   "who": "ku",
+   "type": "ku",
+   "pow": 18,
+   "lv": 4,
+   "stat": "mag",
+   "mp": 2,
+   "txt": "クサ属性。まほうの攻撃"
+  },
+  {
+   "id": "ku7",
+   "name": "タネマシンガン",
+   "who": "ku",
+   "type": "ku",
+   "pow": 24,
+   "lv": 10,
+   "mp": 5,
+   "txt": "クサ属性。体でぶつかる攻撃"
+  },
+  {
+   "id": "kus1",
+   "name": "コモレビ",
+   "who": "ku",
+   "pow": 0,
+   "lv": 14,
+   "mpr": 0.14,
+   "txt": "2人のHPを25%回復",
+   "heal": 0.25
+  },
+  {
+   "id": "ku3",
+   "name": "モリノアラシ",
+   "who": "ku",
+   "type": "ku",
+   "pow": 30,
+   "lv": 20,
+   "stat": "mag",
+   "mp": 8,
+   "txt": "クサ属性。まほうの攻撃"
+  },
+  {
+   "id": "ku8",
+   "name": "トゲトゲタックル",
+   "who": "ku",
+   "type": "ku",
+   "pow": 36,
+   "lv": 28,
+   "mp": 11,
+   "txt": "クサ属性。体でぶつかる攻撃"
+  },
+  {
+   "id": "kus2",
+   "name": "ミドリノヨロイ",
+   "who": "ku",
+   "pow": 0,
+   "lv": 34,
+   "mpr": 0.12,
+   "txt": "次の3回、受けるダメージを半分にする",
+   "shield": 0.5,
+   "turns": 3
+  },
+  {
+   "id": "ku4",
+   "name": "コノハノウズ",
+   "who": "ku",
+   "type": "ku",
+   "pow": 42,
+   "lv": 42,
+   "stat": "mag",
+   "mp": 15,
+   "txt": "クサ属性。まほうの攻撃"
+  },
+  {
+   "id": "ku9",
+   "name": "ハナフブキ",
+   "who": "ku",
+   "type": "ku",
+   "pow": 49,
+   "lv": 50,
+   "mp": 20,
+   "txt": "クサ属性。体でぶつかる攻撃"
+  },
+  {
+   "id": "kus3",
+   "name": "モリノメグミ",
+   "who": "ku",
+   "pow": 0,
+   "lv": 56,
+   "mpr": 0.2,
+   "txt": "2人のHPを45%回復",
+   "heal": 0.45
+  },
+  {
+   "id": "ku5",
+   "name": "ネッコノアミ",
+   "who": "ku",
+   "type": "ku",
+   "pow": 56,
+   "lv": 62,
+   "stat": "mag",
+   "mp": 26,
+   "txt": "クサ属性。まほうの攻撃"
+  },
+  {
+   "id": "ku10",
+   "name": "タイボクオトシ",
+   "who": "ku",
+   "type": "ku",
+   "pow": 65,
+   "lv": 72,
+   "stat": "mag",
+   "mp": 34,
+   "txt": "クサ属性。まほうの攻撃"
+  },
+  {
+   "id": "ku6",
+   "name": "センネンノモリ",
+   "who": "ku",
+   "type": "ku",
+   "pow": 74,
+   "lv": 82,
+   "stat": "mag",
+   "mp": 42,
+   "txt": "クサ属性。まほうの攻撃"
+  },
+  {
+   "id": "ku11",
+   "name": "セカイジュノイカリ",
+   "who": "ku",
+   "type": "ku",
+   "pow": 84,
+   "lv": 92,
+   "stat": "mag",
+   "mp": 52,
+   "txt": "クサ属性。まほうの攻撃"
+  },
+  {
+   "id": "tu1",
+   "name": "ツチツブテ",
+   "who": "tu",
+   "type": "tu",
+   "pow": 12,
+   "lv": 1,
+   "txt": "ツチ属性。MPを使わない"
+  },
+  {
+   "id": "tu2",
+   "name": "イワオトシ",
+   "who": "tu",
+   "type": "tu",
+   "pow": 18,
+   "lv": 4,
+   "stat": "mag",
+   "mp": 2,
+   "txt": "ツチ属性。まほうの攻撃"
+  },
+  {
+   "id": "tu7",
+   "name": "スナアラシ",
+   "who": "tu",
+   "type": "tu",
+   "pow": 24,
+   "lv": 10,
+   "mp": 5,
+   "txt": "ツチ属性。体でぶつかる攻撃"
+  },
+  {
+   "id": "tus1",
+   "name": "イシノカベ",
+   "who": "tu",
+   "pow": 0,
+   "lv": 14,
+   "mpr": 0.12,
+   "txt": "次の3回、受けるダメージを半分にする",
+   "shield": 0.5,
+   "turns": 3
+  },
+  {
+   "id": "tu3",
+   "name": "ダイチワリ",
+   "who": "tu",
+   "type": "tu",
+   "pow": 30,
+   "lv": 20,
+   "stat": "mag",
+   "mp": 8,
+   "txt": "ツチ属性。まほうの攻撃"
+  },
+  {
+   "id": "tu8",
+   "name": "イワナダレ",
+   "who": "tu",
+   "type": "tu",
+   "pow": 36,
+   "lv": 28,
+   "mp": 11,
+   "txt": "ツチ属性。体でぶつかる攻撃"
+  },
+  {
+   "id": "tus2",
+   "name": "チカラダメ",
+   "who": "tu",
+   "pow": 0,
+   "lv": 34,
+   "mpr": 0.09,
+   "txt": "次の攻撃1回が1.6倍になる",
+   "up": 1.6
+  },
+  {
+   "id": "tu4",
+   "name": "ツチノコブシ",
+   "who": "tu",
+   "type": "tu",
+   "pow": 42,
+   "lv": 42,
+   "stat": "mag",
+   "mp": 15,
+   "txt": "ツチ属性。まほうの攻撃"
+  },
+  {
+   "id": "tu9",
+   "name": "ジシンフミ",
+   "who": "tu",
+   "type": "tu",
+   "pow": 49,
+   "lv": 50,
+   "mp": 20,
+   "txt": "ツチ属性。体でぶつかる攻撃"
+  },
+  {
+   "id": "tus3",
+   "name": "ダイチノトリデ",
+   "who": "tu",
+   "pow": 0,
+   "lv": 56,
+   "mpr": 0.16,
+   "txt": "次の3回、受けるダメージを35%にする",
+   "shield": 0.35,
+   "turns": 3
+  },
+  {
+   "id": "tu5",
+   "name": "イワノトリデ",
+   "who": "tu",
+   "type": "tu",
+   "pow": 56,
+   "lv": 62,
+   "stat": "mag",
+   "mp": 26,
+   "txt": "ツチ属性。まほうの攻撃"
+  },
+  {
+   "id": "tu10",
+   "name": "ガケクズシ",
+   "who": "tu",
+   "type": "tu",
+   "pow": 65,
+   "lv": 72,
+   "stat": "mag",
+   "mp": 34,
+   "txt": "ツチ属性。まほうの攻撃"
+  },
+  {
+   "id": "tu6",
+   "name": "ヤマウゴカシ",
+   "who": "tu",
+   "type": "tu",
+   "pow": 74,
+   "lv": 82,
+   "stat": "mag",
+   "mp": 42,
+   "txt": "ツチ属性。まほうの攻撃"
+  },
+  {
+   "id": "tu11",
+   "name": "ダイチノイカリ",
+   "who": "tu",
+   "type": "tu",
+   "pow": 84,
+   "lv": 92,
+   "stat": "mag",
+   "mp": 52,
+   "txt": "ツチ属性。まほうの攻撃"
+  },
+  {
+   "id": "ka1",
+   "name": "チクリデンキ",
+   "who": "ka",
+   "type": "ka",
+   "pow": 12,
+   "lv": 1,
+   "txt": "カミナリ属性。MPを使わない"
+  },
+  {
+   "id": "ka2",
+   "name": "イナズマ",
+   "who": "ka",
+   "type": "ka",
+   "pow": 18,
+   "lv": 4,
+   "stat": "mag",
+   "mp": 2,
+   "txt": "カミナリ属性。まほうの攻撃"
+  },
+  {
+   "id": "ka7",
+   "name": "ビリビリタックル",
+   "who": "ka",
+   "type": "ka",
+   "pow": 24,
+   "lv": 10,
+   "mp": 5,
+   "txt": "カミナリ属性。体でぶつかる攻撃"
+  },
+  {
+   "id": "kas1",
+   "name": "ジュウデン",
+   "who": "ka",
+   "pow": 0,
+   "lv": 14,
+   "mpr": 0.08,
+   "txt": "次の攻撃1回が1.5倍になる",
+   "up": 1.5
+  },
+  {
+   "id": "ka3",
+   "name": "ライメイドカン",
+   "who": "ka",
+   "type": "ka",
+   "pow": 30,
+   "lv": 20,
+   "stat": "mag",
+   "br": 4,
+   "mp": 8,
+   "txt": "カミナリ属性。まほうの攻撃"
+  },
+  {
+   "id": "ka8",
+   "name": "イナズマキック",
+   "who": "ka",
+   "type": "ka",
+   "pow": 36,
+   "lv": 28,
+   "mp": 11,
+   "txt": "カミナリ属性。体でぶつかる攻撃"
+  },
+  {
+   "id": "kas2",
+   "name": "シビレゴナ",
+   "who": "ka",
+   "pow": 0,
+   "lv": 34,
+   "mpr": 0.14,
+   "txt": "相手を1回休みにする（ボスにはきかない）",
+   "skip": 1
+  },
+  {
+   "id": "ka4",
+   "name": "デンキノムチ",
+   "who": "ka",
+   "type": "ka",
+   "pow": 42,
+   "lv": 42,
+   "stat": "mag",
+   "mp": 15,
+   "txt": "カミナリ属性。まほうの攻撃"
+  },
+  {
+   "id": "ka9",
+   "name": "デンコウセッカギリ",
+   "who": "ka",
+   "type": "ka",
+   "pow": 49,
+   "lv": 50,
+   "mp": 20,
+   "txt": "カミナリ属性。体でぶつかる攻撃"
+  },
+  {
+   "id": "kas3",
+   "name": "フルパワー",
+   "who": "ka",
+   "pow": 0,
+   "lv": 56,
+   "mpr": 0.12,
+   "txt": "次の攻撃1回が1.8倍になる",
+   "up": 1.8
+  },
+  {
+   "id": "ka5",
+   "name": "カミナリグモ",
+   "who": "ka",
+   "type": "ka",
+   "pow": 56,
+   "lv": 62,
+   "stat": "mag",
+   "mp": 26,
+   "txt": "カミナリ属性。まほうの攻撃"
+  },
+  {
+   "id": "ka10",
+   "name": "ライジュウノツメ",
+   "who": "ka",
+   "type": "ka",
+   "pow": 65,
+   "lv": 72,
+   "stat": "mag",
+   "mp": 34,
+   "txt": "カミナリ属性。まほうの攻撃"
+  },
+  {
+   "id": "ka6",
+   "name": "テンノイカズチ",
+   "who": "ka",
+   "type": "ka",
+   "pow": 74,
+   "lv": 82,
+   "stat": "mag",
+   "mp": 42,
+   "txt": "カミナリ属性。まほうの攻撃"
+  },
+  {
+   "id": "ka11",
+   "name": "カミナリノオウ",
+   "who": "ka",
+   "type": "ka",
+   "pow": 84,
+   "lv": 92,
+   "stat": "mag",
+   "mp": 52,
+   "txt": "カミナリ属性。まほうの攻撃"
+  },
+  {
+   "id": "mi1",
+   "name": "ミズデッポウ",
+   "who": "mi",
+   "type": "mi",
+   "pow": 12,
+   "lv": 1,
+   "txt": "ミズ属性。MPを使わない"
+  },
+  {
+   "id": "mi2",
+   "name": "ウズシオ",
+   "who": "mi",
+   "type": "mi",
+   "pow": 18,
+   "lv": 4,
+   "stat": "mag",
+   "mp": 2,
+   "txt": "ミズ属性。まほうの攻撃"
+  },
+  {
+   "id": "mi7",
+   "name": "シブキアタック",
+   "who": "mi",
+   "type": "mi",
+   "pow": 24,
+   "lv": 10,
+   "mp": 5,
+   "txt": "ミズ属性。体でぶつかる攻撃"
+  },
+  {
+   "id": "mis1",
+   "name": "イヤシノアメ",
+   "who": "mi",
+   "pow": 0,
+   "lv": 14,
+   "mpr": 0.14,
+   "txt": "2人のHPを25%回復",
+   "heal": 0.25
+  },
+  {
+   "id": "mi3",
+   "name": "オオナミザブン",
+   "who": "mi",
+   "type": "mi",
+   "pow": 30,
+   "lv": 20,
+   "stat": "mag",
+   "br": 4,
+   "mp": 8,
+   "txt": "ミズ属性。まほうの攻撃"
+  },
+  {
+   "id": "mi8",
+   "name": "ツララオトシ",
+   "who": "mi",
+   "type": "mi",
+   "pow": 36,
+   "lv": 28,
+   "mp": 11,
+   "txt": "ミズ属性。体でぶつかる攻撃"
+  },
+  {
+   "id": "mis2",
+   "name": "ミズノマク",
+   "who": "mi",
+   "pow": 0,
+   "lv": 34,
+   "mpr": 0.12,
+   "txt": "次の3回、受けるダメージを半分にする",
+   "shield": 0.5,
+   "turns": 3
+  },
+  {
+   "id": "mi4",
+   "name": "アワノアラシ",
+   "who": "mi",
+   "type": "mi",
+   "pow": 42,
+   "lv": 42,
+   "stat": "mag",
+   "mp": 15,
+   "txt": "ミズ属性。まほうの攻撃"
+  },
+  {
+   "id": "mi9",
+   "name": "タキノボリギリ",
+   "who": "mi",
+   "type": "mi",
+   "pow": 49,
+   "lv": 50,
+   "mp": 20,
+   "txt": "ミズ属性。体でぶつかる攻撃"
+  },
+  {
+   "id": "mis3",
+   "name": "ウミノイノリ",
+   "who": "mi",
+   "pow": 0,
+   "lv": 56,
+   "mpr": 0.2,
+   "txt": "2人のHPを45%回復",
+   "heal": 0.45
+  },
+  {
+   "id": "mi5",
+   "name": "コオリノハシラ",
+   "who": "mi",
+   "type": "mi",
+   "pow": 56,
+   "lv": 62,
+   "stat": "mag",
+   "mp": 26,
+   "txt": "ミズ属性。まほうの攻撃"
+  },
+  {
+   "id": "mi10",
+   "name": "フブキノマイ",
+   "who": "mi",
+   "type": "mi",
+   "pow": 65,
+   "lv": 72,
+   "stat": "mag",
+   "mp": 34,
+   "txt": "ミズ属性。まほうの攻撃"
+  },
+  {
+   "id": "mi6",
+   "name": "ウミノオオウズ",
+   "who": "mi",
+   "type": "mi",
+   "pow": 74,
+   "lv": 82,
+   "stat": "mag",
+   "mp": 42,
+   "txt": "ミズ属性。まほうの攻撃"
+  },
+  {
+   "id": "mi11",
+   "name": "カイリュウノイカリ",
+   "who": "mi",
+   "type": "mi",
+   "pow": 84,
+   "lv": 92,
+   "stat": "mag",
+   "mp": 52,
+   "txt": "ミズ属性。まほうの攻撃"
+  },
+  {
+   "id": "li1",
+   "name": "キラメキ",
+   "who": "li",
+   "type": "li",
+   "pow": 12,
+   "lv": 1,
+   "txt": "ヒカリ属性。MPを使わない"
+  },
+  {
+   "id": "li2",
+   "name": "ヒカリノヤ",
+   "who": "li",
+   "type": "li",
+   "pow": 18,
+   "lv": 4,
+   "stat": "mag",
+   "mp": 2,
+   "txt": "ヒカリ属性。まほうの攻撃"
+  },
+  {
+   "id": "li7",
+   "name": "フラッシュタックル",
+   "who": "li",
+   "type": "li",
+   "pow": 24,
+   "lv": 10,
+   "mp": 5,
+   "txt": "ヒカリ属性。体でぶつかる攻撃"
+  },
+  {
+   "id": "lis1",
+   "name": "イノリノヒカリ",
+   "who": "li",
+   "pow": 0,
+   "lv": 14,
+   "mpr": 0.16,
+   "txt": "2人のHPを30%回復",
+   "heal": 0.3
+  },
+  {
+   "id": "li3",
+   "name": "アサヒノツルギ",
+   "who": "li",
+   "type": "li",
+   "pow": 30,
+   "lv": 20,
+   "stat": "mag",
+   "mp": 8,
+   "txt": "ヒカリ属性。まほうの攻撃"
+  },
+  {
+   "id": "li8",
+   "name": "カガミハンシャ",
+   "who": "li",
+   "type": "li",
+   "pow": 36,
+   "lv": 28,
+   "mp": 11,
+   "txt": "ヒカリ属性。体でぶつかる攻撃"
+  },
+  {
+   "id": "lis2",
+   "name": "ヒカリノタテ",
+   "who": "li",
+   "pow": 0,
+   "lv": 34,
+   "mpr": 0.12,
+   "txt": "次の3回、受けるダメージを45%にする",
+   "shield": 0.45,
+   "turns": 3
+  },
+  {
+   "id": "li4",
+   "name": "ホシノシャワー",
+   "who": "li",
+   "type": "li",
+   "pow": 42,
+   "lv": 42,
+   "stat": "mag",
+   "mp": 15,
+   "txt": "ヒカリ属性。まほうの攻撃"
+  },
+  {
+   "id": "li9",
+   "name": "ニジノヤリ",
+   "who": "li",
+   "type": "li",
+   "pow": 49,
+   "lv": 50,
+   "mp": 20,
+   "txt": "ヒカリ属性。体でぶつかる攻撃"
+  },
+  {
+   "id": "lis3",
+   "name": "オキアガリノウタ",
+   "who": "li",
+   "pow": 0,
+   "lv": 56,
+   "mpr": 0.22,
+   "txt": "たおれた仲間をHP半分で起こす",
+   "revive": 0.5
+  },
+  {
+   "id": "li5",
+   "name": "ニッコウビーム",
+   "who": "li",
+   "type": "li",
+   "pow": 56,
+   "lv": 62,
+   "stat": "mag",
+   "mp": 26,
+   "txt": "ヒカリ属性。まほうの攻撃"
+  },
+  {
+   "id": "li10",
+   "name": "ギンガノツバサ",
+   "who": "li",
+   "type": "li",
+   "pow": 65,
+   "lv": 72,
+   "stat": "mag",
+   "mp": 34,
+   "txt": "ヒカリ属性。まほうの攻撃"
+  },
+  {
+   "id": "li6",
+   "name": "テンシノハネ",
+   "who": "li",
+   "type": "li",
+   "pow": 74,
+   "lv": 82,
+   "stat": "mag",
+   "mp": 42,
+   "txt": "ヒカリ属性。まほうの攻撃"
+  },
+  {
+   "id": "li11",
+   "name": "ソウセイノヒカリ",
+   "who": "li",
+   "type": "li",
+   "pow": 84,
+   "lv": 92,
+   "stat": "mag",
+   "mp": 52,
+   "txt": "ヒカリ属性。まほうの攻撃"
+  },
+  {
+   "id": "ya1",
+   "name": "カゲノツブテ",
+   "who": "ya",
+   "type": "ya",
+   "pow": 12,
+   "lv": 1,
+   "txt": "ヤミ属性。MPを使わない"
+  },
+  {
+   "id": "ya2",
+   "name": "カゲヌイ",
+   "who": "ya",
+   "type": "ya",
+   "pow": 18,
+   "lv": 4,
+   "stat": "mag",
+   "mp": 2,
+   "txt": "ヤミ属性。まほうの攻撃"
+  },
+  {
+   "id": "ya7",
+   "name": "シャドータックル",
+   "who": "ya",
+   "type": "ya",
+   "pow": 24,
+   "lv": 10,
+   "mp": 5,
+   "txt": "ヤミ属性。体でぶつかる攻撃"
+  },
+  {
+   "id": "yas1",
+   "name": "ネムリノヤミ",
+   "who": "ya",
+   "pow": 0,
+   "lv": 14,
+   "mpr": 0.14,
+   "txt": "相手を1回休みにする（ボスにはきかない）",
+   "skip": 1
+  },
+  {
+   "id": "ya3",
+   "name": "ヨルノツメ",
+   "who": "ya",
+   "type": "ya",
+   "pow": 30,
+   "lv": 20,
+   "stat": "mag",
+   "mp": 8,
+   "txt": "ヤミ属性。まほうの攻撃"
+  },
+  {
+   "id": "ya8",
+   "name": "カゲブンシン",
+   "who": "ya",
+   "type": "ya",
+   "pow": 36,
+   "lv": 28,
+   "mp": 11,
+   "txt": "ヤミ属性。体でぶつかる攻撃"
+  },
+  {
+   "id": "yas2",
+   "name": "カゲノチカラ",
+   "who": "ya",
+   "pow": 0,
+   "lv": 34,
+   "mpr": 0.1,
+   "txt": "次の攻撃1回が1.7倍になる",
+   "up": 1.7
+  },
+  {
+   "id": "ya4",
+   "name": "クロイキリ",
+   "who": "ya",
+   "type": "ya",
+   "pow": 42,
+   "lv": 42,
+   "stat": "mag",
+   "mp": 15,
+   "txt": "ヤミ属性。まほうの攻撃"
+  },
+  {
+   "id": "ya9",
+   "name": "ヤミノキバ",
+   "who": "ya",
+   "type": "ya",
+   "pow": 49,
+   "lv": 50,
+   "mp": 20,
+   "txt": "ヤミ属性。体でぶつかる攻撃"
+  },
+  {
+   "id": "yas3",
+   "name": "ヨルノマント",
+   "who": "ya",
+   "pow": 0,
+   "lv": 56,
+   "mpr": 0.16,
+   "txt": "次の3回、受けるダメージを40%にする",
+   "shield": 0.4,
+   "turns": 3
+  },
+  {
+   "id": "ya5",
+   "name": "アンコクダマ",
+   "who": "ya",
+   "type": "ya",
+   "pow": 56,
+   "lv": 62,
+   "stat": "mag",
+   "mp": 26,
+   "txt": "ヤミ属性。まほうの攻撃"
+  },
+  {
+   "id": "ya10",
+   "name": "ツキノナイヨル",
+   "who": "ya",
+   "type": "ya",
+   "pow": 65,
+   "lv": 72,
+   "stat": "mag",
+   "mp": 34,
+   "txt": "ヤミ属性。まほうの攻撃"
+  },
+  {
+   "id": "ya6",
+   "name": "ブラックホール",
+   "who": "ya",
+   "type": "ya",
+   "pow": 74,
+   "lv": 82,
+   "stat": "mag",
+   "mp": 42,
+   "txt": "ヤミ属性。まほうの攻撃"
+  },
+  {
+   "id": "ya11",
+   "name": "シンエンノオウ",
+   "who": "ya",
+   "type": "ya",
+   "pow": 84,
+   "lv": 92,
+   "stat": "mag",
+   "mp": 52,
+   "txt": "ヤミ属性。まほうの攻撃"
   }
  ],
  "monsters": [
@@ -982,16 +1910,30 @@
    "type": "ku",
    "role": "spd",
    "area": "town",
-   "art": "done"
+   "art": "done",
+   "st": {
+    "hp": 1,
+    "atk": 0.88,
+    "def": 0.94,
+    "spd": 1.12,
+    "mag": 1.06
+   }
   },
   {
    "id": "e02",
    "name": "ノキサキン",
    "tier": "z",
-   "type": "hi",
+   "type": "ya",
    "role": "mag",
    "area": "town",
-   "art": "done"
+   "art": "done",
+   "st": {
+    "hp": 1,
+    "atk": 0.88,
+    "def": 0.94,
+    "spd": 1.06,
+    "mag": 1.12
+   }
   },
   {
    "id": "e03",
@@ -1000,7 +1942,14 @@
    "type": "mi",
    "role": "def",
    "area": "tower",
-   "art": "done"
+   "art": "done",
+   "st": {
+    "hp": 0.88,
+    "atk": 1,
+    "def": 1.12,
+    "spd": 0.94,
+    "mag": 1.06
+   }
   },
   {
    "id": "e04",
@@ -1009,7 +1958,14 @@
    "type": "ku",
    "role": "def",
    "area": "tower",
-   "art": "done"
+   "art": "done",
+   "st": {
+    "hp": 0.88,
+    "atk": 0.94,
+    "def": 1.12,
+    "spd": 1,
+    "mag": 1.06
+   }
   },
   {
    "id": "e05",
@@ -1018,7 +1974,14 @@
    "type": "hi",
    "role": "atk",
    "area": "maze",
-   "art": "done"
+   "art": "done",
+   "st": {
+    "hp": 0.88,
+    "atk": 1.12,
+    "def": 0.94,
+    "spd": 1,
+    "mag": 1.06
+   }
   },
   {
    "id": "e06",
@@ -1027,7 +1990,14 @@
    "type": "hi",
    "role": "def",
    "area": "maze",
-   "art": "done"
+   "art": "done",
+   "st": {
+    "hp": 1,
+    "atk": 0.94,
+    "def": 1.12,
+    "spd": 0.88,
+    "mag": 1.06
+   }
   },
   {
    "id": "e07",
@@ -1036,7 +2006,14 @@
    "type": "ka",
    "role": "atk",
    "area": "fort",
-   "art": "done"
+   "art": "done",
+   "st": {
+    "hp": 0.94,
+    "atk": 1.12,
+    "def": 1,
+    "spd": 0.88,
+    "mag": 1.06
+   }
   },
   {
    "id": "e08",
@@ -1045,7 +2022,14 @@
    "type": "ka",
    "role": "spd",
    "area": "fort",
-   "art": "done"
+   "art": "done",
+   "st": {
+    "hp": 0.94,
+    "atk": 1,
+    "def": 0.88,
+    "spd": 1.12,
+    "mag": 1.06
+   }
   },
   {
    "id": "e09",
@@ -1054,7 +2038,14 @@
    "type": "tu",
    "role": "atk",
    "area": "work",
-   "art": "done"
+   "art": "done",
+   "st": {
+    "hp": 0.94,
+    "atk": 1.12,
+    "def": 0.88,
+    "spd": 1,
+    "mag": 1.06
+   }
   },
   {
    "id": "e10",
@@ -1063,7 +2054,14 @@
    "type": "hi",
    "role": "mag",
    "area": "work",
-   "art": "done"
+   "art": "done",
+   "st": {
+    "hp": 0.88,
+    "atk": 1,
+    "def": 1.06,
+    "spd": 0.94,
+    "mag": 1.12
+   }
   },
   {
    "id": "e11",
@@ -1072,7 +2070,14 @@
    "type": "ku",
    "role": "spd",
    "area": "town",
-   "art": "done"
+   "art": "done",
+   "st": {
+    "hp": 0.88,
+    "atk": 1,
+    "def": 1.06,
+    "spd": 1.12,
+    "mag": 0.94
+   }
   },
   {
    "id": "e12",
@@ -1081,7 +2086,14 @@
    "type": "mi",
    "role": "spd",
    "area": "tower",
-   "art": "done"
+   "art": "done",
+   "st": {
+    "hp": 0.88,
+    "atk": 0.94,
+    "def": 1.06,
+    "spd": 1.12,
+    "mag": 1
+   }
   },
   {
    "id": "e13",
@@ -1090,7 +2102,14 @@
    "type": "mi",
    "role": "mag",
    "area": "tower",
-   "art": "done"
+   "art": "done",
+   "st": {
+    "hp": 1,
+    "atk": 0.94,
+    "def": 1.06,
+    "spd": 0.88,
+    "mag": 1.12
+   }
   },
   {
    "id": "e14",
@@ -1099,7 +2118,14 @@
    "type": "ku",
    "role": "mag",
    "area": "maze",
-   "art": "done"
+   "art": "done",
+   "st": {
+    "hp": 1,
+    "atk": 0.94,
+    "def": 1.06,
+    "spd": 0.88,
+    "mag": 1.12
+   }
   },
   {
    "id": "e15",
@@ -1108,7 +2134,14 @@
    "type": "ka",
    "role": "atk",
    "area": "fort",
-   "art": "done"
+   "art": "done",
+   "st": {
+    "hp": 0.94,
+    "atk": 1.12,
+    "def": 1,
+    "spd": 1.06,
+    "mag": 0.88
+   }
   },
   {
    "id": "e16",
@@ -1117,7 +2150,14 @@
    "type": "ka",
    "role": "spd",
    "area": "work",
-   "art": "done"
+   "art": "done",
+   "st": {
+    "hp": 0.94,
+    "atk": 0.88,
+    "def": 1.06,
+    "spd": 1.12,
+    "mag": 1
+   }
   },
   {
    "id": "e17",
@@ -1126,7 +2166,14 @@
    "type": "tu",
    "role": "def",
    "area": "work",
-   "art": "done"
+   "art": "done",
+   "st": {
+    "hp": 0.94,
+    "atk": 0.88,
+    "def": 1.12,
+    "spd": 1.06,
+    "mag": 1
+   }
   },
   {
    "id": "e18",
@@ -1135,16 +2182,30 @@
    "type": "ku",
    "role": "mag",
    "area": "town",
-   "art": "done"
+   "art": "done",
+   "st": {
+    "hp": 1,
+    "atk": 0.88,
+    "def": 1.06,
+    "spd": 0.94,
+    "mag": 1.12
+   }
   },
   {
    "id": "e19",
    "name": "アトリウムドン",
    "tier": "m",
-   "type": "tu",
+   "type": "li",
    "role": "atk",
    "area": "town",
-   "art": "done"
+   "art": "done",
+   "st": {
+    "hp": 0.88,
+    "atk": 1.12,
+    "def": 1,
+    "spd": 1.06,
+    "mag": 0.94
+   }
   },
   {
    "id": "e20",
@@ -1153,16 +2214,30 @@
    "type": "hi",
    "role": "atk",
    "area": "tower",
-   "art": "done"
+   "art": "done",
+   "st": {
+    "hp": 0.88,
+    "atk": 1.12,
+    "def": 1.06,
+    "spd": 0.94,
+    "mag": 1
+   }
   },
   {
    "id": "e21",
    "name": "ハンキョウガラス",
    "tier": "m",
-   "type": "ka",
+   "type": "li",
    "role": "mag",
    "area": "tower",
-   "art": "done"
+   "art": "done",
+   "st": {
+    "hp": 1,
+    "atk": 1.06,
+    "def": 0.94,
+    "spd": 0.88,
+    "mag": 1.12
+   }
   },
   {
    "id": "e22",
@@ -1171,7 +2246,14 @@
    "type": "hi",
    "role": "def",
    "area": "maze",
-   "art": "done"
+   "art": "done",
+   "st": {
+    "hp": 0.94,
+    "atk": 1.06,
+    "def": 1.12,
+    "spd": 1,
+    "mag": 0.88
+   }
   },
   {
    "id": "e23",
@@ -1180,7 +2262,14 @@
    "type": "ka",
    "role": "atk",
    "area": "fort",
-   "art": "done"
+   "art": "done",
+   "st": {
+    "hp": 0.94,
+    "atk": 1.12,
+    "def": 1.06,
+    "spd": 1,
+    "mag": 0.88
+   }
   },
   {
    "id": "e24",
@@ -1189,7 +2278,14 @@
    "type": "tu",
    "role": "def",
    "area": "work",
-   "art": "done"
+   "art": "done",
+   "st": {
+    "hp": 0.94,
+    "atk": 1.06,
+    "def": 1.12,
+    "spd": 0.88,
+    "mag": 1
+   }
   },
   {
    "id": "e25",
@@ -1198,7 +2294,14 @@
    "type": "ku",
    "role": "spd",
    "area": "town",
-   "art": "done"
+   "art": "done",
+   "st": {
+    "hp": 1,
+    "atk": 1.06,
+    "def": 0.88,
+    "spd": 1.12,
+    "mag": 0.94
+   }
   },
   {
    "id": "e26",
@@ -1207,7 +2310,14 @@
    "type": "mi",
    "role": "spd",
    "area": "tower",
-   "art": "done"
+   "art": "done",
+   "st": {
+    "hp": 1,
+    "atk": 1.06,
+    "def": 0.88,
+    "spd": 1.12,
+    "mag": 0.94
+   }
   },
   {
    "id": "e27",
@@ -1216,7 +2326,14 @@
    "type": "ku",
    "role": "mag",
    "area": "maze",
-   "art": "done"
+   "art": "done",
+   "st": {
+    "hp": 0.88,
+    "atk": 1.06,
+    "def": 1,
+    "spd": 0.94,
+    "mag": 1.12
+   }
   },
   {
    "id": "e28",
@@ -1225,7 +2342,14 @@
    "type": "tu",
    "role": "def",
    "area": "fort",
-   "art": "done"
+   "art": "done",
+   "st": {
+    "hp": 0.88,
+    "atk": 1.06,
+    "def": 1.12,
+    "spd": 0.94,
+    "mag": 1
+   }
   },
   {
    "id": "e29",
@@ -1234,16 +2358,30 @@
    "type": "ka",
    "role": "spd",
    "area": "work",
-   "art": "done"
+   "art": "done",
+   "st": {
+    "hp": 0.88,
+    "atk": 1.06,
+    "def": 0.94,
+    "spd": 1.12,
+    "mag": 1
+   }
   },
   {
    "id": "e30",
    "name": "ヨウジョウオバケ",
    "tier": "l",
-   "type": "mi",
+   "type": "ya",
    "role": "mag",
    "area": "work",
-   "art": "done"
+   "art": "done",
+   "st": {
+    "hp": 1.06,
+    "atk": 0.94,
+    "def": 1,
+    "spd": 0.88,
+    "mag": 1.12
+   }
   },
   {
    "id": "b1",
@@ -1252,7 +2390,14 @@
    "type": "hi",
    "role": "atk",
    "area": "town",
-   "art": "done"
+   "art": "done",
+   "st": {
+    "hp": 1,
+    "atk": 1.12,
+    "def": 0.88,
+    "spd": 0.94,
+    "mag": 1.06
+   }
   },
   {
    "id": "b2",
@@ -1261,7 +2406,14 @@
    "type": "ka",
    "role": "spd",
    "area": "tower",
-   "art": "done"
+   "art": "done",
+   "st": {
+    "hp": 1,
+    "atk": 0.88,
+    "def": 0.94,
+    "spd": 1.12,
+    "mag": 1.06
+   }
   },
   {
    "id": "b3",
@@ -1270,7 +2422,14 @@
    "type": "ku",
    "role": "mag",
    "area": "maze",
-   "art": "done"
+   "art": "done",
+   "st": {
+    "hp": 0.88,
+    "atk": 1,
+    "def": 0.94,
+    "spd": 1.06,
+    "mag": 1.12
+   }
   },
   {
    "id": "b4",
@@ -1279,7 +2438,14 @@
    "type": "tu",
    "role": "atk",
    "area": "fort",
-   "art": "done"
+   "art": "done",
+   "st": {
+    "hp": 0.88,
+    "atk": 1.12,
+    "def": 0.94,
+    "spd": 1,
+    "mag": 1.06
+   }
   },
   {
    "id": "b5",
@@ -1288,7 +2454,14 @@
    "type": "mi",
    "role": "def",
    "area": "work",
-   "art": "done"
+   "art": "done",
+   "st": {
+    "hp": 0.88,
+    "atk": 0.94,
+    "def": 1.12,
+    "spd": 1,
+    "mag": 1.06
+   }
   },
   {
    "id": "x1",
@@ -1297,16 +2470,30 @@
    "type": "tu",
    "role": "atk",
    "area": "work",
-   "art": "done"
+   "art": "done",
+   "st": {
+    "hp": 0.94,
+    "atk": 1.12,
+    "def": 0.88,
+    "spd": 1.06,
+    "mag": 1
+   }
   },
   {
    "id": "x2",
    "name": "ヒカゲダイダラ",
    "tier": "X",
-   "type": "hi",
+   "type": "ya",
    "role": "mag",
    "area": "town",
-   "art": "done"
+   "art": "done",
+   "st": {
+    "hp": 0.94,
+    "atk": 0.88,
+    "def": 1.06,
+    "spd": 1,
+    "mag": 1.12
+   }
   },
   {
    "id": "x3",
@@ -1315,7 +2502,14 @@
    "type": "mi",
    "role": "mag",
    "area": "tower",
-   "art": "done"
+   "art": "done",
+   "st": {
+    "hp": 1,
+    "atk": 0.88,
+    "def": 1.06,
+    "spd": 0.94,
+    "mag": 1.12
+   }
   },
   {
    "id": "x4",
@@ -1324,7 +2518,14 @@
    "type": "tu",
    "role": "def",
    "area": "maze",
-   "art": "done"
+   "art": "done",
+   "st": {
+    "hp": 0.88,
+    "atk": 1,
+    "def": 1.12,
+    "spd": 1.06,
+    "mag": 0.94
+   }
   },
   {
    "id": "x5",
@@ -1333,7 +2534,14 @@
    "type": "mi",
    "role": "atk",
    "area": "fort",
-   "art": "done"
+   "art": "done",
+   "st": {
+    "hp": 0.88,
+    "atk": 1.12,
+    "def": 1,
+    "spd": 1.06,
+    "mag": 0.94
+   }
   },
   {
    "id": "n01",
@@ -1342,7 +2550,14 @@
    "type": "hi",
    "role": "atk",
    "desc": "力こぶがマッチの火のちびっこ力もち",
-   "art": "idea"
+   "art": "idea",
+   "st": {
+    "hp": 1,
+    "atk": 1.12,
+    "def": 0.88,
+    "spd": 0.94,
+    "mag": 1.06
+   }
   },
   {
    "id": "n02",
@@ -1351,7 +2566,14 @@
    "type": "hi",
    "role": "def",
    "desc": "焼きたてパンのこうらのカメ",
-   "art": "idea"
+   "art": "idea",
+   "st": {
+    "hp": 1,
+    "atk": 0.88,
+    "def": 1.12,
+    "spd": 0.94,
+    "mag": 1.06
+   }
   },
   {
    "id": "n03",
@@ -1360,7 +2582,14 @@
    "type": "hi",
    "role": "spd",
    "desc": "しっぽが線香花火のリス",
-   "art": "idea"
+   "art": "idea",
+   "st": {
+    "hp": 0.88,
+    "atk": 1,
+    "def": 0.94,
+    "spd": 1.12,
+    "mag": 1.06
+   }
   },
   {
    "id": "n04",
@@ -1369,7 +2598,14 @@
    "type": "hi",
    "role": "mag",
    "desc": "たてがみがヒマワリのライオン",
-   "art": "idea"
+   "art": "idea",
+   "st": {
+    "hp": 0.88,
+    "atk": 0.94,
+    "def": 1,
+    "spd": 1.06,
+    "mag": 1.12
+   }
   },
   {
    "id": "n05",
@@ -1378,7 +2614,14 @@
    "type": "ku",
    "role": "def",
    "desc": "サラダボウルをかぶったモグラ",
-   "art": "idea"
+   "art": "idea",
+   "st": {
+    "hp": 0.88,
+    "atk": 0.94,
+    "def": 1.12,
+    "spd": 1,
+    "mag": 1.06
+   }
   },
   {
    "id": "n06",
@@ -1387,7 +2630,14 @@
    "type": "ku",
    "role": "atk",
    "desc": "背中にキノコが生えたゴリラ",
-   "art": "idea"
+   "art": "idea",
+   "st": {
+    "hp": 1,
+    "atk": 1.12,
+    "def": 0.94,
+    "spd": 0.88,
+    "mag": 1.06
+   }
   },
   {
    "id": "n07",
@@ -1396,7 +2646,14 @@
    "type": "ku",
    "role": "spd",
    "desc": "綿毛で空を飛ぶカエル",
-   "art": "idea"
+   "art": "idea",
+   "st": {
+    "hp": 0.94,
+    "atk": 1,
+    "def": 0.88,
+    "spd": 1.12,
+    "mag": 1.06
+   }
   },
   {
    "id": "n08",
@@ -1405,7 +2662,14 @@
    "type": "ku",
    "role": "mag",
    "desc": "つるで揺れるナマケモノ",
-   "art": "idea"
+   "art": "idea",
+   "st": {
+    "hp": 0.94,
+    "atk": 1,
+    "def": 0.88,
+    "spd": 1.06,
+    "mag": 1.12
+   }
   },
   {
    "id": "n09",
@@ -1414,7 +2678,14 @@
    "type": "tu",
    "role": "def",
    "desc": "ころがる岩の子犬",
-   "art": "idea"
+   "art": "idea",
+   "st": {
+    "hp": 0.94,
+    "atk": 0.88,
+    "def": 1.12,
+    "spd": 1,
+    "mag": 1.06
+   }
   },
   {
    "id": "n10",
@@ -1423,7 +2694,14 @@
    "type": "tu",
    "role": "mag",
    "desc": "おなかが砂時計のクモ",
-   "art": "idea"
+   "art": "idea",
+   "st": {
+    "hp": 0.88,
+    "atk": 1,
+    "def": 1.06,
+    "spd": 0.94,
+    "mag": 1.12
+   }
   },
   {
    "id": "n11",
@@ -1432,7 +2710,14 @@
    "type": "tu",
    "role": "atk",
    "desc": "骨をつなぎ直したがる恐竜の化石",
-   "art": "idea"
+   "art": "idea",
+   "st": {
+    "hp": 0.88,
+    "atk": 1.12,
+    "def": 1,
+    "spd": 1.06,
+    "mag": 0.94
+   }
   },
   {
    "id": "n12",
@@ -1441,7 +2726,14 @@
    "type": "tu",
    "role": "spd",
    "desc": "泥のタイヤで走るイノシシ",
-   "art": "idea"
+   "art": "idea",
+   "st": {
+    "hp": 0.88,
+    "atk": 0.94,
+    "def": 1.06,
+    "spd": 1.12,
+    "mag": 1
+   }
   },
   {
    "id": "n13",
@@ -1450,7 +2742,14 @@
    "type": "ka",
    "role": "mag",
    "desc": "かじると電気が走るリンゴ",
-   "art": "idea"
+   "art": "idea",
+   "st": {
+    "hp": 1,
+    "atk": 0.94,
+    "def": 1.06,
+    "spd": 0.88,
+    "mag": 1.12
+   }
   },
   {
    "id": "n14",
@@ -1459,7 +2758,14 @@
    "type": "ka",
    "role": "spd",
    "desc": "電池のおなかのスズメ",
-   "art": "idea"
+   "art": "idea",
+   "st": {
+    "hp": 1,
+    "atk": 0.94,
+    "def": 1.06,
+    "spd": 1.12,
+    "mag": 0.88
+   }
   },
   {
    "id": "n15",
@@ -1468,7 +2774,14 @@
    "type": "ka",
    "role": "def",
    "desc": "ぜんまいのからのカタツムリ",
-   "art": "idea"
+   "art": "idea",
+   "st": {
+    "hp": 0.94,
+    "atk": 1,
+    "def": 1.12,
+    "spd": 1.06,
+    "mag": 0.88
+   }
   },
   {
    "id": "n16",
@@ -1477,7 +2790,14 @@
    "type": "ka",
    "role": "atk",
    "desc": "雷雲にねころぶネコ",
-   "art": "idea"
+   "art": "idea",
+   "st": {
+    "hp": 0.94,
+    "atk": 1.12,
+    "def": 0.88,
+    "spd": 1.06,
+    "mag": 1
+   }
   },
   {
    "id": "n17",
@@ -1486,7 +2806,14 @@
    "type": "mi",
    "role": "mag",
    "desc": "ラムネびんの首長竜",
-   "art": "idea"
+   "art": "idea",
+   "st": {
+    "hp": 0.94,
+    "atk": 0.88,
+    "def": 1.06,
+    "spd": 1,
+    "mag": 1.12
+   }
   },
   {
    "id": "n18",
@@ -1495,7 +2822,14 @@
    "type": "mi",
    "role": "def",
    "desc": "プリンをかぶったペンギン",
-   "art": "idea"
+   "art": "idea",
+   "st": {
+    "hp": 1,
+    "atk": 0.88,
+    "def": 1.12,
+    "spd": 1.06,
+    "mag": 0.94
+   }
   },
   {
    "id": "n19",
@@ -1504,7 +2838,14 @@
    "type": "mi",
    "role": "atk",
    "desc": "口から泡を出すワニ",
-   "art": "idea"
+   "art": "idea",
+   "st": {
+    "hp": 0.88,
+    "atk": 1.12,
+    "def": 1,
+    "spd": 1.06,
+    "mag": 0.94
+   }
   },
   {
    "id": "n20",
@@ -1513,27 +2854,138 @@
    "type": "mi",
    "role": "spd",
    "desc": "もちの体の雪ウサギ",
-   "art": "idea"
+   "art": "idea",
+   "st": {
+    "hp": 0.88,
+    "atk": 1.06,
+    "def": 0.94,
+    "spd": 1.12,
+    "mag": 1
+   }
   },
-  {"id": "k137", "name": "メララ", "tier": "z", "type": "hi", "role": "atk", "art": "egg"},
-  {"id": "k138", "name": "ゴロロ", "tier": "z", "type": "ka", "role": "spd", "art": "egg"},
-  {"id": "k001", "name": "ゴムム", "tier": "z", "type": "tu", "role": "def", "art": "egg"},
-  {"id": "k143", "name": "ヌママ", "tier": "z", "type": "mi", "role": "def", "art": "egg"},
-  {"id": "k096", "name": "ヒトト", "tier": "z", "type": "ku", "role": "mag", "art": "egg"}
+  {
+   "id": "k137",
+   "name": "メララ",
+   "tier": "z",
+   "type": "hi",
+   "role": "atk",
+   "art": "egg",
+   "st": {
+    "hp": 0.88,
+    "atk": 1.12,
+    "def": 0.94,
+    "spd": 1.06,
+    "mag": 1
+   }
+  },
+  {
+   "id": "k138",
+   "name": "ゴロロ",
+   "tier": "z",
+   "type": "ka",
+   "role": "spd",
+   "art": "egg",
+   "st": {
+    "hp": 1,
+    "atk": 0.94,
+    "def": 1.06,
+    "spd": 1.12,
+    "mag": 0.88
+   }
+  },
+  {
+   "id": "k001",
+   "name": "ゴムム",
+   "tier": "z",
+   "type": "tu",
+   "role": "def",
+   "art": "egg",
+   "st": {
+    "hp": 1.06,
+    "atk": 1,
+    "def": 1.12,
+    "spd": 0.94,
+    "mag": 0.88
+   }
+  },
+  {
+   "id": "k143",
+   "name": "ヌママ",
+   "tier": "z",
+   "type": "mi",
+   "role": "def",
+   "art": "egg",
+   "st": {
+    "hp": 1,
+    "atk": 0.88,
+    "def": 1.12,
+    "spd": 1.06,
+    "mag": 0.94
+   }
+  },
+  {
+   "id": "k096",
+   "name": "ヒトト",
+   "tier": "z",
+   "type": "ku",
+   "role": "mag",
+   "art": "egg",
+   "st": {
+    "hp": 1,
+    "atk": 0.94,
+    "def": 1.06,
+    "spd": 0.88,
+    "mag": 1.12
+   }
+  }
  ],
  "learn": {
   "_": "レベル＝学習。経験値は戦いに勝つことではなく、問題から入る（負けた戦いの分も入る）",
   "steps": [
    "10をつくる",
-   "10までの たし・ひき",
-   "くりあがりの たし算",
-   "くりさがりの ひき算",
+   "10までのたし算・ひき算",
+   "くり上がりのたし算",
+   "くり下がりのひき算",
    "2けたと1けた",
    "2けたと2けた",
    "九九 2・5のだん",
    "九九 2〜5のだん",
    "九九 ぜんぶ",
-   "あなあき九九"
+   "あなあき九九",
+   "3つの数の計算",
+   "何十の計算",
+   "□の計算",
+   "くり上がりのない計算",
+   "100をこえる計算",
+   "10といくつ",
+   "九九 6・7のだん",
+   "九九 8・9のだん",
+   "長さ・かさ・時間（2年）",
+   "長さ・重さ・時間（3年）",
+   "わり算",
+   "あまりのあるわり算",
+   "3けたのたし算",
+   "3けたのひき算",
+   "2けた×1けた",
+   "3けた×1けた",
+   "2けた×2けた",
+   "小数のたし算・ひき算",
+   "分数のたし算・ひき算",
+   "文章題（1年）",
+   "文章題（2年）",
+   "文章題（3年）",
+   "2けた÷1けた",
+   "3けた÷1けた",
+   "角の大きさ",
+   "計算のじゅんじょ",
+   "がい数",
+   "2けたでわるわり算",
+   "面積",
+   "小数（1/100の位）",
+   "小数×整数・小数÷整数",
+   "1より大きい分数",
+   "文章題（4年）",
+   "大きな数"
   ],
   "lvPerStep": 10,
   "exp": 10,
@@ -1544,7 +2996,7 @@
   "hot": {
    "last": 10,
    "ok": 9,
-   "rate": 2
+   "rate": 1.3
   },
   "master": {
    "last": 10,
@@ -1556,12 +3008,109 @@
    }
   },
   "review": 0.25,
-  "down": 2
+  "down": 2,
+  "reviewAfter": 0.5,
+  "grades": {
+   "0": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "1": [
+    1,
+    2,
+    16,
+    11,
+    3,
+    4,
+    13,
+    12,
+    14,
+    30
+   ],
+   "2": [
+    5,
+    6,
+    15,
+    19,
+    7,
+    8,
+    17,
+    18,
+    10,
+    31
+   ],
+   "3": [
+    9,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    28,
+    29,
+    27
+   ],
+   "4": [
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42
+   ]
+  },
+  "extra": [
+   {
+    "step": 20,
+    "after": 22
+   },
+   {
+    "step": 32,
+    "after": 26
+   },
+   {
+    "step": 43,
+    "after": 34
+   },
+   {
+    "step": 44,
+    "after": 36
+   }
+  ],
+  "back": 8
  },
  "boss": {
-  "order": ["b1", "x1", "b2", "x2", "b3", "x3", "b4", "x4", "b5", "x5"], "_": "ボス＝テスト。max問のうち need問を1回目で合うと、ランプが全部ついて たおせる。need は難しさや回数で変えない",
+  "order": [
+   "b1",
+   "x1",
+   "b2",
+   "x2",
+   "b3",
+   "x3",
+   "b4",
+   "x4",
+   "b5",
+   "x5"
+  ],
+  "_": "ボス＝テスト。max問のうち need問を1回目で合うと、ランプが全部ついて たおせる。need は難しさや回数で変えない",
   "max": 12,
-  "weak": {"hit": 2, "perLamp": 0.07},
+  "weak": {
+   "hit": 2,
+   "perLamp": 0.07
+  },
   "need": 8,
   "review": 4,
   "train": {
@@ -1575,28 +3124,28 @@
  "slots": 4,
  "chapter": {
   "hp": [
-   1.85,
-   1.43,
-   1.3,
-   1.26,
-   1.3,
-   1.34,
-   1.38,
-   1.4,
-   1.42,
-   1.42
+   1.35,
+   1.46,
+   1.49,
+   1.58,
+   1.69,
+   1.77,
+   1.86,
+   1.99,
+   2.04,
+   2.07
   ],
   "atk": [
-   1.33,
-   1.29,
-   1.27,
-   1.24,
-   1.29,
-   1.33,
-   1.32,
-   1.33,
-   1.35,
-   1.36
+   2.6,
+   2.19,
+   2.09,
+   2.09,
+   2.08,
+   2.12,
+   2.11,
+   2.11,
+   2.11,
+   2.02
   ],
   "boss": [
    0.63,
@@ -1611,16 +3160,16 @@
    0.61
   ],
   "bossAtk": [
-   0.47,
-   0.44,
-   0.51,
-   0.46,
-   0.6,
-   0.53,
-   0.55,
-   0.54,
-   0.56,
-   0.54
+   0.22,
+   0.24,
+   0.27,
+   0.28,
+   0.28,
+   0.24,
+   0.26,
+   0.29,
+   0.28,
+   0.26
   ]
  },
  "egg": {
@@ -1629,28 +3178,236 @@
   "review": 5,
   "hold": 3,
   "hatch": 5,
-  "evolve": [{"n": 25, "days": 2, "rate": 1.15}, {"n": 80, "days": 3, "rate": 1.2}],
+  "evolve": [
+   {
+    "n": 25,
+    "days": 2,
+    "rate": 1.15
+   },
+   {
+    "n": 80,
+    "days": 3,
+    "rate": 1.2
+   }
+  ],
   "list": [
-   {"id": "k137", "type": "hi"},
-   {"id": "k143", "type": "mi"},
-   {"id": "k001", "type": "tu"},
-   {"id": "k138", "type": "ka"},
-   {"id": "k096", "type": "ku"}
+   {
+    "id": "k137",
+    "type": "hi",
+    "st": {
+     "hp": 0.94,
+     "atk": 1.06,
+     "def": 0.88,
+     "spd": 1,
+     "mag": 1.12
+    }
+   },
+   {
+    "id": "k143",
+    "type": "mi",
+    "st": {
+     "hp": 1.06,
+     "atk": 1.12,
+     "def": 1,
+     "spd": 0.94,
+     "mag": 0.88
+    }
+   },
+   {
+    "id": "k001",
+    "type": "tu",
+    "st": {
+     "hp": 1.12,
+     "atk": 1.06,
+     "def": 0.94,
+     "spd": 0.88,
+     "mag": 1
+    }
+   },
+   {
+    "id": "k138",
+    "type": "ka",
+    "st": {
+     "hp": 1.12,
+     "atk": 1.06,
+     "def": 0.94,
+     "spd": 1,
+     "mag": 0.88
+    }
+   },
+   {
+    "id": "k096",
+    "type": "ku",
+    "st": {
+     "hp": 1.06,
+     "atk": 0.88,
+     "def": 1,
+     "spd": 0.94,
+     "mag": 1.12
+    }
+   }
   ]
  },
  "fuse": {
   "_": "合体。from＝合体できる姿（3＝2回目の進化のあと）。ゲージは 1回目で正解 right、解き直し fixed、need でいっぱい。turns＝続く手番。hit＝合体中の主人公の攻撃、guard＝合体中に うける ダメージ。move.rate＝その レベルで使える 主人公の いちばん強い技に かける数",
-  "from": 3, "need": 20,
+  "from": 3,
+  "need": 20,
   "right": 2,
   "fixed": 1,
   "turns": 3,
-  "kinds": {"yoroi": {"name": "ヨロイ", "hit": 1.15}, "kigurumi": {"name": "キグルミ", "guard": 0.8}},
+  "kinds": {
+   "yoroi": {
+    "name": "ヨロイ",
+    "hit": 1.15
+   },
+   "kigurumi": {
+    "name": "キグルミ",
+    "guard": 0.8
+   }
+  },
   "list": [
-   {"id": "k137", "name": "メララ", "type": "hi", "kind": "yoroi", "move": {"name": "バクエンパンチ", "br": 4, "rate": 1}},
-   {"id": "k138", "name": "ゴロロ", "type": "ka", "kind": "yoroi", "move": {"name": "イナズマオオキリ", "br": 4, "rate": 1}},
-   {"id": "k001", "name": "ゴムム", "type": "tu", "kind": "kigurumi", "move": {"name": "ビヨーンショット", "br": 4, "rate": 0.7, "slow": 0.5}},
-   {"id": "k143", "name": "ヌママ", "type": "mi", "kind": "kigurumi", "move": {"name": "ドロンコウォール", "br": 4, "rate": 0.5, "shield": 0.6, "turns": 3}},
-   {"id": "k096", "name": "ヒトト", "type": "ku", "kind": "kigurumi", "move": {"name": "フタリギリ", "rate": 0.9, "hits": 2, "stat": "mag"}}
+   {
+    "id": "k137",
+    "name": "メララ",
+    "type": "hi",
+    "kind": "yoroi",
+    "move": {
+     "name": "バクエンパンチ",
+     "br": 4,
+     "rate": 1
+    }
+   },
+   {
+    "id": "k138",
+    "name": "ゴロロ",
+    "type": "ka",
+    "kind": "yoroi",
+    "move": {
+     "name": "イナズマオオキリ",
+     "br": 4,
+     "rate": 1
+    }
+   },
+   {
+    "id": "k001",
+    "name": "ゴムム",
+    "type": "tu",
+    "kind": "kigurumi",
+    "move": {
+     "name": "ビヨーンショット",
+     "br": 4,
+     "rate": 0.7,
+     "slow": 0.5
+    }
+   },
+   {
+    "id": "k143",
+    "name": "ヌママ",
+    "type": "mi",
+    "kind": "kigurumi",
+    "move": {
+     "name": "ドロンコウォール",
+     "br": 4,
+     "rate": 0.5,
+     "shield": 0.6,
+     "turns": 3
+    }
+   },
+   {
+    "id": "k096",
+    "name": "ヒトト",
+    "type": "ku",
+    "kind": "kigurumi",
+    "move": {
+     "name": "フタリギリ",
+     "rate": 0.9,
+     "hits": 2,
+     "stat": "mag"
+    }
+   }
   ]
- }
+ },
+ "inn": {
+  "_": "宿代＝base＋perLv×レベル。足りない時は0。HP・MPが全回復。やられた時は宿から再開（HP・MP全回復、コインは mode.lose の割合だけ減る。レベル・技・経験値・合体のゲージは減らない）",
+  "base": 6,
+  "perLv": 1
+ },
+ "mp": {
+  "_": "MPは 主人公と仲間が1人ずつ持つ。戦いをまたいで残り、村・宿の休みで全回復。外れた技のMPは減らない。レベルアップでも全回復",
+  "rest": 1,
+  "win": 0.05
+ },
+ "statNames": {
+  "hp": "HP",
+  "mp": "MP",
+  "atk": "こうげき",
+  "def": "ぼうぎょ",
+  "mag": "まほう",
+  "spd": "すばやさ"
+ },
+ "kanji": {
+  "_": "exp＝1字で入る経験値。wait＝おぼえた度合いごとの、つぎに出すまでの日数。fresh＝期限の字があっても新しい字を出す割合。prev＝新しい字のうち前の学年から出す割合。まよったら雑、お手本を見たら よくても雑",
+  "exp": {
+   "a": 4,
+   "b": 4,
+   "c": 2,
+   "d": 1
+  },
+  "wait": [
+   0,
+   1,
+   3,
+   7,
+   14,
+   30
+  ],
+  "fresh": 0.25,
+  "prev": 0.3,
+  "sameDay": 0.5
+ },
+ "weaponUp": 1.25,
+ "dungeon": {
+  "_": "敵の体力は hits＝主人公のふつうの攻撃 何回分か。dmg＝1回で受けるダメージ（最大HPの割合）。mode＝難しさでdmgにかける数。friendHit＝仲間が となりの敵に当てる分（主人公の1回を1として）。weak＝苦手な属性で 1回分に足す数。door＝つぎの階の扉の問題数（どの部屋でも解ける）。doorHeal＝扉の問題を1回目で正解したとき もどるHP・MP（fixed は解き直し）。step＝1歩ごとに もどるHP。敵からは経験値なし（コインと素材だけ）＝レベルは問題を解かないと上がらない。負けたら宿から、減るのは その回に ひろったコインの半分だけ",
+  "floors": 3,
+  "foes": 6,
+  "door": 5,
+  "hits": {
+   "z": 2,
+   "s": 3,
+   "m": 4,
+   "l": 6
+  },
+  "dmg": {
+   "z": 0.05,
+   "s": 0.06,
+   "m": 0.07,
+   "l": 0.09
+  },
+  "mode": {
+   "easy": 0.7,
+   "normal": 1,
+   "hard": 1.35
+  },
+  "friendHit": 0.5,
+  "weak": 0.5,
+  "doorHeal": 0.08,
+  "fixed": 0.04,
+  "step": 0.0025,
+  "coin": 0.5,
+  "lose": 0.5
+ },
+ "begin": [
+  {
+   "hp": 0.6,
+   "atk": 0.4
+  },
+  {
+   "hp": 0.75,
+   "atk": 0.6
+  },
+  {
+   "hp": 0.9,
+   "atk": 0.8
+  }
+ ]
 }

@@ -19,11 +19,12 @@
   // 1人に1つ記録を持つ（main・p2・p3…）。at＝最後に保存した時こく。use で だれの記録を使うかを替える
   root.GameSave = {
     MAX: 4,
-    all: function () { return slow(tx('readonly', function (s) { var o = { result: [] }; s.openCursor().onsuccess = function (e) { var c = e.target.result; if (c) { o.result.push({ id: c.key, v: c.value }); c.continue(); } }; return o; })); },
+    all: function () { return slow(tx('readonly', function (s) { var o = { result: [] }; s.openCursor().onsuccess = function (e) { var c = e.target.result; if (c) { o.result.push({ id: c.key, v: c.value }); c.continue(); } }; return o; })).then(function (l) { return l.filter(function (x) { return !/^old_/.test(x.id); }); }); },
     use: function (id) { KEY = id; },
     id: function () { return KEY; },
     load: function () { return slow(tx('readonly', function (s) { return s.get(KEY); })); },
     put: function (v) { var k = KEY, c = JSON.parse(JSON.stringify(v)); c.at = Date.now(); return tx('readwrite', function (s) { return s.put(c, k); }); },
+    keep: function (v) { var k = 'old_' + KEY, c = JSON.parse(JSON.stringify(v)); return tx('readwrite', function (s) { return s.put(c, k); }); },   // 形を変える前の写しを1つ残す（old_main など。all には出さない）
     clear: function () { return tx('readwrite', function (s) { return s.delete(KEY); }); }
   };
 })(this);

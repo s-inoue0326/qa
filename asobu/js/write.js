@@ -13,10 +13,10 @@
   var WORD = { good: 'きれい！', ok: 'かけた！', rough: 'おしい！', miss: 'ちがう…' };
   function ask(o) {
     return new Promise(function (ok) {
-      var x = o.x, T = o.T, play = o.play, t0 = T.active, ink = [], cur = null, id = null, pen = false, peek = false, end = false, d = document.createElement('div');
-      d.className = 'ov mid wr'; d.innerHTML = '<div class="panel wp"><div class="wq"><div class="wh">' + o.head + '</div><div class="ws">' + esc(x.pre) + '<b>' + esc(x.yomi) + '</b>' + esc(x.post) + '</div><div class="wn"></div></div>' +
+      var x = o.x, T = o.T, play = o.play, t0 = T.active, ink = [], cur = null, id = null, pen = false, peek = !!o.first, end = false, d = document.createElement('div');
+      d.className = 'ov mid wr' + (o.big ? ' bg' : ''); d.innerHTML = '<div class="panel wp"><div class="wq"><div class="wh">' + o.head + '</div><div class="ws">' + esc(x.pre) + '<b>' + esc(x.yomi) + '</b>' + esc(x.post) + '</div><div class="wn"></div></div>' +
         '<div class="wb"><svg viewBox="0 0 109 109"><path class="gr" d="M54.5 2V107M2 54.5H107"/><g class="tp"></g><g class="ik"></g></svg></div>' +
-        '<div class="wk"><button data-w="undo">1つ もどす</button><button data-w="clear">ぜんぶ けす</button><button data-w="peek">おてほん</button><button class="go" data-w="ok">できた</button></div></div>';
+        '<div class="wk"><button data-w="undo">1つ もどす</button><button data-w="clear">ぜんぶ けす</button><button data-w="peek">おてほん</button>' + (o.alt ? '<button data-w="alt">' + o.alt + '</button>' : '') + '<button class="go" data-w="ok">できた</button></div></div>';
       var q = function (s) { return d.querySelector(s); }, pad = q('.wb'), S = q('svg'), IK = q('.ik'), TP = q('.tp'), note = q('.wn'), okb = q('[data-w=ok]');
       function put() { q('[data-w=undo]').disabled = q('[data-w=clear]').disabled = okb.disabled = !ink.length || end; okb.classList.toggle('rdy', ink.length >= x.s.length); }
       function at(e) { var r = S.getBoundingClientRect(); return [Math.round((e.clientX - r.left) / r.width * 1090) / 10, Math.round((e.clientY - r.top) / r.height * 1090) / 10]; }
@@ -33,14 +33,16 @@
       async function model(ms) {
         TP.innerHTML = ''; for (var i = 0; i < x.s.length; i++) { var p = svg('path', { d: path(x.s[i]) }); TP.appendChild(p); if (T.still) continue; var L = p.getTotalLength(); p.style.strokeDasharray = L + 1; await T.anim(p, [{ strokeDashoffset: L + 1 }, { strokeDashoffset: 0 }], Math.max(90, ms / x.s.length)); if (!d.isConnected) return; p.style.strokeDasharray = ''; }
       }
+      if (o.first) { d.classList.add('pk'); note.textContent = 'はじめての字：なぞって おぼえよう'; q('[data-w=peek]').disabled = true; T.wait(50).then(function () { model(900); }); }
       function clear() { ink = []; IK.innerHTML = ''; put(); }
       d.addEventListener('click', async function (e) {
         var b = e.target.closest('button'); if (!b || end) return; o.unlock(); var w = b.dataset.w;
+        if (w === 'alt') { end = true; play('tap'); d.remove(); return ok({ g: 'alt' }); }
         if (w === 'undo') { play('tap'); ink.pop(); if (IK.lastChild) IK.lastChild.remove(); put(); } else if (w === 'clear') { play('tap'); clear(); }
         else if (w === 'peek') { play('tap'); peek = true; b.disabled = true; clear(); d.classList.add('pk'); note.innerHTML = 'うすい せんを なぞって かこう'; model(900); }
         else if (w === 'ok' && ink.length) {
-          end = true; put(); q('[data-w=peek]').disabled = true; var r = Kanji.judge(x.s, ink, o.all), g = peek && (r.g === 'good' || r.g === 'ok') ? 'rough' : r.g;
-          d.classList.remove('pk'); d.classList.add('dn', 'g-' + g); TP.innerHTML = ''; play(g === 'miss' ? 'lose' : g === 'rough' ? 'put' : 'get'); note.innerHTML = '<b class="wg">' + (peek && g === 'rough' ? 'かけた！' : WORD[g]) + '</b>' + (o.after ? o.after(g) : '');
+          end = true; put(); q('[data-w=peek]').disabled = true; if (q('[data-w=alt]')) q('[data-w=alt]').disabled = true; var r = Kanji.judge(x.s, ink, o.all), g = peek && !o.first && (r.g === 'good' || r.g === 'ok') ? 'rough' : r.g;
+          d.classList.remove('pk'); d.classList.add('dn', 'g-' + g); TP.innerHTML = ''; play(g === 'miss' ? 'lose' : g === 'rough' ? 'put' : 'get'); note.innerHTML = '<b class="wg">' + (peek && !o.first && g === 'rough' ? 'かけた！' : WORD[g]) + '</b>' + (o.after ? o.after(g, peek) : '');
           await T.wait(g === 'good' || g === 'ok' ? 420 : 250); if (!d.isConnected) return; var res = { g: g, k: x.k, peek: peek, sec: Math.min(180, T.active - t0) };
           if (g === 'good' || g === 'ok') { await T.wait(480); d.remove(); return ok(res); }
           await model(700); if (!d.isConnected) return; var n = document.createElement('button'); n.className = 'go'; n.textContent = 'つぎへ'; q('.wk').innerHTML = ''; q('.wk').appendChild(n); n.addEventListener('click', function () { play('tap'); d.remove(); ok(res); });   // ちがった所は お手本を重ねて見てから進む

@@ -61,7 +61,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:2px}
 .still .in,.paused .in{animation:none}
 .plate{position:absolute;z-index:8;background:rgba(255,248,230,.95);border:3px solid var(--line);border-radius:10px;padding:4px 8px;font-size:16px;line-height:1.25}
 .plate b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.plate b.two{white-space:normal;word-break:break-all;line-height:1.1;text-wrap:balance}
+.plate b.two{white-space:normal;word-break:keep-all;overflow-wrap:anywhere;line-height:1.1}
 .plate .blk{width:20px;height:20px;vertical-align:-4px}
 .say{position:absolute;z-index:4;background:#fff;border:3px solid var(--line);border-radius:12px;padding:5px 12px;font-size:18px;white-space:nowrap}
 .say.big{background:#ff4d3d;color:#fff;border-color:#7d1008;font-size:21px}.say.chg{background:#ffe36b}
@@ -80,7 +80,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:2px}
 .g4 button.hot{background:#ffe36b}
 .g4 button{position:relative}.g4 .rt{position:absolute;right:-3px;top:-9px;font:800 15px/1.3 inherit;font-family:inherit;font-style:normal;padding:0 8px;border-radius:9px;border:2px solid var(--line);z-index:1}.g4 .rt.up{background:#ff7a1a;color:#fff;text-shadow:0 1px 0 #8a3500}.g4 .rt.dn{background:#c9d3e6;color:#33415e}
 .u.fz{z-index:4}.u.fz i{position:absolute;display:block;background-repeat:no-repeat;transform:scaleX(-1);opacity:0}.u.fz i.on{opacity:1}.u.gone2{visibility:hidden}
-.aura{filter:drop-shadow(0 0 7px var(--au)) drop-shadow(0 0 14px var(--au))}.t-hi{--au:#ff5a1f}.t-mi{--au:#2f9bff}.t-ku{--au:#38c94a}.t-tu{--au:#c98a45}.t-ka{--au:#ffd21f}
+.aura{filter:drop-shadow(0 0 7px var(--au)) drop-shadow(0 0 14px var(--au))}.t-hi{--au:#ff5a1f}.t-mi{--au:#2f9bff}.t-ku{--au:#38c94a}.t-tu{--au:#c98a45}.t-ka{--au:#ffd21f}.t-li{--au:#fff3a0}.t-ya{--au:#7a4bd8}
 .fg{height:9px;border-radius:5px;background:#4a4160;margin-top:4px;overflow:hidden}.fg i{display:block;height:100%;background:linear-gradient(90deg,#b36bff,#ff6bd0);transition:width .25s}.fg.full i{background:linear-gradient(90deg,#ffd21f,#ff6bd0)}
 .fub{position:absolute;z-index:11;left:10px;top:70px;min-height:52px;padding:2px 16px;font-size:22px;background:linear-gradient(180deg,#ff8be0,#a14bff);color:#fff;text-shadow:0 2px 0 #4d1c80;animation:fub 1s ease-in-out infinite alternate}@keyframes fub{to{box-shadow:0 0 0 5px rgba(255,214,31,.85),0 0 22px #ff6bd0}}.still .fub{animation:none}@media(max-height:500px){.g4 .rt{top:-17px}.fub{top:6px;left:8px;min-height:44px;font-size:20px}.stg2{width:34vh}}
 #hpx .egh{color:#fff;font-size:16px;gap:4px}#hpx .egh img{width:34px;height:34px;margin:-3px 0 -3px -2px}
@@ -135,6 +135,17 @@ h2{margin:0 0 8px;font-size:clamp(22px,4.6vw,30px);line-height:1.3}
 .qz{font-size:clamp(28px,6vw,44px);text-align:center;font-weight:700;padding:2px 0;line-height:1.25}.qz .kira svg{width:36px;height:36px}.g4.g3{grid-template-columns:repeat(3,1fr)}.g3 button{font-size:clamp(28px,6vw,44px);max-height:150px}
 .qs{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:22px;font-size:24px;flex-wrap:wrap}.qs b{font-size:1.6em;color:#ffe14d}.dt{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 14px;--d:clamp(18px,3.4vw,30px)}.dt.sm{--d:clamp(11px,1.7vw,17px);gap:7px 10px}.tf{display:grid;grid-template-columns:repeat(var(--n),var(--d));gap:3px;align-content:start}.dt i{width:var(--d);height:var(--d);border-radius:50%;background:#4cc3ff;border:2px solid #fff}.dt.sm i{border-width:1px}.dt i.b{background:#ff9a3c}.dt i.x{background:none;border-style:dashed;opacity:.6}
 .kid{padding:4px 18px;font-size:18px}
+/* ふりがな */
+ruby{ruby-position:over}rt{font-size:.5em;line-height:1.1;font-weight:700;letter-spacing:0;user-select:none}r-b{display:inline}
+/* HP・MP・威力 */
+.bar.mp{height:9px;margin-top:3px;border-width:1.5px}.bar.mp i{background:#4aa8ff}.hpn{font-size:13px;line-height:1.1;margin-bottom:2px}.mpn{font-size:19px;color:#9bd2ff;white-space:nowrap}.mpn small{font-size:14px}
+.g4 .ms{gap:4px 10px;flex-wrap:wrap;justify-content:center;line-height:1.15}.ms b{color:#0b5cad}.ms b.no{color:#c4281a}
+.g4 .ms{font-size:clamp(15px,2.3vw,21px)}.hpn{font-size:clamp(13px,1.9vw,17px)}
+.how{font-size:clamp(17px,2.6vw,22px);line-height:1.6;text-align:left}.how p{margin:0}.qz.lg{font-size:clamp(19px,3.4vw,28px);line-height:1.5}.g4.g3.sm button{font-size:clamp(18px,3vw,26px)}
+/* ステータス */
+.stl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px;align-items:start}.stc{display:flex;gap:12px}.stc h2{margin:0;font-size:22px}.stp{width:96px;flex:none}.stp img{width:100%;display:block}.stp .he2{width:170%;margin:-20% 0 0 -52%}.stt{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px;margin:6px 0}.stt div{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px dotted #d9c9a6;font-size:17px}.stt small{font-size:13px;color:var(--sub)}.stt.sm{grid-template-columns:repeat(3,1fr)}.stt.sm div{font-size:15px}.stm{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:15px;margin-top:6px}.stm .blk{width:18px;height:18px;vertical-align:-3px;margin-right:3px}
+.wh2{font-size:16px;margin-top:6px}.wh2 .on{background:#ffe28a;border-radius:6px;padding:0 4px}.wh2 .blk{width:24px;height:24px}.kw{font-size:22px}.nite{position:absolute;inset:0;background:#0d0b24;z-index:8;opacity:0}
+.noruby select{font:inherit;min-height:46px;max-width:100%;padding:4px 10px;border:2px solid #8795a3;border-radius:10px;background:#fff}
 /* 漢字を書く */
 .wr{background:rgba(20,16,40,.72)}.ov .wp{width:auto;max-width:96vw;max-height:96%;overflow:visible;display:grid;grid-template-columns:minmax(0,min(56vh,86vw,560px));gap:10px;justify-items:center;padding:12px 16px 16px}
 .wq{text-align:center;width:100%}.wh{font-size:17px;color:var(--sub)}.ws{font-size:clamp(20px,4.4vw,30px);line-height:1.5}.ws b{color:#c2410c;background:#ffe9b8;border-radius:8px;padding:0 8px;margin:0 2px}.wn{min-height:1.7em;font-size:18px;line-height:1.7}.wg{font-size:26px;margin-right:8px}
@@ -196,6 +207,7 @@ table.ad{width:100%;border-collapse:collapse;font-size:15px;font-weight:400}tabl
 <script src="js/build.js?v=30"></script>
 <script src="js/kanji.js?v=30"></script>
 <script src="js/write.js?v=30"></script>
+<script src="js/ruby.js?v=30"></script>
 <script src="js/ui.js?v=30"></script>
 <script src="../hikae/hikae.js?v=2" data-gap="30" async></script>
 </body>

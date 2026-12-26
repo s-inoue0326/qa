@@ -1,10 +1,10 @@
 {
  "_": "絵の一覧。絵を差し替えるときはここだけを書きかえる（画面のコードは絵の場所を知らない）。場所は asobu/ から見た位置。",
  "hero": {
-  "_": "forms は Lv の小さい順。今の Lv 以下でいちばん大きいものを使う。{w} は もっている武器の番号（w1〜w6）。leg は歩くとき足だけを動かすための 割合［左右の足の境目, 足の上のはし, 足の左のはし］。body は余白のある絵の合わせ方［体の中心の横の割合, 足もとの縦の割合, 歩くときの倍率, 戦うときの倍率］",
+  "_": "forms は 着がえで えらべる服（記録 hero.form が 0 から数えた番号）。n＝名前。{w} は もっている武器の番号（w1〜）。w0＝武器なし（idle と joy だけ）。leg は歩くとき足だけを動かすための 割合［左右の足の境目, 足の上のはし, 足の左のはし］。body は余白のある絵の合わせ方［体の中心の横の割合, 足もとの縦の割合, 歩くときの倍率, 戦うときの倍率］",
   "forms": [
    {
-    "lv": 1,
+    "n": "たびびと",
     "idle": "../game/hero/v5_1_{w}_idle.webp",
     "hit": "../game/hero/v5_1_hit.webp",
     "attack": "../game/hero/v5_1_{w}_attack.webp",
@@ -26,7 +26,7 @@
     ]
    },
    {
-    "lv": 10,
+    "n": "けんし",
     "idle": "../game/hero/v5_2_{w}_idle.webp",
     "hit": "../game/hero/v5_2_hit.webp",
     "attack": "../game/hero/v5_2_{w}_attack.webp",
@@ -48,7 +48,7 @@
     ]
    },
    {
-    "lv": 20,
+    "n": "ナイト",
     "idle": "../game/hero/v5_3_{w}_idle.webp",
     "hit": "../game/hero/v5_3_hit.webp",
     "attack": "../game/hero/v5_3_{w}_attack.webp",

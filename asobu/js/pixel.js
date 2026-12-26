@@ -1,13 +1,15 @@
 // ドット絵をその場で描く部品（ブロック・しるし・戦いの背景・おうち）。絵のファイルが無い所だけに使う。
 (function (root) {
   'use strict';
-  var COL = { hi: ['#f2643d', '#d9482a', '#ff8f5e'], ku: ['#5dbb46', '#43993a', '#8fdc6a'], tu: ['#b98250', '#94643a', '#d6a674'], ka: ['#f7c62f', '#dca514', '#ffe37a'], mi: ['#3fa3ea', '#2682c9', '#83cbff'] };
+  var COL = { hi: ['#f2643d', '#d9482a', '#ff8f5e'], ku: ['#5dbb46', '#43993a', '#8fdc6a'], tu: ['#b98250', '#94643a', '#d6a674'], ka: ['#f7c62f', '#dca514', '#ffe37a'], mi: ['#3fa3ea', '#2682c9', '#83cbff'], li: ['#f3e3a0', '#dcc46a', '#fffbe0'], ya: ['#6b4a9c', '#4b3075', '#9a78cc'] };
   var ICON = {
     hi: ['...#...', '...##..', '.#.##..', '.#####.', '##.####', '##...##', '.##.##.'],
     ku: ['.....##', '..####.', '.####.#', '####.##', '###.##.', '##.##..', '#......'],
     tu: ['.......', '..###..', '.#####.', '.##.###', '###.###', '#######', '.......'],
     ka: ['...###.', '..###..', '.###...', '.#####.', '...##..', '..##...', '..#....'],
-    mi: ['...#...', '..###..', '..###..', '.#####.', '.#.###.', '.#..##.', '..###..']
+    mi: ['...#...', '..###..', '..###..', '.#####.', '.#.###.', '.#..##.', '..###..'],
+    li: ['...#...', '.#.#.#.', '..###..', '#######', '..###..', '.#.#.#.', '...#...'],
+    ya: ['..###..', '.###...', '###....', '###....', '###...#', '.#####.', '..###..']
   };
   function rnd(seed) { var s = seed >>> 0; return function () { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return (s >>> 8) / 16777216; }; }
   function cv(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
@@ -112,5 +114,6 @@
   var KIRA = '<svg viewBox="0 0 24 24"><path d="M12 1l3.300 7.400 8 .9-6 5.400 1.700 7.900L12 18.600 5 22.600l1.700-7.900-6-5.400 8-.9z" fill="currentColor" stroke="#7a5200" stroke-width="1.300" stroke-linejoin="round"/></svg>';
   var DODGE = '<svg viewBox="0 0 48 48"><path d="M4 14h18M2 24h14M6 34h18" stroke="#8fd6ff" stroke-width="5" stroke-linecap="round"/><path d="M24 10l18 14-18 14z" fill="#fff" stroke="#1d5f94" stroke-width="3" stroke-linejoin="round"/></svg>';
   var TURN = '<svg viewBox="0 0 24 24" width="26" height="26"><path d="M5 13a7 7 0 1 0 2.500-5.400" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M3 4l1 7 6.500-2.500z" fill="currentColor"/></svg>';
-  root.Pixel = { TURN: TURN, mid: function (can, v) { return geo(can.clientWidth, can.clientHeight, v).oy; }, COL: COL, tile: tile, field: field, home: home, room: room, plans: plans, pickCol: pickCol, SHIELD: SHIELD, KIRA: KIRA, DODGE: DODGE, MAXZ: 5 };
+  var PEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.200-5L16.500 3.700a2 2 0 0 1 2.800 0l1 1a2 2 0 0 1 0 2.800L9 18.800z" fill="#ffb52e" stroke="#4a3a2a" stroke-width="1.600" stroke-linejoin="round"/><path d="M4 20l1.200-5 3.800 3.800z" fill="#4a3a2a"/></svg>';
+  root.Pixel = { TURN: TURN, PEN: PEN, mid: function (can, v) { return geo(can.clientWidth, can.clientHeight, v).oy; }, COL: COL, tile: tile, field: field, home: home, room: room, plans: plans, pickCol: pickCol, SHIELD: SHIELD, KIRA: KIRA, DODGE: DODGE, MAXZ: 5 };
 })(this);

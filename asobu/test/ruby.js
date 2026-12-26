@@ -1,0 +1,11 @@
+// ふりがなの点検：画面に出る文の漢字が、全部 js/ruby.js の表で読めるか。 node asobu/test/ruby.js（-v で読みを全部出す）
+var fs = require('fs'), path = require('path'), D = path.join(__dirname, '..'), Ruby = require('../js/ruby.js'), Quiz = require('../js/quiz.js'), L = new Set();
+var add = function (s) { if (Ruby.HAN.test(s)) s.replace(/<[^>]+>/g, '\n').split('\n').forEach(function (x) { if (Ruby.HAN.test(x)) L.add(x); }); };
+function walk(o) { if (typeof o === 'string') add(o); else if (o && typeof o === 'object') Object.keys(o).forEach(function (k) { if (k[0] !== '_') walk(o[k]); }); }
+['town', 'rules', 'dex', 'field'].forEach(function (f) { var j = JSON.parse(fs.readFileSync(D + '/data/' + f + '.json', 'utf8')); if (f === 'rules') delete j.learn; walk(j); });
+fs.readdirSync(D + '/js').filter(function (f) { return ['ruby.js', 'quiz.js'].indexOf(f) < 0; }).forEach(function (f) {
+  var t = fs.readFileSync(D + '/js/' + f, 'utf8').replace(/\/\*ADULT\*\/[\s\S]*?\/\*END\*\//, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, ''); (t.match(/'(?:[^'\\\n]|\\.)*'/g) || []).forEach(function (s) { add(s.slice(1, -1)); });
+});
+if (Ruby.dup.length) console.log('同じ書き方が2つ:', Ruby.dup.join(' ')); for (var st = 1; st <= Quiz.MAX; st++) for (var n = 0; n < 300; n++) walk(Quiz.make(st, Math.random));
+var bad = 0; L.forEach(function (s) { var m = [], p = Ruby.parse(s, m); if (m.length) { bad++; console.log('表に無い:', m.join(''), '｜', s); } if (process.argv[2] === '-v') console.log(p.map(function (x) { return x[1] ? x[0] + '(' + x[1] + ')' : x[0]; }).join('')); });
+console.log(L.size + '文', bad ? '足りない ' + bad : 'OK'); process.exit(bad ? 1 : 0);
