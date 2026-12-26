@@ -140,7 +140,7 @@ Object.keys(R.mode).forEach(function (hard) { ['random', 'normal'].forEach(funct
   var F = art.fuse, kids = R.egg.list || R.fuse.list.map(function (f) { return f.id; }), need = [];
   R.monsters.filter(function (m) { return m.art === 'egg'; }).forEach(function (m) {
     if (!C.isKid(m.id)) ng('たまごの子 ' + m.id); [1, 2, 3].forEach(function (st) { Object.keys(art.kid).forEach(function (k) { if (k !== '_') need.push(art.kid[k].replace('{id}', m.id).replace('{s}', st)); }); });
-    ['', '_girl'].forEach(function (g) { need.push(F.join.replace('{id}', m.id).replace('{g}', g), F.hit.replace('{id}', m.id).replace('{g}', g)); }); var f = G.find(R.fuse.list, m.id); if (!f) return ng('合体がない ' + m.id); if (!(F.at[m.id] || []).length || F.at[m.id].some(function (x) { return x >= F.n[1]; })) ng('当たるコマ ' + m.id); if (!(Number.isInteger(F.from[m.id]) && F.from[m.id] >= 0 && F.from[m.id] < F.n[0])) ng('合体の始めるコマ ' + m.id); if (KAN.test(f.move.name)) ng('合体わざの名前 ' + f.move.name);
+    if (G.find(R.own.list, m.id)) { if (G.find(R.fuse.list, m.id)) ng('合体と 自分だけの技の 両方がある ' + m.id); return; } ['', '_girl'].forEach(function (g) { need.push(F.join.replace('{id}', m.id).replace('{g}', g), F.hit.replace('{id}', m.id).replace('{g}', g)); }); var f = G.find(R.fuse.list, m.id); if (!f) return ng('合体がない ' + m.id); if (!(F.at[m.id] || []).length || F.at[m.id].some(function (x) { return x >= F.n[1]; })) ng('当たるコマ ' + m.id); if (!(Number.isInteger(F.from[m.id]) && F.from[m.id] >= 0 && F.from[m.id] < F.n[0])) ng('合体の始めるコマ ' + m.id); if (KAN.test(f.move.name)) ng('合体わざの名前 ' + f.move.name);
   });
   R.egg.list.map(function (x) { return x.type; }).forEach(function (t) { for (var n = 0; n < 7; n++) need.push(art.egg.src.replace('{t}', t).replace('{n}', n)); }); need.forEach(function (f) { if (!fs.existsSync(P + f)) ng('絵がない ' + f); });
   var s = C.newSave(9), k = 0, day = 1; s.friend = 'p1'; s.friends = ['p1', 'e01'];
@@ -151,6 +151,15 @@ Object.keys(R.mode).forEach(function (hard) { ['random', 'normal'].forEach(funct
   day++; ask(28); if (C.stage(s, s.friend) !== 2) ng('79問で進化'); ask(1); if (news().split(',').indexOf('grow') < 0 || C.stage(s, s.friend) !== 3 || C.toEvolve(s, s.friend) !== null) ng('2回目の進化');
   // 属性が変わった子を何体もたおしていて、家がまだのとき：その全部の家が建つ数のブロックが入る
   var mv = C.newSave(9), by = {}; delete mv.ver; ['e02', 'e19', 'e21', 'e30', 'x2'].forEach(function (id) { mv.beaten[id] = 1; var y = R.monsters.filter(function (x) { return x.id === id; })[0].type; by[y] = (by[y] || 0) + C.homeNeed(id); }); mv.homes = {}; C.upgrade(mv); Object.keys(by).forEach(function (y) { if (mv.bag[y] !== by[y]) ng('属性が変わった子のブロック ' + y + ' ' + mv.bag[y] + '≠' + by[y]); });
+  // その子だけの技：1の姿では無い→2で覚え、おまかせにも入る→3で強くなり、合体はしない。どのレベルでも、同じ属性のいちばん強い技の 1〜1.5倍
+  R.own.list.forEach(function (x) {
+    var z = C.newSave(9), lim = 0; z.friends.push(x.id); z.friend = x.id; z.hero.pal = {}; if (C.ownMove(z, x.id)) ng('1の姿で技 ' + x.id);
+    [1, 9, 20, 50, 99].forEach(function (lv) {
+      z.hero.lv = lv; z.hero.pal[x.id] = { n: 30, d: 2, last: 'x', st: 2 }; var m = C.ownMove(z, x.id), p2 = m.pow, c2 = C.cost(z, 'friend', m); if (C.movesOf(z, 'friend').indexOf(m) < 0 || C.movesOf(z, 'friend').length > R.slots + 1) ng('おまかせに その子だけの技 ' + x.id + lv);
+      z.hero.pal[x.id].st = 3; m = C.ownMove(z, x.id); if (x.rel ? !(m.pow > p2) : m.pow) ng('3の姿の技の強さ ' + x.id + lv); if (C.cost(z, 'friend', m) > c2 || C.fuseKid(z, x.id) || C.fuseGauge(z) != null) ng('3の姿 ' + x.id + lv);
+      var B = C.startBattle(z, 0, 'e01'); B.enemy.hp = B.enemy.s.hp = 9999; B.ask = 1; C.step(B, { hero: 'tap', friend: m.id, guard: 'b' }, 3); if (JSON.stringify(B.log).indexOf(m.id) < 0) ng('その子だけの技が使えない ' + x.id + lv);
+    });
+  });
   var o = C.newSave(8); delete o.hero.pv; o.friends = ['p1', 'k137', 'k143']; o.hero.pal = { k137: { n: 60, d: 3, last: 'x' } }; C.upgrade(o); C.upgrade(o); if (C.stage(o, 'k137') !== 3 || C.stage(o, 'k143') !== 2 || C.stage(o, 'k001') !== 1 || C.stage(o, 'p1')) ng('前の記録の進化');
   var B = C.startBattle(s, 0, 'e01'); if (C.fuseGauge(s) !== 1 || !C.canFuse(s, B) || !C.fuse(s, B) || C.canFuse(s, B) || C.fuseGauge(s) !== 0) ng('合体'); for (var i = 0; i < 3 && !B.over; i++) { B.enemy.hp = B.enemy.s.hp = 9999; B.ask = B.turn + 1; C.step(B, { hero: i ? 'tap' : 'fuse', friend: 'tap', guard: 'b' }, i + 1); } if (B.fuse && B.fuse.left > 0) ng('合体が3手番で終わらない');
 })();

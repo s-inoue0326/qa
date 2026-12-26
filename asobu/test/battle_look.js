@@ -1,5 +1,5 @@
 // 戦い1回分（ポーズ・ステータス・問題・漢字・結果・経験値）を写し、ボタンが画面の外に切れていないかを見る
-// VW=1024 VH=768 [GIRL=1] [G=漢字の学年] node asobu/test/battle_look.js . <出力先>。見る大きさ：1024x768 1080x810 1180x820 844x390 360x640 375x667 390x844 768x1024
+// VW=1024 VH=768 [GIRL=1] [G=漢字の学年] [FR=仲間の番号 ST=姿1〜3] node asobu/test/battle_look.js . <出力先>。見る大きさ：1024x768 1080x810 1180x820 844x390 360x640 375x667 390x844 768x1024
 // PLAYWRIGHT=… node asobu/test/resume.js <qaフォルダ> <写真の出力先> … 「つづきから」と、保存・読み込みに失敗したときの動きを実際のブラウザで試す
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), PR = require('../data/rules.json').heal.price, OUT = process.argv[3] || '/tmp/asobu_resume', bad = 0;
 fs.mkdirSync(OUT, { recursive: true }); var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg' };
@@ -25,7 +25,7 @@ function is(k, a, b) { var ok = JSON.stringify(a) === JSON.stringify(b); if (!ok
   await p.reload(); await p.click('#go'); await talk(); if (await p.locator('.skip').count()) await p.click('.skip'); await p.click('#kok'); await p.locator('.list button').nth(1).click(); is('名前を決めた直後の再読み込み', await p.textContent('.nm'), 'アオア'); await p.click('[data-a=ok]'); await p.click('[data-f=p1]'); await p.click('#ok'); await p.waitForSelector('#fd');
 
   var girl=!!process.env.GIRL, W=process.env.W||'w0', O=process.env.WEAR||'dance';
-  await set('s.clear=2;s.seen={craft:1,walk:1,n2:1,quiz:1,type:1,fuse:1,def:1};s.hero.lv=+("'+(process.env.LV||3)+'");s.grade={kanji:+("'+(process.env.G||2)+'"),from:60,kana:0};s.hero.exp=30;s.hero.w="'+W+'";s.hero.wear="'+O+'";s.hero.kind="'+(girl?'girl':'boy')+'";s.run[2]={i:1,foes:["e11","e18","e18"]};delete s.pos;s.friends=["p1","k137"];s.friend="p1";s.hero.pv=2;s.hero.pal={k137:{st:3,n:200,ok:200,days:["a","b","c","d"]}};s.hero.fuse=20;'); await cont();
+  await set('s.clear=2;s.seen={craft:1,walk:1,n2:1,quiz:1,type:1,fuse:1,def:1};s.hero.lv=+("'+(process.env.LV||3)+'");s.grade={kanji:+("'+(process.env.G||2)+'"),from:60,kana:0};s.hero.exp=30;s.hero.w="'+W+'";s.hero.wear="'+O+'";s.hero.kind="'+(girl?'girl':'boy')+'";s.run[2]={i:1,foes:["e11","e18","e18"]};delete s.pos;s.friends=["p1","k137"];s.friend="p1";s.hero.pv=2;s.hero.pal={k137:{st:3,n:200,ok:200,days:["a","b","c","d"]}};'+(process.env.FR?'s.friend="'+process.env.FR+'";s.friends.push(s.friend);s.hero.pal[s.friend]={st:'+(process.env.ST||2)+',n:30,d:3,last:"x"};':'')+'s.hero.fuse=20;'); await cont();
   await at('n3b'); await p.waitForSelector('.arena'); await p.evaluate(function(){Clock.boost=1;}); await p.waitForSelector('.cmd [data-m]',{timeout:20000});
   var N=0, burst=async function(k,n,ms){ for(var i=0;i<n;i++){ await p.screenshot({path:OUT+'/'+k+('0'+i).slice(-2)+'.jpg',type:'jpeg',quality:70,clip:{x:0,y:60,width:390,height:420}}); await p.waitForTimeout(ms);} };
   console.log(await p.locator('.cmd [data-m]').evaluateAll(function(b){return b.map(function(x){return x.dataset.m})}));
