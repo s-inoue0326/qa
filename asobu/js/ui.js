@@ -185,9 +185,9 @@
     },
     race: async function (e) {                    // レース（race/ の部品）。問題に1回目で合った数だけコイン
       var d = s.race && s.race.d === today() ? s.race.n : 0, left = Math.max(0, e.perDay - d), lv0 = s.hero.lv; if (await ask('レースに出る？<div class="sub">1回目で正解すると、1問 ' + coins(e.coin) + '<br>' + (left ? 'コインは今日あと' + left + '回' : '今日のコインは終わり（練習はできる）') + '</div>', ['出る', 'やめる'])) return;
-      if (!window.Race) { toast('準備中…'); await new Promise(function (ok, ng) { var x = document.createElement('script'); x.src = 'race/race.js?r=4'; x.onload = ok; x.onerror = function () { x.remove(); ng(new Error('race')); }; document.head.appendChild(x); }).catch(function () {}); if (!window.Race) return ask('レースを読みこめませんでした。<br>もう一度試してください。', ['わかった']); }
+      if (!window.Race) { toast('準備中…'); await new Promise(function (ok, ng) { var x = document.createElement('script'); x.src = 'race/race.js?r=5'; x.onload = ok; x.onerror = function () { x.remove(); ng(new Error('race')); }; document.head.appendChild(x); }).catch(function () {}); if (!window.Race) return ask('レースを読みこめませんでした。<br>もう一度試してください。', ['わかった']); }
       function quiz() { var k = C.askStep(s, null), x; for (var i = 0; i < 40; i++) { x = Quiz.make(k, Math.random); if (x.q.length <= 14 && x.c.every(function (c) { return c.length <= 6; })) break; if (i % 8 === 7) k = C.easier(s, k); } x.step = k; return x; }   // 走りながら読める 短い問題だけ
-      log('race', 1); keepPos(); await Race.open({ who: isGirl() ? 'girl_' + combo(s.hero.wear === 'yoroi' ? { wear: 'fudan', hair: s.hero.hair } : s.hero) : 'boy', still: s.opt.still, quiz: quiz,
+      log('race', 1); keepPos(); await Race.open({ who: isGirl() ? 'girl_' + combo(s.hero) : 'boy_' + combo(s.hero).split('_')[0], still: s.opt.still, quiz: quiz,
         onAnswer: function (q, first, info) { if (info && info.again || !q.step) return; C.quizDone(s, null, 0, { step: q.step, k: q.k, right: !!first, eased: false, sec: 4, fast: false }, true, today()); save(); },
         onResult: function (r) { var n = r.log.filter(function (x) { return x.ok && !x.again; }).length, g = C.raceDone(s, n, today(), e); save(); return g.coin ? 'コイン ＋' + g.coin : n ? '今日のコインは もう終わり' : ''; } });
       await save(); await grew(lv0); field();

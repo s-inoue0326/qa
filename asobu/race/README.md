@@ -7,11 +7,11 @@
 ## 呼び方
 
 ```html
-<script src="race/race.js?r=4"></script>
+<script src="race/race.js?r=5"></script>
 ```
 ```js
 Race.open({
-  who: 'boy',                       // 'boy' か 'girl_<服>_<髪>'（dress.js と同じ名前。例 girl_y2k_twin5）
+  who: 'boy_fudan',                 // 'boy_<服>' か 'girl_<服>_<髪>'（dress.js と同じ名前。例 girl_y2k_twin5。鎧は boy_yoroi・girl_yoroi_layer）
   quiz: function () { return { q: '7 ＋ 5 は？', a: '12', c: ['12', '13', '11'] }; },   // 門に来るたびに1問。c は3つ
   onAnswer: function (q, first, info) {},   // first＝1回目で合った。info＝{ again: もう一度の問題か, ok: 合ったか, pick: えらんだ答え }
   onResult: function (r) { return 'コイン +5'; },   // 1レース終わるごと。返した文を結果の画面に出す（無くてよい）
@@ -46,7 +46,7 @@ Race.open({
 ## ファイル
 
 - `core.js` 計算（数字は上の `R` だけで変える。画面を知らない）／`view.js` 絵／`race.js` 画面・操作・音／`race.css`
-- `m/` 立体（.glb）と道の表（.json）。Blender（bpy）で作成。作り方は project-files の `ゲーム/レース/作り方/`（rlib.py・riders.py・props.py・course.py）
+- `m/` 立体（.glb）と道の表（.json）。Blender（bpy）で作成。作り方は project-files の `ゲーム/レース/作り方/`（rlib.py・riders.py・props.py・course.py）。服を足すときは riders.py の男の子の一覧（boys）と女の子の一覧に足す。`boy.glb`（前の青い服）は、古い版を開いたままの端末のために残してある
 - コースを足す：`course.py` の `COURSES` に1つ足して作り、`race.js` の `COURSES` に名前を足す
 - 直したら、読み込む側の `?r=` を1つ上げる（中のファイルにも同じ番号が付く）
 - 点検：`node asobu/race/test/test.js`（コース名を付けると片方だけ）。写真は project-files の作り方にある s1.js・s2.js・emb.js
