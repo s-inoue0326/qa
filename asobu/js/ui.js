@@ -481,18 +481,19 @@
   // ---- ダンジョン（決まりは dungeon.js、絵と動きは cave.js） ----
   // こちらが1回動くと敵も1回動く。問題は つぎの階への扉で5問（どこで解いてもよい）。解くとHPがもどり、扉が開くと その階で拾った物が自分の物になる
   function dungeon() {
-    var st = s.cave, h = heroArt(), fa = friendArt(s.friend), run = 0, me, W, ids = st.pool, us = [h.idle, h.attack, fa.idle].concat(C.TYPES.map(Pixel.tile)); st.type = C.mon(s.friend).type; ids.forEach(function (id) { var a = monArt(id); us.push(a.wild, a.attack, a.ko); });
+    var st = s.cave, h = heroArt(), fa = friendArt(s.friend), run = 0, me, W, ids = st.pool, us = [h.idle, h.attack, h.ko, fa.idle].filter(Boolean).concat(C.TYPES.map(Pixel.tile)); st.type = C.mon(s.friend).type; ids.forEach(function (id) { var a = monArt(id); us.push(a.wild, a.attack, a.ko); });
     st.foes.forEach(function (f) { s.met[f.id] = 1; }); Bgm.play('cave');
     me = show('<div class="top cvt"><div class="me"><b class="fl2"></b><div class="bar"><i></i></div></div><span class="hpt"></span><button id="qa">問題</button><button id="out">帰る</button></div><div class="fld cv"><canvas id="fd"></canvas><div class="todo"></div><canvas id="mm" aria-label="地図"></canvas><div class="loot"></div>' + padHtml([['x', '地図'], ['y', '回復薬'], ['a', '攻撃'], ['b', '走る']]) + '</div>');
     function maxHp() { return C.maxHp(s, 'hero'); }
     function put() {                           // HP・階・扉までの数・拾った物
       var p = Math.max(0, st.hp), m = maxHp(); s.hurt.hero = Math.round(m * (1 - p)); $('.fl2').textContent = '地下' + st.f + '階'; $('.cvt .bar').classList.toggle('low', p < R.tired); $('.cvt .bar i').style.width = p * 100 + '%'; $('.hpt').textContent = 'HP ' + Math.max(st.over === 'lose' ? 0 : 1, Math.round(m * p)) + '／' + m;
-      $('.todo').textContent = st.open ? '扉が開いた！ 先へ進もう' : '扉まであと' + DG.need(st) + '問'; $('#qa').disabled = st.open; $('.loot').innerHTML = coins(st.coin + st.now.coin) + (s.pot ? ' ' + pots(s.pot) : ''); $$('.abxy [data-k=y]').forEach(function (b) { b.disabled = !s.pot; });
+      $('.todo').textContent = st.open ? '扉が開いた！' : '扉まであと' + DG.need(st) + '問'; $('#qa').disabled = st.open; $('.loot').innerHTML = coins(st.coin + st.now.coin) + (s.pot ? ' ' + pots(s.pot) : ''); $$('.abxy [data-k=y]').forEach(function (b) { b.disabled = !s.pot; });
     }
     function act(f) { if (run) return; run++; Promise.resolve(f()).catch(function (x) { console.error(x); }).then(function () { run--; }); }
     // 扉の問題。1問ごとに教科が変わる。まちがえても減る物は無く、解き直せば進む
     async function questions() {
       var o = el('<div class="ov mid qd"><div class="panel"><div class="lk"></div><div class="cmd"></div></div></div>'), cmd = $('.cmd', o); document.body.appendChild(o);
+      $$('.toast').forEach(function (x) { x.remove(); });
       while (!st.open) {
         $('.lk', o).innerHTML = '<span>扉のカギ</span>' + Array.apply(null, Array(R.dungeon.door)).map(function (_, i) { return '<i class="' + (i < st.q ? 'on' : '') + '"></i>'; }).join(''); var q = st.ask, x, r;   // 出した問題は、やめても変わらない（教科を選りごのみできないように）
         if (!q) { var b = C.subNext(s); if (b === 'ma') { q = { b: b, id: C.askStep(s, null) }; x = Quiz.make(q.id, Math.random); } else { var z = C.subMake(s, b, Math.random); q = { b: b, id: z.id }; x = z.x; } q.k = x.k; st.ask = q; save(); } else x = q.b === 'ma' ? Quiz.again(q.id, q.k, Math.random) : QuizKyouka.again(q.id, q.k, Math.random);
@@ -516,7 +517,7 @@
     }
     put(); on('#qa', function () { act(questions); }); on('#out', function () { act(async function () { if (await ask('外へ出る？' + (!st.open && (st.now.coin || Object.keys(st.now.bag).length) ? '<div class="sub">この階で拾った物は、扉を開けるまで<br>自分の物になりません。</div>' : ''), ['まだ続ける', '外へ出る'])) return over(); }); });
     return load(us).then(function () {
-      if (me !== scene) return; W = dun = Cave.start({ canvas: $('#fd'), mini: $('#mm'), D: DG, st: st, art: FieldArt, hero: { img: img(h.idle), attack: img(h.attack), leg: h.leg, body: h.body }, friend: { img: img(fa.idle), flip: fa.flip }, get maxHp() { return maxHp(); },
+      if (me !== scene) return; W = dun = Cave.start({ canvas: $('#fd'), mini: $('#mm'), D: DG, st: st, art: FieldArt, hero: { img: img(h.idle), attack: img(h.attack), ko: h.ko && img(h.ko), lay: h.lay, leg: h.leg, body: h.body }, friend: { img: img(fa.idle), flip: fa.flip }, get maxHp() { return maxHp(); },
         foe: function (id) { var a = monArt(id); return PIC['f' + id] || (PIC['f' + id] = { img: img(a.wild), attack: img(a.attack), ko: img(a.ko), hp: GameRules.stats(R, 'enemy', C.foeLv(s, Math.min(s.clear, C.last - 1), false), { tier: C.mon(id).tier, role: C.mon(id).role, st: C.mon(id).st }).hp }); },
         prop: function (k, t) { var n = k === 'coin' ? 'coin' : k === 'pot' ? 'pots' : 'mats', key = n + (n === 'mats' ? t : ''); return PIC[key] || (PIC[key] = FieldArt.prop(n, [img(Pixel.tile(t))])); },
         busy: function () { return run > 0 || T.paused || !!document.querySelector('.ov'); },
@@ -811,9 +812,16 @@
     var bt = function (w, now) { return C.GRADES.map(function (x) { return '<button class="opt" data-' + w + '="' + x + '"' + (x === now ? ' style="background:#ffd84d"' : '') + '>' + x + '年</button>'; }).join(''); }, sel = function (id, l, now) { return '<select id="' + id + '" aria-label="始める所">' + l.map(function (t, i) { return '<option value="' + i + '"' + (i === now ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select>'; };
     var from = [['はじめから', 0], ['3分の1から', 1 / 3], ['3分の2から', 2 / 3]], N = C.kanjiCount(KAN, k), at = s.grade.from || 0;
     return '<b>学習の始める所（' + esc(h.name) + 'さん）</b>' + row('算数', bt('mg', g)) + (g ? row('', sel('mf', R.learn.grades[g].map(function (n) { return R.learn.steps[n - 1] + 'から'; }), (h.from || 1) - 1)) : '') + '<div class="row" style="margin:8px 0"><button id="ck">算数の始める所を問題で調べる</button></div>' + row('漢字', bt('kg', k)) + row('', sel('kf', from.map(function (x) { return x[0]; }), Math.round(at / N * 3)))
+      + Object.keys(C.SUBS).map(function (b) { var v = s.sub[b], l = C.subIds(b); return row(C.SUBS[b], sel('s_' + b, ['出さない'].concat(l.map(function (i) { return QuizKyouka.grade[i] + '年「' + QuizKyouka.name[i] + '」から'; })), v.on ? v.at + 1 : 0)); }).join('')
+      + '<p class="sub">国語・理科・社会・英語は、ダンジョンの扉を開ける問題で、算数と順番に出ます。10問中8問を1回目で合うと、次の段へ進みます。</p>' + subHtml()
       + '<p class="sub">上の学年を選べば予習、下の学年を選べば復習になります。変えても、レベル・仲間・これまでの記録はそのままです。遊ぶ画面に学年は出ません。</p>';
   }
+  function subHtml() {                            // 教科ごとの、段の正解の割合
+    var S = s.subSt || {}, l = []; Object.keys(C.SUBS).forEach(function (b) { C.subIds(b).forEach(function (i) { if (S[i]) l.push('<tr><td>' + C.SUBS[b] + '</td><td style="white-space:normal">' + QuizKyouka.grade[i] + '年 ' + QuizKyouka.name[i] + '</td><td>' + S[i].ok + '／' + S[i].n + '</td></tr>'); }); });
+    return l.length ? '<table class="ad"><tr><th>教科</th><th>段</th><th>1回目に正解</th></tr>' + l.join('') + '</table>' : '';
+  }
   function courseOn() {
+    Object.keys(C.SUBS).forEach(function (b) { $('#s_' + b).addEventListener('change', function (e) { var n = +e.target.value; C.setSub(s, b, n ? n - 1 : s.sub[b].at, n > 0); re(); }); });
     var re = function () { save(); var y = $('.scr').scrollTop; $('#ab').innerHTML = adult(); backup(); courseOn(); $('.scr').scrollTop = y; };
     on('[data-mg]', function (b) { C.setMath(s, +b.dataset.mg, 1); re(); }); on('[data-kg]', function (b) { C.setKanji(s, +b.dataset.kg, 0); re(); }); on('#ck', check); resetOn();
     var a = $('#mf'), b = $('#kf'); if (a) a.addEventListener('change', function () { C.setMath(s, s.hero.grade, +a.value + 1); re(); }); b.addEventListener('change', function () { var g = C.kGrade(s); C.setKanji(s, g, Math.round(C.kanjiCount(KAN, g) * b.value / 3)); re(); });

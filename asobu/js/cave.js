@@ -9,17 +9,17 @@
     function size() { dpr = Math.min(2, window.devicePixelRatio || 1); var w = c.clientWidth, h = c.clientHeight; k = Math.max(2, Math.round(Math.max(46, Math.min(84, Math.min(w, h * 1.15) / 8.2)) * dpr / U)); c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); dirty = true; }
     function floor() { base = o.art.cave(st.map, st.f); me.x = st.x; me.y = st.y; pal.x = st.px; pal.y = st.py; foes = {}; st.foes.forEach(function (f) { foes[f.i] = { id: f.id, x: f.x, y: f.y, dx: 0, dy: 0, a: 1, hp: f.hp / f.max, face: 'img' }; }); dim(); }
     function dim() {                          // 見えていない所を暗くする
-      var q = fog.getContext('2d'), I = q.createImageData(D.W, D.H); for (var y = 0; y < D.H; y++) for (var x = 0; x < D.W; x++) I.data[(y * D.W + x) * 4 + 3] = st.seen[y][x] !== '1' ? 255 : D.sees(st, x, y) ? 0 : 120; q.putImageData(I, 0, 0); mini(); dirty = true;
+      var q = fog.getContext('2d'), I = q.createImageData(D.W, D.H); for (var y = 0; y < D.H; y++) for (var x = 0; x < D.W; x++) I.data.set([11, 8, 18], (y * D.W + x) * 4), I.data[(y * D.W + x) * 4 + 3] = st.seen[y][x] !== '1' ? 255 : D.sees(st, x, y) ? 0 : 120; q.putImageData(I, 0, 0); mini(); dirty = true;
     }
     function mini() {
       var m = o.mini; if (!m) return; var z = 6, q = m.getContext('2d'); m.width = D.W * z; m.height = D.H * z; q.clearRect(0, 0, m.width, m.height); var p = function (x, y, col, s) { q.fillStyle = col; q.fillRect(x * z + (z - s) / 2, y * z + (z - s) / 2, s, s); };
-      for (var y = 0; y < D.H; y++) for (var x = 0; x < D.W; x++) if (st.seen[y][x] === '1') { var t = D.tile(st, x, y); if (t === '.' || t === '+') p(x, y, '#9fc4e8', z); else if (t === 'D') p(x, y, '#ffb21f', z); else if (t === 'O') p(x, y, '#7dff8a', z); }
+      for (var y = 0; y < D.H; y++) for (var x = 0; x < D.W; x++) if (st.seen[y][x] === '1') { var t = D.tile(st, x, y); if (t === '.' || t === '+') p(x, y, '#9fc4e8', z); else if (t !== 'D' && t !== 'O') p(x, y, 'rgba(255,255,255,.1)', 3); else if (t === 'D') p(x, y, '#ffb21f', z); else if (t === 'O') p(x, y, '#7dff8a', z); } else p(x, y, 'rgba(255,255,255,.1)', 3);   // まだ見ていない所は点だけ
       st.items.forEach(function (i) { if (st.seen[i.y][i.x] === '1') p(i.x, i.y, '#ffe14d', 4); }); st.foes.forEach(function (f) { if (f.hp > 0 && D.sees(st, f.x, f.y)) p(f.x, f.y, '#ff4b3a', 5); }); p(st.x, st.y, '#fff', 6);
     }
 
     // ---- 動き。ms の間 f(0〜1) を呼ぶ ----
     function tween(ms, f) { if (T.still && ms > 90) ms = 90; return new Promise(function (ok) { tw.push({ t: 0, ms: ms, f: f, ok: ok }); }); }
-    function text(x, y, t, col, big) { fx.push({ x: x, y: y, t: t, c: col, z: big ? 1.35 : 1, a: 0 }); }
+    function text(x, y, t, col, big) { fx.push({ me: x === st.x && y === st.y, x: x, y: y, t: t, c: col, z: big ? 1.35 : 1, a: 0 }); }
     async function lunge(u, d, ms, img) { u.face = img || u.face; await tween(ms, function (p) { var q = Math.sin(p * Math.PI) * 0.42; u.dx = d[0] * q; u.dy = d[1] * q; }); u.dx = u.dy = 0; }
     async function show(ev) {
       var mv = ev.filter(function (e) { return e.t === 'move'; })[0], ws = ev.filter(function (e) { return e.t === 'walk'; }), hit = ev.filter(function (e) { return e.t === 'hit'; })[0], hurt = ev.filter(function (e) { return e.t === 'hurt'; })[0], down = ev.filter(function (e) { return e.t === 'down'; })[0], F = function (e) { return foes[e.foe]; };
@@ -36,6 +36,7 @@
       dim();
       for (var i = 0; i < ev.length; i++) { var e = ev[i];
         if (e.t === 'find') { var w = F(e); text(w.x, w.y - 0.6, '！', '#ff5a3a', true); S.play('charge'); wait = 260; }
+        if (e.t === 'lose') { S.play('big'); await tween(300, function (p) { me.ko = Math.max(0.01, p); }); me.ko = 1; await tween(500, function () {}); }   // 目がバツになって倒れる
         if (e.t === 'foe') { var a = F(e); if (e.d[0]) a.left = e.d[0] < 0; S.play('hit'); await lunge(a, e.d, 170, 'attack'); a.face = 'img'; text(st.x, st.y, String(Math.max(1, Math.round(e.dmg * o.maxHp))), '#ff7a6a'); me.red = 1; }
       }
     }
@@ -57,7 +58,7 @@
       var r = [], cur = from[key(tx, ty)]; while (cur) { r.unshift(cur[1]); cur = from[key(cur[0][0], cur[0][1])]; } return r;
     }
     function tap(e) {
-      if (o.busy()) return; e.preventDefault(); var r = c.getBoundingClientRect(), B = U * k, x = Math.floor(((e.clientX - r.left) * dpr + cam[0]) / B), y = Math.floor(((e.clientY - r.top) * dpr + cam[1]) / B), f = D.foeAt(st, x, y) || D.foeAt(st, x, y + 1); held = null; bump = '';
+      if (o.busy()) return; e.preventDefault(); var r = c.getBoundingClientRect(), B = U * k, x = Math.floor(((e.clientX - r.left) * dpr + cam[0]) / B), y = Math.floor(((e.clientY - r.top) * dpr + cam[1]) / (base.CH * k)), f = D.foeAt(st, x, y) || D.foeAt(st, x, y + 1); held = null; bump = '';
       if (f && Math.abs(f.x - st.x) + Math.abs(f.y - st.y) === 1) { Object.keys(D.DIR).forEach(function (d) { if (st.x + D.DIR[d][0] === f.x && st.y + D.DIR[d][1] === f.y) st.d = d; }); return W.act(); }
       route = path(x, y); go();
     }
@@ -70,20 +71,29 @@
 
     // ---- 絵 ----
     var cam = [0, 0];
+    var glow = (function () { var q = document.createElement('canvas'), z = q.getContext('2d'); q.width = q.height = 64; var r = z.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,176,84,.42)'); r.addColorStop(1, 'rgba(255,140,40,0)'); z.fillStyle = r; z.fillRect(0, 0, 64, 64); return q; })();
+    // B＝1マスの横、V＝1マスのたて（奥行き）。ゆか → 暗がり → 行ごとに かべ・人 を奥から重ねる
     function draw() {
-      var B = U * k, w = c.width, h = c.height, hx = (me.x + 0.5) * B, hy = (me.y + 0.5) * B, foot = document.documentElement.classList.contains('gp') ? 0 : 1;
-      cam = [Math.round(hx - w / 2), Math.round(hy - h * (foot && h < 480 * dpr ? 0.44 : 0.48))]; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.imageSmoothingEnabled = false; g.drawImage(base, -cam[0], -cam[1], base.width * k, base.height * k);
-      var f = D.front(st); if (D.free(st, f.x, f.y)) { g.strokeStyle = D.foeAt(st, f.x, f.y) ? '#ff5a3a' : 'rgba(255,255,255,.55)'; g.lineWidth = k * 0.9; g.strokeRect(f.x * B - cam[0] + k, f.y * B - cam[1] + k, B - 2 * k, B - 2 * k); }   // 向いている先
-      var L = []; st.items.forEach(function (i) { if (st.seen[i.y][i.x] === '1') L.push({ y: i.y - 0.3, d: function () { var p = o.prop(i.k, i.t); g.imageSmoothingEnabled = false; g.drawImage(p, Math.round((i.x + 0.5) * B - cam[0] - p.width * k / 2), Math.round((i.y + 1) * B - cam[1] - p.height * k), p.width * k, p.height * k); } }); });
-      Object.keys(foes).forEach(function (n) { var u = foes[n], fo = st.foes.filter(function (z) { return z.i === +n; })[0], sl = fo && !fo.on; if (!D.sees(st, Math.round(u.x), Math.round(u.y))) return; L.push({ y: u.y, d: function () {
-        var F = o.foe(u.id), X = (u.x + u.dx + 0.5) * B - cam[0], Y = (u.y + u.dy + 0.92) * B - cam[1]; g.globalAlpha = u.a; shade(X, Y, B); root.Walk.sprite(g, F[u.face] || F.img, X, Y - (sl || T.still ? 0 : Math.abs(Math.sin(bob * 2.4 + +n)) * B * 0.05), B * 1.45, u.left === false); g.globalAlpha = 1;
+      var B = U * k, V = base.CH * k, w = c.width, h = c.height, hx = (me.x + 0.5) * B, hy = (me.y + 0.5) * V, foot = document.documentElement.classList.contains('gp') ? 0 : 1, seen = function (x, y) { return (st.seen[y] || '')[x] === '1'; };
+      cam = [Math.round(hx - w / 2), Math.round(hy - h * (foot && h < 480 * dpr ? 0.46 : 0.5))]; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#0b0812'; g.fillRect(0, 0, w, h); g.imageSmoothingEnabled = false; g.drawImage(base.ground, -cam[0], -cam[1], base.ground.width * k, base.ground.height * k);
+      var f = D.front(st), hot = D.foeAt(st, f.x, f.y); if (D.free(st, f.x, f.y)) { if (hot) { g.fillStyle = 'rgba(255,80,50,.28)'; g.fillRect(f.x * B - cam[0], f.y * V - cam[1], B, V); } g.strokeStyle = hot ? '#ff6a48' : 'rgba(255,255,255,.5)'; g.lineWidth = k * 0.9; g.strokeRect(f.x * B - cam[0] + k, f.y * V - cam[1] + k, B - 2 * k, V - 2 * k); }   // 向いている先
+      g.imageSmoothingEnabled = true; g.drawImage(fog, -cam[0], -cam[1], D.W * B, D.H * V);
+      var L = []; st.items.forEach(function (i) { if (seen(i.x, i.y)) L.push({ y: i.y - 0.3, d: function () { var p = o.prop(i.k, i.t); g.imageSmoothingEnabled = false; g.drawImage(p, Math.round((i.x + 0.5) * B - cam[0] - p.width * k / 2), Math.round((i.y + 1) * V - cam[1] - p.height * k), p.width * k, p.height * k); } }); });
+      Object.keys(foes).forEach(function (n) { var u = foes[n], fo = st.foes.filter(function (z) { return z.i === +n; })[0], sl = fo && !fo.on; if (!D.sees(st, Math.round(u.x), Math.round(u.y))) return; var beh = fo && fo.x === st.x && fo.y === st.y - 1 ? 0.5 : 0; u.up = u.up == null || T.still ? beh : u.up + (beh - u.up) * 0.2;   // 主人公のすぐ奥の敵は、かくれないように少し上へ
+        L.push({ y: u.y, d: function () {
+        var F = o.foe(u.id), X = (u.x + u.dx + 0.5) * B - cam[0], Y = (u.y + u.dy + 0.82 - u.up) * V - cam[1]; g.globalAlpha = u.a; shade(X, Y, B); root.Walk.sprite(g, F[u.face] || F.img, X, Y + B * 0.06 - (sl || T.still ? 0 : Math.abs(Math.sin(bob * 2.4 + +n)) * B * 0.05), B * 1.45, u.left === false); g.globalAlpha = 1;
         if (u.hp < 1 && u.a === 1) { g.fillStyle = '#2b1c10'; g.fillRect(X - B * 0.42, Y - B * 1.42, B * 0.84, k * 3); g.fillStyle = u.hp < 0.4 ? '#ff5a3a' : '#7ddc4a'; g.fillRect(X - B * 0.42 + k / 2, Y - B * 1.42 + k / 2, (B * 0.84 - k) * u.hp, k * 2); } if (sl) label(X + B * 0.3, Y - B * 1.15, 'Z', '#cfe6ff', B * 0.42);
       } }); });
-      if (Math.abs(pal.x - me.x) + Math.abs(pal.y - me.y) > 0.2) L.push({ y: pal.y - 0.01, d: function () { var X = (pal.x + 0.5) * B - cam[0], Y = (pal.y + 0.9) * B - cam[1]; shade(X, Y, B); root.Walk.sprite(g, o.friend.img, X, Y - (me.on && !T.still ? Math.abs(Math.sin(me.walk * 5)) * B * 0.12 : 0), B * 1.35, pal.flip !== !!o.friend.flip); } });
-      L.push({ y: me.y, d: function () { var X = (me.x + me.dx + 0.5) * B - cam[0], Y = (me.y + me.dy + 0.92) * B - cam[1], H = o.hero, im = me.act && H.attack || H.img; shade(X, Y, B); root.Walk.sprite(g, im, X, Y, B * 1.8 * (H.body ? H.body[2] : 1), me.flip, me.on && !T.still ? H.leg : null, me.walk * 9, H.body); if (me.red > 0) { me.red -= 0.08; g.fillStyle = 'rgba(255,40,30,' + 0.28 * Math.max(0, me.red) + ')'; g.fillRect(0, 0, w, h); } } });
-      L.sort(function (a, b) { return a.y - b.y; }).forEach(function (x) { g.imageSmoothingEnabled = true; x.d(); });
-      g.imageSmoothingEnabled = true; g.drawImage(fog, -cam[0], -cam[1], D.W * B, D.H * B); var ox = -cam[0], oy = -cam[1], ex = ox + D.W * B, ey = oy + D.H * B; g.fillStyle = '#000'; if (ox > 0) g.fillRect(0, 0, ox + 1, h); if (oy > 0) g.fillRect(0, 0, w, oy + 1); if (ex < w) g.fillRect(ex - 1, 0, w - ex + 1, h); if (ey < h) g.fillRect(0, ey - 1, w, h - ey + 1);
-      fx.forEach(function (e) { var X = (e.x + 0.5) * B - cam[0], Y = (e.y + 0.2) * B - cam[1]; if (e.spark) { g.strokeStyle = 'rgba(255,240,160,' + (1 - e.a) + ')'; g.lineWidth = k * 1.6; for (var i = 0; i < 6; i++) { var q = i * Math.PI / 3 + 0.4, r = B * (0.2 + e.a * 0.5); g.beginPath(); g.moveTo(X + Math.cos(q) * r * 0.5, Y + B * 0.2 + Math.sin(q) * r * 0.5); g.lineTo(X + Math.cos(q) * r, Y + B * 0.2 + Math.sin(q) * r); g.stroke(); } return; } g.globalAlpha = Math.min(1, (1 - e.a) * 2.5); label(X, Y - B * (0.4 + e.a * 0.7), e.t, e.c, B * 0.5 * e.z); g.globalAlpha = 1; });
+      if (Math.abs(pal.x - me.x) + Math.abs(pal.y - me.y) > 0.2) L.push({ y: pal.y - 0.01, d: function () { var X = (pal.x + 0.5) * B - cam[0], Y = (pal.y + 0.8) * V - cam[1]; shade(X, Y, B); root.Walk.sprite(g, o.friend.img, X, Y + B * 0.05 - (me.on && !T.still ? Math.abs(Math.sin(me.walk * 5)) * B * 0.12 : 0), B * 1.35, pal.flip !== !!o.friend.flip); } });
+      L.push({ y: me.y, d: function () { var X = (me.x + me.dx + 0.5) * B - cam[0], Y = (me.y + me.dy + 0.82) * V - cam[1], H = o.hero, im = me.act && H.attack || H.img; shade(X, Y, B); if (me.ko && H.ko) { g.save(); g.translate(X, Y); if (!H.lay) { g.translate(0, -B * 0.3); g.rotate(-Math.PI / 2 * me.ko); g.translate(0, B * 0.6); } root.Walk.sprite(g, H.ko, 0, 0, B * 1.55 * (H.lay && H.body ? H.body[2] : 1), false, null, 0, H.lay ? H.body : null); g.restore(); return; } root.Walk.sprite(g, im, X, Y + B * 0.02, B * 1.55 * (H.body ? H.body[2] : 1), me.flip, me.on && !T.still ? H.leg : null, me.walk * 9, H.body); } });
+      L.sort(function (a, b) { return a.y - b.y; }); var j = 0, W = base.UP + base.CH, x0 = Math.max(0, Math.floor(cam[0] / B)), x1 = Math.min(D.W - 1, Math.floor((cam[0] + w) / B)), y0 = Math.max(0, Math.floor(cam[1] / V)), y1 = Math.min(D.H - 1, Math.ceil((cam[1] + h + base.UP * k) / V));
+      for (var y = 0; y < D.H; y++) {
+        if (y >= y0 && y <= y1) { g.imageSmoothingEnabled = false; for (var x = x0; x <= x1; x++) if (seen(x, y) && !D.free(st, x, y)) { var X = x * B - cam[0], Y = (y + 1) * V - W * k - cam[1]; g.globalAlpha = D.sees(st, x, y) ? 1 : 0.5; if (g.globalAlpha < 1) { g.fillStyle = '#0b0812'; g.globalAlpha = 1; if (!D.free(st, x, y - 1)) g.fillRect(X, Y + base.UP * k, B, V); g.globalAlpha = 0.5; } g.drawImage(base.walls[y], x * U, 0, U, W, X, Y, B, W * k); } g.globalAlpha = 1; }
+        g.imageSmoothingEnabled = true; while (j < L.length && L[j].y < y + 0.999) L[j++].d();
+      }
+      g.globalCompositeOperation = 'lighter'; base.torch.forEach(function (q, n) { if (!seen(q[0], q[1]) || !D.sees(st, q[0], q[1])) return; var R = B * (2.5 + (T.still ? 0 : Math.sin(bob * 7 + n * 2) * 0.12)), X = (q[0] + 0.5) * B - cam[0], Y = (q[1] + 1) * V - 15 * k - cam[1]; g.drawImage(glow, X - R, Y - R, 2 * R, 2 * R); }); g.globalCompositeOperation = 'source-over';
+      if (me.red > 0) { me.red -= 0.08; g.fillStyle = 'rgba(255,40,30,' + 0.28 * Math.max(0, me.red) + ')'; g.fillRect(0, 0, w, h); }
+      fx.forEach(function (e) { var X = (e.x + 0.5) * B - cam[0], Y = (e.y + (e.me ? 1 : 0.2)) * V - cam[1]; if (e.spark) { g.strokeStyle = 'rgba(255,240,160,' + (1 - e.a) + ')'; g.lineWidth = k * 1.6; for (var i = 0; i < 6; i++) { var q = i * Math.PI / 3 + 0.4, r = B * (0.2 + e.a * 0.5); g.beginPath(); g.moveTo(X + Math.cos(q) * r * 0.5, Y - B * 0.2 + Math.sin(q) * r * 0.5); g.lineTo(X + Math.cos(q) * r, Y - B * 0.2 + Math.sin(q) * r); g.stroke(); } return; } g.globalAlpha = Math.min(1, (1 - e.a) * 2.5); label(X, Y - B * (0.7 + e.a * 0.7), e.t, e.c, B * 0.5 * e.z); g.globalAlpha = 1; });
     }
     function shade(X, Y, B) { g.fillStyle = 'rgba(0,0,0,.32)'; g.beginPath(); g.ellipse(X, Y, B * 0.38, B * 0.12, 0, 0, 7); g.fill(); }
     function label(X, Y, t, col, z) { g.font = '900 ' + Math.round(z) + 'px "Hiragino Sans","Noto Sans JP",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = z * 0.24; g.strokeStyle = '#2b1c10'; g.strokeText(t, X, Y); g.fillStyle = col; g.fillText(t, X, Y); }

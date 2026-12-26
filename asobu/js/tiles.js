@@ -81,17 +81,28 @@
   }
   // ---- ダンジョンの1階ぶん。map の文字：# かべ、. へや、+ 通路、D しまった扉、O 開いた扉 ----
   var CAVE = [{ f: ['#8d7a63', '#81705a', '#9a866d'], w: ['#6b5643', '#5c4938', '#7c6650'], t: '#2a2018' }, { f: ['#7f97ab', '#738a9e', '#90a8bb'], w: ['#4c6c8c', '#3f5c79', '#6385a6'], t: '#17222f' }, { f: ['#86769c', '#79698f', '#9787ad'], w: ['#5a4480', '#4b386d', '#735a9c'], t: '#1d1530' }];
+  // 正面の少し上から見た立体。ゆかは1マス 16×CH ドット（奥行きをちぢめる）、かべのブロックは高さ UP（奥と横）か LOW（手前）。
+  // 返す物：ground＝ゆか1枚、walls＝1行ずつの かべの帯（高さ UP+CH。人の前後に重ねるため）、torch＝たいまつの場所
+  var CH = 13, UP = 20, LOW = 5;
   function cave(map, floor) {
-    var h = map.length, w = map[0].length, c = cv(w * U, h * U), g = c.getContext('2d'), K = CAVE[(floor - 1) % CAVE.length], at = function (x, y) { return (map[y] || '')[x] || '#'; };
-    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
-      var t = at(x, y), X = x * U, Y = y * U, r = rnd(x * 733 + y * 2917 + floor * 97), open = '.+'.indexOf(at(x, y + 1)) >= 0;
-      if (t === '.' || t === '+') { noise(g, r, X, Y, U, U, K.f[0], [K.f[1], K.f[2]], 0.18); if (t === '.') { P(g, 'rgba(0,0,0,.13)', X, Y + 15, U, 1); P(g, 'rgba(0,0,0,.13)', X + 15, Y, 1, U); } if ('.+'.indexOf(at(x, y - 1)) < 0) P(g, 'rgba(0,0,0,.25)', X, Y, U, 3); continue; }
-      if (!open) { P(g, K.t, X, Y, U, U); if ('.+DO'.indexOf(at(x - 1, y)) >= 0) P(g, K.w[2], X, Y, 2, U); if ('.+DO'.indexOf(at(x + 1, y)) >= 0) P(g, K.w[1], X + 14, Y, 2, U); if ('.+'.indexOf(at(x, y - 1)) >= 0) P(g, K.w[2], X, Y, U, 2); continue; }
-      noise(g, r, X, Y, U, U, K.w[0], [K.w[1], K.w[2]], 0.2); P(g, K.w[2], X, Y, U, 2); [5, 10].forEach(function (z, i) { P(g, K.w[1], X, Y + z, U, 1); P(g, K.w[1], X + (i ? 4 : 10), Y + z - 4, 1, 4); }); P(g, 'rgba(0,0,0,.35)', X, Y + 14, U, 2);
-      if (t === 'D') { P(g, '#3a2a18', X + 1, Y, 14, U); P(g, '#c98f55', X + 2, Y + 1, 12, 15); P(g, '#a8784a', X + 7, Y + 1, 2, 15); P(g, '#ffd84d', X + 5, Y + 6, 6, 5); P(g, '#7a5200', X + 7, Y + 8, 2, 2); }
-      if (t === 'O') { P(g, '#3a2a18', X + 1, Y, 14, U); P(g, '#0d0914', X + 2, Y + 1, 12, 15); for (var i = 0; i < 4; i++) P(g, ['#4a4358', '#6b6280', '#8d84a3', '#b5adc9'][i], X + 2 + (3 - i), Y + 4 + i * 3, 6 + i * 2, 2); }
+    var h = map.length, w = map[0].length, c = cv(w * U, h * CH), g = c.getContext('2d'), K = CAVE[(floor - 1) % CAVE.length], at = function (x, y) { return (map[y] || '')[x] || '#'; }, walk = function (x, y) { return '.+'.indexOf(at(x, y)) >= 0; }, S = [], F = [], x, y, i;
+    function brick(k, X, Y, H, r) {            // かべの正面。上から H ドット
+      noise(k, r, X, Y, U, H, K.w[0], [K.w[1], K.w[2]], 0.25); for (var z = 0, i = 0; z < H; z += 5, i++) { P(k, K.t, X, Y + z + 4, U, 1); P(k, K.t, X + [10, 4, 13, 7][i % 4], Y + z, 1, 4); P(k, 'rgba(255,240,215,.16)', X, Y + z, U, 1); } P(k, 'rgba(0,0,0,.28)', X, Y + H - 3, U, 3);
     }
-    return c;
+    for (y = 0; y < h; y++) {
+      var s = cv(w * U, UP + CH), k = s.getContext('2d');
+      for (x = 0; x < w; x++) {
+        var t = at(x, y), X = x * U, r = rnd(x * 733 + y * 2917 + floor * 97);
+        if (walk(x, y)) { var Y = y * CH; noise(g, r, X, Y, U, CH, K.f[0], [K.f[1], K.f[2]], 0.22); P(g, 'rgba(255,250,235,.14)', X, Y, U, 1); P(g, 'rgba(0,0,0,.2)', X, Y + CH - 1, U, 1); P(g, 'rgba(0,0,0,.2)', X + 15, Y, 1, CH); if (!walk(x, y - 1)) P(g, 'rgba(0,0,0,.25)', X, Y, U, 4); if (!walk(x - 1, y)) P(g, 'rgba(0,0,0,.18)', X, Y, 3, CH); continue; }
+        var near = false; for (i = 0; i < 9; i++) if (walk(x - 1 + i % 3, y - 1 + Math.floor(i / 3))) near = true; if (!near) continue;
+        var H = walk(x, y - 1) && !walk(x, y + 1) ? LOW : UP, top = UP - H; brick(k, X, top + CH, H, r);
+        noise(k, r, X, top, U, CH, K.f[2], [K.f[0], K.w[2]], 0.25); P(k, 'rgba(255,250,235,.4)', X, top, U, 1); if (walk(x - 1, y) || at(x - 1, y) === '#') P(k, 'rgba(255,250,235,.18)', X, top, 1, CH); P(k, 'rgba(0,0,0,.22)', X + 15, top, 1, CH); P(k, 'rgba(0,0,0,.3)', X, top + CH - 1, U, 1);
+        if (t === 'D') { P(k, '#3a2a18', X, CH + 1, U, UP - 1); P(k, '#c98f55', X + 1, CH + 2, 14, UP - 2); [5, 10].forEach(function (q) { P(k, '#8a5c30', X + q, CH + 2, 1, UP - 2); }); P(k, '#7f7a88', X + 1, CH + 5, 14, 2); P(k, '#7f7a88', X + 1, CH + 15, 14, 2); P(k, '#ffd84d', X + 5, CH + 8, 6, 6); P(k, '#5a3a00', X + 7, CH + 10, 2, 3); }
+        else if (t === 'O') { P(k, '#3a2a18', X, CH + 1, U, UP - 1); P(k, '#0d0914', X + 1, CH + 2, 14, UP - 2); for (i = 0; i < 4; i++) P(k, ['#4a4358', '#6b6280', '#8d84a3', '#b5adc9'][i], X + 4 - i, CH + 9 + i * 3, 8 + i * 2, 3); }
+        else if (at(x, y + 1) === '.' && (x * 7 + y * 5) % 4 === 0 && at(x - 1, y) === '#' && at(x + 1, y) === '#') { P(k, '#5a3a1c', X + 7, CH + 8, 2, 6); P(k, '#c98f55', X + 6, CH + 7, 4, 2); P(k, '#ff8a1f', X + 6, CH + 2, 4, 5); P(k, '#ffe98a', X + 7, CH + 4, 2, 3); F.push([x, y]); }
+      } S.push(s);
+    }
+    return { ground: c, walls: S, torch: F, CH: CH, UP: UP };
   }
   root.FieldArt = { build: build, cave: cave, prop: prop, U: U, TALL: TALL };
 })(this);
