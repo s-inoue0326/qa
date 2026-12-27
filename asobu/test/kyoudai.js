@@ -1,4 +1,4 @@
-// きょうだいの紙が、ほかの子の iPad に出ないこと。撮った子の紙は、消えないこと（?v=84）
+// きょうだいの紙が、ほかの子の iPad に出ないこと。撮った子の紙は、消えないこと（?v=85）
 //   node asobu/test/kyoudai.js .
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright'), http = require('http'), fs = require('fs'), path = require('path'), R = path.resolve(process.argv[2] || '.');
 const TY = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' }, D = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10), N = D.slice(2).replace(/-/g, '');

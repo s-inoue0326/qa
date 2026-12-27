@@ -11,6 +11,7 @@
   function flag(v) { return v === true || v === false; }
   var KEYS = {
     first: one(FIRST), friend: function (v) { return typeof v === 'string' && /^[a-z]\d{1,3}$/.test(v); }, os: one(['g1', 'g2', 'g3', 'g4', 'y5', 'y3']), calmset: flag, ans: one(['pick', 'step', 'self']), rq: one(['many', 'norm', 'few']), mode: one(['easy', 'normal', 'hard']),
+    nm: function (v) { return typeof v === 'string' && /^[^\s<>&"'][^<>&"'\n]{0,11}$/.test(v); }, oya: flag,   // 記録の名前を変える・大人の記録にして子どもの画面に出さない。遊んでいない記録にも、すぐ入る（side）
     austop: function (v) { return v === true; },   // 地図のオートを止める。その場で1回だけ効く（記録には残らない）
     coin: function (v) { return Number.isInteger(v) && v !== 0 && Math.abs(v) <= COIN; }, undo: function (v) { return /^[0-9a-z]{6,20}$/.test(v); }
   };
@@ -21,6 +22,7 @@
   function put(o, k, v) { if (v === null || v === undefined) delete o[k]; else o[k] = v; }
   function has(s, id) { return s.en && s.en.log ? s.en.log.filter(function (x) { return x.id === id; })[0] || null : null; }
   function once(c) { return c.austop && Object.keys(c).length === 1; }   // 戻す物が無い依頼
+  function side(c) { return Object.keys(c).every(function (k) { return k === 'nm' || k === 'oya'; }); }
   function starter(s) { return s.friends.filter(function (f) { return FIRST.indexOf(f) >= 0; })[0] || ''; }
   // 1つの依頼を記録 s に入れる。D＝{ C, Small, day }。返すのは { ok } か { ng: わけ }。同じ番号は2回入れない
   function apply(s, id, c, D) {
@@ -40,6 +42,8 @@
       if ('rq' in c) { w.rq = s.restQ ? s.restQ.m : null; s.restQ = { m: c.rq }; }
       if ('mode' in c) { w.mode = s.opt.mode; s.opt.mode = c.mode; }
       OPT.forEach(function (k) { if ('o_' + k in c) { w['o_' + k] = !!s.opt[k]; s.opt[k] = c['o_' + k]; } });
+      if ('nm' in c) { w.nm = s.hero.name; s.hero.name = c.nm; }
+      if ('oya' in c) { w.oya = s.oya ? 1 : null; put(s, 'oya', c.oya ? 1 : null); }
       if ('coin' in c) { var n = Math.max(0, (s.coin || 0) + c.coin); w.coin = n - (s.coin || 0); s.coin = n; }
     }
     L.push({ id: id, at: D.now || Date.now(), c: c, was: w }); s.en.log = L.slice(-KEEP); return { ok: 1 };
@@ -47,6 +51,7 @@
   // 変えた項目だけを、変える前の値へ。その後に進んだ分（レベル・解いた問題・新しい仲間・稼いだコイン）はそのまま
   function back(s, t) {
     var w = t.was; if ('coin' in w) s.coin = Math.max(0, (s.coin || 0) - w.coin);
+    if ('nm' in w && s.hero.name === t.c.nm) s.hero.name = w.nm; if ('oya' in w) put(s, 'oya', w.oya);
     OPT.forEach(function (k) { if ('o_' + k in w) s.opt[k] = w['o_' + k]; }); if ('mode' in w) s.opt.mode = w.mode; if ('rq' in w) s.restQ = { m: w.rq || 'norm' }; if ('ans' in w) put(s.ans = s.ans || {}, 'm', w.ans);
     if ('friend' in w && s.friend === t.c.friend && s.friends.indexOf(w.friend) >= 0) s.friend = w.friend;   // その後に子どもが選び直していたら、そのまま
     if (w.first && w.first.from !== w.first.to) { var f = w.first, i = s.friends.indexOf(f.to), j = s.friends.indexOf(f.from), on = s.friend; if (i >= 0) { if (j >= 0) { s.friends[i] = f.from; s.friends[j] = f.to; } else s.friends[i] = f.from; if (on === f.to && f.friend === f.from) s.friend = f.from; if (s.friends.indexOf(s.friend) < 0) s.friend = f.from; } }
@@ -55,10 +60,12 @@
       if (s.san) put(s.san, 'on', o.san); if (o.hg.grade !== to.grade && copy(s.hero.grade) === to.grade) { HG.forEach(function (k) { put(s.hero, k, o.hg[k]); }); put(s, 'grade', o.grade); } }
   }
   function setLim(s, n) { if (Number.isInteger(n) && n >= 1 && n <= 100) s.hero.lim = n; else delete s.hero.lim; }
+  // 名前は、入れた後は中継へ返さない
+  function noName(c) { if (!c || !('nm' in c)) return c; var o = copy(c); delete o.nm; o.oya = o.oya !== false; return o; }
   // 親の画面に出す、今の値。名前は入れない
   function state(id, s, C) {
     var o = {}; OPT.forEach(function (k) { o[k] = s.opt && s.opt[k] ? 1 : 0; });
-    return { id: id, kind: s.hero && s.hero.kind === 'girl' ? 'girl' : 'boy', lv: s.hero && s.hero.lv || 1, coin: s.coin || 0, friend: s.friend || '', first: s.friends ? starter(s) : '', friends: (s.friends || []).slice(0, 220).join(','), ans: s.ans && s.ans.m || 'step', rq: s.restQ && s.restQ.m || 'norm', mode: s.opt && s.opt.mode || 'normal', opt: o, small: s.small && s.small.age || 0, sch: s.pack && s.pack.g || 0, at: s.at || 0, log: (s.en && s.en.log || []).slice(-6).map(function (x) { return { id: x.id, at: x.at, off: x.off ? 1 : 0, c: x.c }; }) };
+    return { id: id, kind: s.hero && s.hero.kind === 'girl' ? 'girl' : 'boy', lv: s.hero && s.hero.lv || 1, coin: s.coin || 0, friend: s.friend || '', first: s.friends ? starter(s) : '', friends: (s.friends || []).slice(0, 220).join(','), ans: s.ans && s.ans.m || 'step', rq: s.restQ && s.restQ.m || 'norm', mode: s.opt && s.opt.mode || 'normal', opt: o, small: s.small && s.small.age || 0, sch: s.pack && s.pack.g || 0, at: s.at || 0, log: (s.en && s.en.log || []).slice(-6).map(function (x) { return { id: x.id, at: x.at, off: x.off ? 1 : 0, c: noName(x.c) }; }) };
   }
   var X = { KEYS: KEYS, OPT: OPT, FIRST: FIRST, check: check, apply: apply, state: state, has: has, once: once, setLim: setLim };
   if (typeof module !== 'undefined') { module.exports = X; return; }
@@ -89,11 +96,19 @@
   }
   // 区切りのよい所で入れる。1つずつ。いま遊んでいる子の分だけ（ほかの子の分は、その子が遊ぶ時まで待つ）
   async function put1() {
-    if (doing || busy || document.hidden || !Q.length || dirty) return; var cur = O.id(), s = O.save(), q = Q.filter(function (x) { return x.who === cur && !bad[x.id] && !has(s, x.id); })[0]; if (!q || !O.ready(Date.now() - since[q.id] > 60000, q.c)) return;
+    if (doing || busy || document.hidden || !Q.length || dirty) return; var z = Q.filter(function (x) { return x.who !== O.id() && side(x.c) && !bad[x.id] && !since['s' + x.id]; })[0]; if (z) return other(z); var cur = O.id(), s = O.save(), q = Q.filter(function (x) { return x.who === cur && !bad[x.id] && !has(s, x.id); })[0]; if (!q || !O.ready(Date.now() - since[q.id] > 60000, q.c)) return;
     doing = true; try {
       await keepCopy(cur, q.id, s); if (O.save() !== s || O.id() !== cur || !O.ready(true, q.c)) return;
       var r = apply(s, q.id, q.c, O); if (r.ng) { bad[q.id] = r.ng; return; } dirty = true; try { O.shown(q.c); } catch (e) { console.error(e); } dirty = !await O.put();
     } catch (e) { console.error(e); bad[q.id] = 'dame'; } finally { doing = false; if (!dirty) ask(); }
+  }
+  // 開いていない記録の、名前と「大人の記録」の印だけを変える
+  async function other(q) {
+    doing = true; since['s' + q.id] = 1; try {
+      var k = (await O.all()).filter(function (x) { return x.id === q.who; })[0]; if (!k || k.v.v !== 1) { bad[q.id] = 'nai'; return; } if (has(k.v, q.id)) return;
+      await keepCopy(q.who, q.id, k.v); if (O.id() === q.who) { delete since['s' + q.id]; return; }   // その間に開いたら、いつもの道で入れる
+      var r = apply(k.v, q.id, q.c, O); if (r.ng) { bad[q.id] = r.ng; return; } await O.putOf(q.who, k.v);
+    } catch (e) { console.error(e); bad[q.id] = 'dame'; } finally { doing = false; ask(); }
   }
   // o＝{ C, Small, save(): 今の記録, id(): その番号, all(): 端末の全員, put(): 保存, ready(急ぎか), shown(依頼): 画面を描き直す }
   X.start = function (o) { O = o; (function look(n) { H = root.Hikae || null; if (!H) { if (n) setTimeout(function () { look(n - 1); }, 1000); return; } setTimeout(ask, 3000); var hand = Date.now(), n0 = 0; window.addEventListener('pointerdown', function () { hand = Date.now(); }, true); setInterval(function () { if (Date.now() - hand < 120000 || ++n0 % 3 === 0) ask(); }, EVERY);   // 2分さわっていない時は、1分おきに減らす（中継を使いすぎない）
