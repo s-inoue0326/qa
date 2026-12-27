@@ -91,6 +91,7 @@ files.forEach(function (f) { if (!fs.existsSync(P + f)) ng('絵がない ' + f);
 })();
 
 function pick(a, r) { return a[Math.floor(r() * a.length)]; }
+[1, 2, 3, 4].forEach(function (g) { var s = C.newSave(1); C.T.setGrade(s.hero, g, 1); if (C.gradeNow(s, 'a') !== g) ng('ミニゲームの学年：' + g + '年のはじめ → ' + C.gradeNow(s, 'a')); for (var i = 0; i < 6; i++) C.T.answer(s.hero, { step: C.T.top(s.hero), k: 'x' + i, right: false, day: 'a' }); if (C.gradeNow(s, 'a') !== Math.max(1, g - 1)) ng('ミニゲームの学年：外れ続きで下がらない ' + g); });
 var Q0 = require('../js/quiz.js'), DAY = 30;
 // ちょうど1人分の問題：段ごとに、解くほど合いやすくなる（random は あてずっぽう）。1日30問で日付が進む
 function asker(s, style, r, o) { var n = {}; return function (B, nn, wild) { var st = C.askStep(s, B), x = Q0.make(st, r), p = style === 'random' ? 0.33 : 0.95 - 0.35 * Math.exp(-(n[st] || 0) / 30); n[st] = (n[st] || 0) + 1; o.quiz++; var ok = r() < p; C.quizDone(s, B, nn, { step: st, k: x.k, right: ok, sec: 5 }, wild, 'd' + ('00' + Math.floor(o.quiz / DAY)).slice(-3)); return ok; }; }
