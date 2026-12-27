@@ -4983,7 +4983,7 @@
     "y5": {"name": "5・6さい", "small": 5, "yomi": true, "math": 1, "kanji": 1, "ans": "step", "mode": "easy", "slow": true, "about": "いつもの冒険。問題は数・形・ことばの、絵と声。1日10問。"},
     "g1": {"name": "1年生", "school": 1, "math": 1, "kanji": 1, "ans": "step", "mode": "normal", "slow": true, "about": "1年の始めから。手がかりは、少しずつ減らす。"},
     "g2": {"name": "2年生", "school": 2, "math": 1, "kanji": 1, "kana": 0, "ans": "step", "mode": "normal", "slow": true, "about": "1年の復習から2年へ。手がかりは、少しずつ減らす。"},
-    "g3": {"name": "3年生", "school": 3, "math": 3, "kanji": 3, "ans": "self", "mode": "normal", "slow": true, "about": "3年の始めから。できたら、自動で上がる。はじめから自分で答える。"},
+    "g3": {"name": "3年生", "school": 3, "math": 3, "kanji": 3, "ans": "self", "mode": "normal", "slow": true, "about": "3年の始めから。できたら、じどうで上がる。はじめから じぶんで答える。"},
     "g4": {"name": "4年生", "school": 4, "math": 4, "kanji": 4, "ans": "self", "mode": "normal", "slow": true, "about": "4年の始めから。はじめから自分で答える。"}
   },
  "think": {
