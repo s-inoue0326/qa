@@ -324,7 +324,7 @@
   var QB = null, SOAK = null;
   function solving() { return !!(QB && QB.isConnected); }
   function more1() { return !!mine() && Yomu.of('ok').some(function (p) { return !p.in; }); }
-  function soak() { return SOAK || (solving() || !advOk() || !more1() ? Promise.resolve() : SOAK = soak1().then(function () { if (!solving() && more1()) return soak1(); }).catch(function (e) { console.error(e); }).then(function () { SOAK = null; })); }
+  function soak() { return SOAK || (solving() || !advOk() || !more1() ? Promise.resolve() : SOAK = (function w(n) { return soak1().then(function () { if (n && !solving() && more1()) return w(n - 1); }); })(9).catch(function (e) { console.error(e); }).then(function () { SOAK = null; })); }
   async function soak1() {
     var J = mine(), D = today(), n0, got, n, l = Yomu.of('ok').filter(function (p) { return !p.in; }), has = function (p) { return Pack.all().some(function (k) { return k.id === p.id; }); }; if (!l.every(has)) { await Pack.own(); if (mine() !== J || solving()) return; }
     claim(); n0 = eaten(J) ? C.owNow(s, D).length : 0; n = 0;
@@ -423,8 +423,8 @@
       if (go) { await Yomu.again(no.length > 0, l); return true; } if (r) return true;
       // 電波の失敗は、写真を残して、つながった時に読む（yomikomi.js の soon）
       l.forEach(function (p) { if (p.st === 'ng' && p.re) p.told = 1; else Yomu.drop(p); }); Yomu.keep(); if (!Yomu.list().length) await Yomu.end(); if (me !== scene) return true; goatPut(true);
-      // 最後の紙をあきらめた時は、宿題が無いのと同じ。戦いの途中でも、はじめの画面へ（戦いの続きは残す）。まだ知らせていない紙があれば、それを先に知らせる
-      if (needPaper() && !Yomu.bad().some(function (p) { return !p.told; })) { var lv = s.live; title(); if (lv) { s.live = lv; save(); } }
+      // 最後の紙をあきらめた時は、宿題が無いのと同じ。戦いの途中でも、はじめの画面へ（戦いの続きは残す）。まだ知らせていない紙があれば、それを先に知らせる。めいろ・点つなぎの紙が残っていれば、それを始める
+      if (needPaper() && !Yomu.bad().some(function (p) { return !p.told; })) { if (Yomu.of('play').length) { battleHw(); return true; } var lv = s.live; title(); if (lv) { s.live = lv; save(); } }
       return true;
     } finally { KORA = false; }
   }
