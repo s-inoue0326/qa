@@ -43,6 +43,8 @@
     // 今日の問題を出し切った時の差しかえ・別の日の出し直しで、出してよい段（いま出している段まで。上がった直後と、はじめの問題では出し直さない）
     T.within = function (g, k) { var l = road(g), i = l.indexOf(k), n = l.indexOf(g.now); return i < 0 ? g.now === T.top(g) : i <= n; };
     T.steady = function (g, k) { return k === g.now && !g.up; };
+    // いま出している段の番号（おさらいを混ぜない。乱数も記録も変えない）。下がっている間は下がった先の段、上がった直後は まだ前の段
+    T.nowStep = function (g) { if (g.up && g.up.n > 0) return g.up.from; var i = road(g).indexOf(g.now); return i < 0 || i > at(g) ? T.top(g) : g.now; };
     T.pick = function (g, rand, day) {
       fixNow(g); var top = T.top(g), l = road(g);
       if (g.up && g.up.n > 0) return free(g, g.up.from, day);
