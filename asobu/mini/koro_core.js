@@ -11,10 +11,10 @@
     c: { to: [10, 12, 15, 16, 18, 20, 24], mul: true, n: [2, 2, 2, 3, 3, 3, 4, 4, 5, 5, 6, 6, 8, 9], big: 9, medal: [270, 340] },
     d: { to: [24, 28, 35, 36, 42, 45, 48, 54, 56, 63, 72], mul: true, n: [2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9], big: 9, medal: [320, 430] }
   };
-  // 面：g 重力、peg 箱の中の うきわ [x, y, 半径]、cut 下の すみを うめる ななめの かべ（すみからの 横・高さ）
-  var MEN = [{}, { peg: [[2.5, 2.5, 0.62], [6.1, 2.5, 0.62]] }, { cut: [3.1, 2.5] }, { g: 9 }];
+  // 面：g 重力、peg 箱の中の うきわ [x, y, 半径]、n 玉の数（せまい箱は 少なく）、up はね上がる速さの上限、cut 下の すみを うめる ななめの かべ（すみからの 横・高さ）
+  var MEN = [{}, { peg: [[2.5, 2.5, 0.62], [6.1, 2.5, 0.62]], n: 23 }, { cut: [3.1, 2.4], n: 22 }, { g: 9, up: 4 }];
   function make(lv, rnd, mi) {
-    rnd = rnd || Math.random; var W = MEN[mi || 0], GV = W.g || B.g, cl = W.cut && Math.hypot(W.cut[0], W.cut[1]), L = LEVELS[lv], id = 0, acc = 0, wait = 0;
+    rnd = rnd || Math.random; var W = MEN[mi || 0], GV = W.g || B.g, BN = W.n || B.n, UP = W.up || 9, cl = W.cut && Math.hypot(W.cut[0], W.cut[1]), L = LEVELS[lv], id = 0, acc = 0, wait = 0;
     var G = { L: L, B: B, lv: lv, balls: [], ev: [], t: 0, to: 0, turn: 0, score: [0, 0], quiet: 0, last: 0 };
     G.rad = function (n) { return n ? 0.6 + 0.26 * Math.sqrt(n / L.big) : 0.8; };                     // 大きい数ほど 少し大きい。0＝星の玉
     G.sum = function (l) { return L.same ? l.length : l.reduce(function (v, b) { return L.mul ? v * b.n : v + b.n; }, L.mul ? 1 : 0); };
@@ -51,9 +51,9 @@
         for (i = 0; i < l.length; i++) for (j = i + 1; j < l.length; j++) { b = l[i]; o = l[j]; var dx = o.x - b.x, dy = o.y - b.y, s = b.r + o.r, d2 = dx * dx + dy * dy; if (d2 >= s * s) continue; var d = Math.sqrt(d2) || 0.001, m = b.r * b.r, q = o.r * o.r, p = (s - d) / d * 0.9, u = q / (m + q); b.x -= dx * p * u; b.y -= dy * p * u; o.x += dx * p * (1 - u); o.y += dy * p * (1 - u); b.on = o.on = true; }
         for (i = 0; i < l.length; i++) { b = l[i]; if (b.x < b.r) b.x = b.r; if (b.x > B.w - b.r) b.x = B.w - b.r; if (b.y < b.r) { b.y = b.r; b.on = true; } if (W.peg) pegs(b); if (cl) slope(b); }
       }
-      for (i = 0; i < l.length; i++) { b = l[i]; var vx = (b.x - b.px) / h, vy = (b.y - b.py) / h, v = Math.abs(b.vy - vy); if (b.on && v > 7 && b.t > 0.1) G.ev.push({ k: 'hit', b: b, v: v }); var f = b.on ? 1 - 2.2 * h : 1; b.vx = Math.max(-16, Math.min(16, vx * f)); b.vy = Math.max(-22, Math.min(9, vy * f)); if (b.on && Math.abs(b.vx) + Math.abs(b.vy) < 0.12) { b.x = b.px; b.y = b.py; b.vx = b.vy = 0; } b.a -= (b.x - b.px) / b.r; }
-      if (l.length < B.n && (wait -= h) <= 0) G.add(pick(L.n));
-      G.quiet = l.length >= B.n && l.every(function (b) { return b.t > 0.5 && Math.abs(b.vx) + Math.abs(b.vy) < 0.8; }) ? G.quiet + h : 0;
+      for (i = 0; i < l.length; i++) { b = l[i]; var vx = (b.x - b.px) / h, vy = (b.y - b.py) / h, v = Math.abs(b.vy - vy); if (b.on && v > 7 && b.t > 0.1) G.ev.push({ k: 'hit', b: b, v: v }); var f = b.on ? 1 - 2.2 * h : 1; b.vx = Math.max(-16, Math.min(16, vx * f)); b.vy = Math.max(-22, Math.min(UP, vy * f)); if (b.on && Math.abs(b.vx) + Math.abs(b.vy) < 0.12) { b.x = b.px; b.y = b.py; b.vx = b.vy = 0; } b.a -= (b.x - b.px) / b.r; }
+      if (l.length < BN && (wait -= h) <= 0) G.add(pick(L.n));
+      G.quiet = l.length >= BN && l.every(function (b) { return b.t > 0.5 && Math.abs(b.vx) + Math.abs(b.vy) < 0.8; }) ? G.quiet + h : 0;
     }
     function pegs(b) { for (var i = 0; i < W.peg.length; i++) { var p = W.peg[i], x = b.x - p[0], y = b.y - p[1], s = b.r + p[2], d = Math.hypot(x, y) || 0.001; if (d < s) { b.x += x / d * (s - d); b.y += y / d * (s - d); b.on = true; } } }
     function slope(b) { [1, -1].forEach(function (k) { var x = k > 0 ? b.x : B.w - b.x, n = (x * W.cut[1] + b.y * W.cut[0] - W.cut[0] * W.cut[1]) / cl; if (n < b.r) { b.x += k * W.cut[1] / cl * (b.r - n); b.y += W.cut[0] / cl * (b.r - n); b.on = true; } }); }
