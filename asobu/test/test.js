@@ -136,6 +136,7 @@ Object.keys(R.mode).forEach(function (hard) { ['random', 'normal'].forEach(funct
   C.pend(o3, wr, '2026-12-25'); C.quizDone(o3, null, 0, wr, true, '2026-12-25'); C.settle(o3); if (o3.quiz.all !== 2) ng('二重に数えた'); C.quizDone(o3, null, 0, { step: 1, k: 'b', sec: 3, right: true, eased: true }, true, '2026-12-25'); if (o3.quiz.ok) ng('やさしく');
   C.pickMoves(o, 'hero', ['sumidashi']); if (C.movesOf(o, 'hero').length !== 2) ng('わざを えらぶ'); C.pickMoves(o, 'hero', ['a', 'b', 'c', 'd', 'e']); if (C.movesOf(o, 'hero').length !== 2) ng('5つは もてない'); C.pickMoves(o, 'hero', null); if (C.movesOf(o, 'hero').length < 3) ng('おまかせ');
 })();
+['logo', 'pets', 'kids'].forEach(function (k) { if (!require('fs').existsSync(__dirname + '/../' + art.top[k])) ng('はじめの画面の絵が無い ' + k); });
 // たまご・しんか・がったい：絵がそろっているか、文の決まり、10問でたまご→えらぶ→5問でかえる→50問と2日で進化→ゲージ20で合体、の通し
 (function () {
   var F = art.fuse, kids = R.egg.list || R.fuse.list.map(function (f) { return f.id; }), need = [];
