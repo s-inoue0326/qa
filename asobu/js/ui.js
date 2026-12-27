@@ -1,7 +1,7 @@
 // 画面。ルールの計算は engine.js / core.js、絵の場所は data/art.json、話は data/town.json。ここには数字を書かない。
 (function () {
   'use strict';
-  var app = document.getElementById('app'), R, A, ART, DEX, KAN, WORDS, ALLK, KW, ALLW, C, s, T = Clock, V = '?v=83', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false, NM = [], OWN = '';   // NM＝名前の一覧、OWN＝この端末を使う子の記録（namae.js の own）
+  var app = document.getElementById('app'), R, A, ART, DEX, KAN, WORDS, ALLK, KW, ALLW, C, s, T = Clock, V = '?v=85', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false, NM = [], OWN = '';   // NM＝名前の一覧、OWN＝この端末を使う子の記録（namae.js の own）
   function el(html) { var d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
   function $(q, p) { return (p || app).querySelector(q); }
   function $$(q, p) { return Array.prototype.slice.call((p || app).querySelectorAll(q)); }
@@ -761,12 +761,12 @@
   function padHtml(names) { return '<div class="pad">' + ['up', 'left', 'right', 'down'].map(function (d) { return '<span data-d="' + d + '">' + ARR + '</span>'; }).join('') + '<i class="knob"></i></div><div class="abxy">' + names.map(function (x) { return '<button data-k="' + x[0] + '"><b>' + x[0].toUpperCase() + '</b><small>' + x[1] + '</small></button>'; }).join('') + '</div>'; }
   var GOAL = '';
   // 問題の正解で、自分の家の特別な材料が届いた時の知らせ（core.js の C.zai…）。戦いから地図へもどった時に1回。遊びは止めない
-  function zaiNews() {
-    var n = C.zaiBox(s), old = s.zaiSeen || 0; if (n <= old || !$('.fld') || document.querySelector('.ov')) return; s.zaiSeen = n; save(); var l = []; for (var i = Math.max(old, n - 3); i < n; i++) l.push(C.zaiAt(i));
+  var ZN = 0; function zaiNews() {
+    var n = C.zaiBox(s), old = s.zaiSeen || 0; clearTimeout(ZN); if (n <= old || !$('.fld')) return; if (document.querySelector('.ov,.talk,.toast')) { ZN = setTimeout(zaiNews, 900); return; } s.zaiSeen = n; save(); var l = []; for (var i = Math.max(old, n - 3); i < n; i++) l.push(C.zaiAt(i));
     toast('<div class="zai">' + l.map(function (z) { return '<span><img src="tochi/kagu/' + z.k + '.webp" alt="">×' + z.n + '</span>'; }).join('') + '</div>家の材料が 手に入った！', 4200); Sound.play('get'); if (Yomi.auto) Yomi.say(l[l.length - 1].name + 'が、てにはいったよ。おうちで つかえるよ。');
   }
   function field() {
-    setTimeout(zaiNews, 1100);
+    clearTimeout(ZN); ZN = setTimeout(zaiNews, 1100);
     if (s.opt.noauto) AU = null;
     if (Yomi.auto) setTimeout(function () { var g = $('.todo'), t = g && g.textContent; if (t && t !== GOAL && !document.querySelector('.ov')) { GOAL = t; Yomi.read(g); } }, 900);   // 次にすることが変わったら、声で言う
     lostPut(); if (!FM.free(s.pos[0], s.pos[1], FM.solids(fieldState()))) s.pos = restPos();   // 何かで通れない所にいたら、休む所へ

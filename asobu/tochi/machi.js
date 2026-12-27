@@ -47,11 +47,12 @@
     var n = seed * 7919 % 2147483647 || 1, R = function (k) { n = n * 16807 % 2147483647; return n % k; }, use = {}, i, a, b; for (i = 0; i < 9; i++) R(2); for (i = 0; i < W.a.length; i++) use[W.a[i] >> 2] = (use[W.a[i] >> 2] || 0) + 1;
     var l = HUE.map(function (h) { return [use[h] ? 1 : 0, use[h] || 0, R(1000), h]; }).sort(function (x, y) { return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; }), h = l[0][3], g = l[1][3], q;   // まだ使っていない色から。無ければ、いちばん少ない色
     var t = [['count', 'plan', 'plan'], ['count', 'sym', 'plan', 'plan'], ['rect', 'rect', 'count', 'sym', 'plan'], ['rect', 'frame', 'frame', 'sym', 'plan'], ['area', 'area', 'peri', 'peri', 'frame', 'plan']][lv]; t = t[R(t.length)];
-    var tot = function (c, x, y) { var o = [c]; [x, y, c + 2, c - 2, c + 3].forEach(function (v) { if (o.length < 3 && v > 0 && o.indexOf(v) < 0) o.push(v); }); return o; };
-    if (t === 'sym') q = { t: t, h: h, g: g, n: 6 };
+    // 正解と、よくある まちがい2つ。正解が 小・中・大のどれになるかは毎回かわる（並びで当てられないように）
+    var tot = function (c, l) { var up = R(3), o = [c], add = function (k, m) { l.concat([c + 2 * k, c + 4 * k, c + k]).forEach(function (v) { if (o.length < m && v > 1 && (v - c) * k > 0 && o.indexOf(v) < 0) o.push(v); }); }; add(1, 1 + up); add(-1, 3); add(1, 3); return o; };
+    if (t === 'sym') q = { t: t, h: h, g: g, n: 8 };
     else if (t === 'plan') { a = PLAN[Math.min(lv, 2)]; q = { t: t, h: h, g: g, p: a[R(a.length)] }; if (q.p.join('').indexOf('2') < 0) delete q.g; }
-    else if (t === 'rect') { a = 2 + R(lv > 2 ? 4 : 3); b = a + 1 + R(lv > 2 ? 4 : 2); q = { t: t, h: h, a: a, b: b, tot: tot(a * b, a + b, a * b - a) }; }
-    else if (t === 'frame') { a = 3 + R(3); b = a + R(3); q = { t: t, h: h, a: a, b: b, tot: tot(2 * (a + b) - 4, 2 * (a + b), a * b) }; }
+    else if (t === 'rect') { a = 2 + R(lv > 2 ? 4 : 3); b = a + 1 + R(lv > 2 ? 4 : 2); q = { t: t, h: h, a: a, b: b, tot: tot(a * b, [a * b + a, a * b - a, a * b + b, a + b]) }; }
+    else if (t === 'frame') { a = 3 + R(3); b = a + R(3); q = { t: t, h: h, a: a, b: b, tot: tot(2 * (a + b) - 4, [2 * (a + b), a * b, 2 * (a + b) - 8, a + b]) }; }
     else if (t === 'area') q = { t: t, h: h, n: [12, 16, 18, 20, 24][R(5)] }; else if (t === 'peri') q = { t: t, h: h, n: [12, 14, 16, 18][R(4)] };
     else q = { t: 'count', h: h, n: lv < 1 ? 2 + R(4) : lv < 2 ? 6 + R(5) : 11 + R(8) };
     q.s = []; for (i = 0; i < W.a.length; i++) if (W.a[i] >> 2 === q.h || q.g && W.a[i] >> 2 === q.g) q.s.push(i); return q;
@@ -79,7 +80,7 @@
       ok = ok || sz[1] === 1 && [[1, 1, 0], [1, -1, 1], [-1, -1, 0], [-1, 1, 1]].some(function (m) { return same(function (x, y) { var X = m[2] ? y : x, Z = m[2] ? x : y; return [m[0] > 0 ? lo[0] + X : hi[0] - X, lo[1], m[1] > 0 ? lo[2] + Z : hi[2] - Z]; }, sz[m[2] ? 0 : 2], sz[m[2] ? 2 : 0]); });
       return { ok: ok, why: 'shape' };
     }
-    var both = hs.every(function (h) { return l.some(function (c) { return c[3] === h; }); }); if (l.length < q.n || !both) return { ok: false, why: 'less' };
+    var both = hs.every(function (h) { return l.some(function (c) { return c[3] === h; }); }); if (l.length < q.n || !both) return { ok: false, why: l.length < q.n ? 'less' : 'color' };
     return { ok: [0, 2].some(function (k) { return sz[k] > 1 && l.every(function (c) { var m = c.slice(0, 3); m[k] = lo[k] + hi[k] - c[k]; return map[m.join()] === c[3]; }); }), why: 'shape' };   // 左右（どの向きから見てもよい）で同じ
   }
 

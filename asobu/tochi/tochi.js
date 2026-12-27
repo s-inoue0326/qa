@@ -76,7 +76,7 @@
     function ask(q, l, pic) {
       return new Promise(function (ok) {
         $('.tc-msg').classList.remove('on'); var o = document.createElement('div'), Y = root.Yomi, all = q + '。' + l.map(function (t) { return t[1]; }).join('。'); o.className = 'tc-ov';
-        o.innerHTML = '<div>' + (Y && Y.ok() ? '<button class="yo" aria-label="読み上げる">' + I.yomi + '</button>' : '') + '<p>' + F(q) + '</p><div class="c">' + l.map(function (t, i) { return '<button data-i="' + i + '"' + (t[3] ? ' class="' + (t[3] > 1 ? 'num' : 'lit') + '"' : i || t[2] ? '' : ' class="go"') + '>' + (I[t[0]] || '') + F(t[1]) + '</button>'; }).join('') + '</div></div>'; if (pic) o.querySelector('p').before(pic); l.forEach(function (t, i) { if (t[2]) { var b = o.querySelector('[data-i="' + i + '"]'); b.classList.add('big'); b.insertBefore(t[2], b.firstChild); } }); el.appendChild(o);
+        o.innerHTML = '<div>' + (Y && Y.ok() ? '<button class="yo" aria-label="読み上げる">' + I.yomi + '</button>' : '') + '<p>' + F(q) + '</p><div class="c">' + l.map(function (t, i) { return '<button data-i="' + i + '"' + (t[3] ? ' class="' + (t[3] > 1 ? 'num' : 'lit') + '"' : i || t[2] ? '' : ' class="go"') + '>' + (I[t[0]] || '') + F(t[1]) + '</button>'; }).join('') + '</div></div>'; if (pic) { o.firstChild.className = 'pic'; pic.classList.add('pc'); o.querySelector('p').before(pic); } l.forEach(function (t, i) { if (t[2]) { var b = o.querySelector('[data-i="' + i + '"]'); b.classList.add('big'); b.insertBefore(t[2], b.firstChild); } }); el.appendChild(o);
         [].forEach.call(o.querySelectorAll('[data-i]'), function (b) { b.addEventListener('click', function () { snd('tap'); o.remove(); ok(+b.dataset.i); }); }); if (o.querySelector('.yo')) o.querySelector('.yo').addEventListener('click', function () { Y.say(kana(all)); }); say(all);
       });
     }
@@ -223,13 +223,14 @@
       return q.t === 'count' ? B + 'の ブロックを<br>' + (q.s && q.s.length ? '新《あたら》しく ' : '') + q.n + 'こ、きみの庭《にわ》に 置《お》いてね。'
         : q.t === 'rect' ? B + 'の ブロックを<br>' + q.a + 'こずつ ' + q.b + '列《れつ》、<br>すきまなく 四角《しかく》に ならべてね。'
         : q.t === 'frame' ? B + 'で、わくを 作《つく》ってね。<br>外《そと》がわは たて' + q.a + 'こ、よこ' + q.b + 'こ。<br>中《なか》は 空《あ》けておいてね。'
-        : q.t === 'area' ? B + 'で、広《ひろ》さが ' + q.n + 'の<br>四角《しかく》を 作《つく》ってね。<br>ブロック1こ分《ぶん》の広《ひろ》さが 1だよ。'
+        : q.t === 'area' ? B + 'で、広《ひろ》さが ' + q.n + 'の<br>四角《しかく》を 作《つく》ってね。<br>ブロック1こ分《ぶん》の広《ひろ》さが 1。<br>2列《れつ》いじょうに してね。'
         : q.t === 'peri' ? B + 'で、まわりの長《なが》さが ' + q.n + 'の<br>四角《しかく》を 作《つく》ってね。<br>ブロック1こ分《ぶん》の長《なが》さが 1だよ。'
         : q.t === 'plan' ? B + 'で、この絵《え》と<br>同《おな》じ形《かたち》を 作《つく》ってね。'
-        : B + 'で、<br>左右《さゆう》が 同《おな》じ形《かたち》を 作《つく》ってね。<br>' + q.n + 'こより 多《おお》くても いいよ。';
+        : B + 'で、<br>左右《さゆう》が 同《おな》じ形《かたち》を 作《つく》ってね。<br>' + q.n + 'こ いじょうなら、<br>絵《え》と ちがっても いいよ。';
     }
     // できていない時の ひとこと。答えの数は言わない
     function hint(q, why) {
+      if (why === 'color') return 'もう1つの 色《いろ》も 使《つか》ってね。';
       if (q.t === 'peri') return why === 'shape' ? 'すきまなく 四角《しかく》に ならべてみよう。' : 'まわりを 1周《しゅう》、指《ゆび》で なぞって<br>長《なが》さを 数《かぞ》えてみよう。';
       if (why === 'less') return 'もう少《すこ》し 足《た》りないみたい。<br>いっしょに 数《かぞ》えてみよう。'; if (why === 'more') return '少《すこ》し 多《おお》いみたい。<br>いっしょに 数《かぞ》えてみよう。';
       return q.t === 'sym' ? '左《ひだり》と 右《みぎ》を くらべてみよう。' : q.t === 'plan' ? '数《かず》は 合《あ》っているよ。<br>絵《え》と 1こずつ くらべてみよう。' : '数《かず》は 合《あ》っているよ。<br>ならべ方《かた》を 見《み》てみよう。';
@@ -258,7 +259,7 @@
     function plan(q) { var d = document.createElement('div'), k = 30; d.className = 'tc-plan' + (q.t === 'frame' ? ' fr' : ''); d.innerHTML = '<b>' + q.a + '</b><i style="width:' + q.b * k + 'px;height:' + q.a * k + 'px;--c:' + C.BY[q.h].c + '"></i><b></b><b>' + q.b + '</b>'; return d; }
     function both(a, b) { var d = document.createElement('div'); d.className = 'tc-two'; d.appendChild(typeof a === 'string' ? portrait(a) : a); d.appendChild(b); return d; }
     function hearts(n) { var d = document.createElement('div'); d.className = 'tc-hearts'; for (var i = 0; i < 3; i++) d.innerHTML += '<svg viewBox="0 0 24 24"><path d="M12 20.500C4 14.500 3 11 3 8.500A4.700 4.700 0 0 1 12 6.500 4.700 4.700 0 0 1 21 8.500C21 11 20 14.500 12 20.500z" fill="' + (i < n ? '#ff5a86' : '#e6dcc8') + '" stroke="#5b3a1e" stroke-width="2"/></svg>'; return d; }
-    function chip() { var c = $('.tc-q'), q = TM && TM.d.q, g = $('.tc-g'), n = TM ? TM.stock() : 0; g.hidden = !n || !A || !free(); flags.forEach(function (f, i) { f.visible = n > 0 && !TM.at(i); }); g.innerHTML = I.town + '<em>' + n + '</em>'; c.hidden = !q && !(TM && TM.any(opt.town.day) != null); c.classList.toggle('od', !q); if (!q) { c.classList.remove('done'); c.innerHTML = I.order; c.setAttribute('aria-label', '注文を聞く'); } if (q) { c.innerHTML = ''; c.appendChild(portrait(root.TochiMachi.BY[q.k].who)); var ok = root.TochiMachi.check(W, q).ok; c.classList.toggle('done', ok); if (ok) c.insertAdjacentHTML('beforeend', '<em>' + I.ok + '</em>'); c.setAttribute('aria-label', 'お願いを見る'); } }   // 受けている お願い（押すと、もう一度見られる）
+    function chip() { var c = $('.tc-q'), q = TM && TM.d.q, g = $('.tc-g'), n = TM ? TM.stock() : 0; g.hidden = !n || !A || !free(); flags.forEach(function (f, i) { f.visible = n > 0 && !TM.at(i); }); g.innerHTML = I.town + '<em>' + n + '</em>'; c.hidden = !q && !(TM && TM.any(opt.town.day) != null); c.classList.toggle('od', !q); if (!q) { c.classList.remove('done'); c.innerHTML = I.order; c.setAttribute('aria-label', '注文を聞く'); } if (q) { c.innerHTML = ''; var fw = document.createElement('span'); fw.className = 'tc-fw'; fw.appendChild(portrait(root.TochiMachi.BY[q.k].who)); c.appendChild(fw); var ok = root.TochiMachi.check(W, q).ok; c.classList.toggle('done', ok); if (ok) c.insertAdjacentHTML('beforeend', '<em>' + I.ok + '</em>'); c.setAttribute('aria-label', 'お願いを見る'); } }   // 受けている お願い（押すと、もう一度見られる）
     // 建てられる時の しるし（家の絵と数）。押すと、あいている場所の前へ行く
     function free() { return root.TochiMachi.LOTS.filter(function (l) { return !TM.at(l.i); })[0]; }
     function toLot(l, k) { var f = root.TochiMachi.front(l), d = [[0, 1], [1, 0], [0, -1], [-1, 0]][l.r]; A.player.put(f[0] + d[0] * k, 0.02, f[1] + d[1] * k); A.cam.snap([0, Math.PI / 2, Math.PI, -Math.PI / 2][l.r]); if (mate) mate.trail = []; spotT = null; }
@@ -274,7 +275,7 @@
     // お願いの絵：数＝四角、長方形＝たてと横、左右＝見本。now＝いま置いてある数まで ぬる（5・6さいの「数」だけ。ほかは 自分で数える）
     function fig(q, now) {
       var a = C.BY[q.h].c, g = q.g && C.BY[q.g].c, l = [], i, c = 5, d = document.createElement('div'); d.className = 'tc-dots tc-fig';
-      if (q.t === 'peri') { d.className = 'tc-peri'; d.innerHTML = '<b>' + q.n + '</b>'; d.style.setProperty('--c', a); return d; }
+      if (q.t === 'peri' || q.t === 'area') { d.className = 'tc-peri' + (q.t === 'area' ? ' men' : ''); d.innerHTML = '<i></i><b>' + F(q.t === 'area' ? '広《ひろ》さ' : 'まわり') + ' ' + q.n + '</b>'; d.style.setProperty('--c', a); return d; }
       if (q.t === 'sym') { l = [a, g, g, a, a, a, a, a]; c = 4; d.classList.add('sym'); }
       else if (q.t === 'plan') { q.p.join('').split('').forEach(function (x) { l.push(x === '0' ? '' : x === '1' ? a : g); }); c = q.p[0].length; d.classList.add('rect'); }
       else if (q.t === 'rect' || q.t === 'frame') { for (i = 0; i < q.a * q.b; i++) l.push(q.t === 'rect' || i < q.b || i >= q.b * (q.a - 1) || !(i % q.b) || i % q.b === q.b - 1 ? a : ''); c = q.b; d.classList.add('rect'); }
