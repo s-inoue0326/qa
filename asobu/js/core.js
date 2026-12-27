@@ -211,7 +211,7 @@
     C.owKey = function (q) { return q.b === 'pk' ? 'pk|' + q.p.id + ':' + q.i : q.b + '|' + q.st + '|' + q.k; };
     C.owNow = function (s, day) {
       if (!C.packOf(s).length) return []; var o = s.ow = s.ow || {}, D = C.packDue(s, day), V = R.owari, back = function (q) { return q.o > 0 && (s.pack.st[q.p.id] || {})[q.i].d !== day; }, pk = function (q) { return { b: 'pk', p: q.p, i: q.i, re: back(q) }; }, due = {};
-      if (o.d !== day) { o.d = day; o.n = 0; o.x = 0; o.c = 0; delete o.end; delete o.rv; } D.forEach(function (q) { due[q.p.id + ':' + q.i] = pk(q); });
+      if (o.d !== day) { o.d = day; o.n = 0; o.x = 0; o.c = 0; delete o.end; delete o.rv; delete o.f; delete o.w; } D.forEach(function (q) { due[q.p.id + ':' + q.i] = pk(q); });
       if (!o.rv) { var A = D.filter(back).map(function (q) { return C.owKey(pk(q)); }), B = s.hero.miss.map(function (m) { return 'ma|' + m; }), S = [], l; C.subOn(s).forEach(function (b) { s.sub[b].miss.forEach(function (m) { S.push(b + '|' + m); }); }); B = B.reduce(function (r, x, i) { return r.concat(x, S[i] || []); }, []).concat(S.slice(B.length)).filter(function (k) { return C.owItem(s, k, day); }); l = A.slice(0, V.pack); o.rv = l.concat(B.slice(0, V.review - l.length)); o.rv = o.rv.concat(A.slice(V.pack, V.pack + V.review - o.rv.length)); }
       var L = D.filter(function (q) { return !back(q); }).map(pk), W = o.rv.map(function (k) { return k.slice(0, 3) === 'pk|' ? due[k.slice(3)] : C.owItem(s, k, day); }).filter(Boolean); return L.length || o.n || W.some(function (q) { return q.b === 'pk'; }) ? L.concat(W) : [];
     };
