@@ -1,7 +1,7 @@
 // 画面。ルールの計算は engine.js / core.js、絵の場所は data/art.json、話は data/town.json。ここには数字を書かない。
 (function () {
   'use strict';
-  var app = document.getElementById('app'), R, A, ART, DEX, KAN, WORDS, ALLK, KW, ALLW, C, s, T = Clock, V = '?v=70', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false, NM = [];
+  var app = document.getElementById('app'), R, A, ART, DEX, KAN, WORDS, ALLK, KW, ALLW, C, s, T = Clock, V = '?v=71', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false, NM = [];
   function el(html) { var d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
   function $(q, p) { return (p || app).querySelector(q); }
   function $$(q, p) { return Array.prototype.slice.call((p || app).querySelectorAll(q)); }
@@ -144,7 +144,7 @@
     var st = s && s.friend, h = plainArt(); Memo.back(s && s.memo);
     show('<div class="scr title ttl"><h1><img src="' + ART.top.logo + '" alt="' + ART.top.name + '"></h1><div class="act' + (T.still ? ' still' : '') + '"><img class="pt" src="' + ART.top.pets + '" alt=""><img class="kd" src="' + ART.top.kids + '" alt=""></div><div class="gos"><button class="go" id="go" aria-label="あそぶ' + (LIVE[((s || {}).live || {}).k] ? '（' + LIVE[s.live.k] + '）' : st && s.cave && !s.cave.over ? '（ダンジョンの途中から）' : '') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l16 9-16 9z"/></svg>あそぶ</button><div class="sb1"><button id="tr">📷 宿題を食べさせる</button><button id="who" class="kid">' + (st ? '<i><img class="' + (isGirl() ? 'gi' : 'he') + '" src="' + h.idle + '" alt=""></i><span><b>' + whose() + '</b><small>だれが遊ぶ？</small></span>' : 'だれが遊ぶ？') + '</button></div></div></div>'); on('#who', async function () { var me = scene; KIDS = await GameSave.all(); if (me !== scene) return; if (roster().length) names(); else if (st || KIDS.length) who(); else namesSet(); }); on('#tr', toToru); packBtn(); Pack.load(packBtn);
     if (st && Yomi.auto && !TSAID) { TSAID = 1; Yomi.say('「あそぶ」を おすと、はじまるよ。'); }   // 字が読めない子に、開いた時の1回だけ声で知らせる
-    Bgm.play('title'); on('#go', async function () { if (!st) return opening(NM.filter(function (x) { return x.id === GameSave.id(); })[0]); if (tiny()) return small(); if (!s.live && Pack.all().length && !stray() && (!s.pack || C.owNow(s, today()).length)) return homework(); if (!s.seen.intro) { await intro(); s.seen.intro = 1; if (s.seen.fast) { for (var nm = null; !nm;) { if (await kise(true) === false) { delete s.seen.intro; return title(); } nm = await naming('名前を決めよう', s.hero.name, null, true); } s.hero.name = nm; delete s.seen.fast; await save(); } } if (!s.hero.grade) { await course(); if (tiny()) return small(); } resume(); });
+    Bgm.play('title'); on('#go', async function () { if (!st) return opening(NM.filter(function (x) { return x.id === GameSave.id(); })[0]); if (tiny()) return small(); if (!s.live && Pack.all().length && !stray() && (!s.pack || (C.owDay(s, today()).end ? C.owPaper(s, today()) : C.owNow(s, today()).length))) return homework(); if (!s.seen.intro) { await intro(); s.seen.intro = 1; if (s.seen.fast) { for (var nm = null; !nm;) { if (await kise(true) === false) { delete s.seen.intro; return title(); } nm = await naming('名前を決めよう', s.hero.name, null, true); } s.hero.name = nm; delete s.seen.fast; await save(); } } if (!s.hero.grade) { await course(); if (tiny()) return small(); } resume(); });
   }
   var TSAID = 0;
   var HELD = null;                               // 読み直す前に出ていた、まだ答えていない問題。続きの1問目で同じ問題を出す（メモもそのまま残る）
@@ -165,8 +165,8 @@
     var g = $('.title:not(.nmt) .gos'), b = $('#pk'), n, P, big; if (EAT && s && Pack.all().length) return void feed(); late(); if (g && s && !s.friend) return fastBtn(g); if (!g || !s) return; if (b) b.remove(); if (!Pack.all().length) return;
     papers().forEach(function (p) { TOLD[GameSave.id() + p.id] = 1; }); P = stray();
     if (P) { b = el('<button id="pk">ほかの宿題　' + P.g + '年生</button>'); b.addEventListener('click', function () { Sound.unlock(); Sound.play('tap'); EAT = P.id; feed(); }); return void $('.sb1', g).before(b); }
-    n = s.pack ? C.owNow(s, today()).length : 0; if (s.pack && !n) return;                    // 今日の問題は、ボタンにしないで、ヤギの絵と残りの数だけを見せる（「あそぶ」を押すと、その問題が出る）
-    var o = s.ow && s.ow.d === today() ? s.ow.n : 0, k = Math.max(1, Math.min(4, 1 + Math.floor(o / Math.max(1, o + n) * 4))); $('.sb1', g).before(el('<div id="pk" class="tyg"><img src="img/yagi/yagi_' + k + '.webp" alt=""><b>' + (s.pack ? 'あと' + n + '問' : '宿題が届いた！') + '</b></div>'));
+    n = s.pack ? C.owDay(s, today()).left : 0; if (s.pack && (!n || s.ow.end)) return;                    // 今日の問題は、ボタンにしないで、ヤギの絵と残りの数だけを見せる（「あそぶ」を押すと、その問題が出る）
+    $('.sb1', g).before(el('<div id="pk" class="tyg"><img src="' + YG(s.pack && C.owLook(s, today()) || 1) + '" alt=""><b>' + (s.pack ? 'あと' + n + '問' : '宿題が届いた！') + '</b></div>'));
   }
   // だれの宿題か。名前のボタンがあればその名前、無ければ主人公の名前（どちらも端末の中だけ）
   function whose() { var x = NM.filter(function (y) { return y.id === GameSave.id(); })[0]; return '<span class="noruby">' + esc(x ? x.n : s.hero.name) + '</span>'; }
@@ -181,7 +181,7 @@
   }
   // 今日届いたのに、学年がちがってこの子には出ない、まだだれも食べていない紙（隠れたままにしない）。学校の学年より2つ以上下の紙は出さない（hantei.js と同じ決まり）
   function stray() { var D = today(), l = C.packOf(s), g = s.pack && s.pack.g, ate = function (v, p) { return (v.ate || []).indexOf(p.id) >= 0 || !!(v.pack && (v.pack.st[p.id] || (v.pack.own || {})[p.id])); }; return Pack.all().filter(function (p) { return p.d === D && !p.w && !Hantei.easy(g, p.g) && l.indexOf(p) < 0 && !l.some(function (q) { return q.d === D && q.t === p.t; }) && !ate(s, p) && !KIDS.some(function (k) { return ate(k.v, p); }); }).pop(); }
-  // 前の版（?v=70 まで）で作って、届け忘れた問題（draft）。ここから食べられるようにする
+  // 前の版（?v=71 まで）で作って、届け忘れた問題（draft）。ここから食べられるようにする
   function late() { var here = '.title:not(.nmt) .gos', g = $(here); if (g && !$('#lt')) Pack.get('draft').then(function (d) { if (!d || !d.q || !d.q.length || g !== $(here) || $('#lt')) return; var b = el('<button id="lt">作った問題が 残っています<small>押すと、食べて始まる（' + d.q.length + '問）</small></button>'); b.addEventListener('click', async function () { b.disabled = true; var D = today(), id = 't' + D.slice(2).replace(/-/g, '') + ('00000' + Math.floor(Math.random() * 16777216).toString(16)).slice(-6); await Pack.add({ id: id, d: D, g: d.g, t: QuizKyouka.plain(d.t || '').slice(0, 24) || '宿題', q: d.q }); await Pack.put('draft', null); EAT = id; feed(); }); g.insertBefore(b, g.firstChild); }).catch(function () {}); }
   // 宿題を撮るページへ。だれの宿題か（記録の番号）を渡す。学校の学年は、紙の判定に使うので、まだなら先に聞く
   async function toToru() {
@@ -196,7 +196,7 @@
     var nm = function (x) { var n = NM.filter(function (y) { return y.id === x.id; })[0]; return n ? '<span class="noruby">' + esc(n.n) + '</span>' : esc(x.v.hero.name) + ' レベル' + x.v.hero.lv; }; if (L.length > 1) { i = await ask('だれが食べる？<div class="sub">選ぶと、すぐ始まります。</div>', L.map(nm).concat('今はやめる'), 'list'); if (me !== scene) return; if (i >= L.length) return packBtn(); }
     k = L[i]; if (k.id !== GameSave.id()) { KIDS = L; GameSave.use(k.id); s = k.v; rested = false; await copyOld(s); fix(s); apply(); await dressUp(); title(); me = scene; }
     AUTO = !!w; s.pack = s.pack || { g: P.g, st: {} }; (s.pack.own = s.pack.own || {})[P.id] = Date.now(); await save(); if (me !== scene) return;   // 学年の設定がちがっても、この子に出す。いちばん先に出す
-    if (C.owNow(s, today()).length) homework(); else packBtn();
+    C.owEat(s, today(), P.id); if (C.owNow(s, today()).length) homework(); else packBtn();
   }
   var EAT = false, AUTO = false;                 // AUTO＝撮ってすぐ来たので「紙をあげる」も自動で押す
   // EAT＝取り込みページから来た（../#taberu=番号&w=記録の番号）。問題が出せるようになったら、そのまま始める
@@ -204,7 +204,7 @@
   function papers() { var l = []; C.packDue(s, today()).forEach(function (q) { if (q.o === 0 && (s.ate || []).indexOf(q.p.id) < 0 && l.indexOf(q.p) < 0) l.push(q.p); }); return l; }
   // モンスターが紙をガブッと食べて、力がわいて、問題が始まる。押すまで始まらない。食べ終わったら true（絵は taberu.js）
   async function eat(L, n) {
-    var fa = friendArt(s.friend), soft = s.opt.calm || s.opt.low, me = show('<div class="top"><div class="me" style="font-size:22px">宿題が届いた！</div>' + BK + '</div><div class="dojo tbd" style="background-image:url(' + scenery() + ')"></div><div class="cmd tbc"></div>'), cmd = $('.cmd'), t = Taberu.put($('.tbd'), { idle: fa.idle, open: fa.attack, flip: fa.flip, wd: fa.wd, mouth: fa.mouth || ART.monster.mouth, still: T.still }), m = $('.tbm', t.el), sx = fa.flip ? 'scaleX(-1) ' : '', dx = fa.flip ? -1 : 1, i;
+    var fa = { idle: YG('3'), attack: YG('4'), flip: true, mouth: [0.42, 0.42] }, soft = s.opt.calm || s.opt.low, me = show('<div class="top"><div class="me" style="font-size:22px">宿題が届いた！</div>' + BK + '</div><div class="dojo tbd" style="background-image:url(' + scenery() + ')"></div><div class="cmd tbc"></div>'), cmd = $('.cmd'), t = Taberu.put($('.tbd'), { idle: fa.idle, open: fa.attack, flip: fa.flip, wd: fa.wd, mouth: fa.mouth || ART.monster.mouth, still: T.still }), m = $('.tbm', t.el), sx = fa.flip ? 'scaleX(-1) ' : '', dx = fa.flip ? -1 : 1, i;
     var say = function (a, b) { cmd.innerHTML = '<div class="hd"><span class="grow">' + a + '</span></div><div class="tbt">' + b + '</div>'; }, gone = function () { return me !== scene; };
     on('#bk', home); Bgm.play('study');
     say('おなかがすいた！ その紙、食べたい！', '<button class="go" id="ag"><i class="tbi">' + Taberu.SHEET + '</i>紙をあげる</button><p>' + (s.opt.calm ? '5秒くらい、紙を食べるまねをする。大きな音は出ない。<br>' : '') + '本物の紙は、なくならないよ。</p>');
@@ -212,7 +212,7 @@
     say(L.slice(0, 2).map(function (p) { return KY(p.t); }).join('、'), '<p>いただきます！</p>');
     for (i = 1; i <= 2; i++) {                   // 1口目・2口目：体を引いて、とびつく
       t.open(true); await T.anim(m, [{ transform: sx + 'none' }, { transform: sx + 'translateX(-9%) scale(1.06,.94)' }].map(function (k) { k.transform = k.transform.replace('scaleX(-1) none', 'scaleX(-1)'); return k; }), 330, { fill: 'forwards' }); if (gone()) return false;
-      t.say('ガブッ！'); t.eat(i / 3); Sound.play(soft ? 'put' : 'dig'); t.open(false); await T.anim(m, [{ transform: sx + 'translateX(-9%) scale(1.06,.94)' }, { transform: sx + 'translateX(15%) scale(1.16)', offset: .35 }, { transform: sx + 'scale(1)' }], 460, { fill: 'forwards' }); if (gone()) return false; t.say('');
+      t.say('ガブッ！'); t.eat(i / 3); Sound.play(soft ? 'put' : 'dig'); t.face(YG('eat' + i)); t.open(false); await T.anim(m, [{ transform: sx + 'translateX(-9%) scale(1.06,.94)' }, { transform: sx + 'translateX(15%) scale(1.16)', offset: .35 }, { transform: sx + 'scale(1)' }], 460, { fill: 'forwards' }); if (gone()) return false; t.say('');
     }
     t.open(true); await T.wait(380); if (gone()) return false;
     if (s.opt.calm || T.still) { t.eat(1); t.say('ガブッ！'); Sound.play('put'); await T.wait(700); }   // 落ち着いて遊べる設定・動きを止める設定では、画面を包む口は出さない
@@ -220,31 +220,57 @@
       var J = Taberu.jaw(t.el), Z = ['translateY(-105%)', 'translateY(105%)'], cl = function (a, b, ms, e) { return Promise.all(J.map(function (j, k) { return T.anim(j, [{ transform: a ? 'none' : Z[k] }, { transform: b ? 'none' : Z[k] }], ms, { fill: 'forwards', easing: e }); })); };
       await cl(0, 1, 210, 'cubic-bezier(.7,0,1,.6)'); if (gone()) return false; t.eat(1); t.say('ガブッ！！'); Sound.play(soft ? 'put' : 'big'); T.anim($('.tbd'), [0, 9, -7, 5, -3, 0].map(function (y) { return { transform: 'translateY(' + y + 'px)' }; }), 300); await T.wait(620); if (gone()) return false; t.say(''); t.open(false); await cl(1, 0, 260, 'ease-out'); if (gone()) return false; J.forEach(function (j) { j.remove(); });
     }
-    t.face(fa.joy); t.say('パワーアップ！'); Sound.play(soft ? 'get' : 'charge'); say('ごちそうさま！', '<p class="tbn">問題が ' + n + '問 出てきた！</p><p>さあ、始めるよ！</p>'); (s.ate = s.ate || []).push.apply(s.ate, L.map(function (p) { return p.id; })); s.ate = s.ate.slice(-60); save();
+    t.face(YG('1')); t.say('おなか いっぱい！'); Sound.play(soft ? 'get' : 'charge'); say('ごちそうさま！', '<p class="tbn">おなかに 問題が ' + n + '問！</p><p>解くたびに、やせていくよ。</p>'); (s.ate = s.ate || []).push.apply(s.ate, L.map(function (p) { return p.id; })); s.ate = s.ate.slice(-60); save();
     if (!s.opt.calm && !T.still) { var r = el('<div class="tbr"></div>'); t.el.insertBefore(r, t.el.firstChild); T.anim(r, [{ opacity: 0, transform: 'translate(-50%,-50%) scale(.3)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1) rotate(20deg)', offset: .3 }, { opacity: .8, transform: 'translate(-50%,-50%) scale(1.05) rotate(50deg)' }], 1700, { fill: 'forwards' }); T.anim(m, [{ transform: sx + 'scale(1)' }, { transform: sx + 'scale(1.22)', offset: .25 }, { transform: sx + 'scale(1.12)' }], 600, { fill: 'forwards' }); }
     await T.wait(1700); return !gone();
   }
   // 今日の問題：届いた宿題と、その日の復習（core.js の C.owNow）。全部解くと終わり
-  async function homework() {
+  async function homework(id) {                  // id＝この紙から（今届いた紙）
     var me = scene, D = today(); if (!s.pack) { if (await year() === null) return; if (!C.owNow(s, D).length) { await ask('今は、解く問題がないよ。', ['わかった']); return home(); } }
-    var q = C.owNow(s, D), L = papers(), lv0 = s.hero.lv, fa = friendArt(s.friend); if (!q.length) return home(); if (L.length && !await eat(L, q.length)) return;
-    me = show('<div class="top"><div class="me" style="font-size:22px">今日の問題</div>' + BK + '</div><div class="dojo snb owb" style="background-image:url(' + scenery() + ')"><div class="snp"></div></div><div class="cmd"></div>'); var cmd = $('.cmd'), F = hunt($('.dojo'), cmd, fa, function () { return me !== scene; }); on('#bk', home); live({ k: 'pk' }); Bgm.play('battle');
-    var left = function (n) { var a = s.ow.n, N = a + n, h = ''; for (var i = 0; i < N; i++) h += '<i class="' + (i < a ? 'y' : i === a ? 'n' : '') + '"></i>'; $('.snp').innerHTML = '<span class="owg" aria-hidden="true">' + h + '<em>⭐</em></span><b>' + (n > 1 ? 'あと' + n + '問で終わり' : n ? 'これで最後' : '終わり！') + '</b>' + (Yomi.ok() ? '<button class="vb" data-vb=".snp" aria-label="のこりの数を読む">🔊</button>' : ''); };
+    if (id || C.owDay(s, D).end) C.owEat(s, D, id); var q = C.owNow(s, D), L = papers().filter(function (p) { return p.id === s.ow.p; }), lv0 = s.hero.lv, fa = friendArt(s.friend), coin = 0; if (!q.length) return home(); if (L.length && !await eat(L, q.length)) return;
+    me = show('<div class="top"><div class="me" style="font-size:22px">今日の問題</div>' + BK + '</div><div class="dojo snb owb" style="background-image:url(' + scenery() + ')"><div class="snp"></div></div><div class="cmd"></div>'); var cmd = $('.cmd'), F = hunt($('.dojo'), cmd, fa, function () { return me !== scene; }); on('#bk', home); goat($('.dojo'), 'gh'); live({ k: 'pk' }); Bgm.play('battle');
+    var left = function (n) { $('.snp').innerHTML = '<b>' + (n > 1 ? 'あと' + n + '問で終わり' : n ? '最後の1問！' : '終わり！') + '</b>' + (Yomi.ok() ? '<button class="vb" data-vb=".snp" aria-label="残りの数を読む">🔊</button>' : ''); };
     while ((q = C.owNow(s, D)).length) {
-      var z = q[0], x, o; left(q.length); await F.meet(q.length); if (me !== scene) return;
-      if (z.b === 'pk') { x = Pack.make(z.p, z.i, Math.random); o = { sub: 'pk', step: z.p.id, head: z.re ? '宿題の復習' : KY(z.p.t) }; }
-      else if (z.b === 'ma') { x = Quiz.again(+z.st, z.k, Math.random); o = { step: +z.st, re: true, head: '前にまちがえた問題' }; } else { x = QuizKyouka.again(z.st, z.k, Math.random); o = { sub: z.b, step: z.st, head: '前にまちがえた問題' }; }
-      if (!x) { C.owDone(s, z, true); s.ow.n--; continue; }
-      o.x = x; o.done = function (r) { if (z.b === 'ma') r.same = true; var e = r.sub ? C.subDone(s, r, D) : C.quizDone(s, null, 0, r, true, D); s.ow.c += r.coin || 0; C.owDone(s, z, r.right); save(); return { exp: e, say: r.coin ? 'コイン ＋' + r.coin : r.right ? '正解！' : 'また明日！', ms: 800 }; };
-      x = await quizBox(cmd, o); if (me !== scene) return; await F.turn(x.right, !C.owNow(s, D).length); if (me !== scene) return;
+      var z = q[0], x = Pack.make(z.p, z.i, Math.random), o; left(q.length); await F.meet(q.length); if (me !== scene) return;
+      o = { sub: 'pk', step: z.p.id, x: x, head: s.ow.rt.indexOf(C.owKey(z)) >= 0 ? 'もう一度、この問題！' : z.re ? '前にまちがえた問題' : KY(z.p.t) };
+      o.done = function (r) { var a = s.ow.dr, e = C.subDone(s, r, D); coin += r.coin || 0; save(); return { exp: e, say: r.coin ? 'コイン ＋' + r.coin : r.right ? '正解！' : s.ow.dr > a ? 'また明日！' : 'あとで、もう一度！', ms: 500 }; };
+      x = await quizBox(cmd, o); if (me !== scene) return; var n = C.owNow(s, D).length; left(n); await F.turn(x.right, !n); if (me !== scene) return;
     }
-    F.off(); var w = s.ow, go = w.go; w.end = 1; delete s.live; log('pack', w.n); await save(); if (me !== scene) return; left(0); Sound.play('win');
-    var k = await ask('<div class="owe"><i class="tbi">' + Taberu.SHEET + '</i>⭐</div><b>全部できた！</b><br>今日の問題は、これで終わり。' + (w.w ? '<br>モンスターを ' + w.w + '体 たおした！' : '') + (w.c ? '<br>' + coins('＋' + w.c) : '') + (w.x ? '<div class="sub">まちがえた' + w.x + '問は、別の日にもう一度出るよ。</div>' : ''), go ? ['まだ遊ぶ', '今日は終わり'] : ['今日はおしまい']); if (me !== scene) return; await grew(lv0); home(); if (go && !k && $('#go')) $('#go').click();
+    F.off(); var w = s.ow; delete s.live; log('pack', w.n); await save(); if (me !== scene) return; await grew(lv0); if (me !== scene) return;
+    if (C.owDay(s, D).left) { await ask('<b>できた！</b><br>前にまちがえた問題は、これで終わり。' + (coin ? '<br>' + coins('＋' + coin) : ''), ['次へ']); if (me === scene) resume(); return; }   // 紙の無い日に、前の日の残りだけを解いた時。今日の分は、まだ続く
+    await owEnd();
   }
+  // ---- 今日の分のヤギ ---- 画面のすみに出て、解くたびに細くなる。数え方は core.js の C.ow…、絵は img/yagi/
+  function YG(k) { return 'img/yagi/yagi_' + k + '.webp'; }
+  function goat(box, cls) {
+    var o = C.owDay(s, today()); if (o.end || !box) return; load([1, 2, 3, 4, 5].map(function (i) { return YG(i); }));
+    box.appendChild(el('<div class="ygi ' + (cls || '') + '"><img alt=""><b></b></div>')); goatPut(true);
+  }
+  // 数と形を今の記録に合わせる。残り3問から、数と声で知らせる
+  function goatPut(first) {
+    if (!s || !$('.ygi')) return; var o = C.owDay(s, today()), k = C.owLook(s, today()) || 5; $$('.ygi').forEach(function (g) {
+      var was = g.dataset.k, n = g.dataset.n, im = $('img', g), b = $('b', g); if (n === String(o.left) && was === String(k)) return; g.dataset.k = k; g.dataset.n = o.left; im.src = YG(k); b.innerHTML = o.left === 1 ? '最後の1問' : o.left ? 'あと' + o.left + '問' : 'からっぽ！'; g.classList.toggle('soon', o.left <= R.owari.soon);
+      if (first === true) return; T.anim(im, [{ transform: 'none' }, { transform: 'scale(1.18,.86)', offset: .3 }, { transform: 'scale(.86,1.16)', offset: .65 }, { transform: 'none' }], 460); if (+n > o.left && o.left && o.left <= R.owari.soon) { Sound.play('put'); T.anim(b, [{ transform: 'scale(1)' }, { transform: 'scale(1.5)' }, { transform: 'scale(1)' }], 700); if (Yomi.ok()) Yomi.say(o.left === 1 ? 'さいごの 1もん' : 'あと ' + o.left + 'もん'); }
+    });
+  }
+  // 今日の分が終わっていれば、ヤギが飛んでいく終わりの画面を出して true。戦いの途中では呼ばない（勝ってから）
+  async function owDone() { if (!s || !s.friend) return false; var o = C.owDay(s, today()); if (o.end || o.left) return false; await owEnd(); return true; }
+  async function owEnd() {
+    var o = C.owDay(s, today()), go = o.go, sm = !!s.small, nx = C.owPaper(s, today()), cv = s.cave && !s.cave.over; AU = null; o.end = 1; await save(); log('owari', o.ok + '/' + o.N); await load([YG(5), YG('fly1'), YG('fly2')]);
+    var bm = sm ? null : C.door(s).end ? null : C.bossId(s), me = show('<div class="scr title fine px yge' + (T.still ? ' nomo' : '') + '" style="background-image:url(' + scenery(ART.bg.end) + ')"><h1>' + (o.k === 'pk' ? '宿題、全部できた！' : '今日の分、できた！') + '</h1><div class="ygs"><img src="' + YG(5) + '" alt=""></div><div class="ygp"></div></div>'), im = $('.ygs img'), i, c = s.opt.calm || T.still; Bgm.play('title'); Sound.play('win');
+    if (Yomi.ok()) Yomi.say(o.ok + 'もん、できたね。きょうは、おしまい。');
+    await T.wait(900); if (me !== scene) return;
+    if (c) { im.src = YG('fly1'); await T.anim(im, [{ opacity: 1 }, { opacity: 0 }], 900, { fill: 'forwards' }); }
+    else { var up = T.anim(im, [{ transform: 'none', opacity: 1 }, { transform: 'translate(-6%,-45%) rotate(-5deg)', opacity: 1, offset: .5 }, { transform: 'translate(8%,-130%) rotate(6deg)', opacity: 0 }], 2100, { fill: 'forwards' }); for (i = 0; i < 9 && me === scene; i++) { im.src = YG('fly' + (i % 2 + 1)); await T.wait(230); } await up; }
+    if (me !== scene) return; $('.ygs').remove();
+    $('.ygp').innerHTML = '<div class="panel c"><b class="ygb">今日はおしまい！</b><div class="svn"><span><b>' + o.ok + '</b>問 できた</span>' + (o.w ? '<span>モンスター <b>' + o.w + '</b>体</span>' : '') + '</div>' + (o.dr ? '<div class="sub">むずかしい' + o.dr + '問は、また明日。</div>' : '') + '<div class="ygn">' + (bm ? '<img src="' + monArt(bm).wild + '" alt="">' : '<img src="' + friendArt(s.friend).joy + '" alt="">') + '<span>続きは、ちゃんと残っているよ。<br>' + (cv ? '次は、<b>ダンジョンの続き</b>から！' : bm ? '次は、<b>' + esc(C.nameOf(s, bm)) + '</b>が待っている！' : 'また明日、遊ぼうね！') + '</span></div><div class="row c"><button class="go" id="fin">おしまい</button><button id="mo">' + (nx ? '次の宿題もやる' : 'もう' + (sm ? C.owQuota(s) : R.owari.more) + '問やる') + '</button>' + (go ? '<button id="fr">まだ遊ぶ</button>' : '') + '</div></div>';
+    on('#fin', function () { if (sm) small(); else title(); }); on('#mo', owAgain); on('#fr', resume);
+  }
+  async function owAgain() { C.owMore(s, today()); await save(); if (s.small) return small(); if (s.ow.k === 'pk') return homework(); resume(); }
   // 今日の問題の間の戦い。正解すると仲間の攻撃が必ず当たり、3回で1体たおす。まちがえても負けない（HPは減らない）。漢字の受け・MP・技選びは無い＝宿題のほかに問題を増やさない
   // 相手は s.ow.f（{ id, hp, max }）に置き、やめても続きから。たおした数は s.ow.w
   function hunt(ar, cmd, fa, gone) {
-    var W = s.ow, box, U, foe, type = C.mon(s.friend).type, base, last = '';
+    var W = s.ow; var box, U, foe, type = C.mon(s.friend).type, base, last = '';
     function msg(t) { cmd.innerHTML = '<div class="tbt"><p class="tbn">' + t + '</p></div>'; }
     function place() {
       if (gone()) return ro.disconnect(); if (!box) return; var w = ar.clientWidth, h = ar.clientHeight, top = $('.snp', ar).offsetHeight, a = Math.min((h - top) * 0.8, w * 0.4), e = Math.min((h - top) * 0.88, w * 0.44); base = h - (h - top) * 0.04;
@@ -274,11 +300,11 @@
   }
   // 今日の問題が全部終わった後の、はじめの画面。新しい宿題が届けば、また遊べる。続けるかは、おうちの方が決める
   function owari() {
-    var fa = friendArt(s.friend); show('<div class="scr title ttl owr"><h1><img src="' + ART.top.logo + '" alt="' + ART.top.name + '"></h1><div class="act"><img class="' + (fa.flip ? 'fl' : '') + '" src="' + fa.joy + '" alt=""></div><div class="gos"><div class="owt"><b>今日はおしまい</b>全部できたね。また明日！</div><div class="sb1"><button id="who">' + (NM.length ? '名前を選ぶ' : 'セーブデータを選ぶ') + '</button><button id="tr">📷 宿題を食べさせる</button></div><div class="sb1"><button id="ot">おうちの方へ</button></div></div></div>');
-    Bgm.play('title'); on('#who', async function () { var me = scene; KIDS = await GameSave.all(); if (me !== scene) return; if (roster().length) names(); else who(); }); on('#tr', toToru); packBtn(); Pack.load(packBtn);
+    var fa = friendArt(s.friend); show('<div class="scr title ttl owr"><h1><img src="' + ART.top.logo + '" alt="' + ART.top.name + '"></h1><div class="act"><img class="' + (fa.flip ? 'fl' : '') + '" src="' + fa.joy + '" alt=""></div><div class="gos"><div class="owt"><b>今日はおしまい</b>続きは、残っているよ。また明日！</div><button id="mo">' + (C.owPaper(s, today()) ? '次の宿題もやる' : 'もう' + R.owari.more + '問やる') + '</button><div class="sb1"><button id="who">' + (NM.length ? '名前を選ぶ' : 'セーブデータを選ぶ') + '</button><button id="tr">📷 宿題を食べさせる</button></div><div class="sb1"><button id="ot">おうちの方へ</button></div></div></div>');
+    Bgm.play('title'); on('#who', async function () { var me = scene; KIDS = await GameSave.all(); if (me !== scene) return; if (roster().length) names(); else who(); }); on('#tr', toToru); on('#mo', owAgain); Pack.load(function () { if (EAT) packBtn(); });
     on('#ot', async function () {
       var a = 12 + Math.floor(Math.random() * 7), b = 13 + Math.floor(Math.random() * 6), me = scene, l = [a * b, a * b + 10, a * b - 10, a * b + 20].sort(function (x, y) { return x - y; }), i = await ask('大人の方の確認です。<br>' + a + ' × ' + b + ' は？', l.map(String)); if (me !== scene || l[i] !== a * b) return;
-      i = await ask('おうちの方へ<div class="sub">今日の問題が終わったので、ゲームを終わりにしています。</div>', ['もどる', '今日だけ、続けて遊べるようにする', 'いつも、終わった後も遊べるようにする'], 'list'); if (!i || me !== scene) return; if (i === 1) delete s.ow.end; else s.ow.go = 1; await save(); if (me === scene) title();
+      i = await ask('おうちの方へ<div class="sub">今日の問題が終わったので、ゲームを終わりにしています。</div>', ['もどる', 'もう少し、遊べるようにする', 'いつも、終わった後も遊べるようにする'], 'list'); if (!i || me !== scene) return; if (i === 2) s.ow.go = 1; else C.owMore(s, today()); await save(); if (me === scene) title();
     });
   }
   // ---- 「3問だけ」（1年の算数）。1回押すと最初の1問が出て、3問で終わる（中身は san.js） ----
@@ -377,13 +403,13 @@
   }
   // ---- 小さい子の入口（3歳・5歳）。遊びの中身は chiisai.js。画面の字は ひらがなで、声でも読む ----
   function small() {
-    var fa = friendArt(s.friend), v = left(), over = v !== null && v <= 0; if (!over && ASOBI) return asobi();
+    var fa = friendArt(s.friend), v = left(), oo = C.owDay(s, today()), over = v !== null && v <= 0 || C.owOver(s, today()); if (!over && ASOBI) return asobi();
     var L = [['kazu', '🍎', 'かぞえる'], ['onaji', '🧩', 'かたち'], ['kotoba', '💬', 'ことば'], ['ten', '✏️', 'てんつなぎ'], ['musubi', '🔢', 'かずつなぎ'], ['meiro', '🌀', 'めいろ'], ['hanashi', '👧', 'おはなし']];
-    var me = show('<div class="chi noruby"' + ' style="background-image:url(' + scenery('kusa') + ')"><div class="cht"><span class="chn"></span><b>' + (over ? 'きょうは おしまい' : 'なにして あそぶ？') + '</b><button id="ad" class="cha">おうちの方へ</button></div>' + (Yomi.ok() ? '<button class="vb chv" data-vb=".chi">🔊</button>' : '') + (over ? '<div class="che"><img src="' + (fa.sleep || fa.idle) + '" alt=""><div class="chh">また あした あそぼうね</div></div>' : '<div class="chm">' + L.map(function (x) { return '<button data-p="' + x[0] + '"><i>' + x[1] + '</i>' + x[2] + '</button>'; }).join('') + '</div>') + '</div>'); Bgm.play('town'); Yomi.read($('.chi'));
+    var me = show('<div class="chi noruby"' + ' style="background-image:url(' + scenery('kusa') + ')"><div class="cht"><span class="chn"></span><b>' + (over ? 'きょうは おしまい' : 'なにして あそぶ？') + '</b><button id="ad" class="cha">おうちの方へ</button></div>' + (Yomi.ok() ? '<button class="vb chv" data-vb=".chi">🔊</button>' : '') + (over ? '<div class="che"><img src="' + (fa.sleep || fa.idle) + '" alt=""><div class="chh">また あした あそぼうね</div></div>' : '<div class="chm">' + L.map(function (x) { return '<button data-p="' + x[0] + '"><i>' + x[1] + '</i>' + x[2] + '</button>'; }).join('') + '</div>') + '</div>'); Bgm.play('town'); Yomi.read($('.chi')); if (!over) goat($('.chi'), 'gc');
     on('[data-p]', function (b) { var k = b.dataset.p; if (k === 'hanashi') return EV.kaiwa(null, true); smallPlay(k); });
     on('#ad', async function () {
-      var i = await ask('おうちの方へ<div class="sub">1回3問で終わります。<br>となりで一緒に数えたり、<br>話したりするのがおすすめです。</div>', ['もどる', 'あと5分遊ぶ', '町に出て遊ぶ', 'おすすめの設定を変える', 'はじめの画面へ', '宿題を食べさせる'], 'list'); if (me !== scene) return; if (i === 5) return toToru();
-      if (i === 1) { s.more = { d: today(), m: Math.max(0, Math.ceil(C.quizDay(s, today()).play / 60) - s.opt.len) + 5 }; await save(); if (me === scene) small(); } else if (i === 2) field(); else if (i === 3) osusumeSet(); else if (i === 4) { KIDS = await GameSave.all(); if (me !== scene) return; if (roster().length) names(); else title(); }
+      var i = await ask('おうちの方へ<div class="sub">1回3問で終わります。<br>となりで一緒に数えたり、<br>話したりするのがおすすめです。</div>', ['もどる', 'もう少し遊ぶ', '町に出て遊ぶ', 'おすすめの設定を変える', 'はじめの画面へ', '宿題を食べさせる'], 'list'); if (me !== scene) return; if (i === 5) return toToru();
+      if (i === 1) { if (s.opt.len) s.more = { d: today(), m: Math.max(0, Math.ceil(C.quizDay(s, today()).play / 60) - s.opt.len) + 5 }; if (oo.end) C.owMore(s, today()); await save(); if (me === scene) small(); } else if (i === 2) field(); else if (i === 3) osusumeSet(); else if (i === 4) { KIDS = await GameSave.all(); if (me !== scene) return; if (roster().length) names(); else title(); }
     });
   }
   function asobi() { var a = ASOBI; ASOBI = null; if (C.adv(s)) { s.small.kami = { k: a.k, lv: a.lv, n: 0, d: today() }; save(); } return smallPlay(a.k, a.lv); }
@@ -392,7 +418,7 @@
     var S = s.small || (s.yubi = s.yubi || { age: 7, lv: {}, n: 0 }), Y = Yubi.KINDS.indexOf(k) >= 0 ? Yubi : Chiisai, fa = friendArt(s.friend), me = show('<div class="chi noruby" style="background-image:url(' + scenery('kusa') + ')"></div>'), v = lv != null ? lv : Y === Yubi ? Yubi.level(S, k) : S.lv[k];
     if (Y === Yubi) Bgm.play('town');
     var r = await Y.play({ box: $('.chi'), kind: k, lv: v, speak: Yomi.ok(), sound: function (n) { Sound.unlock(); Sound.play(n); }, pet: fa.joy, me: fa.idle, still: T.still, eat: Y === Yubi ? { idle: fa.idle, open: fa.attack, flip: fa.flip, wd: fa.wd, mouth: fa.mouth || ART.monster.mouth, still: T.still } : null }); if (me !== scene) return;
-    if (r) { S.lv[k] = Y.next(k, v, r.ok); S.n++; log('small', k, r.ok); await save(); if (me !== scene) return; } if (tiny()) small(); else if (C.adv(s)) field(); else title();
+    if (r) { S.lv[k] = Y.next(k, v, r.ok); S.n++; log('small', k, r.ok); if (s.small) for (var i = 0; i < 3; i++) C.owAdd(s, 'sm|' + S.n + i, true, today()); await save(); if (me !== scene || await owDone()) return; } if (tiny()) small(); else if (C.adv(s)) field(); else title();
   }
   function intro() { return Story.play(A.story.intro, { mon: monArt, sample: C.sample, boy: boyArt(true).idle, girl: girlPic('stand'), pets: ['p1', 'p2', 'p3'].map(function (p) { return ART.starters[p].joy; }) }); }
   async function opening(kid) {                  // kid＝名前のボタンから来た子。設定は決まっているので聞かない。小さい子は、すぐ遊びに入る
@@ -600,7 +626,7 @@
     A.nodes.forEach(function (n) { (n.foes || []).forEach(function (id) { var a = foeArt(id); us.push(a.wild, a.smile); }); });
     us.push(monArt(C.bossId(s)).wild, monArt(C.bossId(s)).smile); var me = show('<div class="top"><button class="me mbt" id="stt"><small>' + esc(s.hero.name) + ' <span>レベル' + s.hero.lv + '</span></small><div class="bar exp"><i style="width:' + Math.min(100, s.hero.exp / C.need(s) * 100) + '%"></i></div>ステータス</button><button id="ov">地図</button><button id="isl"' + (C.homeList(s).some(function (m) { return C.canBuild(s, m.id); }) ? ' class="bdg"' : '') + '>仲間</button><button id="dic">図鑑</button><button id="set">設定</button></div>'
       + '<div class="fld"><canvas id="fd"></canvas><div class="todo">' + (C.door(s).end ? '自由に歩こう' : '<span>次は</span> ' + goalText()) + '</div><div id="hpx"></div><div id="bg">' + bags() + '</div>' + padHtml([['x', '地図'], ['y', '仲間'], ['a', '話す'], ['b', '走る']]) + (s.opt.noauto ? '' : '<button id="au">オート</button>') + '<div class="aub"><button id="ax" class="go">自分でやる</button><span></span></div></div>');
-    hud(); on('#stt', function () { keepPos(); status(field); }); on('#isl', function () { keepPos(); ISL = 'a'; PEEK = null; island(); }); on('#dic', function () { dic('mon'); }); on('#set', setting); on('#ov', overview);
+    goat($('.fld'), 'gf'); hud(); on('#stt', function () { keepPos(); status(field); }); on('#isl', function () { keepPos(); ISL = 'a'; PEEK = null; island(); }); on('#dic', function () { dic('mon'); }); on('#set', setting); on('#ov', overview);
     var ready = Promise.all([load(us), scape(function () { return FieldArt.use(skin(), V); }).then(function (n) { if (FA0.skin !== n) { FA0.skin = n; PIC = {}; } })]).then(function () {
       if (me !== scene) return; var run = 0, town = FM.safe(s.pos[0], s.pos[1]); inEv = function () { return run > 0; };
       function act(f) { run++; Promise.resolve(f()).catch(function (x) { console.error(x); }).then(function () { run--; }); }
@@ -621,7 +647,7 @@
       function autoOn() { $('.fld').classList.add('aut'); walk.run(true); autoPut(); autoGo(me); }
     });
     return Promise.all([ready, save()]).then(async function () {
-      if (me !== scene) return; if (!await tellAll(me)) return 'end'; if (!await limit(me)) return 'end'; if (s.fell) { delete s.fell; save(); await talk(A.story.fell.map(function (p) { return p.map(function (l) { return l.replace('{lv}', s.hero.lv); }); })); if (me !== scene) return 'end'; } if (s.clear > last && s.told !== s.hero.won) { var w = s.hero.won, end = C.door(s).end, pg = w < 2 ? (s.ended || !w ? [] : A.tale.first) : A.tale.list[w - 2].end; s.told = w; s.ended = true; save(); await scenes(pg, R.boss.order[w - 1]); if (me !== scene) return 'end'; if (end) await talk(A.story.fin); else { if (w) await talk(A.tale.list[w - 1].open, ART.people[guest()].idle); if (me !== scene) return 'end'; if (w < 2) await talk(A.story.next, monArt(C.bossId(s)).wild); } return 'end'; }
+      if (me !== scene) return; if (!await tellAll(me)) return 'end'; if (await owDone()) return 'end'; if (!await limit(me)) return 'end'; if (s.fell) { delete s.fell; save(); await talk(A.story.fell.map(function (p) { return p.map(function (l) { return l.replace('{lv}', s.hero.lv); }); })); if (me !== scene) return 'end'; } if (s.clear > last && s.told !== s.hero.won) { var w = s.hero.won, end = C.door(s).end, pg = w < 2 ? (s.ended || !w ? [] : A.tale.first) : A.tale.list[w - 2].end; s.told = w; s.ended = true; save(); await scenes(pg, R.boss.order[w - 1]); if (me !== scene) return 'end'; if (end) await talk(A.story.fin); else { if (w) await talk(A.tale.list[w - 1].open, ART.people[guest()].idle); if (me !== scene) return 'end'; if (w < 2) await talk(A.story.next, monArt(C.bossId(s)).wild); } return 'end'; }
       if (s.clear >= last && C.door(s).open && s.gate !== s.hero.won) { s.gate = s.hero.won; save(); Sound.play('win'); var gp = s.hero.won && A.tale.list[s.hero.won - 1]; await talk(A.story.gate, monArt(C.bossId(s)).wild); if (gp && me === scene) await talk(gp.gate, monArt(C.bossId(s)).wild, C.nameOf(s, C.bossId(s))); return; }
       if (!s.seen.walk) return once('walk', A.story.walk); if (!s.seen.adv && (s.clear || (s.run[0] && s.run[0].i))) return once('adv', A.story.adv); if (canShop() && s.warp.w2) return once('craft', A.story.craft);
     });
@@ -678,6 +704,11 @@
   async function done(n) {
     C.clearNode(s, n); log('clear', n); await save(); await field();
   }
+  // 戦いの中に出す、宿題の1問。戦いの画面に大きく出せる短い問題だけ（長い問題は「今日の問題」で出す）。無ければ null
+  function packAsk() {
+    for (var l = C.owNow(s, today()), i = 0, x; i < l.length; i++) { x = Pack.make(l[i].p, l[i].i, Math.random); if (x && QuizKyouka.plain(x.q).length <= 26 && x.c.every(function (c) { return QuizKyouka.plain(c).length <= 9; })) return { b: 'pk', id: l[i].p.id, x: x }; }
+    return null;
+  }
   // 終わりの画面。「残った」ことは、宝箱に今日の分が入って ふたが閉まり、緑の丸に印が付く絵で見せる（字を読まなくても分かるように）
   async function bye() {
     var ok = await save(), D = C.quizDay(s, today()), f = friendArt(s.friend), G = [C.TYPES[0], C.TYPES[1], C.TYPES[2]].map(function (t) { return '<i style="background-image:url(' + Pixel.tile(t) + ')"></i>'; }).join('');
@@ -698,6 +729,7 @@
       + unit('hero', { idle: HA.idle, attack: HA.attack, hit: HA.hit, joy: HA.joy, guard: HA.guard, dodge: HA.dodge, out: HA.ko, lay: HA.lay, body: HA.body }, '') + unit('friend', FA, '') + unit('foe' + (boss ? ' boss' : ''), { idle: MA.wild, attack: MA.attack, hit: MA.hit || MA.wild, joy: MA.joy, out: MA.ko, lay: MA.lay, wd: MA.wd }, '')
       + '<div class="plate" id="pH"><b></b><div class="hpn"></div><div class="bar"><i></i></div><div class="bar mp"><i></i></div></div><div class="plate" id="pF"><b></b><div class="hpn"></div><div class="bar"><i></i></div><div class="bar mp"><i></i></div>' + (C.fuseGauge(s) != null ? '<div class="fg"><i></i></div>' : '') + '</div>'
       + '<button id="ps">❚❚ ポーズ</button><button id="bt" class="bkb">' + (boss ? BKI : BKI.replace('もどる', 'にげる')) + '</button></div><div class="cmd"></div>');
+    goat($('.arena'), 'gb');
     function keep() { return live({ k: 'battle', n: n, foes: foes, idx: idx, wild: !!wild, au: !!AU, B: C.copy(B) }); } keep();   // 手番の始めごとに書きとめる
     Bgm.play(null); var ar = $('.arena'), cmd = $('.cmd'), U = { hero: $('.u.hero'), friend: $('.u.friend'), enemy: $('.u.foe') }, P = { hero: $('#pH'), friend: $('#pF'), enemy: $('#pE') }, say = $('#say'), busy = true, HU = U.hero, FU = U.friend, FZ = null;
     function place() {
@@ -839,7 +871,7 @@
       Bgm.hush(true); var r = await Write.ask({ x: x, trace: tr, first: x && C.kanjiNew(s, x.k), hide: !wd && C.ansMode(s) === 'self', cue: x && C.kanjiCue(s, x), list: wd ? wd.list : kw && kw.list, word: kw && kw.w, pic: wd && wd.pic, say: wd && speaker(wd.word), all: wd ? ALLW : ALLK, T: T, play: Sound.play, unlock: Sound.unlock, big: big, head: 'てきの ' + (mv ? mv.name : big ? 'おおわざ' : 'こうげき') + '！', aim: tr ? 'なぞって ガード！' : must ? 'こんどは かいて ガード！' : 'きれいに かいて ガード！', rule: tr ? [['かけた', per(dm.b), 'b'], ['ちがう', per(dm.c), 'c']] : [['きれい', per(dm.a), 'a'], ['かけた', per(dm.b), 'b'], ['ざつ', per(dm.c), 'c'], ['ちがう', per(dm[soft('d')]), 'd']], alt: must ? '' : 'よける', after: function (g, pk) { return guardWord(soft(!x ? { good: 'a', ok: 'b', rough: 'c', miss: 'd' }[g] : C.kanjiRank(s, { g: g, k: x.k, peek: pk }))); } }); Bgm.hush(false); if (me !== scene) return null;
       C.guarded(s, r.g === 'alt'); if (r.g === 'alt') return { guard: 'dodge', just: await timing() };
       C.wrote(s, r, tr); if (tr) { r.trace = r.peek = true; (r.list || []).forEach(function (a) { a.trace = a.peek = true; }); }
-      if (wd) Kiroku.kana(GameSave.id(), today(), wd, r); else if (kw) r.list.forEach(function (a) { Kiroku.kanji(GameSave.id(), today(), KAN[a.k], a, a.first); }); else Kiroku.kanji(GameSave.id(), today(), x, r, C.kanjiNew(s, x.k)); var k = wd ? C.kanaDone(s, r, today()) : kw ? C.kanjiWordDone(s, r, today()) : C.kanjiDone(s, r, today()); if (k.rank === 'a' || k.rank === 'b') C.taleAdd(s, 'kanji'); xpK += k.exp; save(); return { guard: soft(k.rank), word: !!kw };
+      if (wd) Kiroku.kana(GameSave.id(), today(), wd, r); else if (kw) r.list.forEach(function (a) { Kiroku.kanji(GameSave.id(), today(), KAN[a.k], a, a.first); }); else Kiroku.kanji(GameSave.id(), today(), x, r, C.kanjiNew(s, x.k)); var k = wd ? C.kanaDone(s, r, today()) : kw ? C.kanjiWordDone(s, r, today()) : C.kanjiDone(s, r, today()); if (k.rank === 'a' || k.rank === 'b') C.taleAdd(s, 'kanji'); xpK += k.exp; save(); goatPut(); return { guard: soft(k.rank), word: !!kw };
     }
     // 途中で終わる：勝ちや負けが決まったあとの演出中なら、その結果を先に記録へ入れる
     var G1 = null, L1 = null;
@@ -906,7 +938,7 @@
       if (!C.restQ(s, B, 'atk', rk === 'legend')) return solve1(use); save(); Sound.play('charge'); T.speed(1); cmd.innerHTML = '<div class="wz st a"><b>ひらめいた！</b><span>問題なしで当たる！</span></div>'; await T.wait(800); return me === scene ? true : null;   // 何回かに1回は 問題なし（数は rules.json の rest）
     }
     async function solve1(use) {                 // わざを選んだあとの もんだい。1回目で合えば当たる。ボスでは ランプもつく。当たるか（true / false）を返す。画面が変わったら null
-      var L = B.lamp, more = L && L.asked < L.max, hit = use.some(function (m) { return m && m.pow; }), z = boss ? null : C.mixMake(s, Math.random, QuizKyouka.plain, today()), mx = z && z.b, r = await quizBox(cmd, { sub: mx || undefined, x: z ? z.x : undefined, step: z ? z.id : C.askStep(s, B, today(), fresh-- > 0), easy: !boss, boss: boss, head: mx ? C.SUBS[mx] : L && L.ok >= L.need ? 'ランプは全部ついた！' : more ? 'ランプをつけろ！ ' + (L.asked + 1) + '／' + L.max : use.filter(Boolean).map(function (m) { return m.name; }).join('＋|').split('|').map(function (x) { return '<span class="nb">' + x + '</span>'; }).join('<wbr>'), flow: [(hit ? '当たる' : 'できる') + (more ? '＋ランプ！' : '！'), hit ? 'はずれ' : 'できない'], lost: 'はずれ！ 考え方を見よう', done: function (r) {
+      var L = B.lamp, more = L && L.asked < L.max, hit = use.some(function (m) { return m && m.pow; }), z = boss ? null : packAsk() || C.mixMake(s, Math.random, QuizKyouka.plain, today()), mx = z && z.b, r = await quizBox(cmd, { sub: mx || undefined, x: z ? z.x : undefined, step: z ? z.id : C.askStep(s, B, today(), fresh-- > 0), easy: !boss, boss: boss, head: mx ? C.SUBS[mx] : L && L.ok >= L.need ? 'ランプは全部ついた！' : more ? 'ランプをつけろ！ ' + (L.asked + 1) + '／' + L.max : use.filter(Boolean).map(function (m) { return m.name; }).join('＋|').split('|').map(function (x) { return '<span class="nb">' + x + '</span>'; }).join('<wbr>'), flow: [(hit ? '当たる' : 'できる') + (more ? '＋ランプ！' : '！'), hit ? 'はずれ' : 'できない'], lost: 'はずれ！ 考え方を見よう', done: function (r) {
         var ok0 = L && L.ok, e = r.sub ? C.subFight(s, B, r, today()) : C.quizDone(s, B, n, r, wild, today()), lit = L && B.lamp.ok > ok0; xpQ += e; C.paceAdd(s, today(), au(), r.right && !r.hint && !r.eased); if (au()) AU.n++; gauge(); save(); if (L) { lamps(); if (lit) { var v = $$('.lmp svg', P.enemy)[B.lamp.ok - 1]; T.anim(v, [{ transform: 'scale(1)' }, { transform: 'scale(2.2)' }, { transform: 'scale(1)' }], 500); } }
         return { exp: e, say: !r.right ? '次はがんばろう！' : lit ? 'ランプがついた！' + (B.lamp.ok >= B.lamp.need ? ' ボスが弱った！' : '') : hit ? '当たった！' : 'できた！', ms: 700, big: r.right };
       } }); return me === scene ? r.right : null;
@@ -972,12 +1004,12 @@
       $$('.toast').forEach(function (x) { x.remove(); });
       while (!st.open) {
         $('.lk', o).innerHTML = '<span>扉のカギ</span>' + Array.apply(null, Array(R.dungeon.door)).map(function (_, i) { return '<i class="' + (i < st.q ? 'on' : '') + '"></i>'; }).join(''); var q = st.ask, x, r;   // 出した問題は、やめても変わらない（教科を選りごのみできないように）
-        if (!q) { var z, b = C.subNext(s, today()), w = b === 'pk' && C.packDue(s, today())[0]; if (w) { q = { b: b, id: w.p.id }; x = Pack.make(w.p, w.i, Math.random); } else if (b === 'ma') { z = C.maMake(s, C.askStep(s, null, today(), fresh-- > 0), Math.random, today()); q = { b: b, id: z.step }; x = z.x; } else { z = C.subMake(s, b, Math.random, today()); q = { b: b, id: z.id }; x = z.x; } q.k = x.k; q.x = x; st.ask = q; save(); } else x = q.x || (q.b === 'ma' ? Quiz.again(q.id, q.k, Math.random) : QuizKyouka.again(q.id, q.k, Math.random));
+        if (!q) { var z, b = C.subNext(s, today()), w = b === 'pk' && C.owNow(s, today())[0]; if (w) { q = { b: b, id: w.p.id }; x = Pack.make(w.p, w.i, Math.random); } else if (b === 'ma') { z = C.maMake(s, C.askStep(s, null, today(), fresh-- > 0), Math.random, today()); q = { b: b, id: z.step }; x = z.x; } else { z = C.subMake(s, b, Math.random, today()); q = { b: b, id: z.id }; x = z.x; } q.k = x.k; q.x = x; st.ask = q; save(); } else x = q.x || (q.b === 'ma' ? Quiz.again(q.id, q.k, Math.random) : QuizKyouka.again(q.id, q.k, Math.random));
         if (!x) { st.ask = null; continue; }
         r = await quizBox(cmd, { sub: q.b === 'ma' ? undefined : q.b, step: q.id, x: x, keep: st.ask, quit: true, head: q.b === 'ma' ? '算数' : q.b === 'pk' ? '宿題の問題' : C.SUBS[q.b], done: function (r) { var e = r.sub ? C.subDone(s, r, today()) : C.quizDone(s, null, 0, r, true, today()); st.ask = null; DG.asked(st, r.right); put(); save(); Sound.play(st.open ? 'win' : 'heal'); return { exp: e, say: st.open ? '扉が開いた！' : 'カギが1つ開いた！ HPも回復', ms: 900 }; } });
         if (me !== scene) return; if (!r) break;
       }
-      o.remove(); W.redraw();
+      o.remove(); if (st.open && await owDone()) return; W.redraw();
     }
     async function door(t) {
       if (t === 'D') { if (await ask('扉にはカギが ' + DG.need(st) + 'つかかっている。<br>問題を解いて開けよう。', ['解く', 'あとで'])) return; return questions(); }
@@ -991,7 +1023,7 @@
       else { if (why) { Bgm.play('win'); } await ask((why ? '<b>ダンジョンをクリアした！</b><br>' : '外へ出た。<br>') + coins('＋' + E.coin) + (E.pot ? ' ' + pots('＋' + E.pot) : '') + o, [why ? 'やったー！' : 'わかった']); }
       if (me !== scene) return; if (got) { await talk(got); if (me !== scene) return; } await grew(lv0); field();   // grew は「技を選ぶ」の画面に替わることがあるので、scene は見ない
     }
-    put(); on('#qa', function () { act(questions); }); on('#out', function () { act(async function () { if (await ask('外へ出る？' + (!st.open && (st.now.coin || Object.keys(st.now.bag).length) ? '<div class="sub">この階で拾った物は<br>なくなるよ。</div>' : ''), ['つづける', '外へ出る'])) return over(); }); });
+    goat($('.fld'), 'gd'); put(); on('#qa', function () { act(questions); }); on('#out', function () { act(async function () { if (await ask('外へ出る？' + (!st.open && (st.now.coin || Object.keys(st.now.bag).length) ? '<div class="sub">この階で拾った物は<br>なくなるよ。</div>' : ''), ['つづける', '外へ出る'])) return over(); }); });
     return Promise.all([load(us), scape(function () { return FieldArt.useCave(V); })]).then(function () {
       if (me !== scene) return; W = dun = Cave.start({ canvas: $('#fd'), mini: $('#mm'), D: DG, st: st, art: FieldArt, hero: { img: img(h.idle), attack: img(h.attack), ko: h.ko && img(h.ko), lay: h.lay, leg: h.leg, body: h.body }, friend: { img: img(fa.idle), flip: fa.flip }, get maxHp() { return maxHp(); },
         foe: function (id) { var a = foeArt(id); return PIC['f' + id] || (PIC['f' + id] = { wd: a.wd, img: img(a.wild), attack: img(a.attack), ko: img(a.ko), hp: GameRules.stats(R, 'enemy', C.foeLv(s, Math.min(s.clear, C.last - 1), false), { tier: C.mon(id).tier, role: C.mon(id).role, st: C.mon(id).st }).hp }); },
@@ -1040,7 +1072,7 @@
       }
       async function answer(v, b) {
           $$('button', cmd).forEach(function (y) { y.disabled = true; }); if (s.live) delete s.live.q;
-          if (Quiz.same(v, x.a)) { log1(r.right); rec(null); r.sec = Math.min(180, T.active - t0); r.k = x.k; if (hs) Hint.log(s, hlog(true)); delete r.hlog; if (H) Hint.after(s, back, lv, x.k, r.right && !r.hint); if (note) $('.qn', cmd).remove(); b.classList.add('hot'); Sound.play('get'); var up = o.done(r); $('.hd', cmd).innerHTML = '<span class="grow' + (up.big ? ' hit' : '') + '">' + up.say + '</span>'; $('.qz', cmd).innerHTML = (r.right ? '正解！' : 'できた！') + (up.exp ? ' <small class="xp">経験値 ＋' + up.exp + '</small>' : ''); await T.wait(up.ms); return ok(r); }
+          if (Quiz.same(v, x.a)) { log1(r.right); rec(null); r.sec = Math.min(180, T.active - t0); r.k = x.k; if (hs) Hint.log(s, hlog(true)); delete r.hlog; if (H) Hint.after(s, back, lv, x.k, r.right && !r.hint); if (note) $('.qn', cmd).remove(); b.classList.add('hot'); Sound.play('get'); var up = o.done(r); goatPut(); $('.hd', cmd).innerHTML = '<span class="grow' + (up.big ? ' hit' : '') + '">' + up.say + '</span>'; $('.qz', cmd).innerHTML = (r.right ? '正解！' : 'できた！') + (up.exp ? ' <small class="xp">経験値 ＋' + up.exp + '</small>' : ''); await T.wait(up.ms); return ok(r); }
           if (r.right && T.active - one < 2) r.fast = true; r.right = false; log1(false); rec(v); if (o.test) return ok(r); if (FM && C.ansMode(s) !== 'self') FM = null;   // 「少しずつ」では、まちがえたら選ぶ形で助ける
           r.sec = Math.min(180, T.active - t0); r.k = x.k;
           if (H) { if (!hs) newHs('miss'); hs.x++; }
@@ -1419,7 +1451,7 @@
     on('#bk', function () { if ($('.adx')) setting(); else field(); }); on('[data-md]', function (b) { s.opt.mode = b.dataset.md; save(); setting(); }); on('[data-o]', function (b) { s.opt[b.dataset.o] = !!b.dataset.v; apply(); if (b.dataset.v && /^(bgm|sound)$/.test(b.dataset.o)) Sound.renew(); else Sound.unlock(); Bgm.refresh(); save(); setting(); });
     on('#os', osusumeSet); on('#sr', repick); on('#san', san); on('#cm', async function () { if (await ask('音を小さく、絵の動きを止める。<br>敵は聞いてから出る。<br>よける時は、急がなくていい。<br>何回でも、よけていい。', ['変える', 'やめる'])) return; ['slow', 'wait', 'free', 'still', 'low', 'calm'].forEach(function (k) { s.opt[k] = true; }); apply(); save(); setting(); });
     on('#pd', function () { s.opt.pad = {}; apply(); save(); ask('次にボタンを押すと<br>もう一度聞きます。', ['わかった']).then(setting); });
-    on('#st', async function () { await intro(); tune(); }); on('#ad', function () {   // 設定の下に足すのでなく、画面をまるごと替える（下に足すと、押しても変わらないように見えた）
+    on('#st', async function () { await intro(); tune(); }); on('#ad', function () { ADOPEN = {};   // 設定の下に足すのでなく、画面をまるごと替える（下に足すと、押しても変わらないように見えた）
       try { $('#ab').innerHTML = adult(); backup(); courseOn(); } catch (e) { $('#ab').innerHTML = ''; console.error(e); return ask('開けませんでした。<div class="sub">' + esc(e.message) + '</div>', ['わかった']); }
       $('.in2').classList.add('adx'); $('.top .me').textContent = 'おうちの方へ'; $('.scr').scrollTop = 0; }); }
   function resetOn() { on('#rs', async function () { if (await ask('記録が全部消えます。<br>本当に消しますか？', ['やめる', '消して始める']) === 1) { try { await GameSave.clear(); await Kiroku.clear(GameSave.id()); } catch (e) { return ask('消せませんでした。<br>もう一度試してください。', ['わかった']); } s = C.newSave(Date.now()); fix(s); await dressUp(); warn(false); apply(); title(); } });
@@ -1445,20 +1477,30 @@
   function adult() {
     var n = {}, L = s.log, f = function (v) { return Math.floor(v / 60) + '分' + ('0' + Math.round(v % 60)).slice(-2) + '秒'; }, inAt = {};
     L.forEach(function (e) { if (e.k === 'in' && inAt[e.n] == null) inAt[e.n] = e.s; if (typeof e.n === 'number') { n[e.n] = n[e.n] || { lose: 0, again: 0 }; if (e.k === 'lose') n[e.n].lose++; if (e.k === 'in') n[e.n].again++; if (e.k === 'clear' && n[e.n].t == null && inAt[e.n] != null) n[e.n].t = e.s - inAt[e.n]; } });
-    return '<div class="panel noruby" style="margin-top:16px;font-weight:400;font-size:16px"><b>おうちの方へ</b><p style="margin:8px 0 14px"><a href="../seicho/" style="display:inline-flex;align-items:center;min-height:52px;padding:6px 20px;border:2px solid #1f8a4c;border-radius:10px;background:#d9f0e2;color:#0f5c30;font-weight:700;text-decoration:none">成長を見る</a></p><p>遊んだ時間の合計：' + f(s.playSec) + '　進んだマス：' + s.clear + '／' + A.nodes.length + '</p><div id="a4"></div><div id="wk"></div>' + courseHtml() + kaiwaHtml() + paceHtml() + study() + kanaHtml() + kanjiHtml() + '<p class="sub">ひらがなと漢字の線のデータ：KanjiVG（© Ulrich Apel、<a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener">kanjivg.tagaini.net</a>、CC BY-SA 3.0。線の点を減らして使っています）</p>' + (s.plan.all ? '<b>設計図をまねる練習（空間を思い浮かべる力）</b><p>いまの段：' + s.plan.lv + '／' + R.plan.levels.length + '　これまで ' + s.plan.all + '回、ヒントなしの1回目で正解 ' + Math.round(s.plan.ok / s.plan.all * 100) + '%</p>' : '') + '<table class="ad"><tr><th>マス</th><th>かかった時間</th><th>負け</th><th>入った回数</th></tr>' + A.nodes.map(function (x, i) { var o = n[i]; return '<tr><td>' + (i + 1) + ' ' + KIND[x.kind] + '</td><td>' + (o && o.t != null ? f(o.t) : '−') + '</td><td>' + (o ? o.lose : '−') + '</td><td>' + (o ? o.again : '−') + '</td></tr>'; }).join('') + '</table><p>時間がとても長いマスが、手の止まった所の目安です。記録はこの端末の中にあり、勉強アプリの記録とは別です。端末やブラウザの設定で、長く開かないと消えることがあります。</p><p class="sub">音楽の一部はGeminiで作成</p><p id="hk">控えの状態を確かめています…</p><p style="margin:0 0 28px"><a href="../hikae/" style="display:inline-flex;align-items:center;min-height:46px;padding:6px 18px;border:2px solid #8795a3;border-radius:10px;background:#fff;color:#1c2733;text-decoration:none">控えを見る・つなぐ</a></p><button id="rs">記録を消して最初から</button></div>';
+    // いちばん上に「おすすめの設定」、よく使う3つ、あとは見出しを押すと開く。開いている見出しは ADOPEN に覚える
+    var AMD = { step: 'はじめは選ぶ形とお手本つき。できてきたら、自分で書く・入力する形へ。', self: 'はじめから自分で入力。困ったら、自分で「ヒント」を押す。', pick: 'いつも選ぶ形。漢字の手がかりも出す。' }, RQD = { many: '戦いのたびに、毎回出る。', norm: '10回に1〜2回は、問題なしで進む。', few: '10回に2〜5回は、問題なしで進む。' };
+    function ro(t, b, d) { return '<div class="adr"><b>' + t + '</b><div class="row">' + b + '</div><p class="sub">' + d + '</p></div>'; }
+    function fold(k, t, h) { return '<details class="adf" data-f="' + k + '"' + (ADOPEN[k] ? ' open' : '') + '><summary>' + t + '</summary><div>' + h + '</div></details>'; }
+    return '<div class="panel noruby adp"><div class="adn">' + whose() + 'さんの設定</div><button class="go" id="os2">おすすめの設定を選ぶ<small>学年・年齢を選ぶだけ。あとは全部決まります</small></button>'
+      + ro('助けの出し方', [['step', '少しずつ減らす'], ['self', 'はじめから自分で'], ['pick', 'いつも出す']].map(function (x) { return '<button class="opt" data-am="' + x[0] + '"' + (C.ansMode(s) === x[0] ? ' style="background:#ffd84d"' : '') + '>' + x[1] + '</button>'; }).join(''), AMD[C.ansMode(s)])
+      + ro('問題の回数', [['many', '多め'], ['norm', 'ふつう'], ['few', '少なめ']].map(function (x) { return '<button class="opt" data-rq="' + x[0] + '"' + (C.restMode(s) === x[0] ? ' style="background:#ffd84d"' : '') + '>' + x[1] + '</button>'; }).join(''), RQD[C.restMode(s)])
+      + ro('今日の分が終わったら', [[0, 'ゲームも終わる'], [1, '続けて遊べる']].map(function (x) { return '<button class="opt" data-og="' + x[0] + '"' + (!!(s.ow && s.ow.go) === !!x[0] ? ' style="background:#ffd84d"' : '') + '>' + x[1] + '</button>'; }).join(''), '今日の分は、紙の宿題の問題数です。紙が無い日は' + R.owari.free + '問。まちがえた問題は、もう一度出ます。')
+      + '<a class="adl" href="../seicho/">成長を見る</a>'
+      + fold('start', '算数・漢字などの、始める所', courseHtml()) + fold('pack', '宿題と「3問だけ」', packHtml() + sanHtml()) + fold('look', 'ふりかえりの紙（A4）と、弱点', '<div id="a4"></div><div id="wk"></div>')
+      + fold('rec', 'くわしい記録', '<p>遊んだ時間の合計：' + f(s.playSec) + '　進んだマス：' + s.clear + '／' + A.nodes.length + '</p>' + paceHtml() + study() + kanaHtml() + kanjiHtml() + (s.plan.all ? '<b>設計図をまねる練習（空間を思い浮かべる力）</b><p>いまの段：' + s.plan.lv + '／' + R.plan.levels.length + '　これまで ' + s.plan.all + '回、ヒントなしの1回目で正解 ' + Math.round(s.plan.ok / s.plan.all * 100) + '%</p>' : '') + '<table class="ad"><tr><th>マス</th><th>かかった時間</th><th>負け</th><th>入った回数</th></tr>' + A.nodes.map(function (x, i) { var o = n[i]; return '<tr><td>' + (i + 1) + ' ' + KIND[x.kind] + '</td><td>' + (o && o.t != null ? f(o.t) : '−') + '</td><td>' + (o ? o.lose : '−') + '</td><td>' + (o ? o.again : '−') + '</td></tr>'; }).join('') + '</table><p>時間がとても長いマスが、手の止まった所の目安です。記録はこの端末の中にあり、勉強アプリの記録とは別です。端末やブラウザの設定で、長く開かないと消えることがあります。</p>') + fold('talk', '町の子との会話', kaiwaHtml())
+      + fold('data', '控え・記録を消す', '<p id="hk">控えの状態を確かめています…</p><p style="margin:0 0 28px"><a href="../hikae/" style="display:inline-flex;align-items:center;min-height:46px;padding:6px 18px;border:2px solid #8795a3;border-radius:10px;background:#fff;color:#1c2733;text-decoration:none">控えを見る・つなぐ</a></p><button id="rs">記録を消して最初から</button><p class="sub">音楽の一部はGeminiで作成</p><p class="sub">ひらがなと漢字の線のデータ：KanjiVG（© Ulrich Apel、<a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener">kanjivg.tagaini.net</a>、CC BY-SA 3.0。線の点を減らして使っています）</p>') + '</div>';
   }
+  var ADOPEN = {};
   // どこから始めるか。算数と漢字を別々に決める。遊ぶ画面には学年を出さない
   function courseHtml() {
     var h = s.hero, g = h.grade || 0, k = C.kGrade(s), row = function (n, a) { return '<div class="row" style="margin:8px 0"><span style="min-width:5em">' + n + '</span>' + a + '</div>'; };
     var bt = function (w, now) { return C.GRADES.map(function (x) { return '<button class="opt" data-' + w + '="' + x + '"' + (x === now ? ' style="background:#ffd84d"' : '') + '>' + x + '年</button>'; }).join(''); }, sel = function (id, l, now) { return '<select id="' + id + '" aria-label="始める所">' + l.map(function (t, i) { return '<option value="' + i + '"' + (i === now ? ' selected' : '') + '>' + QuizKyouka.plain(t) + '</option>'; }).join('') + '</select>'; };
     var from = [['はじめから', 0], ['3分の1から', 1 / 3], ['3分の2から', 2 / 3]], N = C.kanjiCount(KAN, k), at = s.grade.from || 0;
-    return sanHtml() + '<b>学習の始める所（' + esc(h.name) + 'さん）</b>' + row('算数', bt('mg', g)) + (g ? row('', sel('mf', R.learn.grades[g].map(function (n) { return R.learn.steps[n - 1] + 'から'; }), (h.from || 1) - 1)) : '') + '<div class="row" style="margin:8px 0"><button id="ck">算数の始める所を問題で調べる</button></div>' + row('漢字', bt('kg', k)) + row('', sel('kf', from.map(function (x) { return x[0]; }), Math.round(at / N * 3)))
+    return row('算数', bt('mg', g)) + (g ? row('', sel('mf', R.learn.grades[g].map(function (n) { return R.learn.steps[n - 1] + 'から'; }), (h.from || 1) - 1)) : '') + '<div class="row" style="margin:8px 0"><button id="ck">算数の始める所を問題で調べる</button></div>' + row('漢字', bt('kg', k)) + row('', sel('kf', from.map(function (x) { return x[0]; }), Math.round(at / N * 3)))
       + row('ひらがな', '<button class="opt" data-kn="1"' + (C.kanaOn(s) ? ' style="background:#ffd84d"' : '') + '>漢字より先に出す</button><button class="opt" data-kn="0"' + (C.kanaOn(s) ? '' : ' style="background:#ffd84d"') + '>出さない</button>')
-      + '<div class="row" style="margin:8px 0"><span style="min-width:5em">問題の回数</span>' + [['many', '多め'], ['norm', 'ふつう'], ['few', '少なめ']].map(function (x) { return '<button class="opt" data-rq="' + x[0] + '"' + (C.restMode(s) === x[0] ? ' style="background:#ffd84d"' : '') + '>' + x[1] + '</button>'; }).join('') + '</div><p class="sub">戦いで、攻撃と受ける時に問題や漢字が出る回数です。「多め」は毎回、「ふつう」は1〜2割、「少なめ」は2〜5割が、問題なしで進みます。ボス戦と、戦いの最初の攻撃では必ず出ます。1問でもらえる経験値は、どれも同じです。</p>'
-      + '<div class="row" style="margin:8px 0"><span style="min-width:5em">助けの出し方</span>' + [['step', '少しずつ減らす'], ['self', 'はじめから自分で'], ['pick', 'いつも出す']].map(function (x) { return '<button class="opt" data-am="' + x[0] + '"' + (C.ansMode(s) === x[0] ? ' style="background:#ffd84d"' : '') + '>' + x[1] + '</button>'; }).join('') + '</div><p class="sub"><b>少しずつ減らす</b>：はじめは選ぶ形で、漢字はお手本つき。同じ段で' + R.ask.need + '問続けて1回目に合うと、数字を自分で入力します。漢字は、一度書いたらお手本を出しません。入力で' + R.ask.ng + '問続けてまちがえると、' + R.ask.rest + '問だけ選ぶ形にもどります。<br><b>はじめから自分で</b>：はじめから入力し、漢字もお手本なしで始めます。困った時は、自分で「ヒント」「みる」を押します。<br><b>いつも出す</b>：いつも選ぶ形で、漢字の手がかりも出します。</p>'
       + row('漢字の言葉（2〜3文字）', ['出さない', '時々まぜる', '多め'].map(function (x, i) { return '<button class="opt" data-wd="' + i + '"' + (C.wordMode(s) === i ? ' style="background:#ffd84d"' : '') + '>' + x + '</button>'; }).join(''))
       + Object.keys(C.SUBS).map(function (b) { var v = s.sub[b], l = C.subIds(b); return row(C.SUBS[b], sel('s_' + b, ['出さない'].concat(l.map(function (i) { return QuizKyouka.grade[i] + '年 ' + QuizKyouka.name[i] + ' から'; })), v.on ? v.at + 1 : 0)); }).join('')
-      + '<p class="sub">国語・理科・社会・英語は、ダンジョンの扉を開ける問題で、算数と順番に出ます。10問中8問を1回目で合うと、次の段へ進みます。</p>' + subHtml() + packHtml()
+      + '<p class="sub">国語・理科・社会・英語は、ダンジョンの扉を開ける問題で、算数と順番に出ます。10問中8問を1回目で合うと、次の段へ進みます。</p>' + subHtml()
       + '<p class="sub">上の学年を選べば予習、下の学年を選べば復習になります。変えても、レベル・仲間・これまでの記録はそのままです。遊ぶ画面に学年は出ません。</p>';
   }
   function sanHtml() {                            // 「3問だけ」の結果。算数の、どこから始めるかの目安
@@ -1477,12 +1519,13 @@
     return '<b>宿題の問題（写真から作った問題）</b><div class="row" style="margin:8px 0"><span style="min-width:5em">学校の学年</span><select id="pg" aria-label="学校の学年">' + ['出さない', 1, 2, 3, 4, 5, 6].map(function (x, i) { return '<option value="' + i + '"' + (i === g ? ' selected' : '') + '>' + (i ? x + '年' : x) + '</option>'; }).join('') + '</select></div>'
       + (l.length ? '<table class="ad"><tr><th>日</th><th>問題</th><th style="white-space:nowrap">解いた</th><th style="white-space:nowrap">できた</th></tr>' + l.map(function (p) { var c = C.packCount(s, p); return '<tr><td style="white-space:nowrap">' + p.d.slice(5).replace('-', '/') + '</td><td style="white-space:normal">' + txt(p.t) + (c.miss.length ? '<div class="sub">まちがえた：' + c.miss.slice(0, 5).map(function (i) { return txt(p.q[i][0]); }).join('／') + '</div>' : '') + '</td><td style="white-space:nowrap">' + c.did + '／' + c.n + '</td><td>' + c.ok + '／' + c.n + '</td></tr>'; }).join('') + '</table>' : g ? '<p>この学年の問題は、まだ届いていません。</p>' : '')
       + '<p class="sub">写真やPDFの宿題・問題集から作った問題です。はじめの画面の「宿題を食べさせる」で足せます。はじめの画面の「あそぶ」を押した時と、ダンジョンの扉に出ます。1回目で合った問題は別の日にもう一度出て、また合えば終わりです。まちがえた問題は、別の日に、1回目で合うまで出ます。</p>'
-      + '<div class="row" style="margin:8px 0"><span>今日の問題が終わったら</span>' + [[0, 'ゲームも終わる'], [1, '続けて遊べる']].map(function (x) { return '<button class="opt" data-og="' + x[0] + '"' + (!!(s.ow && s.ow.go) === !!x[0] ? ' style="background:#ffd84d"' : '') + '>' + x[1] + '</button>'; }).join('') + '</div><p class="sub">「あそぶ」で最初に出る今日の問題は、届いた宿題の全部と、復習が' + R.owari.review + '問までです。復習は、前の日までにまちがえた問題と、宿題の確かめです。残りは次の日に回します。新しい宿題が届くと、終わった後でもまた遊べます。</p>';
+      + '<p class="sub">今日の分は、撮った紙の問題数です。前の日にまちがえた問題も、' + R.owari.back + '問まで足します。新しい宿題が届くと、終わった後でもまた遊べます。</p>';
   }
   function courseOn() {
     $('#pg').addEventListener('change', function (e) { s.pack = s.pack || { g: 0, st: {} }; s.pack.g = +e.target.value; re(); });
     Object.keys(C.SUBS).forEach(function (b) { $('#s_' + b).addEventListener('change', function (e) { var n = +e.target.value; C.setSub(s, b, n ? n - 1 : s.sub[b].at, n > 0); re(); }); });
     on('[data-og]', function (b) { (s.ow = s.ow || {}).go = +b.dataset.og; re(); }); on('[data-sn]', function (b) { (s.san = s.san || {}).on = +b.dataset.sn; re(); }); on('#snfm', function () { C.setMath(s, 1, San.from(s, R.learn.grades[1])); re(); });
+    $$('.adf').forEach(function (d) { d.addEventListener('toggle', function () { ADOPEN[d.dataset.f] = d.open; }); }); on('#os2', osusumeSet);
     var re = function () { save(); var y = $('.scr').scrollTop; $('#ab').innerHTML = adult(); backup(); courseOn(); $('.scr').scrollTop = y; };
     on('[data-mg]', function (b) { C.setMath(s, +b.dataset.mg, 1); re(); }); on('[data-kg]', function (b) { C.setKanji(s, +b.dataset.kg, 0); re(); }); on('[data-kn]', function (b) { C.setKana(s, +b.dataset.kn); re(); }); on('[data-rq]', function (b) { s.restQ = { m: b.dataset.rq }; re(); }); on('[data-am]', function (b) { C.setAns(s, b.dataset.am); re(); }); on('[data-wd]', function (b) { C.setWord(s, +b.dataset.wd); re(); }); on('#ck', check); resetOn();
     var a = $('#mf'), b = $('#kf'); if (a) a.addEventListener('change', function () { C.setMath(s, s.hero.grade, +a.value + 1); re(); }); b.addEventListener('change', function () { var g = C.kGrade(s); C.setKanji(s, g, Math.round(C.kanjiCount(KAN, g) * b.value / 3)); re(); }); paper(); weakHtml($('#wk'));
@@ -1553,7 +1596,7 @@
     // 新しく届いた宿題も、開き直さずに出す。はじめの画面はボタンで、地図は止まっている時に1回だけ聞く（Pack.load は5分に1回だけネットを見る）
     setInterval(async function () {
       if (document.hidden || !s || !s.friend) return; var k = spot(); if (k === 't' && !document.querySelector('.ov')) { var ids = function () { return Pack.all().map(function (p) { return p.id; }).join(); }, was = ids(); late(); return void Pack.load(function () { if (ids() !== was && spot() === 't' && !document.querySelector('.ov')) { was = ids(); packBtn(); } }); } if (k !== 'f' || s.small) return; await Pack.load(function () {});
-      var l = s.pack ? papers().filter(function (p) { return !TOLD[GameSave.id() + p.id]; }) : []; if (!l.length || spot() !== 'f' || !restful() || !walk.idle()) return; l.forEach(function (p) { TOLD[GameSave.id() + p.id] = 1; }); var me = scene, i = await ask('新しい宿題が届いた！<div class="sub">' + KY(l[0].t) + '</div>', ['今やる', '後でやる'], 'nwp'); if (!i && me === scene) { keepPos(); homework(); }
+      var l = s.pack ? papers().filter(function (p) { return !TOLD[GameSave.id() + p.id]; }) : []; if (!l.length || spot() !== 'f' || !restful() || !walk.idle()) return; l.forEach(function (p) { TOLD[GameSave.id() + p.id] = 1; }); var me = scene, i = await ask('新しい宿題が届いた！<div class="sub">' + KY(l[0].t) + '</div>', ['今やる', '後でやる'], 'nwp'); if (!i && me === scene) { keepPos(); homework(l[0].id); }
     }, 20000);
   }
 
