@@ -1,6 +1,6 @@
 // 夜になる見た目と、夜の終わり（js/yoru.js）。 PLAYWRIGHT=… node asobu/test/yoru.js <qaフォルダ> [絵の出力先]
 // 計算だけなら、絵の出力先を付けずに実行する。端末の時計は、ページの中の Date をずらして作る
-var fs = require('fs'), path = require('path'), http = require('http'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3], bad = 0, Y = require('../js/yoru.js');
+var otona = require('./otona.js'), fs = require('fs'), path = require('path'), http = require('http'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3], bad = 0, Y = require('../js/yoru.js');
 function is(k, a, b) { var ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) bad++; console.log(ok ? 'ok' : 'NG', k, ok ? '' : JSON.stringify(a) + ' ≠ ' + JSON.stringify(b)); }
 function at(h, d) { var m = Math.round(h * 60); return Date.parse('2026-12-' + (d || 28) + 'T' + ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + m % 60).slice(-2) + ':00+09:00'); }
 function left(h, c, d) { var l = Y.state(at(h, d), c).left; return l === Infinity ? 'なし' : l / 60000; }
@@ -15,7 +15,7 @@ is('色：昼は無し・濃さは0.3まで', [Y.sky(0), Math.max.apply(0, [0.1,
 // 白い板の上の黒い字と、いちばん暗い時の明るさの差（この画面の字は太くて大きいので、WCAG の大きい字の基準＝3 以上）
 function lum(c) { return c.map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }).reduce(function (a, v, i) { return a + v * [0.2126, 0.7152, 0.0722][i]; }, 0); }
 [['黒い字', [43, 36, 64], [255, 248, 230]], ['オレンジの字', [184, 84, 0], [255, 248, 230]], ['白い字（紺の板）', [255, 255, 255], [20, 40, 94]]].forEach(function (x) { var n = Y.sky(1)[0], f = function (c) { return c.map(function (v, i) { return v * (1 - n[3]) + n[i] * n[3]; }); }, a = lum(f(x[1])), b = lum(f(x[2])), r = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); console.log('　夜の読みやすさ', x[0], r.toFixed(1)); is('夜でも読める：' + x[0], r >= 3, true); });
-['index.html', 'mini/index.html', 'race/index.html', 'tochi/index.html', 'toru/index.html', 'yomu/index.html', 'aruku/index.html'].forEach(function (f) { is('どのページにも入っている：' + f, (fs.readFileSync(ROOT + '/asobu/' + f, 'utf8').match(/js\/yoru\.js/g) || []).length, 1); });
+['index.html', 'mini/index.html', 'race/index.html', 'tochi/index.html', 'toru/index.html', 'yomu/index.html', 'aruku/index.html', 'piano/index.html'].forEach(function (f) { is('どのページにも入っている：' + f, (fs.readFileSync(ROOT + '/asobu/' + f, 'utf8').match(/js\/yoru\.js/g) || []).length, 1); });
 if (!OUT) { console.log('NG', bad); process.exit(bad ? 1 : 0); }
 
 var pw = require(process.env.PLAYWRIGHT || 'playwright'), MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.css': 'text/css', '.mp3': 'audio/mpeg' }; fs.mkdirSync(OUT, { recursive: true });
@@ -45,8 +45,8 @@ srv2.listen(0); srv.listen(0, async function () {
     is(z + ' 下のボタンは押せない', await p.evaluate(function () { var b = document.querySelector('#go').getBoundingClientRect(), e = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!e && !!e.closest('#yrb'); }), true);
     await p.keyboard.press('Enter'); await p.keyboard.press('Enter'); await p.waitForTimeout(400); is(z + ' キーでも始まらない', [await N(p, '.ttl'), await N(p, '#yrb')], [1, 1]); if (await N(p, '.yrd')) { await p.click('.yrd [data-a=no]'); }
     // 大人の方
-    await p.click('.yra'); await p.waitForSelector('.yrk'); await shot(p, z + '_かけ算'); await p.click('.yrk [data-n="1"]'); await p.click('.yrd [data-a=ok]'); await p.waitForTimeout(200); is(z + ' まちがえると閉じる', [await N(p, '.yrd'), await N(p, '#yrb')], [0, 1]);
-    var pass = async function () { var q = (await p.textContent('.yrd p')).match(/(\d+) × (\d+)/); for (var c of String(q[1] * q[2])) await p.click('.yrk [data-n="' + c + '"]'); await p.click('.yrd [data-a=ok]'); await p.waitForSelector('.yrd [data-k=x]'); };
+    await p.click('.yra'); await p.waitForSelector('.kgi'); await shot(p, z + '_大人の確認'); await otona(p, true); await p.click('.kgi [data-a=no]'); await p.waitForTimeout(200); is(z + ' まちがえると開かない', [await N(p, '.yrd'), await N(p, '#yrb')], [0, 1]);
+    var pass = async function () { await otona(p); await p.waitForSelector('.yrd [data-k=x]'); };
     await p.click('.yra'); await pass(); await shot(p, z + '_大人'); await p.click('[data-k=ext][data-v="30"]'); is(z + ' 30分延ばす', await p.textContent('.yrd p b'), '今夜は 20:30 に終わり、朝 6:00 に開きます'); await p.click('.yrd [data-k=x]'); await p.waitForFunction(function () { return !document.querySelector('#yrb') && !Clock.paused; }); await field(p); is(z + ' 続きから遊べる', await N(p, '#fd'), 1);
     if (z === '810x1080') { await go(p, at(20.6)); await p.waitForSelector('#yrb'); await p.waitForTimeout(8000); await p.waitForSelector('#yrb'); n = p.loads; await p.click('.yra'); await pass(); await p.click('[data-k=end][data-v="1260"]'); await p.waitForTimeout(3000); is('夜に毎日の終わりを変えても、板は残る', [p.loads, await N(p, '.yrd')], [n, 1]); await p.click('.yrd [data-k=x]'); await p.waitForTimeout(1200); is('時刻を変えたら遊べる', [await N(p, '#yrb'), await p.evaluate(function () { return Clock.paused; })], [0, false]); }
     await go(p, at(6.1, 29)); await p.waitForTimeout(1300); is(z + ' 朝は明るい', [await N(p, '#yrt'), await N(p, '#yrb')], [0, 0]); await p.context().close();
@@ -86,7 +86,7 @@ srv2.listen(0); srv.listen(0, async function () {
   await part('大人の記録', async function () { var p = await open('810x1080', at(21)); await kid(p, 's.oya=true;'); await p.waitForFunction(function () { return !document.querySelector('#yrb'); }); is('大人の記録は止めない', await N(p, '#yrb'), 0); await p.context().close(); });
   await part('夜に撮る', async function () {     // 大人は、ゲームを夜のまま、宿題の紙だけ撮れる。次の夜は、また確認がいる
     for (var z of ['810x1080', '390x844']) {
-      var p = await open(z, at(21)); await kid(p); var cam = async function () { await p.click('.yra'); var q = (await p.textContent('.yrd p')).match(/(\d+) × (\d+)/); for (var c of String(q[1] * q[2])) await p.click('.yrk [data-n="' + c + '"]'); await p.click('.yrd [data-a=ok]'); await p.waitForSelector('[data-k=cam]'); await shot(p, z + '_夜に撮る_板'); await p.click('[data-k=cam]'); };
+      var p = await open(z, at(21)); await kid(p); var cam = async function () { await p.click('.yra'); await otona(p); await p.waitForSelector('[data-k=cam]'); await shot(p, z + '_夜に撮る_板'); await p.click('[data-k=cam]'); };
       await cam(); await p.waitForURL('**/toru/'); await p.waitForTimeout(1500); await shot(p, z + '_夜に撮る'); is(z + ' 撮るページは使える', [await N(p, '#yrb'), await p.evaluate(function () { return getComputedStyle(document.body).visibility; })], [0, 'visible']); await p.click('#bk'); await p.waitForSelector('#yrb'); is(z + ' ゲームは夜のまま', await N(p, '#yrb'), 1);
       await p.goto(host + '/asobu/toru/'); await p.waitForTimeout(1200); is(z + ' 今夜は、もう一度撮れる', await N(p, '#yrb'), 0); await go(p, at(21, 29)); await p.reload(); await p.waitForSelector('#yrb'); is(z + ' 次の夜は、また確認がいる', await N(p, '#yrb'), 1); await cam(); await p.waitForFunction(function () { return !document.querySelector('#yrb'); }); is(z + ' 撮るページからも開ける', await N(p, '.yrd'), 0); await p.context().close();
     }
