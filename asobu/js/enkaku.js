@@ -54,7 +54,7 @@
       if (!(s.small && o.small && s.small.age === o.small.age)) put(s, 'small', o.small);   // 同じ年齢の入口のままなら、その後の進みを残す
       if (s.san) put(s.san, 'on', o.san); if (o.hg.grade !== to.grade && copy(s.hero.grade) === to.grade) { HG.forEach(function (k) { put(s.hero, k, o.hg[k]); }); put(s, 'grade', o.grade); } }
   }
-  function setLim(s, n) { if (Number.isInteger(n) && n >= 1 && n <= 100) s.hero.lim = n; else { delete s.hero.lim; delete s.hero.push; } }
+  function setLim(s, n) { if (Number.isInteger(n) && n >= 1 && n <= 100) s.hero.lim = n; else delete s.hero.lim; }
   // 親の画面に出す、今の値。名前は入れない
   function state(id, s, C) {
     var o = {}; OPT.forEach(function (k) { o[k] = s.opt && s.opt[k] ? 1 : 0; });
