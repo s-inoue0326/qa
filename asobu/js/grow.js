@@ -4,7 +4,7 @@
   'use strict';
   function make(R, G) {
     var L = R.learn, T = {}, N = 10;                                             // 1学年＝10段＝10章（ボス10体）
-    T.create = function () { return { lv: 1, exp: 0, bank: 0, won: 0, now: 1, bad: 0, st: {}, seen: {}, miss: [], train: 0, hot: [], pv: 2 }; };
+    T.create = function () { return { lv: 1, exp: 0, bank: 0, won: 0, now: 1, bad: 0, back: 0, st: {}, seen: {}, miss: [], train: 0, hot: [], pv: 2 }; };
     // 段の番号は quiz.js の SETS の番号。学年ごとの並びは rules.json の learn.grades。1年→4年と つながった1本の道として使い、g.grade（学年）と g.from（その学年の何段目から）の所から 1章に1段ずつ進む
     // g.base＝学年を決めた時に もう勝っていたボスの数。途中で変えても、レベルと章はそのまま、段だけが新しい所から始まる。g.grade が無い前の記録は 0（1〜10 の並び）のまま
     var ROAD = Object.keys(L.grades).filter(function (k) { return k !== '0'; }).sort().reduce(function (a, k) { return a.concat(L.grades[k]); }, []);
@@ -37,11 +37,19 @@
     T.why = function (g) { var s = S(g, T.top(g)), m = L.master; return T.passed(g) ? '' : s.last.length < m.last || sum(s.last) < m.ok ? 'more' : 'tomorrow'; };   // 画面の案内：もう少し解く／続きは あした
     // 出す段：身につくまでは 4問に1問が前の段の おさらい、身についたあとは半分が おさらい。2問つづけてまちがえたら1つ下の段を出し、合ったら今の段へ戻る
     T.past = function (g) { var l = road(g), i = at(g); return l.slice(Math.max(0, i - L.back), i).concat(g.grade ? L.extra.filter(function (x) { return l.indexOf(x.after) < i; }).map(function (x) { return x.step; }).slice(-2) : []); };   // 近い所から L.back 段（始めた所より前の段も「習ったもの」として入る）＋単位・文章題など
-    T.pick = function (g, rand) {
-      var top = T.top(g), p = T.past(g); if (g.now !== top && before(g, g.now)) return g.now; g.now = top;
-      if (T.waiting(g) && T.next(g) && rand() < L.ahead) return T.next(g);
+    // day＝今日。「やさしくする」を押した段（g.skip＝{ 段: 日 }）は、その日は出さない。いまの段で押した時は、もとになる段を出す
+    T.skip = function (g, k, day) { return !!day && !!g.skip && g.skip[k] === day; };
+    T.pick = function (g, rand, day) {
+      var top = T.top(g), p = T.past(g).filter(function (k) { return !T.skip(g, k, day); }); if (g.now !== top && before(g, g.now)) return free(g, g.now, day); g.now = top;
+      // いまの段の最近の L.stuck.n 問から10問で、合ったのが L.stuck.ok 問以下（「やさしくする」も外れに数える）：まだ早い。ほとんどを前の段にして、たまに試す
+      var lt = S(g, top).last, early = lt.length >= L.stuck.n && sum(lt) <= L.stuck.ok && rand() >= L.stuck.try;
+      if (early || T.skip(g, top, day)) return p.length && rand() < 0.5 ? p[Math.floor(rand() * p.length)] : free(g, lower(g, top), day);
+      if (T.waiting(g) && T.next(g) && !T.skip(g, T.next(g), day) && rand() < L.ahead) return T.next(g);
       return p.length && rand() < (T.mastered(g, top) ? L.reviewAfter : L.review) ? p[Math.floor(rand() * p.length)] : top;
     };
+    // 開いてすぐの問題：必ずできる段（前の段で、最近10問のうち8割合っている物。無ければ、もとになる段）
+    T.easy = function (g, day) { var top = T.top(g), l = T.past(g).filter(function (k) { if (T.skip(g, k, day)) return false; var z = S(g, k).last; return z.length > 4 && sum(z) >= z.length * 0.8; }); return l.length ? l[l.length - 1] : free(g, lower(g, top), day); };
+    function free(g, k, day) { for (var i = 0; i < 9 && T.skip(g, k, day) && lower(g, k) !== k; i++) k = lower(g, k); return k; }   // その日は出さない段なら、そのもとになる段へ
     function lower(g, step) { return L.easier[step] || step; }   // もとになる力の段（rules.json の learn.easier）
     // 1問終わった。a = { step, k:問題の名前, right:1回目で合った, eased:「やさしく する」を押した, hint:答える前に見たヒントの段（0〜3）, day:'2026-12-25', quit:まちがえたまま やめた（経験値なし） }。入った経験値を返す（戦いに負けても入る）
     T.answer = function (g, a) {
@@ -51,7 +59,7 @@
       if (s.days.indexOf(a.day) < 0) { s.days.push(a.day); if (s.days.length > 5) s.days.shift(); } if (good && !a.same && s.days.length > 1) s.other++;
       var helped = a.right && !a.eased && a.hint > 0 && a.hint < 3;   // ①②だけ見て、1回で合った：身についたとは数えないが、まちがいにもしない（特訓に入れない・段も下げない）
       var i = g.miss.indexOf(a.step + '|' + a.k); if (!good && !helped && i < 0) { g.miss.push(a.step + '|' + a.k); if (g.miss.length > 20) g.miss.shift(); } if (good && other && i >= 0) g.miss.splice(i, 1);
-      if (good) { g.bad = 0; g.now = top; } else if (!helped && ++g.bad >= L.down) { g.bad = 0; g.now = lower(g, a.step); }
+      if (good) { g.bad = 0; if (g.now !== top && before(g, g.now)) { if (a.step === g.now && (g.back = (g.back || 0) + 1) >= L.stay) g.now = top; } else g.now = top; } else if (!helped && ++g.bad >= L.down) { g.bad = 0; g.back = 0; g.now = lower(g, a.step); }   // 2問続けて外れたら もとになる段へ。そこで L.stay 問合うまで とどまる
       g.hot.push(good ? 1 : 0); if (g.hot.length > L.hot.last) g.hot.shift(); var hot = g.hot.length >= L.hot.last && sum(g.hot) >= L.hot.ok;
       var e = L.exp * (a.right ? 1 : L.fixed); if (a.hint && a.right) e *= L.hint || 0.7;   // ヒントを見て合った：まちがえて直した（fixed）より多く、自力より少ない
       if (a.eased) e *= L.easy; else if (before(g, a.step) && !other && s.days.length < 2) e *= L.easy;     // 前の段は、別の日の おさらいのときだけ 全部入る（その日に習ったばかりの段を くり返しても 3割）
