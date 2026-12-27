@@ -7,7 +7,7 @@
 ## 呼び方
 
 ```html
-<script src="race/race.js?r=18"></script>
+<script src="race/race.js?r=19"></script>
 ```
 ```js
 Race.open({
@@ -93,7 +93,7 @@ Race.open({
 
 `Race.open({ small: true })`。選ぶ画面を出さず、すぐ3問（1問で門2つ）→レース。ハンドルは「おまかせ」、アクセルは自動、相手は「やさしい」。文字はひらがなだけ。「もどる」は閉じて、呼んだ画面へ。「もう1回」のたびに2つのコースが入れかわる。問題に `say` があり、Yomi.auto のときは声で読む。みんなで対戦の入口は出ない。
 
-## コース（?r=14〜、?r=16 で 7本、?r=18 で 11本）
+## コース（?r=14〜、?r=16 で 7本、?r=19 で 11本）
 やさしい順に sakura・okashi・shima・yuki・tani・omocha・obake（race.js の COURSES：id・名前・ひとこと）。選ぶ画面の「コース」を押すと絵（m/pic_<id>.webp 480x300）が並ぶ。結果の「次のコースへ」と、small の「もう1回」は この順に進む。
 足し方：course2.py と courses_new.py（project-files ゲーム/レース/作り方/）で m/<id>.glb と .json を書き出す → COURSES に1行 → pic.js で写真をとって絵にする → `test/test.js <id>`・net.js・party.js・goal.js（全コース）と cshot.js の写真で点検 → 版（?r=）を上げる。
 .json の仕かけ（無ければ使わない）：
@@ -130,7 +130,7 @@ Race.open({
 - 物は `m/props3.glb`（project-files 作り方/ の props3.py）、コースの表は courses_new2.py。
 - 星のカップ＝okashi・omocha・obake。
 
-## 恐竜の島・海の底・星空の宇宙・妖怪の夏祭り（?r=18〜、11本）
+## 恐竜の島・海の底・星空の宇宙・妖怪の夏祭り（?r=19〜、11本）
 
 - kyoryu：道をわたる角のある恐竜（movers 'tori'、歩く）、骨のアーチ、トンネル、岩のとび台で谷を越える。空に翼竜、目印に火山。
 - umi：潮の流れ（belts。明るい水色 'shio' は前へ、紺 'shio2' は後ろへ。この部品が無いコースは今までの chev）、大きな貝のとび台、カニ（'kani'、横歩き）とくらげ（'kurage'）、サンゴの門。空にくじら。
