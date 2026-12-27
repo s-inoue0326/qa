@@ -8,10 +8,17 @@
     pin: { w: 0.44, h: 1.06, top: 0.36, th: 0.5, c: 0.75 }, f: [0.35, 0.12, 0.5, 0.5]                 // ピンの当たり：体の箱と頭の箱
   };
   B.spots = (function () { var l = []; for (var r = 0; r < 4; r++) for (var i = 0; i <= r; i++) l.push([(i - r / 2) * B.gap, B.head - r * B.gap * 0.866]); return l; })();
+  // 面ごとの ちがい：ピンの ならび（10本。[横（間 gap の何こ分か）, 列]）と、すべりやすさ・重力。ならびの間は どれも1本分より広い
+  var MEN = [
+    { at: null, g: 34, f: [0.35, 0.1, 0.12, 0.5] },
+    { at: [[0, 0], [-0.5, 1], [0.5, 1], [-1.5, 2], [-0.5, 2], [0.5, 2], [1.5, 2], [-0.5, 3], [0.5, 3], [0, 4]], g: 34, f: [0.1, 0.1, 0.06, 0.6] },          // こおり：ひし形。ピンが よくすべって 次のピンに当たる
+    { at: [[-0.5, 0], [0.5, 0], [-1, 1], [0, 1], [1, 1], [-1.5, 2], [-0.5, 2], [0.5, 2], [1.5, 2], [0, 3]], g: 34, f: [0.25, 0.1, 0.1, 0.6] },              // おかし：横に ひろい形（ピンも よくはねる）
+    { at: [[0, 0], [-0.95, 0.5], [0.95, 0.5], [-1.5, 1.5], [1.5, 1.5], [0, 1.6], [-1.3, 2.7], [1.3, 2.7], [-0.5, 3.4], [0.5, 3.4]], g: 11, f: [0.3, 0.3, 0.1, 0.75] }   // うちゅう：輪。ふわっと とぶ
+  ], TRI = B.spots.map(function (p) { return p.slice(); });
   function make(CN) {
     var W = new CN.World({ gravity: new CN.Vec3(0, -B.g, 0) }), mF = new CN.Material('f'), mP = new CN.Material('p'), mB = new CN.Material('b'), mW = new CN.Material('w');
     W.solver.iterations = 12; W.allowSleep = true; W.defaultContactMaterial.friction = 0.3;
-    [[mF, mP, B.f[0], 0.1], [mP, mP, B.f[1], B.f[2]], [mB, mP, 0.1, B.f[3]], [mF, mB, 0.05, 0.0], [mW, mB, 0, 0.75], [mW, mP, 0.2, 0.25]].forEach(function (c) { W.addContactMaterial(new CN.ContactMaterial(c[0], c[1], { friction: c[2], restitution: c[3] })); });
+    var cm = [[mF, mP, B.f[0], 0.1], [mP, mP, B.f[1], B.f[2]], [mB, mP, 0.1, B.f[3]], [mF, mB, 0.05, 0.0], [mW, mB, 0, 0.75], [mW, mP, 0.2, 0.25]].map(function (c) { var m = new CN.ContactMaterial(c[0], c[1], { friction: c[2], restitution: c[3] }); W.addContactMaterial(m); return m; });
     function fix(x, y, z, a, b, c, m) { var o = new CN.Body({ mass: 0, material: m }); o.addShape(new CN.Box(new CN.Vec3(a / 2, b / 2, c / 2))); o.position.set(x, y, z); W.addBody(o); return o; }
     var mid = (6 + B.end) / 2, len = 6 - B.end + 2, wx = B.lane + B.gut;
     fix(0, -0.5, mid, B.lane * 2, 1, len, mF);                                                                  // レーン
@@ -27,6 +34,7 @@
     var G = { B: B, ball: ball, pins: pins, up: [], hit: false, t: 0, state: 'aim', hits: [], bumper: true, size: B.r };
     pins.forEach(function (b) { b.addEventListener('collide', function (e) { if (G.state !== 'roll') return; var v = Math.abs(e.contact.getImpactVelocityAlongNormal()); if (v > 1.5) G.hits.push([v, b.position.x, b.position.y, b.position.z, e.body === ball]); if (!G.hit && e.body === ball) { G.hit = true; G.th = G.t; } }); });
     function stand(b) { var p = B.spots[b.id2]; b.position.set(p[0], b.c, p[1]); b.quaternion.set(0, 0, 0, 1); b.velocity.setZero(); b.angularVelocity.setZero(); b.wakeUp(); b.sleep(); }
+    G.men = function (i) { var m = MEN[i] || MEN[0]; B.spots.forEach(function (p, k) { p[0] = m.at ? m.at[k][0] * B.gap : TRI[k][0]; p[1] = m.at ? B.head - m.at[k][1] * B.gap * 0.866 : TRI[k][1]; }); W.gravity.set(0, -m.g, 0); cm[0].friction = m.f[0]; cm[0].restitution = m.f[1]; cm[1].friction = m.f[2]; cm[1].restitution = m.f[3]; G.rack(); };
     function away(b) { b.position.set((b.id2 - 5) * 2, -60, 40); b.velocity.setZero(); b.angularVelocity.setZero(); b.sleep(); }
     // 10本ならべる／残りだけ立て直す
     G.rack = function (keep) { if (!keep) G.up = pins.map(function () { return true; }); pins.forEach(function (b, i) { b.collisionResponse = G.up[i]; (G.up[i] ? stand : away)(b); }); };
@@ -47,7 +55,7 @@
     };
     G.down = function (b) { var q = b.quaternion, uy = 1 - 2 * (q.x * q.x + q.z * q.z); return uy < 0.86 || b.position.y < b.c - 0.25; };
     function finish() { G.state = 'done'; G.fell = []; pins.forEach(function (b, i) { if (G.up[i] && G.down(b)) { G.up[i] = false; G.fell.push(i); } }); G.left = G.up.filter(Boolean).length; }
-    G.rack(); G.ready(false, true); return G;
+    G.men(0); G.ready(false, true); return G;
   }
-  root.BowlCore = { B: B, make: make };
+  root.BowlCore = { B: B, make: make, MEN: MEN };
 })(typeof window === 'undefined' ? globalThis : window);
