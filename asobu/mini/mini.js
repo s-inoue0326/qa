@@ -91,7 +91,7 @@
         [].slice.call(p.children).sort(function (a, b) { return (a.matches('.mi-row') ? 1 : 0) - (b.matches('.mi-row') ? 1 : 0); }).forEach(function (c) { if (c.matches('.mi-c')) return; if (c.matches('.mi-row')) { var n = c.querySelector('.on'); add(c.firstElementChild); if (n) add(n, 'いまは、'); return; } var b = c.querySelectorAll('button'); if (!b.length) return add(c); b.forEach(function (x) { if (!x.disabled) add(x); }); }); return l; }
       if (S0 && +S0.n > 1 && X.who >= 0 && G && !G.free) l.push({ s: (X.who + 1) + '人目の番。', e: $('.pt-s>div.on') || X.hud });
       if (G && G.say) { var g = G.say(); if (g) return l.concat([].concat(g).map(function (x) { return typeof x === 'string' ? { s: clean(F(x).replace(/<rt>.*?<\/rt>/g, '').replace(/<br>/g, '。').replace(/<[^>]*>/g, '')), e: X.hud } : { s: clean(words(x)), e: x }; })); }
-      ['.ck-g', '.ko-g', '.ds-b', '.dg-top', '.ry-n', '.mi-tip'].forEach(function (s) { add($(s)); }); if (!l.length && X.lead) l.push({ s: clean(X.lead), e: X.hud }); return l;
+      ['.ck-g', '.ko-g', '.ds-b', '.dg-top', '.ry-n', '.mi-tip'].forEach(function (s) { add($(s)); }); if (l.length && !$('.mi-tip') && yukas[0] && yukas[0].t) l.push({ s: yukas[0].t, e: X.hud }); if (!l.length && X.lead) l.push({ s: clean(X.lead), e: X.hud }); return l;
     }
     function quiet() { saying++; if (lit) lit.classList.remove('mi-lit'); lit = null; var b = $('.mi-vo'), was = b && b.classList.contains('on'); if (b) b.classList.remove('on'); try { VOICE.stop(); } catch (e) {} if (BGM && BGM.hush && b && was) BGM.hush(stop); }
     function read() {
@@ -193,9 +193,11 @@
     function menL() { return G && G.men && root.Men && Men.MEN[X.id] || null; }
     function men(S) {   // 選んだ面の景色と しかけにする。読めなかったら はじめの面で遊ぶ
       var l = menL(); if (!l) return Promise.resolve(); S.men = clamp(Math.floor(+S.men) || 0, 0, l.length - 1); if (menNow === S.men) return Promise.resolve(); var my = gen, i = S.men; wait(true);
-      return Promise.resolve(G.men(l[i], i)).catch(function (e) { console.error(e); S.men = i = 0; return G && G.men(l[0], 0); }).then(function () { if (dead || my !== gen) return new Promise(function () {}); menNow = i; wait(false); });
+      return Promise.resolve(G.men(l[i], i)).catch(function (e) { console.error(e); S.men = i = 0; return G && G.men(l[0], 0); }).then(function () { if (dead || my !== gen) return new Promise(function () {}); menNow = i; yukas.forEach(function (m) { m.step(); }); wait(false); });
     }
-    X.setMen = men;
+    var yukas = []; X.setMen = men;
+    // 床の絵：w 幅、q {row, deep, stand}。読めなかった時は 空の入れ物。put(x, y, z, 倍率) と step(名前) を持つ
+    X.yuka = function (w, q) { var T = X.T3, m = root.Yuka && root.MiniBun ? Yuka.make(T, null, w, q) : new T.Object3D(); m.put = function (x, y, z, s) { m.position.set(x, y, z); m.scale.setScalar(s || 1); return m; }; m.step = function (n) { var y = m.set && MiniBun.yuka(X.id, X.small, n); if (m.set) m.set(y); m.t = y ? y.t : ''; return m; }; yukas.push(m); return m; };
     function where(S, back) {   // back＝もどるで 1つ前の画面へ（false を返す）。無ければ 一覧へ
       var l = menL(); if (!l) return Promise.resolve(true); var d = got()[X.id] || [], nx = l.findIndex(function (_, i) { return !d[i]; }); if (nx < 0) nx = (+S.men + 1) % l.length;
       return new Promise(function (ok) {
@@ -276,7 +278,7 @@
     function onHide() { if (document.hidden && !$('.mi-ov')) pause(); } document.addEventListener('visibilitychange', onHide);
 
     function wait(on) { $('.mi-load').style.display = on ? '' : 'none'; }
-    function drop() { quiet(); gen++; X.log = X.st = X.re = X.kept = null; X.base = 0; X.id = null; X.who = 0; S0 = null; X.lead = ''; timers = []; if (G && G.end) G.end(); G = null; menNow = -1; if (root.Men) Men.drop(X); X.hud.innerHTML = ''; var m = $('.mi-msg'); if (m) m.remove(); if (scene) { scene.traverse(function (o) { if (o.isInstancedMesh && o !== cube) o.dispose(); if (o.isSprite && o.material.map) { o.material.map.dispose(); o.material.dispose(); } }); while (scene.children.length) scene.remove(scene.children[0]); } }
+    function drop() { quiet(); gen++; X.log = X.st = X.re = X.kept = null; X.base = 0; X.id = null; X.who = 0; S0 = null; X.lead = ''; timers = []; if (G && G.end) G.end(); yukas.splice(0).forEach(function (m) { if (m.free) m.free(); }); G = null; menNow = -1; if (root.Men) Men.drop(X); X.hud.innerHTML = ''; var m = $('.mi-msg'); if (m) m.remove(); if (scene) { scene.traverse(function (o) { if (o.isInstancedMesh && o !== cube) o.dispose(); if (o.isSprite && o.material.map) { o.material.map.dispose(); o.material.dispose(); } }); while (scene.children.length) scene.remove(scene.children[0]); } }
     // 一覧：ミニゲーム＋ほかの所の遊び（opt.more＝[{ id, n, s, at 何番目 }]。押すと 閉じてから opt.onMore(id)）
     function tiles() { var l = LIST.slice(); (opt.more || []).forEach(function (m) { l.splice(m.at || 0, 0, { id: m.id, n: m.n, s: m.s, more: true }); }); return l; }
     function hanas(id) { var l = root.Men && Men.MEN[id], d = got()[id] || []; return l && d.some(Boolean) ? '<i class="mi-hs" aria-label="はなまる ' + d.filter(Boolean).length + 'こ">' + l.map(function (_, i) { return '<b class="' + (d[i] ? 'on' : '') + '"></b>'; }).join('') + '</i>' : ''; }
@@ -294,7 +296,7 @@
     function close() { if (dead) return; quiet(); dead = true; drop(); cancelAnimationFrame(raf); root.removeEventListener('resize', size); if (root.visualViewport) root.visualViewport.removeEventListener('resize', size); root.removeEventListener('keydown', onKey, true); root.removeEventListener('keyup', onKey, true); document.removeEventListener('visibilitychange', onHide); if (ren) { ren.dispose(); if (ren.forceContextLoss) ren.forceContextLoss(); } el.remove(); if (BGM) { if (BGM.hush) BGM.hush(false); BGM.play(song0); } if (root.Pad) root.Pad.field = field0; root.Mini.now = null; finish(results); }
     X.close = close; root.Mini.now = X;
     raf = requestAnimationFrame(function (m) { last = m; frame(m); });
-    Promise.all([css()].concat([['men.js', 'Men'], ['bun.js', 'MiniBun'], ['../js/annai.js', 'Annai']].map(function (l) { return script(BASE + l[0] + VER, l[1]).catch(function (e) { console.error(e); }); })))   // 案内や面が読めなくても、遊びは始められる
+    Promise.all([css()].concat([['men.js', 'Men'], ['bun.js', 'MiniBun'], ['../js/annai.js', 'Annai'], ['../js/yuka.js', 'Yuka']].map(function (l) { return script(BASE + l[0] + VER, l[1]).catch(function (e) { console.error(e); }); })))   // 案内や面が読めなくても、遊びは始められる
     .then(function () { var f = opt.from; if (f && LIST.some(function (g) { return g.id === f.id; })) { X.from = f; return play(f.id, true); } return opt.only ? play(opt.only) : hub(); }).catch(function (e) { console.error(e); close(); });
     return new Promise(function (ok) { finish = ok; });
   }

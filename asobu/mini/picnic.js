@@ -15,14 +15,16 @@
     var W = 24, D = 14, MI = 0, Wd = null, old0 = -1, land = null, seaM = keep(new T3.MeshBasicMaterial({ color: '#46b8ea' })), sea = at(new T3.Mesh(keep(new T3.PlaneGeometry(500, 500)), seaM), 0, -1.6, 0); sea.rotation.x = -Math.PI / 2; sc.add(sea);
     // 面：床の色 [市松の2色, おくの1段]。すべる＝こおり、ころがる物＝すいか・ビーチボール・雪玉・かぼちゃ
     var TC = [['#8fdc78', '#a3e68a', '#7fd06a'], ['#ffe3a2', '#ffedbd', '#f5d48a'], ['#c3e4ff', '#dcf0ff', '#f4faff'], ['#76b08f', '#84bd9b', '#62a082']];
+    var yus = [X.yuka(6.6), X.yuka(6.6)]; sc.add(yus[0], yus[1]);   // シートの左右の 草に 書いた「すること」
     async function men(m, i) {
       Wd = await root.Men.set(X, m, {}, [], 18); MI = i; seaM.color.set(Wd ? Wd.sea : '#46b8ea'); ground();
       mel.children.slice().forEach(function (c) { mel.remove(c); }); var h = i === 1 ? X.mesh(Wd.P.roller) : i === 2 ? new T3.Mesh(ballG, ballM) : i === 3 ? X.mesh(Wd.P.kabocha) : null; if (!h) return mel.add(mel0);
       var g = new T3.Group(), b, s; g.add(h); b = new T3.Box3().setFromObject(g); s = 2 / Math.max(b.max.x - b.min.x, b.max.y - b.min.y); g.scale.setScalar(s); g.position.set(-(b.min.x + b.max.x) / 2 * s, -(b.min.y + b.max.y) / 2 * s, -(b.min.z + b.max.z) / 2 * s); mel.add(g);
     }
     var ballG = keep(new T3.IcosahedronGeometry(1, 1)), ballM = keep(new T3.MeshLambertMaterial({ color: '#ffffff', flatShading: true }));
+    function yp() { var tall = W < 20; yus[1].scale.setScalar(tall ? 0.001 : 1); if (tall) yus[0].put(0, 0.04, -D / 2 + 4); else yus.forEach(function (m, i) { m.position.set((i ? 1 : -1) * (W / 2 - 4), 0.04, D / 2 - 2.6); }); }
     function ground() {
-      var w = X.w / Math.max(1, X.h) < 0.95 ? 14 : 24, d = w === 14 ? 22 : X.h < 480 ? 12 : X.w / X.h < 1.5 ? 16 : 14; if (land && w === W && d === D && old0 === MI) return false; old0 = MI; W = w; D = d; if (land) { sc.remove(land); land.traverse(function (o) { if (o.isInstancedMesh) o.dispose(); }); } land = new T3.Group();
+      var w = X.w / Math.max(1, X.h) < 0.95 ? 14 : 24, d = w === 14 ? 22 : X.h < 480 ? 12 : X.w / X.h < 1.5 ? 16 : 14; if (land && w === W && d === D && old0 === MI) return false; old0 = MI; W = w; D = d; if (land) { sc.remove(land); land.traverse(function (o) { if (o.isInstancedMesh) o.dispose(); }); } land = new T3.Group(); yp();
       var tl = [], ed = [], fl = [], x, z; for (x = -W / 2 + 1; x < W / 2; x += 2) for (z = -D / 2 + 1; z < D / 2; z += 2) { tl.push([x, 0, z]); if (z > D / 2 - 2 || Math.abs(x) > W / 2 - 2) ed.push([x, 0, z, z > D / 2 - 2 ? 0 : x > 0 ? Math.PI / 2 : -Math.PI / 2]); }
       var im = X.many(P.tile, tl), c = new T3.Color(); tl.forEach(function (v, i) { im.setColorAt(i, c.set(((v[0] + v[2]) / 2 & 1) ? TC[MI][0] : TC[MI][1])); }); var eg = X.many(P.edge, ed); land.add(im, eg); if (Wd) root.Men.tint(X, eg, { any: Wd.side });
       for (x = 0; x < 26; x++) fl.push([(x * 7.31 % 1 + (x * 5 % 13) / 13) % 1 * (W - 1.4) - W / 2 + 0.7, 0, (x * 11 % 26) / 26 * (D - 1.4) - D / 2 + 0.7, x, 0.8 + x % 3 * 0.15]); if (!Wd) land.add(X.many(P.flower, fl));

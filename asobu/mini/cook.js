@@ -55,6 +55,7 @@
     function finished(c, tp) { var g = new T3.Group(); g.add(slice(1, c, 1.5)); for (var i = 0; i < 6; i++) { var q = i * Math.PI / 3; g.add(at(X.mesh(MP[H.mesh[tp]]), Math.sin(q) * 0.94, H.h, Math.cos(q) * 0.94, q, H.big)); } g.add(at(X.mesh(MP[H.mesh[tp]]), 0, H.h, 0, 0, H.big * 1.3)); return g; }
 
     // ---- 面（お店）：作る物・のせる物・部屋の色 ----
+    var yu = X.yuka(6, { row: 1, deep: 1.4 }); sc.add(yu);   // 台の手前に 書いた「すること」
     async function men(m, i) {
       var q = i ? await X.load('men') : {}, D = root.Men; MI = i; H = SHOP[i]; MP = Object.assign({}, q, P); D.tint(X, room, H.wall && { brown: H.wall[0], red: H.wall[1], green: H.wall[1] }); D.tint(X, carton, H.pour && { blue: H.pour[0], green: H.pour[0], red: H.pour[0] }); milkM.color.set(H.pour ? H.pour[0] : '#ffffff'); top.material.color.set(H.pour ? H.pour[1] : '#e8f1fb'); X.sky(H.wall ? H.wall[0] : '#ffe9c2', H.wall ? H.wall[0] : '#ffe9c2'); G = C.make(S.lv, null, MI);
     }
@@ -62,7 +63,7 @@
     // ---- カメラ ----
     var cx = 0, zoom = 0; function camera(dt) {
       var show = mode === 'menu' || mode === 'party', tn = Math.tan(17 * Math.PI / 180), tall = cam.aspect < 0.9, low = X.h < 480, x = show ? 0 : o ? ST[o.t] : 0, hh = show ? (tall ? 5.4 : 4.4) : low ? 3.5 : 4.0, d = Math.max(hh / tn, (show ? (tall ? 5.6 : 7.6) : o && o.t === 'bake' ? 4.5 : 3.9) / (tn * cam.aspect)), k = X.still ? 1 : 1 - Math.exp(-dt * 5); if (!zoom) { zoom = d; cx = x; } cx += (x - cx) * k; zoom += (d - zoom) * k;
-      var y = show ? 2.6 : low ? 1.55 : 2.3; cam.fov = 34; cam.updateProjectionMatrix(); cam.position.set(cx + (mode === 'menu' && !X.still ? Math.sin(t * 0.4) * 0.8 : 0), y + zoom * 0.17, zoom); cam.lookAt(cx, y, 0);
+      var y = show ? 2.6 : low ? 1.55 : 2.3; cam.fov = 34; cam.updateProjectionMatrix(); yu.put(cx, 0.06, 2); yu.visible = !!o && !show; cam.position.set(cx + (mode === 'menu' && !X.still ? Math.sin(t * 0.4) * 0.8 : 0), y + zoom * 0.17, zoom); cam.lookAt(cx, y, 0);
     }
     function tick(dt) {
       t += dt; joy = Math.max(0, joy - dt); var k = X.still ? 1 : 1 - Math.exp(-dt * 7);
@@ -111,7 +112,7 @@
     async function game() {
       var re = X.re, i, n; X.re = null; team = X.begin(S, re && re.st); n = team.n; log = X.log = re ? re.log : []; done3.forEach(function (g) { sc.remove(g); }); done3 = []; tops = []; Gs = re ? re.Gs : null; if (!Gs) { Gs = []; for (i = 0; i < n; i++) Gs.push(C.make(X.lv(S, i), null, MI).orders); } if (re) re.tops.forEach(function (tp, c) { cake(c, tp); }); X.bgm(root.Bgm && root.Bgm.LOOP && root.Bgm.LOOP.mini ? 'mini' : 'field');
       for (i = re ? re.i : 0; i < 12; i++) {
-        oi = i; who = (team.st + i + (n % 2 ? 0 : Math.floor(i / 4))) % n; G = C.make(X.lv(S, who), null, MI); o = Gs[who][i]; first = re && re.i === i ? re.first : true; miss = 0; tried = ''; mode = 'show'; save(); load(); if (n > 1) X.turn(who, 1.1); else if (i % 4 === 0) X.msg((o.cake + 1) + 'つ目《め》の 注文《ちゅうもん》！', 'ok dg', 1.1); hud(); pad(); await X.wait(700); mode = 'play'; pad(); if (X.small) X.later(X.read, 200); if (o.t === 'bake' && !o.set) X.tip(o.easy ? 'オーブンの タイマーを 合《あ》わせよう' : '時計《とけい》が 今《いま》の 時《じ》こくだよ。何分《なんぷん》 焼《や》くと いいかな'); else if (i < 4) X.tip(o.t === 'cut' ? (o.pre ? 'もう 切《き》れているよ。何切《なんき》れ のせる？' : '切《き》る数《かず》を 決《き》めてから のせよう') : 'ボタンで ぴったりに しよう'); await new Promise(function (ok) { okay = ok; });
+        oi = i; who = (team.st + i + (n % 2 ? 0 : Math.floor(i / 4))) % n; G = C.make(X.lv(S, who), null, MI); o = Gs[who][i]; first = re && re.i === i ? re.first : true; miss = 0; tried = ''; mode = 'show'; save(); load(); if (n > 1) X.turn(who, 1.1); else if (i % 4 === 0) X.msg((o.cake + 1) + 'つ目《め》の 注文《ちゅうもん》！', 'ok dg', 1.1); hud(); pad(); await X.wait(700); mode = 'play'; pad(); if (X.small) X.later(X.read, 200); if (o.t === 'bake' && !o.set) X.tip(o.easy ? 'オーブンの タイマーを 合《あ》わせよう' : '時計《とけい》が 今《いま》の 時《じ》こくだよ。何分《なんぷん》 焼《や》くと いいかな'); else if (i < 4) X.tip(o.t === 'cut' ? (o.pre ? 'もう 切《き》れているよ。何切《なんき》れ のせる？' : '切《き》る数《かず》を 決《き》めてから のせよう') : ''); await new Promise(function (ok) { okay = ok; });
         if (i % 4 === 3) await decorate(o.cake);
       }
       await finish();

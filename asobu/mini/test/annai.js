@@ -14,4 +14,6 @@ ids.forEach(function (id) {
   }); }); });
 });
 Object.keys(M.all).forEach(function (id) { if (ids.indexOf(id) < 0) console.log('（一覧に無い文：' + id + '）'); });
+// 床の絵：絵が2〜3こ・12文字まで・漢字なし・絵の名前がある
+global.Annai = A; var Y = require('../../js/yuka.js'); Object.keys(M.YUKA).forEach(function (id) { Object.keys(M.YUKA[id]).forEach(function (k) { var l = M.YUKA[id][k], t = l[l.length - 1], e = l.slice(0, -1), w = '床の絵 ' + id + ' ' + k + '：'; if (e.length < 2 || e.length > 3) bad(w + '絵の数'); e.forEach(function (n) { if (!Y.has(n)) bad(w + '無い絵 ' + n); }); if (t.replace(/ /g, '').length > 12 || /[^ぁ-んァ-ヶー0-9 ]/.test(t)) bad(w + t); }); });
 console.log(ng ? ng + 'こ NG' : 'ok：' + ids.length + '本、いちばん長い案内 ' + max.toFixed(1) + '秒'); process.exit(ng ? 1 : 0);

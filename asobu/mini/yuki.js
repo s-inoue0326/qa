@@ -37,6 +37,7 @@
     var fireM = at(X.mesh(P.fire), FIRE[0], 0, FIRE[1]); FIX.add(at(X.mesh(P.gate), GATE[0], 0, GATE[1]), fireM); at(flame, FIRE[0], 0, FIRE[1]); FIX.add(flame); solid.push([GATE[0] - 2.1, GATE[1], 0.3], [GATE[0] + 2.1, GATE[1], 0.3], [FIRE[0], FIRE[1], 1]); var solid0 = solid;
     var glow = X.shadow(8, 8); glow.material = keep(glow.material.clone()); glow.material.color.set('#ffb35c'); keep(glow.geometry); glow.position.set(FIRE[0], 0.03, FIRE[1]); FIX.add(glow);
     var wa = X.mesh(P.wa); sc.add(wa);
+    var yu = X.yuka(7.4, { deep: 1.5 }); sc.add(yu);   // わの 手前に 書いた「すること」
     var KI2 = [[-2.6, 0.2, 0.62], [3.8, 0.6, 0.62], [8.5, 11.5, 0.6], [-9.5, -5.5, 0.62]], moreT = null;   // よるの もり：道の と中の 木（いちばん大きい玉でも 横を 通れる）
     async function men(m, i) {
       var D = root.Men, w = await D.set(X, m, {}, [ki], 0); MI = i; ym = YM[i]; wet = m.id === 'suna'; FIRE = wet ? [POND[0], POND[1]] : FIRE0; [fireM, flame, glow].forEach(function (o) { o.visible = !wet; }); if (w) glow.visible = false;
@@ -73,7 +74,7 @@
 
     // ---------------- 雪のかたまり ----------------
     var COL = ['#ffffff', '#ffe2a0'], MT = [X.mat, keep(X.mat.clone())]; MT[1].color.set('#ffd98a');
-    function free(x, z, r) { return Math.hypot(x - b.x, z - b.z) > 5 && !solid.some(function (s) { return Math.hypot(x - s[0], z - s[1]) < s[2] + r + 0.6; }) && Math.hypot(x - GATE[0], z - GATE[1]) > 5 && Math.hypot(x - FIRE[0], z - FIRE[1]) > 4.5 && z > -9.5 && !(wet && Math.hypot(x - POND[0], z - POND[1]) < POND[2] + 1) && !W.lumps.some(function (l) { return Math.hypot(x - l.x, z - l.z) < 5.6; }); }
+    function free(x, z, r) { return Math.hypot(x - b.x, z - b.z) > 5 && !solid.some(function (s) { return Math.hypot(x - s[0], z - s[1]) < s[2] + r + 0.6; }) && Math.hypot(x - GATE[0], z - GATE[1]) > 5 && Math.hypot(x - FIRE[0], z - FIRE[1]) > 4.5 && z > -9.5 && !(wet && Math.hypot(x - POND[0], z - POND[1]) < POND[2] + 1) && !(Math.abs(x - yu.position.x) < 3.6 && Math.abs(z - yu.position.z) < 2.6) && !W.lumps.some(function (l) { return Math.hypot(x - l.x, z - l.z) < 5.6; }); }
     function lump(k, by) { var x, z, g = 0; if (by) do { var w = Math.random() * 6.3, d = 5.1 + Math.random() * 2.4; x = b.x + Math.cos(w) * d; z = b.z + Math.sin(w) * d; } while (!(Math.abs(x) < HALF - 2 && Math.abs(z) < HALF - 2 && free(x, z, 0.7)) && g++ < 200); if (!by || g > 199) do { x = (Math.random() * 2 - 1) * (HALF - 2.5); z = -9 + Math.random() * (HALF + 6.5); } while (!free(x, z, 0.7) && g++ < 300); var m = X.mesh(PB[k ? 'lump2' : 'lump'] || P[k ? 'lump2' : 'lump'], MT[k]), o = { x: x, z: z, k: k, m: m, r: k ? 0.95 : 0.65 }; at(m, x, 0, z, Math.random() * 6); m.scale.setScalar(0.01); anim(0.4, function (u) { m.scale.setScalar(Math.max(0.01, u)); }); W.g.add(m); W.lumps.push(o); }
     function gone(s) { if (s.parent) s.parent.remove(s); s.material.map.dispose(); s.material.dispose(); }
     function say3(s, x, y, z) {   // ふわっと上がる「+10cm」
@@ -118,7 +119,7 @@
     }
     function next(re) {   // つぎの注文。雪のかたまりは 雪玉から見える所にも おく。大きな玉でも 間を通れるように はなす
       W.idle = 0; W.view = null; if (W.i >= 6) return bonus(); mode = 'play'; var n = Math.floor(W.i / 2), part = W.i % 2, s = SPOT[n], Q = C.RULE[S.lv]; if (!re) { W.miss = 0; W.q = C.order(S.lv, part, part ? W.done[n].b : 0, W.last && W.last[part]); W.last = W.last || []; W.last[part] = W.q.a; fresh(clamp(s[0] * 0.6, -6, 6), s[1] + 8.5, Q.st, Math.PI); }
-      at(wa, s[0], 0, s[1]); wa.visible = true; var two = Q.add.length > 1; for (var i = 0; i < 3; i++) lump(two ? i % 2 : 0, true); while (W.lumps.length < (two ? 12 : 10)) lump(two ? W.lumps.length % 2 : 0); card(); tip(W.q.say, 9); if (X.small) X.later(function () { if (mode === 'play') X.read(); }, 500); save();
+      at(wa, s[0], 0, s[1]); wa.visible = true; yu.step(); yu.put(clamp(s[0] * 0.6, -6, 6), 0.03, s[1] + 3.8, 0.76); var two = Q.add.length > 1; for (var i = 0; i < 3; i++) lump(two ? i % 2 : 0, true); while (W.lumps.length < (two ? 12 : 10)) lump(two ? W.lumps.length % 2 : 0); card(); tip(W.q.say, 9); if (X.small) X.later(function () { if (mode === 'play') X.read(); }, 500); save();
     }
     function put() {   // 「できた！」
       var q = W.q, n = Math.floor(W.i / 2), s = SPOT[n]; W.idle = 0;
@@ -130,7 +131,7 @@
     function save() { if (mode === 'play') X.mark(state()); }
     // ---- おまけ：大きな雪玉で 氷ブロックを たおす（問題は無い。数で終わる） ----
     function bonus() {
-      mode = 'bonus'; wa.visible = false; card(); W.lumps.splice(0).forEach(function (l) { W.g.remove(l.m); }); fresh(0, 9, 150, 0); W.ice = []; [[-4, 1], [4.5, 2.5], [0, -5], [-11, -5], [10.5, -7.5], [-13, 13], [9, 15]].forEach(function (c, i) { [[0, 0], [1.15, 0.2], [0.5, -1.1]].slice(0, i ? 3 : 2).forEach(function (o) { var x = c[0] + o[0], z = c[1] + o[1], m = at(X.mesh(P.ice), x, 0, z, (i % 3 - 1) * 0.3, 1.15); W.g.add(m); W.ice.push({ x: x, z: z, m: m }); }); }); tip(lead(), 6); if (X.small) X.later(function () { X.read(); }, 400); count(); X.bgm(root.Bgm && root.Bgm.LOOP && root.Bgm.LOOP.mini2 ? 'mini2' : 'mini');
+      mode = 'bonus'; wa.visible = false; yu.step('kori'); yu.put(0, 0.03, 4); card(); W.lumps.splice(0).forEach(function (l) { W.g.remove(l.m); }); fresh(0, 9, 150, 0); W.ice = []; [[-4, 1], [4.5, 2.5], [0, -5], [-11, -5], [10.5, -7.5], [-13, 13], [9, 15]].forEach(function (c, i) { [[0, 0], [1.15, 0.2], [0.5, -1.1]].slice(0, i ? 3 : 2).forEach(function (o) { var x = c[0] + o[0], z = c[1] + o[1], m = at(X.mesh(P.ice), x, 0, z, (i % 3 - 1) * 0.3, 1.15); W.g.add(m); W.ice.push({ x: x, z: z, m: m }); }); }); tip(lead(), 6); if (X.small) X.later(function () { X.read(); }, 400); count(); X.bgm(root.Bgm && root.Bgm.LOOP && root.Bgm.LOOP.mini2 ? 'mini2' : 'mini');
     }
     function count() { var e = X.$('.yk-c'); if (mode !== 'bonus') { if (e) e.remove(); return; } if (!e) { e = document.createElement('div'); e.className = 'yk-c'; X.hud.appendChild(e); } e.textContent = 'あと ' + W.ice.length + 'こ'; }
     function smash() { W.ice.slice().forEach(function (o) { if (Math.hypot(o.x - b.x, o.z - b.z) > b.r + 0.6) return; W.ice.splice(W.ice.indexOf(o), 1); var m = o.m, dx = (o.x - b.x) * 3 + b.vx * 0.9, dz = (o.z - b.z) * 3 + b.vz * 0.9, n = 20 - W.ice.length; X.noise(0.12, 0.3, 1800); X.tone(500 + n * 30, 0.16, 0.12, 'triangle', 700 + n * 30); X.burst(o.x, 0.8, o.z, 14, 5, ['#9fe0ff', '#ffffff']); anim(0.9, function (u) { m.position.set(o.x + dx * u, Math.sin(u * Math.PI) * 3.2, o.z + dz * u); m.rotation.x = u * 7; m.rotation.z = u * 5; m.scale.setScalar(1.15 * (1 - u * u)); }, function () { W.g.remove(m); }); count(); if (!W.ice.length) finish(); }); }

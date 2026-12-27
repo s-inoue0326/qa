@@ -50,6 +50,7 @@
     }
 
     // ---- 面 ----
+    var yu = X.yuka(7).put(0, 0.05, -3); sc.add(yu);   // 線路の内がわに 書いた「すること」
     async function men(m, i) {
       var w = await root.Men.set(X, m, { main: [[1.2, 0, 1.2, 0.2, m.id === 'yuki' ? 1.05 : 0.68]], big: [[-13.6, -0.4, -10.4, 0.4, 0.7], [14.6, -0.4, 9, -0.4, 0.5]], mid: [[-3.6, 0, 1.2, 0, 0.75], [4.6, 0, 1.4, 1, 0.75], [-12.6, -0.1, -4.8, 0, 0.7], [12.4, -0.1, 4.4, 0, 0.7], [-1.2, 0, 2.4, 2, 0.6]], low: [[3, 0, 2.7, 0, 0.8], [-5.2, 0, 2.4, 1, 0.8], [12.6, -0.1, -5, 1, 0.8], [-12.6, -0.1, 5, 1, 0.8]], air: [[-26, 12, -50, 0, 1.2], [24, 14, -56, 0, 1.4]] }, [own0], 16);
       MI = i; fo = FORM[i]; LC = w ? [w.side, w.top] : ['#ffe2a4', '#6fc04e']; GC = w ? [w.top2, w.top, '#ffffff'] : ['#7ccc58', '#63b344', '#86d45f']; if (m.id === 'sabaku') GC[2] = '#ffe9b8'; sea.material.color.set(w ? w.sea : '#35bfe0'); lay(); lots(); G = fresh();
@@ -57,7 +58,7 @@
 
     // ---- カメラ：選ぶ時は 汽車の少し先まで、見わたす時は島全体 ----
     var cp = null, cl = new T3.Vector3(), wide = false; function camera(dt) {
-      var tall = cam.aspect < 0.9, tn, d, x, z; cam.fov = 36; cam.updateProjectionMatrix(); tn = Math.tan(18 * Math.PI / 180);
+      var tall = cam.aspect < 0.9, tn, d, x, z; if (tall) yu.put(-5.5, 0.05, -2.7, 0.76); else yu.put(-2.6, 0.05, -3, 0.95); cam.fov = 36; cam.updateProjectionMatrix(); tn = Math.tan(18 * Math.PI / 180);
       if (mode === 'menu' || wide) { d = Math.max(11.5 / tn, 14.6 / (tn * cam.aspect)); x = mode === 'menu' ? Math.sin(t * 0.2) * 2 : 0; z = tall ? 1 : 0.6; }
       else { var o = train[who], h = pos(o.s), f = pos(o.s + 3); x = (h.x * 1.2 + f.x) / 2.2; z = (h.z * 1.2 + f.z) / 2.2 - 0.4; d = Math.max(6.2 / tn, 6.6 / (tn * cam.aspect)); if (mode === 'ask') z += tall ? 1.5 : 2.6; if (mode === 'pick') { var l3 = [h, pos(o.s - 0.8)].concat(tk.map(function (n) { return ps[dest(n)]; })), xs = l3.map(function (p) { return p.x; }), zs = l3.map(function (p) { return p.z; }), x0 = Math.min.apply(0, xs), x1 = Math.max.apply(0, xs), z0 = Math.min.apply(0, zs) - 2.6, z1 = Math.max.apply(0, zs); x = (x0 + x1) / 2; z = (z0 + z1) / 2 + (tall ? 0.6 : 1); d = Math.min(Math.max(11.5 / tn, 14.6 / (tn * cam.aspect)), Math.max(d, ((z1 - z0) * 0.44 + 3.4) / tn, ((x1 - x0) / 2 + 2.2) / (tn * cam.aspect))); } }
       var e = 0.9, g = new T3.Vector3(x, Math.sin(e) * d, z + Math.cos(e) * d), l = new T3.Vector3(x, 0, z), k = 1 - Math.exp(-dt * 4); if (!cp) { cp = g.clone(); cl.copy(l); } cp.lerp(g, k); cl.lerp(l, k); cam.position.copy(cp); cam.lookAt(cl);

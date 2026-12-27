@@ -57,7 +57,23 @@
     dash: { 1: [['とびらを どんどん 通《とお》って', '丸太《まるた》を とびこえながら とびらを 通《とお》って']], 2: [['とびらを どんどん 通《とお》って', 'こおりを すべって、とびらを 通《とお》って']], 3: [['とびらを どんどん 通《とお》って', '宇宙《うちゅう》を 回《まわ》りながら とびらを 通《とお》って']] }
   };
   function chi(id, S, s) { ((CHI[id] || {})[S && S.men || 0] || []).forEach(function (w) { s = s.split(w[0]).join(w[1]); }); return s; }
+  // 床の絵（../js/yuka.js）：[絵の名前…, ひらがなの短い言葉]。k＝5・6さい、s＝小学生。途中で する事が変わる遊びは、名前つきで分ける
+  var YUKA = {
+    bowl: { s: ['flick', 'ball', 'pins', 'ころがして たおそう'] },
+    rhythm: { s: ['kid', 'drum', 'hand', 'のったら タッチ'] },
+    dig: { s: ['map', 'dig', 'gem', 'おなじ ところを ほる'] },
+    paint: { s: ['card', 'nuri', 'ひろく ぬろう'] },
+    rail: { s: ['ticket', 'train', 'shop', 'おみせを かおう'] },
+    koro: { k: ['link', 'check', 'おなじ いろを つなぐ'], s: ['tasu', 'check', 'つないで かずを つくる'] },
+    cook: { s: ['cup', 'onaji', 'check', 'ちゅうもんと おなじに'] },
+    dash: { s: ['narabi', 'hatena', 'つづきの とびらへ'] },
+    golf: { k: ['ball', 'flag', 'はたまで なぞる'], s: ['ball', 'course', 'flag', 'はたの かずへ うつ'] },
+    picnic: { s: ['apple', 'mat', 'あつめて シートへ'] },
+    sora: { s: ['kid', 'ring', 'じゅんばんに くぐる'], tegami: ['mail', 'shima', 'てがみを とどける'], fusen: ['kid', 'fusen', 'ふうせんを わろう'] },
+    yuki: { k: ['snow', 'lump', 'check', 'ころがして つける'], s: ['snow', 'onaji', 'check', 'おおきさを あわせる'], kori: ['snow', 'kori', 'こおりを たおそう'] }
+  };
+  function yuka(id, small, step) { var y = YUKA[id], l = y && (step && y[step] || small && y.k || y.s); return l ? { e: l.slice(0, -1), t: l[l.length - 1] } : null; }
   function val(v, n, S) { return typeof v === 'function' ? v(n, S || {}) : v; }
   function of(id, small, n, S) { var b = B[id], l = b && (small ? b.k : b.s); return l ? { te: small && b.tk || b.te, goal: chi(id, S, val(l[0], n, S)), how: chi(id, S, val(l[1], n, S)), more: n > 1 ? b.many || '順番《じゅんばん》に あそぶよ。' : '' } : null; }
-  root.MiniBun = { of: of, all: B }; if (typeof module !== 'undefined') module.exports = root.MiniBun;
+  root.MiniBun = { of: of, all: B, yuka: yuka, YUKA: YUKA }; if (typeof module !== 'undefined') module.exports = root.MiniBun;
 })(typeof window === 'undefined' ? globalThis : window);

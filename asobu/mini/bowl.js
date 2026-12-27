@@ -32,6 +32,7 @@
     // ---- 面：景色・レーンの色・ピンの ならび（bowl_core の MEN） ----
     var AT = { main: [[0, -2.5, -47, 0, 2.2]], big: [[-17, -2.4, -46, 0.5, 1.5], [18, -2.4, -50, -0.4, 1.5]], mid: [[-8.8, -0.3, -5, 0.4, 0.9], [9.4, -0.3, -9, -0.6, 0.9], [-10, -0.3, -15.5, 0.5, 0.9], [10.8, -0.3, -18.5, -0.3, 0.9], [-10.4, -0.3, -26, 0.3, 1], [10.6, -0.3, -28, -0.4, 1]], low: [[-5.6, -0.25, -11, 0, 0.8], [8.4, -0.25, -14, 1, 0.8], [5.6, -0.25, -3.4, 2, 0.7]], air: [[-34, 22, -95, 0.3, 1.3], [28, 25, -100, 0, 1.5], [6, 33, -110, 0, 2], [58, 18, -110, 0, 1.3]] };
     var LANE = { yuki: '#bfe4ff', okashi: '#ffc4a0', uchu: '#8f86e0' };
+    var yu = X.yuka(4.2, { deep: 2.3 }).put(0, 0.05, -4.4); sc.add(yu);   // レーンに 書いた「すること」
     async function men(m, i) { var w = await root.Men.set(X, m, AT, [base], 26); core.men(i); root.Men.tint(X, lane, w && { brown: LANE[m.w] }); root.Men.tint(X, landG, w && { green: w.top, brown: w.side }); sea.material.color.set(w ? w.sea : '#3fb3e6'); waves.material.color.set(w ? w.foam : '#a8e4fa'); }
 
     // ---- カメラ ----

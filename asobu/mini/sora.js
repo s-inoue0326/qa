@@ -20,6 +20,7 @@
     var water = new T3.Mesh(keep(new T3.PlaneGeometry(900, 900)), keep(new T3.MeshBasicMaterial({ color: '#38b4ea' }))); water.rotation.x = -Math.PI / 2; water.position.y = SEA; sc.add(water);
     // 面：L 島の色 [はま, 草2色, 土]、木の かわりに 世界の物、しかけ＝さくら：上へ ふく風、こおり：海の上を すべる、ほしぞら：輪が ゆっくり 上下する
     var MI = 0, Wd = null, LC = ['#f3dfa6', '#93dd79', '#a6e88b', '#b98b5e'], WIND = [[17, -17], [-17, 17], [17, 17], [-17, -17]];
+    var yu = X.yuka(16, { deep: 2.1 }); sc.add(yu);   // はじめに飛ぶ先の 海に 書いた「すること」
     async function men(m, i) { Wd = await root.Men.set(X, m, { big: [[-86, -1, -60, 0.6, 5.5], [90, -1, -46, -0.6, 5], [70, -1, 84, 2.6, 5], [-74, -1, 80, 2.2, 5.5]], air: [[-100, 40, -110, 0, 7], [110, 52, -90, 0, 7], [-60, 58, 130, 0, 6], [120, 36, 90, 0, 6]] }, [], 40); MI = i; LC = Wd ? [i === 2 ? '#d3ecff' : i === 3 ? '#8f8fd0' : '#ffe9c9', Wd.top, Wd.top2, Wd.side] : ['#f3dfa6', '#93dd79', '#a6e88b', '#b98b5e']; water.material.color.set(Wd ? i === 2 ? '#a9daf5' : Wd.sea : '#38b4ea'); world(null); }
     function world(re) {
       if (W) { sc.remove(W.g); W.g.traverse(function (m) { if (m.isInstancedMesh) m.dispose(); if (m.userData.g) m.geometry.dispose(); if (m.isSprite) { m.material.map.dispose(); m.material.dispose(); } }); }
@@ -110,7 +111,7 @@
     function lead() { var k = PLAN[W.i], q = W.q; if (k === 'fusen') return 'おまけ！ ふうせんを ぜんぶ わろう'; if (k === 'wa') return S.lv === 'k' ? '1から 5まで じゅんばんに 輪《わ》を くぐろう' : 'きまりを 見《み》つけて、つづきの 数《かず》の 輪《わ》を 順番《じゅんばん》に くぐろう'; return q.how === 'pic' ? 'おなじ 絵《え》の 島《しま》へ 手紙《てがみ》を とどけよう' : q.how === 'map' ? '地図《ちず》の しるしの 島《しま》へ 手紙《てがみ》を とどけよう' : q.text + 'へ 手紙《てがみ》を とどけよう'; }
     function next(re) {   // つぎの お仕事
       mode = PLAN[W.i] === 'fusen' ? 'bonus' : 'play'; W.idle = 0; var k = PLAN[W.i]; if (!re) { W.got = W.miss = 0; W.help = false; W.q = k === 'wa' ? C.rings(S.lv, W.by) : k === 'tegami' ? C.trip(S.lv, W.land, W.used, W.here) : null; if (k === 'wa') W.by = W.q.by; }
-      if (k === 'wa') wa(); if (k === 'fusen') fusen(); hoops(k === 'tegami'); chips(); card(); tip(lead(), k === 'fusen' ? 5 : 9); if (X.small) X.later(function () { if (mode !== 'end') X.read(); }, 500); save();
+      yu.step(k); if (k === 'wa') wa(); if (k === 'fusen') fusen(); hoops(k === 'tegami'); chips(); card(); tip(lead(), k === 'fusen' ? 5 : 9); if (X.small) X.later(function () { if (mode !== 'end') X.read(); }, 500); save();
     }
     function clear(s, ok) { mode = 'rest'; log.push({ q: { k: PLAN[W.i] }, ok: !!ok }); X.snd('friend'); X.msg(s, 'ok dg', 1.8); X.tip(''); card(); W.i++; W.q = null; W.got = W.miss = 0; X.mark(state()); X.later(function () { chips(); next(); }, 2100); }
     function state() { return { i: W.i, q: W.q, land: W.land, used: W.used, got: PLAN[W.i] === 'fusen' ? 0 : W.got, miss: W.miss, help: W.help, by: W.by, here: W.here, at: [p.x, p.y, p.z, p.yaw] }; }
@@ -166,7 +167,7 @@
     function part(l) { return l.filter(function (x) { return x.ok; }).length * 2; }   // 1つの お仕事が 輪4つ分・さがす手紙1つ分なので、2問分に数える
     async function start() { mode = 'menu'; if (pad) pad.show(false); an = []; noEdges(); if (!Wd) { X.sky('#3aa5ee', '#bfeaff', '#d8f5ff'); sc.fog = new T3.Fog('#c9efff', 70, 260); } world(null); H.joy = 0; cy = 0.5; X.bgm('town'); await X.menu('すいすい グライダー', '空《そら》を とんで、数《かず》の輪《わ》を くぐったり、手紙《てがみ》を とどけたり しよう。<br>ぶつかっても だいじょうぶ。時間《じかん》も 気《き》にしなくて いいよ。', [['学年《がくねん》', 'lv', X.LV]], S); play(); }
     X.el.classList.add('mi-sm', 'mi-so'); pad = K.pad(X.el, { on: function () { return mode !== 'menu' && mode !== 'end' && !X.$('.mi-ov'); } }); pad.el.style.zIndex = 0; pad.show(false); var jb = pad.el.querySelector('.ar-j'); jb.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l7 7-7 7M12 5l7 7-7 7"/></svg>';
-    function size() { cam.fov = X.w / X.h < 0.8 ? 72 : 58; cam.updateProjectionMatrix(); } size();
+    function size() { if (X.w / X.h < 0.8) yu.put(8.5, 0.3, -20, 0.85); else yu.put(12, 0.3, -15); cam.fov = X.w / X.h < 0.8 ? 72 : 58; cam.updateProjectionMatrix(); } size();
     var steered = 0; function hand() {   // 5・6さい の指の手本：はじめに 動かし方
       if (!X.small || mode !== 'play') return null; if (Math.abs(pad.x) + Math.abs(pad.y) > 0.2) steered++; if (steered < 25) { var r = pad.el.querySelector('.ar-s').getBoundingClientRect(), c = pad.el.getBoundingClientRect(), x = r.left - c.left + r.width / 2, y = r.top - c.top + r.height / 2; return { k: 'fly', path: [[x - r.width * 0.45, y], [x + r.width * 0.45, y]], say: 'ここを 指《ゆび》で うごかすと とぶよ' }; } return null;
     }

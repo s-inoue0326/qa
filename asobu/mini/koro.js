@@ -17,6 +17,7 @@
 
     // ---- 面：景色と、箱の中の うきわ・雪の坂 ----
     var redM = keep(new T3.MeshLambertMaterial({ color: '#ff5a4d' })), whiteM = keep(new T3.MeshLambertMaterial({ color: '#ffffff' })), snowM = keep(new T3.MeshLambertMaterial({ color: '#eaf5ff' }));
+    var yu = X.yuka(6); sc.add(yu);   // 箱の前の 地面に 書いた「すること」
     async function men(m, i) {
       var D = root.Men, w = await D.set(X, m, { big: [[-11, -0.6, -6, 0.3, 1.1], [12, -0.6, -6.5, -0.3, 1]], mid: [[-8.6, -0.6, -2.6, 0, 0.9], [-14, 0.3, -7, 0, 1.1], [15.5, 0.5, -8, 0, 1.1]], low: [[-7.2, -0.6, 0.8, 0, 1], [9.8, -0.6, 0.6, 1, 1]], air: [[-13, 12, -26, 0, 1.1], [15, 15, -30, 0, 1.2]] }, [wood], 14); MI = i;
       D.tint(X, hill, w && { green: w.top, brown: w.side, gray: w.side }); D.tint(X, step, w && { green: w.top, brown: w.side }); inn.children.slice().forEach(function (o) { inn.remove(o); });
@@ -45,7 +46,7 @@
     }
 
     // ---- 1コマ ----
-    function camera() { var tn = Math.tan(17 * Math.PI / 180), tall = cam.aspect < 0.9, low = X.h < 480, d = Math.max((low ? 6.9 : 7.4) / tn, (tall ? 5.5 : 6.4) / (tn * cam.aspect)) + 1, y = low ? 5.2 : tall ? 5 : 5.1; cam.fov = 34; cam.updateProjectionMatrix(); cam.position.set(mode === 'menu' && !X.still ? Math.sin(t * 0.3) * 1.2 : 0, y + 1.2, d); cam.lookAt(0, y, 0); }
+    function camera() { var tn = Math.tan(17 * Math.PI / 180), tall = cam.aspect < 0.9, low = X.h < 480, d = Math.max((low ? 6.9 : 7.4) / tn, (tall ? 5.5 : 6.4) / (tn * cam.aspect)) + 1, y = low ? 5.2 : tall ? 5 : 5.1; cam.fov = 34; cam.updateProjectionMatrix(); if (tall) yu.put(0, -0.55, 3.4, 1.2); else yu.put(-7.3, 0.75, 2.2, 0.85); yu.rotation.x = tall ? 0.3 : 0.75; cam.position.set(mode === 'menu' && !X.still ? Math.sin(t * 0.3) * 1.2 : 0, y + 1.2, d); cam.lookAt(0, y, 0); }
     function tick(dt) {
       t += dt; joy = Math.max(0, joy - dt); G.step(dt); var hit = 0; G.ev.splice(0).forEach(function (e) { hit = Math.max(hit, e.v); }); if (hit > 9) X.tone(150 + Math.random() * 60, 0.07, Math.min(0.06, hit * 0.004), 'triangle', 90);
       G.balls.forEach(function (b) { var v = view(b), on = path.indexOf(b) >= 0, s = b.r * (on ? 1.08 : 1); v.pop = Math.max(0, v.pop - dt); if (v.pop) s *= 1 + Math.sin(v.pop * 12) * 0.2; if ((b === tipBall || b === tip2) && !X.still) s *= 1 + Math.sin(t * 9) * 0.07; v.h.position.set(b.x - OX, b.y, on ? 0.62 - 0.5 * s : 0); v.h.scale.setScalar(s); if (b.n) v.roll.rotation.z = b.a; else v.roll.rotation.z = Math.sin(t * 4) * 0.15; });

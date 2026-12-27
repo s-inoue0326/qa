@@ -32,6 +32,7 @@
     // ---- 面：景色・跳び方・曲・数の向き ----
     //  sp 速さ、hop 跳ぶ高さ、rev 大きい数から へっていく（ロケットの 秒読み）、root 低い音の進み方、tune 曲の調子（band() の中）
     var KYOKU = { matsuri: { sp: 1, hop: 0.95, root: ROOT }, umi: { sp: 0.9, hop: 1.35, root: [130.81, 174.61, 130.81, 98] }, yuki: { sp: 1, hop: 0.95, root: [174.61, 146.83, 116.54, 130.81] }, uchu: { sp: 1, hop: 1.7, rev: true, root: [110, 87.31, 130.81, 98] } }, ky = KYOKU.matsuri, kid0 = 'matsuri';
+    var yu = X.yuka(8, { row: 1 }).put(0, -0.25, 4.1); yu.rotation.x = 0.9; sc.add(yu);   // 岸の手前に 書いた「すること」
     async function men(m) {
       var w = await root.Men.set(X, m, { air: [] }, [far].concat(stalls), 20), D = root.Men; ky = KYOKU[m.id]; kid0 = m.id; decos.concat(farW.children.slice()).forEach(function (g) { if (g.parent) g.parent.remove(g); g.traverse(function (o) { if (o.isInstancedMesh) o.dispose(); }); }); decos = []; rocket = null;
       quays.forEach(function (q) { D.tint(X, q, w && { brown: w.top, gray: w.top2, green: w.top, red: w.side, blue: w.side }); }); sea.material.color.set(w ? w.sea : '#4b4aa6'); glint.material.color.set(w ? w.foam : '#ffc08a'); if (!w) return;
@@ -51,7 +52,7 @@
     function layout() { var v0 = Math.round(px / W) - 7; for (var i = 0; i < NT; i++) { var v = v0 + i, o = tiles[tailX(v)]; o.g.position.x = v * W; dress(o, v); o.sq = Math.max(0, o.sq - 0.09); o.g.position.y = -o.sq * 0.35; o.b.scale.set(1 + o.sq * 0.18, 1 - o.sq * 0.2, 1 + o.sq * 0.18); } }
     function camera(dt) {
       var tall = cam.aspect < 0.9, tn, d, k; cam.fov = tall ? 52 : 42; tn = Math.tan(cam.fov * Math.PI / 360); d = X.clamp(Math.max(5.2 / tn, 5.7 / (tn * cam.aspect)), 11, 21); cam.updateProjectionMatrix();
-      var x = px + (tall ? 2.6 : 3.4); k = 1 - Math.exp(-dt * 9); if (mode === 'menu') x = px + Math.sin(t * 0.2) * 3; cam.x0 = cam.x0 == null ? x : cam.x0 + (x - cam.x0) * k; cam.position.set(cam.x0, tall ? 5 : 4.6, d); cam.lookAt(cam.x0, tall ? 1.5 : 1.9, 0);
+      var x = px + (tall ? 2.6 : 3.4); k = 1 - Math.exp(-dt * 9); if (mode === 'menu') x = px + Math.sin(t * 0.2) * 3; cam.x0 = cam.x0 == null ? x : cam.x0 + (x - cam.x0) * k; yu.position.x = cam.x0 + (tall ? 0.1 : 1.6); yu.scale.setScalar(tall ? 0.9 : 1); cam.position.set(cam.x0, tall ? 5 : 4.6, d); cam.lookAt(cam.x0, tall ? 1.5 : 1.9, 0);
     }
 
     // ---- 時計：音の時計に合わせる（音が出せないときは コマの時間で進む） ----
@@ -125,7 +126,7 @@
       var re = X.re, n = +S.k, np; X.re = null; team = X.begin(S, re && re.st); np = team.n; TIMES = TM[np]; star = re ? re.star : [0, 0, 0, 0]; var sum = re ? re.sum : { just: 0, ok: 0, miss: 0 }, log = X.log = re ? re.log : [], used = re ? re.used : {}; C.reset(); X.bgm(null);
       for (round = re ? re.round : 0; round < 3; round++) {
         X.mark({ round: round, st: team.st, sum: sum, used: used, star: star });         open = {}; G = C.make(n, round, TIMES, np, team.st, ky.sp); T = -0.5; a0 = null; next = 0; count = -9; mode = 'play'; px = -4 * W; cam.x0 = null; var old = X.$('.ry-top'); if (old) old.remove(); X.hud.querySelectorAll('.ry-side').forEach(function (x) { x.remove(); }); top();
-        X.tip(np > 1 ? '自分《じぶん》の色《いろ》が 光《ひか》ったら、太鼓《たいこ》に合《あ》わせて タッチ' : round === 0 || X.small ? '太鼓《たいこ》に乗《の》った瞬間《しゅんかん》に 画面《がめん》をタッチ' : round === 1 ? n + 'とびの数《かず》に乗《の》ったら タッチ' : n + 'とびの数《かず》を 声《こえ》に出《だ》しながら タッチ'); if (ky.rev && !round && np < 2 && !X.small) X.tip('ロケットの 秒読《びょうよ》み！ 数《かず》は 大《おお》きい ほうから へっていくよ');
+        X.tip(np > 1 ? '自分《じぶん》の色《いろ》が 光《ひか》ったら、太鼓《たいこ》に合《あ》わせて タッチ' : round === 0 || X.small ? '' : round === 1 ? n + 'とびの数《かず》に乗《の》ったら タッチ' : n + 'とびの数《かず》を 声《こえ》に出《だ》しながら タッチ'); if (ky.rev && !round && np < 2 && !X.small) X.tip('ロケットの 秒読《びょうよ》み！ 数《かず》は 大《おお》きい ほうから へっていくよ');
         await new Promise(function (ok) { done = ok; }); var r = G.sum(), miss = G.hits.filter(function (h) { return h.got < 1 || h.got > 2; }).map(function (h) { return h.i; }); sum.just += r.just; sum.ok += r.ok; sum.miss += r.miss; X.tip(''); mode = 'rest'; joy = 1;
         X.msg((r.just + r.ok) + 'こ 当《あ》たり！<small>ぴったり ' + r.just + 'こ</small>', 'ok', 1.6); X.snd('get'); await X.wait(1700);
         if (round < 2) { mode = 'ask'; X.$('.ry-top').style.visibility = 'hidden'; X.hud.querySelectorAll('.ry-side').forEach(function (x) { x.remove(); }); for (var j = 0; j < (np > 1 ? np * (np === 2 ? 2 : 1) : 3); j++) { var w = (team.st + j) % np, lv = X.lv(S, w), i = pick(n, 1, used, miss, lv)[0]; if (!i) { used = {}; i = pick(n, 1, used, miss, lv)[0]; } if (np > 1) { heads(w); X.turn(w, 1); await X.wait(700); } var q = X.mine(ask(n, i, lv), w); q.mute = q.mute || w > 0; if (await X.ask(q, log) && np > 1) star[w] += 2; } heads(); }     // 答えの数が見える物は かくしてから聞く

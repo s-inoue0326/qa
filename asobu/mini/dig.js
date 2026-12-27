@@ -46,6 +46,8 @@
     G = C.make(C.LEVELS.b[1]); build();
     // ---- 面 ----
     var ISLE = isles.map(function (h) { return h.position.toArray(); }), DARK = '#d9dfcf', MP = {}, POOL = [null, ['#2fb4e0', 0], ['#7cc4f2', 0.08], ['#3a3278', -0.28]];
+    // 「すること」の 石の板：広い画面は 左の手前、縦長は 島の下に うかぶ
+    var yu = X.yuka(5), slab = new T3.Mesh(new T3.BoxGeometry(5.3, 0.5, 2.4), new T3.MeshLambertMaterial({ color: '#8c93b8' })); slab.position.y = -0.29; var ita = new T3.Group(); ita.add(slab, yu); sc.add(ita);
     async function men(m, i) {
       var D = root.Men, w = await D.set(X, m, { big: [[-10.8, -7, -4.5, 0.4, 0.85], [11.6, -8.6, -5.4, -0.4, 0.75], [3, -3.5, -44, 0, 2]], mid: [[-8, -7, -2.6, 0, 0.8], [8.8, -8.6, -3, 0, 0.8], [7, -3.5, -42, 0, 1.6]], low: [[-11.5, -7, -1.6, 0, 1], [12.5, -8.6, -2, 0, 1]], air: [[-16, -17, -13, 0, 0.7], [15, -19, -16, 1, 0.8], [-9, -17, 3, 2, 0.6], [13, -18, 2, 0, 0.6], [2, -22, -18, 0, 0.7]] }, [clouds, balloon], 14);
       MI = i; isles.forEach(function (h, j) { h.position.set.apply(h.position, w && j < 2 ? [[-10, -7, -4], [10.5, -8.6, -4]][j] : ISLE[j]); }); MP = w ? w.P : {}; DARK = w ? '#dadde6' : '#d9dfcf'; COL[0] = w ? [w.top, w.side] : GRASS; var c = w && { green: w.top, brown: w.side, gray: m.id === 'sabaku' ? '#c98f58' : w.side, blue: w.side }; blocks.concat(body, isles).forEach(function (h) { D.tint(X, h, c); });
@@ -57,7 +59,7 @@
     function world(x, z, y) { return isl.localToWorld(wp.set(lx(x), y, lx(z))).clone(); }
 
     // ---- カメラ ----
-    var cd = null; function camera(dt) { var tall = cam.aspect < 0.9, n = G.n, tn, d; cam.fov = 36; cam.updateProjectionMatrix(); tn = Math.tan(18 * Math.PI / 180); d = Math.max((n * 0.5 + 2.3) / tn, (n * 0.74 + 0.7) / (tn * cam.aspect)); cd = cd == null ? d : cd + (d - cd) * (1 - Math.exp(-dt * 4)); var e = 0.92; cam.position.set(mode === 'menu' ? Math.sin(t * 0.3) * 4 : 0, Math.sin(e) * cd - 0.6, Math.cos(e) * cd); cam.lookAt(0, tall ? -0.9 : -0.7, 0); }
+    var cd = null; function camera(dt) { var tall = cam.aspect < 0.9, n = G.n, tn, d; cam.fov = 36; cam.updateProjectionMatrix(); tn = Math.tan(18 * Math.PI / 180); d = Math.max((n * 0.5 + 2.3) / tn, (n * 0.74 + 0.7) / (tn * cam.aspect)); cd = cd == null ? d : cd + (d - cd) * (1 - Math.exp(-dt * 4)); var e = 0.92; var hw = tn * d * cam.aspect; ita.visible = mode !== 'menu'; if (tall) ita.position.set(0, -4.2, n * 0.5 + 1.5); else ita.position.set(-hw + 2.75, -2.7, n * 0.5 + 0.3); ita.scale.setScalar(tall ? 0.9 : 0.85); cam.position.set(mode === 'menu' ? Math.sin(t * 0.3) * 4 : 0, Math.sin(e) * cd - 0.6, Math.cos(e) * cd); cam.lookAt(0, tall ? -2.3 : -0.7, 0); }
 
     // ---- 1コマ ----
     function tick(dt) {
@@ -111,7 +113,7 @@
         await panel(hide ? '宝《たから》の場所《ばしょ》を覚《おぼ》えよう' : tn ? '島《しま》の向《む》きが 地図《ちず》とちがうよ' : '地図《ちず》を見《み》ながら掘《ほ》ろう', (hide ? '木《き》や家《いえ》から いくつ目《め》かな？ 掘《ほ》るとき、地図《ちず》はかくれるよ。' + (tn ? '<br>そのあと、島《しま》が回《まわ》る！' : '') : tn ? '木《き》や家《いえ》を目印《めじるし》にして、頭《あたま》の中《なか》で地図《ちず》を回《まわ》そう。' : '赤《あか》いバツのところに 宝《たから》があるよ。') + deepText(), hide ? '覚《おぼ》えた！' : 'はじめる');
         if (!hide) { var c = document.createElement('div'); c.className = 'dg-map'; c.innerHTML = map(G, G.lv.deep > 1); X.hud.appendChild(c); }
         else { if (tn) { X.msg('島《しま》が回《まわ》るよ', 'ok', 1.6); turn = tn; X.tone(200, 1, 0.06, 'triangle', 420); await X.wait(tn * 1050 + 300); } var b = document.createElement('button'); b.className = 'dg-peek'; b.innerHTML = F('地図《ちず》を見直《みなお》す'); b.onclick = peek; X.hud.appendChild(b); }
-        X.tip('掘《ほ》りたいブロックをタッチ'); mode = 'dig'; await new Promise(function (ok) { done = ok; }); X.tip(''); var g0 = G.tr.filter(function (o) { return o.got === 2; }).length, sr = g0 === G.tr.length ? 3 : g0 ? 2 : 1; log[log.length - 1].st = sr;   // この地図の星：全部 金で3つ
+        X.tip(''); mode = 'dig'; await new Promise(function (ok) { done = ok; }); X.tip(''); var g0 = G.tr.filter(function (o) { return o.got === 2; }).length, sr = g0 === G.tr.length ? 3 : g0 ? 2 : 1; log[log.length - 1].st = sr;   // この地図の星：全部 金で3つ
         if (n > 1) X.heads(pts(), '★'); if (i < maps - 1) { X.msg('全部《ぜんぶ》見《み》つけた！' + (n > 1 ? '<small>' + '★★★'.slice(0, sr) + '</small>' : ''), 'big', 1.2); await X.wait(1200); }
       }
       await finish();

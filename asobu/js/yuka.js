@@ -37,9 +37,9 @@
     var geo = new T.PlaneGeometry(w, w * H / W * (q.deep || 1)); if (!q.stand) geo.rotateX(-Math.PI / 2);
     m = new T.Mesh(geo, new T.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.renderOrder = 1; m.visible = false;
     m.set = function (o) {
-      var my = ++no, key = JSON.stringify(o); if (m.key === key) return m; m.key = key; if (!o) { m.visible = false; return m; }
+      var key = JSON.stringify(o), my; if (m.key === key) return m; m.key = key; my = ++no; if (!o) { m.visible = false; return m; }
       Promise.all(o.e.map(pic)).then(function (l) {
-        if (my !== no) return; g.clearRect(0, 0, W, H); var n = l.length, s = q.row ? 142 : 226, gap = q.row ? 62 : 118, all = n * s + (n - 1) * gap, x, y = q.row ? H / 2 : 118, tw = 0, i;
+        if (my !== no) return; g.clearRect(0, 0, W, H); g.beginPath(); var r = 46, p = 9; g.moveTo(p + r, p); g.arcTo(W - p, p, W - p, H - p, r); g.arcTo(W - p, H - p, p, H - p, r); g.arcTo(p, H - p, p, p, r); g.arcTo(p, p, W - p, p, r); g.closePath(); g.fillStyle = 'rgba(38,52,120,.62)'; g.fill(); g.lineWidth = 11; g.strokeStyle = 'rgba(255,255,255,.95)'; g.stroke(); var n = l.length, s = q.row ? 142 : 226, gap = q.row ? 62 : 118, all = n * s + (n - 1) * gap, x, y = q.row ? H / 2 : 118, tw = 0, i;
         if (q.row) { g.font = '900 84px ' + FONT; tw = Math.min(g.measureText(o.t).width, W - all - 60); } x = (W - all - (q.row ? tw + 26 : 0)) / 2;
         for (i = 0; i < n; i++) { if (l[i]) g.drawImage(l[i], x, y - s / 2, s, s); x += s; if (i < n - 1) { arrow(g, x + gap / 2, y, gap * 0.27); x += gap; } }
         if (q.row) text(g, o.t, x + 26, y + 4, 84, tw); else { g.font = '900 118px ' + FONT; tw = Math.min(g.measureText(o.t).width, W - 50); text(g, o.t, (W - tw) / 2, 316, 118, W - 50); }

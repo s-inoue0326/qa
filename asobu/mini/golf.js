@@ -23,6 +23,7 @@
     var rise = 9, base = 0, FLY = [[1.5, 6.5, 0.45, 0.5], [1.5, 6.5, 0.8, 2.6], [1.5, 6.5, 0.45, 0.5], [2.3, 10.5, 0.7, 1.6]], fl = FLY[0], POND = ['ポチャン！', 'ポチャン！', 'ジュワッ！', 'ふわーん！'], MI = 0;   // FLY＝面ごとの 玉のとび方 [秒, 高さ, 着地のあとの秒, はずむ高さ]。止まる場所は どの面も同じ
     // ---- 面：1つの世界を、2ホールごとに 置き方を変えて 3つ。奥の物は 等間隔に ならべない（目もりの代わりに ならないように） ----
     var AT = [{ big: [[1.4, 0.8, -8.4, 0.1, 1.15]], mid: [[-10.6, 0.3, -5.2, 0, 0.9], [-4.4, 1.2, -7.4, 1, 1], [6.2, 0.6, -6.6, 2, 0.9], [12, 0.4, -5.4, 0, 1]], low: [[-7.8, 0.6, -4.8, 0, 0.9]] }, { big: [[-6.2, 0.8, -8.2, 0.3, 1.1], [9.4, 0.5, -8.6, -0.3, 1]], mid: [[-11.6, 0.3, -5.2, 0, 1], [3.4, 0.9, -6.8, 1, 1], [12.6, 0.4, -5.4, 2, 0.8]], low: [[5.6, 0.7, -5, 1, 0.9]] }, { big: [[5.4, 0.7, -8.4, -0.2, 1.2]], mid: [[-11, 0.3, -5.2, 0, 1], [-8.2, 0.9, -7.2, 2, 0.8], [-1.6, 1, -6.8, 0, 1], [12.2, 0.4, -5.6, 1, 0.9]], low: [[1.6, 0.9, -5, 0, 0.9], [9.4, 0.5, -4.9, 1, 0.8]] }];
+    var yu = X.yuka(9, { deep: 1.7 }); sc.add(yu);   // コースの手前の 海に 書いた「すること」
     async function men(m, i) {
       var D = root.Men, w = await D.set(X, m, { air: [[-17, 8, -26, 0, 1.2], [14, 11, -34, 0, 1.3], [-4, 17, -40, 0, 1.2], [25, 18, -44, 0, 1.4]] }, clouds, 26); fog = sc.fog; MI = i; fl = FLY[i]; sets.splice(3).forEach(function (g) { sc.remove(g); g.traverse(function (o) { if (o.isInstancedMesh) o.dispose(); }); }); base = w ? 3 : 0; TH = THEME; foam.color.set(w ? w.foam : '#ffffff');
       if (w) { var c = m.id === 'kazan' ? { turf: '#c9b0a4', soil: '#6e5560', hill: '#b39a92' } : { turf: w.top, soil: w.side, hill: w.top2 }; TH = AT.map(function (l, k) { var o = Object.assign({}, w); ['big', 'mid', 'low'].forEach(function (n) { o[n] = w[n].slice(k % w[n].length).concat(w[n]); }); var g = D.deco(X, w.P, o, l); sc.add(g); sets.push(g); return { turf: c.turf, soil: c.soil, hill: c.hill, sky: [w.sky[0], w.sky[1]], sea: w.sea }; }); } theme(0);
@@ -60,7 +61,7 @@
 
     // ---- カメラ：コースのまん中を 正面から（はしが ゆがんで見えないように 動かさない） ----
     function camera() {
-      cam.fov = 30; cam.updateProjectionMatrix(); var tn = Math.tan(15 * Math.PI / 180), tall = cam.aspect < 0.9, d = Math.max(20, (tall ? 11.6 : 13) / (tn * cam.aspect)), y = X.h < 480 ? 1.7 : tall ? 4 : 2.0, w = 2 * tn * d / Math.max(1, X.h), sw = mode === 'menu' && !X.still ? Math.sin(t * 0.3) * 1.5 : 0; cam.position.set(sw, y + d * 0.16, d); cam.lookAt(0, y, 0);
+      cam.fov = 30; cam.updateProjectionMatrix(); var tn = Math.tan(15 * Math.PI / 180), tall = cam.aspect < 0.9, d = Math.max(20, (tall ? 11.6 : 13) / (tn * cam.aspect)), y = X.h < 480 ? 1.7 : tall ? 4 : 2.0, w = 2 * tn * d / Math.max(1, X.h), sw = mode === 'menu' && !X.still ? Math.sin(t * 0.3) * 1.5 : 0; if (tall) yu.put(0, -3, 5); else yu.put(-8.1, -2.45, 3, 0.62); cam.position.set(sw, y + d * 0.16, d); cam.lookAt(0, y, 0);
       if (Math.abs(w - wpp) > 1e-5) { wpp = w; os = X.clamp(d / 34, 1, 1.9); if (h && mode !== 'menu' && mode !== 'end') { ends(); var had = tags.b; if (lines) { var nm = Object.keys(tags).some(function (k) { return k[0] === 'n'; }); clear(/^n/); ruler(nm); } if (tags.t) flagTag(); if (had) mark(); } Object.keys(tags).forEach(function (k) { fit(tags[k]); }); }
     }
     var fly = null, bx = -10, by = 0, ax = null;
