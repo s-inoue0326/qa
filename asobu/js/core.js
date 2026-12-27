@@ -411,7 +411,7 @@
     // 今の様子を返す。phase＝wait 次の頼みはレベル lv から・hear 話を聞く・do 進めている・report 知らせに行く・over 全部終わった。1章と、全部のボスの後は null
     C.tale = function (s) {
       var w = s.hero.won, c = A.tale.list[w - 1]; if (!c || w >= ORDER.length) return null; if (!s.tale || s.tale.w !== w) s.tale = { w: w, i: 0, on: false, n: 0 };
-      var q = s.tale, a = c.asks[q.i], lv = T.cap(s.hero) - R.learn.lvPerStep + q.i * A.tale.step; return { chap: c, ask: a, lv: lv, n: q.n, phase: !a ? 'over' : !q.on ? (T.eff(s.hero) < lv ? 'wait' : 'hear') : q.n < a.n ? 'do' : 'report' };
+      var q = s.tale, a = c.asks[q.i], lv = 0; if (a && a.small && C.adv(s)) a = a.small; lv = T.cap(s.hero) - R.learn.lvPerStep + q.i * A.tale.step; return { chap: c, ask: a, lv: lv, n: q.n, phase: !a ? 'over' : !q.on ? (T.eff(s.hero) < lv ? 'wait' : 'hear') : q.n < a.n ? 'do' : 'report' };
     };
     C.taleHear = function (s) { s.tale.on = true; s.tale.n = 0; };
     C.taleAdd = function (s, kind) { var t = C.tale(s); if (t && t.phase === 'do' && t.ask.kind === kind) s.tale.n++; };      // 進んだ。ちがう種類の頼みなら何もしない
