@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var $ = function (i) { return document.getElementById(i); }, esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-  var R, C, L = [], sel = '', note = '', busy = false, V = '?v=102';
+  var R, C, L = [], sel = '', note = '', busy = false, V = '?v=103';
   function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function md(d) { return +d.slice(5, 7) + '/' + +d.slice(8, 10); }
   function put(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
