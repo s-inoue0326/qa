@@ -22,7 +22,7 @@ is('番地', [F.next(63, {}, { c: 'f', k: 'p2' }), F.next(63, { u: '63', n: '1' 
       await p.evaluate(async function (set) {
         var g = async function (f) { return (await fetch('data/' + f)).json(); }, C = GameCore.make(await g('rules.json'), GameRules, await g('town.json'), QuizKyouka);
         for (var id of ['main', 'p2']) { var s = C.newSave(5); s.hero.name = id === 'main' ? 'アオ' : 'ミドリ'; s.hero.lv = 14; s.hero.grade = 1; s.coin = 320; s.friend = 'p1'; s.friends = ['p1']; C.setMath(s, 2, 1); C.setKanji(s, 2, 0); C.initSub(s, 2); s.clear = 8; s.ended = true; s.pos = [21, 45]; s.told = s.hero.won; s.gate = s.hero.won; s.warp = { w1: 1, w2: 1 }; s.seen = { intro: 1, walk: 1, adv: 1, craft: 1 }; new Function('s', set)(s); GameSave.use(id); await GameSave.put(s); await new Promise(function (ok) { setTimeout(ok, 20); }); } GameSave.use('main');
-      }, set || ''); await p.reload(); await p.waitForSelector('#go'); await f(X, p);
+      }, set || ''); await p.reload(); await p.locator('.nms button', { hasText: 'ミドリ' }).click(); await p.waitForSelector(z === 'chiisai' ? '.chm' : '#go'); await f(X, p);
     } catch (e) { bad++; console.log('NG', z, (e.stack || '').split('\n').slice(0, 4).join(' ')); await p.screenshot({ path: OUT + '/_NG_' + z + '.png' }); }
     await cx.close();
   }
@@ -44,8 +44,8 @@ is('番地', [F.next(63, {}, { c: 'f', k: 'p2' }), F.next(63, { u: '63', n: '1' 
       await fld(X, p); down.denpa = 1; X.up(); await X.look(); await p.waitForTimeout(3000); is('電波が無い時は何もしない', [X.moved(), await p.locator('#fd').count()], [0, 1]); down.denpa = 0;
       await p.route('**/asobu/?u=*', function (r) { return r.abort(); }); await X.look(); await p.waitForTimeout(5000); is('途中で電波が切れても、画面は消えない', [X.moved(), await p.locator('#fd').count()], [0, 1]); await p.unroute('**/asobu/?u=*'); await X.look(); await got(p, NOW + 1); is('電波が戻ると替わる', await X.v(), NOW + 1);
     }),
-    part('chiisai', 's.small={lv:{kazu:1,onaji:1,kotoba:1},n:0};', async function (X, p) { await p.click('#go'); await p.waitForSelector('.chm'); X.up(); await X.look(); await got(p, NOW + 1); await p.waitForSelector('.chm'); is('小さい子の入口に戻る', await p.locator('.ttl').count(), 0); }),
-    part('auto', '', async function (X, p) { await fld(X, p); X.up(); await X.look(); await p.click('#au'); var ok = await p.waitForFunction(function (v) { return window.Fresh && Fresh.num(document.documentElement.innerHTML) === v; }, NOW + 1, { timeout: 9000 }).then(function () { return true; }, function () { return false; }); is('オート中も替わる', ok, true); await p.waitForSelector('.fld.aut'); is('オートのまま続く', 1, 1); }),
+    part('chiisai', 's.small={lv:{kazu:1,onaji:1,kotoba:1},n:0};', async function (X, p) { await p.waitForSelector('.chm'); X.up(); await X.look(); await got(p, NOW + 1); await p.waitForSelector('.chm'); is('小さい子の入口に戻る', await p.locator('.ttl').count(), 0); }),
+    part('auto', '', async function (X, p) { await fld(X, p); X.up(); await X.look(); await p.click('#au'); await p.click('.ov [data-i="1"]'); var ok = await p.waitForFunction(function (v) { return window.Fresh && Fresh.num(document.documentElement.innerHTML) === v; }, NOW + 1, { timeout: 9000 }).then(function () { return true; }, function () { return false; }); is('オート中も替わる', ok, true); await p.waitForSelector('.fld.aut'); is('オートのまま続く', 1, 1); }),
     part('shukudai', 's.pack={g:2,st:{}};', async function (X, p) {   // 新しい宿題が、開き直さずに届く
       await fld(X, p); await p.evaluate(function () { var d = new Date(), y = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); return Pack.add({ id: 't' + y.slice(2).replace(/-/g, '') + 'abcdef', d: y, g: 2, t: 'たし算', q: [['3 ＋ 4 は？', '7', '6', '8', '3と4で7。']] }); }); await p.waitForSelector('.nwp', { timeout: 45000 }); await p.screenshot({ path: OUT + '/宿題.png' }); await p.click('.nwp [data-i="1"]'); await p.waitForTimeout(24000); is('宿題は1回だけ聞く', await p.locator('.ov').count(), 0);
     })

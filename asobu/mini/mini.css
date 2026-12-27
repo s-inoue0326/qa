@@ -11,7 +11,9 @@
 .mi-out{color:#fff;-webkit-text-stroke:.2em #2b2340;paint-order:stroke fill;font-weight:900;line-height:1.1}
 .mi-load{position:absolute;inset:0;display:grid;place-items:center;background:#3f8fd0;color:#fff;font-size:26px;z-index:3}
 .mi-ov{position:absolute;inset:0;z-index:2;display:grid;place-items:center;padding:calc(10px + var(--t)) calc(12px + var(--r)) calc(10px + var(--b)) calc(12px + var(--l));overflow:auto;touch-action:pan-y;background:rgba(28,20,60,.28)}
-.mi-ov.low{align-items:end;background:none;pointer-events:none}.mi-ov.low>*{pointer-events:auto}
+.mi-ov.low{align-items:end;background:none;pointer-events:none;overflow:visible;touch-action:none}.mi-ov.low>*{pointer-events:auto}
+/* 問題の箱：画面いっぱいの入れ物はスクロールさせない（iPad の Safari で帯の大きさが変わると、入れ物の下が切れたままになることがあったため）。高すぎる時は箱の中だけ動く */
+.mi-ov.low>.mi-pn{max-height:calc(var(--vh,100dvh) - 74px - var(--t) - var(--b));overflow-y:auto;touch-action:pan-y;margin-bottom:6px}.mi-pn .mi-see:empty,.mi-ask .mi-c:empty{display:none}
 .mi-pn{background:var(--pap);border:4px solid var(--line);border-radius:18px;padding:16px 20px 18px;width:100%;max-width:620px;box-shadow:0 8px 0 rgba(43,28,12,.35);text-align:center}
 .mi-pn h2{margin:0 0 6px;font-size:28px;line-height:1.5}.mi-pn p{margin:6px 0 10px;line-height:1.9}
 .mi-c{display:flex;gap:12px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:12px}
@@ -43,9 +45,7 @@
 .bw-pins{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;max-width:420px;margin:0 auto}.bw-pins svg{width:100%;height:46px}.bw-pins .out{opacity:.28}
 .bw-pins .two path:first-child{fill:#ffd84d}
 .bw-hand{position:absolute;left:50%;bottom:18%;width:64px;margin-left:-20px;animation:bwhand 2.6s ease-in-out infinite}.bw-hand svg{width:100%;display:block}.bw-hand.st{animation:none}
-@keyframes bwhand{0%{opacity:0;transform:translate(0,0)}12%{opacity:1;transform:translate(0,0)}28%{transform:translate(-46px,0)}46%{transform:translate(26px,0)}58%{transform:translate(0,0)}78%{opacity:1;transform:translate(0,-190px)}90%,100%{opacity:0;transform:translate(0,-200px)}}
-.bw-A{position:absolute;right:calc(20px + var(--r));bottom:calc(24px + var(--b));pointer-events:auto;width:104px;height:104px;border-radius:50%!important;font-size:17px!important;padding:0!important;line-height:1.3}
-.bw-A strong{display:block;font-size:30px;line-height:1}
+@keyframes bwhand{0%{opacity:0;transform:translate(0,0)}14%,34%{opacity:1;transform:translate(0,0)}62%{opacity:1;transform:translate(0,-190px)}76%,100%{opacity:0;transform:translate(0,-230px)}}
 .bw-res{display:grid;gap:8px;margin:8px 0}.bw-res div{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;border:2px solid #cdbfa5;border-radius:12px;padding:6px 14px;font-size:20px}.bw-res b{font-size:30px}
 @media (max-width:560px){.mi-pn{padding:12px 12px 14px}.mi-row{grid-template-columns:78px 1fr}.mi-hub h2{font-size:32px}.mi-games{grid-template-columns:1fr}.mi .mi-games button{grid-template-columns:42% 1fr;grid-template-rows:auto}.mi-games img{height:100%;aspect-ratio:auto}.mi-msg{font-size:40px}.mi-msg.big{font-size:54px}.mi-ask .mi-q{font-size:34px}.bw-f{width:34px}.bw-f em{font-size:16px}.bw-f i{font-size:13px}.bw-tot{min-width:44px;font-size:18px;padding:0 4px}.bw-p>b{white-space:nowrap;min-width:34px;font-size:13px}.mi-tip{max-width:94%;font-size:15px;padding:4px 12px 6px;bottom:calc(142px + var(--b))}}
 @media (max-height:480px){.mi-hub h2{font-size:26px;margin:0 0 8px}.mi-pn{padding:8px 14px 10px}.mi-pn h2{font-size:22px}.mi-row{margin:4px 0}.mi-row button{min-height:42px}.mi button.go{min-height:48px;font-size:20px}.mi-ask .mi-q{font-size:32px;margin:0 0 4px}.mi .mi-ans button{min-height:54px;font-size:26px}.mi-msg{font-size:42px}.mi-say{margin-top:4px!important}.mi-games img{aspect-ratio:16/7}}
@@ -60,7 +60,7 @@
 .ry-c{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);font-size:150px}
 .ry-side{position:absolute;bottom:calc(14px + var(--b));width:104px;height:104px;border-radius:50%;border:5px solid #fff;display:grid;place-items:center;font-size:21px;line-height:1.7;text-align:center;color:#fff;box-shadow:0 5px 0 rgba(43,28,12,.4)}
 .ry-side{opacity:.6}.ry-side.on{opacity:1;transform:scale(1.12);box-shadow:0 0 0 6px #ffd84a}
-.ry-side.l{left:calc(18px + var(--l));background:#d8362d}.ry-side.r{right:calc(18px + var(--r));background:#1f6fd0}
+.ry-side{transform:translateX(-50%);background:var(--c)}.ry-side.on{transform:translateX(-50%) scale(1.12)}.ry-side b{font-size:44px;line-height:1}.mi:has(.pt-s) .ry-top{top:calc(70px + var(--t))}.mi:has(.ry-side) .mi-tip{bottom:calc(136px + var(--b))}
 @media (max-width:620px){.ry-l{gap:3px;padding:5px}.ry-l i{width:28px;height:28px;font-size:14px}.ry-n{font-size:15px}.ry-side{width:84px;height:84px;font-size:17px;bottom:calc(190px + var(--b))}.ry-j{font-size:36px}}
 @media (max-height:480px){.ry-l i{width:36px;height:36px;font-size:17px}.ry-n{font-size:14px}.ry-c{font-size:100px}.ry-side{bottom:8px;width:64px;height:64px;font-size:14px;border-width:3px}}
 /* 宝ほり */
@@ -69,7 +69,7 @@
 .dg-t i{width:30px;height:30px;border-radius:9px;background:#5b5079;border:3px solid #8a7fae}.dg-t i.g{background:#ffd84a;border-color:#fff}.dg-t i.s{background:#cfd8e6;border-color:#fff}
 .dg-svg{display:block;width:100%}
 .dg-map{position:absolute;left:calc(12px + var(--l));top:calc(72px + var(--t));width:min(250px,25vw,46vh);border:5px solid #7a5b2a;border-radius:10px;overflow:hidden;box-shadow:0 5px 0 rgba(43,28,12,.4)}
-.dg-top:has(.dg-who)+.dg-map{top:calc(120px + var(--t))}
+.mi:has(.pt-s) .dg-top,.mi:has(.pt-s) .bw-sc{top:calc(70px + var(--t))}.mi:has(.pt-s) .dg-map{top:calc(130px + var(--t))}
 .dg-pn .dg-svg{width:min(380px,100%,52vh);margin:0 auto 6px;border-radius:10px}
 .mi .dg-peek{position:absolute;right:calc(18px + var(--r));bottom:calc(20px + var(--b));pointer-events:auto;line-height:1.7}
 @media (max-width:620px){.dg-map{width:38vw}.mi .dg-peek{bottom:calc(84px + var(--b))}}
@@ -80,7 +80,7 @@
 @media (max-height:480px){.mi-msg.dg{top:13%;font-size:28px}}
 /* ボウリング：低い画面では表を小さく、せまい画面では指の見本を上へ */
 @media (max-height:480px){.bw-sc{gap:3px}.bw-p{padding:3px}.bw-f{width:44px;padding:1px 0}.bw-f i{font-size:11px;min-height:13px}.bw-f em{font-size:15px;min-height:17px}.bw-p>b{font-size:12px}.bw-tot{font-size:18px;min-width:52px}.bw-pt{font-size:14px;line-height:1.5}.bw-pt b{font-size:18px}.bw-res{gap:4px;margin:4px 0}.bw-res div{padding-top:2px;padding-bottom:2px}.mi-pn p{line-height:1.6;margin:4px 0}.mi-c{margin-top:6px}.mi:has(.mi-ask) .bw-sc{opacity:.25}}
-@media (max-width:620px){.bw-hand{bottom:30%}}
+@media (max-aspect-ratio:1/1){.bw-hand{bottom:25%}}@media (max-width:620px){.bw-hand{bottom:30%}}
 /* いろぬり */
 .pt-s{position:absolute;left:calc(12px + var(--l));top:calc(12px + var(--t));display:flex;gap:8px;align-items:center}
 .pt-s>div{display:flex;align-items:center;gap:6px;background:var(--c);color:#fff;border:3px solid rgba(43,35,64,.75);border-radius:14px;padding:3px 12px;font-size:16px;line-height:1.7}.pt-s>div.on{box-shadow:0 0 0 4px #ffe14d}.pt-s b{font-size:28px;line-height:1.2;-webkit-text-stroke:.16em #2b2340;paint-order:stroke fill}
@@ -151,3 +151,35 @@
 @media (max-width:620px){.mi .mi-row button[data-v="k"]{font-size:13px;padding:2px 0}}
 /* 10本まで 1画面に収める（iPad の横） */
 @media (min-width:1000px) and (min-height:481px){.mi-games{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}.mi-games b{font-size:17px}.mi-games span{font-size:13px;padding:6px 4px 10px}}
+@media (max-width:620px){.mi:has(.gf-g) .mi-msg.dg{top:31%}}
+@media (max-height:480px){.mi:has(.gf-g) .mi-tip{left:calc(12px + var(--l));top:calc(62px + var(--t));bottom:auto;transform:none;max-width:38vw;text-align:left}.mi:has(.gf-g) .mi-msg.dg{top:26%}}
+/* 人数・だれの番か（色と番号。字が読めなくても分かるように） */
+.mi-no{display:inline-grid;place-items:center;width:1.55em;height:1.55em;border-radius:50%;background:var(--c);color:#fff;font-style:normal;font-weight:900;line-height:1;border:.12em solid #fff;box-shadow:0 0 0 .1em #2b2340;font-size:.95em;-webkit-text-stroke:0;vertical-align:middle;flex:none}
+.pt-s>div>.mi-no{background:#fff;color:#2b2340;width:26px;height:26px;border:0;box-shadow:none;font-size:18px}.mi-row[hidden]{display:none}.mi-row>span .mi-no{font-size:20px}
+.mi-whl>div:not(.mi-c){display:grid;gap:8px}.mi .mi-whl p{display:flex;align-items:center;gap:16px;margin:0;border:4px solid #d9c9a8;border-radius:16px;padding:6px 16px;font-size:24px;background:#fff}.mi .mi-whl p.on{border-color:var(--c);box-shadow:0 0 0 4px #ffe14d}.mi-whl p b{margin-left:auto;font-size:34px;line-height:1.3;min-width:3em;text-align:right;color:#a99}.mi-whl p b.f{color:#d6186f}
+.bw-res>div.win{background:#fff0a8;box-shadow:0 0 0 4px #ffd84a}.bw-res .s{font-size:.8em;font-weight:700}
+@media (max-width:620px){.pt-s.many>div{padding:1px 6px;gap:3px}.pt-s.many>div small{display:none}.pt-s.many>div>.mi-no{width:20px;height:20px;font-size:14px}.pt-s.many b{font-size:18px}}
+@media (max-height:480px){.mi .mi-whl p{padding:1px 14px;font-size:18px}.mi-whl p b{font-size:24px}.mi-whl>div:not(.mi-c){grid-template-columns:1fr 1fr}.mi-row>span .mi-no{font-size:16px}.pt-s.many{flex-wrap:wrap;max-width:200px;gap:4px}.pt-s.many>div{padding:0 8px}.pt-s.many b{font-size:19px}}
+.bw-pins.k{display:flex;justify-content:center;margin:8px auto 0}.bw-pins.k svg{width:30px;height:60px;flex:none}
+@media (min-height:481px){.mi:has(.pt-s.many) .ko-g{top:calc(70px + var(--t))}}
+@media (max-height:480px){.ry-side b{font-size:28px}.mi:has(.ry-side) .mi-tip{bottom:calc(80px + var(--b))}.mi:has(.pt-s.many) .ry-top{left:calc(222px + var(--l));top:calc(12px + var(--t))}}@media (max-width:620px){.ry-side b{font-size:34px}.mi:has(.ry-side) .mi-tip{bottom:calc(290px + var(--b))}}
+.pt-k{display:block}.pt-k .pt-q{width:46%;margin:4px auto}
+@media (max-width:620px){.mi .mi-row button[data-v="k"]{font-size:12px;padding-left:0;padding-right:0;letter-spacing:-.06em}.mi:has(.pt-s.many) .bw-sc{top:calc(104px + var(--t))}}
+/* 横長のスマホ：4人分の札は左上に2列。じゃまになる物は その右か下へ */
+@media (max-height:480px){.mi:has(.pt-s.many) .bw-sc,.mi:has(.pt-s.many) .dg-top{left:calc(222px + var(--l));top:calc(12px + var(--t))}.mi:has(.pt-s.many) .dg-map{top:calc(96px + var(--t))}.mi:has(.pt-s.many) .ko-g{top:calc(96px + var(--t))}.mi:has(.pt-c:not(.rl-c)) .pt-s.many p{display:none}
+.mi-pn:has([data-r="l1"]:not([hidden]))>p{display:none}.mi-pn:has(.bw-res>div:nth-child(3)) .bw-res{grid-template-columns:1fr 1fr}.mi-pn:has(.bw-res>div:nth-child(3))>p{font-size:14px;line-height:1.4}.mi:has(.pt-s.many):has(.gf-g) .mi-tip{top:calc(122px + var(--t))}}
+.mi-ask .mi-w{float:left;width:44px;height:44px;font-size:26px}
+/* あつめて ピクニック：説明の帯は、しき物をかくさないように 上へ */
+.mi.mi-pk .mi-tip{bottom:auto;top:calc(66px + var(--t));max-width:58%;font-size:16px}@media (max-width:620px){.mi.mi-pk .mi-tip{max-width:calc(100% - 40px);font-size:14px}}@media (max-height:480px){.mi.mi-pk .mi-tip{top:calc(8px + var(--t));max-width:46%;font-size:13px}}@media (max-aspect-ratio:95/100) and (min-width:621px){.mi.mi-pk .mi-tip{max-width:40%}}@media (max-width:620px){.mi.mi-pk .mi-tip{max-width:44%;font-size:12px}}
+/* みんなの iPadで 遊ぶ：待ち合わせ */
+.hy-l{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0}.hy-l>div{display:grid;justify-items:center;gap:4px;background:#fff;border:4px solid var(--c);border-radius:16px;padding:10px 4px;font-size:18px;min-height:104px}.hy-l .mi-no{font-size:26px}.hy-l>.on{background:#fff0a8}.hy-l>.no{border:4px dashed #cdbfa5;align-content:center;color:#b3a488;font-size:26px}.hy-s{font-weight:800}
+@media (max-width:620px),(max-height:480px){.hy-l{gap:5px;margin:4px 0}.hy-l>div{padding:4px 2px;font-size:13px;min-height:70px}.hy-l .mi-no{font-size:18px}}
+/* 右上の「もどる」（決まり：共有フォルダ ゲーム/あそぶページ/決まり/もどるボタンと言葉.md）。その左に 止めるボタン、下に 読み上げ */
+.mi .mi-bk{position:absolute;z-index:7;right:calc(10px + var(--r));top:calc(8px + var(--t));min-height:48px;padding:4px 14px;display:flex;align-items:center;gap:6px;background:#d7ecff;color:#12406b;font-weight:900;font-size:17px;white-space:nowrap}.mi-bk svg{width:20px;height:20px}.mi [data-bk]{display:none}.mi.solo:has(.mi-hub) .mi-bk{display:none}
+.mi .mi-ps{right:calc(126px + var(--r));top:calc(8px + var(--t));width:48px;height:48px}.mi:not(:has(.mi-hub)) .mi-vo{right:calc(10px + var(--r));top:calc(64px + var(--t));width:48px;height:48px}.mi:has(.mi-hub) .mi-vo{right:auto;left:calc(14px + var(--l));top:calc(12px + var(--t))}
+@media (max-width:620px){.mi .mi-bk{right:calc(6px + var(--r));padding:4px 9px;font-size:15px;gap:3px}.mi .mi-ps{right:calc(100px + var(--r))}.mi:not(:has(.mi-hub)) .mi-vo{right:calc(6px + var(--r))}.mi .bw-sc,.mi .ry-top,.mi .pt-s{max-width:calc(100% - 164px)}}
+@media (max-height:480px){.ck-g{right:calc(188px + var(--r));max-width:38vw}}
+@media (max-width:620px){.mi:not(:has(.x)) .ko-g{left:calc(8px + var(--l));transform:none;max-width:calc(100% - 72px)}}@media (max-height:480px){.pt-s.many>div small{display:none}}
+@media (max-width:620px){.ko-g{font-size:14px;padding-left:8px;padding-right:8px;gap:4px}.ko-g b{font-size:26px}}
+@media (max-width:620px){.mi:has(.ko-g) .mi-tip{font-size:16px;bottom:calc(20px + var(--b))}.mi .bw-sc,.mi .ry-top,.mi .pt-s{max-width:calc(100% - 156px)}}
+@media (min-width:1000px) and (min-height:481px){.mi-games:has(>:nth-child(11)){grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}.mi-games:has(>:nth-child(11)) b{font-size:15.5px}.mi-games:has(>:nth-child(11)) span{font-size:12.5px}}

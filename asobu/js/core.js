@@ -68,6 +68,8 @@
     };
     C.GRADES = Object.keys(R.learn.grades).map(Number).filter(Boolean);
     C.easier = function (s, k) { return R.learn.easier[k] || k; };   // 「やさしくする」で出す段。もとになる力の段を rules.json の learn.easier に1つずつ決めてある
+    // はじめの仲間を選び直す：選んだ子を先頭にして連れて行く。前の仲間・たまごの子・レベルは残る
+    C.starter = function (s, id) { if (!G.find(A.starters, id)) return false; s.friends = [id].concat(s.friends.filter(function (f) { return f !== id; })); s.friend = id; return true; };
     C.dexStats = function (s, m) { return m.art === 'egg' || G.find(A.starters, m.id) ? C.friendStats(s, m.id) : G.stats(R, 'enemy', s.hero.lv, { tier: m.tier, role: m.role, st: m.st }); };   // 図鑑：今の主人公と同じレベルのときの強さ
     C.askStep = function (s, B, day, warm) { return B && B.lamp ? B.steps[B.lamp.asked % B.steps.length] : warm ? T.easy(s.hero, day) : T.pick(s.hero, G.rng(nextSeed(s)), day); };   // つぎに出す もんだいの段
     // ---- 体力（戦いが終わっても残る）。s.hurt＝へった分だけを持つので、レベルが上がると その分だけ元気になる ----
@@ -139,7 +141,7 @@
       if (s.wm === undefined) { var K = s.hero.kana || {}, t = 0, o = 0, l = s.kanR || []; Object.keys(K).forEach(function (k) { t += K[k].t || 0; o += K[k].o || 0; }); s.wm = C.kanaOn(s) && t > 5 ? o / t < 0.5 ? 2 : 0 : l.length > 5 && l.reduce(add, 0) / l.length < 0.5 ? 2 : 0; }
       return s.wm > 1;
     };
-    C.wrote = function (s, r, traced) { var bad = r.g === 'miss' || (r.list || []).some(function (a) { return a.g === 'miss'; }); s.wm = traced ? bad ? 3 : 1 : bad ? Math.min(2, (s.wm || 0) + 1) : 0; };   // 言葉は、1字でも「ちがう」なら外れ。3＝なぞりも外れた：次の1回は、書かずに選ぶ問題
+    C.wrote = function (s, r, traced) { var bad = r.g === 'miss' || r.miss || (r.list || []).some(function (a) { return a.g === 'miss' || a.miss; }); s.wm = traced ? bad ? 3 : 1 : bad ? Math.min(2, (s.wm || 0) + 1) : 0; };   // 言葉は、1字でも「ちがう」なら外れ。3＝なぞりも外れた：次の1回は、書かずに選ぶ問題
     C.tooHard = function (s, k, day) { var g = s.hero, o = g.skip = g.skip || {}; Object.keys(o).forEach(function (x) { if (o[x] !== day) delete o[x]; }); o[k] = day; };   // 「やさしくする」を押した段は、今日は出さない
     C.restMode = function (s) { return s.restQ && R.rest[s.restQ.m] ? s.restQ.m : 'norm'; };
     // 手書き（受ける番）は、1つの戦いで R.rest.write 回まで（ボス・伝説は boss 回）。あとは、書かなくても受けられる。B.wr＝この戦いで書いた回数
@@ -250,7 +252,7 @@
     C.owKey = function (q) { return q.b === 'pk' ? 'pk|' + q.p.id + ':' + q.i : q.b + '|' + q.st + '|' + q.k; };
     C.owNow = function (s, day) {
       if (!C.packOf(s).length) return []; var o = s.ow = s.ow || {}, D = C.packDue(s, day), V = R.owari, back = function (q) { return q.o > 0 && (s.pack.st[q.p.id] || {})[q.i].d !== day; }, pk = function (q) { return { b: 'pk', p: q.p, i: q.i, re: back(q) }; }, due = {};
-      if (o.d !== day) { o.d = day; o.n = 0; o.x = 0; o.c = 0; delete o.end; delete o.rv; } D.forEach(function (q) { due[q.p.id + ':' + q.i] = pk(q); });
+      if (o.d !== day) { o.d = day; o.n = 0; o.x = 0; o.c = 0; delete o.end; delete o.rv; delete o.f; delete o.w; } D.forEach(function (q) { due[q.p.id + ':' + q.i] = pk(q); });
       if (!o.rv) { var A = D.filter(back).map(function (q) { return C.owKey(pk(q)); }), B = s.hero.miss.map(function (m) { return 'ma|' + m; }), S = [], l; C.subOn(s).forEach(function (b) { s.sub[b].miss.forEach(function (m) { S.push(b + '|' + m); }); }); B = B.reduce(function (r, x, i) { return r.concat(x, S[i] || []); }, []).concat(S.slice(B.length)).filter(function (k) { return C.owItem(s, k, day); }); l = A.slice(0, V.pack); o.rv = l.concat(B.slice(0, V.review - l.length)); o.rv = o.rv.concat(A.slice(V.pack, V.pack + V.review - o.rv.length)); }
       var L = D.filter(function (q) { return !back(q); }).map(pk), W = o.rv.map(function (k) { return k.slice(0, 3) === 'pk|' ? due[k.slice(3)] : C.owItem(s, k, day); }).filter(Boolean); return L.length || o.n || W.some(function (q) { return q.b === 'pk'; }) ? L.concat(W) : [];
     };
@@ -321,7 +323,7 @@
     C.osusume = function (s, key, calm, Small) {
       var o = R.osusume[key], keep = !!s.hero.grade && !s.small;
       if (!keep) { C.setMath(s, o.math, 1); C.setKanji(s, o.kanji, 0); C.initSub(s, o.math); if (o.kana != null) C.setKana(s, o.kana); }
-      C.setAns(s, o.ans); s.opt.mode = o.mode; s.opt.len = 0; /* 時間で区切らない（本人 12-27） */ ['slow', 'wait', 'free', 'still', 'low', 'calm'].forEach(function (k) { s.opt[k] = k === 'slow' && !!o.slow || !!calm; }); s.opt.yomi = !!o.yomi;
+      C.setAns(s, o.ans); s.opt.mode = o.mode; s.opt.len = 0; /* 時間で区切らない（本人 12-27） */ ['slow', 'wait', 'free', 'still', 'low', 'calm'].forEach(function (k) { s.opt[k] = k === 'slow' && !!o.slow || !!calm; }); s.opt.yomi = !!o.yomi; s.opt.noauto = !!o.small;   // noauto＝オートのボタンを出さない
       if (o.school) { s.pack = s.pack || { g: 0, st: {} }; s.pack.g = o.school; }
       if (o.small) { s.small = s.small && s.small.age === o.small ? s.small : Small.start(o.small); (s.san = s.san || {}).on = 0; if (s.small.adv) s.opt.auto = true; } else if (s.small) { delete s.small; if (s.san) delete s.san.on; }
       return keep;
