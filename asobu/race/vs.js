@@ -37,7 +37,7 @@
       A.wire(o, function () { hi(); }); V.stop(o.querySelector('[data-no]')); var b = o.querySelector('[data-ok]'); if (b) b.onclick = function () { if (!peerRoom || !V.peer || V.old) return; var m = { t: 'go', course: S.course, level: S.level, cpu: A.cast().slice(1, 5) }; L.send(m); go(m); }; tellRoom();
     };
     function tellRoom() {
-      if (!room) return; var o = A.el.querySelector('.rc-ov'), b = o && o.querySelector('[data-ok]'), ok = peerRoom && V.peer && !V.old; if (!o) return; if (b) b.disabled = !ok;
+      if (!room) return; var o = A.el.querySelector('.rc-ov'), b = o && o.querySelector('[data-ok]'), ok = peerRoom && V.peer && !V.old; if (!o || !o.querySelector('[data-say]')) return; if (b) b.disabled = !ok;
       say(o, V.old ? '<b>2台《だい》のページの新《あたら》しさがちがう。</b>両方《りょうほう》のページを開《ひら》き直《なお》そう' : !ok ? '相手《あいて》がもどるのを待《ま》っているところ…' : V.host ? '<b>つながった！</b> コースを決《き》めて「スタート」。走《はし》る前《まえ》に、2人《ふたり》とも問題《もんだい》に答《こた》える' : '<b>つながった！</b> 相手《あいて》がコースを決《き》めて「スタート」を押《お》すのを待《ま》とう');
     }
     function go(m) { room = false; full = false; rdy = [false, false]; A.S.course = m.course; A.S.level = m.level; V.ids = [A.S.who, V.peer].concat(m.cpu); A.begin(); }
@@ -52,7 +52,7 @@
     function sync() { if (!V.host || !full || !rdy[1]) return; full = false; var at = performance.now() + 500; L.send({ t: 'st', at: at }); fire(at); }
     function fire(at) { seen = 0; var id = my; setTimeout(function () { if (id === my && !A.dead()) A.start(at); }, Math.max(0, Math.min(1500, at - performance.now()))); }
     function heard(m) {
-      if (m.t === 'hi') { V.old = m.ver !== A.VER; V.peer = /^(boy|girl)(_[a-z0-9]+){1,2}$/i.test(m.who) ? m.who : 'boy_fudan'; tellRoom(); }
+      if (m.t === 'hi') { V.old = m.ver !== A.VER; V.peer = A.okWho(m.who) ? m.who : 'boy_fudan'; tellRoom(); }
       else if (m.t === 'room') { peerRoom = !!m.on; tellRoom(); }
       else if (m.t === 'go') { if (V.host || !room || !A.known(m)) return; go(m); }
       else if (m.t === 'rdy') { rdy[1] = true; sync(); }
