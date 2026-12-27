@@ -14,7 +14,7 @@
   function len(lv, v) { return lv === 'd' ? String(Math.round(v) / 100) + 'm' : v >= 100 && lv !== 'c' ? '1m' + (v > 100 ? (v - 100) + 'cm' : '') : v + 'cm'; }
   // part 0 体・1 頭。body＝いまの体の大きさ（頭のとき）、last＝前の注文の大きさ（同じ物を続けない）
   function order(lv, part, body, last) {
-    var R = RULE[lv], g = R[part ? 'h' : 'b'], lo = g[0], hi = part && body ? Math.min(g[1], body - R.by * 2) : g[1], l = [], v; for (v = lo; v <= hi; v += R.by) if (v !== last) l.push(v); var a = l[r(0, l.length - 1)], q = { k: 'yuki', lv: lv, part: part, a: a, st: R.st, n: 0 };
+    var R = RULE[lv], g = R[part ? 'h' : 'b'], lo = g[0], hi = part && body ? Math.min(g[1], body - R.by * 2) : g[1], l = [], v; for (v = lo; v <= hi; v += R.by) if (v !== last) l.push(v); if (!l.length) l.push(last); var a = l[r(0, l.length - 1)], q = { k: 'yuki', lv: lv, part: part, a: a, st: R.st, n: 0 };
     var who = part ? '頭《あたま》' : '体《からだ》';
     if (lv === 'k') { q.n = (a - R.st) / R.add[0]; q.how = 'n'; q.text = q.n + 'こ'; q.say = '雪《ゆき》の かたまりを ' + q.n + 'こ くっつけよう'; return q; }
     if (lv === 'c') { q.how = 'r'; q.text = '半径《はんけい》 ' + a / 2 + 'cm'; }
