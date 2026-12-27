@@ -45,7 +45,7 @@
   }
 
   function make(data, rule) {
-    rule = rule || {}; var a = data ? unpack(data) : null, X = { broken: !!data && !a, blocks: 0, kagu: 0, on: null, size: rule.size || null }, past = [];
+    rule = rule || {}; var a = data ? unpack(data) : null, X = { broken: !!data && !a, blocks: 0, kagu: 0, on: null, size: rule.size || null }, past = [], later = [];   // later＝もどした物（やりなおす用）
     if (!a) { a = new Uint16Array(W * H * D); a.fill(4 * 2, 0, W * D); a.fill(4 * 1, W * D, 2 * W * D); }
     X.a = a;
     function code(x, y, z) { return inside(x, y, z) ? a[at(x, y, z)] : y < BASE ? 4 : 0; }
@@ -61,7 +61,7 @@
       for (var i = 0; i < l.length; i++) { var p = l[i], b = X.info(p[0], p[1], p[2]), o = b && other(p[0], p[1], p[2], b, X.rot(p[0], p[1], p[2])); if (o && o[0] === x && o[1] === y && o[2] === z) return p; } return [x, y, z];
     };
     function run(op, back) { var l = []; op.forEach(function (o) { a[o[0]] = back ? o[1] : o[2]; l.push([o[0] % W, Math.floor(o[0] / (W * D)), Math.floor(o[0] / W) % D]); }); count(); if (X.on) X.on(l); return l; }
-    function act(op) { if (!op.length) return { ok: false, why: 'none' }; past.push(op); if (past.length > KEEP) past.shift(); return { ok: true, cells: run(op) }; }
+    function act(op) { if (!op.length) return { ok: false, why: 'none' }; later = []; past.push(op); if (past.length > KEEP) past.shift(); return { ok: true, cells: run(op) }; }
     function ok(x, y, z) { return inside(x, y, z) && (!X.size || x >= X.size[0] && x < X.size[2] && z >= X.size[1] && z < X.size[3]); }
     function room(x, y, z) { var b = X.info(x, y, z); return ok(x, y, z) && (!code(x, y, z) || b && b.water); }
     // 置く。だめな時は why＝full（数の上限）・kagu（家具の上限）・out（土地の外・高すぎ）・space（ほかの物がある）・body（自分が立っている）
@@ -83,7 +83,9 @@
       if (!b.long) return act([[i0, a[i0], b.id * 4 + (r + 1 & 3)]]);
       var o = other(p[0], p[1], p[2], b, r); for (var i = 1; i < 4; i++) { var q = other(p[0], p[1], p[2], b, r + i & 3); if (room(q[0], q[1], q[2])) return act([[i0, a[i0], b.id * 4 + (r + i & 3)], [at(o[0], o[1], o[2]), FILL * 4, 0], [at(q[0], q[1], q[2]), code(q[0], q[1], q[2]), FILL * 4]]); } return { ok: false, why: 'space' };
     };
-    X.undo = function () { var op = past.pop(); return op ? { ok: true, cells: run(op, true) } : { ok: false }; }; X.steps = function () { return past.length; };
+    X.undo = function () { var op = past.pop(); if (!op) return { ok: false }; later.push(op); return { ok: true, cells: run(op, true) }; }; X.redo = function () { var op = later.pop(); if (!op) return { ok: false }; past.push(op); return { ok: true, cells: run(op) }; }; X.steps = function () { return past.length; }; X.again = function () { return later.length; };
+    // ぬる：置いてあるブロックを、選んだブロックに替える（坂の向きは そのまま）。家具どうしは替えない
+    X.dye = function (x, y, z, id) { var b = X.info(x, y, z), n = BY[id], i; if (!b || !n || b.g === 'kagu' || y < 1 || !ok(x, y, z)) return { ok: false, why: 'dye' }; if (n.g === 'kagu') return { ok: false, why: 'pick' }; if (b.id === id) return { ok: false, why: 'same' }; i = at(x, y, z); return act([[i, a[i], id * 4 + (n.s ? a[i] & 3 : 0)]]); };
     // まとめて置く（見本の家など）。[[x,y,z,id,向き]…]。1回の「もどす」で全部もどる。物がある所はとばす
     X.stamp = function (l, clear) {
       var seen = {}, op = []; function set(c, v) { var i = at(c[0], c[1], c[2]); if (seen[i]) seen[i][2] = v; else if (a[i] !== v) op.push(seen[i] = [i, a[i], v]); }
@@ -102,13 +104,14 @@
     return X;
   }
 
-  // ---- はじめの土地：木が2本と、作りかけの小さい家（続きを作りたくなるように。こわしてもよい） ----
+  // ---- はじめの土地：屋根と家具のある小さい家（はじめから自分の家がある。ぬる・こわす・足すで、自分の物にしていく）と、木 ----
   function start() {
     var l = [], q = function (x, y, z, k, r) { l.push([x, y + BASE, z, KEY[k].id, r || 0]); }, x, y, z;
-    [[7, 8], [25, 22]].forEach(function (t) { for (y = 0; y < 3; y++) q(t[0], y, t[1], 'maruta'); for (y = 2; y < 5; y++) for (x = -1; x < 2; x++) for (z = -1; z < 2; z++) if ((y === 2 || y < 4 || !x || !z) && !(y === 2 && !x && !z)) q(t[0] + x, y, t[1] + z, 'ha'); });
-    for (x = 12; x < 19; x++) for (z = 11; z < 17; z++) q(x, -1, z, 'ita');
-    for (y = 0; y < 3; y++) for (x = 12; x < 19; x++) for (z = 11; z < 17; z++) { if (x > 12 && x < 18 && z > 11 && z < 16) continue; if (x === 15 && z === 16 && y < 2) continue; var c = (x === 12 || x === 18) && (z === 11 || z === 16); if (y === 2 && (z === 16 ? x < 15 : z > 12)) continue; if (y === 1 && !c && (z === 16 && (x === 13 || x === 17) || (x === 12 || x === 18) && z === 14)) { q(x, y, z, 'glass'); continue; } q(x, y, z, c ? 'maruta' : 'shiro'); }
-    q(15, 0, 16, 'door'); q(13, 0, 13, 'bed'); q(17, 0, 12, 'lamp'); for (z = 17; z < 22; z++) q(15, -1, z, 'ishidatami'); q(13, 0, 18, 'hana'); q(17, 0, 18, 'hana'); return l;
+    [[6, 9], [25, 21], [24, 8]].forEach(function (t) { for (y = 0; y < 2; y++) q(t[0], y, t[1], 'maruta'); [[2, 1], [3, 2], [4, 1], [5, 1], [6, 0]].forEach(function (k) { for (x = -k[1]; x <= k[1]; x++) for (z = -k[1]; z <= k[1]; z++) if (k[0] === 5 ? !x || !z : Math.abs(x) + Math.abs(z) < k[1] * 2) q(t[0] + x, k[0], t[1] + z, 'ha'); if (!k[1]) q(t[0], k[0], t[1], 'ha'); }); });
+    for (x = 12; x < 19; x++) for (z = 12; z < 17; z++) q(x, -1, z, 'ita');
+    for (y = 0; y < 3; y++) for (x = 12; x < 19; x++) for (z = 12; z < 17; z++) { if (x > 12 && x < 18 && z > 12 && z < 16 || x === 15 && z === 16 && y < 2) continue; q(x, y, z, (x === 12 || x === 18) && (z === 12 || z === 16) ? 'maruta' : y === 1 && (z === 14 || z === 16 && (x === 13 || x === 17)) ? 'glass' : 'shiro'); }
+    for (x = 11; x < 20; x++) { q(x, 3, 16, 'akayane', 0); q(x, 4, 15, 'akayane', 0); q(x, 3, 12, 'akayane', 2); q(x, 4, 13, 'akayane', 2); q(x, 4, 14, 'akayaneb'); } [12, 18].forEach(function (x) { for (z = 13; z < 16; z++) q(x, 3, z, 'shiro'); });
+    q(15, 0, 16, 'door'); q(13, 0, 14, 'bed'); q(17, 0, 13, 'tsukue'); q(16, 0, 13, 'isu', 1); q(15, 0, 13, 'lamp'); q(17, 0, 15, 'ueki'); for (z = 17; z < 23; z++) q(15, -1, z, 'ishidatami'); q(13, 0, 18, 'hana'); q(17, 0, 18, 'hana'); q(12, 0, 20, 'saku'); q(13, 0, 20, 'saku'); q(17, 0, 20, 'saku'); q(18, 0, 20, 'saku'); return l;
   }
   root.TochiCore = { W: W, H: H, D: D, BASE: BASE, MAX: MAX, KAGU: KAGU, FILL: FILL, LIST: LIST, BY: BY, KEY: KEY, GROUPS: GROUPS, DIR: DIR, make: make, unpack: unpack, start: start, solidCube: solidCube };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.TochiCore;

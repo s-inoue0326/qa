@@ -13,7 +13,7 @@
     0: function (x) { x.fillStyle = '#fff'; x.fillRect(0, 0, 64, 64); },
     1: function (x) { bevel(x, '#ececec', 0, 0, 64, 64, 0.9); },
     2: function (x, r) { bevel(x, '#6cc24e', 0, 0, 64, 64, 0.55); specks(x, r, 9, ['#82d463', '#5bb242'], 5, 9); },
-    3: function (x, r) { TILE[4](x, r); x.fillStyle = '#6cc24e'; x.fillRect(0, 0, 64, 18); for (var i = 0; i < 8; i++) x.fillRect(i * 8, 16, 8, 4 + (i * 5 % 3) * 5); x.fillStyle = '#8bdc6a'; x.fillRect(0, 0, 64, 4); },
+    3: function (x) { bevel(x, '#58ab45', 0, 0, 64, 64, 0.7); x.fillStyle = '#4c9a3b'; [[10, 22], [36, 14], [24, 42], [46, 38]].forEach(function (q) { x.fillRect(q[0], q[1], 7, 7); }); },   // 草のよこも 緑だけ（ほかの作品の草ブロックに似せない）
     4: function (x, r) { bevel(x, '#a8713f', 0, 0, 64, 64, 0.6); specks(x, r, 10, ['#93602f', '#bd8650'], 5, 10); },
     5: function (x, r) { bevel(x, '#a2a8b6', 0, 0, 64, 64, 0.8); specks(x, r, 7, ['#939aa9', '#b4bac7'], 7, 14); },
     6: function (x) { x.fillStyle = '#e9d8c4'; x.fillRect(0, 0, 64, 64); for (var j = 0; j < 4; j++) for (var i = -1; i < 2; i++) bevel(x, ['#d2573e', '#c64c36', '#db644a'][(i + j * 2 + 3) % 3], i * 32 + (j % 2 ? 16 : 0) + 1.5, j * 16 + 1.5, 29, 13, 0.8); },
@@ -89,9 +89,9 @@
     }
     function survey() { lamps = []; for (var z = 0; z < C.D; z++) for (var x = 0; x < C.W; x++) { var y = cap - 1; while (y >= 0 && !W.opaque(x, y, z)) y--; tops[z * C.W + x] = y; } for (var i = 0; i < W.a.length; i++) { var b = C.BY[W.a[i] >> 2]; if (b && b.lamp) lamps.push([i % C.W + 0.5, Math.floor(i / (C.W * C.D)) + 0.7, Math.floor(i / C.W) % C.D + 0.5]); } }
     function lit(x, y, z) { return x < 0 || z < 0 || x >= C.W || z >= C.D || y > tops[z * C.W + x] ? 1 : 0.6; }          // 屋根の下は少し暗い
-    function glow(x, y, z) { var s = 0; for (var i = 0; i < lamps.length; i++) { var l = lamps[i], d = Math.hypot(l[0] - x, l[1] - y, l[2] - z); if (d < 6.5) s += Math.pow(1 - d / 6.5, 1.5); } return Math.min(1.1, s); }
+    var near = []; function glow(x, y, z) { var s = 0; for (var i = 0; i < near.length; i++) { var l = near[i], d = Math.hypot(l[0] - x, l[1] - y, l[2] - z); if (d < 6.5) s += Math.pow(1 - d / 6.5, 1.5); } return Math.min(1.1, s); }
     function rebuild(k) {
-      var cx = k % (C.W / N), cz = Math.floor(k / (C.W / N)), o = new Out(), og = new Out(), c = chunks[k] = chunks[k] || {}; for (var y = 0; y < cap; y++) for (var z = cz * N; z < cz * N + N; z++) for (var x = cx * N; x < cx * N + N; x++) if (W.a[y * C.W * C.D + z * C.W + x]) emit(S, x, y, z, o, og, lit, glow);
+      var cx = k % (C.W / N), cz = Math.floor(k / (C.W / N)), o = new Out(), og = new Out(), c = chunks[k] = chunks[k] || {}; near = lamps.filter(function (l) { return l[0] > cx * N - 7 && l[0] < cx * N + N + 7 && l[2] > cz * N - 7 && l[2] < cz * N + N + 7; }); for (var y = 0; y < cap; y++) for (var z = cz * N; z < cz * N + N; z++) for (var x = cx * N; x < cx * N + N; x++) if (W.a[y * C.W * C.D + z * C.W + x]) emit(S, x, y, z, o, og, lit, glow);
       [['a', o, M], ['b', og, G]].forEach(function (q) { var m = c[q[0]]; if (m) m.geometry.dispose(); if (!q[1].i.length) { if (m) land.remove(m); c[q[0]] = null; return; } var g = geo(q[1]); if (m) m.geometry = g; else { m = c[q[0]] = new T3.Mesh(g, q[2]); m.matrixAutoUpdate = false; m.updateMatrix(); if (q[0] === 'b') m.renderOrder = 2; land.add(m); } }); c.n = o.i.length / 3 + og.i.length / 3;
     }
     // 土地をかえる・変わったマスを知らせる・たまった分を作り直す
