@@ -11,7 +11,7 @@
   };
   var LI = { ans: ['助けの出し方', [['step', '少しずつ減らす'], ['self', 'はじめから自分で'], ['pick', 'いつも出す']]], rq: ['問題と漢字を書く回数', [['many', '多め'], ['norm', 'ふつう'], ['few', '少なめ']], '戦いで、問題や書き取りが出る回数です。'], mode: ['敵の強さ', [['easy', 'やさしい'], ['normal', 'ふつう'], ['hard', 'むずかしい']]] };
   function label(k, v) {
-    if (k === 'os') return 'おすすめの設定を「' + ((SET[v] || {}).name || v) + '」に'; if (k === 'calmset') return v ? '落ち着いて遊べる設定' : ''; if (k === 'first') return 'はじめの仲間を ' + mon(v) + ' に交換'; if (k === 'friend') return '連れて行く仲間を ' + mon(v) + ' に'; if (k === 'coin') return 'コインを ' + (v > 0 ? v + 'まい足す' : -v + 'まい減らす'); if (k === 'undo') return '元に戻す'; if (k === 'austop') return 'オートを止める'; if (k === 'nm') return '記録の名前を変える'; if (k === 'oya') return v ? '大人の記録にする（子どもの画面に出さない）' : '子どもの記録にもどす';
+    if (k === 'os') return 'おすすめの設定を「' + ((SET[v] || {}).name || v) + '」に'; if (k === 'calmset') return v ? '落ち着いて遊べる設定' : ''; if (k === 'first') return 'はじめの仲間を ' + mon(v) + ' に交換'; if (k === 'friend') return '連れて行く仲間を ' + mon(v) + ' に'; if (k === 'coin') return 'コインを ' + (v > 0 ? v + 'まい足す' : -v + 'まい減らす'); if (k === 'undo') return '元に戻す'; if (k === 'plan') return '毎日の問題の種類と量を調整'; if (k === 'austop') return 'オートを止める'; if (k === 'nm') return '記録の名前を変える'; if (k === 'oya') return v ? '大人の記録にする（子どもの画面に出さない）' : '子どもの記録にもどす';
     if (LI[k]) return LI[k][0] + 'を「' + LI[k][1].filter(function (x) { return x[0] === v; }).map(function (x) { return x[1]; })[0] + '」に'; var o = OP[k.slice(2)]; return o ? o[0] + 'を「' + o[v ? 1 : 2] + '」に' : k;
   }
   function say(c) { return Object.keys(c).map(function (k) { return label(k, c[k]); }).filter(Boolean).join('、'); }

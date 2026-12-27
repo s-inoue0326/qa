@@ -32,9 +32,10 @@ async function run(br, size) {
     else if (await p.locator('#nx').count()) break; else if (await p.locator('.cmd [data-n]').count()) await p.locator('.cmd [data-n]').click().catch(function () {}); await p.waitForTimeout(200);
   }
   if (!got.m || !got.q) ng(size, '戦いの画面', JSON.stringify(got));
-  // 小さい子の入口：出たらすぐ読む。おはなしは、1人でも声で進められる
-  await set('delete s.live;s.pos=[13,37]'); await open(); await p.waitForSelector('#fd'); await talk(); await p.click('#set'); await p.click('#os'); await p.click('.osu [data-g=y3]'); await p.locator('.ov button:not(.vb)').first().click(); await p.waitForSelector('.chm'); await p.waitForTimeout(500); if (!/なにして/.test(await p.evaluate(function () { return SAID.join(); }))) ng(size, '入口をすぐ読まない'); await hear('12入口', '.chi', /かぞえる/);
-  await p.evaluate(function () { SAID.length = 0; }); await p.click('[data-p=hanashi]'); await p.waitForSelector('.kvq button'); await p.waitForTimeout(500); if (!await p.evaluate(function () { return SAID.length; })) ng(size, '話をすぐ読まない'); if (await p.locator('.kvd').textContent()) ng(size, '大人への一言が出ている');
+  // 小さい子の おはなし（町の子に話しかける）：1人でも声で進められる
+  await set("delete s.live;s.pos=[13,37];s.small={age:3,lv:{kazu:0,onaji:0,kotoba:0},n:0};s.opt.yomi=true;"); await open(); await p.waitForSelector('#fd'); await talk(); await p.waitForFunction(function () { return window.Walk && Walk.now && document.querySelector('#fd') === Walk.now.canvas; });
+  await p.evaluate(function () { return fetch('data/field.json').then(function (r) { return r.json(); }).then(function (F) { var e = F.ev.filter(function (x) { return x.id === 'h_kodomo'; })[0]; SAID.length = 0; Walk.now.go(e.at[0], e.at[1], e); }); }); for (i = 0; i < 40 && !await p.locator('.kvq button').count(); i++) { if (await p.locator('.talk').count()) await p.locator('.talk').click({ timeout: 600 }).catch(function () {}); await p.waitForTimeout(300); }
+  await p.evaluate(function () { SAID.length = 0; }); await p.waitForTimeout(400); await p.locator('.kvq button').last().click(); await p.waitForTimeout(600); if (!await p.evaluate(function () { return SAID.length; })) ng(size, '話をすぐ読まない'); if (await p.locator('.kvd').textContent()) ng(size, '大人への一言が出ている');
   for (i = 0; i < 12 && !await p.locator('.kvq.list').count(); i++) { await p.waitForTimeout(380); await p.locator('.kvq button').last().click(); } await hear('13おはなし', '.kvp', /どうする.*｜.*｜/); await cx.close();
 }
 srv.listen(0, async function () { var br = await pw.chromium.launch(); try { for (var z of SIZE) await run(br, z); } catch (e) { ng(e.message.slice(0, 500)); } await br.close(); srv.close(); console.log(bad ? 'NG ' + bad : 'OK ' + SIZE.join(' ')); process.exit(bad ? 1 : 0); });
