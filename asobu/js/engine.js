@@ -55,6 +55,7 @@
 
   // 1ターン。技を選ぶ → 問題を1問 → step。act = {
   //   hero: 技のid|'fuse', friend: 技のid, miss: true＝問題を1回で正解できなかった（2人とも外れる。MPは へらない。合体の手番も へらない）,
+  //   weak: ヒントを見た・やさしくした・空欄つきの2回目で合ったときの、攻撃と回復の倍率（無ければ1。数字は rules.json の think.hit、決めるのは core.js の C.hitOf）,
   //   guard: 'a'|'b'|'c'|'d'＝漢字で受けた（きれい・書けた・雑・ちがう）、または 'dodge'＝よける（just: タイミングが合ったか） }。guard が無ければ そのまま受ける
   // ボスのランプ：1つ つくごとに ボスの攻撃が弱まり、ぜんぶ つくと こちらの攻撃が よく効く（数字は rules.json の boss.weak。無ければ前と同じ）
   function lampHit(R, B) { var w = B.lamp && R.boss && R.boss.weak; return w && B.lamp.ok >= B.lamp.need ? w.hit : 1; }
@@ -89,7 +90,7 @@
       if (id === 'fuse' && who === 'hero' && B.fuse && !B.fuse.used) {
         var f = B.fuse.move, n = f.hits || 1, sum = 0; B.fuse.used = true;
         for (var i = 0; i < n; i++) sum += Math.max(1, Math.round(damage(R, u.s, { pow: f.pow, stat: f.stat, type: typeRate(R, f.type, foe.type) < 1 ? null : f.type }, foe.s, foe.type) / n));   // 属性は、不利でも へらさない
-        sum = Math.round(sum * lampHit(R, B)); hit(sum);
+        sum = Math.max(1, Math.round(sum * (act.weak || 1) * lampHit(R, B))); hit(sum);
         if (f.shield) B.shield = { rate: f.shield, left: f.turns }; if (f.slow) { if (foe.boss) B.slow = f.slow; else B.skip = Math.max(B.skip || 0, 1); }
         ev.push([who, 'fuse', sum, n]); return;
       }
@@ -100,9 +101,9 @@
       if (m.shield) { B.shield = { rate: m.shield, left: m.turns }; ev.push([who, id, 'shield']); return; }              // 相手の攻撃が left 回ぶん 弱くなる
       if (m.up) { B.up = m.up; ev.push([who, id, 'up']); return; }                                                       // 次の攻撃1回が 強くなる
       if (m.skip) { B.skip = m.skip; ev.push([who, id, 'skip']); return; }                                                // 相手の番を とばす
-      if (m.heal) { var to = healTo(B, u, m).map(function (x) { var n = Math.min(x.s.hp - x.hp, Math.round(x.s.hp * m.heal)); x.hp += n; return [x === B.hero ? 'hero' : 'friend', n]; }); ev.push([who, id, 'heal', to]); return; }
+      if (m.heal) { var to = healTo(B, u, m).map(function (x) { var n = Math.min(x.s.hp - x.hp, Math.round(x.s.hp * m.heal * (act.weak || 1))); x.hp += n; return [x === B.hero ? 'hero' : 'friend', n]; }); ev.push([who, id, 'heal', to]); return; }
       var d = damage(R, u.s, m, foe.s, foe.type) * weaponRate(R, u.s, m, foe.type) * (B.foeShield || 1); if (B.up) { d *= B.up; B.up = 0; }
-      d = Math.max(1, Math.round(d * lampHit(R, B) * (who === 'hero' ? fuseRate(R, B, 'hit') : 1))); hit(d); ev.push([who, m.id, d]);
+      d = Math.max(1, Math.round(d * (act.weak || 1) * lampHit(R, B) * (who === 'hero' ? fuseRate(R, B, 'hit') : 1))); hit(d); ev.push([who, m.id, d]);
     }
     use(B.hero, act.hero, 'hero'); if (foe.hp > 0) use(B.friend, act.friend, 'friend');
     if (foe.hp <= 0) { B.over = 'win'; B.log.push(ev); return B; }
