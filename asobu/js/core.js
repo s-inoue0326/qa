@@ -71,6 +71,8 @@
     // はじめの仲間を選び直す：選んだ子を先頭にして連れて行く。前の仲間・たまごの子・レベルは残る
     C.starter = function (s, id) { if (!G.find(A.starters, id)) return false; s.friends = [id].concat(s.friends.filter(function (f) { return f !== id; })); s.friend = id; return true; };
     C.dexStats = function (s, m) { return m.art === 'egg' || G.find(A.starters, m.id) ? C.friendStats(s, m.id) : G.stats(R, 'enemy', s.hero.lv, { tier: m.tier, role: m.role, st: m.st }); };   // 図鑑：今の主人公と同じレベルのときの強さ
+    // いまの段は 何年生の内容か（ミニゲームの問題の学年に使う）。askStep は ときどき おさらいの段を返すので、4回きいて いちばん上の学年にする
+    C.gradeNow = function (s, day) { var gr = {}, m = 1; Object.keys(R.learn.grades).forEach(function (g) { if (g !== '0') R.learn.grades[g].forEach(function (n) { gr[n] = +g; }); }); R.learn.extra.forEach(function (x) { gr[x.step] = gr[x.after]; }); for (var i = 0; i < 4; i++) m = Math.max(m, gr[C.askStep(s, null, day)] || 1); return m; };
     C.askStep = function (s, B, day, warm) { return B && B.lamp ? B.steps[B.lamp.asked % B.steps.length] : warm ? T.easy(s.hero, day) : T.pick(s.hero, G.rng(nextSeed(s)), day); };   // つぎに出す もんだいの段
     // ---- 体力（戦いが終わっても残る）。s.hurt＝へった分だけを持つので、レベルが上がると その分だけ元気になる ----
     C.maxHp = function (s, k) { return (k === 'hero' ? C.heroStats(s) : C.friendStats(s, k)).hp; };
