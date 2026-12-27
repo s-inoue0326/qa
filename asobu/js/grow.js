@@ -86,6 +86,7 @@
     // 経験値をレベルにする。上限のレベルは、今の段が身についたときだけ上がる。入りきらない分は bank にためて、次の章で入る（むだにならない）
     // g.lim＝きょうだいの今のレベル（中継から届く数字。enkaku.js）。ここまで来たら、並んだまま追い越さない。レベルは下げない。その間の経験値は g.over（1レベル分たまるとごほうびのコイン）と g.push（強さ・頼みごと・ボスの扉。T.eff）に数える
     T.gain = function (g, e) {
+      if (g.zu && e > 0) { g.zf = (g.zf || 0) + e * g.zu; var zx = Math.floor(g.zf + 1e-9); g.zf -= zx; e += zx; }   // 早く寝た日（rules.json の neru.exp）。はしたは ためて、1になったら足す
       if (T.held(g) && e > 0) { g.over = (g.over || 0) + e; g.push = (g.push || 0) + e; e = 0; }
       g.bank += e; var cap = T.cap(g);
       while (g.lv < cap) { var n = G.need(R, g.lv) - g.exp; if (g.lim && g.lv >= g.lim && g.bank >= n) break; if (g.bank < n) { g.exp += g.bank; g.bank = 0; break; } if (g.lv === cap - 1 && !T.passed(g)) break; g.bank -= n; g.exp = 0; g.lv++; }

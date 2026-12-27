@@ -30,6 +30,7 @@
   var MONO = {   // まん中が 0,0。だいたい 44×44
     ball: ball('#ff6b57'), snow: ball('#ffffff'),
     pins: [-22, 0, 22].map(function (x) { return box(x - 7, -20, 14, 38, '#fff') + '<rect x="' + (x - 5.5) + '" y="-11" width="11" height="5" fill="#ff5a4d"/>'; }).join(''),
+    kodo: '<path d="M0 21-21 1V-11L-13-19-5-17 0-10 5-17 13-19 21-11V1z" fill="#ff4f6d" stroke="#2b2340" stroke-width="3" stroke-linejoin="round"/>',
     drum: box(-26, -12, 52, 30, '#ff8a4d') + '<ellipse cy="-12" rx="26" ry="9" fill="#fff8e6" stroke="#2b2340" stroke-width="3"/>',
     block: box(-22, -22, 44, 44, '#7ccf5a') + '<path d="M-20-9h40" stroke="#4f9a3a" stroke-width="4"/>',
     map: box(-28, -24, 56, 48, '#fff8e6') + '<path d="M-28-8h56M-28 8h56M-9-24v48M9-24v48" stroke="#d9c9a0" stroke-width="2"/><path d="M-7-7 7 7M7-7-7 7" stroke="#ff3d5a" stroke-width="6" stroke-linecap="round"/>',

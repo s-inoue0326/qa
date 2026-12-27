@@ -111,11 +111,11 @@
   async function printBtn(box, o) {
     if (!box) return; clear(); try {
       var list = await root.Kiroku.day(o.kid, o.day); if (!box.isConnected || !items(list, o).all.length) return;
-      var T = o.small ? ['もんだいを いんさつ', 'つくって いるよ…', 'まい', 'プリンターが ない ときは', 'PDFを のこす', 'もう いちど おしてね'] : ['今日の問題を印刷', '用意しているよ…', 'まい（最後は答え）', 'プリンターが無い時は', 'PDFを残す', 'もう一度押してね'];
+      var wall = root.Kabe && root.Kabe.has(list), T = wall ? ['壁に貼る紙を印刷', '用意しているよ…', 'まい（のびるビル）', 'プリンターが無い時は', 'PDFを残す', 'もう一度押してね'] : o.small ? ['もんだいを いんさつ', 'つくって いるよ…', 'まい', 'プリンターが ない ときは', 'PDFを のこす', 'もう いちど おしてね'] : ['今日の問題を印刷', '用意しているよ…', 'まい（最後は答え）', 'プリンターが無い時は', 'PDFを残す', 'もう一度押してね'];
       box.innerHTML = '<button class="prb" disabled><i aria-hidden="true">🖨</i><span><b>' + T[0] + '</b><small>' + T[1] + '</small></span></button><div class="prs" hidden>' + T[3] + '<button data-pdf>' + T[4] + '</button></div>';
       var b = box.querySelector('.prb'), sub = b.querySelector('small'), S = null, f, pr;
       b.addEventListener('click', function () { if (!S) return start(); opened = Date.now(); if (root.navigator.standalone && can(f)) share(f); else paper(f); box.querySelector('.prs').hidden = false; }); box.querySelector('[data-pdf]').addEventListener('click', function () { opened = Date.now(); if (can(f)) share(f); else down(f); });
-      var start = async function () { b.disabled = true; sub.textContent = T[1]; try { await new Promise(function (ok) { setTimeout(ok, 600); }); if (!box.isConnected) return; var v = await sheet(list, o); if (!box.isConnected) return; await put(v.pages); f = new File([v.blob], '今日の問題_' + o.day + '.pdf', { type: 'application/pdf' }); S = v; sub.textContent = v.pages.length + T[2]; } catch (e) { console.error(e); sub.textContent = T[5]; } b.disabled = false; }; await start();
+      var start = async function () { b.disabled = true; sub.textContent = T[1]; try { await new Promise(function (ok) { setTimeout(ok, 600); }); if (!box.isConnected) return; var v = await (wall ? root.Kabe.sheet(await root.Kiroku.since(o.kid, root.Kabe.from(o.day)), { day: o.day, span: root.Kabe.kind(o.day), name: o.name, pics: o.pics }) : sheet(list, o)); if (!box.isConnected) return; await put(v.pages); f = new File([v.blob], (wall ? 'のびるビル_' : '今日の問題_') + o.day + '.pdf', { type: 'application/pdf' }); S = v; sub.textContent = v.pages.length + T[2]; } catch (e) { console.error(e); sub.textContent = T[5]; } b.disabled = false; }; await start();
     } catch (e) { console.error(e); }
   }
   // 印刷・共有の画面を開いてから2分は、新しい版への自動の開き直し（ui.js の restful）を待たせる
@@ -126,5 +126,5 @@
   function can(f) { try { return !!(f && navigator.canShare && navigator.canShare({ files: [f] })); } catch (e) { return false; } }
   function share(f) { navigator.share({ files: [f] }).catch(function (e) { if (e.name !== 'AbortError') console.error(e); }); }
   function down(f) { var a = document.createElement('a'), u = URL.createObjectURL(f); made.push(u); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); }
-  A4.printBtn = printBtn; A4.sheet = sheet;
+  A4.out = { put: put, paper: paper, share: share, can: can, down: down, mark: function () { opened = Date.now(); } }; A4.printBtn = printBtn; A4.sheet = sheet;
 })(window);
