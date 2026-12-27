@@ -512,6 +512,10 @@
     C.food = function (id) { return G.find(R.food.list, id); };
     C.hearts = function (s, id) { var n = ((s.naka || {})[id] || {}).n || 0; return R.food.lv.filter(function (v) { return n >= v; }).length; };
     C.foodLeft = function (s, id, day) { var k = (s.naka || {})[id]; return R.food.perDay - (k && k.d === day ? k.c : 0); };
+    // カートの部品：s.buhin = { 部品の番号: 1 } 持っている物、s.cart = { body, tire, flag, horn } いま車に付けている物（Race.open にそのまま渡す）
+    C.hasPart = function (s, id) { return !!(s.buhin && s.buhin[id]); };
+    C.buyPart = function (s, p) { var c = R.cart.coin[p.kind]; if (C.hasPart(s, p.id) || s.coin < c) return false; s.coin -= c; (s.buhin = s.buhin || {})[p.id] = 1; return true; };
+    C.setPart = function (s, p, on) { if (!C.hasPart(s, p.id)) return false; s.cart = s.cart || {}; if (on) s.cart[p.kind] = p.id; else delete s.cart[p.kind]; return true; };
     C.feed = function (s, id, food, day) {                          // 買って、その場で食べる。返す物：like 好物か、up ハートが増えたか、hearts いまの数
       var f = C.food(food), was = C.hearts(s, id); if (!f || s.friends.indexOf(id) < 0 || s.coin < f.coin || C.foodLeft(s, id, day) < 1) return null; s.coin -= f.coin; s.naka = s.naka || {};
       var k = s.naka[id] = s.naka[id] || { n: 0, d: '', c: 0 }, like = f.type === mon(id).type; if (k.d !== day) { k.d = day; k.c = 0; } k.c++; if (like) k.like = 1; k.n += like ? R.food.like : R.food.add; return { like: like, hearts: C.hearts(s, id), up: C.hearts(s, id) > was };

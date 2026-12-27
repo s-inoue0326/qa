@@ -207,6 +207,10 @@
    "idle": "img/people/dougu_idle.webp",
    "joy": "img/people/dougu_joy.webp"
   },
+  "buhin": {
+   "idle": "img/people/buhin_idle.webp",
+   "joy": "img/people/buhin_joy.webp"
+  },
   "gohan": {
    "idle": "img/people/gohan_idle.webp",
    "joy": "img/people/gohan_joy.webp"
