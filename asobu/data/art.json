@@ -203,6 +203,22 @@
    "idle": "img/people/mise_idle.webp",
    "joy": "img/people/mise_joy.webp"
   },
+  "dougu": {
+   "idle": "img/people/dougu_idle.webp",
+   "joy": "img/people/dougu_joy.webp"
+  },
+  "buhin": {
+   "idle": "img/people/buhin_idle.webp",
+   "joy": "img/people/buhin_joy.webp"
+  },
+  "kagu": {
+   "idle": "img/people/kagu_idle.webp",
+   "joy": "img/people/kagu_joy.webp"
+  },
+  "gohan": {
+   "idle": "img/people/gohan_idle.webp",
+   "joy": "img/people/gohan_joy.webp"
+  },
   "daiku": {
    "idle": "img/people/daiku_idle.webp",
    "joy": "img/people/daiku_joy.webp"
