@@ -59,15 +59,17 @@
   // 遊びから使う：await Men.set(X, m, at, 消す物[])。m.w が無ければ もとの景色にもどして null、あれば 世界の表を返す（色は 遊びの側で 地面などに塗る）
   function set(X, m, at, base, size) {
     var sc = X.scene; if (!X.men0) X.men0 = { bg: X.$('canvas').style.background, fog: sc.fog, a: X.hemi.color.getHex(), b: X.hemi.groundColor.getHex(), i: X.sun.intensity };
+    var no = X.menNo = (X.menNo || 0) + 1;   // 読んでいる間に もどった・別の面にした時は、あとから届いた景色を置かない
     return (m.w ? models(X) : Promise.resolve(null)).then(function (P) {
+      if (no !== X.menNo) return new Promise(function () {});
       clear(X); var o = X.men0, w = m.w && WORLD[m.w]; (base || []).forEach(function (b) { b.visible = !w; });
       if (!w) { X.$('canvas').style.background = o.bg; sc.fog = o.fog; X.hemi.color.setHex(o.a); X.hemi.groundColor.setHex(o.b); X.sun.intensity = o.i; return null; }
       X.sky(w.sky[0], w.sky[1], w.sky[2]); sc.fog = o.fog ? new X.T3.Fog(w.fog, o.fog.near, o.fog.far) : null; X.hemi.color.set(w.hemi[0]); X.hemi.groundColor.set(w.hemi[1]); X.sun.intensity = o.i * (w.night ? 0.8 : 1);
-      X.menG = deco(X, P, w, at || {}); sc.add(X.menG); if (w.fall && size !== 0) { X.menF = fall(X, w.fall, size); sc.add(X.menF.m); } return Object.assign({ P: P }, w);
+      X.menG = deco(X, P, w, at || {}); sc.add(X.menG); if (w.fall && size !== 0 && (FALL[w.fall].star || !X.level || !X.level())) {  X.menF = fall(X, w.fall, size); sc.add(X.menF.m); } return Object.assign({ P: P }, w);
     });
   }
   function clear(X) { if (X.menG) { X.scene.remove(X.menG); X.menG.traverse(function (o) { if (o.isInstancedMesh) o.dispose(); }); X.menG = null; } if (X.menF) { X.scene.remove(X.menF.m); X.menF.end(); X.menF = null; } }
-  function drop(X) { if (X.scene) clear(X); X.men0 = null; (X.menT || []).forEach(function (g) { g.dispose(); }); X.menT = null; if (X.sun) { X.sun.intensity = 2.4; X.hemi.color.set('#ffffff'); X.hemi.groundColor.set('#c9c0b0'); } }
+  function drop(X) { X.menNo = (X.menNo || 0) + 1; if (X.scene) clear(X); X.men0 = null; (X.menT || []).forEach(function (g) { g.dispose(); }); X.menT = null; if (X.sun) { X.sun.intensity = 2.4; X.hemi.color.set('#ffffff'); X.hemi.groundColor.set('#c9c0b0'); } }
   root.Men = { MEN: MEN, WORLD: WORLD, set: set, tint: tint, recolor: recolor, drop: drop, deco: deco, models: models };
   if (typeof module !== 'undefined') module.exports = root.Men;
 })(typeof window !== 'undefined' ? window : globalThis);

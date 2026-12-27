@@ -239,6 +239,8 @@
 .nh-yo{display:none}.nh-h small{font-size:.8em}
 @media (max-width:760px) and (min-height:481px){.nh-w .nh-yo{display:block}.nh-h{text-align:center;line-height:1.6}.nh-h small{display:block}}
 @media (max-height:480px){.nh-h{left:36%}}
+@media (min-width:900px) and (min-height:481px) and (min-aspect-ratio:1/1){.mi:has(.gf-g) .mi-tip{left:61%;max-width:48%}}
+@media (max-width:620px){.mi:has(.gf-g) .mi-tip{top:auto;bottom:calc(76px + var(--b))}}
 /* せかい アイランドの村人との会話 */
 .nh-v{position:absolute;z-index:1;left:calc(50% - 20px);bottom:calc(16px + var(--b));transform:translateX(-50%);width:min(660px,calc(100% - 400px));background:rgba(255,250,240,.97);border:3px solid #4a3a2a;border-radius:18px;padding:8px 16px 12px;color:#2b2340;text-align:left}.nh-v[hidden]{display:none}.nh-v p{margin:0;font-size:18px;line-height:1.75}.nh-vt{font-weight:900}.nh-vt small{font-size:14px;color:#6a5a4a}.nh-v .nh-vn{float:right}.nh-vb{display:flex;align-items:center;gap:12px}.nh-vb>p{flex:1}.nh-vw{flex:1;min-width:0}.nh-vw b{display:block;font-size:30px;line-height:1.35;font-family:system-ui,sans-serif;text-align:left}.nh-vw.lg b{font-size:23px;line-height:1.5;white-space:nowrap}.nh-vw span{font-size:19px;color:#c22f28;font-weight:900;margin-right:10px}.nh-vw i{font-style:normal;font-size:17px;white-space:nowrap}.nh-vw i:before{content:"＝ "}.nh-v button{flex:none}.nh-v .go{font-size:18px;padding:4px 13px}.nh-v .nh-vo{width:52px;padding:0;font-size:22px}
 @media (max-width:760px) and (min-height:481px){.nh-v{left:50%}.nh-v .nh-vn{display:none}.nh-v{width:calc(100% - 20px);bottom:auto;top:calc(184px + var(--t));padding:6px 12px 10px}.nh-vb{flex-wrap:wrap}.nh-vw{flex:1 1 60%}.nh-vw b{font-size:25px}.nh-vb>p{flex:1 1 100%;font-size:16px}.nh-v .go{margin-left:auto}}

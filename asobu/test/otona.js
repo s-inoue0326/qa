@@ -1,4 +1,5 @@
-// 点検用：大人の方の確認（かけ算）に答える。ng＝わざとまちがえる
-module.exports = async function (p, ng) {
-  await p.waitForSelector('.otn'); var m = /(\d+) × (\d+)/.exec(await p.textContent('.otn')); for (var d of String(m[1] * m[2] + (ng ? 1 : 0))) await p.click('.otn [data-d="' + d + '"]'); await p.click('.otn [data-a="ok"]');
+// 点検用：大人の方の確認に答える。番号がまだ届いていない端末では、かけ算。届いている時は番号 pin（点検用の作り物）。ng＝わざとまちがえる
+module.exports = async function (p, ng, pin) {
+  await p.waitForSelector('.otn'); var m = /(\d+) × (\d+)/.exec(await p.textContent('.otn')), v = m ? String(m[1] * m[2] + (ng ? 1 : 0)) : pin;
+  for (var d of v) await p.click('.otn [data-d="' + d + '"]'); if (m) await p.click('.otn [data-a="ok"]');
 };

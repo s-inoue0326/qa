@@ -18,6 +18,7 @@
     train: rect(-28, -4, 50, 20, '#3a62d8', 4) + rect(4, -24, 20, 24, '#ffcf4a', 3) + rect(-20, -18, 9, 14, '#2b2340', 1) + circ(-16, 18, 7, '#fff') + circ(12, 18, 7, '#fff'),
     shop: rect(-22, -6, 44, 30, '#fff8e6', 2) + path('M-28-6-22-24h44l6 18z', '#ff5a4d') + rect(-6, 4, 14, 20, '#58b7f2', 1),
     link: '<path d="M-24 10 0-12 24 10" fill="none" stroke="#ff2e88" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>' + circ(-24, 10, 13, '#ff8a1f') + circ(0, -12, 13, '#ff8a1f') + circ(24, 10, 13, '#ff8a1f'),
+    cake: path('M-26 0h52v22h-52z', '#ffd98a') + path('M-26-8h52v12q-6 8-13 0-6 8-13 0-6 8-13 0-6 8-13 0z', '#fff') + circ(0, -17, 9, '#ff5a4d'),
     tasu: '<path d="M-22 0h44" stroke="#ff2e88" stroke-width="10" stroke-linecap="round"/>' + circ(-20, 0, 16, '#6fd08c') + circ(20, 0, 16, '#58b7f2') + '<path d="M-6 0H6M0-6V6" stroke="#2b2340" stroke-width="4" stroke-linecap="round"/>',
     onaji: '<path d="M-16-8h32M-16 8h32" stroke="#2b2340" stroke-width="15" stroke-linecap="round"/><path d="M-16-8h32M-16 8h32" stroke="#ffd84a" stroke-width="8" stroke-linecap="round"/>',
     narabi: circ(-26, 0, 10, '#58b7f2') + path('M0-13 12 9H-12z', '#ff5a4d') + circ(26, 0, 10, '#58b7f2'), hatena: rect(-22, -24, 44, 48, '#fff', 8) + '<path d="M-8-8q0-9 8-9t8 8q0 5-5 8-3 2-3 6" fill="none" stroke="#ff5a1f" stroke-width="6.5" stroke-linecap="round"/><circle cy="15" r="4" fill="#ff5a1f"/>',
@@ -43,9 +44,9 @@
       var key = JSON.stringify(o), my; if (m.key === key) return m; m.key = key; my = ++no; if (!o) { m.visible = false; return m; }
       Promise.all(o.e.map(pic)).then(function (l) {
         if (my !== no) return; g.clearRect(0, 0, W, H); g.beginPath(); var r = 46, p = 9; g.moveTo(p + r, p); g.arcTo(W - p, p, W - p, H - p, r); g.arcTo(W - p, H - p, p, H - p, r); g.arcTo(p, H - p, p, p, r); g.arcTo(p, p, W - p, p, r); g.closePath(); g.fillStyle = 'rgba(38,52,120,.62)'; g.fill(); g.lineWidth = 11; g.strokeStyle = 'rgba(255,255,255,.95)'; g.stroke(); var n = l.length, s = q.row ? 142 : 226, gap = q.row ? 62 : 118, all = n * s + (n - 1) * gap, x, y = q.row ? H / 2 : 118, tw = 0, i;
-        if (q.row) { g.font = '900 84px ' + FONT; tw = Math.min(g.measureText(o.t).width, W - all - 60); } x = (W - all - (q.row ? tw + 26 : 0)) / 2;
+        if (q.row) { g.font = '900 100px ' + FONT; tw = Math.min(g.measureText(o.t).width, W - all - 76); } x = (W - all - (q.row ? tw + 26 : 0)) / 2;
         for (i = 0; i < n; i++) { if (l[i]) g.drawImage(l[i], x, y - s / 2, s, s); x += s; if (i < n - 1) { arrow(g, x + gap / 2, y, gap * 0.27); x += gap; } }
-        if (q.row) text(g, o.t, x + 26, y + 4, 84, tw); else { g.font = '900 118px ' + FONT; tw = Math.min(g.measureText(o.t).width, W - 50); text(g, o.t, (W - tw) / 2, 316, 118, W - 50); }
+        if (q.row) text(g, o.t, x + 26, y + 4, 100, tw); else { g.font = '900 118px ' + FONT; tw = Math.min(g.measureText(o.t).width, W - 50); text(g, o.t, (W - tw) / 2, 316, 118, W - 50); }
         tx.needsUpdate = true; m.visible = true;
       }); return m;
     };

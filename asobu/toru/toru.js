@@ -128,7 +128,7 @@
   async function run() {
     if (busy) return; busy = true; say(''); ['s1', 'no', 'lg', 'ok', 'ty', 'ps'].forEach(function (i) { show(i, false); }); show('pr', true); scrollTo(0, 0); var l = Yomu.list(), at = 0, tk, tick = function () { var n = Yomu.list().length, d = n - Yomu.left(), q = d / n * 100; at = Math.max(q, Math.min(q + 90 / n, at + 1.5 / n)); document.querySelector('#pr .bar i').style.width = Math.min(97, at) + '%'; $('prt').textContent = '紙を読んでいます（' + n + '枚のうち ' + d + '枚できました）'; };
     pet(URLS[l[0].rid0] || await Yomu.img(l[0])); tick(); tk = setInterval(tick, 1000); while (Yomu.left()) await Yomu.next(); clearInterval(tk); busy = false; if (gone) return; pet(null); show('pr', false); show('lg', true); logs();
-    var ok = Yomu.of('ok'), bad = Yomu.bad(); if (ok.length) return sent(); if (!bad.length) return fresh(true); if (bad[0].st !== 'ng') return stop(bad[0].st); fail(bad[0].why, bad[0].dead ? null : bad[0].re ? function () { Yomu.again().then(run); } : 'cam'); if (!bad[0].re) await Yomu.end(); if (bad[0].dead) setup();
+    var ok = Yomu.of('ok'), bad = Yomu.bad(); if (ok.length) return sent(); if (!bad.length) { l = Yomu.of('book'); await Yomu.end(); await fresh(true); return l.length ? say('「' + l[0].bk.t + '」の表紙をおぼえました。次は、中のページを撮ってください。') : undefined; } if (bad[0].st !== 'ng') return stop(bad[0].st); fail(bad[0].why, bad[0].dead ? null : bad[0].re ? function () { Yomu.again().then(run); } : 'cam'); if (!bad[0].re) await Yomu.end(); if (bad[0].dead) setup();
   }
   // 家族の端末へ。届かなければ、その場で送り直せる
   async function sent() {
@@ -139,14 +139,10 @@
   function plain(e) { var c = e.cloneNode(true); c.querySelectorAll('rt').forEach(function (x) { x.remove(); }); return c.textContent; }
   // ---- 紙の判定で止まった画面 ----
   var NO = { had: 'この紙は、もう入れてあります。', low: 'この紙は、選んだ学年より かなりやさしい紙です。' };
-  function stop(w) { fail(NO[w], 'cam', '別の紙を撮る'); show('ng', false); show('ps', true); $('ld').open = false; }
+  function stop(w) { fail(NO[w], 'cam', '別の紙を撮る'); show('ps', true); $('ld').open = false; }
   ['cam2', 'cam3'].forEach(function (k) { $(k).addEventListener('change', function () { show('ps', false); }, true); });
   $('nv').onclick = function () { setTimeout(function () { Yomi.say(plain($('nt'))); }, 0); };
-  $('np').onclick = function () {                  // 保護者の確認（かけ算）。まちがえたら、別の数で出し直す
-    var a = 12 + Math.floor(Math.random() * 7), b = 13 + Math.floor(Math.random() * 6); $('nq').textContent = '大人の方の確認です。' + a + ' × ' + b + ' は？'; $('na').textContent = '';
-    var f = document.createElement('input'), e = el('button', '決定'); f.inputMode = 'numeric'; f.autocomplete = 'off'; f.setAttribute('aria-label', '答え'); f.style.cssText = 'font-size:20px;width:6em;padding:6px 10px';   // 選ぶ形だと当てずっぽうで通れるので、数字を打つ
-    e.onclick = function () { if (!f.value.trim()) return; if (+f.value === a * b) Yomu.again(true).then(run); else { show('ng', false); $('np').disabled = true; setTimeout(function () { $('np').disabled = false; }, 5000); } }; $('na').append(f, e); show('ng', true); $('ng').scrollIntoView({ block: 'nearest' });
-  };
+  $('np').onclick = async function () { if (await Kagi.ask()) Yomu.again(true).then(run); };   // 大人の方の確認（暗証番号）
 
   // ---- 保護者の方へ：作り方と、これまでの記録 ----
   function mode() { $('md').querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', +b.dataset.s === same); b.setAttribute('aria-pressed', String(+b.dataset.s === same)); }); }
