@@ -4,18 +4,19 @@ var otona = require('./otona.js'), fs = require('fs'), path = require('path'), h
 function is(k, a, b) { var ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) bad++; console.log(ok ? 'ok' : 'NG', k, ok ? '' : JSON.stringify(a) + ' ≠ ' + JSON.stringify(b)); }
 function at(h, d) { var m = Math.round(h * 60); return Date.parse('2026-12-' + (d || 28) + 'T' + ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + m % 60).slice(-2) + ':00+09:00'); }
 function left(h, c, d) { var l = Y.state(at(h, d), c).left; return l === Infinity ? 'なし' : l / 60000; }
-is('20時まで', [left(6), left(12), left(19.5), left(20), left(21)], [840, 480, 30, 0, -60]);
+is('18時まで', [left(6), left(12), left(17.5), left(18), left(19)], [720, 360, 30, 0, -60]);
 is('夜の間は、日が変わっても止まる・朝6時に開く', [left(0) <= 0, left(5 + 59 / 60) <= 0, left(6) > 0], [true, true, true]);
-is('暗さ：18時から暮れて、19時半に夜', [17, 18, 18.75, 19.5, 20, 2, 6].map(function (h) { return +Y.state(at(h)).dark.toFixed(2); }), [0, 0, 0.5, 1, 1, 1, 0]);
+is('暗さ：16時から暮れて、17時半に夜', [15, 16, 16.75, 17.5, 18, 2, 6].map(function (h) { return +Y.state(at(h)).dark.toFixed(2); }), [0, 0, 0.5, 1, 1, 1, 0]);
 is('時刻を変える', [left(20, { end: 1260 }), left(5.5, { open: 300 }) > 0, left(23, { off: 1 })], [60, true, 'なし']);
-is('変な値は、もとの時刻', left(19, { end: 3, open: 9999 }), 60);
-is('今夜だけ長くする', [left(20, { ext: at(20.5) }), left(20.5, { ext: at(20.5) }), left(20, { ext: at(20.5) }, 29), left(23, { ext: at(6, 29) }), left(3, { ext: at(6, 29) }, 29), left(20, { ext: at(6, 29) }, 29)], [30, 0, 0, 'なし', 'なし', 0]);
-is('昨日までの「延ばす」は、今夜には効かない', left(20, { ext: at(20.5, 27) }), 0);
+is('変な値は、もとの時刻', left(17, { end: 3, open: 9999 }), 60);
+is('今夜だけ長くする', [left(18, { ext: at(18.5) }), left(18.5, { ext: at(18.5) }), left(18, { ext: at(18.5) }, 29), left(23, { ext: at(6, 29) }), left(3, { ext: at(6, 29) }, 29), left(18, { ext: at(6, 29) }, 29)], [30, 0, 0, 'なし', 'なし', 0]);
+is('昨日までの「延ばす」は、今夜には効かない', left(18, { ext: at(18.5, 27) }), 0);
 is('色：昼は無し・濃さは0.3まで', [Y.sky(0), Math.max.apply(0, [0.1, 0.3, 0.5, 0.7, 0.9, 1].map(function (d) { return Y.sky(d)[0][3]; }))], [null, 0.3]);
 // 白い板の上の黒い字と、いちばん暗い時の明るさの差（この画面の字は太くて大きいので、WCAG の大きい字の基準＝3 以上）
 function lum(c) { return c.map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }).reduce(function (a, v, i) { return a + v * [0.2126, 0.7152, 0.0722][i]; }, 0); }
 [['黒い字', [43, 36, 64], [255, 248, 230]], ['オレンジの字', [184, 84, 0], [255, 248, 230]], ['白い字（紺の板）', [255, 255, 255], [20, 40, 94]]].forEach(function (x) { var n = Y.sky(1)[0], f = function (c) { return c.map(function (v, i) { return v * (1 - n[3]) + n[i] * n[3]; }); }, a = lum(f(x[1])), b = lum(f(x[2])), r = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); console.log('　夜の読みやすさ', x[0], r.toFixed(1)); is('夜でも読める：' + x[0], r >= 3, true); });
 ['index.html', 'mini/index.html', 'race/index.html', 'tochi/index.html', 'toru/index.html', 'yomu/index.html', 'aruku/index.html', 'piano/index.html'].forEach(function (f) { is('どのページにも入っている：' + f, (fs.readFileSync(ROOT + '/asobu/' + f, 'utf8').match(/js\/yoru\.js/g) || []).length, 1); });
+is('リモコンから今日だけ延ばす', [Y.today('2026-12-28/1110', at(17)) === at(18.5), Y.today('2026-12-28/1440', at(17), 5), Y.today('2026-12-28/0', at(17)), Y.today('2026-12-27/1110', at(17)), Y.today('x', at(17))], [true, 5, 0, null, null]);
 if (!OUT) { console.log('NG', bad); process.exit(bad ? 1 : 0); }
 
 var pw = require(process.env.PLAYWRIGHT || 'playwright'), MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.css': 'text/css', '.mp3': 'audio/mpeg' }; fs.mkdirSync(OUT, { recursive: true });
@@ -24,8 +25,8 @@ var srv = serve(), srv2 = serve(at(21));   // srv2＝いつも21時と答える�
 srv2.listen(0); srv.listen(0, async function () {
   var br = await pw.chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }), host = 'http://127.0.0.1:' + srv.address().port;
   async function open(size, t, cfg) {
-    var z = size.split('x'), cx = await br.newContext({ viewport: { width: +z[0], height: +z[1] }, hasTouch: true }), p = await cx.newPage(); p.setDefaultTimeout(15000); p.on('pageerror', function (e) { bad++; console.log('ERR', e.message); });
-    await cx.addInitScript(function (a) { var D0 = Date, k = '__t', v = sessionStorage.getItem(k); window.OFF = v == null ? a.t - D0.now() : +v; sessionStorage.setItem(k, window.OFF); window.goTo = function (t) { window.OFF = t - D0.now(); sessionStorage.setItem(k, window.OFF); }; window.Date = class extends D0 { constructor() { if (arguments.length) super(...arguments); else super(D0.now() + window.OFF); } static now() { return D0.now() + window.OFF; } }; if (!localStorage.kids_yoru) localStorage.kids_yoru = JSON.stringify(Object.assign({ test: 1 }, a.c)); }, { t: t, c: cfg || {} });
+    var z = size.split('x'), cx = await br.newContext({ viewport: { width: +z[0], height: +z[1] }, hasTouch: true, timezoneId: 'Asia/Tokyo' }), p = await cx.newPage(); p.setDefaultTimeout(15000); p.on('pageerror', function (e) { bad++; console.log('ERR', e.message); });
+    await cx.addInitScript(function (a) { var D0 = Date, k = '__t', v = sessionStorage.getItem(k); window.OFF = v == null ? a.t - D0.now() : +v; sessionStorage.setItem(k, window.OFF); window.goTo = function (t) { window.OFF = t - D0.now(); sessionStorage.setItem(k, window.OFF); }; window.Date = class extends D0 { constructor() { if (arguments.length) super(...arguments); else super(D0.now() + window.OFF); } static now() { return D0.now() + window.OFF; } }; if (!localStorage.kids_yoru) localStorage.kids_yoru = JSON.stringify(Object.assign({ test: 1, v: 2, end: 1200 }, a.c)); }, { t: t, c: cfg || {} });
     p.loads = 0; p.on('load', function () { p.loads++; }); return p;
   }
   async function kid(p, js) {
@@ -81,7 +82,15 @@ srv2.listen(0); srv.listen(0, async function () {
   });
   await part('次の問題', async function () {    // 終わりの時刻を過ぎたら、次の問題を出す前に止まる。大人が長くすると、その問題から続く
     var p = await open('1080x810', at(19.9)); await kid(p, 's.san=null;'); await field(p); await p.click('#set'); await p.waitForSelector('#san'); await p.evaluate(function () { window.dispatchEvent(new PointerEvent('pointerdown')); }); await go(p, at(20.01)); await p.waitForTimeout(1500); is('さわっている間は切れない', await N(p, '#yrb'), 0);
-    await p.evaluate(function () { document.querySelector('#san').click(); }); await p.waitForSelector('#yrb'); is('問題は出さずに、夜の画面', await N(p, '.cmd .qz'), 0); await p.evaluate(function (t) { localStorage.kids_yoru = JSON.stringify({ test: 1, ext: t }); }, at(20.5)); await p.waitForSelector('.cmd .qz'); is('長くすると、その問題から続く', await N(p, '#yrb'), 0); await p.context().close();
+    await p.evaluate(function () { document.querySelector('#san').click(); }); await p.waitForSelector('#yrb'); is('問題は出さずに、夜の画面', await N(p, '.cmd .qz'), 0); await p.evaluate(function (t) { localStorage.kids_yoru = JSON.stringify({ test: 1, v: 2, end: 1200, ext: t }); }, at(20.5)); await p.waitForSelector('.cmd .qz'); is('長くすると、その問題から続く', await N(p, '#yrb'), 0); await p.context().close();
+  });
+  await part('18時', async function () {       // 何も決めていない端末と、前に20時と決めた端末は、18時に終わる（ここより上の点検は、終わりを20時に決めた端末）
+    var p = await open('1080x810', at(17.4), { v: 0, end: 1200 }); await kid(p); await field(p); is('前に端末で決めた20時は使わない', await p.evaluate(function () { return Yoru.get(); }), { end: 1080, open: 360, off: 0, stop: at(18), today: 0 });
+    await go(p, at(17 + 51 / 60)); await p.waitForSelector('#yrs'); is('控えを送る間は短くなる', await p.evaluate(function () { return HikaeGap(); }), 3); var n = p.loads; await go(p, at(18) + 1000); await p.waitForSelector('#yrb'); for (var i = 0; i < 40 && p.loads === n; i++) await p.waitForTimeout(500); is('18時に夜の画面・保存して開き直した', [await N(p, '#yrb'), p.loads], [1, n + 1]);
+    await p.waitForFunction(function () { return window.Yoru && document.querySelector('#go'); }); is('ちがう形・昨日の分は入らない', await p.evaluate(function () { return [Yoru.set({ end: 5 }), Yoru.set({ today: '2026-12-27/1140' }), Yoru.set({ x: 1 }), Yoru.set({}), Yoru.on()]; }), [false, false, false, false, true]);
+    is('夜の画面でも、リモコンから19時まで開けられる', await p.evaluate(function () { return [Yoru.set({ today: '2026-12-28/1140' }), Yoru.get().today, Yoru.on()]; }), [true, 1140, false]); await go(p, at(19.02)); await p.waitForSelector('#yrb'); is('朝まで・取り消し・止めない・もどす', await p.evaluate(function () { var o = []; [{ today: '2026-12-28/1440' }, { today: '2026-12-28/0' }, { end: 0 }, { end: 1080 }].forEach(function (x) { Yoru.set(x); var g = Yoru.get(); o.push([g.end, g.today, g.stop > 0]); }); return o; }), [[1080, 1440, false], [1080, 0, true], [0, 0, false], [1080, 0, true]]);
+    await go(p, at(6.1, 29)); await p.waitForFunction(function () { return !document.querySelector('#yrb'); }); is('朝6時に開く', await p.evaluate(function () { return Yoru.get().stop; }), at(18, 29)); await p.context().close();
+    p = await open('810x1080', at(17.9), { end: 1080 }); await kid(p); await p.goto(host + '/asobu/tochi/'); await p.waitForTimeout(2500); await go(p, at(18) + 5 * 60000 + 1000); await p.waitForURL(/\/asobu\/$/, { timeout: 40000 }); await p.waitForSelector('#yrb'); is('ほかの遊びのページで夜になったら、はじめの画面へもどって待つ', await N(p, '#yrb'), 1); await p.context().close();
   });
   await part('大人の記録', async function () { var p = await open('810x1080', at(21)); await kid(p, 's.oya=true;'); await p.waitForFunction(function () { return !document.querySelector('#yrb'); }); is('大人の記録は止めない', await N(p, '#yrb'), 0); await p.context().close(); });
   await part('夜に撮る', async function () {     // 大人は、ゲームを夜のまま、宿題の紙だけ撮れる。次の夜は、また確認がいる
