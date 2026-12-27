@@ -55,6 +55,12 @@
    "name": "ミナモ",
    "type": "mi",
    "role": "spd"
+  },
+  {
+   "id": "p4",
+   "name": "シササ",
+   "type": "tu",
+   "role": "def"
   }
  ],
  "story": {
