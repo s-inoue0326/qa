@@ -20,7 +20,7 @@
   function btn(k, t) { return '<button data-m="' + k + '" aria-label="' + t + '"><svg viewBox="0 0 40 40" aria-hidden="true">' + IC[k] + '</svg></button>'; }
   function build() {
     var c = document.createElement('style'); c.id = 'mmcss'; c.textContent = CSS; document.head.appendChild(c); el = document.createElement('div'); el.className = 'mm noruby novb';
-    el.innerHTML = '<div class="mp"><svg preserveAspectRatio="xMinYMin meet"><g></g></svg></div><div class="mb">' + btn('u', '1つ戻す') + btn('c', '全部消す') + btn('e', '消しゴム') + btn('p', '鉛筆のメモ') + '</div>'; document.body.appendChild(el); pad = el.querySelector('.mp'); svg = pad.firstChild; ink = svg.firstChild;
+    el.innerHTML = '<div class="mp"><svg preserveAspectRatio="xMinYMin meet"><g></g></svg></div><div class="mb">' + btn('u', '1つ戻す') + btn('c', '全部消す') + btn('e', '消しゴム') + btn('p', '書いて計算する') + '</div>'; document.body.appendChild(el); pad = el.querySelector('.mp'); svg = pad.firstChild; ink = svg.firstChild;
     el.addEventListener('click', function (e) { var b = e.target.closest('[data-m]'); if (!b || !M) return; if (root.Sound) { Sound.unlock(); Sound.play('tap'); } var k = b.dataset.m; if (k === 'u' || k === 'c') lift(); if (k === 'p' && M.o && rub) tool(false); else if (k === 'p') { M.o = !M.o; tool(false); open(); } else if (k === 'e') tool(!rub); else if (k === 'u') { if (H.length) M.l = H.pop(); else M.l.pop(); draw(); } else { past(); M.l = []; size(); draw(); } save(); });
     ['touchstart', 'touchmove', 'gesturestart'].forEach(function (k) { pad.addEventListener(k, function (e) { e.preventDefault(); }, { passive: false }); });   // 書いている間に、画面が動いたり 大きくなったりしない
     // 指の1本ごとに線を持つ（cur[指の番号]）。手のひらや ほかの指が先に触れていても、書いている指の線はいつでも引ける。
