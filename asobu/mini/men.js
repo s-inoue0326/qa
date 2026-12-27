@@ -6,6 +6,7 @@
   var MEN = {
     bowl: [{ id: 'nami', n: 'なみの レーン' }, { id: 'kori', n: 'こおりの レーン', w: 'yuki' }, { id: 'kashi', n: 'おかしの レーン', w: 'okashi' }, { id: 'uchu', n: 'うちゅうの レーン', w: 'uchu' }],
     rhythm: [{ id: 'matsuri', n: 'おまつり' }, { id: 'umi', n: 'なみの はま', w: 'umi' }, { id: 'yuki', n: 'ゆきの まち', w: 'yuki' }, { id: 'uchu', n: 'ロケット はっしゃ', w: 'uchu' }],
+    beat: [{ id: 'kaji', n: 'でんせつの つるぎ', w: 'kazan' }, { id: 'hosi', n: 'いんせき シールド', w: 'uchu' }, { id: 'sippo', n: 'ドラゴンの しっぽ', w: 'jungle' }, { id: 'hitomi', n: 'やみの ひとみ', w: 'yoru' }, { id: 'kage', n: 'かげの きょじん', w: 'yami' }],   // 5つとも 別の遊び（beat.js）
     dig: [{ id: 'sora', n: 'そらの しま' }, { id: 'sabaku', n: 'さばくの オアシス', w: 'sabaku' }, { id: 'yuki', n: 'こおりの みさき', w: 'yuki' }, { id: 'uchu', n: 'ほしの かけら', w: 'uchu' }],
     paint: [{ id: 'minato', n: 'みなとの ひろば' }, { id: 'sakura', n: 'さくらの いけ', w: 'sakura' }, { id: 'kashi', n: 'クッキーの いた', w: 'okashi' }, { id: 'uchu', n: 'いんせきの ほし', w: 'uchu' }],
     rail: [{ id: 'midori', n: 'みどりの しま' }, { id: 'yuki', n: 'ゆきの くに', w: 'yuki' }, { id: 'sabaku', n: 'さばくの くに', w: 'sabaku' }, { id: 'kashi', n: 'おかしの くに', w: 'okashi' }],
@@ -27,6 +28,7 @@
     sakura: { sky: ['#7cc3ff', '#ffe9f2', '#ffd3e2'], fog: '#ffe9f2', sea: '#7fd0ee', foam: '#ffe3ee', top: '#a6e08a', top2: '#94d67a', side: '#b98b5e', hemi: ['#fffafc', '#d8c0c8'], main: [['sakura', 1]], big: [['sakura', 1.2], ['hut', 0.8]], mid: [['sakura', 1], ['sakura2', 1], ['lamp', 0.9]], low: [['flower', 0.8], ['bush', 0.7]], air: [['cloud', 1]], fall: 'sakura' },
     kazan: { sky: ['#6a3b6e', '#ffb27a', '#e2725a'], fog: '#f0a07c', sea: '#ff7a3c', foam: '#ffd06a', top: '#a58a86', top2: '#94797a', side: '#5e4652', hemi: ['#fff0e2', '#b0787a'], main: [['kazan', 1]], big: [['kazan', 1], ['mesa', 1.1]], mid: [['youganseki', 1.1], ['dry', 1.2]], low: [['youganseki', 0.6], ['stone', 0.5]], air: [['cloud', 0.9]], fall: 'hinoko' },
     jungle: { sky: ['#2f9fc4', '#d2f7c4', '#8fdc8a'], fog: '#c4efb8', sea: '#3cb08a', foam: '#a8f0c4', top: '#7fce68', top2: '#6dbf5a', side: '#8a5f3a', hemi: ['#fdfff0', '#9fc08a'], main: [['jungle', 1]], big: [['jungle', 1.3], ['kazan', 0.7]], mid: [['jungle', 1], ['jungle', 0.8], ['hana', 1.2]], low: [['fern', 1.1], ['hana', 0.8], ['fern', 0.8]], air: [['cloud', 0.9]] },
+    yami: { sky: ['#2a1140', '#a03a6a', '#4a1f5a'], fog: '#8a3562', sea: '#35164a', foam: '#c06a9a', top: '#9c8fb8', top2: '#a99cc4', side: '#4a3568', hemi: ['#fff0fa', '#9a78a8'], night: true, main: [['suisho', 1]], big: [['mesa', 1.1], ['kazan', 0.9]], mid: [['suisho', 1.6], ['yorutree2', 1]], low: [['suisho', 1], ['youganseki', 0.5]], air: [['hoshi', 0.7], ['cloud', 0.7]], fall: 'hinoko' },
     yoru: { sky: ['#1c2358', '#5b5fa8', '#3a3f86'], fog: '#5b5fa8', sea: '#2d3a7c', foam: '#7f8fd6', top: '#6fae8e', top2: '#62a082', side: '#4b4470', hemi: ['#eef0ff', '#7f7fb8'], night: true, main: [['obakehouse', 1]], big: [['obakehouse', 1], ['yorutree', 1.2]], mid: [['yorutree', 1], ['yorutree2', 1], ['lamp', 1]], low: [['kabocha', 0.7], ['kinoko', 0.8]], air: [['hoshi', 0.6], ['cloud', 0.8]], fall: 'hoshi' }
   };
   Object.keys(WORLD).forEach(function (k) { WORLD[k].id = k; });

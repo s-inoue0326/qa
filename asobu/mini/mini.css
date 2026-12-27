@@ -241,3 +241,10 @@
 @media (max-height:480px){.nh-h{left:36%}}
 @media (min-width:900px) and (min-height:481px) and (min-aspect-ratio:1/1){.mi:has(.gf-g) .mi-tip{left:61%;max-width:48%}}
 @media (max-width:620px){.mi:has(.gf-g) .mi-tip{top:auto;bottom:calc(76px + var(--b))}}
+.bt-h{position:absolute;left:50%;top:calc(12px + var(--t));transform:translateX(-50%);display:flex;align-items:center;gap:14px;background:rgba(43,35,64,.78);border-radius:999px;padding:7px 16px}.bt-l{display:flex;gap:9px}.bt-l i{width:22px;height:22px;border-radius:50%;background:#6d6490;border:3px solid #fff}.bt-l i.on{background:#ffd84a;transform:scale(1.25)}.bt-l i:first-child.on{background:#ff8a1f}
+.bt-g{position:relative;width:180px;height:20px;border-radius:12px;background:#4a4168;border:3px solid #fff}.bt-g b{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:8px;background:linear-gradient(#ff8fa6,#ff4f6d);transition:width .2s}.bt-g svg{position:absolute;right:-22px;top:-11px;width:38px;height:38px}
+.bt-s{position:absolute;left:50%;top:calc(66px + var(--t));transform:translateX(-50%);background:#fff8e6;border:4px solid var(--line);border-radius:16px;padding:2px 22px 4px;font-size:27px;font-weight:900;white-space:nowrap}.bt-s.k1{background:#ffd84a}.bt-s.k2{background:#ff5a4d;color:#fff}.bt-j.ry-j{top:37%}
+.mi-ml:has(button:nth-child(5)){grid-template-columns:repeat(5,minmax(0,1fr))}.mi-ml:has(button:nth-child(5)) span{font-size:17px}
+@media (max-width:760px),(max-aspect-ratio:9/10){.mi-ml:has(button:nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.mi-ml:has(button:nth-child(5)) span{font-size:15px}}
+.mi:has(.bt-h) .pt-s{top:calc(66px + var(--t))}@media (max-width:900px){.bt-h{left:calc(12px + var(--l));transform:none;gap:10px;padding:5px 12px}.bt-g{width:110px}.bt-s{font-size:22px}}@media (max-width:620px){.bt-l{gap:5px}.bt-l i{width:15px;height:15px}.bt-g{width:64px;height:16px}.bt-g svg{width:32px;height:32px;top:-10px}.bt-s{font-size:20px;top:calc(120px + var(--t))}}@media (max-height:480px){.bt-s{top:calc(56px + var(--t));font-size:19px;padding:0 14px}}
+.mi:has(.bt-h) .mi-tip{bottom:calc(120px + var(--b))}
