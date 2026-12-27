@@ -47,7 +47,25 @@
   // ---- 撮った1枚を、ていねいに切り抜く ---- find（線で探す）と area（紙の白い所を広げて探す）の両方で探し、ふちに本当に乗っている方を使う。どちらも怪しければ null（切らずに、写真のまま使う）
   function best(src, sw, sh) {
     var o = gray(src, sw, sh, 320), g = blur(o.g, o.w, o.h), l = area(g, o.w, o.h), z = gray(src, sw, sh, 200), f = find(z.g, z.w, z.h), b = null; if (f) l.push(f.q);
-    l.forEach(function (q) { var r = fit(g, o.w, o.h, q), v = r[0] * 0.6 + r[1] * 0.4; if (r[0] >= 0.62 && r[1] >= 0.78 && (!b || v > b.s)) b = { q: q, s: v }; }); return b;
+    var k = ink(src, sw, sh); l.forEach(function (q) { if (lost(k, q)) return; var r = fit(g, o.w, o.h, q), v = r[0] * 0.6 + r[1] * 0.4; if (r[0] >= 0.62 && r[1] >= 0.78 && (!b || v > b.s)) b = { q: q, s: v }; }); return b;
+  }
+  // カメラの映像用（1回が軽い）。線で見つからない時だけ、紙の白い所を広げて探す。どちらも無ければ null
+  function live(o) {
+    var f = find(o.g, o.w, o.h); if (f) return f; var g = blur(o.g, o.w, o.h), b = null; area(g, o.w, o.h).forEach(function (q) { var r = fit(g, o.w, o.h, q), v = r[0] * 0.6 + r[1] * 0.4; if (r[0] >= 0.62 && r[1] >= 0.78 && (!b || v > b.s)) b = { q: q, s: v }; }); return b;
+  }
+  // 暗い写真を、紙が白く見える明るさまで上げる（全体を同じ割合で。色のある表紙も、色合いは変わらない）。真っ暗な物は、さわらない
+  function light(c) {
+    var o = gray(c, c.width, c.height, 300), hist = new Uint32Array(256), i, p, s, x, d, k, t; for (i = 0; i < o.g.length; i++) hist[o.g[i]]++; for (p = 255, s = 0; p > 0 && s < o.g.length * 0.1; p--) s += hist[p]; if (p > 185 || p < 45) return c;
+    k = Math.min(3, 232 / p); t = new Uint8ClampedArray(256); for (i = 0; i < 256; i++) t[i] = i * k; x = c.getContext('2d'); d = x.getImageData(0, 0, c.width, c.height); for (i = 0; i < d.data.length; i += 4) { d.data[i] = t[d.data[i]]; d.data[i + 1] = t[d.data[i + 1]]; d.data[i + 2] = t[d.data[i + 2]]; } x.putImageData(d, 0, 0); return c;
+  }
+  // 字の線（両どなりより はっきり暗い点）の場所。切り抜くと外に字が残る四角は使わない（見開きの片方だけ・題名の上で切るのを防ぐ）
+  function ink(src, sw, sh) {
+    var o = gray(src, sw, sh, 800), g = o.g, w = o.w, h = o.h, C = 20, cw = Math.ceil(w / C), ch = Math.ceil(h / C), n = new Uint16Array(cw * ch), x, y, i, p; for (y = 6; y < h - 6; y++) for (x = 6; x < w - 6; x++) { i = y * w + x; p = g[i] * 1.22 + 6; if (g[i - 6] > p && g[i + 6] > p || g[i - 6 * w] > p && g[i + 6 * w] > p) n[(y / C | 0) * cw + (x / C | 0)]++; }
+    return { n: n, w: cw, h: ch, C: C, W: w, H: h };
+  }
+  function lost(k, q) {
+    var a = 0, b = 0, x, y, i, j; for (y = 0; y < k.h; y++) for (x = 0; x < k.w; x++) { if (k.n[y * k.w + x] < 12) continue; var X = (x + 0.5) * k.C / k.W, Y = (y + 0.5) * k.C / k.H, in1 = 0; for (i = 0, j = 3; i < 4; j = i++) if ((q[i][1] > Y) !== (q[j][1] > Y) && X < (q[j][0] - q[i][0]) * (Y - q[i][1]) / (q[j][1] - q[i][1]) + q[i][0]) in1 ^= 1; if (in1) a++; else b++; }
+    return b > 2 && b > a * 0.04;
   }
   function blur(g, w, h) { var b = new Float32Array(w * h), x, y, k; for (y = 0; y < h; y++) for (x = 0; x < w; x++) { k = y * w + x; b[k] = !x || !y || x === w - 1 || y === h - 1 ? g[k] : (g[k - w - 1] + 2 * g[k - w] + g[k - w + 1] + 2 * g[k - 1] + 4 * g[k] + 2 * g[k + 1] + g[k + w - 1] + 2 * g[k + w] + g[k + w + 1]) / 16; } return b; }
   // 四角の4つの辺が、紙のふち（内側が明るく、外側が暗い急な変わり目）に乗っている割合 [いちばん悪い辺, 平均]。写真の外にはみ出した辺は、乗っている事にする
@@ -110,6 +128,6 @@
       obj(n, function () { add('<</Type/Page/Parent 2 0 R/MediaBox[0 0 ' + W + ' ' + H + ']/Resources<</XObject<</I ' + (n + 1) + ' 0 R>>>>/Contents ' + (n + 2) + ' 0 R>>'); }); obj(n + 1, function () { add('<</Type/XObject/Subtype/Image/Width ' + x.w + '/Height ' + x.h + '/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ' + b.length + '>>stream\n'); add(b); add('\nendstream'); }); obj(n + 2, function () { add('<</Length ' + s.length + '>>stream\n' + s + '\nendstream'); });
     }); var x0 = at, n = l.length * 3 + 3; add('xref\n0 ' + n + '\n0000000000 65535 f \n'); for (var i = 1; i < n; i++) add(('000000000' + off[i]).slice(-10) + ' 00000 n \n'); add('trailer<</Size ' + n + '/Root 1 0 R>>\nstartxref\n' + x0 + '\n%%EOF\n'); return new Blob(parts, { type: 'application/pdf' });
   }
-  var Scan = { check: check, best: best, find: find, gray: gray, warp: warp, move: move, pdf: pdf, wide: wide };
+  var Scan = { check: check, best: best, live: live, light: light, find: find, gray: gray, warp: warp, move: move, pdf: pdf, wide: wide };
   if (typeof module !== 'undefined') module.exports = Scan; else root.Scan = Scan;
 })(this);
