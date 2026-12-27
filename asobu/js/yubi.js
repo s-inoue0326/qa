@@ -246,7 +246,7 @@
       var B0 = box.getBoundingClientRect(), cap = Math.floor(Math.min(B0.width - 44, B0.height - 170) / 34), x = api.make(o.kind, o.lv, Math.random, was, { tall: B0.height > B0.width, cap: Math.max(5, cap) }), fine = true, L = o.kind === 'ten' ? [new Ten(x)] : o.kind === 'meiro' ? [new Meiro(x, o.me)] : [new Musubi(x), 0]; was = x.key;
       for (var k = 0; k < L.length; k++) {
         if (!L[k]) { var D = digits(x.t); L[k] = new Trace(D.s, { w: D.w, h: D.h, end: NUM[x.t] + '。じょうずに かけた！' }); }
-        var r = await scene(o, c, L[k], '<div class="cht"><button id="bk">やめる</button><span class="chp" aria-label="' + N + '問のうち' + (i + 1) + '問目">' + [0, 1, 2].map(function (n) { return '<i class="' + (n < i ? 'dn' : n === i ? 'on' : '') + '"></i>'; }).join('') + '</span>' + (o.speak ? '<button id="vo" aria-label="もう一度聞く">🔊</button>' : '<span class="chn"></span>') + '</div><div class="chq">' + L[k].q + '</div>', !i); if (r === null) return null; fine = fine && r;
+        var r = await scene(o, c, L[k], '<div class="cht"><button id="bk" class="bkb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 3 12l8 8v-5h10V9H11z"/></svg>もどる</button><span class="chp" aria-label="' + N + '問のうち' + (i + 1) + '問目">' + [0, 1, 2].map(function (n) { return '<i class="' + (n < i ? 'dn' : n === i ? 'on' : '') + '"></i>'; }).join('') + '</span>' + (o.speak ? '<button id="vo" aria-label="もう一度聞く">🔊</button>' : '<span class="chn"></span>') + '</div><div class="chq">' + L[k].q + '</div>', !i); if (r === null) return null; fine = fine && r;
       }
       if (fine) good++;
     }
