@@ -159,3 +159,9 @@
 @media (max-height:480px){.rc-ov.pick{padding-right:calc(122px + var(--r));padding-left:calc(74px + var(--l))}.rc-ov.pick .rc-pn{width:100%!important;max-width:560px}}
 @media (max-height:480px) and (max-width:800px){.rc-ov.mid:not(.ask):not(.lk){padding-left:calc(74px + var(--l));padding-right:calc(120px + var(--r))}}
 @media (max-height:480px){.rc-ov.pick .rc-c{flex-wrap:nowrap}.rc-ov.pick .rc-c button{padding:4px 12px;font-size:16px}.rc-ov.pick .rc-c button.go{padding:4px 34px;font-size:22px}}
+/* 5・6さい（small）：読まなくても分かるよう、押す所を大きく、いらない文字を消す */
+.rc-sm .rc-no,.rc-sm .rc-st p:not(.rc-gift),.rc-sm .rc-st strong,.rc-sm .rc-st ul,.rc-sm [data-help],.rc-sm .rc-say:not(.ok):not(.ng){display:none}
+.rc.rc-sm .rc-ans button{font-size:46px;min-height:96px}.rc.rc-sm .rc-c .go{font-size:28px;min-height:68px;min-width:180px}
+@media (max-height:480px){.rc.rc-sm .rc-ans button{font-size:34px;min-height:66px}.rc.rc-sm .rc-c .go{font-size:22px;min-height:52px}}
+.rc-sm .rc-big{font-size:58px}.rc-sm .rc-st{display:flex;align-items:center;justify-content:center}.rc-sm .rc-gift{font-size:26px;font-weight:700;margin:8px}
+@media (max-width:600px),(max-height:480px){.rc-sm .rc-big{font-size:42px}.rc-sm .rc-gift{font-size:20px}}
