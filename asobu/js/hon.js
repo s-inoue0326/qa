@@ -110,7 +110,12 @@
       when(o, '[data-d]', async function () { o.remove(); if (await E.ask('この本を本だなから出す？', ['やめる', '出す']) !== 1 || me !== E.at()) return; Hon.del(E.s(), b); await E.save(); db('readwrite', function (t) { return t.delete(key(b)); }).catch(function (e) { console.error(e); }); if (me === E.at()) open(); });
     }
     // 本の中の声（AI）と話したこと。大人も、ここで読める
-    function talked(v) { var o = pop('<h2>前に話したこと</h2><div class="hm-log">' + v.talk.map(function (q) { return '<p><small>AI：' + E.kana(E.esc(q.q || '')) + '</small><br><span class="noruby">' + E.esc(q.a) + '</span></p>'; }).join('') + '</div><div class="row c"><button class="go" data-no data-ic="⭕">とじる</button></div>'); when(o, '[data-no]', function () { o.remove(); }); }
+    // 大人が見る1行。ネットで見つけた中身そのものは、まだ読んでいない子のために出さない（出どころだけ）
+    function known(v) {
+      var i = v.info; if (v.par) return '<p class="sub">おうちの人が確かめて、モンスターを出しました。</p>'; var l = i && i.found ? (i.src || []).slice(0, 3) : []; if (!i) return '';
+      return '<p class="sub">おうちの人へ：' + (!i.found ? '本の情報は見つかりませんでした。話のすじ道だけで聞いています。' : v.fit === 'yes' ? 'ネットで見つけた本の情報と、合う話でした。' : v.fit === 'none' || !v.fit ? 'ネットで見つけた本の情報を手がかりに、聞いています。' : 'ネットで見つけた本の情報と合うか、はっきりしない所があります。話を聞いてあげてください。') + (l.length ? '<br>出どころ：' + l.map(function (u) { return '<a class="noruby" href="' + E.esc(u) + '" target="_blank" rel="noopener noreferrer">' + E.esc(u.split('/')[2]) + '</a>'; }).join('、') : '') + '</p>';
+    }
+    function talked(v) { var o = pop('<h2>前に話したこと</h2><div class="hm-log">' + v.talk.map(function (q) { return '<p><small>AI：' + E.kana(E.esc(q.q || '')) + '</small><br><span class="noruby">' + E.esc(q.a) + '</span></p>'; }).join('') + '</div>' + known(v) + '<div class="row c"><button class="go" data-no data-ic="⭕">とじる</button></div>'); when(o, '[data-no]', function () { o.remove(); }); }
     // 言葉を1つ、自分の字で書いておく。判定はしない
     function word(b) {
       var P, o = pop('<h2>心に残った言葉を1つ書こう</h2><div class="hon-d">' + draw([]) + '</div><div class="row c"><button data-u data-ic="↩️">1つ戻す</button><button data-no data-ic="✋">やめる</button><button class="go" data-ok data-ic="⭕">できた</button></div>');

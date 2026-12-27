@@ -10,7 +10,7 @@
   function stats(R, kind, lv, opt) {           // kind: 'hero' | 'friend' | 'enemy'
     opt = opt || {}; var b = R.stats[kind], o = {};
     ['hp', 'atk', 'def', 'spd', 'mag'].forEach(function (k) { o[k] = b[k][0] + (lv - 1) * b[k][1]; });
-    if (opt.role) { var up = R.roles[opt.role].up; o[up] *= R.roleBonus; }
+    if (opt.role) { var up = R.roles[opt.role].up; o[up] *= R.roleBonus; var P = kind === 'friend' && R.roles[opt.role].pal; if (P) Object.keys(P).forEach(function (k) { o[k] *= P[k]; }); }   // pal＝連れて歩くと攻撃がおそい得意（まもり・スピード）への足し分
     if (opt.tier) { var T = R.tiers[opt.tier]; o.hp *= T.hp; o.atk *= T.atk; o.mag *= T.atk; }
     if (opt.stage) { ['hp', 'atk', 'def', 'spd', 'mag'].forEach(function (k) { o[k] *= 1 + (opt.stage - 1) * R.stageBonus; }); }
     if (opt.st) Object.keys(opt.st).forEach(function (k) { o[k] *= opt.st[k]; });          // モンスター1体ずつの ちがい（rules.monsters の st）
@@ -102,7 +102,8 @@
       if (m.up) { B.up = m.up; ev.push([who, id, 'up']); return; }                                                       // 次の攻撃1回が 強くなる
       if (m.skip) { B.skip = m.skip; ev.push([who, id, 'skip']); return; }                                                // 相手の番を とばす
       if (m.heal) { var to = healTo(B, u, m).map(function (x) { var n = Math.min(x.s.hp - x.hp, Math.round(x.s.hp * m.heal * (act.weak || 1))); x.hp += n; return [x === B.hero ? 'hero' : 'friend', n]; }); ev.push([who, id, 'heal', to]); return; }
-      var d = damage(R, u.s, m, foe.s, foe.type) * weaponRate(R, u.s, m, foe.type) * (B.foeShield || 1); if (B.up) { d *= B.up; B.up = 0; }
+      var d = damage(R, u.s, m, foe.s, foe.type) * weaponRate(R, u.s, m, foe.type) * (B.foeShield || 1); if (B.up) { d *= B.up; B.up = 0; } else if (B.gk) d *= B.gk;   // gk＝早く寝た日。「次の攻撃が強くなる」がある時は、そちら（大きい方）だけ
+     
       d = Math.max(1, Math.round(d * (act.weak || 1) * lampHit(R, B) * (who === 'hero' ? fuseRate(R, B, 'hit') : 1))); hit(d); ev.push([who, m.id, d]);
     }
     use(B.hero, act.hero, 'hero'); if (foe.hp > 0) use(B.friend, act.friend, 'friend');

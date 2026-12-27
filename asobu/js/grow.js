@@ -86,6 +86,7 @@
     // 経験値をレベルにする。上限のレベルは、今の段が身についたときだけ上がる。入りきらない分は bank にためて、次の章で入る（むだにならない）
     // g.lim＝きょうだいの今のレベル（中継から届く数字。enkaku.js）。ここまで来たら、並んだまま追い越さない。レベルは下げない。その間の経験値は g.over（1レベル分たまるとごほうびのコイン）と g.push（強さ・頼みごと・ボスの扉。T.eff）に数える
     T.gain = function (g, e) {
+      if (g.zu && e > 0) { g.zf = (g.zf || 0) + e * g.zu; var zx = Math.floor(g.zf + 1e-9); g.zf -= zx; e += zx; }   // 早く寝た日（rules.json の neru.exp）。はしたは ためて、1になったら足す
       if (T.held(g) && e > 0) { g.over = (g.over || 0) + e; g.push = (g.push || 0) + e; e = 0; }
       g.bank += e; var cap = T.cap(g);
       while (g.lv < cap) { var n = G.need(R, g.lv) - g.exp; if (g.lim && g.lv >= g.lim && g.bank >= n) break; if (g.bank < n) { g.exp += g.bank; g.bank = 0; break; } if (g.lv === cap - 1 && !T.passed(g)) break; g.bank -= n; g.exp = 0; g.lv++; }
@@ -124,10 +125,10 @@
     };
     // 1問終わるごとに、T.answer の「前」に呼ぶ。返す物 { found:'first'|'review'|'', hatch:かえった子のid|'' }
     T.eggStep = function (g, a, own) {
-      var e = E(g), o = { found: '', hatch: '' }; if (a.quit || a.noexp) return o; var s = S(g, a.step), q = g.seen[a.k];
+      var e = E(g), o = { found: '', hatch: '' }; if (a.quit || a.noexp) return o; var s = a.paper ? { days: [] } : S(g, a.step), q = a.paper ? a.rev && { d: '' } : g.seen[a.k];
       if (e.id) { if (++e.n >= R.egg.hatch) { o.hatch = e.id; e.id = ''; e.n = 0; own = own.concat(o.hatch); } }
       if (++e.all === R.egg.first && T.eggGet(g, own)) o.found = 'first';
-      if ((q && q.d !== a.day) || (before(g, a.step) && s.days.some(function (d) { return d !== a.day; }))) { e.rev++; o.rev = true; }      // おさらい＝前の日に見た問題か、前の日に習った 前の段
+      if ((q && q.d !== a.day) || (!a.paper && before(g, a.step) && s.days.some(function (d) { return d !== a.day; }))) { e.rev++; o.rev = true; }      // おさらい＝前の日に見た問題か、前の日に習った 前の段
       if (e.rev >= R.egg.review && e.day !== a.day && T.eggGet(g, own)) { e.rev = 0; e.day = a.day; o.found = o.found || 'review'; } e.rev = Math.min(e.rev, R.egg.review);
       return o;
     };
