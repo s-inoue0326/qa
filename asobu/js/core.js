@@ -183,6 +183,11 @@
       C.solved(s); delete s.pend; z.n++; if (r.right) { if (z.m !== day && (!z.r || !again)) { z.r++; s.coin += R.pack.coin; r.coin = R.pack.coin; } } else { z.w++; z.r = 0; z.m = day; } z.q = r.quit ? 1 : 0; z.d = day;
       d.sn = (d.sn || 0) + 1; d.sok = (d.sok || 0) + (r.right ? 1 : 0); d.sec += r.sec || 0; T.gain(s.hero, e); T.fuseAdd(s.hero, { right: r.right, quit: r.quit }); return e;
     };
+    // 「3問だけ」（san.js）の1問が終わった。3問そろったら、正解した数に関係なく同じコイン（取りかかって終わりまで来たことへのごほうび）
+    C.sanDone = function (s, r, day) {
+      var d = C.quizDay(s, day), e = Math.round(R.learn.exp * (r.right ? 1 : R.learn.fixed)); C.solved(s); delete s.pend; d.sn = (d.sn || 0) + 1; d.sok = (d.sok || 0) + (r.right ? 1 : 0); d.sec += r.sec || 0;
+      r.end = C.San.done(s, r.step, r.right, day); if (r.end && !r.quit) s.coin += R.san.coin; T.gain(s.hero, e); T.fuseAdd(s.hero, { right: r.right, quit: r.quit }); return e;
+    };
     // 次に出す教科。算数と、出すことにした教科を順番に回す。'ma'＝算数、'pk'＝写真の問題（残っている間は1問おき）
     C.subNext = function (s, day) { if (day && C.packDue(s, day).length) { s.pack.t = s.pack.t ? 0 : 1; if (s.pack.t) return 'pk'; } var l = ['ma'].concat(C.subOn(s)); s.subTurn = ((s.subTurn || 0) + 1) % l.length; return l[s.subTurn]; };
     // 教科の問題を1つ作る。4回に1回は、前にまちがえた問題。{ id, x }
@@ -193,7 +198,7 @@
     };
     // r = { sub: 教科, step: 段の名前（kk01 など）, k, right, sec, fast }。経験値を返す。10問中8問を1回目で正解したら次の段へ
     C.subDone = function (s, r, day) {
-      if (r.sub === 'pk') return C.packDone(s, r, day);
+      if (r.sub === 'pk') return C.packDone(s, r, day); if (r.sub === 'q3') return C.sanDone(s, r, day);
       var v = s.sub[r.sub], l = C.subIds(r.sub), d = C.quizDay(s, day), S = s.subSt = s.subSt || {}, z = S[r.step] = S[r.step] || { n: 0, ok: 0 }, key = r.step + '|' + r.k, was = v.miss.indexOf(key), T0 = s.subDay = s.subDay && s.subDay.d === day ? s.subDay : { d: day, k: {} }, e = R.learn.exp * (r.right ? 1 : R.learn.fixed) * (T0.k[r.k] ? R.learn.easy : 1); delete s.pend;
       C.solved(s); T0.k[r.k] = 1; z.n++; if (r.right) z.ok++; d.sn = (d.sn || 0) + 1; d.sok = (d.sok || 0) + (r.right ? 1 : 0); d.sec += r.sec || 0; s.subSeen = (s.subSeen || []).filter(function (k) { return k !== r.k; }).concat(r.k).slice(-6);
       if (was >= 0) v.miss.splice(was, 1); if (!r.right) v.miss = v.miss.concat(key).slice(-20); if (l[v.at] === r.step) { v.last = v.last.concat(r.right ? 1 : 0).slice(-10); if (v.last.length >= 10 && v.last.reduce(function (a, b) { return a + b; }, 0) >= 8 && v.at < l.length - 1) { v.at++; v.last = []; } }

@@ -39,7 +39,8 @@ button:focus-visible{outline:4px solid #fff;outline-offset:2px}
 .act .pt{animation:fly 2.6s ease-in-out infinite alternate}.act.still .pt{animation:none}@keyframes fly{from{transform:translateY(1.6%)}to{transform:translateY(-1.6%)}}@media(prefers-reduced-motion:reduce){.act .pt{animation:none}}
 .ttl .gos{position:relative;z-index:1;flex:none;display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;max-width:480px}
 .ttl .gos button{border-color:#14285e;box-shadow:0 5px 0 #14285e;border-radius:14px}.ttl .gos .go{width:min(100%,360px);min-height:70px;font-size:30px;letter-spacing:.06em;color:#fff;background:linear-gradient(#ffb52e,#ff7a12);border:4px solid #fff;box-shadow:0 0 0 4px #14285e,0 9px 0 2px #14285e;text-shadow:0 2px 0 #a84300,0 0 6px rgba(168,67,0,.6);margin:4px 0 6px}
-.ttl .gos button:active{box-shadow:0 1px 0 #14285e}.ttl #pk{background:#fff3bf;width:min(100%,360px)}
+.ttl .gos button:active{box-shadow:0 1px 0 #14285e}.ttl #pk{background:#fff3bf;width:min(100%,360px)}.ttl #san{background:#7be08a;color:#14285e;width:min(100%,360px);min-height:64px;font-size:25px;font-weight:900;line-height:1.2;padding:4px 8px}#san small{display:block;font-size:14px;font-weight:700}
+.snb .snp{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:center;gap:8px;background:rgba(20,40,94,.88);color:#fff;font-size:20px;height:44px}.snp i{width:22px;height:22px;border-radius:50%;border:3px solid #fff;box-sizing:border-box}.snp i.y{background:#ffd84d}.snp i.n{background:#7be08a;transform:scale(1.25)}.snp b{margin-left:6px}.snf{position:absolute;left:12px;right:12px;top:54px;bottom:10px;margin:auto;max-width:620px;background:#fff;border:4px solid #2b2440;border-radius:14px;padding:8px;display:flex;align-items:center;justify-content:center}.snf svg{width:100%;height:100%;font-family:inherit}.snf [data-p]{cursor:pointer}.snf.no{background:none;border:0;padding:0}.snf img{height:100%;max-width:100%;object-fit:contain}
 .ttl .kid{display:flex;align-items:center;gap:8px;background:rgba(20,40,94,.88);color:#fff;border-radius:999px;padding:4px 20px 4px 6px;font-size:19px;min-height:44px}.ttl .kid i{width:40px;height:40px;border-radius:50%;background:#bfe3ff;overflow:hidden;flex:none;display:block}.ttl .kid i img{width:180%;height:auto;margin:-32% 0 0 -72%}.ttl .kid i .gi{width:170%;margin:-62% 0 0 -35%}.ttl .kid b,.ttl .kid span{white-space:nowrap}.ttl .kid:not(:has(i)){padding-left:20px}
 .sb1{display:flex;gap:8px;justify-content:center;width:100%}.sb1 button:only-child{max-width:280px}@media(min-width:700px) and (min-height:600px){.ttl .sb1 button{font-size:18px;min-height:56px}.ttl .gos{max-width:500px}}@media(max-height:640px) and (orientation:portrait){.ttl .gos{gap:7px}.ttl .gos .go{min-height:58px;font-size:26px}.ttl #pk,.sb1 button{min-height:46px;font-size:15px}.ttl #pk{padding:0 8px}}.sb1 button{flex:1 1 0;font-size:clamp(13.5px,3.85vw,16px);min-height:50px;padding:4px 2px;white-space:nowrap}
 @media(orientation:landscape){.scr.title.ttl{display:grid;grid-template-columns:54% minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;background-image:url(img/top/sora_l.webp);background-position:40% 20%;padding:14px 18px 18px 0;gap:8px 10px;justify-items:center}.act{grid-area:1/1/3/2;max-width:none;width:108%;justify-self:start;height:100%;margin:0}.ttl h1{grid-area:1/2;align-self:center;height:100%;min-height:0;width:100%}.ttl h1 img{position:absolute;inset:0;margin:auto;width:100%;height:100%;object-fit:contain;max-width:500px}.ttl .gos{grid-area:2/2}}
@@ -255,40 +256,44 @@ table.ad{width:100%;border-collapse:collapse;font-size:15px;font-weight:400}tabl
 @media(max-height:500px){.kyp{gap:4px}.kyd button{min-height:34px}.kyd{font-size:22px}.kyg{grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:46px;gap:5px}.kyg.dot{grid-template-columns:repeat(14,minmax(0,1fr))}}
 .steq{display:flex;gap:10px;margin-top:6px}.steq>div{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:6px;background:#fff3d6;border-radius:10px;padding:4px 6px;font-size:15px;line-height:1.3}.steq img{width:44px;height:44px;object-fit:contain;flex:none}.steq small{color:var(--sub);display:block}
 @media(max-width:480px){.stc:not(.my){gap:8px;padding:10px}.stc:not(.my) .stp{width:72px}}.stc.my{flex-wrap:wrap}.stc.my .stp{width:112px;overflow:hidden}.stc.my .sth{flex:1 1 0;min-width:0;align-self:center}.stc.my .stg3{flex:1 0 100%}
+/* 3問だけ：小さい画面でも絵を大きく。横向きのスマホは、絵と答えを左右に並べる */
+.snb+.cmd .g4.g3 button{white-space:nowrap}@media(max-width:430px){.snb+.cmd .g4.g3.sm button{font-size:19px;padding:0 2px}}@media(max-height:700px) and (orientation:portrait){.snb+.cmd:has(.kyp){flex:none}}
+@media(max-height:480px) and (orientation:landscape){#app:has(.snb){display:grid;grid-template:auto minmax(0,1fr)/42% 58%}#app:has(.snb) .top{grid-column:1/3}.snb .snp{height:34px;font-size:16px}.snf{top:40px;left:6px;right:6px;bottom:6px}.snb+.cmd{height:auto;max-height:none;min-height:0}.snb+.cmd .kyg{grid-template-columns:repeat(6,1fr)}}
 </style>
 </head>
 <body>
 <div id="app"></div>
-<script src="js/engine.js?v=57"></script>
-<script src="js/grow.js?v=57"></script>
-<script src="js/wild.js?v=57"></script>
-<script src="js/core.js?v=57"></script>
-<script src="js/save.js?v=57"></script>
-<script src="js/pixel.js?v=57"></script>
-<script src="js/clock.js?v=57"></script>
-<script src="js/field.js?v=57"></script>
-<script src="js/tiles.js?v=57"></script>
-<script src="js/walk.js?v=57"></script>
-<script src="js/fx.js?v=57"></script>
-<script src="js/dress.js?v=57"></script>
-<script src="js/music.js?v=57"></script>
-<script src="js/story.js?v=57"></script>
-<script src="js/quiz.js?v=57"></script>
-<script src="js/kyouka.js?v=57"></script>
-<script src="js/pack.js?v=57"></script>
-<script src="js/hint.js?v=57"></script>
-<script src="js/hintbox.js?v=57"></script>
-<script src="js/dungeon.js?v=57"></script>
-<script src="js/cave.js?v=57"></script>
-<script src="js/pad.js?v=57"></script>
-<script src="js/build.js?v=57"></script>
-<script src="js/kanji.js?v=57"></script>
-<script src="js/write.js?v=57"></script>
-<script src="js/ruby.js?v=57"></script>
-<script src="js/kiroku.js?v=57"></script>
-<script src="js/a4.js?v=57"></script>
-<script src="js/bunseki.js?v=57"></script>
-<script src="js/ui.js?v=57"></script>
+<script src="js/engine.js?v=58"></script>
+<script src="js/grow.js?v=58"></script>
+<script src="js/wild.js?v=58"></script>
+<script src="js/core.js?v=58"></script>
+<script src="js/save.js?v=58"></script>
+<script src="js/pixel.js?v=58"></script>
+<script src="js/clock.js?v=58"></script>
+<script src="js/field.js?v=58"></script>
+<script src="js/tiles.js?v=58"></script>
+<script src="js/walk.js?v=58"></script>
+<script src="js/fx.js?v=58"></script>
+<script src="js/dress.js?v=58"></script>
+<script src="js/music.js?v=58"></script>
+<script src="js/story.js?v=58"></script>
+<script src="js/quiz.js?v=58"></script>
+<script src="js/kyouka.js?v=58"></script>
+<script src="js/pack.js?v=58"></script>
+<script src="js/hint.js?v=58"></script>
+<script src="js/hintbox.js?v=58"></script>
+<script src="js/dungeon.js?v=58"></script>
+<script src="js/cave.js?v=58"></script>
+<script src="js/pad.js?v=58"></script>
+<script src="js/build.js?v=58"></script>
+<script src="js/kanji.js?v=58"></script>
+<script src="js/write.js?v=58"></script>
+<script src="js/ruby.js?v=58"></script>
+<script src="js/kiroku.js?v=58"></script>
+<script src="js/a4.js?v=58"></script>
+<script src="js/bunseki.js?v=58"></script>
+<script src="js/san.js?v=58"></script>
+<script src="js/ui.js?v=58"></script>
 <script src="../hikae/hikae.js?v=3" data-gap="30" async></script>
 </body>
 </html>
