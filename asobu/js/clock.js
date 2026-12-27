@@ -41,6 +41,7 @@
   setInterval(function () {                      // 「動いている」のに時計が進まない＝止まっている
     if (!GA || !on() || hidden() || GA.state !== 'running') { seenT = -1; return; } var t = GA.currentTime, n = Date.now(); if (t !== seenT) { seenT = t; seenAt = n; } else if (n - seenAt > 1500) redo = true;
   }, 300);
+  S.notes = function (l) { S.unlock(); if (!GA || !S.on) return; l.forEach(function (n) { tone(n[1], n[0], n[2], 'square', 0.06, n[3]); }); };   // レースのホーンの試し聞き [[始まり, 高さ, 長さ, 終わりの高さ]]
   function seq(a, gap, d, type, v) { a.forEach(function (f, i) { tone(f, i * gap, d, type, v); }); }
   S.play = function (k) {
     if (!S.on || !GA) return; try {

@@ -9,7 +9,7 @@
     C.T = T; C.W = W;                                                // W＝どの子が いつ出るか（rules.json の wild）
     function mon(id) { return G.find(R.monsters, id) || G.find(A.starters, id); }
     function nextSeed(s) { s.seed = (Math.imul(s.seed, 1664525) + 1013904223) >>> 0; return s.seed; }
-    C.TYPES = TYPES; C.mon = mon; C.nextSeed = nextSeed;
+    C.TYPES = TYPES; C.mon = mon; C.nextSeed = nextSeed; C.Kyouka = K; C.sg = (typeof module !== 'undefined' ? require('./sagashi.js') : root.Sagashi).make(R, C, T, dayNo);   // sg＝宿題の合間の苦手さがし
 
     C.VER = 33;                                                      // 記録の形の版。形を変えたら上げて、C.upgrade で直す
     C.newBag = function () { var o = {}; TYPES.forEach(function (t) { o[t] = 0; }); return o; };
@@ -240,17 +240,17 @@
     };
     C.quizDone = function (s, B, n, r, wild, day) {
       if (r.small) { if (!r.quit) C.owAdd(s, 'sm|' + r.k, r.right, day); return C.smallFight(s, B, r, day); }
-      var q = s.quiz, d = C.quizDay(s, day), e, good = r.right && !r.eased && !r.hint; delete s.pend; if (good) C.taleAdd(s, 'solve'); C.solved(s); if (!r.quit) C.owAdd(s, 'ma|' + r.k, r.right, day); q.all++; d.n++; q.sec += r.sec; d.sec += r.sec; if (good) { q.ok++; d.ok++; } if (r.fast) q.fast++; if (B) C.thinkLog(s, B, r, day);
+      var q = s.quiz, d = C.quizDay(s, day), e, good = r.right && !r.eased && !r.hint; delete s.pend; if (good) C.taleAdd(s, 'solve'); C.solved(s); if (!r.quit && !r.probe) C.owAdd(s, 'ma|' + r.k, r.right, day); q.all++; d.n++; q.sec += r.sec; d.sec += r.sec; if (good) { q.ok++; d.ok++; } if (r.fast) q.fast++; if (B) C.thinkLog(s, B, r, day);
       if (q.seen[r.k] && q.seen[r.k] !== day) { d.re++; if (good) d.reOk++; } q.seen[r.k] = day;   // 前に出たのとは別の日に、また出た
-      var a = { step: r.step, k: r.k, right: r.right, eased: r.eased, hint: r.hint, day: day, quit: r.quit, same: r.same, hasty: !!r.hasty && !r.right, early: !!r.early, boss: !!(B && B.lamp), noexp: !!r.hasty && !r.right && C.rush(s) >= R.think.type && C.thinkMode(s) === 'norm' }, o = {}; try { o = T.eggStep(s.hero, a, s.friends); } catch (x) { console.error(x); }   // たまごは T.answer より先（おさらいの問題かを見分けるため）
+      var a = { step: r.step, k: r.k, right: r.right, eased: r.eased, hint: r.hint, day: day, quit: r.quit, same: r.same, hasty: !!r.hasty && !r.right, early: !!r.early, boss: !!(B && B.lamp) || !!r.probe, probe: !!r.probe, noexp: !!r.hasty && !r.right && C.rush(s) >= R.think.type && C.thinkMode(s) === 'norm' }, o = {}; try { o = T.eggStep(s.hero, a, s.friends); } catch (x) { console.error(x); }   // たまごは T.answer より先（おさらいの問題かを見分けるため）
       W.quiz(s, a, o.rev);
       eggNews(s, o);
-      if (!r.same) T.nao.done(s, 'ma|' + r.step + '|' + r.k, good, day, r.k); C.gotInit(s); e = T.answer(s.hero, a); got(s, 'ma|' + r.step, stOk(s.hero.st[r.step]), day, true); s.best = s.best || {}; s.best[r.step] = Math.max(s.best[r.step] || 0, s.hero.st[r.step].last.reduce(add, 0)); T.fuseAdd(s.hero, a); pal(s, a);
+      if (!r.same && !r.probe) T.nao.done(s, 'ma|' + r.step + '|' + r.k, good, day, r.k); C.gotInit(s); e = T.answer(s.hero, a); got(s, 'ma|' + r.step, stOk(s.hero.st[r.step]), day, true); s.best = s.best || {}; s.best[r.step] = Math.max(s.best[r.step] || 0, s.hero.st[r.step].last.reduce(add, 0)); T.fuseAdd(s.hero, a); pal(s, a);
       if (B) { if (B.lamp) T.bossAnswer(B, r.right); B.ask = (B.ask || 0) + 1; } return e;
     };
     // まちがえたら すぐに書きとめ（s.pend）、合う前に やめた・よみこみなおした ときも、次に開いたときに まちがいとして のこす
-    C.pend = function (s, r, day) { s.pend = { sub: r.sub, step: r.step, k: r.k, sec: r.sec, fast: r.fast, eased: r.eased, hint: r.hint, hlog: r.hlog, hasty: r.hasty, fight: r.fight, right: false, quit: true, day: day }; };
-    C.settle = function (s) { var r = s.pend; if (r && r.hlog && C.hintLog) C.hintLog(s, r.hlog); if (r && r.fight) C.thinkLog(s, {}, Object.assign({}, r, { quit: false }), r.day); if (r) (r.sub ? C.subDone(s, r, r.day) : C.quizDone(s, null, 0, r, true, r.day)); };
+    C.pend = function (s, r, day) { s.pend = { sub: r.sub, probe: r.probe, step: r.step, k: r.k, sec: r.sec, fast: r.fast, eased: r.eased, hint: r.hint, hlog: r.hlog, hasty: r.hasty, fight: r.fight, right: false, quit: true, day: day }; };
+    C.settle = function (s) { var r = s.pend; if (r && r.hlog && C.hintLog) C.hintLog(s, r.hlog); if (r && r.fight) C.thinkLog(s, {}, Object.assign({}, r, { quit: false }), r.day); if (r) (r.sub ? C.subDone(s, r, r.day) : C.quizDone(s, null, 0, r, true, r.day)); if (r && r.probe) C.sg.done(s, r.sub || 'ma', r.step, false, r.day, r.fast || r.hasty); };
     // ---- 教科の問題（国語・理科・社会・英語）。子ども1人ずつ、教科ごとに「始める段」を持つ ----
     // s.sub[教科] = { at: 段の番号（0〜、C.subIds の並び）, on: 出すか, last: 今の段の最近10問, miss: まちがえた問題 }
     C.SUBS = { kk: '国語', ri: '理科', sh: '社会', en: '英語' };
@@ -345,7 +345,7 @@
       var U = T.nao.due(s, day, b).filter(function (u) { return !D[u.k]; })[0]; if (U && rand() < R.learn.naoshi.sub) { var u = U.i ? best(U.id, U.k) : null, y1 = u ? u.x : K.again(U.id, U.k, rand); if (y1 && fit(y1)) { T.nao.give(s, U, y1.k); return { id: U.id, x: y1 }; } }
       var m0 = V.miss.filter(function (m) { return !D[m.slice(m.indexOf('|') + 1)]; }); if (m0.length && rand() < 0.25) { var a = m0[0].split('|'), y = K.again(a[0], a[1], rand); if (y && fit(y)) return { id: a[0], x: y }; }
       function best(id, not) { var z = null, top = 1e9; for (var i = 0; i < 40; i++) { var x = K.make(id, rand); if (!fit(x) || x.k === not) continue; var v = (D[x.k] ? 1e6 : 0) + (O[x.k] || 0) + rand(); if (v < top) { top = v; z = { id: id, x: x, n: D[x.k] }; } } return z; }
-      var at = Math.min(V.at, L1.length - 1), id = L1[V.at && rand() < 0.2 ? Math.floor(rand() * V.at) : at], z = best(id); if (z && !z.n) return z;
+      var at = Math.min(V.at, L1.length - 1), wk = C.sg.first(V, day).filter(function (k) { return L1.indexOf(k) >= 0 && L1.indexOf(k) < V.at; }), id = V.at && rand() < 0.2 ? wk.length && rand() < R.learn.sagashi.mix ? wk[Math.floor(rand() * wk.length)] : L1[Math.floor(rand() * V.at)] : L1[at], z = best(id); if (z && !z.n) return z;
       for (var i = at + 1; i >= 0; i--) if (L1[i] && L1[i] !== id && K.grade[L1[i]] <= K.grade[L1[at]]) { var w = best(L1[i]); if (w && !w.n) return w; z = z || w; }   // この段を今日ぜんぶ解いたら、同じ学年の次の段か、前の段から
       return z;
     };
@@ -353,9 +353,9 @@
     C.subDone = function (s, r, day) {
       if (r.sub === 'pk') return C.packDone(s, r, day); if (r.sub === 'q3') return C.sanDone(s, r, day);
       var v = s.sub[r.sub], l = C.subIds(r.sub), d = C.quizDay(s, day), S = s.subSt = s.subSt || {}, z = S[r.step] = S[r.step] || { n: 0, ok: 0 }, key = r.step + '|' + r.k, was = v.miss.indexOf(key), T0 = s.subDay = s.subDay && s.subDay.d === day ? s.subDay : { d: day, k: {} }, e = R.learn.exp * (r.right ? 1 : R.learn.fixed) * (T0.k[r.k] ? R.learn.easy : 1); delete s.pend;
-      C.solved(s); if (!r.quit) C.owAdd(s, r.sub + '|' + r.k, r.right, day); T0.k[r.k] = 1; z.n++; if (r.right) z.ok++; z.f = z.f || day; z.l = (z.l || []).concat(r.right ? 1 : 0).slice(-R.learn.master.last); z.o = (z.o || 0) + (r.right && day !== z.f ? 1 : 0); (s.subOld = s.subOld || {})[r.k] = dayNo(day); delete s.subSeen; got(s, r.sub + '|' + r.step, subOk(z), day, true); d.sn = (d.sn || 0) + 1; d.sok = (d.sok || 0) + (r.right ? 1 : 0); d.sec += r.sec || 0;
-      if (was >= 0) v.miss.splice(was, 1); if (!r.right) v.miss = v.miss.concat(key).slice(-20); if (l[v.at] === r.step) { v.last = v.last.concat(r.right ? 1 : 0).slice(-10); v.at = T.nao.level(v, v.at, l.length - 1, r.right, r); }   // 続けて外れたら1つ前の種類へ、続けて合ったら次の種類へ（naoshi.js）
-      T.nao.done(s, r.sub + '|' + key, r.right, day, r.k); if (!r.right) T.nao.later(s, r.sub, r.step, r.k);
+      C.solved(s); if (!r.quit && !r.probe) C.owAdd(s, r.sub + '|' + r.k, r.right, day); T0.k[r.k] = 1; z.n++; if (r.right) z.ok++; z.f = z.f || day; z.l = (z.l || []).concat(r.right ? 1 : 0).slice(-R.learn.master.last); z.o = (z.o || 0) + (r.right && day !== z.f ? 1 : 0); (s.subOld = s.subOld || {})[r.k] = dayNo(day); delete s.subSeen; got(s, r.sub + '|' + r.step, subOk(z), day, true); d.sn = (d.sn || 0) + 1; d.sok = (d.sok || 0) + (r.right ? 1 : 0); d.sec += r.sec || 0;
+      if (was >= 0) v.miss.splice(was, 1); if (!r.right && !r.probe) v.miss = v.miss.concat(key).slice(-20); if (l[v.at] === r.step) { v.last = v.last.concat(r.right ? 1 : 0).slice(-10); if (!r.probe) v.at = T.nao.level(v, v.at, l.length - 1, r.right, r); }   // 続けて外れたら1つ前の種類へ、続けて合ったら次の種類へ（naoshi.js）
+      if (!r.probe) { T.nao.done(s, r.sub + '|' + key, r.right, day, r.k); if (!r.right) T.nao.later(s, r.sub, r.step, r.k); }
       e = Math.round(e); T.gain(s.hero, e); T.fuseAdd(s.hero, { right: r.right, quit: r.quit }); return e;
     };
     // 戦い（ボス以外）で、mixEvery 問に1問だけ出す ほかの教科。出さないときは ''。教科は順番に回す
@@ -532,6 +532,21 @@
     C.takeTool = function (s, id) {
       if (!C.canTool(s, id)) return false; var t = C.tool(id); toolAdd(s, id, -1);
       ['hero', s.friend].forEach(function (k) { if (t.rate) s.hurt[k] = Math.max(0, C.maxHp(s, k) - C.hpOf(s, k) - Math.round(C.maxHp(s, k) * t.rate)); if (t.mp) s.tire[k] = Math.max(0, C.maxMp(s, k) - C.mpOf(s, k) - Math.round(C.maxMp(s, k) * t.mp)); }); return true;
+    };
+    // ---- モンスターのごはん（rules.json の food） ---- s.naka[仲間] = { like 好物を見つけたか, n 点, d 日, c その日に食べた数 }
+    C.food = function (id) { return G.find(R.food.list, id); };
+    C.hearts = function (s, id) { var n = ((s.naka || {})[id] || {}).n || 0; return R.food.lv.filter(function (v) { return n >= v; }).length; };
+    C.foodLeft = function (s, id, day) { var k = (s.naka || {})[id]; return R.food.perDay - (k && k.d === day ? k.c : 0); };
+    // カートの部品：s.buhin = { 部品の番号: 1 } 持っている物、s.cart = { body, tire, flag, horn } いま車に付けている物（Race.open にそのまま渡す）
+    C.hasPart = function (s, id) { return !!(s.buhin && s.buhin[id]); };
+    C.buyPart = function (s, p) { var c = R.cart.coin[p.kind]; if (C.hasPart(s, p.id) || s.coin < c) return false; s.coin -= c; (s.buhin = s.buhin || {})[p.id] = 1; return true; };
+    C.setPart = function (s, p, on) { if (!C.hasPart(s, p.id)) return false; s.cart = s.cart || {}; if (on) s.cart[p.kind] = p.id; else delete s.cart[p.kind]; return true; };
+    // 家具：s.kagu = { 家具の名前: 買った数 }。家（tochi/）が「買った数−置いてある数」だけ置かせるので、置いても減らさない
+    C.kaguN = function (s, k) { return s.kagu && s.kagu[k] || 0; };
+    C.buyKagu = function (s, k) { var c = R.kagu.coin[k]; if (!c || s.coin < c || C.kaguN(s, k) >= R.kagu.max) return false; s.coin -= c; (s.kagu = s.kagu || {})[k] = C.kaguN(s, k) + 1; return true; };
+    C.feed = function (s, id, food, day) {                          // 買って、その場で食べる。返す物：like 好物か、up ハートが増えたか、hearts いまの数
+      var f = C.food(food), was = C.hearts(s, id); if (!f || s.friends.indexOf(id) < 0 || s.coin < f.coin || C.foodLeft(s, id, day) < 1) return null; s.coin -= f.coin; s.naka = s.naka || {};
+      var k = s.naka[id] = s.naka[id] || { n: 0, d: '', c: 0 }, like = f.type === mon(id).type; if (k.d !== day) { k.d = day; k.c = 0; } k.c++; if (like) k.like = 1; k.n += like ? R.food.like : R.food.add; return { like: like, hearts: C.hearts(s, id), up: C.hearts(s, id) > was };
     };
     C.buyPot = function (s) { if (s.pot >= R.heal.max || s.coin < R.heal.price) return false; s.coin -= R.heal.price; s.pot++; return true; };
 
