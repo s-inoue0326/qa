@@ -1,7 +1,8 @@
 // 宝ほりアイランド：上から見た地図で宝の場所を覚え、空に浮かぶブロックの島を掘る。島の作り方と結果は dig_core.js
 (function (root) {
   'use strict';
-  var NIN = ['1人《ひとり》目《め》', '2人《ふたり》目《め》'];
+  // 人数ごとに 掘る地図（1人ずつ 自分の学年の島を、同じ枚数）
+  var PICK = [0, [0, 1, 2, 3, 4], [0, 2, 4], [1, 4], [1, 4]];
   // 地図の絵（1マス 20）
   var ICON = {
     tree: '<path d="M8.6 12h2.8v6H8.6z" fill="#8a5230"/><path d="M4 3h12v10H4z" fill="#1f8a3c"/><path d="M6 5h2v2H6zM12 8h2v2h-2z" fill="#e8483f"/>',
@@ -16,8 +17,8 @@
     return '<svg class="dg-svg" viewBox="-2 -2 ' + (n * 20 + 4) + ' ' + (n * 20 + 4) + '" role="img" aria-label="宝の地図"><path d="M-2-2h' + (n * 20 + 4) + 'v' + (n * 20 + 4) + 'h-' + (n * 20 + 4) + 'z" fill="#7a5b2a"/>' + h + '</svg>';
   }
   root.Mini.add('dig', async function (X) {
-    var T3 = X.T3, C = root.DigCore, F = X.F, a = await Promise.all([X.load('dig'), X.load('../race/m/props.glb'), X.load('../race/m/ghost.glb')]), P = a[0], R = a[1], art = X.opt.art || {};
-    var S = { lv: X.grade >= 4 ? 'd' : X.grade === 3 ? 'c' : X.grade === 2 ? 'b' : 'a', p: '1' }, sc = X.scene, cam = X.cam, mode = 'menu', G = null, t = 0, who = 0;
+    var T3 = X.T3, C = root.DigCore, F = X.F, a = await Promise.all([X.load('dig'), X.load('../race/m/props.glb'), X.load('../race/m/ghost.glb'), X.load('../race/m/grass.glb'), X.load('../race/m/water.glb')]), P = a[0], R = a[1], art = X.opt.art || {};
+    var S = X.team({}), team = null, sc = X.scene, cam = X.cam, mode = 'menu', G = null, t = 0, who = 0;
 
     // ---- 空 ----
     X.sky('#2f9df0', '#bfeaff', '#e9f8ff'); sc.fog = new T3.Fog('#bfe8ff', 40, 130);
@@ -41,7 +42,7 @@
     G = C.make(C.LEVELS.b[1]); build();
 
     // ---- 子供（2人目は おばけの仲間） ----
-    var pics = await Promise.all([X.pic(art.idle, 1.75), X.pic(art.joy || art.idle, 1.75)]), kid = new T3.Group(), pal = X.mesh(a[2].sit), sh = X.shadow(1, 0.8), joy = 0, hop = null, pos = { x: 0, z: 0 }, wp = new T3.Vector3(), next = null; pics.forEach(function (p) { if (p) kid.add(p); }); pal.scale.setScalar(1.15); kid.add(pal); sc.add(kid, sh);
+    var pics = await Promise.all([X.pic(art.idle, 1.75), X.pic(art.joy || art.idle, 1.75)]), kid = new T3.Group(), pals = a.slice(2).map(function (g) { return X.mesh(g.sit); }), sh = X.shadow(1, 0.8), joy = 0, hop = null, pos = { x: 0, z: 0 }, wp = new T3.Vector3(), next = null; pics.forEach(function (p) { if (p) kid.add(p); }); pals.forEach(function (m) { m.scale.setScalar(1.15); kid.add(m); }); sc.add(kid, sh);
     function world(x, z, y) { return isl.localToWorld(wp.set(lx(x), y, lx(z))).clone(); }
 
     // ---- カメラ ----
@@ -52,7 +53,7 @@
       t += dt; joy = Math.max(0, joy - dt); isles.forEach(function (m, i) { m.position.y += Math.sin(t * 0.6 + i * 2) * 0.002; }); clouds.position.x = Math.sin(t * 0.08) * 3; balloon.position.y = 1 + Math.sin(t * 0.5) * 0.5;
       var goal = turn * Math.PI / 2, df = goal - isl.rotation.y; if (Math.abs(df) > 0.001) isl.rotation.y += Math.sign(df) * Math.min(Math.abs(df), dt * 1.5); isl.position.y = Math.sin(t * 0.9) * 0.05; isl.updateMatrixWorld(true);
       if (hop) { hop.t += dt / (hop.big ? 0.42 : 0.3); var u = Math.min(1, hop.t), p = world(hop.x, hop.z, standY(hop.x, hop.z)); kid.position.lerpVectors(hop.p0, p, u); kid.position.y += Math.sin(u * Math.PI) * (hop.big ? 1.9 : 1.2); if (u === 1) { var h = hop; hop = null; pos.x = h.x; pos.z = h.z; if (h.f) h.f(); } } else kid.position.copy(world(pos.x, pos.z, standY(pos.x, pos.z)));
-      if (pics[0]) pics[0].visible = who === 0 && !(joy && pics[1]); if (pics[1]) pics[1].visible = who === 0 && !!joy; pal.visible = who === 1; kid.visible = mode !== 'menu'; sh.visible = kid.visible && !hop; sh.position.set(kid.position.x, kid.position.y + 0.03, kid.position.z);
+      if (pics[0]) pics[0].visible = who === 0 && !(joy && pics[1]); if (pics[1]) pics[1].visible = who === 0 && !!joy; pals.forEach(function (m, i) { m.visible = who === i + 1; }); kid.visible = mode !== 'menu'; sh.visible = kid.visible && !hop; sh.position.set(kid.position.x, kid.position.y + 0.03, kid.position.z);
       items.forEach(function (o) { o.t += dt; var y = o.y + Math.min(1, o.t * 2.2) * (o.t < 1.5 ? 2.1 : 2.1 - Math.min(1, (o.t - 1.5) * 2) * 1.7); o.m.position.y = y; o.m.rotation.y = X.still ? 0 : o.t * (o.t < 1.5 ? 5 : 0.8); o.m.scale.setScalar(o.t < 1.5 ? 1.25 : 0.72); });
       if (cur.visible && G) { cur.position.set(lx(cc.x), topY(cc.x, cc.z) + 0.06, lx(cc.z)); cur.material.opacity = mode === 'dig' ? 0.75 : 0; } camera(dt);
     }
@@ -71,7 +72,7 @@
     function found(o, w) {
       mode = 'show'; next = null; var gold = o.got === 2, m = X.mesh(P[o.k]); m.position.set(lx(o.x), topY(o.x, o.z), lx(o.z)); isl.add(m); items.push({ m: m, y: topY(o.x, o.z), t: 0 }); joy = 1.5; X.snd(gold ? 'friend' : 'get'); X.burst(w.x, w.y + 1, w.z, gold ? 40 : 14, 4, gold ? null : ['#dfe6f2', '#ffffff', '#aebbd0']); X.msg(gold ? '見《み》つけた！<small>地図《ちず》どおり 金《きん》</small>' : '見《み》つけた！<small>' + why + '</small>', gold ? 'ok dg' : 'dg', 1.4);
       log.push({ who: who, gold: gold }); var e = X.hud.querySelectorAll('.dg-t i')[G.lv.t - G.left() - 1]; if (e) e.className = gold ? 'g' : 's'; if (corner()) corner().innerHTML = map(G, G.lv.deep > 1);
-      X.later(function () { if (S.p === '2') { who = 1 - who; badge(); } if (G.left()) mode = 'dig'; else { var f = done; done = null; if (f) f(); } }, 1500);
+      X.later(function () { if (G.left()) mode = 'dig'; else { var f = done; done = null; if (f) f(); } }, 1500);
     }
 
     // ---- 指・コントローラー ----
@@ -84,29 +85,33 @@
 
     // ---- 上の表示と地図 ----
     function corner() { return X.$('.dg-map'); }
-    function badge() { var e = X.$('.dg-who'); if (e) e.innerHTML = F(NIN[who] + 'の番《ばん》'); }
-    function hud(no) { var o = X.$('.dg-top'); if (!o) { o = document.createElement('div'); o.className = 'dg-top'; X.hud.appendChild(o); } o.innerHTML = '<div class="dg-t"><span>' + F('地図《ちず》 ') + no + '／5</span>' + Array(G.lv.t).fill('<i></i>').join('') + '</div>' + (S.p === '2' ? '<div class="ry-n dg-who"></div>' : ''); badge(); var c = corner(); if (c) c.remove(); var b = X.$('.dg-peek'); if (b) b.remove(); }
+    function pts() { return Array.from({ length: +S.n }, function (_, i) { return log.filter(function (x) { return x.who === i && x.st; }).reduce(function (n, x) { return n + x.st; }, 0); }); }
+    function hud(no) { var o = X.$('.dg-top'); if (!o) { o = document.createElement('div'); o.className = 'dg-top'; X.hud.appendChild(o); } o.innerHTML = '<div class="dg-t"><span>' + F('地図《ちず》 ') + no + '／' + maps + '</span>' + Array(G.lv.t).fill('<i></i>').join('') + '</div>'; if (+S.n > 1) X.heads(pts(), '★'); var c = corner(); if (c) c.remove(); var b = X.$('.dg-peek'); if (b) b.remove(); }
     function panel(title, text, go) { return new Promise(function (ok) { var o = X.ov('<div class="mi-pn dg-pn"><h2>' + title + '</h2>' + map(G, G.lv.deep > 1) + '<div><p>' + text + '</p><div class="mi-c"><button class="go">' + go + '</button></div></div></div>'); o.querySelector('.go').onclick = function () { X.off(); ok(); }; }); }
     function deepText() { return G.lv.deep > 1 ? '<br>黒《くろ》い丸《まる》の数字《すうじ》は、掘《ほ》る回数《かいすう》' : ''; }
     async function peek() { if (mode !== 'dig' || G.lv.mode !== 'hide' || hop) return; mode = 'show'; if (G.clean) { var yes = await new Promise(function (ok) { var o = X.ov('<div class="mi-pn"><h2>地図《ちず》を見直《みなお》す？</h2><p>見直《みなお》すと、次《つぎ》に見《み》つける宝《たから》は 銀《ぎん》になるよ。</p><div class="mi-c"><button data-back>やめる</button><button class="go">見《み》る</button></div></div>'); o.querySelector('.go').onclick = function () { X.off(); ok(true); }; o.querySelector('[data-back]').onclick = function () { X.off(); ok(false); }; }); if (!yes) { mode = 'dig'; return; } why = '地図《ちず》を見直《みなお》したので 銀《ぎん》'; } G.peek(); await panel('宝《たから》の地図《ちず》', '木《き》や家《いえ》から いくつ目《め》かな？' + deepText(), 'もどる'); mode = 'dig'; }
 
     // ---- 1ゲーム：地図5枚 ----
-    var why = '', log = [], done = null;
+    var why = '', log = [], done = null, maps = 5;
     async function game() {
-      var L = C.LEVELS[S.lv]; log = X.log = []; who = 0; X.bgm(root.Bgm && root.Bgm.LOOP && root.Bgm.LOOP.puzzle ? 'puzzle' : 'field');
-      for (var i = 0; i < 5; i++) {
-        var lv = L[i]; if (!i && S.p === '2' && L.reduce(function (n, l) { return n + l.t; }, 0) % 2) lv = Object.assign({}, lv, { t: lv.t + 1 }); G = C.make(lv); var hide = G.lv.mode === 'hide', tn = G.lv.turn; mode = 'show'; turn = hide ? 0 : tn; isl.rotation.y = turn * Math.PI / 2; build(); hop = next = null; pos.x = pos.z = 0; while (G.mark(pos.x, pos.z)) pos.x++; cc.x = cc.z = Math.floor(G.n / 2); cur.visible = false; hud(i + 1);
+      var re = X.re, pk, n; X.re = null; team = X.begin(S, re && re.st); n = team.n; pk = PICK[n]; maps = pk.length * n; log = X.log = re ? re.log : []; X.bgm(root.Bgm && root.Bgm.LOOP && root.Bgm.LOOP.puzzle ? 'puzzle' : 'field');
+      for (var i = re ? re.i : 0; i < maps; i++) {
+        who = (team.st + i) % n; X.mark({ i: i, st: team.st }); var lv = C.LEVELS[X.lv(S, who)][pk[Math.floor(i / n)]]; G = C.make(lv); var hide = G.lv.mode === 'hide', tn = G.lv.turn; mode = 'show'; turn = hide ? 0 : tn; isl.rotation.y = turn * Math.PI / 2; build(); hop = next = null; pos.x = pos.z = 0; while (G.mark(pos.x, pos.z)) pos.x++; cc.x = cc.z = Math.floor(G.n / 2); cur.visible = false; hud(i + 1); if (n > 1) { X.turn(who, 1.2); hud(i + 1); await X.wait(900); }
         await panel(hide ? '宝《たから》の場所《ばしょ》を覚《おぼ》えよう' : tn ? '島《しま》の向《む》きが 地図《ちず》とちがうよ' : '地図《ちず》を見《み》ながら掘《ほ》ろう', (hide ? '木《き》や家《いえ》から いくつ目《め》かな？ 掘《ほ》るとき、地図《ちず》はかくれるよ。' + (tn ? '<br>そのあと、島《しま》が回《まわ》る！' : '') : tn ? '木《き》や家《いえ》を目印《めじるし》にして、頭《あたま》の中《なか》で地図《ちず》を回《まわ》そう。' : '赤《あか》いバツのところに 宝《たから》があるよ。') + deepText(), hide ? '覚《おぼ》えた！' : 'はじめる');
         if (!hide) { var c = document.createElement('div'); c.className = 'dg-map'; c.innerHTML = map(G, G.lv.deep > 1); X.hud.appendChild(c); }
         else { if (tn) { X.msg('島《しま》が回《まわ》るよ', 'ok', 1.6); turn = tn; X.tone(200, 1, 0.06, 'triangle', 420); await X.wait(tn * 1050 + 300); } var b = document.createElement('button'); b.className = 'dg-peek'; b.innerHTML = F('地図《ちず》を見直《みなお》す'); b.onclick = peek; X.hud.appendChild(b); }
-        X.tip('掘《ほ》りたいブロックをタッチ'); mode = 'dig'; await new Promise(function (ok) { done = ok; }); X.tip(''); if (i < 4) { X.msg('全部《ぜんぶ》見《み》つけた！', 'big', 1.2); await X.wait(1200); }
+        X.tip('掘《ほ》りたいブロックをタッチ'); mode = 'dig'; await new Promise(function (ok) { done = ok; }); X.tip(''); var g0 = G.tr.filter(function (o) { return o.got === 2; }).length, sr = g0 === G.tr.length ? 3 : g0 ? 2 : 1; log[log.length - 1].st = sr;   // この地図の星：全部 金で3つ
+        if (n > 1) X.heads(pts(), '★'); if (i < maps - 1) { X.msg('全部《ぜんぶ》見《み》つけた！' + (n > 1 ? '<small>' + '★★★'.slice(0, sr) + '</small>' : ''), 'big', 1.2); await X.wait(1200); }
       }
-      mode = 'menu'; X.$('.mi-ps').style.display = 'none'; X.hud.querySelectorAll('.dg-top,.dg-map,.dg-peek').forEach(function (e) { e.style.display = 'none'; }); X.bgm('win'); X.burst(0, 3, 0, 70, 6); var g = [0, 1].map(function (w) { return log.filter(function (x) { return x.who === w && x.gold; }).length; }), al = [0, 1].map(function (w) { return log.filter(function (x) { return x.who === w; }).length; }), two = S.p === '2', all = g[0] + g[1], r = all / log.length, medal = r >= 0.9 ? '金《きん》メダル' : r >= 0.7 ? '銀《ぎん》メダル' : r >= 0.45 ? '銅《どう》メダル' : '宝《たから》';
-      var h = '<div class="bw-res">' + (two ? g.map(function (v, i) { return '<div><span>' + NIN[i] + '</span><b>金《きん》の宝《たから》 ' + v + '／' + al[i] + '</b></div>'; }).join('') : '<div><span>' + medal + '</span><b>金《きん》の宝《たから》 ' + all + '／' + log.length + '</b></div>') + '</div><p>' + (r >= 0.9 && S.lv !== 'd' ? '1つ上《うえ》の むずかしさも できそう！' : r < 0.45 ? '宝《たから》の場所《ばしょ》を、「木《き》の右《みぎ》へ2つ」のように 言葉《ことば》にすると覚《おぼ》えやすいよ。' : '地図《ちず》だけで見《み》つけた宝《たから》が 金《きん》になるよ。') + '</p>';
-      if (await X.result('宝《たから》ほり 終《お》わり！', h, { game: 'dig', lv: S.lv, score: all, right: Math.ceil(g[0] / 2), total: al[0], log: [] })) start();
+      await finish();
+    }
+    async function finish() {
+      mode = 'menu'; X.$('.mi-ps').style.display = 'none'; X.hud.querySelectorAll('.pt-s,.dg-top,.dg-map,.dg-peek').forEach(function (e) { e.style.display = 'none'; }); X.bgm('win'); X.burst(0, 3, 0, 70, 6);
+      var v = pts(), many = v.length > 1, al = v.map(function (_, w) { return log.filter(function (x) { return x.who === w; }); }), g = al.map(function (l) { return l.filter(function (x) { return x.gold; }).length; }), r = g[0] / al[0].length, medal = r >= 0.9 ? '金《きん》メダル' : r >= 0.7 ? '銀《ぎん》メダル' : r >= 0.45 ? '銅《どう》メダル' : '宝《たから》';
+      if (await X.done({ game: 'dig', lv: S.lv, t: '宝《たから》ほり 終《お》わり！', medal: medal, v: many ? v : [g[0]], u: many ? '★' : '／' + al[0].length, sub: g.map(function (x, i) { return '金《きん》の宝《たから》' + (many ? ' ' + x + '／' + al[i].length : ''); }), more: many ? '' : r >= 0.9 && S.lv !== 'd' ? '1つ上《うえ》の 学年《がくねん》も できそう！' : r < 0.45 ? '宝《たから》の場所《ばしょ》を、「木《き》の右《みぎ》へ2つ」のように 言葉《ことば》にすると覚《おぼ》えやすいよ。' : '地図《ちず》だけで見《み》つけた宝《たから》が 金《きん》になるよ。', right: Math.ceil(g[0] / 2), total: al[0].length, log: [] })) start();
     }
     async function start() {
-      mode = 'menu'; who = 0; turn = 0; isl.rotation.y = 0; X.bgm('town'); await X.menu('宝《たから》ほりアイランド', '地図《ちず》で宝《たから》の場所《ばしょ》を覚《おぼ》えて、島《しま》を掘《ほ》ろう。<br>ほかを掘《ほ》らずに見《み》つけると 金《きん》！', [['むずかしさ', 'lv', [['a', 'やさしい'], ['b', 'ふつう'], ['c', 'むずかしい'], ['d', '達人《たつじん》']]], ['人数《にんずう》', 'p', [['1', '1人《ひとり》'], ['2', '2人《ふたり》で交代《こうたい》']]]], S); game();
+      mode = 'menu'; who = 0; turn = 0; isl.rotation.y = 0; X.bgm('town'); await X.menu('宝《たから》ほりアイランド', '地図《ちず》で宝《たから》の場所《ばしょ》を覚《おぼ》えて、島《しま》を掘《ほ》ろう。<br>ほかを掘《ほ》らずに見《み》つけると 金《きん》！', X.rows(), S); game();
     }
     return { start: start, tick: tick, S: S, part: function (l) { return Math.ceil(l.filter(function (x) { return !x.who && x.gold; }).length / 2); }, go: go, peek: peek, mode: function () { return mode; }, get core() { return G; }, isl: isl, btn: btn, end: function () { cv.removeEventListener('pointerdown', pd); sc.fog = null; } };
   });

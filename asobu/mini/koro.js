@@ -1,10 +1,11 @@
 // なぞって ころころ：となりどうしの玉を指でなぞって、注文の数（10・100・九九の答え）をつくる。決まりと動きは koro_core.js
 (function (root) {
   'use strict';
-  var NIN = ['1人《ひとり》目《め》', '2人《ふたり》目《め》'], COL = ['#ff7a1a', '#2f7dff'], PAL = ['#ff8a8a', '#ffa94d', '#ffd43b', '#a9e34b', '#51cf8a', '#4dd4e6', '#74a8ff', '#b197fc', '#f58ad0'];
+  // TURN＝人数ごとの 1人の回数。2人から：1人に1つずつ 自分の箱（学年がちがってもよい）。1回でつくる★3つ・まちがえた後★1つ、3つ以上つなぐと＋1、星の玉も＋1
+  var TURN = [0, 10, 5, 4, 3], PAL = ['#ff8a8a', '#ffa94d', '#ffd43b', '#a9e34b', '#51cf8a', '#4dd4e6', '#74a8ff', '#b197fc', '#f58ad0'];
   root.Mini.add('koro', async function (X) {
     var T3 = X.T3, C = root.KoroCore, B = C.B, F = X.F, a = await Promise.all([X.load('koro'), X.load('../race/m/props.glb')]), P = a[0], R = a[1], art = X.opt.art || {}, sc = X.scene, cam = X.cam;
-    var S = { lv: X.grade >= 4 ? 'd' : X.grade === 3 ? 'c' : 'a', p: '1' }, mode = 'menu', G = C.make(S.lv), t = 0, who = 0, OX = B.w / 2, own = [];
+    var S = X.team({}), Gs = [], team = null, no = 0, all = 10, star = [0, 0, 0, 0], mode = 'menu', G = C.make(S.lv), t = 0, who = 0, OX = B.w / 2, own = [];
     function at(m, x, y, z, r, s) { m.position.set(x, y, z); if (r) m.rotation.y = r; if (s) m.scale.setScalar(s); return m; }
     function keep(o) { own.push(o); return o; }
 
@@ -61,22 +62,21 @@
 
     // ---- 記録：2こでつくった・まちがえた時だけ「7 と いくつで 10？」「4 × □ ＝ 24」と同じ問題として残す ----
     function note(p, good) {
-      if (p.length !== 2) return null; var x = p[0].n, ans = G.L.mul ? G.to / x : G.to - x, q; if (ans < 1 || ans % 1 || x > 9 || G.L.to[0] === 100 || G.L.mul && (ans < 2 || ans > 9)) return null;
+      if (p.length !== 2) return null; var x = p[0].n, ans = G.L.mul ? G.to / x : G.to - x, q; if (ans < 1 || ans % 1 || x > 9 || !G.L.mul && G.L.to[0] !== 10 || G.L.mul && (ans < 2 || ans > 9)) return null;
       q = G.L.mul ? { step: 10, k: 'd' + G.to + '/' + x, q: x + ' × □ ＝ ' + G.to + ' □は？', see: { t: 'mul', n: [x, ans] } } : { step: 1, k: '10-' + x, q: x + ' と いくつで 10？', see: { t: 'add', n: [x, ans] } }; q.a = String(ans); q.c = [ans]; [p[1].n, ans + 1, ans - 1, ans + 2].forEach(function (v) { if (q.c.length < 3 && v > 0 && q.c.indexOf(v) < 0) q.c.push(v); }); q.c = q.c.map(String).sort(); q.full = G.L.mul ? x + ' × ' + ans + ' ＝ ' + G.to : x + ' ＋ ' + ans + ' ＝ 10'; return q;
     }
     function fire() {
-      var p = path, two = who === 1, e, z; if (p.length < 2) { path = []; return guide(); } e = p[p.length - 1]; var q = note(p), s = expr(p), old = first; z = G.trace(p, who, first); path = [];
+      var p = path, two = who > 0, many = team.n > 1, e, z; if (p.length < 2) { path = []; return guide(); } e = p[p.length - 1]; var q = note(p), s = expr(p), old = first; z = G.trace(p, 0, first); path = [];
       var over = G.L.mul ? z.v > G.to || G.to % z.v : z.v > G.to; if (old && q && !two && X.opt.onAnswer && (z.ok || over)) try { X.opt.onAnswer(q, z.ok, { ok: z.ok, pick: String(p[1].n), sec: 0 }); } catch (err) { console.error(err); }
       if (!z.ok) { first = false; miss++; X.snd('put'); p.forEach(function (b) { var v = views.get(b); if (v) v.pop = 0.4; }); var d = G.to - z.v; X.msg(s + ' ＝ ' + z.v + '<small>' + (G.L.mul ? (d > 0 ? G.to + 'より 小《ちい》さい' : G.to + 'より 大《おお》きい') : d > 0 ? 'あと ' + d : d === 0 ? '' : -d + ' 多《おお》い') + '</small>', 'dg', 1.8); if (miss > 1) { var h = G.find(G.to, 2) || G.find(G.to, 4); tipBall = h && h[0]; tip2 = miss > 3 && h ? h[1] : null; } return guide(); }
-      log.push({ q: { two: two, full: s + ' ＝ ' + G.to }, ok: old }); mode = 'show'; tipBall = tip2 = null; var ex = e.x - OX, ey = e.y; p.forEach(function (b) { b.to2 = [ex, ey]; }); joy = 1.4; X.tip(''); hud(); X.snd(p.length > 2 ? 'friend' : 'get'); X.burst(ex, ey, 1.4, 14 + p.length * 8, 4); X.msg(s + ' ＝ ' + G.to + '！<small>＋' + z.pt + '点《てん》' + (z.star ? ' 星《ほし》の玉《たま》が 出《で》た！' : p.length > 2 ? ' ' + p.length + 'つ つなげた！' : '') + '</small>', 'ok dg', 1.9); var f = done; done = null; X.later(f, 1100);
+      log.push({ q: X.mine({ full: s + ' ＝ ' + G.to }, who), ok: old }); var sr = (old ? 3 : 1) + (old && p.length > 2 ? 1 : 0); star[who] += sr; no++; save(); mode = 'show'; tipBall = tip2 = null; var ex = e.x - OX, ey = e.y; p.forEach(function (b) { b.to2 = [ex, ey]; }); joy = 1.4; X.tip(''); hud(); X.snd(p.length > 2 ? 'friend' : 'get'); X.burst(ex, ey, 1.4, 14 + p.length * 8, 4); X.msg(s + ' ＝ ' + G.to + '！<small>＋' + (many ? sr + '★' : z.pt + '点《てん》') + (z.star ? ' 星《ほし》の玉《たま》が 出《で》た！' : p.length > 2 ? ' ' + p.length + 'つ つなげた！' : '') + '</small>', 'ok dg', 1.9); var f = done; done = null; X.later(f, 1100);
     }
-    function boom(s) { var z = G.boom(s); X.snd('friend'); joy = 1.2; X.burst(s.x - OX, s.y, 1.4, 50, 7); X.msg('星《ほし》の玉《たま》！<small>' + (S.p === '2' ? NIN[s.who] + 'に ' : '') + '＋' + z.pt + '点《てん》</small>', 'ok dg', 1.4); tipBall = tip2 = null; mode = 'show'; path = []; hud(); X.tip(''); var f = again; X.later(f, 500); }
+    function boom(s) { var z = G.boom(s); X.snd('friend'); joy = 1.2; X.burst(s.x - OX, s.y, 1.4, 50, 7); star[who]++; X.msg('星《ほし》の玉《たま》！<small>＋' + (team.n > 1 ? '1★' : z.pt + '点《てん》') + '</small>', 'ok dg', 1.4); tipBall = tip2 = null; mode = 'show'; path = []; hud(); X.tip(''); var f = again; X.later(f, 500); }
 
     // ---- 表示 ----
-    function goal() { return (G.L.mul ? 'かけて' : 'たして') + ' <b>' + G.to + '</b>' + F('を つくろう') + '<small>' + F('あと ' + Math.max(0, B.turns - G.turn) + '回《かい》') + '</small>'; }
+    function goal() { return (G.L.mul ? 'かけて' : 'たして') + ' <b>' + G.to + '</b>' + F('を つくろう') + '<small>' + F('あと ' + Math.max(0, Math.ceil((all - no) / (team ? team.n : 1))) + '回《かい》') + '</small>'; }
     function hud() {
-      var o = X.$('.pt-s'); if (!o) { o = document.createElement('div'); o.className = 'pt-s ko-s'; X.hud.appendChild(o); }
-      o.innerHTML = (S.p === '2' ? [0, 1] : [0]).map(function (i) { return '<div class="' + (S.p === '2' && i === who ? 'on' : '') + '" style="--c:' + COL[i] + '">' + (S.p === '2' ? '<span>' + F(NIN[i]) + '</span>' : '') + '<b>' + G.score[i] + '</b><small>' + F('点《てん》') + '</small></div>'; }).join('');
+      if (+S.n > 1) X.heads(star.slice(0, +S.n), '★').classList.add('ko-s'); else X.heads([G.score[0]], '点《てん》').classList.add('ko-s');
       var g = X.$('.ko-g'); if (!g) { g = document.createElement('div'); g.className = 'ko-g'; g.setAttribute('role', 'status'); X.hud.appendChild(g); } g.style.visibility = G.to ? '' : 'hidden'; g.innerHTML = goal();
     }
     function guide() { X.tip(tip2 ? 'ヒント：' + tipBall.n + 'から ' + tip2.n + 'へ つないでみよう' : tipBall ? 'ヒント：白《しろ》い輪《わ》の ' + tipBall.n + 'から つないでみよう' : G.balls.some(function (b) { return !b.n; }) ? '星《ほし》の玉《たま》を タッチすると まわりが 消《き》えるよ' : miss ? 'もう一度《いちど》 なぞってみよう' : G.turn < 2 ? 'となりの玉《たま》を 指《ゆび》でなぞって ' + G.to + 'をつくろう。1回目《かいめ》で できると 点《てん》が高《たか》い' : ''); }
@@ -89,20 +89,22 @@
       mode = 'show'; X.tip('玉《たま》が 落《お》ちてくるよ'); await calm(); if (!keepTo || !G.find(G.to, 4)) { first = true; miss = 0; var ch = G.order(); if (ch) { X.msg('玉《たま》の数《かず》が かわったよ', 'dg', 1.2); await X.wait(900); } }
       hud(); mode = 'pick'; guide();
     }
+    // 1人ずつの箱：玉の場所と数だけ おぼえて 入れかえる
+    function box(lv, o) { var g = C.make(lv); if (o) { o.b.forEach(function (b) { var q = g.add(b[0], b[1], b[2]); q.t = 1; q.vx = q.vy = 0; }); g.score = o.s; g.turn = o.t; g.to = o.to; } return g; }
+    function save() { X.mark({ no: no, st: team.st, star: star, box: Gs.map(function (g) { return { b: g.balls.map(function (b) { return [b.n, b.x, b.y]; }), s: g.score, t: g.turn, to: g.to }; }) }); }
     async function game() {
-      clear(); G = C.make(S.lv); log = X.log = []; var two = S.p === '2', st = two && Math.random() < 0.5 ? 1 : 0; who = st; X.bgm(root.Bgm && root.Bgm.LOOP && root.Bgm.LOOP.puzzle ? 'puzzle' : 'field'); hud();
-      again = function () { turn(true); };
-      while (G.turn < B.turns) { who = two ? (st + G.turn) % 2 : 0; first = true; miss = 0; var got = new Promise(function (ok) { done = ok; }); await turn(false); if (two) X.msg(NIN[who] + 'の番《ばん》', 'ok dg', 1); await got; }
-      await X.wait(500); await finish(two);
+      var re = X.re, n; X.re = null; team = X.begin(S, re && re.st); n = team.n; all = TURN[n] * n; log = X.log = re ? re.log : []; star = re ? re.star : [0, 0, 0, 0]; no = re ? re.no : 0; Gs = Array.from({ length: n }, function (_, i) { return box(X.lv(S, i), re && re.box[i]); }); clear(); G = Gs[(team.st + no) % n]; X.bgm(root.Bgm && root.Bgm.LOOP && root.Bgm.LOOP.puzzle ? 'puzzle' : 'field'); hud();
+      again = function () { turn(true); }; save();
+      while (no < all) { who = (team.st + no) % n; if (G !== Gs[who]) { clear(); G = Gs[who]; } first = true; miss = 0; var got = new Promise(function (ok) { done = ok; }); if (n > 1) X.turn(who, 1.1); await turn(false); await got; }
+      await X.wait(500); await finish();
     }
-    async function finish(two) {
-      var s = G.score, m = G.L.medal, win = s[0] === s[1] ? -1 : s[0] > s[1] ? 0 : 1, medal = s[0] >= m[1] ? '金《きん》メダル' : s[0] >= m[0] ? '銀《ぎん》メダル' : '銅《どう》メダル'; mode = 'menu'; X.$('.mi-ps').style.display = 'none'; X.hud.querySelectorAll('.pt-s,.ko-g').forEach(function (e) { e.style.display = 'none'; }); X.tip(''); X.bgm('win'); joy = 6; X.burst(0, 6, 2, 70, 6);
-      var mine = log.filter(function (x) { return !x.q.two; }), h = '<div class="bw-res">' + (two ? [0, 1] : [0]).map(function (i) { return '<div style="border-color:' + COL[i] + '"><span>' + (two ? NIN[i] : medal) + '</span><b>' + s[i] + '点《てん》</b></div>'; }).join('') + '</div><p>' + X.score(log, two) + (two || s[0] >= m[1] ? '' : '<br>' + (s[0] >= m[0] ? '金《きん》' : '銀《ぎん》') + 'は ' + (s[0] >= m[0] ? m[1] : m[0]) + '点《てん》から。3つ、4つと 長《なが》くつなぐと 点《てん》が高《たか》いよ') + '</p>';
-      if (await X.result(two ? (win < 0 ? '引《ひ》き分《わ》け！' : NIN[win] + 'の勝《か》ち！') : 'ころころ 終《お》わり！', h, { game: 'koro', lv: S.lv, score: s[0], right: mine.filter(function (x) { return x.ok; }).length, total: mine.length, log: log })) start();
+    async function finish() {
+      var many = team.n > 1, s = Gs[0].score[0], m = Gs[0].L.medal, mine = log.filter(function (x) { return !x.q.two; }), medal = s >= m[1] ? '金《きん》メダル' : s >= m[0] ? '銀《ぎん》メダル' : '銅《どう》メダル'; mode = 'menu'; X.$('.mi-ps').style.display = 'none'; X.hud.querySelectorAll('.pt-s,.ko-g').forEach(function (e) { e.style.display = 'none'; }); X.tip(''); X.bgm('win'); joy = 6; X.burst(0, 6, 2, 70, 6);
+      if (await X.done({ game: 'koro', lv: S.lv, t: 'ころころ 終《お》わり！', medal: medal, v: many ? star.slice(0, team.n) : [s], u: many ? '★' : '点《てん》', more: many ? '' : X.score(log, false) + (s >= m[1] ? '' : '<br>' + (s >= m[0] ? '金《きん》' : '銀《ぎん》') + 'は ' + (s >= m[0] ? m[1] : m[0]) + '点《てん》から。3つ、4つと 長《なが》くつなぐと 点《てん》が高《たか》いよ'), right: X.stars(log, 0), total: mine.length, log: log })) start();
     }
     async function start() {
-      mode = 'menu'; clear(); G = C.make(S.lv); who = 0; X.bgm('town');
-      await X.menu('なぞって ころころ', 'となりの玉《たま》を なぞって、決《き》まった数《かず》をつくると 消《き》えるよ。<br>1回目《かいめ》で できて、長《なが》くつなぐほど 点《てん》が高《たか》い！', [['つくる数《かず》', 'lv', [['a', '10'], ['b', '100'], ['c', '九九《くく》①'], ['d', '九九《くく》②']]], ['人数《にんずう》', 'p', [['1', '1人《ひとり》で'], ['2', '2人《ふたり》で対戦《たいせん》']]]], S); game();
+      mode = 'menu'; team = null; clear(); G = C.make(S.lv); who = 0; X.bgm('town');
+      await X.menu('なぞって ころころ', 'となりの玉《たま》を なぞって、決《き》まった数《かず》をつくると 消《き》えるよ。<br>1回目《かいめ》で できて、長《なが》くつなぐほど 点《てん》が高《たか》い！', X.rows(), S); game();
     }
     return { start: start, tick: tick, S: S, btn: btn, pick: function () { clear(); G = C.make(S.lv); }, mode: function () { return mode; }, get core() { return G; }, end: function () { EV.forEach(function (x) { cv.removeEventListener(x[0], x[1]); }); clear(); own.forEach(function (o) { o.dispose(); }); } };
   });
