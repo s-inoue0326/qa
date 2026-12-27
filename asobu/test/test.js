@@ -223,5 +223,16 @@ Object.keys(R.mode).forEach(function (hard) { ['random', 'normal'].forEach(funct
   // よけるは2回まで。ほかの教科は5問に1問
   s = C.newSave(8); C.guarded(s, true); if (C.mustWrite(s)) ng('よける1回'); C.guarded(s, true); if (!C.mustWrite(s)) ng('よける2回'); s.opt.free = true; if (C.mustWrite(s)) ng('よける 何回でも'); s.opt.free = false; C.guarded(s, false); if (C.mustWrite(s)) ng('書いたら戻る');
   C.initSub(s, 3); var mx = {}; for (n = 0; n < 100; n++) { var z = C.mixSub(s); if (z) mx[z] = (mx[z] || 0) + 1; } console.log('戦いに出る ほかの教科（100問中）', JSON.stringify(mx)); if (Object.keys(mx).length !== C.subOn(s).length || Object.keys(mx).reduce(function (a, k) { return a + mx[k]; }, 0) !== 20) ng('ほかの教科');
+  // 2章からの物語：文の長さ・場所（歩いて行ける・ほかの出来事と重ならない）・頼みごとの進み方
+  var TL = A.tale, F = J('data/field.json'), M = require('../js/field.js').make(F), sol = M.solids({ done: function () { return true; } }), LN = function (pg, w) { pg.forEach(function (p) { if (p.length > R.text.maxLines) ng('物語：行が多い ' + w + p); p.forEach(function (l) { if (l.length > R.text.maxChars || KAN.test(l)) ng('物語：文 ' + w + l); }); }); };
+  if (TL.list.length !== R.boss.order.length - 1) ng('物語の章の数'); TL.first.forEach(function (x) { LN(x.say, '1章 '); });
+  TL.list.forEach(function (c, i) {
+    var w = (i + 2) + '章 '; LN(c.open, w); LN(c.gate, w); c.end.forEach(function (x) { LN(x.say, w); if (['boss', 'rec', 'sensei', 'pal', ''].indexOf(x.by) < 0) ng(w + x.by); }); if (c.end.filter(function (x) { return x.by === 'rec'; }).length !== 1) ng(w + '塔の記録は1枚'); if (c.asks.length * TL.step > R.learn.lvPerStep + TL.step) ng(w + '頼みの数');
+    c.asks.forEach(function (a) { LN(a.say, w); LN(a.done, w); LN([[a.goal]], w); if (a.found) LN(a.found, w); if (['calm', 'solve', 'kanji', 'find', 'cave'].indexOf(a.kind) < 0 || !(a.n > 0) || !!a.found !== (a.kind === 'find' || a.kind === 'cave')) ng(w + a.kind);
+      if (a.at) { var p = M.path([12, 37], a.at, sol), z = p[p.length - 1]; if (!M.free(a.at[0], a.at[1], sol) || !z || z[0] !== a.at[0] || z[1] !== a.at[1] || F.ev.some(function (e) { return [e.at, e.after || e.at].some(function (q) { return q[0] === a.at[0] && q[1] === a.at[1]; }); })) ng(w + '箱の場所 ' + a.at); } });
+    s = C.newSave(9); s.friend = 'p1'; s.friends = ['p1']; C.setMath(s, 2, 1); s.hero.won = i + 1; s.hero.lv = C.T.cap(s.hero) - R.learn.lvPerStep; var t = C.tale(s), k = 0, o = []; while (t.phase !== 'over' && k++ < 200) { o.push(t.phase); if (t.phase === 'wait') s.hero.lv++; else if (t.phase === 'hear') C.taleHear(s); else if (t.phase === 'do') { var n0 = s.tale.n; C.taleAdd(s, 'x'); if (s.tale.n !== n0) ng(w + 'ちがう種類で進んだ'); C.taleAdd(s, t.ask.kind); } else if (!(C.taleReport(s) > 0)) ng(w + 'お礼'); t = C.tale(s); }
+    if (t.phase !== 'over' || C.door(s).open || o.filter(function (x) { return x === 'report'; }).length !== c.asks.length) ng(w + '頼みごとが終わらない ' + o.join());
+  });
+  s.hero.won = 0; if (C.tale(s) || C.records(s).length) ng('1章に頼みごと'); s.hero.won = R.boss.order.length; if (C.tale(s) || C.records(s).length !== R.boss.order.length) ng('全部の後'); s.hero.won = 3; s.tale = { w: 2, i: 2, on: true, n: 5 }; if (C.tale(s).phase !== 'hear') ng('次の章で頼みごとが始めにもどる');
 })();
 console.log(bad ? 'NG ' + bad + '件' : 'OK'); process.exit(bad ? 1 : 0);
