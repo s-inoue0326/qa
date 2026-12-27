@@ -1,6 +1,7 @@
 // 小さい子の入口の、指で線を引く遊び3つ：ten 点つなぎ（見本と同じ形）、musubi 数の線結び＋数字なぞり、meiro 迷路。
 // 問題は毎回自動で作る（make は画面を使わない。test/yubi.js で確かめる）。字を読めなくても、声と絵で進む。時間の制限なし、まちがいで減る物なし。1回3問。
 // 使い方：Yubi.play({ box, kind, lv, speak, sound(名), pet 喜ぶ絵, me いつもの絵, eat 紙を食べる絵の中身（taberu.js の put に渡す物。無ければ出さない）, still }) → { ok 手助けなしでできた数 }。やめたら null
+// 1問だけ：Yubi.one({ box, kind, lv, speak, sound, me（迷路で動かす絵）, still, demo 指の手本を見せる, was 前の問題 }) → true／false／null
 // なぞりだけ使う：new Yubi.Trace([[[x,y]…]…画ごとの点], { w, h 点の枠の大きさ, r 指のずれを許す幅 })。draw(svg,W,H)・down・move・up・done を持つ
 (function (root) {
   'use strict';
@@ -219,19 +220,33 @@
     if (await wait(new Promise(function (ok) { b.addEventListener('click', ok); })) < 0) return -1; b.disabled = true; tell('いただきます！'); t.chew(true); for (var i = 1; i <= 3; i++) { if (await wait(520) < 0) return -1; t.eat(i / 3); o.sound('put'); } if (await wait(350) < 0) return -1;
     t.chew(false); t.face(o.pet); tell('ごちそうさま！ さあ、あそぼう！'); o.sound('get'); var r = await wait(1900); t.off(); return r;
   }
+  // 声・待つ・やめる をまとめた物。play と one で使う
+  function stage(o) {
+    var box = o.box, stop, quit = new Promise(function (ok) { stop = function () { root.Yomi.stop(); ok(-1); }; }), vt = 0, c = {
+      wait: function (x) { return Promise.race([quit, typeof x === 'number' ? new Promise(function (ok) { setTimeout(ok, x); }) : x]).then(function (v) { return v === -1 || !box.isConnected ? -1 : 1; }); },
+      out: function () { o.sound('tap'); stop(); }, stop: stop,
+      voice: function (t) { clearTimeout(vt); if (o.speak) vt = setTimeout(function () { if (box.isConnected) root.Yomi.say(t); }, 90); },   // 指をはなした時の click が声を止めるので、少し後に話す
+      tell: function (t) { var q = box.querySelector('.chq'); if (q && t.length < 22) q.textContent = t; c.voice(t); }
+    };
+    quit.then(function () { clearTimeout(vt); }); return c;
+  }
+  // 1問だけ遊ぶ（戦いの問題の窓など。幅320・高さ300くらいから）。手助けなしでできたら true、手助けありなら false、やめたら（箱が消えたら）null。
+  // kind は ten・musubi・meiro と、数字なぞりだけの suji。せまい箱では、指で押せる大きさになるよう段を下げる。やめる時は、返りの .stop() か、箱を消す
+  function one(o) {
+    var c = stage(o), b = o.box.getBoundingClientRect(), H = b.height - 50, lv = Math.max(0, Math.min((LV[o.kind] || LV.musubi) - 1, o.lv || 0)), cap = Math.floor(Math.min(b.width - 16, H - 16) / 34), g, x;
+    if (o.kind === 'musubi' && H < 380) lv = Math.min(lv, H < 300 ? 2 : 3); if (o.kind === 'ten' && H < 260) lv = Math.min(lv, 4); if (o.kind === 'meiro' && cap < 7) lv = Math.min(lv, 3);
+    if (o.kind === 'suji') { var a = RANGE[lv], n = int(a[1], a[2], Math.random), D = digits(n); g = new Trace(D.s, { w: D.w, h: D.h, end: NUM[n] + '。じょうずに かけた！' }); }
+    else { x = make(o.kind, lv, Math.random, o.was, { tall: H > b.width, cap: Math.max(4, cap) }); g = o.kind === 'ten' ? new Ten(x) : o.kind === 'meiro' ? new Meiro(x, o.me) : new Musubi(x); }
+    var p = scene(o, c, g, '<div class="yh" style="--yz:' + Math.round(Math.max(14, Math.min(26, b.width * 0.044))) + 'px"><div class="chq">' + g.q + '</div>' + (o.speak ? '<button id="vo" class="novb" aria-label="もう一度聞く">🔊</button>' : '') + '</div>', !!o.demo || lv === 0); p.stop = c.stop; return p;
+  }
   async function play(o) {
-    var box = o.box, stop, quit = new Promise(function (ok) { stop = function () { root.Yomi.stop(); ok(-1); }; }), good = 0, was = '';
-    function wait(x) { return Promise.race([quit, typeof x === 'number' ? new Promise(function (ok) { setTimeout(ok, x); }) : x]).then(function (v) { return v === -1 || !box.isConnected ? -1 : 1; }); }
-    function out() { o.sound('tap'); stop(); }
-    var vt = 0; function voice(t) { clearTimeout(vt); if (o.speak) vt = setTimeout(function () { if (box.isConnected) root.Yomi.say(t); }, 90); }   // 指をはなした時の click が声を止めるので、少し後に話す
-    quit.then(function () { clearTimeout(vt); });
-    function tell(t) { var q = box.querySelector('.chq'); if (q && t.length < 22) q.textContent = t; voice(t); }
-    if (o.eat && root.Taberu && await eat(o, wait, voice, out) < 0) return null;
+    var box = o.box, good = 0, was = '', c = stage(o), wait = c.wait, voice = c.voice;
+    if (o.eat && root.Taberu && await eat(o, wait, voice, c.out) < 0) return null;
     for (var i = 0; i < N; i++) {
       var B0 = box.getBoundingClientRect(), cap = Math.floor(Math.min(B0.width - 44, B0.height - 170) / 34), x = api.make(o.kind, o.lv, Math.random, was, { tall: B0.height > B0.width, cap: Math.max(5, cap) }), fine = true, L = o.kind === 'ten' ? [new Ten(x)] : o.kind === 'meiro' ? [new Meiro(x, o.me)] : [new Musubi(x), 0]; was = x.key;
       for (var k = 0; k < L.length; k++) {
         if (!L[k]) { var D = digits(x.t); L[k] = new Trace(D.s, { w: D.w, h: D.h, end: NUM[x.t] + '。じょうずに かけた！' }); }
-        var r = await one(L[k], i, k); if (r === null) return null; fine = fine && r;
+        var r = await scene(o, c, L[k], '<div class="cht"><button id="bk">やめる</button><span class="chp" aria-label="' + N + '問のうち' + (i + 1) + '問目">' + [0, 1, 2].map(function (n) { return '<i class="' + (n < i ? 'dn' : n === i ? 'on' : '') + '"></i>'; }).join('') + '</span>' + (o.speak ? '<button id="vo" aria-label="もう一度聞く">🔊</button>' : '<span class="chn"></span>') + '</div><div class="chq">' + L[k].q + '</div>', !i); if (r === null) return null; fine = fine && r;
       }
       if (fine) good++;
     }
@@ -239,32 +254,32 @@
     box.innerHTML = '<div class="che"><div class="chq">おしまい！ よく できました</div><img src="' + o.pet + '" alt=""><div class="chh"><span>おうちの ひとと</span>' + h + '</div><button class="go" id="ok">つぎへ</button></div>'; voice('おしまい！よくできました。' + h);
     await new Promise(function (ok) { box.querySelector('#ok').addEventListener('click', function () { o.sound('tap'); ok(); }); }); return { ok: good };
 
-    // 1つの場面。終わったら、手助けなしでできたか（true／false）。やめたら null
-    async function one(g, i, k) {
-      box.innerHTML = '<div class="cht"><button id="bk">やめる</button><span class="chp" aria-label="' + N + '問のうち' + (i + 1) + '問目">' + [0, 1, 2].map(function (n) { return '<i class="' + (n < i ? 'dn' : n === i ? 'on' : '') + '"></i>'; }).join('') + '</span>' + (o.speak ? '<button id="vo" aria-label="もう一度聞く">🔊</button>' : '<span class="chn"></span>') + '</div><div class="chq">' + g.q + '</div><div class="yb"><svg></svg></div>';
-      var S = box.querySelector('svg'), W = 0, H = 0, id = null, pen = false, last = null, touched = Date.now(), helped = false, fin, over = new Promise(function (ok) { fin = ok; }), ended = false, hands = 0;
-      box.querySelector('#bk').addEventListener('click', out); if (o.speak) box.querySelector('#vo').addEventListener('click', function () { if (!g.busy) voice(g.say); });
-      g.sound = o.sound; g.wait = wait; g.tell = function (t) { if (!ended) tell(t); }; g.help = function () { helped = true; }; g.finish = function (ok, t) { if (ended) return; ended = true; drop(); fin({ ok: ok && !helped, t: t }); };
-      g.hand = function () {                     // 手本の指。道をなぞって見せる
-        drop(); var R = g.route(); if (R.length < 2) return; var h = emo(S, '👆', 0, 0, 54, { class: 'ybp' }), len = [0]; for (var j = 1; j < R.length; j++) len.push(len[j - 1] + dist(R[j], R[j - 1])); var me = ++hands, t0 = Date.now(), ms = Math.max(1100, len[len.length - 1] * 5);
-        (function f() { if (me !== hands || !h.isConnected) return; var v = (Date.now() - t0) / ms; if (v > 2.4) return drop(); v = o.still ? 1 : Math.min(1, v % 1.2); var d = v * len[len.length - 1], j = 1; while (j < R.length - 1 && len[j] < d) j++; var u = (d - len[j - 1]) / ((len[j] - len[j - 1]) || 1); h.setAttribute('x', R[j - 1][0] + (R[j][0] - R[j - 1][0]) * u); h.setAttribute('y', R[j - 1][1] + (R[j][1] - R[j - 1][1]) * u + 26); requestAnimationFrame(f); })();
-      };
-      function drop() { hands++; [].forEach.call(S.querySelectorAll('.ybp'), function (e) { e.remove(); }); }
-      function size() { var b = S.parentNode.getBoundingClientRect(); if (!b.width || ended || Math.abs(b.width - W) < 2 && Math.abs(b.height - H) < 2) return; W = b.width; H = b.height; S.setAttribute('viewBox', '0 0 ' + W + ' ' + H); id = null; g.from = null; g.go = g.on = false; if (g.at != null) g.at = null; if (g.busy) g.skip = true; S.innerHTML = ''; g.draw(S, W, H); }
-      size(); var ro = new ResizeObserver(size); ro.observe(S.parentNode);
-      function at(e) { var b = S.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; }
-      S.addEventListener('touchstart', function (e) { e.preventDefault(); }, { passive: false });   // 押したまま動かしても、ページを動かさない・拡大しない
-      S.addEventListener('pointerdown', function (e) {
-        e.preventDefault(); touched = Date.now(); drop(); if (ended) return; if (g.busy) { g.skip = true; return; } if (e.pointerType === 'pen') pen = true; else if (pen && e.pointerType === 'touch') return; if (id !== null) return;
-        var p = at(e); if (g.down(p)) { id = e.pointerId; last = p; try { S.setPointerCapture(id); } catch (x) {} }   // つかめる所に置いた指だけを見る（先に手のひらが触れていてもよい）
-      });
-      S.addEventListener('pointermove', function (e) { if (e.pointerId !== id || ended) return; touched = Date.now(); var p = at(e), n = Math.max(1, Math.ceil(dist(p, last) / 6)); for (var j = 1; j <= n && !ended && id !== null; j++) g.move([last[0] + (p[0] - last[0]) * j / n, last[1] + (p[1] - last[1]) * j / n]); last = p; });
-      function up(e) { if (e.pointerId !== id) return; id = null; touched = Date.now(); if (!ended) g.up(e.type === 'pointerup' ? at(e) : last); } S.addEventListener('pointerup', up); S.addEventListener('pointercancel', up);
-      root.__yubi = g; voice(g.say); if (!i) setTimeout(function () { if (S.isConnected && !ended && Date.now() - touched > 1000) g.hand(); }, 1500);
-      var tm = setInterval(function () { if (!S.isConnected) return clearInterval(tm); if (document.hidden) { touched = Date.now(); if (g.when) g.when = touched; return; } if (ended || g.busy || id !== null) return; if (Date.now() - touched > 12000) { touched = Date.now(); voice(g.say); g.hand(); } else if (g.tick) g.tick(); }, 1000);
-      var z = null; if (await wait(over.then(function (v) { z = v; })) < 0) { clearInterval(tm); ro.disconnect(); return null; } clearInterval(tm);
-      o.sound('get'); box.querySelector('.chq').textContent = 'できた！'; voice(z.t); S.parentNode.classList.add('ok'); var c = await wait(k || o.kind !== 'musubi' ? 2100 : 1900); ro.disconnect(); return c < 0 ? null : z.ok;
-    }
   }
-  api.play = play; api.Trace = Trace; api.digits = digits;
+  // 1つの場面。head＝上に置く物、demo＝はじめに指の手本を見せる。終わったら、手助けなしでできたか（true／false）。やめたら null
+  async function scene(o, c, g, head, demo) {
+    var box = o.box, wait = c.wait, voice = c.voice, tell = c.tell; box.innerHTML = head + '<div class="yb"><svg></svg></div>';
+    var S = box.querySelector('svg'), W = 0, H = 0, id = null, pen = false, last = null, touched = Date.now(), helped = false, fin, over = new Promise(function (ok) { fin = ok; }), ended = false, hands = 0;
+    if (box.querySelector('#bk')) box.querySelector('#bk').addEventListener('click', c.out); if (o.speak) box.querySelector('#vo').addEventListener('click', function () { if (!g.busy) voice(g.say); });
+    g.sound = o.sound; g.wait = wait; g.tell = function (t) { if (!ended) tell(t); }; g.help = function () { helped = true; }; g.finish = function (ok, t) { if (ended) return; ended = true; drop(); fin({ ok: ok && !helped, t: t }); };
+    g.hand = function () {                     // 手本の指。道をなぞって見せる
+      drop(); var R = g.route(); if (R.length < 2) return; var h = emo(S, '👆', 0, 0, 54, { class: 'ybp' }), len = [0]; for (var j = 1; j < R.length; j++) len.push(len[j - 1] + dist(R[j], R[j - 1])); var me = ++hands, t0 = Date.now(), ms = Math.max(1100, len[len.length - 1] * 5);
+      (function f() { if (me !== hands || !h.isConnected) return; var v = (Date.now() - t0) / ms; if (v > 2.4) return drop(); v = o.still ? 1 : Math.min(1, v % 1.2); var d = v * len[len.length - 1], j = 1; while (j < R.length - 1 && len[j] < d) j++; var u = (d - len[j - 1]) / ((len[j] - len[j - 1]) || 1); h.setAttribute('x', R[j - 1][0] + (R[j][0] - R[j - 1][0]) * u); h.setAttribute('y', R[j - 1][1] + (R[j][1] - R[j - 1][1]) * u + 26); requestAnimationFrame(f); })();
+    };
+    function drop() { hands++; [].forEach.call(S.querySelectorAll('.ybp'), function (e) { e.remove(); }); }
+    function size() { var b = S.parentNode.getBoundingClientRect(); if (!b.width || ended || Math.abs(b.width - W) < 2 && Math.abs(b.height - H) < 2) return; W = b.width; H = b.height; S.setAttribute('viewBox', '0 0 ' + W + ' ' + H); id = null; g.from = null; g.go = g.on = false; if (g.at != null) g.at = null; if (g.busy) g.skip = true; S.innerHTML = ''; g.draw(S, W, H); }
+    size(); var ro = new ResizeObserver(size); ro.observe(S.parentNode);
+    function at(e) { var b = S.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; }
+    S.addEventListener('touchstart', function (e) { e.preventDefault(); }, { passive: false });   // 押したまま動かしても、ページを動かさない・拡大しない
+    S.addEventListener('pointerdown', function (e) {
+      e.preventDefault(); touched = Date.now(); drop(); if (ended) return; if (g.busy) { g.skip = true; return; } if (e.pointerType === 'pen') pen = true; else if (pen && e.pointerType === 'touch') return; if (id !== null) return;
+      var p = at(e); if (g.down(p)) { id = e.pointerId; last = p; try { S.setPointerCapture(id); } catch (x) {} }   // つかめる所に置いた指だけを見る（先に手のひらが触れていてもよい）
+    });
+    S.addEventListener('pointermove', function (e) { if (e.pointerId !== id || ended) return; touched = Date.now(); var p = at(e), n = Math.max(1, Math.ceil(dist(p, last) / 6)); for (var j = 1; j <= n && !ended && id !== null; j++) g.move([last[0] + (p[0] - last[0]) * j / n, last[1] + (p[1] - last[1]) * j / n]); last = p; });
+    function up(e) { if (e.pointerId !== id) return; id = null; touched = Date.now(); if (!ended) g.up(e.type === 'pointerup' ? at(e) : last); } S.addEventListener('pointerup', up); S.addEventListener('pointercancel', up);
+    root.__yubi = g; voice(g.say); if (demo) setTimeout(function () { if (S.isConnected && !ended && Date.now() - touched > 1000) g.hand(); }, 1500);
+    var tm = setInterval(function () { if (!S.isConnected) return clearInterval(tm); if (document.hidden) { touched = Date.now(); if (g.when) g.when = touched; return; } if (ended || g.busy || id !== null) return; if (Date.now() - touched > 12000) { touched = Date.now(); voice(g.say); g.hand(); } else if (g.tick) g.tick(); }, 1000);
+    var z = null; if (await wait(over.then(function (v) { z = v; })) < 0) { clearInterval(tm); ro.disconnect(); return null; } clearInterval(tm);
+    o.sound('get'); box.querySelector('.chq').textContent = 'できた！'; voice(z.t); S.parentNode.classList.add('ok'); var w = await wait(o.after || 2000); ro.disconnect(); return w < 0 ? null : z.ok;
+  }
+  api.play = play; api.one = one; api.Trace = Trace; api.digits = digits;
 })(typeof window === 'undefined' ? globalThis : window);
