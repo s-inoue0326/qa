@@ -2,9 +2,10 @@
 (function (root) {
   'use strict';
   var B = { w: 8.6, h: 9.2, g: 34, sub: 1 / 120, turns: 10, n: 24, touch: 0.42, star: 4, blast: 2.7 };
+  //  same＝計算なし（同じ数＝同じ色の玉を、to こ ちょうど つなぐ。はじめて・5・6さい）
   //  to つくる数（注文。毎回このどれか）、mul かけ算か、n 出てくる数（同じ数を多く書くと よく出る）、big いちばん大きい玉の数、medal 銀と金の点
   var LEVELS = {
-    k: { to: [5], n: [1, 1, 1, 2, 2, 2, 3, 3, 4], big: 9, medal: [400, 900] },
+    k: { same: true, to: [2, 3, 4], n: [1, 2, 3, 4], big: 9, medal: [300, 600] },
     a: { to: [10], n: [1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 6, 6, 7, 7, 8, 9], big: 9, medal: [400, 900] },
     b: { to: [100], n: [10, 15, 20, 20, 25, 25, 30, 30, 35, 40, 40, 45, 50, 50, 55, 60, 65, 70, 75, 80], big: 80, medal: [400, 800] },
     c: { to: [10, 12, 15, 16, 18, 20, 24], mul: true, n: [2, 2, 2, 3, 3, 3, 4, 4, 5, 5, 6, 6, 8, 9], big: 9, medal: [270, 340] },
@@ -14,23 +15,25 @@
     rnd = rnd || Math.random; var L = LEVELS[lv], id = 0, acc = 0, wait = 0;
     var G = { L: L, B: B, lv: lv, balls: [], ev: [], t: 0, to: 0, turn: 0, score: [0, 0], quiet: 0, last: 0 };
     G.rad = function (n) { return n ? 0.6 + 0.26 * Math.sqrt(n / L.big) : 0.8; };                     // 大きい数ほど 少し大きい。0＝星の玉
-    G.sum = function (l) { return l.reduce(function (v, b) { return L.mul ? v * b.n : v + b.n; }, L.mul ? 1 : 0); };
+    G.sum = function (l) { return L.same ? l.length : l.reduce(function (v, b) { return L.mul ? v * b.n : v + b.n; }, L.mul ? 1 : 0); };
     function pick(l) { return l[Math.floor(rnd() * l.length)]; }
     G.add = function (n, x, y) { var r = G.rad(n); if (x == null) x = low(r); var b = { id: ++id, n: n, r: r, x: Math.max(r, Math.min(B.w - r, x)), y: y == null ? B.h + 1.2 : y, vx: (rnd() - 0.5) * 2, vy: -4, a: rnd() * 6, t: 0 }; G.balls.push(b); wait = 0.07; G.quiet = 0; return b; };
     // 落とす場所：でたらめな3か所のうち、いちばん低い所（山になって あふれないように）
     function low(r) { var best = 0, bh = 99; for (var i = 0; i < 3; i++) { var x = r + rnd() * (B.w - 2 * r), h = G.balls.reduce(function (m, b) { return Math.abs(b.x - x) < b.r + r * 0.6 ? Math.max(m, b.y + b.r) : m; }, 0); if (h < bh) { bh = h; best = x; } } return best; }
     G.near = function (a, b) { return a !== b && Math.hypot(a.x - b.x, a.y - b.y) < a.r + b.r + B.touch; };
     // なぞって つながるか：続きの玉が となりにあり、まだ通っていない
-    G.can = function (path, b) { return b.n > 0 && path.indexOf(b) < 0 && (!path.length || G.near(path[path.length - 1], b)); };
+    G.can = function (path, b) { return b.n > 0 && path.indexOf(b) < 0 && (!L.same || !path.length || path[0].n === b.n) && (!path.length || G.near(path[path.length - 1], b)); };
     // その数をつくれる道を さがす（max こまで）
     G.find = function (to, max, best) {
-      var got = null; function go(p, v) { if (v === to && p.length > 1) { if (!got || p.length > got.length) got = p.slice(); return !best; } if (p.length >= max || v >= to || L.mul && to % v) return false; return G.balls.some(function (b) { return G.can(p, b) && go(p.concat(b), L.mul ? v * b.n : v + b.n); }); }
-      G.balls.some(function (b) { return b.n > 0 && go([b], b.n); }); return got;
+      var got = null; function go(p, v) { if (v === to && p.length > 1) { if (!got || p.length > got.length) got = p.slice(); return !best; } if (p.length >= max || v >= to || L.mul && to % v) return false; return G.balls.some(function (b) { return G.can(p, b) && go(p.concat(b), L.same ? v + 1 : L.mul ? v * b.n : v + b.n); }); }
+      G.balls.some(function (b) { return b.n > 0 && go([b], L.same ? 1 : b.n); }); return got;
     };
     // 注文を決める。3こまでで つくれる数だけ。どれも つくれなければ、となりの玉の数を1つ替える（替えた玉を返す）
     G.order = function () {
-      var ok = L.to.filter(function (v) { return G.find(v, 3); }), other = ok.filter(function (v) { return v !== G.to; }); if (ok.length) { G.to = pick(other.length ? other : ok); return null; }
-      G.to = pick(L.to); var l = G.balls.filter(function (b) { return b.n; }), i, j, m; for (i = 0; i < l.length; i++) for (j = 0; j < l.length; j++) if (G.near(l[i], l[j])) { m = L.mul ? G.to / l[i].n : G.to - l[i].n; if (L.n.indexOf(m) >= 0) { l[j].n = m; return l[j]; } } return null;
+      var ok = L.to.filter(function (v) { return G.find(v, L.same ? 4 : 3); }), other = ok.filter(function (v) { return v !== G.to; }); if (ok.length) { G.to = pick(other.length ? other : ok); return null; }
+      var l = G.balls.filter(function (b) { return b.n; }), i, j, k, m, tos = L.same ? [2] : L.to.slice().sort(function () { return rnd() - 0.5; });
+      for (k = 0; k < tos.length; k++) for (i = 0; i < l.length; i++) for (j = 0; j < l.length; j++) if (G.near(l[i], l[j])) { G.to = tos[k]; m = L.same ? l[i].n : L.mul ? G.to / l[i].n : G.to - l[i].n; if (L.n.indexOf(m) >= 0) { l[j].n = m; return l[j]; } }
+      return null;
     };
     // なぞり終わり：合えば消える。first＝この番で1回目か（まちがえた後は、でたらめに ためして かせげないように 長さに関係なく10点・星なし）
     G.pts = function (n) { return n * (n - 1) * 10; };

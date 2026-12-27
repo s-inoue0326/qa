@@ -102,7 +102,7 @@
     var log = [];
     async function quiz(c, l) {
       var q = ask(c), full = false, me = S.n === '1' ? 0 : who; if (q) { mode = 'ask'; if (await X.ask(q, log)) full = G.right(me); } score(G.count()); if (!full) { if (q && who === me) X.msg('＋' + l.length + 'マス', 'ok dg', 1); return; }
-      who = me; X.snd('friend'); joy[me] = 1.6; score(); X.msg('スペシャル！<small>3 × 3 を どこでもぬれる</small>', 'ok dg', 1.7); await X.wait(1500); var b = G.best(me); sel = -1; cur = { x: b[0], z: b[1], w: 3, h: 3, any: true }; mode = 'place'; draw(); shape(); await wait(); G.power[me] = 0; mode = 'ask'; draw(); score(G.count());
+      who = me; X.snd('friend'); joy[me] = 1.6; score(); X.msg('スペシャル！<small>' + (X.small ? 'どこでも ぬれるよ' : '3 × 3 を どこでもぬれる') + '</small>', 'ok dg', 1.7); await X.wait(1500); var b = G.best(me); sel = -1; cur = { x: b[0], z: b[1], w: 3, h: 3, any: true }; mode = 'place'; draw(); shape(); await wait(); G.power[me] = 0; mode = 'ask'; draw(); score(G.count());
     }
     async function game() {
       var re = X.re, two, np, first; X.re = null; team = X.begin(S, re && re.st); two = team.n > 1; np = two ? team.n : 2; first = two ? team.st : 0; G = fresh(); board(); who = 0; log = X.log = re ? re.log : []; if (re) { G.c = re.c; G.power = re.power; G.c.forEach(function (v, i) { if (v) { pop[i].c = v; ink.setColorAt(i, col.set(COL[v - 1])); } }); ink.instanceColor.needsUpdate = true; } shown = G.count(); X.bgm(root.Bgm && root.Bgm.LOOP && root.Bgm.LOOP.mini ? 'mini' : 'field');

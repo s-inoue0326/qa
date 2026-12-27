@@ -5,7 +5,7 @@
   //  コース：int は 1こ分＝unit、man は 1こ分＝1万、dec は 1こ分＝unit、frac は 1こ分＝1/den
   var I = function (max, unit, tools, big, o) { return Object.assign({ kind: 'int', N: max / unit, unit: unit, tools: tools.map(function (v) { return ['' + v, v / unit]; }), big: big / unit }, o || {}); };
   var COURSE = {
-    k: [[I(10, 1, [1], 5, { marks: 2 })], [I(10, 1, [1], 5)], [I(20, 1, [5, 1], 5, { marks: 1 })]],
+    k: [[I(10, 1, [1], 5, { marks: 2 })], [I(10, 1, [1], 5, { marks: 2 })], [I(10, 1, [1], 5, { marks: 2 })]],
     a: [[I(10, 1, [1], 5, { marks: 1 })], [I(20, 1, [5, 1], 5)], [I(100, 10, [10], 50)]],
     b: [[I(100, 1, [10, 1], 10)], [I(1000, 100, [100], 500)], [I(1000, 10, [100, 10], 100)]],
     c: [[I(1000, 10, [100, 10], 100), I(10000, 100, [1000, 100], 1000)], [{ kind: 'dec', N: 30, unit: 0.1, tools: [['1', 10], ['0.1', 1]], big: 10 }], [{ kind: 'frac', dens: [5, 6, 8, 10], whole: 1 }]],

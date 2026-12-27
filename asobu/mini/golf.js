@@ -112,7 +112,7 @@
     }
     async function putts(miss) {
       for (; ; miss++) {
-        save(now, miss); gap(true, now); mark(); hist = []; sel = 0; board('<b>' + big(now) + '</b> から <b>' + big(h.t) + '</b> まで いくつ？'); if (!miss && !told[who]) { told[who] = true; X.tip('ボタンで 数《かず》を つくって、「うつ！」'); } if (miss === 1) X.tip('旗《はた》の 向《む》きへ、あと いくつかな'); if (miss === 2) X.tip(step()); if (miss > 2) X.tip('あと ' + big(Math.abs(h.t - now)) + ' だよ');
+        save(now, miss); gap(true, now); mark(); hist = []; sel = 0; board(X.lv(S, who) === 'k' ? '旗《はた》まで いくつ？' : '<b>' + big(now) + '</b> から <b>' + big(h.t) + '</b> まで いくつ？'); if (X.lv(S, who) === 'k') X.tip('線《せん》の 間《あいだ》を 1つずつ 数《かぞ》えて、ボタンを おそう'); if (!miss && !told[who]) { told[who] = true; X.tip('ボタンで 数《かず》を つくって、「うつ！」'); } if (miss === 1) X.tip('旗《はた》の 向《む》きへ、あと いくつかな'); if (miss === 2) X.tip(step()); if (miss > 2) X.tip('あと ' + big(Math.abs(h.t - now)) + ' だよ');
         var v = await ask('putt'), p = C.putt(h, now, v), dr = h.t > now ? 1 : -1; X.tip(''); board(''); gap(false); untag('b'); await hitBall();
         if (p.out) { await move2(dr * 13.6, 1.0, 0, false, true); X.noise(0.5, 0.3, 900); X.burst(dr * 13.6, -2.6, 0.4, 24, 5, ['#ffffff', '#bfeaff']); X.msg('ポチャン！', 'dg', 1.1); await X.wait(800); by = 0; await move2(xOf(now), 0.01, 0); X.snd('put'); }
         else { await move2(xOf(p.to), 0.5 + Math.abs(xOf(p.to) - bx) * 0.06, 0, true); now = p.to; }

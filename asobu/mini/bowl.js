@@ -67,29 +67,32 @@
     function sound(h) { var c = X.ctx(); if (!c) return; if (!rolling) { var s = c.createBufferSource(), n = c.createBuffer(1, c.sampleRate, c.sampleRate), d = n.getChannelData(0), v = 0; for (var i = 0; i < d.length; i++) { v = v * 0.96 + (Math.random() * 2 - 1) * 0.2; d[i] = v; } s.buffer = n; s.loop = true; var g = c.createGain(); g.gain.value = 0; s.connect(g); g.connect(c.destination); s.start(); rolling = { s: s, g: g }; } rolling.g.gain.setTargetAtTime(core.hit ? 0.04 : 0.32, c.currentTime, 0.06); core.hits.slice(h, h + 5).forEach(function (x) { var v = Math.min(1, x[0] / 16); X.noise(0.07, 0.35 * v + 0.05, 1500 + Math.random() * 900); X.tone(620 + Math.random() * 380, 0.09, 0.16 * v + 0.02, 'triangle', 300); if (x[4]) X.tone(130, 0.25, 0.3, 'sine', 55); }); }
     function hush() { if (rolling) { try { rolling.s.stop(); } catch (e) {} rolling = null; } }
 
-    // ---- 投げる：指で左右に動かし、上へはらう ----
+    // ---- 投げる：指で前（上）へはじくだけ。向き＝方向、速さ＝勢い。弱くても必ず前へ転がる。横へすべらせると 玉の場所が動く（知らなくても遊べる） ----
     var cv = X.$('canvas'), pid = null, tr = [], x0 = 0, throwOk = null;
     function world(e) { var h = Math.tan(cam.fov * Math.PI / 360) * cp.distanceTo(new T3.Vector3(0, 0.6, 1.2)); return (e.clientX / X.w * 2 - 1) * h * cam.aspect; }
     function pd(e) { if (mode !== 'aim' || pid != null || X.$('.mi-ov')) return; if (root.Sound) root.Sound.unlock(); pid = e.pointerId; try { cv.setPointerCapture(pid); } catch (x) {} aim.sway = false; aim.ang = 0; aim.on = false; tr = [[e.clientX, e.clientY, e.timeStamp]]; x0 = core.x - world(e); }
     function pm(e) {
       if (e.pointerId !== pid || mode !== 'aim') return; tr.push([e.clientX, e.clientY, e.timeStamp]); var o = tr.o || tr[0]; if (!tr.o && (e.clientY > o[1] || Math.abs(e.clientX - o[0]) > Math.abs(e.clientY - o[1]) * 1.2)) { tr[0] = [e.clientX, e.clientY, e.timeStamp]; tr.length = 1; core.place(world(e) + x0); return; }
-      var up = o[1] - e.clientY; if (!tr.o && up > 14) { tr.o = tr[0]; } if (tr.o) { aim.on = up > 10; aim.ang = X.clamp(Math.atan2(e.clientX - o[0], Math.max(20, up)) * 0.22, -B.ang, B.ang); if (up < -20) { tr = [[e.clientX, e.clientY, e.timeStamp]]; x0 = core.x - world(e); aim.on = false; } }
+      var up = o[1] - e.clientY; if (!tr.o && up > 6) { tr.o = tr[0]; } if (tr.o) { aim.on = up > 10; aim.ang = X.clamp(Math.atan2(e.clientX - o[0], Math.max(20, up)) * 0.22, -B.ang, B.ang); if (up < -20) { tr = [[e.clientX, e.clientY, e.timeStamp]]; x0 = core.x - world(e); aim.on = false; } }
     }
     function pu(e) {
-      if (e.pointerId !== pid) return; pid = null; if (mode !== 'aim') return; var o = tr.o, n = tr.length, z = tr[n - 1]; aim.on = false; if (!o || o[1] - z[1] < Math.max(34, X.h * 0.05)) return tipAim();
+      if (e.pointerId !== pid) return; pid = null; if (mode !== 'aim') return; if (e.type === 'pointerup') tr.push([e.clientX, e.clientY, e.timeStamp]); var o = tr.o || tr[0], n = tr.length, z = tr[n - 1]; aim.on = false; if (o[1] - z[1] < 8) { tipAim(); return hand(); } if (!tr.o) aim.ang = X.clamp(Math.atan2(z[0] - o[0], Math.max(20, o[1] - z[1])) * 0.22, -B.ang, B.ang);
       var i = n - 1; while (i > 0 && z[2] - tr[i][2] < 110) i--; var dt = Math.max(16, z[2] - tr[i][2]), sp = Math.hypot(z[0] - tr[i][0], z[1] - tr[i][1]) / dt / X.h * 1000, m = tr[Math.floor(n / 2)], a1 = Math.atan2(m[0] - o[0], Math.max(8, o[1] - m[1])), a2 = Math.atan2(z[0] - m[0], Math.max(8, m[1] - z[1])), cu = (a2 - a1) * 0.9; go(aim.ang, X.clamp((sp - 0.4) / 2.6, 0.12, 1), Math.abs(cu) < 0.16 ? 0 : cu);
     }
     [['pointerdown', pd], ['pointermove', pm], ['pointerup', pu], ['pointercancel', pu]].forEach(function (x) { cv.addEventListener(x[0], x[1]); });
     function btnA() { if (mode !== 'aim') return; if (!aim.sway) { aim.sway = aim.on = true; aim.sw = 0; X.tip('矢印《やじるし》が いい向《む》きに来《き》たら もう一度《いちど》'); } else go(aim.ang, 0.6, 0); }
-    function go(ang, pow, cu) { if (mode !== 'aim') return; mode = 'roll'; taught = true; var hd = X.$('.bw-hand'); if (hd) hd.remove(); aim.on = aim.sway = false; X.tip(''); var b = X.$('.bw-A'); if (b) b.style.display = 'none'; X.snd('dodge'); core.throwBall(ang, pow, cu); }
-    function tipAim() { X.tip('ボールを指《ゆび》で左右《さゆう》に動《うご》かし、上《うえ》へシュッとはじいて投《な》げる'); }
+    function go(ang, pow, cu) { if (mode !== 'aim') return; mode = 'roll'; taught = true; unhand(); aim.on = aim.sway = false; X.tip(''); X.snd('dodge'); core.throwBall(ang, pow, cu); }
+    function tipAim() { X.tip('ボールを 指《ゆび》で 前《まえ》へ シュッと はじこう' + (X.pads && X.pads.length ? '（Aボタンでも 投《な》げられる）' : '')); }
+    function unhand() { var h = X.$('.bw-hand'); if (h) h.remove(); }
+    // 手本の指：はじめの1回と、はじけなかった時だけ
+    function hand() { unhand(); var h = document.createElement('div'); h.className = 'bw-hand' + (X.still ? ' st' : ''); h.innerHTML = '<svg viewBox="0 0 48 60"><path d="M17 34V9a5 5 0 0 1 10 0v17l12 3c4 1 6 4 5 8l-3 13c-1 4-4 6-8 6H22c-3 0-5-1-7-4L5 38c-2-4 3-8 7-5z" fill="#fff" stroke="#2b2340" stroke-width="3" stroke-linejoin="round"/></svg>'; X.hud.appendChild(h); }
     function rolled() { var f = throwOk; throwOk = null; if (f) f(core.fell.length); }
-    function toss(big) { return new Promise(function (ok) { core.ready(big, S.wall === '1'); Object.keys(BM).forEach(function (k) { BM[k].visible = k === (big ? 'x' : team.n > 1 ? 'm' + who : 'p0'); }); aim.ang = 0; aim.on = aim.sway = false; pid = null; mode = 'aim'; throwOk = ok; tipAim(); var b = X.$('.bw-A'), h; if (b) b.style.display = ''; if (!taught) { h = document.createElement('div'); h.className = 'bw-hand' + (X.still ? ' st' : ''); h.innerHTML = '<svg viewBox="0 0 48 60"><path d="M17 34V9a5 5 0 0 1 10 0v17l12 3c4 1 6 4 5 8l-3 13c-1 4-4 6-8 6H22c-3 0-5-1-7-4L5 38c-2-4 3-8 7-5z" fill="#fff" stroke="#2b2340" stroke-width="3" stroke-linejoin="round"/></svg>'; X.hud.appendChild(h); } }); }
+    function toss(big) { return new Promise(function (ok) { core.ready(big, S.wall === '1'); Object.keys(BM).forEach(function (k) { BM[k].visible = k === (big ? 'x' : team.n > 1 ? 'm' + who : 'p0'); }); aim.ang = 0; aim.on = aim.sway = false; pid = null; mode = 'aim'; throwOk = ok; tipAim(); if (!taught) hand(); }); }
 
     // ---- 点の表 ----
     var who = 0, tab, fr, log;
     function board() {
-      var o = X.$('.bw-sc'); if (!o) { o = document.createElement('div'); o.className = 'bw-sc'; X.hud.appendChild(o); var A = document.createElement('button'); A.className = 'bw-A'; A.innerHTML = '<strong>A</strong>' + F('ねらう<br>投《な》げる'); A.onclick = function () { if (root.Sound) root.Sound.unlock(); btnA(); }; X.hud.appendChild(A); }
+      var o = X.$('.bw-sc'); if (!o) { o = document.createElement('div'); o.className = 'bw-sc'; X.hud.appendChild(o); }
       var n = tab.length, l = tab.map(function (p, i) { return n < 2 || i === who ? '<div class="bw-p on"><b><span>' + (n > 1 ? '<i class="mi-no" style="--c:' + X.COL[i] + '">' + (i + 1) + '</i>' : '点《てん》') + '</span></b>' + p.map(function (f, j) { return '<div class="bw-f' + (j === fr ? ' at' : '') + '"><i>' + (f ? f.m : '') + '</i><em>' + (f && f.s != null ? f.s : '') + '</em></div>'; }).join('') + '<div class="bw-tot">' + total(p) + '</div></div>' : ''; }).join('');
       if (n > 1) X.heads(tab.map(total), '点《てん》', '<p>' + (fr + 1) + '/' + FR + F('回《かい》') + '</p>'); o.innerHTML = F(l + (pt > 1 && n < 2 ? '<div class="bw-pt">今回《こんかい》は 1本《ぽん》 <b>' + pt + '</b>点《てん》</div>' : ''));
     }
@@ -126,7 +129,7 @@
       await finish();
     }
     async function finish() {
-      mode = 'menu'; X.$('.mi-ps').style.display = 'none'; X.hud.querySelectorAll('.pt-s,.bw-sc,.bw-A').forEach(function (e) { e.style.display = 'none'; }); var ns = tab.map(function (p) { return p.reduce(function (n, f) { return n + f.n; }, 0); }), ts = tab.map(total); X.bgm('win'); cheer = 3;
+      mode = 'menu'; X.$('.mi-ps').style.display = 'none'; X.hud.querySelectorAll('.pt-s,.bw-sc').forEach(function (e) { e.style.display = 'none'; }); var ns = tab.map(function (p) { return p.reduce(function (n, f) { return n + f.n; }, 0); }), ts = tab.map(total); X.bgm('win'); cheer = 3;
       var medal = ns[0] >= 47 ? '金《きん》メダル' : ns[0] >= 42 ? '銀《ぎん》メダル' : ns[0] >= 33 ? '銅《どう》メダル' : '点数《てんすう》', mine = log.filter(function (x) { return !x.q.two; }), miss = ts.length > 1 ? [] : mine.filter(function (x) { return !x.ok; }).slice(0, 3);
       if (await X.done({ game: 'bowl', lv: S.lv, t: 'ゲーム終《お》わり！', medal: medal, v: ts, u: '点《てん》', sub: ns.map(hon), more: (ts.length > 1 ? '' : X.score(log, false)) + (miss.length ? '<br>もう一度《いちど》見《み》よう：' + miss.map(function (x) { return '<span style="white-space:nowrap">' + x.q.full + '</span>'; }).join('　') : ''), pins: ns[0], right: X.stars(log, 0), total: mine.length, log: log })) start();
     }
