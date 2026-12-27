@@ -6,7 +6,8 @@
   var ME = document.currentScript, BASE = (ME && ME.src || '').replace(/[^/]*$/, ''), VER = (ME && (ME.src.match(/\?.*$/) || [''])[0]) || '';
   // 遊びの一覧。足すときは、ここに1行と、id.js（Mini.add で登録）を置く。libs は先に読む部品 [ファイル, 読めたかを見る名前]
   var LIST = [
-    { id: 'shima', n: 'ぼうけん アイランド', s: '3Dの島《しま》を 歩《ある》いて 宝《たから》さがし', k: '島《しま》を たんけん', libs: [['shima_core.js', 'ShimaCore'], ['../js/aruku3d.js', 'Aruku3D']] },
+    { id: 'shima', n: 'ぼうけん アイランド', s: '3Dの島《しま》を 歩《ある》いて 宝《たから》さがし', k: '島《しま》を たんけん', libs: [['shima_core.js', 'ShimaCore'], ['shima_base.js', 'ShimaBase'], ['../js/aruku3d.js', 'Aruku3D']] },
+    { id: 'shima2', n: 'ゆきの アイランド', s: 'すべる氷《こおり》・てんびん・雪《ゆき》の つみき', k: 'ゆきの 島《しま》を たんけん', libs: [['shima2_core.js', 'Shima2Core'], ['shima_base.js', 'ShimaBase'], ['../js/aruku3d.js', 'Aruku3D']] },
     { id: 'sora', n: 'すいすい グライダー', s: '空《そら》を とんで きまり・地図《ちず》・方角《ほうがく》', k: '空《そら》を とぼう', libs: [['sora_core.js', 'SoraCore'], ['../js/aruku3d.js', 'Aruku3D']] },
     { id: 'yuki', n: 'ごろごろ 雪《ゆき》だるま', s: '雪玉《ゆきだま》を ころがして 長《なが》さを そろえる', k: '雪玉《ゆきだま》を ころがそう', libs: [['yuki_core.js', 'YukiCore'], ['../js/aruku3d.js', 'Aruku3D']] },
     { id: 'bowl', n: 'ブロック ボウリング', s: '10をつくる計算《けいさん》・かけ算《ざん》', k: 'ボールを ころがそう', libs: [['lib/cannon.js', 'CANNON'], ['bowl_core.js', 'BowlCore']] },
@@ -52,7 +53,7 @@
     }
     // 重さ：1コマが長い状態が続いたら、細かさを下げる（戻さない）
     var RATIO = [1.5, 1.15, 0.85], lv = 0, slow = 0; function size() { if (!ren) return; X.w = el.clientWidth; X.h = el.clientHeight; el.style.setProperty('--vh', X.h + 'px'); ren.setPixelRatio(Math.min(root.devicePixelRatio || 1, RATIO[lv])); ren.setSize(X.w, X.h, false); cam.aspect = X.w / Math.max(1, X.h); cam.updateProjectionMatrix(); if (G && G.size) G.size(); }
-    function ease(dt) { slow = dt > 0.027 ? slow + 1 : Math.max(0, slow - 0.5); if (slow > 45 && lv < 2) { lv++; slow = 0; size(); } }
+    function ease(dt) { slow = dt > 0.027 ? slow + 1 : Math.max(0, slow - 0.5); if (slow > 45 && lv < 2) { lv++; slow = 0; size(); if (G && G.low) G.low(lv); } }
     X.level = function () { return lv; };
     X.load = function (n) { var u = /\//.test(n) ? BASE + n : BASE + 'm/' + n + '.glb' + VER; return cache[u] || (cache[u] = new Promise(function (ok, ng) { new root.GM_THREE.GLTFLoader().load(u, function (g) { var o = {}; g.scene.updateMatrixWorld(true); g.scene.traverse(function (m) { if (m.isMesh) o[m.name] = { g: m.geometry, m: m.matrixWorld.clone() }; }); ok(o); }, null, ng); }).catch(function (e) { delete cache[u]; throw e; })); };
     X.mesh = function (p, m) { var x = new T3.Mesh(p.g, m || mat), h = new T3.Group(); x.applyMatrix4(p.m); h.add(x); return h; };
@@ -267,7 +268,7 @@
       var g = LIST.filter(function (x) { return x.id === id; })[0]; var kf = keep ? X.from : X.kept && X.kept.id === id ? X.kept : null; X.from = null; drop(); X.from = kf; if (opt.gradeNow) X.grade = opt.gradeNow() || X.grade; X.off(); wait(true); var my = gen;
       return Promise.all([script(BASE + '../../game/gm3d_lib.js', 'GM_THREE')].concat(g.libs.map(function (l) { return script(BASE + l[0] + VER, l[1]); }), made[id] ? [] : [script(BASE + id + '.js' + VER, 'mini_' + id)])).then(function () {
         if (dead || my !== gen) return; gl(); scene.add(X.hemi, X.sun, cube); cam.clearViewOffset(); cam.fov = 50; return made[id](X);
-      }).then(function (o) { if (dead || my !== gen) return; G = X.G = o; X.id = id; size(); wait(false); o.start(); }).catch(function (e) { console.error(e); if (dead || my !== gen) return; wait(false); var o = X.ov('<div class="mi-pn"><h2>読《よ》みこめなかった</h2><p>インターネットのつながりを確《たし》かめてください。</p><div class="mi-c"><button data-back data-bk>もどる</button><button class="go">もう一度《いちど》</button></div></div>'); o.querySelector('.go').onclick = function () { X.from = kf; play(id, true); }; o.querySelector('[data-back]').onclick = opt.only ? close : hub; });
+      }).then(function (o) { if (dead || my !== gen) return; G = X.G = o; X.id = id; size(); if (lv && o.low) o.low(lv); wait(false); o.start(); }).catch(function (e) { console.error(e); if (dead || my !== gen) return; wait(false); var o = X.ov('<div class="mi-pn"><h2>読《よ》みこめなかった</h2><p>インターネットのつながりを確《たし》かめてください。</p><div class="mi-c"><button data-back data-bk>もどる</button><button class="go">もう一度《いちど》</button></div></div>'); o.querySelector('.go').onclick = function () { X.from = kf; play(id, true); }; o.querySelector('[data-back]').onclick = opt.only ? close : hub; });
     }
     function close() { if (dead) return; quiet(); dead = true; drop(); cancelAnimationFrame(raf); root.removeEventListener('resize', size); if (root.visualViewport) root.visualViewport.removeEventListener('resize', size); root.removeEventListener('keydown', onKey, true); root.removeEventListener('keyup', onKey, true); document.removeEventListener('visibilitychange', onHide); if (ren) { ren.dispose(); if (ren.forceContextLoss) ren.forceContextLoss(); } el.remove(); if (BGM) { if (BGM.hush) BGM.hush(false); BGM.play(song0); } if (root.Pad) root.Pad.field = field0; root.Mini.now = null; finish(results); }
     X.close = close; root.Mini.now = X;
