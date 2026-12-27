@@ -1504,7 +1504,7 @@
     var hit = await Chiisai.solve(box, x, { say: say, sound: function (n) { Sound.play(n); }, quit: quit, wait: function (ms) { return Promise.race([quit, T.wait(ms)]); } }); Bgm.hush(false); if (hit === null) return null; note2(kind, x, hit, { lv: lv, sc: Math.round(T.active - t0) });
     r.right = hit; r.sec = Math.min(180, T.active - t0); return smallEnd(cmd, o, r);
   }
-  function note1(e, o, miss) { if (!e && o.b === 'pk' && !o.pt) { var k = String(o.x.k).split(':'), p = Pack.all().filter(function (q) { return q.id === k[0]; })[0]; if (p) o = Object.assign({ pt: p.t, m: p.m && p.m[k[1]] || '' }, o); } try { return Kiroku.ans(e, GameSave.id(), today(), o, miss); } catch (x) { console.error(x); return e; } }
+  function note1(e, o, miss) { if (!e && o.b === 'pk' && !o.pt) { var k = String(o.x.k).split(':'), p = Pack.all().filter(function (q) { return q.id === k[0]; })[0]; if (p) o = Object.assign({ pt: p.t, m: p.m && p.m[k[1]] || '', bk: p.bk, pg: p.pg }, o); } try { return Kiroku.ans(e, GameSave.id(), today(), o, miss); } catch (x) { console.error(x); return e; } }
   function note2(kind, x, ok, m) { Kiroku.small(GameSave.id(), today(), kind, x, ok, m); }   // 小さい子の問題。m＝段と秒
   function note3(kind, lv, sec) { Kiroku.small(GameSave.id(), today(), kind, {}, 0, { lv: lv, sc: sec, sk: 1 }); }   // 「べつの もんだい」で飛ばした物（毎日の計画だけに使う。ふりかえりや印刷には出さない）
   // 今日の問題を子どもが自分で印刷するボタン（insatsu.js）。今日1問も解いていなければ何も出ない

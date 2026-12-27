@@ -26,10 +26,7 @@
       A.forEach(function (a, i) {
         var f = FR.exec(a[0]); font(f ? z * 0.72 : z, k.b); a.bw = a.w = f ? Math.max(g.measureText(f[1]).width, g.measureText(f[2]).width) + z * 0.3 : g.measureText(a[0]).width;
         if (a[1]) { font(rz, 0); a.rw = g.measureText(a[1]).width; a.lo = room(A[i - 1]); a.ro = room(A[i + 1]); a.w = Math.max(a.w, a.rw - a.lo - a.ro); }   // ふりがなは、となりの かなの上に少し出してよい
-        if (rw + a.w > (k.sp ? w - z * 0.45 : w) && rows[rows.length - 1].length && !NOEND.test(a[0])) {
-          var ro = rows[rows.length - 1], cut = [], n; if (k.sp && a[0] !== ' ') { for (n = ro.length - 1; n > ro.length * 0.45 && ro[n][0] !== ' '; n--); if (n > ro.length * 0.45) cut = ro.splice(n + 1); else if (/^(\d.*|何)$/.test(ro[ro.length - 1][0]) && ro.length > 1) cut = ro.splice(-1); }   // sp＝空白の所で折り返し、数と単位を分けない（壁に貼る紙 kabe.js）
-          ws.push(ro.reduce(function (s, x) { return s + x.w; }, 0)); rows.push(cut); rw = cut.reduce(function (s, x) { return s + x.w; }, 0); if (a[0] === ' ') return;
-        } rows[rows.length - 1].push(a); rw += a.w;
+        if (rw + a.w > w && rows[rows.length - 1].length && !NOEND.test(a[0])) { ws.push(rw); rows.push([]); rw = 0; if (a[0] === ' ') return; } rows[rows.length - 1].push(a); rw += a.w;
       }); ws.push(rw);
       if (!k.dry) rows.forEach(function (r, i) {
         var cx = x + (k.al === 'c' ? (w - ws[i]) / 2 : k.al === 'r' ? w - ws[i] : 0), by = top + lh * i + (has ? rz * 1.05 : z * 0.12) + z * 0.95; g.textAlign = 'left'; g.textBaseline = 'alphabetic';

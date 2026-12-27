@@ -1,155 +1,135 @@
-// 宿題のまとめ（壁に貼る紙）。食べさせた紙の問題・正しい答え・次にねらうことを、1人1日 A4 1枚に収める。
-// 見た瞬間に「できた」と「次はこれ」が分かるように、次の1問を大きい図で見せ、問題と答えの一覧は小さくする。
-// 読むのは kiroku.js のその日の記録（b:'pk'）だけ。多い日は一覧の字を小さくして、必ず1枚にする。
-// きょうだいも見る場所に貼るので、点数・正解の数・まちがいの数・まちがえて選んだ答えは書かない。言うのは、記録から分かることだけ。
+// 壁に貼る紙「のびるビル」。食べさせた宿題の紙1枚（問題集の1ページ）が、ビルの1階になる。1人1日 A4 1枚で、前の日までの階も入るので、毎日貼りかえればよい。
+// 見た瞬間に「昨日より のびた」「どの本の どのページをやったか」が分かるための紙。ここで問題は解かせない（問題と答えの一覧も載せない）。
+// 点数・まちがいの数・まだできない問題の中身は書かない（きょうだいも見る場所に貼るため）。読むのは kiroku.js の記録（b:'pk'）だけ。
 (function (root) {
   'use strict';
-  var A4 = root.A4, K4 = A4 && A4.kit, L = K4 && K4.L, IW = K4 && K4.IW, SUB = '#5a4e40', OK = '#17713a', GO = '#a84c00', BOT = 2300;
+  var A4 = root.A4, K4 = A4 && A4.kit, W = 1680, H = 2376, INK = '#2b2340', GO = '#e06a00', FLOORS = 10;   // FLOORS＝1とうの階の数（Claude 案）
+  var FLOWER = ['#f0609a', '#8a6be0', '#f08a3c', '#3aa0d8'];
+  // 本が分からない紙（プリントなど）の色と絵。問題の形から決める
+  var PRINT = { 'math': ['#2a78c8', '#ffd95a', 'けいさん'], 'kanji': ['#d6453d', '#ffe9b8', 'かんじ'], 'other': ['#3a9a68', '#e3f6e8', 'なし'] };
+  var EMBLEM = { 'かんじ': '字', 'ことば': 'あ', 'さんすう': '123', 'こくご': '文', 'りか': '🔬', 'しゃかい': '🌏', 'えいご': 'ABC', 'どうぶつ': '🐾', 'のりもの': '🚗', 'ほし': '★', 'はな': '🌼', 'ひと': '☺' };
   var CALC = /^\s*(\d+(?:\.\d+)?)\s*([＋−×÷])\s*(\d+(?:\.\d+)?)\s*(?:(?:の\s*答え)?は[？?]?|＝\s*[□？?]?)?\s*$/;
+  function bare(t) { return String(t).replace(/《[^》]*》/g, ''); }
   // 式なら [, 左, 記号, 右]。半角の記号は全角にそろえてから見る
   function calc(t) { return CALC.exec(bare(t).replace(/[+]/g, '＋').replace(/[-–ー]/g, '−').replace(/[x*]/g, '×').replace(/[\/]/g, '÷').replace(/=/g, '＝')); }
-  function bare(t) { return String(t).replace(/《[^》]*》/g, ''); }
 
-  // ---- 記録 → 問題 ---- 同じ問題は1つに。miss＝今日1回でもまちがえた・ヒントを見た。sim＝紙に無い類題は入れない
-  function items(list) {
-    var at = {}, l = []; (list || []).filter(function (e) { return e.b === 'pk' && !e.sim && !e.ts && e.q; }).sort(function (a, b) { return a.t - b.t; }).forEach(function (e) {
-      var p = at[e.k], w = (e.w || []).slice(); if (p && p.ok || !p && !e.ok && !w.length) return;   // 正解した後にもう一度出た分と、見ただけで答えていない物は入れない
-      if (!p) { p = at[e.k] = { k: e.k, st: e.st, i: +String(e.k).split(':')[1] || 0, q: e.q, a: e.a, c: e.c, w: [], pt: e.pt || '', m: e.m || '' }; l.push(p); }
-      if (w.length || e.h) p.miss = 1;   // ヒントだけの時は w が空
-      p.w = p.w.concat(w); p.ok = e.ok;
+  // ---- 記録 → ビルと花 ----
+  function used(e) { return e.b === 'pk' && !e.sim && !e.ts && e.q && e.ok; }
+  function has(list) { return (list || []).some(used); }
+  // ビルを建て始める日。12・3・6・9月の1日に新しい町にする（控えの記録は120日分なので、親の画面とお子さんの画面で同じビルになる長さ）
+  function from(day) { var y = +day.slice(0, 4), m = +day.slice(5, 7), s = m - m % 3; if (!s) { s = 12; y--; } return y + '-' + ('0' + s).slice(-2) + '-01'; }
+  function kindOf(l) { var n = { 'math': 0, 'kanji': 0, 'other': 0 }; l.forEach(function (e) { n[calc(e.q) ? 'math' : /漢字|かん字|読み|画数/.test(bare(e.q)) && !/[0-9０-９]/.test(e.a) ? 'kanji' : 'other']++; }); return ['math', 'kanji', 'other'].sort(function (a, b) { return n[b] - n[a]; })[0]; }
+  // 花に付ける短い言葉。式はそのまま、漢字は「」の中か答え。長い物は題名
+  function label(e) { var c = calc(e.q), m = /「([^」]+)」/.exec(bare(e.q)), a = bare(e.a), t; if (c) return c[1] + c[2] + c[3] + '＝' + a; t = m && (/[一-龥]/.test(m[1]) || !/[一-龥]/.test(a)) ? m[1] : a; return t.length <= 6 ? t : e.pt || t; }
+  function color(k) { for (var n = 0, i = 0; i < k.length; i++) n = (n * 31 + k.charCodeAt(i)) >>> 0; return n % FLOWER.length; }
+  // days＝{ 日: 記録 }。階 floors＝[{ day, bk, pg, t, book }]（その紙の問題を半分より多く解いた日に建つ。残った問題を次の日に解いても、建った日は動かさない）。
+  // bloom＝前にまちがえて、今日は1回目に自分でできた問題。garden＝前の日までに咲いた花の色。buds＝今日咲くのを待つ つぼみの数（多くても2。いくつまちがえたかは見せない）
+  function make(days, day) {
+    var P = {}, S = {}, seq = 0, bloom = [], garden = [], buds = 0; Object.keys(days).filter(function (d) { return d >= from(day) && d <= day; }).sort().forEach(function (d) {
+      (days[d] || []).slice().sort(function (a, b) { return a.t - b.t; }).forEach(function (e) {
+        if (e.b !== 'pk' || e.sim || e.ts || !e.q) return; var miss = (e.w || []).length > 0, s = S[e.k] = S[e.k] || {}, id = String(e.k).split(':')[0], p = P[id];
+        if (miss) { s.miss = d; } else if (e.ok && !e.h && s.miss) { s.miss = ''; if (!s.done) { s.done = 1; if (d === day) bloom.push({ t: label(e), c: color(e.k) }); else garden.push(color(e.k)); } }
+        if (!e.ok) return; if (!p) p = P[id] = { l: [], q: {}, n: {} }; if (!p.q[e.k]) { p.q[e.k] = 1; p.l.push(e); (p.n[d] = p.n[d] || { n: 0, at: seq++ }).n++; } if (e.pt) p.t = e.pt; if (e.bk) p.bk = e.bk; if (e.pg) p.pg = e.pg;
+      });
     });
-    var od = {}; l.forEach(function (p) { if (!(p.st in od)) od[p.st] = Object.keys(od).length; }); return l.sort(function (a, b) { return od[a.st] - od[b.st] || a.i - b.i; });
+    Object.keys(S).forEach(function (k) { if (S[k].miss === day) buds++; });
+    var floors = Object.keys(P).map(function (k) { var p = P[k], v = PRINT[kindOf(p.l)], c = 0, d = Object.keys(p.n).filter(function (d) { c += p.n[d].n; return c * 2 > p.l.length; })[0]; return { day: d, at: p.n[d].at, bk: p.bk || { id: '', t: p.t || 'プリント', c: v[0], c2: v[1], s: v[2] }, pg: p.pg || '', t: p.t || 'プリント', book: !!p.bk }; }).sort(function (a, b) { return a.day < b.day ? -1 : a.day > b.day ? 1 : a.at - b.at; });
+    var B = []; floors.forEach(function (f) { var b = B[B.length - 1]; if (!b || b.length >= FLOORS) B.push(b = []); b.push(f); });
+    return { floors: floors, now: B.pop() || [], old: B, today: floors.filter(function (f) { return f.day === day; }), bloom: bloom.slice(0, 2), garden: garden.slice(-6), buds: Math.min(2, buds) };
   }
 
-  // ---- 課題の分け方 ---- 式は形で分ける。ほかは、紙を読んだ時の「ねらい」（m）→ 問いの形 → 紙の題名
-  function digs(a, b) { for (; a || b; a = Math.floor(a / 10), b = Math.floor(b / 10)) if (a % 10 + b % 10 > 9) return true; return false; }
-  function kind(p) {
-    var x = calc(p.q), a, b, big; if (x) {
-      if (/\./.test(x[1] + x[3])) return { n: '小数の計算' }; a = +x[1]; b = +x[3]; big = Math.max(a, b) > 99 ? '大きな数の ' : a > 9 && b > 9 ? '2けたの ' : '';
-      if (x[2] === '＋') return { n: (digs(a, b) ? 'くり上がりのある ' : big ? 'くり上がりのない ' : '') + big + 'たし算' };
-      if (x[2] === '−') return { n: (marks(a, '−', b).length ? 'くり下がりのある ' : big ? 'くり下がりのない ' : '') + big + 'ひき算' };
-      if (x[2] === '×') return { n: !a || !b ? '0の かけ算' : a < 10 && b < 10 ? a + 'のだんの 九九' : a % 10 === 0 && b < 10 || b % 10 === 0 && a < 10 ? '10や 100の かけ算' : '大きな数の かけ算' };
-      return { n: /あまり/.test(p.a) ? 'あまりのある わり算' : 'わり算' };
+  // ---- 絵の部品 ----
+  var P, g;
+  function mix(c, d, t) { var p = function (s) { return [1, 3, 5].map(function (i) { return parseInt(s.substr(i, 2), 16); }); }, a = p(c), b = p(d); return '#' + a.map(function (v, i) { return ('0' + Math.round(v + (b[i] - v) * t).toString(16)).slice(-2); }).join(''); }
+  function dark(c, t) { return mix(c, '#000000', t); }
+  function light(c, t) { return mix(c, '#ffffff', t); }
+  function text(t, x, y, z, c, al) { g.font = '800 ' + z + 'px ' + K4.FONT; g.textAlign = al || 'center'; g.textBaseline = 'middle'; g.fillStyle = c || INK; g.fillText(t, x, y); g.textAlign = 'left'; g.textBaseline = 'alphabetic'; }
+  function wide(t, z) { g.font = '800 ' + z + 'px ' + K4.FONT; return g.measureText(t).width; }
+  function fit(t, w, z) { return Math.min(z, w / wide(t, 100) * 100); }
+  // ふりがな付きの言葉を、箱のまん中に入れる。空白の所だけで行を分け（3行まで）、いちばん大きい字になる分け方を選ぶ
+  function words(t, x, y, w, h, z) {
+    var a = String(t).split(/[ 　]+/).filter(Boolean), k = { b: 1 }, best = null; for (var m = 0; m < 1 << Math.min(a.length - 1, 8); m++) {
+      var l = [a[0] || '']; for (var i = 1; i < a.length; i++) if (m >> (i - 1) & 1) l.push(a[i]); else l[l.length - 1] += ' ' + a[i]; if (l.length > 3) continue;
+      var wd = 0, ht = 0; l.forEach(function (r) { ht += P.high(r, 9999, 50, k); wd = Math.max(wd, P.wide); }); var q = Math.min(z, 50 * w / wd, 50 * h / ht); if (!best || q > best.z + 0.5) best = { z: q, l: l };
     }
-    var q = bare(p.q), an = bare(p.a), yomi = /^[ぁ-んァ-ヶー・\s]+$/.test(an) && /(読み|よみ)(方|かた|がな)?[\s、」]*[はをがでの？]|読み(する|する)?と|(何|なん|どう)と?[\s、]*(読|よ)(む|み)/.test(q), kaku = /何画|なん画|画数/.test(q), kj = !yomi && !kaku && /漢字|かん字/.test(q) && !/[0-9０-９]/.test(an);
-    return { n: p.m || (yomi ? '漢字の 読み' : kaku ? '漢字の かく数' : kj ? '漢字' : p.pt || '宿題の問題') };
+    var n = best.l.map(function (r) { return P.high(r, 9999, best.z, k); }), top = y + (h - n.reduce(function (s, v) { return s + v; }, 0)) / 2; best.l.forEach(function (r, i) { P.text(r, x, top, w + 9, best.z, { b: 1, al: 'c' }); top += n[i]; });
   }
-  // 次に見る1問。1回目でできなかった問題が、いちばん多い種類から選ぶ。mk＝▶を付ける問題（同じ種類の3問まで。まちがいの数が見えないように、ほかは付けない）
-  function next(l) {
-    var U = {}, us = []; l.forEach(function (p) { p.mk = 0; if (!p.miss) return; var k = kind(p), u = U[k.n]; if (!u) us.push(u = U[k.n] = { n: k.n, l: [], of: 0 }); u.l.push(p); }); l.forEach(function (p) { var u = U[kind(p).n]; if (u) u.of++; });
-    var u = us.sort(function (a, b) { return b.l.length - a.l.length || b.l.length / b.of - a.l.length / a.of; })[0]; if (!u) return null; u.l.slice(0, 3).forEach(function (p) { p.mk = 1; }); return { n: u.n, p: u.l[0], say: say(u.n, u.l[0]) };
+  function poly(a, f, s, lw) { g.beginPath(); a.forEach(function (p, i) { if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }); g.closePath(); g.fillStyle = f; g.fill(); if (s) { g.strokeStyle = s; g.lineWidth = lw || 4; g.lineJoin = 'round'; g.stroke(); g.lineJoin = 'miter'; } }
+  function disc(x, y, r, c) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = c; g.fill(); }
+  function star(x, y, r) { var a = []; for (var i = 0; i < 10; i++) { var t = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.48 : r; a.push([x + Math.cos(t) * q, y + Math.sin(t) * q]); } poly(a, '#f2a900'); }
+  function emblem(k, x, y, z, c) {
+    if (k === 'けいさん') return [['＋', -1, -1], ['−', 1, -1], ['×', -1, 1], ['÷', 1, 1]].forEach(function (e) { text(e[0], x + e[1] * z * 0.26, y + e[2] * z * 0.26, z * 0.5, c); });
+    if (EMBLEM[k]) return text(EMBLEM[k], x, y + z * 0.03, fit(EMBLEM[k], z * 1.05, z * 0.86), c); for (var i = 0; i < 4; i++) P.line(x - z * 0.3, y - z * 0.3 + i * z * 0.2, x + z * 0.3, y - z * 0.3 + i * z * 0.2, c, z * 0.07);
   }
-  // 大きな種類（印の色と絵を決める）
-  function type(p) { var x = calc(p.q); if (x) return x[2]; var n = kind(p).n; return /漢字/.test(n) || /漢字|読み/.test(bare(p.q)) && !/[0-9０-９]/.test(p.a) ? '漢' : /文章題/.test(n) || /[0-9０-９].*[0-9０-９]/.test(bare(p.q)) ? '文' : '他'; }
-  // やることの一言（2行）。種類に合う言葉だけを出す
-  function say(n, p) {
-    var c = calc(p.q), t = type(p); if (/のだん/.test(n)) return [n.replace(/の 九九/, '') + 'を', '3回 言おう！']; if (/くり上がりのある/.test(n)) return +c[1] > 9 || +c[3] > 9 ? ['くり上がりの', '1を 書こう！'] : ['10を', '作ろう！'];
-    if (/くり下がりのある/.test(n)) return ['となりから', '10 もらおう！']; if (n === '漢字の かく数') return ['指で なぞって', '数えよう！']; if (t === '漢') return ['声に出して', '1回 書こう！']; if (t === '文') return ['聞いている所に', '線を 引こう！'];
-    return t === '÷' && c[3] > 0 && c[3] < 10 && c[1] / c[3] < 10 ? [c[3] + 'のだんで', 'たしかめよう！'] : ['もう一度', 'やってみよう！'];
+  function cover(b, x, y, w, h) { P.box(x, y, w, h, { f: b.c, s: dark(b.c, 0.35), lw: w * 0.04, r: w * 0.06 }); disc(x + w / 2, y + h / 2, w * 0.4, b.c2); emblem(b.s, x + w / 2, y + h / 2, w * 0.56, dark(b.c, 0.3)); }
+  // 本：色と絵は表紙から決めた物（bk）。表紙の写真は使わない
+  function book(b, x, y, w) {
+    var h = w * 1.3, d = w * 0.16, i;
+    poly([[x + w, y], [x + w + d, y + d * 0.6], [x + w + d, y + h + d * 0.6], [x + w, y + h]], '#fffaf0', '#b9ab92'); poly([[x, y + h], [x + w, y + h], [x + w + d, y + h + d * 0.6], [x + d, y + h + d * 0.6]], '#f1e8d6', '#b9ab92'); for (i = 1; i < 5; i++) P.line(x + w + d * i / 5, y + d * 0.6 * i / 5, x + w + d * i / 5, y + h + d * 0.6 * i / 5, '#d8cdb8', 2);
+    P.box(x, y, w, h, { f: b.c, s: dark(b.c, 0.35), lw: 6, r: w * 0.05 }); P.box(x, y, w * 0.1, h, { f: dark(b.c, 0.22), r: w * 0.04 }); P.box(x + w * 0.16, y + h * 0.05, w * 0.79, h * 0.32, { f: '#fff', r: w * 0.04 });
+    words(b.t, x + w * 0.18, y + h * 0.05, w * 0.75, h * 0.32, w * 0.19); disc(x + w * 0.55, y + h * 0.68, w * 0.27, b.c2); emblem(b.s, x + w * 0.55, y + h * 0.68, w * 0.4, dark(b.c, 0.3));
   }
-
-  // ---- 紙 ---- 上から「できた！」→「つぎは これ！」（大きい図）→ 問題と答えの一覧（小さく）
-  var INK = '#2b2340', PALE = '#fff0da', COL = { '＋': ['#2a78c8', '#e4f0fc', 'たし算'], '−': ['#7450c0', '#eee8fb', 'ひき算'], '×': ['#0b8a80', '#def4f1', 'かけ算'], '÷': ['#c03a74', '#fce6ef', 'わり算'], '漢': ['#17713a', '#e3f3e6', '漢字'], '文': ['#75592c', '#f5ecdb', '文章題'], '他': ['#4d5a66', '#eaeef2', ''] };
-  function big(P, t, x, y, z, c, al) { var g = P.g; g.font = '800 ' + z + 'px ' + K4.FONT; g.textAlign = al || 'center'; g.textBaseline = 'middle'; g.fillStyle = c || INK; g.fillText(t, x, y); var w = g.measureText(t).width; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; return w; }
-  function dot(P, x, y, r, c, line) { var g = P.g; g.beginPath(); g.arc(x, y, r, 0, 7); if (line) { g.lineWidth = r * 0.18; g.strokeStyle = c; g.stroke(); } else { g.fillStyle = c; g.fill(); } }
-  function tri(P, x, y, r, c) { var g = P.g; g.beginPath(); g.moveTo(x - r * 0.8, y - r); g.lineTo(x + r, y); g.lineTo(x - r * 0.8, y + r); g.closePath(); g.fillStyle = c; g.fill(); }
-  function star(P, x, y, r) { var g = P.g; g.beginPath(); for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.48 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.fillStyle = '#f2a900'; g.fill(); }
-  function logo(P, t, x, y, z, al) { var g = P.g; g.font = '800 ' + z + 'px ' + K4.FONT; g.textAlign = al || 'left'; g.textBaseline = 'middle'; g.lineJoin = 'round'; [['#fff', 0.22], [OK, 0.07]].forEach(function (s) { g.strokeStyle = s[0]; g.lineWidth = z * s[1]; g.strokeText(t, x, y); }); g.fillStyle = OK; g.fillText(t, x, y); g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.lineJoin = 'miter'; }
-  function fitz(P, l, w, z) { l.forEach(function (t) { P.high(t, 9999, z, { b: 1 }); if (P.wide > w) z = Math.floor(z * w / P.wide); }); return z; }   // 1行に入る字の大きさ
-
-  // 九九・わり算：1列に cols こ、rows れつ。右に、そこまでの数
-  function rowsPic(P, cols, rows, rem, x, y, w, h) {
-    var n = rows + (rem ? 1 : 0), lab = h * 0.13, c = Math.min((w - lab * 3) / cols, (h - lab) / n), X = x + (w - lab * 3 - c * cols) / 2 + lab * 1.6, Y = y + lab + (h - lab - c * n) / 2;
-    for (var r = 0; r < n; r++) { if (r < rows) P.box(X - c * 0.05, Y + r * c + c * 0.05, c * cols + c * 0.1, c * 0.9, { f: '#ffe9cc', r: c * 0.3 }); big(P, r < rows ? String(cols * (r + 1)) : 'あまり', X + c * cols + lab * 0.75, Y + (r + 0.5) * c, Math.min(c * 0.62, lab * (r < rows ? 0.8 : 0.45)), r === rows - 1 ? OK : INK); for (var i = 0; i < (r < rows ? cols : rem); i++) dot(P, X + (i + 0.5) * c, Y + (r + 0.5) * c, c * 0.38, r < rows ? '#e06a00' : '#8d8172'); }
-    big(P, cols + 'こ', X + c * cols / 2, Y - lab * 0.5, lab * 0.8, GO); big(P, rows + 'れつ', X - lab * 0.35, Y + rows * c / 2, lab * 0.72, GO, 'right'); P.line(X - lab * 0.18, Y + c * 0.1, X - lab * 0.18, Y + rows * c - c * 0.1, GO, 6);
+  function page(x, y, w, h, t, c, lone) {
+    var k = w * 0.2, s = dark(c, 0.25), i; poly([[x, y], [x + w - k, y], [x + w, y + k], [x + w, y + h], [x, y + h]], '#fff', s, 6); poly([[x + w - k, y], [x + w - k, y + k], [x + w, y + k]], light(c, 0.55), s, 5); for (i = 0; i < 2; i++) P.line(x + w * 0.14, y + h * (0.1 + i * 0.08) + 8, x + w * (i ? 0.8 : 0.62), y + h * (0.1 + i * 0.08) + 8, '#cfc6b4', 6);
+    if (t) { text(t, x + w / 2, y + h * (lone ? 0.53 : 0.52), fit(t, w * 0.8, h * 0.42)); if (lone) text('ページ', x + w / 2, y + h * 0.84, fit('ページ', w * 0.72, 60)); } else for (i = 0; i < 4; i++) P.line(x + w * 0.16, y + h * (0.36 + i * 0.14), x + w * 0.84, y + h * (0.36 + i * 0.14), '#cfc6b4', 7);
   }
-  // 20までの たし算・ひき算：10の わく
-  function tenPic(P, a, b, plus, x, y, w, h) {
-    var n = plus ? a + b : a, f = Math.ceil(n / 10) || 1, c = Math.min(w / (5 * f + 0.6 * (f - 1)), h / 2.3), X = x + (w - c * (5 * f + 0.6 * (f - 1))) / 2, Y = y + (h - 2 * c) / 2;
-    for (var k = 0; k < f; k++) { var fx = X + k * c * 5.6; P.box(fx, Y, c * 5, c * 2, { s: INK, lw: 5, r: 10 }); for (var i = 0; i < 10; i++) { var j = k * 10 + i, cx = fx + (i % 5 + 0.5) * c, cy = Y + (Math.floor(i / 5) + 0.5) * c, off = !plus && j >= n - b; if (j >= n) { dot(P, cx, cy, c * 0.34, '#d8cdb8', 1); continue; } dot(P, cx, cy, c * 0.36, off ? '#e4dccd' : plus && j >= a ? '#2a78c8' : '#e06a00'); if (off) P.line(cx - c * 0.3, cy + c * 0.3, cx + c * 0.3, cy - c * 0.3, '#a02c3c', 8); } }
+  // ビルの1階。今日の階は濃く、窓に明かり。白黒で刷っても本を見分けられるように、絵ごとに模様を変える
+  function floor(f, x, y, w, h, now) {
+    var b = f.bk, c = now ? b.c : light(b.c, 0.45), d = w * 0.17, e = d * 0.5, ln = now ? dark(b.c, 0.45) : mix(b.c, '#808080', 0.35), pc = light(c, 0.28), i, q;
+    poly([[x + w, y], [x + w + d, y - e], [x + w + d, y - e + h], [x + w, y + h]], dark(c, 0.22), ln, 5); poly([[x, y], [x + w, y], [x + w + d, y - e], [x + d, y - e]], light(c, 0.35), ln, 5); poly([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], c, ln, 5);
+    g.save(); g.beginPath(); g.rect(x + 4, y + h * 0.1, w - 8, h * 0.9 - 3); g.clip(); if (/けいさん|さんすう/.test(b.s)) for (i = -h; i < w; i += 44) P.line(x + i, y + h, x + i + h, y, pc, 12); else if (/かんじ|こくご|ことば/.test(b.s)) for (i = 0; i < w; i += 40) for (q = 0; q < h; q += 40) disc(x + i + q / 40 % 2 * 20, y + q + 22, 7, pc); g.restore(); P.box(x + 3, y + 3, w - 6, h * 0.09, { f: light(c, 0.35), r: 2 });
+    var ww = h * 0.46, wy = y + h * 0.28; [x + w * 0.045, x + w * 0.955 - ww].forEach(function (X) { P.box(X, wy, ww, ww, { f: now ? '#fff3a6' : '#eaf4fb', s: ln, lw: 5, r: h * 0.05 }); P.line(X + ww / 2, wy, X + ww / 2, wy + ww, ln, 4); P.line(X, wy + ww / 2, X + ww, wy + ww / 2, ln, 4); });
+    var pw = w - ww * 2 - w * 0.15, px = x + (w - pw) / 2, ez = h * 0.46, tx = px + h * 0.12 + ez * 0.9, tw = px + pw - tx - h * 0.06; P.box(px, y + h * 0.17, pw, h * 0.72, { f: '#fff', s: ln, lw: 4, r: h * 0.1 }); cover(b, px + h * 0.12, y + h * 0.3, ez * 0.82, ez);
+    if (f.pg) { var z = fit(f.pg, tw - wide('ページ', h * 0.25) - h * 0.05, h * 0.56), nw = wide(f.pg, z), X = tx + (tw - nw - wide('ページ', h * 0.25) - h * 0.05) / 2; text(f.pg, X, y + h * 0.545, z, INK, 'left'); text('ページ', X + nw + h * 0.05, y + h * 0.6, h * 0.25, INK, 'left'); } else words(f.t, tx, y + h * 0.17, tw, h * 0.7, h * 0.36);
   }
-  // 筆算：上の数の1けたごとに、くり上がり・くり下がりの印。返すのは [位, 字, 消すか]（位は 0＝一の位）
-  function marks(a, op, b) {
-    var A = String(a), n = Math.max(A.length, String(b).length), at = function (v, i) { return Math.floor(v / Math.pow(10, i)) % 10; }, o = [], c = 0, i; if (op === '＋') { for (i = 0; i < n; i++) { c = at(a, i) + at(b, i) + c > 9 ? 1 : 0; if (c && i + 1 < n) o.push([i + 1, '1', false]); } return o; }
-    for (i = 0; i < A.length; i++) { var t = at(a, i) - c, need = t < at(b, i); if (need || c) o.push([i, need && !c ? '10' : String(t + (need ? 10 : 0)), !!c]); c = need ? 1 : 0; } return o;
-  }
-  function sumPic(P, a, op, b, ans, x, y, w, h) {
-    var n = Math.max(String(a).length, String(b).length, ans.length), c = Math.min(w / (n + 1.1), h / 3.75), X = x + (w - c * (n + 1.1)) / 2 + c * 1.1, Y = y + (h - c * 3.75) / 2 + c * 0.75, cx = function (i) { return X + (n - 0.5 - i) * c; }, put = function (s, yy, col) { for (var i = 0; i < s.length; i++) big(P, s[s.length - 1 - i], cx(i), yy, c, col); };
-    put(String(a), Y + c * 0.5); put(String(b), Y + c * 1.5); big(P, op, X - c * 0.5, Y + c * 1.5, c * 0.8); P.line(X - c, Y + c * 2.05, X + c * n, Y + c * 2.05, INK, 9); put(ans, Y + c * 2.6, OK);
-    marks(a, op, b).forEach(function (m) { if (m[2]) P.line(cx(m[0]) - c * 0.38, Y + c * 0.8, cx(m[0]) + c * 0.38, Y + c * 0.2, '#a02c3c', 9); P.box(cx(m[0]) - c * 0.36, Y - c * 0.63, c * 0.72, c * 0.6, { f: '#ffe2bf', s: '#e06a00', lw: 7, r: c * 0.2 }); big(P, m[1], cx(m[0]), Y - c * 0.31, c * 0.5, GO); });
-  }
-  function wordPic(P, t, yomi, x, y, w, h) {
-    var z = Math.min(h * 0.62, w / t.length * 0.92), q = Math.min(h * 0.2, w / yomi.length * 0.95), X = x + (w - z * t.length) / 2, Y = y + q * 1.5 + (h - q * 1.5 - z) / 2, g = P.g; big(P, yomi, x + w / 2, Y - q * 0.75, q, OK);
-    for (var i = 0; i < t.length; i++) { var bx = X + i * z; g.setLineDash([12, 12]); P.line(bx + z / 2, Y, bx + z / 2, Y + z, '#d8cdb8', 4); P.line(bx, Y + z / 2, bx + z, Y + z / 2, '#d8cdb8', 4); g.setLineDash([]); g.strokeStyle = '#8a7a60'; g.lineWidth = 6; g.strokeRect(bx, Y, z, z); big(P, t[i], bx + z / 2, Y + z * 0.52, z * 0.86); }
-  }
-  // 文の問題：聞いている所（さいごの文）に線を引いた形
-  function storyPic(P, p, x, y, w, h) {
-    var f = face(p), l = f.q.match(/[^。]+。?/g) || [f.q], ask = l.length > 1 ? l.pop() : '', k = { b: 1, sp: 1 }, t = l.join(''), a = 'こたえ ' + f.a, z = 84, ht, hs, ha; for (; z > 30; z -= 2) { ht = P.high(t, w, z, k); hs = ask ? P.high(ask, w - 20, z, k) + 20 : 0; ha = P.high(a, w, z, k); if (ht + hs + ha + 20 <= h) break; }
-    y += Math.max(0, (h - ht - hs - ha - 20) / 2); P.text(t, x, y, w, z, k); y += ht; if (ask) { P.box(x - 6, y + 8, w + 12, hs - 14, { f: '#ffe08a' }); P.text(ask, x + 10, y + 4, w - 20, z, k); y += hs; } P.text(a, x, y + 20, w, z, { b: 1, sp: 1, c: OK, al: 'c' });
-  }
-  function pic(P, p, x, y, w, h) {
-    var c = calc(p.q), a = c && +c[1], b = c && +c[3], op = c && c[2], ez = Math.min(h * 0.2, w / 9), ph = h - ez * 1.35, eq = function () { var t = c[1] + ' ' + op + ' ' + c[3] + ' ＝ ', g = P.g; g.font = '800 ' + ez + 'px ' + K4.FONT; var tw = g.measureText(t).width, X = x + (w - tw - g.measureText(p.a).width) / 2; big(P, t, X, y + h - ez * 0.6, ez, INK, 'left'); big(P, p.a, X + tw, y + h - ez * 0.6, ez, OK, 'left'); };
-    if (c && !/\./.test(c[1] + c[3])) {
-      if (op === '×' && a && b && a < 10 && b < 10) { rowsPic(P, a, b, 0, x, y, w, ph); return eq(); } if (op === '÷' && a && b && b < 10 && a >= b && a / b < 10) { rowsPic(P, b, Math.floor(a / b), a % b, x, y, w, ph); return eq(); }
-      if (op === '＋' && a + b <= 20 || op === '−' && a <= 20) { tenPic(P, a, b, op === '＋', x, y, w, ph); return eq(); } if ((op === '＋' || op === '−' && a >= b) && /^\d+$/.test(p.a)) return sumPic(P, a, op, b, p.a, x, y, w, h);
-    }
-    if (c) { var t = c[1] + ' ' + op + ' ' + c[3], z = Math.min(h * 0.28, fitz(P, [t, '＝ ' + p.a], w, 300)); big(P, t, x + w / 2, y + h * 0.35, z); big(P, '＝ ' + p.a, x + w / 2, y + h * 0.68, z, OK); return; }
-    var m = /「([^」]+)」/.exec(bare(p.q)), n = kind(p).n, an = bare(p.a), yo = /^[ぁ-んァ-ヶー]+$/; if (type(p) === '漢' && n !== '漢字の かく数' && m && Math.max(m[1].length, an.length) < 9) { if (yo.test(an) && m[1].length < 5 && !yo.test(m[1])) return wordPic(P, m[1], an, x, y, w, h); if (yo.test(m[1]) && an.length < 5 && !yo.test(an)) return wordPic(P, an, m[1], x, y, w, h); }
-    storyPic(P, p, x, y, w, h);
-  }
-
-  // ---- 一覧 ---- 「どれ？」の問いは、選ぶ物が無いと意味が通らないので、後ろに付ける
-  function face(p) { var c = calc(p.q); return { q: c ? c[1] + ' ' + c[2] + ' ' + c[3] + ' ＝ ' : p.q + (/どれ|どちら|どっち|えら[びぶんべ]|選[びぶんべ]/.test(p.q) && p.c && p.c.length > 1 ? '（' + p.c.slice().sort().join('・') + '）' : ''), a: p.a, c: !!c }; }
-  // 幅の分だけ横に並べて、行の終わりをそろえる。返すのは高さ。dry＝測るだけ
-  function list(P, l, y, z, dry) {
-    var gx = z * 0.35, gy = z * 0.3, pad = z * 0.45, row = [], cx = 0, rh = 0, y0 = y, k = { b: 1, noruby: P.plain }, ks = { b: 1, sp: 1, noruby: P.plain }, flush = function (last) {
-      if (!row.length) return; var ex = Math.max(0, IW - row.reduce(function (s, r) { return s + r.w; }, 0) - gx * (row.length - 1)), X = L; ex = last && ex > IW * 0.3 ? 0 : ex / row.length; if (!dry) row.forEach(function (r) { cell(r, X, r.w + ex); X += r.w + ex + gx; }); y += rh + gy; row = []; cx = rh = 0;
-    }, cell = function (r, x, w) {
-      var c = COL[type(r.p)], h = rh, X = x + pad + r.st, iw = r.w - pad * 2 - r.st; P.box(x, y, w, h, { f: r.p.mk ? PALE : c[1], s: r.p.mk ? '#e06a00' : c[0], lw: r.p.mk ? 7 : 3, r: z * 0.28 }); if (r.p.mk) tri(P, x + pad + z * 0.42, y + h / 2, z * 0.36, GO);
-      if (r.f.c) { big(P, r.f.q, X, y + h * 0.53, z, INK, 'left'); big(P, r.f.a, X + r.qw, y + h * 0.53, z, OK, 'left'); } else if (r.one) { P.text(r.f.q, X, y + h - z * 0.18 - P.high(r.f.q, 9999, z, k), 9999, z, k); P.text(r.f.a, x + w - pad - r.aw, y + h - z * 0.18 - P.high(r.f.a, 9999, z, k), 9999, z, Object.assign({ c: OK }, k)); } else P.text(r.f.a, X, y + z * 0.1 + P.text(r.f.q, X, y + z * 0.1, iw, z, ks), iw, z, Object.assign({ c: OK, al: 'r' }, ks));
-    };
-    l.forEach(function (p) {
-      var f = face(p), r = { p: p, f: f, st: p.mk ? z * 1.15 : 0 }, hq, ha; if (f.c) { var g = P.g; g.font = '800 ' + z + 'px ' + K4.FONT; r.qw = g.measureText(f.q).width; r.w = r.qw + g.measureText(f.a).width + pad * 2 + r.st; r.h = z * 1.7; } else { hq = P.high(f.q, 9999, z, k); r.w = P.wide; ha = P.high(f.a, 9999, z, k); r.aw = P.wide; r.w += r.aw + z * 0.8 + pad * 2 + r.st; r.one = r.w < IW * 0.62; if (r.one) r.h = Math.max(hq, ha) + z * 0.3; else { r.w = (IW - gx) / 2; var iw = r.w - pad * 2 - r.st; r.h = P.high(f.q, iw, z, ks) + P.high(f.a, iw, z, ks) + z * 0.3; } }
-      if (row.length && cx + r.w > IW + 1) flush(); row.push(r); cx += r.w + gx; rh = Math.max(rh, r.h);
-    }); flush(true); return Math.max(0, y - y0 - gy);
-  }
-  // ▶の問題 → 式 → 文の問題（短い順）。大きい字から試し、入らない日は ふりがなを外し、最後の手段だけ「ほかに◯問」
-  function plan(P, D, room) {
-    var g = function (p) { return p.mk ? 0 : calc(p.q) ? 1 : 2; }, l = D.l.map(function (p, i) { return [p, i]; }).sort(function (a, b) { return g(a[0]) - g(b[0]) || (g(a[0]) === 2 ? bare(a[0].q).length - bare(b[0].q).length : 0) || a[1] - b[1]; }).map(function (x) { return x[0]; }), z, h, r;
-    for (var plain = 0; plain < 2; plain++) for (z = plain ? 28 : 46; z >= 24; z--) { P.plain = !!plain; h = list(P, l, 0, z, true); if (h <= room[z > 28 ? 0 : 1]) return { l: l, z: z, h: h, cut: 0, plain: !!plain }; }
-    for (r = l.length - 1; r > 1; r--) { h = list(P, l.slice(0, r), 0, 24, true); if (h <= room[1] - 44) break; } return { l: l.slice(0, r), z: 24, h: h, cut: l.length - r, plain: true };
-  }
-  function art1(P, I, x, y, h) { if (!I) return 0; var b = I.b, w = b[2] * h / b[3]; P.g.imageSmoothingQuality = 'high'; P.g.drawImage(I.c, b[0], b[1], b[2], b[3], x, y, w, h); return w; }
+  function small(f, x, y, w, h) { var c = f.bk.c, d = w * 0.17, e = d * 0.5, ln = dark(c, 0.4); poly([[x + w, y], [x + w + d, y - e], [x + w + d, y - e + h], [x + w, y + h]], dark(c, 0.22), ln, 3); poly([[x, y], [x + w, y], [x + w + d, y - e], [x + d, y - e]], light(c, 0.35), ln, 3); poly([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], c, ln, 3); for (var i = 0; i < 4; i++) P.box(x + w * (0.09 + i * 0.22), y + h * 0.25, w * 0.15, h * 0.5, { f: '#fff3a6', r: 3 }); }
+  function stem(x, y, r) { P.line(x, y, x, y + r * 2.5, '#3c9a4a', r * 0.18); g.fillStyle = '#4fb35e'; g.beginPath(); g.ellipse(x + r * 0.45, y + r * 1.8, r * 0.5, r * 0.2, -0.5, 0, 7); g.fill(); }
+  function flower(x, y, r, c) { stem(x, y, r); for (var i = 0; i < 6; i++) disc(x + Math.cos(i * Math.PI / 3) * r * 0.62, y + Math.sin(i * Math.PI / 3) * r * 0.62, r * 0.42, c); disc(x, y, r * 0.42, '#ffd24a'); }
+  function bud(x, y, r, c) { stem(x, y, r); g.beginPath(); g.ellipse(x, y - r * 0.1, r * 0.42, r * 0.62, 0, 0, 7); g.fillStyle = c; g.fill(); g.beginPath(); g.ellipse(x, y + r * 0.3, r * 0.46, r * 0.36, 0, 0, Math.PI); g.fillStyle = '#4fb35e'; g.fill(); }
   // 絵を読み、まわりの透明な所を除いた範囲を調べる。読めなければ、絵なしで作る
   async function load(u) {
-    if (!u) return null; var im = new Image(); im.src = u; try { await im.decode(); } catch (e) { return null; } var c = document.createElement('canvas'), g = c.getContext('2d'), W = c.width = im.naturalWidth, H = c.height = im.naturalHeight, x0 = W, x1 = 0, y0 = H, y1 = 0; g.drawImage(im, 0, 0); var d = g.getImageData(0, 0, W, H).data;
-    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 20) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return x1 < x0 ? null : { c: c, b: [x0, y0, x1 - x0 + 1, y1 - y0 + 1] };
+    if (!u) return null; var im = new Image(); im.src = u; try { await im.decode(); } catch (e) { return null; } var c = document.createElement('canvas'), q = c.getContext('2d'), w = c.width = im.naturalWidth, h = c.height = im.naturalHeight, x0 = w, x1 = 0, y0 = h, y1 = 0; q.drawImage(im, 0, 0); var d = q.getImageData(0, 0, w, h).data;
+    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 20) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return x1 < x0 ? null : { c: c, b: [x0, y0, x1 - x0 + 1, y1 - y0 + 1] };
+  }
+  function pic(I, x, y, h) { if (!I) return; g.imageSmoothingQuality = 'high'; g.drawImage(I.c, I.b[0], I.b[1], I.b[2], I.b[3], x, y, I.b[2] * h / I.b[3], h); }
+
+  // ---- 1枚 ----
+  function draw(D) {
+    var M = D.M, GY = 2165, hF = 146, tw = 620, tx = 290, i, n = M.now.length, full = n >= FLOORS, d = D.day.split('-').map(Number);
+    g.fillStyle = '#dff1d3'; g.beginPath(); g.moveTo(80, GY + 10); g.quadraticCurveTo(W / 2, GY - 130, W - 80, GY + 10); g.quadraticCurveTo(W / 2, GY + 230, 80, GY + 10); g.fill();
+    poly([[tx - 30, GY], [tx + tw + 30, GY], [tx + tw + 135, GY - 62], [tx + 75, GY - 62]], '#e6dcc6', '#a4977d', 5); poly([[tx - 30, GY], [tx + tw + 30, GY], [tx + tw + 30, GY + 30], [tx - 30, GY + 30]], '#c9bda2', '#a4977d', 5);
+    for (i = n; i < FLOORS; i++) P.box(tx + 6, GY - (i + 1) * hF + 5, tw - 12, hF - 10, { s: '#c9d3dc', lw: 4, d: [16, 16] });   // これから建つ階
+    M.now.forEach(function (f, i) { floor(f, tx, GY - (i + 1) * hF, tw, hF, f.day === D.day); });
+    var y = GY, run = []; M.now.forEach(function (f) { var r = run[run.length - 1]; if (!r || r.day !== f.day) run.push(r = { day: f.day, n: 0 }); r.n++; });
+    run.forEach(function (r) { var h = r.n * hF, on = r.day === D.day; P.line(tx - 26, y - 10, tx - 26, y - h + 10, on ? GO : '#8aa0b2', on ? 14 : 8); if (on) { P.box(tx - 202, y - h / 2 - 42, 162, 84, { f: GO, r: 42 }); text('きょう', tx - 121, y - h / 2 + 2, 46, '#fff'); } else text(+r.day.slice(8) + '日', tx - 112, y - h / 2, 52, '#5d7488'); y -= h; });
+    var top = GY - n * hF; pic(D.im[0], tx + tw * 0.42, top - tw * 0.045 - 330, 330); if (full) { P.line(tx + tw + 40, top - 40, tx + tw + 40, top - 250, '#75592c', 10); poly([[tx + tw + 44, top - 250], [tx + tw + 140, top - 205], [tx + tw + 44, top - 160]], GO, '#a84c00', 5); }
+    var ttl = full && M.today.length ? '1とう かんせい！' : M.today.length ? 'きょうは ' + M.today.length + 'かい のびた！' : 'きょうも がんばった！'; text(ttl, 84, 165, fit(ttl, 1060, 160), GO, 'left'); text(d[1] + '月' + d[2] + '日', W - 84, 120, 46, INK, 'right'); text(D.name + 'さん', W - 84, 182, fit(D.name + 'さん', 400, 46), INK, 'right');
+    // きょうやった本とページ
+    var X = 1070, Y = 300, cw = 526, G = [], at = {}; M.today.forEach(function (f) { var k = f.book ? f.bk.id : 'p' + f.bk.c, q = at[k]; if (!q) G.push(q = at[k] = { b: f.bk, book: f.book, l: [] }); q.l.push(f); });
+    var fh = M.bloom.length ? 148 + M.bloom.length * 160 : 0, room = (M.old.length ? 1620 : 1780) - Y - fh, show = G.slice(0, 4), ch = Math.min(410, room / Math.max(1, show.length) - 28); show.forEach(function (q) { card(q, X, Y, cw, ch); Y += ch + 28; });
+    if (fh) { P.box(X, Y, cw, fh - 28, { f: '#fff6fa', s: '#e889b2', lw: 6, r: 36 }); text('できるように なった！', X + cw / 2, Y + 62, fit('できるように なった！', cw - 50, 60), '#b0246a'); M.bloom.forEach(function (e, i) { var y = Y + 155 + i * 160, c = FLOWER[e.c]; bud(X + 58, y, 34, c); text('➜', X + 122, y + 20, 56, '#8a7a60'); flower(X + 196, y, 38, c); if (/[一-龥]/.test(e.t)) words(e.t, X + 250, y - 45, cw - 268, 130, 70); else text(e.t, X + 258, y + 30, fit(e.t, cw - 280, 70), INK, 'left'); }); }
+    // 完成したビル（新しい2とう）・花だん・仲間
+    M.old.slice(-2).forEach(function (b, i) { var x = 1080 + i * 240; b.forEach(function (f, j) { small(f, x, GY - 30 - (j + 1) * 36, 170, 36); }); star(x + 95, GY - 30 - b.length * 36 - 46, 34); });
+    var fl = M.garden.concat(M.bloom.map(function (e) { return e.c; })); fl.forEach(function (c, i) { flower(130 + i * 95, GY + 78 + i % 2 * 22, 30, FLOWER[c]); }); for (i = 0; i < M.buds; i++) bud(130 + (fl.length + i) * 95, GY + 86 + i % 2 * 20, 28, FLOWER[(i + 2) % 4]);
+    if (M.old.length > 1) pic(D.im[1], 1000, GY - 10, 200); else pic(D.im[1], M.old.length ? 1330 : 1200, GY - 190, 300);
+  }
+  function card(q, X, Y, w, h) {
+    var n = q.l.length, b = q.b, i; P.box(X, Y, w, h, { f: '#fff', s: b.c, lw: 8, r: 36 }); if (!q.book) { var pw = h * 0.5; page(X + 34, Y + (h - pw * 1.3) / 2, pw, pw * 1.3, '', b.c); disc(X + 34 + pw * 0.5, Y + h / 2 + pw * 0.12, pw * 0.36, b.c2); emblem(b.s, X + 34 + pw * 0.5, Y + h / 2 + pw * 0.12, pw * 0.5, dark(b.c, 0.3)); words(q.l[0].t, X + pw + 60, Y + 24, w - pw - 82, h - (n > 1 ? 130 : 48), 66); if (n > 1) text('ほか ' + (n - 1) + 'まい', X + pw + 60 + (w - pw - 82) / 2, Y + h - 62, 48); return; }
+    var bw = Math.min(h * 0.56, 230), sx = X + 30 + bw * 1.24, rw = X + w - 22 - sx, sw, sh, pg = q.l.map(function (f) { return f.pg; }); book(b, X + 30, Y + (h - bw * 1.4) / 2, bw);
+    if (n < 3) { sw = Math.min(rw, h * 0.5) * (n > 1 ? 0.74 : 1); sh = sw * 1.32; pg.forEach(function (t, i) { page(n > 1 ? sx + i * (rw - sw) : sx + (rw - sw) / 2, n > 1 ? Y + 30 + i * (h - 60 - sh) : Y + (h - sh) / 2, sw, sh, t, b.c, n < 2); }); return; }
+    sh = (h - 62) / 2; sw = Math.min(sh / 1.2, (rw - 12) / 2); for (i = 0; i < Math.min(n, 4); i++) { var px = sx + (rw - sw * 2 - 12) / 2 + i % 2 * (sw + 12), py = Y + 25 + Math.floor(i / 2) * (sh + 12); if (i === 3 && n > 4) text('＋' + (n - 3), px + sw / 2, py + sh / 2, fit('＋' + (n - 3), sw, 60)); else page(px, py, sw, sh, pg[i], b.c); }
   }
 
-  async function draw(P, D) {
-    var N = D.N, d = D.day.split('-').map(Number), S = D.S = plan(P, D, N ? [640, 860] : [760, 1100]), ly = BOT - S.h - (S.cut ? 44 : 0), top = 110, th = N ? 500 : ly - top - 40, H = N ? th * 0.92 : Math.min(th - 300, 900), ty = top; P.plain = false;
-    P.text(d[1] + '月' + d[2] + '日　' + D.name + 'さん', L, 40, IW, 42, { b: 1, al: 'r', noruby: true });
-    // できた！（やった種類の全部に星）
-    P.box(L, ty, IW, th, { f: '#e3f3e6', r: 40 }); var hw = art1(P, D.im[0], L + 40, ty + th - H - 10, H) || 60, tx = L + hw + 90, tw = L + IW - tx - 30, B = {}, bs = []; if (N) logo(P, 'できた！', tx, ty + 145, Math.min(210, tw / 4.2)); else logo(P, 'ぜんぶ できた！', L + IW / 2, ty + 150, 185, 'center');
-    D.l.forEach(function (p) { var t = type(p), b = B[t]; if (!b) bs.push(b = B[t] = { t: t, n: 0, ku: true, nm: kind(p).n }); b.n++; if (!/九九/.test(kind(p).n)) b.ku = false; }); bs = bs.sort(function (a, b) { return b.n - a.n; }).slice(0, N ? 4 : 3);
-    var bz = N ? 120 : 150, cw = tw / Math.max(bs.length, 2), by = ty + (N ? 270 : 360); bs.forEach(function (b, i) { var x = tx + i * cw, c = COL[b.t], n = b.ku ? '九九' : c[2] || b.nm, z = fitz(P, [n], cw - 10, N ? 46 : 56); P.box(x + (cw - 20 - bz) / 2, by, bz, bz, { f: c[0], r: bz * 0.2 }); big(P, b.t === '他' ? '？' : b.t, x + cw / 2 - 10, by + bz * 0.52, bz * 0.68, '#fff'); star(P, x + (cw - 20 + bz) / 2, by + 8, 38); P.text(n, x - 10, by + bz - 6, cw, z, { b: 1, al: 'c' }); });
-    if (!N) { if (th > 760) art1(P, D.im[1], L + IW - 420, ty + th - 380, 350); } else {
-      var y = ty + th + 34, bh = ly - y - 70, mw = 390, bx = L + IW - mw - 40, z = fitz(P, N.say, mw - 44, 64), lh = P.high('漢', 999, z, { b: 1 }) * 1.08, sy = y + 190, mh = Math.min(400, bh * 0.42, bh - lh * 2 - 330), g = P.g, n = /文章題/.test(N.n) ? '文章題' : N.n, nz = fitz(P, [n], IW - 790, 58);
-      P.box(L, y, IW, 150, { f: '#e06a00', r: 40 }); P.box(L, y + 75, IW, 75, { f: '#e06a00', r: 0 }); P.box(L, y, IW, bh, { s: '#e06a00', lw: 16, r: 40 }); big(P, 'つぎは これ！', L + 50, y + 80, 112, '#fff', 'left'); P.text(n, L + 760, y + 84 - nz * 1.3, IW - 780, nz, { b: 1, c: '#fff', al: 'c' }); pic(P, N.p, L + 50, y + 180, IW - mw - 120, bh - 215);
-      P.box(bx, sy, mw, lh * 2 + 50, { f: PALE, s: '#e06a00', lw: 7, r: 34 }); if (mh > 120) { var e = sy + lh * 2 + 46; g.beginPath(); g.moveTo(bx + mw * 0.45, e); g.lineTo(bx + mw * 0.5, e + 54); g.lineTo(bx + mw * 0.62, e); g.fillStyle = PALE; g.fill(); g.strokeStyle = '#e06a00'; g.lineWidth = 7; g.stroke(); art1(P, D.im[1], bx + 20, Math.min(y + bh - mh - 24, e + 74), mh); } N.say.forEach(function (t, i) { P.text(t, bx + 10, sy + 14 + i * lh, mw - 20, z, { b: 1, al: 'c' }); });
-      tri(P, L + 18, ly - 30, 16, GO); big(P, 'もう一度 やってみよう', L + 48, ly - 30, 34, INK, 'left');
-    }
-    P.plain = S.plain; list(P, S.l, ly, S.z); P.plain = false; if (S.cut) P.text('ほかに ' + S.cut + '問 とりくみました。', L, BOT - 36, IW, 28, { c: SUB, al: 'r' });
-  }
   // 紙に出す主人公と仲間の絵（v＝その子の記録、art＝data/art.json、C＝core.js、base＝asobu までの道）
   function pics(v, art, C, base) {
-    var h = v.hero, D = root.Dress, st = C.stage(v, v.friend) || 1, a = art.starters[v.friend], f = C.isKid(v.friend) || a && st > 1 ? art.kid.joy.replace('{id}', v.friend).replace('{s}', st) : a ? a.joy : art.monster.joy.replace('{id}', v.friend); return [h.kind === 'girl' ? art.girl.stand.replace('{c}', D.key({ o: h.wear, h: h.hair })) : art.hero.joy.replace('{o}', D.BOY).replace('{w}', 'w0'), f].map(function (u) { return base + u; });
+    var h = v.hero, D = root.Dress, st = C.stage(v, v.friend) || 1, a = art.starters[v.friend], f = C.isKid(v.friend) || a && st > 1 ? art.kid.joy.replace('{id}', v.friend).replace('{s}', st) : a ? a.joy : art.monster.joy.replace('{id}', v.friend);
+    return [h.kind === 'girl' ? art.girl.stand.replace('{c}', D.key({ o: h.wear, h: h.hair })) : art.hero.joy.replace('{o}', D.BOY).replace('{w}', 'w0'), f].map(function (u) { return base + u; });
   }
-  // o＝{ day, name, pics }。その日に紙の問題を解いていなければ null
-  async function sheet(rec, o) {
-    var l = items(rec); if (!l.length) return null; var D = { l: l, N: next(l), day: o.day, name: o.name, im: await Promise.all([0, 1].map(function (i) { return load(o.pics && o.pics[i]); })) }, P = K4.Paper({ ruby: true, foot: '', by: '', bare: 1 }), pages = await P.run(function (p) { return draw(p, D); });
-    return { pages: pages, blob: await K4.pdf(pages), n: l.length, S: D.S, N: D.N };
+  // days＝{ 日: 記録 }、o＝{ day, name, pics }。その日に宿題の紙を解いていなければ null
+  async function sheet(days, o) {
+    if (!has(days[o.day])) return null; var M = make(days, o.day), D = { M: M, day: o.day, name: o.name, im: await Promise.all([0, 1].map(function (i) { return load(o.pics && o.pics[i]); })) }, paper = K4.Paper({ ruby: true, foot: '', by: '', bare: 1 }), pages = await paper.run(async function (p) { P = p; g = p.g; draw(D); });
+    return { pages: pages, blob: await K4.pdf(pages), M: M };
   }
-  var Kabe = { items: items, kind: kind, next: next, marks: marks, pics: pics, sheet: sheet, has: function (list) { return items(list).length > 0; } };
+  var Kabe = { make: make, label: label, from: from, pics: pics, sheet: sheet, has: has };
   if (typeof module !== 'undefined') module.exports = Kabe; else root.Kabe = Kabe;
 })(typeof window !== 'undefined' ? window : this);

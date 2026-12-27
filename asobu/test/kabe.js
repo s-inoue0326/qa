@@ -1,19 +1,15 @@
-// node asobu/test/kabe.js <qaフォルダ> <出力先> … 壁に貼る紙（kabe.js）。分け方・ねらいの文、1枚に収まるか、はじめの画面のボタン、親の画面のまとめて印刷
+// node asobu/test/kabe.js <qaフォルダ> <出力先> … 壁に貼る紙「のびるビル」（kabe.js）。階と花の数え方、はじめの画面のボタン、親の画面のまとめて印刷、いろいろな日の紙
 var fs = require('fs'), path = require('path'), http = require('http'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/asobu_kabe', bad = 0; fs.mkdirSync(OUT, { recursive: true });
 function is(k, a, b) { var ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) bad++; console.log(ok ? 'ok' : 'NG', k, ok ? '' : JSON.stringify(a) + ' ≠ ' + JSON.stringify(b)); }
-var K = require('../js/kabe.js'), kd = function (q, a, m) { return K.kind({ q: q, a: a || '1', m: m, pt: '題名' }).n; };
-is('分け方', [kd('38 ＋ 47 は？'), kd('31 ＋ 47 は？'), kd('8 ＋ 5 は？'), kd('52 − 38 は？'), kd('58 − 32 は？'), kd('100 − 1 は？'), kd('7 × 8 は？'), kd('23 × 4 は？'), kd('35 ÷ 4 は？', '8 あまり 3'), kd('1.5 ＋ 2 は？'), kd('「古《》い」の 読みは？', 'ふるい'), kd('ノートを 3さつ 買った。読んだのは？'), kd('3人で 12こを 分けると？', '4こ', 'わり算の 文章題')],
-  ['くり上がりのある 2けたの たし算', 'くり上がりのない 2けたの たし算', 'くり上がりのある たし算', 'くり下がりのある 2けたの ひき算', 'くり下がりのない 2けたの ひき算', 'くり下がりのある 大きな数の ひき算', '7のだんの 九九', '大きな数の かけ算', 'あまりのある わり算', '小数の計算', '漢字の 読み', '題名', 'わり算の 文章題']);
-var r = function (t, k, q, a, w, o) { return Object.assign({ t: t, b: 'pk', st: k.split(':')[0], k: k, q: q, a: a, w: w || [], ok: 1, see: { lines: ['考え方'] } }, o); };
-var l = K.items([r(1, 'a:1', '7 × 8 は？', '56', ['63']), r(2, 'a:0', '2 × 3 は？', '6'), r(9, 'a:0', '2 × 3 は？', '6', ['5']), r(3, 'a:1', '7 × 8 は？', '56'), r(4, 'b:0', '1 ＋ 1 は？', '2', [], { sim: 1 }), { t: 5, b: 'ma', q: 'x', k: 'z' }]);
-is('同じ問題は1つ・紙の順・類題は入れない', l.map(function (p) { return p.k + (p.miss ? '★' : ''); }), ['a:0', 'a:1★']);
-var N = K.next(l); is('次の1問', [N.n, N.p.k, N.say, l.map(function (p) { return p.mk; })], ['7のだんの 九九', 'a:1', ['7のだんを', '3回 言おう！'], [0, 1]]);
-is('全部1回目でできた日', K.next(K.items([r(1, 'a:1', '7 × 8 は？', '56')])), null); is('印は3問まで', (function () { var m = K.items([1, 2, 3, 4, 5].map(function (i) { return r(i, 'a:' + i, '7 × ' + i + ' は？', '' + 7 * i, ['1']); })); K.next(m); return m.filter(function (p) { return p.mk; }).length; })(), 3);
-var tip = function (q, a, m) { var l = K.items([r(1, 'a:1', q, a, ['x'], { m: m, pt: '題名' })]), n = K.next(l); return [n.n, n.say.join('')]; };
-is('一言が問題に合う', [tip('8 ＋ 5 は？', '13'), tip('38 ＋ 47 は？', '85'), tip('120 − 50 は？', '70'), tip('48 ÷ 6 は？', '8'), tip('84 ÷ 4 は？', '21'), tip('0 × 7 は？', '0'), tip('漢字を 1日に 5こずつ 練習します。6日で 何こ？', '30こ'), tip('「馬」の漢字の画数は？', '10画'), tip('「山」を 音読みすると？', 'サン'), tip('7*8=', '56')],
-  [['くり上がりのある たし算', '10を作ろう！'], ['くり上がりのある 2けたの たし算', 'くり上がりの1を 書こう！'], ['くり下がりのある 大きな数の ひき算', 'となりから10 もらおう！'], ['わり算', '6のだんでたしかめよう！'], ['わり算', 'もう一度やってみよう！'], ['0の かけ算', 'もう一度やってみよう！'], ['題名', '聞いている所に線を 引こう！'], ['漢字の かく数', '指で なぞって数えよう！'], ['漢字の 読み', '声に出して1回 書こう！'], ['7のだんの 九九', '7のだんを3回 言おう！']]);
-is('筆算の印', [K.marks(58, '＋', 77), K.marks(41, '−', 23), K.marks(102, '−', 38), K.marks(231, '−', 58), K.marks(58, '−', 32)], [[[1, '1', false]], [[0, '10', false], [1, '3', true]], [[0, '10', false], [1, '9', true], [2, '0', true]], [[0, '10', false], [1, '12', true], [2, '1', true]], []]);
-is('途中でやめた・答えていない', K.items([r(1, 'a:1', '1 ＋ 1 は？', '2', [], { ok: 0 })]).length, 0);
+var K = require('../js/kabe.js'), T0 = 0, r = function (k, w, o) { return Object.assign({ t: ++T0, b: 'pk', st: k.split(':')[0], k: k, q: '7 × 8 は？', a: '56', w: w ? ['1'] : [], ok: 1, pt: '題名' }, o); }, A = '2026-12-26', B = '2026-12-27', D = '2026-12-28';
+var M = K.make({ '2026-12-26': [r('a:0'), r('a:1', 1), r('a:2'), r('s:0', 0, { sim: 1 }), r('b:0', 0, { ok: 0 })], '2026-12-27': [r('a:3'), r('a:1'), r('c:0', 1, { bk: { id: 'x', t: '本', c: '#112233', c2: '#ffffff', s: 'かんじ' }, pg: '14' })] }, B);
+is('階', M.floors.map(function (f) { return f.day + f.pg; }), [A, B + '14']); is('花', [M.bloom.map(function (b) { return b.t; }), M.garden.length, M.buds], [['7×8＝56'], 0, 1]);
+is('次の日の花だん', (function () { var d = {}; d[A] = [r('a:0', 1)]; d[B] = [r('a:0')]; d[D] = [r('a:0'), r('e:0')]; var m = K.make(d, D); return [m.bloom.length, m.garden.length, m.buds]; })(), [0, 1, 0]);
+is('ヒントを見た時は咲かない', (function () { var d = {}; d[A] = [r('a:0', 1)]; d[B] = [r('a:0', 0, { h: 1 })]; return K.make(d, B).bloom.length; })(), 0);
+is('10階で1とう', (function () { var l = []; for (var i = 0; i < 23; i++) l.push(r('p' + i + ':0')); var d = {}; d[D] = l; var m = K.make(d, D); return [m.old.length, m.now.length]; })(), [2, 3]);
+is('建て始める日', ['2026-12-28', '2027-01-05', '2027-02-28', '2027-03-01', '2027-08-31'].map(K.from), ['2026-12-01', '2026-12-01', '2026-12-01', '2027-03-01', '2027-06-01']);
+is('花の言葉', [['「教《》室」の 読みは？', 'きょうしつ'], ['「うま」を 漢字で書くと？', '馬'], ['みかんは 何こ？', '8こ'], ['おり紙は？', '8人に くばれて 3まい']].map(function (x) { return K.label({ q: x[0], a: x[1], pt: '題名' }); }), ['教室', '馬', '8こ', '題名']);
+is('紙の問題が無い日', [K.has([r('a:0', 0, { sim: 1 })]), K.has([r('a:0', 0, { b: 'ma' })]), K.has([r('a:0')])], [false, false, true]);
 (async function () {
   var pw = require(process.env.PLAYWRIGHT || 'playwright'), MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg' };
   var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, function (e, b) { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); }); await new Promise(function (ok) { srv.listen(0, ok); });
@@ -34,5 +30,17 @@ is('途中でやめた・答えていない', K.items([r(1, 'a:1', '1 ＋ 1 は�
     await p.goto(url + '/seicho/'); await p.waitForSelector('#kb .pr:not([disabled])', { timeout: 60000 }); is(z[0] + ' 親の画面', await p.textContent('#kb .pr'), '印刷する（1枚）'); await p.waitForTimeout(300); await p.screenshot({ path: OUT + '/親_' + z[0] + '.png' }); is(z[0] + ' 親の画面 横のはみ出し', await p.evaluate(function () { return document.documentElement.scrollWidth <= innerWidth; }), true);
     await p.click('#kb .pr'); var n = ((await p.pdf({ preferCSSPageSize: true })).toString('latin1').match(/\/Type\s*\/Page\b/g) || []).length; is(z[0] + ' 印刷は1枚', n, 1); await cx.close();
   }
+  // いろいろな日の紙を絵に出す（見て確かめる用）
+  var q = await br.newPage(); q.on('pageerror', function (e) { bad++; console.log('ERR', e.message); }); await q.goto(url + '/seicho/');
+  var out = await q.evaluate(async function () {
+    var ka = { id: 'k', t: 'けいさん ドリル', c: '#2a78c8', c2: '#ffd95a', s: 'けいさん' }, kj = { id: 'j', t: 'かんじ ドリル', c: '#d6453d', c2: '#ffe9b8', s: 'かんじ' }, dk = { id: 'd', t: 'りか ワーク', c: '#2b2340', c2: '#e8e0ff', s: 'りか' }, no = { id: 'n', t: 'なつやすみの とも', c: '#f4d13d', c2: '#ffffff', s: 'なし' }, n = 0, t = 0;
+    var pg = function (bk, g, miss, pt) { var id = 'x' + n++; return [0, 1, 2].map(function (i) { return { t: ++t, b: 'pk', st: id, k: id + ':' + i, q: bk === kj ? '「教室」の 読みは？' : (i + 6) + ' × 8 は？', a: bk === kj ? 'きょうしつ' : '' + (i + 6) * 8, w: miss && !i ? ['1'] : [], ok: 1, pt: pt || '題名', bk: bk || undefined, pg: g || undefined }; }); }, again = function (l) { return Object.assign({}, l[0], { t: ++t, w: [] }); }, d = function (i) { return '2026-12-' + (10 + i); };
+    var a = pg(ka, '22', 1), b = pg(kj, '14', 1), S = {}, D = {};
+    D[d(0)] = a.concat(b); S['1日目'] = [d(0), Object.assign({}, D)]; D[d(1)] = pg(ka, '23').concat(pg(null, '', 0, 'たし算の ひっ算'), [again(b)]); S['2日目'] = [d(1), Object.assign({}, D)]; D[d(2)] = pg(ka, '24').concat(pg(ka, '25', 1), pg(kj, '15'), [again(a)]); S['3日目'] = [d(2), Object.assign({}, D)];
+    D[d(3)] = pg(ka, '26').concat(pg(ka, '27'), pg(kj, '16-17')); S['完成'] = [d(3), Object.assign({}, D)]; D[d(4)] = pg(dk, '102-103').concat(pg(no, '8')); S['次の日'] = [d(4), Object.assign({}, D)]; D[d(5)] = [again(D[d(4)])]; S['残りだけ'] = [d(5), Object.assign({}, D)];
+    S['プリントだけ'] = [d(0), { '2026-12-10': pg(null, '', 1, '2けたの たし算 ひっ算').concat(pg(null, '', 0, 'かけ算の 文章題'), pg(null, '', 0, '九九')) }]; var many = []; for (var i = 0; i < 24; i++) many = many.concat(pg([ka, kj, dk, no, null][i % 5], i % 5 < 4 ? '' + (i + 30) : '', 0, 'わり算')); S['1日24枚'] = [d(0), { '2026-12-10': many }];
+    var o = {}; for (var k in S) { var v = await Kabe.sheet(S[k][1], { day: S[k][0], name: 'アオ', pics: ['/asobu/img/boy/tabi_w0_joy.webp', '/game/b_pet_unicorn_1_joy.webp'] }), u = new Uint8Array(await v.pages[0].arrayBuffer()), s = ''; for (i = 0; i < u.length; i += 9000) s += String.fromCharCode.apply(null, u.subarray(i, i + 9000)); o[k] = [v.pages.length, btoa(s)]; } return o;
+  });
+  Object.keys(out).forEach(function (k) { is('紙 ' + k + ' は1枚', out[k][0], 1); fs.writeFileSync(OUT + '/紙_' + k + '.jpg', Buffer.from(out[k][1], 'base64')); });
   await br.close(); srv.close(); process.exit(bad ? 1 : 0);
 })();
