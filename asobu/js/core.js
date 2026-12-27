@@ -502,9 +502,37 @@
 
     // ---- かう（そうびと くすりは まちの おみせで コインで。ブロックは おうちだけに使う） ----
     C.items = function (k) { return R.items.filter(function (i) { return i.k === k && !i.wait && !i.off; }); };   // 並びは表の順。wait＝絵がまだ無い物
-    C.nextItem = function (s, k) { var l = C.items(k), i = l.map(function (x) { return x.id; }).indexOf(s.hero[k]); return l[i + 1] || null; };
-    C.canBuy = function (s, it) { return !!it && T.eff(s.hero) >= it.lv && s.coin >= it.coin; };
-    C.buy = function (s, it) { if (!C.canBuy(s, it)) return false; s.coin -= it.coin; s.hero[it.k] = it.id; return true; };
+    // s.have＝買った武器と服。買った物は残り、いつでも持ち替えられる。?v=74 より前の記録は、今の装備までの物を全部持っていることにする（前は店の順に買う決まりだったため。add＝後から増やした物）
+    C.haveInit = function (s) { if (s.have) return; s.have = {}; ['w', 'a'].forEach(function (k) { var now = G.find(R.items, s.hero[k]); C.items(k).forEach(function (x) { if (x.id === s.hero[k] || !x.add && now && x.v <= now.v) s.have[x.id] = 1; }); }); };
+    C.has = function (s, id) { C.haveInit(s); return !!s.have[id]; };
+    C.nextItem = function (s, k) {                                  // 店のおすすめ：今より強くて、いま買えるいちばん強い物。買える物が無ければ、次に強い物
+      var now = G.find(R.items, s.hero[k]), l = C.items(k).filter(function (x) { return x.v > now.v && !C.has(s, x.id); }), can = l.filter(function (x) { return C.canBuy(s, x); }); return can[can.length - 1] || l[0] || null;
+    };
+    C.canBuy = function (s, it) { return !!it && !C.has(s, it.id) && T.eff(s.hero) >= it.lv && s.coin >= it.coin; };
+    C.buy = function (s, it) { if (!C.canBuy(s, it)) return false; s.coin -= it.coin; s.have[it.id] = 1; s.hero[it.k] = it.id; return true; };
+    C.wear = function (s, it) { if (!C.has(s, it.id)) return false; s.hero[it.k] = it.id; return true; };
+    // ---- 道具（rules.json の tools）。数は s.tool、回復薬だけは前からの s.pot ----
+    C.tool = function (id) { return G.find(R.tools.list, id); };
+    C.toolN = function (s, id) { return id === 'pot' ? s.pot : s.tool && s.tool[id] || 0; };
+    function toolAdd(s, id, n) { if (id === 'pot') s.pot += n; else { s.tool = s.tool || {}; s.tool[id] = (s.tool[id] || 0) + n; } }
+    C.toolRoom = function (s, id) { var t = C.tool(id); return Math.max(0, Math.min(t.max - C.toolN(s, id), Math.floor(s.coin / t.coin))); };   // いま買える数
+    C.buyTool = function (s, id, n) { n = n || 1; if (n < 1 || n > C.toolRoom(s, id)) return false; s.coin -= C.tool(id).coin * n; toolAdd(s, id, n); return true; };
+    // 戦いの中で使えるか。だめな時は理由（none＝無い、full＝使わなくてよい、max＝この戦いではもう使えない）。手番も問題もランプも変えない
+    C.toolWhy = function (s, B, id) {
+      var t = C.tool(id), l = [B.hero, B.friend]; if (!C.toolN(s, id)) return 'none'; B.tools = B.tools || []; if (B.tools.length >= R.tools.battle || t.mp && B.tools.some(function (x) { return C.tool(x).mp; })) return 'max';
+      return (t.rate ? l.some(function (u) { return u.hp > 0 && u.hp < u.s.hp; }) : t.mp ? l.some(function (u) { return u.mp < (u.s.mp || 0); }) : t.shield ? !B.shield || B.shield.rate > t.shield : (B.up || 1) < t.up) ? '' : 'full';
+    };
+    C.toolUse = function (s, B, id) {
+      if (C.toolWhy(s, B, id)) return null; var t = C.tool(id), o = {}; toolAdd(s, id, -1); B.tools.push(id);
+      ['hero', 'friend'].forEach(function (k) { var u = B[k], h = u.hp, m = u.mp; if (t.rate && u.hp > 0) u.hp = Math.min(u.s.hp, u.hp + Math.round(u.s.hp * t.rate)); if (t.mp) G.mpAdd(u, Math.round((u.s.mp || 0) * t.mp)); o[k] = [u.hp - h, u.mp - m]; });
+      if (t.shield) B.shield = { rate: t.shield, left: 1 }; if (t.up) B.up = t.up; return o;
+    };
+    // 歩いている時に使う（HP・MPをもどす物だけ）
+    C.canTool = function (s, id) { var t = C.tool(id); return C.toolN(s, id) > 0 && ['hero', s.friend].some(function (k) { return t.rate ? C.hpOf(s, k) < C.maxHp(s, k) : t.mp ? C.mpOf(s, k) < C.maxMp(s, k) : false; }); };
+    C.takeTool = function (s, id) {
+      if (!C.canTool(s, id)) return false; var t = C.tool(id); toolAdd(s, id, -1);
+      ['hero', s.friend].forEach(function (k) { if (t.rate) s.hurt[k] = Math.max(0, C.maxHp(s, k) - C.hpOf(s, k) - Math.round(C.maxHp(s, k) * t.rate)); if (t.mp) s.tire[k] = Math.max(0, C.maxMp(s, k) - C.mpOf(s, k) - Math.round(C.maxMp(s, k) * t.mp)); }); return true;
+    };
     C.buyPot = function (s) { if (s.pot >= R.heal.max || s.coin < R.heal.price) return false; s.coin -= R.heal.price; s.pot++; return true; };
 
     // ---- たてる ----
@@ -549,7 +577,7 @@
       // ?v=33 から、男の子の服も女の子と同じ7つ（hero.wear）。前の「ナイト」は鎧、ほかは赤いジャケットにする
       if ((s.ver || 0) < 33) { if ((s.hero.kind || 'boy') === 'boy') s.hero.wear = (s.hero.form == null ? s.hero.lv >= 20 : s.hero.form === 2) ? 'yoroi' : 'fudan'; delete s.hero.form; }
       if (!s.ver) { var need = {}; MOVED.forEach(function (id) { if (s.beaten[id] && !s.homes[id]) { var t = mon(id).type; need[t] = (need[t] || 0) + C.homeNeed(id); } }); Object.keys(need).forEach(function (t) { s.bag[t] = Math.max(s.bag[t] || 0, need[t]); }); }
-      s.tire = s.tire || {}; s.grade = s.grade || { kanji: 0 }; TYPES.forEach(function (t) { s.bag[t] = s.bag[t] || 0; }); s.ver = C.VER;
+      s.tire = s.tire || {}; s.grade = s.grade || { kanji: 0 }; TYPES.forEach(function (t) { s.bag[t] = s.bag[t] || 0; }); s.ver = C.VER; C.haveInit(s); s.tool = s.tool || {};
       s.set = s.set || {}; s.boss = s.boss || {}; T.palFix(s.hero, s.friends.filter(C.isKid)); if (s.hero.won != null) return s;
       var h = s.hero, lv = h.lv, q = s.quiz.lv || 1, g = T.create(), i; Object.keys(g).forEach(function (k) { if (h[k] == null) h[k] = g[k]; }); h.won = s.clear > C.last ? 1 : 0; h.now = T.top(h); h.exp = h.exp || 0;
       q = q > 5 ? q + 1 : q; for (i = 1; i < q; i++) h.st[i] = { n: 0, last: [], first: Array(R.learn.master.fast.first).fill(1), other: 0, days: [], old: 1 };   // 前の決まりで もう通った段は、身についたことにする
