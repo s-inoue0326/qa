@@ -43,5 +43,7 @@
   function ans(o, no) { var l = o.seq.slice(0, o.len + no); return o.back ? l.reverse() : l; }
 
   function make(lv, id) { return id === 'omori' ? omori(lv) : id === 'suberi' ? suberi(lv) : id === 'tumiki' ? tumiki(lv) : suzu(lv); }
-  root.Shima2Core = { LV: LV, N: N, DIR: DIR, make: make, few: few, tilt: tilt, slide: slide, solve: solve, safe: safe, twist: twist, ans: ans, fix: fix };
+  // 氷すべり：これだけ すべっても着かなければ「まちがい」1回（いちばん短い道＋3。5・6さいは ゆるく）
+  function many(o, lv) { return lv === 'k' ? o.n * 2 + 4 : o.n + 3; }
+  root.Shima2Core = { LV: LV, N: N, DIR: DIR, make: make, few: few, tilt: tilt, slide: slide, solve: solve, safe: safe, many: many, twist: twist, ans: ans, fix: fix };
 })(typeof window === 'undefined' ? globalThis : window);
