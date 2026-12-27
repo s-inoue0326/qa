@@ -24,7 +24,7 @@
     play: function (list, o) {
       return new Promise(function (ok) {
         var i = 0, t0 = 0, w = el('<div class="ov story"><button class="skip">とばす</button><div class="stage"></div><div class="panel talk"><div class="tx"></div><div class="dots">' + list.map(function () { return '<i></i>'; }).join('') + '</div><span class="nx">▼ つぎ</span></div></div>'), st = w.querySelector('.stage'); if (T.still) w.classList.add('nomo');
-        function put() { var x = list[i]; t0 = Date.now(); st.className = 'stage'; st.style.backgroundImage = 'url(img/bg/machi_' + DAY[x.pic] + '.webp)'; SC[x.pic](st, o); w.querySelector('.tx').innerHTML = x.say.join('<br>'); w.querySelectorAll('.dots i').forEach(function (d, k) { d.classList.toggle('on', k === i); }); root.Bgm.play(x.bgm); if (x.se) root.Sound.play(x.se); if (!T.still) st.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 260 }); }
+        function put() { var x = list[i]; t0 = Date.now(); st.className = 'stage'; st.style.backgroundImage = 'url(img/bg/machi_' + DAY[x.pic] + '.webp)'; SC[x.pic](st, o); w.querySelector('.tx').innerHTML = '<span>' + x.say.join('<br>') + '</span>'; w.querySelectorAll('.dots i').forEach(function (d, k) { d.classList.toggle('on', k === i); }); root.Bgm.play(x.bgm); if (x.se) root.Sound.play(x.se); if (!T.still) st.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 260 }); }
         function end() { w.remove(); ok(); }
         w.addEventListener('click', function (e) { root.Sound.unlock(); if (e.target.closest('.skip')) { root.Sound.play('tap'); return end(); } if (Date.now() - t0 < 250) return; root.Sound.play('tap'); if (++i < list.length) put(); else end(); });
         document.body.appendChild(w); put();
