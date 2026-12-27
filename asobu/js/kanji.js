@@ -71,7 +71,7 @@
     var L = ink.map(function (l, i) { for (var s = 0, k = 1; k < l.length; k++) s += dist(l[k], l[k - 1]); return [s, i]; }).filter(function (a) { return a[0] < LIM.speck; }).sort(function (a, b) { return a[0] - b[0]; }).slice(0, n).map(function (a) { return a[1]; });
     return ink.filter(function (l, i) { return L.indexOf(i) < 0; });
   }
-  // 読めるかどうかで決める（?v=67〜）。形のくずれ・大きさ・かたむき・つなぎ目・書き順では外さない。外すのは、ほかの字に見える・大事な線が足りない・なぐり書き の時だけ
+  // 読めるかどうかで決める（?v=68〜）。形のくずれ・大きさ・かたむき・つなぎ目・書き順では外さない。外すのは、ほかの字に見える・大事な線が足りない・なぐり書き の時だけ
   // 手がさわった点が まじることがあるので、ごく短い線を外した形でも比べ、よい方をとる
   function judge(tpl, ink, others) {
     ink = clean(tpl, ink); if (!ink.length) return { g: 'miss', d: 100 };
