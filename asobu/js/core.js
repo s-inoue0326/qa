@@ -68,6 +68,8 @@
     };
     C.GRADES = Object.keys(R.learn.grades).map(Number).filter(Boolean);
     C.easier = function (s, k) { return R.learn.easier[k] || k; };   // もとになる力の段を rules.json の learn.easier に1つずつ決めてある
+    // はじめの仲間を選び直す：選んだ子を先頭にして連れて行く。前の仲間・たまごの子・レベルは残る
+    C.starter = function (s, id) { if (!G.find(A.starters, id)) return false; s.friends = [id].concat(s.friends.filter(function (f) { return f !== id; })); s.friend = id; return true; };
     C.dexStats = function (s, m) { return m.art === 'egg' || G.find(A.starters, m.id) ? C.friendStats(s, m.id) : G.stats(R, 'enemy', s.hero.lv, { tier: m.tier, role: m.role, st: m.st }); };   // 図鑑：今の主人公と同じレベルのときの強さ
     C.askStep = function (s, B, day, warm) { return B && B.lamp ? B.steps[B.lamp.asked % B.steps.length] : warm ? T.easy(s.hero, day) : T.pick(s.hero, G.rng(nextSeed(s)), day); };   // つぎに出す もんだいの段
     // ---- 体力（戦いが終わっても残る）。s.hurt＝へった分だけを持つので、レベルが上がると その分だけ元気になる ----
@@ -330,7 +332,7 @@
     C.osusume = function (s, key, calm, Small) {
       var o = R.osusume[key], keep = !!s.hero.grade && !s.small;
       if (!keep) { C.setMath(s, o.math, 1); C.setKanji(s, o.kanji, 0); C.initSub(s, o.math); if (o.kana != null) C.setKana(s, o.kana); }
-      C.setAns(s, o.ans); s.opt.mode = o.mode; s.opt.len = 0; /* 時間で区切らない（本人 12-27） */ ['slow', 'wait', 'free', 'still', 'low', 'calm'].forEach(function (k) { s.opt[k] = k === 'slow' && !!o.slow || !!calm; }); s.opt.yomi = !!o.yomi;
+      C.setAns(s, o.ans); s.opt.mode = o.mode; s.opt.len = 0; /* 時間で区切らない（本人 12-27） */ ['slow', 'wait', 'free', 'still', 'low', 'calm'].forEach(function (k) { s.opt[k] = k === 'slow' && !!o.slow || !!calm; }); s.opt.yomi = !!o.yomi; s.opt.noauto = !!o.small;   // noauto＝オートのボタンを出さない
       if (o.school) { s.pack = s.pack || { g: 0, st: {} }; s.pack.g = o.school; }
       if (o.small) { s.small = s.small && s.small.age === o.small ? s.small : Small.start(o.small); (s.san = s.san || {}).on = 0; if (s.small.adv) s.opt.auto = true; } else if (s.small) { delete s.small; if (s.san) delete s.san.on; }
       return keep;

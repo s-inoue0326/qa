@@ -4,6 +4,7 @@
   'use strict';
   function L(n, t, mode, turn, deep) { return { n: n, t: t, mode: mode, turn: turn || 0, deep: deep || 1 }; }
   var LEVELS = {
+    k: [L(4, 1, 'show'), L(4, 2, 'show'), L(4, 1, 'hide'), L(4, 2, 'show'), L(4, 2, 'hide')],
     a: [L(4, 2, 'show'), L(4, 2, 'hide'), L(4, 3, 'hide'), L(5, 3, 'show'), L(5, 3, 'hide')],
     b: [L(4, 2, 'hide'), L(5, 3, 'hide'), L(4, 2, 'show', 1), L(5, 3, 'show', 2), L(5, 3, 'hide', 1)],
     c: [L(5, 3, 'hide'), L(5, 3, 'show', 1, 2), L(5, 3, 'hide', 1), L(6, 4, 'hide'), L(6, 3, 'hide', 2, 2)],
