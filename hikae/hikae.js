@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
   var DB = 'qa_hikae', ST = 'k', MAX = 6e6;
-  var SECRET = /^(qa_ext|qa_gl|qa_bk)$/;                     // 鍵は控えない
+  var SECRET = /^(qa_ext|qa_gl|qa_bk|qa_mm_na)$/;            // 鍵と、お子さんの名前（seicho/ の見守り）は控えない
   var LIVE = /^(qa_failed|qa_tmS|qa_zrS|qa_home|qa_reqQ|qa_reqL|qa_ideaQ|qa_ideaL|qa_verAt|qa_errLog|qa_recQ|qa_memoPend|qa_oldDraft|qa_gls|ichimon_draft_v2)$|^qa_(kzDirty|kizukiSync|kzDraft)/;   // 送りかけ・途中の位置。控えには入れるが、戻すときは書かない（古い答えを二重に送らないため）
   var MINE = /^(qa_|mgp_|ichimon_)/;                         // 同じ github.io の別のページの物は触らない
   function rq(q) { return new Promise(function (ok, ng) { q.onsuccess = function () { ok(q.result); }; q.onerror = function () { ng(q.error); }; }); }
@@ -67,12 +67,14 @@
     d = { id: Array.from(crypto.getRandomValues(new Uint8Array(6)), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''), name: n };
     await put('dev', d); return d;
   }
+  // お子さんの名前は、控えにも入れない（本当の名前を付けることがあるため）。端末の中と、戻した後の画面では「あそぶ人」になる
+  function noName(d) { if (d.kids) d.kids = d.kids.map(function (r) { var v = r[1]; if (!v || !v.hero || !v.hero.name) return r; return [r[0], Object.assign({}, v, { hero: Object.assign({}, v.hero, { name: '' }) })]; }); return d; }
   // gap：前に送ってからこの分だけ空ける（分）。0なら、変わっていなくても今すぐ送る
   async function run(gap) {
     if (!(await cred())) return { no: 'link' };
     var last = (await get('last')) || {};
     if (gap && Date.now() - Math.max(last.at || 0, last.chk || 0, ((await get('err')) || {}).at || 0) < gap * 60000) return { no: 'wait' };   // 失敗した後も同じだけ空ける
-    var d = await collect(), t = JSON.stringify(d), sum = hash(t);
+    var d = noName(await collect()), t = JSON.stringify(d), sum = hash(t);
     if (!Object.keys(d.ls).length && !(d.kids && d.kids.length) && !(d.moshi && d.moshi.length)) return { no: 'empty' };   // 記録が消えた端末の「空」を控えとして送らない
     if (gap && sum === last.sum) { last.chk = Date.now(); await put('last', last); return { no: 'same' }; }
     var p = await pack(t), m = await me(); if (p.z.length > MAX) throw new Error('控えが大きすぎます');
@@ -86,6 +88,8 @@
   function lock(f) { return navigator.locks ? navigator.locks.request('qa_hikae', { ifAvailable: true }, function (l) { return l ? f() : { no: 'busy' }; }) : f(); }
   async function restore(d, part) {
     var done = [];
+    // 名前の無い控えを戻す時は、いま端末にある名前を残す
+    if (part.kids && d.kids) { var old = {}; ((await dump('kids_save', 'save')) || []).forEach(function (r) { if (r[1] && r[1].hero) old[r[0]] = r[1].hero.name; }); d = Object.assign({}, d, { kids: d.kids.map(function (r) { var v = r[1]; return !v || !v.hero || v.hero.name ? r : [r[0], Object.assign({}, v, { hero: Object.assign({}, v.hero, { name: old[r[0]] || 'あそぶ人' }) })]; }) }); }
     async function into(name, store, rows, mk) {
       if (!rows || !rows.length) return 0;
       var db = await openOld(name);
@@ -105,7 +109,7 @@
     var a = ''; try { a = decodeURIComponent(m[1]); } catch (e) { }
     if (!okApi(a)) return false; await put('link', { api: a, key: m[2] }); return true;
   }
-  var H = root.Hikae = { run: function (g) { return lock(function () { return safe(g); }); }, status: status, why: why, call: call, full: full, cred: cred, link: link, collect: collect, pack: pack, unpack: unpack, restore: restore, me: me, get: get, put: put, hash: hash };
+  var H = root.Hikae = { run: function (g) { return lock(function () { return safe(g); }); }, status: status, why: why, call: call, full: full, cred: cred, link: link, collect: collect, pack: pack, unpack: unpack, restore: restore, me: me, open: openOld, get: get, put: put, hash: hash };
   // <script src=…hikae.js data-gap="60"> と書いたページでは、開いて20秒後と、その後1分おきに「前から60分たったか」を見て、たっていれば送る。
   // window.HikaeBusy() が true の間（問題を解いている・記録を送っている）は送らない
   var me0 = document.currentScript, gap = me0 && +me0.dataset.gap;
