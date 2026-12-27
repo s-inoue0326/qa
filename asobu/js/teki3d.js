@@ -59,7 +59,7 @@
         // ふれた：上から下りてきた＝ふんだ、それ以外＝ぶつかった
         if (e.cool > 0 || e.off) continue; var z = e.size || 1, R = e.w * z + W;
         if (p.vy < -0.5 && d < R + 0.18 && p.y > e.y + e.h * z * 0.42 && p.y < e.y + e.h * z + 0.25) { e.cool = 0.35; if (e.move === 'toge' && e.out > 0.5) { if (o.onPoke) o.onPoke(e, p); } else if (o.onStomp) o.onStomp(e, p); }
-        else if (d < R - 0.05 && p.y < e.y + e.h * z * 0.6 && p.y > e.y - 1.2 && e.st !== 'dizzy') { e.cool = 1.1; if (o.onTouch) o.onTouch(e, p); }
+        else if (d < R - 0.05 && p.y < e.y + e.h * z * 0.6 && p.y > e.y - 0.6 && e.st !== 'dizzy') { e.cool = 1.1; if (o.onTouch) o.onTouch(e, p); }
       }
     };
     return T;
