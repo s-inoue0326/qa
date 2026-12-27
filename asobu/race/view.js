@@ -63,13 +63,14 @@
     };
     // i 番目の車だけ、乗る人を替える（参加の画面）
     V.swap = function (i, id) { var c0 = V.cars[i]; c0.want = id; return load(id).then(function (r) { var c = V.cars[i]; if (c !== c0 || c.want !== id || !V.men) return; [c.root, c.sh, c.tag].forEach(function (o) { if (!o) return; var h = new T3.Group(); h.add(o); free(h); }); V.cars[i] = car(id, i, r, false, []); }); };
+    var flameG = new T3.ConeGeometry(0.075, 0.42, 7), glowG = new T3.IcosahedronGeometry(0.13, 0), ballG = new T3.IcosahedronGeometry(0.98, 2);
     function car(id, i, r, duo, ids) {
       var kt = V.kt, men = V.men, c = { root: new T3.Group(), tilt: new T3.Group(), wheels: [], id: id, col: men && men[i] || (duo && i === 1 && paint(id) === paint(ids[0]) ? '#e23b34' : paint(id)) }, pm = new T3.MeshLambertMaterial({ vertexColors: true, color: c.col });
       c.tilt.add(mesh(kt.main), mesh(kt.paint, pm)); c.sit = mesh(r.sit); c.sit.position.y = 0.05; c.tilt.add(c.sit); if (r.win) { c.win = mesh(r.win); c.win.position.y = 0.05; c.win.visible = false; c.tilt.add(c.win); }
       [[0.37, 0.44], [-0.37, 0.44], [0.38, -0.32], [-0.38, -0.32]].forEach(function (p, k) { var w = mesh(kt.wheel), s = new T3.Group(); if (p[0] < 0) w.rotation.y = Math.PI; var sp = new T3.Group(); sp.add(w); s.add(sp); s.position.set(p[0], 0.165, p[1]); s.scale.setScalar(k > 1 ? 1.08 : 1); c.root.add(s); c.wheels.push({ st: s, sp: sp }); });
-      c.flame = [-0.14, 0.14].map(function (x) { var f = new T3.Mesh(new T3.ConeGeometry(0.075, 0.42, 7), new T3.MeshBasicMaterial({ color: '#ffb02e' })); f.rotation.x = -Math.PI / 2; f.position.set(x, 0.2, -0.86); f.visible = false; c.tilt.add(f); return f; });
-      c.glow = i && !(men && men[i]) ? [] : [-0.4, 0.4].map(function (x) { var f = new T3.Mesh(new T3.IcosahedronGeometry(0.13, 0), new T3.MeshBasicMaterial({ color: '#ffffff' })); f.position.set(x, 0.1, -0.52); f.visible = false; c.root.add(f); return f; });   // ためた段の色で 後ろのタイヤが光る
-      c.sh = new T3.Mesh(shGeo, shMat); c.sh.scale.set(2.6, 1, 3.3); c.ball = new T3.Mesh(new T3.IcosahedronGeometry(0.98, 2), bubble()); c.ball.position.y = 0.5; c.ball.visible = false; c.root.add(c.ball);
+      c.flame = [-0.14, 0.14].map(function (x) { var f = new T3.Mesh(flameG, new T3.MeshBasicMaterial({ color: '#ffb02e' })); f.rotation.x = -Math.PI / 2; f.position.set(x, 0.2, -0.86); f.visible = false; c.tilt.add(f); return f; });
+      c.glow = i && !(men && men[i]) ? [] : [-0.4, 0.4].map(function (x) { var f = new T3.Mesh(glowG, new T3.MeshBasicMaterial({ color: '#ffffff' })); f.position.set(x, 0.1, -0.52); f.visible = false; c.root.add(f); return f; });   // ためた段の色で 後ろのタイヤが光る
+      c.sh = new T3.Mesh(shGeo, shMat); c.sh.scale.set(2.6, 1, 3.3); c.ball = new T3.Mesh(ballG, bubble()); c.ball.position.y = 0.5; c.ball.visible = false; c.root.add(c.ball);
       if (r.far) { c.far = mesh(r.far); c.far.position.y = 0.05; c.far.visible = false; c.tilt.add(c.far); }
       if (duo && i === 1 || men && men[i]) { var tg = label(men ? 72 : 160, 72); write(tg, men ? String(i + 1) : 'あいて', '#ffffff', men ? men[i] : '#d6186f'); c.wide = men ? 1 : 2.2; c.tag = new T3.Sprite(new T3.SpriteMaterial({ map: tg.t, fog: false, depthTest: false })); c.tag.renderOrder = 5; cars.add(c.tag); }
       c.root.add(c.tilt); c.root.scale.setScalar(K); c.root.rotation.order = 'YXZ'; cars.add(c.root, c.sh); return c;
@@ -86,9 +87,9 @@
 
     // ---- 1コマ描く ----
     // 画面を分けるとき（V.split）は、画面ごとに カメラの状態 e を持つ。ch＝向き、fov＝広さ、shake＝ゆれ、back＝後ろを見ていたか、y＝高さ
-    var t = 0, eyes = [{ ch: null, fov: 0, shake: 0 }], panes = null;
+    var t = 0, eyes = [{ ch: null, fov: 0, shake: 0 }], panes = null, lvOne = null;   // lvOne＝3人以上で 先に軽くする前の段
     // l：[[x, y, 幅, 高さ], …]（左上から。画面のピクセル）。null で 1つの画面にもどす
-    V.split = function (l) { panes = l && l.length ? l : null; eyes = (panes || [0]).map(function () { return { ch: null, fov: 0, shake: 0 }; }); sky(); if (V.w) V.size(V.w, V.h); };
+    V.split = function (l) { var many = !!l && l.length > 2; if (many && lvOne == null) { lvOne = lv; lv = Math.max(lv, 2); } else if (!many && lvOne != null) { lv = lvOne; lvOne = null; } panes = l && l.length ? l : null; eyes = (panes || [0]).map(function () { return { ch: null, fov: 0, shake: 0 }; }); sky(); if (V.w) V.size(V.w, V.h); };
     function sky() { canvas.style.background = !V.sky ? '' : !panes ? V.sky : panes.map(function (p) { return V.sky + ' ' + p[0] + 'px ' + p[1] + 'px/' + p[2] + 'px ' + p[3] + 'px no-repeat'; }).join(',') + ',#2b2340'; }
     V.reset = function () { eyes.forEach(function (e) { e.ch = null; e.shake = 0; }); dots.forEach(function (d, i) { d.life = 0; cube.setMatrixAt(i, HIDE); }); };
     V.shake = function (v, i) { if (!V.still) eyes[i || 0].shake = v; };
@@ -130,7 +131,7 @@
       var ch = e.ch, L = LV[lv], big = far(), fine = panes ? L.fine * 0.6 : L.fine, lod = panes ? Math.min(L.lod, panes.length > 2 ? 5 : 9) : L.lod, cx = cam.position.x, cz = cam.position.z; V.groups.forEach(function (m) { var s = m.boundingSphere, d = Math.hypot(s.center.x - cx, s.center.z - cz) - s.radius; m.visible = d < (FINE.test(m.userData.n) ? fine : big); });
       // くぐり終わった門は、カメラの前で 画面を ふさぐので 消す
       if (ch != null) V.signs.forEach(function (m) { m.visible = (m.position.x - cx) * Math.sin(ch) + (m.position.z - cz) * Math.cos(ch) > 5; });
-      g.karts.forEach(function (k, i) { var c = V.cars[i], d = cam.position.distanceTo(c.root.position); if (k === me) { c.root.visible = c.sh.visible = true; if (c.far) { c.far.visible = false; c.sit.visible = true; } if (c.tag) c.tag.visible = false; return; } c.root.visible = d > (mode === 'menu' ? 10.5 : 4) && d < big && !(panes && mode === 'menu'); c.sh.visible = c.root.visible; if (c.tag) { var z = Math.max(24, Math.min(w, h, 900) * 0.042) / h * 2 * d * Math.tan(cam.fov * Math.PI / 360); c.tag.visible = c.root.visible && d > 6.5 && mode === 'race'; c.tag.position.set(k.x, k.y + 2.7 + z * 0.6, k.z); c.tag.scale.set(c.wide * z, z, 1); } if (c.far) { c.far.visible = d > lod; c.sit.visible = !c.far.visible; } });
+      g.karts.forEach(function (k, i) { var c = V.cars[i], d = cam.position.distanceTo(c.root.position); var near = !panes || k === me || d < 45; c.wheels.forEach(function (w) { w.st.visible = near; }); if (k === me) { c.root.visible = c.sh.visible = true; if (c.far) { c.far.visible = false; c.sit.visible = true; } if (c.tag) c.tag.visible = false; return; } c.root.visible = d > (mode === 'menu' ? 10.5 : 4) && d < big && !(panes && mode === 'menu'); c.sh.visible = c.root.visible && near; if (c.tag) { var z = Math.max(24, Math.min(w, h, 900) * 0.042) / h * 2 * d * Math.tan(cam.fov * Math.PI / 360); c.tag.visible = c.root.visible && d > 6.5 && mode === 'race'; c.tag.position.set(k.x, k.y + 2.7 + z * 0.6, k.z); c.tag.scale.set(c.wide * z, z, 1); } if (c.far) { c.far.visible = d > lod; c.sit.visible = !c.far.visible; } });
     }
     function camera(e, k, dt, mode) {
       var tall = cam.aspect < 0.9, h, d = tall ? 7.4 : 6.0, up = tall ? 4.1 : 3.0, f = tall ? 74 : cam.aspect < 1.5 ? 60 : 54;

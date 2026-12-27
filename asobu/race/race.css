@@ -111,7 +111,7 @@
 @media (max-width:600px){.rc .rc-long .rc-ans button{font-size:19px}.rc-wide .rc-ans{grid-template-columns:1fr}.rc .rc-wide .rc-ans button{min-height:54px;font-size:22px}}
 @media (max-height:480px){.rc-long .rc-big{font-size:26px}.miss .rc-lamps,.miss .rc-no{display:none}}
 .rc-link.none .rc-lk,.rc-link.none [data-turn]{display:none}
-@media (max-width:600px){.rc .pick .rc-c:has([data-back]){flex-wrap:wrap}.rc .pick .rc-c:has([data-back]) .go{flex:1 0 100%;min-height:54px}}   /* あそぶページから開いたとき：ボタンが4つなので「スタート」を次の行に */
+@media (max-width:600px){.rc .pick .rc-c{flex-wrap:wrap}.rc .pick .rc-c .go{flex:1 0 100%;min-height:54px}}   /* あそぶページから開いたとき：ボタンが4つなので「スタート」を次の行に */
 @media (max-height:480px){.rc-link{padding-top:4px}.rc-link h2{font-size:18px;margin:0}.rc-qr{width:min(52vh,34vw)}}
 /* みんなで対戦：1台の画面を分ける。--c＝その人の色、--f＝画面の大きさに合わせた倍率 */
 .rc-many>button{display:block;width:100%;text-align:left;margin:0 0 14px;padding:12px 18px}.rc-many>button b{display:block;font-size:24px}.rc-many>button span{font-size:16px;font-weight:600;color:#5a4c3e;word-break:normal}
@@ -148,3 +148,14 @@
 .rc-n4{position:absolute;left:50%;top:50%;width:50%;height:50%;margin:0;display:grid;place-content:center;text-align:center;color:#fff;font-size:calc(20px*max(.75,var(--m)));line-height:2}
 .yoko .rc-it{right:max(36px,calc(16px*var(--f)))}.yoko .rt .rc-it{right:auto;left:max(36px,calc(16px*var(--f)))}.sm .rc-pi rt{display:none}
 .tate .rc-pp:not(.bot) .rc-jb{bottom:calc(92px*max(.8,var(--m)))}
+/* 「もどる」：どの画面でも右上（あそぶページと同じ場所・見た目） */
+.rc button.rc-bk{position:absolute;z-index:3;right:calc(10px + var(--r));top:calc(8px + var(--t));min-height:48px;padding:3px 12px 3px 8px;display:flex;align-items:center;gap:4px;background:#d7ecff;color:#12406b;font-size:18px;font-weight:800;white-space:nowrap;pointer-events:auto}.rc-bk svg{width:20px;height:20px;fill:currentColor}
+.rc-hud .rc-ps{right:calc(130px + var(--r));top:calc(8px + var(--t));height:48px}.n2.tate .rc-ps,.rc-pt .rc-ps{left:auto;margin:0;right:calc(130px + var(--r));height:48px}
+.rc-pp:not(.bot) .rc-pr{top:calc(62px + 4px*var(--f) + var(--t))}.rc-pp:not(.bot) .rc-pi{top:calc(62px + 74px*var(--f) + var(--t))}.rc-pp:not(.bot) .rc-jh{top:calc(64px + var(--t))}.rc-pp:not(.bot) .rc-it{top:calc(62px + 6px*var(--f) + var(--t))}
+.yoko .rc-it{right:calc(16px*var(--f))}.yoko .rt .rc-it{right:auto;left:calc(16px*var(--f))}.n2.tate .rc-pp:not(.bot) .rc-it{right:calc(16px*var(--f))}
+.rc-qs b{display:inline-grid;place-items:center;width:1.5em;height:1.5em;border-radius:1em;background:#fff;color:var(--ink);border:2px solid var(--line);line-height:1}.rc-qk{margin:0;font-size:calc(18px*var(--f));line-height:2.1}.rc-qk span{white-space:nowrap;margin:0 .3em}.rc-qk b{display:inline-grid;place-items:center;min-width:1.7em;height:1.7em;padding:0 .3em;margin-right:.2em;border-radius:1em;background:#fff;border:2px solid var(--line);line-height:1}
+.rc .wide .rc-qc button{font-size:calc(18px*var(--f))}.rc-c.soon{opacity:.45}.rc-n4 span{display:block}
+@media (max-width:600px){.rc button.rc-bk{right:calc(6px + var(--r));font-size:16px;padding:3px 9px 3px 6px}.rc-hud .rc-ps,.rc-pt .rc-ps{right:calc(108px + var(--r))!important}.rc .rc-tt{top:calc(64px + var(--t))}}
+@media (max-height:480px){.rc-ov.pick{padding-right:calc(122px + var(--r));padding-left:calc(74px + var(--l))}.rc-ov.pick .rc-pn{width:100%!important;max-width:560px}}
+@media (max-height:480px) and (max-width:800px){.rc-ov.mid:not(.ask):not(.lk){padding-left:calc(74px + var(--l));padding-right:calc(120px + var(--r))}}
+@media (max-height:480px){.rc-ov.pick .rc-c{flex-wrap:nowrap}.rc-ov.pick .rc-c button{padding:4px 12px;font-size:16px}.rc-ov.pick .rc-c button.go{padding:4px 34px;font-size:22px}}
