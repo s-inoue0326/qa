@@ -66,15 +66,16 @@
       var r = [], cur = from[key(tx, ty)]; while (cur) { r.unshift(cur[1]); cur = from[key(cur[0][0], cur[0][1])]; } return r;
     }
     function tap(e) {
-      if (o.busy()) return; e.preventDefault(); var r = c.getBoundingClientRect(), B = U * k, x = Math.floor(((e.clientX - r.left) * dpr + cam[0]) / B), y = Math.floor(((e.clientY - r.top) * dpr + cam[1]) / (base.CH * k)), f = D.foeAt(st, x, y) || D.foeAt(st, x, y + 1); held = null; bump = '';
+      if (o.busy()) return; e.preventDefault(); if (big) return W.map(false); var r = c.getBoundingClientRect(), B = U * k, x = Math.floor(((e.clientX - r.left) * dpr + cam[0]) / B), y = Math.floor(((e.clientY - r.top) * dpr + cam[1]) / (base.CH * k)), f = D.foeAt(st, x, y) || D.foeAt(st, x, y + 1); held = null; bump = '';
       if (f && Math.abs(f.x - st.x) + Math.abs(f.y - st.y) === 1) { Object.keys(D.DIR).forEach(function (d) { if (st.x + D.DIR[d][0] === f.x && st.y + D.DIR[d][1] === f.y) st.d = d; }); return W.act(); }
       route = path(x, y); go();
     }
-    W.press = function (d) { held = d; route = []; bump = ''; go(); }; W.release = function (d) { if (!d || held === d) held = null; }; W.run = function (v) { fast = !!v; };
-    W.act = function () { if (o.busy()) return; if (!playing) aim(); if (!playing && D.atDoor(st)) return o.onDoor(D.atDoor(st)); next = { t: 'hit' }; route = []; go(); };
+    W.press = function (d) { if (big) W.map(false); held = d; route = []; bump = ''; go(); }; W.release = function (d) { if (!d || held === d) held = null; }; W.run = function (v) { fast = !!v; };
+    W.act = function () { if (o.busy()) return; if (big) return W.map(false); if (!playing) aim(); if (!playing && D.atDoor(st)) return o.onDoor(D.atDoor(st)); next = { t: 'hit' }; route = []; go(); };
     W.pot = function () { next = { t: 'pot' }; return go(); }; W.idle = function () { return !playing; };
     W.floor = function () { held = null; route = []; next = null; floor(); }; W.redraw = function () { base = o.art.cave(st.map, st.f); dim(); };
-    W.map = function () { big = !big; if (o.mini) o.mini.classList.toggle('big', big); };
+    // 大きい地図。もう一度押す・「とじる」・画面のどこをさわっても・歩いても・攻撃しても閉じる（開いたまま遊べなくならないように）
+    W.map = function (v) { big = typeof v === 'boolean' ? v : !big; if (big) { held = null; route = []; } if (o.mini) o.mini.classList.toggle('big', big); if (o.onMap) o.onMap(big); };
     W.pos = function () { return [st.x, st.y]; }; W.state = function () { return st; };
 
     // ---- 絵 ----
