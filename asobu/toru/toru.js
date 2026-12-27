@@ -77,7 +77,7 @@
     try {
       if (!RAW) RAW = await ask(); var play = RAW.kind && !RAW.q.length, no = pass ? null : await judge(play); if (no && no.go) go = 'taberu=' + no.go; else if (no) stop(no.why); else if (play) go = 'asobi=' + RAW.kind + '&lv=' + RAW.lv; else { at = 60; sec = 0; go = 'taberu=' + await finish(pass); }
     } catch (e) { console.error(e); show('s1', true); say(why(e), DEAD.test(e.message) || !imgs.length || RAW && !RAW.q.length ? [] : [['もう一度', function () { make(pass); }]]); if (/NOKEY/.test(e.message)) setup(); else Yomi.say(plain($('mt'))); }
-    clearInterval(tk); if (lock) lock.release().catch(function () {}); busy = false; if (go) { bar(100, 'できた！'); location.href = '../#' + go + '&w=' + WHO; return; }
+    clearInterval(tk); if (lock) lock.release().catch(function () {}); busy = false; if (gone) return; if (go) { say(''); bar(100, 'できた！'); location.href = '../#' + go + '&w=' + WHO; return; }
     pet(false); show('pr', false); show('lg', true); if (RAW && !RAW.q.length) RAW = null; fresh(true);
   }
   function plain(e) { var c = e.cloneNode(true); c.querySelectorAll('rt').forEach(function (x) { x.remove(); }); return c.textContent; }
@@ -166,7 +166,11 @@
     clearTimeout(sure2); sure2 = 0; $('rs').disabled = true; try { await H.call('toReset', []); $('rs').textContent = '取り消しました'; $('sl').value = ''; $('qr').width = 0; show('sb', false); } catch (e) { $('rs').textContent = '取り消せませんでした（もう一度）'; } $('rs').disabled = false;
   };
   $('lkb').onclick = async function () { if (await H.link($('lk').value)) { say(''); fresh(); } else say('リンクの形が違います。全部の文字を貼ってください。'); };
-  window.addEventListener('beforeunload', function (e) { if (busy) e.preventDefault(); });
+  // もどる：ページを選んでいる時は1つ前へ。読み取り中は、1回だけ聞く
+  var gone = false; $('bk').onclick = function (e) {
+    if (pdf) { e.preventDefault(); shut(); scrollTo(0, 0); } else if (busy) { e.preventDefault(); say('やめて、もどる？', [['つづける', function () {}], ['もどる', function () { gone = true; location.href = '../'; }]]); scrollTo(0, 0); }
+  };
+  window.addEventListener('beforeunload', function (e) { if (busy && !gone) e.preventDefault(); });
   (async function () {
     if (location.hash && !WHO) { var h = location.hash; history.replaceState(null, '', location.pathname); await H.link(h); }
     if (WHO) try {
