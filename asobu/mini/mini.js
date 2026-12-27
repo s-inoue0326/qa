@@ -241,7 +241,12 @@
     function touched() { if (hd) known[hd.k] = true; else { var g = X.small && goal(); if (g) known[g.k] = true; } unhand(); idle = 0; } el.addEventListener('pointerdown', touched, true);
     X.tip = function (h) { var m = $('.mi-tip'); if (m) m.remove(); if (!h) return; m = document.createElement('div'); m.className = 'mi-tip'; m.innerHTML = F(h); X.hud.appendChild(m); };
     // ---- 問題：時間は計らない。q＝{ q: 式, a, c: 3つ, lead: 場面の文, pic: まちがえたときに見せる絵（HTML）, see: 記録とプリント用の絵（js/quiz.js と同じ形）, full: 答えの入った式, step, k }。1回目で合ったら true ----
+    // 遊びの途中の問い。小学生の1人目には、宿題（紙）の問題を かわりに出す（本人の依頼 2026-12-28）：opt.kami() → 解き終わったら { ok }、出せる紙が無ければ null（その時は 今までの問い）。記録とコインは opt.kami の側がする
     X.ask = function (q, log) {
+      if (!opt.kami || X.small || q.two || q.w > 0) return X.ask0(q, log); var my = gen; quiet(); wait(true);
+      return Promise.resolve().then(function () { return opt.kami({ id: X.id }); }).catch(function (e) { console.error(e); return null; }).then(function (r) { if (dead || my !== gen) return new Promise(function () {}); wait(false); if (!r) return X.ask0(q, log); if (log) log.push({ q: { k: 'kami', step: null, w: q.w, kami: true }, ok: !!r.ok }); return !!r.ok; });
+    };
+    X.ask0 = function (q, log) {
       return new Promise(function (ok) {
         var t0 = Date.now(), over = false, my = gen, o = X.ov('<div class="mi-pn mi-ask">' + (S0 && +S0.n > 1 && q.w != null ? '<i class="mi-no mi-w" style="--c:' + X.COL[q.w] + '" aria-label="' + (q.w + 1) + '人目の番">' + (q.w + 1) + '</i>' : '') + (q.lead ? '<p class="mi-lead">' + q.lead + '</p>' : '') + '<b class="mi-q">' + F(esc(q.q)) + '</b><div class="mi-ans">' + q.c.map(function (c, i) { return '<button data-i="' + i + '">' + F(esc(c)) + '</button>'; }).join('') + '</div><p class="mi-say" role="status">ゆっくり考《かんが》えていいよ</p><div class="mi-see"></div><div class="mi-c"></div></div>', 'low'), b = [].slice.call(o.querySelectorAll('[data-i]'));
         b.forEach(function (x, i) { x.onclick = function () {
@@ -260,10 +265,11 @@
       return two ? '1回目《かいめ》で正解《せいかい》：1人《ひとり》目《め》 ' + part(false) + '、2人《ふたり》目《め》 ' + part(true) + '<br>（コインは 1人《ひとり》目《め》の分《ぶん》）' : '問題《もんだい》 ' + part(false) + '正解《せいかい》';
     };
     // 途中まで：いまの回で 1回目に合った数（コインの数え方と同じ）。「やめる」で 途中の分も渡す。あそぶページの「おわる」からは X.sofar() を見て渡し、X.close() で閉じる
-    X.sofar = function () { var l = X.log, b = X.base || 0; return !l || !G ? b : b + (G.part ? G.part(l) : l.filter(function (x) { return x.ok && !x.q.two; }).length); };
+    X.sofar = function () { var l = (X.log || 0) && X.log.filter(function (x) { return !x.q || !x.q.kami; }), b = X.base || 0; return !l || !G ? b : b + (G.part ? G.part(l) : l.filter(function (x) { return x.ok && !x.q.two; }).length); };
     function leave() { var n = X.sofar(); X.log = X.st = null; X.base = 0; if (n && opt.onResult) { var r = { right: n, part: true }; results.push(r); try { opt.onResult(r); } catch (e) { console.error(e); } } (opt.only ? close : hub)(); }
     // 終わりの画面：もう1回なら true
     X.result = function (t, body, r) {
+      r.right = Math.max(0, r.right - ((r.log || []).filter(function (x) { return x.ok && x.q && x.q.kami; }).length));   // 紙の問題の コインと記録は opt.kami の側が付けた（二重に渡さない）
       if (X.base) { r.right += X.base; if (r.total) r.total += X.base; X.base = 0; } results.push(r); adapt(r.log); X.log = X.st = null; var g = ''; if (opt.onResult) try { g = opt.onResult(r) || ''; } catch (e) { console.error(e); } var hm = hanamaru();
       return new Promise(function (ok) { X.tip(''); var m = $('.mi-msg'); if (m) m.remove(); var o = X.ov('<div class="mi-pn"><h2>' + t + '</h2>' + body + (g ? '<p><b>' + esc(g) + '</b></p>' : '') + hm + '<div class="mi-c"><button data-back data-bk>もどる</button><button class="go">もう1回《かい》</button></div></div>'); o.querySelector('.go').onclick = function () { X.off(); ok(true); }; o.querySelector('[data-back]').onclick = opt.only ? close : hub; });
     };

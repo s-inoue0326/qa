@@ -136,7 +136,7 @@
     }
     async function finish() {
       mode = 'menu'; X.$('.mi-ps').style.display = 'none'; X.hud.querySelectorAll('.pt-s,.bw-sc').forEach(function (e) { e.style.display = 'none'; }); var ns = tab.map(function (p) { return p.reduce(function (n, f) { return n + f.n; }, 0); }), ts = tab.map(total); X.bgm('win'); cheer = 3;
-      var medal = ns[0] >= 47 ? '金《きん》メダル' : ns[0] >= 42 ? '銀《ぎん》メダル' : ns[0] >= 33 ? '銅《どう》メダル' : '点数《てんすう》', mine = log.filter(function (x) { return !x.q.two; }), miss = ts.length > 1 ? [] : mine.filter(function (x) { return !x.ok; }).slice(0, 3);
+      var medal = ns[0] >= 47 ? '金《きん》メダル' : ns[0] >= 42 ? '銀《ぎん》メダル' : ns[0] >= 33 ? '銅《どう》メダル' : '点数《てんすう》', mine = log.filter(function (x) { return !x.q.two; }), miss = ts.length > 1 ? [] : mine.filter(function (x) { return !x.ok && !x.q.kami; }).slice(0, 3);
       if (await X.done({ game: 'bowl', lv: S.lv, t: 'ゲーム終《お》わり！', medal: medal, v: ts, u: '点《てん》', sub: ns.map(hon), more: (ts.length > 1 ? '' : X.score(log, false)) + (miss.length ? '<br>もう一度《いちど》見《み》よう：' + miss.map(function (x) { return '<span style="white-space:nowrap">' + x.q.full + '</span>'; }).join('　') : ''), pins: ns[0], right: X.stars(log, 0), total: mine.length, log: log })) start();
     }
     async function party(s) { cheer = 2.4; show(who, true); X.msg(s, 'big', 1.9); X.snd('friend'); X.burst(0, 7.8, B.head - 2.6, 60, 5, ['#8fdcff', '#ffffff', '#ffd84a', '#ff8fb8']); X.burst(0, 2, B.head + 2, 40, 5); await X.wait(2000); show(who); }
