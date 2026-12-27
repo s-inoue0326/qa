@@ -98,9 +98,9 @@
     // 基本のブロック（家具・特別な材料・買った物ではない物）は、どれでも同じ1こ。rule.pool＝持っている全部の数（渡さなければ、いくつでも）。はじめの地面のマス（y が BASE より下）は数えない
     function basic(b) { return !!b && b.g !== 'kagu' && !b.zai && !b.buy; }
     X.basic = function (id) { return basic(BY[id]); }; X.used = function () { for (var n = 0, i = BASE * W * D; i < a.length; i++) if (basic(BY[a[i] >> 2])) n++; return n; }; X.rest = function () { return rule.pool == null ? Infinity : Math.max(0, rule.pool - X.used()); };
-    // まとめて建てる（matome.js）。1つでも置けないマスがあれば 何もしない。gift＝その分のブロックをもらう
+    // まとめて建てる（matome.js）。1つでも置けないマスがあれば 何もしない。残りが足りなければ建てない
     X.fits = function (l, id) { return basic(BY[id]) && l.length > 0 && X.blocks + l.length <= MAX && l.every(function (c) { return c[1] >= BASE && room(c[0], c[1], c[2]) && !code(c[0], c[1], c[2]); }); };
-    X.many = function (l, id, r, gift) { if (!X.fits(l, id)) return { ok: false, why: 'space' }; if (gift) { if (rule.pool != null) rule.pool += l.length; } else if (X.rest() < l.length) return { ok: false, why: 'brick' }; return act(l.map(function (c) { return [at(c[0], c[1], c[2]), 0, id * 4 + (BY[id].s ? (r || 0) & 3 : 0)]; })); };
+    X.many = function (l, id, r) { if (!X.fits(l, id)) return { ok: false, why: 'space' }; if (X.rest() < l.length) return { ok: false, why: 'brick' }; return act(l.map(function (c) { return [at(c[0], c[1], c[2]), 0, id * 4 + (BY[id].s ? (r || 0) & 3 : 0)]; })); };
     // 2マスの物の もう1つのマス
     function other(x, y, z, b, r) { return b.tall ? [x, y + 1, z] : b.long ? [x - DIR[r][0], y, z - DIR[r][2]] : null; }
     // 触ったマスから、もとのマスへ（2マスの物の どちらを触っても同じ物になる）

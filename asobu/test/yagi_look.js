@@ -14,7 +14,7 @@ function is(k, a, b) { var ok = JSON.stringify(a) === JSON.stringify(b); if (!ok
     try {
       await p.goto(url); await p.waitForSelector('#go'); await p.waitForFunction(function () { return window.Pack && window.GameSave; });
       await p.evaluate(async function () { var R = await (await fetch('data/rules.json')).json(), E = 0; });
-      await p.click('#go'); await p.click('.skip'); await p.click('#kok'); await p.click('.osu [data-g=g2]'); await p.click('[data-a=ok]'); await p.click('[data-f=p2]'); await p.click('#ok'); await p.waitForSelector('#fd'); await p.waitForTimeout(900);
+      await p.click('#go'); await p.click('.skip'); await p.click('#kok'); await p.click('.osu [data-g=g2]'); await p.click('[data-a=ok]'); await p.click('[data-f=p2]'); await p.click('#ok'); await require('./kamio.js')(p); await p.waitForTimeout(900);
       var B = "s.hero.lv=12;s.hero.grade=2;s.clear=8;s.ended=true;s.told=s.hero.won;s.gate=s.hero.won;s.warp={w1:1};s.seen={intro:1,walk:1,adv:1,craft:1,quiz:1,type:1,def:1,cave:1,cavein:1,home:1};s.pos=[21,45];s.pack={g:0,st:{}};";
       await set(B); await p.click('#go'); await p.waitForSelector('.ygi.gf'); await p.waitForTimeout(900); await shot('1地図'); await hit('地図');
       await set(B + "s.clear=2;s.run={2:{i:0,foes:['e11','e01']}};delete s.pos;s.live={k:'battle',n:2,foes:['e11','e01'],idx:0,wild:false,B:null};"); 
