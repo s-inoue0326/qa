@@ -1,0 +1,72 @@
+// 走る前の問題のうち「形」の問題。つみ木を数える（cnt）・上から見た形（top）・回すと同じ形（turn）。画面と保存には触らない
+//   RaceKatachi.make(段 1〜4, 乱数) → { q, a, c, kata: 段, fig: 図, cf: [選ぶ図], id, full, how }   図は JSON にできる形。RaceKatachi.svg(図) で絵になる
+//   RaceKatachi.next({ lv, r, w }, 合ったか)：2問続けて外れたら1段下げ、5問続けて合ったら1段上げる（冒険の算数と同じ決まり）
+(function (root) {
+  'use strict';
+  function int(r, a, b) { return a + Math.floor(r() * (b - a + 1)); }
+  function mix(l, r) { l = l.slice(); for (var i = l.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)), x = l[i]; l[i] = l[j]; l[j] = x; } return l; }
+  function at(h, x, y) { return h[y] && h[y][x] || 0; }
+
+  // ---- つみ木。h[y][x]＝その場所の高さ。右下と左下が手前 ----
+  // どの列も てっぺんが見え、うしろに列がかくれていそうな空きも無い形だけ（答えが1つに決まるように）
+  function clear(h) {
+    for (var y = 0; y < 3; y++) for (var x = 0; x < 3; x++) { var z = at(h, x, y) || 1; if (at(h, x + 1, y) > z && at(h, x, y + 1) > z) return false; for (var k = 1; k < 3; k++) if (at(h, x + k, y + k) >= z + k) return false; }
+    return true;
+  }
+  function pile(r, n, max) {
+    for (var t = 0; t < 4000; t++) {
+      var h = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], k = 1, y, x, o; h[int(r, 0, 2)][int(r, 0, 2)] = 1;
+      while (k < n) { o = []; for (y = 0; y < 3; y++) for (x = 0; x < 3; x++) { var z = h[y][x]; if (z >= max) continue; if (z) o.push([x, y]); else if (at(h, x - 1, y) || at(h, x + 1, y) || at(h, x, y - 1) || at(h, x, y + 1)) o.push([x, y], [x, y]); } if (!o.length) break; o = o[int(r, 0, o.length - 1)]; h[o[1]][o[0]]++; k++; }
+      if (k === n && clear(h) && Math.max.apply(null, h.join().split(',')) > 1) return h;
+    }
+    return [[1, 1, 0], [2, 0, 0], [0, 0, 0]];
+  }
+  // 少しも見えないつみ木の数（どの面も、手前のつみ木にかくれている）
+  function hidden(h) { var n = 0; for (var y = 0; y < 3; y++) for (var x = 0; x < 3; x++) for (var z = 0; z < h[y][x] - 1; z++) if (at(h, x + 1, y) > z && at(h, x, y + 1) > z) n++; return n; }
+  function sum(h) { return h.join().split(',').reduce(function (a, b) { return a + +b; }, 0); }
+  function count(lv, r) {
+    var N = [[4, 5], [6, 7], [8, 10], [10, 13]][lv - 1], h, i; for (i = 0; i < 60; i++) { h = pile(r, int(r, N[0], N[1]), lv < 2 ? 2 : 3); if (lv < 3 || hidden(h)) break; }
+    var n = sum(h), v = n - hidden(h), c = [n], w = [], z; [v, n + 1, n - 1, n + 2].forEach(function (x) { if (c.length < 3 && x > 0 && c.indexOf(x) < 0) c.push(x); });
+    for (z = 0; z < 3; z++) { v = 0; h.forEach(function (l) { l.forEach(function (x) { if (x > z) v++; }); }); if (v) w.push(v); }
+    return { q: 'つみ木《き》は、全部《ぜんぶ》で何《なん》こ？', a: String(n), c: mix(c, r).map(String), fig: { t: 'iso', h: h }, id: 'cnt' + h, full: 'つみ木《き》は ' + n + 'こ', how: '下《した》から ' + w.join('こ・') + 'こ' };
+  }
+  // ---- 上から見た形 ----
+  function foot(h) { return h.map(function (l) { return l.map(function (x) { return x ? 1 : 0; }); }); }
+  function top(lv, r) {
+    var h = pile(r, [4, 6, 8, 10][lv - 1], lv < 2 ? 2 : 3), a = foot(h), l = [a], i, b, x, y;
+    for (i = 0; i < 200 && l.length < 3; i++) { b = i % 2 || lv < 3 ? a.map(function (p) { return p.slice(); }) : a[0].map(function (_, x) { return a.map(function (p) { return p[x]; }); }); if (i % 2 || lv < 3) { x = int(r, 0, 2); y = int(r, 0, 2); b[y][x] = 1 - b[y][x]; } if (sum(b) > 1 && !l.some(function (p) { return p.join() === b.join(); })) l.push(b); }
+    return figs({ q: '上《うえ》から見《み》ると、どれ？', fig: { t: 'iso', h: h }, id: 'top' + h, how: '高《たか》さは、上《うえ》からだと分《わ》からない' }, l.map(function (p) { return { t: 'top', h: p }; }), r);
+  }
+  // ---- 回すと同じ形 ----
+  var MARU = [['11', '10', '10'], ['110', '011'], ['11', '11', '10'], ['10', '11', '10', '10'], ['01', '01', '11', '10'], ['011', '110', '010'], ['111', '010', '010'], ['101', '111'], ['010', '111', '010']];
+  function grid(s) { return s.map(function (l) { return l.split('').map(Number); }); }
+  function rot(g) { return g[0].map(function (_, x) { return g.map(function (l) { return l[x]; }).reverse(); }); }
+  function flip(g) { return g.map(function (l) { return l.slice().reverse(); }); }
+  function same(a, b) { for (var i = 0; i < 4; i++) { if (JSON.stringify(a) === JSON.stringify(b)) return true; a = rot(a); } return false; }
+  function spin(g, n) { while (n-- > 0) g = rot(g); return g; }
+  function turn(lv, r) {
+    var k = lv < 3 ? int(r, 0, 3) : int(r, lv > 3 ? 2 : 0, 5), g = grid(MARU[k]), n = lv < 3 ? 1 : int(r, 1, 3), l = [spin(g, n)], o, i; if (lv > 2) l.push(spin(flip(g), int(r, 0, 3)));   // 3段目から、うら返しの形がまざる
+    for (i = 0; i < 60 && l.length < 3; i++) { o = grid(MARU[int(r, 0, MARU.length - 1)]); if (l.concat([g, flip(g)]).every(function (p) { return !same(o, p); })) l.push(spin(o, int(r, 0, 3))); }
+    return figs({ q: '回《まわ》すと同《おな》じになるのは、どれ？', fig: { t: 'maru', g: g }, id: 'turn' + k + n, how: lv > 2 ? 'うら返《がえ》しの形《かたち》は、回《まわ》しても重《かさ》ならない' : '頭《あたま》の中《なか》で、くるっと回《まわ》してみよう' }, l.map(function (p) { return { t: 'maru', g: p }; }), r);
+  }
+  // 選ぶ物が図の問題。l の1つ目が答え
+  function figs(q, l, r) { var o = mix([0, 1, 2], r), N = ['あ', 'い', 'う']; q.c = N.slice(0, l.length); q.cf = o.map(function (i) { return l[i]; }); q.a = N[o.indexOf(0)]; q.full = '「' + q.a + '」'; return q; }
+
+  function make(lv, r, kind) { lv = Math.max(1, Math.min(4, Math.round(lv) || 1)); r = r || Math.random; var q = { cnt: count, top: top, turn: turn }[kind || ['cnt', 'top', 'turn'][int(r, 0, 2)]](lv, r); q.kata = lv; return q; }
+  function next(o, ok) { o.r = ok ? (o.r || 0) + 1 : 0; o.w = ok ? 0 : (o.w || 0) + 1; if (o.w >= 2) { o.lv = Math.max(1, o.lv - 1); o.w = 0; } if (o.r >= 5) { o.lv = Math.min(4, o.lv + 1); o.r = 0; } return o; }
+
+  // ---- 絵 ----
+  function poly(p, f) { return '<polygon points="' + p.map(function (a) { return a.join(); }).join(' ') + '" fill="' + f + '"/>'; }
+  function wrap(s, x0, y0, x1, y1) { return '<svg viewBox="' + [x0 - 3, y0 - 3, x1 - x0 + 6, y1 - y0 + 6].join(' ') + '" stroke="#2b2340" stroke-width="2" stroke-linejoin="round" aria-hidden="true">' + s + '</svg>'; }
+  function svg(f) {
+    var s = '', X = [], Y = [], W = 20, H = 11.5, D = 23, x, y, z; function see(p) { p.forEach(function (a) { X.push(a[0]); Y.push(a[1]); }); return p; } function pt(x, y, z) { return [(x - y) * W, (x + y) * H - z * D]; }
+    if (f.t === 'maru') { f.g.forEach(function (l, y) { l.forEach(function (v, x) { if (v) s += '<rect x="' + x * 24 + '" y="' + y * 24 + '" width="24" height="24" fill="#58b8e8"/>'; }); }); var n = f.g[0].length * 24, m = f.g.length * 24, e = 96; return wrap(s, (n - e) / 2, (m - e) / 2, (n + e) / 2, (m + e) / 2); }
+    // 上から見た形は、つみ木の絵と同じ向き（角が手前）で置く
+    if (f.t === 'top') { for (y = 0; y < 3; y++) for (x = 0; x < 3; x++) s += poly([[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]].map(function (a) { return [(a[0] - a[1]) * 18, (a[0] + a[1]) * 18]; }), f.h[y][x] ? '#ffb347' : '#fff'); return wrap(s, -54, 0, 54, 108); }
+    for (y = 0; y < 3; y++) for (x = 0; x < 3; x++) for (z = 0; z < f.h[y][x]; z++) {
+      s += poly(see([pt(x, y, z + 1), pt(x + 1, y, z + 1), pt(x + 1, y + 1, z + 1), pt(x, y + 1, z + 1)]), '#ffd9a0') + poly(see([pt(x, y + 1, z + 1), pt(x + 1, y + 1, z + 1), pt(x + 1, y + 1, z), pt(x, y + 1, z)]), '#f09a3e') + poly(see([pt(x + 1, y, z + 1), pt(x + 1, y + 1, z + 1), pt(x + 1, y + 1, z), pt(x + 1, y, z)]), '#c96f1c');
+    }
+    return wrap(s, Math.min.apply(null, X), Math.min.apply(null, Y), Math.max.apply(null, X), Math.max.apply(null, Y));
+  }
+  root.RaceKatachi = { make: make, next: next, svg: svg, clear: clear, hidden: hidden, same: same, sum: sum };
+})(typeof window === 'undefined' ? globalThis : window);
