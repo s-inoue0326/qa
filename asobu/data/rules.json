@@ -4608,5 +4608,10 @@
     "g2": {"name": "2年生", "school": 2, "math": 1, "kanji": 1, "kana": 0, "ans": "step", "mode": "normal", "slow": true, "about": "1年の復習から2年へ。手がかりは、少しずつ減らす。"},
     "g3": {"name": "3年生", "school": 3, "math": 4, "kanji": 4, "ans": "self", "mode": "normal", "slow": true, "about": "1つ上の、4年の問題から。はじめから自分で答える。"},
     "g4": {"name": "4年生", "school": 4, "math": 4, "kanji": 4, "ans": "self", "mode": "normal", "slow": true, "about": "4年の始めから。はじめから自分で答える。"}
-  }
+  },
+ "think": {
+  "_": "てきとうに答えても勝てないようにする決まり。sec＝これより早い「まちがい」を 早いまちがいと数える秒数（base＋per×問題の文字の数、min〜max。typed＝数字を入れる形で足す秒）。type＝たまったら選ぶ形をやめる数、flee＝たまったら敵がにげる数（もらえる物が無いだけ）。early＝早い正解がこの数続いたら、たまった数を1つ減らす。help＝早さに関係なく、続けてこの数まちがえたら、途中を空欄にした考え方つきで出す。wait＝まちがえた後に次を押せない秒数。hit＝攻撃の倍率（again＝空欄つきの2回目に数字を入れて合った、hint＝ヒントを見た、eased＝やさしくした）。mode＝子どもごと（young＝小さい子。判定をゆるく、にげない）",
+  "sec": {"base": 1.15, "per": 0.05, "min": 1.5, "max": 3, "typed": 0.6}, "type": 2, "flee": 4, "early": 3, "help": 2, "wait": {"slow": 2, "fast": 4},
+  "hit": {"again": 0.4, "hint": 0.7, "eased": 0.6}, "mode": {"norm": {"sec": 1, "flee": true}, "young": {"sec": 0.5, "flee": false}, "off": {"sec": 0, "flee": false}}
+ }
 }
