@@ -297,6 +297,9 @@
  "zai": {"_": "自分の家の特別な材料。正解 per 問で1箱、list の順に入る（くじにしない）。gift＝注文のお礼の部品。k は tochi/core.js の zai: 1 の物", "per": 5,
   "list": [{"k": "tairu", "n": 6, "name": "青いタイル"}, {"k": "irop", "n": 6, "name": "ピンクのガラス"}, {"k": "dairi", "n": 6, "name": "つるつるの石"}, {"k": "kin", "n": 6, "name": "金のブロック"}, {"k": "irob", "n": 6, "name": "青いガラス"}, {"k": "hoshi", "n": 6, "name": "星のブロック"}, {"k": "hikaru", "n": 4, "name": "光るブロック"}, {"k": "kori", "n": 6, "name": "氷のブロック"}, {"k": "niji", "n": 6, "name": "にじのブロック"}],
   "gift": [{"k": "hashira", "n": 2, "name": "白い柱"}, {"k": "entotsu", "n": 1, "name": "えんとつ"}, {"k": "gaitou", "n": 2, "name": "外の明かり"}, {"k": "hata", "n": 1, "name": "旗"}, {"k": "mon", "n": 1, "name": "門"}, {"k": "takara", "n": 1, "name": "宝箱"}]},
+ "soto": {"_": "自分の家の町の外の世界（tochi/soto.js）。gift＝その土地のモンスターに勝つともらえる材料、box＝宝箱（はじめて開けた時 first 個、次の日からは1日1回 again 個）。すごい物は無く、かざりだけ", "win": 2, "first": 2, "again": 1,
+  "gift": {"mori": {"k": "kinoko", "name": "きのこ"}, "yama": {"k": "suisho", "name": "水晶"}, "umi": {"k": "kai", "name": "貝がら"}, "hana": {"k": "himawari", "name": "ひまわり"}},
+  "box": {"mori": {"k": "kirikabu", "name": "切りかぶ"}, "yama": {"k": "yukidaruma", "name": "雪だるま"}, "umi": {"k": "yashi", "name": "やしの木"}, "hana": {"k": "hanawa", "name": "花のアーチ"}}},
  "tools": {
   "_": "道具屋の道具。戦いの中では1つの戦いで battle 個まで（mp のある物は1つまで）。使っても手番は進まない。問題を飛ばす物・答えが分かる物・経験値が増える物は作らない。rate＝2人のHP、mp＝2人のMPをもどす割合、shield＝次に受ける1回のダメージの倍率、up＝次に当たる攻撃1回の倍率（技の「次の攻撃が強くなる」とは掛けず、大きい方）。max＝持てる数、art＝絵。pot は前からの回復薬（値段は heal）",
   "battle": 2,
