@@ -29,7 +29,7 @@
     W.rate = function (c, id) {
       var k = W.kind(id), m = mon(id), b = W.build(m), M = R.tiers.m, l = D.home[c + 1] || [], i = l.indexOf(id), E = D.even, x;
       if (k) return { hp: D[k].hp * D.fit[c] * M.hp / b.hp, atk: D[k].atk * D.fit[c] * M.atk / b.atk, coin: D[k].coin };   // レア・特殊・伝説は「くせ」も消して、いつも同じ強さにそろえる
-      x = Math.sqrt((E.from + (E.to - E.from) * (i < 0 ? E.other : l.length < 2 ? 0 : i / (l.length - 1))) / (b.hp * b.atk)) * D.fit[c]; return { hp: x, atk: x, coin: 1 };   // 住んでいない子（前の章からもどった子・建築系）は E.other の所の強さ
+      x = Math.sqrt((E.from + (E.to - E.from) * (i < 0 ? E.other[m.tier] : l.length < 2 ? 0 : i / (l.length - 1))) / (b.hp * b.atk)) * D.fit[c]; return { hp: x, atk: x, coin: 1 };   // 住んでいない子（前の章からもどった子・建築系）は 体格ごとに E.other の所の強さ
     };
     // ずかんに出す「つよさ」。住む章で はじめて会うころの 能力の合計（レベルで上がるので、あとの章の子ほど大きい）
     W.power = function (id, c0) {                                      // c0＝決まった章が無い子を どの章で見るか

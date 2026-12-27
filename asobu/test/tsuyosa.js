@@ -1,8 +1,8 @@
 // モンスターの強さ・顔ぶれの点検と、新しい子の置き場所さがし。決まりは README「モンスターの出し方・レア・伝説」
 // 点検： node asobu/test/tsuyosa.js asobu [rules.json]
-// 置き場所： node asobu/test/tsuyosa.js asobu --add 属性 得意 体格（例 kz spd m）→ どの章の どの順番に足せるか
-var path = require('path'), d = path.resolve(process.argv[2] || 'asobu'), add = process.argv[3] === '--add' ? process.argv.slice(4) : null;
-var R = require(!add && process.argv[3] ? path.resolve(process.argv[3]) : d + '/data/rules.json'), G = require(d + '/js/engine.js'), C = require(d + '/js/core.js').make(R, G, require(d + '/data/town.json')), W = C.W, D = R.wild, K = D.cast, n = 0, ng = 0;
+// 置き場所： node asobu/test/tsuyosa.js asobu --add 属性 得意 体格（例 kz spd m）[rules.json] → どの章の どの順番に足せるか
+var path = require('path'), d = path.resolve(process.argv[2] || 'asobu'), add = process.argv[3] === '--add' ? process.argv.slice(4) : null, alt = add ? add[3] : process.argv[3];
+var R = require(alt ? path.resolve(alt) : d + '/data/rules.json'), G = require(d + '/js/engine.js'), C = require(d + '/js/core.js').make(R, G, require(d + '/data/town.json')), W = C.W, D = R.wild, K = D.cast, n = 0, ng = 0;
 function ok(t, v) { n++; if (!v) { ng++; console.log('NG', t); } }
 var M = {}, T = 'zsml', KEY = ['hp', 'atk', 'def', 'spd', 'mag'], BASE = Object.keys(R.types).slice(0, 5); R.monsters.forEach(function (m) { M[m.id] = m; });
 function here(c) { return (D.home[c] || []).filter(function (id) { return M[id]; }); }                  // まだ入っていない子（絵がこれから）は とばす
@@ -14,6 +14,7 @@ if (add) {
     if (N > K.n[1]) why.push('いっぱい'); if (t / N > K.type) why.push('同じ属性が多い'); if (r / N > K.role) why.push('同じ得意が多い'); if (b / N > K.big) why.push('大きい子が多い');
     var at = D.home[c].filter(function (id) { return M[id] && T.indexOf(M[id].tier) <= T.indexOf(x.tier); }).length; l.push({ c: c, ok: !why.length, s: N / 26 + t / N * 2 + r / N, t: c + '章の ' + (at + 1) + '番目（いま' + (N - 1) + '体、同じ属性' + (t - 1) + '・同じ得意' + (r - 1) + '）' + (why.length ? ' × ' + why.join('・') : '') });
   }
+  var gone = [].concat.apply([], Object.keys(D.home).map(function (k) { return D.home[k]; })).filter(function (id) { return !M[id]; }).length; if (gone) console.log('注意：home に番号だけある子が ' + gone + '体。属性・得意・順番に数えていないので、その子たちが monsters に入った rules.json で見る');
   l.sort(function (a, b) { return b.ok - a.ok || a.s - b.s; }).forEach(function (o) { console.log(o.t); }); process.exit(0);
 }
 // 1体ずつ：合計5.00・得意が1.12・幅は0.88〜1.12。だれかだけ強い子を作らない
