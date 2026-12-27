@@ -129,7 +129,7 @@
     if (B.next === 'normal' || B.next === 'big') { B.slow = 0; B.foeUp = 0; }
     if (B.shield && (B.next === 'normal' || B.next === 'big') && --B.shield.left <= 0) B.shield = null;
     if (B.hero.hp <= 0 && B.friend.hp <= 0) B.over = 'lose';
-    B.turn++; if (!B.over && B.lamp && B.lamp.asked >= B.lamp.max && B.lamp.ok < B.lamp.need) B.over = 'lose';   // ボス：max問で ランプが そろわなければ 負け（そろっていれば、たおすまで つづく）
+    B.turn++; if (!B.over && B.lamp && B.lamp.ok < B.lamp.need && B.lamp.ok + Math.max(0, B.lamp.max - B.lamp.asked) < B.lamp.need) B.over = 'lose';   // ボス：のこりを全部合っても ランプが そろわなくなったら、そこで おわり（すぐ特訓へ）。そろっていれば、たおすまで つづく
     B.next = foeIntent(R, B, rand); B.log.push(ev); return B;
   }
   function gainExp(R, u, n) { u.exp = (u.exp || 0) + n; while (u.lv < R.level.max && u.exp >= need(R, u.lv)) { u.exp -= need(R, u.lv); u.lv++; } return u; }

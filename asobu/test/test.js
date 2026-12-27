@@ -184,9 +184,11 @@ Object.keys(R.mode).forEach(function (hard) { ['random', 'normal'].forEach(funct
   W.words.forEach(function (w) { if (w[0].length < 2 || w[0].length > 4 || !w[1] || w[0].split('').some(function (k) { return !W.ch[k]; })) ng('ひらがなの単語 ' + w); }); if (U.some(function (w, i) { return U.indexOf(w) !== i; })) ng('単語が2つある');
   var pics = W.words.map(function (w) { return w[1]; }); if (pics.some(function (w, i) { return pics.indexOf(w) !== i; })) ng('同じ絵の単語');
   [[0.95, 12], [0.7, 12], [0.7, 25]].forEach(function (z) {
-    var s = C.newSave(7), r = G.rng(3), n = 0, d = 0, many = 0; C.setMath(s, 1, 1); C.setKanji(s, 1, 0); for (; d < 90; d++) { for (var i = 0; i < z[1]; i++) { var w = C.kanaWord(s, W, day(d)); if (!w) break; n++; if (n > 6 && w.list.filter(function (x) { return x.first; }).length > 1) many++; C.kanaDone(s, { g: 'ok', sec: 9, list: w.list.map(function (x) { var good = r() < z[0]; return { k: x.x.k, g: 'ok', order: good, peek: false, first: x.first, cue: x.cue }; }) }, day(d)); } if (C.kanaStat(s).good >= 45) break; }
+    var s = C.newSave(7), r = G.rng(3), n = 0, d = 0, many = 0; C.setMath(s, 1, 1); C.setKanji(s, 1, 0); for (; d < 90; d++) { for (var i = 0; i < z[1]; i++) { var w = C.kanaWord(s, W, day(d)); if (!w) continue; n++; if (n > 6 && w.list.filter(function (x) { return x.first; }).length > 1) many++; C.kanaDone(s, { g: 'ok', sec: 9, list: w.list.map(function (x) { var good = r() < z[0]; return { k: x.x.k, g: 'ok', order: good, peek: false, first: x.first, cue: x.cue }; }) }, day(d)); } if (C.kanaStat(s).good >= 45) break; }
     var c = C.kanaStat(s); console.log('ひらがな 正しく書ける割合' + z[0] + '・1日' + z[1] + '語', (d + 1) + '日で全部', n + '語', c.good + '／' + c.all, '新しい字が2つ以上の単語 ' + many); if (c.good < 45) ng('ひらがなが終わらない'); var q = 0; for (i = 0; i < 200; i++) if (C.kanaWord(s, W, day(d + 40))) q++; if (q < 20 || q > 90) ng('復習の割合 ' + q);
   });
+  // 覚えている途中も、漢字の番がある
+  var m = C.newSave(9), kj = 0; C.setMath(m, 1, 1); C.setKanji(m, 1, 0); for (var i = 0; i < 300; i++) if (!C.kanaWord(m, W, day(0))) kj++; if (kj < 35 || kj > 90) ng('ひらがなの途中の漢字 ' + kj);
   var s = C.newSave(8); C.setMath(s, 4, 1); C.setKanji(s, 4, 0); if (C.kanaOn(s) || C.kanaWord(s, W, day(0))) ng('4年で ひらがなが出た'); C.setKana(s, 1); C.setKanji(s, 2, 0); if (!C.kanaOn(s)) ng('ひらがなの設定が消えた');
 })();
 // 漢字：はじめて→同じ日に穴埋め→書けたら日をあける。手がかりは 思い出せるまで。見ないで書けた割合が残る
@@ -206,5 +208,20 @@ Object.keys(R.mode).forEach(function (hard) { ['random', 'normal'].forEach(funct
   C.askLog(s, 'p1:0', false, true); if (!C.askIn(s, 'p1:0', true)) ng('写真の問題は1回で入力'); C.setAns(s, 'self'); if (!C.askIn(s, 99)) ng('はじめから入力'); C.setAns(s, 'pick'); if (C.askIn(s, 5)) ng('いつも選ぶ');
   var no = 0, all = 0, r = G.rng(5); for (var st = 1; st <= Q.MAX; st++) for (i = 0; i < 200; i++) { var x = Q.make(st, r), f = Q.form(x); all++; if (!f) { no++; continue; } var v = x.a.match(/\d+(\.\d+)?/g); if (v.length !== f.length - 1 || !Q.same(Q.typed(f, v), x.a)) ng('入力の形 ' + x.q + ' ' + x.a); x.c.forEach(function (c) { if (c !== x.a && Q.same(Q.typed(f, c.match(/\d+(\.\d+)?/g)), x.a) && !/\//.test(c)) ng('ちがう答えが合う ' + x.q + c); }); }
   if (no / all > 0.03) ng('入力にできない問題が多い ' + no + '/' + all); if (Q.form({ a: '古《》い', c: ['古《》い', '3こ', '4こ'] }) || Q.form({ a: '21個《こ》', c: ['21個《こ》', '24個《こ》', '18個《こ》'] })[1] !== '個') ng('写真の問題の形');
+})();
+// ---- つまずいた子が立て直せる決まり（Astra3 の指摘、2026-12-27） ----
+(function () {
+  var E = R.learn.easier, S = R.learn.steps.length, day = '2026-12-27', s = C.newSave(5), T = C.T, road = [1, 2, 3, 4].reduce(function (a, g) { return a.concat(R.learn.grades[g]); }, []), at = function (k) { var i = road.indexOf(k); return i >= 0 ? i : road.indexOf(R.learn.extra.filter(function (x) { return x.step === k; })[0].after) + 0.5; };
+  for (var k = 1; k <= S; k++) { if (k > 1 && !E[k]) ng('やさしい段が無い ' + k); if (E[k] && at(E[k]) >= at(k)) ng('やさしい段が後にある ' + k); if (E[k] >= 30 && E[k] <= 32 && k !== 31 && k !== 32 && k !== 43) ng('計算から文章題へ下がる ' + k); }
+  C.setMath(s, 3, 1); [1, 2].forEach(function (i) { T.answer(s.hero, { step: 9, k: 'x' + i, right: false, day: day }); }); if (s.hero.now !== 8) ng('2回まちがえた後の段 ' + s.hero.now);
+  // ボス：5問まちがえたら そこで終わり。コインは減らない
+  s = C.newSave(6); s.friend = 'p1'; s.friends = ['p1']; s.coin = 100; s.opt.mode = 'normal'; C.setMath(s, 2, 1); var B = C.startBattle(s, 7, R.boss.order[0]), n = 0; B.hero.hp = B.hero.s.hp = B.friend.hp = B.friend.s.hp = 1e6;
+  while (!B.over && n < 20) { n++; C.quizDone(s, B, 7, { step: C.askStep(s, B), k: 'b' + n, right: false, sec: 3 }, false, day); C.step(B, { hero: 'tap', friend: 'tap', guard: 'b', miss: true }, n); }
+  if (n !== 5 || B.over !== 'lose') ng('ボスは5問で終わる ' + n + B.over); if (C.lose(s, 7, false, B) || s.coin !== 100) ng('ボスに落ちてコインが減った');
+  // 特訓で同じ問題をくり返しても「身についた」にはならない
+  s = C.newSave(7); C.setMath(s, 2, 1); for (n = 0; n < 5; n++) T.answer(s.hero, { step: 5, k: 'q' + n, right: false, day: '2026-12-26' }); for (n = 0; n < 10; n++) T.answer(s.hero, { step: 5, k: 'q' + n % 5, right: true, same: true, day: n < 5 ? '2026-12-26' : day }); if (T.mastered(s.hero, 5)) ng('同じ5問で身についた');
+  // よけるは2回まで。ほかの教科は5問に1問
+  s = C.newSave(8); C.guarded(s, true); if (C.mustWrite(s)) ng('よける1回'); C.guarded(s, true); if (!C.mustWrite(s)) ng('よける2回'); C.guarded(s, false); if (C.mustWrite(s)) ng('書いたら戻る');
+  C.initSub(s, 3); var mx = {}; for (n = 0; n < 100; n++) { var z = C.mixSub(s); if (z) mx[z] = (mx[z] || 0) + 1; } console.log('戦いに出る ほかの教科（100問中）', JSON.stringify(mx)); if (Object.keys(mx).length !== C.subOn(s).length || Object.keys(mx).reduce(function (a, k) { return a + mx[k]; }, 0) !== 20) ng('ほかの教科');
 })();
 console.log(bad ? 'NG ' + bad + '件' : 'OK'); process.exit(bad ? 1 : 0);
