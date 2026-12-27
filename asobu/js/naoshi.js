@@ -59,7 +59,10 @@
   // c＝選択肢。ほかの選択肢にも全部ある字はかくさない（かくしても手がかりにならないため）
   function moji(a, c) { var t = String(a).replace(/《[^》]*》/g, ''), l = Array.from(t); if (l.length < 2 || l.length > 9 || /[\d０-９a-zA-Z＋−×÷＝]/.test(t)) return ''; 
     var m = Math.floor(l.length / 2), ot = (c || []).map(function (x) { return String(x).replace(/《[^》]*》/g, ''); }).filter(function (x) { return x !== t; }), ok = l.map(function (_, i) { return i; }).filter(function (i) { return !ot.length || !ot.every(function (x) { return x.indexOf(l[i]) >= 0; }); }), pick = function (re) { var o = ok.filter(function (i) { return re.test(l[i]); }); return o.sort(function (a, b) { return Math.abs(a - m) - Math.abs(b - m) || b - a; })[0]; }, i = pick(/[一-龠々]/); if (i === undefined) i = /^[ぁ-んー]+$/.test(t) ? pick(/./) : pick(/[^のはをがにでとも・、。 　]/);   // 漢字があれば漢字をかくす（「の」「は」などをかくしても、意味を考えないため）
-    if (i === undefined) return ''; l[i] = '□'; return l.join('');
+    if (i === undefined) return '';
+    // 漢字の言葉の途中を空けると、残った字のふりがなが出せない（意味→意□）。前後の漢字もいっしょに空ける。答えが全部空く時だけ1文字
+    var kj = /[一-龠々]/, p = i, q = i; if (kj.test(l[i])) { while (p > 0 && kj.test(l[p - 1])) p--; while (q < l.length - 1 && kj.test(l[q + 1])) q++; } if (q - p + 1 === l.length) p = q = i;
+    for (; p <= q; p++) l[p] = '□'; t = l.join(''); var rb = typeof module !== 'undefined' ? require('./ruby.js') : root.Ruby, no = []; if (rb) rb.parse(t, no); return no.length ? '' : t;   // 残った字が読めない形になる物（太□・仙□市）は出さない
   }
   var X = { make: make, blank: blank, moji: moji, no: no };
   if (typeof module !== 'undefined') module.exports = X; else root.Naoshi = X;
