@@ -35,7 +35,7 @@ srv.listen(0, async function () {
       }
       // 読んでいる途中で、はじめの画面へ
       if (small) { await p.click('[data-p=kazu]'); await p.waitForSelector('.cho,.chc'); await p.waitForTimeout(600); } {
-        await p.evaluate(function () { document.querySelector('#end').click(); }); await p.waitForSelector('.endp'); await p.click('.endp button[data-i="1"]'); await p.waitForSelector('#hm'); await p.evaluate(function () { Yomi.say('まだ よんでいる'); }); await p.evaluate(function () { document.querySelector('#hm').dispatchEvent(new MouseEvent('click')); }); await p.waitForSelector('#go');
+        await p.evaluate(function () { document.querySelector('#end').click(); }); await p.waitForSelector('.endp'); await p.evaluate(function () { Yomi.say('まだ よんでいる'); }); await p.click('.endp button[data-i="1"]'); await p.waitForSelector('#go');
         is(n + ' 声が止まる', await p.evaluate(function () { return TALK; }), 0); await p.evaluate(function () { SAID.length = 0; }); await p.waitForTimeout(12000); is(n + ' 後から声が出ない', await p.evaluate(function () { return [TALK, SAID]; }), [0, []]); is(n + ' はじめの画面の曲', await p.evaluate(function () { return Bgm.now(); }), 'title');
       }
       await p.context().close();
@@ -45,7 +45,7 @@ srv.listen(0, async function () {
       p = await page(false, k); await p.evaluate(function () { window.OSC = 0; var s = AudioContext.prototype || {}; ['createOscillator', 'createBufferSource'].forEach(function (n) { var B = BaseAudioContext.prototype, f = B[n]; B[n] = function () { var o = f.call(this), st = o.start; o.start = function () { window.OSC++; o.addEventListener('ended', function () { window.OSC--; }); return st.apply(o, arguments); }; return o; }; }); });
       await p.click('#go'); await p.waitForSelector('.mi-games,.rc-pn .go,.tc-ui,.tc', { timeout: 40000 }); await p.waitForTimeout(1500); is(k + ' 曲が鳴る', await hear(p), true);
       if (k === 'race') { await p.click('.rc-pn .go'); await p.waitForTimeout(2500); }
-      await p.evaluate(function () { Yomi.say('まだ よんでいる'); document.querySelector('#end').dispatchEvent(new MouseEvent('click')); }); await p.waitForSelector('.endp'); await p.click('.endp button[data-i="1"]'); await p.waitForSelector('#hm'); await p.click('#hm'); await p.waitForSelector('#go'); await p.waitForTimeout(3000);
+      await p.evaluate(function () { Yomi.say('まだ よんでいる'); document.querySelector('#end').dispatchEvent(new MouseEvent('click')); }); await p.waitForSelector('.endp'); await p.click('.endp button[data-i="1"]'); await p.waitForSelector('#go'); await p.waitForTimeout(3000);
       is(k + ' 残る音は、はじめの画面の曲だけ', await p.evaluate(function () { return [TALK, Bgm.now(), OSC]; }), [0, 'title', 1]);
       await p.evaluate(function () { leave(true); }); await p.waitForTimeout(700); is(k + ' 離れたら止まる', await p.evaluate(function () { return live(); }), 0); await p.context().close();
     }

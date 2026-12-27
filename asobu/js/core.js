@@ -101,14 +101,10 @@
     C.meetEase = function (f, pos) {
       var F = R.meet.flee; if (!f || f.n >= F.long) return 1; if (f.n <= F.quiet || Math.max(Math.abs(pos[0] - f.at[0]), Math.abs(pos[1] - f.at[1])) <= F.near) return 0; return Math.min(1, (f.n - F.quiet) / F.back);
     };
-    C.meet = function (s, tile, walked, zone, auto, ease) {    // auto＝オート中（すぐ出会う）、ease＝C.meetEase の数（無ければ1）
-      var z = ease == null ? 1 : ease, p = (R.meet.rate[tile] || 0) * z, U = R.meet.auto; if (!p || walked < (auto ? U.gap : R.meet.gap)) return null; var r = G.rng(nextSeed(s)); r(); if (r() >= (auto ? U.rate * z : p)) return null;
+    C.meet = function (s, tile, walked, zone, auto, max, ease) {    // auto＝オート中（すぐ出会う）。max＝この歩数まで歩いたら必ず出会う（宿題がある間だけ。rules.json の meet.hw.max。逃げた後は、割合がもとに戻ってから）、ease＝C.meetEase の数（無ければ1）
+      var z = ease == null ? 1 : ease, p = (R.meet.rate[tile] || 0) * z, U = R.meet.auto, due = !!max && walked >= max && z === 1; if (!due && !p || walked < (auto ? U.gap : R.meet.gap)) return null; var r = G.rng(nextSeed(s)); r(); if (r() >= (auto ? U.rate * z : p) && !due) return null;
       var ns = zone.nodes.filter(function (n) { return n <= s.clear; }); if (!ns.length || s.hero.won) ns = s.hero.won ? zone.nodes : zone.nodes.slice(0, 1);
       var n = ns[ns.length - 1]; return { n: n, id: W.pick(s, { c: C.chap(s), i: C.foeIdx(s, n), tile: tile }, r) };
-    };
-    // 宿題のモンスターに出会うか。間かくは C.meet と同じ（gap 歩は必ず空け、その後は1歩ごとの割合）。max 歩で必ず出る（逃げた後は、割合がもとに戻ってから）。町の中で呼ばないこと
-    C.meetHw = function (s, tile, walked, auto, ease) {
-      var U = R.meet.auto, z = ease == null ? 1 : ease; if (!z) return false; if (walked < (auto ? U.gap : R.meet.gap)) return false; if (walked >= R.meet.hw.max && z === 1) return true; var r = G.rng(nextSeed(s)); r(); return r() < z * (auto ? U.rate : R.meet.rate[tile] || 0);
     };
     function costs(m) { return !!(m.mp || m.mpr); }
     // MPは C.cost(s, だれ, 技)。画面に出す数もこれ
@@ -309,8 +305,8 @@
     // 今日の分を用意して返す。日が変わったら作り直し、紙の無い日の途中で紙が届いたら、紙の分に替える
     C.owDay = function (s, day) {
       var o = s.ow, p; if (!o || o.d !== day || o.N == null) o = owRound(s, day, '', C.owQuota(s));
-      // 食べている紙が、この子の紙でなくなった時（学校の学年を変えた・もう出さない紙になった）も、次の紙に替える。替えないと、届いた宿題が出ない（t＝端末の中の紙。p は後から通信で届くので、まだ見えないだけのことがある）
-      if ((o.k === 'free' || /^t/.test(o.p) && !C.packOf(s).some(function (q) { return q.id === o.p; })) && !o.end && (p = C.owPaper(s, day))) { o = owRound(s, day, p, 0); }
+      // 食べている紙が、この子の紙でなくなった時（学校の学年を変えた・もう出さない紙になった）も、次の紙に替える。替えないと、届いた宿題が出ない（t＝端末の中の紙。p は後から通信で届くので、まだ見えないだけの時は待ち、届いていて学年がちがう時だけ替える）
+      if ((o.k === 'free' || !C.packOf(s).some(function (q) { return q.id === o.p; }) && (/^t/.test(o.p) || C.packs().some(function (q) { return q.id === o.p; }))) && !o.end && (p = C.owPaper(s, day))) { o = owRound(s, day, p, 0); }
       if (o.k === 'pk') { var l = owList(s, day, o.p).length; o.N = Math.max(o.N, o.ok + o.dr + l); o.left = l; if (!l && !o.N) return owRound(s, day, '', C.owQuota(s)); } else o.left = o.n >= o.N * 2 ? 0 : Math.max(0, o.N - o.ok - o.dr);
       return o;
     };
