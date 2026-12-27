@@ -124,10 +124,10 @@
     };
     // 1問終わるごとに、T.answer の「前」に呼ぶ。返す物 { found:'first'|'review'|'', hatch:かえった子のid|'' }
     T.eggStep = function (g, a, own) {
-      var e = E(g), o = { found: '', hatch: '' }; if (a.quit || a.noexp) return o; var s = S(g, a.step), q = g.seen[a.k];
+      var e = E(g), o = { found: '', hatch: '' }; if (a.quit || a.noexp) return o; var s = a.paper ? { days: [] } : S(g, a.step), q = a.paper ? a.rev && { d: '' } : g.seen[a.k];
       if (e.id) { if (++e.n >= R.egg.hatch) { o.hatch = e.id; e.id = ''; e.n = 0; own = own.concat(o.hatch); } }
       if (++e.all === R.egg.first && T.eggGet(g, own)) o.found = 'first';
-      if ((q && q.d !== a.day) || (before(g, a.step) && s.days.some(function (d) { return d !== a.day; }))) { e.rev++; o.rev = true; }      // おさらい＝前の日に見た問題か、前の日に習った 前の段
+      if ((q && q.d !== a.day) || (!a.paper && before(g, a.step) && s.days.some(function (d) { return d !== a.day; }))) { e.rev++; o.rev = true; }      // おさらい＝前の日に見た問題か、前の日に習った 前の段
       if (e.rev >= R.egg.review && e.day !== a.day && T.eggGet(g, own)) { e.rev = 0; e.day = a.day; o.found = o.found || 'review'; } e.rev = Math.min(e.rev, R.egg.review);
       return o;
     };
