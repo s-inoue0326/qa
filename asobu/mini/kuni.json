@@ -20,6 +20,15 @@
    ]
   },
   {
+   "id": 3,
+   "n": "トケケ",
+   "w": "トケビ",
+   "t": "韓国《かんこく》の むかしばなしの おばけ。古《ふる》い ほうきなどから うまれ、ふしぎな ぼうを もち、すもうが すきと いわれているよ。",
+   "src": [
+    "https://en.wikipedia.org/wiki/Dokkaebi"
+   ]
+  },
+  {
    "id": 12,
    "n": "ヒノトト",
    "w": "火《ひ》の 鳥《とり》",
@@ -48,6 +57,24 @@
    ]
   },
   {
+   "id": 15,
+   "n": "タララス",
+   "w": "タラスク",
+   "t": "フランスの 町《まち》に つたわる かいじゅう。ライオンの 頭《あたま》に カメの こうら、足《あし》は 6本《ぽん》と いわれている。",
+   "src": [
+    "https://www.provence-alpes-cotedazur.com/en/things-to-do/culture-and-heritage/traditions/tarasque/"
+   ]
+  },
+  {
+   "id": 16,
+   "n": "ブレメメ",
+   "w": "ブレーメンの おんがくたい",
+   "t": "ドイツの むかしばなし。ロバ、イヌ、ネコ、ニワトリが かさなって ないたら、どろぼうが にげたんだって。",
+   "src": [
+    "https://sites.pitt.edu/~dash/grimm027.html"
+   ]
+  },
+  {
    "id": 19,
    "n": "ミノノ",
    "w": "ミノタウロス",
@@ -66,12 +93,61 @@
    ]
   },
   {
+   "id": 22,
+   "n": "アナナン",
+   "w": "クモの アナンシ",
+   "t": "ガーナの むかしばなしの クモ。せかいじゅうの ちえを つぼに あつめて、かくそうと したんだって。",
+   "src": [
+    "https://www.surlalunefairytales.com/oldsite/books/africa/barker/howwisdom.html",
+    "https://global-asp.github.io/storybooks-ghana/stories/en/0006",
+    "https://nhm.ac.uk/discover/ananse.html",
+    "https://en.wikipedia.org/wiki/Anansi"
+   ]
+  },
+  {
+   "id": 24,
+   "n": "エピピ",
+   "w": "エピオルニス",
+   "t": "むかし、マダガスカルに ほんとうに いた 鳥《とり》。せは 3メートルくらい。たまごは ニワトリの たまご 100こ分《ぶん》より 大《おお》きい。",
+   "src": [
+    "https://www.nationalgeographic.com/animals/article/elephant-bird-worlds-biggest-egg"
+   ]
+  },
+  {
    "id": 26,
    "n": "ジャロロ",
    "w": "ジャッカロープ",
    "t": "アメリカの ワイオミングの 町《まち》に つたわる つくりばなし。つのの ある ウサギで、人《ひと》の 声《こえ》を まねするんだって。ほんとうは いないよ。",
    "src": [
     "https://cityofdouglas.org/255/The-Legend-of-the-Jackalope"
+   ]
+  },
+  {
+   "id": 28,
+   "n": "アレレブ",
+   "w": "アレブリヘ",
+   "t": "メキシコの カラフルな 人形《にんぎょう》。ペドロさんが ゆめで 見《み》た、ふしぎな 生《い》き物《もの》が はじまりだよ。",
+   "src": [
+    "https://lammuseum.wfu.edu/2020/10/mexico-create-a-colorful-alebrije/"
+   ]
+  },
+  {
+   "id": 34,
+   "n": "ドロロベ",
+   "w": "ドロップベア",
+   "t": "オーストラリアの つくりばなし。コアラに にた どうぶつが 木《き》から おちてくるんだって。ほんとうは いないよ。",
+   "src": [
+    "https://en.wikipedia.org/wiki/Drop_bear",
+    "https://australian.museum/Drop-Bear"
+   ]
+  },
+  {
+   "id": 39,
+   "n": "クラケケ",
+   "w": "クラーケン",
+   "t": "むかしの ふなのりが 話《はな》した 海《うみ》の かいぶつ。ほんとうは 大《おお》きな イカを 見《み》たのかもしれないよ。",
+   "src": [
+    "https://interactiveoceans.washington.edu/the-kraken/"
    ]
   }
  ]
