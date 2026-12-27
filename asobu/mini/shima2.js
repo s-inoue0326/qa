@@ -150,6 +150,8 @@
       if (!X.still) { if (Math.random() < dt * 9) X.dot(YX + Math.random() - 0.5, YH + 0.4, YZ + Math.random() - 0.5, (Math.random() - 0.5) * 4, 2, (Math.random() - 0.5) * 4, 0.16, '#e8fbff', 0.8, 8); fz += dt * (A.low ? 0 : 11); while (fz > 1) { fz--; X.dot(p.x + (Math.random() - 0.5) * 18, p.y + 5 + Math.random() * 3, p.z + (Math.random() - 0.6) * 16, 0.5, -1.7, 0.2, 0.09, '#ffffff', 3.4, 0); } }
     }
     function hand() { return W.zone === 'suberi' && W.sb ? null : undefined; }
-    return { ids: ID, puz: PUZ, gen: function (lv) { var q = {}; ['omori', 'suberi', 'tumiki', 'suzu'].forEach(function (k) { q[k] = C.make(lv, k); }); return q; }, build: build, setup: setup, zones: ZN, guide: guide, go: GO, zone: zone, tick: tick, spin: spin, hand: hand };
+    // 敵：big＝5・6さいにも出す
+    var FOES = [{ id: 'y1', k: 'yukiki', x: 0.3, z: 12.8, r: 1.3, big: 1 }, { id: 'y2', k: 'yukiki', x: 18, z: 5.5, r: 1.4, big: 1 }, { id: 'n1', k: 'netutu', x: -3.4, z: 1, r: 1.7, big: 1 }, { id: 's1', k: 'subebe', x: 16.5, z: -1.5, r: 2.4 }, { id: 'n2', k: 'netutu', x: 8.8, z: -3.6, r: 1.8 }], ROW = { k: 'motiti', x: 1.9, z: 4.8, r: 1.9 };
+    return { foes: FOES, row: ROW, ids: ID, puz: PUZ, gen: function (lv) { var q = {}; ['omori', 'suberi', 'tumiki', 'suzu'].forEach(function (k) { q[k] = C.make(lv, k); }); return q; }, build: build, setup: setup, zones: ZN, guide: guide, go: GO, zone: zone, tick: tick, spin: spin, hand: hand };
   }
 })(window);

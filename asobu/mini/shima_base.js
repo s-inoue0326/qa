@@ -6,7 +6,7 @@
   root.ShimaBase = async function (X, D) {
     var T3 = X.T3, K = root.Aruku3D, F = X.F, sc = X.scene, cam = X.cam, who = X.opt.who || 'boy_fudan';
     function man(n) { return X.load('../aruku/w_' + n + '.glb'); }
-    var a = await Promise.all([man(who).catch(function () { return man(/^girl/.test(who) ? 'girl_fudan_layer' : 'boy_fudan'); })].concat(D.load.map(function (n) { return X.load(n); })));
+    var a = await Promise.all([man(who).catch(function () { return man(/^girl/.test(who) ? 'girl_fudan_layer' : 'boy_fudan'); })].concat(D.load.map(function (n) { return X.load(n); }), X.load('../teki/teki.glb').catch(function () { return null; }))), TK = a.pop();
     var S = X.team({}), mode = 'menu', t = 0, own = [], log = [], W = null, busy = false, low = 0; S.n = '1';
     function keep(o) { own.push(o); return o; }
     function tint(c) { var m = keep(X.mat.clone()); m.color.set(c); return m; }
@@ -48,12 +48,12 @@
     // ---------------- 世界を作る ----------------
     var hero = a[0], H = K.hito(T3, hero, X.mat), p = null, cm = null, pad = null, sh = null, bub = {}; sc.add(H.root);
     function world(re) {
-      if (W) { sc.remove(W.g); W.g.traverse(function (m) { if (m.isInstancedMesh) m.dispose(); if (m.userData.g) m.geometry.dispose(); if (m.isSprite) { m.material.map.dispose(); m.material.dispose(); } }); }
+      if (W) { if (W.tk) W.tk.close(); sc.remove(W.g); W.g.traverse(function (m) { if (m.isInstancedMesh) m.dispose(); if (m.userData.g) m.geometry.dispose(); if (m.isSprite) { m.material.map.dispose(); m.material.dispose(); } }); }
       var w = W = { g: new T3.Group(), found: {}, miss: {}, q: re ? re.q : I.gen(S.lv), box: [], tr: [], seeds: {}, clouds: [], fl: [], sp: [], dim: [], zone: null, idle: 0 }; if (re) { w.found = re.found; w.miss = re.miss || {}; }
       I.build(w); land(w); sc.add(w.g);
       p = K.mover({ solidAt: solid, boxes: function () { return w.box; }, dead: SEA - 0.35, edge: X.small, x: ST[0], y: ST[1], z: ST[2], yaw: 0, onFall: fall, onLand: land_, onJump: function () { jumped = true; X.tone(420, 0.13, 0.07, 'sine', 760); } }); if (re && re.at) p.put(re.at[0], re.at[1], re.at[2], re.at[3]);
       I.setup(w, p);
-      cm = K.camera(cam, p, { solidAt: function (x, y, z) { var c = get(x, y, z); return c > 0 && c !== GHOST; }, dist: 7.8, pitch: 0.46, settle: X.still ? 0 : 0.7 }); cm.snap(p.yaw); if (sh) { sc.remove(sh.m); sh.close(); } sh = K.shade(T3, p); sc.add(sh.m); hud();
+      cm = K.camera(cam, p, { solidAt: function (x, y, z) { var c = get(x, y, z); return c > 0 && c !== GHOST; }, dist: 7.8, pitch: 0.46, settle: X.still ? 0 : 0.7 }); cm.snap(p.yaw); w.tk = TK && I.foes ? root.ShimaTeki.make(A, I, TK) : null; if (sh) { sc.remove(sh.m); sh.close(); } sh = K.shade(T3, p); sc.add(sh.m); hud();
       dim();
     }
     // ふむと 決まる台：上に 跳んで下りた時だけ f を呼ぶ（通りすぎただけでは 変わらない）
@@ -107,9 +107,10 @@
     var v1 = new T3.Vector3(), v2 = new T3.Vector3(); function clearView() { v1.set(p.x, p.y + 1, p.z).sub(cam.position); var l = v1.length(); v1.normalize(); W.tr.forEach(function (q) { v2.set(q.x, q.y, q.z).sub(cam.position); var u = v2.dot(v1); q.m.visible = !(u > -q.r && u < l - 0.3 && v2.addScaledVector(v1, -u).length() < q.r) || mode === 'menu'; }); }
     function tick(dt) {
       t += dt; anims(dt); if (tipT > 0 && (tipT -= dt) <= 0) { X.tip(''); tipS = ''; } if (!p) return; if (!low) W.clouds.forEach(function (c, i) { c.position.x += dt * (0.25 + i * 0.05); if (c.position.x > 80) c.position.x = -80; });
-      if (mode === 'menu') { cm.at = { x: 0, y: 3.4, z: 0, d: X.w / X.h < 1 ? D.far * 1.4 : D.far }; cm.pitch = 0.5; if (!X.still) cm.yaw += dt * 0.1; W.fl.forEach(function (f) { mv(f, dt); }); H.tick(p, dt, X.still); spin(dt); sparkle(); cm.tick(dt, 0); return; }
+      if (mode === 'menu') { cm.at = { x: 0, y: 3.4, z: 0, d: X.w / X.h < 1 ? D.far * 1.4 : D.far }; cm.pitch = 0.5; if (!X.still) cm.yaw += dt * 0.1; W.fl.forEach(function (f) { mv(f, dt); }); if (W.tk) W.tk.tick(dt); H.tick(p, dt, X.still); spin(dt); sparkle(); cm.tick(dt, 0); return; }
       pad.tick(dt); W.fl.forEach(function (f) { mv(f, dt); }); if (dead) bubble(dt); else { var d = cm.dir(pad.x, pad.y), own_ = I.tick && I.tick(dt, d, pad); if (!own_) p.step(dt, d.x, d.z, pad.jump); W.sp.forEach(function (s) { if (p.ride === s.b) { p.hop(s.v); s.a = 1; jumped = false; X.tone(260, 0.4, 0.16, 'triangle', 900); } }); if (mode === 'play') Object.keys(W.seeds).forEach(function (k) { var s = W.seeds[k]; if (s && !s.no && s.a > 0.7 && Math.hypot(s.x - p.x, s.z - p.z) < 1.25 && Math.abs(s.y + 0.4 - p.y) < 1.7) take(k); }); }
       W.sp.forEach(function (s) { s.a = Math.max(0, s.a - dt * 2.2); s.m.scale.y = 1 + (X.still ? 0 : Math.sin(s.a * 18) * s.a * 0.5); });
+      if (W.tk) { W.tk.tick(dt, dead); var hu = W.tk.hurt(); H.root.visible = !hu || X.still || Math.floor(hu * 12) % 2 === 0; }
       H.tick(p, dt, X.still); sh.tick(); if (dead) sh.m.visible = false; spin(dt); sparkle(); if (mode === 'play') { zones(); helper(dt); } cm.tick(dt, pad.x); clearView(); if (mode === 'end' && !X.still && Math.random() < dt * 5) X.burst(p.x + (Math.random() - 0.5) * 8, p.y + 3, p.z + (Math.random() - 0.5) * 8, 5, 4); keepT += dt; if (keepT > 4 && p.on && mode === 'play') { keepT = 0; save(); }
     }
     var keepT = 0;
@@ -129,7 +130,7 @@
     }
     async function finish() {
       if (mode !== 'play') return; mode = 'end'; X.tip(''); X.$('.mi-ps').style.display = 'none'; pad.show(false); X.bgm('win'); H.joy = 99; X.msg('ぜんぶ みつけた！', 'big', 2.4); cm.aim = { yaw: p.yaw + Math.PI, pitch: 0.2, dist: 5.5 }; await X.wait(3000);
-      var ok = log.filter(function (x) { return x.ok; }).length, pz = log.filter(function (x) { return I.puz[x.q.k]; }), h = '<div class="bw-res"><div><span>' + F('見《み》つけた たね') + '</span><b>8</b></div><div><span>' + F('一度《いちど》も まちがえずに とけた なぞ') + '</span><b>' + pz.filter(function (x) { return x.ok; }).length + ' / 4</b></div></div><p>' + F('もう一度《いちど》 遊《あそ》ぶと、なぞが かわるよ') + '</p>';
+      var ok = log.filter(function (x) { return x.ok; }).length, pz = log.filter(function (x) { return I.puz[x.q.k]; }), h = '<div class="bw-res"><div><span>' + F('見《み》つけた たね') + '</span><b>8</b></div><div><span>' + F('一度《いちど》も まちがえずに とけた なぞ') + '</span><b>' + pz.filter(function (x) { return x.ok; }).length + ' / 4</b></div>' + (W.tk && W.tk.count() ? '<div><span>たおした モンスター</span><b>' + W.tk.count() + ' / ' + W.tk.all + '</b></div>' : '') + '</div><p>' + F('もう一度《いちど》 遊《あそ》ぶと、なぞが かわるよ') + '</p>';
       if (await X.result(D.good, h, { game: D.id, lv: S.lv, score: ok, right: ok, total: 8, log: log })) start();
     }
     async function start() { mode = 'menu'; if (pad) pad.show(false); an = []; busy = false; dead = 0; X.sky(D.sky[0], D.sky[1], D.sky[1]); sc.fog = new T3.Fog(D.sky[1], 45, 230); world(null); H.joy = 0; X.bgm('town'); await X.menu(D.name, '歩《ある》いて、とんで、光《ひか》る たねを 8つ さがそう。<br>落《お》ちても だいじょうぶ。時間《じかん》も 気《き》にしなくて いいよ。', [['学年《がくねん》', 'lv', X.LV]], S); play(); }
