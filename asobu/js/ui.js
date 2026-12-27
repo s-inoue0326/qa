@@ -971,7 +971,7 @@
         var m = GameRules.find(R.moves, e[1]), u = U[who]; pose(u, 'attack');
         if (!m.pow) {                          // げんき・まもり・ねむりなど、ダメージの ない技
           await moveName(m.name); Sound.play(m.shield ? 'guard' : m.up ? 'charge' : 'heal');
-          if (m.heal) e[3].forEach(function (h) { num(h[0], '＋' + h[1], 'heal', '回復'); B2hp(h[0], m.heal); }); else if (m.shield) ['hero', 'friend'].forEach(function (k) { if (B[k].hp > 0) num(k, '守り', 'heal', 'ダメージ軽減'); }); else if (m.up) num(who, 'パワーアップ', 'up', '次の攻撃'); else if (m.skip) num('enemy', e[2] === 'skip' ? '眠った！' : 'きかない', e[2] === 'skip' ? 'dn' : ''); else if (m.revive) { var dn = ['hero', 'friend'].filter(function (k) { return U[k].dataset.out === '1'; })[0] || who; num(dn, '復活！', 'heal'); if (U[dn].dataset.out === '1') { U[dn].dataset.out = ''; U[dn].classList.remove('out'); U[dn].classList.add('idle'); pose(U[dn], 'idle'); } $('.bar i', P[dn]).style.width = m.revive * 100 + '%'; }
+          if (m.heal) e[3].forEach(function (h) { num(h[0], '＋' + h[1], 'heal', '回復'); B2hp(h[0], m.heal); }); else if (m.cover) num(who, 'かばう！', 'heal', '攻撃を引き受ける'); else if (m.shield) ['hero', 'friend'].forEach(function (k) { if (B[k].hp > 0) num(k, '守り', 'heal', 'ダメージ軽減'); }); else if (m.up) num(who, 'パワーアップ', 'up', '次の攻撃'); else if (m.skip) num('enemy', e[2] === 'skip' ? '眠った！' : 'きかない', e[2] === 'skip' ? 'dn' : ''); else if (m.revive) { var dn = ['hero', 'friend'].filter(function (k) { return U[k].dataset.out === '1'; })[0] || who; num(dn, '復活！', 'heal'); if (U[dn].dataset.out === '1') { U[dn].dataset.out = ''; U[dn].classList.remove('out'); U[dn].classList.add('idle'); pose(U[dn], 'idle'); } $('.bar i', P[dn]).style.width = m.revive * 100 + '%'; }
           await T.wait(450); pose(u, 'idle'); continue;
         }
         mpBar(who, X); if (paid(m)) await moveName(m.name);
@@ -1054,7 +1054,7 @@
       if (big) { await T.anim(u, [{ transform: 'none' }, { transform: 'scale(1.18)' }], 200); }
       await lunge(u, dx, big ? 300 : 260);
       hits.forEach(function (h) {
-        var k = h[3], d = h[2];
+        var k = h[3], d = h[2]; if (h[5]) { num('enemy', h[5], 'up', 'はね返した！'); slash('enemy', false); foeHp = B.enemy.hp; }
         if (act.guard === 'dodge' && act.just) { Sound.play('dodge'); num(k, d, 'dg', 'よけた！'); pose(U[k], 'dodge') || pose(U[k], 'joy'); T.anim(U[k], [{ transform: 'none' }, { transform: 'translate(3%,-34%) rotate(-14deg)', offset: 0.3 }, { transform: 'translate(3%,-34%) rotate(-14deg)', offset: 0.6 }, { transform: 'none' }], 760).then(function () { if (!B.over) pose(U[k], 'idle'); }); }
         else { var gd = act.guard && act.guard < 'd'; if (gd) { Sound.play('guard'); if (k === 'hero') T.wait(420).then(function () { if (!B.over && U.hero.dataset.out !== '1') pose(U.hero, 'idle'); }); guardRing(k, act.guard); num(k, d, 'dn', d ? 'ガード！' : 'かんぺきガード！'); } else { Sound.play(big ? 'big' : 'hit'); num(k, d, k === 'friend' && rate(type, C.mon(s.friend).type) > 1 ? 'up' : '', act.guard === 'dodge' ? 'おしい！' : k === 'friend' && rate(type, C.mon(s.friend).type) > 1 ? '効果ばつぐん！' : ''); slash(k, big); burst(k, big); shake(k, big); } }
       });
@@ -1364,7 +1364,7 @@
   var LAMP = '<svg viewBox="0 0 20 24"><path d="M7 4a3 3 0 0 1 6 0" fill="none" stroke="#5b3a1d" stroke-width="2"/><path class="gl" d="M4 7h12v13H4z" stroke="#4a2f16" stroke-width="1.500"/><path d="M3 5h14v3H3zM3 19h14v3H3z" fill="#8a5a2c"/></svg>';
   function pct(v) { return Math.round(v * 100) + '%'; }
   function paid(m) { return !!(m.mp || m.mpr); }
-  function eff(m) { return m.heal ? 'HP' + pct(m.heal) + '回復' : m.shield ? 'ダメージ' + pct(m.shield) + 'に' : m.up ? '次の攻撃' + m.up + '倍' : m.skip ? '相手が' + m.skip + '回休み' : m.revive ? '仲間を復活' : ''; }
+  function eff(m) { return m.heal ? 'HP' + pct(m.heal) + '回復' : m.cover ? '仲間をかばう' : m.back ? '攻撃をはね返す' : m.shield ? 'ダメージ' + pct(m.shield) + 'に' : m.up ? '次の攻撃' + m.up + '倍' : m.skip ? '相手が' + m.skip + '回休み' : m.revive ? '仲間を復活' : ''; }
   function power(m) { return '威力 ' + m.pow; }
   function doorText() { var d = C.door(s); return d.open ? 'ボスにいどもう' : d.lv < d.cap - 1 ? s.hero.lv < d.lv || C.bar(s).gift ? '問題を解いて進もう' : 'レベル' + d.cap + 'をめざそう' : d.why === 'tomorrow' ? '明日また3問' : d.why === 'more' ? '1回目で正解 ' + d.hit + '／8' : C.bar(s).gift ? 'あと少しで扉が開く' : 'レベル' + d.cap + 'まであと' + (d.cap - s.hero.lv); }
   // 戦いや とっくんのあと：上がったレベルと おぼえた技を知らせる
