@@ -46,7 +46,7 @@
     }
 
     // ---- 1コマ ----
-    function camera() { var tn = Math.tan(17 * Math.PI / 180), tall = cam.aspect < 0.9, low = X.h < 480, d = Math.max((low ? 6.9 : 7.4) / tn, (tall ? 5.5 : 6.4) / (tn * cam.aspect)) + 1, y = low ? 5.2 : tall ? 5 : 5.1; cam.fov = 34; cam.updateProjectionMatrix(); if (tall) yu.put(0, -0.55, 3.4, 1.2); else yu.put(-7.3, 0.75, 2.2, 0.85); yu.rotation.x = tall ? 0.3 : 0.75; cam.position.set(mode === 'menu' && !X.still ? Math.sin(t * 0.3) * 1.2 : 0, y + 1.2, d); cam.lookAt(0, y, 0); }
+    function camera() { var tn = Math.tan(17 * Math.PI / 180), tall = cam.aspect < 0.9, low = X.h < 480, d = Math.max((low ? 6.9 : 7.4) / tn, (tall ? 5.5 : 6.4) / (tn * cam.aspect)) + 1, y = low ? 5.2 : tall ? 5 : 5.1; cam.fov = 34; cam.updateProjectionMatrix(); if (tall) yu.put(0, -0.1, 3.4, 1.15); else yu.put(-7.3, 0.75, 2.2, 0.85); yu.rotation.x = tall ? 0.42 : 0.75; cam.position.set(mode === 'menu' && !X.still ? Math.sin(t * 0.3) * 1.2 : 0, y + 1.2, d); cam.lookAt(0, y, 0); }
     function tick(dt) {
       t += dt; joy = Math.max(0, joy - dt); G.step(dt); var hit = 0; G.ev.splice(0).forEach(function (e) { hit = Math.max(hit, e.v); }); if (hit > 9) X.tone(150 + Math.random() * 60, 0.07, Math.min(0.06, hit * 0.004), 'triangle', 90);
       G.balls.forEach(function (b) { var v = view(b), on = path.indexOf(b) >= 0, s = b.r * (on ? 1.08 : 1); v.pop = Math.max(0, v.pop - dt); if (v.pop) s *= 1 + Math.sin(v.pop * 12) * 0.2; if ((b === tipBall || b === tip2) && !X.still) s *= 1 + Math.sin(t * 9) * 0.07; v.h.position.set(b.x - OX, b.y, on ? 0.62 - 0.5 * s : 0); v.h.scale.setScalar(s); if (b.n) v.roll.rotation.z = b.a; else v.roll.rotation.z = Math.sin(t * 4) * 0.15; });
@@ -90,7 +90,7 @@
       if (+S.n > 1) X.heads(star.slice(0, +S.n), '★').classList.add('ko-s'); else X.heads([G.score[0]], '点《てん》').classList.add('ko-s');
       var g = X.$('.ko-g'); if (!g) { g = document.createElement('div'); g.className = 'ko-g'; g.setAttribute('role', 'status'); X.hud.appendChild(g); } g.style.visibility = G.to ? '' : 'hidden'; g.innerHTML = goal();
     }
-    function guide() { X.tip(G.L.same && (tipBall || miss || G.turn < 2) ? tipBall ? '白《しろ》い輪《わ》の 玉《たま》から おなじ色《いろ》を つなごう' : 'おなじ 色《いろ》の 玉《たま》を ' + G.to + 'こ 指《ゆび》で つなごう' : tip2 ? 'ヒント：' + tipBall.n + 'から ' + tip2.n + 'へ つないでみよう' : tipBall ? 'ヒント：白《しろ》い輪《わ》の ' + tipBall.n + 'から つないでみよう' : G.balls.some(function (b) { return !b.n; }) ? '星《ほし》の玉《たま》を タッチすると まわりが 消《き》えるよ' : miss ? 'もう一度《いちど》 なぞってみよう' : G.turn < 2 ? 'となりの玉《たま》を 指《ゆび》でなぞって ' + G.to + 'をつくろう。1回目《かいめ》で できると 点《てん》が高《たか》い' : ''); }
+    function guide() { X.tip(G.L.same && (tipBall || miss || G.turn < 2 && cam.aspect >= 0.9) ? tipBall ? '白《しろ》い輪《わ》の 玉《たま》から おなじ色《いろ》を つなごう' : 'おなじ 色《いろ》の 玉《たま》を ' + G.to + 'こ 指《ゆび》で つなごう' : G.L.same ? '' : tip2 ? 'ヒント：' + tipBall.n + 'から ' + tip2.n + 'へ つないでみよう' : tipBall ? 'ヒント：白《しろ》い輪《わ》の ' + tipBall.n + 'から つないでみよう' : G.balls.some(function (b) { return !b.n; }) ? '星《ほし》の玉《たま》を タッチすると まわりが 消《き》えるよ' : miss ? 'もう一度《いちど》 なぞってみよう' : cam.aspect < 0.9 ? '' : G.turn < 2 ? 'となりの玉《たま》を 指《ゆび》でなぞって ' + G.to + 'をつくろう。1回目《かいめ》で できると 点《てん》が高《たか》い' : ''); }
 
     // ---- 1ゲーム ----
     var again = null;

@@ -6,7 +6,7 @@
   var ST = ['体力', '力', 'かしこさ', '守り', 'すばやさ'], BASE = [66, 20, 20, 20, 20], HEART = 3, ASK = 3, TEAM = 3;
   var RANK = [['E', 17], ['D', 22], ['C', 28], ['B', 36], ['A', 45], ['S', 55], ['名人', 66]];   // [階級, 相手の能力のめやす]。1つの階級で3試合
   var COST = { near: 3, far: 3, book: 8 }, POW = { near: 20, far: 20, book: 38 }, MAXG = 10, UP = 1.3, DOWN = 0.8;
-  var FAR = { hi: '火の玉', ku: '木の葉の風', tu: '岩なげ', ka: 'いなずま', mi: '水の玉', li: '光の玉', ya: '影の玉' };
+  var FAR = { hi: '火の玉', ku: '木の葉の風', tu: '岩なげ', ka: 'いなずま', mi: '水の玉', li: '光の玉', ya: '影の玉', kz: 'つむじ風', do: '毒のしずく', te: '鉄の玉' };
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function rnd(seed) { var a = seed >>> 0 || 1; return function () { a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function hash(s) { for (var h = 2166136261, i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; }

@@ -54,7 +54,7 @@
     T = root.Teki3D.make({
       top: top, still: X.still, far: 26,
       onStomp: function (e, p) {
-        if (A.mode !== 'play') return; var hi = e.k === 'banene'; p.hop(hi ? 17 : 9.5); X.noise(0.06, 0.16, 500); if (e.row) return step(e); if (hi) X.tone(260, 0.4, 0.15, 'triangle', 900); hurt(e, 1);
+        if (A.mode !== 'play') return; var hi = e.k === 'banene'; p.hop(hi ? RM ? 10 : 17 : 9.5); X.noise(0.06, 0.16, 500); if (e.row) return step(e); if (hi) X.tone(260, 0.4, 0.15, 'triangle', 900); hurt(e, 1);
       },
       onPoke: function (e, p) { if (A.mode !== 'play') return; T.push(e, p, 5); X.tone(220, 0.16, 0.12, 'triangle', 150); X.burst(e.x, e.y + 1.4, e.z, 8, 3, e.k === 'netutu' ? ['#ff8a2e', '#ffd54d'] : ['#fff6d8', '#ffffff']); blink = 0.55; poke++; if (poke === 2) { A.tip(e.k === 'netutu' ? '火《ひ》が 消《き》えて いる時《とき》に とびのろう' : 'とげが ひっこんで いる時《とき》に とびのろう', 6); if (X.small) X.read(); } },
       onTouch: function (e, p) { if (A.mode !== 'play') return; T.push(e, p, e.st === 'run' ? 8 : 6); blink = 0.55; X.tone(300, 0.14, 0.12, 'triangle', 190); X.burst(p.x, p.y + 1, p.z, 6, 3, ['#ffffff', '#ffe14d']); if (e.st === 'run') T.dizzy(e, Q.stun * 0.75); },

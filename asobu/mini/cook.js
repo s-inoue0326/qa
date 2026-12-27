@@ -57,7 +57,7 @@
     // ---- 面（お店）：作る物・のせる物・部屋の色 ----
     var yu = X.yuka(6, { row: 1, deep: 1.4 }); sc.add(yu);   // 台の手前に 書いた「すること」
     async function men(m, i) {
-      var q = i ? await X.load('men') : {}, D = root.Men; MI = i; H = SHOP[i]; MP = Object.assign({}, q, P); D.tint(X, room, H.wall && { brown: H.wall[0], red: H.wall[1], green: H.wall[1] }); D.tint(X, carton, H.pour && { blue: H.pour[0], green: H.pour[0], red: H.pour[0] }); milkM.color.set(H.pour ? H.pour[0] : '#ffffff'); top.material.color.set(H.pour ? H.pour[1] : '#e8f1fb'); X.sky(H.wall ? H.wall[0] : '#ffe9c2', H.wall ? H.wall[0] : '#ffe9c2'); G = C.make(S.lv, null, MI);
+      var no = X.menNo = (X.menNo || 0) + 1, q = i ? await X.load('men') : {}, D = root.Men; if (no !== X.menNo) return new Promise(function () {}); MI = i; H = SHOP[i]; MP = Object.assign({}, q, P); D.tint(X, room, H.wall && { brown: H.wall[0], red: H.wall[1], green: H.wall[1] }); D.tint(X, carton, H.pour && { blue: H.pour[0], green: H.pour[0], red: H.pour[0] }); milkM.color.set(H.pour ? H.pour[0] : '#ffffff'); top.material.color.set(H.pour ? H.pour[1] : '#e8f1fb'); X.sky(H.wall ? H.wall[0] : '#ffe9c2', H.wall ? H.wall[0] : '#ffe9c2'); G = C.make(S.lv, null, MI);
     }
 
     // ---- カメラ ----

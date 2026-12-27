@@ -6,6 +6,7 @@
   var MEN = {
     bowl: [{ id: 'nami', n: 'なみの レーン' }, { id: 'kori', n: 'こおりの レーン', w: 'yuki' }, { id: 'kashi', n: 'おかしの レーン', w: 'okashi' }, { id: 'uchu', n: 'うちゅうの レーン', w: 'uchu' }],
     rhythm: [{ id: 'matsuri', n: 'おまつり' }, { id: 'umi', n: 'なみの はま', w: 'umi' }, { id: 'yuki', n: 'ゆきの まち', w: 'yuki' }, { id: 'uchu', n: 'ロケット はっしゃ', w: 'uchu' }],
+    beat: [{ id: 'kaji', n: 'でんせつの つるぎ', w: 'kazan' }, { id: 'hosi', n: 'いんせき シールド', w: 'aurora' }, { id: 'sippo', n: 'ドラゴンの しっぽ', w: 'jungle' }, { id: 'hitomi', n: 'やみの ひとみ', w: 'yoru' }, { id: 'kage', n: 'かげの きょじん', w: 'yami' }],   // 5つとも 別の遊び（beat.js）
     dig: [{ id: 'sora', n: 'そらの しま' }, { id: 'sabaku', n: 'さばくの オアシス', w: 'sabaku' }, { id: 'yuki', n: 'こおりの みさき', w: 'yuki' }, { id: 'uchu', n: 'ほしの かけら', w: 'uchu' }],
     paint: [{ id: 'minato', n: 'みなとの ひろば' }, { id: 'sakura', n: 'さくらの いけ', w: 'sakura' }, { id: 'kashi', n: 'クッキーの いた', w: 'okashi' }, { id: 'uchu', n: 'いんせきの ほし', w: 'uchu' }],
     rail: [{ id: 'midori', n: 'みどりの しま' }, { id: 'yuki', n: 'ゆきの くに', w: 'yuki' }, { id: 'sabaku', n: 'さばくの くに', w: 'sabaku' }, { id: 'kashi', n: 'おかしの くに', w: 'okashi' }],
@@ -27,8 +28,10 @@
     sakura: { sky: ['#7cc3ff', '#ffe9f2', '#ffd3e2'], fog: '#ffe9f2', sea: '#7fd0ee', foam: '#ffe3ee', top: '#a6e08a', top2: '#94d67a', side: '#b98b5e', hemi: ['#fffafc', '#d8c0c8'], main: [['sakura', 1]], big: [['sakura', 1.2], ['hut', 0.8]], mid: [['sakura', 1], ['sakura2', 1], ['lamp', 0.9]], low: [['flower', 0.8], ['bush', 0.7]], air: [['cloud', 1]], fall: 'sakura' },
     kazan: { sky: ['#6a3b6e', '#ffb27a', '#e2725a'], fog: '#f0a07c', sea: '#ff7a3c', foam: '#ffd06a', top: '#a58a86', top2: '#94797a', side: '#5e4652', hemi: ['#fff0e2', '#b0787a'], main: [['kazan', 1]], big: [['kazan', 1], ['mesa', 1.1]], mid: [['youganseki', 1.1], ['dry', 1.2]], low: [['youganseki', 0.6], ['stone', 0.5]], air: [['cloud', 0.9]], fall: 'hinoko' },
     jungle: { sky: ['#2f9fc4', '#d2f7c4', '#8fdc8a'], fog: '#c4efb8', sea: '#3cb08a', foam: '#a8f0c4', top: '#7fce68', top2: '#6dbf5a', side: '#8a5f3a', hemi: ['#fdfff0', '#9fc08a'], main: [['jungle', 1]], big: [['jungle', 1.3], ['kazan', 0.7]], mid: [['jungle', 1], ['jungle', 0.8], ['hana', 1.2]], low: [['fern', 1.1], ['hana', 0.8], ['fern', 0.8]], air: [['cloud', 0.9]] },
+    yami: { sky: ['#2a1140', '#a03a6a', '#4a1f5a'], fog: '#8a3562', sea: '#35164a', foam: '#c06a9a', top: '#9c8fb8', top2: '#a99cc4', side: '#4a3568', hemi: ['#fff0fa', '#9a78a8'], night: true, main: [['suisho', 1]], big: [['mesa', 1.1], ['kazan', 0.9]], mid: [['suisho', 1.6], ['yorutree2', 1]], low: [['suisho', 1], ['youganseki', 0.5]], air: [['hoshi', 0.7], ['cloud', 0.7]], fall: 'hinoko' },
     yoru: { sky: ['#1c2358', '#5b5fa8', '#3a3f86'], fog: '#5b5fa8', sea: '#2d3a7c', foam: '#7f8fd6', top: '#6fae8e', top2: '#62a082', side: '#4b4470', hemi: ['#eef0ff', '#7f7fb8'], night: true, main: [['obakehouse', 1]], big: [['obakehouse', 1], ['yorutree', 1.2]], mid: [['yorutree', 1], ['yorutree2', 1], ['lamp', 1]], low: [['kabocha', 0.7], ['kinoko', 0.8]], air: [['hoshi', 0.6], ['cloud', 0.8]], fall: 'hoshi' }
   };
+  WORLD.aurora = Object.assign({}, WORLD.yuki, { sky: ['#0e1b4d', '#3fa8a0', '#24507f'], fog: '#3f8f98', sea: '#173a68', foam: '#7fd8d0', top: '#c9dcf4', top2: '#b4cbe9', side: '#6f8fc0', hemi: ['#eafcff', '#7f9ccc'], night: true, air: [['hoshi', 0.7], ['cloud', 0.7]], fall: 'hoshi' });   // オーロラの 雪の国
   Object.keys(WORLD).forEach(function (k) { WORLD[k].id = k; });
 
   // 立体を読む：名前 → 形。同じ名前は あとの物が勝つ
@@ -59,15 +62,17 @@
   // 遊びから使う：await Men.set(X, m, at, 消す物[])。m.w が無ければ もとの景色にもどして null、あれば 世界の表を返す（色は 遊びの側で 地面などに塗る）
   function set(X, m, at, base, size) {
     var sc = X.scene; if (!X.men0) X.men0 = { bg: X.$('canvas').style.background, fog: sc.fog, a: X.hemi.color.getHex(), b: X.hemi.groundColor.getHex(), i: X.sun.intensity };
+    var no = X.menNo = (X.menNo || 0) + 1;   // 読んでいる間に もどった・別の面にした時は、あとから届いた景色を置かない
     return (m.w ? models(X) : Promise.resolve(null)).then(function (P) {
+      if (no !== X.menNo) return new Promise(function () {});
       clear(X); var o = X.men0, w = m.w && WORLD[m.w]; (base || []).forEach(function (b) { b.visible = !w; });
       if (!w) { X.$('canvas').style.background = o.bg; sc.fog = o.fog; X.hemi.color.setHex(o.a); X.hemi.groundColor.setHex(o.b); X.sun.intensity = o.i; return null; }
       X.sky(w.sky[0], w.sky[1], w.sky[2]); sc.fog = o.fog ? new X.T3.Fog(w.fog, o.fog.near, o.fog.far) : null; X.hemi.color.set(w.hemi[0]); X.hemi.groundColor.set(w.hemi[1]); X.sun.intensity = o.i * (w.night ? 0.8 : 1);
-      X.menG = deco(X, P, w, at || {}); sc.add(X.menG); if (w.fall && size !== 0) { X.menF = fall(X, w.fall, size); sc.add(X.menF.m); } return Object.assign({ P: P }, w);
+      X.menG = deco(X, P, w, at || {}); sc.add(X.menG); if (w.fall && size !== 0 && (FALL[w.fall].star || !X.level || !X.level())) {  X.menF = fall(X, w.fall, size); sc.add(X.menF.m); } return Object.assign({ P: P }, w);
     });
   }
   function clear(X) { if (X.menG) { X.scene.remove(X.menG); X.menG.traverse(function (o) { if (o.isInstancedMesh) o.dispose(); }); X.menG = null; } if (X.menF) { X.scene.remove(X.menF.m); X.menF.end(); X.menF = null; } }
-  function drop(X) { if (X.scene) clear(X); X.men0 = null; (X.menT || []).forEach(function (g) { g.dispose(); }); X.menT = null; if (X.sun) { X.sun.intensity = 2.4; X.hemi.color.set('#ffffff'); X.hemi.groundColor.set('#c9c0b0'); } }
+  function drop(X) { X.menNo = (X.menNo || 0) + 1; if (X.scene) clear(X); X.men0 = null; (X.menT || []).forEach(function (g) { g.dispose(); }); X.menT = null; if (X.sun) { X.sun.intensity = 2.4; X.hemi.color.set('#ffffff'); X.hemi.groundColor.set('#c9c0b0'); } }
   root.Men = { MEN: MEN, WORLD: WORLD, set: set, tint: tint, recolor: recolor, drop: drop, deco: deco, models: models };
   if (typeof module !== 'undefined') module.exports = root.Men;
 })(typeof window !== 'undefined' ? window : globalThis);

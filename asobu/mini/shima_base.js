@@ -62,14 +62,15 @@
       var h = W; W = { g: new T3.Group(), tx: [], yuk: [], dk0: [], found: h.found, miss: h.miss, q: h.q, box: [], tr: [], seeds: {}, clouds: [], fl: [], sp: [], dim: [], st: [], zone: null, idle: 0, room: o.id, door: o.door }; sc.add(W.g); X.tip(''); tipS = ''; return W;
     }
     function outof() { if (!HOME) return; var h = HOME; HOME = null; wipe(W); W = h.W; vox = h.v; X0 = h.b[0]; X1 = h.b[1]; Y1 = h.b[2]; Z0 = h.b[3]; Z1 = h.b[4]; WX = X1 - X0; WZ = Z1 - Z0; PAL = h.pal; W.g.visible = true; W.idle = 0; X.tip(''); tipS = ''; an = []; p.put(h.door[0], h.door[1], h.door[2], h.door[3]); p.safe = null; dead = 0; }
-    function light(k) { var l = LIGHT[k]; X.hemi.intensity = l ? l[0] : 2.7; X.sun.intensity = l ? l[0] * 0.75 : 2.4; if (l) X.sky(l[1], l[1], l[1]); else X.sky(D.sky[0], D.sky[1], D.sky[1]); sc.fog = l ? new T3.Fog(l[1], l[2], l[3]) : new T3.Fog(D.sky[1], 45, 230); water.material.color.set(l ? k === 'ie' ? l[1] : k === 'dark' || k === 'lamp' ? '#1d2550' : '#2a6fa8' : D.sea[0]); deep.visible = !l; }
+    function light(k) { var l = LIGHT[k]; X.hemi.intensity = l ? l[0] : 2.7; X.sun.intensity = l ? l[0] * 0.75 : 2.4; if (l) X.sky(l[1], l[1], l[1]); else X.sky(D.sky[0], D.sky[1], D.sky[1]); sc.fog = l ? new T3.Fog(l[1], l[2], l[3]) : new T3.Fog(D.sky[1], 45, 230); water.material.color.set(l ? k === 'ie' ? l[1] : k === 'dark' || k === 'lamp' ? '#1d2550' : '#2a6fa8' : D.sea[0]); deep.visible = !l; dim(); }
     function started(aim) { cm.aim = aim; cm.dist = aim ? aim.dist : 7.8; cm.pitch = aim ? aim.pitch : 0.46; cm.snap(0); save(); }
     function world(re) {
       if (HY) HY.drop(); if (W) wipe(W);
       var w = W = { g: new T3.Group(), tx: [], yuk: [], dk0: [], found: {}, miss: {}, q: re ? re.q : I.gen(S.lv), box: [], tr: [], seeds: {}, clouds: [], fl: [], sp: [], dim: [], zone: null, idle: 0 }; if (re) { w.found = re.found; w.miss = re.miss || {}; }
       I.build(w); if (HY) HY.flat(); land(w); sc.add(w.g);
       p = K.mover({ solidAt: solid, boxes: function () { return W.box; }, dead: SEA - 0.35, edge: X.small, x: ST[0], y: ST[1], z: ST[2], yaw: 0, onFall: fall, onLand: land_, onJump: function () { jumped = true; X.tone(420, 0.13, 0.07, 'sine', 760); } }); if (re && re.at) p.put(re.at[0], re.at[1], re.at[2], re.at[3]);
-      I.setup(w, p); if (HY) HY.town(w); floor(w);
+      I.setup(w, p); if (HY) HY.town(w); if (re && re.at && !p.free(p.x, p.y, p.z)) p.put(ST[0], ST[1], ST[2], 0); floor(w);   // 前の版の記録で、新しい家や店の場所に 立っていた時
+     
       cm = K.camera(cam, p, { solidAt: function (x, y, z) { var c = get(x, y, z); return c > 0 && c !== GHOST; }, dist: 7.8, pitch: 0.46, settle: X.still ? 0 : 1.4 }); cm.snap(p.yaw); w.tk = TK && I.foes ? root.ShimaTeki.make(A, I, TK) : null; if (sh) { sc.remove(sh.m); sh.close(); } sh = K.shade(T3, p); sc.add(sh.m); hud();
       dim();
     }
@@ -139,7 +140,7 @@
     function helper(dt) { if (W.zone) return; W.idle += dt; var w = X.small ? 9 : 22; if (W.idle < w) return; wisp -= dt; if (wisp > 0) return; wisp = 1.1; var b = null, d = 1e9; I.ids.forEach(function (k) { if (W.found[k]) return; var sd = W.seeds[k], g = sd && !sd.no && I.puz[k] && k !== 'ishi' ? [sd.x, sd.z] : I.go[k], e = Math.hypot(g[0] - p.x, g[1] - p.z); if (e < d) { d = e; b = g; } }); if (!b || d < 2) return; var x = (b[0] - p.x) / d, z = (b[1] - p.z) / d; for (var i = 0; i < 9; i++) X.dot(p.x + x * (1 + i * 0.35), p.y + 1.1 + Math.sin(i) * 0.12, p.z + z * (1 + i * 0.35), x * 5, 0.5, z * 5, 0.17, i % 2 ? '#ffe14d' : '#ffffff', 0.9, 0); }
 
     // 古い iPad で 遅い時：mini.js が画面の細かさを下げるのに合わせて、かざりを減らす（low 1〜。遊びに要る物は消さない）
-    function dim() { if (!W) return; W.dim.forEach(function (m) { m.visible = !low; }); W.clouds.forEach(function (m) { m.visible = !low; }); water.visible = low < 1; deep.position.y = low ? SEA : -0.05; }
+    function dim() { if (!W) return; W.dim.forEach(function (m) { m.visible = !low; }); W.clouds.forEach(function (m) { m.visible = !low; }); water.visible = low < 1 || !!W.room; deep.position.y = low ? SEA : -0.05; }
     // ---------------- 1コマ ----------------
     // カメラと主人公の間に来た木は 消す
     var v1 = new T3.Vector3(), v2 = new T3.Vector3(); function clearView() { v1.set(p.x, p.y + 1, p.z).sub(cam.position); var l = v1.length(); v1.normalize(); W.tr.forEach(function (q) { v2.set(q.x, q.y, q.z).sub(cam.position); var u = v2.dot(v1); q.m.visible = !(u > -q.r && u < l - 0.3 && v2.addScaledVector(v1, -u).length() < q.r) || mode === 'menu'; }); }
@@ -175,7 +176,7 @@
       X.msg(re ? 'つづきから！' : D.go, 'ok dg', 1.4); X.later(function () { if (mode === 'play' && !W.zone) { A.tip(D.intro || '左《ひだり》で 歩《ある》く。右《みぎ》の オレンジで ジャンプ。光《ひか》る たねを 8つ さがそう', 8, X.small); } }, 1500);
     }
     async function finish() {
-      if (mode !== 'play') return; mode = 'end'; X.tip(''); X.$('.mi-ps').style.display = 'none'; pad.show(false); X.bgm('win'); H.joy = 99; X.msg('ぜんぶ みつけた！', 'big', 2.4); cm.aim = { yaw: p.yaw + Math.PI, pitch: 0.2, dist: 5.5 }; await X.wait(3000);
+      if (mode !== 'play') return; if (HY) { if (X.$('.he-p')) X.off(); HY.drop(); } mode = 'end'; X.tip(''); X.$('.mi-ps').style.display = 'none'; pad.show(false); X.bgm('win'); H.joy = 99; X.msg('ぜんぶ みつけた！', 'big', 2.4); cm.aim = { yaw: p.yaw + Math.PI, pitch: 0.2, dist: 5.5 }; await X.wait(3000);
       var ok = log.filter(function (x) { return x.ok; }).length, pz = log.filter(function (x) { return I.puz[x.q.k]; }), h = '<div class="bw-res"><div><span>' + F('見《み》つけた たね') + '</span><b>8</b></div><div><span>' + F('一度《いちど》も まちがえずに とけた なぞ') + '</span><b>' + pz.filter(function (x) { return x.ok; }).length + ' / ' + Object.keys(I.puz).length + '</b></div>' + (W.tk && W.tk.count() ? '<div><span>たおした モンスター</span><b>' + W.tk.count() + ' / ' + W.tk.all + '</b></div>' : '') + '</div><p>' + F('もう一度《いちど》 遊《あそ》ぶと、なぞが かわるよ') + '</p>';
       if (await X.result(D.good, h, { game: D.id, lv: S.lv, score: ok, right: ok, total: 8, log: log })) start();
     }
@@ -186,7 +187,7 @@
     var walked = 0, leapt = false;
     function hand() {
       if (!X.small || mode !== 'play' || dead || busy) return null; if (I.hand && walked >= 25) { var ih = I.hand(); if (ih !== undefined) return ih; } if (p.speed > 1) walked++; if (jumped) leapt = true; if (walked < 25) { var r = pad.el.querySelector('.ar-s').getBoundingClientRect(), c = pad.el.getBoundingClientRect(), x = r.left - c.left + r.width / 2, y = r.top - c.top + r.height / 2; return { k: 'walk', path: [[x, y], [x, y - r.height * 0.6]], say: 'ここを 指《ゆび》で うごかすと 歩《ある》くよ' }; }
-      if (!struck && W.tk && W.tk.near() && pad.el.querySelector('.ar-a')) return { k: 'jump', el: pad.el.querySelector('.ar-a'), say: '青《あお》い ボタンで こうげき' }; return !leapt || W.zone && p.speed < 0.5 ? { k: 'jump', el: pad.el.querySelector('.ar-j'), late: leapt, say: 'オレンジを おすと ジャンプ' } : null;
+      if (!struck && W.tk && W.tk.near() && pad.el.querySelector('.ar-a')) return { k: 'atk', el: pad.el.querySelector('.ar-a'), say: '青《あお》い ボタンで こうげき' }; return !leapt || W.zone && p.speed < 0.5 ? { k: 'jump', el: pad.el.querySelector('.ar-j'), late: leapt, say: 'オレンジを おすと ジャンプ' } : null;
     }
     return { start: start, guide: hand, tick: tick, S: S, size: size, low: function (n) { low = n; dim(); }, say: say, btn: function () {}, mode: function () { return mode; }, part: function (l) { return l.filter(function (x) { return x.ok; }).length; }, get p() { return p; }, get W() { return W; }, get cm() { return cm; }, pad: pad, solid: solid, top: top, get I() { return I; }, get HY() { return HY; }, get low_() { return low; },
       end: function () { ended = true; if (HY) { HY.close(); light(null); } if (I.end) I.end(); sc.fog = null; pad.close(); if (sh) sh.close(); X.el.classList.remove('mi-sm'); if (W && W.tk) W.tk.close(); if (W) W.g.traverse(function (m) { if (m.userData.g) m.geometry.dispose(); }); if (W) W.tx.forEach(function (o) { o.dispose(); }); if (W) W.yuk.forEach(function (m) { m.free(); }); own.forEach(function (o) { o.dispose(); }); } };
