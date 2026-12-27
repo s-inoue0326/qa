@@ -9,7 +9,7 @@
   // KEEP：歩く間の曲。戦いやお店から戻ったら、頭からでなく 止めた所の続きから鳴らす（短い間に何度も同じ出だしを聞かせない）
   var KEEP = { field: 1, town: 1, rock: 1, castle: 1, cave: 1 }, at = {};
   var P = {}, used = [], cur = null, want = null, low = false, VOL = 0.6, SRC = (root.document && document.currentScript || {}).src || '', DIR = (/^(.*\/)js\/music\.js/.exec(SRC) || ['', ''])[1] + 'bgm/', VER = (/\?v=\d+/.exec(SRC) || [''])[0];
-  function vol() { return VOL * (low ? 0.25 : 1); }
+  function vol() { return VOL * (low ? 0.25 : 1) * (B.small ? 0.35 : 1); }
   // 曲を読みこむ。だめなら 音楽なしで続け、つぎに呼ばれたときに もう一度ためす
   function get(n) { var G = root.Sound.ctx(); if (!P[n]) P[n] = fetch(DIR + n + '.mp3' + VER).then(function (r) { if (!r.ok) throw new Error('bgm ' + r.status); return r.arrayBuffer(); }).then(function (a) { return new Promise(function (ok, ng) { G.decodeAudioData(a, ok, ng); }); }).catch(function (e) { console.error(e); setTimeout(function () { delete P[n]; }, 5000); return null; });
     used = used.filter(function (x) { return x !== n; }).concat(n); while (used.length > 2) delete P[used.shift()]; return P[n]; }   // 開いた曲は1つ15MBほど。古いiPadのために、最近の2曲だけ持つ
@@ -21,8 +21,9 @@
   function place(c, t) { var l = LOOP[c.name], p = c.p + t - c.t; return p < l[1] ? p : l[0] + (p - l[0]) % (l[1] - l[0]); }   // いま曲のどこか（秒）
   function stop(sec) { var c = cur; cur = null; if (!c || !c.m) return; var t = root.Sound.ctx().currentTime; if (KEEP[c.name]) at[c.name] = place(c, t); c.m.gain.cancelScheduledValues(t); c.m.gain.setValueAtTime(Math.max(0.0001, c.m.gain.value), t); c.m.gain.linearRampToValueAtTime(0.0001, t + sec); c.s.stop(t + sec + 0.05); c.s.onended = function () { c.m.disconnect(); }; }
   function tick() { var G = root.Sound.ctx(); if (!B.on || !want) { if (cur) stop(0.15); return; } if (!G || G.state !== 'running') return; if (!cur || cur.name !== want) start(want); }
-  var B = root.Bgm = { on: true, LOOP: LOOP, now: function () { return cur && cur.m ? cur.name : null; }, want: function () { return want; },
+  var B = root.Bgm = { on: true, small: false, LOOP: LOOP, now: function () { return cur && cur.m ? cur.name : null; }, want: function () { return want; },
     play: function (n) { if (want === n) return; want = n; tick(); }, refresh: tick,
-    hush: function (v) { low = v; if (!cur || !cur.m) return; var t = root.Sound.ctx().currentTime, g = cur.m.gain; g.cancelScheduledValues(t); g.setValueAtTime(Math.max(0.0001, g.value), t); g.linearRampToValueAtTime(vol(), t + 0.25); } };   // とめている間や、問題を考える場面では小さくする
+    hush: function (v) { low = v; B.level(); },
+    level: function () { if (!cur || !cur.m) return; var t = root.Sound.ctx().currentTime, g = cur.m.gain; g.cancelScheduledValues(t); g.setValueAtTime(Math.max(0.0001, g.value), t); g.linearRampToValueAtTime(vol(), t + 0.25); } };   // とめている間や、問題を考える場面では小さくする
   if (root.setInterval && root.document) { setInterval(tick, 200); document.addEventListener('visibilitychange', function () { var G = root.Sound.ctx(); if (!G) return; if (document.hidden) G.suspend(); else G.resume(); }); }
 })(typeof window === 'undefined' ? globalThis : window);
