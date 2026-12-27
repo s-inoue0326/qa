@@ -44,15 +44,15 @@
       if (o.busy()) return true; if (t < 1) return true; var e = [look, 'up', 'left', 'right', 'down'].map(function (d) { return M.eventAt(x + M.DIR[d][0], y + M.DIR[d][1], st); }).filter(function (q) { return q && !unseen(q); })[0]; if (!e) return false;
       var p = M.blocksOf(e, st)[0]; if (p[0] !== x) face = p[0] < x; fire(e); return true;
     };
-    function tileAt(ev) { var r = c.getBoundingClientRect(), px = (ev.clientX - r.left) * dpr + cam[0], py = (ev.clientY - r.top) * dpr + cam[1]; return [Math.floor(px / (U * k)), Math.floor(py / (U * k)), px, py]; }
+    function tileAt(ev) { var r = c.getBoundingClientRect(), z = c.clientWidth / (r.width || 1), px = (ev.clientX - r.left) * z * dpr + cam[0], py = (ev.clientY - r.top) * z * dpr + cam[1]; return [Math.floor(px / (U * k)), Math.floor(py / (U * k)), px, py]; }
     W.screen = function (tx, ty) { var r = c.getBoundingClientRect(); return [((tx + 0.5) * U * k - cam[0]) / dpr + r.left, ((ty + 0.5) * U * k - cam[1]) / dpr + r.top, r]; };
     function aim(ev, first) {
       var p = tileAt(ev), hit = first && boxes.filter(function (b) { return p[2] >= b[0] && p[2] <= b[2] && p[3] >= b[1] && p[3] <= b[3]; }).pop(), e = hit ? hit[4] : M.eventAt(p[0], p[1], st); if (unseen(e)) e = null;
       if (!first && e) return; if (p[0] === x && p[1] === y && !e) { route = []; want = null; return; } go(p[0], p[1], e);
     }
-    function down(ev) { if (o.busy()) return; pid = ev.pointerId; moved = false; held = null; aim(ev, true); ev.preventDefault(); }
+    function down(ev) { if (o.busy()) return; if (pid !== null) { pid = null; route = []; want = null; return; } pid = ev.pointerId; moved = false; held = null; aim(ev, true); ev.preventDefault(); }
     function move(ev) { if (ev.pointerId !== pid || o.busy() || want) return; moved = true; aim(ev, false); }
-    function up(ev) { if (ev.pointerId === pid) { pid = null; if (moved) route = route.slice(0, 1); } }   // 指でなぞって歩いているときは、はなすと止まる
+    function up(ev) { if (ev.pointerId === pid) { pid = null; if (moved) route = route.slice(0, 1); } }   // 指でなぞって歩いているときは、はなすと止まる。2本目の指がふれたら、歩くのをやめる（つまんで大きさを変えようとした時に、歩き出さないように）
     var KEY = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
     function kd(ev) { var d = KEY[ev.key]; if (d && !ev.repeat && !o.busy()) W.press(d); if (d) ev.preventDefault(); } function ku(ev) { var d = KEY[ev.key]; if (d) W.release(d); }
     function blur() { held = null; pid = null; } function hide() { if (document.hidden) blur(); }
