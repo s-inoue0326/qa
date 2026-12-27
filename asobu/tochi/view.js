@@ -1,0 +1,148 @@
+// 自分の土地の絵（three.js）。TochiCore の土地を見て描くだけ。8×8マスずつの組に分け、変わった組だけ作り直す。もよう・家具・まわりの景色は、全部ここで描く（絵のファイルは無い）
+(function (root) {
+  'use strict';
+  var C = root.TochiCore, N = 8, CELL = 128, IN = 64, PAD = 32, COLS = 8, ROWS = 4;
+  // ---- もよう（1枚64ドット。まわりに同じ絵を広げて、遠くで となりの絵がまざらないようにする） ----
+  function rnd(a) { return function () { a = a * 16807 % 2147483647; return a / 2147483647; }; }
+  function mix(h, k) { var v = parseInt(h.slice(1), 16), f = function (c) { return Math.max(0, Math.min(255, Math.round(k > 0 ? c + (255 - c) * k : c * (1 + k)))); }; return 'rgb(' + f(v >> 16) + ',' + f(v >> 8 & 255) + ',' + f(v & 255) + ')'; }
+  function bevel(x, h, X, Y, w, t, d) {                                         // ふちが丸く光る ブロック1つ（このゲームのブロックの見た目）
+    d = d == null ? 1 : d; var b = Math.max(2, Math.min(w, t) * 0.09); x.fillStyle = mix(h, -0.16 * d); x.fillRect(X, Y, w, t); x.fillStyle = mix(h, 0.3 * d); x.beginPath(); x.moveTo(X, Y + t); x.lineTo(X, Y); x.lineTo(X + w, Y); x.lineTo(X + w - b, Y + b); x.lineTo(X + b, Y + b); x.lineTo(X + b, Y + t - b); x.fill(); x.fillStyle = h; x.fillRect(X + b, Y + b, w - 2 * b, t - 2 * b);
+  }
+  function specks(x, r, n, cs, a, b) { for (var i = 0; i < n; i++) { x.fillStyle = cs[i % cs.length]; var w = a + r() * (b - a); x.fillRect(4 + r() * (56 - w), 4 + r() * (56 - w), w, w); } }
+  var TILE = {
+    0: function (x) { x.fillStyle = '#fff'; x.fillRect(0, 0, 64, 64); },
+    1: function (x) { bevel(x, '#ececec', 0, 0, 64, 64, 0.9); },
+    2: function (x, r) { bevel(x, '#6cc24e', 0, 0, 64, 64, 0.55); specks(x, r, 9, ['#82d463', '#5bb242'], 5, 9); },
+    3: function (x) { bevel(x, '#58ab45', 0, 0, 64, 64, 0.7); x.fillStyle = '#4c9a3b'; [[10, 22], [36, 14], [24, 42], [46, 38]].forEach(function (q) { x.fillRect(q[0], q[1], 7, 7); }); },   // 草のよこも 緑だけ（ほかの作品の草ブロックに似せない）
+    4: function (x, r) { bevel(x, '#a8713f', 0, 0, 64, 64, 0.6); specks(x, r, 10, ['#93602f', '#bd8650'], 5, 10); },
+    5: function (x, r) { bevel(x, '#a2a8b6', 0, 0, 64, 64, 0.8); specks(x, r, 7, ['#939aa9', '#b4bac7'], 7, 14); },
+    6: function (x) { x.fillStyle = '#e9d8c4'; x.fillRect(0, 0, 64, 64); for (var j = 0; j < 4; j++) for (var i = -1; i < 2; i++) bevel(x, ['#d2573e', '#c64c36', '#db644a'][(i + j * 2 + 3) % 3], i * 32 + (j % 2 ? 16 : 0) + 1.5, j * 16 + 1.5, 29, 13, 0.8); },
+    7: function (x, r) { for (var j = 0; j < 4; j++) { bevel(x, ['#d79a58', '#cd8f4d', '#dda463', '#d29553'][j], 0, j * 16, 64, 16, 0.7); x.fillStyle = 'rgba(110,60,20,.28)'; x.fillRect(8 + r() * 14, j * 16 + 6, 16, 2); x.fillRect(38 + r() * 10, j * 16 + 9, 12, 2); } },
+    8: function (x) { for (var i = 0; i < 4; i++) bevel(x, ['#8f5a30', '#9b6438', '#87532b', '#955e34'][i], i * 16, 0, 16, 64, 0.8); },
+    9: function (x) { bevel(x, '#8f5a30', 0, 0, 64, 64, 0.8); ['#e2b377', '#c99257', '#e2b377', '#c08648'].forEach(function (c, i) { x.fillStyle = c; x.fillRect(9 + i * 6, 9 + i * 6, 46 - i * 12, 46 - i * 12); }); },
+    10: function (x, r) { bevel(x, '#f3dc98', 0, 0, 64, 64, 0.5); specks(x, r, 10, ['#e6cb80', '#fbeab4'], 4, 8); },
+    11: function (x) { x.fillStyle = 'rgba(190,235,255,.34)'; x.fillRect(0, 0, 64, 64); x.strokeStyle = 'rgba(255,255,255,.98)'; x.lineWidth = 7; x.strokeRect(3.5, 3.5, 57, 57); x.fillStyle = 'rgba(255,255,255,.75)'; x.beginPath(); x.moveTo(14, 34); x.lineTo(34, 14); x.lineTo(43, 14); x.lineTo(14, 43); x.fill(); },
+    12: function (x) { for (var j = 0; j < 4; j++) for (var i = 0; i < 4; i++) bevel(x, ['#4fae45', '#46a03d', '#5dbb50', '#3f9637'][(i * 3 + j * 2 + i * j) % 4], i * 16, j * 16, 16, 16, 0.9); },
+    13: function (x) { for (var j = 0; j < 3; j++) for (var i = -1; i < 3; i++) { var X = i * 21.33 + (j % 2 ? 10.66 : 0), Y = j * 21.33; bevel(x, '#e6e6e6', X, Y, 21.33, 21.33, 1); x.fillStyle = 'rgba(0,0,0,.16)'; x.fillRect(X, Y + 17, 21.33, 4.4); } },
+    14: function (x) { x.fillStyle = '#c3cf82'; x.fillRect(0, 0, 64, 64); x.fillStyle = '#b3c072'; for (var i = 0; i < 16; i++) x.fillRect(0, i * 4, 64, 1.6); x.fillStyle = '#4e7a3c'; x.fillRect(0, 0, 64, 6); x.fillRect(0, 58, 64, 6); },
+    15: function (x) { bevel(x, '#fbf4e4', 0, 0, 64, 64, 0.45); x.fillStyle = '#efe5cf'; x.fillRect(12, 18, 14, 3); x.fillRect(38, 40, 14, 3); },
+    16: function (x) { x.fillStyle = '#80879a'; x.fillRect(0, 0, 64, 64); [[1, 1, 36, 28], [39, 1, 24, 28], [1, 31, 22, 32], [25, 31, 38, 32]].forEach(function (q, i) { bevel(x, ['#c6cbd6', '#b6bcc9', '#bfc4d0', '#cdd1db'][i], q[0], q[1], q[2], q[3], 0.8); }); },
+    17: function (x) { x.fillStyle = 'rgba(58,160,235,.72)'; x.fillRect(0, 0, 64, 64); x.fillStyle = 'rgba(205,240,255,.75)'; x.fillRect(8, 14, 20, 4); x.fillRect(36, 30, 20, 4); x.fillRect(14, 48, 16, 4); }
+  };
+  function atlas(T3) {
+    var c = document.createElement('canvas'), t = document.createElement('canvas'), g; c.width = COLS * CELL; c.height = ROWS * CELL; t.width = t.height = IN; g = c.getContext('2d'); var x = t.getContext('2d');
+    Object.keys(TILE).forEach(function (k) { x.clearRect(0, 0, 64, 64); x.save(); TILE[k](x, rnd(+k * 97 + 11)); x.restore(); var X = k % COLS * CELL, Y = Math.floor(k / COLS) * CELL; g.save(); g.beginPath(); g.rect(X, Y, CELL, CELL); g.clip(); for (var i = -1; i < 2; i++) for (var j = -1; j < 2; j++) g.drawImage(t, X + PAD + i * IN, Y + PAD + j * IN); g.restore(); });
+    var T = new T3.CanvasTexture(c); T.colorSpace = T3.SRGBColorSpace; T.flipY = false; T.anisotropy = 4; T.magFilter = T3.LinearFilter; T.minFilter = T3.LinearMipmapLinearFilter; return T;
+  }
+
+  // ---- 面を作る ----
+  var F = [
+    { n: [0, 1, 0], v: [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]], l: 1, t: 0 }, { n: [0, -1, 0], v: [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]], l: 0.5, t: 2 },
+    { n: [0, 0, 1], v: [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]], l: 0.78, t: 1 }, { n: [0, 0, -1], v: [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]], l: 0.66, t: 1 },
+    { n: [1, 0, 0], v: [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]], l: 0.58, t: 1 }, { n: [-1, 0, 0], v: [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]], l: 0.72, t: 1 }
+  ], UV = [[0, 0], [1, 0], [1, 1], [0, 1]], AO = [0.5, 0.68, 0.85, 1];
+  function light(n) { return n[1] > 0.9 ? 1 : n[1] < -0.9 ? 0.5 : n[1] > 0.1 ? 0.8 + n[2] * 0.12 - n[0] * 0.08 : n[2] > 0.5 ? 0.78 : n[2] < -0.5 ? 0.66 : n[0] > 0 ? 0.58 : 0.72; }
+  function turn(r, x, z) { for (; r > 0; r--) { var t = x; x = z; z = 1 - t; } return [x, z]; }
+  function Out() { this.p = []; this.c = []; this.u = []; this.l = []; this.i = []; }
+  // p＝4つ（3つなら三角）の点、t＝もよう、col＝[r,g,b]、sh＝点ごとの明るさ、lamp＝ランプの光
+  Out.prototype.face = function (p, t, col, sh, lamp, uv) {
+    var b = this.p.length / 3, X = t % COLS * CELL + PAD, Y = Math.floor(t / COLS) * CELL + PAD, q = uv || UV; for (var i = 0; i < p.length; i++) { this.p.push(p[i][0], p[i][1], p[i][2]); this.c.push(col[0], col[1], col[2]); this.l.push(sh[i], lamp[i]); this.u.push((X + 0.5 + q[i][0] * (IN - 1)) / (COLS * CELL), (Y + 0.5 + (1 - q[i][1]) * (IN - 1)) / (ROWS * CELL)); }
+    if (p.length === 3) this.i.push(b, b + 1, b + 2); else if (sh[0] + sh[2] >= sh[1] + sh[3]) this.i.push(b, b + 1, b + 2, b, b + 2, b + 3); else this.i.push(b + 1, b + 2, b + 3, b + 1, b + 3, b);
+  };
+
+  function make(T3, scene) {
+    var tex = atlas(T3), uDay = { value: new T3.Color(1, 1, 1) }, uGlow = { value: 0 }, V = {}, chunks = [], dirty = {}, W = null, tops = new Int16Array(C.W * C.D), lamps = [], open = {}, hue = {}, cap = C.H, S = { info: function (x, y, z) { return W.info(x, y, z); }, rot: function (x, y, z) { return W.rot(x, y, z); }, id: function (x, y, z) { return y >= cap ? 0 : W.id(x, y, z); }, opaque: function (x, y, z) { return y < cap && W.opaque(x, y, z); } };   // cap＝中を見る時に、ここから上を描かない
+    function mat(o) { var m = new T3.MeshBasicMaterial(Object.assign({ map: tex, vertexColors: true }, o)); m.onBeforeCompile = function (s) { s.uniforms.uDay = uDay; s.uniforms.uGlow = uGlow; s.vertexShader = 'attribute vec2 li;varying vec2 vLi;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLi=li;'); s.fragmentShader = 'uniform vec3 uDay;uniform float uGlow;varying vec2 vLi;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=min(vec3(1.25),vLi.x*uDay+vLi.y*uGlow*vec3(1.0,0.78,0.46));'); }; return m; }
+    var M = mat({}), G = mat({ transparent: true, depthWrite: false }), land = new T3.Group(); land.position.set(-C.W / 2, -C.BASE, -C.D / 2); scene.add(land); V.land = land; V.mat = M;
+    function rgb(h) { if (!h) return [1, 1, 1]; if (!hue[h]) { var c = new T3.Color(h); hue[h] = [c.r, c.g, c.b]; } return hue[h]; }
+    function geo(o) { var g = new T3.BufferGeometry(); g.setAttribute('position', new T3.Float32BufferAttribute(o.p, 3)); g.setAttribute('color', new T3.Float32BufferAttribute(o.c, 3)); g.setAttribute('uv', new T3.Float32BufferAttribute(o.u, 2)); g.setAttribute('li', new T3.Float32BufferAttribute(o.l, 2)); g.setIndex(o.i); g.computeBoundingSphere(); return g; }
+
+    // 1つの物を、面にして出す。w は info・rot・opaque・id を答える物、lit(x,y,z)＝その空きマスの明るさ、glow＝ランプの光
+    function emit(w, x, y, z, o, og, lit, glow) {
+      var b = w.info(x, y, z); if (!b) return; var col = rgb(b.c), t = b.t;
+      if (!b.s) {
+        var out = b.glass || b.water ? og : o, low = b.water && w.id(x, y + 1, z) !== b.id ? 0.86 : 1;
+        for (var f = 0; f < 6; f++) {
+          var d = F[f], nx = x + d.n[0], ny = y + d.n[1], nz = z + d.n[2]; if (w.opaque(nx, ny, nz) && !(low < 1 && !f) || b.see && w.id(nx, ny, nz) === b.id) continue; var sh = [], lp = [], p = [];
+          for (var k = 0; k < 4; k++) {
+            var v = d.v[k], a = [0, 0, 0], c = [0, 0, 0], first = true; for (var m = 0; m < 3; m++) if (!d.n[m]) { if (first) { a[m] = v[m] ? 1 : -1; first = false; } else c[m] = v[m] ? 1 : -1; }
+            var s1 = w.opaque(nx + a[0], ny + a[1], nz + a[2]), s2 = w.opaque(nx + c[0], ny + c[1], nz + c[2]), s3 = w.opaque(nx + a[0] + c[0], ny + a[1] + c[1], nz + a[2] + c[2]), ao = s1 && s2 ? 0 : 3 - s1 - s2 - s3, L = lit(nx, ny, nz), n = 1;
+            if (!s1) { L += lit(nx + a[0], ny + a[1], nz + a[2]); n++; } if (!s2) { L += lit(nx + c[0], ny + c[1], nz + c[2]); n++; } if (!s3 && !(s1 && s2)) { L += lit(nx + a[0] + c[0], ny + a[1] + c[1], nz + a[2] + c[2]); n++; }
+            p.push([x + v[0], y + (v[1] ? low : 0), z + v[2]]); sh.push(d.l * AO[ao] * L / n); lp.push(glow(x + v[0], y + v[1], z + v[2]) * AO[ao] * (0.6 + d.l * 0.4));
+          }
+          out.face(p, Array.isArray(t) ? t[d.t] : t, col, sh, lp);
+        } return;
+      }
+      var r = w.rot(x, y, z), L0 = Math.max(lit(x, y, z), w.opaque(x, y + 1, z) ? 0 : lit(x, y + 1, z)), g0 = glow(x + 0.5, y + 0.6, z + 0.5);
+      function world(q) { var u = turn(r, q[0], q[2]); return [x + u[0], y + q[1], z + u[1]]; }
+      function nor(p) { var a = p[1].map(function (v, i) { return v - p[0][i]; }), c = p[2].map(function (v, i) { return v - p[0][i]; }), n = [a[1] * c[2] - a[2] * c[1], a[2] * c[0] - a[0] * c[2], a[0] * c[1] - a[1] * c[0]], l = Math.hypot(n[0], n[1], n[2]) || 1; return n.map(function (v) { return v / l; }); }
+      if (b.s === 'slope') {
+        [[[[0, 0, 1], [1, 0, 1], [1, 1, 0], [0, 1, 0]]], [[[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]]], [[[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]]], [[[0, 0, 0], [0, 0, 1], [0, 1, 0]], [[0, 0], [1, 0], [0, 1]]], [[[1, 0, 1], [1, 0, 0], [1, 1, 0]], [[0, 0], [1, 0], [1, 1]]]].forEach(function (q, i) {
+          var p = q[0].map(world), n = nor(p), e = [Math.round(n[0]), Math.round(n[1]), Math.round(n[2])]; if (i && w.opaque(x + e[0], y + e[1], z + e[2])) return; var l = light(n) * L0; o.face(p, t, col, p.map(function () { return l; }), p.map(function () { return g0; }), q[1]);
+        }); return;
+      }
+      var op = b.door && open[x + ',' + y + ',' + z];
+      b.s.forEach(function (q, i) {
+        var B = q.slice(0, 6).map(function (v) { return v / 16; }), c = rgb(q[6]), on = b.lamp && i === b.s.length - 1; if (op && i > 2) B = [0.1 + B[2] - 0.43, B[1], 0.5 - B[3] + 0.09, 0.1 + B[5] - 0.43, B[4], 0.5 - B[0] + 0.09];   // 開いたドア：ちょうつがいの所から奥へ
+        for (var f = 0; f < 6; f++) { var d = F[f]; if (f === 1 && B[1] <= 0) continue; var p = d.v.map(function (v) { return world([v[0] ? B[3] : B[0], v[1] ? B[4] : B[1], v[2] ? B[5] : B[2]]); }), l = (on ? 1 : light(nor(p))) * Math.max(L0, on ? 0.9 : 0); o.face(p, 0, c, p.map(function (v) { return l * (B[1] < 0.05 && v[1] - y < 0.05 ? 0.82 : 1); }), p.map(function () { return on ? 1.6 : g0; })); }
+      });
+    }
+    function survey() { lamps = []; for (var z = 0; z < C.D; z++) for (var x = 0; x < C.W; x++) { var y = cap - 1; while (y >= 0 && !W.opaque(x, y, z)) y--; tops[z * C.W + x] = y; } for (var i = 0; i < W.a.length; i++) { var b = C.BY[W.a[i] >> 2]; if (b && b.lamp) lamps.push([i % C.W + 0.5, Math.floor(i / (C.W * C.D)) + 0.7, Math.floor(i / C.W) % C.D + 0.5]); } }
+    function lit(x, y, z) { return x < 0 || z < 0 || x >= C.W || z >= C.D || y > tops[z * C.W + x] ? 1 : 0.6; }          // 屋根の下は少し暗い
+    var near = []; function glow(x, y, z) { var s = 0; for (var i = 0; i < near.length; i++) { var l = near[i], d = Math.hypot(l[0] - x, l[1] - y, l[2] - z); if (d < 6.5) s += Math.pow(1 - d / 6.5, 1.5); } return Math.min(1.1, s); }
+    function rebuild(k) {
+      var cx = k % (C.W / N), cz = Math.floor(k / (C.W / N)), o = new Out(), og = new Out(), c = chunks[k] = chunks[k] || {}; near = lamps.filter(function (l) { return l[0] > cx * N - 7 && l[0] < cx * N + N + 7 && l[2] > cz * N - 7 && l[2] < cz * N + N + 7; }); for (var y = 0; y < cap; y++) for (var z = cz * N; z < cz * N + N; z++) for (var x = cx * N; x < cx * N + N; x++) if (W.a[y * C.W * C.D + z * C.W + x]) emit(S, x, y, z, o, og, lit, glow);
+      [['a', o, M], ['b', og, G]].forEach(function (q) { var m = c[q[0]]; if (m) m.geometry.dispose(); if (!q[1].i.length) { if (m) land.remove(m); c[q[0]] = null; return; } var g = geo(q[1]); if (m) m.geometry = g; else { m = c[q[0]] = new T3.Mesh(g, q[2]); m.matrixAutoUpdate = false; m.updateMatrix(); if (q[0] === 'b') m.renderOrder = 2; land.add(m); } }); c.n = o.i.length / 3 + og.i.length / 3;
+    }
+    // 土地をかえる・変わったマスを知らせる・たまった分を作り直す
+    V.use = function (w) { W = w; open = {}; survey(); for (var k = 0; k < C.W * C.D / N / N; k++) dirty[k] = 1; W.on = V.touch; };
+    V.cap = function (v) { cap = v || C.H; survey(); for (var k = 0; k < C.W * C.D / N / N; k++) dirty[k] = 1; };
+    V.touch = function (cells) {
+      var was = lamps.length, p = JSON.stringify(lamps); survey(); var r = was !== lamps.length || JSON.stringify(lamps) !== p ? 7 : 1;
+      if (cells.length > 400) { for (var k = 0; k < C.W * C.D / N / N; k++) dirty[k] = 1; return; }
+      cells.forEach(function (c) { for (var z = Math.max(0, c[2] - r) >> 3; z <= Math.min(C.D - 1, c[2] + r) >> 3; z++) for (var x = Math.max(0, c[0] - r) >> 3; x <= Math.min(C.W - 1, c[0] + r) >> 3; x++) dirty[z * C.W / N + x] = 1; });
+    };
+    V.flush = function () { for (var k in dirty) { rebuild(+k); delete dirty[k]; } };
+    V.tris = function () { return chunks.reduce(function (s, c) { return s + (c ? c.n : 0); }, 0); };
+    V.door = function (x, y, z, on) { var k = x + ',' + y + ',' + z; if (!!open[k] === !!on) return false; if (on) open[k] = 1; else delete open[k]; dirty[(z >> 3) * C.W / N + (x >> 3)] = 1; return true; };
+    V.day = function (d) { if (d) { uDay.value.set(1, 1, 1); uGlow.value = 0; } else { uDay.value.setRGB(0.16, 0.2, 0.42); uGlow.value = 1.05; } V.isDay = d; if (V.sky) V.sky(d); };
+
+    // ---- 選ぶボタンの絵：1つだけ置いた小さい土地を描く ----
+    V.item = function (id) {
+      var b = C.BY[id], w = { info: function (x, y, z) { return x || y || z ? null : b; }, rot: function () { return b.long ? 1 : 0; }, id: function (x, y, z) { return x || y || z ? 0 : id; }, opaque: function () { return false; } }, o = new Out(), og = new Out(), g = new T3.Group(); emit(w, 0, 0, 0, o, og, function () { return 1; }, function () { return 0; });
+      if (o.i.length) g.add(new T3.Mesh(geo(o), M)); if (og.i.length) g.add(new T3.Mesh(geo(og), G)); g.children.forEach(function (m) { m.position.set(b.long ? 0 : -0.5, b.tall ? -1 : -0.5, -0.5); }); g.scale.setScalar(b.tall || b.long ? 0.62 : 1); return g;
+    };
+
+    // ---- まわりの景色：さく・森・丘・雲（動かない。1つにまとめて描く） ----
+    (function () {
+      var o = new Out(), r = rnd(5), one = function () { return [1, 1, 1, 1]; }, no = [0, 0, 0, 0];
+      function box(a, c, t) { var k = rgb(c); F.forEach(function (d, f) { if (f === 1) return; o.face(d.v.map(function (v) { return [v[0] ? a[3] : a[0], v[1] ? a[4] : a[1], v[2] ? a[5] : a[2]]; }), t == null ? 1 : t, k, one().map(function () { return d.l; }), no); }); }
+      var L = C.W, B = C.BASE; for (var i = 0; i < L; i += 2) [[i, -0.6, 2, 0], [i, L + 0.35, 2, 0], [-0.6, i, 0, 2], [L + 0.35, i, 0, 2]].forEach(function (q) { var x = q[0], z = q[1]; if (q[2]) { box([x + 0.1, B, z, x + 0.4, B + 1, z + 0.25], '#fff6e4', 0); box([x, B + 0.62, z + 0.06, x + 2, B + 0.78, z + 0.19], '#ffffff', 0); box([x, B + 0.26, z + 0.06, x + 2, B + 0.42, z + 0.19], '#ffffff', 0); } else { box([x, B, z + 0.1, x + 0.25, B + 1, z + 0.4], '#fff6e4', 0); box([x + 0.06, B + 0.62, z, x + 0.19, B + 0.78, z + 2], '#ffffff', 0); box([x + 0.06, B + 0.26, z, x + 0.19, B + 0.42, z + 2], '#ffffff', 0); } });
+      function tree(x, z, s) { box([x - 0.35 * s, B, z - 0.35 * s, x + 0.35 * s, B + 2 * s, z + 0.35 * s], '#8f5a30'); box([x - 1.4 * s, B + 1.7 * s, z - 1.4 * s, x + 1.4 * s, B + 3.4 * s, z + 1.4 * s], '#4aa843'); box([x - 0.9 * s, B + 3.4 * s, z - 0.9 * s, x + 0.9 * s, B + 4.6 * s, z + 0.9 * s], '#5dbb50'); }
+      for (i = 0; i < 46; i++) { var a = i / 46 * Math.PI * 2 + r() * 0.1, d = 26 + r() * 22; tree(16 + Math.cos(a) * d * 1.15, 16 + Math.sin(a) * d * 1.15, 0.9 + r() * 0.7); }
+      for (i = 0; i < 11; i++) { a = i / 11 * Math.PI * 2 + 0.2; d = 74 + r() * 14; var h = 5 + r() * 9, w = 13 + r() * 9, x = 16 + Math.cos(a) * d, z = 16 + Math.sin(a) * d; box([x - w, B - 1, z - w, x + w, B + h * 0.5, z + w], '#7ccb62'); box([x - w * 0.62, B, z - w * 0.62, x + w * 0.62, B + h, z + w * 0.62], '#8ad673'); }
+      var m = new T3.Mesh(geo(o), M); land.add(m); m.matrixAutoUpdate = false; m.updateMatrix();
+      var c = document.createElement('canvas'); c.width = c.height = 128; var g = c.getContext('2d'); [0, 1, 2, 3].forEach(function (k) { g.save(); g.translate(k % 2 * 64, (k >> 1) * 64); TILE[2](g, rnd(k * 31 + 3)); g.restore(); }); var gt = new T3.CanvasTexture(c); gt.colorSpace = T3.SRGBColorSpace; gt.wrapS = gt.wrapT = T3.RepeatWrapping; gt.repeat.set(120, 120); gt.anisotropy = 4;
+      // 地面は、土地の所を四角くぬいてある（土地をほった穴の中に、緑の板が見えないように）
+      var gm = new T3.MeshBasicMaterial({ map: gt }), far = 104, sh = new T3.Shape([[-far, -far], [far, -far], [far, far], [-far, far]].map(function (q) { return new T3.Vector2(q[0], q[1]); })), hole = new T3.Path([[-16, -16], [-16, 16], [16, 16], [16, -16]].map(function (q) { return new T3.Vector2(q[0], q[1]); })); sh.holes.push(hole); var pg = new T3.ShapeGeometry(sh), uv = pg.attributes.uv; for (i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 240, uv.getY(i) / 240); pg.rotateX(-Math.PI / 2);
+      var gd = new T3.Mesh(pg, gm); scene.add(gd); V.ground = gd;
+      var cl = new T3.InstancedMesh(new T3.BoxGeometry(1, 1, 1), new T3.MeshBasicMaterial({ color: '#ffffff', fog: false, transparent: true, opacity: 0.9 }), 27), q4 = new T3.Matrix4(), n = 0; for (i = 0; i < 9; i++) { a = i / 9 * Math.PI * 2; d = 66 + r() * 16; h = 24 + r() * 12; [[0, 0, 11], [-5, -1, 7], [6, -0.8, 8]].forEach(function (k) { q4.makeScale(k[2], 2.6, 6).setPosition(Math.cos(a) * d + k[0], h + k[1], Math.sin(a) * d); cl.setMatrixAt(n++, q4); }); } cl.computeBoundingSphere(); scene.add(cl);
+      V.sky = function (d) { gm.color.set(d ? '#ffffff' : '#4a5688'); cl.material.color.set(d ? '#ffffff' : '#56619a'); scene.background = new T3.Color(d ? '#8fd6ff' : '#1d2350'); scene.fog = new T3.Fog(d ? '#bfe8ff' : '#262d60', 52, 120); };
+    })();
+
+    // ---- 置く所の わく・はずむ つぶ ----
+    var box = new T3.LineSegments(new T3.EdgesGeometry(new T3.BoxGeometry(1.03, 1.03, 1.03)), new T3.LineBasicMaterial({ color: '#ffffff', transparent: true })), fl = 0; box.visible = false; scene.add(box);
+    V.flash = function (x, y, z, c, h) { box.position.set(x + 0.5 - C.W / 2, y + (h || 1) / 2 - C.BASE, z + 0.5 - C.D / 2); box.scale.set(1, h || 1, 1); box.material.color.set(c || '#ffffff'); box.visible = true; fl = 0.35; };
+    var ND = 40, dots = [], cube = new T3.InstancedMesh(new T3.BoxGeometry(1, 1, 1), new T3.MeshBasicMaterial(), ND), m4 = new T3.Matrix4(), col = new T3.Color(), nx = 0; cube.frustumCulled = false; cube.visible = false; for (var i0 = 0; i0 < ND; i0++) { dots.push({ life: 0 }); cube.setColorAt(i0, col); } scene.add(cube);
+    V.puff = function (x, y, z, c, n) { for (var i = 0; i < n; i++) { var d = dots[nx]; d.x = x + 0.5 - C.W / 2 + (Math.random() - 0.5) * 0.7; d.y = y + 0.5 - C.BASE + (Math.random() - 0.5) * 0.7; d.z = z + 0.5 - C.D / 2 + (Math.random() - 0.5) * 0.7; d.a = (Math.random() - 0.5) * 4; d.b = 2 + Math.random() * 3; d.c = (Math.random() - 0.5) * 4; d.s = 0.12 + Math.random() * 0.12; d.life = 0.6; cube.setColorAt(nx, col.set(c)); nx = (nx + 1) % ND; } cube.instanceColor.needsUpdate = true; };
+    V.tick = function (dt) {
+      if (fl > 0) { fl -= dt; box.material.opacity = Math.max(0, fl / 0.35); if (fl <= 0) box.visible = false; }
+      var any = false; dots.forEach(function (d, i) { if (d.life > 0) { d.life -= dt; d.b -= 14 * dt; d.x += d.a * dt; d.y += d.b * dt; d.z += d.c * dt; any = true; } var s = d.life > 0 ? d.s : 0; cube.setMatrixAt(i, m4.makeScale(s, s, s).setPosition(d.x || 0, d.y || 0, d.z || 0)); }); cube.visible = any; if (any) cube.instanceMatrix.needsUpdate = true; return any || fl > 0;
+    };
+    V.free = function () { chunks.forEach(function (c) { [c.a, c.b].forEach(function (m) { if (m) m.geometry.dispose(); }); }); tex.dispose(); M.dispose(); G.dispose(); };
+    V.day(true); return V;
+  }
+  // こわれた時に飛ぶつぶの色
+  var PUFF = { 1: '#6cc24e', 2: '#a8713f', 3: '#a2a8b6', 4: '#f3dc98', 5: '#8f5a30', 6: '#4fae45', 7: '#5fb8f0', 9: '#d79a58', 10: '#d2573e', 11: '#fbf4e4', 12: '#d8f2ff', 13: '#c3cf82', 14: '#c6cbd6' };
+  root.TochiView = { make: make, puff: function (id) { var b = C.BY[id]; return PUFF[id] || b && b.c || '#d79a58'; } };
+})(window);

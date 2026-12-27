@@ -95,7 +95,7 @@
   var SPOT = [
     ['.ov>.panel', function (e) { return e; }],
     ['.cmd>.hd', function (e) { return e.parentNode; }, function (e) { return e.parentNode.querySelector('button:not(.vb)') && !document.querySelector('.tim'); }],
-    ['#app>.top', function (e) { return document.querySelector('#app>.scr,#app>.kise,#app>.dojo') || e; }, function (e) { return !document.querySelector('#fd,.cmd'); }],
+    ['#app>.top', function (e) { return document.querySelector('#app>.shw,#app>.scr,#app>.kise,#app>.dojo') || e; }, function (e) { return !document.querySelector('#fd,.cmd'); }],
     ['#hpx', function (e) { return document.querySelector('.fld .todo') || e; }],
     ['.title .gos', function (e) { return e; }]
   ];

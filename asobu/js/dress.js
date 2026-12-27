@@ -22,9 +22,9 @@ var Dress = (function () {
   }
   function toUrl(cv) { return new Promise(function (ok, ng) { cv.toBlob(function (b) { b ? ok(URL.createObjectURL(b)) : ng(new Error('絵が作れない')); }); }); }
   var made = {};   // 作った組み合わせ。同じものは作り直さない
-  // 武器の番号。0 は素手。武器の絵は、w1〜w6＝_weapon、w7〜w12＝_weapon2、w13・w14＝_weapon3 に、1つ1段で入っている
-  function num(w) { var n = w ? +String(w).slice(1) : 1; return n >= 0 && n <= 14 ? n : 1; }
-  function sheet(n) { return n === 0 ? ['_punch', 0] : n <= 6 ? ['_weapon', n - 1] : n <= 12 ? ['_weapon2', n - 7] : ['_weapon3', n - 13]; }
+  // 武器の番号。0 は素手。武器の絵は、w1〜w6＝_weapon、w7〜w12＝_weapon2、w13・w14＝_weapon3、w15〜w19＝_weapon4、w20〜w24＝_weapon5 に、1つ1段で入っている
+  function num(w) { var n = w ? +String(w).slice(1) : 1; return n >= 0 && n <= 24 ? n : 1; }
+  function sheet(n) { return n === 0 ? ['_punch', 0] : n <= 6 ? ['_weapon', n - 1] : n <= 12 ? ['_weapon2', n - 7] : n <= 14 ? ['_weapon3', n - 13] : n <= 19 ? ['_weapon4', n - 15] : ['_weapon5', n - 20]; }
   function make(o, h, w) {
     var k = key({ o: o, h: h }), n = num(w), id = k + '_' + n, sh = sheet(n), arm = k + sh[0] + '.webp';
     if (!made[id]) {

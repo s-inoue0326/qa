@@ -1,0 +1,36 @@
+// 店・道具・コインの払い方の点検。node asobu/test/mise.js
+var fs = require('fs'), P = __dirname + '/../', J = function (f) { return JSON.parse(fs.readFileSync(P + f, 'utf8')); }, G = require('../js/engine.js'), bad = 0;
+function ng(m) { bad++; console.log('NG ' + m); }
+var R = J('data/rules.json'), A = J('data/town.json'), C = require('../js/core.js').make(R, G, A, require('../js/kyouka.js')), Kai = require('../js/mise.js').Kai, r = G.rng(7), i, s;
+
+// 払い方：どの段でも、答えがちょうど1つあり、出せるコインだけで払える
+var prices = {}; R.items.forEach(function (x) { if (x.coin) prices[x.coin] = 1; }); R.tools.list.forEach(function (t) { [1, 2, 3].forEach(function (n) { prices[t.coin * n] = 1; }); }); (R.food ? R.food.list : []).concat(R.kagu ? R.kagu.list : [], R.cart ? R.cart.list : []).forEach(function (x) { if (x.coin) prices[x.coin] = 1; });
+Object.keys(prices).map(Number).forEach(function (p) {
+  for (var lv = 0; lv <= 4; lv++) for (i = 0; i < 300; i++) {
+    var z = i % 5, q = Kai.make(lv, p, r, { lv: { kazu: z } }, 1);
+    if (lv === 0) { if (q.kind !== 'fuku' || q.n < 1 || q.n > 8 || !Kai.ok(q, q.n) || Kai.ok(q, q.n + 1)) ng('ふくろ ' + p); continue; }
+    if (q.kind === 'dasu') { var k = Kai.parts(p); if (k[0] * 100 + k[1] * 10 + k[2] !== p || k.some(function (x) { return x > 12; }) || !Kai.ok(q, p) || Kai.ok(q, p + 1)) ng('ちょうど ' + p); }
+    else if (q.give <= p || q.a !== q.give - p || q.op.length !== 4 || new Set(q.op).size !== 4 || q.op.filter(function (v) { return Kai.ok(q, v); }).length !== 1 || q.op.some(function (v) { return v <= 0 || v % 1; })) ng('おつり ' + p + JSON.stringify(q));
+    if (q.kind === 'tsuri' && p % 100 === 0 && q.give % 500) ng('おつり：ちょうど出せるのに多く出している ' + p + '→' + q.give);
+  }
+});
+// 段の上げ下げ：今の学習の段から上下1つまで。5・6さい はいつも計算なし
+s = C.newSave(1); s.hero.now = 1; if (Kai.level(s, R.learn) !== 1) ng('1年の段'); s.hero.now = R.learn.grades[3][3]; if (Kai.level(s, R.learn) !== 3) ng('3年の段');
+for (i = 0; i < 20; i++) Kai.done(s, false, 'd'); if (Kai.level(s, R.learn) !== 2) ng('下がるのは1つまで'); for (i = 0; i < 30; i++) Kai.done(s, true, 'd'); if (Kai.level(s, R.learn) !== 4) ng('上がるのは1つまで'); s.small = { adv: 1, lv: { kazu: 0 } }; if (Kai.level(s, R.learn) !== 0) ng('5・6さい に計算');
+
+// 買う・持ち替える
+s = C.newSave(2); s.coin = 1e5; if (C.buy(s, G.find(R.items, 'w12'))) ng('レベルが足りないのに買えた'); s.hero.lv = 100; var c = s.coin; if (!C.buy(s, G.find(R.items, 'w16')) || s.coin !== c - 220 || s.hero.w !== 'w16') ng('買う'); if (C.buy(s, G.find(R.items, 'w16')) || s.coin !== c - 220) ng('同じ物を2回買えた');
+if (!C.wear(s, G.find(R.items, 'w0')) || s.hero.w !== 'w0' || !C.wear(s, G.find(R.items, 'w16')) || C.wear(s, G.find(R.items, 'w5'))) ng('持ち替え'); if (C.nextItem(s, 'w').id !== 'w12') ng('おすすめ');
+s = C.newSave(3); delete s.have; s.hero.w = 'w3'; s.hero.a = 'a3'; C.upgrade(s); if (['w0', 'w13', 'w14', 'w1', 'w2', 'w7', 'w3', 'a1', 'a2', 'a3'].some(function (x) { return !s.have[x]; }) || s.have.w15 || s.have.w8 || s.have.a4) ng('前の記録の引きつぎ ' + Object.keys(s.have));
+// 武器の強さは、レベルの順に必ず上がり、前からある武器の間に入る
+var W = C.items('w'); W.forEach(function (x, j) { if (j && (x.v < W[j - 1].v || x.lv < W[j - 1].lv || x.coin < W[j - 1].coin)) ng('武器の順 ' + x.id); }); if (W[W.length - 1].id !== 'w12') ng('いちばん強い武器が変わった');
+
+// 道具：手番・問題・ランプを変えない、1つの戦いで2つまで、MPの物は1つまで、外れても力の木の実は残る、掛け合わせない
+s = C.newSave(4); s.friend = 'p1'; s.friends = ['p1']; s.hero.lv = 20; s.tool = { big: 3, mizu: 2, mamori: 5, chikara: 5 }; s.pot = 3; var bs = C.bossId(s), B = C.startBattle(s, 7, bs, false), L = JSON.stringify(B.lamp), t0 = B.turn;
+if (C.toolUse(s, B, 'big')) ng('満タンで使えた'); B.hero.hp = 5; B.hero.mp = 0; if (!C.toolUse(s, B, 'big') || B.hero.hp !== B.hero.s.hp || s.tool.big !== 2) ng('大きな回復薬'); if (!C.toolUse(s, B, 'mizu') || !(B.hero.mp > 0)) ng('まほうの水'); if (C.toolUse(s, B, 'chikara') || C.toolWhy(s, B, 'chikara') !== 'max') ng('2つまで');
+if (JSON.stringify(B.lamp) !== L || B.turn !== t0 || B.log.length) ng('道具で手番かランプが変わった'); B = C.startBattle(s, 7, bs, false); B.hero.mp = B.friend.mp = 0; C.toolUse(s, B, 'mizu'); B.hero.mp = 0; if (C.toolUse(s, B, 'mizu')) ng('MPの物は1つまで');
+B = C.startBattle(s, 0, 'e01', true); B.enemy.hp = B.enemy.s.hp = 1e6; B.ask = 99; C.toolUse(s, B, 'chikara'); if (C.toolUse(s, B, 'chikara')) ng('力の木の実を重ねた'); C.step(B, { hero: 'tap', friend: 'tap', miss: true }, 5); if (B.up !== 1.25) ng('外れて力がへった'); var h = B.enemy.hp; if (h !== 1e6) ng('外れたのに当たった'); C.step(B, { hero: 'tap', friend: 'tap' }, 5); if (B.up || B.enemy.hp >= h) ng('力の木の実');
+B.up = 1.5; if (C.toolUse(s, B, 'chikara')) ng('技より弱い力で上書き'); B.shield = null; C.toolUse(s, B, 'mamori'); if (!B.shield || B.shield.rate !== 0.5 || B.shield.left !== 1) ng('守りの木の実');
+s.tool.mizu = 1; s.hurt.hero = 50; s.tire.hero = 9; if (!C.takeTool(s, 'big') || s.hurt.hero) ng('歩いて回復'); if (!C.takeTool(s, 'mizu') || s.tire.hero >= 9) ng('歩いてMP'); if (C.canTool(s, 'mamori')) ng('歩いて守り');
+s.coin = 100; s.pot = 9; if (C.buyTool(s, 'pot', 1)) ng('持てる数'); s.tool.mizu = 0; if (!C.buyTool(s, 'mizu', 1) || C.buyTool(s, 'mizu', 1) || s.coin !== 40) ng('道具を買う');
+console.log(bad ? 'NG ' + bad + '件' : 'OK 店・道具・払い方（武器 ' + (W.length - 1) + '本、値段 ' + Object.keys(prices).length + '通り）'); process.exit(bad ? 1 : 0);
