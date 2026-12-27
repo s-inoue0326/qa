@@ -36,9 +36,9 @@
     C.foeLv = function (s, n, boss) { return T.foeLv({ won: C.chap(s) }, C.foeIdx(s, n, boss)); };
     // ボスの扉：open＝開いている、cap＝いまの章で上がれるレベル、why＝more（もっと解く）・tomorrow（別の日に3問）・''（あと少しレベルを上げる）
     C.hits = function (s) { if (C.adv(s)) return (s.small.last || []).reduce(add, 0); var x = s.hero.st[T.top(s.hero)]; return x ? x.last.reduce(function (a, b) { return a + b; }, 0) : 0; };   // さいごの10問で、1回目に合った数
-    C.door = function (s) { return { open: T.door(s.hero), cap: T.cap(s.hero), why: T.why(s.hero), hit: C.hits(s), end: s.hero.won >= ORDER.length }; };
+    C.door = function (s) { return { open: T.door(s.hero), cap: T.cap(s.hero), why: T.why(s.hero), lv: T.eff(s.hero), hit: C.hits(s), end: s.hero.won >= ORDER.length }; };
     C.unit = function (st, type) { return { s: st, hp: st.hp, type: type || null }; };
-    C.heroStats = function (s) { return G.stats(R, 'hero', s.hero.lv, { w: s.hero.w, a: s.hero.a }); };
+    C.heroStats = function (s) { return G.stats(R, 'hero', T.eff(s.hero), { w: s.hero.w, a: s.hero.a }); };
     // たまごから生まれる子（rules.json の egg.list）。しんかすると つよくなり、合体できる
     C.isKid = function (id) { return !!G.find(R.egg.list, id); };
     C.stage = function (s, id) { return C.isKid(id) ? T.stage(s.hero, id) : 0; };                    // たまごの子の姿 1〜3。ほかの子は 0
@@ -52,7 +52,7 @@
     C.egg = function (s) { var e = s.hero.egg; return e && e.id ? { id: e.id, type: mon(e.id).type, n: e.n, left: R.egg.hatch - e.n } : null; };
     // 知らせること（たまご・生まれた・しんか）は s.news にためて、歩く画面に もどったときに見せる
     function news(s, k, id) { (s.news = s.news || []).push({ k: k, id: id || '' }); }
-    C.friendStats = function (s, id) { return G.stats(R, 'friend', s.hero.lv, { role: mon(id).role, stage: C.isKid(id) ? T.evoStat(s.hero, id) : 0, st: mon(id).st }); };   // 仲間は主人公と同じLv（経験値がいつも同じだけ入るため）
+    C.friendStats = function (s, id) { return G.stats(R, 'friend', T.eff(s.hero), { role: mon(id).role, stage: C.isKid(id) ? T.evoStat(s.hero, id) : 0, st: mon(id).st }); };   // 仲間は主人公と同じLv（経験値がいつも同じだけ入るため）
     C.wilds = function (s) { return W.locals(C.chap(s), C.foeIdx(s, 0)).map(mon); };   // いまの島の ふつうの子（画面の飾りなどに使う）
     C.legend = function (s) { return W.legend(s); };                 // いまの伝説の子 {id,won,have,need,unlocked,open}。open のとき C.startBattle(s, 0, id, true) で いどめる（その前に C.heal(s)）
     C.foesOf = function (s, n) {                                    // 1回目は決まった順、クリア後はくじ
@@ -71,6 +71,8 @@
     // はじめの仲間を選び直す：選んだ子を先頭にして連れて行く。前の仲間・たまごの子・レベルは残る
     C.starter = function (s, id) { if (!G.find(A.starters, id)) return false; s.friends = [id].concat(s.friends.filter(function (f) { return f !== id; })); s.friend = id; return true; };
     C.dexStats = function (s, m) { return m.art === 'egg' || G.find(A.starters, m.id) ? C.friendStats(s, m.id) : G.stats(R, 'enemy', s.hero.lv, { tier: m.tier, role: m.role, st: m.st }); };   // 図鑑：今の主人公と同じレベルのときの強さ
+    // いまの段は 何年生の内容か（ミニゲームの問題の学年に使う）。askStep は ときどき おさらいの段を返すので、4回きいて いちばん上の学年にする
+    C.gradeNow = function (s, day) { var gr = {}, m = 1; Object.keys(R.learn.grades).forEach(function (g) { if (g !== '0') R.learn.grades[g].forEach(function (n) { gr[n] = +g; }); }); R.learn.extra.forEach(function (x) { gr[x.step] = gr[x.after]; }); for (var i = 0; i < 4; i++) m = Math.max(m, gr[C.askStep(s, null, day)] || 1); return m; };
     C.askStep = function (s, B, day, warm) { return B && B.lamp ? B.steps[B.lamp.asked % B.steps.length] : warm ? T.easy(s.hero, day) : T.pick(s.hero, G.rng(nextSeed(s)), day); };   // つぎに出す もんだいの段
     // ---- 体力（戦いが終わっても残る）。s.hurt＝へった分だけを持つので、レベルが上がると その分だけ元気になる ----
     C.maxHp = function (s, k) { return (k === 'hero' ? C.heroStats(s) : C.friendStats(s, k)).hp; };
@@ -84,7 +86,10 @@
     };
     C.tired = function (s) { return ['hero', s.friend].some(function (k) { return C.hpOf(s, k) < C.maxHp(s, k) * R.tired || C.mpOf(s, k) < C.maxMp(s, k) * R.tired; }); };   // HPかMPが少ない（強い相手の前で知らせる）
     // 回復の石：1回使うと、問題を need 問解くまで休む（どの石も共通）。宿屋（コイン）はいつでも使える
-    C.solved = function (s) { s.solve = (s.solve || 0) + 1; };
+    C.solved = function (s) { s.solve = (s.solve || 0) + 1; C.gift(s); };
+    // レベルを止めている間（T.held）は、レベルの棒の代わりに「次のごほうびまで」を見せる。1レベル分たまるごとにコイン。画面には、比べている事を出さない
+    C.gift = function (s) { var h = s.hero, n = C.need(s), c = 0; while (h.over >= n) { h.over -= n; c += Math.round(n / 2 / 10) * 10; } s.coin += c; if (c) h.gifts = (h.gifts || 0) + c; return c; };
+    C.bar = function (s) { var h = s.hero, n = C.need(s), g = T.held(h), v = g ? h.over || 0 : h.exp; return { gift: g, p: Math.max(0, Math.min(1, v / n)), left: Math.max(g ? 1 : 0, n - v) }; };
     C.stoneLeft = function (s) { return s.stone == null ? 0 : Math.max(0, R.stone.need - ((s.solve || 0) - s.stone)); };
     C.stoneHeal = function (s) { if (C.stoneLeft(s) || !C.weary(s)) return false; C.heal(s); s.stone = s.solve || 0; return true; };
     C.heal = function (s) { s.hurt = {}; s.tire = {}; };
@@ -338,7 +343,7 @@
     // 今の様子を返す。phase＝wait 次の頼みはレベル lv から・hear 話を聞く・do 進めている・report 知らせに行く・over 全部終わった。1章と、全部のボスの後は null
     C.tale = function (s) {
       var w = s.hero.won, c = A.tale.list[w - 1]; if (!c || w >= ORDER.length) return null; if (!s.tale || s.tale.w !== w) s.tale = { w: w, i: 0, on: false, n: 0 };
-      var q = s.tale, a = c.asks[q.i], lv = T.cap(s.hero) - R.learn.lvPerStep + q.i * A.tale.step; return { chap: c, ask: a, lv: lv, n: q.n, phase: !a ? 'over' : !q.on ? (s.hero.lv < lv ? 'wait' : 'hear') : q.n < a.n ? 'do' : 'report' };
+      var q = s.tale, a = c.asks[q.i], lv = T.cap(s.hero) - R.learn.lvPerStep + q.i * A.tale.step; return { chap: c, ask: a, lv: lv, n: q.n, phase: !a ? 'over' : !q.on ? (T.eff(s.hero) < lv ? 'wait' : 'hear') : q.n < a.n ? 'do' : 'report' };
     };
     C.taleHear = function (s) { s.tale.on = true; s.tale.n = 0; };
     C.taleAdd = function (s, kind) { var t = C.tale(s); if (t && t.phase === 'do' && t.ask.kind === kind) s.tale.n++; };      // 進んだ。ちがう種類の頼みなら何もしない
@@ -377,7 +382,32 @@
     C.setKanji = function (s, g, from) { var o = s.grade || {}; s.grade = { kanji: g, from: from || 0 }; ['kana', 'word'].forEach(function (k) { if (o[k] != null) s.grade[k] = o[k]; }); };   // from＝その学年の何字目から（0〜）
     var RANK = { good: 'a', ok: 'b', rough: 'c', miss: 'd' };
     // r＝write.js の答え { g, k, peek }。受けた段（engine.js の guard）と 経験値を返す
-    C.kanjiDone = function (s, r, day) { if (r.trace) { var dt = C.quizDay(s, day), et = R.kanji.exp.c; dt.kn = (dt.kn || 0) + 1; dt.ksec = (dt.ksec || 0) + r.sec; T.gain(s.hero, et); return { rank: r.g === 'miss' ? 'd' : 'c', exp: et }; } W.kanji(s, RANK[r.g]); var a = { c: r.k, q: RANK[r.g], saw: r.peek, day: day }, d = C.quizDay(s, day), q = T.kanjiRank(a, s.hero), nw = C.kanjiNew(s, r.k), e = (C.gotInit(s), T.kanji(s.hero, a)); got(s, 'kj|' + r.k, s.hero.kan[r.k].b >= 2, day); if (!nw) recall(s, r, d, q); d.kn = (d.kn || 0) + 1; d.kok = (d.kok || 0) + (q < 'd' && !r.peek ? 1 : 0); d.ksec = (d.ksec || 0) + r.sec; return { rank: q, exp: e }; };
+    C.kanjiDone = function (s, r, day) { if (r.trace) { var dt = C.quizDay(s, day), et = R.kanji.exp.c; dt.kn = (dt.kn || 0) + 1; dt.ksec = (dt.ksec || 0) + r.sec; T.gain(s.hero, et); return { rank: r.g === 'miss' ? 'd' : 'c', exp: et }; } W.kanji(s, RANK[r.g]); var a = { c: r.k, q: RANK[r.g], saw: r.peek, day: day }, d = C.quizDay(s, day), q = T.kanjiRank(a, s.hero), nw = C.kanjiNew(s, r.k), e = (C.gotInit(s), T.kanji(s.hero, a)); jiMark(s.hero.kan[r.k], r, dayNo(day), true); got(s, 'kj|' + r.k, s.hero.kan[r.k].b >= 2, day); if (!nw) recall(s, r, d, q); d.kn = (d.kn || 0) + 1; d.kok = (d.kok || 0) + (q < 'd' && !r.peek ? 1 : 0); d.ksec = (d.ksec || 0) + r.sec; return { rank: q, exp: e }; };
+    // 字の形の苦手（覚えた度合い b とは別）。p.z＝0 安定〜3 とても苦手、p.h＝新しい8回の1回目の結果（a〜d）、p.f＝いちばん新しい くずれた所。お手本を見て書けただけでは、あまり下げない。くずれた字は、覚えていても次の日にまた出す
+    function jiMark(p, r, t, kj) {
+      var q = RANK[r.raw || r.g]; if (r.order === false && !kj && q < 'c') q = 'c'; p.z = Math.max(0, Math.min(3, (p.z || 0) + (r.peek ? { a: -1, b: 0, c: 1, d: 2 } : { a: -2, b: -1, c: 1, d: 2 })[q])); p.h = ((p.h || '') + q).slice(-8); if (r.f) p.f = r.f.t; else if (q < 'c') delete p.f;
+      if (p.z && p.due > t + 1) p.due = t + 1; if (kj && p.z >= 2 && q === 'd' && p.k < R.kanji.sore.max) p.due = t;
+    }
+    // 1文字で安定した字か（思い出して書けて、形もくずれていない）。安定したら、次からは2〜3文字の言葉で書く。言葉の中でくずれたら z が上がり、1文字の練習に戻る
+    C.jiOk = function (s, k) { var p = (s.hero.kan || {})[k]; return !!p && p.b >= 1 && !p.z; };
+    C.jiZ = function (s, k) { var p = (s.hero.kan || {})[k]; return p && p.z || 0; };
+    // 苦手な字（苦手な順）。J＝kanji.js の load。{ k, z, h, f }
+    C.jiWeak = function (s, J) { var K = s.hero.kan || {}; return Object.keys(K).filter(function (k) { return J[k] && K[k].z; }).map(function (k) { return { k: k, z: K[k].z, h: K[k].h || '', f: K[k].f }; }).sort(function (a, b) { return b.z - a.z || K[a.k].n - K[b.k].n; }); };
+    // 前は苦手だったのに、新しい2回がどちらも書けて、日をあけても書けた字
+    C.jiGood = function (s, J) { var K = s.hero.kan || {}; return Object.keys(K).filter(function (k) { return J[k] && !K[k].z && K[k].b >= 2 && /[cd].*[ab][ab]$/.test(K[k].h || ''); }); };
+    function wordOf(s, W, J, k, t, r) {                 // k の入った言葉。ほかの漢字は、書いたことがあって苦手でない字だけ
+      var K = s.hero.kan, last = s.kanW || [], g = Math.max(C.kGrade(s), J[k].g), l = W.filter(function (w) { return w.g <= g && w.h.indexOf(k) >= 0 && w.h.every(function (c) { return K[c] && !(K[c].z >= 2); }) && last[last.length - 1] !== w.w; }), top = -1e9, best = null;
+      l.forEach(function (w) { var v = r() * 2 + w.h.filter(function (c) { return K[c].due <= t; }).length - (last.indexOf(w.w) >= 0 ? 3 : 0); if (v > top) { top = v; best = w; } }); if (best) s.kanW = last.concat(best.w).slice(-8); return best;
+    }
+    function wordList(s, w) { var K = s.hero.kan || {}; return { w: w, list: w.x.map(function (x) { return x.kn ? { x: x, first: false, cue: 0 } : { x: x, first: !K[x.k], cue: C.kanjiCue(s, x), z: C.jiZ(s, x.k) }; }) }; }
+    // 次に書く物：{ x: 1文字 } か { kw: 言葉 }
+    C.writeNext = function (s, W, J, day, last) {
+      var md = C.wordMode(s), t = dayNo(day), r = G.rng(nextSeed(s)), K = s.hero.kan = s.hero.kan || {}, w = null;
+      if (md && r() < R.kanji.word.next) { var l = Object.keys(K).filter(function (k) { return J[k] && !K[k].wd && C.jiOk(s, k) && k !== last; }); while (l.length && !w) w = wordOf(s, W, J, l.splice(Math.floor(r() * l.length), 1)[0], t, r); }   // 1文字で書けたばかりの字は、その日のうちに言葉で
+      if (w) return { kw: wordList(s, w) }; if (md === 2 && (w = C.kanjiWord(s, W, J, day))) return { kw: w };
+      var x = C.kanjiPick(s, J, day, last); if (md && C.jiOk(s, x.k) && (w = wordOf(s, W, J, x.k, t, r))) return { kw: wordList(s, w) }; return { x: x };
+    };
+    C.wordFor = function (s, W, J, k, day) { var w = wordOf(s, W, J, k, dayNo(day), G.rng(nextSeed(s))); return w && wordList(s, w); };
     // 穴埋め（思い出して書く）の記録。字ごと kan[字]＝{ t 手がかり無しで出た回数, o うち見ないで書けた, ct・co 手がかり有り }、日ごと kt・ko、直近10回 s.kanR
     function recall(s, r, d, q) { var p = s.hero.kan[r.k], ok = q < 'd' && !r.peek ? 1 : 0, c = r.cue ? 'c' : ''; p[c + 't'] = (p[c + 't'] || 0) + 1; p[c + 'o'] = (p[c + 'o'] || 0) + ok; d.kt = (d.kt || 0) + 1; d.ko = (d.ko || 0) + ok; s.kanR = (s.kanR || []).concat(ok).slice(-10); }
     // 手がかりに はじめの何画を見せるか（0＝なし）。まだ思い出せていない字だけに出し、書けたら消す。直近の書けた割合が cue.low より低い間は多めに出す
@@ -397,13 +427,13 @@
     C.kanjiWord = function (s, W, J, day) {
       var md = C.wordMode(s), O = R.kanji.word, K = s.hero.kan || {}, t = dayNo(day), r = G.rng(nextSeed(s)), g = C.kGrade(s), last = s.kanW || [], best = null, top = -1e9; if (!md || r() >= O.rate[md]) return null;
       W.forEach(function (w) {
-        var u = w.w.split(''), nw = u.filter(function (k) { return !K[k]; }).length; if (nw > O.fresh[md] || w.g > g || last.indexOf(w.w) >= 0) return;
+        var u = w.h, nw = u.filter(function (k) { return !K[k]; }).length; if (nw > O.fresh[md] || u.some(function (k) { return K[k] && K[k].z >= 2; }) || w.g > g || last.indexOf(w.w) >= 0) return;
         var v = r() * 2 + u.filter(function (k) { return K[k] && K[k].due <= t; }).length + (w.g === g ? 0.5 : 0) - nw; if (v > top) { top = v; best = w; }
       }); if (!best) return null; s.kanW = last.concat(best.w).slice(-8);
-      return { w: best, list: best.w.split('').map(function (k) { return { x: J[k], first: !K[k], cue: C.kanjiCue(s, J[k]) }; }) };
+      return wordList(s, best);
     };
     // 1字ずつ、1文字の漢字と同じに記録する。段は言葉ぜんたい、経験値は字の数だけ入る
-    C.kanjiWordDone = function (s, r, day) { var e = 0, n = r.list.length; r.list.forEach(function (a) { e += C.kanjiDone(s, { g: a.g, k: a.k, trace: a.trace, peek: a.peek, cue: a.cue, sec: r.sec / n }, day).exp; }); var d = C.quizDay(s, day); d.kw = (d.kw || 0) + 1; return { rank: RANK[r.g], exp: e }; };
+    C.kanjiWordDone = function (s, r, day) { var e = 0, n = r.list.length; r.list.forEach(function (a) { if (a.kn) return; e += C.kanjiDone(s, { g: a.g, raw: a.raw, f: a.f, k: a.k, trace: a.trace, peek: a.peek, cue: a.cue, sec: r.sec / n }, day).exp; if (a.g !== 'miss' && !a.peek) s.hero.kan[a.k].wd = 1; }); var d = C.quizDay(s, day); d.kw = (d.kw || 0) + 1; return { rank: RANK[r.g], exp: e }; };
     // ---- ひらがなの単語（書き順の練習）。W＝kanji.js の kana。hero.kana[字]＝{ b 覚えた度合い, due, n, day, k, t 見ないで書く番, o うち書けた, ot 書き順を見た数, oo うち合った、w 一度は身についた（別の日にも書けた。まちがえても消さず、復習で出す） } ----
     // s.grade.kana：1＝出す、0＝出さない、無し＝漢字が1年なら出す。基本の45字が全部身につくまでは漢字の代わりに出し、そのあとは復習だけ
     C.kanaOn = function (s) { var v = s.grade && s.grade.kana; return v == null ? C.kGrade(s) === 1 : !!v; };
@@ -447,13 +477,13 @@
 
     // ---- かう（そうびと くすりは まちの おみせで コインで。ブロックは おうちだけに使う） ----
     C.items = function (k) { return R.items.filter(function (i) { return i.k === k && !i.wait && !i.off; }); };   // 並びは表の順。wait＝絵がまだ無い物
-    // s.have＝買った武器と服。買った物は残り、いつでも持ち替えられる。?v=73 より前の記録は、今の装備までの物を全部持っていることにする（前は店の順に買う決まりだったため。add＝後から増やした物）
+    // s.have＝買った武器と服。買った物は残り、いつでも持ち替えられる。?v=74 より前の記録は、今の装備までの物を全部持っていることにする（前は店の順に買う決まりだったため。add＝後から増やした物）
     C.haveInit = function (s) { if (s.have) return; s.have = {}; ['w', 'a'].forEach(function (k) { var now = G.find(R.items, s.hero[k]); C.items(k).forEach(function (x) { if (x.id === s.hero[k] || !x.add && now && x.v <= now.v) s.have[x.id] = 1; }); }); };
     C.has = function (s, id) { C.haveInit(s); return !!s.have[id]; };
     C.nextItem = function (s, k) {                                  // 店のおすすめ：今より強くて、いま買えるいちばん強い物。買える物が無ければ、次に強い物
       var now = G.find(R.items, s.hero[k]), l = C.items(k).filter(function (x) { return x.v > now.v && !C.has(s, x.id); }), can = l.filter(function (x) { return C.canBuy(s, x); }); return can[can.length - 1] || l[0] || null;
     };
-    C.canBuy = function (s, it) { return !!it && !C.has(s, it.id) && s.hero.lv >= it.lv && s.coin >= it.coin; };
+    C.canBuy = function (s, it) { return !!it && !C.has(s, it.id) && T.eff(s.hero) >= it.lv && s.coin >= it.coin; };
     C.buy = function (s, it) { if (!C.canBuy(s, it)) return false; s.coin -= it.coin; s.have[it.id] = 1; s.hero[it.k] = it.id; return true; };
     C.wear = function (s, it) { if (!C.has(s, it.id)) return false; s.hero[it.k] = it.id; return true; };
     // ---- 道具（rules.json の tools）。数は s.tool、回復薬だけは前からの s.pot ----
