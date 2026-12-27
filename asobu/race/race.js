@@ -187,9 +187,9 @@
     // 問題の文・図・選ぶ物を入れる。big＝問いの箱、b＝選ぶボタン
     function fill(q, big, b) { var K = root.RaceKatachi; big.innerHTML = F(esc(q.q)); if (q.fig && K) big.insertAdjacentHTML('afterend', '<div class="rc-fig">' + K.svg(q.fig) + '</div>'); b.forEach(function (x, i) { if (q.c[i] == null) return x.remove(); x.innerHTML = q.cf && K ? K.svg(q.cf[i]) + '<em>' + q.c[i] + '</em>' : F(esc(q.c[i])); }); }
     function shapeOf(q) { var l = plain(q.q).length, m = Math.max.apply(null, q.c.map(function (c) { return plain(c).length; })); return { long: l > 11 || m > 4, wide: m, fig: !!q.fig, pick: !!q.cf }; }
-    function how(q) { var t = q.how || (q.sub && q.see && q.see.lines ? [].concat(q.see.lines).join(' ') : ''); return t ? '<small>' + F(esc(t)) + '</small>' : ''; }
+    function how(q, i) { var t = q.hows && q.hows[i] || q.how || (q.sub && q.see && q.see.lines ? [].concat(q.see.lines).join(' ') : ''); return t ? '<small>' + F(esc(t)) + '</small>' : ''; }
     // まちがえた時に見せる答え。式は全部、長い文と図の問題は 答えだけ
-    function told(q) { return F(esc(q.sub || q.fig ? '「' + q.a + (q.fig && !q.cf ? 'こ' : '') + '」' : full(q))) + how(q); }
+    function told(q, i) { return F(esc(q.sub || q.fig ? '「' + q.a + (q.fig && !q.cf ? 'こ' : '') + '」' : full(q))) + how(q, i); }
     function missLine(q) { var K = root.RaceKatachi; return q.cf && K ? '<li class="rc-mf">' + F(esc(q.q)) + ' ' + K.svg(q.fig) + '→' + K.svg(q.cf[q.c.indexOf(q.a)]) + '</li>' : '<li>' + F(esc(full(q))) + '</li>'; }
     function quiz(k) { var q = null; try { q = opt.quiz && opt.quiz(k); } catch (e) {} return q && q.c && q.c.length >= 2 ? q : null; }
     // ---- 走る前の問題：時間は計らない。正解した数だけ 加速の門が光る。まちがえた問題は、答えを見せて 最後にもう一度 ----
@@ -211,7 +211,7 @@
           if (over || dead || my !== gen || Date.now() - t0 < 350) return; over = true; var ok = q.c[i] === q.a, say = o.querySelector('.rc-say'); lit[at] = ok; now = null; log.push({ at: at, q: q, ok: ok, pick: q.c[i], again: again }); if (!ok && !again) re.push({ q: q, at: at });
           b.forEach(function (y, j) { y.disabled = true; y.classList.remove('rc-cur'); y.classList.toggle('ok', q.c[j] === q.a); y.classList.toggle('ng', j === i && !ok); });
           o.querySelector('.rc-lamps').outerHTML = lamps(at); snd(ok ? 'friend' : 'put'); if (opt.onAnswer) try { opt.onAnswer(q, ok && !again, { again: again, ok: ok, pick: q.c[i], sec: Math.round((Date.now() - t0) / 1000) }); } catch (e) {}
-          say.className = 'rc-say ' + (ok ? 'ok' : 'ng'); say.innerHTML = F(ok ? '正解《せいかい》！ 門《もん》が' + 6 / ASKS + 'つ光《ひか》った' : '答《こた》えは ') + (ok ? '' : told(q)); if (!again) shaped(q, ok); if (!ok) talk('こたえは ' + q.a); if (ok) return later(function () { if (my !== gen || mode !== 'ask') return; if (o.parentNode) next(); else over = 'done'; }, 900);
+          say.className = 'rc-say ' + (ok ? 'ok' : 'ng'); say.innerHTML = F(ok ? '正解《せいかい》！ 門《もん》が' + 6 / ASKS + 'つ光《ひか》った' : '答《こた》えは ') + (ok ? '' : told(q, i)); if (!again) shaped(q, ok); if (!ok) talk('こたえは ' + q.a); if (ok) return later(function () { if (my !== gen || mode !== 'ask') return; if (o.parentNode) next(); else over = 'done'; }, 900);
           o.querySelector('.rc-pn').classList.add('miss'); var c = o.querySelector('.rc-c'); c.innerHTML = F('<button class="go">次《つぎ》へ</button>'); c.querySelector('.go').onclick = next; if (seenPad) c.querySelector('.go').classList.add('rc-cur');   // まちがえたときは、答えを見てから 自分で進む
         }; });
       }

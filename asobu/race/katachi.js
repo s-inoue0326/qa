@@ -28,14 +28,16 @@
     var N = [[4, 5], [6, 7], [8, 10], [10, 13]][lv - 1], h, i; for (i = 0; i < 60; i++) { h = pile(r, int(r, N[0], N[1]), lv < 2 ? 2 : 3); if (lv < 3 || hidden(h)) break; }
     var n = sum(h), v = n - hidden(h), c = [n], w = [], z; [v, n + 1, n - 1, n + 2].forEach(function (x) { if (c.length < 3 && x > 0 && c.indexOf(x) < 0) c.push(x); });
     for (z = 0; z < 3; z++) { v = 0; h.forEach(function (l) { l.forEach(function (x) { if (x > z) v++; }); }); if (v) w.push(v); }
-    return { q: 'つみ木《き》は、全部《ぜんぶ》で何《なん》こ？', a: String(n), c: mix(c, r).map(String), fig: { t: 'iso', h: h }, id: 'cnt' + h, full: 'つみ木《き》は ' + n + 'こ', how: '下《した》から ' + w.join('こ・') + 'こ' };
+    return { q: 'つみ木《き》は、全部《ぜんぶ》で何《なん》こ？', a: String(n), c: mix(c, r).map(String), fig: { t: 'iso', h: h }, id: 'cnt' + h, full: 'つみ木《き》は ' + n + 'こ', how: '下《した》のだんから ' + w.join('こ・') + 'こ' + (hidden(h) ? '。かくれた つみ木《き》も数《かぞ》える' : '') };
   }
   // ---- 上から見た形 ----
+  // 置き場所をずらしただけの形は 同じとみなす（選ぶ物に入れない）
+  function slide(b) { var l = [], x, y, mx = 9, my = 9; for (y = 0; y < 3; y++) for (x = 0; x < 3; x++) if (b[y][x]) { l.push([x, y]); mx = Math.min(mx, x); my = Math.min(my, y); } return l.map(function (c) { return (c[0] - mx) + ',' + (c[1] - my); }).join(' '); }
   function foot(h) { return h.map(function (l) { return l.map(function (x) { return x ? 1 : 0; }); }); }
   function top(lv, r) {
-    var h = pile(r, [4, 6, 8, 10][lv - 1], lv < 2 ? 2 : 3), a = foot(h), l = [a], i, b, x, y;
-    for (i = 0; i < 200 && l.length < 3; i++) { b = i % 2 || lv < 3 ? a.map(function (p) { return p.slice(); }) : a[0].map(function (_, x) { return a.map(function (p) { return p[x]; }); }); if (i % 2 || lv < 3) { x = int(r, 0, 2); y = int(r, 0, 2); b[y][x] = 1 - b[y][x]; } if (sum(b) > 1 && !l.some(function (p) { return p.join() === b.join(); })) l.push(b); }
-    return figs({ q: '上《うえ》から見《み》ると、どれ？', fig: { t: 'iso', h: h }, id: 'top' + h, how: '高《たか》さは、上《うえ》からだと分《わ》からない' }, l.map(function (p) { return { t: 'top', h: p }; }), r);
+    var h = pile(r, [4, 6, 8, 10][lv - 1], lv < 2 ? 2 : 3), a = foot(h), l = [a], W = [''], i, b, x, y;
+    for (i = 0; i < 200 && l.length < 3; i++) { b = i % 2 || lv < 3 ? a.map(function (p) { return p.slice(); }) : a[0].map(function (_, x) { return a.map(function (p) { return p[x]; }); }); if (i % 2 || lv < 3) { x = int(r, 0, 2); y = int(r, 0, 2); b[y][x] = 1 - b[y][x]; } if (sum(b) > 1 && !l.some(function (p) { return slide(p) === slide(b); })) { l.push(b); W.push(i % 2 || lv < 3 ? (sum(b) > sum(a) ? 'つみ木《き》が無《な》い所《ところ》まで、色《いろ》がついている' : 'つみ木《き》がある所《ところ》に、色《いろ》が足《た》りない') : '左右《さゆう》が逆《ぎゃく》になっている'); } }
+    return figs({ q: '上《うえ》から見《み》ると、どれ？', fig: { t: 'iso', h: h }, id: 'top' + h }, l.map(function (p) { return { t: 'top', h: p }; }), r, W);
   }
   // ---- 回すと同じ形 ----
   var MARU = [['11', '10', '10'], ['110', '011'], ['11', '11', '10'], ['10', '11', '10', '10'], ['01', '01', '11', '10'], ['011', '110', '010'], ['111', '010', '010'], ['101', '111'], ['010', '111', '010']];
@@ -47,10 +49,10 @@
   function turn(lv, r) {
     var k = lv < 3 ? int(r, 0, 3) : int(r, lv > 3 ? 2 : 0, 5), g = grid(MARU[k]), n = lv < 3 ? 1 : int(r, 1, 3), l = [spin(g, n)], o, i; if (lv > 2) l.push(spin(flip(g), int(r, 0, 3)));   // 3段目から、うら返しの形がまざる
     for (i = 0; i < 60 && l.length < 3; i++) { o = grid(MARU[int(r, 0, MARU.length - 1)]); if (l.concat([g, flip(g)]).every(function (p) { return !same(o, p); })) l.push(spin(o, int(r, 0, 3))); }
-    return figs({ q: '回《まわ》すと同《おな》じになるのは、どれ？', fig: { t: 'maru', g: g }, id: 'turn' + k + n, how: lv > 2 ? 'うら返《がえ》しの形《かたち》は、回《まわ》しても重《かさ》ならない' : '頭《あたま》の中《なか》で、くるっと回《まわ》してみよう' }, l.map(function (p) { return { t: 'maru', g: p }; }), r);
+    return figs({ q: '回《まわ》すと同《おな》じになるのは、どれ？', fig: { t: 'maru', g: g }, id: 'turn' + k + n }, l.map(function (p) { return { t: 'maru', g: p }; }), r, l.map(function (p) { return same(p, flip(g)) ? 'うら返《がえ》しの形《かたち》は、回《まわ》しても重《かさ》ならない' : 'でっぱりの場所《ばしょ》がちがう'; }));
   }
-  // 選ぶ物が図の問題。l の1つ目が答え
-  function figs(q, l, r) { var o = mix([0, 1, 2], r), N = ['あ', 'い', 'う']; q.c = N.slice(0, l.length); q.cf = o.map(function (i) { return l[i]; }); q.a = N[o.indexOf(0)]; q.full = '「' + q.a + '」'; return q; }
+  // 選ぶ物が図の問題。l の1つ目が答え。W＝それを選んだ時の「なぜちがうか」（hows、c と同じ並び）
+  function figs(q, l, r, W) { var o = mix([0, 1, 2], r), N = ['あ', 'い', 'う']; q.c = N.slice(0, l.length); q.cf = o.map(function (i) { return l[i]; }); q.hows = o.map(function (i) { return i ? W[i] : ''; }); q.a = N[o.indexOf(0)]; q.full = '「' + q.a + '」'; return q; }
 
   function make(lv, r, kind) { lv = Math.max(1, Math.min(4, Math.round(lv) || 1)); r = r || Math.random; var q = { cnt: count, top: top, turn: turn }[kind || ['cnt', 'top', 'turn'][int(r, 0, 2)]](lv, r); q.kata = lv; return q; }
   function next(o, ok) { o.r = ok ? (o.r || 0) + 1 : 0; o.w = ok ? 0 : (o.w || 0) + 1; if (o.w >= 2) { o.lv = Math.max(1, o.lv - 1); o.w = 0; } if (o.r >= 5) { o.lv = Math.min(4, o.lv + 1); o.r = 0; } return o; }
@@ -63,10 +65,12 @@
     if (f.t === 'maru') { f.g.forEach(function (l, y) { l.forEach(function (v, x) { if (v) s += '<rect x="' + x * 24 + '" y="' + y * 24 + '" width="24" height="24" fill="#58b8e8"/>'; }); }); var n = f.g[0].length * 24, m = f.g.length * 24, e = 96; return wrap(s, (n - e) / 2, (m - e) / 2, (n + e) / 2, (m + e) / 2); }
     // 上から見た形は、つみ木の絵と同じ向き（角が手前）で置く
     if (f.t === 'top') { for (y = 0; y < 3; y++) for (x = 0; x < 3; x++) s += poly([[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]].map(function (a) { return [(a[0] - a[1]) * 18, (a[0] + a[1]) * 18]; }), f.h[y][x] ? '#ffb347' : '#fff'); return wrap(s, -54, 0, 54, 108); }
+    // 3×3の床。つみ木が無い所と、置いてある場所が分かるように
+    for (y = 0; y < 3; y++) for (x = 0; x < 3; x++) s += '<g stroke="#7f8ba3" stroke-width="1.4">' + poly(see([pt(x, y, 0), pt(x + 1, y, 0), pt(x + 1, y + 1, 0), pt(x, y + 1, 0)]), '#dce8f4') + '</g>';
     for (y = 0; y < 3; y++) for (x = 0; x < 3; x++) for (z = 0; z < f.h[y][x]; z++) {
       s += poly(see([pt(x, y, z + 1), pt(x + 1, y, z + 1), pt(x + 1, y + 1, z + 1), pt(x, y + 1, z + 1)]), '#ffd9a0') + poly(see([pt(x, y + 1, z + 1), pt(x + 1, y + 1, z + 1), pt(x + 1, y + 1, z), pt(x, y + 1, z)]), '#f09a3e') + poly(see([pt(x + 1, y, z + 1), pt(x + 1, y + 1, z + 1), pt(x + 1, y + 1, z), pt(x + 1, y, z)]), '#c96f1c');
     }
     return wrap(s, Math.min.apply(null, X), Math.min.apply(null, Y), Math.max.apply(null, X), Math.max.apply(null, Y));
   }
-  root.RaceKatachi = { make: make, next: next, svg: svg, clear: clear, hidden: hidden, same: same, sum: sum };
+  root.RaceKatachi = { make: make, next: next, svg: svg, clear: clear, hidden: hidden, same: same, slide: slide, sum: sum };
 })(typeof window === 'undefined' ? globalThis : window);

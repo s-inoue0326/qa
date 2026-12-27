@@ -114,7 +114,7 @@
       var ok = q.c[s.sel] === q.a, x = { at: s.now, q: q, ok: ok, pick: q.c[s.sel], again: s.again }, p = panes[i], w = p.querySelector('.rc-qs'); s.log.push(x); if (ok) { lits[i][s.now] = lits[i][s.now + 3] = 1; if (!s.again) s.right++; } else if (!s.again) s.re.push({ q: q, at: s.now });
       if (i === 0 && s.rec) A.note(x, Math.round((Date.now() - s.t0) / 1000)); s.over = ok ? 'ok' : 'ng'; s.t1 = Date.now(); A.snd(ok ? 'friend' : 'put'); mark(i); p.querySelector('.rc-lamps').outerHTML = lamps(i);
       [].forEach.call(p.querySelectorAll('.rc-qc button'), function (b, j) { b.disabled = true; b.classList.toggle('ok', q.c[j] === q.a); b.classList.toggle('ng', j === s.sel && !ok); }); w.className = 'rc-qs ' + s.over;
-      if (ok) { w.innerHTML = F('正解《せいかい》！ 門《もん》が光《ひか》った'); var id = my; A.later(function () { if (id === my && s.q === q) next(i); }, 900); } else { w.innerHTML = F('答《こた》えは ') + A.told(q) + '<br><button class="rc-qn">' + F('<b>A</b> 次《つぎ》へ') + '</button>'; w.querySelector('button').onclick = function () { answer(i, 'A'); }; }
+      if (ok) { w.innerHTML = F('正解《せいかい》！ 門《もん》が光《ひか》った'); var id = my; A.later(function () { if (id === my && s.q === q) next(i); }, 900); } else { w.innerHTML = F('答《こた》えは ') + A.told(q, s.sel) + '<br><button class="rc-qn">' + F('<b>A</b> 次《つぎ》へ') + '</button>'; w.querySelector('button').onclick = function () { answer(i, 'A'); }; }
     }
 
     // ---- レース ----
