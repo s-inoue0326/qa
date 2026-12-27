@@ -15,7 +15,7 @@
   Kai.make = function (lv, price, r, small, n) {
     if (lv <= 0) { var z = small && small.lv ? +small.lv.kazu || 0 : 0; return { kind: 'fuku', price: price, n: z === 0 ? int(1, 3, r) : z === 1 ? int(2, 5, r) : int(4, 8, r) }; }
     if (lv <= 2) return { kind: 'dasu', price: price, hint: lv === 1, qty: n || 1 };
-    var give = lv === 3 ? Math.ceil((price + 1) / 100) * 100 : price < 500 ? 500 : 1000, a = give - price, l = [a]; if (price >= 1000) give = Math.ceil((price + 1) / 1000) * 1000, a = give - price, l = [a];
+    var give = lv === 3 && price % 100 ? Math.ceil(price / 100) * 100 : price < 500 ? 500 : 1000, a = give - price, l = [a]; if (price >= 1000) give = Math.ceil((price + 1) / 1000) * 1000, a = give - price, l = [a];
     [a + 10, a - 10, a + 100, a + 1, a - 1, a + 20, a + 90, a - 100].sort(function () { return r() - 0.5; }).forEach(function (x) { if (l.length < 4 && x > 0 && x < give && l.indexOf(x) < 0) l.push(x); });
     return { kind: 'tsuri', price: price, give: give, a: a, op: l.sort(function (x, y) { return x - y; }), qty: n || 1 };
   };
@@ -25,7 +25,7 @@
     var k = s.kau = s.kau || { o: 0, u: 0, d: 0, day: '', n: 0, ok: 0 }; if (k.day !== day) { k.day = day; k.n = k.ok = 0; } k.n++; if (good) { k.ok++; k.d = 0; if (++k.u >= 5) { k.u = 0; k.o = Math.min(1, k.o + 1); } } else { k.u = 0; if (++k.d >= 2) { k.d = 0; k.o = Math.max(-1, k.o - 1); } } return k;
   };
 
-  // E＝画面の道具（ui.js が渡す）：{ s(), C, R, ART, $, $$, on, el, show, ask, coins, blk, BK, save, log, today, dressUp, hero(), done() }
+  // E＝画面の道具（ui.js が渡す）：{ s(), C, R, ART, $, $$, on, el, show, ask, coins, blk, BK, save, log, today, dressUp, at()＝今の画面の番号, done() }
   function make(E) {
     var C = E.C, R = E.R, $ = E.$, on = E.on, el = E.el;
     function pic(it) { return it.art ? E.ART.tool.replace('{art}', it.art) : E.ART.item[it.k].replace('{id}', it.id); }
@@ -37,19 +37,19 @@
       var s = E.s(), q = Kai.make(Kai.level(s, R.learn), price, Math.random, s.small, n), miss = 0, put = [0, 0, 0], bag = 0, was = -1;
       return new Promise(function (ok) {
         var o = el('<div class="ov mid"><div class="panel pay"></div></div>'), p = $('.panel', o); document.body.appendChild(o);
-        function fin(v) { o.remove(); if (v) { Kai.done(s, !miss, E.today()); } ok(v); }
+        function fin(v) { o.remove(); if (v && q.kind !== 'fuku') Kai.done(s, !miss, E.today()); ok(v); }
         function head(t) { return '<div class="pyh"><img src="' + pic(it) + '" alt="">' + (n > 1 ? '<b class="noruby">×' + n + '</b>' : '') + '<div class="grow pyq">' + t + '</div></div>'; }
         function sum() { return put[0] * 100 + put[1] * 10 + put[2]; }
         function tray(l) { return '<div class="pyt">' + (l || '<span class="sub">ここに出す</span>') + '</div>'; }
-        function big(c, i, x) { return '<button class="pyc c' + c + '" data-' + x + '="' + i + '" aria-label="' + c + '">' + c + '</button>'; }
+        function big(c, i, x, hot) { return '<button class="pyc c' + c + (hot ? ' rdy' : '') + '" data-' + x + '="' + i + '" aria-label="' + c + '">' + c + '</button>'; }
         function wrong() { miss++; Sound.play('dodge'); }
         function draw(msg) {
           var h, need = Kai.parts(price), help = miss > 1;
           if (q.kind === 'fuku') {
-            h = head('<span data-yo="おなじ かずだけ、ふくろを だそう。">同じ数だけ 出そう</span>') + '<div class="pyn novb">' + '<i></i>'.repeat(q.n) + '</div>' + '<div class="pyt fk">' + Array(bag).fill(0).map(function (_, i) { return '<button data-r="' + i + '" aria-label="もどす"><i></i></button>'; }).join('') + '</div>'
+            h = head('<span data-yo="おなじ かずだけ、ふくろを だそう。">同じ数だけ 出そう</span>') + '<div class="pyn novb">' + '<i></i>'.repeat(q.n) + '</div>' + '<div class="pyt fk">' + Array(bag).fill(0).map(function (_, i) { return '<button data-r="' + i + '"' + (help && i >= q.n ? ' class="rdy"' : '') + ' aria-label="もどす"><i></i></button>'; }).join('') + '</div>'
               + (msg ? '<div class="pym">' + msg + '</div>' : '') + '<div class="row c"><button class="pyb' + (help && bag < q.n ? ' rdy' : '') + '" data-f="1" aria-label="ふくろを 1つ 出す"><i></i>＋1</button><button class="go' + (help && bag === q.n ? ' rdy' : '') + '" id="pok"' + (bag ? '' : ' disabled') + '>はい どうぞ</button>' + BACK + '</div>';
           } else if (q.kind === 'dasu') {
-            h = head((n > 1 ? '<div class="sub">1つ ' + price / n + ' を ' + n + 'こ</div>' : '') + '<b class="pyp">' + E.coins(price) + '</b> ちょうど出そう') + tray(COIN.map(function (c, i) { return Array(put[i]).fill(big(c, i, 'r')).join(''); }).join(''))
+            h = head((n > 1 ? '<div class="sub">1つ ' + price / n + ' を ' + n + 'こ</div>' : '') + '<b class="pyp">' + E.coins(price) + '</b> ちょうど出そう') + tray(COIN.map(function (c, i) { return Array(put[i]).fill(0).map(function (_, j) { return big(c, i, 'r', help && j >= need[i]); }).join(''); }).join(''))
               + '<div class="pym">' + (msg || (q.hint || help ? '出した金がく <b>' + sum() + '</b>' : 'コインをおすと 出る')) + '</div><div class="pyr">' + COIN.map(function (c, i) { return price < c && !put[i] ? '' : '<div class="' + (help && put[i] < need[i] ? 'rdy' : '') + '">' + big(c, i, 'p') + (help ? '<small>' + need[i] + 'まい</small>' : '') + '</div>'; }).join('') + '</div><div class="row c"><button class="go" id="pok"' + (sum() ? '' : ' disabled') + '>これで払う</button>' + BACK + '</div>';
           } else {
             h = head((n > 1 ? '<div class="sub">1つ ' + price / n + ' を ' + n + 'こ</div>' : '') + E.coins(q.give) + ' 出した。<b class="pyp">' + price + '</b> の買い物。おつりは？') + (help ? '<div class="pym">' + q.give + ' − ' + price + ' ＝ <b>' + q.a + '</b></div>' : miss ? '<div class="pym">' + (msg || '') + '</div>' : '') + '<div class="pyo">' + q.op.map(function (v) { return '<button data-o="' + v + '" class="' + (help && v === q.a ? 'rdy' : '') + '"' + (v === was || help && v !== q.a ? ' disabled' : '') + '>' + v + '</button>'; }).join('') + '</div><div class="row c">' + BACK + '</div>';
@@ -61,7 +61,7 @@
           on('[data-p]', function (b) { var i = +b.dataset.p; if (put[i] < 12) put[i]++; draw(); }, p);
           on('[data-o]', function (b) { var v = +b.dataset.o; if (Kai.ok(q, v)) return fin(true); was = v; wrong(); draw(price + ' に いくら足すと ' + q.give + ' かな？'); }, p);
           on('#pok', function () {
-            var v = q.kind === 'fuku' ? bag : sum(); if (Kai.ok(q, v)) return fin(true); wrong(); var m = v < (q.kind === 'fuku' ? q.n : price) ? 'もう少し いるよ' : 'ちょっと 多いよ'; draw(m + (q.kind === 'fuku' ? '' : '（出したのは ' + v + '）')); say(m + '。');
+            var v = q.kind === 'fuku' ? bag : sum(); if (Kai.ok(q, v)) return fin(true); wrong(); var m = v < (q.kind === 'fuku' ? q.n : price) ? 'もう少し いるよ' : 'ちょっと 多いよ'; if (miss > 1 && v > (q.kind === 'fuku' ? q.n : price)) m = '光った' + (q.kind === 'fuku' ? 'ふくろ' : 'コイン') + 'を おすと もどるよ'; draw(m + (q.kind === 'fuku' || miss > 1 ? '' : '（出したのは ' + v + '）')); say(m.replace('光った', 'ひかった ') + '。');
           }, p);
         }
         draw(); say('おなじ かずだけ、ふくろを だそう。');
@@ -69,9 +69,10 @@
     }
 
     // ---- 1つの品物 ---- 絵を大きく見せて、買う・持つ
-    function mark(d) { return d > 0 ? '<b class="up">▲' + d + '</b>' : d < 0 ? '<b class="dn">▼' + -d + '</b>' : '<b>＝</b>'; }
+    function mark(d) { return d > 0 ? '<b class="up" data-yo="' + d + ' つよい">▲' + d + '</b>' : d < 0 ? '<b class="dn" data-yo="' + -d + ' よわい">▼' + -d + '</b>' : '<b>＝</b>'; }
     function word(it) { return it.k === 'a' ? 'ぼうぎょ' : 'こうげき'; }
-    async function gear(it, back) {
+    async function gear(it, ret) {
+      var me = E.at(), back = function () { if (E.at() === me) ret(); };   // 待っている間に店を出ていたら、店の画面へ戻さない
       var s = E.s(), now = GameRules.find(R.items, s.hero[it.k]), has = C.has(s, it.id), on1 = now.id === it.id, lk = C.T.eff(s.hero) < it.lv, no = s.coin < it.coin, ds = '<img class="msb" src="' + pic(it) + '" alt=""><br><b>' + it.name + '</b>' + (it.txt ? '<div class="sub">' + it.txt + '</div>' : '') + '<div class="msw">' + word(it) + ' ' + it.v + (on1 ? '' : '　今より ' + mark(it.v - now.v)) + '</div>';
       if (on1) return E.ask(ds + '<div class="sub">今、使っている。</div>', ['もどる']);
       if (has) { if (await E.ask(ds, [it.k === 'a' ? '着る' : '持つ', 'もどる'])) return; C.wear(s, it); Sound.play('get'); }
@@ -83,7 +84,8 @@
       }
       await E.save(); await E.dressUp(); back();
     }
-    async function tool(t, back) {
+    async function tool(t, ret) {
+      var me = E.at(), back = function () { if (E.at() === me) ret(); };
       var s = E.s(), n = C.toolN(s, t.id), m = C.toolRoom(s, t.id), ds = '<img class="msb" src="' + pic(t) + '" alt=""><br><b>' + t.name + '</b><div class="sub">' + t.txt + '</div><div class="msw">' + E.coins(t.coin) + '　持っている数 ' + n + '／' + t.max + '</div>', k = 1;
       if (!m) return E.ask(ds + '<div class="sub">' + (n >= t.max ? 'もう いっぱい持っている' : 'コインが あと' + (t.coin - s.coin) + 'まい') + '</div>', ['もどる']);
       var l = [1, 2, 3].filter(function (x) { return x <= m && (x === 1 || !small()); }), i = await E.ask(ds, l.map(function (x) { return l.length > 1 ? x + 'こ買う' : '買う'; }).concat('もどる')); if (i >= l.length) return; k = l[i];
@@ -94,13 +96,13 @@
     var TAB = { w: '武器', a: 'よろい', t: '道具' }, at = 'w';
     function shop(o) {
       var s = E.s(), tabs = o.tabs; if (tabs.indexOf(at) < 0) at = tabs[0]; var best = at === 't' ? null : C.nextItem(s, at), P = E.ART.people[o.who], y = 0;
-      E.show('<div class="top"><div class="me" style="font-size:22px">' + o.name + '</div><span class="cnt mn">' + E.coins(s.coin) + '</span>' + E.BK + '</div><div class="msh">' + (P ? '<img src="' + P.idle + '" alt="">' : '') + (tabs.length > 1 ? tabs.map(function (k) { return '<button data-t="' + k + '" class="' + (k === at ? 'on' : '') + '" aria-pressed="' + (k === at) + '">' + TAB[k] + '</button>'; }).join('') : '<div class="grow">' + o.say + '</div>') + '</div><div class="scr"><div class="in2"><div class="mss">' + (at === 't' ? R.tools.list.map(function (t) {
+      E.show('<div class="top"><div class="me" style="font-size:22px">' + o.name + '</div><span class="cnt mn">' + E.coins(s.coin) + '</span>' + E.BK + '</div><div class="shw"><div class="msh">' + (P ? '<img src="' + P.idle + '" alt="">' : '') + (tabs.length > 1 ? tabs.map(function (k) { return '<button data-t="' + k + '" class="' + (k === at ? 'on' : '') + '" aria-pressed="' + (k === at) + '"><img src="' + pic(k === 't' ? R.tools.list[0] : GameRules.find(R.items, k === 'w' ? 'w1' : 'a3')) + '" alt="">' + TAB[k] + '</button>'; }).join('') : '<div class="grow">' + o.say + '</div>') + '</div><div class="scr"><div class="in2"><div class="mss">' + (at === 't' ? R.tools.list.map(function (t) {
         var n = C.toolN(s, t.id); return '<button class="msi" data-g="' + t.id + '"><img src="' + pic(t) + '" alt=""><span class="nm2">' + t.name + '</span><span class="mft">' + E.coins(t.coin) + '</span>' + (n ? '<i class="bd">' + n + '</i>' : '') + '</button>';
       }) : C.items(at).filter(function (x) { return x.id !== 'w0'; }).map(function (it) {
         var has = C.has(s, it.id), use = s.hero[at] === it.id, lk = !has && C.T.eff(s.hero) < it.lv; return '<button class="msi' + (use ? ' use' : has ? ' has' : lk ? ' lk' : '') + (best && best.id === it.id && C.canBuy(s, it) ? ' best' : '') + '" data-i="' + it.id + '"><img src="' + pic(it) + '" alt="" loading="lazy"><span class="nm2">' + it.name.replace(/ノ(?=.{2})/, 'ノ<wbr>') + '</span><span class="mft">' + (use ? '使っている' : has ? '持っている' : lk ? '🔒 レベル' + it.lv : E.coins(it.coin)) + '</span>' + (it.type ? '<i class="tp">' + E.blk(it.type) + '</i>' : '') + '</button>';
-      })).join('') + '</div></div></div>');
+      })).join('') + '</div></div></div></div>');
       function again() { y = $('.scr') ? $('.scr').scrollTop : 0; shop(o); if ($('.scr')) $('.scr').scrollTop = y; }
-      on('#bk', function () { E.done(); }); on('[data-t]', function (b) { at = b.dataset.t; shop(o); });
+      on('#bk', function () { E.done(); }); on('[data-t]', function (b) { at = b.dataset.t; shop(o); say(TAB[at] + '。'); });
       on('[data-i]', function (b) { gear(GameRules.find(R.items, b.dataset.i), again); }); on('[data-g]', function (b) { tool(C.tool(b.dataset.g), again); });
       var u = $('.msi.best') || $('.msi.use'); if (u && u.offsetTop > $('.scr').clientHeight * 0.7) $('.scr').scrollTop = u.offsetTop - $('.scr').clientHeight * 0.4;
     }

@@ -495,7 +495,7 @@
     // 戦いの中で使えるか。だめな時は理由（none＝無い、full＝使わなくてよい、max＝この戦いではもう使えない）。手番も問題もランプも変えない
     C.toolWhy = function (s, B, id) {
       var t = C.tool(id), l = [B.hero, B.friend]; if (!C.toolN(s, id)) return 'none'; B.tools = B.tools || []; if (B.tools.length >= R.tools.battle || t.mp && B.tools.some(function (x) { return C.tool(x).mp; })) return 'max';
-      return (t.rate ? l.some(function (u) { return u.hp < u.s.hp; }) : t.mp ? l.some(function (u) { return u.mp < (u.s.mp || 0); }) : t.shield ? !B.shield || B.shield.rate > t.shield : (B.up || 1) < t.up) ? '' : 'full';
+      return (t.rate ? l.some(function (u) { return u.hp > 0 && u.hp < u.s.hp; }) : t.mp ? l.some(function (u) { return u.mp < (u.s.mp || 0); }) : t.shield ? !B.shield || B.shield.rate > t.shield : (B.up || 1) < t.up) ? '' : 'full';
     };
     C.toolUse = function (s, B, id) {
       if (C.toolWhy(s, B, id)) return null; var t = C.tool(id), o = {}; toolAdd(s, id, -1); B.tools.push(id);

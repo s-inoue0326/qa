@@ -11,6 +11,7 @@ Object.keys(prices).map(Number).forEach(function (p) {
     if (lv === 0) { if (q.kind !== 'fuku' || q.n < 1 || q.n > 8 || !Kai.ok(q, q.n) || Kai.ok(q, q.n + 1)) ng('ふくろ ' + p); continue; }
     if (q.kind === 'dasu') { var k = Kai.parts(p); if (k[0] * 100 + k[1] * 10 + k[2] !== p || k.some(function (x) { return x > 12; }) || !Kai.ok(q, p) || Kai.ok(q, p + 1)) ng('ちょうど ' + p); }
     else if (q.give <= p || q.a !== q.give - p || q.op.length !== 4 || new Set(q.op).size !== 4 || q.op.filter(function (v) { return Kai.ok(q, v); }).length !== 1 || q.op.some(function (v) { return v <= 0 || v % 1; })) ng('おつり ' + p + JSON.stringify(q));
+    if (q.kind === 'tsuri' && p % 100 === 0 && q.give % 500) ng('おつり：ちょうど出せるのに多く出している ' + p + '→' + q.give);
   }
 });
 // 段の上げ下げ：今の学習の段から上下1つまで。5・6さい はいつも計算なし
