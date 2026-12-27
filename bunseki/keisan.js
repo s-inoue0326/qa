@@ -50,18 +50,18 @@
   }
   // 伸び：前は×か△だった問題を、別の日に○にできた数。設定（弱点に数える物・期間）には左右されない。1問につき、×△→○のたびに1回
   function grow(data) {
-    var t = num(data.today), Q = {}, up = [], down = [], C = {}, ev = {}, add = function (d, v) { ev[d] = (ev[d] || 0) + v; }, win = function (d) { var n = t - d; return n < 7 ? 0 : n < 14 ? 1 : 2; };
+    var t = num(data.today), Q = {}, up = [], down = [], act = [0, 0], C = {}, ev = {}, add = function (d, v, first) { var e = ev[d] = ev[d] || [0, 0]; e[first ? 0 : 1] += v; }, win = function (d) { var n = t - d; return n < 7 ? 0 : n < 14 ? 1 : 2; };
     data.log.forEach(function (r) {
-      var q = data.q[r[0]]; if (!q) return; var d = num(day(r[2])), ok = r[1] === '○', a = Q[r[0]];
-      if (!a) { Q[r[0]] = { k: q[0] + '|' + q[1], first: ok, ok: ok, d: d, ng: ok ? null : d }; if (ok) add(d, 1); return; }
-      if (ok && !a.ok) add(d, 1); if (!ok && a.ok) { add(d, -1); if (d > a.d) down.push({ id: r[0], d: d, w: win(d) }); }
+      var q = data.q[r[0]]; if (!q) return; var d = num(day(r[2])), ok = r[1] === '○', a = Q[r[0]]; if (win(d) === 0 && (!a || a.d < d)) act[a ? 1 : 0]++;
+      if (!a) { Q[r[0]] = { k: q[0] + '|' + q[1], first: ok, ok: ok, d: d, ng: ok ? null : d }; if (ok) add(d, 1, true); return; }
+      if (ok && !a.ok) add(d, 1, a.first); if (!ok && a.ok) { add(d, -1, a.first); if (d > a.d) down.push({ id: r[0], d: d, w: win(d) }); }
       if (ok && a.ng != null && d > a.ng) { up.push({ id: r[0], d: d, w: win(d) }); a.ng = null; } if (!ok) a.ng = d; a.ok = ok; a.d = d;
     });
     Object.keys(Q).forEach(function (id) { var a = Q[id], c = C[a.k] = C[a.k] || { k: a.k, n: 0, was: 0, now: 0, up: 0 }; c.n++; if (a.first) c.was++; if (a.ok) c.now++; });
-    up.forEach(function (x) { if (x.w === 0) C[Q[x.id].k].up++; });
-    var D = Object.keys(ev).map(Number).sort(function (a, b) { return a - b; }), line = [], n = 0, i = 0, from = D.length ? Math.max(D[0], t - 83) : t; for (var d = from; d <= t; d++) { while (i < D.length && D[i] <= d) n += ev[D[i++]]; line.push({ d: d, n: n }); }
-    var L = Object.keys(C).map(function (k) { return C[k]; }), c2 = function (l, w) { return l.filter(function (x) { return x.w === w; }).length; };
-    return { up: [c2(up, 0), c2(up, 1)], upAll: up.length, down: [c2(down, 0), c2(down, 1)], ok: n, of: Object.keys(Q).length, line: line, week: L.filter(function (c) { return c.up; }).sort(function (a, b) { return b.up - a.up; }), then: L.filter(function (c) { return c.n >= 10 && c.now > c.was; }).sort(function (a, b) { return (b.now - b.was) / b.n - (a.now - a.was) / a.n; }), less: L.filter(function (c) { return c.n >= 10 && c.now < c.was; }).length };
+    var one = function (l, w) { var z = {}; return l.filter(function (x) { return (w == null || x.w === w) && !z[x.id] && (z[x.id] = 1); }); }, U0 = one(up, 0); U0.forEach(function (x) { C[Q[x.id].k].up++; });   // 同じ問題は1回だけ
+    var D = Object.keys(ev).map(Number).sort(function (a, b) { return a - b; }), line = [], n = 0, m = 0, i = 0, from = D.length ? Math.max(D[0], t - 83) : t; for (var d = from; d <= t; d++) { while (i < D.length && D[i] <= d) { var e = ev[D[i++]]; m += e[0]; n += e[0] + e[1]; } line.push({ d: d, n: n, first: m }); }
+    var L = Object.keys(C).map(function (k) { return C[k]; }), c2 = function (l, w) { return one(l, w).length; };
+    return { act: act, up: [c2(up, 0), c2(up, 1)], keep: U0.filter(function (x) { return Q[x.id].ok; }).length, upAll: one(up).length, down: [c2(down, 0), c2(down, 1)], ok: n, of: Object.keys(Q).length, line: line, week: L.filter(function (c) { return c.up; }).sort(function (a, b) { return b.up - a.up; }), then: L.filter(function (c) { return c.n >= 10 && c.now > c.was; }).sort(function (a, b) { return (b.now - b.was) / b.n - (a.now - a.was) / a.n; }), less: L.filter(function (c) { return c.n >= 10 && c.now < c.was; }).length };
   }
   var X = { make: make, grow: grow, DEF: DEF, FEW: FEW, MW: MW };
   if (typeof module !== 'undefined') module.exports = X; else root.Keisan = X;

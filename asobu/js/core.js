@@ -149,14 +149,15 @@
     function subOk(z) { var m = R.learn.master; return !!z && !!z.l && z.l.length >= m.last && z.l.reduce(add, 0) >= m.ok && z.o >= m.otherDay; }
     function add(a, b) { return a + b; }
     C.unitOk = function (s, b, id) { return b === 'ma' ? stOk(s.hero.st[id]) : b === 'sn' ? !!(s.san && s.san.r && s.san.r[id] && s.san.r[id].ok >= 3) : subOk((s.subSt || {})[id]); };
-    C.gotInit = function (s) {                                       // この欄が無い記録に1度だけ作る。日は、分かる範囲でいちばん近い日
+    C.gotInit = function (s) {                                       // この欄が無い記録に1度だけ作る。いつできたか分からない物は日を空にする（前からできていた物を「この7日の伸び」に数えないため）。始めて7日以内の子だけは、最後に練習した日を入れる
       if (s.got) return s.got; var g = s.got = {}, h = s.hero, w = R.kanji.wait, iso = function (n) { return new Date(n * 864e5).toISOString().slice(0, 10); };
       Object.keys(h.st || {}).forEach(function (k) { if (stOk(h.st[k])) g['ma|' + k] = h.st[k].days.slice(-1)[0] || ''; });
       Object.keys(h.kan || {}).forEach(function (k) { var p = h.kan[k]; if (p.b >= 2) g['kj|' + k] = iso(p.due - w[p.b]); });
       Object.keys(h.kana || {}).forEach(function (k) { if (h.kana[k].w) g['kn|' + k] = h.kana[k].day || ''; });
-      var r = s.san && s.san.r || {}; Object.keys(r).forEach(function (k) { if (r[k].ok >= 3 && k[0] === 'a') g['sn|' + k] = r[k].d; }); return g;
+      var r = s.san && s.san.r || {}; Object.keys(r).forEach(function (k) { if (r[k].ok >= 3 && k[0] === 'a') g['sn|' + k] = r[k].d; });
+      var d = Object.keys(s.quiz && s.quiz.days || {}).sort(); if (d.length) { s.since = s.since || d[0]; if (Date.parse(d[d.length - 1]) - Date.parse(d[0]) > 6 * 864e5) Object.keys(g).forEach(function (k) { g[k] = ''; }); } return g;
     };
-    function got(s, key, yes, day, tell) { var g = C.gotInit(s); if (!yes || key in g) return false; g[key] = day; if (tell) news(s, 'got', key); return true; }
+    function got(s, key, yes, day, tell) { var g = C.gotInit(s); s.since = s.since || day; if (!yes || key in g) return false; g[key] = day; if (tell) news(s, 'got', key); return true; }
     // ---- 手番ごとの もんだい。解かないと こうげきできず、経験値もコインも増えない（C.step と C.win が確かめる） ----
     // r = { step: 段, k: 問題の名前, right: 1回目で合ったか, eased: やさしくしたか, sec: かかった秒, fast: 早すぎる まちがいか }、day = 今日の日付の文字
     // 段と経験値は grow.js（T.answer）が決める。はじめの1問だけ、もらえるキラが変わる。B が無いときは とっくん。入った経験値を返す
@@ -168,7 +169,7 @@
       var a = { step: r.step, k: r.k, right: r.right, eased: r.eased, hint: r.hint, day: day, quit: r.quit, same: r.same }, o = {}; try { o = T.eggStep(s.hero, a, s.friends); } catch (x) { console.error(x); }   // たまごは T.answer より先（おさらいの問題かを見分けるため）
       W.quiz(s, a, o.rev);
       if (o.hatch) { s.friends.push(o.hatch); news(s, 'hatch', o.hatch); } if (o.found) news(s, 'egg');
-      C.gotInit(s); e = T.answer(s.hero, a); got(s, 'ma|' + r.step, stOk(s.hero.st[r.step]), day, true); T.fuseAdd(s.hero, a); if (C.isKid(s.friend) && T.palStep(s.hero, s.friend, a)) { news(s, 'grow', s.friend); var w = C.ownMove(s, s.friend), p = s.set[s.friend]; if (w && p && p.length < R.slots && p.indexOf(w.id) < 0) p.push(w.id); }
+      C.gotInit(s); e = T.answer(s.hero, a); got(s, 'ma|' + r.step, stOk(s.hero.st[r.step]), day, true); s.best = s.best || {}; s.best[r.step] = Math.max(s.best[r.step] || 0, s.hero.st[r.step].last.reduce(add, 0)); T.fuseAdd(s.hero, a); if (C.isKid(s.friend) && T.palStep(s.hero, s.friend, a)) { news(s, 'grow', s.friend); var w = C.ownMove(s, s.friend), p = s.set[s.friend]; if (w && p && p.length < R.slots && p.indexOf(w.id) < 0) p.push(w.id); }
       if (B) { if (B.lamp) T.bossAnswer(B, r.right); B.ask = (B.ask || 0) + 1; } return e;
     };
     // まちがえたら すぐに書きとめ（s.pend）、合う前に やめた・よみこみなおした ときも、次に開いたときに まちがいとして のこす

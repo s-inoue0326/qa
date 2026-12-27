@@ -4,15 +4,15 @@
 (function (root) {
   'use strict';
   // 子どもが見て分かる、段の例（rules.json の learn.steps と同じ順）
-  var EX = ['6と4で10', '7−3', '8＋5', '13−8', '36＋7', '45＋27', '5×3', '4×6', '7×8', '6×□', '3＋4−2', '30＋40', '7＋□', '42＋5', '80＋50', '10＋6', '6×7', '8×9', 'cm・L・分', 'km・kg・秒', '24÷6', '25÷6', '256＋137', '513−248', '34×6', '125×3', '23×14', '1.2＋0.5', '2/5＋1/5', '文章題', '文章題', '文章題', '72÷3', '256÷4', '角 90°', '3＋4×2', 'がい数', '84÷21', '面積', '1.25', '2.4×3', '5/3', '文章題', '億・兆'];
-  /*ADULT*/ var SUB = { kk: '国', ri: '理', sh: '社', en: '英' }; /*END*/ var SN = { a01: 'くらべる', a02: '3＋4', a03: '時計', a04: '9−3', a05: '10のたば', a06: '40＋7', a07: '形', a08: '48−3', a09: 'あと何こ', a10: '3つの数', a11: '9＋5', a12: '14−8', a13: '文章題' };
+  var EX = ['6と4で10', '7−3', '8＋5', '13−8', '36＋7', '45＋27', '5×3', '4×6', '7×8', '6×□', '3＋4−2', '30＋40', '7＋□', '42＋5', '80＋50', '10＋6', '6×7', '8×9', 'cm・L・分', 'km・kg・秒', '24÷6', '25÷6', '256＋137', '513−248', '34×6', '125×3', '23×14', '1.2＋0.5', '2/5＋1/5', '文章題①', '文章題②', '文章題③', '72÷3', '256÷4', '角 90°', '3＋4×2', 'がい数', '84÷21', '面積', '1.25', '2.4×3', '5/3', '文章題④', '億・兆'];
+  /*ADULT*/ var SUB = { kk: '国', ri: '理', sh: '社', en: '英' }, KY = { kk01: 'のばす音', kk02: 'は・を・へ', kk03: 'はんたい', kk04: 'なかま', kk05: 'カタカナ', kk11: 'だれが', kk12: '点と丸', kk21: '国語辞典', kk22: 'くわしく', kk23: 'ことわざ', kk24: 'ローマ字', kk31: 'つなぎ言葉', kk32: '慣用句', kk33: '熟語', ri01: 'こん虫', ri02: '光と音', ri03: 'じしゃく', ri04: '風とゴム', ri11: '月と星', ri12: '水と空気', ri13: '電流', ri14: '人の体', ri15: '天気', sh01: '地図', sh02: 'お店', sh03: '安全', sh11: '水とごみ', sh12: '都道府県', sh13: '県庁', en01: 'one', en02: 'cat', en03: 'hello', en11: 'sunny', en12: 'pen', en13: 'Hi!' }; /*END*/ var SN = { a01: 'くらべる', a02: '3＋4', a03: '時計', a04: '9−3', a05: '10のたば', a06: '40＋7', a07: '形', a08: '48−3', a09: 'あと何こ', a10: '3つの数', a11: '9＋5', a12: '14−8', a13: 'のこりは' };
   function no(d) { return Math.floor(Date.parse(d + 'T00:00:00Z') / 864e5); }
   function iso(n) { return new Date(n * 864e5).toISOString().slice(0, 10); }
   function sum(a) { return (a || []).reduce(function (x, y) { return x + y; }, 0); }
 
   // full＝学年も付ける（親の画面だけ。子どもが見る所には出さない）
   function label(b, id, o, full) { var t = b === 'ma' ? o.R.learn.steps[id - 1].replace(/けた$/, 'けたの計算') : b === 'sn' ? ((o.San && o.San.find(id) || {}).unit || '3問だけ').replace(/([ぁ-ん、]) (?=[^ ])/g, '$1') : SUB[b] ? o.K.plain(o.K.name[id] || '') : id; return full ? t : t.replace(/（\d年）/, ''); }
-  function short(b, id) { return b === 'ma' ? EX[id - 1] : b === 'sn' ? SN[id] || '3問' : SUB[b] || id; }
+  function short(b, id) { return b === 'ma' ? EX[id - 1] : b === 'sn' ? SN[id] || '3問' : KY[id] || SUB[b] || id; }
 
   function make(s, days, o) {
     var C = o.C, R = o.R, K = o.K, T = C.T, h = s.hero, t = no(o.today), M = R.learn.master, got = C.gotInit(s), grade = {}, Q = s.quiz.days || {};
@@ -21,8 +21,8 @@
     function win(d) { var n = d ? t - no(d) : 1e9; return n < 0 ? 0 : n < 7 ? 0 : n < 14 ? 1 : 2; }   // 0＝この7日、1＝その前の7日、2＝もっと前
 
     // できるようになった物（古い順）
-    var G = Object.keys(got).map(function (k) { var i = k.indexOf('|'), b = k.slice(0, i), id = k.slice(i + 1); return { key: k, b: b, id: id, day: got[k], w: win(got[k]), name: name(b, id), short: short(b, id) }; }).sort(function (a, b) { return a.day < b.day ? -1 : a.day > b.day ? 1 : 0; });
-    var unit = function (g) { return g.b !== 'kj' && g.b !== 'kn'; }, cnt = function (f, w) { return G.filter(function (g) { return f(g) && (w == null || g.w === w); }).length; };
+    var G = Object.keys(got).map(function (k) { var i = k.indexOf('|'), b = k.slice(0, i), id = k.slice(i + 1); return { key: k, b: b, id: id, day: got[k], w: win(got[k]), name: name(b, id), short: short(b, id), quick: b === 'ma' && !!h.st[id] && !!got[k] && h.st[id].days[0] === got[k] }; }).sort(function (a, b) { return a.day < b.day ? -1 : a.day > b.day ? 1 : 0; });
+    var unit = function (g) { return g.b !== 'kj' && g.b !== 'kn' && g.b !== 'sn'; }, sn = function (g) { return g.b === 'sn'; }, cnt = function (f, w) { return G.filter(function (g) { return f(g) && (w == null || g.w === w); }).length; };
 
     // 前は助けがいった（まちがい・ヒント・お手本）のに、別の日に一人でできた物。同じ問題・同じ字だけを見る。1つにつき1回
     var need = {}, back = [], done = {};
@@ -39,7 +39,7 @@
 
     // 1つの段の今：got＝できるようになった、wait＝10問は合った・別の日の確かめ待ち、try＝練習中、none＝まだ。dip＝できるようになった後で、最近の10問が6問以下
     function state(b, id) {
-      var x = b === 'ma' ? h.st[id] : null, z = b !== 'ma' && b !== 'sn' ? (s.subSt || {})[id] : null, l = x ? x.last : z ? z.l || [] : [], n = x ? x.n : z ? z.n : 0, hit = sum(l), g = got[b + '|' + id], u = { b: b, id: id, name: name(b, id), short: short(b, id), n: n, hit: hit, of: l.length, other: x ? x.other : z ? z.o || 0 : 0, day: g, w: g != null ? win(g) : null, grade: b === 'ma' ? grade[id] : K.grade[id] };
+      var x = b === 'ma' ? h.st[id] : null, z = b !== 'ma' && b !== 'sn' ? (s.subSt || {})[id] : null, l = x ? x.last : z ? z.l || [] : [], n = x ? x.n : z ? z.n : 0, hit = sum(l), g = got[b + '|' + id], u = { b: b, id: id, name: name(b, id), short: short(b, id), n: n, hit: hit, best: b === 'ma' ? Math.max(hit, (s.best || {})[id] || 0) : hit, wk: !!x && (x.days || []).some(function (d) { return win(d) === 0; }), of: l.length, other: x ? x.other : z ? z.o || 0 : 0, day: g, w: g != null ? win(g) : null, grade: b === 'ma' ? grade[id] : K.grade[id] };
       if (b === 'sn') { var y = r3[id]; u.n = y ? y.c * 3 : 0; u.hit = y ? y.ok : 0; u.of = y ? 3 : 0; }
       u.s = g != null ? 'got' : !u.n ? 'none' : u.of >= M.last && hit >= M.ok ? 'wait' : 'try'; u.dip = b !== 'sn' && g != null && l.length >= M.last && hit <= 6; return u;
     }
@@ -59,14 +59,15 @@
     var cal = []; for (var i = 27; i >= 0; i--) { var d = Q[iso(t - i)], q = d ? (d.n || 0) + (d.sn || 0) + (d.kn || 0) + (d.hn || 0) : 0; cal.push({ d: iso(t - i), n: q }); }
     var first = Object.keys(Q).filter(function (k) { return Q[k].n || Q[k].sn || Q[k].kn || Q[k].hn; }).sort()[0] || '', steps = [], from = first ? Math.max(no(first), t - 83) : t; for (i = from; i <= t; i++) steps.push({ d: iso(i), n: G.filter(function (g) { return !g.day || no(g.day) <= i; }).length });
 
+    if (s.since && first && s.since < first) first = s.since;
     var now = state('ma', top), kn = C.kanaStat(s);
     return {
       name: h.name, first: first, got: G, back: back, groups: groups, then: then, cal: cal, line: steps, now: now, why: T.why(h), easier: R.learn.easier[top] ? name('ma', R.learn.easier[top]) : '',
-      week: [0, 1].map(function (w) { return { unit: cnt(unit, w), kanji: cnt(function (g) { return g.b === 'kj'; }, w), kana: cnt(function (g) { return g.b === 'kn'; }, w), back: back.filter(function (x) { return x.w === w; }).length, amt: amt(t - 6 - w * 7, t - w * 7) }; }),
-      all: { unit: cnt(unit), kanji: cnt(function (g) { return g.b === 'kj'; }), kana: cnt(function (g) { return g.b === 'kn'; }), back: back.length }, kana: kn, wrote: Object.keys(h.kan || {}).length,
+      week: [0, 1].map(function (w) { return { unit: cnt(unit, w), sn: cnt(sn, w), kanji: cnt(function (g) { return g.b === 'kj'; }, w), kana: cnt(function (g) { return g.b === 'kn'; }, w), back: back.filter(function (x) { return x.w === w; }).length, amt: amt(t - 6 - w * 7, t - w * 7) }; }),
+      all: { unit: cnt(unit), sn: cnt(sn), kanji: cnt(function (g) { return g.b === 'kj'; }), kana: cnt(function (g) { return g.b === 'kn'; }), back: back.length }, kana: kn, wrote: Object.keys(h.kan || {}).length,
       dips: groups.reduce(function (a, g) { return a.concat(g.l.filter(function (u) { return u.dip; })); }, []), last: Object.keys(Q).sort().pop() || ''
     };
   }
-  var X = { make: make, label: label, short: short, EX: EX, SN: SN };
+  var X = { make: make, label: label, short: short, EX: EX, SN: SN, KY: KY };
   if (typeof module !== 'undefined') module.exports = X; else root.Seicho = X;
 })(this);

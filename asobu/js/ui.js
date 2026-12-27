@@ -856,9 +856,9 @@
   function power2(box) {
     if (!box) return; var put = function (h) { if (box.isConnected) box.innerHTML = '<h2>できたブロック</h2>' + h; };
     Kiroku.since(GameSave.id(), '0').then(function (days) {
-      var r = Seicho.make(s, days, growOpt()), n = r.got.length, b = r.back.slice(-3).reverse(), u = r.now, pip = ''; for (var i = 0; i < 10; i++) pip += '<i class="' + (i < u.hit ? 'y' : '') + '"></i>';
+      var r = Seicho.make(s, days, growOpt()), n = r.got.length, b = r.back.slice(-3).reverse(), u = r.now, pip = ''; for (var i = 0; i < 10; i++) pip += '<i class="' + (i < u.best ? 'y' : '') + '"></i>';
       put('<p class="gbn">' + (n ? '<b>' + n + '</b>個つんだ！' + (r.got.some(function (g) { return g.w === 0; }) ? '<small><i class="st"></i>新しいブロック</small>' : '') : '一人でできるようになると、<br>ブロックが1つ増えるよ。') + '</p><div class="gbt noruby">' + r.got.map(function (g) { return gBlock(g.b, g.id, g.w === 0); }).join('') + '</div>'
-        + (u.s !== 'got' ? '<div class="gbx"><span class="gb no">' + esc(u.short) + '</span><div><b>' + (u.s === 'wait' ? '別の日にもできたら、つめる！' : u.hit >= 6 ? 'もうすぐつめる！' : '次のブロック') + '</b><div class="gbp">' + pip + '</div></div></div>' : '')
+        + (u.s !== 'got' ? '<div class="gbx"><span class="gb no">' + esc(u.short) + '</span><div><b>' + (u.s === 'wait' ? '別の日にもできたら、つめる！' : u.best >= 6 ? 'もうすぐつめる！' : '次のブロック') + '</b><div class="gbp">' + pip + '</div></div></div>' : '<div class="gbx"><span class="gb no">？</span><b>ボスに勝つと、<br>次のブロックが出るよ</b></div>')
         + (b.length ? '<p class="gbu"><b>パワーアップ！</b> 前はむずかしかったけど、<br>一人でできた</p><div class="gbl">' + b.map(function (x) { return '<span>' + esc(x.t.replace(/ は？$/, '')) + '</span>'; }).join('') + '</div>' : ''));
       on('[data-gb]', function (e) { var g = r.got.filter(function (x) { return x.key === e.dataset.gb; })[0]; ask('<b>' + gName(g.key) + '</b>' + (g.day ? '<br>' + +g.day.slice(5, 7) + '月' + +g.day.slice(8) + '日にできた！' : ''), ['閉じる']); }, box);
     }).catch(function (e) { console.error(e); put('<p>記録を読めませんでした。</p>'); });

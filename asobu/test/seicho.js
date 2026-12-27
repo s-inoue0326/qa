@@ -15,9 +15,13 @@ for (i = 0; i < 10; i++) ask(s, L, e, 1, i < 4); r = mk(s, L); is('あとで下�
 s = kid(1); L = {}; ask(s, L, d, 1, false, '8+7'); ask(s, L, d, 1, true, '8+7'); is('同じ日のやり直しは 数えない', mk(s, L).back.length, 0); ask(s, L, e, 1, true, '8+7'); ask(s, L, e, 1, true, '8+7'); r = mk(s, L); is('別の日に一人でできたら1つ', r.back.map(function (x) { return [x.t, x.w]; }), [['8+7 は？', 0]]);
 s = kid(1); L = {}; ask(s, L, d, 1, true, '8+7', { hint: 1 }); ask(s, L, e, 1, true, '8+7', { hint: 1 }); is('ヒントのままなら 数えない', mk(s, L).back.length, 0);
 s = kid(1); L = {}; ['2026-12-01', '2026-12-02', '2026-12-04'].forEach(function (x, i) { C.kanjiDone(s, { g: 'good', k: '山', peek: !i, sec: 3 }, x); }); is('漢字は 日をあけて2回で', s.got['kj|山'], '2026-12-04'); delete s.got; is('欄が無い記録でも 日が分かる', C.gotInit(s)['kj|山'], '2026-12-04');
-s = kid(1); for (i = 0; i < 3; i++) C.subDone(s, { sub: 'q3', step: 'a03', k: 'x' + i, right: i > 0, sec: 3 }, d); is('3問だけ 2問なら まだ', s.got['sn|a03'], undefined); for (i = 0; i < 3; i++) C.subDone(s, { sub: 'q3', step: 'a03', k: 'x' + i, right: true, sec: 3 }, e); r = mk(s, {}); is('3問だけ 3問そろった', [s.got['sn|a03'], r.back.length, r.week[0].unit], [e, 1, 1]);
+s = kid(1); for (i = 0; i < 3; i++) C.subDone(s, { sub: 'q3', step: 'a03', k: 'x' + i, right: i > 0, sec: 3 }, d); is('3問だけ 2問なら まだ', s.got['sn|a03'], undefined); for (i = 0; i < 3; i++) C.subDone(s, { sub: 'q3', step: 'a03', k: 'x' + i, right: true, sec: 3 }, e); r = mk(s, {}); is('3問だけ 3問そろった', [s.got['sn|a03'], r.back.length, r.week[0].unit, r.week[0].sn], [e, 1, 0, 1]);
 s = kid(3); for (i = 0; i < 10; i++) C.subDone(s, { sub: 'ri', step: 'ri01', k: 'a' + i, right: true, sec: 3 }, d); is('理科も 同じ日だけなら まだ', C.unitOk(s, 'ri', 'ri01'), false); for (i = 0; i < 3; i++) C.subDone(s, { sub: 'ri', step: 'ri01', k: 'b' + i, right: true, sec: 3 }, e); is('理科 別の日に3問', s.got['ri|ri01'], e);
 s = kid(1); s.hero.st[2] = { n: 0, last: [], first: Array(10).fill(1), other: 0, days: [], old: 1 }; delete s.got; is('前の決まりで通っただけの段は 入れない', Object.keys(C.gotInit(s)), []);
+s = kid(1); L = {}; for (i = 0; i < 10; i++) ask(s, L, iso(T0 - 40), 1, true); for (i = 0; i < 3; i++) ask(s, L, e, 1, true); delete s.got; delete s.since; r = mk(s, L); is('前からできていた物は この7日に入れない', [r.week[0].unit, r.all.unit, r.first, r.got[0].day], [0, 1, iso(T0 - 40), '']);
+s = kid(1); L = {}; for (i = 0; i < 10; i++) ask(s, L, d, 1, i < 7); for (i = 0; i < 5; i++) ask(s, L, e, 1, false); r = mk(s, L); is('子どもの四角は 減らない', [r.now.hit, r.now.best], [2, 7]);
+s = kid(1); L = {}; for (i = 0; i < 10; i++) ask(s, L, e, 1, true); is('はじめから できた', mk(s, L).got.map(function (g) { return g.quick; }), [true]);
+is('教科の短い名前が全部ある', K.ids.filter(function (x) { return !/^sa/.test(x) && !S.KY[x]; }), []);
 is('段の例が全部ある', S.EX.length, R.learn.steps.length); is('3問だけの例が全部ある', San.sets.filter(function (x) { return !S.SN[x.id]; }).length, 0);
 
 // 画面の点検用：gr＝学年、n日分、p＝はじめの正解率
