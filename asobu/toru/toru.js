@@ -75,10 +75,13 @@
 
   // ---- 3 作る ----
   function b64(b) { return new Promise(function (ok, ng) { var r = new FileReader(); r.onload = function () { ok(r.result.split(',')[1]); }; r.onerror = ng; r.readAsDataURL(b); }); }
-  function bar(p, t) { document.querySelector('#pr .bar i').style.width = p + '%'; $('prt').textContent = t; }
+  function bar(p, t) { document.querySelector('#pr .bar i').style.width = p + '%'; $('prt').textContent = t; if (TB) { var n = imgs.length || 1, v = Math.min(n - 0.001, p / 100 * n), i = Math.floor(v); if (imgs[i]) TB.page(imgs[i].u); TB.eat(v - i); } }
+  // 待つ間、モンスターが紙の写真を順に食べる（音は出さない。動きを減らす設定の端末では、口を動かさない）
+  var TB = null, PET = { idle: '../../game/b_pet_phoenix_1_idle.webp', open: '../../game/b_pet_phoenix_1_attack.webp', mouth: [0.66, 0.69] };
+  function pet(on) { if (TB) { TB.off(); TB = null; } if (on && imgs[0]) { TB = Taberu.put($('tb'), Object.assign({ img: imgs[0].u, still: matchMedia('(prefers-reduced-motion:reduce)').matches }, PET)); TB.chew(true); } }
   async function make() {
-    var me = ++run, jobs = [], got = [], err = null, done = 0, sec = 0, lock = null; for (var i = 0; i < imgs.length; i += PER) jobs.push(imgs.slice(i, i + PER)); busy = true; ready(); say(''); show('pr', true); show('s4', false); show('s5', false);
-    var tk = setInterval(function () { sec++; bar(Math.min(90, 8 + done / jobs.length * 65 + Math.min(25, sec / 2.4)), '問題を作っています…（' + sec + '秒）　このまま待ってください。'); }, 1000); bar(8, '写真を送っています…');
+    var me = ++run, jobs = [], got = [], err = null, done = 0, sec = 0, lock = null; for (var i = 0; i < imgs.length; i += PER) jobs.push(imgs.slice(i, i + PER)); busy = true; ready(); say(''); show('pr', true); pet(true); show('s4', false); show('s5', false);
+    var tk = setInterval(function () { sec++; bar(Math.min(90, 8 + done / jobs.length * 65 + Math.min(25, sec / 2.4)), 'もぐもぐ… 紙の写真を食べて、問題を作っています（' + sec + '秒）。本物の紙は、なくなりません。'); }, 1000); bar(8, '写真を送っています…');
     try { lock = navigator.wakeLock && await navigator.wakeLock.request('screen'); } catch (e) {}
     try {
       var next = 0, work = async function () { while (next < jobs.length) { var n = next++; try { got[n] = await call('toMake', [{ img: await Promise.all(jobs[n].map(function (x) { return b64(x.b); })), g: g, same: !!same }]); } catch (e) { err = e; console.error(e); if (/NOKEY|LIMIT|CREDIT|KEY_NG|使えない/.test(e.message)) next = jobs.length; } done++; } };
@@ -91,7 +94,7 @@
       D = { g: g, t: (got[0].t || '宿題').replace(/[<>]/g, ''), q: ok, cut: cut, skip: skip, sure: sure, part: got.length < jobs.length }; await Pack.put('draft', D).catch(function () {}); view();
       if (D.part) say('一部のページは作れませんでした（' + why(err) + '）');
     } catch (e) { say(why(e), /NOKEY|LIMIT|CREDIT|KEY_NG|使えない/.test(e.message) || !imgs.length ? [] : [['もう一度', make]]); if (/NOKEY/.test(e.message)) setup(); }
-    clearInterval(tk); if (lock) lock.release().catch(function () {}); busy = false; show('pr', false); ready(); fresh(true);
+    clearInterval(tk); if (lock) lock.release().catch(function () {}); busy = false; pet(false); show('pr', false); ready(); fresh(true);
   }
   $('mk').onclick = make;
 
