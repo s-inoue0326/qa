@@ -34,7 +34,7 @@
     l = mix(WORD, r); w = l[0]; l = [w].concat(l.slice(1).filter(function (x) { return x[1][0] !== w[1][0]; }).slice(0, 2));
     if (lv === 0) return { key: w[1], say: w[1] + 'は どれ？', show: [], op: mix(l, r).map(function (x) { return { h: x[0], a: x === w, say: x[1] }; }) };
     if (lv === 2) return { key: w[1], say: '「' + w[1][0] + '」で はじまるのは どれ？', show: [w[1][0]], op: mix(l, r).map(function (x) { return { h: x[0], a: x === w, say: x[1] }; }) };
-    return { key: w[1], say: 'これは なんて よむ？', show: [w[0]], op: mix(l, r).map(function (x) { return { h: '<em>' + x[1] + '</em>', a: x === w, say: x[1] }; }) };
+    return { key: w[1], say: 'この えの なまえは どれ？', show: [w[0]], op: mix(l, r).map(function (x) { return { h: '<em>' + x[1] + '</em>', a: x === w, say: x[1] }; }) };
   }
   // 次の段。3問とも1回目で合えば上へ、1問以下なら下へ
   function next(kind, lv, ok) { return Math.max(0, Math.min(LV[kind] - 1, lv + (ok === N ? 1 : ok < 2 ? -1 : 0))); }
