@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var $ = function (i) { return document.getElementById(i); }, esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-  var R, C, L = [], sel = '', note = '', busy = false, V = '?v=100';
+  var R, C, L = [], sel = '', note = '', busy = false, V = '?v=101';
   if (window.Ruby) Ruby.on = false;   // ruby.js は壁に貼る紙のふりがなにだけ使う。この画面の字には付けない
   function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function md(d) { return +d.slice(5, 7) + '/' + +d.slice(8, 10); }

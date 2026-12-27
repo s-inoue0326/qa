@@ -187,7 +187,7 @@ Object.keys(R.mode).forEach(function (hard) { ['random', 'normal'].forEach(funct
       var B = C.startBattle(z, 0, 'e01'); B.enemy.hp = B.enemy.s.hp = 9999; B.ask = 1; C.step(B, { hero: 'tap', friend: m.id, guard: 'b' }, 3); if (JSON.stringify(B.log).indexOf(m.id) < 0) ng('その子だけの技が使えない ' + x.id + lv);
     });
   });
-  var o = C.newSave(8); delete o.hero.pv; o.friends = ['p1', 'k137', 'k143']; o.hero.pal = { k137: { n: 60, d: 3, last: 'x' } }; C.upgrade(o); C.upgrade(o); if (C.stage(o, 'k137') !== 3 || C.stage(o, 'k143') !== 2 || C.stage(o, 'k001') !== 1 || C.stage(o, 'p1')) ng('前の記録の進化');
+  var o = C.newSave(8); delete o.hero.pv; o.friends = ['p1', 'k137', 'k143']; o.hero.pal = { k137: { n: 60, d: 3, last: 'x' } }; C.upgrade(o); C.upgrade(o); if (C.stage(o, 'k137') !== 3 || C.stage(o, 'k143') !== 2 || C.stage(o, 'k001') !== 1 || C.stage(o, 'p1') !== 1) ng('前の記録の進化');
   var B = C.startBattle(s, 0, 'e01'); if (C.fuseGauge(s) !== 1 || !C.canFuse(s, B) || !C.fuse(s, B) || C.canFuse(s, B) || C.fuseGauge(s) !== 0) ng('合体'); for (var i = 0; i < 3 && !B.over; i++) { B.enemy.hp = B.enemy.s.hp = 9999; B.ask = B.turn + 1; C.step(B, { hero: i ? 'tap' : 'fuse', friend: 'tap', guard: 'b' }, i + 1); } if (B.fuse && B.fuse.left > 0) ng('合体が3手番で終わらない');
 })();
 // おぼえた技の知らせ：おまかせなら組に入ったか、自分で選んだ組なら まだ入っていないことが分かる
