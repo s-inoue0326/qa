@@ -31,7 +31,7 @@
     var ringG = new T3.RingGeometry(0.9, 1.04, 36), dotG = new T3.OctahedronGeometry(0.2), rings = [0, 1, 2, 3].map(function () { var m = new T3.Mesh(ringG, new T3.MeshBasicMaterial({ color: '#ffffff', transparent: true, depthTest: false, fog: false, side: T3.DoubleSide })); m.renderOrder = 5; m.visible = false; sc.add(m); return m; }), goal = new T3.Mesh(ringG, new T3.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.75, depthTest: false, fog: false, side: T3.DoubleSide })); goal.renderOrder = 4; sc.add(goal);
     // 見本のならび：打つ所の 光る点（6つまで）と、いまの場所を さす印
     var spots = [0, 1, 2, 3, 4, 5].map(function () { var m = new T3.Mesh(dotG, new T3.MeshBasicMaterial({ color: '#ffd84a', fog: false })); m.visible = false; sc.add(m); return m; }), hand = new T3.Mesh(new T3.ConeGeometry(0.26, 0.5, 4), new T3.MeshBasicMaterial({ color: '#ff5a1f', fog: false })); hand.rotation.x = Math.PI; hand.visible = false; sc.add(hand);
-    var yu = X.yuka(6.4, { row: 1, deep: 1.25 }); sc.add(yu);
+    var yuOn = false, yu = X.yuka(6.4, { row: 1, deep: 1.25 }); sc.add(yu);
     // 場所ごとの物
     var set = {}; Object.keys(SONG).forEach(function (k) { set[k] = new T3.Group(); sc.add(set[k]); set[k].visible = k === 'kage'; }); X.sky('#2a1140', '#a03a6a', '#4a1f5a');   // 場所を えらぶ前は、きょじんの前に 立っている
     at(put('kana', set.kaji, 1.05), 0, 0, 0.6); var ken = at(put('ken', set.kaji, 1.05), 0, 1.84, 0.75), kenM = ken.children[0].material = X.mat.clone(), tutiA = put('tuti', set.kaji, 0.95), tutiB = put('tuti', sc, 0.95), tate = put('tate', sc, 0.92);
@@ -53,7 +53,7 @@
       id = m.id; fr = FR[id]; var D = root.Men, w = await D.set(X, m, {
         big: [[-19, -4, -29, 0.4, 1.9], [21, -4, -31, -0.4, 1.9], [id === 'hitomi' || id === 'kage' ? 40 : 7, -4, -56, 0, 2.4]], mid: [[-6.7, 0, -2.9, 0.3, 0.9], [6.7, 0, -2.9, -0.3, 0.9]], low: [[-6.9, 0, 0.4, 0.4, 0.9], [6.9, 0, 0.2, 0.2, 0.9]], air: [[-11, 9, -26, 0, 1.2], [12, 10, -28, 1, 1.2], [-3, 13, -40, 0, 1.4], [22, 7, -40, 0, 1.4]]
       }, [], 16);
-      yu.visible = true; dai.forEach(function (d, i) { D.tint(X, d, { gray: w.top2, blue: w.top2 }); d.visible = id === 'hitomi' || i === 1; d.position.x = (i - 1) * 15.9; });
+      yuOn = true; dai.forEach(function (d, i) { D.tint(X, d, { gray: w.top2, blue: w.top2 }); d.visible = id === 'hitomi' || i === 1; d.position.x = (i - 1) * 15.9; });
       Object.keys(set).forEach(function (k) { set[k].visible = k === id; }); tutiB.visible = id === 'kaji' || id === 'kage'; tate.visible = id === 'hosi'; pals.forEach(function (p) { p.visible = false; }); fr.pal.forEach(function (q) { var p = pals[q[0]]; p.visible = true; at(p, q[1], 0, q[2]); p.rotation.y = id === 'hitomi' ? 0.9 : id === 'kaji' && q[0] === 0 ? 0.7 : -q[1] * 0.09; });
       clean();
     }
@@ -159,7 +159,7 @@
       rings.forEach(function (r, i) { var h = l[i]; r.visible = !!h && vis; if (!r.visible) return; var u = clamp((h.t - T) / (G.beat * 1.6), 0, 1), z = p; if (h.k === 'uti') { var f = fr.track; z = [f[0] + (f[1] - f[0]) * h.x / 3, f[2], f[3]]; } at(r, z[0], z[1], z[2]); r.scale.setScalar((h.k === 'uti' ? 0.42 : fr.flat ? 1 : 1.12) * (1 + u * 2.1)); r.rotation.x = fr.flat ? -Math.PI / 2 : 0; r.material.opacity = 1 - u * 0.75; r.material.color.set(team && team.n > 1 ? X.COL[h.who] : COL[id]); });
       if (goal.visible) { at(goal, p[0], p[1], p[2]); goal.scale.setScalar(fr.flat ? 1 : 1.12); goal.rotation.x = fr.flat ? -Math.PI / 2 : 0; }
     }
-    function camera() { yu.step(id); var tall = cam.aspect < 1, tn, d, big = id === 'hitomi' || id === 'kage'; cam.fov = 40; tn = Math.tan(20 * Math.PI / 180); d = Math.max((id === 'kage' ? 4.7 : big ? 4.5 : 3.8) / tn, (tall ? 4.4 : 6.2) / (tn * cam.aspect)); cam.updateProjectionMatrix(); cam.position.set(mode === 'menu' && !X.still ? Math.sin(t * 0.3) * 1.3 : 0, 3.5 + d * 0.13, d + 1.2); cam.lookAt(0, id === 'kage' ? 2.35 : big ? 2.5 : tall ? 2.0 : 1.75, 0); yu.put(0, 0.04, tall && d > 18 ? 3.3 : 3.25, 1); yu.scale.setScalar(tall ? 1 : 0.8); yu.position.set(0, tall ? (big ? 0 : -0.1) : big ? 0.05 : 0.1, 4.3); yu.rotation.x = 0.75; }
+    function camera() { yu.step(id); var tall = cam.aspect < 1, tn, d, big = id === 'hitomi' || id === 'kage'; cam.fov = 40; tn = Math.tan(20 * Math.PI / 180); d = Math.max((id === 'kage' ? 4.7 : big ? 4.5 : 3.8) / tn, (tall ? 4.4 : 6.2) / (tn * cam.aspect)); cam.updateProjectionMatrix(); cam.position.set(mode === 'menu' && !X.still ? Math.sin(t * 0.3) * 1.3 : 0, 3.5 + d * 0.13, d + 1.2); cam.lookAt(0, id === 'kage' ? 2.35 : big ? 2.5 : tall ? 2.0 : 1.75, 0); yu.put(0, 0.04, tall && d > 18 ? 3.3 : 3.25, 1); yu.scale.setScalar(tall ? 1 : 0.8); yu.position.set(0, tall ? (big ? 0 : -0.1) : big ? 0.05 : 0.1, 4.3); yu.rotation.x = 0.75; yu.visible = yuOn; }
 
     // 止めたあと：止めた所まで あと何拍か
     function again() { var n = redo > T ? Math.ceil((redo - T) / G.beat) : 0, c = X.$('.bt-r'); if (!n) { if (c) c.remove(); return; } if (!c) { c = document.createElement('div'); c.className = 'bt-r mi-out'; X.hud.appendChild(c); } if (c.textContent !== String(n)) c.textContent = n; }
@@ -177,7 +177,7 @@
       var ok = h && h.got < 3, r = SONG[id].root;
       if (id === 'kaji') { if (ok) clang(null, 880 + h.i * 55, 0.2); else X.noise(0.05, 0.08, 2600); } else if (id === 'hosi') { if (ok) { X.tone(semi(r, 24 + [0, 4, 7, 12][run % 4]), 0.45, 0.17, 'triangle'); X.noise(0.07, 0.12, 3200); } else X.noise(0.08, 0.06, 1400); }
       else if (id === 'sippo') X.tone(300, 0.22, ok ? 0.15 : 0.07, 'triangle', 640); else if (id === 'hitomi') { X.noise(0.05, 0.14, 700); if (ok) X.tone(semi(r, 24 + [0, 3, 7, 10][run % 4]), 0.18, 0.1, 'triangle'); }
-      else if (ok && h.k === 'uti') { X.tone(130, 0.24, 0.32, 'sine', 60); X.tone(semi(r, 24 + h.i * 2), 0.25, 0.1, 'triangle'); } else { X.noise(0.08, ok ? 0.16 : 0.06, 1200); if (ok) X.tone(semi(r, 24 + [0, 3, 7, 12][run % 4]), 0.3, 0.14, 'triangle'); }
+      else if (ok && h.k === 'uti') { X.tone(130, 0.24, 0.25, 'sine', 60); X.tone(semi(r, 24 + h.i * 2), 0.25, 0.1, 'triangle'); } else { X.noise(0.08, ok ? 0.16 : 0.06, 1200); if (ok) X.tone(semi(r, 24 + [0, 3, 7, 12][run % 4]), 0.3, 0.14, 'triangle'); }
       if (ok && h.got === 2) X.tone(semi(r, 36), 0.3, 0.05, 'sine');
     }
     var lost = 0;
@@ -207,7 +207,7 @@
     }
     function spot(h) { var p = fr.goal, f = fr.track; if (h.k === 'uti') p = [f[0] + (f[1] - f[0]) * h.x / 3, f[2], f[3]]; return X.px(p[0], p[1], p[2]); }
     async function start() {
-      mode = 'menu'; G = null; team = null; yu.visible = false; clean(); X.bgm('town');
+      mode = 'menu'; G = null; team = null; yuOn = false; clean(); X.bgm('town');
       await X.menu('伝説《でんせつ》の ビート', '静寂《せいじゃく》の魔王《まおう》シズマールの 黒《くろ》い雲《くも》が、王国中《おうこくじゅう》の音《おと》を のみこんだ。<br>5つの 鼓動《こどう》を ならして、伝説《でんせつ》の 音《おと》を とりもどせ！', [['はやさ', 'k', [['a', 'ゆっくり'], ['b', 'ふつう'], ['c', 'はやい']]]].concat(X.rows().slice(0, 1)), S); game();
     }
     return {
