@@ -26,7 +26,7 @@ var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIC
     // 前の版で届け忘れた問題
     await p.evaluate(function (d) { return Pack.put('draft', d); }, { g: 1, t: '作りかけ', q: [Q(5)] }); await p.reload(); await who('アオ'); await p.waitForSelector('#lt'); await look('残っている問題'); await p.click('#lt'); await p.locator('.ov button', { hasText: 'アオ' }).click(); await p.waitForSelector('#ag'); is(tag + '残りも食べられる', await p.evaluate(function () { return Pack.get('draft'); }), null);
     // 撮るページへ：学校の学年がまだなら先に聞く
-    await p.evaluate(async function () { var s = await GameSave.load(); delete s.pack; await GameSave.put(s); }); await p.goto(url + '?a#toru'); await who('アオ'); await p.waitForSelector('.ov'); await look('学年を聞く'); await p.locator('.ov button', { hasText: '小学生' }).click(); await p.waitForURL(/toru\/#w=main$/); await cx.close();
+    await p.evaluate(async function () { var s = await GameSave.load(); delete s.pack; await GameSave.put(s); }); await p.goto(url + '?a#dare=toru'); await who('アオ'); await p.waitForSelector('.ov'); await look('学年を聞く'); await p.locator('.ov button', { hasText: '小学生' }).click(); await p.waitForURL(/toru\/#w=main$/); await cx.close();
   }));
   console.log(bad ? 'NG ' + bad : 'OK'); await br.close(); process.exit(bad ? 1 : 0);
 })().catch(function (e) { console.log('とまった', e.message.slice(0, 900)); process.exit(1); });

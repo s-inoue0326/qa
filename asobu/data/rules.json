@@ -4407,6 +4407,7 @@
    "_": "1章目の道のり（town.json の nodes の番号）で待っている子"
   }
  },
+  "away": 10,
   "osusume": {
     "_": "おすすめの設定。学年・年齢を選ぶと、まとめて入る。school＝宿題の問題の学年、math・kanji＝始める学年、ans＝助けの出し方、len＝1日に遊ぶ長さ（分）、yomi＝出たらすぐ読み上げる、small＝小さい子の入口を使う（歳）、about＝画面の説明",
     "y3": {"name": "3・4さい", "small": 3, "yomi": true, "math": 1, "kanji": 1, "ans": "step", "mode": "easy", "slow": true, "len": 10, "about": "字を読まなくていい、絵と声の遊び。1日10分。"},

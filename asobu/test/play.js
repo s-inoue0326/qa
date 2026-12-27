@@ -2,12 +2,12 @@
 module.exports = async function (p, packs) {
   if (packs !== false) await p.route('**/packs.json', function (r) { return r.fulfill({ json: packs || { v: 1, packs: [] }, headers: { 'Access-Control-Allow-Origin': '*' } }); });   // 写真の問題は、点検では空にする（false＝点検の側で返す）
   // 点検では、答え方をいつも「選ぶ」にする（IN=1 で、本当の決まりのまま）
-  if (!process.env.IN) await p.addInitScript(function () { document.addEventListener('DOMContentLoaded', function () { var m = GameCore.make; GameCore.make = function () { var C = m.apply(this, arguments); C.askIn = function () { return false; }; return C; }; }); });
+  if (!process.env.IN) await p.addInitScript(function () { document.addEventListener('DOMContentLoaded', function () { if (!window.GameCore) return; var m = GameCore.make; GameCore.make = function () { var C = m.apply(this, arguments); C.askIn = function () { return false; }; return C; }; }); });
   // 問題を1つ選ぶ前に候補をたくさん作るので、答えは、選ばれた問題から取る
-  await p.addInitScript(function () { document.addEventListener('DOMContentLoaded', function () { var m = GameCore.make; GameCore.make = function () { var C = m.apply(this, arguments); ['maMake', 'subMake'].forEach(function (k) { var f = C[k]; C[k] = function () { var z = f.apply(this, arguments), l = window.__q; if (k === 'maMake' && l) z = { step: z.step, x: JSON.parse(JSON.stringify(l[(window.__qi = (window.__qi || 0) + 1) % l.length][2])) }; if (z) window.__ans = z.x.a; return z; }; }); return C; }; }); });
+  await p.addInitScript(function () { document.addEventListener('DOMContentLoaded', function () { if (!window.GameCore) return; var m = GameCore.make; GameCore.make = function () { var C = m.apply(this, arguments); ['maMake', 'subMake'].forEach(function (k) { var f = C[k]; C[k] = function () { var z = f.apply(this, arguments), l = window.__q; if (k === 'maMake' && l) z = { step: z.step, x: JSON.parse(JSON.stringify(l[(window.__qi = (window.__qi || 0) + 1) % l.length][2])) }; if (z) window.__ans = z.x.a; return z; }; }); return C; }; }); });
   await p.addInitScript(function () { document.addEventListener('DOMContentLoaded', function () {
     // window.__q＝決まった問題を順に出す（input_look.js）
-    [Quiz, window.QuizKyouka, window.Pack].forEach(function (Q) { if (Q) ['make', 'again', 'similar'].forEach(function (k) { var f = Q[k]; if (!f) return; Q[k] = function () { var x = f.apply(this, arguments); if (x) window.__ans = x.a; return x; }; }); });
+    if (!window.Quiz) return; [Quiz, window.QuizKyouka, window.Pack].forEach(function (Q) { if (Q) ['make', 'again', 'similar'].forEach(function (k) { var f = Q[k]; if (!f) return; Q[k] = function () { var x = f.apply(this, arguments); if (x) window.__ans = x.a; return x; }; }); });
     var w = Write.ask; Write.ask = function (o) { window.__kan = o; return w(o); };
   }); });
   var H = {

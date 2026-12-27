@@ -21,7 +21,12 @@
       q.onsuccess = function () { var d = q.result, t = d.transaction(ST, mode), r = f(t.objectStore(ST)); t.oncomplete = function () { d.close(); ok(r.result); }; t.onerror = t.onabort = function () { d.close(); ng(t.error); }; };
     });
   }
+  // いま選ばれている子。同じタブの中だけ（sessionStorage）で、取り込みページ（toru/）へ伝える。名前は入れない。{ id: 記録, k: おすすめの設定, g: 学校の学年（0＝分からない・まだ学校でない）, at }
+  var NOW = 'kids_now', KEEP = 3600e3;
+  function pick(x) { try { sessionStorage.setItem(NOW, JSON.stringify(x ? { id: x.id, k: x.k || '', g: x.g || 0, at: Date.now() } : null)); } catch (e) { console.error(e); } }
+  function now() { try { var x = JSON.parse(sessionStorage.getItem(NOW)); return x && IDS.indexOf(x.id) >= 0 && Date.now() - x.at < KEEP ? x : null; } catch (e) { return null; } }
   var Namae = {
+    pick: pick, now: now,
     MAX: MAX, LEN: LEN, IDS: IDS, MARK: MARK, clean: clean, parse: parse, make: make, place: place,
     load: function (keys) { return Promise.race([run('readonly', function (s) { return s.get('list'); }), new Promise(function (ok, ng) { setTimeout(function () { ng(new Error('names timeout')); }, 8000); })]).then(function (l) { return clean(l, keys).filter(function (x) { return IDS.indexOf(x.id) >= 0; }); }); },
     put: function (l) { return run('readwrite', function (s) { return s.put(l, 'list'); }); }

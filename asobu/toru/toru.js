@@ -2,7 +2,7 @@
 // 人が確かめる画面は無い。止まるのは、紙の判定・全部だめだったとき・通信の失敗だけ
 (function () {
   'use strict';
-  var WHO = (/^#w=(main|p\d)$/.exec(location.hash) || [])[1] || '', KID = null;   // だれの宿題か（あそぶページで選んだ記録の番号。名前はアドレスに入れない）
+  var WHO = (/^#w=(main|p\d)$/.exec(location.hash) || [])[1] || (Namae.now() || {}).id || '', KID = null;   // だれの宿題か（あそぶページで選んだ記録の番号。名前はアドレスに入れない）
   var MAX = 10, EDGE = 2200, PER = 2, LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   var $ = function (i) { return document.getElementById(i); }, H = window.Hikae, imgs = [], same = 0, busy = false, RAW = null, pdf = null, info = null;
   function show(i, v) { $(i).hidden = !v; }
@@ -105,7 +105,7 @@
       part.forEach(function (x, n) { if (Pack.calc(x) || a && c[n].c[a[n]] === c[n].a) ok.push(x); else off(x, a ? '2回目に解いた答えと合わない' : '答えを確かめられなかった'); }); if (!a && !ok.length && i + 20 >= l.length) throw err;   // 確かめられず、計算で分かる問題も無い
     }
     if (!ok.length) { RAW.q = []; throw new Error('答えがはっきりする問題を作れませんでした。別の紙を撮ってください。'); }
-    var d = new Date(), z = function (n) { return ('0' + n).slice(-2); }, day = d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()), p = { id: 't' + day.slice(2).replace(/-/g, '') + hex(3), d: day, g: KID.g || Math.max(1, RAW.gr), t: QuizKyouka.plain(RAW.t).slice(0, 24).trim() || '宿題', q: ok };
+    var d = new Date(), z = function (n) { return ('0' + n).slice(-2); }, day = d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()), p = { id: 't' + day.slice(2).replace(/-/g, '') + hex(3), d: day, g: KID.g || Math.max(1, RAW.gr), t: QuizKyouka.plain(RAW.t).slice(0, 24).trim() || '宿題', w: 1, q: ok };
     await Pack.add(p); var f = await Pack.get('fp') || {}, I = Object.keys(f); if (I.length > 500) delete f[I[0]]; f[p.id] = Hantei.fp(RAW.src); await Pack.put('fp', f);
     var L = await Pack.get('log') || []; L.unshift({ d: day + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()), w: WHO, t: p.t, n: ok.length, cut: cut, skip: RAW.skip, miss: RAW.miss, gr: RAW.gr, pass: pass }); await Pack.put('log', L.slice(0, 20)); return p.id;
   }
