@@ -7,7 +7,7 @@
 ## 呼び方
 
 ```html
-<script src="race/race.js?r=12"></script>
+<script src="race/race.js?r=13"></script>
 ```
 ```js
 Race.open({
@@ -89,11 +89,11 @@ Race.open({
 
 着いた時こくは、1こま（1/60秒）の中のどこで線をこえたかまで分けて持つ（core.js の arrive）。前は同じこまで着いた車の時こくが同じ値になり、ゴールの後に進んだ分で順位が入れかわった。点検は test/goal.js。画面は、ゴールしたらすぐ「○位でゴール！」を出し、左上の数字も合わせる（race.js の place）。
 
-## 5・6さい（?r=12）
+## 5・6さい（?r=13）
 
 `Race.open({ small: true })`。選ぶ画面を出さず、すぐ3問（1問で門2つ）→レース。ハンドルは「おまかせ」、アクセルは自動、相手は「やさしい」。文字はひらがなだけ。「もどる」は閉じて、呼んだ画面へ。「もう1回」のたびに2つのコースが入れかわる。問題に `say` があり、Yomi.auto のときは声で読む。みんなで対戦の入口は出ない。
 
-## コース（?r=12〜 5本）
+## コース（?r=13〜 5本）
 やさしい順に sakura・shima・yuki・tani・omocha（race.js の COURSES：id・名前・ひとこと）。選ぶ画面の「コース」を押すと絵（m/pic_<id>.webp 480x300）が並ぶ。結果の「次のコースへ」と、small の「もう1回」は この順に進む。
 足し方：course2.py と courses_new.py（project-files ゲーム/レース/作り方/）で m/<id>.glb と .json を書き出す → COURSES に1行 → pic.js で写真をとって絵にする → `test/test.js <id>`・net.js・party.js・goal.js（全コース）と cshot.js の写真で点検 → 版（?r=）を上げる。
 .json の仕かけ（無ければ使わない）：

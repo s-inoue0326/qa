@@ -64,6 +64,9 @@
     V.racers = function (ids, duo, men) {
       return Promise.all([load('kart')].concat(ids.map(load))).then(function (a) { free(cars); V.kt = a[0]; V.men = men || null; V.cars = ids.map(function (id, i) { return car(id, i, a[i + 1], duo, ids); }); V.ok = true; });
     };
+    // ゴースト（前の自分）：すけた水色の車。だれとも ぶつからない。id が null で消す
+    var ghost = null, ghostM = new T3.MeshLambertMaterial({ color: '#9fe8ff', emissive: '#2f7fa8', transparent: true, opacity: 0.55 }); ghostM.keep = true;
+    V.ghost = function (id) { if (ghost && ghost.parent) ghost.parent.remove(ghost); ghost = null; if (!id) return; return load(id).then(function (r) { if (ghost && ghost.parent) ghost.parent.remove(ghost); var h = ghost = new T3.Group(); h.add(mesh(V.kt.main, ghostM), mesh(V.kt.paint, ghostM), mesh(r.far || r.sit, ghostM)); [[0.37, 0.44], [-0.37, 0.44], [0.38, -0.32], [-0.38, -0.32]].forEach(function (p) { var w = mesh(V.kt.wheel, ghostM); w.position.set(p[0], 0.165, p[1]); if (p[0] < 0) w.rotation.y = Math.PI; h.add(w); }); var tg = label(260, 72), sp; write(tg, '前の自分', '#ffffff', '#1c6f9c'); sp = new T3.Sprite(new T3.SpriteMaterial({ map: tg.t, fog: false, depthTest: false })); sp.position.y = 1.55; sp.scale.set(1.15, 0.32, 1); h.add(sp); h.scale.setScalar(K); h.visible = false; cars.add(h); }); };
     // i 番目の車だけ、乗る人を替える（参加の画面）
     V.swap = function (i, id) { var c0 = V.cars[i]; c0.want = id; return load(id).then(function (r) { var c = V.cars[i]; if (c !== c0 || c.want !== id || !V.men) return; [c.root, c.sh, c.tag].forEach(function (o) { if (!o) return; var h = new T3.Group(); h.add(o); free(h); }); V.cars[i] = car(id, i, r, false, []); }); };
     var flameG = new T3.ConeGeometry(0.075, 0.42, 7), glowG = new T3.IcosahedronGeometry(0.13, 0), ballG = new T3.IcosahedronGeometry(0.98, 2);
@@ -113,6 +116,7 @@
         if (k.off && k.v > 6 && Math.random() < 0.5) emit(k.x + bx, k.y + 0.1, k.z + bz, r1() * 2, 2, r1() * 2, 0.24, V.J.night ? '#ffffff' : '#8fce63', 0.45);
         if (on && Math.random() < 0.5) emit(k.x + bx * 1.7, k.y + 0.5, k.z + bz * 1.7, bx * 5 + r1(), 0.6, bz * 5 + r1(), 0.10, Math.random() < 0.5 ? '#ffd84a' : '#ff8a1f', 0.3, 0);
       });
+      if (ghost) { var G0 = g.ghost; ghost.visible = !!G0 && mode === 'race' && Math.hypot(G0.x - cam.position.x, G0.z - cam.position.z) > 4; if (G0) { ghost.position.set(G0.x, G0.y + 0.05, G0.z); ghost.rotation.y = G0.h; } }
       var here = function (b) { if (b.off) return false; var q = T.P[Math.round(b.s / T.step) % T.n]; return eyes.some(function (e) { return e.x == null || Math.hypot(q[0] - e.x, q[2] - e.z) < far(); }); };
       place(V.boxM, g.boxes.filter(here), function (b) { var q = T.pos(b.s, b.o); return mat4(q.x, q.y + 0.25 + Math.sin(t * 2.4 + b.o) * 0.12, q.z, t * 1.3, 1).clone(); });
       place(V.starM, g.stars.filter(here), function (b) { var q = T.pos(b.s, b.o); return mat4(q.x, q.y + 0.1, q.z, t * 2.4 + b.s * 0.2, 1).clone(); });
