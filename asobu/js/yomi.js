@@ -104,7 +104,7 @@
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.vb'); if (!b) return stop(); e.stopPropagation(); e.preventDefault(); if (root.Sound) Sound.unlock(); var x = boxOf(b); if (x) read(x); }, true);
   // 「出たら すぐ読む」：新しい箱が出て、落ち着いたら読む。同じ文は くり返さない
   var last = '', tm = 0;
-  function auto() { tm = 0; if (!Yomi.auto || document.hidden) return; var o = [].slice.call(document.querySelectorAll('.ov>.panel')).pop() || document.querySelector('.cmd:has(>.hd>.vb)'); if (!o || o.closest('.novb')) { last = ''; return; } var l = units(o), k = l.map(function (x) { return x.t; }).join('|'); if (k === last) return; last = k; say(l); }
+  function auto() { tm = 0; if (!Yomi.auto || document.hidden) return; var o = [].slice.call(document.querySelectorAll('.ov>.panel')).pop() || document.querySelector('.cmd:has(>.hd>.vb)'); if (!o || o.closest('.novb') || o.querySelector('.chb')) { last = ''; return; } var l = units(o), k = l.map(function (x) { return x.t; }).join('|'); if (k === last) return; last = k; say(l); }
   new MutationObserver(function (l) { if (!l.some(function (m) { return [].some.call(m.addedNodes, function (n) { return n.nodeType === 1 && !n.matches('.vb,r-b,ruby,rt'); }); })) return; put(); if (lit && !lit.isConnected) stop(); if (Yomi.auto) { clearTimeout(tm); tm = setTimeout(auto, 350); } }).observe(document.documentElement, { childList: true, subtree: true });
   document.addEventListener('visibilitychange', function () { if (document.hidden) stop(); }); root.addEventListener('pagehide', stop);
   if (root.speechSynthesis && speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged', put);
