@@ -1,7 +1,7 @@
 // なぞって ころころ：となりどうしの玉を指でなぞって、注文の数（10・100・九九の答え）をつくる。決まりと動きは koro_core.js
 (function (root) {
   'use strict';
-  // TURN＝人数ごとの 1人の回数。2人から：1人に1つずつ 自分の箱（学年がちがってもよい）。1回でつくる★3つ・まちがえた後★1つ、3つ以上つなぐと＋1、星の玉も＋1
+  // TURN＝人数ごとの 1人の回数。2人から：1人に1つずつ 自分の箱（学年がちがってもよい）。1回でつくる★3つ（かけ算は長くつなぐ道が少ないので4つ）・まちがえた後★1つ、3つ以上つなぐと＋1、星の玉も＋1
   var TURN = [0, 10, 5, 4, 3], PAL = ['#ff8a8a', '#ffa94d', '#ffd43b', '#a9e34b', '#51cf8a', '#4dd4e6', '#74a8ff', '#b197fc', '#f58ad0'];
   root.Mini.add('koro', async function (X) {
     var T3 = X.T3, C = root.KoroCore, B = C.B, F = X.F, a = await Promise.all([X.load('koro'), X.load('../race/m/props.glb')]), P = a[0], R = a[1], art = X.opt.art || {}, sc = X.scene, cam = X.cam;
@@ -69,7 +69,7 @@
       var p = path, two = who > 0, many = team.n > 1, e, z; if (p.length < 2) { path = []; return guide(); } e = p[p.length - 1]; var q = note(p), s = expr(p), old = first; z = G.trace(p, 0, first); path = [];
       var over = G.L.mul ? z.v > G.to || G.to % z.v : z.v > G.to; if (old && q && !two && X.opt.onAnswer && (z.ok || over)) try { X.opt.onAnswer(q, z.ok, { ok: z.ok, pick: String(p[1].n), sec: 0 }); } catch (err) { console.error(err); }
       if (!z.ok) { first = false; miss++; X.snd('put'); p.forEach(function (b) { var v = views.get(b); if (v) v.pop = 0.4; }); var d = G.to - z.v; X.msg(s + ' ＝ ' + z.v + '<small>' + (G.L.mul ? (d > 0 ? G.to + 'より 小《ちい》さい' : G.to + 'より 大《おお》きい') : d > 0 ? 'あと ' + d : d === 0 ? '' : -d + ' 多《おお》い') + '</small>', 'dg', 1.8); if (miss > 1) { var h = G.find(G.to, 2) || G.find(G.to, 4); tipBall = h && h[0]; tip2 = miss > 3 && h ? h[1] : null; } return guide(); }
-      log.push({ q: X.mine({ full: s + ' ＝ ' + G.to }, who), ok: old }); var sr = (old ? 3 : 1) + (old && p.length > 2 ? 1 : 0); star[who] += sr; no++; save(); mode = 'show'; tipBall = tip2 = null; var ex = e.x - OX, ey = e.y; p.forEach(function (b) { b.to2 = [ex, ey]; }); joy = 1.4; X.tip(''); hud(); X.snd(p.length > 2 ? 'friend' : 'get'); X.burst(ex, ey, 1.4, 14 + p.length * 8, 4); X.msg(s + ' ＝ ' + G.to + '！<small>＋' + (many ? sr + '★' : z.pt + '点《てん》') + (z.star ? ' 星《ほし》の玉《たま》が 出《で》た！' : p.length > 2 ? ' ' + p.length + 'つ つなげた！' : '') + '</small>', 'ok dg', 1.9); var f = done; done = null; X.later(f, 1100);
+      log.push({ q: X.mine({ full: s + ' ＝ ' + G.to }, who), ok: old }); var sr = (old ? (G.L.mul ? 4 : 3) : 1) + (old && p.length > 2 ? 1 : 0); star[who] += sr; no++; save(); mode = 'show'; tipBall = tip2 = null; var ex = e.x - OX, ey = e.y; p.forEach(function (b) { b.to2 = [ex, ey]; }); joy = 1.4; X.tip(''); hud(); X.snd(p.length > 2 ? 'friend' : 'get'); X.burst(ex, ey, 1.4, 14 + p.length * 8, 4); X.msg(s + ' ＝ ' + G.to + '！<small>＋' + (many ? sr + '★' : z.pt + '点《てん》') + (z.star ? ' 星《ほし》の玉《たま》が 出《で》た！' : p.length > 2 ? ' ' + p.length + 'つ つなげた！' : '') + '</small>', 'ok dg', 1.9); var f = done; done = null; X.later(f, 1100);
     }
     function boom(s) { var z = G.boom(s); X.snd('friend'); joy = 1.2; X.burst(s.x - OX, s.y, 1.4, 50, 7); star[who]++; X.msg('星《ほし》の玉《たま》！<small>＋' + (team.n > 1 ? '1★' : z.pt + '点《てん》') + '</small>', 'ok dg', 1.4); tipBall = tip2 = null; mode = 'show'; path = []; hud(); X.tip(''); var f = again; X.later(f, 500); }
 

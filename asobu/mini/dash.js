@@ -110,7 +110,7 @@
     async function game() {
       var re = X.re, old = re ? re.old : [{}, {}, {}, {}]; X.re = null; team = X.begin(S, re && re.st); log = X.log = re ? re.log : []; reset(); X.bgm(root.Bgm && root.Bgm.LOOP && root.Bgm.LOOP.mini2 ? 'mini2' : 'field'); camZ = null; boost = 0; zmax = team.n === 4 ? 4 : ZN;   // 4人の時は 1人1区間ずつ
       for (zi = re ? re.zi : 0; zi < zmax; zi++) {
-        who = (team.st + zi) % team.n; q = re ? re.q : C.make(X.lv(S, who), zi, null, old[who]); if (re || !zi) { px = 0; pz = -zi * ZL + 6; camZ = null; } var w0 = re ? re.w : 0; re = null; X.mark({ zi: zi, w: w0, q: q, old: old, st: team.st }); left = q.hide.slice(w0); fresh = -1; mode = 'run'; if (team.n > 1) X.turn(who, 1.2); hud(); if (!zi) X.tip('きまりに 合《あ》う とびらを タッチ！');
+        who = (team.st + zi) % team.n; q = re ? re.q : C.make(X.lv(S, who), team.n > 1 ? (Math.floor(zi / team.n) + team.st) * 2 : zi, null, old[who]); if (re || !zi) { px = 0; pz = -zi * ZL + 6; camZ = null; } var w0 = re ? re.w : 0; re = null; X.mark({ zi: zi, w: w0, q: q, old: old, st: team.st }); left = q.hide.slice(w0); fresh = -1; mode = 'run'; if (team.n > 1) X.turn(who, 1.2); hud(); if (!zi) X.tip('きまりに 合《あ》う とびらを タッチ！');
         for (var w = w0; w < C.WALLS; w++) { await wall(w); X.mark({ zi: zi, w: w + 1, q: q, old: old, st: team.st }); } await gate();
       }
       await finish();

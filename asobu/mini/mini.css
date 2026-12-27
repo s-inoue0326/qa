@@ -167,4 +167,5 @@
 @media (max-width:620px){.mi .mi-row button[data-v="k"]{font-size:12px;padding-left:0;padding-right:0;letter-spacing:-.06em}.mi:has(.pt-s.many) .bw-sc{top:calc(104px + var(--t))}}
 /* 横長のスマホ：4人分の札は左上に2列。じゃまになる物は その右か下へ */
 @media (max-height:480px){.mi:has(.pt-s.many) .bw-sc,.mi:has(.pt-s.many) .dg-top{left:calc(222px + var(--l));top:calc(12px + var(--t))}.mi:has(.pt-s.many) .dg-map{top:calc(96px + var(--t))}.mi:has(.pt-s.many) .ko-g{top:calc(96px + var(--t))}.mi:has(.pt-c:not(.rl-c)) .pt-s.many p{display:none}
-.mi-pn:has([data-r="l1"]:not([hidden]))>p{display:none}.mi-pn:has(.bw-res>div:nth-child(3)) .bw-res{grid-template-columns:1fr 1fr}.mi-pn:has(.bw-res>div:nth-child(3))>p{font-size:14px;line-height:1.4}.mi:has(.pt-s.many):has(.gf-g) .mi-tip{top:calc(100px + var(--t))}}
+.mi-pn:has([data-r="l1"]:not([hidden]))>p{display:none}.mi-pn:has(.bw-res>div:nth-child(3)) .bw-res{grid-template-columns:1fr 1fr}.mi-pn:has(.bw-res>div:nth-child(3))>p{font-size:14px;line-height:1.4}.mi:has(.pt-s.many):has(.gf-g) .mi-tip{top:calc(122px + var(--t))}}
+.mi-ask .mi-w{float:left;width:44px;height:44px;font-size:26px}

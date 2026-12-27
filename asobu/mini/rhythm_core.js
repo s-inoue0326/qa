@@ -21,7 +21,7 @@
       var w = who || 0, m = me(w), u = t - m.lag, best = null, bd = 9; G.hint = '';
       G.hits.forEach(function (h) { if (who != null && h.who !== who) return; var d = u - h.t; if (Math.abs(d) < Math.abs(bd)) { bd = d; best = h; } });
       var raw = bd + m.lag; if (best && Math.abs(raw) < B.far && best.tapped !== w + 1) { m.log.push(raw); best.tapped = w + 1; learn(m); }                      // 幅の外でも、くせとして覚える（おくれる子が ずっと外れないように）
-      if (!best || best.got || Math.abs(bd) >= win) { G.extra++; if (Math.abs(bd) > 0.5 / rate) G.near[w]++; if (best && best.got < 1 && Math.abs(bd) < B.far) G.hint = bd < 0 ? 'early' : 'late'; return null; }
+      if (!best || best.got || Math.abs(bd) >= win) { G.extra++; if (Math.abs(bd) > 0.5 / rate && !(who != null && np > 1 && G.hits.some(function (h) { return Math.abs(u - h.t) < win; }))) G.near[w]++; if (best && best.got < 1 && Math.abs(bd) < B.far) G.hint = bd < 0 ? 'early' : 'late'; return null; }
       best.d = bd; best.got = G.near[w] >= B.mash(n) ? 3 : Math.abs(bd) <= B.just ? 2 : 1; G.near[w] = 0; return best;
     };
     function learn(m) { if (m.log.length < 3) return; var s = m.log.slice(-7).sort(function (a, b) { return a - b; }); m.lag = Math.max(-B.lag, Math.min(B.lag, m.lag + (s[Math.floor(s.length / 2)] - m.lag) * 0.45)); }

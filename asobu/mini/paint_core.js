@@ -9,10 +9,10 @@
     c: { n: 11, pool: [2, 3, 4, 5, 6, 7, 8], max: 24, cpu: 0.9 },
     d: { n: 12, pool: [3, 4, 5, 6, 7, 8, 9], max: 36, cpu: 0.8, hole: true }
   }, NEED = 3, TURNS = 4;
-  // 2人から：同じ広場に、1人ずつ自分の学年のカード。広さの はばは どの学年も近くする（学年が低いほど少しせまいので、スペシャルが早くたまる）
+  // 2人から：同じ広場に、1人ずつ自分の学年のカード。いちばん広いカードは どの学年も12マス（同じ腕なら勝つ割合がそろう）。学年が低いほど スペシャルが早くたまる
   var TEAM = {
-    k: { pool: [2, 3, 4], min: 6, max: 9, need: 2 }, a: { pool: [2, 4, 5, 6], min: 8, max: 12, two: true, need: 2 }, b: { pool: [2, 3, 4, 5], min: 8, max: 12, need: 2 },
-    c: { pool: [2, 3, 4, 5, 6, 7], min: 8, max: 14, need: 3 }, d: { pool: [2, 3, 4, 5, 6, 7], min: 10, max: 14, need: 3, hole: true }
+    k: { pool: [2, 3, 4], min: 6, max: 12, need: 2 }, a: { pool: [2, 4, 5, 6], min: 8, max: 12, two: true, need: 2 }, b: { pool: [2, 3, 4, 5], min: 8, max: 12, need: 2 },
+    c: { pool: [2, 3, 4, 5, 6, 7], min: 8, max: 12, need: 3 }, d: { pool: [2, 3, 4, 5, 6, 7], min: 8, max: 12, need: 3, hole: true }
   }, SIZE = [0, 0, 10, 11, 12], TT = [0, 4, 4, 3, 3];
   // lvs＝2人からの時の、1人ずつの学年（['b','k',…]）。1人の時は無し（2番は ライバル）
   function make(lv, rnd, lvs) {
