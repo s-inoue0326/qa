@@ -37,6 +37,9 @@ function self() {
   is('漢字を書く問題は選ぶ物に付けない', one('「とり」を 漢字で 書くと？', '鳥《とり》', '島', '馬').slice(0, 4), ['「とり」を 漢字で 書くと？', '鳥《》', '島《》', '馬《》']); is('画数の選ぶ物はそのまま', one('漢字の「川」は 何画？', '3画', '4画', '5画').slice(1, 4), ['3画', '4画', '5画']);
   var KQ = require('../js/kyouka.js'); is('空の《》の見え方', [KQ.ruby('「古《》い」'), KQ.plain('「古《》い」')], ['「<span class="noruby">古</span>い」', '「古い」']);
   is('計算の確かめ', [calc(['37 ＋ 48 は？', '85']), calc(['37 ＋ 48 は？', '75']), calc(['17 ÷ 5 は？', '3 あまり 2']), calc(['17 ÷ 5 は？', '2 あまり 7']), calc(['「川」は？', '3'])], [true, false, true, false, null]);
+  var two = function (id) { return { id: id, d: '2026-12-27', g: 1, t: 'かず', q: [q(1), q(2), q(3)] }; }, s2 = C.newSave(2), DD = '2026-12-27'; s2.pack = { g: 1, st: {} };
+  P.set({ v: 1, packs: [two('t261227aaaaaa'), two('p261227a')] }); is('2回作ったまとまりは、端末に残っていても出さない', C.packDue(s2, DD).length, 3);
+  P.set({ v: 1, packs: [two('t261227aaaaaa'), two('t261227bbbbbb')] }); is('同じ問題は1つに数える', [C.packDue(s2, DD).length, C.owNow(s2, DD).length], [3, 3]);
 }
 var a = process.argv; if (a[2] === 'check') check(JSON.parse(fs.readFileSync(a[3], 'utf8'))); else if (a[2] === 'add') add(a[3], a[4]); else self();
 console.log(bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0);

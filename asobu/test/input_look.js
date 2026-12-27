@@ -32,7 +32,7 @@ function ng() { bad++; console.log.apply(console, ['NG'].concat([].slice.call(ar
       else if (await p.locator('.ov .hp').count()) { ng(z, 'ヒントが勝手に出た'); break; }
       else if (await p.locator('.cmd .kyp [data-y="1"]:not([disabled])').count()) {
         var a = asks[n % asks.length], v = a[2].a.match(/\d+(\.\d+)?/g); await p.click('.cmd [data-y="' + v[0][0] + '"]'); await shot('4入力' + (n + 1) + a[0]); await p.click('.cmd [data-y="消す"]'); await p.evaluate(function (x) { window.__ans = x; }, a[2].a);
-        if (n === 1) { await H.type(a[2].a, true); await p.waitForSelector('.cmd .qn,.cmd [data-n]'); await shot('5まちがい'); if (await p.locator('.cmd [data-n]').count()) await p.click('.cmd [data-n]'); await p.waitForSelector('.cmd .kyp'); if (!await p.locator('.kyp').count()) ng(z, '自分で：入力のまま'); }
+        if (n === 1) { await H.type(a[2].a, true); await p.waitForSelector('.cmd .qn,.cmd [data-n]'); await shot('5まちがい'); await H.fill(); if (await p.locator('.cmd [data-n]').count()) await p.click('.cmd [data-n]'); await p.waitForSelector('.cmd .kyp'); if (!await p.locator('.kyp').count()) ng(z, '自分で：入力のまま'); }
         await H.type(a[2].a); n++; await p.waitForTimeout(120);
       } else if (await p.locator('#nx').count()) { await p.click('#nx').catch(function () {}); } else if (await p.locator('.talk').count()) await p.locator('.talk').click({ timeout: 500 }).catch(function () {}); else if (await p.locator('.cmd [data-m]:not([disabled])').count()) await p.locator('.cmd [data-m]:not([disabled])').first().click({ timeout: 500 }).catch(function () {}); else if (await p.locator('.ov .go').count()) await p.locator('.ov .go').first().click({ timeout: 500 }).catch(function () {});
       await p.waitForTimeout(70);

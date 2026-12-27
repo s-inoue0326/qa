@@ -214,7 +214,7 @@ Object.keys(R.mode).forEach(function (hard) { ['random', 'normal'].forEach(funct
 (function () {
   var E = R.learn.easier, S = R.learn.steps.length, day = '2026-12-27', s = C.newSave(5), T = C.T, road = [1, 2, 3, 4].reduce(function (a, g) { return a.concat(R.learn.grades[g]); }, []), at = function (k) { var i = road.indexOf(k); return i >= 0 ? i : road.indexOf(R.learn.extra.filter(function (x) { return x.step === k; })[0].after) + 0.5; };
   for (var k = 1; k <= S; k++) { if (k > 1 && !E[k]) ng('やさしい段が無い ' + k); if (E[k] && at(E[k]) >= at(k)) ng('やさしい段が後にある ' + k); if (E[k] >= 30 && E[k] <= 32 && k !== 31 && k !== 32 && k !== 43) ng('計算から文章題へ下がる ' + k); }
-  C.setMath(s, 3, 1); [1, 2].forEach(function (i) { T.answer(s.hero, { step: 9, k: 'x' + i, right: false, day: day }); }); if (s.hero.now !== 8) ng('2回まちがえた後の段 ' + s.hero.now);
+  C.setMath(s, 3, 1); [1, 2].forEach(function (i) { T.answer(s.hero, { step: 9, k: 'x' + i, right: false, day: day }); }); var R1 = [].concat(R.learn.grades[1], R.learn.grades[2], R.learn.grades[3]); if (s.hero.now !== R1[R1.indexOf(9) - 1]) ng('2回まちがえた後の段 ' + s.hero.now);
   // ボス：5問まちがえたら そこで終わり。コインは減らない
   s = C.newSave(6); s.friend = 'p1'; s.friends = ['p1']; s.coin = 100; s.opt.mode = 'normal'; C.setMath(s, 2, 1); var B = C.startBattle(s, 7, R.boss.order[0]), n = 0; B.hero.hp = B.hero.s.hp = B.friend.hp = B.friend.s.hp = 1e6;
   while (!B.over && n < 20) { n++; C.quizDone(s, B, 7, { step: C.askStep(s, B), k: 'b' + n, right: false, sec: 3 }, false, day); C.step(B, { hero: 'tap', friend: 'tap', guard: 'b', miss: true }, n); }
