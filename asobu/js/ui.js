@@ -232,7 +232,15 @@
       else if (z.b === 'ma') { x = Quiz.again(+z.st, z.k, Math.random); o = { step: +z.st, re: true, head: '前にまちがえた問題' }; } else { x = QuizKyouka.again(z.st, z.k, Math.random); o = { sub: z.b, step: z.st, head: '前にまちがえた問題' }; }
       if (!x) { C.owDone(s, z, true); s.ow.n--; continue; }
       o.x = x; o.done = function (r) { if (z.b === 'ma') r.same = true; var e = r.sub ? C.subDone(s, r, D) : C.quizDone(s, null, 0, r, true, D); s.ow.c += r.coin || 0; C.owDone(s, z, r.right); save(); return { exp: e, say: r.coin ? 'コイン ＋' + r.coin : r.right ? '正解！' : '明日、もう一度やってみよう', ms: 800 }; };
-      x = await quizBox(cmd, o); if (me !== scene) return; await F.turn(x.right, !C.owNow(s, D).length); if (me !== scene) return;
+      x = await quizBox(cmd, o); if (me !== scene) return; var rest = C.owNow(s, D).length; await F.turn(x.right, !rest); if (me !== scene) return;
+      if (!C.adv(s) && C.sg.turn(s, D, x.right, rest) && !await probe(rest)) return;
+    }
+    // 苦手さがし（sagashi.js）：宿題の合間に、ほかの単元の問題を1問だけ。残りの数は変えない
+    async function probe(rest) {
+      var y = C.sg.make(s, D, Math.random, function (x) { return QuizKyouka.plain(x.q).length <= 40; }); if (!y) return true; C.sg.give(s, D); save();
+      left(rest); await F.meet(rest); if (me !== scene) return false;
+      var r = await quizBox(cmd, { probe: 1, sub: y.b === 'ma' ? undefined : y.b, step: y.b === 'ma' ? +y.id : y.id, x: y.x, head: 'おまけの問題', done: function (r) { var e = r.sub ? C.subDone(s, r, D) : C.quizDone(s, null, 0, r, true, D); C.sg.done(s, y.b, y.id, r.right && !r.eased && !r.hint, D, r.fast || r.hasty); save(); return { exp: e, say: r.right ? '正解！' : 'できた！', ms: 800 }; } });
+      if (me !== scene) return false; await F.turn(r.right, false); return me === scene;
     }
     F.off(); var w = s.ow, go = w.go; w.end = 1; delete s.live; log('pack', w.n); await save(); if (me !== scene) return; left(0); Sound.play('win');
     var k = await ask('<div class="owe"><i class="tbi">' + Taberu.SHEET + '</i>⭐</div><b>全部できた！</b><br>今日の問題は、これで終わり。' + (w.w ? '<br>モンスターを ' + w.w + '体 たおした！' : '') + (w.c ? '<br>' + coins('＋' + w.c) : '') + (w.x ? '<div class="sub">まちがえた' + w.x + '問は、別の日にもう一度出るよ。</div>' : ''), go ? ['まだ遊ぶ', '今日は終わり'] : ['今日はおしまい']); if (me !== scene) return; await grew(lv0); home(); if (go && !k && $('#go')) $('#go').click();
@@ -985,7 +993,7 @@
     if (C.adv(s) && !o.test && o.sub !== 'pk') { HELD = null; return smallBox(cmd, o); }
     var hq = HELD && s.live && s.live.k === HELD.k && HELD.q; HELD = null; if (hq && !(o.sub === 'pk' && o.x.k !== hq.x.k)) { o.sub = hq.sub; o.step = hq.step; o.x = hq.x; }
     return new Promise(function (ok) {
-      C.settle(s); var rnd = Math.random, lv = o.step, x, r = { sub: o.sub, step: o.step, right: true, eased: false, fast: false, hint: o.keep && o.keep.h || 0 }, t0 = T.active, one = t0, t1 = t0, H = null, hs, note = '', back = null, kr = null;   // note＝問題の下に出す一言、back＝「数字を変えて もう一度」の印
+      C.settle(s); var rnd = Math.random, lv = o.step, x, r = { sub: o.sub, probe: o.probe, step: o.step, right: true, eased: false, fast: false, hint: o.keep && o.keep.h || 0 }, t0 = T.active, one = t0, t1 = t0, H = null, hs, note = '', back = null, kr = null;   // note＝問題の下に出す一言、back＝「数字を変えて もう一度」の印
       // ヒントを開く。自分で押したときは①②だけ。③（いっしょに解く）は、2回まちがえてから。miss＝2回目のまちがい（③から開く）
       function newHs(how) { hs = { t: Date.now(), st: lv, k: x.k, lv: 0, how: how, m: 0, g: 0, ok: 0, x: 0 }; }
       function hint(miss) {
@@ -1049,7 +1057,7 @@
           var k = /^[0-9.]$/.test(e.key) ? e.key : e.key === 'Backspace' ? '消す' : '', b = k && $('[data-y="' + k + '"]', cmd); if (b && !b.disabled) { e.preventDefault(); press(k); }
         });
       }
-      function start() { if (s.live && !o.test) { s.live.q = JSON.parse(JSON.stringify({ sub: o.sub, step: lv, x: x })); save(); } kr = null; t1 = T.active; H = o.sub || o.test || o.boss ? null : Hint.make(lv, x); hs = H && o.keep && o.keep.hs || null; how(); put(x.c); }
+      function start() { if (s.live && !o.test && !o.probe) { s.live.q = JSON.parse(JSON.stringify({ sub: o.sub, step: lv, x: x })); save(); } kr = null; t1 = T.active; H = o.sub || o.test || o.boss ? null : Hint.make(lv, x); hs = H && o.keep && o.keep.hs || null; how(); put(x.c); }
       function make(plain) {
         back = plain || o.sub || o.test || o.boss ? null : Hint.due(s); x = back && Quiz.similar(back.st, back.k, rnd); note = '';
         if (x) { lv = r.step = back.st; note = 'さっきと同じ考え方で解ける問題だよ。'; } else { back = null; var m = C.maMake(s, lv, rnd, today(), !!(o.boss || o.test || r.eased)); x = m.x; lv = r.step = m.step; } start();

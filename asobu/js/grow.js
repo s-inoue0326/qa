@@ -47,7 +47,9 @@
       fixNow(g); var top = T.top(g), l = road(g);
       if (g.up && g.up.n > 0) return free(g, g.up.from, day);
       var i = l.indexOf(g.now), p = T.past(g).filter(function (k) { var j = l.indexOf(k); return !T.skip(g, k, day) && (j < 0 ? i >= at(g) : j < i); });
-      return p.length && rand() < L.review ? p[Math.floor(rand() * p.length)] : free(g, i < 0 ? top : g.now, day);
+      if (!p.length || rand() >= L.review) return free(g, i < 0 ? top : g.now, day);
+      var w = p.filter(function (k) { return g.wk && g.wk[k] < day && !T.mastered(g, k); }); if (w.length && rand() < L.sagashi.mix) p = w;   // 苦手さがし（sagashi.js）で苦手と分かった段を、おさらいで先に
+      return p[Math.floor(rand() * p.length)];
     };
     // 開いてすぐの問題：必ずできる段（前の段で、最近10問のうち8割合っている物。無ければ、もとになる段）
     T.easy = function (g, day) { var top = T.top(g), l = T.past(g).filter(function (k) { if (T.skip(g, k, day)) return false; var z = S(g, k).last; return z.length > 4 && sum(z) >= z.length * 0.8; }); return l.length ? l[l.length - 1] : free(g, lower(g, top), day); };
