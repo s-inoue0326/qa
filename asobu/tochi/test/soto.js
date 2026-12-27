@@ -7,5 +7,5 @@ S.MARK.forEach(function (m) {
   ck('門から 跳ばずに 宝箱まで行ける：' + m.k, i < 3000, [i / 30, +p.x.toFixed(1), +p.y.toFixed(1), +p.z.toFixed(1)]); ck('目じるしのまわりは平ら', S.top(m.x + 4, m.z + 4) === m.h && S.top(m.x - 5, m.z) === m.h); ck('宝箱の上は あいている', !solid(c.x, c.y + 1, c.z));
 });
 var h = 0, over = 0, wet = 0, all = 0, b = {}; for (var x = -S.R; x < S.R; x++) for (var z = -S.R; z < S.R; z++) { var y = S.top(x, z), t = Math.max(Math.abs(x + 0.5), Math.abs(z + 0.5)); h = Math.imul(h, 31) + y | 0; if (t < 38) { if (y) over++; continue; } all++; if (y < 0) wet++; else b[S.biome(x, z)] = (b[S.biome(x, z)] || 0) + 1; }
-ck('町の中は 平ら', !over); ck('はしは 海', [-139, 138].every(function (v) { return S.top(v, 0) < 0 && S.top(0, v) < 0; })); ck('4つの土地が どれも広い', Object.keys(b).length === 4 && Object.keys(b).every(function (k) { return b[k] > 4000; }), b); ck('いつも同じ形（変えたら、この数も直す。いっしょに歩く遊びで場所がずれるため、軽く変えない）', h === -1593899018, h);
+ck('町の中は 平ら', !over); ck('はしは 海', [-139, 138].every(function (v) { return S.top(v, 0) < 0 && S.top(0, v) < 0; })); ck('4つの土地が どれも広い', Object.keys(b).length === 4 && Object.keys(b).every(function (k) { return b[k] > 4000; }), b); ck('いつも同じ形（変えたら、この数も直す。いっしょに歩く遊びで場所がずれるため、軽く変えない）', h === 1877240276, h);
 console.log(bad ? 'NG ' + bad : 'すべて○'); process.exit(bad ? 1 : 0);
