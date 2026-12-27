@@ -34,7 +34,7 @@
       return p.length && rand() < (T.mastered(g, top) ? L.reviewAfter : L.review) ? p[Math.floor(rand() * p.length)] : top;
     };
     function lower(g, step) { return L.easier[step] || step; }   // もとになる力の段（rules.json の learn.easier）
-    // 1問終わった。a = { step, k:問題の名前, right:1回目で合った, eased:「やさしく する」を押した, hint:答える前に見たヒントの段（0〜3）, day:'2026-12-25', quit:まちがえたまま やめた（経験値なし） }。入った経験値を返す（戦いに負けても入る）
+    // 1問終わった。a = { step, k:問題の名前, right:1回目で合った, eased:「やさしく する」を押した, hint:答える前に見たヒントの段（0〜3）, day:'2026-12-25', quit:まちがえたまま やめた（経験値なし）, hasty:読めないほど早い まちがい（段は下げない。身についたかの10問には まちがいとして入れる）, noexp:経験値なし }。入った経験値を返す（戦いに負けても入る）
     T.answer = function (g, a) {
       var s = S(g, a.step), top = T.top(g), good = a.right && !a.eased && !a.hint, q = g.seen[a.k], other = !!q && q.d !== a.day;
       if (!q || q.d !== a.day) q = g.seen[a.k] = { d: a.day, n: 0 }; q.n++;
@@ -42,11 +42,11 @@
       if (s.days.indexOf(a.day) < 0) { s.days.push(a.day); if (s.days.length > 5) s.days.shift(); } if (good && !a.same && s.days.length > 1) s.other++;
       var helped = a.right && !a.eased && a.hint > 0 && a.hint < 3;   // ①②だけ見て、1回で合った：身についたとは数えないが、まちがいにもしない（特訓に入れない・段も下げない）
       var i = g.miss.indexOf(a.step + '|' + a.k); if (!good && !helped && i < 0) { g.miss.push(a.step + '|' + a.k); if (g.miss.length > 20) g.miss.shift(); } if (good && other && i >= 0) g.miss.splice(i, 1);
-      if (good) { g.bad = 0; g.now = top; } else if (!helped && ++g.bad >= L.down) { g.bad = 0; g.now = lower(g, a.step); }
+      if (good) { g.bad = 0; g.now = top; } else if (!helped && !a.hasty && ++g.bad >= L.down) { g.bad = 0; g.now = lower(g, a.step); }
       g.hot.push(good ? 1 : 0); if (g.hot.length > L.hot.last) g.hot.shift(); var hot = g.hot.length >= L.hot.last && sum(g.hot) >= L.hot.ok;
       var e = L.exp * (a.right ? 1 : L.fixed); if (a.hint && a.right) e *= L.hint || 0.7;   // ヒントを見て合った：まちがえて直した（fixed）より多く、自力より少ない
       if (a.eased) e *= L.easy; else if (a.step !== top && !other && s.days.length < 2) e *= L.easy;     // 前の段は、別の日の おさらいのときだけ 全部入る（その日に習ったばかりの段を くり返しても 3割）
-      if (q.n > L.sameDayFull) e *= L.sameDayRate; if (hot && a.step === top) e *= L.hot.rate; e = a.quit ? 0 : Math.round(e); T.gain(g, e); return e;
+      if (q.n > L.sameDayFull) e *= L.sameDayRate; if (hot && a.step === top) e *= L.hot.rate; e = a.quit || a.noexp ? 0 : Math.round(e); T.gain(g, e); return e;
     };
     // 経験値をレベルにする。上限のレベルは、今の段が身についたときだけ上がる。入りきらない分は bank にためて、次の章で入る（むだにならない）
     T.gain = function (g, e) {
@@ -68,7 +68,7 @@
     };
     T.bossAnswer = function (B, right) { B.lamp.asked++; if (right && B.lamp.asked <= B.lamp.max) B.lamp.ok = Math.min(B.lamp.need, B.lamp.ok + 1); return B.lamp; };   // ボスでは「やさしく する」は出さない
     // ---- 合体のゲージ（戦いをまたいで残る。g.fuse が無い 前の記録は 0 から） ----
-    T.fuseAdd = function (g, a) { var F = R.fuse; if (!a.quit) g.fuse = Math.min(F.need, (g.fuse || 0) + (a.right && !a.eased ? F.right : F.fixed)); return g.fuse || 0; };   // 1問終わるごと。まちがえても へらない
+    T.fuseAdd = function (g, a) { var F = R.fuse; if (!a.quit && !a.noexp) g.fuse = Math.min(F.need, (g.fuse || 0) + (a.right && !a.eased ? F.right : F.fixed)); return g.fuse || 0; };   // 1問終わるごと。まちがえても へらない
     T.fuseReady = function (g) { return (g.fuse || 0) >= R.fuse.need; };
     T.fuseUse = function (g) { g.fuse = 0; };                                                 // 合体したとき
     // ---- たまご（問題を解くと 新しい仲間が かえる。運では決めない） ----
@@ -78,7 +78,7 @@
     T.eggGet = function (g, own) { var e = E(g); if (e.wait >= R.egg.hold || T.eggLeft(g, own) <= 0) return false; e.wait++; return true; };
     // 1問終わるごとに、T.answer の「前」に呼ぶ。返す物 { found:'first'|'review'|'', hatch:かえった子のid|'' }
     T.eggStep = function (g, a, own) {
-      var e = E(g), o = { found: '', hatch: '' }; if (a.quit) return o; var s = S(g, a.step), q = g.seen[a.k];
+      var e = E(g), o = { found: '', hatch: '' }; if (a.quit || a.noexp) return o; var s = S(g, a.step), q = g.seen[a.k];
       if (e.id) { if (++e.n >= R.egg.hatch) { o.hatch = e.id; e.id = ''; e.n = 0; own = own.concat(o.hatch); } }
       if (++e.all === R.egg.first && T.eggGet(g, own)) o.found = 'first';
       if ((q && q.d !== a.day) || (before(g, a.step) && s.days.some(function (d) { return d !== a.day; }))) { e.rev++; o.rev = true; }      // おさらい＝前の日に見た問題か、前の日に習った 前の段
@@ -95,7 +95,7 @@
     // g.pal[id] = { n:いっしょに解いた数, d:日数, last:さいごの日, st:いまの姿 1〜3 }
     function evoOk(p, i) { var v = R.egg.evolve[i]; return !!v && p.n >= v.n && p.d >= v.days; }
     T.stage = function (g, id) { var p = (g.pal || {})[id]; return p && p.st || 1; };
-    T.palStep = function (g, id, a) {                                                         // true＝いま 進化した（1回に1段だけ。新しい姿は T.stage）
+    T.palStep = function (g, id, a) {   if (a.noexp) return false;                                                         // true＝いま 進化した（1回に1段だけ。新しい姿は T.stage）
       if (a.quit) return false; var P = g.pal || (g.pal = {}), p = P[id] || (P[id] = { n: 0, d: 0, last: '' }); p.st = T.stage(g, id); p.n++; if (p.last !== a.day) { p.last = a.day; p.d++; }
       if (!evoOk(p, p.st - 1)) return false; p.st++; return true;
     };
