@@ -11,26 +11,35 @@
     function road(g) { return g.grade ? ROAD : L.grades[0]; }
     function start(g) { return g.grade ? ROAD.indexOf(L.grades[g.grade][(g.from || 1) - 1]) : 0; }
     function idx(g) { return Math.min(N, g.won + 1); }                                      // いまの章（1〜10）
+    // g.adv＝ボスを待たずに進んだ段の数（身についたら、すぐ次の段へ。レベルとボスの順番は変わらない）。g.pass＝この章で1つでも段が身についた印（勝ったボスの数）
     function at(g) {                                                                        // 道の上の いまの場所
-      var l = road(g), s = start(g), n = s + Math.min(g.won, N - 1) - (g.grade ? Math.min(g.base || 0, N - 1) : 0);
+      var l = road(g), s = start(g), n = s + Math.min(g.won, N - 1) - (g.grade ? Math.min(g.base || 0, N - 1) : 0) + (g.adv || 0);
       if (g.grade && g.won >= N) while (n < l.length - 1 && T.mastered(g, l[n])) n++;        // ボスを全部たおした後は、身につくたびに次の段へ
       return Math.min(l.length - 1, n);
     }
     function before(g, step) { var i = road(g).indexOf(step); return i < 0 || i < at(g); }   // いまより前の段か
     T.list = function (g) { return road(g).slice(start(g), at(g) + 1); };                     // 始めた段から いまの段まで
     // おうちの人の画面で えらぶ：学年 1〜4 と、その学年の何段目から（1〜10）。同じ所を もう一度えらんだ時は何も変えない
-    T.setGrade = function (g, gr, from) { from = Math.max(1, Math.min(L.grades[gr].length, from || 1)); if (g.grade === gr && (g.from || 1) === from) return; g.grade = gr; g.from = from; g.base = Math.min(g.won, N); g.now = T.top(g); g.bad = 0; };
+    T.setGrade = function (g, gr, from) { from = Math.max(1, Math.min(L.grades[gr].length, from || 1)); if (g.grade === gr && (g.from || 1) === from) return; g.grade = gr; g.from = from; g.base = Math.min(g.won, N); g.adv = 0; delete g.pass; g.now = T.top(g); g.bad = 0; };
     T.top = function (g) { return road(g)[at(g)]; };                                       // いま習っている段の番号
     T.cap = function (g) { return Math.min(R.level.max, idx(g) * L.lvPerStep); };         // いまのレベルの上限
     function S(g, k) { return g.st[k] || (g.st[k] = { n: 0, last: [], first: [], other: 0, days: [] }); }
     function sum(a) { return a.reduce(function (x, y) { return x + y; }, 0); }
     // 身についたか：最後の10問で8問以上 1回目で合い、別の日にも3問合っている。はじめの10問で9問合った子は、別の日を待たない
     T.mastered = function (g, k) { var s = S(g, k), m = L.master; return (s.first.length >= m.fast.first && sum(s.first) >= m.fast.ok) || (s.last.length >= m.last && sum(s.last) >= m.ok && s.other >= m.otherDay); };
-    T.why = function (g) { var s = S(g, T.top(g)), m = L.master; return T.mastered(g, T.top(g)) ? '' : s.last.length < m.last || sum(s.last) < m.ok ? 'more' : 'tomorrow'; };   // 画面の案内：もう少し解く／続きは あした
+    T.passed = function (g) { return g.pass === g.won || T.mastered(g, T.top(g)); };             // ボスの扉を開ける条件：この章で、段が1つ身についた
+    // 身についた段から次へ。はじめの10問で9問合った子は すぐに、そうでなければ1日に1段まで（たまたま合っただけで進みすぎないように）。ボスを全部たおした後は at() が進める
+    function forward(g, day) { var t = T.top(g); while (g.won < N && at(g) < road(g).length - 1 && T.mastered(g, T.top(g))) { if (!quick(g, T.top(g))) { if (g.fd === day) { g.pass = g.won; break; } g.fd = day; } g.adv = (g.adv || 0) + 1; g.pass = g.won; } if (g.now === t) g.now = T.top(g); }
+    function quick(g, k) { var f = S(g, k).first, m = L.master.fast; return f.length >= m.first && sum(f) >= m.ok; }
+    // 今の段がだいたい合っていて、次へ進む日を待っているだけか。この間は、次の段も混ぜる（同じ段だけを くり返さない）
+    T.waiting = function (g) { var t = T.top(g), l = S(g, t).last, m = L.master; return l.length >= m.last && sum(l) >= m.ok; };
+    T.next = function (g) { return road(g)[at(g) + 1] || 0; };
+    T.why = function (g) { var s = S(g, T.top(g)), m = L.master; return T.passed(g) ? '' : s.last.length < m.last || sum(s.last) < m.ok ? 'more' : 'tomorrow'; };   // 画面の案内：もう少し解く／続きは あした
     // 出す段：身につくまでは 4問に1問が前の段の おさらい、身についたあとは半分が おさらい。2問つづけてまちがえたら1つ下の段を出し、合ったら今の段へ戻る
     T.past = function (g) { var l = road(g), i = at(g); return l.slice(Math.max(0, i - L.back), i).concat(g.grade ? L.extra.filter(function (x) { return l.indexOf(x.after) < i; }).map(function (x) { return x.step; }).slice(-2) : []); };   // 近い所から L.back 段（始めた所より前の段も「習ったもの」として入る）＋単位・文章題など
     T.pick = function (g, rand) {
       var top = T.top(g), p = T.past(g); if (g.now !== top && before(g, g.now)) return g.now; g.now = top;
+      if (T.waiting(g) && T.next(g) && rand() < L.ahead) return T.next(g);
       return p.length && rand() < (T.mastered(g, top) ? L.reviewAfter : L.review) ? p[Math.floor(rand() * p.length)] : top;
     };
     function lower(g, step) { return L.easier[step] || step; }   // もとになる力の段（rules.json の learn.easier）
@@ -45,20 +54,21 @@
       if (good) { g.bad = 0; g.now = top; } else if (!helped && ++g.bad >= L.down) { g.bad = 0; g.now = lower(g, a.step); }
       g.hot.push(good ? 1 : 0); if (g.hot.length > L.hot.last) g.hot.shift(); var hot = g.hot.length >= L.hot.last && sum(g.hot) >= L.hot.ok;
       var e = L.exp * (a.right ? 1 : L.fixed); if (a.hint && a.right) e *= L.hint || 0.7;   // ヒントを見て合った：まちがえて直した（fixed）より多く、自力より少ない
-      if (a.eased) e *= L.easy; else if (a.step !== top && !other && s.days.length < 2) e *= L.easy;     // 前の段は、別の日の おさらいのときだけ 全部入る（その日に習ったばかりの段を くり返しても 3割）
-      if (q.n > L.sameDayFull) e *= L.sameDayRate; if (hot && a.step === top) e *= L.hot.rate; e = a.quit ? 0 : Math.round(e); T.gain(g, e); return e;
+      if (a.eased) e *= L.easy; else if (before(g, a.step) && !other && s.days.length < 2) e *= L.easy;     // 前の段は、別の日の おさらいのときだけ 全部入る（その日に習ったばかりの段を くり返しても 3割）
+      if (q.n > L.sameDayFull) e *= L.sameDayRate; if (hot && a.step === top) e *= L.hot.rate; e = a.quit ? 0 : Math.round(e); forward(g, a.day); T.gain(g, e); return e;
     };
     // 経験値をレベルにする。上限のレベルは、今の段が身についたときだけ上がる。入りきらない分は bank にためて、次の章で入る（むだにならない）
     T.gain = function (g, e) {
       g.bank += e; var cap = T.cap(g);
-      while (g.lv < cap) { var n = G.need(R, g.lv) - g.exp; if (g.bank < n) { g.exp += g.bank; g.bank = 0; break; } if (g.lv === cap - 1 && !T.mastered(g, T.top(g))) break; g.bank -= n; g.exp = 0; g.lv++; }
+      while (g.lv < cap) { var n = G.need(R, g.lv) - g.exp; if (g.bank < n) { g.exp += g.bank; g.bank = 0; break; } if (g.lv === cap - 1 && !T.passed(g)) break; g.bank -= n; g.exp = 0; g.lv++; }
       return g.lv;
     };
     T.keep = function (g) { return Math.min(g.bank, G.need(R, g.lv) * 3); };                  // 次の章へ持ちこすのは3レベル分まで（一気に上がりすぎないように）
     T.door = function (g) { return g.won < N && g.lv >= T.cap(g); };                         // ボスの扉が開いているか
     // ---- ボス＝テスト ----
     T.bossStart = function (g, B) { B.enemy.boss = true; var d = Math.min(R.boss.train.maxDown, g.train * R.boss.train.hpDown); B.enemy.hp = Math.round(B.enemy.hp * (1 - d)); B.lamp = { ok: 0, asked: 0, need: R.boss.need, max: R.boss.max }; return B; };
-    T.bossSteps = function (g, rand) { var l = T.list(g), top = l.pop(), a = []; for (var i = 0; i < R.boss.max; i++) a.push(l.length && i % 3 === 2 ? l[Math.floor(rand() * l.length)] : top); return a; };   // 12問の段（3問に1問は、この子がゲームで習った前の段）
+    T.bossSteps = function (g, rand) { var l = T.list(g), top = l.pop(), a = []; if (g.adv && l.length && !T.mastered(g, top)) top = l.pop();   // 始めたばかりの段は、テストに出さない
+      for (var i = 0; i < R.boss.max; i++) a.push(l.length && i % 3 === 2 ? l[Math.floor(rand() * l.length)] : top); return a; };   // 12問の段（3問に1問は、この子がゲームで習った前の段）
     // ---- どこから始めるかの確かめ（1段3問。3問とも合えば上へ、そうでなければ下へ）。V = T.checkStart(学年) → V.step を3問出す → T.checkNext(V, 合った数)。V.done なら V.grade・V.from を T.setGrade へ ----
     T.checkStart = function (gr) { var V = { lo: -1, hi: ROAD.length, i: ROAD.indexOf(L.grades[gr][4]), n: 0 }; V.step = ROAD[V.i]; return V; };
     T.checkNext = function (V, right) {
@@ -107,7 +117,7 @@
     };
     T.evoStat = function (g, id) { var st = T.stage(g, id); return st < 2 ? 0 : 1 + (R.egg.evolve[st - 2].rate - 1) / R.stageBonus; };   // G.stats の opt.stage に そのまま渡す値
     T.trained = function (g) { g.train++; };                                                  // まちがえた問題の とっくん（5問）を1回やり終えた
-    T.bossWon = function (g) { g.bank = T.keep(g); g.won++; g.train = 0; g.now = T.top(g); g.bad = 0; T.gain(g, 0); };
+    T.bossWon = function (g) { g.bank = T.keep(g); if (g.adv && g.won < N - 1) g.adv--; g.won++; g.train = 0; g.now = T.top(g); g.bad = 0; T.gain(g, 0); };
     T.foeLv = function (g, i) { return Math.min(R.level.max, g.won * L.lvPerStep + R.foe.lvIn[i]); };   // 章の i 番目（0〜3＝ふつう、4＝ボス）の相手のレベル
     // ---- わざ ----
     // extra＝その子だけの わざ（合成した子は うしろの子の わざ、レベルが上がると 前の子の わざも）
@@ -124,8 +134,8 @@
     function dayNo(d) { return Math.floor(Date.parse(d + 'T00:00:00Z') / 864e5); }
     // つぎに書く漢字。cur＝いまの学年の字、prev＝前の学年の字（どちらも出す順の配列）。期限が来た字 → 新しい字（fresh の割合）→ 前に書いた字
     T.kanjiPick = function (g, cur, prev, day, rand, last) {
-      var K = g.kan || (g.kan = {}), t = dayNo(day), all = cur.concat(prev), old = all.filter(function (c) { return K[c] && c !== last; }), due = old.filter(function (c) { return K[c].due <= t; }).sort(function (a, b) { return K[a].due - K[b].due || K[a].b - K[b].b; });
-      function next() { var l = rand() < R.kanji.prev ? prev : cur, x = l.filter(function (c) { return !K[c] && c !== last; })[0]; return x || all.filter(function (c) { return !K[c] && c !== last; })[0]; }
+      var K = g.kan || (g.kan = {}), t = dayNo(day), all = cur.concat(prev), ok = function (c) { return [].concat(last || []).indexOf(c) < 0; }, old = all.filter(function (c) { return K[c] && ok(c); }), due = old.filter(function (c) { return K[c].due <= t; }).sort(function (a, b) { return K[a].due - K[b].due || K[a].b - K[b].b; });
+      function next() { var l = rand() < R.kanji.prev ? prev : cur, x = l.filter(function (c) { return !K[c] && ok(c); })[0]; return x || all.filter(function (c) { return !K[c] && ok(c); })[0]; }
       if (due.length && (rand() >= R.kanji.fresh || old.length >= 8 && due.length >= 8)) return due[Math.floor(rand() * Math.min(3, due.length))];
       return next() || due[0] || old[Math.floor(rand() * old.length)] || all[0];
     };

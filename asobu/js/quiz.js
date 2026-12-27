@@ -129,6 +129,70 @@
   function typed(fm, v) { return fm.reduce(function (o, t, i) { return o + t + (i < v.length ? String(+v[i]) : ''); }, ''); }
   function same(a, b) { a = bare(a); b = bare(b); if (a === b) return true; var p = /^(\d+)\/(\d+)$/, x = p.exec(a), y = p.exec(b); return !!(x && y && +x[2] && x[1] * y[2] === y[1] * x[2]); }
   function similar(step, k, r) { var g = kind(k), f = function (v) { return v.replace(/\d+/g, '#'); }, x, y = null, z = null; for (var i = 0; i < 1500; i++) { x = SETS[step - 1](r); if (x.k === k) continue; if (kind(x.k) === g) { y = x; break; } if (!z && f(x.k) === f(k)) z = x; y = y || x; } if (y && kind(y.k) !== g && z) y = z; if (y) y.c = shuffle(y.c, r); return y; }
-  var Q = { form: form, typed: typed, same: same, MAX: SETS.length, similar: similar, kind: kind, shuffle: shuffle, again: again, make: function (lv, r) { var x = SETS[Math.max(1, Math.min(SETS.length, lv)) - 1](r); x.c = shuffle(x.c, r); return x; } };
+  // ---- 聞き方を変える ----
+  // 同じ計算でも、式・言葉・場面・絵文字で聞き方を変える。名前 k と答えと選ぶ物は変えないので、ヒント・記録・特訓はそのまま使える。x.f＝聞き方の印（同じ聞き方を続けないため）
+  // 足すとき：下の並びに1行足すだけ。{a}{b}{c}{n} に数が入る。答えは数字だけなので、「何こ」「何円」のように聞く。漢字は test/ruby.js で点検する
+  var SAY = {
+    add: ['w:{a}と {b}を 合わせると いくつ？', 'w:{a}より {b} 大きい数は？', 'どんぐりが {a}こと {b}こ。合わせて何こ？', '{a}人いる所に、{b}人来た。みんなで何人？', '青い車が {a}台、赤い車が {b}台。全部で何台？', '本を {a}ページ読んで、また {b}ページ読んだ。全部で何ページ？', '{a}cmのテープに、{b}cmのテープをつなぐと何cm？', '花が {a}本。{b}本ふえると何本？', '{a}円のガムと {b}円のあめ。合わせて何円？'],
+    sub: ['w:{a}から {b}を 引くと いくつ？', 'w:{a}より {b} 小さい数は？', 'w:{a}と {b}の ちがいは いくつ？', 'シールが {a}まい。{b}まい使うと、のこりは何まい？', '{a}人のうち、{b}人帰った。のこりは何人？', '赤い花が {a}本、白い花が {b}本。赤は何本多い？', '{a}cmのひもから {b}cm切ると、のこりは何cm？', 'ふうせんが {a}こ。{b}こ とんでいった。のこりは何こ？', '{a}円持っている。{b}円使うと、のこりは何円？'],
+    mul: ['w:{a}の {b}つ分は いくつ？', 'w:{a}の {b}倍は いくつ？', '1さらに {a}こずつ、{b}さら分では何こ？', '1はこに {a}こ入っている。{b}はこで何こ？', '{a}人ずつの組が {b}組。みんなで何人？', '{a}cmのテープを {b}本つなぐと何cm？', '1日に {a}ページ読む。{b}日で何ページ？', '1まい {a}円の紙を {b}まい買うと何円？'],
+    div: ['w:{b} × □ ＝ {a} □は？', 'w:{a}の中に、{b}は いくつ分ある？', 'クッキー {a}こを {b}人で同じ数ずつ分ける。1人何こ？', '{a}こを {b}こずつ ふくろに入れる。何ふくろ？', '{a}cmのひもを {b}cmずつ切ると何本？', '{a}ページの本を {b}日で同じだけ読む。1日何ページ？'],
+    rem: ['あめ {a}こを {b}人で同じ数ずつ分ける。1人何こで、いくつあまる？', '{a}まいの紙を {b}まいずつ配る。何人分で、いくつあまる？', '{a}cmのひもを {b}cmずつ切る。何本で、いくつあまる？'],
+    hole: ['w:{a}のだんで、答えが {n}になるのは {a} × いくつ？', 'w:{n}は {a}の 何倍？', '1ふくろに {a}こ。何ふくろで {n}こ？', '{a}人ずつの組を作る。{n}人なら何組？'],
+    ten: ['w:10は {a}と いくつ？', 'w:{a} ＋ □ ＝ 10 □は？', 'w:10 − {a} は？', '10こ入る箱に {a}こ。あと何こ入る？', '10人のれる車に {a}人。あと何人のれる？', '10まいのうち {a}まい使った。のこりは何まい？'],
+    three: { '＋＋': ['あめが {a}こと {b}こと {c}こ。全部で何こ？', '{a}人いた。{b}人来て、また {c}人来た。みんなで何人？'], '＋−': ['バスに {a}人。{b}人のって、{c}人おりた。今何人？', 'りんごが {a}こ。{b}こもらって、{c}こ食べた。今何こ？'] },
+    more: ['w:{a}に いくつたすと {b}？', 'あめが {a}こ。何こかもらって {b}こになった。もらったのは何こ？', '{a}人いた。何人か来て {b}人になった。来たのは何人？'],
+    less: ['w:{a}から いくつ引くと {b}？', 'あめが {a}こ。何こか食べて {b}こになった。食べたのは何こ？', '{a}人いた。何人か帰って {b}人になった。帰ったのは何人？'],
+    dadd: ['w:{a}と {b}を 合わせると いくつ？', '水が {a}Lと {b}L。合わせて何L？', '{a}mのひもに {b}mのひもをつなぐと何m？', '{a}kgの箱と {b}kgの箱。合わせて何kg？'],
+    dsub: ['w:{a}から {b}を 引くと いくつ？', '水が {a}L。{b}L使うと、のこりは何L？', '{a}mのひもから {b}m切ると、のこりは何m？', '赤いテープは {a}m、青いテープは {b}m。ちがいは何m？'],
+    dmul: ['1本 {a}Lの水が {b}本。全部で何L？', '{a}mのひもを {b}本つなぐと何m？'], ddiv: ['{a}Lの水を {b}人で同じだけ分ける。1人何L？', '{a}mのひもを同じ長さで {b}本に切る。1本は何m？'],
+    mix0: ['{a}円のガムを1つと、{b}円のあめを {c}こ買う。全部で何円？', '本を {a}ページ読んだ。明日から毎日 {b}ページ、{c}日読むと全部で何ページ？'], mix1: ['{a}円持って、{b}円のあめを {c}こ買った。のこりは何円？', 'シールが {a}まい。{b}まいずつ {c}人に配った。のこりは何まい？'], mix2: ['{a}円のガムと {b}円のあめを1組にして、{c}組買う。全部で何円？', '赤い花 {a}本と白い花 {b}本の花たばを {c}つ作る。花は全部で何本？'],
+    area: ['たて {a}cm、よこ {b}cmのカードの面積は？', 'たて {a}cm、よこ {b}cmの紙。広さは何㎠？', '{a}cmと {b}cmの辺でできた長方形の面積は？'], angle: ['{t}°から {a}°をのぞくと、のこりは何度？', '{w}を2つの角に分けた。1つが {a}°のとき、もう1つは何度？']
+  };
+  // 文章題（word・word4）の場面。並びは w の番号ごと。{t}＝物、{u}＝数え方
+  var TALE = {
+    0: ['{t}を きのう {a}{u}、今日 {b}{u}集めました。合わせて何{u}？', '箱に {t}が {a}{u}入っています。{b}{u}足すと、全部で何{u}？', '兄は {t}を {a}{u}、弟は {b}{u}持っています。2人合わせて何{u}？', '{t}を {a}{u}ならべました。あと {b}{u}ならべると何{u}？'],
+    1: ['{t}が 右の箱に {a}{u}、左の箱に {b}{u}。右は何{u}多い？', '{t}を {a}{u}集めたいです。今 {b}{u}あります。あと何{u}いる？', '姉は {t}を {a}{u}、妹は {b}{u}集めました。姉は何{u}多い？'],
+    2: ['{t}が {a}{u}ありました。友だちに {b}{u}あげました。のこりは何{u}？', '箱の {t} {a}{u}のうち、{b}{u}取り出しました。箱には何{u}のこっている？', '{t}が {a}{u}あります。{b}{u}なくなると、何{u}になる？'],
+    3: ['{t}が {a}{u}ずつ、{b}れつに ならんでいます。全部で何{u}？', '{t}を 1日に {a}{u}ずつ集めます。{b}日で何{u}？', '1つの箱に {t}が {a}{u}。{b}箱では何{u}？'],
+    4: ['{n}{u}の {t}を、{a}つの箱に同じ数ずつ入れます。1箱は何{u}？', '{t}が {n}{u}あります。{a}日で同じ数ずつ使うと、1日何{u}？'],
+    5: ['{n}{u}の {t}を、1人に {a}{u}ずつ配ります。何人に配れる？', '{t} {n}{u}を {a}{u}ずつ ならべると、何れつできる？'],
+    6: ['{t}を 1人に {b}{u}ずつ、{a}人に配ります。全部で何{u}いる？', '{t}が {b}{u}入った箱が {a}箱。全部で何{u}？'],
+    40: ['{n}{u}の {t}を、{b}つの箱に同じ数ずつ入れます。1箱は何{u}？', '{t} {n}{u}を {b}日で同じ数ずつ使います。1日に使うのは何{u}？'],
+    41: ['1こ {a}円のあめを {b}こ買って、{c}円出しました。おつりは何円？', '{a}円のノートを {b}さつ買って、{c}円出しました。おつりは何円？'],
+    42: ['ねこの重さは {a}kg、犬は {n}kgです。犬はねこの何倍？', '小さい箱に {a}こ、大きい箱に {n}こ入ります。大きい箱は小さい箱の何倍？']
+  };
+  var EMO = ['🍎', '🍪', '🍓', '🍩'];
+  function rep(t, n) { return Array(n + 1).join(t); }
+  function fill(t, o) { return t.replace(/\{(\w)\}/g, function (_, k) { return o[k]; }); }
+  function say(x, list, o, r) { var i = range(0, list.length - 1, r), t = list[i], w = t.slice(0, 2) === 'w:'; x.q = fill(w ? t.slice(2) : t, o); x.f = w ? 'w' + i : 's' + i; return x; }
+  function vary(step, x, r) {
+    var k = x.k, m, e = EMO[range(0, EMO.length - 1, r)]; x.f = 'p'; if (r() < 0.3) return x;     // p＝もとの聞き方
+    if (step === 1 && (m = /^10-(\d+)$/.exec(k))) { if (r() < 0.3) { x.q = rep(e, +m[1]) + ' あと何こで 10こ？'; x.f = 'e'; return x; } return say(x, SAY.ten, { a: m[1] }, r); }
+    if ((m = /^w(4\d|\d\d):(\d+),(\d+)$/.exec(k))) {
+      var w = m[1][0] === '4' ? +m[1] : +m[1][1], c = /、(\d+)円出/.exec(x.q), t = THING.filter(function (v) { return x.q.indexOf(v) >= 0; })[0]; return say(x, TALE[w], { t: t, u: t === 'カード' || t === 'シール' ? 'まい' : 'こ', a: m[2], b: m[3], n: m[2] * m[3], c: c && c[1] }, r); }
+    if (step === 35 && (m = /^(\d+)-(\d+)$/.exec(k))) return say(x, SAY.angle, { t: m[1], a: m[2], w: m[1] === '180' ? '一直線' : '1回転' }, r);
+    if ([28, 40, 41, 42].indexOf(step) < 0 && (m = /^(\d+)([-+＋−x×÷])(\d+)$/.exec(k))) {
+      var a = +m[1], b = +m[3], s = '-−'.indexOf(m[2]) >= 0 ? 'sub' : '+＋'.indexOf(m[2]) >= 0 ? 'add' : m[2] === '÷' ? 'div' : 'mul';
+      if (s === 'div' && a % b) return say(x, SAY.rem, { a: a, b: b }, r);
+      if (r() < 0.35) { var q = s === 'add' && a + b <= 10 ? rep(e, a) + ' と ' + rep(e, b) + ' 合わせて何こ？' : s === 'sub' && a <= 10 ? rep(e, a) + ' ' + b + 'こ食べた。のこりは何こ？' : s === 'mul' && a * b <= 16 ? Array(b).join(rep(e, a) + '　') + rep(e, a) + ' 全部で何こ？' : ''; if (q) { x.q = q; x.f = 'e'; return x; } }
+      var l = SAY[s]; if ((s === 'add' || s === 'sub') && Math.min(a, b) < 10) l = l.slice(0, -1);    // 1けたの円は使わない
+      if (s === 'mul') l = l.filter(function (t) { return !(b > 9 && /つ分/.test(t) || a > 20 && /さら/.test(t)); });
+      return say(x, l, { a: a, b: b }, r); }
+    if ((m = /^d(\d+)\/(\d+)$/.exec(k))) return say(x, SAY.hole, { n: m[1], a: m[2] }, r);
+    if ((m = /^(\d+)＋(\d+)([＋−])(\d+)$/.exec(k))) return say(x, SAY.three['＋' + m[3]], { a: m[1], b: m[2], c: m[4] }, r);
+    if ((m = /^(\d+)＋□＝(\d+)$/.exec(k))) return say(x, SAY.more, { a: m[1], b: m[2] }, r);
+    if ((m = /^(\d+)−□＝(\d+)$/.exec(k))) return say(x, SAY.less, { a: m[1], b: m[2] }, r);
+    if ((m = /^(\d+(?:[.\/]\d+)?)([＋−×÷])(\d+(?:[.\/]\d+)?)$/.exec(k))) return say(x, SAY[{ '＋': 'dadd', '−': 'dsub', '×': 'dmul', '÷': 'ddiv' }[m[2]]], { a: m[1], b: m[3] }, r);
+    if ((m = /^(\d+)([＋−])(\d+)×(\d+)$/.exec(k))) return say(x, SAY[m[2] === '＋' ? 'mix0' : 'mix1'], { a: m[1], b: m[3], c: m[4] }, r);
+    if ((m = /^（(\d+)＋(\d+)）×(\d+)$/.exec(k))) return say(x, SAY.mix2, { a: m[1], b: m[2], c: m[3] }, r);
+    if ((m = /^S(\d+)x(\d+)$/.exec(k))) return say(x, SAY.area, { a: m[1], b: m[2] }, r);
+    if (step === 44 && (m = /^(\d+\D)を (\d+)倍した数は？$/.exec(x.q))) return say(x, ['w:{a}の {b}倍は？', 'w:{a}を {b}こ集めた数は？'], { a: m[1], b: m[2] }, r);
+    if (step === 37 && (m = /^(\d+)を .+、(\D+)の位まで/.exec(x.q))) return say(x, ['w:{a}は およそいくつ？ {b}の位までのがい数で答えよう。', '{a}人が来た。{b}の位までのがい数にすると約何人？'], { a: m[1], b: m[2] }, r);
+    if ((m = /^(.+) は 何(\D+)？$/.exec(x.q))) return say(x, ['w:{x}を {u}だけで表すと？', 'w:{x} ＝ □{u} □は？'], { x: m[1], u: m[2] }, r);
+    if ((m = /^(\d+時\d+分)の (\d+)分後は？$/.exec(x.q))) return say(x, ['今 {t}。{p}分たつと、何時何分？', '{t}に家を出て、{p}分歩いた。着いたのは？', '{t}から {p}分間 遊んだ。終わったのは？'], { t: m[1], p: m[2] }, r);
+    return x;
+  }
+  var Q = { vary: vary, form: form, typed: typed, same: same, MAX: SETS.length, similar: similar, kind: kind, shuffle: shuffle, again: again, make: function (lv, r) { var x = SETS[Math.max(1, Math.min(SETS.length, lv)) - 1](r); x.c = shuffle(x.c, r); return x; } };
   if (typeof module !== 'undefined') module.exports = Q; else root.Quiz = Q;
 })(this);

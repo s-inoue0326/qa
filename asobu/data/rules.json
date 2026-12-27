@@ -3473,6 +3473,7 @@
   "review": 0.25,
   "down": 2,
   "reviewAfter": 0.5,
+  "ahead": 0.4,
   "grades": {
    "0": [
     1,

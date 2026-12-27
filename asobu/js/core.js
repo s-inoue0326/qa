@@ -190,24 +190,40 @@
     };
     // 次に出す教科。算数と、出すことにした教科を順番に回す。'ma'＝算数、'pk'＝写真の問題（残っている間は1問おき）
     C.subNext = function (s, day) { if (day && C.packDue(s, day).length) { s.pack.t = s.pack.t ? 0 : 1; if (s.pack.t) return 'pk'; } var l = ['ma'].concat(C.subOn(s)); s.subTurn = ((s.subTurn || 0) + 1) % l.length; return l[s.subTurn]; };
-    // 教科の問題を1つ作る。4回に1回は、前にまちがえた問題。{ id, x }
-    C.subMake = function (s, b, rand) {
-      var v = s.sub[b], l = C.subIds(b), id, x, i, m; if (v.miss.length && rand() < 0.25) { m = v.miss[0].split('|'); x = K.again(m[0], m[1], rand); if (x) return { id: m[0], x: x }; }
-      id = l[Math.min(v.at, l.length - 1)]; if (v.at && rand() < 0.2) id = l[Math.floor(rand() * v.at)];
-      for (i = 0; i < 12; i++) { x = K.make(id, rand); if ((s.subSeen || []).indexOf(x.k) < 0) break; } return { id: id, x: x };
+    // ---- 同じ問題ばかりにしない ----
+    // 今日その問題を解いた回数
+    C.asked = function (s, k, day) { var q = s.hero.seen[k]; return q && q.d === day ? q.n : 0; };
+    // 算数の問題を1つ作る。{ x, step }。今日まだ出ていない数で、直前とちがう聞き方の物を選ぶ。その段の問題を今日ぜんぶ解いていたら、ほかの段にする（fix＝段を変えない）
+    // s.maR＝最近出した [問題, 聞き方]
+    C.maMake = function (s, step, rand, day, fix) {
+      var Q = C.Quiz, R1 = s.maR = s.maR || [], h = s.hero, ks = R1.map(function (a) { return a[0]; }), fs = R1.slice(-3).map(function (a) { return a[1]; });
+      function best(st) { var b = null, top = 1e9; for (var i = 0; i < 40; i++) { var x = Q.vary(st, Q.make(st, rand), rand), n = C.asked(s, x.k, day), v = n * 10 + (ks.indexOf(x.k) >= 0 ? 50 : 0) + (fs[fs.length - 1] === x.f ? 4 : fs.indexOf(x.f) >= 0 ? 2 : 0) + rand(); if (v < top) { top = v; b = { x: x, step: st, n: n }; } } return b; }
+      var z = best(step); if (z.n && !fix) { var l = T.past(h).concat(T.next(h) || []).filter(function (k) { return k !== step; }); for (var i = 0; i < 3 && l.length; i++) { var y = best(l[Math.floor(rand() * l.length)]); if (!y.n) { z = y; break; } } }
+      s.maR = R1.concat([[z.x.k, z.x.f]]).slice(-8); return { x: z.x, step: z.step };
+    };
+    // 特訓で出す、前にまちがえた問題。今日もう2回解いた物は後ろへ回す
+    C.missNext = function (s, n, day) { var l = s.hero.miss.slice().reverse(), old = function (m) { return C.asked(s, m.slice(m.indexOf('|') + 1), day) > 1; }; return l.filter(function (m) { return !old(m); }).concat(l.filter(old)).slice(0, n); };
+    // 教科の問題を1つ作る。4回に1回は、前の日までにまちがえた問題。{ id, x }。今日まだ出ていない物のうち、いちばん長く出ていない物を選ぶ（s.subOld＝問題ごとの、最後に出た日）。fit＝出せる問題かを見る関数
+    C.subMake = function (s, b, rand, day, fit) {
+      var D = s.subDay && s.subDay.d === day ? s.subDay.k : {}, O = s.subOld || {}, V = s.sub[b], L1 = C.subIds(b); fit = fit || function () { return true; };
+      var m0 = V.miss.filter(function (m) { return !D[m.slice(m.indexOf('|') + 1)]; }); if (m0.length && rand() < 0.25) { var a = m0[0].split('|'), y = K.again(a[0], a[1], rand); if (y && fit(y)) return { id: a[0], x: y }; }
+      function best(id) { var z = null, top = 1e9; for (var i = 0; i < 40; i++) { var x = K.make(id, rand); if (!fit(x)) continue; var v = (D[x.k] ? 1e6 : 0) + (O[x.k] || 0) + rand(); if (v < top) { top = v; z = { id: id, x: x, n: D[x.k] }; } } return z; }
+      var at = Math.min(V.at, L1.length - 1), id = L1[V.at && rand() < 0.2 ? Math.floor(rand() * V.at) : at], z = best(id); if (z && !z.n) return z;
+      for (var i = at + 1; i >= 0; i--) if (L1[i] && L1[i] !== id && K.grade[L1[i]] <= K.grade[L1[at]]) { var w = best(L1[i]); if (w && !w.n) return w; z = z || w; }   // この段を今日ぜんぶ解いたら、同じ学年の次の段か、前の段から
+      return z;
     };
     // r = { sub: 教科, step: 段の名前（kk01 など）, k, right, sec, fast }。経験値を返す。10問中8問を1回目で正解したら次の段へ
     C.subDone = function (s, r, day) {
       if (r.sub === 'pk') return C.packDone(s, r, day); if (r.sub === 'q3') return C.sanDone(s, r, day);
       var v = s.sub[r.sub], l = C.subIds(r.sub), d = C.quizDay(s, day), S = s.subSt = s.subSt || {}, z = S[r.step] = S[r.step] || { n: 0, ok: 0 }, key = r.step + '|' + r.k, was = v.miss.indexOf(key), T0 = s.subDay = s.subDay && s.subDay.d === day ? s.subDay : { d: day, k: {} }, e = R.learn.exp * (r.right ? 1 : R.learn.fixed) * (T0.k[r.k] ? R.learn.easy : 1); delete s.pend;
-      C.solved(s); T0.k[r.k] = 1; z.n++; if (r.right) z.ok++; d.sn = (d.sn || 0) + 1; d.sok = (d.sok || 0) + (r.right ? 1 : 0); d.sec += r.sec || 0; s.subSeen = (s.subSeen || []).filter(function (k) { return k !== r.k; }).concat(r.k).slice(-6);
+      C.solved(s); T0.k[r.k] = 1; z.n++; if (r.right) z.ok++; d.sn = (d.sn || 0) + 1; d.sok = (d.sok || 0) + (r.right ? 1 : 0); d.sec += r.sec || 0; (s.subOld = s.subOld || {})[r.k] = dayNo(day); delete s.subSeen;
       if (was >= 0) v.miss.splice(was, 1); if (!r.right) v.miss = v.miss.concat(key).slice(-20); if (l[v.at] === r.step) { v.last = v.last.concat(r.right ? 1 : 0).slice(-10); if (v.last.length >= 10 && v.last.reduce(function (a, b) { return a + b; }, 0) >= 8 && v.at < l.length - 1) { v.at++; v.last = []; } }
       e = Math.round(e); T.gain(s.hero, e); T.fuseAdd(s.hero, { right: r.right, quit: r.quit }); return e;
     };
     // 戦い（ボス以外）で、mixEvery 問に1問だけ出す ほかの教科。出さないときは ''。教科は順番に回す
     C.mixSub = function (s) { var l = C.subOn(s); s.mix = (s.mix || 0) + 1; if (!l.length || s.mix % R.learn.mixEvery) return ''; return l[Math.floor(s.mix / R.learn.mixEvery) % l.length]; };
     // 戦いの画面に大きく出せる、短い問題だけ（問い26字・答え9字まで）。{ b: 教科, id, x }。無ければ null（算数を出す）
-    C.mixMake = function (s, rand, plain) { var b = C.mixSub(s), z; for (var i = 0; b && i < 20; i++) { z = C.subMake(s, b, rand); if (plain(z.x.q).length <= 26 && z.x.c.every(function (c) { return plain(c).length <= 9; })) { z.b = b; return z; } } return null; };
+    C.mixMake = function (s, rand, plain, day) { var b = C.mixSub(s), z = b && C.subMake(s, b, rand, day, function (x) { return plain(x.q).length <= 26 && x.c.every(function (c) { return plain(c).length <= 9; }); }); if (!z) return null; z.b = b; return z; };
     C.subFight = function (s, B, r, day) { var e = C.subDone(s, r, day); B.ask = (B.ask || 0) + 1; return e; };   // 戦いの中の ほかの教科（この手番の問題は解いた、と数える）
     // よける は、続けて dodgeRow 回まで。その次は書いて受ける（ちがっても「雑」と同じ軽さ。よけるより損にしない）
     C.mustWrite = function (s) { return !s.opt.free && (s.dodged || 0) >= R.guard.dodgeRow; };
@@ -235,7 +251,7 @@
     C.kanjiPick = function (s, J, day, last) {
       var g = C.kGrade(s), K = s.hero.kan || {}, l = Object.keys(J).sort(function (a, b) { return J[a].g - J[b].g; }), at = l.map(function (k) { return J[k].g; }).indexOf(g) + (s.grade.from || 0), end = l.map(function (k) { return J[k].g; }).lastIndexOf(g) + 1, cur = l.slice(at, end), prev = l.slice(Math.max(0, at - 160), at);
       while (end < l.length && cur.every(function (k) { return K[k]; })) { end = Math.min(l.length, end + 40); cur = l.slice(at, end); }   // ぜんぶ書いたら、次の学年の字へ
-      return J[T.kanjiPick(s.hero, cur, prev, day, G.rng(nextSeed(s)), last)];
+      var k = T.kanjiPick(s.hero, cur, prev, day, G.rng(nextSeed(s)), (s.kanL || []).concat(last || [])); s.kanL = (s.kanL || []).concat(k).slice(-4); return J[k];   // すぐ前の4字は出さない（少し間をあけて思い出す）
     };
     C.kanjiCount = function (J, g) { return Object.keys(J).filter(function (k) { return J[k].g === g; }).length; };
     C.kanjiStat = function (s, J) { var K = s.hero.kan || {}, l = Object.keys(K).filter(function (k) { return J[k]; }); return { n: l.length, good: l.filter(function (k) { return K[k].b >= 2; }).length, weak: l.filter(function (k) { return K[k].b === 0; }), t: sum('t'), o: sum('o'), ct: sum('ct'), co: sum('co') }; function sum(a) { return l.reduce(function (v, k) { return v + (K[k][a] || 0); }, 0); } };
