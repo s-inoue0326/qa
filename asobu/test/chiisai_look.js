@@ -21,6 +21,15 @@ async function run(br, size) {
       await p.waitForSelector('.che #ok'); await shot('5おしまい'); await fit('おしまい', '.chi button,.chh'); await p.click('#ok'); s = await load(); if (s.small.n !== 1 || s.small.lv.kazu !== 0) ng(size, '記録', JSON.stringify(s.small));
     } else await p.click('#bk'); await p.waitForSelector('.chm');
   }
+  // おはなし：5話とも、漢字・はみ出しなしで終わりまで進む
+  for (var d = 0; d < 5; d++) {
+    await p.evaluate(async function (d) { if (d) { var s = await GameSave.load(); s.kaiwa.d = '2000-01-0' + d; await GameSave.put(s); } }, d); if (d) { await p.reload(); if (await p.waitForSelector('#go,.chm').then(function (e) { return e.getAttribute('id'); }) === 'go') await p.click('#go'); await p.waitForSelector('.chm'); }
+    await p.click('[data-p=hanashi]'); await p.waitForSelector('.kvq button'); for (var g = 0; g < 14; g++) {
+      await p.waitForSelector('.kvq button,.chm'); if (await p.locator('.chm').count()) break; await p.waitForTimeout(420);
+      var kb = await p.evaluate(function () { var P = document.querySelector('.kvp'), o = [], t = P.cloneNode(true); if (P.scrollHeight > P.clientHeight + 1) o.push('はみ出す' + (P.scrollHeight - P.clientHeight)); if (/[一-龠]/.test(t.textContent)) o.push('漢字'); P.querySelectorAll('button').forEach(function (b) { var r = b.getBoundingClientRect(); if (r.bottom > innerHeight + 1 || r.right > innerWidth + 1 || b.scrollWidth > b.clientWidth + 2) o.push('ボタン ' + b.textContent); }); return o; }); if (kb.length) { bad++; console.log('NG おはなし', d, g, kb.join('／')); }
+      await p.screenshot({ path: OUT + '/' + p.viewportSize().width + '_hanashi' + d + '_' + g + '.jpg', type: 'jpeg', quality: 80 }); var nb = p.locator('.kvq button'); await nb.nth(await p.locator('.kvq.two,.kvq.list').count() ? 0 : await nb.count() - 1).click(); await p.waitForTimeout(100);
+    } if (g < 5 || g > 7) { bad++; console.log('NG おはなしの長さ', d, g); }
+  }
   await p.click('[data-p=hanashi]'); await p.waitForSelector('.kvq button'); await p.click('#bk'); await p.waitForSelector('.chm');   // 話をやめたら、入口に戻る
   await p.evaluate(async function () { var s = await GameSave.load(), d = new Date(), k = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); s.quiz.days[k].play = 700; await GameSave.put(s); }); await p.reload(); await p.click('#go'); await p.waitForSelector('.che'); if (await p.locator('.chm').count()) ng(size, '時間が来ても遊べる'); await shot('6きょうはおしまい');
   await p.click('#ad'); await p.waitForTimeout(200); await shot('7大人'); await p.locator('.ov button').nth(1).click(); await p.waitForSelector('.chm');
