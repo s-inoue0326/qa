@@ -42,7 +42,7 @@
   // 端末の時計を、ページの届いた時刻（同じサーバーの Date）とくらべる。15分までのずれは、端末の時計のまま
   function clock() {
     if (Date.now() - asked < 5 * MIN && Date.now() >= asked) return; asked = Date.now(); var t0 = Date.now(); if (!live()) return;
-    fetch(root.location.pathname + '?t=' + t0, { method: 'HEAD', cache: 'no-store' }).then(function (r) { var d = r.ok && Date.parse(r.headers.get('date') || ''); if (!d) return; var g = d - Date.now(); off = Math.abs(g) > 15 * MIN ? g : 0; mem('kids_yoff', off); asked = Date.now(); tick(); }, function () {});
+    fetch(root.location.pathname + '?t=' + t0, { method: 'HEAD', cache: 'no-store' }).then(function (r) { if (Date.now() - t0 > 20000) return; var d = r.ok && Date.parse(r.headers.get('date') || ''); if (!d) return; var g = d - Date.now(); off = Math.abs(g) > 15 * MIN ? g : 0; mem('kids_yoff', off); asked = Date.now(); tick(); }, function () {});
   }
   function el(h) { var d = D.createElement('div'); d.innerHTML = h.trim(); return d.firstChild; }
   function say(t) {
@@ -103,16 +103,16 @@
     var v = b.querySelector('.yrv'); if (v) v.addEventListener('click', function () { say(BYE); }); b.querySelector('.yra').addEventListener('click', function () { X.adult(); }); return b;
   }
   var BYE = 'よるに なったよ。きょうは おしまい。また あした、あそぼうね。';
-  function show(anim) { if (box) box.remove(); box = build(anim); H.appendChild(box); on = true; shown = st().from; setTimeout(function () { H.classList.toggle('yrl', on); }, anim ? 1700 : 0);   // yrl＝下の絵をかくして、描かせない
+  function show(anim) { if (box) box.remove(); box = build(anim); H.appendChild(box); on = true; shown = st().next; setTimeout(function () { H.classList.toggle('yrl', on); }, anim ? 1700 : 0);   // yrl＝下の絵をかくして、描かせない
     var n = D.getElementById('yrs'); if (n) n.remove(); still(true); }
-  function still(v) { if (root.Clock && Clock.pause && Clock.paused !== v) Clock.pause(v); }
+  var held = false; function still(v) { if (!root.Clock || !Clock.pause) return; if (v) { if (!Clock.paused) { held = true; Clock.pause(true); } } else if (held) { held = false; Clock.pause(false); } }   // ほかの板が止めていた時は、もどさない
   function hide() { if (!on) return; on = dirty = false; H.classList.remove('yrl'); if (box) box.remove(); box = null; still(false); if (root.Yomi) Yomi.stop(); var l = waits; waits = []; l.forEach(function (f) { f(); }); }
   // 夜の画面にして、保存し、声で知らせてから、開き直す（遊びを全部止めて、電池を使わない形で朝を待つ）。保存できない時・電波が無い時は、上から重ねたままにして、30秒おきにやり直す
   async function lock() {
     if (on || busy) return; busy = true; dirty = MODE !== 'cam'; show(true);
     try { await keep(); await Promise.race([Promise.all([say(BYE), wait(2500)]), wait(12000)]); } catch (e) { console.error(e); } finally { busy = false; } return leave();
   }
-  function keep() { return O && O.stop ? Promise.race([O.stop(), wait(8000)]) : Promise.resolve(true); }
+  function keep() { if (MODE === 'main' && !O) return Promise.resolve(false); return O && O.stop ? Promise.race([O.stop(), wait(8000)]) : Promise.resolve(true); }
   // 今、このページを開けるか。開けないのに開き直すと、夜の画面でなく「ページを開けません」になる
   function reach() { return Promise.race([fetch(root.location.pathname + '?t=' + Date.now(), { method: 'HEAD', cache: 'no-store' }).then(function (r) { return r.ok; }, function () { return false; }), wait(6000)]); }
   async function leave() {                       // 同じ夜に開き直すのは1回だけ（時計のずれなどで、くり返さないため）
@@ -120,10 +120,10 @@
     try { if (await keep() === true && await reach() && on && !D.querySelector('.yrd')) { mem('kids_yre', k); root.location.reload(); await wait(9000); } } catch (e) { console.error(e); } finally { busy = false; }
   }
   // 朝になったら、1回だけ開き直す（はじめの画面が前の日のままなので）。できなければ、そのまま夜の画面だけを外す
-  async function morning() { if (busy) return; busy = true; try { if (MODE !== 'cam' && await keep() === true && await reach()) { root.location.reload(); await wait(9000); } } catch (e) { console.error(e); } finally { busy = false; } hide(); }
+  async function morning() { if (busy) return; busy = true; try { for (var i = 0; i < 3 && MODE !== 'cam' && await keep() === true; i++) if (!await reach()) await wait(3000); else { root.location.reload(); await wait(9000); break; } } catch (e) { console.error(e); } finally { busy = false; } hide(); }
   function calm(hard) { if (hard) return true; if (finger) return false; var q = Date.now() - touched; return O && O.ready ? O.ready(q) : q > 20000; }
   function tick() {
-    if (D.hidden) return; var s = st(), f = free(); paint(s.dark); if (s.left > 0 || f) { if (on && !f && s.from !== shown) return void morning(); hide(); if (!f) K.soon.forEach(function (m, i) { var k = s.stop + '_' + i; if (s.left <= m * MIN && !told[k]) { told[k] = 1; if (!(K.soon[i + 1] && s.left <= K.soon[i + 1] * MIN)) soon(i); } }); return; }
+    if (D.hidden) return; var s = st(), f = free(); paint(s.dark); if (s.left > 0 || f) { if (on && !f && now() >= shown) return void morning(); hide(); if (!f) K.soon.forEach(function (m, i) { var k = s.stop + '_' + i; if (s.left <= m * MIN && !told[k]) { told[k] = 1; if (!(K.soon[i + 1] && s.left <= K.soon[i + 1] * MIN)) soon(i); } }); return; }
     if (on) { if (box && !box.isConnected) H.appendChild(box); still(true); if (dirty && Date.now() >= retry) leave(); return; } if (!busy && !D.querySelector('.yrd') && calm(s.left <= -K.hard * MIN)) lock();
   }
 
