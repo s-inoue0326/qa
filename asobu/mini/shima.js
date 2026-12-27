@@ -57,7 +57,7 @@
     function gone(s) { if (!s) return; if (s.parent) s.parent.remove(s); s.material.map.dispose(); s.material.dispose(); }
 
     // ---------------- 世界を作る ----------------
-    var hero = null, H = K.hito(T3, a[2], X.mat), p = null, cm = null, pad = null, sh = null, bub = new T3.Mesh(keep(new T3.IcosahedronGeometry(1.25, 2)), keep(new T3.MeshBasicMaterial({ color: '#bdf0ff', transparent: true, opacity: 0.45, depthWrite: false }))); bub.visible = false; sc.add(bub, H.root);
+    var hero = null, H = K.hito(T3, a[2], X.mat), p = null, cm = null, pad = null, sh = null, bub = {}; sc.add(H.root);
     function world(re) {
       if (W) { sc.remove(W.g); W.g.traverse(function (m) { if (m.isInstancedMesh) m.dispose(); if (m.userData.g) m.geometry.dispose(); if (m.isSprite) { m.material.map.dispose(); m.material.dispose(); } }); }
       var lv = S.lv, w = W = { g: new T3.Group(), found: {}, miss: {}, q: re ? re.q : {}, box: [], tr: [], seeds: {}, zone: null, idle: 0 }; if (re) { w.found = re.found; w.miss = re.miss || {}; } else ['hashi1', 'hashi2', 'ishi', 'kame', 'moyou'].forEach(function (k) { w.q[k] = C.make(lv, k); });
@@ -86,13 +86,13 @@
       w.fl = [{ at: function (u) { return [-4.2, 7.95 + E(u) * 4.1, -9.5]; }, v: 0.75 }, { at: function (u) { return [(X.small ? -8.4 : -8.9) + Math.cos(u) * far, 12.1, -11.5]; }, v: 0.6, h: X.small ? 2.4 : 1.5 }].map(function (f) { f.m = X.mesh(P.lift); f.h = f.h || 1.5; f.m.scale.set(f.h / 1.5, 1, f.h / 1.5); w.g.add(f.m); f.b = { x0: 0, x1: 0, y0: 0, y1: 0, z0: 0, z1: 0, dx: 0, dy: 0, dz: 0 }; w.box.push(f.b); f.u = 0; f.p = f.at(0); mv(f, 0); return f; }); }
     function mv(f, dt) { f.u += f.v * dt * (X.small ? 0.75 : 1); var q = f.at(f.u), b = f.b; b.dx = q[0] - f.p[0]; b.dy = q[1] - f.p[1]; b.dz = q[2] - f.p[2]; f.p = q; b.x0 = q[0] - f.h; b.x1 = q[0] + f.h; b.z0 = q[2] - f.h; b.z1 = q[2] + f.h; b.y1 = q[1]; b.y0 = q[1] - 0.44; f.m.position.set(q[0], q[1], q[2]); }
     function springs(w) { w.sp = [[10.5, -11.5, 20.2], [-1.5, 14.8, 14]].slice(0, 1).map(function (q) { var y = top(Math.floor(q[0]), Math.floor(q[1])), m = X.mesh(P.spring); m.position.set(q[0], y, q[1]); w.g.add(m); var b = { x0: q[0] - 0.95, x1: q[0] + 0.95, z0: q[1] - 0.95, z1: q[1] + 0.95, y0: y, y1: y + 0.86, dx: 0, dy: 0, dz: 0, still: true }; w.box.push(b); return { m: m, b: b, v: q[2], a: 0 }; }); }
-    var starG = keep(new T3.OctahedronGeometry(0.5)), starM = keep(new T3.MeshLambertMaterial({ color: '#ffd23d', emissive: '#a86a00' })), NOTE = [523, 587, 659, 784, 880, 1047], note = 0, MM = new T3.Matrix4();
+    var starG = keep(new T3.OctahedronGeometry(0.5)), starM = keep(new T3.MeshLambertMaterial({ color: '#ffd23d', emissive: '#a86a00' })), NOTE = [523, 587, 659, 784, 880, 1047], note = 0, MM = new T3.Matrix4(), SV = new T3.Vector3(0.4, 0.62, 0.4);
     function stars(w) {   // 道しるべ：取っても数えない。次の場所へ つづく
       var l = [], line = function (x0, z0, x1, z1, n, up) { for (var i = 0; i < n; i++) { var u = n > 1 ? i / (n - 1) : 0, x = x0 + (x1 - x0) * u, z = z0 + (z1 - z0) * u; l.push([x, top(Math.floor(x), Math.floor(z)) + 0.55 + (up || 0), z]); } };
       line(2.5, 15.5, 2.5, 13, 2); line(1, 7.5, 0.5, -3, 5); line(-1.5, -8.5, -2.5, -9.4, 2); line(6, -8.5, 8.6, -11, 3); line(5, -18, 1, -20, 3); line(-7, 6, -11, 3, 3); line(-4, 8.5, -6, 10, 2); line(4.5, 9.8, 6, 11, 2); line(0.5, -18, 0.5, -13, 3); [11, 12.6, 14.2].forEach(function (y, i) { l.push([10.8 + i * 1.3, y - 3.4 + i * 0.4, -11.5]); });
       w.st = l; w.sm = new T3.InstancedMesh(starG, starM, l.length); w.sm.frustumCulled = false; w.g.add(w.sm);
     }
-    function sparkle() { var n = 0; W.st.forEach(function (q, i) { if (q[3]) { MM.makeScale(0, 0, 0); } else { if (Math.abs(q[0] - p.x) < 0.85 && Math.abs(q[2] - p.z) < 0.85 && Math.abs(q[1] - p.y - 0.8) < 1.3) { q[3] = 1; X.tone(NOTE[note++ % 6], 0.18, 0.09, 'sine'); X.burst(q[0], q[1], q[2], 5, 2.4, ['#fff3a0', '#ffffff']); } var y = q[1] + (X.still ? 0 : Math.sin(t * 2.4 + i) * 0.1); MM.makeRotationY(t * 1.6 + i).scale(new T3.Vector3(0.4, 0.62, 0.4)).setPosition(q[0], y, q[2]); } W.sm.setMatrixAt(n++, MM); }); W.sm.instanceMatrix.needsUpdate = true; }
+    function sparkle() { var n = 0; W.st.forEach(function (q, i) { if (q[3]) { MM.makeScale(0, 0, 0); } else { if (Math.abs(q[0] - p.x) < 0.85 && Math.abs(q[2] - p.z) < 0.85 && Math.abs(q[1] - p.y - 0.8) < 1.3) { q[3] = 1; X.tone(NOTE[note++ % 6], 0.18, 0.09, 'sine'); X.burst(q[0], q[1], q[2], 5, 2.4, ['#fff3a0', '#ffffff']); } var y = q[1] + (X.still ? 0 : Math.sin(t * 2.4 + i) * 0.1); MM.makeRotationY(t * 1.6 + i).scale(SV).setPosition(q[0], y, q[2]); } W.sm.setMatrixAt(n++, MM); }); W.sm.instanceMatrix.needsUpdate = true; }
 
     // ---------------- なぞ1：橋（板を ならべて ちょうどの長さ） ----------------
     var BC = ['#ff9f6b', '#7cc8ff', '#ffd54d', '#ff8cc0', '#c79bff'];
@@ -119,18 +119,18 @@
         wrong('hashi'); if (r.k === 'over') { g.rotation.z = 0; X.msg('ながすぎた！', 'ok dg', 1.3); } else X.msg('たりない！', 'ok dg', 1.3); h.hint = true; X.later(function () { undo(h); }, 1150);
       });
     }
-    function solidify(h, it) { it.b = { x0: it.x1, x1: it.x1 + it.n, y0: h.y - 0.3, y1: h.y, z0: 3, z1: 6, dx: 0, dy: 0, dz: 0, still: true }; W.box.push(it.b); }
+    function solidify(h, it) { it.b = { x0: it.x1, x1: it.x1 + it.n, y0: h.y - 0.3, y1: h.y, z0: 3, z1: 6, dx: 0, dy: 0, dz: 0, still: false }; W.box.push(it.b); }   // できあがるまでは 消えるかもしれないので、もどる場所にしない
     // やり直し：置いた板が 手前へ もどる（もどった後は「あと いくつ」を出す）
     function undo(h) { h.set.forEach(function (it) { if (it.b) W.box.splice(W.box.indexOf(it.b), 1); var g = it.g; anim(0.5, function (u) { g.position.set(it.x1 + (it.x0 - it.x1) * u, h.y + Math.sin(u * Math.PI) * 3, 4.5 + (it.z0 - 4.5) * u); }, function () { W.g.remove(g); it.o.g.visible = it.o.tg.visible = true; it.o.b.off = false; }); }); h.set = []; h.put = []; X.later(function () { busy = false; label(h); if (h.miss2++ > 0) glow(h); }, 560); h.miss2 = h.miss2 || 0; }
     function glow(h) { var w = C.subsets(h.q.v, h.q.val)[0]; W.pl.forEach(function (o) { o.hint = w.indexOf(o.k) >= 0 && (h.miss2 > 2 || w.indexOf(o.k) === 0); }); }   // 2回目から1まい、3回目から ぜんぶ 光る
     function label(h) { var r = C.lay(h.q, h.put), pos = h.big.position.clone(); gone(h.big); var part = h.put.length && h.hint; h.big = tag(part ? 'あと ' + fmt(r.left) : fmt(h.q.val), 1.7, '#fff', '#d6401f', '#fff'); h.big.position.copy(pos); h.mk.add(h.big); }
     function fill(h) { var g = board('plank', h.q.len, 0, '#ffd9a0'); g.position.set(h.x, h.y, 4.5); W.g.add(g); W.box.push({ x0: h.x, x1: h.x + h.q.len, y0: h.y - 0.3, y1: h.y, z0: 3, z1: 6, dx: 0, dy: 0, dz: 0, still: true }); }
-    function bridge(h) { var it = h.set[h.set.length - 1]; solidify(h, it); X.burst(h.x + h.q.len / 2, 3, 4.5, 30, 5); X.snd('friend'); h.big.visible = false; X.msg('わたれる！', 'ok dg', 1.4); gone(h.big); W.g.remove(h.mk); W.hn++; W.q.hn = W.hn; W.idle = 0; if (W.hn < 2) { X.later(function () { plates(); X.tone(600, 0.2, 0.08); }, 900); } else { clear(); seed('hashi', W.b2 + 2.5, 2, 4.5, true); } save(); }
+    function bridge(h) { var it = h.set[h.set.length - 1]; solidify(h, it); h.set.forEach(function (i) { i.b.still = true; }); X.burst(h.x + h.q.len / 2, 3, 4.5, 30, 5); X.snd('friend'); h.big.visible = false; X.msg('わたれる！', 'ok dg', 1.4); gone(h.big); W.g.remove(h.mk); W.hn++; W.q.hn = W.hn; W.idle = 0; if (W.hn < 2) { X.later(function () { plates(); X.tone(600, 0.2, 0.08); }, 900); } else { clear(); seed('hashi', W.b2 + 2.5, 2, 4.5, true); } save(); }
 
     // ---------------- なぞ2：とび石（きまりの順） ----------------
     function ishi(w) {
       var q = w.q.ishi; w.is = []; w.in = w.found.ishi ? 5 : w.q.is || 0; q.rows.forEach(function (r, i) { r.forEach(function (v, j) { var x = -14.4 - i * 2.75, z = 2.5 + (j - 1) * 2.75, m = X.mesh(P.stone, tm('#dfe6f5')); m.position.set(x, 1.3, z); w.g.add(m); var tg = tag(fmt(v), 0.95), o = { i: i, j: j, v: v, m: m, x: x, z: z, y: 1.3, sink: 0, tg: tg, ok: v === q.seq[i] }; tg.position.set(x, 2.55, z); w.g.add(tg); o.b = { x0: x - 0.95, x1: x + 0.95, z0: z - 0.95, z1: z + 0.95, y0: 0.4, y1: 1.34, dx: 0, dy: 0, dz: 0, still: false, stone: o }; w.box.push(o.b); w.is.push(o); if (i < w.in && o.ok) lit(o); }); });
-      var s = q.by === 1 && S.lv === 'k' ? '1 → 2 → 3' : fmt(q.seq[0]) + ' → ' + fmt(q.seq[1]) + ' → ？', tg = tag(s, 1.15, '#fff', '#2f6fd8', '#fff'); tg.position.set(-12.2, 4.3, 5.9); w.g.add(tg, at(X.mesh(P.post), -12.2, 2, 5.9, 0, 1.5)); if (!w.found.ishi && w.in >= 5) seed('ishi', -30.5, 2, 2.5); else if (!w.found.ishi) seed('ishi', -30.5, 2, 2.5);
+      var s = q.by === 1 && S.lv === 'k' ? '1 → 2 → 3' : fmt(q.seq[0]) + ' → ' + fmt(q.seq[1]) + ' → ？', tg = tag(s, 1.15, '#fff', '#2f6fd8', '#fff'); tg.position.set(-27.5, 4.7, 2.5); tg.scale.multiplyScalar(1.7); w.g.add(tg); w.sg = tg; if (!w.found.ishi && w.in >= 5) seed('ishi', -30.5, 2, 2.5); else if (!w.found.ishi) seed('ishi', -30.5, 2, 2.5);
     }
     function lit(o) { o.lit = o.b.still = true; o.m.traverse(function (m) { if (m.isMesh) m.material = tm('#ffd84d'); }); }
     function step(o, dt) {   // 石に のった
@@ -144,7 +144,8 @@
     function kp(c) { return [KX + (c[0] + 0.5) * KS, KZ + (c[1] + 0.5) * KS]; }
     function kame(w) {
       var q = w.q.kame, x, y; for (y = 0; y < 5; y++) for (x = 0; x < 5; x++) { var c = X.mesh(P.cell, tm((x + y) & 1 ? '#ffe9b8' : '#fff6dd')), z = kp([x, y]); c.position.set(z[0], 2, z[1]); w.g.add(c); } q.b.forEach(function (b) { var z = kp(b); w.g.add(at(X.mesh(P.block), z[0], 2.04, z[1])); set2(b); }); function set2(b) { var z = kp(b); w.box.push({ x0: z[0] - 0.5, x1: z[0] + 0.5, z0: z[1] - 0.5, z1: z[1] + 0.5, y0: 2, y1: 2.9, dx: 0, dy: 0, dz: 0, still: true }); }
-      w.km = X.mesh(P.kame); w.km.scale.setScalar(1.05); w.kn = new T3.Group(); w.kn.add(w.km); w.km.rotation.y = Math.PI; w.g.add(w.kn); w.prog = ''; home(); var g = kp(q.g); if (w.found.kame) { w.kn.position.set(g[0], 2.05, g[1]); return; } w.gem = X.mesh(P.seed); w.gem.position.set(g[0], 2.1, g[1]); w.gem.scale.setScalar(0.85); w.g.add(w.gem);
+      w.km = X.mesh(P.kame); w.km.scale.setScalar(1.05); w.kn = new T3.Group(); w.kn.add(w.km); w.km.rotation.y = Math.PI; w.g.add(w.kn); w.prog = ''; home(); var g = kp(q.g); if (w.found.kame || w.q.km) { w.kn.position.set(g[0], 2.05, g[1]); if (!w.found.kame) seed('kame', g[0], 2, g[1]); }
+      if (!w.found.kame && !w.q.km) { w.gem = X.mesh(P.seed); w.gem.position.set(g[0], 2.1, g[1]); w.gem.scale.setScalar(0.85); w.g.add(w.gem); }
       var cx = -3.9, cz = 12.6, d = 1.36; [['u', 0, -1, '#8fd0ff'], ['r', 1, 0, '#ffb3c7'], ['d', 0, 1, '#a8e89a'], ['l', -1, 0, '#ffd98a']].forEach(function (k) { var m = pd(cx + k[1] * d, cz + k[2] * d, k[3], 'arrow', RY[k[0]], function () { add(k[0]); }); }); pd(cx, cz, '#ff8a1f', 'go', 0, go); pd(cx + d, cz + d + 0.0, '#d8d3e2', 'undo', 0, function () { if (W.prog) { W.prog = W.prog.slice(0, -1); X.tone(360, 0.12, 0.1, 'triangle', 240); chips(); } });
       function pd(x, z, c, ic, r, f) { var m = new T3.Group(); m.add(X.mesh(P.pad, tm(c))); var i = X.mesh(P[ic]); i.rotation.y = r; m.add(i); m.position.set(x, 2, z); w.g.add(m); plate(x, 2, z, 1.18, 1.18, 0.15, f, m); return m; }
       chips();
@@ -152,12 +153,12 @@
     function home() { var h = kp(W.q.kame.s); W.kn.position.set(h[0], 2.05, h[1]); W.kn.rotation.y = 0; }
     var AR = { u: 0, r: 90, d: 180, l: 270 };
     function chips(at, bad) { var e = X.$('.sm-p'), on = W && W.prog && W.zone === 'kame' && !W.found.kame && W.gem; if (!on) { if (e) e.remove(); return; } if (!e) { e = document.createElement('div'); e.className = 'sm-p'; X.hud.appendChild(e); } e.innerHTML = W.prog.split('').map(function (k, i) { return '<i class="' + k + (i === at ? bad ? ' ng' : ' at' : '') + '"><svg viewBox="0 0 24 24" style="transform:rotate(' + AR[k] + 'deg)"><path d="M12 3l8 9h-5v9H9v-9H4z" fill="#2b2340"/></svg></i>'; }).join(''); }
-    function add(k) { if (W.found.kame || !W.gem) return; if (W.prog.length >= 14) return; W.prog += k; X.tone(480 + W.prog.length * 40, 0.12, 0.12, 'triangle'); W.idle = 0; chips(); }
+    function add(k) { if (W.found.kame || !W.gem) return; if (W.prog.length >= 14) { X.tone(300, 0.2, 0.12, 'triangle', 200); X.tip('▶ に とびのって、カメを うごかそう'); tipT = 6; return; } W.prog += k; X.tone(480 + W.prog.length * 40, 0.12, 0.12, 'triangle'); W.idle = 0; chips(); }
     function go() {
       if (!W.gem || busy) return; if (!W.prog) { X.tip('先《さき》に 矢印《やじるし》へ とびのろう'); return; } busy = true; var q = W.q.kame, r = C.walk(q, W.prog), i = 0, w = W; X.snd('charge'); home();
       (function next() { if (W !== w) return; if (i >= r.path.length - 1) return end(); var a0 = kp(r.path[i]), b0 = kp(r.path[i + 1]), k = W.prog[i]; chips(i); i++; W.kn.rotation.y = RY[k]; X.tone(300 + i * 30, 0.08, 0.08, 'square'); anim(0.42, function (u) { W.kn.position.set(a0[0] + (b0[0] - a0[0]) * u, 2.05 + Math.sin(u * Math.PI) * 0.25, a0[1] + (b0[1] - a0[1]) * u); }, next); })();
       function end() {
-        if (r.ok) { busy = false; var g = kp(q.g); W.g.remove(W.gem); W.gem = null; X.msg('おつかい できた！', 'ok dg', 1.4); chips(); return seed('kame', g[0], 2, g[1], true); }
+        if (r.ok) { busy = false; var g = kp(q.g); W.g.remove(W.gem); W.gem = null; W.q.km = 1; save(); X.msg('おつかい できた！', 'ok dg', 1.4); chips(); return seed('kame', g[0], 2, g[1], true); }
         wrong('kame'); if (r.hit) { W.kn.rotation.y = RY[W.prog[r.at]]; chips(r.at, true); X.noise(0.15, 0.25, 200); X.msg('ごつん！', 'ok dg', 1.1); } else X.msg('まだ とどかない', 'ok dg', 1.2);
         // ぶつかった所から先だけ消す。そこまでは合っているので 残す
         X.later(function () { if (W !== w) return; if (r.hit) W.prog = W.prog.slice(0, r.at); home(); busy = false; chips(); if ((W.miss.kame || 0) > 2) { var s = C.short(q), n = 0; while (n < W.prog.length && W.prog[n] === s[n]) n++; W.prog = s.slice(0, Math.min(n + 1, s.length)); chips(n); X.tip('つづきを かんがえてみよう'); } save(); }, 1300);
@@ -167,16 +168,16 @@
     // ---------------- なぞ4：もようの床（同じ・鏡・半回転） ----------------
     var MX = 4.6, MZ = 12, MS = 1.36;
     function moyou(w) {
-      var q = w.q.moyou, i; w.mt = []; w.ms = w.found.moyou ? q.t.slice() : [0, 0, 0, 0, 0, 0, 0, 0, 0]; w.over = 0;
+      var q = w.q.moyou, i; w.mt = []; if (w.q.mo && !w.found.moyou) seed('moyou', MX + 5 * MS + 0.1, 2.15, MZ + 4.4); w.ms = w.found.moyou || w.q.mo ? q.t.slice() : [0, 0, 0, 0, 0, 0, 0, 0, 0]; w.over = 0;
       for (i = 0; i < 9; i++) { var c = X.mesh(P.pad, tm(q.s[i] ? '#ff7fb0' : '#ffffff')); c.position.set(MX + (i % 3) * MS, 2, MZ + Math.floor(i / 3) * MS); w.g.add(c); }
-      var mx = MX + 3 * MS + 0.05; w.g.add(at(X.mesh(P.mirror, q.mode === 'mirror' ? null : tm('#fff')), mx, 2, MZ + MS)); var tg = tag({ copy: 'おなじ', mirror: 'かがみ', turn: 'はんかいてん' }[q.mode], 0.85, '#fff', '#8a4fd0', '#fff'); tg.position.set(mx, 4, MZ - 0.9); w.g.add(tg);
+      var mx = MX + 3 * MS + 0.05; w.g.add(at(X.mesh(P.mirror, q.mode === 'mirror' ? null : tm('#fff')), mx, 2, MZ + MS)); var tg = tag({ copy: 'おなじ', mirror: 'かがみ', turn: 'はんかいてん' }[q.mode], 0.85, '#fff', '#8a4fd0', '#fff'); tg.position.set(mx, 3.3, MZ - 0.9); w.g.add(tg); w.mg = tg;
       for (i = 0; i < 9; i++) (function (i) { var x = MX + (i % 3) * MS + 4 * MS + 0.1, z = MZ + Math.floor(i / 3) * MS, m = X.mesh(P.pad, tm(w.ms[i] ? '#ff7fb0' : '#a6d2ff')); m.position.set(x, 2, z); w.g.add(m); plate(x, 2, z, 1.2, 1.2, 0.15, function () { stomp(i); }, m); w.mt.push(m); })(i);
     }
     function paint(i, c) { W.mt[i].traverse(function (m) { if (m.isMesh) m.material = tm(c); }); }
     function stomp(i) {
       if (W.found.moyou || W.seeds.moyou) return; var q = W.q.moyou; W.ms[i] = 1 - W.ms[i]; paint(i, W.ms[i] ? '#ff7fb0' : '#a6d2ff'); X.tone(W.ms[i] ? 620 : 380, 0.14, 0.13, 'triangle'); W.idle = 0;
       if (W.ms[i] && !q.t[i]) { W.over++; if (W.over > 1) wrong('moyou'); if (W.over > 3) { q.t.forEach(function (v, k) { if (W.ms[k] && !v) { W.ms[k] = 0; } }); X.later(function () { W.ms.forEach(function (v, k) { paint(k, v ? '#ff7fb0' : q.t[k] ? '#ffe9a8' : '#a6d2ff'); }); X.tip('黄色《きいろ》の ところが こたえだよ'); }, 700); } }
-      if (W.ms + '' === q.t + '') { X.msg('そろった！', 'ok dg', 1.4); W.idle = 0; seed('moyou', MX + 5 * MS + 0.1, 2.15, MZ + 4.4, true); }
+      if (W.ms + '' === q.t + '') { X.msg('そろった！', 'ok dg', 1.4); W.idle = 0; W.q.mo = 1; save(); seed('moyou', MX + 5 * MS + 0.1, 2.15, MZ + 4.4, true); }
     }
     function wrong(id) { W.miss[id] = (W.miss[id] || 0) + 1; X.snd('put'); save(); }
 
@@ -184,8 +185,8 @@
     var an = []; function anim(sec, f, end) { an.push({ u: 0, s: X.still ? Math.min(sec, 0.2) : sec, f: f, end: end, w: W }); }
     function anims(dt) { for (var i = 0; i < an.length; i++) { var o = an[i]; o.u = Math.min(1, o.u + dt / o.s); if (o.w === W) o.f(o.u); if (o.u >= 1) { an.splice(i--, 1); if (o.end && o.w === W) o.end(); } } }
     var dead = 0; function fall(q) { if (dead) return; dead = 0.001; X.noise(0.45, 0.22, 900); for (var i = 0; i < 16; i++) X.dot(q.x, SEA + 0.1, q.z, (Math.random() - 0.5) * 5, 4 + Math.random() * 3, (Math.random() - 0.5) * 5, 0.16, i % 2 ? '#fff' : '#9fe0ff', 0.7); }
-    // 落ちたら：あわに入って、いちばん近い 立っていた場所へ
-    function bubble(dt) { var s = p.safe || { x: 2.5, y: 2, z: 18.5, yaw: 0 }; if (dead < 0.02) { bub.from = [p.x, SEA + 0.4, p.z]; } dead += dt; var u = Math.min(1, dead / 0.9), e = u * u * (3 - 2 * u), f = bub.from; p.put(f[0] + (s.x - f[0]) * e, f[1] + (s.y - f[1]) * e + Math.sin(u * Math.PI) * 1.6, f[2] + (s.z - f[2]) * e, p.yaw); bub.visible = true; bub.position.set(p.x, p.y + 0.95, p.z); if (u >= 1) { p.put(s.x, s.y + 0.05, s.z, s.yaw); bub.visible = false; dead = 0; X.tone(880, 0.12, 0.1, 'sine', 1300); X.burst(p.x, p.y + 1, p.z, 8, 2.5, ['#fff', '#bdf0ff']); } }
+    // 落ちたら：光の つぶに つつまれて、いちばん近い 立っていた場所へ
+    function bubble(dt) { var s = p.safe || { x: 2.5, y: 2, z: 18.5, yaw: 0 }; if (dead < 0.02) { bub.from = [p.x, SEA + 0.4, p.z]; } dead += dt; var u = Math.min(1, dead / 0.9), e = u * u * (3 - 2 * u), f = bub.from; p.put(f[0] + (s.x - f[0]) * e, f[1] + (s.y - f[1]) * e + Math.sin(u * Math.PI) * 1.6, f[2] + (s.z - f[2]) * e, p.yaw); for (var i = 0; i < 3; i++) { var g = dead * 14 + i * 2.1; X.dot(p.x + Math.cos(g) * 0.95, p.y + 0.3 + i * 0.55, p.z + Math.sin(g) * 0.95, 0, 0.6, 0, 0.17, i % 2 ? '#fff3a0' : '#ffffff', 0.5, 0); } if (u >= 1) { p.put(s.x, s.y + 0.05, s.z, s.yaw); dead = 0; X.tone(880, 0.12, 0.1, 'sine', 1300); X.burst(p.x, p.y + 1, p.z, 8, 2.5, ['#fff', '#bdf0ff']); } }
 
     // ---- なぞの場所に入ったら：カメラを見やすい向きへ、遊び方を1回だけ ----
     var ZN = { hashi: { in: function () { return W.hn < 2 && p.x > 1.5 && p.x < 13.2 && p.z > -1 && p.z < 10.4 && p.y < 5; }, aim: { yaw: -Math.PI / 2, pitch: 0.62, dist: 10.5 }, tip: '川《かわ》の 長《なが》さに ぴったりの 板《いた》に とびのろう' }, ishi: { in: function () { return p.x < -9.5 && p.x > -29 && p.z > -3 && p.z < 7.5 && p.y < 5; }, aim: { yaw: Math.PI / 2, pitch: 0.5, dist: 8.8 }, tip: 'きまりを 見《み》つけて、正《ただ》しい 石《いし》へ ジャンプ' }, kame: { in: function () { return p.x < -1.6 && p.x > -15 && p.z > 8 && p.z < 17; }, aim: { yaw: 0.25, pitch: 0.86, dist: 11.5, x: -9.5, z: 12 }, tip: 'カメに 道《みち》を おしえよう。さいごに ▶ へ' }, moyou: { in: function () { return p.x > 3.6 && p.x < 14.5 && p.z > 11 && p.z < 18; }, aim: { yaw: 0, pitch: 0.92, dist: 10.5 }, tip: '見本《みほん》を 見《み》て、右《みぎ》の 床《ゆか》に とびのろう' } }, told = {};
@@ -210,7 +211,7 @@
       H.tick(p, dt, X.still); sh.tick(); if (dead) sh.m.visible = false; spin(dt); sparkle(); if (mode === 'play') { zones(); helper(dt); } cm.tick(dt, pad.x); clearView(); if (mode === 'end' && !X.still && Math.random() < dt * 5) X.burst(p.x + (Math.random() - 0.5) * 8, p.y + 3, p.z + (Math.random() - 0.5) * 8, 5, 4); keepT += dt; if (keepT > 4 && p.on && mode === 'play') { keepT = 0; save(); }
     }
     var keepT = 0;
-    function spin(dt) { Object.keys(W.seeds).forEach(function (k) { var s = W.seeds[k]; s.a = Math.min(1, s.a + dt * 1.6); s.m.rotation.y += dt * 1.8; s.m.position.y = 0.25 + (X.still ? 0 : Math.sin(t * 2.2) * 0.12) + Math.sin(s.a * Math.PI) * 1.4; if (!X.still && Math.random() < dt * 2.4) X.dot(s.x + (Math.random() - 0.5) * 1.2, s.y + 0.6 + Math.random(), s.z + (Math.random() - 0.5) * 1.2, 0, 1.2, 0, 0.1, '#fff3a0', 0.8, 0); }); if (W.gem) { W.gem.rotation.y += dt * 1.5; } (W.pl || []).forEach(function (o) { o.tg.visible = o.g.visible && (W.zone === 'hashi' || Math.abs(p.x - 7) + Math.abs(p.z - 5) < 11); o.g.position.y = 2 + (o.hint && !X.still ? Math.abs(Math.sin(t * 5)) * 0.25 : 0); }); }
+    function spin(dt) { Object.keys(W.seeds).forEach(function (k) { var s = W.seeds[k]; s.a = Math.min(1, s.a + dt * 1.6); s.m.rotation.y += dt * 1.8; s.m.position.y = 0.25 + (X.still ? 0 : Math.sin(t * 2.2) * 0.12) + Math.sin(s.a * Math.PI) * 1.4; if (!X.still && Math.random() < dt * 2.4) X.dot(s.x + (Math.random() - 0.5) * 1.2, s.y + 0.6 + Math.random(), s.z + (Math.random() - 0.5) * 1.2, 0, 1.2, 0, 0.1, '#fff3a0', 0.8, 0); }); if (W.gem) { W.gem.rotation.y += dt * 1.5; } W.sg.visible = W.in < 5 && p.x < -6 && Math.abs(p.z - 2.5) < 9; W.mg.visible = Math.hypot(p.x - 9, p.z - 14) < 6.5; W.hs.forEach(function (h) { if (h.big) h.big.visible = !W.found.hashi && h === W.hs[W.hn] && p.x > 0 && Math.abs(p.z - 4.5) < 8; }); (W.pl || []).forEach(function (o) { o.tg.visible = o.g.visible && (W.zone === 'hashi' || Math.abs(p.x - 7) + Math.abs(p.z - 5) < 11); o.g.position.y = 2 + (o.hint && !X.still ? Math.abs(Math.sin(t * 5)) * 0.25 : 0); }); }
 
     // ---------------- 流れ ----------------
     function save() { if (mode === 'play' && W && p) { var s = p.safe || p; X.mark({ q: W.q, found: W.found, miss: W.miss, at: [s.x, s.y + 0.05, s.z, p.yaw] }); } }
@@ -224,7 +225,7 @@
       var ok = log.filter(function (x) { return x.ok; }).length, pz = log.filter(function (x) { return PUZ[x.q.k]; }), h = '<div class="bw-res"><div><span>' + F('見《み》つけた たね') + '</span><b>8</b></div><div><span>' + F('一度《いちど》も まちがえずに とけた なぞ') + '</span><b>' + pz.filter(function (x) { return x.ok; }).length + ' / 4</b></div></div><p>' + F('もう一度《いちど》 遊《あそ》ぶと、なぞが かわるよ') + '</p>';
       if (await X.result('しまの ぼうけん 大《だい》せいこう！', h, { game: 'shima', lv: S.lv, score: ok, right: ok, total: 8, log: log })) start();
     }
-    async function start() { mode = 'menu'; if (pad) pad.show(false); an = []; busy = false; dead = 0; bub.visible = false; X.sky('#49aef2', '#c9f1ff', '#c9f1ff'); sc.fog = new T3.Fog('#c9f1ff', 45, 230); world(null); H.joy = 0; X.bgm('town'); await X.menu('ぼうけん アイランド', '歩《ある》いて、とんで、光《ひか》る たねを 8つ さがそう。<br>落《お》ちても だいじょうぶ。時間《じかん》も 気《き》にしなくて いいよ。', [['学年《がくねん》', 'lv', X.LV]], S); play(); }
+    async function start() { mode = 'menu'; if (pad) pad.show(false); an = []; busy = false; dead = 0; X.sky('#49aef2', '#c9f1ff', '#c9f1ff'); sc.fog = new T3.Fog('#c9f1ff', 45, 230); world(null); H.joy = 0; X.bgm('town'); await X.menu('ぼうけん アイランド', '歩《ある》いて、とんで、光《ひか》る たねを 8つ さがそう。<br>落《お》ちても だいじょうぶ。時間《じかん》も 気《き》にしなくて いいよ。', [['学年《がくねん》', 'lv', X.LV]], S); play(); }
     X.el.classList.add('mi-sm'); pad = K.pad(X.el, { on: function () { return mode === 'play' && !X.$('.mi-ov'); }, turn: function (x, y) { cm.turn(x, y); } }); pad.el.style.zIndex = 0; pad.show(false);
     function size() { cam.fov = X.w / X.h < 0.8 ? 68 : 54; cam.updateProjectionMatrix(); } size();
     // 5・6さい の指の手本：はじめに 歩き方、つぎに 跳び方。なぞの板の上で 手が止まったら もう一度 跳び方
