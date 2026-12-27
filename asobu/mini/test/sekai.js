@@ -15,4 +15,7 @@ const pos = k => { const p = C.P[k - 1]; return [((p[5] < -26 ? p[5] + 360 : p[5
 console.log('25度より ずれる組', far.length, far.slice(0, 12).join('、'));
 [[1, 2, 2100], [1, 26, 10900], [1, 14, 9560], [1, 34, 7950], [1, 29, 17700], [15, 16, 880], [26, 27, 730]].forEach(([a, b, d]) => { const v = C.km(a, b); ok('きょり', Math.abs(v - d) <= 300, C.kanji(a) + '→' + C.kanji(b) + ' ' + v); });
 for (const lv of 'kabcd') { const c = new Set(); for (let i = 0; i < 800; i++) { const l = C.make(lv); l.forEach(o => c.add(o.k)); ok('8つ', l.length === 8 && new Set(l.map(o => o.r)).size === 8 && l.every(o => C.region(o.k).id === o.r && o.k !== C.START)); } ok('ぜんぶ出る', c.size === 39, c.size); }
+// 村人：36か国ぶん、つづり・読み・日本語・お礼がそろう。読みはカタカナ（日本語だけ ひらがな）。声の言語は そのつづりの字と合う
+const H = require('../sekai_hito.js').T, ZI = { zh: /[一-龥]/, ko: /[가-힣]/, mn: /[а-яүө]/i, ru: /[а-я]/i, th: /[ก-๛]/, hi: /[ऀ-ॿ]/, ar: /[؀-ۿ]/, el: /[α-ω]/i }; ok('村人36人', Object.keys(H).length === 36);
+Object.keys(H).forEach(k => { const t = H[k]; ok('村人の形', t.length === 12, C.kanji(+k)); ok('読み', [t[3], t[6]].every(s => (t[1] === 'ja' ? /^[ぁ-ん]+$/ : /^[ァ-ヶー ／]+$/).test(s)), t[3] + t[6]); ok('ふりがな', !/[一-龥]/.test(t[0].replace(/[一-龥]+《[ぁ-ん]+》/g, '')), t[0]); ok('字', !ZI[t[1]] || ZI[t[1]].test(t[2]) && ZI[t[1]].test(t[5]), t[2]); });
 console.log(bad ? bad + '件だめ' : '全部よい'); process.exit(bad ? 1 : 0);

@@ -1,7 +1,7 @@
 // 夜になる見た目と、夜の終わり（2026-12-27、本人依頼「夜になるとゲーム自体が夜になっていき、20時にはプレイできないように」）
 // ・終わりの2時間前から、画面の上に色を1枚重ねて、夕焼け→夜へ少しずつ暗くする（動きは付けない。古い iPad でも軽い）
 // ・10分前と3分前に絵と声で知らせ、時刻が来たら、今の1問や戦いの切れ目で保存して、夜の画面にする。切れ目が来なくても、5分後には必ず止める
-// ・朝になったら自分で開く。大人は、かけ算に答えると「今夜だけ長くする」「時刻を変える」ができる。大人の記録（s.oya）は止めない
+// ・朝になったら自分で開く。大人は、暗証番号を入れると「今夜だけ長くする」「時刻を変える」ができる。大人の記録（s.oya）は止めない
 // ・どのページでも、このファイルを1つ読むだけで効く。<script data-m="…"> main＝あそぶページ（ui.js が Yoru.start を呼ぶ）／cam＝宿題を撮るページ（色を重ねない・開き直さない）／無し＝ほかの遊びのページ
 // ・時刻は日本時間で数える（端末の「地域と時刻」を変えても同じ）。端末の時計が、ページの届いた時刻と15分よりずれていたら、届いた時刻の方を使う
 // ・手元で点検する時（127.0.0.1・localhost）は働かない。働かせるには localStorage の kids_yoru に { "test": 1 } を入れる
@@ -59,7 +59,7 @@
     + '#yrb button{font:700 18px/1.25 "Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;min-height:48px;padding:6px 16px;border-radius:14px;border:2px solid rgba(255,255,255,.55);background:rgba(10,16,56,.72);color:#eef1ff;margin:0;box-shadow:none}#yrb .yrv{width:64px;height:56px;padding:0;font-size:28px;margin-top:2px}#yrb .yra{position:absolute;right:calc(12px + env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));font-size:16px}'
     + '.yrp{position:absolute;left:50%;bottom:9vh;width:min(86vw,62vh,560px);aspect-ratio:560/250;transform:translateX(-50%)}.yrp img{position:absolute;max-width:none}.yrp .yrap{width:46%;left:4%;bottom:24%}.yrp .yrbp{width:46%;right:4%;bottom:24%}.yrp .yrcp{width:54%;left:23%;bottom:3%}.yrp svg{position:absolute;left:0;bottom:0;width:100%}.yrp.tr .yrap{left:-3%}.yrp.tr .yrbp{right:-3%}.yrp.tr{width:min(84vw,62vh,560px)}.yrp i{position:absolute;font:900 clamp(20px,4vh,38px)/1 sans-serif;color:#cfd8ff;font-style:normal}'
     + '.yrd{position:fixed;inset:0;z-index:2147483003;display:flex;align-items:center;justify-content:center;background:rgba(4,8,30,.66);padding:10px;box-sizing:border-box;font-family:"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif}.yrd>div{background:#fff8e6;color:#14285e;border:4px solid #14285e;border-radius:18px;padding:14px 18px;max-width:560px;width:100%;max-height:100%;overflow:auto;box-sizing:border-box;text-align:center;font-size:18px;line-height:1.5}.yrd h2{font-size:22px;margin:0 0 6px;line-height:1.35}.yrd h3{font-size:18px;margin:12px 0 4px;text-align:left}.yrd p{margin:0 0 4px;font-size:16px}.yrg{display:flex;flex-wrap:wrap;gap:8px}'
-    + '.yrd button{font:700 18px/1.2 "Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;min-height:48px;min-width:64px;padding:6px 12px;margin:0;border:3px solid #14285e;border-radius:12px;background:#fff;color:#14285e;box-shadow:none}.yrd button.y{background:#ffd84d}.yrk{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:8px 0}.yrd .yrk button{font-size:24px;min-width:0;padding:6px 0}.yrn{font-size:32px;font-weight:900;min-height:48px;border-bottom:3px solid #14285e;width:5em;margin:0 auto}.yrd .z{margin-top:14px;justify-content:center}'
+    + '.yrd button{font:700 18px/1.2 "Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;min-height:48px;min-width:64px;padding:6px 12px;margin:0;border:3px solid #14285e;border-radius:12px;background:#fff;color:#14285e;box-shadow:none}.yrd button.y{background:#ffd84d}.yrd .z{margin-top:14px;justify-content:center}'
     + '@media(max-width:560px){#yrs{font-size:20px;padding:4px 14px 4px 8px;gap:8px}#yrs svg{width:42px;height:42px}#yrs small{font-size:15px}}@media(max-height:480px){#yrs{top:calc(54px + env(safe-area-inset-top))}.yrc{top:4vh;gap:2px;right:44%}.yrp{left:73%;width:min(48vw,86vh);bottom:22vh}.yrd h3{margin-top:6px}.yrd button{min-height:44px}}@media print{#yrt,#yrs,#yrb,.yrd{display:none!important}}';
   // 景色だけにかける色（--y1・--y2）。歩く画面では、主人公のまわりが明るい（ランタン。--lx・--ly は主人公のいる所）。はじめの画面は、星と月を出す
   var STAR = "url(\"data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="420" height="300" fill="#fff"><path d="M30 40h4v4h-4zM120 90h3v3h-3zM210 30h5v5h-5zM300 110h3v3h-3zM380 50h4v4h-4zM70 170h3v3h-3zM170 200h4v4h-4zM260 180h3v3h-3zM350 230h5v5h-5zM20 260h4v4h-4zM140 280h3v3h-3zM400 160h3v3h-3z"/></svg>') + "\")";
@@ -127,18 +127,10 @@
     if (on) { if (box && !box.isConnected) H.appendChild(box); still(true); if (dirty && Date.now() >= retry) leave(); return; } if (!busy && !D.querySelector('.yrd') && calm(s.left <= -K.hard * MIN)) lock();
   }
 
-  // ---- 大人の方 ---- 答えの数字を打つ形（選ぶ形だと、当てずっぽうで通れるため）。まちがえたら閉じる
+  // ---- 大人の方 ---- 入口の暗証番号は kagi.js
   function sheet(h, f) { var o = el('<div class="yrd ov novb noruby"><div role="dialog">' + h + '</div></div>'); ['pointerdown', 'touchstart', 'touchmove'].forEach(function (k) { o.addEventListener(k, function (e) { e.stopPropagation(); }, { passive: true }); }); o.addEventListener('click', function (e) { e.stopPropagation(); var b = e.target.closest('button'); if (b) f(b, o); }); H.appendChild(o); return o; }
-  function check() {
-    var a = 12 + Math.floor(Math.random() * 7), b = 13 + Math.floor(Math.random() * 6), v = '';
-    return new Promise(function (ok) {
-      sheet('<h2>大人の方の確認</h2><p style="font-size:26px;font-weight:800">' + a + ' × ' + b + ' は？</p><div class="yrn">　</div><div class="yrk">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(function (n) { return '<button class="noic" data-n="' + n + '">' + n + '</button>'; }).join('') + '</div><div class="yrg z"><button class="noic" data-a="no">もどる</button><button class="noic" data-a="bs">1文字消す</button><button class="noic y" data-a="ok">決定</button></div>', function (q, o) {
-        var k = q.dataset.a; if (q.dataset.n) v = (v + q.dataset.n).slice(0, 4); else if (k === 'bs') v = v.slice(0, -1); else if (k === 'no' || v) { o.remove(); return ok(k === 'ok' && +v === a * b); } o.querySelector('.yrn').textContent = v || '　';
-      });
-    });
-  }
   X.adult = async function () {
-    if (D.querySelector('.yrd') || !await check()) return;
+    if (D.querySelector('.yrd') || !await Kagi.ask()) return;
     var c, s, o = sheet('', function (b) {
       var k = b.dataset.k, v = +b.dataset.v; if (k === 'x') { o.remove(); if (root.Sound && Sound.unlock) Sound.unlock(); return tick(); }
       s = state(now(), read()); if (k === 'cam') { mem('kids_ycam', String(s.stop)); o.remove(); if (MODE === 'cam') return tick(); root.location.href = DIR + 'toru/'; return; } if (k === 'end') write(v ? { end: v, off: 0, ext: 0 } : { off: 1, ext: 0 }); else if (k === 'open') write({ open: v, ext: 0 }); else write({ ext: v < 0 ? 0 : v ? Math.min(s.next, Math.max(now(), s.from) + v * MIN) : s.next }); draw();
