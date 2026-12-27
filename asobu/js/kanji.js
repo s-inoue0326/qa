@@ -4,9 +4,9 @@
 (function (root) {
   'use strict';
   var N = 12, LIM = { good: 7, miss: 20, missN: 15, top: 34, topN: 17, like: 0.8, like2: 0.68, near: 19, speck: 6, rival: 0.07, close: 0.012 };   // like2＝画数が合い、線のずれが near 以下のときの 形の近さの下限（く・二 のように線が少ない字は、少し開いただけで like が大きく下がるため）
-  // 読めるかの線引き。dm＝いちばん似た ほかの字との差、me＝お手本との形の近さ、cT・cU＝お手本の線・書いた線が、相手の線から離れてよい長さ（枠＝100）、d＝線のずれ。n の付く物は画数がちがう時、less の付く物は線が足りない時。sure＝形がはっきりその字の時
+  // 読めるかの線引き。dm＝いちばん似た ほかの字との差、me＝お手本との形の近さ、cT・cU＝お手本の線・書いた線が、相手の線から離れてよい長さ（枠＝100）、d＝線のずれ。rival・fit＝ほかの字の方が、線の位置もこの割合より近ければ外す（fit は、画数がその字と同じ時）。n の付く物は画数がちがう時、less の付く物は線が足りない時、longL＝線がこの倍より長いと なぐり書き。sure＝形がはっきりその字の時
   // 数字は、線ごとに始め・中・終わりをずらした「くずれた字」と、ほかの字・でたらめな線を比べて決めた（test/yomereba.js）
-  var READ = { dm: 0.12, me: 0.6, cT: 28, cU: 24, d: 26, rival: 0.8, nC: 18, nU: 18, nD: 23, sure: 0.02, sureMe: 0.84, sT: 24, sU: 26, lessC: 18, lessL: 0.92 };
+  var READ = { dm: 0.12, me: 0.6, cT: 28, cU: 24, d: 26, rival: 0.8, fit: 0.95, twin: 0.04, count: 0.6, nC: 18, nU: 18, nD: 23, sure: 0.02, sureMe: 0.84, sT: 24, sU: 26, lessC: 18, lessL: 0.92, longL: 1.45 };
   function unpack(s) { var r = []; for (var i = 0; i < s.length; i += 2) r.push([s.charCodeAt(i) - 0xA1, s.charCodeAt(i + 1) - 0xA1]); return r; }
   function dist(a, b) { return Math.hypot(a[0] - b[0], a[1] - b[1]); }
   // 線を同じ間かくの n 点にする
@@ -75,24 +75,25 @@
   // 手がさわった点が まじることがあるので、ごく短い線を外した形でも比べ、よい方をとる
   function judge(tpl, ink, others) {
     ink = clean(tpl, ink); if (!ink.length) return { g: 'miss', d: 100 };
-    var a = look1(tpl, ink, others), k = ink.filter(function (l) { return size(l) >= LIM.speck; }); if (a.g !== 'miss' || !k.length || k.length === ink.length) return a;
+    var a = look1(tpl, ink, others), k = ink.filter(function (l) { return size(l) >= LIM.speck; }); if (a.g !== 'miss' || a.near || !k.length || k.length === ink.length) return a;
     var b = look1(tpl, k, others); return b.g !== 'miss' ? b : a;
   }
   function size(l) { for (var s = 0, k = 1; k < l.length; k++) s += dist(l[k], l[k - 1]); return s; }
   function top(l) { return Math.max.apply(null, l); }
   function sum(R) { return R.reduce(function (v, l) { return v + size(l); }, 0); }
   function look1(tpl, ink, others) {
-    var U = ready(ink), F = shape(U), T = prep(tpl).R, g = gap(T, U), me = like(F, tpl.F), best = me, near = null, dn = U.length - T.length, ab = Math.abs(dn);
-    (others || []).forEach(function (o) { if (o === tpl) return; var v = like(F, prep(o).F); if (v > best) { best = v; near = o; } });
+    var U = ready(ink), F = shape(U), T = prep(tpl).R, g = gap(T, U), me = like(F, tpl.F), best = me, near = null, nx = null, nv = me - READ.twin, dn = U.length - T.length, ab = Math.abs(dn);
+    (others || []).forEach(function (o) { if (o === tpl) return; var v = like(F, prep(o).F); if (v > best) { best = v; near = o; } if (dn && v > nv && o.length === U.length) { nv = v; nx = o; } });
+    if (nx && gap(nx.R, U).d < g.d * READ.count) near = nx;   // 形はほぼ同じで、画数も線の位置も ほかの字に合う（ぴ と び、日 と 目）
     // 似た漢字どうし（大と犬、石と右）は、形の近さがほぼ同じなので線の位置でも比べる
-    var dm = best - me, gn = near && Math.abs(near.length - U.length) < 3 ? gap(near.R, U).d : 99, rival = near && (dm > LIM.rival || (dm > LIM.close && Math.abs(near.length - U.length) <= ab && gn < g.d * 0.8));
-    var ok = !(rival || me < (g.same && g.d <= LIM.near ? LIM.like2 : LIM.like) || ab > Math.max(1, T.length * 0.25) || g.d > (g.same ? LIM.miss : LIM.missN) || g.top > (g.same ? LIM.top : LIM.topN));
+    var dm = best - me, gn = near && Math.abs(near.length - U.length) < 3 ? gap(near.R, U).d : 99, ne = near && gn < g.d * (dn && near.length === U.length ? READ.fit : READ.rival), rival = near && (dm > LIM.rival || (dm > LIM.close && Math.abs(near.length - U.length) <= ab && gn < g.d * 0.8));
+    var ok = !(rival || ne && dn || me < (g.same && g.d <= LIM.near ? LIM.like2 : LIM.like) || ab > Math.max(1, T.length * 0.25) || g.d > (g.same ? LIM.miss : LIM.missN) || g.top > (g.same ? LIM.top : LIM.topN));
     if (!ok && ab < 3) {
       var cT = top(cover(T, U)), cU = top(cover(U, T)), R = READ, less = dn < 0 && (cT > R.lessC || sum(U) < sum(T) * R.lessL);   // less＝線が足りず、つなげて書いたのでもない
-      ok = !less && ((dm <= R.dm && me >= R.me && !(near && gn < g.d * R.rival) && (g.same ? cT <= R.cT && cU <= R.cU && g.d <= R.d : cT <= R.nC && cU <= R.nU && g.d <= R.nD)) || (dm <= R.sure && me >= R.sureMe && cT <= R.sT && cU <= R.sU));
+      ok = !less && !ne && sum(U) < sum(T) * R.longL && ((dm <= R.dm && me >= R.me && (g.same ? cT <= R.cT && cU <= R.cU && g.d <= R.d : cT <= R.nC && cU <= R.nU && g.d <= R.nD)) || (dm <= R.sure && me >= R.sureMe && cT <= R.sT && cU <= R.sU));
       if (ok) near = null;
     }
-    return { g: !ok ? 'miss' : g.same && g.d <= LIM.good ? 'good' : 'ok', d: Math.round(g.d * 10) / 10, top: Math.round(g.top), like: me, near: !ok && rival ? near : null };
+    return { g: !ok ? 'miss' : g.same && g.d <= LIM.good ? 'good' : 'ok', d: Math.round(g.d * 10) / 10, top: Math.round(g.top), like: me, near: !ok && (rival || ne) ? near : null };
   }
   // 書き順と向きが お手本どおりか（ひらがな用）。画数がちがえば false。点のような短い線は、順番だけ見て向きは見ない
   function order(tpl, ink) {

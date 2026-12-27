@@ -66,7 +66,7 @@
         re = Kanji.pack(ink); d.classList.remove('pk', 'cu'); play('put'); note.innerHTML = '<b class="wg">こう かくよ</b>'; await T.wait(250); if (!d.isConnected) return; IK.innerHTML = ''; await model(Math.min(2400, 480 * x.s.length), true); if (!d.isConnected) return; await T.wait(T.still ? 1200 : 400); if (!d.isConnected) return;
         NB.innerHTML = ''; first = false; cue = x.s.length; end = false; clear(); if (q('[data-w=alt]')) q('[data-w=alt]').disabled = false; q('[data-w=peek]').disabled = false; open();
       }
-      function redo(r) { return re && (r.g !== 'miss' || ink.length * 2 > x.s.length && r.like > 0.5); }
+      function redo(r) { return re && (r.g !== 'miss' || !r.near && ink.length * 2 > x.s.length && r.like > 0.5); }
       // 単語：1文字書き終わった。形か書き順がちがえば、動くお手本を見せてから次の文字へ
       async function letter() {
         halt(); end = true; put(); var r = Kanji.judge(x.s, ink, o.all); if (r.g === 'miss' && !re && !TR) return again();
