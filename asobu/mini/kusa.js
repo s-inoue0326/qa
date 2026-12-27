@@ -122,7 +122,7 @@
     function drops(t) { W.dp.forEach(function (u, n) { var d = ((u + (X.still ? 0 : t * 0.022)) % 1) * LEN[LEN.length - 1], i = 1; while (LEN[i] < d) i++; var a = WAY[i - 1], b = WAY[i], v = (d - LEN[i - 1]) / (LEN[i] - LEN[i - 1]); MM.makeTranslation(a[0] + (b[0] - a[0]) * v, a[1] + (b[1] - a[1]) * v, a[2] + (b[2] - a[2]) * v); W.dm.setMatrixAt(n, MM); }); W.dm.instanceMatrix.needsUpdate = true; }
     function tick(dt) { W.idle = 0; if (W.sp.some(function (s) { return s.a > 0.5; })) W.up = true; else if (W.up && p.on) { W.up = false; if (p.ride && p.ride.f && !A.busy && A.mode === 'play') p.ride.f(p.ride); }   // 水や つぶから とんで 台に下りた時も、のったことにする
       var gt = p.on && p.ride && p.ride.gate; W.gt = gt && p.speed < 1.5 && A.mode === 'play' ? (W.gt || 0) + dt : 0; if (W.gt > 0.7) { W.gt = 0; gt(); }   // 入口・出口は、止まるだけでも 入れる
-      var o = cur(); if (!o) { box.hidden = true; return false; } if (W.on !== o) { if (W.last !== o) { if (W.last && !X.small) A.tip(C.P[W.last.k][2], 7); W.tm = 0; tell(o); }   // たねを取ると帯が消えるので、教える文を もう一度（5・6さいは 声で聞いている）
+      var o = cur(); if (!o) { box.hidden = true; return false; } if (W.on !== o) { if (W.last !== o) { if (W.last) A.tip(X.small ? '' : C.P[W.last.k][2], 7); W.tm = 0; tell(o); }   // たねを取ると帯が消えるので、教える文を もう一度（5・6さいは もう声で聞いたので消し、つぎの行き先を読む）
       W.last = W.on = o; } if (A.mode === 'play') W.tm += dt; look(o); return false; }
     function tell(o) { var w = W; X.later(function () { if (W === w && cur() === o && !o.ok && A.mode === 'play') { if (X.small) { X.quiet(); X.read(); } box.classList.remove('nw'); void box.offsetWidth; box.classList.add('nw'); } }, W.last ? 2400 : 3200); }
     function spin(dt, t) {
