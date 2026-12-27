@@ -171,3 +171,6 @@
 .mi-ask .mi-w{float:left;width:44px;height:44px;font-size:26px}
 /* あつめて ピクニック：説明の帯は、しき物をかくさないように 上へ */
 .mi.mi-pk .mi-tip{bottom:auto;top:calc(66px + var(--t));max-width:58%;font-size:16px}@media (max-width:620px){.mi.mi-pk .mi-tip{max-width:calc(100% - 40px);font-size:14px}}@media (max-height:480px){.mi.mi-pk .mi-tip{top:calc(8px + var(--t));max-width:46%;font-size:13px}}@media (max-aspect-ratio:95/100) and (min-width:621px){.mi.mi-pk .mi-tip{max-width:40%}}@media (max-width:620px){.mi.mi-pk .mi-tip{max-width:44%;font-size:12px}}
+/* みんなの iPadで 遊ぶ：待ち合わせ */
+.hy-l{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0}.hy-l>div{display:grid;justify-items:center;gap:4px;background:#fff;border:4px solid var(--c);border-radius:16px;padding:10px 4px;font-size:18px;min-height:104px}.hy-l .mi-no{font-size:26px}.hy-l>.on{background:#fff0a8}.hy-l>.no{border:4px dashed #cdbfa5;align-content:center;color:#b3a488;font-size:26px}.hy-s{font-weight:800}
+@media (max-width:620px),(max-height:480px){.hy-l{gap:5px;margin:4px 0}.hy-l>div{padding:4px 2px;font-size:13px;min-height:70px}.hy-l .mi-no{font-size:18px}}

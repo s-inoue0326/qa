@@ -15,7 +15,7 @@
     { id: 'cook', n: 'はかって キッチン', s: 'かさ・重《おも》さ・時間《じかん》・分数《ぶんすう》', libs: [['cook_core.js', 'CookCore']] },
     { id: 'dash', n: 'ドッカン ダッシュ', s: 'きまりを見《み》つける・数《かず》のならび', libs: [['dash_core.js', 'DashCore']] },
     { id: 'golf', n: 'ピタッと ゴルフ', s: '数《かず》の大《おお》きさ・あと いくつ', libs: [['golf_core.js', 'GolfCore']] },
-    { id: 'picnic', n: 'あつめて ピクニック', s: 'みんなで 同時《どうじ》に・数《かず》をつくる・九九《くく》', libs: [['picnic_core.js', 'PicnicCore']] }
+    { id: 'picnic', n: 'あつめて ピクニック', s: 'みんなで 同時《どうじ》に・数《かず》をつくる・九九《くく》', libs: [['picnic_core.js', 'PicnicCore'], ['heya.js', 'Heya']] }
   ];
   var made = {};
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
@@ -161,18 +161,18 @@
     X.ov = function (html, cls) { X.off(); quiet(); key = {}; var o = document.createElement('div'); o.className = 'mi-ov ' + (cls || ''); o.innerHTML = F(html); o.made = Date.now(); el.appendChild(o); o.addEventListener('click', function (e) { if (Date.now() - o.made < 300 && e.isTrusted) { e.stopPropagation(); return; } if (e.target.closest('button')) { if (SND) SND.unlock(); X.snd('tap'); } }, true); return o; };   // 出てすぐは受けない（前の画面の連打で 押してしまわないように）
     X.row = function (n, k, l, v) { return '<div class="mi-row" data-r="' + k + '"><span>' + n + '</span><div' + (l.length > 5 ? ' class="w"' : '') + '>' + l.map(function (x) { var on = String(x[0]) === String(v); return '<button data-k="' + k + '" data-v="' + x[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">' + x[1] + '</button>'; }).join('') + '</div></div>'; };
     // 遊びの最初の画面：rows＝[[見出し, 名前, [[値, 文字]…]]…]、S＝選んだ値を入れる所
-    X.menu = function (t, lead, rows, S) {
+    X.menu = function (t, lead, rows, S, more) {   // more＝[[名前, 言葉, 押した時]]：もう1つの遊び方のボタン
       X.lead = F(lead).replace(/<rt>.*?<\/rt>/g, '').replace(/<br>/g, '。').replace(/<[^>]*>/g, '');
       if (X.from) {   // つづきから
-        var f = X.from; X.from = null; if (!f.st) return X.menu(t, lead, rows, S); X.kept = f; Object.keys(S).forEach(function (k) { if (f.S && f.S[k] != null) S[k] = f.S[k]; }); if (G && G.pick) G.pick(S);
+        var f = X.from; X.from = null; if (!f.st) return X.menu(t, lead, rows, S, more); X.kept = f; Object.keys(S).forEach(function (k) { if (f.S && f.S[k] != null) S[k] = f.S[k]; }); if (G && G.pick) G.pick(S);
         return new Promise(function (ok) { X.hud.innerHTML = ''; var o = X.ov('<div class="mi-pn"><h2>' + t + '</h2><p>前《まえ》の つづきから できるよ</p><div class="mi-c"><button data-new>はじめから</button><button class="go">つづきから</button></div></div>'); function on(re) { X.kept = null; X.re = re ? JSON.parse(JSON.stringify(f.st)) : null; X.st = re ? f.st : null; X.base = re ? 0 : f.right || 0; X.off(); psb(); ok(); } o.querySelector('.go').onclick = function () { on(true); }; o.querySelector('[data-new]').onclick = function () { on(false); }; });
       }
-      return new Promise(function (ok) { X.hud.innerHTML = ''; var o = X.ov('<div class="mi-pn"><h2>' + t + '</h2>' + rows.map(function (r) { return X.row(r[0], r[1], r[2], S[r[1]]); }).join('') + '<p>' + lead + '</p><div class="mi-c"><button data-back>もどる</button><button class="go">スタート</button></div></div>');
+      return new Promise(function (ok) { X.hud.innerHTML = ''; var o = X.ov('<div class="mi-pn"><h2>' + t + '</h2>' + rows.map(function (r) { return X.row(r[0], r[1], r[2], S[r[1]]); }).join('') + '<p>' + lead + '</p><div class="mi-c"><button data-back>もどる</button>' + (more || []).map(function (m) { return '<button data-m="' + m[0] + '">' + m[1] + '</button>'; }).join('') + '<button class="go">スタート</button></div></div>'); (more || []).forEach(function (m) { o.querySelector('[data-m="' + m[0] + '"]').onclick = function (e) { e.stopPropagation(); m[2](); }; });
         o.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b || e.isTrusted && Date.now() - o.made < 300) return; if (b.dataset.k) { S[b.dataset.k] = b.dataset.v; [].forEach.call(b.parentNode.children, function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); if (G && G.pick) G.pick(S); } else if (b.dataset.back != null) (opt.only ? close : hub)(); else { X.off(); psb(); ok(); } });
         function few() { o.querySelectorAll('.mi-row').forEach(function (r) { var k = r.dataset.r; r.hidden = /^l[1-3]$/.test(k) && +k.charAt(1) >= +S.n; }); } if (rows.some(function (r) { return r[1] === 'l1'; })) { few(); o.addEventListener('click', few); }
       });
     };
-    function psb() { X.hud.innerHTML = '<button class="mi-ps" aria-label="止める"><svg viewBox="0 0 24 24" fill="#2b2340"><rect x="4" y="3" width="6" height="18" rx="1.5"/><rect x="14" y="3" width="6" height="18" rx="1.5"/></svg></button>'; $('.mi-ps').onclick = pause; }
+    X.play0 = function () { psb(); }; function psb() { X.hud.innerHTML = '<button class="mi-ps" aria-label="止める"><svg viewBox="0 0 24 24" fill="#2b2340"><rect x="4" y="3" width="6" height="18" rx="1.5"/><rect x="14" y="3" width="6" height="18" rx="1.5"/></svg></button>'; $('.mi-ps').onclick = pause; }
     X.msg = function (h, cls, sec) { var m = $('.mi-msg'); if (m) m.remove(); m = document.createElement('div'); m.className = 'mi-msg mi-out show ' + (cls || ''); m.style.setProperty('--d', (sec || 1.6) + 's'); m.innerHTML = F(h); m.setAttribute('role', 'status'); el.appendChild(m); m.addEventListener('animationend', function () { m.remove(); }); };
     X.tip = function (h) { var m = $('.mi-tip'); if (m) m.remove(); if (!h) return; m = document.createElement('div'); m.className = 'mi-tip'; m.innerHTML = F(h); X.hud.appendChild(m); };
     // ---- 問題：時間は計らない。q＝{ q: 式, a, c: 3つ, lead: 場面の文, pic: まちがえたときに見せる絵（HTML）, see: 記録とプリント用の絵（js/quiz.js と同じ形）, full: 答えの入った式, step, k }。1回目で合ったら true ----
