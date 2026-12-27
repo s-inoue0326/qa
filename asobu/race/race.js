@@ -4,7 +4,7 @@
 (function (root) {
   'use strict';
   var BASE = (document.currentScript && document.currentScript.src || '').replace(/[^/]*$/, ''), VER = (document.currentScript && (document.currentScript.src.match(/\?.*$/) || [''])[0]) || '';
-  var COURSES = [['shima', '緑《みどり》の島《しま》'], ['yuki', '夜《よる》の雪山《ゆきやま》']], LEVELS = ['やさしい', 'ふつう', 'むずかしい'];
+  var COURSES = [['shima', '緑《みどり》の島《しま》'], ['yuki', '夜《よる》の雪山《ゆきやま》'], ['sakura', '桜《さくら》の道《みち》'], ['tani', '夕日《ゆうひ》の谷《たに》'], ['omocha', 'おもちゃ工場《こうじょう》']], LEVELS = ['やさしい', 'ふつう', 'むずかしい'];
   var NAME = { unicorn: 'ユニコーン', phoenix: 'フェニックス', ghost: 'フワフワン', grass: 'ハッパッパ', ice: 'カチコチン', metal: 'ガッチン', water: 'ジャブジャブン', boy: '男《おとこ》の子《こ》', girl: '女《おんな》の子《こ》' };
   var ITEM = { rocket: 'ロケット', boulder: 'ゴロゴロブロック', toy: 'つみき', shield: 'バリア' };
   var SVG = { pause: '<svg viewBox="0 0 24 24" fill="#2b2340"><rect x="4" y="3" width="6" height="18" rx="1.5"/><rect x="14" y="3" width="6" height="18" rx="1.5"/></svg>', star: '<svg viewBox="0 0 24 24" fill="#ffd84a"><path d="M12 1.8l3.1 6.6 7.1.9-5.2 5 1.3 7.2L12 18l-6.3 3.5L7 14.3 1.8 9.3l7.1-.9z"/></svg>', left: '<svg viewBox="0 0 24 24"><path d="M17 3v18L4 12z"/></svg>', right: '<svg viewBox="0 0 24 24"><path d="M7 3v18l13-9z"/></svg>' };
@@ -243,7 +243,7 @@
         else if (e.t === 'item') snd('heal'); else if (e.t === 'use' && e.k < men) { snd(e.item === 'shield' ? 'guard' : e.item === 'rocket' ? 'dodge' : 'hit'); }
         else if (e.t === 'hit') { var h = g.karts[e.k]; if (e.k < men) { snd('big'); view.shake(0.5, e.k); } else if (e.by != null && e.by < men) { snd('hit'); if (men < 2) msg('<small>当《あ》たった！</small>', 'ok', 0.9); } view.burst(h.x, h.y, h.z, ['#ffd84a', '#ffffff', '#ff6f61'], 14, 5); }
         else if (e.t === 'block') { if (e.k < men) { snd('guard'); if (men < 2) msg('<small>守《まも》った！</small>', 'ok', 0.9); } } else if (e.t === 'break') { var w = g.T.pos(e.s, e.o); view.burst(w.x, w.y, w.z, e.item === 'toy' ? ['#e8483f', '#2f86e8', '#ffc62e'] : ['#8e8698', '#a79fb2'], 12, 5); }
-        else if (e.t === 'hop') beep(300, 0.08, 0.04, 480); else if (e.t === 'hold') beep(440, 0.08, 0.04); else if (e.t === 'trick') { beep(700, 0.18, 0.05, 1400); view.burst(me.x, me.y + 0.6, me.z, ['#ffd84a', '#ff6fa5', '#48c6e8'], 12, 5); } else if (e.t === 'charge') beep([0, 660, 880, 1175][e.lv], 0.09, 0.045); else if (e.t === 'jump') snd('dodge'); else if (e.t === 'land') snd('put'); else if (e.t === 'wall') snd('put'); else if (e.t === 'bump') { if (g.time - bell > 1) { bell = g.time; snd('put'); } }
+        else if (e.t === 'hop') beep(300, 0.08, 0.04, 480); else if (e.t === 'hold') beep(440, 0.08, 0.04); else if (e.t === 'trick') { beep(700, 0.18, 0.05, 1400); view.burst(me.x, me.y + 0.6, me.z, ['#ffd84a', '#ff6fa5', '#48c6e8'], 12, 5); } else if (e.t === 'charge') beep([0, 660, 880, 1175][e.lv], 0.09, 0.045); else if (e.t === 'jump') snd('dodge'); else if (e.t === 'land') snd('put'); else if (e.t === 'wall') snd('put'); else if (e.t === 'bop') { snd('put'); beep(300, 0.18, 0.05, 620); } else if (e.t === 'bump') { if (g.time - bell > 1) { bell = g.time; snd('put'); } }
         else if (e.t === 'lap' && men > 1) { if (e.lap === g.laps && !g.last) { g.last = true; bgm('race2'); } } else if (e.t === 'lap') { var lastLap = e.lap === g.laps; msg(lastLap ? '最後《さいご》の1周《しゅう》！' : e.lap + '周目《しゅうめ》', 'ok', 1.5); snd('win'); if (lastLap) bgm('race2'); }
         else if (e.t === 'goal' && e.k === 0) goal();
       }); g.events.length = 0;
