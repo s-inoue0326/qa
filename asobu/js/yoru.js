@@ -64,8 +64,8 @@
   // 景色だけにかける色（--y1・--y2）。歩く画面では、主人公のまわりが明るい（ランタン。--lx・--ly は主人公のいる所）。はじめの画面は、星と月を出す
   var STAR = "url(\"data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="420" height="300" fill="#fff"><path d="M30 40h4v4h-4zM120 90h3v3h-3zM210 30h5v5h-5zM300 110h3v3h-3zM380 50h4v4h-4zM70 170h3v3h-3zM170 200h4v4h-4zM260 180h3v3h-3zM350 230h5v5h-5zM20 260h4v4h-4zM140 280h3v3h-3zM400 160h3v3h-3z"/></svg>') + "\")";
   // 明かりの板は小さく作って10倍に広げる（画面の9倍の板を持つと、古い iPad のメモリを使いすぎるため）
-  css += '.yrl body{visibility:hidden}.yr1 .fld,.yr1 .arena,.yr1 .dojo,.yr1 .ttl,.yr1 .chi,.yr1 .kvw{isolation:isolate}.yr1 .fld::after{content:"";position:absolute;left:35%;top:35%;width:30%;height:30%;will-change:transform;pointer-events:none;background:radial-gradient(circle at 50% 50%,rgba(255,214,120,.1) 0,rgba(255,190,90,.06) 9px,var(--y1) 33px);transform:translate3d(var(--lx,0px),var(--ly,0px),0) scale(10)}'
-    + '.yr1 .arena::before,.yr1 .dojo::before,.yr1 .ttl::before,.yr1 .chi::before,.yr1 .kvw::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(var(--y1),var(--y2))}.yr1 .act img{filter:brightness(var(--yb))}'
+  css += '.yrl body{visibility:hidden}.yr1 .fld,.yr1 .arena,.yr1 .dojo,.yr1 .ttl,.yr1 .chi,.yr1 .kvw,.yr1 .ky-l{isolation:isolate}.yr1 .fld::after{content:"";position:absolute;left:35%;top:35%;width:30%;height:30%;will-change:transform;pointer-events:none;background:radial-gradient(circle at 50% 50%,rgba(255,214,120,.1) 0,rgba(255,190,90,.06) 9px,var(--y1) 33px);transform:translate3d(var(--lx,0px),var(--ly,0px),0) scale(10)}'
+    + '.yr1 .arena::before,.yr1 .dojo::before,.yr1 .ttl::before,.yr1 .chi::before,.yr1 .kvw::before,.yr1 .ky-l::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(var(--y1),var(--y2))}.yr1 .act img{filter:brightness(var(--yb))}'
     + '.yr1 .fld>.todo,.yr1 .fld>#hpx,.yr1 .fld>#bg,.yr1 .fld>.toast,.yr1 .fld>#mm,.yr1 .fld>.loot{z-index:1}.yoru .ttl::before{background:' + STAR + ' 0 0/420px 300px,linear-gradient(var(--y1),var(--y2))}';
   H.appendChild(el('<style>' + css + '</style>'));
 

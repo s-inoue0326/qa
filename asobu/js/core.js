@@ -421,6 +421,7 @@
     C.guarded = function (s, dodge) { s.dodged = dodge ? (s.dodged || 0) + 1 : 0; };
     // ---- レース。コインは1回目で合った数で決め、1日の回数をこえたら増えない ----
     C.miniDone = function (s, right, day, V) { var d = s.mini = s.mini && s.mini.d === day ? s.mini : { d: day, n: 0 }, c = d.n < V.perDay ? Math.min(right, V.max) * V.coin : 0; if (right) { if (d.n < V.perDay) C.tane(s, '', day, Math.min(right, V.max)); d.n++; } s.coin += c; return { coin: c, left: Math.max(0, V.perDay - d.n) }; };   // ゲームセンター
+    C.kyoDone = function (s, n, day, g) { if (g && s.kyo && s.kyo.g === g) return 0; var V = R.kyo, d = s.kyo = s.kyo && s.kyo.d === day ? s.kyo : { d: day, n: 0 }, c = n && d.n < V.perDay ? V.coin : 0; if (n) d.n++; if (g) d.g = g; s.coin += c; return c; };   // みんなでバトル（kyo.js）。1問でも解いた子は、全員同じ数のコイン。g＝戦いの番号（同じ戦いで2回もらわない）
     C.raceDone = function (s, right, day, V) { var d = s.race = s.race && s.race.d === day ? s.race : { d: day, n: 0 }, c = d.n < V.perDay ? right * V.coin : 0; if (d.n < V.perDay) C.tane(s, '', day, right || 0); d.n++; s.coin += c; return { coin: c, left: Math.max(0, V.perDay - d.n) }; };
     // ---- 会話の場面（1日1話）。どれを選んだかは残さない。s.kaiwa＝n 場面ごとの回数・d 最後に聞いた日・id その場面・p そのひとこと・ask まだ「やってみた？」と聞いていない・y やってみた数・no まだの数 ----
     // ---- おすすめの設定（学年・年齢を選ぶだけ）。中身は rules.json の osusume。算数・漢字の始める所は、もう決めてある記録では変えない（keep） ----
