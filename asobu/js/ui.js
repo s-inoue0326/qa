@@ -405,7 +405,7 @@
       }
       msg(big ? 'とどめだ！' : '攻撃が当たった！'); pose(U.f, 'attack'); if (U.h) pose(U.h, 'attack'); await Fx.play(ar, { type: type, lv: big ? 2 : 1, a: [U.f.offsetLeft + c[2] * (fa.flip ? 1 - m[0] : m[0]), U.f.offsetTop + c[2] * m[1]], b: f, gy: base }); if (gone()) return;
       s.ow.f.hp = end ? 0 : Math.max(0, s.ow.f.hp - 1); Sound.play(big && !s.opt.calm ? 'big' : 'hit'); hp(); await shake(U.e); if (gone()) return; pose(U.f, 'idle'); if (U.h) pose(U.h, 'idle'); if (s.ow.f.hp) { pose(U.e, 'idle'); save(); return; }
-      var fo = s.ow.f, eg = !tiny() && C.eggDrop(s, fo, fo.id, today()); delete s.ow.f; s.ow.w = (s.ow.w || 0) + 1; save(); U.e.classList.remove('idle'); U.e.classList.add('out'); pose(U.e, 'out'); pose(U.f, 'joy'); if (U.h) pose(U.h, 'joy'); msg('たおした！'); Sound.play('get'); if (eg) { await T.wait(350); if (gone()) return; msg('たおした！<br>たまごを落とした！'); await eggFall(ar, f, base, gone); await T.wait(700); } else await T.wait(1000);
+      var fo = s.ow.f, eg = C.eggDrop(s, fo, fo.id, today()); delete s.ow.f; s.ow.w = (s.ow.w || 0) + 1; save(); U.e.classList.remove('idle'); U.e.classList.add('out'); pose(U.e, 'out'); pose(U.f, 'joy'); if (U.h) pose(U.h, 'joy'); msg('たおした！'); Sound.play('get'); if (eg) { await T.wait(350); if (gone()) return; msg('たおした！<br>たまごを落とした！'); await eggFall(ar, f, base, gone); await T.wait(700); } else await T.wait(1000);
     }
     return { meet: meet, turn: turn, off: function () { ro.disconnect(); } };
   }
