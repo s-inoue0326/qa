@@ -256,6 +256,12 @@ Object.keys(R.mode).forEach(function (hard) { ['random', 'normal'].forEach(funct
   if (C.zaiBox(s) || Object.keys(C.zaiHave(s)).length || C.zaiNext(s).on !== 2) ng('材料：はじめ'); for (var i = 0; i < 48; i++) q('c' + i, true); if (C.zaiBox(s) !== 10 || C.zaiHave(s).tairu !== 12) ng('材料：箱 ' + JSON.stringify(C.zaiHave(s))); var g = C.zaiGift(s); if (C.zaiGift(s, true) !== g || C.zaiHave(s)[g.k] !== g.n || C.zaiGift(s) === g) ng('注文のお礼');
   var L = require('../tochi/core.js').LIST.filter(function (b) { return b.zai; }).map(function (b) { return b.k; }).sort().join(), M = R.zai.list.concat(R.zai.gift, Object.keys(R.soto.gift).map(function (b) { return R.soto.gift[b]; }), Object.keys(R.soto.box).map(function (b) { return R.soto.box[b]; })).map(function (z) { if (!require('fs').existsSync(__dirname + '/../tochi/kagu/' + z.k + '.webp')) ng('材料の絵 ' + z.k); return z.k; }).sort().join(); if (L !== M) ng('材料の一覧 ' + L + ' / ' + M);
 })();
+// 自分の家のブロック：はじめは 置いてある分＋start、正解1つで per、当てた分は もらえる（同じ大きさは1日1回）。学年ごとの設計図の段と、家のブロックの数
+(function () {
+  var s = C.newSave(4), B = R.zai.brick, n = C.bricks(s, 226), i; if (n !== 226 + B.start || C.brickUp(s) !== 0 || C.bricks(s, 5) !== n) ng('はじめのブロック ' + n); C.solved(s, { right: true, k: 'x' }, 'd1'); if (C.bricks(s, 0) !== n + B.per || C.brickUp(s) !== B.per || C.brickUp(s) !== 0) ng('正解でふえるブロック');
+  C.solved(s, { right: false, k: 'y' }, 'd1'); if (C.bricks(s, 0) !== n + B.per) ng('まちがいでは ふえも へりもしない'); C.estDone(s, 'kabe4x3', true, true, 12, 'd1'); if (C.bricks(s, 0) !== n + B.per * 2 + 12 || C.estSeen(s, 'd1').join() !== 'kabe4x3' || C.estSeen(s, 'd2').length) ng('当てた分のブロック');
+  s = C.newSave(4); C.setMath(s, 3, 1); C.planStart(s); if (s.plan.lv !== R.plan.start[3]) ng('設計図の はじまりの段 ' + s.plan.lv); s.plan.lv = 2; C.planStart(s); if (s.plan.lv !== 2) ng('下がった段を また上げた'); i = R.monsters.filter(function (m) { return R.tiers[m.tier].home === 4; })[0].id; if (C.homeSize(s, i) !== 4 + R.plan.more[3]) ng('家のブロックの数 ' + C.homeSize(s, i)); s.small = { age: 5 }; if (C.homeSize(s, i) !== 4) ng('5さいの家のブロック');
+})();
 // 外の世界：勝つと材料2こ、宝箱は はじめ2こ・同じ日は無し・次の日1こ。見えているモンスターを決めても、記録は変わらない
 (function () {
   var s = C.newSave(9), a, b; s.friend = 'p1'; if (C.sotoWin(s, 'mori').n !== 2 || C.zaiHave(s).kinoko !== 2) ng('外の材料'); if (!C.sotoBox(s, 'umi', 'd1', true) || C.sotoBox(s, 'umi', 'd1').n !== 2 || C.sotoBox(s, 'umi', 'd1') || C.sotoBox(s, 'umi', 'd2').n !== 1 || C.zaiHave(s).yashi !== 3) ng('外の宝箱');

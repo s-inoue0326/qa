@@ -95,6 +95,12 @@
     X.free = function () { return MAX - X.blocks; };
     // 買った物が、あと いくつ置けるか（rule.have＝{ 名前: 持っている数 }。渡さなければ、いくつでも）。買わない物は Infinity
     X.left = function (id) { var b = BY[id], n = 0; if (!b || !b.buy && !b.zai || !rule.have) return Infinity; for (var i = 0; i < a.length; i++) if (a[i] >> 2 === id) n++; return Math.max(0, (rule.have[b.k] || 0) - n); };
+    // 基本のブロック（家具・特別な材料・買った物ではない物）は、どれでも同じ1こ。rule.pool＝持っている全部の数（渡さなければ、いくつでも）。はじめの地面のマス（y が BASE より下）は数えない
+    function basic(b) { return !!b && b.g !== 'kagu' && !b.zai && !b.buy; }
+    X.basic = function (id) { return basic(BY[id]); }; X.used = function () { for (var n = 0, i = BASE * W * D; i < a.length; i++) if (basic(BY[a[i] >> 2])) n++; return n; }; X.rest = function () { return rule.pool == null ? Infinity : Math.max(0, rule.pool - X.used()); };
+    // まとめて建てる（matome.js）。1つでも置けないマスがあれば 何もしない。gift＝その分のブロックをもらう
+    X.fits = function (l, id) { return basic(BY[id]) && l.length > 0 && X.blocks + l.length <= MAX && l.every(function (c) { return c[1] >= BASE && room(c[0], c[1], c[2]) && !code(c[0], c[1], c[2]); }); };
+    X.many = function (l, id, r, gift) { if (!X.fits(l, id)) return { ok: false, why: 'space' }; if (gift) { if (rule.pool != null) rule.pool += l.length; } else if (X.rest() < l.length) return { ok: false, why: 'brick' }; return act(l.map(function (c) { return [at(c[0], c[1], c[2]), 0, id * 4 + (BY[id].s ? (r || 0) & 3 : 0)]; })); };
     // 2マスの物の もう1つのマス
     function other(x, y, z, b, r) { return b.tall ? [x, y + 1, z] : b.long ? [x - DIR[r][0], y, z - DIR[r][2]] : null; }
     // 触ったマスから、もとのマスへ（2マスの物の どちらを触っても同じ物になる）
@@ -109,7 +115,7 @@
     // 置く。だめな時は why＝full（数の上限）・kagu（家具の上限）・out（土地の外・高すぎ）・space（ほかの物がある）・body（自分が立っている）
     X.put = function (x, y, z, id, r, body) {
       var b = BY[id]; if (!b) return { ok: false, why: 'none' }; r = b.s ? (r || 0) & 3 : 0; if (!ok(x, y, z)) return { ok: false, why: 'out' }; if (!room(x, y, z)) return { ok: false, why: 'space' };
-      if (b.g === 'kagu' ? X.kagu >= KAGU : X.blocks >= MAX) return { ok: false, why: b.g === 'kagu' ? 'kagu' : 'full' }; if (X.left(id) < 1) return { ok: false, why: 'have' };
+      if (b.g === 'kagu' ? X.kagu >= KAGU : X.blocks >= MAX) return { ok: false, why: b.g === 'kagu' ? 'kagu' : 'full' }; if (X.left(id) < 1) return { ok: false, why: 'have' }; if (basic(b) && y >= BASE && X.rest() < 1) return { ok: false, why: 'brick' };
       var o = other(x, y, z, b, r); if (b.long && o && !room(o[0], o[1], o[2])) for (var i = 1; i < 4; i++) { var q = other(x, y, z, b, (r + i) & 3); if (room(q[0], q[1], q[2])) { r = (r + i) & 3; o = q; break; } }   // 奥が空いていなければ、空いている向きへ
       if (o && !room(o[0], o[1], o[2])) return { ok: false, why: 'space' };
       if (body && !b.pass && [[x, y, z]].concat(o ? [o] : []).some(function (c) { return body(c[0], c[1], c[2]); })) return { ok: false, why: 'body' };
@@ -127,7 +133,7 @@
     };
     X.undo = function () { var op = past.pop(); if (!op) return { ok: false }; later.push(op); return { ok: true, cells: run(op, true) }; }; X.redo = function () { var op = later.pop(); if (!op) return { ok: false }; past.push(op); return { ok: true, cells: run(op) }; }; X.steps = function () { return past.length; }; X.again = function () { return later.length; };
     // ぬる：置いてあるブロックを、選んだブロックに替える（坂の向きは そのまま）。家具どうしは替えない
-    X.dye = function (x, y, z, id) { var b = X.info(x, y, z), n = BY[id], i; if (!b || !n || b.g === 'kagu' || y < 1 || !ok(x, y, z)) return { ok: false, why: 'dye' }; if (n.g === 'kagu') return { ok: false, why: 'pick' }; if (b.id === id) return { ok: false, why: 'same' }; if (X.left(id) < 1) return { ok: false, why: 'have' }; i = at(x, y, z); return act([[i, a[i], id * 4 + (n.s ? a[i] & 3 : 0)]]); };
+    X.dye = function (x, y, z, id) { var b = X.info(x, y, z), n = BY[id], i; if (!b || !n || b.g === 'kagu' || y < 1 || !ok(x, y, z)) return { ok: false, why: 'dye' }; if (n.g === 'kagu') return { ok: false, why: 'pick' }; if (b.id === id) return { ok: false, why: 'same' }; if (X.left(id) < 1) return { ok: false, why: 'have' }; if (basic(n) && !basic(b) && y >= BASE && X.rest() < 1) return { ok: false, why: 'brick' }; i = at(x, y, z); return act([[i, a[i], id * 4 + (n.s ? a[i] & 3 : 0)]]); };
     // まとめて置く（見本の家など）。[[x,y,z,id,向き]…]。1回の「もどす」で全部もどる。物がある所はとばす
     X.stamp = function (l, clear) {
       var seen = {}, op = []; function set(c, v) { var i = at(c[0], c[1], c[2]); if (seen[i]) seen[i][2] = v; else if (a[i] !== v) op.push(seen[i] = [i, a[i], v]); }

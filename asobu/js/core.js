@@ -97,6 +97,12 @@
     C.zaiNext = function (s) { var z = C.zaiAt(C.zaiBox(s)); return { k: z.k, n: z.n, name: z.name, per: R.zai.per, on: (s.tane || 0) % R.zai.per }; };
     // 外の世界（tochi/soto.js）。勝った時の材料、宝箱、その土地に見えているモンスター（出る子は W.pick。見るだけなので記録は変えない）、戦うマスの番号
     function sotoPut(s, z, n) { s.zai = s.zai || {}; s.zai[z.k] = (s.zai[z.k] || 0) + n; return { k: z.k, n: n, name: z.name }; }
+    // 自分の家のブロック。はじめて来た時に、もう置いてある分＋start こ。あとは1回目の正解1つで per こ ふえる（へらない）。「まとめて建てる」で当てた分は b に足す
+    C.bricks = function (s, used) { var t = s.tochi = s.tochi || {}, B = R.zai.brick; if (!t.br) t.br = { b: (used || 0) + B.start, t: s.tane || 0, s: null }; return t.br.b + Math.max(0, (s.tane || 0) - t.br.t) * B.per; };
+    C.brickUp = function (s) { var r = s.tochi.br, n = s.tane || 0, u = r.s == null ? 0 : Math.max(0, n - r.s) * R.zai.brick.per; r.s = n; return u; };   // 前に来た時から ふえた数
+    C.estSeen = function (s, day) { var t = s.tochi = s.tochi || {}; if (!t.e || t.e.d !== day) t.e = { d: day, l: [] }; return t.e.l.slice(); };
+    // 「何こ いる？」に答えた。ok＝1回目で正解、free＝その分のブロックをもらった（同じ大きさは1日1回）。正解はほかの問題と同じに数える
+    C.estDone = function (s, k, ok, free, n, day) { C.estSeen(s, day); var t = s.tochi; if (free) { t.e.l.push(k); t.br.b += n; } t.en = (t.en || 0) + 1; if (ok) t.eo = (t.eo || 0) + 1; C.solved(s, { right: ok, sub: 'ie', k: k }, day); t.br.s = s.tane || 0; };
     C.sotoWin = function (s, b) { return sotoPut(s, R.soto.gift[b], R.soto.win); };
     C.sotoBox = function (s, b, day, look) { var o = (s.soto = s.soto || {}).box = s.soto.box || {}, f = !o[b]; if (o[b] === day) return null; if (look) return true; o[b] = day; return sotoPut(s, R.soto.box[b], f ? R.soto.first : R.soto.again); };
     C.sotoNode = function (s) { for (var n = Math.min(s.clear, C.last); n > 0 && A.nodes[n].kind !== 'battle'; n--); return n; };
@@ -577,19 +583,22 @@
 
     // ---- たてる ----
     C.homeNeed = function (id) { return R.tiers[mon(id).tier].home; };
+    C.homeSize = function (s, id) { var n = C.homeNeed(id), g = s.small ? 0 : Math.max(1, Math.min(4, +C.gradeNow(s) || 1)); return n > R.plan.maxHome ? n : Math.min(R.plan.maxHome, n + R.plan.more[g]); };   // 家に積むブロックの数。学年が上がると多い（使う材料は homeNeed のまま）
     C.homeList = function (s) { return R.monsters.filter(function (m) { return s.beaten[m.id] && !s.homes[m.id] && !C.isKid(m.id); }); };   // たまごの子は 仲間として いっしょにいるので、家は作らない（家の場所の数も足りない）
     C.canBuild = function (s, id) { return !s.homes[id] && G.canBuild(R, s.bag, mon(id), s.beaten); };
     C.build = function (s, id, cells) {
-      if (!C.canBuild(s, id) || cells.length !== C.homeNeed(id)) return false;
-      s.bag[mon(id).type] -= cells.length; s.homes[id] = cells; if (s.friends.indexOf(id) < 0) s.friends.push(id); return true;
+      if (!C.canBuild(s, id) || cells.length < C.homeNeed(id)) return false;
+      s.bag[mon(id).type] -= C.homeNeed(id); s.homes[id] = cells; if (s.friends.indexOf(id) < 0) s.friends.push(id); return true;
     };
     // ---- 設計図（data/rules.json の plan。形づくりと答え合わせは build.js） ----
     C.newPlan = function () { return { lv: 1, run: 0, all: 0, ok: 0, days: {} }; };
+    // 学年ごとの はじまりの段まで上げる（1つの学年につき1回だけ。まちがえて下がった子を、また上げない）
+    C.planStart = function (s) { var g = s.small ? 0 : Math.max(1, Math.min(4, +C.gradeNow(s) || 1)), p = s.plan, n = R.plan.start[g]; if ((p.g || 0) >= g + 1) return; p.g = g + 1; if (p.lv < n) { p.lv = n; p.run = 0; } };
     C.planKind = function (s, need) { var L = R.plan.levels[s.plan.lv - 1]; return need && need > R.plan.maxHome ? { kind: 'see', n: need } : { kind: L.kind, n: need || L.n }; };   // 大きな おうちは 見本の立体だけ
     // 1つ できたとき。tries＝「できた！」を押した回数、hint＝ヒントを見た。1回目で2つつづけて合えば次の段、何度もまちがえたら1つ前の段へ。もらえるコインを返す（大工さんの仕事は1日の数だけ）
     C.planDone = function (s, tries, hint, day, job) {
       var p = s.plan, P = R.plan, d = p.days[day] = p.days[day] || { n: 0, ok: 0, job: 0 }, one = tries === 1 && !hint, coin = P.coin[p.lv - 1];
-      p.all++; d.n++; if (one) { p.ok++; d.ok++; p.run++; } else p.run = 0; if (job && ++d.job > P.perDay) coin = 0; s.coin += coin;
+      p.all++; d.n++; if (one) { C.tane(s, '', day); p.ok++; d.ok++; p.run++; } else p.run = 0; if (job && ++d.job > P.perDay) coin = 0; s.coin += coin;
       if (p.run >= P.up && p.lv < P.levels.length) { p.lv++; p.run = 0; } else if (tries >= P.down && p.lv > 1) p.lv--; return coin;
     };
     C.planMiss = function (s) { var p = s.plan; p.run = 0; if (p.lv > 1) p.lv--; };   // むずかしくて やめたとき
