@@ -85,7 +85,7 @@
     function tipAim() { X.tip('ボールを 指《ゆび》で 前《まえ》へ シュッと はじこう' + (X.pads && X.pads.length ? '（Aボタンでも 投《な》げられる）' : '')); }
     function unhand() { var h = X.$('.bw-hand'); if (h) h.remove(); }
     // 手本の指：はじめの1回と、はじけなかった時だけ
-    function hand() { unhand(); var h = document.createElement('div'); h.className = 'bw-hand' + (X.still ? ' st' : ''); h.innerHTML = '<svg viewBox="0 0 48 60"><path d="M17 34V9a5 5 0 0 1 10 0v17l12 3c4 1 6 4 5 8l-3 13c-1 4-4 6-8 6H22c-3 0-5-1-7-4L5 38c-2-4 3-8 7-5z" fill="#fff" stroke="#2b2340" stroke-width="3" stroke-linejoin="round"/></svg>'; X.hud.appendChild(h); }
+    function hand() { unhand(); if (X.small) return; var h = document.createElement('div'); h.className = 'bw-hand' + (X.still ? ' st' : ''); h.innerHTML = '<svg viewBox="0 0 48 60"><path d="M17 34V9a5 5 0 0 1 10 0v17l12 3c4 1 6 4 5 8l-3 13c-1 4-4 6-8 6H22c-3 0-5-1-7-4L5 38c-2-4 3-8 7-5z" fill="#fff" stroke="#2b2340" stroke-width="3" stroke-linejoin="round"/></svg>'; X.hud.appendChild(h); }
     function rolled() { var f = throwOk; throwOk = null; if (f) f(core.fell.length); }
     function toss(big) { return new Promise(function (ok) { core.ready(big, S.wall === '1'); Object.keys(BM).forEach(function (k) { BM[k].visible = k === (big ? 'x' : team.n > 1 ? 'm' + who : 'p0'); }); aim.ang = 0; aim.on = aim.sway = false; pid = null; mode = 'aim'; throwOk = ok; tipAim(); if (!taught) hand(); }); }
 
@@ -137,6 +137,6 @@
     async function start() {
       mode = 'menu'; show(0); core.rack(); await X.menu('ブロック ボウリング', 'ボールを 投《な》げよう。<br>あと 何本《なんぼん》かな？', X.rows().concat([['横《よこ》のかべ', 'wall', [['1', 'あり'], ['0', 'なし']]]]), S); bump.visible = S.wall === '1'; game();
     }
-    return { start: start, tick: tick, core: core, S: S, go: go, mode: function () { return mode; }, btn: function (k, on) { if (on && k === 'A') btnA(); if (on && k === 'B' && aim.sway) { aim.sway = aim.on = false; tipAim(); } }, pick: function (s) { bump.visible = s.wall === '1'; }, pause: function (on) { if (on) hush(); }, end: function () { hush(); [['pointerdown', pd], ['pointermove', pm], ['pointerup', pu], ['pointercancel', pu]].forEach(function (x) { cv.removeEventListener(x[0], x[1]); }); sc.fog = null; own.forEach(function (m) { m.dispose(); }); } };
+    return { start: start, guide: function () { if (mode !== 'aim' || pid != null) return null; var b = X.px(core.x, 0.6, 1.2); return { k: 'aim', path: [b, [b[0], b[1] - X.h * 0.3]], say: 'ボールを 前《まえ》へ シュッと はじいてね' }; }, tick: tick, core: core, S: S, go: go, mode: function () { return mode; }, btn: function (k, on) { if (on && k === 'A') btnA(); if (on && k === 'B' && aim.sway) { aim.sway = aim.on = false; tipAim(); } }, pick: function (s) { bump.visible = s.wall === '1'; }, pause: function (on) { if (on) hush(); }, end: function () { hush(); [['pointerdown', pd], ['pointermove', pm], ['pointerup', pu], ['pointercancel', pu]].forEach(function (x) { cv.removeEventListener(x[0], x[1]); }); sc.fog = null; own.forEach(function (m) { m.dispose(); }); } };
   });
 })(window);

@@ -116,6 +116,6 @@
       mode = 'menu'; o = null; who = 0; done3.forEach(function (g) { sc.remove(g); }); done3 = []; X.bgm('town'); marks(20); cutN = 1; cutM = 0; cut(); while (pile.children.length) pile.remove(pile.children[0]);
       await X.menu('はかって キッチン', '注文《ちゅうもん》どおりに はかろう。<br>ケーキが できるよ。', X.rows(), S); game();
     }
-    return { start: start, tick: tick, S: S, btn: btn, act: act, mode: function () { return mode; }, get core() { return G; }, get now() { return o; }, end: function () { own.forEach(function (q) { q.dispose(); }); } };
+    return { start: start, guide: function () { if (mode !== 'play' || !o) return null; if (!hist.length) return { k: 'put' + o.t, el: X.$('.ck-b button[data-v]'), say: 'このボタンを おしてみよう' }; var fit = !G.judge(o, o.t === 'cut' ? cutN * 100 + cutM : val); return fit ? { k: 'ok', el: X.$('.ck-b .go'), late: true, say: 'できた、を おしてね' } : { k: 'more', el: X.$('.ck-b button[data-v]'), late: true }; }, tick: tick, S: S, btn: btn, act: act, mode: function () { return mode; }, get core() { return G; }, get now() { return o; }, end: function () { own.forEach(function (q) { q.dispose(); }); } };
   });
 })(window);

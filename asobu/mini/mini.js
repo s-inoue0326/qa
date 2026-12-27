@@ -36,7 +36,7 @@
     function frame(ms) { if (dead) return; raf = requestAnimationFrame(frame); var dt = Math.min(0.05, (ms - last) / 1000); last = ms; if (!root.Mini.hold) step(dt, ms); }
     function step(dt) {
       if (document.hidden) return; if (stop) return pad(); X.now += dt; for (var i = 0; i < timers.length; i++) if (X.now >= timers[i].at) { var t = timers.splice(i--, 1)[0]; if (t.g === gen) t.f(); }
-      pad(); if (G && G.tick) G.tick(dt); particles(dt); if (G && ren && !root.Mini.blind) { ease(dt); ren.render(scene, cam); }   // 大きさを変えると絵が消えるので、描く前に
+      pad(); if (G && G.tick) G.tick(dt); guide(dt); particles(dt); if (G && ren && !root.Mini.blind) { ease(dt); ren.render(scene, cam); }   // 大きさを変えると絵が消えるので、描く前に
     }
     X.step = step;
 
@@ -79,7 +79,7 @@
       var t = [].map.call(n.childNodes, words).join(''), c = String(n.className); if (n.tagName === 'EM' && n.closest('.ds-l')) return ''; if (/ds-i/.test(c)) return t + '、';   // 差の数は ヒントなので、ならびと いっしょには読まない
       return t + (/^(P|DIV|H2|LI|SMALL|BUTTON)$/.test(n.tagName) || /mi-q/.test(c) || n.tagName === 'B' && n.closest('.mi-games') ? '。' : '');
     }
-    function clean(s) { return s.replace(/(\d+(?:\.\d+)?)\s*(mL|dL|kg|L|g)(?![a-z])/g, function (m, a, b) { return a + UNITS[b]; }).replace(/(\d+)\/(\d+)/g, '$2分の$1').replace(/(\d+)／(\d+)/g, '$2のうち $1').replace(/(\d)〜(?=\d)/g, '$1から').replace(/[＋+]/g, ' たす ').replace(/[−]/g, ' ひく ').replace(/[×]/g, ' かける ').replace(/[＝=]/g, ' は ').replace(/□|？(?=\s*(＝|は|$))/g, ' なに ').replace(/([^\x00-\x7f])\s+(?=[^\x00-\x7f])/g, '$1').replace(/[。、\s]*。[。、\s]*/g, '。').replace(/([！？])[。、]+/g, '$1').replace(/、。/g, '。').replace(/^[。、\s]+/, '').trim(); }
+    function clean(s) { return s.replace(/(\d+(?:\.\d+)?)\s*(mL|dL|kg|L|g)(?![a-z])/g, function (m, a, b) { return a + UNITS[b]; }).replace(/(\d+)\/(\d+)/g, '$2分の$1').replace(/(\d+)／(\d+)/g, '$2のうち $1').replace(/(\d)〜(?=\d)/g, '$1から').replace(/[＋+]/g, ' たす ').replace(/[−]/g, ' ひく ').replace(/[×]/g, ' かける ').replace(/[＝=]/g, ' は ').replace(/□/g, ' なに ').replace(/(^|[\d＝=＋+−×、\s])？(?=\s*(＝|は|。|$))/g, '$1 なに ').replace(/([^\x00-\x7f])\s+(?=[^\x00-\x7f])/g, '$1').replace(/[。、\s]*。[。、\s]*/g, '。').replace(/([！？])[。、]+/g, '$1').replace(/、。/g, '。').replace(/^[。、\s]+/, '').trim(); }
     function seen(e) { return e && e.isConnected && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden'; }
     function parts() {
       var o = $('.mi-ov'), l = [], add = function (e, pre) { if (!seen(e)) return; var s = clean((pre || '') + words(e)); if (/[^。、\s]/.test(s)) l.push({ s: s, e: e }); };
@@ -166,7 +166,7 @@
       X.lead = F(lead).replace(/<rt>.*?<\/rt>/g, '').replace(/<br>/g, '。').replace(/<[^>]*>/g, '');
       if (X.small) {
         rows = []; var z = X.from; X.from = null; if (z && z.st && z.S && z.S.lv === 'k' && +z.S.n === 1) { Object.keys(S).forEach(function (k) { if (z.S[k] != null) S[k] = z.S[k]; }); if (G && G.pick) G.pick(S); X.re = JSON.parse(JSON.stringify(z.st)); X.st = z.st; X.base = 0; more = null; }
-        X.later(function () { if (!$('.mi-ov')) X.read(); }, 1700); if (!more || !more.length) { X.hud.innerHTML = ''; X.off(); psb(); return Promise.resolve(); }
+        if (!more || !more.length) { X.hud.innerHTML = ''; X.off(); psb(); return Promise.resolve(); }
       }
       if (X.from) {   // つづきから
         var f = X.from; X.from = null; if (!f.st) return X.menu(t, lead, rows, S, more); X.kept = f; Object.keys(S).forEach(function (k) { if (f.S && f.S[k] != null) S[k] = f.S[k]; }); if (G && G.pick) G.pick(S);
@@ -179,6 +179,29 @@
     };
     X.play0 = function () { psb(); }; function psb() { X.hud.innerHTML = '<button class="mi-ps" aria-label="止める"><svg viewBox="0 0 24 24" fill="#2b2340"><rect x="4" y="3" width="6" height="18" rx="1.5"/><rect x="14" y="3" width="6" height="18" rx="1.5"/></svg></button>'; $('.mi-ps').onclick = function () { pause(); }; }
     X.msg = function (h, cls, sec) { var m = $('.mi-msg'); if (m) m.remove(); m = document.createElement('div'); m.className = 'mi-msg mi-out show ' + (cls || ''); m.style.setProperty('--d', (sec || 1.6) + 's'); m.innerHTML = F(h); m.setAttribute('role', 'status'); el.appendChild(m); m.addEventListener('animationend', function () { m.remove(); }); };
+    // ---- 指の手本（5・6さい）：字を読まなくても 次にする事が分かるように、指の絵と声で見せる ----
+    //  G.guide() が いま する事を返す：{ k 種類, el 押す物 か at [x, y] か path [[x, y], …]（画面の画素）, say 読む文, late: true なら はじめから出さず 止まった時だけ }。無ければ null
+    //  その種類が はじめての時は すぐ、2回目からは 6秒 手が止まった時だけ出す。さわると消える
+    X.px = function (x, y, z) { var v = new T3.Vector3(x, y, z).project(cam); return [(v.x + 1) / 2 * X.w, (1 - v.y) / 2 * X.h]; };
+    X.tell = function (s) { if (!s || !VOICE.ok()) return; quiet(); s = clean(F(s).replace(/<rt>.*?<\/rt>/g, '').replace(/<[^>]*>/g, '')); if (Y) Y.say([{ t: s, el: null }]); else VOICE.say(s, function () {}); };
+    var hd = null, idle = 0, known = {}, said = {}, HAND = '<svg viewBox="0 0 48 60"><path d="M17 34V9a5 5 0 0 1 10 0v17l12 3c4 1 6 4 5 8l-3 13c-1 4-4 6-8 6H22c-3 0-5-1-7-4L5 38c-2-4 3-8 7-5z" fill="#fff" stroke="#2b2340" stroke-width="3" stroke-linejoin="round"/></svg>';
+    function mid(e) { var r = e.getBoundingClientRect(), q = el.getBoundingClientRect(); return [r.left + r.width / 2 - q.left, r.top + r.height * 0.45 - q.top]; }
+    function unhand() { if (hd) hd.e.remove(); hd = null; }
+    function goal() {
+      var o = $('.mi-ov'), b; if (!o) return G && G.guide ? G.guide() : null; if (o.querySelector('[data-bk],[data-end],.mi-hub')) return null;
+      b = o.querySelector('.rl-coins button:not([disabled])'); if (b) return o.querySelector('.rl-tray button') ? { k: 'pay2', el: o.querySelector('.go'), late: true } : { k: 'pay', el: b };
+      b = [].slice.call(o.querySelectorAll('[data-i]:not([disabled])')); if (b.length) return { k: 'ask', path: b.map(mid), late: true };   // 答えは教えない：3つを 順になでるだけ
+      b = o.querySelector('.go:not([disabled])'); return b ? { k: 'go', el: b, late: true } : null;
+    }
+    function guide(dt) {
+      if (!X.small) return; idle += dt; var g = goal(); if (!g) { unhand(); idle = Math.min(idle, 3); return; }
+      if (hd && hd.k !== g.k) { unhand(); idle = 0; } if (idle < (known[g.k] || g.late ? 6 : 0.9)) return;
+      var p = g.path || [g.el ? mid(g.el) : g.at]; if (!hd) { hd = { k: g.k, t: 0, e: document.createElement('div') }; hd.e.className = 'mi-hand'; hd.e.innerHTML = HAND; el.appendChild(hd.e); if (g.say && !(X.now - said[g.k] < 8)) { said[g.k] = X.now; X.tell(g.say); } }
+      hd.t += dt; var n = p.length, sec = n > 1 ? Math.max(1.3, n * 0.45) : 1.1, u = hd.t % (sec + 0.7), a = Math.min(1, u / sec), x, y, s = 1; if (X.still) a = 1;
+      if (n > 1) { var f = a * (n - 1), i = Math.min(n - 2, Math.floor(f)), r = f - i; x = p[i][0] + (p[i + 1][0] - p[i][0]) * r; y = p[i][1] + (p[i + 1][1] - p[i][1]) * r; } else { x = p[0][0]; y = p[0][1]; if (!X.still) { s = 1 + 0.22 * Math.abs(Math.cos(a * Math.PI)); } }
+      hd.e.style.transform = 'translate(' + (x - 24).toFixed(1) + 'px,' + (y - 6).toFixed(1) + 'px) scale(' + s.toFixed(3) + ')'; hd.e.style.opacity = !X.still && n > 1 && u > sec + 0.35 ? 0 : 1;
+    }
+    function touched() { if (hd) known[hd.k] = true; else { var g = X.small && goal(); if (g) known[g.k] = true; } unhand(); idle = 0; } el.addEventListener('pointerdown', touched, true);
     X.tip = function (h) { var m = $('.mi-tip'); if (m) m.remove(); if (!h) return; m = document.createElement('div'); m.className = 'mi-tip'; m.innerHTML = F(h); X.hud.appendChild(m); };
     // ---- 問題：時間は計らない。q＝{ q: 式, a, c: 3つ, lead: 場面の文, pic: まちがえたときに見せる絵（HTML）, see: 記録とプリント用の絵（js/quiz.js と同じ形）, full: 答えの入った式, step, k }。1回目で合ったら true ----
     X.ask = function (q, log) {
