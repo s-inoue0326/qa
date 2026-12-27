@@ -15,7 +15,7 @@ Race.open({
   quiz: function () { return { q: '7 ＋ 5 は？', a: '12', c: ['12', '13', '11'] }; },   // 走る前に6問。c は3つ。null を返すと 問題なしで、門は全部光る
   onAnswer: function (q, first, info) {},   // first＝1回目で合った。info＝{ again: もう一度の問題か, ok: 合ったか, pick: えらんだ答え, sec: かかった秒 }
   onResult: function (r) { return 'コイン +5'; },   // 1レース終わるごと。返した文を結果の画面に出す（無くてよい）
-  still: false, assist: 1, auto: 1, level: 0, course: 'shima'          // 動きをひかえめに・相手の強さ 0〜2・コース・ハンドル（2＝おまかせ、1＝おたすけ、0＝自分で）・アクセル自動（どれも無くてよい）
+  still: false, assist: 1, auto: 1, level: 0, course: 'shima'（small は 'sakura'）          // 動きをひかえめに・相手の強さ 0〜2・コース・ハンドル（2＝おまかせ、1＝おたすけ、0＝自分で）・アクセル自動（どれも無くてよい）
 }).then(function (list) {});        // 「もどる」「おわる」で閉じたとき。list＝終えたレースの結果
 ```
 結果 `r`：`rank`・`time`・`right`（1回目で正解した数）・`total`・`log`（`{q, ok, pick, again}` の一覧）・`course`・`level`。
@@ -63,7 +63,7 @@ Race.open({
 - 相手が6秒だまるか、やめるか、ページを閉じたら、その車はコンピューターが代わり、レースは最後まで続く。対戦では一時停止できない。
 - 2台のページの版（?r=）がちがうと、始められない（知らせが出る）。
 - 順位は、2台でそろえた時計でのゴールの時こくで決める（片方の画面が少し止まっても、先に着いたほうが上）。相手を待つのは40秒まで。待つ間に画面が消えないようにしている（Wake Lock。ホーム画面から開いたときは古い iPadOS では効かない見こみ）。
-- 点検：`node asobu/race/test/net.js [shima|yuki]`（遅れ・ばらつき・取りこぼしのある通信）。画面の通しは project-files ゲーム/レース/作り方/vs.js・link.js・lay.js。
+- 点検：`node asobu/race/test/net.js [コース名]`（遅れ・ばらつき・取りこぼしのある通信）。画面の通しは project-files ゲーム/レース/作り方/vs.js・link.js・lay.js。
 
 ## 1台で2〜4人（画面を分ける、?r=9）
 
@@ -92,3 +92,12 @@ Race.open({
 ## 5・6さい（?r=12）
 
 `Race.open({ small: true })`。選ぶ画面を出さず、すぐ3問（1問で門2つ）→レース。ハンドルは「おまかせ」、アクセルは自動、相手は「やさしい」。文字はひらがなだけ。「もどる」は閉じて、呼んだ画面へ。「もう1回」のたびに2つのコースが入れかわる。問題に `say` があり、Yomi.auto のときは声で読む。みんなで対戦の入口は出ない。
+
+## コース（?r=12〜 5本）
+やさしい順に sakura・shima・yuki・tani・omocha（race.js の COURSES：id・名前・ひとこと）。選ぶ画面の「コース」を押すと絵（m/pic_<id>.webp 480x300）が並ぶ。結果の「次のコースへ」と、small の「もう1回」は この順に進む。
+足し方：course2.py と courses_new.py（project-files ゲーム/レース/作り方/）で m/<id>.glb と .json を書き出す → COURSES に1行 → pic.js で写真をとって絵にする → `test/test.js <id>`・net.js・party.js・goal.js（全コース）と cshot.js の写真で点検 → 版（?r=）を上げる。
+.json の仕かけ（無ければ使わない）：
+- `wd`・`isl`・`lL`・`lR`：道の半分の幅、分かれ道の島の半分の幅、左の道・右の道の高さ（1周の点ごと）。`gap`：谷 [始め, 終わり]。落ちずに必ずとぶ
+- `ramps` [点, 横, 強さ, 半分の幅, 'spring']／`boxes` は [点, [横…]] も可／`belts` [始め, 終わり, 左はし, 右はし, 速さ]（動く床。マイナスは逆向き＝赤）
+- `movers` [点, 形(roller|train|tumble), ゆれ幅, 1往復の秒, ずれ, まん中]：場所は時計だけで決まる（2台でも同じ）。「おまかせ」は当たっても はねるだけ
+- `ai` [ふつうのハンドル, おまかせ]：相手の速さの倍率。`more`：追加の立体（props2.glb）
