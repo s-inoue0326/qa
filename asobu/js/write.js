@@ -34,14 +34,15 @@
       function span(c) { var x = c.l.map(function (p) { return p[0]; }), y = c.l.map(function (p) { return p[1]; }); return Math.max(Math.max.apply(null, x) - Math.min.apply(null, x), Math.max.apply(null, y) - Math.min.apply(null, y)); }
       function lift() { Object.keys(cur).forEach(function (k) { cur[k].p.remove(); }); cur = {}; }
       pad.addEventListener('pointerdown', function (e) {
-        e.preventDefault(); if (end) return; if (e.pointerType === 'pen') { if (!pen) lift(); pen = true; } else if (pen && e.pointerType === 'touch') return;   // ペンで書いている間は、画面についた手を無視する
-        halt(); try { pad.setPointerCapture(e.pointerId); } catch (x) {} var p = at(e), c = cur[e.pointerId] = { l: [p], p: svg('path', { d: path([p]) }) }; IK.appendChild(c.p);
+        e.preventDefault(); if (end) return; if (e.pointerType === 'pen') { if (!pen) lift(); pen = Date.now(); } else if (pen && Date.now() - pen < 5000 && e.pointerType === 'touch') return;   // ペンで書いている間は、画面についた手を無視する
+        if (e.isPrimary) Object.keys(cur).forEach(function (k) { if (cur[k].k === e.pointerType) stop(k); });   // 1本目の指が来た＝前の指は、もう全部はなれている。「はなした」が届かなかった線を しまう
+        halt(); try { pad.setPointerCapture(e.pointerId); } catch (x) {} var p = at(e), c = cur[e.pointerId] = { l: [p], k: e.pointerType, p: svg('path', { d: path([p]) }) }; IK.appendChild(c.p);
       });
       pad.addEventListener('pointermove', function (e) {
-        var u = cur[e.pointerId]; if (!u) return; e.preventDefault(); (e.getCoalescedEvents && e.getCoalescedEvents().length ? e.getCoalescedEvents() : [e]).forEach(function (c) { var p = at(c), z = u.l[u.l.length - 1]; if (Math.hypot(p[0] - z[0], p[1] - z[1]) > 0.8) u.l.push(p); }); u.p.setAttribute('d', path(u.l));
+        var u = cur[e.pointerId]; if (!u) return; e.preventDefault(); if (u.k === 'pen') pen = Date.now(); (e.getCoalescedEvents && e.getCoalescedEvents().length ? e.getCoalescedEvents() : [e]).forEach(function (c) { var p = at(c), z = u.l[u.l.length - 1]; if (Math.hypot(p[0] - z[0], p[1] - z[1]) > 0.8) u.l.push(p); }); u.p.setAttribute('d', path(u.l));
         if (!u.big && span(u) > 10) { u.big = 1; Object.keys(cur).forEach(function (k) { var c = cur[k]; if (c !== u && span(c) < 5) { c.palm = 1; c.p.style.display = 'none'; } }); }   // 1本が動いている間、じっとしている物は手のひら
       });
-      ['pointerup', 'pointercancel'].forEach(function (k) { pad.addEventListener(k, function (e) { stop(e.pointerId); }); });
+      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (k) { pad.addEventListener(k, function (e) { stop(e.pointerId); }); });
       // 書き順の番号。書き始めの近くで、ほかの線や番号とぶつかりにくい所に置く
       var spots = null;
       function places() {
