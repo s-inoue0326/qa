@@ -4,7 +4,7 @@ var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application
 var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, function (e, b) { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });
 function is(n, a, b) { if (JSON.stringify(a) !== JSON.stringify(b)) { bad++; console.log('NG', n, JSON.stringify(a), JSON.stringify(b)); } else console.log('ok', n); }
 srv.listen(0, async function () {
-  var br = await pw.chromium.launch(), cx = await br.newContext({ viewport: { width: 810, height: 1010 }, hasTouch: true }), p = await cx.newPage(); p.setDefaultTimeout(9000); p.on('pageerror', function (e) { bad++; console.log('NG', e.message); });
+  var br = await pw.chromium.launch(), cx = await br.newContext({ viewport: { width: 810, height: 1010 }, hasTouch: true }), p = await cx.newPage(); await cx.addInitScript(function () { var t = 'auto'; window.SES = []; Object.defineProperty(navigator, 'audioSession', { configurable: true, value: { get type() { return t; }, set type(v) { t = v; SES.push(v + (window.Sound && Sound.ctx() ? '後' : '前')); } } }); }); p.setDefaultTimeout(9000); p.on('pageerror', function (e) { bad++; console.log('NG', e.message); });
   try {
     await p.goto('http://127.0.0.1:' + srv.address().port + '/asobu/'); await p.waitForSelector('#go');
     var tap = function () { return p.touchscreen.tap(400, 300); }, wait = function (f, a) { return p.waitForFunction(f, a, { timeout: 6000 }).then(function () { return true; }, function () { return false; }); };
@@ -12,6 +12,12 @@ srv.listen(0, async function () {
     is('さわる前は「押すと音が出る」を出す', await wait(function () { return document.querySelector('#otob'); }), true); await p.click('#otob'); is('押すと鳴って、お知らせが消える', [await up(), await wait(function () { return !document.querySelector('#otob'); })], [true, true]);
     await tap(); is('はじめの音', await up(), true);
     await mark(); await p.evaluate(function () { return Sound.ctx().suspend(); }); await tap(); is('止められても、さわれば起きる', [await up(), await same()], [true, true]);
+    // 消音の iPad でも鳴るように、音の種類を「再生」にする。口を作る前に決める（本人 12-27 19:14「音が出ない」）
+    is('音の種類は、口を作る前に「再生」', await p.evaluate(function () { return [navigator.audioSession.type, SES[0]]; }), ['playback', 'playback前']);
+    await p.evaluate(function () { Sound.on = Bgm.on = false; Sound.unlock(); }); is('音楽も効果音も切ったら、「再生」をやめる', await p.evaluate(function () { return navigator.audioSession.type; }), 'auto'); await p.evaluate(function () { Sound.on = Bgm.on = true; }); await tap(); is('入れたら、また「再生」', [await up(), await p.evaluate(function () { return navigator.audioSession.type; })], [true, 'playback']);
+    // 音を直す。動いているのに聞こえない時も、新しい口に替えて鳴らす
+    await mark(); await p.evaluate(function () { var b = document.createElement('button'); b.id = 'fx'; b.style.cssText = 'position:fixed;left:0;top:0;width:60px;height:60px;z-index:999'; b.onclick = function () { b.remove(); window.N0 = 0; var c = AudioContext.prototype.createOscillator; AudioContext.prototype.createOscillator = function () { N0++; return c.call(this); }; Sound.fix(); }; document.body.appendChild(b); }); await p.click('#fx'); is('音を直す：新しい口で、音と曲が鳴る', [await up(), await same(), await wait(function () { return N0 >= 4; })], [true, false, true]);
+    is('音の様子を1行で出す', await p.evaluate(function () { return /^v\d+\.st-running\.ck-1\.se-playback\.rn-\d+\.pl-\d+\.bg-title$/.test(Sound.info()) || Sound.info(); }), true);
     // 起こしても起きない（interrupted のまま）
     await p.evaluate(function () { var c = Sound.ctx(); c.resume = function () { return Promise.reject(new Error('no')); }; return c.suspend(); }); await tap(); await p.waitForTimeout(700); await tap(); is('起きなければ作り直す', [await up(), await same()], [true, false]);
     // 「動いている」のに時計が進まない

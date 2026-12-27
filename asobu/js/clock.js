@@ -22,14 +22,17 @@
   function tone(f, t0, d, type, vol, f2) { if (S.low) vol *= S.LOW; var o = GA.createOscillator(), g = GA.createGain(), t = GA.currentTime + t0; o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(GA.destination); o.start(t); o.stop(t + d + 0.02); }
   function noise(d, vol, hz) { if (S.low) vol *= S.LOW; var n = Math.floor(GA.sampleRate * d), b = GA.createBuffer(1, n, GA.sampleRate), x = b.getChannelData(0); for (var i = 0; i < n; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / n); var s = GA.createBufferSource(), g = GA.createGain(), f = GA.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = hz; s.buffer = b; g.gain.value = vol; s.connect(f); f.connect(g); g.connect(GA.destination); s.start(); }
   S.ctx = function () { return GA; };
-  S.unlock = function () { if (hidden()) return; if (!S.on && !(root.Bgm && root.Bgm.on)) return; try { if (!GA) { var A = window.AudioContext || window.webkitAudioContext; if (A) GA = new A(); } if (GA && GA.state !== 'running') { var p = GA.resume(); if (p && p.catch) p.catch(function () {}); } } catch (e) {} };
+  // iPad・iPhone が消音（コントロールセンターの消音・横のスイッチ）だと、Safari は、ゲームの音（Web Audio）だけを鳴らさない。動画の音は出るので、こわれたように見える。
+  // 音の種類を「再生」（playback）にすると、消音でも鳴る（WebKit bug 237322、iOS 17 から）。鳴らしたくない時は、ゲームの設定の「音楽」「効果音」で切る
+  function session() { try { var a = root.navigator && root.navigator.audioSession, w = on() ? 'playback' : 'auto'; if (a && a.type !== w) a.type = w; } catch (e) {} }
+  S.unlock = function () { if (hidden()) return; session(); if (!S.on && !(root.Bgm && root.Bgm.on)) return; try { if (!GA) { var A = window.AudioContext || window.webkitAudioContext; if (A) GA = new A(); } if (GA && GA.state !== 'running') { var p = GA.resume(); if (p && p.catch) p.catch(function () {}); } } catch (e) {} };
   // ---- 音が止まったままにならないように ----
   // iPad の Safari は、別のアプリ・タブからもどった後や、読み上げ・電話の後に、音の口（AudioContext）が止まったままになることがある（WebKit bug 263627・273511・276687）。
   // 「動いている」と言いながら時計が進まない・音だけ出ないこともあるので、①さわるたびに起こす ②起きなければ、つぎにさわった時に作り直す ③もどった後の最初の1回は、必ず作り直す
-  var redo = false, hidAt = 0, seenT = -1, seenAt = 0;
+  var redo = false, renewed = 0, played = 0, hidAt = 0, seenT = -1, seenAt = 0;
   function on() { return S.on || !!(root.Bgm && root.Bgm.on); }
   function hidden() { return !!document.hidden; }
-  S.renew = function () { if (hidden()) { redo = true; return; } var o = GA; GA = null; redo = false; seenT = -1; if (root.Bgm && root.Bgm.renew) root.Bgm.renew(); S.unlock(); if (o) try { var p = o.close(); if (p && p.catch) p.catch(function () {}); } catch (e) {} };   // 新しい口に替える。曲は、続きから鳴らし直す（music.js）
+  S.renew = function () { if (hidden()) { redo = true; return; } var o = GA; renewed++; GA = null; redo = false; seenT = -1; if (root.Bgm && root.Bgm.renew) root.Bgm.renew(); S.unlock(); if (o) try { var p = o.close(); if (p && p.catch) p.catch(function () {}); } catch (e) {} };   // 新しい口に替える。曲は、続きから鳴らし直す（music.js）
   function wake() {                              // 指を離した時・押した時・キー（音を始めてよいのは、この時だけ）
     if (!on() || hidden()) return; if (!GA || !redo) S.unlock(); else S.renew(); var g = GA; if (!g || g.state === 'running') return;
     setTimeout(function () { if (g === GA && g.state !== 'running' && !hidden()) redo = true; }, 500);
@@ -55,10 +58,14 @@
     sg = document.createElement('button'); sg.id = 'otob'; sg.type = 'button'; sg.className = 'novb'; sg.textContent = '🔇 押すと音が出る';
     sg.addEventListener('click', function (e) { e.stopPropagation(); if (GA && GA.state !== 'running') S.renew(); else S.unlock(); }); document.body.appendChild(sg);
   }, 400);
+  // 設定の「音を直す」。新しい口に替えて、音を1つ鳴らす。さわった時に呼ぶこと
+  S.fix = function () { S.renew(); if (!S.on || !GA) return; var g = GA, n = 0; (function go() { if (g !== GA) return; if (g.state === 'running') return S.play('win'); if (n++ < 20) setTimeout(go, 100); })(); };
+  // 今の音の様子（親の画面・Claude が、離れた所から見て調べるため。enkaku.js が送る）。st＝口の状態、ck＝時計が進んでいるか、se＝音の種類、rn＝口を作り直した回数、pl＝最後に効果音を鳴らしてからの秒、bg＝今の曲
+  S.info = function () { var a = root.navigator && root.navigator.audioSession, B = root.Bgm, v = /\?v=(\d+)/.exec((root.document && document.querySelector('script[src*="clock.js"]') || {}).src || ''); return ['v' + (v ? v[1] : 0), 'st-' + (GA ? GA.state : 'none'), 'ck-' + (GA && GA.state === 'running' && !(seenT >= 0 && Date.now() - seenAt > 1500) ? 1 : 0), 'se-' + (a ? a.type : 'none'), 'rn-' + renewed, 'pl-' + (played ? Math.min(9999, Math.round((Date.now() - played) / 1000)) : 'none'), 'bg-' + (B && B.now && B.now() || 'none')].join('.'); };
   S.notes = function (l) { S.unlock(); if (!GA || !S.on) return; l.forEach(function (n) { tone(n[1], n[0], n[2], 'square', 0.06, n[3]); }); };   // レースのホーンの試し聞き [[始まり, 高さ, 長さ, 終わりの高さ]]
   function seq(a, gap, d, type, v) { a.forEach(function (f, i) { tone(f, i * gap, d, type, v); }); }
   S.play = function (k) {
-    if (!S.on || !GA) return; try {
+    if (!S.on || !GA) return; if (GA.state === 'running') played = Date.now(); try {
       if (k === 'tap') tone(620, 0, 0.06, 'triangle', 0.1);
       else if (k === 'hit') { noise(0.12, 0.3, 1400); tone(320, 0, 0.14, 'square', 0.07, 110); }
       else if (k === 'big') { noise(0.3, 0.4, 700); tone(220, 0, 0.35, 'square', 0.1, 55); }
