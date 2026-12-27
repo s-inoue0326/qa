@@ -1,5 +1,5 @@
-// node asobu/test/bunseki_look.js <qaフォルダ> <出力先> … ステータスの「学びの力」と、おうちの方への「弱点の分析」を、作った記録で開いて写真を撮る
-var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/asobu_bunseki', bad = 0; fs.mkdirSync(OUT, { recursive: true });
+// node asobu/test/bunseki_look.js <qaフォルダ> <出力先> … ステータスの「できたブロック」と、おうちの方への「弱点の分析」を、作った記録で開いて写真を撮る
+var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/asobu_bunseki', KID = '/tmp/seicho_kids.json', bad = 0; require('child_process').execFileSync(process.execPath, [path.join(__dirname, 'seicho.js'), KID, new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10)]); fs.mkdirSync(OUT, { recursive: true });
 var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg' };
 function ok(k, c, x) { if (!c) bad++; console.log(c ? 'ok' : 'NG', k, c ? '' : x); }
 (async function () {
@@ -12,7 +12,7 @@ function ok(k, c, x) { if (!c) bad++; console.log(c ? 'ok' : 'NG', k, c ? '' : x
     var enter = async function () { await p.reload(); await p.click('#go'); await p.waitForTimeout(400); await p.waitForSelector('#fd'); await p.waitForTimeout(500); await talk(); };
     await p.evaluate(async function () { var s = await GameSave.load(); s.clear = 4; s.pos = [20, 38]; s.hurt = {}; await GameSave.put(s); }); await enter();
     var open = async function (k) { await p.evaluate(function () { var b = document.querySelector('#stt') || document.querySelector('#st'); if (b) b.click(); }); await p.waitForSelector('#lp', { timeout: 5000 }); await p.waitForTimeout(500); await p.screenshot({ path: OUT + '/' + z[0] + k + '.jpg', type: 'jpeg', fullPage: false }); return p.locator('#lp').innerText(); };
-    ok(z[0] + ' 記録なしの言葉', /もう/.test(await open('_1記録なし')), 0);
+    var t0 = await open('_1記録なし'); ok(z[0] + ' 記録なしの言葉', /ブロックが/.test(t0) && !(await p.locator('#lp [data-gb]').count()), t0);
     await p.evaluate(async function () {           // 14日分。くり下がりは苦手、九九は伸びた
       await Kiroku.clear(GameSave.id()); var r = GameRules.rng(7), P = { 3: 0.95, 4: 0.45, 6: 0.7, 9: 0, 21: 0.8, 31: 0.6, 28: 0.75, 19: 0.65 }, W = [], K = GameSave.id();
       for (var d = 13; d >= 0; d--) { var t = new Date(); t.setDate(t.getDate() - d); var day = t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2) + '-' + ('0' + t.getDate()).slice(-2);
@@ -21,7 +21,15 @@ function ok(k, c, x) { if (!c) bad++; console.log(c ? 'ok' : 'NG', k, c ? '' : x
         if (d % 5 === 0) { var y = Quiz.again(4, '13-7', r); if (y) { var q = Kiroku.ans(null, K, day, { st: 4, x: y, sec: 8 }, y.c.filter(function (c) { return c !== y.a; })[0]); } } }
       await new Promise(function (k) { setTimeout(k, 500); });
     });
-    await enter(); var t = await open('_2学びの力'); ok(z[0] + ' のびた・次はここ', /のびた/.test(t) && /練習|れんしゅう/.test(t) && (await p.locator('#lp .lpt').count()) === 3, t); ok(z[0] + ' 学年を出さない', !/\d年/.test(t), t);
+    var J = JSON.parse(fs.readFileSync(KID))[z[0] === 'スマホ' ? 'b' : 'a']; await p.evaluate(async function (J) {   // できたブロックは、seicho.js の点検で作った子の記録で見る
+      var s = await GameSave.load(); ['hero', 'got', 'san', 'subSt', 'sub', 'quiz', 'grade'].forEach(function (k) { if (J.v[k]) s[k] = k === 'hero' ? Object.assign({}, s.hero, J.v.hero, { w: s.hero.w, a: s.hero.a, wear: s.hero.wear, hair: s.hero.hair }) : J.v[k]; }); s.news = []; s.seen.plan = 1; await GameSave.put(s);
+      for (var d in J.days) for (var e of J.days[d]) { if (e.b === 'kj') Kiroku.kanji(GameSave.id(), d, e, { g: e.g, peek: e.pk }, e.fs); else Kiroku.ans(e.w.length ? Kiroku.ans(null, GameSave.id(), d, { b: e.b, st: e.st, x: e, sec: 5 }, e.w[0]) : null, GameSave.id(), d, { b: e.b, st: e.st, x: e, sec: 5, h: e.h }, null); } await new Promise(function (k) { setTimeout(k, 900); });
+    }, J); await enter(); var t = await open('_2できたブロック'), nb = await p.locator('#lp [data-gb]').count(); ok(z[0] + ' ブロックが積まれる', nb === Object.keys(J.v.got).length && nb > 10, nb); ok(z[0] + ' 学年・できない・きょうだい を出さない', !/\d年|できな|苦手|きょうだい/.test(t), t);
+    // 読み上げ：端末の声の代わりに、読んだ文を控える
+    await p.evaluate(function () { window.__said = []; Yomi.say = function (l) { window.__said.push([].concat(l).map(function (x) { return Yomi.text(x.t || x); })); return Promise.resolve(true); }; });
+    if (await p.locator('#gbv').count()) { await p.locator('#gbv').click(); var sd = await p.evaluate(function () { return window.__said.pop() || []; }); console.log(sd.join(' ／ ')); ok(z[0] + ' 🔊 で読む', sd.length >= 4 && !sd.some(function (x) { return !x || /undefined|\|/.test(x); }), sd); } else ok(z[0] + ' 🔊 が無い', false);
+    for (var kk of ['kj', 'ma', 'sn', 'ri']) { var bb = p.locator('#lp [data-gb^="' + kk + '|"]').first(); if (!await bb.count()) continue; await bb.click(); console.log('  ', await p.evaluate(function () { return (window.__said.pop() || []).join(''); })); await p.locator('.ov button:not(.vb)').first().click(); await p.waitForTimeout(150); }
+    await p.locator('#lp [data-gb]').first().click(); ok(z[0] + ' さわると名前', /できた！/.test(await p.locator('.ov').innerText()), 0); await p.locator('.ov button:not(.vb)').first().click(); await p.waitForTimeout(200);
     var over = await p.evaluate(function () { return [].filter.call(document.querySelectorAll('#lp *'), function (e) { var r = e.getBoundingClientRect(); return r.width && r.right > innerWidth + 1; }).length; }); ok(z[0] + ' はみ出しなし', !over, over);
     if (await p.evaluate(function () { return document.querySelector('.scr').scrollHeight > document.querySelector('.scr').clientHeight + 40; })) { await p.evaluate(function () { document.querySelector('#lp').scrollIntoView(); }); await p.waitForTimeout(200); await p.screenshot({ path: OUT + '/' + z[0] + '_2b.jpg', type: 'jpeg' }); }
     await p.click('#bk'); await p.waitForSelector('#set'); await p.click('#set'); await p.click('#ad'); await p.waitForSelector('#wk table'); await p.evaluate(function () { document.querySelector('#wk').scrollIntoView(); }); await p.waitForTimeout(300); await p.screenshot({ path: OUT + '/' + z[0] + '_3おうちの方へ.jpg', type: 'jpeg' });

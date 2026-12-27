@@ -35,6 +35,18 @@ async function run(br, size) {
   await p.evaluate(function (l) { location.hash = l; }, link); await p.waitForSelector('.ov'); await p.locator('.ov button[data-i="0"]').click(); await p.waitForSelector('.nms'); if (!/さん/.test(await p.textContent('[data-n="2"]')) || /てんけん/.test(await p.textContent('[data-n="2"]'))) ng(size, '勝手に作り直した');
   // 貼り付け
   await p.click('#ot'); await p.locator('.ov button[data-i="1"]').click(); await p.locator('#pa').fill('https://example.com/' + link); is('貼り付け', await p.locator('.nsn').nth(2).inputValue(), 'てんけんさん');
+  // 起動した時は、いつも「だれが遊ぶ？」から。取り込みページへは、選んだ子を伝え、もどった時はその子のまま
+  var now = function () { return p.evaluate(function () { return JSON.parse(sessionStorage.getItem('kids_now')); }); };
+  await p.goto(url); await p.waitForSelector('.nms'); is('起動した時は、だれも選んでいない', await now(), null); await p.click('#ot'); await p.locator('.ov button[data-i="3"]').click(); await p.waitForSelector('#no'); await p.waitForTimeout(150); await shot('9取り込む子'); await fit('取り込む子');
+  await p.click('[data-n="1"]'); await p.waitForURL('**/toru/'); var w1 = await now(); is('取り込みページへ伝える', [w1.id, w1.k, w1.g], ['p2', 'g2', 2]); if (/てんけん/.test(JSON.stringify(w1))) ng(size, '名前が入っている');
+  await p.click('a[href="../"]'); await p.waitForSelector('#go'); is('もどったら、その子のまま', await p.evaluate(function () { return GameSave.id(); }), 'p2'); await p.reload(); await p.waitForSelector('.nms'); is('開き直したら、また選ぶ', await p.locator('#go').count(), 0);
+  await p.goto(url + 'toru/'); await p.goto(url + '#dare=toru'); await p.waitForSelector('#no'); await p.click('[data-n="3"]'); await p.waitForURL('**/toru/'); is('小さい子', [(await now()).k, (await now()).g], ['y3', 0]);
+  // しばらく閉じていた時
+  var away = function () { return p.evaluate(function () { var n = Date.now, h = true; Object.defineProperty(document, 'hidden', { configurable: true, get: function () { return h; } }); document.dispatchEvent(new Event('visibilitychange')); h = false; Date.now = function () { return n() + 11 * 60e3; }; document.dispatchEvent(new Event('visibilitychange')); Date.now = n; }); };
+  await p.goto(url); await p.waitForSelector('.chm'); await p.reload(); await p.click('[data-n="1"]'); await p.waitForSelector('#go'); await away(); await p.waitForSelector('.nms'); await p.click('[data-n="1"]'); await p.waitForSelector('#go'); await p.click('#go'); await p.waitForSelector('#fd'); await p.waitForTimeout(400); while (await p.locator('.talk').count()) { await p.locator('.talk').click().catch(function () {}); await p.waitForTimeout(280); }
+  await away(); await p.waitForSelector('.ov'); await p.waitForTimeout(150); await shot('10しばらくして'); await p.locator('.ov button[data-i="1"]').click(); await p.waitForSelector('.nms');
+  // 名前のボタンを作っていなくても、記録が2人分以上あれば、先に選ぶ
+  await p.evaluate(function () { return new Promise(function (ok) { var q = indexedDB.deleteDatabase('kids_names'); q.onsuccess = q.onerror = ok; }); }); await p.goto('about:blank'); await p.goto(url); await p.waitForSelector('.nms'); is('記録から選ぶ', await p.locator('[data-n]').count(), 3); await p.waitForTimeout(150); await shot('11記録から'); await fit('記録から');
   await cx.close();
 }
-srv.listen(0, async function () { var br = await pw.chromium.launch(); await Promise.all(SIZE.map(function (z) { return run(br, z).catch(function (e) { ng(z, e.message.slice(0, 500)); }); })); if (seen.some(function (u) { return /namae=/.test(u); })) ng('名前がサーバーへ送られた'); await br.close(); srv.close(); console.log(bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0); });
+srv.listen(0, async function () { var br = await pw.chromium.launch(); await Promise.all(SIZE.map(function (z) { return run(br, z).catch(function (e) { ng(z, e.stack.slice(0, 700)); }); })); if (seen.some(function (u) { return /namae=/.test(u); })) ng('名前がサーバーへ送られた'); await br.close(); srv.close(); console.log(bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0); });
