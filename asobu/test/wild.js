@@ -2,7 +2,7 @@
 var d=require('path').resolve(process.argv[2]),R=require(d+'/data/rules.json'),G=require(d+'/js/engine.js'),A=require(d+'/data/town.json'),L=require(process.argv[3]),n=0,ng=0,copy=function(x){return JSON.parse(JSON.stringify(x))};
 function ok(t,v){n++;if(!v){ng++;console.log('NG',t)}}
 var C=require(d+'/js/core.js').make(R,G,A),W=C.W,D=R.wild,all=[];for(var c=1;c<=10;c++)all=all.concat(D.home[c]);all=all.concat(D.rare.list,D.special.list.map(function(x){return x.id}),D.legend.list.map(function(x){return x.id}));
-ok('198体が1回ずつ',all.length===198&&all.filter(function(x,i){return all.indexOf(x)===i}).length===198&&L.every(function(x){return all.indexOf(x.id)>=0}));
+ok(L.length+'体が1回ずつ',all.length===L.length&&all.filter(function(x,i){return all.indexOf(x)===i}).length===L.length&&L.every(function(x){return all.indexOf(x.id)>=0}));
 var e=[];Object.keys(D.build).forEach(function(k){e=e.concat(D.build[k])});ok('建築系30体が残る',e.length===30);
 function sv(won,lv){var s=C.newSave(5);s.friend='p1';s.friends=['p1'];s.clear=8;s.hero.won=won;s.hero.lv=lv;return s}
 for(c=0;c<10;c++){var s=sv(c,c*10+8),r=G.rng(c+1),k=0,b=0,gap=0,mx=0,prev='',same=0;for(var i=0;i<2000;i++){var id=W.pick(s,{c:c,i:3,tile:','},r),kd=W.kind(id);ok('絵がある '+id,W.ready(id));if(kd==='legend')ok('伝説は くじで出ない',false);if(id===prev&&!kd)same++;prev=id;if(id[0]==='e')b++;if(kd==='rare'){k++;mx=Math.max(mx,gap);gap=0}else gap++}
