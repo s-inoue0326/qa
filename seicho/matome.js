@@ -19,9 +19,10 @@
     M.now.forEach(function (f) { var k = f.book ? plain(f.bk.t).replace(/[ 　]+/g, '') : 'プリント', b = books[k]; if (!b) bl.push(b = books[k] = { t: k, pg: [], n: 0 }); b.n++; if (f.pg && b.pg.indexOf(f.pg) < 0) b.pg.push(f.pg); });
     var ne = (x.v.neL || []).filter(function (e) { return e && e.d === day; })[0] || {};   // 早寝の答え（neru.js）。今朝の答えで、寝たのはゆうべ
     // ほめるなら：今日できるようになった単元が先、次に「前はできなかった→今日は一人で」。同じ物は1つだけ
-    var good = [], seen = {}, add = function (t) { t = cut(t, 14); if (t && !seen[t]) { seen[t] = 1; good.push(t); } };
+    var good = [], seen = {}, nn = 0, add = function (t) { t = cut(t, 14); if (t === 'もんだい') { nn++; return; } if (t && !seen[t]) { seen[t] = 1; good.push(t); } };
     r.got.forEach(function (g) { if (g.day === day) add(g.b === 'kj' || g.b === 'kn' ? '「' + g.id + '」の字' : g.name); });
     M.bloom.forEach(function (e) { add(e.q); }); r.back.forEach(function (b) { if (b.day !== day || b.b === 'pk') return; add(b.b === 'kj' || b.b === 'kn' ? '「' + b.t + '」の字' : KB.label({ q: b.t, a: '', pt: b.t }).q); });
+    if (nn) good.push('前にまちがえた問題 ' + nn + '問');   // 題名の無い紙の問題は、短い呼び名が「もんだい」になる（kabe.js の label）。それでは伝わらないので、数でまとめる
     var one1 = Object.keys(self).sort(function (a, b) { return self[b] - self[a]; })[0]; if (!good.length && one1) add(one1 + ' ' + self[one1] + '問');   // 小さい子の問題は「前はできなかった」を数えていないので、手助けなしでできた物を出す
     return { name: x.v.hero.name, n: n, books: bl, paper: M.now.length, kinds: Object.keys(kinds).map(function (k) { return [k, kinds[k]]; }).sort(function (a, b) { return b[1] - a[1]; }), good: good,
       late: !n && !!x.at && x.at.split(' ')[0] !== m ? x.at : '', ne: ne.k || '', chk: ne.c && !ne.v ? 1 : 0, weak: (r.weak || [])[0] || null, dip: r.dips[0] || null };
