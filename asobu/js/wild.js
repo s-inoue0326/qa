@@ -17,10 +17,19 @@
       return l.slice(0, Math.max(D.min, Math.ceil(l.length * D.from[i])));
     };
     W.backs = function (c) { return c >= D.back.n ? (D.home[c + 1 - D.back.n] || []).filter(W.ready) : []; };
-    // その子の倍率。住む章の中の順番で決まる（絵が ふえても 変わらない）。もどってきた子は 1
+    // お客さん：もう通りすぎた章の子で、まだ会っていない子
+    W.guests = function (s, c) { var o = [], k; for (k = 0; k < c; k++) o = o.concat((D.home[k + 1] || []).filter(function (id) { return W.ready(id) && !seen(s, id); })); return o; };
+    // 1体の「くせ」。体格（tiers）・得意（roles）・1体ずつのちがい（st）から、たおれにくさ hp と こうげきの重さ atk を出す（むずかしさは この2つのかけ算で決まる）
+    W.build = function (m) {
+      var T = R.tiers[m.tier], st = m.st || {}, up = R.roles[m.role].up, E = D.even, v = function (k) { return (st[k] || 1) * (up === k ? R.roleBonus : 1); };
+      return { hp: T.hp * v('hp') * (1 + E.def * (v('def') - 1)) * (1 + E.spd * (v('spd') - 1)), atk: T.atk * (v('atk') * (1 - (up === 'mag' ? E.mag : 0)) + v('mag') * (up === 'mag' ? E.mag : 0)) };
+    };
+    // その子の倍率。むずかしさは 住む章と、章の中の順番 p（0〜1）だけで決まり、体格・得意・st は「かたい・いたい」の くせになる。
+    // だから、あとから どんな子を足しても、強すぎる子・弱すぎる子は できない
     W.rate = function (c, id) {
-      var k = W.kind(id), l = D.home[c + 1] || [], i = l.indexOf(id), g = D.grow; if (k) { var M = R.tiers.m, t = R.tiers[mon(id).tier]; return { hp: D[k].hp * D.fit[c] * M.hp / t.hp, atk: D[k].atk * D.fit[c] * M.atk / t.atk, coin: D[k].coin }; }   // 中くらいの子を 1 とした強さにそろえる（体の大きさで難しくなりすぎない）
-      var x = i < 0 || l.length < 2 ? 1 : g[0] + (g[1] - g[0]) * i / (l.length - 1); x *= D.fit[c] * (i >= 0 && mon(id).tier === 'l' ? D.big : 1); return { hp: x, atk: x, coin: 1 };
+      var k = W.kind(id), m = mon(id), b = W.build(m), M = R.tiers.m, l = D.home[c + 1] || [], i = l.indexOf(id), E = D.even, x;
+      if (k) return { hp: D[k].hp * D.fit[c] * M.hp / b.hp, atk: D[k].atk * D.fit[c] * M.atk / b.atk, coin: D[k].coin };   // レア・特殊・伝説は「くせ」も消して、いつも同じ強さにそろえる
+      x = Math.sqrt((E.from + (E.to - E.from) * (i < 0 ? E.other : l.length < 2 ? 0 : i / (l.length - 1))) / (b.hp * b.atk)) * D.fit[c]; return { hp: x, atk: x, coin: 1 };   // 住んでいない子（前の章からもどった子・建築系）は E.other の所の強さ
     };
     // ずかんに出す「つよさ」。住む章で はじめて会うころの 能力の合計（レベルで上がるので、あとの章の子ほど大きい）
     W.power = function (id, c0) {                                      // c0＝決まった章が無い子を どの章で見るか
@@ -33,12 +42,13 @@
     function far(l, last) { for (var n = Math.min(D.last, last.length), f; n > 0; n--) { f = l.filter(function (k) { return last.slice(-n).indexOf(k) < 0; }); if (f.length) return f; } return l; }
     // 出会う子を1体きめる。o = { c:章 0〜9, i:章の中の進み 0〜3, tile:マスの文字か場所の名前 }、r＝0〜1 の数を返す関数
     W.pick = function (s, o, r) {
-      var w = W.st(s), id = '', i, x = r(), y = r(), z = r();
+      var w = W.st(s), id = '', i, a, l, x = r(), y = r(), z = r();
       for (i = 0; i < w.got.length && !id; i++) if (W.ready(w.got[i])) { id = w.got[i]; w.got.splice(i, 1); }
       if (!id) D.special.list.forEach(function (t) { if (!id && t.by === 'place' && t.v === o.tile && W.ready(t.id) && x < D.special.rate && w.last.indexOf(t.id) < 0) id = t.id; });
       if (!id && o.i > 0 && W.ready(rareOf(o.c)) && (++w.n >= D.rare.cap || y < D.rare.rate && w.last.indexOf(rareOf(o.c)) < 0)) { id = rareOf(o.c); w.n = 0; }
+      a = r(); if (!id && a < D.guest.rate) { l = W.guests(s, o.c).filter(function (k) { return w.last.indexOf(k) < 0; }); if (l.length) id = l[Math.floor(a / D.guest.rate * l.length)]; }
       if (!id) {
-        var b = (D.build[o.c + 1] || []).filter(function (k) { return W.ready(k) && (mon(k).tier !== 'l' || o.i > 2); }), l = [], a, q, n, nw;
+        var b = (D.build[o.c + 1] || []).filter(function (k) { return W.ready(k) && (mon(k).tier !== 'l' || o.i > 2); }), q, n, nw; l = [];
         if (z < D.share) l = b.filter(function (k) { return w.last.indexOf(k) < 0; });
         if (!l.length) { a = W.locals(o.c, o.i); q = W.backs(o.c); n = q.length * D.back.w; l = r() * (a.length + n) < n ? q : a; }   // この章の子か、前の章の子か
         l = far(l.length ? l : b, w.last); nw = l.filter(function (k) { return !seen(s, k); }); if (nw.length && r() < D.fresh) l = nw;   // まだ会っていない子が先
