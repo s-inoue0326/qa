@@ -95,7 +95,7 @@
     // ---- なぞの場所に入ったら：カメラを見やすい向きへ、遊び方を1回だけ ----
     var told = {}, tipT = 0, wisp = 0;
     function zones() {
-      var z = null; Object.keys(I.zones).forEach(function (k) { if (!z && !W.found[k] && I.zones[k].in()) z = k; }); if (z === W.zone) return; W.zone = z; cm.aim = z ? Object.assign({}, I.zones[z].aim, { dist: I.zones[z].aim.dist * (X.w / X.h < 0.8 ? 1.4 : 1) }) : null; if (I.zone) I.zone(z); tipS = ''; if (!z) { X.tip(''); return; } if (told[z]) return; told[z] = 1; X.tip(I.guide(z)); tipT = 8; if (X.small) X.later(function () { if (W.zone === z) X.read(); }, 300);
+      var z = null; Object.keys(I.zones).forEach(function (k) { if (!z && !W.found[k] && I.zones[k].in()) z = k; }); if (z === W.zone) return; W.zone = z; cm.aim = z ? Object.assign({}, I.zones[z].aim, { dist: I.zones[z].aim.dist * (X.w / X.h < 0.8 ? I.zones[z].aim.nar || 1.4 : 1) }) : null; if (I.zone) I.zone(z); tipS = ''; if (!z) { X.tip(''); return; } if (told[z]) return; told[z] = 1; X.tip(I.guide(z)); tipT = 8; if (X.small) X.later(function () { if (W.zone === z) X.read(); }, 300);
     }
     // 見つからない時の助け：しばらく進んでいないと、いちばん近い たね（か なぞの場所）へ 光の つぶが 飛ぶ
     function helper(dt) { if (W.zone) return; W.idle += dt; var w = X.small ? 9 : 22; if (W.idle < w) return; wisp -= dt; if (wisp > 0) return; wisp = 1.1; var b = null, d = 1e9; I.ids.forEach(function (k) { if (W.found[k]) return; var g = I.go[k], e = Math.hypot(g[0] - p.x, g[1] - p.z); if (e < d) { d = e; b = g; } }); if (!b || d < 2) return; var x = (b[0] - p.x) / d, z = (b[1] - p.z) / d; for (var i = 0; i < 9; i++) X.dot(p.x + x * (1 + i * 0.35), p.y + 1.1 + Math.sin(i) * 0.12, p.z + z * (1 + i * 0.35), x * 5, 0.5, z * 5, 0.17, i % 2 ? '#ffe14d' : '#ffffff', 0.9, 0); }
