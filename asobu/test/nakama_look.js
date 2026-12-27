@@ -17,7 +17,7 @@ srv.listen(0, async function () {
       await p.click('#gt'); await p.waitForSelector('.pln'); is(z + ' いっしょに行く', await p.evaluate(async function () { return (await GameSave.load()).friend; }), 'k137');
       await p.click('[data-tb=b]'); await p.waitForSelector('[data-tb=b].on'); await shot('3家'); await p.click('#bk'); await p.waitForSelector('#ov'); await p.click('#ov'); await p.waitForSelector('.mpw'); await shot('4地図');
       is(z + ' 石の数', [await p.locator('.mpw').count(), await p.locator('.mpw.no').count()], [5, 2]); await p.locator('.mpw.no').first().click(); await p.waitForTimeout(150); is(z + ' まだの所へは飛べない', await p.locator('.mpw').count(), 5);
-      await p.locator('.mpw', { hasText: '森' }).click(); await p.waitForFunction(function () { return !document.querySelector('.ov') && window.Walk && Walk.now && Walk.now.canvas.isConnected && Walk.now.pos()[1] === 47; }); is(z + ' 押すと飛ぶ', await p.evaluate(function () { return Walk.now.pos(); }), [14, 47]);
+      await p.locator('.mpw', { hasText: '森' }).click(); await p.click('.flyq [data-i="0"]'); await p.waitForFunction(function () { return !document.querySelector('.ov') && window.Walk && Walk.now && Walk.now.canvas.isConnected && Walk.now.pos()[1] === 47; }); is(z + ' 押すと飛ぶ', await p.evaluate(function () { return Walk.now.pos(); }), [14, 47]);
     } catch (e) { bad++; console.log('NG', z, e.message.split('\n').slice(0, 12).join(' ')); }
   })); console.log(bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0);
 });

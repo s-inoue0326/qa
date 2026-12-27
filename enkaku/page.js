@@ -11,7 +11,7 @@
   };
   var LI = { ans: ['助けの出し方', [['step', '少しずつ減らす'], ['self', 'はじめから自分で'], ['pick', 'いつも出す']]], rq: ['問題と漢字を書く回数', [['many', '多め'], ['norm', 'ふつう'], ['few', '少なめ']], '戦いで、問題や書き取りが出る回数です。'], mode: ['敵の強さ', [['easy', 'やさしい'], ['normal', 'ふつう'], ['hard', 'むずかしい']]] };
   function label(k, v) {
-    if (k === 'os') return 'おすすめの設定を「' + ((SET[v] || {}).name || v) + '」に'; if (k === 'calmset') return v ? '落ち着いて遊べる設定' : ''; if (k === 'first') return 'はじめの仲間を ' + mon(v) + ' に交換'; if (k === 'friend') return '連れて行く仲間を ' + mon(v) + ' に'; if (k === 'coin') return 'コインを ' + (v > 0 ? v + 'まい足す' : -v + 'まい減らす'); if (k === 'undo') return '元に戻す'; if (k === 'austop') return 'オートを止める'; if (k === 'nm') return '記録の名前を変える'; if (k === 'oya') return v ? '大人の記録にする（子どもの画面に出さない）' : '子どもの記録にもどす';
+    if (k === 'os') return 'おすすめの設定を「' + ((SET[v] || {}).name || v) + '」に'; if (k === 'calmset') return v ? '落ち着いて遊べる設定' : ''; if (k === 'first') return 'はじめの仲間を ' + mon(v) + ' に交換'; if (k === 'friend') return '連れて行く仲間を ' + mon(v) + ' に'; if (k === 'coin') return 'コインを ' + (v > 0 ? v + 'まい足す' : -v + 'まい減らす'); if (k === 'undo') return '元に戻す'; if (k === 'plan') return '毎日の問題の種類と量を調整'; if (k === 'austop') return 'オートを止める'; if (k === 'nm') return '記録の名前を変える'; if (k === 'oya') return v ? '大人の記録にする（子どもの画面に出さない）' : '子どもの記録にもどす';
     if (LI[k]) return LI[k][0] + 'を「' + LI[k][1].filter(function (x) { return x[0] === v; }).map(function (x) { return x[1]; })[0] + '」に'; var o = OP[k.slice(2)]; return o ? o[0] + 'を「' + o[v ? 1 : 2] + '」に' : k;
   }
   function say(c) { return Object.keys(c).map(function (k) { return label(k, c[k]); }).filter(Boolean).join('、'); }
@@ -74,7 +74,7 @@
   $('l').addEventListener('submit', function (ev) { ev.preventDefault(); var m = names(), k = ev.target.closest('section').dataset.key, v = ev.target.querySelector('input').value.trim(); if (v) m[k] = v; else delete m[k]; try { localStorage.setItem('qa_mm_na', JSON.stringify(m)); } catch (e) { } edit = ''; draw(); });
   (async function () {
     if (!H.full()) { $('l').innerHTML = '<div class="box"><b>この端末は、勉強アプリにつながっていません。</b><br>勉強アプリを使っている端末（ふだんのスマホ）で、このページを開いてください。</div>'; return; }
-    try { var g = await Promise.all(['rules', 'town'].map(function (f) { return fetch('../asobu/data/' + f + '.json?v=88').then(function (r) { return r.json(); }); })); g[0].monsters.concat(g[1].starters).forEach(function (m) { MON[m.id] = m.name; }); ['g1', 'g2', 'g3', 'g4', 'y5', 'y3'].forEach(function (x) { SET[x] = g[0].osusume[x]; }); } catch (e) { msg = why(e); }
+    try { var g = await Promise.all(['rules', 'town'].map(function (f) { return fetch('../asobu/data/' + f + '.json?v=90').then(function (r) { return r.json(); }); })); g[0].monsters.concat(g[1].starters).forEach(function (m) { MON[m.id] = m.name; }); ['g1', 'g2', 'g3', 'g4', 'y5', 'y3'].forEach(function (x) { SET[x] = g[0].osusume[x]; }); } catch (e) { msg = why(e); }
     await load(); setInterval(load, EACH); document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
   })();
 })();

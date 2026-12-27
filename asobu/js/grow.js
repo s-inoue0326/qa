@@ -112,11 +112,16 @@
     T.fuseAdd = function (g, a) { var F = R.fuse; if (!a.quit && !a.noexp) g.fuse = Math.min(F.need, (g.fuse || 0) + (a.right && !a.eased ? F.right : F.fixed)); return g.fuse || 0; };   // 1問終わるごと。まちがえても へらない
     T.fuseReady = function (g) { return (g.fuse || 0) >= R.fuse.need; };
     T.fuseUse = function (g) { g.fuse = 0; };                                                 // 合体したとき
-    // ---- たまご（問題を解くと 新しい仲間が かえる。運では決めない） ----
-    // g.egg = { all:解いた数, wait:まっている たまご, rev:おさらいの数, day:さいごに おさらいで もらった日, id:いま あたためている子, n:あたためた数 }
+    // ---- たまご（問題を解くと 新しい仲間が かえる。敵が ときどき落とす分だけは 運） ----
+    // g.egg = { all:解いた数, wait:まっている たまご, rev:おさらいの数, day:さいごに おさらいで もらった日, dw:落とさずに勝った数, dd・dn:落とした日と その日の数, id:いま あたためている子, n:あたためた数 }
     function E(g) { return g.egg || (g.egg = { all: 0, wait: 0, rev: 0, day: '', id: '', n: 0 }); }
     T.eggLeft = function (g, own) { var e = E(g); return R.egg.list.filter(function (x) { return !x.legend && own.indexOf(x.id) < 0 && x.id !== e.id; }).length - e.wait; };   // まだ会っていない子の数（まっている たまごの分は引く）
     T.eggGet = function (g, own) { var e = E(g); if (e.wait >= R.egg.hold || T.eggLeft(g, own) <= 0) return false; e.wait++; return true; };
+    // 敵に勝つたびに1回。r＝0〜1 の数。落としたら true。運が悪くても cap 回目で必ず落ちる。1日 day 個まで。まっている たまごが hold 個ある間は落とさず、数だけためる（空いたら すぐ落ちる。おさらいとボスの分の場所を いつも残す）
+    T.eggDrop = function (g, own, day, r) {
+      var D = R.egg.drop, e = E(g); if (e.dd !== day) { e.dd = day; e.dn = 0; } if (e.dn >= D.day) return false; e.dw = Math.min(D.cap, (e.dw || 0) + 1);
+      if (e.wait >= D.hold || (r >= D.rate && e.dw < D.cap) || !T.eggGet(g, own)) return false; e.dw = 0; e.dn++; return true;
+    };
     // 1問終わるごとに、T.answer の「前」に呼ぶ。返す物 { found:'first'|'review'|'', hatch:かえった子のid|'' }
     T.eggStep = function (g, a, own) {
       var e = E(g), o = { found: '', hatch: '' }; if (a.quit || a.noexp) return o; var s = S(g, a.step), q = g.seen[a.k];

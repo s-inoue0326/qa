@@ -100,12 +100,19 @@
     return done;
   }
   // つなぐリンク #c=<送り先>&k=bk… を読む（鍵はアドレス欄と履歴に残さない）
+  // QRコード用の短い形 #q=<送り先の番号>.<鍵を43文字にした物> も読む（QRが粗くなり、カメラで読みやすい）
   async function link(text) {
-    var m = /#c=([^&\s]+)&k=(bk[0-9a-f]{64})/.exec(text || ''); if (!m) return false;
-    var a = ''; try { a = decodeURIComponent(m[1]); } catch (e) { }
-    if (!okApi(a)) return false; await put('link', { api: a, key: m[2] }); return true;
+    var m = /#c=([^&\s]+)&k=(bk[0-9a-f]{64})/.exec(text || ''), a = '', k = m && m[2], q = !m && /#q=([\w-]+)\.([\w-]{43})(?![\w-])/.exec(text || ''); if (!m && !q) return false;
+    try { if (q) { a = GAS + q[1] + '/exec'; k = 'bk' + Array.from(atob(q[2].replace(/-/g, '+').replace(/_/g, '/') + '='), function (c) { return ('0' + c.charCodeAt(0).toString(16)).slice(-2); }).join(''); } else a = decodeURIComponent(m[1]); } catch (e) { }
+    if (!okApi(a) || !/^bk[0-9a-f]{64}$/.test(k)) return false; await put('link', { api: a, key: k }); return true;
   }
-  var H = root.Hikae = { run: function (g) { return lock(function () { return safe(g); }); }, status: status, why: why, call: call, full: full, cred: cred, link: link, collect: collect, pack: pack, unpack: unpack, restore: restore, me: me, get: get, put: put, hash: hash };
+  var GAS = 'https://script.google.com/macros/s/';
+  // つなぐリンクの、# より後ろを作る。short＝QRコード用（送り先がいつもの形でない時は、長い形のまま）
+  function linkHash(api, key, short) {
+    var m = short && /^https:\/\/script\.google\.com\/macros\/s\/([\w-]+)\/exec$/.exec(api), h = m && /^bk([0-9a-f]{64})$/.exec(key);
+    return h ? '#q=' + m[1] + '.' + btoa(h[1].replace(/../g, function (x) { return String.fromCharCode(parseInt(x, 16)); })).replace(/\+/g, '-').replace(/\//g, '_').replace('=', '') : '#c=' + encodeURIComponent(api) + '&k=' + key;
+  }
+  var H = root.Hikae = { run: function (g) { return lock(function () { return safe(g); }); }, status: status, why: why, call: call, full: full, cred: cred, link: link, linkHash: linkHash, collect: collect, pack: pack, unpack: unpack, restore: restore, me: me, get: get, put: put, hash: hash };
   // <script src=…hikae.js data-gap="60"> と書いたページでは、開いて20秒後と、その後1分おきに「前から60分たったか」を見て、たっていれば送る。
   // window.HikaeBusy() が true の間（問題を解いている・記録を送っている）は送らない
   var me0 = document.currentScript, gap = me0 && +me0.dataset.gap;

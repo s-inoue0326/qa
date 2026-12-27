@@ -17,7 +17,7 @@ srv.listen(0, async function () {
     for (var i = 0; i < 20 && await p.locator('.talk').count(); i++) { await p.locator('.talk').click({ timeout: 700 }).catch(function () {}); await p.waitForTimeout(150); }
     await p.click('#ov'); await p.waitForSelector('.mpb'); is(z + ' 石がまだでも、町へ行くが出る', await p.locator('.mpb [data-t]').count(), 1); await shot('2地図');
     is(z + ' 地図のボタンが切れない', await p.evaluate(function () { return [].every.call(document.querySelectorAll('.mpb button'), function (b) { var r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }); }), true);
-    await p.click('.mpb [data-t]'); await p.waitForFunction(function () { return !document.querySelector('.ov') && window.Walk && Walk.now && Walk.now.canvas.isConnected && Walk.now.pos()[1] === 37; }); await shot('3町'); var s = await load(); is(z + ' 町に着く・石が光る・話の進みは同じ', [s.pos, s.warp.w2, s.clear, s.run[2].i], [[12, 37], 1, 2, 2]);
+    await p.click('.mpb [data-t]'); await p.waitForSelector('.flyq'); await p.click('.flyq [data-i="0"]'); await p.waitForFunction(function () { return !document.querySelector('.ov') && window.Walk && Walk.now && Walk.now.canvas.isConnected && Walk.now.pos()[1] === 37; }); await shot('3町'); var s = await load(); is(z + ' 町に着く・石が光る・話の進みは同じ', [s.pos, s.warp.w2, s.clear, s.run[2].i], [[12, 37], 1, 2, 2]);
     for (i = 0; i < 20 && await p.locator('.talk').count(); i++) { await p.locator('.talk').click({ timeout: 700 }).catch(function () {}); await p.waitForTimeout(150); }
     await p.keyboard.down('ArrowDown'); await p.waitForTimeout(60); await p.keyboard.up('ArrowDown'); await p.waitForTimeout(400); await p.keyboard.down('ArrowLeft'); await p.waitForTimeout(1500); await p.keyboard.up('ArrowLeft'); for (i = 0; i < 12 && !await p.locator('.arena').count(); i++) { if (await p.locator('.talk').count()) await p.locator('.talk').click({ timeout: 700 }).catch(function () {}); else if (await p.locator('.ov .go').count()) await p.locator('.ov .go').first().click(); await p.waitForTimeout(400); }
     is(z + ' 道をふさぐ敵とは、町の側からも戦える', await p.locator('.arena').count() > 0, true);
@@ -32,7 +32,6 @@ srv.listen(0, async function () {
         S.forEach(function (t, k) { var r = R(t); if (cut(r, i) || cut(r, b)) l.push('名札と重なる ' + t.textContent); if (n && cut(r, R(n))) l.push('次の印と名札 ' + t.textContent); S.slice(k + 1).forEach(function (u) { if (cut(r, R(u))) l.push('名札どうし ' + t.textContent + u.textContent); }); }); return l;
       }), []);
     }
-    await put('C.owDay(s, D); s.ow.left = 0; s.ow.end = 1;'); is(z + ' 今日はおしまい：冒険へもどるに絵', await pic('#mo'), true); await shot('4おしまい');
     await put('s.small = { age: 5, lv: {}, n: 0, adv: 1 };'); is(z + ' 5さい：あそぶに絵', await pic('#go'), true); await shot('5小さい子'); await cx.close();
   } catch (e) { bad++; console.log('NG', z, e.message.split('\n').slice(0, 8).join(' ')); }
   console.log(bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0);

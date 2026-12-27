@@ -30,7 +30,8 @@
   root.Yoru = X;
 
   // ---- ここから画面 ----
-  var D = document, H = D.documentElement, me = D.currentScript, MODE = me && me.dataset.m || '', DIR = (me && me.src || '').replace(/js\/yoru\.js.*$/, ''), KEY = 'kids_yoru', O = null, off = 0, box = null, on = false, tint = null, was = '', told = {}, touched = 0, finger = false, waits = [], lamp = false, busy = false, asked = 0;
+  var D = document, H = D.documentElement, me = D.currentScript, MODE = me && me.dataset.m || '', DIR = (me && me.src || '').replace(/js\/yoru\.js.*$/, ''), KEY = 'kids_yoru', O = null, off = +mem('kids_yoff') || 0, box = null, on = false, tint = null, was = '', told = {}, touched = 0, finger = false, waits = [], lamp = false, busy = false, asked = 0, dirty = false, retry = 0, shown = 0;
+  function mem(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch (e) {} return null; }   // 開き直しても、このタブの間だけ覚えておく物
   function read() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
   function write(o) { var c = Object.assign(read(), o); try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) { console.error(e); } tick(); }
   var LOCAL = /^(127\.0\.0\.1|localhost)$/.test(root.location.hostname);
@@ -41,27 +42,29 @@
   // 端末の時計を、ページの届いた時刻（同じサーバーの Date）とくらべる。15分までのずれは、端末の時計のまま
   function clock() {
     if (Date.now() - asked < 5 * MIN && Date.now() >= asked) return; asked = Date.now(); var t0 = Date.now(); if (!live()) return;
-    fetch(root.location.pathname + '?t=' + t0, { method: 'HEAD', cache: 'no-store' }).then(function (r) { var d = r.ok && Date.parse(r.headers.get('date') || ''); if (!d) return; var g = d - Date.now(); off = Math.abs(g) > 15 * MIN ? g : 0; asked = Date.now(); tick(); }, function () {});
+    fetch(root.location.pathname + '?t=' + t0, { method: 'HEAD', cache: 'no-store' }).then(function (r) { var d = r.ok && Date.parse(r.headers.get('date') || ''); if (!d) return; var g = d - Date.now(); off = Math.abs(g) > 15 * MIN ? g : 0; mem('kids_yoff', off); asked = Date.now(); tick(); }, function () {});
   }
   function el(h) { var d = D.createElement('div'); d.innerHTML = h.trim(); return d.firstChild; }
   function say(t) {
-    if (O && O.voice && !O.voice()) return Promise.resolve(); if (root.Yomi && Yomi.say) return Yomi.say(t); if (!root.speechSynthesis || !root.SpeechSynthesisUtterance) return Promise.resolve();
+    if (O && O.voice && !O.voice()) return Promise.resolve(); if (root.Yomi && Yomi.say) { X.talk = true; try { return Yomi.say(t); } finally { X.talk = false; } }   // 夜の画面の間は、ここからの声だけを通す（yomi.js）
+    if (!root.speechSynthesis || !root.SpeechSynthesisUtterance) return Promise.resolve();
     return new Promise(function (ok) { try { var u = new SpeechSynthesisUtterance(t); u.lang = 'ja-JP'; u.rate = 0.9; u.onend = u.onerror = ok; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { ok(); } });
   }
   function wait(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
   var MOON = '<svg class="yrm" viewBox="0 0 100 100" aria-hidden="true"><path d="M44 8h28v8h8v8h8v44h-8v12h-8v8H34v-8H22v-8h20v-8h12V56h8V28h-8v-8H44z" fill="#ffe58a"/><path d="M62 28h6v28h-6zM54 56h8v8h-8z" fill="#f6cf5a"/></svg>';
   var css = '#yrt{position:fixed;inset:0;z-index:2147483000;pointer-events:none}'
-    + '#yrs{position:fixed;z-index:2147483001;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:6px 22px 6px 12px;border-radius:18px;background:#16205c;color:#fff;border:3px solid #ffe58a;font:800 24px/1.3 "Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;pointer-events:none;box-shadow:0 4px 0 rgba(0,0,0,.35);white-space:nowrap}#yrs svg{width:54px;height:54px;flex:none}#yrs small{display:block;font-size:17px;font-weight:700;color:#dfe5ff}'
+    + '#yrs{position:fixed;z-index:2147483001;left:50%;top:calc(84px + env(safe-area-inset-top));transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:6px 22px 6px 12px;border-radius:18px;background:#16205c;color:#fff;border:3px solid #ffe58a;font:800 24px/1.3 "Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;pointer-events:none;box-shadow:0 4px 0 rgba(0,0,0,.35);white-space:nowrap}#yrs svg{width:54px;height:54px;flex:none}#yrs small{display:block;font-size:17px;font-weight:700;color:#dfe5ff}'
     + '#yrb{position:fixed;inset:0;z-index:2147483002;margin:0;padding:0;display:block;overflow:hidden;color:#fff;font-family:"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;text-align:center;background:linear-gradient(#0a1038,#1c2a6e 62%,#33407f);touch-action:none;-webkit-user-select:none;user-select:none}#yrb.in{animation:yrin 1.6s ease-out}@keyframes yrin{from{opacity:0}to{opacity:1}}'
     + '.yrw{position:absolute;inset:0;width:100%;height:100%}.yrc{position:absolute;left:0;right:0;top:calc(7vh + env(safe-area-inset-top));display:flex;flex-direction:column;align-items:center;gap:8px;padding:0 12px}.yrc .yrm{width:min(17vh,150px);height:min(17vh,150px)}.yrc b{font-size:clamp(28px,min(8vw,6.4vh),58px);line-height:1.25;font-weight:900}.yrc span{font-size:clamp(20px,min(5vw,3.8vh),34px);line-height:1.4;font-weight:700;color:#dfe5ff}'
     + '#yrb button{font:700 18px/1.25 "Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;min-height:48px;padding:6px 16px;border-radius:14px;border:2px solid rgba(255,255,255,.55);background:rgba(10,16,56,.72);color:#eef1ff;margin:0;box-shadow:none}#yrb .yrv{width:64px;height:56px;padding:0;font-size:28px;margin-top:2px}#yrb .yra{position:absolute;right:calc(12px + env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));font-size:16px}'
     + '.yrp{position:absolute;left:50%;bottom:9vh;width:min(86vw,62vh,560px);aspect-ratio:560/250;transform:translateX(-50%)}.yrp img{position:absolute;max-width:none}.yrp .a{width:46%;left:4%;bottom:24%}.yrp .b{width:46%;right:4%;bottom:24%}.yrp .c{width:54%;left:23%;bottom:3%}.yrp svg{position:absolute;left:0;bottom:0;width:100%}.yrp.tr .a{left:-3%}.yrp.tr .b{right:-3%}.yrp.tr{width:min(84vw,62vh,560px)}.yrp i{position:absolute;font:900 clamp(20px,4vh,38px)/1 sans-serif;color:#cfd8ff;font-style:normal}'
     + '.yrd{position:fixed;inset:0;z-index:2147483003;display:flex;align-items:center;justify-content:center;background:rgba(4,8,30,.66);padding:10px;box-sizing:border-box;font-family:"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif}.yrd>div{background:#fff8e6;color:#14285e;border:4px solid #14285e;border-radius:18px;padding:14px 18px;max-width:560px;width:100%;max-height:100%;overflow:auto;box-sizing:border-box;text-align:center;font-size:18px;line-height:1.5}.yrd h2{font-size:22px;margin:0 0 6px;line-height:1.35}.yrd h3{font-size:18px;margin:12px 0 4px;text-align:left}.yrd p{margin:0 0 4px;font-size:16px}.yrg{display:flex;flex-wrap:wrap;gap:8px}'
     + '.yrd button{font:700 18px/1.2 "Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;min-height:48px;min-width:64px;padding:6px 12px;margin:0;border:3px solid #14285e;border-radius:12px;background:#fff;color:#14285e;box-shadow:none}.yrd button.y{background:#ffd84d}.yrk{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:8px 0}.yrd .yrk button{font-size:24px;min-width:0;padding:6px 0}.yrn{font-size:32px;font-weight:900;min-height:48px;border-bottom:3px solid #14285e;width:5em;margin:0 auto}.yrd .z{margin-top:14px;justify-content:center}'
-    + '@media(max-width:560px){#yrs{font-size:20px;padding:4px 14px 4px 8px;gap:8px}#yrs svg{width:42px;height:42px}#yrs small{font-size:15px}}@media(max-height:480px){.yrc{top:4vh;gap:2px;right:44%}.yrp{left:73%;width:min(48vw,86vh);bottom:22vh}.yrd h3{margin-top:6px}.yrd button{min-height:44px}}@media print{#yrt,#yrs,#yrb,.yrd{display:none!important}}';
+    + '@media(max-width:560px){#yrs{font-size:20px;padding:4px 14px 4px 8px;gap:8px}#yrs svg{width:42px;height:42px}#yrs small{font-size:15px}}@media(max-height:480px){#yrs{top:calc(54px + env(safe-area-inset-top))}.yrc{top:4vh;gap:2px;right:44%}.yrp{left:73%;width:min(48vw,86vh);bottom:22vh}.yrd h3{margin-top:6px}.yrd button{min-height:44px}}@media print{#yrt,#yrs,#yrb,.yrd{display:none!important}}';
   // 景色だけにかける色（--y1・--y2）。歩く画面では、主人公のまわりが明るい（ランタン。--lx・--ly は主人公のいる所）。はじめの画面は、星と月を出す
   var STAR = "url(\"data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="420" height="300" fill="#fff"><path d="M30 40h4v4h-4zM120 90h3v3h-3zM210 30h5v5h-5zM300 110h3v3h-3zM380 50h4v4h-4zM70 170h3v3h-3zM170 200h4v4h-4zM260 180h3v3h-3zM350 230h5v5h-5zM20 260h4v4h-4zM140 280h3v3h-3zM400 160h3v3h-3z"/></svg>') + "\")";
-  css += '.yr1 .fld,.yr1 .arena,.yr1 .dojo,.yr1 .ttl,.yr1 .chi,.yr1 .kvw{isolation:isolate}.yr1 .fld::after{content:"";position:absolute;left:-100%;top:-100%;width:300%;height:300%;pointer-events:none;background:radial-gradient(circle at 50% 50%,rgba(255,214,120,.1) 0,rgba(255,190,90,.06) 90px,var(--y1) 330px);transform:translate3d(var(--lx,0px),var(--ly,0px),0)}'
+  // 明かりの板は小さく作って10倍に広げる（画面の9倍の板を持つと、古い iPad のメモリを使いすぎるため）
+  css += '.yrl body{visibility:hidden}.yr1 .fld,.yr1 .arena,.yr1 .dojo,.yr1 .ttl,.yr1 .chi,.yr1 .kvw{isolation:isolate}.yr1 .fld::after{content:"";position:absolute;left:35%;top:35%;width:30%;height:30%;will-change:transform;pointer-events:none;background:radial-gradient(circle at 50% 50%,rgba(255,214,120,.1) 0,rgba(255,190,90,.06) 9px,var(--y1) 33px);transform:translate3d(var(--lx,0px),var(--ly,0px),0) scale(10)}'
     + '.yr1 .arena::before,.yr1 .dojo::before,.yr1 .ttl::before,.yr1 .chi::before,.yr1 .kvw::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(var(--y1),var(--y2))}.yr1 .act img{filter:brightness(var(--yb))}'
     + '.yr1 .fld>.todo,.yr1 .fld>#hpx,.yr1 .fld>#bg,.yr1 .fld>.toast,.yr1 .fld>#mm,.yr1 .fld>.loot{z-index:1}.yoru .ttl::before{background:' + STAR + ' 0 0/420px 300px,linear-gradient(var(--y1),var(--y2))}';
   H.appendChild(el('<style>' + css + '</style>'));
@@ -100,18 +103,28 @@
     var v = b.querySelector('.yrv'); if (v) v.addEventListener('click', function () { say(BYE); }); b.querySelector('.yra').addEventListener('click', function () { X.adult(); }); return b;
   }
   var BYE = 'よるに なったよ。きょうは おしまい。また あした、あそぼうね。';
-  function show(anim) { if (box) box.remove(); box = build(anim); H.appendChild(box); on = true; var n = D.getElementById('yrs'); if (n) n.remove(); still(true); }
+  function show(anim) { if (box) box.remove(); box = build(anim); H.appendChild(box); on = true; shown = st().from; setTimeout(function () { H.classList.toggle('yrl', on); }, anim ? 1700 : 0);   // yrl＝下の絵をかくして、描かせない
+    var n = D.getElementById('yrs'); if (n) n.remove(); still(true); }
   function still(v) { if (root.Clock && Clock.pause && Clock.paused !== v) Clock.pause(v); }
-  function hide() { if (!on) return; on = false; if (box) box.remove(); box = null; still(false); if (root.Yomi) Yomi.stop(); var l = waits; waits = []; l.forEach(function (f) { f(); }); }
-  // 夜の画面にして、声で知らせ、保存できたら開き直す（遊びを全部止めて、電池を使わない形で朝を待つ）。保存できない時は、開き直さずに上から重ねたまま
+  function hide() { if (!on) return; on = dirty = false; H.classList.remove('yrl'); if (box) box.remove(); box = null; still(false); if (root.Yomi) Yomi.stop(); var l = waits; waits = []; l.forEach(function (f) { f(); }); }
+  // 夜の画面にして、保存し、声で知らせてから、開き直す（遊びを全部止めて、電池を使わない形で朝を待つ）。保存できない時・電波が無い時は、上から重ねたままにして、30秒おきにやり直す
   async function lock() {
-    if (on || busy) return; busy = true; show(true);
-    try { var ok = O && O.stop ? await Promise.race([O.stop(), wait(8000)]) : MODE !== 'cam'; await Promise.race([Promise.all([say(BYE), wait(2500)]), wait(12000)]); if (on && ok === true && !D.querySelector('.yrd')) return root.location.reload(); } catch (e) { console.error(e); } finally { busy = false; }
+    if (on || busy) return; busy = true; dirty = MODE !== 'cam'; show(true);
+    try { await keep(); await Promise.race([Promise.all([say(BYE), wait(2500)]), wait(12000)]); } catch (e) { console.error(e); } finally { busy = false; } return leave();
   }
+  function keep() { return O && O.stop ? Promise.race([O.stop(), wait(8000)]) : Promise.resolve(true); }
+  // 今、このページを開けるか。開けないのに開き直すと、夜の画面でなく「ページを開けません」になる
+  function reach() { return Promise.race([fetch(root.location.pathname + '?t=' + Date.now(), { method: 'HEAD', cache: 'no-store' }).then(function (r) { return r.ok; }, function () { return false; }), wait(6000)]); }
+  async function leave() {                       // 同じ夜に開き直すのは1回だけ（時計のずれなどで、くり返さないため）
+    var k = String(st().stop); if (!on || busy || !dirty || D.querySelector('.yrd')) return; if (mem('kids_yre') === k) { dirty = false; return; } busy = true; retry = Date.now() + 30000;
+    try { if (await keep() === true && await reach() && on && !D.querySelector('.yrd')) { mem('kids_yre', k); root.location.reload(); await wait(9000); } } catch (e) { console.error(e); } finally { busy = false; }
+  }
+  // 朝になったら、1回だけ開き直す（はじめの画面が前の日のままなので）。できなければ、そのまま夜の画面だけを外す
+  async function morning() { if (busy) return; busy = true; try { if (MODE !== 'cam' && await keep() === true && await reach()) { root.location.reload(); await wait(9000); } } catch (e) { console.error(e); } finally { busy = false; } hide(); }
   function calm(hard) { if (hard) return true; if (finger) return false; var q = Date.now() - touched; return O && O.ready ? O.ready(q) : q > 20000; }
   function tick() {
-    if (D.hidden) return; var s = st(), f = free(); paint(s.dark); if (s.left > 0 || f) { hide(); if (!f) K.soon.forEach(function (m, i) { var k = s.stop + '_' + i; if (s.left <= m * MIN && !told[k]) { told[k] = 1; if (!(K.soon[i + 1] && s.left <= K.soon[i + 1] * MIN)) soon(i); } }); return; }
-    if (on) { if (box && !box.isConnected) H.appendChild(box); still(true); return; } if (!busy && !D.querySelector('.yrd') && calm(s.left <= -K.hard * MIN)) lock();
+    if (D.hidden) return; var s = st(), f = free(); paint(s.dark); if (s.left > 0 || f) { if (on && !f && s.from !== shown) return void morning(); hide(); if (!f) K.soon.forEach(function (m, i) { var k = s.stop + '_' + i; if (s.left <= m * MIN && !told[k]) { told[k] = 1; if (!(K.soon[i + 1] && s.left <= K.soon[i + 1] * MIN)) soon(i); } }); return; }
+    if (on) { if (box && !box.isConnected) H.appendChild(box); still(true); if (dirty && Date.now() >= retry) leave(); return; } if (!busy && !D.querySelector('.yrd') && calm(s.left <= -K.hard * MIN)) lock();
   }
 
   // ---- 大人の方 ---- 答えの数字を打つ形（選ぶ形だと、当てずっぽうで通れるため）。まちがえたら閉じる
