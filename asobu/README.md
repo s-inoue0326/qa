@@ -549,7 +549,7 @@
 - **記録**：小さい子の問題は `Kiroku.small(子, 日, 種類, 問題, できたか)`（ui.js の `note2`）。`Chiisai.play`・`Yubi.play`・`Yubi.one` は `each(問題, できたか)` を呼ぶ。時計・形など絵が無いと解けない問題は、絵（SVG）ごと残す（`on`・`fg`）。どちらも `Kiroku.sum` の `qs` には入れないので、弱点の分析・成長の画面は変わらない（`sum(…, true)` で絵の問題も入る）。新しい種類の問題を足したら、ここに残るかを見る。
 - 点検：`node asobu/test/insatsu.js . <出力先> [iPad縦 など]`（`CHI=1` で小さい子の日）、`node asobu/test/adv_look.js`（冒険の問題が1問ずつ残るか）。
 
-## 町の店（?v=74〜、`js/mise.js`）
+## 町の店（?v=75〜、`js/mise.js`）
 
 - 武器と鎧は全部ならべる。買った物は `s.have` に残り、同じ店でいつでも持ち替えられる（`C.has`・`C.buy`・`C.wear`）。前の記録は、開いた時に `C.haveInit` が「今の装備までの物を全部持っている」にする。おすすめ（オレンジのふち）は `C.nextItem`。
 - 道具は `rules.json` の `tools`。数は `s.tool`（回復薬だけは前からの `s.pot`）。足す時は1行と絵1枚（`game/items/{art}_v3.webp`）。戦いでは「道具」ボタンから1つの戦いで2個まで（`C.toolUse`）。手番・問題の数・ボスのランプは変わらない。
