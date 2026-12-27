@@ -4,7 +4,7 @@
 // packs.json = { v: 1, packs: [{ id: 'p261226a', d: '2026-12-26', g: 学年, t: '題名', n: 紙に印刷された問題の数（無ければ0）, q: [[問い, 答え, ちがう答え, ちがう答え, 考え方], …] }] }  漢字には《よみ》を付ける
 (function (root) {
   'use strict';
-  var URL = 'https://raw.githubusercontent.com/s-inoue0326/qa/claude/asobu-packs/packs.json', DB = 'kids_pack', LONG = { q: 70, a: 12, how: 60, t: 24 }, G = [], M = [], L = G, raw = '', at = 0, KEEP = 60, OUT = ['t261226e37c8e', 'p261227a', 'p261227b'];   // OUT＝もう出さないまとまり（試した見本と、同じ紙から2回作った物。端末に残った写しも、ここで外す）
+  var URL = 'https://raw.githubusercontent.com/s-inoue0326/qa/claude/asobu-packs/packs.json', DB = 'kids_pack', LONG = { q: 70, a: 12, how: 60, t: 24 }, G = [], M = [], L = G, raw = '', at = 0, KEEP = 60, OUT = ['t261226e37c8e', 'p261227a', 'p261227b', 't26122729d043'];   // OUT＝もう出さないまとまり（試した見本と、同じ紙から2回作った物。端末に残った写しも、ここで外す）
   function len(t) { return String(t).replace(/《[^》]*》/g, '').length; }
   // 1問の形を見る。だめな理由（文）か '' を返す
   function why(x) {
