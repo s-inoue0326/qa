@@ -71,6 +71,13 @@
   function dancePic() { return isGirl() ? girlPic('dance') : boyPic('dance'); }
   function plainArt() { return isGirl() ? { idle: girlPic('stand'), joy: girlPic('stand') } : boyArt(true); }   // 戦い以外の場面（題・着がえ・ステータス）では、男の子も女の子も武器を持たない
   function kidPic(id, st, p) { return ART.kid[p].replace('{id}', id).replace('{s}', st); }   // たまごから生まれる子。st＝姿 1〜3
+  function eggTop() { var e = s.hero.egg || {}, l = C.T.eggChoice({ egg: { wait: e.wait, id: '' } }, e.id ? s.friends.concat(e.id) : s.friends); return eggPic(l.length ? l[0].type : 'hi', 0); }   // つぎに えらぶ たまごの絵（あたためている子がいる間も出せる）
+  // 倒した敵が たまごを落とす：相手の所から とび出して、手前（仲間の側）へ ころがる。c＝相手のまんなか [x, y, 幅]、gy＝地面の高さ
+  async function eggFall(ar, c, gy, off) {
+    var z = c[2] * 0.42, up = gy - z - (c[1] - z / 2), d = el('<img class="egf" src="' + eggTop() + '" alt="たまご" style="left:' + (c[0] - z * 1.7) + 'px;top:' + (gy - z) + 'px;width:' + z + 'px;height:' + z + 'px">'); await load([d.src]); if (off()) return; ar.appendChild(d); Sound.play('put');
+    await T.anim(d, [{ transform: 'translate(' + z * 1.2 + 'px,' + -up + 'px) scale(.2)', opacity: 0 }, { transform: 'translate(' + z * .8 + 'px,' + -up * 1.5 + 'px) scale(1) rotate(50deg)', opacity: 1, offset: .3 }, { transform: 'translateX(' + z * .3 + 'px) rotate(20deg)', offset: .6 }, { transform: 'translate(' + z * .12 + 'px,-22%) rotate(8deg)', offset: .78 }, { transform: 'none' }], 900); if (off()) return;
+    Sound.play('friend'); if (Yomi.ok()) Yomi.say('たまごを おとしたよ！'); await T.anim(d, [0, -10, 10, -10, 0].map(function (v) { return { transform: 'rotate(' + v + 'deg)' }; }), 500);
+  }
   function eggPic(t, n) { return ART.egg.src.replace('{t}', t).replace('{n}', n); }
   function foeArt(id) { return monArt(id, true); }   // 敵として出るときの絵。たまごの子は、章が進むと育った姿で出る（rules.json の wild.stage）
   function monArt(id, foe) {
@@ -290,14 +297,14 @@
       if (q.length) {
         var z = q[0], x = Pack.make(z.p, z.i, Math.random), o; await F.meet(more ? 3 : q.length); if (me !== scene) return off();
         o = { sub: 'pk', step: z.p.id, x: x, head: s.ow.rt.indexOf(C.owKey(z)) >= 0 ? 'もう一度、この問題！' : z.re ? '前にまちがえた問題' : '正解すると 攻撃！' };
-        o.done = function (r) { var a = s.ow.dr, e = C.subDone(s, r, D); coin += r.coin || 0; save(); return { exp: e, say: r.coin ? 'コイン ＋' + r.coin : r.right ? '正解！' : s.ow.dr > a ? 'また明日！' : 'あとで、もう一度！', ms: 500 }; };
+        o.done = function (r) { var a = s.ow.dr, e = C.subDone(s, r, D); C.eggMark(s.ow.f, r); coin += r.coin || 0; save(); return { exp: e, say: r.coin ? 'コイン ＋' + r.coin : r.right ? '正解！' : s.ow.dr > a ? 'また明日！' : 'あとで、もう一度！', ms: 500 }; };
         x = await quizBox(cmd, o); if (me !== scene) return off(); left(); var n = C.owNow(s, D).length; more = !!J && Yomu.left() > 0; await F.turn(x.right, !n && !more); if (me !== scene) return off(); if (n && !C.adv(s) && C.sg.turn(s, D, x.right, n) && !await probe(n)) return off();
         if (adv && !s.ow.f && (n || more)) { off(); F.off(); await grew(lv0); if (me === scene) back(); return; } continue;   // 1体たおした：地図へもどって、また歩く
       }
       if (!J) break;
       if (more) {                                // まだ読んでいる：準備運動。学年が決まっていない子・小さい子は、紙が読めるまで待つ
         if (s.small || !s.hero.grade) { if (!$('.yowt', cmd)) cmd.innerHTML = '<div class="tbt yowt"><p class="tbn">紙を 読んでいるよ</p><p>もう少し 待ってね。</p></div>'; await Yomu.next(); if (me !== scene) return off(); continue; }
-        await F.meet(3); if (me !== scene) return off(); x = await quizBox(cmd, { probe: 1, step: C.askStep(s, null, D, true), head: '準備運動！ 正解すると 攻撃', done: function (r) { var e = C.quizDone(s, null, 0, r, true, D); save(); return { exp: e, say: r.right ? '正解！' : 'その調子！', ms: 500 }; } }); if (me !== scene) return off(); await F.turn(x.right, false); if (me !== scene) return off();
+        await F.meet(3); if (me !== scene) return off(); x = await quizBox(cmd, { probe: 1, step: C.askStep(s, null, D, true), head: '準備運動！ 正解すると 攻撃', done: function (r) { var e = C.quizDone(s, null, 0, r, true, D); C.eggMark(s.ow.f, r); save(); return { exp: e, say: r.right ? '正解！' : 'その調子！', ms: 500 }; } }); if (me !== scene) return off(); await F.turn(x.right, false); if (me !== scene) return off();
         if (adv && !s.ow.f) { off(); F.off(); await grew(lv0); if (me === scene) back(); return; } continue;
       }
       if (Yomu.of('ok').some(function (p) { return !p.own; })) { await Pack.own(); claim(); Yomu.of('ok').forEach(function (p) { if (!p.own) { p.st = 'ng'; p.why = '問題を出せませんでした。もう一度撮ってください。'; } }); continue; }
@@ -386,7 +393,7 @@
       }
       msg(big ? 'とどめだ！' : '攻撃が当たった！'); pose(U.f, 'attack'); if (U.h) pose(U.h, 'attack'); await Fx.play(ar, { type: type, lv: big ? 2 : 1, a: [U.f.offsetLeft + c[2] * (fa.flip ? 1 - m[0] : m[0]), U.f.offsetTop + c[2] * m[1]], b: f, gy: base }); if (gone()) return;
       s.ow.f.hp = end ? 0 : Math.max(0, s.ow.f.hp - 1); Sound.play(big && !s.opt.calm ? 'big' : 'hit'); hp(); await shake(U.e); if (gone()) return; pose(U.f, 'idle'); if (U.h) pose(U.h, 'idle'); if (s.ow.f.hp) { pose(U.e, 'idle'); save(); return; }
-      delete s.ow.f; s.ow.w = (s.ow.w || 0) + 1; save(); U.e.classList.remove('idle'); U.e.classList.add('out'); pose(U.e, 'out'); pose(U.f, 'joy'); if (U.h) pose(U.h, 'joy'); msg('たおした！'); Sound.play('get'); await T.wait(1000);
+      var fo = s.ow.f, eg = C.eggDrop(s, fo, fo.id, today()); delete s.ow.f; s.ow.w = (s.ow.w || 0) + 1; save(); U.e.classList.remove('idle'); U.e.classList.add('out'); pose(U.e, 'out'); pose(U.f, 'joy'); if (U.h) pose(U.h, 'joy'); msg('たおした！'); Sound.play('get'); if (eg) { await T.wait(350); if (gone()) return; msg('たおした！<br>たまごを落とした！'); await eggFall(ar, f, base, gone); await T.wait(700); } else await T.wait(1000);
     }
     return { meet: meet, turn: turn, off: function () { ro.disconnect(); } };
   }
@@ -1037,7 +1044,7 @@
     }
     // 途中で終わる：勝ちや負けが決まったあとの演出中なら、その結果を先に記録へ入れる
     var G1 = null, L1 = null;
-    function take() { if (G1) return G1; delete s.live; G1 = C.win(s, n, id, wild, B); if (B.lamp) { s.boss[id] = { ok: B.lamp.ok, n: B.lamp.asked, win: 1 }; log('boss', id); } if (!wild) { if (idx + 1 < foes.length) s.run[n] = { i: idx + 1, foes: foes }; else C.clearNode(s, n); } return G1; }
+    function take() { if (G1) return G1; delete s.live; G1 = C.win(s, n, id, wild, B); G1.egg = C.eggDrop(s, B, id, today()); if (B.lamp) { s.boss[id] = { ok: B.lamp.ok, n: B.lamp.asked, win: 1 }; log('boss', id); } if (!wild) { if (idx + 1 < foes.length) s.run[n] = { i: idx + 1, foes: foes }; else C.clearNode(s, n); } return G1; }
     function drop() { if (L1) return L1.n; delete s.live; if (B.flee) { C.flee(s, B); log('flee', null, id); C.keepHp(s, B); L1 = { n: 0 }; return 0; } if (B.lamp) s.boss[id] = { ok: B.lamp.ok, n: B.lamp.asked }; L1 = { n: C.lose(s, n, wild, B, id) }; if (wild) log('wild', null, id); else log('lose', n, id); C.heal(s); s.pos = innPos(); return L1.n; }
     quit = { get say() { return B.over || B.flee ? 'ここまでの記録は、残るよ。' : 'この戦いの途中から、<br>また続けられるよ。'; }, f: function () { ro.disconnect(); if (G1 || L1) return; if (B.over === 'win') { C.keepHp(s, B); take(); } else if (B.over || B.flee) drop(); quiet = 0; } };
     function keepBoss() { if (B.lamp) s.keepB = { id: id, ok: B.lamp.ok, hp: B.enemy.hp / B.enemy.s.hp }; }
@@ -1139,8 +1146,8 @@
       var g = take(); if (boss) delete s.keepB; save();
       Bgm.play(null); await foeDown(); if (me !== scene) return 'left'; Sound.play('win'); T.wait(420).then(function () { if (me === scene) Bgm.play('win'); }); var dn = HA.dance && B.hero.hp > 0 && !T.still && img(HA.dance).naturalWidth; if (dn) { var DB = ART.girl.dance.body, di = el(dancer()), z = DB[2] * 100; di.style.cssText = 'width:' + z + '%;height:' + z + '%;left:' + (50 - DB[0] * z) + '%;top:' + (HA.body[1] * 100 - DB[1] * z) + '%'; $('.in', U.hero).appendChild(di); U.hero.classList.remove('idle'); U.hero.classList.add('dan'); dance(di, HA.dance); }
       ['hero', 'friend'].forEach(function (k) { if (B[k].hp > 0 && !(dn && k === 'hero')) { pose(U[k], 'joy'); T.anim(U[k], [{ transform: 'none' }, { transform: 'translateY(-14%)' }, { transform: 'none' }, { transform: 'translateY(-14%)' }, { transform: 'none' }], 700); } });
-      await T.wait(750); if (me !== scene) return 'left';
-      cmd.innerHTML = '<div class="hd"><span class="grow">' + esc(C.nameOf(s, id)) + 'に勝った！</span></div>' + expBox() + '<div class="row c wnr"><span class="cnt">' + blk(g.type) + ' ＋' + g.mat + '</span><span class="cnt">' + coins('＋' + g.coin) + '</span>' + (g.pot ? '<span class="cnt">' + pots('＋1') + '</span>' : '') + '<button class="go" id="nx">' + (idx + 1 < foes.length ? '次へ' : 'やったー！') + '</button></div>';
+      await T.wait(750); if (me !== scene) return 'left'; if (g.egg) { cmd.innerHTML = '<div class="tbt"><p class="tbn">たまごを落とした！</p></div>'; await eggFall(ar, center(U.enemy), U.enemy.offsetTop + U.enemy.offsetHeight, function () { return me !== scene; }); if (me !== scene) return 'left'; }
+      cmd.innerHTML = '<div class="hd"><span class="grow">' + esc(C.nameOf(s, id)) + 'に勝った！' + (g.egg ? '<br>たまごを落とした！' : '') + '</span></div>' + expBox() + '<div class="row c wnr"><span class="cnt">' + blk(g.type) + ' ＋' + g.mat + '</span><span class="cnt">' + coins('＋' + g.coin) + '</span>' + (g.pot ? '<span class="cnt">' + pots('＋1') + '</span>' : '') + (g.egg ? '<span class="cnt"><img class="egc" src="' + eggTop() + '" alt="たまご"> ＋1</span>' : '') + '<button class="go" id="nx">' + (idx + 1 < foes.length ? '次へ' : 'やったー！') + '</button></div>';
       fillExp(); T.speed(1); await new Promise(function (ok) { on('#nx', ok, cmd); if (au()) T.wait(1300).then(ok); }); if (me !== scene) return 'left'; await grew(g.lv0); return 'win';
     }
     if (B.flee) {
@@ -1340,7 +1347,7 @@
     var i = await ask((l.length > 1 ? 'どちらのたまごを<br>あたためる？' : 'このたまごを<br>あたためよう！'), l.map(function (e) { return '<img src="' + eggPic(e.type, 0) + '" alt=""><span>' + blk(e.type) + ' ' + R.types[e.type] + '</span>'; }), 'nw egs');
     C.T.eggWarm(s.hero, l[i].id); Sound.play('get'); save(); if (me !== scene) return false; if (was !== s.friend + C.stage(s, s.friend)) { field(); return false; } hud(); return true;
   }
-  function found() { Sound.play('get'); var l = C.T.eggChoice(s.hero, s.friends); return talk(A.story.egg, eggPic(l.length ? l[0].type : 'hi', 0)); }
+  function found(by) { Sound.play('get'); return talk(by === 'drop' ? A.story.eggDrop : A.story.egg, eggTop()); }
   // 絵の動きが おわってから ボタンを出す
   function stage(html, txt, btns, play) {
     var p = ask('<div class="stg2">' + html + '</div><div class="stx">' + txt + '</div>', btns, 'nw'), o = $$('.ov', document.body).pop(); o.classList.add('wt2');
