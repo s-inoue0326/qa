@@ -1,14 +1,13 @@
 // ドッカン ダッシュ：ならびの きまりに合う とびらを、ロケットそりで突きやぶる。ならびと問いは dash_core.js
 (function (root) {
   'use strict';
-  var NIN = ['1人《ひとり》目《め》', '2人《ふたり》目《め》'], COL = ['#ff7a1a', '#2f7dff'];
   // 色と形（色だけで見分けなくてよいように、形も大きくちがう物に）
   var PAL = ['#f2484f', '#2f7dff', '#ffc21a', '#52cf86', '#6b36c8', '#ff86c0'], CN = ['赤', '青', '黄色', '緑', '紫', 'ピンク'], SN = ['丸', '四角', '三角', '星', 'ハート', 'ひし形'];
   var SHAPE = ['M50 8A42 42 0 1 1 49.9 8Z', 'M14 14H86V86H14Z', 'M50 8L94 88H6Z', 'M50 4L62.9 36.2L97.6 38.5L70.9 60.8L79.4 94.5L50 76L20.6 94.5L29.1 60.8L2.4 38.5L37.1 36.2Z', 'M50 90C10 60 4 40 8 26C14 8 38 6 50 26C62 6 86 8 92 26C96 40 90 60 50 90Z', 'M50 3L84 50L50 97L16 50Z'];
   root.Mini.add('dash', async function (X) {
     var T3 = X.T3, C = root.DashCore, F = X.F, sc = X.scene, cam = X.cam, who3 = X.opt.who || 'boy_fudan', PAL2 = who3 === 'grass' ? 'water' : 'grass';
-    var a = await Promise.all([X.load('dash'), X.load('../race/m/props.glb'), X.load('../race/m/' + who3 + '.glb').catch(function () { return X.load('../race/m/boy_fudan.glb'); }), X.load('../race/m/' + PAL2 + '.glb')]), P = a[0], R = a[1];
-    var LV = [['a', '1年《ねん》'], ['b', '2年《ねん》'], ['c', '3年《ねん》'], ['d', '4年《ねん》']], S = { lv: 'abcd'.charAt(X.clamp(X.grade, 1, 4) - 1), p2: '0' }, mode = 'menu', t = 0, own = [], q = null, who = 0, zi = 0, wi = 0;
+    var a = await Promise.all([X.load('dash'), X.load('../race/m/props.glb'), X.load('../race/m/' + who3 + '.glb').catch(function () { return X.load('../race/m/boy_fudan.glb'); }), X.load('../race/m/' + PAL2 + '.glb'), X.load('../race/m/' + (PAL2 === 'water' ? 'ice' : who3 === 'ice' ? 'water' : 'ice') + '.glb'), X.load('../race/m/ghost.glb')]), P = a[0], R = a[1];
+    var S = X.team({}), team = null, mode = 'menu', t = 0, own = [], q = null, who = 0, zi = 0, wi = 0;
     function keep(o) { own.push(o); return o; }
     function at(m, x, y, z, r, s) { m.position.set(x, y, z); if (r) m.rotation.y = r; if (s) m.scale.setScalar(s); return m; }
 
@@ -33,7 +32,7 @@
 
     // ---- そりと 乗る子 ----
     var sled = new T3.Group(), body = new T3.Group(), fires = [-0.46, 0.46].map(function (x) { return at(X.mesh(P.fire, keep(new T3.MeshBasicMaterial({ vertexColors: true }))), x, 0.52, 1.7); }), sh = at(X.shadow(2.6, 3.8), 0, 0.1, 0), px = 0, pz = 0, tx = 0, roll = 0, boost = 0, joy = 0, bump = 0; keep(sh.geometry); body.add(X.mesh(P.sled), fires[0], fires[1]); sled.add(body, sh); sled.scale.setScalar(1.12); sc.add(sled);
-    var riders = [a[2], a[3]].map(function (g, i) { var h = new T3.Group(), n = {}; ['sit', 'win'].forEach(function (k) { if (g[k]) { n[k] = X.mesh(g[k]); h.add(n[k]); } }); h.rotation.y = Math.PI; h.position.set(0, 0.46, 0.05); h.scale.setScalar(1.75); body.add(h); return { h: h, n: n }; });
+    var riders = [a[2], a[3], a[4], a[5]].map(function (g, i) { var h = new T3.Group(), n = {}; ['sit', 'win'].forEach(function (k) { if (g[k]) { n[k] = X.mesh(g[k]); h.add(n[k]); } }); h.rotation.y = Math.PI; h.position.set(0, 0.46, 0.05); h.scale.setScalar(1.75); body.add(h); return { h: h, n: n }; });
     var job = null; function go(x, zt, sec, kind) { return new Promise(function (ok) { job = { x0: px, z0: pz, x: x, z: zt, s: X.still ? Math.min(sec, 0.5) : sec, u: 0, k: kind || 'io', ok: ok }; }); }
 
     // ---- 1コマ ----
@@ -69,9 +68,7 @@
       var g = X.$('.ds-b'); if (!g) { g = document.createElement('div'); g.className = 'ds-b'; g.setAttribute('role', 'status'); X.hud.appendChild(g); } if (!q || say === false) { g.style.display = 'none'; return; } g.style.display = '';
       var last = q.kind === 'hole' ? q.items.length : 0; g.innerHTML = '<p>' + F(say || q.say) + '</p>' + (q.model ? '<div class="ds-m">' + strip(q.model, { grp: help > 0 ? q.grp : 0 }) + '</div>' : '') + rows({ pad: q.model ? q.model.length : 0, hide: left, upto: last, grp: help > 0 && !q.num ? q.grp : 0, dif: help > 0 && q.dif, fresh: fresh });
     }
-    function hud() {
-      var h = X.$('.pt-s'), two = S.p2 !== '0'; if (!h) { h = document.createElement('div'); h.className = 'pt-s ds-s'; X.hud.appendChild(h); } h.innerHTML = (two ? [0, 1] : [0]).map(function (i) { return '<div class="' + (two && i === who ? 'on' : '') + '" style="--c:' + COL[i] + '">' + (two ? '<span>' + F(NIN[i]) + '</span>' : '') + '<b>' + stars(i) + '</b><small>' + F('星《ほし》') + '</small></div>'; }).join('') + '<p>' + (zi + 1) + '/' + ZN + '</p>';
-    }
+    function hud() { X.heads(pts(), '★', '<p>' + (zi + 1) + '/' + zmax + '</p>').classList.add('ds-s'); }
 
     // ---- 操作：とびらをタッチ（キーは 左右で えらんで 決定） ----
     var cv = X.$('canvas'), sel = 1, keyOn = false, picked = null, ray = new T3.Raycaster(), pt = new T3.Vector2();
@@ -82,9 +79,9 @@
     function ask() { mode = 'pick'; return new Promise(function (ok) { picked = ok; }); }
 
     // ---- 遊びの流れ ----
-    var log = []; function stars(i) { return log.filter(function (x) { return x.ok && !!x.q.two === (i === 1); }).length; }
+    var log = [], zmax = ZN; function pts() { return Array.from({ length: +S.n }, function (_, i) { return X.stars(log, i); }); }
     function setDoors(w) { doors.forEach(function (d, i) { draw(d.x, q.doors[w][i], 192); d.tx.needsUpdate = true; d.out = false; d.hit = 0; d.body.color.set('#ffffff'); d.g.visible = true; d.g.position.set((i - 1) * LANE, 0, wallZ(zi, w)); }); }
-    function note(ok) { log.push({ q: { two: who === 1, z: zi, w: wi, kind: q.kind }, ok: ok }); }
+    function note(ok) { log.push({ q: X.mine({ z: zi, w: wi, kind: q.kind }, who), ok: ok }); }
     async function wall(w) {
       wi = w; var zw = wallZ(zi, w), first = true, my = q; setDoors(w); help = 0; board(); await go(0, zw + 8.5, w ? 0.9 : 1.3, w ? 'out' : 'io');
       for (;;) {
@@ -111,22 +108,22 @@
     // コイン：とびら3つとも1回目で1、門が1回目で1（1問ずつ数えると、当てずっぽうでも上限の8割に とどくため）
     function good(l) { var n = 0; for (var z = 0; z < ZN; z++) { var a = l.filter(function (x) { return x.q.z === z; }); if (a.length < 4) continue; if (a.slice(0, 3).every(function (x) { return x.ok; })) n++; if (a[3].ok) n++; } return n; }
     async function game() {
-      log = X.log = []; var two = S.p2 !== '0', old = [{}, {}], st = two && Math.random() < 0.5 ? 1 : 0; reset(); X.bgm(root.Bgm && root.Bgm.LOOP && root.Bgm.LOOP.mini2 ? 'mini2' : 'field'); px = 0; pz = 6; camZ = null; boost = 0;
-      for (zi = 0; zi < ZN; zi++) {
-        who = two ? (st + zi) % 2 : 0; q = C.make(who ? S.p2 : S.lv, zi, null, old[who]); left = q.hide.slice(); fresh = -1; hud(); mode = 'run'; if (two) X.msg(NIN[who] + 'の番《ばん》', 'ok dg', 1.1); if (!zi) X.tip('きまりに 合《あ》う とびらを タッチ！');
-        for (var w = 0; w < C.WALLS; w++) await wall(w); await gate();
+      var re = X.re, old = re ? re.old : [{}, {}, {}, {}]; X.re = null; team = X.begin(S, re && re.st); log = X.log = re ? re.log : []; reset(); X.bgm(root.Bgm && root.Bgm.LOOP && root.Bgm.LOOP.mini2 ? 'mini2' : 'field'); camZ = null; boost = 0; zmax = team.n === 4 ? 4 : ZN;   // 4人の時は 1人1区間ずつ
+      for (zi = re ? re.zi : 0; zi < zmax; zi++) {
+        who = (team.st + zi) % team.n; q = re ? re.q : C.make(X.lv(S, who), team.n > 1 ? (Math.floor(zi / team.n) + team.st) * 2 : zi, null, old[who]); if (re || !zi) { px = 0; pz = -zi * ZL + 6; camZ = null; } var w0 = re ? re.w : 0; re = null; X.mark({ zi: zi, w: w0, q: q, old: old, st: team.st }); left = q.hide.slice(w0); fresh = -1; mode = 'run'; if (team.n > 1) X.turn(who, 1.2); hud(); if (!zi) X.tip('きまりに 合《あ》う とびらを タッチ！');
+        for (var w = w0; w < C.WALLS; w++) { await wall(w); X.mark({ zi: zi, w: w + 1, q: q, old: old, st: team.st }); } await gate();
       }
-      zi = ZN; await finish(two);
+      await finish();
     }
-    async function finish(two) {
-      var n = [stars(0), stars(1)], win = n[0] === n[1] ? -1 : n[0] > n[1] ? 0 : 1, medal = n[0] > 20 ? '金《きん》メダル' : n[0] > 13 ? '銀《ぎん》メダル' : '銅《どう》メダル'; who = win === 1 ? 1 : 0; X.$('.mi-ps').style.display = 'none'; X.hud.querySelectorAll('.pt-s,.ds-b').forEach(function (e) { e.style.display = 'none'; }); X.tip(''); boost = 1; await go(0, END - 21.5, 1.6, 'out'); mode = 'goal'; px = 0; X.bgm('win'); joy = 9; X.burst(0, 5, END - 21, 70, 6); X.msg('ゴール！', 'big', 2); await X.wait(2400);
-      var mine = log.filter(function (x) { return !x.q.two; }), h = '<div class="bw-res">' + (two ? [0, 1] : [0]).map(function (i) { return '<div style="border-color:' + COL[i] + '"><span>' + (two ? NIN[i] : medal) + '</span><b>' + F('星《ほし》 ') + n[i] + '</b></div>'; }).join('') + '</div><p>' + X.score(log, two) + '</p>';
-      if (await X.result(two ? (win < 0 ? '引《ひ》き分《わ》け！' : NIN[win] + 'の勝《か》ち！') : 'ゴール！', h, { game: 'dash', lv: S.lv, score: n[0], right: good(mine), total: mine.length / 2, log: log })) start();
+    async function finish() {
+      var v = pts(), end = -zmax * ZL; X.$('.mi-ps').style.display = 'none'; X.hud.querySelectorAll('.pt-s,.ds-b').forEach(function (e) { e.style.display = 'none'; }); X.tip(''); who = v.indexOf(Math.max.apply(null, v)); zi = ZN; if (end !== END) { pz = END + 10; px = 0; } boost = 1; await go(0, END - 21.5, 1.6, 'out'); mode = 'goal'; px = 0; X.bgm('win'); joy = 9; X.burst(0, 5, END - 21, 70, 6); X.msg('ゴール！', 'big', 2); await X.wait(2400);
+      var mine = log.filter(function (x) { return !x.q.two; });
+      if (await X.done({ game: 'dash', lv: S.lv, t: 'ゴール！', medal: v[0] > 20 ? '金《きん》メダル' : v[0] > 13 ? '銀《ぎん》メダル' : '銅《どう》メダル', v: v, u: '★', more: v.length < 2 ? X.score(log, false) : '', right: good(mine), total: mine.length / 2, log: log })) start();
     }
     async function start() {
       mode = 'menu'; reset(); q = null; who = 0; zi = 0; wi = 0; px = 0; pz = 0; job = null; joy = 0; boost = 0; doors.forEach(function (d) { d.g.visible = false; }); X.bgm('town');
       q = C.make('a', 0); setDoors(0); q = null;
-      await X.menu('ドッカン ダッシュ', 'ならびの きまりを 見《み》つけて、つづきの とびらに ロケットそりで 体当《たいあ》たり！<br>1回目《かいめ》で 合《あ》うと 星《ほし》が もらえる。', [['1人《ひとり》目《め》', 'lv', LV], ['2人《ふたり》目《め》', 'p2', [['0', 'なし']].concat(LV)]], S); game();
+      await X.menu('ドッカン ダッシュ', 'ならびの つづきは どれ？<br>とびらへ ドッカン！', X.rows(), S); game();
     }
     return { start: start, tick: tick, S: S, part: function (l) { return good(l.filter(function (x) { return !x.q.two; })); }, btn: btn, choose: choose, mode: function () { return mode; }, get now() { return q; }, get wi() { return wi; }, get zi() { return zi; }, end: function () { cv.removeEventListener('pointerdown', down); own.forEach(function (o) { o.dispose(); }); } };
   });
