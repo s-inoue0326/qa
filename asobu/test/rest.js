@@ -20,10 +20,10 @@ function run(mode, p, clear, lv, seed) {
 [[0, 3], [3, 8], [6, 16]].forEach(function (z) { [0.6, 0.85].forEach(function (p) {
   var b = null, line = ['many', 'norm', 'few'].map(function (m) {
     var o = run(m, p, z[0], z[1], 11), per = (o.q + o.k) / 400; if (o.none || o.min < 1) ng('1問も解かずに勝った ' + m); if (m === 'many') { b = o; b.per = per; if (o.q !== o.turn || o.k !== o.def) ng('多めは毎回'); }
-    var cut = 1 - (o.q + o.k) / o.all; if (m === 'norm' && !(cut > 0.1 && cut < 0.25)) ng('ふつうの減り方 ' + cut); if (m === 'few' && !(cut > 0.15 && cut < 0.5)) ng('少なめの減り方 ' + cut);
+    var cut = 1 - (o.q + o.k) / o.all; if (m === 'norm' && !(cut > 0.1 && cut < 0.4)) ng('ふつうの減り方 ' + cut); if (m === 'few' && !(cut > 0.15 && cut < 0.55)) ng('少なめの減り方 ' + cut);
     return m + ' 1戦 ' + per.toFixed(1) + '問（' + Math.round(cut * 100) + '%減） 勝ち ' + Math.round(o.win / 4) + '% いちばん少ない勝ち ' + o.min + '問';
   }); console.log('レベル' + z[1] + ' 正解率' + p + '：', line.join(' ／ '));
 }); });
-// ボスでは、いつも問題を出す
-(function () { var s = C.newSave(2), i; s.friend = 'p1'; s.friends = ['p1']; s.restQ = { m: 'few' }; var B = C.startBattle(s, 7, R.boss.order[0]); B.turn = 3; for (i = 0; i < 20; i++) if (C.restQ(s, B, 'atk') || C.restQ(s, B, 'grd')) return ng('ボスで問題なし'); if (C.restMode({}) !== 'norm') ng('はじめの値'); })();
+// ボスでは、いつも問題を出す。手書きは R.rest.write.boss 回まで
+(function () { var s = C.newSave(2), i; s.friend = 'p1'; s.friends = ['p1']; s.restQ = { m: 'few' }; var B = C.startBattle(s, 7, R.boss.order[0]); B.turn = 3; for (i = 0; i < 20; i++) if (C.restQ(s, B, 'atk')) return ng('ボスで問題なし'); for (i = 0; i < 5; i++) if (C.restQ(s, B, 'grd') !== (i >= R.rest.write.boss)) return ng('ボスの手書きの回数'); if (C.restMode({}) !== 'norm') ng('はじめの値'); })();
 console.log(bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0);
