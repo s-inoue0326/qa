@@ -1,8 +1,10 @@
-// 問題集の取り込み：写真・PDF → 縮めた写真 → 中継（Apps Script の 取り込み.gs）→ Claude → 確かめる → Pack.add（この端末）と Pack.sync（ほかの端末）
+// 宿題の取り込み：遊ぶ子（あそぶページで選ぶ）→ 写真・PDF → 縮めた写真 → 中継（Apps Script の 取り込み.gs）→ Claude が作る → 紙の判定（hantei.js）→ 別の回の Claude が解いて確かめる → Pack.add → あそぶページで食べて始まる
+// 人が確かめる画面は無い。止まるのは、紙の判定・全部だめだったとき・通信の失敗だけ
 (function () {
   'use strict';
+  var WHO = (/^#w=(main|p\d)$/.exec(location.hash) || [])[1] || '', KID = null;   // だれの宿題か（あそぶページで選んだ記録の番号。名前はアドレスに入れない）
   var MAX = 10, EDGE = 2200, PER = 2, LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-  var $ = function (i) { return document.getElementById(i); }, H = window.Hikae, KY = QuizKyouka.ruby, imgs = [], g = 0, same = 0, busy = false, D = null, run = 0, pdf = null, info = null;
+  var $ = function (i) { return document.getElementById(i); }, H = window.Hikae, imgs = [], same = 0, busy = false, RAW = null, pdf = null, info = null;
   function show(i, v) { $(i).hidden = !v; }
   function el(t, x) { var e = document.createElement(t); if (x != null) e.textContent = x; return e; }
   function say(t, btns) { $('mt').textContent = t || ''; $('mb').textContent = ''; (btns || []).forEach(function (b) { var e = el('button', b[0]); e.onclick = function () { say(''); b[1](); }; $('mb').append(e); }); show('msg', t); if (t) $('msg').scrollIntoView({ block: 'nearest' }); }
@@ -23,35 +25,29 @@
   function hex(n) { return Array.from(crypto.getRandomValues(new Uint8Array(n)), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
 
   // ---- 1 写真を入れる ----
-  function shrink(src, w, h, turn) {                // 長い辺を EDGE までに縮めて JPEG にする
-    var k = Math.min(1, EDGE / Math.max(w, h)), W = Math.round(w * k), Hh = Math.round(h * k), c = document.createElement('canvas'), x = c.getContext('2d'); c.width = turn ? Hh : W; c.height = turn ? W : Hh; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
-    if (turn) { x.translate(Hh, 0); x.rotate(Math.PI / 2); } x.drawImage(src, 0, 0, W, Hh); return blob(c);
+  function shrink(src, w, h) {                      // 長い辺を EDGE までに縮めて JPEG にする
+    var k = Math.min(1, EDGE / Math.max(w, h)), W = Math.round(w * k), Hh = Math.round(h * k), c = document.createElement('canvas'), x = c.getContext('2d'); c.width = W; c.height = Hh; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    x.drawImage(src, 0, 0, W, Hh); return blob(c);
   }
   function blob(c) { return new Promise(function (ok, ng) { c.toBlob(function (b) { c.width = c.height = 0; b ? ok(b) : ng(new Error('写真を読めませんでした。')); }, 'image/jpeg', 0.82); }); }
   function pic(b) { return new Promise(function (ok, ng) { var i = new Image(), u = URL.createObjectURL(b); i.onload = function () { ok(i); setTimeout(function () { URL.revokeObjectURL(u); }, 5000); }; i.onerror = function () { URL.revokeObjectURL(u); ng(new Error('この写真は開けませんでした。別の写真を選んでください。')); }; i.src = u; }); }
   function put(b) { imgs.push({ b: b, u: URL.createObjectURL(b) }); }
-  async function files(l) {
-    say(''); for (var i = 0; i < l.length; i++) {
-      if (imgs.length >= MAX) { say('1回に入れられるのは10ページまでです。'); break; }
-      if (/pdf$/i.test(l[i].type) || /\.pdf$/i.test(l[i].name)) { await openPdf(l[i]); continue; }
-      try { var m = await pic(l[i]); put(await shrink(m, m.naturalWidth, m.naturalHeight)); } catch (e) { say(e.message); } draw();
-    }
+  async function files(l) {                         // 入れたら、そのまま作り始める（PDFが2ページ以上のときだけ、使うページを選ぶ）
+    say(''); show('no', false); shut(); drop(); var wait = false; for (var i = 0; i < l.length; i++) {
+      if (imgs.length >= MAX) break;
+      if (/pdf$/i.test(l[i].type) || /\.pdf$/i.test(l[i].name)) { if (!await openPdf(l[i])) wait = true; continue; }
+      try { var m = await pic(l[i]); put(await shrink(m, m.naturalWidth, m.naturalHeight)); } catch (e) { say(e.message); }
+    } if (imgs.length && !wait) make();
   }
-  function draw() {
-    $('ph').textContent = ''; imgs.forEach(function (x, i) {
-      var f = el('figure'), m = el('img'), d = el('div'), t = el('button', '回す'), z = el('button', '消す'); m.src = x.u; m.alt = (i + 1) + 'ページ目'; t.setAttribute('aria-label', (i + 1) + 'ページ目を回す'); z.setAttribute('aria-label', (i + 1) + 'ページ目を消す');
-      t.onclick = async function () { if (busy) return; t.disabled = true; var p = await pic(x.b); x.b = await shrink(p, p.naturalWidth, p.naturalHeight, true); URL.revokeObjectURL(x.u); x.u = URL.createObjectURL(x.b); draw(); };
-      z.onclick = function () { if (busy) return; URL.revokeObjectURL(x.u); imgs.splice(imgs.indexOf(x), 1); draw(); }; d.append(t, z); f.append(m, d); $('ph').append(f);
-    }); ready();
-  }
-  ['cam', 'pic', 'pdf'].forEach(function (k) { $(k).addEventListener('change', async function (e) { var l = Array.from(e.target.files); e.target.value = ''; if (!busy) await files(l); }); });
+  function drop() { imgs.forEach(function (x) { URL.revokeObjectURL(x.u); }); imgs = []; RAW = null; }
+  ['cam', 'cam2', 'pic', 'pdf'].forEach(function (k) { $(k).addEventListener('change', async function (e) { var l = Array.from(e.target.files); e.target.value = ''; if (!busy && l.length) await files(l); }); });
 
   // ---- PDF：1ページなら そのまま、多ければ 小さい絵から選ぶ。12ページずつ見せる ----
   async function openPdf(f) {
     try {
       say('PDFを開いています…'); var L = await import('./lib/pdf.min.js'); L.GlobalWorkerOptions.workerSrc = new URL('lib/pdf.worker.min.js', location.href.split(/[?#]/)[0]).href;
       if (pdf) pdf.doc.destroy(); pdf = null; var doc = await L.getDocument({ data: new Uint8Array(await f.arrayBuffer()), cMapUrl: new URL('lib/cmaps/', location.href.split(/[?#]/)[0]).href, cMapPacked: true, isEvalSupported: false }).promise; say('');
-      if (doc.numPages === 1) { put(await page(doc, 1, EDGE)); doc.destroy(); return draw(); }
+      if (doc.numPages === 1) { put(await page(doc, 1, EDGE)); doc.destroy(); return true; }
       pdf = { doc: doc, at: 0, sel: [] }; $('pgl').textContent = ''; show('pg', true); await more(); $('pg').scrollIntoView();
     } catch (e) { console.error(e); say(/password/i.test(e.name + e.message) ? 'パスワード付きのPDFは開けません。' : 'このPDFは開けませんでした。'); }
   }
@@ -65,67 +61,78 @@
     } $('pgm').disabled = false; pgs();
   }
   $('pgm').onclick = more; function shut() { if (pdf) { pdf.doc.destroy(); pdf = null; } $('pgl').querySelectorAll('img').forEach(function (m) { URL.revokeObjectURL(m.src); }); $('pgl').textContent = ''; show('pg', false); }
-  $('pgx').onclick = shut; $('pgk').onclick = async function () { $('pgk').disabled = true; var me = pdf, l = me.sel.sort(function (a, b) { return a - b; }); try { for (var i = 0; i < l.length; i++) { put(await page(me.doc, l[i], EDGE)); draw(); } } catch (e) { say('読めないページがありました。'); } shut(); $('s2').scrollIntoView({ block: 'nearest' }); };
+  $('pgx').onclick = shut; $('pgk').onclick = async function () { $('pgk').disabled = true; var me = pdf, l = me.sel.sort(function (a, b) { return a - b; }); try { for (var i = 0; i < l.length; i++) put(await page(me.doc, l[i], EDGE)); } catch (e) { say('読めないページがありました。'); } shut(); if (imgs.length) make(); };
 
-  // ---- 2 学年と作り方 ----
-  [1, 2, 3, 4, 5, 6].forEach(function (n) { var b = el('button', n + '年'); b.onclick = function () { g = n; pick(); }; $('gr').append(b); });
-  $('md').querySelectorAll('button').forEach(function (b) { b.onclick = function () { same = +b.dataset.s; pick(); }; });
-  function pick() { Array.from($('gr').children).forEach(function (b, i) { b.classList.toggle('on', i + 1 === g); b.setAttribute('aria-pressed', String(i + 1 === g)); }); $('md').querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', +b.dataset.s === same); b.setAttribute('aria-pressed', String(+b.dataset.s === same)); }); if (g) Pack.put('set', { g: g, same: same }).catch(function () {}); ready(); }
-  function ready() { $('mk').disabled = busy || !imgs.length || !g; $('mkw').textContent = !imgs.length ? '先に、上の1で写真を入れてください。写真が入ると押せます。' : g ? '' : '先に、上の2で学年を選んでください。'; show('mkw', !busy && $('mkw').textContent); }   // 押せない間は、足りない物を言葉で出す
-
-  // ---- 3 作る ----
+  // ---- 作る ----
   function b64(b) { return new Promise(function (ok, ng) { var r = new FileReader(); r.onload = function () { ok(r.result.split(',')[1]); }; r.onerror = ng; r.readAsDataURL(b); }); }
-  function bar(p, t) { document.querySelector('#pr .bar i').style.width = p + '%'; $('prt').textContent = t; if (TB) { var n = imgs.length || 1, v = Math.min(n - 0.001, p / 100 * n), i = Math.floor(v); if (imgs[i]) TB.page(imgs[i].u); } }
-  // 待つ間、モンスターが紙の写真の前で待つ。ここでは食べない（食べ終わったように見えて、届けるのを忘れるため）。食べるのは、あそぶページで問題が始まる時
+  function bar(p, t) { document.querySelector('#pr .bar i').style.width = p + '%'; $('prt').textContent = t; if (TB) { var n = imgs.length || 1, i = Math.floor(Math.min(n - 0.001, p / 100 * n)); if (imgs[i]) TB.page(imgs[i].u); } }
+  // 待つ間、モンスターが紙の写真の前で待つ。ここでは食べない（食べるのは、あそぶページで問題が始まる時。ここで食べると、終わったように見える）
   var TB = null, PET = { idle: '../../game/b_pet_phoenix_1_idle.webp', open: '../../game/b_pet_phoenix_1_attack.webp', mouth: [0.66, 0.69] };
   function pet(on) { if (TB) { TB.off(); TB = null; } if (on && imgs[0]) { TB = Taberu.put($('tb'), Object.assign({ img: imgs[0].u, still: matchMedia('(prefers-reduced-motion:reduce)').matches }, PET)); } }
-  async function make() {
-    var me = ++run, jobs = [], got = [], err = null, done = 0, sec = 0, lock = null; for (var i = 0; i < imgs.length; i += PER) jobs.push(imgs.slice(i, i + PER)); busy = true; ready(); say(''); show('pr', true); pet(true); $('pr').scrollIntoView({ block: 'center' }); show('s4', false); show('s5', false);
-    var tk = setInterval(function () { sec++; bar(Math.min(90, 8 + done / jobs.length * 65 + Math.min(25, sec / 2.4)), '問題を作っています（' + sec + '秒）。モンスターは、おなかをすかせて待っています。'); }, 1000); bar(8, '写真を送っています…');
+  var DEAD = /NOKEY|LIMIT|CREDIT|KEY_NG|使えない/;
+  async function make(pass) {                       // pass＝保護者が「今回は通す」を選んだ
+    pass = pass === true; if (busy) return; var sec = 0, lock = null, go = ''; busy = true; say(''); ['s1', 'no', 'lg'].forEach(function (i) { show(i, false); }); show('pr', true); pet(true); scrollTo(0, 0);
+    var at = RAW ? 60 : 8, tk = setInterval(function () { sec++; bar(Math.min(at < 60 ? 60 : 95, at + sec * 2.2), at < 60 ? '紙を読んでいるよ。ちょっと待ってね（' + sec + '秒）' : '答えを確かめているよ。もうすぐ始まるよ（' + sec + '秒）'); }, 1000); bar(at, '紙を読んでいるよ。ちょっと待ってね');
     try { lock = navigator.wakeLock && await navigator.wakeLock.request('screen'); } catch (e) {}
     try {
-      var next = 0, work = async function () { while (next < jobs.length) { var n = next++; try { got[n] = await call('toMake', [{ img: await Promise.all(jobs[n].map(function (x) { return b64(x.b); })), g: g, same: !!same }]); } catch (e) { err = e; console.error(e); if (/NOKEY|LIMIT|CREDIT|KEY_NG|使えない/.test(e.message)) next = jobs.length; } done++; } };
-      await Promise.all([work(), work()]); got = got.filter(Boolean); if (!got.length) throw err;
-      var seen = {}, cut = 0, skip = 0, l = []; got.forEach(function (r) { skip += r.skip || 0; r.q.forEach(function (x) { if (Pack.why(x) || seen[x[0]] || Pack.calc(x) === false) return cut++; seen[x[0]] = 1; l.push(x); }); });
-      if (!l.length) throw new Error((got[0].note || '').slice(0, 60) || '問題を作れませんでした。文字がはっきり写るように、撮り直してください。');
-      bar(92, '答えを確かめています…'); var sure = true, ok = [];
-      for (i = 0; i < l.length; i += 20) { var part = l.slice(i, i + 20), c = part.map(function (x) { return Pack.make({ id: 'x', q: [x] }, 0, Math.random); }); try { var a = await call('toCheck', [part.map(function (x, n) { return [x[0]].concat(c[n].c.map(function (t) { return t.replace(/《》/g, ''); })); })]); part.forEach(function (x, n) { if (Pack.calc(x) || c[n].c[a[n]] === c[n].a) ok.push(x); else cut++; }); } catch (e) { console.error(e); sure = false; ok = ok.concat(part); } }
-      if (!ok.length) throw new Error('答えがはっきりする問題を作れませんでした。撮り直すか、別のページで試してください。');
-      D = { g: g, t: (got[0].t || '宿題').replace(/[<>]/g, ''), q: ok, cut: cut, skip: skip, sure: sure, part: got.length < jobs.length }; await Pack.put('draft', D).catch(function () {}); view();
-      if (D.part) say('一部のページは作れませんでした（' + why(err) + '）');
-    } catch (e) { say(why(e), /NOKEY|LIMIT|CREDIT|KEY_NG|使えない/.test(e.message) || !imgs.length ? [] : [['もう一度', make]]); if (/NOKEY/.test(e.message)) setup(); }
-    clearInterval(tk); if (lock) lock.release().catch(function () {}); busy = false; pet(false); show('pr', false); ready(); fresh(true);
+      if (!RAW) RAW = await ask(); var no = pass ? null : await judge(); if (no && no.go) go = no.go; else if (no) stop(no.why); else { at = 60; sec = 0; go = await finish(pass); }
+    } catch (e) { console.error(e); show('s1', true); say(why(e), DEAD.test(e.message) || !imgs.length || RAW && !RAW.q.length ? [] : [['もう一度', function () { make(pass); }]]); if (/NOKEY/.test(e.message)) setup(); else Yomi.say(plain($('mt'))); }
+    clearInterval(tk); if (lock) lock.release().catch(function () {}); busy = false; if (go) { bar(100, 'できた！'); location.href = '../#taberu=' + go + '&w=' + WHO; return; }
+    pet(false); show('pr', false); show('lg', true); if (RAW && !RAW.q.length) RAW = null; fresh(true);
   }
-  $('mk').onclick = make;
-
-  // ---- 4 確かめて届ける ----
-  function view() {
-    var n = D.q.length; $('ti').value = QuizKyouka.plain(D.t).slice(0, 24); $('s4t').textContent = n + '問できました。まだ、ゲームには入っていません。いらない問題は、下でしるしを外します。' + (D.cut ? '答えがはっきりしない' + D.cut + '問は外しました。' : '') + (D.skip ? '図を見る問題など' + D.skip + '問は作れませんでした。' : '') + (D.sure ? '' : '答えの点検ができなかったので、答えも見てください。');
-    $('ql').textContent = ''; D.q.forEach(function (x, i) { x = Pack.hide(x);   // お子さんに見える形で見せる
-      var l = el('label'), c = el('input'), d = el('div'), q = el('div'), a = el('div'); l.className = 'q'; c.type = 'checkbox'; c.checked = true; c.dataset.i = i; q.innerHTML = KY(x[0]); a.className = 'a'; a.innerHTML = '<b>' + KY(x[1]) + '</b><span>' + KY(x[2]) + '</span><span>' + KY(x[3]) + '</span>';   // KY は & と < を文字にする
-      c.onchange = function () { l.classList.toggle('off', !c.checked); cnt(); }; d.append(q, a); l.append(c, d); $('ql').append(l);
-    }); show('s4', true); cnt(); $('s4').scrollIntoView();
+  function plain(e) { var c = e.cloneNode(true); c.querySelectorAll('rt').forEach(function (x) { x.remove(); }); return c.textContent; }
+  // 写真を2枚ずつ送る。届かなかった分は、もう1回だけ自動で送る
+  async function ask() {
+    var jobs = [], got = [], err = null, next = 0; for (var i = 0; i < imgs.length; i += PER) jobs.push(imgs.slice(i, i + PER));
+    async function one(n) { for (var k = 0; k < 2 && !got[n]; k++) try { got[n] = await call('toMake', [{ img: await Promise.all(jobs[n].map(function (x) { return b64(x.b); })), g: KID.g || 1, same: !!same }]); } catch (e) { err = e; console.error(e); if (DEAD.test(e.message)) next = k = jobs.length + 2; } }
+    async function work() { while (next < jobs.length) await one(next++); } await Promise.all([work(), work()]); var miss = jobs.length - got.filter(Boolean).length; got = got.filter(Boolean); if (!got.length) throw err;
+    var o = { q: [], src: [], gr: 0, skip: 0, miss: miss, t: (got[0].t || '宿題').replace(/[<>]/g, ''), note: got[0].note || '' }; got.forEach(function (r) { o.q = o.q.concat(r.q || []); o.src = o.src.concat(r.src || []); o.gr = Math.max(o.gr, r.grade || 0); o.skip += r.skip || 0; }); return o;
   }
-  function on() { return Array.from($('ql').querySelectorAll('input:checked')).map(function (c) { return D.q[c.dataset.i]; }); }
-  function cnt() { var n = on().length; $('ok').textContent = n ? n + '問をあそぶページに届ける' : 'あそぶページに届ける'; $('ok').disabled = !n; ['eat', 'eat2'].forEach(function (i) { $(i).textContent = n ? n + '問を食べさせて始める' : '問題を えらんでください'; $(i).disabled = !n; }); }
-  $('re').onclick = function () { if (!busy) { show('s4', false); D = null; Pack.put('draft', null).catch(function () {}); if (imgs.length) make(); else $('s1').scrollIntoView(); } };
-  // 食べさせて始める：この端末に入れて、あそぶページへ。ほかの端末へ送るのは4秒まで待つ（送れなければ、あそぶページが送り直す）
-  ['eat', 'eat2'].forEach(function (i) { $(i).onclick = async function () { var p = await put1(); if (!p) return; $(i).textContent = 'ゲームを開いています…'; await Promise.race([Pack.sync().catch(function () {}), new Promise(function (ok) { setTimeout(ok, 4000); })]); location.href = '../#taberu=' + p.id; }; });
-  $('ok').onclick = async function () {
-    var p = await put1(), n = p && p.q.length; if (!p) return; D = null; imgs.forEach(function (x) { URL.revokeObjectURL(x.u); }); imgs = []; draw(); show('s4', false); say(''); $('s5t').textContent = n + '問（' + p.g + '年生）が、あそぶページの「宿題の問題」に入りました。'; $('s5g').href = '../#taberu=' + p.id; $('s5s').textContent = 'ほかの端末にも送っています…'; show('s5', true); $('s5').scrollIntoView();
-    try { var r = await Pack.sync(); $('s5s').textContent = r ? 'つないだほかの端末では、あそぶページを開くと届きます。' : 'この端末だけに入っています。'; } catch (e) { console.error(e); $('s5s').textContent = 'ほかの端末にはまだ送れていません。次にあそぶページを開いたとき、もう一度送ります。'; }
+  // 前に食べた紙・かんたんすぎる紙なら止める。途中でやめた紙なら、続きから
+  async function judge() {
+    var P = KID.s.pack || {}, own = P.own || {}, id = Hantei.find(Hantei.fp(RAW.src), Object.keys(own).sort(function (a, b) { return own[a] - own[b]; }), await Pack.get('fp') || {}), p, st;
+    if (id) { await Pack.own(); p = Pack.all().filter(function (x) { return x.id === id; })[0]; st = (P.st || {})[id] || {}; return p && p.q.some(function (x, i) { return x && !st[i]; }) ? { go: id } : { why: 'same' }; }
+    return Hantei.easy(KID.g, RAW.gr) ? { why: 'easy' } : null;
+  }
+  // 答えを見せずに、別の回の Claude に解かせる。計算はここでも計算する。合わない問題は外し、外した物は記録に残す
+  async function finish(pass) {
+    var seen = {}, cut = [], l = [], ok = [], off = function (x, w) { cut.push({ q: x.slice(0, 4).map(function (t) { return QuizKyouka.plain(String(t)).slice(0, 80); }), w: w }); };
+    RAW.q.forEach(function (x) { if (!Array.isArray(x)) return; if (Pack.why(x)) return off(x, '形が合わない'); if (seen[x[0]]) return off(x, '同じ問題がある'); if (Pack.calc(x) === false) return off(x, '計算が合わない'); seen[x[0]] = 1; l.push(x); });
+    if (!l.length) throw new Error(RAW.q.length ? '答えがはっきりする問題を作れませんでした。別の紙を撮ってください。' : (RAW.note || '').slice(0, 60) || '問題を作れませんでした。文字がはっきり写るように、もう一度撮ってください。');
+    for (var i = 0; i < l.length; i += 20) {
+      var part = l.slice(i, i + 20), c = part.map(function (x) { return Pack.make({ id: 'x', q: [x] }, 0, Math.random); }), a = null, err = null;
+      for (var k = 0; k < 2 && !a; k++) try { a = await call('toCheck', [part.map(function (x, n) { return [x[0]].concat(c[n].c.map(function (t) { return t.replace(/《》/g, ''); })); })]); } catch (e) { err = e; console.error(e); if (DEAD.test(e.message)) break; }
+      part.forEach(function (x, n) { if (Pack.calc(x) || a && c[n].c[a[n]] === c[n].a) ok.push(x); else off(x, a ? '2回目に解いた答えと合わない' : '答えを確かめられなかった'); }); if (!a && !ok.length && i + 20 >= l.length) throw err;   // 確かめられず、計算で分かる問題も無い
+    }
+    if (!ok.length) { RAW.q = []; throw new Error('答えがはっきりする問題を作れませんでした。別の紙を撮ってください。'); }
+    var d = new Date(), z = function (n) { return ('0' + n).slice(-2); }, day = d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()), p = { id: 't' + day.slice(2).replace(/-/g, '') + hex(3), d: day, g: KID.g || Math.max(1, RAW.gr), t: QuizKyouka.plain(RAW.t).slice(0, 24).trim() || '宿題', q: ok };
+    await Pack.add(p); var f = await Pack.get('fp') || {}, I = Object.keys(f); if (I.length > 500) delete f[I[0]]; f[p.id] = Hantei.fp(RAW.src); await Pack.put('fp', f);
+    var L = await Pack.get('log') || []; L.unshift({ d: day + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()), w: WHO, t: p.t, n: ok.length, cut: cut, skip: RAW.skip, miss: RAW.miss, gr: RAW.gr, pass: pass }); await Pack.put('log', L.slice(0, 20)); return p.id;
+  }
+  // ---- 紙の判定で止まった画面 ----
+  var NO = { same: 'この紙は、もう食べたよ。別の紙を撮ってね！', easy: 'この紙は、もうらくらくだね。いまの学年の紙を撮ってね！' };
+  function stop(w) { $('nt').textContent = NO[w]; show('ng', false); show('nv', Yomi.ok()); show('no', true); Yomi.say(NO[w]); }
+  $('nv').onclick = function () { setTimeout(function () { Yomi.say(plain($('nt'))); }, 0); };
+  $('np').onclick = function () {                  // 保護者の確認（かけ算）。まちがえたら、別の数で出し直す
+    var a = 12 + Math.floor(Math.random() * 7), b = 13 + Math.floor(Math.random() * 6); $('nq').textContent = '大人の方の確認です。' + a + ' × ' + b + ' は？'; $('na').textContent = '';
+    [a * b, a * b + 10, a * b - 10, a * b + 20].sort(function (x, y) { return x - y; }).forEach(function (v) { var e = el('button', v); e.onclick = function () { if (v === a * b) make(true); else { show('ng', false); $('np').disabled = true; setTimeout(function () { $('np').disabled = false; }, 5000); } }; $('na').append(e); }); show('ng', true); $('ng').scrollIntoView({ block: 'nearest' });
   };
-  async function put1() {                         // しるしの付いた問題を、この端末に入れる。入れた物を返す
-    var q = on(), d = new Date(), z = function (n) { return ('0' + n).slice(-2); }, day = d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()), p = { id: 't' + day.slice(2).replace(/-/g, '') + hex(3), d: day, g: D.g, t: $('ti').value.replace(/[<>]/g, '').trim() || '宿題', q: q }, off = function (v) { ['ok', 'eat', 'eat2'].forEach(function (i) { $(i).disabled = v; }); }; off(true);
-    try { await Pack.add(p); } catch (e) { console.error(e); off(false); say('この端末に保存できませんでした。もう一度試してください。'); return null; }
-    await Pack.put('draft', null).catch(function () {}); return p;
+
+  // ---- 保護者の方へ：作り方と、これまでの記録 ----
+  function mode() { $('md').querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', +b.dataset.s === same); b.setAttribute('aria-pressed', String(+b.dataset.s === same)); }); }
+  $('md').querySelectorAll('button').forEach(function (b) { b.onclick = function () { same = +b.dataset.s; mode(); Pack.put('set', { same: same }).catch(function () {}); }; });
+  async function logs() {
+    var L = await Pack.get('log').catch(function () {}) || []; $('ll').textContent = ''; if (!L.length) return $('ll').append(el('p', 'まだ記録はありません。'));
+    L.forEach(function (x) {
+      var d = el('div'), u = el('ul'); d.className = 'ln noruby'; d.append(el('b', x.d + '　' + x.t + '　' + x.n + '問'), el('p', [KID && x.w === WHO ? KID.n : '', x.gr ? '紙の学年：' + x.gr + '年' : '', x.pass ? '大人が通した' : '', x.skip ? '図を見る問題など、作れなかった物：' + x.skip + '問' : '', x.miss ? '読めなかった写真の組：' + x.miss : '', '外した問題：' + x.cut.length + '問'].filter(Boolean).join('／'))); d.lastChild.className = 's';
+      x.cut.forEach(function (c) { u.append(el('li', c.q[0] + '（答え ' + c.q[1] + '）… ' + c.w)); }); if (x.cut.length) d.append(u); $('ll').append(d);
+    });
   }
-  $('mo').onclick = function () { show('s5', false); $('s1').scrollIntoView(); };
 
   // ---- つなぐ・大人の設定 ----
   function setup() { if (!H.full()) return; show('own', true); $('od').open = true; }
   async function fresh(quiet) {          // quiet＝作った直後。知らせと「もう一度」のボタンを消さない
-    var c = await H.cred(); show('link', !c); ['s1', 's2', 's3'].forEach(function (i) { show(i, c); }); show('own', !!H.full()); if (!c) return;
+    var c = await H.cred(); show('link', !c); show('s0', c && !KID); show('s1', c && KID && !busy && $('no').hidden); show('lg', c && !busy); show('own', !!H.full()); if (!c) return; logs();
     try { info = await H.call('toInfo', []); $('ki').textContent = info.ready ? 'Claudeの鍵：入っています。今日はあと' + info.left + 'ページ使えます。' : 'Claudeの鍵：まだ入っていません。'; if (!info.ready && !quiet) { say(why('NOKEY')); setup(); } } catch (e) { $('ki').textContent = why(e); if (!quiet) say(why(e)); }
   }
   $('kb').onclick = async function () { var k = $('ke').value.trim(); if (!k) return; $('kb').disabled = true; $('ki').textContent = '確かめています…'; try { info = await H.call('toKey', [k]); $('ke').value = ''; $('ki').textContent = 'Claudeの鍵を入れました。使えます。'; say(''); } catch (e) { $('ki').textContent = why(e); } $('kb').disabled = false; };
@@ -159,8 +166,11 @@
   $('lkb').onclick = async function () { if (await H.link($('lk').value)) { say(''); fresh(); } else say('リンクの形が違います。全部の文字を貼ってください。'); };
   window.addEventListener('beforeunload', function (e) { if (busy) e.preventDefault(); });
   (async function () {
-    if (location.hash) { var h = location.hash; history.replaceState(null, '', location.pathname); await H.link(h); }
-    try { var s = await Pack.get('set'); if (s) { g = s.g; same = s.same; } } catch (e) {} pick(); draw(); fresh();
-    try { var d = await Pack.get('draft'); if (d && d.q) { D = d; view(); } } catch (e) {}
+    if (location.hash && !WHO) { var h = location.hash; history.replaceState(null, '', location.pathname); await H.link(h); }
+    if (WHO) try {
+      GameSave.use(WHO); var s = await GameSave.load(), nm = (await Namae.load(['g1', 'g2', 'g3', 'g4', 'y5', 'y3']).catch(function () { return []; })).filter(function (x) { return x.id === WHO; })[0], G = nm && +(/^g(\d)$/.exec(nm.k) || [])[1] || 0;
+      if (s && s.friend) { KID = { s: s, n: nm ? nm.n : s.hero.name, g: s.small ? 0 : s.pack && s.pack.g || G }; $('wn').textContent = KID.n; }
+    } catch (e) { console.error(e); say('遊ぶ人の記録を読めませんでした。もう一度開いてください。'); }
+    try { var o = await Pack.get('set'); if (o) same = +o.same || 0; } catch (e) {} mode(); fresh();
   })();
 })();
