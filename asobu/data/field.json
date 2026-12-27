@@ -105,6 +105,7 @@
   {"id": "sign4", "kind": "talk", "art": "sign", "at": [17, 16], "talk": [["この先、城。", "ボスに注意！"]]},
   {"id": "pet1", "kind": "talk", "art": "pet", "at": [4, 56], "talk": [["いってらっしゃい！", "道で待っているやつがいるよ。"]]},
   {"id": "pet2", "kind": "talk", "art": "pet", "at": [19, 37], "talk": [["家を建てると", "町がにぎやかになるよ。"]]},
+  {"id": "join_p3", "kind": "join", "mon": "p3", "n": 3, "at": [6, 38], "talk": [["水べに、モンスターがいる。", "こっちを見ている。"]]},
   {"id": "h_osa", "kind": "person", "who": "osa", "at": [15, 36]},
   {"id": "h_sensei", "kind": "person", "who": "sensei", "at": [20, 36]},
   {"id": "h_yado", "kind": "person", "who": "yado", "at": [17, 33]},
