@@ -908,11 +908,13 @@
       palPic: function (w) { var id = fr(w); if (!C.isKid(id)) return friendArt(id); var a = pic(id, st(w.s)); return { idle: a.smile, attack: a.attack, hit: a.hit, joy: a.joy, out: a.ko, lay: 1, wd: 1, flip: true }; },
       foePic: function (f) { return C.isKid(f.id) ? pic(f.id, st(f.s)) : foeArt(C.mon(f.id) ? f.id : 'e01'); },
       foes: function (n) { var l = Quiz.shuffle(C.wilds(s).map(function (m) { return m.id; }).filter(function (id) { return id !== s.friend; }), Math.random); return Array.from({ length: n }, function (_, i) { var id = l[i % l.length]; return { id: id, s: C.isKid(id) ? C.W.stage(c, id) : 1 }; }); },
-      quiz: async function (cmd) {                 // 1問。自分の学年・宿題から出す。pts＝攻撃の強さ（2・1・0）
-        var z = packAsk(advOk() && hwOn()) || C.mixMake(s, Math.random, QuizKyouka.plain, today()), b = z && z.b, r = await quizBox(cmd, { sub: b || undefined, x: z ? z.x : undefined, step: z ? z.id : C.askStep(s, null, today(), fresh-- > 0), head: z && z.h || (b ? C.SUBS[b] || '宿題' : 'みんなでバトル'), lost: 'おしい！ いっしょに見てみよう', done: function (r) {
-          var e = r.sub ? C.subDone(s, r, today()) : C.quizDone(s, null, 0, r, true, today()); save(); return { exp: e, say: r.right ? '当たった！' : 'できた！', ms: 600, big: r.right }; } });
-        if (r) { var h = C.hitOf(s, {}, r); r.pts = h.miss ? 0 : h.weak ? 1 : 2; } return r;
-      } });
+      quiz: quiz1 });
+  }
+  // 1問。自分の学年・宿題から出す（みんなでバトル・本スターファーム）。pts＝攻撃の強さ（2・1・0）
+  async function quiz1(cmd, name) {
+    var z = packAsk(advOk() && hwOn()) || C.mixMake(s, Math.random, QuizKyouka.plain, today()), b = z && z.b, r = await quizBox(cmd, { sub: b || undefined, x: z ? z.x : undefined, step: z ? z.id : C.askStep(s, null, today(), fresh-- > 0), head: z && z.h || (b ? C.SUBS[b] || '宿題' : name || 'みんなでバトル'), lost: 'おしい！ いっしょに見てみよう', done: function (r) {
+      var e = r.sub ? C.subDone(s, r, today()) : C.quizDone(s, null, 0, r, true, today()); save(); return { exp: e, say: r.right ? '当たった！' : 'できた！', ms: 600, big: r.right }; } });
+    if (r) { var h = C.hitOf(s, {}, r); r.pts = h.miss ? 0 : h.weak ? 1 : 2; } return r;
   }
   // ---- オート ---- 歩く・敵に会う・技を選ぶ・休む を任せ、問題と漢字だけを自分でする。ボス・強い敵・ほる・建てる の前では進まず、その場で練習を続ける
   function autoPut() { var e = $('.aub span'); if (e) e.innerHTML = 'オート中　<span class="nb">あと' + Math.max(0, R.meet.auto.n - AU.n) + '問でひと休み</span>'; }
@@ -1670,7 +1672,16 @@
   // ---- おみせ（コインで かう） ----
   // 棚・品物・払い方は js/mise.js
   var MI = null;
-  var HN = null; function hon() { return HN = HN || Hon.make({ s: function () { return s; }, at: function () { return scene; }, $: $, $$: $$, on: on, el: el, show: show, ask: ask, BK: BK, save: save, today: today, friendArt: friendArt, home: title }); }   // 読んだ本の本だな（hon.js）
+  var HN = null; function hon() { return HN = HN || Hon.make({ s: function () { return s; }, at: function () { return scene; }, $: $, $$: $$, on: on, el: el, show: show, ask: ask, BK: BK, save: save, today: today, friendArt: friendArt, esc: esc, kana: KY, home: title, farm: function (hx) { return s.small || !window.HonMon ? null : honmon(hx); } }); }   // 読んだ本の本だな（hon.js）
+  // 本スターファーム（honmon.js）へ渡す部品。hx＝本の記録と写真（hon.js）
+  function honmon(hx) {
+    var ks = R.egg.list.filter(function (e) { return !e.legend; }).map(function (e) { return Object.assign({}, C.mon(e.id), e.st ? { st: e.st } : {}); });
+    return HonMon.make({ s: function () { return s; }, scene: function () { return scene; }, $: $, el: el, on: on, esc: esc, kana: function (t) { return KY(esc(t)); }, show: show, ask: ask, talk: talk, load: load, unit: unit, pose: pose, blk: blk, BK: BK, BKI: BKI, save: save, today: today, beats: R.beats,
+      still: function () { return !!s.opt.still; }, mon: C.mon, kinds: function () { return ks; }, txt: function (id) { return [].concat(DEX.txt[id] || '').join(''); }, bg: scenery, bgm: function (n) { Bgm.play(n); }, naming: function (t, v) { return naming(t, v, null, true); }, grown: kakezan, quiz: quiz1, late: Yoru.late, paper: needPaper,
+      pic: function (id, n) { var k = function (p) { return kidPic(id, n, p); }; return { wild: k('foe'), smile: k('idle'), attack: k('attack'), joy: k('joy'), hit: k('hit'), ko: k('ko') }; },
+      online: function () { return navigator.onLine !== false; }, linked: function () { return Promise.resolve(window.Hikae && Hikae.cred ? Hikae.cred() : null).catch(function () { return null; }); }, call: function (f, a) { return Hikae.call(f, a); },
+      grade: function () { return Math.max(1, Math.min(6, +(s.pack && s.pack.g) || +C.gradeNow(s) || 1)); }, home: hx.shelf, shelf: hx.shelf, hon: { of: hx.of, pad: hx.pad }, data: hx.data, put: hx.put, url: hx.url, date: hx.date });
+  }
   function mise() { return MI = MI || Mise.make({ s: function () { return s; }, at: function () { return scene; }, C: C, R: R, ART: ART, $: $, $$: $$, friendArt: friendArt, esc: esc, on: on, el: el, show: show, ask: ask, coins: coins, blk: blk, BK: BK, save: save, log: log, today: today, dressUp: dressUp, done: function () { field(); } }); }
   // 目の前に来ると下に出る札：[名前, 何をする所か, 絵（場所か絵文字）, 屋根の札（ひらがな）]。「話す」で開く相手（walk.near）と、いつも同じ物を出す
   // 声は、読み上げが自動の時だけ、同じ所は1回だけ（途中で切れた時は、次に来た時にもう1回まで）。SAID＝読んだ回数、9＝最後まで読んだ
