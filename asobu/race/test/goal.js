@@ -3,7 +3,7 @@ var C = require('../core.js'), fs = require('fs'), bad = 0;
 function ck(n, ok, v) { if (!ok) bad++; console.log((ok ? '○ ' : '× ') + n + (v == null ? '' : ' ' + v)); }
 function rnd(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 var ids = ['boy', 'girl', 'unicorn', 'phoenix', 'ghost', 'grass'];
-['shima', 'yuki', 'sakura', 'tani', 'omocha', 'okashi', 'obake'].forEach(function (map) {
+['shima', 'yuki', 'sakura', 'tani', 'omocha', 'okashi', 'obake', 'kyoryu', 'umi', 'uchu', 'matsuri'].forEach(function (map) {
   var J = JSON.parse(fs.readFileSync(__dirname + '/../m/' + map + '.json'));
   [['1人', 1, null], ['2台の対戦（親）', 1, { host: true }], ['2台の対戦（子）', 1, { host: false }], ['1台で4人', 4, null]].forEach(function (M) {
     if (M[1] > 1 && !C.make({ course: J, racers: ids }).men) return;           // 1台で何人かの版だけ

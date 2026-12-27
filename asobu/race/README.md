@@ -93,7 +93,7 @@ Race.open({
 
 `Race.open({ small: true })`。選ぶ画面を出さず、すぐ3問（1問で門2つ）→レース。ハンドルは「おまかせ」、アクセルは自動、相手は「やさしい」。文字はひらがなだけ。「もどる」は閉じて、呼んだ画面へ。「もう1回」のたびに2つのコースが入れかわる。問題に `say` があり、Yomi.auto のときは声で読む。みんなで対戦の入口は出ない。
 
-## コース（?r=14〜、?r=16 で 7本）
+## コース（?r=14〜、?r=16 で 7本、?r=18 で 11本）
 やさしい順に sakura・okashi・shima・yuki・tani・omocha・obake（race.js の COURSES：id・名前・ひとこと）。選ぶ画面の「コース」を押すと絵（m/pic_<id>.webp 480x300）が並ぶ。結果の「次のコースへ」と、small の「もう1回」は この順に進む。
 足し方：course2.py と courses_new.py（project-files ゲーム/レース/作り方/）で m/<id>.glb と .json を書き出す → COURSES に1行 → pic.js で写真をとって絵にする → `test/test.js <id>`・net.js・party.js・goal.js（全コース）と cshot.js の写真で点検 → 版（?r=）を上げる。
 .json の仕かけ（無ければ使わない）：
@@ -128,7 +128,19 @@ Race.open({
 - okashi：道幅いっぱいのゼリー（`ramps` の形 'jelly'）で3回つづけてはねる。ころがるドーナツ（movers 'donut'）。
 - obake：夜。道を横切るおばけ（movers 'oba'。ころがらず ふわふわし、顔は走ってくる人の方。こわくしない）、トンネル、分かれ道。
 - 物は `m/props3.glb`（project-files 作り方/ の props3.py）、コースの表は courses_new2.py。
-- 星のカップ＝okashi・omocha・obake。コースを選ぶ画面は横長で4列2段（7本＋カップの箱）。8本目を足すときは この画面の並びから考える。
+- 星のカップ＝okashi・omocha・obake。
+
+## 恐竜の島・海の底・星空の宇宙・妖怪の夏祭り（?r=18〜、11本）
+
+- kyoryu：道をわたる角のある恐竜（movers 'tori'、歩く）、骨のアーチ、トンネル、岩のとび台で谷を越える。空に翼竜、目印に火山。
+- umi：潮の流れ（belts。右側は前へ、左側は後ろへ）、大きな貝のとび台、カニ（'kani'、横歩き）とくらげ（'kurage'）、サンゴの門。空にくじら。
+- uchu：トランポリン（ramps の形 'tramp'）で3回つづけてとぶ、分かれ道、光の輪、UFO（'ufo'）。目印に大きなロケット。
+- matsuri：夜の祭り。鳥居の道、太鼓のとび台、提灯のおばけ（'chochin'、こわくしない）、屋台、花火。
+- 物は `m/props4.glb`・`m/props5.glb`（作り方/ の props4.py・props5.py）、コースの表は courses_new3.py、書き出しは course2.py。
+- コースの表に足した項目：`k`＝全体の縮尺（1周が長すぎると、道の外を走り続けた人が時間内に着けない。820〜860くらいに）、`more`＝読む部品の並び、`cloud`・`cloudn`・`cloudh`＝雲のかわりに浮かべる物、`fly`・`flys`＝空をゆっくり回る物と大きさ、`mark`・`sink`＝目印の大きな物、`over`＝道をまたぐ物。
+- 星（hoshi）と花火（hanabi…）は、view.js で光の当たり方によらず明るく描く。
+- カップは5つ（月＝kyoryu・umi・uchu、虹＝obake・matsuri・uchu）。
+- コースを選ぶ画面：iPadは4列3段（12マス目がカップ戦の見出し）、カップは下に横1列で、走る3コースの絵つき。スマホの縦は3列、横は6列。12本目を足すと見出しのマスが無くなるので、並びから考える。絵は `m/pic_<id>.webp`（480×300、作り方/pic.js）。
 
 ## 始まりの案内（?r=17〜）
 レースの前に、やること・うごかしかたを手本の絵と声で伝える。出し方は共通の部品 `../js/annai.js`、文と手本の絵は `bun.js`。
