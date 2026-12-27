@@ -38,7 +38,7 @@
   function live() { return !LOCAL || !!read().test; }
   function now() { return Date.now() + off; }
   function free() { try { return !!(O && O.free && O.free()); } catch (e) { return false; } }
-  function st() { return live() ? state(now(), read()) : { left: Infinity, dark: 0 }; }
+  function st() { var s = live() ? state(now(), read()) : { left: Infinity, dark: 0 }; if (MODE === 'cam' && s.left <= 0 && mem('kids_ycam') === String(s.stop)) s.left = Infinity; return s; }   // kids_ycam＝大人が確認を通して「紙を撮る」を選んだ夜。撮るページだけ開く（このタブ・今夜だけ。ゲームは夜のまま）
   // 端末の時計を、ページの届いた時刻（同じサーバーの Date）とくらべる。15分までのずれは、端末の時計のまま
   function clock() {
     if (Date.now() - asked < 5 * MIN && Date.now() >= asked) return; asked = Date.now(); var t0 = Date.now(); if (!live()) return;
@@ -141,12 +141,13 @@
     if (D.querySelector('.yrd') || !await check()) return;
     var c, s, o = sheet('', function (b) {
       var k = b.dataset.k, v = +b.dataset.v; if (k === 'x') { o.remove(); if (root.Sound && Sound.unlock) Sound.unlock(); return tick(); }
-      s = state(now(), read()); if (k === 'end') write(v ? { end: v, off: 0, ext: 0 } : { off: 1, ext: 0 }); else if (k === 'open') write({ open: v, ext: 0 }); else write({ ext: v < 0 ? 0 : v ? Math.min(s.next, Math.max(now(), s.from) + v * MIN) : s.next }); draw();
+      s = state(now(), read()); if (k === 'cam') { mem('kids_ycam', String(s.stop)); o.remove(); if (MODE === 'cam') return tick(); root.location.href = DIR + 'toru/'; return; } if (k === 'end') write(v ? { end: v, off: 0, ext: 0 } : { off: 1, ext: 0 }); else if (k === 'open') write({ open: v, ext: 0 }); else write({ ext: v < 0 ? 0 : v ? Math.min(s.next, Math.max(now(), s.from) + v * MIN) : s.next }); draw();
     });
     function row(k, l, f) { return '<div class="yrg">' + l.map(function (x) { return '<button class="noic' + (f(x[0]) ? ' y' : '') + '" data-k="' + k + '" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>'; }
     function draw() {
       c = read(); s = state(now(), c); var e = c.off ? 0 : K.ends.indexOf(c.end) < 0 ? K.end : c.end, p = K.opens.indexOf(c.open) < 0 ? K.open : c.open, x = s.stop > s.from, t = new Date(s.stop + JST), y = o.firstChild.scrollTop;
       o.firstChild.innerHTML = '<h2>夜の終わりの時刻</h2><p><b>' + (c.off ? '止めません（暗くはなります）' : s.stop >= s.next ? '今夜は、朝まで止めません' : (x ? '今夜は ' : '毎日 ') + hm(t.getUTCHours() * 60 + t.getUTCMinutes()) + ' に終わり、朝 ' + hm(p) + ' に開きます') + '</b><br>この端末だけの設定です。</p>'
+        + (s.left <= 0 ? '<h3>明日の宿題を入れる</h3><div class="yrg"><button class="noic" data-k="cam">宿題の紙を撮る</button><span style="font-size:16px;align-self:center">ゲームは夜のまま</span></div>' : '')
         + (c.off ? '' : '<h3>今夜だけ長くする</h3>' + row('ext', [[30, '30分'], [60, '1時間'], [0, '朝まで']].concat(x ? [[-1, '長くするのをやめる']] : []), function (v) { return v === 0 && s.stop >= s.next; }))
         + '<h3>毎日の終わり</h3>' + row('end', K.ends.map(function (m) { return [m, hm(m)]; }).concat([[0, '止めない']]), function (v) { return v === e; }) + '<h3>朝に開く時刻</h3>' + row('open', K.opens.map(function (m) { return [m, hm(m)]; }), function (v) { return v === p; }) + '<div class="yrg z"><button class="noic y" data-k="x">閉じる</button></div>'; o.firstChild.scrollTop = y;
     } draw();
