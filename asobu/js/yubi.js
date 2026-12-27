@@ -85,7 +85,7 @@
   function next(kind, lv, ok) { return Math.max(0, Math.min(LV[kind] - 1, lv + (ok === N ? 1 : ok < 2 ? -1 : 0))); }
   // その子の今の段。まだ遊んでいなければ、年から決める
   function level(S, kind) {
-    if (kind === 'meiro' && S.age >= 5 && !S.m2) { S.m2 = 1; S.lv.meiro = 4; }   // 迷路の段を作り直した（?v=77）。前の段の記録は、短い迷路の物なので使わない
+    if (kind === 'meiro' && S.age >= 5 && !S.m2) { S.m2 = 1; S.lv.meiro = 4; }   // 迷路の段を作り直した（?v=78）。前の段の記録は、短い迷路の物なので使わない
     var v = S.lv[kind]; return v == null ? (S.age >= 5 ? kind === 'musubi' ? 2 : 1 : 0) : Math.max(0, Math.min(LV[kind] - 1, v));
   }
   var api = { N: N, KINDS: KINDS, LV: LV, NUM: NUM, make: make, next: next, level: level, max: function (S, kind) { return LV[kind] - 1; }, units: units };
