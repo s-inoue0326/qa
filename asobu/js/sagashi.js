@@ -7,7 +7,7 @@
   'use strict';
   function make(R, C, T, no) {
     var V = R.learn.sagashi, N = {};
-    function box(s, day) { var o = s.sg = s.sg || { l: {} }; if (o.d !== day) { o.d = day; o.n = o.t = o.bad = o.x = 0; } return o; }
+    function box(s, day) { var o = s.sg = s.sg || { l: {} }; if (o.d !== day) { o.d = day; o.n = o.t = o.bad = o.x = 0; if (s.sub) units(s).forEach(function (k) { mark(s, k, day); }); } return o; }
     // 宿題を1問終えるごとに呼ぶ。次に1問はさんでよいか。left＝宿題の残り。外れた直後・続けて外れている日・はさんだ問題で外れが続いた日は出さない
     N.turn = function (s, day, right, left) {
       var o = box(s, day); o.t++; o.bad = right ? 0 : o.bad + 1; if (o.bad >= V.stop) o.x = V.stop;   // 宿題で続けて外れた＝疲れているか、難しい。今日はもう足さない
@@ -18,12 +18,21 @@
     // 結果。hasty＝読まずに押したような早いまちがいは、苦手の数に入れない
     N.done = function (s, b, id, good, day, hasty) {
       var o = box(s, day), k = b + '|' + id, l = o.l[k] = o.l[k] || []; if (!good) o.x++; if (good || !hasty) { l.push([no(day), good ? 1 : 0]); if (l.length > V.keep) l.shift(); } if (!l.length) delete o.l[k];
-      var w = b === 'ma' ? s.hero : s.sub[b], st = N.state(s, k); if (st === 'weak') { w.wk = w.wk || {}; w.wk[id] = w.wk[id] || day; } else if (st === 'ok' && w.wk) delete w.wk[id];
+      mark(s, k, day);
     };
+    // ふだんの問題（戦い・宿題の復習）の記録だけで、もう苦手と言えるか：最近10問までで V.many 問以上あり、正解が V.low 以下。いま習っている段は、できなくて当たり前なので入れない
+    function usual(s, k) {
+      var a = k.split('|'), g = s.hero, l; if (a[0] === 'ma') { if (+a[1] === T.top(g) || !T.within(g, +a[1]) && T.past(g).indexOf(+a[1]) < 0 || (g.st[a[1]] || { days: [] }).days.length < V.days) return false; l = g.st[a[1]].last; } else { var z = (s.subSt || {})[a[1]] || {}, v = s.sub[a[0]] || {}; if (C.subIds(a[0]).indexOf(a[1]) >= v.at) return false; l = z.l || []; }
+      return l.length >= V.many && l.reduce(function (x, y) { return x + y; }, 0) <= l.length * V.low;
+    }
+    // 調べる単元の一覧（算数の近い段と、出している教科の、いまの所まで）
+    function units(s) { var r = T.past(s.hero).map(function (k) { return 'ma|' + k; }); C.subOn(s).forEach(function (b) { C.subIds(b).slice(0, s.sub[b].at + 1).forEach(function (id) { r.push(b + '|' + id); }); }); return r; }
+    function mark(s, k, day) { var a = k.split('|'), w = a[0] === 'ma' ? s.hero : s.sub[a[0]], st = N.state(s, k); if (st === 'weak') { w.wk = w.wk || {}; w.wk[a[1]] = w.wk[a[1]] || day; } else if (st === 'ok' && w.wk) delete w.wk[a[1]]; }
     // 'weak' 苦手・'ok' だいじょうぶ・'mid' どちらとも言えない・'yet' まだ数問たりない
     N.state = function (s, k) {
       var l = ((s.sg && s.sg.l[k]) || []).slice(-V.need), d = l.map(function (x) { return x[0]; }).filter(function (x, i, a) { return a.indexOf(x) === i; }), bad = l.filter(function (x) { return !x[1]; }).length;
-      return l.length < V.need || d.length < V.days ? 'yet' : bad >= V.weak ? 'weak' : bad ? 'mid' : 'ok';
+      if (l.length < V.need || d.length < V.days) return usual(s, k) ? 'weak' : 'yet';
+      return bad >= V.weak ? 'weak' : bad ? 'mid' : 'ok';
     };
     // はさむ問題の単元を1つ選ぶ。{ b, id }。無ければ null
     N.pick = function (s, day, rand) {
@@ -49,7 +58,8 @@
     };
     // 親の画面用。苦手と分かった所と、調べている途中の数
     N.list = function (s) {
-      var l = s.sg && s.sg.l || {}, r = { weak: [], ok: 0, yet: 0, n: 0 }; Object.keys(l).forEach(function (k) { var st = N.state(s, k), h = l[k].slice(-V.need); r.n += l[k].length; if (st === 'weak') r.weak.push({ b: k.split('|')[0], id: k.split('|')[1], n: h.length, bad: h.filter(function (x) { return !x[1]; }).length }); else if (st === 'ok') r.ok++; else r.yet++; });
+      var l = s.sg && s.sg.l || {}, r = { weak: [], ok: 0, yet: 0, n: 0 }, ks = Object.keys(l); if (s.sub) units(s).forEach(function (k) { if (ks.indexOf(k) < 0) ks.push(k); });
+      ks.forEach(function (k) { var st = N.state(s, k), a = k.split('|'), h = (l[k] || []).slice(-V.need).map(function (x) { return x[1]; }); r.n += (l[k] || []).length; if (st === 'weak') { if (h.length < V.need) h = a[0] === 'ma' ? s.hero.st[a[1]].last : s.subSt[a[1]].l; r.weak.push({ b: a[0], id: a[1], n: h.length, bad: h.filter(function (x) { return !x; }).length }); } else if (st === 'ok') r.ok++; else if (l[k]) r.yet++; });
       return r;
     };
     // おさらいで先に選ぶ段。昨日までに苦手と分かった物だけ

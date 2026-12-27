@@ -1,4 +1,4 @@
-// node asobu/test/kantan.js … 難しくてやめたくならないようにする決まり（rules.json の rest.write・learn.stay、core.js の trace・tooHard・askStep）
+// node asobu/test/kantan.js … 難しくてやめたくならないようにする決まり（rules.json の rest.write・learn.stay、core.js の trace・askStep）
 var k, KN = 'kn', A = require('assert'), fs = require('fs'), P = __dirname + '/../', J = function (f) { return JSON.parse(fs.readFileSync(P + f, 'utf8')); };
 var R = J('data/rules.json'), G = require('../js/engine.js'), C = require('../js/core.js').make(R, G, J('data/town.json'), require('../js/kyouka.js')), i, s, g, D = '2027-01-01', D2 = '2027-01-02';
 C.Quiz = require('../js/quiz.js');
@@ -22,9 +22,9 @@ s = C.newSave(1); g = s.hero; C.T.setGrade(g, 2, 3); top = C.T.top(g); many(top,
 // 途中で1問外れたら、続いた数は0から。読めないほど早い正解は、続いた数に入れない
 s = C.newSave(1); g = s.hero; C.T.setGrade(g, 2, 3); top = C.T.top(g); many(top, true, 4); ans(top, false); many(top, true, 4); A.strictEqual(C.T.top(g), top); s = C.newSave(1); g = s.hero; C.T.setGrade(g, 2, 3); for (n = 0; n < 8; n++) C.quizDone(s, null, 0, { step: top, k: 'e' + n, right: true, early: true, sec: 1 }, true, D); A.strictEqual(C.T.top(g), top);
 // 「やさしくする」を押した段は、その日は出ない。次の日は出る
-s = C.newSave(2); g = s.hero; C.T.setGrade(g, 2, 2); top = C.T.top(g); C.tooHard(s, top, D); for (n = 0; n < 60; n++) A.notStrictEqual(C.askStep(s, null, D), top); k = 0; for (n = 0; n < 60; n++) if (C.askStep(s, null, D2) === top) k++; A(k > 20);
+s = C.newSave(2); g = s.hero; C.T.setGrade(g, 2, 2); top = C.T.top(g); (g.skip = g.skip || {})[top] = D; for (n = 0; n < 60; n++) A.notStrictEqual(C.askStep(s, null, D), top); k = 0; for (n = 0; n < 60; n++) if (C.askStep(s, null, D2) === top) k++; A(k > 20);
 // 開いてすぐの問題は、いまの段より前（ボスの問題は変えない）
 s = C.newSave(4); g = s.hero; C.T.setGrade(g, 2, 3); A.notStrictEqual(C.askStep(s, null, D, true), C.T.top(g)); g.st[5] = { n: 10, last: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], first: [], other: 3, days: [D] }; A.strictEqual(C.askStep(s, null, D, true), 5);
 // 下がった先でも「やさしくする」を押した段は、その日は出ない
-s = C.newSave(6); g = s.hero; C.T.setGrade(g, 2, 3); top = C.T.top(g); ans(top, false); ans(top, false); low = g.now; C.tooHard(s, top, D); C.tooHard(s, low, D); for (n = 0; n < 60; n++) { var q1 = C.askStep(s, null, D, n % 2 === 0); A(q1 !== top && q1 !== low, '押した段 ' + q1); }
+s = C.newSave(6); g = s.hero; C.T.setGrade(g, 2, 3); top = C.T.top(g); ans(top, false); ans(top, false); low = g.now; (g.skip = g.skip || {})[top] = D; (g.skip = g.skip || {})[low] = D; for (n = 0; n < 60; n++) { var q1 = C.askStep(s, null, D, n % 2 === 0); A(q1 !== top && q1 !== low, '押した段 ' + q1); }
 console.log('kantan: OK');

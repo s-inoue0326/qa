@@ -128,8 +128,10 @@
     }
     if (B.next === 'normal' || B.next === 'big') { B.slow = 0; B.foeUp = 0; }
     if (B.shield && (B.next === 'normal' || B.next === 'big') && --B.shield.left <= 0) B.shield = null;
+    // B.kabau＝倒れない戦い（あそぶページの本番）：どちらかのHPが0になったら、仲間がかばって2人とも回復し、同じ戦いが続く。敵のHPとランプは、そのまま
+    if (B.kabau && !B.over && (B.hero.hp <= 0 || B.friend.hp <= 0)) { var up = [B.hero, B.friend].map(function (u) { var to = Math.max(u.hp, Math.round(u.s.hp * R.kabau.hp)), n = to - u.hp; u.hp = to; return n; }); B.saved = (B.saved || 0) + 1; ev.push(['friend', 'kabau', up]); }
     if (B.hero.hp <= 0 && B.friend.hp <= 0) B.over = 'lose';
-    B.turn++; if (!B.over && B.lamp && B.lamp.ok < B.lamp.need && B.lamp.ok + Math.max(0, B.lamp.max - B.lamp.asked) < B.lamp.need) B.over = 'lose';   // ボス：のこりを全部合っても ランプが そろわなくなったら、そこで おわり（すぐ特訓へ）。そろっていれば、たおすまで つづく
+    B.turn++; if (!B.over && B.lamp && B.lamp.ok < B.lamp.need && B.lamp.ok + Math.max(0, B.lamp.max - B.lamp.asked) < B.lamp.need) { if (B.kabau) { B.lamp.asked = B.lamp.ok; ev.push(['friend', 'lamp']); } else B.over = 'lose'; }   // ボス：のこりを全部合っても ランプが そろわなくなったら、そこで おわり（すぐ特訓へ）。そろっていれば、たおすまで つづく
     B.next = foeIntent(R, B, rand); B.log.push(ev); return B;
   }
   function gainExp(R, u, n) { u.exp = (u.exp || 0) + n; while (u.lv < R.level.max && u.exp >= need(R, u.lv)) { u.exp -= need(R, u.lv); u.lv++; } return u; }

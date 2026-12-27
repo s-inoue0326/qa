@@ -37,7 +37,7 @@
     T.why = function (g) { var s = S(g, T.top(g)), m = L.master; return T.passed(g) ? '' : s.last.length < m.last || sum(s.last) < m.ok ? 'more' : 'tomorrow'; };   // 画面の案内：もう少し解く／続きは あした
     // 出す段：身につくまでは 4問に1問が前の段の おさらい、身についたあとは半分が おさらい。2問つづけてまちがえたら1つ下の段を出し、合ったら今の段へ戻る
     T.past = function (g) { var l = road(g), i = at(g); return l.slice(Math.max(0, i - L.back), i).concat(g.grade ? L.extra.filter(function (x) { return l.indexOf(x.after) < i; }).map(function (x) { return x.step; }).slice(-2) : []); };   // 近い所から L.back 段（始めた所より前の段も「習ったもの」として入る）＋単位・文章題など
-    // day＝今日。「やさしくする」を押した段（g.skip＝{ 段: 日 }）は、その日は出さない。いまの段で押した時は、もとになる段を出す
+    // day＝今日。g.skip＝{ 段: 日 }＝その日は出さない段（?v=65 までの「やさしくする」ボタンの記録。ボタンは本人の依頼でなくした）。いまの段の時は、もとになる段を出す
     T.skip = function (g, k, day) { return !!day && !!g.skip && g.skip[k] === day; };
     // 出す段は g.now（続けて外れたら下、続けて合ったら上。naoshi.js の flow）。4問に1問は、それより前の段のおさらい。段が上がった直後は、できている前の段を2問はさむ
     // 今日の問題を出し切った時の差しかえ・別の日の出し直しで、出してよい段（いま出している段まで。上がった直後と、はじめの問題では出し直さない）
@@ -64,7 +64,7 @@
       var i = l.indexOf(g.now), from = g.now; if (from === top) { if (i >= l.length - 1) return; var c = 0; do { g.adv = (g.adv || 0) + 1; c++; } while (at(g) === i && c < l.length); g.now = T.top(g); g.up = { from: from, n: 2, adv: c }; return; }
       do i++; while (i < at(g) && T.mastered(g, l[i])); g.now = l[i]; g.up = { from: from, n: 2 };
     }
-    // 1問終わった。a = { step, k:問題の名前, right:1回目で合った, eased:「やさしく する」を押した, hint:答える前に見たヒントの段（0〜3）, day:'2026-12-25', quit:まちがえたまま やめた（経験値なし） }。入った経験値を返す（戦いに負けても入る）
+    // 1問終わった。a = { step, k:問題の名前, right:1回目で合った, eased:「やさしくする」を押した（?v=65 までの記録だけ）, hint:答える前に見たヒントの段（0〜3）, day:'2026-12-25', quit:まちがえたまま やめた（経験値なし） }。入った経験値を返す（戦いに負けても入る）
     T.answer = function (g, a) {
       var s = S(g, a.step), top = T.top(g), good = a.right && !a.eased && !a.hint, q = g.seen[a.k], other = !!q && q.d !== a.day;
       if (!q || q.d !== a.day) q = g.seen[a.k] = { d: a.day, n: 0 }; q.n++;
@@ -97,7 +97,7 @@
       if (V.hi - V.lo <= 1 || V.n >= 10) { var s = ROAD[Math.min(V.lo + 1, ROAD.length - 1)]; V.done = true; Object.keys(L.grades).forEach(function (k) { if (k !== '0' && L.grades[k].indexOf(s) >= 0) { V.grade = +k; V.from = L.grades[k].indexOf(s) + 1; } }); return V; }
       V.i = V.hi === ROAD.length ? Math.min(ROAD.length - 1, V.lo + 6) : V.lo < 0 ? Math.max(0, V.hi - 6) : Math.floor((V.lo + V.hi) / 2); V.step = ROAD[V.i]; return V;
     };
-    T.bossAnswer = function (B, right) { B.lamp.asked++; if (right && B.lamp.asked <= B.lamp.max) B.lamp.ok = Math.min(B.lamp.need, B.lamp.ok + 1); return B.lamp; };   // ボスでは「やさしく する」は出さない
+    T.bossAnswer = function (B, right) { B.lamp.asked++; if (right && B.lamp.asked <= B.lamp.max) B.lamp.ok = Math.min(B.lamp.need, B.lamp.ok + 1); return B.lamp; };
     // ---- 合体のゲージ（戦いをまたいで残る。g.fuse が無い 前の記録は 0 から） ----
     T.fuseAdd = function (g, a) { var F = R.fuse; if (!a.quit) g.fuse = Math.min(F.need, (g.fuse || 0) + (a.right && !a.eased ? F.right : F.fixed)); return g.fuse || 0; };   // 1問終わるごと。まちがえても へらない
     T.fuseReady = function (g) { return (g.fuse || 0) >= R.fuse.need; };
