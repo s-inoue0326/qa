@@ -29,7 +29,7 @@ function is(k, a, b) { var ok = JSON.stringify(a) === JSON.stringify(b); if (!ok
 // 見本の1日分（画面の中で動く）
 async function DAY(a) {
   var CHI = a[0], few = a[1], id = GameSave.id(), n = new Date(), day = n.getFullYear() + '-' + ('0' + (n.getMonth() + 1)).slice(-2) + '-' + ('0' + n.getDate()).slice(-2), r = Math.random, i, x, e, miss = function (x) { return x.c.filter(function (c) { return c !== x.a; })[0]; };
-  if (CHI) { for (i = 0; i < (few ? 3 : 14); i++) { var k = Chiisai.KINDS[i % 3], lv = Math.floor(i / 3) % Chiisai.LV[k]; Kiroku.small(id, day, k, Chiisai.make(k, lv, r), i % 5 !== 1); } if (!few) for (i = 0; i < 6; i++) { k = Yubi.KINDS[i % 3]; Kiroku.small(id, day, k, Yubi.make(k, i < 3 ? 2 : 4, r), i !== 2); } }
+  if (CHI) { for (i = 0; i < (few ? 3 : 14); i++) { var k = Chiisai.KINDS[i % 3], lv = Math.floor(i / 3) % Chiisai.LV[k]; Kiroku.small(id, day, k, Chiisai.make(k, lv, r), i % 5 !== 1); } if (!few) for (i = 0; i < 6; i++) { k = Yubi.KINDS[i % 3]; Kiroku.small(id, day, k, Yubi.make(k, i < 3 ? 2 : k === 'meiro' ? 6 : 4, r), i !== 2); } }
   else {
     var ans = function (b, st, x, bad) { var e = null; if (bad) e = Kiroku.ans(e, id, day, { b: b, st: st, x: x }, miss(x)); Kiroku.ans(e, id, day, { b: b, st: st, x: x }, null); };
     (few ? [3, 4, 3] : [3, 3, 4, 7, 7, 6, 5, 19, 31, 31, 13, 29, 24, 27]).forEach(function (st, i) { ans('ma', st, Quiz.make(st, r), i % 4 === 2); });

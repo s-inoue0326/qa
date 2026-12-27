@@ -70,7 +70,7 @@
     await P.put(104, function (y) { P.text(ch ? 'きょうの もんだい' : '今日の問題', L, y, IW * 0.55, 60, { b: 1 }); P.text(D.name + 'さん', L + IW * 0.5, y, IW * 0.5, 34, { al: 'r', b: 1, noruby: true }); P.text(ch ? d[1] + 'がつ ' + d[2] + 'にち' : d[1] + '月' + d[2] + '日', L + IW * 0.5, y + 50, IW * 0.5, 28, { al: 'r', c: SUB, noruby: true }); });
     if (R.star) await P.put(66, function (y) { emo(P, '★', L + 20, y + 32, 38); P.text(ch ? 'は、まえに まちがえた もんだい' : 'は、まちがえた問題', L + 46, y + (ch ? 8 : 0), IW - 60, 28, { b: 1 }); });
     if (R.sm.length) { await P.put(62, function (y) { P.text('あう ものに ○を つけよう', L, y, IW, 34, { b: 1, noruby: true }); }, 400); await rows(R.sm, 3, function (e, x, y, w, h) { small(P, e, x, y, w, h); }, function (r) { return r.some(function (e) { return (e.x.show || []).length > 5; }) ? 480 : r.some(function (e) { return (e.x.show || []).length; }) ? 420 : 320; }); }
-    if (R.yb.length) await rows(R.yb, 2, function (e, x, y, w, h) { yubi(P, e, x, y, w, h); }, function (r) { return r.every(function (e) { return e.st === 'ten'; }) ? 420 : r.some(function (e) { return e.st === 'musubi' && e.x.a.length > 3; }) ? 620 : 536; });
+    if (R.yb.length) await rows(R.yb, 2, function (e, x, y, w, h) { yubi(P, e, x, y, w, h); }, function (r) { return r.every(function (e) { return e.st === 'ten'; }) ? 420 : r.some(function (e) { return e.st === 'meiro' && e.x.w * e.x.h > 60; }) ? 700 : r.some(function (e) { return e.st === 'musubi' && e.x.a.length > 3; }) ? 620 : 536; });
     for (var G of R.G) {
       if (G.name) await P.head(G.name, G.l.some(function (q) { return q.pick; }) ? '答えを書こう。言葉がならんでいる時は、あう物に○をつけよう。' : '', 200);
       await rows(G.l, 2, function (q, x, y, w, h) {
