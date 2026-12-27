@@ -114,10 +114,12 @@
       var T = o.small ? ['もんだいを いんさつ', 'つくって いるよ…', 'まい', 'プリンターが ない ときは', 'PDFを のこす', 'もう いちど おしてね'] : ['今日の問題を印刷', '用意しているよ…', 'まい（最後は答え）', 'プリンターが無い時は', 'PDFを残す', 'もう一度押してね'];
       box.innerHTML = '<button class="prb" disabled><i aria-hidden="true">🖨</i><span><b>' + T[0] + '</b><small>' + T[1] + '</small></span></button><div class="prs" hidden>' + T[3] + '<button data-pdf>' + T[4] + '</button></div>';
       var b = box.querySelector('.prb'), sub = b.querySelector('small'), S = null, f, pr;
-      b.addEventListener('click', function () { if (!S) return start(); if (root.navigator.standalone && can(f)) share(f); else paper(f); box.querySelector('.prs').hidden = false; }); box.querySelector('[data-pdf]').addEventListener('click', function () { if (can(f)) share(f); else down(f); });
+      b.addEventListener('click', function () { if (!S) return start(); opened = Date.now(); if (root.navigator.standalone && can(f)) share(f); else paper(f); box.querySelector('.prs').hidden = false; }); box.querySelector('[data-pdf]').addEventListener('click', function () { opened = Date.now(); if (can(f)) share(f); else down(f); });
       var start = async function () { b.disabled = true; sub.textContent = T[1]; try { await new Promise(function (ok) { setTimeout(ok, 600); }); if (!box.isConnected) return; var v = await sheet(list, o); if (!box.isConnected) return; await put(v.pages); f = new File([v.blob], '今日の問題_' + o.day + '.pdf', { type: 'application/pdf' }); S = v; sub.textContent = v.pages.length + T[2]; } catch (e) { console.error(e); sub.textContent = T[5]; } b.disabled = false; }; await start();
     } catch (e) { console.error(e); }
   }
+  // 印刷・共有の画面を開いてから2分は、新しい版への自動の開き直し（ui.js の restful）を待たせる
+  var opened = 0; A4.busy = function () { return Date.now() - opened < 120000; };
   // 印刷の時だけ見える紙。先に読み終えておく
   function put(pages) { clear(); box0 = document.createElement('div'); box0.id = 'a4pr'; pages.forEach(function (p) { var i = new Image(), u = URL.createObjectURL(p); made.push(u); i.src = u; i.alt = ''; box0.appendChild(document.createElement('div')).appendChild(i); }); document.body.appendChild(box0); return Promise.all([].map.call(box0.querySelectorAll('img'), function (i) { return i.decode(); })); }
   function paper(f) { if (!root.print) return down(f); document.documentElement.classList.add('a4on'); root.print(); }
