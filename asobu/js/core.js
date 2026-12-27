@@ -99,7 +99,16 @@
     // 外の世界（tochi/soto.js）。勝った時の材料、宝箱、その土地に見えているモンスター（出る子は W.pick。見るだけなので記録は変えない）、戦うマスの番号
     function sotoPut(s, z, n) { s.zai = s.zai || {}; s.zai[z.k] = (s.zai[z.k] || 0) + n; return { k: z.k, n: n, name: z.name }; }
     // 自分の家のブロック。はじめて来た時に、もう置いてある分＋start こ。あとは1回目の正解1つで per こ ふえる（へらない）。「まとめて建てる」で当てた分は b に足す
-    C.bricks = function (s, used) { var t = s.tochi = s.tochi || {}, B = R.zai.brick; if (!t.br) t.br = { b: (used || 0) + B.start, t: s.tane || 0, s: null }; return t.br.b + Math.max(0, (s.tane || 0) - t.br.t) * B.per; };
+    C.bricks = function (s, used) { var t = s.tochi = s.tochi || {}, B = R.zai.brick; if (!t.br) t.br = { b: (used || 0) + B.start, t: s.tane || 0, s: null, v: 2 }; else if (!t.br.v) brickCut(s, used || 0); return t.br.b + Math.max(0, (s.tane || 0) - t.br.t) * B.per; };
+    // はじめに 150こ 渡していた記録を、一度だけ直す（本人 2026-12-28「多すぎる。使っていない分は大幅に減らして」）。減らすのは、ただで渡した分の残りだけ。
+    // 建てた物・正解で ふえた分・「何こ いる？」で もらった分は減らさない。もらった分が はっきりしない時（前の日の分）は、減らさない
+    function brickCut(s, used) {
+      var t = s.tochi, r = t.br, B = R.zai.brick, e = t.e || { l: [] }, est = e.l.reduce(function (n, k) { var m = /^([a-z]+)(\d+)x(\d+)(?:x(\d+))?$/.exec(k); return n + (!m ? 0 : m[4] ? ((+m[2] + +m[3]) * 2 - 4) * m[4] : m[2] * m[3]); }, 0), left = r.b - est - used;   // left＝ただで渡した分の残り
+      r.v = 2; r.b += Math.max(0, (s.tane || 0) - r.t) * B.old8; r.t = Math.max(r.t, s.tane || 0);   // もう ふえた分は、前の数（1問8こ）のまま受け取る
+      if ((t.eo || 0) <= e.l.length) r.b -= Math.max(0, Math.min(B.old, left) - B.start);
+    }
+    // 「ブロックには数がある」と はじめに1回だけ知らせる（使い放題だった子が、急に減ったと驚かないように）
+    C.brickHi = function (s) { var r = s.tochi.br; if (r.hi) return false; r.hi = 1; return true; };
     C.brickUp = function (s) { var r = s.tochi.br, n = s.tane || 0, u = r.s == null ? 0 : Math.max(0, n - r.s) * R.zai.brick.per; r.s = n; return u; };   // 前に来た時から ふえた数
     C.estSeen = function (s, day) { var t = s.tochi = s.tochi || {}; if (!t.e || t.e.d !== day) t.e = { d: day, l: [] }; return t.e.l.slice(); };
     // 「何こ いる？」に答えた。ok＝1回目で正解、free＝その分のブロックをもらった（同じ大きさは1日1回）。正解はほかの問題と同じに数える
