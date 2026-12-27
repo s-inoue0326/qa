@@ -22,3 +22,6 @@ A.scene / A.camera / A.ren / A.player（x,y,z,yaw,on,speed） / A.cam（yaw,pitc
 
 ## 歩く人（`w_<名前>.glb`）
 `race/m/` と同じ名前（`dress.js` の服と髪）。体・腕・足の5つに分かれ、付け根の場所は全員同じ（`Aruku3D.PIV`）。作り方は共有フォルダの `ゲーム/歩く立体/作り方/walk.py`（riders.py・rlib.py と同じ所に置いて使う）。
+
+- `boxes()` の箱に `still: true` を付けると、動かない床として「落ちた時にもどる場所」に使われる（動く床には付けない）。
+- `cam.aim = { yaw, pitch, dist, x, z }`：なぞの場所などで、カメラを見やすい向きへ ゆっくり寄せる。`x, z` を入れると 主人公と そこの間を見る。`null` で元にもどる。右側をなでている間は 遊ぶ人が優先。

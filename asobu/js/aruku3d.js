@@ -12,7 +12,7 @@
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function wrap(a) { return Math.atan2(Math.sin(a), Math.cos(a)); }
 
-  // ---- 体。o＝{ solidAt(x,y,z) 整数のマス→うまっているか、または groundAt(x,z,y)→地面の高さ, boxes()→[{x0,x1,y0,y1,z0,z1, dx,dy,dz 前のコマから動いた分}], x,y,z,yaw, dead＝これより下に落ちたら onFall, edge＝歩いては深い所へ落ちない } ----
+  // ---- 体。o＝{ solidAt(x,y,z) 整数のマス→うまっているか、または groundAt(x,z,y)→地面の高さ, boxes()→[{x0,x1,y0,y1,z0,z1, dx,dy,dz 前のコマから動いた分, still 動かない物}], x,y,z,yaw, dead＝これより下に落ちたら onFall, edge＝歩いては 水や がけの下（床の無い所）へ落ちない。跳べば行ける } ----
   function mover(o) {
     var p = { x: o.x || 0, y: o.y || 0, z: o.z || 0, yaw: o.yaw || 0, vx: 0, vy: 0, vz: 0, on: false, ride: null, lift: 0, speed: 0, airT: 0, land: 0, jumps: 0, safe: null, o: o }, late = 0, early = 0, was = false, cut = false, sT = 0;
     function boxes() { return o.boxes ? o.boxes() : []; }
@@ -30,7 +30,7 @@
     p.under = function (x, y, z, deep) { var best = null, j; if (o.solidAt) for (j = Math.floor(y - EPS); j + 1 > y - (deep || 24); j--) if (o.solidAt(Math.floor(x), j, Math.floor(z))) { best = j + 1; break; } if (o.groundAt) { var g = o.groundAt(x, z, y); if (g != null && g <= y + 0.5 && (best == null || g > best)) best = g; } boxes().forEach(function (b) { if (!b.off && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && b.y1 <= y + 0.3 && (best == null || b.y1 > best)) best = b.y1; }); return best; };
     function side(dx, dz) {
       if (!dx && !dz) return; var nx = p.x + dx, nz = p.z + dz;
-      if (o.edge && p.on && !p.ride && !early) { var u = p.under(nx + Math.sign(dx) * 0.25, p.y + 0.1, nz + Math.sign(dz) * 0.25, 4); if (u == null || u < p.y - 3.2 || o.dead != null && u <= o.dead) { if (dx) p.vx = 0; else p.vz = 0; return; } }
+      if (o.edge && p.on && !p.ride && !early) { var u = p.under(nx + Math.sign(dx) * 0.25, p.y + 0.1, nz + Math.sign(dz) * 0.25, 40); if (u == null || o.dead != null && u <= o.dead) { if (dx) p.vx = 0; else p.vz = 0; return; } }
       if (!touch(nx, p.y, nz)) { p.x = nx; p.z = nz; return; }
       var top = hit.top, up = top - p.y, ok = p.on ? B.step : p.vy < 4 ? B.grab : 0; if (o.step != null && p.on) ok = o.step;
       if (up > 0 && up <= ok + EPS && !touch(nx, top + EPS, nz) && !touch(p.x, top + EPS, p.z)) { p.lift -= up; p.x = nx; p.z = nz; p.y = top; if (p.vy < 0) p.vy = 0; return; }
@@ -56,7 +56,7 @@
       p.speed = Math.hypot(p.vx, p.vz); if (Math.hypot(wx, wz) > 0.1) p.yaw = wrap(p.yaw + wrap(Math.atan2(-wx, -wz) - p.yaw) * (1 - Math.exp(-dt * 13)));
       p.lift *= Math.exp(-dt * 14); p.land = Math.max(0, p.land - dt * 4);
       // もどる場所：まわりも同じ高さの 動かない床に立っている時だけ おぼえる
-      sT -= dt; if (sT <= 0 && p.on && !p.ride) { sT = 0.2; var ok = [[0.9, 0], [-0.9, 0], [0, 0.9], [0, -0.9]].every(function (d) { var u = p.under(p.x + d[0], p.y + 1.2, p.z + d[1], 2.5); return u != null && Math.abs(u - p.y) < 1.1 && (o.dead == null || u > o.dead); }) && (!o.safeAt || o.safeAt(p)); if (ok) p.safe = { x: p.x, y: p.y, z: p.z, yaw: p.yaw }; }
+      sT -= dt; if (sT <= 0 && p.on && (!p.ride || p.ride.still)) { sT = 0.2; var ok = [[0.9, 0], [-0.9, 0], [0, 0.9], [0, -0.9]].every(function (d) { var u = p.under(p.x + d[0], p.y + 1.2, p.z + d[1], 2.5); return u != null && Math.abs(u - p.y) < 1.1 && (o.dead == null || u > o.dead); }) && (!o.safeAt || o.safeAt(p)); if (ok) p.safe = { x: p.x, y: p.y, z: p.z, yaw: p.yaw }; }
       if (o.dead != null && p.y < o.dead && o.onFall) o.onFall(p);
       return p;
     };
@@ -76,15 +76,17 @@
 
   // ---- カメラ：後ろから追う。横へ歩くと ゆっくり回りこむ。右側をなでると 自分で回せる ----
   function camera(cam, p, o) {
-    o = o || {}; var c = { yaw: p.yaw, pitch: o.pitch || 0.42, dist: o.dist || 7.5, hold: 0, auto: o.auto !== false, y: p.y, d: o.dist || 7.5, at: null }, tx = p.x, tz = p.z;
+    o = o || {}; var c = { yaw: p.yaw, pitch: o.pitch || 0.42, dist: o.dist || 7.5, hold: 0, aim: null, auto: o.auto !== false, y: p.y, d: o.dist || 7.5, at: null }, tx = p.x, tz = p.z, ox = 0, oz = 0;
     c.snap = function (yaw) { if (yaw != null) c.yaw = yaw; c.y = p.y; tx = p.x; tz = p.z; c.d = c.dist; };
     c.turn = function (dx, dy) { c.yaw = wrap(c.yaw - dx * 0.0055); c.pitch = clamp(c.pitch + dy * 0.004, -0.05, 1.25); c.hold = 2.5; };
     // スティック（右＋・下＋）を 世界の向きに
     c.dir = function (sx, sy) { var s = Math.sin(c.yaw), k = Math.cos(c.yaw); return { x: k * sx + s * sy, z: -s * sx + k * sy }; };
     c.tick = function (dt, sx) {
-      c.hold = Math.max(0, c.hold - dt); if (c.auto && !c.hold && p.speed > 1 && sx) c.yaw = wrap(c.yaw - sx * Math.min(1, p.speed / B.run) * 1.5 * dt);
+      c.hold = Math.max(0, c.hold - dt); if (c.aim && !c.hold) { var ka = 1 - Math.exp(-dt * 2.6); if (c.aim.yaw != null) c.yaw = wrap(c.yaw + wrap(c.aim.yaw - c.yaw) * ka); } else if (c.auto && !c.hold && p.speed > 1 && sx) c.yaw = wrap(c.yaw - sx * Math.min(1, p.speed / B.run) * 1.5 * dt);
+      if (!c.hold) { var kp = 1 - Math.exp(-dt * 2.6), g = c.aim || {}; c.dist += ((g.dist || o.dist || 7.5) - c.dist) * kp; if (c.aim || c.was) c.pitch += ((g.pitch || o.pitch || 0.42) - c.pitch) * kp; if (c.aim) c.was = 1; else if (Math.abs(c.pitch - (o.pitch || 0.42)) < 0.02) c.was = 0; }   // aim＝{ yaw, pitch, dist, x, z }：なぞの場所などで 見やすい向きへ ゆっくり寄せる
       var ky = 1 - Math.exp(-dt * (p.on || p.y < c.y ? 9 : 1.2)), kx = 1 - Math.exp(-dt * 16); c.y += (p.y - c.y) * ky; if (p.y - c.y > 2.6) c.y = p.y - 2.6; tx += (p.x - tx) * kx; tz += (p.z - tz) * kx;
-      var a = c.at || { x: tx, y: c.y + (o.up || 1.35), z: tz }, cp = Math.cos(c.pitch), dx = Math.sin(c.yaw) * cp, dy = Math.sin(c.pitch), dz = Math.cos(c.yaw) * cp, d = c.at && c.at.d || c.dist;
+      var gm = c.aim && c.aim.x != null, kf = 1 - Math.exp(-dt * 2.6); ox += ((gm ? (c.aim.x - tx) * 0.55 : 0) - ox) * kf; oz += ((gm ? (c.aim.z - tz) * 0.55 : 0) - oz) * kf;   // aim に x, z もあれば、主人公と そこの まん中あたりを見る
+      var a = c.at || { x: tx + ox, y: c.y + (o.up || 1.35), z: tz + oz }, cp = Math.cos(c.pitch), dx = Math.sin(c.yaw) * cp, dy = Math.sin(c.pitch), dz = Math.cos(c.yaw) * cp, d = c.at && c.at.d || c.dist;
       // かべに めりこまない：見たい所から後ろへ進んで、うまっているマスの手前で止める
       if (o.solidAt && !c.at) for (var q = 0.8; q < d; q += 0.3) if (o.solidAt(Math.floor(a.x + dx * q), Math.floor(a.y + dy * q), Math.floor(a.z + dz * q))) { d = Math.max(1.6, q - 0.45); break; }
       c.d += (d - c.d) * (1 - Math.exp(-dt * (d < c.d ? 18 : 3))); cam.position.set(a.x + dx * c.d, a.y + dy * c.d, a.z + dz * c.d); cam.lookAt(a.x, a.y + 0.25, a.z);
