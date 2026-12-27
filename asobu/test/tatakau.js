@@ -10,7 +10,7 @@ module.exports = function (p, ans) {
   L.run = async function (stop, ms) {
     for (var t = Date.now(); Date.now() - t < (ms || 60000);) {
       var c = await see(); if (c.ar && !inB) L.foes++; inB = !!c.ar; if (c.wide) L.wide++; if (c.wr) L.write++; if (stop(c)) return c;
-      if (c.ov) await p.locator('.ov button').filter({ hasNotText: '🔊' }).last().click({ timeout: 700 }).catch(function () {});
+      if (c.ov && !c.talk) await p.locator('.ov button').filter({ hasNotText: '🔊' }).last().click({ timeout: 700 }).catch(function () {});
       else if (c.talk) await p.locator('.talk').click({ timeout: 700 }).catch(function () {});
       else if (c.nx) await p.click('#nx', { timeout: 700 }).catch(function () {});
       else if (c.m) { if (!c.bt) L.nobt++; await p.locator('.cmd .g4 [data-m]:not([disabled])').first().click({ timeout: 700 }).catch(function () {}); }

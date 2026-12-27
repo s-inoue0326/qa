@@ -13,26 +13,45 @@
     // 横向きのスマホ：上は狭いので、問題の箱を右の半分へ寄せて 左に書く
     + '@media(max-height:480px) and (orientation:landscape){.mm-on .ov.qd,.mm-on .rc-ov.mid.ask{justify-content:flex-end}.mm-on .mi-ov:has(.mi-ask){justify-items:end}.mm-on .qd .panel,.mm-on .rc-pn.rc-ask,.mm-on .mi-pn.mi-ask{width:54%;min-width:0;max-width:54%}}';
   var IC = { p: '<path d="M6 34l3-10L27 6l7 7-18 18z" fill="#ffb52e" stroke="#2b2440" stroke-width="2.4" stroke-linejoin="round"/><path d="M23 10l7 7" stroke="#2b2440" stroke-width="2.4"/><path d="M6 34l1.6-5 3.6 3.4z" fill="#2b2440"/>', u: '<path d="M14 8L6 16l8 8M7 16h16a9 9 0 0 1 0 18h-7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>', c: '<path d="M7 11h26M16 11V6h8v5M10 11l2 23h16l2-23M17 17v11M23 17v11" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>' };
-  var el, pad, svg, ink, now = null, box = null, M = null, held = null, cur = null, id = null, pen = false, tm = 0, wait = false, ro = null;
+  var el, pad, svg, ink, now = null, box = null, M = null, held = null, cur = {}, pen = 0, tm = 0, wait = false, ro = null;
   function btn(k, t) { return '<button data-m="' + k + '" aria-label="' + t + '"><svg viewBox="0 0 40 40" aria-hidden="true">' + IC[k] + '</svg></button>'; }
   function build() {
     var c = document.createElement('style'); c.id = 'mmcss'; c.textContent = CSS; document.head.appendChild(c); el = document.createElement('div'); el.className = 'mm noruby novb';
     el.innerHTML = '<div class="mp"><svg preserveAspectRatio="xMinYMin meet"><g></g></svg></div><div class="mb">' + btn('u', '1つ戻す') + btn('c', '全部消す') + btn('p', 'メモ') + '</div>'; document.body.appendChild(el); pad = el.querySelector('.mp'); svg = pad.firstChild; ink = svg.firstChild;
-    el.addEventListener('click', function (e) { var b = e.target.closest('[data-m]'); if (!b || !M) return; if (root.Sound) { Sound.unlock(); Sound.play('tap'); } var k = b.dataset.m; if (k === 'p') { M.o = !M.o; open(); } else if (k === 'u') { M.l.pop(); draw(); } else { M.l = []; size(); draw(); } save(); });
+    el.addEventListener('click', function (e) { var b = e.target.closest('[data-m]'); if (!b || !M) return; if (root.Sound) { Sound.unlock(); Sound.play('tap'); } var k = b.dataset.m; if (k !== 'p') lift(); if (k === 'p') { M.o = !M.o; open(); } else if (k === 'u') { M.l.pop(); draw(); } else { M.l = []; size(); draw(); } save(); });
     ['touchstart', 'touchmove', 'gesturestart'].forEach(function (k) { pad.addEventListener(k, function (e) { e.preventDefault(); }, { passive: false }); });   // 書いている間に、画面が動いたり 大きくなったりしない
+    // 指の1本ごとに線を持つ（cur[指の番号]）。手のひらや ほかの指が先に触れていても、書いている指の線はいつでも引ける。
+    // 前は1本だけを見ていたので、その1本の「はなした」が届かないと、ずっと書けなくなった（本人の指摘 2026-12-27）
     pad.addEventListener('pointerdown', function (e) {
-      e.preventDefault(); if (e.pointerType === 'pen') { if (!pen && cur) { cur.p.remove(); cur = null; } pen = true; } else if (e.pointerType === 'touch' && (pen || Math.max(e.width, e.height) > 90)) return;   // ペンで書いている間や、手のひらのように広く触れた時は 書かない
-      if (cur || M.l.length >= MAX) return; id = e.pointerId; try { pad.setPointerCapture(id); } catch (x) {} var p = at(e); cur = { l: [p], p: line([p]) };
+      e.preventDefault(); if (e.pointerType === 'pen') { if (!pen) lift(); pen = Date.now(); } else if (e.pointerType === 'touch' && penOn()) return;   // ペンで書いている間は、画面についた手を無視する
+      if (e.isPrimary) stop(null, e.pointerType);   // 1本目の指が来た＝前の指は、もう全部はなれている。「はなした」が届かなかった線を しまう
+      stop(e.pointerId); if (M.l.length >= MAX) return; try { pad.setPointerCapture(e.pointerId); } catch (x) {} var p = at(e), c = cur[e.pointerId] = { l: [p], p: line([p]), t: Date.now(), k: e.pointerType, m: M }; if (e.pointerType === 'touch' && Object.keys(cur).length > 1 && Math.max(e.width, e.height) > 90) { c.wide = 1; palm(c); }   // ほかの指が触れている時の、広い当たり
     });
-    pad.addEventListener('pointermove', function (e) { if (!cur || e.pointerId !== id) return; e.preventDefault(); var c = e.getCoalescedEvents ? e.getCoalescedEvents() : []; (c.length ? c : [e]).forEach(function (v) { var p = at(v), z = cur.l[cur.l.length - 1]; if (Math.hypot(p[0] - z[0], p[1] - z[1]) > 2) cur.l.push(p); }); cur.p.setAttribute('d', path(cur.l)); });
-    ['pointerup', 'pointercancel'].forEach(function (k) { pad.addEventListener(k, function (e) { if (e.pointerId === id) stop(); }); });
+    pad.addEventListener('pointermove', function (e) {
+      var u = cur[e.pointerId]; if (!u) return; e.preventDefault(); if (u.k === 'pen') pen = Date.now(); var c = e.getCoalescedEvents ? e.getCoalescedEvents() : []; (c.length ? c : [e]).forEach(function (v) { var p = at(v), z = u.l[u.l.length - 1]; if (Math.hypot(p[0] - z[0], p[1] - z[1]) > 2) u.l.push(p); }); u.p.setAttribute('d', path(u.l));
+      if (span(u) <= 16) return; if (u.palm && !u.wide) { u.palm = 0; u.p.style.display = ''; } if (!u.palm) Object.keys(cur).forEach(function (k) { if (cur[k] !== u && span(cur[k]) < 12) palm(cur[k]); });   // 1本が動いている間、じっとしている物は手のひら。動き出したら、書いている指にもどす
+    });
+    // 「はなした」は、紙の外や システムの操作で届かないことがあるので、画面全体と いくつもの合図で聞く
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (k) { root.addEventListener(k, function (e) { stop(e.pointerId, null, k !== 'pointerup'); }, true); });
+    ['touchend', 'touchcancel'].forEach(function (k) { root.addEventListener(k, function (e) { if (!e.touches.length) setTimeout(function () { stop(null, 'touch'); }, 0); }, true); });
+    root.addEventListener('blur', function () { stop(); });
   }
-  function stop() { if (!cur) return; M.l.push(cur.l); cur = null; id = null; state(); save(); }
+  function penOn() { return pen && Date.now() - pen < 5000; }   // ペンを使った後5秒は、指を手のひらと見る。その後は指でも書ける
+  function span(c) { var a = [0, 1].map(function (i) { var v = c.l.map(function (p) { return p[i]; }); return Math.max.apply(null, v) - Math.min.apply(null, v); }); return Math.max(a[0], a[1]); }
+  function palm(c) { c.palm = 1; c.p.style.display = 'none'; }
+  function lift() { Object.keys(cur).forEach(function (k) { cur[k].p.remove(); }); cur = {}; }
+  // 線を書き終える。id が無ければ、触れている物を全部（kind＝指かペンか だけ）。手のひら、長く置いただけの点、途中で切れた点は残さない
+  function stop(id, kind, cut) {
+    var n = 0; (id == null ? Object.keys(cur) : [id]).forEach(function (k) {
+      var c = cur[k]; if (!c || kind && c.k !== kind) return; delete cur[k]; if (c.k === 'pen') pen = Date.now();
+      if (c.palm || c.m !== M || span(c) < 5 && (cut || Date.now() - c.t > 500)) c.p.remove(); else { M.l.push(c.l); n++; }
+    }); if (n) { state(); save(); }
+  }
   function at(e) { var r = svg.getBoundingClientRect(), k = Math.max(M.w / r.width, M.h / r.height); return [Math.round((e.clientX - r.left) * k), Math.round((e.clientY - r.top) * k)]; }
   function path(l) { if (l.length < 3) return 'M' + l.map(function (p) { return p.join(' '); }).join('L') + (l.length === 1 ? 'l.1 0' : ''); var d = 'M' + l[0].join(' '); for (var i = 1; i < l.length - 1; i++) d += 'Q' + l[i].join(' ') + ' ' + (l[i][0] + l[i + 1][0]) / 2 + ' ' + (l[i][1] + l[i + 1][1]) / 2; return d + 'L' + l[l.length - 1].join(' '); }
   function line(l) { var p = document.createElementNS(NS, 'path'); p.setAttribute('d', path(l)); ink.appendChild(p); return p; }
   function state() { el.querySelector('[data-m=u]').disabled = el.querySelector('[data-m=c]').disabled = !M.l.length; }
-  function draw() { ink.innerHTML = ''; M.l.forEach(line); state(); }
+  function draw() { ink.innerHTML = ''; M.l.forEach(line); Object.keys(cur).forEach(function (k) { if (cur[k].m === M) ink.appendChild(cur[k].p); }); state(); }
   function size() { if (M.l.length && M.w) return; var r = pad.getBoundingClientRect(); if (r.width) { M.w = Math.round(r.width) - 6; M.h = Math.round(r.height) - 6; } }   // 書き始めの大きさを覚えておき、画面の向きが変わっても 全体が見えるようにする
   function open() { el.classList.toggle('op', M.o); document.documentElement.classList.toggle('mm-on', M.o); if (!M.o) stop(); place(); }
   function save() { clearTimeout(tm); var v = M && (M.l.length || M.o) ? M : null; tm = setTimeout(function () { if (API.keep) API.keep(v && JSON.parse(JSON.stringify(v))); }, 250); }
