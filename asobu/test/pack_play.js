@@ -19,7 +19,7 @@ setTimeout(function () { console.log('時間切れ'); process.exit(2); }, 100000
     await p.goto(url); await p.waitForSelector('#go'); await p.waitForSelector('#pk').catch(function () {}); is(tag + '始める前でも、宿題から始められる', await p.locator('#pk').count(), 1);
     await p.evaluate(function () { var s = __t.save(); s.friend = 'p1'; s.friends = ['p1']; s.hero.name = 'テスト'; s.hero.grade = 2; s.seen.intro = 1; s.seen.cavein = 1; return __t.put(); }); await p.reload(); await p.waitForSelector('#pk'); await look('タイトル');
     await p.click('#go'); await p.waitForSelector('.yr button'); await look('学年'); await p.locator('.yr button').nth(1).click(); await p.waitForSelector('#ag'); await look('紙をあげる'); await p.click('#ag'); await p.waitForFunction(function () { return /ごちそうさま/.test(document.querySelector('.cmd').textContent); }); await look('食べた'); await p.waitForSelector('.cmd [data-q]'); await look('長い問題');
-    is(tag + '題名と残り', [await H.text('.cmd .hd .grow'), await H.text('.snp b')], ['かけ算の文章題と たんい', 'あと3問で終わり']);
+    is(tag + '題名と残り', [await H.text('.cmd .hd .grow'), await H.text('.snp b')], ['正解すると 攻撃！', 'さいごの モンスター！']);
     var A = await p.evaluate(function () { return document.querySelector('.cmd [data-q="21こ"]') ? '21こ' : ''; }), pick = function (a) { return p.click('.cmd [data-q="' + a + '"]:not([disabled])'); }; is(tag + '1問目', A, '21こ');
     var hud = function () { return p.evaluate(function () { return [document.querySelector('.hnt .bar i').style.width, __t.save().ow.w || 0]; }); }, sees = function (t) { return p.waitForFunction(function (t) { return document.querySelector('.cmd').textContent.replace(/\s/g, '').indexOf(t) >= 0; }, t); };
     is(tag + '相手が1体いる', [await p.locator('.hnt .u.foe img.on').count(), await hud()], [1, ['100%', 0]]);
