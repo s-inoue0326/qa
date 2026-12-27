@@ -49,6 +49,12 @@
    "name": "ユニコ",
    "type": "mi",
    "role": "mag"
+  },
+  {
+   "id": "p3",
+   "name": "ミナモ",
+   "type": "mi",
+   "role": "spd"
   }
  ],
  "story": {

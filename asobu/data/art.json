@@ -4,7 +4,7 @@
  "bg": { "_": "背景（img/bg/）。at＝マスの番号ごとの戦いの場所、title＝題名・特訓・着がえ、end＝おわりの画面。作り方は README", "title": "kusa", "end": "shiro", "at": ["kusa", "kusa", "mori", "mori", "kusa", "kusa", "yama", "shiro"] },
  "map": { "_": "歩くマップの景色（img/map/{名前}.webp と .json）。章が進むごとに skins の順に替わり、終わりまで行くと初めに戻る。guests＝その章に町へ来るお客さん（people の名前）。戦いの背景は、1章が bg.at、2章からは {景色}_n（野）と {景色}_b（ボス）", "skins": ["kusa", "sabaku", "aki", "yoru", "sakura", "yuki", "kazan", "okashi", "umi", "sora"], "guests": ["hana", "shonin", "gaka", "hoshi", "kenshi", "yukiko", "kajiya", "pati", "sencho", "hiko"] },
  "hero": {
-  "_": "男の子。{o}＝服（js/dress.js の OUTFITS、女の子と同じ7つ）、{w}＝もっている武器（w0＝素手）。lay と body は、余白のある絵の合わせ方［体の中心の横の割合, 足もとの縦の割合, 歩くときの倍率, 戦うときの倍率］。足の割合は dress.js の BOY_LEG",
+  "_": "男の子。{o}＝服（js/dress.js の BOY。いつも同じ姿。前の7着の絵も残してある）、{w}＝もっている武器（w0＝素手）。lay と body は、余白のある絵の合わせ方［体の中心の横の割合, 足もとの縦の割合, 歩くときの倍率, 戦うときの倍率］。足の割合は dress.js の BOY_LEG",
   "idle": "img/boy/{o}_{w}_idle.webp",
   "attack": "img/boy/{o}_{w}_attack.webp",
   "joy": "img/boy/{o}_{w}_joy.webp",
@@ -145,6 +145,18 @@
    "ko": "img/ko_p2b.webp",
    "mouth": [
     0.76,
+    0.62
+   ],
+   "lay": 1
+  },
+  "p3": {
+   "idle": "img/p3_1_idle.webp",
+   "attack": "img/p3_1_attack.webp",
+   "joy": "img/p3_1_joy.webp",
+   "hit": "img/p3_1_hit.webp",
+   "ko": "img/p3_1_ko.webp",
+   "mouth": [
+    0.7,
     0.62
    ],
    "lay": 1
