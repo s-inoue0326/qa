@@ -144,3 +144,10 @@
 @media (max-width:620px){.mi .mi-vo{top:calc(12px + var(--t));right:calc(66px + var(--r));width:46px;height:46px}.mi .mi-ps{width:46px;height:46px}.mi .bw-sc,.mi .ry-top,.mi .pt-s{max-width:calc(100% - 134px)}}
 @media (max-height:480px),(max-width:560px){.mi:has(.mi-hub) .mi-vo{left:calc(8px + var(--l));top:calc(4px + var(--t));width:44px;height:42px}}
 @media (max-width:620px){.mi:has(.rl-s) .mi-tip{top:calc(158px + var(--t))}}
+/* ピタッと ゴルフ（札とボタンの形は キッチンと同じ） */
+.gf-g{padding:2px 24px 6px}.gf-g b{font-size:34px;color:#d6186f}.gf-g .gf-t{font-size:46px;line-height:1.2}.gf-n{align-self:center;min-width:92px;text-align:center;background:#fff8e6;border:4px solid #4a3a2a;border-radius:16px;font-size:34px;font-weight:900;line-height:1.5;padding:0 10px}
+@media (max-width:620px){.gf-g b{font-size:26px}.gf-g .gf-t{font-size:38px}.gf-n{font-size:26px;align-self:stretch}}
+@media (max-height:480px){.gf-g b{font-size:22px}.gf-g .gf-t{font-size:30px}.gf-n{font-size:24px}}
+@media (max-width:620px){.mi .mi-row button[data-v="k"]{font-size:13px;padding:2px 0}}
+/* 10本まで 1画面に収める（iPad の横） */
+@media (min-width:1000px) and (min-height:481px){.mi-games{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}.mi-games b{font-size:17px}.mi-games span{font-size:13px;padding:6px 4px 10px}}
