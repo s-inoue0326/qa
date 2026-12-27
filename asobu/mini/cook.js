@@ -114,7 +114,7 @@
     }
     async function start() {
       mode = 'menu'; o = null; who = 0; done3.forEach(function (g) { sc.remove(g); }); done3 = []; X.bgm('town'); marks(20); cutN = 1; cutM = 0; cut(); while (pile.children.length) pile.remove(pile.children[0]);
-      await X.menu('はかって キッチン', '注文《ちゅうもん》を 読《よ》んで、ぴったりに はかって ケーキを作《つく》ろう。<br>1回目《かいめ》で ぴったりなら 星《ほし》が もらえる！', X.rows(), S); game();
+      await X.menu('はかって キッチン', '注文《ちゅうもん》どおりに はかろう。<br>ケーキが できるよ。', X.rows(), S); game();
     }
     return { start: start, tick: tick, S: S, btn: btn, act: act, mode: function () { return mode; }, get core() { return G; }, get now() { return o; }, end: function () { own.forEach(function (q) { q.dispose(); }); } };
   });

@@ -47,5 +47,6 @@
     H.close = function () { if (dead) return; dead = true; clearTimeout(timer); clearInterval(watch); Object.keys(peers).forEach(function (id) { wipe(peers[id]); }); if (C && H.ready) try { fetch(C.api, { method: 'POST', body: JSON.stringify({ fn: 'hyGo', args: [{ id: H.id, bye: 1 }], key: C.key }), keepalive: true }).catch(function () {}); } catch (e) {} };
     beat(); return H;
   }
-  root.Heya = { make: make, can: function () { return cred().then(function (c) { return !!c; }); } };
+  // 中継に受け口（hyGo）があって、つながっているか。何も書かれない聞き方（bye）で1回だけ聞く
+  var okay = null; root.Heya = { make: make, can: function () { return okay || (okay = cred().then(function (c) { return !!c && post(c, { id: hex(6), bye: 1 }).then(function (r) { return !!r && !!r.all; }); }).catch(function () { return false; }).then(function (v) { if (!v) okay = null; return v; })); } };
 })(window);

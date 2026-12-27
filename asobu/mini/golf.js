@@ -138,7 +138,7 @@
     }
     async function start() {
       mode = 'menu'; h = null; swing = null; fly = null; joy = 0; now = 0; sunk = false; clear(/./); noLines(); gap(false); cup.visible = pole.visible = false; theme(0); rise = 9; X.bgm('town');
-      await X.menu('ピタッと ゴルフ', '「37」は コースの どのへん？ 見当《けんとう》を つけて うとう。<br>つぎに、旗《はた》まで あと いくつかを 考《かんが》えて、穴《あな》に 入《い》れよう。', X.rows(), S); game();
+      await X.menu('ピタッと ゴルフ', '数《かず》は どのへん？ ねらって うとう。<br>つぎは、あと いくつ？', X.rows(), S); game();
     }
     return { start: start, tick: tick, S: S, btn: btn, act: act, mode: function () { return mode; }, get hole() { return h; }, get at() { return now; }, xOf: xOf, end: function () { clear(/./); noLines(); cv.removeEventListener('pointerdown', down); cv.removeEventListener('pointermove', move); root.removeEventListener('pointerup', upp); root.removeEventListener('pointercancel', upp); own.forEach(function (o) { o.dispose(); }); } };
   });

@@ -174,3 +174,11 @@
 /* みんなの iPadで 遊ぶ：待ち合わせ */
 .hy-l{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0}.hy-l>div{display:grid;justify-items:center;gap:4px;background:#fff;border:4px solid var(--c);border-radius:16px;padding:10px 4px;font-size:18px;min-height:104px}.hy-l .mi-no{font-size:26px}.hy-l>.on{background:#fff0a8}.hy-l>.no{border:4px dashed #cdbfa5;align-content:center;color:#b3a488;font-size:26px}.hy-s{font-weight:800}
 @media (max-width:620px),(max-height:480px){.hy-l{gap:5px;margin:4px 0}.hy-l>div{padding:4px 2px;font-size:13px;min-height:70px}.hy-l .mi-no{font-size:18px}}
+/* 右上の「もどる」（決まり：共有フォルダ ゲーム/あそぶページ/決まり/もどるボタンと言葉.md）。その左に 止めるボタン、下に 読み上げ */
+.mi .mi-bk{position:absolute;z-index:7;right:calc(10px + var(--r));top:calc(8px + var(--t));min-height:48px;padding:4px 14px;display:flex;align-items:center;gap:6px;background:#d7ecff;color:#12406b;font-weight:900;font-size:17px;white-space:nowrap}.mi-bk svg{width:20px;height:20px}.mi [data-bk]{display:none}.mi.solo:has(.mi-hub) .mi-bk{display:none}
+.mi .mi-ps{right:calc(126px + var(--r));top:calc(8px + var(--t));width:48px;height:48px}.mi:not(:has(.mi-hub)) .mi-vo{right:calc(10px + var(--r));top:calc(64px + var(--t));width:48px;height:48px}.mi:has(.mi-hub) .mi-vo{right:auto;left:calc(14px + var(--l));top:calc(12px + var(--t))}
+@media (max-width:620px){.mi .mi-bk{right:calc(6px + var(--r));padding:4px 9px;font-size:15px;gap:3px}.mi .mi-ps{right:calc(100px + var(--r))}.mi:not(:has(.mi-hub)) .mi-vo{right:calc(6px + var(--r))}.mi .bw-sc,.mi .ry-top,.mi .pt-s{max-width:calc(100% - 164px)}}
+@media (max-height:480px){.ck-g{right:calc(188px + var(--r));max-width:38vw}}
+@media (max-width:620px){.mi:not(:has(.x)) .ko-g{left:calc(8px + var(--l));transform:none;max-width:calc(100% - 72px)}}@media (max-height:480px){.pt-s.many>div small{display:none}}
+@media (max-width:620px){.ko-g{font-size:14px;padding-left:8px;padding-right:8px;gap:4px}.ko-g b{font-size:26px}}
+@media (max-width:620px){.mi:has(.ko-g) .mi-tip{font-size:16px;bottom:calc(20px + var(--b))}.mi .bw-sc,.mi .ry-top,.mi .pt-s{max-width:calc(100% - 156px)}}

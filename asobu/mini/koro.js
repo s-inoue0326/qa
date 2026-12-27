@@ -104,7 +104,7 @@
     }
     async function start() {
       mode = 'menu'; team = null; clear(); G = C.make(S.lv); who = 0; X.bgm('town');
-      await X.menu('なぞって ころころ', 'となりの玉《たま》を なぞって、決《き》まった数《かず》をつくると 消《き》えるよ。<br>1回目《かいめ》で できて、長《なが》くつなぐほど 点《てん》が高《たか》い！', X.rows(), S); game();
+      await X.menu('なぞって ころころ', 'となりの 玉《たま》を なぞろう。<br>数《かず》が できると 消《き》えるよ。', X.rows(), S); game();
     }
     return { start: start, tick: tick, S: S, btn: btn, pick: function () { clear(); G = C.make(S.lv); }, mode: function () { return mode; }, get core() { return G; }, end: function () { EV.forEach(function (x) { cv.removeEventListener(x[0], x[1]); }); clear(); own.forEach(function (o) { o.dispose(); }); } };
   });

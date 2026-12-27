@@ -111,7 +111,7 @@
       if (await X.done({ game: 'dig', lv: S.lv, t: '宝《たから》ほり 終《お》わり！', medal: medal, v: many ? v : [g[0]], u: many ? '★' : '／' + al[0].length, sub: g.map(function (x, i) { return '金《きん》の宝《たから》' + (many ? ' ' + x + '／' + al[i].length : ''); }), more: many ? '' : r >= 0.9 && S.lv !== 'd' ? '1つ上《うえ》の 学年《がくねん》も できそう！' : r < 0.45 ? '宝《たから》の場所《ばしょ》を、「木《き》の右《みぎ》へ2つ」のように 言葉《ことば》にすると覚《おぼ》えやすいよ。' : '地図《ちず》だけで見《み》つけた宝《たから》が 金《きん》になるよ。', right: Math.ceil(g[0] / 2), total: al[0].length, log: [] })) start();
     }
     async function start() {
-      mode = 'menu'; who = 0; turn = 0; isl.rotation.y = 0; X.bgm('town'); await X.menu('宝《たから》ほりアイランド', '地図《ちず》で宝《たから》の場所《ばしょ》を覚《おぼ》えて、島《しま》を掘《ほ》ろう。<br>ほかを掘《ほ》らずに見《み》つけると 金《きん》！', X.rows(), S); game();
+      mode = 'menu'; who = 0; turn = 0; isl.rotation.y = 0; X.bgm('town'); await X.menu('宝《たから》ほりアイランド', '宝《たから》の 場所《ばしょ》を おぼえよう。<br>島《しま》を ほって みつけよう。', X.rows(), S); game();
     }
     return { start: start, tick: tick, S: S, part: function (l) { return Math.ceil(l.filter(function (x) { return !x.who && x.gold; }).length / 2); }, go: go, peek: peek, mode: function () { return mode; }, get core() { return G; }, isl: isl, btn: btn, end: function () { cv.removeEventListener('pointerdown', pd); sc.fog = null; } };
   });

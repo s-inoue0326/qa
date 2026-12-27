@@ -132,7 +132,7 @@
     }
     async function party(s) { cheer = 2.4; show(who, true); X.msg(s, 'big', 1.9); X.snd('friend'); X.burst(0, 7.8, B.head - 2.6, 60, 5, ['#8fdcff', '#ffffff', '#ffd84a', '#ff8fb8']); X.burst(0, 2, B.head + 2, 40, 5); await X.wait(2000); show(who); }
     async function start() {
-      mode = 'menu'; show(0); core.rack(); await X.menu('ブロック ボウリング', '倒《たお》れたピンの数《かず》で計算《けいさん》しよう。<br>残《のこ》りの数《かず》が分《わ》かると、2回目《かいめ》は光《ひか》るボール！', X.rows().concat([['横《よこ》のかべ', 'wall', [['1', 'あり'], ['0', 'なし']]]]), S); bump.visible = S.wall === '1'; game();
+      mode = 'menu'; show(0); core.rack(); await X.menu('ブロック ボウリング', 'ボールを 投《な》げよう。<br>あと 何本《なんぼん》かな？', X.rows().concat([['横《よこ》のかべ', 'wall', [['1', 'あり'], ['0', 'なし']]]]), S); bump.visible = S.wall === '1'; game();
     }
     return { start: start, tick: tick, core: core, S: S, go: go, mode: function () { return mode; }, btn: function (k, on) { if (on && k === 'A') btnA(); if (on && k === 'B' && aim.sway) { aim.sway = aim.on = false; tipAim(); } }, pick: function (s) { bump.visible = s.wall === '1'; }, pause: function (on) { if (on) hush(); }, end: function () { hush(); [['pointerdown', pd], ['pointermove', pm], ['pointerup', pu], ['pointercancel', pu]].forEach(function (x) { cv.removeEventListener(x[0], x[1]); }); sc.fog = null; own.forEach(function (m) { m.dispose(); }); } };
   });

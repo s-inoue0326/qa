@@ -123,7 +123,7 @@
     async function start() {
       mode = 'menu'; reset(); q = null; who = 0; zi = 0; wi = 0; px = 0; pz = 0; job = null; joy = 0; boost = 0; doors.forEach(function (d) { d.g.visible = false; }); X.bgm('town');
       q = C.make('a', 0); setDoors(0); q = null;
-      await X.menu('ドッカン ダッシュ', 'ならびの きまりを 見《み》つけて、つづきの とびらに ロケットそりで 体当《たいあ》たり！<br>1回目《かいめ》で 合《あ》うと 星《ほし》が もらえる。', X.rows(), S); game();
+      await X.menu('ドッカン ダッシュ', 'ならびの つづきは どれ？<br>とびらへ ドッカン！', X.rows(), S); game();
     }
     return { start: start, tick: tick, S: S, part: function (l) { return good(l.filter(function (x) { return !x.q.two; })); }, btn: btn, choose: choose, mode: function () { return mode; }, get now() { return q; }, get wi() { return wi; }, get zi() { return zi; }, end: function () { cv.removeEventListener('pointerdown', down); own.forEach(function (o) { o.dispose(); }); } };
   });

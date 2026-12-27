@@ -125,7 +125,7 @@
       var h = '<div class="bw-res">' + n.map(function (v, i) { return '<div style="border-color:' + COL[i] + '"><span>' + (i ? 'ライバル' : 'きみ') + '</span><b>' + v + 'マス</b></div>'; }).join('') + '</div><p>' + X.score(log, false) + (bad.length ? '<br>もう一度《いちど》見《み》よう：' + bad.map(function (x) { return '<span style="white-space:nowrap">' + x.q.full + '</span>'; }).join('　') : '') + '</p>';
       if (await X.result(win < 0 ? '引《ひ》き分《わ》け！' : win ? 'ライバルの勝《か》ち' : 'きみの勝《か》ち！', h, { game: 'paint', lv: S.lv, score: n[0], win: win === 0, right: mine.filter(function (x) { return x.ok; }).length, total: mine.length, log: log })) start();
     }
-    async function start() { mode = 'menu'; cur = null; who = 0; team = null; G = fresh(); board(); X.bgm('town'); await X.menu('いろぬり広場《ひろば》', 'カードの長方形《ちょうほうけい》に ペンキをぬろう。広《ひろ》くぬった方《ほう》の勝《か》ち。<br>正解《せいかい》3回《かい》で、相手《あいて》の色《いろ》もぬりかえる スペシャル！', X.rows(), S); game(); }
+    async function start() { mode = 'menu'; cur = null; who = 0; team = null; G = fresh(); board(); X.bgm('town'); await X.menu('いろぬり広場《ひろば》', 'カードの 形《かたち》に ぬろう。<br>広《ひろ》く ぬると 勝《か》ち。', X.rows(), S); game(); }
     return { start: start, tick: tick, S: S, choose: choose, spin: spin, paint: paint, mode: function () { return mode; }, get core() { return G; }, get cards() { return cards; }, get cur() { return cur; }, btn: btn, pick: function () { G = fresh(); board(); }, end: function () { cam.clearViewOffset(); [sea, glint, pave, drops, gp].concat(gl).forEach(function (m) { m.geometry.dispose(); m.material.dispose(); }); EV.forEach(function (x) { cv.removeEventListener(x[0], x[1]); }); sc.fog = null; } };
   });
 })(window);
