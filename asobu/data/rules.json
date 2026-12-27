@@ -4395,9 +4395,9 @@
   }
  },
   "osusume": {
-    "_": "おすすめの設定。学年・年齢を選ぶと、まとめて入る。school＝宿題の問題の学年、math・kanji＝始める学年、ans＝助けの出し方、len＝1日に遊ぶ長さ（分）、small＝小さい子の入口を使う（歳）、about＝画面の説明",
-    "y3": {"name": "3・4さい", "small": 3, "math": 1, "kanji": 1, "ans": "step", "mode": "easy", "slow": true, "len": 10, "about": "字を読まなくていい、絵と声の遊び。1日10分。"},
-    "y5": {"name": "5・6さい", "small": 5, "math": 1, "kanji": 1, "ans": "step", "mode": "easy", "slow": true, "len": 20, "about": "数・形・ことばの、絵と声の遊び。1日20分。"},
+    "_": "おすすめの設定。学年・年齢を選ぶと、まとめて入る。school＝宿題の問題の学年、math・kanji＝始める学年、ans＝助けの出し方、len＝1日に遊ぶ長さ（分）、yomi＝出たらすぐ読み上げる、small＝小さい子の入口を使う（歳）、about＝画面の説明",
+    "y3": {"name": "3・4さい", "small": 3, "yomi": true, "math": 1, "kanji": 1, "ans": "step", "mode": "easy", "slow": true, "len": 10, "about": "字を読まなくていい、絵と声の遊び。1日10分。"},
+    "y5": {"name": "5・6さい", "small": 5, "yomi": true, "math": 1, "kanji": 1, "ans": "step", "mode": "easy", "slow": true, "len": 20, "about": "数・形・ことばの、絵と声の遊び。1日20分。"},
     "g1": {"name": "1年生", "school": 1, "math": 1, "kanji": 1, "ans": "step", "mode": "normal", "slow": true, "about": "1年の始めから。手がかりは、少しずつ減らす。"},
     "g2": {"name": "2年生", "school": 2, "math": 1, "kanji": 1, "kana": 0, "ans": "step", "mode": "normal", "slow": true, "about": "1年の復習から2年へ。手がかりは、少しずつ減らす。"},
     "g3": {"name": "3年生", "school": 3, "math": 4, "kanji": 4, "ans": "self", "mode": "normal", "slow": true, "about": "1つ上の、4年の問題から。はじめから自分で答える。"},

@@ -22,7 +22,7 @@ var SIZE = (process.env.SIZES || '768x954,1024x698,810x1010,1080x810,360x640,412
         else await press();
         if (S === 1 && n === 0) { await p.waitForFunction(function () { return document.querySelectorAll('.snp i.y').length === 1; }); await p.click('#bk'); await p.waitForSelector('#san'); await p.click('#san'); await p.waitForFunction(function () { return document.querySelector('.cmd [data-q]:not([disabled])'); }); is(tag + 'やめても続きから', await H.text('.snp'), 'あと2問で終わり'); }
       }
-      await p.waitForSelector('.ov button'); if (S === 0 || S === 12) await look('終わり' + S); var t = await p.locator('.ov button').allTextContents(); is(tag + '終わりのボタン' + S, t.length, S < 12 ? 3 : 2);
+      await p.waitForSelector('.ov button:not(.vb)'); if (S === 0 || S === 12) await look('終わり' + S); var t = await p.locator('.ov button:not(.vb)').allTextContents(); is(tag + '終わりのボタン' + S, t.length, S < 12 ? 3 : 2);
       await p.locator('.ov button').nth(1).click(); await p.waitForTimeout(150); if (S < 12) for (var i = 0; i < 6 && (await p.locator('.ov').count() || !await p.locator('.cmd [data-q]:not([disabled])').count()); i++) { if (await p.locator('.ov button').count()) await p.locator('.ov button').first().click({ timeout: 800 }).catch(function () {}); await p.waitForTimeout(250); }
     }
     for (i = 0; i < 8 && !await p.locator('#go').count(); i++) { if (await p.locator('.ov').count()) await p.locator('.ov button,.ov').first().click({ timeout: 800 }).catch(function () {}); await p.waitForTimeout(250); }

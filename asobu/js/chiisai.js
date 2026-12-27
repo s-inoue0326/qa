@@ -40,14 +40,13 @@
   function next(kind, lv, ok) { return Math.max(0, Math.min(LV[kind] - 1, lv + (ok === N ? 1 : ok < 2 ? -1 : 0))); }
   function start(age) { var v = age >= 5 ? 1 : 0; return { age: age, lv: { kazu: v, onaji: v, kotoba: v }, n: 0 }; }
 
-  function voice(t, rate) { try { speechSynthesis.cancel(); if (!t) return; var u = new SpeechSynthesisUtterance(t.replace(/[「」]/g, '')); u.lang = 'ja-JP'; u.rate = rate || 0.85; speechSynthesis.speak(u); } catch (e) {} }
   // 終わったあとの、家でできる遊び（画面の外へつなげる）
   var HOME = { kazu: ['おさらを いっしょに かぞえてみよう', 'くつを いっしょに かぞえてみよう', 'かいだんを かぞえながら のぼってみよう'], onaji: ['おなじ いろの ものを さがしてみよう', 'くつしたの おなじ ペアを さがそう', 'まるい ものを さがしてみよう'], kotoba: ['すきな えほんを いっしょに よもう', 'いえに ある ものの なまえを いいあおう', 'きょう たのしかった ことを はなそう'] };
 
   // o＝{ box, kind, lv, speak 声を出す, still, sound(名), pet 終わりの絵 }。3問終わったら { ok 1回目で合った数 }、途中でやめたら null
   async function play(o) {
-    var box = o.box, stop, quit = new Promise(function (ok) { stop = function () { voice(''); ok(-1); }; }), good = 0, was = '', wait = function (ms) { return Promise.race([quit, new Promise(function (ok) { setTimeout(ok, ms); })]); };
-    var say = function (t, r) { if (o.speak) voice(t, r); };
+    var box = o.box, stop, quit = new Promise(function (ok) { stop = function () { root.Yomi.stop(); ok(-1); }; }), good = 0, was = '', wait = function (ms) { return Promise.race([quit, new Promise(function (ok) { setTimeout(ok, ms); })]); };
+    var say = function (t) { if (o.speak) root.Yomi.say(t); };
     for (var i = 0; i < N; i++) {
       var x = root.Chiisai.make(o.kind, o.lv, Math.random, was), first = true; was = x.key;
       box.innerHTML = '<div class="cht"><button id="bk">やめる</button><span class="chp" aria-label="' + N + '問のうち' + (i + 1) + '問目">' + [0, 1, 2].map(function (k) { return '<i class="' + (k < i ? 'dn' : k === i ? 'on' : '') + '"></i>'; }).join('') + '</span>' + (o.speak ? '<button id="vo" aria-label="もう一度読む">🔊</button>' : '<span class="chn"></span>') + '</div><div class="chq">' + x.say + '</div><div class="chs' + (x.sh ? ' sh' : '') + (x.n > 5 || x.show.length > 5 ? ' mn' : '') + '">' + x.show.map(function (h, k) { return '<span' + (x.cut === k ? ' class="ct"' : '') + '>' + h + '</span>'; }).join('') + '</div><div class="cho">' + x.op.map(function (p, k) { return '<button data-k="' + k + '">' + p.h + '</button>'; }).join('') + '</div>';
@@ -59,14 +58,14 @@
         first = false; B[k].disabled = true;
         if (x.n) {                               // 数の問題は、いっしょに1つずつ数えてから、もう一度選ぶ
           Q.textContent = 'いっしょに かぞえよう'; say('いっしょに かぞえよう'); if (await wait(1500) < 0 || !box.isConnected) return null;
-          var S = box.querySelectorAll('.chs span'); for (var c = 0; c < S.length; c++) { S[c].classList.add('ck'); S[c].dataset.c = c + 1; say(NUM[c + 1], 1); if (await wait(650) < 0 || !box.isConnected) return null; }
+          var S = box.querySelectorAll('.chs span'); for (var c = 0; c < S.length; c++) { S[c].classList.add('ck'); S[c].dataset.c = c + 1; say(NUM[c + 1]); if (await wait(650) < 0 || !box.isConnected) return null; }
           Q.textContent = x.say;
         } else { Q.textContent = 'もう いちど、みてみよう'; say('もう いちど、みてみよう'); if (await wait(1200) < 0 || !box.isConnected) return null; Q.textContent = x.say; say(x.say); }
       }
     }
     var h = HOME[o.kind][Math.floor(Math.random() * 3)]; o.sound('win');
     box.innerHTML = '<div class="che"><div class="chq">おしまい！ よく できました</div><img src="' + o.pet + '" alt=""><div class="chh"><span>おうちの ひとと</span>' + h + '</div><button class="go" id="ok">つぎへ</button></div>'; say('おしまい！よくできました。' + h);
-    await new Promise(function (ok) { box.querySelector('#ok').addEventListener('click', function () { o.sound('tap'); voice(''); ok(); }); }); return { ok: good };
+    await new Promise(function (ok) { box.querySelector('#ok').addEventListener('click', function () { o.sound('tap'); ok(); }); }); return { ok: good };
   }
-  root.Chiisai = { N: N, KINDS: KINDS, LV: LV, make: make, next: next, start: start, play: play, voice: voice };
+  root.Chiisai = { N: N, KINDS: KINDS, LV: LV, make: make, next: next, start: start, play: play };
 })(typeof window === 'undefined' ? module.exports : window);
