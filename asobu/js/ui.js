@@ -648,7 +648,11 @@
       if (first) log('in', n); var D = s.run[n] || (s.run[n] = { i: 0, foes: nd.foes.slice() }); if (nd.kind === 'boss') D.foes = [id]; D.i = e.i; save(); await iris();
       if (await battle(n, D.foes, e.i) !== 'win') return; quiet = 0; if (n < s.clear) done(n); else field();
     },
-    dig: async function (e) { var n = e.node; if (n === s.clear) await once('n' + n, A.story[n + 1]); log('in', n); dig(n); },
+    dig: async function (e) {
+      var n = e.node, k = C.digLeft(s, n), N = R.digNeed, i, o = ''; if (n === s.clear) await once('n' + n, A.story[n + 1]);
+      if (k) { for (i = 0; i < N; i++) o += '<i class="' + (i < N - k ? 'on' : '') + '"></i>'; return ask('<img class="iwa" src="' + propOf('mine').toDataURL() + '" alt=""><div class="dgp">' + o + '</div>問題にあと <b>' + k + '問</b> 正解すると、<br>またほれるよ。', ['わかった']); }
+      log('in', n); dig(n);
+    },
     build: async function (e) { var n = e.node; if (n === s.clear) await once('n' + n, A.story[n + 1]); log('in', n); island(n); },
     chest: async function (e) { if (s.open[e.id]) return talk([['空っぽだ。']]); s.open[e.id] = 1; var o = ''; Object.keys(e.give).forEach(function (t) { s.bag[t] += e.give[t]; o += blk(t) + ' ＋' + e.give[t]; }); Sound.play('win'); walk.refresh(); save(); await ask('ブロックを見つけた！<br>' + o, ['やったー！']); put(); },
     rest: function (e) { s.rest = e.id; return EV.inn(FM.F.ev.filter(function (x) { return x.kind === 'person' && A.people[x.who].then === 'inn'; })[0]); },   // 宿の建物も、宿屋の人と同じ
@@ -1437,7 +1441,7 @@
 
   // ---- ほる ----
   function dig(n) {
-    var D = s.dig[n] || (s.dig[n] = { w: C.wall(s), hp: null, got: [] }), w = D.w, got = D.got, hp = D.hp || (D.hp = w.map(function () { return 2; })), left = C.digMax - got.length;   // とちゅうで もどっても つづきから ほれる
+    var D = C.digStart(s, n); if (!D) return field(); var w = D.w, got = D.got, hp = D.hp || (D.hp = w.map(function () { return 2; })), left = C.digMax - got.length;   // とちゅうで もどっても つづきから ほれる
     show('<div class="top"><div class="me" style="font-size:22px">ブロックをほろう！</div>' + BK + '</div><div class="scr"><div class="in2"><div class="row" style="margin-top:8px"><span class="grow" id="lf"></span><span id="gt" style="min-height:32px"></span></div><div class="wall">' + w.map(function (t, i) { return '<button data-i="' + i + '" aria-label="' + R.types[t] + '" style="background-image:url(' + Pixel.tile(t) + ')"></button>'; }).join('') + '</div><div class="panel c" style="text-align:center" id="hint"></div></div></div>');
     var pool = C.homeList(s).sort(function (a, b) { return C.homeNeed(a.id) - C.homeNeed(b.id); });
     function want() { var b = Object.assign({}, s.bag), i, k; got.forEach(function (t) { b[t]++; }); for (i = 0; i < pool.length; i++) { k = C.homeNeed(pool[i].id) - b[pool[i].type]; if (k > 0) return [pool[i], k]; b[pool[i].type] -= C.homeNeed(pool[i].id); } return null; }   // つぎに おうちを たてられそうな こ

@@ -250,4 +250,6 @@ Object.keys(R.mode).forEach(function (hard) { ['random', 'normal'].forEach(funct
   });
   s.hero.won = 0; if (C.tale(s) || C.records(s).length) ng('1章に頼みごと'); s.hero.won = R.boss.order.length; if (C.tale(s) || C.records(s).length !== R.boss.order.length) ng('全部の後'); s.hero.won = 3; s.tale = { w: 2, i: 2, on: true, n: 5 }; if (C.tale(s).phase !== 'hear') ng('次の章で頼みごとが始めにもどる');
 })();
+  // 岩：お話の1回は ただ。2回目からは 5問正解ごとに1回（問題なしで取り放題にしない）
+  (function () { var s = C.newSave(5), i, D; s.clear = 1; if (C.digLeft(s, 1) || !(D = C.digStart(s, 1))) ng('お話の岩が ほれない'); if (C.digStart(s, 1) !== D) ng('とちゅうの岩が 新しくなる'); C.clearNode(s, 1); if (C.digLeft(s, 1) !== 5 || C.digStart(s, 1)) ng('岩が 問題なしで また ほれる'); for (i = 0; i < 4; i++) C.solved(s, { right: true }); C.solved(s, { right: false }); C.solved(s, { right: true, quit: true }); if (C.digLeft(s, 1) !== 1 || C.digStart(s, 1)) ng('まちがいも 数えている'); C.solved(s, { right: true }); if (!C.digStart(s, 1) || C.digLeft(s, 1)) ng('5問正解で ほれない'); C.clearNode(s, 1); if (C.digStart(s, 5) || !C.digLeft(s, 1)) ng('1回分で2つの岩が ほれる'); })();
 console.log(bad ? 'NG ' + bad + '件' : 'OK'); process.exit(bad ? 1 : 0);

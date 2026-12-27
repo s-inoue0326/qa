@@ -630,6 +630,7 @@
   "boss"
  ],
  "digMat": 6,
+ "digNeed": 5,
  "moves": [
   {
    "id": "tap",
