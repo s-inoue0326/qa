@@ -1,0 +1,27 @@
+/* 自分の土地の画面。あそぶページの色と形に合わせる。class は tc- で始める */
+.tc{--ink:#2b2340;--pap:#fff8e6;--line:#4a3a2a;--go:#ff8a1f;--b:62px;--t:env(safe-area-inset-top,0px);--r:env(safe-area-inset-right,0px);--d:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);position:fixed;inset:0;z-index:40;overflow:hidden;background:#8fd6ff;color:var(--ink);font:700 16px/1.35 "Hiragino Maru Gothic ProN","Hiragino Sans","BIZ UDPGothic","Noto Sans JP",system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+.tc *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+.tc>canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.tc button{font:inherit;color:var(--ink);background:var(--pap);border:3px solid var(--line);border-radius:14px;padding:0;margin:0;box-shadow:0 4px 0 rgba(43,28,12,.5);cursor:pointer;touch-action:manipulation}
+.tc button:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(43,28,12,.5)}
+.tc button:disabled{opacity:.45}.tc button.on{background:#ffd84d}.tc button:focus-visible{outline:4px solid #ff2e88;outline-offset:1px}
+.tc ruby{ruby-position:over}.tc rt{font-size:max(.5em,9px);line-height:1;font-weight:700}
+.tc-load{position:absolute;inset:0;display:grid;place-items:center;background:#3f8fd0;color:#fff;font-size:26px;z-index:5}
+.tc-top{position:absolute;right:calc(10px + var(--r));top:calc(10px + var(--t));display:flex;gap:9px;z-index:2}
+.tc-top button{height:54px;min-width:54px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;font-size:18px}.tc-top svg{width:28px;height:28px;flex:none}
+.tc-top .tc-go{background:var(--go);border-color:#7a3600;color:#fff;font-size:21px;padding:0 18px;text-shadow:0 2px 0 #b85400}
+.tc-tool{position:absolute;left:calc(10px + var(--l));bottom:calc(128px + var(--d));display:grid;gap:9px;z-index:2}
+.tc-tool button{width:74px;height:70px;display:grid;place-items:center;align-content:center;gap:1px;font-size:15px}.tc-tool svg{width:32px;height:32px}
+.tc-tool .cut.on{background:#ff9a8c}
+.tc-cam{position:absolute;right:calc(10px + var(--r));bottom:calc(128px + var(--d));display:grid;grid-template-columns:repeat(3,52px);gap:6px;z-index:2}
+.tc-cam button{height:50px;display:grid;place-items:center;background:rgba(255,248,230,.9)}.tc-cam svg{width:26px;height:26px}
+.tc-bar{position:absolute;left:0;right:0;bottom:0;padding:6px calc(8px + var(--r)) calc(8px + var(--d)) calc(8px + var(--l));background:rgba(43,35,64,.86);z-index:2}
+.tc-tab{display:flex;gap:6px;margin-top:-30px;padding-left:92px}.tc-tab button{height:34px;padding:0 14px;font-size:16px;border-radius:12px 12px 0 0;box-shadow:none;border-bottom:0;white-space:nowrap}.tc .tc-tab button:active{transform:none}
+.tc-pal{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;padding:7px 2px 6px;scrollbar-width:none}.tc-pal::-webkit-scrollbar{display:none}
+.tc .tc-pal button{flex:none;width:84px;height:90px;display:grid;justify-items:center;align-content:end;font-size:12.5px;line-height:1.25;padding:0 2px 4px;border-radius:12px;touch-action:pan-x;white-space:nowrap;overflow:hidden}.tc-pal canvas{width:56px;height:56px;pointer-events:none}.tc-pal button.on{outline:4px solid #ffd84d;background:#fff3b8}
+.tc-pal rt{font-size:8.5px}.tc-pal span{display:block;transform-origin:50% 100%}
+.tc-msg{position:absolute;left:50%;top:calc(78px + var(--t));transform:translateX(-50%);background:rgba(43,35,64,.86);color:#fff;border-radius:14px;padding:7px 18px;font-size:19px;line-height:1.6;z-index:3;opacity:0;transition:opacity .2s;pointer-events:none;text-align:center;width:max-content;max-width:calc(100% - 24px)}.tc-msg.on{opacity:1}
+.tc-ov{position:absolute;inset:0;z-index:6;display:grid;place-items:center;background:rgba(28,20,60,.4)}.tc-ov>div{background:var(--pap);border:4px solid var(--line);border-radius:18px;padding:18px 22px;text-align:center;font-size:21px;line-height:1.8;max-width:min(480px,calc(100% - 24px))}.tc-ov p{margin:0 0 14px}.tc-ov .c{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}.tc-ov button{min-height:56px;padding:2px 22px}.tc-ov .go{background:var(--go);border-color:#7a3600;color:#fff}
+.tc.walk .tc-cam,.tc.walk .tc-hid{display:none}
+@media (max-width:560px){.tc-top{gap:6px}.tc-top button{height:48px;min-width:46px;padding:0 6px;font-size:15px}.tc-top svg{width:24px;height:24px}.tc-top .tc-go{font-size:17px;padding:0 10px}.tc-tool button{width:62px;height:60px;font-size:13px}.tc-tool svg{width:26px;height:26px}.tc-cam{grid-template-columns:repeat(3,46px)}.tc-cam button{height:44px}.tc-tab{padding-left:4px;gap:4px;margin-top:-32px}.tc-tab button{padding:0 10px;font-size:15px}.tc .tc-pal button{width:74px}.tc-tool,.tc-cam{bottom:calc(150px + var(--d))}}
+@media (max-height:480px){.tc-tool{grid-template-columns:repeat(2,auto);bottom:calc(98px + var(--d))}.tc-tool button{width:58px;height:52px;font-size:12px;line-height:1.1}.tc-tool svg{width:22px;height:22px}.tc-cam{bottom:calc(98px + var(--d));grid-template-columns:repeat(3,44px);gap:4px}.tc-cam button{height:40px}.tc-top button{height:44px;min-width:44px}.tc .tc-pal button{height:62px;width:76px;font-size:11px}.tc-pal canvas{width:34px;height:34px}.tc-pal{padding:3px 2px 0}.tc-tab{margin-top:-32px;padding-left:140px}.tc-tab button{height:28px;font-size:14px}.tc-msg{top:calc(60px + var(--t))}}
