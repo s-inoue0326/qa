@@ -405,7 +405,8 @@
 ## 男の子の姿・はじめの仲間（?v=62〜）
 
 - 男の子はいつも `tabi`（`dress.js` の `BOY`）。着がえは無い。前の7着の絵（`img/boy`）とレースの形は残してあり、`BOY` を戻せば前の姿になる。レースの形は `race/m/boy_tabi.glb`。
-- はじめの仲間は `town.json` の `starters`（絵は `art.json`、右向き）。選ばなかった子に後から会う場所は `field.json` の `kind: join`（問題を `n` 問解くと仲間になる）。はじめの仲間は3体とも、まだ進化しない。
+- はじめの仲間は `town.json` の `starters`（絵は `art.json`、右向き）。選ばなかった子に後から会う場所は `field.json` の `kind: join`（問題を `n` 問解くと仲間になる）。
+- **はじめの仲間も、たまごの子と同じ決まりで2回進化する**（`C.evolves`。問題数と日数は `egg.evolve`、必殺技は `own.list` の p1〜p4）。1の姿の絵は `art.json` の `starters`（右向き）、2と3の姿は `img/kid/p1_2_idle.webp` の形（左向き、`test/kid_art.py … pet` で作る）。はじめの仲間を足す時は、2と3の姿と `own.list` も入れる。進化しなかった版の記録は `T.petFix` が1度だけ直し、レベル4から先の子は「あと1問」から始まる。点検は `test/shinka.js`。
 
 ### その子だけに入れかわる技（`swap`、はじめの仲間 p4 シササ）
 

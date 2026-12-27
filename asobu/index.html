@@ -432,7 +432,7 @@ button:has(>.bkn){display:inline-flex;flex-direction:column;align-items:center;j
 .hm-gl{position:absolute;inset:-26%;border-radius:50%;background:radial-gradient(circle,rgba(255,236,140,.95),rgba(255,236,140,0) 68%);opacity:calc(.12 + var(--g)*.29);transition:opacity .8s;animation:hmg 2.4s infinite}@keyframes hmg{50%{transform:scale(1.08)}}.still .hm-gl{animation:none}.hm-e{position:absolute;left:50%;top:-15px;margin-left:-34px;width:68px;height:30px;background:radial-gradient(circle at 30% 55%,#fff 0 7px,transparent 8px),radial-gradient(circle at 70% 55%,#fff 0 7px,transparent 8px),#14183a;border:3px solid #fff8e6;border-radius:16px;animation:hme 3.4s infinite}@keyframes hme{0%,92%,100%{transform:none}96%{transform:scaleY(.1)}}.still .hm-e{animation:none}
 .hm-li{display:flex;gap:8px;flex:none}.hm-li span{background:rgba(255,255,255,.14);color:#c9d0f2;border:2px solid #7884c4;border-radius:20px;padding:3px 14px;font-size:16px;font-weight:800;transition:.5s}.hm-li span::before{content:"○ "}.hm-li .on{background:#ffe14d;color:#14285e;border-color:#fff}.hm-li .on::before{content:"● "}
 .hm-x{flex:none;max-height:72%;overflow:auto;background:var(--pap);border-top:3px solid var(--line);padding:8px 16px calc(12px + env(safe-area-inset-bottom))}.hm-ai{font-size:13px;opacity:.75;text-align:center}.hm-say{max-width:720px;margin:4px auto 10px;font-size:20px;line-height:1.55;font-weight:700}.hm-say p{margin:3px 0}.hm-say .q{font-size:22px;color:#14285e;background:#fff;border:3px solid var(--line);border-radius:12px;padding:8px 14px}.hm-say small{font-weight:500}
-.hm-in{max-width:720px;margin:0 auto}.hm-in textarea{display:block;width:100%;font:inherit;font-size:20px;line-height:1.5;border:3px solid var(--line);border-radius:10px;padding:8px 12px;background:#fff;resize:none;margin-bottom:10px}.hm-in .tabs{display:flex;gap:8px;margin-bottom:8px}.hm-in .tabs button{flex:1;min-height:44px;padding:4px;font-size:16px;opacity:.65}.hm-in .tabs .on{opacity:1;background:#ffe14d}.hon-d.hm-pd{max-width:min(100%,42vh);margin-bottom:8px}.hm-in .row{margin:0}.hm-u2{font-size:19px;line-height:1.8;margin:0 auto 10px;max-width:460px}
+.hm-in{max-width:720px;margin:0 auto}.hm-in textarea{display:block;width:100%;font:inherit;font-size:20px;line-height:1.5;border:3px solid var(--line);border-radius:10px;padding:8px 12px;background:#fff;resize:none;margin-bottom:10px}.hm-in .tabs{display:flex;gap:8px;margin-bottom:8px}.hm-in .tabs button{flex:1;min-height:44px;padding:4px;font-size:16px;opacity:.65}.hm-in .tabs .on{opacity:1;background:#ffe14d}.hon-d.hm-pd{max-width:min(100%,42vh);margin-bottom:8px}.hm-in .row{margin:0;position:sticky;bottom:-12px;background:var(--pap);padding:4px 0 8px;z-index:2}.hm-u2{font-size:19px;line-height:1.8;margin:0 auto 10px;max-width:460px}
 .hm-th{text-align:center;font-size:18px;padding:22px}.hm-th i{display:inline-block;width:12px;height:12px;border-radius:50%;background:#f08c1a;animation:hmt 1s infinite}.hm-th i:nth-child(2){animation-delay:.2s}.hm-th i:nth-child(3){animation-delay:.4s}@keyframes hmt{50%{transform:translateY(-8px)}}.still .hm-th i{animation:none}
 .hm-log{max-height:56vh;overflow:auto;margin-bottom:12px;font-size:17px;line-height:1.6}.hm-log p{border-bottom:1px solid rgba(0,0,0,.2);margin:0;padding:8px 0}
 /* 本から飛び出す */
@@ -440,7 +440,7 @@ button:has(>.bkn){display:inline-flex;flex-direction:column;align-items:center;j
 .hm-ry{position:absolute;inset:-60%;background:repeating-conic-gradient(rgba(255,236,140,.4) 0 10deg,transparent 10deg 24deg);-webkit-mask:radial-gradient(circle,#000,transparent 62%);mask:radial-gradient(circle,#000,transparent 62%);opacity:0;transition:opacity .5s .4s}.on .hm-ry{opacity:1}.hm-mo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:translateY(12%) scale(.05);opacity:0;filter:brightness(5);transition:.7s .55s cubic-bezier(.2,1.6,.5,1),filter .6s 1s}.on .hm-mo{transform:translateY(-14%) scale(1.12);opacity:1;filter:none}
 .hm-op{margin-bottom:22vh}.hm-nm{position:absolute;left:50%;bottom:max(3vh,calc(50vh - 400px));transform:translateX(-50%);width:min(92vw,480px);background:var(--pap);border:3px solid var(--line);border-radius:14px;padding:10px 16px 14px;text-align:center;z-index:2}.hm-nm h2{margin:0;font-size:26px}.hm-nm p{margin:4px 0 8px;font-size:17px;line-height:1.5}
 /* 勝ち抜き戦 */
-.hm-cu{background-size:cover;background-position:50% 100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:min(3vh,24px)}.hm-rk{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.hm-rk i{width:46px;height:46px;border-radius:50%;border:3px solid var(--line);background:rgba(255,248,230,.9);display:grid;place-items:center;font-style:normal;font-weight:900;font-size:21px}.hm-rk .on{background:#ffe14d;transform:scale(1.2)}.hm-rk .ok{background:#fff}.hm-h2{margin:0;background:#c8372d;color:#fff;border:3px solid #fff;border-radius:12px;padding:2px 28px;font-size:28px}
+.hm-cu{background-size:cover;background-position:50% 100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:min(3vh,24px)}.hm-rk{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.hm-rk i{width:46px;height:46px;border-radius:50%;border:3px solid var(--line);background:rgba(255,248,230,.9);display:grid;place-items:center;font-style:normal;font-weight:900;font-size:21px}.hm-rk i:last-child{font-size:15px;white-space:nowrap}.hm-rk .on{background:#ffe14d;transform:scale(1.2)}.hm-rk .ok{background:#fff}.hm-h2{margin:0;background:#c8372d;color:#fff;border:3px solid #fff;border-radius:12px;padding:2px 28px;font-size:28px}
 .hm-rv{display:flex;gap:14px;width:min(94%,640px)}.hm-rv div{flex:1;min-width:0;background:rgba(255,248,230,.93);border:3px solid var(--line);border-radius:14px;text-align:center;padding:8px 4px;filter:brightness(.8)}.hm-rv .on{filter:none;border-color:#f08c1a;box-shadow:0 0 0 4px #ffe14d}.hm-rv .ok{filter:none}.hm-rv img{display:block;height:min(26vh,190px);max-width:100%;object-fit:contain;margin:0 auto 4px}.hm-cu .go{font-size:27px;min-height:68px;min-width:220px}
 .hm-fo{display:flex;gap:8px;align-items:flex-end;background:#fff;border:3px solid var(--line);border-radius:14px;padding:8px;margin-bottom:16px}.hm-fo>img{width:19%;max-height:150px;object-fit:contain}.hm-fo div{flex:1;min-width:0;max-width:200px;text-align:center;font-weight:800;font-size:15px}.hm-fo .hm-z{width:80%;max-width:110px;margin:12px auto 4px}.hm-fo small,.hm-l2 small{display:block;font-size:13px;font-weight:500}
 .hm-l2{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}.hm-l2 button{position:relative;min-width:0;padding:8px 4px;font-size:16px}.hm-l2 .hm-z{width:80%;max-width:104px;margin:12px auto 4px}.hm-l2 u{position:absolute;left:6px;top:6px;width:34px;height:34px;border-radius:50%;text-decoration:none;font-size:19px;line-height:34px}.hm-l2 .on{background:#fff3bf;border-color:#f08c1a}.hm-l2 .on u{background:#c8372d;color:#fff}
@@ -452,69 +452,71 @@ button:has(>.bkn){display:inline-flex;flex-direction:column;align-items:center;j
 .hm-cam .u.out{opacity:.5;transition:opacity .5s}
 @media(min-height:800px) and (min-width:601px){.hm-cm button{min-height:92px;font-size:22px}}
 @media(max-width:600px){.hm-in .row{gap:8px}.hm-in .row .go{order:-1;flex:1 0 100%;min-height:50px}.hm-in .row button{padding:4px 10px;font-size:16px}.hon-d.hm-pd{max-width:min(100%,34vh)}.hm-p{grid-template-columns:1fr}.hm-i{aspect-ratio:1.5}.hm-k button{font-size:14px;padding:6px 0}.hm-k{gap:6px}.hm-li span{padding:2px 9px;font-size:14px}.hm-say{font-size:17px}.hm-say .q{font-size:18px}.hm-a .plate{width:46%;font-size:14px}.hm-gu i{flex-basis:10px}.hm-cm button{font-size:16px;min-height:58px}.hm-cm{gap:7px}.hm-rk i{width:38px;height:38px;font-size:17px}.hm-rv{gap:6px}.hm-m b{font-size:13px;padding:0 5px}.hm-b .go{font-size:17px;padding:4px 10px}.hm-fo{gap:3px}.hm-fo div{font-size:12px}.hm-l2{grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}.hm-l2 button{font-size:14px}.hm-ms{font-size:15px;padding:4px 12px}}
-@media(max-height:480px) and (orientation:landscape){.hm-b{display:flex;gap:10px;align-items:center;padding:5px 10px}.hm-b .row{flex:none}.hm-b .go{min-height:46px;font-size:16px}.hm-l{margin:0;flex:1;min-width:0}.hm-l button{width:66px;font-size:11px;padding:1px}.hm-l .hm-z{width:34px}.hm-m b{font-size:12px}.hm-v{min-height:0}.hm-tk .hm-bk{height:42%}.hm-e{transform:scale(.6)!important;top:-20px}.hon-d.hm-pd{max-width:46vh}.hm-cu{justify-content:flex-start;gap:7px}.hm-rk i{width:28px;height:28px;font-size:14px}.hm-h2{font-size:18px}.hm-rv img{height:20vh}.hm-cu .go{min-height:46px;font-size:20px}.hm-a .plate{top:52px;font-size:13px;padding:3px 8px;width:36%}.hm-cm{grid-template-columns:repeat(5,1fr);gap:6px}.hm-cm button,.hm-cm button:nth-child(-n+2){grid-column:auto;min-height:52px;font-size:14px}.hm-ms{font-size:14px;padding:3px 12px;top:8px}.hm-gu i{flex-basis:9px}.hm-op{width:44vh}.hm-nm h2{font-size:20px}.hm-nm p{font-size:14px;margin:2px 0 5px}.hm-nm{left:52%;bottom:12%;transform:none;width:44vw}.hm-op{margin:0 0 0 -44vw}.hm-rw{height:90px}}
+@media(max-width:600px){.hm-rk i:last-child{font-size:13px}}@media(max-width:600px) and (max-height:700px){.hm-tk .hm-bk{display:none}.hm-tk .hm-v{min-height:52px}.hm-tk .hm-x{max-height:88%}}
+@media(max-width:600px) and (max-height:700px){.hon-p:has([data-d]) .hon-c{max-height:20vh}.hon-p:has([data-d]) .row{gap:7px}.hon-p:has([data-d]) .row button{padding:5px 9px;min-height:44px;font-size:15px}}
+@media(max-height:480px) and (orientation:landscape){.hon-p:has([data-d]) .hon-c{max-height:28vh}.hon-p:has([data-d]) .row{gap:8px;margin-top:6px}.hon-p:has([data-d]) .row button{padding:4px 11px;min-height:44px;font-size:16px}.hm-rk i:last-child{font-size:10px}.hm-in .row{flex-wrap:nowrap}.hm-x .hm-ai{font-size:11px;line-height:1.2}.hm-say{font-size:15px;margin:0 auto 5px;line-height:1.35}.hm-say .q{font-size:16px;padding:3px 10px}.hm-in .tabs button{min-height:36px;font-size:14px}.hm-in .row button{min-height:44px;padding:3px 12px;font-size:16px}.hm-b{display:flex;gap:10px;align-items:center;padding:5px 10px}.hm-b .row{flex:none}.hm-b .go{min-height:46px;font-size:16px}.hm-l{margin:0;flex:1;min-width:0}.hm-l button{width:66px;font-size:11px;padding:1px}.hm-l .hm-z{width:34px}.hm-m b{font-size:12px}.hm-v{min-height:0}.hm-tk .hm-bk{height:42%}.hm-e{transform:scale(.6)!important;top:-20px}.hon-d.hm-pd{max-width:40vh}.hm-cu{justify-content:flex-start;gap:7px}.hm-rk i{width:28px;height:28px;font-size:14px}.hm-h2{font-size:18px}.hm-rv img{height:20vh}.hm-cu .go{min-height:46px;font-size:20px}.hm-a .plate{top:52px;font-size:13px;padding:3px 8px;width:36%}.hm-cm{grid-template-columns:repeat(5,1fr);gap:6px}.hm-cm button,.hm-cm button:nth-child(-n+2){grid-column:auto;min-height:52px;font-size:14px}.hm-ms{font-size:14px;padding:3px 12px;top:8px}.hm-gu i{flex-basis:9px}.hm-op{width:44vh}.hm-nm h2{font-size:20px}.hm-nm p{font-size:14px;margin:2px 0 5px}.hm-nm{left:52%;bottom:12%;transform:none;width:44vw}.hm-op{margin:0 0 0 -44vw}.hm-rw{height:90px}}
 </style>
 </head>
 <body>
 <div id="app"></div>
-<script src="js/yoru.js?v=100" data-m="main"></script>
-<script src="js/kakudai.js?v=100"></script>
-<script src="js/engine.js?v=100"></script>
-<script src="js/naoshi.js?v=100"></script>
-<script src="js/grow.js?v=100"></script>
-<script src="js/wild.js?v=100"></script>
-<script src="js/sagashi.js?v=100"></script>
+<script src="js/yoru.js?v=101" data-m="main"></script>
+<script src="js/kakudai.js?v=101"></script>
+<script src="js/engine.js?v=101"></script>
+<script src="js/naoshi.js?v=101"></script>
+<script src="js/grow.js?v=101"></script>
+<script src="js/wild.js?v=101"></script>
+<script src="js/sagashi.js?v=101"></script>
 
-<script src="js/core.js?v=100"></script>
-<script src="js/save.js?v=100"></script>
-<script src="js/pixel.js?v=100"></script>
-<script src="js/clock.js?v=100"></script>
-<script src="js/field.js?v=100"></script>
-<script src="js/tiles.js?v=100"></script>
-<script src="js/walk.js?v=100"></script>
-<script src="js/fx.js?v=100"></script>
-<script src="js/dress.js?v=100"></script>
-<script src="js/music.js?v=100"></script>
-<script src="js/story.js?v=100"></script>
-<script src="js/quiz.js?v=100"></script>
-<script src="js/kyouka.js?v=100"></script>
-<script src="js/pack.js?v=100"></script>
-<script src="js/memo.js?v=100"></script>
-<script src="js/taberu.js?v=100"></script>
-<script src="js/hantei.js?v=100"></script>
-<script src="js/yomikomi.js?v=100"></script>
-<script src="js/hint.js?v=100"></script>
-<script src="js/hintbox.js?v=100"></script>
-<script src="js/dungeon.js?v=100"></script>
-<script src="js/cave.js?v=100"></script>
-<script src="js/pad.js?v=100"></script>
-<script src="js/build.js?v=100"></script>
-<script src="js/kanji.js?v=100"></script>
-<script src="js/write.js?v=100"></script>
-<script src="js/ruby.js?v=100"></script>
-<script src="js/yomi.js?v=100"></script>
-<script src="js/eoto.js?v=100"></script>
-<script src="js/kiroku.js?v=100"></script>
-<script src="js/a4.js?v=100"></script>
-<script src="js/insatsu.js?v=100"></script>
-<script src="js/bunseki.js?v=100"></script>
-<script src="js/san.js?v=100"></script>
-<script src="js/chiisai.js?v=100"></script>
-<script src="js/keikaku.js?v=100"></script>
-<script src="js/annai.js?v=100"></script>
-<script src="js/yubi.js?v=100"></script>
-<script src="js/seicho.js?v=100"></script>
-<script src="js/koushin.js?v=100"></script>
-<script src="js/namae.js?v=100"></script>
-<script src="js/enkaku.js?v=100"></script>
-<script src="js/shisei.js?v=100"></script>
+<script src="js/core.js?v=101"></script>
+<script src="js/save.js?v=101"></script>
+<script src="js/pixel.js?v=101"></script>
+<script src="js/clock.js?v=101"></script>
+<script src="js/field.js?v=101"></script>
+<script src="js/tiles.js?v=101"></script>
+<script src="js/walk.js?v=101"></script>
+<script src="js/fx.js?v=101"></script>
+<script src="js/dress.js?v=101"></script>
+<script src="js/music.js?v=101"></script>
+<script src="js/story.js?v=101"></script>
+<script src="js/quiz.js?v=101"></script>
+<script src="js/kyouka.js?v=101"></script>
+<script src="js/pack.js?v=101"></script>
+<script src="js/memo.js?v=101"></script>
+<script src="js/taberu.js?v=101"></script>
+<script src="js/hantei.js?v=101"></script>
+<script src="js/yomikomi.js?v=101"></script>
+<script src="js/hint.js?v=101"></script>
+<script src="js/hintbox.js?v=101"></script>
+<script src="js/dungeon.js?v=101"></script>
+<script src="js/cave.js?v=101"></script>
+<script src="js/pad.js?v=101"></script>
+<script src="js/build.js?v=101"></script>
+<script src="js/kanji.js?v=101"></script>
+<script src="js/write.js?v=101"></script>
+<script src="js/ruby.js?v=101"></script>
+<script src="js/yomi.js?v=101"></script>
+<script src="js/eoto.js?v=101"></script>
+<script src="js/kiroku.js?v=101"></script>
+<script src="js/a4.js?v=101"></script>
+<script src="js/insatsu.js?v=101"></script>
+<script src="js/bunseki.js?v=101"></script>
+<script src="js/san.js?v=101"></script>
+<script src="js/chiisai.js?v=101"></script>
+<script src="js/keikaku.js?v=101"></script>
+<script src="js/annai.js?v=101"></script>
+<script src="js/yubi.js?v=101"></script>
+<script src="js/seicho.js?v=101"></script>
+<script src="js/koushin.js?v=101"></script>
+<script src="js/namae.js?v=101"></script>
+<script src="js/enkaku.js?v=101"></script>
+<script src="js/shisei.js?v=101"></script>
 <script src="race/parts.js?r=14"></script>
 <script src="tochi/core.js?t=3"></script>
-<script src="js/mise.js?v=100"></script>
-<script src="js/honmon_core.js?v=100"></script>
-<script src="js/honmon.js?v=100"></script>
-<script src="js/hon.js?v=100"></script>
-<script src="js/ui.js?v=100"></script>
+<script src="js/mise.js?v=101"></script>
+<script src="js/honmon_core.js?v=101"></script>
+<script src="js/honmon.js?v=101"></script>
+<script src="js/hon.js?v=101"></script>
+<script src="js/ui.js?v=101"></script>
 <script src="../hikae/hikae.js?v=3" data-gap="30" async></script>
 </body>
 </html>
