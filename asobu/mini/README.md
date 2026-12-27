@@ -208,6 +208,30 @@
 - 水や つぶから とんで台に下りた時も「のった」にする（`tick` の `W.up`）。
 - 点検：`node asobu/mini/test/kusa.js`。画面は共有フォルダ 点検/kusa_bot.js（自動で最後まで）・kusa_look.js（写真）。
 
+## ほしぞら アイランド（`hosi.js`・`hosi_core.js`・`hosi_data.js`、18本目）
+- 床いっぱいの 星の地図の上を歩いて、星を「えらぶ（とびのる）」か「つなぐ（歩いて ふむ）」。8つのお題：アンタレス→夏の大三角→ベガ・デネブ・アルタイルの1つ→北斗七星→北極星→カシオペヤ座→ベテルギウス・リゲル・シリウスの1つ→3時間後のオリオン座の絵。きっかけは本人の希望「星座を覚える」（2026-12-28）。
+- 覚えるのは 小4の理科「月と星」（星の明るさと色のちがい、時刻で位置は変わるが ならび方は変わらない）。シリウス・北斗七星から北極星をさがす方法などは「おまけ」。**この遊びで成績が上がるかは確かめていない。**
+- 星は ぜんぶ本物の位置（J2000）。台の大きさ＝明るさ、色は B-V の数字から。**色は わかりやすく こくしてある**（本物は ほとんど白く見える）。広場の中の きょり・角度は 空の角度のとおり（正距方位図法、北が奥・東が左＝見上げた時と同じ）、広場どうしの間は 本物では ない。
+- 当たると、カメラが本物の空へ向く（`look`）。日時は `when`、見える向きは `dir`（東経135度・北緯35度、2026年の恒星時）。床の地図と空の絵は 同じ表から作るので、ずれない。
+- 段：k・a＝名前と光の柱、b＝名前と見分け方、c・d＝見分け方だけ（なぞる形の線も先に見せない）。まちがえると、その星の名前か 色と等級を教える。1回目は数えない。
+- 水色の台は 高くとぶ台（25）。上から 星座の形が見える。
+- 星の表の作り直し：共有フォルダ 作り方/hosi_data.py。点検：`node asobu/mini/test/hosi.js`、画面は 点検/hosi_bot.js（自動で最後まで）・hosi_look.js（空の場面の写真）。
+- 星の表の元：[d3-celestial](https://github.com/ofrohn/d3-celestial)（BSD-3-Clause）。
+```
+Copyright (c) 2015, Olaf Frohn
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
 ## もどる（2026-12-27）
 - 決まりは共有フォルダの `ゲーム/あそぶページ/決まり/もどるボタンと言葉.md`。右上の「もどる」は `mini.js` が1つだけ持ち、いま出ている画面の `data-bk` のボタン（画面には出さない。コントローラーのBも同じ）か、遊びの途中なら「やめて、もどる？」を出す。新しい画面を作ったら、前へもどるボタンに `data-back data-bk` を付ける。
 - 右上の角（幅180・高さ115くらい）には、ほかの物を置かない。点検は `点検/bk.js`（全部の遊びで もどる・つづける・もどる）。

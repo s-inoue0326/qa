@@ -248,3 +248,5 @@
 /* しょくぶつ アイランド：説明の帯は お題の札の下（--qb は kusa.js が入れる） */
 .mi.mi-ks .mi-tip{top:var(--qb,174px)}.mi-ks .nh{max-width:min(760px,calc(100% - 90px))}@media (max-height:480px){.mi-ks .nh{max-width:62vw}}
 .nh-vm{clear:both}.nh-vm>p{font-size:17px;flex:1 1 0;min-width:0}.nh-vt b{color:#c22f28}@media (max-width:760px) and (min-height:481px){.nh-vm>p{flex:1 1 100%;font-size:15px}.nh-vm .nh-vo{margin-left:auto}.nh-vm .go{margin-left:0}}@media (max-height:480px){.nh-vm>p{font-size:13px;line-height:1.5}.nh-v .nh-vm button{margin:0}}
+/* ほしぞら アイランド：空を見上げている間は、星座に かさなる物を消す */
+.mi.hz-v .mi-msg.dg{visibility:hidden}.hz-v .ar{opacity:0}
