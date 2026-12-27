@@ -71,6 +71,13 @@
   function dancePic() { return isGirl() ? girlPic('dance') : boyPic('dance'); }
   function plainArt() { return isGirl() ? { idle: girlPic('stand'), joy: girlPic('stand') } : boyArt(true); }   // 戦い以外の場面（題・着がえ・ステータス）では、男の子も女の子も武器を持たない
   function kidPic(id, st, p) { return ART.kid[p].replace('{id}', id).replace('{s}', st); }   // たまごから生まれる子。st＝姿 1〜3
+  function eggTop() { var e = s.hero.egg || {}, l = C.T.eggChoice({ egg: { wait: e.wait, id: '' } }, e.id ? s.friends.concat(e.id) : s.friends); return eggPic(l.length ? l[0].type : 'hi', 0); }   // つぎに えらぶ たまごの絵（あたためている子がいる間も出せる）
+  // 倒した敵が たまごを落とす：相手の所から とび出して、手前（仲間の側）へ ころがる。c＝相手のまんなか [x, y, 幅]、gy＝地面の高さ
+  async function eggFall(ar, c, gy, off) {
+    var z = c[2] * 0.42, up = gy - z - (c[1] - z / 2), d = el('<img class="egf" src="' + eggTop() + '" alt="たまご" style="left:' + (c[0] - z * 1.7) + 'px;top:' + (gy - z) + 'px;width:' + z + 'px;height:' + z + 'px">'); await load([d.src]); if (off()) return; ar.appendChild(d); Sound.play('put');
+    await T.anim(d, [{ transform: 'translate(' + z * 1.2 + 'px,' + -up + 'px) scale(.2)', opacity: 0 }, { transform: 'translate(' + z * .8 + 'px,' + -up * 1.5 + 'px) scale(1) rotate(50deg)', opacity: 1, offset: .3 }, { transform: 'translateX(' + z * .3 + 'px) rotate(20deg)', offset: .6 }, { transform: 'translate(' + z * .12 + 'px,-22%) rotate(8deg)', offset: .78 }, { transform: 'none' }], 900); if (off()) return;
+    Sound.play('friend'); if (Yomi.ok()) Yomi.say('たまごを おとしたよ！'); await T.anim(d, [0, -10, 10, -10, 0].map(function (v) { return { transform: 'rotate(' + v + 'deg)' }; }), 500);
+  }
   function eggPic(t, n) { return ART.egg.src.replace('{t}', t).replace('{n}', n); }
   function foeArt(id) { return monArt(id, true); }   // 敵として出るときの絵。たまごの子は、章が進むと育った姿で出る（rules.json の wild.stage）
   function monArt(id, foe) {
@@ -284,7 +291,7 @@
   // 宿題のモンスターとの戦い（小さい子・まだ冒険を始めていない子）。冒険の子は、紙が全部終わった時・問題にできない紙があった時だけ、ここを通る
   async function battleHw() {
     var D = today(), lv0 = s.hero.lv, fa = friendArt(s.friend), coin = 0, adv = advOk(), q, i, back = function () { if (!adv) return home(); delete s.live; quiet = 0; save(); field(); };
-    var me = show('<div class="top"><div class="me" style="font-size:22px">宿題バトル</div>' + BK + '</div><div class="dojo snb owb" style="background-image:url(' + scenery(adv ? bgOf(Math.min(s.clear, C.last)) : '') + ')"><div class="snp"></div></div><div class="cmd"></div>'), cmd = $('.cmd'), F = hunt($('.dojo'), cmd, fa, function () { return me !== scene; }, adv); on('#bk', back); C.owDay(s, D); live({ k: 'pk' }); Bgm.play('battle');
+    var me = show('<div class="top"><div class="me" style="font-size:22px">宿題バトル</div>' + BK + '</div><div class="dojo snb owb" style="background-image:url(' + scenery(adv ? bgOf(Math.min(s.clear, C.last)) : '') + ')"><div class="snp"></div></div><div class="cmd"></div>'), cmd = $('.cmd'), F = hunt($('.dojo'), cmd, fa, function () { return me !== scene; }, adv); on('#bk', function () { var t = adv && s.ow && s.ow.f ? ran(0, 0, true) : ''; back(); ranSay(t); }); C.owDay(s, D); live({ k: 'pk' }); Bgm.play('battle');
     var bar = '', left = function () {
       var J = mine(), got = !J || eaten(J), n = got ? C.owNow(s, D).length : 0, w = J ? Yomu.left() : 0, a = J ? Yomu.list().length : 0, f = s.ow.f, m = n ? 1 + Math.ceil(Math.max(0, n - (f ? f.hp : 3)) / 3) : 0, h = '<b>' + (n ? (m > 1 || w ? 'モンスター あと' + m + '体' + (w ? '（紙 あと' + w + 'まい）' : '') : 'さいごの モンスター！') : w ? '紙を読んでいるよ ' + (a > 1 ? (a - w) + '/' + a + 'まい' : '…') : got ? '全部 たおした！' : '紙が 読めたよ！') + '</b>' + (Yomi.ok() ? '<button class="vb" data-vb=".snp" aria-label="残りの数を読む">🔊</button>' : '');
       if (h !== bar && me === scene) { $('.snp').innerHTML = bar = h; if (got && !$('.ygi')) goat($('.dojo'), 'gh'); }
@@ -295,7 +302,7 @@
       if (q.length) {
         var z = q[0], x = Pack.make(z.p, z.i, Math.random), o; await F.meet(more ? 3 : q.length); if (me !== scene) return off();
         o = { sub: 'pk', step: z.p.id, x: x, head: s.ow.rt.indexOf(C.owKey(z)) >= 0 ? 'もう一度、この問題！' : z.re ? '前にまちがえた問題' : '正解すると 攻撃！' };
-        o.done = function (r) { var a = s.ow.dr, e = C.subDone(s, r, D); coin += r.coin || 0; save(); return { exp: e, say: r.coin ? 'コイン ＋' + r.coin : r.right ? '正解！' : s.ow.dr > a ? 'また明日！' : 'あとで、もう一度！', ms: 500 }; };
+        o.done = function (r) { var a = s.ow.dr, e = C.subDone(s, r, D); C.eggMark(s.ow.f, r); coin += r.coin || 0; save(); return { exp: e, say: r.coin ? 'コイン ＋' + r.coin : r.right ? '正解！' : s.ow.dr > a ? 'また明日！' : 'あとで、もう一度！', ms: 500 }; };
         x = await quizBox(cmd, o); if (me !== scene) return off(); left(); var n = C.owNow(s, D).length; more = !!J && Yomu.left() > 0; await F.turn(x.right, !n && !more); if (me !== scene) return off(); if (n && !more && !s.ow.f) { await gate('l'); if (me !== scene) return off(); }   // 1体たおして、次が出る前
         if (n && !C.adv(s) && C.sg.turn(s, D, x.right, n) && !await probe(n)) return off();
         continue;
@@ -303,7 +310,7 @@
       if (!J) break;
       if (more) {                                // まだ読んでいる：準備運動。学年が決まっていない子・小さい子は、紙が読めるまで待つ
         if (s.small || !s.hero.grade) { if (!$('.yowt', cmd)) cmd.innerHTML = '<div class="tbt yowt"><p class="tbn">紙を 読んでいるよ</p><p>もう少し 待ってね。</p></div>'; await Yomu.next(); if (me !== scene) return off(); continue; }
-        await F.meet(3); if (me !== scene) return off(); x = await quizBox(cmd, { probe: 1, step: C.askStep(s, null, D, true), head: '準備運動！ 正解すると 攻撃', done: function (r) { var e = C.quizDone(s, null, 0, r, true, D); save(); return { exp: e, say: r.right ? '正解！' : 'その調子！', ms: 500 }; } }); if (me !== scene) return off(); await F.turn(x.right, false); if (me !== scene) return off();
+        await F.meet(3); if (me !== scene) return off(); x = await quizBox(cmd, { probe: 1, step: C.askStep(s, null, D, true), head: '準備運動！ 正解すると 攻撃', done: function (r) { var e = C.quizDone(s, null, 0, r, true, D); C.eggMark(s.ow.f, r); save(); return { exp: e, say: r.right ? '正解！' : 'その調子！', ms: 500 }; } }); if (me !== scene) return off(); await F.turn(x.right, false); if (me !== scene) return off();
         continue;
       }
       if (Yomu.of('ok').some(function (p) { return !p.own; })) { await Pack.own(); claim(); Yomu.of('ok').forEach(function (p) { if (!p.own) { p.st = 'ng'; p.why = '問題を出せませんでした。もう一度撮ってください。'; } }); continue; }
@@ -383,7 +390,7 @@
     async function meet(n) {                     // 最初の1体は、大きく「バトル スタート！」と出す
       var open = !began; began = true;   // 相手がいなければ、次の相手が出る。n＝残りの問題（最後の相手は、残りの数だけで倒せる）
       if (box && s.ow.f) return; var nw = !s.ow.f, l, m; if (nw) { l = C.wilds(s).map(function (x) { return x.id; }).filter(function (x) { return x !== last && x !== s.friend; }); if (!l.length) l = C.wilds(s).map(function (x) { return x.id; }); s.ow.f = { id: l[Math.floor(Math.random() * l.length)], max: Math.min(3, n) }; s.ow.f.hp = s.ow.f.max; }
-      last = s.ow.f.id; s.met[last] = 1; foe = foeArt(last); m = esc(C.nameOf(s, last)); await load([HA && HA.idle, HA && HA.attack, HA && HA.joy, foe.wild, foe.attack, foe.ko, fa.idle, fa.attack, fa.joy].filter(Boolean)); if (gone()) return; if (box) box.remove();
+      last = s.ow.f.id; s.met[last] = 1; foe = foeArt(last); m = esc(C.nameOf(s, last)); await load([HA && HA.idle, HA && HA.attack, HA && HA.joy, foe.wild, foe.attack, foe.ko, fa.idle, fa.attack, fa.joy].filter(Boolean)); if (gone()) return; if (box) box.remove(); $$('.egf', ar).forEach(function (x) { x.remove(); });
       box = el('<div class="hnt">' + (adv ? unit('hero', { idle: HA.idle, attack: HA.attack, joy: HA.joy, body: HA.body }, '') : '') + unit('friend', fa, '') + unit('foe', { idle: foe.wild, attack: foe.attack, hit: foe.hit || foe.wild, out: foe.ko, lay: foe.lay, wd: foe.wd }, '') + '<div class="plate"><b>' + blk(C.mon(last).type) + ' ' + m + '</b><div class="bar foe"><i></i></div></div></div>'); ar.appendChild(box); U = { h: $('.u.hero', box), f: $('.u.friend', box), e: $('.u.foe', box) }; place(); hp(); if (open) { var g = el('<div class="hgo"><b>バトル<br>スタート！</b></div>'); ar.appendChild(g); Sound.play(s.opt.calm ? 'put' : 'charge'); msg(nw ? m + 'が あらわれた！<br>問題に正解して、やっつけよう！' : m + 'との バトルの続きだ！'); if (Yomi.ok()) Yomi.say('バトル スタート！ せいかいして、やっつけよう！'); T.anim(U.e, [{ opacity: 0, transform: 'translateX(40%)' }, { opacity: 1, transform: 'none' }], 420); await T.anim(g, [{ opacity: 0, transform: 'scale(2)' }, { opacity: 1, transform: 'scale(1)', offset: .18 }, { opacity: 1, transform: 'scale(1)', offset: .85 }, { opacity: 0, transform: 'scale(1.1)' }], 1900, { fill: 'forwards' }); g.remove(); if (nw) save(); return; } if (!nw) return;
       msg(m + 'が 出てきた！<br>正解すると、攻撃が当たるよ！'); Sound.play('put'); await T.anim(U.e, [{ opacity: 0, transform: 'translateX(40%)' }, { opacity: 1, transform: 'none' }], 320); await T.wait(900); save();
     }
@@ -395,7 +402,7 @@
       }
       msg(big ? 'とどめだ！' : '攻撃が当たった！'); pose(U.f, 'attack'); if (U.h) pose(U.h, 'attack'); await Fx.play(ar, { type: type, lv: big ? 2 : 1, a: [U.f.offsetLeft + c[2] * (fa.flip ? 1 - m[0] : m[0]), U.f.offsetTop + c[2] * m[1]], b: f, gy: base }); if (gone()) return;
       s.ow.f.hp = end ? 0 : Math.max(0, s.ow.f.hp - 1); Sound.play(big && !s.opt.calm ? 'big' : 'hit'); hp(); await shake(U.e); if (gone()) return; pose(U.f, 'idle'); if (U.h) pose(U.h, 'idle'); if (s.ow.f.hp) { pose(U.e, 'idle'); save(); return; }
-      delete s.ow.f; s.ow.w = (s.ow.w || 0) + 1; save(); U.e.classList.remove('idle'); U.e.classList.add('out'); pose(U.e, 'out'); pose(U.f, 'joy'); if (U.h) pose(U.h, 'joy'); msg('たおした！'); Sound.play('get'); await T.wait(1000);
+      var fo = s.ow.f, eg = !tiny() && C.eggDrop(s, fo, fo.id, today()); delete s.ow.f; s.ow.w = (s.ow.w || 0) + 1; save(); U.e.classList.remove('idle'); U.e.classList.add('out'); pose(U.e, 'out'); pose(U.f, 'joy'); if (U.h) pose(U.h, 'joy'); msg('たおした！'); Sound.play('get'); if (eg) { await T.wait(350); if (gone()) return; msg('たおした！<br>たまごを落とした！'); await eggFall(ar, f, base, gone); await T.wait(700); } else await T.wait(1000);
     }
     return { meet: meet, turn: turn, off: function () { ro.disconnect(); } };
   }
@@ -574,7 +581,7 @@
   function isDone(e) { if (e.kind === 'chest') return !!s.open[e.id]; if (e.node == null) return false; if (e.node === C.last && s.clear > C.last) return C.door(s).end; return e.node < s.clear || (e.kind === 'battle' && e.node === s.clear && !!s.run[e.node] && s.run[e.node].i > e.i); }
   function foeOf(e) { return e.node === C.last ? C.bossId(s) : A.nodes[e.node].foes[e.i]; }
   function homesOn() { return Object.keys(s.homes).slice(0, FM.F.plots.length).map(function (id, i) { return { id: id, p: FM.F.plots[i] }; }); }
-  function fieldState() { var h = homesOn(), x = []; FM.F.plots.forEach(function (p, i) { if (h[i]) [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(function (d) { x.push([p[0] + d[0], p[1] + d[1]]); }); }); return { done: isDone, extra: x, hide: hidden, aim: aim }; }
+  function fieldState() { var h = homesOn(), x = []; FM.F.plots.forEach(function (p, i) { if (h[i]) [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(function (d) { x.push([p[0] + d[0], p[1] + d[1]]); }); }); return { done: isDone, extra: x, hide: hidden, wait: waits, aim: aim }; }
   // 頼みごと（2章から）の行き先。undefined＝いつもの行き先（次のマス）、null＝決まった場所が無い（外で戦う・問題を解く）
   function aim() {
     var t = C.tale(s); if (!t || t.phase === 'over' || t.phase === 'wait') return undefined;
@@ -583,14 +590,21 @@
   }
   function lostPut() { var t = C.tale(s), l = FM.F.ev.filter(function (e) { return e.kind !== 'found'; }); if (t && t.phase === 'do' && t.ask.kind === 'find') l.push({ id: 'lost', kind: 'found', at: t.ask.at }); FM.F.ev = l; }   // 探し物の箱は、頼まれている間だけ置く
   function goalText() {
-    var t = C.tale(s), p; if (t && (t.phase === 'over' || t.phase === 'wait' && C.door(s).open)) t = null; if (!t) return goalKind() === 'boss' ? doorText() : DO[goalKind()]; p = A.people[guest()].name;
+    var t = C.tale(s), p; if (t && (t.phase === 'over' || t.phase === 'wait' && C.door(s).open)) t = null; if (!t) return goalKind() === 'boss' ? doorText() : (p = FM.goal(fieldState())) && waits(p) ? 'モンスターと話そう' : DO[goalKind()]; p = A.people[guest()].name;
     return t.phase === 'hear' ? p + 'の話を聞こう' : t.phase === 'report' ? p + 'に知らせよう' : t.phase === 'wait' ? C.bar(s).gift ? '問題を解いて進もう' : 'レベル' + t.lv + 'で次の頼みごと' : esc(t.ask.goal) + (t.ask.n > 1 ? ' ' + t.n + '／' + t.ask.n : '');
   }
   // 話す人ごとに分かれた話（town.json の tale の end・first）。by＝boss・rec 塔の記録・sensei・pal 最初の仲間・空は地の文
   async function scenes(list, boss) {
     for (var i = 0; i < list.length; i++) { var x = list[i], me = scene, f = s.friends[0]; await talk(x.say, x.by === 'boss' ? monArt(boss).smile : x.by === 'sensei' ? ART.people.sensei.idle : x.by === 'pal' ? friendArt(f).idle : null, x.by === 'boss' ? C.nameOf(s, boss) : x.by === 'rec' ? '塔の記録' : x.by === 'sensei' ? A.people.sensei.name : x.by === 'pal' ? C.nameOf(s, f) : ''); if (me !== scene) return; }
   }
-  function hidden(e) { return e.kind === 'join' ? s.friends.indexOf(e.mon) >= 0 : FM.F.foes === 'hidden' && e.kind === 'battle' && !e.show && !isDone(e); }
+  function hidden(e) { return e.kind === 'join' ? s.friends.indexOf(e.mon) >= 0 : FM.F.foes === 'hidden' && e.kind === 'battle' && !e.show && !isDone(e) && !waits(e); }
+  function waits(e) { return !!(s.fled && s.fled[e.id]) && !isDone(e); }   // 一度逃げた、道の決まった敵。見える姿でその場に立ち、話しかけるまで始まらない（道は1本なので、勝つまで先へは行けない）
+  // 戦いから逃げた時。しばらくは敵を出さない（s.fl＝逃げた場所と、それから歩いた数。C.meetEase に渡す）。道の決まった敵なら、見える姿で待たせる。知らせる文 [画面, 声] を返す（ボスは空）
+  function ran(n, i, wild) {
+    if (!wild && A.nodes[n].kind === 'boss') return ''; s.fl = { at: s.pos.slice(), n: 0 }; var e = !wild && FM.F.ev.filter(function (x) { return x.kind === 'battle' && x.node === n && x.i === i; })[0];
+    if (!e || isDone(e)) return wild ? ['うまくにげた！', 'うまくにげた！ しばらくは出てこないよ。'] : ''; (s.fled = s.fled || {})[e.id] = 1; return ['モンスターが待っているよ', 'モンスターが待っているよ。話しかけると、戦えるよ。'];
+  }
+  function ranSay(t) { if (!t) return; toast(t[0]); if (Yomi.auto) { HUSH = Date.now() + 4000; Yomi.say(t[1]); } }   // 目的の文の読み上げが、この声を途中で切らないように、読んだことにする
   function innPos() { var e = FM.F.ev.filter(function (x) { return x.who === 'yado'; })[0], p = e && [e.at[0], e.at[1] + 1]; return p && FM.free(p[0], p[1], FM.solids(fieldState())) ? p : restPos(); }   // やられたときは 宿屋の前
   function restPos() { var id = s.rest || (s.warp.w2 ? 'w2' : 'w1'), e = FM.F.ev.filter(function (x) { return x.id === id; })[0], p = e && [e.at[0], e.at[1] + 1]; return p && FM.free(p[0], p[1], FM.solids(fieldState())) ? p : FM.F.start.slice(); }   // 負けたときに もどる所
   function skin() { var l = ART.map.skins; return l[(C.chap(s)) % l.length]; }   // 章ごとの景色（art.json の map）
@@ -633,7 +647,7 @@
       if (hidden(e) && !s.opt.calm) await startle();
       if (A.story[n + 1]) await once('n' + n, A.story[n + 1], nd.kind === 'boss' ? monArt(id).wild : null);
       if (nd.kind === 'boss') { var dr = C.door(s); if (!dr.open) return talk([['城の扉は', 'まだ閉じている。']].concat(dr.lv < dr.cap - 1 ? [['問題を解いて', C.bar(s).gift ? '進むと開く。' : 'レベル' + dr.cap + 'になると開く。']] : dr.why === 'tomorrow' ? [['明日また3問', '正解すれば開く。']] : dr.why ? [['最近の10問のうち', '1回目で正解 ' + dr.hit + '問。'], ['8問正解をめざして', '落ち着いて解こう。']] : [['あと少し！', C.bar(s).gift ? '問題を解くと開く。' : 'レベル' + dr.cap + 'になると開く。']]), monArt(id).wild); await once('lamp', A.story.lamp); }
-      if (e.show && await ask((nd.kind === 'boss' ? 'ボスの ' : '強い ') + esc(C.nameOf(s, id)) + 'だ！' + tip(id) + (C.tired(s) ? (tip(id) ? '' : '<br>') + 'HPかMPが減っている。<br>' : tip(id) ? '' : '<br>') + '戦う？', ['戦う！', 'やめておく']) === 1) return;
+      if ((e.show || waits(e)) && await ask((nd.kind === 'boss' ? 'ボスの ' : e.show ? '強い ' : '') + esc(C.nameOf(s, id)) + 'だ！' + tip(id) + (C.tired(s) ? (tip(id) ? '' : '<br>') + 'HPかMPが減っている。<br>' : tip(id) ? '' : '<br>') + '戦う？', ['戦う！', 'やめておく']) === 1) return;
       if (first) log('in', n); var D = s.run[n] || (s.run[n] = { i: 0, foes: nd.foes.slice() }); if (nd.kind === 'boss') D.foes = [id]; D.i = e.i; save(); await iris();
       if (await battle(n, D.foes, e.i) !== 'win') return; quiet = 0; if (n < s.clear) done(n); else field();
     },
@@ -731,7 +745,7 @@
   // 宿題がある間に出会った時。冒険の子は、ふだんの戦い（battle）のまま、出る問題だけが紙の問題になる
   async function hwMeet(m) { var me = scene; if (!await absorb(function (t) { toast(t); return T.wait(1500); }) || me !== scene) return; return advOk() && (C.owNow(s, today()).length || Yomu.left()) ? meet(m) : battleHw(); }
   async function meet(m) {
-    if (s.opt.calm && !AU && await ask(esc(C.nameOf(s, m.id)) + 'を見つけた。<br>戦う？', ['戦う', '通りすぎる'])) { quiet = 0; return; }   // 敵の出方「聞いてから」：先に知らせて、選べる
+    if (s.opt.calm && !AU && await ask(esc(C.nameOf(s, m.id)) + 'を見つけた。<br>戦う？', ['戦う', '通りすぎる'])) { quiet = 0; ran(0, 0, true); return; }   // 敵の出方「聞いてから」：先に知らせて、選べる
     quick(); if (!s.opt.calm) await startle(); await iris(); if (await battle(m.n, [m.id], 0, true) === 'win') { quiet = 0; await save(); var mg = scene; await gate('f'); if (mg === scene) field(); } }
   function put() { var b = $('#bg'); if (!b) return; b.innerHTML = bags(); b.classList.add('on'); clearTimeout(b.t); b.t = setTimeout(function () { b.classList.remove('on'); }, 2600); }
   var DO = { battle: 'モンスターを探そう', boss: 'ボスにいどもう', road: '黄色い道を進もう', dig: '岩をほろう', build: '家を建てよう' }, ARR = '<svg viewBox="0 0 24 24"><path d="M12 4l9 14H3z" fill="currentColor"/></svg>';
@@ -757,10 +771,10 @@
     });
   }
   function padHtml(names) { return '<div class="pad">' + ['up', 'left', 'right', 'down'].map(function (d) { return '<span data-d="' + d + '">' + ARR + '</span>'; }).join('') + '<i class="knob"></i></div><div class="abxy">' + names.map(function (x) { return '<button data-k="' + x[0] + '"><b>' + x[0].toUpperCase() + '</b><i aria-hidden="true">' + Eoto.find(x[1]) + '</i><small>' + x[1] + '</small></button>'; }).join('') + '</div>'; }
-  var GOAL = '';
+  var GOAL = '', HUSH = 0;   // HUSH＝この時までは、目的の文を読まずに読んだことにする
   function field() {
     if (s.opt.noauto) AU = null;
-    if (Yomi.auto) setTimeout(function () { var g = $('.todo'), t = g && g.textContent; if (t && t !== GOAL && !document.querySelector('.ov')) { GOAL = t; Yomi.read(g); } }, 900);   // 次にすることが変わったら、声で言う
+    if (Yomi.auto) setTimeout(function () { var g = $('.todo'), t = g && g.textContent; if (t && t !== GOAL && !document.querySelector('.ov')) { GOAL = t; if (Date.now() > HUSH) Yomi.read(g); } }, 900);   // 次にすることが変わったら、声で言う
     lostPut(); if (!FM.free(s.pos[0], s.pos[1], FM.solids(fieldState()))) s.pos = restPos();   // 何かで通れない所にいたら、休む所へ
     FM.F.ev.forEach(function (e) { if (e.kind === 'warp' && Math.abs(e.at[0] - s.pos[0]) + Math.abs(e.at[1] - s.pos[1]) <= 3) s.warp[e.id] = 1; });
     lostKid(); tune(); var last = A.nodes.length - 1, h = heroArt(), fa = friendArt(s.friend), us = [h.idle, 'img/tochi.webp', fa.idle, ART.starters[PET()].idle, ART.starters[PET(1)].idle, ART.starters.p3.idle, ART.starters.p4.idle, ART.people[guest()].idle].concat(C.TYPES.map(Pixel.tile), FM.F.ev.filter(function (e) { return e.kind === 'person'; }).map(function (e) { return ART.people[e.who].idle; }), FM.F.ev.filter(function (e) { return e.kind === 'shop' && e.who !== 'mise'; }).map(function (e) { return YATAI + e.who + '.webp'; })), home = homesOn().map(function (x) { return { img: homePic(x.id), x: x.p[0], y: x.p[1] + 1, dx: 0.5, dy: 0.25, size: 2.5, flat: true }; });
@@ -778,9 +792,9 @@
           s.pos = p; FM.F.ev.forEach(function (e) { if (e.kind === 'warp' && !s.warp[e.id] && Math.abs(e.at[0] - p[0]) + Math.abs(e.at[1] - p[1]) <= 3) { s.warp[e.id] = 1; s.rest = e.id; Sound.play('heal'); toast('ワープ石が光った！'); } });
           if (Date.now() - posAt > 2500) { posAt = Date.now(); save(); }
           var in1 = FM.safe(p[0], p[1]); tune(); if (in1 !== town) { town = in1; if (hwOn() && $('.todo')) $('.todo').innerHTML = hwGoal(); toast(in1 ? '町に着いた。ここは安全！' : 'モンスターが出るぞ！'); }
-          var hw = hwOn(), near = function () { return FM.F.ev.some(function (e) { return (e.kind === 'warp' || (e.node != null && !isDone(e))) && Math.abs(e.at[0] - p[0]) + Math.abs(e.at[1] - p[1]) <= 2; }); };
+          if (s.fl && ++s.fl.n >= R.meet.flee.long) delete s.fl; var ez = C.meetEase(s.fl, p), hw = hwOn(), near = function () { return FM.F.ev.some(function (e) { return (e.kind === 'warp' || (e.node != null && !isDone(e))) && Math.abs(e.at[0] - p[0]) + Math.abs(e.at[1] - p[1]) <= 2; }); };
           if (hw && in1) return; quiet++; if (in1 || (!hw && !s.clear && !(s.run[0] && s.run[0].i)) || FM.F.foes !== 'hidden' || near()) return;
-          var z = FM.zone(p[1]), m = z && C.meet(s, FM.tile(p[0], p[1]), quiet, z, !!AU, hw && R.meet.hw.max); if (m) { act(function () { return hw ? hwMeet(m) : meet(m); }); return false; }   // 宿題がある間も、間かくと相手はふだんの冒険と同じ。町の中では出ず、町の中の歩数も数えない
+          var z = FM.zone(p[1]), m = z && C.meet(s, FM.tile(p[0], p[1]), quiet, z, !!AU, hw && R.meet.hw.max, ez); if (m) { act(function () { return hw ? hwMeet(m) : meet(m); }); return false; }   // 宿題がある間も、間かくと相手はふだんの冒険と同じ。町の中では出ず、町の中の歩数も数えない
         },
         onEvent: function (e) { Sound.unlock(); Sound.play('tap'); act(function () { return EV[e.kind](e); }); } });
       var go = function (q) { return function () { if (!run && !T.paused) $(q).click(); }; };
@@ -1081,11 +1095,11 @@
     }
     // 途中で終わる：勝ちや負けが決まったあとの演出中なら、その結果を先に記録へ入れる
     var G1 = null, L1 = null, hwWas = false;   // hwWas＝この戦いで宿題の問題を出した
-    function take() { if (G1) return G1; delete s.live; G1 = C.win(s, n, id, wild, B); if (hwWas) s.ow.w = (s.ow.w || 0) + 1; if (B.lamp) { s.boss[id] = { ok: B.lamp.ok, n: B.lamp.asked, win: 1 }; log('boss', id); } if (!wild) { if (idx + 1 < foes.length) s.run[n] = { i: idx + 1, foes: foes }; else C.clearNode(s, n); } return G1; }
+    function take() { if (G1) return G1; delete s.live; G1 = C.win(s, n, id, wild, B); G1.egg = C.eggDrop(s, B, id, today()); if (hwWas) s.ow.w = (s.ow.w || 0) + 1; if (B.lamp) { s.boss[id] = { ok: B.lamp.ok, n: B.lamp.asked, win: 1 }; log('boss', id); } if (!wild) { if (idx + 1 < foes.length) s.run[n] = { i: idx + 1, foes: foes }; else C.clearNode(s, n); } return G1; }
     function drop() { if (L1) return L1.n; delete s.live; if (B.flee) { C.flee(s, B); log('flee', null, id); C.keepHp(s, B); L1 = { n: 0 }; return 0; } if (B.lamp) s.boss[id] = { ok: B.lamp.ok, n: B.lamp.asked }; L1 = { n: C.lose(s, n, wild, B, id) }; if (wild) log('wild', null, id); else log('lose', n, id); C.heal(s); s.pos = innPos(); return L1.n; }
     quit = { get say() { return B.over || B.flee ? 'ここまでの記録は、残るよ。' : 'この戦いの途中から、<br>また続けられるよ。'; }, f: function () { ro.disconnect(); if (G1 || L1) return; if (B.over === 'win') { C.keepHp(s, B); take(); } else if (B.over || B.flee) drop(); quiet = 0; } };
     function keepBoss() { if (B.lamp) s.keepB = { id: id, ok: B.lamp.ok, hp: B.enemy.hp / B.enemy.s.hp }; }
-    function leave() { if (!B.over) { C.keepHp(s, B); keepBoss(); } C.unfuse(s, B); quiet = 0; ro.disconnect(); field(); return 'left'; }
+    function leave() { if (!B.over) { C.keepHp(s, B); keepBoss(); } C.unfuse(s, B); quiet = 0; ro.disconnect(); var t = ran(n, idx, wild); field(); ranSay(t); return 'left'; }
     // HPが0になった時：仲間が前へ出てかばい、2人とも回復して、同じ戦いが続く（数は rules.json の kabau）
     async function kabau(up) {
       var f = center(FU), h = center(HU), dx = h[0] - f[0] + h[2] * 0.35; cmd.innerHTML = '<div class="wz st a"><b>' + esc(C.nameOf(s, s.friend)) + 'がかばった！</b><span>HPが回復！ 続けて戦おう！</span></div>'; Sound.play('guard');
@@ -1187,13 +1201,13 @@
       var g = take(); if (boss) delete s.keepB; save();
       Bgm.play(null); await foeDown(); if (me !== scene) return 'left'; Sound.play('win'); T.wait(420).then(function () { if (me === scene) Bgm.play('win'); }); var dn = HA.dance && B.hero.hp > 0 && !T.still && img(HA.dance).naturalWidth; if (dn) { var DB = ART.girl.dance.body, di = el(dancer()), z = DB[2] * 100; di.style.cssText = 'width:' + z + '%;height:' + z + '%;left:' + (50 - DB[0] * z) + '%;top:' + (HA.body[1] * 100 - DB[1] * z) + '%'; $('.in', U.hero).appendChild(di); U.hero.classList.remove('idle'); U.hero.classList.add('dan'); dance(di, HA.dance); }
       ['hero', 'friend'].forEach(function (k) { if (B[k].hp > 0 && !(dn && k === 'hero')) { pose(U[k], 'joy'); T.anim(U[k], [{ transform: 'none' }, { transform: 'translateY(-14%)' }, { transform: 'none' }, { transform: 'translateY(-14%)' }, { transform: 'none' }], 700); } });
-      await T.wait(750); if (me !== scene) return 'left';
-      cmd.innerHTML = '<div class="hd"><span class="grow">' + esc(C.nameOf(s, id)) + 'に勝った！</span></div>' + expBox() + '<div class="row c wnr"><span class="cnt">' + blk(g.type) + ' ＋' + g.mat + '</span><span class="cnt">' + coins('＋' + g.coin) + '</span>' + (g.pot ? '<span class="cnt">' + pots('＋1') + '</span>' : '') + '<button class="go" id="nx">' + (idx + 1 < foes.length ? '次へ' : 'やったー！') + '</button></div>';
+      await T.wait(750); if (me !== scene) return 'left'; if (g.egg) { cmd.innerHTML = '<div class="tbt"><p class="tbn">たまごを落とした！</p></div>'; await eggFall(ar, center(U.enemy), U.enemy.offsetTop + U.enemy.offsetHeight, function () { return me !== scene; }); if (me !== scene) return 'left'; }
+      cmd.innerHTML = '<div class="hd"><span class="grow">' + esc(C.nameOf(s, id)) + 'に勝った！' + (g.egg ? '<br>たまごを落とした！' : '') + '</span></div>' + expBox() + '<div class="row c wnr"><span class="cnt">' + blk(g.type) + ' ＋' + g.mat + '</span><span class="cnt">' + coins('＋' + g.coin) + '</span>' + (g.pot ? '<span class="cnt">' + pots('＋1') + '</span>' : '') + (g.egg ? '<span class="cnt"><img class="egc" src="' + eggTop() + '" alt="たまご"> ＋1</span>' : '') + '<button class="go" id="nx">' + (idx + 1 < foes.length ? '次へ' : 'やったー！') + '</button></div>';
       fillExp(); T.speed(1); await new Promise(function (ok) { on('#nx', ok, cmd); if (au()) T.wait(1300).then(ok); }); if (me !== scene) return 'left'; await grew(g.lv0); return 'win';
     }
     if (B.flee) {
-      AU = null; drop(); Bgm.play(null); await save(); say.style.display = 'none'; cmd.innerHTML = '<div class="hd"><span class="grow">' + esc(C.nameOf(s, id)) + 'は にげてしまった！</span></div>'; Sound.play('dodge'); U.enemy.classList.remove('idle'); await T.anim(U.enemy, [{ transform: 'none', opacity: 1 }, { transform: 'translateX(-12%)', opacity: 1, offset: 0.25 }, { transform: 'translateX(160%)', opacity: 0 }], 700); U.enemy.style.visibility = 'hidden'; await T.wait(500); if (me !== scene) return 'left';
-      await talk([['問題を読む前に', '答えを押したみたい。'], ['ゆっくり読んで答えると、', '攻撃が当たるよ。']]); if (me !== scene) return 'left'; await grew(B.lv0); field(); return 'lose';
+      AU = null; drop(); var rt = ran(n, idx, wild); Bgm.play(null); await save(); say.style.display = 'none'; cmd.innerHTML = '<div class="hd"><span class="grow">' + esc(C.nameOf(s, id)) + 'は にげてしまった！</span></div>'; Sound.play('dodge'); U.enemy.classList.remove('idle'); await T.anim(U.enemy, [{ transform: 'none', opacity: 1 }, { transform: 'translateX(-12%)', opacity: 1, offset: 0.25 }, { transform: 'translateX(160%)', opacity: 0 }], 700); U.enemy.style.visibility = 'hidden'; await T.wait(500); if (me !== scene) return 'left';
+      await talk([['問題を読む前に', '答えを押したみたい。'], ['ゆっくり読んで答えると、', '攻撃が当たるよ。']]); if (me !== scene) return 'left'; await grew(B.lv0); field(); if (rt && !wild) ranSay(['モンスターが もどってきたよ', 'モンスターが もどってきたよ。はなしかけると、たたかえるよ。']); return 'lose';
     }
     var dim = B.lamp && B.lamp.ok < B.lamp.need && (B.hero.hp > 0 || B.friend.hp > 0); AU = null; var lost = drop(); Bgm.play(null); Sound.play('lose'); cmd.innerHTML = '<div class="hd"><span class="grow">' + (dim ? 'ランプが足りなかった…' : '力つきてしまった…') + '</span></div>'; await save(); await T.wait(1100); if (me !== scene) return 'left'; Bgm.play('lose');
     await talk([dim ? ['ランプが ' + B.lamp.ok + '個ついた。', '全部で' + B.lamp.need + '個必要だ。'] : ['力つきてしまった…', '宿屋で目が覚めた。']].concat(lost ? [['コインを' + lost + '枚', '落としてしまった。']] : [], wild || B.lamp ? [] : [['次は少し', '楽になる。']])); if (me !== scene) return 'left'; await grew(B.lv0); if (B.lamp && await ask('特訓をする？<br>次のボスが少し<br>楽になる。', ['する', 'また今度']) === 0) { train(); return 'lose'; } field(); toast('HPとMPが全回復した！'); return 'lose';
@@ -1391,7 +1405,7 @@
     var i = await ask((l.length > 1 ? 'どちらのたまごを<br>あたためる？' : 'このたまごを<br>あたためよう！'), l.map(function (e) { return '<img src="' + eggPic(e.type, 0) + '" alt=""><span>' + blk(e.type) + ' ' + R.types[e.type] + '</span>'; }), 'nw egs');
     C.T.eggWarm(s.hero, l[i].id); Sound.play('get'); save(); if (me !== scene) return false; if (was !== s.friend + C.stage(s, s.friend)) { field(); return false; } hud(); return true;
   }
-  function found() { Sound.play('get'); var l = C.T.eggChoice(s.hero, s.friends); return talk(A.story.egg, eggPic(l.length ? l[0].type : 'hi', 0)); }
+  function found(by) { Sound.play('get'); return talk(by === 'drop' ? A.story.eggDrop : A.story.egg, eggTop()); }
   // 絵の動きが おわってから ボタンを出す
   function stage(html, txt, btns, play) {
     var p = ask('<div class="stg2">' + html + '</div><div class="stx">' + txt + '</div>', btns, 'nw'), o = $$('.ov', document.body).pop(); o.classList.add('wt2');

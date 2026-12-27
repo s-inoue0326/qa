@@ -27,18 +27,22 @@
       var m = mon(id), c = W.homeOf(id); if (c < 0) c = c0 || 0; if (!m) return 0; var l = D.home[c + 1] || [], i = l.indexOf(id), p = i < 0 ? 1 : i / l.length, j = 0, r = W.rate(c, id); while (j < 3 && p >= D.from[j]) j++;
       if (W.kind(id)) j = 3; var t = G.stats(R, 'enemy', c * 10 + R.foe.lvIn[j], { tier: m.tier, role: m.role, st: m.st }); return Math.round(t.hp * r.hp + (t.atk + t.mag) * r.atk + t.def + t.spd);
     };
+    // 会ったことがあるか（戦いが始まると s.met、勝つと s.beaten に入る）
+    function seen(s, id) { return !!((s.met && s.met[id]) || (s.beaten && s.beaten[id])); }
+    // さいごに会った D.last 体を のぞく。だれも残らなければ、のぞく数を1つずつへらす（前に会った子ほど 先にもどる）
+    function far(l, last) { for (var n = Math.min(D.last, last.length), f; n > 0; n--) { f = l.filter(function (k) { return last.slice(-n).indexOf(k) < 0; }); if (f.length) return f; } return l; }
     // 出会う子を1体きめる。o = { c:章 0〜9, i:章の中の進み 0〜3, tile:マスの文字か場所の名前 }、r＝0〜1 の数を返す関数
     W.pick = function (s, o, r) {
       var w = W.st(s), id = '', i, x = r(), y = r(), z = r();
       for (i = 0; i < w.got.length && !id; i++) if (W.ready(w.got[i])) { id = w.got[i]; w.got.splice(i, 1); }
-      if (!id) D.special.list.forEach(function (t) { if (!id && t.by === 'place' && t.v === o.tile && W.ready(t.id) && x < D.special.rate) id = t.id; });
-      if (!id && o.i > 0 && W.ready(rareOf(o.c)) && (++w.n >= D.rare.cap || y < D.rare.rate)) { id = rareOf(o.c); w.n = 0; }
+      if (!id) D.special.list.forEach(function (t) { if (!id && t.by === 'place' && t.v === o.tile && W.ready(t.id) && x < D.special.rate && w.last.indexOf(t.id) < 0) id = t.id; });
+      if (!id && o.i > 0 && W.ready(rareOf(o.c)) && (++w.n >= D.rare.cap || y < D.rare.rate && w.last.indexOf(rareOf(o.c)) < 0)) { id = rareOf(o.c); w.n = 0; }
       if (!id) {
-        var b = (D.build[o.c + 1] || []).filter(function (k) { return W.ready(k) && (mon(k).tier !== 'l' || o.i > 2); }), l = [];
-        if (z < D.share && b.length) l = b.map(function (k) { return [k, 1]; });
-        else { l = W.locals(o.c, o.i).map(function (k) { return [k, 1]; }).concat(W.backs(o.c).map(function (k) { return [k, D.back.w]; })); if (!l.length) l = b.map(function (k) { return [k, 1]; }); }
-        var f = l.filter(function (k) { return w.last.indexOf(k[0]) < 0; }); l = f.length ? f : l.length > 1 ? l.filter(function (k) { return k[0] !== w.last[w.last.length - 1]; }) : l;
-        var t = l.reduce(function (a, k) { return a + k[1]; }, 0) * r(); for (i = 0; i < l.length - 1 && (t -= l[i][1]) >= 0; i++); id = l[i][0];
+        var b = (D.build[o.c + 1] || []).filter(function (k) { return W.ready(k) && (mon(k).tier !== 'l' || o.i > 2); }), l = [], a, q, n, nw;
+        if (z < D.share) l = b.filter(function (k) { return w.last.indexOf(k) < 0; });
+        if (!l.length) { a = W.locals(o.c, o.i); q = W.backs(o.c); n = q.length * D.back.w; l = r() * (a.length + n) < n ? q : a; }   // この章の子か、前の章の子か
+        l = far(l.length ? l : b, w.last); nw = l.filter(function (k) { return !seen(s, k); }); if (nw.length && r() < D.fresh) l = nw;   // まだ会っていない子が先
+        id = l[Math.floor(r() * l.length)];
       }
       w.last.push(id); while (w.last.length > D.last) w.last.shift(); return id;
     };
