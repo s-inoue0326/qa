@@ -3,12 +3,13 @@ var fs = require('fs'), path = require('path'), http = require('http'), pw = req
 var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg' };
 var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, function (e, b) { if (e) { r.writeHead(404); return r.end(); } if (/js\/ui\.js$/.test(f)) b = String(b).replace('/*END*/', 'window.__t = { save: function () { return s; }, put: save, setting: setting, title: title, dungeon: dungeon, today: today };/*END*/'); r.writeHead(200, { 'Content-Type': MT[path.extname(f)] || 'text/plain' }); r.end(b); }); });
 function is(k, a, b) { var ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) bad++; console.log(ok ? 'ok' : 'NG', k, ok ? '' : JSON.stringify(a) + ' ≠ ' + JSON.stringify(b)); }
+var D = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 var PK = { v: 1, packs: [
-  { id: 'p261226a', d: '2026-12-26', g: 2, t: 'かけ算の文章題《ぶんしょうだい》と たんい', q: [
+  { id: 'p261226a', d: D, g: 2, t: 'かけ算の文章題《ぶんしょうだい》と たんい', q: [
     ['1つの ふくろに あめが 6こずつ 入っています。ふくろは 4つ あります。となりの人《ひと》に 3こ あげると、のこりは 何こ ですか？', '21こ', '24こ', '27こ', '6 × 4 ＝ 24、24 − 3 ＝ 21'],
     ['8 × 7 は？', '56', '54', '63', '8の だんの 九九'], ['「<b>」', '1', '2', '3', 'だめな問題'],
     ['水《みず》を はかる たんいは どれ？', 'デシリットル', 'センチメートル', 'じかんと ふん', 'かさは L・dL・mL で はかる']] },
-  { id: 'p261226b', d: '2026-12-26', g: 3, t: 'わり算', q: [['36 ÷ 4 は？', '9', '8', '7', '4 × 9 ＝ 36']] }] };
+  { id: 'p261226b', d: D, g: 3, t: 'わり算', q: [['36 ÷ 4 は？', '9', '8', '7', '4 × 9 ＝ 36']] }] };
 setTimeout(function () { console.log("時間切れ"); process.exit(2); }, 200000);
 (async function () {
   await new Promise(function (ok) { srv.listen(0, ok); }); var br = await pw.chromium.launch(), url = 'http://127.0.0.1:' + srv.address().port + '/asobu/';
