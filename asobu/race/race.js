@@ -22,6 +22,7 @@
 
   // 対戦の部品は、使うときだけ読む
   function vsParts() { return script(BASE + 'lib/jsqr.js', function () { return root.jsQR; }).then(function () { return script(BASE + 'lib/qrcode.js', function () { return root.qrcode; }); }).then(function () { return script(BASE + 'link.js' + VER, function () { return root.RaceLink; }); }).then(function () { return script(BASE + 'vs.js' + VER, function () { return root.RaceVs; }); }); }
+  function ptParts() { return script(BASE + 'party.js' + VER, function () { return root.RaceParty; }); }
   function canVs() { return !!(root.RTCPeerConnection && navigator.mediaDevices && navigator.mediaDevices.getUserMedia); }
 
   function open(opt) {
@@ -99,15 +100,21 @@
       });
     }
     function menu() {
-      if (vs && vs.on) return vs.room();
+      if (vs && vs.on) return vs.room(); if (pt) pt.close();
       paid = back = false; now = null; mode = 'menu'; engine(false); bgm('town'); hud(false); prepare();
-      var o = ov('<div class="rc-tt rc-out"><span>ブロック</span> <span>カート</span></div><div class="rc-pn">' + picks() + rowC() + rowV() + rowH() + '<p class="rc-hint"><span data-say></span><br>走《はし》る前《まえ》に問題《もんだい》。正解《せいかい》した数《かず》だけ、加速《かそく》の門《もん》が光《ひか》る！</p><div class="rc-c">' + (opt.solo ? '' : '<button data-back>もどる</button>') + '<button data-help>操作《そうさ》と技《わざ》</button>' + (canVs() ? '<button data-vs>2台《だい》で対戦《たいせん》</button>' : '') + '<button class="go" data-go>スタート</button></div></div>', 'pick');
+      var o = ov('<div class="rc-tt rc-out"><span>ブロック</span> <span>カート</span></div><div class="rc-pn">' + picks() + rowC() + rowV() + rowH() + '<p class="rc-hint"><span data-say></span><br>走《はし》る前《まえ》に問題《もんだい》。正解《せいかい》した数《かず》だけ、加速《かそく》の門《もん》が光《ひか》る！</p><div class="rc-c">' + (opt.solo ? '' : '<button data-back>もどる</button>') + '<button data-help>操作《そうさ》と技《わざ》</button>' + (canVs() || navigator.getGamepads ? '<button data-many>みんなで対戦《たいせん》</button>' : '') + '<button class="go" data-go>スタート</button></div></div>', 'pick');
       var SAY = ['助《たす》けなし。3段階目《だんかいめ》のダッシュ（ピンク）も出《だ》せる', 'コースから落《お》ちそうなときだけ助《たす》ける', '道《みち》に合《あ》わせて自動《じどう》で曲《ま》がる'], tell = function () { o.querySelector('[data-say]').innerHTML = F(SAY[S.assist]); }; tell(); wire(o, null, tell);
       o.addEventListener('click', function (e) {
         var b = e.target.closest('button'), d = b && b.dataset; if (!b) return; if (d.help != null) return help(menu);
-        if (d.go != null) return ask(); if (d.vs != null) return versus(b); if (d.back != null) return close();
+        if (d.go != null) return ask(); if (d.many != null) return many(); if (d.back != null) return close();
       });
     }
+    // みんなで対戦：1台の画面を分ける（party.js）か、iPad 2台をつなぐ（vs.js）か
+    function many() {
+      var o = ov('<div class="rc-pn rc-many"><h2>みんなで対戦《たいせん》</h2>' + (navigator.getGamepads ? '<button data-pt><b>この1台《だい》で</b><span>2〜4人《にん》。画面《がめん》を分《わ》けて走《はし》る。1人《ひとり》に1つコントローラーを使《つか》う</span></button>' : '') + (canVs() ? '<button data-vs><b>2台《だい》をつないで</b><span>2人《ふたり》。1人《ひとり》1台《だい》で走《はし》る。同《おな》じWi-Fiを使《つか》う</span></button>' : '') + '<div class="rc-c"><button data-back>もどる</button></div></div>', 'mid');
+      o.addEventListener('click', function (e) { var b = e.target.closest('button'), d = b && b.dataset; if (!b) return; if (d.back != null) menu(); else if (d.vs != null) versus(b); else if (d.pt != null) party(b); });
+    }
+    function party(b) { b.disabled = true; ptParts().then(function () { if (dead || mode !== 'menu') return; pt = pt || root.RaceParty.make(api4); return pt.open(); }).catch(function (e) { if (root.console) console.error(e); b.disabled = false; b.textContent = '読みこめなかった'; }); }
     var TIPS = [['スタートダッシュ', '「2」が出《で》たら、すぐAを押《お》し続《つづ》ける。早《はや》すぎると止《と》まる'], ['ドリフト', '曲《ま》がりながらRを押《お》し続《つづ》け、火花《ひばな》が出《で》たらはなすと加速《かそく》。青《あお》→オレンジ→ピンクの順《じゅん》に長《なが》い（ピンクはハンドルが「自分《じぶん》で」のときだけ）'], ['ジャンプ台《だい》', '飛《と》ぶときにRを押《お》すと1回転《かいてん》。着地《ちゃくち》で加速《かそく》'], ['風《かぜ》よけ', '前《まえ》の車《くるま》のすぐ後《うし》ろを走《はし》り続《つづ》けると加速《かそく》'], ['アイテムで守《まも》る', 'Lを押《お》している間《あいだ》、後《うし》ろに構《かま》える。はなすと使《つか》う。スティックの上《うえ》で前《まえ》へ、下《した》で後《うし》ろへ']];
     function help(back) {
       var o = ov('<div class="rc-pn"><h2>操作《そうさ》と技《わざ》</h2><p class="rc-keys"><span><b>A</b>アクセル</span> <span><b>B</b>ブレーキ・バック</span> <span><b>R</b>ジャンプ・ドリフト</span> <span><b>L</b>アイテム</span> <span><b>X</b>後《うし》ろを見《み》る</span></p><dl class="rc-tips">' + TIPS.map(function (t) { return '<dt>' + t[0] + '</dt><dd>' + t[1] + '</dd>'; }).join('') + '</dl><div class="rc-c"><button class="go" data-back>わかった</button></div></div>', 'mid'); o.querySelector('.go').onclick = back;
@@ -118,6 +125,12 @@
       lobby: function () { mode = 'menu'; engine(false); bgm('town'); hud(false); prepare(); },
       // 相手との通信が切れた：レース中なら コンピューターが代わって続ける
       cut: function (inRoom) { if (dead) return; if (mode === 'race' || mode === 'goal' || mode === 'count') { g.cut(); var rs = $('.rc-res'); if (rs) { rs.insertAdjacentHTML('beforebegin', F('<p class="rc-lkt end"><b>相手《あいて》との対戦《たいせん》は終《お》わった。</b>次《つぎ》は1人《ひとり》で走《はし》る</p>')); var en = $('.rc-ov [data-back]'); en.innerHTML = F(opt.solo ? '選《えら》び直《なお》す' : '終《お》わる'); en.onclick = opt.solo ? menu : close; } if (mode !== 'goal') msg('<small>相手《あいて》との通信《つうしん》が切《き》れた<br>コンピューターが代《か》わって走《はし》る</small>', 'ng', 3); return; } clear(); mode = 'menu'; var o = ov('<div class="rc-pn rc-ask"><h2>相手《あいて》との通信《つうしん》が切《き》れた</h2><p class="rc-hint">相手《あいて》が対戦《たいせん》をやめたか、Wi-Fiが切《き》れた</p><div class="rc-c"><button class="go">わかった</button></div></div>', 'mid'); o.querySelector('.go').onclick = menu; } };
+    // ---- 1台の画面を分けて 2〜4人（party.js）。参加の画面から結果までは pt.on ----
+    var pt = null, api4 = { F: F, S: S, el: el, NAME: NAME, ITEMS: Object.keys(ITEM), star: SVG.star, pauseIcon: SVG.pause, esc: esc, full: full, ov: ov, off: off, snd: snd, cast: cast, quiz: quiz, start: start, prepare: prepare, later: later, clear: clear, press: pressed, view: function () { return view; }, g: function () { return g; }, mode: function (m) { if (m) mode = m; return mode; }, icon: function (k) { return BASE + 'm/icon_' + k + '.webp' + VER; },
+      map: function (c) { mx = c.getContext('2d'); }, pause: function () { pause(); }, menu: function () { clear(); menu(); }, quiet: function () { hud(false); engine(false); bgm('town'); el.classList.add('rc-gp'); },
+      note: function (x, sec) { log.push(x); if (opt.onAnswer) try { opt.onAnswer(x.q, x.ok && !x.again, { again: x.again, ok: x.ok, pick: x.pick, sec: sec }); } catch (e) {} },
+      // 記録とコインは、1人目が「いつもの」問題で答えた分だけ（l が無ければ何もしない）
+      paid: function (l) { mode = 'end'; release(); engine(false); bgm('win'); if (!l) return ''; var r = tally(g.result(), l), t = ''; if (opt.onResult) try { t = opt.onResult(r); } catch (e) {} return t; } };
     function versus(b) { b.disabled = true; vsParts().then(function () { if (dead || mode !== 'menu') return; vs = vs || root.RaceVs.make(api2); vs.open(); }).catch(function (e) { if (root.console) console.error(e); b.disabled = false; b.textContent = '読みこめなかった'; }); }
     function go() { if (vs && vs.on) vs.ready(); else start(); }
     function cast() { var l = ['unicorn', 'phoenix', 'ghost', 'grass', 'ice', 'metal', 'water'], i, j, x; for (i = l.length - 1; i > 0; i--) { j = Math.floor(Math.random() * (i + 1)); x = l[i]; l[i] = l[j]; l[j] = x; } return [S.who].concat(l.slice(0, 5)); }
@@ -149,7 +162,7 @@
     // ---- ページを読み直しても 続きから：snap() を JSON で取っておき、Race.open({ from: それ }) で続ける ----
     // 続きが無いとき（結果が出たあと、2台の対戦）は null
     function snap() {
-      if (dead || paid || vs && vs.on || mode === 'link') return null; if (from) return JSON.parse(JSON.stringify(from)); var m = mode === 'pause' || back ? 'race' : mode, go = m === 'count' || m === 'race' || m === 'goal', a = m === 'ask' || go;
+      if (dead || paid || vs && vs.on || pt && pt.on || mode === 'link') return null; if (from) return JSON.parse(JSON.stringify(from)); var m = mode === 'pause' || back ? 'race' : mode, go = m === 'count' || m === 'race' || m === 'goal', a = m === 'ask' || go;
       return JSON.parse(JSON.stringify({ S: S, at: now ? now.at : log.filter(function (x) { return !x.again; }).length, log: a ? log : [], q: m === 'ask' && now ? now.q : null, again: !!(m === 'ask' && now && now.again), ask: m === 'ask', go: go }));
     }
     // from から始める。走っていた途中なら、同じ門の光で スタート地点から（いきなり始まらないように、ボタンを1つはさむ）
@@ -162,15 +175,17 @@
     var ready = null, seen = '';
     // コースとキャラを読む。前と同じ物は読み直さない
     function prepare() {
-      var my = ++gen, k = S.course, duo = !!(vs && vs.on && vs.ids && mode !== 'menu'), ids = duo ? vs.ids : cast(); wait(true);
-      ready = (maps[k] ? Promise.resolve(maps[k]) : fetch(BASE + 'm/' + k + '.json' + VER).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })).then(function (J) { maps[k] = J; if (my !== gen) return; return (seen === k ? Promise.resolve() : view.course(k, J).then(function () { seen = k; })).then(function () { if (my === gen) return view.racers(ids, duo); }).then(function () { if (my !== gen || dead) return; view.reset(); g = root.RaceCore.make({ course: J, racers: ids, level: S.level, assist: S.assist, auto: !!S.auto, net: duo ? { host: vs.host } : null }); drawMap(); wait(false); }); });
+      var my = ++gen, k = S.course, duo = !!(vs && vs.on && vs.ids && mode !== 'menu'), many = pt && pt.on, ids = duo ? vs.ids : many ? pt.ids() : cast(); wait(true);
+      ready = (maps[k] ? Promise.resolve(maps[k]) : fetch(BASE + 'm/' + k + '.json' + VER).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })).then(function (J) { maps[k] = J; if (my !== gen) return; return (seen === k ? Promise.resolve() : view.course(k, J).then(function () { seen = k; })).then(function () { if (my === gen) return view.racers(ids, duo, many ? pt.cols() : null); }).then(function () { if (my !== gen || dead) return; view.reset(); g = build(ids, null, duo ? { host: vs.host } : null); drawMap(); wait(false); }); });
       ready.catch(function () { if (my !== gen || dead) return; seen = ''; wait(false); var o = ov('<div class="rc-pn"><h2>読《よ》みこめなかった</h2><p class="rc-hint">インターネットのつながりを確《たし》かめてください。</p><div class="rc-c"><button data-back>やめる</button><button class="go">もう一度《いちど》</button></div></div>', 'mid'); o.querySelector('.go').onclick = duo ? api2.begin : menu; o.querySelector('[data-back]').onclick = duo ? vs.quit : close; });
       return ready;
     }
+    function build(ids, light, net, clock) { var o = { course: maps[S.course], racers: ids, level: S.level, assist: S.assist, auto: !!S.auto, lit: light, net: net, clock: clock }, m = pt && pt.on ? pt.core() : null; if (m) { o.humans = m.humans; o.lits = m.lits; o.assists = m.assists; o.auto = false; } return root.RaceCore.make(o); }
     function wait(on) { var w = $('.rc-load'); if (on && !w) { w = document.createElement('div'); w.className = 'rc-load'; w.innerHTML = F('読《よ》みこみ中《ちゅう》…'); el.insertBefore(w, $('.rc-hud')); w.style.background = 'rgba(40,90,150,.55)'; } else if (!on && w) w.remove(); }
 
     // ---- レース ----
     function hud(on) {
+      if (pt && pt.on) return pt.hud(on);
       var h = $('.rc-hud'); if (h) h.remove(); if (!on) return; h = document.createElement('div'); h.className = 'rc-hud'; var pics = Object.keys(ITEM).map(function (k) { return '<img data-i="' + k + '" alt="' + ITEM[k] + '" src="' + BASE + 'm/icon_' + k + '.webp' + VER + '">'; }).join('');   // 絵は先に全部読んでおく
       h.innerHTML = F('<div class="rc-rank rc-out noruby"></div><div class="rc-info"><span class="rc-lap"></span><span class="rc-star">' + SVG.star + '<b>0</b></span></div><canvas class="rc-map" width="264" height="264"></canvas><button class="rc-ps" aria-label="止める">' + SVG.pause + '</button><div class="rc-msg rc-out" role="status"></div><div class="rc-warn rc-out">！ 後《うし》ろから来《く》る</div><div class="rc-touch"><div class="rc-stick"><div class="rc-ring">' + SVG.left + SVG.right + '<div class="rc-knob"></div></div></div><button class="rc-bt rc-bL" data-k="L"><strong>L</strong><em>アイテム</em>' + pics + '<span>' + pics.replace(/data-i/g, 'data-j') + '</span></button><button class="rc-bt rc-bR" data-k="R"><strong>R</strong><em>ドリフト</em></button><button class="rc-bt rc-bX" data-k="X"><strong>X</strong><em>うしろ</em></button><button class="rc-bt rc-bB" data-k="B"><strong>B</strong><em>ブレーキ</em></button><button class="rc-bt rc-bA" data-k="A"><strong>A</strong><em>' + (S.auto ? 'じどう' : 'アクセル') + '</em></button></div><div class="rc-item"><b>L</b>' + pics + '<span>' + pics.replace(/data-i/g, 'data-j') + '</span></div><div class="rc-rr">R</div>');
       var o = $('.rc-ov'); el.insertBefore(h, o); touch(); mx = $('.rc-map').getContext('2d'); hudOld = {};
@@ -179,12 +194,13 @@
     function drawMap() { var P = maps[S.course].p, a = 1e9, b = -1e9, c = 1e9, d = -1e9; P.forEach(function (p) { a = Math.min(a, p[0]); b = Math.max(b, p[0]); c = Math.min(c, p[2]); d = Math.max(d, p[2]); }); var s = 226 / Math.max(b - a, d - c); mp = { s: s, x: 132 - (a + b) / 2 * s, y: 132 - (c + d) / 2 * s }; }
     function minimap() {
       if (!mx) return; var P = maps[S.course].p; mx.clearRect(0, 0, 264, 264); mx.lineJoin = 'round'; mx.beginPath(); P.forEach(function (p, i) { mx[i ? 'lineTo' : 'moveTo'](p[0] * mp.s + mp.x, p[2] * mp.s + mp.y); }); mx.closePath(); mx.strokeStyle = 'rgba(43,35,64,.85)'; mx.lineWidth = 24; mx.stroke(); mx.strokeStyle = '#fff8e6'; mx.lineWidth = 13; mx.stroke();
-      g.gates.forEach(function (G) { var q = g.T.at(G.s); mx.fillStyle = G.on ? '#ff8a1f' : '#a49db0'; mx.fillRect(q.x * mp.s + mp.x - 7, q.z * mp.s + mp.y - 7, 14, 14); });
+      g.gates.forEach(function (G) { var q = g.T.at(G.s); mx.fillStyle = G.on || g.men.length > 1 ? '#ff8a1f' : '#a49db0'; mx.fillRect(q.x * mp.s + mp.x - 7, q.z * mp.s + mp.y - 7, 14, 14); });
       g.karts.slice().reverse().forEach(function (k) { mx.beginPath(); mx.arc(k.x * mp.s + mp.x, k.z * mp.s + mp.y, k.me ? 13 : 9, 0, 7); mx.fillStyle = view.paint(k.k); mx.fill(); mx.lineWidth = k.human ? 5 : 3; mx.strokeStyle = k.me ? '#fff' : k.human ? '#ff2e88' : '#2b2340'; mx.stroke(); });
     }
-    function msg(t, cls, sec) { var m = $('.rc-msg'); if (!m) return; m.className = 'rc-msg rc-out ' + (cls || ''); m.style.setProperty('--d', (sec || 1.6) + 's'); m.innerHTML = F(t); void m.offsetWidth; m.classList.add('show'); }
+    function msg(t, cls, sec) { if (pt && pt.on) return pt.all(t, cls, sec); var m = $('.rc-msg'); if (!m) return; m.className = 'rc-msg rc-out ' + (cls || ''); m.style.setProperty('--d', (sec || 1.6) + 's'); m.innerHTML = F(t); void m.offsetWidth; m.classList.add('show'); }
     function set(k, v, f) { if (hudOld[k] !== v) { hudOld[k] = v; f(v); } }
-    function draw() {                                                           // 変わった所だけ書き直す
+    function draw(dt) {                                                         // 変わった所だけ書き直す
+      if (pt && pt.on) { pt.draw(dt || 0); if (!V2) minimap(); V2 = (V2 + 1) % 3; return; }
       var k = g.me; set('rank', k.rank, function (v) { var r = $('.rc-rank'); r.innerHTML = v + '<small>位</small>'; r.className = 'rc-rank rc-out r' + v; void r.offsetWidth; r.classList.add('pop'); });
       set('lap', g.lap(), function (v) { $('.rc-lap').innerHTML = F(v === g.laps ? '最後《さいご》の周《しゅう》' : v + '周目《しゅうめ》'); }); set('star', k.stars, function (v) { $('.rc-star b').textContent = v; });
       var see = function (n, a, it, roll) { set(n, it ? roll > 0 ? root.RaceCore.ITEMS[Math.floor(roll * 12) % 4] : it : '', function (v) { [].forEach.call(el.querySelectorAll('[data-' + a + ']'), function (m) { m.classList.toggle('see', m.getAttribute('data-' + a) === v); }); }); }; see('item', 'i', k.item, k.roll); see('item2', 'j', k.item2, k.roll2);
@@ -196,32 +212,34 @@
     // at：対戦で、2台がいっしょに始める時こく
     function start(at) {
       t0 = vs && vs.on && +at || 0;
-      var my = gen; (ready || prepare()).then(function () { if (my !== gen || dead) return; off(); clear(); release(); bgm(null); g = root.RaceCore.make({ course: maps[S.course], racers: g.karts.map(function (k) { return k.id; }), level: S.level, assist: S.assist, auto: !!S.auto, lit: lit, net: t0 ? { host: vs.host } : null, clock: t0 ? clock : null }); view.reset(); hud(true); mode = 'count'; if (root.Pad) root.Pad.field = FIELD; events(); draw(); minimap(); engine(true); press = null; if (vs) vs.leave(); count(3); }, function () {});
+      var my = gen; (ready || prepare()).then(function () { if (my !== gen || dead) return; off(); clear(); release(); bgm(null); g = build(g.karts.map(function (k) { return k.id; }), lit, t0 ? { host: vs.host } : null, t0 ? clock : null); view.reset(); hud(true); mode = 'count'; if (root.Pad) root.Pad.field = FIELD; events(); draw(); minimap(); engine(true); press = null; if (vs) vs.leave(); count(3); }, function () {});
     }
     var cd = 0, cn = 0;
     function count(n) { cn = n; cd = 0.95; msg(n, 'cnt', 0.95); beep(392, 0.16); }
-    function counting(dt) { if (t0) { var left = Math.max(0, -clock()), n = Math.max(1, Math.ceil(left / 0.95)); if (n < cn) count(n); cd = left - (n - 1) * 0.95; if (left > 0) return; cn = 1; } else cd -= dt; if (cd > 0) return; if (cn > 1) return count(cn - 1); mode = 'race'; var d = press == null ? 0 : press < 0 ? -1 : press <= 0.5 ? 2 : press <= 1.2 ? 1 : 0; g.go(d); msg(d > 0 ? 'スタートダッシュ！' : d < 0 ? '早《はや》すぎた！' : 'スタート！', d < 0 ? 'ng' : 'ok', 1.1); if (d > 0) snd('dodge'); beep(784, 0.45); bgm('race'); }
+    function counting(dt) { if (t0) { var left = Math.max(0, -clock()), n = Math.max(1, Math.ceil(left / 0.95)); if (n < cn) count(n); cd = left - (n - 1) * 0.95; if (left > 0) return; cn = 1; } else cd -= dt; if (cd > 0) return; if (cn > 1) return count(cn - 1); mode = 'race'; if (pt && pt.on) { pt.go(); beep(784, 0.45); bgm('race'); return; } var d = press == null ? 0 : press < 0 ? -1 : press <= 0.5 ? 2 : press <= 1.2 ? 1 : 0; g.go(d); msg(d > 0 ? 'スタートダッシュ！' : d < 0 ? '早《はや》すぎた！' : 'スタート！', d < 0 ? 'ng' : 'ok', 1.1); if (d > 0) snd('dodge'); beep(784, 0.45); bgm('race'); }
     // A を押した時を おぼえる：「2」が出てから何秒か（出る前は マイナス）。はなしたら やり直し
-    function ready2() { if (!down('A')) { press = null; return; } if (press == null) press = cn === 3 ? -1 : (2 - cn) * 0.95 + 0.95 - cd; }
+    function ready2() { if (pt && pt.on) return pt.arm(cn === 3 ? -1 : (2 - cn) * 0.95 + 0.95 - cd); if (!down('A')) { press = null; return; } if (press == null) press = cn === 3 ? -1 : (2 - cn) * 0.95 + 0.95 - cd; }
     var FIELD = { dir: function () {}, a: function () {}, b: function () {}, x: function () {}, y: function () {}, plus: function () {} };   // Pad が、レース中に ほかの画面を動かさないようにする
     function events() {
       g.events.forEach(function (e) {
-        var me = g.me; if (e.t === 'gate') { if (e.on) { snd('friend'); view.burst(me.x, me.y + 1, me.z, ['#ffd84a', '#fff8ea', '#ff8a1f'], 24, 6); } }
+        var men = g.men.length, me = g.men[e.k] || g.me; if (men > 1) { pt.event(e); if (e.t === 'goal') return; }
+        if (e.t === 'gate') { if (e.on) { snd('friend'); view.burst(me.x, me.y + 1, me.z, ['#ffd84a', '#fff8ea', '#ff8a1f'], 24, 6); } }
         else if (e.t === 'boost') { if (/drift|pad|draft|trick/.test(e.why)) snd('dodge'); if (e.why === 'draft') beep(520, 0.25, 0.05, 1040); }
-        else if (e.t === 'star') beep(880 + e.n * 30, 0.1, 0.05, 1320 + e.n * 40); else if (e.t === 'box') { if (e.k === 0) snd('get'); var q = g.T.pos(e.s, e.o); view.burst(q.x, q.y, q.z, ['#48c6e8', '#ff6fa5', '#fff8ea'], 10, 5); }
-        else if (e.t === 'item') snd('heal'); else if (e.t === 'use' && e.k === 0) { snd(e.item === 'shield' ? 'guard' : e.item === 'rocket' ? 'dodge' : 'hit'); }
-        else if (e.t === 'hit') { var h = g.karts[e.k]; if (e.k === 0) { snd('big'); view.shake(0.5); } else if (e.by === 0) { snd('hit'); msg('<small>当《あ》たった！</small>', 'ok', 0.9); } view.burst(h.x, h.y, h.z, ['#ffd84a', '#ffffff', '#ff6f61'], 14, 5); }
-        else if (e.t === 'block') { if (e.k === 0) { snd('guard'); msg('<small>守《まも》った！</small>', 'ok', 0.9); } } else if (e.t === 'break') { var w = g.T.pos(e.s, e.o); view.burst(w.x, w.y, w.z, e.item === 'toy' ? ['#e8483f', '#2f86e8', '#ffc62e'] : ['#8e8698', '#a79fb2'], 12, 5); }
+        else if (e.t === 'star') beep(880 + e.n * 30, 0.1, 0.05, 1320 + e.n * 40); else if (e.t === 'box') { if (e.k < men) snd('get'); var q = g.T.pos(e.s, e.o); view.burst(q.x, q.y, q.z, ['#48c6e8', '#ff6fa5', '#fff8ea'], 10, 5); }
+        else if (e.t === 'item') snd('heal'); else if (e.t === 'use' && e.k < men) { snd(e.item === 'shield' ? 'guard' : e.item === 'rocket' ? 'dodge' : 'hit'); }
+        else if (e.t === 'hit') { var h = g.karts[e.k]; if (e.k < men) { snd('big'); view.shake(0.5, e.k); } else if (e.by != null && e.by < men) { snd('hit'); if (men < 2) msg('<small>当《あ》たった！</small>', 'ok', 0.9); } view.burst(h.x, h.y, h.z, ['#ffd84a', '#ffffff', '#ff6f61'], 14, 5); }
+        else if (e.t === 'block') { if (e.k < men) { snd('guard'); if (men < 2) msg('<small>守《まも》った！</small>', 'ok', 0.9); } } else if (e.t === 'break') { var w = g.T.pos(e.s, e.o); view.burst(w.x, w.y, w.z, e.item === 'toy' ? ['#e8483f', '#2f86e8', '#ffc62e'] : ['#8e8698', '#a79fb2'], 12, 5); }
         else if (e.t === 'hop') beep(300, 0.08, 0.04, 480); else if (e.t === 'hold') beep(440, 0.08, 0.04); else if (e.t === 'trick') { beep(700, 0.18, 0.05, 1400); view.burst(me.x, me.y + 0.6, me.z, ['#ffd84a', '#ff6fa5', '#48c6e8'], 12, 5); } else if (e.t === 'charge') beep([0, 660, 880, 1175][e.lv], 0.09, 0.045); else if (e.t === 'jump') snd('dodge'); else if (e.t === 'land') snd('put'); else if (e.t === 'wall') snd('put'); else if (e.t === 'bump') { if (g.time - bell > 1) { bell = g.time; snd('put'); } }
-        else if (e.t === 'lap') { var lastLap = e.lap === g.laps; msg(lastLap ? '最後《さいご》の1周《しゅう》！' : e.lap + '周目《しゅうめ》', 'ok', 1.5); snd('win'); if (lastLap) bgm('race2'); }
+        else if (e.t === 'lap' && men > 1) { if (e.lap === g.laps && !g.last) { g.last = true; bgm('race2'); } } else if (e.t === 'lap') { var lastLap = e.lap === g.laps; msg(lastLap ? '最後《さいご》の1周《しゅう》！' : e.lap + '周目《しゅうめ》', 'ok', 1.5); snd('win'); if (lastLap) bgm('race2'); }
         else if (e.t === 'goal' && e.k === 0) goal();
       }); g.events.length = 0;
     }
     function goal() { mode = 'goal'; release(); engine(false); bgm(null); snd('friend'); view.confetti(g.me); msg('ゴール！', 'ok top', 2.2); $('.rc-touch').style.display = 'none'; later(function () { bgm('win'); }, 900); if ($('.rc-ov')) off(); later(vs && vs.on ? waitPeer : result, 2600); }
     // 対戦：相手がゴールするまで待つ（長くても40秒）
     function waitPeer() { var o = null, n = 0; (function see() { var on = vs.on; if (!on || g.karts[1].done || ++n > 80) return result(); if (!o) { o = ov('<div class="rc-pn rc-ask"><h2>' + g.me.rank + '位《い》でゴール！</h2><p class="rc-hint">相手《あいて》がゴールするのを待《ま》っているところ…</p><div class="rc-c"><button data-no>対戦《たいせん》をやめる</button></div></div>'); vs.stop(o.querySelector('[data-no]')); } later(see, 500); })(); }
+    function tally(r, l) { r.log = l; r.right = l.filter(function (x) { return x.ok && !x.again; }).length; r.total = l.filter(function (x) { return !x.again; }).length; r.course = S.course; r.level = S.level; paid = true; done.push(r); return r; }
     function result() {
-      var r = g.result(), gift = null, miss = {}, l; r.log = log; r.right = log.filter(function (x) { return x.ok && !x.again; }).length; r.total = log.filter(function (x) { return !x.again; }).length; r.course = S.course; r.level = S.level; paid = true; done.push(r); if (opt.onResult) try { gift = opt.onResult(r); } catch (e) {} hud(false); r.log.forEach(function (x) { if (!x.ok) miss[x.q.q] = x.q; }); l = Object.keys(miss).map(function (k) { return '<li>' + esc(full(miss[k])) + '</li>'; });
+      var r = g.result(), gift = null, miss = {}, l; tally(r, log); if (opt.onResult) try { gift = opt.onResult(r); } catch (e) {} hud(false); r.log.forEach(function (x) { if (!x.ok) miss[x.q.q] = x.q; }); l = Object.keys(miss).map(function (k) { return '<li>' + esc(full(miss[k])) + '</li>'; });
       var o = ov('<div class="rc-pn"><h2>' + (r.rank === 1 ? '1位《い》！ やったね！' : r.rank <= 3 ? r.rank + '位《い》！ すごい！' : r.rank + '位《い》でゴール！') + '</h2><div class="rc-res"><ol>' + r.who.map(function (n, i) { var me = n === 0, id = g.karts[n].id, foe = !me && g.karts[n].human; return '<li class="' + (me ? 'me' : foe ? 'foe' : '') + '"><b>' + (i + 1) + '位《い》</b><i style="background:' + view.paint(n) + '"></i>' + (me ? 'あなた' : foe ? '<span>相手《あいて》' + (g.karts[n].done ? '' : '（走《はし》っている途中《とちゅう》）') + '</span>' : NAME[id]) + '</li>'; }).join('') + '</ol><div class="rc-st">' + (r.total ? '<p>正解《せいかい》</p><strong>' + r.right + ' 問《もん》</strong><p>' + r.total + '問中《もんちゅう》</p>' : '') + (gift ? '<p>' + esc(gift) + '</p>' : '') + '<p>タイム ' + Math.floor(r.time / 60) + '分《ふん》' + Math.floor(r.time % 60) + '秒《びょう》</p>' + (l.length ? '<p class="rc-re">もう一度《いちど》見《み》てみよう</p><ul>' + l.join('') + '</ul>' : '') + '</div></div><div class="rc-c"><button data-back>' + (opt.solo ? '選《えら》び直《なお》す' : '終《お》わる') + '</button><button class="go">もう1回《かい》</button></div></div>');
       var again = o.querySelector('.go'), end = o.querySelector('[data-back]'); again.onclick = menu; end.onclick = opt.solo ? menu : close;
       if (vs && vs.on) { end.innerHTML = F('対戦《たいせん》をやめる'); end.onclick = vs.quit; vs.stop(end); }
@@ -238,18 +256,19 @@
     }
     var resume = function () {};
     function frame(ms) {
-      if (dead) return; raf = requestAnimationFrame(frame); pad(); var dt = last ? Math.min(vs && vs.on ? 0.5 : 0.1, (ms - last) / 1000) : 0; if (last) view.pace(ms - last); last = ms; tick(dt);
+      if (dead) return; raf = requestAnimationFrame(frame); if (pt && pt.on) pt.pads(); else pad(); var dt = last ? Math.min(vs && vs.on ? 0.5 : 0.1, (ms - last) / 1000) : 0; if (last) view.pace(ms - last); last = ms; tick(dt);
     }
     function tick(dt) {
-      if (!g || !view.ok || mode === 'pause') return; if (mode === 'count') { ready2(); tap = {}; counting(dt); if (view) view.draw(g, dt, 'race'); return; }
+      if (!g || !view.ok || mode === 'pause') return; if (mode === 'count') { ready2(); tap = {}; counting(dt); if (view) view.draw(g, dt, pt && pt.on ? pt.modes() : 'race'); return; }
+      if (pt && pt.on) { if (mode === 'race' || mode === 'end') { acc += dt; while (acc >= 1 / 60) { acc -= 1 / 60; g.step(1 / 60, pt.inputs(mode === 'race' && !$('.rc-ov'))); events(); } if (mode === 'race') { hum(g.karts[0]); draw(dt); } } view.draw(g, dt, pt.modes()); return; }
       if (mode === 'race' || mode === 'goal') { acc += dt; var inp = mode === 'race' && acc >= 1 / 60 && !$('.rc-ov') ? input() : {}; view.back = mode === 'race' && down('X'); while (acc >= 1 / 60) { acc -= 1 / 60; g.step(1 / 60, inp); events(); } if (vs && vs.on) vs.tick(g, performance.now()); if (mode === 'race') { hum(g.me); draw(); } }
       view.draw(g, dt, mode === 'menu' ? 'menu' : mode === 'goal' ? 'goal' : 'race');
     }
-    function size() { view.size(el.clientWidth, el.clientHeight); } function hidden() { if (!document.hidden || mode === 'pause') return; if (vs && vs.on) release(); else pause(); }
+    function size() { view.size(el.clientWidth, el.clientHeight); if (pt) pt.size(); } function hidden() { if (!document.hidden || mode === 'pause') return; if (vs && vs.on) release(); else pause(); }
     function close() {
-      if (dead) return; dead = true; gen++; clear(); if (vs) vs.close(); engine(false); cancelAnimationFrame(raf); window.removeEventListener('keydown', onKey, true); window.removeEventListener('keyup', onKey, true); window.removeEventListener('resize', size); window.removeEventListener('blur', release); document.removeEventListener('visibilitychange', hidden); if (view) view.close(); el.remove(); if (root.Pad) root.Pad.field = field0; if (BGM) { BGM.hush(false); BGM.play(song0); } finish(done);
+      if (dead) return; dead = true; gen++; clear(); if (vs) vs.close(); if (pt) pt.close(); engine(false); cancelAnimationFrame(raf); window.removeEventListener('keydown', onKey, true); window.removeEventListener('keyup', onKey, true); window.removeEventListener('resize', size); window.removeEventListener('blur', release); document.removeEventListener('visibilitychange', hidden); if (view) view.close(); el.remove(); if (root.Pad) root.Pad.field = field0; if (BGM) { BGM.hush(false); BGM.play(song0); } finish(done);
     }
-    var api = { S: S, el: el, get g() { return g; }, get view() { return view; }, get mode() { return mode; }, get vs() { return vs; }, tick: tick, close: close, snap: snap, stop: function () { cancelAnimationFrame(raf); raf = requestAnimationFrame(function () {}); frame = function () {}; } }; Race.now = api;   // 点検で使う
+    var api = { S: S, el: el, get g() { return g; }, get view() { return view; }, get mode() { return mode; }, get vs() { return vs; }, get pt() { return pt; }, tick: tick, close: close, snap: snap, stop: function () { cancelAnimationFrame(raf); raf = requestAnimationFrame(function () {}); frame = function () {}; } }; Race.now = api;   // 点検で使う
     songs(); var ret = new Promise(function (ok) { finish = ok; });
     parts().then(function () {
       if (dead) return; view = root.RaceView.make($('canvas'), BASE, VER); $('canvas').addEventListener('webglcontextlost', function (e) { e.preventDefault(); if (mode === 'race' || mode === 'count') pause(); }); view.still = !!opt.still || (window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches); size();
