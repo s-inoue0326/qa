@@ -53,7 +53,7 @@
       I.build(w); land(w); sc.add(w.g);
       p = K.mover({ solidAt: solid, boxes: function () { return w.box; }, dead: SEA - 0.35, edge: X.small, x: ST[0], y: ST[1], z: ST[2], yaw: 0, onFall: fall, onLand: land_, onJump: function () { jumped = true; X.tone(420, 0.13, 0.07, 'sine', 760); } }); if (re && re.at) p.put(re.at[0], re.at[1], re.at[2], re.at[3]);
       I.setup(w, p);
-      cm = K.camera(cam, p, { solidAt: function (x, y, z) { var c = get(x, y, z); return c > 0 && c !== GHOST; }, dist: 7.6, pitch: 0.44 }); cm.snap(p.yaw); if (sh) { sc.remove(sh.m); sh.close(); } sh = K.shade(T3, p); sc.add(sh.m); hud();
+      cm = K.camera(cam, p, { solidAt: function (x, y, z) { var c = get(x, y, z); return c > 0 && c !== GHOST; }, dist: 7.8, pitch: 0.46, settle: X.still ? 0 : 0.7 }); cm.snap(p.yaw); if (sh) { sc.remove(sh.m); sh.close(); } sh = K.shade(T3, p); sc.add(sh.m); hud();
       dim();
     }
     // ふむと 決まる台：上に 跳んで下りた時だけ f を呼ぶ（通りすぎただけでは 変わらない）
@@ -133,7 +133,7 @@
       if (await X.result(D.good, h, { game: D.id, lv: S.lv, score: ok, right: ok, total: 8, log: log })) start();
     }
     async function start() { mode = 'menu'; if (pad) pad.show(false); an = []; busy = false; dead = 0; X.sky(D.sky[0], D.sky[1], D.sky[1]); sc.fog = new T3.Fog(D.sky[1], 45, 230); world(null); H.joy = 0; X.bgm('town'); await X.menu(D.name, '歩《ある》いて、とんで、光《ひか》る たねを 8つ さがそう。<br>落《お》ちても だいじょうぶ。時間《じかん》も 気《き》にしなくて いいよ。', [['学年《がくねん》', 'lv', X.LV]], S); play(); }
-    X.el.classList.add('mi-sm'); pad = K.pad(X.el, { on: function () { return mode === 'play' && !X.$('.mi-ov'); }, turn: function (x, y) { cm.turn(x, y); } }); pad.el.style.zIndex = 0; pad.show(false);
+    X.el.classList.add('mi-sm'); pad = K.pad(X.el, { on: function () { return mode === 'play' && !X.$('.mi-ov'); }, eye: function () { cm.behind(); X.tone(520, 0.07, 0.06, 'sine', 700); }, turn: function (x, y) { cm.turn(x, y); } }); pad.el.style.zIndex = 0; pad.show(false);
     function size() { cam.fov = X.w / X.h < 0.8 ? 68 : 54; cam.updateProjectionMatrix(); } size();
     // 5・6さい の指の手本：はじめに 歩き方、つぎに 跳び方。なぞの板の上で 手が止まったら もう一度 跳び方
     var walked = 0, leapt = false;
