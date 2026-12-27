@@ -394,6 +394,7 @@
   // 今日の問題が全部終わった後の、はじめの画面。新しい宿題が届けば、また遊べる。続けるかは、おうちの方が決める
   function owari() {
     var fa = friendArt(s.friend); show('<div class="scr title ttl owr"><h1><img src="' + ART.top.logo + '" alt="' + ART.top.name + '"></h1><div class="act"><img class="' + (fa.flip ? 'fl' : '') + '" src="' + fa.joy + '" alt=""></div><div class="gos"><div class="owt"><b>今日はおしまい</b>続きは、残っているよ。また明日！</div><div class="prt"></div><button id="mo">冒険へもどる</button><div class="sb1">' + (asks() ? '<button id="who">だれが遊ぶ？</button>' : '') + '<button id="tr">📷 宿題を食べさせる</button></div><div class="sb1"><button id="ot">おうちの方へ</button></div></div></div>');
+    if (C.adv(s) && window.Hikae) Hikae.run(3).catch(function () {});   // 今日の分が終わったら、すぐ控えを送る（次の日の計画に使う）
     Bgm.play('title'); printOn(); on('#who', whoBtn); on('#tr', toToru); on('#mo', owAgain); Pack.load(function () { if (EAT) packBtn(); else if ($('.owr') && !$('.ov') && C.owPaper(s, today())) title(); });   // 紙は後から読まれる。残っていれば、宿題を始める画面へ
     on('#ot', async function () {
       var me = scene, i; if (!await grown()) return;
@@ -1303,26 +1304,29 @@
   // 5・6さい の1問（数える・かたち・ことば。chiisai.js）。どの画面でも、算数や漢字の代わりに出る。返す物は quizBox と同じ形
   // 指で線を引く1問（てんつなぎ・かずつなぎ・めいろ）。広い所がいるので、戦いの上に画面いっぱいで出す。「べつの もんだい」で、いつもの4択へ（まちがいには数えない）
   function paper() { var k = s.small.kami; return k && k.d === today() && k.n < 6 ? k : null; }   // 今日撮った紙と同じ種類の問題。6問できるまでは、2問に1回出す
-  async function yubiBox(cmd, o) {
-    var S = s.small, K = Yubi.KINDS, P = paper(), kind = P ? P.k : K[S.yi = ((S.yi || 0) + 1) % K.length], lv = P && P.lv != null ? P.lv : Yubi.level(S, kind), t0 = T.active, w = el('<div class="ov yov noruby novb' + (T.still ? ' still' : '') + '" style="background-image:url(' + scenery('kusa') + ')"><div class="yov1"></div><button data-z>べつの もんだい</button></div>'); document.body.appendChild(w); Bgm.hush(true); T.speed(1);
-    var p = Yubi.one({ box: $('.yov1', w), kind: kind, lv: lv, speak: Yomi.ok(), sound: function (n) { Sound.unlock(); Sound.play(n); }, me: friendArt(s.friend).idle, still: T.still, demo: !(S.fl && S.fl[kind]), each: function (x, ok) { note2(kind, x, ok); } }); on('[data-z]', function () { p.stop(); }, w);
-    var hit = await p; Yomi.stop(); Bgm.hush(false); w.remove(); if (hit === null) return null; if (P) P.n++;
+  async function yubiBox(cmd, o, kind, P) {                  // P＝撮った紙（その紙の種類を出す番の時だけ）
+    var S = s.small, lv = P && P.lv != null ? P.lv : Yubi.level(S, kind), t0 = T.active, w = el('<div class="ov yov noruby novb' + (T.still ? ' still' : '') + '" style="background-image:url(' + scenery('kusa') + ')"><div class="yov1"></div><button data-z>べつの もんだい</button></div>'); document.body.appendChild(w); Bgm.hush(true); T.speed(1);
+    var p = Yubi.one({ box: $('.yov1', w), kind: kind, lv: lv, speak: Yomi.ok(), sound: function (n) { Sound.unlock(); Sound.play(n); }, me: friendArt(s.friend).idle, still: T.still, demo: !(S.fl && S.fl[kind]), each: function (x, ok) { seen = x; note2(kind, x, ok, { lv: lv, sc: Math.round(T.active - t0) }); } }), seen = null, skip = false; on('[data-z]', function () { skip = true; p.stop(); }, w);
+    var hit = await p; Yomi.stop(); Bgm.hush(false); w.remove(); if (hit === null) { if (skip && !seen) note3(kind, lv, Math.round(T.active - t0)); return null; } if (P) P.n++;
     var r = { small: kind, lv: lv, k: kind, right: hit, eased: false, fast: false, hint: 0, sec: Math.min(180, T.active - t0) }; return smallEnd(cmd, o, r);
   }
   async function smallEnd(cmd, o, r) {
     var up = o.done(r); cmd.innerHTML = '<div class="hd"><span class="grow' + (up.big ? ' hit' : '') + '">' + up.say + '</span></div><div class="qz">' + (r.right ? '⭐' : '👍') + (up.exp ? ' <small class="xp">経験値 ＋' + up.exp + '</small>' : '') + '</div>'; await T.wait(up.ms); return r;
   }
   async function smallBox(cmd, o) {
-    if (!o.quit && $('.arena') && (s.small.y = (s.small.y || 0) + 1) % (paper() ? 2 : 6) === 0) { var me = scene, z = await yubiBox(cmd, o); if (z || me !== scene) return z; }   // 6問に1回。1問に時間がかかるので、毎回は出さない
-    var S = s.small, K = Chiisai.KINDS, kind = K[S.i = ((S.i || 0) + 1) % K.length], lv = S.lv[kind], x = Chiisai.make(kind, lv, Math.random, S.was), r = { small: kind, lv: lv, k: x.key, right: true, eased: false, fast: false, hint: 0 }, t0 = T.active, talk = Yomi.ok(), stop, quit = new Promise(function (ok) { stop = function () { Yomi.stop(); ok(-1); }; });
+    // 種類は、毎日の計画（keikaku.js）の割合で混ぜる。撮った紙がある日は、2問に1回、紙と同じ種類。戦いの外のせまい所は、4択の3つだけ
+    var S = s.small, wide = !o.quit && !!$('.arena'), P = wide && paper() && (S.y = (S.y || 0) + 1) % 2 === 0 ? paper() : null, kind = P ? P.k : Keikaku.next(S, wide ? null : Keikaku.PICK);
+    if (Yubi.KINDS.indexOf(kind) >= 0) { var me = scene, z = await yubiBox(cmd, o, kind, P); if (z || me !== scene) return z; kind = Keikaku.next(S, Keikaku.PICK); }   // 「べつの もんだい」を押したら、4択へ
+    var lv = S.lv[kind], x = Chiisai.make(kind, lv, Math.random, S.was), r = { small: kind, lv: lv, k: x.key, right: true, eased: false, fast: false, hint: 0 }, t0 = T.active, talk = Yomi.ok(), stop, quit = new Promise(function (ok) { stop = function () { Yomi.stop(); ok(-1); }; });
     S.was = x.key; Bgm.hush(true); T.speed(1); var say = function (t) { if (talk) Yomi.say(t); };
     cmd.innerHTML = '<div class="chb noruby novb k' + kind + '"><div class="chx">' + (o.quit ? '<button data-z>やめる</button>' : '') + (talk ? '<button data-s aria-label="もう一度読む">🔊</button>' : '') + '</div><div class="chc">' + Chiisai.face(x) + '</div></div>'; var box = $('.chb', cmd);
     on('[data-z]', stop, cmd); on('[data-s]', function () { say(x.say); }, cmd); say(x.say);
-    var hit = await Chiisai.solve(box, x, { say: say, sound: function (n) { Sound.play(n); }, quit: quit, wait: function (ms) { return Promise.race([quit, T.wait(ms)]); } }); Bgm.hush(false); if (hit === null) return null; note2(kind, x, hit);
+    var hit = await Chiisai.solve(box, x, { say: say, sound: function (n) { Sound.play(n); }, quit: quit, wait: function (ms) { return Promise.race([quit, T.wait(ms)]); } }); Bgm.hush(false); if (hit === null) return null; note2(kind, x, hit, { lv: lv, sc: Math.round(T.active - t0) });
     r.right = hit; r.sec = Math.min(180, T.active - t0); return smallEnd(cmd, o, r);
   }
   function note1(e, o, miss) { try { return Kiroku.ans(e, GameSave.id(), today(), o, miss); } catch (x) { console.error(x); return e; } }
-  function note2(kind, x, ok) { Kiroku.small(GameSave.id(), today(), kind, x, ok); }   // 小さい子の問題
+  function note2(kind, x, ok, m) { Kiroku.small(GameSave.id(), today(), kind, x, ok, m); }   // 小さい子の問題。m＝段と秒
+  function note3(kind, lv, sec) { Kiroku.small(GameSave.id(), today(), kind, {}, 0, { lv: lv, sc: sec, sk: 1 }); }   // 「べつの もんだい」で飛ばした物（毎日の計画だけに使う。ふりかえりや印刷には出さない）
   // 今日の問題を子どもが自分で印刷するボタン（insatsu.js）。今日1問も解いていなければ何も出ない
   function printOn() { A4.printBtn($('.prt'), { kid: GameSave.id(), day: today(), name: s.hero.name, small: !!s.small, unit: function () { return ''; }, subs: C.SUBS, Quiz: Quiz }); }
   function KY(t) { return QuizKyouka.ruby(t); }   // 教科の問題の「漢字《かんじ》」を ふりがなにする

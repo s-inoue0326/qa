@@ -5,7 +5,7 @@
 // なぞりだけ使う：new Yubi.Trace([[[x,y]…]…画ごとの点], { w, h 点の枠の大きさ, r 指のずれを許す幅 })。draw(svg,W,H)・down・move・up・done を持つ
 (function (root) {
   'use strict';
-  var N = 3, KINDS = ['ten', 'musubi', 'meiro'], LV = { ten: 6, musubi: 6, meiro: 8 };
+  var N = 3, KINDS = ['ten', 'musubi', 'meiro'], LV = { ten: 10, musubi: 6, meiro: 8 };
   var NUM = ['', 'いち', 'に', 'さん', 'し', 'ご', 'ろく', 'しち', 'はち', 'きゅう', 'じゅう', 'じゅういち', 'じゅうに', 'じゅうさん', 'じゅうよん', 'じゅうご', 'じゅうろく', 'じゅうなな', 'じゅうはち', 'じゅうきゅう', 'にじゅう'];
   var THING = ['🍎', '🍓', '🐟', '🚗', '⭐', '🐤', '🍙', '🌷', '🥕', '🍩', '⚽', '🐸'], FOOD = ['🍎', '🍙', '🍓', '🍌', '🍩'];
   function int(a, b, r) { return a + Math.floor(r() * (b - a + 1)); }
@@ -24,14 +24,16 @@
     var ax = a % n, ay = (a - ax) / n, bx = b % n, by = (b - bx) / n, dx = bx - ax, dy = by - ay, k = Math.max(Math.abs(dx), Math.abs(dy)), l = []; if (!k || dx && dy && Math.abs(dx) !== Math.abs(dy)) return null;
     for (var i = 0; i < k; i++) l.push(key(a + i * (dx / k + dy / k * n), a + (i + 1) * (dx / k + dy / k * n))); return l;
   }
+  // 段ごとの、線の数（点をまたぐ長い線も1本）。0〜4は3×3、5〜7は4×4、8〜9は5×5の点
+  var SEN = { 3: [4, 5], 4: [5, 7], 5: [6, 8], 6: [8, 10], 7: [10, 12], 8: [8, 10], 9: [11, 13] };
   function ten(lv, r) {
-    var n = lv >= 5 ? 4 : 3, e = {}, name = '', at = function (p) { return p[1] * n + p[0]; }, walk = [];
+    var n = lv >= 8 ? 5 : lv >= 5 ? 4 : 3, e = {}, name = '', at = function (p) { return p[1] * n + p[0]; }, walk = [];
     function add(a, b) { var u = units(a, b, n), f = u.some(function (k) { return !e[k]; }); u.forEach(function (k) { e[k] = 1; }); walk.push([a, b]); return f; }
     var L = KATA[lv];
     if (lv === 0) { var a = int(0, 8, r), c = []; for (var b = 0; b < 9; b++) { var u = units(a, b, n); if (u) c.push(b); } add(a, c[int(0, c.length - 1, r)]); }
     else if (L && (lv < 3 || r() < 0.6)) { var k = L[int(0, L.length - 1, r)]; name = k[0]; for (var i = 1; i < k[1].length; i++) add(at(k[1][i - 1]), at(k[1][i])); }
     else {
-      var want = lv === 3 ? int(4, 5, r) : lv === 4 ? int(5, 7, r) : int(6, 8, r), cur = int(0, n * n - 1, r), seen = [cur], dir = 0, m = 0;
+      var want = int(SEN[lv][0], SEN[lv][1], r), cur = int(0, n * n - 1, r), seen = [cur], dir = 0, m = 0;
       for (var g = 0; g < 400 && m < want; g++) {
         var to = int(0, n * n - 1, r), uu = units(cur, to, n), d = uu && (to - cur) / uu.length; if (!uu || Math.abs(d) === Math.abs(dir) || uu.some(function (q) { return e[q]; })) continue;
         add(cur, to); m++; dir = d; cur = to; seen.push(to); if (r() < 0.25) { cur = seen[int(0, seen.length - 1, r)]; dir = 0; }
@@ -86,7 +88,7 @@
   // その子の今の段。まだ遊んでいなければ、年から決める
   function level(S, kind) {
     if (kind === 'meiro' && S.age >= 5 && !S.m2) { S.m2 = 1; S.lv.meiro = 4; }   // 迷路の段を作り直した（?v=78）。前の段の記録は、短い迷路の物なので使わない
-    var v = S.lv[kind]; return v == null ? (S.age >= 5 ? kind === 'musubi' ? 2 : 1 : 0) : Math.max(0, Math.min(LV[kind] - 1, v));
+    var v = S.lv[kind]; return v == null ? (S.age >= 5 ? kind === 'musubi' ? 2 : kind === 'ten' ? 3 : 1 : 0) : Math.max(0, Math.min(LV[kind] - 1, v));
   }
   var api = { N: N, KINDS: KINDS, LV: LV, NUM: NUM, make: make, next: next, level: level, max: function (S, kind) { return LV[kind] - 1; }, units: units };
   if (typeof module !== 'undefined') { module.exports = api; return; }
