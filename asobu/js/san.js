@@ -89,7 +89,7 @@
     { id: 'a08', name: '大きい数の ひき算', unit: '2けたの ひき算（くり下がりなし）', step: 14, q: [
       function (r) { var a = rg(4, 9, r), b = rg(1, a - 2, r), x = sub(a * 10, b * 10, TEN, r); x.see.lines = ['10が ' + a + 'こから ' + b + 'こ とると ' + (a - b) + 'こ', x.see.lines[0]]; return x; }, function (r) { var a = rg(2, 9, r); return sub(rg(3, 9, r) * 10 + a, a, TEN, r); }, function (r) { var a = rg(4, 9, r); return sub(rg(3, 9, r) * 10 + a, rg(1, a - 1, r), TEN, r); }] },
     { id: 'a09', name: 'いくつ大きい', unit: '10をつくる・いくつ大きい・いくつ小さい', step: 1, q: [
-      function (r) { var a = rg(5, 9, r); return num(a + 'と あといくつで 10？', 10 - a, ONE, [a + ' ＋ ' + (10 - a) + ' ＝ 10'], r, dots(a, 10 - a)); },
+      function (r) { var a = rg(5, 9, r); return num(a + 'に あといくつ たすと 10？', 10 - a, ONE, [a + ' ＋ ' + (10 - a) + ' ＝ 10'], r, dots(a, 10 - a)); },
       function (r) { var a = rg(3, 8, r) * 10 + rg(7, 9, r), b = rg(4, 6, r); return num(a + 'より ' + b + ' 大きい数は？', a + b, [-10, 1, -1], [a + 'は、あと' + (10 - a % 10) + 'で ' + (a - a % 10 + 10), 'のこりは ' + (b - 10 + a % 10) + 'だから ' + (a + b)], r); },
       function (r) { var a = rg(4, 9, r) * 10 + rg(1, 3, r), b = rg(5, 8, r); return num(a + 'より ' + b + ' 小さい数は？', a - b, [10, 1, -1], [a % 10 + 'へると ' + (a - a % 10), 'あと' + (b - a % 10) + 'へって ' + (a - b)], r); }] },
     { id: 'a10', name: '3つの数', unit: '3つの数の 計算', step: 11, q: [three3(0), three3(1), three3(2)] },

@@ -12,7 +12,7 @@
   function times(rows, r) { return mul(rows[range(0, rows.length - 1, r)], range(2, 9, r), r); }
   function mul(a, b, r) { return { k: a + 'x' + b, q: a + ' × ' + b + ' は？', a: String(a * b), c: near(a * b, [-a, a, -1, 1], r), see: { t: 'mul', n: [a, b] } }; }
   var SETS = [
-    function (r) { var a = range(1, 9, r); return { k: '10-' + a, q: a + ' と いくつで 10？', a: String(10 - a), c: near(10 - a, ONE, r), see: { t: 'add', n: [a, 10 - a] } }; },   // 10をつくる
+    function (r) { var a = range(1, 9, r); return { k: '10-' + a, q: a + 'に いくつ たすと 10？', a: String(10 - a), c: near(10 - a, ONE, r), see: { t: 'add', n: [a, 10 - a] } }; },   // 10をつくる
     function (r) { var a = range(2, 10, r), b = range(1, a - 1, r); return r() < 0.5 ? plus(a - b, b, ONE, r) : minus(a, b, ONE, r); },     // 10までの たし・ひき
     function (r) { var a = range(2, 9, r); return plus(a, range(11 - a, 9, r), ONE, r); },                                              // くりあがり
     function (r) { var a = range(11, 18, r); return minus(a, range(a - 9, 9, r), ONE, r); },                                            // くりさがり
@@ -56,7 +56,7 @@
     function (r) { var n = range(2, 98, r), w = range(0, 2, r), U = ['万', '億', '兆'], m = [10, 100][range(0, 1, r)]; if (n % 10 === 0) n++; var a = n * m, u = U[w]; return pickText(n + u + 'を ' + m + '倍した数は？', a + u, [n * (m === 10 ? 100 : 10) + u, (a + m) + u, a + (w < 2 ? U[w + 1] : '億')], [m + '倍すると、位が ' + (m === 10 ? 1 : 2) + 'つ上がる', n + ' × ' + m + ' ＝ ' + a], n + u + m, r); }   // 44 大きな数
   ];
   // see の t:'how' は 考え方の文（lines）。絵の代わりに そのまま並べて見せる
-  function ask(x, n, d, lines, r) { return { k: x.replace(/ /g, ''), q: x + ' □は？', a: String(n), c: near(n, d, r), see: { t: 'how', lines: lines } }; }
+  function ask(x, n, d, lines, r) { return { k: x.replace(/ /g, ''), q: x + '。□に 入る数は？', a: String(n), c: near(n, d, r), see: { t: 'how', lines: lines } }; }
   function calc(x, n, d, lines, r) { var o = ask(x, n, d, lines, r); o.q = x + ' は？'; return o; }
   function pickText(q, a, wrong, lines, k, r) { var c = [a]; shuffle(wrong, r).forEach(function (x) { if (c.length < 3 && c.indexOf(x) < 0) c.push(x); }); return { k: k.replace(/ /g, ''), q: q, a: a, c: c, see: { t: 'how', lines: lines } }; }
   function over(a, r) { var b = range(101 - a, 98, r); return r() < 0.5 ? calc(a + ' ＋ ' + b, a + b, HUN, column(a, b, 1), r) : calc((a + b) + ' − ' + b, a, TEN, column(a + b, b, -1), r); }
@@ -106,13 +106,13 @@
     if (w === 1) { a = range(3, 9, r) * 10; b = range(2, 6, r); c = b * a; c = c + (1000 - c) % 1000; return pickText(a + '円のえんぴつを ' + b + '本買って、' + c + '円出しました。おつりは何円？', (c - a * b) + '円', [(c - a) + '円', (c - a * b + 10) + '円', a * b + '円', (c - a * b + 100) + '円'], ['代金：' + a + ' × ' + b + ' ＝ ' + a * b, 'おつり：' + c + ' − ' + a * b + ' ＝ ' + (c - a * b)], 'w41:' + a + ',' + b, r); }
     a = range(2, 9, r); b = range(2, 9, r); return pickText('赤いリボンは ' + a + 'm、青いリボンは ' + a * b + 'mです。青は赤の何倍？', b + '倍', [(a * b - a || b + 2) + '倍', (b + 1) + '倍', (b > 2 ? b - 1 : b + 3) + '倍'], [a * b + ' ÷ ' + a + ' ＝ ' + b], 'w42:' + a + ',' + b, r);
   }
-  function hole(a, b, r) { return { k: 'd' + a * b + '/' + a, q: a + ' × □ ＝ ' + a * b + ' □は？', a: String(b), c: near(b, ONE, r), see: { t: 'mul', n: [a, b] } }; }
+  function hole(a, b, r) { return { k: 'd' + a * b + '/' + a, q: a + ' × □ ＝ ' + a * b + '。□に 入る数は？', a: String(b), c: near(b, ONE, r), see: { t: 'mul', n: [a, b] } }; }
   // 前に まちがえた問題を、名前 k からもう一度つくる（とっくん用）。分からない名前なら null
   function again(step, k, r) {
     var w = /^(\d+)([＋−×])(\d+)$/.exec(k); if (w && step >= 23 && step <= 27) { var u = +w[1], v = +w[3]; x = w[2] === '×' ? (step === 27 ? two : split)(u, v, r) : calc(u + ' ' + w[2] + ' ' + v, w[2] === '＋' ? u + v : u - v, HUN, column(u, v, w[2] === '＋' ? 1 : -1), r); x.c = shuffle(x.c, r); return x; }
     if (step > 10) { for (var i = 0; i < 20000; i++) { x = SETS[step - 1](r); if (x.k === k) { x.c = shuffle(x.c, r); return x; } } x = SETS[step - 1](r); x.c = shuffle(x.c, r); return x; }   // 新しい段は、同じ名前が出るまで作る（出なければ 同じ段の別の問題）
     var m = /^(d?)(\d+)([-+x\/])(\d+)$/.exec(k), a = m && +m[2], b = m && +m[4], x; if (!m) return null;
-    if (m[1]) x = hole(b, a / b, r); else if (step === 1 && a === 10) x = { k: k, q: b + ' と いくつで 10？', a: String(10 - b), c: near(10 - b, ONE, r), see: { t: 'add', n: [b, 10 - b] } }; else x = m[3] === 'x' ? mul(a, b, r) : (m[3] === '+' ? plus : minus)(a, b, step > 4 ? TEN : ONE, r);
+    if (m[1]) x = hole(b, a / b, r); else if (step === 1 && a === 10) x = { k: k, q: b + 'に いくつ たすと 10？', a: String(10 - b), c: near(10 - b, ONE, r), see: { t: 'add', n: [b, 10 - b] } }; else x = m[3] === 'x' ? mul(a, b, r) : (m[3] === '+' ? plus : minus)(a, b, step > 4 ? TEN : ONE, r);
     x.c = shuffle(x.c, r); return x;
   }
   // 数字だけを変えた、同じ種類の問題（つまずいた問題が、自分の力で解けるようになったかを見る）。種類＝同じ段・同じ形・同じけた数・くり上がり（下がり）の有る無し。九九・わり算は同じ段の数。作れなければ null
@@ -134,12 +134,12 @@
   // 足すとき：下の並びに1行足すだけ。{a}{b}{c}{n} に数が入る。答えは数字だけなので、「何こ」「何円」のように聞く。漢字は test/ruby.js で点検する
   var SAY = {
     add: ['w:{a}と {b}を 合わせると いくつ？', 'w:{a}より {b} 大きい数は？', 'どんぐりが {a}こと {b}こ。合わせて何こ？', '{a}人いる所に、{b}人来た。みんなで何人？', '青い車が {a}台、赤い車が {b}台。全部で何台？', '本を {a}ページ読んで、また {b}ページ読んだ。全部で何ページ？', '{a}cmのテープに、{b}cmのテープをつなぐと何cm？', '花が {a}本。{b}本ふえると何本？', '{a}円のガムと {b}円のあめ。合わせて何円？'],
-    sub: ['w:{a}から {b}を 引くと いくつ？', 'w:{a}より {b} 小さい数は？', 'w:{a}と {b}の ちがいは いくつ？', 'シールが {a}まい。{b}まい使うと、のこりは何まい？', '{a}人のうち、{b}人帰った。のこりは何人？', '赤い花が {a}本、白い花が {b}本。赤は何本多い？', '{a}cmのひもから {b}cm切ると、のこりは何cm？', 'ふうせんが {a}こ。{b}こ とんでいった。のこりは何こ？', '{a}円持っている。{b}円使うと、のこりは何円？'],
+    sub: ['w:{a}から {b}を 引くと いくつ？', 'w:{a}より {b} 小さい数は？', 'w:{a}は {b}より いくつ 大きい？', 'シールが {a}まい。{b}まい使うと、のこりは何まい？', '{a}人のうち、{b}人帰った。のこりは何人？', '赤い花が {a}本、白い花が {b}本。赤は何本多い？', '{a}cmのひもから {b}cm切ると、のこりは何cm？', 'ふうせんが {a}こ。{b}こ とんでいった。のこりは何こ？', '{a}円持っている。{b}円使うと、のこりは何円？'],
     mul: ['w:{a}の {b}つ分は いくつ？', 'w:{a}の {b}倍は いくつ？', '1さらに {a}こずつ、{b}さら分では何こ？', '1はこに {a}こ入っている。{b}はこで何こ？', '{a}人ずつの組が {b}組。みんなで何人？', '{a}cmのテープを {b}本つなぐと何cm？', '1日に {a}ページ読む。{b}日で何ページ？', '1まい {a}円の紙を {b}まい買うと何円？'],
-    div: ['w:{b} × □ ＝ {a} □は？', 'w:{a}の中に、{b}は いくつ分ある？', 'クッキー {a}こを {b}人で同じ数ずつ分ける。1人何こ？', '{a}こを {b}こずつ ふくろに入れる。何ふくろ？', '{a}cmのひもを {b}cmずつ切ると何本？', '{a}ページの本を {b}日で同じだけ読む。1日何ページ？'],
+    div: ['w:{b} × □ ＝ {a}。□に 入る数は？', 'w:{a}の中に、{b}は いくつ分ある？', 'クッキー {a}こを {b}人で同じ数ずつ分ける。1人何こ？', '{a}こを {b}こずつ ふくろに入れる。何ふくろ？', '{a}cmのひもを {b}cmずつ切ると何本？', '{a}ページの本を {b}日で同じだけ読む。1日何ページ？'],
     rem: ['あめ {a}こを {b}人で同じ数ずつ分ける。1人何こで、いくつあまる？', '{a}まいの紙を {b}まいずつ配る。何人分で、いくつあまる？', '{a}cmのひもを {b}cmずつ切る。何本で、いくつあまる？'],
     hole: ['w:{a}のだんで、答えが {n}になるのは {a} × いくつ？', 'w:{n}は {a}の 何倍？', '1ふくろに {a}こ。何ふくろで {n}こ？', '{a}人ずつの組を作る。{n}人なら何組？'],
-    ten: ['w:10は {a}と いくつ？', 'w:{a} ＋ □ ＝ 10 □は？', 'w:10 − {a} は？', '10こ入る箱に {a}こ。あと何こ入る？', '10人のれる車に {a}人。あと何人のれる？', '10まいのうち {a}まい使った。のこりは何まい？'],
+    ten: ['w:10を 2つに 分ける。{a}と いくつ？', 'w:{a} ＋ □ ＝ 10。□に 入る数は？', 'w:10 − {a} は？', '10こ入る箱に {a}こ。あと何こ入る？', '10人のれる車に {a}人。あと何人のれる？', '10まいのうち {a}まい使った。のこりは何まい？'],
     three: { '＋＋': ['あめが {a}こと {b}こと {c}こ。全部で何こ？', '{a}人いた。{b}人来て、また {c}人来た。みんなで何人？'], '＋−': ['バスに {a}人。{b}人のって、{c}人おりた。今何人？', 'りんごが {a}こ。{b}こもらって、{c}こ食べた。今何こ？'] },
     more: ['w:{a}に いくつたすと {b}？', 'あめが {a}こ。何こかもらって {b}こになった。もらったのは何こ？', '{a}人いた。何人か来て {b}人になった。来たのは何人？'],
     less: ['w:{a}から いくつ引くと {b}？', 'あめが {a}こ。何こか食べて {b}こになった。食べたのは何こ？', '{a}人いた。何人か帰って {b}人になった。帰ったのは何人？'],
@@ -189,7 +189,7 @@
     if ((m = /^S(\d+)x(\d+)$/.exec(k))) return say(x, SAY.area, { a: m[1], b: m[2] }, r);
     if (step === 44 && (m = /^(\d+\D)を (\d+)倍した数は？$/.exec(x.q))) return say(x, ['w:{a}の {b}倍は？', 'w:{a}を {b}こ集めた数は？'], { a: m[1], b: m[2] }, r);
     if (step === 37 && (m = /^(\d+)を .+、(\D+)の位まで/.exec(x.q))) return say(x, ['w:{a}は およそいくつ？ {b}の位までのがい数で答えよう。', '{a}人が来た。{b}の位までのがい数にすると約何人？'], { a: m[1], b: m[2] }, r);
-    if ((m = /^(.+) は 何(\D+)？$/.exec(x.q))) return say(x, ['w:{x}を {u}だけで表すと？', 'w:{x} ＝ □{u} □は？'], { x: m[1], u: m[2] }, r);
+    if ((m = /^(.+) は 何(\D+)？$/.exec(x.q))) return say(x, ['w:{x}を {u}だけで表すと？', 'w:{x} ＝ □{u}。□に 入る数は？'], { x: m[1], u: m[2] }, r);
     if ((m = /^(\d+時\d+分)の (\d+)分後は？$/.exec(x.q))) return say(x, ['今 {t}。{p}分たつと、何時何分？', '{t}に家を出て、{p}分歩いた。着いたのは？', '{t}から {p}分間 遊んだ。終わったのは？'], { t: m[1], p: m[2] }, r);
     return x;
   }
