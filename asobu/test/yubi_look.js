@@ -21,7 +21,7 @@ async function run(br, size) {
     for (var l of o.l) await drag(l); return o.t;
   }
   var ready = function () { return p.waitForFunction(function () { return document.querySelector('.yb:not(.ok) svg *') && !(__yubi.done2); }); }, mark = function () { return p.evaluate(function () { __yubi.done2 = true; }); };
-  await p.goto(U); await p.click('#go'); await p.waitForSelector('.story'); await p.waitForTimeout(300); await p.locator('.story .talk').click(); await p.click('.skip'); await p.click('#kok'); await p.waitForSelector('.osu'); await p.click('.osu [data-g=y5]'); await p.click('[data-k=ア]'); await p.locator('[data-a=ok]').dispatchEvent('click'); await p.locator('[data-f]').first().click(); await p.click('#ok'); await p.waitForSelector('.chm'); await p.waitForTimeout(300); await shot('0入口'); await fit('入口');
+  await p.goto(U); await p.click('#go'); await p.waitForSelector('.story'); await p.waitForTimeout(300); await p.locator('.story .talk').click(); await p.click('.skip'); await p.click('#kok'); await p.waitForSelector('.osu'); await p.click('.osu [data-g=y3]'); await p.click('[data-k=ア]'); await p.locator('[data-a=ok]').dispatchEvent('click'); await p.locator('[data-f]').first().click(); await p.click('#ok'); await p.waitForSelector('.chm'); await p.waitForTimeout(300); await shot('0入口'); await fit('入口');
   if ((await p.evaluate(function () { return [].filter.call(document.querySelectorAll('.chm button'), function (b) { return b.scrollWidth > b.clientWidth + 2 || b.scrollHeight > b.clientHeight + 3; }).length; }))) ng(size, '入口のボタンの字が切れる');
   for (var k of ['ten', 'musubi', 'meiro']) { if (KIND && KIND !== k) continue;
     for (var lv = 0; lv < (k === 'meiro' ? 7 : 6); lv++) {
