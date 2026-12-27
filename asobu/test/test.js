@@ -260,6 +260,8 @@ Object.keys(R.mode).forEach(function (hard) { ['random', 'normal'].forEach(funct
   if (C.zaiBox(s) || Object.keys(C.zaiHave(s)).length || C.zaiNext(s).on !== 2) ng('材料：はじめ'); for (var i = 0; i < 48; i++) q('c' + i, true); if (C.zaiBox(s) !== 10 || C.zaiHave(s).tairu !== 12) ng('材料：箱 ' + JSON.stringify(C.zaiHave(s))); var g = C.zaiGift(s); if (C.zaiGift(s, true) !== g || C.zaiHave(s)[g.k] !== g.n || C.zaiGift(s) === g) ng('注文のお礼');
   var L = require('../tochi/core.js').LIST.filter(function (b) { return b.zai; }).map(function (b) { return b.k; }).sort().join(), M = R.zai.list.concat(R.zai.gift, Object.keys(R.soto.gift).map(function (b) { return R.soto.gift[b]; }), Object.keys(R.soto.box).map(function (b) { return R.soto.box[b]; })).map(function (z) { if (!require('fs').existsSync(__dirname + '/../tochi/kagu/' + z.k + '.webp')) ng('材料の絵 ' + z.k); return z.k; }).sort().join(); if (L !== M) ng('材料の一覧 ' + L + ' / ' + M);
 })();
+// 数字を変えた問題：文が違えば1問に数える。同じ文は1日1回
+(function () { var s = C.newSave(5), q = function (k, l) { C.solved(s, { sub: 'pk', right: true, k: k, like: l }, 'd1'); return s.tane || 0; }; if ([q('p:0'), q('p:0'), q('p:0', '12 ＋ 3'), q('p:0', '12 ＋ 3'), q('p:0', '15 ＋ 2')].join() !== '1,1,2,2,3') ng('数字を変えた問題の数え方 ' + s.tane); })();
 // 自分の家のブロック：はじめは 置いてある分＋start、正解1つで per、当てた分は もらえる（同じ大きさは1日1回）。学年ごとの設計図の段と、家のブロックの数
 (function () {
   var s = C.newSave(4), B = R.zai.brick, n = C.bricks(s, 226), i; if (n !== 226 + B.start || C.brickUp(s) !== 0 || C.bricks(s, 5) !== n) ng('はじめのブロック ' + n); C.solved(s, { right: true, k: 'x' }, 'd1'); if (C.bricks(s, 0) !== n + B.per || C.brickUp(s) !== B.per || C.brickUp(s) !== 0) ng('正解でふえるブロック');
