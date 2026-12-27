@@ -361,7 +361,7 @@
       if (me !== scene) return; await save(); if (me !== scene) return; if (tiny) small(); else field();
     },
     job: function () { return job(); },
-    train: async function () { if (await ask('特訓をする？<br>問題を' + R.boss.train.n + '問解く。', ['する', 'また今度'])) return; keepPos(); train(); },
+    train: async function () { if (C.jiWeak(s, KAN).length) { var tj = await ask('どちらの特訓をする？', ['問題', '字の練習', 'また今度']); if (tj === 0) { keepPos(); return train(); } if (tj === 1) { keepPos(); ji(); } return; } if (await ask('特訓をする？<br>問題を' + R.boss.train.n + '問解く。', ['する', 'また今度'])) return; keepPos(); train(); },
     shop: async function (e) { var p = A.people[e.who], a = ART.people[e.who]; await once('shop', p.says[0][1], a && a.joy); keepPos(); shop(); },
     warp: async function (e) {
       var hurt = C.weary(s), ok = C.stoneHeal(s), left = C.stoneLeft(s), t = ok ? 'HPとMPが全回復した！' : hurt ? '石は光をためている。<br>あと' + left + '問解くと、また回復できる。' : ''; s.rest = e.id; if (ok) { Sound.play('heal'); hud(); toast(t); } save();
@@ -650,11 +650,11 @@
     // 相手の攻撃：漢字を1字書いて受ける（下のボタンで「よける」に替えられる）。engine.js に渡す { guard, just } を返す
     async function defend() {
       if (C.restQ(s, B, 'grd', rk === 'legend')) { save(); return { guard: R.rest.guard }; }
-      T.speed(1); var wd = C.kanaWord(s, KW, today()), kw = wd ? null : C.kanjiWord(s, WORDS, KAN, today()), x = wd || kw ? null : C.kanjiPick(s, KAN, today(), lastKan), big = B.next === 'big', mv = GameRules.foeMove(R, B, B.next), dm = R.guard; if (x) lastKan = x.k;
+      T.speed(1); var wd = C.kanaWord(s, KW, today()), nx = wd ? {} : C.writeNext(s, WORDS, KAN, today(), lastKan), kw = nx.kw, x = nx.x, big = B.next === 'big', mv = GameRules.foeMove(R, B, B.next), dm = R.guard; if (x) lastKan = x.k;
       say.style.display = ''; say.className = 'say' + (big ? ' big' : ''); say.textContent = (mv ? mv.name : big ? '大技' : '攻撃') + '！'; Sound.play('charge'); await T.anim(U.enemy, [{ transform: 'none' }, { transform: 'scale(1.07)' }, { transform: 'none' }], 420); if (me !== scene) return null;
-      var must = C.mustWrite(s), soft = function (q) { return must && q === 'd' ? 'c' : q; }; Bgm.hush(true); var r = await Write.ask({ x: x, first: x && C.kanjiNew(s, x.k), hide: !wd && C.ansMode(s) === 'self', cue: x && C.kanjiCue(s, x), list: wd ? wd.list : kw && kw.list, word: kw && kw.w, pic: wd && wd.pic, say: wd && speaker(wd.word), all: wd ? ALLW : ALLK, T: T, play: Sound.play, unlock: Sound.unlock, big: big, head: 'てきの ' + (mv ? mv.name : big ? 'おおわざ' : 'こうげき') + '！', aim: must ? 'こんどは かいて ガード！' : 'きれいに かいて ガード！', rule: [['きれい', per(dm.a), 'a'], ['かけた', per(dm.b), 'b'], ['ざつ', per(dm.c), 'c'], ['ちがう', per(dm[soft('d')]), 'd']], alt: must ? '' : 'よける', after: function (g, pk) { return guardWord(soft(!x ? { good: 'a', ok: 'b', rough: 'c', miss: 'd' }[g] : C.kanjiRank(s, { g: g, k: x.k, peek: pk }))); } }); Bgm.hush(false); if (me !== scene) return null;
+      var must = C.mustWrite(s), soft = function (q) { return must && q === 'd' ? 'c' : q; }; Bgm.hush(true); var r = await Write.ask({ x: x, first: x && C.kanjiNew(s, x.k), hide: !wd && C.ansMode(s) === 'self', cue: x && C.kanjiCue(s, x), z: x && C.jiZ(s, x.k), tell: teller(), list: wd ? wd.list : kw && kw.list, word: kw && kw.w, pic: wd && wd.pic, say: wd && speaker(wd.word), all: wd ? ALLW : ALLK, T: T, play: Sound.play, unlock: Sound.unlock, big: big, head: 'てきの ' + (mv ? mv.name : big ? 'おおわざ' : 'こうげき') + '！', aim: must ? 'こんどは かいて ガード！' : 'きれいに かいて ガード！', rule: [['きれい', per(dm.a), 'a'], ['かけた', per(dm.b), 'b'], ['ざつ', per(dm.c), 'c'], ['ちがう', per(dm[soft('d')]), 'd']], alt: must ? '' : 'よける', after: function (g, pk) { return guardWord(soft(!x ? { good: 'a', ok: 'b', rough: 'c', miss: 'd' }[g] : C.kanjiRank(s, { g: g, k: x.k, peek: pk }))); } }); Bgm.hush(false); if (me !== scene) return null;
       C.guarded(s, r.g === 'alt'); if (r.g === 'alt') return { guard: 'dodge', just: await timing() };
-      if (wd) Kiroku.kana(GameSave.id(), today(), wd, r); else if (kw) r.list.forEach(function (a) { Kiroku.kanji(GameSave.id(), today(), KAN[a.k], a, a.first); }); else Kiroku.kanji(GameSave.id(), today(), x, r, C.kanjiNew(s, x.k)); var k = wd ? C.kanaDone(s, r, today()) : kw ? C.kanjiWordDone(s, r, today()) : C.kanjiDone(s, r, today()); if (k.rank === 'a' || k.rank === 'b') C.taleAdd(s, 'kanji'); xpK += k.exp; save(); return { guard: soft(k.rank), word: !!kw };
+      if (wd) Kiroku.kana(GameSave.id(), today(), wd, r); else if (kw) logWord(r); else Kiroku.kanji(GameSave.id(), today(), x, r, C.kanjiNew(s, x.k)); var k = wd ? C.kanaDone(s, r, today()) : kw ? C.kanjiWordDone(s, r, today()) : C.kanjiDone(s, r, today()); if (k.rank === 'a' || k.rank === 'b') C.taleAdd(s, 'kanji'); xpK += k.exp; save(); return { guard: soft(k.rank), word: !!kw };
     }
     // 途中で終わる：勝ちや負けが決まったあとの演出中なら、その結果を先に記録へ入れる
     var G1 = null, L1 = null;
@@ -751,7 +751,7 @@
       fillExp(); T.speed(1); await new Promise(function (ok) { on('#nx', ok, cmd); if (au()) T.wait(1300).then(ok); }); if (me !== scene) return 'left'; await grew(g.lv0); return 'win';
     }
     var dim = B.lamp && B.lamp.ok < B.lamp.need && (B.hero.hp > 0 || B.friend.hp > 0); AU = null; var lost = drop(); Bgm.play(null); Sound.play('lose'); cmd.innerHTML = '<div class="hd"><span class="grow">' + (dim ? 'ランプが足りなかった…' : '力つきてしまった…') + '</span></div>'; await save(); await T.wait(1100); if (me !== scene) return 'left'; Bgm.play('lose');
-    await talk([dim ? ['ランプが ' + B.lamp.ok + '個ついた。', '全部で' + B.lamp.need + '個必要だ。'] : ['力つきてしまった…', '宿屋で目が覚めた。']].concat(lost ? [['コインを' + lost + '枚', '落としてしまった。']] : [], wild || B.lamp ? [] : [['次は少し', '楽になる。']])); if (me !== scene) return 'left'; await grew(B.lv0); if (B.lamp && await ask('特訓をする？<br>次のボスが少し<br>楽になる。', ['する', 'また今度']) === 0) { train(); return 'lose'; } field(); toast('HPとMPが全回復した！'); return 'lose';
+    await talk([dim ? ['ランプが ' + B.lamp.ok + '個ついた。', '全部で' + B.lamp.need + '個必要だ。'] : ['力つきてしまった…', '宿屋で目が覚めた。']].concat(lost ? [['コインを' + lost + '枚', '落としてしまった。']] : [], wild || B.lamp ? [] : [['次は少し', '楽になる。']])); if (me !== scene) return 'left'; await grew(B.lv0); if (!B.lamp && C.jiWeak(s, KAN).some(function (w) { return w.z >= 2; }) && await ask('字の練習をする？<div class="sub">3つだけ。敵は出ない。</div>', ['する', 'また今度']) === 0) { ji(); return 'lose'; } if (B.lamp && await ask('特訓をする？<br>次のボスが少し<br>楽になる。', ['する', 'また今度']) === 0) { train(); return 'lose'; } field(); toast('HPとMPが全回復した！'); return 'lose';
   }
 
   // ---- ダンジョン（決まりは dungeon.js、絵と動きは cave.js） ----
@@ -954,6 +954,20 @@
     }
     C.T.trained(s.hero); delete s.live; log('train'); await save(); $('.dojo img').src = a.joy; Sound.play('win'); if (me !== scene) return;
     await ask('特訓終わり！' + (C.door(s).end ? '' : '<br>次のボスが少し<br>楽になった。'), ['やったー！']); if (me !== scene) return; await grew(lv0); field();
+  }
+
+  function teller() { return Yomi.ok() ? function (t) { Yomi.say(t); } : null; }
+  function logWord(r) { r.list.forEach(function (a) { if (!a.kn) Kiroku.kanji(GameSave.id(), today(), KAN[a.k], a, a.first); }); }
+  // 字の練習：苦手な字を3つ。動くお手本を見て書く→その字の入った言葉を、思い出して書く。敵も時間制限も無い
+  async function ji() {
+    var lv0 = s.hero.lv, l = C.jiWeak(s, KAN).slice(0, 3), a = ART.people.sensei, up = 0, me = show('<div class="top"><div class="me" style="font-size:22px">字の練習</div><button id="bk">やめる</button></div><div class="dojo" style="background-image:url(' + scenery() + ')"><img src="' + a.idle + '" alt=""><div class="plate dj"></div></div><div class="cmd"></div>'); on('#bk', function () { field(); }); Bgm.play('study');
+    var o = function (x) { return Object.assign({ all: ALLK, T: T, play: Sound.play, unlock: Sound.unlock, tell: teller(), head: 'じの れんしゅう', aim: 'ゆっくりで いいよ' }, x); };
+    for (var i = 0; i < l.length; i++) {
+      $('.dj').textContent = (i + 1) + 'つ目／' + l.length; var x = KAN[l[i].k], r = await Write.ask(o({ x: x, first: true, z: l[i].z })); if (me !== scene) return;
+      Kiroku.kanji(GameSave.id(), today(), x, r, false); C.kanjiDone(s, r, today()); await save(); if (r.best === 'good' || r.best === 'ok') up++; if (r.best === 'miss') continue;
+      var w = C.wordFor(s, WORDS, KAN, x.k, today()); if (!w) continue; r = await Write.ask(o({ list: w.list, word: w.w })); if (me !== scene) return; logWord(r); C.kanjiWordDone(s, r, today()); await save();
+    }
+    log('ji', l.length); await save(); $('.dojo img').src = a.joy; Sound.play('win'); if (me !== scene) return; await ask('練習終わり！' + (up ? '<br>' + up + 'つ、うまく書けた。' : '<br>また明日、書いてみよう。'), ['やったー！']); if (me !== scene) return; await grew(lv0); field();
   }
 
   // ---- ほる ----
@@ -1237,7 +1251,7 @@
     on('[data-sn]', function (b) { (s.san = s.san || {}).on = +b.dataset.sn; re(); }); on('#snfm', function () { C.setMath(s, 1, San.from(s, R.learn.grades[1])); re(); });
     var re = function () { save(); var y = $('.scr').scrollTop; $('#ab').innerHTML = adult(); backup(); courseOn(); $('.scr').scrollTop = y; };
     on('[data-mg]', function (b) { C.setMath(s, +b.dataset.mg, 1); re(); }); on('[data-kg]', function (b) { C.setKanji(s, +b.dataset.kg, 0); re(); }); on('[data-kn]', function (b) { C.setKana(s, +b.dataset.kn); re(); }); on('[data-rq]', function (b) { s.restQ = { m: b.dataset.rq }; re(); }); on('[data-am]', function (b) { C.setAns(s, b.dataset.am); re(); }); on('[data-wd]', function (b) { C.setWord(s, +b.dataset.wd); re(); }); on('#ck', check); resetOn();
-    var a = $('#mf'), b = $('#kf'); if (a) a.addEventListener('change', function () { C.setMath(s, s.hero.grade, +a.value + 1); re(); }); b.addEventListener('change', function () { var g = C.kGrade(s); C.setKanji(s, g, Math.round(C.kanjiCount(KAN, g) * b.value / 3)); re(); }); paper(); weakHtml($('#wk'));
+    var a = $('#mf'), b = $('#kf'); if (a) a.addEventListener('change', function () { C.setMath(s, s.hero.grade, +a.value + 1); re(); }); b.addEventListener('change', function () { var g = C.kGrade(s); C.setKanji(s, g, Math.round(C.kanjiCount(KAN, g) * b.value / 3)); re(); }); paper(); weakHtml($('#wk')); jiPics();
   }
   // その日の問題を A4 にまとめる（a4.js）。段の名前に学年が入っている物は、子どもも読む紙なので外す
   function paper() {
@@ -1271,7 +1285,18 @@
   }
   function kanjiHtml() {
     var c = C.kanjiStat(s, KAN); if (!c.n) return '<p>漢字の記録は、まだありません。</p>';
-    return '<b>漢字</b><p>書いた漢字 ' + c.n + '字、うち何日かあけても書けた字 ' + c.good + '字</p>' + (c.t + c.ct ? '<p>穴埋めで、お手本を見ないで書けた割合：' + (c.t ? Math.round(c.o / c.t * 100) + '%（' + c.o + '／' + c.t + '回）' : 'まだ') + (c.ct ? '、はじめの数画を手がかりに出した時は ' + Math.round(c.co / c.ct * 100) + '%（' + c.co + '／' + c.ct + '回）' : '') + '</p>' : '') + (c.weak.length ? '<p>もう一度練習する字：<span class="kw">' + c.weak.slice(0, 20).join(' ') + '</span></p>' : '') + '<p class="sub">はじめての字は動く書き順をまねて書き、次からは文の□を読みだけで思い出して書きます。書けた字は、日をあけてまた出ます。75〜90%書けるくらいが、ちょうどよい難しさの目安です。<br>字の見分けは機械の目安です。まちがいの判定は甘めにしてあり、きれいさはゲームのダメージだけに使います。</p>';
+    return '<b>漢字</b><p>書いた漢字 ' + c.n + '字、うち何日かあけても書けた字 ' + c.good + '字</p>' + (c.t + c.ct ? '<p>穴埋めで、お手本を見ないで書けた割合：' + (c.t ? Math.round(c.o / c.t * 100) + '%（' + c.o + '／' + c.t + '回）' : 'まだ') + (c.ct ? '、はじめの数画を手がかりに出した時は ' + Math.round(c.co / c.ct * 100) + '%（' + c.co + '／' + c.ct + '回）' : '') + '</p>' : '') + (c.weak.length ? '<p>もう一度練習する字：<span class="kw">' + c.weak.slice(0, 20).join(' ') + '</span></p>' : '') + jiHtml() + '<p class="sub">はじめての字は動く書き順をまねて書き、次からは文の□を読みだけで思い出して書きます。1文字で書けるようになった字は、2〜3文字の言葉で出ます。形がくずれたときは、直す所を1つだけ伝えて、その場でもう1回書きます。くずれた字は、次の日にもまた出ます。書けた字は、日をあけてまた出ます。75〜90%書けるくらいが、ちょうどよい難しさの目安です。<br>字の見分けは機械の目安です。まちがいの判定は甘めにしてあり、きれいさはゲームのダメージだけに使います。</p>';
+  }
+  // 形がくずれやすい字：どこがくずれるかと、はじめのころ→今 の実際の字（1問ごとの記録から）
+  var JF = { small: '字が小さい', less: '線が足りない、またはつながる', more: '線が多い', short: '線が短い', long: '線が長い', pos: '線の場所がずれる', tilt: '線の傾き', form: '曲がり方', order: '書き順' }, JR = { a: '◎', b: '○', c: '△', d: '・' };
+  function jiHtml() {
+    var l = C.jiWeak(s, KAN).slice(0, 8), g = C.jiGood(s, KAN); if (!l.length && !g.length) return '';
+    var row = function (k, t) { return '<tr><td class="kw" style="font-size:24px">' + k + '</td><td data-jk="' + k + '" style="white-space:nowrap"></td><td style="white-space:normal">' + t + '<div class="sub">' + ((s.hero.kan[k] || {}).h || '').split('').map(function (q) { return JR[q]; }).join(' ') + '</div></td></tr>'; };
+    return '<b>形がくずれやすい字</b><table class="ad"><tr><th>字</th><th>はじめ → 今</th><th>様子</th></tr>' + l.map(function (w) { return row(w.k, (JF[w.f] || '全体の形') + (w.z >= 2 ? '（多めに出しています）' : '')); }).join('') + g.slice(-4).map(function (k) { return row(k, '<b>書けるようになってきた</b>'); }).join('') + '</table><p class="sub">◎きれい ○書けた △くずれた ・もう少し（右が新しい）。どれも、教える前の1回目の結果です。</p>';
+  }
+  function jiPics() {
+    if (!document.querySelector('[data-jk]')) return; var d = new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10), draw = function (e) { return '<svg viewBox="0 0 109 109" width="56" height="56" style="background:#fff;border:1px solid #b9ab90;border-radius:6px;vertical-align:middle">' + e.map(function (l) { return '<polyline points="' + Kanji.unpack(l).map(function (p) { return p.join(','); }).join(' ') + '" fill="none" stroke="#2b2340" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'; }).join('') + '</svg>'; };
+    Kiroku.since(GameSave.id(), d).then(function (D) { var I = {}; Object.keys(D).sort().forEach(function (k) { D[k].sort(function (a, b) { return a.t - b.t; }).forEach(function (e) { if (e.b === 'kj' && e.ink) (I[e.k] = I[e.k] || []).push(e.ink); }); }); document.querySelectorAll('[data-jk]').forEach(function (td) { var l = I[td.dataset.jk]; td.innerHTML = !l ? '−' : draw(l[0]) + (l.length > 1 ? ' → ' + draw(l[l.length - 1]) : ''); }); }).catch(function (e) { console.error(e); });
   }
   function backup() {                            // 端末の控え（../hikae/）の状態を出す
     var H = window.Hikae, put = function (t) { var e = $('#hk'); if (e) e.textContent = t; };
@@ -1294,7 +1319,7 @@
   // ---- はじめ ----
   var get = function (f) { return fetch(f + V).then(function (r) { if (!r.ok) throw new Error(f); return r.json(); }); };
   Promise.all([get('data/rules.json'), get('data/town.json'), get('data/art.json'), GameSave.all(), get('data/field.json'), get('data/dex.json'), get('data/kanji.json'), get('data/kana.json'), get('data/words.json')]).then(function (a) {
-    KAN = Kanji.load(a[6]); WORDS = Kanji.words(a[8], KAN); ALLK = Object.keys(KAN).map(function (k) { return KAN[k].s; }); KW = Kanji.kana(a[7]); ALLW = Object.keys(KW.ch).map(function (k) { return KW.ch[k].s; });
+    KAN = Kanji.load(a[6]); KW = Kanji.kana(a[7]); WORDS = Kanji.words(a[8], KAN, KW.ch); ALLK = Object.keys(KAN).map(function (k) { return KAN[k].s; }); ALLW = Object.keys(KW.ch).map(function (k) { return KW.ch[k].s; });
     R = a[0]; A = a[1]; ART = a[2]; DEX = a[5]; C = GameCore.make(R, GameRules, A, QuizKyouka); C.hintLog = Hint.log; C.packs = Pack.all; C.San = San; San.init(R.learn.steps, R.learn.grades[2], Quiz); DG = GameDungeon.make(R, GameRules, C.mon); DG.coin = function (id) { return R.tiers[C.mon(id).tier].coin * (1 + (s.hero.lv - 1) * R.coinPerFoeLv) * C.mode(s).coin; }; KIDS = a[3]; if (KIDS.some(function (k) { return k.v.v !== 1; })) throw new Error('save version'); var now = KIDS.slice().sort(function (x, y) { return (y.v.at || 0) - (x.v.at || 0); })[0]; if (now) GameSave.use(now.id); s = now ? now.v : C.newSave(Date.now()); a[4].ev = a[4].ev.filter(function (e) { return e.kind !== 'person' || ART.people[e.who]; }); FM = GameField.make(a[4]); FA0 = FieldArt.build(a[4]); return copyOld(s);
   }).then(function () {
     fix(s); apply(); if (location.hash === '#taberu') { EAT = true; history.replaceState(null, '', location.pathname + location.search); }   // 記録が無いときだけ新しく始める。読めないときは下の catch へ（上書きしない）

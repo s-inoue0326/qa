@@ -82,12 +82,32 @@
     }
     return true;
   }
+  // どこが くずれたか（いちばん直すと良くなる1つだけ）。判定（judge）の点は変えない。画面に出す言葉は write.js の TIP
+  // → null か { t, i: お手本の何画目か（0〜。全体のことなら -1）, d: 動かす向き 'u'|'d'|'l'|'r' }。t：small 小さい／less 線が足りない／more 線が多い／short 短い／long 長い／pos 場所／tilt 向き／form 曲がり方／order 書き順（ord を渡したときだけ）
+  function look(tpl, ink, ord) {
+    ink = ink.filter(function (l) { return l.length; }); if (!ink.length) return null; var n = tpl.length, box = function (ls) { var x = [], y = []; ls.forEach(function (l) { l.forEach(function (p) { x.push(p[0]); y.push(p[1]); }); }); return Math.max(Math.max.apply(null, x) - Math.min.apply(null, x), Math.max.apply(null, y) - Math.min.apply(null, y)); };
+    if (box(ink) < box(tpl) * 0.45) return { t: 'small', i: -1 };
+    var A = ready(tpl), B = ready(ink);
+    if (ink.length < n) { var c = cover(A, B), i = c.indexOf(Math.max.apply(null, c)); return { t: 'less', i: c[i] > 9 ? i : -1 }; }   // どこにも乗っていない線が無ければ、2つの線をつなげて書いた
+    if (ink.length > n) return { t: 'more', i: -1 };
+    var C = A.map(function (a) { return B.map(function (b) { return pair(a, b); }); }), m = match(C), best = null, len = function (l) { for (var s = 0, k = 1; k < l.length; k++) s += dist(l[k], l[k - 1]); return s; }, mid = function (l) { return [mean(l.map(function (p) { return p[0]; })), mean(l.map(function (p) { return p[1]; }))]; };
+    A.forEach(function (a, i) {
+      var b = B[m[i]], f = 0, r = 0; for (var k = 0; k < N; k++) { f += dist(a[k], b[k]); r += dist(a[k], b[N - 1 - k]); } if (r < f) b = b.slice().reverse();
+      var la = len(a), lb = len(b), ca = mid(a), cb = mid(b), dx = ca[0] - cb[0], dy = ca[1] - cb[1], q = lb / la, ang = Math.atan2(a[N - 1][1] - a[0][1], a[N - 1][0] - a[0][0]) - Math.atan2(b[N - 1][1] - b[0][1], b[N - 1][0] - b[0][0]); ang = Math.abs(Math.atan2(Math.sin(ang), Math.cos(ang))); if (dist(a[0], a[N - 1]) < la * 0.4) ang = 0;
+      var bow = a.reduce(function (s, p, k) { return s + dist([p[0] - ca[0], p[1] - ca[1]], [b[k][0] - cb[0], b[k][1] - cb[1]]); }, 0) / N;
+      [['pos', Math.hypot(dx, dy), 9], [q < 1 ? 'short' : 'long', Math.abs(lb - la) / 3, q < 0.72 || q > 1.35 ? 5 : 1e9], ['tilt', Math.sin(Math.min(ang, 1.57)) * la / 3.4, ang > 0.3 ? 5 : 1e9], ['form', bow * 0.95, 6]].forEach(function (x) { if (x[1] > x[2] && (!best || x[1] > best.v)) best = { t: x[0], i: i, v: x[1], d: x[0] === 'pos' ? Math.abs(dx) > Math.abs(dy) ? dx > 0 ? 'r' : 'l' : dy > 0 ? 'd' : 'u' : undefined }; });
+    });
+    if (best) { delete best.v; if (!best.d) delete best.d; return best; }
+    return ord && !order(tpl, ink) ? { t: 'order', i: -1 } : null;
+  }
+  // 書いた線を短い文字にする（1画8点まで）。unpack で戻る。1問ごとの記録（端末の中）にだけ入れる
+  function pack(ink) { return ink.slice(0, 30).map(function (l) { return even(l, Math.min(8, Math.max(2, l.length))).map(function (p) { return String.fromCharCode(0xA1 + Math.max(0, Math.min(109, Math.round(p[0]))), 0xA1 + Math.max(0, Math.min(109, Math.round(p[1])))); }).join(''); }); }
   // ひらがな：{ words: [[単語, 絵文字]…], ch: { あ: { k, s: 線 } } }
   function kana(J) { var r = {}; Object.keys(J.list).forEach(function (k) { r[k] = { k: k, s: J.list[k].map(unpack) }; }); return { words: J.words, ch: r }; }
   // データを読みこんだ形にする：{ 山: { k, g: 学年, pre, yomi, post, s: 線 } }
   function load(J) { var r = {}; Object.keys(J.list).forEach(function (k) { var x = J.list[k], m = /^(.*)\[(.+)\](.*)$/.exec(x[1]); r[k] = { k: k, g: x[0], pre: m[1], yomi: m[2], post: m[3], s: x[2].map(unpack) }; }); return r; }
-  // 2〜3文字の言葉（data/words.json）。字が全部 J にある物だけ。g＝いちばん上の学年
-  function words(W, J) { return W.list.filter(function (w) { return w[0].split('').every(function (c) { return J[c]; }); }).map(function (w) { var m = /^(.*)\[(.+)\](.*)$/.exec(w[1]); return { w: w[0], g: Math.max.apply(null, w[0].split('').map(function (c) { return J[c].g; })), pre: m[1], yomi: m[2], post: m[3] }; }); }
-  var api = { load: load, words: words, kana: kana, order: order, judge: judge, LIM: LIM, even: even, _: { gap: gap, ready: ready } };
+  // 2〜3文字の言葉（data/words.json）。漢字は J、送り仮名は KN（kana() の ch）にある物だけ。g＝いちばん上の学年、x＝字ごとの線（ひらがなは kn: 1、all はくらべる相手）、h＝漢字だけの並び
+  function words(W, J, KN) { KN = KN || {}; var ka = Object.keys(KN).map(function (c) { return KN[c].s; }), one = function (c) { return J[c] || { k: c, s: KN[c].s, kn: 1, all: ka }; }; return W.list.filter(function (w) { return w[0].split('').every(function (c) { return J[c] || KN[c]; }); }).map(function (w) { var m = /^(.*)\[(.+)\](.*)$/.exec(w[1]), h = w[0].split('').filter(function (c) { return J[c]; }); return { w: w[0], h: h, x: w[0].split('').map(one), g: Math.max.apply(null, h.map(function (c) { return J[c].g; })), pre: m[1], yomi: m[2], post: m[3] }; }); }
+  var api = { load: load, words: words, kana: kana, order: order, judge: judge, look: look, pack: pack, unpack: unpack, LIM: LIM, even: even, _: { gap: gap, ready: ready } };
   if (typeof module !== 'undefined') module.exports = api; else root.Kanji = api;
 })(typeof window !== 'undefined' ? window : this);

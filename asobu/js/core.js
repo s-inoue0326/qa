@@ -275,7 +275,32 @@
     C.setKanji = function (s, g, from) { var o = s.grade || {}; s.grade = { kanji: g, from: from || 0 }; ['kana', 'word'].forEach(function (k) { if (o[k] != null) s.grade[k] = o[k]; }); };   // from＝その学年の何字目から（0〜）
     var RANK = { good: 'a', ok: 'b', rough: 'c', miss: 'd' };
     // r＝write.js の答え { g, k, peek }。受けた段（engine.js の guard）と 経験値を返す
-    C.kanjiDone = function (s, r, day) { W.kanji(s, RANK[r.g]); var a = { c: r.k, q: RANK[r.g], saw: r.peek, day: day }, d = C.quizDay(s, day), q = T.kanjiRank(a, s.hero), nw = C.kanjiNew(s, r.k), e = (C.gotInit(s), T.kanji(s.hero, a)); got(s, 'kj|' + r.k, s.hero.kan[r.k].b >= 2, day); if (!nw) recall(s, r, d, q); d.kn = (d.kn || 0) + 1; d.kok = (d.kok || 0) + (q < 'd' && !r.peek ? 1 : 0); d.ksec = (d.ksec || 0) + r.sec; return { rank: q, exp: e }; };
+    C.kanjiDone = function (s, r, day) { W.kanji(s, RANK[r.g]); var a = { c: r.k, q: RANK[r.g], saw: r.peek, day: day }, d = C.quizDay(s, day), q = T.kanjiRank(a, s.hero), nw = C.kanjiNew(s, r.k), e = (C.gotInit(s), T.kanji(s.hero, a)); jiMark(s.hero.kan[r.k], r, dayNo(day), true), got(s, 'kj|' + r.k, s.hero.kan[r.k].b >= 2, day); if (!nw) recall(s, r, d, q); d.kn = (d.kn || 0) + 1; d.kok = (d.kok || 0) + (q < 'd' && !r.peek ? 1 : 0); d.ksec = (d.ksec || 0) + r.sec; return { rank: r.best && r.best !== r.g ? RANK[r.best] : q, exp: e }; };
+    // 字の形の苦手（覚えた度合い b とは別）。p.z＝0 安定〜3 とても苦手、p.h＝新しい8回の1回目の結果（a〜d）、p.f＝いちばん新しい くずれた所。くずれた字は、覚えていても次の日にまた出す
+    function jiMark(p, r, t, kj) {
+      var q = RANK[r.raw || r.g]; if (r.order === false && !kj && q < 'c') q = 'c'; p.z = Math.max(0, Math.min(3, (p.z || 0) + { a: -2, b: -1, c: 1, d: 2 }[q])); p.h = ((p.h || '') + q).slice(-8); if (r.f) p.f = r.f.t; else if (q < 'c') delete p.f;
+      if (p.z && p.due > t + 1) p.due = t + 1; if (kj && p.z >= 2 && q === 'd' && p.k < R.kanji.sore.max) p.due = t;
+    }
+    // 1文字で安定した字か（思い出して書けて、形もくずれていない）。安定したら、次からは2〜3文字の言葉で書く。言葉の中でくずれたら z が上がり、1文字の練習に戻る
+    C.jiOk = function (s, k) { var p = (s.hero.kan || {})[k]; return !!p && p.b >= 1 && !p.z; };
+    C.jiZ = function (s, k) { var p = (s.hero.kan || {})[k]; return p && p.z || 0; };
+    // 苦手な字（苦手な順）。J＝kanji.js の load。{ k, z, h, f }
+    C.jiWeak = function (s, J) { var K = s.hero.kan || {}; return Object.keys(K).filter(function (k) { return J[k] && K[k].z; }).map(function (k) { return { k: k, z: K[k].z, h: K[k].h || '', f: K[k].f }; }).sort(function (a, b) { return b.z - a.z || K[a.k].n - K[b.k].n; }); };
+    // 前は苦手だったのに、新しい2回がどちらも書けた字
+    C.jiGood = function (s, J) { var K = s.hero.kan || {}; return Object.keys(K).filter(function (k) { return J[k] && !K[k].z && /[cd].*[ab][ab]$/.test(K[k].h || ''); }); };
+    function wordOf(s, W, J, k, t, r) {                 // k の入った言葉。ほかの漢字は、書いたことがあって苦手でない字だけ
+      var K = s.hero.kan, last = s.kanW || [], g = Math.max(C.kGrade(s), J[k].g), l = W.filter(function (w) { return w.g <= g && w.h.indexOf(k) >= 0 && w.h.every(function (c) { return K[c] && !(K[c].z >= 2); }) && last.slice(-2).indexOf(w.w) < 0; }), top = -1e9, best = null;
+      l.forEach(function (w) { var v = r() * 2 + w.h.filter(function (c) { return K[c].due <= t; }).length - (last.indexOf(w.w) >= 0 ? 3 : 0); if (v > top) { top = v; best = w; } }); if (best) s.kanW = last.concat(best.w).slice(-8); return best;
+    }
+    function wordList(s, w) { var K = s.hero.kan || {}; return { w: w, list: w.x.map(function (x) { return x.kn ? { x: x, first: false, cue: 0 } : { x: x, first: !K[x.k], cue: C.kanjiCue(s, x), z: C.jiZ(s, x.k) }; }) }; }
+    // 次に書く物：{ x: 1文字 } か { kw: 言葉 }
+    C.writeNext = function (s, W, J, day, last) {
+      var md = C.wordMode(s), t = dayNo(day), r = G.rng(nextSeed(s)), K = s.hero.kan = s.hero.kan || {}, w = null;
+      if (md && r() < R.kanji.word.next) { var l = Object.keys(K).filter(function (k) { return J[k] && !K[k].wd && C.jiOk(s, k) && k !== last; }); while (l.length && !w) w = wordOf(s, W, J, l.splice(Math.floor(r() * l.length), 1)[0], t, r); }   // 1文字で書けたばかりの字は、その日のうちに言葉で
+      if (w) return { kw: wordList(s, w) }; if (md === 2 && (w = C.kanjiWord(s, W, J, day))) return { kw: w };
+      var x = C.kanjiPick(s, J, day, last); if (md && C.jiOk(s, x.k) && (w = wordOf(s, W, J, x.k, t, r))) return { kw: wordList(s, w) }; return { x: x };
+    };
+    C.wordFor = function (s, W, J, k, day) { var w = wordOf(s, W, J, k, dayNo(day), G.rng(nextSeed(s))); return w && wordList(s, w); };
     // 穴埋め（思い出して書く）の記録。字ごと kan[字]＝{ t 手がかり無しで出た回数, o うち見ないで書けた, ct・co 手がかり有り }、日ごと kt・ko、直近10回 s.kanR
     function recall(s, r, d, q) { var p = s.hero.kan[r.k], ok = q < 'd' && !r.peek ? 1 : 0, c = r.cue ? 'c' : ''; p[c + 't'] = (p[c + 't'] || 0) + 1; p[c + 'o'] = (p[c + 'o'] || 0) + ok; d.kt = (d.kt || 0) + 1; d.ko = (d.ko || 0) + ok; s.kanR = (s.kanR || []).concat(ok).slice(-10); }
     // 手がかりに はじめの何画を見せるか（0＝なし）。まだ思い出せていない字だけに出し、書けたら消す。直近の書けた割合が cue.low より低い間は多めに出す
@@ -295,13 +320,13 @@
     C.kanjiWord = function (s, W, J, day) {
       var md = C.wordMode(s), O = R.kanji.word, K = s.hero.kan || {}, t = dayNo(day), r = G.rng(nextSeed(s)), g = C.kGrade(s), last = s.kanW || [], best = null, top = -1e9; if (!md || r() >= O.rate[md]) return null;
       W.forEach(function (w) {
-        var u = w.w.split(''), nw = u.filter(function (k) { return !K[k]; }).length; if (nw > O.fresh[md] || w.g > g || last.indexOf(w.w) >= 0) return;
+        var u = w.h, nw = u.filter(function (k) { return !K[k]; }).length; if (nw > O.fresh[md] || u.some(function (k) { return K[k] && K[k].z >= 2; }) || w.g > g || last.indexOf(w.w) >= 0) return;
         var v = r() * 2 + u.filter(function (k) { return K[k] && K[k].due <= t; }).length + (w.g === g ? 0.5 : 0) - nw; if (v > top) { top = v; best = w; }
       }); if (!best) return null; s.kanW = last.concat(best.w).slice(-8);
-      return { w: best, list: best.w.split('').map(function (k) { return { x: J[k], first: !K[k], cue: C.kanjiCue(s, J[k]) }; }) };
+      return wordList(s, best);
     };
     // 1字ずつ、1文字の漢字と同じに記録する。段は言葉ぜんたい、経験値は字の数だけ入る
-    C.kanjiWordDone = function (s, r, day) { var e = 0, n = r.list.length; r.list.forEach(function (a) { e += C.kanjiDone(s, { g: a.g, k: a.k, peek: a.peek, cue: a.cue, sec: r.sec / n }, day).exp; }); var d = C.quizDay(s, day); d.kw = (d.kw || 0) + 1; return { rank: RANK[r.g], exp: e }; };
+    C.kanjiWordDone = function (s, r, day) { var e = 0, n = r.list.length; r.list.forEach(function (a) { if (a.kn) return; e += C.kanjiDone(s, { g: a.g, raw: a.raw, f: a.f, k: a.k, peek: a.peek, cue: a.cue, sec: r.sec / n }, day).exp; if (a.g !== 'miss' && !a.peek) s.hero.kan[a.k].wd = 1; }); var d = C.quizDay(s, day); d.kw = (d.kw || 0) + 1; return { rank: RANK[r.g], exp: e }; };
     // ---- ひらがなの単語（書き順の練習）。W＝kanji.js の kana。hero.kana[字]＝{ b 覚えた度合い, due, n, day, k, t 見ないで書く番, o うち書けた, ot 書き順を見た数, oo うち合った、w 一度は身についた（別の日にも書けた。まちがえても消さず、復習で出す） } ----
     // s.grade.kana：1＝出す、0＝出さない、無し＝漢字が1年なら出す。基本の45字が全部身につくまでは漢字の代わりに出し、そのあとは復習だけ
     C.kanaOn = function (s) { var v = s.grade && s.grade.kana; return v == null ? C.kGrade(s) === 1 : !!v; };
