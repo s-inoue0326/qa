@@ -215,7 +215,7 @@
 
   // 紙をモンスターにあげる（taberu.js）。押すまで始まらない
   async function eat(o, wait, tell, quit) {
-    o.box.innerHTML = '<div class="cht"><button id="bk">やめる</button><span class="chn"></span></div><div class="chq">その かみ、たべたい！</div><div class="yt"></div><button class="go yg" id="ag"><i class="tbi">' + root.Taberu.SHEET + '</i>あげる</button>'; o.box.querySelector('#bk').addEventListener('click', quit);
+    o.box.innerHTML = '<div class="cht"><span class="chn"></span><button id="bk" class="bkb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 3 12l8 8v-5h10V9H11z"/></svg>もどる</button></div><div class="chq">その かみ、たべたい！</div><div class="yt"></div><button class="go yg" id="ag"><i class="tbi">' + root.Taberu.SHEET + '</i>あげる</button>'; o.box.querySelector('#bk').addEventListener('click', quit);
     var t = root.Taberu.put(o.box.querySelector('.yt'), o.eat), b = o.box.querySelector('#ag'); tell('おなかが すいた！ その かみ、たべたい！ したの ボタンを おしてね');
     if (await wait(new Promise(function (ok) { b.addEventListener('click', ok); })) < 0) return -1; b.disabled = true; tell('いただきます！'); t.chew(true); for (var i = 1; i <= 3; i++) { if (await wait(520) < 0) return -1; t.eat(i / 3); o.sound('put'); } if (await wait(350) < 0) return -1;
     t.chew(false); t.face(o.pet); tell('ごちそうさま！ さあ、あそぼう！'); o.sound('get'); var r = await wait(1900); t.off(); return r;
@@ -258,7 +258,7 @@
   // 1つの場面。head＝上に置く物、demo＝はじめに指の手本を見せる。終わったら、手助けなしでできたか（true／false）。やめたら null
   async function scene(o, c, g, head, demo) {
     var box = o.box, wait = c.wait, voice = c.voice, tell = c.tell; box.innerHTML = head + '<div class="yb"><svg></svg></div>';
-    var S = box.querySelector('svg'), W = 0, H = 0, id = null, pen = false, last = null, touched = Date.now(), helped = false, fin, over = new Promise(function (ok) { fin = ok; }), ended = false, hands = 0;
+    var S = box.querySelector('.yb svg'), W = 0, H = 0, id = null, pen = false, last = null, touched = Date.now(), helped = false, fin, over = new Promise(function (ok) { fin = ok; }), ended = false, hands = 0;
     if (box.querySelector('#bk')) box.querySelector('#bk').addEventListener('click', c.out); if (o.speak) box.querySelector('#vo').addEventListener('click', function () { if (!g.busy) voice(g.say); });
     g.sound = o.sound; g.wait = wait; g.tell = function (t) { if (!ended) tell(t); }; g.help = function () { helped = true; }; g.finish = function (ok, t) { if (ended) return; ended = true; drop(); fin({ ok: ok && !helped, t: t }); };
     g.hand = function () {                     // 手本の指。道をなぞって見せる
