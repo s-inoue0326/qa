@@ -32,8 +32,8 @@
     c: [[4, 2], [6, 1], [9, 2], [10, 1], [12, 2], [13, 2], [15, 1], [17, 2], [18, 1], [19, 1], [22, 2], [23, 2], [25, 1], [26, 1], [29, 2], [30, 1], [31, 2], [33, 1], [34, 1], [36, 2], [37, 1], [40, 2], [41, 2], [42, 1], [44, 1], [45, 1], [46, 2], [47, 1]]
   };
   var SP = {                                               // しっぽ：とぶ所の間（拍）。1 の続く所は「はやい！」の合図が前に付く
-    k: [4, 4, 4, 2, 2, 4, 2, 2, 4, 2, 2, 2, 4, 2, 2, 2],
-    a: [4, 4, 2, 2, 2, 4, 2, 2, 2, 2, 4, 1, 1, 2, 4, 2, 2, 1, 1, 2],
+    k: [4, 4, 4, 2, 2, 3, 2, 2, 4, 2, 2, 3, 4, 2, 2, 2],
+    a: [4, 4, 2, 2, 3, 4, 2, 2, 2, 2, 3, 1, 1, 2, 4, 2, 2, 1, 1, 2],
     b: [4, 4, 2, 2, 2, 1, 1, 2, 2, 4, 1, 1, 1, 1, 2, 2, 4, 2, 1, 1, 2, 1, 1, 2, 2],
     c: [4, 2, 2, 1, 1, 2, 1, 1, 1, 1, 2, 2, 1, 1, 2, 1, 1, 1, 1, 2, 3, 1, 1, 1, 1, 1, 1, 2, 2]
   };
@@ -48,12 +48,12 @@
     c: [['r', [0, 1, 1.5, 2]], ['t', [[2, 2], [3, 1], [5, 2], [6, 1]]], ['r', [0, 1.5, 3]], ['t', [[2, 1], [3, 1], [5, 2], [6, 2], [7, 1]]], ['r', [0, 1.5, 2, 3]], ['t', [[2, 2], [3, 2], [4, 1], [6, 1], [7, 1]]], ['r', [0, 0.5, 1, 2]], ['r', [0, 0.5, 1, 1.5, 2, 3]]]
   };
   function throws(l, at, h, c, p0, pre) { l.forEach(function (x, i) { var q = { b: at + x[0], k: 'hosi', d: x[1], p: p0 + i, pre: i < pre }; c.push({ b: q.b - q.d, k: 'nage', d: q.d, h: q }); h.push(q); }); }
-  function copy(l, at, h, c, p, pre) { l.forEach(function (x, i) { c.push({ b: at + x, k: 'uti', i: i, n: l.length, p: p, x: x }); h.push({ b: at + 4 + x, k: 'uti', i: i, n: l.length, p: p, x: x, pre: pre }); }); c.push({ b: at, k: 'mihon', n: l.length, p: p }, { b: at + 4, k: 'kimi', n: l.length, p: p, l: l }); }
+  function copy(l, at, h, c, p, pre) { c.push({ b: at, k: 'mihon', n: l.length, p: p }, { b: at + 4, k: 'kimi', n: l.length, p: p, l: l }); l.forEach(function (x, i) { c.push({ b: at + x, k: 'uti', i: i, n: l.length, p: p, x: x }); h.push({ b: at + 4 + x, k: 'uti', i: i, n: l.length, p: p, x: x, pre: pre }); }); }
   var MAKE = {
     kaji: function (lv, h, c) { PT[lv].forEach(function (l, i) { copy(l, i * 8, h, c, i, !i); }); return PT[lv].length * 8; },
     hosi: function (lv, h, c) { throws(ST[lv], 0, h, c, 0, 2); return 48; },
-    sippo: function (lv, h, c) { var b = 0, was = 4; SP[lv].forEach(function (d, i) { if (d === 1 && was !== 1) c.push({ b: b, k: 'hayai' }); b += d; h.push({ b: b, k: 'sippo', d: d, p: Math.floor(i / 2), pre: i < 2 }); was = d; }); return Math.ceil(b / 4) * 4 + 4; },
-    hitomi: function (lv, h, c) { var b = 0, q = HI[lv], p = 0; q.l.forEach(function (x, j) { for (var i = 0; i < x[0]; i += q.step) h.push({ b: b + i, k: 'aruku', p: p, pre: !j }); b += x[0]; c.push({ b: b - 2, k: 'yokoku' }, { b: b, k: 'aku', n: x[1] }, { b: b + x[1] - 1, k: 'tojiru' }); h.push({ b: b, k: 'tomaru', n: x[1], p: p, pre: !j }); b += x[1]; p++; }); return b; },
+    sippo: function (lv, h, c) { var b = 0, was = 4; SP[lv].forEach(function (d, i) { if (d === 1 && was !== 1) c.push({ b: b, k: 'hayai' }); if (d !== 1 && was === 1) c.push({ b: b, k: 'futuu' }); b += d; if (d > 1) c.push({ b: b - 1, k: 'furi' }); h.push({ b: b, k: 'sippo', d: d, p: Math.floor(i / 2), pre: i < 2 }); was = d; }); return Math.ceil(b / 4) * 4 + 4; },
+    hitomi: function (lv, h, c) { var b = 0, q = HI[lv], p = 0; q.l.forEach(function (x, j) { for (var i = 0; i < x[0]; i += q.step) h.push({ b: b + i, k: 'aruku', p: p, pre: !j }); b += x[0]; c.push({ b: b - 2, k: 'yokoku' }, { b: b, k: 'aku', n: x[1] }, { b: b + x[1] - 1, k: 'tojiru' }, { b: b + x[1], k: 'toji' }); h.push({ b: b, k: 'tomaru', n: x[1], p: p, pre: !j }); b += x[1]; p++; }); return b; },
     kage: function (lv, h, c) { var p = 0; BOSS[lv].forEach(function (x, i) { if (x[0] === 'r') { copy(x[1], i * 8, h, c, p++, !i); } else { throws(x[1], i * 8, h, c, p, 0); p += x[1].length; c.push({ b: i * 8, k: 'kuru' }); } }); return BOSS[lv].length * 8; }
   };
 
@@ -72,10 +72,11 @@
       var best = null, bd = 9, w, u; G.hint = '';
       tap.forEach(function (x) { if (who != null && x.who !== who) return; var d = t - lag(x.who).v - x.t; if (Math.abs(d) < Math.abs(bd)) { bd = d; best = x; } });
       if (!best) return null; w = best.who; u = t - lag(w).v; var raw = bd + lag(w).v;
-      var s = h.filter(function (x) { return x.k === 'tomaru' && u > x.t + Math.min(0.22, beat * 0.4) && u < x.t1 - Math.min(0.3, beat * 0.5); })[0];
+      var s = h.filter(function (x) { return x.k === 'tomaru' && u > x.t + Math.min(0.22, beat * 0.4) && u < x.t1 - beat; })[0];   // 「とじる」の合図（1拍前）からは、ふみ出しても よい
       if (s) { if (!s.got) { s.got = -1; s.slip = true; } G.hint = 'stop'; return null; }
       if (Math.abs(raw) < Math.min(B.far, best.win * 2.2) && !best.seen) { best.seen = true; lag(w).add(raw); }
-      if (best.got || Math.abs(bd) >= best.win) { if (Math.abs(bd) > best.win * 1.15) { G.near++; if (!best.pre) G.extra++; } if (!best.got && Math.abs(bd) < B.far) G.hint = bd < 0 ? 'early' : 'late'; return null; }
+      if (best.got || Math.abs(bd) >= best.win) { if (lv === 'k' && c.some(function (x) { return x.k === 'mihon' && u > x.t - best.win && u < x.t + 4 * beat; })) { G.hint = 'mada'; return null; }   // 5・6さい：見本に つられて たたいた分は 数えない
+        if (Math.abs(bd) > best.win * 1.15) { G.near++; if (!best.pre) G.extra++; } if (!best.got && Math.abs(bd) < B.far) G.hint = bd < 0 ? 'early' : 'late'; return null; }
       best.d = bd; best.got = G.near >= B.mash ? 3 : Math.abs(bd) <= Math.min(B.just[lv], best.win) ? 2 : 1; G.near = 0; return best;
     };
     // すぎた物：のがした物（-1）と、止まれた物（1）を返す

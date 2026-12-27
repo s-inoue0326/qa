@@ -6,7 +6,7 @@
   var MEN = {
     bowl: [{ id: 'nami', n: 'なみの レーン' }, { id: 'kori', n: 'こおりの レーン', w: 'yuki' }, { id: 'kashi', n: 'おかしの レーン', w: 'okashi' }, { id: 'uchu', n: 'うちゅうの レーン', w: 'uchu' }],
     rhythm: [{ id: 'matsuri', n: 'おまつり' }, { id: 'umi', n: 'なみの はま', w: 'umi' }, { id: 'yuki', n: 'ゆきの まち', w: 'yuki' }, { id: 'uchu', n: 'ロケット はっしゃ', w: 'uchu' }],
-    beat: [{ id: 'kaji', n: 'でんせつの つるぎ', w: 'kazan' }, { id: 'hosi', n: 'いんせき シールド', w: 'uchu' }, { id: 'sippo', n: 'ドラゴンの しっぽ', w: 'jungle' }, { id: 'hitomi', n: 'やみの ひとみ', w: 'yoru' }, { id: 'kage', n: 'かげの きょじん', w: 'yami' }],   // 5つとも 別の遊び（beat.js）
+    beat: [{ id: 'kaji', n: 'でんせつの つるぎ', w: 'kazan' }, { id: 'hosi', n: 'いんせき シールド', w: 'aurora' }, { id: 'sippo', n: 'ドラゴンの しっぽ', w: 'jungle' }, { id: 'hitomi', n: 'やみの ひとみ', w: 'yoru' }, { id: 'kage', n: 'かげの きょじん', w: 'yami' }],   // 5つとも 別の遊び（beat.js）
     dig: [{ id: 'sora', n: 'そらの しま' }, { id: 'sabaku', n: 'さばくの オアシス', w: 'sabaku' }, { id: 'yuki', n: 'こおりの みさき', w: 'yuki' }, { id: 'uchu', n: 'ほしの かけら', w: 'uchu' }],
     paint: [{ id: 'minato', n: 'みなとの ひろば' }, { id: 'sakura', n: 'さくらの いけ', w: 'sakura' }, { id: 'kashi', n: 'クッキーの いた', w: 'okashi' }, { id: 'uchu', n: 'いんせきの ほし', w: 'uchu' }],
     rail: [{ id: 'midori', n: 'みどりの しま' }, { id: 'yuki', n: 'ゆきの くに', w: 'yuki' }, { id: 'sabaku', n: 'さばくの くに', w: 'sabaku' }, { id: 'kashi', n: 'おかしの くに', w: 'okashi' }],
@@ -31,6 +31,7 @@
     yami: { sky: ['#2a1140', '#a03a6a', '#4a1f5a'], fog: '#8a3562', sea: '#35164a', foam: '#c06a9a', top: '#9c8fb8', top2: '#a99cc4', side: '#4a3568', hemi: ['#fff0fa', '#9a78a8'], night: true, main: [['suisho', 1]], big: [['mesa', 1.1], ['kazan', 0.9]], mid: [['suisho', 1.6], ['yorutree2', 1]], low: [['suisho', 1], ['youganseki', 0.5]], air: [['hoshi', 0.7], ['cloud', 0.7]], fall: 'hinoko' },
     yoru: { sky: ['#1c2358', '#5b5fa8', '#3a3f86'], fog: '#5b5fa8', sea: '#2d3a7c', foam: '#7f8fd6', top: '#6fae8e', top2: '#62a082', side: '#4b4470', hemi: ['#eef0ff', '#7f7fb8'], night: true, main: [['obakehouse', 1]], big: [['obakehouse', 1], ['yorutree', 1.2]], mid: [['yorutree', 1], ['yorutree2', 1], ['lamp', 1]], low: [['kabocha', 0.7], ['kinoko', 0.8]], air: [['hoshi', 0.6], ['cloud', 0.8]], fall: 'hoshi' }
   };
+  WORLD.aurora = Object.assign({}, WORLD.yuki, { sky: ['#0e1b4d', '#3fa8a0', '#24507f'], fog: '#3f8f98', sea: '#173a68', foam: '#7fd8d0', top: '#c9dcf4', top2: '#b4cbe9', side: '#6f8fc0', hemi: ['#eafcff', '#7f9ccc'], night: true, air: [['hoshi', 0.7], ['cloud', 0.7]], fall: 'hoshi' });   // オーロラの 雪の国
   Object.keys(WORLD).forEach(function (k) { WORLD[k].id = k; });
 
   // 立体を読む：名前 → 形。同じ名前は あとの物が勝つ
