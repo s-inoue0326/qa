@@ -28,6 +28,7 @@ self.addEventListener('fetch', e => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.includes('/marugoe/')) return;   // v3.77：丸覚えリスト・練習ページはアプリとは別のページ（保存も差し替えもしない）
   if (url.pathname.includes('/qa/list/')) return;   // 控えめ表示（2026-12-24）もアプリとは別のページ
+  if (url.pathname.includes('/qa/seicho/')) return;    // お子さんの成長（2026-12-27）
   if (url.pathname.includes('/qa/bunseki/')) return;   // 弱点分析（2026-12-27）もアプリとは別のページ
   if (url.pathname.includes('/qa/machi/')) return;   // 町で解く（2026-12-25）の画面・絵。保存も差し替えもしない
   if (url.pathname.includes('/qa/hikae/')) return;   // 端末の控え（2026-12-25）。いつも新しい物を読む。保存も差し替えもしない

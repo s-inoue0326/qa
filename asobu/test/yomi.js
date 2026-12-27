@@ -1,0 +1,5 @@
+// 読み上げの文：式・分数・単位・《よみ》と、答えを教えてしまう所を伏せているか。node asobu/test/yomi.js
+var Y = require('../js/yomi.js'), K = require('../js/kyouka.js'), bad = 0; K = K.QuizKyouka || K; function ng() { bad++; if (bad < 20) console.log.apply(console, ['NG'].concat([].slice.call(arguments))); }
+[['8 ＋ 5 は？', '8 たす 5 は？'], ['13−8', '13 ひく 8'], ['7＋□', '7 たす しかく'], ['2/5＋1/5', '5ぶんの2 たす 5ぶんの1'], ['3 × □ ＝ 27', '3 かける しかく は 27'], ['133 ÷ 3 は？', '133 わる 3 は？'], ['1と2/4', '1と4ぶんの2'], ['石川《いしかわ》県', 'いしかわ県'], ['5 ＋ 1 − 5 は？', '5 たす 1 ひく 5 は？'], ['8cm', '8センチメートル']].forEach(function (x) { if (Y.text(x[0]) !== x[1]) ng(x[0], Y.text(x[0])); });
+K.ids.forEach(function (i) { for (var n = 0; n < 60; n++) { var x = K.make(i, Math.random), g = Y.guard(x.q), t = Y.text(g.q); if (/[＋＝×÷《》□]/.test(t)) ng(i, '記号が残る', t); if (i === 'kk24' && /[a-z]/.test(t)) ng('ローマ字の読みを言ってしまう', t); if (/で書くと/.test(x.q) && /ローマ字|漢字/.test(x.q) && !g.mute) ng('選ぶ物を読んでしまう', x.q); } });
+console.log(bad ? 'NG ' + bad : 'OK 読み上げ'); process.exit(bad ? 1 : 0);
