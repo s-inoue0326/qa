@@ -12,6 +12,14 @@ function exp(z) { var h = kid().hero, t = 0; if (z) h.zu = R.neru.exp; var L = h
 function hit(gk, up) { var B = G.newBattle(R, C.unit(C.heroStats(kid())), C.unit(C.friendStats(kid(), 'p1'), 'hi'), C.unit(G.stats(R, 'enemy', 5, {}), 'ku')); B.enemy.hp = B.enemy.s.hp = 1e6; if (gk) B.gk = gk; if (up) B.up = up; G.step(R, B, { hero: 'tap', friend: 'tap' }, function () { return 0.9; }); return B.log[0][0][2]; }
 is('攻撃は1割だけ強い', [hit(1.1) > hit(), hit(1.1) <= Math.ceil(hit() * 1.1) + 1], [true, true]); is('「次の攻撃が強くなる」とは掛けない', hit(1.1, 1.25), hit(0, 1.25));
 s = kid(); C.neSet(s, 'a', 'd1'); var boss = R.monsters.filter(function (m) { return C.isBoss(m.id); })[0].id, wild = R.monsters.filter(function (m) { return !C.isBoss(m.id) && C.W.kind(m.id) !== 'legend'; })[0].id; var o1 = C.startBattle(s, 0, wild, true); C.neNow(s, 'd2'); C.neHit(s, o1, wild); is('次の日に続けた戦いには残らない', o1.gk, undefined); C.neNow(s, 'd1'); is('ボスには掛けない', [C.startBattle(s, 0, wild, true).gk, C.startBattle(s, 0, boss).gk], [1.1, undefined]);
+// 抜き打ちと、おうちの人の返事
+var E = require(J + 'enkaku.js'), D = function (d) { return { C: C, day: d }; }, d1 = '2026-12-28', d2 = '2026-12-29'; function ans(s, days, k, r) { days.forEach(function (d) { C.neSet(s, k, d, r); }); return s.neL.map(function (x) { return x.c; }); }
+is('当たるのは割合どおり。4回目までに必ず1回', [ans(kid(), ['1', '2', '3', '4', '5'], 'a', 0.9), ans(kid(), ['1'], 'a', 0.1), ans(kid(), ['1', '2', '3', '4', '5'], 'b', 0)], [[0, 0, 0, 1, 0], [1], [0, 0, 0, 0, 0]]);
+s = kid(); C.neSet(s, 'a', d1, 0); is('ちがう＝コイン−20、その日の強さも消える', [E.apply(s, 'x00001', { ne: d1 + 'n' }, D(d1)).ok, s.coin, C.neNow(s, d1), !!s.hero.zu, s.neT, C.neDue(s, d1)], [1, 90, '', false, { d: d1, v: 'n', c: -20 }, false]);
+is('2回目の返事は入らない', [E.apply(s, 'x00002', { ne: d1 + 'y' }, D(d1)).ng, s.coin], ['zumi', 90]); is('元に戻せる', [E.apply(s, 'x00003', { undo: 'x00001' }, D(d1)).ok, s.coin, C.neNow(s, d1), s.neT, s.neL[0].v], [1, 110, 'a', undefined, undefined]);
+C.neJudge(s, d1, 'n'); C.neSet(s, 'a', d2, 0.99); is('ちがった次の「早く寝た」は、必ず確かめる', s.neL[1].c, 1); C.neJudge(s, d2, 'y'); is('合っていれば＋10', [s.coin, C.neNow(s, d2)], [110, 'a']);
+s = kid(); s.coin = 0; C.neSet(s, 'a', d1, 0); C.neJudge(s, d1, 'n'); is('コインは0より下がらない', [s.coin, s.neT.c], [0, -10]); s = kid(); C.neSet(s, 'a', d1, 0); C.neJudge(s, d1, 'u'); is('分からない は何も変えない', [s.coin, s.neT, C.neNow(s, d1)], [110, undefined, 'a']);
+s = kid(); C.neSet(s, 'c', d1, 0); is('遅いと答えた日は、確かめない', C.neJudge(s, d1, 'n'), null); is('ほかの変更と一緒には送れない・形', [E.apply(s, 'x00004', { ne: d1 + 'n', coin: 5 }, D(d1)).ng, E.check({ ne: d1 + 'z' })], ['katachi', false]); is('親の画面へ送る形', E.state('main', s).ne, d1 + 'c0-');
 if (!OUT) { console.log('NG', bad); process.exit(bad ? 1 : 0); }
 
 var pw = require(process.env.PLAYWRIGHT || 'playwright'), MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg' }; fs.mkdirSync(OUT, { recursive: true });
