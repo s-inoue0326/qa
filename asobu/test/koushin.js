@@ -36,7 +36,7 @@ is('番地', [F.next(63, {}, { c: 'f', k: 'p2' }), F.next(63, { u: '63', n: '1' 
       var d = await X.db(); is('地図：同じ子・同じ場所・コイン', [d.hero.name, d.pos, d.coin, await p.locator('.ttl').count()], ['ミドリ', at0, 320, 0]); is('番地に残るのは番号だけ', p.url().split('?')[1], 'u=' + (NOW + 1) + '&n=1'); await X.look(); await p.waitForTimeout(4000); is('替わった後は くり返さない', X.moved() , 1);
       X.up(); await X.look(); await got(p, NOW + 2); is('その次の版にも替わる', await X.v(), NOW + 2);
     }),
-    part('title', '', async function (X, p) { X.up(); await X.look(); await got(p, NOW + 1); await p.waitForSelector('#go'); is('はじめの画面：いる子', /ミドリ/.test(await p.textContent('.kid')), true); }),
+    part('title', '', async function (X, p) { X.up(); await X.look(); await got(p, NOW + 1); await p.waitForSelector('.nms'); is('はじめの画面：替わった後は、だれが遊ぶかを選ぶ', /ミドリ/.test(await p.textContent('.nms')), true); }),
     part('tatakai', 's.clear=2;s.hero.lv=4;s.run={2:{i:0,foes:["e11","e01"]}};delete s.pos;', async function (X, p) {   // 問題の途中では替えない
       await p.evaluate(async function () { var s = await GameSave.load(); s.san = null; await GameSave.put(s); }); await p.click('#san'); await p.waitForSelector('.cmd .qz'); X.up(); await X.look(); await p.waitForTimeout(5000); is('問題の途中では替えない', [X.moved(), await p.locator('.cmd .qz').count()], [0, 1]); await p.click('#bk'); await got(p, NOW + 1); is('やめたら替わる', await X.v(), NOW + 1);
     }),
