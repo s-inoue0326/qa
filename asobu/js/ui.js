@@ -1,7 +1,7 @@
 // 画面。ルールの計算は engine.js / core.js、絵の場所は data/art.json、話は data/town.json。ここには数字を書かない。
 (function () {
   'use strict';
-  var app = document.getElementById('app'), R, A, ART, DEX, KAN, WORDS, ALLK, KW, ALLW, C, s, T = Clock, V = '?v=65', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false, NM = [];
+  var app = document.getElementById('app'), R, A, ART, DEX, KAN, WORDS, ALLK, KW, ALLW, C, s, T = Clock, V = '?v=66', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false, NM = [];
   function el(html) { var d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
   function $(q, p) { return (p || app).querySelector(q); }
   function $$(q, p) { return Array.prototype.slice.call((p || app).querySelectorAll(q)); }
@@ -589,7 +589,8 @@
     }
   }
   // ---- 1日に遊ぶ長さ（設定）---- 戦いや問題の途中では止めない。地図に戻った時に知らせる
-  function left() { if (!s.opt.len) return null; return (s.opt.len + (s.more && s.more.d === today() ? s.more.m : 0)) * 60 - C.quizDay(s, today()).play; }   // 残りの秒。決めていなければ null
+  function left() { return null;   // 時間で区切らない（本人 12-27：問題数で区切る）。今ある記録の len も効かない
+    if (!s.opt.len) return null; return (s.opt.len + (s.more && s.more.d === today() ? s.more.m : 0)) * 60 - C.quizDay(s, today()).play; }   // 残りの秒。決めていなければ null
   function leftPut() { var e = $('#lim'), v = left(); if (!e) return; e.hidden = v === null; if (v === null) return; e.textContent = v > 0 ? '今日はあと' + Math.ceil(v / 60) + '分' : '今日はここまで'; if (v > 0 && v <= 180 && !soon) { soon = true; toast('あと' + Math.ceil(v / 60) + '分で、今日はおしまい。'); } }
   async function limit(me) {                      // 時間が来ていたら知らせる。続けるなら true
     var v = left(); if (v === null || v > 0) return true; AU = null;
@@ -1444,7 +1445,19 @@
   }
   function apply() { Pad.map = s.opt.pad = s.opt.pad || {}; Pad.onMap = function () { save(); }; Sound.on = s.opt.sound; Sound.low = Bgm.small = !!s.opt.low; Bgm.level(); Bgm.on = s.opt.bgm; Bgm.refresh(); T.still = s.opt.still; Ruby.on = s.opt.ruby; Yomi.auto = !!s.opt.yomi; }
 
+  // ---- 開いたままの画面を、新しい版に替える（見に行く・開き直すのは koushin.js、asobu-modoru 2cc06e1 から）---- 替えるのは、はじめの画面・終わりの画面・地図で止まっている時・小さい子の入口だけ
+  var inEv = null, finger = 0, touched = 0; ['pointerdown', 'pointerup', 'pointercancel'].forEach(function (k) { window.addEventListener(k, function () { finger = k === 'pointerdown' ? 1 : 0; touched = Date.now(); }, true); });
+  function spot() { return $('.ttl') ? 't' : $('.fine:not(.ng)') ? 'e' : $('.chm,.che') ? 's' : walk && $('#fd') ? 'f' : ''; }
+  function restful(hurry) {                      // hurry＝長く待っている時。指が離れて止まった所なら、すぐ替える
+    var k = spot(); if (!k || finger || T.paused || document.querySelector('.ov,.talk,.iris,.mi,.rc') || document.getElementById('warn') || (!hurry && !AU && Date.now() - touched < 1500)) return false; if (k !== 'f') return true; if (inEv && inEv()) return false; return AU ? 2 : walk.idle();   // 2＝続けて見なくてよい
+  }
+  function refresh() {
+    Fresh.start({ now: +V.slice(3), ready: restful, back: function () { var k = spot(); return { c: k === 'f' && AU ? 'a' : k, k: s.friend ? GameSave.id() : '' }; },
+      leave: async function () { var k = spot(), o = el('<div class="ov mid nwv"><div class="panel" style="text-align:center">ゲームが新しくなるよ！<div class="sub">少しだけ待ってね。</div></div></div>'); document.body.appendChild(o); if ((k === 'f' || k === 's') && !await save()) { o.remove(); return false; } await new Promise(function (ok) { setTimeout(ok, 900); }); return true; } });
+  }
+
   // ---- はじめ ----
+  var CAME = Fresh.came();
   var get = function (f) { return fetch(f + V).then(function (r) { if (!r.ok) throw new Error(f); return r.json(); }); };
   Promise.all([get('data/rules.json'), get('data/town.json'), get('data/art.json'), GameSave.all(), get('data/field.json'), get('data/dex.json'), get('data/kanji.json'), get('data/kana.json'), get('data/words.json')]).then(function (a) {
     KAN = Kanji.load(a[6]); WORDS = Kanji.words(a[8], KAN); ALLK = Object.keys(KAN).map(function (k) { return KAN[k].s; }); KW = Kanji.kana(a[7]); ALLW = Object.keys(KW.ch).map(function (k) { return KW.ch[k].s; });
@@ -1455,10 +1468,13 @@
     var last = 0; setInterval(function () { var n = T.active; if (n > last && s.friend) { var p = Math.min(3, n - last); s.playSec += p; C.quizDay(s, today()).play += p; C.paceSec(s, today(), !!AU, p); leftPut(); } last = n; awayAsk(); }, 1000);
     Kiroku.trim(GameSave.id()); return dressUp();
   }).then(async function () {
-    var KS = Object.keys(R.osusume), l = Namae.parse(location.hash, KS); window.addEventListener('hashchange', function () { if (/namae=/.test(location.hash)) location.reload(); });   // 開いているページに、リンクが来たとき
+    refresh(); var KS = Object.keys(R.osusume), l = Namae.parse(location.hash, KS); window.addEventListener('hashchange', function () { if (/namae=/.test(location.hash)) location.reload(); });   // 開いているページに、リンクが来たとき
     try { NM = await Namae.load(KS); } catch (e) { console.error(e); } if (!Namae.now()) await fleetAsk(); if (!l) {
       var w = Namae.now(), t = location.hash === '#dare=toru', RO = roster(), x; if (t) history.replaceState(null, '', location.pathname + location.search); Namae.pick(null);
       if (t) return RO.length ? names('toru') : (title(), toToru()); if (!RO.length || EAT && EAT.indexOf('&w=') > 0) return title();
+      var cx = CAME && !w && !EAT && RO.filter(function (y) { return y.id === CAME.k; })[0]; if (cx) {   // 新しい版に開き直した直後：同じ子・同じ画面へ戻す
+        await open1(cx.id, (KIDS.filter(function (k) { return k.id === cx.id; })[0] || {}).v); if (!s.friend) return opening(cx); if (CAME.c === 's' && s.small) return small(); if ((CAME.c !== 'f' && CAME.c !== 'a') || !s.hero.grade) return title(); if (CAME.c === 'a') AU = { n: 0 }; field(); return toast('新しくなった！');
+      }
       x = w && RO.filter(function (y) { return y.id === w.id; })[0]; if (!x) return names();   // 起動した時は、必ず「だれが遊ぶ？」から
       await open1(x.id, (KIDS.filter(function (k) { return k.id === x.id; })[0] || {}).v); return !s.friend ? opening(x) : tiny() && !EAT ? small() : title();   // w がある＝取り込みページからもどった時だけ。選んだ子のまま（ここで消すので、次に開いた時はまた選ぶ）
     }
