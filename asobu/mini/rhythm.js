@@ -111,7 +111,7 @@
       }
       var right = log.filter(function (x) { return x.ok; }).length, mine = log.filter(function (x) { return !x.q.two; }), got = sum.just + sum.ok; round = 0; var tp = X.$('.ry-top'); if (tp) tp.remove(); X.hud.querySelectorAll('.ry-side').forEach(function (x) { x.remove(); }); X.$('.mi-ps').style.display = 'none'; mode = 'fire'; shots = 3 + right; trail = 0; joy = 9; X.bgm('win'); X.msg('花火《はなび》 ' + hatsu(shots) + '！', 'big', 1.8); await X.wait(shots * 420 + 900); mode = 'rest'; joy = 0;
       var medal = got >= GOAL[0] ? '金《きん》メダル' : got >= GOAL[1] ? '銀《ぎん》メダル' : got >= GOAL[2] ? '銅《どう》メダル' : '当《あ》たり', bad = log.filter(function (x) { return !x.ok; });
-      var h = '<div class="bw-res"><div><span>' + medal + '</span><b>' + got + '／' + TIMES * 3 + '</b></div><div><span>ぴったり</span><b>' + sum.just + '</b></div></div><p>問題《もんだい》 ' + log.length + '問《もん》のうち ' + right + '問《もん》正解《せいかい》' + (bad.length ? '<br>もう一度《いちど》見《み》よう：' + bad.map(function (x) { return '<span style="white-space:nowrap">' + x.q.full + '</span>'; }).join('　') : '') + '</p>';
+      var h = '<div class="bw-res"><div><span>' + medal + '</span><b>' + got + '／' + TIMES * 3 + '</b></div><div><span>ぴったり</span><b>' + sum.just + '</b></div></div><p>' + X.score(log, S.p === '2') + (bad.length ? '<br>もう一度《いちど》見《み》よう：' + bad.map(function (x) { return '<span style="white-space:nowrap">' + x.q.full + '</span>'; }).join('　') : '') + '</p>';
       if (await X.result(n + 'とび おわり！', h, { game: 'rhythm', n: n, score: got, just: sum.just, right: mine.filter(function (x) { return x.ok; }).length, total: mine.length, log: log })) start();
     }
     async function start() {

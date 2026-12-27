@@ -1,109 +1,85 @@
-// 歩くマップの絵（1マス16ドットをその場で描く）。地面1枚と、木・岩・家を「1行ずつ」の帯に分けて作る（人が木の後ろを通ると隠れるように）。
+// 歩くマップとダンジョンの絵。Blender で作ったブロックの立体の部品（img/map/）を、マップの文字の表のとおりに並べる。作り方は README「立体のマップ」。
+// 部品の表（json）は 名前→[左,上,幅,高さ,足もとの横,足もとの縦,（影は半分の大きさなので 2）]。px＝1マスの点の数
 (function (root) {
   'use strict';
-  var U = 16, TALL = 128;
-  function cv(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
-  function rnd(s) { s = s >>> 0; return function () { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return (s >>> 8) / 16777216; }; }
-  function P(g, c, x, y, w, h) { g.fillStyle = c; g.fillRect(x, y, w, h); }
-  function noise(g, r, x, y, w, h, base, cs, p) { P(g, base, x, y, w, h); for (var j = 0; j < h; j += 2) for (var i = 0; i < w; i += 2) if (r() < p) P(g, cs[Math.floor(r() * cs.length)], x + i, y + j, Math.min(2, w - i), Math.min(2, h - j)); }
-  var GR = ['#7ccb52', '#6fbf49', '#8ad65e'], PA = ['#e8cd95', '#dcbf82', '#f1dbab'], ST = ['#cfc8ba', '#bfb7a8', '#dcd6ca'], WA = ['#3f9fd8', '#368fc6', '#5bb4e6'], RK = ['#9a948c', '#877f77', '#aca69d'];
-  function ground(g, F, x, y) {
-    var t = function (i, j) { return (F.rows[y + j] || '')[x + i] || '#'; }, c = t(0, 0), X = x * U, Y = y * U, r = rnd(x * 911 + y * 3571 + 7), i;
-    if (c === '~') {
-      noise(g, r, X, Y, U, U, WA[0], [WA[1], WA[2]], 0.12); if (r() < 0.4) P(g, '#a8dcf6', X + 3, Y + 5 + Math.floor(r() * 6), 7, 1);
-      if (t(0, -1) !== '~') { P(g, '#8a6a42', X, Y, U, 4); P(g, '#2c7bad', X, Y + 4, U, 2); } if (t(-1, 0) !== '~') P(g, '#cdeefc', X, Y, 1, U); if (t(1, 0) !== '~') P(g, '#cdeefc', X + 15, Y, 1, U); if (t(0, 1) !== '~') P(g, '#cdeefc', X, Y + 15, U, 1); return;
-    }
-    if (c === '-') {                        // 水の上の 木の はし
-      for (i = 0; i < 4; i++) { P(g, i % 2 ? '#b98250' : '#c98f55', X + i * 4, Y, 4, U); P(g, '#8a5d34', X + i * 4 + 3, Y, 1, U); } if (t(0, -1) === '~') P(g, '#7a4e2c', X, Y, U, 2); if (t(0, 1) === '~') P(g, '#7a4e2c', X, Y + 14, U, 2); if (t(-1, 0) === '~') P(g, '#7a4e2c', X, Y, 2, U); if (t(1, 0) === '~') P(g, '#7a4e2c', X + 14, Y, 2, U); return;
-    }
-    if (c === ':') {
-      noise(g, r, X, Y, U, U, PA[0], [PA[1], PA[2]], 0.2); var soft = function (k) { return '.,*'.indexOf(k) >= 0; };
-      for (i = 0; i < 16; i += 2) { if (soft(t(0, -1)) && r() < 0.65) P(g, GR[0], X + i, Y, 2, 2); if (soft(t(0, 1)) && r() < 0.65) P(g, GR[0], X + i, Y + 14, 2, 2); if (soft(t(-1, 0)) && r() < 0.65) P(g, GR[0], X, Y + i, 2, 2); if (soft(t(1, 0)) && r() < 0.65) P(g, GR[0], X + 14, Y + i, 2, 2); } return;
-    }
-    if (c === '=') { noise(g, r, X, Y, U, U, ST[0], [ST[1], ST[2]], 0.14); P(g, '#a89f90', X, Y + 7, U, 1); P(g, '#a89f90', X, Y + 15, U, 1); P(g, '#a89f90', X + 7, Y, 1, 7); P(g, '#a89f90', X + (y % 2 ? 3 : 12), Y + 8, 1, 7); return; }
-    var dk = c === 'T' ? ['#4c9434', '#43862d', '#579f3c'] : GR; noise(g, r, X, Y, U, U, dk[0], [dk[1], dk[2]], 0.2);
-    if (c === ',') for (i = 0; i < 5; i++) { var a = 1 + Math.floor(r() * 6) * 2, b = 2 + Math.floor(r() * 5) * 2; P(g, '#4f9f38', X + a, Y + b, 1, 4); P(g, '#4f9f38', X + a + 2, Y + b, 1, 4); P(g, '#a4e676', X + a + 1, Y + b - 1, 1, 4); }
-    if (c === '*') for (i = 0; i < 3; i++) { var u = 2 + Math.floor(r() * 5) * 2, v = 3 + i * 4, k = ['#ffffff', '#ffd84d', '#ff9ec0'][(x + y + i) % 3]; P(g, '#4f9f38', X + u + 1, Y + v + 2, 1, 2); P(g, k, X + u, Y + v, 3, 2); P(g, k, X + u + 1, Y + v - 1, 1, 4); P(g, '#f2a52e', X + u + 1, Y + v, 1, 1); }
+  var U = 16, UP = 4, SH = {}, now = null, mono = null;   // UP＝1つの物が上へ はみ出すマスの数（いちばん高い塔は別に見る）
+  function rnd(s) { s = s >>> 0; for (var i = 0; i < 3; i++) s = (Math.imul(s ^ (s >>> 15), 1664525) + 1013904223) >>> 0; return function () { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return (s >>> 8) / 16777216; }; }
+  // 部品を読む。1度読んだ物は使い回す。景色の違う地方へ移ったら、前の地方の絵は手放す（古い iPad のメモリのため）
+  function sheet(n, v) {
+    return SH[n] || (SH[n] = Promise.all([fetch('img/map/' + n + '.json' + (v || '')).then(function (r) { if (!r.ok) throw new Error(n); return r.json(); }), new Promise(function (ok, ng) { var i = new Image(); i.onload = function () { (i.decode ? i.decode() : Promise.resolve()).then(function () { ok(i); }, function () { ok(i); }); }; i.onerror = function () { ng(new Error('img ' + n)); }; i.src = 'img/map/' + n + '.webp' + (v || ''); })])
+      .then(function (a) { return { n: n, s: a[0].s, px: a[0].px, img: a[1] }; }).catch(function (e) { delete SH[n]; throw e; }));
   }
-  function blob(g, r, x, y, w, h, c, cs, p, cut) { P(g, c, x + cut, y, w - cut * 2, h); P(g, c, x, y + cut, w, h - cut * 2); for (var j = cut; j < h - cut; j += 2) for (var i = cut; i < w - cut; i += 2) if (r() < p) P(g, cs[Math.floor(r() * cs.length)], x + i, y + j, 2, 2); }
-  function tree(g, r, X, B, low) {          // X＝左、B＝下のはし。まるい木と とがった木。low＝すぐ上を人が通る所は、人がかくれないよう低い しげみにする
-    if (low) { P(g, 'rgba(20,50,20,.35)', X, B - 3, 16, 3); blob(g, r, X, B - 15, 16, 14, '#2e7331', ['#2e7331'], 0, 3); blob(g, r, X + 1, B - 14, 14, 10, '#4da046', ['#5cb34a', '#469640'], 0.3, 2); blob(g, r, X + 3, B - 13, 7, 4, '#8ad862', ['#5cb34a'], 0.2, 1); return; }
-    P(g, 'rgba(20,50,20,.35)', X + 1, B - 4, 14, 4); P(g, '#7a5230', X + 6, B - 9, 4, 8); P(g, '#5a3a20', X + 9, B - 9, 2, 8); var v = r(), i;
-    if (v < 0.3) { for (i = 0; i < 4; i++) { var w = 16 - i * 4, y = B - 13 - i * 6; P(g, '#1f5a34', X + 8 - w / 2, y + 5, w, 2); P(g, i % 2 ? '#2f7d47' : '#2a7340', X + 8 - w / 2, y, w, 6); P(g, '#4a9d5c', X + 8 - w / 2 + 1, y, Math.max(2, w / 2 - 1), 2); } P(g, '#4a9d5c', X + 7, B - 36, 2, 5); return; }
-    var c = v < 0.65 ? ['#2e7331', '#4da046', '#5cb34a', '#8ad862'] : ['#377a2a', '#5fae3f', '#72bd46', '#a5e06a'], h = 22 + Math.floor(r() * 3) * 2;
-    blob(g, r, X, B - 7 - h, 16, h, c[0], [c[0]], 0, 3); blob(g, r, X + 1, B - 6 - h, 14, h - 5, c[1], [c[2], '#469640'], 0.25, 3); blob(g, r, X + 3, B - 5 - h, 8, 7, c[3], [c[2]], 0.25, 2);
-  }
-  function rock(g, r, F, x, y, X, B) {
-    var at = function (i, j) { var q = (F.rows[y + j] || '')[x + i]; return q == null || q === '#'; }, open = !at(0, 1), i, up = !at(0, -1) ? 3 : 12;
-    noise(g, r, X, B - 16 - up, 16, open ? 16 : 16 + up, RK[2], ['#b6b0a6', '#a39c93'], 0.16); var Y = B - 16 - up;
-    if (r() < 0.45) { var a = 2 + Math.floor(r() * 3) * 2, b = 3 + Math.floor(r() * 2) * 2; P(g, '#7d756d', X + a, Y + b + 7, 10, 2); P(g, '#c6c0b6', X + a, Y + b, 10, 3); P(g, '#b5aea4', X + a, Y + b + 3, 10, 4); }   // でこぼこ
-    else if (r() < 0.4) { P(g, '#7fae5c', X + 3, Y + 6, 7, 3); P(g, '#93c46c', X + 5, Y + 4, 6, 3); }
-    if (!at(0, -1)) P(g, '#d6d1c8', X, Y, 16, 2); if (!at(-1, 0)) P(g, '#c9c3b9', X, Y, 1, 16); if (!at(1, 0)) P(g, '#7d756d', X + 15, Y, 1, open ? 16 : 28);
-    if (open) { if (up < 12) { P(g, '#776f67', X, B - 6, 16, 6); P(g, '#d6d1c8', X, B - 6, 16, 1); P(g, '#544d46', X, B - 1, 16, 1); return; } noise(g, r, X, B - up, 16, up, '#857d74', ['#776f67', '#948c83'], 0.3); P(g, '#d6d1c8', X, B - up, 16, 1); for (i = 0; i < 2; i++) P(g, '#5f5850', X + 3 + i * 7, B - up + 3 + i * 3, 4, 1); P(g, '#544d46', X, B - 1, 16, 1); }
-  }
-  function stone(g, r, X, B) { P(g, 'rgba(20,40,20,.25)', X + 1, B - 3, 15, 3); noise(g, r, X + 2, B - 12, 12, 10, RK[0], [RK[1]], 0.3); noise(g, r, X + 2, B - 15, 12, 5, RK[2], ['#c3beb6'], 0.3); }
-  function roofs(g, x, b, w, n, c) { for (var k = 0; k < n; k++) P(g, k % 2 ? c[0] : c[1], x + k * 3, b - (k + 1) * 4, w - k * 6, 4); }
-  function win(g, x, y) { P(g, '#6b4426', x - 1, y - 1, 8, 8); P(g, '#8fd0ee', x, y, 6, 6); P(g, '#d5f0fb', x, y, 3, 3); }
-  var BIG = {
-    house: function (g, r, X, B, W) { P(g, 'rgba(20,40,20,.25)', X, B - 2, W, 3); noise(g, r, X + 2, B - 26, W - 4, 26, '#f3e4c4', ['#e8d6b0'], 0.12); P(g, '#a8784a', X + 2, B - 26, 2, 26); P(g, '#a8784a', X + W - 4, B - 26, 2, 26); P(g, '#7a4e2c', X + W / 2 - 5, B - 14, 10, 14); P(g, '#ffd84d', X + W / 2 + 2, B - 8, 1, 2); win(g, X + 8, B - 17); win(g, X + W - 14, B - 17); roofs(g, X - 2, B - 24, W + 4, 6, ['#d2604a', '#e0735a']); },
-    tower: function (g, r, X, B, W) { P(g, 'rgba(20,40,20,.25)', X, B - 2, W, 3); noise(g, r, X + 5, B - 82, W - 10, 82, '#b9573f', ['#a64b35', '#c4654c'], 0.2); P(g, '#7a4e2c', X + W / 2 - 6, B - 18, 12, 18); P(g, '#fff6df', X + W / 2 - 9, B - 74, 18, 18); P(g, '#3a2c3c', X + W / 2 - 1, B - 71, 2, 7); P(g, '#3a2c3c', X + W / 2 - 1, B - 66, 6, 2); win(g, X + 10, B - 44); win(g, X + W - 16, B - 44); win(g, X + 10, B - 32); win(g, X + W - 16, B - 32); roofs(g, X, B - 80, W, 7, ['#d2604a', '#e0735a']); },
-    fountain: function (g, r, X, B, W) { noise(g, r, X + 1, B - 24, W - 2, 23, '#b9b1a2', ['#a89f90'], 0.2); P(g, '#e4ded2', X + 1, B - 24, W - 2, 3); P(g, WA[0], X + 5, B - 20, W - 10, 13); P(g, '#a8dcf6', X + 7, B - 17, 8, 1); P(g, '#a8dcf6', X + 18, B - 11, 7, 1); P(g, '#d6d0c4', X + W / 2 - 3, B - 30, 6, 18); P(g, '#d5f0fb', X + W / 2 - 5, B - 33, 10, 4); P(g, '#a8dcf6', X + W / 2 - 7, B - 30, 2, 12); P(g, '#a8dcf6', X + W / 2 + 5, B - 30, 2, 12); },
-    castle: function (g, r, X, B, W) { P(g, 'rgba(20,40,20,.25)', X, B - 2, W, 3); noise(g, r, X + 6, B - 40, W - 12, 40, '#b8a7d6', ['#a897c8', '#c5b6e0'], 0.2); for (var i = 0; i < 4; i++) P(g, '#c9bbe4', X + 14 + i * 10, B - 46, 6, 6); [X, X + W - 14].forEach(function (x) { noise(g, r, x, B - 56, 14, 56, '#a594c6', ['#9684b8', '#b3a4d2'], 0.2); roofs(g, x - 2, B - 54, 18, 3, ['#d9a21f', '#ffc93c']); win(g, x + 4, B - 40); }); P(g, '#5c4a86', X + W / 2 - 8, B - 24, 16, 24); P(g, '#ffd84d', X + W / 2 - 1, B - 24, 2, 24); }
-  };
+  function again(n, v) { return sheet(n, v).catch(function () { return new Promise(function (ok) { setTimeout(ok, 900); }).then(function () { return sheet(n, v); }); }); }   // 電波が切れたときは、少し待ってもう1回
+  function use(n, v) { return Promise.all([again('mono', v), again(n, v).catch(function (e) { if (now) return now; throw e; })]).then(function (a) { mono = a[0]; if (now && now.n !== n) delete SH[now.n]; now = a[1]; return now.n; }); }   // どうしても読めない景色は、前の景色のまま歩ける
+  // 部品 k を、足もとが (x,y) に来るように描く。B＝1マスの大きさ
+  function put(g, A, k, x, y, B, z) { if (A === now && mono && !(A && A.s[k])) A = mono; var q = A && A.s[k]; if (!q) return; var s = B / A.px * (q[6] || 1) * (z || 1); g.drawImage(A.img, q[0], q[1], q[2], q[3], x - q[4] * s, y - q[5] * s, q[2] * s, q[3] * s); }
+  function tile(g, A, k, X, Y, W, H) { var q = A && A.s[k]; if (!q) return; g.drawImage(A.img, q[0] + q[4], q[1] + q[5], q[2] - 2 * q[4], q[3] - 2 * q[5], X, Y, W, H); }
+
+  var FLAT = { g: '#8ccb68', p: '#ecd29c', s: '#d3ccbf', w: '#4fb0e6', b: '#c98f55' }, SOLID = 'T#', KIND = { ':': 'p', '=': 's', '~': 'w', '-': 'b' };
   function build(F) {
-    var w = F.rows[0].length, h = F.rows.length, G = cv(w * U, h * U), g = G.getContext('2d'), S = [], x, y;
-    for (y = 0; y < h; y++) for (x = 0; x < w; x++) ground(g, F, x, y);
-    (F.plots || []).forEach(function (p) { var r = rnd(p[0] * 77 + p[1]); noise(g, r, p[0] * U + 1, p[1] * U + 1, 30, 30, '#d6b27a', ['#c9a368', '#e2c18d'], 0.2); [[1, 1], [28, 1], [1, 27], [28, 27]].forEach(function (q) { P(g, '#fff8e6', p[0] * U + q[0], p[1] * U + q[1], 3, 4); }); });
-    for (y = 0; y < h; y++) {
-      var c = null, k = null, need = /[T#o]/.test(F.rows[y]) || F.objects.some(function (o) { return o.y + o.h - 1 === y; }); if (need) { c = cv(w * U, TALL); k = c.getContext('2d');
-        for (x = 0; x < w; x++) { var t = F.rows[y][x], r = rnd(x * 517 + y * 1301 + 3); if (t === 'T') tree(k, r, x * U, TALL, y > 0 && '.:=,*-'.indexOf(F.rows[y - 1][x]) >= 0); else if (t === '#') rock(k, r, F, x, y, x * U, TALL); else if (t === 'o') stone(k, r, x * U, TALL); }
-        F.objects.forEach(function (o) { if (o.y + o.h - 1 === y) BIG[o.kind](k, rnd(o.x * 31 + o.y), o.x * U, TALL, o.w * U); }); } S.push(c);
+    var w = F.rows[0].length, h = F.rows.length, big = {}, memo = {};
+    F.objects.concat((F.plots || []).map(function (p) { return { x: p[0], y: p[1], w: 2, h: 2 }; })).forEach(function (o) { for (var i = 0; i < o.w; i++) for (var j = 0; j < o.h; j++) big[(o.x + i) + ',' + (o.y + j)] = 1; });
+    function at(x, y) { return F.rows[Math.max(0, Math.min(h - 1, y))][Math.max(0, Math.min(w - 1, x))]; }   // 地図の外は、はしのマスが続く
+    function kind(x, y) { return KIND[at(x, y)] || 'g'; }
+    function open(x, y) { return y < h && y >= 0 && x >= 0 && x < w && SOLID.indexOf(at(x, y)) < 0; }
+    // 1マスに何を置くか。人が上を通る所では、人がかくれないように低い物にする
+    function cell(x, y) {
+      var key = x + ',' + y; if (memo[key]) return memo[key]; var c = at(x, y), k = kind(x, y), r = rnd(x * 7919 + y * 104729 + 11), m = 0, o = { k: k, over: [], tall: null }, up = 1, d, i, j;
+      if (k !== 'g') { [[0, -1], [1, 0], [0, 1], [-1, 0]].forEach(function (d, i) { var n = kind(x + d[0], y + d[1]); if (k === 'b' ? n === 'w' : k === 'w' ? n === 'w' || n === 'b' : n !== 'g' && n !== 'w') m |= 1 << i; }); o.t = k + m + (m === 15 && k !== 'b' ? '_' + Math.floor(r() * 3) : ''); }
+      else o.t = 'g' + Math.floor(r() * 6);
+      if (big[key]) d = 0; else if (c === ',') o.over.push('y' + Math.floor(r() * 3)); else if (c === '*') o.over.push('f' + Math.floor(r() * 3)); else if (c === '.') { d = r(); if (d < 0.1) o.over.push('q1'); else if (d < 0.15) o.over.push('q0'); else if (d < 0.19) o.over.push('f' + Math.floor(r() * 3)); }
+      if (c === 'o') o.tall = ['o', 0, 0.86, 1];
+      if (c === 'T' || c === '#') while (up < 5 && !open(x, y - up)) up++;                                      // up＝上へ何マス目で歩ける所に出るか
+      if (c === 'T') { if (up === 1) o.tall = ['u' + (r() < 0.25 ? 1 : 0), r() * 0.12 - 0.06, 0.9, 1 + r() * 0.12]; else { var z = rnd(Math.floor(x / 3) * 31 + Math.floor(y / 3) * 57)(), t = r() < 0.55 ? Math.floor(z * 4) : Math.floor(r() * 4); if (t === 2 && r() < 0.6) t = 0; o.tall = ['t' + t, r() * 0.24 - 0.12, 0.82 + r() * 0.1, up === 2 ? 0.92 : 0.96 + r() * 0.26]; } }
+      if (c === '#') { d = 9; for (j = -3; j <= 3; j++) for (i = -3; i <= 3; i++) if (open(x + i, y + j) || at(x + i, y + j) === 'T') d = Math.min(d, Math.max(Math.abs(i), Math.abs(j))); var l = Math.min(up - 1, d === 9 ? 3 : d, 3); if (l > 1 && r() < 0.3) l--; o.tall = ['r' + l + '_' + Math.floor(r() * 3), 0, 1, 1]; }
+      if (o.tall) { o.tall[4] = false; for (j = -1; j <= 0; j++) for (i = 0; i <= 1; i++) if (SOLID.indexOf(at(x + i, y + j)) < 0) o.tall[4] = true; }   // 影は、すぐ右か上が開いている物だけ。森の中ほどの木の影が、離れた所に ぽつんと出ないように
+      return (memo[key] = o);
     }
-    return { ground: G, rows: S, U: U, TALL: TALL };
+    var K = { house: function (o) { return 'house' + (o.x > w / 2 ? 1 : 0); } };
+    function objs(y0, y1, f) { F.objects.forEach(function (o) { var b = o.y + o.h; if (b > y0 && b - 8 < y1) f(o, K[o.kind] ? K[o.kind](o) : o.kind, o.x + o.w / 2, b - 0.05); }); }
+    var A = { U: U, w: w, h: h, cell: cell };
+    // 地面（x0〜x1、y0〜y1 のマス）を、左上のマスが (ox,oy)、何も書かなければ (0,0) に来るように描く
+    A.floor = function (g, B, x0, y0, x1, y1, ox, oy) {
+      var x, y, c, q; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.setTransform(1, 0, 0, 1, ox || 0, oy || 0);
+      for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) { c = cell(x, y); if (!now) { g.fillStyle = FLAT[c.k]; g.fillRect((x - x0) * B, (y - y0) * B, B, B); } else tile(g, now, c.t, (x - x0) * B, (y - y0) * B, B, B); }
+      (F.plots || []).forEach(function (p) { if (p[0] + 2 >= x0 && p[0] <= x1 && p[1] + 2 >= y0 && p[1] <= y1) put(g, now, 'plot', (p[0] + 1 - x0) * B, (p[1] + 2 - y0) * B, B); });
+      for (y = y0; y <= y1 + 1; y++) for (x = x0 - 1; x <= x1 + 1; x++) { c = cell(x, y); c.over.forEach(function (k) { put(g, now, k, (x + 0.5 - x0) * B, (y + 0.62 - y0) * B, B); }); }
+      g.globalAlpha = 0.6; for (y = y0; y <= y1 + UP; y++) for (x = x0 - UP; x <= x1 + 1; x++) if ((q = cell(x, y).tall) && q[4]) put(g, now, q[0] + '~', (x + 0.5 + q[1] - x0) * B, (y + q[2] - y0) * B, B, q[3]);   // 影は右上へ のびる
+      objs(y0 - 1, y1 + 8, function (o, k, X, Y) { put(g, now, k + '~', (X - x0) * B, (Y - y0) * B, B); }); g.globalAlpha = 1; g.setTransform(1, 0, 0, 1, 0, 0);
+    };
+    // y 行目に立つ物。画面の (ox,oy) が地図の左上
+    A.row = function (g, B, y, x0, x1, ox, oy) {
+      var x, q; if (!now) return; F.objects.forEach(function (o) { if (o.y + o.h - 1 === y) put(g, now, K[o.kind] ? K[o.kind](o) : o.kind, (o.x + o.w / 2) * B + ox, (o.y + o.h - 0.05) * B + oy, B); });
+      for (x = x0 - 1; x <= x1 + 1; x++) if ((q = cell(x, y).tall)) { if (q[0][0] === 'r') { var s = now.s[q[0]], hh = s[5] * B / now.px; g.drawImage(now.img, s[0], s[1], s[2], s[3], Math.round(x * B + ox) - 0.5, (y + 1) * B + oy - hh, B + 1, s[3] * B / now.px); } else put(g, now, q[0], (x + 0.5 + q[1]) * B + ox, (y + q[2]) * B + oy, B, q[3]); }
+    };
+    return A;
   }
-  // 小さな物（かんばん・たからばこ・ワープ石・木の門・ほれる岩）
+  // 小さな物（看板・宝箱・ワープ石・木の門・店など）。1枚の canvas にして返す。u＝1マスの点の数
   function prop(k, blocks) {
-    var c = cv(16, 24), g = c.getContext('2d'), r = rnd(k.length * 99 + 5), B = 24;
-    if (k === 'sign') { P(g, 'rgba(20,40,20,.25)', 2, 21, 12, 3); P(g, '#7a5230', 7, 12, 3, 11); P(g, '#5f3f24', 0, 4, 16, 11); P(g, '#c98f55', 1, 5, 14, 9); P(g, '#fff3d6', 3, 7, 10, 1); P(g, '#fff3d6', 3, 10, 7, 1); }
-    else if (k === 'box' || k === 'boxopen') { P(g, 'rgba(20,40,20,.25)', 1, 21, 15, 3); P(g, '#5f3a1c', 1, 11, 14, 12); P(g, '#b9762f', 2, 14, 12, 8); if (k === 'box') { P(g, '#d6913f', 2, 9, 12, 5); P(g, '#ffd84d', 1, 13, 14, 2); P(g, '#ffd84d', 6, 12, 4, 5); P(g, '#7a5200', 7, 14, 2, 2); } else { P(g, '#2c1a0c', 2, 12, 12, 4); P(g, '#d6913f', 1, 5, 14, 5); P(g, '#5f3a1c', 1, 10, 14, 1); } }
-    else if (k === 'warp' || k === 'warpoff') { var o = k === 'warp'; P(g, 'rgba(20,40,20,.25)', 0, 20, 16, 4); noise(g, r, 1, 16, 14, 7, '#9a948c', ['#877f77'], 0.3); noise(g, r, 4, 2, 8, 15, o ? '#4cc3ff' : '#8b95a3', o ? ['#9be4ff', '#2aa2e2'] : ['#a4adb9', '#77818f'], 0.35); P(g, o ? '#e4faff' : '#b4bcc6', 5, 3, 2, 5); }
-    else if (k === 'inn') { P(g, 'rgba(20,40,20,.25)', 2, 21, 12, 3); P(g, '#7a5230', 7, 13, 3, 10); P(g, '#7d2b22', 0, 2, 16, 13); P(g, '#fff3d6', 1, 3, 14, 11); [[3, 5, 4, 3], [9, 5, 4, 3], [3, 7, 10, 2], [5, 9, 6, 2], [7, 11, 2, 1]].forEach(function (h) { P(g, '#e8362a', h[0], h[1], h[2], h[3]); }); }   // やすむ所（赤いハート）
-    else if (k === 'shop') { P(g, 'rgba(20,40,20,.25)', 0, 21, 16, 3); P(g, '#7a5230', 1, 8, 2, 14); P(g, '#7a5230', 13, 8, 2, 14); P(g, '#5f3f24', 0, 14, 16, 8); P(g, '#c98f55', 1, 15, 14, 6); P(g, '#ffd22e', 6, 16, 4, 4); P(g, '#a86a00', 7, 17, 2, 2); for (var q = 0; q < 4; q++) { P(g, q % 2 ? '#fff8e6' : '#2f7fd6', q * 4, 2, 4, 7); P(g, q % 2 ? '#e2d6bd' : '#1f5da3', q * 4, 8, 4, 2); } P(g, '#4a2f16', 0, 1, 16, 1); }   // おみせ（コインの しるし）
-    else if (k === 'cave') { P(g, '#6f675f', 0, 2, 16, 22); noise(g, r, 1, 3, 14, 20, '#8f887f', ['#7d756d', '#a39c93'], 0.3); P(g, '#1a1420', 3, 9, 10, 15); P(g, '#1a1420', 5, 7, 6, 2); P(g, '#c98f55', 2, 8, 2, 16); P(g, '#c98f55', 12, 8, 2, 16); P(g, '#a8784a', 2, 6, 12, 3); P(g, '#ff9d2e', 0, 11, 2, 3); P(g, '#ffe14d', 0, 10, 2, 1); P(g, '#ff9d2e', 14, 11, 2, 3); P(g, '#ffe14d', 14, 10, 2, 1); }   // ダンジョンの入口（たいまつ）
-    else if (k === 'mini') { P(g, 'rgba(20,40,20,.25)', 1, 21, 14, 3); P(g, '#5b3fa8', 2, 1, 12, 21); P(g, '#7d5fd6', 3, 2, 10, 4); P(g, '#ffd84a', 4, 3, 8, 2); P(g, '#23202e', 3, 7, 10, 7); P(g, '#7fe0ff', 4, 8, 8, 5); P(g, '#ff6fa5', 6, 9, 3, 3); P(g, '#fff', 6, 9, 1, 1); P(g, '#efe6ff', 2, 14, 12, 3); P(g, '#e8483f', 4, 13, 2, 2); P(g, '#ffd84a', 9, 15, 1, 1); P(g, '#43b649', 11, 15, 1, 1); }   // ゲームセンターの機械
-    else if (k === 'race') { P(g, 'rgba(20,40,20,.25)', 1, 21, 14, 3); P(g, '#7a5230', 2, 2, 2, 21); P(g, '#5f3f24', 1, 1, 4, 2); for (var a = 0; a < 4; a++) for (var b = 0; b < 3; b++) P(g, (a + b) % 2 ? '#fff' : '#23202e', 4 + a * 3, 3 + b * 3, 3, 3); }   // レース場の旗
-    else if (k === 'pots') { P(g, 'rgba(20,40,20,.25)', 3, 21, 10, 2); P(g, '#e8362a', 4, 14, 8, 8); P(g, '#ff8a7a', 5, 15, 2, 4); P(g, '#fff', 6, 10, 4, 4); P(g, '#b9762f', 6, 8, 4, 2); }
-    else if (k === 'coin') { P(g, 'rgba(20,40,20,.25)', 2, 21, 12, 2); P(g, '#a86a00', 3, 13, 10, 9); P(g, '#ffd22e', 4, 14, 8, 7); P(g, '#fff3a8', 5, 15, 2, 4); P(g, '#c98a00', 8, 15, 2, 5); }
-    else if (k === 'mats') { P(g, 'rgba(20,40,20,.25)', 2, 21, 12, 2); blocks.forEach(function (b) { g.drawImage(b, 3, 12, 10, 10); }); P(g, 'rgba(255,255,255,.6)', 3, 12, 10, 1); }
-    else if (k === 'spot') { P(g, '#7a5200', 3, 8, 10, 10); P(g, '#ffe14d', 4, 9, 8, 8); }
-    else if (k === 'gate') { [0, 13].forEach(function (x) { P(g, '#5f3f24', x, 3, 3, 21); }); for (var i = 0; i < 3; i++) P(g, i % 2 ? '#b98250' : '#a87342', 2, 6 + i * 6, 12, 4); P(g, '#ffd84d', 6, 11, 4, 5); }
-    else if (k === 'mine') { c = cv(16, 32); g = c.getContext('2d'); P(g, 'rgba(20,40,20,.25)', 0, 29, 16, 3); blocks.forEach(function (b, i) { g.drawImage(b, 0, i ? 1 : 16, 16, 15); }); P(g, '#fff', 0, 1, 16, 1); }
-    return c;
+    var c = document.createElement('canvas'), g = c.getContext('2d'), q = mono && mono.s[k];
+    if (k === 'mats' && blocks) { c.width = 64; c.height = 56; g.fillStyle = 'rgba(20,40,20,.28)'; g.beginPath(); g.ellipse(32, 48, 26, 7, 0, 0, 7); g.fill(); blocks.forEach(function (b) { g.drawImage(b, 14, 12, 36, 36); }); c.u = 96; return c; }
+    if (!q) { c.width = c.height = 16; c.u = 16; return c; }
+    var w = Math.ceil(Math.max(q[4], q[2] - q[4])) * 2, dn = Math.max(0, Math.ceil(q[3] - q[5])), z = mono.s[k + '~']; if (z) w = Math.max(w, Math.ceil(Math.max(z[4], z[2] - z[4])) * 4);
+    c.width = w; c.height = Math.ceil(q[5]) + dn + 8; c.u = mono.px; c.dn = dn + 8; g.imageSmoothingQuality = 'high'; put(g, mono, k + '~', w / 2, Math.ceil(q[5]), mono.px); put(g, mono, k, w / 2, Math.ceil(q[5]), mono.px); return c;
   }
   // ---- ダンジョンの1階ぶん。map の文字：# かべ、. へや、+ 通路、D しまった扉、O 開いた扉 ----
-  var CAVE = [{ f: ['#8d7a63', '#81705a', '#9a866d'], w: ['#6b5643', '#5c4938', '#7c6650'], t: '#2a2018' }, { f: ['#7f97ab', '#738a9e', '#90a8bb'], w: ['#4c6c8c', '#3f5c79', '#6385a6'], t: '#17222f' }, { f: ['#86769c', '#79698f', '#9787ad'], w: ['#5a4480', '#4b386d', '#735a9c'], t: '#1d1530' }];
-  // 正面の少し上から見た立体。ゆかは1マス 16×CH ドット（奥行きをちぢめる）、かべのブロックは高さ UP（奥と横）か LOW（手前）。
-  // 返す物：ground＝ゆか1枚、walls＝1行ずつの かべの帯（高さ UP+CH。人の前後に重ねるため）、torch＝たいまつの場所
-  var CH = 13, UP = 20, LOW = 5;
-  function cave(map, floor) {
-    var h = map.length, w = map[0].length, c = cv(w * U, h * CH), g = c.getContext('2d'), K = CAVE[(floor - 1) % CAVE.length], at = function (x, y) { return (map[y] || '')[x] || '#'; }, walk = function (x, y) { return '.+'.indexOf(at(x, y)) >= 0; }, S = [], F = [], x, y, i;
-    function brick(k, X, Y, H, r) {            // かべの正面。上から H ドット
-      noise(k, r, X, Y, U, H, K.w[0], [K.w[1], K.w[2]], 0.25); for (var z = 0, i = 0; z < H; z += 5, i++) { P(k, K.t, X, Y + z + 4, U, 1); P(k, K.t, X + [10, 4, 13, 7][i % 4], Y + z, 1, 4); P(k, 'rgba(255,240,215,.16)', X, Y + z, U, 1); } P(k, 'rgba(0,0,0,.28)', X, Y + H - 3, U, 3);
-    }
-    for (y = 0; y < h; y++) {
-      var s = cv(w * U, UP + CH), k = s.getContext('2d');
-      for (x = 0; x < w; x++) {
-        var t = at(x, y), X = x * U, r = rnd(x * 733 + y * 2917 + floor * 97);
-        if (walk(x, y)) { var Y = y * CH; noise(g, r, X, Y, U, CH, K.f[0], [K.f[1], K.f[2]], 0.22); P(g, 'rgba(255,250,235,.14)', X, Y, U, 1); P(g, 'rgba(0,0,0,.2)', X, Y + CH - 1, U, 1); P(g, 'rgba(0,0,0,.2)', X + 15, Y, 1, CH); if (!walk(x, y - 1)) P(g, 'rgba(0,0,0,.25)', X, Y, U, 4); if (!walk(x - 1, y)) P(g, 'rgba(0,0,0,.18)', X, Y, 3, CH); continue; }
-        var near = false; for (i = 0; i < 9; i++) if (walk(x - 1 + i % 3, y - 1 + Math.floor(i / 3))) near = true; if (!near) continue;
-        var H = walk(x, y - 1) && !walk(x, y + 1) ? LOW : UP, top = UP - H; brick(k, X, top + CH, H, r);
-        noise(k, r, X, top, U, CH, K.f[2], [K.f[0], K.w[2]], 0.25); P(k, 'rgba(255,250,235,.4)', X, top, U, 1); if (walk(x - 1, y) || at(x - 1, y) === '#') P(k, 'rgba(255,250,235,.18)', X, top, 1, CH); P(k, 'rgba(0,0,0,.22)', X + 15, top, 1, CH); P(k, 'rgba(0,0,0,.3)', X, top + CH - 1, U, 1);
-        if (t === 'D') { P(k, '#3a2a18', X, CH + 1, U, UP - 1); P(k, '#c98f55', X + 1, CH + 2, 14, UP - 2); [5, 10].forEach(function (q) { P(k, '#8a5c30', X + q, CH + 2, 1, UP - 2); }); P(k, '#7f7a88', X + 1, CH + 5, 14, 2); P(k, '#7f7a88', X + 1, CH + 15, 14, 2); P(k, '#ffd84d', X + 5, CH + 8, 6, 6); P(k, '#5a3a00', X + 7, CH + 10, 2, 3); }
-        else if (t === 'O') { P(k, '#3a2a18', X, CH + 1, U, UP - 1); P(k, '#0d0914', X + 1, CH + 2, 14, UP - 2); for (i = 0; i < 4; i++) P(k, ['#4a4358', '#6b6280', '#8d84a3', '#b5adc9'][i], X + 4 - i, CH + 9 + i * 3, 8 + i * 2, 3); }
-        else if (at(x, y + 1) === '.' && (x * 7 + y * 5) % 4 === 0 && at(x - 1, y) === '#' && at(x + 1, y) === '#') { P(k, '#5a3a1c', X + 7, CH + 8, 2, 6); P(k, '#c98f55', X + 6, CH + 7, 4, 2); P(k, '#ff8a1f', X + 6, CH + 2, 4, 5); P(k, '#ffe98a', X + 7, CH + 4, 2, 3); F.push([x, y]); }
-      } S.push(s);
-    }
-    return { ground: c, walls: S, torch: F, CH: CH, UP: UP };
+  // 正面の少し上から見た立体。ゆかは1マス 16×CH（奥行きをちぢめる）、かべの高さは UP（奥と横）か、人の手前に来る低いかべ（l で始まる部品）
+  var CH = 13, UPW = 20, ana = null;
+  function cave(map, fl) {
+    var at = function (x, y) { return (map[y] || '')[x] || '#'; }, walk = function (x, y) { return '.+'.indexOf(at(x, y)) >= 0; }, n = (fl - 1) % 3 + 1, F = [], C = { CH: CH, UP: UPW, torch: F }, k = {};
+    map.forEach(function (row, y) { for (var x = 0; x < row.length; x++) {
+      var t = row[x], r = rnd(x * 733 + y * 2917 + fl * 97)(), key = x + ',' + y;
+      if (walk(x, y)) k[key] = 'f' + n + '_' + (r < 0.1 ? 1 : r < 0.2 ? 2 : r < 0.6 ? 3 : 0);
+      else if (t === 'D' || t === 'O') k[key] = t + n;
+      else if (walk(x, y - 1) && !walk(x, y + 1)) k[key] = 'l' + n + '_' + Math.floor(r * 3);
+      else if (at(x, y + 1) === '.' && (x * 7 + y * 5) % 4 === 0 && at(x - 1, y) === '#' && at(x + 1, y) === '#') { k[key] = 'T' + n; F.push([x, y]); }
+      else k[key] = 'w' + n + '_' + (r < 0.45 || !walk(x, y + 1) && r < 0.5 ? 0 : r < 0.8 || !walk(x, y + 1) ? 1 : r < 0.92 ? 2 : 3);
+    } });
+    C.near = function (x, y) { for (var i = 0; i < 9; i++) if (walk(x - 1 + i % 3, y - 1 + Math.floor(i / 3))) return true; return false; };
+    C.floor = function (g, x, y, X, Y, B, V) { if (!walk(x, y)) return; tile(g, ana, k[x + ',' + y], X, Y, B, V); g.fillStyle = 'rgba(20,10,30,.16)'; if (!walk(x, y - 1)) { g.fillRect(X, Y, B, V * 0.3); g.fillRect(X, Y, B, V * 0.14); } if (!walk(x - 1, y)) { g.fillRect(X, Y, B * 0.2, V); g.fillRect(X, Y, B * 0.09, V); } };
+    C.wall = function (g, x, y, X, Y, B) { var n = k[x + ',' + y], q = n[0] === 'l' && ana && ana.s[n], z = 24; if (!q) return put(g, ana, n, X + B / 2, Y, B); var s = B / ana.px; g.drawImage(ana.img, q[0], q[1], q[2], q[3] - z, X + B / 2 - q[4] * s, Y - (q[5] - z) * s, q[2] * s, (q[3] - z) * s); };   // 手前の低いかべは、人の足が かくれないように もう少し低くする   // X＝左、Y＝足もとの線
+    return C;
   }
-  root.FieldArt = { build: build, cave: cave, prop: prop, U: U, TALL: TALL };
+  function useCave(v) { return Promise.all([again('mono', v), again('ana', v)]).then(function (a) { mono = a[0]; ana = a[1]; }); }
+  root.FieldArt = { cave: cave, useCave: useCave, build: build, prop: prop, use: use, sheet: sheet, put: put, tile: tile, rnd: rnd, U: U, get now() { return now; } };
 })(this);

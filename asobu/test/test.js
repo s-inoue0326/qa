@@ -56,6 +56,7 @@ R.items.forEach(function (i) { if (!i.wait && i.id !== 'w0') files.push(art.item
 var DR = new Function(fs.readFileSync(P + 'js/dress.js', 'utf8') + ';return Dress;')();
 DR.OUTFITS.concat(DR.HAIRS).forEach(function (x) { if (x.n.length > R.text.maxChars) ng('きせかえの名前 ' + x.n); });
 DR.OUTFITS.forEach(function (w) { if (!DR.LEG[w.id]) ng('足の割合 ' + w.id); Object.keys(art.hero).forEach(function (k) { if (k !== '_' && typeof art.hero[k] === 'string') R.items.forEach(function (i) { if (i.k === 'w' && !i.wait) files.push(art.hero[k].replace('{o}', w.id).replace('{w}', i.id)); }); }); var lay = w.id === 'yoroi'; ['weapon2', 'weapon3', 'punch'].forEach(function (k) { DR.HAIRS.forEach(function (h) { files.push('img/girl/' + (lay ? 'yoroi_layer' : w.id + '_' + h.id) + '_' + k + '.webp'); }); }); DR.HAIRS.forEach(function (h) { [art.girl.stand, art.girl.dance.src, 'img/girl/{c}_body.webp', 'img/girl/{c}_weapon.webp'].forEach(function (f) { files.push(f.replace('{c}', lay ? 'yoroi_layer' : w.id + '_' + h.id)); }); }); });
+art.map.skins.concat('mono', 'ana').forEach(function (k) { files.push('img/map/' + k + '.webp', 'img/map/' + k + '.json'); }); Object.keys(art.people).forEach(function (k) { if (k !== '_') files.push(art.people[k].idle, art.people[k].joy); }); files.push('img/story/lamp1.webp', 'img/story/letter.webp');
 files.forEach(function (f) { if (!fs.existsSync(P + f)) ng('絵がない ' + f); });
 
 // 歩くマップ：形・文・進む順番（手前の出来事を終えるまで先へ行けず、終えれば必ず行ける）
@@ -63,10 +64,10 @@ files.forEach(function (f) { if (!fs.existsSync(P + f)) ng('絵がない ' + f);
   var F = J('data/field.json'), M = require('../js/field.js').make(F), n = 0, near = function (e, st) { return M.blocksOf(e, st).some(function (p) { return ok(p, st); }); };
   F.rows.forEach(function (r, i) { if (r.length !== M.w) ng('マップの幅 ' + i); });
   var talks = []; F.ev.forEach(function (e) { (e.talk || []).forEach(function (p) { talks.push(p); }); if (e.name) talks.push([e.name]); if (fs.readFileSync(P + 'js/ui.js', 'utf8').indexOf('\n    ' + e.kind + ':') < 0) ng('出来事の種類 ' + e.kind); });
-  F.ev.forEach(function (e) { if (e.who && (!A.people[e.who] || A.people[e.who].says[0][0] !== 0 || !(e.who in art.people))) ng('町の人 ' + e.who); }); Object.keys(A.people).forEach(function (k) { if (k !== '_') { talks.push([A.people[k].name]); A.people[k].says.forEach(function (x) { talks = talks.concat(x[1]); }); } });
+  if (!art.map.guests.length) ng('お客さんがいない'); art.map.guests.map(function (g) { return { who: g }; }).concat(F.ev).forEach(function (e) { if (e.who && (!A.people[e.who] || A.people[e.who].says[0][0] !== 0 || !(e.who in art.people))) ng('町の人 ' + e.who); }); Object.keys(A.people).forEach(function (k) { if (k !== '_') { talks.push([A.people[k].name]); A.people[k].says.forEach(function (x) { talks = talks.concat(x[1]); }); } });
   talks.forEach(function (p) { if (p.length > R.text.maxLines) ng('行数 ' + p); p.forEach(function (l) { if (l.length > R.text.maxChars || KAN.test(l)) ng('文 ' + l); }); });
   A.nodes.forEach(function (nd, i) { var c = F.ev.filter(function (e) { return e.node === i; }).length; if (c !== (nd.foes ? nd.foes.length : 1)) ng('マス' + (i + 1) + 'の出来事の数'); });
-  var plot = []; F.plots.forEach(function (p) { [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(function (d) { plot.push([p[0] + d[0], p[1] + d[1]]); if (!M.free(p[0] + d[0], p[1] + d[1], {})) ng('おうちの場所 ' + p); }); }); if (F.plots.length < C.pool().length) ng('おうちの場所が足りない');
+  var plot = []; F.plots.forEach(function (p) { [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(function (d) { plot.push([p[0] + d[0], p[1] + d[1]]); if (!M.free(p[0] + d[0], p[1] + d[1], {})) ng('おうちの場所 ' + p); }); }); if (F.plots.length < C.pool().filter(function (m) { return !C.isKid(m.id); }).length) ng('おうちの場所が足りない');
   function ok(p, st) { var q = M.path(F.start, p, M.solids(st)), z = q.length ? q[q.length - 1] : F.start; return Math.abs(z[0] - p[0]) + Math.abs(z[1] - p[1]) <= 1; }
   [[], plot].forEach(function (x) {
     var end = {}, st = { done: function (e) { return !!end[e.id]; }, extra: x }, e, walk = 0;
@@ -141,6 +142,7 @@ Object.keys(R.mode).forEach(function (hard) { ['random', 'normal'].forEach(funct
   C.pend(o3, wr, '2026-12-25'); C.quizDone(o3, null, 0, wr, true, '2026-12-25'); C.settle(o3); if (o3.quiz.all !== 2) ng('二重に数えた'); C.quizDone(o3, null, 0, { step: 1, k: 'b', sec: 3, right: true, eased: true }, true, '2026-12-25'); if (o3.quiz.ok) ng('やさしく');
   C.pickMoves(o, 'hero', ['sumidashi']); if (C.movesOf(o, 'hero').length !== 2) ng('わざを えらぶ'); C.pickMoves(o, 'hero', ['a', 'b', 'c', 'd', 'e']); if (C.movesOf(o, 'hero').length !== 2) ng('5つは もてない'); C.pickMoves(o, 'hero', null); if (C.movesOf(o, 'hero').length < 3) ng('おまかせ');
 })();
+['logo', 'pets', 'kids'].forEach(function (k) { if (!require('fs').existsSync(__dirname + '/../' + art.top[k])) ng('はじめの画面の絵が無い ' + k); });
 // たまご・しんか・がったい：絵がそろっているか、文の決まり、10問でたまご→えらぶ→5問でかえる→50問と2日で進化→ゲージ20で合体、の通し
 (function () {
   var F = art.fuse, kids = R.egg.list || R.fuse.list.map(function (f) { return f.id; }), need = [];
@@ -190,10 +192,19 @@ Object.keys(R.mode).forEach(function (hard) { ['random', 'normal'].forEach(funct
 // 漢字：はじめて→同じ日に穴埋め→書けたら日をあける。手がかりは 思い出せるまで。見ないで書けた割合が残る
 (function () {
   var KJ = require('../js/kanji.js').load(J('data/kanji.json')), s = C.newSave(5), x = KJ['校'], day = '2026-12-26', due = function (d) { return Math.floor(Date.parse(d + 'T00:00:00Z') / 864e5); }, w = function (g, peek, cue, d) { return C.kanjiDone(s, { g: g, k: '校', peek: peek, cue: cue, sec: 5 }, d || day); };
-  if (!C.kanjiNew(s, '校') || C.kanjiCue(s, x)) ng('はじめての漢字'); if (w('good', true, 0).rank !== 'a') ng('はじめては見ても損をしない'); var p = s.hero.kan['校']; if (p.due !== due(day) || p.t || C.kanjiCue(s, x) !== 3) ng('はじめての次は 同じ日に手がかり付き');
-  if (w('good', true, 3).rank !== 'c' || p.ct !== 1 || p.co || p.due !== due(day)) ng('見たら 雑・同じ日にもう一度'); w('miss', false, 3); if (p.due !== due(day) + 1) ng('1日3回まで');
+  if (!C.kanjiNew(s, '校') || C.kanjiCue(s, x)) ng('はじめての漢字'); if (w('good', true, 0).rank !== 'a') ng('はじめては見ても損をしない'); var p = s.hero.kan['校']; if (p.due !== due(day) || p.t || C.kanjiCue(s, x)) ng('一度書いたら、読みだけを見て書く'); C.setAns(s, 'pick'); if (C.kanjiCue(s, x) !== 3) ng('いつも出す：同じ日に手がかり付き'); C.setAns(s, 'step');
+  if (w('good', true, 3).rank !== 'c' || p.ct !== 1 || p.co || p.due !== due(day)) ng('見たら 雑・同じ日にもう一度'); if (C.kanjiCue(s, x) !== 3) ng('書けなかった次は手がかり付き'); C.setAns(s, 'self'); if (C.kanjiCue(s, x)) ng('はじめから自分で：手がかりなし'); C.setAns(s, 'step'); w('miss', false, 3); if (p.due !== due(day) + 1) ng('1日3回まで');
   if (w('ok', false, 3, '2026-12-27').rank !== 'b' || p.co !== 1 || p.ct !== 3 || C.kanjiCue(s, x)) ng('書けたら手がかりを消す'); w('good', false, 0, '2026-12-28'); if (p.t !== 1 || p.o !== 1 || p.due !== due('2026-12-28') + 3) ng('書けた字は日をあける');
   if (C.kanjiCue(s, KJ['一'])) ng('一画の字の手がかり'); s.kanR = [0, 0, 0, 0, 1, 0]; p.b = 0; if (C.kanjiCue(s, x) !== 5) ng('書けない日が続いたら手がかりを増やす'); var c = C.kanjiStat(s, KJ); if (c.t !== 1 || c.o !== 1 || c.ct !== 3 || c.co !== 1) ng('割合 ' + JSON.stringify(c));
-  if (art.bg.at.length !== A.nodes.length) ng('背景の数'); art.bg.at.concat(art.bg.title, art.bg.end).forEach(function (b) { if (!fs.existsSync(P + 'img/bg/' + b + '.webp')) ng('背景 ' + b); });
+  if (art.bg.at.length !== A.nodes.length) ng('背景の数'); art.map.skins.slice(1).reduce(function (a, k) { return a.concat(k + '_n', k + '_b'); }, art.bg.at.concat(art.bg.title, art.bg.end, 'machi_n', 'machi_d', 'machi_s')).forEach(function (b) { if (!fs.existsSync(P + 'img/bg/' + b + '.webp')) ng('背景 ' + b); });
+})();
+// 答え方：3問続けて合ったら入力→2問続けてまちがえたら5問だけ選ぶ→写真の問題は1回で入力。答えの形
+(function () {
+  var Q = require('../js/quiz.js'), s = C.newSave(3), i, N = R.ask;
+  for (i = 0; i < N.need; i++) { if (C.askIn(s, 5)) ng('早すぎる入力 ' + i); C.askLog(s, 5, false, true); } if (!C.askIn(s, 5) || C.askIn(s, 6)) ng('できた段は入力');
+  C.askLog(s, 5, true, false); if (C.askIn(s, 5)) ng('まちがえた段は選ぶ形から'); for (i = 0; i < N.need; i++) C.askLog(s, 7, false, true); C.askLog(s, 7, true, false); for (i = 0; i < 4; i++) C.askLog(s, 9, false, true); if (C.askIn(s, 9)) ng('続けてまちがえたら休む'); C.askLog(s, 9, false, true); if (!C.askIn(s, 9)) ng('休みの後は入力にもどる ' + JSON.stringify(s.ans));
+  C.askLog(s, 'p1:0', false, true); if (!C.askIn(s, 'p1:0', true)) ng('写真の問題は1回で入力'); C.setAns(s, 'self'); if (!C.askIn(s, 99)) ng('はじめから入力'); C.setAns(s, 'pick'); if (C.askIn(s, 5)) ng('いつも選ぶ');
+  var no = 0, all = 0, r = G.rng(5); for (var st = 1; st <= Q.MAX; st++) for (i = 0; i < 200; i++) { var x = Q.make(st, r), f = Q.form(x); all++; if (!f) { no++; continue; } var v = x.a.match(/\d+(\.\d+)?/g); if (v.length !== f.length - 1 || !Q.same(Q.typed(f, v), x.a)) ng('入力の形 ' + x.q + ' ' + x.a); x.c.forEach(function (c) { if (c !== x.a && Q.same(Q.typed(f, c.match(/\d+(\.\d+)?/g)), x.a) && !/\//.test(c)) ng('ちがう答えが合う ' + x.q + c); }); }
+  if (no / all > 0.03) ng('入力にできない問題が多い ' + no + '/' + all); if (Q.form({ a: '古《》い', c: ['古《》い', '3こ', '4こ'] }) || Q.form({ a: '21個《こ》', c: ['21個《こ》', '24個《こ》', '18個《こ》'] })[1] !== '個') ng('写真の問題の形');
 })();
 console.log(bad ? 'NG ' + bad + '件' : 'OK'); process.exit(bad ? 1 : 0);
