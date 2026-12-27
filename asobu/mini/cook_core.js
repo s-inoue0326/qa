@@ -3,7 +3,10 @@
   'use strict';
   //  1つの注文＝{ t: 場所（pour 入れる／weigh のせる／bake 焼く／cut 切る）, say 注文の文, goal, tools: [[ボタンの文字, 足す数]…], max, hint, full 答えの文 }
   var STEP = ['pour', 'weigh', 'bake', 'cut'], CAKES = 3;
-  function make(lv, rnd) {
+  // 面（お店）：注文の言葉を おきかえる。長い言葉を 先に
+  var MEN = [null, [['牛乳《ぎゅうにゅう》', 'トマトソース'], ['いちご', 'サラミ'], ['チョコの つぶ', 'コーンの つぶ'], ['さとう', 'チーズ'], ['ケーキ', 'ピザ']], [['いちご', 'ブルーベリー'], ['チョコの つぶ', 'ナッツ'], ['ケーキ', 'パンケーキ']], [['いちご', 'マシュマロ'], ['ケーキ', 'クッキー']]];
+  function word(s, mi) { (MEN[mi || 0] || []).forEach(function (w) { s = s.split(w[0]).join(w[1]); }); return s; }
+  function make(lv, rnd, mi) {
     rnd = rnd || Math.random; function int(a, b) { return a + Math.floor(rnd() * (b - a + 1)); } function pick(l) { return l[Math.floor(rnd() * l.length)]; } var half = rnd() < 0.5, used = {}, low = lv === 'a' || lv === 'k';   // k＝はじめて（5までの数を数えて のせる）
     function LdL(v) { return (v >= 10 ? Math.floor(v / 10) + 'L' : '') + (v % 10 ? v % 10 + 'dL' : ''); }
     function kg(v) { return (v >= 1000 ? Math.floor(v / 1000) + 'kg' : '') + (v % 1000 ? v % 1000 + 'g' : ''); }
@@ -45,10 +48,10 @@
     function timer(n, v, tools) { var to = n + v, over = n % 60 + v > 60; return { now: n, say: hm(to) + 'に 焼《や》き上《あ》がるように、タイマーを 合《あ》わせよう', goal: v, max: 175, tools: tools, hint: over ? 'まず 次《つぎ》の 「○時《じ》ちょうど」まで 何分《なんぷん》かな' : '時計《とけい》の 長《なが》い針《はり》は、数字《すうじ》1つで 5分《ふん》', full: hm(n) + 'から ' + hm(to) + 'までは ' + span(v), span: span }; }
     function part(m, n, say) { return { m: m, n: n, say: say || 'ケーキの {' + m + '/' + n + '} を お皿《さら》に のせよう', goal: n * 100 + m, half: low && n === 2, hint: !low ? '分数《ぶんすう》の 下《した》の 数字《すうじ》は、同《おな》じ大《おお》きさに 切《き》る数《かず》だよ' : n === 2 ? '残《のこ》りと お皿《さら》が 同《おな》じ大《おお》きさに なるように 分《わ》けよう' : 'まず、切《き》る数《かず》を 注文《ちゅうもん》と 同《おな》じに しよう', full: !low ? m + '/' + n + 'は、' + n + 'つに 切《き》った ' + m + 'つ分《ぶん》' : n === 2 ? '半分《はんぶん》は、2つに 切《き》った 1つ分《ぶん》' : n + 'つに 切《き》った 1つ分《ぶん》' }; }
     var G = { lv: lv, STEP: STEP, CAKES: CAKES, orders: [], span: span };
-    for (var c = 0; c < CAKES; c++) STEP.forEach(function (t) { var o, k = 0; do { o = DO[t][lv](); } while (used[t + o.say] && k++ < 40); used[t + o.say] = true; o.t = t; o.cake = c; G.orders.push(o); });
+    for (var c = 0; c < CAKES; c++) STEP.forEach(function (t) { var o, k = 0; do { o = DO[t][lv](); } while (used[t + o.say] && k++ < 40); used[t + o.say] = true; ['say', 'hint', 'full'].forEach(function (k) { o[k] = word(o[k], mi); }); o.t = t; o.cake = c; G.orders.push(o); });
     // 合っていれば 0、少なければ -1、多ければ 1。分数は 同じ大きさなら 切り方がちがってもよい（1年の「○つに 切って」は 切る数も見る）
     G.judge = function (o, v) { if (o.t !== 'cut') return v === o.goal ? 0 : v < o.goal ? -1 : 1; var n = Math.floor(v / 100), m = v % 100; if (low && !o.half && n !== o.n) return n < o.n ? -1 : 1; var d = m * o.n - o.m * n; return d === 0 ? 0 : d < 0 ? -1 : 1; };
     return G;
   }
-  root.CookCore = { make: make, STEP: STEP, CAKES: CAKES };
+  root.CookCore = { make: make, word: word, MEN: MEN, STEP: STEP, CAKES: CAKES };
 })(typeof window === 'undefined' ? globalThis : window);

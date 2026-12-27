@@ -1,5 +1,5 @@
 // 地図の島の共通部分（にっぽん アイランド・せかい アイランド）：地図の ますの上を歩き、名物と方角を手がかりに、県や国の台へ跳びのって答える。画面の奥（はじめの向き）が北
-//  D＝島ごとの違い：core・map 中身と地形の名前、top 高い山 [x, z, 半径]・topSay、view 地図に出す広さ [x, z, はば, たて, 1ますの細かさ]・inset わく、bridge(p) 橋の上の札、yuka 床の案内の言葉・yukaPic 絵・deck 始まりの木の床 [x0, x1, z0, z1]・yukaAt 案内の [x, z, はば]
+//  D＝島ごとの違い：core・map 中身と地形の名前、top 高い山 [x, z, 半径]・topSay、view 地図に出す広さ [x, z, はば, たて, 1ますの細かさ]・inset わく、bridge(p) 橋の上の札、land(k) 今いる所の札に足す言葉、床の案内の絵と言葉は bun.js の YUKA・deck 始まりの木の床 [x0, x1, z0, z1]・yukaAt 案内の [x, z, はば]
 //    あれば使う：flags 国旗、fly 飛行機のボタン、km(C, a, b) きょり、flat 方角の前の言葉、wood(k) 木の床、ice(k, x, z) 氷、bare(k, x, z) 木を生やさない所、far2 地図で飛ぶのを すすめる遠さ
 (function (root) {
   'use strict';
@@ -51,15 +51,7 @@
       yuka(w);
     }
     // 始まる所の床の案内：何をするかを 絵と短い言葉で（手前から読める向き。先へ 進む所に）。5・6さいも 絵だけで分かるように
-    function yuka(w) {
-      var cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = 768; cv.height = 512; g.fillStyle = 'rgba(255,250,240,.94)'; g.strokeStyle = '#4a3a2a'; g.lineWidth = 12; g.beginPath(); if (g.roundRect) g.roundRect(10, 10, 748, 492, 60); else g.rect(10, 10, 748, 492); g.fill(); g.stroke();
-      g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.fillStyle = '#2b2340'; g.font = '900 78px "Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif'; g.fillText(D.yuka[0], 384, 412);
-      var man = function (x, y, s, up) { g.fillStyle = '#2b2350'; g.fillRect(x - 34 * s, y - 100 * s, 68 * s, 40 * s); g.fillStyle = '#f3c9a0'; g.fillRect(x - 28 * s, y - 72 * s, 56 * s, 30 * s); g.fillStyle = '#ffce3a'; g.fillRect(x - 34 * s, y - 78 * s, 68 * s, 10 * s); g.fillStyle = '#dc3b36'; g.fillRect(x - 24 * s, y - 42 * s, 48 * s, 44 * s); g.fillStyle = '#2f3560'; g.fillRect(x - 22 * s, y + 2 * s, 18 * s, up ? 16 * s : 30 * s); g.fillRect(x + 4 * s, y + 2 * s, 18 * s, up ? 26 * s : 30 * s); };
-      var arr = function (x, y) { g.fillStyle = '#ff8a1f'; g.beginPath(); g.moveTo(x - 34, y - 16); g.lineTo(x, y - 16); g.lineTo(x, y - 40); g.lineTo(x + 40, y); g.lineTo(x, y + 40); g.lineTo(x, y + 16); g.lineTo(x - 34, y + 16); g.fill(); };
-      man(120, 230, 1.35); arr(238, 200); D.yukaPic(g, 384, 190); arr(534, 200);
-      g.fillStyle = '#3f9fdb'; g.fillRect(572, 274, 140, 34); g.fillStyle = '#fff'; g.fillRect(572, 266, 140, 14); man(642, 206, 1.2, true); g.strokeStyle = '#ff8a1f'; g.lineWidth = 9; [600, 684].forEach(function (x) { g.beginPath(); g.moveTo(x, 262); g.lineTo(x, 240); g.stroke(); }); g.fillStyle = '#ffd23d'; g.strokeStyle = '#a86a00'; g.lineWidth = 5; star(g, 704, 92, 34); g.fill(); g.stroke();
-      var tx = new T3.CanvasTexture(cv), q = D.yukaAt; tx.colorSpace = T3.SRGBColorSpace; tx.anisotropy = 4; var m = new T3.Mesh(A.keep(new T3.PlaneGeometry(q[2], q[2] * 2 / 3)), A.keep(new T3.MeshBasicMaterial({ map: A.keep(tx), transparent: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }))); m.rotation.x = -Math.PI / 2; m.position.set(q[0], hy(Math.floor(q[0]), Math.floor(q[1])) + 0.03, q[1]); w.g.add(m); w.yk = m;
-    }
+    function yuka(w) { var q = D.yukaAt; w.yk = X.yuka(q[2], { deep: 1.45 }).put(q[0], hy(Math.floor(q[0]), Math.floor(q[1])) + 0.03, q[1]).step(); w.g.add(w.yk); }
     function star(g, x, y, r) { g.beginPath(); for (var i = 0; i < 10; i++) { var a = i * Math.PI / 5 - Math.PI / 2, d = i % 2 ? r * 0.45 : r; g[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * d, y + Math.sin(a) * d); } g.closePath(); }
     var PC = ['#e8705c', '#eeb52f', '#63b04a', '#3f9fdb', '#9a6fd8', '#e87aa4'], BG = A.keep(new T3.CylinderGeometry(0.75, 0.75, 34, 10, 1, true)), BM = A.keep(new T3.MeshBasicMaterial({ color: '#fff06a', transparent: true, opacity: 0.42, depthWrite: false, side: T3.DoubleSide, fog: false })), BG2 = A.keep(new T3.ConeGeometry(0.62, 1.1, 4)), BM2 = A.keep(new T3.MeshBasicMaterial({ color: '#ff5f7f', fog: false })), bm2 = null; BG2.rotateX(Math.PI);
     function bridge() { var l = []; for (var z = M.z0; z < M.z0 + M.h; z++) for (var x = M.x0; x < M.x0 + M.w; x++) if (GR.get(x, z) === C.BR && !D.on({ x: x + 0.5, z: z + 0.5 })) l.push([x + 0.5, 2.6, z + 0.5]); return l; }
@@ -97,14 +89,14 @@
     // 国旗：img/kokki.webp に 横6・縦6で ならべた絵。お題の札と、台の旗
     function pic(k) { var i = k - 1; return '<i class="nh-fl" style="background-position:' + i % 6 * 20 + '% ' + Math.floor(i / 6) * 20 + '%"></i>'; }
     function flag(k, a, y) {
-      if (k > C.FLAGS) return; if (!FL) { var tx = new T3.TextureLoader().load(X.dir + 'img/kokki.webp' + X.ver); tx.colorSpace = T3.SRGBColorSpace; FL = A.keep(new T3.MeshBasicMaterial({ map: A.keep(tx), side: T3.DoubleSide })); }
-      var g = new T3.PlaneGeometry(1.24, 0.93), i = k - 1, u = i % 6 / 6, v = 1 - Math.floor(i / 6) / 6; g.setAttribute('uv', new T3.Float32BufferAttribute([u + 0.002, v - 0.002, u + 0.165, v - 0.002, u + 0.002, v - 0.165, u + 0.165, v - 0.165], 2)); A.keep(g);
+      if (k > C.FLAGS) return; if (!FL) { var tx = new T3.TextureLoader().load(X.dir + 'img/kokki.webp' + X.ver); tx.colorSpace = T3.SRGBColorSpace; FL = A.keep(new T3.MeshBasicMaterial({ map: A.keep(tx), side: T3.FrontSide })); }
+      var g = new T3.BufferGeometry(), i = k - 1, u = i % 6 / 6, v = 1 - Math.floor(i / 6) / 6, uv = [u + 0.002, v - 0.002, u + 0.165, v - 0.002, u + 0.002, v - 0.165, u + 0.165, v - 0.165], b = [-0.62, 0.465, 0, 0.62, 0.465, 0, -0.62, -0.465, 0, 0.62, -0.465, 0]; g.setAttribute('position', new T3.Float32BufferAttribute(b.concat(b.map(function (n, j) { return j % 3 ? n : -n; })), 3)); g.setAttribute('uv', new T3.Float32BufferAttribute(uv.concat(uv), 2)); g.setIndex([0, 2, 1, 2, 3, 1, 4, 6, 5, 6, 7, 5]); A.keep(g);   // うらから見ても 文字や形が さかさに ならないように 2まい
       var m = new T3.Mesh(g, FL), q = new T3.Mesh(geo('w 0 0 0 1.2 33 1.2;y 0 33 0 2 2 2'), X.mat); q.scale.setScalar(0.075); q.position.set(a[0] - 0.5, y, a[1] - 0.05); m.position.set(a[0] - 1.16, y + 2.02, a[1] - 0.05); W.g.add(q, m); W.fg = W.fg || []; W.fg.push([a, m, q]);
     }
     var lastA = '', wt = 0, wk = 0;
     function look(dt, o) {
       var y = A.cm.yaw / Math.PI * 180, s = Math.round(y) + '|'; if (o && !o.ok && help(o) > 1) { var a = at(o.k), t = Math.atan2(a[0] + 0.5 - p.x, -(a[1] + 0.55 - p.z)) / Math.PI * 180 + y; s += Math.round(t); } if (s !== lastA) { lastA = s; needle.setAttribute('transform', 'rotate(' + Math.round(y) + ' 40 40)'); north.setAttribute('transform', 'rotate(' + -Math.round(y) + ' 40 9)'); var u = s.split('|')[1]; arrow.style.display = u ? '' : 'none'; if (u) arrow.setAttribute('transform', 'rotate(' + u + ' 40 40)'); }
-      var k = p.on ? GR.get(Math.floor(p.x), Math.floor(p.z)) : 0; if (box.nhF && o) fly(o); if (!k || k === W.wh) { wt = 0; return; } if (k !== wk) { wk = k; wt = 0; } wt += dt; if (wt < 0.25) return; W.wh = k; here.innerHTML = X.F(D.on(p) && k === C.BR ? '' : k === C.BR ? D.bridge(p) : 'いま <b>' + (k > NN ? C.LAND[k] : S.kana() ? C.kana(k) : C.name(k)) + '</b>'); here.classList.remove('nw'); void here.offsetWidth; here.classList.add('nw');
+      var k = p.on ? GR.get(Math.floor(p.x), Math.floor(p.z)) : 0; if (box.nhF && o) fly(o); if (!k || k === W.wh) { wt = 0; return; } if (k !== wk) { wk = k; wt = 0; } wt += dt; if (wt < 0.25) return; W.wh = k; here.innerHTML = X.F(D.on(p) && k === C.BR ? '' : k === C.BR ? D.bridge(p) : 'いま <b>' + (k > NN ? C.LAND[k] : S.kana() ? C.kana(k) : C.name(k)) + '</b>' + (D.land && !S.kana() ? D.land(k) : '')); here.classList.remove('nw'); void here.offsetWidth; here.classList.add('nw');
     }
 
     // ---- 地図：いまいる所と、行ったことのある県の名前。飛行機の印を押すと そこへ飛ぶ ----
@@ -112,15 +104,15 @@
     var MX = D.view[0], MZ = D.view[1], MW = D.view[2], MH = D.view[3], IN = D.inset || null, base = null;
     function ins(x, z) { return IN && x < IN.x1 && z >= IN.z0 ? [x + IN.dx, z + IN.dz] : [x, z]; }
     function map() {
-      if (A.mode !== 'play' || X.$('.mi-ov')) return; var Z = D.view[4], w = MW * Z, h = MH * Z, o = cur();
+      if (A.mode !== 'play' || X.$('.mi-ov')) return; var Z = D.view[4], w = MW * Z, h = MH * Z, o = cur(); if (box.nhF) box.nhF.hidden = true;
       if (!base) {
         base = document.createElement('canvas'); base.width = w; base.height = h; var g = base.getContext('2d');
         for (var z = 0; z < M.h; z++) for (var x = 0; x < M.w; x++) { var k = GR.get(x + M.x0, z + M.z0); if (!k) continue; var q = ins(x + M.x0, z + M.z0), a = (q[0] - MX) * Z, b = (q[1] - MZ) * Z; g.fillStyle = k === C.BR || D.wood && D.wood(k) ? '#a9774a' : D.ice && D.ice(k, x + M.x0, z + M.z0) ? '#f4f8ff' : D.pal[1 + tone(k)]; g.fillRect(a, b, Z, Z); g.fillStyle = 'rgba(60,40,30,.6)'; [[1, 0, Z - 1, 0, 1.6, Z], [0, 1, 0, Z - 1, Z, 1.6], [-1, 0, 0, 0, 1, Z], [0, -1, 0, 0, Z, 1]].forEach(function (e) { if (GR.get(x + M.x0 + e[0], z + M.z0 + e[1]) !== k) g.fillRect(a + e[2], b + e[3], e[4], e[5]); }); }
         if (IN) { g.strokeStyle = '#2b2340'; g.lineWidth = 3; } if (IN) g.strokeRect((IN.x0 + IN.dx - MX) * Z - 2, (IN.z0 + IN.dz - MZ) * Z, (IN.x1 - IN.x0) * Z + 4, (IN.z1 - IN.z0) * Z + 4);
       }
       var pc = function (x, z) { var q = ins(x, z); return 'left:' + ((q[0] - MX) / MW * 100).toFixed(1) + '%;top:' + ((q[1] - MZ) / MH * 100).toFixed(1) + '%'; }, now = GR.get(Math.floor(p.x), Math.floor(p.z)), pri = function (k) { return +k === now ? 3 : +k === W.q.at ? 2 : W.found[C.region(+k).id] && !W.q.l.some(function (o) { return o.k === +k; }) ? 0 : 1; };
-      var ov = X.ov('<div class="mi-pn nh-map' + (MW / MH > 1.6 ? ' nh-w' : '') + '"><div class="nh-mp" style="--mr:' + (MW / MH).toFixed(3) + '"><canvas width="' + w + '" height="' + h + '"></canvas><span class="nh-k">北《きた》<i></i></span>' + Object.keys(W.q.seen).sort(function (a, b) { return pri(b) - pri(a); }).map(function (k) { var a = at(+k); return '<b style="' + pc(a[0], a[1]) + '">' + nm(+k) + '</b>'; }).join('') + C.AIR.map(function (k) { var a = at(k); return '<button class="nh-air" data-air="' + k + '" data-ic="" aria-label="飛行機で ' + C.kanji(k) + 'へ" style="' + pc(a[0], a[1]) + '">✈</button>'; }).join('') + (o && help(o) > 1 && !o.ok ? '<em class="nh-g" style="' + pc(at(o.k)[0] + 0.5, at(o.k)[1]) + '"></em>' : '') + '<em class="nh-me" style="' + pc(p.x, p.z) + '"></em></div><div class="nh-r"><p><em class="nh-me"></em> いま いる ところ</p><p>✈ を おすと、飛行機《ひこうき》で とべるよ</p><div class="mi-c"><button class="go" data-back>とじる</button></div></div></div>');
-      ov.querySelector('canvas').getContext('2d').drawImage(base, 0, 0); tidy(ov); ov.querySelector('.go').onclick = function () { X.off(); };
+      var ov = X.ov('<div class="mi-pn nh-map' + (MW / MH > 1.6 ? ' nh-w' : '') + '"><div class="nh-sc"><div class="nh-mp" style="--mr:' + (MW / MH).toFixed(3) + '"><canvas width="' + w + '" height="' + h + '"></canvas><span class="nh-k">北《きた》<i></i></span>' + Object.keys(W.q.seen).sort(function (a, b) { return pri(b) - pri(a); }).map(function (k) { var a = at(+k); return '<b style="' + pc(a[0], a[1]) + '">' + nm(+k) + '</b>'; }).join('') + C.AIR.map(function (k) { var a = at(k); return '<button class="nh-air" data-air="' + k + '" data-ic="" aria-label="飛行機で ' + C.kanji(k) + 'へ" style="' + pc(a[0], a[1]).replace(/top:([\d.]+%)/, 'top:min($1, calc(100% - 42px))') + '">✈</button>'; }).join('') + (o && help(o) > 1 && !o.ok ? '<em class="nh-g" style="' + pc(at(o.k)[0] + 0.5, at(o.k)[1]) + '"></em>' : '') + '<em class="nh-me" style="' + pc(p.x, p.z) + '"></em></div></div><div class="nh-r"><p><em class="nh-me"></em> いま いる ところ</p><p>✈ を おすと、飛行機《ひこうき》で とべるよ</p><div class="mi-c"><button class="go" data-back>とじる</button></div></div></div>');
+      ov.querySelector('canvas').getContext('2d').drawImage(base, 0, 0); var sc = ov.querySelector('.nh-sc'), me = sc.querySelector('.nh-me'); sc.scrollLeft = me.offsetLeft - sc.clientWidth / 2; tidy(ov); ov.querySelector('.go').onclick = function () { X.off(); };
       ov.querySelectorAll('[data-air]').forEach(function (b) { b.onclick = function () { X.off(); go(+b.dataset.air); }; });
     }
 
@@ -150,11 +142,11 @@
       if (!W.fuji && p.on && p.y > hy(D.top[0], D.top[1]) - 0.2 && Math.hypot(p.x - D.top[0] - 0.5, p.z - D.top[1] - 0.5) < 1.5) { W.fuji = true; X.msg(D.topSay, 'ok dg', 3); X.burst(p.x, p.y + 1, p.z, 40, 6); X.snd('friend'); }
       return false;
     }
-    function tell(o) { var w = W; X.later(function () { if (W === w && cur() === o && !o.ok && A.mode === 'play') { if (X.small) { X.quiet(); X.read(); } var f = at(from()), b = at(o.k); if (!box.nhF && Math.hypot(f[0] - b[0], f[1] - b[1]) > (D.far2 || 60)) A.tip('とおいね。右《みぎ》の 地図《ちず》の ボタンから、飛行機《ひこうき》で とべるよ', 8); box.classList.remove('nw'); void box.offsetWidth; box.classList.add('nw'); } }, W.last ? 2400 : 3200); }
+    function tell(o) { var w = W; X.later(function () { if (W === w && cur() === o && !o.ok && A.mode === 'play') { if (X.small) { X.quiet(); X.read(); } var f = at(from()), b = at(o.k); if ((!D.fly || !S.kana()) && Math.hypot(f[0] - b[0], f[1] - b[1]) > (D.far2 || 60)) A.tip('とおいね。右《みぎ》の 地図《ちず》の ボタンから、飛行機《ひこうき》で とべるよ', 8); box.classList.remove('nw'); void box.offsetWidth; box.classList.add('nw'); } }, W.last ? 2400 : 3200); }
     function spin(dt, t) {
       show(); var o = A.mode === 'play' ? cur() : null, on = o && !o.ok && help(o) > 1; W.beam.visible = bm2.visible = !!on; if (on) { var a = at(o.k), y = hy(a[0], a[1]); W.beam.position.set(a[0] + 0.5, y + 17, a[1] - 0.4); BM.opacity = 0.32 + (X.still ? 0 : Math.sin(t * 3) * 0.1); bm2.position.set(a[0] + 0.5, y + 4.9 + (X.still ? 0 : Math.sin(t * 4) * 0.3), a[1] - 1.05); bm2.rotation.y = t * 2; }
       Object.keys(W.lm).forEach(function (k) { var m = W.lm[k]; if (m.a > 0) { m.a = Math.max(0, m.a - dt * 0.8); m.g.position.y = m.y + (X.still ? 0 : Math.abs(Math.sin(m.a * 9)) * m.a * 1.3); m.g.rotation.y = X.still ? 0 : (1 - m.a) * Math.PI * 2; } });
-      if (p) Object.keys(W.tg).forEach(function (k) { var a = at(+k); var d = Math.hypot(a[0] - p.x, a[1] - p.z); W.tg[k].visible = d > 5 && d < 22; });
+      if (p) Object.keys(W.tg).forEach(function (k) { var a = at(+k); var d = Math.hypot(a[0] - p.x, a[1] - p.z); W.tg[k].visible = d > 8 && d < 22; });
       if (p && W.fg) W.fg.forEach(function (f) { f[1].visible = f[2].visible = Math.hypot(f[0][0] - p.x, f[0][1] - p.z) < 40; });
     }
     // 5・6さい：台の前で止まったら、跳ぶ手本

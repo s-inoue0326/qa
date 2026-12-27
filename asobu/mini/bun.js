@@ -10,7 +10,7 @@
       s: [function (n) { return 'ボールを ' + (n > 1 ? '1人《ひとり》 ' : '') + [0, 5, 4, 3, 3][n] + '回《かい》 投《な》げて、ピンを たくさん 倒《たお》そう。'; }, 'ボールを 指《ゆび》で、前《まえ》へ シュッと はじこう。投《な》げたら、のこりの ピンの 数《かず》を 答《こた》えてね。'] },
     rhythm: { te: { k: 'noru', m: ['kid', 'drum'] },
       k: ['音楽《おんがく》に あわせて、太鼓《たいこ》を たたこう。3回《かい》 やるよ。', 'ブロックの 子《こ》が 太鼓《たいこ》に のったら、すぐに 画面《がめん》を タッチしてね。'],
-      s: [function (n, S) { return S.k + 'とびの 太鼓《たいこ》を、音楽《おんがく》に あわせて たたこう。3回《かい》 やるよ。'; }, function (n) { return n > 1 ? '太鼓《たいこ》は だんだん かくれるから、数《かず》を おぼえてね。' : '太鼓《たいこ》に のった その時《とき》に、画面《がめん》を タッチ。太鼓《たいこ》は だんだん かくれるから、数《かず》を おぼえてね。'; }],
+      s: [function (n, S) { return +S.men === 3 ? S.k + 'とびの 太鼓《たいこ》を たたこう。数《かず》は だんだん へって、さいごは ロケット はっしゃ。' : S.k + 'とびの 太鼓《たいこ》を、音楽《おんがく》に あわせて たたこう。3回《かい》 やるよ。'; }, function (n) { return n > 1 ? '太鼓《たいこ》は だんだん かくれるから、数《かず》を おぼえてね。' : '太鼓《たいこ》に のった その時《とき》に、画面《がめん》を タッチ。太鼓《たいこ》は だんだん かくれるから、数《かず》を おぼえてね。'; }],
       many: 'みんな いっしょに。自分《じぶん》の 色《いろ》が 光《ひか》ったら、自分《じぶん》の ところを タッチ。' },
     dig: { te: { k: 'tataku', m: ['block', '!map', 'block'] },
       k: ['島《しま》に かくれた 宝《たから》を 見《み》つけよう。地図《ちず》は 5枚《まい》だよ。', '地図《ちず》の バツの 場所《ばしょ》を 見《み》て、島《しま》の おなじ ところを タッチしてね。'],
@@ -56,7 +56,32 @@
       k: ['雪玉《ゆきだま》を ころがして、雪《ゆき》だるまを 3つ つくろう。', '左《ひだり》の 丸《まる》で ころがすよ。雪《ゆき》の かたまりに 当《あ》たると 大《おお》きくなる。できたら、輪《わ》の 中《なか》で 右《みぎ》の ボタン。'],
       s: ['注文《ちゅうもん》どおりの 大《おお》きさで、雪《ゆき》だるまを 3つ つくろう。', '左《ひだり》の 丸《まる》で ころがして、雪《ゆき》の かたまりに 当《あ》てると 大《おお》きくなる。ぴったりに なったら、輪《わ》の 中《なか》で 右《みぎ》の ボタン。'] }
   };
+  // 面（men.js）で 言葉が かわる所。[今までの言葉, その面の言葉] を 前から順に おきかえる
+  var CHI = {
+    cook: { 1: [['ケーキ', 'ピザ']], 2: [['ケーキ', 'パンケーキ']], 3: [['ケーキ', 'クッキー']] },
+    yuki: { 2: [['雪玉《ゆきだま》', '砂玉《すなだま》'], ['雪《ゆき》だるま', '砂《すな》だるま'], ['雪《ゆき》', '砂《すな》']], 3: [['雪玉《ゆきだま》', 'わたあめ'], ['雪《ゆき》だるま', 'わたあめ だるま'], ['雪《ゆき》', 'わたあめ']] },
+    dash: { 1: [['とびらを どんどん 通《とお》って', '丸太《まるた》を とびこえながら とびらを 通《とお》って']], 2: [['とびらを どんどん 通《とお》って', 'こおりを すべって、とびらを 通《とお》って']], 3: [['とびらを どんどん 通《とお》って', '宇宙《うちゅう》を 回《まわ》りながら とびらを 通《とお》って']] }
+  };
+  function chi(id, S, s) { ((CHI[id] || {})[S && S.men || 0] || []).forEach(function (w) { s = s.split(w[0]).join(w[1]); }); return s; }
+  // 床の絵（../js/yuka.js）：[絵の名前…, ひらがなの短い言葉]。k＝5・6さい、s＝小学生。途中で する事が変わる遊びは、名前つきで分ける
+  var YUKA = {
+    bowl: { s: ['flick', 'ball', 'pins', 'ころがして たおそう'] },
+    rhythm: { s: ['kid', 'drum', 'hand', 'のったら タッチ'] },
+    dig: { s: ['map', 'dig', 'gem', 'おなじ ところを ほる'] },
+    paint: { s: ['card', 'nuri', 'ひろく ぬろう'] },
+    rail: { s: ['ticket', 'train', 'shop', 'おみせを かおう'] },
+    koro: { k: ['link', 'check', 'おなじ いろを つなぐ'], s: ['tasu', 'check', 'つないで かずを つくる'] },
+    cook: { s: ['cup', 'onaji', 'check', 'ちゅうもんと おなじに'] },
+    dash: { s: ['narabi', 'hatena', 'つづきの とびらへ'] },
+    golf: { k: ['ball', 'flag', 'はたまで なぞる'], s: ['ball', 'course', 'flag', 'はたの かずへ うつ'] },
+    picnic: { s: ['apple', 'mat', 'あつめて シートへ'] },
+    sora: { s: ['kid', 'ring', 'じゅんばんに くぐる'], tegami: ['mail', 'shima', 'てがみを とどける'], fusen: ['kid', 'fusen', 'ふうせんを わろう'] },
+    yuki: { k: ['snow', 'lump', 'check', 'ころがして つける'], s: ['snow', 'onaji', 'check', 'おおきさを あわせる'], kori: ['snow', 'kori', 'こおりを たおそう'] },
+    nihon: { s: ['kid', 'nihon', 'seed', 'けんを さがそう'] },
+    sekai: { s: ['kid', 'chikyu', 'seed', 'くにを さがそう'] }
+  };
+  function yuka(id, small, step) { var y = YUKA[id], l = y && (step && y[step] || small && y.k || y.s); return l ? { e: l.slice(0, -1), t: l[l.length - 1] } : null; }
   function val(v, n, S) { return typeof v === 'function' ? v(n, S || {}) : v; }
-  function of(id, small, n, S) { var b = B[id], l = b && (small ? b.k : b.s); return l ? { te: small && b.tk || b.te, goal: val(l[0], n, S), how: val(l[1], n, S), more: n > 1 ? b.many || '順番《じゅんばん》に あそぶよ。' : '' } : null; }
-  root.MiniBun = { of: of, all: B }; if (typeof module !== 'undefined') module.exports = root.MiniBun;
+  function of(id, small, n, S) { var b = B[id], l = b && (small ? b.k : b.s); return l ? { te: small && b.tk || b.te, goal: chi(id, S, val(l[0], n, S)), how: chi(id, S, val(l[1], n, S)), more: n > 1 ? b.many || '順番《じゅんばん》に あそぶよ。' : '' } : null; }
+  root.MiniBun = { of: of, all: B, yuka: yuka, YUKA: YUKA }; if (typeof module !== 'undefined') module.exports = root.MiniBun;
 })(typeof window === 'undefined' ? globalThis : window);

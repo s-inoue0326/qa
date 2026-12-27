@@ -11,9 +11,20 @@
 
     // ---- 場所 ----
     X.sky('#5cc0f7', '#d6f3ff', '#a7e07f'); sc.fog = null;
-    var chute = at(X.mesh(P.chute), 0, B.h + 1.1, 0); sc.add(at(X.mesh(P.hill), 0, -0.6, -1), X.mesh(P.crate), at(X.mesh(P.pipe), 0, B.h, 0), chute, at(X.mesh(P.step), 7.2, -0.6, 1.2));
-    sc.add(X.many(R.tree, [[-9.5, -0.6, -5, 0, 0.9], [-14, 0.6, -8, 1, 1.1], [11, -0.6, -4.5, 2, 0.8], [15.5, 0.8, -8, 0, 1.1]]), X.many(R.bush, [[-7.2, -0.6, 0.6, 0, 0.8], [9.6, -0.6, 0.4, 1, 0.8]]), X.many(R.cloud, [[-15, 13, -26, 0, 1], [16, 16, -30, 0, 1.2]]), X.many(R.house1, [[-19, 0.6, -10, 0.4, 0.8]]));
+    var chute = at(X.mesh(P.chute), 0, B.h + 1.1, 0); var hill = at(X.mesh(P.hill), 0, -0.6, -1), crate = X.mesh(P.crate), pipe = at(X.mesh(P.pipe), 0, B.h, 0), step = at(X.mesh(P.step), 7.2, -0.6, 1.2), wood = new T3.Group(), inn = new T3.Group(), MI = 0; sc.add(hill, crate, pipe, chute, step, wood, inn);
+    wood.add(X.many(R.tree, [[-9.5, -0.6, -5, 0, 0.9], [-14, 0.6, -8, 1, 1.1], [11, -0.6, -4.5, 2, 0.8], [15.5, 0.8, -8, 0, 1.1]]), X.many(R.bush, [[-7.2, -0.6, 0.6, 0, 0.8], [9.6, -0.6, 0.4, 1, 0.8]]), X.many(R.cloud, [[-15, 13, -26, 0, 1], [16, 16, -30, 0, 1.2]]), X.many(R.house1, [[-19, 0.6, -10, 0.4, 0.8]]));
     var pics = await Promise.all([X.pic(art.idle, 3), X.pic(art.joy || art.idle, 3)]), kid = at(new T3.Group(), 7.2, 0.4, 1.2), joy = 0; pics.forEach(function (p) { if (p) kid.add(p); }); sc.add(kid);
+
+    // ---- 面：景色と、箱の中の うきわ・雪の坂 ----
+    var redM = keep(new T3.MeshLambertMaterial({ color: '#ff5a4d' })), whiteM = keep(new T3.MeshLambertMaterial({ color: '#ffffff' })), snowM = keep(new T3.MeshLambertMaterial({ color: '#eaf5ff' }));
+    var yu = X.yuka(6); sc.add(yu);   // 箱の前の 地面に 書いた「すること」
+    async function men(m, i) {
+      var D = root.Men, w = await D.set(X, m, { big: [[-11, -0.6, -6, 0.3, 1.1], [12, -0.6, -6.5, -0.3, 1]], mid: [[-8.6, -0.6, -2.6, 0, 0.9], [-14, 0.3, -7, 0, 1.1], [15.5, 0.5, -8, 0, 1.1]], low: [[-7.2, -0.6, 0.8, 0, 1], [9.8, -0.6, 0.6, 1, 1]], air: [[-13, 12, -26, 0, 1.1], [15, 15, -30, 0, 1.2]] }, [wood], 14); MI = i;
+      D.tint(X, hill, w && { green: w.top, brown: w.side, gray: w.side }); D.tint(X, step, w && { green: w.top, brown: w.side }); inn.children.slice().forEach(function (o) { inn.remove(o); });
+      var W = C.MEN[i]; (W.peg || []).forEach(function (p) { [[p[2], 0.9, redM], [p[2] * 0.62, 0.96, whiteM], [p[2] * 0.3, 1.02, redM]].forEach(function (q) { var c = new T3.Mesh(keep(new T3.CylinderGeometry(q[0], q[0], q[1], 20)), q[2]); c.rotation.x = Math.PI / 2; at(c, p[0] - OX, p[1], 0); inn.add(c); }); });
+      if (W.cut) [1, -1].forEach(function (k) { var s = new T3.Shape(); s.moveTo(0, 0); s.lineTo(k * W.cut[0], 0); s.lineTo(0, W.cut[1]); s.lineTo(0, 0); inn.add(at(new T3.Mesh(keep(new T3.ExtrudeGeometry(s, { depth: 1.1, bevelEnabled: false })), snowM), -k * OX, 0, -0.55)); });
+      clear(); G = C.make(S.lv, null, MI);
+    }
 
     // ---- 玉：形は1つ、色と顔（数の絵）は 数ごとに1つを使い回す ----
     var MAT = {}, FACE = {}, plane = keep(new T3.PlaneGeometry(1.7, 1.7)), earM = X.mat, ringM = keep(new T3.MeshBasicMaterial()), barM = keep(new T3.MeshBasicMaterial({ color: '#ffffff' }));
@@ -35,7 +46,7 @@
     }
 
     // ---- 1コマ ----
-    function camera() { var tn = Math.tan(17 * Math.PI / 180), tall = cam.aspect < 0.9, low = X.h < 480, d = Math.max((low ? 6.9 : 7.4) / tn, (tall ? 5.5 : 6.4) / (tn * cam.aspect)) + 1, y = low ? 5.2 : tall ? 5 : 5.1; cam.fov = 34; cam.updateProjectionMatrix(); cam.position.set(mode === 'menu' && !X.still ? Math.sin(t * 0.3) * 1.2 : 0, y + 1.2, d); cam.lookAt(0, y, 0); }
+    function camera() { var tn = Math.tan(17 * Math.PI / 180), tall = cam.aspect < 0.9, low = X.h < 480, d = Math.max((low ? 6.9 : 7.4) / tn, (tall ? 5.5 : 6.4) / (tn * cam.aspect)) + 1, y = low ? 5.2 : tall ? 5 : 5.1; cam.fov = 34; cam.updateProjectionMatrix(); if (tall) yu.put(0, -0.55, 3.4, 1.2); else yu.put(-7.3, 0.75, 2.2, 0.85); yu.rotation.x = tall ? 0.3 : 0.75; cam.position.set(mode === 'menu' && !X.still ? Math.sin(t * 0.3) * 1.2 : 0, y + 1.2, d); cam.lookAt(0, y, 0); }
     function tick(dt) {
       t += dt; joy = Math.max(0, joy - dt); G.step(dt); var hit = 0; G.ev.splice(0).forEach(function (e) { hit = Math.max(hit, e.v); }); if (hit > 9) X.tone(150 + Math.random() * 60, 0.07, Math.min(0.06, hit * 0.004), 'triangle', 90);
       G.balls.forEach(function (b) { var v = view(b), on = path.indexOf(b) >= 0, s = b.r * (on ? 1.08 : 1); v.pop = Math.max(0, v.pop - dt); if (v.pop) s *= 1 + Math.sin(v.pop * 12) * 0.2; if ((b === tipBall || b === tip2) && !X.still) s *= 1 + Math.sin(t * 9) * 0.07; v.h.position.set(b.x - OX, b.y, on ? 0.62 - 0.5 * s : 0); v.h.scale.setScalar(s); if (b.n) v.roll.rotation.z = b.a; else v.roll.rotation.z = Math.sin(t * 4) * 0.15; });
@@ -90,7 +101,7 @@
       hud(); mode = 'pick'; guide();
     }
     // 1人ずつの箱：玉の場所と数だけ おぼえて 入れかえる
-    function box(lv, o) { var g = C.make(lv); if (o) { o.b.forEach(function (b) { var q = g.add(b[0], b[1], b[2]); q.t = 1; q.vx = q.vy = 0; }); g.score = o.s; g.turn = o.t; g.to = o.to; } return g; }
+    function box(lv, o) { var g = C.make(lv, null, MI); if (o) { o.b.forEach(function (b) { var q = g.add(b[0], b[1], b[2]); q.t = 1; q.vx = q.vy = 0; }); g.score = o.s; g.turn = o.t; g.to = o.to; } return g; }
     function save() { X.mark({ no: no, st: team.st, star: star, box: Gs.map(function (g) { return { b: g.balls.map(function (b) { return [b.n, b.x, b.y]; }), s: g.score, t: g.turn, to: g.to }; }) }); }
     async function game() {
       var re = X.re, n; X.re = null; team = X.begin(S, re && re.st); n = team.n; all = TURN[n] * n; log = X.log = re ? re.log : []; star = re ? re.star : [0, 0, 0, 0]; no = re ? re.no : 0; Gs = Array.from({ length: n }, function (_, i) { return box(X.lv(S, i), re && re.box[i]); }); clear(); G = Gs[(team.st + no) % n]; X.bgm(root.Bgm && root.Bgm.LOOP && root.Bgm.LOOP.puzzle ? 'puzzle' : 'field'); hud();
@@ -106,6 +117,6 @@
       mode = 'menu'; team = null; clear(); G = C.make(S.lv); who = 0; X.bgm('town');
       await X.menu('なぞって ころころ', 'となりの 玉《たま》を なぞろう。<br>数《かず》が できると 消《き》えるよ。', X.rows(), S); game();
     }
-    return { start: start, guide: function () { if (mode !== 'pick' || pid != null) return null; var l = G.find(G.to, 4); return l && { k: 'same', once: true, path: l.map(function (b) { return X.px(b.x - OX, b.y, 0.4); }), say: 'おなじ 色《いろ》を ' + G.to + 'こ つないでね' }; }, tick: tick, S: S, btn: btn, pick: function () { clear(); G = C.make(S.lv); }, mode: function () { return mode; }, get core() { return G; }, end: function () { EV.forEach(function (x) { cv.removeEventListener(x[0], x[1]); }); clear(); own.forEach(function (o) { o.dispose(); }); } };
+    return { men: men, start: start, guide: function () { if (mode !== 'pick' || pid != null) return null; var l = G.find(G.to, 4); return l && { k: 'same', once: true, path: l.map(function (b) { return X.px(b.x - OX, b.y, 0.4); }), say: 'おなじ 色《いろ》を ' + G.to + 'こ つないでね' }; }, tick: tick, S: S, btn: btn, pick: function () { clear(); G = C.make(S.lv, null, MI); }, mode: function () { return mode; }, get core() { return G; }, end: function () { EV.forEach(function (x) { cv.removeEventListener(x[0], x[1]); }); clear(); own.forEach(function (o) { o.dispose(); }); } };
   });
 })(window);

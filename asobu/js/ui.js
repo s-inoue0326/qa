@@ -1,7 +1,7 @@
 // 画面。ルールの計算は engine.js / core.js、絵の場所は data/art.json、話は data/town.json。ここには数字を書かない。
 (function () {
   'use strict';
-  var app = document.getElementById('app'), R, A, ART, DEX, KAN, WORDS, ALLK, KW, ALLW, C, s, T = Clock, V = '?v=100', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false, NM = [], OWN = '';   // NM＝名前の一覧、OWN＝この端末を使う子の記録（namae.js の own）
+  var app = document.getElementById('app'), R, A, ART, DEX, KAN, WORDS, ALLK, KW, ALLW, C, s, T = Clock, V = '?v=101', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false, NM = [], OWN = '';   // NM＝名前の一覧、OWN＝この端末を使う子の記録（namae.js の own）
   // 夜の終わり（yoru.js）。古い index.html のままで読まれていない時は、何もしない代わりを使う
   var Yoru = window.Yoru || { on: function () { return false; }, late: function () { return false; }, turn: function () { return null; }, start: function () {}, adult: function () {} };
   function el(html) { var d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
@@ -83,10 +83,15 @@
   function eggPic(t, n) { return ART.egg.src.replace('{t}', t).replace('{n}', n); }
   function foeArt(id) { return monArt(id, true); }   // 敵として出るときの絵。たまごの子は、章が進むと育った姿で出る（rules.json の wild.stage）
   function monArt(id, foe) {
-    if (C.isKid(id)) { var st = foe && s ? C.W.stage(C.chap(s), id) : s && C.stage(s, id) || 1, k = function (p) { return kidPic(id, st, p); }; return { wild: k(foe ? 'foe' : 'idle'), smile: k('idle'), attack: k('attack'), joy: k('joy'), hit: k('hit'), ko: k('ko'), lay: 1, wd: 1 }; }
+    if (C.isKid(id)) return kidArt(id, foe && s ? C.W.stage(C.chap(s), id) : s && C.stage(s, id) || 1, foe);
     var o = {}, m = ART.monster; ['wild', 'attack', 'smile', 'joy', 'intro', 'ko'].forEach(function (k) { o[k] = m[k].replace('{id}', id); }); return o;
   }
-  function friendArt(id) { var a = ART.starters[id]; if (a) return { idle: a.idle, attack: a.attack, hit: a.hit || a.idle, joy: a.joy, out: a.ko, lay: a.lay, flip: false, mouth: a.mouth }; a = monArt(id); return { idle: a.smile, attack: a.attack, hit: a.hit || a.wild, joy: a.joy, out: a.ko, lay: a.lay, wd: a.wd, flip: true }; }
+  // 仲間の絵。st＝姿（書かなければ、今の姿）。はじめの仲間は、1の姿だけ右向きの別の絵（art.json の starters）。2と3の姿は、たまごの子と同じ形（img/kid/、左向き）
+  function friendArt(id, st) {
+    var a = ART.starters[id]; st = st || s && C.stage(s, id) || 1; if (a && st < 2) return { idle: a.idle, attack: a.attack, hit: a.hit || a.idle, joy: a.joy, out: a.ko, lay: a.lay, flip: false, mouth: a.mouth };
+    a = a ? kidArt(id, st) : monArt(id); return { idle: a.smile, attack: a.attack, hit: a.hit || a.wild, joy: a.joy, out: a.ko, lay: a.lay, wd: a.wd, flip: true };
+  }
+  function kidArt(id, st, foe) { var k = function (p) { return kidPic(id, st, p); }; return { wild: k(foe ? 'foe' : 'idle'), smile: k('idle'), attack: k('attack'), joy: k('joy'), hit: k('hit'), ko: k('ko'), lay: 1, wd: 1 }; }
   function scenery(k) { return 'img/bg/' + (k || ART.bg.title) + '.webp'; }   // 背景の絵。どのマスでどれを使うかは art.json の bg
   function load(list) { return Promise.all(list.map(function (u) { return shots[u] || (shots[u] = new Promise(function (ok) { var i = new Image(); i.onload = i.onerror = function () { (i.decode ? i.decode() : Promise.resolve()).then(ok, ok); }; i.src = u; shots[u + '#'] = i; })); })); }
   function unit(cls, a, style) { return '<div class="u idle ' + cls + (a.flip ? ' flip' : '') + (a.lay ? ' lay' : '') + (a.wd ? ' wd' : '') + '" style="' + style + '"><div class="in' + (a.body ? ' bd" style="--ox:' + (3.1 + a.body[0] * 93.8) + '%;--oy:' + a.body[1] * 100 + '%;--tx:' + (46.9 - a.body[0] * 93.8) + '%;--z:' + a.body[3] : '') + '">' + ['idle', 'attack', 'hit', 'joy', 'out', 'guard', 'dodge'].filter(function (k) { return a[k]; }).map(function (k) { return '<img data-p="' + k + '" class="' + (k === 'idle' ? 'on' : '') + '" src="' + a[k] + '" alt="">'; }).join('') + '</div></div>'; }
@@ -745,7 +750,7 @@
     },
     mini: async function (e, L, again) {             // ゲームセンター（mini/ の部品）。遊びの中の問題に1回目で合った数だけコイン
       var jump = '', d = s.mini && s.mini.d === today() ? s.mini.n : 0, left = Math.max(0, e.perDay - d), lv0 = s.hero.lv, a = plainArt(); if (L) payOld(e, L); else if (!again && await ask('ゲームセンターに入る？<div class="sub">遊びの中の問題に1回目で正解すると、1問 ' + coins(e.coin) + '<br>' + (left ? 'コインは今日あと' + left + '回' : '今日のコインは終わり（練習はできる）') + '</div>', ['入る', 'やめる'])) return;
-      if (!window.Mini) { toast('準備中…'); await new Promise(function (ok, ng) { var x = document.createElement('script'); x.src = 'mini/mini.js?m=29'; x.onload = ok; x.onerror = function () { x.remove(); ng(new Error('mini')); }; document.head.appendChild(x); }).catch(function () {}); if (!window.Mini) return ask('ゲームを読みこめませんでした。<br>もう一度試してください。', ['わかった']); }
+      if (!window.Mini) { toast('準備中…'); await new Promise(function (ok, ng) { var x = document.createElement('script'); x.src = 'mini/mini.js?m=30'; x.onload = ok; x.onerror = function () { x.remove(); ng(new Error('mini')); }; document.head.appendChild(x); }).catch(function () {}); if (!window.Mini) return ask('ゲームを読みこめませんでした。<br>もう一度試してください。', ['わかった']); }
       log('mini', 1); keepPos(); var me = scene, got = 0; quit = { say: 'ここまでの記録は、残るよ。', f: function () { var X = window.Mini && Mini.now; if (X && X.sofar) got = X.sofar(); if (got) C.miniDone(s, got, today(), e); peek = null; delete s.live; } }; watch('mini', function () { return window.Mini && Mini.now; }, function () { var X = window.Mini && Mini.now; return X && X.sofar ? X.sofar() : got; }); if (L && L.sn) got = L.got || 0; await Mini.open({ more: FM.F.ev.some(function (x) { return x.kind === 'race'; }) ? [{ id: 'race', n: 'ブロック カート', s: 'レース', at: 1 }].concat(s.small ? YUBI : []) : null, onMore: function (id) { jump = id; }, from: L && L.sn, who: isGirl() ? 'girl_' + combo(s.hero) : 'boy_' + Dress.BOY, art: { idle: a.idle, joy: a.joy }, small: !!s.small, grade: s.small ? 0 : C.gradeNow(s, today()), gradeNow: s.small ? null : function () { return C.gradeNow(s, today()); }, still: s.opt.still,
         onAnswer: function (q, first, info) { if (first && !q.two) got++; if (!q.step || s.small) return; q.kr = note1(q.kr, { st: q.step, x: q, sec: info.sec }, first ? null : info.pick); C.quizDone(s, null, 0, { step: q.step, k: q.k, right: !!first, eased: false, sec: Math.min(60, info.sec || 4), fast: false, same: true }, true, today()); save(); },   // same＝遊びが作った式なので、冒険の段の上げ下げには数えない
         onResult: function (r) { var g = C.miniDone(s, r.right, today(), e); got = 0; if (s.live) s.live.got = 0; save(); return g.coin ? 'コイン ＋' + g.coin : r.right ? '今日のコインは もう終わり' : ''; } });
@@ -898,13 +903,12 @@
     // ほかの端末から来た見た目。知らない番号は、はじめの物にする
     function fr(w) { return w && typeof w.f === 'string' && C.mon(w.f) ? w.f : 'p1'; }
     function st(v) { return v === 2 || v === 3 ? v : 1; }
-    function pic(id, n) { var k = function (p) { return kidPic(id, n, p); }; return { wild: k('foe'), smile: k('idle'), attack: k('attack'), joy: k('joy'), hit: k('hit'), ko: k('ko'), lay: 1, wd: 1 }; }
     Kyo.open({ V: V, el: el, on: on, ask: ask, show: show, load: load, unit: unit, pose: pose, blk: blk, coins: coins, BK: BK, BKI: BKI, mouth: ART.monster.mouth, bg: scenery(c ? skin() + '_n' : 'kusa'), scene: function () { return scene; }, live: live, quit: function (q) { quit = q; }, back: function () { delete s.live; field(); }, unlive: function () { delete s.live; save(); }, mates: ms, boken: boken, again: async function (m) { delete s.live; if (await owDone()) return; show('<div class="scr"></div>'); kyo(m); }, fresh: async function () { if (Fresh.look) Fresh.look(); live({ k: 'kyo', t: Date.now() }); if (!await gate('l') && s.live && s.live.k === 'kyo') delete s.live; }, grew: function () { var a = lv0; lv0 = s.hero.lv; return save().then(function () { return grew(a); }); },
       log: function (n) { log('kyo', n); }, kind: function (id) { return C.mon(fr({ f: id })).type; }, name: function (id) { return esc(C.nameOf(s, C.mon(id) ? id : 'e01')); }, met: function (id) { if (C.mon(id)) s.met[id] = 1; }, done: function (n, k) { var g = C.kyoDone(s, n, today(), k); save(); return g; },
       me: function () { var h = s.hero; return { h: isGirl() ? 1 : 0, o: h.wear, a: h.hair, w: h.w, f: s.friend, s: C.stage(s, s.friend) || 1 }; }, myHero: heroArt,
       heroPic: function (w) { w = w || {}; if (w.h) return { idle: girlPic('stand', { wear: has(Dress.OUTFITS, w.o) ? w.o : Dress.FIRST.o, hair: has(Dress.HAIRS, w.a) ? w.a : Dress.FIRST.h }), body: ART.girl.body }; var k = has(R.items, w.w) ? w.w : 'w0'; return { idle: boyPic('idle', k), attack: boyPic('attack', k), joy: boyPic('joy', k), body: ART.hero.body }; },
-      palPic: function (w) { var id = fr(w); if (!C.isKid(id)) return friendArt(id); var a = pic(id, st(w.s)); return { idle: a.smile, attack: a.attack, hit: a.hit, joy: a.joy, out: a.ko, lay: 1, wd: 1, flip: true }; },
-      foePic: function (f) { return C.isKid(f.id) ? pic(f.id, st(f.s)) : foeArt(C.mon(f.id) ? f.id : 'e01'); },
+      palPic: function (w) { var id = fr(w); return C.evolves(id) && !C.isPet(id) ? (function (a) { return { idle: a.smile, attack: a.attack, hit: a.hit, joy: a.joy, out: a.ko, lay: 1, wd: 1, flip: true }; })(kidArt(id, st(w.s))) : friendArt(id, st(w.s)); },
+      foePic: function (f) { return C.isKid(f.id) ? kidArt(f.id, st(f.s), true) : foeArt(C.mon(f.id) ? f.id : 'e01'); },
       foes: function (n) { var l = Quiz.shuffle(C.wilds(s).map(function (m) { return m.id; }).filter(function (id) { return id !== s.friend; }), Math.random); return Array.from({ length: n }, function (_, i) { var id = l[i % l.length]; return { id: id, s: C.isKid(id) ? C.W.stage(c, id) : 1 }; }); },
       quiz: quiz1 });
   }
@@ -1529,9 +1533,9 @@
   }
   async function joined(id, t) { var a = friendArt(id); await load([a.idle]); if (await stage('<img class="fl" src="' + a.idle + '" alt="">', '<b>' + esc(C.nameOf(s, id)) + 'が仲間になった！</b><br>' + (t || '伝説のモンスターだ。'), ['連れて行く', '今はいい'], function () { Sound.play('friend'); return T.wait(500); }) === 0) { s.friend = id; save(); } }   // 伝説の子に勝った
   async function grow(id) {
-    var st = C.stage(s, id), a0 = kidPic(id, Math.max(1, st - 1), 'idle'), a1 = kidPic(id, st, 'idle'); await load([a0, a1]);
-    await stage('<img class="g0 fl" src="' + a0 + '" alt=""><img class="g1 fl" src="' + a1 + '" alt="">', '<b>' + esc(C.nameOf(s, id)) + 'が進化した！</b><br>' + (C.fuseKid(s, id) ? 'ゲージがたまると<br>「合体」できる！' : (C.ownMove(s, id) ? '「' + C.ownMove(s, id).name + '」' + (st > 2 ? 'が<br>もっと強くなった！' : 'を<br>覚えた！') : '強くなった。') + (st < 3 ? '<br>あと1回進化する！' : '')), ['やったー！'], async function (o) {
-      var a = $('.g0', o), b = $('.g1', o); Sound.play('charge'); await T.anim(a, [{ filter: 'brightness(1)', transform: 'scaleX(-1)' }, { filter: 'brightness(4)', transform: 'scaleX(-1) scale(.9)' }, { filter: 'brightness(9)', transform: 'scaleX(-1) scale(1.12)' }], 1100, { keep: true });
+    var st = C.stage(s, id), p0 = C.isPet(id) && st < 3, a0 = p0 ? friendArt(id, 1).idle : kidPic(id, Math.max(1, st - 1), 'idle'), a1 = kidPic(id, st, 'idle'), z0 = p0 ? 'none' : 'scaleX(-1)'; await load([a0, a1]);   // z0＝向き。はじめの仲間の1の姿だけ、元から右向き
+    await stage('<img class="g0' + (p0 ? '' : ' fl') + '" src="' + a0 + '" alt=""><img class="g1 fl" src="' + a1 + '" alt="">', '<b>' + esc(C.nameOf(s, id)) + 'が進化した！</b><br>' + (C.fuseKid(s, id) ? 'ゲージがたまると<br>「合体」できる！' : (C.ownMove(s, id) ? '「' + C.ownMove(s, id).name + '」' + (st > 2 ? 'が<br>もっと強くなった！' : 'を<br>覚えた！') : '強くなった。') + (st < 3 ? '<br>あと1回進化する！' : '')), ['やったー！'], async function (o) {
+      var a = $('.g0', o), b = $('.g1', o); Sound.play('charge'); await T.anim(a, [{ filter: 'brightness(1)', transform: z0 }, { filter: 'brightness(4)', transform: (p0 ? '' : z0) + ' scale(.9)' }, { filter: 'brightness(9)', transform: (p0 ? '' : z0) + ' scale(1.12)' }], 1100, { keep: true });
       $('.stg2', o).classList.add('op'); Sound.play('friend'); await T.anim(b, [{ filter: 'brightness(9)', transform: 'scaleX(-1) scale(1.12)' }, { filter: 'brightness(1)', transform: 'scaleX(-1)' }], 700, { keep: true });
     });
   }
@@ -1597,7 +1601,7 @@
     var st = function (f) { var u = C.friendStats(s, f); return { atk: Math.max(u.atk, u.mag), def: u.def, spd: u.spd, hp: u.hp, mp: u.mp }; }, u = st(id), w = st(now), top = { atk: 0, def: 0, spd: 0 };   // こうげき＝武器と魔法の、強い方
     s.friends.forEach(function (f) { var z = st(f); Object.keys(top).forEach(function (q) { top[q] = Math.max(top[q], z[q]); }); });
     var hp = same ? C.hpOf(s, id) : u.hp, mp = same ? C.mpOf(s, id) : u.mp, bar = function (c, v, x) { return '<div class="bar' + c + '"><i style="width:' + Math.round(100 * v / Math.max(1, x)) + '%"></i></div>'; };
-    if (C.isKid(id)) {
+    if (C.evolves(id)) {
       var v = R.egg.evolve[C.stage(s, id) - 1], p = (s.hero.pal || {})[id] || { n: 0, d: 0 }, q = v && Math.max(0, v.n - p.n), d = v && Math.max(0, v.days - (p.d || 0));
       ev = '<div class="ple">' + (v ? '<span>進化まで <b>' + (q ? 'あと' + q + '問' : '') + (q && d ? '・' : '') + (d ? 'あと' + d + '日' : '') + (q || d ? '' : 'もうすぐ！') + '</b></span>' + bar(' exp', Math.min(1, p.n / v.n) * 0.7 + Math.min(1, (p.d || 0) / v.days) * 0.3, 1) : '<span>最後の姿まで進化した！</span>') + '</div>';
     }
@@ -1798,8 +1802,8 @@
   }
   async function legendGo() { var L = C.legend(s); if (!L || !L.open || await ask('伝説のモンスターに<br>いどむ？<div class="sub">HPとMPを全回復してから始まる。</div>', ['いどむ', 'やめる'])) return; C.heal(s); if (await battle(0, [L.id], 0, true) === 'win') { await save(); field(); } }
   function dexPic(d) {                           // 会っていない子は影だけ。絵がまだ無い子は「？」
-    if (!d.art) return '<i class="q">？</i>'; var a = d.pet ? { smile: ART.starters[d.id].joy } : monArt(d.id);
-    return '<i class="pw2"><img loading="lazy" class="' + (d.st ? '' : 'hid') + (d.pet ? ' pet' : '') + '" src="' + (d.st === 1 ? a.wild : a.smile) + '" alt=""></i>';
+    if (!d.art) return '<i class="q">？</i>'; var up = d.pet && C.stage(s, d.id) > 1, a = up ? { smile: friendArt(d.id).idle } : d.pet ? { smile: ART.starters[d.id].joy } : monArt(d.id);
+    return '<i class="pw2"><img loading="lazy" class="' + (d.st ? '' : 'hid') + (d.pet && !up ? ' pet' : '') + '" src="' + (d.st === 1 ? a.wild : a.smile) + '" alt=""></i>';
   }
   // 1ぴきずつの ページ。まえ・つぎで めくれる（さがしているときは、見つかった子の中で）
   function page(id) {
@@ -1828,7 +1832,7 @@
 
   // はじめの仲間を選び直す：絵を押すだけで、すぐ連れている仲間が替わる。レベル・持ち物・前の仲間・たまごの子は、そのまま
   function repick() {
-    show('<div class="top"><div class="me" style="font-size:22px">仲間を選ぼう</div>' + BK + '</div><div class="scr"><div class="in2"><div class="pick">' + A.starters.map(function (f) { var a = ART.starters[f.id]; return '<button data-f="' + f.id + '" class="' + (f.id === s.friend ? 'on' : '') + '"><img src="' + a.idle + '" alt=""><div>' + esc(C.nameOf(s, f.id)) + '</div>' + (f.id === s.friend ? '<div class="sub">今の仲間</div>' : '') + '</button>'; }).join('') + '</div><p class="sub" style="text-align:center">絵を押すと、その子と行ける。<br>レベルも、前の仲間も、そのまま。</p></div></div>');
+    show('<div class="top"><div class="me" style="font-size:22px">仲間を選ぼう</div>' + BK + '</div><div class="scr"><div class="in2"><div class="pick">' + A.starters.map(function (f) { var a = friendArt(f.id); return '<button data-f="' + f.id + '" class="' + (f.id === s.friend ? 'on' : '') + '"><img src="' + a.idle + '" alt=""' + (a.flip ? ' class="fl"' : '') + '><div>' + esc(C.nameOf(s, f.id)) + '</div>' + (f.id === s.friend ? '<div class="sub">今の仲間</div>' : '') + '</button>'; }).join('') + '</div><p class="sub" style="text-align:center">絵を押すと、その子と行ける。<br>レベルも、前の仲間も、そのまま。</p></div></div>');
     on('#bk', setting); on('[data-f]', async function (b) { var id = b.dataset.f; if (id !== s.friend) { C.starter(s, id); Sound.play('get'); await save(); } field(); toast(esc(C.nameOf(s, id)) + 'と いっしょに行こう！'); });
   }
 
@@ -2041,7 +2045,7 @@
   }
   function night() {
     Yoru.start({ free: function () { return !!(s && s.oya); }, ready: nightOk, voice: function () { return !!(s && s.opt.sound); },
-      pal: function () { return s && s.friend && ART.starters[s.friend] && ART.starters[s.friend].nemu || ''; },
+      pal: function () { return s && s.friend && C.stage(s, s.friend) < 2 && ART.starters[s.friend] && ART.starters[s.friend].nemu || ''; },
       stop: async function () { if (peek) peek(); if (window.Tochi && Tochi.now) Tochi.now.flush(); if (!s || !s.friend) return true; if ($('.fld')) keepPos(); return save(); } });
   }
   function refresh() {
