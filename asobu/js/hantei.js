@@ -20,6 +20,16 @@
   function easy(kid, paper) { return !!kid && !!paper && paper <= kid - LOW; }   // kid＝学校の学年（0＝小学生でない・まだ聞いていない）、paper＝紙の学年（0＝分からない）
   // 前に使った紙の中から、同じ物の番号を返す。used＝[番号]（その子が食べた紙）、all＝{ 番号: fp }
   function find(f, used, all) { return used.filter(function (i) { return all[i] && same(all[i], f); }).pop() || ''; }
-  var Hantei = { fp: fp, same: same, easy: easy, find: find, key: key, LOW: LOW };
+  // ---- 裏のAIの判定（中継の toJudge）---- 前の紙と比べて、同じ紙か・この子にはかんたんすぎるかを聞く。渡すのは、紙の問題の字と、前の紙の1回目の正解の割合だけ（名前・端末の番号は入れない）
+  // own＝{ 番号: 食べた時刻 }、st＝s.pack.st、packs＝問題のまとまり、srcs＝{ 番号: 印刷された問題の字 }（この端末だけに残す）
+  function past(own, st, packs, srcs) {
+    return Object.keys(own).sort(function (a, b) { return own[b] - own[a]; }).map(function (id) {
+      var k = packs.filter(function (p) { return p.id === id; })[0], z, l; if (!k) return null; z = st[id] || {}; l = Object.keys(z); return { id: id, t: k.t, g: k.g, n: k.n || k.q.length, did: l.length, ok: l.length ? Math.round(l.filter(function (i) { return !z[i].w; }).length / l.length * 100) : -1, src: (srcs[id] || []).slice(0, 20), q: srcs[id] ? [] : k.q.filter(Boolean).slice(0, 6).map(function (x) { return String(x[0]).replace(/《[^》]*》/g, '').slice(0, 40); }) };
+    }).filter(Boolean).slice(0, 8);
+  }
+  // AIの返事を、画面の決まりに変える。同じ紙は1回目から。かんたんすぎる紙は、続いた時だけ（RUN 枚目から）。run＝その前に続けて食べた、かんたんな紙の数
+  function verdict(r, run) { return !r ? '' : r.same ? 'same' : r.easy && run + 1 >= RUN ? 'raku' : ''; }
+  var RUN = 2;
+  var Hantei = { past: past, verdict: verdict, fp: fp, same: same, easy: easy, find: find, key: key, LOW: LOW };
   if (typeof module !== 'undefined') module.exports = Hantei; else root.Hantei = Hantei;
 })(this);

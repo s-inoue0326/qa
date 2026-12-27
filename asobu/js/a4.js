@@ -46,7 +46,7 @@
     P.glyph = function (s, x, yy, z, c) { var k = z / 109; g.strokeStyle = c || INK; g.lineWidth = z * 0.055; g.lineCap = g.lineJoin = 'round'; s.forEach(function (l) { g.beginPath(); g.moveTo(x + l[0][0] * k, yy + l[0][1] * k); for (var i = 1; i < l.length - 1; i++) g.quadraticCurveTo(x + l[i][0] * k, yy + l[i][1] * k, x + (l[i][0] + l[i + 1][0]) / 2 * k, yy + (l[i][1] + l[i + 1][1]) / 2 * k); var e = l[l.length - 1]; g.lineTo(x + e[0] * k, yy + e[1] * k); g.stroke(); }); g.lineCap = 'butt'; g.lineJoin = 'miter'; };
     P.cell = function (x, yy, z) { g.setLineDash([6, 7]); P.line(x + z / 2, yy, x + z / 2, yy + z, '#b8a88c', 2); P.line(x, yy + z / 2, x + z, yy + z / 2, '#b8a88c', 2); g.setLineDash([]); g.strokeStyle = SUB; g.lineWidth = 3; g.strokeRect(x, yy, z, z); };
     function shut() {
-      if (!page) return; P.text(o.foot + '　' + page + '／' + (total || page), L, H - 11 * MM, IW, 24, { c: SUB, al: 'r', noruby: true }); if (o.by) P.text(o.by, L, H - 11 * MM, IW * 0.7, 18, { c: SUB, noruby: true });
+      if (!page) return; if (!o.bare) P.text(o.foot + '　' + page + '／' + (total || page), L, H - 11 * MM, IW, 24, { c: SUB, al: 'r', noruby: true }); if (o.by) P.text(o.by, L, H - 11 * MM, IW * 0.7, 18, { c: SUB, noruby: true });
       if (real) out.push(new Promise(function (ok, ng) { cv.toBlob(function (b) { b ? ok(b) : ng(new Error('page')); }, 'image/jpeg', 0.86); }));
     }
     // ページは1枚ずつ絵にする（iPad のメモリのため、紙を何枚も同時に持たない）
@@ -186,5 +186,5 @@
     }).catch(function (e) { console.error(e); html('<p class="sub">記録を読めませんでした。</p>'); });
   }
   /*END*/
-  root.A4 = { mount: mount, make: make, more: more, kit: { parts: parts, Paper: Paper, pdf: pdf, L: L, IW: IW, INK: INK, SUB: SUB, LINE: LINE, GO: GO } };
+  root.A4 = { mount: mount, make: make, more: more, kit: { parts: parts, Paper: Paper, pdf: pdf, L: L, IW: IW, INK: INK, SUB: SUB, LINE: LINE, GO: GO, FONT: FONT } };
 })(this);

@@ -61,7 +61,7 @@
 
     // ---- カメラ：コースのまん中を 正面から（はしが ゆがんで見えないように 動かさない） ----
     function camera() {
-      cam.fov = 30; cam.updateProjectionMatrix(); var tn = Math.tan(15 * Math.PI / 180), tall = cam.aspect < 0.9, d = Math.max(20, (tall ? 11.6 : 13) / (tn * cam.aspect)), y = X.h < 480 ? 1.7 : tall ? 4 : 2.0, w = 2 * tn * d / Math.max(1, X.h), sw = mode === 'menu' && !X.still ? Math.sin(t * 0.3) * 1.5 : 0; if (tall) yu.put(0, -3, 5); else yu.put(-8.1, -2.45, 3, 0.62); cam.position.set(sw, y + d * 0.16, d); cam.lookAt(0, y, 0);
+      cam.fov = 30; cam.updateProjectionMatrix(); var tn = Math.tan(15 * Math.PI / 180), tall = cam.aspect < 0.9, d = Math.max(20, (tall ? 11.6 : 13) / (tn * cam.aspect)), y = X.h < 480 ? 1.7 : tall ? 4 : 2.0, w = 2 * tn * d / Math.max(1, X.h), sw = mode === 'menu' && !X.still ? Math.sin(t * 0.3) * 1.5 : 0; if (tall) yu.put(0, -3, 5); else yu.put(-7.35, -2.55, 3, 0.8); cam.position.set(sw, y + d * 0.16, d); cam.lookAt(0, y, 0);
       if (Math.abs(w - wpp) > 1e-5) { wpp = w; os = X.clamp(d / 34, 1, 1.9); if (h && mode !== 'menu' && mode !== 'end') { ends(); var had = tags.b; if (lines) { var nm = Object.keys(tags).some(function (k) { return k[0] === 'n'; }); clear(/^n/); ruler(nm); } if (tags.t) flagTag(); if (had) mark(); } Object.keys(tags).forEach(function (k) { fit(tags[k]); }); }
     }
     var fly = null, bx = -10, by = 0, ax = null;

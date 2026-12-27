@@ -59,7 +59,7 @@
     function world(x, z, y) { return isl.localToWorld(wp.set(lx(x), y, lx(z))).clone(); }
 
     // ---- カメラ ----
-    var cd = null; function camera(dt) { var tall = cam.aspect < 0.9, n = G.n, tn, d; cam.fov = 36; cam.updateProjectionMatrix(); tn = Math.tan(18 * Math.PI / 180); d = Math.max((n * 0.5 + 2.3) / tn, (n * 0.74 + 0.7) / (tn * cam.aspect)); cd = cd == null ? d : cd + (d - cd) * (1 - Math.exp(-dt * 4)); var e = 0.92; var hw = tn * d * cam.aspect; ita.visible = mode !== 'menu'; if (tall) ita.position.set(0, -4.2, n * 0.5 + 1.5); else ita.position.set(-hw + 2.75, -2.7, n * 0.5 + 0.3); ita.scale.setScalar(tall ? 0.9 : 0.85); cam.position.set(mode === 'menu' ? Math.sin(t * 0.3) * 4 : 0, Math.sin(e) * cd - 0.6, Math.cos(e) * cd); cam.lookAt(0, tall ? -2.3 : -0.7, 0); }
+    var cd = null; function camera(dt) { var tall = cam.aspect < 0.9, n = G.n, tn, d; cam.fov = 36; cam.updateProjectionMatrix(); tn = Math.tan(18 * Math.PI / 180); d = Math.max((n * 0.5 + 2.3) / tn, (n * 0.74 + 0.7) / (tn * cam.aspect)); cd = cd == null ? d : cd + (d - cd) * (1 - Math.exp(-dt * 4)); var e = 0.92; var hw = tn * d * cam.aspect; ita.visible = mode !== 'menu'; if (tall) ita.position.set(0, -3.8, n * 0.5 + 1.2); else ita.position.set(-hw + 2.75, -2.7, n * 0.5 + 0.3); ita.scale.setScalar(tall ? 0.9 : 0.85); cam.position.set(mode === 'menu' ? Math.sin(t * 0.3) * 4 : 0, Math.sin(e) * cd - 0.6, Math.cos(e) * cd); cam.lookAt(0, tall ? -2.3 : -0.7, 0); }
 
     // ---- 1コマ ----
     function tick(dt) {

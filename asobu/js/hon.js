@@ -77,7 +77,7 @@
         + (mon ? '<div class="row c" style="margin-bottom:14px"><button id="hfm" data-ic="🐾">本スターファーム</button></div>' : '')
         + '<label class="hon-add" id="hal" role="button">📷 読んだ本をしまう<input id="ha" type="file" accept="image/*" capture="environment"></label>'
         + '<div class="hon-k">' + l.map(function (b, i) { var z = parseInt(b[0].slice(-3), 36) || 0; return '<button class="noic" data-hb="' + i + '" aria-label="' + date(b[1]) + 'の本" style="background-color:' + b[3] + ';height:' + (96 + z % 5 * 8) + 'px;margin-top:' + (36 - z % 5 * 8) + 'px;width:' + (46 + z % 3 * 5) + 'px"><i>' + (b[2] >= 0 ? MOOD[b[2]][0] : '📖') + '</i></button>'; }).join('') + '</div></div></div>');
-      on('#bk', function () { free(); E.home(); }); on('[data-hb]', function (b) { book(l[+b.dataset.hb]); }); on('#hq', function () { told(q); }); on('#hfm', function () { mon.farm(); });
+      on('#bk', function () { free(); E.home(); }); on('[data-hb]', function (b) { book(l[+b.dataset.hb]); }); on('#hq', function () { told(q); }); on('#hfm', function () { var D = window.Densetsu; (D ? D.start('honster', { img: 'img/bg/honfarm.webp' }) : Promise.resolve()).then(function () { if ($('#hfm')) mon.farm(); }); });
       $('#ha').addEventListener('change', function (e) { var f = e.target.files[0]; e.target.value = ''; if (f) take(f); });
     }
 
@@ -110,7 +110,12 @@
       when(o, '[data-d]', async function () { o.remove(); if (await E.ask('この本を本だなから出す？', ['やめる', '出す']) !== 1 || me !== E.at()) return; Hon.del(E.s(), b); await E.save(); db('readwrite', function (t) { return t.delete(key(b)); }).catch(function (e) { console.error(e); }); if (me === E.at()) open(); });
     }
     // 本の中の声（AI）と話したこと。大人も、ここで読める
-    function talked(v) { var o = pop('<h2>前に話したこと</h2><div class="hm-log">' + v.talk.map(function (q) { return '<p><small>AI：' + E.kana(E.esc(q.q || '')) + '</small><br><span class="noruby">' + E.esc(q.a) + '</span></p>'; }).join('') + '</div><div class="row c"><button class="go" data-no data-ic="⭕">とじる</button></div>'); when(o, '[data-no]', function () { o.remove(); }); }
+    // 大人が見る1行。ネットで見つけた中身そのものは、まだ読んでいない子のために出さない（出どころだけ）
+    function known(v) {
+      var i = v.info; if (v.par) return '<p class="sub">おうちの人が確かめて、モンスターを出しました。</p>'; var l = i && i.found ? (i.src || []).slice(0, 3) : []; if (!i) return '';
+      return '<p class="sub">おうちの人へ：' + (!i.found ? '本の情報は見つかりませんでした。話のすじ道だけで聞いています。' : v.fit === 'yes' ? 'ネットで見つけた本の情報と、合う話でした。' : v.fit === 'none' || !v.fit ? 'ネットで見つけた本の情報を手がかりに、聞いています。' : 'ネットで見つけた本の情報と合うか、はっきりしない所があります。話を聞いてあげてください。') + (l.length ? '<br>出どころ：' + l.map(function (u) { return '<a class="noruby" href="' + E.esc(u) + '" target="_blank" rel="noopener noreferrer">' + E.esc(u.split('/')[2]) + '</a>'; }).join('、') : '') + '</p>';
+    }
+    function talked(v) { var o = pop('<h2>前に話したこと</h2><div class="hm-log">' + v.talk.map(function (q) { return '<p><small>AI：' + E.kana(E.esc(q.q || '')) + '</small><br><span class="noruby">' + E.esc(q.a) + '</span></p>'; }).join('') + '</div>' + known(v) + '<div class="row c"><button class="go" data-no data-ic="⭕">とじる</button></div>'); when(o, '[data-no]', function () { o.remove(); }); }
     // 言葉を1つ、自分の字で書いておく。判定はしない
     function word(b) {
       var P, o = pop('<h2>心に残った言葉を1つ書こう</h2><div class="hon-d">' + draw([]) + '</div><div class="row c"><button data-u data-ic="↩️">1つ戻す</button><button data-no data-ic="✋">やめる</button><button class="go" data-ok data-ic="⭕">できた</button></div>');

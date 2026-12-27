@@ -1,13 +1,14 @@
 // 本スターファーム：読んだ本の話をすると、本からモンスターが出てくる。育てて、勝ち抜き戦で戦う（本人の依頼 2026-12-27。説明は README「本スターファーム」）
-// 計算は honmon_core.js、本の記録と写真は hon.js（ここは s.hm と、kids_hon の talk だけを書く）、会話は中継の 本スター.gs（hoTalk・hoBorn）
+// 計算は honmon_core.js、本の記録と写真は hon.js（ここは s.hm と、kids_hon の talk だけを書く）、本の情報集めと会話は中継の 本スター.gs（hoInfo・hoTalk・hoBorn）
 // 決まり：
-//   ・話に「不合格」は無い。足りない時は本の中でもう少しねむり、いつでも続きから話せる。点数・せいかいの数は見せない
+//   ・あいまいな話・具体的でない話では、モンスターは出てこない（本人の決定 2026-12-28）。足りない時は「もう一度説明する」、それでも本の話になっていない時は「読み直し」をたのむ。しからない・点数は見せない
+//   ・読んでいるのに出てこない時は、おうちの人が確かめて出せる（上の「おうちの人」）
 //   ・本の数の目標・連続日数・きょうだいとの比べ・コインは付けない
 //   ・話の相手がAIであることを、いつも画面に出す。話した言葉はこの端末だけに残し（本のページで大人も読める）、名前は送らない
 // HonMon.make(X)：X は ui.js の部品 → { farm, meet(本), has(本) }
 (function (root) {
   'use strict';
-  var K = root.HonCore, T = root.Clock, BOOK = ['だれ・何', '中身', '思ったこと'], ICON = ['❤️', '💪', '🔮', '🛡️', '👟'], VISIT = 5, LOGMAX = 14;
+  var K = root.HonCore, T = root.Clock, BOOK = ['だれ・何', '中身', '思ったこと'], ICON = ['❤️', '💪', '🔮', '🛡️', '👟'], VISIT = 5, MISS = 2, LOGMAX = 14, WAIT = 12000;
   function wait(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
   function b64(u) { u = new Uint8Array(u); for (var s = '', i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); }
   // 手で書いた線を、読んでもらうための白い絵にする
@@ -59,11 +60,13 @@
     // ---- 本の話をする ----
     async function meet(b, back) {
       var got = K.byBook(X.s(), b[0]); if (got) return card(got);
-      back = back || farm; now = b; var v = await X.data(b) || {}, log = v.talk || [], lit = v.lit || [0, 0, 0], title = v.title || '', n = 0, busy = false, img = v.img && b64(v.img), u = v.img ? X.url(v.img) : '', ask = '', me;
-      me = X.show(head('本の話をしよう') + '<div class="hm-tk"><div class="hm-v" style="--c:' + b[3] + '"><div class="hm-bk"><div class="hm-gl"></div>' + (u ? '<img src="' + u + '" alt="本の表紙">' : '<span>📖</span>') + '<i class="hm-e"></i></div><div class="hm-li">' + BOOK.map(function (t) { return '<span>' + t + '</span>'; }).join('') + '</div></div><div class="hm-x"><div class="hm-ai">本の中の声は、AIが話しています</div><div class="hm-say" aria-live="polite"></div><div class="hm-in"></div></div></div>');
-      X.bgm('title'); on('#bk', function () { back(); }); light();
+      back = back || farm; now = b; var v = await X.data(b) || {}, log = v.talk || [], lit = v.lit || [0, 0, 0], title = v.title || '', n = 0, busy = false, img = v.img && b64(v.img), u = v.img ? X.url(v.img) : '', ask = '', info = v.info || null, fit = v.fit || 'none', look, miss = v.miss || 0, re = !!v.re, par = 0, me;
+      me = X.show(head('本の話をしよう', '<button id="hmo" class="hm-pa" data-ic="👪">おうちの人</button>') + '<div class="hm-tk"><div class="hm-v" style="--c:' + b[3] + '"><div class="hm-bk"><div class="hm-gl"></div>' + (u ? '<img src="' + u + '" alt="本の表紙">' : '<span>📖</span>') + '<i class="hm-e"></i></div><div class="hm-li">' + BOOK.map(function (t) { return '<span>' + t + '</span>'; }).join('') + '</div></div><div class="hm-x"><div class="hm-ai">本の中の声は、AIが話しています</div><div class="hm-say" aria-live="polite"></div><div class="hm-in"></div></div></div>');
+      X.bgm('title'); on('#bk', function () { back(); }); on('#hmo', unlock); light();
       if (!await X.linked()) return family(X.online() ? '' : '電波が無いみたい。');
-      if (me !== X.scene()) return; if (log.length) { ask = log[log.length - 1].next || '続きを聞かせて。'; say('待っていたよ！', X.kana(ask)); input(); } else { say('……だれか、そこにいるの？<br>ぼくは、この本の中にいるよ。', ''); send({}); }
+      // 本の情報は、1冊に1回だけネットで調べて覚えておく。話しているうちに届くので、始まりは待たせない（だめでも、話だけで進む）
+      look = info || !img ? null : X.call('hoInfo', [{ img: img }]).then(function (r) { if (!r || typeof r.found !== 'number') return; info = { found: r.found, by: String(r.by || ''), about: String(r.about || ''), src: (r.src || []).filter(function (u) { return /^https:\/\//.test(u); }) }; if (!title && r.title) title = r.title; return keep(); }).catch(function (e) { console.error(e); });
+      if (me !== X.scene()) return; if (re) return reread('おかえり！ また会えて、うれしいよ。'); if (log.length) { ask = log[log.length - 1].next || '続きを聞かせて。'; say('待っていたよ！', X.kana(ask)); input(); } else { say('……だれか、そこにいるの？<br>ぼくは、この本の中にいるよ。', ''); send({}); }
 
       function light() { [].forEach.call(document.querySelectorAll('.hm-li span'), function (s, i) { s.classList.toggle('on', !!lit[i]); }); var g = $('.hm-bk'); if (g) g.style.setProperty('--g', lit.filter(Boolean).length); }
       function say(a, q) { $('.hm-say').innerHTML = (a ? '<p>' + a + '</p>' : '') + (q ? '<p class="q">' + q + '</p>' : '');  }
@@ -75,22 +78,37 @@
         on('[data-p]', function (q) { input(q.dataset.p === '1'); }, h); on('[data-u]', function () { P.undo(); }, h); on('[data-h]', function () { send({ help: 1 }); }, h); on('[data-ok]', function () { send(pad ? { ink: ink(P.lines) } : { t: tx.value.trim() }); }, h);
       }
       async function send(a) {
-        if (busy) return; busy = true; thinking(); var r = null, why = '';
-        try { r = await X.call('hoTalk', [{ img: img ? [img] : [], title: title, g: X.grade(), log: log.slice(-LOGMAX).map(function (z) { return { q: z.q, a: z.a }; }), ask: ask, a: a, lit: lit, last: n >= VISIT - 1 }]); } catch (e) { console.error(e); why = String(e.message); } busy = false; if (me !== X.scene()) return;
+        if (busy) return; busy = true; thinking(); var r = null, why = ''; if (look && (a.t || a.ink)) await Promise.race([look, wait(WAIT)]); if (me !== X.scene() || par) return;
+        try { r = await X.call('hoTalk', [{ img: img ? [img] : [], title: title, g: X.grade(), log: log.slice(-LOGMAX).map(function (z) { return { q: z.q, a: z.a }; }), ask: ask, a: a, lit: lit, info: info && info.found ? info : null, last: n >= VISIT - 1 }]); } catch (e) { console.error(e); why = String(e.message); } busy = false; if (me !== X.scene() || par) return;
         if (!r) return family(/LIMIT/.test(why) ? '今日は、たくさんお話ししたね。' : /NOLINK|KEY_NG|NOKEY|CREDIT|そのような|使えない|unknown|つながって/i.test(why) ? '' : '声が、うまく届かなかったみたい。', !/LIMIT/.test(why) && function () { thinking(); send(a); });
-        if (r.title) title = r.title;
+        if (r.title) title = r.title; if (r.fit && r.fit !== 'none') fit = r.fit;
         if (r.care) { log.push({ q: ask, a: a.t || r.heard || '' }); await keep(); $('.hm-say').innerHTML = '<p>' + X.kana(r.say) + '</p>'; $('.hm-in').innerHTML = '<div class="row c"><button class="go" data-n data-ic="⭕">わかった</button></div>'; return on('[data-n]', function () { back(); }); }
         if (a.t || a.ink) { n++; log.push({ q: ask, a: a.t || r.heard || '（読めなかった）', next: r.q }); } else if (log.length) log[log.length - 1].next = r.q;
         lit = lit.map(function (v, i) { return v || r.lit[i] ? 1 : 0; }); light(); ask = r.q; await keep(); if (me !== X.scene()) return;
         if (lit.every(Boolean)) { say(X.kana(r.say), ''); $('.hm-in').innerHTML = ''; root.Sound.play('get'); return born(); }
-        if (n >= VISIT) { say(X.kana(r.say), 'もう少しで出られそう。本をもう一度ながめてから、続きを話してね。いつでも待っているよ。'); $('.hm-in').innerHTML = '<div class="row c"><button data-m1 data-ic="💬">もう少し話す</button><button class="go" data-n data-ic="⏰">また今度</button></div>'; on('[data-m1]', function () { n = 0; say('', X.kana(ask)); input(!!a.ink); }); return on('[data-n]', function () { back(); }); }
+        if (n >= VISIT) {
+          miss++; if (r.re || miss >= MISS) { re = true; await keep(); return me === X.scene() && reread(X.kana(r.say)); }
+          await keep(); if (me !== X.scene()) return; say(X.kana(r.say), 'もう少しで出られそう！ だれが・何をして・どうなったかを、まとめて教えて。'); $('.hm-in').innerHTML = '<div class="row c"><button data-n data-ic="⏰">また今度</button><button class="go" data-m1 data-ic="💬">もう一度説明する</button></div>'; on('[data-m1]', function () { whole(!!a.ink); }); return on('[data-n]', function () { back(); });
+        }
         say((a.ink && r.heard ? '<small>「<span class="noruby">' + esc(r.heard) + '</span>」だね。</small><br>' : '') + X.kana(r.say), X.kana(r.q)); input(!!a.ink);
       }
-      function keep() { return X.put(b, { talk: log, lit: lit, title: title }).catch(function (e) { console.error(e); }); }
+      // もう一度、はじめから終わりまでを1つにまとめて話す。うまく言えれば、1回で出てくる
+      function whole(pad) { n = 0; ask = '本《ほん》のはじめから終《お》わりまでを教《おし》えて。だれが、何《なに》をして、どうなった？ あなたは、どう思《おも》った？'; say('', X.kana(ask)); input(pad); }
+      // 話が本の話になっていない時は、読み直しをたのむ。読んできたら、まとめて話すところから
+      function reread(t) {
+        say(t, 'この本を、もう一度読んできてくれる？ 読んだら、また教えてね。ここで待っているよ。'); $('.hm-in').innerHTML = '<div class="row c"><button data-n data-ic="📖">読み直してくる</button><button class="go" data-r1 data-ic="🙋">読み直してきたよ</button></div>';
+        on('[data-n]', function () { back(); }); on('[data-r1]', async function () { re = false; miss = 0; await keep(); if (me === X.scene()) whole(); });
+      }
+      // 読んでいるのに出てこない時に、おうちの人が出す
+      async function unlock() {
+        if (par || !await X.grown() || me !== X.scene() || par) return; if (await X.ask('この本を読んだと分かったら、<br>モンスターを出せます。', ['まだ出さない', 'モンスターを出す']) !== 1 || me !== X.scene() || par) return;
+        par = 1; lit = [1, 1, 1]; light(); say('おうちの人が、教えてくれたよ！', ''); $('.hm-in').innerHTML = ''; await keep(); if (me === X.scene()) born(!log.length);
+      }
+      function keep() { return X.put(b, { talk: log, lit: lit, title: title, info: info, fit: fit, miss: miss, re: re ? 1 : 0, par: par }).catch(function (e) { console.error(e); }); }
       // AIの声が使えない時は、おうちの人に話す。大人が確かめて、同じように出てくる
       function family(why, again) {
         say(why, 'おうちの人に、この本の話をしてあげて。'); $('.hm-in').innerHTML = '<ul class="hm-u2"><li>だれ（何）が出てくる本？</li><li>どんなことがあった？ 何が分かった？</li><li>あなたは、どう思った？</li></ul><div class="row c">' + (again ? '<button data-a data-ic="🔄">もう一度</button>' : '') + '<button class="go" data-g data-ic="👪">話を聞いた（大人の人）</button></div>';
-        on('[data-a]', function () { again(); }); on('[data-g]', async function () { if (await X.grown() && me === X.scene()) { lit = [1, 1, 1]; light(); born(true); } });
+        on('[data-a]', function () { again(); }); on('[data-g]', async function () { if (await X.grown() && me === X.scene()) { par = 1; lit = [1, 1, 1]; light(); await keep(); if (me === X.scene()) born(true); } });
       }
       async function born(home) {
         var have = {}, z, r = null, L; S().l.forEach(function (m) { have[m.k] = 1; }); L = kinds().filter(function (k) { return !have[k.id]; }); if (!L.length) L = kinds();
