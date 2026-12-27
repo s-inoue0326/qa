@@ -64,6 +64,7 @@
     if (k === 1) { a = rg(5, 9, r); b = rg(1, a - 2, r); m = a - b; c = rg(1, 9 - m, r); n = m + c; t = a + ' − ' + b + ' ＋ ' + c; }
     if (k === 2) { a = 10; b = rg(5, 9, r); m = 10 - b; c = rg(2, 10 - m, r); n = m + c; t = a + ' − ' + b + ' ＋ ' + c; }
     return num(t + ' は？', n, ONE, ['左から じゅんに', (k ? a + ' − ' : a + ' ＋ ') + b + ' ＝ ' + m, m + (k ? ' ＋ ' : ' − ') + c + ' ＝ ' + n], r); }; }
+  function one(l, r) { return l[rg(0, l.length - 1, r)]; }   // 場面を1つえらぶ
   function word(q, n, d, line, u, r) { return Q(q, n + u, mix(d.map(function (x) { return n + x + u; }), r), [line + ' ＝ ' + n], r); }
 
   // 単元。答えやすい順。step＝対応する算数の段（rules.json の steps の番号。無い物は 0）
@@ -80,7 +81,7 @@
       function (r) { var a = rg(4, 6, r), b = rg(1, 2, r); return sub(a, b, ONE, r, dots(a - b, b, 1)); }, function (r) { var a = rg(7, 9, r), b = rg(2, 5, r); return sub(a, b, ONE, r, dots(a - b, b, 1)); }, function (r) { return sub(10, rg(3, 8, r), ONE, r); }] },
     { id: 'a05', name: '数のしくみ', unit: '10のまとまりと 100', step: 0, q: [
       function (r) { var a = rg(3, 9, r), b = rg(2, 9, r); if (a === b) b = b > 2 ? b - 1 : 9; return Q('10が ' + a + 'こと 1が ' + b + 'こで いくつ？', a * 10 + b, [b * 10 + a, a + b, a * 10 + b + 10], ['10が ' + a + 'こで ' + a * 10, a * 10 + 'と ' + b + 'で ' + (a * 10 + b)], r, rods(a, b)); },
-      function (r) { return Q('10が 10こで いくつ？', 100, [20, 110, 1000], ['10、20、30、…、90、100'], r, rods(10, 0)); },
+      function (r) { return r() < 0.5 ? Q('10が 10こで いくつ？', 100, [20, 110, 1000], ['10、20、30、…、90、100'], r, rods(10, 0)) : Q('100は、10が 何こ？', 10, [1, 100, 9], ['10、20、30、…、90、100'], r, rods(10, 0)); },
       function (r) { var b = rg(1, 4, r); return Q('100と、10が ' + b + 'こで いくつ？', 100 + b * 10, [100 + b, 110 + b * 10, b * 10], ['10が ' + b + 'こで ' + b * 10, '100と ' + b * 10 + 'で ' + (100 + b * 10)], r); }] },
     { id: 'a06', name: '大きい数の たし算', unit: '2けたの たし算（くり上がりなし）', step: 14, q: [
       function (r) { var a = rg(1, 6, r), b = rg(1, 9 - a, r), x = add(a * 10, b * 10, TEN, r); x.see.lines = ['10が ' + a + 'こと ' + b + 'こで ' + (a + b) + 'こ', x.see.lines[0]]; return x; }, function (r) { return add(rg(2, 9, r) * 10, rg(2, 9, r), TEN, r); }, function (r) { var a = rg(1, 7, r); return add(rg(3, 9, r) * 10 + a, rg(1, 9 - a, r), TEN, r); }] },
@@ -88,7 +89,7 @@
     { id: 'a08', name: '大きい数の ひき算', unit: '2けたの ひき算（くり下がりなし）', step: 14, q: [
       function (r) { var a = rg(4, 9, r), b = rg(1, a - 2, r), x = sub(a * 10, b * 10, TEN, r); x.see.lines = ['10が ' + a + 'こから ' + b + 'こ とると ' + (a - b) + 'こ', x.see.lines[0]]; return x; }, function (r) { var a = rg(2, 9, r); return sub(rg(3, 9, r) * 10 + a, a, TEN, r); }, function (r) { var a = rg(4, 9, r); return sub(rg(3, 9, r) * 10 + a, rg(1, a - 1, r), TEN, r); }] },
     { id: 'a09', name: 'いくつ大きい', unit: '10をつくる・いくつ大きい・いくつ小さい', step: 1, q: [
-      function (r) { var a = rg(5, 9, r); return num(a + 'と あといくつで 10？', 10 - a, ONE, [a + ' ＋ ' + (10 - a) + ' ＝ 10'], r, dots(a, 10 - a)); },
+      function (r) { var a = rg(5, 9, r); return num(a + 'に あといくつ たすと 10？', 10 - a, ONE, [a + ' ＋ ' + (10 - a) + ' ＝ 10'], r, dots(a, 10 - a)); },
       function (r) { var a = rg(3, 8, r) * 10 + rg(7, 9, r), b = rg(4, 6, r); return num(a + 'より ' + b + ' 大きい数は？', a + b, [-10, 1, -1], [a + 'は、あと' + (10 - a % 10) + 'で ' + (a - a % 10 + 10), 'のこりは ' + (b - 10 + a % 10) + 'だから ' + (a + b)], r); },
       function (r) { var a = rg(4, 9, r) * 10 + rg(1, 3, r), b = rg(5, 8, r); return num(a + 'より ' + b + ' 小さい数は？', a - b, [10, 1, -1], [a % 10 + 'へると ' + (a - a % 10), 'あと' + (b - a % 10) + 'へって ' + (a - b)], r); }] },
     { id: 'a10', name: '3つの数', unit: '3つの数の 計算', step: 11, q: [three3(0), three3(1), three3(2)] },
@@ -97,9 +98,9 @@
     { id: 'a12', name: '10より大きい数の ひき算', unit: 'くり下がりの ひき算', step: 4, q: [
       function (r) { return down(rg(11, 15, r), 9, r); }, function (r) { return down(rg(11, 16, r), 8, r); }, function (r) { var a = rg(11, 15, r); return down(a, rg(a - 9, 7, r), r); }] },
     { id: 'a13', name: 'お話の問題', unit: '文章題（合わせて・のこり・ちがい）', step: 30, q: [
-      function (r) { var a = rg(3, 6, r), b = rg(2, 9 - a, r); return word('赤い石が ' + a + 'こ、青い石が ' + b + 'こあります。合わせて何こ？', a + b, ONE, a + ' ＋ ' + b, 'こ', r); },
-      function (r) { var a = rg(7, 10, r), b = rg(2, 5, r); return word('木の実が ' + a + 'こあります。' + b + 'こ食べました。のこりは何こ？', a - b, ONE, a + ' − ' + b, 'こ', r); },
-      function (r) { var b = rg(6, 9, r), a = rg(11, Math.min(15, b + 6), r); return word('赤いカードが ' + a + 'まい、青いカードが ' + b + 'まいあります。赤は何まい多い？', a - b, ONE, a + ' − ' + b, 'まい', r); }] }
+      function (r) { var a = rg(3, 6, r), b = rg(2, 9 - a, r); return word(one(['赤い石が ' + a + 'こ、青い石が ' + b + 'こあります。合わせて何こ？', 'あめが ' + a + 'こあります。' + b + 'こもらいました。全部で何こ？', 'たまごが ' + a + 'こと ' + b + 'こ。合わせて何こ？', 'ボールを ' + a + 'こ入れました。また ' + b + 'こ入れました。全部で何こ？'], r), a + b, ONE, a + ' ＋ ' + b, 'こ', r); },
+      function (r) { var a = rg(7, 10, r), b = rg(2, 5, r); return word(one(['木の実が ' + a + 'こあります。' + b + 'こ食べました。のこりは何こ？', 'ふうせんが ' + a + 'こあります。' + b + 'ことんでいきました。のこりは何こ？', 'クッキーが ' + a + 'こあります。友だちに ' + b + 'こあげました。のこりは何こ？'], r), a - b, ONE, a + ' − ' + b, 'こ', r); },
+      function (r) { var b = rg(6, 9, r), a = rg(11, Math.min(15, b + 6), r); return word(one(['赤いカードが ' + a + 'まい、青いカードが ' + b + 'まいあります。赤は何まい多い？', 'わたしはシールを ' + a + 'まい、弟は ' + b + 'まい持っています。ちがいは何まい？', 'シールを ' + a + 'まい集めたいです。今 ' + b + 'まいあります。あと何まいいる？'], r), a - b, ONE, a + ' − ' + b, 'まい', r); }] }
   ];
   var MORE = [];                                   // 1年の単元が全部できたあとの、2年の算数の段（init で作る。番号は 'm'＋段の番号）
   function find(id) { return SETS.concat(MORE).filter(function (x) { return x.id === id; })[0] || null; }
@@ -108,7 +109,7 @@
     N: 3, sets: SETS, find: find,
     on: function (s) { var v = s.san && s.san.on; return !!s.friend && (v == null ? s.hero.grade === 1 || s.hero.grade === 2 : !!v); },   // はじめは、算数が1年か2年の子にだけ出す
     // steps＝段の名前、ids＝2年の段の並び（rules.json の learn）、Quiz＝quiz.js
-    init: function (steps, ids, Quiz) { MORE = ids.map(function (n) { var f = function (r) { return Quiz.make(n, r); }, t = steps[n - 1].replace(/（\d年）/, ''); return { id: 'm' + n, name: t, unit: t, step: n, more: 1, q: [f, f, f] }; }); San.more = MORE; },
+    init: function (steps, ids, Quiz) { MORE = ids.map(function (n) { var f = function (r) { return Quiz.vary(n, Quiz.make(n, r), r); }, t = steps[n - 1].replace(/（\d年）/, ''); return { id: 'm' + n, name: t, unit: t, step: n, more: 1, q: [f, f, f] }; }); San.more = MORE; },
     // 次にやる単元。とちゅうの物→まだの物→別の日に、3問そろわなかった物をもう一度→計算が全部そろったら 2年の段を1つずつ（3問そろうまで、別の日に同じ段）。今日はもう無ければ null
     next: function (s, day) { var v = s.san || {}, r = v.r || {}; if (v.now && find(v.now.id)) return find(v.now.id); return SETS.filter(function (x) { return !r[x.id]; })[0] || SETS.filter(function (x) { return r[x.id].ok < San.N && r[x.id].d < day; })[0] || (SETS.every(function (x) { return !x.step || r[x.id].ok >= San.N; }) && MORE.filter(function (x) { return !r[x.id] || r[x.id].ok < San.N; }).slice(0, 1).filter(function (x) { return !r[x.id] || r[x.id].d < day; })[0]) || null; },
     make: function (id, n, r) { return find(id).q[n](r); },
