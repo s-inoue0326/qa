@@ -3,7 +3,7 @@
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), R = path.resolve(process.argv[2] || '.'), OUT = process.argv[3], bad = 0;
 var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp' }, d = new Date(), D = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2), ID = 'p' + D.slice(2).replace(/-/g, '') + 'k';
 var PK = { v: 1, packs: [{ id: ID, d: D, g: 2, t: 'たし算', q: Array.from({ length: 9 }, function (_, i) { return [(i + 1) + ' ＋ 1 は？', String(i + 2), String(i + 4), String(i + 5), (i + 1) + ' ＋ 1 ＝ ' + (i + 2)]; }) }] };
-var WANT = { hajimete: ['go', 'あそぶ'], nashi: ['tr', '📷 宿題を食べさせる'], todoita: ['go', '宿題を始める'], tochu: ['go', '宿題の続き'], chiisai: ['go', 'あそぶ'] };
+var WANT = { hajimete: ['go', 'あそぶ'], nashi: ['tr', '📷 宿題を食べさせる'], todoita: ['go', '宿題を始めるあと9問'], tochu: ['go', '宿題の続きあと8問'], chiisai: ['go', 'あそぶ'] };
 function is(k, a, b) { var ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) bad++; console.log(ok ? 'ok' : 'NG', k, ok ? '' : JSON.stringify(a) + ' ≠ ' + JSON.stringify(b)); }
 var srv = http.createServer(function (q, r) { var f = path.join(R, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, function (e, b) { r.writeHead(e ? 404 : 200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });
 srv.listen(0, async function () {
