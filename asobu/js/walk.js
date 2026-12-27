@@ -1,5 +1,5 @@
 // 歩く画面の部品。マップを描き、指・十字ボタン・矢印キーで主人公を動かす。話・出来事の中身・保存のことは知らない（使う側が関数で渡す）。
-// Walk.start({ canvas, map（field.js）, art（tiles.js）, pos, state(), hero:{img,leg:[x,y]}, friend:{img,flip}, actor(出来事)→{img,size,…}, extras()→[…], onEvent, onMove, busy() })
+// Walk.start({ canvas, map（field.js）, art（tiles.js）, pos, state(), hero:{img,leg:[x,y]}, friend:{img,flip}, actor(出来事)→{img,size,…}, extras()→[…], onEvent, onMove, onLook（向きだけ変わった時）, busy() })
 (function (root) {
   'use strict';
   var FLIP = { left: true, right: false };
@@ -29,7 +29,7 @@
     function step(nx, ny) {                 // となりのマスへ1歩。出来事があれば起こす
       look = nx < x ? 'left' : nx > x ? 'right' : ny < y ? 'up' : 'down';
       if (nx !== x) face = nx < x; var e = M.eventAt(nx, ny, st); if (e && (unseen(e) || !calm(e))) { route = []; fire(e); return true; } if (M.free(nx, ny, sol)) { tf = tail; tail = [x, y]; if (tail[0] !== tf[0]) tface = tail[0] < tf[0]; fx = x; fy = y; x = nx; y = ny; t = 0; return true; }
-      route = []; return false;
+      route = []; if (o.onLook) o.onLook(); return false;
     }
     function next() {                       // マスに着いたとき、つぎの1歩を決める
       // ちょんと押したら1マスだけ。押し続けたとき（HOLD 以上）だけ続けて歩く。止まった所からの1歩目は少しゆっくり
@@ -45,12 +45,15 @@
     }
     W.go = go; W.pos = function () { return [x, y]; }; W.idle = function () { return t >= 1 && !held && !route.length && !want; };
     var HOLD = 280, ended = 0;
-    W.press = function (d) { if (held !== d) { since = t < 1 && since ? since : performance.now(); at = performance.now(); used = false; } held = look = d; route = []; want = null; };
+    W.press = function (d) { if (held !== d) { since = t < 1 && since ? since : performance.now(); at = performance.now(); used = false; } held = look = d; route = []; want = null; if (t >= 1 && o.onLook) o.onLook(); };
     W.release = function (d) { if (d && held !== d) return; if (held && !used && (t >= 1 || performance.now() - at >= 60)) tap = held; held = null; };   // 歩いている間に ちょんと押した分も1マス。指をはなすときの小さなぶれは数えない
     W.run = function (v) { fast = v ? 1.7 : 1; };
     // となりの出来事を起こす（A ボタン）。向いている方を先に見る。何も無ければ false
+    W.near = function () {
+      var e = [look, '', 'up', 'left', 'right', 'down'].map(function (d) { var q = M.DIR[d] || [0, 0]; return M.eventAt(x + q[0], y + q[1], st); }).filter(function (q) { return q && !unseen(q); })[0], ov = M.overAt(x, y)[0]; if (ov && (!e || look === 'up' && ov.at[1] < y)) e = ov; return e || null;
+    };
     W.act = function () {
-      if (o.busy()) return true; if (t < 1) return true; var e = [look, '', 'up', 'left', 'right', 'down'].map(function (d) { var q = M.DIR[d] || [0, 0]; return M.eventAt(x + q[0], y + q[1], st); }).filter(function (q) { return q && !unseen(q); })[0], ov = M.overAt(x, y)[0]; if (ov && (!e || look === 'up' && ov.at[1] < y)) e = ov; if (!e) return false;
+      if (o.busy()) return true; if (t < 1) return true; var e = W.near(); if (!e) return false;
       var p = M.blocksOf(e, st)[0]; if (p[0] !== x) face = p[0] < x; fire(e); return true;
     };
     function tileAt(ev) { var r = c.getBoundingClientRect(), z = c.clientWidth / (r.width || 1), px = (ev.clientX - r.left) * z * dpr + cam[0], py = (ev.clientY - r.top) * z * dpr + cam[1]; return [Math.floor(px / (U * k)), Math.floor(py / (U * k)), px, py]; }
@@ -88,13 +91,18 @@
       if (['shop', 'mini', 'race', 'rest', 'warp', 'cave'].indexOf(e.kind) >= 0) { g.beginPath(); g.moveTo(px - B * 0.12, py - B * 0.17); g.lineTo(px + B * 0.18, py); g.lineTo(px - B * 0.12, py + B * 0.17); g.closePath(); g.fill(); }
       else for (i = -1; i < 2; i++) g.fillRect(px + i * B * 0.22 - B * 0.055, py - B * 0.055, B * 0.11, B * 0.11);
     }
+    // お店の屋根に付ける名前の札（ひらがなだけ。詳しい札は ui.js の KANBAN）
+    function tagOn(t, px, py, B) {
+      var f = Math.max(12 * dpr, B * 0.23), w, h = f * 1.35; g.font = '800 ' + f + 'px "Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif'; w = g.measureText(t).width + f * 0.7;
+      g.fillStyle = '#5a3216'; g.fillRect(px - w / 2 - 2 * dpr, py - h / 2 - 2 * dpr, w + 4 * dpr, h + 4 * dpr); g.fillStyle = '#fff8e6'; g.fillRect(px - w / 2, py - h / 2, w, h); g.fillStyle = '#33291c'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, px, py + f * 0.05);
+    }
     function draw() {
       var B = U * k, w = c.width, h = c.height, e = t < 1 ? t : 1, hx = (fx + (x - fx) * e + 0.5) * B, hy = (fy + (y - fy) * e + 0.86) * B, mw = M.w * B, mh = M.h * B, foot = o.foot && o.foot() ? 190 * dpr : 0;   // foot＝画面のボタンが出ている間は、地図の下の端でも主人公がボタンに隠れないよう、下をあける
       cam = [Math.round(mw < w ? (mw - w) / 2 : Math.max(0, Math.min(mw - w, hx - w / 2))), Math.round(mh < h ? (mh - h) / 2 : Math.max(0, Math.min(mh - h + foot, hy - h * (foot && h < 480 * dpr ? 0.42 : 0.52))))];
       var still = T && T.still, /* 動きを止める設定。歩く足は止めない（棒立ちで滑って見えるため。本人の指摘 2026-12-27 が2回） */ cx0 = Math.floor(cam[0] / B), cy0 = Math.floor(cam[1] / B), cx1 = Math.floor((cam[0] + w) / B), cy1 = Math.floor((cam[1] + h) / B);
       floor(B, cx0, cy0, Math.ceil(w / B) + 1, Math.ceil(h / B) + 1); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(bed, cx0 * B - cam[0], cy0 * B - cam[1]); g.imageSmoothingEnabled = true;
       hint.forEach(function (p, i) { if (i > 7) return; var z = k * (still ? 5 : 4.5 + 1.2 * Math.sin(time * 5 - i * 0.9)), px = (p[0] + 0.5) * B - cam[0], py = (p[1] + 0.5) * B - cam[1]; g.fillStyle = 'rgba(122,82,0,.55)'; g.fillRect(px - z / 2 - k, py - z / 2 - k, z + 2 * k, z + 2 * k); g.fillStyle = '#ffe14d'; g.fillRect(px - z / 2, py - z / 2, z, z); });
-      var L = [], near = []; boxes = [];
+      var L = [], near = [], me0 = W.near(); boxes = [];
       M.F.ev.forEach(function (ev, i) { var a = o.actor(ev, hx / B); if (!a) return; var p = M.where(ev, st); L.push({ y: p[1], x: p[0], a: a, e: ev, n: i }); if (a.gate && !st.done(ev)) (ev.block || []).forEach(function (q) { L.push({ y: q[1], x: q[0], a: a.gate, e: ev, n: i }); }); });
       (o.extras ? o.extras() : []).forEach(function (a) { L.push({ y: a.y, x: a.x, a: a, n: 0 }); });
       var fr = o.friend, te = e; if (fr) L.push({ me: 2, y: tf[1] + (tail[1] - tf[1]) * te }); L.push({ me: 1, y: fy + (y - fy) * e });
@@ -104,7 +112,7 @@
         if (m.me === 1) { var mv = t < 1; shadow(hx - cam[0], hy - cam[1], B * 1.1); sprite(g, o.hero.img, hx - cam[0], hy - cam[1] + B * (o.hero.body ? 0.02 : 0.06), B * 2 * (o.hero.body ? o.hero.body[2] : 1), face, mv ? o.hero.leg : null, walked * 5.2, o.hero.body); return; }
         if (m.me === 2) { var ax = (tf[0] + (tail[0] - tf[0]) * te + 0.5) * B - cam[0], ay = (m.y + 0.8) * B - cam[1], go = t < 1 ? Math.abs(Math.sin(walked * 4)) * B * (still ? 0.08 : 0.16) : 0; if (tail[0] === x && tail[1] === y) return; shadow(ax, ay, B * 0.9); sprite(g, fr.img, ax, ay - go + B * 0.04, B * 1.55, tface !== !!fr.flip); return; }
         var a = m.a, s = (a.size || 1) * B, X = (m.x + (a.dx || 0) + 0.5) * B - cam[0], Y = (m.y + (a.dy || 0) + 0.9) * B - cam[1]; if (X < -s || X > w + s || Y < -B || Y > h + 2 * s) return;
-        if (a.pixel) { var z0 = B / a.img.u; Y = (m.y + 0.92) * B - cam[1]; g.drawImage(a.img, X - a.img.width * z0 / 2, Y - (a.img.height - (a.img.dn || 0)) * z0, a.img.width * z0, a.img.height * z0); s = B; }
+        if (a.pixel) { var z0 = B / a.img.u; Y = (m.y + 0.92) * B - cam[1]; g.drawImage(a.img, X - a.img.width * z0 / 2, Y - (a.img.height - (a.img.dn || 0)) * z0, a.img.width * z0, a.img.height * z0); if (a.tag && m.e !== me0) /* 目の前の店は、下の札が出るので、屋根の札は出さない */ tagOn(a.tag, X, Y - (a.img.height - (a.img.dn || 0) - a.tagY * a.img.u) * z0, B); s = B; }
         else { if (!a.flat) shadow(X, Y, s * 0.8); sprite(g, a.img, X, Y + s * 0.03 + (still || !a.live ? 0 : -Math.abs(Math.sin(time * 2.4 + m.n)) * B * 0.06), s, a.flip); }
         if (m.e) boxes.push([X + cam[0] - s * (a.pixel ? 0.5 : 0.36), Y + cam[1] - s * (a.pixel ? 1 : 0.8), X + cam[0] + s * (a.pixel ? 0.5 : 0.36), Y + cam[1], m.e]);
         if (m.e && calm(m.e) && (Math.abs(m.x - x) + Math.abs(m.y - y) <= 1 || m.e.over && M.touch(m.e, x, y, st) && m.x === m.e.at[0] && m.y === m.e.at[1])) near.push([X, Y - (a.pixel ? Math.min(1.5 * B, a.img.height * B / a.img.u) : s * 0.95), m.e]);

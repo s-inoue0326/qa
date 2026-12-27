@@ -1,0 +1,32 @@
+// お店の札：近づくと出る・ほかの物に重ならない・声は1回だけ・はなれると消える。PLAYWRIGHT=… node asobu/test/kanban_look.js <qaフォルダ> <出力先>
+var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/asobu_kanban', bad = 0;
+var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png' }; fs.mkdirSync(OUT, { recursive: true });
+var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, function (e, b) { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });
+function ng() { bad++; console.log.apply(console, ['NG'].concat([].slice.call(arguments))); }
+var AT = [['mise', [23, 33], '武器'], ['dougu', [25, 40], '道具'], ['gohan', [27, 40], 'ごはん'], ['buhin', [17, 44], '部品'], ['kagu', [20, 44], '家具'], ['mini', [25, 33], 'ゲーム'], ['race', [12, 34], 'レース'], ['rest', [16, 33], '宿'], ['tochi', [20, 31], '家']];
+async function run(br, z) {
+  var cx = await br.newContext({ viewport: { width: +z.split('x')[0], height: +z.split('x')[1] }, hasTouch: true }), p = await cx.newPage(); p.setDefaultTimeout(9000); p.on('pageerror', function (e) { ng(z, e.message); }); await require('./play.js')(p); await p.goto('http://127.0.0.1:' + srv.address().port + '/asobu/'); await p.waitForSelector('#go');
+  await p.evaluate(async function () { var j = function (u) { return fetch(u).then(function (r) { return r.json(); }); }, C = GameCore.make(await j('data/rules.json'), GameRules, await j('data/town.json'), QuizKyouka), s = C.newSave(5); s.friend = 'p1'; s.friends = ['p1']; s.clear = 8; s.ended = true; s.told = s.gate = s.hero.won = 1; s.hero.lv = 22; s.hero.now = 8; s.hero.grade = 2; s.osu = 1; s.warp = { w1: 1, w2: 1 }; s.pos = [19, 37]; ['story', 'intro', 'cave', 'mate', 'walk', 'adv', 'craft', 'type', 'fuse', 'quiz', 'def', 'n4'].forEach(function (k) { s.seen[k] = 1; }); await GameSave.put(s); });
+  for (var a of AT) {
+    await p.evaluate(async function (q) { var s = await GameSave.load(); s.pos = q; await GameSave.put(s); }, a[1]); await p.reload(); await p.click('#go'); await p.waitForSelector('#fd'); await p.waitForTimeout(250); for (var i = 0; i < 9 && await p.locator('.talk').count(); i++) { await p.locator('.talk').click({ timeout: 900 }).catch(function () {}); await p.waitForTimeout(270); }
+    await p.waitForFunction(function () { return Walk.now && Walk.now.go; }); await p.waitForTimeout(300); await p.screenshot({ path: OUT + '/' + z + '_' + a[0] + '.jpg', type: 'jpeg', quality: 82 });
+    var r = await p.evaluate(function () {
+      var k = document.querySelector('.kan'), o = [], b = k.getBoundingClientRect(), hit = function (n, c) { if (c.width && b.left < c.right - 1 && b.right > c.left + 1 && b.top < c.bottom - 1 && b.bottom > c.top + 1) o.push(n); }; if (!k.matches('.on')) return { off: 1, o: o };
+      ['.pad', '#au', '#hpx', '#bg', '.todo', '.ygi'].concat(['x', 'y', 'a', 'b'].map(function (q) { return '.abxy [data-k=' + q + ']'; })).forEach(function (q) { var e = document.querySelector(q); if (e) hit(q, e.getBoundingClientRect()); }); var q = Walk.now.pos(), h = Walk.now.screen(q[0], q[1]), t = Math.abs(Walk.now.screen(q[0] + 1, q[1])[0] - h[0]); hit('主人公', { left: h[0] - t * 0.5, right: h[0] + t * 0.5, top: h[1] - t * 1.5, bottom: h[1] + t * 0.3, width: 1 });
+      if (b.left < 0 || b.right > innerWidth || b.bottom > innerHeight) o.push('はみ出し'); if (k.scrollWidth > k.clientWidth + 1) o.push('文があふれる'); return { t: k.textContent, o: o };
+    });
+    if (r.off || r.t.replace(/[ぁ-ん]/g, '').indexOf(a[2].replace(/[ぁ-ん]/g, '')) < 0) ng(z, a[0], '札が出ない・ちがう', r.t); if (r.o.length) ng(z, a[0], '重なり', r.o.join());
+  }
+  // 札と、「話す」で開く相手が、いつも同じ（まぎらわしいマスと、4つの向き）
+  for (var q of [[22, 33], [26, 39], [26, 40], [24, 40], [18, 44], [19, 44], [25, 33]]) for (var d of ['up', 'left', 'right', 'down']) {
+    await p.evaluate(async function (q) { var s = await GameSave.load(); s.pos = q; await GameSave.put(s); }, q); if (d === 'up') { await p.reload(); await p.click('#go'); await p.waitForFunction(function () { return window.Walk && Walk.now && Walk.now.go; }); await p.waitForTimeout(500); }
+    var u = await p.evaluate(function (d) { var w = Walk.now, a = w.pos().join(); w.press(d); var k = document.querySelector('.kan.on b'), n = w.near(); w.release(); return { k: k ? k.textContent.replace(/[ぁ-ん]/g, '') : '', n: n ? n.kind === 'shop' ? n.who : n.kind : '' }; }, d); await p.waitForTimeout(60);
+    var want = AT.filter(function (a) { return a[0] === u.n; })[0]; if (want ? u.k.indexOf(want[2].replace(/[ぁ-ん]/g, '')) < 0 : u.k) ng(z, '札と「話す」の相手がちがう', q.join(), d, JSON.stringify(u));
+    await p.waitForTimeout(250); await p.evaluate(function (q) { Walk.now.go(q[0], q[1]); }, q); await p.waitForFunction(function (q) { return Walk.now.idle() && Walk.now.pos().join() === q.join(); }, q);
+  }
+  // 声：自動の時だけ、同じ店は1回だけ。はなれると札が消える
+  await p.evaluate(function () { window.SAY = []; Yomi.auto = true; Yomi.say = function (t) { SAY.push(typeof t === 'string' ? t : '一覧'); return Promise.resolve(window.CUT !== 1); }; window.CUT = 1; Clock.boost = 6; });
+  var go = async function (x, y) { await p.evaluate(function (q) { Walk.now.go(q[0], q[1]); }, [x, y]); await p.waitForFunction(function (q) { var w = Walk.now.pos(); return w[0] === q[0] && w[1] === q[1]; }, [x, y]); await p.waitForTimeout(900); };
+  await go(19, 37); if (await p.locator('.kan.on').count()) ng(z, 'はなれても札が消えない'); await go(25, 40); await go(19, 37); await p.evaluate(function () { window.CUT = 0; }); await go(25, 40); await go(19, 37); await go(25, 40); var l = (await p.evaluate(function () { return SAY; })).filter(function (t) { return /道具屋/.test(t); }); if (l.length !== 2) ng(z, '声の回数（切れた1回＋読めた1回）', JSON.stringify(l)); console.log(z + ' OK'); await cx.close();
+}
+srv.listen(0, async function () { var br = await pw.chromium.launch({ executablePath: process.env.CHROME || undefined }); await Promise.all((process.argv[4] || '360x640,667x375,810x1010,1080x750').split(',').map(function (z) { return run(br, z).catch(function (e) { ng(z, e.message.split('\n').slice(0, 3).join(' ')); }); })); await br.close(); srv.close(); console.log(bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0); });

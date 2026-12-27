@@ -3,6 +3,7 @@
 //   Yomi.ok()              … この端末で声が出せるか（false なら 🔊 も出ない）
 //   Yomi.say('8 ＋ 5 は？')  … 文を1回読む（前の声は止まる）。並びなら順に読む：Yomi.say([{ t: 文, el: 光らせる所 }, …])。終わると true、止まると false
 //   Yomi.read(箱)           … 箱の中の見えている文とボタンを順に読む
+//   Yomi.busy()            … 読んでいる最中か
 //   Yomi.stop()            … 止める（画面をさわった時・光らせる所が消えた時は、自動で止まる）
 //   Yomi.text(文)           … 読む形に直した文（式・分数・単位・《よみ》）
 // 🔊 は、下の SPOT の箱に自動で付く。自分で置く時は <button class="vb" data-vb="箱のセレクタ">🔊</button>。読ませたくない所には class="novb"、ちがう文を読ませたい所には data-yo="文"
@@ -96,7 +97,7 @@
     ['.ov>.panel', function (e) { return e; }],
     ['.cmd>.hd', function (e) { return e.parentNode; }, function (e) { return e.parentNode.querySelector('button:not(.vb)') && !document.querySelector('.tim'); }],
     ['#app>.top', function (e) { return document.querySelector('#app>.shw,#app>.scr,#app>.kise,#app>.dojo') || e; }, function (e) { return !document.querySelector('#fd,.cmd'); }],
-    ['#hpx', function (e) { return document.querySelector('.fld .todo') || e; }],
+    ['#hpx', function (e) { return document.querySelector('.fld .kan.on') || document.querySelector('.fld .todo') || e; }],
     ['.title .gos', function (e) { return e; }]
   ];
   function put() {
@@ -106,7 +107,7 @@
       var b = document.createElement('button'); b.className = 'vb'; b.type = 'button'; b.textContent = '🔊'; b.setAttribute('aria-label', '読み上げる'); b.box = S[1]; e.appendChild(b);
     }); });
   }
-  var Yomi = { on: true, auto: false, rate: 0.9, ok: ok, text: text, guard: guard, same: same, say: say, read: read, stop: stop, units: units, put: put };
+  var Yomi = { on: true, auto: false, rate: 0.9, ok: ok, text: text, guard: guard, same: same, say: say, read: read, stop: stop, busy: function () { return low; }, units: units, put: put };
   if (typeof module !== 'undefined') { module.exports = Yomi; return; }
   root.Yomi = Yomi; if (!root.document) return;
   function boxOf(b) { return b.dataset.vb ? b.closest(b.dataset.vb) || document.querySelector(b.dataset.vb) : b.box(b.parentNode); }
