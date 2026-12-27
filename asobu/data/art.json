@@ -226,6 +226,7 @@
   "pot": "../game/items/h1_v3.webp",
   "coin": "../game/items/coin.webp"
  },
+ "tool": "../game/items/{art}_v3.webp",
  "battleBg": null,
  "_battleBg": "背景の絵ができたら場所を書く。空（null）なら js/pixel.js がドットの広場を描く",
  "_ko": "ko＝負けて たおれた絵（目がバッテン）。主人公は正式な絵、仲間のモンスターは今は仮で、もとの絵の目だけを描きかえたもの（test/ko.py）。lay のある絵は、はじめから寝ている"

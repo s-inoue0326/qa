@@ -1,7 +1,7 @@
 // 画面。ルールの計算は engine.js / core.js、絵の場所は data/art.json、話は data/town.json。ここには数字を書かない。
 (function () {
   'use strict';
-  var app = document.getElementById('app'), R, A, ART, DEX, KAN, WORDS, ALLK, KW, ALLW, C, s, T = Clock, V = '?v=72', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false, NM = [];
+  var app = document.getElementById('app'), R, A, ART, DEX, KAN, WORDS, ALLK, KW, ALLW, C, s, T = Clock, V = '?v=73', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false, NM = [];
   function el(html) { var d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
   function $(q, p) { return (p || app).querySelector(q); }
   function $$(q, p) { return Array.prototype.slice.call((p || app).querySelectorAll(q)); }
@@ -554,9 +554,14 @@
     }
   };
   // 体力（げんき）の表示、おどろき、画面をとじる動き
-  function hud() { var o = $('#hpx'); if (o) o.innerHTML = [['hero', heroArt().idle], [s.friend, friendArt(s.friend).idle]].map(function (x) { var r = C.hpOf(s, x[0]) / C.maxHp(s, x[0]); return '<div><span class="fc' + (x[0] === 'hero' ? ' he' : '') + '"><img src="' + x[1] + '" alt=""></span><div><div class="bar' + (r < R.tired ? ' low' : '') + '"><i style="width:' + r * 100 + '%"></i></div><div class="bar mp"><i style="width:' + C.mpOf(s, x[0]) / Math.max(1, C.maxMp(s, x[0])) * 100 + '%"></i></div></div></div>'; }).join('') + '<div class="mo"><span class="cnt">' + coins(s.coin) + '</span>' + (s.pot ? '<button id="pt" aria-label="回復薬">' + pots(s.pot) + '</button>' : '') + '</div>' + eggNow() + '<div id="lim" hidden></div>'; on('#pt', drink); leftPut(); }
+  function hud() { var o = $('#hpx'); if (o) o.innerHTML = [['hero', heroArt().idle], [s.friend, friendArt(s.friend).idle]].map(function (x) { var r = C.hpOf(s, x[0]) / C.maxHp(s, x[0]); return '<div><span class="fc' + (x[0] === 'hero' ? ' he' : '') + '"><img src="' + x[1] + '" alt=""></span><div><div class="bar' + (r < R.tired ? ' low' : '') + '"><i style="width:' + r * 100 + '%"></i></div><div class="bar mp"><i style="width:' + C.mpOf(s, x[0]) / Math.max(1, C.maxMp(s, x[0])) * 100 + '%"></i></div></div></div>'; }).join('') + '<div class="mo"><span class="cnt">' + coins(s.coin) + '</span>' + (bagN() ? '<button id="pt" aria-label="回復の道具">' + pots(bagN()) + '</button>' : '') + '</div>' + eggNow() + '<div id="lim" hidden></div>'; on('#pt', drink); leftPut(); }
   function eggNow() { var e = C.egg(s); return e ? '<div class="egh"><img src="' + eggPic(e.type, Math.min(4, e.n)) + '" alt="たまご"><span>あと ' + e.left + '問</span></div>' : ''; }
-  async function drink() { if (walk && !walk.idle()) walk.release(); if (!C.canPot(s)) return ask('HPは満タンだ。<br>回復薬は取っておこう。', ['わかった']); if (await ask('回復薬を使う？<br>2人のHPが半分回復する。', ['使う', 'やめる'])) return; C.usePot(s); Sound.play('heal'); hud(); toast('2人のHPが回復した！'); return save(); }
+  var CURE = ['pot', 'big', 'mizu'];   // 歩いている時に使える道具
+  function bagN() { return CURE.reduce(function (n, id) { return n + C.toolN(s, id); }, 0); }
+  async function drink() {
+    if (walk && !walk.idle()) walk.release(); var l = CURE.filter(function (id) { return C.toolN(s, id); }); if (!l.some(function (id) { return C.canTool(s, id); })) return ask('HPは満タンだ。<br>道具は取っておこう。', ['わかった']);
+    var id = await mise().pick(l.map(function (id) { return { id: id, off: C.canTool(s, id) ? '' : '満タン' }; })); if (!id || !C.takeTool(s, id)) return; Sound.play('heal'); hud(); toast(C.tool(id).mp ? '2人のMPが回復した！' : '2人のHPが回復した！'); return save();
+  }
   function startle() { $$('.toast').forEach(function (x) { x.remove(); }); var d = el('<div class="bang">！</div>'), f = $('.fld'), q = f.getBoundingClientRect(), p = walk.pos(), a = walk.screen(p[0], p[1]), b = walk.screen(p[0], p[1] - 1); f.appendChild(d); d.style.left = a[0] - q.left + 'px'; d.style.top = Math.max(16, a[1] - q.top - (a[1] - b[1]) * 1.45 - d.offsetHeight) + 'px'; Sound.play('charge'); return T.anim(d, [{ transform: 'translate(-50%,0) scale(.3)' }, { transform: 'translate(-50%,-14px) scale(1.25)', offset: 0.35 }, { transform: 'translate(-50%,-8px) scale(1)' }], 520).then(function () { d.remove(); }); }
   function iris() { var d = el('<div class="iris"><i></i></div>'); var f = $('.fld'); if (!f) return; f.appendChild(d); return T.anim($('i', d), [{ width: '160vmax', height: '160vmax' }, { width: '0', height: '0' }], 380, { fill: 'forwards', easing: 'ease-in' }); }
   function quick() { if (AU) T.speed(2.5); }   // オート中は演出を短くする
@@ -870,8 +875,11 @@
         if (who === 'hero' && B.fuse && !B.fuse.used && B.fuse.left > 0 && B.friend.hp > 0) { var fm = B.fuse.move; if (list.length > 4) list.splice(1, 1); list.unshift({ id: 'fuse', n: fm.name, br: fm.br, ic: blk(ftype), d: '必殺技 威力 ' + fm.pow, rt: Math.max(1, rate(ftype, type)), c: 0, hot: true }); }   // 合体中に1回だけ
         if (who === 'hero' && fusing && C.canFuse(s, B)) { fb = el('<button class="fub">合体！</button>'); ar.appendChild(fb); fb.addEventListener('click', function () { Sound.unlock(); Sound.play('get'); $$('button', cmd).forEach(function (x) { x.disabled = true; }); fin('gattai'); }); }
         function fin(v) { if (fb) fb.remove(); ok(v); }
-        cmd.innerHTML = '<div class="hd"><span class="grow">' + (who === 'hero' ? esc(s.hero.name) : esc(C.nameOf(s, s.friend))) + 'はどうする？</span>' + '<span class="mpn">MP ' + u.mp + '<small>／' + u.s.mp + '</small></span></div><div class="g4' + (list.length > 4 ? ' m5' : list.length === 3 ? ' m3' : '') + '">' + list.map(function (m) { return '<button data-m="' + m.id + '"' + (C.adv(s) ? ' data-yo="' + esc(m.n) + '"' : '') + (m.off ? ' disabled' : '') + (m.hot ? ' class="hot"' : '') + '>' + (m.rt > 1 ? '<i class="efb up noruby">効果ばつぐん</i>' : m.rt < 1 ? '<i class="efb dn noruby">いまひとつ</i>' : '') + '<span class="in1">' + m.ic + '<span' + (m.n.length > 7 && m.n.indexOf('ノ') < 0 ? ' class="ln"' : '') + '>' + (m.br ? m.n.slice(0, m.br) + '<wbr>' + m.n.slice(m.br) : m.n.replace(/ノ(?=.{3})/, 'ノ<wbr>')) + '</span></span><small class="ms">' + m.d + (m.hot ? '' : '<b' + (m.off ? ' class="no"' : '') + '>MP ' + m.c + '</b>') + '</small></button>'; }).join('') + '</div>';
-        T.speed(1); on('[data-m]', function (b) { $$('button', cmd).forEach(function (x) { x.disabled = true; }); fin(b.dataset.m); }, cmd); on('[data-x]', function () { $$('button', cmd).forEach(function (x) { x.disabled = true; }); fin('run'); }, cmd);
+        cmd.innerHTML = '<div class="hd"><span class="grow">' + (who === 'hero' ? esc(s.hero.name) : esc(C.nameOf(s, s.friend))) + 'はどうする？</span>' + (who === 'hero' && R.tools.list.some(function (t) { return C.toolN(s, t.id); }) ? '<button id="tl"' + ((B.tools || []).length >= R.tools.battle ? ' disabled' : '') + '>道具</button>' : '') + '<span class="mpn">MP ' + u.mp + '<small>／' + u.s.mp + '</small></span></div><div class="g4' + (list.length > 4 ? ' m5' : list.length === 3 ? ' m3' : '') + '">' + list.map(function (m) { return '<button data-m="' + m.id + '"' + (C.adv(s) ? ' data-yo="' + esc(m.n) + '"' : '') + (m.off ? ' disabled' : '') + (m.hot ? ' class="hot"' : '') + '>' + (m.rt > 1 ? '<i class="efb up noruby">効果ばつぐん</i>' : m.rt < 1 ? '<i class="efb dn noruby">いまひとつ</i>' : '') + '<span class="in1">' + m.ic + '<span' + (m.n.length > 7 && m.n.indexOf('ノ') < 0 ? ' class="ln"' : '') + '>' + (m.br ? m.n.slice(0, m.br) + '<wbr>' + m.n.slice(m.br) : m.n.replace(/ノ(?=.{3})/, 'ノ<wbr>')) + '</span></span><small class="ms">' + m.d + (m.hot ? '' : '<b' + (m.off ? ' class="no"' : '') + '>MP ' + m.c + '</b>') + '</small></button>'; }).join('') + '</div>';
+        T.speed(1); on('[data-m]', function (b) { $$('button', cmd).forEach(function (x) { x.disabled = true; }); fin(b.dataset.m); }, cmd); on('#tl', async function () {
+          var id = await mise().pick(R.tools.list.filter(function (t) { return C.toolN(s, t.id); }).map(function (t) { var w = C.toolWhy(s, B, t.id); return { id: t.id, off: w === 'max' ? '次の戦いで' : w ? t.rate || t.mp ? '満タン' : '使用中' : '' }; })); if (!id || me !== scene || B.over) return; var r = C.toolUse(s, B, id), t = C.tool(id); if (!r) return; keep(); save(); Sound.play(t.shield ? 'guard' : t.up ? 'charge' : 'heal');
+          ['hero', 'friend'].forEach(function (k) { if (U.hero === U.friend && k === 'friend') return; if (t.rate && r[k][0]) num(k, '＋' + r[k][0], 'heal', '回復'); else if (t.mp && r[k][1]) num(k, '＋' + r[k][1], 'heal', 'MP'); else if (t.shield) num(k, '守り', 'heal', 'ダメージ軽減'); else if (t.up && k === 'hero') num(k, 'パワーアップ', 'up', '次の攻撃'); }); bars(B); if (fb) fb.remove(); ok(choose(who, first));
+        }, cmd); on('[data-x]', function () { $$('button', cmd).forEach(function (x) { x.disabled = true; }); fin('run'); }, cmd);
       });
     }
     ar.addEventListener('click', function (e) { if (busy && !e.target.closest('button') && !$('.tim', ar)) T.speed(3); });
@@ -1260,15 +1268,10 @@
   }
   function built(k) { Sound.play('win'); var i = k.indexOf('|'); return ask('<div class="gbt one noruby novb">' + gBlock(k.slice(0, i), k.slice(i + 1), true) + '</div><b data-yo="' + esc(gDone(k)) + '">「' + gName(k) + '」が<br>できるようになった！</b><br>ブロックが1つ増えた！', ['やったー！']); }
   // ---- おみせ（コインで かう） ----
-  function shop() {
-    Bgm.play('shop');
-    var p = A.people.mise, a = ART.people.mise;
-    show('<div class="top"><div class="me" style="font-size:22px">お店</div><span class="cnt mn">' + coins(s.coin) + '</span>' + BK + '</div><div class="scr"><div class="in2">' + (a ? '<div class="row" style="margin-bottom:12px"><img src="' + a.idle + '" alt="" style="width:110px"><div class="panel grow">何を買う？</div></div>' : '')
-      + '<div class="cards">' + ['w', 'a'].map(function (k) { var it = C.nextItem(s, k), now = GameRules.find(R.items, s.hero[k]); if (!it) return '<div class="card"><img src="' + ART.item[k].replace('{id}', now.id) + '" alt="">' + now.name + '<br>最強装備！</div>'; var lk = s.hero.lv < it.lv, no = s.coin < it.coin; return '<div class="card"><img src="' + ART.item[k].replace('{id}', it.id) + '" alt=""><div>' + it.name + '</div><div class="sub">' + (k === 'a' ? 'ぼうぎょ' : 'こうげき') + ' ＋' + (it.v - now.v) + '</div><div class="cnt">' + coins(it.coin) + '</div><button data-c="' + it.id + '"' + (lk || no ? ' disabled' : ' style="background:#ffd84d"') + '>' + (lk ? 'レベル' + it.lv + 'から' : no ? 'あと ' + (it.coin - s.coin) + '枚' : '買う') + '</button></div>'; }).join('')
-      + '<div class="card"><img src="' + ART.item.pot + '" alt=""><div>回復薬</div><div class="sub">2人のHPを半分回復</div><div class="cnt">' + coins(R.heal.price) + '</div><button id="bp"' + (s.pot >= R.heal.max || s.coin < R.heal.price ? ' disabled' : ' style="background:#ffd84d"') + '>' + (s.pot >= R.heal.max ? '満タン' : s.coin < R.heal.price ? 'あと ' + (R.heal.price - s.coin) + '枚' : '買う') + '</button><div class="sub">持っている数 ' + s.pot + '</div></div></div></div></div>');
-    on('#bk', function () { field(); }); on('#bp', function () { if (C.buyPot(s)) { Sound.play('get'); log('buy', 'h1'); save(); keep(shop); } });
-    on('[data-c]', async function (b) { var it = GameRules.find(R.items, b.dataset.c); if (await ask(it.name + 'を買う？<br>' + coins(it.coin), ['買う', 'やめる'])) return; if (C.buy(s, it)) { Sound.play('win'); log('buy', it.id); await save(); await dressUp(); shop(); } });
-  }
+  // 棚・品物・払い方は js/mise.js
+  var MI = null;
+  function mise() { return MI = MI || Mise.make({ s: function () { return s; }, C: C, R: R, ART: ART, $: $, $$: $$, on: on, el: el, show: show, ask: ask, coins: coins, blk: blk, BK: BK, save: save, log: log, today: today, dressUp: dressUp, done: function () { field(); } }); }
+  function shop() { Bgm.play('shop'); mise().shop({ name: 'お店', who: 'mise', tabs: ['w', 'a', 't'] }); }
   function keep(f) { var y = $('.scr').scrollTop; f(); $('.scr').scrollTop = y; }
   async function rename(id) { var b = C.mon(id).name, v = await naming('名前をつけよう', C.nameOf(s, id), b); if (v === b) delete s.names[id]; else s.names[id] = v; return save(); }
   // つくりかたを えらぶ。はじめは おてほんを まねる（せっけいず）を すすめる
