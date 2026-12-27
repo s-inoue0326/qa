@@ -453,7 +453,7 @@
   // 数と形を今の記録に合わせる。残り3問から、数と声で知らせる
   function goatPut(first) {
     if (!s || !$('.ygi')) return; var o = C.owDay(s, today()), k = C.owLook(s, today()) || 5, J = mine(); if (J && !eaten(J) && !(o.k === 'pk' && o.left)) return $$('.ygi').forEach(function (g) { $('img', g).src = YG(1); $('b', g).textContent = 'もぐもぐ…'; g.dataset.yn = ''; }); $$('.ygi').forEach(function (g) {
-      var was = g.dataset.yk, n = g.dataset.yn, im = $('img', g), b = $('b', g); if (n === String(o.left) && was === String(k)) return; g.dataset.yk = k; g.dataset.yn = o.left; im.src = YG(k); b.innerHTML = o.left === 1 ? '最後の1問' : o.left ? 'あと' + o.left + '問' : 'からっぽ！'; g.classList.toggle('soon', o.left <= R.owari.soon);
+      var was = g.dataset.yk, n = g.dataset.yn, im = $('img', g), b = $('b', g); if (n === String(o.left) && was === String(k)) return; g.dataset.yk = k; g.dataset.yn = o.left; im.src = YG(k); b.innerHTML = o.left === 1 ? '最後の1問' : o.left ? 'あと' + o.left + '問' : '全部できた！'; g.classList.toggle('soon', o.left <= R.owari.soon);
       if (first === true) return; T.anim(im, [{ transform: 'none' }, { transform: 'scale(1.18,.86)', offset: .3 }, { transform: 'scale(.86,1.16)', offset: .65 }, { transform: 'none' }], 460); if (+n > o.left && o.left && o.left <= R.owari.soon) { Sound.play('put'); T.anim(b, [{ transform: 'scale(1)' }, { transform: 'scale(1.5)' }, { transform: 'scale(1)' }], 700); if (Yomi.ok()) Yomi.say(o.left === 1 ? 'さいごの 1もん' : 'あと ' + o.left + 'もん'); }
     });
   }
