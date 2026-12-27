@@ -216,3 +216,14 @@
 - 名前を変えるとき：`logo.py`→`logo_post.py` で題名の絵を作り、`img/top/logo.webp` を替え、`art.json` の `top.name` と `index.html` の `<title>` を直す。
 - 作り方の一式は共有フォルダの `ゲーム/あそぶページ/トップ画/作り方/`。題名の文字は Reggae One（SIL Open Font License）。ページには絵だけを置き、文字のファイルは入れていない。
 - 見た目の点検：`node look.js <qaフォルダ> <出力先>`（7つの大きさ×はじめて・男の子・女の子。はみ出し・重なり・文字の切れも調べる）。
+
+## モンスターの出し方・レア・伝説（?v=55〜）
+
+どの子が、いつ、どの強さで出るかは `rules.json` の `wild`、計算は `js/wild.js`（`C.W`）。決まりと試し計算は共有フォルダ `ゲーム/ルール/v6_モンスターの出し方/README.md`。
+
+- ふつうの子は章ごとに弱い順（`home`）。建築系は出会いの12%（`share`）。敵の姿は 1〜3章＝1、4〜6章＝2、7章から＝3（`stage`）。
+- **足し方**：`wild.home` の番号は198体ぶん書いてある。`monsters`・`egg.list`・`dex.json` と絵を足せば、ほかを直さなくても出る。伝説の子は `egg.list` に必ず `"legend": true`（付けないと たまごから出る）。
+- **敵の顔**：`img/kid/{id}_{姿}_foe.webp`。`python3 asobu/test/kid_art.py <元の絵のフォルダ> foe` で、いま `img/kid` にいる子の全部を作る（番号を書いて作るときは、いっしょにできる）。
+- 知らせ：レア・特別・伝説は、戦いの始めに光と札（`ui.js` の `rareIn`、言葉は `RANK`）。ダンジョンは いちばん奥の階で `caveRare`。
+- 図鑑：「敵の強さ」（`C.W.power`）、倒した数と「仲間」を分けて出す。まだ会っていない子は会い方の手がかり（`clue`）。伝説は上の箱（`legendBox`）から いどむ。絵のある伝説の子がいない間は、箱は出ない。
+- 点検：`node asobu/test/wild.js asobu <198体の list.json>`、`SIZES=412x780,1080x810 [CH=4] node asobu/test/wild_look.js . <出力先>`。

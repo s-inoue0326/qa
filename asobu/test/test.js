@@ -61,7 +61,7 @@ files.forEach(function (f) { if (!fs.existsSync(P + f)) ng('絵がない ' + f);
   if (!art.map.guests.length) ng('お客さんがいない'); art.map.guests.map(function (g) { return { who: g }; }).concat(F.ev).forEach(function (e) { if (e.who && (!A.people[e.who] || A.people[e.who].says[0][0] !== 0 || !(e.who in art.people))) ng('町の人 ' + e.who); }); Object.keys(A.people).forEach(function (k) { if (k !== '_') { talks.push([A.people[k].name]); A.people[k].says.forEach(function (x) { talks = talks.concat(x[1]); }); } });
   talks.forEach(function (p) { if (p.length > R.text.maxLines) ng('行数 ' + p); p.forEach(function (l) { if (l.length > R.text.maxChars || KAN.test(l)) ng('文 ' + l); }); });
   A.nodes.forEach(function (nd, i) { var c = F.ev.filter(function (e) { return e.node === i; }).length; if (c !== (nd.foes ? nd.foes.length : 1)) ng('マス' + (i + 1) + 'の出来事の数'); });
-  var plot = []; F.plots.forEach(function (p) { [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(function (d) { plot.push([p[0] + d[0], p[1] + d[1]]); if (!M.free(p[0] + d[0], p[1] + d[1], {})) ng('おうちの場所 ' + p); }); }); if (F.plots.length < C.pool().length) ng('おうちの場所が足りない');
+  var plot = []; F.plots.forEach(function (p) { [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(function (d) { plot.push([p[0] + d[0], p[1] + d[1]]); if (!M.free(p[0] + d[0], p[1] + d[1], {})) ng('おうちの場所 ' + p); }); }); if (F.plots.length < C.pool().filter(function (m) { return !C.isKid(m.id); }).length) ng('おうちの場所が足りない');
   function ok(p, st) { var q = M.path(F.start, p, M.solids(st)), z = q.length ? q[q.length - 1] : F.start; return Math.abs(z[0] - p[0]) + Math.abs(z[1] - p[1]) <= 1; }
   [[], plot].forEach(function (x) {
     var end = {}, st = { done: function (e) { return !!end[e.id]; }, extra: x }, e, walk = 0;

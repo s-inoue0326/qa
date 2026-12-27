@@ -6,44 +6,28 @@
  "nodes": [
   {
    "kind": "battle",
-   "foes": [
-    "e01",
-    "e02",
-    "e18"
-   ]
+   "foes": ["k152", "k013", "e01"]
   },
   {
    "kind": "dig"
   },
   {
    "kind": "battle",
-   "foes": [
-    "e11",
-    "e01",
-    "e18"
-   ]
+   "foes": ["k109", "e18", "k001"]
   },
   {
    "kind": "build"
   },
   {
    "kind": "battle",
-   "foes": [
-    "e19",
-    "e02",
-    "e11"
-   ]
+   "foes": ["k011", "k096", "e02"]
   },
   {
    "kind": "dig"
   },
   {
    "kind": "battle",
-   "foes": [
-    "e18",
-    "e19",
-    "e25"
-   ]
+   "foes": ["k137", "k011", "e25"]
   },
   {
    "kind": "boss",

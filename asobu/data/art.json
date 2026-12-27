@@ -47,6 +47,7 @@
  "kid": {
   "_": "たまごから生まれる子（rules.json の egg.list）。{id}＝番号、{s}＝姿 1 たまごから生まれた・2 1回目のしんか・3 さいごの姿。絵は左向き。足もとは全部そろえてある（test/kid_art.py で作る）。idle のほかは まわりを1.4倍 広く取ってある（戦いの画面だけで使う）",
   "idle": "img/kid/{id}_{s}_idle.webp",
+  "foe": "img/kid/{id}_{s}_foe.webp",
   "joy": "img/kid/{id}_{s}_joy.webp",
   "attack": "img/kid/{id}_{s}_attack.webp",
   "hit": "img/kid/{id}_{s}_hit.webp",
