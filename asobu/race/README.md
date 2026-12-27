@@ -7,7 +7,7 @@
 ## 呼び方
 
 ```html
-<script src="race/race.js?r=6"></script>
+<script src="race/race.js?r=8"></script>
 ```
 ```js
 Race.open({
@@ -19,6 +19,7 @@ Race.open({
 }).then(function (list) {});        // 「もどる」「おわる」で閉じたとき。list＝終えたレースの結果
 ```
 結果 `r`：`rank`・`time`・`right`（1回目で正解した数）・`total`・`log`（`{q, ok, pick, again}` の一覧）・`course`・`level`。
+続きから：`Race.now.snap()` は、いまの途中の状態を JSON にできる形で返す（`{ S: 設定, at: 何問目か（0から）, log: 答えの記録, q: 出ている問題（答えたあとは null）, again, ask: 問題の途中か, go: 走り始めたか }`）。続きが無いとき（結果が出たあと、2台の対戦）は `null`。ページを読み直したあと、`Race.open({ …, from: それ })` で続ける。問題の途中なら同じ問題から、走っていた途中なら「続きから」の箱のあと 同じ門の光でスタート地点から。前に答えた分の `onAnswer` は もう呼ばず、結果の `log`・`right` には入る。
 ページの `Sound`・`Bgm`・`Pad` があれば使います。閉じると、曲と `Pad.field` を元に戻します。開くまで大きいファイル（立体と three.js）は読みません。
 
 ## 決まり
