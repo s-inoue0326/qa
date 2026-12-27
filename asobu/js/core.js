@@ -205,6 +205,19 @@
       C.solved(s); delete s.pend; z.n++; if (r.right) { if (z.m !== day && (!z.r || !again)) { z.r++; s.coin += R.pack.coin; r.coin = R.pack.coin; } } else { z.w++; z.r = 0; z.m = day; } z.q = r.quit ? 1 : 0; z.d = day;
       d.sn = (d.sn || 0) + 1; d.sok = (d.sok || 0) + (r.right ? 1 : 0); d.sec += r.sec || 0; T.gain(s.hero, e); T.fuseAdd(s.hero, { right: r.right, quit: r.quit }); return e;
     };
+    // ---- 今日の問題＝届いた宿題（全部）＋復習（R.owari.review 問まで）。解き終わると「今日はおしまい」 ----
+    // s.ow＝d 日・n 今日解いた数・x まちがえた数・rv 残りの復習・end 終わった・go 1なら終わった後も遊べる。復習はその日のはじめに決め、まちがえても今日は足さない（残りは次の日）
+    C.owKey = function (q) { return q.b === 'pk' ? 'pk|' + q.p.id + ':' + q.i : q.b + '|' + q.st + '|' + q.k; };
+    C.owNow = function (s, day) {
+      if (!C.packOf(s).length) return []; var o = s.ow = s.ow || {}, D = C.packDue(s, day), V = R.owari, back = function (q) { return q.o > 0 && (s.pack.st[q.p.id] || {})[q.i].d !== day; }, pk = function (q) { return { b: 'pk', p: q.p, i: q.i, re: back(q) }; }, due = {};
+      if (o.d !== day) { o.d = day; o.n = 0; o.x = 0; o.c = 0; delete o.end; delete o.rv; } D.forEach(function (q) { due[q.p.id + ':' + q.i] = pk(q); });
+      if (!o.rv) { var A = D.filter(back).map(function (q) { return C.owKey(pk(q)); }), B = s.hero.miss.map(function (m) { return 'ma|' + m; }), S = [], l; C.subOn(s).forEach(function (b) { s.sub[b].miss.forEach(function (m) { S.push(b + '|' + m); }); }); B = B.reduce(function (r, x, i) { return r.concat(x, S[i] || []); }, []).concat(S.slice(B.length)).filter(function (k) { return C.owItem(s, k, day); }); l = A.slice(0, V.pack); o.rv = l.concat(B.slice(0, V.review - l.length)); o.rv = o.rv.concat(A.slice(V.pack, V.pack + V.review - o.rv.length)); }
+      var L = D.filter(function (q) { return !back(q); }).map(pk), W = o.rv.map(function (k) { return k.slice(0, 3) === 'pk|' ? due[k.slice(3)] : C.owItem(s, k, day); }).filter(Boolean); return L.length || o.n || W.some(function (q) { return q.b === 'pk'; }) ? L.concat(W) : [];
+    };
+    // 復習の1問（算数・教科）。もう直した物と、今日もう解いた物は出さない
+    C.owItem = function (s, key, day) { var a = key.split('|'), m = a.slice(1).join('|'), k = a.slice(2).join('|'), l = a[0] === 'ma' ? s.hero.miss : s.sub[a[0]] && s.sub[a[0]].miss; if (!l || l.indexOf(m) < 0 || (a[0] === 'ma' ? C.asked(s, k, day) : s.subDay && s.subDay.d === day && s.subDay.k[k])) return null; return { b: a[0], st: a[1], k: k, re: true }; };
+    C.owDone = function (s, q, right) { var o = s.ow, k = C.owKey(q); o.n++; if (!right) o.x++; o.rv = (o.rv || []).filter(function (x) { return x !== k; }); };
+    C.owOver = function (s, day) { var o = s.ow; return !!(o && o.end && o.d === day && !o.go); };
     // 「3問だけ」（san.js）の1問が終わった。3問そろったら、正解した数に関係なく同じコイン（取りかかって終わりまで来たことへのごほうび）
     C.sanDone = function (s, r, day) {
       var d = C.quizDay(s, day), e = Math.round(R.learn.exp * (r.right ? 1 : R.learn.fixed)); C.solved(s); delete s.pend; d.sn = (d.sn || 0) + 1; d.sok = (d.sok || 0) + (r.right ? 1 : 0); d.sec += r.sec || 0;
