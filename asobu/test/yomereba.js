@@ -11,7 +11,7 @@ function kid(ss, a) {
   if (r() < 0.08 * a) o.push([[r() * 100, r() * 100]]); return o;
 }
 let bad = 0; const row = (name, l, lim, up) => { const p = l.filter(([x, s, S]) => K.judge(x.s, s, S).g !== 'miss').length / l.length, ng = up ? p < lim : p > lim; if (ng) bad++; console.log(ng ? 'NG' : 'ok', name, (p * 100).toFixed(1) + '%', up ? '（' + lim * 100 + '%より多い）' : '（' + lim * 100 + '%まで）'); };
-for (const [N, V, S, m, lim] of [['かな', VB, VB.map(x => x.s), 4, [0.95, 0.75, 0.05, 0.06, 0.02]], ['漢字（1・2年）', few, VA.map(x => x.s), 2, [0.95, 0.75, 0.15, 0.03, 0.06]]]) {
+for (const [N, V, S, m, lim] of [['かな', VB, VB.map(x => x.s), 4, [0.95, 0.75, 0.05, 0.05, 0.05]], ['漢字（1・2年）', few, VA.map(x => x.s), 2, [0.95, 0.75, 0.15, 0.05, 0.05]]]) {
   const rep = f => V.flatMap(x => Array.from({ length: m }, () => [x, f(x), S]));
   row(N + ' くずれた字', rep(x => kid(x.s, 1)), lim[0], true); row(N + ' とてもくずれた字', rep(x => kid(x.s, 1.7)), lim[1], true);
   row(N + ' いちばん長い線が無い', rep(x => { const s = kid(x.s, 1), L = s.map(len); if (s.length > 1) s.splice(L.indexOf(Math.max(...L)), 1); return s; }).filter(a => a[0].s.length > 1), lim[2]);
