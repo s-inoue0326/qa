@@ -53,7 +53,7 @@ setTimeout(function () { console.log('時間切れ'); process.exit(2); }, 240000
     await p.waitForSelector('.ygb'); await look('おしまい'); is(tag + '全部できた', /4問できた/.test(await tx('.ygp')), true); is(tag + '読む仕事は終わり', await p.evaluate(function () { return Yomu.job(); }), null);
     // 次のページを撮る → 同じ紙だけ → 始まらない。大人は通せる
     w.hold = 300; w.plan[4] = 'dup'; w.plan[5] = 'easy'; await p.click('#cam'); await p.waitForSelector('#s1:not([hidden])'); await p.setInputFiles('#cam', png[0]); await p.click('#tyg'); await sees('.ov', 'もう食べたよ'); await look('同じ紙'); is(tag + '同じ紙のボタン', await p.locator('.ov button:not(.vb):not(.yb)').count(), 3);
-    await ob('撮る'); await p.waitForSelector('#s1:not([hidden])'); await p.setInputFiles('#cam', png[0]); await p.click('#tyg'); await sees('.ov', 'らくらく'); await ob('通す'); await sees('.ov', '×[0-9]+は？'); var q2 = (await tx('.ov')).match(/(\d+)×(\d+)は/); await look('大人の確認'); await ob(String(q2[1] * q2[2])); await F().run(pkq); is(tag + '大人は通せる。読み直さない', w.make, 6);
+    await ob('撮る'); await p.waitForSelector('#s1:not([hidden])'); await p.setInputFiles('#cam', png[0]); await p.click('#tyg'); await sees('.ov', 'らくらく'); await ob('通す'); await sees('.ov', '×[0-9]+は？'); await look('大人の確認'); await require('./otona.js')(p); await F().run(pkq); is(tag + '大人は通せる。読み直さない', w.make, 6);
     // 通信の失敗 → もう一度。読めない紙 → 撮り直す
     w.plan[6] = 'net'; w.plan[7] = 'blur'; await kid('アオ'); await p.setInputFiles('#cam', png[0]); await p.click('#tyg'); await sees('.ov', '混み合って'); await look('混み合い'); await ob('もう'); await sees('.ov', 'ぼやけて'); await look('読めない'); await ob('もどる'); await p.waitForFunction(function () { return !document.querySelector('.ov') && !Yomu.job(); }); is(tag + '地図にいるまま知らせる', await p.locator('#fd').count(), 1);
     // めいろの紙 → 指で遊ぶ

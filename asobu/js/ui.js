@@ -347,8 +347,18 @@
       if (await kakezan()) { await Yomu.again(true); await Yomu.next(); return 'again'; } if (me !== scene) return '';
     }
   }
-  // 大人の方の確認（かけ算）
-  async function kakezan() { var a = 12 + Math.floor(Math.random() * 7), b = 13 + Math.floor(Math.random() * 6), l = [a * b, a * b + 10, a * b - 10, a * b + 20].sort(function (x, y) { return x - y; }); return l[await ask('大人の方の確認です。<br>' + a + ' × ' + b + ' は？', l.map(String))] === a * b; }
+  // 大人の方の確認（かけ算）。選ぶ形だと当てずっぽうで通れるので、答えの数字を打つ。まちがえたら閉じる（次は別の数）
+  function kakezan() {
+    var a = 12 + Math.floor(Math.random() * 7), b = 13 + Math.floor(Math.random() * 6);
+    return new Promise(function (ok) {
+      var v = '', o = el('<div class="ov mid"><div class="panel otn"><div class="ah">大人の方の確認<br>' + a + ' × ' + b + ' は？</div><div class="nm noruby">　</div><div class="otk noruby">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(function (n) { return '<button class="noic" data-d="' + n + '">' + n + '</button>'; }).join('') + '</div><div class="row c"><button data-a="no">もどる</button><button data-a="bs">1文字消す</button><button data-a="ok" class="go">決定</button></div></div></div>');
+      o.addEventListener('click', function (e) {
+        var k = e.target.closest('button'); if (!k) return; var d = k.dataset.d, c = k.dataset.a; if (!d && !c) return; Sound.unlock(); Sound.play('tap');
+        if (d) v = (v + d).slice(0, 4); else if (c === 'bs') v = v.slice(0, -1); else if (c === 'no' || v) { o.remove(); return ok(c === 'ok' && +v === a * b); }
+        $('.nm', o).textContent = v || '　';
+      }); document.body.appendChild(o);
+    });
+  }
   // ---- 今日の分のヤギ ---- 画面のすみに出て、解くたびに細くなる。数え方は core.js の C.ow…、絵は img/yagi/
   function YG(k) { return 'img/yagi/yagi_' + k + '.webp'; }
   function goat(box, cls) {
@@ -429,7 +439,7 @@
     var more = San.next(s, today()), i = await ask('<b>おしまい！ 3問できた！</b><br>' + coins('＋' + R.san.coin), ['つづきから遊ぶ'].concat(more ? ['もう3問'] : [], ['今日は終わり'])); if (me !== scene) return; await grew(lv0); if (i === 1 && more) return san(); home(); if (!i && $('#go')) $('#go').click();
   }
   // 大人だけが進めるように、かけ算を聞く。合っていれば true
-  async function grown() { var a = 12 + Math.floor(Math.random() * 7), b = 13 + Math.floor(Math.random() * 6), me = scene, l = [a * b, a * b + 10, a * b - 10, a * b + 20].sort(function (x, y) { return x - y; }), i = await ask('大人の方の確認です。<br>' + a + ' × ' + b + ' は？', l.map(String)); return me === scene && l[i] === a * b; }
+  async function grown() { var me = scene, ok = await kakezan(); return me === scene && ok; }
   // はじめの画面の「おうちの方へ」。データ・名前・使う子を替える所は、ここだけ（子どもの画面には出さない）
   async function parents() {
     if (!await grown()) return; var me = scene, L = [['もどる'], ['この端末を使う子を変える', whoseGame], ['名前と学年を' + (NM.length ? '直す' : '入れる'), namesSet], ['ほかのデータに変える・新しく始める', who], ['宿題の取り込みの設定と記録', function () { location.href = 'toru/'; }]]; KIDS = await GameSave.all(); if (me !== scene) return; if (roster().length < 2) L.splice(1, 1);

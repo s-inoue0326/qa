@@ -125,7 +125,8 @@
   $('nv').onclick = function () { setTimeout(function () { Yomi.say(plain($('nt'))); }, 0); };
   $('np').onclick = function () {                  // 保護者の確認（かけ算）。まちがえたら、別の数で出し直す
     var a = 12 + Math.floor(Math.random() * 7), b = 13 + Math.floor(Math.random() * 6); $('nq').textContent = '大人の方の確認です。' + a + ' × ' + b + ' は？'; $('na').textContent = '';
-    [a * b, a * b + 10, a * b - 10, a * b + 20].sort(function (x, y) { return x - y; }).forEach(function (v) { var e = el('button', v); e.onclick = function () { if (v === a * b) Yomu.again(true).then(run); else { show('ng', false); $('np').disabled = true; setTimeout(function () { $('np').disabled = false; }, 5000); } }; $('na').append(e); }); show('ng', true); $('ng').scrollIntoView({ block: 'nearest' });
+    var f = document.createElement('input'), e = el('button', '決定'); f.inputMode = 'numeric'; f.autocomplete = 'off'; f.setAttribute('aria-label', '答え'); f.style.cssText = 'font-size:20px;width:6em;padding:6px 10px';   // 選ぶ形だと当てずっぽうで通れるので、数字を打つ
+    e.onclick = function () { if (!f.value.trim()) return; if (+f.value === a * b) Yomu.again(true).then(run); else { show('ng', false); $('np').disabled = true; setTimeout(function () { $('np').disabled = false; }, 5000); } }; $('na').append(f, e); show('ng', true); $('ng').scrollIntoView({ block: 'nearest' });
   };
 
   // ---- 保護者の方へ：作り方と、これまでの記録 ----
