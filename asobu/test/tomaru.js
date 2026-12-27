@@ -25,7 +25,7 @@ srv.listen(0, async function () {
   var hear = function (p) { return p.waitForFunction(function () { return live() && Bgm.now(); }).then(function () { return true; }, function () { return false; }); };
   try {
     for (var small of [false, true]) {
-      var n = small ? '小さい子' : '小学生', p = await page(small); await p.click('#go'); await p.waitForSelector(small ? '.chm' : '#fd'); is(n + ' 曲が鳴る', await hear(p), true);
+      var n = small ? '小さい子' : '小学生', p = await page(small); await p.click('#go'); await p.waitForSelector('#fd'); is(n + ' 曲が鳴る', await hear(p), true);
       // iPad のホーム画面に出る：何も読んでいない時・読んでいる時
       for (var talk of [false, true]) {
         await p.evaluate(function (t) { if (t) Yomi.say('ながい もんだいを よんでいる とちゅう'); leave(true); }, talk); await p.waitForTimeout(900);
@@ -34,7 +34,7 @@ srv.listen(0, async function () {
         await p.evaluate(function () { Bgm.play('town'); leave(false); }); await p.mouse.click(3, 3); is(n + ' もどると鳴る', await hear(p), true);
       }
       // 読んでいる途中で、はじめの画面へ
-      if (small) { await p.click('[data-p=kazu]'); await p.waitForSelector('.cho,.chc'); await p.waitForTimeout(600); } {
+      {
         await p.evaluate(function () { document.querySelector('#end').click(); }); await p.waitForSelector('.endp'); await p.click('.endp button[data-i="1"]'); await p.waitForSelector('#hm'); await p.evaluate(function () { Yomi.say('まだ よんでいる'); }); await p.evaluate(function () { document.querySelector('#hm').dispatchEvent(new MouseEvent('click')); }); await p.waitForSelector('#go');
         is(n + ' 声が止まる', await p.evaluate(function () { return TALK; }), 0); await p.evaluate(function () { SAID.length = 0; }); await p.waitForTimeout(12000); is(n + ' 後から声が出ない', await p.evaluate(function () { return [TALK, SAID]; }), [0, []]); is(n + ' はじめの画面の曲', await p.evaluate(function () { return Bgm.now(); }), 'title');
       }
