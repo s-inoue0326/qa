@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>コントローラーの確認</title><meta name="robots" content="noindex">
+<style>
+*{box-sizing:border-box}body{margin:0;padding:14px max(14px,env(safe-area-inset-left)) 24px;background:#e9f1fb;color:#2b2340;font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;font-weight:700;line-height:1.7;-webkit-text-size-adjust:100%}
+h1{font-size:22px;margin:0 0 8px}.top{background:#fff;border:4px solid #4a3a2a;border-radius:20px;padding:10px 18px;margin-bottom:14px}.big{font-size:34px;line-height:1.4}.big b{font-size:54px;color:#d6186f}.top p{margin:4px 0;font-size:17px}.ok{color:#0a7d3c}
+#pads{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px}.c{background:#fff;border:6px solid var(--c);border-radius:20px;padding:10px 14px;min-width:0}.c.hit{background:#fff6cf}
+.h{display:flex;align-items:center;gap:12px}.n{flex:none;width:64px;height:64px;border-radius:50%;background:var(--c);color:#fff;font-size:42px;display:grid;place-items:center}.id{font-size:14px;overflow-wrap:anywhere;line-height:1.4}.last{font-size:27px;min-height:46px;margin:6px 0;color:#d6186f}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.half{border:3px solid #d5dcec;border-radius:14px;padding:6px;text-align:center;font-size:15px}.half.done{border-color:#0a7d3c}.st{width:104px;height:104px;border-radius:50%;background:#dbe5f5;margin:4px auto;position:relative}.st i{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:var(--c)}
+.b{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin-top:6px}.b span{min-width:32px;height:32px;border-radius:9px;background:#dbe5f5;color:#5a5670;display:grid;place-items:center;font-size:14px}.b span.was{background:#bfe8cc;color:#0a5a2c}.b span.on{background:var(--c);color:#fff;transform:scale(1.2)}
+.r{font-size:16px;margin:8px 0 0}button{font:inherit;font-size:17px;border:3px solid #4a3a2a;border-radius:14px;background:#fff8e6;padding:6px 16px;min-height:48px;color:inherit}details{background:#fff;border-radius:16px;padding:8px 16px;margin-top:14px;font-size:16px}summary{font-size:18px;min-height:36px}li{margin:4px 0}
+</style></head><body>
+<div class="top"><h1>コントローラーの確認</h1><div class="big" id="n" role="status"></div><p id="v"></p><button id="re">はじめから確かめる</button></div>
+<div id="pads"></div>
+<details open><summary>家のiPad（第6世代）に Joy-Con をつなぐ手順</summary><ol>
+<li>Joy-Con を、Nintendo Switch の本体から外します。</li>
+<li>Joy-Con の、本体に付く側の細い面にある小さい丸いボタン（シンクロボタン）を長く押します。横のランプが行ったり来たり光ったら、指をはなします。</li>
+<li>iPad の「設定」を開き、「Bluetooth」を押します。</li>
+<li>「その他のデバイス」に出た Joy-Con の名前を押します。「自分のデバイス」に移ったら、つながっています。もう1本も同じようにします。</li>
+<li>このページにもどり、ボタンを1つ押します。番号と、押した所の色が出ます。</li>
+</ol></details>
+<details><summary>左右の2本が、1つにまとまった時</summary><p>左右をつなぐと、2本で1つのコントローラーになります。撮影ボタン（左の Joy-Con の四角いボタン）と、ホームボタン（右の Joy-Con の家の形のボタン）を、同時に数秒押すと、1本ずつの使い方と切り替わります。</p><p>切り替わらなくても、上の札で左右のスティックが両方とも動けば、1組を2人で分けて使えます。</p></details>
+<details><summary>4人で遊べるかの確かめ方</summary><ol><li>使う分を全部つなぎ、1つずつボタンを押します。</li><li>全員で、同時にスティックをたおしたままにします。</li><li>いちばん上の「同時に動いた数」が、つないだ数と同じなら使えます。</li></ol><p>元の情報：<a href="https://www.macrumors.com/how-to/pair-nintendo-joy-con-iphone-ipad-apple-tv/">MacRumors の手順</a>。家のiPadでは、まだ確かめていません。このページは、何も保存せず、どこへも送りません。</p></details>
+<script>
+// つながっているコントローラーの数・番号・動いた所を大きく出す。保存も送信もしない。4人対戦の前の確認用（mini/ の入力と同じ読み方）
+(function () {
+  'use strict';
+  var COL = ['#ff7a1a', '#2f7dff', '#16a05a', '#a63fd0', '#d6186f', '#0a8fa0', '#8a6a1a', '#555b7a'], $ = function (q) { return document.getElementById(q); }, S = {}, most = 0, LEFT = [12, 13, 14, 15, 4, 6, 8, 10], RIGHT = [0, 1, 2, 3, 5, 7, 9, 11];
+  function dir(x, y) { return Math.max(Math.abs(x), Math.abs(y)) < 0.5 ? '' : Math.abs(x) > Math.abs(y) ? (x < 0 ? '左' : '右') : y < 0 ? '上' : '下'; }
+  function make(g) {
+    var e = document.createElement('div'), s = S[g.index] = { id: g.id, was: {}, st: [false, false], e: e, wide: g.mapping === 'standard', nb: g.buttons.length }; e.className = 'c'; e.style.setProperty('--c', COL[g.index % 8]); e.style.order = g.index;
+    function bt(l) { return '<div class="b">' + l.filter(function (i) { return i < g.buttons.length; }).map(function (i) { return '<span data-b="' + i + '">' + i + '</span>'; }).join('') + '</div>'; } var rest = []; for (var i = 16; i < g.buttons.length; i++) rest.push(i);
+    e.innerHTML = '<div class="h"><div class="n">' + (g.index + 1) + '</div><div class="id"></div></div><div class="last">どれか動かしてみてください</div><div class="two"><div class="half">左がわ<div class="st"><i></i></div>' + bt(LEFT) + '</div><div class="half">右がわ<div class="st"><i></i></div>' + bt(RIGHT) + '</div></div>' + (rest.length ? bt(rest) : '') + '<p class="r"></p>'; e.querySelector('.id').textContent = g.id; $('pads').appendChild(e); return s;
+  }
+  function loop() {
+    requestAnimationFrame(loop); var l = navigator.getGamepads ? [].filter.call(navigator.getGamepads(), function (g) { return g && g.connected; }) : [], here = {}, busy = 0;
+    l.forEach(function (g) {
+      here[g.index] = 1; var s = S[g.index]; if (s && (s.id !== g.id || s.nb !== g.buttons.length)) { s.e.remove(); s = null; } s = s || make(g); var act = false, last = '', tags = s.e.querySelectorAll('[data-b]');
+      tags.forEach(function (t) { var i = +t.dataset.b, on = g.buttons[i].pressed; t.classList.toggle('on', on); if (on) { act = true; s.was[i] = 1; t.classList.add('was'); last = 'ボタン ' + i; } });
+      [0, 1].forEach(function (k) { var x = g.axes[k * 2] || 0, y = g.axes[k * 2 + 1] || 0, d = dir(x, y); s.e.querySelectorAll('.st i')[k].style.transform = 'translate(' + x * 34 + 'px,' + y * 34 + 'px)'; if (d) { act = true; s.st[k] = true; last = (k ? '右' : '左') + 'のスティック：' + d; } });
+      if (last) s.e.querySelector('.last').textContent = last; s.e.classList.toggle('hit', act); if (act) busy++;
+      var L = s.st[0] || LEFT.slice(0, 4).some(function (i) { return s.was[i]; }), R = s.st[1] || RIGHT.slice(0, 4).some(function (i) { return s.was[i]; }), h = s.e.querySelectorAll('.half'); h[0].classList.toggle('done', !!L); h[1].classList.toggle('done', !!R); s.two = s.st[0] && s.st[1]; s.one = L || R;
+      s.e.querySelector('.r').innerHTML = s.two ? '<span class="ok">✓ 左右のスティックが両方とも動きました。この1つを、2人で左右に分けて使えます。</span>' : s.one ? '✓ 1人で使えます。左右のスティックが両方動くと、2人で分けて使えます。' : '';
+    });
+    Object.keys(S).forEach(function (k) { if (!here[k]) { S[k].e.remove(); delete S[k]; } }); most = Math.max(most, busy);
+    var n = l.length, d0 = document.querySelector('details'); if (n && !d0.auto) { d0.auto = 1; d0.open = false; } var p = 0, q = 0; Object.keys(S).forEach(function (k) { p += S[k].one ? 1 : 0; q += S[k].two ? 2 : S[k].one ? 1 : 0; }); var a = n ? '<b>' + n + '</b> つ見えています' : 'まだ見えていません', v = n ? 'ボタンやスティックが動いた数：<b>' + p + '</b>　／　同時に動いた数：<b>' + most + '</b>' + (q ? '<br><span class="ok">いまの形で遊べる人数：' + (q > p ? p + '人（左右に分けると ' + q + '人）' : p + '人') + '</span>' : '') : 'つないだあと、コントローラーのどれかのボタンを押してください。押すまで、Safari には見えません。';
+    if ($('n').was !== a) $('n').innerHTML = $('n').was = a; if ($('v').was !== v) $('v').innerHTML = $('v').was = v;
+  }
+  $('re').onclick = function () { Object.keys(S).forEach(function (k) { S[k].e.remove(); }); S = {}; most = 0; }; loop();
+})();
+</script></body></html>
