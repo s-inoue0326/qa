@@ -33,7 +33,7 @@ async function run(br, size) {
   }
   if (!got.m || !got.q) ng(size, '戦いの画面', JSON.stringify(got));
   // 小さい子の入口：出たらすぐ読む。おはなしは、1人でも声で進められる
-  await set('delete s.live;s.pos=[13,37]'); await open(); await p.waitForSelector('#fd'); await talk(); await p.click('#set'); await p.click('#os'); await p.click('.osu [data-g=y5]'); await p.locator('.ov button:not(.vb)').first().click(); await p.waitForSelector('.chm'); await p.waitForTimeout(500); if (!/なにして/.test(await p.evaluate(function () { return SAID.join(); }))) ng(size, '入口をすぐ読まない'); await hear('12入口', '.chi', /かぞえる/);
+  await set('delete s.live;s.pos=[13,37]'); await open(); await p.waitForSelector('#fd'); await talk(); await p.click('#set'); await p.click('#os'); await p.click('.osu [data-g=y3]'); await p.locator('.ov button:not(.vb)').first().click(); await p.waitForSelector('.chm'); await p.waitForTimeout(500); if (!/なにして/.test(await p.evaluate(function () { return SAID.join(); }))) ng(size, '入口をすぐ読まない'); await hear('12入口', '.chi', /かぞえる/);
   await p.evaluate(function () { SAID.length = 0; }); await p.click('[data-p=hanashi]'); await p.waitForSelector('.kvq button'); await p.waitForTimeout(500); if (!await p.evaluate(function () { return SAID.length; })) ng(size, '話をすぐ読まない'); if (await p.locator('.kvd').textContent()) ng(size, '大人への一言が出ている');
   for (i = 0; i < 12 && !await p.locator('.kvq.list').count(); i++) { await p.waitForTimeout(380); await p.locator('.kvq button').last().click(); } await hear('13おはなし', '.kvp', /どうする.*｜.*｜/); await cx.close();
 }

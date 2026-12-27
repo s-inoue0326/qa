@@ -18,6 +18,6 @@ if (row('書き順・向きがちがう', x => K.judge(x.s, warp(x.s, 1).reverse
 row('2画をつなげた', x => { if (x.s.length < 3) return; const s = warp(x.s, 1), i = Math.floor(r() * (s.length - 1)); return K.judge(x.s, [...s.slice(0, i), s[i].concat(s[i + 1]), ...s.slice(i + 2)], S); }, 3);
 row('1画たりない', x => { if (x.s.length < 3) return; const s = warp(x.s, 0.8); s.splice(Math.floor(r() * s.length), 1); return K.judge(x.s, s, S); }, 3);
 let t = 0, ok = 0; const pass = []; for (const a of all) for (const b of all) if (a !== b && (Math.abs(a.s.length - b.s.length) < 2 || r() < 0.03)) { const g = K.judge(a.s, warp(b.s, 1), S); t++; if (g.g !== 'miss') { ok++; pass.push(a.k + '←' + b.k); } }
-console.log('ほかの漢字を書いて通った', ok, '/', t, pass.slice(0, 60).join(' ')); if (ok / t > 0.01) bad++;   // 読めれば合格（?v=68〜）にしたので、1字ちがいの似た字は少し通る（前は0.2%まで）
+console.log('ほかの漢字を書いて通った', ok, '/', t, pass.slice(0, 60).join(' ')); if (ok / t > 0.01) bad++;   // 読めれば合格（?v=69〜）にしたので、1字ちがいの似た字は少し通る（前は0.2%まで）
 let q = 0; for (let i = 0; i < 20; i++) { const s = Array.from({ length: 1 + Math.floor(r() * 8) }, () => Array.from({ length: 6 }, () => [r() * 100, r() * 100])); for (const x of all) if (K.judge(x.s, s, S).g !== 'miss') q++; } console.log('でたらめの線が通った', q, '/', 20 * all.length); if (q > 200) bad++;
 console.log(bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0);

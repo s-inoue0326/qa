@@ -9,7 +9,7 @@ function ask(s, L, day, st, right, k, o) { var x = k ? { k: k, q: k + ' は？',
 var mk = function (s, L) { return S.make(s, L, { C: C, R: R, K: K, San: San, sum: Kir.sum, today: iso(T0) }); };
 
 var s = kid(1), L = {}, d = iso(T0 - 9), e = iso(T0 - 1), r, i; r = mk(s, L); is('記録なし', [r.got.length, r.back.length, r.then.length, r.now.s, r.first], [0, 0, 0, 'none', '']);
-for (i = 0; i < 10; i++) ask(s, L, d, 1, i > 3); is('10問中6問では まだ', mk(s, L).all.unit, 0); for (i = 0; i < 10; i++) ask(s, L, d, 1, true); r = mk(s, L); is('同じ日だけなら 確かめ待ち', [r.now.s, r.all.unit], ['wait', 0]);
+for (i = 0; i < 10; i++) ask(s, L, d, 1, i > 3); is('10問中6問では まだ', mk(s, L).all.unit, 0); for (i = 0; i < 10; i++) ask(s, L, d, 1, true); r = mk(s, L); is('同じ日だけなら 確かめ待ち', [r.groups[0].l.filter(function (u) { return u.id === 1; })[0].s, r.all.unit], ['wait', 0]);   // 続けて合うと、出す段は次へ進んでいる。段1は、まだ「できた」に入れない
 // 身についたら、ボスを待たずに次の単元へ進む（grow.js の forward）ので、「今」は次の単元＝none になる
 for (i = 0; i < 3; i++) ask(s, L, e, 1, true); r = mk(s, L); is('別の日に3問で できるようになった', [r.now.s, r.week[0].unit, r.week[1].unit, s.got['ma|1'], (s.news || []).some(function (x) { return x.k === 'got' && x.id === 'ma|1'; })], ['none', 1, 0, e, true]); is('始めた時と今', r.then.map(function (x) { return [x.was, x.now]; }), [[6, 10]]);
 for (i = 0; i < 10; i++) ask(s, L, e, 1, i < 4); r = mk(s, L); is('あとで下がっても 消えない・親には見直しと出す', [r.all.unit, r.dips.length], [1, 1]);

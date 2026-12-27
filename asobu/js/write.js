@@ -61,7 +61,7 @@
         else note.textContent = L && !KJ ? 'え を みて かこう' : 'おもいだして かこう';
       }
       open();
-      // 外れた字は、その1字だけ うすい線をなぞって1回直す（?v=68〜）。直せたら（字の線を半分より多く書けば）「かけた」で先へ進む。re＝1回目の線。記録は「お手本を見て書けた」にし、外れたことは miss に残す
+      // 外れた字は、その1字だけ うすい線をなぞって1回直す（?v=69〜）。直せたら（字の線を半分より多く書けば）「かけた」で先へ進む。re＝1回目の線。記録は「お手本を見て書けた」にし、外れたことは miss に残す
       async function again() {
         re = Kanji.pack(ink); d.classList.remove('pk', 'cu'); play('put'); note.innerHTML = '<b class="wg">こう かくよ</b>'; await T.wait(250); if (!d.isConnected) return; IK.innerHTML = ''; await model(Math.min(2400, 480 * x.s.length), true); if (!d.isConnected) return; await T.wait(T.still ? 1200 : 400); if (!d.isConnected) return;
         NB.innerHTML = ''; first = false; cue = x.s.length; end = false; clear(); if (q('[data-w=alt]')) q('[data-w=alt]').disabled = false; q('[data-w=peek]').disabled = false; open();

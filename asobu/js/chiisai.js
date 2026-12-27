@@ -42,6 +42,7 @@
   // 5・6さい は、上の子と同じ冒険で遊ぶ（adv）。戦いの問題だけを、ここの1問にする。数は「あわせて いくつ」（たし算の手前）の段へは進めない
   var TOP = { kazu: 2 };
   function adv(S) { if (S.age >= 5 && !S.adv) { S.adv = 1; S.lv.kazu = Math.min(TOP.kazu, S.lv.kazu); } return S; }
+  function max(S, kind) { return S.adv && TOP[kind] != null ? TOP[kind] : LV[kind] - 1; }
   function step(S, kind, ok) { var v = next(kind, S.lv[kind], ok); S.lv[kind] = S.adv && TOP[kind] != null ? Math.min(TOP[kind], v) : v; }
 
   // 終わったあとの、家でできる遊び（画面の外へつなげる）
@@ -70,7 +71,7 @@
     var say = function (t) { if (o.speak) root.Yomi.say(t); };
     for (var i = 0; i < N; i++) {
       var x = root.Chiisai.make(o.kind, o.lv, Math.random, was); was = x.key;
-      box.innerHTML = '<div class="cht"><button id="bk">やめる</button><span class="chp" aria-label="' + N + '問のうち' + (i + 1) + '問目">' + [0, 1, 2].map(function (k) { return '<i class="' + (k < i ? 'dn' : k === i ? 'on' : '') + '"></i>'; }).join('') + '</span>' + (o.speak ? '<button id="vo" aria-label="もう一度読む">🔊</button>' : '<span class="chn"></span>') + '</div>' + face(x);
+      box.innerHTML = '<div class="cht"><button id="bk" class="bkb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 3 12l8 8v-5h10V9H11z"/></svg>もどる</button><span class="chp" aria-label="' + N + '問のうち' + (i + 1) + '問目">' + [0, 1, 2].map(function (k) { return '<i class="' + (k < i ? 'dn' : k === i ? 'on' : '') + '"></i>'; }).join('') + '</span>' + (o.speak ? '<button id="vo" aria-label="もう一度読む">🔊</button>' : '<span class="chn"></span>') + '</div>' + face(x);
       box.querySelector('#bk').addEventListener('click', function () { o.sound('tap'); stop(); }); if (o.speak) box.querySelector('#vo').addEventListener('click', function () { say(x.say); }); say(x.say);
       var hit = await solve(box, x, { say: say, sound: o.sound, wait: wait, quit: quit }); if (hit === null) return null; if (hit) good++;
     }
@@ -78,5 +79,5 @@
     box.innerHTML = '<div class="che"><div class="chq">おしまい！ よく できました</div><img src="' + o.pet + '" alt=""><div class="chh"><span>おうちの ひとと</span>' + h + '</div><button class="go" id="ok">つぎへ</button></div>'; say('おしまい！よくできました。' + h);
     await new Promise(function (ok) { box.querySelector('#ok').addEventListener('click', function () { o.sound('tap'); ok(); }); }); return { ok: good };
   }
-  root.Chiisai = { N: N, KINDS: KINDS, LV: LV, make: make, next: next, start: start, adv: adv, step: step, face: face, solve: solve, play: play };
+  root.Chiisai = { N: N, KINDS: KINDS, LV: LV, make: make, next: next, start: start, adv: adv, step: step, max: max, face: face, solve: solve, play: play };
 })(typeof window === 'undefined' ? module.exports : window);

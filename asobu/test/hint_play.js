@@ -6,7 +6,7 @@ function is(k, a, b) { var ok = JSON.stringify(a) === JSON.stringify(b); if (!ok
 setTimeout(function () { console.log('時間切れ'); process.exit(2); }, 100000);
 (async function () {
   await new Promise(function (ok) { srv.listen(0, ok); }); var br = await pw.chromium.launch(), p = await br.newPage({ viewport: { width: 390, height: 844 } }); p.setDefaultTimeout(6000); p.on('pageerror', function (e) { bad++; console.log('ERR', e.message); });
-  await require('./play.js')(p); await p.goto('http://127.0.0.1:' + srv.address().port + '/asobu/'); await p.waitForSelector('#go');
+  var H = await require('./play.js')(p); await p.goto('http://127.0.0.1:' + srv.address().port + '/asobu/'); await p.waitForSelector('#go');
   var n = 0, shot = async function (k) { if (OUT) await p.screenshot({ path: OUT + '/' + ('0' + ++n).slice(-2) + k + '.png' }); }, sv = function () { return p.evaluate(function () { return JSON.parse(JSON.stringify(__t.save())); }); };
   // 問題を1つ出す（段 st、opt は quizBox に足すもの）
   var ask = function (st, opt) { return p.evaluate(function (a) { document.querySelectorAll('.tcmd').forEach(function (e) { e.remove(); }); var d = document.createElement('div'); d.className = 'cmd tcmd'; d.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:40'; document.body.appendChild(d); window.__r = undefined; var s = __t.save(), C = __t.core(); if (!s.friend) { s.hero.name = 'アオ'; s.friend = 'p1'; s.friends = ['p1']; C.setMath(s, 3, 1); C.setKanji(s, 3, 0); C.initSub(s, 3); }
@@ -14,13 +14,13 @@ setTimeout(function () { console.log('時間切れ'); process.exit(2); }, 100000
   var A = function () { return p.evaluate(function () { return window.__ans; }); }, hit = async function () { await p.click('.tcmd [data-q="' + await A() + '"]:not([disabled])'); await p.waitForFunction(function () { return window.__r !== undefined; }); return p.evaluate(function () { return window.__r; }); }, miss = async function () { await p.locator('.tcmd [data-q]:not([data-q="' + await A() + '"]):not([disabled])').first().click(); }, has = function (q) { return p.locator(q).count(); };
   // 1回目のまちがい：箱は開かず、一言だけ。すぐもう一度
   await ask(6); await shot('問題'); await miss(); await p.waitForSelector('.tcmd .qn'); await p.waitForTimeout(100); is('1回目：箱は開かない', await has('.hbx'), 0); is('1回目：答えを見せない', await has('.tcmd [data-n]'), 0); await shot('一言'); var s = await sv(); is('まちがいを書きとめる', [!!s.pend, s.pend && s.pend.right], [true, false]);
-  await p.click('.tcmd [data-i]'); await p.waitForSelector('.hbx'); is('ボタンは①から', await has('.hbx .hlk'), 1); await p.click('.hbx [data-h]'); await shot('ヒント2'); is('②の先へは進めない', await has('.hbx [data-h]'), 0); await p.click('.hbx [data-n]');
+  await H.fill(); await p.click('.tcmd [data-i]'); await p.waitForSelector('.hbx'); is('ボタンは①から', await has('.hbx .hlk'), 1); await p.click('.hbx [data-h]'); await shot('ヒント2'); is('②の先へは進めない', await has('.hbx [data-h]'), 0); await p.click('.hbx [data-n]');
   await miss(); await p.waitForSelector('.hbx .snw'); is('2回目：③が開く', await has('.hbx .snw'), 1); await shot('いっしょに解く'); await p.click('.hbx [data-n]'); await miss(); await p.waitForSelector('.hbx'); await p.click('.hbx [data-n]'); var r = await hit(); s = await sv(); is('まちがいとして数える', [r.right, s.quiz.ok, s.quiz.all, s.hint.l.length, s.hint.l[0].x, s.hint.l[0].ok, !!s.pend], [false, 0, 1, 1, 3, 1, false]);
   // 2問あとに、数字を変えて もう一度
   var k0 = s.hint.q[0].k; is('予約', [s.hint.q.length, s.hint.q[0].st, s.hint.q[0].n], [1, 6, 2]); await ask(3); is('1問目はふつう', await has('.tcmd .qn'), 0); await hit(); await ask(3); await hit(); await ask(3); is('3問目に もう一度', await has('.tcmd .qn'), 1); await shot('数字をかえた問題'); r = await hit(); s = await sv(); is('段と問題', [r.step, r.k !== k0, s.hint.q.length, s.hint.st[6].re], [6, true, 0, [1, 1]]);
   // ヒントを見て合った → 予約。ボスと調べでは出さない
   await ask(3); await p.click('.tcmd [data-i]'); await p.waitForSelector('.hbx'); await p.click('.hbx [data-n]'); r = await hit(); s = await sv(); is('ヒントで合った', [r.right, r.hint, s.hint.q.length], [true, 1, 1]); await ask(7); await hit(); await ask(7); await hit();
   await ask(7, { boss: true }); is('ボス：もう一度は出さない・ヒントなし', [await has('.tcmd .qn'), await has('.tcmd [data-i]')], [0, 0]); await miss(); await p.waitForSelector('.tcmd [data-n]'); await p.click('.tcmd [data-n]'); await hit(); is('ボスは予約を減らさない', (await sv()).hint.q.length, 1);
-  await ask(7, { easy: true }); is('ボスのあとに出る', await has('.tcmd .qn'), 1);
+  await ask(7); is('ボスのあとに出る', await has('.tcmd .qn'), 1);
   console.log(bad ? 'NG ' + bad : 'OK'); await br.close(); process.exit(bad ? 1 : 0);
 })().catch(function (e) { console.log('とまった', e.message.slice(0, 1500)); process.exit(1); });
