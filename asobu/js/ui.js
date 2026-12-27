@@ -1532,9 +1532,6 @@
       if (CAME && !EAT && s.friend && GameSave.id() === CAME.k) { if (CAME.c === 's' && s.small) return small(); if ((CAME.c === 'f' || CAME.c === 'a') && s.hero.grade && !C.owOver(s, today())) { if (CAME.c === 'a') AU = { n: 0 }; field(); toast('新しくなった！'); return; } }
       var w = Namae.now(), t = location.hash === '#dare=toru', RO = roster(), x; if (t) history.replaceState(null, '', location.pathname + location.search); Namae.pick(null);
       if (t) return RO.length ? names('toru') : (title(), toToru()); if (!RO.length || EAT && EAT.indexOf('&w=') > 0) return title();
-      var cx = CAME && !w && !EAT && RO.filter(function (y) { return y.id === CAME.k; })[0]; if (cx) {   // 新しい版に開き直した直後：同じ子・同じ画面へ戻す
-        await open1(cx.id, (KIDS.filter(function (k) { return k.id === cx.id; })[0] || {}).v); if (!s.friend) return opening(cx); if (CAME.c === 's' && s.small) return small(); if ((CAME.c !== 'f' && CAME.c !== 'a') || !s.hero.grade) return title(); if (CAME.c === 'a') AU = { n: 0 }; field(); return toast('新しくなった！');
-      }
       x = w && RO.filter(function (y) { return y.id === w.id; })[0]; if (!x) return names();   // 起動した時は、必ず「だれが遊ぶ？」から
       await open1(x.id, (KIDS.filter(function (k) { return k.id === x.id; })[0] || {}).v); return !s.friend ? opening(x) : tiny() && !EAT ? small() : title();   // w がある＝取り込みページからもどった時だけ。選んだ子のまま（ここで消すので、次に開いた時はまた選ぶ）
     }
