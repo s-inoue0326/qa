@@ -903,19 +903,29 @@
   function unitFull(b, st) { if (b === 'pk') { var k = C.packs().filter(function (p) { return p.id === st; })[0]; return '宿題：' + (k ? k.t : '写真の問題'); } if (b === 'q3') { var z = San.find(st); return (z && z.more ? '2年 ' : '1年 ') + (z ? z.unit : '算数'); } return ((b === 'ma' ? R.learn.steps[st - 1] : QuizKyouka.name[st] && C.SUBS[b] + '：' + QuizKyouka.name[st]) || C.SUBS[b] || '問題'); }
   // できたブロック：一人でできるようになった物が、1つずつ積み上がる（計算は seicho.js）。減らない。できなかった数・きょうだいとの比べ・続けた日数は出さない
   function growOpt() { return { C: C, R: R, K: QuizKyouka, San: San, sum: Kiroku.sum, today: today() }; }
-  function gBlock(b, id, nw) { return '<button class="gb g' + b + (nw ? ' nw' : '') + '" data-gb="' + esc(b + '|' + id) + '" aria-label="' + esc(Seicho.label(b, id, growOpt())) + '">' + esc(Seicho.short(b, id)) + '</button>'; }
+  function gBlock(b, id, nw) { return '<button class="gb g' + b + (nw ? ' nw' : '') + '" data-gb="' + esc(b + '|' + id) + '" aria-label="' + esc(Seicho.label(b, id, growOpt())) + '">' + gIn(b, id) + '</button>'; }
+  function gIn(b, id) { var p = Seicho.pic(b, id); return (p ? '<i class="gbi" aria-hidden="true">' + p + '</i>' : '') + esc(Seicho.short(b, id)); }
+  // 声で読む文。漢字は、漢字の問題と同じ読みと文で（1字だけだと、端末の声が別の読みをすることがある）
+  function gSay(k) { var i = k.indexOf('|'), b = k.slice(0, i), id = k.slice(i + 1), w = b === 'kj' && KAN && KAN[id]; return w ? w.pre + w.yomi + w.post + '、の、' + w.yomi : b === 'kn' ? id : b === 'ma' && !Seicho.pic(b, id) ? Seicho.short(b, id) : Seicho.label(b, id, growOpt()); }
+  function gDone(k) { return gSay(k) + (/^k[jn]\|/.test(k) ? '。かけるように なったよ。' : '。できるように なったよ。'); }
   function gName(k) { var i = k.indexOf('|'), b = k.slice(0, i), id = k.slice(i + 1); return b === 'kj' || b === 'kn' ? '「' + esc(id) + '」が書ける' : esc(Seicho.label(b, id, growOpt())); }
   function power2(box) {
     if (!box) return; var put = function (h) { if (box.isConnected) box.innerHTML = '<h2>できたブロック</h2>' + h; };
     Kiroku.since(GameSave.id(), '0').then(function (days) {
       var r = Seicho.make(s, days, growOpt()), n = r.got.length, b = r.back.slice(-3).reverse(), u = r.now, pip = ''; for (var i = 0; i < 10; i++) pip += '<i class="' + (i < u.best ? 'y' : '') + '"></i>';
-      put('<p class="gbn">' + (n ? '<b>' + n + '</b>個つんだ！' + (r.got.some(function (g) { return g.w === 0; }) ? '<small><i class="st"></i>新しいブロック</small>' : '') : '一人でできるようになると、<br>ブロックが1つ増えるよ。') + '</p><div class="gbt noruby">' + r.got.map(function (g) { return gBlock(g.b, g.id, g.w === 0); }).join('') + '</div>'
-        + (u.s !== 'got' ? '<div class="gbx"><span class="gb no">' + esc(u.short) + '</span><div><b>' + (u.s === 'wait' ? '別の日にもできたら、つめる！' : u.best >= 6 ? 'もうすぐつめる！' : '次のブロック') + '</b><div class="gbp">' + pip + '</div></div></div>' : '<div class="gbx"><span class="gb no">？</span><b>ボスに勝つと、<br>次のブロックが出るよ</b></div>')
+      var say = Yomi.ok() ? '<button class="gbv" id="gbv" aria-label="できたブロックを読み上げる">🔊</button>' : ''; put('<div class="gbh"><p class="gbn">' + (n ? '<b>' + n + '</b>個つんだ！' + (r.got.some(function (g) { return g.w === 0; }) ? '<small><i class="st"></i>新しいブロック</small>' : '') : '一人でできるようになると、<br>ブロックが1つ増えるよ。') + '</p>' + say + '</div><div class="gbt noruby novb">' + r.got.map(function (g) { return gBlock(g.b, g.id, g.w === 0); }).join('') + '</div>'
+        + (u.s !== 'got' ? '<div class="gbx"><span class="gb no">' + (Seicho.pic('ma', u.id) ? '<i class="gbi" aria-hidden="true">' + Seicho.pic('ma', u.id) + '</i>' : '') + esc(u.short) + '</span><div><b>' + (u.s === 'wait' ? '別の日にもできたら、つめる！' : u.best >= 6 ? 'もうすぐつめる！' : '次のブロック') + '</b><div class="gbp">' + pip + '</div></div></div>' : '<div class="gbx"><span class="gb no">？</span><b>ボスに勝つと、<br>次のブロックが出るよ</b></div>')
         + (b.length ? '<p class="gbu"><b>パワーアップ！</b> 前はむずかしかったけど、<br>一人でできた</p><div class="gbl">' + b.map(function (x) { return '<span>' + esc(x.t.replace(/ は？$/, '')) + '</span>'; }).join('') + '</div>' : ''));
-      on('[data-gb]', function (e) { var g = r.got.filter(function (x) { return x.key === e.dataset.gb; })[0]; ask('<b>' + gName(g.key) + '</b>' + (g.day ? '<br>' + +g.day.slice(5, 7) + '月' + +g.day.slice(8) + '日にできた！' : ''), ['閉じる']); }, box);
+      on('[data-gb]', function (e) { var g = r.got.filter(function (x) { return x.key === e.dataset.gb; })[0]; ask('<b data-yo="' + esc(gDone(g.key)) + '">' + gName(g.key) + '</b>' + (g.day ? '<br>' + +g.day.slice(5, 7) + '月' + +g.day.slice(8) + '日にできた！' : ''), ['閉じる']); if (Yomi.ok() && !Yomi.auto) Yomi.say(gDone(g.key)); }, box);
+      // 🔊：新しいブロック（無ければ、いちばん上のブロック）を光らせながら読み、次のブロックまで
+      on('#gbv', function () {
+        Sound.unlock(); var N = r.got.filter(function (g) { return g.w === 0; }), l = [{ t: n ? n + 'こ、つんだよ。' : 'ひとりで できるように なると、ブロックが ひとつ ふえるよ。', el: box.querySelector('.gbn') }];
+        if (n) l.push({ t: N.length ? 'あたらしい ブロックは、' : 'いちばん うえの ブロックは、' }); (N.length ? N.slice(-5).reverse() : r.got.slice(-1)).forEach(function (g) { l.push({ t: gSay(g.key), el: box.querySelector('[data-gb="' + CSS.escape(g.key) + '"]') }); });
+        l.push({ t: u.s === 'got' ? 'ボスに かつと、つぎの ブロックが でるよ。' : 'つぎの ブロックは、' + gSay('ma|' + u.id), el: box.querySelector('.gbx') }); if (b.length) l.push({ t: 'パワーアップ！ まえは むずかしかったけど、ひとりで できた ものが あるよ。', el: box.querySelector('.gbu') }); Yomi.say(l);
+      }, box);
     }).catch(function (e) { console.error(e); put('<p>記録を読めませんでした。</p>'); });
   }
-  function built(k) { Sound.play('win'); var i = k.indexOf('|'); return ask('<div class="gbt one noruby">' + gBlock(k.slice(0, i), k.slice(i + 1), true) + '</div><b>「' + gName(k) + '」が<br>できるようになった！</b><br>ブロックが1つ増えた！', ['やったー！']); }
+  function built(k) { Sound.play('win'); var i = k.indexOf('|'); return ask('<div class="gbt one noruby novb">' + gBlock(k.slice(0, i), k.slice(i + 1), true) + '</div><b data-yo="' + esc(gDone(k)) + '">「' + gName(k) + '」が<br>できるようになった！</b><br>ブロックが1つ増えた！', ['やったー！']); }
   // ---- おみせ（コインで かう） ----
   function shop() {
     Bgm.play('shop');
