@@ -268,6 +268,7 @@
 - 知らせ：レア・特別・伝説は、戦いの始めに光と札（`ui.js` の `rareIn`、言葉は `RANK`）。ダンジョンは いちばん奥の階で `caveRare`。
 - 図鑑：「敵の強さ」（`C.W.power`）、倒した数と「仲間」を分けて出す。まだ会っていない子は会い方の手がかり（`clue`）。伝説は上の箱（`legendBox`）から いどむ。絵のある伝説の子がいない間は、箱は出ない。
 - 点検：`node asobu/test/tsuyosa.js asobu`（強さ・顔ぶれ）、`node asobu/test/wild.js asobu <全員の list.json>`（出方）、`SIZES=412x780,1080x810 [CH=4] node asobu/test/wild_look.js . <出力先>`。
+- 前の島の、まだ会っていない子（C.W.guests）が戦いに出ると、はじめの1回だけ「前の島から来た！」の札を出す（ui.js の gs）。点検は `test/asobini.js`。
 
 ## 2章からの物語と頼みごと（`town.json` の `tale`、2026-12-27）
 
