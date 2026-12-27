@@ -9,6 +9,7 @@ srv.listen(0, async function () {
     await p.goto('http://127.0.0.1:' + srv.address().port + '/asobu/'); await p.waitForSelector('#go');
     var tap = function () { return p.touchscreen.tap(400, 300); }, wait = function (f, a) { return p.waitForFunction(f, a, { timeout: 6000 }).then(function () { return true; }, function () { return false; }); };
     var up = function () { return wait(function () { var c = Sound.ctx(); return c && c.state === 'running' && Bgm.now() === 'title'; }); }, mark = function () { return p.evaluate(function () { window.C0 = Sound.ctx(); }); }, same = function () { return p.evaluate(function () { return window.C0 === Sound.ctx(); }); };
+    is('さわる前は「押すと音が出る」を出す', await wait(function () { return document.querySelector('#otob'); }), true); await p.click('#otob'); is('押すと鳴って、お知らせが消える', [await up(), await wait(function () { return !document.querySelector('#otob'); })], [true, true]);
     await tap(); is('はじめの音', await up(), true);
     await mark(); await p.evaluate(function () { return Sound.ctx().suspend(); }); await tap(); is('止められても、さわれば起きる', [await up(), await same()], [true, true]);
     // 起こしても起きない（interrupted のまま）
