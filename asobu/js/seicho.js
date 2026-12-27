@@ -64,11 +64,12 @@
     var first = Object.keys(Q).filter(function (k) { return Q[k].n || Q[k].sn || Q[k].kn || Q[k].hn; }).sort()[0] || '', steps = [], from = first ? Math.max(no(first), t - 83) : t; for (i = from; i <= t; i++) steps.push({ d: iso(i), n: G.filter(function (g) { return !g.day || no(g.day) <= i; }).length });
 
     if (s.since && first && s.since < first) first = s.since;
-    var now = state('ma', top), kn = C.kanaStat(s);
+    var now = state('ma', top), kn = C.kanaStat(s), sg = C.sg.list(s);   // sg＝苦手さがし（sagashi.js）
     return {
       name: h.name, first: first, got: G, back: back, groups: groups, then: then, cal: cal, line: steps, now: now, why: T.why(h), easier: R.learn.easier[top] ? name('ma', R.learn.easier[top]) : '',
       week: [0, 1].map(function (w) { return { unit: cnt(unit, w), sn: cnt(sn, w), kanji: cnt(function (g) { return g.b === 'kj'; }, w), kana: cnt(function (g) { return g.b === 'kn'; }, w), back: back.filter(function (x) { return x.w === w; }).length, amt: amt(t - 6 - w * 7, t - w * 7) }; }),
       all: { unit: cnt(unit), sn: cnt(sn), kanji: cnt(function (g) { return g.b === 'kj'; }), kana: cnt(function (g) { return g.b === 'kn'; }), back: back.length }, kana: kn, wrote: Object.keys(h.kan || {}).length,
+      weak: sg.weak.map(function (x) { var id = x.b === 'ma' ? +x.id : x.id, u = state(x.b, id); u.of = x.of; u.bad = x.of - x.ok; return u; }), probe: { ok: sg.ok, yet: sg.yet, n: sg.n },
       dips: groups.reduce(function (a, g) { return a.concat(g.l.filter(function (u) { return u.dip; })); }, []), last: Object.keys(Q).sort().pop() || ''
     };
   }

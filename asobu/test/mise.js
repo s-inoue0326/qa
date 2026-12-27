@@ -4,7 +4,7 @@ function ng(m) { bad++; console.log('NG ' + m); }
 var R = J('data/rules.json'), A = J('data/town.json'), C = require('../js/core.js').make(R, G, A, require('../js/kyouka.js')), Kai = require('../js/mise.js').Kai, r = G.rng(7), i, s;
 
 // 払い方：どの段でも、答えがちょうど1つあり、出せるコインだけで払える
-var prices = {}; R.items.forEach(function (x) { if (x.coin) prices[x.coin] = 1; }); R.tools.list.forEach(function (t) { [1, 2, 3].forEach(function (n) { prices[t.coin * n] = 1; }); }); (R.food ? R.food.list : []).concat(R.kagu ? R.kagu.list : [], R.cart ? R.cart.list : []).forEach(function (x) { if (x.coin) prices[x.coin] = 1; });
+var prices = {}; R.items.forEach(function (x) { if (x.coin) prices[x.coin] = 1; }); R.tools.list.forEach(function (t) { [1, 2, 3].forEach(function (n) { prices[t.coin * n] = 1; }); }); (R.food ? R.food.list : []).forEach(function (x) { if (x.coin) prices[x.coin] = 1; }); Object.keys(R.kagu.coin).forEach(function (k) { prices[R.kagu.coin[k]] = 1; }); Object.keys(R.cart.coin).forEach(function (k) { prices[R.cart.coin[k]] = 1; });
 Object.keys(prices).map(Number).forEach(function (p) {
   for (var lv = 0; lv <= 4; lv++) for (i = 0; i < 300; i++) {
     var z = i % 5, q = Kai.make(lv, p, r, { lv: { kazu: z } }, 1);
@@ -33,4 +33,17 @@ B = C.startBattle(s, 0, 'e01', true); B.enemy.hp = B.enemy.s.hp = 1e6; B.ask = 9
 B.up = 1.5; if (C.toolUse(s, B, 'chikara')) ng('技より弱い力で上書き'); B.shield = null; C.toolUse(s, B, 'mamori'); if (!B.shield || B.shield.rate !== 0.5 || B.shield.left !== 1) ng('守りの木の実');
 s.tool.mizu = 1; s.hurt.hero = 50; s.tire.hero = 9; if (!C.takeTool(s, 'big') || s.hurt.hero) ng('歩いて回復'); if (!C.takeTool(s, 'mizu') || s.tire.hero >= 9) ng('歩いてMP'); if (C.canTool(s, 'mamori')) ng('歩いて守り');
 s.coin = 100; s.pot = 9; if (C.buyTool(s, 'pot', 1)) ng('持てる数'); s.tool.mizu = 0; if (!C.buyTool(s, 'mizu', 1) || C.buyTool(s, 'mizu', 1) || s.coin !== 40) ng('道具を買う');
+// ごはん：強さは変わらない、1日の数、好物、ハートはへらない、コインが足りなければ何も起きない
+s = C.newSave(3); s.friend = 'p1'; s.friends = ['p1']; s.coin = 1000; var st0 = JSON.stringify([C.heroStats(s), C.friendStats(s, 'p1'), s.hero.exp]), last = 0, dd; if (R.food.list.map(function (f) { return f.type; }).sort().join() !== C.TYPES.slice().sort().join()) ng('どの属性にも好物が1つ');
+for (dd = 0; dd < 12; dd++) for (i = 0; i < 5; i++) { var cc = s.coin, o = C.feed(s, 'p1', i % 2 ? 'g3' : 'g0', 'd' + dd); if (!!o !== i < R.food.perDay || !o && s.coin !== cc) ng('1日の数 ' + dd + ' ' + i); if (C.hearts(s, 'p1') < last) ng('ハートがへった'); last = C.hearts(s, 'p1'); }
+if (last !== R.food.lv.length || JSON.stringify([C.heroStats(s), C.friendStats(s, 'p1'), s.hero.exp]) !== st0) ng('ごはんで強さが変わった・ハートがたまらない ' + last); s.coin = 1; if (C.feed(s, 'p1', 'g0', 'z') || s.coin !== 1) ng('コイン不足のごはん'); s.coin = 99; if (C.feed(s, 'p9', 'g0', 'z') || s.coin !== 99) ng('いない子のごはん');
+
+// カートの部品：一覧はレースと同じ物。値段と絵があり、買った物は残り、付けはずしできる
+require('../race/parts.js'); var RP = globalThis.RaceParts, fs2 = require('fs'); RP.list.forEach(function (p) { if (!R.cart.coin[p.kind]) ng('値段が無い ' + p.id); [p.id].forEach(function (n) { if (!fs2.existsSync(__dirname + '/../img/cart/' + n + '.webp')) ng('部品の絵 ' + n); }); if (p.kind === 'horn' && !RP.horn[p.id]) ng('ホーンの音 ' + p.id); });
+s = C.newSave(3); s.coin = 41; var pt = RP.get('w_kin'); if (C.setPart(s, pt, true) || !C.buyPart(s, pt) || s.coin !== 1 || C.buyPart(s, pt) || !C.setPart(s, pt, true) || s.cart.tire !== 'w_kin' || C.buyPart(s, RP.get('aka')) || !C.setPart(s, pt, false) || s.cart.tire || !C.hasPart(s, 'w_kin')) ng('カートの部品');
+
+// 家具：一覧は家（tochi/）と同じ物。値段と絵がそろい、買った数だけふえて、max で止まる
+var TK = require('../tochi/core.js').LIST.filter(function (k) { return k.buy; }); if (TK.map(function (k) { return k.k; }).sort().join() !== Object.keys(R.kagu.coin).sort().join()) ng('家具の値段と一覧がちがう'); TK.forEach(function (k) { if (!fs2.existsSync(__dirname + '/../tochi/kagu/' + k.k + '.webp')) ng('家具の絵 ' + k.k); });
+s = C.newSave(3); s.coin = 1000; for (i = 0; i < 12; i++) C.buyKagu(s, 'kuma'); if (s.kagu.kuma !== R.kagu.max || s.coin !== 1000 - 30 * R.kagu.max) ng('家具の数'); s.coin = 29; if (C.buyKagu(s, 'sofa') || C.buyKagu(s, 'naiyo') || s.coin !== 29) ng('家具が買えてしまう');
+
 console.log(bad ? 'NG ' + bad + '件' : 'OK 店・道具・払い方（武器 ' + (W.length - 1) + '本、値段 ' + Object.keys(prices).length + '通り）'); process.exit(bad ? 1 : 0);
