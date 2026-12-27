@@ -31,7 +31,7 @@ setTimeout(function () { console.log('時間切れ'); process.exit(2); }, 100000
     await p.selectOption('#pg', '3'); is(tag + '学年を替える', await p.evaluate(function () { return __t.save().pack.g; }), 3); await p.waitForTimeout(200);
     // ダンジョンの扉でも出る／通信が無い・こわれた返事でも開く
     is(tag + '読みを聞く字は、声で言わない', await p.evaluate(function () { var K = QuizKyouka.ruby, h = function (q, c) { var d = document.createElement('div'); d.className = 'cmd'; d.innerHTML = '<div class="qz">' + K(q) + '</div><div class="g4">' + c.map(function (x) { return '<button>' + K(x) + '</button>'; }).join('') + '</div>'; document.body.appendChild(d); var t = Yomi.units(d).map(function (x) { return x.t; }); d.remove(); return t; }; return [h('外《》の 読みは？', ['そと', 'ほか']), h('「とり」は どの 漢字？', ['鳥《》', '島《》'])]; }), [['この字 の 読みは？', 'そと', 'ほか'], ['「とり」は どの 漢字？', '', '']]);
-    net = 'off'; await p.reload(); await p.waitForSelector('#pk'); is(tag + '通信なしでも写しで出る', await H.text('#pk'), '宿題が届いた！　1問');
+    net = 'off'; await p.reload(); await p.waitForSelector('#pk'); is(tag + '通信なしでも写しで出る', await H.text('#pk'), '宿題が届いた！　1問わり算');
     net = 'bad'; await p.reload(); await p.waitForSelector('#pk'); await p.waitForTimeout(300); is(tag + 'こわれた返事は使わない', await p.evaluate(function () { return Pack.all().length; }), 2);
     await cx.close();
     cx = await br.newContext(); p = await cx.newPage(); await cx.route('https://raw.githubusercontent.com/**', function (r) { r.abort(); }); await p.goto(url); await p.waitForSelector('#go'); is(tag + 'はじめてで通信なし', await p.locator('#go').count(), 1); await cx.close();

@@ -274,6 +274,10 @@ table.ad{width:100%;border-collapse:collapse;font-size:15px;font-weight:400}tabl
 .vb{min-width:50px;min-height:46px;padding:0 8px;font-size:24px;line-height:1;flex:none;background:#fff}.von{outline:5px solid #ff9d00!important;outline-offset:2px;border-radius:8px}button.von{background:#ffe36b!important;color:var(--ink)!important;text-shadow:none!important}
 .ov>.panel:not(.wp):has(>.vb){position:relative}.ov>.panel>.vb{position:absolute;right:8px;top:8px;z-index:2}.ov>.panel:has(>.vb)>.ah,.ov>.panel:has(>.vb)>h2{padding:0 52px;min-height:48px}.talk:has(>.vb)>.tx{padding-right:56px}.cmd .hd .vb{order:8;font-size:22px;padding:0 6px}#hpx .vb{pointer-events:auto;position:absolute;left:calc(100% + 8px);bottom:0}.title .gos>.vb{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top))}@media(orientation:portrait){.title .gos>.vb{position:absolute;right:0;top:auto;bottom:calc(100% + 8px)}}@media(max-height:520px) and (orientation:landscape){.kvn:not(:empty){min-height:46px}}.chi{position:relative}.chi .chv{align-self:center;min-width:96px;min-height:56px;font-size:32px}
 @media(max-height:480px) and (orientation:landscape){.cmd .rdq{min-height:44px;font-size:18px;padding:2px 20px;margin:0 auto}}
+/* はじめの画面：食べさせる紙がある時は、いちばん目立たせる */
+.ttl .gos #pk.pkn,.ttl .gos #lt{width:min(100%,360px);min-height:74px;font-size:24px;font-weight:900;color:#fff;background:linear-gradient(#ff5d5d,#d3222f);border:4px solid #fff;box-shadow:0 0 0 4px #14285e,0 9px 0 2px #14285e;text-shadow:0 2px 0 #7d0d16;margin:4px 0 8px;order:-1;line-height:1.2;padding:4px 8px}#lt small,#pk small{display:block;font-size:15px}.gos:has(.pkn) #go{min-height:54px;font-size:22px;background:#fff;color:#14285e;text-shadow:none}
+@media(max-height:480px) and (orientation:landscape){.ttl .gos #pk.pkn,.ttl .gos #lt{grid-column:1/3;grid-row:auto;width:100%;min-height:50px;font-size:19px;margin:2px 0}.ttl .gos:has(.pkn) .kid,.ttl .gos:has(#lt) .kid{grid-row:auto}}
+@media(max-height:660px) and (orientation:portrait){.ttl .gos #pk.pkn,.ttl .gos #lt{min-height:56px;font-size:19px;margin:0}#lt small,#pk small{font-size:13px}.ttl:has(#lt) #san,.ttl:has(.pkn) #san{min-height:46px;font-size:19px}.ttl:has(#lt) .gos,.ttl:has(.pkn) .gos{gap:5px}.ttl:has(#lt) #go,.ttl:has(.pkn) #go{min-height:48px;font-size:20px;margin:2px 0}.ttl:has(#lt):has(.pkn) #san{display:none}}
 /* 宿題の紙を食べる（taberu.js） */
 .dojo.tbd img{max-width:none}.tbt{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;font-size:19px}.tbt p{margin:0}.tbt .go{min-height:72px;font-size:28px;width:min(100%,380px);display:flex;align-items:center;justify-content:center;gap:12px}.tbi{display:inline-block;width:30px;height:40px;flex:none}.tbi svg{width:100%;height:100%;border:2px solid #7d8aa5;border-radius:3px;display:block}.tbt .tbn{font-size:clamp(22px,6vw,30px);font-weight:900;color:#ffe14d}
 @media(max-height:480px) and (orientation:landscape){.tbt{font-size:15px;gap:6px}.tbt .go{min-height:48px;font-size:21px}}
@@ -305,42 +309,42 @@ table.ad{width:100%;border-collapse:collapse;font-size:15px;font-weight:400}tabl
 </head>
 <body>
 <div id="app"></div>
-<script src="js/engine.js?v=60"></script>
-<script src="js/grow.js?v=60"></script>
-<script src="js/wild.js?v=60"></script>
-<script src="js/core.js?v=60"></script>
-<script src="js/save.js?v=60"></script>
-<script src="js/pixel.js?v=60"></script>
-<script src="js/clock.js?v=60"></script>
-<script src="js/field.js?v=60"></script>
-<script src="js/tiles.js?v=60"></script>
-<script src="js/walk.js?v=60"></script>
-<script src="js/fx.js?v=60"></script>
-<script src="js/dress.js?v=60"></script>
-<script src="js/music.js?v=60"></script>
-<script src="js/story.js?v=60"></script>
-<script src="js/quiz.js?v=60"></script>
-<script src="js/kyouka.js?v=60"></script>
-<script src="js/pack.js?v=60"></script>
-<script src="js/taberu.js?v=60"></script>
-<script src="js/hint.js?v=60"></script>
-<script src="js/hintbox.js?v=60"></script>
-<script src="js/dungeon.js?v=60"></script>
-<script src="js/cave.js?v=60"></script>
-<script src="js/pad.js?v=60"></script>
-<script src="js/build.js?v=60"></script>
-<script src="js/kanji.js?v=60"></script>
-<script src="js/write.js?v=60"></script>
-<script src="js/ruby.js?v=60"></script>
-<script src="js/yomi.js?v=60"></script>
-<script src="js/kiroku.js?v=60"></script>
-<script src="js/a4.js?v=60"></script>
-<script src="js/bunseki.js?v=60"></script>
-<script src="js/san.js?v=60"></script>
-<script src="js/chiisai.js?v=60"></script>
-<script src="js/seicho.js?v=60"></script>
-<script src="js/namae.js?v=60"></script>
-<script src="js/ui.js?v=60"></script>
+<script src="js/engine.js?v=61"></script>
+<script src="js/grow.js?v=61"></script>
+<script src="js/wild.js?v=61"></script>
+<script src="js/core.js?v=61"></script>
+<script src="js/save.js?v=61"></script>
+<script src="js/pixel.js?v=61"></script>
+<script src="js/clock.js?v=61"></script>
+<script src="js/field.js?v=61"></script>
+<script src="js/tiles.js?v=61"></script>
+<script src="js/walk.js?v=61"></script>
+<script src="js/fx.js?v=61"></script>
+<script src="js/dress.js?v=61"></script>
+<script src="js/music.js?v=61"></script>
+<script src="js/story.js?v=61"></script>
+<script src="js/quiz.js?v=61"></script>
+<script src="js/kyouka.js?v=61"></script>
+<script src="js/pack.js?v=61"></script>
+<script src="js/taberu.js?v=61"></script>
+<script src="js/hint.js?v=61"></script>
+<script src="js/hintbox.js?v=61"></script>
+<script src="js/dungeon.js?v=61"></script>
+<script src="js/cave.js?v=61"></script>
+<script src="js/pad.js?v=61"></script>
+<script src="js/build.js?v=61"></script>
+<script src="js/kanji.js?v=61"></script>
+<script src="js/write.js?v=61"></script>
+<script src="js/ruby.js?v=61"></script>
+<script src="js/yomi.js?v=61"></script>
+<script src="js/kiroku.js?v=61"></script>
+<script src="js/a4.js?v=61"></script>
+<script src="js/bunseki.js?v=61"></script>
+<script src="js/san.js?v=61"></script>
+<script src="js/chiisai.js?v=61"></script>
+<script src="js/seicho.js?v=61"></script>
+<script src="js/namae.js?v=61"></script>
+<script src="js/ui.js?v=61"></script>
 <script src="../hikae/hikae.js?v=3" data-gap="30" async></script>
 </body>
 </html>
