@@ -231,8 +231,8 @@
     down: function (p) { var g = this, c = g.cell(p), i = g.t.indexOf(c), q = g.P(g.t[g.t.length - 1]), by = dist(p, q) < Math.max(g.z * 1.3, 46); if (i < 0 && !by) return false; if (!by && i >= 0 && i < g.t.length - 1) { g.t = g.t.slice(0, i + 1); g.put(); } g.go = true; g.move(p); return true; },   // 通った所をさわると、そこまでもどる。仲間のすぐ近くなら、もどさずに続き（指が少しずれただけで、長い道が消えないように）
     move: function (p) {
       var g = this, x = g.x, c = g.cell(p), n = g.t[g.t.length - 1], go = function (n) { return x.near(n).filter(function (q) { return x.open[key(n, q)]; }); }; if (c === n || !g.go) return;
-      var by = go(n), v = by.indexOf(c) >= 0 ? [c] : null; if (!v) by.forEach(function (q) { if (c >= 0 && x.open[key(q, c)]) v = [q, c]; });   // 角を少しななめに切ってもよい（2ますまで）
-      if (!v) { var d = dist(g.P(n), p) - g.z * 0.05, m = g.z; by.forEach(function (q) { var k = dist(g.P(q), p); if (k < d && k < m) { m = k; v = [q]; } }); if (!v) return; }   // 指がかべの外へ1ます弱ずれても、道にそってついてくる。かべはこえない
+      // 道にそって4ます先までで、指にいちばん近いますへ進む。指が道から少し外れても、角をななめに切っても、ついてくる。行けるのは道のつながった所だけで、指が1ます以上はなれた所へは動かない
+      var v = null, m = g.z, d = dist(g.P(n), p) - g.z * 0.05, q = [[n]]; for (var i = 0; i < q.length; i++) { var l = q[i], e = l[l.length - 1], k = dist(g.P(e), p); if (i && k < d && k < m) { m = k; v = l.slice(1); } if (l.length < 5) go(e).forEach(function (w) { if (l.indexOf(w) < 0) q.push(l.concat(w)); }); } if (!v) return;
       v.forEach(function (q) { var k = g.t.indexOf(q); if (k >= 0) g.t = g.t.slice(0, k + 1); else g.t.push(q); }); n = g.t[g.t.length - 1]; if (x.D[n] < g.low) { g.low = x.D[n]; g.when = Date.now(); g.foot.innerHTML = ''; } g.put(); if (n === x.g) { g.go = false; g.eat.remove(); g.ring.remove(); g.finish(!g.hn, 'とうちゃく！ いただきます！'); }
     },
     up: function () { this.go = false; },
