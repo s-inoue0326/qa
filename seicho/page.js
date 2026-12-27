@@ -94,10 +94,20 @@
   var SPAN = [['d', '1日の紙'], ['w', '1週間の紙'], ['m', '1か月の紙']], spanNow = '';
   // 夜の自動印刷：つけっぱなしのPCが /qa/seicho/#auto を開くと、今日の分の紙（1人1枚）を1つのファイルに入れて保存する。印刷するのはPCの側。
   // 紙が無い日や読めなかった時も、わけを書いたファイルを出す（PCが、印刷できなかったと知らせられるように）。名前は入れない。#auto=2026-12-27 なら、その日の分（試し刷り用）
+  // 1日のまとめ（matome.js）：お子さんの iPad の記録だけを、学年の大きい順に。2週間 遊んでいない記録は入れない。作った画像は中継に預け、メールは中継とは別のプログラムが送る
+  // #matome＝今日の分をすぐ預ける、#matome=2026-12-27＝その日の分（試し。t:1 が付き、本人にだけ届く）
+  async function matome(day, t) {
+    var no = function (d) { return Date.parse(d + 'T00:00:00Z') / 864e5; }, l = L.filter(function (x) { var q = Object.keys(x.v.quiz.days || {}).sort().pop() || ''; return !x.v.oya && /iPad/.test(x.dev) && q && no(day) - no(q) < 14; });
+    l.sort(function (a, b) { var g = function (x) { return x.v.small ? 0 : (x.v.pack && x.v.pack.g) || x.v.hero.grade || 0; }; return g(b) - g(a); });
+    var o = await Matome.make(l.map(function (x) { return { x: x, r: Seicho.make(JSON.parse(JSON.stringify(x.v)), x.days, { C: C, R: R, K: QuizKyouka, San: San, sum: Kiroku.sum, today: day }), pic: Kabe.pics(x.v, ART, C, '../asobu/').hero }; }), day, Kabe); if (!o) return null;
+    await Hikae.call('mtPut', [{ day: day, jpg: o.jpg, text: o.text, chk: o.chk, n: o.n, kids: o.kids, t: t ? 1 : 0 }]); return o;
+  }
   async function auto() {
     var day = (/^#auto=(\d{4}-\d\d-\d\d)$/.exec(location.hash) || [])[1] || today(), o = { v: 1, day: day, kind: Kabe.kind(day), pages: [], seen: L.map(function (x) { return x.at; }).filter(Boolean).sort().pop() || '', err: note === 'ng' ? 'yomenai' : note === 'link' ? 'tsunagi' : '' };
     try { for (var x of pks(day)) { var v = await Kabe.sheet(x.days, { day: day, span: o.kind, name: x.v.hero.name, pics: Kabe.pics(x.v, ART, C, '../asobu/') }); for (var b of v ? v.pages : []) o.pages.push(await new Promise(function (ok, ng) { var r = new FileReader(); r.onload = function () { ok(r.result.split(',')[1]); }; r.onerror = ng; r.readAsDataURL(b); })); } } catch (e) { console.error(e); o.err = 'tsukurenai'; }
-    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(o)], { type: 'application/json' })); a.download = 'kabe_' + day + '.json'; document.body.appendChild(a); a.click(); document.title = 'kabe ok'; setTimeout(function () { window.close(); }, 5000);
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(o)], { type: 'application/json' })); a.download = 'kabe_' + day + '.json'; document.body.appendChild(a); a.click(); document.title = 'kabe ok';
+    // 印刷用のファイルを出した後で、まとめを預ける（失敗しても、印刷は止めない）。今日の分だけ（前の日を指定した試し刷りと、記録を読めなかった時は預けない）
+    if (day === today() && !o.err) try { await Promise.race([matome(day), new Promise(function (ok) { setTimeout(ok, 60000); })]); } catch (e) { console.error(e); } setTimeout(function () { window.close(); }, 5000);
   }
   async function wall(pick) {
     var box = $('kb'), ds = {}, n = ++kbN; L.forEach(function (x) { if (!x.v.oya) Object.keys(x.days).forEach(function (d) { if (Kabe.has(x.days[d])) ds[d] = 1; }); }); ds = Object.keys(ds).sort().reverse().slice(0, 14); box.hidden = !ds.length; if (!ds.length) return;
@@ -127,6 +137,6 @@
   $('re').onclick = load; if (/asobu/.test(document.referrer)) $('bk').href = '../asobu/';
   try { sel = localStorage.getItem('qa_seichoSel') || ''; } catch (e) { }
   Promise.all(['rules', 'town', 'art'].map(function (f) { return fetch('../asobu/data/' + f + '.json' + V).then(function (r) { if (!r.ok) throw new Error(f); return r.json(); }); })).then(function (a) {
-    R = a[0]; ART = a[2]; C = GameCore.make(R, GameRules, a[1], QuizKyouka); C.San = San; San.init(R.learn.steps, R.learn.grades[2], Quiz); return load().then(function () { if (/^#auto(=|$)/.test(location.hash)) return auto(); });
+    R = a[0]; ART = a[2]; C = GameCore.make(R, GameRules, a[1], QuizKyouka); C.San = San; San.init(R.learn.steps, R.learn.grades[2], Quiz); return load().then(function () { if (/^#auto(=|$)/.test(location.hash)) return auto(); var h = /^#matome(?:=(\d{4}-\d\d-\d\d))?$/.exec(location.hash); if (h) return matome(h[1] || today(), !!h[1]).then(function (o) { document.title = o ? 'matome ok' : 'matome 0'; }, function (e) { console.error(e); document.title = 'matome ng'; }); });
   }).catch(function (e) { console.error(e); $('msg').textContent = '読み込めませんでした。電波を確かめて、もう一度開いてください。'; });
 })();
