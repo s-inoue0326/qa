@@ -2,7 +2,7 @@
 // 計算（形・数・選ぶ答え）は画面を知らない。画面は ui(o)。大きさの上限は学年（lv 0＝5・6さい、1〜4＝学年）で変わる
 (function (root) {
   'use strict';
-  var LIM = [{ a: 5, b: 2, k: ['kabe'] }, { a: 5, b: 4, k: ['kabe', 'yuka'] }, { a: 9, b: 9, k: ['kabe', 'yuka'] }, { a: 14, b: 9, k: ['kabe', 'yuka', 'heya'] }, { a: 16, b: 12, k: ['kabe', 'yuka', 'heya'] }], WALL = 4;   // WALL＝部屋のかべの高さの上限
+  var LIM = [{ a: 5, b: 2, k: ['kabe'] }, { a: 5, b: 4, k: ['kabe', 'yuka'] }, { lo: 2, a: 9, b: 9, k: ['kabe', 'yuka'] }, { lo: 2, a: 14, b: 9, k: ['kabe', 'yuka', 'heya'] }, { lo: 2, a: 16, b: 12, k: ['kabe', 'yuka', 'heya'] }], WALL = 4;   // WALL＝部屋のかべの高さの上限、lo＝よこ・たての下限（2年からは、画面の数字そのままが答えになる 1れつを 作らせない）
   function lim(lv) { return LIM[Math.max(0, Math.min(4, lv | 0))]; }
   function ring(a, b) { return a < 2 || b < 2 ? a * b : (a + b) * 2 - 4; }
   // s＝{ k, a: よこ, b: たて（かべは高さ・床と部屋は奥ゆき）, h: 部屋の高さ }
@@ -27,7 +27,8 @@
     var PIC = { kabe: '<path d="M3 6h18v12H3zM3 12h18M9 6v6M15 6v6M6 12v6M12 12v6M18 12v6" fill="none"/>', yuka: '<path d="M8 7h13l-5 10H3zM5.600 12h12.900M12.400 7l-5 10M16.700 7l-5 10" fill="none"/>', heya: '<path d="M7 5h14l-4 7H3zM3 12v7h14v-7M17 19l4-7V5" fill="none"/>' };
     d.className = 'tc-mt'; o.el.appendChild(d);
     function svg(k) { return '<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linejoin="round">' + PIC[k] + '</svg>'; }
-    function step(k, n, v) { return '<div class="st"><span>' + F(n) + '</span><button data-s="' + k + '-" aria-label="へらす">−</button><b>' + v + '</b><button data-s="' + k + '+" aria-label="ふやす">＋</button></div>'; }
+    var YA = { a: 'M3 12h18M7 7l-4 5 4 5M17 7l4 5-4 5', b: 'M12 3v18M7 7l5-4 5 4M7 17l5 4 5-4' }; YA.h = YA.b;   // 字が読めなくても分かる、向きの絵
+    function step(k, n, v) { return '<div class="st"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="' + YA[k] + '"/></svg>' + F(n) + '</span><button data-s="' + k + '-" aria-label="へらす">−</button><b>' + v + '</b><button data-s="' + k + '+" aria-label="ふやす">＋</button></div>'; }
     function draw() {
       if (s.k === 'heya') { s.a = Math.max(3, s.a); s.b = Math.max(3, s.b); }
       d.innerHTML = (L.k.length > 1 ? '<div class="kd">' + L.k.map(function (k) { return '<button data-k="' + k + '" class="' + (k === s.k ? 'on' : '') + '">' + svg(k) + '<span>' + F(k === 'heya' ? '部屋《へや》' : T[k][0]) + '</span></button>'; }).join('') + '</div>' : '') + step('a', 'よこ', s.a) + step('b', T[s.k][1], s.b) + (s.k === 'heya' ? step('h', '高《たか》さ', s.h) : '') + '<div class="gx"><button data-x="no" aria-label="やめる">✕</button><button class="go" data-x="ok">' + F('何《なん》こ いる？') + '</button></div>';
@@ -37,15 +38,16 @@
       var q = o.axes(); now = cells(s, at, q[0], q[1]); ok = o.fits(now); if (!ok && find) { at = o.start(s, at); now = cells(s, at, q[0], q[1]); ok = o.fits(now); } o.show(now, ok); var g = d.querySelector('.go'); if (g) g.classList.toggle('ng', !ok); }
     function hit(v) {
       if (busy) return; o.snd('tap'); if (v.k) { s.k = v.k; o.say(T[v.k][0]); return draw(); } if (v.x === 'no') return S.close(); if (v.x === 'ok') return ok ? quiz() : o.msg('ここには 入《はい》らないよ。<br>空《あ》いている所《ところ》を さわって 動《うご》かそう。', 3000);
-      var k = v.s[0], n = s[k] + (v.s[1] === '+' ? 1 : -1), hi = k === 'h' ? WALL : L[k], lo = s.k === 'heya' && k !== 'h' ? 3 : 1; if (n < lo || n > hi) return; s[k] = n; draw();
+      var k = v.s[0], n = s[k] + (v.s[1] === '+' ? 1 : -1), hi = k === 'h' ? WALL : L[k], lo = k === 'h' ? 1 : s.k === 'heya' ? 3 : L.lo || 1; if (n < lo || n > hi) return; s[k] = n; draw();
     }
     async function quiz() {
       busy = true; var n = total(s), key = name(s), used = o.seen.indexOf(key) >= 0, first = true, t = 'よこ ' + s.a + '、' + T[s.k][1] + ' ' + s.b + (s.k === 'heya' ? '、高《たか》さ ' + s.h : '') + 'の ' + T[s.k][0] + '。<br>', a;
       for (;;) {
-        a = o.lv < 2 ? await o.pick((o.lv ? t : '') + 'ブロックは、何《なん》こ いるかな？', picks(s, Math.random), figure(first && o.lv > 0)) : await o.type((first ? '' : '図《ず》を 見《み》て、もう一度《いちど》。<br>') + t + 'ブロックは、全部《ぜんぶ》で 何《なん》こ いる？', figure(first)); if (S.dead) return; if (a == null) { busy = false; return; }
-        if (a === n) break; first = false; o.snd('guard');
+        a = o.lv < 2 ? await o.pick((first ? '' : 'おしい！ もう一度《いちど》、ゆっくり 数《かぞ》えよう。<br>') + (o.lv ? t : '') + 'ブロックは、何《なん》こ いるかな？', picks(s, Math.random), figure(first && o.lv > 0)) : await o.type((first ? '' : '図《ず》を 見《み》て、もう一度《いちど》。<br>') + t + 'ブロックは、全部《ぜんぶ》で 何《なん》こ いる？', figure(first)); if (S.dead) return; if (a == null) { busy = false; return; }
+        if (a === n) break; if (first && !used) { o.seen.push(key); o.miss(key); } first = false;   // まちがえた大きさは、今日は もらえない（図を見てから やめて、はじめから答えても同じ）
+        o.snd('guard');
       }
-      var free = first && !used, r = o.rest(); if (!free && r < n) { busy = false; o.done(s, first, false, n, key); return o.msg((used ? 'この大《おお》きさは、今日《きょう》 もう もらったよ。<br>' : '正解《せいかい》！ でも、手持《ても》ちが 足《た》りないよ。<br>') + 'ちがう大《おお》きさで やってみよう。', 4500); }
+      var free = first && !used, r = o.rest(); if (!free && r < n) { busy = false; o.done(s, first, false, n, key); return o.msg((used ? 'この大《おお》きさは、今日《きょう》 もう やったよ。<br>' : '正解《せいかい》！ でも、手持《ても》ちが 足《た》りないよ。<br>') + 'ちがう大《おお》きさで やってみよう。', 4500); }
       o.done(s, first, free, n, key); if (free) o.seen.push(key); o.build(now, free); busy = false; S.close(); o.msg(free ? '大正解《だいせいかい》！ ' + n + 'この ブロックを もらって、<br>いっぺんに 建《た》ったよ！' : n + 'こで 建《た》ったよ！', 4000);
     }
     // 考える時の図。only＝外の形と長さだけ（数えて答えを出せないように）

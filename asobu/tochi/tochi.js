@@ -80,7 +80,7 @@
     function ask(q, l, pic) {
       return new Promise(function (ok) {
         $('.tc-msg').classList.remove('on'); var o = document.createElement('div'), Y = root.Yomi, all = q + '。' + l.map(function (t) { return t[1]; }).join('。'); o.className = 'tc-ov';
-        o.innerHTML = '<div>' + (Y && Y.ok() ? '<button class="yo" aria-label="読み上げる">' + I.yomi + '</button>' : '') + '<p>' + F(q) + '</p><div class="c">' + l.map(function (t, i) { return '<button data-i="' + i + '"' + (t[3] ? ' class="' + (t[3] > 1 ? 'num' : 'lit') + '"' : i || t[2] ? '' : ' class="go"') + '>' + (I[t[0]] || '') + F(t[1]) + '</button>'; }).join('') + '</div></div>'; if (pic) { o.firstChild.className = 'pic'; pic.classList.add('pc'); o.querySelector('p').before(pic); } l.forEach(function (t, i) { if (t[2]) { var b = o.querySelector('[data-i="' + i + '"]'); b.classList.add('big'); b.insertBefore(t[2], b.firstChild); } }); el.appendChild(o);
+        o.innerHTML = '<div>' + (Y && Y.ok() ? '<button class="yo" aria-label="読み上げる">' + I.yomi + '</button>' : '') + '<p>' + F(q) + '</p><div class="c">' + l.map(function (t, i) { return '<button data-i="' + i + '"' + (t[3] ? ' class="' + (t[3] > 1 ? 'tc-num' : 'lit') + '"' : i || t[2] ? '' : ' class="go"') + '>' + (I[t[0]] || '') + F(t[1]) + '</button>'; }).join('') + '</div></div>'; if (pic) { o.firstChild.className = 'pic'; pic.classList.add('pc'); o.querySelector('p').before(pic); } l.forEach(function (t, i) { if (t[2]) { var b = o.querySelector('[data-i="' + i + '"]'); b.classList.add('big'); b.insertBefore(t[2], b.firstChild); } }); el.appendChild(o);
         [].forEach.call(o.querySelectorAll('[data-i]'), function (b) { b.addEventListener('click', function () { snd('tap'); o.remove(); ok(+b.dataset.i); }); }); if (o.querySelector('.yo')) o.querySelector('.yo').addEventListener('click', function () { Y.say(kana(all)); }); say(all);
       });
     }
@@ -115,12 +115,15 @@
       if (MT) return less(); if (A) stand(); if (cap) { cap = 0; V.cap(0); } if (!W.basic(pick)) { grp = 'ie'; pick = 10; pal(); } tool = 'many'; el.classList.add('tc-mo'); marks();
       var cx = clamp(Math.floor(K.x) + 16, 3, 28), cz = clamp(Math.floor(K.z) + 16, 3, 28), ax = function () { var s = Math.sin(K.a), c = Math.cos(K.a); return Math.abs(c) >= Math.abs(s) ? [[c > 0 ? 1 : -1, 0], [0, c > 0 ? -1 : 1]] : [[0, s > 0 ? -1 : 1], [s > 0 ? -1 : 1, 0]]; };
       MT = root.TochiMatome.ui({ el: el, F: F, I: I, lv: opt.town ? opt.town.lv : opt.small ? 0 : 2, seen: opt.seen || (opt.seen = []), snd: snd, msg: msg, say: say, axes: ax, rest: function () { return W.rest(); }, fits: function (l) { return W.fits(l, pick); },
-        start: function (s, at) { var L = root.TochiMatome, q = ax(), best = null, bd = 1e9; for (var x = 0; x < 32; x++) for (var z = 0; z < 32; z++) { var d = at ? Math.hypot(x - at[0], z - at[2]) : Math.hypot(x - cx, z - cz); if (d < bd && W.fits(L.cells(s, [x, C.BASE, z], q[0], q[1]), 10)) { bd = d; best = [x, C.BASE, z]; } } return best || at || [cx, C.BASE, cz]; },
+        start: function (s, at) { var L = root.TochiMatome, q = ax(), best = null, bd = 1e9; for (var x = 0; x < 32; x++) for (var z = 0; z < 32; z++) { var d = at ? Math.hypot(x - at[0], z - at[2]) : Math.hypot(x - cx, z - cz) + (gate(L.cells(s, [x, C.BASE, z], q[0], q[1])) ? 60 : 0); if (d < bd && W.fits(L.cells(s, [x, C.BASE, z], q[0], q[1]), 10)) { bd = d; best = [x, C.BASE, z]; } } return best || at || [cx, C.BASE, cz]; },
         show: function (l, ok) { if (ghost) { scene.remove(ghost); ghost.geometry.dispose(); ghost.material.dispose(); ghost.dispose(); ghost = null; } if (l) { ghost = new T3.InstancedMesh(new T3.BoxGeometry(0.96, 0.96, 0.96), new T3.MeshBasicMaterial({ color: ok ? '#ffe04a' : '#ff5a4d', transparent: true, opacity: 0.62, depthWrite: false }), l.length); var m = new T3.Matrix4(); l.forEach(function (c, i) { ghost.setMatrixAt(i, m.makeTranslation(c[0] - 15.5, c[1] - C.BASE + 0.5, c[2] - 15.5)); }); ghost.frustumCulled = false; scene.add(ghost); } need = 2; },
-        build: function (l, free) { var r = W.many(l, pick, 0, free); if (r.ok) { snd('win'); done(); if (mate) mate.joy = 2; } return r.ok; }, done: function (s, ok, free, n, key) { if (opt.onEst) opt.onEst(key, ok, free, n); }, off: function () { MT = null; if (tool === 'many') tool = 'put'; el.classList.remove('tc-mo'); marks(); need = 2; },
+        build: function (l, free) { var r = W.many(l, pick, 0, free); if (r.ok) { snd('win'); done(); if (mate) mate.joy = 2; } return r.ok; }, miss: function (key) { if (opt.onEst) opt.onEst(key, null); }, done: function (s, ok, free, n, key) { if (opt.onEst) opt.onEst(key, ok, free, n); }, off: function () { MT = null; if (tool === 'many') tool = 'put'; el.classList.remove('tc-mo'); marks(); size(); },
         pick: function (q, l, pic) { return ask(q, l.map(function (n) { return ['', n + 'こ', null, 2]; }), pic).then(function (i) { return l[i]; }); }, type: type });
-      msg('大《おお》きさを 決《き》めて、<br>何《なん》こ いるか 考《かんが》えよう。', 3500);
+      var mc = MT.cells, mx = 0, mz = 0; mc.forEach(function (c) { mx += c[0] - 15.5; mz += c[2] - 15.5; }); goal = Object.assign({}, K, { x: clamp(mx / mc.length, -16, 16), z: clamp(mz / mc.length, -16, 16) }); need = 2;   // 見本が まん中に来るように
+      size(); msg('大《おお》きさを 決《き》めて、<br>何《なん》こ いるか 考《かんが》えよう。', 3500);
     }
+    // ドアの前（帰ってきた時に立つ所と、その後ろのカメラの所）に かかるか。はじめに見せる場所は ここを さける
+    function gate(l) { var ds = []; for (var i = C.BASE * C.W * C.D; i < W.a.length; i++) if (W.a[i] >> 2 === 40) ds.push([i % C.W, Math.floor(i / C.W) % C.D, C.DIR[W.a[i] & 3]]); return ds.some(function (g) { return l.some(function (c) { var x = c[0] - g[0], z = c[2] - g[1], f = x * g[2][0] + z * g[2][2], s = Math.abs(x * g[2][2] - z * g[2][0]); return f > 0 && f < 13 && s < 3; }); }); }
     // 数字のボタンで答える。やめる時は null
     function type(q, pic) {
       return new Promise(function (ok) {
@@ -159,10 +162,15 @@
 
     // ---- 歩く（../js/aruku3d.js）。建てる所へ もどる時は、立っている所を見る ----
     function door() {                                                          // 帰ってきた時は、家の全体が見えるように、ドアから少しはなれて立つ
-      for (var i = C.BASE * C.W * C.D; i < W.a.length; i++) if (W.a[i] >> 2 === 40) for (var f = 6; f > 1; f--) { var d = C.DIR[W.a[i] & 3], x = i % C.W - 16 + d[0] * f, z = Math.floor(i / C.W) % C.D - 16 + d[2] * f, y = Math.floor(i / C.W / C.D) - C.BASE; if (Math.max(Math.abs(x + 0.5), Math.abs(z + 0.5)) < 16 && !W.solidAt(x, y, z) && !W.solidAt(x, y + 1, z) && W.solidAt(x, y - 1, z) && leads(x, z)) return { at: [x + 0.5, y, z + 0.5], yaw: (W.a[i] & 3) * Math.PI / 2 }; }
-      for (var r = 1, l = []; r < 32; r++) for (x = -r; x <= r; x++) for (z = -r; z <= r; z++) if (Math.max(Math.abs(x), Math.abs(z)) === r && inland(x, z + 6) && floorAt(x + 0.5, z + 6.5) < 2 && leads(x, z + 6)) return { at: [x + 0.5, floorAt(x + 0.5, z + 6.5), z + 6.5], yaw: 0 };   // ドアの前が ふさがっている時は、近くの 外へ出られる所
+      // see＝後ろのカメラが、かべに うまらない所だけ。どこにも無い時だけ、うまってもよい所から選ぶ
+      for (var see = 1; see >= 0; see--) {
+        for (var i = C.BASE * C.W * C.D; i < W.a.length; i++) if (W.a[i] >> 2 === 40) for (var f = 6; f > 1; f--) { var d = C.DIR[W.a[i] & 3], x = i % C.W - 16 + d[0] * f, z = Math.floor(i / C.W) % C.D - 16 + d[2] * f, y = Math.floor(i / C.W / C.D) - C.BASE; if (Math.max(Math.abs(x + 0.5), Math.abs(z + 0.5)) < 16 && !W.solidAt(x, y, z) && !W.solidAt(x, y + 1, z) && W.solidAt(x, y - 1, z) && leads(x, z) && (!see || open(x, y, z, W.a[i] & 3))) return { at: [x + 0.5, y, z + 0.5], yaw: (W.a[i] & 3) * Math.PI / 2 }; }
+        for (var r = 0; r < 32; r++) for (x = -r; x <= r; x++) for (z = -r; z <= r; z++) if (Math.max(Math.abs(x), Math.abs(z)) === r && inland(x + 0.5, z + 6.5) && (y = floorAt(x + 0.5, z + 6.5)) < 2 && leads(x, z + 6)) for (f = 0; f < 4; f++) if (!see || open(x, y, z + 6, f)) return { at: [x + 0.5, y, z + 6.5], yaw: f * Math.PI / 2 };   // ドアの前が ふさがっている時は、近くの 外へ出られる所
+      }
       return null;
     }
+    // 後ろ（カメラの方）が 7マス先まで空いているか。向き k は C.DIR の番号
+    function open(x, y, z, k) { var d = C.DIR[k]; for (var q = 1; q < 8; q++) for (var s = -1; s < 2; s++) for (var h = 1; h < 5; h++) if (W.solidAt(x + d[0] * q + d[2] * s, y + h, z + d[2] * q + d[0] * s) && inland(x + d[0] * q, z + d[2] * q)) return false; return true; }
     // そこから 土地の外まで歩いて行けるか（自分で建てた かべの中に、閉じこめない）。跳べるのは2段まで
     function leads(x, z) {
       var seen = {}, q = [[x, z]]; seen[x + ',' + z] = 1;
@@ -335,7 +343,7 @@
     }
 
     // ---- 1コマ ----
-    function size() { if (!ren) return; ren.setPixelRatio(Math.min(root.devicePixelRatio || 1, RATIO[lv])); ren.setSize(el.clientWidth, el.clientHeight, false); cam.aspect = el.clientWidth / Math.max(1, el.clientHeight); cam.updateProjectionMatrix(); need = 2; }
+    function size() { if (!ren) return; ren.setPixelRatio(Math.min(root.devicePixelRatio || 1, RATIO[lv])); ren.setSize(el.clientWidth, el.clientHeight, false); var w = el.clientWidth, h = Math.max(1, el.clientHeight); cam.aspect = w / h; if (MT) cam.setViewOffset(w, h, 0, h * (h < 480 ? 0.17 : 0.1), w, h); else cam.clearViewOffset(); cam.updateProjectionMatrix(); need = 2; }
     function place() { var r = Math.cos(K.p) * K.d; cam.position.set(K.x + Math.sin(K.a) * r, K.y + Math.sin(K.p) * K.d, K.z + Math.cos(K.a) * r); cam.lookAt(K.x, K.y - (cam.aspect < 1 ? 0.8 : 1.2) * K.d / 21, K.z); }
     function frame(ms) { if (dead) return; raf = requestAnimationFrame(frame); var dt = last ? Math.min(0.05, (ms - last) / 1000) : 0.016; last = ms; if (!root.Tochi.hold) step(dt); }
     function heavy(dt) { slow = dt > 0.03 ? slow + 1 : Math.max(0, slow - 0.5); if (slow > 45 && lv < 2) { lv++; slow = 0; size(); } }   // 重い時は、細かさを下げる
