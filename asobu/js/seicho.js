@@ -5,7 +5,7 @@
   'use strict';
   // 子どもが見て分かる、段の例（rules.json の learn.steps と同じ順）
   var EX = ['6と4で10', '7−3', '8＋5', '13−8', '36＋7', '45＋27', '5×3', '4×6', '7×8', '6×□', '3＋4−2', '30＋40', '7＋□', '42＋5', '80＋50', '10＋6', '6×7', '8×9', 'cm・L・分', 'km・kg・秒', '24÷6', '25÷6', '256＋137', '513−248', '34×6', '125×3', '23×14', '1.2＋0.5', '2/5＋1/5', '文章題', '文章題', '文章題', '72÷3', '256÷4', '角 90°', '3＋4×2', 'がい数', '84÷21', '面積', '1.25', '2.4×3', '5/3', '文章題', '億・兆'];
-  var SUB = { kk: '国', ri: '理', sh: '社', en: '英' }, SN = { a01: 'くらべる', a02: '3＋4', a03: '時計', a04: '9−3', a05: '10の束', a06: '40＋7', a07: '形', a08: '48−3', a09: 'あと何こ', a10: '3つの数', a11: '9＋5', a12: '14−8', a13: '文章題' };
+  /*ADULT*/ var SUB = { kk: '国', ri: '理', sh: '社', en: '英' }; /*END*/ var SN = { a01: 'くらべる', a02: '3＋4', a03: '時計', a04: '9−3', a05: '10のたば', a06: '40＋7', a07: '形', a08: '48−3', a09: 'あと何こ', a10: '3つの数', a11: '9＋5', a12: '14−8', a13: '文章題' };
   function no(d) { return Math.floor(Date.parse(d + 'T00:00:00Z') / 864e5); }
   function iso(n) { return new Date(n * 864e5).toISOString().slice(0, 10); }
   function sum(a) { return (a || []).reduce(function (x, y) { return x + y; }, 0); }
@@ -46,6 +46,8 @@
     var top = T.top(h), list = T.list(h), seen = Object.keys(h.st).filter(function (k) { return h.st[k].n; }).map(Number), road = h.grade ? Object.keys(R.learn.grades).filter(function (g) { return g !== '0'; }).sort().reduce(function (a, g) { return a.concat(R.learn.grades[g]); }, []) : R.learn.grades[0];
     var at = road.indexOf(top), next = road.slice(at + 1, at + 4), show = road.filter(function (n) { return list.indexOf(n) >= 0 || seen.indexOf(n) >= 0 || next.indexOf(n) >= 0; }).concat(seen.filter(function (n) { return road.indexOf(n) < 0; }));
     var groups = [{ id: 'ma', name: '算数', l: show.map(function (n) { return state('ma', n); }) }];
+    // 始めた所より前の段は、復習でたまに出るだけなので分ける（練習中に見えないように）
+    var g0 = groups[0].l, i0 = g0.findIndex(function (u) { return u.id === top || u.s === 'got' || u.s === 'wait'; }); g0.forEach(function (u, i) { u.pre = i < i0; });
     if (o.San && Object.keys(r3).length) groups.push({ id: 'sn', name: '3問だけ（1年の算数）', l: o.San.sets.map(function (x) { return state('sn', x.id); }) });
     Object.keys(C.SUBS).forEach(function (b) { var l = C.subIds(b), v = s.sub && s.sub[b], i = v && v.on ? v.at : -1, a = l.filter(function (id, j) { return (s.subSt || {})[id] || j === i || (i >= 0 && j === i + 1); }); if (a.some(function (id) { return (s.subSt || {})[id]; })) groups.push({ id: b, name: C.SUBS[b], l: a.map(function (id) { return state(b, id); }) }); });
 

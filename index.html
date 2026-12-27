@@ -854,7 +854,8 @@ header #mateQ{margin:0}   /* 余白のない幅（スマホ）では、いつも
       <div style="display:flex;gap:8px;margin-bottom:6px"><select id="lsSubj" style="flex:1;min-width:0"><option value="">科目を選ぶ</option><option>計画</option><option>環境設備</option><option>施工</option><option>構造</option></select><select id="lsCh" style="display:none"><option value="">章を選ぶ</option></select></div>
       <div id="lsChList"></div>
       <div id="lsSets"></div></details>   <!-- 音声で復習はホームの模試の上（本人 12-20：奥にあって探すのが手間） -->
-    <a class="card" id="anCard" href="bunseki/" style="display:block;text-decoration:none;color:inherit;font-weight:700">📊 弱点分析<div class="muted" style="font-weight:400;margin-top:4px">間違えた問題と模試から、弱い章・繰り返し間違える問題・よく出る言葉を見る。数える物は画面で変えられる</div></a>   <!-- 弱点分析への入口（2026-12-27） -->
+    <a class="card" id="seiCard" href="seicho/" style="display:block;text-decoration:none;color:inherit;font-weight:700">🌱 お子さんの成長<div class="muted" style="font-weight:400;margin-top:4px">あそぶページで、一人でできるようになった物と次の一歩を見ます</div></a>
+    <a class="card" id="anCard" href="bunseki/" style="display:block;text-decoration:none;color:inherit;font-weight:700">📊 伸びと弱点<div class="muted" style="font-weight:400;margin-top:4px">間違えた問題と模試から、弱い章・繰り返し間違える問題・よく出る言葉を見る。数える物は画面で変えられる</div></a>   <!-- 弱点分析への入口（2026-12-27） -->
     <a class="card" id="msCard" href="moshi/" style="display:block;text-decoration:none;color:inherit;font-weight:700">📝 模試（本番形式）<div class="muted" style="font-weight:400;margin-top:4px">紙面にペンで○×を書きながら解き、解答用紙で採点。×と△はいつもの問題とは別に復習</div></a>   <!-- 模試ページへの入口（2026-12-19） -->
     <a class="card" id="glCard" href="list/" style="display:block;text-decoration:none;color:inherit;font-weight:700">🗒 控えめ表示に切り替える<div class="muted" style="font-weight:400;margin-top:4px">文字だけの小さい画面で、復習をチラ見。○△×はいつもの記録に入る。別のPC用のリンクは、開いた先の「設定」から</div></a>   <!-- 控えめ表示への入口（2026-12-24） -->
     <a class="card" id="mapCard" href="map/" style="display:block;text-decoration:none;color:inherit;font-weight:700">🗺 つながりのマップ（全科目・章ごと）<div class="muted" style="font-weight:400;margin-top:4px">章の全体図・くらべる表・科目をまたぐつながり・単語リスト</div></a>   <!-- 単語リスト・図表カードの作り直し（🛠53） -->
@@ -1230,7 +1231,7 @@ header #mateQ{margin:0}   /* 余白のない幅（スマホ）では、いつも
   // v3.94：アプリの入口（/qa/）でないURL（例 /qa/paper/…webp）で開かれていたら、URLを入口に戻す。相対の読み込み先（原文・紙面・3D）がずれて404になっていた（🛠54・55、Astra3）
   var APP_ROOT=(location.pathname.match(/^.*?\/qa\//)||[''])[0]||location.pathname.replace(/[^\/]*$/,'');
   try{ if (!IN_GAS && location.pathname!==APP_ROOT && !/\/index\.html$/.test(location.pathname)) history.replaceState(history.state, '', APP_ROOT+location.search+location.hash); }catch(e){}
-  if (IN_GAS){ $('anCard').href='https://s-inoue0326.github.io/qa/bunseki/'; $('anCard').target='_blank'; }
+  if (IN_GAS) [['anCard','bunseki/'],['seiCard','seicho/']].forEach(function(x){ $(x[0]).href='https://s-inoue0326.github.io/qa/'+x[1]; $(x[0]).target='_blank'; });
   if (IN_GAS){ $('glCard').href='https://s-inoue0326.github.io/qa/list/'; $('glCard').target='_blank'; }   // Google版は相対の場所に /list/ が無い
   // 端末の控え（2026-12-25）：端末の中だけの記録を、本人のドライブへ自動で送る。問題を解いている間・記録の通信中は送らない。Google版には部品が無いので読まない
   if (IN_GAS) $('hkCard').classList.add('hidden');
@@ -3910,7 +3911,7 @@ header #mateQ{margin:0}   /* 余白のない幅（スマホ）では、いつも
       .catch(function(e){ $('progBody').innerHTML=''; banner('進み具合を読めませんでした：'+esc(errMsg(e))); }); }
   function renderProg(p){
     var h=[], ts=p.todayStat, g=p.goal;
-    h.push('<a class="card" href="'+$('anCard').href+'"'+(IN_GAS?' target="_blank"':'')+' style="display:block;font-weight:700;text-decoration:none;color:inherit">📊 弱点分析を見る（弱い章・繰り返し間違える問題・模試）</a>');
+    h.push('<a class="card" href="'+$('anCard').href+'"'+(IN_GAS?' target="_blank"':'')+' style="display:block;font-weight:700;text-decoration:none;color:inherit">📊 伸びと弱点を見る（この7日の伸び・弱い章・模試）</a>');
     // 今日
     var goalTxt='';
     if (g.daily>0){ var left=g.daily-ts.n;
