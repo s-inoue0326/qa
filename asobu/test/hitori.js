@@ -36,8 +36,10 @@ async function run(br, size) {
   await open(pk(1)); await go(); await set(); await go(); await p.waitForSelector('#go'); await p.waitForTimeout(500); is('1年生の紙は、3年生に出さない', await p.locator('#pk').count(), 0);
   // 5. 1人分だけのリンク：名前も聞かない
   await open(); await go(N.make([LIST[3]])); await p.waitForSelector('.chm'); is('1人分のリンク', (await info()).own, 'main'); await go(); await p.waitForSelector('.chm');
-  // 6. 記録が2つあって、名前が無い端末：1回だけ聞く
-  await open(); await go(); await seed('main', 1, 4); await seed('p2', 2, 9); await go(); await p.waitForSelector('.own'); await p.waitForTimeout(150); await shot('9記録から'); await p.click('[data-n="1"]'); await ov('のゲームにする'); await tap(0); await p.waitForSelector('#go'); await go(); await p.waitForSelector('#go'); is('次からは聞かない', [(await info()).id, await p.locator('.nms').count()], ['p2', 0]);
+  // 6. 記録が2つ以上あって、名前が無い端末：聞かずに、最後に遊んだ記録で始める。レベルが低くても同じ。ほかの記録は残り、「おうちの方へ」から開ける
+  await open(); await go(); await seed('main', 1, 18); await seed('p3', 3, 1); await seed('p4', 3, 1); await go(); await p.waitForSelector('.title:not(.nmt) #go'); is('最後に遊んだ記録', [(await info()).id, (await info()).own, (await info()).all.length, await p.locator('.nms').count()], ['p4', 'p4', 3, 0]);
+  await adult(); await shot('9記録から'); await tap(1); await p.waitForSelector('.own'); await p.click('[data-n="0"]'); await ov('のゲームにする'); await tap(0); await p.waitForSelector('.title:not(.nmt) #go'); await go(); await p.waitForSelector('#go'); is('大人が変えた後', (await info()).id, 'main');
+  await go(N.make(LIST)); await p.waitForSelector('.own'); await p.click('[data-n="0"]'); await ov('のゲームにする'); await tap(0); await ov('続きから'); is('今の記録が、いちばん上', /レベル18/.test(await p.textContent('.ov button[data-i="0"]')), true); await tap(0); await p.waitForTimeout(300); if (await p.locator('.ov').count()) await tap(0); await kid('てんけんいち');
   // 7. 前の版で名前を4人分入れた端末：1回だけ聞く
   await open(); await go(); await seed('main', 3, 8); await p.evaluate(async function (l) { await Namae.put(Namae.place(l, []).map(function (x) { return x; })); }, LIST); await go(); await p.waitForSelector('.own'); await p.click('[data-n="0"]'); await ov('のゲームにする'); await tap(0); await kid('てんけんいち'); is('前の版から', await info(), { own: 'main', id: 'main', all: [['main', 8, 80, 'g3']] });
   // 8. 保存できない時：前のまま
