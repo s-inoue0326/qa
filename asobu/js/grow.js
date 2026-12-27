@@ -144,7 +144,11 @@
     T.kanjiPick = function (g, cur, prev, day, rand, last) {
       var K = g.kan || (g.kan = {}), t = dayNo(day), all = cur.concat(prev), ok = function (c) { return [].concat(last || []).indexOf(c) < 0; }, old = all.filter(function (c) { return K[c] && ok(c); }), due = old.filter(function (c) { return K[c].due <= t; }).sort(function (a, b) { return K[a].due - K[b].due || K[a].b - K[b].b; });
       function next() { var l = rand() < R.kanji.prev ? prev : cur, x = l.filter(function (c) { return !K[c] && ok(c); })[0]; return x || all.filter(function (c) { return !K[c] && ok(c); })[0]; }
-      if (due.length && (rand() >= R.kanji.fresh || old.length >= 8 && due.length >= 8)) return due[Math.floor(rand() * Math.min(3, due.length))];
+      // 苦手な字（z が2以上。core.js の jiMark）は多めに出す。たまっている間は、新しい字をほとんど足さない
+      var J0 = R.kanji.sore, sore = all.filter(function (c) { return K[c] && K[c].z >= 2 && ok(c); }), full = sore.length >= J0.full, sd = sore.filter(function (c) { return K[c].due <= t; });
+      if (sd.length && rand() < J0.rate) return sd[Math.floor(rand() * sd.length)];
+      if (full && !due.length) { var more = sore.filter(function (c) { return K[c].day !== day || (K[c].k || 0) < J0.max; }); if (more.length && rand() < J0.rate) return more[Math.floor(rand() * more.length)]; }
+      if (due.length && (rand() >= (full ? J0.fresh : R.kanji.fresh) || old.length >= 8 && due.length >= 8)) return due[Math.floor(rand() * Math.min(3, due.length))];
       return next() || due[0] || old[Math.floor(rand() * old.length)] || all[0];
     };
     // 1字 書き終わった。a = { c:字, q:'a'きれい|'b'書けた|'c'雑|'d'ちがう, saw:お手本を見た, day }。入った経験値を返す。お手本を見たら よくても 'c'
