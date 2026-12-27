@@ -94,9 +94,9 @@
   // 大人向け：この14日に押した時の一覧
   X.html = function (s) {
     var l = (Array.isArray(s.kimo) ? s.kimo : []).filter(function (e) { return e && isFinite(e.t) && Date.now() - e.t < 14 * 864e5; }).slice(-20).reverse(), z = function (v) { return ('0' + v).slice(-2); };
-    return '<p>画面の左はしの雲のボタンを押すと、音と動きが止まり、丸が息に合わせてふくらみます。使うのは「怒り始め」です。機嫌のよい時に、一緒に3回ためしておいてください。丸にぴったり合わせなくてよく、吐く方だけまねしても大丈夫です。</p>'
-      + (l.length ? '<table class="ad"><tr><th>日時</th><th>始めてから</th><th>していた事</th><th>きっかけ</th><th>息</th><th>気持ち</th></tr>' + l.map(function (e) { var d = new Date(e.t); return '<tr><td>' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + z(d.getMinutes()) + '</td><td>' + (isFinite(e.m) ? +e.m + '分' : '−') + '</td><td>' + (PLACE[e.p] || PLACE.o) + '</td><td>' + ({ swing: '振った', throw: '落ちた・投げた' }[e.w] || 'ボタン') + '</td><td>' + (+e.n || 0) + '回</td><td>' + (NAME[e.k] || '−') + '</td></tr>'; }).join('') + '</table>' : '<p>この14日は、まだ使っていません。</p>')
-      + '<p class="sub">「どんな時に起きやすいか」を見るための記録です。回数が多い・少ないの良し悪しはありません。「息」は、丸が動いた回数です。同じ問題で何度も休む時は、難しさが合っていないかを先に見てください。本人に見せて問いただすのには使わないでください。爆発している最中は、iPadを伏せて、大人がそばにいる方が先です。</p>';
+    return '<p>画面の左はしの雲のボタンを押すと、音と動きが止まり、丸が息に合わせてふくらみます。使うのは「おこり始め」です。落ち着いている時に、一緒に3回ためしておいてください。丸にぴったり合わせなくてよく、息をはく方だけまねしても大丈夫です。</p>'
+      + (l.length ? '<table class="ad"><tr><th>日時</th><th>始めてから</th><th>していた事</th><th>きっかけ</th><th>息</th><th>気持ち</th></tr>' + l.map(function (e) { var d = new Date(e.t); return '<tr><td>' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + z(d.getMinutes()) + '</td><td>' + (isFinite(e.m) ? +e.m + '分' : '−') + '</td><td>' + (PLACE[e.p] || PLACE.o) + '</td><td>' + ({ swing: 'ふった', throw: '落ちた・投げた' }[e.w] || 'ボタン') + '</td><td>' + (+e.n || 0) + '回</td><td>' + (NAME[e.k] || '−') + '</td></tr>'; }).join('') + '</table>' : '<p>この14日は、まだ使っていません。</p>')
+      + '<p class="sub">「どんな時に起きやすいか」を見るための記録です。回数が多くても少なくても、よい・悪いはありません。「息」は、丸が動いた回数です。同じ問題で何度も休む時は、難しさが合っていないかを先に見てください。本人に見せて問いただすのには使わないでください。強くおこっている間は、iPadを置いて、大人がそばにいる方が先です。</p>';
   };
   // o＝{ save(): 今の記録, put(): 保存, move(): 動きを読んでよいか, busy(): 夜やほかのお知らせの間か, mins(): 開いてからの分, stop(): 止めて、元へ戻す関数を返す, place(): していた所, pal(): 相棒の絵, say(文), hush() }
   var MZ = {}, hear = false;

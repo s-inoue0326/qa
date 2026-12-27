@@ -5,6 +5,8 @@ module.exports = async function (p, packs) {
   if (!process.env.IN) await p.addInitScript(function () { document.addEventListener('DOMContentLoaded', function () { if (!window.GameCore) return; var m = GameCore.make; GameCore.make = function () { var C = m.apply(this, arguments); C.askIn = function () { return false; }; return C; }; }); });
   // 指で線を引く遊びの始まりの案内は、見た後にしておく（案内そのものは yubi_look.js が見る）
   await p.addInitScript(function () { try { if (localStorage.getItem('annai')) return; var m = {}; ['ten', 'musubi', 'meiro'].forEach(function (k) { m[k] = { n: 1, d: Date.now() }; }); localStorage.setItem('annai', JSON.stringify(m)); } catch (e) {} });
+  // 世界の伝説（densetsu.js）も、見た後にしておく（文と画面は test/densetsu.js が見る）
+  await p.addInitScript(function (ids) { try { if (localStorage.getItem('densetsu')) return; var m = {}; ids.forEach(function (k) { m[k] = 1; }); localStorage.setItem('densetsu', JSON.stringify(m)); } catch (e) {} }, Object.keys(require('../js/densetsu.js').all));
   // 問題を1つ選ぶ前に候補をたくさん作るので、答えは、選ばれた問題から取る
   await p.addInitScript(function () { document.addEventListener('DOMContentLoaded', function () { if (!window.GameCore) return; var m = GameCore.make; GameCore.make = function () { var C = m.apply(this, arguments); ['maMake', 'subMake'].forEach(function (k) { var f = C[k]; C[k] = function () { var z = f.apply(this, arguments), l = window.__q; if (k === 'maMake' && l) z = { step: z.step, x: JSON.parse(JSON.stringify(l[(window.__qi = (window.__qi || 0) + 1) % l.length][2])) }; if (z) window.__ans = z.x.a; return z; }; }); return C; }; }); });
   await p.addInitScript(function () { document.addEventListener('DOMContentLoaded', function () {

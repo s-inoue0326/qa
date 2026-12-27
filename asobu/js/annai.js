@@ -30,6 +30,7 @@
   var MONO = {   // まん中が 0,0。だいたい 44×44
     ball: ball('#ff6b57'), snow: ball('#ffffff'),
     pins: [-22, 0, 22].map(function (x) { return box(x - 7, -20, 14, 38, '#fff') + '<rect x="' + (x - 5.5) + '" y="-11" width="11" height="5" fill="#ff5a4d"/>'; }).join(''),
+    kodo: '<path d="M0 21-21 1V-11L-13-19-5-17 0-10 5-17 13-19 21-11V1z" fill="#ff4f6d" stroke="#2b2340" stroke-width="3" stroke-linejoin="round"/>',
     drum: box(-26, -12, 52, 30, '#ff8a4d') + '<ellipse cy="-12" rx="26" ry="9" fill="#fff8e6" stroke="#2b2340" stroke-width="3"/>',
     block: box(-22, -22, 44, 44, '#7ccf5a') + '<path d="M-20-9h40" stroke="#4f9a3a" stroke-width="4"/>',
     map: box(-28, -24, 56, 48, '#fff8e6') + '<path d="M-28-8h56M-28 8h56M-9-24v48M9-24v48" stroke="#d9c9a0" stroke-width="2"/><path d="M-7-7 7 7M7-7-7 7" stroke="#ff3d5a" stroke-width="6" stroke-linecap="round"/>',
@@ -105,8 +106,9 @@
     var lines = L.map(function (x) { return '<p class="an-l ' + x[0] + '" data-an="' + x[0] + '">' + (x[1] ? '<b>' + x[1] + '</b>' : '') + '<span>' + F(x[2]) + '</span></p>'; }).join('');
     var stage = '<div class="an-s">' + (q.img ? '<img src="' + q.img + '" alt="">' : '') + (full ? demo(q.te) : '') + '</div>';
     var html = '<div class="mi-pn an' + (full ? '' : ' an-2') + (q.still ? ' still' : '') + ' novb">' + (full ? '<h2>' + F(q.t) + '</h2><div class="an-g">' + stage + '<div>' + lines + '</div></div>' : stage + lines)
-      + '<div class="an-c"><button data-back data-bk' + (q.ov ? ' hidden' : ' class="an-bk"') + '>もどる</button>' + (full ? able() ? '<button data-re>もういちど きく</button>' : '' : '<button data-full>あそびかた</button>') + '<button class="go">' + label + '</button></div></div>';
+      + '<div class="an-c"><button data-back data-bk' + (q.ov ? ' hidden' : ' class="an-bk"') + '>もどる</button>' + (full ? (root.Densetsu && Densetsu.has(q.id) ? '<button data-dn>ものがたり</button>' : '') + (able() ? '<button data-re>もういちど きく</button>' : '') : '<button data-full>あそびかた</button>') + '<button class="go">' + label + '</button></div></div>';
     var o; if (q.ov) o = q.ov(html); else { o = document.createElement('div'); o.className = 'an-own'; o.innerHTML = html; document.body.appendChild(o); }
+    var dn = o.querySelector('[data-dn]'); if (dn) dn.onclick = function () { hush(); root.Densetsu.open(q.id, { small: /_k$/.test(q.id), img: q.img, still: q.still }); };
     return new Promise(function (ok) {
       var over = false, turn = 0, need = 1800 + plain(q.goal).length * 130, heard = !able(), t0 = Date.now(), go = o.querySelector('.go'), ls = [].map.call(o.querySelectorAll('.an-l'), function (e, i) { return { t: plain(L[i][2]), el: e }; });
       function end(v) { if (over) return; over = true; hush(); if (o.isConnected) o.remove(); ok(v); }
@@ -118,7 +120,8 @@
       rest(450).then(function () { if (!live()) return; if (able()) talk(); else { go.classList.add('an-now'); if (!full) next(); } });
     });
   }
-  function start(q) {
+  function start(q) { var D = root.Densetsu; return D ? D.start(q.id, { small: /_k$/.test(q.id), img: q.img, still: q.still }).then(function () { return go(q); }) : go(q); }   // はじめて来た世界だけ、先に伝説（densetsu.js）
+  function go(q) {
     var full = first(q.id);
     return show(q, full, 'あそぶ').then(function (r) { return r.full ? show(q, true, 'あそぶ') : r; }).then(function (r) { if (r.go) { done(q.id, r.heard); return true; } if (q.back) q.back(); return new Promise(function () {}); });   // もどった時は、始まりを待っている方へは何も返さない
   }
