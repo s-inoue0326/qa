@@ -205,7 +205,7 @@
     C.mixMake = function (s, rand, plain) { var b = C.mixSub(s), z; for (var i = 0; b && i < 20; i++) { z = C.subMake(s, b, rand); if (plain(z.x.q).length <= 26 && z.x.c.every(function (c) { return plain(c).length <= 9; })) { z.b = b; return z; } } return null; };
     C.subFight = function (s, B, r, day) { var e = C.subDone(s, r, day); B.ask = (B.ask || 0) + 1; return e; };   // 戦いの中の ほかの教科（この手番の問題は解いた、と数える）
     // よける は、続けて dodgeRow 回まで。その次は書いて受ける（ちがっても「雑」と同じ軽さ。よけるより損にしない）
-    C.mustWrite = function (s) { return (s.dodged || 0) >= R.guard.dodgeRow; };
+    C.mustWrite = function (s) { return !s.opt.free && (s.dodged || 0) >= R.guard.dodgeRow; };
     C.guarded = function (s, dodge) { s.dodged = dodge ? (s.dodged || 0) + 1 : 0; };
     // ---- レース。コインは1回目で合った数で決め、1日の回数をこえたら増えない ----
     C.miniDone = function (s, right, day, V) { var d = s.mini = s.mini && s.mini.d === day ? s.mini : { d: day, n: 0 }, c = d.n < V.perDay ? Math.min(right, V.max) * V.coin : 0; if (right) d.n++; s.coin += c; return { coin: c, left: Math.max(0, V.perDay - d.n) }; };   // ゲームセンター

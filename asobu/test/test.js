@@ -221,7 +221,7 @@ Object.keys(R.mode).forEach(function (hard) { ['random', 'normal'].forEach(funct
   // 特訓で同じ問題をくり返しても「身についた」にはならない
   s = C.newSave(7); C.setMath(s, 2, 1); for (n = 0; n < 5; n++) T.answer(s.hero, { step: 5, k: 'q' + n, right: false, day: '2026-12-26' }); for (n = 0; n < 10; n++) T.answer(s.hero, { step: 5, k: 'q' + n % 5, right: true, same: true, day: n < 5 ? '2026-12-26' : day }); if (T.mastered(s.hero, 5)) ng('同じ5問で身についた');
   // よけるは2回まで。ほかの教科は5問に1問
-  s = C.newSave(8); C.guarded(s, true); if (C.mustWrite(s)) ng('よける1回'); C.guarded(s, true); if (!C.mustWrite(s)) ng('よける2回'); C.guarded(s, false); if (C.mustWrite(s)) ng('書いたら戻る');
+  s = C.newSave(8); C.guarded(s, true); if (C.mustWrite(s)) ng('よける1回'); C.guarded(s, true); if (!C.mustWrite(s)) ng('よける2回'); s.opt.free = true; if (C.mustWrite(s)) ng('よける 何回でも'); s.opt.free = false; C.guarded(s, false); if (C.mustWrite(s)) ng('書いたら戻る');
   C.initSub(s, 3); var mx = {}; for (n = 0; n < 100; n++) { var z = C.mixSub(s); if (z) mx[z] = (mx[z] || 0) + 1; } console.log('戦いに出る ほかの教科（100問中）', JSON.stringify(mx)); if (Object.keys(mx).length !== C.subOn(s).length || Object.keys(mx).reduce(function (a, k) { return a + mx[k]; }, 0) !== 20) ng('ほかの教科');
 })();
 console.log(bad ? 'NG ' + bad + '件' : 'OK'); process.exit(bad ? 1 : 0);
