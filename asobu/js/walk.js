@@ -37,10 +37,12 @@
       if (dir) { var d = M.DIR[dir]; if (performance.now() - ended > 60) slow = 0.75; used = true; return step(x + d[0], y + d[1]); }
       if (held) return false;
       if (route.length) { var p = route.shift(); return step(p[0], p[1]); }
-      if (want) { var w = want; want = null; var near = M.blocksOf(w, st).filter(function (p) { return Math.abs(p[0] - x) + Math.abs(p[1] - y) <= 1; })[0]; if (near) { if (near[0] !== x) face = near[0] < x; fire(w); } }
+      if (want) { var w = want; want = null; var near = M.blocksOf(w, st).filter(function (p) { return Math.abs(p[0] - x) + Math.abs(p[1] - y) <= 1; })[0] || M.touch(w, x, y, st) && w.at; if (near) { if (near[0] !== x) face = near[0] < x; fire(w); } }
       return false;
     }
-    function go(tx, ty, e) { var b = e ? M.blocksOf(e, st)[0] : [tx, ty]; if (e && e.block && !st.done(e)) b = e.block.reduce(function (m, p) { return Math.abs(p[0] - x) + Math.abs(p[1] - y) < Math.abs(m[0] - x) + Math.abs(m[1] - y) ? p : m; }, b); route = M.path([x, y], b, sol); if (e && route.length && route[route.length - 1][0] === b[0] && route[route.length - 1][1] === b[1]) route.pop(); want = e || null; }
+    function go(tx, ty, e) { var b = e ? M.blocksOf(e, st)[0] : [tx, ty]; if (e && e.block && !st.done(e)) b = e.block.reduce(function (m, p) { return Math.abs(p[0] - x) + Math.abs(p[1] - y) < Math.abs(m[0] - x) + Math.abs(m[1] - y) ? p : m; }, b); route = M.path([x, y], b, sol); if (e && route.length && route[route.length - 1][0] === b[0] && route[route.length - 1][1] === b[1]) route.pop(); want = e || null;
+      if (e && e.over) { var q = route.length ? route[route.length - 1] : [x, y], ok = M.touch(e, q[0], q[1], st), best = ok ? route : null; e.over.forEach(function (p) { var r = p[0] === x && p[1] === y ? [] : M.path([x, y], p, sol), z = r.length ? r[r.length - 1] : [x, y]; if (z[0] === p[0] && z[1] === p[1] && (!best || r.length < best.length)) best = r; }); if (best) route = best; }   // 植えこみごしの方が近ければ、そこへ
+    }
     W.go = go; W.pos = function () { return [x, y]; }; W.idle = function () { return t >= 1 && !held && !route.length && !want; };
     var HOLD = 280, ended = 0;
     W.press = function (d) { if (held !== d) { since = t < 1 && since ? since : performance.now(); at = performance.now(); used = false; } held = look = d; route = []; want = null; };
@@ -48,7 +50,7 @@
     W.run = function (v) { fast = v ? 1.7 : 1; };
     // となりの出来事を起こす（A ボタン）。向いている方を先に見る。何も無ければ false
     W.act = function () {
-      if (o.busy()) return true; if (t < 1) return true; var e = [look, '', 'up', 'left', 'right', 'down'].map(function (d) { var q = M.DIR[d] || [0, 0]; return M.eventAt(x + q[0], y + q[1], st); }).filter(function (q) { return q && !unseen(q); })[0]; if (!e) return false;
+      if (o.busy()) return true; if (t < 1) return true; var e = [look, '', 'up', 'left', 'right', 'down'].map(function (d) { var q = M.DIR[d] || [0, 0]; return M.eventAt(x + q[0], y + q[1], st); }).filter(function (q) { return q && !unseen(q); })[0], ov = M.overAt(x, y)[0]; if (ov && (!e || look === 'up' && ov.at[1] < y)) e = ov; if (!e) return false;
       var p = M.blocksOf(e, st)[0]; if (p[0] !== x) face = p[0] < x; fire(e); return true;
     };
     function tileAt(ev) { var r = c.getBoundingClientRect(), z = c.clientWidth / (r.width || 1), px = (ev.clientX - r.left) * z * dpr + cam[0], py = (ev.clientY - r.top) * z * dpr + cam[1]; return [Math.floor(px / (U * k)), Math.floor(py / (U * k)), px, py]; }
@@ -105,7 +107,7 @@
         if (a.pixel) { var z0 = B / a.img.u; Y = (m.y + 0.92) * B - cam[1]; g.drawImage(a.img, X - a.img.width * z0 / 2, Y - (a.img.height - (a.img.dn || 0)) * z0, a.img.width * z0, a.img.height * z0); s = B; }
         else { if (!a.flat) shadow(X, Y, s * 0.8); sprite(g, a.img, X, Y + s * 0.03 + (still || !a.live ? 0 : -Math.abs(Math.sin(time * 2.4 + m.n)) * B * 0.06), s, a.flip); }
         if (m.e) boxes.push([X + cam[0] - s * (a.pixel ? 0.5 : 0.36), Y + cam[1] - s * (a.pixel ? 1 : 0.8), X + cam[0] + s * (a.pixel ? 0.5 : 0.36), Y + cam[1], m.e]);
-        if (m.e && calm(m.e) && Math.abs(m.x - x) + Math.abs(m.y - y) <= 1) near.push([X, Y - (a.pixel ? Math.min(1.5 * B, a.img.height * B / a.img.u) : s * 0.95), m.e]);
+        if (m.e && calm(m.e) && (Math.abs(m.x - x) + Math.abs(m.y - y) <= 1 || m.e.over && M.touch(m.e, x, y, st) && m.x === m.e.at[0] && m.y === m.e.at[1])) near.push([X, Y - (a.pixel ? Math.min(1.5 * B, a.img.height * B / a.img.u) : s * 0.95), m.e]);
         if (m.e && W.goal === m.e && a.gate !== true) { var yy = Y - (a.pixel ? 1.7 * B : s * 0.95) - (still ? 0 : Math.abs(Math.sin(time * 3.2)) * B * 0.18), z = B * 0.22; g.fillStyle = '#ffd22e'; g.strokeStyle = '#7a3600'; g.lineWidth = k * 1.5; g.lineJoin = 'round'; g.beginPath(); g.moveTo(X - z, yy - z * 1.3); g.lineTo(X + z, yy - z * 1.3); g.lineTo(X, yy); g.closePath(); g.stroke(); g.fill(); }
       }
       if (o.onHero) o.onHero((hx - cam[0]) / dpr, (hy - cam[1]) / dpr);

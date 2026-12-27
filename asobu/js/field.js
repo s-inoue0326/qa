@@ -18,6 +18,9 @@
     M.solids = function (st) { var o = Object.assign({}, hard); (st.extra || []).forEach(function (p) { o[key(p[0], p[1])] = 1; }); F.ev.forEach(function (e) { if (!(st.hide && st.hide(e)) && !M.soft(e, st)) M.blocksOf(e, st).forEach(function (p) { o[key(p[0], p[1])] = 1; }); }); return o; };
     M.free = function (x, y, sol) { return WALK.indexOf(M.tile(x, y)) >= 0 && !sol[key(x, y)]; };
     M.eventAt = function (x, y, st) { return F.ev.filter(function (e) { return M.blocksOf(e, st).some(function (p) { return p[0] === x && p[1] === y; }); })[0] || null; };
+    // over＝となりではないが、店の正面なので話せるマス（植えこみごしに買える店）
+    M.overAt = function (x, y) { return F.ev.filter(function (e) { return (e.over || []).some(function (p) { return p[0] === x && p[1] === y; }); }); };
+    M.touch = function (e, x, y, st) { return M.blocksOf(e, st).some(function (p) { return Math.abs(p[0] - x) + Math.abs(p[1] - y) <= 1; }) || (e.over || []).some(function (p) { return p[0] === x && p[1] === y; }); };   // ここから話せるか
     // from から to へのいちばん近い道。to に入れないときは、そのとなり（まで行けないときは、いちばん近い所）まで
     M.path = function (from, to, sol) {
       var B = [[from]], cost = {}, prev = {}, seen = {}, best = from, bd = 1e9, i, c, d, goalFree = M.free(to[0], to[1], sol); prev[key(from[0], from[1])] = null; cost[key(from[0], from[1])] = 0;   // 砂の道は1、草の上は2の遠さとして、道なりに歩く
