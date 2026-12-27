@@ -50,8 +50,8 @@
       var tm = setInterval(function () { if (me !== no || Date.now() - t0 > max) f(); }, 120); if (speechSynthesis.paused) speechSynthesis.resume(); speechSynthesis.speak(u);
     });
   }
-  async function say(l) {
-    stop(); if (!ok()) return false; var me = no; duck(true); l = [].concat(l);
+  async function say(l) { if (root.Yoru && root.Yoru.on() && !root.Yoru.talk) return false;   // 夜の画面の間は、下の画面の声を出さない
+    stop(); if (!ok() || root.document && document.hidden) return false; var me = no; duck(true); l = [].concat(l);
     try {
       for (var i = 0; i < l.length; i++) {
         var x = typeof l[i] === 'string' ? { t: l[i] } : l[i], t = text(x.t); if (x.el && !x.el.isConnected) break; if (x.el) { light(x.el); if (x.el.scrollIntoView) x.el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }

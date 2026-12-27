@@ -119,7 +119,7 @@
   X.start = function (o) {
     O = o; K = o.K; document.head.appendChild(el('<style>' + css + '</style>')); silent(); setInterval(step, 1000);
     // Safari を閉じた後など、許可が切れている時：「あそぶ」などを押した時に、1日1回だけ聞く（説明は、はじめの1回だけ）
-    root.addEventListener('click', function (e) { if (e.isTrusted && e.target.closest && e.target.closest('#go,.chm [data-p],.nms [data-n]') && O.save() && (O.save().karada || {}).told && mayAsk()) request(); }, true);
+    root.addEventListener('click', function (e) { if (e.isTrusted && e.target.closest && e.target.closest('#go,.nms [data-n]') && O.save() && (O.save().karada || {}).told && mayAsk()) request(); }, true);
   };
   X.state = function () { return state; }; X.request = function () { if (state === 'ask') return request(); return Promise.resolve(state); }; X.info = function () { return { now: now, pose: P, run: R, state: state, busy: busy }; };
 })(typeof window === 'undefined' ? globalThis : window);

@@ -1,0 +1,15 @@
+// 逃げた後の出会いの点検。node asobu/test/nigeru.js <asobuフォルダ>（-v で、歩いた数ごとの割合を出す）
+var d=require('path').resolve(process.argv[2]||'asobu'),R=require(d+'/data/rules.json'),G=require(d+'/js/engine.js'),A=require(d+'/data/town.json'),F=require(d+'/data/field.json'),M=require(d+'/js/field.js').make(F),C=require(d+'/js/core.js').make(R,G,A),K=R.meet.flee,n=0,ng=0;
+function ok(t,v){n++;if(!v){ng++;console.log('NG',t)}}
+ok('逃げていなければ いつもどおり',C.meetEase(null,[1,1])===1);ok('すぐ後は出ない',C.meetEase({at:[1,1],n:K.quiet},[30,30])===0);ok('途中は半分',C.meetEase({at:[1,1],n:K.quiet+K.back/2},[30,30])===.5);ok('もとに戻る',C.meetEase({at:[1,1],n:K.quiet+K.back},[30,30])===1);
+ok('逃げた場所の近くは まだ出ない',C.meetEase({at:[1,1],n:K.long-1},[1+K.near,1])===0&&C.meetEase({at:[1,1],n:K.long-1},[2+K.near,1])===1&&C.meetEase({at:[1,1],n:K.long},[1,1])===1);
+// 逃げてから次に出会うまでの歩数。at＝逃げた場所からの遠さ（0＝その場をうろうろ、9＝先へ歩く）
+function run(tile,fl,dist,max,auto){var a=[],i,k;for(i=0;i<3000;i++){var s=C.newSave(i+1),f=fl?{at:[0,0],n:0}:null;s.friend='p1';s.friends=['p1'];s.clear=8;for(k=1;k<400;k++){if(f)f.n++;if(C.meet(s,tile,k,{nodes:[0,2]},!!auto,max,C.meetEase(f,[Math.min(dist,k),0])))break}a.push(k)}a.sort(function(x,y){return x-y});return{min:a[0],mid:a[1500],mean:a.reduce(function(x,y){return x+y},0)/3000,max:a[2999],by:function(N){return a.filter(function(x){return x<=N}).length/3000}}}
+var T=[['草むら',',',9],['道',':',9],['草むらで その場をうろうろ',',',2]].map(function(z){var o=run(z[1],0,z[2]),w=run(z[1],1,z[2]);ok(z[0]+' 静かな歩数',w.min>(z[2]>K.near?K.quiet:K.long-1));return[z[0],o,w]});
+var h=run(':',1,9,R.meet.hw.max),h2=run(':',1,2,R.meet.hw.max);ok('宿題の敵は、逃げても必ずまた出る '+h.max,h.min>K.quiet&&h.max<=K.quiet+K.back);ok('宿題 その場をうろうろ '+h2.max,h2.min>=K.long&&h2.max<=K.long);
+if(process.argv.indexOf('-v')>0){T.forEach(function(t){console.log(t[0],'｜前 最短'+t[1].min+' 平均'+t[1].mean.toFixed(0)+' 20歩以内'+(t[1].by(20)*100).toFixed(0)+'% 30歩以内'+(t[1].by(30)*100).toFixed(0)+'%｜後 最短'+t[2].min+' 平均'+t[2].mean.toFixed(0)+' 20歩以内'+(t[2].by(20)*100).toFixed(0)+'% 30歩以内'+(t[2].by(30)*100).toFixed(0)+'%')});var ho=run(':',0,9,R.meet.hw.max);console.log('宿題（道）｜前 平均'+ho.mean.toFixed(0)+' 最長'+ho.max+'｜後 平均'+h.mean.toFixed(0)+' 最長'+h.max)}
+// 道の決まった敵は、どれも道をふさいでいる（逃げても、勝つまで先の出来事へは行けない）
+var L=F.ev.filter(function(e){return e.node!=null}).sort(function(a,b){return a.node-b.node||(a.i||0)-(b.i||0)});
+L.forEach(function(e,k){var done=function(x){return L.indexOf(x)>=0&&L.indexOf(x)<k},st={done:done,extra:[],wait:function(x){return x===e},hide:function(x){return x.kind==='battle'&&!x.show&&!done(x)&&x!==e}},sol=M.solids(st),seen={},q=[F.start.slice()],later=[];seen[M.key(F.start[0],F.start[1])]=1;
+ while(q.length){var c=q.pop();Object.keys(M.DIR).forEach(function(z){var p=[c[0]+M.DIR[z][0],c[1]+M.DIR[z][1]],s=M.key(p[0],p[1]);if(seen[s])return;var v=M.eventAt(p[0],p[1],st);if(v&&v.node!=null&&!done(v)){if(v!==e)later.push(v.id);return}if(M.free(p[0],p[1],sol)){seen[s]=1;q.push(p)}})}ok(e.id+' を よけて先へ行ける '+later,!later.length)});
+console.log(n+'件中 NG '+ng);process.exit(ng?1:0);

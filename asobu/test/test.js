@@ -12,7 +12,7 @@ var vs = fs.readFileSync(P + 'index.html', 'utf8').match(/"js\/\w+\.js\?v=\d+/g)
   var D = J('data/dex.json'), ids = R.monsters.concat(A.starters).map(function (m) { return m.id; }), s = C.newSave(1);
   if (D.order.slice().sort().join() !== ids.sort().join()) ng('ずかんの番号'); Object.keys(D.txt).forEach(function (k) { if (ids.indexOf(k) < 0 || D.txt[k].length > R.text.maxLines) ng('ずかんの説明 ' + k); D.txt[k].forEach(function (l) { if (l.length > R.text.maxChars || KAN.test(l)) ng('文 ' + l); }); });
   C.dex(s, D).forEach(function (d) { if (d.art && !d.txt.length) ng('ずかんの説明がない ' + d.id); if (d.art) ['smile', 'wild'].forEach(function (k) { if (!d.pet && !d.egg && !fs.existsSync(P + art.monster[k].replace('{id}', d.id))) ng('絵がない ' + d.id); }); if (R.beats[d.weak] !== d.m.type) ng('よわい いろ ' + d.id); });
-  var n = function () { return C.dex(s, D).filter(function (d) { return d.st; }).length; }; if (n() !== 3) ng('はじめのずかん'); s.met.e01 = 1; s.beaten.e02 = 1; if (n() !== 5) ng('会ったずかん');
+  var n = function () { return C.dex(s, D).filter(function (d) { return d.st; }).length; }; if (n() !== 4) ng('はじめのずかん'); s.met.e01 = 1; s.beaten.e02 = 1; if (n() !== 6) ng('会ったずかん');
   var f = function (q) { return C.dexFind(C.dex(s, D), q).map(function (d) { return d.id; }).join(); }; if (f('こう') !== 'e01' || f('ルーバ') !== '' || f('').split(',').length !== ids.length) ng('ずかんで さがす');
 })();
 // 設計図：どの段も作れて、かくれたブロックが無く、答えが合い、1つ ずらすと合わない。段の上がり下がり
@@ -83,6 +83,10 @@ files.forEach(function (f) { if (!fs.existsSync(P + f)) ng('絵がない ' + f);
   A.nodes.forEach(function (nd, i) { var c = F.ev.filter(function (e) { return e.node === i; }).length; if (c !== (nd.foes ? nd.foes.length : 1)) ng('マス' + (i + 1) + 'の出来事の数'); });
   var plot = []; F.plots.forEach(function (p) { [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(function (d) { plot.push([p[0] + d[0], p[1] + d[1]]); if (!M.free(p[0] + d[0], p[1] + d[1], {})) ng('おうちの場所 ' + p); }); }); if (F.plots.length < C.pool().filter(function (m) { return !C.isKid(m.id); }).length) ng('おうちの場所が足りない');
   function ok(p, st) { var q = M.path(F.start, p, M.solids(st)), z = q.length ? q[q.length - 1] : F.start; return Math.abs(z[0] - p[0]) + Math.abs(z[1] - p[1]) <= 1; }
+  // お店やあそぶ所：絵の正面（南。植えこみ1列ごしも）に立てる所があれば、必ずそこから話せる。家が全部建っても同じ
+  [[], [].concat.apply([], F.plots.map(function (p) { return [[p[0], p[1]], [p[0] + 1, p[1]], [p[0], p[1] + 1], [p[0] + 1, p[1] + 1]]; }))].forEach(function (x) { var st = { done: function () { return true; }, extra: x }, sol = M.solids(st); F.ev.filter(function (e) { return ['shop', 'mini', 'race', 'rest', 'tochi'].indexOf(e.kind) >= 0; }).forEach(function (e) {
+    var a = e.at, l = [[a[0], a[1] + 1], [a[0], a[1] + 2]].filter(function (p) { return M.free(p[0], p[1], sol); }), f = l[0]; if (!f || !M.touch(e, f[0], f[1], st)) ng('正面から話せない：' + e.id); (e.over || []).forEach(function (p) { if (!M.free(p[0], p[1], sol) || !ok(p, st)) ng('話せるはずのマスに行けない：' + e.id + p); });
+  }); });
   [[], plot].forEach(function (x) {
     var end = {}, st = { done: function (e) { return !!end[e.id]; }, extra: x }, e, walk = 0;
     while ((e = M.goal(st))) { if (!near(e, st)) return ng('行けない ' + e.id); F.ev.forEach(function (f) { if (f.node != null && !end[f.id] && f !== e && (f.node > e.node || f.i > e.i) && near(f, st)) ng(e.id + ' の前に ' + f.id + ' へ行ける'); }); end[e.id] = 1; if (++n > 99) return ng('終わらない'); }
@@ -250,4 +254,26 @@ Object.keys(R.mode).forEach(function (hard) { ['random', 'normal'].forEach(funct
   });
   s.hero.won = 0; if (C.tale(s) || C.records(s).length) ng('1章に頼みごと'); s.hero.won = R.boss.order.length; if (C.tale(s) || C.records(s).length !== R.boss.order.length) ng('全部の後'); s.hero.won = 3; s.tale = { w: 2, i: 2, on: true, n: 5 }; if (C.tale(s).phase !== 'hear') ng('次の章で頼みごとが始めにもどる');
 })();
+// 町の力・特別な材料：1回目の正解だけで1ふえ、同じ問題は1日1回。5問で1箱。まちがいでは減らない
+(function () {
+  var s = C.newSave(5), q = function (k, ok, o) { C.solved(s, Object.assign({ step: 1, k: k, right: ok }, o), 'd1'); }; q('a', false); if (C.machi(s) !== 0) ng('町の力：まちがいで増えた'); q('a', true); q('a', true); q('b', true, { same: true }); if (s.tane !== 1) ng('同じ問題を2回数えた ' + s.tane); C.solved(s, { step: 1, k: 'a', right: true }, 'd2'); if (s.tane !== 2) ng('次の日は数える'); s.clear = 2; s.kagu = { sofa: 2 }; if (C.machi(s) !== 2 + 10 + 6) ng('町の力 ' + C.machi(s));
+  if (C.zaiBox(s) || Object.keys(C.zaiHave(s)).length || C.zaiNext(s).on !== 2) ng('材料：はじめ'); for (var i = 0; i < 48; i++) q('c' + i, true); if (C.zaiBox(s) !== 10 || C.zaiHave(s).tairu !== 12) ng('材料：箱 ' + JSON.stringify(C.zaiHave(s))); var g = C.zaiGift(s); if (C.zaiGift(s, true) !== g || C.zaiHave(s)[g.k] !== g.n || C.zaiGift(s) === g) ng('注文のお礼');
+  var L = require('../tochi/core.js').LIST.filter(function (b) { return b.zai; }).map(function (b) { return b.k; }).sort().join(), M = R.zai.list.concat(R.zai.gift, Object.keys(R.soto.gift).map(function (b) { return R.soto.gift[b]; }), Object.keys(R.soto.box).map(function (b) { return R.soto.box[b]; })).map(function (z) { if (!require('fs').existsSync(__dirname + '/../tochi/kagu/' + z.k + '.webp')) ng('材料の絵 ' + z.k); return z.k; }).sort().join(); if (L !== M) ng('材料の一覧 ' + L + ' / ' + M);
+})();
+// 自分の家のブロック：はじめは 置いてある分＋start、正解1つで per、当てた分は もらえる（同じ大きさは1日1回）。学年ごとの設計図の段と、家のブロックの数
+(function () {
+  var s = C.newSave(4), B = R.zai.brick, n = C.bricks(s, 226), i; if (n !== 226 + B.start || C.brickUp(s) !== 0 || C.bricks(s, 5) !== n) ng('はじめのブロック ' + n); C.solved(s, { right: true, k: 'x' }, 'd1'); if (C.bricks(s, 0) !== n + B.per || C.brickUp(s) !== B.per || C.brickUp(s) !== 0) ng('正解でふえるブロック');
+  C.solved(s, { right: false, k: 'y' }, 'd1'); if (C.bricks(s, 0) !== n + B.per) ng('まちがいでは ふえも へりもしない'); C.estDone(s, 'kabe4x3', true, true, 12, 'd1'); if (C.bricks(s, 0) !== n + B.per * 2 + 12 || C.estSeen(s, 'd1').join() !== 'kabe4x3' || C.estSeen(s, 'd2').length) ng('当てた分のブロック');
+  s = C.newSave(4); C.setMath(s, 3, 1); C.planStart(s); if (s.plan.lv !== R.plan.start[3]) ng('設計図の はじまりの段 ' + s.plan.lv); s.plan.lv = 2; C.planStart(s); if (s.plan.lv !== 2) ng('下がった段を また上げた'); i = R.monsters.filter(function (m) { return R.tiers[m.tier].home === 4; })[0].id; if (C.homeSize(s, i) !== 4 + R.plan.more[3]) ng('家のブロックの数 ' + C.homeSize(s, i)); s.small = { age: 5 }; if (C.homeSize(s, i) !== 4) ng('5さいの家のブロック');
+})();
+// 外の世界：勝つと材料2こ、宝箱は はじめ2こ・同じ日は無し・次の日1こ。見えているモンスターを決めても、記録は変わらない
+(function () {
+  var s = C.newSave(9), a, b; s.friend = 'p1'; if (C.sotoWin(s, 'mori').n !== 2 || C.zaiHave(s).kinoko !== 2) ng('外の材料'); if (!C.sotoBox(s, 'umi', 'd1', true) || C.sotoBox(s, 'umi', 'd1').n !== 2 || C.sotoBox(s, 'umi', 'd1') || C.sotoBox(s, 'umi', 'd2').n !== 1 || C.zaiHave(s).yashi !== 3) ng('外の宝箱');
+  s.wild = null; C.W.st(s); s.wild.got = ['k037']; a = JSON.stringify(s); ['mori', 'yama', 'umi', 'hana'].forEach(function (k) { b = C.sotoFoes(s, k); if (!b.length || b.some(function (id) { return !C.mon(id) || C.isBoss(id); })) ng('外のモンスター ' + k + ' ' + b); }); if (JSON.stringify(s) !== a) ng('見るだけで記録が変わった'); s.clear = 3; if (A.nodes[C.sotoNode(s)].kind !== 'battle') ng('外の戦いのマス ' + C.sotoNode(s));
+})();
+  // 岩：お話の1回は ただ。2回目からは 5問正解ごとに1回（問題なしで取り放題にしない）
+  (function () { var s = C.newSave(5), i, D; s.clear = 1; if (C.digLeft(s, 1) || !(D = C.digStart(s, 1))) ng('お話の岩が ほれない'); if (C.digStart(s, 1) !== D) ng('とちゅうの岩が 新しくなる'); C.clearNode(s, 1); if (C.digLeft(s, 1) !== 5 || C.digStart(s, 1)) ng('岩が 問題なしで また ほれる'); for (i = 0; i < 4; i++) C.solved(s, { right: true }); C.solved(s, { right: false }); C.solved(s, { right: true, quit: true }); if (C.digLeft(s, 1) !== 1 || C.digStart(s, 1)) ng('まちがいも 数えている'); C.solved(s, { right: true }); if (!C.digStart(s, 1) || C.digLeft(s, 1)) ng('5問正解で ほれない'); C.clearNode(s, 1); if (C.digStart(s, 5) || !C.digLeft(s, 1)) ng('1回分で2つの岩が ほれる'); })();
+  (function () { var s = C.newSave(5), i; C.bricks(s, 0); for (i = 0; i < 9; i++) C.estDone(s, 'kabe' + i + 'x2', true, true, 10, 'd1'); if (s.digok || s.ieok) ng('「何こ いる？」が 岩・家の数に入っている'); if (s.tane !== R.zai.brick.est) ng('「何こ いる？」の正解の上限 ' + s.tane); C.estDone(s, 'kabe20x2', null, false, 0, 'd1'); if (C.estSeen(s, 'd1').indexOf('kabe20x2') < 0) ng('まちがえた大きさが 残らない'); })();
+  // 家：2けん目からは、材料のほかに 3問の正解がいる
+  (function () { var s = C.newSave(5), l = R.monsters.filter(function (m) { return R.tiers[m.tier].home === 4 && !C.isKid(m.id); }), c = [[0, 0, 0], [1, 0, 0], [2, 0, 0], [3, 0, 0]], i; C.TYPES.forEach(function (t) { s.bag[t] = 99; }); s.beaten[l[0].id] = s.beaten[l[1].id] = 1; if (C.homeLeft(s) || !C.build(s, l[0].id, c)) ng('はじめの家が 建たない'); if (C.homeLeft(s) !== 3) ng('石だけで 2けん目が建つ'); for (i = 0; i < 3; i++) C.solved(s, { right: true }); if (C.homeLeft(s) || !C.build(s, l[1].id, c)) ng('3問正解で 建たない'); if (C.homeLeft(s) !== 3 || s.digok !== 3) ng('家の正解の数え方 ' + [s.ieok, s.digok]); })();
 console.log(bad ? 'NG ' + bad + '件' : 'OK'); process.exit(bad ? 1 : 0);

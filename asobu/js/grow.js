@@ -112,11 +112,16 @@
     T.fuseAdd = function (g, a) { var F = R.fuse; if (!a.quit && !a.noexp) g.fuse = Math.min(F.need, (g.fuse || 0) + (a.right && !a.eased ? F.right : F.fixed)); return g.fuse || 0; };   // 1問終わるごと。まちがえても へらない
     T.fuseReady = function (g) { return (g.fuse || 0) >= R.fuse.need; };
     T.fuseUse = function (g) { g.fuse = 0; };                                                 // 合体したとき
-    // ---- たまご（問題を解くと 新しい仲間が かえる。運では決めない） ----
-    // g.egg = { all:解いた数, wait:まっている たまご, rev:おさらいの数, day:さいごに おさらいで もらった日, id:いま あたためている子, n:あたためた数 }
+    // ---- たまご（問題を解くと 新しい仲間が かえる。敵が ときどき落とす分だけは 運） ----
+    // g.egg = { all:解いた数, wait:まっている たまご, rev:おさらいの数, day:さいごに おさらいで もらった日, dw:落とさずに勝った数, dd・dn:落とした日と その日の数, id:いま あたためている子, n:あたためた数 }
     function E(g) { return g.egg || (g.egg = { all: 0, wait: 0, rev: 0, day: '', id: '', n: 0 }); }
     T.eggLeft = function (g, own) { var e = E(g); return R.egg.list.filter(function (x) { return !x.legend && own.indexOf(x.id) < 0 && x.id !== e.id; }).length - e.wait; };   // まだ会っていない子の数（まっている たまごの分は引く）
     T.eggGet = function (g, own) { var e = E(g); if (e.wait >= R.egg.hold || T.eggLeft(g, own) <= 0) return false; e.wait++; return true; };
+    // 敵に勝つたびに1回。r＝0〜1 の数。落としたら true。運が悪くても cap 回目で必ず落ちる。1日 day 個まで。まっている たまごが hold 個ある間は落とさず、数だけためる（空いたら すぐ落ちる。おさらいとボスの分の場所を いつも残す）
+    T.eggDrop = function (g, own, day, r) {
+      var D = R.egg.drop, e = E(g); if (e.dd !== day) { e.dd = day; e.dn = 0; } if (e.dn >= D.day) return false; e.dw = Math.min(D.cap, (e.dw || 0) + 1);
+      if (e.wait >= D.hold || (r >= D.rate && e.dw < D.cap) || !T.eggGet(g, own)) return false; e.dw = 0; e.dn++; return true;
+    };
     // 1問終わるごとに、T.answer の「前」に呼ぶ。返す物 { found:'first'|'review'|'', hatch:かえった子のid|'' }
     T.eggStep = function (g, a, own) {
       var e = E(g), o = { found: '', hatch: '' }; if (a.quit || a.noexp) return o; var s = S(g, a.step), q = g.seen[a.k];
@@ -153,11 +158,15 @@
     T.foeLv = function (g, i) { return Math.min(R.level.max, g.won * L.lvPerStep + R.foe.lvIn[i]); };   // 章の i 番目（0〜3＝ふつう、4＝ボス）の相手のレベル
     // ---- わざ ----
     // extra＝その子だけの わざ（合成した子は うしろの子の わざ、レベルが上がると 前の子の わざも）
-    T.known = function (lv, who, extra) { return R.moves.filter(function (m) { return m.id !== 'tap' && (m.lv || 1) <= lv && m.who === who[0] || who[1] && m.who === who[1] && (m.lv || 1) <= lv; }).concat((extra || []).filter(function (m) { return m.lv <= lv; })); };
+    // 技に swap がある物（rules.json の moves、who＝子の番号）は、その子だけ、同じ属性の技 swap の代わりに同じレベルで覚える
+    T.known = function (lv, who, extra) {
+      var mine = who[2] ? R.moves.filter(function (m) { return m.swap && m.who === who[2]; }) : [], off = mine.map(function (m) { return m.swap; });
+      return R.moves.filter(function (m) { return m.id !== 'tap' && (m.lv || 1) <= lv && (m.who === who[0] || who[1] && m.who === who[1] && off.indexOf(m.id) < 0 || mine.indexOf(m) >= 0); }).concat((extra || []).filter(function (m) { return m.lv <= lv; }));
+    };
     T.newMoves = function (lv0, lv1, who, extra) { return T.known(lv1, who, extra).filter(function (m) { return (m.lv || 1) > lv0; }); };
-    // おすすめの組（おまかせ）：回復1つ＋いちばん強い技・中くらい・MPの少ない技。MPのいらない基本の技は枠に数えない
+    // おすすめの組（おまかせ）：回復（または main の付いた守りの技）1つ＋いちばん強い技・中くらい・MPの少ない技。MPのいらない基本の技は枠に数えない
     T.best = function (list) {
-      var heal = list.filter(function (m) { return m.heal; }).pop(), at = list.filter(function (m) { return m.pow && m.mp; }).sort(function (a, b) { return b.pow - a.pow; }), k = heal ? R.slots - 1 : R.slots, o = [];
+      var heal = list.filter(function (m) { return m.heal || m.main; }).pop(), at = list.filter(function (m) { return m.pow && m.mp; }).sort(function (a, b) { return b.pow - a.pow; }), k = heal ? R.slots - 1 : R.slots, o = [];
       if (at.length <= k) o = at.slice(); else for (var i = 0; i < k; i++) o.push(at[Math.round(i * (at.length - 1) / (k - 1))]);
       if (heal) o.push(heal); return o;
     };
