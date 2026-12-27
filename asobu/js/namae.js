@@ -29,7 +29,10 @@
     pick: pick, now: now,
     MAX: MAX, LEN: LEN, IDS: IDS, MARK: MARK, clean: clean, parse: parse, make: make, place: place,
     load: function (keys) { return Promise.race([run('readonly', function (s) { return s.get('list'); }), new Promise(function (ok, ng) { setTimeout(function () { ng(new Error('names timeout')); }, 8000); })]).then(function (l) { return clean(l, keys).filter(function (x) { return IDS.indexOf(x.id) >= 0; }); }); },
-    put: function (l) { return run('readwrite', function (s) { return s.put(l, 'list'); }); }
+    put: function (l) { return run('readwrite', function (s) { return s.put(l, 'list'); }); },
+    // この端末を使う子の記録の番号。'*'＝何人かで使う、''＝まだ決めていない。名前とは別の行に置く
+    own: function () { return run('readonly', function (s) { return s.get('own'); }).then(function (x) { return x === '*' || IDS.indexOf(x) >= 0 ? x : ''; }); },
+    setOwn: function (x) { return run('readwrite', function (s) { return s.put(x, 'own'); }); }
   };
   if (typeof module !== 'undefined') module.exports = Namae; else root.Namae = Namae;
 })(typeof window === 'undefined' ? globalThis : window);
