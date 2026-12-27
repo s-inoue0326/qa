@@ -52,12 +52,12 @@
       // 動きを見せて、終わったら（か、書き始めたら）枠を空にし、小さい止まったお手本を横に残す
       var show = false;
       async function watch(t) { show = true; d.classList.remove('cu'); d.classList.add('pk'); note.textContent = t; var me = run + 1; await T.wait(50); if (!d.isConnected || !show) return; await model(Math.min(4500, 420 * x.s.length)); if (me !== run || !show) return; await T.wait(T.still ? 900 : 350); if (d.isConnected && me === run) halt(); }
-      function halt() { if (!show) return; show = false; run++; TP.innerHTML = ''; note.textContent = 'まねて かこう'; }
+      function halt() { if (!show) return; show = false; run++; TP.innerHTML = ''; if (cue >= x.s.length) return open(); note.textContent = 'まねて かこう'; }   // なぞり書きの時は、「みる」の後も うすい線にもどす
       function open() {
         q('.mhn').innerHTML = x.s.map(function (l) { return '<path d="' + path(l) + '"/>'; }).join(''); if (L) d.querySelectorAll('.bx b').forEach(function (e, i) { e.classList.toggle('on', i === li); });
         if (first && HID) note.textContent = 'かいて みよう。「みる」も OK';
         else if (first) watch('はじめて！ よくみてね');
-        else if (cue) { d.classList.add('cu'); TP.innerHTML = x.s.slice(0, cue).map(function (l) { return '<path d="' + path(l) + '"/>'; }).join(''); note.textContent = 'うすい せんを てがかりに かこう'; }
+        else if (cue) { d.classList.add('cu'); TP.innerHTML = x.s.slice(0, cue).map(function (l) { return '<path d="' + path(l) + '"/>'; }).join(''); note.textContent = cue >= x.s.length ? 'うすい せんを なぞろう' : 'うすい せんを てがかりに かこう'; }
         else note.textContent = L && !KJ ? 'え を みて かこう' : 'おもいだして かこう';
       }
       open();
