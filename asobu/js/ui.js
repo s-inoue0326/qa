@@ -409,7 +409,8 @@
       if (due()) { await homework(null, mine()); return true; }
       if (!advOk() || Yomu.left() || Yomu.of('ok').some(function (p) { return p.own && !p.in; })) return false; if (!C.owNow(s, today()).length) { await battleHw(); return true; }
       if (Yomu.bad().length) { var i = await nope(false); if (i === 'cam') { toToru(); return true; } if (!i) await Yomu.end(); goatPut(true); } return false;   // 前の宿題が残っている時に、今撮った紙が問題にできなかった：地図の上で知らせる
-    } var o = C.owDay(s, today()); if (o.end || o.left) return false; await owEnd(); return true; }
+    } var o = C.owDay(s, today()); if (o.end || o.left) return false; if (Pack.out(o.p)) { delete s.ow; fed(); await save(); return false; }   // 出すのをやめた紙（pack.js の OUT）は、解き終わったのではない
+    await owEnd(); return true; }
   // 次に食べる紙の、まだ解いていない問題の数
   function nextN() { var p = C.owPaper(s, today()); return p ? C.packDue(s, today()).filter(function (q) { return q.o === 0 && q.p.id === p; }).length : 0; }
   var HOUSE = '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true" style="vertical-align:-5px;margin-right:6px"><path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3z"/></svg>';
