@@ -311,7 +311,7 @@
     function drop() { hands++; [].forEach.call(S.querySelectorAll('.ybp'), function (e) { e.remove(); }); }
     function size() { var b = S.parentNode.getBoundingClientRect(); if (!b.width || ended || Math.abs(b.width - W) < 2 && Math.abs(b.height - H) < 2) return; W = b.width; H = b.height; S.setAttribute('viewBox', '0 0 ' + W + ' ' + H); id = null; g.from = null; g.go = g.on = false; if (g.at != null) g.at = null; if (g.busy) g.skip = true; S.innerHTML = ''; g.draw(S, W, H); }
     size(); var ro = new ResizeObserver(size); ro.observe(S.parentNode);
-    function at(e) { var b = S.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; }
+    function at(e) { var b = S.getBoundingClientRect(); return [(e.clientX - b.left) * W / (b.width || W), (e.clientY - b.top) * H / (b.height || H)]; }   // 画面ごと縮められた時（kakudai.js）も、指の所に合わせる
     S.addEventListener('touchstart', function (e) { e.preventDefault(); }, { passive: false });   // 押したまま動かしても、ページを動かさない・拡大しない
     S.addEventListener('pointerdown', function (e) {
       e.preventDefault(); touched = Date.now(); drop(); if (ended) return; if (g.busy) { g.skip = true; return; } if (e.pointerType === 'pen') pen = true; else if (pen && e.pointerType === 'touch') return; if (id !== null) return;
