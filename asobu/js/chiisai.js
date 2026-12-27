@@ -7,12 +7,12 @@
   var THING = ['🍎', '🍓', '🐟', '🚗', '⭐', '🐤', '🍙', '🌷'];
   var SHAPE = ['✈️', '🐘', '🍌', '🚲', '☂️', '🔑', '🐟', '🦋', '✂️', '🐇'];     // 影にしても形で分かる物だけ
   var WORD = [['🍎', 'りんご'], ['🍌', 'ばなな'], ['🐶', 'いぬ'], ['🐱', 'ねこ'], ['🚗', 'くるま'], ['🐟', 'さかな'], ['🌷', 'はな'], ['👟', 'くつ'], ['🐘', 'ぞう'], ['🍙', 'おにぎり'], ['🥚', 'たまご'], ['☂️', 'かさ'], ['🚃', 'でんしゃ'], ['🐰', 'うさぎ'], ['🐸', 'かえる'], ['🍓', 'いちご']];
-  var USE = [['あめの ひに つかうのは どれ？', '☂️', ['🍎', '🚗']], ['はを みがく ときに つかうのは どれ？', '🪥', ['👟', '⚽']], ['そとに でる とき、あしに はくのは どれ？', '👟', ['🎩', '🥄']], ['そらを とぶのは どれ？', '✈️', ['🚗', '🚃']], ['たべられるのは どれ？', '🍙', ['✂️', '👟']], ['かみを きる ときに つかうのは どれ？', '✂️', ['🥄', '🔑']], ['みずの なかで およぐのは どれ？', '🐟', ['🚗', '🌷']], ['よるに、そらに みえるのは どれ？', '🌙', ['🌷', '🍎']]];
+  var USE = [['あめの ひに つかうのは どれ？', '☂️', ['🍎', '🚗', '🪥']], ['はを みがく ときに つかうのは どれ？', '🪥', ['👟', '⚽', '☂️']], ['そとに でる とき、あしに はくのは どれ？', '👟', ['🎩', '🥄', '🍙']], ['そらを とぶのは どれ？', '✈️', ['🚗', '🚃', '🚲']], ['たべられるのは どれ？', '🍙', ['✂️', '👟', '🔑']], ['かみを きる ときに つかうのは どれ？', '✂️', ['🥄', '🔑', '🪥']], ['みずの なかで およぐのは どれ？', '🐟', ['🚗', '🌷', '👟']], ['よるに、そらに みえるのは どれ？', '🌙', ['🌷', '🍎', '🐘']]];
   var LV = { kazu: 5, onaji: 4, kotoba: 4 };           // それぞれの段の数
   function mix(a, r) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   function int(a, b, r) { return a + Math.floor(r() * (b - a + 1)); }
   function dots(n) { var h = ''; for (var i = 0; i < n; i++) h += '<i></i>'; return '<b>' + n + '</b><span class="chd">' + h + '</span>'; }
-  function near(n, lo, hi, r) { var l = []; for (var i = lo; i <= hi; i++) if (i !== n && Math.abs(i - n) <= 3) l.push(i); return mix(l, r).slice(0, 2); }
+  function near(n, lo, hi, r) { var l = []; for (var i = lo; i <= hi; i++) if (i !== n && Math.abs(i - n) <= 3) l.push(i); return mix(l, r).slice(0, 3); }
   // 1問。{ say 読む文, show 上に出す絵（並び）, op 選ぶ物 [{ h 絵や字, a 正しいか, say 声 }], n 数える数, sh 影にする }
   function make(kind, lv, rand, was) {
     var x; for (var i = 0; i < 20; i++) { x = one(kind, lv, rand); if (x.key !== was) break; } return x;   // 続けて同じ問題を出さない
@@ -20,18 +20,18 @@
   function one(kind, lv, r) {
     var a, b, l, t, w;
     if (kind === 'kazu') {
-      if (lv < 3) { a = lv === 0 ? int(1, 3, r) : lv === 1 ? int(2, 5, r) : int(5, 10, r); t = mix(THING, r)[0]; l = [a].concat(near(a, 1, lv === 0 ? 3 : lv === 1 ? 5 : 10, r)); return { key: t + a, say: 'いくつ あるかな？', show: Array(a).fill(t), n: a, op: mix(l, r).map(function (n) { return { h: dots(n), a: n === a, say: NUM[n] }; }) }; }
+      if (lv < 3) { a = lv === 0 ? int(1, 3, r) : lv === 1 ? int(2, 5, r) : int(5, 10, r); t = mix(THING, r)[0]; l = [a].concat(near(a, 1, lv === 0 ? 4 : lv === 1 ? 5 : 10, r)); return { key: t + a, say: 'いくつ あるかな？', show: Array(a).fill(t), n: a, op: mix(l, r).map(function (n) { return { h: dots(n), a: n === a, say: NUM[n] }; }) }; }
       a = int(1, lv === 3 ? 4 : 6, r); b = int(1, (lv === 3 ? 5 : 10) - a, r); if (lv === 4 && b > 4) b = 4; t = mix(THING, r); l = [a + b].concat(near(a + b, 2, lv === 3 ? 6 : 10, r));
       return { key: a + '+' + b, say: 'あわせて いくつ？', show: Array(a).fill(t[0]).concat(Array(b).fill(t[1])), n: a + b, cut: a, op: mix(l, r).map(function (n) { return { h: dots(n), a: n === a + b, say: NUM[n] }; }) };
     }
     if (kind === 'onaji') {
       l = mix(SHAPE, r);
-      if (lv < 2) return { key: l[0], say: lv ? 'この かげは どれ？' : 'おなじのは どれ？', show: [l[0]], sh: lv === 1, op: mix([0, 1, 2], r).map(function (i) { return { h: l[i], a: !i }; }) };
+      if (lv < 2) return { key: l[0], say: lv ? 'この かげは どれ？' : 'おなじのは どれ？', show: [l[0]], sh: lv === 1, op: mix([0, 1, 2, 3], r).map(function (i) { return { h: l[i], a: !i }; }) };
       w = lv === 2 ? [0, 1] : mix([[0, 0, 1], [0, 1, 1], [0, 1, 2]], r)[0]; t = []; for (a = 0; a < w.length * 2 + (lv === 2 ? 1 : w.length - 1); a++) t.push(l[w[a % w.length]]); b = w[a % w.length];   // きまりのある並び
-      return { key: t.join(''), say: 'つぎに くるのは どれ？', show: t.concat('？'), op: mix([0, 1, 2], r).map(function (i) { return { h: l[i], a: i === b }; }) };
+      return { key: t.join(''), say: 'つぎに くるのは どれ？', show: t.concat('？'), op: mix([0, 1, 2, 3], r).map(function (i) { return { h: l[i], a: i === b }; }) };
     }
     if (lv === 1) { w = USE[int(0, USE.length - 1, r)]; return { key: w[0], say: w[0], show: [], op: mix([w[1]].concat(w[2]), r).map(function (h) { return { h: h, a: h === w[1] }; }) }; }
-    l = mix(WORD, r); w = l[0]; l = [w].concat(l.slice(1).filter(function (x) { return x[1][0] !== w[1][0]; }).slice(0, 2));
+    l = mix(WORD, r); w = l[0]; l = [w].concat(l.slice(1).filter(function (x) { return x[1][0] !== w[1][0]; }).slice(0, 3));
     if (lv === 0) return { key: w[1], say: w[1] + 'は どれ？', show: [], op: mix(l, r).map(function (x) { return { h: x[0], a: x === w, say: x[1] }; }) };
     if (lv === 2) return { key: w[1], say: '「' + w[1][0] + '」で はじまるのは どれ？', show: [w[1][0]], op: mix(l, r).map(function (x) { return { h: x[0], a: x === w, say: x[1] }; }) };
     return { key: w[1], say: 'この えの なまえは どれ？', show: [w[0]], op: mix(l, r).map(function (x) { return { h: '<em>' + x[1] + '</em>', a: x === w, say: x[1] }; }) };
