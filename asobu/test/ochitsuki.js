@@ -34,7 +34,7 @@ async function run(br, size) {
     await p.locator('.sfe button:not(.ng)').first().click(); await p.waitForFunction(function () { return !document.querySelector('.sfe'); }); await p.waitForSelector('.num', { timeout: 6000 }).catch(function () { ng(size, '結果が出ない'); }); await shot('7よけた');
   }
   // 時間が来たら：戦いの途中では止めず、地図に戻った時に知らせる
-  await set(D + 's.pos=[13,37];s.quiz.days[k]=s.quiz.days[k]||{n:0,ok:0,sec:0,play:0,re:0,reOk:0};s.quiz.days[k].play=1080;'); await open(); await p.waitForTimeout(1500); if (await plain('#lim') !== '今日はあと2分') ng(size, '残り2分', await plain('#lim')); await shot('4もうすぐ');
+  await set(D + 'delete s.live;s.pos=[13,37];s.quiz.days[k]=s.quiz.days[k]||{n:0,ok:0,sec:0,play:0,re:0,reOk:0};s.quiz.days[k].play=1080;'); await open(); await p.waitForTimeout(1500); if (await plain('#lim') !== '今日はあと2分') ng(size, '残り2分', await plain('#lim')); await shot('4もうすぐ');
   await set(D + 's.quiz.days[k].play=1205;'); await p.reload(); await p.click('#go'); await p.waitForSelector('.ov .ah'); await shot('5おしまい'); await p.locator('.ov button').nth(1).click(); await p.waitForTimeout(800); if (await p.locator('.ov').count() || !/あと[56]分/.test(await plain('#lim'))) ng(size, 'あと5分', await plain('#lim'));
   await set(D + 's.quiz.days[k].play=1600;'); await p.reload(); await p.click('#go'); await p.waitForSelector('.ov .ah'); await p.locator('.ov button').first().click(); await p.waitForSelector('.title'); await cx.close();
 }

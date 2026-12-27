@@ -92,7 +92,7 @@
     // ---- 1ゲーム ----
     var log = [];
     async function game() {
-      G = C.make(S.lv); log = []; turn = 0; shopsReset(); paintStops(); train.forEach(function (o) { o.s = 0; }); var two = S.p === '2', first = two && Math.random() < 0.5 ? 1 : 0; X.bgm(root.Bgm && root.Bgm.LOOP && root.Bgm.LOOP.mini2 ? 'mini2' : 'field');
+      G = C.make(S.lv); log = X.log = []; turn = 0; shopsReset(); paintStops(); train.forEach(function (o) { o.s = 0; }); var two = S.p === '2', first = two && Math.random() < 0.5 ? 1 : 0; X.bgm(root.Bgm && root.Bgm.LOOP && root.Bgm.LOOP.mini2 ? 'mini2' : 'field');
       who = first; mode = 'show'; wide = true; hud(); X.msg('ゴールは 星《ほし》の旗《はた》！', 'ok dg', 2); await X.wait(2100); wide = false;
       for (turn = 0; turn < C.TURNS; turn++) for (var o = 0; o < 2; o++) { who = (first + turn + o) % 2; hud(); await one(who === 1 && !two, turn > 0 && !o); }
       who = 0; mode = 'show'; wide = true; hud(); paintStops(); await X.wait(700); await finish(two);

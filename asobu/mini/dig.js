@@ -93,7 +93,7 @@
     // ---- 1ゲーム：地図5枚 ----
     var why = '', log = [], done = null;
     async function game() {
-      var L = C.LEVELS[S.lv]; log = []; who = 0; X.bgm(root.Bgm && root.Bgm.LOOP && root.Bgm.LOOP.puzzle ? 'puzzle' : 'field');
+      var L = C.LEVELS[S.lv]; log = X.log = []; who = 0; X.bgm(root.Bgm && root.Bgm.LOOP && root.Bgm.LOOP.puzzle ? 'puzzle' : 'field');
       for (var i = 0; i < 5; i++) {
         var lv = L[i]; if (!i && S.p === '2' && L.reduce(function (n, l) { return n + l.t; }, 0) % 2) lv = Object.assign({}, lv, { t: lv.t + 1 }); G = C.make(lv); var hide = G.lv.mode === 'hide', tn = G.lv.turn; mode = 'show'; turn = hide ? 0 : tn; isl.rotation.y = turn * Math.PI / 2; build(); hop = next = null; pos.x = pos.z = 0; while (G.mark(pos.x, pos.z)) pos.x++; cc.x = cc.z = Math.floor(G.n / 2); cur.visible = false; hud(i + 1);
         await panel(hide ? '宝《たから》の場所《ばしょ》を覚《おぼ》えよう' : tn ? '島《しま》の向《む》きが 地図《ちず》とちがうよ' : '地図《ちず》を見《み》ながら掘《ほ》ろう', (hide ? '木《き》や家《いえ》から いくつ目《め》かな？ 掘《ほ》るとき、地図《ちず》はかくれるよ。' + (tn ? '<br>そのあと、島《しま》が回《まわ》る！' : '') : tn ? '木《き》や家《いえ》を目印《めじるし》にして、頭《あたま》の中《なか》で地図《ちず》を回《まわ》そう。' : '赤《あか》いバツのところに 宝《たから》があるよ。') + deepText(), hide ? '覚《おぼ》えた！' : 'はじめる');
@@ -108,6 +108,6 @@
     async function start() {
       mode = 'menu'; who = 0; turn = 0; isl.rotation.y = 0; X.bgm('town'); await X.menu('宝《たから》ほりアイランド', '地図《ちず》で宝《たから》の場所《ばしょ》を覚《おぼ》えて、島《しま》を掘《ほ》ろう。<br>ほかを掘《ほ》らずに見《み》つけると 金《きん》！', [['むずかしさ', 'lv', [['a', 'やさしい'], ['b', 'ふつう'], ['c', 'むずかしい'], ['d', '達人《たつじん》']]], ['人数《にんずう》', 'p', [['1', '1人《ひとり》'], ['2', '2人《ふたり》で交代《こうたい》']]]], S); game();
     }
-    return { start: start, tick: tick, S: S, go: go, peek: peek, mode: function () { return mode; }, get core() { return G; }, isl: isl, btn: btn, end: function () { cv.removeEventListener('pointerdown', pd); sc.fog = null; } };
+    return { start: start, tick: tick, S: S, part: function (l) { return Math.ceil(l.filter(function (x) { return !x.who && x.gold; }).length / 2); }, go: go, peek: peek, mode: function () { return mode; }, get core() { return G; }, isl: isl, btn: btn, end: function () { cv.removeEventListener('pointerdown', pd); sc.fog = null; } };
   });
 })(window);

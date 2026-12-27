@@ -7,12 +7,13 @@ module.exports = async function (p, packs) {
     [Quiz, window.QuizKyouka, window.Pack].forEach(function (Q) { if (Q) ['make', 'again', 'similar'].forEach(function (k) { var f = Q[k]; if (!f) return; Q[k] = function () { var x = f.apply(this, arguments); if (x) window.__ans = x.a; return x; }; }); });
     var w = Write.ask; Write.ask = function (o) { window.__kan = o; return w(o); };
   }); });
+  var now = function () { return p.evaluate(async function () { var s = await GameSave.load().catch(function () {}), q = s && s.live && s.live.q; return q ? q.x.a : window.__ans; }); };   // 読み直した後は、前と同じ問題が出る（s.live.q）
   var H = {
     text: function (sel) { return p.evaluate(function (q) { var e = Array.prototype.slice.call(document.querySelectorAll(q)).pop(); if (!e) return ''; e = e.cloneNode(true); e.querySelectorAll('rt').forEach(function (x) { x.remove(); }); return e.textContent; }, sel); },
     // 問題に答える。miss＝1回まちがえてから解き直す
     quiz: async function (miss) {
       await p.waitForSelector('.cmd [data-h],.cmd [data-q]:not([disabled]),.cmd [data-y]:not([disabled])'); if (await p.locator('.cmd [data-h]').count()) await p.click('.cmd [data-h]');   // 「答えを思いうかべたら、ここを押す」
-      await p.waitForSelector('.cmd [data-q]:not([disabled]),.cmd [data-y]:not([disabled])'); if (await p.locator('.cmd .kyp').count()) return H.type(await p.evaluate(function () { return window.__ans; }), miss); var a = await p.evaluate(function () { return window.__ans; });
+      await p.waitForSelector('.cmd [data-q]:not([disabled]),.cmd [data-y]:not([disabled])'); if (await p.locator('.cmd .kyp').count()) return H.type(await now(), miss); var a = await now();
       if (miss) { await p.locator('.cmd [data-q]:not([data-q="' + a + '"])').first().click(); await p.waitForSelector('.cmd .qn,.cmd [data-n]'); if (await p.locator('.cmd [data-n]').count()) await p.click('.cmd [data-n]'); await p.waitForSelector('.cmd [data-q]:not([disabled])'); }
       await p.click('.cmd [data-q="' + a + '"]:not([disabled])');
     },
