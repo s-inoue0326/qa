@@ -21,8 +21,8 @@ is('番地', [F.next(63, {}, { c: 'f', k: 'p2' }), F.next(63, { u: '63', n: '1' 
       await p.goto(host + '/' + z + '/asobu/'); await p.waitForSelector('#go');
       await p.evaluate(async function (set) {
         var g = async function (f) { return (await fetch('data/' + f)).json(); }, C = GameCore.make(await g('rules.json'), GameRules, await g('town.json'), QuizKyouka);
-        for (var id of ['main', 'p2']) { var s = C.newSave(5); s.hero.name = id === 'main' ? 'アオ' : 'ミドリ'; s.hero.lv = 14; s.hero.grade = 1; s.coin = 320; s.friend = 'p1'; s.friends = ['p1']; C.setMath(s, 2, 1); C.setKanji(s, 2, 0); C.initSub(s, 2); s.clear = 8; s.ended = true; s.pos = [21, 45]; s.told = s.hero.won; s.gate = s.hero.won; s.warp = { w1: 1, w2: 1 }; s.seen = { intro: 1, walk: 1, adv: 1, craft: 1 }; new Function('s', set)(s); GameSave.use(id); await GameSave.put(s); await new Promise(function (ok) { setTimeout(ok, 20); }); } GameSave.use('main');
-      }, set || ''); await p.reload(); await p.locator('.nms button', { hasText: 'ミドリ' }).click(); await p.waitForSelector(z === 'chiisai' ? '.chm' : '#go'); await f(X, p);
+        for (var id of ['main', 'p2']) { var s = C.newSave(5); s.hero.name = id === 'main' ? 'アオ' : 'ミドリ'; s.hero.lv = 14; s.hero.grade = 1; s.coin = 320; s.friend = 'p1'; s.friends = ['p1']; C.setMath(s, 2, 1); C.setKanji(s, 2, 0); C.initSub(s, 2); s.clear = 8; s.ended = true; s.pos = [21, 45]; s.told = s.hero.won; s.gate = s.hero.won; s.warp = { w1: 1, w2: 1 }; s.seen = { intro: 1, walk: 1, adv: 1, craft: 1 }; new Function('s', set)(s); GameSave.use(id); await GameSave.put(s); await new Promise(function (ok) { setTimeout(ok, 20); }); } await Namae.setOwn('p2'); GameSave.use('main');
+      }, set || ''); await p.reload(); await p.waitForSelector(z === 'chiisai' ? '.chm' : '#go'); await f(X, p);
     } catch (e) { bad++; console.log('NG', z, (e.stack || '').split('\n').slice(0, 4).join(' ')); await p.screenshot({ path: OUT + '/_NG_' + z + '.png' }); }
     await cx.close();
   }
@@ -36,7 +36,7 @@ is('番地', [F.next(63, {}, { c: 'f', k: 'p2' }), F.next(63, { u: '63', n: '1' 
       var d = await X.db(); is('地図：同じ子・同じ場所・コイン', [d.hero.name, d.pos, d.coin, await p.locator('.ttl').count()], ['ミドリ', at0, 320, 0]); is('番地に残るのは番号だけ', p.url().split('?')[1], 'u=' + (NOW + 1) + '&n=1'); await X.look(); await p.waitForTimeout(4000); is('替わった後は くり返さない', X.moved() , 1);
       X.up(); await X.look(); await got(p, NOW + 2); is('その次の版にも替わる', await X.v(), NOW + 2);
     }),
-    part('title', '', async function (X, p) { X.up(); await X.look(); await got(p, NOW + 1); await p.waitForSelector('.nms'); is('はじめの画面：替わった後は、だれが遊ぶかを選ぶ', /ミドリ/.test(await p.textContent('.nms')), true); }),
+    part('title', '', async function (X, p) { X.up(); await X.look(); await got(p, NOW + 1); await p.waitForSelector('.ttl .kid'); is('はじめの画面：替わった後も、同じ子', /ミドリ/.test(await p.textContent('.ttl .kid')), true); }),
     part('tatakai', 's.clear=2;s.hero.lv=4;s.run={2:{i:0,foes:["e11","e01"]}};delete s.pos;', async function (X, p) {   // 問題の途中では替えない
       await p.evaluate(async function () { var s = await GameSave.load(); s.san = null; await GameSave.put(s); }); await p.click('#go'); await p.click('#set'); await p.click('#san'); await p.waitForSelector('.cmd .qz'); X.up(); await X.look(); await p.waitForTimeout(5000); is('問題の途中では替えない', [X.moved(), await p.locator('.cmd .qz').count()], [0, 1]); await p.click('#bk'); await got(p, NOW + 1); is('やめたら替わる', await X.v(), NOW + 1);
     }),
