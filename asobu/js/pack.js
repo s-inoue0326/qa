@@ -16,7 +16,7 @@
   function clean(j) {
     var seen = {}; if (!j || j.v !== 1 || !Array.isArray(j.packs)) return null;
     return j.packs.filter(function (p) { var ok = p && OUT.indexOf(p.id) < 0 && /^(p\d{6}[a-z]|t\d{6}[0-9a-f]{6})$/.test(p.id) && !seen[p.id] && /^\d{4}-\d\d-\d\d$/.test(p.d) && p.g >= 1 && p.g <= 6 && typeof p.t === 'string' && p.t && !/[<>]/.test(p.t) && Array.isArray(p.q); if (ok) seen[p.id] = 1; return ok; })
-      .map(function (p) { return { id: p.id, d: p.d, g: p.g, t: p.t, q: p.q.map(function (x) { return why(x) ? null : x; }) }; }).filter(function (p) { return p.q.some(Boolean); });
+      .map(function (p) { return { id: p.id, d: p.d, g: p.g, t: p.t, w: !!p.w, q: p.q.map(function (x) { return why(x) ? null : x; }) }; }).filter(function (p) { return p.q.some(Boolean); });
   }
   // 「37 ＋ 48 は？」の形なら、計算して答えを確かめる。確かめられない形は null
   function calc(x) {

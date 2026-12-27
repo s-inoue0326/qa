@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var $ = function (i) { return document.getElementById(i); }, esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-  var R, C, L = [], sel = '', note = '', busy = false, V = '?v=62';
+  var R, C, L = [], sel = '', note = '', busy = false, V = '?v=65';
   function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function md(d) { return +d.slice(5, 7) + '/' + +d.slice(8, 10); }
   function put(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
@@ -66,7 +66,7 @@
     var l = r.then.slice(0, 6), rest = r.then.slice(6), dn = rest.filter(function (x) { return x.now < x.was; }).length; return '<section><h2>始めた時と、今</h2><p class="sub">同じ単元の「はじめの10問」と「最近の10問」で、1回目に一人で正解した数です。</p>' + (l.length ? '<div class="key"><span><i style="background:var(--card);border:3px solid var(--sub);border-radius:50%"></i>はじめ</span><span><i style="background:var(--g);border-radius:50%"></i>今</span></div>' + l.map(function (x) { var a = Math.min(x.was, x.now), b = Math.max(x.was, x.now); return '<div class="th"><span>' + esc(x.name) + '</span><div class="ln" aria-hidden="true"><u class="' + (x.now < x.was ? 'dn' : '') + '" style="left:' + a * 10 + '%;width:' + (b - a) * 10 + '%"></u><i style="left:' + x.was * 10 + '%"></i><i class="n" style="left:' + x.now * 10 + '%"></i></div><span class="r num">' + x.was + ' → <b>' + x.now + '</b> 問</span></div>'; }).join('') + (rest.length ? '<p class="sub">伸びた順の6単元です。ほかに' + rest.length + '単元' + (dn ? '（うち、はじめより少ない所が' + dn + '単元）' : '') + 'あります。</p>' : '') : '<p>1つの単元で20問解くと、ここに出ます。</p>') + '</section>';
   }
   function next(r) {
-    var u = r.now, t = u.s === 'got' ? 'できるようになりました。ボスに勝つと、次の単元へ進みます。' : r.why === 'tomorrow' ? '10問のうち8問はできました。別の日にも、あと' + Math.max(1, 3 - u.other) + '問一人でできれば「できるようになった」に入ります。今日たくさん解くより、明日少し解くほうが進みます。' : !u.n ? 'まだ始めたばかりです。10問のうち8問を一人でできて、別の日にもできれば「できるようになった」に入ります。' : '最近' + u.of + '問のうち' + u.hit + '問を一人でできました。10問のうち8問を一人でできて、別の日にもできれば「できるようになった」に入ります。';
+    var u = r.now, t = u.s === 'got' ? 'できるようになりました。次は、新しい単元へ進みます。' : r.why === 'tomorrow' ? '10問のうち8問はできました。別の日にも、あと' + Math.max(1, 3 - u.other) + '問一人でできれば「できるようになった」に入ります。今日たくさん解くより、明日少し解くほうが進みます。' : !u.n ? 'まだ始めたばかりです。10問のうち8問を一人でできて、別の日にもできれば「できるようになった」に入ります。' : '最近' + u.of + '問のうち' + u.hit + '問を一人でできました。10問のうち8問を一人でできて、別の日にもできれば「できるようになった」に入ります。';
     var hard = u.of >= 10 && u.hit <= 4; return '<section class="next"><div><h2>いま取り組んでいる所と、次の一歩</h2><p style="font-size:19px;margin:8px 0 4px"><b>' + esc(u.name) + '</b>　<span class="sub">' + ex(u) + '</span></p>' + pips(u.hit, u.of) + '<p class="sub" style="margin:2px 0">青＝一人で正解　灰色＝まちがい・ヒントあり　白＝まだ</p><p>' + t + '</p></div>'
       + (hard ? '<p class="box" style="margin:0"><b>少し難しすぎるようです。</b>' + (r.easier ? 'もとになる「' + esc(r.easier) + '」を先にすると、進みやすくなります。' : '') + 'お子さんの端末のあそぶページで「設定」→「おうちの方へ」→「学習の始める所」を、1つやさしい所に変えられます。</p>' : '')
       + (r.dips.length ? '<div><h3 style="margin-top:0">もう一度見直すとよい所</h3><p class="sub">一度できるようになった後、最近の10問で6問以下になった所です。忘れるのは普通のことで、日をあけてまた解けば戻ります。</p>' + tiles(r.dips) + '</div>' : '')

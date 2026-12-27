@@ -230,7 +230,7 @@
   "needPerLv": 8
  },
  "defK": 30,
- "rest": {
+ "rest": {"write": {"_": "手書きで受けるのは、1つの戦いで何回までか（n）。boss＝ボスと伝説。many（多め）では数えない", "n": 1, "boss": 2}, 
   "_": "戦いで問題なしにする手番。atk（攻撃）・grd（受ける）の、何回に1回か（0＝なし）。many 多め・norm ふつう・few 少なめ。guard＝問題なしで受けたときの受け方。本人の希望（2026-12-27「頻度を少し抑えて」）で norm は約2割",
   "many": { "atk": 0, "grd": 0 },
   "norm": { "atk": 4, "grd": 5 },
@@ -3538,8 +3538,9 @@
    }
   },
   "review": 0.25,
-  "down": 2,
+  "down": 2, "stay": 3, "stuck": {"n": 8, "ok": 3, "try": 0.15},
   "reviewAfter": 0.5,
+  "ahead": 0.4,
   "grades": {
    "0": [
     1,
@@ -3715,6 +3716,11 @@
  "pack": {
   "coin": 5,
   "days": 2
+ },
+ "owari": {
+  "_": "今日の問題（届いた宿題＋復習）を解き終わると、ゲームが終わる。review＝その日の復習の上限、pack＝そのうち宿題の復習を先に入れる数。のこりは次の日",
+  "review": 5,
+  "pack": 3
  },
  "egg": {
   "_": "たまご。はじめの first 問で1つ目。そのあとは 前の日までの おさらいを review 問で1つ（1日1つまで）。ボスに勝っても1つ。hold＝まっている数の上限、hatch＝かえるまでの問題数。evolve＝進化2回。いっしょに n 問（合計）・days 日で 進化し、能力が はじめの rate 倍になる。list＝絵ができた子だけ書く。前の子から順に出る",
@@ -4581,10 +4587,11 @@
    "_": "1章目の道のり（town.json の nodes の番号）で待っている子"
   }
  },
+  "away": 10,
   "osusume": {
     "_": "おすすめの設定。学年・年齢を選ぶと、まとめて入る。school＝宿題の問題の学年、math・kanji＝始める学年、ans＝助けの出し方、len＝1日に遊ぶ長さ（分）、yomi＝出たらすぐ読み上げる、small＝小さい子の入口を使う（歳）、about＝画面の説明",
     "y3": {"name": "3・4さい", "small": 3, "yomi": true, "math": 1, "kanji": 1, "ans": "step", "mode": "easy", "slow": true, "len": 10, "about": "字を読まなくていい、絵と声の遊び。1日10分。"},
-    "y5": {"name": "5・6さい", "small": 5, "yomi": true, "math": 1, "kanji": 1, "ans": "step", "mode": "easy", "slow": true, "len": 20, "about": "数・形・ことばの、絵と声の遊び。1日20分。"},
+    "y5": {"name": "5・6さい", "small": 5, "yomi": true, "math": 1, "kanji": 1, "ans": "step", "mode": "easy", "slow": true, "len": 20, "about": "いつもの冒険。問題は数・形・ことばの、絵と声。1日20分。"},
     "g1": {"name": "1年生", "school": 1, "math": 1, "kanji": 1, "ans": "step", "mode": "normal", "slow": true, "about": "1年の始めから。手がかりは、少しずつ減らす。"},
     "g2": {"name": "2年生", "school": 2, "math": 1, "kanji": 1, "kana": 0, "ans": "step", "mode": "normal", "slow": true, "about": "1年の復習から2年へ。手がかりは、少しずつ減らす。"},
     "g3": {"name": "3年生", "school": 3, "math": 4, "kanji": 4, "ans": "self", "mode": "normal", "slow": true, "about": "1つ上の、4年の問題から。はじめから自分で答える。"},

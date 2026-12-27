@@ -30,13 +30,13 @@
   }
   var no = 0, lit = null, keep = null;
   function light(e) { if (lit) lit.classList.remove('von'); lit = e || null; if (lit) lit.classList.add('von'); }
-  function duck(v) { if (root.Bgm && Bgm.talk) Bgm.talk(v); }
-  function stop() { no++; light(null); if (keep) { keep = null; duck(false); } try { root.speechSynthesis && speechSynthesis.cancel(); } catch (e) {} }
+  var low = false; function duck(v) { if (low === v) return; low = v; if (root.Bgm && Bgm.talk) Bgm.talk(v); if (!v && root.Sound && Sound.ctx && Sound.ctx() && Sound.unlock) Sound.unlock(); }   // 読み終わったら音楽をもどす。iPad では、声の後に音の口が止まることがあるので、起こす
+  function stop() { no++; light(null); keep = null; duck(false); try { root.speechSynthesis && speechSynthesis.cancel(); } catch (e) {} }
   function one(t, me) {                          // 1つ読む。終わりの知らせが来ない端末のために、長さから見た時間でも進む
     return new Promise(function (done) {
       var en = /[A-Za-z]{2}/.test(t) && !/[ぁ-んァ-ヶ\u4e00-\u9fff]/.test(t), u = new SpeechSynthesisUtterance(t), end = false, f = function () { if (!end) { end = true; clearInterval(tm); done(); } }, t0 = Date.now(), max = 2500 + t.length * 420;
       u.lang = en ? 'en-US' : 'ja-JP'; u.rate = Yomi.rate; if (root.Sound && Sound.low) u.volume = 0.6; u.onend = u.onerror = f; keep = u;   // keep＝読んでいる間に片づけられて止まるのを防ぐ
-      var tm = setInterval(function () { if (me !== no || Date.now() - t0 > max) f(); }, 120); speechSynthesis.speak(u);
+      var tm = setInterval(function () { if (me !== no || Date.now() - t0 > max) f(); }, 120); if (speechSynthesis.paused) speechSynthesis.resume(); speechSynthesis.speak(u);
     });
   }
   async function say(l) {
@@ -60,7 +60,10 @@
     if (n.matches('.ws')) return n.textContent.replace(/\s+/g, '');   // 漢字を書く文は、1字ずつ箱に分かれている
     var o = ''; n.childNodes.forEach(function (c) { var b = c.nodeType === 1 && BLOCK.test(c.tagName), t = plain(c); o += t + (b && t.trim() ? '。' : c.nodeType === 1 && t.trim() && /^(SMALL|B|I|SPAN)$/.test(c.tagName) ? ' ' : ''); }); return o;
   }
-  function tidy(t) { return t.replace(/\s+/g, ' ').replace(/([。、？！])[\s。]+/g, '$1').replace(/^[\s。]+/, '').trim(); }
+  // 絵文字がならぶ問題は、1つずつ読まずに「りんごの絵」と言う
+  var PIC = { '🍎': 'りんご', '🍪': 'クッキー', '🍓': 'いちご', '🍩': 'ドーナツ' };
+  function pics(t) { return t.replace(/((?:🍎|🍪|🍓|🍩)(?:[ 　]*(?:🍎|🍪|🍓|🍩))+)/g, function (m) { return PIC[m.slice(0, 2)] + 'の絵。'; }).replace(/🍎|🍪|🍓|🍩/g, function (m) { return PIC[m] + '1この絵。'; }); }
+  function tidy(t) { return pics(t).replace(/\s+/g, ' ').replace(/([。、？！])[\s。]+/g, '$1').replace(/^[\s。]+/, '').trim(); }
   function units(box) {
     var L = [], B = [];
     (function walk(n) {
@@ -101,7 +104,7 @@
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.vb'); if (!b) return stop(); e.stopPropagation(); e.preventDefault(); if (root.Sound) Sound.unlock(); var x = boxOf(b); if (x) read(x); }, true);
   // 「出たら すぐ読む」：新しい箱が出て、落ち着いたら読む。同じ文は くり返さない
   var last = '', tm = 0;
-  function auto() { tm = 0; if (!Yomi.auto || document.hidden) return; var o = [].slice.call(document.querySelectorAll('.ov>.panel')).pop() || document.querySelector('.cmd:has(>.hd>.vb)'); if (!o || o.closest('.novb')) { last = ''; return; } var l = units(o), k = l.map(function (x) { return x.t; }).join('|'); if (k === last) return; last = k; say(l); }
+  function auto() { tm = 0; if (!Yomi.auto || document.hidden) return; var o = [].slice.call(document.querySelectorAll('.ov>.panel')).pop() || document.querySelector('.cmd:has(>.hd>.vb)'); if (!o || o.closest('.novb') || o.querySelector('.chb')) { last = ''; return; } var l = units(o), k = l.map(function (x) { return x.t; }).join('|'); if (k === last) return; last = k; say(l); }
   new MutationObserver(function (l) { if (!l.some(function (m) { return [].some.call(m.addedNodes, function (n) { return n.nodeType === 1 && !n.matches('.vb,r-b,ruby,rt'); }); })) return; put(); if (lit && !lit.isConnected) stop(); if (Yomi.auto) { clearTimeout(tm); tm = setTimeout(auto, 350); } }).observe(document.documentElement, { childList: true, subtree: true });
   document.addEventListener('visibilitychange', function () { if (document.hidden) stop(); }); root.addEventListener('pagehide', stop);
   if (root.speechSynthesis && speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged', put);

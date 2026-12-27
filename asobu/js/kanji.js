@@ -3,7 +3,7 @@
 // まちがいの判定は甘め：書き順・画数のつながり・向き・大きさ・位置では ちがう にしない。形が お手本と大きく離れたときと、ほかの漢字の方にはっきり近いときだけ ちがう。
 (function (root) {
   'use strict';
-  var N = 12, LIM = { good: 6.5, ok: 10, miss: 18, missN: 15, top: 34, topN: 17, like: 0.8, rival: 0.07, close: 0.012 };
+  var N = 12, LIM = { good: 7, ok: 11.5, miss: 20, missN: 15, top: 34, topN: 17, like: 0.8, like2: 0.68, near: 19, speck: 6, rival: 0.07, close: 0.012 };   // like2＝画数が合い、線のずれが near 以下のときの 形の近さの下限（く・二 のように線が少ない字は、少し開いただけで like が大きく下がるため）
   function unpack(s) { var r = []; for (var i = 0; i < s.length; i += 2) r.push([s.charCodeAt(i) - 0xA1, s.charCodeAt(i + 1) - 0xA1]); return r; }
   function dist(a, b) { return Math.hypot(a[0] - b[0], a[1] - b[1]); }
   // 線を同じ間かくの n 点にする
@@ -62,18 +62,24 @@
   }
   function like(a, b) { for (var s = 0, i = 0; i < a.length; i++) s += a[i] * b[i]; return s; }
   function prep(t) { if (!t.F) { t.R = ready(t); t.F = shape(t.R); } return t; }
+  // 書いた線のうち、画数より多い ごく短い線（手のひらや 指が さわっただけの点）を外す
+  function clean(tpl, ink) {
+    ink = ink.filter(function (l) { return l.length; }); var n = ink.length - tpl.length; if (n < 1) return ink;
+    var L = ink.map(function (l, i) { for (var s = 0, k = 1; k < l.length; k++) s += dist(l[k], l[k - 1]); return [s, i]; }).filter(function (a) { return a[0] < LIM.speck; }).sort(function (a, b) { return a[0] - b[0]; }).slice(0, n).map(function (a) { return a[1]; });
+    return ink.filter(function (l, i) { return L.indexOf(i) < 0; });
+  }
   function judge(tpl, ink, others) {
-    ink = ink.filter(function (l) { return l.length; }); if (!ink.length) return { g: 'miss', d: 100 };
+    ink = clean(tpl, ink); if (!ink.length) return { g: 'miss', d: 100 };
     var U = ready(ink), F = shape(U), T = prep(tpl).R, g = gap(T, U), me = like(F, tpl.F), best = me, near = null, dn = Math.abs(T.length - U.length);
     (others || []).forEach(function (o) { var v = like(F, prep(o).F); if (v > best) { best = v; near = o; } });
     // 似た漢字どうし（大と犬、石と右）は、形の近さがほぼ同じなので線の位置でも比べる
     var rival = near && (best - me > LIM.rival || (best - me > LIM.close && Math.abs(near.length - U.length) <= dn && gap(near.R, U).d < g.d * 0.8));
-    var miss = rival || me < LIM.like || dn > Math.max(1, T.length * 0.25) || g.d > (g.same ? LIM.miss : LIM.missN) || g.top > (g.same ? LIM.top : LIM.topN);
+    var miss = rival || me < (g.same && g.d <= LIM.near ? LIM.like2 : LIM.like) || dn > Math.max(1, T.length * 0.25) || g.d > (g.same ? LIM.miss : LIM.missN) || g.top > (g.same ? LIM.top : LIM.topN);
     return { g: miss ? 'miss' : g.same && g.d <= LIM.good ? 'good' : g.d <= LIM.ok ? 'ok' : 'rough', d: Math.round(g.d * 10) / 10, top: Math.round(g.top), like: me, near: rival ? near : null };
   }
   // 書き順と向きが お手本どおりか（ひらがな用）。画数がちがえば false。点のような短い線は、順番だけ見て向きは見ない
   function order(tpl, ink) {
-    ink = ink.filter(function (l) { return l.length; }); if (ink.length !== tpl.length) return false;
+    ink = clean(tpl, ink); if (ink.length !== tpl.length) return false;
     var A = ready(tpl), B = ready(ink), n = A.length, len = function (l) { return dist(l[0], l[N - 1]); }, go = function (a, b) { var f = 0; for (var i = 0; i < N; i++) f += dist(a[i], b[i]); return f / N; };
     var m = match(A.map(function (a) { return B.map(function (b) { return pair(a, b); }); }));
     for (var i = 0; i < n; i++) {
