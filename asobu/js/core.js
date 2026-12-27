@@ -69,7 +69,7 @@
     C.GRADES = Object.keys(R.learn.grades).map(Number).filter(Boolean);
     C.easier = function (s, k) { return R.learn.easier[k] || k; };   // 「やさしくする」で出す段。もとになる力の段を rules.json の learn.easier に1つずつ決めてある
     C.dexStats = function (s, m) { return m.art === 'egg' || G.find(A.starters, m.id) ? C.friendStats(s, m.id) : G.stats(R, 'enemy', s.hero.lv, { tier: m.tier, role: m.role, st: m.st }); };   // 図鑑：今の主人公と同じレベルのときの強さ
-    C.askStep = function (s, B) { return B && B.lamp ? B.steps[B.lamp.asked % B.steps.length] : T.pick(s.hero, G.rng(nextSeed(s))); };   // つぎに出す もんだいの段
+    C.askStep = function (s, B, day, warm) { return B && B.lamp ? B.steps[B.lamp.asked % B.steps.length] : warm ? T.easy(s.hero) : T.pick(s.hero, G.rng(nextSeed(s)), day); };   // つぎに出す もんだいの段
     // ---- 体力（戦いが終わっても残る）。s.hurt＝へった分だけを持つので、レベルが上がると その分だけ元気になる ----
     C.maxHp = function (s, k) { return (k === 'hero' ? C.heroStats(s) : C.friendStats(s, k)).hp; };
     C.hpOf = function (s, k) { return Math.max(1, C.maxHp(s, k) - (s.hurt[k] || 0)); };
@@ -133,9 +133,19 @@
     C.pace = function (s, days) { var D = s.quiz.days, l = Object.keys(D).sort().slice(-days), t = function (k) { return l.reduce(function (v, d) { return v + (D[d][k] || 0); }, 0); }; return ['a', 'm'].map(function (k) { return { n: t(k + 'n'), ok: t(k + 'o'), sec: t(k + 'p') }; }); };
     C.copy = function (B) { return JSON.parse(JSON.stringify(B)); };
     // 問題なしの手番：k＝atk（攻撃）・grd（受ける）。rest[設定][k] 回に1回。must（伝説）とボス（テスト）、戦いの最初の攻撃では必ず問題を出す（1問も解かずに勝てないように）。true なら、その手番は問題なし
+    // なぞり書き：2回続けて「ちがう」になった子には、うすい線をなぞる形で出す。なぞれたら、次は自分で書いてみる。s.wm＝続けて外れた数（はじめは、今までの合った割合から決める）
+    // なぞって書けた字は「覚えた」に数えない（呼ぶ側で、お手本を見た印 peek を付ける）
+    C.trace = function (s) {
+      if (s.wm === undefined) { var K = s.hero.kana || {}, t = 0, o = 0, l = s.kanR || []; Object.keys(K).forEach(function (k) { t += K[k].t || 0; o += K[k].o || 0; }); s.wm = C.kanaOn(s) && t > 5 ? o / t < 0.5 ? 2 : 0 : l.length > 5 && l.reduce(add, 0) / l.length < 0.5 ? 2 : 0; }
+      return s.wm > 1;
+    };
+    C.wrote = function (s, g, traced) { s.wm = traced ? g === 'miss' ? 2 : 1 : g === 'miss' ? Math.min(2, (s.wm || 0) + 1) : 0; };
+    C.tooHard = function (s, k, day) { var g = s.hero, o = g.skip = g.skip || {}; Object.keys(o).forEach(function (x) { if (o[x] !== day) delete o[x]; }); o[k] = day; };   // 「やさしくする」を押した段は、今日は出さない
     C.restMode = function (s) { return s.restQ && R.rest[s.restQ.m] ? s.restQ.m : 'norm'; };
+    // 手書き（受ける番）は、1つの戦いで R.rest.write 回まで（ボス・伝説は boss 回）。あとは、書かなくても受けられる。B.wr＝この戦いで書いた回数
     C.restQ = function (s, B, k, must) {
-      var v = R.rest[C.restMode(s)][k], q = s.restQ = s.restQ || { m: 'norm' }; q[k] = (q[k] || 0) + 1; if (!v || q[k] < v || must || B.lamp || k === 'atk' && !B.turn) return false;
+      var W1 = R.rest.write, md = C.restMode(s); if (k === 'grd' && md !== 'many' && (B.wr || 0) >= (B.lamp || must ? W1.boss : W1.n)) return true;
+      var v = R.rest[C.restMode(s)][k], q = s.restQ = s.restQ || { m: 'norm' }; q[k] = (q[k] || 0) + 1; if (!v || q[k] < v || must || B.lamp || k === 'atk' && !B.turn) { if (k === 'grd') B.wr = (B.wr || 0) + 1; return false; }
       q[k] = 0; if (k === 'atk') { B.ask = (B.ask || 0) + 1; B.free = (B.free || 0) + 1; } return true;
     };
     C.step = function (B, act, seed) { if (!(B.ask > B.turn)) throw new Error('もんだいを といていない'); return G.step(R, B, act, G.rng(seed)); };
@@ -255,7 +265,7 @@
     C.maMake = function (s, step, rand, day, fix) {
       var Q = C.Quiz, R1 = s.maR = s.maR || [], h = s.hero, ks = R1.map(function (a) { return a[0]; }), fs = R1.slice(-3).map(function (a) { return a[1]; });
       function best(st) { var b = null, top = 1e9; for (var i = 0; i < 40; i++) { var x = Q.vary(st, Q.make(st, rand), rand), n = C.asked(s, x.k, day), v = n * 10 + (ks.indexOf(x.k) >= 0 ? 50 : 0) + (fs[fs.length - 1] === x.f ? 4 : fs.indexOf(x.f) >= 0 ? 2 : 0) + rand(); if (v < top) { top = v; b = { x: x, step: st, n: n }; } } return b; }
-      var z = best(step); if (z.n && !fix) { var l = T.past(h).concat(T.next(h) || []).filter(function (k) { return k !== step; }); for (var i = 0; i < 3 && l.length; i++) { var y = best(l[Math.floor(rand() * l.length)]); if (!y.n) { z = y; break; } } }
+      var z = best(step); if (z.n && !fix) { var l = T.past(h).concat(T.next(h) || []).filter(function (k) { return k !== step && !T.skip(h, k, day); }); for (var i = 0; i < 3 && l.length; i++) { var y = best(l[Math.floor(rand() * l.length)]); if (!y.n) { z = y; break; } } }
       s.maR = R1.concat([[z.x.k, z.x.f]]).slice(-8); return { x: z.x, step: z.step };
     };
     // 特訓で出す、前にまちがえた問題。今日もう2回解いた物は後ろへ回す
