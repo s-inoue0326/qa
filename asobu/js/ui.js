@@ -175,11 +175,11 @@
   // 短い授業（jugyou/）。画面の上に重ねて出し、終わったら今の画面へもどる。解く練習ではなく「分かっていなかった事が分かる」ための物なので、紙を食べさせる前でも受けられる
   async function jugyou() {
     if (document.querySelector('.jgo')) return; Sound.unlock(); Sound.play('tap'); var nt = window.Yoru && Yoru.turn && Yoru.turn(); if (nt) await nt;
-    var o = el('<div class="ov jgo" style="padding:0;background:#eef3f7"></div>'), r = null; document.body.appendChild(o); Bgm.hush(true); if (Yomi.stop) Yomi.stop();
+    var o = el('<div class="ov jgo" style="padding:0;background:#eef3f7"></div>'), r = null, mu = Bgm.want(), yo = Yomi.auto, back = function () { o.remove(); Yomi.auto = yo; Bgm.play(mu); }; document.body.appendChild(o); Bgm.play(null); Yomi.auto = false; Yomi.stop();   // 先生の声だけにする
     try { if (!window.Jugyou) await new Promise(function (ok, ng) { var x = document.createElement('script'); x.src = 'jugyou/jugyou.js' + V; x.onload = ok; x.onerror = function () { x.remove(); ng(new Error('jugyou')); }; document.head.appendChild(x); });
       r = await Jugyou.play({ box: o, dir: 'jugyou/', v: V, mode: C.jgMode(s, today()), fast: !!(s.pack && s.pack.g >= 3 || s.jg && s.jg.b), sound: function (n) { Sound.play(n); }, say: function (t) { if (Yomi.ok()) Yomi.say(t); }, onDone: function (x) { var c = C.jgDone(s, x, today()); log('jugyou', x.mode, x.ok + '/' + x.n); save(); return c ? coins('＋' + c) : ''; } });
-    } catch (e) { console.error(e); o.remove(); Bgm.hush(false); await ask('授業を読みこめませんでした。<br>もう一度試してください。', ['わかった']); return null; }
-    o.remove(); Bgm.hush(false); return r;
+    } catch (e) { console.error(e); back(); await ask('授業を読みこめませんでした。<br>もう一度試してください。', ['わかった']); return null; }
+    await T.wait(400); back(); return r;   // 「おわる」の2度押しが、下の画面のボタンに当たらないように
   }
   // 戦いに勝った後、その日にくり下がりの引き算をまちがえていたら、1日1回だけ授業に誘う
   async function jgNudge() { if (!C.jgAsk(s, today())) return; save(); if (await ask('さっきの ひき算の やりかたを、<br>先生が 見せてくれるよ。<div class="sub">3分くらい。とちゅうで やめられるよ</div>', ['見る', 'あとで']) === 0) await jugyou(); }
@@ -1514,7 +1514,7 @@
     var hit = await Chiisai.solve(box, x, { say: say, sound: function (n) { Sound.play(n); }, quit: quit, wait: function (ms) { return Promise.race([quit, T.wait(ms)]); } }); Bgm.hush(false); if (hit === null) return null; note2(kind, x, hit, { lv: lv, sc: Math.round(T.active - t0) });
     r.right = hit; r.sec = Math.min(180, T.active - t0); return smallEnd(cmd, o, r);
   }
-  function note1(e, o, miss) { if (miss != null && o.x) C.jgMiss(s, o.x.q); try { return Kiroku.ans(e, GameSave.id(), today(), o, miss); } catch (x) { console.error(x); return e; } }
+  function note1(e, o, miss) { if (miss != null && o.x) C.jgMiss(s, o.x.q, today()); try { return Kiroku.ans(e, GameSave.id(), today(), o, miss); } catch (x) { console.error(x); return e; } }
   function note2(kind, x, ok, m) { Kiroku.small(GameSave.id(), today(), kind, x, ok, m); }   // 小さい子の問題。m＝段と秒
   function note3(kind, lv, sec) { Kiroku.small(GameSave.id(), today(), kind, {}, 0, { lv: lv, sc: sec, sk: 1 }); }   // 「べつの もんだい」で飛ばした物（毎日の計画だけに使う。ふりかえりや印刷には出さない）
   // 今日の問題を子どもが自分で印刷するボタン（insatsu.js）。今日1問も解いていなければ何も出ない
