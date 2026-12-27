@@ -12,7 +12,7 @@ var vs = fs.readFileSync(P + 'index.html', 'utf8').match(/"js\/\w+\.js\?v=\d+/g)
   var D = J('data/dex.json'), ids = R.monsters.concat(A.starters).map(function (m) { return m.id; }), s = C.newSave(1);
   if (D.order.slice().sort().join() !== ids.sort().join()) ng('ずかんの番号'); Object.keys(D.txt).forEach(function (k) { if (ids.indexOf(k) < 0 || D.txt[k].length > R.text.maxLines) ng('ずかんの説明 ' + k); D.txt[k].forEach(function (l) { if (l.length > R.text.maxChars || KAN.test(l)) ng('文 ' + l); }); });
   C.dex(s, D).forEach(function (d) { if (d.art && !d.txt.length) ng('ずかんの説明がない ' + d.id); if (d.art) ['smile', 'wild'].forEach(function (k) { if (!d.pet && !d.egg && !fs.existsSync(P + art.monster[k].replace('{id}', d.id))) ng('絵がない ' + d.id); }); if (R.beats[d.weak] !== d.m.type) ng('よわい いろ ' + d.id); });
-  var n = function () { return C.dex(s, D).filter(function (d) { return d.st; }).length; }; if (n() !== 3) ng('はじめのずかん'); s.met.e01 = 1; s.beaten.e02 = 1; if (n() !== 5) ng('会ったずかん');
+  var n = function () { return C.dex(s, D).filter(function (d) { return d.st; }).length; }; if (n() !== 4) ng('はじめのずかん'); s.met.e01 = 1; s.beaten.e02 = 1; if (n() !== 6) ng('会ったずかん');
   var f = function (q) { return C.dexFind(C.dex(s, D), q).map(function (d) { return d.id; }).join(); }; if (f('こう') !== 'e01' || f('ルーバ') !== '' || f('').split(',').length !== ids.length) ng('ずかんで さがす');
 })();
 // 設計図：どの段も作れて、かくれたブロックが無く、答えが合い、1つ ずらすと合わない。段の上がり下がり

@@ -120,7 +120,7 @@
     // MPは C.cost(s, だれ, 技)。画面に出す数もこれ
     C.cost = function (s, who, m) { return G.mpCost(who === 'hero' ? C.heroStats(s) : C.friendStats(s, s.friend), m); };
     // ---- わざ。MPのいらない きほんの技＋えらんだ4つまで。えらんでいなければ おまかせ（T.best） ----
-    C.kin = function (s, who, id) { return who === 'hero' ? ['hero'] : ['friend', mon(id || s.friend).type]; };
+    C.kin = function (s, who, id) { return who === 'hero' ? ['hero'] : ['friend', mon(id || s.friend).type, id || s.friend]; };
     // その子だけの技（rules.json の own）。1回目の進化で覚え、2回目の進化で強くなる。威力は、その時のレベルの同じ属性のいちばん強い技から決める
     if (R.own) R.own.list.forEach(function (x) { if (G.find(R.moves, 'w_' + x.id)) return; var m = { id: 'w_' + x.id, who: x.id, own: x.id, lv: 1, pow: 0 }; ['name', 'txt', 'stat', 'shield', 'turns', 'skip', 'up', 'heal', 'to', 'mpr'].forEach(function (k) { if (x[k] != null) m[k] = x[k]; }); if (x.rel) m.type = mon(x.id).type; R.moves.push(m); });
     C.ownMove = function (s, id) {

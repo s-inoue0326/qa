@@ -160,6 +160,15 @@
     0.62
    ],
    "lay": 1
+  },
+  "p4": {
+   "idle": "img/p4_1_idle.webp",
+   "attack": "img/p4_1_attack.webp",
+   "joy": "img/p4_1_joy.webp",
+   "hit": "img/p4_1_hit.webp",
+   "ko": "img/p4_1_ko.webp",
+   "mouth": [0.6, 0.72],
+   "lay": 1
   }
  },
  "monster": {

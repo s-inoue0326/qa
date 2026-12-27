@@ -98,7 +98,7 @@
       if (m.skip && foe.boss) { ev.push([who, id, 'nosleep']); return; }                                                 // ボスには きかない。MPも へらない
       mpAdd(u, -mpCost(u.s, m));
       if (m.revive) { var dn = [B.hero, B.friend].filter(function (x) { return x.hp <= 0; })[0]; if (dn) dn.hp = Math.round(dn.s.hp * m.revive); else u.hp = Math.min(u.s.hp, u.hp + Math.round(u.s.hp * m.revive)); ev.push([who, id, 'revive']); return; }
-      if (m.shield) { B.shield = { rate: m.shield, left: m.turns }; ev.push([who, id, 'shield']); return; }              // 相手の攻撃が left 回ぶん 弱くなる
+      if (m.shield) { B.shield = { rate: m.shield, left: m.turns }; if (m.cover) B.shield.cover = who; if (m.back) B.shield.back = m.back; ev.push([who, id, 'shield']); return; }              // 相手の攻撃が left 回ぶん 弱くなる。cover＝その間、攻撃は全部この技を使った側が受ける。back＝漢字で防いだ分の何割かを、相手に返す
       if (m.up) { B.up = m.up; ev.push([who, id, 'up']); return; }                                                       // 次の攻撃1回が 強くなる
       if (m.skip) { B.skip = m.skip; ev.push([who, id, 'skip']); return; }                                                // 相手の番を とばす
       if (m.heal) { var to = healTo(B, u, m).map(function (x) { var n = Math.min(x.s.hp - x.hp, Math.round(x.s.hp * m.heal * (act.weak || 1))); x.hp += n; return [x === B.hero ? 'hero' : 'friend', n]; }); ev.push([who, id, 'heal', to]); return; }
@@ -118,12 +118,14 @@
     else {
       var big = B.next === 'big', alive = [B.hero, B.friend].filter(function (x) { return x.hp > 0; }), rate = guardRate(R, act) * lucky(R, act, rand), name = foeMove(R, B, B.next);
       var targets = big ? alive : [alive[Math.floor(rand() * alive.length)]];
+      var cv = B.shield && B.shield.cover && B[B.shield.cover]; if (cv && cv.hp > 0) targets = [cv];
       targets.forEach(function (t) {
         var d = damage(R, foe.s, { pow: big ? R.foe.bigPow : R.foe.pow, type: foe.type, stat: big && foe.s.role === 'mag' ? 'mag' : 'atk' }, t.s, t.type);   // まほうが得意な敵の大技は、まほうの強さで計算
         d = Math.max(1, Math.round(d * lampGuard(R, B) * fuseRate(R, B, 'guard') * (B.slow || 1) * (B.foeUp || 1)));
+        var bk = B.shield && B.shield.back ? Math.min(foe.hp - 1, Math.round(d * (1 - rate) * B.shield.back)) : 0;       // 上手に防ぐほど多く返す。返すだけでは たおれない（1で止まる）
         if (B.shield) d = Math.max(1, Math.round(d * B.shield.rate));
         d = rate ? Math.max(1, Math.round(d * rate)) : 0;
-        t.hp = Math.max(0, t.hp - d); ev.push(['enemy', big ? 'big' : 'normal', d, t === B.hero ? 'hero' : 'friend', name && name.id]);   // 4つ目＝だれに当たったか、5つ目＝技のid（画面用。計算には使わない）
+        t.hp = Math.max(0, t.hp - d); ev.push(['enemy', big ? 'big' : 'normal', d, t === B.hero ? 'hero' : 'friend', name && name.id].concat(bk > 0 ? bk : [])); if (bk > 0) foe.hp -= bk;   // 4つ目＝だれに当たったか、5つ目＝技のid、6つ目＝はね返したダメージ（画面用。計算には使わない）
       });
       if (act.guard === 'a') [B.hero, B.friend].forEach(function (u) { if (u.hp > 0) mpAdd(u, Math.round((u.s.mp || 0) * R.guard.mpBack)); });   // きれいに書けたら MPが もどる
     }
