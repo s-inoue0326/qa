@@ -1,0 +1,25 @@
+// 宿題の紙の判定：前に使った紙か・その子にはかんたんすぎる紙か。決まりだけを置く（画面・記録には触らない）。
+// 紙の中身は、写真を読んだ Claude が返す「印刷された問題の並び」(src)。文は残さず、短い数字の列（fp）に変えて、この端末だけに置く
+(function (root) {
+  'use strict';
+  var LOW = 2;                                   // 学校の学年より、これ以上 下の紙は使えない（1つ下は、復習の宿題があるので通す）
+  function hash(t) { var h = 5381; for (var i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return h.toString(36); }
+  // 1問を、読み取りの小さなちがい（全角・空白・句読点・ふりがな）に強い形にする。数が2つ以上なら、数の並びだけを見る
+  function key(t) {
+    t = String(t).normalize('NFKC').replace(/《[^》]*》/g, '').replace(/^\s*(?:[(\[]?\d{1,2}[)\].、:]|[①-⑳])\s*/, ''); var n = t.match(/\d+(?:\.\d+)?/g) || [];
+    if (n.length > 1) return n.join(',') + (/^[\d.\s+\-−×x*÷/()=□?]+$/i.test(t) ? (t.match(/[+\-−×x*÷/]/gi) || []).join('').replace(/[x*]/gi, '×').replace(/-/g, '−').replace(/\//g, '÷') : ''); return n.join('') + t.replace(/[^ぁ-んァ-ヶ一-龥々a-z]/gi, '').slice(0, 14);
+  }
+  function fp(src) { var o = []; (src || []).forEach(function (t) { var k = key(t); if (k.length < 2) return; k = hash(k); if (o.indexOf(k) < 0) o.push(k); }); return o; }
+  // 並ぶ順番も同じ問題の数（最長共通部分列）。別の計算の紙でも、同じ式はよく混ざるので、順番まで見る
+  function row(a, b) { var p = b.map(function () { return 0; }).concat(0); a.forEach(function (x) { var d = 0; b.forEach(function (y, i) { var u = p[i + 1]; p[i + 1] = x === y ? d + 1 : Math.max(u, p[i]); d = u; }); }); return p[b.length]; }
+  // 同じ紙か。順番も同じ問題が 多い方の55%以上（3つ以上）、または 少ない方の9割以上（5つ以上。紙の一部だけを撮ったとき）。読む順番が変わっても、8割以上が同じ問題なら同じ紙
+  function same(a, b) {
+    a = a || []; b = b || []; var n = a.filter(function (x) { return b.indexOf(x) >= 0; }).length, r = row(a, b), lo = Math.min(a.length, b.length), hi = Math.max(a.length, b.length); if (!n) return false; if (hi < 3) return n === hi && lo === hi;
+    return r >= 3 && r / hi >= 0.55 || r >= 5 && r / lo >= 0.9 || n >= 3 && n / hi >= 0.8;
+  }
+  function easy(kid, paper) { return !!kid && !!paper && paper <= kid - LOW; }   // kid＝学校の学年（0＝小学生でない・まだ聞いていない）、paper＝紙の学年（0＝分からない）
+  // 前に使った紙の中から、同じ物の番号を返す。used＝[番号]（その子が食べた紙）、all＝{ 番号: fp }
+  function find(f, used, all) { return used.filter(function (i) { return all[i] && same(all[i], f); }).pop() || ''; }
+  var Hantei = { fp: fp, same: same, easy: easy, find: find, key: key, LOW: LOW };
+  if (typeof module !== 'undefined') module.exports = Hantei; else root.Hantei = Hantei;
+})(this);

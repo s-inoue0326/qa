@@ -18,10 +18,16 @@
     return open().then(function (db) { return run(db, mode, f); }).catch(function (e) { dbp = null; throw e; });   // 失敗したら、つぎは開き直す
   }
   function slow(p) { return Promise.race([p, new Promise(function (ok, ng) { setTimeout(function () { ng(new Error('load timeout')); }, 8000); })]); }   // 返事が無いときも失敗にする（「記録なし」とまちがえない）
+  // 閉じると記録が消える開き方（Safari のプライベートブラウズ）か。Safari は、この時だけ OPFS（端末の中のファイル置き場）を開けず、決まった言葉の失敗を返す。はっきりしない時は false（おどかさない）
+  function fleeting() {
+    var S = navigator.storage; if (!S || !S.getDirectory) return Promise.resolve(false);
+    return Promise.race([S.getDirectory().then(function () { return false; }, function (e) { return /unknown transient reason/i.test(String(e && e.message || e)); }), new Promise(function (ok) { setTimeout(function () { ok(false); }, 2000); })]).catch(function () { return false; });
+  }
   // 1人に1つ記録を持つ（main・p2・p3…）。at＝最後に保存した時こく。use で だれの記録を使うかを替える
   root.GameSave = {
     MAX: 4,
     all: function () { return slow(tx('readonly', function (s) { var o = { result: [] }; s.openCursor().onsuccess = function (e) { var c = e.target.result; if (c) { o.result.push({ id: c.key, v: c.value }); c.continue(); } }; return o; })).then(function (l) { return l.filter(function (x) { return !/^old_/.test(x.id); }); }); },   // old_ は、試し版（?v=31）が ここに置いた写し
+    fleeting: fleeting,
     use: function (id) { KEY = id; },
     id: function () { return KEY; },
     load: function () { return slow(tx('readonly', function (s) { return s.get(KEY); })); },

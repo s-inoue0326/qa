@@ -28,7 +28,7 @@ async function run(br, size) {
   for (i = 0; i < 160 && !(got.m && got.q && got.w); i++) {
     if (await p.locator('.wr .vb').count()) { if (!got.w) await hear('11漢字', '.wr', /できた/); got.w = 1; break; } else if (await p.locator('.talk').count()) await talk();
     else if (await p.locator('.cmd [data-m]:not([disabled])').count()) { if (!got.m) await hear('09技', '.cmd', /どうする/); got.m = 1; await p.locator('.cmd [data-m]:not([disabled])').first().click().catch(function () {}); }
-    else if (await p.locator('.cmd [data-q]:not([disabled])').count()) { if (!got.q) await hear('10問題', '.cmd', /は？|□|しかく|いくつ/); got.q = 1; await H.quiz().catch(function () {}); }
+    else if (await p.locator('.cmd [data-q]:not([disabled])').count()) { if (!got.q) await hear('10問題', '.cmd', /？|□|しかく|いくつ/); got.q = 1; await H.quiz().catch(function () {}); }
     else if (await p.locator('#nx').count()) break; else if (await p.locator('.cmd [data-n]').count()) await p.locator('.cmd [data-n]').click().catch(function () {}); await p.waitForTimeout(200);
   }
   if (!got.m || !got.q) ng(size, '戦いの画面', JSON.stringify(got));
