@@ -1,0 +1,18 @@
+// 歩く立体の土台の点検：node asobu/test/aruku3d.js
+require('../js/aruku3d.js'); const A = globalThis.Aruku3D; let bad = 0; const ok = (n, v, m) => { if (!v) bad++; console.log(v ? 'ok ' : 'だめ', n, m == null ? '' : m); };
+const H = (x, z) => x >= 14 && x < 16 ? 0 : x >= 20 ? 5 : x >= 12 ? 3 : x >= 8 ? 2 : x >= 5 ? 1 : 0;   // 段が上がり、14〜15 に みぞ
+const solid = (x, y, z) => Math.abs(z) < 20 && x > -20 && x < 30 && y < H(x, z) || (x === 3 && z === 5 && y === 2);
+const run = (p, s, wx, wz, j) => { for (let i = 0; i < s * 60; i++) p.step(1 / 60, wx, wz, typeof j === 'function' ? j(i, p) : j); return p; };
+const mk = o => A.mover(Object.assign({ solidAt: solid, x: 0.5, y: 0, z: 0.5, dead: -8 }, o));
+let p = run(mk(), 0.5, 0, 0); ok('立つ', p.on && p.y === 0); let top = 0; run(p, 1, 0, 0, (i, p) => { top = Math.max(top, p.y); return true; }); ok('高く跳ぶ 2.1〜2.5', top > 2.1 && top < 2.5, top.toFixed(2)); top = 0; run(p, 1, 0, 0, () => false); run(p, 1, 0, 0, (i, p) => { top = Math.max(top, p.y); return i < 3; }); ok('短く押すと低い 1.05〜1.7', top > 1.05 && top < 1.7, top.toFixed(2));
+p = run(mk(), 1.7, 1, 0); ok('1段は歩いて上がる', p.y >= 2, p.x.toFixed(1) + ',' + p.y); p = run(mk({ x: 17.5, y: 3 }), 2, 1, 0); ok('2段のかべで止まる', p.x < 20 && p.x > 19.6 && p.y === 3, p.x.toFixed(2)); run(p, 0.4, 0, 0); run(p, 1, 1, 0, true); ok('跳べば2段に上がれる', p.y === 5 && p.x > 20, p.y);
+p = mk({ x: 9.5, y: 2 }); run(p, 0.2, 0, 0); run(p, 1.6, 1, 0, (i, p) => p.x > 13); ok('走って みぞを跳びこえる', p.x > 16 && p.y >= 3, p.x.toFixed(1) + ',' + p.y);
+p = run(mk({ x: 10.5, y: 2 }), 1.2, -1, 0); ok('下りは浮かない', p.on && p.y <= 1, p.y);
+p = mk({ x: 3.5, y: 0, z: 5.5 }); run(p, 0.1, 0, 0); top = 0; run(p, 0.6, 0, 0, (i, p) => { top = Math.max(top, p.y); return true; }); ok('頭がぶつかる', top < 0.35, top.toFixed(2));
+const b = { x0: 0, x1: 2, y0: 4, y1: 5, z0: 0, z1: 2, dx: 0, dy: 0, dz: 0 }; p = mk({ boxes: () => [b], x: 1, y: 5, z: 1 }); run(p, 0.2, 0, 0); for (let i = 0; i < 120; i++) { b.dx = 0.03; b.dy = i < 60 ? 0.02 : -0.02; b.x0 += b.dx; b.x1 += b.dx; b.y0 += b.dy; b.y1 += b.dy; p.step(1 / 60, 0, 0, false); } ok('動く床に乗っていく', p.on && Math.abs(p.x - 4.6) < 0.05 && Math.abs(p.y - 5) < 0.05, p.x.toFixed(2) + ',' + p.y.toFixed(2)); b.dx = b.dy = 0; run(p, 0.3, 0, 0, i => i < 15); ok('動く床から跳べる', p.y > 5.5, p.y.toFixed(2));
+let fell = 0; p = mk({ x: -18.5, onFall: q => { fell++; q.back(); } }); run(p, 0.3, 0, 0); for (let i = 0; i < 300 && !fell; i++) p.step(1 / 60, -1, 0, false); ok('落ちたら近くにもどる', fell === 1 && p.x > -19 && p.y >= 0, fell + ' ' + p.x.toFixed(1)); p = mk({ x: -18.5, edge: true, onFall: q => { fell = 9; q.back(); } }); run(p, 3, -1, 0); ok('ふちで止まる（小さい子）', fell !== 9 && p.x < -18.6 && p.on, p.x.toFixed(2));
+p = A.mover({ groundAt: (x, z) => Math.sin(x * 0.4) * 1.5, x: 0, y: 1, z: 0 }); run(p, 4, 1, 0); ok('なめらかな地面', p.on && p.x > 20 && Math.abs(p.y - Math.sin(p.x * 0.4) * 1.5) < 0.2, p.x.toFixed(1) + ',' + p.y.toFixed(2));
+const h = A.cast(solid, { x: 0.5, y: 6, z: 0.5 }, { x: 0, y: -1, z: 0 }, 20); ok('ブロックを当てる', h && h.y === -1 && h.ny === 1, JSON.stringify(h));
+for (const fps of [15, 30, 60]) { p = mk(); top = 0; for (let i = 0; i < fps * 1.2; i++) { p.step(1 / fps, 0, 0, i > fps * 0.3); top = Math.max(top, p.y); } ok(fps + 'コマでも高さは同じくらい', top > 2 && top < 2.5, top.toFixed(2)); }
+{ let s = 7, r = () => (s = s * 16807 % 2147483647) / 2147483647, sink = 0; p = mk({ onFall: q => q.back() }); let wx = 0, wz = 0, j = false; for (let i = 0; i < 60 * 600; i++) { if (i % 25 === 0) { const a = r() * 7; wx = Math.cos(a); wz = Math.sin(a); j = r() < 0.4; } p.step(1 / 60, wx, wz, j); if (!p.free(p.x, p.y + 0.01, p.z)) sink++; } ok('でたらめに10分動いても うまらない', sink === 0, sink); }
+console.log(bad ? bad + '件だめ' : '全部よい'); process.exit(bad ? 1 : 0);
