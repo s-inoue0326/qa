@@ -17,9 +17,11 @@ module.exports = async function (p, packs) {
     quiz: async function (miss) {
       await p.waitForSelector('.cmd [data-h],.cmd [data-q]:not([disabled]),.cmd [data-y]:not([disabled])'); if (await p.locator('.cmd [data-h]').count()) await p.click('.cmd [data-h]');   // 「答えを思いうかべたら、ここを押す」
       await p.waitForSelector('.cmd [data-q]:not([disabled]),.cmd [data-y]:not([disabled])'); if (await p.locator('.cmd .kyp').count()) return H.type(await now(), miss); var a = await now();
-      if (miss) { await p.locator('.cmd [data-q]:not([data-q="' + a + '"])').first().click(); await p.waitForSelector('.cmd .qn,.cmd [data-n]'); if (await p.locator('.cmd [data-n]').count()) await p.click('.cmd [data-n]'); await p.waitForSelector('.cmd [data-q]:not([disabled])'); }
+      if (miss) { await p.locator('.cmd [data-q]:not([data-q="' + a + '"])').first().click(); await p.waitForSelector('.cmd .qn,.cmd [data-n]'); await H.fill(); if (await p.locator('.cmd [data-n]').count()) await p.click('.cmd [data-n]'); await p.waitForSelector('.cmd [data-q]:not([disabled])'); }
       await p.click('.cmd [data-q="' + a + '"]:not([disabled])');
     },
+    // まちがえた後の「空いている所をうめよう」。出ていれば、合うまで選ぶ
+    fill: async function () { while (await p.locator('.cmd [data-b]:not([disabled])').count()) await p.locator('.cmd [data-b]:not([disabled])').first().click(); if (await p.locator('.cmd [data-b]').count()) await p.waitForSelector('.cmd [data-b]', { state: 'detached' }); },
     // 数字のボタンで答える。miss＝まちがった数を入れる
     type: async function (a, miss) { var n = a.replace(/《[^》]*》/g, '').match(/\d+(\.\d+)?/g); if (miss) n[0] = n[0] === '1' ? '2' : '1'; for (var v of n) { for (var c of v) await p.click('.cmd [data-y="' + c + '"]'); await p.click('.cmd [data-y="決定"]'); } },
     // 漢字を書く。mess＝でたらめに書く（ちがう と判定される）
