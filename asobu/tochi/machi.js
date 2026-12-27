@@ -4,7 +4,7 @@
 // 立体の座標は 土地と同じ（1マス＝1、土地は -16〜16、地面の上＝0）
 (function (root) {
   'use strict';
-  var C = root.TochiCore || typeof require !== 'undefined' && require('./core.js'), STEP = 10, EDGE = 38, S = 9;
+  var C = root.TochiCore || typeof require !== 'undefined' && require('./core.js'), STEP = 10, DAY = 2, EDGE = 38, S = 9;
   // 場所：x, z＝9×9マスの左奥、r＝向き（家のほうを向く）
   var LOTS = [[-4, 21, 2], [-4, -30, 0], [-30, -4, 1], [21, -4, 3], [-30, 21, 2], [21, 21, 2], [-30, -30, 0], [21, -30, 0]].map(function (l, i) { return { i: i, x: l[0], z: l[1], r: l[2] }; });
   function front(l) { var o = [[4.5, 10], [10, 4.5], [4.5, -1], [-1, 4.5]][l.r]; return [l.x + o[0], l.z + o[1]]; }   // 場所の前（住人が立つ所・道のそば）
@@ -35,24 +35,52 @@
     BY[kind].f(put); [[0, 8], [8, 8], [2, 8]].slice(0, love || 0).forEach(function (c) { put(c[0], 0, c[1], 'hana'); }); return memo[key] = o;
   }
 
-  // ---- お願い：土地で まだ使っていない色のブロックで たのむ（前からある物と まざらない）。lv＝0 5・6さい（数えるだけ）、1〜4 学年 ----
+  // ---- お願い・注文 ---- 建てる動きが、そのまま数・形の問題になる。lv＝0 5・6さい（計算なし）、1〜4 学年
+  // q＝{ t: 種類, h, g: 使う色, … , s: 受けた時に もう置いてあった その色の場所 }。前からある物は数えない（こわさなくてよい）
+  //  count n こ／rect a こずつ b 列（かけ算の形）／frame 外がわ a×b の わく（中は空ける）／area 広さ n の四角／peri まわりの長さ n の四角／sym 左右が同じ／plan 設計図 p（'0' 空き・'1' h・'2' g の行）と同じ形と色
+  //  tot＝受ける前に「材料は全部で何こ？」と聞く、[正しい数, ほかの2つ]
   var HUE = [20, 21, 22, 23, 24, 25, 26, 27, 28, 29];
+  var PLAN = [[['1212'], ['1122'], ['121'], ['11', '10'], ['11', '11'], ['12', '12'], ['010', '111']],
+    [['12121'], ['12', '21'], ['111', '101', '101'], ['010', '111', '010'], ['122', '112', '111'], ['111', '121', '111']],
+    [['0110', '1111', '1221', '1221'], ['01010', '11111', '01110', '00100'], ['1212', '2121', '1212'], ['00100', '01110', '11111', '00200'], ['1111', '1221', '1221', '1111'], ['10101', '11111', '12121', '11211']]];
   function pickAsk(W, lv, seed) {
-    var n = seed * 7919 % 2147483647 || 1, R = function (k) { n = n * 16807 % 2147483647; return n % k; }, use = {}, i; for (i = 0; i < W.a.length; i++) use[W.a[i] >> 2] = 1;
-    var free = HUE.filter(function (h) { return !use[h]; }); if (!free.length) return null; var h = free[R(free.length)], t = lv < 1 ? 0 : lv < 2 ? R(4) < 3 ? 0 : 2 : R(3);
-    if (t === 2 && free.length < 2) t = 1; if (t === 2) { var g = free.filter(function (x) { return x !== h; }); return { t: 'sym', h: h, g: g[R(g.length)], n: 6 }; }
-    if (t === 1 && lv > 1) { var a = 2 + R(lv > 2 ? 3 : 2), b = a + 1 + R(lv > 2 ? 3 : 2); return { t: 'rect', h: h, a: a, b: b }; }
-    return { t: 'count', h: h, n: lv < 1 ? 2 + R(4) : lv < 2 ? 6 + R(5) : 11 + R(8) };
+    var n = seed * 7919 % 2147483647 || 1, R = function (k) { n = n * 16807 % 2147483647; return n % k; }, use = {}, i, a, b; for (i = 0; i < 9; i++) R(2); for (i = 0; i < W.a.length; i++) use[W.a[i] >> 2] = (use[W.a[i] >> 2] || 0) + 1;
+    var l = HUE.map(function (h) { return [use[h] ? 1 : 0, use[h] || 0, R(1000), h]; }).sort(function (x, y) { return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; }), h = l[0][3], g = l[1][3], q;   // まだ使っていない色から。無ければ、いちばん少ない色
+    var t = [['count', 'plan', 'plan'], ['count', 'sym', 'plan', 'plan'], ['rect', 'rect', 'count', 'sym', 'plan'], ['rect', 'frame', 'frame', 'sym', 'plan'], ['area', 'area', 'peri', 'peri', 'frame', 'plan']][lv]; t = t[R(t.length)];
+    var tot = function (c, x, y) { var o = [c]; [x, y, c + 2, c - 2, c + 3].forEach(function (v) { if (o.length < 3 && v > 0 && o.indexOf(v) < 0) o.push(v); }); return o; };
+    if (t === 'sym') q = { t: t, h: h, g: g, n: 6 };
+    else if (t === 'plan') { a = PLAN[Math.min(lv, 2)]; q = { t: t, h: h, g: g, p: a[R(a.length)] }; if (q.p.join('').indexOf('2') < 0) delete q.g; }
+    else if (t === 'rect') { a = 2 + R(lv > 2 ? 4 : 3); b = a + 1 + R(lv > 2 ? 4 : 2); q = { t: t, h: h, a: a, b: b, tot: tot(a * b, a + b, a * b - a) }; }
+    else if (t === 'frame') { a = 3 + R(3); b = a + R(3); q = { t: t, h: h, a: a, b: b, tot: tot(2 * (a + b) - 4, 2 * (a + b), a * b) }; }
+    else if (t === 'area') q = { t: t, h: h, n: [12, 16, 18, 20, 24][R(5)] }; else if (t === 'peri') q = { t: t, h: h, n: [12, 14, 16, 18][R(4)] };
+    else q = { t: 'count', h: h, n: lv < 1 ? 2 + R(4) : lv < 2 ? 6 + R(5) : 11 + R(8) };
+    q.s = []; for (i = 0; i < W.a.length; i++) if (W.a[i] >> 2 === q.h || q.g && W.a[i] >> 2 === q.g) q.s.push(i); return q;
   }
-  // できたか。why＝less 足りない・more 多い・shape 形がちがう
-  function check(W, q) { var r = look(W, q); r.n = 0; for (var i = 0; i < W.a.length; i++) { var v = W.a[i] >> 2; if (v === q.h || q.g && v === q.g) r.n++; } return r; }   // n＝いま置いてある数
-  function look(W, q) {
-    var l = [], hs = [q.h, q.g]; for (var i = 0; i < W.a.length; i++) { var v = W.a[i] >> 2; if (v === q.h || q.g && v === q.g) l.push([i % C.W, Math.floor(i / (C.W * C.D)), Math.floor(i / C.W) % C.D, v]); }
-    if (q.t === 'count') return { ok: l.length === q.n, why: l.length < q.n ? 'less' : 'more' };
-    var lo = [0, 1, 2].map(function (k) { return Math.min.apply(null, l.map(function (c) { return c[k]; })); }), hi = [0, 1, 2].map(function (k) { return Math.max.apply(null, l.map(function (c) { return c[k]; })); }), sz = [0, 1, 2].map(function (k) { return l.length ? hi[k] - lo[k] + 1 : 0; });
-    if (q.t === 'rect') { var s = sz.slice().sort(function (a, b) { return a - b; }), n = q.a * q.b; return { ok: l.length === n && s[0] === 1 && s[1] === q.a && s[2] === q.b, why: l.length < n ? 'less' : l.length > n ? 'more' : 'shape' }; }
-    var both = hs.every(function (h) { return l.some(function (c) { return c[3] === h; }); }), map = {}; l.forEach(function (c) { map[c.join()] = 1; }); if (l.length < q.n || !both) return { ok: false, why: 'less' };
-    return { ok: [0, 2].some(function (k) { return sz[k] > 1 && l.every(function (c) { var m = c.slice(); m[k] = lo[k] + hi[k] - c[k]; return map[m.join()]; }); }), why: 'shape' };   // 左右（どの向きから見てもよい）で同じ
+  // 使うブロックの数（決まっていない物は 0）
+  function size(q) { return q.t === 'rect' ? q.a * q.b : q.t === 'frame' ? 2 * (q.a + q.b) - 4 : q.t === 'plan' ? q.p.join('').replace(/0/g, '').length : q.t === 'peri' ? 0 : q.n; }
+  // できたか。why＝less 足りない・more 多い・shape 形がちがう、n＝いま置いてある数（受けた後に置いた分だけ）
+  function check(W, q) {
+    var l = [], hs = [q.h, q.g], old = {}; (q.s || []).forEach(function (i) { old[i] = 1; }); for (var i = 0; i < W.a.length; i++) { var v = W.a[i] >> 2; if ((v === q.h || q.g && v === q.g) && !old[i]) l.push([i % C.W, Math.floor(i / (C.W * C.D)), Math.floor(i / C.W) % C.D, v]); }
+    var r = look(l, q, hs); r.n = l.length; if (r.ok) delete r.why; return r;
+  }
+  function look(l, q, hs) {
+    var need = size(q), diff = l.length < need ? 'less' : l.length > need ? 'more' : 'shape', map = {}; l.forEach(function (c) { map[c.slice(0, 3).join()] = c[3]; });
+    if (q.t === 'count') return { ok: l.length === need, why: diff }; if (!l.length) return { ok: false, why: 'less' };
+    var lo = [0, 1, 2].map(function (k) { return Math.min.apply(null, l.map(function (c) { return c[k]; })); }), hi = [0, 1, 2].map(function (k) { return Math.max.apply(null, l.map(function (c) { return c[k]; })); }), sz = [0, 1, 2].map(function (k) { return hi[k] - lo[k] + 1; }), s = sz.slice().sort(function (a, b) { return a - b; }), full = s[0] === 1 && l.length === s[1] * s[2];
+    if (q.t === 'rect') return { ok: full && s[1] === q.a && s[2] === q.b, why: diff };
+    if (q.t === 'area') return { ok: full && s[1] > 1 && l.length === q.n, why: diff };
+    if (q.t === 'peri') return { ok: full && 2 * (s[1] + s[2]) === q.n, why: full ? 2 * (s[1] + s[2]) < q.n ? 'less' : 'more' : 'shape' };
+    if (q.t === 'frame') return { ok: l.length === need && s[0] === 1 && s[1] === q.a && s[2] === q.b && l.every(function (c) { return [0, 1, 2].some(function (k) { return sz[k] > 1 && (c[k] === lo[k] || c[k] === hi[k]); }); }), why: diff };
+    if (q.t === 'plan') {
+      if (l.length !== need) return { ok: false, why: diff }; var P = q.p.map(function (r) { return r.split('').map(function (c) { return c === '0' ? 0 : c === '1' ? q.h : q.g; }); }), H = P.length, w = P[0].length;
+      var same = function (at, rows, cols) { if (rows !== H || cols !== w) return false; for (var y = 0; y < H; y++) for (var x = 0; x < w; x++) if ((map[at(x, y).join()] || 0) !== P[y][x]) return false; return true; };
+      // たて（かべ）：表からでも うらからでも。床：どの向きから見てもよい
+      var ok = [0, 2].some(function (k) { var o = 2 - k; return sz[o] === 1 && [0, 1].some(function (m) { return same(function (x, y) { var c = [0, hi[1] - y, 0]; c[o] = lo[o]; c[k] = m ? hi[k] - x : lo[k] + x; return c; }, sz[1], sz[k]); }); });
+      ok = ok || sz[1] === 1 && [[1, 1, 0], [1, -1, 1], [-1, -1, 0], [-1, 1, 1]].some(function (m) { return same(function (x, y) { var X = m[2] ? y : x, Z = m[2] ? x : y; return [m[0] > 0 ? lo[0] + X : hi[0] - X, lo[1], m[1] > 0 ? lo[2] + Z : hi[2] - Z]; }, sz[m[2] ? 0 : 2], sz[m[2] ? 2 : 0]); });
+      return { ok: ok, why: 'shape' };
+    }
+    var both = hs.every(function (h) { return l.some(function (c) { return c[3] === h; }); }); if (l.length < q.n || !both) return { ok: false, why: 'less' };
+    return { ok: [0, 2].some(function (k) { return sz[k] > 1 && l.every(function (c) { var m = c.slice(0, 3); m[k] = lo[k] + hi[k] - c[k]; return map[m.join()] === c[3]; }); }), why: 'shape' };   // 左右（どの向きから見てもよい）で同じ
   }
 
   function make(d, power, lv) {
@@ -62,7 +90,7 @@
     M.count = function () { return Object.keys(d.b).length; }; M.stock = function () { return Math.max(d.w.length, M.made() - M.count()); };
     M.step = function () { return M.made() >= LOTS.length ? null : M.up() % STEP; };
     M.offer = function () { if (d.w.length) return d.w.map(function (w) { return w[0]; }); var on = Object.keys(d.b).map(function (i) { return d.b[i][0]; }); return KIND.filter(function (k) { return on.indexOf(k.k) < 0; }).slice(0, 3).map(function (k) { return k.k; }); };
-    M.build = function (i, k) { if (d.b[i] || !LOTS[i] || M.stock() < 1 || M.offer().indexOf(k) < 0) return false; var w = d.w.filter(function (x) { return x[0] === k; })[0]; if (w) d.w.splice(d.w.indexOf(w), 1); d.b[i] = [k, w ? w[1] : 0]; return true; };
+    M.build = function (i, k) { if (d.b[i] || !LOTS[i] || M.stock() < 1 || M.offer().indexOf(k) < 0) return false; var w = d.w.filter(function (x) { return x[0] === k; })[0]; if (w) d.w.splice(d.w.indexOf(w), 1); d.b[i] = w || [k, 0]; return true; };
     M.move = function (i) { if (!d.b[i]) return false; d.w.push(d.b[i]); delete d.b[i]; return true; };        // 引っこし：なかよしは残る。お願いも残る
     M.at = function (i) { return d.b[i] ? { kind: BY[d.b[i][0]], love: d.b[i][1], cells: cells(d.b[i][0], LOTS[i].r, d.b[i][1]) } : null; };
     M.solid = function (x, y, z) {
@@ -71,9 +99,11 @@
       for (var i = 0; i < LOTS.length; i++) { var l = LOTS[i], X = x - l.x, Z = z - l.z; if (X < 0 || Z < 0 || X >= S || Z >= S) continue; if (!d.b[i]) return X === 4 && Z === 4 && y < 1; var v = M.at(i).cells[X + ',' + y + ',' + Z]; if (v == null) return false; if (v >> 2 === C.FILL) return !(v & 1); return !C.BY[v >> 2].pass; }
       return false;
     };
-    M.ask = function (i) { var b = d.b[i]; if (!b || b[1] >= 3) return null; return M._w ? pickAsk(M._w, M.lv, (i + 1) * 31 + b[1] * 7 + b[0].length * 101 + M.up()) : null; };
-    M.love = function (k) { for (var i in d.b) if (d.b[i][0] === k) { d.b[i][1] = Math.min(3, d.b[i][1] + 1); return +i; } return -1; };
+    // 建物 [種類, なかよし, できた注文の数, 最後にできた日, その日の数]。注文は1人1日 DAY こまで（また明日）。町の だれかに まだ注文があれば M.any が場所の番号
+    M.ask = function (i, day) { var b = d.b[i]; if (!b || !M._w || day && b[3] === day && b[4] >= DAY) return null; return pickAsk(M._w, M.lv, (i + 1) * 31 + (b[2] || 0) * 13 + b[0].charCodeAt(0) * 7 + b[0].length * 101); };
+    M.any = function (day) { var l = Object.keys(d.b).filter(function (i) { var b = d.b[i]; return !(day && b[3] === day && b[4] >= DAY); }).sort(function (a, b) { return (d.b[a][2] || 0) - (d.b[b][2] || 0) || a - b; }); return l.length ? +l[0] : null; };
+    M.love = function (k, day) { for (var i in d.b) if (d.b[i][0] === k) { var b = d.b[i]; b[1] = Math.min(3, b[1] + 1); b[2] = (b[2] || 0) + 1; b[4] = day && b[3] === day ? (b[4] || 0) + 1 : 1; b[3] = day || ''; return +i; } return -1; };
     return M;
   }
-  root.TochiMachi = { LOTS: LOTS, KIND: KIND, BY: BY, SIZE: S, STEP: STEP, front: front, make: make, cells: cells, check: check, pickAsk: pickAsk }; if (typeof module !== 'undefined' && module.exports) module.exports = root.TochiMachi;
+  root.TochiMachi = { LOTS: LOTS, KIND: KIND, BY: BY, SIZE: S, STEP: STEP, front: front, make: make, cells: cells, size: size, check: check, PLAN: PLAN, pickAsk: pickAsk }; if (typeof module !== 'undefined' && module.exports) module.exports = root.TochiMachi;
 })(typeof window !== 'undefined' ? window : globalThis);

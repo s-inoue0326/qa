@@ -40,6 +40,16 @@
     { id: 69, k: 'funsui', n: 'ふん水《すい》', g: 'kagu', buy: 1, tall: 1, s: [[0, 0, 0, 16, 5, 2, GREY], [0, 0, 14, 16, 5, 16, GREY], [0, 0, 2, 2, 5, 14, GREY], [14, 0, 2, 16, 5, 14, GREY], [2, 0, 2, 14, 3.6, 14, '#5fd0f2'], [6.5, 3.6, 6.5, 9.5, 11, 9.5, '#a9afbd'], [4, 11, 4, 12, 13, 12, '#a9afbd'], [5, 13, 5, 11, 13.6, 11, '#8fe4fa'], [7, 13.6, 7, 9, 21, 9, '#c9f3ff'], [4.4, 17, 7.2, 7, 18.8, 8.8, '#c9f3ff'], [9, 17, 7.2, 11.6, 18.8, 8.8, '#c9f3ff'], [7.2, 17, 4.4, 8.8, 18.8, 7, '#c9f3ff'], [7.2, 17, 9, 8.8, 18.8, 11.6, '#c9f3ff']] },
     { id: 70, k: 'suberidai', n: 'すべり台《だい》', g: 'kagu', buy: 1, long: 1, s: [[2, 0, -15, 4, 16, -13, '#3f74e0'], [12, 0, -15, 14, 16, -13, '#3f74e0'], [4, 3, -15, 12, 4.4, -13, '#ffd93b'], [4, 7, -15, 12, 8.4, -13, '#ffd93b'], [4, 11, -15, 12, 12.4, -13, '#ffd93b'], [2, 14, -13, 14, 15.6, -6, '#ffd93b'], [2, 0, 12, 14, 1.2, 14, '#3f74e0'], [2, 0, -8, 4, 14, -6, '#3f74e0'], [12, 0, -8, 14, 14, -6, '#3f74e0']].concat(slide()) },
     { id: 71, k: 'kuma', n: 'くま', g: 'kagu', buy: 1, s: [[4, 0, 5, 12, 7.500, 11, '#c98a4b'], [5.4, 1, 10.6, 10.6, 6, 11.8, '#f3d3a2'], [2.4, 0, 9, 5.6, 3, 14.5, '#b9793f'], [10.4, 0, 9, 13.6, 3, 14.5, '#b9793f'], [2.2, 3.4, 7, 4, 7, 10.5, '#b9793f'], [12, 3.4, 7, 13.8, 7, 10.5, '#b9793f'], [3.6, 7.5, 4.6, 12.4, 14, 11.6, '#c98a4b'], [2.8, 12.6, 6, 5.6, 15.6, 9, '#b9793f'], [10.4, 12.6, 6, 13.2, 15.6, 9, '#b9793f'], [6, 8.2, 11.6, 10, 10.8, 13, '#f3d3a2'], [7.2, 9.8, 13, 8.8, 10.9, 13.5, '#3d3a4a'], [5, 10.9, 11.6, 6.2, 12.4, 12.1, '#3d3a4a'], [9.8, 10.9, 11.6, 11, 12.4, 12.1, '#3d3a4a'], [5.8, 6.9, 10.8, 10.2, 8.1, 12.2, '#ea4b45']] },
+    // ---- 特別な材料（zai: 1）。問題の正解と、注文のお礼でもらえる（rules.json の zai）。持っている数だけ置ける ----
+    { id: 90, k: 'tairu', n: '青《あお》い タイル', g: 'ie', zai: 1, t: 18 }, { id: 91, k: 'irop', n: 'ピンクの ガラス', g: 'ie', zai: 1, t: 11, c: '#ff8fc4', see: 1, glass: 1 }, { id: 92, k: 'irob', n: '青《あお》い ガラス', g: 'ie', zai: 1, t: 11, c: '#5f9bff', see: 1, glass: 1 },
+    { id: 93, k: 'dairi', n: 'つるつるの 石《いし》', g: 'ie', zai: 1, t: 19 }, { id: 94, k: 'kin', n: '金《きん》の ブロック', g: 'ie', zai: 1, t: 20 }, { id: 95, k: 'hoshi', n: '星《ほし》の ブロック', g: 'ie', zai: 1, t: 21 }, { id: 96, k: 'kori', n: '氷《こおり》の ブロック', g: 'ie', zai: 1, t: 22 }, { id: 97, k: 'niji', n: 'にじの ブロック', g: 'ie', zai: 1, t: 23 },
+    { id: 98, k: 'hikaru', n: '光《ひか》る ブロック', g: 'kagu', zai: 1, lamp: 1, s: [[0, 0, 0, 16, 16, 16, '#e0a24a'], [1.5, 1.5, -0.1, 14.5, 14.5, 16.1, '#fff0a8'], [-0.1, 1.5, 1.5, 16.1, 14.5, 14.5, '#fff0a8']] },
+    { id: 100, k: 'hashira', n: '白《しろ》い 柱《はしら》', g: 'kagu', zai: 1, tall: 1, s: [[1, 0, 1, 15, 3, 15, '#e8e2d4'], [3, 3, 3, 13, 29, 13, '#fffaf0'], [2.4, 6, 5, 13.6, 26, 11, '#f3ecdc'], [5, 6, 2.4, 11, 26, 13.6, '#f3ecdc'], [1, 29, 1, 15, 32, 15, '#e8e2d4']] },
+    { id: 101, k: 'entotsu', n: 'えんとつ', g: 'kagu', zai: 1, s: [[3, 0, 3, 13, 12, 13, '#c64c36'], [2, 11, 2, 14, 15, 14, '#e9d8c4'], [5, 15, 5, 11, 15.2, 11, '#3d3a4a'], [2.8, 4, 2.8, 13.2, 5, 13.2, '#e9d8c4'], [2.8, 8, 2.8, 13.2, 9, 13.2, '#e9d8c4']] },
+    { id: 102, k: 'gaitou', n: '外《そと》の 明《あ》かり', g: 'kagu', zai: 1, tall: 1, pass: 1, lamp: 1, s: [[5, 0, 5, 11, 2, 11, '#3d3a4a'], [7, 2, 7, 9, 21, 9, '#3d3a4a'], [4, 20.500, 4, 12, 22, 12, '#3d3a4a'], [3.6, 29, 3.6, 12.4, 31, 12.4, '#3d3a4a'], [4.6, 22, 4.6, 11.4, 29, 11.4, '#fff0a8']] },
+    { id: 103, k: 'hata', n: '旗《はた》', g: 'kagu', zai: 1, tall: 1, pass: 1, s: [[1, 0, 6, 5, 2, 10, DARK], [2.2, 2, 7.2, 3.8, 31, 8.8, PALE], [3.8, 19, 7.6, 15.5, 30, 8.4, '#3f9be0'], [3.8, 23, 7.5, 15.6, 26, 8.5, '#ffffff'], [2, 31, 7, 4, 32, 9, '#ffd93b']] },
+    { id: 104, k: 'mon', n: '門《もん》', g: 'kagu', zai: 1, tall: 1, pass: 1, s: [[0, 0, 5, 2.4, 28, 11, '#c64c36'], [13.6, 0, 5, 16, 28, 11, '#c64c36'], [0, 27, 4, 16, 32, 12, '#a83c2a'], [2.4, 22, 6, 5, 27, 10, '#c64c36'], [11, 22, 6, 13.6, 27, 10, '#c64c36'], [6, 28, 3.6, 10, 31, 12.4, '#ffd93b']] },
+    { id: 105, k: 'takara', n: '宝箱《たからばこ》', g: 'kagu', zai: 1, s: [[1, 0, 3, 15, 7, 13, WOOD], [1, 7, 2.6, 15, 12, 13.4, '#a8683a'], [0.8, 0, 2.8, 3, 12.2, 13.6, '#ffd93b'], [13, 0, 2.8, 15.2, 12.2, 13.6, '#ffd93b'], [6.4, 5, 13, 9.6, 9.4, 14.2, '#ffd93b']] },
     // ---- まわりの町（machi.js）だけで使う物。土地の一覧には出ない（g が GROUPS に無い） ----
     { id: 80, k: 'ninjin', n: 'にんじん', g: 'machi', pass: 1, s: [[3, 0, 3, 7, 4, 7, '#ff8a2a'], [4, 4, 4, 6, 9, 6, LEAF], [2.6, 7, 4.4, 7.4, 8.6, 5.6, '#6cc85e'], [9, 0, 9, 13, 4, 13, '#ff8a2a'], [10, 4, 10, 12, 9, 12, LEAF], [8.6, 7, 10.4, 13.4, 8.6, 11.6, '#6cc85e']] },
     { id: 81, k: 'kabocha', n: 'かぼちゃ', g: 'machi', pass: 1, s: [[2, 1, 3, 14, 9, 13, '#ff9632'], [3, 0.2, 2, 13, 10, 14, '#f58220'], [6.4, 0.6, 1.4, 9.6, 10.4, 14.6, '#ffab4d'], [7, 10.4, 7, 9, 13, 9, LEAF], [9, 10.4, 7, 13, 11.4, 10, '#6cc85e']] },
@@ -49,7 +59,7 @@
     { id: 85, k: 'pankan', n: 'パンの看板《かんばん》', g: 'machi', pass: 1, s: [[0, 0, 0, 16, 16, 1.6, DARK], [1, 1, 1.6, 15, 15, 2.4, '#fff6e4'], [4, 3, 2.4, 12, 9, 3.6, '#c97a34'], [3, 7.6, 2.4, 13, 13, 3.6, '#c97a34'], [5, 4, 3.6, 11, 9, 4.2, '#ffe2ac'], [4.2, 8.2, 3.6, 11.8, 12, 4.2, '#ffe2ac']] }
   ];
   var BY = {}, KEY = {}; LIST.forEach(function (b) { BY[b.id] = b; KEY[b.k] = b; }); var FILL = 1023;   // FILL＝たて2マス・奥へ2マスの物の、もう1つのマス
-  var GROUPS = [{ k: 'ie', n: '家《いえ》' }, { k: 'iro', n: '色《いろ》' }, { k: 'yama', n: '自然《しぜん》' }, { k: 'kagu', n: '家具《かぐ》' }];
+  var GROUPS = [{ k: 'ie', n: '家《いえ》' }, { k: 'iro', n: '色《いろ》' }, { k: 'yama', n: '自然《しぜん》' }, { k: 'kagu', n: '家具《かぐ》' }, { k: 'zai', n: '特別《とくべつ》' }];
   var DIR = [[0, 0, 1], [1, 0, 0], [0, 0, -1], [-1, 0, 0]];                     // 向き 0〜3＝手前が 南・東・北・西
   function at(x, y, z) { return y * W * D + z * W + x; }
   function inside(x, y, z) { return x >= 0 && x < W && y >= 0 && y < H && z >= 0 && z < D; }
@@ -75,7 +85,7 @@
     function count() { X.blocks = X.kagu = 0; for (var i = BASE * W * D; i < a.length; i++) { var b = BY[a[i] >> 2]; if (b) { if (b.g === 'kagu') X.kagu++; else X.blocks++; } } } count();
     X.free = function () { return MAX - X.blocks; };
     // 買った物が、あと いくつ置けるか（rule.have＝{ 名前: 持っている数 }。渡さなければ、いくつでも）。買わない物は Infinity
-    X.left = function (id) { var b = BY[id], n = 0; if (!b || !b.buy || !rule.have) return Infinity; for (var i = 0; i < a.length; i++) if (a[i] >> 2 === id) n++; return Math.max(0, (rule.have[b.k] || 0) - n); };
+    X.left = function (id) { var b = BY[id], n = 0; if (!b || !b.buy && !b.zai || !rule.have) return Infinity; for (var i = 0; i < a.length; i++) if (a[i] >> 2 === id) n++; return Math.max(0, (rule.have[b.k] || 0) - n); };
     // 2マスの物の もう1つのマス
     function other(x, y, z, b, r) { return b.tall ? [x, y + 1, z] : b.long ? [x - DIR[r][0], y, z - DIR[r][2]] : null; }
     // 触ったマスから、もとのマスへ（2マスの物の どちらを触っても同じ物になる）
@@ -108,7 +118,7 @@
     };
     X.undo = function () { var op = past.pop(); if (!op) return { ok: false }; later.push(op); return { ok: true, cells: run(op, true) }; }; X.redo = function () { var op = later.pop(); if (!op) return { ok: false }; past.push(op); return { ok: true, cells: run(op) }; }; X.steps = function () { return past.length; }; X.again = function () { return later.length; };
     // ぬる：置いてあるブロックを、選んだブロックに替える（坂の向きは そのまま）。家具どうしは替えない
-    X.dye = function (x, y, z, id) { var b = X.info(x, y, z), n = BY[id], i; if (!b || !n || b.g === 'kagu' || y < 1 || !ok(x, y, z)) return { ok: false, why: 'dye' }; if (n.g === 'kagu') return { ok: false, why: 'pick' }; if (b.id === id) return { ok: false, why: 'same' }; i = at(x, y, z); return act([[i, a[i], id * 4 + (n.s ? a[i] & 3 : 0)]]); };
+    X.dye = function (x, y, z, id) { var b = X.info(x, y, z), n = BY[id], i; if (!b || !n || b.g === 'kagu' || y < 1 || !ok(x, y, z)) return { ok: false, why: 'dye' }; if (n.g === 'kagu') return { ok: false, why: 'pick' }; if (b.id === id) return { ok: false, why: 'same' }; if (X.left(id) < 1) return { ok: false, why: 'have' }; i = at(x, y, z); return act([[i, a[i], id * 4 + (n.s ? a[i] & 3 : 0)]]); };
     // まとめて置く（見本の家など）。[[x,y,z,id,向き]…]。1回の「もどす」で全部もどる。物がある所はとばす
     X.stamp = function (l, clear) {
       var seen = {}, op = []; function set(c, v) { var i = at(c[0], c[1], c[2]); if (seen[i]) seen[i][2] = v; else if (a[i] !== v) op.push(seen[i] = [i, a[i], v]); }

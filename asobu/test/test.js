@@ -250,6 +250,10 @@ Object.keys(R.mode).forEach(function (hard) { ['random', 'normal'].forEach(funct
   });
   s.hero.won = 0; if (C.tale(s) || C.records(s).length) ng('1章に頼みごと'); s.hero.won = R.boss.order.length; if (C.tale(s) || C.records(s).length !== R.boss.order.length) ng('全部の後'); s.hero.won = 3; s.tale = { w: 2, i: 2, on: true, n: 5 }; if (C.tale(s).phase !== 'hear') ng('次の章で頼みごとが始めにもどる');
 })();
-// 町の力（自分の家のまわり）：正解だけで1ふえ、まちがいでは変わらず、減らない
-(function () { var s = C.newSave(5); C.solved(s, false); if (C.machi(s) !== 0) ng('町の力：まちがいで増えた'); C.solved(s, true); s.clear = 2; s.kagu = { sofa: 2 }; if (C.machi(s) !== 1 + 10 + 6) ng('町の力 ' + C.machi(s)); })();
+// 町の力・特別な材料：1回目の正解だけで1ふえ、同じ問題は1日1回。5問で1箱。まちがいでは減らない
+(function () {
+  var s = C.newSave(5), q = function (k, ok, o) { C.solved(s, Object.assign({ step: 1, k: k, right: ok }, o), 'd1'); }; q('a', false); if (C.machi(s) !== 0) ng('町の力：まちがいで増えた'); q('a', true); q('a', true); q('b', true, { same: true }); if (s.tane !== 1) ng('同じ問題を2回数えた ' + s.tane); C.solved(s, { step: 1, k: 'a', right: true }, 'd2'); if (s.tane !== 2) ng('次の日は数える'); s.clear = 2; s.kagu = { sofa: 2 }; if (C.machi(s) !== 2 + 10 + 6) ng('町の力 ' + C.machi(s));
+  if (C.zaiBox(s) || Object.keys(C.zaiHave(s)).length || C.zaiNext(s).on !== 2) ng('材料：はじめ'); for (var i = 0; i < 48; i++) q('c' + i, true); if (C.zaiBox(s) !== 10 || C.zaiHave(s).tairu !== 12) ng('材料：箱 ' + JSON.stringify(C.zaiHave(s))); var g = C.zaiGift(s); if (C.zaiGift(s, true) !== g || C.zaiHave(s)[g.k] !== g.n || C.zaiGift(s) === g) ng('注文のお礼');
+  var L = require('../tochi/core.js').LIST.filter(function (b) { return b.zai; }).map(function (b) { return b.k; }).sort().join(), M = R.zai.list.concat(R.zai.gift).map(function (z) { if (!require('fs').existsSync(__dirname + '/../tochi/kagu/' + z.k + '.webp')) ng('材料の絵 ' + z.k); return z.k; }).sort().join(); if (L !== M) ng('材料の一覧 ' + L + ' / ' + M);
+})();
 console.log(bad ? 'NG ' + bad + '件' : 'OK'); process.exit(bad ? 1 : 0);

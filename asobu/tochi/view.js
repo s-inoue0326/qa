@@ -27,7 +27,14 @@
     14: function (x) { x.fillStyle = '#c3cf82'; x.fillRect(0, 0, 64, 64); x.fillStyle = '#b3c072'; for (var i = 0; i < 16; i++) x.fillRect(0, i * 4, 64, 1.6); x.fillStyle = '#4e7a3c'; x.fillRect(0, 0, 64, 6); x.fillRect(0, 58, 64, 6); },
     15: function (x) { bevel(x, '#fbf4e4', 0, 0, 64, 64, 0.45); x.fillStyle = '#efe5cf'; x.fillRect(12, 18, 14, 3); x.fillRect(38, 40, 14, 3); },
     16: function (x) { x.fillStyle = '#80879a'; x.fillRect(0, 0, 64, 64); [[1, 1, 36, 28], [39, 1, 24, 28], [1, 31, 22, 32], [25, 31, 38, 32]].forEach(function (q, i) { bevel(x, ['#c6cbd6', '#b6bcc9', '#bfc4d0', '#cdd1db'][i], q[0], q[1], q[2], q[3], 0.8); }); },
-    17: function (x) { x.fillStyle = 'rgba(58,160,235,.72)'; x.fillRect(0, 0, 64, 64); x.fillStyle = 'rgba(205,240,255,.75)'; x.fillRect(8, 14, 20, 4); x.fillRect(36, 30, 20, 4); x.fillRect(14, 48, 16, 4); }
+    17: function (x) { x.fillStyle = 'rgba(58,160,235,.72)'; x.fillRect(0, 0, 64, 64); x.fillStyle = 'rgba(205,240,255,.75)'; x.fillRect(8, 14, 20, 4); x.fillRect(36, 30, 20, 4); x.fillRect(14, 48, 16, 4); },
+    // 特別な材料
+    18: function (x) { for (var j = 0; j < 4; j++) for (var i = 0; i < 4; i++) bevel(x, (i + j) % 2 ? '#f4fbff' : '#4aa3e0', i * 16, j * 16, 16, 16, 0.8); },
+    19: function (x) { bevel(x, '#f1eef4', 0, 0, 64, 64, 0.6); x.strokeStyle = '#cfc8da'; x.lineWidth = 2.500; [[6, 20, 26, 28, 40, 14, 58, 24], [6, 46, 22, 38, 38, 52, 58, 42], [26, 28, 30, 38, 38, 52, 36, 58]].forEach(function (q) { x.beginPath(); x.moveTo(q[0], q[1]); x.bezierCurveTo(q[2], q[3], q[4], q[5], q[6], q[7]); x.stroke(); }); },
+    20: function (x) { bevel(x, '#ffc629', 0, 0, 64, 64, 1.3); bevel(x, '#ffd658', 14, 14, 36, 36, 1); x.fillStyle = 'rgba(255,255,255,.8)'; x.fillRect(10, 10, 12, 4); x.fillRect(10, 10, 4, 12); },
+    21: function (x) { bevel(x, '#4450a8', 0, 0, 64, 64, 0.8); x.fillStyle = '#ffe36e'; x.beginPath(); for (var i = 0; i < 10; i++) { var r = i % 2 ? 9 : 22, a = i * Math.PI / 5 - Math.PI / 2; x.lineTo(32 + Math.cos(a) * r, 33 + Math.sin(a) * r); } x.fill(); },
+    22: function (x) { bevel(x, '#a9e4f7', 0, 0, 64, 64, 0.9); x.strokeStyle = '#e9fbff'; x.lineWidth = 4; x.lineCap = 'round'; for (var i = 0; i < 3; i++) { var a = i * Math.PI / 3, c = Math.cos(a) * 19, d = Math.sin(a) * 19; x.beginPath(); x.moveTo(32 - c, 32 - d); x.lineTo(32 + c, 32 + d); x.stroke(); } },
+    23: function (x) { ['#ff6b6b', '#ffa64d', '#ffe066', '#69cf6d', '#5fb4f5', '#a685e8'].forEach(function (c, i) { bevel(x, c, 0, i * 64 / 6, 64, 64 / 6, 0.7); }); }
   };
   function atlas(T3) {
     var c = document.createElement('canvas'), t = document.createElement('canvas'), g; c.width = COLS * CELL; c.height = ROWS * CELL; t.width = t.height = IN; g = c.getContext('2d'); var x = t.getContext('2d');
