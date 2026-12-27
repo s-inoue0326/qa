@@ -95,7 +95,7 @@
     X.clear = function () { return X.stamp([], true); };
     X.pack = function () { return pack(a); };
     // 立体の座標（1マス＝1、地面の上＝0）で、かべや床になるか。歩く時に使う。土地の外は、下が地面・まわりは見えないかべ
-    X.solidAt = function (x, y, z) { x += W / 2; y += BASE; z += D / 2; if (x < 0 || x >= W || z < 0 || z >= D) return y < H + 6; if (y < 0) return true; if (y >= H) return false; var i = code(x, y, z) >> 2; if (i === FILL) { var p = X.root(x, y, z), q = X.info(p[0], p[1], p[2]); return !!q && !q.pass; } return !!i && !BY[i].pass; };
+    X.solidAt = function (x, y, z) { x += W / 2; y += BASE; z += D / 2; if (x < 0 || x >= W || z < 0 || z >= D) return y < H + 6; if (y < 0) return true; if (y >= H) return false; var i = code(x, y, z) >> 2; if (i === FILL) { var p = X.root(x, y, z), q = X.info(p[0], p[1], p[2]); return !!q && !q.pass; } return !!BY[i] && !BY[i].pass; };
     // 画面の指の先にあるマスと、その面。o＝目の場所、d＝向き（どちらもマスの座標）、wet＝水にも当てる、cap＝この高さから上は無い物とする（中を見ている時）
     X.ray = function (o, d, wet, cap) {
       var p = [Math.floor(o[0]), Math.floor(o[1]), Math.floor(o[2])], st = d.map(function (v) { return v > 0 ? 1 : -1; }), td = d.map(function (v) { return v ? Math.abs(1 / v) : 1e9; }), t = d.map(function (v, i) { return v ? (v > 0 ? p[i] + 1 - o[i] : o[i] - p[i]) * td[i] : 1e9; }), n = [0, 0, 0], T = 0;
