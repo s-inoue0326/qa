@@ -121,7 +121,14 @@
     m = /^(\d+)([-+＋−])(\d+)$/.exec(k); var c = ''; if (m) c = /[+＋]/.test(m[2]) ? m[1] % 10 + m[3] % 10 > 9 : m[1] % 10 < m[3] % 10;
     return k.replace(/^w\d+/, function (w) { return w.replace(/\d/g, function (d) { return 'abcdefghij'[d]; }); }).replace(/^w(.*),.*/, 'w$1').replace(/\d/g, '#') + c;
   }
+  // 数字を入力して答える形にできるか。3つの選択肢の「数字ではない所」が同じなら [前の字, 間の字…, 後の字] を返す（21こ・24こ → ['', 'こ']）。だめなら null（選ぶ形のまま）
+  var NUM = /\d+(?:\.\d+)?/g;
+  function bare(t) { return String(t).replace(/《[^》]*》/g, ''); }
+  function form(x) { var f = function (t) { return bare(t).split(NUM); }, a = f(x.a), k = a.join('#'); if (a.length < 2 || a.length > 3 || !x.c.every(function (c) { return f(c).join('#') === k; }) || /^[\-−]/.test(k)) return null; return a; }
+  // 入力した数を、選択肢と同じ書き方にする。合っているかは same（3.0 と 3、2/8 と 1/4 も同じ数とみる）
+  function typed(fm, v) { return fm.reduce(function (o, t, i) { return o + t + (i < v.length ? String(+v[i]) : ''); }, ''); }
+  function same(a, b) { a = bare(a); b = bare(b); if (a === b) return true; var p = /^(\d+)\/(\d+)$/, x = p.exec(a), y = p.exec(b); return !!(x && y && +x[2] && x[1] * y[2] === y[1] * x[2]); }
   function similar(step, k, r) { var g = kind(k), f = function (v) { return v.replace(/\d+/g, '#'); }, x, y = null, z = null; for (var i = 0; i < 1500; i++) { x = SETS[step - 1](r); if (x.k === k) continue; if (kind(x.k) === g) { y = x; break; } if (!z && f(x.k) === f(k)) z = x; y = y || x; } if (y && kind(y.k) !== g && z) y = z; if (y) y.c = shuffle(y.c, r); return y; }
-  var Q = { MAX: SETS.length, similar: similar, kind: kind, shuffle: shuffle, again: again, make: function (lv, r) { var x = SETS[Math.max(1, Math.min(SETS.length, lv)) - 1](r); x.c = shuffle(x.c, r); return x; } };
+  var Q = { form: form, typed: typed, same: same, MAX: SETS.length, similar: similar, kind: kind, shuffle: shuffle, again: again, make: function (lv, r) { var x = SETS[Math.max(1, Math.min(SETS.length, lv)) - 1](r); x.c = shuffle(x.c, r); return x; } };
   if (typeof module !== 'undefined') module.exports = Q; else root.Quiz = Q;
 })(this);

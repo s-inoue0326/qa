@@ -217,8 +217,17 @@
     // 穴埋め（思い出して書く）の記録。字ごと kan[字]＝{ t 手がかり無しで出た回数, o うち見ないで書けた, ct・co 手がかり有り }、日ごと kt・ko、直近10回 s.kanR
     function recall(s, r, d, q) { var p = s.hero.kan[r.k], ok = q < 'd' && !r.peek ? 1 : 0, c = r.cue ? 'c' : ''; p[c + 't'] = (p[c + 't'] || 0) + 1; p[c + 'o'] = (p[c + 'o'] || 0) + ok; d.kt = (d.kt || 0) + 1; d.ko = (d.ko || 0) + ok; s.kanR = (s.kanR || []).concat(ok).slice(-10); }
     // 手がかりに はじめの何画を見せるか（0＝なし）。まだ思い出せていない字だけに出し、書けたら消す。直近の書けた割合が cue.low より低い間は多めに出す
-    C.kanjiCue = function (s, x) { var p = (s.hero.kan || {})[x.k], U = R.kanji.cue, l = s.kanR || [], low = l.length >= 6 && l.reduce(function (a, b) { return a + b; }, 0) / l.length < U.low, n = x.s.length; if (!p || n < 3) return 0; var f = p.b === 0 ? (low ? U.more : U.part) : p.b === 1 && low ? U.part : 0; return f ? Math.max(1, Math.floor(n * f)) : 0; };
+    C.kanjiCue = function (s, x) { var p = (s.hero.kan || {})[x.k], md = C.ansMode(s); if (md === 'self' || md === 'step' && !(p && (p.t || p.ct))) return 0; var U = R.kanji.cue, l = s.kanR || [], low = l.length >= 6 && l.reduce(function (a, b) { return a + b; }, 0) / l.length < U.low, n = x.s.length; if (!p || n < 3) return 0; var f = p.b === 0 ? (low ? U.more : U.part) : p.b === 1 && low ? U.part : 0; return f ? Math.max(1, Math.floor(n * f)) : 0; };
     // 2〜3文字の言葉（Kanji.words の1つ）。出さないときは null。s.grade.word：0＝出さない、1（無しも同じ）＝書いたことのある字だけでたまに、2＝多め（はじめての字も2つまで。先にお手本を見せる）
+    // ---- 答え方（助けの出し方）---- s.ans = { m: 'step'|'self'|'pick', c: { 段や問題: 続けて1回目に合った数 }, ng: 入力で続けてまちがえた数, rest: 選ぶ形で休む残りの問題数 }
+    // step＝はじめは選ぶ。できた段は自分で入力。まちがいが続いたら、しばらく選ぶ形にもどす　self＝はじめから入力、漢字もお手本なしから　pick＝いつも選ぶ。数字は rules.json の ask
+    C.ansMode = function (s) { return s.ans && s.ans.m || 'step'; };
+    C.setAns = function (s, m) { s.ans = s.ans || {}; s.ans.m = m; s.ans.ng = s.ans.rest = 0; };
+    C.askIn = function (s, key, one) { var m = C.ansMode(s), a = s.ans || {}; return m === 'self' || m === 'step' && !a.rest && ((a.c || {})[key] || 0) >= (one ? 1 : R.ask.need); };   // one＝写真の問題（1問ずつ覚えている）
+    C.askLog = function (s, key, typed, right) {                       // 1問ごとに、1回目の結果を入れる
+      var a = s.ans = s.ans || {}, c = a.c = a.c || {}; if (a.rest) a.rest--; c[key] = right ? Math.min(9, (c[key] || 0) + 1) : 0;
+      if (typed) { a.ng = right ? 0 : (a.ng || 0) + 1; if (!right) c[key] = 0; if (a.ng >= R.ask.ng) { a.ng = 0; a.rest = R.ask.rest; } }
+    };
     C.wordMode = function (s) { var v = s.grade && s.grade.word; return v == null ? 1 : v; };
     C.setWord = function (s, v) { s.grade.word = v; };
     C.kanjiWord = function (s, W, J, day) {

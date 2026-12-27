@@ -184,10 +184,19 @@ Object.keys(R.mode).forEach(function (hard) { ['random', 'normal'].forEach(funct
 // 漢字：はじめて→同じ日に穴埋め→書けたら日をあける。手がかりは 思い出せるまで。見ないで書けた割合が残る
 (function () {
   var KJ = require('../js/kanji.js').load(J('data/kanji.json')), s = C.newSave(5), x = KJ['校'], day = '2026-12-26', due = function (d) { return Math.floor(Date.parse(d + 'T00:00:00Z') / 864e5); }, w = function (g, peek, cue, d) { return C.kanjiDone(s, { g: g, k: '校', peek: peek, cue: cue, sec: 5 }, d || day); };
-  if (!C.kanjiNew(s, '校') || C.kanjiCue(s, x)) ng('はじめての漢字'); if (w('good', true, 0).rank !== 'a') ng('はじめては見ても損をしない'); var p = s.hero.kan['校']; if (p.due !== due(day) || p.t || C.kanjiCue(s, x) !== 3) ng('はじめての次は 同じ日に手がかり付き');
-  if (w('good', true, 3).rank !== 'c' || p.ct !== 1 || p.co || p.due !== due(day)) ng('見たら 雑・同じ日にもう一度'); w('miss', false, 3); if (p.due !== due(day) + 1) ng('1日3回まで');
+  if (!C.kanjiNew(s, '校') || C.kanjiCue(s, x)) ng('はじめての漢字'); if (w('good', true, 0).rank !== 'a') ng('はじめては見ても損をしない'); var p = s.hero.kan['校']; if (p.due !== due(day) || p.t || C.kanjiCue(s, x)) ng('一度書いたら、読みだけを見て書く'); C.setAns(s, 'pick'); if (C.kanjiCue(s, x) !== 3) ng('いつも出す：同じ日に手がかり付き'); C.setAns(s, 'step');
+  if (w('good', true, 3).rank !== 'c' || p.ct !== 1 || p.co || p.due !== due(day)) ng('見たら 雑・同じ日にもう一度'); if (C.kanjiCue(s, x) !== 3) ng('書けなかった次は手がかり付き'); C.setAns(s, 'self'); if (C.kanjiCue(s, x)) ng('はじめから自分で：手がかりなし'); C.setAns(s, 'step'); w('miss', false, 3); if (p.due !== due(day) + 1) ng('1日3回まで');
   if (w('ok', false, 3, '2026-12-27').rank !== 'b' || p.co !== 1 || p.ct !== 3 || C.kanjiCue(s, x)) ng('書けたら手がかりを消す'); w('good', false, 0, '2026-12-28'); if (p.t !== 1 || p.o !== 1 || p.due !== due('2026-12-28') + 3) ng('書けた字は日をあける');
   if (C.kanjiCue(s, KJ['一'])) ng('一画の字の手がかり'); s.kanR = [0, 0, 0, 0, 1, 0]; p.b = 0; if (C.kanjiCue(s, x) !== 5) ng('書けない日が続いたら手がかりを増やす'); var c = C.kanjiStat(s, KJ); if (c.t !== 1 || c.o !== 1 || c.ct !== 3 || c.co !== 1) ng('割合 ' + JSON.stringify(c));
   if (art.bg.at.length !== A.nodes.length) ng('背景の数'); art.bg.at.concat(art.bg.title, art.bg.end).forEach(function (b) { if (!fs.existsSync(P + 'img/bg/' + b + '.webp')) ng('背景 ' + b); });
+})();
+// 答え方：3問続けて合ったら入力→2問続けてまちがえたら5問だけ選ぶ→写真の問題は1回で入力。答えの形
+(function () {
+  var Q = require('../js/quiz.js'), s = C.newSave(3), i, N = R.ask;
+  for (i = 0; i < N.need; i++) { if (C.askIn(s, 5)) ng('早すぎる入力 ' + i); C.askLog(s, 5, false, true); } if (!C.askIn(s, 5) || C.askIn(s, 6)) ng('できた段は入力');
+  C.askLog(s, 5, true, false); if (C.askIn(s, 5)) ng('まちがえた段は選ぶ形から'); for (i = 0; i < N.need; i++) C.askLog(s, 7, false, true); C.askLog(s, 7, true, false); for (i = 0; i < 4; i++) C.askLog(s, 9, false, true); if (C.askIn(s, 9)) ng('続けてまちがえたら休む'); C.askLog(s, 9, false, true); if (!C.askIn(s, 9)) ng('休みの後は入力にもどる ' + JSON.stringify(s.ans));
+  C.askLog(s, 'p1:0', false, true); if (!C.askIn(s, 'p1:0', true)) ng('写真の問題は1回で入力'); C.setAns(s, 'self'); if (!C.askIn(s, 99)) ng('はじめから入力'); C.setAns(s, 'pick'); if (C.askIn(s, 5)) ng('いつも選ぶ');
+  var no = 0, all = 0, r = G.rng(5); for (var st = 1; st <= Q.MAX; st++) for (i = 0; i < 200; i++) { var x = Q.make(st, r), f = Q.form(x); all++; if (!f) { no++; continue; } var v = x.a.match(/\d+(\.\d+)?/g); if (v.length !== f.length - 1 || !Q.same(Q.typed(f, v), x.a)) ng('入力の形 ' + x.q + ' ' + x.a); x.c.forEach(function (c) { if (c !== x.a && Q.same(Q.typed(f, c.match(/\d+(\.\d+)?/g)), x.a) && !/\//.test(c)) ng('ちがう答えが合う ' + x.q + c); }); }
+  if (no / all > 0.03) ng('入力にできない問題が多い ' + no + '/' + all); if (Q.form({ a: '古《》い', c: ['古《》い', '3こ', '4こ'] }) || Q.form({ a: '21個《こ》', c: ['21個《こ》', '24個《こ》', '18個《こ》'] })[1] !== '個') ng('写真の問題の形');
 })();
 console.log(bad ? 'NG ' + bad + '件' : 'OK'); process.exit(bad ? 1 : 0);
