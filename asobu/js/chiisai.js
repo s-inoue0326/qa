@@ -34,7 +34,7 @@
     l = mix(WORD, r); w = l[0]; l = [w].concat(l.slice(1).filter(function (x) { return x[1][0] !== w[1][0]; }).slice(0, 2));
     if (lv === 0) return { key: w[1], say: w[1] + 'は どれ？', show: [], op: mix(l, r).map(function (x) { return { h: x[0], a: x === w, say: x[1] }; }) };
     if (lv === 2) return { key: w[1], say: '「' + w[1][0] + '」で はじまるのは どれ？', show: [w[1][0]], op: mix(l, r).map(function (x) { return { h: x[0], a: x === w, say: x[1] }; }) };
-    return { key: w[1], say: 'これは なんて よむ？', show: [w[0]], op: mix(l, r).map(function (x) { return { h: '<em>' + x[1] + '</em>', a: x === w, say: x[1] }; }) };
+    return { key: w[1], say: 'この えの なまえは どれ？', show: [w[0]], op: mix(l, r).map(function (x) { return { h: '<em>' + x[1] + '</em>', a: x === w, say: x[1] }; }) };
   }
   // 次の段。3問とも1回目で合えば上へ、1問以下なら下へ
   function next(kind, lv, ok) { return Math.max(0, Math.min(LV[kind] - 1, lv + (ok === N ? 1 : ok < 2 ? -1 : 0))); }
@@ -70,7 +70,7 @@
     var say = function (t) { if (o.speak) root.Yomi.say(t); };
     for (var i = 0; i < N; i++) {
       var x = root.Chiisai.make(o.kind, o.lv, Math.random, was); was = x.key;
-      box.innerHTML = '<div class="cht"><button id="bk">やめる</button><span class="chp" aria-label="' + N + '問のうち' + (i + 1) + '問目">' + [0, 1, 2].map(function (k) { return '<i class="' + (k < i ? 'dn' : k === i ? 'on' : '') + '"></i>'; }).join('') + '</span>' + (o.speak ? '<button id="vo" aria-label="もう一度読む">🔊</button>' : '<span class="chn"></span>') + '</div>' + face(x);
+      box.innerHTML = '<div class="cht"><button id="bk" class="bkb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 3 12l8 8v-5h10V9H11z"/></svg>もどる</button><span class="chp" aria-label="' + N + '問のうち' + (i + 1) + '問目">' + [0, 1, 2].map(function (k) { return '<i class="' + (k < i ? 'dn' : k === i ? 'on' : '') + '"></i>'; }).join('') + '</span>' + (o.speak ? '<button id="vo" aria-label="もう一度読む">🔊</button>' : '<span class="chn"></span>') + '</div>' + face(x);
       box.querySelector('#bk').addEventListener('click', function () { o.sound('tap'); stop(); }); if (o.speak) box.querySelector('#vo').addEventListener('click', function () { say(x.say); }); say(x.say);
       var hit = await solve(box, x, { say: say, sound: o.sound, wait: wait, quit: quit }); if (hit === null) return null; if (hit) good++;
     }
