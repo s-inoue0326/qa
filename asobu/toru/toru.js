@@ -128,7 +128,7 @@
   async function run() {
     if (busy) return; busy = true; say(''); ['s1', 'no', 'lg', 'ok', 'ty', 'ps'].forEach(function (i) { show(i, false); }); show('pr', true); scrollTo(0, 0); var l = Yomu.list(), at = 0, tk, tick = function () { var n = Yomu.list().length, d = n - Yomu.left(), q = d / n * 100; at = Math.max(q, Math.min(q + 90 / n, at + 1.5 / n)); document.querySelector('#pr .bar i').style.width = Math.min(97, at) + '%'; $('prt').textContent = '紙を読んでいます（' + n + '枚のうち ' + d + '枚できました）'; };
     pet(URLS[l[0].rid0] || await Yomu.img(l[0])); tick(); tk = setInterval(tick, 1000); while (Yomu.left()) await Yomu.next(); clearInterval(tk); busy = false; if (gone) return; pet(null); show('pr', false); show('lg', true); logs();
-    var ok = Yomu.of('ok'), bad = Yomu.bad(); if (ok.length) return sent(); if (!bad.length) return fresh(true); if (bad[0].st !== 'ng') return stop(bad[0].st); fail(bad[0].why, bad[0].dead ? null : bad[0].re ? function () { Yomu.again().then(run); } : 'cam'); if (!bad[0].re) await Yomu.end(); if (bad[0].dead) setup();
+    var ok = Yomu.of('ok'), bad = Yomu.bad(); if (ok.length) return sent(); if (!bad.length) { l = Yomu.of('book'); await Yomu.end(); await fresh(true); return l.length ? say('「' + l[0].bk.t + '」の表紙をおぼえました。次は、中のページを撮ってください。') : undefined; } if (bad[0].st !== 'ng') return stop(bad[0].st); fail(bad[0].why, bad[0].dead ? null : bad[0].re ? function () { Yomu.again().then(run); } : 'cam'); if (!bad[0].re) await Yomu.end(); if (bad[0].dead) setup();
   }
   // 家族の端末へ。届かなければ、その場で送り直せる
   async function sent() {
