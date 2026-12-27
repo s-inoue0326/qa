@@ -37,6 +37,12 @@ var files = []; ['idle', 'attack', 'joy', 'guard', 'dodge', 'hit', 'ko', 'dance'
   s.hurt = { hero: 30 }; if (!C.stoneHeal(s) || C.weary(s)) ng('石の1回目'); s.hurt = { hero: 30 }; if (C.stoneHeal(s) || C.stoneLeft(s) !== R.stone.need) ng('石は休む'); for (var i = 0; i < R.stone.need; i++) C.solved(s); if (!C.stoneHeal(s)) ng('石がもどる');
   // オート：4歩で出会い始める、体力が低い仲間を治す、倒せるなら安い技
   var hit = 0, z = { nodes: [0] }; s.hero.won = 0; for (i = 0; i < 1000; i++) if (C.meet(s, ':', 4, z, true)) hit++; if (Math.abs(hit / 1000 - R.meet.auto.rate) > 0.06 || C.meet(s, ':', 3, z, true) || C.meet(s, '=', 99, z, true)) ng('オートで出会う割合 ' + hit);
+  // 会話の場面（data/kaiwa.json）：形・字数・絵・1日1話・コイン
+  var KW = JSON.parse(fs.readFileSync(P + 'data/kaiwa.json', 'utf8')), FA = ['smile', 'sad', 'joy', 'wow'], kl = function (l, w) { if (l.length > R.text.maxLines) ng('会話：行が多い ' + w); l.forEach(function (x) { if (x.length > R.text.maxChars) ng('会話：長い ' + x); }); };
+  KW.list.forEach(function (e) { ['std', 'sad', 'joy'].map(function (b) { return 'body_' + b; }).concat(['smile', 'smile_t', 'smile_b', 'sad', 'sad_t', 'sad_b', 'joy', 'wow'].map(function (h) { return 'head_' + h; })).forEach(function (x) { if (!fs.existsSync(P + 'img/kaiwa/' + e.who + '_' + x + '.webp')) ng('会話の絵 ' + e.who + '_' + x); });
+    if (e.pick.length !== 3 || !e.think.length || e.think.length > 2) ng('会話：数 ' + e.id); e.see.forEach(function (x) { if (x[0] && FA.indexOf(x[0]) < 0) ng('会話：顔 ' + x[0]); kl(x.slice(1), e.id); }); if (!e.see.some(function (x) { return x[0]; })) ng('会話：相手が話さない ' + e.id); e.pick.forEach(function (x) { if (FA.indexOf(x.face) < 0) ng('会話：顔 ' + x.face); kl(x.re, e.id); kl(x.note, e.id); }); e.think.forEach(function (x) { kl(x.q, e.id); if (x.a.length !== 3) ng('会話：答えの数 ' + e.id); x.a.forEach(function (y) { kl(y[1], e.id); }); }); kl(e.yes, e.id); });
+  var ks = C.newSave(1), kd = [], kc = ks.coin; for (i = 1; i <= KW.list.length + 1; i++) { var ke = C.kaiwaNext(ks, KW.list, '2027-02-0' + i); kd.push(ke.id); if (!!C.kaiwaAsk(ks, '2027-02-0' + i) !== i > 1) ng('会話：前のひとこと'); if (i > 1) C.kaiwaTry(ks, i % 2); if (C.kaiwaDone(ks, ke, '2027-02-0' + i, KW.coin) !== KW.coin || C.kaiwaDone(ks, ke, '2027-02-0' + i, KW.coin) || !C.kaiwaOver(ks, '2027-02-0' + i) || C.kaiwaNext(ks, KW.list, '2027-02-0' + i) !== ke) ng('会話：1日1回'); }
+  if (new Set(kd).size !== KW.list.length || kd[KW.list.length] !== kd[0] || ks.coin - kc !== KW.coin * i - KW.coin) ng('会話：順番とコイン ' + kd);
   B = C.startBattle(s, 0, 'e01', true); B.enemy.hp = 1; if (C.autoPick(s, B, 'hero') !== 'tap') ng('オート：安い技'); B.enemy.hp = 9999; if (C.autoPick(s, B, 'hero') === 'tap') ng('オート：強い技'); B.friend.hp = 1; if (!G.find(R.moves, C.autoPick(s, B, 'hero')).heal) ng('オート：回復');
   C.paceAdd(s, '2027-01-05', true, true); C.paceSec(s, '2027-01-05', true, 60); if (JSON.stringify(C.pace(s, 7)[0]) !== '{"n":1,"ok":1,"sec":60}') ng('オートの記録');
   var K = require('../js/kanji.js'), J = K.load(JSON.parse(fs.readFileSync(P + 'data/kanji.json', 'utf8'))), L = JSON.parse(fs.readFileSync(P + 'data/words.json', 'utf8')).list, W = K.words({ list: L }, J), day = '2027-01-04';
@@ -61,7 +67,7 @@ files.forEach(function (f) { if (!fs.existsSync(P + f)) ng('絵がない ' + f);
   if (!art.map.guests.length) ng('お客さんがいない'); art.map.guests.map(function (g) { return { who: g }; }).concat(F.ev).forEach(function (e) { if (e.who && (!A.people[e.who] || A.people[e.who].says[0][0] !== 0 || !(e.who in art.people))) ng('町の人 ' + e.who); }); Object.keys(A.people).forEach(function (k) { if (k !== '_') { talks.push([A.people[k].name]); A.people[k].says.forEach(function (x) { talks = talks.concat(x[1]); }); } });
   talks.forEach(function (p) { if (p.length > R.text.maxLines) ng('行数 ' + p); p.forEach(function (l) { if (l.length > R.text.maxChars || KAN.test(l)) ng('文 ' + l); }); });
   A.nodes.forEach(function (nd, i) { var c = F.ev.filter(function (e) { return e.node === i; }).length; if (c !== (nd.foes ? nd.foes.length : 1)) ng('マス' + (i + 1) + 'の出来事の数'); });
-  var plot = []; F.plots.forEach(function (p) { [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(function (d) { plot.push([p[0] + d[0], p[1] + d[1]]); if (!M.free(p[0] + d[0], p[1] + d[1], {})) ng('おうちの場所 ' + p); }); }); if (F.plots.length < C.pool().length) ng('おうちの場所が足りない');
+  var plot = []; F.plots.forEach(function (p) { [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(function (d) { plot.push([p[0] + d[0], p[1] + d[1]]); if (!M.free(p[0] + d[0], p[1] + d[1], {})) ng('おうちの場所 ' + p); }); }); if (F.plots.length < C.pool().filter(function (m) { return !C.isKid(m.id); }).length) ng('おうちの場所が足りない');
   function ok(p, st) { var q = M.path(F.start, p, M.solids(st)), z = q.length ? q[q.length - 1] : F.start; return Math.abs(z[0] - p[0]) + Math.abs(z[1] - p[1]) <= 1; }
   [[], plot].forEach(function (x) {
     var end = {}, st = { done: function (e) { return !!end[e.id]; }, extra: x }, e, walk = 0;
@@ -136,6 +142,7 @@ Object.keys(R.mode).forEach(function (hard) { ['random', 'normal'].forEach(funct
   C.pend(o3, wr, '2026-12-25'); C.quizDone(o3, null, 0, wr, true, '2026-12-25'); C.settle(o3); if (o3.quiz.all !== 2) ng('二重に数えた'); C.quizDone(o3, null, 0, { step: 1, k: 'b', sec: 3, right: true, eased: true }, true, '2026-12-25'); if (o3.quiz.ok) ng('やさしく');
   C.pickMoves(o, 'hero', ['sumidashi']); if (C.movesOf(o, 'hero').length !== 2) ng('わざを えらぶ'); C.pickMoves(o, 'hero', ['a', 'b', 'c', 'd', 'e']); if (C.movesOf(o, 'hero').length !== 2) ng('5つは もてない'); C.pickMoves(o, 'hero', null); if (C.movesOf(o, 'hero').length < 3) ng('おまかせ');
 })();
+['logo', 'pets', 'kids'].forEach(function (k) { if (!require('fs').existsSync(__dirname + '/../' + art.top[k])) ng('はじめの画面の絵が無い ' + k); });
 // たまご・しんか・がったい：絵がそろっているか、文の決まり、10問でたまご→えらぶ→5問でかえる→50問と2日で進化→ゲージ20で合体、の通し
 (function () {
   var F = art.fuse, kids = R.egg.list || R.fuse.list.map(function (f) { return f.id; }), need = [];
@@ -145,7 +152,7 @@ Object.keys(R.mode).forEach(function (hard) { ['random', 'normal'].forEach(funct
   });
   R.egg.list.map(function (x) { return x.type; }).forEach(function (t) { for (var n = 0; n < 7; n++) need.push(art.egg.src.replace('{t}', t).replace('{n}', n)); }); need.forEach(function (f) { if (!fs.existsSync(P + f)) ng('絵がない ' + f); });
   var s = C.newSave(9), k = 0, day = 1; s.friend = 'p1'; s.friends = ['p1', 'e01'];
-  var ask = function (n) { for (var i = 0; i < n; i++) C.quizDone(s, null, 0, { step: 1, k: 't' + k++, sec: 4, right: true }, true, '2026-12-' + (10 + day)); }, news = function () { var l = s.news || []; s.news = []; return l.map(function (x) { return x.k; }).join(); };
+  var ask = function (n) { for (var i = 0; i < n; i++) C.quizDone(s, null, 0, { step: 1, k: 't' + k++, sec: 4, right: true }, true, '2026-12-' + (10 + day)); }, news = function () { var l = s.news || []; s.news = []; return l.map(function (x) { return x.k; }).filter(function (k) { return k !== 'got'; }).join(); };
   ask(9); if (news()) ng('9問で たまご'); ask(1); if (news() !== 'egg') ng('10問で たまごが出ない'); var ch = C.T.eggChoice(s.hero, s.friends); if (ch.length !== 2 || ch[0].type === ch[1].type) ng('えらぶ たまご'); C.T.eggWarm(s.hero, ch[0].id);
   if (!C.egg(s) || C.egg(s).left !== 5) ng('あと5もん'); ask(5); if (news() !== 'hatch' || s.friends.indexOf(ch[0].id) < 0) ng('かえらない'); s.friend = ch[0].id; if (C.stage(s, s.friend) !== 1 || C.fuseGauge(s) != null) ng('生まれてすぐ進化');
   ask(50); if (C.stage(s, s.friend) !== 1) ng('1日で進化'); day++; ask(1); if (news().split(',').indexOf('grow') < 0 || C.stage(s, s.friend) !== 2) ng('1回目の進化'); if (C.fuseGauge(s) != null || C.toEvolve(s, s.friend) !== 29) ng('2の姿で合体 ' + C.toEvolve(s, s.friend));
@@ -177,18 +184,55 @@ Object.keys(R.mode).forEach(function (hard) { ['random', 'normal'].forEach(funct
   W.words.forEach(function (w) { if (w[0].length < 2 || w[0].length > 4 || !w[1] || w[0].split('').some(function (k) { return !W.ch[k]; })) ng('ひらがなの単語 ' + w); }); if (U.some(function (w, i) { return U.indexOf(w) !== i; })) ng('単語が2つある');
   var pics = W.words.map(function (w) { return w[1]; }); if (pics.some(function (w, i) { return pics.indexOf(w) !== i; })) ng('同じ絵の単語');
   [[0.95, 12], [0.7, 12], [0.7, 25]].forEach(function (z) {
-    var s = C.newSave(7), r = G.rng(3), n = 0, d = 0, many = 0; C.setMath(s, 1, 1); C.setKanji(s, 1, 0); for (; d < 90; d++) { for (var i = 0; i < z[1]; i++) { var w = C.kanaWord(s, W, day(d)); if (!w) break; n++; if (n > 6 && w.list.filter(function (x) { return x.first; }).length > 1) many++; C.kanaDone(s, { g: 'ok', sec: 9, list: w.list.map(function (x) { var good = r() < z[0]; return { k: x.x.k, g: 'ok', order: good, peek: false, first: x.first, cue: x.cue }; }) }, day(d)); } if (C.kanaStat(s).good >= 45) break; }
+    var s = C.newSave(7), r = G.rng(3), n = 0, d = 0, many = 0; C.setMath(s, 1, 1); C.setKanji(s, 1, 0); for (; d < 90; d++) { for (var i = 0; i < z[1]; i++) { var w = C.kanaWord(s, W, day(d)); if (!w) continue; n++; if (n > 6 && w.list.filter(function (x) { return x.first; }).length > 1) many++; C.kanaDone(s, { g: 'ok', sec: 9, list: w.list.map(function (x) { var good = r() < z[0]; return { k: x.x.k, g: 'ok', order: good, peek: false, first: x.first, cue: x.cue }; }) }, day(d)); } if (C.kanaStat(s).good >= 45) break; }
     var c = C.kanaStat(s); console.log('ひらがな 正しく書ける割合' + z[0] + '・1日' + z[1] + '語', (d + 1) + '日で全部', n + '語', c.good + '／' + c.all, '新しい字が2つ以上の単語 ' + many); if (c.good < 45) ng('ひらがなが終わらない'); var q = 0; for (i = 0; i < 200; i++) if (C.kanaWord(s, W, day(d + 40))) q++; if (q < 20 || q > 90) ng('復習の割合 ' + q);
   });
+  // 覚えている途中も、漢字の番がある
+  var m = C.newSave(9), kj = 0; C.setMath(m, 1, 1); C.setKanji(m, 1, 0); for (var i = 0; i < 300; i++) if (!C.kanaWord(m, W, day(0))) kj++; if (kj < 35 || kj > 90) ng('ひらがなの途中の漢字 ' + kj);
   var s = C.newSave(8); C.setMath(s, 4, 1); C.setKanji(s, 4, 0); if (C.kanaOn(s) || C.kanaWord(s, W, day(0))) ng('4年で ひらがなが出た'); C.setKana(s, 1); C.setKanji(s, 2, 0); if (!C.kanaOn(s)) ng('ひらがなの設定が消えた');
 })();
 // 漢字：はじめて→同じ日に穴埋め→書けたら日をあける。手がかりは 思い出せるまで。見ないで書けた割合が残る
 (function () {
   var KJ = require('../js/kanji.js').load(J('data/kanji.json')), s = C.newSave(5), x = KJ['校'], day = '2026-12-26', due = function (d) { return Math.floor(Date.parse(d + 'T00:00:00Z') / 864e5); }, w = function (g, peek, cue, d) { return C.kanjiDone(s, { g: g, k: '校', peek: peek, cue: cue, sec: 5 }, d || day); };
-  if (!C.kanjiNew(s, '校') || C.kanjiCue(s, x)) ng('はじめての漢字'); if (w('good', true, 0).rank !== 'a') ng('はじめては見ても損をしない'); var p = s.hero.kan['校']; if (p.due !== due(day) || p.t || C.kanjiCue(s, x) !== 3) ng('はじめての次は 同じ日に手がかり付き');
-  if (w('good', true, 3).rank !== 'c' || p.ct !== 1 || p.co || p.due !== due(day)) ng('見たら 雑・同じ日にもう一度'); w('miss', false, 3); if (p.due !== due(day) + 1) ng('1日3回まで');
+  if (!C.kanjiNew(s, '校') || C.kanjiCue(s, x)) ng('はじめての漢字'); if (w('good', true, 0).rank !== 'a') ng('はじめては見ても損をしない'); var p = s.hero.kan['校']; if (p.due !== due(day) || p.t || C.kanjiCue(s, x)) ng('一度書いたら、読みだけを見て書く'); C.setAns(s, 'pick'); if (C.kanjiCue(s, x) !== 3) ng('いつも出す：同じ日に手がかり付き'); C.setAns(s, 'step');
+  if (w('good', true, 3).rank !== 'c' || p.ct !== 1 || p.co || p.due !== due(day)) ng('見たら 雑・同じ日にもう一度'); if (C.kanjiCue(s, x) !== 3) ng('書けなかった次は手がかり付き'); C.setAns(s, 'self'); if (C.kanjiCue(s, x)) ng('はじめから自分で：手がかりなし'); C.setAns(s, 'step'); w('miss', false, 3); if (p.due !== due(day) + 1) ng('1日3回まで');
   if (w('ok', false, 3, '2026-12-27').rank !== 'b' || p.co !== 1 || p.ct !== 3 || C.kanjiCue(s, x)) ng('書けたら手がかりを消す'); w('good', false, 0, '2026-12-28'); if (p.t !== 1 || p.o !== 1 || p.due !== due('2026-12-28') + 3) ng('書けた字は日をあける');
   if (C.kanjiCue(s, KJ['一'])) ng('一画の字の手がかり'); s.kanR = [0, 0, 0, 0, 1, 0]; p.b = 0; if (C.kanjiCue(s, x) !== 5) ng('書けない日が続いたら手がかりを増やす'); var c = C.kanjiStat(s, KJ); if (c.t !== 1 || c.o !== 1 || c.ct !== 3 || c.co !== 1) ng('割合 ' + JSON.stringify(c));
   if (art.bg.at.length !== A.nodes.length) ng('背景の数'); art.map.skins.slice(1).reduce(function (a, k) { return a.concat(k + '_n', k + '_b'); }, art.bg.at.concat(art.bg.title, art.bg.end, 'machi_n', 'machi_d', 'machi_s')).forEach(function (b) { if (!fs.existsSync(P + 'img/bg/' + b + '.webp')) ng('背景 ' + b); });
+})();
+// 答え方：3問続けて合ったら入力→2問続けてまちがえたら5問だけ選ぶ→写真の問題は1回で入力。答えの形
+(function () {
+  var Q = require('../js/quiz.js'), s = C.newSave(3), i, N = R.ask;
+  for (i = 0; i < N.need; i++) { if (C.askIn(s, 5)) ng('早すぎる入力 ' + i); C.askLog(s, 5, false, true); } if (!C.askIn(s, 5) || C.askIn(s, 6)) ng('できた段は入力');
+  C.askLog(s, 5, true, false); if (C.askIn(s, 5)) ng('まちがえた段は選ぶ形から'); for (i = 0; i < N.need; i++) C.askLog(s, 7, false, true); C.askLog(s, 7, true, false); for (i = 0; i < 4; i++) C.askLog(s, 9, false, true); if (C.askIn(s, 9)) ng('続けてまちがえたら休む'); C.askLog(s, 9, false, true); if (!C.askIn(s, 9)) ng('休みの後は入力にもどる ' + JSON.stringify(s.ans));
+  C.askLog(s, 'p1:0', false, true); if (!C.askIn(s, 'p1:0', true)) ng('写真の問題は1回で入力'); C.setAns(s, 'self'); if (!C.askIn(s, 99)) ng('はじめから入力'); C.setAns(s, 'pick'); if (C.askIn(s, 5)) ng('いつも選ぶ');
+  var no = 0, all = 0, r = G.rng(5); for (var st = 1; st <= Q.MAX; st++) for (i = 0; i < 200; i++) { var x = Q.make(st, r), f = Q.form(x); all++; if (!f) { no++; continue; } var v = x.a.match(/\d+(\.\d+)?/g); if (v.length !== f.length - 1 || !Q.same(Q.typed(f, v), x.a)) ng('入力の形 ' + x.q + ' ' + x.a); x.c.forEach(function (c) { if (c !== x.a && Q.same(Q.typed(f, c.match(/\d+(\.\d+)?/g)), x.a) && !/\//.test(c)) ng('ちがう答えが合う ' + x.q + c); }); }
+  if (no / all > 0.03) ng('入力にできない問題が多い ' + no + '/' + all); if (Q.form({ a: '古《》い', c: ['古《》い', '3こ', '4こ'] }) || Q.form({ a: '21個《こ》', c: ['21個《こ》', '24個《こ》', '18個《こ》'] })[1] !== '個') ng('写真の問題の形');
+})();
+// ---- つまずいた子が立て直せる決まり（Astra3 の指摘、2026-12-27） ----
+(function () {
+  var E = R.learn.easier, S = R.learn.steps.length, day = '2026-12-27', s = C.newSave(5), T = C.T, road = [1, 2, 3, 4].reduce(function (a, g) { return a.concat(R.learn.grades[g]); }, []), at = function (k) { var i = road.indexOf(k); return i >= 0 ? i : road.indexOf(R.learn.extra.filter(function (x) { return x.step === k; })[0].after) + 0.5; };
+  for (var k = 1; k <= S; k++) { if (k > 1 && !E[k]) ng('やさしい段が無い ' + k); if (E[k] && at(E[k]) >= at(k)) ng('やさしい段が後にある ' + k); if (E[k] >= 30 && E[k] <= 32 && k !== 31 && k !== 32 && k !== 43) ng('計算から文章題へ下がる ' + k); }
+  C.setMath(s, 3, 1); [1, 2].forEach(function (i) { T.answer(s.hero, { step: 9, k: 'x' + i, right: false, day: day }); }); if (s.hero.now !== 8) ng('2回まちがえた後の段 ' + s.hero.now);
+  // ボス：5問まちがえたら そこで終わり。コインは減らない
+  s = C.newSave(6); s.friend = 'p1'; s.friends = ['p1']; s.coin = 100; s.opt.mode = 'normal'; C.setMath(s, 2, 1); var B = C.startBattle(s, 7, R.boss.order[0]), n = 0; B.hero.hp = B.hero.s.hp = B.friend.hp = B.friend.s.hp = 1e6;
+  while (!B.over && n < 20) { n++; C.quizDone(s, B, 7, { step: C.askStep(s, B), k: 'b' + n, right: false, sec: 3 }, false, day); C.step(B, { hero: 'tap', friend: 'tap', guard: 'b', miss: true }, n); }
+  if (n !== 5 || B.over !== 'lose') ng('ボスは5問で終わる ' + n + B.over); if (C.lose(s, 7, false, B) || s.coin !== 100) ng('ボスに落ちてコインが減った');
+  // 特訓で同じ問題をくり返しても「身についた」にはならない
+  s = C.newSave(7); C.setMath(s, 2, 1); for (n = 0; n < 5; n++) T.answer(s.hero, { step: 5, k: 'q' + n, right: false, day: '2026-12-26' }); for (n = 0; n < 10; n++) T.answer(s.hero, { step: 5, k: 'q' + n % 5, right: true, same: true, day: n < 5 ? '2026-12-26' : day }); if (T.mastered(s.hero, 5)) ng('同じ5問で身についた');
+  // よけるは2回まで。ほかの教科は5問に1問
+  s = C.newSave(8); C.guarded(s, true); if (C.mustWrite(s)) ng('よける1回'); C.guarded(s, true); if (!C.mustWrite(s)) ng('よける2回'); s.opt.free = true; if (C.mustWrite(s)) ng('よける 何回でも'); s.opt.free = false; C.guarded(s, false); if (C.mustWrite(s)) ng('書いたら戻る');
+  C.initSub(s, 3); var mx = {}; for (n = 0; n < 100; n++) { var z = C.mixSub(s); if (z) mx[z] = (mx[z] || 0) + 1; } console.log('戦いに出る ほかの教科（100問中）', JSON.stringify(mx)); if (Object.keys(mx).length !== C.subOn(s).length || Object.keys(mx).reduce(function (a, k) { return a + mx[k]; }, 0) !== 20) ng('ほかの教科');
+  // 2章からの物語：文の長さ・場所（歩いて行ける・ほかの出来事と重ならない）・頼みごとの進み方
+  var TL = A.tale, F = J('data/field.json'), M = require('../js/field.js').make(F), sol = M.solids({ done: function () { return true; } }), LN = function (pg, w) { pg.forEach(function (p) { if (p.length > R.text.maxLines) ng('物語：行が多い ' + w + p); p.forEach(function (l) { if (l.length > R.text.maxChars || KAN.test(l)) ng('物語：文 ' + w + l); }); }); };
+  if (TL.list.length !== R.boss.order.length - 1) ng('物語の章の数'); TL.first.forEach(function (x) { LN(x.say, '1章 '); });
+  TL.list.forEach(function (c, i) {
+    var w = (i + 2) + '章 '; LN(c.open, w); LN(c.gate, w); c.end.forEach(function (x) { LN(x.say, w); if (['boss', 'rec', 'sensei', 'pal', ''].indexOf(x.by) < 0) ng(w + x.by); }); if (c.end.filter(function (x) { return x.by === 'rec'; }).length !== 1) ng(w + '塔の記録は1枚'); if (c.asks.length * TL.step > R.learn.lvPerStep + TL.step) ng(w + '頼みの数');
+    c.asks.forEach(function (a) { LN(a.say, w); LN(a.done, w); LN([[a.goal]], w); if (a.found) LN(a.found, w); if (['calm', 'solve', 'kanji', 'find', 'cave'].indexOf(a.kind) < 0 || !(a.n > 0) || !!a.found !== (a.kind === 'find' || a.kind === 'cave')) ng(w + a.kind);
+      if (a.at) { var p = M.path([12, 37], a.at, sol), z = p[p.length - 1]; if (!M.free(a.at[0], a.at[1], sol) || !z || z[0] !== a.at[0] || z[1] !== a.at[1] || F.ev.some(function (e) { return [e.at, e.after || e.at].some(function (q) { return q[0] === a.at[0] && q[1] === a.at[1]; }); })) ng(w + '箱の場所 ' + a.at); } });
+    s = C.newSave(9); s.friend = 'p1'; s.friends = ['p1']; C.setMath(s, 2, 1); s.hero.won = i + 1; s.hero.lv = C.T.cap(s.hero) - R.learn.lvPerStep; var t = C.tale(s), k = 0, o = []; while (t.phase !== 'over' && k++ < 200) { o.push(t.phase); if (t.phase === 'wait') s.hero.lv++; else if (t.phase === 'hear') C.taleHear(s); else if (t.phase === 'do') { var n0 = s.tale.n; C.taleAdd(s, 'x'); if (s.tale.n !== n0) ng(w + 'ちがう種類で進んだ'); C.taleAdd(s, t.ask.kind); } else if (!(C.taleReport(s) > 0)) ng(w + 'お礼'); t = C.tale(s); }
+    if (t.phase !== 'over' || C.door(s).open || o.filter(function (x) { return x === 'report'; }).length !== c.asks.length) ng(w + '頼みごとが終わらない ' + o.join());
+  });
+  s.hero.won = 0; if (C.tale(s) || C.records(s).length) ng('1章に頼みごと'); s.hero.won = R.boss.order.length; if (C.tale(s) || C.records(s).length !== R.boss.order.length) ng('全部の後'); s.hero.won = 3; s.tale = { w: 2, i: 2, on: true, n: 5 }; if (C.tale(s).phase !== 'hear') ng('次の章で頼みごとが始めにもどる');
 })();
 console.log(bad ? 'NG ' + bad + '件' : 'OK'); process.exit(bad ? 1 : 0);

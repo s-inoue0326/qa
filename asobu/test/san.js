@@ -1,0 +1,24 @@
+// 「3問だけ」の点検。node asobu/test/san.js … 答え・選択肢・進み方を確かめる
+var San = require('../js/san.js'), Quiz = require('../js/quiz.js'), Ruby = require('../js/ruby.js'), R = require('../data/rules.json'), bad = 0, seen = {};
+function is(k, a, b) { if (JSON.stringify(a) !== JSON.stringify(b)) { bad++; if (bad < 20) console.log('NG', k, JSON.stringify(a), JSON.stringify(b)); } }
+function val(q) { var m = q.match(/^([\d ＋−]+) は？$/); return m ? String(Function('return ' + m[1].replace(/＋/g, '+').replace(/−/g, '-'))()) : null; }
+San.sets.forEach(function (S) { is('3問 ' + S.id, S.q.length, 3); if (S.step) is('段 ' + S.id, R.learn.grades[1].indexOf(S.step) >= 0, true);
+  S.q.forEach(function (f, i) { for (var n = 0; n < 3000; n++) {
+    var x = f(Math.random), t = S.id + i + ' ' + x.q, m; is(t + ' 選択肢', [x.c.length, x.c.filter(function (c, j) { return x.c.indexOf(c) !== j; }).length, x.c.indexOf(x.a) >= 0], [3, 0, true]);
+    if (val(x.q) !== null) is(t + ' 答え', x.a, val(x.q));
+    if (/^\d/.test(x.a) && !x.only) is(t + ' 数字の入力ができる形', !!Quiz.form(x), true);
+    if (m = x.q.match(/^10が (\d+)こと 1が (\d+)こ/)) is(t, +x.a, m[1] * 10 + +m[2]); if (m = x.q.match(/^100と、10が (\d)こ/)) is(t, +x.a, 100 + m[1] * 10); if (m = x.q.match(/^(\d+)より (\d+) (大|小)/)) is(t, +x.a, m[3] === '大' ? +m[1] + +m[2] : m[1] - m[2]); if (m = x.q.match(/^(\d)と あと/)) is(t, +x.a, 10 - m[1]);
+    if (S.id === 'a13') { m = x.q.match(/\d+/g).map(Number); is(t, parseInt(x.a, 10), i ? m[0] - m[1] : m[0] + m[1]); }
+    if (/^\d+$/.test(x.a)) x.c.forEach(function (c) { is(t + ' 0以上', +c >= 0, true); });
+    if (S.id === 'a01') { var v = i === 0 ? x.fig.match(/width="(\d+)" height="32"/g).map(function (s) { return +s.match(/\d+/)[0]; }) : i === 1 ? x.fig.match(/height="(\d+)" fill="#7cc4ff"/g).map(function (s) { return +s.match(/\d+/)[0]; }) : x.fig.split('data-p').slice(1).map(function (g) { return (g.match(/fill="#(ff8a3d|4aa8ff|5cc46a)"/g) || []).length; }), top = Math.max.apply(null, v); is(t + ' 絵と答え', [v.length, 'あいう'[v.indexOf(top)], v.filter(function (y) { return y === top; }).length], [3, x.a, 1]); }
+    if (S.id === 'a03') { var p = x.fig.match(/M160 85L([\d.,-]+)/g).map(function (s) { var a = s.slice(8).split(',').map(Number); return (Math.atan2(a[0] - 160, 85 - a[1]) * 180 / Math.PI + 360) % 360; }), mi = Math.round(p[1] / 6) % 60, h = Math.floor((p[0] + 0.8) / 30) % 12 || 12; is(t + ' 時計', h + '時' + (mi ? mi + '分' : ''), x.a); }
+    if (S.id === 'a07') { var g = x.fig.match(/<path d="[^"]+Z"/g).map(function (s) { var l = s.match(/-?[\d.]+/g).map(Number), a = [], u = 0; for (var j = 0; j < l.length; j += 2) a.push([l[j], l[j + 1]]); var mx = Math.min.apply(null, a.map(function (p) { return p[0]; })), my = Math.min.apply(null, a.map(function (p) { return p[1]; })); return a; }), nm = function (a, u) { return JSON.stringify(a.map(function (p) { return [Math.round((p[0] - a[0][0]) / u), Math.round((p[1] - a[0][1]) / u)]; })); }, T = nm(g[0], 20); is(t + ' 形', g.slice(1).map(function (a, j) { return nm(a, 19) === T ? 'あいう'[j] : ''; }).join(''), x.a); }
+    [x.q, S.name].concat(x.see.lines).forEach(function (s) { var z = []; Ruby.parse(s, z); if (z.length && !seen[z.join('')]) { seen[z.join('')] = 1; bad++; console.log('ふりがなの表に無い', z.join(''), s); } });
+  } }); });
+var s = { friend: 'p1', hero: { grade: 2 } }; is('2年に出る', San.on(s), true); is('3年に出ない', San.on({ friend: 'p1', hero: { grade: 3 } }), false); is('切', San.on({ friend: 'p1', hero: { grade: 1 }, san: { on: 0 } }), false); is('はじめ', San.next(s, 'd1').id, 'a01');
+is('1問目', San.done(s, 'a01', true, 'd1'), false); is('とちゅう', [San.next(s, 'd1').id, s.san.now.n], ['a01', 1]); San.done(s, 'a01', false, 'd1'); is('3問目', San.done(s, 'a01', true, 'd1'), true); is('結果', s.san.r.a01, { ok: 2, d: 'd1', c: 1, h: [['d1', 2]] }); is('計算がまだ', San.from(s, R.learn.grades[1]), null);
+for (var i = 1; i < 13; i++) for (var k = 0; k < 3; k++) San.done(s, San.next(s, 'd1').id, !(i === 10 && k), 'd1'); is('全部', Object.keys(s.san.r).length, 13); is('同じ日はもう出ない', San.next(s, 'd1'), null); is('別の日に もう一度', San.next(s, 'd2').id, 'a01'); is('始める段', R.learn.grades[1][San.from(s, R.learn.grades[1]) - 1], 3);
+San.init(R.learn.steps, R.learn.grades[2], Quiz); is('計算が残っている間は 2年へ進まない', San.next(s, 'd1'), null);
+for (k = 0; k < 6; k++) San.done(s, San.next(s, 'd2').id, true, 'd2'); is('そろったら 2年の1つ目', San.next(s, 'd2').id, 'm5'); San.done(s, 'm5', true, 'd2'); San.done(s, 'm5', false, 'd2'); San.done(s, 'm5', true, 'd2'); is('そろわない段は その日は出ない', San.next(s, 'd2'), null); is('別の日に同じ段', San.next(s, 'd3').id, 'm5');
+for (k = 0; k < 30; k++) { var y = San.next(s, 'd3'); if (!y) { is('とちゅうで止まった', k, 30); break; } is('2年の問題', San.make(y.id, 0, Math.random).c.length, 3); San.done(s, y.id, true, 'd3'); } is('2年も全部', San.next(s, 'd4'), null);
+console.log(bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0);
