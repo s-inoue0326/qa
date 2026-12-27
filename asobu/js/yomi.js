@@ -60,7 +60,10 @@
     if (n.matches('.ws')) return n.textContent.replace(/\s+/g, '');   // 漢字を書く文は、1字ずつ箱に分かれている
     var o = ''; n.childNodes.forEach(function (c) { var b = c.nodeType === 1 && BLOCK.test(c.tagName), t = plain(c); o += t + (b && t.trim() ? '。' : c.nodeType === 1 && t.trim() && /^(SMALL|B|I|SPAN)$/.test(c.tagName) ? ' ' : ''); }); return o;
   }
-  function tidy(t) { return t.replace(/\s+/g, ' ').replace(/([。、？！])[\s。]+/g, '$1').replace(/^[\s。]+/, '').trim(); }
+  // 絵文字がならぶ問題は、1つずつ読まずに「りんごの絵」と言う
+  var PIC = { '🍎': 'りんご', '🍪': 'クッキー', '🍓': 'いちご', '🍩': 'ドーナツ' };
+  function pics(t) { return t.replace(/((?:🍎|🍪|🍓|🍩)(?:[ 　]*(?:🍎|🍪|🍓|🍩))+)/g, function (m) { return PIC[m.slice(0, 2)] + 'の絵。'; }).replace(/🍎|🍪|🍓|🍩/g, function (m) { return PIC[m] + '1この絵。'; }); }
+  function tidy(t) { return pics(t).replace(/\s+/g, ' ').replace(/([。、？！])[\s。]+/g, '$1').replace(/^[\s。]+/, '').trim(); }
   function units(box) {
     var L = [], B = [];
     (function walk(n) {

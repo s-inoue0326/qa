@@ -20,7 +20,7 @@ async function run(br, size) {
   await p.click('#go'); await p.waitForSelector('.story'); await hear('02物語', '.story', /[ぁ-ん]{3}/); if (await p.evaluate(function () { return document.querySelectorAll('.story .dots i')[0].className; }) !== 'on') ng(size, '🔊で話が進んだ'); await p.click('.skip'); await hear('03主人公', '.top', /男の子/); await p.click('#kok'); await hear('04だれが遊ぶ', '.osu', /2年生/);
   await p.click('.osu [data-g=g2]'); await p.click('[data-k=ア]'); await p.locator('[data-a=ok]').dispatchEvent('click'); await p.locator('[data-f]').first().click(); await p.click('#ok'); await talk(); await set('s.seen={intro:1,walk:1,adv:1,craft:1,quiz:1,type:1};s.clear=2;s.pos=[13,37];s.warp={w1:1,w2:1};'); await open(); await p.waitForSelector('#fd'); await talk();
   await hear('05地図', '#hpx', /次は/); await p.click('#set'); await hear('06設定', '.top', /おすすめの設定/); await p.click('#bk'); await p.reload();
-  await p.click('#san'); await p.waitForSelector('.cmd .qz'); await hear('07三問だけ', '.cmd', /どれ|は？|は$|何/); await p.reload();
+  await p.click('#san'); await p.waitForSelector('.cmd .qz'); await hear('07三問だけ', '.cmd', /どれ|は？|は$|何/); await p.click('#bk'); await p.waitForSelector('#go');
   // 戦い：技を選ぶ・問題・漢字で受ける
   await set('s.opt.calm=true;s.pos=[4,48];'); await open(); await p.waitForFunction(function () { return window.Walk && Walk.now && document.querySelector('#fd') === Walk.now.canvas; });
   for (var i = 0; i < 16 && !await p.locator('.ov .ah').count(); i++) { await p.evaluate(function (i) { if (!document.querySelector('.ov')) Walk.now.go(i % 2 ? 3 : 5, i % 2 ? 48 : 46); }, i); await p.waitForTimeout(700); if (await p.locator('.talk').count()) await talk(); }
@@ -28,12 +28,12 @@ async function run(br, size) {
   for (i = 0; i < 160 && !(got.m && got.q && got.w); i++) {
     if (await p.locator('.wr .vb').count()) { if (!got.w) await hear('11漢字', '.wr', /できた/); got.w = 1; break; } else if (await p.locator('.talk').count()) await talk();
     else if (await p.locator('.cmd [data-m]:not([disabled])').count()) { if (!got.m) await hear('09技', '.cmd', /どうする/); got.m = 1; await p.locator('.cmd [data-m]:not([disabled])').first().click().catch(function () {}); }
-    else if (await p.locator('.cmd [data-q]:not([disabled])').count()) { if (!got.q) await hear('10問題', '.cmd', /は？|□|しかく|いくつ/); got.q = 1; await H.quiz().catch(function () {}); }
+    else if (await p.locator('.cmd [data-q]:not([disabled])').count()) { if (!got.q) await hear('10問題', '.cmd', /？|□|しかく|いくつ/); got.q = 1; await H.quiz().catch(function () {}); }
     else if (await p.locator('#nx').count()) break; else if (await p.locator('.cmd [data-n]').count()) await p.locator('.cmd [data-n]').click().catch(function () {}); await p.waitForTimeout(200);
   }
   if (!got.m || !got.q) ng(size, '戦いの画面', JSON.stringify(got));
   // 小さい子の入口：出たらすぐ読む。おはなしは、1人でも声で進められる
-  await set('s.pos=[13,37]'); await open(); await p.waitForSelector('#fd'); await talk(); await p.click('#set'); await p.click('#os'); await p.click('.osu [data-g=y5]'); await p.locator('.ov button:not(.vb)').first().click(); await p.waitForSelector('.chm'); await p.waitForTimeout(500); if (!/なにして/.test(await p.evaluate(function () { return SAID.join(); }))) ng(size, '入口をすぐ読まない'); await hear('12入口', '.chi', /かぞえる/);
+  await set('delete s.live;s.pos=[13,37]'); await open(); await p.waitForSelector('#fd'); await talk(); await p.click('#set'); await p.click('#os'); await p.click('.osu [data-g=y5]'); await p.locator('.ov button:not(.vb)').first().click(); await p.waitForSelector('.chm'); await p.waitForTimeout(500); if (!/なにして/.test(await p.evaluate(function () { return SAID.join(); }))) ng(size, '入口をすぐ読まない'); await hear('12入口', '.chi', /かぞえる/);
   await p.evaluate(function () { SAID.length = 0; }); await p.click('[data-p=hanashi]'); await p.waitForSelector('.kvq button'); await p.waitForTimeout(500); if (!await p.evaluate(function () { return SAID.length; })) ng(size, '話をすぐ読まない'); if (await p.locator('.kvd').textContent()) ng(size, '大人への一言が出ている');
   for (i = 0; i < 12 && !await p.locator('.kvq.list').count(); i++) { await p.waitForTimeout(380); await p.locator('.kvq button').last().click(); } await hear('13おはなし', '.kvp', /どうする.*｜.*｜/); await cx.close();
 }

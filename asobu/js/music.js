@@ -24,7 +24,7 @@
   var B = root.Bgm = { on: true, small: false, LOOP: LOOP, now: function () { return cur && cur.m ? cur.name : null; }, want: function () { return want; },
     play: function (n) { if (want === n) return; want = n; tick(); }, refresh: tick,
     renew: function () { var c = cur; cur = null; if (c && c.m) { if (KEEP[c.name]) try { at[c.name] = place(c, c.G.currentTime); } catch (e) {} try { c.s.stop(); c.m.disconnect(); } catch (e) {} } },   // 音の口が替わる（clock.js の S.renew）。つぎの tick で鳴らし直す
-    hush: function (v) { low = v; B.level(); }, talk: function (v) { talk = v; B.level(); },   // talk＝読み上げの間だけ小さく（yomi.js）
+    hush: function (v) { var o = low; low = v; B.level(); return o; }, talk: function (v) { talk = v; B.level(); },   // talk＝読み上げの間だけ小さく（yomi.js）
     level: function () { if (!cur || !cur.m) return; var t = root.Sound.ctx().currentTime, g = cur.m.gain; g.cancelScheduledValues(t); g.setValueAtTime(Math.max(0.0001, g.value), t); g.linearRampToValueAtTime(vol(), t + 0.25); } };   // とめている間や、問題を考える場面では小さくする
   if (root.setInterval && root.document) setInterval(tick, 200);   // 画面を離れた時・もどった時は clock.js
 })(typeof window === 'undefined' ? globalThis : window);

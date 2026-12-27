@@ -4,7 +4,7 @@
 // packs.json = { v: 1, packs: [{ id: 'p261226a', d: '2026-12-26', g: 学年, t: '題名', q: [[問い, 答え, ちがう答え, ちがう答え, 考え方], …] }] }  漢字には《よみ》を付ける
 (function (root) {
   'use strict';
-  var URL = 'https://raw.githubusercontent.com/s-inoue0326/qa/claude/asobu-packs/packs.json', DB = 'kids_pack', LONG = { q: 70, a: 12, how: 60, t: 24 }, G = [], M = [], L = G, raw = '', at = 0, KEEP = 60;
+  var URL = 'https://raw.githubusercontent.com/s-inoue0326/qa/claude/asobu-packs/packs.json', DB = 'kids_pack', LONG = { q: 70, a: 12, how: 60, t: 24 }, G = [], M = [], L = G, raw = '', at = 0, KEEP = 60, OUT = ['t261226e37c8e'];   // OUT＝もう出さないまとまり（作った日に試した見本。つないだ端末に残っているので、ここで外す）
   function len(t) { return String(t).replace(/《[^》]*》/g, '').length; }
   // 1問の形を見る。だめな理由（文）か '' を返す
   function why(x) {
@@ -15,8 +15,8 @@
   // 読んだ物から、使える問題だけを残す。問題の番号 i は、もとの並びのまま（記録とずれないように）
   function clean(j) {
     var seen = {}; if (!j || j.v !== 1 || !Array.isArray(j.packs)) return null;
-    return j.packs.filter(function (p) { var ok = p && /^(p\d{6}[a-z]|t\d{6}[0-9a-f]{6})$/.test(p.id) && !seen[p.id] && /^\d{4}-\d\d-\d\d$/.test(p.d) && p.g >= 1 && p.g <= 6 && typeof p.t === 'string' && p.t && !/[<>]/.test(p.t) && Array.isArray(p.q); if (ok) seen[p.id] = 1; return ok; })
-      .map(function (p) { return { id: p.id, d: p.d, g: p.g, t: p.t, q: p.q.map(function (x) { return why(x) ? null : x; }) }; }).filter(function (p) { return p.q.some(Boolean); });
+    return j.packs.filter(function (p) { var ok = p && OUT.indexOf(p.id) < 0 && /^(p\d{6}[a-z]|t\d{6}[0-9a-f]{6})$/.test(p.id) && !seen[p.id] && /^\d{4}-\d\d-\d\d$/.test(p.d) && p.g >= 1 && p.g <= 6 && typeof p.t === 'string' && p.t && !/[<>]/.test(p.t) && Array.isArray(p.q); if (ok) seen[p.id] = 1; return ok; })
+      .map(function (p) { return { id: p.id, d: p.d, g: p.g, t: p.t, w: !!p.w, q: p.q.map(function (x) { return why(x) ? null : x; }) }; }).filter(function (p) { return p.q.some(Boolean); });
   }
   // 「37 ＋ 48 は？」の形なら、計算して答えを確かめる。確かめられない形は null
   function calc(x) {
@@ -58,7 +58,7 @@
       if (!c) return null; var up = 0, down = 0;
       return own().then(function (o) { return o.packs.filter(function (p) { return !o.sent[p.id]; }).reduce(function (w, p) { return w.then(function () { return H.call('toSave', [p]); }).then(function () { up++; return put(function (x) { x.sent[p.id] = 1; }); }); }, Promise.resolve()); })
         .then(function () { return Promise.all([H.call('toList', []), own()]); }).then(function (a) {
-          var ids = a[0].filter(function (i) { return !a[1].packs.some(function (p) { return p.id === i; }); }), w = Promise.resolve(); for (var i = 0; i < ids.length; i += 10) (function (part) { w = w.then(function () { return H.call('toGet', [part]); }).then(function (l) { l = clean({ v: 1, packs: l }) || []; down += l.length; if (l.length) return add(l, true); }); })(ids.slice(i, i + 10)); return w;
+          var ids = a[0].filter(function (i) { return OUT.indexOf(i) < 0 && !a[1].packs.some(function (p) { return p.id === i; }); }), w = Promise.resolve(); for (var i = 0; i < ids.length; i += 10) (function (part) { w = w.then(function () { return H.call('toGet', [part]); }).then(function (l) { l = clean({ v: 1, packs: l }) || []; down += l.length; if (l.length) return add(l, true); }); })(ids.slice(i, i + 10)); return w;
         }).then(function () { return { up: up, down: down }; });
     });
   }

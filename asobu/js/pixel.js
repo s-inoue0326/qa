@@ -110,10 +110,9 @@
       if ([[pos(q, x, y, z), pos(q, x + 1, y, z), pos(q, x + 1, y + 1, z), pos(q, x, y + 1, z)], [pos(q, X, Y0, z), pos(q, X, Y, z), pos(q, X, Y, 0), pos(q, X, Y0, 0)], [pos(q, X0, Y, z), pos(q, X, Y, z), pos(q, X, Y, 0), pos(q, X0, Y, 0)]].some(function (f) { return inPoly([px, py], f); })) return [x, y]; }
     return null;
   }
-  var SHIELD = '<svg viewBox="0 0 100 116"><path d="M50 2 96 16v40c0 30-22 48-46 58C26 104 4 86 4 56V16z" fill="#8a5a12"/><path d="M50 7 91 20v36c0 27-20 43-41 52C29 99 9 83 9 56V20z" fill="#ffc93c"/><path d="M50 18 81 28v28c0 20-15 32-31 40C34 88 19 76 19 56V28z" fill="#1d4fa8"/><path d="M50 18v78C34 88 19 76 19 56V28z" fill="#2f6fd6"/><path d="M43 32h14v13h13v14H57v21H43V59H30V45h13z" fill="#ffc93c" stroke="#8a5a12" stroke-width="2"/></svg>';
   var KIRA = '<svg viewBox="0 0 24 24"><path d="M12 1l3.300 7.400 8 .9-6 5.400 1.700 7.900L12 18.600 5 22.600l1.700-7.900-6-5.400 8-.9z" fill="currentColor" stroke="#7a5200" stroke-width="1.300" stroke-linejoin="round"/></svg>';
   var DODGE = '<svg viewBox="0 0 48 48"><path d="M4 14h18M2 24h14M6 34h18" stroke="#8fd6ff" stroke-width="5" stroke-linecap="round"/><path d="M24 10l18 14-18 14z" fill="#fff" stroke="#1d5f94" stroke-width="3" stroke-linejoin="round"/></svg>';
   var TURN = '<svg viewBox="0 0 24 24" width="26" height="26"><path d="M5 13a7 7 0 1 0 2.500-5.400" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M3 4l1 7 6.500-2.500z" fill="currentColor"/></svg>';
   var PEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.200-5L16.500 3.700a2 2 0 0 1 2.800 0l1 1a2 2 0 0 1 0 2.800L9 18.800z" fill="#ffb52e" stroke="#4a3a2a" stroke-width="1.600" stroke-linejoin="round"/><path d="M4 20l1.200-5 3.800 3.800z" fill="#4a3a2a"/></svg>';
-  root.Pixel = { TURN: TURN, PEN: PEN, mid: function (can, v) { return geo(can.clientWidth, can.clientHeight, v).oy; }, COL: COL, tile: tile, field: field, home: home, room: room, plans: plans, pickCol: pickCol, SHIELD: SHIELD, KIRA: KIRA, DODGE: DODGE, MAXZ: 5 };
+  root.Pixel = { TURN: TURN, PEN: PEN, mid: function (can, v) { return geo(can.clientWidth, can.clientHeight, v).oy; }, COL: COL, tile: tile, field: field, home: home, room: room, plans: plans, pickCol: pickCol, KIRA: KIRA, DODGE: DODGE, MAXZ: 5 };
 })(this);

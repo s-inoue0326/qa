@@ -111,7 +111,7 @@
     // コイン：とびら3つとも1回目で1、門が1回目で1（1問ずつ数えると、当てずっぽうでも上限の8割に とどくため）
     function good(l) { var n = 0; for (var z = 0; z < ZN; z++) { var a = l.filter(function (x) { return x.q.z === z; }); if (a.length < 4) continue; if (a.slice(0, 3).every(function (x) { return x.ok; })) n++; if (a[3].ok) n++; } return n; }
     async function game() {
-      log = []; var two = S.p2 !== '0', old = [{}, {}], st = two && Math.random() < 0.5 ? 1 : 0; reset(); X.bgm(root.Bgm && root.Bgm.LOOP && root.Bgm.LOOP.mini2 ? 'mini2' : 'field'); px = 0; pz = 6; camZ = null; boost = 0;
+      log = X.log = []; var two = S.p2 !== '0', old = [{}, {}], st = two && Math.random() < 0.5 ? 1 : 0; reset(); X.bgm(root.Bgm && root.Bgm.LOOP && root.Bgm.LOOP.mini2 ? 'mini2' : 'field'); px = 0; pz = 6; camZ = null; boost = 0;
       for (zi = 0; zi < ZN; zi++) {
         who = two ? (st + zi) % 2 : 0; q = C.make(who ? S.p2 : S.lv, zi, null, old[who]); left = q.hide.slice(); fresh = -1; hud(); mode = 'run'; if (two) X.msg(NIN[who] + 'の番《ばん》', 'ok dg', 1.1); if (!zi) X.tip('きまりに 合《あ》う とびらを タッチ！');
         for (var w = 0; w < C.WALLS; w++) await wall(w); await gate();
@@ -128,6 +128,6 @@
       q = C.make('a', 0); setDoors(0); q = null;
       await X.menu('ドッカン ダッシュ', 'ならびの きまりを 見《み》つけて、つづきの とびらに ロケットそりで 体当《たいあ》たり！<br>1回目《かいめ》で 合《あ》うと 星《ほし》が もらえる。', [['1人《ひとり》目《め》', 'lv', LV], ['2人《ふたり》目《め》', 'p2', [['0', 'なし']].concat(LV)]], S); game();
     }
-    return { start: start, tick: tick, S: S, btn: btn, choose: choose, mode: function () { return mode; }, get now() { return q; }, get wi() { return wi; }, get zi() { return zi; }, end: function () { cv.removeEventListener('pointerdown', down); own.forEach(function (o) { o.dispose(); }); } };
+    return { start: start, tick: tick, S: S, part: function (l) { return good(l.filter(function (x) { return !x.q.two; })); }, btn: btn, choose: choose, mode: function () { return mode; }, get now() { return q; }, get wi() { return wi; }, get zi() { return zi; }, end: function () { cv.removeEventListener('pointerdown', down); own.forEach(function (o) { o.dispose(); }); } };
   });
 })(window);
