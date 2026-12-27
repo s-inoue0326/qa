@@ -21,7 +21,7 @@ try {
   # 紙を作る。読めなければ、3分あけて3回まで
   $o = $null
   for ($i = 1; $i -le 3; $i++) {
-    $t0 = (Get-Date).AddSeconds(-2); $a = @("$Url`?t=$([DateTimeOffset]::Now.ToUnixTimeSeconds())#auto$(if ($Date) { "=$Date" })); if ($Prof) { $a = @("--profile-directory=`"$Prof`"") + $a }
+    $t0 = (Get-Date).AddSeconds(-2); $a = @("$Url`?t=$([DateTimeOffset]::Now.ToUnixTimeSeconds())#auto$(if ($Date) { "=$Date" })"); if ($Prof) { $a = @("--profile-directory=`"$Prof`"") + $a }
     Start-Process $chrome -ArgumentList $a
     for ($s = 0; $s -lt 60; $s++) {
       Start-Sleep 3; $f = Get-ChildItem -LiteralPath $dl -Filter "kabe_$day*.json" | Where-Object { $_.LastWriteTime -ge $t0 } | Sort-Object LastWriteTime | Select-Object -Last 1
