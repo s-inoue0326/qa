@@ -597,6 +597,8 @@
   "boss"
  ],
  "digMat": 6,
+ "digNeed": 5,
+ "homeAsk": 3,
  "moves": [
   {
    "id": "tap",

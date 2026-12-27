@@ -50,7 +50,7 @@
     function put(s) { buf += s; }
     while (i < t.length) {
       var hit = null, n = 0, dig = i > 0 && /[0-9０-９]/.test(t[i - 1]);
-      for (var L = Math.min(MAX, t.length - i); L > 0 && !hit; L--) { var k = t.substr(i, L); hit = dig && MAP['#' + k] || MAP[k]; n = L; }
+      for (var L = Math.min(MAX, t.length - i); L > 0 && !hit; L--) { var k = t.substr(i, L); hit = dig && MAP['#' + k] || (dig && /^[0-9０-９]/.test(k) ? null : MAP[k]); n = L; }   // 「12人」の「2人」を ふたり と読まない
       if (!hit) { if (miss && HAN.test(t[i])) miss.push(t[i]); put(t[i++]); continue; }
       hit.forEach(function (p) { if (p[1]) { if (buf) o.push([buf]); buf = ''; o.push(p); } else put(p[0]); }); i += n;
     }
