@@ -22,7 +22,7 @@
   // 追い越さない相手（中継の enPair）。押したらすぐ決まる。相手の iPad とは、レベルの数字だけをやり取りする
   function pair(key, k) {
     if (k.pair === undefined) return ''; var my = key.replace('|', '_'), p = k.pair, l = []; D.forEach(function (d) { d.kids.forEach(function (x) { var t = d.dev + '_' + x.id; if (t !== my && !(x.pair && x.pair.to === my && !x.pair.auto)) l.push([t, nameOf(t)]); }); }); if (!l.length) return '';
-    return '<div class="f"><b>レベルを追い越さない相手</b><div class="op" role="group"><button data-p="-" aria-pressed="' + !p + '">決めない</button>' + l.map(function (x) { return '<button data-p="' + esc(x[0]) + '" aria-pressed="' + !!(p && p.to === x[0]) + '">' + esc(x[1]) + '</button>'; }).join('') + '</div><p class="sub">選ぶとすぐ決まります。相手に並ぶと、レベルの上がり方がゆっくりになり、その分コインが増えます。今のレベルは下がりません。' + (p && p.auto ? ' 今は、年齢から自動で選んでいます。' : '') + '</p></div>';
+    return '<div class="f"><b>レベルを追い越さない相手</b><div class="op" role="group"><button data-p="-" aria-pressed="' + !p + '">決めない</button>' + l.map(function (x) { return '<button data-p="' + esc(x[0]) + '" aria-pressed="' + !!(p && p.to === x[0]) + '">' + esc(x[1]) + '</button>'; }).join('') + '</div><p class="sub">選ぶとすぐ決まります。相手に並ぶと、相手が上がるまでレベルは止まり、その分コインが増えます。今のレベルは下がりません。' + (p && p.auto ? ' 今は、年齢から自動で選んでいます。' : '') + '</p></div>';
   }
   function form(key, k) {
     var e = ed[key] || {}, fr = k.friends.split(',').filter(Boolean), nf = e.first && e.first !== k.first ? fr.map(function (f) { return f === k.first ? e.first : f === e.first ? k.first : f; }) : fr, cur = e.friend || (k.friend === k.first && e.first ? e.first : k.friend);
