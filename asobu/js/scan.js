@@ -58,6 +58,14 @@
       var fx = X - xi, fy = Y - yi, p = yi * S + xi * 4, A = (1 - fx) * (1 - fy), B = fx * (1 - fy), C = (1 - fx) * fy, E = fx * fy; D[i] = a[p] * A + a[p + 4] * B + a[p + S] * C + a[p + S + 4] * E; D[i + 1] = a[p + 1] * A + a[p + 5] * B + a[p + S + 1] * C + a[p + S + 5] * E; D[i + 2] = a[p + 2] * A + a[p + 6] * B + a[p + S + 2] * C + a[p + S + 6] * E; D[i + 3] = 255;
     } x.putImageData(o, 0, 0); return c;
   }
+  // e＝字の線の割合。両どなりより暗い点だけを数える（紙のふちや影は、片側だけなので数えない）
+  // 写真のでき具合：'kuro' 真っ暗、'shiro' 何も写っていない、'boke' ぼけている、'' よい。v＝実際の数（点検用）
+  function check(src, sw, sh) {
+    var o = gray(src, sw, sh, Math.min(900, Math.max(sw, sh))), g = o.g, w = o.w, h = o.h, mx = Math.max(8, Math.round(w * 0.05)), my = Math.max(8, Math.round(h * 0.05)), hist = new Uint32Array(256), n = 0, e = 0, a = 0, b = 0, x, y, i, d1, d4, p, s;
+    for (y = my; y < h - my; y++) for (x = mx; x < w - mx; x++) { i = y * w + x; hist[g[i]]++; n++; p = g[i] + 20; if ((g[i - 8] > p && g[i + 8] > p) || (g[i - 8 * w] > p && g[i + 8 * w] > p)) e++; d1 = g[i + 1] - g[i]; d4 = g[i + 4] - g[i]; if (Math.abs(d4) > 14) { b += d4 * d4; a += d1 * d1; } }
+    for (p = 255, s = 0; p > 0 && s < n * 0.05; p--) s += hist[p]; e = n ? e / n : 0; s = b ? a / b : 0;
+    return { st: p < 60 ? 'kuro' : e < 0.00015 ? 'shiro' : s < 0.075 ? 'boke' : '', v: [p, +e.toFixed(4), +s.toFixed(3)] };
+  }
   function move(a, b) { return Math.max.apply(null, a.map(function (p, i) { return Math.hypot(p[0] - b[i][0], p[1] - b[i][1]); })); }   // 四隅が、前の時からどれだけ動いたか
   // JPEG をそのまま1枚1ページに並べた PDF
   function pdf(l) {
@@ -68,6 +76,6 @@
       obj(n, function () { add('<</Type/Page/Parent 2 0 R/MediaBox[0 0 ' + W + ' ' + H + ']/Resources<</XObject<</I ' + (n + 1) + ' 0 R>>>>/Contents ' + (n + 2) + ' 0 R>>'); }); obj(n + 1, function () { add('<</Type/XObject/Subtype/Image/Width ' + x.w + '/Height ' + x.h + '/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ' + b.length + '>>stream\n'); add(b); add('\nendstream'); }); obj(n + 2, function () { add('<</Length ' + s.length + '>>stream\n' + s + '\nendstream'); });
     }); var x0 = at, n = l.length * 3 + 3; add('xref\n0 ' + n + '\n0000000000 65535 f \n'); for (var i = 1; i < n; i++) add(('000000000' + off[i]).slice(-10) + ' 00000 n \n'); add('trailer<</Size ' + n + '/Root 1 0 R>>\nstartxref\n' + x0 + '\n%%EOF\n'); return new Blob(parts, { type: 'application/pdf' });
   }
-  var Scan = { find: find, gray: gray, warp: warp, move: move, pdf: pdf, wide: wide };
+  var Scan = { check: check, find: find, gray: gray, warp: warp, move: move, pdf: pdf, wide: wide };
   if (typeof module !== 'undefined') module.exports = Scan; else root.Scan = Scan;
 })(this);
