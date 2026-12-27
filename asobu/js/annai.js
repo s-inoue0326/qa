@@ -105,8 +105,9 @@
     var lines = L.map(function (x) { return '<p class="an-l ' + x[0] + '" data-an="' + x[0] + '">' + (x[1] ? '<b>' + x[1] + '</b>' : '') + '<span>' + F(x[2]) + '</span></p>'; }).join('');
     var stage = '<div class="an-s">' + (q.img ? '<img src="' + q.img + '" alt="">' : '') + (full ? demo(q.te) : '') + '</div>';
     var html = '<div class="mi-pn an' + (full ? '' : ' an-2') + (q.still ? ' still' : '') + ' novb">' + (full ? '<h2>' + F(q.t) + '</h2><div class="an-g">' + stage + '<div>' + lines + '</div></div>' : stage + lines)
-      + '<div class="an-c"><button data-back data-bk' + (q.ov ? ' hidden' : ' class="an-bk"') + '>もどる</button>' + (full ? able() ? '<button data-re>もういちど きく</button>' : '' : '<button data-full>あそびかた</button>') + '<button class="go">' + label + '</button></div></div>';
+      + '<div class="an-c"><button data-back data-bk' + (q.ov ? ' hidden' : ' class="an-bk"') + '>もどる</button>' + (full ? (root.Densetsu && Densetsu.has(q.id) ? '<button data-dn>でんせつ</button>' : '') + (able() ? '<button data-re>もういちど きく</button>' : '') : '<button data-full>あそびかた</button>') + '<button class="go">' + label + '</button></div></div>';
     var o; if (q.ov) o = q.ov(html); else { o = document.createElement('div'); o.className = 'an-own'; o.innerHTML = html; document.body.appendChild(o); }
+    var dn = o.querySelector('[data-dn]'); if (dn) dn.onclick = function () { hush(); root.Densetsu.open(q.id, { small: /_k$/.test(q.id), img: q.img, still: q.still }); };
     return new Promise(function (ok) {
       var over = false, turn = 0, need = 1800 + plain(q.goal).length * 130, heard = !able(), t0 = Date.now(), go = o.querySelector('.go'), ls = [].map.call(o.querySelectorAll('.an-l'), function (e, i) { return { t: plain(L[i][2]), el: e }; });
       function end(v) { if (over) return; over = true; hush(); if (o.isConnected) o.remove(); ok(v); }
@@ -118,7 +119,8 @@
       rest(450).then(function () { if (!live()) return; if (able()) talk(); else { go.classList.add('an-now'); if (!full) next(); } });
     });
   }
-  function start(q) {
+  function start(q) { var D = root.Densetsu; return D ? D.start(q.id, { small: /_k$/.test(q.id), img: q.img, still: q.still }).then(function () { return go(q); }) : go(q); }   // はじめて来た世界だけ、先に伝説（densetsu.js）
+  function go(q) {
     var full = first(q.id);
     return show(q, full, 'あそぶ').then(function (r) { return r.full ? show(q, true, 'あそぶ') : r; }).then(function (r) { if (r.go) { done(q.id, r.heard); return true; } if (q.back) q.back(); return new Promise(function () {}); });   // もどった時は、始まりを待っている方へは何も返さない
   }

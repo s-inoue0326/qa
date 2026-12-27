@@ -77,7 +77,7 @@
         + (mon ? '<div class="row c" style="margin-bottom:14px"><button id="hfm" data-ic="🐾">本スターファーム</button></div>' : '')
         + '<label class="hon-add" id="hal" role="button">📷 読んだ本をしまう<input id="ha" type="file" accept="image/*" capture="environment"></label>'
         + '<div class="hon-k">' + l.map(function (b, i) { var z = parseInt(b[0].slice(-3), 36) || 0; return '<button class="noic" data-hb="' + i + '" aria-label="' + date(b[1]) + 'の本" style="background-color:' + b[3] + ';height:' + (96 + z % 5 * 8) + 'px;margin-top:' + (36 - z % 5 * 8) + 'px;width:' + (46 + z % 3 * 5) + 'px"><i>' + (b[2] >= 0 ? MOOD[b[2]][0] : '📖') + '</i></button>'; }).join('') + '</div></div></div>');
-      on('#bk', function () { free(); E.home(); }); on('[data-hb]', function (b) { book(l[+b.dataset.hb]); }); on('#hq', function () { told(q); }); on('#hfm', function () { mon.farm(); });
+      on('#bk', function () { free(); E.home(); }); on('[data-hb]', function (b) { book(l[+b.dataset.hb]); }); on('#hq', function () { told(q); }); on('#hfm', function () { var D = window.Densetsu; (D ? D.start('honster', { img: 'img/bg/honfarm.webp' }) : Promise.resolve()).then(function () { if ($('#hfm')) mon.farm(); }); });
       $('#ha').addEventListener('change', function (e) { var f = e.target.files[0]; e.target.value = ''; if (f) take(f); });
     }
 

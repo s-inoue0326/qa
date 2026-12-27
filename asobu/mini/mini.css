@@ -241,3 +241,4 @@
 @media (max-height:480px){.nh-h{left:36%}}
 @media (min-width:900px) and (min-height:481px) and (min-aspect-ratio:1/1){.mi:has(.gf-g) .mi-tip{left:61%;max-width:48%}}
 @media (max-width:620px){.mi:has(.gf-g) .mi-tip{top:auto;bottom:calc(76px + var(--b))}}
+.mi-dn{margin:0 0 8px;padding:4px 12px;border-radius:12px;background:#2a1f5c;color:#ffe9a8;font-size:.95em}
