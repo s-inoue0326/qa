@@ -1,4 +1,4 @@
-// まとめて建てる：かべ・床・部屋の大きさを自分で決め、「何こ いる？」を先に考える。1回で当たると、その分のブロックをもらって全部いっぺんに建つ
+// まとめて建てる：かべ・床・部屋の大きさを自分で決め、「何こ いる？」を先に考える。1回で当たると、ほかの問題と同じ数のブロックがもらえる。建てる時は、持っているブロックを使う
 // 計算（形・数・選ぶ答え）は画面を知らない。画面は ui(o)。大きさの上限は学年（lv 0＝5・6さい、1〜4＝学年）で変わる
 (function (root) {
   'use strict';
@@ -21,7 +21,7 @@
   }
   var X = { LIM: LIM, WALL: WALL, lim: lim, ring: ring, total: total, name: name, cells: cells, picks: picks };
 
-  // ---- 画面。o＝{ el, F, I, lv, seen: 今日 もう当てた大きさの一覧, ask, snd, msg, say, axes() → [r, f], start(形, 今の所) → 入るマス, fits(cells), rest() → 残りの数, show(cells, ok), build(cells, free) → 建てられたか, done(s, ok, free, n), off() } ----
+  // ---- 画面。o＝{ el, F, I, lv, seen: 今日 もう当てた大きさの一覧, ask, snd, msg, say, axes() → [r, f], start(形, 今の所) → 入るマス, fits(cells), rest() → 残りの数, show(cells, ok), build(cells), miss(key), done(key, 1回目で正解か) → もらった数, off() } ----
   X.ui = function (o) {
     var L = lim(o.lv), s = X.last && L.k.indexOf(X.last.k) >= 0 && X.last.a <= L.a && X.last.b <= L.b ? X.last : { k: 'kabe', a: o.lv ? 4 : 3, b: o.lv ? 3 : 1, h: 3 }, at = null, d = document.createElement('div'), F = o.F, ok = false, busy = false, T = { kabe: ['かべ', '高《たか》さ'], yuka: ['床《ゆか》', 'たて'], heya: ['部屋《へや》のかべ', 'たて'] }, now = []; X.last = s; at = o.start(s, null);
     var PIC = { kabe: '<path d="M3 6h18v12H3zM3 12h18M9 6v6M15 6v6M6 12v6M12 12v6M18 12v6" fill="none"/>', yuka: '<path d="M8 7h13l-5 10H3zM5.600 12h12.900M12.400 7l-5 10M16.700 7l-5 10" fill="none"/>', heya: '<path d="M7 5h14l-4 7H3zM3 12v7h14v-7M17 19l4-7V5" fill="none"/>' };
@@ -47,8 +47,12 @@
         if (a === n) break; if (first && !used) { o.seen.push(key); o.miss(key); } first = false;   // まちがえた大きさは、今日は もらえない（図を見てから やめて、はじめから答えても同じ）
         o.snd('guard');
       }
-      var free = first && !used, r = o.rest(); if (!free && r < n) { busy = false; o.done(s, first, false, n, key); return o.msg((used ? 'この大《おお》きさは、今日《きょう》 もう やったよ。<br>' : '正解《せいかい》！ でも、手持《ても》ちが 足《た》りないよ。<br>') + 'ちがう大《おお》きさで やってみよう。', 4500); }
-      o.done(s, first, free, n, key); if (free) o.seen.push(key); o.build(now, free); busy = false; S.close(); o.msg(free ? '大正解《だいせいかい》！ ' + n + 'この ブロックを もらって、<br>いっぺんに 建《た》ったよ！' : n + 'こで 建《た》ったよ！', 4000);
+      var gain = o.done(key, first) || 0, r = o.rest(), top = '正解《せいかい》！' + (gain ? ' ごほうびに ブロック ' + gain + 'こ！' : '') + '<br>', l = now; if (!used && first) o.seen.push(key);
+      if (r < n) {                                                               // 足りない：行き止まりにしない。ある分だけ、下の段から建てられる
+        o.snd('get'); if (!r) { busy = false; return o.msg(top + 'でも、ブロックが あと ' + n + 'こ いるよ。<br>問題《もんだい》を 解《と》くと ふえるよ。', 5000); }
+        a = await o.ask(top + '全部《ぜんぶ》 建《た》てるには、あと ' + (n - r) + 'こ いるよ。', [['many', r + 'こだけ 建《た》てる'], ['l', '大《おお》きさを 変《か》える']]); if (S.dead) return; if (a) { busy = false; return; } l = now.slice().sort(function (x, y) { return x[1] - y[1]; }).slice(0, r);
+      }
+      o.build(l); busy = false; S.close(); o.msg((l === now ? top : '') + 'ブロックを ' + l.length + 'こ 使《つか》って、' + (l === now ? 'いっぺんに 建《た》ったよ！' : '建《た》てたよ。<br>続《つづ》きは、ブロックが ふえたら 置《お》こう。'), 4500);
     }
     // 考える時の図。only＝外の形と長さだけ（数えて答えを出せないように）
     function figure(only) {

@@ -2,7 +2,7 @@
 // 決まり：
 //   ・好きで読んでいるので、ごほうび（コイン・経験値）、冊数の目標、続けた日数、きょうだいとの比べ、内容のテストは付けない
 //   ・必ず通るのは「撮る → これでいい」だけ。気持ち・言葉・思い出して話すのは、どれもとばせる
-//   ・表紙の写真と書いた言葉は、この端末の IndexedDB（kids_hon）だけに置く。送らない・公開の場所に置かない
+//   ・表紙の写真と書いた言葉は、この端末の IndexedDB（kids_hon）だけに置く。公開の場所に置かない。送るのは、本人が「本の話」を始めた時の表紙と答えだけ（honmon.js）
 // 記録：s.hon = { k: 本だなの番号, l: [[番号, 日, 気持ち, 背の色, 読んだ回数, 話した日], …] }（控えにも入る）。写真 { img } と言葉 { w: 線 } は kids_hon の「本だなの番号:本の番号」
 (function (root) {
   'use strict';
@@ -31,6 +31,17 @@
     });
   }
   function draw(w) { return '<svg class="hon-w" viewBox="0 0 300 200" aria-hidden="true">' + w.map(function (l) { return '<path d="M' + l.map(function (p) { return p[0] + ' ' + p[1]; }).join('L') + (l.length < 2 ? 'h.1' : '') + '"/>'; }).join('') + '</svg>'; }
+  // 指かペンで書く板。change(線) は、線が変わるたびに呼ぶ
+  Hon.pad = function (d, change) {
+    var L = [], cur = null, pen = false;
+    function at(e) { var r = d.getBoundingClientRect(); return [Math.round((e.clientX - r.left) / r.width * 300), Math.round((e.clientY - r.top) / r.height * 200)]; }
+    function re() { d.innerHTML = draw(L); change(L); } re();
+    d.addEventListener('touchstart', function (e) { e.preventDefault(); }, { passive: false });
+    d.addEventListener('pointerdown', function (e) { if (e.pointerType === 'pen') { if (!pen && cur) L.pop(); pen = true; } else if (pen || cur && !e.isPrimary) return; cur = { id: e.pointerId, l: [at(e)] }; try { d.setPointerCapture(e.pointerId); } catch (x) {} L.push(cur.l); re(); });   // ペンで書く時は、画面についた手を無視する
+    d.addEventListener('pointermove', function (e) { if (!cur || cur.id !== e.pointerId) return; var p = at(e), z = cur.l[cur.l.length - 1]; if (Math.hypot(p[0] - z[0], p[1] - z[1]) < 2) return; cur.l.push(p); re(); });
+    ['pointerup', 'pointercancel'].forEach(function (k) { d.addEventListener(k, function (e) { if (cur && cur.id === e.pointerId) cur = null; }); });
+    return { lines: L, undo: function () { L.pop(); cur = null; re(); } };
+  };
   // 写真を小さくする。大きい写真を2度広げないよう、読み終わったらすぐ片づける（古い iPad のため）
   function small(file) {
     return new Promise(function (ok, ng) {
@@ -47,7 +58,7 @@
 
   // E＝画面の道具（ui.js が渡す）：{ s(), $, $$, on, el, show, ask, BK, save, today, friendArt, home, at }
   Hon.make = function (E) {
-    var $ = E.$, on = E.on, el = E.el, urls = [];
+    var $ = E.$, on = E.on, el = E.el, urls = [], mon = E.farm ? E.farm({ data: get, put: put, url: url, date: date, of: Hon.of, pad: Hon.pad, shelf: open }) : null;   // mon＝本スターファーム（honmon.js。小さい子の記録には無い）
     function key(b) { return Hon.of(E.s()).k + ':' + b[0]; }
     function get(b) { return db('readonly', function (o) { return o.get(key(b)); }).catch(function (e) { console.error(e); }); }
     function put(b, f) { return get(b).then(function (v) { return db('readwrite', function (o) { return o.put(Object.assign({}, v, f), key(b)); }); }); }
@@ -63,9 +74,10 @@
       free(); var s = E.s(), l = Hon.of(s).l.slice().reverse(), q = Hon.ask(s, E.today()), fa = E.friendArt(s.friend);
       E.show('<div class="top"><div class="me" style="font-size:22px">わたしの本だな</div>' + E.BK + '</div><div class="scr hon-s"><div class="in2">'
         + '<div class="hon-h"><img class="' + (fa.flip ? 'fl' : '') + '" src="' + (l.length ? fa.joy || fa.idle : fa.idle) + '" alt=""><div class="hon-t">' + (q ? '<b>前に読んだ本のお話、聞きたいな！</b><button id="hq" data-ic="💬">話してあげる</button>' : '<b>' + (l.length ? 'どんな本を読んだの？' : '読んだ本の表紙を写すと、ここに並ぶよ。') + '</b>') + '</div></div>'
+        + (mon ? '<div class="row c" style="margin-bottom:14px"><button id="hfm" data-ic="🐾">本スターファーム</button></div>' : '')
         + '<label class="hon-add" id="hal" role="button">📷 読んだ本をしまう<input id="ha" type="file" accept="image/*" capture="environment"></label>'
         + '<div class="hon-k">' + l.map(function (b, i) { var z = parseInt(b[0].slice(-3), 36) || 0; return '<button class="noic" data-hb="' + i + '" aria-label="' + date(b[1]) + 'の本" style="background-color:' + b[3] + ';height:' + (96 + z % 5 * 8) + 'px;margin-top:' + (36 - z % 5 * 8) + 'px;width:' + (46 + z % 3 * 5) + 'px"><i>' + (b[2] >= 0 ? MOOD[b[2]][0] : '📖') + '</i></button>'; }).join('') + '</div></div></div>');
-      on('#bk', function () { free(); E.home(); }); on('[data-hb]', function (b) { book(l[+b.dataset.hb]); }); on('#hq', function () { told(q); });
+      on('#bk', function () { free(); E.home(); }); on('[data-hb]', function (b) { book(l[+b.dataset.hb]); }); on('#hq', function () { told(q); }); on('#hfm', function () { mon.farm(); });
       $('#ha').addEventListener('change', function (e) { var f = e.target.files[0]; e.target.value = ''; if (f) take(f); });
     }
 
@@ -83,29 +95,28 @@
     }
     function mood(b, fresh) {
       var o = pop('<h2>' + (fresh ? '本だなにしまったよ！<br>' : '') + 'どんな気持ちになった？</h2><div class="hon-m">' + MOOD.map(function (m, i) { return '<button class="noic" data-mo="' + i + '"><i>' + m[0] + '</i>' + m[1] + '</button>'; }).join('') + '</div><div class="row c"><button data-no data-ic="⏭️">とばす</button></div>');
-      on('[data-mo]', function (t) { b[2] = +t.dataset.mo; E.save(); o.remove(); open(); }, o); when(o, '[data-no]', function () { o.remove(); open(); });
+      on('[data-mo]', function (t) { b[2] = +t.dataset.mo; E.save(); o.remove(); next(); }, o); when(o, '[data-no]', function () { o.remove(); next(); });
+      async function next() { open(); if (!fresh || !mon) return; var me = E.at(); if (await E.ask('本の中から、声がするよ。<br>本の話をしに行く？', ['話をする', 'また今度']) === 0 && me === E.at()) mon.meet(b, open); }
     }
 
     // ---- 1冊を開く ----
     async function book(b) {
       var me = E.at(), v = await get(b); if (me !== E.at() || document.querySelector('.hon-p')) return;
       var o = pop('<div class="hon-b one">' + cover(b, v && v.img && url(v.img)) + '<div><p><b>' + date(b[1]) + '</b>にしまった本' + (b[4] > 1 ? '<br>' + b[4] + '回読んだ' : '') + '</p>' + (b[2] >= 0 ? '<p>' + MOOD[b[2]][0] + ' ' + MOOD[b[2]][1] + '</p>' : '') + (v && v.w ? '<p class="sub">心に残った言葉</p>' + draw(v.w) : '') + '</div></div>'
-        + '<div class="row c"><button data-w data-ic="✏️">' + (v && v.w ? '言葉を書き直す' : '心に残った言葉を書く') + '</button><button data-m data-ic="🙂">気持ちを選ぶ</button><button data-r data-ic="🔄">また読んだ</button><button data-d data-ic="🧹">本だなから出す</button><button class="go" data-no data-ic="⭕">とじる</button></div>');
+        + '<div class="row c">' + (mon ? '<button class="go" data-mn data-ic="🐾">' + (mon.has(b) ? mon.has(b).n + 'に会う' : '話をしてよび出す') + '</button>' : '') + '<button data-w data-ic="✏️">' + (v && v.w ? '言葉を書き直す' : '心に残った言葉を書く') + '</button>' + (v && v.talk && v.talk.length ? '<button data-tk data-ic="💬">前に話したこと</button>' : '') + '<button data-m data-ic="🙂">気持ちを選ぶ</button><button data-r data-ic="🔄">また読んだ</button><button data-d data-ic="🧹">本だなから出す</button><button class="go" data-no data-ic="⭕">とじる</button></div>');
       when(o, '[data-no]', function () { o.remove(); }); when(o, '[data-m]', function () { o.remove(); mood(b); }); when(o, '[data-w]', function () { o.remove(); word(b); });
+      when(o, '[data-mn]', function () { o.remove(); mon.meet(b, open); }); when(o, '[data-tk]', function () { o.remove(); talked(v); });
       when(o, '[data-r]', function () { b[4]++; E.save(); o.remove(); book(b); });
       when(o, '[data-d]', async function () { o.remove(); if (await E.ask('この本を本だなから出す？', ['やめる', '出す']) !== 1 || me !== E.at()) return; Hon.del(E.s(), b); await E.save(); db('readwrite', function (t) { return t.delete(key(b)); }).catch(function (e) { console.error(e); }); if (me === E.at()) open(); });
     }
+    // 本の中の声（AI）と話したこと。大人も、ここで読める
+    function talked(v) { var o = pop('<h2>前に話したこと</h2><div class="hm-log">' + v.talk.map(function (q) { return '<p><small>AI：' + E.kana(E.esc(q.q || '')) + '</small><br><span class="noruby">' + E.esc(q.a) + '</span></p>'; }).join('') + '</div><div class="row c"><button class="go" data-no data-ic="⭕">とじる</button></div>'); when(o, '[data-no]', function () { o.remove(); }); }
     // 言葉を1つ、自分の字で書いておく。判定はしない
     function word(b) {
-      var L = [], cur = null, pen = false, o = pop('<h2>心に残った言葉を1つ書こう</h2><div class="hon-d">' + draw([]) + '</div><div class="row c"><button data-u data-ic="↩️">1つ戻す</button><button data-no data-ic="✋">やめる</button><button class="go" data-ok data-ic="⭕">できた</button></div>'), d = $('.hon-d', o);
-      function at(e) { var r = d.getBoundingClientRect(); return [Math.round((e.clientX - r.left) / r.width * 300), Math.round((e.clientY - r.top) / r.height * 200)]; }
-      function re() { d.innerHTML = draw(L); $('[data-ok]', o).disabled = $('[data-u]', o).disabled = !L.length; } re();
-      d.addEventListener('touchstart', function (e) { e.preventDefault(); }, { passive: false });
-      d.addEventListener('pointerdown', function (e) { if (e.pointerType === 'pen') { if (!pen && cur) L.pop(); pen = true; } else if (pen || cur && !e.isPrimary) return; cur = { id: e.pointerId, l: [at(e)] }; try { d.setPointerCapture(e.pointerId); } catch (x) {} L.push(cur.l); re(); });   // ペンで書く時は、画面についた手を無視する
-      d.addEventListener('pointermove', function (e) { if (!cur || cur.id !== e.pointerId) return; var p = at(e), z = cur.l[cur.l.length - 1]; if (Math.hypot(p[0] - z[0], p[1] - z[1]) < 2) return; cur.l.push(p); re(); });
-      ['pointerup', 'pointercancel'].forEach(function (k) { d.addEventListener(k, function (e) { if (cur && cur.id === e.pointerId) cur = null; }); });
-      when(o, '[data-u]', function () { L.pop(); cur = null; re(); }); when(o, '[data-no]', function () { o.remove(); book(b); });
-      when(o, '[data-ok]', async function () { try { await put(b, { w: L }); } catch (e) { console.error(e); return E.ask('言葉を残せなかったよ。もう一度押してね。', ['わかった']); } o.remove(); book(b); });
+      var P, o = pop('<h2>心に残った言葉を1つ書こう</h2><div class="hon-d">' + draw([]) + '</div><div class="row c"><button data-u data-ic="↩️">1つ戻す</button><button data-no data-ic="✋">やめる</button><button class="go" data-ok data-ic="⭕">できた</button></div>');
+      P = Hon.pad($('.hon-d', o), function (l) { $('[data-ok]', o).disabled = $('[data-u]', o).disabled = !l.length; });
+      when(o, '[data-u]', P.undo); when(o, '[data-no]', function () { o.remove(); book(b); });
+      when(o, '[data-ok]', async function () { try { await put(b, { w: P.lines }); } catch (e) { console.error(e); return E.ask('言葉を残せなかったよ。もう一度押してね。', ['わかった']); } o.remove(); book(b); });
     }
     // 前に読んだ本を思い出して、声に出して仲間に話す。聞き取り・採点はしない
     async function told(b) {
