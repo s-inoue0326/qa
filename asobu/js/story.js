@@ -16,7 +16,7 @@
     broken: function (st, o) { st.innerHTML = '<div class="rain"></div>' + pic(o.mon('e01').ko, 35, 4, 30, 'top'); var K = ['ku', 'hi', 'tu', 'mi', 'ka']; for (var i = 0; i < 13; i++) { var b = el('<i class="bk" style="background-image:url(' + P.tile(K[i % 5]) + ');left:' + (4 + (i * 37) % 88) + '%;bottom:' + (2 + (i * 23) % 26) + '%"></i>'); st.appendChild(b); T.anim(b, [{ transform: 'translate(' + (50 - (4 + (i * 37) % 88)) * 2 + 'px,-150px) rotate(0)' }, { transform: 'rotate(' + (i * 47 % 80 - 40) + 'deg)' }], 420 + i * 25, { easing: 'ease-in' }); b.style.transform = 'rotate(' + (i * 47 % 80 - 40) + 'deg)'; } },
     angry: function (st, o) { st.innerHTML = pic(o.mon('e02').attack, 1, 7, 34, 'shk') + pic(o.mon('e25').attack, 32, 1, 38, 'shk d2') + pic(o.mon('e11').attack, 67, 7, 33, 'shk'); },
     letter: function (st, o) { st.innerHTML = LETTER; },
-    hero: function (st, o) { st.innerHTML = pic(o.boy, 0, 3, 40) + pic(o.girl, 38, 2.5, 26) + pic(o.pets[0], 62, 2, 20, 'hop') + pic(o.pets[1], 79, 2, 20, 'hop d2'); },
+    hero: function (st, o) { st.innerHTML = pic(o.boy, 0, 3, 40) + pic(o.girl, 38, 2.5, 26) + pic(o.pets[0], 58, 2, 17, 'hop') + pic(o.pets[2], 71, 2, 17, 'hop') + pic(o.pets[1], 83, 2, 17, 'hop d2'); },
     go: function (st, o) { st.innerHTML = '<div class="near">' + glow(true) + '</div>' + pic(o.boy, -4, 2, 44, 'hop') + pic(o.girl, 68, 2, 28, 'hop d2'); }
   };
   root.Story = {
