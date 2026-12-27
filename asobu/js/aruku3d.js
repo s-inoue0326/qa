@@ -1,0 +1,185 @@
+// 歩く立体の土台：人が歩く・走る・跳ぶ、後ろから追うカメラ、画面のスティックとボタン、床と壁の当たり。使い方は README.md「歩く立体の土台」
+// 単位は 1ブロック＝1、Y が上。向き（yaw）0 は -Z が前、ふえると左へ回る（three.js の rotation.y と同じ）。体の位置 x,y,z は 足もとの まん中
+// 遊びの中身（宝・置くブロック）は ここに入れない。計算の所（mover・cast）は three.js なしで動く（test/aruku3d.js）
+(function (root) {
+  'use strict';
+  var B = {                       // 動きの数字は ここだけで変える
+    run: 6.4, acc: 34, air: 16, stop: 40, g: 27, jump: 11.2, cut: 0.62, fall: 19,     // 跳ぶ高さ 約2.3、はしって跳ぶ長さ 約5
+    late: 0.13, early: 0.14,      // ふちを離れた後でも跳べる秒／着く前に押しても効く秒
+    w: 0.3, h: 1.7, step: 1.01, grab: 0.5   // 体の半分のはば・高さ、歩いて上がれる段、空中でも上がれる足りない分
+  };
+  var EPS = 0.001;
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function wrap(a) { return Math.atan2(Math.sin(a), Math.cos(a)); }
+
+  // ---- 体。o＝{ solidAt(x,y,z) 整数のマス→うまっているか、または groundAt(x,z,y)→地面の高さ, boxes()→[{x0,x1,y0,y1,z0,z1, dx,dy,dz 前のコマから動いた分}], x,y,z,yaw, dead＝これより下に落ちたら onFall, edge＝歩いては深い所へ落ちない } ----
+  function mover(o) {
+    var p = { x: o.x || 0, y: o.y || 0, z: o.z || 0, yaw: o.yaw || 0, vx: 0, vy: 0, vz: 0, on: false, ride: null, lift: 0, speed: 0, airT: 0, land: 0, jumps: 0, safe: null, o: o }, late = 0, early = 0, was = false, cut = false, sT = 0;
+    function boxes() { return o.boxes ? o.boxes() : []; }
+    // その場所に体を置いた時に ぶつかる物の いちばん上の高さ（ぶつからなければ null）。hit.b＝動く床
+    var hit = { top: 0, low: 0, b: null };
+    function touch(x, y, z) {
+      var w = B.w, any = false, top = -1e9, low = 1e9, i, j, k; hit.b = null;
+      if (o.solidAt) { var x1 = Math.floor(x + w - EPS), y1 = Math.floor(y + B.h - EPS), z1 = Math.floor(z + w - EPS); for (j = Math.floor(y + EPS); j <= y1; j++) for (i = Math.floor(x - w + EPS); i <= x1; i++) for (k = Math.floor(z - w + EPS); k <= z1; k++) if (o.solidAt(i, j, k)) { any = true; if (j + 1 > top) top = j + 1; if (j < low) low = j; } }
+      if (o.groundAt) { var g = o.groundAt(x, z, y); if (g != null && g > y + EPS) { any = true; if (g > top) top = g; low = Math.min(low, y); } }
+      boxes().forEach(function (b) { if (b.off || x + w <= b.x0 + EPS || x - w >= b.x1 - EPS || z + w <= b.z0 + EPS || z - w >= b.z1 - EPS || y + B.h <= b.y0 + EPS || y >= b.y1 - EPS) return; any = true; if (b.y1 > top) { top = b.y1; hit.b = b; } if (b.y0 < low) low = b.y0; });
+      hit.top = top; hit.low = low; return any;
+    }
+    p.free = function (x, y, z) { return !touch(x, y, z); };
+    // 真下の床の高さ（無ければ null）。影と、落ちる深さを見るのに使う
+    p.under = function (x, y, z, deep) { var best = null, j; if (o.solidAt) for (j = Math.floor(y - EPS); j + 1 > y - (deep || 24); j--) if (o.solidAt(Math.floor(x), j, Math.floor(z))) { best = j + 1; break; } if (o.groundAt) { var g = o.groundAt(x, z, y); if (g != null && g <= y + 0.5 && (best == null || g > best)) best = g; } boxes().forEach(function (b) { if (!b.off && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && b.y1 <= y + 0.3 && (best == null || b.y1 > best)) best = b.y1; }); return best; };
+    function side(dx, dz) {
+      if (!dx && !dz) return; var nx = p.x + dx, nz = p.z + dz;
+      if (o.edge && p.on && !p.ride && !early) { var u = p.under(nx + Math.sign(dx) * 0.25, p.y + 0.1, nz + Math.sign(dz) * 0.25, 4); if (u == null || u < p.y - 3.2 || o.dead != null && u <= o.dead) { if (dx) p.vx = 0; else p.vz = 0; return; } }
+      if (!touch(nx, p.y, nz)) { p.x = nx; p.z = nz; return; }
+      var top = hit.top, up = top - p.y, ok = p.on ? B.step : p.vy < 4 ? B.grab : 0; if (o.step != null && p.on) ok = o.step;
+      if (up > 0 && up <= ok + EPS && !touch(nx, top + EPS, nz) && !touch(p.x, top + EPS, p.z)) { p.lift -= up; p.x = nx; p.z = nz; p.y = top; if (p.vy < 0) p.vy = 0; return; }
+      if (dx) p.vx = 0; else p.vz = 0;
+    }
+    function sub(dt, wx, wz, held) {
+      var sp = B.run * (o.speed || 1), k = Math.hypot(wx, wz) > 0.02 ? (p.on ? B.acc : B.air) : p.on ? B.stop : B.air * 0.5, ax = wx * sp - p.vx, az = wz * sp - p.vz, l = Math.hypot(ax, az), m = Math.min(1, l ? k * dt / l : 1); p.vx += ax * m; p.vz += az * m;
+      late = p.on ? B.late : Math.max(0, late - dt); early = Math.max(0, early - dt);
+      if (early && late) { p.vy = B.jump * (o.jump || 1); p.on = false; p.ride = null; early = late = 0; cut = true; p.jumps++; if (o.onJump) o.onJump(p); }
+      if (cut && !held && p.vy > 3) { p.vy *= B.cut; cut = false; } if (p.vy <= 0) cut = false;
+      p.vy = Math.max(-B.fall, p.vy - B.g * dt); side(p.vx * dt, 0); side(0, p.vz * dt);
+      var ny = p.y + p.vy * dt, was_ = p.on; p.on = false; if (touch(p.x, ny, p.z)) { if (p.vy <= 0) { if (hit.top <= p.y + 0.55) { p.y = hit.top; p.on = true; p.ride = hit.b; if (!was_) { p.land = Math.min(1, -p.vy / 14); if (o.onLand) o.onLand(p, p.airT); } p.vy = 0; } else p.vy = 0; } else { p.y = Math.max(p.y, hit.low - B.h); p.vy = 0; } } else p.y = ny;
+      // 下り：段を 歩いて下りる時に、いちいち宙に浮かない
+      if (!p.on && was_ && p.vy <= 0 && !cut) { var u = p.under(p.x, p.y + 0.1, p.z, 1.3); if (u != null && p.y - u <= B.step + 0.05 && p.y - u > 0 && !touch(p.x, u, p.z)) { p.lift += p.y - u; p.y = u; p.vy = 0; p.on = true; p.ride = null; } }
+      if (p.on) p.airT = 0; else { p.airT += dt; p.ride = null; }
+    }
+    // 1コマ進める。wx,wz＝行きたい向き（世界の向き、長さ 0〜1）、jump＝ボタンを押しているか
+    p.step = function (dt, wx, wz, jump) {
+      dt = Math.min(dt, 0.05); if (jump && !was) early = B.early; was = !!jump;
+      var r = p.ride; if (r && !r.off) { if (!touch(p.x + (r.dx || 0), p.y + (r.dy || 0) + EPS, p.z + (r.dz || 0))) { p.x += r.dx || 0; p.z += r.dz || 0; } p.y += r.dy || 0; }
+      boxes().forEach(function (b) { if (b.off || b === p.ride || p.x + B.w <= b.x0 || p.x - B.w >= b.x1 || p.z + B.w <= b.z0 || p.z - B.w >= b.z1 || p.y + B.h <= b.y0 || p.y >= b.y1) return; if (b.y1 - p.y < 0.7) { p.y = b.y1; return; } var l = [p.x + B.w - b.x0, b.x1 - p.x + B.w, p.z + B.w - b.z0, b.z1 - p.z + B.w], m = Math.min.apply(null, l); if (m > 0.6) return; if (m === l[0]) p.x -= m; else if (m === l[1]) p.x += m; else if (m === l[2]) p.z -= m; else p.z += m; });
+      for (var n = Math.max(1, Math.ceil(dt * 60 - 0.01)), i = 0; i < n; i++) sub(dt / n, wx || 0, wz || 0, jump);
+      p.speed = Math.hypot(p.vx, p.vz); if (Math.hypot(wx, wz) > 0.1) p.yaw = wrap(p.yaw + wrap(Math.atan2(-wx, -wz) - p.yaw) * (1 - Math.exp(-dt * 13)));
+      p.lift *= Math.exp(-dt * 14); p.land = Math.max(0, p.land - dt * 4);
+      // もどる場所：まわりも同じ高さの 動かない床に立っている時だけ おぼえる
+      sT -= dt; if (sT <= 0 && p.on && !p.ride) { sT = 0.2; var ok = [[0.9, 0], [-0.9, 0], [0, 0.9], [0, -0.9]].every(function (d) { var u = p.under(p.x + d[0], p.y + 1.2, p.z + d[1], 2.5); return u != null && Math.abs(u - p.y) < 1.1 && (o.dead == null || u > o.dead); }) && (!o.safeAt || o.safeAt(p)); if (ok) p.safe = { x: p.x, y: p.y, z: p.z, yaw: p.yaw }; }
+      if (o.dead != null && p.y < o.dead && o.onFall) o.onFall(p);
+      return p;
+    };
+    p.put = function (x, y, z, yaw) { p.x = x; p.y = y; p.z = z; if (yaw != null) p.yaw = yaw; p.vx = p.vy = p.vz = 0; p.lift = 0; p.on = false; p.ride = null; early = late = 0; cut = false; };
+    p.back = function () { var s = p.safe || o; p.put(s.x, s.y + 0.05, s.z, s.yaw); };
+    p.hop = function (v) { p.vy = v; p.on = false; p.ride = null; cut = false; late = 0; };   // ばね
+    return p;
+  }
+
+  // ---- 画面の点からのびる線が 最初に当たるブロック。from・dir＝{x,y,z}。戻り値 { x,y,z マス, nx,ny,nz 当たった面の向き, d 長さ } か null ----
+  function cast(solidAt, from, dir, max) {
+    var l = Math.hypot(dir.x, dir.y, dir.z) || 1, d = [dir.x / l, dir.y / l, dir.z / l], f = [from.x, from.y, from.z], c = f.map(Math.floor), s = d.map(function (v) { return v > 0 ? 1 : -1; }), dt = d.map(function (v) { return v ? Math.abs(1 / v) : 1e9; }), t = d.map(function (v, i) { return v ? (v > 0 ? c[i] + 1 - f[i] : f[i] - c[i]) * dt[i] : 1e9; }), n = [0, 0, 0], q = 0;
+    if (solidAt(c[0], c[1], c[2])) return { x: c[0], y: c[1], z: c[2], nx: 0, ny: 0, nz: 0, d: 0 };
+    while (q <= (max || 40)) { var i = t[0] < t[1] ? (t[0] < t[2] ? 0 : 2) : t[1] < t[2] ? 1 : 2; q = t[i]; t[i] += dt[i]; c[i] += s[i]; n = [0, 0, 0]; n[i] = -s[i]; if (q > (max || 40)) return null; if (solidAt(c[0], c[1], c[2])) return { x: c[0], y: c[1], z: c[2], nx: n[0], ny: n[1], nz: n[2], d: q }; }
+    return null;
+  }
+
+  // ---- カメラ：後ろから追う。横へ歩くと ゆっくり回りこむ。右側をなでると 自分で回せる ----
+  function camera(cam, p, o) {
+    o = o || {}; var c = { yaw: p.yaw, pitch: o.pitch || 0.42, dist: o.dist || 7.5, hold: 0, auto: o.auto !== false, y: p.y, d: o.dist || 7.5, at: null }, tx = p.x, tz = p.z;
+    c.snap = function (yaw) { if (yaw != null) c.yaw = yaw; c.y = p.y; tx = p.x; tz = p.z; c.d = c.dist; };
+    c.turn = function (dx, dy) { c.yaw = wrap(c.yaw - dx * 0.0055); c.pitch = clamp(c.pitch + dy * 0.004, -0.05, 1.25); c.hold = 2.5; };
+    // スティック（右＋・下＋）を 世界の向きに
+    c.dir = function (sx, sy) { var s = Math.sin(c.yaw), k = Math.cos(c.yaw); return { x: k * sx + s * sy, z: -s * sx + k * sy }; };
+    c.tick = function (dt, sx) {
+      c.hold = Math.max(0, c.hold - dt); if (c.auto && !c.hold && p.speed > 1 && sx) c.yaw = wrap(c.yaw - sx * Math.min(1, p.speed / B.run) * 1.5 * dt);
+      var ky = 1 - Math.exp(-dt * (p.on || p.y < c.y ? 9 : 1.2)), kx = 1 - Math.exp(-dt * 16); c.y += (p.y - c.y) * ky; if (p.y - c.y > 2.6) c.y = p.y - 2.6; tx += (p.x - tx) * kx; tz += (p.z - tz) * kx;
+      var a = c.at || { x: tx, y: c.y + (o.up || 1.35), z: tz }, cp = Math.cos(c.pitch), dx = Math.sin(c.yaw) * cp, dy = Math.sin(c.pitch), dz = Math.cos(c.yaw) * cp, d = c.at && c.at.d || c.dist;
+      // かべに めりこまない：見たい所から後ろへ進んで、うまっているマスの手前で止める
+      if (o.solidAt && !c.at) for (var q = 0.8; q < d; q += 0.3) if (o.solidAt(Math.floor(a.x + dx * q), Math.floor(a.y + dy * q), Math.floor(a.z + dz * q))) { d = Math.max(1.6, q - 0.45); break; }
+      c.d += (d - c.d) * (1 - Math.exp(-dt * (d < c.d ? 18 : 3))); cam.position.set(a.x + dx * c.d, a.y + dy * c.d, a.z + dz * c.d); cam.lookAt(a.x, a.y + 0.25, a.z);
+    };
+    return c;
+  }
+
+  // ---- 画面のスティックとボタン・キーボード・コントローラー。el＝入れ物、o＝{ on() 受けてよい時か, turn(dx,dy) 右側をなでた時, tap(x,y,e) 右側を軽くさわった時, act＝2つ目のボタンの絵（無ければ出さない） } ----
+  function pad(el, o) {
+    o = o || {}; if (!document.getElementById('ar-css')) { var st = document.createElement('style'); st.id = 'ar-css'; st.textContent = '.ar{position:absolute;inset:0;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.ar[hidden]{display:none}.ar-s{position:absolute;width:132px;height:132px;margin:-66px 0 0 -66px;border-radius:50%;background:rgba(255,255,255,.3);border:4px solid rgba(255,255,255,.85);box-shadow:0 0 0 3px rgba(43,35,64,.28);pointer-events:none}.ar-s i{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:50%;background:#fff;box-shadow:0 4px 0 rgba(43,35,64,.4)}.ar-b{position:absolute;border-radius:50%;display:grid;place-items:center;border:5px solid #fff;box-shadow:0 6px 0 rgba(43,35,64,.45);color:#fff;pointer-events:none}.ar-b svg{width:62%;height:62%}.ar-b.on{transform:translateY(5px);box-shadow:0 1px 0 rgba(43,35,64,.45)}.ar-j{width:124px;height:124px;right:calc(26px + env(safe-area-inset-right));bottom:calc(34px + env(safe-area-inset-bottom));background:#ff8a1f}.ar-a{width:88px;height:88px;right:calc(158px + env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));background:#2f86e8}@media (max-height:480px){.ar-j{width:98px;height:98px;bottom:18px}.ar-s{width:112px;height:112px;margin:-56px 0 0 -56px}}'; document.head.appendChild(st); }
+    var d = document.createElement('div'); d.className = 'ar'; d.innerHTML = '<div class="ar-s"><i></i></div>' + (o.act ? '<div class="ar-b ar-a">' + o.act + '</div>' : '') + '<div class="ar-b ar-j"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11l7-7 7 7M5 19l7-7 7 7"/></svg></div>'; el.appendChild(d);
+    var S = d.querySelector('.ar-s'), N = S.firstChild, J = d.querySelector('.ar-j'), C = d.querySelector('.ar-a'), P = { x: 0, y: 0, jump: false, act: false, el: d, used: false }, f = {}, key = {}, R = 58, sid = null, hx = 0, hy = 0;
+    function on() { return !d.hidden && (!o.on || o.on()); }
+    function rest() { sid = null; P.sx = P.sy = 0; N.style.transform = ''; S.style.opacity = 0.75; S.style.left = 'calc(108px + env(safe-area-inset-left))'; S.style.top = 'calc(100% - 112px - env(safe-area-inset-bottom))'; }
+    function over(b, e, m) { if (!b) return false; var r = b.getBoundingClientRect(); return Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2) < r.width / 2 + (m || 0); }
+    function lit() { P.tj = P.ta = false; Object.keys(f).forEach(function (i) { if (f[i].k === 'j') P.tj = true; if (f[i].k === 'a') P.ta = true; }); J.classList.toggle('on', P.tj); if (C) C.classList.toggle('on', P.ta); }
+    function down(e) {
+      if (!on()) return; e.preventDefault(); if (root.Sound && root.Sound.unlock) root.Sound.unlock(); P.used = true; var r = d.getBoundingClientRect(), k = over(C, e, 8) ? 'a' : over(J, e, 26) ? 'j' : e.clientX - r.left < r.width * 0.45 && sid == null ? 's' : 'c'; f[e.pointerId] = { k: k, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: Date.now() };
+      if (k === 's') { sid = e.pointerId; hx = clamp(e.clientX - r.left, 70, r.width * 0.45); hy = clamp(e.clientY - r.top, 70, r.height - 60); if (over(S, e, 6)) { var q = S.getBoundingClientRect(); hx = q.left + q.width / 2 - r.left; hy = q.top + q.height / 2 - r.top; } S.style.left = hx + 'px'; S.style.top = hy + 'px'; S.style.opacity = 1; stick(e); } lit(); try { d.setPointerCapture(e.pointerId); } catch (x) {}
+    }
+    function stick(e) { var r = d.getBoundingClientRect(), x = e.clientX - r.left - hx, y = e.clientY - r.top - hy, l = Math.hypot(x, y), m = Math.min(1, l / R); if (l > R * 1.6) { hx += x * (1 - R * 1.6 / l); hy += y * (1 - R * 1.6 / l); S.style.left = hx + 'px'; S.style.top = hy + 'px'; } var a = l < 7 ? 0 : Math.max(0.45, m) / (l || 1); P.sx = x * a; P.sy = y * a; N.style.transform = 'translate(' + x / (l || 1) * m * R + 'px,' + y / (l || 1) * m * R + 'px)'; }   // 指が遠くへ行ったら 台もついて来る
+    function move(e) { var q = f[e.pointerId]; if (!q) return; if (q.k === 's') stick(e); else if (q.k === 'c' && on()) { if (o.turn && Math.hypot(e.clientX - q.x0, e.clientY - q.y0) > 6) o.turn(e.clientX - q.x, e.clientY - q.y); } q.x = e.clientX; q.y = e.clientY; }
+    function up(e) { var q = f[e.pointerId]; if (!q) return; delete f[e.pointerId]; if (q.k === 's') rest(); if (q.k === 'c' && o.tap && e.type === 'pointerup' && Date.now() - q.t < 350 && Math.hypot(e.clientX - q.x0, e.clientY - q.y0) < 14) o.tap(e.clientX, e.clientY, e); lit(); }
+    function no(e) { if (e.cancelable) e.preventDefault(); }
+    var K = { ArrowLeft: 'l', a: 'l', ArrowRight: 'r', d: 'r', ArrowUp: 'u', w: 'u', ArrowDown: 'd', s: 'd', ' ': 'j', z: 'j', Enter: 'j', x: 'a', q: 'cl', e: 'cr' };
+    function kb(e) { var k = K[e.key]; if (k) { key[k] = e.type === 'keydown'; } }
+    function drop() { f = {}; key = {}; rest(); lit(); }
+    d.addEventListener('pointerdown', down); d.addEventListener('pointermove', move); d.addEventListener('pointerup', up); d.addEventListener('pointercancel', up); d.addEventListener('touchstart', no, { passive: false }); d.addEventListener('touchmove', no, { passive: false }); root.addEventListener('keydown', kb, true); root.addEventListener('keyup', kb, true); root.addEventListener('blur', drop); rest();
+    // 毎コマ：指・キー・コントローラーを合わせて x（右＋）y（下＋）jump act にする
+    P.tick = function (dt) {
+      var x = P.sx || 0, y = P.sy || 0, j = P.tj, a = P.ta, cx = (key.cr ? 1 : 0) - (key.cl ? 1 : 0); x += (key.r ? 1 : 0) - (key.l ? 1 : 0); y += (key.d ? 1 : 0) - (key.u ? 1 : 0); if (key.j) j = true; if (key.a) a = true;
+      var l = navigator.getGamepads ? navigator.getGamepads() : []; for (var i = 0; i < l.length; i++) { var g = l[i]; if (!g || !g.connected) continue; var v = function (n) { return g.buttons[n] && g.buttons[n].pressed; }, z = function (n) { var q = g.axes[n] || 0; return Math.abs(q) < 0.22 ? 0 : q; }; x += z(0) + (v(15) ? 1 : 0) - (v(14) ? 1 : 0); y += z(1) + (v(13) ? 1 : 0) - (v(12) ? 1 : 0); if (v(0) || v(1)) j = true; if (v(2) || v(3)) a = true; cx += z(2); }
+      if (!on()) { P.x = P.y = 0; P.jump = P.act = false; if (sid != null || Object.keys(f).length) drop(); return P; }
+      var m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } if (m > 0.1 || j) P.used = true; P.x = x; P.y = y; P.jump = !!j; P.act = !!a; if (cx && o.turn) o.turn(cx * dt * 420, 0); return P;
+    };
+    P.show = function (v) { d.hidden = !v; if (!v) drop(); };
+    P.close = function () { d.remove(); root.removeEventListener('keydown', kb, true); root.removeEventListener('keyup', kb, true); root.removeEventListener('blur', drop); };
+    return P;
+  }
+
+  // ---- 歩く人：asobu/aruku/w_*.glb（体・腕・足に分かれた物。作り方は walk.py）を動かす。parts＝{ body, armR, armL, legR, legL }（それぞれ { g 形, m 行列 }）----
+  var PIV = { armR: [-0.135, 0.455], armL: [0.135, 0.455], legR: [-0.101, 0.25], legL: [0.101, 0.25] };
+  function hito(T3, parts, mat, o) {
+    o = o || {}; var H = { root: new T3.Group(), n: new T3.Group(), joy: 0, wave: 0 }, q = {}, ph = 0, t = 0, SC = o.scale || 1.8; H.n.scale.setScalar(SC); H.root.add(H.n);
+    ['body', 'armR', 'armL', 'legR', 'legL'].forEach(function (k) { if (!parts[k]) return; var m = new T3.Mesh(parts[k].g, mat), g = new T3.Group(), v = PIV[k]; m.applyMatrix4(parts[k].m); g.add(m); if (v) g.position.set(v[0], v[1], 0); H.n.add(g); q[k] = g; }); H.q = q;
+    // still＝動きをひかえめに
+    H.tick = function (p, dt, still) {
+      t += dt; var r = clamp(p.speed / B.run, 0, 1.2), air = !p.on && p.airT > 0.06; ph += p.speed * dt * 2.35; H.joy = Math.max(0, H.joy - dt); var sw = air ? 0 : Math.sin(ph) * r, k = 1 - Math.exp(-dt * 18), leg = air ? (p.vy > 0 ? 0.55 : 0.2) : 0, up = H.joy > 0 ? 2.7 : air ? (p.vy > 0 ? 2.3 : 1.7) : 0;
+      function to(g, x, z) { if (!g) return; g.rotation.x += (x - g.rotation.x) * k; g.rotation.z += ((z || 0) - g.rotation.z) * k; }
+      to(q.legR, sw * 0.95 - leg); to(q.legL, -sw * 0.95 + leg * 0.8); to(q.armR, up ? -up : -sw * 1.0, up ? -0.25 : -0.1 * r); to(q.armL, up ? -up : sw * 1.0, up ? 0.25 : 0.1 * r);
+      if (q.body) { q.body.rotation.x += ((air ? 0 : r * 0.12) - q.body.rotation.x) * k; q.body.rotation.y = still ? 0 : -sw * 0.09; }
+      var sq = still ? 0 : p.land * 0.22, br = still || r > 0.1 ? 0 : Math.sin(t * 2.4) * 0.008; H.n.scale.set(SC * (1 + sq * 0.6), SC * (1 - sq + br), SC * (1 + sq * 0.6)); H.n.position.y = air || still ? 0 : Math.abs(Math.sin(ph)) * 0.07 * r;
+      H.root.position.set(p.x, p.y + p.lift, p.z); H.root.rotation.y = p.yaw + Math.PI;
+    };
+    return H;
+  }
+
+  // ---- ブロックの土地を 1つの網目に：at(x,y,z)→色（#rrggbb か [r,g,b] 0〜1）か null。見える面だけ作り、すみを暗くする（影の計算なしで立体に見える）----
+  //  solid（無ければ at と同じ）＝となりをかくすか。面ごとの色を変えるなら face(色, 向き 0上 1下 2〜5横, x,y,z)→[r,g,b]
+  function land(T3, o) {
+    var P = [], N = [], C = [], I = [], col = {}, tc = new T3.Color(), S = o.solid || function (x, y, z) { return o.at(x, y, z) != null; }, x, y, z;
+    function rgb(c) { if (typeof c !== 'string') return c; return col[c] || (tc.set(c), col[c] = [tc.r, tc.g, tc.b]); }
+    var FC = [[0, 1, 0, [1, 0, 0], [0, 0, -1]], [0, -1, 0, [1, 0, 0], [0, 0, 1]], [1, 0, 0, [0, 0, -1], [0, 1, 0]], [-1, 0, 0, [0, 0, 1], [0, 1, 0]], [0, 0, 1, [1, 0, 0], [0, 1, 0]], [0, 0, -1, [-1, 0, 0], [0, 1, 0]]], SG = [[-1, -1], [1, -1], [1, 1], [-1, 1]], DK = [0.56, 0.72, 0.86, 1];
+    for (y = o.y0; y < o.y1; y++) for (z = o.z0; z < o.z1; z++) for (x = o.x0; x < o.x1; x++) {
+      var c = o.at(x, y, z); if (c == null) continue;
+      for (var f = 0; f < 6; f++) {
+        var d = FC[f], a = x + d[0], b = y + d[1], e = z + d[2]; if (S(a, b, e) || f === 1 && o.nobottom !== false) continue; var u = d[3], v = d[4], n = P.length / 3, ao = [], k = rgb(c); if (o.face) k = o.face(k, f, x, y, z);
+        for (var i = 0; i < 4; i++) { var s = SG[i], s1 = S(a + u[0] * s[0], b + u[1] * s[0], e + u[2] * s[0]), s2 = S(a + v[0] * s[1], b + v[1] * s[1], e + v[2] * s[1]), s3 = S(a + u[0] * s[0] + v[0] * s[1], b + u[1] * s[0] + v[1] * s[1], e + u[2] * s[0] + v[2] * s[1]), g = s1 && s2 ? 0 : 3 - (s1 ? 1 : 0) - (s2 ? 1 : 0) - (s3 ? 1 : 0); ao.push(g); P.push(x + 0.5 + (d[0] + u[0] * s[0] + v[0] * s[1]) / 2, y + 0.5 + (d[1] + u[1] * s[0] + v[1] * s[1]) / 2, z + 0.5 + (d[2] + u[2] * s[0] + v[2] * s[1]) / 2); N.push(d[0], d[1], d[2]); C.push(k[0] * DK[g], k[1] * DK[g], k[2] * DK[g]); }
+        if (ao[0] + ao[2] >= ao[1] + ao[3]) I.push(n, n + 1, n + 2, n, n + 2, n + 3); else I.push(n + 1, n + 2, n + 3, n + 1, n + 3, n);
+      }
+    }
+    var G = new T3.BufferGeometry(); G.setAttribute('position', new T3.Float32BufferAttribute(P, 3)); G.setAttribute('normal', new T3.Float32BufferAttribute(N, 3)); G.setAttribute('color', new T3.Float32BufferAttribute(C, 3)); G.setIndex(I); G.computeBoundingSphere(); return G;
+  }
+
+  // ---- 絵を出す所（ゲームセンターの外で使う時）：古い iPad 向けに 細かさの上限を付け、重い時は自動で下げる ----
+  function stage(canvas, o) {
+    o = o || {}; var T3 = root.GM_THREE.THREE, own = !o.ren, ren = o.ren || new T3.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }), V = { T3: T3, ren: ren, scene: o.scene || new T3.Scene(), cam: o.camera || new T3.PerspectiveCamera(o.fov || 55, 1, 0.2, o.far || 260), lv: 0 }, RT = o.ratio || [1.5, 1.15, 0.85], slow = 0; if (own) ren.setClearColor(0, 0);   // ren・scene・camera は 使う側の物を渡してもよい（その時は、細かさの調整も捨てるのも 使う側がする）
+    V.mat = new T3.MeshLambertMaterial({ vertexColors: true }); V.hemi = new T3.HemisphereLight('#ffffff', '#c9c0b0', 2.7); V.sun = new T3.DirectionalLight('#fff2dd', 2.4); V.sun.position.set(-0.5, 1, 0.6); V.scene.add(V.hemi, V.sun);
+    V.size = function () { var w = canvas.clientWidth || 1, h = canvas.clientHeight || 1; if (own) { ren.setPixelRatio(Math.min(root.devicePixelRatio || 1, RT[V.lv])); ren.setSize(w, h, false); } V.cam.aspect = w / h; V.cam.updateProjectionMatrix(); };
+    V.draw = function (dt) { if (own) slow = dt > 0.027 ? slow + 1 : Math.max(0, slow - 0.5); if (own && slow > 45 && V.lv < RT.length - 1) { V.lv++; slow = 0; V.size(); if (o.onLevel) o.onLevel(V.lv); } ren.render(V.scene, V.cam); };
+    V.load = function (url) { return new Promise(function (ok, ng) { new root.GM_THREE.GLTFLoader().load(url, function (g) { var r = {}; g.scene.updateMatrixWorld(true); g.scene.traverse(function (m) { if (m.isMesh) r[m.name] = { g: m.geometry, m: m.matrixWorld.clone() }; }); ok(r); }, null, ng); }); };
+    V.ray = function (px, py) { var r = canvas.getBoundingClientRect(), a = new T3.Raycaster(); a.setFromCamera(new T3.Vector2((px - r.left) / r.width * 2 - 1, 1 - (py - r.top) / r.height * 2), V.cam); return { from: a.ray.origin, dir: a.ray.direction }; };
+    V.close = function () { root.removeEventListener('resize', V.size); V.scene.remove(V.hemi, V.sun); V.mat.dispose(); if (!own) return; V.scene.traverse(function (m) { if (m.geometry) m.geometry.dispose(); }); ren.dispose(); if (ren.forceContextLoss) ren.forceContextLoss(); }; root.addEventListener('resize', V.size); V.size(); return V;
+  }
+  // ---- 足もとの丸い影：真下の床に置く。跳んだ時に どこへ下りるか分かる ----
+  function shade(T3, p) {
+    var c = document.createElement('canvas'); c.width = c.height = 64; var x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 6, 32, 32, 31); g.addColorStop(0, 'rgba(25,18,50,.62)'); g.addColorStop(0.75, 'rgba(25,18,50,.42)'); g.addColorStop(1, 'rgba(25,18,50,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+    var t = new T3.CanvasTexture(c), a = new T3.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), q = new T3.PlaneGeometry(1, 1), m = new T3.Mesh(q, a); q.rotateX(-Math.PI / 2);
+    return { m: m, tick: function () { var u = p.under(p.x, p.y + 0.1, p.z); m.visible = u != null; if (u == null) return; var d = p.y - u, s = 1.35 - Math.min(0.5, d * 0.09); m.position.set(p.x, u + 0.03, p.z); m.scale.set(s, 1, s); }, close: function () { t.dispose(); a.dispose(); q.dispose(); } };
+  }
+  // まとめて作る：{ canvas, el（ボタンの入れ物）, solidAt / groundAt / boxes, x,y,z,yaw, dead, onFall, who＝歩く人の部品, …}。遊びの側は毎コマ step(dt)→自分の処理→draw(dt)
+  function make(o) {
+    if (o.start) { o.x = o.start[0]; o.y = o.start[1]; o.z = o.start[2]; } var V = stage(o.canvas, o), p = mover(o), c = camera(V.cam, p, o), P = pad(o.el || o.canvas.parentNode, { on: o.on, act: o.act, tap: o.onTap || o.tap, turn: function (x, y) { c.turn(x, y); } }), h = o.who ? hito(V.T3, o.who, V.mat, o) : null, sh = shade(V.T3, p); if (h) V.scene.add(h.root); V.scene.add(sh.m);
+    return { scene: V.scene, camera: V.cam, ren: V.ren, stage: V, player: p, cam: c, pad: P, hito: h, step: function (dt) { P.tick(dt); var d = c.dir(P.x, P.y); p.step(dt, d.x, d.z, P.jump); c.tick(dt, P.x); if (h) h.tick(p, dt, o.still); sh.tick(); return P; }, draw: V.draw, ray: function (x, y, max) { var r = V.ray(x, y); return o.solidAt ? cast(o.solidAt, r.from, r.dir, max) : r; }, close: function () { P.close(); if (h) V.scene.remove(h.root); if (sh) { V.scene.remove(sh.m); sh.close(); } V.close(); } };
+  }
+
+  root.Aruku3D = { B: B, PIV: PIV, mover: mover, cast: cast, camera: camera, pad: pad, hito: hito, land: land, shade: shade, stage: stage, make: make, wrap: wrap };
+})(typeof window !== 'undefined' ? window : globalThis);
