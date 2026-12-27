@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var $ = function (i) { return document.getElementById(i); }, esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-  var R, C, L = [], sel = '', note = '', busy = false, V = '?v=70';
+  var R, C, L = [], sel = '', note = '', busy = false, V = '?v=72';
   function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function md(d) { return +d.slice(5, 7) + '/' + +d.slice(8, 10); }
   function put(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
@@ -68,7 +68,7 @@
   function next(r) {
     var u = r.now, t = u.s === 'got' ? 'できるようになりました。次は、新しい単元へ進みます。' : r.why === 'tomorrow' ? '10問のうち8問はできました。別の日にも、あと' + Math.max(1, 3 - u.other) + '問一人でできれば「できるようになった」に入ります。今日たくさん解くより、明日少し解くほうが進みます。' : !u.n ? 'まだ始めたばかりです。10問のうち8問を一人でできて、別の日にもできれば「できるようになった」に入ります。' : '最近' + u.of + '問のうち' + u.hit + '問を一人でできました。10問のうち8問を一人でできて、別の日にもできれば「できるようになった」に入ります。';
     var hard = u.of >= 10 && u.hit <= 4; return '<section class="next"><div><h2>いま取り組んでいる所と、次の一歩</h2><p style="font-size:19px;margin:8px 0 4px"><b>' + esc(u.name) + '</b>　<span class="sub">' + ex(u) + '</span></p>' + pips(u.hit, u.of) + '<p class="sub" style="margin:2px 0">青＝一人で正解　灰色＝まちがい・ヒントあり　白＝まだ</p><p>' + t + '</p></div>'
-      + (hard ? '<p class="box" style="margin:0"><b>少し難しすぎるようです。</b>' + (r.easier ? 'もとになる「' + esc(r.easier) + '」を先にすると、進みやすくなります。' : '') + 'お子さんの端末のあそぶページで「設定」→「おうちの方へ」→「学習の始める所」を、1つやさしい所に変えられます。</p>' : '')
+      + (hard ? '<p class="box" style="margin:0"><b>少し難しすぎるようです。</b>' + '2問続けて外れると、次の問題から自動で1つ前の単元に下がり、合うようになると少しずつ戻ります。設定を変えなくても大丈夫です。</p>' : '')
       + (r.dips.length ? '<div><h3 style="margin-top:0">もう一度見直すとよい所</h3><p class="sub">一度できるようになった後、最近の10問で6問以下になった所です。忘れるのは普通のことで、日をあけてまた解けば戻ります。</p>' + tiles(r.dips) + '</div>' : '')
       + (r.back.length ? '<div><h3 style="margin-top:0">ほめる時に使える、最近の「一人でできた」</h3><ul style="margin:4px 0;padding-left:1.3em">' + r.back.slice(-4).reverse().map(function (x) { return '<li>' + (x.b === 'kj' || x.b === 'kn' ? '「' + esc(x.t) + '」の字' : x.b === 'sn3' ? '3問だけの「' + esc(x.t) + '」' : esc(x.t)) + '<span class="sub">　' + md(x.from) + ' はまだ → ' + md(x.day) + ' は一人で</span></li>'; }).join('') + '</ul></div>' : '') + '</section>';
   }
