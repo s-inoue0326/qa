@@ -80,7 +80,7 @@
   var TB = null, PET = { idle: '../../game/b_pet_phoenix_1_idle.webp', open: '../../game/b_pet_phoenix_1_attack.webp', mouth: [0.66, 0.69] };
   function pet(on) { if (TB) { TB.off(); TB = null; } if (on && imgs[0]) { TB = Taberu.put($('tb'), Object.assign({ img: imgs[0].u, still: matchMedia('(prefers-reduced-motion:reduce)').matches }, PET)); TB.chew(true); } }
   async function make() {
-    var me = ++run, jobs = [], got = [], err = null, done = 0, sec = 0, lock = null; for (var i = 0; i < imgs.length; i += PER) jobs.push(imgs.slice(i, i + PER)); busy = true; ready(); say(''); show('pr', true); pet(true); show('s4', false); show('s5', false);
+    var me = ++run, jobs = [], got = [], err = null, done = 0, sec = 0, lock = null; for (var i = 0; i < imgs.length; i += PER) jobs.push(imgs.slice(i, i + PER)); busy = true; ready(); say(''); show('pr', true); pet(true); $('pr').scrollIntoView({ block: 'center' }); show('s4', false); show('s5', false);
     var tk = setInterval(function () { sec++; bar(Math.min(90, 8 + done / jobs.length * 65 + Math.min(25, sec / 2.4)), 'もぐもぐ… 紙の写真を食べて、問題を作っています（' + sec + '秒）。本物の紙は、なくなりません。'); }, 1000); bar(8, '写真を送っています…');
     try { lock = navigator.wakeLock && await navigator.wakeLock.request('screen'); } catch (e) {}
     try {
