@@ -68,9 +68,22 @@
       var m = mon(id), f = mon(s.friend), boss = C.isBoss(id), ch = R.chapter, c = C.chap(s), e = G.stats(R, 'enemy', C.foeLv(s, n, boss), { tier: m.tier, role: m.role, st: m.st }), h = C.unit(C.heroStats(s)), p = C.unit(C.friendStats(s, s.friend), f.type);
       var md = C.mode(s), B; var wr = boss ? { hp: ch.boss[c], atk: ch.bossAtk[c] } : W.rate(c, id); e.hp = Math.round(e.hp * md.hp * ch.hp[c] * wr.hp); ['atk', 'mag'].forEach(function (k) { e[k] = Math.round(e[k] * md.atk * ch.atk[c] * wr.atk); });
       var bg = !boss && R.begin[Object.keys(s.beaten).reduce(function (a, k) { return a + (+s.beaten[k] || 1); }, 0)]; if (bg) { e.hp = Math.round(e.hp * bg.hp); ['atk', 'mag'].forEach(function (k) { e[k] = Math.round(e[k] * bg.atk); }); }   // はじめの3戦だけ、相手を弱くする
-      h.hp = C.hpOf(s, 'hero'); p.hp = C.hpOf(s, s.friend); h.mp = C.mpOf(s, 'hero'); p.mp = C.mpOf(s, s.friend); B = G.newBattle(R, h, p, C.unit(e, m.type), wild || boss ? 0 : s.tries[n] || 0); B.lv0 = s.hero.lv;
+      h.hp = C.hpOf(s, 'hero'); p.hp = C.hpOf(s, s.friend); h.mp = C.mpOf(s, 'hero'); p.mp = C.mpOf(s, s.friend); B = G.newBattle(R, h, p, C.unit(e, m.type), wild || boss ? 0 : s.tries[n] || 0); B.lv0 = s.hero.lv; C.neHit(s, B, id);
       if (boss) { T.bossStart(s.hero, B); B.steps = T.bossSteps(s.hero, G.rng(nextSeed(s))); } return B;
     };
+    // ---- 早く寝た次の日（rules.json の neru、聞き方は neru.js） ---- s.ne＝{ d 日, k 答え }（きょうの分だけ）、s.hero.zu＝きょう足す経験値の割合（ある日だけ強い）
+    C.neDue = function (s, day) { return !!(s.friend && !s.oya && !(s.opt && s.opt.noneru) && (!s.ne || s.ne.d !== day)); };
+    C.neNow = function (s, day) { var k = s.ne && s.ne.d === day && !s.ne.x && !(s.opt && s.opt.noneru) ? s.ne.k : ''; if (k === 'a') s.hero.zu = R.neru.exp; else delete s.hero.zu; return k; };   // 日が変わったら、ここで消える
+    C.neHit = function (s, B, id) { if (s.hero.zu && !C.isBoss(id) && W.kind(id) !== 'legend') B.gk = R.neru.hit; else delete B.gk; };   // 途中からの戦いでも、今日の分に付け直す
+    // 抜き打ち：今朝の「早く寝た」を、おうちの人に確かめてもらうか。子どもの画面には、当たったことを出さない
+    C.neChk = function (s, rnd) { if (s.small && s.small.age < 5) return false; var l = (s.neL || []).filter(function (x) { return x.k === 'a'; }), v = l.filter(function (x) { return x.v === 'y' || x.v === 'n'; }).pop(), q = R.neru.chk, m = l.slice(-q.max); return rnd < q.rate || !!v && v.v === 'n' || m.length === q.max && !m.some(function (x) { return x.c; }); };
+    // おうちの人の返事。小さい子（s.small）は時こくがよく分からないので、ちがってもコインは減らさない。v＝y 合っている・n ちがう・u 分からない。変えた物を返す（元に戻す時に使う）。もう返事がある日・無い日は null
+    C.neJudge = function (s, day, v) {
+      var e = (s.neL || []).filter(function (x) { return x.d === day && x.k === 'a' && !x.v; })[0]; if (!e || 'ynu'.indexOf(v) < 0) return null; var c0 = s.coin || 0, x0 = s.ne && s.ne.x; e.v = v;
+      if (v !== 'u') { s.coin = Math.max(0, c0 + (v === 'y' ? R.neru.chk.ok : s.small ? 0 : R.neru.chk.ng)); s.neT = { d: day, v: v, c: s.coin - c0 }; } if (v === 'n' && s.ne && s.ne.d === day) { s.ne.x = 1; delete s.hero.zu; } return { d: day, c: (s.coin || 0) - c0 };
+    };
+    C.neUndo = function (s, w) { var e = (s.neL || []).filter(function (x) { return x.d === w.d; })[0]; if (e) delete e.v; s.coin = Math.max(0, (s.coin || 0) - w.c); if (s.ne && s.ne.d === w.d) delete s.ne.x; if (s.neT && s.neT.d === w.d) delete s.neT; };
+    C.neSet = function (s, k, day, rnd) { if (s.ne && s.ne.d === day) return { k: s.ne.k, coin: 0 }; var c = R.neru.coin[k] || 0; s.neL = (s.neL || []).concat({ d: day, k: k, c: k === 'a' && C.neChk(s, rnd === undefined ? Math.random() : rnd) ? 1 : 0 }).slice(-14); s.ne = { d: day, k: k }; s.coin += c; C.neNow(s, day); return { k: k, coin: c }; };
     C.GRADES = Object.keys(R.learn.grades).map(Number).filter(Boolean);
     C.easier = function (s, k) { return R.learn.easier[k] || k; };   // もとになる力の段を rules.json の learn.easier に1つずつ決めてある
     // はじめの仲間を選び直す：選んだ子を先頭にして連れて行く。前の仲間・たまごの子・レベルは残る

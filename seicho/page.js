@@ -2,7 +2,8 @@
 (function () {
   'use strict';
   var $ = function (i) { return document.getElementById(i); }, esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-  var R, C, L = [], sel = '', note = '', busy = false, V = '?v=104';
+  var R, C, ART, L = [], sel = '', note = '', busy = false, V = '?v=106';
+  if (window.Ruby) Ruby.on = false;   // ruby.js は壁に貼る紙のふりがなにだけ使う。この画面の字には付けない
   function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function md(d) { return +d.slice(5, 7) + '/' + +d.slice(8, 10); }
   function put(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
@@ -27,7 +28,7 @@
         if (!ipad && !/iPad|Macintosh/.test(navigator.userAgent)) note = 'ipad';
       } catch (e) { console.error(e); note = 'ng'; }
     } else note = 'link';
-    busy = false; $('re').disabled = false; draw();
+    busy = false; $('re').disabled = false; draw(); wall();
   }
 
   // ---- 画面 ----
@@ -87,6 +88,40 @@
     return '<section><details><summary>くわしい数字</summary><table class="num"><tr><th>単元</th><th>解いた<br>問題</th><th>最近10問で<br>一人で正解</th></tr>' + r.groups.reduce(function (a, g) { return a.concat(g.l.filter(function (u) { return u.n; })); }, []).map(function (u) { return '<tr><td>' + esc(u.name) + '</td><td>' + u.n + '</td><td>' + u.hit + '／' + u.of + '</td></tr>'; }).join('') + '</table></details><details><summary>数え方と、読む時の注意</summary><ul style="padding-left:1.3em;margin:4px 0">'
       + ['「一人で正解」は、1回目に、ヒントもお手本も見ないで合った物だけです。', '算数とほかの教科は、最近の10問で8問以上合い、別の日にも3問以上合ったら「できるようになった」に入れます。算数は、はじめの10問で9問以上合った時も入れます。', '「3問だけ」は、3問とも一人で正解した単元です。3問しかないので、ほかより目安に近い数字です。', '漢字は、日をあけて2回、お手本を見ないで書けた字です。字の見分けは機械の目安です。', '答えを選ぶ形では、分からずに選んで当たることもあります。', '数えているのはアプリの中でできたことだけです。学校のテストの点を予想する物ではありません。', 'この画面を作る前からできていた物は、できた日が分からないので「前からできている」と出し、この7日の伸びには数えません。', '「前はできなかった」は、まちがえた時、ヒントやお手本を見た時、「3問だけ」で3問そろわなかった時です。'].map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul></details></section>';
   }
+  // ---- 壁に貼る紙 ---- 選んだ日に宿題の紙を解いた子の分を、1人1枚ずつ、1回の印刷で全部出す。大人の記録（oya）は入れない
+  var kbN = 0;
+  function pks(d) { return L.filter(function (x) { return !x.v.oya && Kabe.has(x.days[d]); }); }
+  var SPAN = [['d', '1日の紙'], ['w', '1週間の紙'], ['m', '1か月の紙']], spanNow = '';
+  // 夜の自動印刷：つけっぱなしのPCが /qa/seicho/#auto を開くと、今日の分の紙（1人1枚）を1つのファイルに入れて保存する。印刷するのはPCの側。
+  // 紙が無い日や読めなかった時も、わけを書いたファイルを出す（PCが、印刷できなかったと知らせられるように）。名前は入れない。#auto=2026-12-27 なら、その日の分（試し刷り用）
+  // 1日のまとめ（matome.js）：お子さんの iPad の記録だけを、学年の大きい順に。2週間 遊んでいない記録は入れない。作った画像は中継に預け、メールは中継とは別のプログラムが送る
+  // #matome＝今日の分をすぐ預ける、#matome=2026-12-27＝その日の分（試し。t:1 が付き、本人にだけ届く）
+  async function matome(day, t) {
+    var no = function (d) { return Date.parse(d + 'T00:00:00Z') / 864e5; }, l = L.filter(function (x) { var q = Object.keys(x.v.quiz.days || {}).sort().pop() || ''; return !x.v.oya && /iPad/.test(x.dev) && q && no(day) - no(q) < 14; });
+    l.sort(function (a, b) { var g = function (x) { return x.v.small ? 0 : (x.v.pack && x.v.pack.g) || x.v.hero.grade || 0; }; return g(b) - g(a); });
+    var o = await Matome.make(l.map(function (x) { return { x: x, r: Seicho.make(JSON.parse(JSON.stringify(x.v)), x.days, { C: C, R: R, K: QuizKyouka, San: San, sum: Kiroku.sum, today: day }), pic: Kabe.pics(x.v, ART, C, '../asobu/').hero }; }), day, Kabe); if (!o) return null;
+    await Hikae.call('mtPut', [{ day: day, jpg: o.jpg, text: o.text, chk: o.chk, n: o.n, kids: o.kids, t: t ? 1 : 0 }]); return o;
+  }
+  async function auto() {
+    var day = (/^#auto=(\d{4}-\d\d-\d\d)$/.exec(location.hash) || [])[1] || today(), o = { v: 1, day: day, kind: Kabe.kind(day), pages: [], seen: L.map(function (x) { return x.at; }).filter(Boolean).sort().pop() || '', err: note === 'ng' ? 'yomenai' : note === 'link' ? 'tsunagi' : '' };
+    try { for (var x of pks(day)) { var v = await Kabe.sheet(x.days, { day: day, span: o.kind, name: x.v.hero.name, pics: Kabe.pics(x.v, ART, C, '../asobu/') }); for (var b of v ? v.pages : []) o.pages.push(await new Promise(function (ok, ng) { var r = new FileReader(); r.onload = function () { ok(r.result.split(',')[1]); }; r.onerror = ng; r.readAsDataURL(b); })); } } catch (e) { console.error(e); o.err = 'tsukurenai'; }
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(o)], { type: 'application/json' })); a.download = 'kabe_' + day + '.json'; document.body.appendChild(a); a.click(); document.title = 'kabe ok';
+    // 印刷用のファイルを出した後で、まとめを預ける（失敗しても、印刷は止めない）。今日の分だけ（前の日を指定した試し刷りと、記録を読めなかった時は預けない）
+    if (day === today() && !o.err) try { await Promise.race([matome(day), new Promise(function (ok) { setTimeout(ok, 60000); })]); } catch (e) { console.error(e); } setTimeout(function () { window.close(); }, 5000);
+  }
+  async function wall(pick) {
+    var box = $('kb'), ds = {}, n = ++kbN; L.forEach(function (x) { if (!x.v.oya) Object.keys(x.days).forEach(function (d) { if (Kabe.has(x.days[d])) ds[d] = 1; }); }); ds = Object.keys(ds).sort().reverse().slice(0, 14); box.hidden = !ds.length; if (!ds.length) return;
+    var day = ds.indexOf(pick) >= 0 ? pick : ds[0], ks = pks(day), sp = spanNow || Kabe.kind(day);
+    box.innerHTML = '<section><h2>壁に貼る紙</h2><p class="sub">宿題の紙が1枚終わるごとに、ビルが1階のびます。どの本の何ページをやったかも分かります。前の日までの分も入るので、毎日貼りかえてください。日曜は1週間、月の終わりは1か月のまとめになります。</p><div class="row"><select aria-label="日にち">' + ds.map(function (d) { return '<option value="' + d + '"' + (d === day ? ' selected' : '') + '>' + md(d) + (d === today() ? '（今日）' : '') + '</option>'; }).join('') + '</select><select data-sp aria-label="まとめ方">' + SPAN.map(function (s) { return '<option value="' + s[0] + '"' + (s[0] === sp ? ' selected' : '') + '>' + s[1] + '</option>'; }).join('') + '</select><button class="pr" disabled>用意しています…</button><button data-pdf disabled>PDFを残す</button></div><div class="im"></div></section>';
+    box.querySelector('select').onchange = function (e) { spanNow = ''; wall(e.target.value); }; box.querySelector('[data-sp]').onchange = function (e) { spanNow = e.target.value; wall(day); };
+    var pr = box.querySelector('.pr'), pdf = box.querySelector('[data-pdf]'), all = [];
+    try {
+      for (var x of ks) { var v = await Kabe.sheet(x.days, { day: day, span: sp, name: x.v.hero.name, pics: Kabe.pics(x.v, ART, C, '../asobu/') }); if (n !== kbN) return; all = all.concat(v.pages); }
+      await A4.out.put(all); if (n !== kbN) return; var f = new File([await A4.kit.pdf(all)], 'のびるビル_' + day + '.pdf', { type: 'application/pdf' });
+      document.querySelectorAll('#a4pr img').forEach(function (i, k) { var m = new Image(); m.src = i.src; m.alt = ks[k].v.hero.name + 'さんの紙'; box.querySelector('.im').appendChild(m); });
+      pr.textContent = '印刷する（' + all.length + '枚）'; pr.disabled = pdf.disabled = false; pr.onclick = function () { if (navigator.standalone && A4.out.can(f)) A4.out.share(f); else A4.out.paper(f); }; pdf.onclick = function () { if (A4.out.can(f) && !/Windows/.test(navigator.userAgent)) A4.out.share(f); else A4.out.down(f); };
+    } catch (e) { console.error(e); pr.textContent = '作れませんでした'; }
+  }
   function draw() {
     if (!C) return; var x = L.filter(function (y) { return y.key === sel; })[0] || L.slice().sort(function (a, b) { return (b.v.quiz.all || 0) - (a.v.quiz.all || 0); })[0], m = $('m'), dup = {}; L.forEach(function (y) { dup[y.v.hero.name] = (dup[y.v.hero.name] || 0) + 1; });
     $('ks').hidden = L.length < 2; $('ks').innerHTML = L.map(function (y, i) { return '<button data-i="' + i + '" aria-pressed="' + (y === x) + '">' + esc(y.v.hero.name) + (dup[y.v.hero.name] > 1 ? '（' + esc(y.dev) + '）' : '') + '</button>'; }).join('');
@@ -101,7 +136,7 @@
   $('ks').onclick = function (e) { var b = e.target.closest('[data-i]'); if (!b) return; sel = L[+b.dataset.i].key; put('qa_seichoSel', sel); draw(); scrollTo(0, 0); };
   $('re').onclick = load; if (/asobu/.test(document.referrer)) $('bk').href = '../asobu/';
   try { sel = localStorage.getItem('qa_seichoSel') || ''; } catch (e) { }
-  Promise.all(['rules', 'town'].map(function (f) { return fetch('../asobu/data/' + f + '.json' + V).then(function (r) { if (!r.ok) throw new Error(f); return r.json(); }); })).then(function (a) {
-    R = a[0]; C = GameCore.make(R, GameRules, a[1], QuizKyouka); C.San = San; San.init(R.learn.steps, R.learn.grades[2], Quiz); return load();
+  Promise.all(['rules', 'town', 'art'].map(function (f) { return fetch('../asobu/data/' + f + '.json' + V).then(function (r) { if (!r.ok) throw new Error(f); return r.json(); }); })).then(function (a) {
+    R = a[0]; ART = a[2]; C = GameCore.make(R, GameRules, a[1], QuizKyouka); C.San = San; San.init(R.learn.steps, R.learn.grades[2], Quiz); return load().then(function () { if (/^#auto(=|$)/.test(location.hash)) return auto(); var h = /^#matome(?:=(\d{4}-\d\d-\d\d))?$/.exec(location.hash); if (h) return matome(h[1] || today(), !!h[1]).then(function (o) { document.title = o ? 'matome ok' : 'matome 0'; }, function (e) { console.error(e); document.title = 'matome ng'; }); });
   }).catch(function (e) { console.error(e); $('msg').textContent = '読み込めませんでした。電波を確かめて、もう一度開いてください。'; });
 })();
