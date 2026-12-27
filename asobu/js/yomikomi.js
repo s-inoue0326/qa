@@ -34,7 +34,7 @@
   async function work(p, J) {
     try {
       if (!p.raw) { var ph = await photo(p); if (!ph) throw Object.assign(new Error('写真を読めませんでした。もう一度撮ってください。'), { lost: 1 }); p.raw = await call('toMake', [{ img: [b64(ph.b)], g: J.g || 1, same: !!J.same, books: (await Pack.books()).map(function (b) { return { id: b.id, t: b.t }; }) }], p.rid); await keep(); }
-      if (p.st !== 'wait') return; if (p.raw.kind === 'cover') { p.bk = await Pack.addBook(Object.assign({}, p.raw.book, { id: p.raw.bk || 'b' + hex(4) })); p.st = p.bk ? 'book' : 'ng'; if (!p.bk) p.why = '表紙を読めませんでした。中のページを撮ってください。'; return; }
+      if (p.st !== 'wait') return; if (p.raw.kind === 'cover') { p.bk = await Pack.addBook(Object.assign({}, p.raw.book, { id: p.raw.bk || 'b' + hex(4) })); p.st = p.bk ? 'book' : 'ng'; if (p.bk) await cover(p).catch(function (e) { console.error(e); }); if (!p.bk) p.why = '表紙を読めませんでした。中のページを撮ってください。'; return; }
       if (p.raw.kind && !(p.raw.q || []).length) { p.st = J.all ? 'ng' : Hantei.easy(J.g, p.raw.grade || 1) && !p.pass ? 'easy' : 'play'; if (J.all) p.why = '点つなぎ・めいろの紙は、iPadの「宿題を食べさせる」で撮ると遊べます。'; return; }
       var no = p.pass ? '' : await one(function () { return judge(p, J); }); if (no) { p.st = no; return; } if (p.st !== 'wait') return; await make(p, J);
     } catch (e) {
@@ -61,8 +61,13 @@
     run = z ? z.jd.easy ? 1 + (z.jr || 0) : 0 : P.ez || 0; p.jr = run;
     return Hantei.verdict(r, run);
   }
-  // どの本の紙か。同じ回で先に撮った表紙 → AIが紙から見分けた本 → 分からなければ無し（食べる前の確認で、絵から選べる）
+  // 撮った表紙を、小さい絵で端末に残す（撮る前に、絵から本を選べるように。ネットへは送らない）
+  async function cover(p) {
+    var x = await photo(p); if (!x) return; var m = new Image(), u = URL.createObjectURL(new Blob([x.b], { type: 'image/jpeg' })), c = document.createElement('canvas'), k; try { await new Promise(function (ok, ng) { m.onload = ok; m.onerror = ng; m.src = u; }); k = 360 / Math.max(m.naturalWidth, m.naturalHeight); c.width = Math.round(m.naturalWidth * k); c.height = Math.round(m.naturalHeight * k); c.getContext('2d').drawImage(m, 0, 0, c.width, c.height); await Pack.put('cov:' + p.bk.id, c.toDataURL('image/jpeg', 0.8)); } finally { URL.revokeObjectURL(u); }
+  }
+  // どの本の紙か。撮る前に絵で選んだ本（p.sel＝本の番号。pri＝プリントなので本は無し）→ 同じ回で先に撮った表紙 → AIが紙から見分けた本 → 分からなければ無し
   async function bookOf(p, J) {
+    if (p.sel === 'pri') return null; if (p.sel && p.sel !== 'new') { var s = (await Pack.books()).filter(function (x) { return x.id === p.sel; })[0]; if (s) return s; }
     var i = J.p.indexOf(p), k, b; for (k = 0; k < 120 && J.p.slice(0, i).some(function (x) { return x.st === 'wait' && !x.raw; }); k++) await wait(500);   // 先に撮った紙が、まだ読めていない（表紙かもしれない）
     for (k = i - 1; k >= 0; k--) if (J.p[k].st === 'book') return J.p[k].bk; b = p.raw.bk; return b ? (await Pack.books()).filter(function (x) { return x.id === b; })[0] || null : null;
   }
@@ -105,7 +110,7 @@
     start: async function (o) { await clear(); J = { id: hex(6), w: o.w || '', g: o.g || 0, same: o.same ? 1 : 0, all: o.all ? 1 : 0, at: Date.now(), p: [] }; await keep(); return J; },
     // 前の画面で撮った分の続き。1日たった物は、もう読まない
     load: async function () { if (J) return J; var o = await Pack.get('yomu').catch(function () {}); if (J) return J; if (!o || !o.p || !o.p.length || o.end || Date.now() - o.at > OLD) return null; J = o; soon(); return J; },
-    add: async function (b, w, h) { var k = 'to' + hex(8), p = { id: 't' + day().slice(2).replace(/-/g, '') + hex(3), rid0: k, rid: k, st: 'wait', raw: null }, a = await b.arrayBuffer(); B[k] = { b: a, w: w, h: h }; J.p.push(p); await Pack.put('yomu:' + k, B[k]).catch(function (e) { console.error(e); }); await keep(); go(); return p; },
+    add: async function (b, w, h, sel) { var k = 'to' + hex(8), p = { id: 't' + day().slice(2).replace(/-/g, '') + hex(3), rid0: k, rid: k, st: 'wait', raw: null, sel: sel || '' }, a = await b.arrayBuffer(); B[k] = { b: a, w: w, h: h }; J.p.push(p); await Pack.put('yomu:' + k, B[k]).catch(function (e) { console.error(e); }); await keep(); go(); return p; },
     drop: function (p) { p.st = 'off'; p.f = null; Pack.del('yomu:' + p.rid0).catch(function () {}); delete B[p.rid0]; keep(); tell(); },
     list: function () { return J ? J.p.filter(function (p) { return p.st !== 'off'; }) : []; },
     keep: keep,
