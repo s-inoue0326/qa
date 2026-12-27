@@ -182,5 +182,5 @@
 /* 自分の記録とゴースト */
 .rc-cs button{position:relative}.rc-cs button em{position:absolute;right:9px;top:9px;background:rgba(43,35,64,.82);color:#fff;font-style:normal;font-size:13px;line-height:1.7;padding:0 7px;border-radius:6px}.rc-cs em rt{display:none}
 .rc-st p.rc-rec{font-size:15px;line-height:1.7;color:#12406b;font-weight:700}.rc-st p.rc-rec.up{background:#ffe48a;border-radius:8px;color:#8a3a00;font-size:17px}
-.rc-msg small.rc-df{display:block;font-size:.42em;margin-top:.3em;color:#ffd0c4}.rc-msg small.rc-df.up{color:#a9f0ff}
+.rc-msg small.rc-df{display:table;margin:.35em auto 0;padding:.15em .7em .1em;font-size:.5em;line-height:1.7;border-radius:.5em;background:#fff8ea;color:#8a3a00;-webkit-text-stroke:0;letter-spacing:0}.rc-msg small.rc-df.up{background:#1f6b3a;color:#fff}.rc-ct h2 small{font-size:.62em;margin-right:.3em}
 @media (max-width:600px),(max-height:480px){.rc-cs button em{font-size:11px;right:7px;top:7px;padding:0 5px}}
