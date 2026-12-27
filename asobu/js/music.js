@@ -23,7 +23,7 @@
   function tick() { var G = root.Sound.ctx(); if (!B.on || !want) { if (cur) stop(0.15); return; } if (!G || G.state !== 'running') return; if (!cur || cur.name !== want) start(want); }
   var B = root.Bgm = { on: true, small: false, LOOP: LOOP, now: function () { return cur && cur.m ? cur.name : null; }, want: function () { return want; },
     play: function (n) { if (want === n) return; want = n; tick(); }, refresh: tick,
-    hush: function (v) { low = v; B.level(); },
+    hush: function (v) { var o = low; low = v; B.level(); return o; },
     level: function () { if (!cur || !cur.m) return; var t = root.Sound.ctx().currentTime, g = cur.m.gain; g.cancelScheduledValues(t); g.setValueAtTime(Math.max(0.0001, g.value), t); g.linearRampToValueAtTime(vol(), t + 0.25); } };   // とめている間や、問題を考える場面では小さくする
   if (root.setInterval && root.document) { setInterval(tick, 200); document.addEventListener('visibilitychange', function () { var G = root.Sound.ctx(); if (!G) return; if (document.hidden) G.suspend(); else G.resume(); }); }
 })(typeof window === 'undefined' ? globalThis : window);
