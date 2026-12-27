@@ -75,9 +75,9 @@
     var at = RAW ? 60 : 8, tk = setInterval(function () { sec++; bar(Math.min(at < 60 ? 60 : 95, at + sec * 2.2), at < 60 ? '紙を読んでいるよ。ちょっと待ってね（' + sec + '秒）' : '答えを確かめているよ。もうすぐ始まるよ（' + sec + '秒）'); }, 1000); bar(at, '紙を読んでいるよ。ちょっと待ってね');
     try { lock = navigator.wakeLock && await navigator.wakeLock.request('screen'); } catch (e) {}
     try {
-      if (!RAW) RAW = await ask(); var no = pass ? null : await judge(); if (no && no.go) go = no.go; else if (no) stop(no.why); else { at = 60; sec = 0; go = await finish(pass); }
+      if (!RAW) RAW = await ask(); var play = RAW.kind && !RAW.q.length, no = pass ? null : await judge(play); if (no && no.go) go = 'taberu=' + no.go; else if (no) stop(no.why); else if (play) go = 'asobi=' + RAW.kind + '&lv=' + RAW.lv; else { at = 60; sec = 0; go = 'taberu=' + await finish(pass); }
     } catch (e) { console.error(e); show('s1', true); say(why(e), DEAD.test(e.message) || !imgs.length || RAW && !RAW.q.length ? [] : [['もう一度', function () { make(pass); }]]); if (/NOKEY/.test(e.message)) setup(); else Yomi.say(plain($('mt'))); }
-    clearInterval(tk); if (lock) lock.release().catch(function () {}); busy = false; if (go) { bar(100, 'できた！'); location.href = '../#taberu=' + go + '&w=' + WHO; return; }
+    clearInterval(tk); if (lock) lock.release().catch(function () {}); busy = false; if (go) { bar(100, 'できた！'); location.href = '../#' + go + '&w=' + WHO; return; }
     pet(false); show('pr', false); show('lg', true); if (RAW && !RAW.q.length) RAW = null; fresh(true);
   }
   function plain(e) { var c = e.cloneNode(true); c.querySelectorAll('rt').forEach(function (x) { x.remove(); }); return c.textContent; }
@@ -86,10 +86,12 @@
     var jobs = [], got = [], err = null, next = 0; for (var i = 0; i < imgs.length; i += PER) jobs.push(imgs.slice(i, i + PER));
     async function one(n) { for (var k = 0; k < 2 && !got[n]; k++) try { got[n] = await call('toMake', [{ img: await Promise.all(jobs[n].map(function (x) { return b64(x.b); })), g: KID.g || 1, same: !!same }]); } catch (e) { err = e; console.error(e); if (DEAD.test(e.message)) next = k = jobs.length + 2; } }
     async function work() { while (next < jobs.length) await one(next++); } await Promise.all([work(), work()]); var miss = jobs.length - got.filter(Boolean).length; got = got.filter(Boolean); if (!got.length) throw err;
-    var o = { q: [], src: [], gr: 0, skip: 0, miss: miss, t: (got[0].t || '宿題').replace(/[<>]/g, ''), note: got[0].note || '' }; got.forEach(function (r) { o.q = o.q.concat(r.q || []); o.src = o.src.concat(r.src || []); o.gr = Math.max(o.gr, r.grade || 0); o.skip += r.skip || 0; }); return o;
+    var o = { q: [], src: [], gr: 0, skip: 0, miss: miss, t: (got[0].t || '宿題').replace(/[<>]/g, ''), note: got[0].note || '' }; got.forEach(function (r) { o.q = o.q.concat(r.q || []); o.src = o.src.concat(r.src || []); o.gr = Math.max(o.gr, r.grade || 0); o.skip += r.skip || 0; if (/^(ten|musubi|meiro)$/.test(r.kind)) { o.kind = o.kind || r.kind; o.lv = Math.max(o.lv || 0, Math.min(5, r.lv || 0)); } }); return o;
   }
   // 前に食べた紙・かんたんすぎる紙なら止める。途中でやめた紙なら、続きから
-  async function judge() {
+  // play＝点つなぎ・線結び・迷路の紙（問題は作らず、同じ種類の遊びをゲームがその場で作る）。毎回ちがう物が出るので、同じ紙でも止めない
+  async function judge(play) {
+    if (play) return Hantei.easy(KID.g, RAW.gr || 1) ? { why: 'easy' } : null;
     var P = KID.s.pack || {}, own = P.own || {}, id = Hantei.find(Hantei.fp(RAW.src), Object.keys(own).sort(function (a, b) { return own[a] - own[b]; }), await Pack.get('fp') || {}), p, st;
     if (id) { await Pack.own(); p = Pack.all().filter(function (x) { return x.id === id; })[0]; st = (P.st || {})[id] || {}; return p && p.q.some(function (x, i) { return x && !st[i]; }) ? { go: id } : { why: 'same' }; }
     return Hantei.easy(KID.g, RAW.gr) ? { why: 'easy' } : null;
