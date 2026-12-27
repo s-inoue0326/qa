@@ -189,5 +189,5 @@
     }).catch(function (e) { console.error(e); html('<p class="sub">記録を読めませんでした。</p>'); });
   }
   /*END*/
-  root.A4 = { mount: mount, make: make, more: more, kit: { parts: parts, Paper: Paper, pdf: pdf, L: L, IW: IW, INK: INK, SUB: SUB, LINE: LINE, GO: GO } };
+  root.A4 = { mount: mount, make: make, more: more, kit: { parts: parts, Paper: Paper, pdf: pdf, L: L, IW: IW, INK: INK, SUB: SUB, LINE: LINE, GO: GO, FONT: FONT } };
 })(this);

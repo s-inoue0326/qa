@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var $ = function (i) { return document.getElementById(i); }, esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-  var R, C, L = [], sel = '', note = '', busy = false, V = '?v=101';
+  var R, C, ART, L = [], sel = '', note = '', busy = false, V = '?v=101';
   if (window.Ruby) Ruby.on = false;   // ruby.js は壁に貼る紙のふりがなにだけ使う。この画面の字には付けない
   function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function md(d) { return +d.slice(5, 7) + '/' + +d.slice(8, 10); }
@@ -94,11 +94,11 @@
   async function wall(pick) {
     var box = $('kb'), ds = {}, n = ++kbN; L.forEach(function (x) { if (!x.v.oya) Object.keys(x.days).forEach(function (d) { if (Kabe.has(x.days[d])) ds[d] = 1; }); }); ds = Object.keys(ds).sort().reverse().slice(0, 14); box.hidden = !ds.length; if (!ds.length) return;
     var day = ds.indexOf(pick) >= 0 ? pick : ds[0], ks = pks(day);
-    box.innerHTML = '<section><h2>壁に貼る紙</h2><p class="sub">その日の宿題の問題と答え、できたこと、次にねらうことを、1人1枚にまとめます。</p><div class="row"><select aria-label="日にち">' + ds.map(function (d) { return '<option value="' + d + '"' + (d === day ? ' selected' : '') + '>' + md(d) + (d === today() ? '（今日）' : '') + '</option>'; }).join('') + '</select><button class="pr" disabled>用意しています…</button><button data-pdf disabled>PDFを残す</button></div><div class="im"></div></section>';
+    box.innerHTML = '<section><h2>壁に貼る紙</h2><p class="sub">その日の宿題の問題と答え、次にやる1問を、1人1枚にまとめます。</p><div class="row"><select aria-label="日にち">' + ds.map(function (d) { return '<option value="' + d + '"' + (d === day ? ' selected' : '') + '>' + md(d) + (d === today() ? '（今日）' : '') + '</option>'; }).join('') + '</select><button class="pr" disabled>用意しています…</button><button data-pdf disabled>PDFを残す</button></div><div class="im"></div></section>';
     box.querySelector('select').onchange = function (e) { wall(e.target.value); };
     var pr = box.querySelector('.pr'), pdf = box.querySelector('[data-pdf]'), all = [];
     try {
-      for (var x of ks) { var b4 = {}, from = new Date(day + 'T00:00:00'); from.setDate(from.getDate() - 21); var f0 = from.getFullYear() + '-' + ('0' + (from.getMonth() + 1)).slice(-2) + '-' + ('0' + from.getDate()).slice(-2); Object.keys(x.days).forEach(function (d) { if (d < day && d >= f0) b4[d] = x.days[d]; }); var v = await Kabe.sheet(x.days[day], { day: day, name: x.v.hero.name, before: b4 }); if (n !== kbN) return; all = all.concat(v.pages); }
+      for (var x of ks) { var v = await Kabe.sheet(x.days[day], { day: day, name: x.v.hero.name, pics: Kabe.pics(x.v, ART, C, '../asobu/') }); if (n !== kbN) return; all = all.concat(v.pages); }
       await A4.out.put(all); if (n !== kbN) return; var f = new File([await A4.kit.pdf(all)], '宿題のまとめ_' + day + '.pdf', { type: 'application/pdf' });
       document.querySelectorAll('#a4pr img').forEach(function (i, k) { var m = new Image(); m.src = i.src; m.alt = ks[k].v.hero.name + 'さんの紙'; box.querySelector('.im').appendChild(m); });
       pr.textContent = '印刷する（' + all.length + '枚）'; pr.disabled = pdf.disabled = false; pr.onclick = function () { if (navigator.standalone && A4.out.can(f)) A4.out.share(f); else A4.out.paper(f); }; pdf.onclick = function () { if (A4.out.can(f) && !/Windows/.test(navigator.userAgent)) A4.out.share(f); else A4.out.down(f); };
@@ -118,7 +118,7 @@
   $('ks').onclick = function (e) { var b = e.target.closest('[data-i]'); if (!b) return; sel = L[+b.dataset.i].key; put('qa_seichoSel', sel); draw(); scrollTo(0, 0); };
   $('re').onclick = load; if (/asobu/.test(document.referrer)) $('bk').href = '../asobu/';
   try { sel = localStorage.getItem('qa_seichoSel') || ''; } catch (e) { }
-  Promise.all(['rules', 'town'].map(function (f) { return fetch('../asobu/data/' + f + '.json' + V).then(function (r) { if (!r.ok) throw new Error(f); return r.json(); }); })).then(function (a) {
-    R = a[0]; C = GameCore.make(R, GameRules, a[1], QuizKyouka); C.San = San; San.init(R.learn.steps, R.learn.grades[2], Quiz); return load();
+  Promise.all(['rules', 'town', 'art'].map(function (f) { return fetch('../asobu/data/' + f + '.json' + V).then(function (r) { if (!r.ok) throw new Error(f); return r.json(); }); })).then(function (a) {
+    R = a[0]; ART = a[2]; C = GameCore.make(R, GameRules, a[1], QuizKyouka); C.San = San; San.init(R.learn.steps, R.learn.grades[2], Quiz); return load();
   }).catch(function (e) { console.error(e); $('msg').textContent = '読み込めませんでした。電波を確かめて、もう一度開いてください。'; });
 })();
