@@ -191,17 +191,26 @@
       }
       if (g.bumped) g.bumped = Math.max(0, g.bumped - dt);
     }
+    // 着いた時こくは、1こま(1/60秒)の中のどこで線をこえたかまで分ける。同じ値にすると、ゴールの後に動いた分で順位が入れかわる（12-27 に直した不具合）
+    var home = 0;
+    function arrive(l, dt) {
+      var now = opt.clock ? opt.clock() : g.time; l.forEach(function (x) { x.f = clamp((x.k.s - g.laps * T.len) / Math.max(1e-6, x.k.s - x.s), 0, 1); });
+      l.sort(function (a, b) { return b.f - a.f || a.k.k - b.k.k; }).forEach(function (x) { home = x.k.done = Math.max(0.01, home + 1e-5, now - x.f * dt); say('goal', { k: x.k.k }); });
+    }
+    function pair(k) { return live && !host ? flip(k.k) : k.k; }                // 2台でも同じならび
     function ranks() {
-      var l = g.karts.slice().sort(function (a, b) { return (a.done || 1e9) - (b.done || 1e9) || b.s - a.s; }), old = me.rank; l.forEach(function (k, i) { k.rank = i + 1; }); if (me.rank !== old && !me.done) say('rank', { rank: me.rank, up: me.rank < old }); g.order = l;
+      var l = g.karts.slice().sort(function (a, b) { return (a.done || 1e9) - (b.done || 1e9) || (a.done ? pair(a) - pair(b) : b.s - a.s); }), old = me.rank; l.forEach(function (k, i) { k.rank = i + 1; }); if (me.rank !== old && !me.done) say('rank', { rank: me.rank, up: me.rank < old }); g.order = l;
     }
     // dash：0＝なし、1＝ふつう、2＝ぴったり、-1＝早すぎて 止まる
     g.go = function (dash) { g.state = 'run'; if (dash > 0) { boost(me, R.start[dash - 1], 'start'); me.v = 6 * dash; } else if (dash < 0) me.stall = R.stall; say('go', { dash: dash || 0 }); };
     g.step = function (dt, inp) {
       if (g.state !== 'run') return; g.time += dt; g.best = Math.max(g.best || 0, Math.floor(me.s / T.len)); var lap0 = g.best;
+      var came = [];
       g.karts.forEach(function (k) {
-        timers(k, dt); if (k.net) return glide(k, dt); if (k.me && !k.done) drive(k, dt, inp || {}); else rail(k, dt);
-        if (!k.done && k.s >= g.laps * T.len) { k.done = opt.clock ? Math.max(0.01, opt.clock()) : g.time; if (k.me) { k.drift = 0; k.lane = k.o; } say('goal', { k: k.k }); }
+        var s0 = k.s; timers(k, dt); if (k.net) return glide(k, dt); if (k.me && !k.done) drive(k, dt, inp || {}); else rail(k, dt);
+        if (!k.done && k.s >= g.laps * T.len) { k.done = g.time; came.push({ k: k, s: s0 }); if (k.me) { k.drift = 0; k.lane = k.o; } }
       });
+      if (came.length) arrive(came, dt);
       things(dt); bump(dt); ranks(); g.gates.forEach(function (G) { G.on = lit(me, G); }); var lap = Math.floor(me.s / T.len); if (lap > lap0 && lap > 0 && lap < g.laps) say('lap', { lap: lap + 1 }); if (me.done) g.over = true;
     };
     g.lap = function () { return clamp(Math.floor(me.s / T.len) + 1, 1, g.laps); };
