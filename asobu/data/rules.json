@@ -255,7 +255,7 @@
   }
  },
  "coinPerFoeLv": 0.1,
- "zai": {"_": "自分の家の特別な材料。正解 per 問で1箱、list の順に入る（くじにしない）。gift＝注文のお礼の部品。k は tochi/core.js の zai: 1 の物", "per": 5, "brick": {"_": "基本のブロック。start＝はじめに もらう数（小さい家1けん分）、per＝1回目の正解1つで ふえる数", "start": 150, "per": 8, "est": 5},
+ "zai": {"_": "自分の家の特別な材料。正解 per 問で1箱、list の順に入る（くじにしない）。gift＝注文のお礼の部品。k は tochi/core.js の zai: 1 の物", "per": 5, "brick": {"_": "基本のブロック。start＝はじめに もらう数。old＝?v=94〜98 で はじめに渡していた数（使っていない分だけを start まで減らす）、old8＝その時の per、per＝1回目の正解1つで ふえる数", "start": 30, "old": 150, "old8": 8, "per": 8, "est": 5},
   "list": [{"k": "tairu", "n": 6, "name": "青いタイル"}, {"k": "irop", "n": 6, "name": "ピンクのガラス"}, {"k": "dairi", "n": 6, "name": "つるつるの石"}, {"k": "kin", "n": 6, "name": "金のブロック"}, {"k": "irob", "n": 6, "name": "青いガラス"}, {"k": "hoshi", "n": 6, "name": "星のブロック"}, {"k": "hikaru", "n": 4, "name": "光るブロック"}, {"k": "kori", "n": 6, "name": "氷のブロック"}, {"k": "niji", "n": 6, "name": "にじのブロック"}],
   "gift": [{"k": "hashira", "n": 2, "name": "白い柱"}, {"k": "entotsu", "n": 1, "name": "えんとつ"}, {"k": "gaitou", "n": 2, "name": "外の明かり"}, {"k": "hata", "n": 1, "name": "旗"}, {"k": "mon", "n": 1, "name": "門"}, {"k": "takara", "n": 1, "name": "宝箱"}]},
  "soto": {"_": "自分の家の町の外の世界（tochi/soto.js）。gift＝その土地のモンスターに勝つともらえる材料、box＝宝箱（はじめて開けた時 first 個、次の日からは1日1回 again 個）。すごい物は無く、かざりだけ", "win": 2, "first": 2, "again": 1,
