@@ -1,7 +1,7 @@
 // 画面。ルールの計算は engine.js / core.js、絵の場所は data/art.json、話は data/town.json。ここには数字を書かない。
 (function () {
   'use strict';
-  var app = document.getElementById('app'), R, A, ART, DEX, KAN, WORDS, ALLK, KW, ALLW, C, s, T = Clock, V = '?v=71', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false, NM = [];
+  var app = document.getElementById('app'), R, A, ART, DEX, KAN, WORDS, ALLK, KW, ALLW, C, s, T = Clock, V = '?v=73', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false, NM = [];
   function el(html) { var d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
   function $(q, p) { return (p || app).querySelector(q); }
   function $$(q, p) { return Array.prototype.slice.call((p || app).querySelectorAll(q)); }
@@ -181,7 +181,7 @@
   }
   // 今日届いたのに、学年がちがってこの子には出ない、まだだれも食べていない紙（隠れたままにしない）。学校の学年より2つ以上下の紙は出さない（hantei.js と同じ決まり）
   function stray() { var D = today(), l = C.packOf(s), g = s.pack && s.pack.g, ate = function (v, p) { return (v.ate || []).indexOf(p.id) >= 0 || !!(v.pack && (v.pack.st[p.id] || (v.pack.own || {})[p.id])); }; return Pack.all().filter(function (p) { return p.d === D && !p.w && !Hantei.easy(g, p.g) && l.indexOf(p) < 0 && !l.some(function (q) { return q.d === D && q.t === p.t; }) && !ate(s, p) && !KIDS.some(function (k) { return ate(k.v, p); }); }).pop(); }
-  // 前の版（?v=71 まで）で作って、届け忘れた問題（draft）。ここから食べられるようにする
+  // 前の版（?v=73 まで）で作って、届け忘れた問題（draft）。ここから食べられるようにする
   function late() { var here = '.title:not(.nmt) .gos', g = $(here); if (g && !$('#lt')) Pack.get('draft').then(function (d) { if (!d || !d.q || !d.q.length || g !== $(here) || $('#lt')) return; var b = el('<button id="lt">作った問題が 残っています<small>押すと、食べて始まる（' + d.q.length + '問）</small></button>'); b.addEventListener('click', async function () { b.disabled = true; var D = today(), id = 't' + D.slice(2).replace(/-/g, '') + ('00000' + Math.floor(Math.random() * 16777216).toString(16)).slice(-6); await Pack.add({ id: id, d: D, g: d.g, t: QuizKyouka.plain(d.t || '').slice(0, 24) || '宿題', q: d.q }); await Pack.put('draft', null); EAT = id; feed(); }); g.insertBefore(b, g.firstChild); }).catch(function () {}); }
   // 宿題を撮るページへ。だれの宿題か（記録の番号）を渡す。学校の学年は、紙の判定に使うので、まだなら先に聞く
   async function toToru() {
@@ -249,7 +249,7 @@
   // 数と形を今の記録に合わせる。残り3問から、数と声で知らせる
   function goatPut(first) {
     if (!s || !$('.ygi')) return; var o = C.owDay(s, today()), k = C.owLook(s, today()) || 5; $$('.ygi').forEach(function (g) {
-      var was = g.dataset.k, n = g.dataset.n, im = $('img', g), b = $('b', g); if (n === String(o.left) && was === String(k)) return; g.dataset.k = k; g.dataset.n = o.left; im.src = YG(k); b.innerHTML = o.left === 1 ? '最後の1問' : o.left ? 'あと' + o.left + '問' : 'からっぽ！'; g.classList.toggle('soon', o.left <= R.owari.soon);
+      var was = g.dataset.yk, n = g.dataset.yn, im = $('img', g), b = $('b', g); if (n === String(o.left) && was === String(k)) return; g.dataset.yk = k; g.dataset.yn = o.left; im.src = YG(k); b.innerHTML = o.left === 1 ? '最後の1問' : o.left ? 'あと' + o.left + '問' : 'からっぽ！'; g.classList.toggle('soon', o.left <= R.owari.soon);
       if (first === true) return; T.anim(im, [{ transform: 'none' }, { transform: 'scale(1.18,.86)', offset: .3 }, { transform: 'scale(.86,1.16)', offset: .65 }, { transform: 'none' }], 460); if (+n > o.left && o.left && o.left <= R.owari.soon) { Sound.play('put'); T.anim(b, [{ transform: 'scale(1)' }, { transform: 'scale(1.5)' }, { transform: 'scale(1)' }], 700); if (Yomi.ok()) Yomi.say(o.left === 1 ? 'さいごの 1もん' : 'あと ' + o.left + 'もん'); }
     });
   }

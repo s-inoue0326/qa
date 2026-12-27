@@ -18,7 +18,7 @@ const MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'applicati
     const draw = async rev => { let S = await p.evaluate(() => __o.x.s); if (rev) S = S.slice().reverse(); const B = await p.locator('.wb').boundingBox(); for (const l of S) { for (let j = 0; j < l.length; j++) { await p.mouse.move(B.x + l[j][0] / 109 * B.width, B.y + l[j][1] / 109 * B.height); if (!j) await p.mouse.down(); } await p.mouse.up(); } await p.click('.wr [data-w=ok]'); };
     if (process.env.KJ) { await p.waitForTimeout(300); await shot(1); await draw(); await p.waitForTimeout(1500); await shot(2); await draw(); await p.waitForTimeout(900); await shot(3); await draw(); await p.waitForTimeout(700); await shot(4); await p.waitForFunction(() => window.__r, null, { timeout: 5000 }).catch(() => {}); const r = await p.evaluate(() => window.__r); if (!r || r.g !== 'good' || r.list.length !== 3) ng(w, JSON.stringify(r)); return; }
     await p.waitForTimeout(300); await shot(1); await draw(); await p.waitForTimeout(1300); await shot(2); await draw(); await p.waitForTimeout(900); await shot(3); await draw(true); await p.waitForTimeout(1400); await shot(4); await p.waitForTimeout(1300); await draw(); await p.waitForTimeout(900); await shot(5); await p.waitForFunction(() => window.__r, null, { timeout: 5000 }).catch(() => {});
-    const r = await p.evaluate(() => window.__r); if (!r || r.g !== 'ok' || r.list[2].order) ng(w, JSON.stringify(r));
+    const r = await p.evaluate(() => window.__r); if (!r || r.g !== 'good' || r.list[2].order) ng(w, JSON.stringify(r));
   }));
   await b.close(); console.log(bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0);
 })();
