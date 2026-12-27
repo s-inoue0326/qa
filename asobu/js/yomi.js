@@ -30,13 +30,13 @@
   }
   var no = 0, lit = null, keep = null;
   function light(e) { if (lit) lit.classList.remove('von'); lit = e || null; if (lit) lit.classList.add('von'); }
-  function duck(v) { if (root.Bgm && Bgm.talk) Bgm.talk(v); }
-  function stop() { no++; light(null); if (keep) { keep = null; duck(false); } try { root.speechSynthesis && speechSynthesis.cancel(); } catch (e) {} }
+  var low = false; function duck(v) { if (low === v) return; low = v; if (root.Bgm && Bgm.talk) Bgm.talk(v); if (!v && root.Sound && Sound.ctx && Sound.ctx() && Sound.unlock) Sound.unlock(); }   // 読み終わったら音楽をもどす。iPad では、声の後に音の口が止まることがあるので、起こす
+  function stop() { no++; light(null); keep = null; duck(false); try { root.speechSynthesis && speechSynthesis.cancel(); } catch (e) {} }
   function one(t, me) {                          // 1つ読む。終わりの知らせが来ない端末のために、長さから見た時間でも進む
     return new Promise(function (done) {
       var en = /[A-Za-z]{2}/.test(t) && !/[ぁ-んァ-ヶ\u4e00-\u9fff]/.test(t), u = new SpeechSynthesisUtterance(t), end = false, f = function () { if (!end) { end = true; clearInterval(tm); done(); } }, t0 = Date.now(), max = 2500 + t.length * 420;
       u.lang = en ? 'en-US' : 'ja-JP'; u.rate = Yomi.rate; if (root.Sound && Sound.low) u.volume = 0.6; u.onend = u.onerror = f; keep = u;   // keep＝読んでいる間に片づけられて止まるのを防ぐ
-      var tm = setInterval(function () { if (me !== no || Date.now() - t0 > max) f(); }, 120); speechSynthesis.speak(u);
+      var tm = setInterval(function () { if (me !== no || Date.now() - t0 > max) f(); }, 120); if (speechSynthesis.paused) speechSynthesis.resume(); speechSynthesis.speak(u);
     });
   }
   async function say(l) {
