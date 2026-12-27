@@ -1,0 +1,19 @@
+// 画面の拡大とずれを防ぎ、起きてしまったら自動で元の見え方に戻す（iPadのSafariは、viewport の maximum-scale を守らないことがある）
+// 1) 2本指の拡大と、2回たたく拡大を始めさせない 2) それでも大きくなった時は、大きくなった分だけ全体を小さく写し、指でもどさなくても全部が見えるようにする
+// ページが縦や横へずれた時（文字を入れるキーボードを閉じた後など）は、先頭へもどす。紙を撮るページでは使わない（写真を大きくして見るため）
+(function () {
+  var vv = window.visualViewport, H = document.documentElement, K = window.Kakudai = { on: false }, tm = 0;
+  var st = document.createElement('style'); st.textContent = 'html,body{touch-action:pan-x pan-y}button,a{touch-action:pan-x pan-y!important}input,select,textarea{font-size:max(16px,1em)!important;touch-action:pan-x pan-y}'; document.head.appendChild(st);
+  ['gesturestart', 'gesturechange'].forEach(function (k) { document.addEventListener(k, function (e) { if (!big()) e.preventDefault(); }, { passive: false }); });   // もう大きくなっている時は、指でも戻せるように止めない
+  document.addEventListener('touchmove', function (e) { if (e.touches.length > 1 && e.cancelable && !big()) e.preventDefault(); }, { passive: false });
+  function big() { return !!vv && vv.scale > 1.01; }
+  function typing() { var a = document.activeElement; return !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); }
+  K.fit = function () {
+    var b = document.body; if (!b) return; if (typing()) return;                  // 文字を入れている間は、キーボードのために動くので さわらない
+    if (window.scrollX || window.scrollY) window.scrollTo(0, 0); K.on = big();
+    if (!K.on) { if (H.classList.contains('kkd')) { H.classList.remove('kkd'); b.style.transform = b.style.transformOrigin = b.style.width = b.style.height = ''; } return; }
+    H.classList.add('kkd'); b.style.width = H.clientWidth + 'px'; b.style.height = H.clientHeight + 'px'; b.style.transformOrigin = '0 0'; b.style.transform = 'translate(' + vv.offsetLeft + 'px,' + vv.offsetTop + 'px) scale(' + 1 / vv.scale + ')';
+  };
+  function soon() { clearTimeout(tm); tm = setTimeout(K.fit, 120); }
+  if (vv) { vv.addEventListener('resize', soon); vv.addEventListener('scroll', soon); } window.addEventListener('scroll', soon); window.addEventListener('orientationchange', soon); window.addEventListener('pageshow', soon); document.addEventListener('focusout', soon); document.addEventListener('visibilitychange', soon);
+})();
