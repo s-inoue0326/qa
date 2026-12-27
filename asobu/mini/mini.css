@@ -257,7 +257,7 @@
 @media (max-width:760px) and (min-height:481px){.nh-v{left:50%}.nh-v .nh-vn{display:none}.nh-v{width:calc(100% - 20px);bottom:auto;top:calc(184px + var(--t));padding:6px 12px 10px}.nh-vb{flex-wrap:wrap}.nh-vw{flex:1 1 60%}.nh-vw b{font-size:25px}.nh-vb>p{flex:1 1 100%;font-size:16px}.nh-v .go{margin-left:auto}}
 @media (max-height:480px){.nh-vw.lg b{font-size:18px}.nh-v{width:min(440px,calc(100% - 370px));left:calc(50% - 22px);bottom:calc(6px + var(--b));padding:2px 10px 7px}.nh-v p{font-size:14px;line-height:1.55}.nh-vt small{font-size:11px}.nh-vb{gap:8px}.nh-vw b{font-size:19px;line-height:1.25}.nh-vw span{font-size:14px;margin-right:6px}.nh-vw i{font-size:13px}.nh-v .nh-vb button{min-height:44px;font-size:13px;padding:2px 7px}.nh-v .nh-vb .nh-vo{width:42px;padding:0}}
 /* 4択（本人 2026-12-28） */
-.mi-ans:has(>:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}.ds-o:has(>:nth-child(4)){grid-template-columns:1fr 1fr}
+.mi-ans:has(>:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}.ds-o:has(>:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}.mi .ds-o:has(>:nth-child(4)) .ds-l{--w:min(46px,calc((min(760px,100vw - 20px) - 130px)/2/var(--n)))}.mi .ds-o:has(>:nth-child(4)) button{font-size:clamp(18px,2.4vw,24px)}
 @media (max-width:480px){.mi-ans:has(>:nth-child(4)){grid-template-columns:1fr 1fr;gap:10px}.mi .mi-ans:has(>:nth-child(4)) button{min-height:62px}}
 /* しょくぶつ アイランド：説明の帯は お題の札の下（--qb は kusa.js が入れる） */
 .mi.mi-ks .mi-tip{top:var(--qb,174px)}.mi-ks .nh{max-width:min(760px,calc(100% - 90px))}@media (max-height:480px){.mi-ks .nh{max-width:62vw}}

@@ -29,7 +29,7 @@
   function no(P, e, x, y) { P.text(String(e.no), x, y, 60, 28, { c: SUB, b: 1, noruby: true }); if (e.star) emo(P, '★', x + (e.no > 99 ? 74 : e.no > 9 ? 58 : 42), y + 26, 34); }
   function dot(P, x, y, r) { var g = P.g; g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = INK; g.fill(); }
   function op(P, h, x, y, w, t) {                  // 選ぶ物1つ。数（点つき）・ことば・絵
-    var m = /^<b>(\d+)<\/b>/.exec(h), i, n; if (!m) { h = String(h).replace(/<[^>]+>/g, ''); return /[ぁ-んァ-ヶ]/.test(h) ? P.text(h, x, y + t / 2 - 28, w, w / Math.max(4, h.length + 0.6) < 34 ? 30 : 34, { al: 'c', b: 1, noruby: true }) : emo(P, h, x + w / 2, y + t / 2, Math.min(w, t) * 0.62); }
+    var m = /^<b>(\d+)<\/b>/.exec(h), i, n; if (!m) { h = String(h).replace(/<[^>]+>/g, ''); return /[ぁ-んァ-ヶ]/.test(h) ? P.text(h, x, y + t / 2 - 28, w, Math.max(20, Math.min(34, Math.floor((w - 13) / Math.max(3, h.length)))), { al: 'c', b: 1, noruby: true }) : emo(P, h, x + w / 2, y + t / 2, Math.min(w, t) * 0.62); }
     n = +m[1]; emo(P, m[1], x + w / 2, y + t * 0.4, t * 0.5); var per = 5, s = w * 0.13; for (i = 0; i < n; i++) dot(P, x + w / 2 + (i % per - (Math.min(per, n) - 1) / 2) * s, y + t * 0.76 + Math.floor(i / per) * s * 0.9, s * 0.3);
   }
   // 数える・かたち・ことば の1問
