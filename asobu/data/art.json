@@ -1,6 +1,7 @@
 {
  "_": "絵の一覧。絵を差し替えるときはここだけを書きかえる（画面のコードは絵の場所を知らない）。場所は asobu/ から見た位置。",
  "bg": { "_": "背景（img/bg/）。at＝マスの番号ごとの戦いの場所、title＝題名・特訓・着がえ、end＝おわりの画面。作り方は README", "title": "kusa", "end": "shiro", "at": ["kusa", "kusa", "mori", "mori", "kusa", "kusa", "yama", "shiro"] },
+ "map": { "_": "歩くマップの景色（img/map/{名前}.webp と .json）。章が進むごとに skins の順に替わり、終わりまで行くと初めに戻る。guests＝その章に町へ来るお客さん（people の名前）。戦いの背景は、1章が bg.at、2章からは {景色}_n（野）と {景色}_b（ボス）", "skins": ["kusa", "sabaku", "aki", "yoru", "sakura", "yuki", "kazan", "okashi", "umi", "sora"], "guests": ["hana", "shonin", "gaka", "hoshi", "kenshi", "yukiko", "kajiya", "pati", "sencho", "hiko"] },
  "hero": {
   "_": "男の子。{o}＝服（js/dress.js の OUTFITS、女の子と同じ7つ）、{w}＝もっている武器（w0＝素手）。lay と body は、余白のある絵の合わせ方［体の中心の横の割合, 足もとの縦の割合, 歩くときの倍率, 戦うときの倍率］。足の割合は dress.js の BOY_LEG",
   "idle": "img/boy/{o}_{w}_idle.webp",
@@ -162,6 +163,16 @@
  },
  "people": {
   "_": "町の人の絵［ふつう idle・うれしい joy］。絵が無い人（null）は町に出ない。320×320、足もとは縦299、左右のまん中",
+  "hana": { "idle": "img/people/hana_idle.webp", "joy": "img/people/hana_joy.webp" },
+  "shonin": { "idle": "img/people/shonin_idle.webp", "joy": "img/people/shonin_joy.webp" },
+  "gaka": { "idle": "img/people/gaka_idle.webp", "joy": "img/people/gaka_joy.webp" },
+  "hoshi": { "idle": "img/people/hoshi_idle.webp", "joy": "img/people/hoshi_joy.webp" },
+  "kenshi": { "idle": "img/people/kenshi_idle.webp", "joy": "img/people/kenshi_joy.webp" },
+  "yukiko": { "idle": "img/people/yukiko_idle.webp", "joy": "img/people/yukiko_joy.webp" },
+  "kajiya": { "idle": "img/people/kajiya_idle.webp", "joy": "img/people/kajiya_joy.webp" },
+  "pati": { "idle": "img/people/pati_idle.webp", "joy": "img/people/pati_joy.webp" },
+  "sencho": { "idle": "img/people/sencho_idle.webp", "joy": "img/people/sencho_joy.webp" },
+  "hiko": { "idle": "img/people/hiko_idle.webp", "joy": "img/people/hiko_joy.webp" },
   "osa": {
    "idle": "img/people/osa_idle.webp",
    "joy": "img/people/osa_joy.webp"

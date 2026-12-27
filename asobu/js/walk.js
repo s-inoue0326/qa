@@ -60,31 +60,41 @@
     var ro = new ResizeObserver(function () { size(); if (on) draw(); }); ro.observe(c); size(); guide();
 
     function shadow(px, py, w) { g.fillStyle = 'rgba(20,40,20,.28)'; g.beginPath(); g.ellipse(px, py, w * 0.34, w * 0.1, 0, 0, 7); g.fill(); }
+    // 地面は、画面より1マス広い下絵に描いておき、マスがずれたときだけ描き直す
+    // 地面は bed に描いておく。1マス動いたら、前の絵をずらして写し、新しく見えた所だけを描き足す（古い iPad でも歩きが引っかからないように）
+    var bed = document.createElement('canvas'), old = document.createElement('canvas'), bk = null;
+    function floor(B, x0, y0, nx, ny) {
+      var a = o.art, b = bk, key = [B, nx, ny, a.skin].join(), dx, dy, t; if (b && b.a === a && b.key === key && b.x === x0 && b.y === y0) return;
+      bk = { a: a, key: key, x: x0, y: y0 }; dx = b ? x0 - b.x : 0; dy = b ? y0 - b.y : 0;
+      if (!b || b.a !== a || b.key !== key || Math.abs(dx) >= nx || Math.abs(dy) >= ny) { [bed, old].forEach(function (c) { if (c.width !== nx * B || c.height !== ny * B) { c.width = nx * B; c.height = ny * B; } }); a.floor(bed.getContext('2d'), B, x0, y0, x0 + nx - 1, y0 + ny - 1); return; }
+      t = bed; bed = old; old = t; var c = bed.getContext('2d'); c.drawImage(old, -dx * B, -dy * B);
+      function strip(x, y, w, h) { if (!w || !h) return; c.save(); c.beginPath(); c.rect(x * B, y * B, w * B, h * B); c.clip(); a.floor(c, B, x0 + x, y0 + y, x0 + x + w - 1, y0 + y + h - 1, x * B, y * B); c.restore(); }
+      strip(dx > 0 ? nx - dx : 0, 0, Math.abs(dx), ny); strip(0, dy > 0 ? ny - dy : 0, nx, Math.abs(dy));
+    }
     function draw() {
       var B = U * k, w = c.width, h = c.height, e = t < 1 ? t : 1, hx = (fx + (x - fx) * e + 0.5) * B, hy = (fy + (y - fy) * e + 0.86) * B, mw = M.w * B, mh = M.h * B, foot = o.foot && o.foot() ? 190 * dpr : 0;   // foot＝画面のボタンが出ている間は、地図の下の端でも主人公がボタンに隠れないよう、下をあける
       cam = [Math.round(mw < w ? (mw - w) / 2 : Math.max(0, Math.min(mw - w, hx - w / 2))), Math.round(mh < h ? (mh - h) / 2 : Math.max(0, Math.min(mh - h + foot, hy - h * (foot && h < 480 * dpr ? 0.42 : 0.52))))];
-      var still = T && T.still, sx = Math.max(0, Math.floor(cam[0] / k)), sy = Math.max(0, Math.floor(cam[1] / k)), sw = Math.min(M.w * U - sx, Math.ceil(w / k) + 2), sh = Math.min(M.h * U - sy, Math.ceil(h / k) + 2);
-      g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#4b7f3a'; g.fillRect(0, 0, w, h); g.imageSmoothingEnabled = false; g.drawImage(o.art.ground, sx, sy, sw, sh, sx * k - cam[0], sy * k - cam[1], sw * k, sh * k);
-      for (var fy0 = mh - cam[1]; foot && fy0 < h; fy0 += B) g.drawImage(o.art.ground, sx, (M.h - 1) * U, sw, U, sx * k - cam[0], fy0, sw * k, B);
+      var still = T && T.still, cx0 = Math.floor(cam[0] / B), cy0 = Math.floor(cam[1] / B), cx1 = Math.floor((cam[0] + w) / B), cy1 = Math.floor((cam[1] + h) / B);
+      floor(B, cx0, cy0, Math.ceil(w / B) + 1, Math.ceil(h / B) + 1); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(bed, cx0 * B - cam[0], cy0 * B - cam[1]); g.imageSmoothingEnabled = true;
       hint.forEach(function (p, i) { if (i > 7) return; var z = k * (still ? 5 : 4.5 + 1.2 * Math.sin(time * 5 - i * 0.9)), px = (p[0] + 0.5) * B - cam[0], py = (p[1] + 0.5) * B - cam[1]; g.fillStyle = 'rgba(122,82,0,.55)'; g.fillRect(px - z / 2 - k, py - z / 2 - k, z + 2 * k, z + 2 * k); g.fillStyle = '#ffe14d'; g.fillRect(px - z / 2, py - z / 2, z, z); });
       var L = []; boxes = [];
       M.F.ev.forEach(function (ev, i) { var a = o.actor(ev, hx / B); if (!a) return; var p = M.where(ev, st); L.push({ y: p[1], x: p[0], a: a, e: ev, n: i }); if (a.gate && !st.done(ev)) (ev.block || []).forEach(function (q) { L.push({ y: q[1], x: q[0], a: a.gate, e: ev, n: i }); }); });
       (o.extras ? o.extras() : []).forEach(function (a) { L.push({ y: a.y, x: a.x, a: a, n: 0 }); });
       var fr = o.friend, te = e; if (fr) L.push({ me: 2, y: tf[1] + (tail[1] - tf[1]) * te }); L.push({ me: 1, y: fy + (y - fy) * e });
-      L.sort(function (a, b) { return a.y - b.y || (b.me || 0) - (a.me || 0); }); var j = 0, r0 = Math.max(0, Math.floor(cam[1] / B)), r1 = Math.min(M.h - 1, Math.ceil((cam[1] + h + o.art.TALL * k) / B));
+      L.sort(function (a, b) { return a.y - b.y || (b.me || 0) - (a.me || 0); }); var j = 0, r0 = cy0, r1 = cy1 + 7;
       function put(m) {
         g.imageSmoothingEnabled = true;
         if (m.me === 1) { var mv = t < 1; shadow(hx - cam[0], hy - cam[1], B * 1.1); sprite(g, o.hero.img, hx - cam[0], hy - cam[1] + B * (o.hero.body ? 0.02 : 0.06), B * 2 * (o.hero.body ? o.hero.body[2] : 1), face, mv && !still ? o.hero.leg : null, walked * 5.2, o.hero.body); return; }
         if (m.me === 2) { var ax = (tf[0] + (tail[0] - tf[0]) * te + 0.5) * B - cam[0], ay = (m.y + 0.8) * B - cam[1], go = t < 1 && !still ? Math.abs(Math.sin(walked * 4)) * B * 0.16 : 0; if (tail[0] === x && tail[1] === y) return; shadow(ax, ay, B * 0.9); sprite(g, fr.img, ax, ay - go + B * 0.04, B * 1.55, tface !== !!fr.flip); return; }
         var a = m.a, s = (a.size || 1) * B, X = (m.x + (a.dx || 0) + 0.5) * B - cam[0], Y = (m.y + (a.dy || 0) + 0.9) * B - cam[1]; if (X < -s || X > w + s || Y < -B || Y > h + 2 * s) return;
-        if (a.pixel) { g.imageSmoothingEnabled = false; Y = (m.y + 1) * B - cam[1]; g.drawImage(a.img, Math.round(X - a.img.width * k / 2), Math.round(Y - a.img.height * k), a.img.width * k, a.img.height * k); s = B; }
+        if (a.pixel) { var z0 = B / a.img.u; Y = (m.y + 0.92) * B - cam[1]; g.drawImage(a.img, X - a.img.width * z0 / 2, Y - (a.img.height - (a.img.dn || 0)) * z0, a.img.width * z0, a.img.height * z0); s = B; }
         else { if (!a.flat) shadow(X, Y, s * 0.8); sprite(g, a.img, X, Y + s * 0.03 + (still || !a.live ? 0 : -Math.abs(Math.sin(time * 2.4 + m.n)) * B * 0.06), s, a.flip); }
         if (m.e) boxes.push([X + cam[0] - s * (a.pixel ? 0.5 : 0.36), Y + cam[1] - s * (a.pixel ? 1 : 0.8), X + cam[0] + s * (a.pixel ? 0.5 : 0.36), Y + cam[1], m.e]);
         if (m.e && W.goal === m.e && a.gate !== true) { var yy = Y - (a.pixel ? 1.7 * B : s * 0.95) - (still ? 0 : Math.abs(Math.sin(time * 3.2)) * B * 0.18), z = B * 0.22; g.fillStyle = '#ffd22e'; g.strokeStyle = '#7a3600'; g.lineWidth = k * 1.5; g.lineJoin = 'round'; g.beginPath(); g.moveTo(X - z, yy - z * 1.3); g.lineTo(X + z, yy - z * 1.3); g.lineTo(X, yy); g.closePath(); g.stroke(); g.fill(); }
       }
       if (o.onHero) o.onHero((hx - cam[0]) / dpr, (hy - cam[1]) / dpr);
       for (var ry = r0; ry <= r1; ry++) {
-        var S = o.art.rows[ry]; if (S) { g.imageSmoothingEnabled = false; g.drawImage(S, sx, 0, sw, o.art.TALL, sx * k - cam[0], (ry + 1) * B - o.art.TALL * k - cam[1], sw * k, o.art.TALL * k); }
+        o.art.row(g, B, ry, cx0, cx1, -cam[0], -cam[1]);
         while (j < L.length && L[j].y < ry + 0.999) { if (L[j].y >= r0 - 2) put(L[j]); j++; }
       }
     }
@@ -97,10 +107,10 @@
     W.stop = function () { on = false; ro.disconnect(); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); window.removeEventListener('blur', blur); document.removeEventListener('visibilitychange', hide); };
     W.hint = function () { return hint; }; W.canvas = c; draw(); requestAnimationFrame(function (ms) { last = ms; frame(ms); }); root.Walk.now = W; return W;
   }
-  // 全体図（ちず）。1マス px ドットで描く
+  // 全体図（ちず）。1マス B 点で描く
   function overview(can, M, art, marks) {
-    var w = M.w * art.U, h = M.h * art.U, c = document.createElement('canvas'); c.width = w; c.height = h; var g = c.getContext('2d'); g.drawImage(art.ground, 0, 0); art.rows.forEach(function (r, i) { if (r) g.drawImage(r, 0, (i + 1) * art.U - art.TALL); });
-    can.width = w; can.height = h; g = can.getContext('2d'); g.drawImage(c, 0, 0); marks.forEach(function (m) { var z = m.size * art.U; g.drawImage(m.img, (m.x + 0.5) * art.U - z * (m.at ? m.at[0] : 0.5), (m.y + 1) * art.U - z, z, z * (m.img.naturalHeight || m.img.height) / (m.img.naturalWidth || m.img.width)); });
+    var B = 24, y; can.width = M.w * B; can.height = M.h * B; var g = can.getContext('2d'); art.floor(g, B, 0, 0, M.w - 1, M.h - 1); for (y = 0; y < M.h; y++) art.row(g, B, y, 0, M.w - 1, 0, 0);
+    marks.forEach(function (m) { var z = m.size * B; g.drawImage(m.img, (m.x + 0.5) * B - z * (m.at ? m.at[0] : 0.5), (m.y + 1) * B - z, z, z * (m.img.naturalHeight || m.img.height) / (m.img.naturalWidth || m.img.width)); });
   }
   root.Walk = { start: start, sprite: sprite, overview: overview, now: null };
 })(this);
