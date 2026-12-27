@@ -93,17 +93,32 @@
     }
 
     // ---- 店 ---- kinds＝並べる棚（w 武器・a 服・t 道具）
-    var TAB = { w: '武器', a: 'よろい', t: '道具' }, at = 'w';
+    var TAB = { w: '武器', a: 'よろい', t: '道具', g: 'ごはん' }, at = 'w', eat = '';
+    function hearts(id) { var n = C.hearts(E.s(), id); return '<div class="hts" data-yo="なかよしの ハート ' + n + 'つ。">' + R.food.lv.map(function (_, i) { return '<i class="' + (i < n ? 'on' : '') + '">♥</i>'; }).join('') + '</div>'; }
+    // ごはん：食べる子（eat）を選んで、買うとその場で食べる
+    function eater() {
+      var s = E.s(), a = E.friendArt(eat), f = s.friends.length > 1 ? '<div class="eap novb">' + s.friends.map(function (id) { var b = E.friendArt(id); return '<button data-e="' + id + '" class="' + (id === eat ? 'on' : '') + '" aria-label="' + E.esc(C.nameOf(s, id)) + '"><img src="' + b.idle + '" alt="" loading="lazy"' + (b.flip ? ' class="fl"' : '') + '></button>'; }).join('') + '</div>' : '';
+      return '<div class="eat"><img src="' + a.idle + '" alt=""' + (a.flip ? ' class="fl"' : '') + '><div class="grow"><b>' + E.esc(C.nameOf(s, eat)) + '</b>' + hearts(eat) + '<div class="sub">' + (C.foodLeft(s, eat, E.today()) > 0 ? 'どれを食べる？' : 'おなかいっぱい！ また明日。') + '</div></div></div>' + f;
+    }
+    async function feed(t, ret) {
+      var s = E.s(), me = E.at(), id = eat, nm = E.esc(C.nameOf(s, id)), a = E.friendArt(id), ds = '<img class="msb" src="' + pic(t) + '" alt=""><br><b>' + t.name + '</b><div class="msw">' + E.coins(t.coin) + '</div>';
+      if (C.foodLeft(s, id, E.today()) < 1) return E.ask('<img class="msb" src="' + a.joy + '" alt=""><br>' + nm + 'は、おなかいっぱい！<br>また明日あげよう。', ['もどる']);
+      if (s.coin < t.coin) return E.ask(ds + '<div class="sub">コインが あと' + (t.coin - s.coin) + 'まい</div>', ['もどる']);
+      if (await E.ask(ds, ['買ってあげる', 'もどる']) || !await pay(t, t.coin, 1)) return; var r = C.feed(s, id, t.id, E.today()); if (!r) return; E.log('buy', t.id); await E.save(); if (E.at() !== me) return;
+      Sound.play('get'); setTimeout(function () { if (E.at() === me) Sound.play(r.up ? 'win' : 'heal'); }, 700);
+      await E.ask('<div class="eas"><img class="ea1' + (a.flip ? ' fl' : '') + '" src="' + a.joy + '" alt=""><img class="ea2" src="' + pic(t) + '" alt=""></div><b>' + (r.like ? t.name + 'が大好き！' : 'おいしい！') + '</b>' + hearts(id) + '<div class="sub">' + (r.up ? (r.hearts === R.food.lv.length ? nm + 'は、最高の相棒だ！' : 'ハートが' + r.hearts + 'つになった！') : 'もっと仲よくなった！') + '</div>', ['やったね']);
+      if (E.at() === me) ret();
+    }
     function shop(o) {
-      var s = E.s(), tabs = o.tabs; if (tabs.indexOf(at) < 0) at = tabs[0]; var best = at === 't' ? null : C.nextItem(s, at), P = E.ART.people[o.who], y = 0;
-      E.show('<div class="top"><div class="me" style="font-size:22px">' + o.name + '</div><span class="cnt mn">' + E.coins(s.coin) + '</span>' + E.BK + '</div><div class="shw"><div class="msh">' + (P ? '<img src="' + P.idle + '" alt="">' : '') + (tabs.length > 1 ? tabs.map(function (k) { return '<button data-t="' + k + '" class="' + (k === at ? 'on' : '') + '" aria-pressed="' + (k === at) + '"><img src="' + pic(k === 't' ? R.tools.list[0] : GameRules.find(R.items, k === 'w' ? 'w1' : 'a3')) + '" alt="">' + TAB[k] + '</button>'; }).join('') : '<div class="grow">' + o.say + '</div>') + '</div><div class="scr"><div class="in2"><div class="mss">' + (at === 't' ? R.tools.list.map(function (t) {
+      var s = E.s(), tabs = o.tabs; if (tabs.indexOf(at) < 0) at = tabs[0]; if (at === 'g' && s.friends.indexOf(eat) < 0) eat = s.friend; var best = at === 't' || at === 'g' ? null : C.nextItem(s, at), P = E.ART.people[o.who], y = 0;
+      E.show('<div class="top"><div class="me" style="font-size:22px">' + o.name + '</div><span class="cnt mn">' + E.coins(s.coin) + '</span>' + E.BK + '</div><div class="shw"><div class="msh">' + (P ? '<img src="' + P.idle + '" alt="">' : '') + (tabs.length > 1 ? tabs.map(function (k) { return '<button data-t="' + k + '" class="' + (k === at ? 'on' : '') + '" aria-pressed="' + (k === at) + '"><img src="' + pic(k === 't' ? R.tools.list[0] : GameRules.find(R.items, k === 'w' ? 'w1' : 'a3')) + '" alt="">' + TAB[k] + '</button>'; }).join('') : '<div class="grow">' + (at === 'g' ? eater() : o.say) + '</div>') + '</div><div class="scr"><div class="in2"><div class="mss">' + (at === 't' ? R.tools.list.map(function (t) {
         var n = C.toolN(s, t.id); return '<button class="msi" data-g="' + t.id + '"><img src="' + pic(t) + '" alt=""><span class="nm2">' + t.name + '</span><span class="mft">' + E.coins(t.coin) + '</span>' + (n ? '<i class="bd">' + n + '</i>' : '') + '</button>';
-      }) : C.items(at).filter(function (x) { return x.id !== 'w0'; }).map(function (it) {
+      }) : at === 'g' ? R.food.list.map(function (t) { return '<button class="msi" data-f="' + t.id + '"><img src="' + pic(t) + '" alt=""><span class="nm2">' + t.name + '</span><span class="mft">' + E.coins(t.coin) + '</span></button>'; }) : C.items(at).filter(function (x) { return x.id !== 'w0'; }).map(function (it) {
         var has = C.has(s, it.id), use = s.hero[at] === it.id, lk = !has && C.T.eff(s.hero) < it.lv; return '<button class="msi' + (use ? ' use' : has ? ' has' : lk ? ' lk' : '') + (best && best.id === it.id && C.canBuy(s, it) ? ' best' : '') + '" data-i="' + it.id + '"><img src="' + pic(it) + '" alt="" loading="lazy"><span class="nm2">' + it.name.replace(/ノ(?=.{2})/, 'ノ<wbr>') + '</span><span class="mft">' + (use ? '使っている' : has ? '持っている' : lk ? '🔒 レベル' + it.lv : E.coins(it.coin)) + '</span>' + (it.type ? '<i class="tp">' + E.blk(it.type) + '</i>' : '') + '</button>';
       })).join('') + '</div></div></div></div>');
       function again() { y = $('.scr') ? $('.scr').scrollTop : 0; shop(o); if ($('.scr')) $('.scr').scrollTop = y; }
       on('#bk', function () { E.done(); }); on('[data-t]', function (b) { at = b.dataset.t; shop(o); say(TAB[at] + '。'); });
-      on('[data-i]', function (b) { gear(GameRules.find(R.items, b.dataset.i), again); }); on('[data-g]', function (b) { tool(C.tool(b.dataset.g), again); });
+      on('[data-i]', function (b) { gear(GameRules.find(R.items, b.dataset.i), again); }); on('[data-g]', function (b) { tool(C.tool(b.dataset.g), again); }); on('[data-f]', function (b) { feed(C.food(b.dataset.f), again); }); on('[data-e]', function (b) { eat = b.dataset.e; var x = $('.eap').scrollLeft; again(); $('.eap').scrollLeft = x; });
       var u = $('.msi.best') || $('.msi.use'); if (u && u.offsetTop > $('.scr').clientHeight * 0.7) $('.scr').scrollTop = u.offsetTop - $('.scr').clientHeight * 0.4;
     }
     // 道具を選ぶ（戦いの中・歩いている時）。l＝[{ id, off 使えない理由の短い言葉 }]。選んだ id か null
@@ -113,7 +128,7 @@
         document.body.appendChild(o); function fin(v) { o.remove(); ok(v); } on('#bk', function () { fin(null); }, o); on('[data-g]', function (b) { fin(b.dataset.g); }, o);
       });
     }
-    return { shop: shop, pick: pick, pay: pay };
+    return { shop: shop, pick: pick, pay: pay, hearts: hearts };
   }
   var api = { make: make, Kai: Kai };
   if (typeof module !== 'undefined') module.exports = api; else root.Mise = api;

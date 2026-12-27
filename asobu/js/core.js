@@ -508,6 +508,14 @@
       if (!C.canTool(s, id)) return false; var t = C.tool(id); toolAdd(s, id, -1);
       ['hero', s.friend].forEach(function (k) { if (t.rate) s.hurt[k] = Math.max(0, C.maxHp(s, k) - C.hpOf(s, k) - Math.round(C.maxHp(s, k) * t.rate)); if (t.mp) s.tire[k] = Math.max(0, C.maxMp(s, k) - C.mpOf(s, k) - Math.round(C.maxMp(s, k) * t.mp)); }); return true;
     };
+    // ---- モンスターのごはん（rules.json の food） ---- s.naka[仲間] = { n 点, d 日, c その日に食べた数 }
+    C.food = function (id) { return G.find(R.food.list, id); };
+    C.hearts = function (s, id) { var n = ((s.naka || {})[id] || {}).n || 0; return R.food.lv.filter(function (v) { return n >= v; }).length; };
+    C.foodLeft = function (s, id, day) { var k = (s.naka || {})[id]; return R.food.perDay - (k && k.d === day ? k.c : 0); };
+    C.feed = function (s, id, food, day) {                          // 買って、その場で食べる。返す物：like 好物か、up ハートが増えたか、hearts いまの数
+      var f = C.food(food), was = C.hearts(s, id); if (!f || s.friends.indexOf(id) < 0 || s.coin < f.coin || C.foodLeft(s, id, day) < 1) return null; s.coin -= f.coin; s.naka = s.naka || {};
+      var k = s.naka[id] = s.naka[id] || { n: 0, d: '', c: 0 }, like = f.type === mon(id).type; if (k.d !== day) { k.d = day; k.c = 0; } k.c++; k.n += like ? R.food.like : R.food.add; return { like: like, hearts: C.hearts(s, id), up: C.hearts(s, id) > was };
+    };
     C.buyPot = function (s) { if (s.pot >= R.heal.max || s.coin < R.heal.price) return false; s.coin -= R.heal.price; s.pot++; return true; };
 
     // ---- たてる ----

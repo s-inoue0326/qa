@@ -33,4 +33,9 @@ B = C.startBattle(s, 0, 'e01', true); B.enemy.hp = B.enemy.s.hp = 1e6; B.ask = 9
 B.up = 1.5; if (C.toolUse(s, B, 'chikara')) ng('技より弱い力で上書き'); B.shield = null; C.toolUse(s, B, 'mamori'); if (!B.shield || B.shield.rate !== 0.5 || B.shield.left !== 1) ng('守りの木の実');
 s.tool.mizu = 1; s.hurt.hero = 50; s.tire.hero = 9; if (!C.takeTool(s, 'big') || s.hurt.hero) ng('歩いて回復'); if (!C.takeTool(s, 'mizu') || s.tire.hero >= 9) ng('歩いてMP'); if (C.canTool(s, 'mamori')) ng('歩いて守り');
 s.coin = 100; s.pot = 9; if (C.buyTool(s, 'pot', 1)) ng('持てる数'); s.tool.mizu = 0; if (!C.buyTool(s, 'mizu', 1) || C.buyTool(s, 'mizu', 1) || s.coin !== 40) ng('道具を買う');
+// ごはん：強さは変わらない、1日の数、好物、ハートはへらない、コインが足りなければ何も起きない
+s = C.newSave(3); s.friend = 'p1'; s.friends = ['p1']; s.coin = 1000; var st0 = JSON.stringify([C.heroStats(s), C.friendStats(s, 'p1'), s.hero.exp]), last = 0, dd; if (R.food.list.map(function (f) { return f.type; }).sort().join() !== C.TYPES.slice().sort().join()) ng('どの属性にも好物が1つ');
+for (dd = 0; dd < 12; dd++) for (i = 0; i < 5; i++) { var cc = s.coin, o = C.feed(s, 'p1', i % 2 ? 'g3' : 'g0', 'd' + dd); if (!!o !== i < R.food.perDay || !o && s.coin !== cc) ng('1日の数 ' + dd + ' ' + i); if (C.hearts(s, 'p1') < last) ng('ハートがへった'); last = C.hearts(s, 'p1'); }
+if (last !== R.food.lv.length || JSON.stringify([C.heroStats(s), C.friendStats(s, 'p1'), s.hero.exp]) !== st0) ng('ごはんで強さが変わった・ハートがたまらない ' + last); s.coin = 1; if (C.feed(s, 'p1', 'g0', 'z') || s.coin !== 1) ng('コイン不足のごはん'); s.coin = 99; if (C.feed(s, 'p9', 'g0', 'z') || s.coin !== 99) ng('いない子のごはん');
+
 console.log(bad ? 'NG ' + bad + '件' : 'OK 店・道具・払い方（武器 ' + (W.length - 1) + '本、値段 ' + Object.keys(prices).length + '通り）'); process.exit(bad ? 1 : 0);
