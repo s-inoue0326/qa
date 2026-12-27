@@ -42,7 +42,7 @@
     function ui() {
       var t = function (k, n, c) { return '<button data-t="' + k + '" class="' + (c || '') + '">' + I[k] + '<span>' + F(n) + '</span></button>'; }, m = function (k, n) { return '<button data-c="' + k + '" aria-label="' + n + '">' + I[k] + '</button>'; }, h = document.createElement('div'); h.innerHTML =
         '<div class="tc-top"><button data-x="day" aria-label="夜にする"></button><button data-x="in" class="tc-hid" aria-label="中を見る">' + I.inside + '</button>' + (opt.small ? '' : '<button data-x="new" class="tc-hid" aria-label="まっさらにする">' + I.trash + '</button>') + '<button data-x="walk" class="tc-go"></button><button data-x="back">' + I.l + 'もどる</button></div>'
-        + '<div class="tc-tool">' + t('put', '置《お》く') + t('dye', 'ぬる') + t('cut', 'こわす', 'cut') + t('turn', '向《む》き') + '<button data-x="undo">' + I.undo + '<span>' + F('1つもどす') + '</span></button><button data-x="redo">' + I.redo + '<span>やりなおす</span></button></div><button class="tc-bed go" data-x="rest" hidden>' + I.bed + '<span>' + F('休《やす》む') + '</span></button><button class="tc-bed tc-act" data-x="act" hidden></button><button class="tc-q" data-x="look" hidden></button>'
+        + '<div class="tc-tool">' + t('put', '置《お》く') + t('dye', 'ぬる') + t('cut', 'こわす', 'cut') + t('turn', '向《む》き') + '<button data-x="undo">' + I.undo + '<span>' + F('1つもどす') + '</span></button><button data-x="redo">' + I.redo + '<span>やりなおす</span></button></div><button class="tc-bed go" data-x="rest" hidden>' + I.bed + '<span>' + F('休《やす》む') + '</span></button><button class="tc-bed tc-act" data-x="act" hidden></button><button class="tc-q" data-x="look" hidden></button><button class="tc-q tc-g" data-x="goto" hidden aria-label="町の あいている場所へ行く"></button>'
         + '<div class="tc-cam">' + m('ccw', '左へまわす') + m('u', '奥へ') + m('cw', '右へまわす') + m('l', '左へ') + m('home', 'はじめの向き') + m('r', '右へ') + m('minus', '遠く') + m('d', '手前へ') + m('plus', '近く') + '</div>'
         + '<div class="tc-bar"><div class="tc-tab">' + C.GROUPS.map(function (g) { return '<button data-g="' + g.k + '"><i></i>' + F(g.n) + '</button>'; }).join('') + '</div><div class="tc-pal"></div></div><div class="tc-msg"></div>';
       while (h.firstChild) el.appendChild(h.firstChild);
@@ -63,7 +63,7 @@
       var p = $('.tc-pal'); p.innerHTML = ''; C.LIST.filter(function (b) { return b.g === grp && (!b.buy || !opt.have || opt.have[b.k] > 0); }).sort(function (a, b) { return opt.have ? (b.buy || 0) - (a.buy || 0) || a.id - b.id : a.id - b.id; }).forEach(function (b) { var x = document.createElement('button'); x.dataset.b = b.id; x.appendChild(pics[b.id]); var n = document.createElement('span'); n.innerHTML = F(b.n); x.appendChild(n); if (b.buy && opt.have) x.appendChild(document.createElement('em')); x.setAttribute('aria-label', kana(b.n)); x.addEventListener('click', function () { pick = b.id; if (tool !== 'dye' || b.g === 'kagu') tool = 'put'; snd('tap'); say(b.n); marks(); }); p.appendChild(x); });
       p.scrollLeft = 0; $$('.tc-pal span').forEach(function (n) { var w = n.scrollWidth, m = n.parentNode.clientWidth - 4; if (w > m) n.style.transform = 'scale(' + m / w + ')'; });
     }
-    function marks() {
+    function marks() { chip();
       $$('[data-t]').forEach(function (b) { b.classList.toggle('on', b.dataset.t === tool); }); $$('[data-g]').forEach(function (b) { b.classList.toggle('on', b.dataset.g === grp); }); $$('[data-b]').forEach(function (b) { b.classList.toggle('on', +b.dataset.b === pick && (tool === 'put' || tool === 'dye')); });
       $$('.tc-pal em').forEach(function (n) { var k = W.left(+n.parentNode.dataset.b); n.textContent = k; n.parentNode.classList.toggle('none', !k); });   // 買った家具の、あと置ける数
       $('[data-x="undo"]').disabled = !W.steps(); $('[data-x="redo"]').disabled = !W.again(); $('[data-x="in"]').classList.toggle('on', !!cap); $('[data-x="day"]').innerHTML = day ? I.moon : I.sun; $('[data-x="walk"]').innerHTML = A ? I.put + '<span>' + F('建《た》てる') + '</span>' : I.walk + '<span>' + F('歩《ある》く') + '</span>'; $('[data-x="walk"]').hidden = !root.Aruku3D; el.classList.toggle('walk', !!A);
@@ -86,12 +86,12 @@
         var i = await ask('何《なに》も無《な》い土地《とち》にする？<br>今《いま》の家《いえ》は しまっておくよ。', [['home', 'このまま'], ['trash', '何《なに》も無《な》い土地《とち》']].concat(old ? [['undo', 'しまった家《いえ》にもどす']] : [])); if (!i || dead) return; var was = W.pack(), full = W.blocks + W.kagu > 0, back = i === 2 && C.make(old, RULE); if (back && back.broken) return msg('しまった家《いえ》を 読《よ》めなかった。', 3000);
         if (full) { old = was; if (opt.onOld) opt.onOld(was); } if (back) { W = back; V.use(W); if (cap) V.cap(cap = 0); } else W.clear(); snd('big'); done(); flush();
       },
-      act: function () { if (spotT) spotT.f(); }, look: function () { asked(); },
+      act: function () { if (spotT) spotT.f(); }, look: function () { asked(); }, goto: function () { visit(); },
       walk: function () { var t = Date.now(); if (t - turned < 700) return; turned = t; if (A) stand(); else stroll(); }, back: function () { close(); }
     };
     function hasLamp() { for (var i = 0; i < W.a.length; i++) { var b = C.BY[W.a[i] >> 2]; if (b && b.lamp) return true; } return false; }
     function tallest() { for (var i = W.a.length - 1; i >= 0; i--) if (W.a[i]) return Math.floor(i / (C.W * C.D)); return 0; }
-    function done() { marks(); chip(); need = 2; store(); if (mate && mate.joy < 0.3) mate.joy = 0.7; if (A) loose(); }
+    function done() { marks(); need = 2; store(); if (mate && mate.joy < 0.3) mate.joy = 0.7; if (A) loose(); }
     // 歩いている時に、もどす・向き などで体がブロックに うまったら、すぐ上の空いた所へ出す
     function loose() { var q = A.player, y = q.y; if (q.free(q.x, y, q.z)) return; for (y = Math.floor(y); y < C.H + 2; y++) if (q.free(q.x, y + 0.01, q.z)) return q.put(q.x, y + 0.01, q.z); }
     var old = opt.old || null, turned = 0, resting = false, mate = null;
@@ -100,7 +100,7 @@
     var why = { have: 'これは、持《も》っている分《ぶん》を 全部《ぜんぶ》 置《お》いたよ。', space: 'そこには置《お》けないよ。', out: '土地《とち》の外《そと》には置《お》けないよ。', body: '自分《じぶん》が立《た》っている所《ところ》だよ。', full: 'ブロックは、ここまで。<br>いらない所《ところ》を こわすと、また置《お》けるよ。', kagu: '家具《かぐ》は、ここまで。<br>いらない物《もの》を こわすと、また置《お》けるよ。', dye: 'ブロックを さわると、色《いろ》が変《か》わるよ。', pick: '色《いろ》や ブロックを 選《えら》んでね。', same: '', floor: 'これより下《した》は ほれないよ。', none: '' };
     function no(w, c) { snd('guard'); if (c) V.flash(c[0], c[1], c[2], '#ff5a4d'); need = 2; if (why[w]) msg(why[w]); else if (tool === 'turn') msg('家具《かぐ》と やねの向《む》きを変《か》えられるよ。'); }
     function touch(px, py) {
-      if (A && !inland(A.player.x, A.player.z)) return;                          // 町の中では 置かない（道具も かくれている）
+      if (A && !inland(A.player.x, A.player.z)) { if (spotT && !$('.tc-ov')) { snd('tap'); spotT.f(); } return; }   // 町の中では 置かない（道具も かくれている）。さわると、近くの人と話す
       var c = A ? A.camera : cam, r = el.getBoundingClientRect(), v = new T3.Vector3((px - r.left) / r.width * 2 - 1, -(py - r.top) / r.height * 2 + 1, 0.5).unproject(c), o = c.position, d = v.sub(o).normalize(), h = W.ray([o.x + C.W / 2, o.y + C.BASE, o.z + C.D / 2], [d.x, d.y, d.z], tool === 'cut' || tool === 'dye', A ? roof : cap); if (!h) return;
       if (A && Math.hypot(h.cell[0] - 15.5 - A.player.x, h.cell[2] - 15.5 - A.player.z) > 9) return msg('もう少《すこ》し 近《ちか》くへ行《い》こう。'); var q = h.cell, R;
       if (tool === 'put') {
@@ -203,7 +203,7 @@
       im = x.createImageData(n, n); for (j = 0; j < n; j++) for (i = 0; i < n * 4; i++) im.data[j * n * 4 + i] = px[(n - 1 - j) * n * 4 + i]; x.putImageData(im, 0, 0); r2.dispose(); V.unlot(g); return c;
     }
     async function raise(i) {
-      var l = TM.offer(), k = await ask('ここに、何《なに》を 建《た》てる？', l.map(function (k) { return ['', root.TochiMachi.BY[k].n, thumb(k)]; }).concat([['l', 'あとで']])); if (dead || !(k < l.length) || !TM.build(i, l[k])) return; lot(i); keepTown(); snd('big'); spotT = null; if (mate) mate.joy = 2;
+      var l = TM.offer(), k = await ask('ここに、何《なに》を 建《た》てる？', l.map(function (k) { return ['', root.TochiMachi.BY[k].n, thumb(k)]; }).concat([['l', 'あとで']])); if (dead || !(k < l.length) || !TM.build(i, l[k])) return; lot(i); keepTown(); chip(); snd('big'); spotT = null; if (mate) mate.joy = 2;
       var L = root.TochiMachi.LOTS[i]; for (var n = 0; n < 8; n++) V.puff(L.x + 16 + Math.random() * 9, 3 + Math.random() * 3, L.z + 16 + Math.random() * 9, ['#ffd84d', '#ffffff', '#ff93c0', '#7fd8cf'][n % 4], 5);
       var q = A && A.player; if (q && !q.free(q.x, q.y, q.z)) { var f = root.TochiMachi.front(L); q.put(f[0], 0.02, f[1]); A.cam.snap(); } msg(root.TochiMachi.BY[l[k]].n + 'が できた！<br>住《す》む人《ひと》も やってきたよ。', 3600);
     }
@@ -217,12 +217,15 @@
         TM.d.q = null; TM.love(q.k); keepTown(); lot(i); chip(); snd('big'); spotT = null; setTimeout(function () { if (folk[i]) folk[i].joy = 3; need = 2; }, 60); return ask('ありがとう！ すてきだね。<br>お礼《れい》に、ここへ 花《はな》を うえたよ。', [['home', 'やった！']], both(portrait(w, 'joy'), hearts(b.love + 1)));
       }
       TM._w = W; var a = TM.ask(i), l = [['home', 'またね']]; if (a) l.unshift(['yomi', 'お願《ねが》いを 聞《き》く']); l.push(['turn', '引《ひ》っこしてもらう']); r = await ask(b.love >= 3 ? 'いつも ありがとう。<br>この町《まち》が 大《だい》すきだよ！' : 'こんにちは！<br>いい町《まち》だね。', l, both(portrait(w), hearts(b.love))); if (dead) return; r = l[r][0];
-      if (r === 'turn') { if (await ask(b.kind.n + 'を、ほかの場所《ばしょ》へ 引《ひ》っこす？', [['home', 'このまま'], ['turn', '引《ひ》っこす']]) !== 1 || dead) return; TM.move(i); lot(i); keepTown(); spotT = null; return msg('好《す》きな場所《ばしょ》の しるしの前《まえ》で<br>「ここに建《た》てる」を おそう。', 4500); }
+      if (r === 'turn') { if (await ask(b.kind.n + 'を、ほかの場所《ばしょ》へ 引《ひ》っこす？', [['home', 'このまま'], ['turn', '引《ひ》っこす']]) !== 1 || dead) return; TM.move(i); lot(i); keepTown(); chip(); spotT = null; return msg('好《す》きな場所《ばしょ》の しるしの前《まえ》で<br>「ここに建《た》てる」を おそう。', 4500); }
       if (r !== 'yomi' || !a) return; a.k = b.kind.k; r = await ask((q ? '前《まえ》の人《ひと》の お願《ねが》いは、おしまいにするね。<br>' : '') + word(a), [['put', 'いいよ！'], ['l', '今《いま》は やめておく']], a.t === 'count' && !TM.lv ? both(w, dots(a.n, a.n, C.BY[a.h].c)) : portrait(w)); if (dead || r) return; TM.d.q = a; keepTown(); chip(); grp = 'iro'; pick = a.h; tool = 'put'; pal(); marks(); msg('家《いえ》にもどって、置《お》いてみよう。<br>できたら、また 話《はな》しに来《き》てね。', 4500);
     }
     function both(a, b) { var d = document.createElement('div'); d.className = 'tc-two'; d.appendChild(typeof a === 'string' ? portrait(a) : a); d.appendChild(b); return d; }
     function hearts(n) { var d = document.createElement('div'); d.className = 'tc-hearts'; for (var i = 0; i < 3; i++) d.innerHTML += '<svg viewBox="0 0 24 24"><path d="M12 20.500C4 14.500 3 11 3 8.500A4.700 4.700 0 0 1 12 6.500 4.700 4.700 0 0 1 21 8.500C21 11 20 14.500 12 20.500z" fill="' + (i < n ? '#ff5a86' : '#e6dcc8') + '" stroke="#5b3a1e" stroke-width="2"/></svg>'; return d; }
-    function chip() { var c = $('.tc-q'), q = TM && TM.d.q; c.hidden = !q; if (q) { c.innerHTML = ''; c.appendChild(portrait(root.TochiMachi.BY[q.k].who)); c.setAttribute('aria-label', 'お願いを見る'); } }   // 受けている お願い（押すと、もう一度見られる）
+    function chip() { var c = $('.tc-q'), q = TM && TM.d.q, g = $('.tc-g'), n = TM ? TM.stock() : 0; g.hidden = !n || !A || !free(); g.innerHTML = I.home + '<em>' + n + '</em>'; c.hidden = !q; if (q) { c.innerHTML = ''; c.appendChild(portrait(root.TochiMachi.BY[q.k].who)); c.setAttribute('aria-label', 'お願いを見る'); } }   // 受けている お願い（押すと、もう一度見られる）
+    // 建てられる時の しるし（家の絵と数）。押すと、あいている場所の前へ行く
+    function free() { return root.TochiMachi.LOTS.filter(function (l) { return !TM.at(l.i); })[0]; }
+    function visit() { var l = free(), f; if (!A || !l || !TM.stock() || $('.tc-ov')) return; f = root.TochiMachi.front(l); var d = [[0, 1], [1, 0], [0, -1], [-1, 0]][l.r]; A.player.put(f[0] + d[0], 0.02, f[1] + d[1]); A.cam.snap([0, Math.PI / 2, Math.PI, -Math.PI / 2][l.r]); if (mate) { mate.trail = []; } spotT = null; msg('ここに 建《た》てられるよ。<br>ほかの場所《ばしょ》でも いいよ。', 3500); }
     async function asked() { var q = TM.d.q; if (!q || $('.tc-ov')) return; var w = root.TochiMachi.BY[q.k].who; await ask(word(q), [['put', 'わかった']], q.t === 'count' && !TM.lv ? both(w, dots(q.n, q.n, C.BY[q.h].c)) : portrait(w)); }
 
     // ---- 1コマ ----
@@ -250,7 +253,7 @@
       V = root.TochiView.make(T3, scene); photo(); V.use(W); ui(); town(); chip(); friend(); cv.addEventListener('webglcontextrestored', function () { need = 2; }); if (el.clientWidth < el.clientHeight) { K.d = G0.d = 25; } size();
       cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', move); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('wheel', wheel, { passive: false }); cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
       root.addEventListener('resize', size); document.addEventListener('visibilitychange', hid); root.addEventListener('pagehide', flush); if (BGM) BGM.play('build'); raf = requestAnimationFrame(frame); if (!root.Aruku3D) { $('.tc-load').remove(); return over; }
-      return stroll(door()).then(function () { if (dead) return over; $('.tc-load').remove(); msg('おかえり！', 2200); return over; });
+      return stroll(door()).then(function () { if (dead) return over; $('.tc-load').remove(); TM && TM.stock() ? msg('おかえり！<br>門《もん》の外《そと》に、町《まち》の 建物《たてもの》を 建《た》てられるよ。', 4500) : msg('おかえり！', 2200); return over; });
     }).catch(function (e) { dead = true; cancelAnimationFrame(raf); el.remove(); if (root.Pad) root.Pad.field = field0; root.Tochi.now = null; throw e; });
   }
   root.Tochi = { open: open, now: null, hold: false };

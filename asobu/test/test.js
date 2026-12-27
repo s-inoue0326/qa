@@ -250,4 +250,6 @@ Object.keys(R.mode).forEach(function (hard) { ['random', 'normal'].forEach(funct
   });
   s.hero.won = 0; if (C.tale(s) || C.records(s).length) ng('1章に頼みごと'); s.hero.won = R.boss.order.length; if (C.tale(s) || C.records(s).length !== R.boss.order.length) ng('全部の後'); s.hero.won = 3; s.tale = { w: 2, i: 2, on: true, n: 5 }; if (C.tale(s).phase !== 'hear') ng('次の章で頼みごとが始めにもどる');
 })();
+// 町の力（自分の家のまわり）：正解だけで1ふえ、まちがいでは変わらず、減らない
+(function () { var s = C.newSave(5); C.solved(s, false); if (C.machi(s) !== 0) ng('町の力：まちがいで増えた'); C.solved(s, true); s.clear = 2; s.kagu = { sofa: 2 }; if (C.machi(s) !== 1 + 10 + 6) ng('町の力 ' + C.machi(s)); })();
 console.log(bad ? 'NG ' + bad + '件' : 'OK'); process.exit(bad ? 1 : 0);
