@@ -7,7 +7,7 @@
 ## 呼び方
 
 ```html
-<script src="race/race.js?r=15"></script>
+<script src="race/race.js?r=16"></script>
 ```
 ```js
 Race.open({
@@ -93,8 +93,8 @@ Race.open({
 
 `Race.open({ small: true })`。選ぶ画面を出さず、すぐ3問（1問で門2つ）→レース。ハンドルは「おまかせ」、アクセルは自動、相手は「やさしい」。文字はひらがなだけ。「もどる」は閉じて、呼んだ画面へ。「もう1回」のたびに2つのコースが入れかわる。問題に `say` があり、Yomi.auto のときは声で読む。みんなで対戦の入口は出ない。
 
-## コース（?r=14〜 5本）
-やさしい順に sakura・shima・yuki・tani・omocha（race.js の COURSES：id・名前・ひとこと）。選ぶ画面の「コース」を押すと絵（m/pic_<id>.webp 480x300）が並ぶ。結果の「次のコースへ」と、small の「もう1回」は この順に進む。
+## コース（?r=14〜、?r=16 で 7本）
+やさしい順に sakura・okashi・shima・yuki・tani・omocha・obake（race.js の COURSES：id・名前・ひとこと）。選ぶ画面の「コース」を押すと絵（m/pic_<id>.webp 480x300）が並ぶ。結果の「次のコースへ」と、small の「もう1回」は この順に進む。
 足し方：course2.py と courses_new.py（project-files ゲーム/レース/作り方/）で m/<id>.glb と .json を書き出す → COURSES に1行 → pic.js で写真をとって絵にする → `test/test.js <id>`・net.js・party.js・goal.js（全コース）と cshot.js の写真で点検 → 版（?r=）を上げる。
 .json の仕かけ（無ければ使わない）：
 - `wd`・`isl`・`lL`・`lR`：道の半分の幅、分かれ道の島の半分の幅、左の道・右の道の高さ（1周の点ごと）。`gap`：谷 [始め, 終わり]。落ちずに必ずとぶ
@@ -122,3 +122,10 @@ Race.open({
 - まちがえた時は、答えと短い理由を見せて、最後にもう一度。
 - 1台の対戦でも2問目が「形」（「はじめて」を選んだ人は出ない）。段は選んだ学年、「いつもの」の人は `_ka`。
 - 点検：`node test/katachi.js`。画面は project-files 作り方/ の mon.js（1人）・pk.js（分けた画面）・tsub.js（あそぶページから通し）。
+
+## お菓子の国・おばけの森（?r=16〜）
+
+- okashi：道幅いっぱいのゼリー（`ramps` の形 'jelly'）で3回つづけてはねる。ころがるドーナツ（movers 'donut'）。
+- obake：夜。道を横切るおばけ（movers 'oba'。ころがらず ふわふわし、顔は走ってくる人の方。こわくしない）、トンネル、分かれ道。
+- 物は `m/props3.glb`（project-files 作り方/ の props3.py）、コースの表は courses_new2.py。
+- 星のカップ＝okashi・omocha・obake。コースを選ぶ画面は横長で4列2段（7本＋カップの箱）。8本目を足すときは この画面の並びから考える。

@@ -5,9 +5,9 @@
   'use strict';
   var BASE = (document.currentScript && document.currentScript.src || '').replace(/[^/]*$/, ''), VER = (document.currentScript && (document.currentScript.src.match(/\?.*$/) || [''])[0]) || '';
   // コース：[id, 名前, どんなコースか]。やさしい順。絵は m/pic_<id>.webp
-  var COURSES = [['sakura', '桜《さくら》の道《みち》', '広《ひろ》くて走《はし》りやすい'], ['shima', '緑《みどり》の島《しま》', 'トンネルとジャンプ'], ['yuki', '夜《よる》の雪山《ゆきやま》', '曲《ま》がり道《みち》がいっぱい'], ['tani', '夕日《ゆうひ》の谷《たに》', '谷《たに》をとびこえる'], ['omocha', 'おもちゃ工場《こうじょう》', '床《ゆか》が動《うご》く']];
+  var COURSES = [['sakura', '桜《さくら》の道《みち》', '広《ひろ》くて走《はし》りやすい'], ['okashi', 'お菓子《かし》の国《くに》', 'ゼリーで3回《かい》はねる'], ['shima', '緑《みどり》の島《しま》', 'トンネルとジャンプ'], ['yuki', '夜《よる》の雪山《ゆきやま》', '曲《ま》がり道《みち》がいっぱい'], ['tani', '夕日《ゆうひ》の谷《たに》', '谷《たに》をとびこえる'], ['omocha', 'おもちゃ工場《こうじょう》', '床《ゆか》が動《うご》く'], ['obake', 'おばけの森《もり》', 'ふわふわ横切《よこぎ》る']];
   // カップ戦：続けて走って、点の合計で競う。問題は1レース3問（1問で門2つ）
-  var CUPS = [{ id: 'hana', n: '花《はな》のカップ', l: ['sakura', 'shima', 'yuki'] }, { id: 'taiyo', n: '太陽《たいよう》のカップ', l: ['yuki', 'tani', 'omocha'] }], PT = [10, 7, 5, 3, 2, 1];
+  var CUPS = [{ id: 'hana', n: '花《はな》のカップ', l: ['sakura', 'shima', 'yuki'] }, { id: 'taiyo', n: '太陽《たいよう》のカップ', l: ['yuki', 'tani', 'omocha'] }, { id: 'hoshi', n: '星《ほし》のカップ', l: ['okashi', 'omocha', 'obake'] }], PT = [10, 7, 5, 3, 2, 1];
   var LEVELS = ['やさしい', 'ふつう', 'むずかしい'];
   var NAME = { unicorn: 'ユニコーン', phoenix: 'フェニックス', ghost: 'フワフワン', grass: 'ハッパッパ', ice: 'カチコチン', metal: 'ガッチン', water: 'ジャブジャブン', boy: '男《おとこ》の子《こ》', girl: '女《おんな》の子《こ》' };
   // 乗る人（あなた＝冒険の主人公。ほかは仲間）と、車の形。どれも速さは同じ
