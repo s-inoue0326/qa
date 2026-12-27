@@ -35,7 +35,7 @@
   var gone = false;                              // pagehide の後、もどるまで。この時、document.hidden がまだ false のことがある
   var redo = false, renewed = 0, played = 0, hidAt = 0, seenT = -1, seenAt = 0;
   function on() { return S.on || !!(root.Bgm && root.Bgm.on); }
-  function hidden() { return !!document.hidden || gone; }
+  function hidden() { return !!document.hidden || gone || !!(root.Yoru && root.Yoru.on()); }   // 夜の画面（yoru.js）の間も、音楽と効果音を止める
   S.renew = function () { if (hidden()) { redo = true; return; } var o = GA; renewed++; GA = null; redo = false; seenT = -1; if (root.Bgm && root.Bgm.renew) root.Bgm.renew(); S.unlock(); if (o) try { var p = o.close(); if (p && p.catch) p.catch(function () {}); } catch (e) {} };   // 新しい口に替える。曲は、続きから鳴らし直す（music.js）
   function wake(e) { if (!document.hidden) gone = false;                            // 指を離した時・押した時・キー（音を始めてよいのは、この時だけ）
     if (!on() || hidden()) return;

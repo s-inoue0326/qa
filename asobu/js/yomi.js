@@ -50,7 +50,7 @@
       var tm = setInterval(function () { if (me !== no || Date.now() - t0 > max) f(); }, 120); if (speechSynthesis.paused) speechSynthesis.resume(); speechSynthesis.speak(u);
     });
   }
-  async function say(l) {
+  async function say(l) { if (root.Yoru && root.Yoru.on() && !root.Yoru.talk) return false;   // 夜の画面の間は、下の画面の声を出さない
     stop(); if (!ok() || root.document && document.hidden) return false; var me = no; duck(true); l = [].concat(l);
     try {
       for (var i = 0; i < l.length; i++) {
