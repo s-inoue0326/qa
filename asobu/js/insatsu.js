@@ -11,8 +11,8 @@
     var S = root.Kiroku.sum(list, o.unit, true), at = {}, sm = [], qs = [], kj = [], kn = [], n = 0, one = function (to, k, v, bad) { var p = at[k]; if (!p) { p = at[k] = v; to.push(v); } if (bad) p.star = 1; };
     S.sm.forEach(function (e) { one(sm, 's' + e.st + e.x.key, { t: 's', st: e.st, x: e.x }, !e.ok); });
     S.qs.forEach(function (q) { one(qs, 'q' + q.b + q.q + '|' + q.a + (q.fg || ''), { t: 'q', b: q.b, q: q.q, a: q.a, c: q.c, fg: q.fg, pick: q.b !== 'ma' && !(q.c && q.c.length > 1 && o.Quiz.form(q)) }, q.w.length); });
-    S.kj.forEach(function (j) { one(kj, 'k' + j.k, { t: 'k', a: j.k, pre: j.pre || '', yomi: j.yomi || '', post: j.post || '' }, list.some(function (e) { return e.b === 'kj' && e.k === j.k && e.g === 'miss'; })); });
-    S.kn.forEach(function (w) { one(kn, 'n' + w.w, { t: 'n', a: w.w, pic: w.pic, n: w.l.length }, w.l.some(function (a) { return a.g === 'miss'; })); });
+    S.kj.forEach(function (j) { one(kj, 'k' + j.k, { t: 'k', a: j.k, pre: j.pre || '', yomi: j.yomi || '', post: j.post || '' }, list.some(function (e) { return e.b === 'kj' && e.k === j.k && (e.g === 'miss' || e.ms); })); });
+    S.kn.forEach(function (w) { one(kn, 'n' + w.w, { t: 'n', a: w.w, pic: w.pic, n: w.l.length }, w.l.some(function (a) { return a.g === 'miss' || a.ms; })); });
     // 紙を減らすため、算数と宿題のほかの教科は1つの見出しにまとめる。絵のある問題は、並びのうしろへ
     var G = [], g = {}; qs.forEach(function (q) { var b = q.b === 'q3' ? 'ma' : q.b, k = b === 'ma' || b === 'pk' ? b : 'etc', v = b === 'ma' ? '算数' : b === 'pk' ? '宿題' : o.subs && o.subs[b] || ''; if (!g[k]) G.push(g[k] = { name: [], l: [] }); if (v && g[k].name.indexOf(v) < 0) g[k].name.push(v); g[k].l.push(q); });
     G.forEach(function (x) { x.name = x.name.join('・'); x.l = x.l.filter(function (q) { return !q.fg; }).concat(x.l.filter(function (q) { return q.fg; })); }); sm.sort(function (a, b) { return (a.st in KANA) - (b.st in KANA) || (a.st in KANA ? KIND.indexOf(a.st) - KIND.indexOf(b.st) : 0); });

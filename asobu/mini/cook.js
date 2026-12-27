@@ -1,12 +1,13 @@
 // はかって キッチン：注文どおりに 入れる・のせる・焼く・切る で ケーキを3つ作る。かさ・重さ・時間・分数の練習。注文は cook_core.js
 (function (root) {
   'use strict';
-  var NIN = ['1人《ひとり》目《め》', '2人《ふたり》目《め》'], COL = ['#ff7a1a', '#2f7dff'], ST = { pour: -9, weigh: -3, bake: 3, cut: 9 }, ICE = ['#ffb3cd', '#fff0b8', '#b98a63'], TOPS = ['いちご', '星《ほし》のクッキー', 'ろうそく', 'チョコ'], WHO = ['ice', 'grass', 'ghost'];
+  var ST = { pour: -9, weigh: -3, bake: 3, cut: 9 }, ICE = ['#ffb3cd', '#fff0b8', '#b98a63'], TOPS = ['いちご', '星《ほし》のクッキー', 'ろうそく', 'チョコ'], WHO = ['ice', 'grass', 'ghost'];
   root.Mini.add('cook', async function (X) {
     var T3 = X.T3, C = root.CookCore, F = X.F, a = await Promise.all([X.load('cook')].concat(WHO.map(function (n) { return X.load('../race/m/' + n + '.glb'); }))), P = a[0], art = X.opt.art || {}, sc = X.scene, cam = X.cam;
-    var S = { lv: X.grade >= 4 ? 'd' : X.grade === 3 ? 'c' : X.grade === 2 ? 'b' : 'a', p: '1' }, mode = 'menu', G = C.make(S.lv), t = 0, who = 0, own = [], o = null, val = 0, hist = [], busy = false;
+    var S = X.team({}), Gs = {}, team = null, oi = 0, mode = 'menu', G = C.make(S.lv), t = 0, who = 0, own = [], o = null, val = 0, hist = [], busy = false;
     function at(m, x, y, z, r, s) { m.position.set(x, y, z); if (r) m.rotation.y = r; if (s) m.scale.setScalar(s); return m; }
     function keep(q) { own.push(q); return q; }
+    function lvl() { return X.lv(S, who); } function low() { return /[ka]/.test(lvl()); }
     function mat(c, opt) { return keep(new T3.MeshLambertMaterial(Object.assign({ color: c }, opt || {}))); }
 
     // ---- 台所 ----
@@ -23,10 +24,10 @@
     // のせる：はかり
     var scale = at(X.mesh(P.scale), ST.weigh, 0, 0.3), pile = at(new T3.Group(), ST.weigh, 1.54, 0.3), tokM = {}, needle = at(X.mesh(P.needle), 0, 0.52, 1.2), heavy = 0; scale.add(needle); sc.add(scale, pile);
     var TOK = { 1: ['#ff8a9a', 0.5], 10: ['#ffa94d', 0.64], 50: ['#69db9c', 0.62], 100: ['#74a8ff', 0.8], 500: ['#b197fc', 0.98], 1000: ['#ff7fa8', 1.16] };
-    function token(v, tag) { var d = TOK[v], g = new T3.Group(); if (v === 1 && S.lv === 'a') { g.add(at(X.mesh(P.berry), 0, 0, 0, 0, 0.62)); return [g, 0.62]; } var m = X.mesh(P.token, tokM[v] || (tokM[v] = mat(d[0], { vertexColors: true }))); m.scale.setScalar(d[1]); g.add(m); var l = label(tag, tag.length > 3 ? 70 : 88, '#2b2340'); l.scale.setScalar(d[1] * 1.05); l.position.set(0, d[1] * 0.5, d[1] * 0.51); g.add(l); return [g, d[1]]; }
+    function token(v, tag) { var d = TOK[v], g = new T3.Group(); if (v === 1 && low()) { g.add(at(X.mesh(P.berry), 0, 0, 0, 0, 0.62)); return [g, 0.62]; } var m = X.mesh(P.token, tokM[v] || (tokM[v] = mat(d[0], { vertexColors: true }))); m.scale.setScalar(d[1]); g.add(m); var l = label(tag, tag.length > 3 ? 70 : 88, '#2b2340'); l.scale.setScalar(d[1] * 1.05); l.position.set(0, d[1] * 0.5, d[1] * 0.51); g.add(l); return [g, d[1]]; }
     // 重い順に、左から柱に積む（数えやすいように 1本は5こまで）
     function stack() {
-      while (pile.children.length) pile.remove(pile.children[0]); var x = 0, y = 0, l = []; o.tools.forEach(function (q) { var n = hist.filter(function (v) { return v === q[1]; }).length, tag = S.lv === 'a' || S.lv === 'b' ? String(q[1]) : q[0]; for (var i = 0; i < n; i += 5) { var w = 0; for (var j = i; j < Math.min(n, i + 5); j++) { var k = token(q[1], tag); w = k[1]; k[0].position.set(x + w / 2, (j - i) * w * (w === 0.62 && S.lv === 'a' ? 0.9 : 1), 0); pile.add(k[0]); l.push(k[0]); y = Math.max(y, k[0].position.y + w); } x += w + 0.06; } }); var s = Math.min(1, 4.7 / Math.max(0.1, x), (X.h < 480 ? 2.2 : 2.9) / Math.max(0.1, y)); l.forEach(function (g) { g.position.x -= x / 2; }); pile.scale.setScalar(s);
+      while (pile.children.length) pile.remove(pile.children[0]); var x = 0, y = 0, l = []; o.tools.forEach(function (q) { var n = hist.filter(function (v) { return v === q[1]; }).length, tag = low() || lvl() === 'b' ? String(q[1]) : q[0]; for (var i = 0; i < n; i += 5) { var w = 0; for (var j = i; j < Math.min(n, i + 5); j++) { var k = token(q[1], tag); w = k[1]; k[0].position.set(x + w / 2, (j - i) * w * (w === 0.62 && low() ? 0.9 : 1), 0); pile.add(k[0]); l.push(k[0]); y = Math.max(y, k[0].position.y + w); } x += w + 0.06; } }); var s = Math.min(1, 4.7 / Math.max(0.1, x), (X.h < 480 ? 2.2 : 2.9) / Math.max(0.1, y)); l.forEach(function (g) { g.position.x -= x / 2; }); pile.scale.setScalar(s);
     }
     // 焼く：時計とタイマー
     var clock = at(new T3.Group(), ST.bake - 2.25, 0, 0.2), oven = at(new T3.Group(), ST.bake + 1.75, 0, -0.5), glowM = keep(new T3.MeshBasicMaterial({ color: '#ffb347', transparent: true, opacity: 0 })), glow = X.mesh(P.glow, glowM), h1 = X.mesh(P.hand), h2 = X.mesh(P.hand, mat('#e8483f')), hands = [h1, h2].map(function (h, i) { var g = new T3.Group(); h.scale.set(i ? 0.11 : 0.19, i ? 1.42 : 0.92, 0.6); g.add(h); g.position.set(0, 2.05, 0.88 + i * 0.06); return g; }), shown = 0; oven.add(X.mesh(P.oven), glow); clock.add(X.mesh(P.clock), hands[0], hands[1]); sc.add(oven, clock);
@@ -66,7 +67,7 @@
     // ---- 操作：ボタンで足す・1つもどす・できた ----
     function frac(s) { return F(s).replace(/\{(\d+)\/(\d+)\}/g, '<span class="ck-f" aria-label="$2分の$1"><i>$1</i><i>$2</i></span>').replace(/(\d+)\/(\d+)/g, '<span class="ck-f" aria-label="$2分の$1"><i>$1</i><i>$2</i></span>'); }
     function hud(say) {
-      var h = X.$('.pt-s'); X.el.classList.toggle('ck-k', !!o && o.t === 'bake'); X.el.classList.toggle('ck-2', S.p === '2'); if (!h) { h = document.createElement('div'); h.className = 'pt-s ck-s'; X.hud.appendChild(h); } h.innerHTML = (S.p === '2' ? [0, 1] : [0]).map(function (i) { return '<div class="' + (S.p === '2' && i === who ? 'on' : '') + '" style="--c:' + COL[i] + '">' + (S.p === '2' ? '<span>' + F(NIN[i]) + '</span>' : '') + '<b>' + stars(i) + '</b><small>' + F('星《ほし》') + '</small></div>'; }).join('') + (o ? '<p>' + (o.cake + 1) + F('つ目《め》のケーキ') + '</p>' : '');
+      X.el.classList.toggle('ck-k', !!o && o.t === 'bake'); X.el.classList.toggle('ck-2', S.n !== '1'); X.heads(pts(), '★', o ? '<p>' + (o.cake + 1) + F('つ目《め》のケーキ') + '</p>' : '').classList.add('ck-s');
       var g = X.$('.ck-g'); if (!g) { g = document.createElement('div'); g.className = 'ck-g'; g.setAttribute('role', 'status'); X.hud.appendChild(g); } g.style.visibility = o && say !== false ? '' : 'hidden'; g.innerHTML = o ? frac(o.say) : '';
     }
     function pad() {
@@ -87,32 +88,33 @@
     function load() { val = 0; sel = 0; hist = []; cutN = o.pre || 1; cutM = 0; if (o.t === 'pour') marks(o.max); if (o.t === 'bake') { shown = o.now; } draw(); }
 
     // ---- 合っているか ----
-    var log = [], first = true, miss = 0, tried = '', okay = null; function stars(i) { return log.filter(function (x) { return x.ok && !!x.q.two === (i === 1); }).length; }
+    var log = [], first = true, miss = 0, tried = '', okay = null; function pts() { return Array.from({ length: +S.n }, function (_, i) { return X.stars(log, i); }); }
     function check() {
       if (!hist.length) return X.tip('まず ボタンを おしてみよう'); var j = G.judge(o, o.t === 'cut' ? cutN * 100 + cutM : val); if (o.t === 'cut' && !cutM) return X.tip('お皿《さら》に ケーキを のせよう');
-      if (j) { first = false; var now = hist.join(); if (now !== tried) miss++; tried = now; X.snd('put'); var same = o.t === 'cut' ? j < 0 ? '注文《ちゅうもん》より 少《すく》ない' : '注文《ちゅうもん》より 多《おお》い' : o.set ? '時計《とけい》の針《はり》が ちがうよ' : o.t === 'bake' ? j < 0 ? '焼《や》く時間《じかん》が 短《みじか》いよ' : '焼《や》く時間《じかん》が 長《なが》いよ' : j < 0 ? 'まだ 足《た》りないよ' : '注文《ちゅうもん》より 多《おお》いよ'; if (S.lv === 'a' && o.t === 'cut' && !o.half && cutN !== o.n) same = '切《き》った数《かず》が ちがうよ'; X.tip(F(same) + '<br>' + (miss > 2 ? '答《こた》え：' + frac(o.full) : miss > 1 ? 'ヒント：' + frac(o.hint) : 'もう一度《いちど》 やってみよう')); return; }
-      log.push({ q: { two: who === 1, full: o.full }, ok: first }); mode = 'yes'; joy = 1.6; X.tip(''); pad(); hud(); X.snd(first ? 'friend' : 'get'); X.burst(ST[o.t], 3, 1.6, first ? 36 : 14, 4); X.msg((o.t === 'bake' ? 'こんがり 焼《や》けた！' : 'ぴったり！') + '<small>' + frac(o.full) + '</small>', 'ok dg', 2.1); var f = okay; okay = null; X.later(f, 2200);
+      if (j) { first = false; save(); var now = hist.join(); if (now !== tried) miss++; tried = now; X.snd('put'); var same = o.t === 'cut' ? j < 0 ? '注文《ちゅうもん》より 少《すく》ない' : '注文《ちゅうもん》より 多《おお》い' : o.set ? '時計《とけい》の針《はり》が ちがうよ' : o.t === 'bake' ? j < 0 ? '焼《や》く時間《じかん》が 短《みじか》いよ' : '焼《や》く時間《じかん》が 長《なが》いよ' : j < 0 ? 'まだ 足《た》りないよ' : '注文《ちゅうもん》より 多《おお》いよ'; if (low() && o.t === 'cut' && !o.half && cutN !== o.n) same = '切《き》った数《かず》が ちがうよ'; X.tip(F(same) + '<br>' + (miss > 2 ? '答《こた》え：' + frac(o.full) : miss > 1 ? 'ヒント：' + frac(o.hint) : 'もう一度《いちど》 やってみよう')); return; }
+      log.push({ q: X.mine({ full: o.full }, who), ok: first }); mode = 'yes'; joy = 1.6; X.tip(''); pad(); hud(); X.snd(first ? 'friend' : 'get'); X.burst(ST[o.t], 3, 1.6, first ? 36 : 14, 4); X.msg((o.t === 'bake' ? 'こんがり 焼《や》けた！' : 'ぴったり！') + '<small>' + frac(o.full) + '</small>', 'ok dg', 2.1); var f = okay; okay = null; X.later(f, 2200);
     }
 
     // ---- 1ゲーム：ケーキ3つ ----
     async function game() {
-      G = C.make(S.lv); log = X.log = []; done3.forEach(function (g) { sc.remove(g); }); done3 = []; var two = S.p === '2', st = two && Math.random() < 0.5 ? 1 : 0; X.bgm(root.Bgm && root.Bgm.LOOP && root.Bgm.LOOP.mini ? 'mini' : 'field');
-      for (var i = 0; i < G.orders.length; i++) {
-        o = G.orders[i]; who = two ? (st + i + Math.floor(i / 4)) % 2 : 0; first = true; miss = 0; tried = ''; mode = 'show'; load(); hud(); pad(); if (two) X.msg(NIN[who] + 'の番《ばん》', 'ok dg', 1.1); else if (i % 4 === 0) X.msg((o.cake + 1) + 'つ目《め》の 注文《ちゅうもん》！', 'ok dg', 1.1); await X.wait(700); mode = 'play'; pad(); if (o.t === 'bake' && !o.set) X.tip('時計《とけい》が 今《いま》の 時《じ》こくだよ。何分《なんぷん》 焼《や》くと いいかな'); else if (i < 4) X.tip(o.t === 'cut' ? (o.pre ? 'もう 切《き》れているよ。何切《なんき》れ のせる？' : '切《き》る数《かず》を 決《き》めてから のせよう') : 'ボタンで ぴったりに しよう'); await new Promise(function (ok) { okay = ok; });
+      var re = X.re, i, n; X.re = null; team = X.begin(S, re && re.st); n = team.n; log = X.log = re ? re.log : []; done3.forEach(function (g) { sc.remove(g); }); done3 = []; tops = []; Gs = re ? re.Gs : null; if (!Gs) { Gs = []; for (i = 0; i < n; i++) Gs.push(C.make(X.lv(S, i)).orders); } if (re) re.tops.forEach(function (tp, c) { cake(c, tp); }); X.bgm(root.Bgm && root.Bgm.LOOP && root.Bgm.LOOP.mini ? 'mini' : 'field');
+      for (i = re ? re.i : 0; i < 12; i++) {
+        oi = i; who = (team.st + i + (n % 2 ? 0 : Math.floor(i / 4))) % n; G = C.make(X.lv(S, who)); o = Gs[who][i]; first = re && re.i === i ? re.first : true; miss = 0; tried = ''; mode = 'show'; save(); load(); if (n > 1) X.turn(who, 1.1); else if (i % 4 === 0) X.msg((o.cake + 1) + 'つ目《め》の 注文《ちゅうもん》！', 'ok dg', 1.1); hud(); pad(); await X.wait(700); mode = 'play'; pad(); if (o.t === 'bake' && !o.set) X.tip(o.easy ? 'オーブンの タイマーを 合《あ》わせよう' : '時計《とけい》が 今《いま》の 時《じ》こくだよ。何分《なんぷん》 焼《や》くと いいかな'); else if (i < 4) X.tip(o.t === 'cut' ? (o.pre ? 'もう 切《き》れているよ。何切《なんき》れ のせる？' : '切《き》る数《かず》を 決《き》めてから のせよう') : 'ボタンで ぴったりに しよう'); await new Promise(function (ok) { okay = ok; });
         if (i % 4 === 3) await decorate(o.cake);
       }
-      await finish(two);
+      await finish();
     }
+    var tops = []; function save() { X.mark({ i: oi, first: first, st: team.st, Gs: Gs, tops: tops }); } function cake(c, tp) { var g = finished(c, tp); sc.add(g); done3.push(g); tops.push(tp); }
     // かざりは 好きな物を えらぶ（正解は無い）
-    function decorate(c) { return new Promise(function (ok) { mode = 'show'; pad(); hud(false); var v = X.ov('<div class="mi-pn"><h2>かざりを えらぼう</h2><div class="ck-t">' + TOPS.map(function (n, i) { return '<button data-t="' + i + '">' + n + '</button>'; }).join('') + '</div></div>', 'low'); v.addEventListener('click', function (e) { var b = e.target.closest('[data-t]'); if (!b || done3[c] || e.isTrusted && Date.now() - v.made < 300) return; X.off(); var g = finished(c, +b.dataset.t); sc.add(g); done3.push(g); mode = 'party'; joy = 2; X.snd('friend'); X.burst(0, 4, 2, 50, 5); X.msg((c + 1) + 'つ目《め》の ケーキが できた！', 'ok dg', 1.8); X.later(ok, 2300); }); }); }
-    async function finish(two) {
-      var n = [stars(0), stars(1)], win = n[0] === n[1] ? -1 : n[0] > n[1] ? 0 : 1, medal = n[0] > 10 ? '金《きん》メダル' : n[0] > 6 ? '銀《ぎん》メダル' : '銅《どう》メダル'; mode = 'party'; X.$('.mi-ps').style.display = 'none'; X.hud.querySelectorAll('.pt-s,.ck-g,.ck-b').forEach(function (e) { e.style.display = 'none'; }); X.tip(''); X.bgm('win'); joy = 6; X.burst(0, 5, 3, 70, 6); X.msg('ごちそうさま！', 'big', 2.2); await X.wait(2600);
-      var mine = log.filter(function (x) { return !x.q.two; }), bad = mine.filter(function (x) { return !x.ok; }).slice(0, 3), h = '<div class="bw-res">' + (two ? [0, 1] : [0]).map(function (i) { return '<div style="border-color:' + COL[i] + '"><span>' + (two ? NIN[i] : medal) + '</span><b>' + F('星《ほし》 ') + n[i] + '</b></div>'; }).join('') + '</div><p>' + X.score(log, two) + (bad.length ? '<br>もう一度《いちど》見《み》よう：' + bad.map(function (x) { return '<span class="ck-w">' + frac(x.q.full) + '</span>'; }).join('　') : '') + '</p>';
-      if (await X.result(two ? (win < 0 ? '引《ひ》き分《わ》け！' : NIN[win] + 'の勝《か》ち！') : 'ケーキが 3つ できた！', h, { game: 'cook', lv: S.lv, score: n[0], right: mine.filter(function (x) { return x.ok; }).length, total: mine.length, log: log })) start();
+    function decorate(c) { return new Promise(function (ok) { mode = 'show'; pad(); hud(false); var v = X.ov('<div class="mi-pn"><h2>かざりを えらぼう</h2><div class="ck-t">' + TOPS.map(function (n, i) { return '<button data-t="' + i + '">' + n + '</button>'; }).join('') + '</div></div>', 'low'); v.addEventListener('click', function (e) { var b = e.target.closest('[data-t]'); if (!b || done3[c] || e.isTrusted && Date.now() - v.made < 300) return; X.off(); cake(c, +b.dataset.t); mode = 'party'; joy = 2; X.snd('friend'); X.burst(0, 4, 2, 50, 5); X.msg((c + 1) + 'つ目《め》の ケーキが できた！', 'ok dg', 1.8); X.later(ok, 2300); }); }); }
+    async function finish() {
+      mode = 'party'; X.$('.mi-ps').style.display = 'none'; X.hud.querySelectorAll('.pt-s,.ck-g,.ck-b').forEach(function (e) { e.style.display = 'none'; }); X.tip(''); X.bgm('win'); joy = 6; X.burst(0, 5, 3, 70, 6); X.msg('ごちそうさま！', 'big', 2.2); await X.wait(2600);
+      var v = pts(), mine = log.filter(function (x) { return !x.q.two; }), bad = v.length > 1 ? [] : mine.filter(function (x) { return !x.ok; }).slice(0, 3);
+      if (await X.done({ game: 'cook', lv: S.lv, t: 'ケーキが 3つ できた！', medal: v[0] > 10 ? '金《きん》メダル' : v[0] > 6 ? '銀《ぎん》メダル' : '銅《どう》メダル', v: v, u: '★', more: (v.length < 2 ? X.score(log, false) : '') + (bad.length ? '<br>もう一度《いちど》見《み》よう：' + bad.map(function (x) { return '<span class="ck-w">' + frac(x.q.full) + '</span>'; }).join('　') : ''), right: X.stars(log, 0), total: mine.length, log: log })) start();
     }
     async function start() {
       mode = 'menu'; o = null; who = 0; done3.forEach(function (g) { sc.remove(g); }); done3 = []; X.bgm('town'); marks(20); cutN = 1; cutM = 0; cut(); while (pile.children.length) pile.remove(pile.children[0]);
-      await X.menu('はかって キッチン', '注文《ちゅうもん》を 読《よ》んで、ぴったりに はかって ケーキを作《つく》ろう。<br>1回目《かいめ》で ぴったりなら 星《ほし》が もらえる！', [['むずかしさ', 'lv', [['a', '1年《ねん》'], ['b', '2年《ねん》'], ['c', '3年《ねん》'], ['d', '4年《ねん》']]], ['人数《にんずう》', 'p', [['1', '1人《ひとり》で'], ['2', '2人《ふたり》で対戦《たいせん》']]]], S); game();
+      await X.menu('はかって キッチン', '注文《ちゅうもん》どおりに はかろう。<br>ケーキが できるよ。', X.rows(), S); game();
     }
     return { start: start, tick: tick, S: S, btn: btn, act: act, mode: function () { return mode; }, get core() { return G; }, get now() { return o; }, end: function () { own.forEach(function (q) { q.dispose(); }); } };
   });
