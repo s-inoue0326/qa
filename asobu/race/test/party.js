@@ -5,7 +5,7 @@ function ck(n, ok, v) { if (!ok) bad++; console.log((ok ? '○ ' : '× ') + n + 
 function wrap(a) { return Math.atan2(Math.sin(a), Math.cos(a)); }
 function pilot(g, k, r, S) { var q = g.T.at(k.s + 9), a = g.T.pos(k.s + 11, S.o); if (r() < 0.01) S.o = r() * 8 - 4; S.p++; return { steer: Math.max(-1, Math.min(1, -wrap(Math.atan2(a.x - k.x, a.z - k.z) - k.h) * 2.2)), go: true, drift: Math.abs(q.cur) > 0.03 && S.p % 150 < 90, item: !!k.item && S.p % 80 < 40 }; }
 var ids = ['boy', 'girl', 'unicorn', 'phoenix', 'ghost', 'grass'];
-['shima', 'yuki'].forEach(function (map) {
+['shima', 'yuki', 'sakura', 'tani', 'omocha'].forEach(function (map) {
   var J = JSON.parse(fs.readFileSync(__dirname + '/../m/' + map + '.json'));
   [2, 3, 4].forEach(function (H) {
     var win = [0, 0, 0, 0], ok = true, who = true, light = true, top = 0, N = 16; for (var seed = 1; seed <= N; seed++) {
