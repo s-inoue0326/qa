@@ -90,7 +90,7 @@
       hud(); mode = 'pick'; guide();
     }
     async function game() {
-      clear(); G = C.make(S.lv); log = []; var two = S.p === '2', st = two && Math.random() < 0.5 ? 1 : 0; who = st; X.bgm(root.Bgm && root.Bgm.LOOP && root.Bgm.LOOP.puzzle ? 'puzzle' : 'field'); hud();
+      clear(); G = C.make(S.lv); log = X.log = []; var two = S.p === '2', st = two && Math.random() < 0.5 ? 1 : 0; who = st; X.bgm(root.Bgm && root.Bgm.LOOP && root.Bgm.LOOP.puzzle ? 'puzzle' : 'field'); hud();
       again = function () { turn(true); };
       while (G.turn < B.turns) { who = two ? (st + G.turn) % 2 : 0; first = true; miss = 0; var got = new Promise(function (ok) { done = ok; }); await turn(false); if (two) X.msg(NIN[who] + 'の番《ばん》', 'ok dg', 1); await got; }
       await X.wait(500); await finish(two);
