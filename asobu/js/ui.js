@@ -1,7 +1,7 @@
 // 画面。ルールの計算は engine.js / core.js、絵の場所は data/art.json、話は data/town.json。ここには数字を書かない。
 (function () {
   'use strict';
-  var app = document.getElementById('app'), R, A, ART, DEX, KAN, WORDS, ALLK, KW, ALLW, C, s, T = Clock, V = '?v=106', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false, NM = [], OWN = '';   // NM＝名前の一覧、OWN＝この端末を使う子の記録（namae.js の own）
+  var app = document.getElementById('app'), R, A, ART, DEX, KAN, WORDS, ALLK, KW, ALLW, C, s, T = Clock, V = '?v=107', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false, NM = [], OWN = '';   // NM＝名前の一覧、OWN＝この端末を使う子の記録（namae.js の own）
   // 夜の終わり（yoru.js）。古い index.html のままで読まれていない時は、何もしない代わりを使う
   var Yoru = window.Yoru || { on: function () { return false; }, late: function () { return false; }, turn: function () { return null; }, start: function () {}, adult: function () {} };
   function el(html) { var d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
@@ -206,7 +206,7 @@
   var HELD = null;                               // 読み直す前に出ていた、まだ答えていない問題。続きの1問目で同じ問題を出す（メモもそのまま残る）
   Memo.keep = function (m) { if (!s) return; if (m) s.memo = m; else delete s.memo; save(); };
   async function resume() { if (await neru()) return;
-    if (needPaper()) return title();
+    if (needPaper() && await owDone()) return; if (needPaper()) return title();   // 食べている間に全部読み終わって、どれも宿題にならなかった時は、だまってはじめの画面へ戻さず、わけを知らせる（めいろの紙なら始める）
     if (C.adv(s) && s.small.mv) return advStart();
     var L = s.live; HELD = L && L.q ? { k: L.k, q: L.q } : null; if (s.cave && !s.cave.over) return dungeon(); if (!L) return field();
     if (L.k === 'san') return san(); if (L.k === 'pk') { await Yomu.load(); if (hwOn() && !advOk()) return battleHw(); delete s.live; quiet = 0; return field(); } if (L.k === 'train') return train(L); if (L.k === 'dig' && s.dig[L.n]) return dig(L.n); if (L.k === 'build') return building(L.id, L.n, L.plan, L.cells);
@@ -324,7 +324,7 @@
   var QB = null, SOAK = null;
   function solving() { return !!(QB && QB.isConnected); }
   function more1() { return !!mine() && Yomu.of('ok').some(function (p) { return !p.in; }); }
-  function soak() { return SOAK || (solving() || !advOk() || !more1() ? Promise.resolve() : SOAK = soak1().then(function () { if (!solving() && more1()) return soak1(); }).catch(function (e) { console.error(e); }).then(function () { SOAK = null; })); }
+  function soak() { return SOAK || (solving() || !advOk() || !more1() ? Promise.resolve() : SOAK = (function w(n) { return soak1().then(function () { if (n && !solving() && more1()) return w(n - 1); }); })(9).catch(function (e) { console.error(e); }).then(function () { SOAK = null; })); }
   async function soak1() {
     var J = mine(), D = today(), n0, got, n, l = Yomu.of('ok').filter(function (p) { return !p.in; }), has = function (p) { return Pack.all().some(function (k) { return k.id === p.id; }); }; if (!l.every(has)) { await Pack.own(); if (mine() !== J || solving()) return; }
     claim(); n0 = eaten(J) ? C.owNow(s, D).length : 0; n = 0;
@@ -423,8 +423,8 @@
       if (go) { await Yomu.again(no.length > 0, l); return true; } if (r) return true;
       // 電波の失敗は、写真を残して、つながった時に読む（yomikomi.js の soon）
       l.forEach(function (p) { if (p.st === 'ng' && p.re) p.told = 1; else Yomu.drop(p); }); Yomu.keep(); if (!Yomu.list().length) await Yomu.end(); if (me !== scene) return true; goatPut(true);
-      // 最後の紙をあきらめた時は、宿題が無いのと同じ。戦いの途中でも、はじめの画面へ（戦いの続きは残す）。まだ知らせていない紙があれば、それを先に知らせる
-      if (needPaper() && !Yomu.bad().some(function (p) { return !p.told; })) { var lv = s.live; title(); if (lv) { s.live = lv; save(); } }
+      // 最後の紙をあきらめた時は、宿題が無いのと同じ。戦いの途中でも、はじめの画面へ（戦いの続きは残す）。まだ知らせていない紙があれば、それを先に知らせる。めいろ・点つなぎの紙が残っていれば、それを始める
+      if (needPaper() && !Yomu.bad().some(function (p) { return !p.told; })) { if (Yomu.of('play').length) { battleHw(); return true; } var lv = s.live; title(); if (lv) { s.live = lv; save(); } }
       return true;
     } finally { KORA = false; }
   }
@@ -456,7 +456,7 @@
   async function owDone() { if (!s || !s.friend) return false; if (mine()) {
       if (!advOk() || KORA) return false; var me = scene; await soak(); if (me !== scene) return true;
       while (mine()) {                           // 宿題の残りが無くなってから、食べられなかった紙の知らせ・点つなぎの紙・おしまい の順
-        if (Yomu.left() || Yomu.of('ok').some(function (p) { return !p.in; }) || C.owNow(s, today()).length) return false;
+        if (Yomu.left() || Yomu.of('ok').some(function (p) { return !p.in; }) || C.owNow(s, today()).length && !needPaper()) return false;   // 今日の紙がまだ1枚も入っていない日は、前の日の復習が残っていても、先に知らせる
         if (await chui(true)) { if (me !== scene) return true; continue; } if (KORA) return false;
         if (Yomu.of('play').length) { await battleHw(); return true; } if (Yomu.of('ng').length) Yomu.list().forEach(function (p) { if (!p.told) Yomu.drop(p); }); else await Yomu.end(); goatPut(true);
       } if (needPaper()) { title(); return true; }
@@ -893,7 +893,7 @@
   }
   var SOTO = null;                               // 外の世界（tochi/soto.js）から戦いに来た時の、もどる場所
   function field() {
-    if (needPaper() && !(mine() && Yomu.bad().some(function (p) { return !p.told; }))) return s.ow && s.ow.d === today() && s.ow.k === 'pk' && s.ow.n && !s.ow.end ? owEnd() : title();   // 前の日の残りを今解き終わった時は、「できた！」を見せてから
+    if (needPaper() && !(mine() && Yomu.bad().some(function (p) { return !p.told; }))) return mine() && Yomu.of('play').length ? battleHw() : s.ow && s.ow.d === today() && s.ow.k === 'pk' && s.ow.n && !s.ow.end ? owEnd() : title();   // 前の日の残りを今解き終わった時は、「できた！」を見せてから
     if (SOTO) { var so = SOTO, te = FM.F.ev.filter(function (x) { return x.kind === 'tochi'; })[0]; SOTO = null; if (te) { show('<div class="scr"></div>'); return EV.tochi(te, so); } }
     clearTimeout(ZN); ZN = setTimeout(zaiNews, 1100);
     if (s.opt.noauto) AU = null;
