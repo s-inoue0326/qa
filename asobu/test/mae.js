@@ -11,6 +11,7 @@ sv.once('listening', async () => {
   const u = 'http://127.0.0.1:' + sv.address().port + '/asobu/', br = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const part = async (n, set, packs, f, vp) => {
     const cx = await br.newContext({ viewport: vp || { width: 1080, height: 740 }, hasTouch: true, timezoneId: 'Asia/Tokyo' }), p = await cx.newPage(); p.setDefaultTimeout(15000); p.on('pageerror', e => { ng++; console.log('ERR', n, e.message); });
+    await p.addInitScript(ids => { try { if (!localStorage.getItem('densetsu')) localStorage.setItem('densetsu', JSON.stringify(Object.fromEntries(ids.map(k => [k, 1])))); } catch (e) {} }, Object.keys(require('../js/densetsu.js').all)); // 世界の話は見た後にしておく
     await cx.route('https://raw.githubusercontent.com/**', r => r.fulfill({ json: { v: 1, packs }, headers: { 'Access-Control-Allow-Origin': '*' } }));
     const X = {
       go: async (h) => { await p.goto('about:blank'); await p.goto(u + (h || '')); if (h) return; await p.waitForSelector('#go', { state: 'attached' }); await p.waitForTimeout(1800); },
