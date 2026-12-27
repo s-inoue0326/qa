@@ -4,7 +4,7 @@ const C = require('../core.js'), fs = require('fs'), path = require('path');
 let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('×', m); } };
 function rng(s) { return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
 // 遊び方：hands off（何もしない）・kid（ゆらゆら走る、門は7割）・good（ドリフトも使う）・wild（でたらめ）
-const go = (g, want, k) => { const m = g.me, a = g.T.at(m.s + 12), t = g.T.pos(m.s + 12, want), h = Math.atan2(t.x - m.x, t.z - m.z), d = Math.atan2(Math.sin(m.h - h), Math.cos(m.h - h)); return Math.max(-1, Math.min(1, g.assist === 2 ? (want - m.o) * k : d * (g.assist ? k * 5 : 3.2))); };   // ねらう横の位置へ ハンドルを切る
+const go = (g, want, k) => { const m = g.me; want = g.T.fit(m.s + 12, want, m.o, 1.6); const a = g.T.at(m.s + 12), t = g.T.pos(m.s + 12, want), h = Math.atan2(t.x - m.x, t.z - m.z), d = Math.atan2(Math.sin(m.h - h), Math.cos(m.h - h)); return Math.max(-1, Math.min(1, g.assist === 2 ? (want - m.o) * k : d * (g.assist ? k * 5 : 3.2))); };   // ねらう横の位置へ ハンドルを切る
 const BOT = {
   none: () => ({}),
   mid: (g) => ({ steer: go(g, 0, 0.4) }),   // まん中を走るだけ
@@ -15,7 +15,7 @@ const BOT = {
   wild: (g, r, m) => { if (!m.t || g.time > m.t) { m.t = g.time + r() * 1.2; m.i = { steer: r() * 2 - 1, drift: r() < 0.4, brake: r() < 0.15, item: r() < 0.3 }; } return m.i; }
 };
 const LIT = { none: 0, mid: 0.33, kid: 0.7, miss: 0, good: 1, goodmiss: 0, wild: 0.33 };   // 走る前の問題に 正解する割合（＝光る門）
-for (const c of process.argv[2] ? [process.argv[2]] : ['shima', 'yuki']) {
+for (const c of process.argv[2] ? [process.argv[2]] : ['shima', 'yuki', 'sakura', 'tani', 'omocha']) {
   const J = JSON.parse(fs.readFileSync(path.join(__dirname, '../m/' + c + '.json'), 'utf8'));
   for (const assist of [1, 0, 2]) for (const bot of Object.keys(BOT)) for (const level of [0, 1, 2]) {
     if (!assist && bot === 'none') continue; const S = { rank: 0, time: 0, hit: 0, wall: 0, gate: 0, right: 0, off: 0, dash: 0 }, N = 12;

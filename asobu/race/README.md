@@ -7,7 +7,7 @@
 ## 呼び方
 
 ```html
-<script src="race/race.js?r=11"></script>
+<script src="race/race.js?r=14"></script>
 ```
 ```js
 Race.open({
@@ -15,7 +15,7 @@ Race.open({
   quiz: function () { return { q: '7 ＋ 5 は？', a: '12', c: ['12', '13', '11'] }; },   // 走る前に6問。c は3つ。null を返すと 問題なしで、門は全部光る
   onAnswer: function (q, first, info) {},   // first＝1回目で合った。info＝{ again: もう一度の問題か, ok: 合ったか, pick: えらんだ答え, sec: かかった秒 }
   onResult: function (r) { return 'コイン +5'; },   // 1レース終わるごと。返した文を結果の画面に出す（無くてよい）
-  still: false, assist: 1, auto: 1, level: 0, course: 'shima'          // 動きをひかえめに・相手の強さ 0〜2・コース・ハンドル（2＝おまかせ、1＝おたすけ、0＝自分で）・アクセル自動（どれも無くてよい）
+  still: false, assist: 1, auto: 1, level: 0, course: 'shima'（small は 'sakura'）          // 動きをひかえめに・相手の強さ 0〜2・コース・ハンドル（2＝おまかせ、1＝おたすけ、0＝自分で）・アクセル自動（どれも無くてよい）
 }).then(function (list) {});        // 「もどる」「おわる」で閉じたとき。list＝終えたレースの結果
 ```
 結果 `r`：`rank`・`time`・`right`（1回目で正解した数）・`total`・`log`（`{q, ok, pick, again}` の一覧）・`course`・`level`。
@@ -63,7 +63,7 @@ Race.open({
 - 相手が6秒だまるか、やめるか、ページを閉じたら、その車はコンピューターが代わり、レースは最後まで続く。対戦では一時停止できない。
 - 2台のページの版（?r=）がちがうと、始められない（知らせが出る）。
 - 順位は、2台でそろえた時計でのゴールの時こくで決める（片方の画面が少し止まっても、先に着いたほうが上）。相手を待つのは40秒まで。待つ間に画面が消えないようにしている（Wake Lock。ホーム画面から開いたときは古い iPadOS では効かない見こみ）。
-- 点検：`node asobu/race/test/net.js [shima|yuki]`（遅れ・ばらつき・取りこぼしのある通信）。画面の通しは project-files ゲーム/レース/作り方/vs.js・link.js・lay.js。
+- 点検：`node asobu/race/test/net.js [コース名]`（遅れ・ばらつき・取りこぼしのある通信）。画面の通しは project-files ゲーム/レース/作り方/vs.js・link.js・lay.js。
 
 ## 1台で2〜4人（画面を分ける、?r=9）
 
@@ -89,6 +89,25 @@ Race.open({
 
 着いた時こくは、1こま（1/60秒）の中のどこで線をこえたかまで分けて持つ（core.js の arrive）。前は同じこまで着いた車の時こくが同じ値になり、ゴールの後に進んだ分で順位が入れかわった。点検は test/goal.js。画面は、ゴールしたらすぐ「○位でゴール！」を出し、左上の数字も合わせる（race.js の place）。
 
-## 5・6さい（?r=11）
+## 5・6さい（?r=14）
 
 `Race.open({ small: true })`。選ぶ画面を出さず、すぐ3問（1問で門2つ）→レース。ハンドルは「おまかせ」、アクセルは自動、相手は「やさしい」。文字はひらがなだけ。「もどる」は閉じて、呼んだ画面へ。「もう1回」のたびに2つのコースが入れかわる。問題に `say` があり、Yomi.auto のときは声で読む。みんなで対戦の入口は出ない。
+
+## コース（?r=14〜 5本）
+やさしい順に sakura・shima・yuki・tani・omocha（race.js の COURSES：id・名前・ひとこと）。選ぶ画面の「コース」を押すと絵（m/pic_<id>.webp 480x300）が並ぶ。結果の「次のコースへ」と、small の「もう1回」は この順に進む。
+足し方：course2.py と courses_new.py（project-files ゲーム/レース/作り方/）で m/<id>.glb と .json を書き出す → COURSES に1行 → pic.js で写真をとって絵にする → `test/test.js <id>`・net.js・party.js・goal.js（全コース）と cshot.js の写真で点検 → 版（?r=）を上げる。
+.json の仕かけ（無ければ使わない）：
+- `wd`・`isl`・`lL`・`lR`：道の半分の幅、分かれ道の島の半分の幅、左の道・右の道の高さ（1周の点ごと）。`gap`：谷 [始め, 終わり]。落ちずに必ずとぶ
+- `ramps` [点, 横, 強さ, 半分の幅, 'spring']／`boxes` は [点, [横…]] も可／`belts` [始め, 終わり, 左はし, 右はし, 速さ]（動く床。マイナスは逆向き＝赤）
+- `movers` [点, 形(roller|train|tumble), ゆれ幅, 1往復の秒, ずれ, まん中]：場所は時計だけで決まる（2台でも同じ）。「おまかせ」は当たっても はねるだけ
+- `ai` [ふつうのハンドル, おまかせ]：相手の速さの倍率。`more`：追加の立体（props2.glb）
+
+## カップ戦と、自分の記録のゴースト（?r=14〜）
+- カップ：race.js の CUPS（3コースずつ）と PT（1位から 10・7・5・3・2・1点）。相手の5台は同じまま。問題は1レース3問（1問で門2つ）。onResult は カップの終わりに1回だけ（3レース分の log、`cup` 付き。途中でやめた時も答えた分を渡す）。snap()/from は レースの間・表の画面からでも続けられる。
+- ゴースト：1人の ふつうのレースだけ（カップ・対戦・small では出ない）。`opt.store = { get(コース), set(コース, { t, w, p }) }` を渡すと覚える（あそぶページは記録の raceBest。1コース約2KB）。無ければ ページを開いている間だけ。
+- 点検：project-files ゲーム/レース/作り方/ の cup.js・ghost.js（幅 高さ）、df.js（周ごとの差の文字）。
+
+## 車えらび（乗る人・形）と お店の部品（?r=14〜）
+- 選ぶ画面の「車」＝乗る人8（あなた＋仲間7）と 形5（FORM。karts.glb の <形>_main・<形>_paint）。だれでも最初から選べる。選んだ物は store の `_me` に { who, form } で覚える。5・6さい は結果の画面の「かえる」から。
+- `Race.open({ cart: { body, tire, flag, horn } })`：番号は parts.js の RaceParts.list。お店はこの一覧だけを読んで並べる。知らない番号は無視。見た目と音（スタートとゴールの時）だけで、速さは変わらない。2台・1台の対戦では付かない。
+- 作り方：karts.py（形・タイヤ・旗）、gpic.js（m/ride_*・form_*.webp の絵。view.js の V.pose・V.shoot を使う）。点検は ga.js（幅 高さ）。
