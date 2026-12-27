@@ -38,7 +38,7 @@ is('番地', [F.next(63, {}, { c: 'f', k: 'p2' }), F.next(63, { u: '63', n: '1' 
     }),
     part('title', '', async function (X, p) { X.up(); await X.look(); await got(p, NOW + 1); await p.waitForSelector('.nms'); is('はじめの画面：替わった後は、だれが遊ぶかを選ぶ', /ミドリ/.test(await p.textContent('.nms')), true); }),
     part('tatakai', 's.clear=2;s.hero.lv=4;s.run={2:{i:0,foes:["e11","e01"]}};delete s.pos;', async function (X, p) {   // 問題の途中では替えない
-      await p.evaluate(async function () { var s = await GameSave.load(); s.san = null; await GameSave.put(s); }); await p.click('#san'); await p.waitForSelector('.cmd .qz'); X.up(); await X.look(); await p.waitForTimeout(5000); is('問題の途中では替えない', [X.moved(), await p.locator('.cmd .qz').count()], [0, 1]); await p.click('#bk'); await got(p, NOW + 1); is('やめたら替わる', await X.v(), NOW + 1);
+      await p.evaluate(async function () { var s = await GameSave.load(); s.san = null; await GameSave.put(s); }); await p.click('#go'); await p.click('#set'); await p.click('#san'); await p.waitForSelector('.cmd .qz'); X.up(); await X.look(); await p.waitForTimeout(5000); is('問題の途中では替えない', [X.moved(), await p.locator('.cmd .qz').count()], [0, 1]); await p.click('#bk'); await got(p, NOW + 1); is('やめたら替わる', await X.v(), NOW + 1);
     }),
     part('denpa', '', async function (X, p) {      // 電波が切れた・新しいページがまだ届かない
       await fld(X, p); down.denpa = 1; X.up(); await X.look(); await p.waitForTimeout(3000); is('電波が無い時は何もしない', [X.moved(), await p.locator('#fd').count()], [0, 1]); down.denpa = 0;

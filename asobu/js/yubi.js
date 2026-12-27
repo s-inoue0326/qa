@@ -237,7 +237,7 @@
     if (o.kind === 'musubi' && H < 380) lv = Math.min(lv, H < 300 ? 2 : 3); if (o.kind === 'ten' && H < 260) lv = Math.min(lv, 4); if (o.kind === 'meiro' && cap < 7) lv = Math.min(lv, 3);
     if (o.kind === 'suji') { var a = RANGE[lv], n = int(a[1], a[2], Math.random), D = digits(n); g = new Trace(D.s, { w: D.w, h: D.h, end: NUM[n] + '。じょうずに かけた！' }); }
     else { x = make(o.kind, lv, Math.random, o.was, { tall: H > b.width, cap: Math.max(4, cap) }); g = o.kind === 'ten' ? new Ten(x) : o.kind === 'meiro' ? new Meiro(x, o.me) : new Musubi(x); }
-    var p = scene(o, c, g, '<div class="yh" style="--yz:' + Math.round(Math.max(14, Math.min(26, b.width * 0.044))) + 'px"><div class="chq">' + g.q + '</div>' + (o.speak ? '<button id="vo" class="novb" aria-label="もう一度聞く">🔊</button>' : '') + '</div>', !!o.demo || lv === 0); p.stop = c.stop; return p;
+    var p = scene(o, c, g, '<div class="yh" style="--yz:' + Math.round(Math.max(14, Math.min(26, b.width * 0.044))) + 'px"><div class="chq">' + g.q + '</div>' + (o.speak ? '<button id="vo" class="novb" aria-label="もう一度聞く">🔊</button>' : '') + '</div>', !!o.demo || lv === 0); if (o.each && x) p.then(function (v) { if (v !== null) o.each(x, v); }); p.stop = c.stop; return p;
   }
   async function play(o) {
     var box = o.box, good = 0, was = '', c = stage(o), wait = c.wait, voice = c.voice;
@@ -248,7 +248,7 @@
         if (!L[k]) { var D = digits(x.t); L[k] = new Trace(D.s, { w: D.w, h: D.h, end: NUM[x.t] + '。じょうずに かけた！' }); }
         var r = await scene(o, c, L[k], '<div class="cht"><button id="bk" class="bkb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 3 12l8 8v-5h10V9H11z"/></svg>もどる</button><span class="chp" aria-label="' + N + '問のうち' + (i + 1) + '問目">' + [0, 1, 2].map(function (n) { return '<i class="' + (n < i ? 'dn' : n === i ? 'on' : '') + '"></i>'; }).join('') + '</span>' + (o.speak ? '<button id="vo" aria-label="もう一度聞く">🔊</button>' : '<span class="chn"></span>') + '</div><div class="chq">' + L[k].q + '</div>', !i); if (r === null) return null; fine = fine && r;
       }
-      if (fine) good++;
+      if (o.each) o.each(x, fine); if (fine) good++;
     }
     var h = HOME[o.kind][Math.floor(Math.random() * 3)]; o.sound('win');
     box.innerHTML = '<div class="che"><div class="chq">おしまい！ よく できました</div><img src="' + o.pet + '" alt=""><div class="chh"><span>おうちの ひとと</span>' + h + '</div><button class="go" id="ok">つぎへ</button></div>'; voice('おしまい！よくできました。' + h);
