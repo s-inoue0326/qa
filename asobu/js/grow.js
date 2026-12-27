@@ -158,11 +158,15 @@
     T.foeLv = function (g, i) { return Math.min(R.level.max, g.won * L.lvPerStep + R.foe.lvIn[i]); };   // 章の i 番目（0〜3＝ふつう、4＝ボス）の相手のレベル
     // ---- わざ ----
     // extra＝その子だけの わざ（合成した子は うしろの子の わざ、レベルが上がると 前の子の わざも）
-    T.known = function (lv, who, extra) { return R.moves.filter(function (m) { return m.id !== 'tap' && (m.lv || 1) <= lv && m.who === who[0] || who[1] && m.who === who[1] && (m.lv || 1) <= lv; }).concat((extra || []).filter(function (m) { return m.lv <= lv; })); };
+    // 技に swap がある物（rules.json の moves、who＝子の番号）は、その子だけ、同じ属性の技 swap の代わりに同じレベルで覚える
+    T.known = function (lv, who, extra) {
+      var mine = who[2] ? R.moves.filter(function (m) { return m.swap && m.who === who[2]; }) : [], off = mine.map(function (m) { return m.swap; });
+      return R.moves.filter(function (m) { return m.id !== 'tap' && (m.lv || 1) <= lv && (m.who === who[0] || who[1] && m.who === who[1] && off.indexOf(m.id) < 0 || mine.indexOf(m) >= 0); }).concat((extra || []).filter(function (m) { return m.lv <= lv; }));
+    };
     T.newMoves = function (lv0, lv1, who, extra) { return T.known(lv1, who, extra).filter(function (m) { return (m.lv || 1) > lv0; }); };
-    // おすすめの組（おまかせ）：回復1つ＋いちばん強い技・中くらい・MPの少ない技。MPのいらない基本の技は枠に数えない
+    // おすすめの組（おまかせ）：回復（または main の付いた守りの技）1つ＋いちばん強い技・中くらい・MPの少ない技。MPのいらない基本の技は枠に数えない
     T.best = function (list) {
-      var heal = list.filter(function (m) { return m.heal; }).pop(), at = list.filter(function (m) { return m.pow && m.mp; }).sort(function (a, b) { return b.pow - a.pow; }), k = heal ? R.slots - 1 : R.slots, o = [];
+      var heal = list.filter(function (m) { return m.heal || m.main; }).pop(), at = list.filter(function (m) { return m.pow && m.mp; }).sort(function (a, b) { return b.pow - a.pow; }), k = heal ? R.slots - 1 : R.slots, o = [];
       if (at.length <= k) o = at.slice(); else for (var i = 0; i < k; i++) o.push(at[Math.round(i * (at.length - 1) / (k - 1))]);
       if (heal) o.push(heal); return o;
     };
