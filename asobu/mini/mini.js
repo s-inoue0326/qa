@@ -14,7 +14,8 @@
     { id: 'koro', n: 'なぞって ころころ', s: '10をつくる・100をつくる・九九《くく》', libs: [['koro_core.js', 'KoroCore']] },
     { id: 'cook', n: 'はかって キッチン', s: 'かさ・重《おも》さ・時間《じかん》・分数《ぶんすう》', libs: [['cook_core.js', 'CookCore']] },
     { id: 'dash', n: 'ドッカン ダッシュ', s: 'きまりを見《み》つける・数《かず》のならび', libs: [['dash_core.js', 'DashCore']] },
-    { id: 'golf', n: 'ピタッと ゴルフ', s: '数《かず》の大《おお》きさ・あと いくつ', libs: [['golf_core.js', 'GolfCore']] }
+    { id: 'golf', n: 'ピタッと ゴルフ', s: '数《かず》の大《おお》きさ・あと いくつ', libs: [['golf_core.js', 'GolfCore']] },
+    { id: 'picnic', n: 'あつめて ピクニック', s: 'みんなで 同時《どうじ》に・数《かず》をつくる・九九《くく》', libs: [['picnic_core.js', 'PicnicCore']] }
   ];
   var made = {};
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
