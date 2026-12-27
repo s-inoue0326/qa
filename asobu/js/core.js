@@ -143,7 +143,7 @@
       return w[t];
     };
     C.trace = function (s, t) { return C.wm(s, t) > 1; };
-    C.wrote = function (s, t, r, traced) { var bad = r.g === 'miss' || (r.list || []).some(function (a) { return a.g === 'miss'; }), n = C.wm(s, t); s.wm[t] = traced ? bad ? 3 : 1 : bad ? Math.min(2, n + 1) : 0; };   // 言葉は、1字でも「ちがう」なら外れ
+    C.wrote = function (s, t, r, traced) { var bad = r.g === 'miss' || r.miss || (r.list || []).some(function (a) { return a.g === 'miss' || a.miss; }), n = C.wm(s, t); s.wm[t] = traced ? bad ? 3 : 1 : bad ? Math.min(2, n + 1) : 0; };   // 言葉は、1字でも「ちがう」なら外れ
     // HPが半分を切った：できている問題を出す
     C.weak = function (s, B) { return !!B && !B.lamp && B.hero.hp < C.maxHp(s, 'hero') / 2; };
     C.restMode = function (s) { return s.restQ && R.rest[s.restQ.m] ? s.restQ.m : 'norm'; };
