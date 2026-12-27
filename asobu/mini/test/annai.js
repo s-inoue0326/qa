@@ -7,8 +7,8 @@ function sec(s) { s = s.replace(/([一-龥々]+)《([^》]+)》/g, '$2'); return
 ids.forEach(function (id) {
   if (!M.all[id]) return bad(id + '：文が無い');
   [true, false].forEach(function (small) { (small ? [1] : [1, 2, 3, 4]).forEach(function (n) {
-    var b = M.of(id, small, n, { k: 5 }), t = sec(b.goal) + sec(b.how), w = id + (small ? ' 5・6さい' : ' 小学生') + ' ' + n + '人';
-    if (n === 1) { max = Math.max(max, t); console.log(w + '：目的 ' + sec(b.goal).toFixed(1) + '秒・全部 ' + t.toFixed(1) + '秒'); } if (t > 15) bad(w + '：長い ' + t.toFixed(1) + '秒');
+    var b = M.of(id, small, n, { k: 5 }), t = sec(b.goal) + sec(b.how) + sec(b.more), w = id + (small ? ' 5・6さい' : ' 小学生') + ' ' + n + '人';
+    if (n === 1) { max = Math.max(max, t); console.log(w + '：目的 ' + sec(b.goal).toFixed(1) + '秒・全部 ' + t.toFixed(1) + '秒'); } if (t > (n > 1 ? 17 : 15)) bad(w + '：長い ' + t.toFixed(1) + '秒');
     [b.goal, b.how, b.more].forEach(function (s) { if (/undefined|NaN/.test(s)) bad(w + '：' + s); var r = s.replace(/[一-龥々]+《[ぁ-ん]+》/g, ''); if (/[一-龥々《》]/.test(r)) bad(w + '：ふりがなが無い ' + r); if (s && !/。$/.test(s)) bad(w + '：文の終わり ' + s); });
     if (!/[0-9]/.test(b.goal)) bad(w + '：いくつ が無い'); if (!A.TE[b.te.k] || b.te.m.some(function (m) { return m && !A.MONO[m.replace('!', '')]; }) || /undefined/.test(A.demo(b.te))) bad(w + '：手本の名前');
   }); });

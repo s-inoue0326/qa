@@ -166,15 +166,17 @@
     X.snap = function () { if (X.kept || X.from) return X.kept || X.from; return G && X.id && X.st ? { id: X.id, small: X.small, S: Object.assign({}, G.S), st: X.st, right: X.sofar() } : { id: null }; };   // 選ぶ画面・終わりの画面では id が null。「はじめから／つづきから」を選ぶまでは、前の分をそのまま返す
 
     // ---- 選ぶ画面・知らせ ----
+    // 指でさわった中で1回だけ 声の口を開けておく（iPad の Safari は、はじめの声が さわった直後でないと 出ないことがあるため。音は出ない）
+    var woken = false; function wake() { if (woken || !VOICE.ok()) return; woken = true; try { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = 'ja-JP'; speechSynthesis.speak(u); } catch (e) {} }
     X.off = function () { var o = $('.mi-ov'); if (o) o.remove(); };
-    X.ov = function (html, cls) { X.off(); quiet(); key = {}; var o = document.createElement('div'); o.className = 'mi-ov ' + (cls || ''); o.innerHTML = F(html); o.made = Date.now(); el.appendChild(o); if (X.small && !o.querySelector('.mi-hub,.an')) X.later(function () { if (o.isConnected && !stop) X.read(); }, 500); o.addEventListener('click', function (e) { if (Date.now() - o.made < 300 && e.isTrusted) { e.stopPropagation(); return; } if (e.target.closest('button')) { if (SND) SND.unlock(); X.snd('tap'); } }, true); return o; };   // 出てすぐは受けない（前の画面の連打で 押してしまわないように）
+    X.ov = function (html, cls) { X.off(); quiet(); key = {}; var o = document.createElement('div'); o.className = 'mi-ov ' + (cls || ''); o.innerHTML = F(html); o.made = Date.now(); el.appendChild(o); if (X.small && !o.querySelector('.mi-hub,.an')) X.later(function () { if (o.isConnected && !stop) X.read(); }, 500); o.addEventListener('click', function (e) { if (Date.now() - o.made < 300 && e.isTrusted) { e.stopPropagation(); return; } if (e.target.closest('button')) { if (SND) SND.unlock(); wake(); X.snd('tap'); } }, true); return o; };   // 出てすぐは受けない（前の画面の連打で 押してしまわないように）
     X.row = function (n, k, l, v) { return '<div class="mi-row" data-r="' + k + '"><span>' + n + '</span><div' + (l.length > 5 ? ' class="w"' : '') + '>' + l.map(function (x) { var on = String(x[0]) === String(v); return '<button data-k="' + k + '" data-v="' + x[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">' + x[1] + '</button>'; }).join('') + '</div></div>'; };
     // 遊びの最初の画面：rows＝[[見出し, 名前, [[値, 文字]…]]…]、S＝選んだ値を入れる所
     X.menu = function (t, lead, rows, S, more) {   // more＝[[名前, 言葉, 押した時]]：もう1つの遊び方のボタン（隠して出る。使えると分かった時に 遊びの側が hidden を外す）
       X.lead = F(lead).replace(/<rt>.*?<\/rt>/g, '').replace(/<br>/g, '。').replace(/<[^>]*>/g, '');
       if (X.small) {
         rows = []; var z = X.from; X.from = null; if (z && z.st && z.small && z.S && z.S.lv === 'k' && +z.S.n === 1) { Object.keys(S).forEach(function (k) { if (z.S[k] != null) S[k] = z.S[k]; }); if (G && G.pick) G.pick(S); X.re = JSON.parse(JSON.stringify(z.st)); X.st = z.st; X.base = 0; more = null; }
-        if (!more || !more.length) { X.hud.innerHTML = ''; X.off(); return intro(S).then(psb); }
+        if (!more || !more.length) { X.hud.innerHTML = ''; X.off(); return (X.re ? Promise.resolve() : intro(S)).then(psb); }
       }
       if (X.from) {   // つづきから
         var f = X.from; X.from = null; if (!f.st) return X.menu(t, lead, rows, S, more); X.kept = f; Object.keys(S).forEach(function (k) { if (f.S && f.S[k] != null) S[k] = f.S[k]; }); if (G && G.pick) G.pick(S);
@@ -186,7 +188,7 @@
       });
     };
     // 始まりの案内（やること・うごかしかたを、手本と声で。部品は ../js/annai.js、文は bun.js）。つづきから始める時は出さない。文の無い遊びは、そのまま始まる
-    function talk(S) { var g = LIST.filter(function (x) { return x.id === X.id; })[0], b = g && root.MiniBun && MiniBun.of(g.id, X.small, S ? +S.n || 1 : 1, S); return b && root.Annai ? { id: g.id, t: g.n, img: X.dir + 'img/' + g.id + '.webp' + VER, te: b.te, goal: b.goal, how: b.how, more: b.more, ov: X.ov, F: F, still: X.still, back: opt.only ? close : hub } : null; }
+    function talk(S) { var g = LIST.filter(function (x) { return x.id === X.id; })[0], b = g && root.MiniBun && MiniBun.of(g.id, X.small, S ? +S.n || 1 : 1, S); return b && root.Annai ? { id: g.id + (X.small ? '_k' : ''), t: g.n, img: X.dir + 'img/' + g.id + '.webp' + VER, te: b.te, goal: b.goal, how: b.how, more: b.more, ov: X.ov, F: F, still: X.still, back: opt.only ? close : hub } : null; }
     function intro(S) { S0 = S; var q = talk(S), my = gen; return q ? Annai.start(q).then(function () { return dead || my !== gen ? new Promise(function () {}) : null; }) : Promise.resolve(); }
     // ひと休みの「あそびかた」：札を見せて、ひと休みの画面 o へもどる
     function howto(o) { var b = o.querySelector('[data-an]'), q = b && G && talk(G.S); if (!b) return; if (!q) { b.remove(); return; } b.onclick = function () { o.remove(); Annai.again(q).then(function () { if (dead) return; o.made = Date.now(); el.appendChild(o); }); }; }
@@ -273,7 +275,8 @@
     function close() { if (dead) return; quiet(); dead = true; drop(); cancelAnimationFrame(raf); root.removeEventListener('resize', size); if (root.visualViewport) root.visualViewport.removeEventListener('resize', size); root.removeEventListener('keydown', onKey, true); root.removeEventListener('keyup', onKey, true); document.removeEventListener('visibilitychange', onHide); if (ren) { ren.dispose(); if (ren.forceContextLoss) ren.forceContextLoss(); } el.remove(); if (BGM) { if (BGM.hush) BGM.hush(false); BGM.play(song0); } if (root.Pad) root.Pad.field = field0; root.Mini.now = null; finish(results); }
     X.close = close; root.Mini.now = X;
     raf = requestAnimationFrame(function (m) { last = m; frame(m); });
-    Promise.all([css(), script(BASE + 'bun.js' + VER, 'MiniBun'), script(BASE + '../js/annai.js' + VER, 'Annai')]).then(function () { var f = opt.from; if (f && LIST.some(function (g) { return g.id === f.id; })) { X.from = f; return play(f.id, true); } return opt.only ? play(opt.only) : hub(); }).catch(function (e) { console.error(e); close(); });
+    Promise.all([css()].concat([['bun.js', 'MiniBun'], ['../js/annai.js', 'Annai']].map(function (l) { return script(BASE + l[0] + VER, l[1]).catch(function (e) { console.error(e); }); })))   // 案内が読めなくても、遊びは始められる
+    .then(function () { var f = opt.from; if (f && LIST.some(function (g) { return g.id === f.id; })) { X.from = f; return play(f.id, true); } return opt.only ? play(opt.only) : hub(); }).catch(function (e) { console.error(e); close(); });
     return new Promise(function (ok) { finish = ok; });
   }
   root.Mini = { open: open, list: LIST, add: function (id, f) { made[id] = f; root['mini_' + id] = true; } };
