@@ -1,5 +1,5 @@
 // 自分の土地：ブロックを置いて、自分の家を作って、中を歩く。負けも時間の制限も無い。計算は core.js、絵は view.js、歩く部分は ../js/aruku3d.js
-//   Tochi.open({ data: 前の記録（無ければ null）, small: 5・6さいか, still, hero: 主人公, onSave: function (記録の文字) {} }).then(function () { もどった })
+//   Tochi.open({ data: 前の記録（無ければ null）, small: 5・6さいか, still, who: 歩く人（asobu/aruku/w_<名前>.glb の名前）, onSave: function (記録の文字) {} }).then(function () { もどった })
 // 保存は onSave を呼ぶだけ（変えて0.4秒後と、閉じる時・画面を隠した時）。あそぶページの Sound・Bgm・Pad・Ruby・Yomi があれば使う
 (function (root) {
   'use strict';
@@ -102,10 +102,14 @@
 
     // ---- 歩く（../js/aruku3d.js）。建てる所へ もどる時は、立っている所を見る ----
     async function stroll() {
-      if (cap) { cap = 0; V.cap(0); } var s = spot(); A = await root.Aruku3D.make({ canvas: $('canvas'), ren: ren, scene: scene, box: el, solidAt: W.solidAt, start: s, yaw: K.a, hero: opt.hero, still: opt.still, onTap: touch }); if (dead) return;
+      if (cap) { cap = 0; V.cap(0); } var s = spot(); var who = await man(); if (dead || A) return; var bx = document.createElement('div'); bx.className = 'tc-pad'; el.appendChild(bx);
+      A = root.Aruku3D.make({ canvas: $('canvas'), el: bx, ren: ren, scene: scene, solidAt: W.solidAt, start: s, yaw: K.a, who: who, still: opt.still, dist: 6.5, dead: -6, onFall: function (p) { p.back(); }, onTap: touch, on: function () { return !$('.tc-ov'); } }); A.box = bx;
       body = function (x, y, z) { var q = A.player; x -= C.W / 2; y -= C.BASE; z -= C.D / 2; return q.x + 0.3 > x && q.x - 0.3 < x + 1 && q.z + 0.3 > z && q.z - 0.3 < z + 1 && q.y + 1.7 > y && q.y < y + 1; }; marks(); if (!el.dataset.w) { el.dataset.w = 1; msg('歩《ある》きながら、さわった所《ところ》にも置《お》けるよ。', 3500); }
     }
-    function stand() { var q = A.player; K.x = q.x; K.z = q.z; K.y = clamp(q.y + 1, 0, 12); A.close(); A = null; body = null; shut(); size(); marks(); need = 2; }
+    // 歩く人の立体。無い服の時は いつもの服、それも読めなければ 人なしで歩く
+    var men = null; function man() { return men = men || [opt.who, /girl/.test(opt.who || '') ? 'girl_fudan_bob' : 'boy_fudan'].filter(Boolean).reduce(function (p, n) { return p.then(function (r) { return r || glb(BASE + '../aruku/w_' + n + '.glb'); }); }, Promise.resolve(null)).then(function (r) { if (!r) men = null; return r; }); }
+    function glb(u) { return new Promise(function (ok) { new root.GM_THREE.GLTFLoader().load(u, function (g) { var r = {}; g.scene.updateMatrixWorld(true); g.scene.traverse(function (m) { if (m.isMesh) r[m.name] = { g: m.geometry, m: m.matrixWorld.clone() }; }); ok(r); }, null, function () { ok(null); }); }); }
+    function stand() { var q = A.player; K.x = q.x; K.z = q.z; K.y = clamp(q.y + 1, 0, 12); A.box.remove(); A.close(); A = null; body = null; shut(); size(); marks(); need = 2; }
     function spot() { var l = []; for (var x = -16; x < 16; x++) for (var z = -16; z < 16; z++) for (var y = -1; y < 15; y++) if (W.solidAt(x, y - 1, z) && !W.solidAt(x, y, z) && !W.solidAt(x, y + 1, z)) { l.push([Math.hypot(x + 0.5 - K.x, z + 0.5 - K.z) + Math.abs(y) * 2 + (W.solidAt(x, y + 2, z) ? 1 : 0), x + 0.5, y, z + 0.5]); break; } l.sort(function (a, b) { return a[0] - b[0]; }); return l.length ? l[0].slice(1) : [0.5, 16, 0.5]; }
     var opened = [];
     function shut() { opened.forEach(function (d) { V.door(d[0], d[1], d[2], false); }); opened = []; }
@@ -117,21 +121,21 @@
     function frame(ms) { if (dead) return; raf = requestAnimationFrame(frame); var dt = last ? Math.min(0.05, (ms - last) / 1000) : 0.016; last = ms; if (!root.Tochi.hold) step(dt); }
     function step(dt) {
       if (document.hidden) return; V.flush(); if (V.tick(dt)) need = 2;
-      if (A) { A.step(dt); doors(); V.flush(); A.draw(); return; }
+      if (A) { if (!$('.tc-ov')) A.step(dt); doors(); V.flush(); A.draw(dt); need = 0; return; }
       if (held) { var v = K.d * dt * 0.7; if (held === 'ccw') K.a -= dt * 1.7; else if (held === 'cw') K.a += dt * 1.7; else if (held === 'plus') K.d = clamp(K.d * (1 - dt * 1.3), 7, 46); else if (held === 'minus') K.d = clamp(K.d * (1 + dt * 1.3), 7, 46); else pan(held === 'l' ? -v : held === 'r' ? v : 0, held === 'u' ? -v : held === 'd' ? v : 0); need = 2; }
       if (goal) { var k = opt.still ? 1 : Math.min(1, dt * 8), far = 0; Object.keys(goal).forEach(function (n) { var w = goal[n] - K[n]; if (n === 'a') w = Math.atan2(Math.sin(w), Math.cos(w)); K[n] += w * k; far += Math.abs(w); }); if (far < 0.02) goal = null; need = 2; }
       if (!need) return; need--; place(); ren.render(scene, cam);                 // 動いていない間は 描かない（電池と熱のため）
       slow = dt > 0.03 ? slow + 1 : Math.max(0, slow - 0.5); if (slow > 45 && lv < 2) { lv++; slow = 0; size(); }
     }
 
-    function close() { if (dead) return; flush(); if (A) A.close(); dead = true; cancelAnimationFrame(raf); clearTimeout(msgT); root.removeEventListener('resize', size); document.removeEventListener('visibilitychange', hid); root.removeEventListener('pagehide', flush); if (V) V.free(); if (ren) { ren.dispose(); if (ren.forceContextLoss) ren.forceContextLoss(); } el.remove(); if (root.Pad) root.Pad.field = field0; if (BGM && song0) BGM.play(song0); root.Tochi.now = null; finish(); }
+    function close() { if (dead) return; flush(); dead = true; if (A) A.close(); cancelAnimationFrame(raf); clearTimeout(msgT); root.removeEventListener('resize', size); document.removeEventListener('visibilitychange', hid); root.removeEventListener('pagehide', flush); if (V) V.free(); if (ren) { ren.dispose(); if (ren.forceContextLoss) ren.forceContextLoss(); } el.remove(); if (root.Pad) root.Pad.field = field0; if (BGM && song0) BGM.play(song0); root.Tochi.now = null; finish(); }
 
     var over = new Promise(function (ok) { finish = ok; });
     root.Tochi.now = { close: close, flush: flush, el: el, step: step, touch: touch, K: K, walk: function () { return A; }, get W() { return W; }, get V() { return V; }, get cam() { return cam; }, draw: function () { need = 2; step(0.001); } };
     return parts().then(function () {
       if (dead) return over; C = root.TochiCore; T3 = root.GM_THREE.THREE; W = C.make(opt.data || null);
       if (W.broken) throw new Error('土地の記録が読めない'); if (!opt.data) { var w = W; W = C.make(); W.stamp(C.start()); W = C.make(W.pack()); w = null; }   // はじめの土地は「もどす」の対象にしない
-      var cv = $('canvas'); ren = new T3.WebGLRenderer({ canvas: cv, antialias: true, alpha: false, powerPreference: 'high-performance' }); scene = new T3.Scene(); cam = new T3.PerspectiveCamera(45, 1, 0.1, 260);
+      var cv = $('canvas'); ren = new T3.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'high-performance' }); scene = new T3.Scene(); cam = new T3.PerspectiveCamera(45, 1, 0.1, 260);
       V = root.TochiView.make(T3, scene); photo(); V.use(W); ui(); if (el.clientWidth < el.clientHeight) { K.d = G0.d = 25; } size();
       cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', move); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('wheel', wheel, { passive: false }); cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
       root.addEventListener('resize', size); document.addEventListener('visibilitychange', hid); root.addEventListener('pagehide', flush); if (BGM) BGM.play('build'); $('.tc-load').remove(); raf = requestAnimationFrame(frame); msg('さわった所《ところ》に ブロックが置《お》けるよ。', 3500); return over;

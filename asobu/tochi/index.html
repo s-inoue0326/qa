@@ -5,5 +5,5 @@
 <script src="../js/clock.js"></script><script src="tochi.js?t=1"></script>
 <script>
 // 土地だけを試すページ。記録は残さない（あそぶページからは Tochi.open を直接呼ぶ）。?s=1 で5・6さい
-(function go() { Tochi.open({ small: /[?&]s=1/.test(location.search), data: window.DATA || null, onSave: function (d) { window.DATA = d; } }).then(go); })();
+(function go() { Tochi.open({ small: /[?&]s=1/.test(location.search), who: /girl/.test(location.search) ? 'girl_fudan_twin5' : 'boy_fudan', data: window.DATA || null, onSave: function (d) { window.DATA = d; } }).then(go); })();
 </script></body></html>

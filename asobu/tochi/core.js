@@ -13,7 +13,7 @@
     { id: 9, k: 'ita', n: '木《き》の板《いた》', g: 'ie', t: 7 }, { id: 10, k: 'renga', n: 'レンガ', g: 'ie', t: 6 }, { id: 11, k: 'shiro', n: '白《しろ》い かべ', g: 'ie', t: 15 }, { id: 12, k: 'glass', n: 'ガラス', g: 'ie', t: 11, see: 1, glass: 1 },
     { id: 13, k: 'tatami', n: 'たたみ', g: 'ie', t: [14, 7, 7] }, { id: 14, k: 'ishidatami', n: '石《いし》だたみ', g: 'ie', t: 16 },
     { id: 15, k: 'kawara', n: '青《あお》い やね', g: 'ie', t: 13, c: '#4b78c8', s: 'slope' }, { id: 16, k: 'akayane', n: '赤《あか》い やね', g: 'ie', t: 13, c: '#e0563f', s: 'slope' },
-    { id: 17, k: 'kawarab', n: '青《あお》い やね（四角《しかく》）', g: 'ie', t: 13, c: '#4b78c8' }, { id: 18, k: 'akayaneb', n: '赤《あか》い やね（四角《しかく》）', g: 'ie', t: 13, c: '#e0563f' },
+    { id: 17, k: 'kawarab', n: '青《あお》がわら', g: 'ie', t: 13, c: '#4b78c8' }, { id: 18, k: 'akayaneb', n: '赤《あか》がわら', g: 'ie', t: 13, c: '#e0563f' },
     { id: 20, k: 'c_aka', n: '赤《あか》', g: 'iro', t: 1, c: '#ea4b45' }, { id: 21, k: 'c_daidai', n: 'オレンジ', g: 'iro', t: 1, c: '#ff9632' }, { id: 22, k: 'c_ki', n: '黄色《きいろ》', g: 'iro', t: 1, c: '#ffd93b' }, { id: 23, k: 'c_midori', n: '緑《みどり》', g: 'iro', t: 1, c: '#4fbf52' },
     { id: 24, k: 'c_mizu', n: '水色《みずいろ》', g: 'iro', t: 1, c: '#5fd0f2' }, { id: 25, k: 'c_ao', n: '青《あお》', g: 'iro', t: 1, c: '#3f74e0' }, { id: 26, k: 'c_murasaki', n: 'むらさき', g: 'iro', t: 1, c: '#9a62dc' }, { id: 27, k: 'c_pink', n: 'ピンク', g: 'iro', t: 1, c: '#ff93c0' },
     { id: 28, k: 'c_cha', n: '茶色《ちゃいろ》', g: 'iro', t: 1, c: '#96613a' }, { id: 29, k: 'c_kuro', n: '黒《くろ》', g: 'iro', t: 1, c: '#3d3a4a' },
@@ -32,7 +32,7 @@
   var DIR = [[0, 0, 1], [1, 0, 0], [0, 0, -1], [-1, 0, 0]];                     // 向き 0〜3＝手前が 南・東・北・西
   function at(x, y, z) { return y * W * D + z * W + x; }
   function inside(x, y, z) { return x >= 0 && x < W && y >= 0 && y < H && z >= 0 && z < D; }
-  function solidCube(b) { return b && !b.s && !b.see; }                        // むこうの面を かくす箱か
+  function solidCube(b) { return !!b && !b.s && !b.see; }                        // むこうの面を かくす箱か
 
   // ---- 記録の形：同じ物の続く数を、短い文字にする（'t1.' のあとに [物と向き, 続く数]…） ----
   var A64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
