@@ -70,7 +70,7 @@
 
     // ---- 読み上げ：右上のボタンで、いま出ている札・問題・選ぶ物を 順番に読む（読んでいる物に わくが付く）。もう一度 押すと止まる ----
     //  読まない物＝data-mute の付いた所（答えが分かってしまう絵など）。声は VOICE（共通の部品 js/yomi.js があれば それ、無ければ 端末の声を直接）
-    var Y = root.Yomi, VOICE = Y ? { ok: Y.ok, say: function (s, end) { var my = saying; Y.say(s).then(function (r) { if (r) end(); else if (my === saying) quiet(); }); }, stop: Y.stop } : { ok: function () { return !!(root.speechSynthesis && root.SpeechSynthesisUtterance); }, say: function (s, end) { var u = new SpeechSynthesisUtterance(s); u.lang = 'ja-JP'; u.rate = 0.9; u.onend = u.onerror = end; VOICE.u = u; speechSynthesis.speak(u); }, stop: function () { speechSynthesis.cancel(); } };
+    var Y = root.Yomi, VOICE = Y || { ok: function () { return !!(root.speechSynthesis && root.SpeechSynthesisUtterance); }, say: function (s, end) { var u = new SpeechSynthesisUtterance(s); u.lang = 'ja-JP'; u.rate = 0.9; u.onend = u.onerror = end; VOICE.u = u; speechSynthesis.speak(u); }, stop: function () { speechSynthesis.cancel(); } };
     var UNITS = { mL: 'ミリリットル', dL: 'デシリットル', kg: 'キログラム', L: 'リットル', g: 'グラム' }, saying = 0, lit = null;
     function words(n) {   // 画面の物を 読む文に：ふりがなは読まず漢字で渡す。数だけ別の読み（1人・2人）は 声が正しく読む
       if (n.nodeType === 3) return n.nodeValue; if (n.nodeType !== 1 || /^(RT|RP|STYLE|CANVAS)$/.test(n.tagName) || n.dataset.mute != null || n.getAttribute('aria-hidden') === 'true') return ''; var a = n.getAttribute('aria-label'); if (a && n.tagName !== 'BUTTON') return a + '、'; if (n.tagName === 'BR') return '。'; if (n.tagName === 'svg') return '';
@@ -89,6 +89,7 @@
     function quiet() { saying++; if (lit) lit.classList.remove('mi-lit'); lit = null; var b = $('.mi-vo'), was = b && b.classList.contains('on'); if (b) b.classList.remove('on'); try { VOICE.stop(); } catch (e) {} if (BGM && BGM.hush && b && was) BGM.hush(stop); }
     function read() {
       var on = $('.mi-vo').classList.contains('on'); quiet(); if (on) return; var l = parts(), my = saying, i = 0; if (!l.length) return; $('.mi-vo').classList.add('on'); if (BGM && BGM.hush) BGM.hush(true);
+      if (Y) return Y.say(l.map(function (q) { return { t: q.s, el: q.e.tagName === 'BUTTON' ? q.e : null }; })).then(function () { if (my === saying) quiet(); });   // 光らせる・画面をさわると止める は 部品がする
       (function next() {
         if (dead || my !== saying) return; if (lit) lit.classList.remove('mi-lit'); lit = null; var q = l[i++]; if (!q || !seen(q.e)) return quiet(); if (q.e.tagName === 'BUTTON') { lit = q.e; lit.classList.add('mi-lit'); if (lit.scrollIntoView) lit.scrollIntoView({ block: 'nearest' }); }
         var once = false, go = function () { if (once) return; once = true; clearTimeout(tm); setTimeout(next, 180); }, tm = setTimeout(go, 4000 + q.s.length * 350); try { VOICE.say(q.s, go); } catch (e) { quiet(); }   // 終わりの知らせが来ない端末のために、長さから見て 先へ進む
