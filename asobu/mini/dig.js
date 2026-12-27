@@ -113,6 +113,6 @@
     async function start() {
       mode = 'menu'; who = 0; turn = 0; isl.rotation.y = 0; X.bgm('town'); await X.menu('宝《たから》ほりアイランド', '宝《たから》の 場所《ばしょ》を おぼえよう。<br>島《しま》を ほって みつけよう。', X.rows(), S); game();
     }
-    return { start: start, tick: tick, S: S, part: function (l) { return Math.ceil(l.filter(function (x) { return !x.who && x.gold; }).length / 2); }, go: go, peek: peek, mode: function () { return mode; }, get core() { return G; }, isl: isl, btn: btn, end: function () { cv.removeEventListener('pointerdown', pd); sc.fog = null; } };
+    return { start: start, guide: function () { return mode !== 'dig' || hop ? null : { k: 'dig', path: [[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]].map(function (q) { return X.px(q[0] * (G.n - 1) / 2, 0, q[1] * (G.n - 1) / 2); }), say: '宝《たから》は どこだった？ ブロックを タッチしてね' }; }, tick: tick, S: S, part: function (l) { return Math.ceil(l.filter(function (x) { return !x.who && x.gold; }).length / 2); }, go: go, peek: peek, mode: function () { return mode; }, get core() { return G; }, isl: isl, btn: btn, end: function () { cv.removeEventListener('pointerdown', pd); sc.fog = null; } };
   });
 })(window);

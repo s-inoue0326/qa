@@ -38,7 +38,7 @@
   }
   function f1(n) { return Math.round(n * 10) / 10; }
   function grid(x, y, u, pts, c) { var h = '<path d="M' + pts.map(function (p) { return (x + p[0] * u) + ' ' + (y + p[1] * u); }).join('L') + 'Z" fill="' + c + '" stroke="#2b2440" stroke-width="2.500" stroke-linejoin="round"/>'; for (var i = 0; i < 16; i++) h += '<circle cx="' + (x + i % 4 * u) + '" cy="' + (y + Math.floor(i / 4) * u) + '" r="2.200" fill="#2b2440"/>'; return h; }
-  function shapes(t, l) { return svg('<rect x="2" y="16" width="92" height="138" rx="8" fill="#fff3bf"/>' + tx(48, 42, '見本', 17) + grid(18, 62, 20, t, '#ffd84d') + l.map(function (p, i) { var x = 110 + i * 73; return hit(i, x - 7, 16, 70, 138, grid(x, 50, 19, p, '#fff') + tx(x + 28, 142, AB[i])); }).join('')); }
+  function shapes(t, l) { return svg('<rect x="2" y="16" width="92" height="138" rx="8" fill="#fff3bf"/>' + tx(48, 42, '見本', 17) + grid(20, 62, 19, t, '#ffd84d') + l.map(function (p, i) { var x = 110 + i * 73; return hit(i, x - 7, 16, 70, 138, grid(x, 50, 19, p, '#fff') + tx(x + 28, 142, AB[i])); }).join('')); }
   // 点をつないだ形。1つの組の3つは、まわしても うら返しても重ならない
   var FORM = [
     [[[0, 3], [3, 3], [0, 0]], [[0, 0], [3, 0], [3, 3], [0, 3]], [[0, 1], [3, 1], [3, 3], [0, 3]]],
