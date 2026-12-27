@@ -216,18 +216,18 @@
       return B.lamp ? {} : r.eased ? { weak: H.eased } : r.hint ? { weak: H.hint } : {};
     };
     C.flee = function (s, B) { B.over = 'flee'; };   // 敵がにげる。もらえる物が無いだけで、コインは減らず、HPもそのまま（「倒れない」と同じ考え）
-    // ---- 5・6さい の冒険（s.small.adv）。問題は chiisai.js の1問 ----
+    // ---- 小さい子（3〜6さい、s.small）の冒険。問題は chiisai.js の1問 ----
     // もう冒険を進めた記録か（小さい子の入口だけで遊んでいた記録は false）
     C.played = function (s) { return s.hero.lv > 1 || s.hero.exp > 0 || s.clear > 0 || s.friends.length > 1 || !!s.pos || !!(s.quiz && s.quiz.all) || Object.keys(s.homes || {}).length > 0; };
-    // 5・6さい の冒険へ移す時の、記録の直し。進めた記録は、はじめの話にもどさず、そのまま続ける。?v=64・65 で外れた仲間（家を建てた子・途中で会った子・伝説の子）は、残っている記録から戻す
+    // 前の「小さい子の入口」で遊んでいた記録を、冒険へ移す時の直し（入口は 12-27 本人の指示で、だれにも出さない）。進めた記録は、はじめの話にもどさず、そのまま続ける。?v=64・65 で外れた仲間（家を建てた子・途中で会った子・伝説の子）は、残っている記録から戻す
     C.advFix = function (s) {
-      if (!s.small || !(s.small.age >= 5)) return; var S = s.small, old = !S.adv; if (old) { C.Small.adv(S); s.opt.auto = true; }
+      if (!s.small) return; var S = s.small, old = !S.adv; if (old) { C.Small.adv(S); s.opt.auto = true; }
       if (C.played(s)) delete S.mv; else if (old && s.friend) S.mv = 1;
       if (!S.mv) Object.keys(s.homes || {}).concat((s.log || []).filter(function (e) { return e.k === 'join'; }).map(function (e) { return e.n; }), Object.keys(s.beaten || {}).filter(function (id) { return s.beaten[id] && W.kind(id) === 'legend'; })).forEach(function (id) { if (mon(id) && s.friends.indexOf(id) < 0) s.friends.push(id); });
     };
     // 毎日の問題の計画（keikaku.js）。5・6さい の冒険だけ。入らなければ false
     C.setPlan = function (s, t) { var S = s.small, of = function (k) { return C.Yubi.KINDS.indexOf(k) >= 0 ? C.Yubi : null; }; return C.Plan.can(S) && C.Plan.set(S, t, function (k) { return of(k) ? C.Yubi.level(S, k) : S.lv[k] || 0; }, function (k) { return (of(k) || C.Small).max(S, k); }); };
-    C.adv = function (s) { return !!(s.small && s.small.adv); };
+    C.adv = function (s) { return !!s.small; };   // 小さい子の問題（chiisai.js）で遊ぶ子か
     // 1問の結果は、全部ここを通す（段の上げ下げ・日ごとの回数）。r＝{ ok 1回目で合ったか, sec 秒, lv 出した時の段, k 問題を見分ける字 }
     C.smallDone = function (s, kind, r, day) {
       var S = s.small, w = S.fl = S.fl || {}, z = w[kind] = w[kind] || {}, Y = C.Yubi, yb = Y.KINDS.indexOf(kind) >= 0, d = S.day; if (!d || d.d !== day) d = S.day = { d: day, k: {} }; d.k[kind] = (d.k[kind] || 0) + 1;
