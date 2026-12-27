@@ -21,6 +21,8 @@
         opt: { mode: 'normal', slow: true, still: false, sound: true, bgm: true, auto: false }, log: [], playSec: 0 };
     };
     C.nameOf = function (s, id) { return s.names[id] || mon(id).name; };
+    // 画面に並べる属性。あとから足した物（rules.json の typesNew）は、その子に会う・仲間になる・ブロックを拾うまで出さない
+    C.typesSeen = function (s) { return TYPES.filter(function (t) { return R.typesNew.list.indexOf(t) < 0 || s.bag[t] > 0 || Object.keys(s.met || {}).concat(s.friends || []).some(function (id) { var m = mon(id); return m && m.type === t; }); }); };
     C.bagTotal = function (s) { return TYPES.reduce(function (n, t) { return n + (s.bag[t] || 0); }, 0); };
     C.need = function (s) { return G.need(R, s.hero.lv); };
 
@@ -588,9 +590,10 @@
     // 家具：s.kagu = { 家具の名前: 買った数 }。家（tochi/）が「買った数−置いてある数」だけ置かせるので、置いても減らさない
     C.kaguN = function (s, k) { return s.kagu && s.kagu[k] || 0; };
     C.buyKagu = function (s, k) { var c = R.kagu.coin[k]; if (!c || s.coin < c || C.kaguN(s, k) >= R.kagu.max) return false; s.coin -= c; (s.kagu = s.kagu || {})[k] = C.kaguN(s, k) + 1; return true; };
+    C.likes = function (f, id) { var t = mon(id).type; return f.type === t || f.also === t; };   // その子の好物か
     C.feed = function (s, id, food, day) {                          // 買って、その場で食べる。返す物：like 好物か、up ハートが増えたか、hearts いまの数
       var f = C.food(food), was = C.hearts(s, id); if (!f || s.friends.indexOf(id) < 0 || s.coin < f.coin || C.foodLeft(s, id, day) < 1) return null; s.coin -= f.coin; s.naka = s.naka || {};
-      var k = s.naka[id] = s.naka[id] || { n: 0, d: '', c: 0 }, like = f.type === mon(id).type; if (k.d !== day) { k.d = day; k.c = 0; } k.c++; if (like) k.like = 1; k.n += like ? R.food.like : R.food.add; return { like: like, hearts: C.hearts(s, id), up: C.hearts(s, id) > was };
+      var k = s.naka[id] = s.naka[id] || { n: 0, d: '', c: 0 }, like = C.likes(f, id); if (k.d !== day) { k.d = day; k.c = 0; } k.c++; if (like) k.like = 1; k.n += like ? R.food.like : R.food.add; return { like: like, hearts: C.hearts(s, id), up: C.hearts(s, id) > was };
     };
     C.buyPot = function (s) { if (s.pot >= R.heal.max || s.coin < R.heal.price) return false; s.coin -= R.heal.price; s.pot++; return true; };
 

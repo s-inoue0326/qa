@@ -1,0 +1,29 @@
+// 属性の画面の点検：相性の図・技のボタン・持ち物・技の見た目を写す。PLAYWRIGHT=… node asobu/test/zokusei_look.js <qaフォルダ> <出力先>。SIZES=412x780,… で大きさを選べる
+// 足した属性の子の絵がまだ無くても見られるように、点検の間だけ、前からいる子の属性を替えて出す
+var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/asobu_zokusei', bad = 0;
+fs.mkdirSync(OUT, { recursive: true }); var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp' };
+var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, function (e, b) { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });
+function ng() { bad++; console.log.apply(console, ['NG'].concat([].slice.call(arguments))); }
+(async function () {
+  await new Promise(function (ok) { srv.listen(0, ok); }); var url = 'http://127.0.0.1:' + srv.address().port + '/asobu/', br = await pw.chromium.launch(), Z = (process.env.SIZES || '412x780,360x640,844x390,1080x810').split(',');
+  // [仲間の属性, 敵の属性, 名前]
+  for (var z of Z) for (var c of [['te', 'kz', '有利'], ['te', 'do', '不利'], ['do', 'hi', '別の輪'], ['li', 'ya', '光と闇']]) {
+    var cx = await br.newContext({ viewport: { width: +z.split('x')[0], height: +z.split('x')[1] }, hasTouch: true }), p = await cx.newPage(), nm = z + '_' + c[2]; p.setDefaultTimeout(15000); await require('./play.js')(p); p.on('pageerror', function (e) { ng(nm, e.message); });
+    await p.route('**/data/rules.json*', function (r) { var R = JSON.parse(fs.readFileSync(path.join(ROOT, 'asobu/data/rules.json'))); R.monsters.forEach(function (m) { if (m.id === 'k138') m.type = c[0]; if (['e11', 'e18'].indexOf(m.id) >= 0) m.type = c[1]; }); return r.fulfill({ json: R }); });
+    var shot = async function (k) { var o = await p.evaluate(function () { return [].slice.call(document.querySelectorAll('.wt,.wh2,.whl,.ov .panel,.bags,.cmd button')).filter(function (b) { var q = b.getBoundingClientRect(); return q.width && (q.right > innerWidth + 1 || q.left < -1); }).length; }); if (o) ng(nm, k, '横にはみ出し', o); await p.screenshot({ path: OUT + '/' + nm + '_' + k + '.png' }); };
+    await p.goto(url); await p.waitForSelector('#go');
+    await p.evaluate(async function (c) { var g = async function (f) { return (await fetch('data/' + f)).json(); }, C = GameCore.make(await g('rules.json'), GameRules, await g('town.json'), QuizKyouka), s = C.newSave(5); s.hero.name = 'アオ'; s.hero.kind = 'girl'; s.hero.lv = 45; s.hero.won = 4; s.hero.w = 'w3'; s.friends = ['p1', 'k138']; s.friend = 'k138'; s.hero.pv = 2; s.seen = { craft: 1, walk: 1, n2: 1, quiz: 1, fuse: 1, def: 1, type: 1 }; C.setMath(s, 1, 5); C.setAns(s, 'pick'); s.opt.auto = 0; s.beaten = { e18: 1 }; s.met = { e11: 1 }; s.clear = 2; s.run[2] = { i: 1, foes: ['e11', 'e18', 'e18'] }; delete s.pos; await GameSave.put(s); }, c);
+    await p.reload(); await p.click('#go'); await p.waitForTimeout(400); if (await p.locator('.ov .list').count()) await p.locator('.list button').nth(1).click(); await p.waitForSelector('#fd,.skip'); if (await p.locator('.skip').count()) await p.click('.skip'); await p.waitForSelector('#fd'); await p.waitForTimeout(500);
+    var go = async function (cond) { for (var i = 0; i < 200 && !await p.locator(cond).count(); i++) { if (await p.locator('.talk').count()) await p.locator('.talk').click({ timeout: 500 }).catch(function () {}); else await p.evaluate(async function () { if (!window.__e) window.__e = (await (await fetch('data/field.json')).json()).ev.filter(function (x) { return x.id === 'n3b'; })[0]; var e = window.__e, q = e.after || e.at; if (Walk.now && document.querySelector('#fd') === Walk.now.canvas && Walk.now.idle()) Walk.now.go(q[0], q[1], e); }); await p.waitForTimeout(150); } };
+    await shot('1地図'); await p.evaluate(function () { Clock.boost = 3; }); await go('.cmd [data-m]'); await p.evaluate(function () { Clock.boost = 1; }); await shot('2戦い'); await p.click('#ps'); await p.waitForSelector('.ov .panel'); await shot('3相性');
+    if (await p.locator('.whl,.wh2').count() !== 1) ng(nm, '輪の数', await p.locator('.whl,.wh2').count()); await p.locator('.ov .go,.ov button').first().click(); await p.waitForTimeout(200);
+    await p.locator('.cmd [data-m]').first().click(); await p.waitForFunction(function () { var g = document.querySelector('.cmd .grow'); return g && document.querySelectorAll('.cmd [data-m]:not([disabled])').length > 1; }); await shot('4仲間の技');
+    if (c[2] === '有利' && !/ばつぐん/.test(await p.locator('.cmd').textContent())) ng(nm, 'ばつぐんが出ない'); if (c[2] === '不利' && !/いまひとつ/.test(await p.locator('.cmd').textContent())) ng(nm, 'いまひとつが出ない');
+    if (c[2] === '有利' && z === Z[0]) for (var t of ['kz', 'do', 'te']) for (var l of [1, 2, 3]) for (var q of [0.6, 1.25]) {      // 技の見た目。途中の1枚と、当たった後の1枚
+      await p.evaluate(function (o) { document.querySelectorAll('.fx').forEach(function (x) { x.remove(); }); var ar = document.querySelector('.arena'), w = ar.clientWidth, h = ar.clientHeight, I = { 1: 360, 2: 520, 3: 760 }[o.l]; Fx.play(ar, { type: o.t, lv: o.l, a: [w * 0.42, h * 0.62], b: [w * 0.8, h * 0.5, Math.min(w, h) * 0.45], gy: h * 0.72 }); return new Promise(function (ok) { Clock.wait(I * o.q).then(function () { Clock.pause(true); ok(); }); }); }, { t: t, l: l, q: q });
+      await p.waitForTimeout(60); await p.locator('.arena').screenshot({ path: OUT + '/fx_' + t + l + '_' + (q > 1 ? 2 : 1) + '.png' }); await p.evaluate(function () { Clock.pause(false); });
+    }
+    await cx.close();
+  }
+  console.log(bad ? 'NG ' + bad : 'OK'); await br.close(); process.exit(bad ? 1 : 0);
+})();

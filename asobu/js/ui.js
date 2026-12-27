@@ -102,16 +102,24 @@
       document.body.appendChild(o);
     });
   }
-  // いろの じゃんけんの輪。やじるしの さきの いろに つよい。me＝なかま、foe＝あいて の いろに しるしを つける
+  // 属性の相性の図。やじるしの先に強い。輪は rules.json の beats から作る（5つの輪・カゼとドクとテツの輪・光と闇）。me＝仲間、foe＝相手
+  // 戦いの中では、2体に関係のある輪だけを大きく出す（10個を一度に見せない）。foe が無い時は、もう会った属性の輪を全部出す
   function wheel(me, foe) {
-    var ks = Object.keys(R.beats), k = ks[0], o = [], i; do { o.push(k); k = R.beats[k]; } while (k !== ks[0]);   // 輪に入らない属性（光と闇）は、下に「互いに強い」と出す
-    var two = ks.filter(function (x) { return o.indexOf(x) < 0; });
+    var left = Object.keys(R.beats), rings = [], seen = C.typesSeen(s).concat(me || [], foe || []), k, o;
+    while (left.length) { k = left[0]; o = []; do { o.push(k); left.splice(left.indexOf(k), 1); k = R.beats[k]; } while (left.indexOf(k) >= 0); rings.push(o); }
+    rings = rings.filter(function (o) { return foe ? o.indexOf(me) >= 0 || o.indexOf(foe) >= 0 : o.some(function (x) { return seen.indexOf(x) >= 0; }); });
+    if (foe && rings.length > 1) return pair([me, foe], me, foe, 'この2つには、強い・弱いがない', '　');   // 別の組どうし。図は出さず、一言だけ
+    return rings.map(function (o) { return o.length > 2 ? ring(o, me, foe) : pair(o, me, foe, '互いに強い', ' ⇔ '); }).join('') + (foe && rings[0].length > 2 ? '<div class="sub">矢印の先に強い</div>' : '');
+  }
+  function ring(o, me, foe) {
     function at(i, r) { var a = (i / o.length * 2 - 0.5) * Math.PI; return [50 + r * Math.cos(a), 50 + r * Math.sin(a)]; }
-    return '<div class="whl"><svg viewBox="0 0 100 100" aria-hidden="true">' + o.map(function (x, i) {
+    return '<div class="whl' + (o.length < 5 ? ' w3' : '') + '"><svg viewBox="0 0 100 100" aria-hidden="true">' + o.map(function (x, i) {
       var a = at(i + 0.27, 36), b = at(i + 0.66, 36), g = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI;
       return '<path class="' + (x === me && R.beats[x] === foe || x === foe && R.beats[x] === me ? 'on' : '') + '" transform="translate(' + (a[0] + b[0]) / 2 + ' ' + (a[1] + b[1]) / 2 + ') rotate(' + g + ')" d="M-8 -2.200H1V-6L9 0L1 6V2.200H-8Z"/>';
-    }).join('') + '</svg>' + o.map(function (x, i) { var c = at(i, 36), w = x === me && x === foe ? '同じ' : x === me ? '仲間' : x === foe ? '相手' : ''; return '<span class="wt' + (w ? ' on' : '') + '" style="left:' + c[0] + '%;top:' + c[1] + '%">' + blk(x) + '<b>' + R.types[x] + '</b>' + (w ? '<i>' + w + '</i>' : '') + '</span>'; }).join('') + '</div>' + (two.length ? '<div class="wh2">' + two.map(function (x) { return '<span class="' + (x === me || x === foe ? 'on' : '') + '">' + blk(x) + ' ' + R.types[x] + '</span>'; }).join(' ⇔ ') + '　互いに強い</div>' : '');
+    }).join('') + '</svg>' + o.map(function (x, i) { var c = at(i, 36), w = who2(x, me, foe); return '<span class="wt' + (w ? ' on' : '') + '" style="left:' + c[0] + '%;top:' + c[1] + '%">' + blk(x) + '<b>' + R.types[x] + '</b>' + (w ? '<i>' + w + '</i>' : '') + '</span>'; }).join('') + '</div>';
   }
+  function who2(x, me, foe) { return x === me && x === foe ? '同じ' : x === me ? '仲間' : x === foe ? '相手' : ''; }
+  function pair(o, me, foe, txt, mid) { return '<div class="wh2">' + o.map(function (x) { var w = who2(x, me, foe); return '<span class="' + (w ? 'on' : '') + '">' + blk(x) + ' ' + R.types[x] + (w ? '（' + w + '）' : '') + '</span>'; }).join(mid) + '<div>' + txt + '</div></div>'; }
   // つよい相手に いどむ前の ひとこと。つよい いろの なかまを もっているのに 連れていなければ、かえられると伝える
   function tip(id) {
     var w = strong(C.mon(id).type); if (!w) return ''; var have = C.mon(s.friend).type !== w && s.friends.some(function (f) { return C.mon(f).type === w; });
@@ -638,7 +646,7 @@
 
   // ---- 歩く画面（マップの形・出来事は data/field.json、歩く動きは walk.js） ----
   var KIND = { battle: '戦う', dig: 'ほる', build: '建てる', boss: 'ボス' }, FM, FA0, walk = null, dun = null, DG, PIC = {}, posAt = 0, quiet = 0, soon = false, AU = null;   // soon＝「あと◯分で、おしまい」を知らせたか、quiet＝前の戦いから歩いた数、AU＝オート中（{ n: 前に止まってから解いた数 }。開き直すと切れる）
-  function bags() { return '<div class="bags">' + C.TYPES.map(function (t) { return '<span class="cnt">' + blk(t) + s.bag[t] + '</span>'; }).join('') + '</div>'; }
+  function bags() { return '<div class="bags">' + C.typesSeen(s).map(function (t) { return '<span class="cnt">' + blk(t) + s.bag[t] + '</span>'; }).join('') + '</div>'; }
   function canShop() { return ['w', 'a'].some(function (k) { return C.canBuy(s, C.nextItem(s, k)); }); }
   function coins(n) { return '<img class="ci" src="' + ART.item.coin + '" alt="コイン">' + n; }
   function pots(n) { return '<img class="ci" src="' + ART.item.pot + '" alt="回復薬">' + n; }
@@ -1248,7 +1256,7 @@
     ar.addEventListener('click', function (e) { if (busy && !e.target.closest('button') && !$('.tim', ar)) T.speed(3); });
     cmd.addEventListener('click', function (e) { if (busy && !e.target.closest('button') && !$('.tim', ar)) T.speed(3); });   // ボタンを押した指では早送りしない
     if (AU && !boss) { var am = el('<button id="am" class="go">自分でやる</button>'); ar.appendChild(am); am.addEventListener('click', function () { AU = null; T.speed(1); Sound.play('tap'); am.remove(); }); }   // オートの戦いを止める。次の技から自分で選ぶ
-    on('#ps', async function () { if (T.paused) return; T.pause(true); Bgm.hush(true); var r; do { r = await ask('ポーズ中' + (C.mon(s.friend).type && type ? wheel(C.mon(s.friend).type, type) + '<div class="sub">矢印の先に強い</div>' : ''), ['つづける', 'ステータス']); if (r === 1) { r = -1; await status(null, { hero: [B.hero.hp, B.hero.mp], friend: [B.friend.hp, B.friend.mp] }); } } while (r === -1 && me === scene); Bgm.hush(!!$('.qz,.qs', cmd)); if (me !== scene) return; T.pause(false); });
+    on('#ps', async function () { if (T.paused) return; T.pause(true); Bgm.hush(true); var r; do { r = await ask('ポーズ中' + (C.mon(s.friend).type && type ? wheel(C.mon(s.friend).type, type) : ''), ['つづける', 'ステータス']); if (r === 1) { r = -1; await status(null, { hero: [B.hero.hp, B.hero.mp], friend: [B.friend.hp, B.friend.mp] }); } } while (r === -1 && me === scene); Bgm.hush(!!$('.qz,.qs', cmd)); if (me !== scene) return; T.pause(false); });
     on('#bt', async function () { if (T.paused || B.over) return; T.pause(true); var hs = Bgm.hush(true), r = await ask(boss ? '戦いをやめて、もどる？' : 'にげる？<div class="sub">解いた問題は、残るよ。</div>', ['戦う', boss ? 'もどる' : 'にげる']); if (me !== scene) return; T.pause(false); Bgm.hush(hs); if (r === 1 && !B.over) leave(); });
 
     names(); bars(B); say.style.display = 'none'; cmd.innerHTML = '<div class="hd"><span class="grow">' + (B0 ? '続きから！' : esc(C.nameOf(s, id)) + 'が現れた！') + '</span></div>' + (foes.length > 1 ? '<div class="sub" style="color:#d9cff2">' + (idx + 1) + '体目／' + foes.length + '体</div>' : '');
@@ -1290,7 +1298,7 @@
       if (B.hero.hp > 0) { if (fusing && !au() && C.canFuse(s, B)) { await once('fuse', A.story.fuse); if (me !== scene) return 'left'; } act.hero = au() ? C.autoPick(s, B, 'hero') : await choose('hero', true); if (act.hero === 'gattai') { if (C.fuse(s, B)) { keep(); await gattai(); if (me !== scene) return 'left'; saying(); busy = false; } act.hero = await choose('hero', true); } if (act.hero === 'run') return leave(); } else act.hero = 'tap';
       if (me !== scene) return 'left';
       if (B.friend.hp > 0 && !s.opt.auto && s.clear && !s.seen.type && C.mon(s.friend).type && type) {   // はじめの1回だけ、属性の相性を 絵で見せる
-        s.seen.type = 1; save(); await ask('属性の相性' + wheel(C.mon(s.friend).type, type) + '<div class="sub">矢印の先に強い。<br>強い技なら「効果ばつぐん」！</div>', ['わかった']); if (me !== scene) return 'left';
+        s.seen.type = 1; save(); await ask('属性の相性' + wheel(C.mon(s.friend).type, type) + '<div class="sub">強い技なら「効果ばつぐん」！</div>', ['わかった']); if (me !== scene) return 'left';
       }
       if (B.friend.hp > 0) act.friend = au() ? C.autoPick(s, B, 'friend') : s.opt.auto ? C.autoFriend(s, B) : await choose('friend', B.hero.hp <= 0); else act.friend = 'tap'; if (act.friend === 'run') return leave();
       if (me !== scene) return 'left'; T.speed(1); var ht = await solve([['hero', act.hero], ['friend', act.friend]].map(function (z) { return B[z[0]].hp > 0 ? z[1] === 'fuse' && B.fuse ? B.fuse.move : C.movesOf(s, z[0]).filter(function (m) { return m.id === z[1]; })[0] : null; })); if (ht === null) return 'left'; if (B.flee) break; Object.assign(act, ht); var ok1 = !ht.miss; busy = true; if (au()) quick(); if (B.next !== 'big') say.style.display = 'none'; cmd.innerHTML = '<div class="hd"><span class="grow">' + (act.weak === R.think.hit.again ? 'いけー！ 弱い攻撃' : ok1 ? 'いけー！' : 'あっ、外れた…') + '</span></div><div class="sub" style="color:#d9cff2">画面をタップすると早送り</div>';
@@ -1812,7 +1820,7 @@
       var one = function (m) { var lk = (m.lv || 1) > s.hero.lv && (s.hero.know || []).indexOf(m.id) < 0; return '<div class="panel"' + (lk ? ' style="opacity:.65"' : '') + '><div>' + (m.type ? blk(m.type) + ' ' : '') + m.name + '</div><div class="sub">' + (lk ? 'レベル' + m.lv + 'で覚える<br>' : '') + pow(m) + '</div></div>'; };
       var ft = C.mon(s.friend).type;
       body = '<div class="row c" style="margin-bottom:10px"><button class="go" id="mv">戦いで使う技を選ぶ</button></div><h2>' + esc(s.hero.name) + 'の技</h2><div class="mvl">' + R.moves.filter(function (m) { return m.who === 'hero' || m.who === 'all'; }).map(one).join('') + '</div><h2 style="margin-top:16px">' + esc(C.nameOf(s, s.friend)) + 'の技</h2><div class="mvl">' + [C.ownMove(s, s.friend)].filter(Boolean).concat(R.moves.filter(function (m) { return m.who === ft || m.who === 'friend'; })).map(one).join('') + '</div><h2 style="margin-top:16px">ほかの属性の技</h2><div class="mvl">' + R.moves.filter(function (m) { return m.type && m.who !== ft && !m.own; }).map(one).join('') + '</div>';
-    } else body = '<div class="panel whp" style="font-size:20px"><h2>属性の相性</h2>' + wheel(C.mon(s.friend).type) + '<div>' + Object.keys(R.beats).map(function (t) { return '<p style="margin:10px 0">' + blk(t) + ' ' + R.types[t] + ' は ' + blk(R.beats[t]) + ' ' + R.types[R.beats[t]] + 'に強い</p>'; }).join('') + '</div></div>';
+    } else body = '<div class="panel whp" style="font-size:20px"><h2>属性の相性</h2>' + wheel(C.mon(s.friend).type) + '<div>' + C.typesSeen(s).map(function (t) { return '<p style="margin:10px 0">' + blk(t) + ' ' + R.types[t] + ' は ' + blk(R.beats[t]) + ' ' + R.types[R.beats[t]] + 'に強い</p>'; }).join('') + '</div></div>';
     show('<div class="top"><div class="me" style="font-size:22px">図鑑</div>' + BK + '</div><div class="scr"><div class="in2"><div class="tabs">' + [['mon', 'モンスター'], ['move', '技'], ['type', '属性']].map(function (x) { return '<button data-t="' + x[0] + '" class="' + (x[0] === tab ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' + body + '</div></div>');
     on('#bk', function () { field(); }); on('#mv', function () { moves('hero', function () { dic('move'); }); }); on('[data-t]', function (b) { dic(b.dataset.t); }); on('[data-n]', function (b) { page(b.dataset.n); }); on('#lgo', legendGo); on('#dz', function () { dexQ = ''; dic('mon'); }); on('#dq', async function () { var v = await naming('探す名前を入れてください', dexQ, null, true); if (v !== null) { dexQ = v; dic('mon'); } });
   }
