@@ -125,7 +125,7 @@
   function naming(title, now, base, quit) {       // quit＝やめられる（やめたときは null）
     return new Promise(function (ok) {
       var v = now, cells = [4, 9].map(function (e) { var h = ''; for (var r = 0; r < 5; r++) for (var c = e; c > e - 5; c--) h += '<button data-k="' + KANA[c][r] + '">' + KANA[c][r] + '</button>'; return '<div>' + h + '</div>'; }).join('');   // ア〜ナ と ハ〜ワ。せまい画面では上下にならべる
-      var o = el('<div class="ov mid"><div class="panel"><h2 style="text-align:center">' + title + '</h2><div class="nm"></div><div class="kana">' + cells + '</div><div class="row c kb"><button data-a="dk">ガ・パ</button><button data-a="sm">小文字</button><button data-a="bs">1文字消す</button>' + (base ? '<button data-a="rs">元の名前</button>' : '') + (quit ? '<button data-a="no" class="bkb">' + BKI + '</button>' : '') + '<button data-a="ok" class="go">決定</button></div></div></div>');
+      var o = el('<div class="ov mid"><div class="panel mojip"><h2 style="text-align:center">' + title + '</h2><div class="nm"></div><div class="kana">' + cells + '</div><div class="row c kb"><button data-a="dk">ガ・パ</button><button data-a="sm">小文字</button><button data-a="bs">1文字消す</button>' + (base ? '<button data-a="rs">元の名前</button>' : '') + (quit ? '<button data-a="no" class="bkb">' + BKI + '</button>' : '') + '<button data-a="ok" class="go">決定</button></div></div></div>');
       function put() { $('.nm', o).textContent = v || '　'; $('[data-a=ok]', o).disabled = !v.replace(/[・ー]/g, ''); } put();
       o.addEventListener('click', function (e) {
         var b = e.target.closest('button'); if (!b) return; Sound.play('tap'); var k = b.dataset.k, a = b.dataset.a, z = v.slice(-1), h = v.slice(0, -1);
