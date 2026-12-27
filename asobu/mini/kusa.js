@@ -87,7 +87,7 @@
     }
     function gate(a, s, f) { var m = put(W, WAKU, a[0], a[1], a[2]); A.plate(a[0], a[1], a[2], 1.7, 1.7, 0.16, f, m).gate = f; var t = A.tag(s, 0.8, '#fff', '#2f86d6', '#fff'); t.position.set(a[0] - 1.9, a[1] + 2.4, a[2] - 0.8); W.g.add(t); }
     function warp(x, y, z, s) { p.put(x, y + 0.1, z, 0); A.cm.snap(0); X.snd('get'); X.burst(x, y + 1, z, 24, 5, ['#d8ffb0', '#fff']); X.msg(s, 'ok dg', 1.6); W.idle = 0; A.save(); }
-    function enter() { warp(0.5, 3, -4, '葉《は》の 中《なか》へ！'); var w = W; if (!W.q.inn) { W.q.inn = 1; X.later(function () { if (W === w && level() === 9) A.tip('葉《は》の 中《なか》は、小《ちい》さな 部屋《へや》が いっぱい。緑《みどり》の つぶに のると はねるよ', 8); }, 1700); } }
+    function enter() { warp(0.5, 3, -4, '葉《は》の 中《なか》へ！'); var w = W; if (!W.q.inn) { W.q.inn = 1; X.later(function () { if (W === w && level() === 9) A.tip('葉《は》の 中《なか》は、小《ちい》さな 部屋《へや》が いっぱい。緑《みどり》の つぶに のると はねるよ', 8, true); }, 1700); } }
     function leave() { warp(IN[0] + 2.6, 18, IN[2], '葉《は》の 上《うえ》へ！'); }
     function label(k) { if (W.tg[k]) return; var a = pos(k), n = S.lv === 'k' ? C.kid(k) : C.kana(C.P[k][0]); var t = A.tag(n, 0.6, '#2b2340', '#fffaf0', '#4a3a2a'); t.position.set(a[0], a[1] + 2.5, a[2] - 0.9); W.g.add(t); W.tg[k] = t; }
 
@@ -96,8 +96,8 @@
     function read() { if (X.small) { var w = W; X.later(function () { if (W === w && A.mode === 'play') { X.quiet(); X.read(); } }, 500); } }
     function step(k) {
       var o = cur(); if (!o || A.mode !== 'play') return; var first = !W.q.seen[k], N = C.P[k]; W.q.seen[k] = 1; label(k); if (W.lm[k]) W.lm[k].a = 1; W.idle = 0; if (k === 'mi') pon(); if (o.ok) return;
-      if (k !== o.k) { X.tone(330, 0.16, 0.1, 'triangle', 280); A.tip(kn('ここは <b>' + N[0] + '</b>。' + N[2]), 9); if (first) { o.n = (o.n || 0) + 1; if (o.n > 1) A.wrong(o.r); } W.on = null; read(); A.save(); return; }
-      o.ok = 1; var a = pos(k); X.msg(N[0] + '！', 'ok dg', 1.7); X.snd('get'); [523, 659, 784].forEach(function (f, i) { X.later(function () { X.tone(f, 0.3, 0.12, 'triangle'); }, i * 110); }); X.burst(a[0], a[1] + 2, a[2] - 0.9, 34, 6); A.tip(kn(N[2]), 9); W.on = null; A.save(); read(); var w = W; X.later(function () { if (W === w && !W.found[o.r]) pop(o, true); }, 1900);
+      if (k !== o.k) { X.tone(330, 0.16, 0.1, 'triangle', 280); A.tip(kn('ここは <b>' + N[0] + '</b>。' + N[2]), 9, true); if (first) { o.n = (o.n || 0) + 1; if (o.n > 1) A.wrong(o.r); } W.on = null; read(); A.save(); return; }
+      o.ok = 1; var a = pos(k); X.msg(N[0] + '！', 'ok dg', 1.7); X.snd('get'); [523, 659, 784].forEach(function (f, i) { X.later(function () { X.tone(f, 0.3, 0.12, 'triangle'); }, i * 110); }); X.burst(a[0], a[1] + 2, a[2] - 0.9, 34, 6); A.tip(kn(N[2]), 9, true); W.on = null; A.save(); read(); var w = W; X.later(function () { if (W === w && !W.found[o.r]) pop(o, true); }, 1900);
     }
     // たねは 台の手前に出す（台の上に出すと すぐ取れて、教える文が消えてしまう）
     function pop(o, y) { var a = pos(o.k); A.seed(o.r, a[0] + (o.k === 'ne' ? 1.8 : 0), a[1] + 0.2, a[2] + (o.k === 'ne' ? 0 : 1.8), y); }
@@ -122,7 +122,7 @@
     function drops(t) { W.dp.forEach(function (u, n) { var d = ((u + (X.still ? 0 : t * 0.022)) % 1) * LEN[LEN.length - 1], i = 1; while (LEN[i] < d) i++; var a = WAY[i - 1], b = WAY[i], v = (d - LEN[i - 1]) / (LEN[i] - LEN[i - 1]); MM.makeTranslation(a[0] + (b[0] - a[0]) * v, a[1] + (b[1] - a[1]) * v, a[2] + (b[2] - a[2]) * v); W.dm.setMatrixAt(n, MM); }); W.dm.instanceMatrix.needsUpdate = true; }
     function tick(dt) { W.idle = 0; if (W.sp.some(function (s) { return s.a > 0.5; })) W.up = true; else if (W.up && p.on) { W.up = false; if (p.ride && p.ride.f && !A.busy && A.mode === 'play') p.ride.f(p.ride); }   // 水や つぶから とんで 台に下りた時も、のったことにする
       var gt = p.on && p.ride && p.ride.gate; W.gt = gt && p.speed < 1.5 && A.mode === 'play' ? (W.gt || 0) + dt : 0; if (W.gt > 0.7) { W.gt = 0; gt(); }   // 入口・出口は、止まるだけでも 入れる
-      var o = cur(); if (!o) { box.hidden = true; return false; } if (W.on !== o) { if (W.last !== o) { if (W.last) A.tip(X.small ? '' : C.P[W.last.k][2], 7); W.tm = 0; tell(o); }   // たねを取ると帯が消えるので、教える文を もう一度（5・6さいは もう声で聞いたので消し、つぎの行き先を読む）
+      var o = cur(); if (!o) { box.hidden = true; return false; } if (W.on !== o) { if (W.last !== o) { if (W.last) A.tip(X.small ? '' : C.P[W.last.k][2], 7, true); W.tm = 0; tell(o); }   // たねを取ると帯が消えるので、教える文を もう一度（5・6さいは もう声で聞いたので消し、つぎの行き先を読む）
       W.last = W.on = o; } if (A.mode === 'play') W.tm += dt; look(o); return false; }
     function tell(o) { var w = W; X.later(function () { if (W === w && cur() === o && !o.ok && A.mode === 'play') { if (X.small) { X.quiet(); X.read(); } box.classList.remove('nw'); void box.offsetWidth; box.classList.add('nw'); } }, W.last ? 2400 : 3200); }
     function spin(dt, t) {
