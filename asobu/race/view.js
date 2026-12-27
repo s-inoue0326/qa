@@ -61,8 +61,10 @@
     // duo：2台の対戦。2人目は相手の人（目印の札を付け、同じ色なら赤にする）
     V.paint = function (i) { return V.cars[i].col; };
     // men：1台で何人かで走るときの、1人ずつの色の一覧（先頭から人の車。番号の札を付け、車をその色にする）
-    V.racers = function (ids, duo, men) {
-      return Promise.all([load('kart')].concat(ids.map(load))).then(function (a) { free(cars); V.kt = a[0]; V.men = men || null; V.cars = ids.map(function (id, i) { return car(id, i, a[i + 1], duo, ids); }); V.ok = true; });
+    // look：自分の車の見た目 { form: 形（karts.glb の <形>_main・<形>_paint）, color, tire, flag }。無い物は ふつうの車
+    V.racers = function (ids, duo, men, look) {
+      look = look || {}; var ex = look.form || look.tire || look.flag;
+      return Promise.all([load('kart')].concat(ids.map(load), ex ? [load('karts')] : [])).then(function (a) { free(cars); V.kt = a[0]; V.look = look; V.kx = ex ? a[a.length - 1] : {}; V.men = men || null; V.cars = ids.map(function (id, i) { return car(id, i, a[i + 1], duo, ids); }); V.ok = true; });
     };
     // ゴースト（前の自分）：すけた白い車。だれとも ぶつからない。id が null で消す
     var ghost = null, ghostM = new T3.MeshLambertMaterial({ color: '#ffffff', emissive: '#c9ccff', transparent: true, opacity: 0.66 }); ghostM.keep = true;
@@ -71,7 +73,7 @@
     V.swap = function (i, id) { var c0 = V.cars[i]; c0.want = id; return load(id).then(function (r) { var c = V.cars[i]; if (c !== c0 || c.want !== id || !V.men) return; [c.root, c.sh, c.tag].forEach(function (o) { if (!o) return; var h = new T3.Group(); h.add(o); free(h); }); V.cars[i] = car(id, i, r, false, []); }); };
     var flameG = new T3.ConeGeometry(0.075, 0.42, 7), glowG = new T3.IcosahedronGeometry(0.13, 0), ballG = new T3.IcosahedronGeometry(0.98, 2);
     function car(id, i, r, duo, ids) {
-      var kt = V.kt, men = V.men, c = { root: new T3.Group(), tilt: new T3.Group(), wheels: [], id: id, col: men && men[i] || (duo && i === 1 && paint(id) === paint(ids[0]) ? '#e23b34' : paint(id)) }, pm = new T3.MeshLambertMaterial({ vertexColors: true, color: c.col });
+      var L0 = i || men ? {} : V.look || {}, X = V.kx || {}, kt = { main: X[L0.form + '_main'] || V.kt.main, paint: X[L0.form + '_paint'] || V.kt.paint, wheel: X[L0.tire] || V.kt.wheel }, men = V.men, c = { root: new T3.Group(), tilt: new T3.Group(), wheels: [], id: id, col: men && men[i] || (duo && i === 1 && paint(id) === paint(ids[0]) ? '#e23b34' : L0.color || paint(id)) }, pm = new T3.MeshLambertMaterial({ vertexColors: true, color: c.col });
       c.tilt.add(mesh(kt.main), mesh(kt.paint, pm)); c.sit = mesh(r.sit); c.sit.position.y = 0.05; c.tilt.add(c.sit); if (r.win) { c.win = mesh(r.win); c.win.position.y = 0.05; c.win.visible = false; c.tilt.add(c.win); }
       [[0.37, 0.44], [-0.37, 0.44], [0.38, -0.32], [-0.38, -0.32]].forEach(function (p, k) { var w = mesh(kt.wheel), s = new T3.Group(); if (p[0] < 0) w.rotation.y = Math.PI; var sp = new T3.Group(); sp.add(w); s.add(sp); s.position.set(p[0], 0.165, p[1]); s.scale.setScalar(k > 1 ? 1.08 : 1); c.root.add(s); c.wheels.push({ st: s, sp: sp }); });
       c.flame = [-0.14, 0.14].map(function (x) { var f = new T3.Mesh(flameG, new T3.MeshBasicMaterial({ color: '#ffb02e' })); f.rotation.x = -Math.PI / 2; f.position.set(x, 0.2, -0.86); f.visible = false; c.tilt.add(f); return f; });
@@ -79,6 +81,7 @@
       c.sh = new T3.Mesh(shGeo, shMat); c.sh.scale.set(2.6, 1, 3.3); c.ball = new T3.Mesh(ballG, bubble()); c.ball.position.y = 0.5; c.ball.visible = false; c.root.add(c.ball);
       if (r.far) { c.far = mesh(r.far); c.far.position.y = 0.05; c.far.visible = false; c.tilt.add(c.far); }
       if (duo && i === 1 || men && men[i]) { var tg = label(men ? 72 : 160, 72); write(tg, men ? String(i + 1) : 'あいて', '#ffffff', men ? men[i] : '#d6186f'); c.wide = men ? 1 : 2.2; c.tag = new T3.Sprite(new T3.SpriteMaterial({ map: tg.t, fog: false, depthTest: false })); c.tag.renderOrder = 5; cars.add(c.tag); }
+      if (X[L0.flag]) { var fl = mesh(X[L0.flag]); fl.position.set(-0.24, 0.34, -0.56); c.tilt.add(fl); c.cloth = fl; }
       c.root.add(c.tilt); c.root.scale.setScalar(K); c.root.rotation.order = 'YXZ'; cars.add(c.root, c.sh); return c;
     }
 
@@ -108,6 +111,7 @@
         var tr = k.air && k.trick ? Math.min(1, k.fly / 0.5) : 0; tr = tr * tr * (3 - 2 * tr) * Math.PI * 2; if (k.trick === 1) c.root.rotation.y += tr;   // ジャンプ台の アクション
         c.tilt.rotation.z = k.lean * 0.10 + (k.trick === 2 ? tr : k.trick === 3 ? -tr : 0); c.tilt.position.y = hop + (k.trick > 1 ? Math.sin(tr / 2) * 0.35 : 0); c.sit.rotation.y = -k.lean * 0.12; var roll = (c.roll = (c.roll || 0) + k.v * dt / (0.165 * K)); c.wheels.forEach(function (w, j) { w.sp.rotation.x = roll; if (j < 2) w.st.rotation.y = -(k.lean * 0.38) + k.slide * 0.9; });
         c.sh.position.set(k.x, T.y(k.s, k.o) + (k.air && T.gap(k.s) ? -30 : 0.07), k.z); c.sh.rotation.y = k.h - k.slide; var on = k.boost > 0; c.flame.forEach(function (f) { f.visible = on; if (on) { f.scale.set(1.2, 0.8 + Math.random() * 0.7, 1.2); f.position.z = -0.86 - f.scale.y * 0.1; } });
+        if (c.cloth) c.cloth.rotation.y = Math.sin(t * 9) * 0.16 - k.lean * 0.3;
         c.glow.forEach(function (f) { f.visible = !!k.drift && k.lv > 0; if (f.visible) { f.material.color.set(SPARK[k.lv]); f.rotation.set(t * 9, t * 7, 0); f.scale.setScalar(1 + Math.random() * 0.5 + k.lv * 0.12); } });
         c.ball.visible = k.shield > 0 && (k.shield > 1.5 || Math.sin(t * 12) > 0); c.ball.scale.setScalar(1 + Math.sin(t * 5) * 0.03); if (c.win) { var w = !!k.done && k.rank <= 3; c.win.visible = w; c.sit.visible = !w; }
         if (V.quiet) return; var bx = -Math.sin(k.h - k.slide), bz = -Math.cos(k.h - k.slide), rx = -Math.cos(k.h), rz = Math.sin(k.h);
@@ -156,6 +160,9 @@
       var ky = k.y - k.hy; e.y = e.y == null || e.ch === h ? ky : e.y + (ky - e.y) * Math.min(1, dt * 9); var y = e.y, s = e.shake > 0 ? (e.shake = Math.max(0, e.shake - dt)) * 0.5 : 0;
       cam.position.set(k.x - Math.sin(e.ch) * d + r1() * s, y + up + r1() * s, k.z - Math.cos(e.ch) * d); var L = mode === 'goal' ? 0 : 5.5; cam.lookAt(k.x + Math.sin(e.ch) * L, y + (mode === 'goal' ? 1.1 : tall ? 0.7 : 1.15), k.z + Math.cos(e.ch) * L);
     }
+    // 作る時だけ使う：車1台を 右前から、背景なしで写す（m/ride_*.webp・form_*.webp）
+    V.pose = function (alone) { var c = V.cars[0]; world.visible = false; c.root.position.set(0, 0, 0); c.root.rotation.set(0, 0, 0); c.sh.visible = false; c.sit.visible = !alone; if (c.far) c.far.visible = false; cam.clearViewOffset(); cam.fov = 24; cam.aspect = 1; cam.position.set(4.6, 3.1, 6.6); cam.lookAt(0, alone ? 0.62 : 1.15, 0.1); cam.updateProjectionMatrix(); if (alone) { cam.zoom = 1.18; } else cam.zoom = 1; cam.updateProjectionMatrix(); };
+    V.shoot = function () { ren.setViewport(0, 0, V.w, V.h); ren.render(scene, cam); return canvas.toDataURL('image/png'); };
     // ---- 大きさと軽さ：遅い端末では、段を1つずつ下げて絵を軽くする（上げ直しはしない。行ったり来たりすると かえって がたつくため） ----
     // ratio＝細かさ、far＝見える遠さ、fine＝草やさくなど小さい物の見える遠さ、lod＝相手を軽い形に替える遠さ、dots＝つぶの量
     var LV = [{ ratio: 1.75, far: 380, fine: 220, lod: 26, dots: 1 }, { ratio: 1.4, far: 320, fine: 150, lod: 18, dots: 0.8 }, { ratio: 1.1, far: 250, fine: 100, lod: 12, dots: 0.5 }, { ratio: 0.85, far: 190, fine: 65, lod: 7, dots: 0.3 }], FINE = /bush|fence|rock|wall|flower|lamp|sakura2|dry|stone|ball2/, lv = 0, slow = 0, cnt = 0, tri = 0, calls = 0;

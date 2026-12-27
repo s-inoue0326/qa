@@ -52,7 +52,7 @@
     function sync() { if (!V.host || !full || !rdy[1]) return; full = false; var at = performance.now() + 500; L.send({ t: 'st', at: at }); fire(at); }
     function fire(at) { seen = 0; var id = my; setTimeout(function () { if (id === my && !A.dead()) A.start(at); }, Math.max(0, Math.min(1500, at - performance.now()))); }
     function heard(m) {
-      if (m.t === 'hi') { V.old = m.ver !== A.VER; V.peer = /^(boy|girl)(_[a-z0-9]+){1,2}$/i.test(m.who) ? m.who : 'boy_fudan'; tellRoom(); }
+      if (m.t === 'hi') { V.old = m.ver !== A.VER; V.peer = A.okWho(m.who) ? m.who : 'boy_fudan'; tellRoom(); }
       else if (m.t === 'room') { peerRoom = !!m.on; tellRoom(); }
       else if (m.t === 'go') { if (V.host || !room || !A.known(m)) return; go(m); }
       else if (m.t === 'rdy') { rdy[1] = true; sync(); }
