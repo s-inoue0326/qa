@@ -87,7 +87,8 @@
       if (!await H.cred()) return; me = me || await H.me(); var cur = O.id(), S = (await O.all()).map(function (k) { return k.id === cur ? { id: cur, v: O.save() } : k; }).filter(function (k) { return k.v && k.v.v === 1 && k.v.friend; });
       if (dirty) { if (!await O.put()) return; dirty = false; }
       var done = []; Q.forEach(function (q) { var k = S.filter(function (x) { return x.id === q.who; })[0]; if (bad[q.id]) done.push({ id: q.id, ng: bad[q.id] }); else if (!k) done.push({ id: q.id, ng: 'nai' }); else if (has(k.v, q.id)) done.push({ id: q.id, ok: 1 }); });
-      var kids = S.slice(0, 8).map(function (k) { return state(k.id, k.v); }), j = JSON.stringify(kids.map(function (k) { return Object.assign({}, k, { at: 0 }); })), x = { dev: me.id, name: me.name, now: cur, done: done }; if (j !== sent) x.kids = kids;
+      var snd = function () { try { return O.snd ? String(O.snd()).slice(0, 120) : ''; } catch (e) { return 'ng'; } };   // 調べるための物。ここで転んでも、設定の受け取りは止めない
+      var kids = S.slice(0, 8).map(function (k) { return state(k.id, k.v); }), j = JSON.stringify(kids.map(function (k) { return Object.assign({}, k, { at: 0 }); })), x = { dev: me.id, name: me.name, now: cur, done: done, snd: snd() }; if (j !== sent) x.kids = kids;
       var r = await H.call('enGet', [x]); if (x.kids) sent = j; if (r && r.want) sent = ''; var ids = done.map(function (d) { return d.id; });
       if (r && r.lim && typeof r.lim === 'object') LIM = r.lim; limit();
       Q = (r && Array.isArray(r.q) ? r.q : []).filter(function (q) { return q && /^[0-9a-z]{6,20}$/.test(q.id) && /^(main|p\d)$/.test(q.who) && ids.indexOf(q.id) < 0; }); Q.forEach(function (q) { since[q.id] = since[q.id] || Date.now(); });

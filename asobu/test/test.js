@@ -83,6 +83,10 @@ files.forEach(function (f) { if (!fs.existsSync(P + f)) ng('絵がない ' + f);
   A.nodes.forEach(function (nd, i) { var c = F.ev.filter(function (e) { return e.node === i; }).length; if (c !== (nd.foes ? nd.foes.length : 1)) ng('マス' + (i + 1) + 'の出来事の数'); });
   var plot = []; F.plots.forEach(function (p) { [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(function (d) { plot.push([p[0] + d[0], p[1] + d[1]]); if (!M.free(p[0] + d[0], p[1] + d[1], {})) ng('おうちの場所 ' + p); }); }); if (F.plots.length < C.pool().filter(function (m) { return !C.isKid(m.id); }).length) ng('おうちの場所が足りない');
   function ok(p, st) { var q = M.path(F.start, p, M.solids(st)), z = q.length ? q[q.length - 1] : F.start; return Math.abs(z[0] - p[0]) + Math.abs(z[1] - p[1]) <= 1; }
+  // お店やあそぶ所：絵の正面（南。植えこみ1列ごしも）に立てる所があれば、必ずそこから話せる。家が全部建っても同じ
+  [[], [].concat.apply([], F.plots.map(function (p) { return [[p[0], p[1]], [p[0] + 1, p[1]], [p[0], p[1] + 1], [p[0] + 1, p[1] + 1]]; }))].forEach(function (x) { var st = { done: function () { return true; }, extra: x }, sol = M.solids(st); F.ev.filter(function (e) { return ['shop', 'mini', 'race', 'rest', 'tochi'].indexOf(e.kind) >= 0; }).forEach(function (e) {
+    var a = e.at, l = [[a[0], a[1] + 1], [a[0], a[1] + 2]].filter(function (p) { return M.free(p[0], p[1], sol); }), f = l[0]; if (!f || !M.touch(e, f[0], f[1], st)) ng('正面から話せない：' + e.id); (e.over || []).forEach(function (p) { if (!M.free(p[0], p[1], sol) || !ok(p, st)) ng('話せるはずのマスに行けない：' + e.id + p); });
+  }); });
   [[], plot].forEach(function (x) {
     var end = {}, st = { done: function (e) { return !!end[e.id]; }, extra: x }, e, walk = 0;
     while ((e = M.goal(st))) { if (!near(e, st)) return ng('行けない ' + e.id); F.ev.forEach(function (f) { if (f.node != null && !end[f.id] && f !== e && (f.node > e.node || f.i > e.i) && near(f, st)) ng(e.id + ' の前に ' + f.id + ' へ行ける'); }); end[e.id] = 1; if (++n > 99) return ng('終わらない'); }
