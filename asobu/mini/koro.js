@@ -106,6 +106,6 @@
       mode = 'menu'; team = null; clear(); G = C.make(S.lv); who = 0; X.bgm('town');
       await X.menu('なぞって ころころ', 'となりの 玉《たま》を なぞろう。<br>数《かず》が できると 消《き》えるよ。', X.rows(), S); game();
     }
-    return { start: start, guide: function () { if (mode !== 'pick' || pid != null) return null; var l = G.find(G.to, 4); return l && { k: 'same', path: l.map(function (b) { return X.px(b.x - OX, b.y, 0.4); }), say: 'おなじ 色《いろ》を ' + G.to + 'こ つないでね' }; }, tick: tick, S: S, btn: btn, pick: function () { clear(); G = C.make(S.lv); }, mode: function () { return mode; }, get core() { return G; }, end: function () { EV.forEach(function (x) { cv.removeEventListener(x[0], x[1]); }); clear(); own.forEach(function (o) { o.dispose(); }); } };
+    return { start: start, guide: function () { if (mode !== 'pick' || pid != null) return null; var l = G.find(G.to, 4); return l && { k: 'same', once: true, path: l.map(function (b) { return X.px(b.x - OX, b.y, 0.4); }), say: 'おなじ 色《いろ》を ' + G.to + 'こ つないでね' }; }, tick: tick, S: S, btn: btn, pick: function () { clear(); G = C.make(S.lv); }, mode: function () { return mode; }, get core() { return G; }, end: function () { EV.forEach(function (x) { cv.removeEventListener(x[0], x[1]); }); clear(); own.forEach(function (o) { o.dispose(); }); } };
   });
 })(window);

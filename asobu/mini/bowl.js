@@ -68,15 +68,15 @@
     function hush() { if (rolling) { try { rolling.s.stop(); } catch (e) {} rolling = null; } }
 
     // ---- 投げる：指で前（上）へはじくだけ。向き＝方向、速さ＝勢い。弱くても必ず前へ転がる。横へすべらせると 玉の場所が動く（知らなくても遊べる） ----
-    var cv = X.$('canvas'), pid = null, tr = [], x0 = 0, throwOk = null;
+    var cv = X.$('canvas'), pid = null, tr = [], x0 = 0, slid = false, sx = 0, throwOk = null;
     function world(e) { var h = Math.tan(cam.fov * Math.PI / 360) * cp.distanceTo(new T3.Vector3(0, 0.6, 1.2)); return (e.clientX / X.w * 2 - 1) * h * cam.aspect; }
-    function pd(e) { if (mode !== 'aim' || pid != null || X.$('.mi-ov')) return; if (root.Sound) root.Sound.unlock(); pid = e.pointerId; try { cv.setPointerCapture(pid); } catch (x) {} aim.sway = false; aim.ang = 0; aim.on = false; tr = [[e.clientX, e.clientY, e.timeStamp]]; x0 = core.x - world(e); }
+    function pd(e) { if (mode !== 'aim' || pid != null || X.$('.mi-ov')) return; if (root.Sound) root.Sound.unlock(); pid = e.pointerId; try { cv.setPointerCapture(pid); } catch (x) {} aim.sway = false; aim.ang = 0; aim.on = false; tr = [[e.clientX, e.clientY, e.timeStamp]]; x0 = core.x - world(e); slid = false; sx = e.clientX; }
     function pm(e) {
-      if (e.pointerId !== pid || mode !== 'aim') return; tr.push([e.clientX, e.clientY, e.timeStamp]); var o = tr.o || tr[0]; if (!tr.o && (e.clientY > o[1] || Math.abs(e.clientX - o[0]) > Math.abs(e.clientY - o[1]) * 1.2)) { tr[0] = [e.clientX, e.clientY, e.timeStamp]; tr.length = 1; core.place(world(e) + x0); return; }
+      if (e.pointerId !== pid || mode !== 'aim') return; tr.push([e.clientX, e.clientY, e.timeStamp]); var o = tr.o || tr[0]; if (!tr.o && (e.clientY > o[1] || Math.abs(e.clientX - o[0]) > Math.abs(e.clientY - o[1]) * 1.2)) { tr[0] = [e.clientX, e.clientY, e.timeStamp]; tr.length = 1; if (Math.abs(e.clientX - sx) > 14) slid = true; core.place(world(e) + x0); return; }
       var up = o[1] - e.clientY; if (!tr.o && up > 6) { tr.o = tr[0]; } if (tr.o) { aim.on = up > 10; aim.ang = X.clamp(Math.atan2(e.clientX - o[0], Math.max(20, up)) * 0.22, -B.ang, B.ang); if (up < -20) { tr = [[e.clientX, e.clientY, e.timeStamp]]; x0 = core.x - world(e); aim.on = false; } }
     }
     function pu(e) {
-      if (e.pointerId !== pid) return; pid = null; if (mode !== 'aim') return; if (e.type === 'pointerup') tr.push([e.clientX, e.clientY, e.timeStamp]); var o = tr.o || tr[0], n = tr.length, z = tr[n - 1]; aim.on = false; if (o[1] - z[1] < 8) { tipAim(); return hand(); } if (!tr.o) aim.ang = X.clamp(Math.atan2(z[0] - o[0], Math.max(20, o[1] - z[1])) * 0.22, -B.ang, B.ang);
+      if (e.pointerId !== pid) return; pid = null; if (mode !== 'aim') return; if (e.type === 'pointerup') tr.push([e.clientX, e.clientY, e.timeStamp]); var o = tr.o || tr[0], n = tr.length, z = tr[n - 1]; aim.on = false; if (o[1] - z[1] < (slid ? Math.max(34, X.h * 0.05) : 8)) { tipAim(); return hand(); } if (!tr.o) aim.ang = X.clamp(Math.atan2(z[0] - o[0], Math.max(20, o[1] - z[1])) * 0.22, -B.ang, B.ang);
       var i = n - 1; while (i > 0 && z[2] - tr[i][2] < 110) i--; var dt = Math.max(16, z[2] - tr[i][2]), sp = Math.hypot(z[0] - tr[i][0], z[1] - tr[i][1]) / dt / X.h * 1000, m = tr[Math.floor(n / 2)], a1 = Math.atan2(m[0] - o[0], Math.max(8, o[1] - m[1])), a2 = Math.atan2(z[0] - m[0], Math.max(8, m[1] - z[1])), cu = (a2 - a1) * 0.9; go(aim.ang, X.clamp((sp - 0.4) / 2.6, 0.12, 1), Math.abs(cu) < 0.16 ? 0 : cu);
     }
     [['pointerdown', pd], ['pointermove', pm], ['pointerup', pu], ['pointercancel', pu]].forEach(function (x) { cv.addEventListener(x[0], x[1]); });
@@ -85,7 +85,7 @@
     function tipAim() { X.tip('ボールを 指《ゆび》で 前《まえ》へ シュッと はじこう' + (X.pads && X.pads.length ? '（Aボタンでも 投《な》げられる）' : '')); }
     function unhand() { var h = X.$('.bw-hand'); if (h) h.remove(); }
     // 手本の指：はじめの1回と、はじけなかった時だけ
-    function hand() { unhand(); if (X.small) return; var h = document.createElement('div'); h.className = 'bw-hand' + (X.still ? ' st' : ''); h.innerHTML = '<svg viewBox="0 0 48 60"><path d="M17 34V9a5 5 0 0 1 10 0v17l12 3c4 1 6 4 5 8l-3 13c-1 4-4 6-8 6H22c-3 0-5-1-7-4L5 38c-2-4 3-8 7-5z" fill="#fff" stroke="#2b2340" stroke-width="3" stroke-linejoin="round"/></svg>'; X.hud.appendChild(h); }
+    function hand() { unhand(); if (X.small) return X.nudge('aim'); var h = document.createElement('div'); h.className = 'bw-hand' + (X.still ? ' st' : ''); h.innerHTML = '<svg viewBox="0 0 48 60"><path d="M17 34V9a5 5 0 0 1 10 0v17l12 3c4 1 6 4 5 8l-3 13c-1 4-4 6-8 6H22c-3 0-5-1-7-4L5 38c-2-4 3-8 7-5z" fill="#fff" stroke="#2b2340" stroke-width="3" stroke-linejoin="round"/></svg>'; X.hud.appendChild(h); }
     function rolled() { var f = throwOk; throwOk = null; if (f) f(core.fell.length); }
     function toss(big) { return new Promise(function (ok) { core.ready(big, S.wall === '1'); Object.keys(BM).forEach(function (k) { BM[k].visible = k === (big ? 'x' : team.n > 1 ? 'm' + who : 'p0'); }); aim.ang = 0; aim.on = aim.sway = false; pid = null; mode = 'aim'; throwOk = ok; tipAim(); if (!taught) hand(); }); }
 
