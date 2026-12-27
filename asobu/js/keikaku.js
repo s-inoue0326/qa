@@ -6,6 +6,8 @@
   'use strict';
   var LINE = ['ten', 'meiro', 'musubi'], PICK = ['kazu', 'onaji', 'kotoba'], ALL = LINE.concat(PICK), MIN = 6, MAX = 20, JUMP = 2;
   var BASE = { ten: 3, meiro: 3, musubi: 1, kazu: 1, onaji: 1, kotoba: 1 };   // 点描写と迷路を多めに（本人 12-27）
+  var BASE3 = { ten: 1, meiro: 1, musubi: 1, kazu: 1, onaji: 1, kotoba: 1 };   // 3・4さい は、どれも同じだけ
+  function can(S) { return !!(S && S.adv && S.age >= 5); }   // 計画を入れてよい子か。adv は 3・4さい にも付くので、年も見る
   // 字 → { w: 割合, lv: 段, n: 問題数 }。形が違えば null（半分だけ入れることはしない）
   function parse(t) {
     var m = /^([a-z0-9:,]{4,80})\/(\d{1,2})$/.exec(typeof t === 'string' ? t : ''), o = { w: {}, lv: {}, n: m ? +m[2] : 0 }; if (!m || o.n < MIN || o.n > MAX) return null;
@@ -20,9 +22,9 @@
   }
   // 次に出す種類。割合どおりに、なるべく続かないように混ぜる。only＝この中から選ぶ
   function next(S, only) {
-    var w = S.plan ? S.plan.w : BASE, c = S.pc = S.pc || {}, l = (only || ALL).filter(function (k) { return w[k] > 0; }), sum = 0; if (!l.length) l = PICK;
+    var w = S.plan ? S.plan.w : S.age < 5 ? BASE3 : BASE, c = S.pc = S.pc || {}, l = (only || ALL).filter(function (k) { return w[k] > 0; }), sum = 0; if (!l.length) l = PICK;
     l.forEach(function (k) { var v = w[k] || 1; sum += v; c[k] = (c[k] || 0) + v; }); var k = l.reduce(function (a, b) { return c[b] > c[a] ? b : a; }); c[k] -= sum; return k;
   }
-  var X = { LINE: LINE, PICK: PICK, BASE: BASE, parse: parse, set: set, next: next, n: function (S) { return S && S.adv && S.plan ? S.plan.n : 0; } };
+  var X = { LINE: LINE, PICK: PICK, BASE: BASE, can: can, parse: parse, set: set, next: next, n: function (S) { return can(S) && S.plan ? S.plan.n : 0; } };
   if (typeof module !== 'undefined') module.exports = X; else root.Keikaku = X;
 })(typeof window === 'undefined' ? globalThis : window);

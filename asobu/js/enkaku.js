@@ -29,7 +29,7 @@
   // 1つの依頼を記録 s に入れる。D＝{ C, Small, day }。返すのは { ok } か { ng: わけ }。同じ番号は2回入れない
   function apply(s, id, c, D) {
     if (has(s, id)) return { ok: 1, again: 1 }; if (!check(c)) return { ng: 'katachi' }; if (!s.friend || !Array.isArray(s.friends)) return { ng: 'mada' };
-    if ('plan' in c && !('os' in c) && !(s.small && s.small.adv) || 'plan' in c && 'os' in c && c.os !== 'y5') return { ng: 'nenrei' };   // 5・6さい の冒険の子だけ
+    if ('plan' in c && !('os' in c) && !Plan.can(s.small) || 'plan' in c && 'os' in c && c.os !== 'y5') return { ng: 'nenrei' };   // 5・6さい の冒険の子だけ
     var L = (s.en = s.en || { log: [] }).log, w = {}; if ('undo' in c) {
       var t = has(s, c.undo), last = L.filter(function (x) { return !x.off && !x.c.undo && !once(x.c); }).pop(); if (!t || t.off || t.c.undo) return { ng: 'nai' }; if (t !== last) return { ng: 'jun' };   // 新しい物から順に戻す
       back(s, t); t.off = 1;
@@ -59,7 +59,7 @@
     OPT.forEach(function (k) { if ('o_' + k in w) s.opt[k] = w['o_' + k]; }); if ('mode' in w) s.opt.mode = w.mode; if ('rq' in w) s.restQ = { m: w.rq || 'norm' }; if ('ans' in w) put(s.ans = s.ans || {}, 'm', w.ans);
     if ('friend' in w && s.friend === t.c.friend && s.friends.indexOf(w.friend) >= 0) s.friend = w.friend;   // その後に子どもが選び直していたら、そのまま
     if (w.first && w.first.from !== w.first.to) { var f = w.first, i = s.friends.indexOf(f.to), j = s.friends.indexOf(f.from), on = s.friend; if (i >= 0) { if (j >= 0) { s.friends[i] = f.from; s.friends[j] = f.to; } else s.friends[i] = f.from; if (on === f.to && f.friend === f.from) s.friend = f.from; if (s.friends.indexOf(s.friend) < 0) s.friend = f.from; } }
-    if (w.plan && s.small && s.small.adv) { put(s.small, 'plan', w.plan.p); delete s.small.pc; Object.keys(w.plan.to).forEach(function (k) { if (s.small.lv[k] === w.plan.to[k]) put(s.small.lv, k, w.plan.lv[k]); }); }   // その後に自分で上がった段は、そのまま
+    if (w.plan && Plan.can(s.small)) { put(s.small, 'plan', w.plan.p); delete s.small.pc; Object.keys(w.plan.to).forEach(function (k) { if (s.small.lv[k] === w.plan.to[k]) put(s.small.lv, k, w.plan.lv[k]); }); }   // その後に自分で上がった段は、そのまま
     if (w.os) { var o = w.os; var to = o.to; OSOPT.forEach(function (k) { if (copy(s.opt[k]) === to.opt[k]) put(s.opt, k, o.opt[k]); }); if (copy(s.ans && s.ans.m) === to.ans) put(s.ans = s.ans || {}, 'm', o.ans); if (s.pack && s.pack.g === to.pack) s.pack.g = o.pack || 0;   // その後に端末で変えた物は、そのまま
       if (!(s.small && o.small && s.small.age === o.small.age)) put(s, 'small', o.small);   // 同じ年齢の入口のままなら、その後の進みを残す
       if (s.san) put(s.san, 'on', o.san); if (o.hg.grade !== to.grade && copy(s.hero.grade) === to.grade) { HG.forEach(function (k) { put(s.hero, k, o.hg[k]); }); put(s, 'grade', o.grade); } }
