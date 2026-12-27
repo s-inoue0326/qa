@@ -5,7 +5,7 @@
 // ・名前（主人公・仲間に付けた名前）は送らない。記録の番号・レベル・設定だけ。
 (function (root) {
   'use strict';
-  var FIRST = ['p1', 'p2', 'p3', 'p4'], OPT = ['bgm', 'sound', 'low', 'yomi', 'ruby', 'still', 'slow', 'wait', 'free', 'auto', 'calm', 'noauto'], OSOPT = ['mode', 'len', 'noauto', 'slow', 'wait', 'free', 'still', 'low', 'calm', 'yomi', 'auto'], KEEP = 12, COPY = 5, COIN = 9999;
+  var FIRST = ['p1', 'p2', 'p3', 'p4'], OPT = ['bgm', 'sound', 'low', 'yomi', 'ruby', 'still', 'slow', 'wait', 'free', 'auto', 'calm', 'noauto', 'nokami'], OSOPT = ['mode', 'len', 'noauto', 'slow', 'wait', 'free', 'still', 'low', 'calm', 'yomi', 'auto'], KEEP = 12, COPY = 5, COIN = 9999;
   var HG = ['grade', 'from', 'base', 'adv', 'now', 'bad', 'run', 'pass', 'up'];   // 学年を替えた時に変わる、主人公の欄
   var Plan = typeof module !== 'undefined' ? require('./keikaku.js') : root.Keikaku;
   function one(l) { return function (v) { return l.indexOf(v) >= 0; }; }

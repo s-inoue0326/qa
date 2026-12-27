@@ -153,6 +153,7 @@
    "idle": "img/p3_1_idle.webp",
    "attack": "img/p3_1_attack.webp",
    "joy": "img/p3_1_joy.webp",
+   "nemu": "img/p3_1_nemu.webp",
    "hit": "img/p3_1_hit.webp",
    "ko": "img/p3_1_ko.webp",
    "mouth": [
@@ -165,6 +166,7 @@
    "idle": "img/p4_1_idle.webp",
    "attack": "img/p4_1_attack.webp",
    "joy": "img/p4_1_joy.webp",
+   "nemu": "img/p4_1_nemu.webp",
    "hit": "img/p4_1_hit.webp",
    "ko": "img/p4_1_ko.webp",
    "mouth": [0.6, 0.72],
