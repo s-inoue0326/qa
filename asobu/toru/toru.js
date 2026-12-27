@@ -27,7 +27,7 @@
     }
   }
   // 撮った写真を大きく見せて、選ぶまで先へ進まない。true＝これでいい。真っ白・真っ暗なら「撮り直す」だけ
-  var BAD = { shiro: '字が 写っていないよ。もう一度 撮ってね', kuro: '暗くて 見えないよ。明るい所で もう一度 撮ってね', boke: 'ぼけているかも。字が 読めるかな？' };
+  var BAD = { shiro: '字が 見えないよ。もう一度 撮ってね', kuro: '暗くて 見えないよ。明るい所で もう一度 撮ってね', boke: 'ぼけているかも。字が 読めるかな？' };
   function review(o) {
     return new Promise(function (ok) {
       var no = /shiro|kuro/.test(o.q), t = BAD[o.q] || 'この写真で いい？ 字は 読めるかな？', end = function (v) { show('rv', false); $('rvi').removeAttribute('src'); if (!v) URL.revokeObjectURL(o.u); ok(v); };
@@ -80,7 +80,7 @@
     try {
       for (var i = 0; i < 3; i++) { var c = document.createElement('canvas'), z; c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0); z = sharp(c); if (z > top) { if (best) best.width = 0; best = c; top = z; } else c.width = 0; await new Promise(function (ok) { setTimeout(ok, 90); }); }
       $('cvf').animate([{ opacity: 0.9 }, { opacity: 0 }], 350); me.last = look(Scan.gray(best, best.width, best.height, 200)); var o = await make(best, best.width, best.height); best.width = 0;
-      if (auto && /shiro|kuro/.test(o.q)) { URL.revokeObjectURL(o.u); me.last = null; hud(o.q === 'kuro' ? '暗くて 見えないよ' : '字が 写っていないよ。紙を ぜんぶ うつしてね'); me.busy = false; me.n = -8; return; }   // 自動の時は、何も写っていなければ見せずに待つ
+      if (auto && /shiro|kuro/.test(o.q)) { URL.revokeObjectURL(o.u); me.last = null; hud(o.q === 'kuro' ? '暗くて 見えないよ' : '字が 見えないよ。紙を ぜんぶ うつしてね'); me.busy = false; me.n = -8; return; }   // 自動の時は、何も写っていなければ見せずに待つ
       if (await review(o)) { if (CAM !== me && !document.getElementById('cv').hidden) return; await put(o); count(); } else me.last = null;
     } catch (e) { console.error(e); hud('もう一度 撮ってね'); } me.busy = false; me.n = 0;
   }
