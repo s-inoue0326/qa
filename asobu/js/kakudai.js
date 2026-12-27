@@ -20,8 +20,8 @@
   K.room = function () {
     raf = 0; [].forEach.call(document.querySelectorAll('.arena+.cmd,.snb+.cmd'), function (c) {
       var a = c.previousElementSibling, z = innerWidth + 'x' + innerHeight; if (c.dataset.z !== z) { c.dataset.z = z; c.style.minHeight = c.style.maxHeight = ''; c.classList.remove('scy'); }
-      var need = c.scrollHeight, over = need - c.clientHeight; if (over < 2) return; if (Math.abs(a.getBoundingClientRect().bottom - c.getBoundingClientRect().top) > 4) { c.classList.add('scy'); return; }   // 絵と箱が左右にならぶ低い画面では、広げられない
-      var h = c.offsetHeight + Math.min(over, Math.max(0, a.offsetHeight - LEAST)); c.style.maxHeight = 'none'; c.style.minHeight = h + 'px'; c.classList.toggle('scy', c.scrollHeight - c.clientHeight > 1);
+      var need = c.scrollHeight, over = need - c.clientHeight; if (over < 1) return; if (Math.abs(a.getBoundingClientRect().bottom - c.getBoundingClientRect().top) > 4) { c.classList.add('scy'); return; }   // 絵と箱が左右にならぶ低い画面では、広げられない
+      var h = c.offsetHeight + Math.min(over + 8, Math.max(0, a.offsetHeight - LEAST)); c.style.maxHeight = 'none'; c.style.minHeight = h + 'px'; c.classList.toggle('scy', c.scrollHeight - c.clientHeight > 1);
     });
   };
   function ask() { if (!raf) raf = requestAnimationFrame(K.room); }
