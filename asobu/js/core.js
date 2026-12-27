@@ -68,9 +68,14 @@
       var m = mon(id), f = mon(s.friend), boss = C.isBoss(id), ch = R.chapter, c = C.chap(s), e = G.stats(R, 'enemy', C.foeLv(s, n, boss), { tier: m.tier, role: m.role, st: m.st }), h = C.unit(C.heroStats(s)), p = C.unit(C.friendStats(s, s.friend), f.type);
       var md = C.mode(s), B; var wr = boss ? { hp: ch.boss[c], atk: ch.bossAtk[c] } : W.rate(c, id); e.hp = Math.round(e.hp * md.hp * ch.hp[c] * wr.hp); ['atk', 'mag'].forEach(function (k) { e[k] = Math.round(e[k] * md.atk * ch.atk[c] * wr.atk); });
       var bg = !boss && R.begin[Object.keys(s.beaten).reduce(function (a, k) { return a + (+s.beaten[k] || 1); }, 0)]; if (bg) { e.hp = Math.round(e.hp * bg.hp); ['atk', 'mag'].forEach(function (k) { e[k] = Math.round(e[k] * bg.atk); }); }   // はじめの3戦だけ、相手を弱くする
-      h.hp = C.hpOf(s, 'hero'); p.hp = C.hpOf(s, s.friend); h.mp = C.mpOf(s, 'hero'); p.mp = C.mpOf(s, s.friend); B = G.newBattle(R, h, p, C.unit(e, m.type), wild || boss ? 0 : s.tries[n] || 0); B.lv0 = s.hero.lv;
+      h.hp = C.hpOf(s, 'hero'); p.hp = C.hpOf(s, s.friend); h.mp = C.mpOf(s, 'hero'); p.mp = C.mpOf(s, s.friend); B = G.newBattle(R, h, p, C.unit(e, m.type), wild || boss ? 0 : s.tries[n] || 0); B.lv0 = s.hero.lv; C.neHit(s, B, id);
       if (boss) { T.bossStart(s.hero, B); B.steps = T.bossSteps(s.hero, G.rng(nextSeed(s))); } return B;
     };
+    // ---- 早く寝た次の日（rules.json の neru、聞き方は neru.js） ---- s.ne＝{ d 日, k 答え }（きょうの分だけ）、s.hero.zu＝きょう足す経験値の割合（ある日だけ強い）
+    C.neDue = function (s, day) { return !!(s.friend && !s.oya && !(s.opt && s.opt.noneru) && (!s.ne || s.ne.d !== day)); };
+    C.neNow = function (s, day) { var k = s.ne && s.ne.d === day && !(s.opt && s.opt.noneru) ? s.ne.k : ''; if (k === 'a') s.hero.zu = R.neru.exp; else delete s.hero.zu; return k; };   // 日が変わったら、ここで消える
+    C.neHit = function (s, B, id) { if (s.hero.zu && !C.isBoss(id) && W.kind(id) !== 'legend') B.gk = R.neru.hit; else delete B.gk; };   // 途中からの戦いでも、今日の分に付け直す
+    C.neSet = function (s, k, day) { if (s.ne && s.ne.d === day) return { k: s.ne.k, coin: 0 }; var c = R.neru.coin[k] || 0; s.ne = { d: day, k: k }; s.coin += c; C.neNow(s, day); return { k: k, coin: c }; };
     C.GRADES = Object.keys(R.learn.grades).map(Number).filter(Boolean);
     C.easier = function (s, k) { return R.learn.easier[k] || k; };   // もとになる力の段を rules.json の learn.easier に1つずつ決めてある
     // はじめの仲間を選び直す：選んだ子を先頭にして連れて行く。前の仲間・たまごの子・レベルは残る
