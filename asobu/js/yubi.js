@@ -148,7 +148,8 @@
       if (gone) return; if (!g.skip) { g.tell(NUM[n] + ' だね', true); if (await g.wait(1200) < 0) return; } g.it[i].forEach(function (v) { v.bg.setAttribute('visibility', 'hidden'); var b = v.querySelector('.ybn'); if (b) b.remove(); }); g.busy = false; g.tell(g.q);
     },
     hint: function () { this.hand(); },
-    route: function () { var g = this, i = [0, 1, 2, 3].filter(function (k) { return k < g.x.a.length && g.ok[k] == null; })[0]; return i == null ? [] : [g.A[i], g.B[g.x.b.indexOf(g.x.a[i])]]; }
+    // 答えまで見せるのは、いちばんやさしい段だけ。ほかは「横へ線を引く」動きだけを見せる
+    route: function () { var g = this, i = [0, 1, 2, 3].filter(function (k) { return k < g.x.a.length && g.ok[k] == null; })[0]; return i == null ? [] : [g.A[i], g.x.dots ? g.B[g.x.b.indexOf(g.x.a[i])] : [g.A[i][0] + (g.B[0][0] - g.A[i][0]) * 0.8, g.A[i][1]]]; }
   };
 
   // ---- なぞり ---- 道にそって進んだ所まで色が付く。外れても、はなしても、続きから
@@ -259,7 +260,7 @@
       });
       S.addEventListener('pointermove', function (e) { if (e.pointerId !== id || ended) return; touched = Date.now(); var p = at(e), n = Math.max(1, Math.ceil(dist(p, last) / 6)); for (var j = 1; j <= n && !ended && id !== null; j++) g.move([last[0] + (p[0] - last[0]) * j / n, last[1] + (p[1] - last[1]) * j / n]); last = p; });
       function up(e) { if (e.pointerId !== id) return; id = null; touched = Date.now(); if (!ended) g.up(e.type === 'pointerup' ? at(e) : last); } S.addEventListener('pointerup', up); S.addEventListener('pointercancel', up);
-      root.__yubi = g; voice(g.say); if (!i && (o.lv === 0 || k)) setTimeout(function () { if (S.isConnected && !ended && Date.now() - touched > 1000) g.hand(); }, 1500);
+      root.__yubi = g; voice(g.say); if (!i) setTimeout(function () { if (S.isConnected && !ended && Date.now() - touched > 1000) g.hand(); }, 1500);
       var tm = setInterval(function () { if (!S.isConnected) return clearInterval(tm); if (document.hidden) { touched = Date.now(); if (g.when) g.when = touched; return; } if (ended || g.busy || id !== null) return; if (Date.now() - touched > 12000) { touched = Date.now(); voice(g.say); g.hand(); } else if (g.tick) g.tick(); }, 1000);
       var z = null; if (await wait(over.then(function (v) { z = v; })) < 0) { clearInterval(tm); ro.disconnect(); return null; } clearInterval(tm);
       o.sound('get'); box.querySelector('.chq').textContent = 'できた！'; voice(z.t); S.parentNode.classList.add('ok'); var c = await wait(k || o.kind !== 'musubi' ? 2100 : 1900); ro.disconnect(); return c < 0 ? null : z.ok;
