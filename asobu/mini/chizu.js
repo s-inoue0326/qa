@@ -123,7 +123,7 @@
     function ruby(k) { return X.F(C.name(k)); }
     // はじめて・1年：遠い時は、ボタン1つで お題の近くの空港へ（D.fly の時だけ。上の学年は 地図で自分で選ぶ）
     function fly(o) {
-      var a = at(o.k), d = Math.hypot(a[0] - p.x, a[1] - p.z), on = S.kana() && !o.ok && W.tm > (W.last ? 1.5 : 4), b = C.AIR.map(function (k) { return [Math.hypot(at(k)[0] - a[0], at(k)[1] - a[1]), k]; }).sort(function (x, y) { return x[0] - y[0]; })[0]; on = on && d > 14 && b[0] < d - 8; if (box.nhF.hidden === on) { box.nhF.hidden = !on; } box.nhF.dataset.k = b[1];
+      var a = at(o.k), d = Math.hypot(a[0] - p.x, a[1] - p.z), on = S.kana() && !o.ok && W.tm > (W.last ? 1.5 : 4), b = C.AIR.map(function (k) { return [Math.hypot(at(k)[0] - a[0], at(k)[1] - a[1]), k]; }).sort(function (x, y) { return x[0] - y[0]; })[0]; on = on && !(HT && HT.on) && d > 14 && b[0] < d - 8; if (box.nhF.hidden === on) { box.nhF.hidden = !on; } box.nhF.dataset.k = b[1];
     }
 
     // 県の名前が重ならないように、あいている所へ置いて、県の点と線でつなぐ。どこも だめなら出さない（大事な順に置く。せまい画面は7つまで）
@@ -144,7 +144,7 @@
       if (!W.fuji && p.on && p.y > hy(D.top[0], D.top[1]) - 0.2 && Math.hypot(p.x - D.top[0] - 0.5, p.z - D.top[1] - 0.5) < 1.5) { W.fuji = true; X.msg(D.topSay, 'ok dg', 3); X.burst(p.x, p.y + 1, p.z, 40, 6); X.snd('friend'); }
       return false;
     }
-    function tell(o) { var w = W; X.later(function () { if (W === w && cur() === o && !o.ok && A.mode === 'play') { if (X.small) { X.quiet(); X.read(); } var f = at(from()), b = at(o.k); if ((!D.fly || !S.kana()) && Math.hypot(f[0] - b[0], f[1] - b[1]) > (D.far2 || 60)) A.tip('とおいね。右《みぎ》の 地図《ちず》の ボタンから、飛行機《ひこうき》で とべるよ', 8); box.classList.remove('nw'); void box.offsetWidth; box.classList.add('nw'); } }, W.last ? 2400 : 3200); }
+    function tell(o) { var w = W; X.later(function () { if (W === w && cur() === o && !o.ok && A.mode === 'play') { if (X.small) { X.quiet(); X.read(); } var f = at(from()), b = at(o.k); if ((!D.fly || !S.kana()) && !(HT && HT.on) && Math.hypot(f[0] - b[0], f[1] - b[1]) > (D.far2 || 60)) A.tip('とおいね。右《みぎ》の 地図《ちず》の ボタンから、飛行機《ひこうき》で とべるよ', 8); box.classList.remove('nw'); void box.offsetWidth; box.classList.add('nw'); } }, W.last ? 2400 : 3200); }
     function spin(dt, t) {
       if (HT) HT.tick(dt, t); show(); var o = A.mode === 'play' ? cur() : null, on = o && !o.ok && help(o) > 1; W.beam.visible = bm2.visible = !!on; if (on) { var a = at(o.k), y = hy(a[0], a[1]); W.beam.position.set(a[0] + 0.5, y + 17, a[1] - 0.4); BM.opacity = 0.32 + (X.still ? 0 : Math.sin(t * 3) * 0.1); bm2.position.set(a[0] + 0.5, y + 4.9 + (X.still ? 0 : Math.sin(t * 4) * 0.3), a[1] - 1.05); bm2.rotation.y = t * 2; }
       Object.keys(W.lm).forEach(function (k) { var m = W.lm[k]; if (m.a > 0) { m.a = Math.max(0, m.a - dt * 0.8); m.g.position.y = m.y + (X.still ? 0 : Math.abs(Math.sin(m.a * 9)) * m.a * 1.3); m.g.rotation.y = X.still ? 0 : (1 - m.a) * Math.PI * 2; } });
