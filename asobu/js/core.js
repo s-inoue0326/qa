@@ -97,14 +97,18 @@
     C.innFee = function (s) { var c = R.inn.base + R.inn.perLv * s.hero.lv; return s.coin >= c ? c : 0; };   // 宿代。足りない時は 0（ただで休める）
     C.stay = function (s) { var c = C.innFee(s); s.coin -= c; C.heal(s); return c; };
     // ---- 歩いているときに急に出会う。tile＝今のマスの文字、walked＝前の戦いから歩いた数。出会わなければ null ----
-    C.meet = function (s, tile, walked, zone, auto) {    // auto＝オート中（すぐ出会う）
-      var p = R.meet.rate[tile] || 0, U = R.meet.auto; if (!p || walked < (auto ? U.gap : R.meet.gap)) return null; var r = G.rng(nextSeed(s)); r(); if (r() >= (auto ? U.rate : p)) return null;
+    // 逃げた後の出会いやすさ（0＝出ない〜1＝いつもどおり）。f＝{ at: 逃げた場所, n: それから歩いた数 }、逃げていなければ null
+    C.meetEase = function (f, pos) {
+      var F = R.meet.flee; if (!f || f.n >= F.long) return 1; if (f.n <= F.quiet || Math.max(Math.abs(pos[0] - f.at[0]), Math.abs(pos[1] - f.at[1])) <= F.near) return 0; return Math.min(1, (f.n - F.quiet) / F.back);
+    };
+    C.meet = function (s, tile, walked, zone, auto, ease) {    // auto＝オート中（すぐ出会う）、ease＝C.meetEase の数（無ければ1）
+      var z = ease == null ? 1 : ease, p = (R.meet.rate[tile] || 0) * z, U = R.meet.auto; if (!p || walked < (auto ? U.gap : R.meet.gap)) return null; var r = G.rng(nextSeed(s)); r(); if (r() >= (auto ? U.rate * z : p)) return null;
       var ns = zone.nodes.filter(function (n) { return n <= s.clear; }); if (!ns.length || s.hero.won) ns = s.hero.won ? zone.nodes : zone.nodes.slice(0, 1);
       var n = ns[ns.length - 1]; return { n: n, id: W.pick(s, { c: C.chap(s), i: C.foeIdx(s, n), tile: tile }, r) };
     };
-    // 宿題のモンスターに出会うか。間かくは C.meet と同じ（gap 歩は必ず空け、その後は1歩ごとの割合）。max 歩で必ず出る。町の中で呼ばないこと
-    C.meetHw = function (s, tile, walked, auto) {
-      var U = R.meet.auto; if (walked < (auto ? U.gap : R.meet.gap)) return false; if (walked >= R.meet.hw.max) return true; var r = G.rng(nextSeed(s)); r(); return r() < (auto ? U.rate : R.meet.rate[tile] || 0);
+    // 宿題のモンスターに出会うか。間かくは C.meet と同じ（gap 歩は必ず空け、その後は1歩ごとの割合）。max 歩で必ず出る（逃げた後は、割合がもとに戻ってから）。町の中で呼ばないこと
+    C.meetHw = function (s, tile, walked, auto, ease) {
+      var U = R.meet.auto, z = ease == null ? 1 : ease; if (!z) return false; if (walked < (auto ? U.gap : R.meet.gap)) return false; if (walked >= R.meet.hw.max && z === 1) return true; var r = G.rng(nextSeed(s)); r(); return r() < z * (auto ? U.rate : R.meet.rate[tile] || 0);
     };
     function costs(m) { return !!(m.mp || m.mpr); }
     // MPは C.cost(s, だれ, 技)。画面に出す数もこれ

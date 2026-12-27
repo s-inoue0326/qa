@@ -25,7 +25,7 @@
     W.refresh = function () { dirty = true; st = o.state(); sol = M.solids(st); guide(); };
     function fire(e) { held = tap = null; route = []; want = null; o.onEvent(e); }
     function unseen(e) { return e && st.hide && st.hide(e) ? e : null; }   // 見えない相手
-    function calm(e) { return M.quiet(e, st) && W.goal !== e; }              // 話しかけるまで始まらない相手（次の目的の相手は、今までどおり当たれば始まる）
+    function calm(e) { return !!(st.wait && st.wait(e)) || M.quiet(e, st) && W.goal !== e; }              // 話しかけるまで始まらない相手（次の目的の相手は、今までどおり当たれば始まる）
     function step(nx, ny) {                 // となりのマスへ1歩。出来事があれば起こす
       look = nx < x ? 'left' : nx > x ? 'right' : ny < y ? 'up' : 'down';
       if (nx !== x) face = nx < x; var e = M.eventAt(nx, ny, st); if (e && (unseen(e) || !calm(e))) { route = []; fire(e); return true; } if (M.free(nx, ny, sol)) { tf = tail; tail = [x, y]; if (tail[0] !== tf[0]) tface = tail[0] < tf[0]; fx = x; fy = y; x = nx; y = ny; t = 0; return true; }
