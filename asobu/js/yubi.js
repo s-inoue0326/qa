@@ -215,7 +215,7 @@
 
   // 紙をモンスターにあげる（taberu.js）。押すまで始まらない
   async function eat(o, wait, tell, quit) {
-    o.box.innerHTML = '<div class="cht"><button id="bk">やめる</button><span class="chn"></span></div><div class="chq">その かみ、たべたい！</div><div class="yt"></div><button class="go yg" id="ag"><i class="tbi">' + root.Taberu.SHEET + '</i>あげる</button>'; o.box.querySelector('#bk').addEventListener('click', quit);
+    o.box.innerHTML = '<div class="cht"><span class="chn"></span><button id="bk" class="bkb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 3 12l8 8v-5h10V9H11z"/></svg>もどる</button></div><div class="chq">その かみ、たべたい！</div><div class="yt"></div><button class="go yg" id="ag"><i class="tbi">' + root.Taberu.SHEET + '</i>あげる</button>'; o.box.querySelector('#bk').addEventListener('click', quit);
     var t = root.Taberu.put(o.box.querySelector('.yt'), o.eat), b = o.box.querySelector('#ag'); tell('おなかが すいた！ その かみ、たべたい！ したの ボタンを おしてね');
     if (await wait(new Promise(function (ok) { b.addEventListener('click', ok); })) < 0) return -1; b.disabled = true; tell('いただきます！'); t.chew(true); for (var i = 1; i <= 3; i++) { if (await wait(520) < 0) return -1; t.eat(i / 3); o.sound('put'); } if (await wait(350) < 0) return -1;
     t.chew(false); t.face(o.pet); tell('ごちそうさま！ さあ、あそぼう！'); o.sound('get'); var r = await wait(1900); t.off(); return r;
@@ -246,7 +246,7 @@
       var B0 = box.getBoundingClientRect(), cap = Math.floor(Math.min(B0.width - 44, B0.height - 170) / 34), x = api.make(o.kind, o.lv, Math.random, was, { tall: B0.height > B0.width, cap: Math.max(5, cap) }), fine = true, L = o.kind === 'ten' ? [new Ten(x)] : o.kind === 'meiro' ? [new Meiro(x, o.me)] : [new Musubi(x), 0]; was = x.key;
       for (var k = 0; k < L.length; k++) {
         if (!L[k]) { var D = digits(x.t); L[k] = new Trace(D.s, { w: D.w, h: D.h, end: NUM[x.t] + '。じょうずに かけた！' }); }
-        var r = await scene(o, c, L[k], '<div class="cht"><button id="bk">やめる</button><span class="chp" aria-label="' + N + '問のうち' + (i + 1) + '問目">' + [0, 1, 2].map(function (n) { return '<i class="' + (n < i ? 'dn' : n === i ? 'on' : '') + '"></i>'; }).join('') + '</span>' + (o.speak ? '<button id="vo" aria-label="もう一度聞く">🔊</button>' : '<span class="chn"></span>') + '</div><div class="chq">' + L[k].q + '</div>', !i); if (r === null) return null; fine = fine && r;
+        var r = await scene(o, c, L[k], '<div class="cht"><button id="bk" class="bkb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 3 12l8 8v-5h10V9H11z"/></svg>もどる</button><span class="chp" aria-label="' + N + '問のうち' + (i + 1) + '問目">' + [0, 1, 2].map(function (n) { return '<i class="' + (n < i ? 'dn' : n === i ? 'on' : '') + '"></i>'; }).join('') + '</span>' + (o.speak ? '<button id="vo" aria-label="もう一度聞く">🔊</button>' : '<span class="chn"></span>') + '</div><div class="chq">' + L[k].q + '</div>', !i); if (r === null) return null; fine = fine && r;
       }
       if (fine) good++;
     }
@@ -258,7 +258,7 @@
   // 1つの場面。head＝上に置く物、demo＝はじめに指の手本を見せる。終わったら、手助けなしでできたか（true／false）。やめたら null
   async function scene(o, c, g, head, demo) {
     var box = o.box, wait = c.wait, voice = c.voice, tell = c.tell; box.innerHTML = head + '<div class="yb"><svg></svg></div>';
-    var S = box.querySelector('svg'), W = 0, H = 0, id = null, pen = false, last = null, touched = Date.now(), helped = false, fin, over = new Promise(function (ok) { fin = ok; }), ended = false, hands = 0;
+    var S = box.querySelector('.yb svg'), W = 0, H = 0, id = null, pen = false, last = null, touched = Date.now(), helped = false, fin, over = new Promise(function (ok) { fin = ok; }), ended = false, hands = 0;
     if (box.querySelector('#bk')) box.querySelector('#bk').addEventListener('click', c.out); if (o.speak) box.querySelector('#vo').addEventListener('click', function () { if (!g.busy) voice(g.say); });
     g.sound = o.sound; g.wait = wait; g.tell = function (t) { if (!ended) tell(t); }; g.help = function () { helped = true; }; g.finish = function (ok, t) { if (ended) return; ended = true; drop(); fin({ ok: ok && !helped, t: t }); };
     g.hand = function () {                     // 手本の指。道をなぞって見せる
