@@ -136,6 +136,7 @@
       if (B.over !== 'win' || !(B.ask > B.turn) || (B.lamp && B.lamp.ok < B.lamp.need)) throw new Error('かっていない');
       var m = mon(id), K = R.tiers[m.tier], boss = C.isBoss(id), md = C.mode(s), coin = Math.round(K.coin * (1 + (C.foeLv(s, n, boss) - 1) * R.coinPerFoeLv) * md.coin * (boss ? 1 : W.rate(C.chap(s), id).coin)), pot = s.pot < R.heal.max && G.rng(nextSeed(s))() < R.heal.drop * md.drop;
       s.bag[m.type] += K.mat; s.coin += coin; if (pot) s.pot++; var first = !s.beaten[id]; s.beaten[id] = (s.beaten[id] || 0) + 1; if (!wild) delete s.tries[n];
+      if (wild && !boss) C.taleAdd(s, 'calm');
       if (boss) { T.bossWon(s.hero); if (T.eggGet(s.hero, s.friends)) news(s, 'egg'); }
       if (W.kind(id) === 'legend') { W.legendWon(s); if (s.friends.indexOf(id) < 0) { s.friends.push(id); news(s, 'legend', id); } }   // 伝説の子は 勝つと仲間になる（1回だけ）
       // つぎの章へ。経験値は もんだいから入る（C.quizDone）
@@ -149,7 +150,7 @@
     C.newQuiz = function () { return { all: 0, ok: 0, sec: 0, fast: 0, seen: {}, days: {} }; };
     C.quizDay = function (s, day) { var D = s.quiz.days, k = Object.keys(D).sort(); if (!D[day]) { D[day] = { n: 0, ok: 0, sec: 0, play: 0, re: 0, reOk: 0 }; if (k.length >= 90) delete D[k[0]]; } return D[day]; };
     C.quizDone = function (s, B, n, r, wild, day) {
-      var q = s.quiz, d = C.quizDay(s, day), e, good = r.right && !r.eased && !r.hint; delete s.pend; C.solved(s); q.all++; d.n++; q.sec += r.sec; d.sec += r.sec; if (good) { q.ok++; d.ok++; } if (r.fast) q.fast++;
+      var q = s.quiz, d = C.quizDay(s, day), e, good = r.right && !r.eased && !r.hint; delete s.pend; if (good) C.taleAdd(s, 'solve'); C.solved(s); q.all++; d.n++; q.sec += r.sec; d.sec += r.sec; if (good) { q.ok++; d.ok++; } if (r.fast) q.fast++;
       if (q.seen[r.k] && q.seen[r.k] !== day) { d.re++; if (good) d.reOk++; } q.seen[r.k] = day;   // 前に出たのとは別の日に、また出た
       var a = { step: r.step, k: r.k, right: r.right, eased: r.eased, hint: r.hint, day: day, quit: r.quit, same: r.same }, o = {}; try { o = T.eggStep(s.hero, a, s.friends); } catch (x) { console.error(x); }   // たまごは T.answer より先（おさらいの問題かを見分けるため）
       W.quiz(s, a, o.rev);
@@ -210,6 +211,16 @@
     C.mixMake = function (s, rand, plain) { var b = C.mixSub(s), z; for (var i = 0; b && i < 20; i++) { z = C.subMake(s, b, rand); if (plain(z.x.q).length <= 26 && z.x.c.every(function (c) { return plain(c).length <= 9; })) { z.b = b; return z; } } return null; };
     C.subFight = function (s, B, r, day) { var e = C.subDone(s, r, day); B.ask = (B.ask || 0) + 1; return e; };   // 戦いの中の ほかの教科（この手番の問題は解いた、と数える）
     // よける は、続けて dodgeRow 回まで。その次は書いて受ける（ちがっても「雑」と同じ軽さ。よけるより損にしない）
+    // ---- 2章からの頼みごと（town.json の tale）。s.tale＝w どの章か・i 何個目の頼みか・on 引き受けたか・n 進んだ数 ----
+    // 今の様子を返す。phase＝wait 次の頼みはレベル lv から・hear 話を聞く・do 進めている・report 知らせに行く・over 全部終わった。1章と、全部のボスの後は null
+    C.tale = function (s) {
+      var w = s.hero.won, c = A.tale.list[w - 1]; if (!c || w >= ORDER.length) return null; if (!s.tale || s.tale.w !== w) s.tale = { w: w, i: 0, on: false, n: 0 };
+      var q = s.tale, a = c.asks[q.i], lv = T.cap(s.hero) - R.learn.lvPerStep + q.i * A.tale.step; return { chap: c, ask: a, lv: lv, n: q.n, phase: !a ? 'over' : !q.on ? (s.hero.lv < lv ? 'wait' : 'hear') : q.n < a.n ? 'do' : 'report' };
+    };
+    C.taleHear = function (s) { s.tale.on = true; s.tale.n = 0; };
+    C.taleAdd = function (s, kind) { var t = C.tale(s); if (t && t.phase === 'do' && t.ask.kind === kind) s.tale.n++; };      // 進んだ。ちがう種類の頼みなら何もしない
+    C.taleReport = function (s) { if (C.tale(s).phase !== 'report') return 0; var c = Math.round(A.tale.coin * R.tiers.s.coin * (1 + (s.hero.lv - 1) * R.coinPerFoeLv) * C.mode(s).coin); s.tale.i++; s.tale.on = false; s.tale.n = 0; s.coin += c; return c; };
+    C.records = function (s) { return [A.tale.first].concat(A.tale.list.map(function (c) { return c.end; })).slice(0, s.hero.won).map(function (e) { return e.filter(function (x) { return x.by === 'rec'; })[0].say; }); };   // 集めた「塔の記録」
     C.mustWrite = function (s) { return !s.opt.free && (s.dodged || 0) >= R.guard.dodgeRow; };
     C.guarded = function (s, dodge) { s.dodged = dodge ? (s.dodged || 0) + 1 : 0; };
     // ---- レース。コインは1回目で合った数で決め、1日の回数をこえたら増えない ----
