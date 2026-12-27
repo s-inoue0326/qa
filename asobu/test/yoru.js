@@ -15,7 +15,7 @@ is('色：昼は無し・濃さは0.3まで', [Y.sky(0), Math.max.apply(0, [0.1,
 // 白い板の上の黒い字と、いちばん暗い時の明るさの差（この画面の字は太くて大きいので、WCAG の大きい字の基準＝3 以上）
 function lum(c) { return c.map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }).reduce(function (a, v, i) { return a + v * [0.2126, 0.7152, 0.0722][i]; }, 0); }
 [['黒い字', [43, 36, 64], [255, 248, 230]], ['オレンジの字', [184, 84, 0], [255, 248, 230]], ['白い字（紺の板）', [255, 255, 255], [20, 40, 94]]].forEach(function (x) { var n = Y.sky(1)[0], f = function (c) { return c.map(function (v, i) { return v * (1 - n[3]) + n[i] * n[3]; }); }, a = lum(f(x[1])), b = lum(f(x[2])), r = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); console.log('　夜の読みやすさ', x[0], r.toFixed(1)); is('夜でも読める：' + x[0], r >= 3, true); });
-['index.html', 'mini/index.html', 'race/index.html', 'tochi/index.html', 'toru/index.html', 'yomu/index.html', 'aruku/index.html'].forEach(function (f) { is('どのページにも入っている：' + f, (fs.readFileSync(ROOT + '/asobu/' + f, 'utf8').match(/js\/yoru\.js/g) || []).length, 1); });
+['index.html', 'mini/index.html', 'race/index.html', 'tochi/index.html', 'toru/index.html', 'yomu/index.html', 'aruku/index.html', 'piano/index.html'].forEach(function (f) { is('どのページにも入っている：' + f, (fs.readFileSync(ROOT + '/asobu/' + f, 'utf8').match(/js\/yoru\.js/g) || []).length, 1); });
 if (!OUT) { console.log('NG', bad); process.exit(bad ? 1 : 0); }
 
 var pw = require(process.env.PLAYWRIGHT || 'playwright'), MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.css': 'text/css', '.mp3': 'audio/mpeg' }; fs.mkdirSync(OUT, { recursive: true });
