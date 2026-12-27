@@ -84,7 +84,7 @@
     };
     C.tired = function (s) { return ['hero', s.friend].some(function (k) { return C.hpOf(s, k) < C.maxHp(s, k) * R.tired || C.mpOf(s, k) < C.maxMp(s, k) * R.tired; }); };   // HPかMPが少ない（強い相手の前で知らせる）
     // 回復の石：1回使うと、問題を need 問解くまで休む（どの石も共通）。宿屋（コイン）はいつでも使える
-    C.solved = function (s) { s.solve = (s.solve || 0) + 1; };
+    C.solved = function (s) { s.solve = (s.solve || 0) + 1; var h = s.hero; if (h.over >= 5) { s.coin += Math.floor(h.over / 5); h.over %= 5; } };   // over＝追い越さないように、入れなかった経験値（grow.js の T.gain）。コインで返す
     C.stoneLeft = function (s) { return s.stone == null ? 0 : Math.max(0, R.stone.need - ((s.solve || 0) - s.stone)); };
     C.stoneHeal = function (s) { if (C.stoneLeft(s) || !C.weary(s)) return false; C.heal(s); s.stone = s.solve || 0; return true; };
     C.heal = function (s) { s.hurt = {}; s.tire = {}; };
@@ -318,7 +318,7 @@
     // 今の様子を返す。phase＝wait 次の頼みはレベル lv から・hear 話を聞く・do 進めている・report 知らせに行く・over 全部終わった。1章と、全部のボスの後は null
     C.tale = function (s) {
       var w = s.hero.won, c = A.tale.list[w - 1]; if (!c || w >= ORDER.length) return null; if (!s.tale || s.tale.w !== w) s.tale = { w: w, i: 0, on: false, n: 0 };
-      var q = s.tale, a = c.asks[q.i], lv = T.cap(s.hero) - R.learn.lvPerStep + q.i * A.tale.step; return { chap: c, ask: a, lv: lv, n: q.n, phase: !a ? 'over' : !q.on ? (s.hero.lv < lv ? 'wait' : 'hear') : q.n < a.n ? 'do' : 'report' };
+      var q = s.tale, a = c.asks[q.i], lv = T.cap(s.hero) - R.learn.lvPerStep + q.i * A.tale.step; return { chap: c, ask: a, lv: lv, n: q.n, phase: !a ? 'over' : !q.on ? (T.eff(s.hero) < lv ? 'wait' : 'hear') : q.n < a.n ? 'do' : 'report' };
     };
     C.taleHear = function (s) { s.tale.on = true; s.tale.n = 0; };
     C.taleAdd = function (s, kind) { var t = C.tale(s); if (t && t.phase === 'do' && t.ask.kind === kind) s.tale.n++; };      // 進んだ。ちがう種類の頼みなら何もしない

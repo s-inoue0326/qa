@@ -54,22 +54,25 @@
       if (!(s.small && o.small && s.small.age === o.small.age)) put(s, 'small', o.small);   // 同じ年齢の入口のままなら、その後の進みを残す
       if (s.san) put(s.san, 'on', o.san); if (o.hg.grade !== to.grade && copy(s.hero.grade) === to.grade) { HG.forEach(function (k) { put(s.hero, k, o.hg[k]); }); put(s, 'grade', o.grade); } }
   }
+  function setLim(s, n) { if (Number.isInteger(n) && n >= 1 && n <= 100) s.hero.lim = n; else { delete s.hero.lim; delete s.hero.push; } }
   // 親の画面に出す、今の値。名前は入れない
   function state(id, s, C) {
     var o = {}; OPT.forEach(function (k) { o[k] = s.opt && s.opt[k] ? 1 : 0; });
     return { id: id, kind: s.hero && s.hero.kind === 'girl' ? 'girl' : 'boy', lv: s.hero && s.hero.lv || 1, coin: s.coin || 0, friend: s.friend || '', first: s.friends ? starter(s) : '', friends: (s.friends || []).slice(0, 220).join(','), ans: s.ans && s.ans.m || 'step', rq: s.restQ && s.restQ.m || 'norm', mode: s.opt && s.opt.mode || 'normal', opt: o, small: s.small && s.small.age || 0, sch: s.pack && s.pack.g || 0, at: s.at || 0, log: (s.en && s.en.log || []).slice(-6).map(function (x) { return { id: x.id, at: x.at, off: x.off ? 1 : 0, c: x.c }; }) };
   }
-  var X = { KEYS: KEYS, OPT: OPT, FIRST: FIRST, check: check, apply: apply, state: state, has: has, once: once };
+  var X = { KEYS: KEYS, OPT: OPT, FIRST: FIRST, check: check, apply: apply, state: state, has: has, once: once, setLim: setLim };
   if (typeof module !== 'undefined') { module.exports = X; return; }
   root.Enkaku = X;
 
-  var H = null, O = null, me = null, Q = [], since = {}, bad = {}, dirty = false, busy = false, doing = false, wait = 0, sent = '', EVERY = 20000;
+  var H = null, O = null, me = null, Q = [], since = {}, bad = {}, dirty = false, busy = false, doing = false, wait = 0, sent = '', LIM = null, EVERY = 20000;
   function keepCopy(who, id, s) {                  // 変える前の写し。作れなくても、変える前の値は s.en に残るので進める
     return new Promise(function (ok) {
       setTimeout(ok, 3000); var q = indexedDB.open('kids_save_en', 1); q.onupgradeneeded = function () { q.result.createObjectStore('save'); }; q.onerror = function () { ok(); };
       q.onsuccess = function () { var d = q.result, t = d.transaction('save', 'readwrite'), S = t.objectStore('save'), r = S.getAllKeys(IDBKeyRange.bound(who + '|', who + '|\uffff')); r.onsuccess = function () { var l = r.result, same = l.filter(function (k) { return k.split('|')[2] === id; }); if (same.length) return; l.slice(0, Math.max(0, l.length - COPY + 1)).forEach(function (k) { S.delete(k); }); S.put(JSON.parse(JSON.stringify(s)), who + '|' + ('0000000000000' + Date.now()).slice(-13) + '|' + id); }; t.oncomplete = t.onerror = t.onabort = function () { d.close(); ok(); }; };
     });
   }
+  // きょうだいを追い越さないための数字（中継から、相手のレベルだけが届く）。電波が無い時は、記録に残っている最後の数字のまま
+  function limit() { var s = LIM && O.save(); if (s && s.hero) setLim(s, LIM[O.id()]); }
   // 今の様子を送り、たまっている依頼をもらう
   async function ask() {
     if (busy || document.hidden || !H || Date.now() < wait) return; busy = true;
@@ -79,6 +82,7 @@
       var done = []; Q.forEach(function (q) { var k = S.filter(function (x) { return x.id === q.who; })[0]; if (bad[q.id]) done.push({ id: q.id, ng: bad[q.id] }); else if (!k) done.push({ id: q.id, ng: 'nai' }); else if (has(k.v, q.id)) done.push({ id: q.id, ok: 1 }); });
       var kids = S.slice(0, 8).map(function (k) { return state(k.id, k.v); }), j = JSON.stringify(kids.map(function (k) { return Object.assign({}, k, { at: 0 }); })), x = { dev: me.id, name: me.name, now: cur, done: done }; if (j !== sent) x.kids = kids;
       var r = await H.call('enGet', [x]); if (x.kids) sent = j; if (r && r.want) sent = ''; var ids = done.map(function (d) { return d.id; });
+      if (r && r.lim && typeof r.lim === 'object') LIM = r.lim; limit();
       Q = (r && Array.isArray(r.q) ? r.q : []).filter(function (q) { return q && /^[0-9a-z]{6,20}$/.test(q.id) && /^(main|p\d)$/.test(q.who) && ids.indexOf(q.id) < 0; }); Q.forEach(function (q) { since[q.id] = since[q.id] || Date.now(); });
       if (Q.some(function (q) { return S.some(function (k) { return k.id === q.who && has(k.v, q.id); }); })) setTimeout(ask, 1500);   // もう入れてある（前に、入れた知らせが届かなかった）。すぐ知らせ直す
     } catch (e) { wait = Date.now() + (/KEY_NG|NG_FN|不明|unknown/i.test(e && e.message) ? 600000 : 45000); } finally { busy = false; }
@@ -95,4 +99,5 @@
   X.start = function (o) { O = o; (function look(n) { H = root.Hikae || null; if (!H) { if (n) setTimeout(function () { look(n - 1); }, 1000); return; } setTimeout(ask, 3000); var hand = Date.now(), n0 = 0; window.addEventListener('pointerdown', function () { hand = Date.now(); }, true); setInterval(function () { if (Date.now() - hand < 120000 || ++n0 % 3 === 0) ask(); }, EVERY);   // 2分さわっていない時は、1分おきに減らす（中継を使いすぎない）
      setInterval(put1, 700); document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(ask, 800); }); })(30); };
   X.now = function () { return ask(); };
+  X.lim = function () { return O.save().hero.lim; };
 })(typeof window === 'undefined' ? globalThis : window);
