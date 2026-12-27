@@ -541,6 +541,9 @@
     C.hasPart = function (s, id) { return !!(s.buhin && s.buhin[id]); };
     C.buyPart = function (s, p) { var c = R.cart.coin[p.kind]; if (C.hasPart(s, p.id) || s.coin < c) return false; s.coin -= c; (s.buhin = s.buhin || {})[p.id] = 1; return true; };
     C.setPart = function (s, p, on) { if (!C.hasPart(s, p.id)) return false; s.cart = s.cart || {}; if (on) s.cart[p.kind] = p.id; else delete s.cart[p.kind]; return true; };
+    // 家具：s.kagu = { 家具の名前: 買った数 }。家（tochi/）が「買った数−置いてある数」だけ置かせるので、置いても減らさない
+    C.kaguN = function (s, k) { return s.kagu && s.kagu[k] || 0; };
+    C.buyKagu = function (s, k) { var c = R.kagu.coin[k]; if (!c || s.coin < c || C.kaguN(s, k) >= R.kagu.max) return false; s.coin -= c; (s.kagu = s.kagu || {})[k] = C.kaguN(s, k) + 1; return true; };
     C.feed = function (s, id, food, day) {                          // 買って、その場で食べる。返す物：like 好物か、up ハートが増えたか、hearts いまの数
       var f = C.food(food), was = C.hearts(s, id); if (!f || s.friends.indexOf(id) < 0 || s.coin < f.coin || C.foodLeft(s, id, day) < 1) return null; s.coin -= f.coin; s.naka = s.naka || {};
       var k = s.naka[id] = s.naka[id] || { n: 0, d: '', c: 0 }, like = f.type === mon(id).type; if (k.d !== day) { k.d = day; k.c = 0; } k.c++; if (like) k.like = 1; k.n += like ? R.food.like : R.food.add; return { like: like, hearts: C.hearts(s, id), up: C.hearts(s, id) > was };
