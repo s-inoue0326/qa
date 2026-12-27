@@ -102,7 +102,7 @@
       who = me; X.snd('friend'); joy[me] = 1.6; score(); X.msg('スペシャル！<small>3 × 3 を どこでもぬれる</small>', 'ok dg', 1.7); await X.wait(1500); var b = G.best(me); sel = -1; cur = { x: b[0], z: b[1], w: 3, h: 3, any: true }; mode = 'place'; draw(); shape(); await wait(); G.power[me] = 0; mode = 'ask'; draw(); score(G.count());
     }
     async function game() {
-      G = C.make(S.lv); board(); who = 0; shown = [0, 0]; log = []; var two = S.p === '2', first = two && Math.random() < 0.5 ? 1 : 0; X.bgm(root.Bgm && root.Bgm.LOOP && root.Bgm.LOOP.mini ? 'mini' : 'field');
+      G = C.make(S.lv); board(); who = 0; shown = [0, 0]; log = X.log = []; var two = S.p === '2', first = two && Math.random() < 0.5 ? 1 : 0; X.bgm(root.Bgm && root.Bgm.LOOP && root.Bgm.LOOP.mini ? 'mini' : 'field');
       for (G.turn = 0; G.turn < C.TURNS && G.empty(); G.turn++) for (var o = 0; o < 2 && G.empty(); o++) {
         who = (first + G.turn + o) % 2;                                                              // 先に投げる人は 1回ごとに入れかわる
         score(); cards = G.cards(); sel = -1; cur = null;

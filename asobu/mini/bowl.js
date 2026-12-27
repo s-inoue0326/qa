@@ -102,7 +102,7 @@
     // ---- 1ゲーム ----
     var pt = 1, taught = false;
     async function game() {
-      log = []; tab = S.n === '2' ? [Array(FR).fill(null), Array(FR).fill(null)] : [Array(FR).fill(null)]; core.rack(); X.bgm('field'); var best = 0;
+      log = X.log = []; tab = S.n === '2' ? [Array(FR).fill(null), Array(FR).fill(null)] : [Array(FR).fill(null)]; core.rack(); X.bgm('field'); var best = 0;
       for (fr = 0; fr < FR; fr++) for (who = 0; who < tab.length; who++) {
         if (!who) pt = PT[S.pt][Math.floor(Math.random() * PT[S.pt].length)]; show(who); board(); var glow = false; if (tab.length > 1) X.msg(NIN[who] + 'の番《ばん》', 'ok', 1.3);
         var n1 = await toss(false), n2 = 0, bonus = 0, f = tab[who][fr] = { m: n1 === 10 ? '★' : String(n1) }; board();

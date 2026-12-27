@@ -101,7 +101,7 @@
     // ---- 1ゲーム：3回 進む。間に3問ずつ ----
     var done = null;
     async function game() {
-      var n = +S.n, sum = { just: 0, ok: 0, miss: 0 }, log = [], used = {}; C.reset(); X.bgm(null);
+      var n = +S.n, sum = { just: 0, ok: 0, miss: 0 }, log = X.log = [], used = {}; C.reset(); X.bgm(null);
       for (round = 0; round < 3; round++) {
         open = {}; G = C.make(n, round, TIMES); T = -0.5; a0 = null; next = 0; count = -9; mode = 'play'; px = -4 * W; cam.x0 = null; var old = X.$('.ry-top'); if (old) old.remove(); X.hud.querySelectorAll('.ry-side').forEach(function (x) { x.remove(); }); top();
         X.tip(round === 0 ? '太鼓《たいこ》に乗《の》った瞬間《しゅんかん》に 画面《がめん》をタッチ' : round === 1 ? n + 'とびの数《かず》に乗《の》ったら タッチ' : n + 'とびの数《かず》を 声《こえ》に出《だ》しながら タッチ');
