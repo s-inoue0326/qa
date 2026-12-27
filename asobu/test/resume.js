@@ -10,7 +10,7 @@ function is(k, a, b) { var ok = JSON.stringify(a) === JSON.stringify(b); if (!ok
   });
   var p = await cx.newPage(); p.setDefaultTimeout(8000); var plan = await require('./plan.js')(p), H = await require('./play.js')(p); p.on('pageerror', function (e) { bad++; console.log('ERR', e.message); });
   var data = function () { return p.evaluate(function () { return new Promise(function (ok) { var q = indexedDB.open('kids_save', 1); q.onsuccess = function () { var g = q.result.transaction('save').objectStore('save').getAll('main'); g.onsuccess = function () { q.result.close(); ok(g.result[0]); }; }; }); }); };
-  var set = function (f) { return p.evaluate(async function (f) { var s = await GameSave.load(); new Function('s', f)(s); await GameSave.put(s); }, f); };
+  var set = function (f) { return p.evaluate(async function (f) { var s = await GameSave.load(); delete s.fl; delete s.fled; new Function('s', f)(s); await GameSave.put(s); }, f); };
   // 話を おわりまで すすめる。レベルが上がった・技をおぼえた お知らせも とじる
   var talk = async function () { await p.waitForTimeout(250); while (await p.locator('.talk').count()) { await p.waitForTimeout(270); await p.locator('.talk').click({ timeout: 1500 }).catch(function () {}); } await p.waitForTimeout(250); if (await p.locator('.egs').count()) { await p.locator('.egs .row button').first().click(); await p.waitForTimeout(150); } if (await p.locator('.ov').count() && /レベル \d+になった/.test(await p.textContent('.ov'))) await p.locator('.ov .go').click(); };
   var cont = async function () { await set('delete s.live;'); await p.reload();   // 途中から始まる動きは tsuzuki.js で見る
