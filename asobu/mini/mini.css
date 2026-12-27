@@ -182,3 +182,4 @@
 @media (max-width:620px){.mi:not(:has(.x)) .ko-g{left:calc(8px + var(--l));transform:none;max-width:calc(100% - 72px)}}@media (max-height:480px){.pt-s.many>div small{display:none}}
 @media (max-width:620px){.ko-g{font-size:14px;padding-left:8px;padding-right:8px;gap:4px}.ko-g b{font-size:26px}}
 @media (max-width:620px){.mi:has(.ko-g) .mi-tip{font-size:16px;bottom:calc(20px + var(--b))}.mi .bw-sc,.mi .ry-top,.mi .pt-s{max-width:calc(100% - 156px)}}
+@media (min-width:1000px) and (min-height:481px){.mi-games:has(>:nth-child(11)){grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}.mi-games:has(>:nth-child(11)) b{font-size:15.5px}.mi-games:has(>:nth-child(11)) span{font-size:12.5px}}
