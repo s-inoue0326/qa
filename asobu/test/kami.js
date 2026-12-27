@@ -42,6 +42,11 @@ sv.once('listening', async () => {
     }),
     part('使えない', '', [], async (p, X) => { await X.job([{ st: 'ng', why: '今日使える分を使い切りました。', dead: 1 }]); await X.go(); is('もう一度でも直らない時は、1回で遊べる', (await X.db()).km.d, D); }),
     part('同じ紙', '', [], async (p, X) => { await X.job([{ st: 'same' }]); await X.go(); const d = await X.db(); is('もう食べた紙では、始まらない・数えない', [d.km.n || 0, d.km.d === D], [0, false]); await p.click('#go').catch(() => {}); await p.waitForTimeout(1500); await X.snap(); await p.evaluate(() => Pack.put('yomu', null)); await X.go(); is('そのあとも、紙が先', await X.see(), NEED); }),
+    // 出すのをやめた紙（pack.js の OUT）：残りの紙へ移る。残りが無ければ問題は出ず、止まりもしない。同じ紙を撮り直せる
+    ...[[PK], []].map(L => part('外した紙' + L.length, `v.pack.own={t26122749f629:9,'${PK.id}':5};v.ow={d:'${D}',k:'pk',p:'t26122749f629',n:3,N:12,ok:3,dr:0,ms:{},rt:['pk|t26122749f629:2'],x:0,c:0};`, L, async (p, X) => {
+      await X.go(); is('外した紙は出ない', await p.evaluate(() => Pack.out('t26122749f629') && !Pack.all().some(x => x.id === 't26122749f629')), true); is('遊べる（残りの紙 ' + L.length + 'まい）', (await X.see())[0], true); await X.snap(); await p.click('#go'); if (L.length) await p.click('#ag', { timeout: 5000 }).catch(() => {}); await fd(p); await p.waitForTimeout(1500); is('地図へ出る。数えるのは残りの紙だけ', await p.evaluate(async () => { const s = await GameSave.load(); return s.ow.p === 't26122749f629'; }), !L.length); await X.snap('_地図');
+      is('同じ紙を撮り直せる', await p.evaluate(async () => { const f = ['a1', 'b1', 'c1'], h = {}; h.t26122749f629 = f; await Pack.put('fp', h); const s = await GameSave.load(), own = Object.keys(s.pack.own); return [!!Hantei.find(f, own, h), !!Hantei.find(f, own.filter(x => !Pack.out(x)), h)]; }), [true, false]);
+    })),
     part('電波なし', '', [], async (p, X) => { await X.go(); await p.context().setOffline(true); await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await p.waitForTimeout(800); is('電波が無い時は、遊べる', (await X.see())[0], true); }),
     part('次の日', '', [], async (p, X) => { await p.clock.install({ time: Date.now() }); await X.go(); await X.oya('今日は紙なしで始める'); await p.click('#go'); await fd(p); await p.waitForTimeout(1500); await p.clock.setSystemTime(Date.now() + 864e5); await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await p.waitForTimeout(1500); is('地図を開いたまま次の日になったら、紙が先', await X.see(), NEED); })
   ]);
