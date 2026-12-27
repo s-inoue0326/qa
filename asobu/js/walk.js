@@ -6,11 +6,17 @@
   function sprite(g, im, px, py, s, flip, leg, ph, at) {   // px,py＝足もとの中心、s＝よこの大きさ、at＝絵の中の足もとの場所（割合。無ければ下のまん中）
     var iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height; if (!iw) return; var h = s * ih / iw, X0 = -s * (at ? at[0] : 0.5), Y0 = -h * (at ? at[1] : 1); g.save(); g.translate(px, py); if (flip) g.scale(-1, 1);
     if (!leg) { g.drawImage(im, X0, Y0, s, h); g.restore(); return; }
-    var q = s / iw, lx = leg[0] * iw, ly = leg[1] * ih, x0 = leg[2] * iw, a = Math.sin(ph), up = s * 0.055;                 // 足を左と右に分けて、かわりばんこに上げる
-    [[x0, lx - x0, a], [lx, iw - lx, -a]].forEach(function (p) { g.drawImage(im, p[0], ly, p[1], ih - ly, X0 + p[0] * q + p[2] * up * 0.8, Y0 + ly * q - Math.max(0, p[2]) * up, p[1] * q, (ih - ly) * q); });
-    g.rotate(a * 0.03); var by = Y0 + (0.25 + Math.abs(Math.cos(ph)) * 0.5) * up;   // 体は下へ沈ませる（足とのすきまを出さない）
-    g.drawImage(im, 0, 0, iw, ly + 2, X0, by, s, (ly + 2) * q); if (x0) g.drawImage(im, 0, ly, x0, ih - ly, X0, by + ly * q, x0 * q, (ih - ly) * q); g.restore();
+    // 足を左と右に分けて、付け根から前と後ろへ かわりばんこに振る。前へ出す足は少し持ち上げる。体は一歩ごとに上下し、少し左右にゆれる
+    var q = s / iw, lx = leg[0] * iw, ly = leg[1] * ih, x0 = leg[2] * iw, a = Math.sin(ph), b = Math.cos(ph), legH = (ih - ly) * q, bob = Math.abs(a) * s * 0.02, ov = leg[3] || 0;   // leg[3]＝足の絵を上へ足す幅（ズボンの時だけ。スカートでは すそが動いてしまう）
+   
+    [[lx, iw - lx, -a, -b], [x0, lx - x0, a, b]].forEach(function (p, i) {
+      var hx = X0 + (i ? lx - iw * 0.075 : lx + iw * 0.055) * q, hy = Y0 + ly * q + bob * 0.5; g.save(); g.translate(hx, hy - Math.max(0, p[3]) * legH * 0.22); g.rotate(-p[2] * 0.62);
+      g.drawImage(im, p[0], ly - ov, p[1], ih - ly + ov, X0 + p[0] * q - hx, -ov * q, p[1] * q, (ih - ly + ov) * q); g.restore();
+    });
+    g.translate(0, Y0 + ly * q); g.rotate(a * 0.045); g.translate(0, -(Y0 + ly * q));
+    g.drawImage(im, 0, 0, iw, ly + 2, X0, Y0 + bob, s, (ly + 2) * q); if (x0) g.drawImage(im, 0, ly, x0, ih - ly, X0, Y0 + bob + ly * q, x0 * q, (ih - ly) * q); g.restore();
   }
+  root.WalkSprite = sprite;   // 点検で、歩く形だけを並べて見るため
   function start(o) {
     var c = o.canvas, g = c.getContext('2d'), M = o.map, U = o.art.U, on = true, last = 0, st = o.state(), sol = M.solids(st), W = {}, T = root.Clock;
     var x = o.pos[0], y = o.pos[1], fx = x, fy = y, t = 1, face = false, walked = 0, held = null, since = 0, used = true, tap = null, slow = 1, route = [], want = null, tail = [x, y], tf = [x, y], tface = false, hint = [], look = 'down', fast = 1, dpr = 1, k = 3, cam = [0, 0], boxes = [], pid = null, moved = false, time = 0, dirty = true, at = 0;

@@ -9,9 +9,9 @@ var Dress = (function () {
   var OUTFITS = [['fudan', 'ジャケット'], ['ballet', 'バレエ'], ['dot', '水玉'], ['dance', 'ダンス'], ['y2k', 'ジャージ'], ['winter', 'ニット'], ['yoroi', '鎧']].map(pair);
   var HAIRS = [['layer', 'はねた髪'], ['bob', 'ボブ'], ['twin5', 'ツインテール'], ['pony5', 'ポニーテール'], ['half', 'お団子']].map(pair);
   var FIRST = { o: 'fudan', h: 'twin5' }, imgs = {};
-  var LEG = { fudan: [0.707, 0.82, 0], ballet: [0.707, 0.82, 0], dot: [0.707, 0.82, 0], dance: [0.707, 0.806, 0], y2k: [0.707, 0.82, 0], winter: [0.707, 0.82, 0], yoroi: [0.707, 0.838, 0] };   // 歩くとき足だけを動かすための割合（art.json の leg と同じ形）。スカートのすそより下だけを動かす
+  var LEG = { fudan: [0.707, 0.832, 0], ballet: [0.707, 0.84, 0], dot: [0.707, 0.84, 0], dance: [0.707, 0.806, 0, 4], y2k: [0.707, 0.82, 0], winter: [0.707, 0.84, 0], yoroi: [0.707, 0.838, 0.5] };   // 歩くとき足だけを動かすための割合（art.json の leg と同じ形）。スカートのすそより下だけを動かす
   var BOY = 'tabi';                            // 男の子の服。着がえは無く、いつもこの姿（本人の決定 2026-12-27）。前の7着の絵は img/boy に残してある
-  function boyLeg(o) { return [0.685, o === 'yoroi' ? 0.838 : 0.806, 0]; }   // 男の子の足の割合
+  function boyLeg(o) { return o === 'yoroi' ? [0.685, 0.838, 0.52] : [o === 'tabi' ? 0.692 : 0.685, 0.806, 0, 4]; }   // 男の子の足の割合
   var BODY_AT = [0.667, 0.956], DANCE_AT = [0.5, 0.92];   // 体の中心と足もとの割合（戦う絵、踊りの絵）
   function pair(x) { return { id: x[0], n: x[1] }; }
   function has(l, id) { return l.some(function (x) { return x.id === id; }); }
