@@ -1,7 +1,7 @@
 // 画面。ルールの計算は engine.js / core.js、絵の場所は data/art.json、話は data/town.json。ここには数字を書かない。
 (function () {
   'use strict';
-  var app = document.getElementById('app'), R, A, ART, DEX, KAN, WORDS, ALLK, KW, ALLW, C, s, T = Clock, V = '?v=69', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false, NM = [];
+  var app = document.getElementById('app'), R, A, ART, DEX, KAN, WORDS, ALLK, KW, ALLW, C, s, T = Clock, V = '?v=70', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false, NM = [];
   function el(html) { var d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
   function $(q, p) { return (p || app).querySelector(q); }
   function $$(q, p) { return Array.prototype.slice.call((p || app).querySelectorAll(q)); }
@@ -181,7 +181,7 @@
   }
   // 今日届いたのに、学年がちがってこの子には出ない、まだだれも食べていない紙（隠れたままにしない）。学校の学年より2つ以上下の紙は出さない（hantei.js と同じ決まり）
   function stray() { var D = today(), l = C.packOf(s), g = s.pack && s.pack.g, ate = function (v, p) { return (v.ate || []).indexOf(p.id) >= 0 || !!(v.pack && (v.pack.st[p.id] || (v.pack.own || {})[p.id])); }; return Pack.all().filter(function (p) { return p.d === D && !p.w && !Hantei.easy(g, p.g) && l.indexOf(p) < 0 && !l.some(function (q) { return q.d === D && q.t === p.t; }) && !ate(s, p) && !KIDS.some(function (k) { return ate(k.v, p); }); }).pop(); }
-  // 前の版（?v=69 まで）で作って、届け忘れた問題（draft）。ここから食べられるようにする
+  // 前の版（?v=70 まで）で作って、届け忘れた問題（draft）。ここから食べられるようにする
   function late() { var here = '.title:not(.nmt) .gos', g = $(here); if (g && !$('#lt')) Pack.get('draft').then(function (d) { if (!d || !d.q || !d.q.length || g !== $(here) || $('#lt')) return; var b = el('<button id="lt">作った問題が 残っています<small>押すと、食べて始まる（' + d.q.length + '問）</small></button>'); b.addEventListener('click', async function () { b.disabled = true; var D = today(), id = 't' + D.slice(2).replace(/-/g, '') + ('00000' + Math.floor(Math.random() * 16777216).toString(16)).slice(-6); await Pack.add({ id: id, d: D, g: d.g, t: QuizKyouka.plain(d.t || '').slice(0, 24) || '宿題', q: d.q }); await Pack.put('draft', null); EAT = id; feed(); }); g.insertBefore(b, g.firstChild); }).catch(function () {}); }
   // 宿題を撮るページへ。だれの宿題か（記録の番号）を渡す。学校の学年は、紙の判定に使うので、まだなら先に聞く
   async function toToru() {
@@ -600,7 +600,7 @@
     A.nodes.forEach(function (n) { (n.foes || []).forEach(function (id) { var a = foeArt(id); us.push(a.wild, a.smile); }); });
     us.push(monArt(C.bossId(s)).wild, monArt(C.bossId(s)).smile); var me = show('<div class="top"><button class="me mbt" id="stt"><small>' + esc(s.hero.name) + ' <span>レベル' + s.hero.lv + '</span></small><div class="bar exp"><i style="width:' + Math.min(100, s.hero.exp / C.need(s) * 100) + '%"></i></div>ステータス</button><button id="ov">地図</button><button id="isl"' + (C.homeList(s).some(function (m) { return C.canBuild(s, m.id); }) ? ' class="bdg"' : '') + '>仲間</button><button id="dic">図鑑</button><button id="set">設定</button></div>'
       + '<div class="fld"><canvas id="fd"></canvas><div class="todo">' + (C.door(s).end ? '自由に歩こう' : '<span>次は</span> ' + goalText()) + '</div><div id="hpx"></div><div id="bg">' + bags() + '</div>' + padHtml([['x', '地図'], ['y', '仲間'], ['a', '話す'], ['b', '走る']]) + (s.opt.noauto ? '' : '<button id="au">オート</button>') + '<div class="aub"><button id="ax" class="go">自分でやる</button><span></span></div></div>');
-    hud(); on('#stt', function () { keepPos(); status(field); }); on('#isl', function () { keepPos(); island(); }); on('#dic', function () { dic('mon'); }); on('#set', setting); on('#ov', overview);
+    hud(); on('#stt', function () { keepPos(); status(field); }); on('#isl', function () { keepPos(); ISL = 'a'; PEEK = null; island(); }); on('#dic', function () { dic('mon'); }); on('#set', setting); on('#ov', overview);
     var ready = Promise.all([load(us), scape(function () { return FieldArt.use(skin(), V); }).then(function (n) { if (FA0.skin !== n) { FA0.skin = n; PIC = {}; } })]).then(function () {
       if (me !== scene) return; var run = 0, town = FM.safe(s.pos[0], s.pos[1]); inEv = function () { return run > 0; };
       function act(f) { run++; Promise.resolve(f()).catch(function (x) { console.error(x); }).then(function () { run--; }); }
@@ -664,9 +664,16 @@
   }
   function overview() {
     var tw = FM.F.ev.filter(function (e) { return e.id === 'w2'; })[0], far = tw && s.warp.w2 && Math.abs(tw.at[0] - s.pos[0]) + Math.abs(tw.at[1] - s.pos[1]) > 3;   // 町のワープ石を見つけてあれば、どこからでも町へ飛べる
-    var o = el('<div class="ov mid"><div class="panel mp"><div class="mapv"><canvas></canvas></div><div class="mpb">' + (far ? '<button class="go" data-t><img src="' + ART.people.yado.idle + '" alt="">町へ行く</button>' : '') + '<button data-x>もどる</button></div></div></div>'), h = heroArt(), g = FM.goal(fieldState()), m = homesOn().map(function (x) { return { img: homePic(x.id), x: x.p[0] + 0.5, y: x.p[1] + 1, size: 2.4 }; });
-    FM.F.ev.forEach(function (e) { if (e.kind === 'warp' && s.warp[e.id]) m.push({ img: propOf('warp'), x: e.at[0], y: e.at[1], size: 1.6 }); if (g === e) { var a = LOOK[e.kind](e, 0) || { img: propOf('spot'), pixel: true }; m.push({ img: a.img, x: e.at[0], y: e.at[1], size: a.pixel ? 2 : 3.6, goal: true }); } });
-    m.push({ img: img(h.idle), x: s.pos[0], y: s.pos[1], size: 4.8, at: h.body }); Walk.overview($('canvas', o), FM, FA0, m); $('[data-x]', o).addEventListener('click', function () { Sound.play('tap'); o.remove(); }); if (far) $('[data-t]', o).addEventListener('click', async function () { o.remove(); s.pos = [tw.at[0], tw.at[1] + 1]; Sound.play('dodge'); await save(); field(); }); document.body.appendChild(o); var v = $('.mapv', o); v.scrollTop = v.scrollHeight * s.pos[1] / FM.h - v.clientHeight / 2;
+    var o = el('<div class="ov mid"><div class="panel mp"><div class="mapv"><div class="mapi"><canvas></canvas></div></div><div class="mpb">' + (far ? '<button class="go" data-t><img src="' + ART.people.yado.idle + '" alt="">町へ行く</button>' : '') + '<button data-x>もどる</button></div></div></div>'), h = heroArt(), g = FM.goal(fieldState()), m = homesOn().map(function (x) { return { img: homePic(x.id), x: x.p[0] + 0.5, y: x.p[1] + 1, size: 2.4 }; });
+    var W = [], fly = async function (e) { o.remove(); var me = scene; Sound.play('charge'); if (!T.still) await iris(); if (me !== scene) return; s.pos = [e.at[0], e.at[1] + 1]; s.rest = e.id; Sound.play('dodge'); await save(); if (me === scene) field(); };
+    FM.F.ev.forEach(function (e) { if (e.kind === 'warp') W.push(e); if (g === e) { var a = LOOK[e.kind](e, 0) || { img: propOf('spot'), pixel: true }; m.push({ img: a.img, x: e.at[0], y: e.at[1], size: a.pixel ? 2 : 3.6, goal: true }); } });
+    m.push({ img: img(h.idle), x: s.pos[0], y: s.pos[1], size: 4.8, at: h.body }); Walk.overview($('canvas', o), FM, FA0, m); $('[data-x]', o).addEventListener('click', function () { Sound.play('tap'); o.remove(); }); if (far) $('[data-t]', o).addEventListener('click', function () { fly(tw); });
+    // 見つけたワープ石は、押すとすぐ飛べる。まだの石は影にして、歩いて見つけてもらう
+    W.forEach(function (e) {
+      var ok = s.warp[e.id], b = el('<button class="mpw' + (ok ? '' : ' no') + '" style="left:' + (e.at[0] + 0.5) / FM.w * 100 + '%;top:' + (e.at[1] + 0.5) / FM.h * 100 + '%"><span>' + (ok ? e.name : '？') + '</span></button>'), c = propOf(ok ? 'warp' : 'warpoff'), d = document.createElement('canvas');
+      d.width = c.width; d.height = c.height; d.getContext('2d').drawImage(c, 0, 0); b.insertBefore(d, b.firstChild); $('.mapi', o).appendChild(b);
+      b.addEventListener('click', function () { if (ok) return fly(e); Sound.play('tap'); toast('まだ行けない。歩いて見つけよう！'); });
+    }); document.body.appendChild(o); var v = $('.mapv', o); v.scrollTop = v.scrollHeight * s.pos[1] / FM.h - v.clientHeight / 2;
   }
   async function done(n) {
     C.clearNode(s, n); log('clear', n); await save(); await field();
@@ -1184,16 +1191,39 @@
   }
 
   // ---- しま（おうち・なかま・つくる） ----
+  // 「仲間」は2つに分ける。a＝仲間（今いっしょの子を大きく1体。ほかの子を押すと、同じ形で見くらべられる）、b＝家（家作りの相手と、建てた家）。家作りの途中（n がある）は b だけ
+  var ISL = 'a', PEEK = null;
+  function tabs2() { return '<div class="tabs"><button data-tb="a"' + (ISL === 'a' ? ' class="on"' : '') + '>仲間</button><button data-tb="b"' + (ISL === 'b' ? ' class="on"' : '') + '>家とブロック</button></div>'; }
+  function pals() {
+    var now = s.friend, id = PEEK && s.friends.indexOf(PEEK) >= 0 ? PEEK : now, m = C.mon(id), a = friendArt(id), same = id === now, ms, ev = '';
+    s.friend = id; ms = C.movesOf(s, 'friend').slice(0, 3); s.friend = now;                          // ほかの子の技も、その子を連れた時の形で出す
+    var st = function (f) { var u = C.friendStats(s, f); return { atk: Math.max(u.atk, u.mag), def: u.def, spd: u.spd, hp: u.hp, mp: u.mp }; }, u = st(id), w = st(now), top = { atk: 0, def: 0, spd: 0 };   // こうげき＝武器と魔法の、強い方
+    s.friends.forEach(function (f) { var z = st(f); Object.keys(top).forEach(function (q) { top[q] = Math.max(top[q], z[q]); }); });
+    var hp = same ? C.hpOf(s, id) : u.hp, mp = same ? C.mpOf(s, id) : u.mp, bar = function (c, v, x) { return '<div class="bar' + c + '"><i style="width:' + Math.round(100 * v / Math.max(1, x)) + '%"></i></div>'; };
+    if (C.isKid(id)) {
+      var v = R.egg.evolve[C.stage(s, id) - 1], p = (s.hero.pal || {})[id] || { n: 0, d: 0 }, q = v && Math.max(0, v.n - p.n), d = v && Math.max(0, v.days - (p.d || 0));
+      ev = '<div class="ple">' + (v ? '<span>進化まで <b>' + (q ? 'あと' + q + '問' : '') + (q && d ? '・' : '') + (d ? 'あと' + d + '日' : '') + (q || d ? '' : 'もうすぐ！') + '</b></span>' + bar(' exp', Math.min(1, p.n / v.n) * 0.7 + Math.min(1, (p.d || 0) / v.days) * 0.3, 1) : '<span>最後の姿まで進化した！</span>') + '</div>';
+    }
+    show('<div class="top"><div class="me" style="font-size:22px">仲間</div><button id="stt">ステータス</button><button id="mv">技</button><button id="ks">' + (isGirl() ? '着がえ' : '主人公') + '</button>' + BK + '</div><div class="scr"><div class="in2">' + tabs2()
+      + '<div class="panel pal"><div class="plp" style="background-image:url(' + scenery() + ')"><img src="' + a.idle + '" alt=""' + (a.flip ? ' class="fl"' : '') + '></div><div class="pls"><h2>' + blk(m.type) + ' ' + esc(C.nameOf(s, id)) + ' <small>レベル' + s.hero.lv + '</small></h2>'
+      + '<div class="plh"><span>HP</span>' + bar('', hp, u.hp) + '<b>' + hp + '</b><span>MP</span>' + bar(' mp', mp, u.mp) + '<b>' + mp + '</b></div><div class="plt">'
+      + [['atk', '⚔️', 'こうげき'], ['def', '🛡️', 'まもり'], ['spd', '👟', 'はやさ']].map(function (x) { var c = u[x[0]] - w[x[0]]; return '<span><i aria-hidden="true">' + x[1] + '</i>' + x[2] + '</span>' + bar(' st', u[x[0]], top[x[0]]) + '<b>' + u[x[0]] + (same || !c ? '' : c > 0 ? '<em class="up">▲<small>上がる</small></em>' : '<em class="dn">▼<small>下がる</small></em>') + '</b>'; }).join('') + '</div>' + ev
+      + '<div class="plm">' + ms.map(function (x) { return '<span>' + blk(x.type || m.type) + x.name + '</span>'; }).join('') + '</div><div class="row plb">' + (same ? '<b class="pln">いっしょにいるよ</b>' : '<button class="go" id="gt">いっしょに行く</button>') + '<button id="rn">名前を変える</button></div></div></div>'
+      + (s.friends.length > 1 ? '<div class="plg novb">' + s.friends.map(function (f) { var b = friendArt(f); return '<button data-f="' + f + '" class="' + (f === id ? 'on' : '') + (f === now ? ' me' : '') + '"><img src="' + b.idle + '" alt=""' + (b.flip ? ' class="fl"' : '') + '><span>' + esc(C.nameOf(s, f)) + '</span></button>'; }).join('') + '</div>' : '') + '</div></div>');
+    on('#bk', function () { field(); }); on('#stt', function () { status(island); }); on('#mv', function () { moves('friend', island); }); on('#ks', async function () { await kise(); island(); }); on('[data-tb]', function (b) { ISL = b.dataset.tb; island(); });
+    on('[data-f]', function (b) { PEEK = b.dataset.f; keep(pals); }); on('#gt', async function () { s.friend = id; await save(); Sound.play('get'); keep(pals); }); on('#rn', async function () { await rename(id); keep(pals); });
+  }
   function island(n) {
+    if (n == null && ISL === 'a') { Bgm.play('build'); return pals(); }
     Bgm.play('build');
     var bl = C.homeList(s).sort(function (a, b) { return C.homeNeed(a.id) - C.homeNeed(b.id); });
-    show('<div class="top"><div class="me" style="font-size:22px">' + (n != null ? '家' : '仲間') + '</div><button id="stt">ステータス</button><button id="mv">技</button><button id="ks">' + (isGirl() ? '着がえ' : '主人公') + '</button>' + BK + '' + '</div><div class="scr"><div class="in2"><div style="background:#234f68;border-radius:12px;padding:8px;margin-bottom:14px">' + bags() + '</div>'
+    show('<div class="top"><div class="me" style="font-size:22px">' + (n != null ? '家' : '仲間') + '</div><button id="stt">ステータス</button><button id="mv">技</button><button id="ks">' + (isGirl() ? '着がえ' : '主人公') + '</button>' + BK + '</div><div class="scr"><div class="in2">' + (n == null ? tabs2() : '') + '<div style="background:#234f68;border-radius:12px;padding:8px;margin-bottom:14px">' + bags() + '</div>'
       + (bl.length ? '<h2>家がほしいモンスター</h2><div class="cards">' + bl.map(function (m) { var k = C.homeNeed(m.id), h = s.bag[m.type]; return '<div class="card"><img src="' + monArt(m.id).wild + '" alt=""><div>' + esc(C.nameOf(s, m.id)) + '</div><div>' + blk(m.type) + ' ' + Math.min(h, k) + ' ／ ' + k + '</div><button data-b="' + m.id + '"' + (C.canBuild(s, m.id) ? ' style="background:#ffd84d"' : ' disabled') + '>' + (C.canBuild(s, m.id) ? '建てる！' : 'あと ' + (k - h) + '個') + '</button></div>'; }).join('') + '</div>' : '')
-      + '<h2 style="margin-top:20px">仲間</h2><div class="cards">' + s.friends.map(function (f) { var a = friendArt(f), h = s.homes[f]; return '<div class="card' + (f === s.friend ? ' on' : '') + '">' + (h ? '<canvas data-h="' + f + '"></canvas>' : '') + '<img src="' + a.idle + '" alt=""' + (a.flip ? ' class="fl"' : '') + '><div>' + blk(C.mon(f).type) + ' ' + esc(C.nameOf(s, f)) + '</div>' + (C.isKid(f) ? '<div class="sub">' + (C.fuseKid(s, f) ? '合体できる！' : C.toEvolve(s, f) ? '進化まであと' + C.toEvolve(s, f) + '問' : '別の日に解くと進化！') + '</div>' : '') + '<button data-f="' + f + '"' + (f === s.friend ? ' disabled' : '') + '>' + (f === s.friend ? '連れている' : '連れて行く') + '</button><button data-r="' + f + '">名前を変える</button></div>'; }).join('') + '</div></div></div>' + (n != null && n >= s.clear ? '<div class="ft"><button class="go" id="fin">次へ進む</button></div>' : ''));
+      + (Object.keys(s.homes).length ? '<h2 style="margin-top:20px">建てた家</h2><div class="cards">' + s.friends.filter(function (f) { return s.homes[f]; }).map(function (f) { var a = friendArt(f); return '<div class="card"><canvas data-h="' + f + '"></canvas><img src="' + a.idle + '" alt=""' + (a.flip ? ' class="fl"' : '') + '><div>' + esc(C.nameOf(s, f)) + '</div></div>'; }).join('') + '</div>' : bl.length ? '' : '<div class="panel">今は、家がほしいモンスターはいないよ。</div>') + '</div></div>' + (n != null && n >= s.clear ? '<div class="ft"><button class="go" id="fin">次へ進む</button></div>' : ''));
     $$('canvas[data-h]').forEach(function (c) { Pixel.home(c, s.homes[c.dataset.h], C.mon(c.dataset.h).type, true); });
     on('#bk', function () { field(); }); on('#stt', function () { status(function () { island(n); }); }); on('#mv', function () { moves('hero', function () { island(n); }); }); on('#ks', async function () { await kise(); island(n); }); on('#fin', async function () { if (bl.some(function (m) { return C.canBuild(s, m.id); }) && await ask('家を建てられる。<br>建てずに進む？', ['建てる', '進む']) === 0) return; done(n); });
     on('[data-b]', function (b) { build(b.dataset.b, n); });
-    on('[data-f]', function (b) { s.friend = b.dataset.f; save(); keep(function () { island(n); }); }); on('[data-r]', async function (b) { var f = b.dataset.r; await rename(f); keep(function () { island(n); }); });
+    on('[data-tb]', function (b) { ISL = b.dataset.tb; PEEK = null; island(); });
   }
   // ---- ステータス ----
   // u＝engine.js の stats。cur＝[今のHP, 今のMP]（無ければ満タンの数だけ）
