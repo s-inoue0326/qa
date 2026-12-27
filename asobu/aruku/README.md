@@ -15,6 +15,9 @@ var A = Aruku3D.make({ canvas, el: ボタンの入れ物, solidAt, boxes, x, y, 
 // 毎コマ：動く床を動かす → var P = A.step(dt)（P.act＝2つ目のボタン） → 自分の処理 → A.draw(dt)。終わりに A.close()
 A.scene / A.camera / A.ren / A.player（x,y,z,yaw,on,speed） / A.cam（yaw,pitch,dist） / A.ray(画面x, 画面y, 遠さ) → 当たったマスと面の向き
 ```
+自分の `ren`・`scene`・`camera` を渡してもよい（`make({ canvas, ren, scene, solidAt, start: [x, y, z], yaw, onTap })`）。その時は `close()` でも捨てず、足した人・影・明かり・ボタンだけ外す。大きさと細かさの調整は渡した側がする。
+`onTap(画面x, 画面y)` は、右側（スティックとボタン以外）を 短く動かさずに さわった時だけ呼ぶ。
+
 絵を別の所で出す時は、部品だけ使う：`mover`（体）・`camera`・`pad`・`hito`（歩く人）・`cast`（線とマス）・`land`（ブロックの網目。すみを暗くする）。
 
 ## 歩く人（`w_<名前>.glb`）

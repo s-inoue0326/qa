@@ -161,19 +161,25 @@
 
   // ---- 絵を出す所（ゲームセンターの外で使う時）：古い iPad 向けに 細かさの上限を付け、重い時は自動で下げる ----
   function stage(canvas, o) {
-    o = o || {}; var T3 = root.GM_THREE.THREE, ren = new T3.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }), V = { T3: T3, ren: ren, scene: new T3.Scene(), cam: new T3.PerspectiveCamera(o.fov || 55, 1, 0.2, o.far || 260), lv: 0 }, RT = o.ratio || [1.5, 1.15, 0.85], slow = 0; ren.setClearColor(0, 0);
+    o = o || {}; var T3 = root.GM_THREE.THREE, own = !o.ren, ren = o.ren || new T3.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }), V = { T3: T3, ren: ren, scene: o.scene || new T3.Scene(), cam: o.camera || new T3.PerspectiveCamera(o.fov || 55, 1, 0.2, o.far || 260), lv: 0 }, RT = o.ratio || [1.5, 1.15, 0.85], slow = 0; if (own) ren.setClearColor(0, 0);   // ren・scene・camera は 使う側の物を渡してもよい（その時は、細かさの調整も捨てるのも 使う側がする）
     V.mat = new T3.MeshLambertMaterial({ vertexColors: true }); V.hemi = new T3.HemisphereLight('#ffffff', '#c9c0b0', 2.7); V.sun = new T3.DirectionalLight('#fff2dd', 2.4); V.sun.position.set(-0.5, 1, 0.6); V.scene.add(V.hemi, V.sun);
-    V.size = function () { var w = canvas.clientWidth || 1, h = canvas.clientHeight || 1; ren.setPixelRatio(Math.min(root.devicePixelRatio || 1, RT[V.lv])); ren.setSize(w, h, false); V.cam.aspect = w / h; V.cam.updateProjectionMatrix(); };
-    V.draw = function (dt) { slow = dt > 0.027 ? slow + 1 : Math.max(0, slow - 0.5); if (slow > 45 && V.lv < RT.length - 1) { V.lv++; slow = 0; V.size(); if (o.onLevel) o.onLevel(V.lv); } ren.render(V.scene, V.cam); };
+    V.size = function () { var w = canvas.clientWidth || 1, h = canvas.clientHeight || 1; if (own) { ren.setPixelRatio(Math.min(root.devicePixelRatio || 1, RT[V.lv])); ren.setSize(w, h, false); } V.cam.aspect = w / h; V.cam.updateProjectionMatrix(); };
+    V.draw = function (dt) { if (own) slow = dt > 0.027 ? slow + 1 : Math.max(0, slow - 0.5); if (own && slow > 45 && V.lv < RT.length - 1) { V.lv++; slow = 0; V.size(); if (o.onLevel) o.onLevel(V.lv); } ren.render(V.scene, V.cam); };
     V.load = function (url) { return new Promise(function (ok, ng) { new root.GM_THREE.GLTFLoader().load(url, function (g) { var r = {}; g.scene.updateMatrixWorld(true); g.scene.traverse(function (m) { if (m.isMesh) r[m.name] = { g: m.geometry, m: m.matrixWorld.clone() }; }); ok(r); }, null, ng); }); };
     V.ray = function (px, py) { var r = canvas.getBoundingClientRect(), a = new T3.Raycaster(); a.setFromCamera(new T3.Vector2((px - r.left) / r.width * 2 - 1, 1 - (py - r.top) / r.height * 2), V.cam); return { from: a.ray.origin, dir: a.ray.direction }; };
-    V.close = function () { root.removeEventListener('resize', V.size); V.scene.traverse(function (m) { if (m.geometry) m.geometry.dispose(); }); ren.dispose(); if (ren.forceContextLoss) ren.forceContextLoss(); }; root.addEventListener('resize', V.size); V.size(); return V;
+    V.close = function () { root.removeEventListener('resize', V.size); V.scene.remove(V.hemi, V.sun); V.mat.dispose(); if (!own) return; V.scene.traverse(function (m) { if (m.geometry) m.geometry.dispose(); }); ren.dispose(); if (ren.forceContextLoss) ren.forceContextLoss(); }; root.addEventListener('resize', V.size); V.size(); return V;
+  }
+  // ---- 足もとの丸い影：真下の床に置く。跳んだ時に どこへ下りるか分かる ----
+  function shade(T3, p) {
+    var c = document.createElement('canvas'); c.width = c.height = 64; var x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 6, 32, 32, 31); g.addColorStop(0, 'rgba(25,18,50,.62)'); g.addColorStop(0.75, 'rgba(25,18,50,.42)'); g.addColorStop(1, 'rgba(25,18,50,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+    var t = new T3.CanvasTexture(c), a = new T3.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), q = new T3.PlaneGeometry(1, 1), m = new T3.Mesh(q, a); q.rotateX(-Math.PI / 2);
+    return { m: m, tick: function () { var u = p.under(p.x, p.y + 0.1, p.z); m.visible = u != null; if (u == null) return; var d = p.y - u, s = 1.35 - Math.min(0.5, d * 0.09); m.position.set(p.x, u + 0.03, p.z); m.scale.set(s, 1, s); }, close: function () { t.dispose(); a.dispose(); q.dispose(); } };
   }
   // まとめて作る：{ canvas, el（ボタンの入れ物）, solidAt / groundAt / boxes, x,y,z,yaw, dead, onFall, who＝歩く人の部品, …}。遊びの側は毎コマ step(dt)→自分の処理→draw(dt)
   function make(o) {
-    var V = stage(o.canvas, o), p = mover(o), c = camera(V.cam, p, o), P = pad(o.el || o.canvas.parentNode, { on: o.on, act: o.act, tap: o.tap, turn: function (x, y) { c.turn(x, y); } }), h = o.who ? hito(V.T3, o.who, V.mat, o) : null; if (h) V.scene.add(h.root);
-    return { scene: V.scene, camera: V.cam, ren: V.ren, stage: V, player: p, cam: c, pad: P, hito: h, step: function (dt) { P.tick(dt); var d = c.dir(P.x, P.y); p.step(dt, d.x, d.z, P.jump); c.tick(dt, P.x); if (h) h.tick(p, dt, o.still); return P; }, draw: V.draw, ray: function (x, y, max) { var r = V.ray(x, y); return o.solidAt ? cast(o.solidAt, r.from, r.dir, max) : r; }, close: function () { P.close(); V.close(); } };
+    if (o.start) { o.x = o.start[0]; o.y = o.start[1]; o.z = o.start[2]; } var V = stage(o.canvas, o), p = mover(o), c = camera(V.cam, p, o), P = pad(o.el || o.canvas.parentNode, { on: o.on, act: o.act, tap: o.onTap || o.tap, turn: function (x, y) { c.turn(x, y); } }), h = o.who ? hito(V.T3, o.who, V.mat, o) : null, sh = shade(V.T3, p); if (h) V.scene.add(h.root); V.scene.add(sh.m);
+    return { scene: V.scene, camera: V.cam, ren: V.ren, stage: V, player: p, cam: c, pad: P, hito: h, step: function (dt) { P.tick(dt); var d = c.dir(P.x, P.y); p.step(dt, d.x, d.z, P.jump); c.tick(dt, P.x); if (h) h.tick(p, dt, o.still); sh.tick(); return P; }, draw: V.draw, ray: function (x, y, max) { var r = V.ray(x, y); return o.solidAt ? cast(o.solidAt, r.from, r.dir, max) : r; }, close: function () { P.close(); if (h) V.scene.remove(h.root); if (sh) { V.scene.remove(sh.m); sh.close(); } V.close(); } };
   }
 
-  root.Aruku3D = { B: B, PIV: PIV, mover: mover, cast: cast, camera: camera, pad: pad, hito: hito, land: land, stage: stage, make: make, wrap: wrap };
+  root.Aruku3D = { B: B, PIV: PIV, mover: mover, cast: cast, camera: camera, pad: pad, hito: hito, land: land, shade: shade, stage: stage, make: make, wrap: wrap };
 })(typeof window !== 'undefined' ? window : globalThis);
