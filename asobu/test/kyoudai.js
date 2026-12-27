@@ -5,7 +5,7 @@ const TY = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css',
 const pack = (id, g, w) => ({ id: 't' + N + id, d: D, g, t: 'テスト' + id, w, q: [0, 1, 2].map(i => [id + 'の問い' + i, 'あ' + i, 'い' + i, 'う' + i, '考え方']) }), P3 = pack('00000a', 3), P2 = pack('00000b', 2), W3 = pack('00000c', 3, 1), own = p => ({ [p.id]: 1 });
 const CASES = [   // 名前・学校の学年（null＝決まっていない）・自分で撮った紙・届いている紙・出るか
   ['2年の子に3年の紙', { g: 2, st: {} }, [P3], false], ['学年が未設定の子に3年の紙', null, [P3], false], ['3年の子に、きょうだいが撮った3年の紙', { g: 3, st: {} }, [W3], false],
-  ['3年の子に3年の紙', { g: 3, st: {} }, [P3], true], ['3年の子が自分で撮った紙', { g: 3, st: {}, own: own(W3) }, [W3], true], ['1年の設定のまま、自分で撮った3年の紙', { g: 1, st: {}, own: own(W3) }, [W3], true], ['2年の子に2年と3年の紙', { g: 2, st: {} }, [P3, P2], true, P2.id]];
+  ['3年の子に3年の紙', { g: 3, st: {} }, [P3], true], ['3年の子が自分で撮った紙', { g: 3, st: {}, own: own(W3) }, [W3], true], ['1年の設定のまま、自分で撮った3年の紙', { g: 1, st: {}, own: own(W3) }, [W3], true], ['始めた3年の紙は、学年が1年に戻っても消えない', { g: 1, st: { [P3.id]: { 0: { r: 1, d: D, n: 1, w: 0 } } } }, [P3], true], ['1年の時に始めた紙は、3年になったら出ない', { g: 3, st: { [P2.id]: { 0: { r: 1, d: D, n: 1, w: 0 } } } }, [P2], false], ['2年の子に2年と3年の紙', { g: 2, st: {} }, [P3, P2], true, P2.id]];
 const sv = http.createServer((q, r) => { let f = path.join(R, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'Content-Type': TY[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); }).listen(0);
 sv.once('listening', async () => {
   const u = 'http://127.0.0.1:' + sv.address().port + '/asobu/', br = await chromium.launch(); let ng = 0;
