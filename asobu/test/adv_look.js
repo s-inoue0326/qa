@@ -20,11 +20,21 @@ async function run(br, size) {
   await p.waitForTimeout(1500); await talk(); await shot('2町');
   // 戦い
   await p.route('**/field.json*', async function (r) { var F = await (await r.fetch()).json(); delete F.zones; await r.fulfill({ json: F }); });
-  await set('s.clear=2;s.seen=Object.assign(s.seen,{craft:1,walk:1,adv:1,n2:1,type:1,fuse:1});s.run[2]={i:1,foes:["e11","e18","e18"]};delete s.pos;s.small.lv={kazu:2,onaji:2,kotoba:3};'); await p.reload(); await p.click('#go'); await p.waitForSelector('#fd'); await talk(); await p.waitForFunction(function () { return window.Walk && Walk.now && document.querySelector('#fd') === Walk.now.canvas; });
+  await set('s.clear=2;s.seen=Object.assign(s.seen,{craft:1,walk:1,adv:1,n2:1,type:1,fuse:1});s.run[2]={i:1,foes:["e11","e18","e18"]};delete s.pos;s.small.lv={kazu:2,onaji:2,kotoba:3};s.small.y=4;'); await p.reload(); await p.click('#go'); await p.waitForSelector('#fd'); await talk(); await p.waitForFunction(function () { return window.Walk && Walk.now && document.querySelector('#fd') === Walk.now.canvas; });
   await p.evaluate(function () { return fetch('data/field.json').then(function (r) { return r.json(); }).then(function (F) { var e = F.ev.filter(function (x) { return x.id === 'n3b'; })[0], q = e.after || e.at; Walk.now.go(q[0], q[1], e); Clock.boost = 12; }); });
   var seen = {}, n = 0, t0 = Date.now(), miss = 0; await p.waitForSelector('.arena');
+  // 指で線を引く1問（6問に1回）。360x640 は「べつの もんだい」、ほかは指で解く
+  var yubi = async function () {
+    var k = await p.evaluate(function () { var g = __yubi; return g.x.walk ? 'ten' : g.x.food ? 'meiro' : 'musubi'; }), un = 'y' + k; await p.waitForTimeout(500); if (!seen[un]) { seen[un] = 1; await shot('7' + k); }
+    var cut = await p.evaluate(function () { return [].filter.call(document.querySelectorAll('.yov button,.yov .chq,.yb,.yb rect,.yb circle'), function (b) { var q = b.getBoundingClientRect(); return q.right > innerWidth + 1 || q.left < -1 || q.bottom > innerHeight + 1 || q.top < -1; }).length; }); if (cut) ng(size, un, '切れ', cut);
+    if (!seen.skip) seen.skip = 1; if (size === '360x640' && !seen.sk) { seen.sk = 1; await p.click('.yov [data-z]'); await p.waitForSelector('.chb .cho button'); return; }
+    var L = await p.evaluate(function () { var g = __yubi, x = g.x; if (x.walk) return x.walk.map(function (v) { return v.map(function (i) { return g.P(i); }); }); if (x.food) { g.t = [x.s]; var l = [x.s], c = x.s; while (c !== x.g) { c = x.near(c).filter(function (q) { return x.open[c < q ? c + '-' + q : q + '-' + c] && x.D[q] < x.D[c]; })[0]; l.push(c); } return [l.map(g.P)]; } return x.a.map(function (n, i) { return i % 2 ? [g.B[x.b.indexOf(n)], g.A[i]] : [g.A[i], g.B[x.b.indexOf(n)]]; }); }), b = await p.locator('.yb svg').boundingBox();
+    for (var l of L) { await p.mouse.move(b.x + l[0][0], b.y + l[0][1]); await p.mouse.down(); for (var q of l.slice(1)) await p.mouse.move(b.x + q[0], b.y + q[1], { steps: 3 }); await p.mouse.up(); }
+    await p.waitForSelector('.yov', { state: 'detached' }).then(function () { seen.line = 1; }, function () { ng(size, un, '解けない'); });
+  };
   while (Date.now() - t0 < 80000 && !await p.locator('#nx').count()) {
     if (await p.locator('.wr,.cmd [data-q],.cmd .kyp').count()) { ng(size, '算数か漢字が出た'); await shot('x'); break; }
+    if (await p.locator('.yov .yb:not(.ok) svg *').count()) { await yubi(); continue; }
     if (await p.locator('.chb .cho button:not([disabled])').count() && !await p.locator('.chb .ok').count()) {
       var k = await p.evaluate(function () { return window.__k; }), id = await p.evaluate(function () { return __x.say + __x.key; }); if (!seen[k]) { seen[k] = 1; await p.waitForTimeout(120); await shot('3' + k); await fit(k); }
       if (!miss && k === 'kazu') { miss = 1; await p.locator('.chb .cho button').nth(await p.evaluate(function () { return __x.op.findIndex(function (o) { return !o.a; }); })).click(); await p.waitForFunction(function () { return document.querySelectorAll('.ck').length === __x.n; }); await shot('4数える'); await p.waitForFunction(function () { return /いくつ/.test(document.querySelector('.chq').textContent); }); }
@@ -32,7 +42,7 @@ async function run(br, size) {
     } else if (await p.locator('.cmd [data-m]:not([disabled])').count()) { if (!seen.m) { seen.m = 1; await p.waitForTimeout(700); await shot('5技'); } await p.locator('.cmd [data-m]:not([disabled])').first().click({ timeout: 800 }).catch(function () {}); }
     await p.waitForTimeout(60);
   }
-  if (!await p.locator('#nx').count()) { ng(size, '勝てない・進まない', n); await shot('y'); } else await shot('6勝ち'); s = await load(); if (!seen.kazu || !seen.onaji || !seen.kotoba) ng(size, '出た種類', JSON.stringify(seen)); if (!(s.small.last || []).length || !s.small.day || s.small.lv.kazu > 2 || !(s.hero.exp > 0 || s.hero.lv > 1)) ng(size, '記録', JSON.stringify([s.small, s.hero.lv, s.hero.exp])); if (Object.keys(s.hero.seen).length) ng(size, '算数の記録に混ざった', JSON.stringify(s.hero.seen));
+  if (!await p.locator('#nx').count()) { ng(size, '勝てない・進まない', n); await shot('y'); } else await shot('6勝ち'); s = await load(); if (!seen.skip) ng(size, '線の問題が出ない'); if (!seen.kazu || !seen.onaji || !seen.kotoba) ng(size, '出た種類', JSON.stringify(seen)); if (!(s.small.last || []).length || !s.small.day || s.small.lv.kazu > 2 || !(s.hero.exp > 0 || s.hero.lv > 1)) ng(size, '記録', JSON.stringify([s.small, s.hero.lv, s.hero.exp])); if (Object.keys(s.hero.seen).length) ng(size, '算数の記録に混ざった', JSON.stringify(s.hero.seen));
   if (process.env.SAID) console.log(size, (await p.evaluate(function () { return SAID; })).slice(0, 40).join('｜')); await cx.close();
 }
 srv.listen(0, async function () { var br = await pw.chromium.launch(); await Promise.all(SIZE.map(function (z) { return run(br, z).catch(function (e) { ng(z, e.stack.slice(0, 700)); }); })); await br.close(); srv.close(); console.log(bad ? 'NG ' + bad : 'OK 冒険'); process.exit(bad ? 1 : 0); });

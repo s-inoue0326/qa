@@ -4,6 +4,7 @@
   'use strict';
   function make(R, G, A, K) {      // R=rules.json  G=engine.js  A=地方のデータ  K=kyouka.js（教科の問題。無くても動く）
     var C = {}, TYPES = Object.keys(R.types), T = (typeof module !== 'undefined' ? require('./grow.js') : root.GameGrow).make(R, G), ORDER = R.boss.order, W = (typeof module !== 'undefined' ? require('./wild.js') : root.Wild).make(R, G);
+    Object.defineProperty(C, 'Yubi', { get: function () { return typeof module !== 'undefined' ? require('./yubi.js') : root.Yubi; } });
     Object.defineProperty(C, 'Small', { get: function () { return typeof module !== 'undefined' ? require('./chiisai.js').Chiisai : root.Chiisai; } });   // T＝学習とレベルの決まり。s.hero が そのまま T の g（1人分の記録）
     C.T = T; C.W = W;                                                // W＝どの子が いつ出るか（rules.json の wild）
     function mon(id) { return G.find(R.monsters, id) || G.find(A.starters, id); }
@@ -178,7 +179,7 @@
     // 1問の結果は、全部ここを通す（段の上げ下げ・日ごとの回数）。r＝{ ok 1回目で合ったか, sec 秒, lv 出した時の段, k 問題を見分ける字 }
     C.smallDone = function (s, kind, r, day) {
       var S = s.small, w = S.w = S.w || {}, l = w[kind] = (w[kind] || []).concat(r.ok ? 1 : 0), d = S.day; if (!d || d.d !== day) d = S.day = { d: day, k: {} }; d.k[kind] = (d.k[kind] || 0) + 1;
-      if (l.length >= 3) { C.Small.step(S, kind, l.reduce(add, 0)); w[kind] = []; } S.last = (S.last || []).concat(r.ok ? 1 : 0).slice(-R.learn.master.last);
+      if (l.length >= 3) { var Y = C.Yubi, n = l.reduce(add, 0); if (Y.KINDS.indexOf(kind) >= 0) S.lv[kind] = Y.next(kind, Y.level(S, kind), n); else C.Small.step(S, kind, n); w[kind] = []; } S.last = (S.last || []).concat(r.ok ? 1 : 0).slice(-R.learn.master.last);
     };
     // 冒険の中の1問。経験値・たまご・仲間・合体のゲージ・ボスのランプは、ほかの学年と同じに進む。算数の段の記録には入れない
     C.smallFight = function (s, B, r, day) {
