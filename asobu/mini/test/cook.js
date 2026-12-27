@@ -1,7 +1,7 @@
 // はかって キッチンの点検：node asobu/mini/test/cook.js  どの注文も ボタンだけで作れるか、でたらめに押して合う割合
 require('../cook_core.js'); const C = globalThis.CookCore, assert = require('assert'); let s = 9; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647, ri = n => Math.floor(rnd() * n);
-for (const lv of 'kabcd') { const R = {}, press = {}, seen = {}; for (let g = 0; g < 1500; g++) { const G = C.make(lv, rnd); assert.equal(G.orders.length, 12); G.orders.forEach(o => {
-  R[o.t] = R[o.t] || [0, 0]; seen[o.t] = seen[o.t] || new Set(); seen[o.t].add(o.say); assert(!/undefined|NaN/.test(o.say + o.hint + o.full), o.say); let v, n = 0;
+for (const mi of [0, 1, 2, 3]) for (const lv of 'kabcd') { const R = {}, press = {}, seen = {}; for (let g = 0; g < 1500; g++) { const G = C.make(lv, rnd, mi); assert.equal(G.orders.length, 12); G.orders.forEach(o => {
+  R[o.t] = R[o.t] || [0, 0]; seen[o.t] = seen[o.t] || new Set(); seen[o.t].add(o.say); assert(!/undefined|NaN/.test(o.say + o.hint + o.full) && (!mi || !/いちご|(^|[^ン])ケーキ/.test(o.say + o.hint + o.full)), o.say); let v, n = 0;
   if (o.t === 'cut') { const N = o.pre || o.n, m = o.m * N / o.n; assert(m % 1 === 0 && m > 0 && m < N && N <= 10); assert.equal(G.judge(o, N * 100 + m), 0); n = m + (o.pre ? 0 : N - 1); const k = o.pre || 2 + ri(7); v = k * 100 + 1 + ri(k - 1); }
   else { let rest = o.goal; o.tools.forEach(t => { const k = Math.floor(rest / t[1]); n += k; rest -= k * t[1]; }); assert.equal(rest, 0, o.say); assert(o.goal > 0 && o.goal <= o.max, o.say + o.goal); assert.equal(G.judge(o, o.goal), 0); v = 0; for (let i = 1 + ri(9); i--;) v += o.tools[ri(o.tools.length)][1]; if (o.t === 'bake' && !o.set) assert((o.now + o.goal) < 720); }
   press[o.t] = Math.max(press[o.t] || 0, n); R[o.t][0] += G.judge(o, v) === 0; R[o.t][1]++; }); }
