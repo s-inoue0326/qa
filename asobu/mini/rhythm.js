@@ -112,9 +112,9 @@
     // ---- 問題（曲と曲の間。時間は計らない） ----
     function ask(n, i, lv) {
       if (lv === 'k') { var z = 2 + Math.floor(Math.random() * 6), l0 = [z - 1, z, z + 1]; return { step: null, mute: true, k: 'n' + z, lead: '数《かず》を 順番《じゅんばん》に 言《い》ってみよう', q: l0.join('、') + ' の つぎは？', a: String(z + 2), c: X.near(z + 2, [-1, 1, 2]), full: l0.concat(z + 2).join('、') }; }
+      if (ky.rev) i = TIMES + 1 - i;   // ロケットは 数が大きいほうから へる。i 番の太鼓の数は n×(10−i)
       var pre = n * (i - 1), v = n * i, seq = []; for (var j = Math.max(1, i - 3); j < i; j++) seq.push(n * j);
-      if (ky.rev && lv === 'a') { pre = n * i; v = pre - n; seq = [pre + 2 * n, pre + n, pre]; return { step: null, mute: true, k: pre + '-' + n, lead: seq.join('、') + ' の次《つぎ》の太鼓《たいこ》は？', q: pre + ' − ' + n + ' は？', a: String(v), c: X.near(v, [-1, 1, -2, 2].filter(function (d) { return v + d > 0; })), full: pre + ' − ' + n + ' ＝ ' + v, see: { t: 'sub', n: [v, n] }, pic: '<p>' + seq.concat('<b style="font-size:1.4em;color:#c33b00">' + v + '</b>').join('、') + '</p>' }; }
-      if (lv === 'a') { var lg = v <= 10; return { step: lg ? 2 : null, mute: !lg, k: pre + '+' + n, lead: seq.join('、') + ' の次《つぎ》の太鼓《たいこ》は？', q: pre + ' ＋ ' + n + ' は？', a: String(v), c: X.near(v, [-1, 1, -2, 2]), full: pre + ' ＋ ' + n + ' ＝ ' + v, see: { t: 'add', n: [pre, n] }, pic: line(n, i) }; }
+      if (lv === 'a') { var lg = v <= 10; return { step: lg ? 2 : null, mute: !lg, k: pre + '+' + n, lead: ky.rev ? n + 'ずつ ふやすと、' + (seq.length ? seq.join('、') + ' の次《つぎ》は？' : 'はじめは いくつ？') : seq.join('、') + ' の次《つぎ》の太鼓《たいこ》は？', q: pre + ' ＋ ' + n + ' は？', a: String(v), c: X.near(v, [-1, 1, -2, 2]), full: pre + ' ＋ ' + n + ' ＝ ' + v, see: { t: 'add', n: [pre, n] }, pic: line(n, i) }; }
       return { step: ROW[n], k: n + 'x' + i, lead: ky.rev ? n + 'とびで ' + i + '回《かい》 すすむと、いくつ分《ぶん》？' : i + '個《こ》目《め》の太鼓《たいこ》の数《かず》は？', q: n + ' × ' + i + ' は？', a: String(v), c: X.near(v, [-n, n, -1, 1]), full: n + ' × ' + i + ' ＝ ' + v, see: { t: 'mul', n: [n, i] }, pic: line(n, i) };
     }
     function line(n, i) { return '<p>' + Array.from({ length: i }, function (_, j) { return j === i - 1 ? '<b style="font-size:1.4em;color:#c33b00">' + n * i + '</b>' : n * (j + 1); }).join('、') + '</p>'; }

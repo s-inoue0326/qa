@@ -239,3 +239,5 @@
 .nh-yo{display:none}.nh-h small{font-size:.8em}
 @media (max-width:760px) and (min-height:481px){.nh-w .nh-yo{display:block}.nh-h{text-align:center;line-height:1.6}.nh-h small{display:block}}
 @media (max-height:480px){.nh-h{left:36%}}
+@media (min-width:900px) and (min-height:481px) and (min-aspect-ratio:1/1){.mi:has(.gf-g) .mi-tip{left:61%;max-width:48%}}
+@media (max-width:620px){.mi:has(.gf-g) .mi-tip{top:auto;bottom:calc(76px + var(--b))}}

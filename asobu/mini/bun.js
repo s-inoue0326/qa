@@ -71,7 +71,7 @@
     paint: { s: ['card', 'nuri', 'ひろく ぬろう'] },
     rail: { s: ['ticket', 'train', 'shop', 'おみせを かおう'] },
     koro: { k: ['link', 'check', 'おなじ いろを つなぐ'], s: ['tasu', 'check', 'つないで かずを つくる'] },
-    cook: { s: ['cup', 'onaji', 'check', 'ちゅうもんと おなじに'] },
+    cook: { s: ['cup', 'cake', 'ぴったりに'] },
     dash: { s: ['narabi', 'hatena', 'つづきの とびらへ'] },
     golf: { k: ['ball', 'flag', 'はたまで なぞる'], s: ['ball', 'course', 'flag', 'はたの かずへ うつ'] },
     picnic: { s: ['apple', 'mat', 'あつめて シートへ'] },

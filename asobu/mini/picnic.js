@@ -82,7 +82,7 @@
       var out = [], all = [], near = !net && pl.length > 1 && (X.pads || []).length < pl.length, i, g; pl.forEach(function (q) { q.items.forEach(function (o) { all.push([o.x, o.z]); }); });
       for (g = 2.3; out.length < n && g > 0.9; g -= 0.12) for (i = 0; i < 60 && out.length < n; i++) {
         var x = (Math.random() - 0.5) * (W - 2.4), z = (Math.random() - 0.5) * (D - 2.6) + 0.2; if (near && x * p.hx < 0 && g > 1.2) continue; if (near && pl.some(function (q) { return q !== p && q.hx * p.hx > 0; }) && (z - 0.2) * p.hz < 0 && g > 1.2) continue;
-        if (pl.some(function (q) { return inHome(q, x, z, 0.8) || q.hz > 0 && Math.abs(x - q.hx - 0.4) < 2.5 && z < q.hz && z > q.hz - 5.2; }) || all.concat(out).some(function (s) { return Math.hypot(s[0] - x, s[1] - z) < g; })) continue; out.push([x, z]);
+        if (pl.some(function (q) { return inHome(q, x, z, 0.8) || q.hz > 0 && Math.abs(x - q.hx - 0.4) < 2.5 && z < q.hz && z > q.hz - 5.2; }) || yus.some(function (m, j) { return !(j && W < 20) && Math.abs(x - m.position.x) < 4.1 && Math.abs(z - m.position.z) < 2.1; }) || all.concat(out).some(function (s) { return Math.hypot(s[0] - x, s[1] - z) < g; })) continue; out.push([x, z]);
       }
       while (out.length < n) out.push([(Math.random() - 0.5) * (W - 3), (Math.random() - 0.5) * 3]); return out;
     }
