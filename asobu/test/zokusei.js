@@ -4,7 +4,7 @@ var d = require('path').join(__dirname, '..'), R = JSON.parse(JSON.stringify(req
 function ok(t, v, x) { if (!v) { bad++; console.log('NG', t, x === undefined ? '' : x); } }
 var K = Object.keys(R.types), base = R.typesNew.list, old = K.filter(function (t) { return base.indexOf(t) < 0; });
 // 1. 相性：どの属性も、強い相手が1つ・弱い相手が1つ
-K.forEach(function (t) { ok('強い相手がいる', R.types[R.beats[t]] && R.beats[t] !== t, t); ok('弱い相手は1つ', K.filter(function (x) { return R.beats[x] === t; }).length === 1, t); });
+K.forEach(function (t) { ok('強い相手がいる', R.types[R.beats[t]] && R.beats[t] !== t, t); ok('強い理由がある', R.beatsWhy[t], t); ok('弱い相手は1つ', K.filter(function (x) { return R.beats[x] === t; }).length === 1, t); });
 // 2. 技：属性ごとに14（攻撃11・助ける技3）。覚えるレベル・威力・MPは、どの属性も同じ
 var line = function (t) { return R.moves.filter(function (m) { return m.who === t && m.pow; }).map(function (m) { return [m.lv, m.pow, m.mp || 0, m.stat || ''].join(); }).join(' '); };
 K.forEach(function (t) { var l = R.moves.filter(function (m) { return m.who === t; }); if (base.indexOf(t) >= 0) ok('技は14', l.length === 14, t); ok('攻撃の並びが同じ', line(t) === line('tu'), t); l.forEach(function (m) { ok('技の属性', !m.pow || m.type === t, m.id); ok('助ける技のレベル', m.pow || [1, 14, 34, 56].indexOf(m.lv) >= 0, m.id); }); });

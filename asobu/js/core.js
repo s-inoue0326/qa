@@ -22,7 +22,7 @@
     };
     C.nameOf = function (s, id) { return s.names[id] || mon(id).name; };
     // 画面に並べる属性。あとから足した物（rules.json の typesNew）は、その子に会う・仲間になる・ブロックを拾うまで出さない
-    C.typesSeen = function (s) { return TYPES.filter(function (t) { return R.typesNew.list.indexOf(t) < 0 || s.bag[t] > 0 || Object.keys(s.met || {}).concat(s.friends || []).some(function (id) { var m = mon(id); return m && m.type === t; }); }); };
+    C.typesSeen = function (s) { return TYPES.filter(function (t) { return !R.typesNew || R.typesNew.list.indexOf(t) < 0 || s.bag[t] > 0 || Object.keys(s.met || {}).concat(s.friends || []).some(function (id) { var m = mon(id); return m && m.type === t; }); }); };
     C.bagTotal = function (s) { return TYPES.reduce(function (n, t) { return n + (s.bag[t] || 0); }, 0); };
     C.need = function (s) { return G.need(R, s.hero.lv); };
 
