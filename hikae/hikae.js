@@ -114,10 +114,11 @@
   }
   var H = root.Hikae = { run: function (g) { return lock(function () { return safe(g); }); }, status: status, why: why, call: call, full: full, cred: cred, link: link, linkHash: linkHash, collect: collect, pack: pack, unpack: unpack, restore: restore, me: me, get: get, put: put, hash: hash };
   // <script src=…hikae.js data-gap="60"> と書いたページでは、開いて20秒後と、その後1分おきに「前から60分たったか」を見て、たっていれば送る。
+  // window.HikaeGap() があれば、その数（分）を使う（あそぶページは、夜の自動印刷の前だけ短くする）
   // window.HikaeBusy() が true の間（問題を解いている・記録を送っている）は送らない
   var me0 = document.currentScript, gap = me0 && +me0.dataset.gap;
   if (gap) {
-    var go = function () { try { if (root.HikaeBusy && root.HikaeBusy()) return; } catch (e) { return; } H.run(gap).catch(function () { }); };
+    var go = function () { try { if (root.HikaeBusy && root.HikaeBusy()) return; } catch (e) { return; } H.run(root.HikaeGap && root.HikaeGap() || gap).catch(function () { }); };
     setTimeout(function () { try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(function () { }); } catch (e) { } go(); }, 20000);
     setInterval(go, 60000);
   }

@@ -6,7 +6,7 @@
   var A4 = root.A4, K4 = A4 && A4.kit, W = 1680, H = 2376, INK = '#2b2340', GO = '#e06a00', FLOORS = 10;   // FLOORS＝1とうの階の数（Claude 案）
   var FLOWER = ['#f0609a', '#8a6be0', '#f08a3c', '#3aa0d8'];
   // 本が分からない紙（プリントなど）の色と絵。問題の形から決める
-  var PRINT = { 'math': ['#2a78c8', '#ffd95a', 'けいさん'], 'kanji': ['#d6453d', '#ffe9b8', 'かんじ'], 'other': ['#3a9a68', '#e3f6e8', 'なし'] };
+  var PRINT = { 'math': ['#62b4e4', '#fff0a8', 'けいさん'], 'kanji': ['#f08a94', '#fff0d8', 'かんじ'], 'other': ['#74c293', '#e3f6e8', 'なし'] };
   var EMBLEM = { 'かんじ': '字', 'ことば': 'あ', 'さんすう': '123', 'こくご': '文', 'りか': '🔬', 'しゃかい': '🌏', 'えいご': 'ABC', 'どうぶつ': '🐾', 'のりもの': '🚗', 'ほし': '★', 'はな': '🌼', 'ひと': '☺' };
   var CALC = /^\s*(\d+(?:\.\d+)?)\s*([＋−×÷])\s*(\d+(?:\.\d+)?)\s*(?:(?:の\s*答え)?は[？?]?|＝\s*[□？?]?)?\s*$/;
   function bare(t) { return String(t).replace(/《[^》]*》/g, ''); }
@@ -19,24 +19,33 @@
   // ビルを建て始める日。12・3・6・9月の1日に新しい町にする（控えの記録は120日分なので、親の画面とお子さんの画面で同じビルになる長さ）
   function from(day) { var y = +day.slice(0, 4), m = +day.slice(5, 7), s = m - m % 3; if (!s) { s = 12; y--; } return y + '-' + ('0' + s).slice(-2) + '-01'; }
   function kindOf(l) { var n = { 'math': 0, 'kanji': 0, 'other': 0 }; l.forEach(function (e) { n[calc(e.q) ? 'math' : /漢字|かん字|読み|画数/.test(bare(e.q)) && !/[0-9０-９]/.test(e.a) ? 'kanji' : 'other']++; }); return ['math', 'kanji', 'other'].sort(function (a, b) { return n[b] - n[a]; })[0]; }
-  // 花に付ける短い言葉。式はそのまま、漢字は「」の中か答え。長い物は題名
-  function label(e) { var c = calc(e.q), m = /「([^」]+)」/.exec(bare(e.q)), a = bare(e.a), t; if (c) return c[1] + c[2] + c[3] + '＝' + a; t = m && (/[一-龥]/.test(m[1]) || !/[一-龥]/.test(a)) ? m[1] : a; return t.length <= 6 ? t : e.pt || t; }
+  // できるようになった問題の、短い問い（q）と答え（a）。前は答えが空の箱、今は答えが入る。問いは式か「」の中。長い物は題名。答えが長い時は ''（はなまるで見せる）
+  function label(e) { var c = calc(e.q), m = /「([^」]+)」/.exec(bare(e.q)), a = bare(e.a), q = c ? c[1] + c[2] + c[3] : m && m[1].length <= 6 ? m[1] : bare(e.pt || 'もんだい'); return { q: q, a: a.length <= 6 ? a : '' }; }
   function color(k) { for (var n = 0, i = 0; i < k.length; i++) n = (n * 31 + k.charCodeAt(i)) >>> 0; return n % FLOWER.length; }
-  // days＝{ 日: 記録 }。階 floors＝[{ day, bk, pg, t, book }]（その紙の問題を半分より多く解いた日に建つ。残った問題を次の日に解いても、建った日は動かさない）。
-  // bloom＝前にまちがえて、今日は1回目に自分でできた問題。garden＝前の日までに咲いた花の色。buds＝今日咲くのを待つ つぼみの数（多くても2。いくつまちがえたかは見せない）
-  function make(days, day) {
-    var P = {}, S = {}, seq = 0, bloom = [], garden = [], buds = 0; Object.keys(days).filter(function (d) { return d >= from(day) && d <= day; }).sort().forEach(function (d) {
+  // その日の入る週（月曜から）・月の、はじめと終わりの日
+  function span(day, kind) {
+    var d = day.split('-').map(Number), f = function (y, m, n) { var t = new Date(Date.UTC(y, m, n)); return t.toISOString().slice(0, 10); }, w = (new Date(Date.UTC(d[0], d[1] - 1, d[2])).getUTCDay() + 6) % 7; if (kind === 'w') return [f(d[0], d[1] - 1, d[2] - w), f(d[0], d[1] - 1, d[2] - w + 6)]; if (kind === 'm') return [f(d[0], d[1] - 1, 1), f(d[0], d[1], 0)]; return [day, day];
+  }
+  // days＝{ 日: 記録 }、a〜b＝まとめる日。階 floors＝[{ day, bk, pg, t, book, now }]（その紙の問題を半分より多く解いた日に建つ。残った問題を次の日に解いても、建った日は動かさない）。now＝a〜b に建った階
+  // town＝10階ずつのビル [{ l: 階, i: 何番目か, full }]。a〜b に建った階があるビルと、今 建てているビルだけ
+  // bloom＝前にまちがえて、a〜b の間に 1回目で自分でできた問題（新しい順）。garden＝それより前に咲いた花の色。まだできない問題は、数も中身も紙に出さない。did＝a〜b に1問でも解いた紙
+  function make(days, a, b) {
+    b = b || a; var P = {}, S = {}, seq = 0, bloom = [], garden = []; Object.keys(days).filter(function (d) { return d >= from(b) && d <= b; }).sort().forEach(function (d) {
       (days[d] || []).slice().sort(function (a, b) { return a.t - b.t; }).forEach(function (e) {
         if (e.b !== 'pk' || e.sim || e.ts || !e.q) return; var miss = (e.w || []).length > 0, s = S[e.k] = S[e.k] || {}, id = String(e.k).split(':')[0], p = P[id];
-        if (miss) { s.miss = d; } else if (e.ok && !e.h && s.miss) { s.miss = ''; if (!s.done) { s.done = 1; if (d === day) bloom.push({ t: label(e), c: color(e.k) }); else garden.push(color(e.k)); } }
-        if (!e.ok) return; if (!p) p = P[id] = { l: [], q: {}, n: {} }; if (!p.q[e.k]) { p.q[e.k] = 1; p.l.push(e); (p.n[d] = p.n[d] || { n: 0, at: seq++ }).n++; } if (e.pt) p.t = e.pt; if (e.bk) p.bk = e.bk; if (e.pg) p.pg = e.pg;
+        if (miss) { s.miss = d; } else if (e.ok && !e.h && s.miss) { s.miss = ''; if (!s.done) { s.done = 1; if (d >= a) bloom.unshift(Object.assign({ c: color(e.k) }, label(e))); else garden.push(color(e.k)); } }
+        if (!e.ok) return; if (!p) p = P[id] = { l: [], q: {}, n: {}, d: {} }; p.d[d] = 1; if (!p.q[e.k]) { p.q[e.k] = 1; p.l.push(e); (p.n[d] = p.n[d] || { n: 0, at: seq++ }).n++; } if (e.pt) p.t = e.pt; if (e.bk) p.bk = e.bk; if (e.pg) p.pg = e.pg;
       });
     });
-    Object.keys(S).forEach(function (k) { if (S[k].miss === day) buds++; });
-    var floors = Object.keys(P).map(function (k) { var p = P[k], v = PRINT[kindOf(p.l)], c = 0, d = Object.keys(p.n).filter(function (d) { c += p.n[d].n; return c * 2 > p.l.length; })[0]; return { day: d, at: p.n[d].at, bk: p.bk || { id: '', t: p.t || 'プリント', c: v[0], c2: v[1], s: v[2] }, pg: p.pg || '', t: p.t || 'プリント', book: !!p.bk }; }).sort(function (a, b) { return a.day < b.day ? -1 : a.day > b.day ? 1 : a.at - b.at; });
-    var B = []; floors.forEach(function (f) { var b = B[B.length - 1]; if (!b || b.length >= FLOORS) B.push(b = []); b.push(f); });
-    return { floors: floors, now: B.pop() || [], old: B, today: floors.filter(function (f) { return f.day === day; }), bloom: bloom.slice(0, 2), garden: garden.slice(-6), buds: Math.min(2, buds) };
+    var floors = Object.keys(P).map(function (k) { var p = P[k], v = PRINT[kindOf(p.l)], c = 0, d = Object.keys(p.n).filter(function (d) { c += p.n[d].n; return c * 2 > p.l.length; })[0]; return { day: d, now: d >= a, did: Object.keys(p.d).some(function (d) { return d >= a; }), at: p.n[d].at, bk: p.bk || { id: '', t: p.t || 'プリント', c: v[0], c2: v[1], s: v[2] }, pg: p.pg || '', t: p.t || 'プリント', book: !!p.bk }; }).sort(function (a, b) { return a.day < b.day ? -1 : a.day > b.day ? 1 : a.at - b.at; });
+    var B = []; floors.forEach(function (f, i) { if (i % FLOORS === 0) B.push({ l: [], i: B.length }); var x = B[B.length - 1]; x.l.push(f); x.full = x.l.length >= FLOORS; });
+    return { floors: floors, all: B, town: B.filter(function (x, i) { return i === B.length - 1 || x.l.some(function (f) { return f.now; }); }), now: floors.filter(function (f) { return f.now; }), did: floors.filter(function (f) { return f.did; }), bloom: bloom, garden: garden };
   }
+  // 本ごとに、a〜b にやったページをまとめる
+  function books(l) { var G = [], at = {}; l.forEach(function (f) { var k = f.book ? f.bk.id : 'p' + f.bk.c, q = at[k]; if (!q) G.push(q = at[k] = { b: f.bk, book: f.book, l: [] }); q.l.push(f); }); return G; }
+  function nums(l) { var n = {}; l.forEach(function (f) { var m = (f.pg.match(/\d+/g) || []).map(Number); if (m.length === 2 && /[-–〜~]/.test(f.pg) && m[1] > m[0] && m[1] - m[0] < 9) for (var i = m[0]; i <= m[1]; i++) n[i] = 1; else m.forEach(function (x) { n[x] = 1; }); }); return Object.keys(n).map(Number).sort(function (a, b) { return a - b; }); }
+  // ページの書き方。続いている所だけ「〜」にする（やっていないページまで、やったように見せない）。[1行目, 2行目]
+  function range(l) { var n = nums(l), r = [], t; if (!n.length) return ['', '']; n.forEach(function (x) { var q = r[r.length - 1]; if (q && q[1] === x - 1) q[1] = x; else r.push([x, x]); }); t = r.map(function (q) { return q[0] === q[1] ? '' + q[0] : q[0] + (q[1] - q[0] > 1 ? '〜' : '・') + q[1]; }).join('・'); return t.length <= 7 ? [t, 'ページ'] : [n.length + 'ページ', n[0] + '〜' + n[n.length - 1] + ' の中']; }
 
   // ---- 絵の部品 ----
   var P, g;
@@ -47,12 +56,12 @@
   function wide(t, z) { g.font = '800 ' + z + 'px ' + K4.FONT; return g.measureText(t).width; }
   function fit(t, w, z) { return Math.min(z, w / wide(t, 100) * 100); }
   // ふりがな付きの言葉を、箱のまん中に入れる。空白の所だけで行を分け（3行まで）、いちばん大きい字になる分け方を選ぶ
-  function words(t, x, y, w, h, z) {
-    var a = String(t).split(/[ 　]+/).filter(Boolean), k = { b: 1 }, best = null; for (var m = 0; m < 1 << Math.min(a.length - 1, 8); m++) {
+  function words(t, x, y, w, h, z, noruby) {
+    var a = String(t).split(/[ 　]+/).filter(Boolean), k = { b: 1, noruby: noruby }, best = null; for (var m = 0; m < 1 << Math.min(a.length - 1, 8); m++) {
       var l = [a[0] || '']; for (var i = 1; i < a.length; i++) if (m >> (i - 1) & 1) l.push(a[i]); else l[l.length - 1] += ' ' + a[i]; if (l.length > 3) continue;
       var wd = 0, ht = 0; l.forEach(function (r) { ht += P.high(r, 9999, 50, k); wd = Math.max(wd, P.wide); }); var q = Math.min(z, 50 * w / wd, 50 * h / ht); if (!best || q > best.z + 0.5) best = { z: q, l: l };
     }
-    var n = best.l.map(function (r) { return P.high(r, 9999, best.z, k); }), top = y + (h - n.reduce(function (s, v) { return s + v; }, 0)) / 2; best.l.forEach(function (r, i) { P.text(r, x, top, w + 9, best.z, { b: 1, al: 'c' }); top += n[i]; });
+    var n = best.l.map(function (r) { return P.high(r, 9999, best.z, k); }), top = y + (h - n.reduce(function (s, v) { return s + v; }, 0)) / 2; best.l.forEach(function (r, i) { P.text(r, x, top, w + 9, best.z, { b: 1, al: 'c', noruby: noruby }); top += n[i]; });
   }
   function poly(a, f, s, lw) { g.beginPath(); a.forEach(function (p, i) { if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }); g.closePath(); g.fillStyle = f; g.fill(); if (s) { g.strokeStyle = s; g.lineWidth = lw || 4; g.lineJoin = 'round'; g.stroke(); g.lineJoin = 'miter'; } }
   function disc(x, y, r, c) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = c; g.fill(); }
@@ -78,12 +87,13 @@
     var b = f.bk, c = now ? b.c : light(b.c, 0.45), d = w * 0.17, e = d * 0.5, ln = now ? dark(b.c, 0.45) : mix(b.c, '#808080', 0.35), pc = light(c, 0.28), i, q;
     poly([[x + w, y], [x + w + d, y - e], [x + w + d, y - e + h], [x + w, y + h]], dark(c, 0.22), ln, 5); poly([[x, y], [x + w, y], [x + w + d, y - e], [x + d, y - e]], light(c, 0.35), ln, 5); poly([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], c, ln, 5);
     g.save(); g.beginPath(); g.rect(x + 4, y + h * 0.1, w - 8, h * 0.9 - 3); g.clip(); if (/けいさん|さんすう/.test(b.s)) for (i = -h; i < w; i += 44) P.line(x + i, y + h, x + i + h, y, pc, 12); else if (/かんじ|こくご|ことば/.test(b.s)) for (i = 0; i < w; i += 40) for (q = 0; q < h; q += 40) disc(x + i + q / 40 % 2 * 20, y + q + 22, 7, pc); g.restore(); P.box(x + 3, y + 3, w - 6, h * 0.09, { f: light(c, 0.35), r: 2 });
-    var ww = h * 0.46, wy = y + h * 0.28; [x + w * 0.045, x + w * 0.955 - ww].forEach(function (X) { P.box(X, wy, ww, ww, { f: now ? '#fff3a6' : '#eaf4fb', s: ln, lw: 5, r: h * 0.05 }); P.line(X + ww / 2, wy, X + ww / 2, wy + ww, ln, 4); P.line(X, wy + ww / 2, X + ww, wy + ww / 2, ln, 4); });
-    var pw = w - ww * 2 - w * 0.15, px = x + (w - pw) / 2, ez = h * 0.46, tx = px + h * 0.12 + ez * 0.9, tw = px + pw - tx - h * 0.06; P.box(px, y + h * 0.17, pw, h * 0.72, { f: '#fff', s: ln, lw: 4, r: h * 0.1 }); cover(b, px + h * 0.12, y + h * 0.3, ez * 0.82, ez);
+    var ww = h * 0.36, wy = y + h * 0.33; [x + w * 0.045, x + w * 0.955 - ww].forEach(function (X) { P.box(X, wy, ww, ww, { f: now ? '#fff3a6' : '#eaf4fb', s: ln, lw: 5, r: h * 0.05 }); P.line(X + ww / 2, wy, X + ww / 2, wy + ww, ln, 4); P.line(X, wy + ww / 2, X + ww, wy + ww / 2, ln, 4); });
+    var pw = w - ww * 2 - w * 0.13, px = x + (w - pw) / 2, ez = h * 0.46, tx = px + h * 0.12 + ez * 0.9, tw = px + pw - tx - h * 0.16; P.box(px, y + h * 0.17, pw, h * 0.72, { f: '#fff', s: ln, lw: 4, r: h * 0.1 }); if (f.book) cover(b, px + h * 0.12, y + h * 0.3, ez * 0.82, ez); else { page(px + h * 0.12, y + h * 0.28, ez * 0.84, ez * 1.08, ' ', b.c); }
     if (f.pg) { var z = fit(f.pg, tw - wide('ページ', h * 0.25) - h * 0.05, h * 0.56), nw = wide(f.pg, z), X = tx + (tw - nw - wide('ページ', h * 0.25) - h * 0.05) / 2; text(f.pg, X, y + h * 0.545, z, INK, 'left'); text('ページ', X + nw + h * 0.05, y + h * 0.6, h * 0.25, INK, 'left'); } else words(f.t, tx, y + h * 0.17, tw, h * 0.7, h * 0.36);
   }
   function small(f, x, y, w, h) { var c = f.bk.c, d = w * 0.17, e = d * 0.5, ln = dark(c, 0.4); poly([[x + w, y], [x + w + d, y - e], [x + w + d, y - e + h], [x + w, y + h]], dark(c, 0.22), ln, 3); poly([[x, y], [x + w, y], [x + w + d, y - e], [x + d, y - e]], light(c, 0.35), ln, 3); poly([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], c, ln, 3); for (var i = 0; i < 4; i++) P.box(x + w * (0.09 + i * 0.22), y + h * 0.25, w * 0.15, h * 0.5, { f: '#fff3a6', r: 3 }); }
   function stem(x, y, r) { P.line(x, y, x, y + r * 2.5, '#3c9a4a', r * 0.18); g.fillStyle = '#4fb35e'; g.beginPath(); g.ellipse(x + r * 0.45, y + r * 1.8, r * 0.5, r * 0.2, -0.5, 0, 7); g.fill(); }
+  function garden(M, x0, x1, y, r) { var l = M.garden.concat(M.bloom.map(function (e) { return e.c; })), n = Math.min(l.length, Math.floor((x1 - x0) / (r * 2.6))); l.slice(-n).forEach(function (c, i) { flower(x0 + r + i * r * 2.6, y + i % 2 * r * 0.7, r, FLOWER[c]); }); }
   function flower(x, y, r, c) { stem(x, y, r); for (var i = 0; i < 6; i++) disc(x + Math.cos(i * Math.PI / 3) * r * 0.62, y + Math.sin(i * Math.PI / 3) * r * 0.62, r * 0.42, c); disc(x, y, r * 0.42, '#ffd24a'); }
   function bud(x, y, r, c) { stem(x, y, r); g.beginPath(); g.ellipse(x, y - r * 0.1, r * 0.42, r * 0.62, 0, 0, 7); g.fillStyle = c; g.fill(); g.beginPath(); g.ellipse(x, y + r * 0.3, r * 0.46, r * 0.36, 0, 0, Math.PI); g.fillStyle = '#4fb35e'; g.fill(); }
   // 絵を読み、まわりの透明な所を除いた範囲を調べる。読めなければ、絵なしで作る
@@ -93,43 +103,86 @@
   }
   function pic(I, x, y, h) { if (!I) return; g.imageSmoothingQuality = 'high'; g.drawImage(I.c, I.b[0], I.b[1], I.b[2], I.b[3], x, y, I.b[2] * h / I.b[3], h); }
 
-  // ---- 1枚 ----
-  function draw(D) {
-    var M = D.M, GY = 2165, hF = 146, tw = 620, tx = 290, i, n = M.now.length, full = n >= FLOORS, d = D.day.split('-').map(Number);
-    g.fillStyle = '#dff1d3'; g.beginPath(); g.moveTo(80, GY + 10); g.quadraticCurveTo(W / 2, GY - 130, W - 80, GY + 10); g.quadraticCurveTo(W / 2, GY + 230, 80, GY + 10); g.fill();
-    poly([[tx - 30, GY], [tx + tw + 30, GY], [tx + tw + 135, GY - 62], [tx + 75, GY - 62]], '#e6dcc6', '#a4977d', 5); poly([[tx - 30, GY], [tx + tw + 30, GY], [tx + tw + 30, GY + 30], [tx - 30, GY + 30]], '#c9bda2', '#a4977d', 5);
+  // 前→今：答えが空で ひびの入った灰色のブロックが、答えの入った、花の咲く光るブロックに変わる。字が読めなくても分かるように、形と色で見せる
+  function block(x, y, w, h, c, now, e) {
+    var d = Math.min(w, h) * 0.13, f = now ? '#ffd23f' : '#cfcfd4', ln = now ? '#a87400' : '#77777f', i, t; if (now) for (i = 0; i < 5; i++) { if (i === 2) continue; t = -Math.PI / 2 + (i - 2) * 0.42; P.line(x + (w + d) / 2 + Math.cos(t) * w * 0.5, y - d - 8 + Math.sin(t) * h * 0.06, x + (w + d) / 2 + Math.cos(t) * w * 0.62, y - d - 8 + Math.sin(t) * h * 0.2, '#ffb400', 9); }
+    poly([[x + w, y], [x + w + d, y - d], [x + w + d, y + h - d], [x + w, y + h]], dark(f, 0.2), ln, 5); poly([[x, y], [x + w, y], [x + w + d, y - d], [x + d, y - d]], light(f, 0.45), ln, 5); poly([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], f, ln, 5);
+    if (now) flower(x + (w + d) / 2, y - d * 0.5 - h * 0.3, h * 0.12, c);
+    else { g.strokeStyle = '#5c5c66'; g.lineWidth = 6; g.lineJoin = 'round'; [[[1, 0.26], [0.93, 0.2], [0.93, 0.08], [0.86, 0]], [[0, 0.74], [0.09, 0.8], [0.1, 0.92], [0.18, 1]], [[1, 0.8], [0.93, 0.86], [0.9, 1]]].forEach(function (l) { g.beginPath(); l.forEach(function (p, i) { if (i) g.lineTo(x + w * p[0], y + h * p[1]); else g.moveTo(x + w * p[0], y + h * p[1]); }); g.stroke(); }); g.lineJoin = 'miter'; }
+    words(e.q, x + w * 0.08, y + h * 0.1, w * (now ? 0.84 : 0.74), h * 0.34, h * 0.26, true);   // 問いの漢字には ふりがなを付けない（読みの問題では、それが答えになる）
+    var lg = now && e.a.length > 3 ? 0.07 : 0.16, bx = x + w * lg, by = y + h * 0.46, bw = w * (1 - lg * 2), bh = h * 0.44; if (!now) return P.box(bx + bw * 0.14, by, bw * 0.72, bh, { f: '#fff', s: '#77777f', lw: 5, d: [12, 9], r: 10 });
+    P.box(bx, by, bw, bh, { f: '#fff', s: GO, lw: 6, r: 12 }); if (e.a) text(e.a, bx + bw / 2, by + bh * 0.53, fit(e.a, bw * 0.88, bh * 0.82), GO); else { g.strokeStyle = GO; g.lineWidth = 9; g.beginPath(); g.arc(bx + bw / 2, by + bh / 2, bh * 0.32, 0, 7); g.stroke(); }
+  }
+  function change(e, x, y, w, h) { var a = w * 0.36, b = w * 0.42, bh = h * 0.6, by = y + h * 0.36, m = by + bh * 0.52, ax = x + a + w * 0.055, z = w * 0.075; block(x, by + bh * 0.1, a, bh * 0.9, '', false, e); poly([[ax, m - z * 0.5], [ax + z * 0.7, m - z * 0.5], [ax + z * 0.7, m - z], [ax + z * 1.5, m], [ax + z * 0.7, m + z], [ax + z * 0.7, m + z * 0.5], [ax, m + z * 0.5]], GO); block(x + w - b - w * 0.055, by, b, bh, FLOWER[e.c], true, e); }
+  // 同じ問いは1つだけにする
+  function uniq(l) { var s = {}; return l.filter(function (e) { var k = e.q + '|' + e.a; return s[k] ? false : s[k] = 1; }); }
+
+  function ground(y, h) { g.fillStyle = '#dff1d3'; g.beginPath(); g.moveTo(80, y); g.quadraticCurveTo(W / 2, y - h * 0.55, W - 80, y); g.quadraticCurveTo(W / 2, y + h, 80, y); g.fill(); }
+  function base(x, y, w) { var k = w / 620; poly([[x - 30 * k, y], [x + w + 30 * k, y], [x + w + 135 * k, y - 62 * k], [x + 75 * k, y - 62 * k]], '#e6dcc6', '#a4977d', 5 * k + 1); poly([[x - 30 * k, y], [x + w + 30 * k, y], [x + w + 30 * k, y + 30 * k], [x - 30 * k, y + 30 * k]], '#c9bda2', '#a4977d', 5 * k + 1); }
+  function head(t, sub, D) { text(t, 84, 165, fit(t, 1060, 160), GO, 'left'); text(sub, W - 84, 120, fit(sub, 460, 46), INK, 'right'); text(D.name + 'さん', W - 84, 182, fit(D.name + 'さん', 400, 46), INK, 'right'); }
+  function md(d) { return +d.slice(5, 7) + '月' + +d.slice(8) + '日'; }
+  // 完成したビルに住む仲間。ビルの番号で決めるので、毎日・毎週・毎月の紙で同じ子がいる
+  function live(D, b) { var l = D.pals; return l.length ? l[b.i % l.length] : null; }
+
+  // ---- 1日 ----
+  function drawDay(D) {
+    var M = D.M, GY = 2165, hF = 146, tw = 620, tx = 290, i, B = M.all[M.all.length - 1], n = B.l.length, old = M.all.slice(0, -1); ground(GY + 10, 220); base(tx, GY, tw);
     for (i = n; i < FLOORS; i++) P.box(tx + 6, GY - (i + 1) * hF + 5, tw - 12, hF - 10, { s: '#c9d3dc', lw: 4, d: [16, 16] });   // これから建つ階
-    M.now.forEach(function (f, i) { floor(f, tx, GY - (i + 1) * hF, tw, hF, f.day === D.day); });
-    var y = GY, run = []; M.now.forEach(function (f) { var r = run[run.length - 1]; if (!r || r.day !== f.day) run.push(r = { day: f.day, n: 0 }); r.n++; });
-    run.forEach(function (r) { var h = r.n * hF, on = r.day === D.day; P.line(tx - 26, y - 10, tx - 26, y - h + 10, on ? GO : '#8aa0b2', on ? 14 : 8); if (on) { P.box(tx - 202, y - h / 2 - 42, 162, 84, { f: GO, r: 42 }); text('きょう', tx - 121, y - h / 2 + 2, 46, '#fff'); } else text(+r.day.slice(8) + '日', tx - 112, y - h / 2, 52, '#5d7488'); y -= h; });
-    var top = GY - n * hF; pic(D.im[0], tx + tw * 0.42, top - tw * 0.045 - 330, 330); if (full) { P.line(tx + tw + 40, top - 40, tx + tw + 40, top - 250, '#75592c', 10); poly([[tx + tw + 44, top - 250], [tx + tw + 140, top - 205], [tx + tw + 44, top - 160]], GO, '#a84c00', 5); }
-    var ttl = full && M.today.length ? '1とう かんせい！' : M.today.length ? 'きょうは ' + M.today.length + 'かい のびた！' : 'きょうも がんばった！'; text(ttl, 84, 165, fit(ttl, 1060, 160), GO, 'left'); text(d[1] + '月' + d[2] + '日', W - 84, 120, 46, INK, 'right'); text(D.name + 'さん', W - 84, 182, fit(D.name + 'さん', 400, 46), INK, 'right');
-    // きょうやった本とページ
-    var X = 1070, Y = 300, cw = 526, G = [], at = {}; M.today.forEach(function (f) { var k = f.book ? f.bk.id : 'p' + f.bk.c, q = at[k]; if (!q) G.push(q = at[k] = { b: f.bk, book: f.book, l: [] }); q.l.push(f); });
-    var fh = M.bloom.length ? 148 + M.bloom.length * 160 : 0, room = (M.old.length ? 1620 : 1780) - Y - fh, show = G.slice(0, 4), ch = Math.min(410, room / Math.max(1, show.length) - 28); show.forEach(function (q) { card(q, X, Y, cw, ch); Y += ch + 28; });
-    if (fh) { P.box(X, Y, cw, fh - 28, { f: '#fff6fa', s: '#e889b2', lw: 6, r: 36 }); text('できるように なった！', X + cw / 2, Y + 62, fit('できるように なった！', cw - 50, 60), '#b0246a'); M.bloom.forEach(function (e, i) { var y = Y + 155 + i * 160, c = FLOWER[e.c]; bud(X + 58, y, 34, c); text('➜', X + 122, y + 20, 56, '#8a7a60'); flower(X + 196, y, 38, c); if (/[一-龥]/.test(e.t)) words(e.t, X + 250, y - 45, cw - 268, 130, 70); else text(e.t, X + 258, y + 30, fit(e.t, cw - 280, 70), INK, 'left'); }); }
-    // 完成したビル（新しい2とう）・花だん・仲間
-    M.old.slice(-2).forEach(function (b, i) { var x = 1080 + i * 240; b.forEach(function (f, j) { small(f, x, GY - 30 - (j + 1) * 36, 170, 36); }); star(x + 95, GY - 30 - b.length * 36 - 46, 34); });
-    var fl = M.garden.concat(M.bloom.map(function (e) { return e.c; })); fl.forEach(function (c, i) { flower(130 + i * 95, GY + 78 + i % 2 * 22, 30, FLOWER[c]); }); for (i = 0; i < M.buds; i++) bud(130 + (fl.length + i) * 95, GY + 86 + i % 2 * 20, 28, FLOWER[(i + 2) % 4]);
-    if (M.old.length > 1) pic(D.im[1], 1000, GY - 10, 200); else pic(D.im[1], M.old.length ? 1330 : 1200, GY - 190, 300);
+    B.l.forEach(function (f, i) { floor(f, tx, GY - (i + 1) * hF, tw, hF, f.now); });
+    var y = GY, run = []; B.l.forEach(function (f) { var r = run[run.length - 1]; if (!r || r.day !== f.day) run.push(r = { day: f.day, n: 0 }); r.n++; });
+    run.forEach(function (r) { var h = r.n * hF, on = r.day === D.a; P.line(tx - 26, y - 10, tx - 26, y - h + 10, on ? GO : '#8aa0b2', on ? 14 : 8); if (on) { P.box(tx - 202, y - h / 2 - 42, 162, 84, { f: GO, r: 42 }); text('きょう', tx - 121, y - h / 2 + 2, 46, '#fff'); } else text(+r.day.slice(8) + '日', tx - 112, y - h / 2, 52, '#5d7488'); y -= h; });
+    var top = GY - n * hF; pic(D.hero, tx + tw * (B.full ? 0.12 : 0.42), top - tw * 0.045 - 330, 330); if (B.full) pic(live(D, B), tx + tw * 0.62, top - tw * 0.045 - 230, 230);
+    head(B.full && M.now.length ? '1とう かんせい！' : M.now.length ? 'きょうは ' + M.now.length + 'かい のびた！' : 'きょうも がんばった！', md(D.a), D);
+    // きょうやった本とページ、できるようになった問題
+    var X = 1070, Y = 300, cw = 526, G = books(M.now.length ? M.now : M.did).slice(0, 6), bl = uniq(M.bloom).slice(0, G.length > 2 ? 1 : 2), ch1 = bl.length > 1 ? 300 : 340, fh = bl.length ? 100 + bl.length * ch1 + 28 : 0, room = (old.length ? 1600 : 1780) - Y - fh, ch = Math.min(G.length < 3 && !bl.length ? 520 : 410, room / Math.max(1, G.length) - 28);
+    G.forEach(function (q) { card(q, X, Y, cw, ch); Y += ch + 28; });
+    if (fh) { P.box(X, Y, cw, fh - 28, { f: '#fffaf0', s: '#ffb400', lw: 8, r: 36 }); text('できるように なった！', X + cw / 2, Y + 56, fit('できるように なった！', cw - 50, 60), '#a84c00'); bl.forEach(function (e, i) { change(e, X + 26, Y + 78 + i * ch1, cw - 40, ch1); }); }
+    // 完成したビル（新しい2とう）と、そこに住む仲間。建てているビルの いちばん上には、次に住む仲間を薄く出す（ここまで積むと来る）
+    old.slice(-2).forEach(function (b, i) { var x = 1080 + i * 250; b.l.forEach(function (f, j) { small(f, x, GY - 30 - (j + 1) * 33, 165, 33); }); pic(live(D, b), x + 40, GY - 30 - 330 - 122, 118); });
+    if (!B.full && n < 9) { g.globalAlpha = 0.4; pic(live(D, B), tx + tw * 0.38, GY - FLOORS * hF - 172, 170); g.globalAlpha = 1; } garden(M, 110, 1500, GY + 62, 32);
+  }
+  // ---- 1週間・1か月 ---- 同じビルを、少しずつ引いて見る。週は階のページまで見え、月は町になる
+  function drawTown(D) {
+    var M = D.M, week = D.span === 'w', T = M.town.slice(-24), n = T.length, rows = week ? (n > 4 ? 2 : 1) : n > 12 ? 3 : n > 4 ? 2 : 1, cols = Math.ceil(n / rows), y0 = 290, y1 = 1470, rh = (y1 - y0) / rows, cw = (W - 200) / Math.max(cols, week ? 2 : 3), big = week && n < 5, bw = Math.min(cw * (big ? 0.76 : 0.62), big ? 520 : 250), ph = Math.min(rh * 0.24, 230), hF = Math.min(110, (rh - ph - 70) / FLOORS, big ? 110 : bw * 0.3), k = 0;
+    for (var r = 0; r < rows; r++) {
+      var m = Math.min(cols, n - k), gy = y0 + rh * (r + 1) - 40, x0 = (W - m * cw) / 2; ground(gy + 14, week ? 170 : 130); for (var c = 0; c < m; c++, k++) {
+        var b = T[k], x = x0 + c * cw + (cw - bw * 1.17) / 2, top = gy - b.l.length * hF; base(x, gy, bw); if (!b.full) for (var i = b.l.length; i < FLOORS; i++) P.box(x + 4, gy - (i + 1) * hF + 3, bw - 8, hF - 6, { s: '#c9d3dc', lw: 3, d: [12, 12] });
+        b.l.forEach(function (f, i) { if (big) floor(f, x, gy - (i + 1) * hF, bw, hF, f.now); else small(f.now ? f : Object.assign({}, f, { bk: Object.assign({}, f.bk, { c: light(f.bk.c, 0.5) }) }), x, gy - (i + 1) * hF, bw, hF); });
+        if (b.full) pic(live(D, b), x + bw * 0.55 - ph * 0.45, top - bw * 0.04 - ph, ph); else pic(D.hero, x + bw * 0.55 - ph * 0.35, top - bw * 0.04 - ph, ph);
+      }
+    }
+    var done = T.filter(function (b) { return b.full; }).length; head(week ? '1しゅうかんで ' + M.now.length + 'かい！' : +D.a.slice(5, 7) + '月の まち', week ? md(D.a) + '〜' + md(D.b) : done ? done + 'とう かんせい' : D.a.slice(0, 4) + '年', D);
+    garden(M, 130, W - 130, y1 - 16, 24);
+    // やった本とページ。全部の本を出す（4つまで1段、5つからは2段）
+    var G = books(M.did).sort(function (a, b) { return b.l.length - a.l.length; }).slice(0, 8), bl = uniq(M.bloom).slice(0, 3), Y = 1530, per = G.length > 4 ? Math.ceil(G.length / 2) : G.length, two = G.length > 4, gw = Math.min(700, (W - 168 - 24 * (per - 1)) / Math.max(1, per)), gh = two ? 170 : bl.length ? 330 : 420;
+    G.forEach(function (q, i) {
+      var c = i % per, row = Math.floor(i / per), m = row ? G.length - per : per, X = (W - m * gw - 24 * (m - 1)) / 2 + c * (gw + 24), y = Y + row * (gh + 16), z = two ? 84 : Math.min(gw * 0.3, 130), t = q.book ? range(q.l) : [q.l.length + 'まい', '']; if (!t[0]) t = [q.l.length + 'まい', ''];
+      P.box(X, y, gw, gh, { f: '#fff', s: q.b.c, lw: 8, r: 32 }); var nh = two ? 62 : 96, by = y + nh + (gh - nh - z * 1.3) / 2 - 6 - (/の中/.test(t[1]) && !two ? 30 : 0), rx = X + 22 + z * 1.25, rw = gw - z * 1.25 - 40; words(q.book ? String(q.b.t).replace(/[ 　]+/g, '') : 'プリント', X + 16, y + 10, gw - 32, nh - 8, two ? 42 : 54, true);
+      if (q.book) cover(q.b, X + 22, by, z, z * 1.3); else page(X + 22, by, z, z * 1.3, '', q.b.c); var cy = by + z * 0.65; if (/の中/.test(t[1]) && !two) { text(t[0], rx + rw / 2, cy, fit(t[0], rw, 84)); text(t[1], X + gw / 2, y + gh - 34, fit(t[1], gw - 50, 46)); } else if (t[1]) { text(t[0], rx + rw / 2, cy - (two ? 16 : 26), fit(t[0], rw, two ? 58 : 84)); text(t[1], rx + rw / 2, cy + (two ? 30 : 46), fit(t[1], rw, two ? 32 : 44)); } else text(t[0], rx + rw / 2, cy, fit(t[0], rw, two ? 58 : 84));
+    });
+    // できるようになった問題
+    if (!bl.length) return; Y = 1910; P.box(84, Y, W - 168, 400, { f: '#fffaf0', s: '#ffb400', lw: 8, r: 36 }); text('できるように なった！', W / 2, Y + 50, 60, '#a84c00'); var cw2 = (W - 200) / 3; bl.forEach(function (e, i) { change(e, W / 2 + (i - bl.length / 2) * cw2 + 38, Y + 62, cw2 - 76, 320); });
   }
   function card(q, X, Y, w, h) {
-    var n = q.l.length, b = q.b, i; P.box(X, Y, w, h, { f: '#fff', s: b.c, lw: 8, r: 36 }); if (!q.book) { var pw = h * 0.5; page(X + 34, Y + (h - pw * 1.3) / 2, pw, pw * 1.3, '', b.c); disc(X + 34 + pw * 0.5, Y + h / 2 + pw * 0.12, pw * 0.36, b.c2); emblem(b.s, X + 34 + pw * 0.5, Y + h / 2 + pw * 0.12, pw * 0.5, dark(b.c, 0.3)); words(q.l[0].t, X + pw + 60, Y + 24, w - pw - 82, h - (n > 1 ? 130 : 48), 66); if (n > 1) text('ほか ' + (n - 1) + 'まい', X + pw + 60 + (w - pw - 82) / 2, Y + h - 62, 48); return; }
-    var bw = Math.min(h * 0.56, 230), sx = X + 30 + bw * 1.24, rw = X + w - 22 - sx, sw, sh, pg = q.l.map(function (f) { return f.pg; }); book(b, X + 30, Y + (h - bw * 1.4) / 2, bw);
+    var n = q.l.length, b = q.b, i; P.box(X, Y, w, h, { f: '#fff', s: b.c, lw: 8, r: 36 }); if (!q.book) { var pw = h * 0.5; page(X + 34, Y + (h - pw * 1.3) / 2, pw, pw * 1.3, '', b.c); disc(X + 34 + pw * 0.5, Y + h / 2 + pw * 0.12, pw * 0.36, b.c2); emblem(b.s, X + 34 + pw * 0.5, Y + h / 2 + pw * 0.12, pw * 0.5, dark(b.c, 0.3)); words(q.l[0].t, X + pw + 60, Y + 24, w - pw - 82, h - (n > 1 ? 130 : 48), 66); if (n > 1) text('ほか ' + (n - 1) + 'まい', X + pw + 60 + (w - pw - 82) / 2, Y + h - 62, fit('ほか ' + (n - 1) + 'まい', w - pw - 100, 48)); return; }
+    var bw = Math.min(h * 0.56, 230), sx = X + 30 + bw * 1.24, rw = X + w - 22 - sx, sw, sh, pg = []; q.l.forEach(function (f) { var m = f.pg.match(/^(\d+)[-–〜~](\d+)$/); if (m && +m[2] - m[1] === 1) pg.push(m[1], m[2]); else pg.push(f.pg); }); n = pg.length; book(b, X + 30, Y + (h - bw * 1.4) / 2, bw);
     if (n < 3) { sw = Math.min(rw, h * 0.5) * (n > 1 ? 0.74 : 1); sh = sw * 1.32; pg.forEach(function (t, i) { page(n > 1 ? sx + i * (rw - sw) : sx + (rw - sw) / 2, n > 1 ? Y + 30 + i * (h - 60 - sh) : Y + (h - sh) / 2, sw, sh, t, b.c, n < 2); }); return; }
-    sh = (h - 62) / 2; sw = Math.min(sh / 1.2, (rw - 12) / 2); for (i = 0; i < Math.min(n, 4); i++) { var px = sx + (rw - sw * 2 - 12) / 2 + i % 2 * (sw + 12), py = Y + 25 + Math.floor(i / 2) * (sh + 12); if (i === 3 && n > 4) text('＋' + (n - 3), px + sw / 2, py + sh / 2, fit('＋' + (n - 3), sw, 60)); else page(px, py, sw, sh, pg[i], b.c); }
+    if (n < 5) { sh = (h - 62) / 2; sw = Math.min(sh / 1.2, (rw - 12) / 2); pg.forEach(function (t, i) { page(sx + (rw - sw * 2 - 12) / 2 + i % 2 * (sw + 12), Y + 25 + Math.floor(i / 2) * (sh + 12), sw, sh, t, b.c); }); return; }
+    var c = 2, rh = Math.min(62, (h - 84) / Math.ceil(n / c)); pg.forEach(function (t, i) { text(t, sx + rw * (i % c + 0.5) / c, Y + 26 + rh * (Math.floor(i / c) + 0.5), fit(t, rw / c - 14, rh * 0.86)); }); text('ページ', sx + rw / 2, Y + h - 38, 38);
   }
 
-  // 紙に出す主人公と仲間の絵（v＝その子の記録、art＝data/art.json、C＝core.js、base＝asobu までの道）
+  // 紙に出す絵 { hero, pals }（v＝その子の記録、art＝data/art.json、C＝core.js、base＝asobu までの道）。pals＝仲間になった順に12体まで（連れて行く仲間を変えても、ビルに住む子は変わらない）
   function pics(v, art, C, base) {
-    var h = v.hero, D = root.Dress, st = C.stage(v, v.friend) || 1, a = art.starters[v.friend], f = C.isKid(v.friend) || a && st > 1 ? art.kid.joy.replace('{id}', v.friend).replace('{s}', st) : a ? a.joy : art.monster.joy.replace('{id}', v.friend);
-    return [h.kind === 'girl' ? art.girl.stand.replace('{c}', D.key({ o: h.wear, h: h.hair })) : art.hero.joy.replace('{o}', D.BOY).replace('{w}', 'w0'), f].map(function (u) { return base + u; });
+    var h = v.hero, D = root.Dress, pal = function (id) { var st = C.stage(v, id) || 1, a = art.starters[id]; return base + (C.isKid(id) || a && st > 1 ? art.kid.joy.replace('{id}', id).replace('{s}', st) : a ? a.joy : art.monster.joy.replace('{id}', id)); };
+    return { hero: base + (h.kind === 'girl' ? art.girl.stand.replace('{c}', D.key({ o: h.wear, h: h.hair })) : art.hero.joy.replace('{o}', D.BOY).replace('{w}', 'w0')), pals: (v.friends && v.friends.length ? v.friends : [v.friend]).filter(Boolean).slice(0, 12).map(pal) };
   }
-  // days＝{ 日: 記録 }、o＝{ day, name, pics }。その日に宿題の紙を解いていなければ null
+  // その日に出す紙の種類。ふだんは1日、日曜は1週間、月の終わりの日は1か月（どの日も1人1枚のまま、だんだんまとまる）
+  function kind(day) { return span(day, 'm')[1] === day ? 'm' : span(day, 'w')[1] === day ? 'w' : 'd'; }
+  // days＝{ 日: 記録 }、o＝{ day, span: 'd'・'w'・'m', name, pics }。その間に宿題の紙を解いていなければ null
   async function sheet(days, o) {
-    if (!has(days[o.day])) return null; var M = make(days, o.day), D = { M: M, day: o.day, name: o.name, im: await Promise.all([0, 1].map(function (i) { return load(o.pics && o.pics[i]); })) }, paper = K4.Paper({ ruby: true, foot: '', by: '', bare: 1 }), pages = await paper.run(async function (p) { P = p; g = p.g; draw(D); });
-    return { pages: pages, blob: await K4.pdf(pages), M: M };
+    var k = o.span || 'd', r = span(o.day, k); if (r[1] > o.day) r[1] = o.day; if (!Object.keys(days).some(function (d) { return d >= r[0] && d <= r[1] && has(days[d]); })) return null; var p0 = o.pics || {}, M = make(days, r[0], r[1]), im = await Promise.all([p0.hero].concat(p0.pals || []).map(load)), D = { M: M, a: r[0], b: r[1], span: k, name: o.name, hero: im[0], pals: im.slice(1).filter(Boolean) };
+    var paper = K4.Paper({ ruby: true, foot: '', by: '', bare: 1 }), pages = await paper.run(async function (p) { P = p; g = p.g; (k === 'd' ? drawDay : drawTown)(D); }); return { pages: pages, blob: await K4.pdf(pages), M: M };
   }
-  var Kabe = { make: make, label: label, from: from, pics: pics, sheet: sheet, has: has };
+  var Kabe = { make: make, kind: kind, label: label, from: from, span: span, pics: pics, sheet: sheet, has: has };
   if (typeof module !== 'undefined') module.exports = Kabe; else root.Kabe = Kabe;
 })(typeof window !== 'undefined' ? window : this);

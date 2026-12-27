@@ -517,6 +517,7 @@ button:has(>.bkn){display:inline-flex;flex-direction:column;align-items:center;j
 <script src="js/honmon.js?v=102"></script>
 <script src="js/hon.js?v=102"></script>
 <script src="js/ui.js?v=102"></script>
-<script src="../hikae/hikae.js?v=3" data-gap="30" async></script>
+<script>/* 夜8時の自動印刷（seicho/ の #auto）に、直前までの分が間に合うように */window.HikaeGap = function () { var d = new Date(), m = d.getHours() * 60 + d.getMinutes(); return m >= 1170 && m <= 1215 ? 3 : 10; };</script>
+<script src="../hikae/hikae.js?v=5" data-gap="10" async></script>
 </body>
 </html>
