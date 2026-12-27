@@ -279,16 +279,16 @@
     };
     // ---- 今日の分（ヤギのおなか） ---- 時間ではなく、解いた問題の数で終わる。ヤギは紙の問題を食べて、解けるたびに細くなり、0問で飛んでいく＝「今日はおしまい」
     // s.ow＝今日の分：d 日・k 'pk'（紙）か 'free'（紙が無い日）・p 食べた紙・N おなかの数・ok 自分で解けた数・dr 今日の分から外した数・ms {問題: まちがえた回数}・rt 出し直す問題・n 答えた数・x まちがえた数・end 終わった
-    //   go＝1なら終わった後もそのまま遊べる（おうちの方が決める）。f・w は宿題の戦い（ui.js の hunt）が使う
+    //   b＝いっしょに食べた、ほかの紙。go＝1なら終わった後もそのまま遊べる（おうちの方が決める）。f・w は宿題の戦い（ui.js の hunt）が使う
     // 紙の日は、おなかの数＝その紙の問題数（前の日に残した物があれば足す）。まちがえた問題は同じ日にもう一度出し、2回まちがえたら次の日へ回して、今日の分から外す
     C.owKey = function (q) { return 'pk|' + q.p.id + ':' + q.i; };
     C.owQuota = function (s) { var Y = R.owari; return s.small ? (s.small.age <= 4 ? Y.y3 : Y.y5) : Y.free; };
     function owRound(s, day, p, N) { var o = s.ow || {}; s.ow = { d: day, k: p ? 'pk' : 'free', p: p || '', N: N, ok: 0, dr: 0, ms: {}, rt: [], n: 0, x: 0, c: 0, rd: o.d === day ? (o.rd || 0) + 1 : 0 }; if (o.go) s.ow.go = o.go; return s.ow; }
     // 紙の問題のうち、今日の分に入る物。l＝食べている紙の新しい問題 → 前の日にまちがえた物（1回合った物の、別の日の確かめは、紙の無い日だけ） → 今日まちがえた物の出し直し
     function owList(s, day, p) {
-      var D = C.packDue(s, day), o = s.ow, re = {}, back = function (q) { return q.o > 0 && (s.pack.st[q.p.id] || {})[q.i].d !== day; }, pk = function (q, r) { return { b: 'pk', p: q.p, i: q.i, re: r }; }; (o && o.d === day ? o.rt : []).forEach(function (k) { re[k] = 1; });
+      var D = C.packDue(s, day), o = s.ow, re = {}, eat = function (id) { return id === p || !!(o && o.d === day && o.p === p && o.b && o.b.indexOf(id) >= 0); }, back = function (q) { return q.o > 0 && (s.pack.st[q.p.id] || {})[q.i].d !== day; }, pk = function (q, r) { return { b: 'pk', p: q.p, i: q.i, re: r }; }; (o && o.d === day ? o.rt : []).forEach(function (k) { re[k] = 1; });
       var due = D.filter(function (q) { return !re[C.owKey(q)]; }), ps = {}; C.packOf(s).forEach(function (q) { ps[q.id] = q; });
-      return due.filter(function (q) { return !back(q) && q.p.id === p; }).map(function (q) { return pk(q, false); }).concat(due.filter(function (q) { return back(q) && (!p || q.o === 1); }).slice(0, R.owari.back).map(function (q) { return pk(q, true); }), Object.keys(re).map(function (k) { var a = k.slice(3).split(':'), q = ps[a[0]]; return q && q.q[a[1]] ? { b: 'pk', p: q, i: +a[1], re: true } : null; }).filter(Boolean));
+      return due.filter(function (q) { return !back(q) && eat(q.p.id); }).map(function (q) { return pk(q, false); }).concat(due.filter(function (q) { return back(q) && (!p || q.o === 1); }).slice(0, R.owari.back).map(function (q) { return pk(q, true); }), Object.keys(re).map(function (k) { var a = k.slice(3).split(':'), q = ps[a[0]]; return q && q.q[a[1]] ? { b: 'pk', p: q, i: +a[1], re: true } : null; }).filter(Boolean));
     }
     // 次に食べる紙（まだ解いていない問題がある、いちばん先の1枚）。無ければ ''
     C.owPaper = function (s, day) { var q = C.packDue(s, day).filter(function (q) { return q.o === 0; })[0]; return q ? q.p.id : ''; };
@@ -313,6 +313,8 @@
     C.owMore = function (s, day) { var p = C.owPaper(s, day); owRound(s, day, p, p ? 0 : s.small ? C.owQuota(s) : R.owari.more); return C.owDay(s, day); };
     // 選んだ紙から始める（今撮った紙・届いたばかりの紙）。やりかけの紙の残りは、消えずに後で出る
     C.owEat = function (s, day, id) { var o = C.owDay(s, day); if (o.end || (id && o.p !== id)) owRound(s, day, id || C.owPaper(s, day), 0); return C.owDay(s, day); };
+    // 食べている紙に、もう1枚足す（何ページも続けて撮った時。読めた順に入る）。おなかの数も、その分ふえる
+    C.owJoin = function (s, day, id) { var o = C.owDay(s, day); if (o.k !== 'pk' || o.end) return C.owEat(s, day, id); if (o.p !== id) { o.b = o.b || []; if (o.b.indexOf(id) < 0) o.b.push(id); } return C.owDay(s, day); };
     // ヤギの形 1（ぱんぱん）〜5（ぺらぺら）、0＝もういない
     C.owLook = function (s, day) { var o = C.owDay(s, day); return !o.left || o.end ? 0 : o.left === 1 && o.N > 1 ? 5 : Math.max(1, Math.min(5, 1 + Math.floor((1 - o.left / o.N) * 5))); };
     C.owOver = function (s, day) { var o = s.ow; return !!(o && o.end && o.d === day && !o.go); };
