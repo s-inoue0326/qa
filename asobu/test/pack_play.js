@@ -27,6 +27,7 @@ setTimeout(function () { console.log('時間切れ'); process.exit(2); }, 100000
     await p.evaluate(function () { __t.setting(); }); await p.click('#ad'); await p.waitForSelector('#pg'); await p.locator('#pg').scrollIntoViewIfNeeded(); if (OUT) await p.screenshot({ path: OUT + '/' + z.join('x') + '_おうち.png' });
     await p.selectOption('#pg', '3'); is(tag + '学年を替える', await p.evaluate(function () { return __t.save().pack.g; }), 3); await p.waitForTimeout(200);
     // ダンジョンの扉でも出る／通信が無い・こわれた返事でも開く
+    is(tag + '読みを聞く字は、声で言わない', await p.evaluate(function () { var K = QuizKyouka.ruby, h = function (q, c) { var d = document.createElement('div'); d.className = 'cmd'; d.innerHTML = '<div class="qz">' + K(q) + '</div><div class="g4">' + c.map(function (x) { return '<button>' + K(x) + '</button>'; }).join('') + '</div>'; document.body.appendChild(d); var t = Yomi.units(d).map(function (x) { return x.t; }); d.remove(); return t; }; return [h('外《》の 読みは？', ['そと', 'ほか']), h('「とり」は どの 漢字？', ['鳥《》', '島《》'])]; }), [['この字 の 読みは？', 'そと', 'ほか'], ['「とり」は どの 漢字？', '', '']]);
     net = 'off'; await p.reload(); await p.waitForSelector('#pk'); is(tag + '通信なしでも写しで出る', await H.text('#pk'), '宿題の問題　あと1問');
     net = 'bad'; await p.reload(); await p.waitForSelector('#pk'); await p.waitForTimeout(300); is(tag + 'こわれた返事は使わない', await p.evaluate(function () { return Pack.all().length; }), 2);
     await cx.close();

@@ -55,6 +55,7 @@
   function seen(e) { var r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.width > 0 && r.height > 0 && c.visibility !== 'hidden' && c.opacity !== '0'; }
   function plain(n) {                            // 文だけを取り出す。《よみ》から作ったふりがなは、よみの方を使う（ruby.js が自動で付けた物は、漢字のまま読む方が自然）
     if (n.nodeType === 3) return n.nodeValue; if (n.nodeType !== 1 || n.matches(SKIP)) return ''; if (n.dataset.yo != null) return n.dataset.yo; if (n.tagName === 'BR') return '。';
+    if (n.matches('span.noruby') && n.closest('.qz,.g4')) return n.closest('.qz') ? 'この字' : '';   // 《》が空の字＝読みが答えになる字（kyouka.js の ruby）。問いでは言いかえ、選ぶ物では読まない
     if (n.tagName === 'RUBY' && !n.closest('r-b')) { var y = n.querySelector('rt'); if (y) return y.textContent; }
     if (n.matches('.ws')) return n.textContent.replace(/\s+/g, '');   // 漢字を書く文は、1字ずつ箱に分かれている
     var o = ''; n.childNodes.forEach(function (c) { var b = c.nodeType === 1 && BLOCK.test(c.tagName), t = plain(c); o += t + (b && t.trim() ? '。' : c.nodeType === 1 && t.trim() && /^(SMALL|B|I|SPAN)$/.test(c.tagName) ? ' ' : ''); }); return o;
