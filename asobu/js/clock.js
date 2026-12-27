@@ -28,7 +28,7 @@
   // 「動いている」と言いながら時計が進まない・音だけ出ないこともあるので、①さわるたびに起こす ②起きなければ、つぎにさわった時に作り直す ③もどった後の最初の1回は、必ず作り直す
   var redo = false, hidAt = 0, seenT = -1, seenAt = 0;
   function on() { return S.on || !!(root.Bgm && root.Bgm.on); }
-  function hidden() { return !!document.hidden; }
+  function hidden() { return !!document.hidden || !!(root.Yoru && root.Yoru.on()); }   // 夜の画面（yoru.js）の間も、音楽と効果音を止める
   S.renew = function () { if (hidden()) { redo = true; return; } var o = GA; GA = null; redo = false; seenT = -1; if (root.Bgm && root.Bgm.renew) root.Bgm.renew(); S.unlock(); if (o) try { var p = o.close(); if (p && p.catch) p.catch(function () {}); } catch (e) {} };   // 新しい口に替える。曲は、続きから鳴らし直す（music.js）
   function wake() {                              // 指を離した時・押した時・キー（音を始めてよいのは、この時だけ）
     if (!on() || hidden()) return; if (!GA || !redo) S.unlock(); else S.renew(); var g = GA; if (!g || g.state === 'running') return;

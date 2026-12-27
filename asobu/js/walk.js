@@ -108,6 +108,7 @@
         if (m.e && calm(m.e) && Math.abs(m.x - x) + Math.abs(m.y - y) <= 1) near.push([X, Y - (a.pixel ? Math.min(1.5 * B, a.img.height * B / a.img.u) : s * 0.95), m.e]);
         if (m.e && W.goal === m.e && a.gate !== true) { var yy = Y - (a.pixel ? 1.7 * B : s * 0.95) - (still ? 0 : Math.abs(Math.sin(time * 3.2)) * B * 0.18), z = B * 0.22; g.fillStyle = '#ffd22e'; g.strokeStyle = '#7a3600'; g.lineWidth = k * 1.5; g.lineJoin = 'round'; g.beginPath(); g.moveTo(X - z, yy - z * 1.3); g.lineTo(X + z, yy - z * 1.3); g.lineTo(X, yy); g.closePath(); g.stroke(); g.fill(); }
       }
+      W.lit = [(hx - cam[0]) / dpr, (hy - cam[1]) / dpr];   // 夜の明かりが付いてくる所（yoru.js）
       if (o.onHero) o.onHero((hx - cam[0]) / dpr, (hy - cam[1]) / dpr);
       for (var ry = r0; ry <= r1; ry++) {
         o.art.row(g, B, ry, cx0, cx1, -cam[0], -cam[1]);
