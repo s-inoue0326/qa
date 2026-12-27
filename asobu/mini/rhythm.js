@@ -32,8 +32,8 @@
     // ---- 見た目：何番の足場が どう見えるか ----
     var open = {};                                                                                // 太鼓だと分かった足場
     function dress(o, v) {
-      var n = +S.k, mul = v > 0 && v <= n * TIMES && v % n === 0, on = mode !== 'menu', vis = v > -7 && v <= n * TIMES + 4, drum = !!(mul && (!on || round === 0 || open[v])); o.v = v; o.g.visible = vis; if (!vis) return; o.a.visible = !drum; o.b.visible = drum;
-      label(o, v < 1 || v > n * TIMES || mode === 'ask' ? 0 : on && round === 2 && !open[v] && v > n ? 99 : v);      // 3回目は、はじめの1つ分のほかは数字をかくす
+      var n = +S.k, mul = v > 0 && v <= n * TIMES && v % n === 0, on = mode !== 'menu', vis = v > -7 && v <= n * TIMES + 4, drum = !!(mul && (!on || round === 0 || X.small || open[v])); o.v = v; o.g.visible = vis; if (!vis) return; o.a.visible = !drum; o.b.visible = drum;
+      label(o, v < 1 || v > n * TIMES || mode === 'ask' ? 0 : on && round === 2 && !X.small && !open[v] && v > n ? 99 : v);      // 3回目は、はじめの1つ分のほかは数字をかくす
       at(o.l, 0, drum ? -0.46 : -0.44, drum ? 0.93 : 0.88);
     }
     var tailX = function (v) { return ((v % NT) + NT) % NT; };
@@ -86,7 +86,7 @@
 
     // ---- 上のちょうちん：たたいた数が 順にならぶ（先の数は見せない） ----
     function heads(w) { if (team.n > 1) { X.who = w == null ? -1 : w; X.heads(star.slice(0, team.n), '★'); } }
-    function top() { var o = document.createElement('div'); o.className = 'ry-top'; o.innerHTML = '<div class="ry-l">' + Array(TIMES).fill('<i></i>').join('') + '</div><div class="ry-n">' + F(['1回目《かいめ》：太鼓《たいこ》を見《み》て', '2回目《かいめ》：太鼓《たいこ》は かくれている', '3回目《かいめ》：数字《すうじ》も かくれている'][round]) + '</div>'; X.hud.appendChild(o); heads(); if (team.n > 1) for (var i = 0; i < team.n; i++) { var b = document.createElement('div'); b.className = 'ry-side'; b.style.cssText = '--c:' + X.COL[i] + ';left:' + (i + 0.5) / team.n * 100 + '%'; b.innerHTML = '<b>' + (i + 1) + '</b>'; X.hud.appendChild(b); } }
+    function top() { var o = document.createElement('div'); o.className = 'ry-top'; o.innerHTML = '<div class="ry-l">' + Array(TIMES).fill('<i></i>').join('') + '</div><div class="ry-n">' + F(X.small ? (round + 1) + '回目《かいめ》' : ['1回目《かいめ》：太鼓《たいこ》を見《み》て', '2回目《かいめ》：太鼓《たいこ》は かくれている', '3回目《かいめ》：数字《すうじ》も かくれている'][round]) + '</div>'; X.hud.appendChild(o); heads(); if (team.n > 1) for (var i = 0; i < team.n; i++) { var b = document.createElement('div'); b.className = 'ry-side'; b.style.cssText = '--c:' + X.COL[i] + ';left:' + (i + 0.5) / team.n * 100 + '%'; b.innerHTML = '<b>' + (i + 1) + '</b>'; X.hud.appendChild(b); } }
     function lamp(h) { var e = X.hud.querySelectorAll('.ry-l i')[h.i - 1]; if (e) { e.textContent = h.v; e.className = h.got > 0 && h.got < 3 ? 'hit' : 'miss'; } }
 
     // ---- 問題（曲と曲の間。時間は計らない） ----
@@ -105,7 +105,7 @@
       var re = X.re, n = +S.k, np; X.re = null; team = X.begin(S, re && re.st); np = team.n; TIMES = TM[np]; star = re ? re.star : [0, 0, 0, 0]; var sum = re ? re.sum : { just: 0, ok: 0, miss: 0 }, log = X.log = re ? re.log : [], used = re ? re.used : {}; C.reset(); X.bgm(null);
       for (round = re ? re.round : 0; round < 3; round++) {
         X.mark({ round: round, st: team.st, sum: sum, used: used, star: star });         open = {}; G = C.make(n, round, TIMES, np, team.st); T = -0.5; a0 = null; next = 0; count = -9; mode = 'play'; px = -4 * W; cam.x0 = null; var old = X.$('.ry-top'); if (old) old.remove(); X.hud.querySelectorAll('.ry-side').forEach(function (x) { x.remove(); }); top();
-        X.tip(np > 1 ? '自分《じぶん》の色《いろ》が 光《ひか》ったら、太鼓《たいこ》に合《あ》わせて タッチ' : round === 0 ? '太鼓《たいこ》に乗《の》った瞬間《しゅんかん》に 画面《がめん》をタッチ' : round === 1 ? n + 'とびの数《かず》に乗《の》ったら タッチ' : n + 'とびの数《かず》を 声《こえ》に出《だ》しながら タッチ');
+        X.tip(np > 1 ? '自分《じぶん》の色《いろ》が 光《ひか》ったら、太鼓《たいこ》に合《あ》わせて タッチ' : round === 0 || X.small ? '太鼓《たいこ》に乗《の》った瞬間《しゅんかん》に 画面《がめん》をタッチ' : round === 1 ? n + 'とびの数《かず》に乗《の》ったら タッチ' : n + 'とびの数《かず》を 声《こえ》に出《だ》しながら タッチ');
         await new Promise(function (ok) { done = ok; }); var r = G.sum(), miss = G.hits.filter(function (h) { return h.got < 1 || h.got > 2; }).map(function (h) { return h.i; }); sum.just += r.just; sum.ok += r.ok; sum.miss += r.miss; X.tip(''); mode = 'rest'; joy = 1;
         X.msg((r.just + r.ok) + 'こ 当《あ》たり！<small>ぴったり ' + r.just + 'こ</small>', 'ok', 1.6); X.snd('get'); await X.wait(1700);
         if (round < 2) { mode = 'ask'; X.$('.ry-top').style.visibility = 'hidden'; X.hud.querySelectorAll('.ry-side').forEach(function (x) { x.remove(); }); for (var j = 0; j < (np > 1 ? np * (np === 2 ? 2 : 1) : 3); j++) { var w = (team.st + j) % np, lv = X.lv(S, w), i = pick(n, 1, used, miss, lv)[0]; if (!i) { used = {}; i = pick(n, 1, used, miss, lv)[0]; } if (np > 1) { heads(w); X.turn(w, 1); await X.wait(700); } var q = X.mine(ask(n, i, lv), w); q.mute = q.mute || w > 0; if (await X.ask(q, log) && np > 1) star[w] += 2; } heads(); }     // 答えの数が見える物は かくしてから聞く
@@ -118,7 +118,7 @@
       mode = 'menu'; G = null; team = null; round = 0; open = {}; px = W; T = 0; cam.x0 = null; var n = function (x) { return [String(x), String(x)]; }; X.bgm('town');
       await X.menu('とびとび太鼓《だいこ》', 'リズムに あわせて たたこう。<br>太鼓《たいこ》は だんだん かくれるよ。', [['いくつとび', 'k', [2, 3, 4, 5, 6, 7, 8, 9].map(n)]].concat(X.rows()), S); game();
     }
-    return { start: start, tick: tick, S: S, hit: hit, mode: function () { return mode; }, get core() { return G; }, get T() { return T; }, free: true, btn: function (k, on, no) {
+    return { start: start, guide: function () { var g = mode === 'play' && G && !round ? G.at(T) : 0; return !(g > 0) || (G.n - g % G.n) % G.n > 1.1 ? null : { k: 'tap', at: [X.w * 0.5, X.h * 0.72], say: '太鼓《たいこ》に のったら タッチ！' }; }, tick: tick, S: S, hit: hit, mode: function () { return mode; }, get core() { return G; }, get T() { return T; }, free: true, btn: function (k, on, no) {
         if (!on || !team) return; var n = team.n; if (n < 2) { if (/^[ABd]$/.test(k)) hit(0); return; }                                                              // 人数分のコントローラーがあれば 1人1台。2人で1台なら 左と右。ほかは、次にたたく人が たたいたことにする
         if (X.pads && X.pads.length >= n && no != null) return no < n ? hit(no) : null; if (n === 2) return hit(/^[lud]$/.test(k) ? 0 : 1); if (/^[ABd]$/.test(k)) { var h = G && G.hits.filter(function (h) { return !h.got; })[0]; if (h) hit(h.who); } }, pause: function (on) { a0 = null; if (!on && G && mode === 'play') { T = Math.max(-0.5, T - 2 / G.rate); next = Math.max(0, Math.ceil(T * G.rate)); } }, end: function () { cv.removeEventListener('pointerdown', pd); sc.fog = null; X.hemi.color.set('#ffffff'); X.hemi.groundColor.set('#c9c0b0'); tex.dispose(); lm.dispose(); } };
   });

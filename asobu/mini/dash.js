@@ -125,6 +125,6 @@
       q = C.make('a', 0); setDoors(0); q = null;
       await X.menu('ドッカン ダッシュ', 'ならびの つづきは どれ？<br>とびらへ ドッカン！', X.rows(), S); game();
     }
-    return { start: start, tick: tick, S: S, part: function (l) { return good(l.filter(function (x) { return !x.q.two; })); }, btn: btn, choose: choose, mode: function () { return mode; }, get now() { return q; }, get wi() { return wi; }, get zi() { return zi; }, end: function () { cv.removeEventListener('pointerdown', down); own.forEach(function (o) { o.dispose(); }); } };
+    return { start: start, guide: function () { return mode !== 'pick' ? null : { k: 'pick', path: [0, 1, 2].filter(function (i) { return !doors[i].out; }).map(function (i) { return X.px((i - 1) * LANE, 1.4, wallZ(zi, wi) + 0.3); }), say: 'つぎに 来《く》るのは どれかな。とびらを タッチしてね' }; }, tick: tick, S: S, part: function (l) { return good(l.filter(function (x) { return !x.q.two; })); }, btn: btn, choose: choose, mode: function () { return mode; }, get now() { return q; }, get wi() { return wi; }, get zi() { return zi; }, end: function () { cv.removeEventListener('pointerdown', down); own.forEach(function (o) { o.dispose(); }); } };
   });
 })(window);

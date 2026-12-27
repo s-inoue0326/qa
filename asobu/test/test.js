@@ -46,9 +46,21 @@ var files = []; ['idle', 'attack', 'joy', 'guard', 'dodge', 'hit', 'ko', 'dance'
   if (new Set(kd).size !== KW.list.length || kd[KW.list.length] !== kd[0] || ks.coin - kc !== KW.coin * i - KW.coin) ng('会話：順番とコイン ' + kd);
   B = C.startBattle(s, 0, 'e01', true); B.enemy.hp = 1; if (C.autoPick(s, B, 'hero') !== 'tap') ng('オート：安い技'); B.enemy.hp = 9999; if (C.autoPick(s, B, 'hero') === 'tap') ng('オート：強い技'); B.friend.hp = 1; if (!G.find(R.moves, C.autoPick(s, B, 'hero')).heal) ng('オート：回復');
   C.paceAdd(s, '2027-01-05', true, true); C.paceSec(s, '2027-01-05', true, 60); if (JSON.stringify(C.pace(s, 7)[0]) !== '{"n":1,"ok":1,"sec":60}') ng('オートの記録');
-  var K = require('../js/kanji.js'), J = K.load(JSON.parse(fs.readFileSync(P + 'data/kanji.json', 'utf8'))), L = JSON.parse(fs.readFileSync(P + 'data/words.json', 'utf8')).list, W = K.words({ list: L }, J), day = '2027-01-04';
-  if (W.length !== L.length) ng('言葉に kanji.json に無い字'); L.forEach(function (w) { if (!/^[^\[一-龥]*\[[ぁ-ゖー]+\][^\[一-龥]*$/.test(w[1]) || w[0].length > 4) ng('言葉の文 ' + w); });
+  var K = require('../js/kanji.js'), J = K.load(JSON.parse(fs.readFileSync(P + 'data/kanji.json', 'utf8'))), L = JSON.parse(fs.readFileSync(P + 'data/words.json', 'utf8')).list, KC = K.kana(JSON.parse(fs.readFileSync(P + 'data/kana.json', 'utf8'))).ch, W = K.words({ list: L }, J, KC), day = '2027-01-04';
+  if (W.length !== L.length) ng('言葉に kanji.json・kana.json に無い字'); var hs = {}; W.forEach(function (w) { w.h.forEach(function (k) { hs[k] = 1; }); if (hs['|' + w.w]) ng('言葉が2つある ' + w.w); hs['|' + w.w] = 1; }); Object.keys(J).forEach(function (k) { if (!hs[k]) ng('言葉が無い漢字 ' + k); }); L.forEach(function (w) { if (!/^[^\[一-龥]*\[[ぁ-ゖー]+\][^\[一-龥]*$/.test(w[1]) || w[0].length > 4) ng('言葉の文 ' + w); });
   C.setKanji(s, 2, 0); s.hero.kan = {}; for (i = 0; i < 40; i++) if (C.kanjiWord(s, W, J, day)) ng('書いたことのない字の言葉'); C.setWord(s, 2); var got = 0; for (i = 0; i < 60; i++) { var w = C.kanjiWord(s, W, J, day); if (w) { got++; if (w.w.g > 2 || w.list.filter(function (a) { return a.first; }).length > 2) ng('言葉 ' + w.w.w); } if (i % 2) { var x = C.kanjiPick(s, J, day); C.kanjiDone(s, { g: 'ok', k: x.k, peek: true, sec: 3 }, day); } } C.setKanji(s, 3, 0); if (C.wordMode(s) !== 2) ng('学年を変えたら言葉の設定が消えた'); console.log('漢字の言葉 ' + W.length + '語、多めで60回中 ' + got + '回');
+  // 字の苦手：くずれたら1文字の練習、安定したら言葉。手がかりのある子（2年の設定）が40日続けた時の出方
+  (function () {
+    var s = C.newSave(1), rnd = G.rng(4), hard = {}, D = {}, single = 0, okSingle = 0, words = 0, wk = 0, all = 0, noWord = {}; C.setKanji(s, 1, 0);
+    for (var d = 0; d < 40; d++) { var dy = new Date(Date.UTC(2027, 0, 5 + d)).toISOString().slice(0, 10), last = null; for (var n = 0; n < 20; n++) {
+      var q = C.writeNext(s, W, J, dy, last), g = function (k) { if (hard[k] == null) hard[k] = rnd() < 0.3 ? 0.35 : 0.9; hard[k] = Math.min(0.95, hard[k] + 0.02); var v = rnd(); return v < hard[k] ? 'ok' : v < hard[k] + (1 - hard[k]) / 2 ? 'rough' : 'miss'; };
+      all++; if (q.kw) { words++; q.kw.w.h.forEach(function (k) { if (C.jiZ(s, k) >= 2) ng('苦手な字が言葉に出た ' + k); }); C.kanjiWordDone(s, { g: 'ok', sec: 9, list: q.kw.list.map(function (a) { return { k: a.x.k, kn: a.x.kn, g: a.x.kn ? 'ok' : g(a.x.k), peek: false, cue: a.cue, first: a.first }; }) }, dy); last = null; }
+      else { single++; if (C.jiOk(s, q.x.k)) { okSingle++; noWord[q.x.k] = 1; } if (C.jiZ(s, q.x.k) >= 2) wk++; var nw = C.kanjiNew(s, q.x.k); C.kanjiDone(s, { g: g(q.x.k), k: q.x.k, peek: nw, sec: 5, cue: 0 }, dy); last = q.x.k; }
+    } }
+    console.log('書く物 ' + all + '回：言葉 ' + words + '、1文字 ' + single + '（うち苦手な字 ' + wk + '、安定したのに1文字 ' + okSingle + ' ' + Object.keys(noWord).join('') + '）、書いた字 ' + Object.keys(s.hero.kan).length + '、いま苦手 ' + C.jiWeak(s, J).filter(function (x) { return x.z >= 2; }).length);
+    if (okSingle > all * 0.05) ng('安定した字が1文字のまま'); C.setWord(s, 0); for (n = 0; n < 50; n++) if (C.writeNext(s, W, J, dy, null).kw) ng('言葉を出さない設定');
+    var p = s.hero.kan['一']; p.z = 0; p.b = 3; C.kanjiDone(s, { g: 'miss', raw: 'miss', best: 'rough', f: { t: 'short', i: 0 }, k: '一', peek: false, sec: 3 }, dy); if (p.z !== 2 || p.f !== 'short' || C.jiOk(s, '一')) ng('苦手の記録'); if (C.kanjiDone(s, { g: 'rough', raw: 'miss', miss: true, k: '一', peek: true, sec: 3 }, dy).rank !== 'c' || p.z !== 3) ng('なぞって直した字が、苦手に数えられていない');
+  })();
   s.hero.kan = {}; var e = C.kanjiWordDone(s, { g: 'ok', sec: 9, list: [{ k: '学', g: 'ok', peek: false, cue: 0, first: true }, { k: '校', g: 'good', peek: false, cue: 0, first: false }] }, day); if (e.rank !== 'b' || !(e.exp > 0) || !s.hero.kan['校']) ng('言葉の記録');
 })();
 Object.keys(art.starters).forEach(function (k) { ['idle', 'attack', 'joy', 'ko'].forEach(function (p) { files.push(art.starters[k][p]); }); });
@@ -79,6 +91,7 @@ files.forEach(function (f) { if (!fs.existsSync(P + f)) ng('絵がない ' + f);
 })();
 
 function pick(a, r) { return a[Math.floor(r() * a.length)]; }
+[1, 2, 3, 4].forEach(function (g) { var s = C.newSave(1); C.T.setGrade(s.hero, g, 1); if (C.gradeNow(s, 'a') !== g) ng('ミニゲームの学年：' + g + '年のはじめ → ' + C.gradeNow(s, 'a')); for (var i = 0; i < 6; i++) C.T.answer(s.hero, { step: C.T.top(s.hero), k: 'x' + i, right: false, day: 'a' }); if (C.gradeNow(s, 'a') !== Math.max(1, g - 1)) ng('ミニゲームの学年：外れ続きで下がらない ' + g); });
 var Q0 = require('../js/quiz.js'), DAY = 30;
 // ちょうど1人分の問題：段ごとに、解くほど合いやすくなる（random は あてずっぽう）。1日30問で日付が進む
 function asker(s, style, r, o) { var n = {}; return function (B, nn, wild) { var st = C.askStep(s, B), x = Q0.make(st, r), p = style === 'random' ? 0.33 : 0.95 - 0.35 * Math.exp(-(n[st] || 0) / 30); n[st] = (n[st] || 0) + 1; o.quiz++; var ok = r() < p; C.quizDone(s, B, nn, { step: st, k: x.k, right: ok, sec: 5 }, wild, 'd' + ('00' + Math.floor(o.quiz / DAY)).slice(-3)); return ok; }; }
@@ -196,7 +209,7 @@ Object.keys(R.mode).forEach(function (hard) { ['random', 'normal'].forEach(funct
 (function () {
   var KJ = require('../js/kanji.js').load(J('data/kanji.json')), s = C.newSave(5), x = KJ['校'], day = '2026-12-26', due = function (d) { return Math.floor(Date.parse(d + 'T00:00:00Z') / 864e5); }, w = function (g, peek, cue, d) { return C.kanjiDone(s, { g: g, k: '校', peek: peek, cue: cue, sec: 5 }, d || day); };
   if (!C.kanjiNew(s, '校') || C.kanjiCue(s, x)) ng('はじめての漢字'); if (w('good', true, 0).rank !== 'a') ng('はじめては見ても損をしない'); var p = s.hero.kan['校']; if (p.due !== due(day) || p.t || C.kanjiCue(s, x)) ng('一度書いたら、読みだけを見て書く'); C.setAns(s, 'pick'); if (C.kanjiCue(s, x) !== 3) ng('いつも出す：同じ日に手がかり付き'); C.setAns(s, 'step');
-  if (w('good', true, 3).rank !== 'c' || p.ct !== 1 || p.co || p.due !== due(day)) ng('見たら 雑・同じ日にもう一度'); if (C.kanjiCue(s, x) !== 3) ng('書けなかった次は手がかり付き'); C.setAns(s, 'self'); if (C.kanjiCue(s, x)) ng('はじめから自分で：手がかりなし'); C.setAns(s, 'step'); w('miss', false, 3); if (p.due !== due(day) + 1) ng('1日3回まで');
+  if (w('good', true, 3).rank !== 'c' || p.ct !== 1 || p.co || p.due !== due(day)) ng('見たら 雑・同じ日にもう一度'); if (C.kanjiCue(s, x) !== 3) ng('書けなかった次は手がかり付き'); C.setAns(s, 'self'); if (C.kanjiCue(s, x)) ng('はじめから自分で：手がかりなし'); C.setAns(s, 'step'); p.k = 4; w('miss', false, 3); if (p.due !== due(day) + 1) ng('苦手な字は1日5回まで');
   if (w('ok', false, 3, '2026-12-27').rank !== 'b' || p.co !== 1 || p.ct !== 3 || C.kanjiCue(s, x)) ng('書けたら手がかりを消す'); w('good', false, 0, '2026-12-28'); if (p.t !== 1 || p.o !== 1 || p.due !== due('2026-12-28') + 3) ng('書けた字は日をあける');
   if (C.kanjiCue(s, KJ['一'])) ng('一画の字の手がかり'); s.kanR = [0, 0, 0, 0, 1, 0]; p.b = 0; if (C.kanjiCue(s, x) !== 5) ng('書けない日が続いたら手がかりを増やす'); var c = C.kanjiStat(s, KJ); if (c.t !== 1 || c.o !== 1 || c.ct !== 3 || c.co !== 1) ng('割合 ' + JSON.stringify(c));
   if (art.bg.at.length !== A.nodes.length) ng('背景の数'); art.map.skins.slice(1).reduce(function (a, k) { return a.concat(k + '_n', k + '_b'); }, art.bg.at.concat(art.bg.title, art.bg.end, 'machi_n', 'machi_d', 'machi_s')).forEach(function (b) { if (!fs.existsSync(P + 'img/bg/' + b + '.webp')) ng('背景 ' + b); });

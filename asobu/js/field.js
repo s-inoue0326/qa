@@ -11,7 +11,11 @@
     M.tile = function (x, y) { return y < 0 || y >= M.h || x < 0 || x >= M.w ? '#' : F.rows[y][x]; };
     M.where = function (e, st) { return e.after && st.done(e) ? e.after : e.at; };                       // 終わった出来事は after の場所へよける
     M.blocksOf = function (e, st) { return [M.where(e, st)].concat(!st.done(e) && e.block ? e.block : []); };
-    M.solids = function (st) { var o = Object.assign({}, hard); (st.extra || []).forEach(function (p) { o[key(p[0], p[1])] = 1; }); F.ev.forEach(function (e) { if (!(st.hide && st.hide(e))) M.blocksOf(e, st).forEach(function (p) { o[key(p[0], p[1])] = 1; }); }); return o; };
+    // quiet＝当たっただけでは始まらず、A か直接さわった時だけ始まる物。soft＝その中で、すり抜けて通れる人や仲間（道をふさがないように）
+    var CALM = { talk: 1, person: 1, guest: 1, shop: 1, mini: 1, race: 1, rest: 1, warp: 1, cave: 1, join: 1 };
+    M.quiet = function (e, st) { return !!(CALM[e.kind] || e.node != null && st.done(e)); };
+    M.soft = function (e, st) { return e.kind === 'person' || e.kind === 'guest' || e.kind === 'talk' && e.art !== 'sign' || e.kind === 'battle' && st.done(e); };
+    M.solids = function (st) { var o = Object.assign({}, hard); (st.extra || []).forEach(function (p) { o[key(p[0], p[1])] = 1; }); F.ev.forEach(function (e) { if (!(st.hide && st.hide(e)) && !M.soft(e, st)) M.blocksOf(e, st).forEach(function (p) { o[key(p[0], p[1])] = 1; }); }); return o; };
     M.free = function (x, y, sol) { return WALK.indexOf(M.tile(x, y)) >= 0 && !sol[key(x, y)]; };
     M.eventAt = function (x, y, st) { return F.ev.filter(function (e) { return M.blocksOf(e, st).some(function (p) { return p[0] === x && p[1] === y; }); })[0] || null; };
     // from から to へのいちばん近い道。to に入れないときは、そのとなり（まで行けないときは、いちばん近い所）まで

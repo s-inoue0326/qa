@@ -227,7 +227,13 @@
     async function start() { mode = 'menu'; if (pad) pad.show(false); an = []; busy = false; dead = 0; bub.visible = false; X.sky('#49aef2', '#c9f1ff', '#c9f1ff'); sc.fog = new T3.Fog('#c9f1ff', 45, 230); world(null); H.joy = 0; X.bgm('town'); await X.menu('ぼうけん アイランド', '歩《ある》いて、とんで、光《ひか》る たねを 8つ さがそう。<br>落《お》ちても だいじょうぶ。時間《じかん》も 気《き》にしなくて いいよ。', [['学年《がくねん》', 'lv', X.LV]], S); play(); }
     X.el.classList.add('mi-sm'); pad = K.pad(X.el, { on: function () { return mode === 'play' && !X.$('.mi-ov'); }, turn: function (x, y) { cm.turn(x, y); } }); pad.el.style.zIndex = 0; pad.show(false);
     function size() { cam.fov = X.w / X.h < 0.8 ? 68 : 54; cam.updateProjectionMatrix(); } size();
-    return { start: start, tick: tick, S: S, size: size, say: say, btn: function () {}, mode: function () { return mode; }, part: function (l) { return l.filter(function (x) { return x.ok; }).length; }, get p() { return p; }, get W() { return W; }, get cm() { return cm; }, pad: pad, solid: solid, top: top,
+    // 5・6さい の指の手本：はじめに 歩き方、つぎに 跳び方。なぞの板の上で 手が止まったら もう一度 跳び方
+    var walked = 0, leapt = false;
+    function hand() {
+      if (!X.small || mode !== 'play' || dead || busy) return null; if (p.speed > 1) walked++; if (jumped) leapt = true; if (walked < 25) { var r = pad.el.querySelector('.ar-s').getBoundingClientRect(), c = pad.el.getBoundingClientRect(), x = r.left - c.left + r.width / 2, y = r.top - c.top + r.height / 2; return { k: 'walk', path: [[x, y], [x, y - r.height * 0.6]], say: 'ここを 指《ゆび》で うごかすと 歩《ある》くよ' }; }
+      return !leapt || W.zone && p.speed < 0.5 ? { k: 'jump', el: pad.el.querySelector('.ar-j'), late: leapt, say: 'オレンジを おすと ジャンプ' } : null;
+    }
+    return { start: start, guide: hand, tick: tick, S: S, size: size, say: say, btn: function () {}, mode: function () { return mode; }, part: function (l) { return l.filter(function (x) { return x.ok; }).length; }, get p() { return p; }, get W() { return W; }, get cm() { return cm; }, pad: pad, solid: solid, top: top,
       end: function () { sc.fog = null; pad.close(); if (sh) sh.close(); X.el.classList.remove('mi-sm'); if (W) W.g.traverse(function (m) { if (m.userData.g) m.geometry.dispose(); }); own.forEach(function (o) { o.dispose(); }); } };
   });
 })(window);

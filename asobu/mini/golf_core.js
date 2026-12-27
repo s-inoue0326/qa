@@ -19,10 +19,13 @@
     do { h.t = 1 + Math.floor(rnd() * (h.N - 1)); } while (k++ < 200 && (h.N > 12 && (h.t < h.N * 0.06 || h.t > h.N * 0.94) || h.kind === 'frac' && h.t % h.den === 0 || h.N >= 30 && h.t % h.big === 0 && h.t !== h.N / 2 || same && Math.abs(h.t / h.N - prev.t / prev.N) < 0.12));
     h.show = c.marks > i % 2; h.i = i; return h;
   }
+  // 5・6さい：ねらう所は無く、玉から旗まで（いつも右向き）の数を数えるだけ。旗は はじめは 2つ先、だんだん遠く
+  var FAR = [2, 3, 3, 4, 4, 5];
+  function easy(i, rnd) { rnd = rnd || Math.random; var h = make('k', 0, null, rnd), d = FAR[Math.min(i, 5)], a = i < 2 ? 1 : 1 + Math.floor(rnd() * (9 - d)); h.at = a; h.t = a + d; h.show = true; h.i = i; return h; }
   function fmt(h, u) { return h.kind === 'frac' ? u % h.den ? u + '/' + h.den : String(u / h.den) : h.kind === 'man' ? u ? u + '万' : '0' : h.kind === 'dec' ? String(Math.round(u * h.unit * 100) / 100) : String(u * h.unit); }
   // 1打目：x＝0〜1（コースのどこか）→ 止まる場所。穴のすぐ近くなら すいこまれる
   function shot(h, x) { var u = Math.max(0, Math.min(h.N, Math.round(x * h.N))); if (Math.abs(x * h.N - h.t) <= h.N * SUCK) u = h.t; return { at: u, in: u === h.t, near: Math.abs(u - h.t) <= h.N * NEAR + 1e-9, d: Math.abs(u - h.t) / h.N }; }
   // 2打目から：いまの場所から 穴の向きへ v だけ進む。コースの外へ出たら 海（元の場所にもどる）
   function putt(h, at, v) { var to = at + (h.t > at ? v : -v), out = to < 0 || to > h.N; return { to: to, out: out, in: to === h.t }; }
-  root.GolfCore = { make: make, fmt: fmt, shot: shot, putt: putt, COURSE: COURSE, HOLES: HOLES, NEAR: NEAR };
+  root.GolfCore = { make: make, easy: easy, fmt: fmt, shot: shot, putt: putt, COURSE: COURSE, HOLES: HOLES, NEAR: NEAR };
 })(typeof window === 'undefined' ? globalThis : window);
