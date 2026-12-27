@@ -15,15 +15,16 @@ module.exports = async function (p, packs) {
     text: function (sel) { return p.evaluate(function (q) { var e = Array.prototype.slice.call(document.querySelectorAll(q)).pop(); if (!e) return ''; e = e.cloneNode(true); e.querySelectorAll('rt').forEach(function (x) { x.remove(); }); return e.textContent; }, sel); },
     // 問題に答える。miss＝1回まちがえてから解き直す
     quiz: async function (miss) {
-      await p.waitForSelector('.cmd [data-h],.cmd [data-q]:not([disabled]),.cmd [data-y]:not([disabled])'); if (await p.locator('.cmd [data-h]').count()) await p.click('.cmd [data-h]');   // 「答えを思いうかべたら、ここを押す」
+      await p.waitForSelector('.cmd [data-h],.cmd [data-b],.cmd [data-q]:not([disabled]),.cmd [data-y]:not([disabled])'); await H.fill(); if (await p.locator('.cmd [data-h]').count()) await p.click('.cmd [data-h]');   // 「答えを思いうかべたら、ここを押す」
       await p.waitForSelector('.cmd [data-q]:not([disabled]),.cmd [data-y]:not([disabled])'); if (await p.locator('.cmd .kyp').count()) return H.type(await now(), miss); var a = await now();
-      if (miss) { await p.locator('.cmd [data-q]:not([data-q="' + a + '"])').first().click(); await p.waitForSelector('.cmd .qn,.cmd [data-n]'); await H.fill(); if (await p.locator('.cmd [data-n]').count()) await p.click('.cmd [data-n]'); await p.waitForSelector('.cmd [data-q]:not([disabled])'); }
+      if (miss) { await p.locator('.cmd [data-q]:not([data-q="' + a + '"])').first().click(); await p.waitForSelector('.cmd .qn,.cmd [data-n]'); await H.fill(); if (await p.locator('.cmd [data-n]').count()) { await H.ready(); await p.click('.cmd [data-n]'); } await p.waitForSelector('.cmd [data-q]:not([disabled])', { state: 'attached' }); await H.ready(); if (await p.locator('.cmd .kyp').count()) return H.type(a); }
       await p.click('.cmd [data-q="' + a + '"]:not([disabled])');
     },
     // まちがえた後の「空いている所をうめよう」。出ていれば、合うまで選ぶ
-    fill: async function () { while (await p.locator('.cmd [data-b]:not([disabled])').count()) await p.locator('.cmd [data-b]:not([disabled])').first().click(); if (await p.locator('.cmd [data-b]').count()) await p.waitForSelector('.cmd [data-b]', { state: 'detached' }); },
+    ready: function () { return p.waitForFunction(function () { return !document.querySelector('.cmd.hold'); }); },   // まちがえた後の、押せない数秒を待つ
+    fill: async function () { await H.ready(); while (await p.locator('.cmd [data-b]:not([disabled])').count()) await p.locator('.cmd [data-b]:not([disabled])').first().click(); if (await p.locator('.cmd [data-b]').count()) await p.waitForSelector('.cmd [data-b]', { state: 'detached' }); },
     // 数字のボタンで答える。miss＝まちがった数を入れる
-    type: async function (a, miss) { var n = a.replace(/《[^》]*》/g, '').match(/\d+(\.\d+)?/g); if (miss) n[0] = n[0] === '1' ? '2' : '1'; for (var v of n) { for (var c of v) await p.click('.cmd [data-y="' + c + '"]'); await p.click('.cmd [data-y="決定"]'); } },
+    type: async function (a, miss) { await H.ready(); var n = a.replace(/《[^》]*》/g, '').match(/\d+(\.\d+)?/g); if (miss) n[0] = n[0] === '1' ? '2' : '1'; for (var v of n) { for (var c of v) await p.click('.cmd [data-y="' + c + '"]'); await p.click('.cmd [data-y="決定"]'); } },
     // 漢字を書く。mess＝でたらめに書く（ちがう と判定される）
     draw: async function (mess) {
       var S = mess ? [[[10, 10], [100, 12]], [[12, 100], [98, 96]], [[10, 20], [14, 90]]] : await p.evaluate(function () { return window.__kan.x.s; }), b = await p.locator('.wb').boundingBox();
