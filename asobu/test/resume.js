@@ -28,9 +28,10 @@ function is(k, a, b) { var ok = JSON.stringify(a) === JSON.stringify(b); if (!ok
   await fight('n1a'); await p.click('#bt'); await p.locator('.ov button[data-i="1"]').click(); await p.waitForSelector('#fd'); is('別の戦いに入っても残る', (await data()).run[2].i, 1);
   // ほる：マス2で1個ほり、ひびを1つ入れて再読み込み → マス6を最後までほる → マス2の続き
   var tap = function (i) { return p.locator('.wall button').nth(i).dispatchEvent('pointerdown'); };
-  await dig('n2'); await tap(0); await tap(0); await tap(1); await p.waitForTimeout(100); var w = (await data()).dig[1]; is('ひびも保存', [w.hp[0], w.hp[1], w.got.length], [0, 1, 1]);
+  await set('s.digok=5'); await cont(); await dig('n2'); await tap(0); await tap(0); await tap(1); await p.waitForTimeout(100); var w = (await data()).dig[1]; is('ひびも保存', [w.hp[0], w.hp[1], w.got.length], [0, 1, 1]);
   await cont(); await dig('n2'); is('開き直してもひびが見える', await p.locator('.wall .cr').count(), 1); await p.click('#bk'); await p.waitForSelector('#fd');
-  await set('s.clear=6;s.run={}'); await cont(); await dig('n6'); for (var i = 0; i < 6; i++) { await tap(i); await tap(i); } await p.locator('.ov .go').click(); await p.waitForSelector('#fd'); await p.waitForTimeout(150); var d = await data();
+  await set('s.clear=6;s.run={};s.digok=5'); await cont(); await dig('n6'); for (var i = 0; i < 6; i++) { await tap(i); await tap(i); } await p.locator('.ov .go').click(); await p.waitForSelector('#fd'); await p.waitForTimeout(150); var d = await data();
+  is('岩のほり直しは 5問ぶん使う', d.digok, 0); await at('n6'); await p.waitForSelector('.ov .dgp'); is('問題なしでは もう ほれない', [await p.locator('.wall').count(), await p.locator('.dgp i').count(), await p.locator('.dgp .on').count()], [0, 5, 0]); await p.screenshot({ path: OUT + '/岩_まだ.png' }); await p.locator('.ov .go').click();
   is('別のマスをほり終えても残る', [d.dig[1].w, d.dig[1].hp, d.dig[5] === undefined], [w.w, w.hp, true]);
   // 十字ボタンを おしているあいだ歩き、はなすと止まる。場所も保存される
   await p.evaluate(function () { Clock.boost = 1; }); await set('s.pos=[15,38]'); await cont(); var pos = function () { return p.evaluate(function () { return Walk.now.pos(); }); }, d0 = p.locator('[data-d=right]'), b0 = await d0.boundingBox(); await p.mouse.move(b0.x + 15, b0.y + 15); await p.mouse.down(); await p.waitForTimeout(700); await p.mouse.up(); await p.waitForTimeout(300); var a = await pos(); await p.waitForTimeout(400); is('十字ボタンで歩いて止まる', [a[0] > 16, a[1], await pos()], [true, 38, a]);
