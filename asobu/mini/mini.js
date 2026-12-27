@@ -7,6 +7,8 @@
   // 遊びの一覧。足すときは、ここに1行と、id.js（Mini.add で登録）を置く。libs は先に読む部品 [ファイル, 読めたかを見る名前]
   var LIST = [
     { id: 'shima', n: 'ぼうけん アイランド', s: '3Dの島《しま》を 歩《ある》いて 宝《たから》さがし', k: '島《しま》を たんけん', libs: [['shima_core.js', 'ShimaCore'], ['../js/aruku3d.js', 'Aruku3D']] },
+    { id: 'sora', n: 'すいすい グライダー', s: '空《そら》を とんで きまり・地図《ちず》・方角《ほうがく》', k: '空《そら》を とぼう', libs: [['sora_core.js', 'SoraCore'], ['../js/aruku3d.js', 'Aruku3D']] },
+    { id: 'yuki', n: 'ごろごろ 雪《ゆき》だるま', s: '雪玉《ゆきだま》を ころがして 長《なが》さを そろえる', k: '雪玉《ゆきだま》を ころがそう', libs: [['yuki_core.js', 'YukiCore'], ['../js/aruku3d.js', 'Aruku3D']] },
     { id: 'bowl', n: 'ブロック ボウリング', s: '10をつくる計算《けいさん》・かけ算《ざん》', k: 'ボールを ころがそう', libs: [['lib/cannon.js', 'CANNON'], ['bowl_core.js', 'BowlCore']] },
     { id: 'rhythm', n: 'とびとび太鼓《だいこ》', s: '2とび・5とび・九九《くく》をリズムで', k: 'たいこに のったら タッチ', libs: [['rhythm_core.js', 'RhythmCore']] },
     { id: 'dig', n: '宝《たから》ほりアイランド', s: '地図《ちず》を読《よ》む・場所《ばしょ》を覚《おぼ》える', k: '宝《たから》を さがそう', libs: [['dig_core.js', 'DigCore']] },
@@ -29,7 +31,7 @@
     opt = opt || {}; var results = [], dead = false, G = null, raf = 0, last = 0, stop = false, timers = [], finish, gen = 0;
     var el = document.createElement('div'); el.className = 'mi'; el.innerHTML = '<canvas></canvas><div class="mi-hud"></div><div class="mi-load">' + F('読《よ》みこみ中《ちゅう》…') + '</div>'; document.body.appendChild(el);
     var $ = function (q) { return el.querySelector(q); }, SND = root.Sound, BGM = root.Bgm, song0 = BGM && BGM.want ? BGM.want() : null, field0 = root.Pad ? root.Pad.field : null; if (root.Pad) root.Pad.field = null;
-    var X = { el: el, $: $, F: F, esc: esc, clamp: clamp, opt: opt, base: BASE, ver: VER, still: !!opt.still, grade: opt.grade || 1, hud: $('.mi-hud') };
+    var X = { el: el, $: $, F: F, esc: esc, clamp: clamp, opt: opt, base: BASE, dir: BASE, ver: VER, still: !!opt.still, grade: opt.grade || 1, hud: $('.mi-hud') };
 
     // ---- 時間：止めている間と、画面を隠している間は 進まない ----
     X.later = function (f, ms) { var t = { at: X.now + ms / 1000, f: f, g: gen }; timers.push(t); return t; }; X.now = 0;
