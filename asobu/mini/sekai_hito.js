@@ -49,7 +49,7 @@
     }
     // 2人が ならんで見える向き。山に カメラが うまる側は さける（両方だめなら 上から）
     function aim(q) {
-      var p = A.p, y = Math.atan2(-(q.x - p.x), -(q.z - p.z)), d = Math.atan2(Math.sin(A.cm.yaw - y), Math.cos(A.cm.yaw - y)), up = X.w / X.h < 0.8, pi = up ? 0.6 : X.h < 480 ? 0.55 : 0.34, ds = up ? 10 : X.h < 480 ? 7.4 : 5.6, s = d < 0 ? -1.05 : 1.05;
+      var p = A.p, y = Math.atan2(-(q.x - p.x), -(q.z - p.z)), d = Math.atan2(Math.sin(A.cm.yaw - y), Math.cos(A.cm.yaw - y)), up = X.w / X.h < 0.8, pi = up ? 0.6 : X.h < 480 ? 0.55 : 0.34, ds = up ? 10 : X.h < 480 ? 7.4 : 5.6, s = d < 0 ? -1.05 : 1.05; if (!up && q.y < p.y - 1) { s *= 0.62; pi = 0.62; ds += 1.4; }   // 海の上の相手は 足もとより低い：上から、少し向こうがわに見る（下の札にかくれない）
       function free(a) { for (var i = 1; i <= ds; i++) if (o.hy(Math.floor(p.x + Math.sin(a) * i), Math.floor(p.z + Math.cos(a) * i)) > p.y + 1 + i * Math.tan(pi)) return false; return true; }
       if (!free(y + s)) { if (free(y - s)) s = -s; else pi = 0.95; } A.cm.aim = { yaw: y + s, pitch: pi, dist: ds };
     }
