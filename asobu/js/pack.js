@@ -4,7 +4,7 @@
 // packs.json = { v: 1, packs: [{ id: 'p261226a', d: '2026-12-26', g: 学年, t: '題名', n: 紙に印刷された問題の数（無ければ0）, q: [[問い, 答え, ちがう答え, ちがう答え, 考え方], …] }] }  漢字には《よみ》を付ける
 (function (root) {
   'use strict';
-  var URL = 'https://raw.githubusercontent.com/s-inoue0326/qa/claude/asobu-packs/packs.json', DB = 'kids_pack', LONG = { q: 70, a: 12, how: 60, t: 24 }, G = [], M = [], L = G, raw = '', at = 0, KEEP = 60, OUT = ['t261226e37c8e', 'p261227a', 'p261227b', 't26122749f629'];   // OUT＝もう出さないまとまり（試した見本・同じ紙から2回作った物・うまく読めていなかった紙。端末に残った写しも、ここで外す）
+  var URL = 'https://raw.githubusercontent.com/s-inoue0326/qa/claude/asobu-packs/packs.json', DB = 'kids_pack', LONG = { q: 70, a: 12, how: 60, t: 24 }, G = [], M = [], L = G, raw = '', at = 0, KEEP = 60, OUT = ['t261226e37c8e', 'p261227a', 'p261227b', 't26122749f629', 't991231a11c3a'];   // OUT＝もう出さないまとまり（試した見本・同じ紙から2回作った物・うまく読めていなかった紙。端末に残った写しも、ここで外す）。最後の1つは問題でなく、大人の方の暗証番号（kagi.js の ID）
   function len(t) { return String(t).replace(/《[^》]*》/g, '').length; }
   // 1問の形を見る。だめな理由（文）か '' を返す
   function why(x) {
@@ -72,7 +72,7 @@
     return H.cred().then(function (c) {
       if (!c) return null; var up = 0, down = 0;
       return own().then(function (o) { return o.packs.filter(function (p) { return !o.sent[p.id]; }).reduce(function (w, p) { return w.then(function () { return H.call('toSave', [p]); }).then(function () { up++; return put(function (x) { x.sent[p.id] = 1; }); }); }, Promise.resolve()); })
-        .then(function () { return Promise.all([H.call('toList', []), own()]); }).then(function (a) {
+        .then(function () { return Promise.all([H.call('toList', []), own()]); }).then(function (a) { var K = root.Kagi; if (K && a[0].indexOf(K.ID) >= 0 && K.old()) H.call('toGet', [[K.ID]]).then(function (l) { if (l && l[0]) K.take(l[0].kagi); }).catch(function () {});   // 大人の方の暗証番号（kagi.js）も、同じ道で届く
           var ids = a[0].filter(function (i) { return OUT.indexOf(i) < 0 && !a[1].packs.some(function (p) { return p.id === i; }); }), w = Promise.resolve(); for (var i = 0; i < ids.length; i += 10) (function (part) { w = w.then(function () { return H.call('toGet', [part]); }).then(function (l) { l = clean({ v: 1, packs: l }) || []; down += l.length; if (l.length) return add(l, true); }); })(ids.slice(i, i + 10)); return w;
         }).then(function () { return { up: up, down: down }; });
     });

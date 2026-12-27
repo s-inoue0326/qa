@@ -139,14 +139,10 @@
   function plain(e) { var c = e.cloneNode(true); c.querySelectorAll('rt').forEach(function (x) { x.remove(); }); return c.textContent; }
   // ---- 紙の判定で止まった画面 ----
   var NO = { had: 'この紙は、もう入れてあります。', low: 'この紙は、選んだ学年より かなりやさしい紙です。' };
-  function stop(w) { fail(NO[w], 'cam', '別の紙を撮る'); show('ng', false); show('ps', true); $('ld').open = false; }
+  function stop(w) { fail(NO[w], 'cam', '別の紙を撮る'); show('ps', true); $('ld').open = false; }
   ['cam2', 'cam3'].forEach(function (k) { $(k).addEventListener('change', function () { show('ps', false); }, true); });
   $('nv').onclick = function () { setTimeout(function () { Yomi.say(plain($('nt'))); }, 0); };
-  $('np').onclick = function () {                  // 保護者の確認（かけ算）。まちがえたら、別の数で出し直す
-    var a = 12 + Math.floor(Math.random() * 7), b = 13 + Math.floor(Math.random() * 6); $('nq').textContent = '大人の方の確認です。' + a + ' × ' + b + ' は？'; $('na').textContent = '';
-    var f = document.createElement('input'), e = el('button', '決定'); f.inputMode = 'numeric'; f.autocomplete = 'off'; f.setAttribute('aria-label', '答え'); f.style.cssText = 'font-size:20px;width:6em;padding:6px 10px';   // 選ぶ形だと当てずっぽうで通れるので、数字を打つ
-    e.onclick = function () { if (!f.value.trim()) return; if (+f.value === a * b) Yomu.again(true).then(run); else { show('ng', false); $('np').disabled = true; setTimeout(function () { $('np').disabled = false; }, 5000); } }; $('na').append(f, e); show('ng', true); $('ng').scrollIntoView({ block: 'nearest' });
-  };
+  $('np').onclick = async function () { if (await Kagi.ask()) Yomu.again(true).then(run); };   // 大人の方の確認（暗証番号）
 
   // ---- 保護者の方へ：作り方と、これまでの記録 ----
   function mode() { $('md').querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', +b.dataset.s === same); b.setAttribute('aria-pressed', String(+b.dataset.s === same)); }); }
