@@ -60,6 +60,12 @@ srv2.listen(0); srv.listen(0, async function () {
   await part('小さい子', async function () {    // 指の遊びも、4つから選ぶ問題も、途中では切れない。次の問題の前で止まる
     var p = await open('810x1080', at(19.9)); await kid(p, 's.small={age:5,lv:{},n:0,adv:1};'); await p.goto(host + '/asobu/#asobi=ten&lv=0'); await p.reload(); await field(p).catch(function () {}); await p.evaluate(function () { var b = document.createElement('div'); b.className = 'chq'; document.getElementById('app').appendChild(b); }); await go(p, at(20.01)); await p.waitForTimeout(3500); is('小さい子の問題の途中では切れない', await N(p, '#yrb'), 0);
     await p.evaluate(function () { var b = document.createElement('div'); b.style.cssText = 'position:fixed;inset:0'; b.className = 'chi'; document.body.appendChild(b); window.R1 = 0; Yubi.play({ box: b, kind: 'ten', lv: 0, speak: false, sound: function () {}, still: true }).then(function () { window.R1 = 1; }); }); await p.waitForSelector('#yrb'); is('指の遊びも、次の問題の前で止まる', await N(p, '.chi .yb'), 0); await p.context().close();
+    // 5さい・3さいの記録で、地図からでも、始まりの案内を出したまま置いてあっても、夜の画面になる
+    for (var a of [5, 3]) {
+      p = await open('810x1080', at(19.9)); await kid(p, 's.small={age:' + a + ',lv:{},n:0,adv:1};'); await field(p).catch(function () {}); await go(p, at(20.01)); await p.waitForSelector('#yrb', { timeout: 9000 }); is(a + 'さい：地図で20時に夜の画面', await N(p, '#yrb'), 1); await p.context().close();
+      p = await open('810x1080', at(19.9)); await kid(p, 's.small={age:' + a + ',lv:{},n:0,adv:1};'); await p.evaluate(function () { var b = document.createElement('div'); b.style.cssText = 'position:fixed;inset:0'; b.className = 'chi'; document.body.appendChild(b); Yubi.play({ box: b, kind: 'ten', lv: 0, speak: false, sound: function () {}, still: true }); }); await p.waitForSelector('.an-own'); await go(p, at(20) + 5 * 60000 + 1000); await p.waitForSelector('#yrb', { timeout: 5000 });
+      is(a + 'さい：案内を出したままでも、20時5分に必ず夜の画面', await p.evaluate(function () { return !!document.elementFromPoint(400, 540).closest('#yrb'); }), true); await p.context().close();
+    }
   });
   await part('電波', async function () {        // 電波が無い時は、開き直さずに待つ。もどったら1回だけ開き直す
     var p = await open('810x1080', at(19.9)); await kid(p); await field(p); await p.context().setOffline(true); var n = p.loads; await go(p, at(20.01)); await p.waitForSelector('#yrb'); await p.waitForTimeout(6000); is('電波が無い時は、夜の画面のまま待つ', [p.loads, await N(p, '#yrb')], [n, 1]); await p.context().setOffline(false);

@@ -282,6 +282,7 @@
   }
   async function play(o) {
     var box = o.box, good = 0, was = '', c = stage(o), wait = c.wait, voice = c.voice;
+    var n0 = root.Yoru && root.Yoru.turn(); if (n0 && await wait(n0) < 0) return null;   // 夜の終わりの時刻を過ぎていたら、紙も案内も出さない
     if (o.eat && root.Taberu && await eat(o, wait, voice, c.out) < 0) return null; if (root.Annai) box.innerHTML = ''; var gd = await guide(o.kind, N, c); if (gd < 0) return null;
     for (var i = 0; i < N; i++) {
       var nt = root.Yoru && root.Yoru.turn(); if (nt && await wait(nt) < 0) return null;   // 夜の終わりの時刻を過ぎていたら、次の問題は出さない
