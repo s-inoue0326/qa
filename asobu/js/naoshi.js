@@ -1,0 +1,66 @@
+// まちがえっぱなしにしない・むずかしさを合わせる、の決まり（2026-12-27、本人依頼）。計算だけで、画面・音・保存には触らない。数字は rules.json の learn.naoshi と learn.level
+// まちがえた問題は、①その場で、途中を1つ空欄にした小さい問題（blank）を通ってから、同じ問題をもう一度（1回まで）②2問あとに、数や言葉を変えた同じ種類（算数は hint.js の later・due、ほかの教科は下の q）
+// ③別の日に2回（次の日・その3日あと）。2回とも自分の力で1回目に合ったら終わり（s.nao.l）④2問続けて外れたら1つ下の段へ、5問続けて合ったら1つ上の段へ（flow。grow.js の g.now）。上げた直後に外れたら、もとへ戻す
+// 助けのあとの正解は、どの数え方でも「自分の力の正解」に入れない（kiroku の w・h が残る）
+// s.nao = { l: { 'ma|段|問題': { d: 次に出す日（日の番号）, i: 別の日に合った回数, w: まちがえた回数 } }, q: [{ b, id, k, n }], g: 前に出してからの問題の数, now: { k, key } }
+(function (root) {
+  'use strict';
+  function no(day) { return Math.round(Date.parse(day + 'T00:00:00Z') / 864e5); }
+  function make(L) {
+    var V = L.naoshi, N = {};
+    function box(s) { return s.nao = s.nao || { l: {}, q: [], g: 0 }; }
+    // 1問の結果を書きとめる。good＝1回目に、助けなしで合った。出し直しで数を変えた問題（now）は、もとの問題の結果として数える
+    N.done = function (s, key, good, day, k) {
+      var o = box(s), n = no(day), w = o.now; if (w && w.k === k) key = w.key; if (w) delete o.now; var z = o.l[key];
+      if (!good) { if (z || Object.keys(o.l).length < V.max) o.l[key] = { d: n + V.days[0], i: 0, w: (z ? z.w : 0) + 1 }; return; }
+      if (!z || n < z.d) return; if (++z.i >= V.days.length) delete o.l[key]; else z.d = n + V.days[z.i];
+    };
+    // 今日出す物（古い順）。b＝教科。3週間より前の物は、もう出さずに片付ける
+    N.due = function (s, day, b) {
+      var o = s.nao, n = no(day); if (!o) return []; Object.keys(o.l).forEach(function (k) { if (n - o.l[k].d > V.old) delete o.l[k]; });
+      return Object.keys(o.l).filter(function (k) { return o.l[k].d <= n && k.split('|')[0] === b; }).sort(function (x, y) { return o.l[x].d - o.l[y].d || o.l[y].w - o.l[x].w; }).map(function (k) { var a = k.split('|'); return { key: k, id: a[1], k: a.slice(2).join('|'), i: o.l[k].i }; });
+    };
+    // 出し直しをはさむ番か。V.every 問に1回まで（出し直しばかりにならないように）
+    N.turn = function (s) { var o = box(s); return ++o.g >= V.every; };
+    N.give = function (s, z, k) { var o = box(s); o.g = 0; o.now = { k: k, key: z.key }; };
+    // 算数のほかの教科：2問あとに、同じ種類のちがう問題
+    N.later = function (s, b, id, k) { var q = box(s).q; if (q.some(function (x) { return x.b === b && x.id === id; })) return; q.push({ b: b, id: id, k: k, n: V.after }); if (q.length > 3) q.shift(); };
+    N.tick = function (s) { var q = s.nao && s.nao.q || []; q.forEach(function (x) { x.n--; }); return q.filter(function (x) { return x.n <= 0; })[0] || null; };
+    N.take = function (s, b) { var q = s.nao && s.nao.q || [], i = q.findIndex(function (x) { return x.b === b && x.n <= 0; }); return i < 0 ? null : q.splice(i, 1)[0]; };
+
+    // ---- むずかしさ（算数・ほかの教科・小さい子の遊びで、同じ決まり。それぞれ別に数える） ----
+    // z＝数を書く所（z.run＝続けて1回目に合った数、z.bad＝続けて外れた数）。fresh＝上げたばかりの段の問題か。返す物：1＝1つ上へ、-1＝1つ下へ（上げたばかりなら、もとへ）、0＝そのまま
+    // o.hasty＝読めないほど早い まちがい（下げる数には入れない）、o.early＝読めないほど早い正解（続いた数には入れない）
+    N.flow = function (z, good, o, fresh) {
+      var M = L.level; if (good) { z.bad = 0; if (!o.early) z.run = (z.run || 0) + 1; if (z.run < M.up) return 0; z.run = 0; return 1; }
+      z.run = 0; if (fresh) { z.bad = 0; return -1; } if (o.hasty) return 0; z.bad = (z.bad || 0) + 1; if (z.bad < M.down) return 0; z.bad = 0; return -1;
+    };
+    // 段が番号だけの物（ほかの教科・小さい子の遊び）。at＝いまの段、max＝いちばん上。新しい段を返す
+    N.level = function (z, at, max, good, o) {
+      var r = N.flow(z, good, o || {}, !!z.up); if (good && z.up && --z.up.n < 1) delete z.up; if (!r) return at; if (r < 0) { delete z.up; return Math.max(0, at - 1); } if (at >= max) return at; z.up = { n: 2 }; return at + 1;
+    };
+    return N;
+  }
+
+  // ---- 途中を1つ空欄にした、小さい問題 ----
+  function near(a) { var c = [a]; [1, -1, 2, 10].forEach(function (d) { if (c.length < 3 && a + d > 0) c.push(a + d); }); return c.map(String); }
+  // 算数。{ q: □のある式か文, a, c, n: うまった式 }。h＝Hint.make の返した物（③の小さな問題を使う）。作れない問題は null
+  function blank(x, h) {
+    var m = /^(\d+)([-+])(\d+)$/.exec(x.k), z = function (q, a) { return { q: q, a: String(a), c: near(a), n: q.replace('□', a) }; };
+    if (m) {
+      var a = +m[1], b = +m[3], f = Math.max(a, b), l = Math.min(a, b), t;
+      if (m[2] === '+') { if (f < 10 && a + b > 10) return z(f + ' ＋ ' + l + ' ＝ ' + f + ' ＋ □ ＋ ' + (l - 10 + f), 10 - f); if (b > 9 && a > 9 && a < 100 && b < 100 && (a % 10) + (b % 10)) { t = a - a % 10 + b - b % 10; return z(a + ' ＋ ' + b + ' ＝ ' + t + ' ＋ □', a % 10 + b % 10); } }
+      else if (a > 10 && a < 20 && b < 10 && a % 10 < b) return z(a + ' − ' + b + ' ＝ 10 − ' + b + ' ＋ □', a - 10); else if (a < 100 && b > 10 && b % 10) return z(a + ' − ' + b + ' ＝ ' + (a - b + b % 10) + ' − □', b % 10);
+    }
+    m = /^(\d+)x(\d+)$/.exec(x.k); if (m && +m[2] > 2) return z(m[1] + ' × ' + m[2] + ' ＝ ' + m[1] * (m[2] - 1) + ' ＋ □', +m[1]);
+    var s = h && h.steps && h.steps.length > 1 ? h.steps[h.steps.length - 2] : null; return s && s.a !== x.a ? { q: s.q.replace(/^([\d ＋−×÷]+) は？$/, '$1 ＝ □'), a: s.a, c: s.c.slice(), n: s.q.replace(/ は？$/, ' ＝ ' + s.a).replace(/？$/, '？ → ' + s.a) + (s.n ? ' ' + s.n : '') } : null;
+  }
+  // 言葉の答え：1文字だけ空欄にした形（「き□うしつ」）。数の答え・1文字の答えは ''。まん中に近い字をかくす
+  // c＝選択肢。ほかの選択肢にも全部ある字はかくさない（かくしても手がかりにならないため）
+  function moji(a, c) { var t = String(a).replace(/《[^》]*》/g, ''), l = Array.from(t); if (l.length < 2 || l.length > 9 || /[\d０-９a-zA-Z＋−×÷＝]/.test(t)) return ''; 
+    var m = Math.floor(l.length / 2), ot = (c || []).map(function (x) { return String(x).replace(/《[^》]*》/g, ''); }).filter(function (x) { return x !== t; }), ok = l.map(function (_, i) { return i; }).filter(function (i) { return !ot.length || !ot.every(function (x) { return x.indexOf(l[i]) >= 0; }); }), pick = function (re) { var o = ok.filter(function (i) { return re.test(l[i]); }); return o.sort(function (a, b) { return Math.abs(a - m) - Math.abs(b - m) || b - a; })[0]; }, i = pick(/[一-龠々]/); if (i === undefined) i = /^[ぁ-んー]+$/.test(t) ? pick(/./) : pick(/[^のはをがにでとも・、。 　]/);   // 漢字があれば漢字をかくす（「の」「は」などをかくしても、意味を考えないため）
+    if (i === undefined) return ''; l[i] = '□'; return l.join('');
+  }
+  var X = { make: make, blank: blank, moji: moji, no: no };
+  if (typeof module !== 'undefined') module.exports = X; else root.Naoshi = X;
+})(typeof window === 'undefined' ? globalThis : window);
