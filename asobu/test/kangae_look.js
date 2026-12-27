@@ -11,7 +11,8 @@ function ng() { bad++; console.log.apply(console, ['NG'].concat([].slice.call(ar
   async function one(z, kind) {
     var w = +z.split('x')[0], h = +z.split('x')[1], cx = await br.newContext({ viewport: { width: w, height: h }, hasTouch: true }), p = await cx.newPage(); p.setDefaultTimeout(15000); var H = await require('./play.js')(p), nm = z + '_' + kind; p.on('pageerror', function (e) { ng(nm, e.message); });
     var shot = async function (k) {
-      var c = await p.evaluate(function () { return [].slice.call(document.querySelectorAll('.cmd button,.cmd .qz,.cmd .qn,.cmd .q0,.cmd .hd,.talk')).filter(function (b) { var q = b.getBoundingClientRect(); return q.width && (q.right > innerWidth + 1 || q.left < -1 || q.bottom > innerHeight + 1); }).map(function (b) { return b.textContent.slice(0, 12); }); });
+      // 問題が替わった直後の一瞬は、下の箱がのびきっていない。少し待っても切れたままの時だけ NG にする
+      for (var c, j = 0; j < 6; j++) { if (j) await p.waitForTimeout(150); c = await p.evaluate(function () { return [].slice.call(document.querySelectorAll('.cmd button,.cmd .qz,.cmd .qn,.cmd .q0,.cmd .hd,.talk')).filter(function (b) { var q = b.getBoundingClientRect(); return q.width && (q.right > innerWidth + 1 || q.left < -1 || q.bottom > innerHeight + 1); }).map(function (b) { return b.textContent.slice(0, 12); }); }); if (!c.length) break; }
       if (c.length) ng(nm, k, '切れ', c.join('/')); await p.screenshot({ path: OUT + '/' + nm + '_' + k + '.png' });
     };
     await p.goto(url); await p.waitForSelector('#go');
