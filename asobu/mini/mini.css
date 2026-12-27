@@ -169,3 +169,5 @@
 @media (max-height:480px){.mi:has(.pt-s.many) .bw-sc,.mi:has(.pt-s.many) .dg-top{left:calc(222px + var(--l));top:calc(12px + var(--t))}.mi:has(.pt-s.many) .dg-map{top:calc(96px + var(--t))}.mi:has(.pt-s.many) .ko-g{top:calc(96px + var(--t))}.mi:has(.pt-c:not(.rl-c)) .pt-s.many p{display:none}
 .mi-pn:has([data-r="l1"]:not([hidden]))>p{display:none}.mi-pn:has(.bw-res>div:nth-child(3)) .bw-res{grid-template-columns:1fr 1fr}.mi-pn:has(.bw-res>div:nth-child(3))>p{font-size:14px;line-height:1.4}.mi:has(.pt-s.many):has(.gf-g) .mi-tip{top:calc(122px + var(--t))}}
 .mi-ask .mi-w{float:left;width:44px;height:44px;font-size:26px}
+/* あつめて ピクニック：説明の帯は、しき物をかくさないように 上へ */
+.mi.mi-pk .mi-tip{bottom:auto;top:calc(66px + var(--t));max-width:58%;font-size:16px}@media (max-width:620px){.mi.mi-pk .mi-tip{max-width:calc(100% - 40px);font-size:14px}}@media (max-height:480px){.mi.mi-pk .mi-tip{top:calc(8px + var(--t));max-width:46%;font-size:13px}}@media (max-aspect-ratio:95/100) and (min-width:621px){.mi.mi-pk .mi-tip{max-width:40%}}@media (max-width:620px){.mi.mi-pk .mi-tip{max-width:44%;font-size:12px}}
