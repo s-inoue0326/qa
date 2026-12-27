@@ -152,7 +152,7 @@ Object.keys(R.mode).forEach(function (hard) { ['random', 'normal'].forEach(funct
   });
   R.egg.list.map(function (x) { return x.type; }).forEach(function (t) { for (var n = 0; n < 7; n++) need.push(art.egg.src.replace('{t}', t).replace('{n}', n)); }); need.forEach(function (f) { if (!fs.existsSync(P + f)) ng('絵がない ' + f); });
   var s = C.newSave(9), k = 0, day = 1; s.friend = 'p1'; s.friends = ['p1', 'e01'];
-  var ask = function (n) { for (var i = 0; i < n; i++) C.quizDone(s, null, 0, { step: 1, k: 't' + k++, sec: 4, right: true }, true, '2026-12-' + (10 + day)); }, news = function () { var l = s.news || []; s.news = []; return l.map(function (x) { return x.k; }).join(); };
+  var ask = function (n) { for (var i = 0; i < n; i++) C.quizDone(s, null, 0, { step: 1, k: 't' + k++, sec: 4, right: true }, true, '2026-12-' + (10 + day)); }, news = function () { var l = s.news || []; s.news = []; return l.map(function (x) { return x.k; }).filter(function (k) { return k !== 'got'; }).join(); };
   ask(9); if (news()) ng('9問で たまご'); ask(1); if (news() !== 'egg') ng('10問で たまごが出ない'); var ch = C.T.eggChoice(s.hero, s.friends); if (ch.length !== 2 || ch[0].type === ch[1].type) ng('えらぶ たまご'); C.T.eggWarm(s.hero, ch[0].id);
   if (!C.egg(s) || C.egg(s).left !== 5) ng('あと5もん'); ask(5); if (news() !== 'hatch' || s.friends.indexOf(ch[0].id) < 0) ng('かえらない'); s.friend = ch[0].id; if (C.stage(s, s.friend) !== 1 || C.fuseGauge(s) != null) ng('生まれてすぐ進化');
   ask(50); if (C.stage(s, s.friend) !== 1) ng('1日で進化'); day++; ask(1); if (news().split(',').indexOf('grow') < 0 || C.stage(s, s.friend) !== 2) ng('1回目の進化'); if (C.fuseGauge(s) != null || C.toEvolve(s, s.friend) !== 29) ng('2の姿で合体 ' + C.toEvolve(s, s.friend));
