@@ -19,8 +19,11 @@ N.done(s, 'ma|3|8+5', true, day(1), '8+5'); A.strictEqual(N.due(s, day(3), 'ma')
 N.done(s, 'ma|3|8+5', false, day(0), '8+5'); A.strictEqual(N.due(s, day(30), 'ma').length, 0, '古い物は片付ける');
 
 // 算数：まちがえた問題が次の日に出る。4問に1回まで
-s = C.newSave(2); C.T.setGrade(s.hero, 1, 3); C.quizDone(s, null, 0, { step: 3, k: '8+5', right: false, sec: 5 }, true, day(0));
-var seen = 0; for (i = 0; i < 12; i++) if (C.maMake(s, 3, rnd, day(1)).x.k === '8+5') seen++; A(seen >= 1 && seen <= 5, '出し直し ' + seen);
+s = C.newSave(2); C.T.setGrade(s.hero, 1, 6); C.quizDone(s, null, 0, { step: 3, k: '8+5', right: false, sec: 5 }, true, day(0));
+var seen = 0; for (i = 0; i < 18; i++) if (C.maMake(s, s.hero.now, rnd, day(1)).x.k === '8+5') seen++; A(seen >= 1 && seen <= 5, '出し直し ' + seen);
+
+// いまの段より上の問題は、出し直さない
+s = C.newSave(2); C.T.setGrade(s.hero, 1, 6); C.quizDone(s, null, 0, { step: 3, k: '8+5', right: false, sec: 5 }, true, day(0)); s.hero.now = 1; for (i = 0; i < 30; i++) A.notStrictEqual(C.maMake(s, 1, rnd, day(1)).x.k, '8+5');
 
 // ほかの教科：2問あとに、同じ種類のちがう問題
 s = C.newSave(3); C.T.setGrade(s.hero, 1, 1); Object.keys(C.SUBS).forEach(function (b) { C.setSub(s, b, 0, true); }); var l = C.subOn(s); A(l.length, '教科'); console.log('教科', l.join());

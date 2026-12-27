@@ -12,7 +12,7 @@
     // 1問の結果を書きとめる。good＝1回目に、助けなしで合った。出し直しで数を変えた問題（now）は、もとの問題の結果として数える
     N.done = function (s, key, good, day, k) {
       var o = box(s), n = no(day), w = o.now; if (w && w.k === k) key = w.key; if (w) delete o.now; var z = o.l[key];
-      if (!good) { if (z || Object.keys(o.l).length < V.max) o.l[key] = { d: n + V.days[0], i: 0, w: (z ? z.w : 0) + 1 }; return; }
+      if (!good) { if (!z) { var ks = Object.keys(o.l); if (ks.length >= V.max) delete o.l[ks.sort(function (x, y) { return o.l[x].d - o.l[y].d; })[0]]; } o.l[key] = { d: n + V.days[0], i: 0, w: (z ? z.w : 0) + 1 }; return; }
       if (!z || n < z.d) return; if (++z.i >= V.days.length) delete o.l[key]; else z.d = n + V.days[z.i];
     };
     // 今日出す物（古い順）。b＝教科。3週間より前の物は、もう出さずに片付ける
@@ -49,11 +49,11 @@
     var m = /^(\d+)([-+])(\d+)$/.exec(x.k), z = function (q, a) { return { q: q, a: String(a), c: near(a), n: q.replace('□', a) }; };
     if (m) {
       var a = +m[1], b = +m[3], f = Math.max(a, b), l = Math.min(a, b), t;
-      if (m[2] === '+') { if (f < 10 && a + b > 10) return z(f + ' ＋ ' + l + ' ＝ ' + f + ' ＋ □ ＋ ' + (l - 10 + f), 10 - f); if (b > 9 && a > 9 && a < 100 && b < 100 && (a % 10) + (b % 10)) { t = a - a % 10 + b - b % 10; return z(a + ' ＋ ' + b + ' ＝ ' + t + ' ＋ □', a % 10 + b % 10); } }
+      if (m[2] === '+') { if (f < 10 && a + b > 10) return z(a + ' ＋ ' + b + ' ＝ ' + f + ' ＋ □ ＋ ' + (l - 10 + f), 10 - f); if (b > 9 && a > 9 && a < 100 && b < 100 && (a % 10) + (b % 10)) { t = a - a % 10 + b - b % 10; return z(a + ' ＋ ' + b + ' ＝ ' + t + ' ＋ □', a % 10 + b % 10); } }
       else if (a > 10 && a < 20 && b < 10 && a % 10 < b) return z(a + ' − ' + b + ' ＝ 10 − ' + b + ' ＋ □', a - 10); else if (a < 100 && b > 10 && b % 10) return z(a + ' − ' + b + ' ＝ ' + (a - b + b % 10) + ' − □', b % 10);
     }
     m = /^(\d+)x(\d+)$/.exec(x.k); if (m && +m[2] > 2) return z(m[1] + ' × ' + m[2] + ' ＝ ' + m[1] * (m[2] - 1) + ' ＋ □', +m[1]);
-    var s = h && h.steps && h.steps.length > 1 ? h.steps[h.steps.length - 2] : null; return s && s.a !== x.a ? { q: s.q.replace(/^([\d ＋−×÷]+) は？$/, '$1 ＝ □'), a: s.a, c: s.c.slice(), n: s.q.replace(/ は？$/, ' ＝ ' + s.a).replace(/？$/, '？ → ' + s.a) + (s.n ? ' ' + s.n : '') } : null;
+    var s = h && h.steps && h.steps.length > 1 ? h.steps[h.steps.length - 2] : null; return s && s.a !== x.a ? { q: s.q.replace(/^([\d ＋−×÷]+) は？$/, '$1 ＝ □'), a: s.a, c: s.c.slice(), n: s.q.replace(/ は？$/, ' ＝ ' + s.a).replace(/？$/, '？ → ' + s.a) + (s.n && s.n.indexOf(String(x.a)) < 0 ? ' ' + s.n : '') } : null;
   }
   // 言葉の答え：1文字だけ空欄にした形（「き□うしつ」）。数の答え・1文字の答えは ''。まん中に近い字をかくす
   // c＝選択肢。ほかの選択肢にも全部ある字はかくさない（かくしても手がかりにならないため）
