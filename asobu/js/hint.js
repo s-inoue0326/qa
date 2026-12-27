@@ -6,12 +6,12 @@
 (function (root) {
   'use strict';
   function uniq(l) { return l.filter(function (v, i) { return l.indexOf(v) === i; }); }
-  // 小さな問題を1つ。まちがいは近い数から2つ（0より小さい数は出さない）
+  // 小さな問題を1つ。まちがいは近い数から3つ（0より小さい数は出さない）
   function st(q, a, d, n) {
-    var c = [a]; (d || [1, -1, 2, 10]).concat([1, 2, 3]).forEach(function (x) { if (c.length < 3 && a + x >= 0 && c.indexOf(a + x) < 0) c.push(a + x); });
+    var c = [a]; (d || [1, -1, 2, 10]).concat([1, 2, 3]).forEach(function (x) { if (c.length < 4 && a + x >= 0 && c.indexOf(a + x) < 0) c.push(a + x); });
     return { q: q, a: String(a), c: c.map(String), n: n || '' };
   }
-  function pick(q, a, wrong, n) { return { q: q, a: String(a), c: uniq([a].concat(wrong).map(String)).slice(0, 3), n: n || '' }; }
+  function pick(q, a, wrong, n) { return { q: q, a: String(a), c: uniq([a].concat(wrong).map(String)).slice(0, 4), n: n || '' }; }
   function fin(x, q) { return { q: q, a: x.a, c: x.c.slice(), n: '' }; }                         // さいごの1つ：もとの問題の答え
   var P = ['一', '十', '百', '千'];
   function digits(n) { return String(n).split('').reverse().map(Number); }
@@ -99,7 +99,7 @@
   }
   function box(x) {
     var m = /^(\d+)([＋−])□＝(\d+)$/.exec(x.k), a = +m[1], c = +m[3], up = m[2] === '＋', all = up ? c : a, part = up ? a : c;
-    return { look: up ? a + 'に いくつたすと、' + c + 'になるかな？ 全体は ' + c + 'だね。' : a + 'から いくつとると、' + c + 'になるかな？ 全体は ' + a + 'だね。', show: { t: 'tape', all: String(all), p: [[part, String(part)], [all - part, '□']] }, say: '全体から、分かっている分をとると □がのこるよ。', steps: [pick('全体の数は どれ？', all, [part, all + part]), fin(x, all + ' − ' + part + ' は？')] };
+    return { look: up ? a + 'に いくつたすと、' + c + 'になるかな？ 全体は ' + c + 'だね。' : a + 'から いくつとると、' + c + 'になるかな？ 全体は ' + a + 'だね。', show: { t: 'tape', all: String(all), p: [[part, String(part)], [all - part, '□']] }, say: '全体から、分かっている分をとると □がのこるよ。', steps: [pick('全体の数は どれ？', all, [part, all + part, all + (part === 1 ? 2 : 1)]), fin(x, all + ' − ' + part + ' は？')] };
   }
   function mixed(x) {
     var m = /^（(\d+)＋(\d+)）×(\d+)$/.exec(x.k), a, b, c, s; if (m) { a = +m[1]; b = +m[2]; c = +m[3]; return { look: '（ ）があるね。（ ）の中を いちばん先に計算するよ。', show: { t: 'mark', hot: '（' + a + ' ＋ ' + b + '）', post: ' × ' + c }, say: '色のついた所を先に計算するよ。', steps: [st(a + ' ＋ ' + b + ' は？', a + b, [1, -1, 10])].concat(a + b > 10 && (a + b) % 10 ? partSteps(a + b, c) : [], fin(x, (a + b) + ' × ' + c + ' は？')) }; }
@@ -136,26 +136,27 @@
     return { look: nm + 'の位までのがい数だね。その1つ下の位の数字だけを見るよ。', show: { t: 'digits', d: ds, hot: ds.map(function (_, j) { return j === i; }) }, say: '0〜4なら切り捨て、5〜9なら切り上げ。', steps: [st(nm + 'の位の、1つ下の数字は？', d, [1, -1, 2]), pick(d + 'は どっち？', up ? '切り上げ' : '切り捨て', [up ? '切り捨て' : '切り上げ'], up ? nm + 'の位を 1ふやして、下は全部0にする。' : nm + 'の位はそのまま、下は全部0にする。'), fin(x, 'がい数にすると？')] };
   }
   function big(x) {
-    var m = /^(\d+)(万|億|兆)(10|100)$/.exec(x.k), n = m[1], u = m[2], k = +m[3], z = k === 10 ? 1 : 2, e = n === '3' ? 4 : 3; return { look: k + '倍すると、位はいくつ上がるかな？', show: { t: 'lines', l: [e + 'を ' + k + '倍すると ' + e * k, e + '万を ' + k + '倍すると ' + e * k + '万'] }, say: '同じように、' + n + u + 'でも考えてみよう。', steps: [pick(k + '倍すると、0は何こふえる？', z + 'こ', [(3 - z) + 'こ', '3こ']), fin(x, n + ' × ' + k + ' に「' + u + '」をつけると？')] };
+    var m = /^(\d+)(万|億|兆)(10|100)$/.exec(x.k), n = m[1], u = m[2], k = +m[3], z = k === 10 ? 1 : 2, e = n === '3' ? 4 : 3; return { look: k + '倍すると、位はいくつ上がるかな？', show: { t: 'lines', l: [e + 'を ' + k + '倍すると ' + e * k, e + '万を ' + k + '倍すると ' + e * k + '万'] }, say: '同じように、' + n + u + 'でも考えてみよう。', steps: [pick(k + '倍すると、0は何こふえる？', z + 'こ', [(3 - z) + 'こ', '3こ', '4こ']), fin(x, n + ' × ' + k + ' に「' + u + '」をつけると？')] };
   }
   // ── 図形
-  function angle(x) { var m = /^(180|360)-(\d+)$/.exec(x.k), t = +m[1], a = +m[2]; return { look: t === 180 ? '一直線の角は、直角（90°）の2つ分。何度かな？' : '1回転の角は、直角（90°）の4つ分。何度かな？', show: { t: 'angle', all: t, a: a }, say: 'オレンジの所が知りたい角だよ。', steps: [pick(t === 180 ? '一直線の角は 何度？' : '1回転の角は 何度？', t + '°', ['90°', (540 - t) + '°']), fin(x, t + ' − ' + a + ' は？')] }; }
+  function angle(x) { var m = /^(180|360)-(\d+)$/.exec(x.k), t = +m[1], a = +m[2]; return { look: t === 180 ? '一直線の角は、直角（90°）の2つ分。何度かな？' : '1回転の角は、直角（90°）の4つ分。何度かな？', show: { t: 'angle', all: t, a: a }, say: 'オレンジの所が知りたい角だよ。', steps: [pick(t === 180 ? '一直線の角は 何度？' : '1回転の角は 何度？', t + '°', ['90°', (540 - t) + '°', '270°']), fin(x, t + ' − ' + a + ' は？')] }; }
   function area(x) {
-    var m = /^S(\d+)x(\d+)$/.exec(x.k), a = +m[1], b = +m[2], l = [pick('長方形の面積 ＝ たて □ よこ', '×', ['＋', '−'])]; if (a > 10) l.push(st('10 × ' + b + ' は？', 10 * b, [10, -10, b]), st((a - 10) + ' × ' + b + ' は？', (a - 10) * b, [b, -b, 1]));
+    var m = /^S(\d+)x(\d+)$/.exec(x.k), a = +m[1], b = +m[2], l = [pick('長方形の面積 ＝ たて □ よこ', '×', ['＋', '−', '÷'])]; if (a > 10) l.push(st('10 × ' + b + ' は？', 10 * b, [10, -10, b]), st((a - 10) + ' × ' + b + ' は？', (a - 10) * b, [b, -b, 1]));
     return { look: '面積は、1辺1cmの正方形（1㎠）が いくつならぶかだよ。', show: { t: 'rect', a: a, b: b }, say: 'たてに ' + a + '個、よこに ' + b + '個ならんでいるよ。', steps: l.concat(fin(x, a > 10 ? 10 * b + ' ＋ ' + (a - 10) * b + ' は？' : a + ' × ' + b + ' は？')) };
   }
   // ── 文章題：何を聞かれているか → 図 → 式 → 計算
+  function wari(a, b) { return Math.max(a, b) + ' ÷ ' + Math.min(a, b); }   // 式をえらぶ所の、わり算のまちがい
   function word(x) {
     var m = /^w(\d+):(\d+),(\d+)$/.exec(x.k), w = m[1], a = +m[2], b = +m[3], k = w.slice(-1), n = a * b, sub = 0, end = '', look, show, say, f, calc = [];
     if (w === '40') { k = '4'; var t = a; a = b; b = t; } if (w === '41') return change(a, b, x); if (w === '42') k = 'x';
-    if (k === '0') { look = '「もらうと、ぜんぶで」とあるね。ふえるのかな、へるのかな？'; show = { t: 'tape', all: '？', p: [[a, a], [b, b]] }; say = '2つを合わせた長さが、知りたい数だよ。'; f = [a + ' ＋ ' + b, a + ' − ' + b]; if (a < b) f[1] = b + ' − ' + a; sub = 1; }
-    if (k === '1') { look = '「ちがいは」とあるね。2つの数の どちらが どれだけ多いかな？'; show = { t: 'tape2', p: [[a, a], [b, b]] }; say = '長さのちがう所が、知りたい数だよ。'; f = [a + ' − ' + b, a + ' ＋ ' + b]; sub = -1; }
-    if (k === '2') { look = '「使うと、のこりは」とあるね。ふえるのかな、へるのかな？'; show = { t: 'tape', all: a, p: [[b, b], [a - b, '？']] }; say = '全体から、使った分をとったのこりだよ。'; f = [a + ' − ' + b, a + ' ＋ ' + b]; sub = -1; }
-    if (k === '3') { look = '同じ数ずつ、何人分あるかな？ 1人分の数と、人数をさがそう。'; show = { t: 'rows', n: n, w: a }; say = 'よこ1列が 1人分。' + a + 'が ' + b + '人分あるよ。'; f = [a + ' × ' + b, a + ' ＋ ' + b, b > a ? b + ' − ' + a : a + ' − ' + b]; }
-    if (k === '4') { look = '同じ数ずつ分けるんだね。全部の数と、人数をさがそう。'; show = { t: 'tape', all: n, p: Array.apply(null, Array(a)).map(function () { return [1, '？']; }) }; say = '全体を ' + a + '人で、同じ長さに分けるよ。'; f = [n + ' ÷ ' + a, n + ' × ' + a, n + ' − ' + a]; }
-    if (k === '5') { look = a + 'ずつ、ふくろに入れるんだね。全部の中に、' + a + 'のまとまりは いくつあるかな？'; show = { t: 'rows', n: n, w: a }; say = 'よこ1列が 1ふくろ分。何列ある？'; f = [n + ' ÷ ' + a, n + ' × ' + a, n + ' − ' + a]; }
-    if (k === '6') { look = '1ふくろに ' + b + '入っていて、それが何ふくろあるかな？'; show = { t: 'tape', all: '？', p: Array.apply(null, Array(a)).map(function () { return [1, b]; }) }; say = b + 'が ' + a + 'ふくろ分あるよ。'; f = [b + ' × ' + a, b + ' ＋ ' + a, b + ' − ' + a]; calc = partSteps(b, a); }
-    if (k === 'x') { look = '「何倍？」だから、赤の長さを1と見よう。青の中に、赤はいくつ分入るかな？'; show = { t: 'tape', all: n + 'm', p: Array.apply(null, Array(b)).map(function () { return [1, a]; }) }; say = '青いリボンを、赤の ' + a + 'mずつで区切ったよ。'; f = [n + ' ÷ ' + a, n + ' − ' + a, n + ' × ' + a]; }
+    if (k === '0') { look = '「もらうと、ぜんぶで」とあるね。ふえるのかな、へるのかな？'; show = { t: 'tape', all: '？', p: [[a, a], [b, b]] }; say = '2つを合わせた長さが、知りたい数だよ。'; f = [a + ' ＋ ' + b, a + ' − ' + b]; if (a < b) f[1] = b + ' − ' + a; sub = 1; f.push(a + ' × ' + b, wari(a, b)); }
+    if (k === '1') { look = '「ちがいは」とあるね。2つの数の どちらが どれだけ多いかな？'; show = { t: 'tape2', p: [[a, a], [b, b]] }; say = '長さのちがう所が、知りたい数だよ。'; f = [a + ' − ' + b, a + ' ＋ ' + b, a + ' × ' + b, wari(a, b)]; sub = -1; }
+    if (k === '2') { look = '「使うと、のこりは」とあるね。ふえるのかな、へるのかな？'; show = { t: 'tape', all: a, p: [[b, b], [a - b, '？']] }; say = '全体から、使った分をとったのこりだよ。'; f = [a + ' − ' + b, a + ' ＋ ' + b, a + ' × ' + b, wari(a, b)]; sub = -1; }
+    if (k === '3') { look = '同じ数ずつ、何人分あるかな？ 1人分の数と、人数をさがそう。'; show = { t: 'rows', n: n, w: a }; say = 'よこ1列が 1人分。' + a + 'が ' + b + '人分あるよ。'; f = [a + ' × ' + b, a + ' ＋ ' + b, b > a ? b + ' − ' + a : a + ' − ' + b, wari(a, b)]; }
+    if (k === '4') { look = '同じ数ずつ分けるんだね。全部の数と、人数をさがそう。'; show = { t: 'tape', all: n, p: Array.apply(null, Array(a)).map(function () { return [1, '？']; }) }; say = '全体を ' + a + '人で、同じ長さに分けるよ。'; f = [n + ' ÷ ' + a, n + ' × ' + a, n + ' − ' + a, n + ' ＋ ' + a]; }
+    if (k === '5') { look = a + 'ずつ、ふくろに入れるんだね。全部の中に、' + a + 'のまとまりは いくつあるかな？'; show = { t: 'rows', n: n, w: a }; say = 'よこ1列が 1ふくろ分。何列ある？'; f = [n + ' ÷ ' + a, n + ' × ' + a, n + ' − ' + a, n + ' ＋ ' + a]; }
+    if (k === '6') { look = '1ふくろに ' + b + '入っていて、それが何ふくろあるかな？'; show = { t: 'tape', all: '？', p: Array.apply(null, Array(a)).map(function () { return [1, b]; }) }; say = b + 'が ' + a + 'ふくろ分あるよ。'; f = [b + ' × ' + a, b + ' ＋ ' + a, b + ' − ' + a, b + ' ÷ ' + a]; calc = partSteps(b, a); }
+    if (k === 'x') { look = '「何倍？」だから、赤の長さを1と見よう。青の中に、赤はいくつ分入るかな？'; show = { t: 'tape', all: n + 'm', p: Array.apply(null, Array(b)).map(function () { return [1, a]; }) }; say = '青いリボンを、赤の ' + a + 'mずつで区切ったよ。'; f = [n + ' ÷ ' + a, n + ' − ' + a, n + ' × ' + a, n + ' ＋ ' + a]; }
     if (sub) { calc = addsub({ k: a + (sub > 0 ? '+' : '-') + b, a: x.a, c: x.c }).steps; end = calc.pop().q; }   // 計算の所は、同じ数の計算問題と同じ考え方で
     if (w === '40') calc = longdiv({ k: n + '÷' + a, a: x.a, c: x.c }).steps.slice(0, -1);
     return { look: look, show: show, say: say, steps: [pick('どの式で計算する？', f[0], f.slice(1))].concat(calc, fin(x, end || f[0] + ' を計算すると？')) };

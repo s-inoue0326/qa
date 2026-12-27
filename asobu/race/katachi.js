@@ -25,7 +25,7 @@
   function sum(h) { return h.join().split(',').reduce(function (a, b) { return a + +b; }, 0); }
   function count(lv, r) {
     var N = [[4, 5], [6, 7], [8, 10], [10, 13]][lv - 1], h, i; for (i = 0; i < 60; i++) { h = pile(r, int(r, N[0], N[1]), lv < 2 ? 2 : 3); if (lv < 3 || hidden(h)) break; }
-    var n = sum(h), v = n - hidden(h), c = [n], w = [], z; [v, n + 1, n - 1, n + 2].forEach(function (x) { if (c.length < 3 && x > 0 && c.indexOf(x) < 0) c.push(x); });
+    var n = sum(h), v = n - hidden(h), c = [n], w = [], z; [v, n + 1, n - 1, n + 2, n - 2].forEach(function (x) { if (c.length < 4 && x > 0 && c.indexOf(x) < 0) c.push(x); });
     for (z = 0; z < 3; z++) { v = 0; h.forEach(function (l) { l.forEach(function (x) { if (x > z) v++; }); }); if (v) w.push(v); }
     return { q: 'つみ木《き》は、全部《ぜんぶ》で何《なん》こ？', a: String(n), c: mix(c, r).map(String), fig: { t: 'iso', h: h }, id: 'cnt' + h, full: 'つみ木《き》は ' + n + 'こ', how: '下《した》のだんから ' + w.join('こ・') + 'こ' + (hidden(h) ? '。かくれた つみ木《き》も数《かぞ》える' : '') };
   }
@@ -35,7 +35,7 @@
   function foot(h) { return h.map(function (l) { return l.map(function (x) { return x ? 1 : 0; }); }); }
   function top(lv, r) {
     var h = pile(r, [4, 6, 8, 10][lv - 1], lv < 2 ? 2 : 3), a = foot(h), l = [a], W = [''], i, b, x, y;
-    for (i = 0; i < 200 && l.length < 3; i++) { b = i % 2 || lv < 3 ? a.map(function (p) { return p.slice(); }) : a[0].map(function (_, x) { return a.map(function (p) { return p[x]; }); }); if (i % 2 || lv < 3) { x = int(r, 0, 2); y = int(r, 0, 2); b[y][x] = 1 - b[y][x]; } if (sum(b) > 1 && !l.some(function (p) { return slide(p) === slide(b); })) { l.push(b); W.push(i % 2 || lv < 3 ? (sum(b) > sum(a) ? 'つみ木《き》が無《な》い所《ところ》まで、色《いろ》がついている' : 'つみ木《き》がある所《ところ》に、色《いろ》が足《た》りない') : '左右《さゆう》が逆《ぎゃく》になっている'); } }
+    for (i = 0; i < 400 && l.length < 4; i++) { b = i % 2 || lv < 3 ? a.map(function (p) { return p.slice(); }) : a[0].map(function (_, x) { return a.map(function (p) { return p[x]; }); }); if (i % 2 || lv < 3) { x = int(r, 0, 2); y = int(r, 0, 2); b[y][x] = 1 - b[y][x]; } if (sum(b) > 1 && !l.some(function (p) { return slide(p) === slide(b); })) { l.push(b); W.push(i % 2 || lv < 3 ? (sum(b) > sum(a) ? 'つみ木《き》が無《な》い所《ところ》まで、色《いろ》がついている' : 'つみ木《き》がある所《ところ》に、色《いろ》が足《た》りない') : '左右《さゆう》が逆《ぎゃく》になっている'); } }
     return figs({ q: '上《うえ》から見《み》ると、どれ？', fig: { t: 'iso', h: h }, id: 'top' + h }, l.map(function (p) { return { t: 'top', h: p }; }), r, W);
   }
   // ---- 回すと同じ形 ----
@@ -47,11 +47,11 @@
   function spin(g, n) { while (n-- > 0) g = rot(g); return g; }
   function turn(lv, r) {
     var k = lv < 3 ? int(r, 0, 3) : int(r, lv > 3 ? 2 : 0, 5), g = grid(MARU[k]), n = lv < 3 ? 1 : int(r, 1, 3), l = [spin(g, n)], o, i; if (lv > 2) l.push(spin(flip(g), int(r, 0, 3)));   // 3段目から、うら返しの形がまざる
-    for (i = 0; i < 60 && l.length < 3; i++) { o = grid(MARU[int(r, 0, MARU.length - 1)]); if (l.concat([g, flip(g)]).every(function (p) { return !same(o, p); })) l.push(spin(o, int(r, 0, 3))); }
+    for (i = 0; i < 200 && l.length < 4; i++) { o = grid(MARU[int(r, 0, MARU.length - 1)]); if (l.concat([g, flip(g)]).every(function (p) { return !same(o, p); })) l.push(spin(o, int(r, 0, 3))); }
     return figs({ q: '回《まわ》すと同《おな》じになるのは、どれ？', fig: { t: 'maru', g: g }, id: 'turn' + k + n }, l.map(function (p) { return { t: 'maru', g: p }; }), r, l.map(function (p) { return same(p, flip(g)) ? 'うら返《がえ》しの形《かたち》は、回《まわ》しても重《かさ》ならない' : 'でっぱりの場所《ばしょ》がちがう'; }));
   }
   // 選ぶ物が図の問題。l の1つ目が答え。W＝それを選んだ時の「なぜちがうか」（hows、c と同じ並び）
-  function figs(q, l, r, W) { var o = mix([0, 1, 2], r), N = ['あ', 'い', 'う']; q.c = N.slice(0, l.length); q.cf = o.map(function (i) { return l[i]; }); q.hows = o.map(function (i) { return i ? W[i] : ''; }); q.a = N[o.indexOf(0)]; q.full = '「' + q.a + '」'; return q; }
+  function figs(q, l, r, W) { var o = mix(l.map(function (_, i) { return i; }), r), N = ['あ', 'い', 'う', 'え']; q.c = N.slice(0, l.length); q.cf = o.map(function (i) { return l[i]; }); q.hows = o.map(function (i) { return i ? W[i] : ''; }); q.a = N[o.indexOf(0)]; q.full = '「' + q.a + '」'; return q; }
 
   function make(lv, r, kind) { lv = Math.max(1, Math.min(4, Math.round(lv) || 1)); r = r || Math.random; var q = { cnt: count, top: top, turn: turn }[kind || ['cnt', 'top', 'turn'][int(r, 0, 2)]](lv, r); q.kata = lv; return q; }
   function next(o, ok) { o.r = ok ? (o.r || 0) + 1 : 0; o.w = ok ? 0 : (o.w || 0) + 1; if (o.w >= 2) { o.lv = Math.max(1, o.lv - 1); o.w = 0; } if (o.r >= 5) { o.lv = Math.min(4, o.lv + 1); o.r = 0; } return o; }
