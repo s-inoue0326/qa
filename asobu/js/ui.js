@@ -309,6 +309,7 @@
   function bookPic(b) { return '<svg viewBox="0 0 60 72" aria-hidden="true"><rect x="4" y="4" width="52" height="64" rx="5" fill="' + (b ? b.c : '#fff') + '" stroke="#14285e" stroke-width="4"/>' + (b ? '<rect x="4" y="4" width="11" height="64" fill="' + b.c2 + '"/><rect x="21" y="18" width="28" height="12" rx="2" fill="#fff"/>' : '<path d="M14 20h32M14 32h32M14 44h22" stroke="#8a94b5" stroke-width="4"/>') + '</svg>'; }
   function bookOf(k) { return k && (k.bk || k.pg) ? '<div class="kkb">' + (k.bk ? bookPic(k.bk) + '「' + esc(k.bk.t) + '」' : '') + (k.pg ? ' ' + k.pg + 'ページ' : '') + '</div>' : ''; }
   // 食べる前の確認。撮った写真と、読めた問題（数と初めの3問）を見せる。返事：食べさせる紙の一覧、または 'cam'（撮り直す）
+  var KCHK = -1;   // 確認の画面を出している場面。知らせ（Yomu.on）と1秒ごとの見回りが重なっても、2枚出さない
   async function kamiCheck() {
     await Pack.own(); var me = scene, U = {}, r = null, BK = await Pack.books(), PICK = '', done = {};
     while (!r) {
@@ -335,7 +336,7 @@
     var me = scene, D = today(), q, u, i, L; if (!J && !id) { await Yomu.load(); if (me !== scene) return; J = mine(); }
     if (J) {
       C.owDay(s, D); if (due()) {                // 読み終わった。中身を見せて、「食べさせる」を押した紙だけを食べる
-        L = await kamiCheck(); if (me !== scene) return; if (L === 'cam') return toToru(); await Pack.own(); if (me !== scene) return; L.forEach(function (p) { p.yes = 1; }); claim(); L = L.filter(function (p) { return p.own; });
+        if (KCHK === me) return; KCHK = me; L = await kamiCheck().finally(function () { if (KCHK === me) KCHK = -1; }); if (me !== scene) return; if (L === 'cam') return toToru(); await Pack.own(); if (me !== scene) return; L.forEach(function (p) { p.yes = 1; }); claim(); L = L.filter(function (p) { return p.own; });
         if (L.length) { u = await Yomu.img(L[0]).catch(function () { return ''; }); if (u) { i = new Image(); i.src = u; await i.decode().catch(function () { u = ''; }); } q = Pack.all().filter(function (k) { return L.some(function (p) { return p.id === k.id; }); }); AUTO = true; if (me !== scene || !await eat(q, L.reduce(function (a, p) { return a + p.n; }, 0), u || undefined)) return; if (u) URL.revokeObjectURL(u); me = scene; if (!await absorb(function () { return Promise.resolve(); })) return; }
       } else if (Yomu.left() && !J.ate) { J.ate = 1; Yomu.keep(); T.wait(1200).then(function () { if (Yomu.left()) toast('紙を読んでいるよ。読めたら 見せるね！'); }); }
       if (!Yomu.left() && !Yomu.of('ok').length && !Yomu.bad().length && Yomu.of('book').length) return bookOnly();
