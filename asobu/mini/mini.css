@@ -151,3 +151,5 @@
 @media (max-width:620px){.mi .mi-row button[data-v="k"]{font-size:13px;padding:2px 0}}
 /* 10本まで 1画面に収める（iPad の横） */
 @media (min-width:1000px) and (min-height:481px){.mi-games{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}.mi-games b{font-size:17px}.mi-games span{font-size:13px;padding:6px 4px 10px}}
+@media (max-width:620px){.mi:has(.gf-g) .mi-msg.dg{top:31%}}
+@media (max-height:480px){.mi:has(.gf-g) .mi-tip{left:calc(12px + var(--l));top:calc(62px + var(--t));bottom:auto;transform:none;max-width:38vw;text-align:left}.mi:has(.gf-g) .mi-msg.dg{top:26%}}

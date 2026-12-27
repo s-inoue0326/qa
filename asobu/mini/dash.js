@@ -70,7 +70,7 @@
       var last = q.kind === 'hole' ? q.items.length : 0; g.innerHTML = '<p>' + F(say || q.say) + '</p>' + (q.model ? '<div class="ds-m">' + strip(q.model, { grp: help > 0 ? q.grp : 0 }) + '</div>' : '') + rows({ pad: q.model ? q.model.length : 0, hide: left, upto: last, grp: help > 0 && !q.num ? q.grp : 0, dif: help > 0 && q.dif, fresh: fresh });
     }
     function hud() {
-      var h = X.$('.pt-s'), two = S.p2 !== '0'; if (!h) { h = document.createElement('div'); h.className = 'pt-s ds-s'; X.hud.appendChild(h); } h.innerHTML = (two ? [0, 1] : [0]).map(function (i) { return '<div class="' + (two && i === who ? 'on' : '') + '" style="--c:' + COL[i] + '">' + (two ? '<span>' + F(NIN[i]) + '</span>' : '') + '<b>' + stars(i) + '</b><small>' + F('星《ほし》') + '</small></div>'; }).join('') + '<p>' + (zi + 1) + '/' + ZN + '</p>';
+      var h = X.$('.pt-s'), two = S.p2 !== '0'; if (!h) { h = document.createElement('div'); h.className = 'pt-s ds-s'; X.hud.appendChild(h); } h.innerHTML = (two ? [0, 1] : [0]).map(function (i) { return '<div class="' + (two && i === who ? 'on' : '') + '" style="--c:' + COL[i] + '">' + (two ? '<span>' + F(NIN[i]) + '</span>' : '') + '<b>' + stars(i) + '</b><small>★</small></div>'; }).join('') + '<p>' + (zi + 1) + '/' + ZN + '</p>';
     }
 
     // ---- 操作：とびらをタッチ（キーは 左右で えらんで 決定） ----

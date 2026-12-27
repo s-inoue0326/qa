@@ -66,7 +66,7 @@
     // ---- 操作：ボタンで足す・1つもどす・できた ----
     function frac(s) { return F(s).replace(/\{(\d+)\/(\d+)\}/g, '<span class="ck-f" aria-label="$2分の$1"><i>$1</i><i>$2</i></span>').replace(/(\d+)\/(\d+)/g, '<span class="ck-f" aria-label="$2分の$1"><i>$1</i><i>$2</i></span>'); }
     function hud(say) {
-      var h = X.$('.pt-s'); X.el.classList.toggle('ck-k', !!o && o.t === 'bake'); X.el.classList.toggle('ck-2', S.p === '2'); if (!h) { h = document.createElement('div'); h.className = 'pt-s ck-s'; X.hud.appendChild(h); } h.innerHTML = (S.p === '2' ? [0, 1] : [0]).map(function (i) { return '<div class="' + (S.p === '2' && i === who ? 'on' : '') + '" style="--c:' + COL[i] + '">' + (S.p === '2' ? '<span>' + F(NIN[i]) + '</span>' : '') + '<b>' + stars(i) + '</b><small>' + F('星《ほし》') + '</small></div>'; }).join('') + (o ? '<p>' + (o.cake + 1) + F('つ目《め》のケーキ') + '</p>' : '');
+      var h = X.$('.pt-s'); X.el.classList.toggle('ck-k', !!o && o.t === 'bake'); X.el.classList.toggle('ck-2', S.p === '2'); if (!h) { h = document.createElement('div'); h.className = 'pt-s ck-s'; X.hud.appendChild(h); } h.innerHTML = (S.p === '2' ? [0, 1] : [0]).map(function (i) { return '<div class="' + (S.p === '2' && i === who ? 'on' : '') + '" style="--c:' + COL[i] + '">' + (S.p === '2' ? '<span>' + F(NIN[i]) + '</span>' : '') + '<b>' + stars(i) + '</b><small>★</small></div>'; }).join('') + (o ? '<p>' + (o.cake + 1) + F('つ目《め》のケーキ') + '</p>' : '');
       var g = X.$('.ck-g'); if (!g) { g = document.createElement('div'); g.className = 'ck-g'; g.setAttribute('role', 'status'); X.hud.appendChild(g); } g.style.visibility = o && say !== false ? '' : 'hidden'; g.innerHTML = o ? frac(o.say) : '';
     }
     function pad() {
