@@ -51,7 +51,7 @@
       w.on = []; w.sum = 0; w.tl = w.found.omori || w.q.om ? 0 : -1; w.ov = 0; w.sg = tag(k ? '？' : fmt(q.val), 1.15, '#fff', '#8a4fd0', '#fff'); if (k) w.sg.visible = false; w.g.add(w.sg);
       if (k) for (i = 0; i < q.val; i++) { var b = X.mesh(P.tama, tm('#8fc4ff')); put(b, i, 0.55); w.sl.add(b); } else { var g = X.mesh(P.omori, tm('#c9a9ff')); g.scale.setScalar(1.35); g.position.y = -1.62; w.sl.add(g); }
       if (w.found.omori || w.q.om) { if (!w.found.omori) seed('omori', BX, 2, 9.2); beam(0); return; }
-      if (A.paper) { half(w.q.pp && w.q.pp.omori || 0); A.desk('omori', BX, 6.9, 2, function (n) { half(n); if (n > 1) done(); }); beam(0); return; }
+      if (A.paper) { half(w.q.pp && w.q.pp.omori || 0); A.desk('omori', BX, 6.9, 2, function (n) { half(n); if (n > 1) { done(); W.q.om = 1; } }); beam(0); return; }
       var n = q.u.length, x0 = BX - n * 1.05; q.u.forEach(function (u, j) { var x = x0 + j * 2.1, m = new T3.Group(), c = k ? '#8fc4ff' : BC[j + (n < 3 ? 3 - n - (n === 2 ? 1 : 0) : 0)], o = X.mesh(k ? P.tama : P.omori, tm(c)); m.add(X.mesh(P.pad, tm(k ? '#ffd54d' : c))); o.position.set(0, 0.1, -1.25); o.scale.setScalar(0.8); m.add(o); at(m, x, 2, 6.9); w.g.add(m); if (!k) { var tg = tag(fmt(u), 0.8, '#2b2340', '#fffaf0', '#4a3a2a'); tg.position.set(x, 3.75, 5.65); w.g.add(tg); } plate(x, 2, 6.9, 1.18, 1.18, 0.15, function () { load(j, c); }, m); });
       var mm = new T3.Group(); mm.add(X.mesh(P.pad, tm('#d8d3e2')), X.mesh(P.hiku)); at(mm, x0 + n * 2.1, 2, 6.9); w.g.add(mm); plate(x0 + n * 2.1, 2, 6.9, 1.18, 1.18, 0.15, unload, mm); beam(0);
     }

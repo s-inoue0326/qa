@@ -66,18 +66,18 @@
     // 床の絵（../js/yuka.js）：何をする所かを 絵と短いひらがなで 床に書く。A.yuka(x, z, { e: [絵の名前…], t: '12文字まで', w 幅, yaw 向き, deep 奥への のび, y 高さ }) → 板。片づけは 島を作り直す時に 自動
     //  島の側は I.yuka＝{ なぞの名前: [x, z, 幅, 向き, のび] }。文と絵は bun.js の YUKA[島の id]（start＝始まりの場所）。たねを取ったら 消える
     function yuka(x, z, q) { if (!root.Yuka) return null; var m = root.Yuka.make(T3, { e: q.e, t: q.t }, q.w || 4.5, { deep: q.deep || 1.4, stand: q.stand }); m.position.set(x, (q.y == null ? top(Math.floor(x), Math.floor(z)) : q.y) + 0.035, z); m.rotation.y = q.yaw || 0; W.g.add(m); W.yuk.push(m); return m; }
-    function floor(w) { if (!I.yuka || !root.MiniBun) return; Object.keys(I.yuka).forEach(function (k) { var a = I.yuka[k], n = paper() && MiniBun.YUKA[X.id] && MiniBun.YUKA[X.id][k + '_p'] ? k + '_p' : I.yukaStep && I.yukaStep(k) || k, y; if (X.small && MiniBun.YUKA[X.id] && MiniBun.YUKA[X.id][n + '_k']) n += '_k'; y = !w.found[k] && MiniBun.yuka(X.id, X.small, n); if (y) { var m = yuka(a[0], a[1], { e: y.e, t: y.t, w: a[2], yaw: a[3], deep: a[4] }); if (m) m.of = k; } }); }
+    function floor(w) { if (!I.yuka || !root.MiniBun) return; Object.keys(I.yuka).forEach(function (k) { var a = I.yuka[k], n = desked(k) && MiniBun.YUKA[X.id] && MiniBun.YUKA[X.id][k + '_p'] ? k + '_p' : I.yukaStep && I.yukaStep(k) || k, y; if (X.small && MiniBun.YUKA[X.id] && MiniBun.YUKA[X.id][n + '_k']) n += '_k'; y = !w.found[k] && MiniBun.yuka(X.id, X.small, n); if (y) { var m = yuka(a[0], a[1], { e: y.e, t: y.t, w: a[2], yaw: a[3], deep: a[4] }); if (m) m.of = k; } }); }
     // ---- 紙（宿題）の問題：小学生には、計算や数を答える なぞの かわりに 紙の問題を出す（本人の依頼 2026-12-28）。X.opt.kami() → 解き終わったら { ok }、紙が無ければ null（その時は 今までの なぞに作り直す）。記録とコインは あそぶページの側 ----
     //  A.paper＝紙で遊んでいるか。A.desk(なぞの名前, x, z, 何問か, f(いま何問目まで解けたか)) … 紙の台を置く。とびのると 問題が出る。解いた数は W.q.pp に残る。まちがえても 解き終われば 先へ進む（一度も まちがえなかったかだけ 残す）
     var DM = {}; function dm(c) { return DM[c] || (DM[c] = keep(new T3.MeshLambertMaterial({ color: c }))); }
-    var asking = false; function paper() { return !!(X.opt.kami && !X.small && W && !W.q.nk); }
+    var ended = false, asking = false; function paper() { return !!(X.opt.kami && !X.small && W && !W.q.nk); }
     function desk(id, x, z, n, f) {
       var w = W, q = w.q, o = { id: id, x: x, z: z }, y = top(Math.floor(x), Math.floor(z)), g = new T3.Group(), m = new T3.Mesh(new T3.BoxGeometry(1.7, 0.18, 1.7), dm('#ff8a1f')), r = new T3.Mesh(new T3.BoxGeometry(1.95, 0.1, 1.95), dm('#fff6dc')); q.pp = q.pp || {}; m.position.y = 0.1; r.position.y = 0.05; m.userData.g = r.userData.g = 1; g.add(m, r); at(g, x, y, z); w.g.add(g);
       var c = canvas(128, 128), k = c.getContext('2d'); k.lineWidth = 8; k.lineJoin = 'round'; k.fillStyle = '#fff'; k.strokeStyle = '#2b2340'; k.beginPath(); k.rect(24, 10, 80, 108); k.fill(); k.stroke(); k.strokeStyle = '#58b7f2'; k.lineWidth = 7; [36, 56, 76].forEach(function (v) { k.beginPath(); k.moveTo(38, v); k.lineTo(90, v); k.stroke(); }); k.fillStyle = '#ff5a1f'; k.font = '900 38px ' + FONT; k.fillText('？', 50, 110); var s = new T3.Sprite(new T3.SpriteMaterial({ map: tex(c), transparent: true, alphaTest: 0.1 })); s.scale.set(1.5, 1.5, 1); g.add(s); o.s = s; w.dk0.push(o);
       o.b = plate(x, y, z, 1.7, 1.7, 0.18, function () {
         if (asking || o.end) return; asking = true; W.idle = 0; save(); X.snd('charge');
         Promise.resolve().then(function () { return X.opt.kami({ id: D.id }); }).catch(function (e) { console.error(e); return null; }).then(function (a) {
-          asking = false; if (W !== w || mode !== 'play') return; if (!a) { q.nk = 1; var p0 = p.safe || p; busy = false; an = []; world({ q: q, found: w.found, miss: w.miss, at: [p0.x, p0.y + 0.05, p0.z, p.yaw] }); save(); told = {}; return; }
+          asking = false; if (ended || W !== w || mode !== 'play') return; if (!a) { q.nk = 1; var p0 = p.safe || p; busy = false; an = []; world({ q: q, found: w.found, miss: w.miss, at: [p0.x, p0.y + 0.05, p0.z, p.yaw] }); save(); told = {}; return; }
           if (!a.ok) w.miss[id] = (w.miss[id] || 0) + 1; q.pp[id] = (q.pp[id] || 0) + 1; X.snd('get'); X.burst(x, y + 1.6, z, 20, 5); X.tip(''); tipS = ''; if (q.pp[id] >= n) { o.end = true; w.box.splice(w.box.indexOf(o.b), 1); w.g.remove(g); w.dk0.splice(w.dk0.indexOf(o), 1); s.material.map.dispose(); s.material.dispose(); } f(q.pp[id]); save();
         });
       }, g); return o;
@@ -90,7 +90,7 @@
     // ---- ひかりの たね ----
     function seed(id, x, y, z, pop) { if (W.found[id] || W.seeds[id]) return; var m = X.mesh(A.seedPart), g = new T3.Group(), s = X.shadow(1.5, 1.5); keep(s.geometry); s.position.y = 0.04; m.scale.setScalar(1.25); g.add(m, s); g.position.set(x, y, z); W.g.add(g); W.seeds[id] = { g: g, m: m, x: x, y: y, z: z, a: pop ? 0 : 1 }; if (pop) { X.burst(x, y + 1, z, 26, 5); X.snd('get'); } }
     function take(id) {
-      var s = W.seeds[id]; W.g.remove(s.g); delete W.seeds[id]; W.yuk = W.yuk.filter(function (m) { if (m.of === id) m.free(); return m.of !== id; }); W.found[id] = 1; W.idle = 0; log.push({ q: { k: id }, ok: !I.puz[id] || !(W.miss[id] > 0) }); var n = count(); hud(n); save(); X.snd('friend'); [523, 659, 784, 1047].forEach(function (f, i) { X.later(function () { X.tone(f, 0.28, 0.13, 'triangle'); }, i * 95); }); X.burst(s.x, s.y + 1, s.z, 40, 6); H.joy = 1.5; X.tip('');
+      var s = W.seeds[id]; W.g.remove(s.g); delete W.seeds[id]; W.yuk = W.yuk.filter(function (m) { if (m.of === id) m.free(); return m.of !== id; }); W.found[id] = 1; W.idle = 0; log.push({ q: { k: id, kami: !!(paper() && I.kami && I.kami[id]) }, ok: !I.puz[id] || !(W.miss[id] > 0) }); var n = count(); hud(n); save(); X.snd('friend'); [523, 659, 784, 1047].forEach(function (f, i) { X.later(function () { X.tone(f, 0.28, 0.13, 'triangle'); }, i * 95); }); X.burst(s.x, s.y + 1, s.z, 40, 6); H.joy = 1.5; X.tip('');
       X.msg('みつけた！<small>' + n + ' / 8</small>', 'ok dg', 1.7); if (n >= I.ids.length) X.later(finish, 1900);
     }
     function count() { return Object.keys(W.found).length; }
@@ -119,7 +119,8 @@
     function bubble(dt) { var s = p.safe || { x: ST[0], y: ST[1], z: ST[2], yaw: 0 }; if (dead < 0.02) { bub.from = [p.x, SEA + 0.4, p.z]; } dead += dt; var u = Math.min(1, dead / 0.9), e = u * u * (3 - 2 * u), f = bub.from; p.put(f[0] + (s.x - f[0]) * e, f[1] + (s.y - f[1]) * e + Math.sin(u * Math.PI) * 1.6, f[2] + (s.z - f[2]) * e, p.yaw); for (var i = 0; i < 3; i++) { var g = dead * 14 + i * 2.1; X.dot(p.x + Math.cos(g) * 0.95, p.y + 0.3 + i * 0.55, p.z + Math.sin(g) * 0.95, 0, 0.6, 0, 0.17, i % 2 ? '#fff3a0' : '#ffffff', 0.5, 0); } if (u >= 1) { p.put(s.x, s.y + 0.05, s.z, s.yaw); dead = 0; X.tone(880, 0.12, 0.1, 'sine', 1300); X.burst(p.x, p.y + 1, p.z, 8, 2.5, ['#fff', '#bdf0ff']); } }
 
     // ---- なぞの場所に入ったら：カメラを見やすい向きへ、遊び方を1回だけ ----
-    function guide(z) { var s = paper() && I.kami && I.kami[z]; return s ? 'オレンジの 台《だい》に とびのって、紙《かみ》の 問題《もんだい》を とこう。' + s : I.guide(z); }
+    function desked(z) { return paper() && W.dk0.some(function (o) { return o.id.indexOf(z) === 0; }); }   // その場所に 紙の台が まだあるか
+    function guide(z) { var s = desked(z) && I.kami && I.kami[z]; return s ? 'オレンジの 台《だい》に とびのって、紙《かみ》の 問題《もんだい》を とこう。' + s : I.guide(z); }
     var told = {}, tipT = 0, wisp = 0;
     function zones() {
       var z = null; Object.keys(I.zones).forEach(function (k) { if (!z && !W.found[k] && I.zones[k].in()) z = k; }); if (z === W.zone) return; W.zone = z; cm.aim = z ? Object.assign({}, I.zones[z].aim, { dist: I.zones[z].aim.dist * (X.w / X.h < 0.8 ? I.zones[z].aim.nar || 1.4 : 1) }) : null; if (I.zone) I.zone(z); tipS = ''; if (!z) { X.tip(''); return; } if (told[z]) return; told[z] = 1; X.tip(guide(z)); tipT = 8; if (X.small) X.later(function () { if (W.zone === z) X.read(); }, 300);
@@ -153,7 +154,7 @@
     function play() {
       var re = X.re; X.re = null; X.begin(S, 0); log = X.log = re ? re.log : []; told = {}; an = []; busy = false; dead = 0; world(re); mode = 'play'; tipS = ''; tipT = 1.7; cm.at = null; cm.pitch = 0.44; cm.snap(0); H.root.visible = true; pad.show(true); X.bgm(root.Bgm && root.Bgm.LOOP && root.Bgm.LOOP.mini ? 'mini' : 'field'); hud(); save();
       if (count() >= I.ids.length) { X.later(finish, 1200); return; }   // 8つ目を取った すぐ後に閉じた時
-      X.msg(re ? 'つづきから！' : D.go, 'ok dg', 1.4); X.later(function () { if (mode === 'play' && !W.zone) { A.tip(D.intro || '左《ひだり》で 歩《ある》く。右《みぎ》の オレンジで ジャンプ。光《ひか》る たねを 8つ さがそう', 8); } }, 1500);
+      X.msg(re ? 'つづきから！' : D.go, 'ok dg', 1.4); X.later(function () { if (mode === 'play' && !W.zone) { A.tip(D.intro || '左《ひだり》で 歩《ある》く。右《みぎ》の オレンジで ジャンプ。光《ひか》る たねを 8つ さがそう', 8, X.small); } }, 1500);
     }
     async function finish() {
       if (mode !== 'play') return; mode = 'end'; X.tip(''); X.$('.mi-ps').style.display = 'none'; pad.show(false); X.bgm('win'); H.joy = 99; X.msg('ぜんぶ みつけた！', 'big', 2.4); cm.aim = { yaw: p.yaw + Math.PI, pitch: 0.2, dist: 5.5 }; await X.wait(3000);
@@ -170,6 +171,6 @@
       return !leapt || W.zone && p.speed < 0.5 ? { k: 'jump', el: pad.el.querySelector('.ar-j'), late: leapt, say: 'オレンジを おすと ジャンプ' } : null;
     }
     return { start: start, guide: hand, tick: tick, S: S, size: size, low: function (n) { low = n; dim(); }, say: say, btn: function () {}, mode: function () { return mode; }, part: function (l) { return l.filter(function (x) { return x.ok; }).length; }, get p() { return p; }, get W() { return W; }, get cm() { return cm; }, pad: pad, solid: solid, top: top, get I() { return I; }, get low_() { return low; },
-      end: function () { if (I.end) I.end(); sc.fog = null; pad.close(); if (sh) sh.close(); X.el.classList.remove('mi-sm'); if (W && W.tk) W.tk.close(); if (W) W.g.traverse(function (m) { if (m.userData.g) m.geometry.dispose(); }); if (W) W.tx.forEach(function (o) { o.dispose(); }); if (W) W.yuk.forEach(function (m) { m.free(); }); own.forEach(function (o) { o.dispose(); }); } };
+      end: function () { ended = true; if (I.end) I.end(); sc.fog = null; pad.close(); if (sh) sh.close(); X.el.classList.remove('mi-sm'); if (W && W.tk) W.tk.close(); if (W) W.g.traverse(function (m) { if (m.userData.g) m.geometry.dispose(); }); if (W) W.tx.forEach(function (o) { o.dispose(); }); if (W) W.yuk.forEach(function (m) { m.free(); }); own.forEach(function (o) { o.dispose(); }); } };
   };
 })(window);

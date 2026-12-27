@@ -114,13 +114,13 @@
     function many() {
       if (MT) return less(); if (A) stand(); if (cap) { cap = 0; V.cap(0); } if (!W.basic(pick)) { grp = 'ie'; pick = 10; pal(); } tool = 'many'; el.classList.add('tc-mo'); marks();
       var cx = clamp(Math.floor(K.x) + 16, 3, 28), cz = clamp(Math.floor(K.z) + 16, 3, 28), ax = function () { var s = Math.sin(K.a), c = Math.cos(K.a); return Math.abs(c) >= Math.abs(s) ? [[c > 0 ? 1 : -1, 0], [0, c > 0 ? -1 : 1]] : [[0, s > 0 ? -1 : 1], [s > 0 ? -1 : 1, 0]]; };
-      MT = root.TochiMatome.ui({ el: el, F: F, I: I, lv: opt.town ? opt.town.lv : opt.small ? 0 : 2, seen: opt.seen || (opt.seen = []), snd: snd, msg: msg, say: say, axes: ax, rest: function () { return W.rest(); }, fits: function (l) { return W.fits(l, pick); },
+      MT = root.TochiMatome.ui({ kami: opt.kami ? kami : null, el: el, F: F, I: I, lv: opt.town ? opt.town.lv : opt.small ? 0 : 2, seen: opt.seen || (opt.seen = []), snd: snd, msg: msg, say: say, axes: ax, rest: function () { return W.rest(); }, fits: function (l) { return W.fits(l, pick); },
         start: function (s, at) { var L = root.TochiMatome, q = ax(), best = null, bd = 1e9; for (var x = 0; x < 32; x++) for (var z = 0; z < 32; z++) { var d = at ? Math.hypot(x - at[0], z - at[2]) : Math.hypot(x - cx, z - cz) + (gate(L.cells(s, [x, C.BASE, z], q[0], q[1])) ? 60 : 0); if (d < bd && W.fits(L.cells(s, [x, C.BASE, z], q[0], q[1]), 10)) { bd = d; best = [x, C.BASE, z]; } } return best || at || [cx, C.BASE, cz]; },
         show: function (l, ok) { if (ghost) { scene.remove(ghost); ghost.geometry.dispose(); ghost.material.dispose(); ghost.dispose(); ghost = null; } if (l) { ghost = new T3.InstancedMesh(new T3.BoxGeometry(0.96, 0.96, 0.96), new T3.MeshBasicMaterial({ color: ok ? '#ffe04a' : '#ff5a4d', transparent: true, opacity: 0.62, depthWrite: false }), l.length); var m = new T3.Matrix4(); l.forEach(function (c, i) { ghost.setMatrixAt(i, m.makeTranslation(c[0] - 15.5, c[1] - C.BASE + 0.5, c[2] - 15.5)); }); ghost.frustumCulled = false; scene.add(ghost); } need = 2; },
         build: function (l) { var r = W.many(l, pick, 0); if (r.ok) { snd('win'); done(); if (mate) mate.joy = 2; } return r.ok; }, miss: function (key) { if (opt.onEst) opt.onEst(key, null); }, ask: ask, done: function (key, ok) { var n = opt.onEst && opt.onEst(key, ok) || 0; RULE.pool += n; marks(); return n; }, off: function () { MT = null; if (tool === 'many') tool = 'put'; el.classList.remove('tc-mo'); marks(); size(); },
         pick: function (q, l, pic) { return ask(q, l.map(function (n) { return ['', n + 'こ', null, 2]; }), pic).then(function (i) { return l[i]; }); }, type: type });
       var mc = MT.cells, mx = 0, mz = 0; mc.forEach(function (c) { mx += c[0] - 15.5; mz += c[2] - 15.5; }); goal = Object.assign({}, K, { x: clamp(mx / mc.length, -16, 16), z: clamp(mz / mc.length, -16, 16) }); need = 2;   // 見本が まん中に来るように
-      size(); msg('大《おお》きさを 決《き》めて、<br>何《なん》こ いるか 考《かんが》えよう。', 3500);
+      size(); msg('大《おお》きさを 決《き》めて、<br>' + (opt.kami ? '問題《もんだい》を 1つ 解《と》くと 建《た》つよ。' : '何《なん》こ いるか 考《かんが》えよう。'), 3500);
     }
     // ドアの前（帰ってきた時に立つ所と、その後ろのカメラの所）に かかるか。はじめに見せる場所は ここを さける
     function gate(l) { var ds = []; for (var i = C.BASE * C.W * C.D; i < W.a.length; i++) if (W.a[i] >> 2 === 40) ds.push([i % C.W, Math.floor(i / C.W) % C.D, C.DIR[W.a[i] & 3]]); return ds.some(function (g) { return l.some(function (c) { var x = c[0] - g[0], z = c[2] - g[1], f = x * g[2][0] + z * g[2][2], s = Math.abs(x * g[2][2] - z * g[2][0]); return f > 0 && f < 13 && s < 3; }); }); }
@@ -138,7 +138,9 @@
       return ask('いまの 家《いえ》は、そのままだよ。<br>これから 使《つか》える ブロックは、' + n + 'こ。<br>問題《もんだい》に 1つ 正解《せいかい》すると、' + per + 'こ ふえるよ！', [['ok', 'わかった']], p);
     }
     // ブロックの残りと、ふやし方
-    async function out() { var r = W.rest(), i = await ask((r ? 'ブロックは、あと ' + r + 'こ。' : 'ブロックを 全部《ぜんぶ》 使《つか》ったよ。') + '<br>「まとめて」で 何《なん》こ いるか 当《あ》てても、<br>冒険《ぼうけん》で 問題《もんだい》を 解《と》いても、ふえるよ。', [['many', 'まとめて 建《た》てる'], ['ok', 'とじる']]); if (!dead && !i && !MT) many(); }
+    // 紙（宿題）の問題を1問（ui.js の kamiPop）。記録とブロックは向こうで付くので、ここでは増えた分を読み直すだけ（二重に足さない）。紙が無い時は null
+    async function kami() { var b = W.rest(), r = await opt.kami(); if (dead || !r) return null; if (opt.pool) RULE.pool = opt.pool(W.used()); marks(); return { ok: r.ok, n: Math.max(0, W.rest() - b) }; }
+    async function out() { var r = W.rest(), i = await ask((r ? 'ブロックは、あと ' + r + 'こ。' : 'ブロックを 全部《ぜんぶ》 使《つか》ったよ。') + '<br>「まとめて」で ' + (opt.kami ? '問題《もんだい》を 解《と》いても、<br>' : '何《なん》こ いるか 当《あ》てても、<br>') + '冒険《ぼうけん》で 問題《もんだい》を 解《と》いても、ふえるよ。', [['many', 'まとめて 建《た》てる'], ['ok', 'とじる']]); if (!dead && !i && !MT) many(); }
     function touch(px, py) {
       if (A && !inland(A.player.x, A.player.z)) { if (spotT && !$('.tc-ov')) { snd('tap'); spotT.f(); } return; }   // 町の中では 置かない（道具も かくれている）。さわると、近くの人と話す
       var c = A ? A.camera : cam, r = el.getBoundingClientRect(), v = new T3.Vector3((px - r.left) / r.width * 2 - 1, -(py - r.top) / r.height * 2 + 1, 0.5).unproject(c), o = c.position, d = v.sub(o).normalize(), h = W.ray([o.x + C.W / 2, o.y + C.BASE, o.z + C.D / 2], [d.x, d.y, d.z], tool === 'cut' || tool === 'dye', A ? roof : cap); if (!h) return; if (MT) return MT.tap(h.cell.map(function (x, i) { return x + h.n[i]; }));
@@ -315,6 +317,7 @@
     async function order(i) {
       var b = TM.at(i), w = b.kind.who, r, l; TM._w = W; var a = TM.ask(i, opt.town.day); if (!a) return msg('今日《きょう》の 注文《ちゅうもん》は おしまい。<br>また 明日《あした》ね。'); a.k = b.kind.k; var gf = opt.town.gift && opt.town.gift(), pic = both(w, a.tot ? plan(a) : fig(a)); if (gf) { var p = prize(gf); p.insertAdjacentHTML('afterbegin', '<span>' + F('お礼《れい》') + '</span>'); pic.appendChild(p); }
       r = await ask(word(a), [['ok', 'いいよ！'], ['l', '今《いま》は やめておく']], pic); if (dead || r) return;
+      if (a.tot && opt.kami) { r = await kami(); if (dead) return; if (r) { a.tot = null; if (r.ok) snd('get'); } }
       if (a.tot) { l = a.tot.slice().sort(function (x, y) { return x - y; }); for (var n = 0; ; n++) { r = await ask((n ? '図《ず》を 見《み》て、もう一度《いちど》。<br>' : '') + '材料《ざいりょう》は、<br>全部《ぜんぶ》で 何《なん》こ いるかな？', l.map(function (x) { return ['', x + 'こ', null, 2]; }), n ? big(fig(a)) : plan(a)); if (dead) return; if (l[r] === a.tot[0]) break; snd('tap'); } snd('get'); }
       TM.d.q = a; keepTown(); grp = 'iro'; pick = a.h; tool = 'put'; pal(); marks(); if (A && !inland(A.player.x, A.player.z)) homeward(); msg((a.tot ? 'そのとおり！ ' + a.tot[0] + 'こだね。<br>' : 'ここに 置《お》いてね。<br>') + 'できたら 左《ひだり》の顔《かお》を おそう。', 6000);
     }
