@@ -27,6 +27,8 @@
       catch (e) { if (n++ > 1 || !(e instanceof TypeError || e instanceof SyntaxError)) throw e; await wait(3000); } finally { clearTimeout(t); }
     }
   }
+  function lostIt(e) { return e instanceof TypeError || e instanceof SyntaxError || !!e && (e.name === 'AbortError' || /BUSY_RETRY/.test(e.message)); }   // 返事が届かなかった（中継では、できているかもしれない）
+  function dice(t) { var h = 2166136261, i; t = String(t); for (i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return function () { h = Math.imul(h ^ h >>> 15, 2246822507) + 0x6D2B79F5 | 0; return ((h ^ h >>> 13) >>> 0) / 4294967296; }; }   // 同じ文なら、いつも同じ並び
   function b64(b) { var u = new Uint8Array(b), s = ''; for (var i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); }
   async function photo(p) { return B[p.rid0] || (B[p.rid0] = await Pack.get('yomu:' + p.rid0)); }
 
@@ -38,7 +40,7 @@
       if (p.raw.kind && !(p.raw.q || []).length) { p.st = J.all ? 'ng' : Hantei.easy(J.g, p.raw.grade || 1) && !p.pass ? 'easy' : 'play'; if (J.all) p.why = '点つなぎ・めいろの紙は、iPadの「宿題を食べさせる」で撮ると遊べます。'; return; }
       var no = p.pass ? '' : await one(function () { return judge(p, J); }); if (no) { p.st = no; return; } if (p.st !== 'wait') return; await make(p, J);
     } catch (e) {
-      console.error(e); if (p.st !== 'wait') return; var t = String(e && e.message || e), cut = e instanceof TypeError || e instanceof SyntaxError || e && e.name === 'AbortError' || /BUSY_RETRY/.test(t), net = cut || NET.test(t), dead = DEAD.test(t); if (!cut) p.rid = 'to' + hex(8);   // 中継は、だめだった返事も覚えているので、次は新しい番号で送る。返事が届かなかった時は同じ番号（作り終わっていれば、それをもらう）
+      console.error(e); if (p.st !== 'wait') return; var t = String(e && e.message || e), cut = lostIt(e), net = cut || NET.test(t), dead = DEAD.test(t); if (!cut) p.rid = 'to' + hex(8);   // 中継は、だめだった返事も覚えているので、次は新しい番号で送る。返事が届かなかった時は同じ番号（作り終わっていれば、それをもらう）
       var k = net ? 'tr' : 'tb'; p[k] = (p[k] || 0) + 1; if (!dead && !e.lost && p[k] <= (net ? J.all ? 2 : WAIT.length : 1)) { if (!net) p.raw = null; p.nx = Date.now() + (net ? WAIT[p.tr - 1] : 500); return; }   // 写真は残っているので、だまってやり直す（電波・混み合いは だんだん間をあけて、読めない時は1回）
       p.st = 'ng'; p.why = why(e); p.re = net ? 1 : 0; p.dead = dead ? 1 : 0; if (e.lost) p.lost = 1;
       if (p.dead) J.p.forEach(function (x) { if (x.st === 'wait' && !run[x.rid0]) { x.st = 'ng'; x.why = p.why; x.dead = 1; } });
@@ -79,7 +81,8 @@
     if (!l.length) throw new Error(Q.length ? '答えがはっきりする問題を作れませんでした。別の紙を撮ってください。' : (R.note || '').slice(0, 60) || '紙の文字を読めませんでした。明るい所で、紙をまっすぐ撮ってください。');
     a = l.filter(function (x) { return !Pack.calc(x); }); for (var i = 0; i < a.length; i += 20) jobs.push(a.slice(i, i + 20));
     res = await Promise.all(jobs.map(async function (part, pi) {
-      var c = part.map(function (x) { return Pack.make({ id: 'x', q: [x] }, 0, Math.random); }), r = null; for (var k = 0; k < 2 && !r; k++) try { r = await call('toCheck', [part.map(function (x, n) { return [x[0]].concat(c[n].c.map(function (t) { return t.replace(/《》/g, ''); })); })], p.rid + 'c' + pi + k); } catch (e) { bad = e; console.error(e); if (DEAD.test(e.message)) break; }
+      // 選択肢の並びは、問いの文で決まる（作り直しても同じ）。返事が届かなかった時は同じ受付番号で聞き直し、だめな返事が来た時だけ番号を進める
+      var c = part.map(function (x) { return Pack.make({ id: 'x', q: [x] }, 0, dice(x[0])); }), r = null, ck = p.ck = p.ck || {}; for (var k = 0; k < 2 && !r; k++) try { r = await call('toCheck', [part.map(function (x, n) { return [x[0]].concat(c[n].c.map(function (t) { return t.replace(/《》/g, ''); })); })], p.rid + 'c' + pi + 'n' + (ck[pi] || 0)); } catch (e) { bad = e; console.error(e); if (!lostIt(e)) { ck[pi] = (ck[pi] || 0) + 1; await keep(); } if (DEAD.test(e.message)) break; }
       return part.filter(function (x, n) { if (r && c[n].c[r[n]] === c[n].a) return true; off(x, r ? '2回目に解いた答えと合わない' : '答えを確かめられなかった'); });
     })); a = [].concat.apply([], res); ok = l.filter(function (x) { return Pack.calc(x) || a.indexOf(x) >= 0; }).slice(0, N); if (!ok.length && bad) throw bad; if (!ok.length) { p.raw = null; throw new Error('答えがはっきりする問題を作れませんでした。別の紙を撮ってください。'); }
     if (p.st !== 'wait') return; var D = day(), o = { id: p.id, d: D, g: J.all ? J.g : Math.max(1, J.g, R.grade || 0), t: QuizKyouka.plain(String(R.t || '')).replace(/[<>]/g, '').slice(0, 24).trim() || '宿題', n: N, q: ok }, d = new Date(), aim = {}, bk = await bookOf(p, J); if (p.st !== 'wait') return; if (!J.all) o.w = 1; if (bk) o.bk = p.bk = bk; if (Pack.page(R.pg)) o.pg = p.pg = Pack.page(R.pg);
@@ -95,7 +98,7 @@
       work(p, my).then(function () { delete run[p.rid0]; if (J !== my) return go(); keep(); tell(); go(); if (!Yomu.left()) sleep(); });
     }); clearTimeout(tm); if (at) tm = setTimeout(go, at - now + 50); if (Yomu.left()) awake();
   }
-  function soon() { if (!J) return; J.p.forEach(function (p) { p.nx = 0; if (p.st === 'ng' && p.told && p.re && navigator.onLine !== false) { p.st = 'wait'; p.told = p.tr = 0; } }); keep(); go(); }   // 電波がもどった・画面を開き直した時は、待たずにやり直す
+  function soon() { if (!J) return; J.p.forEach(function (p) { p.nx = 0; if (p.st === 'ng' && p.told && p.re && navigator.onLine !== false) { p.st = 'wait'; p.told = p.tr = p.re = 0; } }); keep(); go(); }   // 電波がもどった・画面を開き直した時は、待たずにやり直す
   root.addEventListener('online', soon);
   var lock = null; async function awake() { if (lock || !navigator.wakeLock) return; lock = 1; try { lock = await navigator.wakeLock.request('screen'); lock.onrelease = function () { lock = null; }; } catch (e) { lock = null; } }
   function sleep() { if (lock && lock.release) lock.release().catch(function () {}); }
@@ -119,7 +122,7 @@
     of: function (st) { return Yomu.list().filter(function (p) { return p.st === st; }); },
     bad: function () { return Yomu.list().filter(function (p) { return /^(same|had|easy|raku|low|ng)$/.test(p.st); }); },
     // だめだった紙を、もう一度。pass＝大人が「今回は通す」を選んだ
-    again: async function (pass, l) { (l || Yomu.bad()).forEach(function (p) { if (pass ? p.st !== 'ng' : p.st === 'ng') { if (!pass && !p.re) p.raw = null; p.st = 'wait'; p.why = ''; p.dead = p.told = p.tr = p.tb = p.nx = 0; if (pass) p.pass = 1; } }); await keep(); go(); },
+    again: async function (pass, l) { (l || Yomu.bad()).forEach(function (p) { if (pass ? p.st !== 'ng' : p.st === 'ng') { if (!pass && !p.re) p.raw = null; p.st = 'wait'; p.why = ''; p.dead = p.told = p.tr = p.tb = p.nx = p.re = 0; if (pass) p.pass = 1; } }); await keep(); go(); },
     // できたはずの問題が端末に無い：残した返事から、もう一度作る（2回まで）
     redo: function (p) { p.rd = (p.rd || 0) + 1; p.st = p.rd > 2 ? 'ng' : 'wait'; if (p.rd > 2) p.why = '問題を出せませんでした。'; keep(); go(); },
     img: async function (p) { var x = await photo(p); return x ? URL.createObjectURL(new Blob([x.b], { type: 'image/jpeg' })) : ''; },
