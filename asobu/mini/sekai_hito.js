@@ -32,7 +32,7 @@
     // その国の声が 端末にあれば その声、無ければ カタカナの読みを 日本語の声で
     function voice(t, i) {
       X.quiet(); if (root.Yoru && root.Yoru.on() && !root.Yoru.talk) return; var y = root.Yomi, lg = t[1]; if (!y || !y.ok()) return; y.stop(); var v = null; try { var l = speechSynthesis.getVoices(), f = function (s) { return l.filter(function (q) { return q.lang.replace('_', '-').toLowerCase().indexOf(s.toLowerCase()) === 0; })[0]; }; v = lg && lg !== 'ja' ? f(lg) || f(lg.split('-')[0]) : null; } catch (e) {}
-      if (!v) { y.say(t[i + 1].replace(/ ／ /g, '、')); return; } A.hitoU = t[i].split(' / ').map(function (s, n) { var u = new SpeechSynthesisUtterance(s), q = n && f('fr') || v; u.voice = q; u.lang = q.lang; u.rate = 0.85; if (root.Sound && Sound.low) u.volume = 0.6; speechSynthesis.speak(u); return u; });   // カナダは 英語の あとに フランス語
+      if (!v) { y.say(t[i + 1].replace(/ ／ /g, '、')); return; } A.hitoU = t[i].split(' / ').map(function (s, n) { var u = new SpeechSynthesisUtterance(s), q = n && f('fr') || v; u.voice = q; u.lang = q.lang; u.rate = 0.85; if (root.Sound && Sound.low) u.volume = 0.8; speechSynthesis.speak(u); return u; });   // カナダは 英語の あとに フランス語
     }
     function word(t, i, jp) { return '<div class="nh-vw' + (t[i].length > 10 ? ' lg' : '') + '"><b lang="' + (t[1] || 'en') + '"' + (t[1] === 'ar' ? ' dir="rtl"' : '') + '>' + esc(t[i]) + '</b>' + (t[1] === 'ja' ? '' : '<span>' + t[i + 1] + '</span><i>' + X.F(jp) + '</i>') + '</div><button class="nh-vo" data-voice="' + i + '" aria-label="声を聞く">🔊</button>'; }
     function draw() {
