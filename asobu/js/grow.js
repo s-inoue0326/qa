@@ -66,7 +66,7 @@
       var i = l.indexOf(g.now), from = g.now; if (from === top) { if (i >= l.length - 1) return; var c = 0; do { g.adv = (g.adv || 0) + 1; c++; } while (at(g) === i && c < l.length); g.now = T.top(g); g.up = { from: from, n: 2, adv: c }; return; }
       do i++; while (i < at(g) && T.mastered(g, l[i])); g.now = l[i]; g.up = { from: from, n: 2 };
     }
-    // 1問終わった。a = { step, k:問題の名前, right:1回目で合った, eased:「やさしくする」を押した（?v=65 までの記録だけ）, hint:答える前に見たヒントの段（0〜3）, day:'2026-12-25', quit:まちがえたまま やめた（経験値なし） }。入った経験値を返す（戦いに負けても入る）
+    // 1問終わった。a = { step, k:問題の名前, right:1回目で合った, eased:「やさしくする」を押した（?v=65 までの記録だけ）, hint:答える前に見たヒントの段（0〜3）, day:'2026-12-25', quit:まちがえたまま やめた（経験値なし）, hasty:読めないほど早い まちがい（段は下げない。身についたかの10問には まちがいとして入れる）, noexp:経験値なし }。入った経験値を返す（戦いに負けても入る）
     T.answer = function (g, a) {
       var s = S(g, a.step), top = T.top(g), good = a.right && !a.eased && !a.hint, q = g.seen[a.k], other = !!q && q.d !== a.day;
       if (!q || q.d !== a.day) q = g.seen[a.k] = { d: a.day, n: 0 }; q.n++;
@@ -79,7 +79,7 @@
       g.hot.push(good ? 1 : 0); if (g.hot.length > L.hot.last) g.hot.shift(); var hot = g.hot.length >= L.hot.last && sum(g.hot) >= L.hot.ok;
       var e = L.exp * (a.right ? 1 : L.fixed); if (a.hint && a.right) e *= L.hint || 0.7;   // ヒントを見て合った：まちがえて直した（fixed）より多く、自力より少ない
       if (a.eased) e *= L.easy; else if (before(g, a.step) && !other && s.days.length < 2) e *= L.easy;     // 前の段は、別の日の おさらいのときだけ 全部入る（その日に習ったばかりの段を くり返しても 3割）
-      if (q.n > L.sameDayFull) e *= L.sameDayRate; if (hot && a.step === top) e *= L.hot.rate; e = a.quit ? 0 : Math.round(e); forward(g, a.day); T.gain(g, e); return e;
+      if (q.n > L.sameDayFull) e *= L.sameDayRate; if (hot && a.step === top) e *= L.hot.rate; e = a.quit || a.noexp ? 0 : Math.round(e); forward(g, a.day); T.gain(g, e); return e;
     };
     // 経験値をレベルにする。上限のレベルは、今の段が身についたときだけ上がる。入りきらない分は bank にためて、次の章で入る（むだにならない）
     T.gain = function (g, e) {
@@ -102,7 +102,7 @@
     };
     T.bossAnswer = function (B, right) { B.lamp.asked++; if (right && B.lamp.asked <= B.lamp.max) B.lamp.ok = Math.min(B.lamp.need, B.lamp.ok + 1); return B.lamp; };
     // ---- 合体のゲージ（戦いをまたいで残る。g.fuse が無い 前の記録は 0 から） ----
-    T.fuseAdd = function (g, a) { var F = R.fuse; if (!a.quit) g.fuse = Math.min(F.need, (g.fuse || 0) + (a.right && !a.eased ? F.right : F.fixed)); return g.fuse || 0; };   // 1問終わるごと。まちがえても へらない
+    T.fuseAdd = function (g, a) { var F = R.fuse; if (!a.quit && !a.noexp) g.fuse = Math.min(F.need, (g.fuse || 0) + (a.right && !a.eased ? F.right : F.fixed)); return g.fuse || 0; };   // 1問終わるごと。まちがえても へらない
     T.fuseReady = function (g) { return (g.fuse || 0) >= R.fuse.need; };
     T.fuseUse = function (g) { g.fuse = 0; };                                                 // 合体したとき
     // ---- たまご（問題を解くと 新しい仲間が かえる。運では決めない） ----
@@ -112,7 +112,7 @@
     T.eggGet = function (g, own) { var e = E(g); if (e.wait >= R.egg.hold || T.eggLeft(g, own) <= 0) return false; e.wait++; return true; };
     // 1問終わるごとに、T.answer の「前」に呼ぶ。返す物 { found:'first'|'review'|'', hatch:かえった子のid|'' }
     T.eggStep = function (g, a, own) {
-      var e = E(g), o = { found: '', hatch: '' }; if (a.quit) return o; var s = S(g, a.step), q = g.seen[a.k];
+      var e = E(g), o = { found: '', hatch: '' }; if (a.quit || a.noexp) return o; var s = S(g, a.step), q = g.seen[a.k];
       if (e.id) { if (++e.n >= R.egg.hatch) { o.hatch = e.id; e.id = ''; e.n = 0; own = own.concat(o.hatch); } }
       if (++e.all === R.egg.first && T.eggGet(g, own)) o.found = 'first';
       if ((q && q.d !== a.day) || (before(g, a.step) && s.days.some(function (d) { return d !== a.day; }))) { e.rev++; o.rev = true; }      // おさらい＝前の日に見た問題か、前の日に習った 前の段
@@ -129,7 +129,7 @@
     // g.pal[id] = { n:いっしょに解いた数, d:日数, last:さいごの日, st:いまの姿 1〜3 }
     function evoOk(p, i) { var v = R.egg.evolve[i]; return !!v && p.n >= v.n && p.d >= v.days; }
     T.stage = function (g, id) { var p = (g.pal || {})[id]; return p && p.st || 1; };
-    T.palStep = function (g, id, a) {                                                         // true＝いま 進化した（1回に1段だけ。新しい姿は T.stage）
+    T.palStep = function (g, id, a) {   if (a.noexp) return false;                                                         // true＝いま 進化した（1回に1段だけ。新しい姿は T.stage）
       if (a.quit) return false; var P = g.pal || (g.pal = {}), p = P[id] || (P[id] = { n: 0, d: 0, last: '' }); p.st = T.stage(g, id); p.n++; if (p.last !== a.day) { p.last = a.day; p.d++; }
       if (!evoOk(p, p.st - 1)) return false; p.st++; return true;
     };
@@ -160,7 +160,11 @@
     T.kanjiPick = function (g, cur, prev, day, rand, last) {
       var K = g.kan || (g.kan = {}), t = dayNo(day), all = cur.concat(prev), ok = function (c) { return [].concat(last || []).indexOf(c) < 0; }, old = all.filter(function (c) { return K[c] && ok(c); }), due = old.filter(function (c) { return K[c].due <= t; }).sort(function (a, b) { return K[a].due - K[b].due || K[a].b - K[b].b; });
       function next() { var l = rand() < R.kanji.prev ? prev : cur, x = l.filter(function (c) { return !K[c] && ok(c); })[0]; return x || all.filter(function (c) { return !K[c] && ok(c); })[0]; }
-      if (due.length && (rand() >= R.kanji.fresh || old.length >= 8 && due.length >= 8)) return due[Math.floor(rand() * Math.min(3, due.length))];
+      // 苦手な字（z が2以上。core.js の jiMark）は多めに出す。たまっている間は、新しい字をほとんど足さない
+      var J0 = R.kanji.sore, sore = all.filter(function (c) { return K[c] && K[c].z >= 2 && ok(c); }), full = sore.length >= J0.full, sd = sore.filter(function (c) { return K[c].due <= t; });
+      if (sd.length && rand() < J0.rate) return sd[Math.floor(rand() * sd.length)];
+      if (full && !due.length) { var more = sore.filter(function (c) { return K[c].day !== day || (K[c].k || 0) < J0.max; }); if (more.length && rand() < J0.rate) return more[Math.floor(rand() * more.length)]; }
+      if (due.length && (rand() >= (full ? J0.fresh : R.kanji.fresh) || old.length >= 8 && due.length >= 8)) return due[Math.floor(rand() * Math.min(3, due.length))];
       return next() || due[0] || old[Math.floor(rand() * old.length)] || all[0];
     };
     // 1字 書き終わった。a = { c:字, q:'a'きれい|'b'書けた|'c'雑|'d'ちがう, saw:お手本を見た, day }。入った経験値を返す。お手本を見たら よくても 'c'

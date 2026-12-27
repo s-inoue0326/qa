@@ -12,25 +12,36 @@
   }
   function esc(t) { return String(t).replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); }
   // この画面の文字に漢字を使わない（答えが見えてしまうため）
-  var WORD = { good: 'きれい！', ok: 'かけた！', rough: 'おしい！', miss: 'ちがう…' };
+  var WORD = { good: 'きれい！', ok: 'かけた！', rough: 'おしい！', miss: 'もう すこし！' };
+  var ROUGH = 11.5;   // 読めるが、形が大きくくずれている（線のずれ。枠＝100）
+  // くずれた所（Kanji.look）を1つだけ、直し方で言う。まちがいを責める言葉は使わない
+  var WAY = { u: 'うえに', d: 'したに', l: 'ひだりに', r: 'みぎに' };
+  function tip(f, n) {
+    if (!f) return 'おてほんを よくみて'; var a = 'あおい せん', t = f.t;
+    return t === 'small' ? 'もっと おおきく かいてみよう' : t === 'less' ? f.i < 0 ? 'せんを 1つずつ わけて かこう' : a + 'も かこう' : t === 'more' ? 'せんは ぜんぶで ' + n + 'ほん だよ' : t === 'short' ? a + 'を もっと ながく' : t === 'long' ? a + 'を すこし みじかく' : t === 'pos' ? a + 'を もうすこし ' + WAY[f.d] : t === 'order' ? 'かく じゅんばんを よくみて' : a + 'の ' + (t === 'tilt' ? 'むき' : 'まがりかた') + 'を よくみて';
+  }
   function ask(o) {
     return new Promise(function (ok) {
-      var L = o.list, KJ = L && o.word, li = 0, done = [], x = o.x = L ? L[0].x : o.x, TR = !!o.trace, F0 = !!(L ? L[0].first : o.first), first = !TR && F0, cue = TR ? x.s.length : L ? L[0].cue : o.cue, HID = !!o.hide && !TR, T = o.T, play = o.play, t0 = T.active, ink = [], cur = null, id = null, pen = false, peek = !!first && !HID, end = false, re = null, d = document.createElement('div');
+      var L = o.list, KJ = L && o.word, li = 0, done = [], x = o.x = L ? L[0].x : o.x, TR = !!o.trace, F0 = !!(L ? L[0].first : o.first), first = !TR && F0, cue = TR ? x.s.length : L ? L[0].cue : o.cue, HID = !!o.hide && !TR, T = o.T, play = o.play, t0 = T.active, ink = [], cur = {}, pen = false, peek = !!first && !HID, end = false, re = null, rf = null, d = document.createElement('div');
       d.className = 'ov mid wr' + (KJ ? ' kj' : L ? ' kn' : '') + (o.big ? ' bg' : ''); d.innerHTML = '<div class="panel wp"><div class="wq"><div class="wh">' + o.head + '</div>' + (o.aim ? '<div class="wa">' + o.aim + '</div>' : '') + '<svg class="mhn" viewBox="0 0 109 109"></svg><div class="ws">' + (KJ ? esc(KJ.pre) + '<span class="nw"><span class="cz"><i>' + esc(KJ.yomi) + '</i><span class="bx">' + L.map(function () { return '<b></b>'; }).join('') + '</span></span></span>' + esc(KJ.post) : L ? '<span class="em">' + o.pic + '</span>' + (o.say ? '<button data-w="say">きく</button>' : '') + '<span class="bx">' + L.map(function () { return '<b></b>'; }).join('') + '</span>' : esc(x.pre) + '<span class="nw"><span class="cz"><i>' + esc(x.yomi) + '</i><b></b></span>' + esc(x.post.match(/^[^ ]{0,4}/)[0]) + '</span>' + esc(x.post.replace(/^[^ ]{0,4}/, ''))) + '</div><div class="wn"></div>' + (o.rule ? '<div class="wlh">うける ダメージ</div><div class="wl">' + o.rule.map(function (r) { return '<span class="' + r[2] + '">' + r[0] + '<b>' + r[1] + '</b></span>'; }).join('') + '</div>' : '') + '</div>' +
         '<div class="wb"><svg viewBox="0 0 109 109"><path class="gr" d="M54.5 2V107M2 54.5H107"/><g class="tp"></g><g class="ik"></g><g class="nb"></g></svg></div>' +
         '<div class="wk"><button data-w="undo">1つ もどす</button><button data-w="clear">ぜんぶ けす</button><button data-w="peek">みる</button>' + (o.alt ? '<button data-w="alt">' + o.alt + '</button>' : '') + '<button class="go" data-w="ok">できた</button></div></div>';
       var q = function (s) { return d.querySelector(s); }, pad = q('.wb'), S = q('.wb svg'), IK = q('.ik'), TP = q('.tp'), NB = q('.nb'), note = q('.wn'), okb = q('[data-w=ok]');
       function put() { q('[data-w=undo]').disabled = q('[data-w=clear]').disabled = okb.disabled = !ink.length || end; okb.classList.toggle('rdy', ink.length >= x.s.length); }
       function at(e) { var r = S.getBoundingClientRect(); return [Math.round((e.clientX - r.left) / r.width * 1090) / 10, Math.round((e.clientY - r.top) / r.height * 1090) / 10]; }
-      function stop() { if (!cur) return; var l = cur.l; if (l.length > 1 || o.dot !== false) ink.push(l); cur = null; id = null; put(); }
+      // 指の1本ごとに線を持つ。手のひらが先に触れていても、書いている指の線は消えない
+      function stop(id) { var c = cur[id]; if (!c) return; delete cur[id]; if (c.palm || c.l.length < 2 && o.dot === false) c.p.remove(); else ink.push(c.l); put(); }
+      function span(c) { var x = c.l.map(function (p) { return p[0]; }), y = c.l.map(function (p) { return p[1]; }); return Math.max(Math.max.apply(null, x) - Math.min.apply(null, x), Math.max.apply(null, y) - Math.min.apply(null, y)); }
+      function lift() { Object.keys(cur).forEach(function (k) { cur[k].p.remove(); }); cur = {}; }
       pad.addEventListener('pointerdown', function (e) {
-        e.preventDefault(); if (end) return; if (e.pointerType === 'pen') { if (!pen && cur) { cur.p.remove(); cur = null; } pen = true; } else if (pen && e.pointerType === 'touch') return;   // ペンで書いている間は、画面についた手を無視する
-        if (cur) return; halt(); id = e.pointerId; try { pad.setPointerCapture(id); } catch (x) {} var p = at(e); cur = { l: [p], p: svg('path', { d: path([p]) }) }; IK.appendChild(cur.p);
+        e.preventDefault(); if (end) return; if (e.pointerType === 'pen') { if (!pen) lift(); pen = true; } else if (pen && e.pointerType === 'touch') return;   // ペンで書いている間は、画面についた手を無視する
+        halt(); try { pad.setPointerCapture(e.pointerId); } catch (x) {} var p = at(e), c = cur[e.pointerId] = { l: [p], p: svg('path', { d: path([p]) }) }; IK.appendChild(c.p);
       });
       pad.addEventListener('pointermove', function (e) {
-        if (!cur || e.pointerId !== id) return; e.preventDefault(); (e.getCoalescedEvents && e.getCoalescedEvents().length ? e.getCoalescedEvents() : [e]).forEach(function (c) { var p = at(c), z = cur.l[cur.l.length - 1]; if (Math.hypot(p[0] - z[0], p[1] - z[1]) > 0.8) cur.l.push(p); }); cur.p.setAttribute('d', path(cur.l));
+        var u = cur[e.pointerId]; if (!u) return; e.preventDefault(); (e.getCoalescedEvents && e.getCoalescedEvents().length ? e.getCoalescedEvents() : [e]).forEach(function (c) { var p = at(c), z = u.l[u.l.length - 1]; if (Math.hypot(p[0] - z[0], p[1] - z[1]) > 0.8) u.l.push(p); }); u.p.setAttribute('d', path(u.l));
+        if (!u.big && span(u) > 10) { u.big = 1; Object.keys(cur).forEach(function (k) { var c = cur[k]; if (c !== u && span(c) < 5) { c.palm = 1; c.p.style.display = 'none'; } }); }   // 1本が動いている間、じっとしている物は手のひら
       });
-      ['pointerup', 'pointercancel'].forEach(function (k) { pad.addEventListener(k, function (e) { if (e.pointerId === id) stop(); }); });
+      ['pointerup', 'pointercancel'].forEach(function (k) { pad.addEventListener(k, function (e) { stop(e.pointerId); }); });
       // 書き順の番号。書き始めの近くで、ほかの線や番号とぶつかりにくい所に置く
       var spots = null;
       function places() {
@@ -56,22 +67,24 @@
       function open() {
         q('.mhn').innerHTML = x.s.map(function (l) { return '<path d="' + path(l) + '"/>'; }).join(''); if (L) d.querySelectorAll('.bx b').forEach(function (e, i) { e.classList.toggle('on', i === li); });
         if (first && HID) note.textContent = 'かいて みよう。「みる」も OK';
-        else if (first) watch('はじめて！ よくみてね');
+        else if (first) watch(o.again ? 'よくみてね' : 'はじめて！ よくみてね');
         else if (cue) { d.classList.add('cu'); TP.innerHTML = x.s.slice(0, cue).map(function (l) { return '<path d="' + path(l) + '"/>'; }).join(''); note.textContent = TR || re ? 'うすい せんを なぞろう' : 'うすい せんを てがかりに かこう'; }
         else note.textContent = L && !KJ ? 'え を みて かこう' : 'おもいだして かこう';
       }
       open();
       // 外れた字は、その1字だけ うすい線をなぞって1回直す（?v=68〜）。直せたら（字の線を半分より多く書けば）「かけた」で先へ進む。re＝1回目の線。記録は「お手本を見て書けた」にし、外れたことは miss に残す
       async function again() {
-        re = Kanji.pack(ink); d.classList.remove('pk', 'cu'); play('put'); note.innerHTML = '<b class="wg">こう かくよ</b>'; await T.wait(250); if (!d.isConnected) return; IK.innerHTML = ''; await model(Math.min(2400, 480 * x.s.length), true); if (!d.isConnected) return; await T.wait(T.still ? 1200 : 400); if (!d.isConnected) return;
+        var f = Kanji.look(x.s, ink), t = tip(f, x.s.length), a = f && f.i >= 0 ? f.i : -1; re = Kanji.pack(ink); rf = f; d.classList.remove('pk', 'cu'); TP.innerHTML = NB.innerHTML = ''; d.classList.add('ls'); play('put'); note.innerHTML = '<b class="wtp">' + t + '</b>'; if (o.tell) o.tell(t); if (a >= 0) IK.appendChild(svg('path', { d: path(Kanji.even(x.s[a], 12)), 'class': 'hb' })); await T.wait(T.still ? 1500 : 1100); if (!d.isConnected) return; IK.innerHTML = ''; await model(Math.min(2400, 480 * x.s.length), true); if (!d.isConnected) return; if (a >= 0 && TP.children[a]) TP.children[a].classList.add('hi'); await T.wait(T.still ? 1200 : 700); if (!d.isConnected) return; d.classList.remove('ls');
         NB.innerHTML = ''; first = false; cue = x.s.length; end = false; clear(); if (q('[data-w=alt]')) q('[data-w=alt]').disabled = false; q('[data-w=peek]').disabled = false; open();
       }
+      // 記録用：raw＝形だけの結果（合格でも大きくくずれていれば rough）、f＝くずれた所（苦手な字を見つけるため。画面には出さない）
+      function mark(r) { var raw = re ? 'miss' : r.g === 'ok' && r.d > ROUGH ? 'rough' : r.g, f = re ? rf : raw === 'miss' || raw === 'rough' ? Kanji.look(x.s, ink) : null; return { raw: raw, f: f || undefined }; }
       function redo(r) { return re && (r.g !== 'miss' || !r.near && ink.length * 2 > x.s.length && r.like > 0.5); }
       // 単語：1文字書き終わった。形か書き順がちがえば、動くお手本を見せてから次の文字へ
       async function letter() {
-        halt(); end = true; put(); var r = Kanji.judge(x.s, ink, o.all); if (r.g === 'miss' && !re && !TR) return again();
+        halt(); lift(); end = true; put(); var r = Kanji.judge(x.s, ink, x.all || o.all); if (r.g === 'miss' && !re && !TR) return again();
         var fx = redo(r), od = r.g !== 'miss' && (!!KJ || Kanji.order(x.s, ink)), g = fx || r.g !== 'miss' && peek && !first ? 'rough' : r.g, bx = d.querySelectorAll('.bx b')[li];
-        done.push({ k: x.k, g: g, order: od, peek: !!re || peek && !first, cue: first ? 0 : cue || 0, first: F0, miss: !!re, ink: re || Kanji.pack(ink), ink2: re ? Kanji.pack(ink) : undefined }); d.classList.remove('pk', 'cu'); d.classList.add('dn', 'g-' + g); TP.innerHTML = NB.innerHTML = ''; bx.textContent = x.k; bx.className = g === 'miss' ? 'ng' : 'ok'; play(g === 'miss' ? 'guard' : 'put');
+        done.push(Object.assign(mark(r), { k: x.k, kn: x.kn, g: g, order: od, peek: !!re || peek && !first, cue: first ? 0 : cue || 0, first: F0, miss: !!re, ink: re || Kanji.pack(ink), ink2: re ? Kanji.pack(ink) : undefined })); d.classList.remove('pk', 'cu'); d.classList.add('dn', 'g-' + g); TP.innerHTML = NB.innerHTML = ''; bx.textContent = x.k; bx.className = g === 'miss' ? 'ng' : 'ok'; play(g === 'miss' ? 'guard' : 'put');
         if (g === 'miss' || !od && !re) { note.innerHTML = '<b class="wg">' + (g === 'miss' ? 'こう かくよ' : 'かきじゅんは こう') + '</b>'; await T.wait(250); if (!d.isConnected) return; IK.innerHTML = ''; await model(Math.min(2400, 480 * x.s.length), true); if (!d.isConnected) return; await T.wait(T.still ? 1500 : 700); }
         else { note.innerHTML = '<b class="wg">' + WORD[g === 'rough' ? 'ok' : g] + '</b>'; await T.wait(380); }
         if (!d.isConnected) return;
@@ -81,7 +94,7 @@
         play(all === 'miss' ? 'lose' : all === 'rough' ? 'put' : 'get'); if (o.after) banner(o.after(all), WORD[all === 'rough' && !ms ? 'ok' : all]); await T.wait(1200); if (!d.isConnected) return; d.remove(); ok({ g: all, list: done, sec: Math.min(180, T.active - t0) });
       }
       function banner(af, w1) { var bn = document.createElement('div'); bn.className = 'wz ' + af.c; bn.innerHTML = '<small>' + w1 + '</small><b>' + af.t + '</b><span>' + af.s + '</span>'; q('.wq').appendChild(bn); T.anim(bn, [{ transform: 'scale(.6)' }, { transform: 'scale(1.06)' }, { transform: 'scale(1)' }], 260); }
-      function clear() { ink = []; IK.innerHTML = ''; put(); }
+      function clear() { cur = {}; ink = []; IK.innerHTML = ''; put(); }
       d.addEventListener('click', async function (e) {
         var b = e.target.closest('button'); if (!b || end) return; o.unlock(); var w = b.dataset.w;
         if (w === 'alt') { end = true; play('tap'); d.remove(); return ok({ g: 'alt' }); }
@@ -90,10 +103,10 @@
         else if (w === 'say') o.say();
         else if (w === 'ok' && ink.length && L) letter();
         else if (w === 'ok' && ink.length) {
-          halt(); end = true; put(); q('[data-w=peek]').disabled = true; if (q('[data-w=alt]')) q('[data-w=alt]').disabled = true; var r = Kanji.judge(x.s, ink, o.all); if (r.g === 'miss' && !re && !TR) return again(); var g = redo(r) || peek && !first && r.g !== 'miss' ? 'rough' : r.g;
+          halt(); lift(); end = true; put(); q('[data-w=peek]').disabled = true; if (q('[data-w=alt]')) q('[data-w=alt]').disabled = true; var r = Kanji.judge(x.s, ink, o.all); if (r.g === 'miss' && !re && !TR) return again(); var g = redo(r) || peek && !first && r.g !== 'miss' ? 'rough' : r.g;
           d.classList.remove('pk', 'cu'); q('.cz b').textContent = x.k; d.classList.add('dn', 'g-' + g); TP.innerHTML = NB.innerHTML = ''; play(g === 'miss' ? 'lose' : g === 'rough' ? 'put' : 'get'); var w1 = g === 'rough' ? 'かけた！' : WORD[g], af = o.after && o.after(g, peek || !!re); note.innerHTML = '<b class="wg">' + w1 + '</b>';
           if (af) banner(af, w1);
-          await T.wait(g === 'good' || g === 'ok' ? 420 : 250); if (!d.isConnected) return; var res = { g: g, k: x.k, peek: peek || !!re, miss: !!re, ink: re || Kanji.pack(ink), ink2: re ? Kanji.pack(ink) : undefined, cue: first ? 0 : cue || 0, sec: Math.min(180, T.active - t0) };
+          await T.wait(g === 'good' || g === 'ok' ? 420 : 250); if (!d.isConnected) return; var res = Object.assign(mark(r), { g: g, k: x.k, peek: peek || !!re, miss: !!re, ink: re || Kanji.pack(ink), ink2: re ? Kanji.pack(ink) : undefined, cue: first ? 0 : cue || 0, sec: Math.min(180, T.active - t0) });
           if (g !== 'miss') { await T.wait(af ? 1000 : 480); d.remove(); return ok(res); }
           await model(Math.min(2400, 200 * x.s.length), true); if (!d.isConnected) return; var n = document.createElement('button'); n.className = 'go'; n.textContent = 'つぎへ'; q('.wk').innerHTML = ''; q('.wk').appendChild(n); n.addEventListener('click', function () { play('tap'); d.remove(); ok(res); });   // ちがった所は お手本を重ねて見てから進む
         }
