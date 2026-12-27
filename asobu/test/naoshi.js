@@ -11,7 +11,7 @@ for (i = 0; i < 44 * 60; i++) {
   if (/^\d+[-+x]\d+$/.test(x.k) && b.q.indexOf('□') > 0) { var e = b.n.split('＝'); if (e.length === 2) A.strictEqual(calc(e[0]), calc(e[1]), b.n); }
 }
 console.log('空欄にできる段', Object.keys(made).length, '／ 44。できない問題（60問中）', JSON.stringify(none));
-A.strictEqual(X.moji('きょうしつ'), 'きょ□しつ'); A.strictEqual(X.moji('12こ'), ''); A.strictEqual(X.moji('木'), '');
+A.strictEqual(X.moji('きょうしつ'), 'きょ□しつ'); A.strictEqual(X.moji('12こ'), ''); A.strictEqual(X.moji('水の中'), '水の□'); A.strictEqual(X.moji('こん虫ではない'), 'こん□ではない'); A.strictEqual(X.moji('こん虫ではない', ['こん虫である', 'こん虫ではない']), 'こん虫では□い'); A.strictEqual(X.moji('木'), '');
 
 // 別の日の出し直し：次の日→その3日あと。2回できたら終わり。その日のうちに合っても数えない
 var s = C.newSave(1); N.done(s, 'ma|3|8+5', false, day(0), '8+5'); A.strictEqual(N.due(s, day(0), 'ma').length, 0); N.done(s, 'ma|3|8+5', true, day(0), '8+5'); A.strictEqual(N.due(s, day(1), 'ma')[0].k, '8+5');
@@ -29,6 +29,9 @@ var q = C.subMake(s, l[0], rnd, day(0)); C.subDone(s, { sub: l[0], step: q.id, k
 // 小さい子：3回分で上へ（1日1段）、続けて外れたら下へ
 var S = { lv: { kazu: 1 } }, sm = function (o, d) { return N.small(S, 'kazu', o, day(d), 5); };
 sm(3, 0); A.strictEqual(sm(3, 0), 1); A.strictEqual(sm(2, 0), 2); sm(3, 0); sm(3, 0); A.strictEqual(sm(3, 0), 2, '1日1段'); sm(1, 1); A.strictEqual(sm(1, 1), 1);
+
+// 早すぎる まちがい（hasty）だけでは段を下げない。ふつうの まちがいなら下がる
+[1, 0].forEach(function (f) { s = C.newSave(4); C.T.setGrade(s.hero, 2, 3); for (var i = 0; i < 8; i++) C.quizDone(s, null, 0, { step: C.T.top(s.hero), k: '3' + i + '+9', right: false, hasty: f, sec: 1 }, true, day(0)); A.strictEqual(!!s.hero.ez, !f); });
 
 // 模型の子：power＝道の上の力の場所。先の段ほど合わない。30日・1日30問
 function run(grade, power, learn, seed) {

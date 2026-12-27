@@ -30,11 +30,11 @@
 
     // ---- むずかしさ（算数の段） ----
     // g.lvl＝{ s: いま見ている段, r: その段の新しい結果 }、g.ez＝{ t: もとの段, s: とどまっている段 }。上げるのは grow.js の「身についた」（10問中8問＋別の日）。ここでは、下げる・戻すだけを決める
-    N.step = function (g, top, step, good, lower, upper) {
+    N.step = function (g, top, step, good, lower, upper, hasty) {   // hasty＝読めないほど早い まちがい（2 と書く）。下げる判断には数えず、戻す判断には まちがいとして数える
       if (g.ez && g.ez.t !== top) delete g.ez; var cur = g.ez ? g.ez.s : top; if (step !== cur) return;
-      var z = g.lvl && g.lvl.s === cur ? g.lvl : g.lvl = { s: cur, r: [] }, M = L.level; z.r = z.r.concat(good ? 1 : 0).slice(-10); var n = z.r.length, last = function (k) { return z.r.slice(-k).reduce(function (a, b) { return a + b; }, 0); };
-      if (g.ez && n >= M.back[0] && last(M.back[0]) >= M.back[1]) { var u = upper(cur); delete g.lvl; g.bad = 0; g.now = u; if (u === top) delete g.ez; else g.ez.s = u; return 'back'; }   // 1段ずつ、もとの段へ戻る（一気に戻すと、また続けて外れる）
-      if (n >= M.low[0] && last(M.low[0]) <= M.low[1] || n >= 10 && last(10) < M.ten) { var l = lower(cur); if (l === cur) return; g.ez = { t: top, s: l }; delete g.lvl; g.now = l; g.bad = 0; return 'down'; }
+      var z = g.lvl && g.lvl.s === cur ? g.lvl : g.lvl = { s: cur, r: [] }, M = L.level; z.r = z.r.concat(good ? 1 : hasty ? 2 : 0).slice(-10); var n = z.r.length, w = z.r.filter(function (v) { return v < 2; }), one = function (l, k) { return l.slice(-k).filter(function (v) { return v === 1; }).length; };
+      if (g.ez && n >= M.back[0] && one(z.r, M.back[0]) >= M.back[1]) { var u = upper(cur); delete g.lvl; g.bad = 0; g.now = u; if (u === top) delete g.ez; else g.ez.s = u; return 'back'; }   // 1段ずつ、もとの段へ戻る（一気に戻すと、また続けて外れる）
+      if (!hasty && (w.length >= M.low[0] && one(w, M.low[0]) <= M.low[1] || w.length >= 10 && one(w, 10) < M.ten)) { var l = lower(cur); if (l === cur) return; g.ez = { t: top, s: l }; delete g.lvl; g.now = l; g.bad = 0; return 'down'; }
     };
     // 小さい子の遊び（1回3問）。S＝s.small、ok＝1回目に合った数。3回分で9問中8問なら上へ、2回分で6問中2問以下なら下へ。上げるのは1日に1段まで
     N.small = function (S, kind, ok, day, max) {
@@ -56,10 +56,14 @@
       else if (a > 10 && a < 20 && b < 10 && a % 10 < b) return z(a + ' − ' + b + ' ＝ 10 − ' + b + ' ＋ □', a - 10); else if (a < 100 && b > 10 && b % 10) return z(a + ' − ' + b + ' ＝ ' + (a - b + b % 10) + ' − □', b % 10);
     }
     m = /^(\d+)x(\d+)$/.exec(x.k); if (m && +m[2] > 2) return z(m[1] + ' × ' + m[2] + ' ＝ ' + m[1] * (m[2] - 1) + ' ＋ □', +m[1]);
-    var s = h && h.steps && h.steps.length > 1 ? h.steps[h.steps.length - 2] : null; return s && s.a !== x.a ? { q: s.q, a: s.a, c: s.c.slice(), n: s.q.replace(/ は？$/, ' ＝ ' + s.a).replace(/？$/, '？ → ' + s.a) + (s.n ? ' ' + s.n : '') } : null;
+    var s = h && h.steps && h.steps.length > 1 ? h.steps[h.steps.length - 2] : null; return s && s.a !== x.a ? { q: s.q.replace(/^([\d ＋−×÷]+) は？$/, '$1 ＝ □'), a: s.a, c: s.c.slice(), n: s.q.replace(/ は？$/, ' ＝ ' + s.a).replace(/？$/, '？ → ' + s.a) + (s.n ? ' ' + s.n : '') } : null;
   }
   // 言葉の答え：1文字だけ空欄にした形（「き□うしつ」）。数の答え・1文字の答えは ''。まん中に近い字をかくす
-  function moji(a) { var t = String(a).replace(/《[^》]*》/g, ''), l = Array.from(t); if (l.length < 2 || l.length > 9 || /[\d０-９a-zA-Z＋−×÷＝]/.test(t)) return ''; l[Math.floor(l.length / 2)] = '□'; return l.join(''); }
+  // c＝選択肢。ほかの選択肢にも全部ある字はかくさない（かくしても手がかりにならないため）
+  function moji(a, c) { var t = String(a).replace(/《[^》]*》/g, ''), l = Array.from(t); if (l.length < 2 || l.length > 9 || /[\d０-９a-zA-Z＋−×÷＝]/.test(t)) return ''; 
+    var m = Math.floor(l.length / 2), ot = (c || []).map(function (x) { return String(x).replace(/《[^》]*》/g, ''); }).filter(function (x) { return x !== t; }), ok = l.map(function (_, i) { return i; }).filter(function (i) { return !ot.length || !ot.every(function (x) { return x.indexOf(l[i]) >= 0; }); }), pick = function (re) { var o = ok.filter(function (i) { return re.test(l[i]); }); return o.sort(function (a, b) { return Math.abs(a - m) - Math.abs(b - m) || b - a; })[0]; }, i = pick(/[一-龠々]/); if (i === undefined) i = /^[ぁ-んー]+$/.test(t) ? pick(/./) : pick(/[^のはをがにでとも・、。 　]/);   // 漢字があれば漢字をかくす（「の」「は」などをかくしても、意味を考えないため）
+    if (i === undefined) return ''; l[i] = '□'; return l.join('');
+  }
   var X = { make: make, blank: blank, moji: moji, no: no };
   if (typeof module !== 'undefined') module.exports = X; else root.Naoshi = X;
 })(typeof window === 'undefined' ? globalThis : window);

@@ -55,7 +55,7 @@
       if (s.days.indexOf(a.day) < 0) { s.days.push(a.day); if (s.days.length > 5) s.days.shift(); } if (good && !a.same && s.days.length > 1) s.other++;
       var helped = a.right && !a.eased && a.hint > 0 && a.hint < 3;   // ①②だけ見て、1回で合った：身についたとは数えないが、まちがいにもしない（特訓に入れない・段も下げない）
       var i = g.miss.indexOf(a.step + '|' + a.k); if (!good && !helped && i < 0) { g.miss.push(a.step + '|' + a.k); if (g.miss.length > 20) g.miss.shift(); } if (good && other && i >= 0) g.miss.splice(i, 1);
-      if (good) { g.bad = 0; g.now = top; } else if (!helped && ++g.bad >= L.down) { g.bad = 0; g.now = lower(g, a.step); } if (!a.same && !a.eased && !helped) NA.step(g, top, a.step, good, function (k) { return down(g, k); }, function (k) { return up(g, k); });
+      if (good) { g.bad = 0; g.now = top; } else if (!helped && !a.hasty && ++g.bad >= L.down) { g.bad = 0; g.now = lower(g, a.step); } if (!a.same && !a.eased && !helped) NA.step(g, top, a.step, good, function (k) { return down(g, k); }, function (k) { return up(g, k); }, !!a.hasty);
       g.hot.push(good ? 1 : 0); if (g.hot.length > L.hot.last) g.hot.shift(); var hot = g.hot.length >= L.hot.last && sum(g.hot) >= L.hot.ok;
       var e = L.exp * (a.right ? 1 : L.fixed); if (a.hint && a.right) e *= L.hint || 0.7;   // ヒントを見て合った：まちがえて直した（fixed）より多く、自力より少ない
       if (a.eased) e *= L.easy; else if (before(g, a.step) && !other && s.days.length < 2) e *= L.easy;     // 前の段は、別の日の おさらいのときだけ 全部入る（その日に習ったばかりの段を くり返しても 3割）
