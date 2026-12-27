@@ -1,4 +1,4 @@
-// 外れた字を1字だけ なぞって直す流れ（言葉・1字・なぞり書き）を画面で動かす。node asobu/test/naoshi.js . <出力先>
+// 外れた字を1字だけ なぞって直す流れ（言葉・1字・なぞり書き）を画面で動かす。node asobu/test/kakinaoshi.js . <出力先>
 const pw = require(process.env.PLAYWRIGHT || 'playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const R = path.resolve(process.argv[2] || '.'), OUT = process.argv[3], MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp' };
 (async () => {
