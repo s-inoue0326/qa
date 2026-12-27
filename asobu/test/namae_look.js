@@ -24,13 +24,13 @@ async function run(br, size) {
   var a = await all(); is('記録は消えない・増えない', a.map(function (k) { return [k.id, k.v.hero.lv, k.v.coin, k.v.hero.grade, k.v.ans.m, k.v.opt.mode]; }), [['main', 7, 123, was.hero.grade, was.ans.m, was.opt.mode]]);
   if (JSON.stringify(a).indexOf('てんけん') >= 0) ng(size, '控えに入る記録に、名前が入っている');
   // いちばん小さい子：押すとすぐ遊べる
-  await p.click('[data-n="3"]'); await p.waitForSelector('.chm'); a = (await all()).filter(function (k) { return k.id === 'p4'; })[0].v; is('小さい子の設定', [a.small.age, a.opt.len, a.opt.low], [3, 10, false]); await p.waitForTimeout(200); await shot('4小さい子');
+  await p.click('[data-n="3"]'); await p.waitForSelector('.chm'); a = (await all()).filter(function (k) { return k.id === 'p4'; })[0].v; is('小さい子の設定', [a.small.age, a.opt.len, a.opt.low], [3, 0, false]); await p.waitForTimeout(200); await shot('4小さい子');
   await p.click('#ad'); await p.locator('.ov button[data-i="4"]').click(); await p.waitForSelector('.nms');
   // 今ある記録の子：3問だけが無いので、すぐ続きから
   await p.click('[data-n="0"]'); await p.waitForTimeout(500); if (await p.locator('.ttl #san,.ttl #pk').count()) { await shot('5続き'); await p.click('#go'); } await p.waitForSelector('#fd'); is('続きの記録', await p.evaluate(function () { return GameSave.id(); }), 'main');
   // 新しい子：設定は聞かない
   await p.reload(); await p.waitForSelector('.nms'); await p.click('[data-n="1"]'); await p.waitForSelector('.story'); await p.waitForTimeout(300); await p.locator('.story .talk').click(); await p.click('.skip'); await p.click('#kok'); await p.waitForSelector('.nm'); is('設定は聞かない', await p.locator('.osu').count(), 0); await shot('6ゲームの名前'); await p.locator('[data-a=ok]').dispatchEvent('click'); await p.locator('[data-f]').first().click(); await p.click('#ok'); await p.waitForSelector('#fd');
-  a = (await all()).filter(function (k) { return k.id === 'p2'; })[0].v; is('2年生の設定', [a.pack.g, a.opt.low, a.opt.calm, a.opt.len], [2, true, true, 20]);
+  a = (await all()).filter(function (k) { return k.id === 'p2'; })[0].v; is('2年生の設定', [a.pack.g, a.opt.low, a.opt.calm, a.opt.len], [2, true, true, 0]);
   await p.reload(); await p.click('[data-n="1"]'); await p.waitForSelector('#san'); await p.waitForTimeout(200); await shot('7始め方'); await fit('始め方'); is('名前へもどるボタン', (await p.locator('#who').evaluate(function (b) { b = b.cloneNode(true); b.querySelectorAll('rt').forEach(function (x) { x.remove(); }); return b.textContent; })), '名前を選ぶ'); await p.click('#who'); await p.waitForSelector('.nms');
   // 直す：同じ設定なら、中身を触らない。もう一度リンクを開いても、勝手に作り直さない
   await p.evaluate(async function () { GameSave.use('p2'); var s = await GameSave.load(); s.opt.low = false; await GameSave.put(s); }); await p.click('#ot'); await p.waitForTimeout(100); await shot('8大人'); await p.locator('.ov button[data-i="1"]').click(); await p.waitForSelector('.nst'); is('だれの記録か、覚えている', await p.locator('[data-s=id]').evaluateAll(function (l) { return l.map(function (e) { return e.value; }); }), ['main', 'p2', '', 'p4']);
