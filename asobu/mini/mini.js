@@ -6,6 +6,7 @@
   var ME = document.currentScript, BASE = (ME && ME.src || '').replace(/[^/]*$/, ''), VER = (ME && (ME.src.match(/\?.*$/) || [''])[0]) || '';
   // 遊びの一覧。足すときは、ここに1行と、id.js（Mini.add で登録）を置く。libs は先に読む部品 [ファイル, 読めたかを見る名前]
   var LIST = [
+    { id: 'shima', n: 'ぼうけん アイランド', s: '3Dの島《しま》を 歩《ある》いて 宝《たから》さがし', k: '島《しま》を たんけん', libs: [['shima_core.js', 'ShimaCore'], ['../js/aruku3d.js', 'Aruku3D']] },
     { id: 'bowl', n: 'ブロック ボウリング', s: '10をつくる計算《けいさん》・かけ算《ざん》', k: 'ボールを ころがそう', libs: [['lib/cannon.js', 'CANNON'], ['bowl_core.js', 'BowlCore']] },
     { id: 'rhythm', n: 'とびとび太鼓《だいこ》', s: '2とび・5とび・九九《くく》をリズムで', k: 'たいこに のったら タッチ', libs: [['rhythm_core.js', 'RhythmCore']] },
     { id: 'dig', n: '宝《たから》ほりアイランド', s: '地図《ちず》を読《よ》む・場所《ばしょ》を覚《おぼ》える', k: '宝《たから》を さがそう', libs: [['dig_core.js', 'DigCore']] },
