@@ -25,7 +25,8 @@
     if (!ok()) { var l = list(); if (l.length !== 1) return mark(first()); mark(l[0]); }        // わくが無いときは、まず わくを出す（まちがえて押さないように）
     var b = cur; if (b.closest('.wall')) point(b); else b.click();
   }
-  function b() { var l = list(), x = l.filter(function (q) { return q.id === 'bk' || BACK.test(q.textContent.trim()); }).pop(); if (x) x.click(); }
+  function plain(q) { q = q.cloneNode(true); q.querySelectorAll('rt').forEach(function (r) { r.remove(); }); return q.textContent.trim(); }   // ふりがなをのぞいた字
+  function b() { var l = list(), x = l.filter(function (q) { return /^(つづける|まだ遊ぶ)$/.test(plain(q)); })[0] || l.filter(function (q) { return q.id === 'bk' || BACK.test(plain(q)); }).pop(); if (x) x.click(); }
   function plus() { var x = layer().querySelector('#ps'); if (x) x.click(); }
   // k＝うごき、on＝押した（true）・はなした（false）
   P.press = function (k, on) {
