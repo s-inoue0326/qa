@@ -281,7 +281,9 @@
       function best(st) { var b = null, top = 1e9; for (var i = 0; i < 40; i++) { var x = Q.vary(st, Q.make(st, rand), rand), n = C.asked(s, x.k, day), v = n * 10 + (ks.indexOf(x.k) >= 0 ? 50 : 0) + (fs[fs.length - 1] === x.f ? 4 : fs.indexOf(x.f) >= 0 ? 2 : 0) + rand(); if (v < top) { top = v; b = { x: x, step: st, n: n }; } } return b; }
       // 別の日の出し直し（naoshi.js）。1回目は同じ問題、2回目は数を変えて（答えを覚えただけで「できた」にしないため）
       if (!fix && T.steady(h, step) && T.nao.turn(s)) { var U = T.nao.due(s, day, 'ma').filter(function (u) { return !C.asked(s, u.k, day) && T.within(h, +u.id); })[0], u = U && (U.i ? Q.similar(+U.id, U.k, rand) : Q.again(+U.id, U.k, rand)); if (u) { T.nao.give(s, U, u.k); s.maR = R1.concat([[u.k, u.f]]).slice(-8); return { x: u, step: +U.id }; } }
-      var z = best(step); if (z.n && !fix) { var l = T.past(h).concat(T.next(h) || []).filter(function (k) { return k !== step && !T.skip(h, k, day) && T.within(h, k); }); for (var i = 0; i < 3 && l.length; i++) { var y = best(l[Math.floor(rand() * l.length)]); if (!y.n) { z = y; break; } } }
+      var z = best(step); if (z.n && !fix) { var l = T.past(h).concat(T.next(h) || []).filter(function (k) { return k !== step && !T.skip(h, k, day) && T.within(h, k); }); for (var i = 0; i < 3 && l.length; i++) { var y = best(l[Math.floor(rand() * l.length)]); if (!y.n) { z = y; break; } }
+        // できている段の問題を今日みんな出し切った：同じ問題をくり返さず、すぐ上の段から
+        if (z.n) for (l = T.past(h).concat(T.top(h), T.next(h) || []).filter(function (k) { return k !== step && !T.skip(h, k, day) && !T.within(h, k); }), i = 0; i < 4 && i < l.length; i++) { y = best(l[i]); if (!y.n) { z = y; break; } } }
       s.maR = R1.concat([[z.x.k, z.x.f]]).slice(-8); return { x: z.x, step: z.step };
     };
     // 特訓で出す、前にまちがえた問題。今日もう2回解いた物は後ろへ回す
