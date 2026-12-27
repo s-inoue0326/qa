@@ -30,7 +30,7 @@
   var T = 6, KT = 4;
   function leg(d, n, m) { return ({ r: '右《みぎ》へ ', l: '左《ひだり》へ ', u: 'おくへ ', d: '手前《てまえ》へ ' }[d]) + n + (m || ''); }
   function takara1(lv) {
-    var n = lv === 'k' ? KT : T, g = [r(0, n - 1), r(0, n - 1)]; if (lv === 'k') return { s: null, g: g, t: '' }; if (lv === 'c') return { s: null, g: g, t: 'よこ ' + (g[0] + 1) + '、たて ' + (g[1] + 1) };
+    var n = lv === 'k' ? KT : T, g = [r(0, n - 1), r(0, n - 1)]; if (lv === 'k') return { s: null, g: g, t: '' }; if (lv === 'd') return { s: null, g: g, t: 'よこ ' + (g[0] + 1) + '、たて ' + (g[1] + 1) };
     for (;;) { var s = [r(0, n - 1), r(0, n - 1)], dx, dy; g = [r(0, n - 1), r(0, n - 1)]; dx = g[0] - s[0]; dy = g[1] - s[1]; if (!dx || !dy) continue; var X = dx > 0 ? 'r' : 'l', Y = dy > 0 ? 'u' : 'd', ax = Math.abs(dx), ay = Math.abs(dy);
       if (lv === 'a') { if (dx < 0 && dy < 0 || ax + ay < 3) continue; return { s: s, g: g, t: leg(X, ax) + '、' + leg(Y, ay) }; }
       if (lv === 'b') { var e = r(1, 2), mx = g[0] + (dx > 0 ? e : -e); if (mx < 0 || mx >= n) continue; return { s: s, g: g, t: leg(X, ax + e) + '、' + leg(Y, ay) + '、' + leg(X === 'r' ? 'l' : 'r', e) }; }

@@ -43,7 +43,7 @@
   function inv(mode, k) { for (var j in DIR) { var v = map(mode, DIR[j][0], DIR[j][1]); if (v[0] === DIR[k][0] && v[1] === DIR[k][1]) return j; } }
 
   // ---- たまごはこび：たまごの式と 同じ数の巣へ。{ nest [札], egg [札], to [たまご i の 巣] }。k は ●の数と 数字 ----
-  var FR = [['1/2', 0.5], ['1/4', 0.25], ['3/4', 0.75], ['1/5', 0.2], ['2/5', 0.4], ['3/5', 0.6], ['4/5', 0.8], ['1/10', 0.1], ['3/10', 0.3], ['7/10', 0.7], ['9/10', 0.9]];
+  var FR = [['1/2', 0.5]].concat([1, 2, 3, 4, 6, 7, 8, 9].map(function (n) { return [n + '/10', n / 10]; }));
   function egg1(lv) { var a, b; if (lv === 'a') { if (Math.random() < 0.6) { a = r(2, 9); b = r(2, 9); return [a + '＋' + b, a + b]; } a = r(11, 18); b = r(2, 9); return [a + '−' + b, a - b]; } if (lv === 'b') { a = r(2, 9); b = r(3, 9); return [a + '×' + b, a * b]; } if (lv === 'c') { a = r(3, 9); b = r(3, 9); return [a * b + '÷' + a, b]; } return FR[r(0, FR.length - 1)]; }
   function tamago(lv) { var n = lv === 'k' ? 3 : lv === 'a' ? 3 : 4, l = [], v; if (lv === 'k') l = mix([1, 2, 3, 4, 5]).slice(0, 3).map(function (c) { return ['●●●●●'.slice(0, c), c]; }); else while (l.length < n) { v = egg1(lv); if (l.every(function (q) { return q[1] !== v[1]; })) l.push(v); } var nest = mix(l.map(function (q) { return q[1]; })); return { egg: l.map(function (q) { return q[0]; }), nest: nest, to: l.map(function (q) { return nest.indexOf(q[1]); }) }; }
 

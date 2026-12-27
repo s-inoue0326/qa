@@ -79,7 +79,12 @@
     golf: { k: ['ball', 'flag', 'はたまで なぞる'], s: ['ball', 'course', 'flag', 'はたの かずへ うつ'] },
     picnic: { s: ['apple', 'mat', 'あつめて シートへ'] },
     sora: { s: ['kid', 'ring', 'じゅんばんに くぐる'], tegami: ['mail', 'shima', 'てがみを とどける'], fusen: ['kid', 'fusen', 'ふうせんを わろう'] },
-    yuki: { k: ['snow', 'lump', 'check', 'ころがして つける'], s: ['snow', 'onaji', 'check', 'おおきさを あわせる'], kori: ['snow', 'kori', 'こおりを たおそう'] }
+    yuki: { k: ['snow', 'lump', 'check', 'ころがして つける'], s: ['snow', 'onaji', 'check', 'おおきさを あわせる'], kori: ['snow', 'kori', 'こおりを たおそう'] },
+    // 3Dの島：start＝始まりの場所、ほかは なぞの場所ごと（shima_base.js の floor）。_k＝5・6さい
+    shima: { s: ['kid', 'seed', 'たねを さがそう'], hashi_p: ['kami', 'ita', 'といて はしを かける'], ishi_p: ['kami', 'ishi', 'といて いしを ひからす'], hashi: ['ita', 'onaji', 'かわと おなじ ながさ'], hashi_k: ['ita', 'onaji', 'おなじ かずの いた'], ishi: ['ishi', 'jump', 'きまりの じゅんに とぶ'], ishi_k: ['ishi', 'jump', 'じゅんばんに とぼう'], kame: ['yajiru', 'kame', 'seed', 'カメに みちを おしえる'], moyou_copy: ['moyou', 'onaji', 'みぎに おなじ もよう'], moyou_mirror: ['moyou', 'kagami', 'かがみの もよう'], moyou_turn: ['moyou', 'mawasu', 'はんかいてんの もよう'] },
+    shima2: { s: ['kid', 'seed', 'たねを さがそう'], omori_p: ['kami', 'tenbin', 'といて つりあわせる'], omori: ['tenbin', 'onaji', 'おなじ おもさに する'], omori_k: ['tenbin', 'onaji', 'おなじ かずを のせる'], suberi: ['kid', 'iwa', 'seed', 'すべって いわで とまる'], tumiki_copy: ['tumi', 'onaji', 'おなじ かたちに つむ'], tumiki_mirror: ['tumi', 'kagami', 'かがみの かたちに つむ'], tumiki_turn: ['tumi', 'mawasu', 'まわした かたちに つむ'], suzu: ['suzu', 'jump', 'おとの じゅんに ふむ'], suzu_back: ['suzu', 'jump', 'はんたいの じゅんに ふむ'] },
+    shima3: { s: ['kid', 'seed', 'たねを さがそう'], tokei_p: ['kami', 'tokei', 'といて はりを まわす'], tamago_p: ['kami', 'tamago', 'といて たまごを かえす'], kaseki: ['mawasu', 'hone', 'まわして えを つくる'], tokei: ['jump', 'tokei', 'はりを あわせる'], mane: ['kid', 'raptor', 'su', 'あるくと まねするよ'], tamago: ['tamago', 'su', 'おなじ かずの すへ'] },
+    shima4: { s: ['kid', 'seed', 'たねを さがそう'], kai_p: ['kami', 'kai', 'といて かいを ひらく'], amida: ['hasi', 'ahiru', 'おなじ いろの うきわへ'], kagami: ['kagami', 'gem', 'ひかりを ほうせきへ'], takara: ['map', 'jump', 'hako', 'ちずの ところで ジャンプ'], kai: ['kai', 'onaji', 'おなじ しるしを 2つ'], kai_tasu: ['kai', 'tasu', 'たして ぴったりの 2つ'] }
   };
   function yuka(id, small, step) { var y = YUKA[id], l = y && (step && y[step] || small && y.k || y.s); return l ? { e: l.slice(0, -1), t: l[l.length - 1] } : null; }
   function val(v, n, S) { return typeof v === 'function' ? v(n, S || {}) : v; }
