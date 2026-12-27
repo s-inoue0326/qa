@@ -131,16 +131,16 @@
     })();
 
     // ---- まわりの町：道・建物（machi.js）。建物1つ＝メッシュ1つ（ガラスと水は別）で、変わった場所だけ作り直す ----
-    V.lot = function (cells) {
+    V.lot = function (cells, soil) {                                                // soil＝空いている場所。地面を 土の色にする
       var w = { v: function (x, y, z) { return cells[x + ',' + y + ',' + z]; }, info: function (x, y, z) { var v = w.v(x, y, z); return v == null ? null : C.BY[v >> 2] || null; }, rot: function (x, y, z) { return w.v(x, y, z) & 3; }, id: function (x, y, z) { var v = w.v(x, y, z); return v == null ? 0 : v >> 2; }, opaque: function (x, y, z) { return y < 0 || C.solidCube(w.info(x, y, z)); } }, top = {}, o = new Out(), og = new Out(), g = new T3.Group();
       Object.keys(cells).forEach(function (s) { var p = s.split(',').map(Number); if (w.opaque(p[0], p[1], p[2])) top[p[0] + ',' + p[2]] = Math.max(top[p[0] + ',' + p[2]] || 0, p[1]); }); var L = function (x, y, z) { var t = top[x + ',' + z]; return t == null || y > t ? 1 : 0.6; }, D = function () { return 0; };
-      Object.keys(cells).forEach(function (s) { var p = s.split(',').map(Number); emit(w, p[0], p[1], p[2], o, og, L, D); }); if (o.i.length) g.add(new T3.Mesh(geo(o), M)); if (og.i.length) { var m = new T3.Mesh(geo(og), G); m.renderOrder = 2; g.add(m); } g.tris = (o.i.length + og.i.length) / 3; return g;
+      Object.keys(cells).forEach(function (s) { var p = s.split(',').map(Number); emit(w, p[0], p[1], p[2], o, og, L, D); }); if (soil) for (var a = 0; a < 9; a++) for (var b = 0; b < 9; b++) o.face([[a, 0.02, b + 1], [a + 1, 0.02, b + 1], [a + 1, 0.02, b], [a, 0.02, b]], 4, [1, 1, 1], [1, 1, 1, 1], [0, 0, 0, 0]); if (o.i.length) g.add(new T3.Mesh(geo(o), M)); if (og.i.length) { var m = new T3.Mesh(geo(og), G); m.renderOrder = 2; g.add(m); } g.tris = (o.i.length + og.i.length) / 3; return g;
     };
     V.unlot = function (g) { if (!g) return; if (g.parent) g.parent.remove(g); g.children.forEach(function (m) { m.geometry.dispose(); }); };
     V.road = function (lots) {                                                   // 土地のまわりの道と、門・場所の前の道
       var o = new Out(), done = {}, w = [1, 1, 1], q = function (x, z) { var k = x + ',' + z; if (done[k]) return; done[k] = 1; o.face([[x, 0.03, z + 1], [x + 1, 0.03, z + 1], [x + 1, 0.03, z], [x, 0.03, z]], 16, w, [1, 1, 1, 1], [0, 0, 0, 0]); }, i, j;
       for (i = -19; i < 19; i++) for (j = 0; j < 2; j++) { q(i, 17 + j); q(i, -19 + j); q(17 + j, i); q(-19 + j, i); } for (i = -1; i < 1; i++) { q(i, 16); q(i, -17); q(16, i); q(-17, i); }
-      lots.forEach(function (l) { if (l.x === -30 || l.x === 21) { if (Math.abs(l.z) < 10) for (j = 19; j < 21; j++) q(l.x < 0 ? -1 - j : j, 0); else for (j = 0; j < 9; j++) q(l.x < 0 ? -20 - j : 19 + j, l.z < 0 ? -19 : 18); } else for (j = 19; j < 21; j++) q(0, l.z < 0 ? -1 - j : j); });
+      lots.forEach(function (l) { if (l.x === -30 || l.x === 21) { if (Math.abs(l.z) < 10) for (j = 19; j < 21; j++) q(l.x < 0 ? -1 - j : j, 0); else { for (j = 0; j < 8; j++) q(l.x < 0 ? -20 - j : 19 + j, l.z < 0 ? -19 : 18); for (j = 19; j < 21; j++) q(l.x + 4, l.z < 0 ? -1 - j : j); } } else for (j = 19; j < 21; j++) q(0, l.z < 0 ? -1 - j : j); });
       var m = new T3.Mesh(geo(o), M); scene.add(m); return m;
     };
 
