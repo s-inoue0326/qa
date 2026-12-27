@@ -102,6 +102,10 @@
       var ns = zone.nodes.filter(function (n) { return n <= s.clear; }); if (!ns.length || s.hero.won) ns = s.hero.won ? zone.nodes : zone.nodes.slice(0, 1);
       var n = ns[ns.length - 1]; return { n: n, id: W.pick(s, { c: C.chap(s), i: C.foeIdx(s, n), tile: tile }, r) };
     };
+    // 宿題のモンスターに出会うか。間かくは C.meet と同じ（gap 歩は必ず空け、その後は1歩ごとの割合）。max 歩で必ず出る。町の中で呼ばないこと
+    C.meetHw = function (s, tile, walked, auto) {
+      var U = R.meet.auto; if (walked < (auto ? U.gap : R.meet.gap)) return false; if (walked >= R.meet.hw.max) return true; var r = G.rng(nextSeed(s)); r(); return r() < (auto ? U.rate : R.meet.rate[tile] || 0);
+    };
     function costs(m) { return !!(m.mp || m.mpr); }
     // MPは C.cost(s, だれ, 技)。画面に出す数もこれ
     C.cost = function (s, who, m) { return G.mpCost(who === 'hero' ? C.heroStats(s) : C.friendStats(s, s.friend), m); };
