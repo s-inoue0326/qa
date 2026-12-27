@@ -129,7 +129,7 @@
     var GO = { michi: [2, 11], bane: [10.5, -11.5], ana: [0.5, -19], sora: [-4, -9.5], hashi: [6, 4.5], ishi: [-12.5, 2.5], kame: [-4, 12.5], moyou: [9, 13] };
     function spin(dt, t) { if (W.gem) { W.gem.rotation.y += dt * 1.5; } W.sg.visible = W.in < 5 && p.x < -6 && Math.abs(p.z - 2.5) < 9; W.mg.visible = Math.hypot(p.x - 9, p.z - 14) < 6.5; W.hs.forEach(function (h) { if (h.big) h.big.visible = !W.found.hashi && h === W.hs[W.hn] && p.x > 0 && Math.abs(p.z - 4.5) < 8; }); (W.pl || []).forEach(function (o) { o.tg.visible = o.g.visible && (W.zone === 'hashi' || Math.abs(p.x - 7) + Math.abs(p.z - 5) < 11); o.g.position.y = 2 + (o.hint && !X.still ? Math.abs(Math.sin(t * 5)) * 0.25 : 0); }); }
     // 敵：big＝5・6さいにも出す
-    var FOES = [{ id: 'b1', k: 'banene', x: 0, z: 11.8, r: 1.3, big: 1 }, { id: 'b2', k: 'banene', x: 15, z: -6.5, r: 2, big: 1 }, { id: 't1', k: 'togege', x: -8, z: 5.6, r: 1.4, big: 1 }, { id: 'i1', k: 'isisi', x: 12.5, z: -4, r: 2.4 }, { id: 't2', k: 'togege', x: -6.5, z: -7.5, r: 1.6 }], ROW = { k: 'ameme', x: -2.4, z: 4.6, r: 2.1 };
+    var FOES = [{ id: 'b1', k: 'banene', x: 0, z: 11.8, r: 1.3, big: 1 }, { id: 'b2', k: 'banene', x: 15, z: -6.5, r: 2, big: 1 }, { id: 't1', k: 'togege', x: -8, z: 5.6, r: 1.4, big: 1 }, { id: 'i1', k: 'isisi', x: 12.5, z: -4, r: 2.4 }, { id: 't2', k: 'togege', x: -6.5, z: -7.5, r: 1.6 }], ROW = { k: 'ameme', x: -3, z: 4.6, r: 2.1 };
     return { foes: FOES, row: ROW, ids: ID, puz: PUZ, gen: function (lv) { var q = {}; ['hashi1', 'hashi2', 'ishi', 'kame', 'moyou'].forEach(function (k) { q[k] = C.make(lv, k); }); return q; }, build: build, setup: setup, zones: ZN, guide: guide, go: GO, zone: function () { chips(); }, tick: stonesTick, spin: spin };
   }
 })(window);

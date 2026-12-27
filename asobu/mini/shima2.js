@@ -151,7 +151,7 @@
     }
     function hand() { return W.zone === 'suberi' && W.sb ? null : undefined; }
     // 敵：big＝5・6さいにも出す
-    var FOES = [{ id: 'y1', k: 'yukiki', x: 0.3, z: 12.8, r: 1.3, big: 1 }, { id: 'y2', k: 'yukiki', x: 18, z: 5.5, r: 1.4, big: 1 }, { id: 'n1', k: 'netutu', x: -3.4, z: 1, r: 1.7, big: 1 }, { id: 's1', k: 'subebe', x: 16.5, z: -1.5, r: 2.4 }, { id: 'n2', k: 'netutu', x: 8.8, z: -3.6, r: 1.8 }], ROW = { k: 'motiti', x: 1.9, z: 4.8, r: 1.9 };
+    var FOES = [{ id: 'y1', k: 'yukiki', x: -2.6, z: 8.8, r: 1.1, big: 1 }, { id: 'y2', k: 'yukiki', x: 18, z: 5.5, r: 1.4, big: 1 }, { id: 'n1', k: 'netutu', x: -3.4, z: 1, r: 1.7, big: 1 }, { id: 's1', k: 'subebe', x: 16.5, z: -1.5, r: 2.4 }, { id: 'n2', k: 'netutu', x: 8.8, z: -3.6, r: 1.8 }], ROW = { k: 'motiti', x: 2.6, z: 1.4, r: 1.9 };
     return { foes: FOES, row: ROW, ids: ID, puz: PUZ, gen: function (lv) { var q = {}; ['omori', 'suberi', 'tumiki', 'suzu'].forEach(function (k) { q[k] = C.make(lv, k); }); return q; }, build: build, setup: setup, zones: ZN, guide: guide, go: GO, zone: zone, tick: tick, spin: spin, hand: hand };
   }
 })(window);
