@@ -37,7 +37,7 @@
         if (!e.ok) return; if (!p) p = P[id] = { l: [], q: {}, n: {}, d: {} }; p.d[d] = 1; if (!p.q[e.k]) { p.q[e.k] = 1; p.l.push(e); (p.n[d] = p.n[d] || { n: 0, at: seq++ }).n++; } if (e.pt) p.t = e.pt; if (e.bk) p.bk = e.bk; if (e.pg) p.pg = e.pg;
       });
     });
-    var floors = Object.keys(P).map(function (k) { var p = P[k], v = PRINT[kindOf(p.l)], c = 0, d = Object.keys(p.n).filter(function (d) { c += p.n[d].n; return c * 2 > p.l.length; })[0]; return { day: d, now: d >= a, did: Object.keys(p.d).some(function (d) { return d >= a; }), at: p.n[d].at, bk: p.bk || { id: '', t: p.t || 'プリント', c: v[0], c2: v[1], s: v[2] }, pg: p.pg || '', t: p.t || 'プリント', book: !!p.bk }; }).sort(function (a, b) { return a.day < b.day ? -1 : a.day > b.day ? 1 : a.at - b.at; });
+    var floors = Object.keys(P).map(function (k) { var p = P[k], v = PRINT[kindOf(p.l)], c = 0, d = Object.keys(p.n).filter(function (d) { c += p.n[d].n; return c * 2 > p.l.length; })[0]; return { day: d, now: d >= a, did: Object.keys(p.d).some(function (d) { return d >= a; }), at: p.n[d].at, bk: p.bk || { id: '', t: p.t || 'プリント', c: v[0], c2: v[1], s: v[2] }, pg: p.pg || '', t: p.t || (v[2] === 'なし' ? 'プリント' : v[2]), book: !!p.bk }; }).sort(function (a, b) { return a.day < b.day ? -1 : a.day > b.day ? 1 : a.at - b.at; });
     var B = []; floors.forEach(function (f, i) { if (i % FLOORS === 0) B.push({ l: [], i: B.length }); var x = B[B.length - 1]; x.l.push(f); x.full = x.l.length >= FLOORS; });
     return { floors: floors, all: B, town: B.filter(function (x, i) { return i === B.length - 1 || x.l.some(function (f) { return f.now; }); }), now: floors.filter(function (f) { return f.now; }), did: floors.filter(function (f) { return f.did; }), bloom: bloom, garden: garden };
   }
