@@ -340,13 +340,13 @@
   async function grown() { var a = 12 + Math.floor(Math.random() * 7), b = 13 + Math.floor(Math.random() * 6), me = scene, l = [a * b, a * b + 10, a * b - 10, a * b + 20].sort(function (x, y) { return x - y; }), i = await ask('大人の方の確認です。<br>' + a + ' × ' + b + ' は？', l.map(String)); return me === scene && l[i] === a * b; }
   // はじめの画面の「おうちの方へ」。データ・名前・使う子を替える所は、ここだけ（子どもの画面には出さない）
   async function parents() {
-    if (!await grown()) return; var me = scene, L = ['もどる', 'この端末を使う子を変える', '名前と学年を' + (NM.length ? '直す' : '入れる'), 'ほかのデータに替える・新しく始める', '宿題の取り込みの設定と記録']; KIDS = await GameSave.all(); if (me !== scene) return; if (roster().length < 2) L.splice(1, 1);
+    if (!await grown()) return; var me = scene, L = ['もどる', 'この端末を使う子を変える', '名前と学年を' + (NM.length ? '直す' : '入れる'), 'ほかのデータに変える・新しく始める', '宿題の取り込みの設定と記録']; KIDS = await GameSave.all(); if (me !== scene) return; if (roster().length < 2) L.splice(1, 1);
     var i = await ask('おうちの方へ', L, 'list'); if (me !== scene || !i) return; if (L.length < 5) i++; if (i === 1) whoseGame(); else if (i === 2) namesSet(); else if (i === 3) who(); else location.href = 'toru/';
   }
   // 記録を替える（おとな向け）。替えたら、この端末を使う子の記録として覚える。前の記録は残る
   async function who() {
     var me = scene; KIDS = await GameSave.all(); var cur = GameSave.id(), L = KIDS.filter(function (k) { return k.id !== cur; }), all = OWN === '*' && NM.length, free = !all && Namae.IDS.filter(function (i) { return i !== cur && !KIDS.some(function (k) { return k.id === i; }) && !NM.some(function (x) { return x.id === i; }); })[0];
-    var i = await ask('どのデータで遊ぶ？<br><span class="sub">今は ' + (s.friend ? esc(s.hero.name) + ' レベル' + s.hero.lv : '新しいデータ') + '。替えても、消えません。</span>', ['もどる'].concat(L.map(function (k) { return esc(k.v.hero.name) + ' レベル' + k.v.hero.lv; }), free ? ['新しく始める'] : []), 'list'); if (!i || me !== scene) return;
+    var i = await ask('どのデータで遊ぶ？<br><span class="sub">今は ' + (s.friend ? esc(s.hero.name) + ' レベル' + s.hero.lv : '新しいデータ') + '。変えても、消えません。</span>', ['もどる'].concat(L.map(function (k) { return esc(k.v.hero.name) + ' レベル' + k.v.hero.lv; }), free ? ['新しく始める'] : []), 'list'); if (!i || me !== scene) return;
     var k = L[i - 1], id = k ? k.id : free; try { await bind(cur, id); } catch (e) { console.error(e); return ask('保存できませんでした。<br>もう一度押してください。', ['わかった']); } await open1(id, k && k.v); home0();
   }
   // 記録 a を使っていた子が、記録 b を使うようにする。b がほかの子の物なら、入れかえる
