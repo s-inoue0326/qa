@@ -67,7 +67,7 @@
       if (boss) { T.bossStart(s.hero, B); B.steps = T.bossSteps(s.hero, G.rng(nextSeed(s))); } return B;
     };
     C.GRADES = Object.keys(R.learn.grades).map(Number).filter(Boolean);
-    C.easier = function (s, k) { return R.learn.easier[k] || k; };   // 「やさしくする」で出す段。もとになる力の段を rules.json の learn.easier に1つずつ決めてある
+    C.easier = function (s, k) { return R.learn.easier[k] || k; };   // もとになる力の段を rules.json の learn.easier に1つずつ決めてある
     C.dexStats = function (s, m) { return m.art === 'egg' || G.find(A.starters, m.id) ? C.friendStats(s, m.id) : G.stats(R, 'enemy', s.hero.lv, { tier: m.tier, role: m.role, st: m.st }); };   // 図鑑：今の主人公と同じレベルのときの強さ
     C.askStep = function (s, B, day, warm) { return B && B.lamp ? B.steps[B.lamp.asked % B.steps.length] : warm ? T.easy(s.hero, day) : T.pick(s.hero, G.rng(nextSeed(s)), day); };   // つぎに出す もんだいの段
     // ---- 体力（戦いが終わっても残る）。s.hurt＝へった分だけを持つので、レベルが上がると その分だけ元気になる ----
@@ -144,7 +144,6 @@
     C.wrote = function (s, t, r, traced) { var bad = r.g === 'miss' || (r.list || []).some(function (a) { return a.g === 'miss'; }), n = C.wm(s, t); s.wm[t] = traced ? bad ? 3 : 1 : bad ? Math.min(2, n + 1) : 0; };   // 言葉は、1字でも「ちがう」なら外れ
     // HPが半分を切った：できている問題を出す
     C.weak = function (s, B) { return !!B && !B.lamp && B.hero.hp < C.maxHp(s, 'hero') / 2; };
-    C.tooHard = function (s, k, day) { var g = s.hero, o = g.skip = g.skip || {}; Object.keys(o).forEach(function (x) { if (o[x] !== day) delete o[x]; }); o[k] = day; };   // 「やさしくする」を押した段は、今日は出さない
     C.restMode = function (s) { return s.restQ && R.rest[s.restQ.m] ? s.restQ.m : 'norm'; };
     // 手書き（受ける番）は、1つの戦いで R.rest.write 回まで（ボス・伝説は boss 回）。あとは、書かなくても受けられる。B.wr＝この戦いで書いた回数
     C.restQ = function (s, B, k, must) {
