@@ -24,8 +24,8 @@ function is(k, a, b) { var ok = JSON.stringify(a) === JSON.stringify(b); if (!ok
   await p.reload(); await p.click('#go'); await talk(); if (await p.locator('.skip').count()) await p.click('.skip'); await p.click('#kok'); await p.locator('.list button').nth(1).click(); is('名前を決めた直後の再読み込み', await p.textContent('.nm'), 'アオア'); await p.click('[data-a=ok]'); await p.click('[data-f=p1]'); await p.click('#ok'); await p.waitForSelector('#fd');
   // 歩くマップができる前の記録（場所の欄なし）で、マス3の連戦の2ひきめから
   await set('s.clear=2;s.seen={craft:1,walk:1,n2:1,quiz:1,type:1};s.hero.lv=6;s.run[2]={i:1,foes:["e11","e01","e18"]};delete s.pos;delete s.open;delete s.warp;'); await cont();
-  await at('n3b'); await p.waitForSelector('.arena'); is('連戦は2ひきめから', /コウエンドリ/.test(await p.textContent('#pE')), true); await p.click('#ps'); await p.locator('.ov button').nth(1).click(); await p.waitForSelector('#fd');
-  await fight('n1a'); await p.click('#ps'); await p.locator('.ov button').nth(1).click(); await p.waitForSelector('#fd'); is('別の戦いに入っても残る', (await data()).run[2].i, 1);
+  await at('n3b'); await p.waitForSelector('.arena'); is('連戦は2ひきめから', /コウエンドリ/.test(await p.textContent('#pE')), true); await p.click('#bt'); await p.locator('.ov button[data-i="1"]').click(); await p.waitForSelector('#fd');
+  await fight('n1a'); await p.click('#bt'); await p.locator('.ov button[data-i="1"]').click(); await p.waitForSelector('#fd'); is('別の戦いに入っても残る', (await data()).run[2].i, 1);
   // ほる：マス2で1個ほり、ひびを1つ入れて再読み込み → マス6を最後までほる → マス2の続き
   var tap = function (i) { return p.locator('.wall button').nth(i).dispatchEvent('pointerdown'); };
   await dig('n2'); await tap(0); await tap(0); await tap(1); await p.waitForTimeout(100); var w = (await data()).dig[1]; is('ひびも保存', [w.hp[0], w.hp[1], w.got.length], [0, 1, 1]);

@@ -37,7 +37,7 @@
   // 終わったら true、途中でやめたら false
   async function play(o) {
     var E = o.ep, box = o.box, dead = false, stop, quit = new Promise(function (ok) { stop = function () { dead = true; root.Yomi.stop(); ok(-1); }; }), steps = ['see', 'pick'].concat(o.duo ? [] : 'think', 'say', 'home');
-    box.innerHTML = '<div class="kvs" style="background-image:url(' + o.bg + ')"><div class="kvm">' + o.me + '</div><div class="kva"></div><ol class="kvg">' + steps.map(function (k) { return '<li data-s="' + k + '" aria-label="' + STEP[k][1] + '">' + STEP[k][0] + '</li>'; }).join('') + '</ol><button id="bk">やめる</button></div><div class="kvp"><div class="kvn"></div><div class="kvt">準備中…</div><div class="kvd noruby"></div><div class="kvq"></div></div>';
+    box.innerHTML = '<div class="kvs" style="background-image:url(' + o.bg + ')"><div class="kvm">' + o.me + '</div><div class="kva"></div><ol class="kvg">' + steps.map(function (k) { return '<li data-s="' + k + '" aria-label="' + STEP[k][1] + '">' + STEP[k][0] + '</li>'; }).join('') + '</ol><button id="bk" class="bkb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 3 12l8 8v-5h10V9H11z"/></svg>もどる</button></div><div class="kvp"><div class="kvn"></div><div class="kvt">準備中…</div><div class="kvd noruby"></div><div class="kvq"></div></div>';
     var q = function (s) { return box.querySelector(s); }, A; q('#bk').addEventListener('click', function () { o.sound('tap'); stop(); });
     await Promise.race([quit, Promise.all(pics(E.who).map(function (p) { return ready(p[2]); }))]); if (dead || !box.isConnected) return false;
     A = actor(q('.kva'), E.who, o.still); var start = E.see.filter(function (x) { return x[0]; })[0][0]; A.mood(o.ask ? 'smile' : start);   // 前の日のことを聞く間は、ふつうの顔
@@ -69,7 +69,7 @@
     }
     A.mood('smile'); step('say'); await put('say', '<b>「' + esc(E.phrase) + '」</b><div class="kvf">小さい声でもいいよ。</div>', ['言えた', '心の中で'], 'two'); if (dead) return false;
     A.mood('joy'); await put('talk', lines(E.yes), ['次へ']); if (dead) return false; step('home'); var got = o.onDone(); o.sound('win');
-    await put('home', '<b>「' + esc(E.phrase) + '」</b><div class="kvf">家の人に聞いてみよう<br>' + esc(E.home) + '</div>' + (got ? '<div class="kvc">' + got + '</div>' : ''), ['おしまい']); return true;
+    await put('home', '<b>「' + esc(E.phrase) + '」</b><div class="kvf">家の人に聞いてみよう<br>' + esc(E.home) + '</div>' + (got ? '<div class="kvc">' + got + '</div>' : ''), ['もどる']); return true;
   }
   root.Kaiwa = { load: function (v) { return DATA ? Promise.resolve(DATA) : fetch('data/kaiwa.json' + v).then(function (r) { if (!r.ok) throw new Error('kaiwa ' + r.status); return r.json(); }).then(function (j) { return (DATA = j); }); }, play: play };
 })(this);
