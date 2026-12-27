@@ -1,5 +1,5 @@
 // 苦手さがし（2026-12-27、本人依頼）。宿題を進める合間に、ほかの単元の問題を少しだけはさみ、得意・苦手を見つける決まり。計算だけで、画面・保存には触らない。数字は rules.json の learn.sagashi
-// 出すのは、①調べている途中の単元 ②前に外した所の、1つ手前 ③まだほとんど解いていない単元、の順。いま習っている段と、その先は出さない（できなくて当たり前なので）
+// 出すのは、①1問でも外れて、調べている途中の単元 ②前に外した所の、1つ手前 ③まだほとんど解いていない単元、の順。いま習っている段と、その先は出さない（できなくて当たり前なので）
 // 1問では決めない。最近 V.need 問・V.days 日分そろって、外れが V.weak 問以上で「苦手」、V.weak の半分以下なら「だいじょうぶ」。ふだんの問題の記録も合わせて見る（usual）
 // おまけの外れは、「前にまちがえた問題」や出し直しには入れない（次の日の「今日の問題」を増やさないため）。段の上げ下げにも入れない（r.probe）
 // s.sg = { d: 日, n: 今日はさんだ数, t: 前にはさんでからの宿題の数, bad: 続けて外れた数, x: 今日はさんで外れた数, u: 今日はさんだ単元, wd: 今日 苦手を確かめた, all: 全部の数, l: { 'ma|5': [[日の番号, 1か0], …] } }
@@ -27,8 +27,8 @@
       var a = k.split('|'), z, l, two; if (a[0] === 'ma') { z = s.hero.st[a[1]]; if (!z) return 0; l = z.last; two = z.days.length >= V.days; } else { z = (s.subSt || {})[a[1]]; if (!z) return 0; l = z.l || []; two = !!z.f && !!s.sg && z.f < s.sg.d; }
       return l.length >= V.sure && sum(l) >= l.length * V.high ? 1 : two && l.length >= V.many && sum(l) <= l.length * V.low ? -1 : 0;
     }
-    // 調べる単元の一覧（算数の近い段と、出している教科の、いまの段より前）。学年や始める所を変えて外に出た単元は、親の画面にも出さない
-    function units(s) { var g = s.hero, now = g.now || T.top(g), r = T.past(g).filter(function (k) { return k !== now && T.within(g, k); }).map(function (k) { return 'ma|' + k; }); C.subOn(s).forEach(function (b) { C.subIds(b).slice(0, s.sub[b].at).forEach(function (id) { r.push(b + '|' + id); }); }); return r; }
+    // 調べる単元の一覧（算数の、始めた所の少し前からの段と、出している教科の、いまの段より前）。学年や始める所を変えて外に出た単元は、親の画面にも出さない
+    function units(s) { var g = s.hero, now = g.now || T.top(g), r = T.seenAll(g).filter(function (k) { return k !== now && T.within(g, k); }).map(function (k) { return 'ma|' + k; }); C.subOn(s).forEach(function (b) { C.subIds(b).slice(0, s.sub[b].at).forEach(function (id) { r.push(b + '|' + id); }); }); return r; }
     function mark(s, k, day) { var a = k.split('|'), w = a[0] === 'ma' ? s.hero : s.sub && s.sub[a[0]]; if (!w) return; if (N.state(s, k) === 'weak') { w.wk = w.wk || {}; w.wk[a[1]] = w.wk[a[1]] || day; } else if (w.wk) delete w.wk[a[1]]; }
     // 'weak' 苦手・'ok' だいじょうぶ・'mid' どちらとも言えない・'yet' まだ数問たりない
     N.state = function (s, k) {
@@ -42,7 +42,7 @@
       C.subOn(s).forEach(function (b) { var l = C.subIds(b); s.sub[b].miss.forEach(function (m) { var i = l.indexOf(m.split('|')[0]); if (i > 0) ms[b + '|' + l[i - 1]] = 1; }); });
       U.forEach(function (k, i) {
         var a = k.split('|'), h = o.l[k] || [], gap = h.length ? n - h[h.length - 1][0] : 99, st = N.state(s, k), z = a[0] === 'ma' ? g.st[a[1]] : (s.subSt || {})[a[1]], cnt = z ? z.n : 0; if (o.u.indexOf(k) >= 0 || gap < V.gap || a[0] === 'ma' && T.skip(g, +a[1], day)) return;
-        var p = st === 'weak' ? (gap >= V.again && !o.wd ? 3 : 0) : st === 'ok' ? 0 : st === 'mid' ? (gap >= V.again ? 2 : 0) : h.length ? 4 : ms[k] ? 3 : cnt < V.few ? 2 : 1;   // mid＝最近の数問が入れかわるまで、間をあけて確かめる
+        var p = st === 'weak' ? (gap >= V.again && !o.wd ? 3 : 0) : st === 'ok' ? 0 : st === 'mid' ? (gap >= V.again ? 2 : 0) : h.some(function (x) { return !x[1]; }) ? 4 : h.length ? 0.5 : ms[k] ? 3 : cnt < V.few ? 2 : 1;   // 1問でも外れた単元は続けて確かめ、合った単元は後回しにして広く見る。   // mid＝最近の数問が入れかわるまで、間をあけて確かめる
         var same = U.filter(function (x) { return x.split('|')[0] === a[0]; }); if (p) L.push({ b: a[0], id: a[1], p: p + (same.indexOf(k) + 1) / same.length * 0.5 + rand() * 0.4 - (a[0] === o.b ? 0.9 : 0) });   // いまの所に近い単元と、前にはさんだのと違う教科を先に
       });
       return L.sort(function (a, b) { return b.p - a.p; }).map(function (x) { return { b: x.b, id: x.id }; });

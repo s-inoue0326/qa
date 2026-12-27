@@ -1,9 +1,12 @@
 // 手書きの漢字を お手本の線と比べる部品。画面・音・保存には触らない。
-// judge(お手本の線, 書いた線, ほかの漢字の線) → { g: 'good' きれい / 'ok' 書けた / 'rough' 雑 / 'miss' ちがう, d: ずれ（0＝ぴったり、100＝枠いっぱい） }
+// judge(お手本の線, 書いた線, ほかの漢字の線) → { g: 'good' きれい / 'ok' 書けた / 'miss' ちがう, d: ずれ（0＝ぴったり、100＝枠いっぱい） }
 // まちがいの判定は甘め：書き順・画数のつながり・向き・大きさ・位置では ちがう にしない。形が お手本と大きく離れたときと、ほかの漢字の方にはっきり近いときだけ ちがう。
 (function (root) {
   'use strict';
-  var N = 12, LIM = { good: 7, ok: 11.5, miss: 20, missN: 15, top: 34, topN: 17, like: 0.8, like2: 0.68, near: 19, speck: 6, rival: 0.07, close: 0.012 };   // like2＝画数が合い、線のずれが near 以下のときの 形の近さの下限（く・二 のように線が少ない字は、少し開いただけで like が大きく下がるため）
+  var N = 12, LIM = { good: 7, miss: 20, missN: 15, top: 34, topN: 17, like: 0.8, like2: 0.68, near: 19, speck: 6, rival: 0.07, close: 0.012 };   // like2＝画数が合い、線のずれが near 以下のときの 形の近さの下限（く・二 のように線が少ない字は、少し開いただけで like が大きく下がるため）
+  // 読めるかの線引き。dm＝いちばん似た ほかの字との差、me＝お手本との形の近さ、cT・cU＝お手本の線・書いた線が、相手の線から離れてよい長さ（枠＝100）、d＝線のずれ。rival・fit＝ほかの字の方が、線の位置もこの割合より近ければ外す（fit は、画数がその字と同じ時）。n の付く物は画数がちがう時、less の付く物は線が足りない時、longL＝線がこの倍より長いと なぐり書き。sure＝形がはっきりその字の時
+  // 数字は、線ごとに始め・中・終わりをずらした「くずれた字」と、ほかの字・でたらめな線を比べて決めた（test/yomereba.js）
+  var READ = { dm: 0.12, me: 0.6, cT: 28, cU: 24, d: 26, rival: 0.8, fit: 0.95, twin: 0.04, count: 0.6, nC: 18, nU: 18, nD: 23, sure: 0.02, sureMe: 0.84, sT: 24, sU: 26, lessC: 18, lessL: 0.92, longL: 1.45 };
   function unpack(s) { var r = []; for (var i = 0; i < s.length; i += 2) r.push([s.charCodeAt(i) - 0xA1, s.charCodeAt(i + 1) - 0xA1]); return r; }
   function dist(a, b) { return Math.hypot(a[0] - b[0], a[1] - b[1]); }
   // 線を同じ間かくの n 点にする
@@ -68,14 +71,29 @@
     var L = ink.map(function (l, i) { for (var s = 0, k = 1; k < l.length; k++) s += dist(l[k], l[k - 1]); return [s, i]; }).filter(function (a) { return a[0] < LIM.speck; }).sort(function (a, b) { return a[0] - b[0]; }).slice(0, n).map(function (a) { return a[1]; });
     return ink.filter(function (l, i) { return L.indexOf(i) < 0; });
   }
+  // 読めるかどうかで決める（?v=68〜）。形のくずれ・大きさ・かたむき・つなぎ目・書き順では外さない。外すのは、ほかの字に見える・大事な線が足りない・なぐり書き の時だけ
+  // 手がさわった点が まじることがあるので、ごく短い線を外した形でも比べ、よい方をとる
   function judge(tpl, ink, others) {
     ink = clean(tpl, ink); if (!ink.length) return { g: 'miss', d: 100 };
-    var U = ready(ink), F = shape(U), T = prep(tpl).R, g = gap(T, U), me = like(F, tpl.F), best = me, near = null, dn = Math.abs(T.length - U.length);
-    (others || []).forEach(function (o) { var v = like(F, prep(o).F); if (v > best) { best = v; near = o; } });
+    var a = look1(tpl, ink, others), k = ink.filter(function (l) { return size(l) >= LIM.speck; }); if (a.g !== 'miss' || a.near || !k.length || k.length === ink.length) return a;
+    var b = look1(tpl, k, others); return b.g !== 'miss' ? b : a;
+  }
+  function size(l) { for (var s = 0, k = 1; k < l.length; k++) s += dist(l[k], l[k - 1]); return s; }
+  function top(l) { return Math.max.apply(null, l); }
+  function sum(R) { return R.reduce(function (v, l) { return v + size(l); }, 0); }
+  function look1(tpl, ink, others) {
+    var U = ready(ink), F = shape(U), T = prep(tpl).R, g = gap(T, U), me = like(F, tpl.F), best = me, near = null, nx = null, nv = me - READ.twin, dn = U.length - T.length, ab = Math.abs(dn);
+    (others || []).forEach(function (o) { if (o === tpl) return; var v = like(F, prep(o).F); if (v > best) { best = v; near = o; } if (dn && v > nv && o.length === U.length) { nv = v; nx = o; } });
+    if (nx && gap(nx.R, U).d < g.d * READ.count) near = nx;   // 形はほぼ同じで、画数も線の位置も ほかの字に合う（ぴ と び、日 と 目）
     // 似た漢字どうし（大と犬、石と右）は、形の近さがほぼ同じなので線の位置でも比べる
-    var rival = near && (best - me > LIM.rival || (best - me > LIM.close && Math.abs(near.length - U.length) <= dn && gap(near.R, U).d < g.d * 0.8));
-    var miss = rival || me < (g.same && g.d <= LIM.near ? LIM.like2 : LIM.like) || dn > Math.max(1, T.length * 0.25) || g.d > (g.same ? LIM.miss : LIM.missN) || g.top > (g.same ? LIM.top : LIM.topN);
-    return { g: miss ? 'miss' : g.same && g.d <= LIM.good ? 'good' : g.d <= LIM.ok ? 'ok' : 'rough', d: Math.round(g.d * 10) / 10, top: Math.round(g.top), like: me, near: rival ? near : null };
+    var dm = best - me, gn = near && Math.abs(near.length - U.length) < 3 ? gap(near.R, U).d : 99, ne = near && gn < g.d * (dn && near.length === U.length ? READ.fit : READ.rival), rival = near && (dm > LIM.rival || (dm > LIM.close && Math.abs(near.length - U.length) <= ab && gn < g.d * 0.8));
+    var ok = !(rival || ne && dn || me < (g.same && g.d <= LIM.near ? LIM.like2 : LIM.like) || ab > Math.max(1, T.length * 0.25) || g.d > (g.same ? LIM.miss : LIM.missN) || g.top > (g.same ? LIM.top : LIM.topN));
+    if (!ok && ab < 3) {
+      var cT = top(cover(T, U)), cU = top(cover(U, T)), R = READ, less = dn < 0 && (cT > R.lessC || sum(U) < sum(T) * R.lessL);   // less＝線が足りず、つなげて書いたのでもない
+      ok = !less && !ne && sum(U) < sum(T) * R.longL && ((dm <= R.dm && me >= R.me && (g.same ? cT <= R.cT && cU <= R.cU && g.d <= R.d : cT <= R.nC && cU <= R.nU && g.d <= R.nD)) || (dm <= R.sure && me >= R.sureMe && cT <= R.sT && cU <= R.sU));
+      if (ok) near = null;
+    }
+    return { g: !ok ? 'miss' : g.same && g.d <= LIM.good ? 'good' : 'ok', d: Math.round(g.d * 10) / 10, top: Math.round(g.top), like: me, near: !ok && (rival || ne) ? near : null };
   }
   // 書き順と向きが お手本どおりか（ひらがな用）。画数がちがえば false。点のような短い線は、順番だけ見て向きは見ない
   function order(tpl, ink) {
@@ -88,12 +106,14 @@
     }
     return true;
   }
+  // 書いた線を短い文字にする（1本8点まで）。この端末の記録と、本人だけの控えに入れる
+  function pack(ink) { return ink.slice(0, 30).map(function (l) { return even(l, Math.min(8, Math.max(2, l.length))).map(function (p) { return String.fromCharCode(0xA1 + Math.max(0, Math.min(109, Math.round(p[0]))), 0xA1 + Math.max(0, Math.min(109, Math.round(p[1])))); }).join(''); }); }
   // ひらがな：{ words: [[単語, 絵文字]…], ch: { あ: { k, s: 線 } } }
   function kana(J) { var r = {}; Object.keys(J.list).forEach(function (k) { r[k] = { k: k, s: J.list[k].map(unpack) }; }); return { words: J.words, ch: r }; }
   // データを読みこんだ形にする：{ 山: { k, g: 学年, pre, yomi, post, s: 線 } }
   function load(J) { var r = {}; Object.keys(J.list).forEach(function (k) { var x = J.list[k], m = /^(.*)\[(.+)\](.*)$/.exec(x[1]); r[k] = { k: k, g: x[0], pre: m[1], yomi: m[2], post: m[3], s: x[2].map(unpack) }; }); return r; }
   // 2〜3文字の言葉（data/words.json）。字が全部 J にある物だけ。g＝いちばん上の学年
   function words(W, J) { return W.list.filter(function (w) { return w[0].split('').every(function (c) { return J[c]; }); }).map(function (w) { var m = /^(.*)\[(.+)\](.*)$/.exec(w[1]); return { w: w[0], g: Math.max.apply(null, w[0].split('').map(function (c) { return J[c].g; })), pre: m[1], yomi: m[2], post: m[3] }; }); }
-  var api = { load: load, words: words, kana: kana, order: order, judge: judge, LIM: LIM, even: even, _: { gap: gap, ready: ready } };
+  var api = { load: load, words: words, kana: kana, order: order, judge: judge, pack: pack, unpack: unpack, LIM: LIM, even: even, _: { gap: gap, ready: ready } };
   if (typeof module !== 'undefined') module.exports = api; else root.Kanji = api;
 })(typeof window !== 'undefined' ? window : this);

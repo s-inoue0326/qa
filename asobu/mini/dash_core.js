@@ -3,8 +3,8 @@
   'use strict';
   //  物（item）＝{ c: 色の番号, s: 形の番号 } か { n: 数の文字 }。
   //  区間（zone）＝{ items ならび全部, hide 自分で入れる場所（3つ）, doors [[とびら3つ]×3], ans, say, model うつす元, grp かたまりの長さ, dif 間に出す文字, hint, rule きまりの文, ask, opts 問いの3つ（文か かたまり）, good 正しい番号 }
-  var KIND = { a: ['rep', 'num', 'trans'], b: ['rep', 'num', 'trans'], c: ['two', 'num', 'hole'], d: ['grow', 'num', 'mix'] }, WALLS = 3, ZONES = 6, SHAPES = 6, COLORS = 6;
-  var UNIT = { a: ['AB', 'AAB', 'ABB', 'ABC'], b: ['AABB', 'ABAC', 'ABBC', 'AABC', 'ABCB'] };
+  var KIND = { k: ['rep', 'rep', 'trans'], a: ['rep', 'num', 'trans'], b: ['rep', 'num', 'trans'], c: ['two', 'num', 'hole'], d: ['grow', 'num', 'mix'] }, WALLS = 3, ZONES = 6, SHAPES = 6, COLORS = 6;
+  var UNIT = { k: ['AB', 'AAB', 'ABB'], a: ['AB', 'AAB', 'ABB', 'ABC'], b: ['AABB', 'ABAC', 'ABBC', 'AABC', 'ABCB'] };
   var STEP = { a: [[1, 1, 12], [2, 1, 8], [-1, 12, 20], [10, 10, 30], [5, 5, 15]], b: [[2, 11, 60], [5, 10, 60], [10, 34, 120], [3, 1, 12], [-2, 20, 60], [-10, 90, 180], [100, 200, 500]], c: [[3, 12, 40], [4, 4, 30], [25, 25, 100], [50, 150, 400], [-3, 30, 70], [-5, 60, 120], [6, 6, 20], [200, 400, 2000]], d: [[0.2, 1, 9], [0.5, 1, 6], [0.3, 1, 9], [-6, 60, 120], [15, 15, 60], [8, 8, 40], [1500, 1500, 6000], [-0.2, 30, 60]] };
   function make(lv, z, rnd, old) {
     rnd = rnd || Math.random; function int(a, b) { return a + Math.floor(rnd() * (b - a + 1)); } function pick(l) { return l[Math.floor(rnd() * l.length)]; }

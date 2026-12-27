@@ -37,6 +37,8 @@
     T.why = function (g) { var s = S(g, T.top(g)), m = L.master; return T.passed(g) ? '' : s.last.length < m.last || sum(s.last) < m.ok ? 'more' : 'tomorrow'; };   // 画面の案内：もう少し解く／続きは あした
     // 出す段：身につくまでは 4問に1問が前の段の おさらい、身についたあとは半分が おさらい。2問つづけてまちがえたら1つ下の段を出し、合ったら今の段へ戻る
     T.past = function (g) { var l = road(g), i = at(g); return l.slice(Math.max(0, i - L.back), i).concat(g.grade ? L.extra.filter(function (x) { return l.indexOf(x.after) < i; }).map(function (x) { return x.step; }).slice(-2) : []); };   // 近い所から L.back 段（始めた所より前の段も「習ったもの」として入る）＋単位・文章題など
+    // 苦手さがしで調べる段：始めた所の少し前から、いまの段の手前まで全部（T.past は近い所だけなので、進むと外れてしまう）
+    T.seenAll = function (g) { var l = road(g), p = T.past(g); return l.slice(Math.max(0, start(g) - L.back), at(g)).filter(function (k) { return p.indexOf(k) < 0; }).concat(p); };
     // day＝今日。g.skip＝{ 段: 日 }＝その日は出さない段（?v=65 までの「やさしくする」ボタンの記録。ボタンは本人の依頼でなくした）。いまの段の時は、もとになる段を出す
     T.skip = function (g, k, day) { return !!day && !!g.skip && g.skip[k] === day; };
     // 出す段は g.now（続けて外れたら下、続けて合ったら上。naoshi.js の flow）。4問に1問は、それより前の段のおさらい。段が上がった直後は、できている前の段を2問はさむ
@@ -48,7 +50,7 @@
       if (g.up && g.up.n > 0) return free(g, g.up.from, day);
       var i = l.indexOf(g.now), p = T.past(g).filter(function (k) { var j = l.indexOf(k); return !T.skip(g, k, day) && (j < 0 ? i >= at(g) : j < i); });
       if (!p.length || rand() >= L.review) return free(g, i < 0 ? top : g.now, day);
-      var w = p.filter(function (k) { return g.wk && g.wk[k] < day && !T.mastered(g, k); }); if (w.length && rand() < L.sagashi.mix) p = w;   // 苦手さがし（sagashi.js）で苦手と分かった段を、おさらいで先に
+      var w = g.wk ? T.seenAll(g).filter(function (k) { return g.wk[k] < day && l.indexOf(k) < i && !T.skip(g, k, day) && !T.mastered(g, k); }) : []; if (w.length && rand() < L.sagashi.mix) p = w;   // 苦手さがし（sagashi.js）で苦手と分かった段を、おさらいで先に
       return p[Math.floor(rand() * p.length)];
     };
     // 開いてすぐの問題：必ずできる段（前の段で、最近10問のうち8割合っている物。無ければ、もとになる段）
@@ -71,8 +73,9 @@
       s.n++; if (a.same) s.sm = (s.sm || 0) + 1; else { s.last.push(good ? 1 : 0); if (s.last.length > L.master.last) s.last.shift(); if (s.first.length < L.master.fast.first) s.first.push(good ? 1 : 0); }   // same＝特訓で同じ問題をもう一度。答えを覚えただけかもしれないので「身についた」には数えない
       if (s.days.indexOf(a.day) < 0) { s.days.push(a.day); if (s.days.length > 5) s.days.shift(); } if (good && !a.same && s.days.length > 1) s.other++;
       var helped = a.right && !a.eased && a.hint > 0 && a.hint < 3;   // ①②だけ見て、1回で合った：身についたとは数えないが、まちがいにもしない（特訓に入れない・段も下げない）
-      var i = g.miss.indexOf(a.step + '|' + a.k); if (!good && !helped && i < 0) { g.miss.push(a.step + '|' + a.k); if (g.miss.length > 20) g.miss.shift(); } if (good && other && i >= 0) g.miss.splice(i, 1);
-      if (!a.same && !helped && !a.boss) flow(g, a, good);   // same＝特訓の同じ問題。ヒントを見て合った物も、続いた数には入れない
+      var i = g.miss.indexOf(a.step + '|' + a.k); if (!good && !helped && !a.probe && i < 0) { g.miss.push(a.step + '|' + a.k); if (g.miss.length > 20) g.miss.shift(); } if (good && other && i >= 0) g.miss.splice(i, 1);
+      if (!a.same && !helped && !a.boss && !(g.wk && g.wk[a.step] && a.step !== g.now)) flow(g, a, good);   // 苦手と分かって多めに出しているおさらいも、上げ下げには数えない（外れて当たり前なので）
+        // same＝特訓の同じ問題。ヒントを見て合った物も、続いた数には入れない
       g.hot.push(good ? 1 : 0); if (g.hot.length > L.hot.last) g.hot.shift(); var hot = g.hot.length >= L.hot.last && sum(g.hot) >= L.hot.ok;
       var e = L.exp * (a.right ? 1 : L.fixed); if (a.hint && a.right) e *= L.hint || 0.7;   // ヒントを見て合った：まちがえて直した（fixed）より多く、自力より少ない
       if (a.eased) e *= L.easy; else if (before(g, a.step) && !other && s.days.length < 2) e *= L.easy;     // 前の段は、別の日の おさらいのときだけ 全部入る（その日に習ったばかりの段を くり返しても 3割）

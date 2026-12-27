@@ -69,7 +69,7 @@
       name: h.name, first: first, got: G, back: back, groups: groups, then: then, cal: cal, line: steps, now: now, why: T.why(h), easier: R.learn.easier[top] ? name('ma', R.learn.easier[top]) : '',
       week: [0, 1].map(function (w) { return { unit: cnt(unit, w), sn: cnt(sn, w), kanji: cnt(function (g) { return g.b === 'kj'; }, w), kana: cnt(function (g) { return g.b === 'kn'; }, w), back: back.filter(function (x) { return x.w === w; }).length, amt: amt(t - 6 - w * 7, t - w * 7) }; }),
       all: { unit: cnt(unit), sn: cnt(sn), kanji: cnt(function (g) { return g.b === 'kj'; }), kana: cnt(function (g) { return g.b === 'kn'; }), back: back.length }, kana: kn, wrote: Object.keys(h.kan || {}).length,
-      weak: sg.weak.map(function (x) { var id = x.b === 'ma' ? +x.id : x.id, u = state(x.b, id); u.of = x.n; u.bad = x.bad; return u; }), probe: { ok: sg.ok, yet: sg.yet, n: sg.n },
+      weak: sg.weak.map(function (x) { var id = x.b === 'ma' ? +x.id : x.id, u = state(x.b, id); u.of = x.of; u.bad = x.of - x.ok; return u; }), probe: { ok: sg.ok, yet: sg.yet, n: sg.n },
       dips: groups.reduce(function (a, g) { return a.concat(g.l.filter(function (u) { return u.dip; })); }, []), last: Object.keys(Q).sort().pop() || ''
     };
   }

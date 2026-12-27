@@ -19,9 +19,20 @@
       .replace(/㎠/g, 'へいほうセンチメートル').replace(/㎡/g, 'へいほうメートル').replace(/(\d)\s*(km|cm|mm|kg|mg|dL|mL|kL|m|g|L)(?![A-Za-z])/g, function (_, n, u) { return n + UNIT[u]; })
       .replace(/(\d)\s*[〜~]\s*(?=\d)/g, '$1から').replace(/／/g, '、').replace(/[・…]+/g, '、').replace(/\s+/g, ' ').trim();
   }
-  // 答えを声で教えてしまう所を伏せる。漢字やローマ字の読みを聞く問題は、その字を「この字」と言う。漢字・ローマ字で書く問題は、選ぶ物を読まない
-  function guard(q) {
-    var m = /(読|よむ|よみ|よみかた)/.test(q), w = /(漢字|かんじ|ローマ字)(で|に|を)/.test(q);
+  // 書き方をくらべるための形：小さい字・のばす音・じ／ぢ・は／わ などのちがいを消す。これが同じなら「書き方だけがちがう」
+  var DAN = ['あかさたなはまやらわぁゃ', 'いきしちにひみりぃ', 'うくすつぬふむゆるぅゅ', 'えけせてねへめれぇ', 'おこそとのほもよろをぉょ'], ROW = {}; DAN.forEach(function (l, i) { l.split('').forEach(function (c) { ROW[c] = i; }); });
+  'がぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽ'.split('').forEach(function (c) { ROW[c] = ROW[c.normalize('NFD')[0]]; });
+  function same(t) {
+    t = String(t).replace(/《[^》]*》/g, '').replace(/[ァ-ヶ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 96); }).replace(/ぢ/g, 'じ').replace(/づ/g, 'ず').replace(/[\s。、・「」]/g, '')
+      .replace(/[ぁぃぅぇぉゃゅょゎ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) + 1); }).replace(/[っつ]/g, 'つ').replace(/を/g, 'お').replace(/は/g, 'わ').replace(/へ/g, 'え');
+    var o = ''; t.split('').forEach(function (c, i) { var b = t[i - 1], v = ROW[b]; if (i && (c === 'ー' || 'あいうえお'[v] === c || v === 3 && c === 'い' || v === 4 && c === 'う') || c === 'つ' && i && i < t.length - 1) return; o += c; }); return o;
+  }
+  var LOOK = 'かきかたの もんだいだよ。よく みて えらぼう。', KANA = /^[ぁ-んァ-ヶー\s。、・]+$/;
+  // 答えを声で教えてしまう所を伏せる。漢字やローマ字の読みを聞く問題は、その字を「この字」と言う。書き方を選ぶ問題（漢字・ローマ字・カタカナで書く、小さい字、のばす音、は・を・へ）は、選ぶ物を読まない。c＝選ぶ物
+  function guard(q, c) {
+    var m = /(読|よむ|よみ|よみかた)/.test(q), w = /(漢字|かんじ|ローマ字|カタカナ|かたかな|ひらがな)(で|に|を)/.test(q) || /(どう|正しく|ただしく)\s*(書|か)(く|け|い)|書き方|かきかた|字の\s*(つか|使)い(方|かた)/.test(q), l = (c || []).map(function (x) { return String(x).trim(); }), k = l.length && l.every(function (x) { return KANA.test(x); });
+    if (k && l.every(function (x) { return x.length === 1; }) && l.some(function (x) { return 'はをへ'.indexOf(x) >= 0; })) w = true;
+    if (l.some(function (x) { return /[ぁ-んァ-ヶ]/.test(x); })) { var f = l.map(same); if (f.some(function (x, i) { return f.indexOf(x) !== i; })) w = true; }
     return { q: m ? q.replace(/「[^」]*[\u4e00-\u9fffA-Za-z][^」]*」/g, 'この字') : q, mute: w };
   }
   function ok() {
@@ -72,7 +83,7 @@
       if (!n.querySelector('button,a,[role=button]') && !Array.prototype.some.call(n.children, function (c) { return BLOCK.test(c.tagName) && c.textContent.length > 40; }) || n.dataset.yo != null) { var t = tidy(plain(n)); if (t) L.push({ t: t, el: n }); return; }
       n.childNodes.forEach(function (c) { if (c.nodeType === 1) walk(c); else if (c.nodeType === 3 && c.nodeValue.trim()) L.push({ t: c.nodeValue }); });
     })(box);
-    var q = box.querySelector('.qz'); if (q) { L = L.filter(function (x) { return x.b || !x.el || !x.el.closest('.hd'); }); var g = guard(tidy(plain(q))); L.forEach(function (x) { if (x.el === q) x.t = g.q; else if (g.mute && x.b && x.el.closest('.g4')) x.t = ''; }); }
+    var q = box.querySelector('.qz'); if (q) { L = L.filter(function (x) { return x.b || !x.el || !x.el.closest('.hd'); }); var g = guard(tidy(plain(q)), [].map.call(box.querySelectorAll('.g4 [data-q]'), function (b) { var d = b.cloneNode(true); d.querySelectorAll('rt').forEach(function (r) { r.remove(); }); return d.textContent; })); L.forEach(function (x) { if (x.el === q) x.t = g.q; else if (g.mute && x.b && x.el.closest('.g4')) x.t = ''; }); if (g.mute) { for (var i = L.length - 1; i >= 0; i--) if (L[i].b && L[i].el.closest('.g4')) L.splice(i, 1); L.push({ t: LOOK }); } }
     if (box.querySelector('.kyp')) L.push({ t: 'すうじを おして、こたえてね。', el: box.querySelector('.kyd') });
     if (box.matches('.wp')) L.push({ t: 'ゆびで かいて、できた を おしてね。', el: box.querySelector('.wb') });
     return L.concat(B).filter(function (x) { return x.t || x.b; });
@@ -95,7 +106,7 @@
       var b = document.createElement('button'); b.className = 'vb'; b.type = 'button'; b.textContent = '🔊'; b.setAttribute('aria-label', '読み上げる'); b.box = S[1]; e.appendChild(b);
     }); });
   }
-  var Yomi = { on: true, auto: false, rate: 0.9, ok: ok, text: text, guard: guard, say: say, read: read, stop: stop, units: units, put: put };
+  var Yomi = { on: true, auto: false, rate: 0.9, ok: ok, text: text, guard: guard, same: same, say: say, read: read, stop: stop, units: units, put: put };
   if (typeof module !== 'undefined') { module.exports = Yomi; return; }
   root.Yomi = Yomi; if (!root.document) return;
   function boxOf(b) { return b.dataset.vb ? b.closest(b.dataset.vb) || document.querySelector(b.dataset.vb) : b.box(b.parentNode); }
