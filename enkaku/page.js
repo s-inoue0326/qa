@@ -11,11 +11,21 @@
   };
   var LI = { ans: ['助けの出し方', [['step', '少しずつ減らす'], ['self', 'はじめから自分で'], ['pick', 'いつも出す']]], rq: ['問題と漢字を書く回数', [['many', '多め'], ['norm', 'ふつう'], ['few', '少なめ']], '戦いで、問題や書き取りが出る回数です。'], mode: ['敵の強さ', [['easy', 'やさしい'], ['normal', 'ふつう'], ['hard', 'むずかしい']]] };
   function label(k, v) {
-    if (k === 'os') return 'おすすめの設定を「' + ((SET[v] || {}).name || v) + '」に'; if (k === 'calmset') return v ? '落ち着いて遊べる設定' : ''; if (k === 'first') return 'はじめの仲間を ' + mon(v) + ' に交換'; if (k === 'friend') return '連れて行く仲間を ' + mon(v) + ' に'; if (k === 'coin') return 'コインを ' + (v > 0 ? v + 'まい足す' : -v + 'まい減らす'); if (k === 'undo') return '元に戻す'; if (k === 'plan') return '毎日の問題の種類と量を調整'; if (k === 'austop') return 'オートを止める'; if (k === 'nm') return '記録の名前を変える'; if (k === 'oya') return v ? '大人の記録にする（子どもの画面に出さない）' : '子どもの記録にもどす';
+    if (k === 'os') return 'おすすめの設定を「' + ((SET[v] || {}).name || v) + '」に'; if (k === 'calmset') return v ? '落ち着いて遊べる設定' : ''; if (k === 'first') return 'はじめの仲間を ' + mon(v) + ' に交換'; if (k === 'friend') return '連れて行く仲間を ' + mon(v) + ' に'; if (k === 'coin') return 'コインを ' + (v > 0 ? v + 'まい足す' : -v + 'まい減らす'); if (k === 'undo') return '元に戻す'; if (k === 'ne') return '寝た時こくの答えへの返事「' + { y: '合っている', n: 'ちがう', u: '分からない' }[v.slice(10)] + '」'; if (k === 'plan') return '毎日の問題の種類と量を調整'; if (k === 'austop') return 'オートを止める'; if (k === 'nm') return '記録の名前を変える'; if (k === 'oya') return v ? '大人の記録にする（子どもの画面に出さない）' : '子どもの記録にもどす';
     if (LI[k]) return LI[k][0] + 'を「' + LI[k][1].filter(function (x) { return x[0] === v; }).map(function (x) { return x[1]; })[0] + '」に'; var o = OP[k.slice(2)]; return o ? o[0] + 'を「' + o[v ? 1 : 2] + '」に' : k;
   }
+  // 寝た時こくの答え（enkaku.js の state の ne）。「早く寝た」だけに、確かめるボタンを出す。1＝抜き打ちに当たった日
+  var NK = { a: '9時より前', b: '9時から10時', c: '10時より後', d: 'ねむれなかった・分からない' }, NV = { y: '合っていた', n: 'ちがった', u: '分からない' };
+  function nes(k) { return String(k.ne || '').split(',').filter(Boolean).map(function (x) { var t = new Date(x.slice(0, 10) + 'T12:00:00'); t.setDate(t.getDate() - 1); return { d: x.slice(0, 10), k: x[10], c: x[11] === '1', v: x[12], t: (t.getMonth() + 1) + '/' + t.getDate() + 'の夜' }; }).reverse(); }
+  function sent(d, k, x) { return d.q.some(function (q) { return q.who === k.id && q.c.ne && q.c.ne.slice(0, 10) === x.d; }); }
+  function due(d, k) { return nes(k).filter(function (x) { return x.k === 'a' && x.c && x.v === '-' && !sent(d, k, x); }); }
+  function neru(d, k) {
+    var l = nes(k); if (!l.length) return ''; var h = function (x) { var b = x.k === 'a' && x.v === '-' && !sent(d, k, x); return '<li' + (b && x.c ? ' class="due"' : '') + '><div>' + x.t + '：<b>' + NK[x.k] + '</b>' + (NV[x.v] ? '（' + NV[x.v] + '）' : sent(d, k, x) ? '（返事を送りました）' : '') + '</div>' + (b ? (x.c ? '<div class="sub">抜き打ちチェックの日です。確かめてください。</div>' : '') + '<div class="op">' + [['y', '合っている'], ['n', 'ちがう'], ['u', '分からない']].map(function (v) { return '<button data-ne="' + x.d + v[0] + '">' + v[1] + '</button>'; }).join('') + '</div>' : '') + '</li>'; }, u = l.filter(function (x, i) { return !i || x.c && x.v === '-'; }), o = l.filter(function (x) { return u.indexOf(x) < 0; });
+    return '<div class="f ne"><b>ふとんに入った時こくの答え</b><ul>' + u.map(h).join('') + '</ul>' + (o.length ? '<details' + (NO[d.dev + '|' + k.id] ? ' open' : '') + ' data-no><summary>前の日の答え</summary><ul>' + o.map(h).join('') + '</ul></details>' : '') + '<p class="sub">「合っている」でコイン＋10、「ちがう」でコイン−20（小さい子の問題の記録では、減りません）。今日の答えなら、今日の攻撃の強さもなくなります。少しのずれは「合っている」にしてください。まちがえて押したら「最後の変更を元に戻す」で戻せます。</p></div>';
+  }
+  var NO = {};
   function say(c) { return Object.keys(c).map(function (k) { return label(k, c[k]); }).filter(Boolean).join('、'); }
-  var NG = { nakama: 'その仲間を、今は連れていないため', nai: '記録が見つからないため', jun: '後から変えた物が先にあるため', mada: 'まだ遊び始めていないため' };
+  var NG = { zumi: 'もう返事が入っているため', nakama: 'その仲間を、今は連れていないため', nai: '記録が見つからないため', jun: '後から変えた物が先にあるため', mada: 'まだ遊び始めていないため' };
   function now(k, x) { return x === 'os' || x === 'coin' ? null : x === 'calmset' ? !!k.opt.calm : x.slice(0, 2) === 'o_' ? !!k.opt[x.slice(2)] : k[x]; }
   function btns(key, k, x, l) { var v = ed[key] && x in ed[key] ? ed[key][x] : now(k, x); return '<div class="op" role="group">' + l.map(function (o) { return '<button data-s="' + x + '" data-v="' + esc(JSON.stringify(o[0])) + '" aria-pressed="' + (o[0] === v) + '">' + esc(o[1]) + '</button>'; }).join('') + '</div>'; }
   function nameOf(key) { var z = find(key.replace('_', '|')); return z.k ? names()[z.d.dev + '|' + z.k.id] || (z.k.kind === 'girl' ? '女の子' : '男の子') + 'の主人公・レベル' + z.k.lv : ''; }
@@ -45,6 +55,7 @@
     var h = '<section data-key="' + key + '"><h2>' + esc(n || who + '・レベル' + k.lv) + '<button data-n>' + (n ? '名前を直す' : '名前を付ける') + '</button></h2>' + (edit === key ? '<form class="nf"><input maxlength="12" value="' + esc(n || '') + '" aria-label="名前"><button>決める</button></form><p class="sub">名前は、この端末の中だけに残ります。</p>' : '');
     h += '<p class="sub">' + esc([n ? who + '・レベル' + k.lv : '', mon(k.friend) + 'と冒険中', 'コイン' + k.coin, k.sch ? '宿題は' + k.sch + '年' : '', k.small ? '小さい子の問題' : '', d.name].filter(Boolean).join('・')) + '</p><p class="st' + (on ? ' on' : '') + '"><i></i><span>' + (on ? 'いま開いています' : '最後に開いていたのは ' + hm(d.now === k.id ? d.at : k.at || d.at)) + '</span></p>';
     if (k.pair) h += '<p class="sub">' + esc(nameOf(k.pair.to)) + ' のレベルを追い越しません。</p>';
+    h += neru(d, k);
     q.forEach(function (x) { h += '<div class="wt"><span>' + esc(say(x.c)) + '<br><span class="sub" style="color:inherit">' + hm(x.at) + ' に送りました。' + (on ? '戦いの合間に、自動で変わります。' : 'この子が次に遊ぶ時に、自動で変わります。') + '</span></span><button data-cut="' + esc(x.id) + '">取り消す</button></div>'; });
     var last = k.log.filter(function (x) { return !x.off && !x.c.undo && !K.once(x.c); }).pop(); r.forEach(function (x) { h += '<div class="wt' + (x.ng ? '' : ' ok') + '"><span>' + esc(x.c.undo ? '元に戻す' : say(x.c)) + '<br><span class="sub" style="color:inherit">' + hm(x.end) + (x.ng ? ' 変えられませんでした' + (NG[x.ng] ? '（' + NG[x.ng] + '）' : '') : x.c.undo ? ' 元に戻しました' : ' 変わりました') + '</span></span></div>'; });
     if (last && !q.some(function (x) { return x.c.undo; })) h += '<p><button data-un="' + esc(last.id) + '">最後の変更を元に戻す（' + hm(last.at) + '）</button></p>';
@@ -53,7 +64,7 @@
   function draw(soft) {
     if (soft && document.activeElement && document.activeElement.tagName === 'SELECT') return;   // 選んでいる最中は、読み直しで閉じない
     if (edit && document.querySelector('.nf input') && document.activeElement === document.querySelector('.nf input')) return; if (document.activeElement && document.activeElement.tagName === 'SELECT') document.activeElement.blur();
-    $('m').innerHTML = msg ? '<div class="box ng" role="alert">' + esc(msg) + '</div>' : ''; if (!D) return; var l = []; D.forEach(function (d) { d.kids.forEach(function (k) { l.push([d, k]); }); });
+    $('m').innerHTML = msg ? '<div class="box ng" role="alert">' + esc(msg) + '</div>' : ''; if (!D) return; var du = []; D.forEach(function (d) { d.kids.forEach(function (k) { if (due(d, k).length) du.push(esc(nameOf(d.dev + '_' + k.id))); }); }); if (du.length) $('m').innerHTML += '<div class="box due"><b>抜き打ちチェックがあります</b><br>' + du.join('、') + 'が「早く寝た」と答えました。下のボタンで、合っているかを教えてください。</div>'; var l = []; D.forEach(function (d) { d.kids.forEach(function (k) { l.push([d, k]); }); });
     l.sort(function (a, b) { return Math.max(b[1].at, b[0].now === b[1].id ? b[0].at : 0) - Math.max(a[1].at, a[0].now === a[1].id ? a[0].at : 0); });
     $('l').innerHTML = l.length ? l.map(function (x) { return card(x[0], x[1]); }).join('') + '<p class="sub">10秒ごとに、自動で読み直します。遊んだ記録やレベルは、ここからは消えません。</p>' : '<div class="box"><b>まだ、つながったお子さんの端末がありません。</b><br>お子さんの端末を <a href="../hikae/">端末の控え</a> の「つなぐリンク」で1回つなぐと、ここに出ます。</div>';
   }
@@ -66,15 +77,15 @@
     var b = ev.target.closest('button'), s = b && b.closest('section'); if (!s) return; var key = s.dataset.key, a = key.split('|'), z = find(key), t = b.dataset; if (!z.k) return;
     if ('op' in t) { open = open === key ? '' : key; ed = {}; draw(); } else if ('n' in t) { edit = edit === key ? '' : key; draw(); var i = s.isConnected ? null : document.querySelector('.nf input'); if (i) i.focus(); }
     else if (t.s) { var e = ed[key] = ed[key] || {}, v = JSON.parse(t.v); if (t.s === 'os' && e.os === v) { delete e.os; delete e.calmset; } else e[t.s] = v; if (t.s === 'first') delete e.friend; draw(); }
-    else if (t.p) await act('enPair', { dev: a[0], who: a[1], to: t.p }); else if ('au' in t) await act('enPut', { dev: a[0], who: a[1], c: { austop: true } }); else if (t.cut) await act('enCut', { dev: a[0], id: t.cut }); else if (t.un) await act('enPut', { dev: a[0], who: a[1], c: { undo: t.un } });
+    else if (t.ne) await act('enPut', { dev: a[0], who: a[1], c: { ne: t.ne } }); else if (t.p) await act('enPair', { dev: a[0], who: a[1], to: t.p }); else if ('au' in t) await act('enPut', { dev: a[0], who: a[1], c: { austop: true } }); else if (t.cut) await act('enCut', { dev: a[0], id: t.cut }); else if (t.un) await act('enPut', { dev: a[0], who: a[1], c: { undo: t.un } });
     else if ('go' in t) { var c = want(key, z.k); if (Object.keys(c).length && await act('enPut', { dev: a[0], who: a[1], c: c })) { open = ''; ed = {}; draw(); var n = document.querySelector('[data-key="' + key + '"]'); if (n) n.scrollIntoView({ block: 'start' }); } }
   });
   $('l').addEventListener('change', function (ev) { var c = ev.target.dataset.c, s = ev.target.closest('section'); if (!c) return; var e = ed[s.dataset.key] = ed[s.dataset.key] || {}; e[c] = c === 'coin' ? +ev.target.value : ev.target.value; ev.target.blur(); draw(); });
-  $('l').addEventListener('toggle', function (ev) { var s = ev.target.closest('section'); if (ev.target.tagName !== 'DETAILS' || !s) return; (ed[s.dataset.key] = ed[s.dataset.key] || {})._more = ev.target.open; }, true);
+  $('l').addEventListener('toggle', function (ev) { var s = ev.target.closest('section'); if (ev.target.tagName !== 'DETAILS' || !s) return; if ('no' in ev.target.dataset) { NO[s.dataset.key] = ev.target.open; return; } (ed[s.dataset.key] = ed[s.dataset.key] || {})._more = ev.target.open; }, true);
   $('l').addEventListener('submit', function (ev) { ev.preventDefault(); var m = names(), k = ev.target.closest('section').dataset.key, v = ev.target.querySelector('input').value.trim(); if (v) m[k] = v; else delete m[k]; try { localStorage.setItem('qa_mm_na', JSON.stringify(m)); } catch (e) { } edit = ''; draw(); });
   (async function () {
     if (!H.full()) { $('l').innerHTML = '<div class="box"><b>この端末は、勉強アプリにつながっていません。</b><br>勉強アプリを使っている端末（ふだんのスマホ）で、このページを開いてください。</div>'; return; }
-    try { var g = await Promise.all(['rules', 'town'].map(function (f) { return fetch('../asobu/data/' + f + '.json?v=104').then(function (r) { return r.json(); }); })); g[0].monsters.concat(g[1].starters).forEach(function (m) { MON[m.id] = m.name; }); ['g1', 'g2', 'g3', 'g4', 'y5', 'y3'].forEach(function (x) { SET[x] = g[0].osusume[x]; }); } catch (e) { msg = why(e); }
+    try { var g = await Promise.all(['rules', 'town'].map(function (f) { return fetch('../asobu/data/' + f + '.json?v=105').then(function (r) { return r.json(); }); })); g[0].monsters.concat(g[1].starters).forEach(function (m) { MON[m.id] = m.name; }); ['g1', 'g2', 'g3', 'g4', 'y5', 'y3'].forEach(function (x) { SET[x] = g[0].osusume[x]; }); } catch (e) { msg = why(e); }
     await load(); setInterval(load, EACH); document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
   })();
 })();

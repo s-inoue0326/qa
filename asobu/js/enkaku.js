@@ -14,6 +14,7 @@
     first: one(FIRST), friend: function (v) { return typeof v === 'string' && /^[a-z]\d{1,3}$/.test(v); }, os: one(['g1', 'g2', 'g3', 'g4', 'y5', 'y3']), calmset: flag, ans: one(['pick', 'step', 'self']), rq: one(['many', 'norm', 'few']), mode: one(['easy', 'normal', 'hard']),
     nm: function (v) { return typeof v === 'string' && /^[^\s<>&"'][^<>&"'\n]{0,11}$/.test(v); }, oya: flag,   // 記録の名前を変える・大人の記録にして子どもの画面に出さない。遊んでいない記録にも、すぐ入る（side）
     plan: function (v) { return !!Plan.parse(v); },   // 5・6さい の毎日の問題（keikaku.js）
+    ne: function (v) { return typeof v === 'string' && /^\d{4}-\d\d-\d\d[ynu]$/.test(v); },   // 早く寝たという答えへの、おうちの人の返事（日＋y 合っている・n ちがう・u 分からない）
     austop: function (v) { return v === true; },   // 地図のオートを止める。その場で1回だけ効く（記録には残らない）
     coin: function (v) { return Number.isInteger(v) && v !== 0 && Math.abs(v) <= COIN; }, undo: function (v) { return /^[0-9a-z]{6,20}$/.test(v); }
   };
@@ -32,9 +33,10 @@
     if ('plan' in c && !('os' in c) && !Plan.can(s.small) || 'plan' in c && 'os' in c && c.os !== 'y5') return { ng: 'nenrei' };   // 5・6さい の冒険の子だけ
     var L = (s.en = s.en || { log: [] }).log, w = {}; if ('undo' in c) {
       var t = has(s, c.undo), last = L.filter(function (x) { return !x.off && !x.c.undo && !once(x.c); }).pop(); if (!t || t.off || t.c.undo) return { ng: 'nai' }; if (t !== last) return { ng: 'jun' };   // 新しい物から順に戻す
-      back(s, t); t.off = 1;
+      back(s, t, D); t.off = 1;
     } else {
       // 先に全部たしかめる（半分だけ入ることがないように）
+      if ('ne' in c && Object.keys(c).length > 1) return { ng: 'katachi' }; var NE = 'ne' in c ? D.C.neJudge(s, c.ne.slice(0, 10), c.ne.slice(10)) : null; if ('ne' in c && !NE) return { ng: 'zumi' };
       if (c.first && !starter(s)) return { ng: 'nai' }; var fr = c.friend; if (fr && s.friends.indexOf(fr) < 0 && fr !== c.first && (c.first || FIRST.indexOf(fr) < 0) || fr && c.first && fr === starter(s) && fr !== c.first) return { ng: 'nakama' };
       if ('os' in c) { w.os = { opt: copy(s.opt), ans: s.ans ? s.ans.m || null : null, pack: s.pack ? s.pack.g : null, small: copy(s.small), san: s.san ? copy(s.san.on) : null, grade: copy(s.grade), hg: HG.reduce(function (o, k) { o[k] = copy(s.hero[k]); return o; }, {}) }; Object.keys(w.os.opt).forEach(function (k) { if (OSOPT.indexOf(k) < 0) delete w.os.opt[k]; }); var sm = (s.en.small = s.en.small || {}), age = s.small ? s.small.age : 0; if (age) sm[age] = copy(s.small);
         D.C.osusume(s, c.os, 'calmset' in c ? c.calmset : !!s.opt.calm, D.Small); if (s.small && s.small.age !== age && sm[s.small.age]) s.small = copy(sm[s.small.age]);   // 小さい子の入口の進みは、年齢ごとに取っておき、同じ年齢へもどした時に続きから
@@ -46,6 +48,7 @@
       if ('rq' in c) { w.rq = s.restQ ? s.restQ.m : null; s.restQ = { m: c.rq }; }
       if ('mode' in c) { w.mode = s.opt.mode; s.opt.mode = c.mode; }
       OPT.forEach(function (k) { if ('o_' + k in c) { w['o_' + k] = !!s.opt[k]; s.opt[k] = c['o_' + k]; } });
+      if ('ne' in c) w.ne = NE;
       if ('nm' in c) { w.nm = s.hero.name; s.hero.name = c.nm; }
       if ('oya' in c) { w.oya = s.oya ? 1 : null; put(s, 'oya', c.oya ? 1 : null); }
       if ('coin' in c) { var n = Math.max(0, (s.coin || 0) + c.coin); w.coin = n - (s.coin || 0); s.coin = n; }
@@ -53,8 +56,8 @@
     L.push({ id: id, at: D.now || Date.now(), c: c, was: w }); s.en.log = L.slice(-KEEP); return { ok: 1 };
   }
   // 変えた項目だけを、変える前の値へ。その後に進んだ分（レベル・解いた問題・新しい仲間・稼いだコイン）はそのまま
-  function back(s, t) {
-    var w = t.was; if ('coin' in w) s.coin = Math.max(0, (s.coin || 0) - w.coin);
+  function back(s, t, D) {
+    var w = t.was; if ('coin' in w) s.coin = Math.max(0, (s.coin || 0) - w.coin); if (w.ne) D.C.neUndo(s, w.ne);
     if ('nm' in w && s.hero.name === t.c.nm) s.hero.name = w.nm; if ('oya' in w) put(s, 'oya', w.oya);
     OPT.forEach(function (k) { if ('o_' + k in w) s.opt[k] = w['o_' + k]; }); if ('mode' in w) s.opt.mode = w.mode; if ('rq' in w) s.restQ = { m: w.rq || 'norm' }; if ('ans' in w) put(s.ans = s.ans || {}, 'm', w.ans);
     if ('friend' in w && s.friend === t.c.friend && s.friends.indexOf(w.friend) >= 0) s.friend = w.friend;   // その後に子どもが選び直していたら、そのまま
@@ -70,7 +73,7 @@
   // 親の画面に出す、今の値。名前は入れない
   function state(id, s, C) {
     var o = {}; OPT.forEach(function (k) { o[k] = s.opt && s.opt[k] ? 1 : 0; });
-    return { id: id, kind: s.hero && s.hero.kind === 'girl' ? 'girl' : 'boy', lv: s.hero && s.hero.lv || 1, coin: s.coin || 0, friend: s.friend || '', first: s.friends ? starter(s) : '', friends: (s.friends || []).slice(0, 220).join(','), ans: s.ans && s.ans.m || 'step', rq: s.restQ && s.restQ.m || 'norm', mode: s.opt && s.opt.mode || 'normal', opt: o, small: s.small && s.small.age || 0, sch: s.pack && s.pack.g || 0, at: s.at || 0, log: (s.en && s.en.log || []).slice(-6).map(function (x) { return { id: x.id, at: x.at, off: x.off ? 1 : 0, c: noName(x.c) }; }) };
+    return { id: id, kind: s.hero && s.hero.kind === 'girl' ? 'girl' : 'boy', lv: s.hero && s.hero.lv || 1, coin: s.coin || 0, friend: s.friend || '', first: s.friends ? starter(s) : '', friends: (s.friends || []).slice(0, 220).join(','), ans: s.ans && s.ans.m || 'step', rq: s.restQ && s.restQ.m || 'norm', mode: s.opt && s.opt.mode || 'normal', opt: o, small: s.small && s.small.age || 0, sch: s.pack && s.pack.g || 0, at: s.at || 0, ne: s.opt && s.opt.noneru ? '' : (s.neL || []).slice(-7).map(function (x) { return x.d + x.k + (x.c ? 1 : 0) + (x.v || '-'); }).join(','), log: (s.en && s.en.log || []).slice(-6).map(function (x) { return { id: x.id, at: x.at, off: x.off ? 1 : 0, c: noName(x.c) }; }) };
   }
   var X = { KEYS: KEYS, OPT: OPT, FIRST: FIRST, check: check, apply: apply, state: state, has: has, once: once, setLim: setLim };
   if (typeof module !== 'undefined') { module.exports = X; return; }
