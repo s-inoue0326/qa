@@ -22,9 +22,9 @@ li button{margin:0;white-space:nowrap}.s{color:#54626f;font-size:15px}.ng{color:
 <section><h2>ファイルから戻す</h2><p class="s">ドライブの「QA端末控え」から保存したファイルを選びます。</p><label class="f">ファイルを選ぶ<input type="file" id="fi" hidden></label><button id="bf" hidden>戻す前の記録に戻す</button></section>
 <section id="rs" hidden><h2>この端末に戻す</h2><p id="ri"></p><div id="rc"></div><p class="s">選んだ物だけを、控えの時点に置きかえます。その前に、今の記録も控えます。先に、あそぶページや勉強アプリを開いている画面を閉じてください。</p><button class="m" id="rb">戻す</button><button id="rx">やめる</button><p id="rm"></p></section>
 <section id="mk" hidden><h2>ほかの端末をつなぐ</h2><p class="s">勉強アプリをつないでいない端末（お子さん用のiPadなど）に使います。このQRコードとリンクでできるのは、控えを送ることと、ゲームの設定の変更を受け取ることだけで、記録は読めません。</p><button class="m" id="qb">QRコードを出す</button><button id="mb">つなぐリンクを作る</button>
-<div id="qw" hidden><ol><li>つなぎたいiPadの、ホーム画面の「カメラ」を開きます。</li><li>このQRコードを映し、出てきた黄色い文字を押します。</li></ol><canvas id="qr" role="img" aria-label="つなぐQRコード"></canvas><p class="s">家族以外には見せないでください。<button id="qx">QRコードを消す</button></p></div>
+<div id="qw" hidden><ol><li>つなぎたいiPadの、ホーム画面の「カメラ」を開きます。</li><li>このQRコードを映し、出てきた黄色い文字を押します。</li><li>iPadに「つながりました」と出たら終わりです。</li></ol><canvas id="qr" role="img" aria-label="つなぐQRコード"></canvas><p class="s">家族以外には見せないでください。<button id="qx">QRコードを消す</button></p></div>
 <p id="mm" class="ng" hidden></p><textarea id="mt" readonly hidden aria-label="つなぐリンク"></textarea><button id="mc" hidden>コピー</button></section>
-</main><script src="hikae.js?v=4"></script><script src="../asobu/race/lib/qrcode.js"></script><script>
+</main><script src="hikae.js?v=4"></script><script src="../asobu/race/lib/qrcode.js" defer></script><script>
 (async()=>{const $=i=>document.getElementById(i),H=Hikae,f=t=>new Date(t).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});let cur=null;
 async function state(m){const c=await H.cred(),l=await H.get('last'),q=(await H.status()).err;$('bf').hidden=!(await H.get('before'));$('now').hidden=!c;$('un').hidden=!!c;$('st').textContent=(m?m+' ':'')+(c?(l?'最後の控え：'+f(l.at):'つながっています。まだ控えはありません。'):'まだつながっていません。この端末の記録は、この端末の中だけにあります。')+(q&&!m?(l?'。':'')+'前回（'+f(q.at)+'）は送れませんでした：'+q.t+'。':'')}
 async function now(){$('now').disabled=true;$('st').textContent='送っています…';try{const r=await H.run(0);await state(r.no==='empty'?'この端末には、控える記録がまだありません。':r.no==='busy'?'別の画面で送っています。':'控えました。')}catch(e){await state('控えられませんでした（'+H.why(e)+'）。')}$('now').disabled=false;list()}
@@ -39,21 +39,21 @@ $('rx').onclick=()=>{$('rs').hidden=true;cur=null};
 $('rb').onclick=async()=>{const p={};$('rc').querySelectorAll('input:checked').forEach(i=>p[i.value]=1);if(!cur||!Object.keys(p).length){$('rm').textContent='戻す物を選んでください。';return}$('rb').disabled=true;
  try{$('rm').textContent='今の記録を控えています…';const b=await H.collect();const src=cur;await H.put('before',{at:Date.now(),d:b});$('bf').hidden=false;if(await H.cred()){const r=await H.run(0);if(r.no==='busy')throw new Error('別の画面で送っている最中です。少し待ってください')}$('rm').textContent='戻しています…';const r=await H.restore(src,p);$('rm').textContent='戻しました：'+r.join('、')+'。開いているアプリの画面は、一度閉じて開き直してください。'}catch(e){$('rm').textContent='戻せませんでした（'+e.message+'）'}$('rb').disabled=false};
 $('now').onclick=now;$('lkb').onclick=async()=>{if(await H.link($('lk').value))now();else $('st').textContent='リンクの形が違います。全部の文字を貼ってください。'};
-const mk=async(b,f)=>{b.disabled=true;$('mm').hidden=true;try{const r=await H.call('bkInfo',[]);f(H.full().api,r.key)}catch(e){$('mm').hidden=false;$('mm').textContent='作れませんでした（'+H.why(e)+'）。もう一度押してください。'}b.disabled=false},here=location.origin+location.pathname;
+const mk=async(b,f)=>{b.disabled=true;$('mm').hidden=$('mt').hidden=$('mc').hidden=true;try{const r=await H.call('bkInfo',[]);f(H.full().api,r.key)}catch(e){$('mm').hidden=false;$('mm').textContent='作れませんでした（'+H.why(e)+'）。もう一度押してください。'}b.disabled=false},here=location.origin+location.pathname;
 $('mb').onclick=()=>mk($('mb'),(a,k)=>{$('mt').value=here+H.linkHash(a,k);$('mt').hidden=$('mc').hidden=false});
 // QRコードは、この端末の中だけで描く（鍵が入っているので、外のサービスには送らない）
-$('qb').onclick=()=>mk($('qb'),(a,k)=>{const q=qrcode(0,'M');q.addData(here+H.linkHash(a,k,true),'Byte');q.make();const n=q.getModuleCount(),u=12,c=$('qr'),x=c.getContext('2d');c.width=c.height=(n+8)*u;x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#000';for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(q.isDark(i,j))x.fillRect((j+4)*u,(i+4)*u,u,u);$('qw').hidden=false;$('qb').hidden=$('mb').hidden=$('mt').hidden=$('mc').hidden=true;$('qw').scrollIntoView({block:'center'})});
+$('qb').onclick=()=>mk($('qb'),(a,k)=>{if(!window.qrcode)throw new Error('通信できませんでした');const q=qrcode(0,'M');q.addData(here+H.linkHash(a,k,true),'Byte');q.make();const n=q.getModuleCount(),u=12,c=$('qr'),x=c.getContext('2d');c.width=c.height=(n+8)*u;x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#000';for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(q.isDark(i,j))x.fillRect((j+4)*u,(i+4)*u,u,u);$('qw').hidden=false;$('qb').hidden=$('mb').hidden=$('mt').hidden=$('mc').hidden=true;$('qw').scrollIntoView({block:'center'})});
 $('qx').onclick=()=>{const c=$('qr');c.width=c.height=1;$('qw').hidden=true;$('qb').hidden=$('mb').hidden=false};
 // つなぐリンク・QRコードで開いた時：つながったか、だれの記録が届いたかを大きく出す。ゲームへのボタンは置かない（2つ目のゲームを開くと、同じ記録を上書きし合うため）
 const joined=async()=>{const say=(g,t,p,b)=>{$('ok').hidden=false;$('ok').className=g?'':'ng2';$('ot').textContent=t;$('op').textContent=p;$('ob').hidden=!b;$('ob').disabled=false};document.querySelectorAll('main>nav,main>section').forEach(x=>x.hidden=true);document.querySelector('h1').hidden=true;$('ob').disabled=true;
  say(true,'つないでいます…','このまま少し待ってください。');let l=[],r;
  try{l=((await H.collect()).kids||[]).map(x=>x[1]).filter(v=>v&&v.friend&&v.hero&&!v.oya).sort((a,b)=>(b.at||0)-(a.at||0));for(let i=0;i<20&&(!r||r.no==='busy');i++){if(r)await new Promise(k=>setTimeout(k,1500));r=await H.run(0)}
-  if(!l.length)return say(false,'このSafariには、ゲームの記録がありません','いつものゲームと、記録の場所が違うようです。ホーム画面のアイコンや、プライベートのタブで開いたゲームは、記録の場所が別です。いつもどちらで遊んでいるかを、チャットで教えてください。');
+  if(!l.length)return say(false,'ここには、ゲームの記録がありません','いつものゲームと、記録の場所が違うようです。ホーム画面のアイコンや、プライベートのタブで開いたゲームは、記録の場所が別です。いつもの Safari の、ふつうのタブで遊んでいるか、確かめてください。');
   if(r.no==='busy')return say(false,'もう少しです','ゲームの画面が送っている最中です。1分ほど待ってから、下のボタンを押してください。',true);
   say(true,'つながりました',l.map(v=>'「'+v.hero.name+'」レベル'+(v.hero.lv||1)).join('、')+'の記録が届きました。この画面を閉じて、いつものゲームの画面にもどってください。続きから遊べます。')}
- catch(e){say(false,'まだ送れていません',H.why(e)+'。Wi-Fiを確かめて、下のボタンを押してください。',true)}};$('ob').onclick=joined;
+ catch(e){say(false,'まだ送れていません',H.why(e)+(H.why(e)==='通信できませんでした'?'。Wi-Fiを確かめて、下のボタンを押してください。':'。'),true)}};$('ob').onclick=joined;
 $('mc').onclick=()=>navigator.clipboard.writeText($('mt').value).then(()=>{$('mc').textContent='コピーしました'},()=>$('mt').select());
 window.addEventListener('hashchange',()=>{if(/^#(c|q)=|^#qr$/.test(location.hash))location.reload()});
-if(location.hash){const h=location.hash;history.replaceState(null,'',location.pathname);if(await H.link(h))return joined();if(h==='#qr'){if(!H.full()){await state();$('ok').hidden=false;$('ok').className='ng2';$('ot').textContent='ここではQRコードを作れません';$('op').textContent='勉強アプリをいつも使っているスマホのブラウザで、このページを開いてください。';return}state();await list();$('mk').parentNode.insertBefore($('mk'),$('ok'));$('qb').click();return}}
+if(location.hash){const h=location.hash;history.replaceState(null,'',location.pathname);if(await H.link(h))return joined();if(h==='#qr'){if(!H.full()){await state();$('ok').hidden=false;$('ok').className='ng2';$('ot').textContent='ここではQRコードを作れません';$('op').textContent='勉強アプリをいつも使っているスマホのブラウザで、このページを開いてください。';return}state();list();$('mk').parentNode.insertBefore($('mk'),$('ok'));$('qb').click();return}}
 await state();list()})();
 </script></body></html>
