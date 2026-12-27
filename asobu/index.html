@@ -468,7 +468,7 @@ button:has(>.bkn){display:inline-flex;flex-direction:column;align-items:center;j
 @media (max-height:700px) and (orientation:portrait){.arena+.cmd:has(.g3>:nth-child(4)),.arena+.cmd:has(.qn):has(.g3>:nth-child(3)){min-height:330px}.arena+.cmd:has(.g3>:nth-child(3)) .g4.g3{gap:8px}.arena+.cmd .g4.g3:is(.sm,.xs,.md):has(>:nth-child(3)) button{min-height:42px}}
 @media (max-height:500px) and (orientation:landscape){.g4.g3.xs:has(>:nth-child(3)):not(:has(>:nth-child(4))){grid-template-columns:repeat(3,minmax(0,1fr));gap:5px 8px}.g4.g3.xs:has(>:nth-child(3)):not(:has(>:nth-child(4))) button{font-size:15px;line-height:1.2;min-height:42px;min-width:0;padding:3px 5px}.g4.g3.xs:has(>:nth-child(3)):not(:has(>:nth-child(4))) button:last-child{grid-column:auto}.cmd:has(.g3.xs>:nth-child(4)){min-height:182px}}
 @media (max-height:500px) and (orientation:landscape){.arena+.cmd:has(.g3>:nth-child(4)){min-height:182px}.arena+.cmd .g4.g3:is(.sm,.xs,.md):has(>:nth-child(3)) button{min-height:42px}.arena+.cmd .g4.g3{gap:6px 8px}}
-@media (max-height:700px) and (orientation:portrait){.arena+.cmd:has(.g3.xs){min-height:374px}.arena+.cmd .g4.g3.xs button{font-size:14px;line-height:1.2}.arena+.cmd .g4.g3.sm:not(.xs) button{font-size:15px;line-height:1.2}.arena+.cmd .g4.g3.md button{font-size:21px;line-height:1.2}}
+@media (max-height:700px) and (orientation:portrait){.arena+.cmd:has(.g3.xs){min-height:374px}.arena+.cmd .g4.g3.xs button{font-size:14px;line-height:1.2}.arena+.cmd .g4.g3.sm:not(.xs) button{font-size:15px;line-height:1.2}.arena+.cmd .g4.g3.md button{font-size:21px;line-height:1.2}.arena+.cmd:has(.qn) .g4.g3.sm:not(.xs) button{min-height:48px;font-size:14px}.arena+.cmd:has(.qn):has(.g3.sm:not(.xs)){min-height:396px}}
 @media (max-height:500px) and (orientation:landscape){.arena+.cmd:has(.g3>:nth-child(3)){min-height:186px}.arena+.cmd:has(.qz.lg):has(.g3.xs){min-height:202px}}
 @media (max-width:600px) and (orientation:portrait){.arena+.cmd:has(.qn):has(.g3.xs){min-height:396px}}
 @media (max-height:700px) and (orientation:portrait){.arena+.cmd:has(.g3.xs){min-height:384px}.arena+.cmd:has(.qn):has(.g3.xs){min-height:414px}.arena+.cmd:has(.g3.xs) .g4.g3{gap:6px}.arena+.cmd:has(.g3.xs) .qz.lg{font-size:18px;line-height:1.3}.arena+.cmd:has(.g3.xs) .qn{font-size:13px;margin-top:2px;margin-bottom:4px}}
@@ -476,66 +476,67 @@ button:has(>.bkn){display:inline-flex;flex-direction:column;align-items:center;j
 </head>
 <body>
 <div id="app"></div>
-<script src="js/kagi.js?v=105"></script><script src="js/yoru.js?v=105" data-m="main"></script>
-<script src="js/kakudai.js?v=105"></script>
-<script src="js/engine.js?v=105"></script>
-<script src="js/naoshi.js?v=105"></script>
-<script src="js/grow.js?v=105"></script>
-<script src="js/wild.js?v=105"></script>
-<script src="js/sagashi.js?v=105"></script>
+<script src="js/kagi.js?v=106"></script><script src="js/yoru.js?v=106" data-m="main"></script>
+<script src="js/kakudai.js?v=106"></script>
+<script src="js/engine.js?v=106"></script>
+<script src="js/naoshi.js?v=106"></script>
+<script src="js/grow.js?v=106"></script>
+<script src="js/wild.js?v=106"></script>
+<script src="js/sagashi.js?v=106"></script>
 
-<script src="js/core.js?v=105"></script>
-<script src="js/save.js?v=105"></script>
-<script src="js/pixel.js?v=105"></script>
-<script src="js/clock.js?v=105"></script>
-<script src="js/field.js?v=105"></script>
-<script src="js/tiles.js?v=105"></script>
-<script src="js/walk.js?v=105"></script>
-<script src="js/fx.js?v=105"></script>
-<script src="js/dress.js?v=105"></script>
-<script src="js/music.js?v=105"></script>
-<script src="js/story.js?v=105"></script>
-<script src="js/quiz.js?v=105"></script>
-<script src="js/kyouka.js?v=105"></script>
-<script src="js/pack.js?v=105"></script>
-<script src="js/memo.js?v=105"></script>
-<script src="js/taberu.js?v=105"></script>
-<script src="js/hantei.js?v=105"></script>
-<script src="js/yomikomi.js?v=105"></script>
-<script src="js/hint.js?v=105"></script>
-<script src="js/hintbox.js?v=105"></script>
-<script src="js/dungeon.js?v=105"></script>
-<script src="js/cave.js?v=105"></script>
-<script src="js/pad.js?v=105"></script>
-<script src="js/build.js?v=105"></script>
-<script src="js/kanji.js?v=105"></script>
-<script src="js/write.js?v=105"></script>
-<script src="js/ruby.js?v=105"></script>
-<script src="js/yomi.js?v=105"></script>
-<script src="js/eoto.js?v=105"></script>
-<script src="js/kiroku.js?v=105"></script>
-<script src="js/a4.js?v=105"></script>
-<script src="js/insatsu.js?v=105"></script><script src="js/kabe.js?v=105"></script>
-<script src="js/bunseki.js?v=105"></script>
-<script src="js/san.js?v=105"></script>
-<script src="js/chiisai.js?v=105"></script>
-<script src="js/keikaku.js?v=105"></script>
-<script src="js/annai.js?v=105"></script>
-<script src="js/yubi.js?v=105"></script>
-<script src="js/seicho.js?v=105"></script>
-<script src="js/koushin.js?v=105"></script>
-<script src="js/namae.js?v=105"></script>
-<script src="js/enkaku.js?v=105"></script>
-<script src="js/shisei.js?v=105"></script>
-<script src="js/ochi.js?v=105"></script>
+<script src="js/core.js?v=106"></script>
+<script src="js/save.js?v=106"></script>
+<script src="js/pixel.js?v=106"></script>
+<script src="js/clock.js?v=106"></script>
+<script src="js/field.js?v=106"></script>
+<script src="js/tiles.js?v=106"></script>
+<script src="js/walk.js?v=106"></script>
+<script src="js/fx.js?v=106"></script>
+<script src="js/dress.js?v=106"></script>
+<script src="js/music.js?v=106"></script>
+<script src="js/story.js?v=106"></script>
+<script src="js/quiz.js?v=106"></script>
+<script src="js/kyouka.js?v=106"></script>
+<script src="js/pack.js?v=106"></script>
+<script src="js/memo.js?v=106"></script>
+<script src="js/taberu.js?v=106"></script>
+<script src="js/hantei.js?v=106"></script>
+<script src="js/yomikomi.js?v=106"></script>
+<script src="js/hint.js?v=106"></script>
+<script src="js/hintbox.js?v=106"></script>
+<script src="js/dungeon.js?v=106"></script>
+<script src="js/cave.js?v=106"></script>
+<script src="js/pad.js?v=106"></script>
+<script src="js/build.js?v=106"></script>
+<script src="js/kanji.js?v=106"></script>
+<script src="js/write.js?v=106"></script>
+<script src="js/ruby.js?v=106"></script>
+<script src="js/yomi.js?v=106"></script>
+<script src="js/eoto.js?v=106"></script>
+<script src="js/kiroku.js?v=106"></script>
+<script src="js/a4.js?v=106"></script>
+<script src="js/insatsu.js?v=106"></script><script src="js/kabe.js?v=106"></script>
+<script src="js/bunseki.js?v=106"></script>
+<script src="js/san.js?v=106"></script>
+<script src="js/chiisai.js?v=106"></script>
+<script src="js/keikaku.js?v=106"></script>
+<script src="js/annai.js?v=106"></script>
+<script src="js/densetsu.js?v=106"></script>
+<script src="js/yubi.js?v=106"></script>
+<script src="js/seicho.js?v=106"></script>
+<script src="js/koushin.js?v=106"></script>
+<script src="js/namae.js?v=106"></script>
+<script src="js/enkaku.js?v=106"></script>
+<script src="js/shisei.js?v=106"></script>
+<script src="js/ochi.js?v=106"></script>
 <script src="race/parts.js?r=14"></script>
 <script src="tochi/core.js?t=3"></script>
-<script src="js/mise.js?v=105"></script>
-<script src="js/honmon_core.js?v=105"></script>
-<script src="js/honmon.js?v=105"></script>
-<script src="js/hon.js?v=105"></script>
-<script src="js/neru.js?v=105"></script>
-<script src="js/ui.js?v=105"></script>
+<script src="js/mise.js?v=106"></script>
+<script src="js/honmon_core.js?v=106"></script>
+<script src="js/honmon.js?v=106"></script>
+<script src="js/hon.js?v=106"></script>
+<script src="js/neru.js?v=106"></script>
+<script src="js/ui.js?v=106"></script>
 <script>/* 夜8時の自動印刷（seicho/ の #auto）に、直前までの分が間に合うように */window.HikaeGap = function () { var d = new Date(), m = d.getHours() * 60 + d.getMinutes(); return m >= 1170 && m <= 1215 ? 3 : 10; };</script>
 <script src="../hikae/hikae.js?v=5" data-gap="10" async></script>
 </body>
