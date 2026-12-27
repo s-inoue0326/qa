@@ -51,7 +51,7 @@
     });
   }
   async function say(l) {
-    stop(); if (!ok()) return false; var me = no; duck(true); l = [].concat(l);
+    stop(); if (!ok() || root.document && document.hidden) return false; var me = no; duck(true); l = [].concat(l);
     try {
       for (var i = 0; i < l.length; i++) {
         var x = typeof l[i] === 'string' ? { t: l[i] } : l[i], t = text(x.t); if (x.el && !x.el.isConnected) break; if (x.el) { light(x.el); if (x.el.scrollIntoView) x.el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }

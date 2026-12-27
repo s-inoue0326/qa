@@ -1,0 +1,104 @@
+// 撮った紙を裏で読む部品：写真 → 中継（Apps Script の 取り込み.gs）→ Claude が作る → 紙の判定（hantei.js）→ 別の回の Claude が解いて確かめる → Pack.add
+// 取り込みページ（toru/）で撮ると同時に読み始め、あそぶページへ移っても続きから読む（途中の様子と写真は、この端末の IndexedDB の kids_pack に置く）
+// 1枚＝1まとまり。受付番号（rid）を紙と一緒に残すので、ページが替わって送り直しても、中継は二重に作らない
+//   job＝{ id, w 記録の番号, g 学年, same そのままの問題にする, all 学年で入れた, at, p: [紙] }　紙＝{ id まとまりの番号, rid, st, raw, why, n, own その子の宿題に入れた, in 今日の分に足した }
+//   st：wait 読んでいる → ok できた（id の問題が Pack に入った）／ same・had 前に使った紙／ easy・low やさしすぎる／ play 点つなぎなどの紙／ ng だめ（why＝理由の文、re＝もう一度で直るかもしれない）／ off 消した
+(function (root) {
+  'use strict';
+  var J = null, B = {}, on = [], run = {}, RUNS = 3, gate = Promise.resolve(), OLD = 864e5, DEAD = /NOKEY|LIMIT|CREDIT|KEY_NG|使えない/, NET = /BUSY|abort|fetch|network|load failed/i;
+  function hex(n) { return Array.from(crypto.getRandomValues(new Uint8Array(n)), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
+  function z(n) { return ('0' + n).slice(-2); }
+  function day() { var d = new Date(); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); }
+  function wait(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+  function keep() { return Pack.put('yomu', J ? JSON.parse(JSON.stringify(J)) : null).catch(function (e) { console.error(e); }); }
+  function tell() { on.slice().forEach(function (f) { try { f(); } catch (e) { console.error(e); } }); }
+  function why(e) {
+    var t = String(e && e.message || e), full = root.Hikae && root.Hikae.full();
+    return /NOKEY/.test(t) ? full ? 'まだ準備ができていません。Claudeの鍵を入れると使えます（いちばん下の「大人の方へ」）。' : 'まだ準備ができていません。大人の人に聞いてください。' : /LIMIT/.test(t) ? '今日使える分を使い切りました。明日また使えます。' : /CREDIT/.test(t) ? '今月のClaudeの利用枠がなくなりました。' : /BUSY/.test(t) ? 'Claudeが混み合っています。少し待って、もう一度試してください。'
+      : /使えない操作/.test(t) ? '取り込みの準備がまだ終わっていません。' : /KEY_NG/.test(t) ? 'この端末のつなぎ直しが必要です。' : /abort|fetch|network|load failed/i.test(t) || e && e.name === 'AbortError' ? '通信できませんでした。電波のよい所で、もう一度試してください。' : t.slice(0, 80);
+  }
+  async function hikae() { for (var i = 0; i < 40 && !root.Hikae; i++) await wait(500); if (!root.Hikae) throw new TypeError('network'); return root.Hikae; }   // 控えの部品は、あそぶページでは後から読まれる
+  // Claude を呼ぶ操作は時間がかかる。同じ受付番号なら、中継は前の返事を返す。まだ作っている途中（BUSY_RETRY）なら、できるまで待つ
+  async function call(fn, args, rid) {
+    var c = await (await hikae()).cred(), n = 0, k = 0; rid = rid || 'to' + hex(8); if (!c) throw new Error('KEY_NG');
+    for (;;) {
+      var ac = new AbortController(), t = setTimeout(function () { ac.abort(); }, 300000);
+      try { var r = await fetch(c.api, { method: 'POST', body: JSON.stringify({ fn: fn, args: args, key: c.key, rid: rid }), signal: ac.signal }), j = JSON.parse(await r.text()); if (j.err && /BUSY_RETRY/.test(j.err) && k++ < 20) { await wait(2000); continue; } if (j.err) throw new Error(j.err); return j.res; }
+      catch (e) { if (n++ > 1 || !(e instanceof TypeError || e instanceof SyntaxError)) throw e; await wait(3000); } finally { clearTimeout(t); }
+    }
+  }
+  function b64(b) { var u = new Uint8Array(b), s = ''; for (var i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); }
+  async function photo(p) { return B[p.rid0] || (B[p.rid0] = await Pack.get('yomu:' + p.rid0)); }
+
+  // 1枚を、できるところまで進める。どこで止まっても、残した様子（raw など）から続けられる
+  async function work(p, J) {
+    try {
+      if (!p.raw) { var ph = await photo(p); if (!ph) throw new Error('写真を読めませんでした。もう一度撮ってください。'); p.raw = await call('toMake', [{ img: [b64(ph.b)], g: J.g || 1, same: !!J.same }], p.rid); await keep(); }
+      if (p.st !== 'wait') return; if (p.raw.kind && !(p.raw.q || []).length) { p.st = J.all ? 'ng' : Hantei.easy(J.g, p.raw.grade || 1) && !p.pass ? 'easy' : 'play'; if (J.all) p.why = '点つなぎ・めいろの紙は、iPadの「宿題を食べさせる」で撮ると遊べます。'; return; }
+      var no = p.pass ? '' : await one(function () { return judge(p, J); }); if (no) { p.st = no; return; } if (p.st !== 'wait') return; await make(p, J);
+    } catch (e) {
+      console.error(e); if (p.st !== 'wait') return; var t = String(e && e.message || e); p.st = 'ng'; p.why = why(e); p.re = NET.test(t) || e.name === 'AbortError' ? 1 : 0; p.dead = DEAD.test(t) ? 1 : 0; p.rid = 'to' + hex(8);   // 中継は、だめだった返事も覚えているので、次は新しい番号で送る
+      if (p.dead) J.p.forEach(function (x) { if (x.st === 'wait' && !run[x.rid0]) { x.st = 'ng'; x.why = p.why; x.dead = 1; } });
+    }
+  }
+  function one(f) { var r = gate.then(f, f); gate = r.catch(function () {}); return r; }   // 紙の判定は1枚ずつ（同じ紙を2回撮った時に、両方通らないように）
+  // 前に食べた紙・かんたんすぎる紙なら、その印を返す。途中でやめた紙なら、続きから（新しく作らず、前のまとまりを使う）
+  async function judge(p, J) {
+    var f = Hantei.fp(p.raw.src), fps = await Pack.get('fp') || {}, dup = J.p.filter(function (x) { return x !== p && !/^(off|ng)$/.test(x.st) && x.f && Hantei.same(x.f, f); })[0]; if (dup) return 'off';   // この回にもう撮った紙。だまって1枚にする
+    p.f = f; if (J.all) return Hantei.find(f, Pack.all().map(function (x) { return x.id; }), fps) ? 'had' : Hantei.easy(J.g, p.raw.grade || 0) ? 'low' : '';
+    var s = await Yomu.kid(J.w), P = s && s.pack || {}, own = P.own || {}, id = Hantei.find(f, Object.keys(own).sort(function (a, b) { return own[a] - own[b]; }), fps), k, st;
+    if (id && id !== p.id) { await Pack.own(); k = Pack.all().filter(function (x) { return x.id === id; })[0]; st = (P.st || {})[id] || {}; if (k && k.q.some(function (x, i) { return x && !st[i]; })) { p.id = id; p.n = k.q.length; p.st = 'ok'; return ''; } return 'same'; }
+    return Hantei.easy(J.g, p.raw.grade || 0) ? 'easy' : '';
+  }
+  // 答えを見せずに、別の回の Claude に解かせる。計算はここでも計算する。合わない問題は外し、外した物は記録に残す
+  async function make(p, J) {
+    var R = p.raw, Q = R.q || [], seen = {}, cut = [], l = [], off = function (x, w) { cut.push({ q: x.slice(0, 4).map(function (t) { return QuizKyouka.plain(String(t)).slice(0, 80); }), w: w }); };
+    // 紙の問題数（n）にそろえる。計算はここで確かめ、ほかは別の回の Claude に解かせる。外れた分は、予備（extra）で埋める
+    var N = R.n || Q.length, a, jobs = [], bad = null, res, ok; Q.concat(R.extra || []).forEach(function (x) { if (!Array.isArray(x)) return; if (Pack.why(x)) return off(x, '形が合わない'); if (seen[x[0]]) return off(x, '同じ問題がある'); if (Pack.calc(x) === false) return off(x, '計算が合わない'); seen[x[0]] = 1; l.push(x); });
+    if (!l.length) throw new Error(Q.length ? '答えがはっきりする問題を作れませんでした。別の紙を撮ってください。' : (R.note || '').slice(0, 60) || '紙の文字を読めませんでした。明るい所で、紙をまっすぐ撮ってください。');
+    a = l.filter(function (x) { return !Pack.calc(x); }); for (var i = 0; i < a.length; i += 20) jobs.push(a.slice(i, i + 20));
+    res = await Promise.all(jobs.map(async function (part) {
+      var c = part.map(function (x) { return Pack.make({ id: 'x', q: [x] }, 0, Math.random); }), r = null; for (var k = 0; k < 2 && !r; k++) try { r = await call('toCheck', [part.map(function (x, n) { return [x[0]].concat(c[n].c.map(function (t) { return t.replace(/《》/g, ''); })); })]); } catch (e) { bad = e; console.error(e); if (DEAD.test(e.message)) break; }
+      return part.filter(function (x, n) { if (r && c[n].c[r[n]] === c[n].a) return true; off(x, r ? '2回目に解いた答えと合わない' : '答えを確かめられなかった'); });
+    })); a = [].concat.apply([], res); ok = l.filter(function (x) { return Pack.calc(x) || a.indexOf(x) >= 0; }).slice(0, N); if (!ok.length && bad) throw bad; if (!ok.length) { p.raw = null; throw new Error('答えがはっきりする問題を作れませんでした。別の紙を撮ってください。'); }
+    if (p.st !== 'wait') return; var D = day(), o = { id: p.id, d: D, g: J.all ? J.g : Math.max(1, J.g, R.grade || 0), t: QuizKyouka.plain(String(R.t || '')).replace(/[<>]/g, '').slice(0, 24).trim() || '宿題', n: N, q: ok }, d = new Date(); if (!J.all) o.w = 1;
+    await Pack.add(o); await one(async function () {
+      var f = await Pack.get('fp') || {}, I = Object.keys(f), L = await Pack.get('log') || []; if (I.length > 500) delete f[I[0]]; f[p.id] = p.f || Hantei.fp(R.src); await Pack.put('fp', f);
+      L.unshift({ d: D + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()), w: J.w, t: o.t, n: ok.length, of: N, cut: cut, skip: R.skip || 0, miss: 0, gr: R.grade || 0, pass: !!p.pass }); await Pack.put('log', L.slice(0, 20));
+    }); p.n = ok.length; p.st = 'ok';
+  }
+  function go() {                                  // 読む紙が残っていれば、3枚まで同時に進める
+    if (!J) return; var my = J; J.p.forEach(function (p) {
+      if (p.st !== 'wait' || run[p.rid0] || Object.keys(run).length >= RUNS) return; run[p.rid0] = 1;
+      work(p, my).then(function () { delete run[p.rid0]; if (J !== my) return go(); keep(); tell(); go(); if (!Yomu.left()) sleep(); });
+    }); if (Yomu.left()) awake();
+  }
+  var lock = null; async function awake() { if (lock || !navigator.wakeLock) return; lock = 1; try { lock = await navigator.wakeLock.request('screen'); lock.onrelease = function () { lock = null; }; } catch (e) { lock = null; } }
+  function sleep() { if (lock && lock.release) lock.release().catch(function () {}); }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && Yomu.left()) awake(); });
+  async function clear() { var o = await Pack.get('yomu').catch(function () {}), l = (o && o.p || []).concat(J && J.p || []); B = {}; await Promise.all(l.map(function (p) { return Pack.del('yomu:' + p.rid0); })).catch(function (e) { console.error(e); }); }
+
+  var Yomu = {
+    kid: function () { return null; },            // いま選んでいる子の記録。使う画面が入れる
+    call: call, why: why, DEAD: DEAD,
+    on: function (f) { on.push(f); return function () { on = on.filter(function (x) { return x !== f; }); }; },
+    job: function () { return J; },
+    start: async function (o) { await clear(); J = { id: hex(6), w: o.w || '', g: o.g || 0, same: o.same ? 1 : 0, all: o.all ? 1 : 0, at: Date.now(), p: [] }; await keep(); return J; },
+    // 前の画面で撮った分の続き。1日たった物は、もう読まない
+    load: async function () { if (J) return J; var o = await Pack.get('yomu').catch(function () {}); if (J) return J; if (!o || !o.p || !o.p.length || o.end || Date.now() - o.at > OLD) return null; J = o; go(); return J; },
+    add: async function (b, w, h) { var k = 'to' + hex(8), p = { id: 't' + day().slice(2).replace(/-/g, '') + hex(3), rid0: k, rid: k, st: 'wait', raw: null }, a = await b.arrayBuffer(); B[k] = { b: a, w: w, h: h }; J.p.push(p); await Pack.put('yomu:' + k, B[k]).catch(function (e) { console.error(e); }); await keep(); go(); return p; },
+    drop: function (p) { p.st = 'off'; p.f = null; Pack.del('yomu:' + p.rid0).catch(function () {}); delete B[p.rid0]; keep(); tell(); },
+    list: function () { return J ? J.p.filter(function (p) { return p.st !== 'off'; }) : []; },
+    keep: keep,
+    left: function () { return Yomu.list().filter(function (p) { return p.st === 'wait'; }).length; },
+    next: function () { return new Promise(function (ok) { var f = Yomu.on(function () { f(); ok(); }); setTimeout(function () { f(); ok(); }, 1500); }); },   // 何か1枚進むまで待つ
+    of: function (st) { return Yomu.list().filter(function (p) { return p.st === st; }); },
+    bad: function () { return Yomu.list().filter(function (p) { return /^(same|had|easy|low|ng)$/.test(p.st); }); },
+    // だめだった紙を、もう一度。pass＝大人が「今回は通す」を選んだ
+    again: async function (pass) { Yomu.bad().forEach(function (p) { if (pass ? p.st !== 'ng' : p.st === 'ng') { p.st = 'wait'; p.why = ''; p.dead = 0; if (pass) p.pass = 1; } }); await keep(); go(); },
+    img: async function (p) { var x = await photo(p); return x ? URL.createObjectURL(new Blob([x.b], { type: 'image/jpeg' })) : ''; },
+    end: async function () { if (!J) return; J.end = 1; await keep(); J = null; },      // 終わり。写真は、次に撮るまで残す（PDFで保存できるように）
+    shots: async function () { var o = J || await Pack.get('yomu').catch(function () {}), l = (o && o.p || []).filter(function (p) { return p.st !== 'off'; }), r = []; for (var i = 0; i < l.length; i++) { var x = B[l[i].rid0] || await Pack.get('yomu:' + l[i].rid0); if (x) r.push(x); } return r; }
+  };
+  root.Yomu = Yomu;
+})(this);

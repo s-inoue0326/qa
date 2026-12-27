@@ -32,6 +32,7 @@
     id: function () { return KEY; },
     load: function () { return slow(tx('readonly', function (s) { return s.get(KEY); })); },
     put: function (v) { var k = KEY, c = JSON.parse(JSON.stringify(v)); c.at = Date.now(); return tx('readwrite', function (s) { return s.put(c, k); }); },
+    putOf: function (id, v) { var c = JSON.parse(JSON.stringify(v)); return tx('readwrite', function (s) { return s.put(c, id); }); },   // 開いていない記録を直す時。最後に遊んだ時こくは変えない
     keep: function (v) { var k = KEY, c = JSON.parse(JSON.stringify(v)); return slow(old(function (s) { return s.put(c, k); })); },   // 形を変える前の写しを、1人に1つ残す
     clear: function () { var k = KEY; return tx('readwrite', function (s) { return s.delete(k); }).then(function () { return old(function (s) { return s.delete(k); }).catch(function (e) { console.error(e); }); }); }   // 消すときは、写しも消す
   };
