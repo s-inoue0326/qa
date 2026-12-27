@@ -60,7 +60,7 @@
 .ry-c{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);font-size:150px}
 .ry-side{position:absolute;bottom:calc(14px + var(--b));width:104px;height:104px;border-radius:50%;border:5px solid #fff;display:grid;place-items:center;font-size:21px;line-height:1.7;text-align:center;color:#fff;box-shadow:0 5px 0 rgba(43,28,12,.4)}
 .ry-side{opacity:.6}.ry-side.on{opacity:1;transform:scale(1.12);box-shadow:0 0 0 6px #ffd84a}
-.ry-side.l{left:calc(18px + var(--l));background:#d8362d}.ry-side.r{right:calc(18px + var(--r));background:#1f6fd0}
+.ry-side{transform:translateX(-50%);background:var(--c)}.ry-side.on{transform:translateX(-50%) scale(1.12)}.ry-side b{font-size:44px;line-height:1}.mi:has(.pt-s) .ry-top{top:calc(70px + var(--t))}.mi:has(.ry-side) .mi-tip{bottom:calc(136px + var(--b))}
 @media (max-width:620px){.ry-l{gap:3px;padding:5px}.ry-l i{width:28px;height:28px;font-size:14px}.ry-n{font-size:15px}.ry-side{width:84px;height:84px;font-size:17px;bottom:calc(190px + var(--b))}.ry-j{font-size:36px}}
 @media (max-height:480px){.ry-l i{width:36px;height:36px;font-size:17px}.ry-n{font-size:14px}.ry-c{font-size:100px}.ry-side{bottom:8px;width:64px;height:64px;font-size:14px;border-width:3px}}
 /* 宝ほり */
@@ -162,3 +162,9 @@
 @media (max-height:480px){.mi .mi-whl p{padding:1px 14px;font-size:18px}.mi-whl p b{font-size:24px}.mi-whl>div:not(.mi-c){grid-template-columns:1fr 1fr}.mi-row>span .mi-no{font-size:16px}.pt-s.many{flex-wrap:wrap;max-width:200px;gap:4px}.pt-s.many>div{padding:0 8px}.pt-s.many b{font-size:19px}}
 .bw-pins.k{display:flex;justify-content:center;margin:8px auto 0}.bw-pins.k svg{width:30px;height:60px;flex:none}
 @media (min-height:481px){.mi:has(.pt-s.many) .ko-g{top:calc(70px + var(--t))}}
+@media (max-height:480px){.ry-side b{font-size:28px}.mi:has(.ry-side) .mi-tip{bottom:calc(80px + var(--b))}.mi:has(.pt-s.many) .ry-top{left:calc(222px + var(--l));top:calc(12px + var(--t))}}@media (max-width:620px){.ry-side b{font-size:34px}.mi:has(.ry-side) .mi-tip{bottom:calc(290px + var(--b))}}
+.pt-k{display:block}.pt-k .pt-q{width:46%;margin:4px auto}
+@media (max-width:620px){.mi .mi-row button[data-v="k"]{font-size:12px;padding-left:0;padding-right:0;letter-spacing:-.06em}.mi:has(.pt-s.many) .bw-sc{top:calc(104px + var(--t))}}
+/* 横長のスマホ：4人分の札は左上に2列。じゃまになる物は その右か下へ */
+@media (max-height:480px){.mi:has(.pt-s.many) .bw-sc,.mi:has(.pt-s.many) .dg-top{left:calc(222px + var(--l));top:calc(12px + var(--t))}.mi:has(.pt-s.many) .dg-map{top:calc(96px + var(--t))}.mi:has(.pt-s.many) .ko-g{top:calc(96px + var(--t))}.mi:has(.pt-c:not(.rl-c)) .pt-s.many p{display:none}
+.mi-pn:has([data-r="l1"]:not([hidden]))>p{display:none}.mi-pn:has(.bw-res>div:nth-child(3)) .bw-res{grid-template-columns:1fr 1fr}.mi-pn:has(.bw-res>div:nth-child(3))>p{font-size:14px;line-height:1.4}.mi:has(.pt-s.many):has(.gf-g) .mi-tip{top:calc(100px + var(--t))}}

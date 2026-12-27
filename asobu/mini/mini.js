@@ -112,7 +112,7 @@
     // コントローラーは 何台でも。1台を まわして使う時は どれでも動く。人数分つながっている時は、番の人の物だけが動く（X.who）。G.btn の3つ目＝何台目か、4つ目＝左右どちら側か
     //  左右の Joy-Con が1つにまとまった時は、左右を2人で分けて持てるように、右のスティックでも動き、L・R のボタンも 決定になる
     var pads = {}, woke = {}; function pad() {
-      var l = navigator.getGamepads ? [].filter.call(navigator.getGamepads(), function (q) { return q && q.connected; }) : [], ov = $('.mi-ov'), n1 = S0 ? +S0.n : 1, now = {}, all = {}, lock = !ov && n1 > 1 && l.length >= n1 && G && !G.free && woke[l[X.who].index]; 
+      var l = X.pads = navigator.getGamepads ? [].filter.call(navigator.getGamepads(), function (q) { return q && q.connected; }) : [], ov = $('.mi-ov'), n1 = S0 ? +S0.n : 1, now = {}, all = {}, lock = !ov && n1 > 1 && l.length >= n1 && G && !G.free && woke[l[X.who].index]; 
       l.forEach(function (p, no) {
         var v = function (i) { return !!(p.buttons[i] && p.buttons[i].pressed); }, x = p.axes[0] || 0, y = p.axes[1] || 0, x2 = p.axes[2] || 0, y2 = p.axes[3] || 0, m = root.Pad && root.Pad.map && root.Pad.map[p.id], n = {}, o = pads[p.index] || {}; if (m == null) { m = amap[p.id]; if (m == null && ov && (v(0) || v(1))) m = amap[p.id] = v(1) ? 1 : 0; } m = m || 0;
         n.A = v(m) || v(4) || v(5) || v(6) || v(7); n.B = v(1 - m); n.l = v(14) || x < -0.5 || x2 < -0.5; n.r = v(15) || x > 0.5 || x2 > 0.5; n.u = v(12) || y < -0.5 || y2 < -0.5; n.d = v(13) || y > 0.5 || y2 > 0.5; n.P = v(9) || v(8); now[p.index] = n; var side = v(5) || v(7) || v(m) || Math.abs(x2) > 0.5 || Math.abs(y2) > 0.5 ? 1 : 0;
@@ -130,11 +130,11 @@
     X.begin = function (S, st) { S0 = S; var n = +S.n; memo({ n: S.n, l: ['', S.l1, S.l2, S.l3] }); return { n: n, st: st != null ? st : n > 1 ? Math.floor(Math.random() * n) : 0 }; };
     X.who = 0; X.turn = function (i, sec) { X.who = i; if (S0 && +S0.n > 1) X.msg('<i class="mi-no" style="--c:' + X.COL[i] + '">' + (i + 1) + '</i> ' + X.NIN[i] + 'の番《ばん》', 'ok dg', sec || 1.3); };
     // 点の札：v＝1人ずつの点、u＝点の言葉（★ など）、tail＝うしろに付ける物
-    X.heads = function (v, u, tail) { var h = X.$('.pt-s'), n = v.length; if (!h) { h = document.createElement('div'); h.className = 'pt-s'; X.hud.appendChild(h); } h.classList.toggle('many', n > 2); h.innerHTML = v.map(function (x, i) { return '<div class="' + (n > 1 && i === X.who ? 'on' : '') + '" style="--c:' + X.COL[i] + '">' + (n > 1 ? '<i class="mi-no">' + (i + 1) + '</i>' : '') + '<b>' + x + '</b><small>' + F(u) + '</small></div>'; }).join('') + (tail || ''); return h; };
+    X.heads = function (v, u, tail) { var h = X.$('.pt-s'), n = v.length; if (!h) { h = document.createElement('div'); h.className = 'pt-s'; X.hud.appendChild(h); } h.classList.toggle('many', n > 2); h.innerHTML = v.map(function (x, i) { return '<div class="' + (n > 1 && i === X.who ? 'on' : '') + '" style="--c:' + X.COL[i] + '">' + (n > 1 ? '<i class="mi-no">' + (i + 1) + '</i>' : '') + '<b>' + x + '</b><small>' + F(typeof u === 'function' ? u(i) : u) + '</small></div>'; }).join('') + (tail || ''); return h; };
     X.mine = function (q, i) { q.w = i; q.two = i > 0; return q; };                     // だれの問題か（2人目からは 記録とコインに入れない）
     X.stars = function (log, i) { return log.filter(function (x) { return x.ok && (x.q.w || 0) === i; }).length; };
     // 3〜4人の時の おたのしみルーレット：年の差があっても だれでも勝つことがあるように、後ろの人ほど 大きい数が出やすい
-    X.wheel = function (v) { var hi = Math.max.apply(null, v), lo = Math.min.apply(null, v), u = Math.max(1, Math.ceil((hi - lo) / 3)), up = v.slice().sort(function (a, b) { return b - a; }); return v.map(function (x) { var r = up.indexOf(x); return (r > 1 ? [1, 2, 3, 4] : r === 1 ? [1, 2, 3] : [0, 1, 2]).map(function (k) { return k * u; }); }); };
+    X.wheel = function (v) { var hi = Math.max.apply(null, v), u = Math.max(1, Math.round((hi - Math.min.apply(null, v)) / 4)); return v.map(function (x) { return x < hi ? [0, u, 2 * u, hi - x + 2 * u] : [0, u, u, 2 * u]; }); };   // いちばんの人が勝つのは だいたい半分弱、いちばん後ろの人でも 6回に1回（test/wheel.js）
     X.spin = function (v, u) {
       var w = X.wheel(v), ord = v.map(function (_, i) { return i; }).sort(function (a, b) { return v[a] - v[b] || a - b; }), add = v.map(function () { return null; });
       return new Promise(function (ok) {
