@@ -75,10 +75,13 @@
 
   // ---- 3 作る ----
   function b64(b) { return new Promise(function (ok, ng) { var r = new FileReader(); r.onload = function () { ok(r.result.split(',')[1]); }; r.onerror = ng; r.readAsDataURL(b); }); }
-  function bar(p, t) { document.querySelector('#pr .bar i').style.width = p + '%'; $('prt').textContent = t; }
+  function bar(p, t) { document.querySelector('#pr .bar i').style.width = p + '%'; $('prt').textContent = t; if (TB) { var n = imgs.length || 1, v = Math.min(n - 0.001, p / 100 * n), i = Math.floor(v); if (imgs[i]) TB.page(imgs[i].u); } }
+  // 待つ間、モンスターが紙の写真の前で待つ。ここでは食べない（食べ終わったように見えて、届けるのを忘れるため）。食べるのは、あそぶページで問題が始まる時
+  var TB = null, PET = { idle: '../../game/b_pet_phoenix_1_idle.webp', open: '../../game/b_pet_phoenix_1_attack.webp', mouth: [0.66, 0.69] };
+  function pet(on) { if (TB) { TB.off(); TB = null; } if (on && imgs[0]) { TB = Taberu.put($('tb'), Object.assign({ img: imgs[0].u, still: matchMedia('(prefers-reduced-motion:reduce)').matches }, PET)); } }
   async function make() {
-    var me = ++run, jobs = [], got = [], err = null, done = 0, sec = 0, lock = null; for (var i = 0; i < imgs.length; i += PER) jobs.push(imgs.slice(i, i + PER)); busy = true; ready(); say(''); show('pr', true); show('s4', false); show('s5', false);
-    var tk = setInterval(function () { sec++; bar(Math.min(90, 8 + done / jobs.length * 65 + Math.min(25, sec / 2.4)), '問題を作っています…（' + sec + '秒）　このまま待ってください。'); }, 1000); bar(8, '写真を送っています…');
+    var me = ++run, jobs = [], got = [], err = null, done = 0, sec = 0, lock = null; for (var i = 0; i < imgs.length; i += PER) jobs.push(imgs.slice(i, i + PER)); busy = true; ready(); say(''); show('pr', true); pet(true); $('pr').scrollIntoView({ block: 'center' }); show('s4', false); show('s5', false);
+    var tk = setInterval(function () { sec++; bar(Math.min(90, 8 + done / jobs.length * 65 + Math.min(25, sec / 2.4)), '問題を作っています（' + sec + '秒）。モンスターは、おなかをすかせて待っています。'); }, 1000); bar(8, '写真を送っています…');
     try { lock = navigator.wakeLock && await navigator.wakeLock.request('screen'); } catch (e) {}
     try {
       var next = 0, work = async function () { while (next < jobs.length) { var n = next++; try { got[n] = await call('toMake', [{ img: await Promise.all(jobs[n].map(function (x) { return b64(x.b); })), g: g, same: !!same }]); } catch (e) { err = e; console.error(e); if (/NOKEY|LIMIT|CREDIT|KEY_NG|使えない/.test(e.message)) next = jobs.length; } done++; } };
@@ -91,27 +94,32 @@
       D = { g: g, t: (got[0].t || '宿題').replace(/[<>]/g, ''), q: ok, cut: cut, skip: skip, sure: sure, part: got.length < jobs.length }; await Pack.put('draft', D).catch(function () {}); view();
       if (D.part) say('一部のページは作れませんでした（' + why(err) + '）');
     } catch (e) { say(why(e), /NOKEY|LIMIT|CREDIT|KEY_NG|使えない/.test(e.message) || !imgs.length ? [] : [['もう一度', make]]); if (/NOKEY/.test(e.message)) setup(); }
-    clearInterval(tk); if (lock) lock.release().catch(function () {}); busy = false; show('pr', false); ready(); fresh(true);
+    clearInterval(tk); if (lock) lock.release().catch(function () {}); busy = false; pet(false); show('pr', false); ready(); fresh(true);
   }
   $('mk').onclick = make;
 
   // ---- 4 確かめて届ける ----
   function view() {
-    var n = D.q.length; $('ti').value = QuizKyouka.plain(D.t).slice(0, 24); $('s4t').textContent = n + '問できました。いらない問題は、しるしを外します。' + (D.cut ? '答えがはっきりしない' + D.cut + '問は外しました。' : '') + (D.skip ? '図を見る問題など' + D.skip + '問は作れませんでした。' : '') + (D.sure ? '' : '答えの点検ができなかったので、答えも見てください。');
+    var n = D.q.length; $('ti').value = QuizKyouka.plain(D.t).slice(0, 24); $('s4t').textContent = n + '問できました。まだ、ゲームには入っていません。いらない問題は、下でしるしを外します。' + (D.cut ? '答えがはっきりしない' + D.cut + '問は外しました。' : '') + (D.skip ? '図を見る問題など' + D.skip + '問は作れませんでした。' : '') + (D.sure ? '' : '答えの点検ができなかったので、答えも見てください。');
     $('ql').textContent = ''; D.q.forEach(function (x, i) { x = Pack.hide(x);   // お子さんに見える形で見せる
       var l = el('label'), c = el('input'), d = el('div'), q = el('div'), a = el('div'); l.className = 'q'; c.type = 'checkbox'; c.checked = true; c.dataset.i = i; q.innerHTML = KY(x[0]); a.className = 'a'; a.innerHTML = '<b>' + KY(x[1]) + '</b><span>' + KY(x[2]) + '</span><span>' + KY(x[3]) + '</span>';   // KY は & と < を文字にする
       c.onchange = function () { l.classList.toggle('off', !c.checked); cnt(); }; d.append(q, a); l.append(c, d); $('ql').append(l);
     }); show('s4', true); cnt(); $('s4').scrollIntoView();
   }
   function on() { return Array.from($('ql').querySelectorAll('input:checked')).map(function (c) { return D.q[c.dataset.i]; }); }
-  function cnt() { var n = on().length; $('ok').textContent = n ? n + '問をあそぶページに届ける' : 'あそぶページに届ける'; $('ok').disabled = !n; }
+  function cnt() { var n = on().length; $('ok').textContent = n ? n + '問をあそぶページに届ける' : 'あそぶページに届ける'; $('ok').disabled = !n; ['eat', 'eat2'].forEach(function (i) { $(i).textContent = n ? n + '問を食べさせて始める' : '問題を えらんでください'; $(i).disabled = !n; }); }
   $('re').onclick = function () { if (!busy) { show('s4', false); D = null; Pack.put('draft', null).catch(function () {}); if (imgs.length) make(); else $('s1').scrollIntoView(); } };
+  // 食べさせて始める：この端末に入れて、あそぶページへ。ほかの端末へ送るのは4秒まで待つ（送れなければ、あそぶページが送り直す）
+  ['eat', 'eat2'].forEach(function (i) { $(i).onclick = async function () { var p = await put1(); if (!p) return; $(i).textContent = 'ゲームを開いています…'; await Promise.race([Pack.sync().catch(function () {}), new Promise(function (ok) { setTimeout(ok, 4000); })]); location.href = '../#taberu=' + p.id; }; });
   $('ok').onclick = async function () {
-    var q = on(), d = new Date(), z = function (n) { return ('0' + n).slice(-2); }, day = d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()), p = { id: 't' + day.slice(2).replace(/-/g, '') + hex(3), d: day, g: D.g, t: $('ti').value.replace(/[<>]/g, '').trim() || '宿題', q: q }; $('ok').disabled = true;
-    try { await Pack.add(p); } catch (e) { console.error(e); $('ok').disabled = false; return say('この端末に保存できませんでした。もう一度試してください。'); }
-    await Pack.put('draft', null).catch(function () {}); D = null; imgs.forEach(function (x) { URL.revokeObjectURL(x.u); }); imgs = []; draw(); show('s4', false); say(''); $('s5t').textContent = q.length + '問（' + p.g + '年生）が、あそぶページの「宿題の問題」に入りました。'; $('s5s').textContent = 'ほかの端末にも送っています…'; show('s5', true); $('s5').scrollIntoView();
+    var p = await put1(), n = p && p.q.length; if (!p) return; D = null; imgs.forEach(function (x) { URL.revokeObjectURL(x.u); }); imgs = []; draw(); show('s4', false); say(''); $('s5t').textContent = n + '問（' + p.g + '年生）が、あそぶページの「宿題の問題」に入りました。'; $('s5g').href = '../#taberu=' + p.id; $('s5s').textContent = 'ほかの端末にも送っています…'; show('s5', true); $('s5').scrollIntoView();
     try { var r = await Pack.sync(); $('s5s').textContent = r ? 'つないだほかの端末では、あそぶページを開くと届きます。' : 'この端末だけに入っています。'; } catch (e) { console.error(e); $('s5s').textContent = 'ほかの端末にはまだ送れていません。次にあそぶページを開いたとき、もう一度送ります。'; }
   };
+  async function put1() {                         // しるしの付いた問題を、この端末に入れる。入れた物を返す
+    var q = on(), d = new Date(), z = function (n) { return ('0' + n).slice(-2); }, day = d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()), p = { id: 't' + day.slice(2).replace(/-/g, '') + hex(3), d: day, g: D.g, t: $('ti').value.replace(/[<>]/g, '').trim() || '宿題', q: q }, off = function (v) { ['ok', 'eat', 'eat2'].forEach(function (i) { $(i).disabled = v; }); }; off(true);
+    try { await Pack.add(p); } catch (e) { console.error(e); off(false); say('この端末に保存できませんでした。もう一度試してください。'); return null; }
+    await Pack.put('draft', null).catch(function () {}); return p;
+  }
   $('mo').onclick = function () { show('s5', false); $('s1').scrollIntoView(); };
 
   // ---- つなぐ・大人の設定 ----
