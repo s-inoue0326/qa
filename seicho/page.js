@@ -85,21 +85,23 @@
     return '<section><details><summary>くわしい数字</summary><table class="num"><tr><th>単元</th><th>解いた<br>問題</th><th>最近10問で<br>一人で正解</th></tr>' + r.groups.reduce(function (a, g) { return a.concat(g.l.filter(function (u) { return u.n; })); }, []).map(function (u) { return '<tr><td>' + esc(u.name) + '</td><td>' + u.n + '</td><td>' + u.hit + '／' + u.of + '</td></tr>'; }).join('') + '</table></details><details><summary>数え方と、読む時の注意</summary><ul style="padding-left:1.3em;margin:4px 0">'
       + ['「一人で正解」は、1回目に、ヒントもお手本も見ないで合った物だけです。', '算数とほかの教科は、最近の10問で8問以上合い、別の日にも3問以上合ったら「できるようになった」に入れます。算数は、はじめの10問で9問以上合った時も入れます。', '「3問だけ」は、3問とも一人で正解した単元です。3問しかないので、ほかより目安に近い数字です。', '漢字は、日をあけて2回、お手本を見ないで書けた字です。字の見分けは機械の目安です。', '答えを選ぶ形では、分からずに選んで当たることもあります。', '数えているのはアプリの中でできたことだけです。学校のテストの点を予想する物ではありません。', 'この画面を作る前からできていた物は、できた日が分からないので「前からできている」と出し、この7日の伸びには数えません。', '「前はできなかった」は、まちがえた時、ヒントやお手本を見た時、「3問だけ」で3問そろわなかった時です。'].map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul></details></section>';
   }
+  // 名前は控えに入っていない。このスマホで付けた名前（ima.js）を出す
+  function nm(y) { return Ima.name(y.key) || y.v.hero.name || (y.v.hero.kind === 'girl' ? '女の子の主人公' : '男の子の主人公') + '・レベル' + (y.v.hero.lv || 1); }
   function draw() {
-    if (!C) return; var x = L.filter(function (y) { return y.key === sel; })[0] || L.slice().sort(function (a, b) { return (b.v.quiz.all || 0) - (a.v.quiz.all || 0); })[0], m = $('m'), dup = {}; L.forEach(function (y) { dup[y.v.hero.name] = (dup[y.v.hero.name] || 0) + 1; });
-    $('ks').hidden = L.length < 2; $('ks').innerHTML = L.map(function (y, i) { return '<button data-i="' + i + '" aria-pressed="' + (y === x) + '">' + esc(y.v.hero.name) + (dup[y.v.hero.name] > 1 ? '（' + esc(y.dev) + '）' : '') + '</button>'; }).join('');
+    if (!C) return; var x = L.filter(function (y) { return y.key === sel; })[0] || L.slice().sort(function (a, b) { return (b.v.quiz.all || 0) - (a.v.quiz.all || 0); })[0], m = $('m'), dup = {}; L.forEach(function (y) { dup[nm(y)] = (dup[nm(y)] || 0) + 1; });
+    $('ks').hidden = L.length < 2; $('ks').innerHTML = L.map(function (y, i) { return '<button data-i="' + i + '" aria-pressed="' + (y === x) + '">' + esc(nm(y)) + (dup[nm(y)] > 1 ? '（' + esc(y.dev) + '）' : '') + '</button>'; }).join('');
     if (!busy || L.length) $('msg').hidden = !!L.length || busy; if (!L.length && !busy) $('msg').innerHTML = '<b>まだ記録がありません。</b><br>あそぶページで問題を解くと、ここに成長が出ます。';
     m.hidden = !x; if (x) {
-      if (!busy) $('at').textContent = x.dev === 'この端末' ? 'この端末の記録です。' : x.dev + 'の記録です。' + x.at + ' に届いた分まで。'; if (!busy && dup[x.v.hero.name] > 1) $('at').textContent += ' 同じ名前でも、端末ごとに別の記録です（足していません）。';
-      var r = Seicho.make(JSON.parse(JSON.stringify(x.v)), x.days, { C: C, R: R, K: QuizKyouka, San: San, sum: Kiroku.sum, today: today() });
+      if (!busy) $('at').textContent = x.dev === 'この端末' ? 'この端末の記録です。' : x.dev + 'の記録です。' + x.at + ' に届いた分まで。'; if (!busy && dup[nm(x)] > 1) $('at').textContent += ' 同じ名前でも、端末ごとに別の記録です（足していません）。';
+      var v = JSON.parse(JSON.stringify(x.v)); v.hero.name = Ima.name(x.key) || x.v.hero.name || 'お子'; var r = Seicho.make(v, x.days, { C: C, R: R, K: QuizKyouka, San: San, sum: Kiroku.sum, today: today() });
       m.innerHTML = r.first ? head(r) + '<div class="g2"><div>' + total(r) + then(r) + '</div><div>' + next(r) + amount(r) + '</div></div>' + map(r) + more(r) : '<section><p>まだ解いた問題がありません。</p></section>';
     } else if (!busy) $('at').textContent = '';
     $('nt').innerHTML = busy ? '' : note === 'ipad' ? '<div class="box"><b>iPadの記録は、まだ届いていません。</b><p>iPadで「あそぶページ」を開き、1分ほどそのままにすると、自動で届きます。それでも届かない時は、<a href="../hikae/">端末の控え</a>の「つなぐリンクを作る」でつなぎます。</p></div>' : note === 'ng' ? '<div class="box">ほかの端末の記録を読めませんでした。電波を確かめて、上の「読み直す」を押してください。</div>' : note === 'link' && !L.length ? '<div class="box">ほかの端末の記録は、勉強アプリをつないだ端末（スマホ・PC）で開くと見られます。</div>' : '';
   }
   $('ks').onclick = function (e) { var b = e.target.closest('[data-i]'); if (!b) return; sel = L[+b.dataset.i].key; put('qa_seichoSel', sel); draw(); scrollTo(0, 0); };
-  $('re').onclick = load; if (/asobu/.test(document.referrer)) $('bk').href = '../asobu/';
+  $('re').onclick = function () { load(); Ima.load(); }; Ima.onname = draw; if (/asobu/.test(document.referrer)) $('bk').href = '../asobu/';
   try { sel = localStorage.getItem('qa_seichoSel') || ''; } catch (e) { }
   Promise.all(['rules', 'town'].map(function (f) { return fetch('../asobu/data/' + f + '.json' + V).then(function (r) { if (!r.ok) throw new Error(f); return r.json(); }); })).then(function (a) {
-    R = a[0]; C = GameCore.make(R, GameRules, a[1], QuizKyouka); C.San = San; San.init(R.learn.steps, R.learn.grades[2], Quiz); return load();
+    R = a[0]; C = GameCore.make(R, GameRules, a[1], QuizKyouka); C.San = San; San.init(R.learn.steps, R.learn.grades[2], Quiz); Ima.start($('ima'), { label: function (b, id) { return Seicho.label(b, id, { R: R, K: QuizKyouka, San: San }, true); }, set: R.osusume }); return load();
   }).catch(function (e) { console.error(e); $('msg').textContent = '読み込めませんでした。電波を確かめて、もう一度開いてください。'; });
 })();

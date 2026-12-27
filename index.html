@@ -1235,7 +1235,7 @@ header #mateQ{margin:0}   /* 余白のない幅（スマホ）では、いつも
   if (IN_GAS){ $('glCard').href='https://s-inoue0326.github.io/qa/list/'; $('glCard').target='_blank'; }   // Google版は相対の場所に /list/ が無い
   // 端末の控え（2026-12-25）：端末の中だけの記録を、本人のドライブへ自動で送る。問題を解いている間・記録の通信中は送らない。Google版には部品が無いので読まない
   if (IN_GAS) $('hkCard').classList.add('hidden');
-  else { window.HikaeBusy=function(){ return (S.page==='quiz' && !document.hidden) || S.apiIn>0 || !!S.pending || !!S.sfBusy; }; var hkS=document.createElement('script'); hkS.src='hikae/hikae.js?v=3'; hkS.async=true; hkS.dataset.gap='60'; document.head.appendChild(hkS); }
+  else { window.HikaeBusy=function(){ return (S.page==='quiz' && !document.hidden) || S.apiIn>0 || !!S.pending || !!S.sfBusy; }; var hkS=document.createElement('script'); hkS.src='hikae/hikae.js?v=4'; hkS.async=true; hkS.dataset.gap='60'; document.head.appendChild(hkS); }
   function extCfg(){ try{ return JSON.parse(localStorage.getItem('qa_ext')||'null')||{}; }catch(e){ return {}; } }
   function extSet(c){ try{ localStorage.setItem('qa_ext',JSON.stringify(c)); }catch(e){ return false; } try{ kzOnK(); }catch(e){} return true; }   // 保存できなかったら送り先は変わっていないので、気づきも切り替えない（Astra3 13回目 条件7）
   function show(id){ if (id!=='quiz'){ try{ kzQClose(true); }catch(e){} try{ tolClose(); S.tolWait=null; S.switching=0; }catch(e){} }   // v4.03 気づきの枠を開いたまま問題画面を離れたら、書きかけを残して閉じる（時計の止めも解く）
