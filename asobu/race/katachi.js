@@ -8,11 +8,10 @@
   function at(h, x, y) { return h[y] && h[y][x] || 0; }
 
   // ---- つみ木。h[y][x]＝その場所の高さ。右下と左下が手前 ----
-  // どの列も てっぺんが見え、うしろに列がかくれていそうな空きも無い形だけ（答えが1つに決まるように）
-  function clear(h) {
-    for (var y = 0; y < 3; y++) for (var x = 0; x < 3; x++) { var z = at(h, x, y) || 1; if (at(h, x + 1, y) > z && at(h, x, y + 1) > z) return false; for (var k = 1; k < 3; k++) if (at(h, x + k, y + k) >= z + k) return false; }
-    return true;
-  }
+  // どの列も てっぺんの半分近くは見え、空いた所に1こ置いてあれば それも見える形だけ（答えが1つに決まり、細い すき間を読ませない）
+  // てっぺんの16点から 見る人の方（右下・左下・上へ同じだけ）へ進み、つみ木に当たらないかを見る
+  function seen(h, x, y, z) { var n = 0; for (var i = 0; i < 16; i++) { var px = x + (i % 4 + 0.5) / 4, py = y + ((i >> 2) + 0.5) / 4, ok = 1; for (var t = 0.03; t < 3; t += 0.06) if (at(h, Math.floor(px + t), Math.floor(py + t)) > z + t) { ok = 0; break; } n += ok; } return n; }
+  function clear(h) { for (var y = 0; y < 3; y++) for (var x = 0; x < 3; x++) if (seen(h, x, y, at(h, x, y) || 1) < 7) return false; return true; }
   function pile(r, n, max) {
     for (var t = 0; t < 4000; t++) {
       var h = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], k = 1, y, x, o; h[int(r, 0, 2)][int(r, 0, 2)] = 1;
