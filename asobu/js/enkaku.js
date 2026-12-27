@@ -5,7 +5,7 @@
 // ・名前（主人公・仲間に付けた名前）は送らない。記録の番号・レベル・設定だけ。
 (function (root) {
   'use strict';
-  var FIRST = ['p1', 'p2', 'p3'], OPT = ['bgm', 'sound', 'low', 'yomi', 'ruby', 'still', 'slow', 'wait', 'free', 'auto', 'calm', 'noauto'], OSOPT = ['mode', 'len', 'noauto', 'slow', 'wait', 'free', 'still', 'low', 'calm', 'yomi', 'auto'], KEEP = 12, COPY = 5, COIN = 9999;
+  var FIRST = ['p1', 'p2', 'p3', 'p4'], OPT = ['bgm', 'sound', 'low', 'yomi', 'ruby', 'still', 'slow', 'wait', 'free', 'auto', 'calm', 'noauto'], OSOPT = ['mode', 'len', 'noauto', 'slow', 'wait', 'free', 'still', 'low', 'calm', 'yomi', 'auto'], KEEP = 12, COPY = 5, COIN = 9999;
   var HG = ['grade', 'from', 'base', 'adv', 'now', 'bad', 'run', 'pass', 'up'];   // 学年を替えた時に変わる、主人公の欄
   function one(l) { return function (v) { return l.indexOf(v) >= 0; }; }
   function flag(v) { return v === true || v === false; }
@@ -32,12 +32,12 @@
       back(s, t); t.off = 1;
     } else {
       // 先に全部たしかめる（半分だけ入ることがないように）
-      if (c.first && !starter(s)) return { ng: 'nai' }; var fr = c.friend; if (fr && s.friends.indexOf(fr) < 0 && fr !== c.first || fr && c.first && fr === starter(s) && fr !== c.first) return { ng: 'nakama' };
+      if (c.first && !starter(s)) return { ng: 'nai' }; var fr = c.friend; if (fr && s.friends.indexOf(fr) < 0 && fr !== c.first && (c.first || FIRST.indexOf(fr) < 0) || fr && c.first && fr === starter(s) && fr !== c.first) return { ng: 'nakama' };
       if ('os' in c) { w.os = { opt: copy(s.opt), ans: s.ans ? s.ans.m || null : null, pack: s.pack ? s.pack.g : null, small: copy(s.small), san: s.san ? copy(s.san.on) : null, grade: copy(s.grade), hg: HG.reduce(function (o, k) { o[k] = copy(s.hero[k]); return o; }, {}) }; Object.keys(w.os.opt).forEach(function (k) { if (OSOPT.indexOf(k) < 0) delete w.os.opt[k]; }); var sm = (s.en.small = s.en.small || {}), age = s.small ? s.small.age : 0; if (age) sm[age] = copy(s.small);
         D.C.osusume(s, c.os, 'calmset' in c ? c.calmset : !!s.opt.calm, D.Small); if (s.small && s.small.age !== age && sm[s.small.age]) s.small = copy(sm[s.small.age]);   // 小さい子の入口の進みは、年齢ごとに取っておき、同じ年齢へもどした時に続きから
         w.os.to = { opt: OSOPT.reduce(function (o, k) { o[k] = copy(s.opt[k]); return o; }, {}), ans: copy(s.ans && s.ans.m), pack: s.pack ? s.pack.g : null, grade: copy(s.hero.grade) }; }
       if (c.first) { var a = starter(s), i = s.friends.indexOf(a), j = s.friends.indexOf(c.first); w.first = { from: a, to: c.first, had: j >= 0, friend: s.friend }; if (a !== c.first) { if (j >= 0) s.friends[j] = a; s.friends[i] = c.first; if (s.friend === a) s.friend = c.first; } }
-      if (fr) { w.friend = s.friend; s.friend = fr; }
+      if (fr) { w.friend = s.friend; if (s.friends.indexOf(fr) < 0) s.friends.push(fr); s.friend = fr; }   // はじめの仲間（FIRST）は、まだいなくても仲間に足して連れて行く。前の子も仲間のまま。戻す時も、足した子は残す
       if ('ans' in c) { w.ans = s.ans ? s.ans.m || null : null; D.C.setAns(s, c.ans); }
       if ('rq' in c) { w.rq = s.restQ ? s.restQ.m : null; s.restQ = { m: c.rq }; }
       if ('mode' in c) { w.mode = s.opt.mode; s.opt.mode = c.mode; }
