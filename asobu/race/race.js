@@ -20,7 +20,7 @@
   function songs() { var B = root.Bgm; if (B && B.SONG && !B.SONG.race) { B.SONG.race = { bpm: 160, style: 'drive', drum: 'rock', bars: BARS }; B.SONG.race2 = { bpm: 180, style: 'drive', drum: 'rock', bars: BARS }; } }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
   // 問題を、答えの入った1つの式にする
-  function full(q) { if (/□/.test(q.q)) return q.q.replace('□', q.a).replace(/\s*□は？$/, ''); if (/いくつ/.test(q.q)) return q.q.replace('いくつ', ' ' + q.a + ' ').replace(/？$/, '').replace(/\s+/g, ' '); if (/\s*は？$/.test(q.q)) return q.q.replace(/\s*は？$/, ' ＝ ' + q.a); return q.q + ' → ' + q.a; }
+  function full(q) { if (/□/.test(q.q)) return q.q.replace('□', q.a).replace(/[。、]?\s*□(に入る数)?は？$/, ''); if (/いくつ/.test(q.q)) return q.q.replace('いくつ', ' ' + q.a + ' ').replace(/？$/, '').replace(/\s+/g, ' '); if (/\s*は？$/.test(q.q)) return q.q.replace(/\s*は？$/, ' ＝ ' + q.a); return q.q + ' → ' + q.a; }
   // 「漢字《かんじ》」を ふりがなにする（あそぶページで ふりがなを「なし」にしていれば 付けない）
   function ruby(s) { var on = !root.Ruby || root.Ruby.on !== false; return String(s).replace(/([一-龥々]+)《([^》]+)》/g, on ? '<ruby>$1<rt>$2</rt></ruby>' : '$1'); }
   function script(u, has) { return has() ? Promise.resolve() : new Promise(function (ok, ng) { var s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = function () { s.remove(); ng(new Error('読めない: ' + u)); }; document.head.appendChild(s); }); }
