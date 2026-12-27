@@ -96,7 +96,7 @@
 
     // ---- 1ゲーム：ケーキ3つ ----
     async function game() {
-      G = C.make(S.lv); log = []; done3.forEach(function (g) { sc.remove(g); }); done3 = []; var two = S.p === '2', st = two && Math.random() < 0.5 ? 1 : 0; X.bgm(root.Bgm && root.Bgm.LOOP && root.Bgm.LOOP.mini ? 'mini' : 'field');
+      G = C.make(S.lv); log = X.log = []; done3.forEach(function (g) { sc.remove(g); }); done3 = []; var two = S.p === '2', st = two && Math.random() < 0.5 ? 1 : 0; X.bgm(root.Bgm && root.Bgm.LOOP && root.Bgm.LOOP.mini ? 'mini' : 'field');
       for (var i = 0; i < G.orders.length; i++) {
         o = G.orders[i]; who = two ? (st + i + Math.floor(i / 4)) % 2 : 0; first = true; miss = 0; tried = ''; mode = 'show'; load(); hud(); pad(); if (two) X.msg(NIN[who] + 'の番《ばん》', 'ok dg', 1.1); else if (i % 4 === 0) X.msg((o.cake + 1) + 'つ目《め》の 注文《ちゅうもん》！', 'ok dg', 1.1); await X.wait(700); mode = 'play'; pad(); if (o.t === 'bake' && !o.set) X.tip('時計《とけい》が 今《いま》の 時《じ》こくだよ。何分《なんぷん》 焼《や》くと いいかな'); else if (i < 4) X.tip(o.t === 'cut' ? (o.pre ? 'もう 切《き》れているよ。何切《なんき》れ のせる？' : '切《き》る数《かず》を 決《き》めてから のせよう') : 'ボタンで ぴったりに しよう'); await new Promise(function (ok) { okay = ok; });
         if (i % 4 === 3) await decorate(o.cake);
