@@ -117,7 +117,7 @@
     // ---- 時間の広場の絵：南の空（左が東、右が西）。0 正しい・1 ならび方ちがい・2 逆の向き ----
     function board(w, x, z, kind, sc) {
       var cv = document.createElement('canvas'), g = cv.getContext('2d'), l = C.lst([2, 5, 20]), L = kind === 2 ? l - 45.1 : l + 45.1, P = {}; cv.width = 400; cv.height = 290; var bg = g.createLinearGradient(0, 0, 0, 240); bg.addColorStop(0, '#0d1440'); bg.addColorStop(1, '#3a4a92'); g.fillStyle = bg; g.fillRect(0, 0, 400, 290); g.fillStyle = '#1c3a38'; g.fillRect(0, 232, 400, 58);
-      g.fillStyle = '#fff'; g.font = '900 34px "Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif'; g.textAlign = 'center'; [['ひがし', 58], ['みなみ', 200], ['にし', 350]].forEach(function (q) { g.fillText(q[0], q[1], 272); });
+      g.fillStyle = '#fff'; g.font = '900 34px "Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif'; g.textAlign = 'center'; [['ひがし', 68], ['みなみ', 204], ['にし', 346]].forEach(function (q) { g.fillText(q[0], q[1], 272); });
       var cx = 0, cy = 0, n = 0; Object.keys(C.D.S).forEach(function (k) { var s = C.D.S[k]; if (s[4] !== 'orion') return; var v = C.dir(s[0], s[1], L), a = Math.atan2(-v[0], v[2]) * 57.3, e = Math.asin(v[1]) * 57.3; P[k] = [a, -e, s[2], s[3]]; cx += a; cy -= e; n++; }); cx /= n; cy /= n; var ox = Math.max(84, Math.min(316, 200 + cx * 2)), oy = 222 + cy * 2.6;
       Object.keys(P).forEach(function (k) { var q = P[k]; q[0] = ox + (q[0] - cx) * Math.cos(cy / 57.3) * 6; q[1] = oy + (q[1] - cy) * 6; }); if (kind === 1) { var sw = { betel: [-26, 34], rigel: [-44, -30], saiph: [38, -6], bella: [30, 26] }; Object.keys(sw).forEach(function (k) { P[k][0] += sw[k][0]; P[k][1] += sw[k][1]; }); }
       g.strokeStyle = 'rgba(255,243,160,.75)'; g.lineWidth = 3; C.D.L.orion.forEach(function (e) { g.beginPath(); g.moveTo(P[e[0]][0], P[e[0]][1]); g.lineTo(P[e[1]][0], P[e[1]][1]); g.stroke(); }); Object.keys(P).forEach(function (k) { var q = P[k]; g.fillStyle = C.col(q[3])[1]; g.beginPath(); g.arc(q[0], q[1], q[2] < 1.5 ? 9 : 5.5, 0, 7); g.fill(); });
@@ -131,29 +131,30 @@
     function read() { if (X.small) { var w = W; X.later(function () { if (W === w && A.mode === 'play') { X.quiet(); X.read(); } }, 500); } }
     // 星の台に とびのった時（なぞるお題は、歩いて ふむだけで trace）
     function step(s) {
+      ST.forEach(function (t) { if (t.a === s.a && t.m < s.m && Math.hypot(p.x - t.x, p.z - t.z) < t.w * 0.9) s = t; });   // 台が かさなる所は、明るい方の星（ベガの すぐ下の 小さい星で まちがいに しない）
       var o = cur(); if (!o || A.mode !== 'play' || V) return; var q = C.Q[o.k]; if (C.N[s.id]) { W.q.seen[s.id] = 1; label(s); } W.idle = 0; if (o.ok || q.w && q.w.indexOf(s.id) >= 0) return;
       if (s.id === q.k) { right(o, at(s)); return; }
-      X.tone(330, 0.16, 0.1, 'triangle', 280); A.tip(kn(C.about(s)), 7); read(); W.on = null; if (q.k && s.a === q.a && o.no !== s.id) { o.no = s.id; o.n = (o.n || 0) + 1; if (o.n > 1) A.wrong(o.r); } A.save();
+      X.tone(330, 0.16, 0.1, 'triangle', 280); A.tip(kn(C.about(s)), 7, true); read(); W.on = null; if (q.k && s.a === q.a && o.no !== s.id) { o.no = s.id; o.n = (o.n || 0) + 1; if (o.n > 1) A.wrong(o.r); } A.save();
     }
     function trace(s) {
       var o = cur(), q = o && C.Q[o.k]; if (!q || !q.w || o.ok || V) return; if (q.w.indexOf(s.id) < 0) return; o.lit = o.lit || {}; if (o.lit[s.id]) return; o.lit[s.id] = 1; W.idle = 0; var n = Object.keys(o.lit).length; X.tone([523, 587, 659, 784, 880, 1047, 1175][n - 1], 0.35, 0.14, 'triangle'); X.burst(s.x, Y + 1, s.z, 16, 4, ['#fff3a0', '#ffffff']); if (C.N[s.id]) { W.q.seen[s.id] = 1; label(s); } lines(); A.save(); o.e = [s.x, Y, s.z];
       if (n >= q.w.length) right(o, o.e); else { X.msg(n + ' / ' + q.w.length, 'ok dg', 0.8); W.tm = 0; }
     }
-    function clock() { var o = cur(); if (!o || o.ok || V || A.mode !== 'play') return; if (o.k !== 'toki') { A.tip(kn('ここは いちばん さいごに 来《く》る ところだよ'), 5); read(); return; } X.snd('get'); A.tip(''); look('toki', 8.5, function () { if (!o.saw) { o.saw = 1; W.tm = 0; A.save(); } A.tip(S.lv === 'k' ? 'ほしの かたちは おなじで、ばしょが うごいたね' : '<b>11時《じ》</b>の 絵《え》は どれかな？ 前《まえ》の 台《だい》に とびのろう', 8); read(); }); }
+    function clock() { var o = cur(); if (!o || o.ok || V || A.mode !== 'play') return; if (o.k !== 'toki') { A.tip(kn('ここは いちばん さいごに 来《く》る ところだよ'), 5, true); read(); return; } X.snd('get'); A.tip(''); look('toki', 8.5, function () { if (!o.saw) { o.saw = 1; W.tm = 0; A.save(); } A.tip(S.lv === 'k' ? 'ほしの かたちは おなじで、ばしょが うごいたね' : '<b>11時《じ》</b>の 絵《え》は どれかな？ 前《まえ》の 台《だい》に とびのろう', 8, true); read(); }); }
     function answer(i) {
-      var o = cur(); if (!o || o.k !== 'toki' || o.ok || V || A.mode !== 'play') return; if (!o.saw) { A.tip(kn('先《さき》に、時計《とけい》の ボタンに とびのって 空《そら》を 見《み》よう'), 6); read(); return; } var k = W.q.mu[i]; if (!k) { right(o, PL[i]); return; }
-      X.tone(330, 0.16, 0.1, 'triangle', 280); o.n = (o.n || 0) + 1; if (o.n > 1) A.wrong(o.r); A.tip(kn(k === 1 ? 'この 絵《え》は、星《ほし》の <b>ならび方《かた》</b>が ちがうよ。形《かたち》を よく 見《み》よう' : 'この 絵《え》は、<b>東《ひがし》</b>へ 動《うご》いて いるよ。もう一度《いちど》 ボタンで 空《そら》を 見《み》て みよう'), 9); read(); W.on = null; A.save();
+      var o = cur(); if (!o || o.k !== 'toki' || o.ok || V || A.mode !== 'play') return; if (!o.saw) { A.tip(kn('先《さき》に、時計《とけい》の ボタンに とびのって 空《そら》を 見《み》よう'), 6, true); read(); return; } var k = W.q.mu[i]; if (!k) { right(o, PL[i]); return; }
+      X.tone(330, 0.16, 0.1, 'triangle', 280); o.n = (o.n || 0) + 1; if (o.n > 1) A.wrong(o.r); A.tip(kn(k === 1 ? 'この 絵《え》は、星《ほし》の <b>ならび方《かた》</b>が ちがうよ。形《かたち》を よく 見《み》よう' : 'この 絵《え》は、<b>東《ひがし》</b>へ 動《うご》いて いるよ。もう一度《いちど》 ボタンで 空《そら》を 見《み》て みよう'), 9, true); read(); W.on = null; A.save();
     }
     function right(o, a) {
       var q = C.Q[o.k], f = q.f || C.N[q.k][1], w = W; o.ok = 1; o.e = a; X.msg(q.n + '！', 'ok dg', 1.3); X.snd('get'); [523, 659, 784].forEach(function (f, i) { X.later(function () { X.tone(f, 0.3, 0.12, 'triangle'); }, i * 110); }); X.burst(a[0], a[1] + 1.6, a[2], 34, 6); lines(); W.on = null; A.save();
-      X.later(function () { if (W !== w || A.mode !== 'play') return; A.tip(kn(f), 9); read(); if (o.k === 'toki') pop(o, true); else look(o.k, X.small ? 6.5 : 5.5, function () { if (!W.found[o.r]) pop(o, true); }); }, 1300);
+      X.later(function () { if (W !== w || A.mode !== 'play') return; A.tip(kn(f), 9, true); read(); if (o.k === 'toki') X.later(function () { if (W === w && !W.found[o.r]) pop(o, true); }, 4500); else look(o.k, X.small ? 6.5 : 5.5, function () { if (!W.found[o.r]) pop(o, true); }); }, 1300);
     }
     function pop(o, y) { var a = o.e || goal(o); if (!W.seeds[o.r]) A.seed(o.r, a[0] + 0.4, a[1] + 0.15, a[2] + 2.4, y); }
 
     // ---------------- 画面の札 ----------------
     var box = document.createElement('div'); box.className = 'nh'; box.innerHTML = '<div class="nh-c" aria-hidden="true"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="37" fill="#1a2358" stroke="#fffaf0" stroke-width="4"/><g class="hz"></g><g class="nh-a"><path d="M40 -5 54 15H26z" fill="#ff5f7f" stroke="#fff" stroke-width="2"/></g></svg></div><div class="nh-q"><p></p><small></small></div>';
     var here = document.createElement('div'); here.className = 'nh-h'; X.el.classList.add('mi-nh', 'mi-ks'); var arrow = box.querySelector('.nh-a'), PIC = box.querySelector('.hz'), P1 = box.querySelector('p'), P2 = box.querySelector('small'), lastA = '', lastH = '', lastQ = 0, lastZ = '';
-    function lead(o) { return o.ok ? ['<b>' + C.Q[o.k].n + '</b>', V ? '空《そら》の どこに 見《み》えるか、見《み》て みよう' : '光《ひか》る たねを とろう'] : o.k === 'toki' && o.saw ? S.lv === 'k' ? ['<b>光《ひか》る はしらの え</b>を みよう', 'オレンジを おして、台《だい》に とびのろう'] : ['<b>3時間後《じかんご》</b>の 絵《え》は どれ？', '台《だい》に とびのって 答《こた》えよう'] : C.lead(S.lv, o.k, C.help(S.lv, W.tm, o.n || 0), area()); }
+    function lead(o) { return V && V.k === 'toki' ? ['<b>オリオン座《ざ》</b>の 動《うご》き', '空《そら》を よく 見《み》て いよう'] : o.ok ? ['<b>' + C.Q[o.k].n + '</b>', V ? '空《そら》の どこに 見《み》えるか、見《み》て みよう' : '光《ひか》る たねを とろう'] : o.k === 'toki' && o.saw ? S.lv === 'k' ? ['<b>光《ひか》る はしらの え</b>を みよう', 'オレンジを おして、台《だい》に とびのろう'] : ['<b>3時間後《じかんご》</b>の 絵《え》は どれ？', '台《だい》に とびのって 答《こた》えよう'] : C.lead(S.lv, o.k, C.help(S.lv, W.tm, o.n || 0), area()); }
     // 札の絵：さがす星座の形（北が上）。答えの星は k・a・b だけ 大きく見せる
     function pic(o) {
       var q = C.Q[o.k], s = o.k + S.lv + !!o.ok; if (s === lastZ) return; lastZ = s; var ks = o.k === 'tri' ? C.TRI : Object.keys(C.D.S).filter(function (k) { return C.D.S[k][4] === q.z[0] || o.k === 'polaris' && C.D.S[k][4] === 'hokuto'; }), m = o.k === 'polaris' ? [190, 74] : C.mid(q.z), P = {}, x0 = 99, x1 = -99, y0 = 99, y1 = -99; ks.forEach(function (k) { var f = C.flat(m, C.D.S[k][0], C.D.S[k][1]); P[k] = f; x0 = Math.min(x0, f[0]); x1 = Math.max(x1, f[0]); y0 = Math.min(y0, f[1]); y1 = Math.max(y1, f[1]); });

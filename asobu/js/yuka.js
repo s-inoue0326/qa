@@ -32,7 +32,29 @@
     happa: '<path d="M0 24V-6" stroke="#58a94a" stroke-width="6" stroke-linecap="round"/><path d="M0 8C-16 10-24 0-24-12-10-13 0-6 0 8z" fill="#7cc75b"/><path d="M0-2C15-2 24-11 24-24 10-24 0-16 0-2z" fill="#4fae48"/>',
     nihon: '<path d="M8 -28h2v2H8zM26 -28h2v2H26zM10 -26h2v2H10zM8 -24h8v2H8zM8 -22h12v2H8zM4 -20h12v2H4zM10 -18h4v2H10zM4 -16h4v2H4zM4 -14h2v2H4zM4 -12h4v2H4zM4 -10h6v2H4zM4 -8h6v2H4zM4 -6h4v2H4zM2 -4h6v2H2zM0 -2h6v2H0zM-6 0h2v2H-6zM-2 0h8v2H-2zM-6 2h12v2H-6zM-8 4h14v2H-8zM-16 6h22v2H-16zM-18 8h12v2H-18zM-4 8h6v2H-4zM-22 10h6v2H-22zM-14 10h2v2H-14zM-10 10h6v2H-10zM-26 12h2v2H-26zM-16 12h4v2H-16zM-10 12h2v2H-10zM-26 14h12v2H-26zM-22 16h2v2H-22zM-24 18h4v2H-24zM-24 20h4v2H-24zM-24 24h2v2H-24z" fill="#7ccf5a" stroke="#2b2340" stroke-width="3" stroke-linejoin="round" paint-order="stroke"/>',
     fusen: circ(0, -8, 17, '#ff6fa8') + '<path d="M0 9q8 8-2 18" fill="none" ' + L + '/>', kori: path('M-20-12 0-24 20-12v24L0 24-20 12z', '#bfe9ff') + '<path d="M-20-12 0 0 20-12M0 0v24" fill="none" stroke="#2b2340" stroke-width="2.4"/>',
-    daruma: circ(0, 10, 16, '#fff') + circ(0, -14, 11, '#fff') + '<circle cx="-4" cy="-16" r="1.9"/><circle cx="4" cy="-16" r="1.9"/><path d="M-9-4H9" stroke="#ff5a4d" stroke-width="5" stroke-linecap="round"/>'
+    daruma: circ(0, 10, 16, '#fff') + circ(0, -14, 11, '#fff') + '<circle cx="-4" cy="-16" r="1.9"/><circle cx="4" cy="-16" r="1.9"/><path d="M-9-4H9" stroke="#ff5a4d" stroke-width="5" stroke-linecap="round"/>',
+    // 3Dの島
+    kami: rect(-20, -27, 40, 54, '#fff', 3) + '<path d="M-11-15h22M-11-4h22M-11 7h12" stroke="#58b7f2" stroke-width="5" stroke-linecap="round"/>' + '<g transform="rotate(38 14 14)">' + rect(9, -12, 10, 30, '#ffb347', 1) + path('M9 18h10l-5 11z', '#fff6dc') + '</g>',
+    ita: '<g transform="rotate(-12)">' + rect(-30, -12, 60, 20, '#ff9f6b', 3) + '<path d="M-10-12v20M10-12v20" ' + L + '/></g>',
+    ishi: rect(-34, 4, 20, 16, '#dfe6f5', 5) + rect(-10, -6, 20, 16, '#dfe6f5', 5) + rect(14, -16, 20, 16, '#ffd84d', 5),
+    yajiru: rect(-25, -25, 50, 50, '#8fd0ff', 9) + path('M0-17 16 0H7v16H-7V0h-9z', '#fff'),
+    kame: circ(24, -4, 9, '#a8e07a') + '<circle cx="27" cy="-6" r="2" fill="#2b2340"/>' + rect(-20, 8, 11, 12, '#a8e07a', 4) + rect(6, 8, 11, 12, '#a8e07a', 4) + path('M-26 10q0-28 24-28t22 28z', '#3fae63') + '<path d="M-10-14 -8 9M8-14 6 9" ' + L + '/>',
+    moyou: [0, 1, 2, 3, 4, 5, 6, 7, 8].map(function (i) { return rect(-25 + i % 3 * 17, -25 + Math.floor(i / 3) * 17, 16, 16, [0, 1, 4, 5, 8].indexOf(i) >= 0 ? '#ff7fb0' : '#fff', 3); }).join(''),
+    kagami: '<ellipse cx="0" cy="-5" rx="19" ry="23" fill="#d5f1ff" stroke="#8a4fd0" stroke-width="6"/><path d="M-8-14 4-20M-10-2 8-12" stroke="#fff" stroke-width="5" stroke-linecap="round"/>' + rect(-5, 18, 10, 14, '#8a4fd0', 3),
+    mawasu: '<g fill="none" stroke-linecap="round"><path d="M-20 8A21 21 0 1 1 6 20" stroke="#2b2340" stroke-width="15"/><path d="M-20 8A21 21 0 1 1 6 20" stroke="#ffd84a" stroke-width="8"/></g>' + path('M14 8-6 20 12 33z', '#ffd84a'),
+    tenbin: '<path d="M0-22v42M-26-14h52" fill="none" stroke="#2b2340" stroke-width="7" stroke-linecap="round"/>' + path('M-38-2h24q0 14-12 14t-12-14z', '#ffcf4a') + path('M14-2h24q0 14-12 14t-12-14z', '#ffcf4a') + '<path d="M-26-14v12M26-14v12" ' + L + '/>' + rect(-16, 20, 32, 8, '#c98a4b', 3),
+    iwa: path('M-28 20-22-8-4-22 16-14 28 8 24 20z', '#a89fb6') + '<path d="M-8-8 2 2-2 14" fill="none" ' + L + '/>',
+    tumi: rect(-28, 2, 24, 24, '#3f8ff0', 3) + rect(-4, 2, 24, 24, '#3f8ff0', 3) + rect(-28, -22, 24, 24, '#c4e9ff', 3),
+    suzu: path('M-24 14q6-4 6-16 0-20 18-20t18 20q0 12 6 16z', '#ffd84a') + circ(0, 20, 6, '#ff8a1f') + '<path d="M-30-14q-5 8 0 16M30-14q5 8 0 16" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>',
+    hone: '<g transform="rotate(-28)">' + path('M-18-6H18q0-11 9-9 8 3 3 11 0 2 0 8 5 9-3 11-9 2-9-9h-36q0 11-9 9-8-2-3-11 0-6 0-8-5-8 3-11 9-2 9 9z', '#fffaf0') + '</g>',
+    tokei: circ(0, 0, 26, '#fff') + '<path d="M0-20v4M20 0h-4M0 20v-4M-20 0h4" ' + L + '/><path d="M0 0 11-7" stroke="#ff6b5e" stroke-width="7" stroke-linecap="round"/><path d="M0 0V-16" stroke="#3e6fd8" stroke-width="5" stroke-linecap="round"/>',
+    raptor: path('M-34 2-10-6-4-24H20q6 0 6 6v6H8v8q8 10 0 20v10H-2V14l-8 0v8h-9V10z', '#ff9a4d') + '<circle cx="10" cy="-17" r="2.6" fill="#2b2340"/>',
+    su: circ(-9, -2, 11, '#fff6e4') + circ(9, -2, 11, '#fff6e4') + path('M-32 2h64q-4 22-32 22T-32 2z', '#c08a52') + '<path d="M-20 10 -8 18M20 10 8 18M-4 8h12" ' + L + '/>',
+    tamago: '<ellipse cx="0" cy="2" rx="20" ry="26" fill="#fff6e4" ' + L + '/><circle cx="-7" cy="-6" r="5" fill="#8fd0ff"/><circle cx="8" cy="4" r="5" fill="#8fd0ff"/><circle cx="-6" cy="14" r="5" fill="#8fd0ff"/>',
+    hasi: '<path d="M-20-28v56M20-28v56" stroke="#5aa8ff" stroke-width="12" stroke-linecap="round"/>' + rect(-26, -7, 52, 14, '#ffcf4a', 4),
+    ahiru: path('M-28 2q8 4 16-2-6-24 10-24 14 0 14 12 0 6-4 9 18 0 18 10 0 14-26 14T-28 2z', '#ffd23d') + path('M12-14h14l-4 8H12z', '#ff8a1f') + '<circle cx="3" cy="-14" r="2.6" fill="#2b2340"/>',
+    hako: rect(-26, -4, 52, 26, '#c98a4b', 3) + path('M-26-4q0-18 14-18h24q14 0 14 18z', '#e0a257') + rect(-7, -9, 14, 15, '#ffd84a', 3),
+    kai: path('M0 20-28-4q2-20 14-14 4-10 14-6 10-4 14 6 12-6 14 14z', '#ff9fb8') + '<path d="M0 20-14-18M0 20V-24M0 20 14-18" fill="none" ' + L + '/>'
   };
   var MARU = { jump: 1, fast: 1, check: 1, play: 1 };   // 白い印は オレンジの丸の上に
   function svgOf(k) { var M = root.Annai && root.Annai.MONO || {}, s = KI[k] || M[k] || ''; return MARU[k] && !KI[k] ? circ(0, 0, 23, '#ff8a1f') + s : s; }
