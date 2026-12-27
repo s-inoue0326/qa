@@ -67,7 +67,7 @@
       function open() {
         q('.mhn').innerHTML = x.s.map(function (l) { return '<path d="' + path(l) + '"/>'; }).join(''); if (L) d.querySelectorAll('.bx b').forEach(function (e, i) { e.classList.toggle('on', i === li); });
         if (first && HID) note.textContent = 'かいて みよう。「みる」も OK';
-        else if (first) watch('はじめて！ よくみてね');
+        else if (first) watch(o.again ? 'よくみてね' : 'はじめて！ よくみてね');
         else if (cue) { d.classList.add('cu'); TP.innerHTML = x.s.slice(0, cue).map(function (l) { return '<path d="' + path(l) + '"/>'; }).join(''); note.textContent = 'うすい せんを てがかりに かこう'; }
         else note.textContent = L && !KJ ? 'え を みて かこう' : 'おもいだして かこう';
       }
@@ -89,11 +89,11 @@
       function grade(rec, r, ord) { rec.best = rec.g; rec.eff = ink.length >= Math.ceil(x.s.length / 2) && r.like > 0.6; if (r.g === 'rough' || r.g === 'miss' || ord) rec.f = Kanji.look(x.s, ink, ord); rec.ink = Kanji.pack(ink); }
       // くずれた所を1つだけ教えて、お手本を番号つきで動かし、隠してから もう1回書く。苦手が続く字ほど手助けを残す（2＝小さいお手本を横に、3＝うすい字の上から）。とばしてもよい。画面が消えたら false
       async function lesson(rec, bx) {
-        var f = rec.f, t = tip(f, x.s.length), z = (L ? L[li].z : o.z) || 0, K = q('.wk'), old = K.innerHTML; note.innerHTML = '<b class="wt">' + t + '</b>'; if (o.tell) o.tell(t); d.classList.add('ls'); d.classList.remove('dn'); NB.innerHTML = TP.innerHTML = '';
-        K.innerHTML = '<button data-r="0">つぎへ</button><button class="go" data-r="1">もう 1かい かく</button>'; var pick = new Promise(function (y) { K.addEventListener('click', function (e) { var b = e.target.closest('[data-r]'); if (b) { play('tap'); y(+b.dataset.r); } }); });
+        var f = rec.f, t = tip(f, x.s.length), z = (L ? L[li].z : o.z) || 0, K = q('.wk'), J = document.createElement('div'); note.innerHTML = '<b class="wtp">' + t + '</b>'; if (o.tell) o.tell(t); d.classList.add('ls'); d.classList.remove('dn'); NB.innerHTML = TP.innerHTML = '';
+        J.className = 'wk'; J.innerHTML = '<button data-r="0">つぎへ</button><button class="go" data-r="1">もう 1かい かく</button>'; K.style.display = 'none'; K.after(J); var pick = new Promise(function (y) { J.addEventListener('click', function (e) { var b = e.target.closest('[data-r]'); if (b) { play('tap'); y(+b.dataset.r); } }); });
         if (f && f.i >= 0) hint(f.i); model(Math.min(3000, 380 * x.s.length), true).then(function () { if (f && f.i >= 0 && d.classList.contains('ls') && TP.children[f.i]) TP.children[f.i].classList.add('hi'); });
-        var go = await pick; if (!d.isConnected) return false; run++; K.innerHTML = old; d.classList.remove('ls', 'g-' + rec.g); TP.innerHTML = NB.innerHTML = ''; if (!go) { put(); return true; }
-        if (bx) { bx.textContent = ''; bx.className = 'on'; } clear(); end = false; put(); var pk0 = peek; if (z >= 3) { d.classList.add('cu'); TP.innerHTML = x.s.map(function (l) { return '<path d="' + path(l) + '"/>'; }).join(''); note.textContent = 'うすい せんの うえから かこう'; } else { if (z === 2) d.classList.add('pk'); note.textContent = z === 2 ? 'みながら かこう' : 'おもいだして かこう'; }
+        var go = await pick; if (!d.isConnected) return false; run++; J.remove(); K.style.display = ''; d.classList.remove('ls', 'g-' + rec.g); TP.innerHTML = NB.innerHTML = ''; if (!go) { put(); return true; }
+        if (bx) { bx.textContent = ''; bx.className = 'on'; } clear(); end = false; put(); q('[data-w=peek]').disabled = false; var pk0 = peek; if (z >= 3) { d.classList.add('cu'); TP.innerHTML = x.s.map(function (l) { return '<path d="' + path(l) + '"/>'; }).join(''); note.textContent = 'うすい せんの うえから かこう'; } else { if (z === 2) d.classList.add('pk'); note.textContent = z === 2 ? 'みながら かこう' : 'おもいだして かこう'; }
         await new Promise(function (y) { rd = y; }); if (!d.isConnected) return false; rd = null; halt(); lift(); end = true; peek = pk0; put(); d.classList.remove('pk', 'cu'); TP.innerHTML = '';
         var r = Kanji.judge(x.s, ink, x.all || o.all), g = r.g === 'good' ? 'ok' : r.g; if (rec.order === false && !KJ && L && g === 'ok' && !Kanji.order(x.s, ink)) g = 'rough'; rec.g2 = r.g; rec.ink2 = Kanji.pack(ink); var up = SC[g] > SC[rec.g] || rec.order === false && g === 'ok'; if (SC[g] > SC[rec.best]) rec.best = g;
         if (bx) { bx.textContent = x.k; bx.className = 'ok'; } d.classList.add('dn', 'g-' + rec.best); play(up ? 'get' : 'put'); var w = up ? 'よくなったね！' : 'また あとで かいてみよう'; note.innerHTML = '<b class="wg">' + w + '</b>'; if (o.tell) o.tell(w); await T.wait(T.still ? 900 : 800); if (!d.isConnected) return false; d.classList.remove('g-' + rec.best); d.classList.add('g-' + rec.g); return true;
