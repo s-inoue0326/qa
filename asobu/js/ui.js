@@ -139,7 +139,7 @@
     if (s && s.friend && !s.small && C.owOver(s, today())) return owari();
     var st = s && s.friend, h = plainArt();
     show('<div class="scr title ttl"><h1><img src="' + ART.top.logo + '" alt="' + ART.top.name + '"></h1><div class="act' + (T.still ? ' still' : '') + '"><img class="pt" src="' + ART.top.pets + '" alt=""><img class="kd" src="' + ART.top.kids + '" alt=""></div><div class="gos"><button class="go" id="go">' + (st ? 'つづきから' + (st && (s.cave && !s.cave.over || s.live) ? '<small>' + (s.cave && !s.cave.over ? 'ダンジョンの途中から' : LIVE[s.live.k]) + '</small>' : '') : 'はじめる') + '</button>' + (San.on(s) && San.next(s, today()) ? '<button id="san">3問だけ<small>押すと すぐ始まる</small></button>' : '') + (st || KIDS.length ? '<div class="kid">' + (st ? '<i><img class="' + (isGirl() ? 'gi' : 'he') + '" src="' + h.idle + '" alt=""></i><b>' + esc(s.hero.name) + '</b><span>レベル' + s.hero.lv + '</span>' : '新しく始める') + '</div>' : '') + '<div class="sb1">' + '<button id="who">' + (roster().length ? '名前を選ぶ' : st || KIDS.length ? 'セーブデータを選ぶ' : '名前のボタンを作る') + '</button>' + '<button id="tr">📷 宿題を食べさせる</button></div></div></div>'); on('#who', async function () { var me = scene; KIDS = await GameSave.all(); if (me !== scene) return; if (roster().length) names(); else if (st || KIDS.length) who(); else namesSet(); }); on('#san', san); on('#tr', toToru); packBtn(); Pack.load(packBtn);
-    Bgm.play('title'); on('#go', async function () { if (!st) return opening(NM.filter(function (x) { return x.id === GameSave.id(); })[0]); if (s.small) return small(); if (!s.seen.intro) { await intro(); s.seen.intro = 1; } if (!s.hero.grade) { await course(); if (s.small) return small(); } resume(); });
+    Bgm.play('title'); on('#go', async function () { if (!st) return opening(NM.filter(function (x) { return x.id === GameSave.id(); })[0]); if (s.small) return small(); if (!s.seen.intro) { await intro(); s.seen.intro = 1; if (s.seen.fast) { await kise(true); s.hero.name = await naming('名前を決めよう', s.hero.name); delete s.seen.fast; await save(); } } if (!s.hero.grade) { await course(); if (s.small) return small(); } resume(); });
   }
   async function resume() {
     var L = s.live; if (s.cave && !s.cave.over) return dungeon(); if (!L) return field();
@@ -153,13 +153,22 @@
   var LIVE = { battle: '戦いの途中から', san: '3問だけの途中から', pk: '宿題の途中から', train: '特訓の途中から', dig: 'ブロックほりの途中から', build: '家作りの途中から', mini: 'ゲームセンターから', race: 'レースから' };
   // ---- 写真から作った問題（宿題など。中身は pack.js、どれを出すかは core.js の C.packDue） ----
   function packBtn() {                           // タイトルの入口。届いた問題が残っているときだけ出す
-    var g = $('.title:not(.nmt) .gos'), b = $('#pk'), n, P, big; if (EAT && s && Pack.all().length) return void feed(); late(); if (!g || !s || !s.friend) return; if (b) b.remove(); if (!Pack.all().length) return;
+    var g = $('.title:not(.nmt) .gos'), b = $('#pk'), n, P, big; if (EAT && s && Pack.all().length) return void feed(); late(); if (g && s && !s.friend) return fastBtn(g); if (!g || !s) return; if (b) b.remove(); if (!Pack.all().length) return;
     P = stray(); if (P) { n = P.g + '年生の宿題が届いた！'; big = P; } else if (!s.pack) n = '宿題が届いた！'; else { n = C.owNow(s, today()).length; if (!n) return; big = papers()[0]; n = big ? '宿題が届いた！　' + n + '問' : '今日の問題　あと' + n + '問'; }
     b = el('<button id="pk">' + n + (big ? '<small>' + KY(big.t) + '</small>' : '') + '</button>'); b.addEventListener('click', function () { Sound.unlock(); Sound.play('tap'); if (P) { EAT = P.id; feed(); } else homework(); });
     if (big) { b.className = 'pkn'; g.insertBefore(b, g.firstChild); } else g.insertBefore(b, ($('#san') || $('#go') || { nextSibling: g.firstChild }).nextSibling);   // 食べさせる紙がある時は、いちばん上に大きく、題名も出す
   }
+  // まだデータが無い端末に宿題が届いている時：学年を選ぶだけで1問目まで進む。主人公や名前は、後で「つづきから」を押した時に決める（s.seen.fast）
+  function fastBtn(g) {
+    if ($('#pk') || !Pack.all().length) return; var b = el('<button id="pk" class="pkn">今日の宿題を始める<small>学年を選ぶだけ</small></button>'); g.insertBefore(b, g.firstChild);
+    b.addEventListener('click', async function () {
+      Sound.unlock(); Sound.play('tap'); var me = scene, i = await ask('何年生？', [1, 2, 3, 4].map(function (n) { return n + '年生'; }).concat('もどる'), 'yr'); if (i > 3 || me !== scene) return;
+      C.osusume(s, 'g' + (i + 1), false, Chiisai); s.friend = A.starters[0].id; s.friends = [s.friend]; s.seen.fast = 1; log('start', 0); apply();
+      if (!C.packDue(s, today()).length) { var P = Pack.all().slice().sort(function (a, b) { return a.d < b.d ? 1 : -1; })[0]; s.pack.own = {}; s.pack.own[P.id] = Date.now(); } await dressUp(); await save(); if (me === scene) homework();
+    });
+  }
   // 今日届いたのに、学年がちがってこの子には出ない、まだだれも食べていない紙（隠れたままにしない）。学校の学年より2つ以上下の紙は出さない（hantei.js と同じ決まり）
-  function stray() { var D = today(), l = C.packOf(s), g = s.pack && s.pack.g, ate = function (v, p) { return (v.ate || []).indexOf(p.id) >= 0 || !!(v.pack && (v.pack.st[p.id] || (v.pack.own || {})[p.id])); }; return Pack.all().filter(function (p) { return p.d === D && !p.w && !Hantei.easy(g, p.g) && l.indexOf(p) < 0 && !ate(s, p) && !KIDS.some(function (k) { return ate(k.v, p); }); }).pop(); }
+  function stray() { var D = today(), l = C.packOf(s), g = s.pack && s.pack.g, ate = function (v, p) { return (v.ate || []).indexOf(p.id) >= 0 || !!(v.pack && (v.pack.st[p.id] || (v.pack.own || {})[p.id])); }; return Pack.all().filter(function (p) { return p.d === D && !p.w && !Hantei.easy(g, p.g) && l.indexOf(p) < 0 && !l.some(function (q) { return q.d === D && q.t === p.t; }) && !ate(s, p) && !KIDS.some(function (k) { return ate(k.v, p); }); }).pop(); }
   // 前の版（?v=61 まで）で作って、届け忘れた問題（draft）。ここから食べられるようにする
   function late() { var here = '.title:not(.nmt) .gos', g = $(here); if (g && !$('#lt')) Pack.get('draft').then(function (d) { if (!d || !d.q || !d.q.length || g !== $(here) || $('#lt')) return; var b = el('<button id="lt">作った問題が 残っています<small>押すと、食べて始まる（' + d.q.length + '問）</small></button>'); b.addEventListener('click', async function () { b.disabled = true; var D = today(), id = 't' + D.slice(2).replace(/-/g, '') + ('00000' + Math.floor(Math.random() * 16777216).toString(16)).slice(-6); await Pack.add({ id: id, d: D, g: d.g, t: QuizKyouka.plain(d.t || '').slice(0, 24) || '宿題', q: d.q }); await Pack.put('draft', null); EAT = id; feed(); }); g.insertBefore(b, g.firstChild); }).catch(function () {}); }
   // 宿題を撮るページへ。だれの宿題か（記録の番号）を渡す。学校の学年は、紙の判定に使うので、まだなら先に聞く
