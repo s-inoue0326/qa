@@ -105,7 +105,7 @@
     var lines = L.map(function (x) { return '<p class="an-l ' + x[0] + '" data-an="' + x[0] + '">' + (x[1] ? '<b>' + x[1] + '</b>' : '') + '<span>' + F(x[2]) + '</span></p>'; }).join('');
     var stage = '<div class="an-s">' + (q.img ? '<img src="' + q.img + '" alt="">' : '') + (full ? demo(q.te) : '') + '</div>';
     var html = '<div class="mi-pn an' + (full ? '' : ' an-2') + (q.still ? ' still' : '') + ' novb">' + (full ? '<h2>' + F(q.t) + '</h2><div class="an-g">' + stage + '<div>' + lines + '</div></div>' : stage + lines)
-      + '<div class="an-c"><button data-back data-bk' + (q.ov ? ' hidden' : ' class="an-bk"') + '>もどる</button>' + (full ? (root.Densetsu && Densetsu.has(q.id) ? '<button data-dn>でんせつ</button>' : '') + (able() ? '<button data-re>もういちど きく</button>' : '') : '<button data-full>あそびかた</button>') + '<button class="go">' + label + '</button></div></div>';
+      + '<div class="an-c"><button data-back data-bk' + (q.ov ? ' hidden' : ' class="an-bk"') + '>もどる</button>' + (full ? (root.Densetsu && Densetsu.has(q.id) ? '<button data-dn>ものがたり</button>' : '') + (able() ? '<button data-re>もういちど きく</button>' : '') : '<button data-full>あそびかた</button>') + '<button class="go">' + label + '</button></div></div>';
     var o; if (q.ov) o = q.ov(html); else { o = document.createElement('div'); o.className = 'an-own'; o.innerHTML = html; document.body.appendChild(o); }
     var dn = o.querySelector('[data-dn]'); if (dn) dn.onclick = function () { hush(); root.Densetsu.open(q.id, { small: /_k$/.test(q.id), img: q.img, still: q.still }); };
     return new Promise(function (ok) {
