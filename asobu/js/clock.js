@@ -22,22 +22,27 @@
   function tone(f, t0, d, type, vol, f2) { if (S.low) vol *= S.LOW; var o = GA.createOscillator(), g = GA.createGain(), t = GA.currentTime + t0; o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(GA.destination); o.start(t); o.stop(t + d + 0.02); }
   function noise(d, vol, hz) { if (S.low) vol *= S.LOW; var n = Math.floor(GA.sampleRate * d), b = GA.createBuffer(1, n, GA.sampleRate), x = b.getChannelData(0); for (var i = 0; i < n; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / n); var s = GA.createBufferSource(), g = GA.createGain(), f = GA.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = hz; s.buffer = b; g.gain.value = vol; s.connect(f); f.connect(g); g.connect(GA.destination); s.start(); }
   S.ctx = function () { return GA; };
-  S.unlock = function () { if (!S.on && !(root.Bgm && root.Bgm.on)) return; try { if (!GA) { var A = window.AudioContext || window.webkitAudioContext; if (A) GA = new A(); } if (GA && GA.state !== 'running') { var p = GA.resume(); if (p && p.catch) p.catch(function () {}); } } catch (e) {} };
+  S.unlock = function () { if (hidden()) return; if (!S.on && !(root.Bgm && root.Bgm.on)) return; try { if (!GA) { var A = window.AudioContext || window.webkitAudioContext; if (A) GA = new A(); } if (GA && GA.state !== 'running') { var p = GA.resume(); if (p && p.catch) p.catch(function () {}); } } catch (e) {} };
   // ---- 音が止まったままにならないように ----
   // iPad の Safari は、別のアプリ・タブからもどった後や、読み上げ・電話の後に、音の口（AudioContext）が止まったままになることがある（WebKit bug 263627・273511・276687）。
   // 「動いている」と言いながら時計が進まない・音だけ出ないこともあるので、①さわるたびに起こす ②起きなければ、つぎにさわった時に作り直す ③もどった後の最初の1回は、必ず作り直す
   var redo = false, hidAt = 0, seenT = -1, seenAt = 0;
   function on() { return S.on || !!(root.Bgm && root.Bgm.on); }
   function hidden() { return !!document.hidden; }
-  S.renew = function () { var o = GA; GA = null; redo = false; seenT = -1; if (root.Bgm && root.Bgm.renew) root.Bgm.renew(); S.unlock(); if (o) try { var p = o.close(); if (p && p.catch) p.catch(function () {}); } catch (e) {} };   // 新しい口に替える。曲は、続きから鳴らし直す（music.js）
+  S.renew = function () { if (hidden()) { redo = true; return; } var o = GA; GA = null; redo = false; seenT = -1; if (root.Bgm && root.Bgm.renew) root.Bgm.renew(); S.unlock(); if (o) try { var p = o.close(); if (p && p.catch) p.catch(function () {}); } catch (e) {} };   // 新しい口に替える。曲は、続きから鳴らし直す（music.js）
   function wake() {                              // 指を離した時・押した時・キー（音を始めてよいのは、この時だけ）
     if (!on() || hidden()) return; if (!GA || !redo) S.unlock(); else S.renew(); var g = GA; if (!g || g.state === 'running') return;
     setTimeout(function () { if (g === GA && g.state !== 'running' && !hidden()) redo = true; }, 500);
   }
   ['touchend', 'click', 'keydown'].forEach(function (k) { document.addEventListener(k, wake, true); });
   function back() { if (hidden()) return; if (GA && hidAt) redo = true; hidAt = 0; S.unlock(); }
-  document.addEventListener('visibilitychange', function () { if (hidden()) { hidAt = Date.now(); if (GA) try { GA.suspend(); } catch (e) {} } else back(); });
+  // 画面を離れたら（iPad のホーム画面・別のアプリ・別のタブ）、必ず止める。離れている間は、だれが起こそうとしても鳴らさない（unlock・renew も、下の見回りも）。
+  // 前は、読み上げの途中で離れると「声を止める → 音楽を元の大きさにもどす → 音の口を起こす」の順に動き、止めたはずの音楽が鳴り続けていた
+  function sleep() { hidAt = hidAt || Date.now(); if (GA && GA.state === 'running') try { var p = GA.suspend(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
+  document.addEventListener('visibilitychange', function () { if (hidden()) sleep(); else back(); });
+  root.addEventListener('pagehide', sleep);
   root.addEventListener('pageshow', function (e) { if (e.persisted) { hidAt = 1; back(); } });
+  setInterval(function () { if (hidden()) sleep(); }, 500);
   setInterval(function () {                      // 「動いている」のに時計が進まない＝止まっている
     if (!GA || !on() || hidden() || GA.state !== 'running') { seenT = -1; return; } var t = GA.currentTime, n = Date.now(); if (t !== seenT) { seenT = t; seenAt = n; } else if (n - seenAt > 1500) redo = true;
   }, 300);
