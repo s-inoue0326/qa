@@ -7,13 +7,13 @@ var P={'でたらめに早押し':{p:1/3,t:.02,s:1,k:'dddddddc',b:.02},'半分�
 Object.keys(P).forEach(function(nm){var o={f:0,w:0,l:0,fl:0,coin:0,exp:0,q:0,ty:0,boss:0,bw:0,lv:0,fast:0};
  for(var i=0;i<N;i++){var u=P[nm],s=C.newSave(500+i),r=G.rng(31+i),sec=0;s.friend='p1';s.friends=['p1'];s.clear=8;s.hero.won=1;s.hero.lv=15;s.hero.w='w1';s.coin=0;s.hero.grade=2;C.T.setGrade&&C.T.setGrade(s.hero,2,1);s.hero.won=1;s.hero.lv=15;
   var day=function(){return new Date(Date.UTC(2027,0,1)+Math.floor(sec/1200)*864e5).toISOString().slice(0,10)};   // 1日20分
-  var one=function(B){var F=NEW?C.nextForm(s,B):{},must=F.type,st=F.help?C.easier(s,C.askStep(s,B)):C.askStep(s,B),x=Q.make(st,r),z=0;while(must&&!Q.form(x)&&z++<30){st=C.easier(s,st);x=Q.make(st,r)}
+  var one=function(B){var F=NEW?C.nextForm(s,B):{},must=F.type,st=C.askStep(s,B),x=Q.make(st,r),z=0;while(must&&!Q.form(x)&&z++<40)x=Q.make(st,r);
    var ty=!!Q.form(x)&&(must||C.askIn(s,st)),t=u.s*(.6+.8*r())*(ty?1.5:1),ok=r()<(F.help?u.b:ty?u.t:u.p),lim=NEW?C.fastSec(s,x.q.length,ty):2,R1={step:st,k:x.k,right:ok,sec:t,hasty:!ok&&t<lim,early:ok&&t<lim,help:F.help,hint:F.help?1:0};o.q++;if(ty)o.ty++;if(R1.hasty)o.fast++;sec+=t+1.5;
    if(!ok){if(NEW){sec+=C.waitSec(s,R1);if(!R1.hasty&&Q.form(x)&&r()<u.b)R1.again=1}sec+=u.s*1.5}
    C.askLog(s,st,ty,ok);o.exp+=C.quizDone(s,B,7,R1,true,day());return R1};
   while(sec<MIN*60){var boss=C.door(s).open,id=boss?C.bossId(s):null;if(!id){var m=C.meet(s,',',99,{nodes:[0,2,4,6]});if(!m)continue;id=m.id}sec+=8;var c0=s.coin,B=C.startBattle(s,boss?7:2,id,!boss);
    while(!B.over&&B.turn<60){var a={hero:C.movesOf(s,'hero').filter(function(m){return m.pow&&C.cost(s,'hero',m)<=B.hero.mp}).sort(function(a,b){return b.pow-a.pow})[0].id,friend:C.autoFriend(s,B)},free=C.restQ(s,B,'atk');
-    if(free)B.ask=(B.ask||0)+1;else{var x=one(B);if(NEW)Object.assign(a,C.hitOf(B,x));else a.miss=!x.right;if(B.flee){C.flee(s,7,!boss,B,id);break}}
+    if(free)B.ask=(B.ask||0)+1;else{var x=one(B);if(NEW)Object.assign(a,C.hitOf(s,B,x));else a.miss=!x.right;if(B.flee){C.flee(s,7,!boss,B,id);break}}
     a.guard=u.k[Math.floor(r()*u.k.length)];sec+=u.s*.8+4;C.step(B,a,C.nextSeed(s))}
    C.heal(s);if(boss){o.boss++;if(B.over==='win')o.bw++}else{o.f++;if(B.over==='win')o.w++;else if(B.over==='flee')o.fl++;else o.l++}
    if(B.over==='win')C.win(s,boss?7:2,id,!boss,B);else if(B.over!=='flee')C.lose(s,7,!boss,B,id);if(boss&&B.over!=='win'){for(var j=0;j<5;j++){var f={};one(f)}C.T.trained(s.hero)}
@@ -31,6 +31,7 @@ ok('早押しは ほとんど勝てない',W['でたらめに早押し']<.05);ok
  for(var i=0;i<6;i++)q({sec:9});ok('考えたまちがいでは にげない・経験値あり',C.rush(s)===0&&q({sec:9})>0);ok('続けてまちがえたら 助けつき',C.nextForm(s,{}).help);ok('ボスでは助けなし',!C.nextForm(s,{lamp:{}}).help);
  s.think='young';ok('小さい子は 今までどおり',!C.nextForm(s,{}).type&&C.fastSec(s,9)<1);B={};for(i=0;i<9;i++)C.thinkLog(s,B,{hasty:1,right:false},D);ok('小さい子は にげない',!B.flee);delete s.think;
  s.rush={n:3,m:0,d:'2026-12-31'};C.thinkLog(s,{},{right:false,sec:9},D);ok('次の日は 0から',C.rush(s)===0);
- var h=function(r,l){return JSON.stringify(C.hitOf({lamp:l},r))},H=R.think.hit;ok('当たり方',h({right:true})==='{}'&&h({right:false})==='{"miss":true}'&&h({right:false,again:1})==='{"weak":'+H.again+'}'&&h({right:false,again:1,hasty:1})==='{"miss":true}'&&h({right:true,hint:1})==='{"weak":'+H.hint+'}');ok('ボスは 今までどおり',h({right:true,hint:1},{})==='{}'&&h({right:false,again:1},{})==='{"miss":true}');
+ var h=function(r,l){return JSON.stringify(C.hitOf(s,{lamp:l},r))},H=R.think.hit;ok('当たり方',h({right:true})==='{}'&&h({right:false})==='{"miss":true}'&&h({right:false,again:1})==='{"weak":'+H.again+'}'&&h({right:false,again:1,hasty:1})==='{"miss":true}'&&h({right:true,hint:1})==='{"weak":'+H.hint+'}');ok('ボスは 今までどおり',h({right:true,hint:1},{})==='{}'&&h({right:false,again:1},{})==='{"miss":true}');
+ s.think='young';ok('小さい子は 待たない・弱めない',C.waitSec(s,{hasty:1})===0&&h({right:true,hint:1})==='{}');delete s.think;s.rush={n:0,m:0,d:D};C.pend(s,{step:1,k:'z',sec:1,hasty:1,fight:true},D);C.settle(s);ok('読み直しても 早いまちがいは残る',C.rush(s)===1);s.rush={n:2,m:3,d:'2026-12-31'};ok('次の日の1問目は ふつう',!C.nextForm(s,{},D).type);s.rush={n:2,m:0,d:D};for(i=0;i<3;i++)q({right:true,early:1});ok('早い正解が続けば 1つ減る',C.rush(s)===1);
  delete s.rush;ok('前の記録でも動く',!C.nextForm(s,B).type&&C.rush(s)===0)})();
 console.log(bad?'NG '+bad:'OK');process.exit(bad?1:0);
