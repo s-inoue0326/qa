@@ -4,7 +4,7 @@
 // packs.json = { v: 1, packs: [{ id: 'p261226a', d: '2026-12-26', g: 学年, t: '題名', n: 紙に印刷された問題の数（無ければ0）, q: [[問い, 答え, ちがう答え, ちがう答え, 考え方], …] }] }  漢字には《よみ》を付ける
 (function (root) {
   'use strict';
-  var URL = 'https://raw.githubusercontent.com/s-inoue0326/qa/claude/asobu-packs/packs.json', DB = 'kids_pack', LONG = { q: 70, a: 12, how: 60, t: 24 }, G = [], M = [], L = G, raw = '', at = 0, KEEP = 60, OUT = ['t261226e37c8e', 'p261227a', 'p261227b', 't26122749f629'];   // OUT＝もう出さないまとまり（試した見本・同じ紙から2回作った物・うまく読めていなかった紙。端末に残った写しも、ここで外す）
+  var URL = 'https://raw.githubusercontent.com/s-inoue0326/qa/claude/asobu-packs/packs.json', DB = 'kids_pack', LONG = { q: 70, a: 12, how: 60, t: 24 }, G = [], M = [], L = G, raw = '', at = 0, KEEP = 60, OUT = ['t261226e37c8e', 'p261227a', 'p261227b', 't26122749f629', 't991231a11c3a'];   // OUT＝もう出さないまとまり（試した見本・同じ紙から2回作った物・うまく読めていなかった紙。端末に残った写しも、ここで外す）。最後の1つは問題でなく、大人の方の暗証番号（kagi.js の ID）
   function len(t) { return String(t).replace(/《[^》]*》/g, '').length; }
   // 1問の形を見る。だめな理由（文）か '' を返す
   function why(x) {
@@ -12,11 +12,18 @@
     var c = x.slice(1, 4); if (c.some(function (t, i) { return c.indexOf(t) !== i; })) return '同じ選択肢がある';
     if (len(x[0]) > LONG.q) return '問いが長い'; if (c.some(function (t) { return len(t) > LONG.a; })) return '選択肢が長い'; return len(x[4]) > LONG.how ? '考え方が長い' : '';
   }
+  // どの本の何ページか（本人 12-28）。bk＝{ id, t 短い呼び名, c・c2 表紙の色, s 絵の種類, p 全ページ数 }、pg＝"24" か "24-25"。形がちがえば付けない。本の名前が入るので、公開の packs.json には書かない（端末とドライブだけ）
+  var SORT = ['けいさん', 'かんじ', 'ことば', 'さんすう', 'こくご', 'りか', 'しゃかい', 'えいご', 'どうぶつ', 'のりもの', 'ほし', 'はな', 'ひと', 'なし'];
+  function book(b) {
+    if (!b || !/^b[0-9a-f]{8}$/.test(b.id) || typeof b.t !== 'string') return null; var t = b.t.replace(/[<>]/g, '').trim().slice(0, 14), c = function (x, d) { return /^#[0-9a-f]{6}$/i.test(x) ? x.toLowerCase() : d; }; if (!t) return null;
+    var o = { id: b.id, t: t, c: c(b.c, '#4a90d9'), c2: c(b.c2, '#ffd84d'), s: SORT.indexOf(b.s) < 0 ? 'なし' : b.s }; if (b.p >= 1 && b.p <= 999 && b.p % 1 === 0) o.p = b.p; return o;
+  }
+  function page(t) { var m = String(t == null ? '' : t).normalize('NFKC').replace(/[〜~–—ー−・,]/g, '-').match(/^\s*[pP]?\.?\s*(\d{1,3})(?:\s*-\s*(\d{1,3}))?\s*$/); return m ? m[1] + (m[2] ? '-' + m[2] : '') : ''; }
   // 読んだ物から、使える問題だけを残す。問題の番号 i は、もとの並びのまま（記録とずれないように）
   function clean(j) {
     var seen = {}; if (!j || j.v !== 1 || !Array.isArray(j.packs)) return null;
     return j.packs.filter(function (p) { var ok = p && OUT.indexOf(p.id) < 0 && /^(p\d{6}[a-z]|t\d{6}[0-9a-f]{6})$/.test(p.id) && !seen[p.id] && /^\d{4}-\d\d-\d\d$/.test(p.d) && p.g >= 1 && p.g <= 6 && typeof p.t === 'string' && p.t && !/[<>]/.test(p.t) && Array.isArray(p.q); if (ok) seen[p.id] = 1; return ok; })
-      .map(function (p) { return { id: p.id, d: p.d, g: p.g, t: p.t, w: !!p.w, n: +p.n || 0, q: p.q.map(function (x) { return why(x) ? null : x; }) }; }).filter(function (p) { return p.q.some(Boolean); });
+      .map(function (p) { var o = { id: p.id, d: p.d, g: p.g, t: p.t, w: !!p.w, n: +p.n || 0, q: p.q.map(function (x) { return why(x) ? null : x; }) }, b = book(p.bk), g = page(p.pg); if (b) o.bk = b; if (g) o.pg = g; if (Array.isArray(p.m) && p.m.length === p.q.length) o.m = p.m.map(function (t) { return typeof t === 'string' ? t.replace(/[<>]/g, '').slice(0, 12) : ''; }); return o; }).filter(function (p) { return p.q.some(Boolean); });
   }
   // 「37 ＋ 48 は？」の形なら、計算して答えを確かめる。確かめられない形は null
   function calc(x) {
@@ -66,13 +73,17 @@
     var out; return db('readwrite', function (s) { var q = s.get('mine'); q.onsuccess = function () { var o = q.result && q.result.v === 1 ? q.result : { v: 1, packs: [], sent: {} }, d = new Date(Date.now() - KEEP * 864e5).toISOString().slice(0, 10); f(o); o.packs = o.packs.filter(function (p) { return p.d >= d; }); s.put(o, 'mine'); out = o; }; return q; }).then(function () { M = clean(out) || []; mix(); return out; });
   }
   function add(l, sent) { return put(function (o) { [].concat(l).forEach(function (p) { if (!o.packs.some(function (x) { return x.id === p.id; })) o.packs.push(p); if (sent) o.sent[p.id] = 1; }); }); }
+  // 知っている本。表紙を撮った物（books）と、届いたまとまりに付いている物。新しく使った順
+  async function books() { var l = [], put = function (b) { b = book(b); if (b && !l.some(function (x) { return x.id === b.id; })) l.push(b); }, k = await rd('books').catch(function () {}) || []; await own().catch(function () {}); M.slice().sort(function (a, b) { return a.d < b.d ? 1 : -1; }).forEach(function (p) { if (p.bk) put(p.bk); }); k.slice().reverse().forEach(put); return l.slice(0, 12); }
+  async function addBook(b) { b = book(b); if (!b) return null; var k = (await rd('books').catch(function () {}) || []).filter(function (x) { return x.id !== b.id; }); k.push(b); await wr('books', k.slice(-30)); return b; }
+  function setBook(id, b) { b = book(b); return put(function (o) { o.packs.forEach(function (p) { if (p.id === id) { if (b) p.bk = b; else delete p.bk; } }); }); }
   // ほかの端末と合わせる。つないでいない端末では何もしない。送った数と受け取った数を返す
   function sync() {
     var H = root.Hikae; if (!H) return Promise.resolve(null);
     return H.cred().then(function (c) {
       if (!c) return null; var up = 0, down = 0;
       return own().then(function (o) { return o.packs.filter(function (p) { return !o.sent[p.id]; }).reduce(function (w, p) { return w.then(function () { return H.call('toSave', [p]); }).then(function () { up++; return put(function (x) { x.sent[p.id] = 1; }); }); }, Promise.resolve()); })
-        .then(function () { return Promise.all([H.call('toList', []), own()]); }).then(function (a) {
+        .then(function () { return Promise.all([H.call('toList', []), own()]); }).then(function (a) { var K = root.Kagi; if (K && a[0].indexOf(K.ID) >= 0 && K.old()) H.call('toGet', [[K.ID]]).then(function (l) { if (l && l[0]) K.take(l[0].kagi); }).catch(function () {});   // 大人の方の暗証番号（kagi.js）も、同じ道で届く
           var ids = a[0].filter(function (i) { return OUT.indexOf(i) < 0 && !a[1].packs.some(function (p) { return p.id === i; }); }), w = Promise.resolve(); for (var i = 0; i < ids.length; i += 10) (function (part) { w = w.then(function () { return H.call('toGet', [part]); }).then(function (l) { l = clean({ v: 1, packs: l }) || []; down += l.length; if (l.length) return add(l, true); }); })(ids.slice(i, i + 10)); return w;
         }).then(function () { return { up: up, down: down }; });
     });
@@ -84,6 +95,6 @@
     return own().then(function (o) { if (o.packs.length) tell(); }).catch(function () {}).then(function () { return raw ? 0 : rd('main').then(function (t) { if (t && !raw && take(t)) tell(); }).catch(function () {}); }).then(function () { return fetch(URL, { cache: 'no-cache' }); })
       .then(function (r) { if (!r.ok) throw new Error('packs ' + r.status); return r.text(); }).then(function (t) { if (t !== raw && take(t)) { tell(); return wr('main', t); } }).catch(function () { at = 0; });
   }
-  var Pack = { out: function (id) { return OUT.indexOf(id) >= 0; }, load: load, clean: clean, why: why, make: make, like: like, hide: hide, all: function () { return L; }, set: function (j) { G = clean(j) || []; mix(); }, len: len, LONG: LONG, calc: calc, add: add, sync: sync, own: own, get: rd, put: wr, del: function (k) { return db('readwrite', function (s) { return s.delete(k); }); } };
+  var Pack = { out: function (id) { return OUT.indexOf(id) >= 0; }, load: load, clean: clean, why: why, make: make, like: like, hide: hide, all: function () { return L; }, set: function (j) { G = clean(j) || []; mix(); }, len: len, LONG: LONG, calc: calc, add: add, book: book, page: page, SORT: SORT, books: books, addBook: addBook, setBook: setBook, sync: sync, own: own, get: rd, put: wr, del: function (k) { return db('readwrite', function (s) { return s.delete(k); }); } };
   if (typeof module !== 'undefined') module.exports = Pack; else root.Pack = Pack;
 })(this);

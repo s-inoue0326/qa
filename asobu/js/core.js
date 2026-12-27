@@ -669,7 +669,7 @@
       var here = C.pool(s).map(function (m) { return m.id; });
       return D.order.map(function (id, i) {
         var m = mon(id), pet = !!G.find(A.starters, id), weak = Object.keys(R.beats).filter(function (t) { return R.beats[t] === m.type; })[0];
-        return { no: ('00' + (i + 1)).slice(-3), id: id, m: m, pet: pet, name: C.nameOf(s, id), txt: D.txt[id] || [], here: pet || here.indexOf(id) >= 0, art: pet || m.art === 'done' || m.art === 'egg', egg: m.art === 'egg', st: pet || s.beaten[id] || (m.art === 'egg' && s.friends.indexOf(id) >= 0) ? 2 : s.met[id] ? 1 : 0, win: s.beaten[id] || 0, weak: weak };
+        return { no: ('00' + (i + 1)).slice(-3), id: id, m: m, pet: pet, name: C.nameOf(s, id), txt: (D.ev || {})[id + '_' + C.stage(s, id)] || D.txt[id] || [], here: pet || here.indexOf(id) >= 0, art: pet || m.art === 'done' || m.art === 'egg', egg: m.art === 'egg', st: pet || s.beaten[id] || (m.art === 'egg' && s.friends.indexOf(id) >= 0) ? 2 : s.met[id] ? 1 : 0, win: s.beaten[id] || 0, weak: weak };
       });
     };
     C.kata = function (t) { return t.replace(/[ぁ-ゖ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) + 96); }); };

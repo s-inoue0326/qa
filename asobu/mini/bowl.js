@@ -14,9 +14,9 @@
     X.sky('#43a8f0', '#c9efff', '#3fb3e6'); sc.fog = new T3.Fog('#c9efff', 70, 190);
     var sea = new T3.Mesh(new T3.PlaneGeometry(700, 500), new T3.MeshBasicMaterial({ color: '#3fb3e6' })); sea.rotation.x = -Math.PI / 2; sea.position.set(0, -2.3, -120); sc.add(sea);
     var waves = X.many({ g: new T3.BoxGeometry(3, 0.05, 0.25), m: new T3.Matrix4() }, Array.from({ length: 46 }, function (_, i) { return [((i * 37) % 120) - 60, -2.24, -((i * 53) % 130) + 10, 0, 0.6 + (i % 4) * 0.3]; }), new T3.MeshBasicMaterial({ color: '#a8e4fa' })); sc.add(waves);
-    ['lane', 'land', 'whale'].forEach(function (n) { sc.add(X.mesh(P[n])); }); var bump = X.mesh(P.bump); sc.add(bump);
-    sc.add(X.many(R.palm, [[-8.6, -0.3, -4, 0.4, 1], [9.2, -0.3, -9, 2.6, 1.1], [-10, -0.3, -25, 1.2, 1.2], [10.5, -0.3, -27, 4, 1.05]]), X.many(R.tree, [[-10.4, -0.3, -15, 0, 0.9], [11, -0.3, -18, 1, 1]]), X.many(R.bush, [[-5.2, -0.25, -11, 0, 0.8], [8.6, -0.25, -17.5, 1, 0.8], [5.2, -0.25, -3.4, 2, 0.7]]), X.many(R.cloud, [[-34, 24, -95, 0, 1.3], [26, 31, -110, 0, 1.6], [60, 20, -120, 0, 1.4]]));
-    var balloon = X.mesh(R.balloon); balloon.position.set(24, 11, -62); balloon.scale.setScalar(0.8); sc.add(balloon);
+    var lane = X.mesh(P.lane), landG = X.mesh(P.land), base = new T3.Group(); base.add(X.mesh(P.whale)); sc.add(lane, landG, base); var bump = X.mesh(P.bump); sc.add(bump);
+    base.add(X.many(R.palm, [[-8.6, -0.3, -4, 0.4, 1], [9.2, -0.3, -9, 2.6, 1.1], [-10, -0.3, -25, 1.2, 1.2], [10.5, -0.3, -27, 4, 1.05]]), X.many(R.tree, [[-10.4, -0.3, -15, 0, 0.9], [11, -0.3, -18, 1, 1]]), X.many(R.bush, [[-5.2, -0.25, -11, 0, 0.8], [8.6, -0.25, -17.5, 1, 0.8], [5.2, -0.25, -3.4, 2, 0.7]]), X.many(R.cloud, [[-34, 24, -95, 0, 1.3], [26, 31, -110, 0, 1.6], [60, 20, -120, 0, 1.4]]));
+    var balloon = X.mesh(R.balloon); balloon.position.set(24, 11, -62); balloon.scale.setScalar(0.8); base.add(balloon);
     var fans = a.slice(2).map(function (g, i) { var m = X.mesh(g.far), h = new T3.Group(), s = i % 2 ? 1 : -1; m.scale.setScalar(1.9); h.add(m); h.position.set(s * (4.9 + (i % 3) * 0.5), -0.2, -6.5 - i * 5); h.rotation.y = -s * 0.95; sc.add(h, place(X.shadow(2.6, 2.6), h.position.x, -0.17, h.position.z)); return h; });
     function place(m, x, y, z) { m.position.set(x, y, z); return m; }
     var pins = core.pins.map(function () { var m = X.mesh(P.pin); sc.add(m); return m; }), pinSh = core.pins.map(function (b, i) { var m = place(X.shadow(1, 1), B.spots[i][0], 0.012, B.spots[i][1]); sc.add(m); return m; });
@@ -28,6 +28,12 @@
     var me = [null, null], pics = await Promise.all([X.pic(art.idle, 3.5), X.pic(art.joy || art.idle, 3.5)]), kidSh = place(X.shadow(2.2, 1.5), -4, 0.02, 1.7); pics.forEach(function (p) { if (p) { p.position.set(-4, 0, 1.7); sc.add(p); } }); sc.add(kidSh);
     var pals = [2, 3, 6].map(function (k) { var m = X.mesh(a[k].sit); m.scale.setScalar(2.3); m.position.set(-4, 0, 1.7); m.rotation.y = 0.7; sc.add(m); return m; });   // 2〜4人目
     function show(p, joy) { if (pics[0]) pics[0].visible = p === 0 && !joy; if (pics[1]) pics[1].visible = p === 0 && !!joy; pals.forEach(function (m, i) { m.visible = p === i + 1; }); }
+
+    // ---- 面：景色・レーンの色・ピンの ならび（bowl_core の MEN） ----
+    var AT = { main: [[0, -2.5, -47, 0, 2.2]], big: [[-17, -2.4, -46, 0.5, 1.5], [18, -2.4, -50, -0.4, 1.5]], mid: [[-8.8, -0.3, -5, 0.4, 0.9], [9.4, -0.3, -9, -0.6, 0.9], [-10, -0.3, -15.5, 0.5, 0.9], [10.8, -0.3, -18.5, -0.3, 0.9], [-10.4, -0.3, -26, 0.3, 1], [10.6, -0.3, -28, -0.4, 1]], low: [[-5.6, -0.25, -11, 0, 0.8], [8.4, -0.25, -14, 1, 0.8], [5.6, -0.25, -3.4, 2, 0.7]], air: [[-34, 22, -95, 0.3, 1.3], [28, 25, -100, 0, 1.5], [6, 33, -110, 0, 2], [58, 18, -110, 0, 1.3]] };
+    var LANE = { yuki: '#bfe4ff', okashi: '#ffc4a0', uchu: '#8f86e0' };
+    var yu = X.yuka(4.2, { deep: 2.3 }).put(0, 0.05, -4.4); sc.add(yu);   // レーンに 書いた「すること」
+    async function men(m, i) { var w = await root.Men.set(X, m, AT, [base], 26); core.men(i); root.Men.tint(X, lane, w && { brown: LANE[m.w] }); root.Men.tint(X, landG, w && { green: w.top, brown: w.side }); sea.material.color.set(w ? w.sea : '#3fb3e6'); waves.material.color.set(w ? w.foam : '#a8e4fa'); }
 
     // ---- カメラ ----
     var CV = { p: new T3.Vector3(0, 4.6, 9.5), l: new T3.Vector3(0, 0.6, -14) }, cp = CV.p.clone(), cl = CV.l.clone();
@@ -130,13 +136,13 @@
     }
     async function finish() {
       mode = 'menu'; X.$('.mi-ps').style.display = 'none'; X.hud.querySelectorAll('.pt-s,.bw-sc').forEach(function (e) { e.style.display = 'none'; }); var ns = tab.map(function (p) { return p.reduce(function (n, f) { return n + f.n; }, 0); }), ts = tab.map(total); X.bgm('win'); cheer = 3;
-      var medal = ns[0] >= 47 ? '金《きん》メダル' : ns[0] >= 42 ? '銀《ぎん》メダル' : ns[0] >= 33 ? '銅《どう》メダル' : '点数《てんすう》', mine = log.filter(function (x) { return !x.q.two; }), miss = ts.length > 1 ? [] : mine.filter(function (x) { return !x.ok; }).slice(0, 3);
+      var medal = ns[0] >= 47 ? '金《きん》メダル' : ns[0] >= 42 ? '銀《ぎん》メダル' : ns[0] >= 33 ? '銅《どう》メダル' : '点数《てんすう》', mine = log.filter(function (x) { return !x.q.two; }), miss = ts.length > 1 ? [] : mine.filter(function (x) { return !x.ok && !x.q.kami; }).slice(0, 3);
       if (await X.done({ game: 'bowl', lv: S.lv, t: 'ゲーム終《お》わり！', medal: medal, v: ts, u: '点《てん》', sub: ns.map(hon), more: (ts.length > 1 ? '' : X.score(log, false)) + (miss.length ? '<br>もう一度《いちど》見《み》よう：' + miss.map(function (x) { return '<span style="white-space:nowrap">' + x.q.full + '</span>'; }).join('　') : ''), pins: ns[0], right: X.stars(log, 0), total: mine.length, log: log })) start();
     }
     async function party(s) { cheer = 2.4; show(who, true); X.msg(s, 'big', 1.9); X.snd('friend'); X.burst(0, 7.8, B.head - 2.6, 60, 5, ['#8fdcff', '#ffffff', '#ffd84a', '#ff8fb8']); X.burst(0, 2, B.head + 2, 40, 5); await X.wait(2000); show(who); }
     async function start() {
       mode = 'menu'; show(0); core.rack(); await X.menu('ブロック ボウリング', 'ボールを 投《な》げよう。<br>あと 何本《なんぼん》かな？', X.rows().concat([['横《よこ》のかべ', 'wall', [['1', 'あり'], ['0', 'なし']]]]), S); bump.visible = S.wall === '1'; game();
     }
-    return { start: start, guide: function () { if (mode !== 'aim' || pid != null) return null; var b = X.px(core.x, 0.6, 1.2); return { k: 'aim', path: [b, [b[0], b[1] - X.h * 0.3]], say: 'ボールを 前《まえ》へ シュッと はじいてね' }; }, tick: tick, core: core, S: S, go: go, mode: function () { return mode; }, btn: function (k, on) { if (on && k === 'A') btnA(); if (on && k === 'B' && aim.sway) { aim.sway = aim.on = false; tipAim(); } }, pick: function (s) { bump.visible = s.wall === '1'; }, pause: function (on) { if (on) hush(); }, end: function () { hush(); [['pointerdown', pd], ['pointermove', pm], ['pointerup', pu], ['pointercancel', pu]].forEach(function (x) { cv.removeEventListener(x[0], x[1]); }); sc.fog = null; own.forEach(function (m) { m.dispose(); }); } };
+    return { men: men, start: start, guide: function () { if (mode !== 'aim' || pid != null) return null; var b = X.px(core.x, 0.6, 1.2); return { k: 'aim', path: [b, [b[0], b[1] - X.h * 0.3]], say: 'ボールを 前《まえ》へ シュッと はじいてね' }; }, tick: tick, core: core, S: S, go: go, mode: function () { return mode; }, btn: function (k, on) { if (on && k === 'A') btnA(); if (on && k === 'B' && aim.sway) { aim.sway = aim.on = false; tipAim(); } }, pick: function (s) { bump.visible = s.wall === '1'; }, pause: function (on) { if (on) hush(); }, end: function () { hush(); [['pointerdown', pd], ['pointermove', pm], ['pointerup', pu], ['pointercancel', pu]].forEach(function (x) { cv.removeEventListener(x[0], x[1]); }); sc.fog = null; own.forEach(function (m) { m.dispose(); }); } };
   });
 })(window);
