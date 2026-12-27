@@ -201,6 +201,7 @@
   var LIVE = { battle: '戦いの途中から', san: '3問だけの途中から', pk: '宿題の途中から', train: '特訓の途中から', dig: 'ブロックほりの途中から', build: '家作りの途中から', mini: 'ゲームセンターから', race: 'レースから', tochi: '自分の家から', kyo: 'みんなでバトルから' };
   // ---- 写真から作った問題（宿題など。中身は pack.js、どれを出すかは core.js の C.packDue） ----
   function packBtn() {                           // タイトルの入口。届いた問題が残っているときだけ出す
+    if (hwLeft() && $('.ttl .prt')) $('.ttl .prt').remove();   // 紙が後から読めて、宿題が残っていた時は、印刷のボタンを出さない
     var g = $('.title:not(.nmt) .gos'), b = $('#pk'), n; if (EAT && s && /^yomu/.test(EAT)) return void feedNow(); if (EAT && s && Pack.all().length) return void feed(); late(); if (g && s && !s.friend) return fastBtn(g); if (!g || !s) return; lead(); if (b) b.remove(); if (needPaper()) return; if (!s.pack || !C.packOf(s).length) return;   // 宿題が出るのは、この端末で撮った紙と、学校の学年が同じ紙だけ。学年のちがう紙（きょうだいの紙）も、学年が分からない子にも、知らせも出さない
     papers().forEach(function (p) { TOLD[GameSave.id() + p.id] = 1; });
     n = s.pack ? C.owDay(s, today()).end ? nextN() : s.ow.k === 'pk' ? s.ow.left : 0 : 0; if (s.pack && !n) return;                    // 今日の問題は、ボタンにしないで、ヤギの絵と残りの数だけを見せる（「あそぶ」を押すと、その問題が出る）
@@ -423,7 +424,7 @@
   var HOUSE = '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true" style="vertical-align:-5px;margin-right:6px"><path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3z"/></svg>';
   async function owEnd() {
     var o = C.owDay(s, today()), go = o.go, sm = !!s.small, nx = nextN(), cv = s.cave && !s.cave.over, np; AU = null; o.end = 1; np = needPaper();   // np＝前の日の残りが終わった。続きは、今日の紙を食べさせてから
-    await save(); log('owari', o.ok + '/' + o.N); await load([YG(5), YG('fly1'), YG('fly2')]);
+    await save(); if (!nx && window.Hikae) setTimeout(function () { Hikae.run(1).catch(function () {}); }, 1500); log('owari', o.ok + '/' + o.N); await load([YG(5), YG('fly1'), YG('fly2')]);
     var bm = sm ? null : C.door(s).end ? null : C.bossId(s), me = show('<div class="scr title fine px yge' + (T.still ? ' nomo' : '') + '" style="background-image:url(' + scenery(ART.bg.end) + ')"><h1>' + (o.k !== 'pk' ? '今日の分、できた！' : nx ? '1つ できた！' : '宿題、全部できた！') + '</h1><div class="ygs"><img src="' + YG(5) + '" alt=""></div><div class="ygp"></div></div>'), im = $('.ygs img'), i, c = s.opt.calm || T.still; Bgm.play('title'); Sound.play('win');
     if (Yomi.ok()) Yomi.say(o.ok + 'もん、できたね。' + (nx ? 'つぎの しゅくだいも、あるよ。' : 'きょうの ぶんは、できたよ。'));
     await T.wait(900); if (me !== scene) return;
@@ -1491,11 +1492,12 @@
     var hit = await Chiisai.solve(box, x, { say: say, sound: function (n) { Sound.play(n); }, quit: quit, wait: function (ms) { return Promise.race([quit, T.wait(ms)]); } }); Bgm.hush(false); if (hit === null) return null; note2(kind, x, hit, { lv: lv, sc: Math.round(T.active - t0) });
     r.right = hit; r.sec = Math.min(180, T.active - t0); return smallEnd(cmd, o, r);
   }
-  function note1(e, o, miss) { try { return Kiroku.ans(e, GameSave.id(), today(), o, miss); } catch (x) { console.error(x); return e; } }
+  function note1(e, o, miss) { if (!e && o.b === 'pk' && !o.pt) { var k = String(o.x.k).split(':'), p = Pack.all().filter(function (q) { return q.id === k[0]; })[0]; if (p) o = Object.assign({ pt: p.t, m: p.m && p.m[k[1]] || '' }, o); } try { return Kiroku.ans(e, GameSave.id(), today(), o, miss); } catch (x) { console.error(x); return e; } }
   function note2(kind, x, ok, m) { Kiroku.small(GameSave.id(), today(), kind, x, ok, m); }   // 小さい子の問題。m＝段と秒
   function note3(kind, lv, sec) { Kiroku.small(GameSave.id(), today(), kind, {}, 0, { lv: lv, sc: sec, sk: 1 }); }   // 「べつの もんだい」で飛ばした物（毎日の計画だけに使う。ふりかえりや印刷には出さない）
   // 今日の問題を子どもが自分で印刷するボタン（insatsu.js）。今日1問も解いていなければ何も出ない
-  function printOn() { A4.printBtn($('.prt'), { kid: GameSave.id(), day: today(), name: s.hero.name, small: !!s.small, unit: function () { return ''; }, subs: C.SUBS, Quiz: Quiz }); }
+  // 宿題が残っている間は出さない（1日1枚にまとめるため）。紙の問題を解いた日は「壁に貼る紙」（kabe.js）、ほかの日は「今日の問題」（insatsu.js）
+  function printOn() { if (hwLeft() || s.pack && nextN()) return; A4.printBtn($('.prt'), { kid: GameSave.id(), day: today(), from: today(Date.now() - 21 * 864e5), name: s.hero.name, small: !!s.small, unit: function () { return ''; }, subs: C.SUBS, Quiz: Quiz }); }
   function KY(t) { return QuizKyouka.ruby(t); }   // 教科の問題の「漢字《かんじ》」を ふりがなにする
   function see(v) {                        // 5こ×2れつ＝10の かたまりで見せる。かけざんは、同じ数の かたまりを ならべる
     if (v.t === 'how') return '<div class="how">' + v.lines.map(function (l) { return '<p>' + KY(l) + '</p>'; }).join('') + '</div>';

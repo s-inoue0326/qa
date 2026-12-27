@@ -3,6 +3,7 @@
   'use strict';
   var $ = function (i) { return document.getElementById(i); }, esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var R, C, L = [], sel = '', note = '', busy = false, V = '?v=100';
+  if (window.Ruby) Ruby.on = false;   // ruby.js は壁に貼る紙のふりがなにだけ使う。この画面の字には付けない
   function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function md(d) { return +d.slice(5, 7) + '/' + +d.slice(8, 10); }
   function put(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
@@ -27,7 +28,7 @@
         if (!ipad && !/iPad|Macintosh/.test(navigator.userAgent)) note = 'ipad';
       } catch (e) { console.error(e); note = 'ng'; }
     } else note = 'link';
-    busy = false; $('re').disabled = false; draw();
+    busy = false; $('re').disabled = false; draw(); wall();
   }
 
   // ---- 画面 ----
@@ -86,6 +87,22 @@
   function more(r) {
     return '<section><details><summary>くわしい数字</summary><table class="num"><tr><th>単元</th><th>解いた<br>問題</th><th>最近10問で<br>一人で正解</th></tr>' + r.groups.reduce(function (a, g) { return a.concat(g.l.filter(function (u) { return u.n; })); }, []).map(function (u) { return '<tr><td>' + esc(u.name) + '</td><td>' + u.n + '</td><td>' + u.hit + '／' + u.of + '</td></tr>'; }).join('') + '</table></details><details><summary>数え方と、読む時の注意</summary><ul style="padding-left:1.3em;margin:4px 0">'
       + ['「一人で正解」は、1回目に、ヒントもお手本も見ないで合った物だけです。', '算数とほかの教科は、最近の10問で8問以上合い、別の日にも3問以上合ったら「できるようになった」に入れます。算数は、はじめの10問で9問以上合った時も入れます。', '「3問だけ」は、3問とも一人で正解した単元です。3問しかないので、ほかより目安に近い数字です。', '漢字は、日をあけて2回、お手本を見ないで書けた字です。字の見分けは機械の目安です。', '答えを選ぶ形では、分からずに選んで当たることもあります。', '数えているのはアプリの中でできたことだけです。学校のテストの点を予想する物ではありません。', 'この画面を作る前からできていた物は、できた日が分からないので「前からできている」と出し、この7日の伸びには数えません。', '「前はできなかった」は、まちがえた時、ヒントやお手本を見た時、「3問だけ」で3問そろわなかった時です。'].map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul></details></section>';
+  }
+  // ---- 壁に貼る紙 ---- 選んだ日に宿題の紙を解いた子の分を、1人1枚ずつ、1回の印刷で全部出す。大人の記録（oya）は入れない
+  var kbN = 0;
+  function pks(d) { return L.filter(function (x) { return !x.v.oya && Kabe.has(x.days[d]); }); }
+  async function wall(pick) {
+    var box = $('kb'), ds = {}, n = ++kbN; L.forEach(function (x) { if (!x.v.oya) Object.keys(x.days).forEach(function (d) { if (Kabe.has(x.days[d])) ds[d] = 1; }); }); ds = Object.keys(ds).sort().reverse().slice(0, 14); box.hidden = !ds.length; if (!ds.length) return;
+    var day = ds.indexOf(pick) >= 0 ? pick : ds[0], ks = pks(day);
+    box.innerHTML = '<section><h2>壁に貼る紙</h2><p class="sub">その日の宿題の問題と答え、できたこと、次にねらうことを、1人1枚にまとめます。</p><div class="row"><select aria-label="日にち">' + ds.map(function (d) { return '<option value="' + d + '"' + (d === day ? ' selected' : '') + '>' + md(d) + (d === today() ? '（今日）' : '') + '</option>'; }).join('') + '</select><button class="pr" disabled>用意しています…</button><button data-pdf disabled>PDFを残す</button></div><div class="im"></div></section>';
+    box.querySelector('select').onchange = function (e) { wall(e.target.value); };
+    var pr = box.querySelector('.pr'), pdf = box.querySelector('[data-pdf]'), all = [];
+    try {
+      for (var x of ks) { var b4 = {}, from = new Date(day + 'T00:00:00'); from.setDate(from.getDate() - 21); var f0 = from.getFullYear() + '-' + ('0' + (from.getMonth() + 1)).slice(-2) + '-' + ('0' + from.getDate()).slice(-2); Object.keys(x.days).forEach(function (d) { if (d < day && d >= f0) b4[d] = x.days[d]; }); var v = await Kabe.sheet(x.days[day], { day: day, name: x.v.hero.name, before: b4 }); if (n !== kbN) return; all = all.concat(v.pages); }
+      await A4.out.put(all); if (n !== kbN) return; var f = new File([await A4.kit.pdf(all)], '宿題のまとめ_' + day + '.pdf', { type: 'application/pdf' });
+      document.querySelectorAll('#a4pr img').forEach(function (i, k) { var m = new Image(); m.src = i.src; m.alt = ks[k].v.hero.name + 'さんの紙'; box.querySelector('.im').appendChild(m); });
+      pr.textContent = '印刷する（' + all.length + '枚）'; pr.disabled = pdf.disabled = false; pr.onclick = function () { if (navigator.standalone && A4.out.can(f)) A4.out.share(f); else A4.out.paper(f); }; pdf.onclick = function () { if (A4.out.can(f) && !/Windows/.test(navigator.userAgent)) A4.out.share(f); else A4.out.down(f); };
+    } catch (e) { console.error(e); pr.textContent = '作れませんでした'; }
   }
   function draw() {
     if (!C) return; var x = L.filter(function (y) { return y.key === sel; })[0] || L.slice().sort(function (a, b) { return (b.v.quiz.all || 0) - (a.v.quiz.all || 0); })[0], m = $('m'), dup = {}; L.forEach(function (y) { dup[y.v.hero.name] = (dup[y.v.hero.name] || 0) + 1; });

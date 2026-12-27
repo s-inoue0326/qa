@@ -26,7 +26,10 @@
       A.forEach(function (a, i) {
         var f = FR.exec(a[0]); font(f ? z * 0.72 : z, k.b); a.bw = a.w = f ? Math.max(g.measureText(f[1]).width, g.measureText(f[2]).width) + z * 0.3 : g.measureText(a[0]).width;
         if (a[1]) { font(rz, 0); a.rw = g.measureText(a[1]).width; a.lo = room(A[i - 1]); a.ro = room(A[i + 1]); a.w = Math.max(a.w, a.rw - a.lo - a.ro); }   // ふりがなは、となりの かなの上に少し出してよい
-        if (rw + a.w > w && rows[rows.length - 1].length && !NOEND.test(a[0])) { ws.push(rw); rows.push([]); rw = 0; if (a[0] === ' ') return; } rows[rows.length - 1].push(a); rw += a.w;
+        if (rw + a.w > (k.sp ? w - z * 0.45 : w) && rows[rows.length - 1].length && !NOEND.test(a[0])) {
+          var ro = rows[rows.length - 1], cut = [], n; if (k.sp && a[0] !== ' ') { for (n = ro.length - 1; n > ro.length * 0.45 && ro[n][0] !== ' '; n--); if (n > ro.length * 0.45) cut = ro.splice(n + 1); else if (/^(\d.*|何)$/.test(ro[ro.length - 1][0]) && ro.length > 1) cut = ro.splice(-1); }   // sp＝空白の所で折り返し、数と単位を分けない（壁に貼る紙 kabe.js）
+          ws.push(ro.reduce(function (s, x) { return s + x.w; }, 0)); rows.push(cut); rw = cut.reduce(function (s, x) { return s + x.w; }, 0); if (a[0] === ' ') return;
+        } rows[rows.length - 1].push(a); rw += a.w;
       }); ws.push(rw);
       if (!k.dry) rows.forEach(function (r, i) {
         var cx = x + (k.al === 'c' ? (w - ws[i]) / 2 : k.al === 'r' ? w - ws[i] : 0), by = top + lh * i + (has ? rz * 1.05 : z * 0.12) + z * 0.95; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
@@ -46,7 +49,7 @@
     P.glyph = function (s, x, yy, z, c) { var k = z / 109; g.strokeStyle = c || INK; g.lineWidth = z * 0.055; g.lineCap = g.lineJoin = 'round'; s.forEach(function (l) { g.beginPath(); g.moveTo(x + l[0][0] * k, yy + l[0][1] * k); for (var i = 1; i < l.length - 1; i++) g.quadraticCurveTo(x + l[i][0] * k, yy + l[i][1] * k, x + (l[i][0] + l[i + 1][0]) / 2 * k, yy + (l[i][1] + l[i + 1][1]) / 2 * k); var e = l[l.length - 1]; g.lineTo(x + e[0] * k, yy + e[1] * k); g.stroke(); }); g.lineCap = 'butt'; g.lineJoin = 'miter'; };
     P.cell = function (x, yy, z) { g.setLineDash([6, 7]); P.line(x + z / 2, yy, x + z / 2, yy + z, '#b8a88c', 2); P.line(x, yy + z / 2, x + z, yy + z / 2, '#b8a88c', 2); g.setLineDash([]); g.strokeStyle = SUB; g.lineWidth = 3; g.strokeRect(x, yy, z, z); };
     function shut() {
-      if (!page) return; P.text(o.foot + '　' + page + '／' + (total || page), L, H - 11 * MM, IW, 24, { c: SUB, al: 'r', noruby: true }); if (o.by) P.text(o.by, L, H - 11 * MM, IW * 0.7, 18, { c: SUB, noruby: true });
+      if (!page) return; if (!o.bare) P.text(o.foot + '　' + page + '／' + (total || page), L, H - 11 * MM, IW, 24, { c: SUB, al: 'r', noruby: true }); if (o.by) P.text(o.by, L, H - 11 * MM, IW * 0.7, 18, { c: SUB, noruby: true });
       if (real) out.push(new Promise(function (ok, ng) { cv.toBlob(function (b) { b ? ok(b) : ng(new Error('page')); }, 'image/jpeg', 0.86); }));
     }
     // ページは1枚ずつ絵にする（iPad のメモリのため、紙を何枚も同時に持たない）
