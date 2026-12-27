@@ -1,0 +1,17 @@
+// 始まりの案内の文の点検：node asobu/mini/test/annai.js（どの遊びにも文があるか・ふりがなの書き忘れ・声の長さ・手本の名前）
+var fs = require('fs'), path = require('path'), D = path.join(__dirname, '..'), M = require('../bun.js'), A = require('../../js/annai.js'), ng = 0, max = 0;
+function bad(s) { ng++; console.log('NG ' + s); }
+var ids = (fs.readFileSync(path.join(D, 'mini.js'), 'utf8').match(/\{ id: '[a-z0-9]+', n:/g) || []).map(function (s) { return s.split("'")[1]; });
+// 声の長さの見積もり：yomi.js の速さ 0.9 で 1秒に およそ6.5音。「、」0.25秒、「。」0.5秒。本物の声では測っていない
+function sec(s) { s = s.replace(/([一-龥々]+)《([^》]+)》/g, '$2'); return s.replace(/[^ぁ-んァ-ヶー0-9]/g, '').replace(/[ゃゅょャュョ]/g, '').replace(/[0-9]/g, 'にん').length / 6.5 + (s.match(/、/g) || []).length * 0.25 + (s.match(/。/g) || []).length * 0.5; }
+ids.forEach(function (id) {
+  if (!M.all[id]) return bad(id + '：文が無い');
+  [true, false].forEach(function (small) { (small ? [1] : [1, 2, 3, 4]).forEach(function (n) {
+    var b = M.of(id, small, n, { k: 5 }), t = sec(b.goal) + sec(b.how), w = id + (small ? ' 5・6さい' : ' 小学生') + ' ' + n + '人';
+    if (n === 1) { max = Math.max(max, t); console.log(w + '：目的 ' + sec(b.goal).toFixed(1) + '秒・全部 ' + t.toFixed(1) + '秒'); } if (t > 15) bad(w + '：長い ' + t.toFixed(1) + '秒');
+    [b.goal, b.how, b.more].forEach(function (s) { if (/undefined|NaN/.test(s)) bad(w + '：' + s); var r = s.replace(/[一-龥々]+《[ぁ-ん]+》/g, ''); if (/[一-龥々《》]/.test(r)) bad(w + '：ふりがなが無い ' + r); if (s && !/。$/.test(s)) bad(w + '：文の終わり ' + s); });
+    if (!/[0-9]/.test(b.goal)) bad(w + '：いくつ が無い'); if (!A.TE[b.te.k] || b.te.m.some(function (m) { return m && !A.MONO[m.replace('!', '')]; }) || /undefined/.test(A.demo(b.te))) bad(w + '：手本の名前');
+  }); });
+});
+Object.keys(M.all).forEach(function (id) { if (ids.indexOf(id) < 0) console.log('（一覧に無い文：' + id + '）'); });
+console.log(ng ? ng + 'こ NG' : 'ok：' + ids.length + '本、いちばん長い案内 ' + max.toFixed(1) + '秒'); process.exit(ng ? 1 : 0);
