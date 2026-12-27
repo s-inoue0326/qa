@@ -31,7 +31,7 @@ async function run(br, size) {
     } if (g < 5 || g > 7) { bad++; console.log('NG おはなしの長さ', d, g); }
   }
   await p.click('[data-p=hanashi]'); await p.waitForSelector('.kvq button'); await p.click('#bk'); await p.waitForSelector('.chm');   // 話をやめたら、入口に戻る
-  await p.evaluate(async function () { var s = await GameSave.load(), d = new Date(), k = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); s.quiz.days[k].play = 700; await GameSave.put(s); }); await p.reload(); await p.click('#go'); await p.waitForSelector('.che'); if (await p.locator('.chm').count()) ng(size, '時間が来ても遊べる'); await shot('6きょうはおしまい');
+  await p.evaluate(async function () { var s = await GameSave.load(), d = new Date(), k = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); s.ow = { d: k, k: 'free', p: '', N: 6, ok: 6, dr: 0, ms: {}, rt: [], n: 6, x: 0, c: 0, rd: 0, end: 1 }; await GameSave.put(s); }); await p.reload(); await p.click('#go'); await p.waitForSelector('.che'); if (await p.locator('.chm').count()) ng(size, '今日の分が終わっても遊べる'); await shot('6きょうはおしまい');
   await p.click('#ad'); await p.waitForTimeout(200); await shot('7大人'); await p.locator('.ov button').nth(1).click(); await p.waitForSelector('.chm');
   // 2年生に変えると、ふつうのゲームになる
   await p.click('#ad'); await p.locator('.ov button').nth(3).click(); await p.click('.osu [data-g=g2]'); await p.locator('.ov button').first().click(); await p.waitForSelector('#os'); await p.waitForTimeout(200); await shot('8設定'); s = await load(); if (s.small || s.hero.grade !== 1 || s.pack.g !== 2 || s.san && s.san.on === 0) ng(size, '2年生', JSON.stringify([s.small, s.hero.grade, s.pack, s.san]));

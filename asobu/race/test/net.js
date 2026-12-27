@@ -1,6 +1,6 @@
 // 2台の対戦の計算の点検：RaceCore を2つ動かし、遅れ・ばらつき・取りこぼしのある通信でつないで、位置・当たり・順位がそろうかを見る
 //   node asobu/race/test/net.js [shima|yuki]
-var C = require('../core.js'), fs = require('fs'), bad = 0, maps = process.argv[2] ? [process.argv[2]] : ['shima', 'yuki'];
+var C = require('../core.js'), fs = require('fs'), bad = 0, maps = process.argv[2] ? [process.argv[2]] : ['shima', 'yuki', 'sakura', 'tani', 'omocha'];
 function rnd(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function ck(n, ok, v) { if (!ok) bad++; console.log((ok ? '○ ' : '× ') + n + (v == null ? '' : ' ' + v)); }
 // 運転：道のまん中寄りを走り、アイテムはすぐ使う
