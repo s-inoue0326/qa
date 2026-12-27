@@ -1,0 +1,62 @@
+// 計算用の手書きメモ。数の出てくる問題が画面にある間だけ、鉛筆のボタンを出す。採点はしない
+// 問題の出し方には手を入れず、画面を見張って問題の文を見つける。戦い・宿題・特訓・3問だけ・ダンジョン・ゲームセンター・レースで同じボタンになる
+// 新しい場所を足すときは Q に「問題の文」と「問題の箱」を1行足す
+// 記録との受け渡し：Memo.keep = function (メモ または null) {}（書くたびに呼ぶ）、Memo.back(メモ)（読み直した後に戻す）。メモ＝{ k: 問題の文, w, h, l: 線, o: 開いているか }
+(function (root) {
+  'use strict';
+  var Q = [['.cmd .qz', '.cmd'], ['.qd .qz', '.panel'], ['.mi-ask .mi-q', '.mi-pn'], ['.rc-ask .rc-big', '.rc-pn']], NS = 'http://www.w3.org/2000/svg', MAX = 400;
+  var CSS = '.mm{position:fixed;z-index:65;display:none;pointer-events:none}.mm.s{display:block}.mm .mp{position:absolute;inset:0;display:none;pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;background:#fffdf4;background-image:linear-gradient(#dbe7f5 1px,transparent 1px),linear-gradient(90deg,#dbe7f5 1px,transparent 1px);background-size:32px 32px;border:3px solid #2b2440;border-radius:12px;overflow:hidden;cursor:crosshair}'
+    + '.mm.op .mp{display:block}.mm.see .mp{background-color:rgba(255,253,244,.25);background-image:none}.mm .mp svg{width:100%;height:100%;display:block}.mm path{fill:none;stroke:#1c2f7a;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}'
+    + '.mm .mb{position:absolute;right:8px;bottom:8px;display:flex;gap:10px}.mm button{pointer-events:auto;width:54px;height:54px;min-width:0;min-height:0;padding:0;display:grid;place-items:center;background:#fff;color:#2b2440;border:3px solid #2b2440;border-radius:14px;box-shadow:0 3px 0 rgba(0,0,0,.4);touch-action:manipulation}.mm button svg{width:34px;height:34px;display:block}.mm button:disabled{opacity:.35}.mm [data-m=u],.mm [data-m=c]{display:none}.mm.op [data-m]{display:grid}.mm.op [data-m=p]{background:#ffd84d}'
+    // 開いている間は、問題の箱を下へ寄せて 書く所を広くする
+    + '.mm-on .rc-ov.mid.ask{align-items:flex-end;padding-bottom:calc(8px + var(--b))}.mm-on .rc-ask .rc-lamps,.mm-on .rc-ask .rc-no,.mm-on .rc-ask .rc-say:not(.ok):not(.ng){display:none}.mm-on .ov.qd{align-items:flex-end;padding-bottom:8px}.mm.tl .mb{right:auto;bottom:auto;left:8px;top:8px;flex-direction:row-reverse}'
+    // 横向きのスマホ：上は狭いので、問題の箱を右の半分へ寄せて 左に書く
+    + '@media(max-height:480px) and (orientation:landscape){.mm-on .ov.qd,.mm-on .rc-ov.mid.ask{justify-content:flex-end}.mm-on .mi-ov:has(.mi-ask){justify-items:end}.mm-on .qd .panel,.mm-on .rc-pn.rc-ask,.mm-on .mi-pn.mi-ask{width:54%;min-width:0;max-width:54%}}';
+  var IC = { p: '<path d="M6 34l3-10L27 6l7 7-18 18z" fill="#ffb52e" stroke="#2b2440" stroke-width="2.4" stroke-linejoin="round"/><path d="M23 10l7 7" stroke="#2b2440" stroke-width="2.4"/><path d="M6 34l1.6-5 3.6 3.4z" fill="#2b2440"/>', u: '<path d="M14 8L6 16l8 8M7 16h16a9 9 0 0 1 0 18h-7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>', c: '<path d="M7 11h26M16 11V6h8v5M10 11l2 23h16l2-23M17 17v11M23 17v11" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>' };
+  var el, pad, svg, ink, now = null, box = null, M = null, held = null, cur = null, id = null, pen = false, tm = 0, wait = false, ro = null;
+  function btn(k, t) { return '<button data-m="' + k + '" aria-label="' + t + '"><svg viewBox="0 0 40 40" aria-hidden="true">' + IC[k] + '</svg></button>'; }
+  function build() {
+    var c = document.createElement('style'); c.id = 'mmcss'; c.textContent = CSS; document.head.appendChild(c); el = document.createElement('div'); el.className = 'mm noruby novb';
+    el.innerHTML = '<div class="mp"><svg preserveAspectRatio="xMinYMin meet"><g></g></svg></div><div class="mb">' + btn('u', '1つ戻す') + btn('c', '全部消す') + btn('p', 'メモ') + '</div>'; document.body.appendChild(el); pad = el.querySelector('.mp'); svg = pad.firstChild; ink = svg.firstChild;
+    el.addEventListener('click', function (e) { var b = e.target.closest('[data-m]'); if (!b || !M) return; if (root.Sound) { Sound.unlock(); Sound.play('tap'); } var k = b.dataset.m; if (k === 'p') { M.o = !M.o; open(); } else if (k === 'u') { M.l.pop(); draw(); } else { M.l = []; size(); draw(); } save(); });
+    ['touchstart', 'touchmove', 'gesturestart'].forEach(function (k) { pad.addEventListener(k, function (e) { e.preventDefault(); }, { passive: false }); });   // 書いている間に、画面が動いたり 大きくなったりしない
+    pad.addEventListener('pointerdown', function (e) {
+      e.preventDefault(); if (e.pointerType === 'pen') { if (!pen && cur) { cur.p.remove(); cur = null; } pen = true; } else if (e.pointerType === 'touch' && (pen || Math.max(e.width, e.height) > 90)) return;   // ペンで書いている間や、手のひらのように広く触れた時は 書かない
+      if (cur || M.l.length >= MAX) return; id = e.pointerId; try { pad.setPointerCapture(id); } catch (x) {} var p = at(e); cur = { l: [p], p: line([p]) };
+    });
+    pad.addEventListener('pointermove', function (e) { if (!cur || e.pointerId !== id) return; e.preventDefault(); var c = e.getCoalescedEvents ? e.getCoalescedEvents() : []; (c.length ? c : [e]).forEach(function (v) { var p = at(v), z = cur.l[cur.l.length - 1]; if (Math.hypot(p[0] - z[0], p[1] - z[1]) > 2) cur.l.push(p); }); cur.p.setAttribute('d', path(cur.l)); });
+    ['pointerup', 'pointercancel'].forEach(function (k) { pad.addEventListener(k, function (e) { if (e.pointerId === id) stop(); }); });
+  }
+  function stop() { if (!cur) return; M.l.push(cur.l); cur = null; id = null; state(); save(); }
+  function at(e) { var r = svg.getBoundingClientRect(), k = Math.max(M.w / r.width, M.h / r.height); return [Math.round((e.clientX - r.left) * k), Math.round((e.clientY - r.top) * k)]; }
+  function path(l) { if (l.length < 3) return 'M' + l.map(function (p) { return p.join(' '); }).join('L') + (l.length === 1 ? 'l.1 0' : ''); var d = 'M' + l[0].join(' '); for (var i = 1; i < l.length - 1; i++) d += 'Q' + l[i].join(' ') + ' ' + (l[i][0] + l[i + 1][0]) / 2 + ' ' + (l[i][1] + l[i + 1][1]) / 2; return d + 'L' + l[l.length - 1].join(' '); }
+  function line(l) { var p = document.createElementNS(NS, 'path'); p.setAttribute('d', path(l)); ink.appendChild(p); return p; }
+  function state() { el.querySelector('[data-m=u]').disabled = el.querySelector('[data-m=c]').disabled = !M.l.length; }
+  function draw() { ink.innerHTML = ''; M.l.forEach(line); state(); }
+  function size() { if (M.l.length && M.w) return; var r = pad.getBoundingClientRect(); if (r.width) { M.w = Math.round(r.width) - 6; M.h = Math.round(r.height) - 6; } }   // 書き始めの大きさを覚えておき、画面の向きが変わっても 全体が見えるようにする
+  function open() { el.classList.toggle('op', M.o); document.documentElement.classList.toggle('mm-on', M.o); if (!M.o) stop(); place(); }
+  function save() { clearTimeout(tm); var v = M && (M.l.length || M.o) ? M : null; tm = setTimeout(function () { if (API.keep) API.keep(v && JSON.parse(JSON.stringify(v))); }, 250); }
+  // 問題の箱のまわりで、いちばん広く空いている所へ置く
+  function place() {
+    if (!now) return; var b = box.getBoundingClientRect(), W = innerWidth, H = innerHeight, bar = [].reduce.call(document.querySelectorAll('.top,#end'), function (m, e) { var r = e.getBoundingClientRect(); return r.height && r.top < 40 ? Math.max(m, r.bottom) : m; }, 0) + 6, g = 6;
+    var L = [[g, bar, W - g, b.top - g], [g, bar, b.left - g, H - g], [b.right + g, bar, W - g, H - g], [g, Math.max(bar, b.bottom + g), W - g, box.closest('.qd') && b.top - bar > 60 ? 0 : H - g]].map(function (r) { return { r: r, v: Math.max(0, r[2] - r[0]) * Math.max(0, r[3] - r[1]) * (r[2] - r[0] < 180 || r[3] - r[1] < 90 ? 0.01 : 1) }; }).sort(function (x, y) { return y.v - x.v; })[0].r;
+    el.style.left = L[0] + 'px'; el.style.top = L[1] + 'px'; el.style.width = L[2] - L[0] + 'px'; el.style.height = Math.max(62, L[3] - L[1]) + 'px'; el.classList.toggle('tl', !!document.querySelector('.arena') && !document.querySelector('.mi,.rc')); el.classList.toggle('see', !!document.querySelector('.snf:not(.no)')); size(); svg.setAttribute('viewBox', '0 0 ' + (M.w || 1) + ' ' + (M.h || 1));
+  }
+  function text(e) { var c = e.cloneNode(true); [].forEach.call(c.querySelectorAll('rt,rp'), function (r) { r.remove(); }); return c.textContent.trim(); }
+  function find() {
+    var i, l, e, o, t, ov = [].slice.call(document.querySelectorAll('.ov')).pop();
+    for (i = Q.length - 1; i >= 0; i--) { l = document.querySelectorAll(Q[i][0]); if (!(e = l[l.length - 1])) continue; if (ov && !ov.contains(e)) return null; o = [].slice.call(document.querySelectorAll('.mi-ov,.rc-ov')).pop(); if (o && !o.contains(e)) return null; t = text(e); if (!/[0-9０-９]/.test(t)) return null; return { e: e, t: t, b: e.closest(Q[i][1]), done: !!e.querySelector('.xp') || /^(正解|できた)！/.test(t) }; }
+    return null;
+  }
+  function look() {
+    wait = false; var f = find(); if (f && f.done) { if (M && M.k) { M = null; save(); } f = null; }
+    if (!f) { if (now) { stop(); now = null; el.classList.remove('s'); document.documentElement.classList.remove('mm-on'); if (ro) ro.disconnect(); } return; }
+    if (!el) build();
+    if (!M || M.k !== f.t) { var was = M && M.o; M = held && held.k === f.t ? held : { k: f.t, w: 0, h: 0, l: [], o: !!was }; held = null; ink.innerHTML = ''; save(); }   // 次の問題では白い紙に。開いたままなら、開いておく
+    if (now !== f.e || box !== f.b) { now = f.e; box = f.b; if (root.ResizeObserver) { if (ro) ro.disconnect(); ro = new ResizeObserver(function () { place(); }); ro.observe(box); } }
+    el.classList.add('s'); open(); draw();
+  }
+  function soon() { if (!wait) { wait = true; requestAnimationFrame(look); } }
+  var API = root.Memo = { keep: null, back: function (m) { held = m && m.k && m.l ? m : null; M = null; if (held) soon(); }, clear: function () { held = M = null; }, get now() { return M; } };
+  document.addEventListener('DOMContentLoaded', function () { new MutationObserver(function (l) { if (!el || l.some(function (r) { return !el.contains(r.target); })) soon(); }).observe(document.body, { childList: true, subtree: true }); addEventListener('resize', function () { if (now) place(); }); });
+})(window);

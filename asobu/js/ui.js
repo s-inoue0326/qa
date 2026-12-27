@@ -136,12 +136,14 @@
 
   // ---- はじめの画面 ----
   function title() {
-    var st = s && s.friend, h = plainArt();
+    var st = s && s.friend, h = plainArt(); Memo.back(s && s.memo);
     show('<div class="scr title ttl"><h1><img src="' + ART.top.logo + '" alt="' + ART.top.name + '"></h1><div class="act' + (T.still ? ' still' : '') + '"><img class="pt" src="' + ART.top.pets + '" alt=""><img class="kd" src="' + ART.top.kids + '" alt=""></div><div class="gos"><button class="go" id="go">' + (st ? 'つづきから' + (st && (s.cave && !s.cave.over || s.live) ? '<small>' + (s.cave && !s.cave.over ? 'ダンジョンの途中から' : LIVE[s.live.k]) + '</small>' : '') : 'はじめる') + '</button>' + (San.on(s) && San.next(s, today()) ? '<button id="san">3問だけ<small>押すと すぐ始まる</small></button>' : '') + (st || KIDS.length ? '<div class="kid">' + (st ? '<i><img class="' + (isGirl() ? 'gi' : 'he') + '" src="' + h.idle + '" alt=""></i><b>' + esc(s.hero.name) + '</b><span>レベル' + s.hero.lv + '</span>' : '新しく始める') + '</div>' : '') + '<div class="sb1">' + (st || KIDS.length ? '<button id="who">セーブデータを選ぶ</button>' : '') + '<button id="tr">問題集を取り込む</button></div></div></div>'); on('#who', who); on('#san', san); on('#tr', function () { location.href = 'toru/'; }); packBtn(); Pack.load(packBtn);
     Bgm.play('title'); on('#go', async function () { if (!st) return opening(); if (s.small) return small(); if (!s.seen.intro) { await intro(); s.seen.intro = 1; } if (!s.hero.grade) { await course(); if (s.small) return small(); } resume(); });
   }
+  var HELD = null;                               // 読み直す前に出ていた、まだ答えていない問題。続きの1問目で同じ問題を出す（メモもそのまま残る）
+  Memo.keep = function (m) { if (!s) return; if (m) s.memo = m; else delete s.memo; save(); };
   async function resume() {
-    var L = s.live; if (s.cave && !s.cave.over) return dungeon(); if (!L) return field();
+    var L = s.live; HELD = L && L.q ? { k: L.k, q: L.q } : null; if (s.cave && !s.cave.over) return dungeon(); if (!L) return field();
     if (L.k === 'san') return san(); if (L.k === 'pk') return homework(); if (L.k === 'train') return train(L); if (L.k === 'dig' && s.dig[L.n]) return dig(L.n); if (L.k === 'build') return building(L.id, L.n, L.plan, L.cells);
     if (L.k === 'mini' || L.k === 'race') { var e = FM.F.ev.filter(function (x) { return x.kind === L.k; })[0]; if (e) { show('<div class="scr"></div>'); return EV[L.k](e, L); } }
     if (L.k === 'battle' && L.v === V && (L.wild || L.n >= s.clear)) {   // 版が変わっていたら、計算が合わないことがあるので 戦いの前から
@@ -196,7 +198,7 @@
     var S = San.next(s, today()), lv0 = s.hero.lv, fa = friendArt(s.friend), me, cmd, r; if (!S) return home();
     me = show('<div class="top"><div class="me" style="font-size:22px">3問だけ</div><button id="bk">やめる</button></div><div class="dojo snb" style="background-image:url(' + scenery() + ')"><div class="snp"></div><div class="snf"></div></div><div class="cmd"></div>'); cmd = $('.cmd'); on('#bk', home); live({ k: 'san' }); Bgm.play('study');
     do {
-      var n = s.san && s.san.now ? s.san.now.n : 0, x = San.make(S.id, n, Math.random), left = San.N - n;
+      var n = s.san && s.san.now ? s.san.now.n : 0, x = HELD && HELD.k === 'san' && HELD.q.step === S.id ? HELD.q.x : San.make(S.id, n, Math.random), left = San.N - n;
       $('.snp').innerHTML = [0, 1, 2].map(function (i) { return '<i class="' + (i < n ? 'y' : i === n ? 'n' : '') + '"></i>'; }).join('') + '<b>' + (left > 1 ? 'あと' + left + '問で終わり' : 'これで最後') + '</b>' + (Yomi.ok() ? '<button class="vb" data-vb=".snp" aria-label="のこりの数を読む">🔊</button>' : ''); $('.snf').innerHTML = x.fig || '<img class="' + (fa.flip ? 'fl' : '') + '" src="' + fa.idle + '" alt="">'; $('.snf').classList.toggle('no', !x.fig);
       on('[data-p]', function (g) { var b = $('.cmd [data-q="' + g.dataset.p + '"]'); if (b && !b.disabled) b.click(); }, $('.snf'));
       r = await quizBox(cmd, { sub: 'q3', step: S.id, x: x, head: S.name, lost: 'おしい！ いっしょに見てみよう', done: function (r) { var e = C.subDone(s, r, today()); save(); return { exp: e, say: r.end ? '3問できた！' : 'その調子！', ms: 800 }; } }); if (me !== scene) return;
@@ -805,6 +807,7 @@
   // ボス（o.boss）と始める所の調べ（o.test）はテストなので出さない。使った記録は s.hint（Hint.log）
   // o = { step: 段, x: 前にまちがえた もんだい（無ければ新しく作る）, easy: 「やさしく する」を出す, head: 上の文, ok: 合ったときに足す絵, slow: 合ったあとの間 }
   function quizBox(cmd, o) {
+    var hq = HELD && s.live && s.live.k === HELD.k && HELD.q; HELD = null; if (hq && !(o.sub === 'pk' && o.x.k !== hq.x.k)) { o.sub = hq.sub; o.step = hq.step; o.x = hq.x; }
     return new Promise(function (ok) {
       C.settle(s); var rnd = Math.random, lv = o.step, x, r = { sub: o.sub, step: o.step, right: true, eased: false, fast: false, hint: o.keep && o.keep.h || 0 }, t0 = T.active, one = t0, t1 = t0, H = null, hs, note = '', back = null, kr = null;   // note＝問題の下に出す一言、back＝「数字を変えて もう一度」の印
       // ヒントを開く。自分で押したときは①②だけ。③（いっしょに解く）は、2回まちがえてから。miss＝2回目のまちがい（③から開く）
@@ -830,7 +833,7 @@
         on('[data-q]', function (b) { answer(b.dataset.q, b); }, cmd);
       }
       async function answer(v, b) {
-          $$('button', cmd).forEach(function (y) { y.disabled = true; });
+          $$('button', cmd).forEach(function (y) { y.disabled = true; }); if (s.live) delete s.live.q;
           if (Quiz.same(v, x.a)) { log1(r.right); rec(null); r.sec = Math.min(180, T.active - t0); r.k = x.k; if (hs) Hint.log(s, hlog(true)); delete r.hlog; if (H) Hint.after(s, back, lv, x.k, r.right && !r.hint); if (note) $('.qn', cmd).remove(); b.classList.add('hot'); Sound.play('get'); var up = o.done(r); $('.hd', cmd).innerHTML = '<span class="grow' + (up.big ? ' hit' : '') + '">' + up.say + '</span>'; $('.qz', cmd).innerHTML = (r.right ? '正解！' : 'できた！') + (up.exp ? ' <small class="xp">経験値 ＋' + up.exp + '</small>' : ''); await T.wait(up.ms); return ok(r); }
           if (r.right && T.active - one < 2) r.fast = true; r.right = false; log1(false); rec(v); if (o.test) return ok(r); if (FM && C.ansMode(s) !== 'self') FM = null;   // 「少しずつ」では、まちがえたら選ぶ形で助ける
           r.sec = Math.min(180, T.active - t0); r.k = x.k;
@@ -860,7 +863,7 @@
           var k = /^[0-9.]$/.test(e.key) ? e.key : e.key === 'Backspace' ? '消す' : '', b = k && $('[data-y="' + k + '"]', cmd); if (b && !b.disabled) { e.preventDefault(); press(k); }
         });
       }
-      function start() { kr = null; t1 = T.active; H = o.sub || o.test || o.boss ? null : Hint.make(lv, x); hs = H && o.keep && o.keep.hs || null; how(); put(x.c); }
+      function start() { if (s.live && !o.test) { s.live.q = JSON.parse(JSON.stringify({ sub: o.sub, step: lv, x: x })); save(); } kr = null; t1 = T.active; H = o.sub || o.test || o.boss ? null : Hint.make(lv, x); hs = H && o.keep && o.keep.hs || null; how(); put(x.c); }
       function make(plain) {
         back = plain || o.sub || o.test || o.boss ? null : Hint.due(s); x = back && Quiz.similar(back.st, back.k, rnd); note = '';
         if (x) { lv = r.step = back.st; note = 'さっきと同じ考え方で解ける問題だよ。'; } else { back = null; x = Quiz.make(lv, rnd); } start();
