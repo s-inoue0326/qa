@@ -45,11 +45,18 @@
     }
     function gone(s) { if (!s) return; if (s.parent) s.parent.remove(s); s.material.map.dispose(); s.material.dispose(); }
 
+    // ---- 絵を かいた板（石の絵・看板・数字）。quad(大きさ, 絵の中の場所, 立てるか)、join＝まとめて1回で描く ----
+    function tex(cv) { var t = new T3.CanvasTexture(cv); t.colorSpace = T3.SRGBColorSpace; t.anisotropy = 4; return t; }
+    function face(w, t, geo) { var m = new T3.Mesh(geo, new T3.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.05 })); m.userData.g = 1; w.tx.push(t, m.material); return m; }
+    function quad(sz, u0, v0, u1, v1, up) { var g = new T3.PlaneGeometry(sz, sz); if (!up) g.rotateX(-Math.PI / 2); g.setAttribute('uv', new T3.Float32BufferAttribute([u0, v1, u1, v1, u0, v0, u1, v0], 2)); return g; }
+    function join(l) { var g = new T3.BufferGeometry(), ix = [], n = 0; l.forEach(function (q) { var k = q.index.array; for (var i = 0; i < k.length; i++) ix.push(k[i] + n); n += q.attributes.position.count; }); [['position', 3], ['normal', 3], ['uv', 2]].forEach(function (a) { var v = []; l.forEach(function (q) { v.push.apply(v, Array.from(q.attributes[a[0]].array)); }); g.setAttribute(a[0], new T3.Float32BufferAttribute(v, a[1])); }); g.setIndex(ix); l.forEach(function (q) { q.dispose(); }); return g; }
+    function canvas(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+
     // ---------------- 世界を作る ----------------
     var hero = a[0], H = K.hito(T3, hero, X.mat), p = null, cm = null, pad = null, sh = null, bub = {}; sc.add(H.root);
     function world(re) {
-      if (W) { if (W.tk) W.tk.close(); sc.remove(W.g); W.g.traverse(function (m) { if (m.isInstancedMesh) m.dispose(); if (m.userData.g) m.geometry.dispose(); if (m.isSprite) { m.material.map.dispose(); m.material.dispose(); } }); }
-      var w = W = { g: new T3.Group(), found: {}, miss: {}, q: re ? re.q : I.gen(S.lv), box: [], tr: [], seeds: {}, clouds: [], fl: [], sp: [], dim: [], zone: null, idle: 0 }; if (re) { w.found = re.found; w.miss = re.miss || {}; }
+      if (W) { if (W.tk) W.tk.close(); sc.remove(W.g); W.g.traverse(function (m) { if (m.isInstancedMesh) m.dispose(); if (m.userData.g) m.geometry.dispose(); if (m.isSprite) { m.material.map.dispose(); m.material.dispose(); } }); W.tx.forEach(function (o) { o.dispose(); }); }
+      var w = W = { g: new T3.Group(), tx: [], found: {}, miss: {}, q: re ? re.q : I.gen(S.lv), box: [], tr: [], seeds: {}, clouds: [], fl: [], sp: [], dim: [], zone: null, idle: 0 }; if (re) { w.found = re.found; w.miss = re.miss || {}; }
       I.build(w); land(w); sc.add(w.g);
       p = K.mover({ solidAt: solid, boxes: function () { return w.box; }, dead: SEA - 0.35, edge: X.small, x: ST[0], y: ST[1], z: ST[2], yaw: 0, onFall: fall, onLand: land_, onJump: function () { jumped = true; X.tone(420, 0.13, 0.07, 'sine', 760); } }); if (re && re.at) p.put(re.at[0], re.at[1], re.at[2], re.at[3]);
       I.setup(w, p);
@@ -117,7 +124,7 @@
     function spin(dt) { Object.keys(W.seeds).forEach(function (k) { var s = W.seeds[k]; s.a = Math.min(1, s.a + dt * 1.6); s.m.rotation.y += dt * 1.8; s.m.position.y = 0.25 + (X.still ? 0 : Math.sin(t * 2.2) * 0.12) + Math.sin(s.a * Math.PI) * 1.4; if (!X.still && Math.random() < dt * 2.4) X.dot(s.x + (Math.random() - 0.5) * 1.2, s.y + 0.6 + Math.random(), s.z + (Math.random() - 0.5) * 1.2, 0, 1.2, 0, 0.1, '#fff3a0', 0.8, 0); }); if (I.spin) I.spin(dt, t); }
 
     // 島の側に渡す道具
-    var A = { X: X, P: a.slice(1), S: S, seedPart: null, get W() { return W; }, get p() { return p; }, get cm() { return cm; }, get busy() { return busy; }, set busy(v) { busy = v; }, get mode() { return mode; }, get t() { return t; }, get low() { return low; }, get tipOn() { return tipT > 0; }, SEA: SEA, GHOST: GHOST, get: get, set: set, top: top, cube: cube, grass: grass, ground: ground, trees: trees, wall: wall, clouds: clouds, at: at, lots: lots, tm: tm, keep: keep, tag: tag, gone: gone, plate: plate, seed: seed, take: take, lift: lift, spring: spring, stars: stars, fmt: fmt, wrong: wrong, anim: anim, save: save, tip: function (s, sec) { X.tip(s); tipT = sec || 6; tipS = s; } };
+    var A = { X: X, P: a.slice(1), S: S, seedPart: null, get W() { return W; }, get p() { return p; }, get cm() { return cm; }, get busy() { return busy; }, set busy(v) { busy = v; }, get mode() { return mode; }, get t() { return t; }, get low() { return low; }, get tipOn() { return tipT > 0; }, SEA: SEA, GHOST: GHOST, get: get, set: set, top: top, cube: cube, grass: grass, ground: ground, trees: trees, wall: wall, clouds: clouds, at: at, lots: lots, tm: tm, keep: keep, tag: tag, gone: gone, canvas: canvas, tex: tex, face: face, quad: quad, join: join, FONT: FONT, plate: plate, seed: seed, take: take, lift: lift, spring: spring, stars: stars, fmt: fmt, wrong: wrong, anim: anim, save: save, tip: function (s, sec) { X.tip(s); tipT = sec || 6; tipS = s; } };
     var I = D.isle(A); A.seedPart = A.seedPart || a[1].seed;
 
     // ---------------- 流れ ----------------
@@ -143,6 +150,6 @@
       return !leapt || W.zone && p.speed < 0.5 ? { k: 'jump', el: pad.el.querySelector('.ar-j'), late: leapt, say: 'オレンジを おすと ジャンプ' } : null;
     }
     return { start: start, guide: hand, tick: tick, S: S, size: size, low: function (n) { low = n; dim(); }, say: say, btn: function () {}, mode: function () { return mode; }, part: function (l) { return l.filter(function (x) { return x.ok; }).length; }, get p() { return p; }, get W() { return W; }, get cm() { return cm; }, pad: pad, solid: solid, top: top, get I() { return I; }, get low_() { return low; },
-      end: function () { sc.fog = null; pad.close(); if (sh) sh.close(); X.el.classList.remove('mi-sm'); if (W && W.tk) W.tk.close(); if (W) W.g.traverse(function (m) { if (m.userData.g) m.geometry.dispose(); }); own.forEach(function (o) { o.dispose(); }); } };
+      end: function () { sc.fog = null; pad.close(); if (sh) sh.close(); X.el.classList.remove('mi-sm'); if (W && W.tk) W.tk.close(); if (W) W.g.traverse(function (m) { if (m.userData.g) m.geometry.dispose(); }); if (W) W.tx.forEach(function (o) { o.dispose(); }); own.forEach(function (o) { o.dispose(); }); } };
   };
 })(window);

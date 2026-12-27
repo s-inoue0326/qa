@@ -6,16 +6,9 @@
     pal: ['', '#f3d79c', '#7cc654', '#6db84a', '#c98f5a', '#a8714c', '#8f5e42', '#8a5148', '#744039'], isle: isle };
   root.Mini.add('shima3', function (X) { return root.ShimaBase(X, D); });
   function isle(A) {
-    var X = A.X, T3 = X.T3, C = root.Shima3Core, P = A.P[0], R = A.P[1], Q = A.P[2], S = A.S, W = null, p = null, cube = A.cube, at = A.at, tm = A.tm, tag = A.tag, gone = A.gone, plate = A.plate, seed = A.seed, wrong = A.wrong, anim = A.anim, save = A.save, lots = A.lots; A.seedPart = Q.seed;
-    var ID = ['michi', 'zugai', 'kubi', 'tobu', 'kaseki', 'tokei', 'mane', 'tamago'], PUZ = { kaseki: 1, tokei: 1, mane: 1, tamago: 1 }, FONT = '"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif', M4 = new T3.Matrix4();
+    var X = A.X, T3 = X.T3, C = root.Shima3Core, P = A.P[0], R = A.P[1], Q = A.P[2], S = A.S, W = null, p = null, cube = A.cube, at = A.at, tm = A.tm, tag = A.tag, gone = A.gone, plate = A.plate, seed = A.seed, wrong = A.wrong, anim = A.anim, save = A.save, lots = A.lots, canvas = A.canvas, tex = A.tex, face = A.face, quad = A.quad, join = A.join; A.seedPart = Q.seed;
+    var ID = ['michi', 'zugai', 'kubi', 'tobu', 'kaseki', 'tokei', 'mane', 'tamago'], PUZ = { kaseki: 1, tokei: 1, mane: 1, tamago: 1 }, FONT = A.FONT, M4 = new T3.Matrix4();
     function box(x0, x1, y0, y1, z0, z1) { var b = { x0: x0, x1: x1, y0: y0, y1: y1, z0: z0, z1: z1, dx: 0, dy: 0, dz: 0 }; W.box.push(b); return b; }
-
-    // ---- 絵を かいた板（石の絵・看板）。quad(大きさ, 絵の中の場所, 立てるか)、join＝まとめて1回で描く ----
-    function tex(cv) { var t = new T3.CanvasTexture(cv); t.colorSpace = T3.SRGBColorSpace; t.anisotropy = 4; return t; }
-    function face(w, t, geo) { var m = new T3.Mesh(geo, new T3.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.05 })); m.userData.g = 1; w.tx.push(t, m.material); return m; }
-    function quad(sz, u0, v0, u1, v1, up) { var g = new T3.PlaneGeometry(sz, sz); if (!up) g.rotateX(-Math.PI / 2); g.setAttribute('uv', new T3.Float32BufferAttribute([u0, v1, u1, v1, u0, v0, u1, v0], 2)); return g; }
-    function join(l) { var g = new T3.BufferGeometry(), ix = [], n = 0; l.forEach(function (q) { var k = q.index.array; for (var i = 0; i < k.length; i++) ix.push(k[i] + n); n += q.attributes.position.count; }); [['position', 3], ['normal', 3], ['uv', 2]].forEach(function (a) { var v = []; l.forEach(function (q) { v.push.apply(v, Array.from(q.attributes[a[0]].array)); }); g.setAttribute(a[0], new T3.Float32BufferAttribute(v, a[1])); }); g.setIndex(ix); l.forEach(function (q) { q.dispose(); }); return g; }
-    function canvas(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
 
     // ---------------- 島の形 ----------------
     var VX = 0, VZ = -13;
@@ -26,7 +19,7 @@
       if (q > rim) return 0; var h = q > rim - 2.2 ? 1 : 2, d = Math.hypot(x + 0.5 - VX, z + 0.5 - VZ); if (d < 8) h = Math.max(h, d < 1.5 ? 8 : 10 - Math.floor(Math.max(0, d - 1.7) * 1.35)); return h;
     }
     function build(w) {
-      if (W && W.tx) W.tx.forEach(function (t) { t.dispose(); }); w.tx = []; W = w; A.ground(base);
+      W = w; A.ground(base);
       for (var x = -8; x < 9; x++) for (var z = -22; z < -4; z++) for (var y = 4; y < 11; y++) if (A.get(x, y, z)) A.set(x, y, z, (x * 3 + y * 5 + z * 7) % 4 ? 7 : 8);   // 火山の上は 岩
       cube(15, 19, 0, 9, -15, -11, A.grass(9)); [[15, -15], [19, -15], [19, -11]].forEach(function (c) { cube(c[0], c[0], 0, 9, c[1], c[1], 0); });                        // 首の長い恐竜で上がる岩
       cube(-35, -29, 0, 5, -16, -10, A.grass(5)); [[-35, -16], [-29, -16], [-35, -10]].forEach(function (c) { cube(c[0], c[0], 0, 5, c[1], c[1], 0); });                   // 空の先の島
