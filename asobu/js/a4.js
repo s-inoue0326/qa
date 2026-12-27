@@ -88,7 +88,7 @@
   async function draw(P, D) {
     var S = D.s, d = D.day.split('-').map(Number), wd = '日月火水木金土'[new Date(d[0], d[1] - 1, d[2]).getDay()], half = (IW - 24) / 2;
     await P.put(118, function (y) { P.text('1日のふりかえり', L, y, IW * 0.55, 62, { b: 1 }); P.text(D.name + 'さん', L + IW * 0.5, y + 2, IW * 0.5, 34, { al: 'r', b: 1, noruby: true }); P.text(d[1] + '月' + d[2] + '日（' + wd + '）', L + IW * 0.5, y + 52, IW * 0.5, 30, { al: 'r', c: SUB, noruby: true }); });
-    var chars = S.kj.length + S.kn.reduce(function (n, w) { return n + w.l.length; }, 0), B = [['解いた問題', S.n, '問', INK], ['1回目で正解', S.o, '問', OK], ['直して正解', S.d, '問', GO], ['まだ途中', S.x, '問', MARK.x], ['書いた字', chars, '字', INK]].filter(function (b, i) { return b[1] || i < 2 && S.n; }), bw = (IW - 16 * (B.length - 1)) / B.length;
+    var chars = S.kj.length + S.kn.reduce(function (n, w) { return n + w.l.length; }, 0), sm = S.sm || [], B = [['解いた問題', S.n, '問', INK], ['1回目で正解', S.o, '問', OK], ['直して正解', S.d, '問', GO], ['まだ途中', S.x, '問', MARK.x], ['数・形・ことば', sm.length, '問', INK], ['書いた字', chars, '字', INK]].filter(function (b, i) { return b[1] || i < 2 && S.n; }), bw = (IW - 16 * (B.length - 1)) / B.length;
     await P.put(176, function (y) { B.forEach(function (b, i) { var x = L + i * (bw + 16); P.box(x, y, bw, 160, { f: PALE, s: LINE }); P.text(b[0], x, y + 12, bw, 28, { al: 'c' }); P.g.textAlign = 'left'; P.text(b[1] + b[2], x, y + 72, bw, 54, { al: 'c', b: 1, c: b[3], noruby: true }); }); });
     // ひとこと。数えて分かることだけを書く
     var say = []; if (S.best) say.push('よくできた：「' + S.best.name + '」 ' + S.best.m.length + '問のうち ' + S.best.o + '問を1回目で正解。'); if (S.grew) say.push('前にまちがえた問題や、にた問題を、' + S.grew + '問 自分の力で正解。'); if (S.weak) say.push('もう一度見たい：「' + S.weak.name + '」。考え方を読んでみよう。');
@@ -186,5 +186,5 @@
     }).catch(function (e) { console.error(e); html('<p class="sub">記録を読めませんでした。</p>'); });
   }
   /*END*/
-  root.A4 = { mount: mount, make: make, more: more };
+  root.A4 = { mount: mount, make: make, more: more, kit: { parts: parts, Paper: Paper, pdf: pdf, L: L, IW: IW, INK: INK, SUB: SUB, LINE: LINE, GO: GO } };
 })(this);

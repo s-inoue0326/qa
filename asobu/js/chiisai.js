@@ -73,7 +73,7 @@
       var x = root.Chiisai.make(o.kind, o.lv, Math.random, was); was = x.key;
       box.innerHTML = '<div class="cht"><button id="bk" class="bkb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 3 12l8 8v-5h10V9H11z"/></svg>もどる</button><span class="chp" aria-label="' + N + '問のうち' + (i + 1) + '問目">' + [0, 1, 2].map(function (k) { return '<i class="' + (k < i ? 'dn' : k === i ? 'on' : '') + '"></i>'; }).join('') + '</span>' + (o.speak ? '<button id="vo" aria-label="もう一度読む">🔊</button>' : '<span class="chn"></span>') + '</div>' + face(x);
       box.querySelector('#bk').addEventListener('click', function () { o.sound('tap'); stop(); }); if (o.speak) box.querySelector('#vo').addEventListener('click', function () { say(x.say); }); say(x.say);
-      var hit = await solve(box, x, { say: say, sound: o.sound, wait: wait, quit: quit }); if (hit === null) return null; if (hit) good++;
+      var hit = await solve(box, x, { say: say, sound: o.sound, wait: wait, quit: quit }); if (hit === null) return null; if (o.each) o.each(x, hit); if (hit) good++;
     }
     var h = HOME[o.kind][Math.floor(Math.random() * 3)]; o.sound('win');
     box.innerHTML = '<div class="che"><div class="chq">おしまい！ よく できました</div><img src="' + o.pet + '" alt=""><div class="chh"><span>おうちの ひとと</span>' + h + '</div><button class="go" id="ok">つぎへ</button></div>'; say('おしまい！よくできました。' + h);

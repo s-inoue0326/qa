@@ -82,13 +82,18 @@
       if (q.n > L.sameDayFull) e *= L.sameDayRate; if (hot && a.step === top) e *= L.hot.rate; e = a.quit || a.noexp ? 0 : Math.round(e); forward(g, a.day); T.gain(g, e); return e;
     };
     // 経験値をレベルにする。上限のレベルは、今の段が身についたときだけ上がる。入りきらない分は bank にためて、次の章で入る（むだにならない）
+    // g.lim＝きょうだいの今のレベル（中継から届く数字。enkaku.js）。ここまで来たら、並んだまま追い越さない。レベルは下げない。その間の経験値は g.over（1レベル分たまるとごほうびのコイン）と g.push（強さ・頼みごと・ボスの扉。T.eff）に数える
     T.gain = function (g, e) {
+      if (T.held(g) && e > 0) { g.over = (g.over || 0) + e; g.push = (g.push || 0) + e; e = 0; }
       g.bank += e; var cap = T.cap(g);
-      while (g.lv < cap) { var n = G.need(R, g.lv) - g.exp; if (g.bank < n) { g.exp += g.bank; g.bank = 0; break; } if (g.lv === cap - 1 && !T.passed(g)) break; g.bank -= n; g.exp = 0; g.lv++; }
+      while (g.lv < cap) { var n = G.need(R, g.lv) - g.exp; if (g.lim && g.lv >= g.lim && g.bank >= n) break; if (g.bank < n) { g.exp += g.bank; g.bank = 0; break; } if (g.lv === cap - 1 && !T.passed(g)) break; g.bank -= n; g.exp = 0; g.lv++; }
       return g.lv;
     };
     T.keep = function (g) { return Math.min(g.bank, G.need(R, g.lv) * 3); };                  // 次の章へ持ちこすのは3レベル分まで（一気に上がりすぎないように）
-    T.door = function (g) { return g.won < N && g.lv >= T.cap(g); };                         // ボスの扉が開いているか
+    T.held = function (g) { return !!g.lim && g.lv >= g.lim && g.lv < T.cap(g); };             // 追い越さないように、レベルを止めているか
+    // 止まっている間も、解いた分だけ強くなり、物語も進む（相手が遊ばない日が続いても、話が止まらない）。画面のレベルは変えない
+    T.eff = function (g) { var l = g.lv, cap = T.cap(g), p = g.exp + g.bank + (g.push || 0); if (!g.push) return l; while (l < cap && p >= G.need(R, l) && !(l === cap - 1 && !T.passed(g))) { p -= G.need(R, l); l++; } return l; };
+    T.door = function (g) { return g.won < N && T.eff(g) >= T.cap(g); };                         // ボスの扉が開いているか
     // ---- ボス＝テスト ----
     T.bossStart = function (g, B) { B.enemy.boss = true; var d = Math.min(R.boss.train.maxDown, g.train * R.boss.train.hpDown); B.enemy.hp = Math.round(B.enemy.hp * (1 - d)); B.lamp = { ok: 0, asked: 0, need: R.boss.need, max: R.boss.max }; return B; };
     T.bossSteps = function (g, rand) { var l = T.list(g), top = l.pop(), a = []; if (g.adv && l.length && !T.mastered(g, top)) top = l.pop();   // 始めたばかりの段は、テストに出さない
@@ -141,7 +146,8 @@
     };
     T.evoStat = function (g, id) { var st = T.stage(g, id); return st < 2 ? 0 : 1 + (R.egg.evolve[st - 2].rate - 1) / R.stageBonus; };   // G.stats の opt.stage に そのまま渡す値
     T.trained = function (g) { g.train++; };                                                  // まちがえた問題の とっくん（5問）を1回やり終えた
-    T.bossWon = function (g) { g.bank = T.keep(g); if (g.adv && g.won < N - 1) g.adv--; g.won++; g.train = 0; g.now = T.top(g); g.bad = 0; T.gain(g, 0); };
+    T.bossWon = function (g) { var c = T.cap(g), p = -g.exp, i; for (i = g.lv; i < c; i++) p += G.need(R, i); g.bank = T.keep(g); if (g.push) { g.push = Math.max(0, Math.min(g.push, p - g.bank)); if (!g.push) delete g.push; }   // push は、今の章の上まで届く分だけ残す（次の扉までの問題数を、いつもと同じにする）
+      if (g.adv && g.won < N - 1) g.adv--; g.won++; g.train = 0; g.now = T.top(g); g.bad = 0; T.gain(g, 0); };
     T.foeLv = function (g, i) { return Math.min(R.level.max, g.won * L.lvPerStep + R.foe.lvIn[i]); };   // 章の i 番目（0〜3＝ふつう、4＝ボス）の相手のレベル
     // ---- わざ ----
     // extra＝その子だけの わざ（合成した子は うしろの子の わざ、レベルが上がると 前の子の わざも）

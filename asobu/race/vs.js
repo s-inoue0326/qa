@@ -15,8 +15,7 @@
     // ---- つなぐ ----
     V.open = function () {
       V.close(); my++; var id = my; A.mode('link');
-      var o = A.ov('<div class="rc-pn rc-link"><h2>2台《だい》で対戦《たいせん》</h2><div class="rc-lk"><canvas class="rc-qr" width="10" height="10" aria-label="つなぐためのQRコード"></canvas><div class="rc-eye"><video playsinline muted autoplay></video></div></div><p class="rc-lkt" data-say></p><div class="rc-c"><button data-no>やめる</button><button data-turn>カメラを切《き》りかえる</button></div></div>', 'mid lk'), cv = o.querySelector('canvas'), ok = function () { return id === my && !A.dead(); };
-      o.querySelector('[data-no]').onclick = function () { V.close(); A.menu(); };
+      var o = A.ov('<div class="rc-pn rc-link"><h2>2台《だい》で対戦《たいせん》</h2><div class="rc-lk"><canvas class="rc-qr" width="10" height="10" aria-label="つなぐためのQRコード"></canvas><div class="rc-eye"><video playsinline muted autoplay></video></div></div><p class="rc-lkt" data-say></p><div class="rc-c"><button data-turn>カメラを切《き》りかえる</button></div></div>', 'mid lk', function () { V.close(); A.menu(); }), cv = o.querySelector('canvas'), ok = function () { return id === my && !A.dead(); };
       o.querySelector('[data-turn]').onclick = function () { if (eye) eye.turn().catch(function () { say(o, 'このカメラは使《つか》えなかった。もう一度《いちど》押《お》すともどる'); }); };
       var TEXT = { wait: 'もう1台《だい》でも「2台《だい》で対戦《たいせん》」を開《ひら》き、<b>どちらも縦《たて》に持《も》って、画面《がめん》どうしを向《む》かい合《あ》わせ</b>にする。30cmくらいはなして、相手《あいて》のQRコードを小《ちい》さい画面《がめん》に入《い》れよう', read: '<b>読《よ》めた！</b> 次《つぎ》は、相手《あいて》の小《ちい》さい画面《がめん》に、こちらのQRコードが入《はい》るように動《うご》かそう', join: '<b>つないでいるところ…</b>', retry: '<b>つながらなかった。</b>もう一度《いちど》やってみよう。2台《だい》とも同《おな》じWi-Fiかも確《たし》かめよう', fail: '<b>つなぐ準備《じゅんび》ができなかった。</b>Wi-Fiにつながっているか確《たし》かめて、「やめる」からやり直《なお》そう' }, hold = 0;
       var P = L = root.RaceLink.make({
