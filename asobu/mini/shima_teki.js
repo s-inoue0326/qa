@@ -1,0 +1,82 @@
+// 3Dの島の敵（ぼうけんアイランド・ゆきの島）。動きは ../js/teki3d.js、立体は ../teki/teki.glb。戦いの画面へは切りかえず、その場で ふんで たおす。負け・へる物は無い
+//  学びは動きの中：とげ・火は 出る順番に きまりがある（見て つぎを読む）／突進は よけると 岩やふちで目を回す（なぜ・いつ をためす）／ならんだ子は 小さい順に ふむ（5・6さいは大きさ、上の学年は数や小数）
+//  島の側は I.foes＝[{ id, k 種類, x, z, r, big 5・6さいにも出すか }, …]、I.row＝{ k, x, z, r, name } を返す。たおした物は W.q.foe に入り、つづきからでも出ない
+(function (root) {
+  'use strict';
+  var K = {
+    banene: { n: 'バネネ', move: 'hane', sp: 1.3, tip: 'バネネだ！ 上《うえ》から ふむと、高《たか》く とべるよ' }, yukiki: { n: 'ユキキ', move: 'hane', sp: 1.2, tip: 'ユキキだ！ 上《うえ》から ふんでみよう' },
+    togege: { n: 'トゲゲ', move: 'toge', sp: 1, hy: 1.06, tip: 'トゲゲの とげ、出《で》たり 入《はい》ったり。よく見《み》て、とびのろう' }, netutu: { n: 'ネツツ', move: 'toge', sp: 1, hy: 1.42, tip: 'ネツツの 火《ひ》、出《で》たり 消《き》えたり。よく見《み》て、とびのろう' },
+    isisi: { n: 'イシシ', move: 'tosshin', sp: 1.4, tip: 'イシシが 走《はし》ってくる！ よこへ よけてみよう' }, subebe: { n: 'スベベ', move: 'tosshin', sp: 1.5, tip: 'スベベが すべってくる！ よこへ よけてみよう' },
+    ameme: { n: 'アメメ' }, motiti: { n: 'モチチ' }
+  };
+  // 段ごとの強さ：sp 速さ、beat と pat＝とげの きまり、stun＝目を回している秒、look＝走り出す前の秒
+  var LV = { k: { sp: 0.6, beat: 0.9, pat: [1, 1, 0, 0, 0], stun: 5, look: 1.5 }, a: { sp: 0.8, beat: 0.8, pat: [1, 1, 0, 0], stun: 4, look: 1.2 }, b: { sp: 0.95, beat: 0.75, pat: [1, 0, 1, 0, 0], stun: 3.6, look: 1.05 }, c: { sp: 1.05, beat: 0.72, pat: [1, 1, 0, 1, 0, 0], stun: 3.2, look: 0.95 }, d: { sp: 1.15, beat: 0.7, pat: [1, 0, 1, 1, 0, 1, 0, 0], stun: 3, look: 0.85 } };
+  function r(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+  // ならんだ子の札（小さい順の答えは 並べかえ）。k＝大きさだけ、a＝2けたまで、b＝3けた（同じ数字の入れかえ）、c＝小数、d＝小数2けたと 整数
+  function nums(lv) {
+    for (;;) {
+      var l; if (lv === 'k') l = [1, 2, 3]; else if (lv === 'a') { var t = r(1, 8), o = r(0, 9); l = [t * 10 + o, (t + 1) * 10 + r(0, 9), o * 10 + t]; }
+      else if (lv === 'b') { var h = r(1, 8), u = r(1, 9); l = [h * 100 + u, h * 100 + u * 10, u * 100 + h, (h + 1) * 100]; } else if (lv === 'c') { var w = r(0, 3), v = r(1, 9); l = [w + v / 10, w + 1, v + w / 10, w + 1 + r(1, 9) / 10]; }
+      else { var a = r(0, 2), e = r(1, 9), g = r(1, 9); l = [a + e / 10, a + g / 100, a + e / 10 + g / 100, a + (e * 10 + 5) / 100, a + 1]; }
+      l = l.map(function (x) { return Math.round(x * 100) / 100; }); if (l.some(function (x, i) { return x <= 0 || l.indexOf(x) !== i; })) continue; var s = l.slice().sort(function (x, y) { return x - y; });
+      for (var i = l.length - 1; i > 0; i--) { var j = r(0, i), z = l[i]; l[i] = l[j]; l[j] = z; } if (l + '' !== s + '') return l;
+    }
+  }
+  function make(A, I, G) {   // A＝島の道具、G＝teki.glb の部品
+    var X = A.X, T3 = X.T3, lv = A.S.lv, Q = LV[lv] || LV.b, W = A.W, p = A.p, T, row = null, said = {}, all = 0, blink = 0, poke = 0, own = [], q = W.q; q.foe = q.foe || {}; if (I.row && !q.row) q.row = nums(lv);
+    // 行ける所：海・つくった板・石・見えない柱（木や家）には入らない
+    function top(x, z) { var a = Math.floor(x), b = Math.floor(z), h = A.top(a, b); if (!h || A.get(a, h, b)) return null; for (var i = 0; i < W.box.length; i++) { var c = W.box[i]; if (x > c.x0 - 0.1 && x < c.x1 + 0.1 && z > c.z0 - 0.1 && z < c.z1 + 0.1 && c.y1 > h + 0.05) return null; } return h; }
+    function body(k, size) {
+      var g = new T3.Group(), m = X.mesh(G[k]), o = { g: g }; g.add(m); if (G['hari_' + k]) { o.hari = X.mesh(G['hari_' + k]); o.hari.position.y = K[k].hy; g.add(o.hari); } o.batu = X.mesh(G.batu); o.batu.position.y = k === 'netutu' ? 0.76 : 0.63; g.add(o.batu); if (G['kuti_' + k]) { o.kuti = X.mesh(G['kuti_' + k]); g.add(o.kuti); } batu(o, false);
+      o.hosi = new T3.Group(); for (var i = 0; i < 3; i++) { var s = X.mesh(G.hosi); s.position.set(Math.cos(i * 2.09) * 0.62, 1.5, Math.sin(i * 2.09) * 0.62); o.hosi.add(s); } o.hosi.visible = false; g.add(o.hosi);
+      o.sh = X.shadow(1.7 * (size || 1), 1.7 * (size || 1)); own.push(o.sh.geometry, o.sh.material); W.g.add(g, o.sh); return o;
+    }
+    function batu(v, on) { v.batu.visible = on; if (v.kuti) v.kuti.visible = on; }   // やられた顔：目がバッテン、口は わらわない
+    function name(k) { return K[k].n; }
+    function sayOnce(k) { if (said[k] || A.mode !== 'play' || A.tipOn) return; said[k] = 1; A.tip(K[k].tip, 5); if (X.small) X.later(function () { if (A.W === W) X.read(); }, 250); }
+    function drop(e) { W.g.remove(e.v.g, e.v.sh); if (e.tag) A.gone(e.tag); }
+    function burst(e, n) { X.burst(e.x, e.y + 0.9, e.z, n || 16, 4.5, ['#ffe14d', '#ffffff', '#ff8cc0']); }
+    function down(e) { batu(e.v, true); e.v.hosi.visible = false; if (e.v.hari) e.v.hari.visible = false; T.ko(e, function () { burst(e, 14); drop(e); }); }
+    function count() { return Object.keys(q.foe).length; }
+    function beat(e) {   // ふんで たおした
+      q.foe[e.id] = 1; W.idle = 0; down(e); burst(e, 12); [523, 784, 1047].forEach(function (f, i) { X.later(function () { X.tone(f, 0.16, 0.12, 'triangle'); }, i * 60); }); var n = count(); X.msg(n >= all ? 'モンスター ぜんぶ たおした！' : name(e.k) + 'を たおした！', 'ok dg', n >= all ? 2 : 1); if (n >= all) { X.snd('friend'); for (var i = 0; i < 4; i++) X.later(function () { if (A.W === W) X.burst(p.x + (Math.random() - 0.5) * 5, p.y + 3, p.z + (Math.random() - 0.5) * 5, 14, 5); }, i * 220); } A.save();
+    }
+    T = root.Teki3D.make({
+      top: top, still: X.still, far: 26,
+      onStomp: function (e, p) {
+        if (A.mode !== 'play') return; var hi = e.k === 'banene'; p.hop(hi ? 17 : 9.5); X.noise(0.06, 0.16, 500); if (e.row) return step(e); if (hi) X.tone(260, 0.4, 0.15, 'triangle', 900); beat(e);
+      },
+      onPoke: function (e, p) { if (A.mode !== 'play') return; T.push(e, p, 5); X.tone(220, 0.16, 0.12, 'triangle', 150); X.burst(e.x, e.y + 1.4, e.z, 8, 3, e.k === 'netutu' ? ['#ff8a2e', '#ffd54d'] : ['#fff6d8', '#ffffff']); blink = 0.55; poke++; if (poke === 2) { A.tip(e.k === 'netutu' ? '火《ひ》が 消《き》えて いる時《とき》に とびのろう' : 'とげが ひっこんで いる時《とき》に とびのろう', 6); if (X.small) X.read(); } },
+      onTouch: function (e, p) { if (A.mode !== 'play') return; T.push(e, p, e.st === 'run' ? 8 : 6); blink = 0.55; X.tone(300, 0.14, 0.12, 'triangle', 190); X.burst(p.x, p.y + 1, p.z, 6, 3, ['#ffffff', '#ffe14d']); if (e.st === 'run') T.dizzy(e, Q.stun * 0.75); },
+      onDash: function (e) { sayOnce(e.k); X.tone(160, 0.25, 0.1, 'triangle', 240); },
+      onHit: function (e) { X.noise(0.12, 0.2, 300); X.burst(e.x + e.dx * 0.6, e.y + 0.8, e.z + e.dz * 0.6, 10, 3, ['#ffffff', '#ffe14d']); }
+    });
+    (I.foes || []).forEach(function (f) {
+      if (X.small && !f.big) return; all++; if (q.foe[f.id]) return; var c = K[f.k], v = body(f.k); T.add({ id: f.id, k: f.k, v: v, m: v.g, x: f.x, z: f.z, r: f.r || 2.2, move: c.move, sp: c.sp * Q.sp, beat: Q.beat, pat: Q.pat, stun: Q.stun, wait: Q.look, h: 1.15, spike: v.hari ? function (e, u) { v.hari.scale.y = Math.max(0.02, u * 1.0 + (e.warn && !X.still ? 0.12 + Math.sin(A.t * 45) * 0.05 : 0)); v.hari.visible = u > 0.03 || e.warn; } : null });
+    });
+    // ---- ならんだ子：小さい順に ふむ。近づくと 止まって待つ ----
+    var R = I.row; if (R) all++; if (R && !q.foe.row) {
+      row = { l: [], u: 0, i: 0, s: q.row.slice().sort(function (a, b) { return a - b; }), miss: 0 }; q.row.forEach(function (n, i) { var size = lv === 'k' ? [0, 0.62, 1.0, 1.45][n] : 0.9, v = body(R.k, size), e = T.add({ id: 'row' + i, k: R.k, v: v, m: v.g, x: R.x + Math.cos(i / q.row.length * 6.283) * R.r, z: R.z + Math.sin(i / q.row.length * 6.283) * R.r, move: 'jitto', h: 1.1, size: size, row: true, n: n, a: i / q.row.length * 6.283 }); if (lv !== 'k') { e.tag = A.tag(A.fmt(n), 0.85, '#2b2340', '#ffe27a'); W.g.add(e.tag); } row.l.push(e); });
+    }
+    function step(e) {
+      if (e.done || row.end) return; W.idle = 0;
+      if (e.n === row.s[row.i]) { e.done = true; e.off = true; row.i++; batu(e.v, true); if (e.tag) { A.gone(e.tag); e.tag = null; } burst(e, 10); X.tone([523, 659, 784, 988, 1175][row.i - 1], 0.3, 0.14, 'triangle'); if (row.i < row.s.length) return; row.end = true; q.foe.row = 1; row.l.forEach(function (o, i) { X.later(function () { if (A.W === W) down(o); }, i * 120); }); X.msg('じゅんばん ばっちり！', 'ok dg', 1.8); X.snd('friend'); X.burst(R.x, 4.5, R.z, 40, 6); A.save(); return; }
+      row.miss++; X.tone(240, 0.2, 0.12, 'triangle', 170); if (row.miss % 2 === 0) { A.tip(lv === 'k' ? 'いちばん 小《ちい》さい子《こ》から ふんでね' : '小《ちい》さい 数《かず》から 順番《じゅんばん》に ふんでね', 6); if (X.small) X.read(); }
+    }
+    function tickRow(dt) {
+      if (!row || row.end) return; var d = Math.hypot(p.x - R.x, p.z - R.z), go = d > R.r + 3.4; if (d < R.r + 5 && !W.zone && !said.row && A.mode === 'play' && !A.tipOn) { said.row = 1; A.tip(lv === 'k' ? name(R.k) + 'が ならんでる。小《ちい》さい順《じゅん》に ふもう' : name(R.k) + 'の 数《かず》。小《ちい》さい順《じゅん》に ふもう', 7); if (X.small) X.later(function () { if (A.W === W) X.read(); }, 250); }
+      if (go) row.u += dt * 0.28 * Q.sp; row.l.forEach(function (e) { var a = e.a + row.u; e.x = R.x + Math.cos(a) * R.r; e.z = R.z + Math.sin(a) * R.r; var w = go && !e.done ? Math.atan2(Math.sin(a), -Math.cos(a)) : Math.atan2(e.x - p.x, e.z - p.z); e.yaw += Math.atan2(Math.sin(w - e.yaw), Math.cos(w - e.yaw)) * (1 - Math.exp(-dt * 6)); e.st = go && !e.done ? 'walk' : 'wait'; if (e.tag) { e.tag.position.set(e.x, e.y + e.h * e.size + 0.95, e.z); e.tag.visible = d < 20; } });
+      if (row.miss > 2 && !go && (row.b = (row.b || 0) - dt) < 0) { row.b = 0.8; row.l.forEach(function (e) { if (e.n === row.s[row.i]) for (var i = 0; i < 5; i++) X.dot(e.x, e.y + 1.8 + i * 0.25, e.z, 0, 0.8, 0, 0.17, '#ffe14d', 0.8, 0); }); }   // 3回まちがえたら、つぎの子の上に 光
+    }
+    return {
+      T: T, row: row, count: count, get all() { return all; },
+      tick: function (dt, dead) {
+        blink = Math.max(0, blink - dt); tickRow(dt); if (!dead) T.tick(dt, p, !!W.zone || !!W.sb);
+        T.list.forEach(function (e) { var v = e.v; v.sh.visible = v.g.visible && !A.low; if (!v.g.visible) return; v.sh.position.set(e.x, e.gy + 0.04, e.z); if (!e.row && e.st !== 'ko') { var dz = e.st === 'dizzy'; v.hosi.visible = dz; batu(v, dz); if (dz) v.hosi.rotation.y += dt * 4; if (e.near < 6.5 && !W.zone && !A.busy) sayOnce(e.k); } });
+      },
+      hurt: function () { return blink; },
+      close: function () { own.forEach(function (g) { g.dispose(); }); T.list.length = 0; }
+    };
+  }
+  root.ShimaTeki = { make: make, nums: nums, LV: LV, K: K };
+})(typeof window === 'undefined' ? globalThis : window);
