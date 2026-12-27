@@ -24,7 +24,7 @@
     async function show(ev) {
       var mv = ev.filter(function (e) { return e.t === 'move'; })[0], ws = ev.filter(function (e) { return e.t === 'walk'; }), hit = ev.filter(function (e) { return e.t === 'hit'; })[0], hurt = ev.filter(function (e) { return e.t === 'hurt'; })[0], down = ev.filter(function (e) { return e.t === 'down'; })[0], F = function (e) { return foes[e.foe]; };
       if (hit) {
-        var v = D.DIR[hit.d]; if (v[0]) me.flip = v[0] < 0; me.act = true; S.play(hurt ? 'hit' : 'dodge'); var f = hurt && F(hurt); await lunge(me, v, fast ? 90 : 150); me.act = false;
+        var v = D.DIR[hit.d]; if (v[0]) me.flip = v[0] < 0; me.act = true; S.play(hurt ? 'hit' : 'dodge'); var f = hurt && F(hurt); await lunge(me, v, fast ? 90 : 150); me.act = false; if (!f) { var em = D.front(st); text(em.x, em.y, 'スカッ', '#cfe6ff'); }
         if (f) { var full = o.foe(f.id).hp, was = f.hp; f.hp = hurt.left; text(f.x, f.y, String(Math.max(1, Math.round((was - f.hp) * full))), hurt.good ? '#ffe14d' : '#fff', hurt.good); fx.push({ spark: true, x: f.x, y: f.y, a: 0 }); await tween(90, function (p) { f.dx = Math.sin(p * 18) * 0.08; }); f.dx = 0; }
         if (down) { var q = F(down); q.face = 'ko'; S.play('big'); await tween(260, function (p) { q.a = 1 - p * p; }); delete foes[down.foe]; }
       }
@@ -40,17 +40,25 @@
         if (e.t === 'foe') { var a = F(e); if (e.d[0]) a.left = e.d[0] < 0; S.play('hit'); await lunge(a, e.d, 170, 'attack'); a.face = 'img'; text(st.x, st.y, String(Math.max(1, Math.round(e.dmg * o.maxHp))), '#ff7a6a'); me.red = 1; }
       }
     }
-    async function go() {                       // 押している間・道のりがある間、1回ずつ進める
-      if (playing) return; playing = true;
+    // 押している間・道のりがある間、1回ずつ進める。とちゅうで失敗しても、ボタンが効かないままにしない
+    function go() { if (playing) return; playing = true; return steps().catch(function (x) { console.error(x); playing = false; if (on) W.floor(); }); }
+    async function steps() {
       while (on && !o.busy()) {
         if (wait) { var w0 = wait; wait = 0; await tween(w0, function () {}); continue; }
         var a = next, auto = false; next = null; if (!a && held) a = { t: 'move', d: held }; if (!a && route.length) { a = { t: 'move', d: route.shift() }; auto = true; } if (!a) break;
-        var ev = D.act(st, a); dirty = true;
-        if (!ev.length) { if (D.DIR[st.d][0]) me.flip = D.DIR[st.d][0] < 0; route = []; var dr = D.atDoor(st), key = st.x + ',' + st.y + st.d; if (dr && a.t === 'move' && (auto || bump !== key)) { bump = key; held = null; o.onDoor(dr); } break; }
+        if (a.t === 'hit') aim(); var was = st.d, ev = D.act(st, a); dirty = true;
+        if (!ev.length) { if (D.DIR[st.d][0]) me.flip = D.DIR[st.d][0] < 0; route = [];
+          // 敵の方へ押している：押し続ける（250ms）か、もう向いている敵へもう1回押すと、攻撃になる。押しても何も起きない、を無くす
+          if (a.t === 'move' && !auto && foeIn(st.d)) { var tap1 = was === st.d && !held; await tween(tap1 ? 1 : 250, function () {}); if (!on) return; if (foeIn(st.d) && (tap1 || held === st.d) && !next) next = { t: 'hit' }; if (next) continue; break; }
+          var dr = D.atDoor(st), key = st.x + ',' + st.y + st.d; if (dr && a.t === 'move' && (auto || bump !== key)) { bump = key; held = null; o.onDoor(dr); } break; }
         bump = ''; if (ev.some(function (e) { return e.t === 'find' || e.t === 'foe'; })) route = []; await show(ev); if (!on) return; o.onTurn(ev); if (st.over) { o.onOver(); break; }
       }
       playing = false; if (on && next && !o.busy()) go();
     }
+    // となり（d の向き）の敵。無ければ null
+    function foeIn(d) { return D.foeAt(st, st.x + D.DIR[d][0], st.y + D.DIR[d][1]); }
+    // 攻撃を押した時、向いている先に敵がいなければ、となりの敵（起きている物・弱っている物が先）の方を向く
+    function aim() { if (foeIn(st.d)) return; var l = Object.keys(D.DIR).filter(foeIn).sort(function (a, b) { var p = foeIn(a), q = foeIn(b); return (q.on ? 1 : 0) - (p.on ? 1 : 0) || p.hp - q.hp; }); if (l.length) { st.d = l[0]; if (D.DIR[st.d][0]) me.flip = D.DIR[st.d][0] < 0; } }
     // 指でさわった所へ：となりの敵なら こうげき、ほかは そこまで歩く
     function path(tx, ty) {
       var q = [[st.x, st.y]], from = {}, n = 0, key = function (x, y) { return x + ',' + y; }; from[key(st.x, st.y)] = null; var door = 'DO'.indexOf(D.tile(st, tx, ty)) >= 0;
@@ -63,7 +71,7 @@
       route = path(x, y); go();
     }
     W.press = function (d) { held = d; route = []; bump = ''; go(); }; W.release = function (d) { if (!d || held === d) held = null; }; W.run = function (v) { fast = !!v; };
-    W.act = function () { if (o.busy()) return; if (!playing && D.atDoor(st)) return o.onDoor(D.atDoor(st)); next = { t: 'hit' }; route = []; go(); };
+    W.act = function () { if (o.busy()) return; if (!playing) aim(); if (!playing && D.atDoor(st)) return o.onDoor(D.atDoor(st)); next = { t: 'hit' }; route = []; go(); };
     W.pot = function () { next = { t: 'pot' }; return go(); }; W.idle = function () { return !playing; };
     W.floor = function () { held = null; route = []; next = null; floor(); }; W.redraw = function () { base = o.art.cave(st.map, st.f); dim(); };
     W.map = function () { big = !big; if (o.mini) o.mini.classList.toggle('big', big); };
