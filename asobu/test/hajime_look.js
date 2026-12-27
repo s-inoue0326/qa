@@ -21,7 +21,7 @@ srv.listen(0, async function () {
       }
       await p.waitForTimeout(600); if (OUT) await p.screenshot({ path: OUT + '/' + z + '_' + k + '.png' });
       var r = await p.evaluate(function () { var tx = function (b) { var c = b.cloneNode(true); c.querySelectorAll('rt').forEach(function (x) { x.remove(); }); return c.textContent.trim(); }, b = document.querySelector('.gos>.go'); return { b: [b.id, tx(b)], n: document.querySelectorAll('.gos .go').length, sm: [].map.call(document.querySelectorAll('.sb1 button'), function (x) { return x.id; }), cut: [].filter.call(document.querySelectorAll('.gos button,.gos .tyg'), function (x) { var q = x.getBoundingClientRect(); return q.right > innerWidth + 1 || q.bottom > innerHeight + 1 || x.scrollWidth > x.clientWidth + 2; }).map(function (x) { return x.id; }) }; });
-      is(z + ' ' + k + ' 大きいボタン', r.b, WANT[k]); is(z + ' ' + k + ' 大きいのは1つ', r.n, 1); is(z + ' ' + k + ' 小さいボタン', r.sm, [WANT[k][0] === 'go' ? 'tr' : 'go', 'who']); is(z + ' ' + k + ' 切れない', r.cut, []);
+      is(z + ' ' + k + ' 大きいボタン', r.b, WANT[k]); is(z + ' ' + k + ' 大きいのは1つ', r.n, 1); is(z + ' ' + k + ' 小さいボタン', r.sm, [WANT[k][0] === 'go' ? 'tr' : 'go', 'ot']); is(z + ' ' + k + ' 切れない', r.cut, []);
       if (k === 'nashi' || k === 'tochu') { await p.click('#go'); await p.waitForSelector(k === 'nashi' ? '#fd' : '.arena,.cmd,.ov'); is(z + ' ' + k + ' 押すと始まる', await p.locator('.ttl').count(), 0); }
     } await cx.close();
   } console.log(bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0);
