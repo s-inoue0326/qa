@@ -22,13 +22,13 @@ async function run(br, size) {
   }
   var enter = async function (k, lv) { await p.evaluate(async function (a) { var s = await GameSave.load(); delete s.ow; await GameSave.put(s); location.hash = '#asobi=' + a[0] + '&lv=' + a[1]; }, [k, lv]); await p.reload(); };   // 撮った紙から来た時と同じ入り方
   var ready = function () { return p.waitForFunction(function () { return document.querySelector('.yb:not(.ok) svg *') && !(__yubi.done2); }); }, mark = function () { return p.evaluate(function () { __yubi.done2 = true; }); };
-  await p.goto(U); await p.click('#go'); await p.waitForSelector('.story'); await p.waitForTimeout(300); await p.locator('.story .talk').click(); await p.click('.skip'); await p.click('#kok'); await p.waitForSelector('.osu'); await p.click('.osu [data-g=y3]'); await p.locator('[data-f]').first().click(); await p.click('#ok'); await p.waitForSelector('#fd');
+  await p.goto(U); await p.click('#go'); await p.waitForSelector('.story'); await p.waitForTimeout(300); await p.locator('.story .talk').click(); await p.click('.skip'); await p.click('#kok'); await p.waitForSelector('.osu'); await p.click('.osu [data-g=y3]'); await p.locator('[data-f]').first().click(); await p.click('#ok'); await require('./kamio.js')(p);
   for (var k of ['ten', 'musubi', 'meiro']) { if (KIND && KIND !== k) continue;
     for (var lv = 0; lv < Yubi_LV[k]; lv++) {
       await enter(k, lv); await p.waitForSelector('#ag'); if (!lv && k === 'ten') { await p.waitForTimeout(200); await shot('1紙'); await fit('紙'); } await p.click('#ag'); await ready(); await p.waitForTimeout(100); await shot('2' + k + lv); await fit(k + lv);
       if (lv === 0) {                              // 最後まで3問
         var end = false; for (var i = 0; i < 9 && !end; i++) { await ready(); await p.waitForTimeout(60); await mark(); var t = await solve(); if (!i || t === 'trace' && i < 2) { await p.waitForTimeout(150); await shot('3' + k + '_' + t); } if (await p.evaluate(function () { return !!__yubi.done2 && !document.querySelector('.yb.ok,.che'); })) { ng(size, k, t, '解けない'); await shot('NG' + k + t); break; } await p.waitForFunction(function () { return document.querySelector('.che') || document.querySelector('.yb:not(.ok)'); }); end = await p.locator('.che').count() > 0; }
-        await shot('4' + k + 'おしまい'); await fit(k + 'おしまい'); await p.click('#ok'); await p.waitForSelector('#fd'); var s = await load(); if (s.small.lv[k] !== 1) ng(size, k, '段が上がらない', JSON.stringify(s.small));
+        await shot('4' + k + 'おしまい'); await fit(k + 'おしまい'); await p.click('#ok'); await require('./kamio.js')(p); var s = await load(); if (s.small.lv[k] !== 1) ng(size, k, '段が上がらない', JSON.stringify(s.small));
       } else { if (lv >= 4 || size === '810x1010') { await solve(); if (!await p.locator('.yb.ok').count()) { ng(size, k + lv, '解けない'); await shot('NG' + k + lv); } } await p.click('#bk'); await p.waitForSelector('#fd'); }
     }
   }

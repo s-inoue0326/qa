@@ -129,18 +129,18 @@
 
     // ---------------- 流れ ----------------
     function save() { if (mode === 'play' && W && p) { var s = p.safe || p; X.mark({ q: W.q, found: W.found, miss: W.miss, at: [s.x, s.y + 0.05, s.z, p.yaw] }); } }
-    var tipS = ''; function say() { if (tipT > 0 && tipS) return tipS; return W && W.zone ? I.guide(W.zone) : 'ひかる たねを 8つ さがそう。いま ' + (W ? count() : 0) + 'こ。'; }
+    var tipS = ''; function say() { if (tipT > 0 && tipS) return tipS; if (I.say && W) return I.say(); return W && W.zone ? I.guide(W.zone) : 'ひかる たねを 8つ さがそう。いま ' + (W ? count() : 0) + 'こ。'; }
     function play() {
       var re = X.re; X.re = null; X.begin(S, 0); log = X.log = re ? re.log : []; told = {}; an = []; busy = false; dead = 0; world(re); mode = 'play'; tipS = ''; tipT = 1.7; cm.at = null; cm.pitch = 0.44; cm.snap(0); H.root.visible = true; pad.show(true); X.bgm(root.Bgm && root.Bgm.LOOP && root.Bgm.LOOP.mini ? 'mini' : 'field'); hud(); save();
       if (count() >= I.ids.length) { X.later(finish, 1200); return; }   // 8つ目を取った すぐ後に閉じた時
-      X.msg(re ? 'つづきから！' : D.go, 'ok dg', 1.4); X.later(function () { if (mode === 'play' && !W.zone) { A.tip('左《ひだり》で 歩《ある》く。右《みぎ》の オレンジで ジャンプ。光《ひか》る たねを 8つ さがそう', 8); } }, 1500);
+      X.msg(re ? 'つづきから！' : D.go, 'ok dg', 1.4); X.later(function () { if (mode === 'play' && !W.zone) { A.tip(D.intro || '左《ひだり》で 歩《ある》く。右《みぎ》の オレンジで ジャンプ。光《ひか》る たねを 8つ さがそう', 8); } }, 1500);
     }
     async function finish() {
       if (mode !== 'play') return; mode = 'end'; X.tip(''); X.$('.mi-ps').style.display = 'none'; pad.show(false); X.bgm('win'); H.joy = 99; X.msg('ぜんぶ みつけた！', 'big', 2.4); cm.aim = { yaw: p.yaw + Math.PI, pitch: 0.2, dist: 5.5 }; await X.wait(3000);
-      var ok = log.filter(function (x) { return x.ok; }).length, pz = log.filter(function (x) { return I.puz[x.q.k]; }), h = '<div class="bw-res"><div><span>' + F('見《み》つけた たね') + '</span><b>8</b></div><div><span>' + F('一度《いちど》も まちがえずに とけた なぞ') + '</span><b>' + pz.filter(function (x) { return x.ok; }).length + ' / 4</b></div>' + (W.tk && W.tk.count() ? '<div><span>たおした モンスター</span><b>' + W.tk.count() + ' / ' + W.tk.all + '</b></div>' : '') + '</div><p>' + F('もう一度《いちど》 遊《あそ》ぶと、なぞが かわるよ') + '</p>';
+      var ok = log.filter(function (x) { return x.ok; }).length, pz = log.filter(function (x) { return I.puz[x.q.k]; }), h = '<div class="bw-res"><div><span>' + F('見《み》つけた たね') + '</span><b>8</b></div><div><span>' + F('一度《いちど》も まちがえずに とけた なぞ') + '</span><b>' + pz.filter(function (x) { return x.ok; }).length + ' / ' + Object.keys(I.puz).length + '</b></div>' + (W.tk && W.tk.count() ? '<div><span>たおした モンスター</span><b>' + W.tk.count() + ' / ' + W.tk.all + '</b></div>' : '') + '</div><p>' + F('もう一度《いちど》 遊《あそ》ぶと、なぞが かわるよ') + '</p>';
       if (await X.result(D.good, h, { game: D.id, lv: S.lv, score: ok, right: ok, total: 8, log: log })) start();
     }
-    async function start() { mode = 'menu'; if (pad) pad.show(false); an = []; busy = false; dead = 0; X.sky(D.sky[0], D.sky[1], D.sky[1]); sc.fog = new T3.Fog(D.sky[1], 45, 230); world(null); H.joy = 0; X.bgm('town'); await X.menu(D.name, '歩《ある》いて、とんで、光《ひか》る たねを 8つ さがそう。<br>落《お》ちても だいじょうぶ。時間《じかん》も 気《き》にしなくて いいよ。', [['学年《がくねん》', 'lv', X.LV]], S); play(); }
+    async function start() { mode = 'menu'; if (pad) pad.show(false); an = []; busy = false; dead = 0; X.sky(D.sky[0], D.sky[1], D.sky[1]); sc.fog = new T3.Fog(D.sky[1], 45, 230); world(null); H.joy = 0; X.bgm('town'); await X.menu(D.name, D.lead || '歩《ある》いて、とんで、光《ひか》る たねを 8つ さがそう。<br>落《お》ちても だいじょうぶ。時間《じかん》も 気《き》にしなくて いいよ。', [['学年《がくねん》', 'lv', X.LV]], S); play(); }
     X.el.classList.add('mi-sm'); pad = K.pad(X.el, { on: function () { return mode === 'play' && !X.$('.mi-ov'); }, eye: function () { cm.behind(); X.tone(520, 0.07, 0.06, 'sine', 700); }, turn: function (x, y) { cm.turn(x, y); } }); pad.el.style.zIndex = 0; pad.show(false);
     function size() { cam.fov = X.w / X.h < 0.8 ? 68 : 54; cam.updateProjectionMatrix(); } size();
     // 5・6さい の指の手本：はじめに 歩き方、つぎに 跳び方。なぞの板の上で 手が止まったら もう一度 跳び方
@@ -150,6 +150,6 @@
       return !leapt || W.zone && p.speed < 0.5 ? { k: 'jump', el: pad.el.querySelector('.ar-j'), late: leapt, say: 'オレンジを おすと ジャンプ' } : null;
     }
     return { start: start, guide: hand, tick: tick, S: S, size: size, low: function (n) { low = n; dim(); }, say: say, btn: function () {}, mode: function () { return mode; }, part: function (l) { return l.filter(function (x) { return x.ok; }).length; }, get p() { return p; }, get W() { return W; }, get cm() { return cm; }, pad: pad, solid: solid, top: top, get I() { return I; }, get low_() { return low; },
-      end: function () { sc.fog = null; pad.close(); if (sh) sh.close(); X.el.classList.remove('mi-sm'); if (W && W.tk) W.tk.close(); if (W) W.g.traverse(function (m) { if (m.userData.g) m.geometry.dispose(); }); if (W) W.tx.forEach(function (o) { o.dispose(); }); own.forEach(function (o) { o.dispose(); }); } };
+      end: function () { if (I.end) I.end(); sc.fog = null; pad.close(); if (sh) sh.close(); X.el.classList.remove('mi-sm'); if (W && W.tk) W.tk.close(); if (W) W.g.traverse(function (m) { if (m.userData.g) m.geometry.dispose(); }); if (W) W.tx.forEach(function (o) { o.dispose(); }); own.forEach(function (o) { o.dispose(); }); } };
   };
 })(window);

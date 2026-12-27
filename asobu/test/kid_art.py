@@ -1,5 +1,5 @@
 # たまごから生まれる子の絵を、project-files の元の絵（1024px）から あそぶページ用（webp）に直す。
-# 使い方：python3 asobu/test/kid_art.py <悪魔の実ヒントのモンスター のフォルダ> [kid|fuse|egg|new|foe|番号 …]（書かなければ全部。new＝あとから足した子だけ、foe＝敵の顔だけ）
+# 使い方：python3 asobu/test/kid_art.py <悪魔の実ヒントのモンスター のフォルダ> [kid|fuse|egg|new|foe|番号 …]（書かなければ全部。new＝あとから足した子だけ、foe＝敵の顔だけ、pet＝はじめの仲間の2と3の姿）
 import json, os, sys
 from concurrent.futures import ProcessPoolExecutor
 from PIL import Image
@@ -21,8 +21,27 @@ def kid(job):
     cut = [x + box[0] / 1024 * z < -1, x + box[2] / 1024 * z > w + 1, y + box[1] / 1024 * z < -1]
     return f'切れている {k}_{st}_{p}' if any(cut) else ''
 
+# はじめの仲間（p1〜p4）の2と3の姿。元の絵の置き場・名前・向きが子ごとに違うので、ここで表にする。右向きの絵は左向きに返す
+def pets():
+    B, H = f'{SRC}/../ChatGPTの絵に寄せたBlender版/絵_1024', f'{SRC}/はじめの仲間_フェニ・ユニコの足りない絵/絵_1024'; o = {}
+    for k, d, n in (('p1', 'フェニックス', 'phoenix'), ('p2', 'ユニコーン', 'unicorn')):
+        for st in (2, 3): o[k, st] = ({p: f'{H}/{n}{st}_{POSE[p]}.png' if p in ('hit', 'ko') else f'{B}/{d}/{st}_{p}.png' for p in POSE if p != 'foe'}, 1.0, None, True)
+    for k, d, n, z in (('p3', 'はじめの仲間_ミナモ', 'minamo', {2: 0.97, 3: 1.03}), ('p4', 'はじめの仲間_シササ', 'sisako', {2: 0.99, 3: 1.06})):   # z＝姿の大きさ（フェニとユニコの同じ姿と背をそろえた）
+        for st in (2, 3): o[k, st] = ({p: f'{SRC}/{d}/絵_1024/{n}{st}_{POSE[p]}.png' for p in POSE if p != 'foe'}, z[st], json.load(open(f'{SRC}/{d}/データ.json', encoding='utf8'))['倍率'][str(st)], False)
+    return o
+
+def pet(job):
+    k, st, p, src, size, mul, right = job; im = Image.open(src).convert('RGBA')
+    if right: im = im.transpose(Image.FLIP_LEFT_RIGHT)
+    box = im.split()[3].point(lambda v: 255 if v > 60 else 0).getbbox(); w = 320 if p == 'idle' else round(320 * WIDE); z = round(320 * size * (mul[POSE[p]] if mul else 1))
+    im = im.resize((z, z), Image.LANCZOS); c = Image.new('RGBA', (w, w)); x, y = round(w / 2 - (box[0] + box[2]) / 2048 * z) if p == 'idle' else round(w / 2 - z / 2), round(w * FOOT - box[3] / 1024 * z)
+    c.paste(im, (x, y)); c.save(f'{OUT}/kid/{k}_{st}_{p}.webp', quality=86, method=4); return f'切れている {k}_{st}_{p}' if x + box[0] / 1024 * z < -1 or x + box[2] / 1024 * z > w + 1 or y + box[1] / 1024 * z < -1 else ''
+
 if __name__ == '__main__':
     for d in ('kid', 'fuse', 'egg'): os.makedirs(os.path.join(OUT, d), exist_ok=True)
+    if 'pet' in DO:
+        with ProcessPoolExecutor() as ex:
+            for m in ex.map(pet, [(k, st, p, q, z, m, r) for (k, st), (l, z, m, r) in pets().items() for p, q in l.items()]): m and print(m)
     if 'kid' in DO or 'new' in DO or ONLY:
         with ProcessPoolExecutor() as ex:
             for m in ex.map(kid, [(k, st, p) for k in (ONLY or (NEW if 'new' in DO else ART)) for st in STAGE for p in POSE]): m and print(m)

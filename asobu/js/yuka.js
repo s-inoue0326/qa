@@ -1,0 +1,53 @@
+// 床の絵：遊びが始まる場所の床に「何をするか」を 絵と短いひらがなで書く（本人の依頼 2026-12-28「スタート位置の床にゲームの内容を書く」）
+//   var m = Yuka.make(THREE, { e: ['ball', 'pins'], t: 'ころがして たおそう' }, 幅, { row: 横1行にする, deep: 奥へ のばす倍率, stand: 立てる });
+//   m … 平らに寝た板（手前＝+z が下。位置と向きは 遊びの側で決める）。m.set({ e, t }) で中身を変える。m.free() で片づける
+//   e … 絵の名前2〜3こ（間に矢印が付く）。js/annai.js の MONO と、下の KI。無い絵は KI に足す（まん中が 0,0、だいたい 50×50）
+//   t … ひらがな・カタカナ・数字で12文字まで（空白は数えない）。答え・きまりの中身は書かない。声は 今までの案内と 読み上げボタン（床の絵は しゃべらない）
+(function (root) {
+  'use strict';
+  var L = 'stroke="#2b2340" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+  function rect(x, y, w, h, c, r) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + (r || 0) + '" fill="' + c + '" ' + L + '/>'; }
+  function circ(x, y, r, c) { return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + c + '" ' + L + '/>'; }
+  function path(d, c) { return '<path d="' + d + '" fill="' + c + '" ' + L + '/>'; }
+  var KI = {
+    hand: '<g transform="translate(-24 -26)">' + path('M17 34V9a5 5 0 0 1 10 0v17l12 3c4 1 6 4 5 8l-3 13c-1 4-4 6-8 6H22c-3 0-5-1-7-4L5 38c-2-4 3-8 7-5z', '#fff') + '</g>',
+    flick: '<g transform="translate(-34 -18)">' + path('M17 34V9a5 5 0 0 1 10 0v17l12 3c4 1 6 4 5 8l-3 13c-1 4-4 6-8 6H22c-3 0-5-1-7-4L5 38c-2-4 3-8 7-5z', '#fff') + '</g>' + path('M20 24V-8H12L25-26 38-8H30V24z', '#ff8a1f'),
+    dig: rect(-3, -28, 6, 32, '#c98a4b', 2) + path('M-11-30h22v7h-22z', '#c98a4b') + path('M-13 2h26v10q0 12-13 17-13-5-13-17z', '#c9d3e0'),
+    gem: path('M-24-6-12-22h24L24-6 0 24z', '#ffd84a') + '<path d="M-24-6h48M-8-6 0 24 8-6 0-22z" fill="none" stroke="#2b2340" stroke-width="2.4" stroke-linejoin="round"/>',
+    nuri: path('M-26-6q-4-16 10-16 4-10 14-4 12-6 14 6 16 0 12 14 8 10-6 14-4 14-16 8-12 8-16-4-16 0-12-18z', '#ff8a1f'),
+    train: rect(-28, -4, 50, 20, '#3a62d8', 4) + rect(4, -24, 20, 24, '#ffcf4a', 3) + rect(-20, -18, 9, 14, '#2b2340', 1) + circ(-16, 18, 7, '#fff') + circ(12, 18, 7, '#fff'),
+    shop: rect(-22, -6, 44, 30, '#fff8e6', 2) + path('M-28-6-22-24h44l6 18z', '#ff5a4d') + rect(-6, 4, 14, 20, '#58b7f2', 1),
+    link: '<path d="M-24 10 0-12 24 10" fill="none" stroke="#ff2e88" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>' + circ(-24, 10, 13, '#ff8a1f') + circ(0, -12, 13, '#ff8a1f') + circ(24, 10, 13, '#ff8a1f'),
+    tasu: '<path d="M-22 0h44" stroke="#ff2e88" stroke-width="10" stroke-linecap="round"/>' + circ(-20, 0, 16, '#6fd08c') + circ(20, 0, 16, '#58b7f2') + '<path d="M-6 0H6M0-6V6" stroke="#2b2340" stroke-width="4" stroke-linecap="round"/>',
+    onaji: '<path d="M-16-8h32M-16 8h32" stroke="#2b2340" stroke-width="15" stroke-linecap="round"/><path d="M-16-8h32M-16 8h32" stroke="#ffd84a" stroke-width="8" stroke-linecap="round"/>',
+    narabi: circ(-26, 0, 10, '#58b7f2') + path('M0-13 12 9H-12z', '#ff5a4d') + circ(26, 0, 10, '#58b7f2'), hatena: rect(-22, -24, 44, 48, '#fff', 8) + '<path d="M-8-8q0-9 8-9t8 8q0 5-5 8-3 2-3 6" fill="none" stroke="#ff5a1f" stroke-width="6.5" stroke-linecap="round"/><circle cy="15" r="4" fill="#ff5a1f"/>',
+    mail: rect(-26, -17, 52, 34, '#fff', 4) + '<path d="M-24-15 0 5 24-15" fill="none" ' + L + '/>' + circ(0, 4, 5, '#ff5a4d'), shima: path('M-28 6h56l-8 16h-40z', '#f3dfa6') + path('M-24-4h48v10h-48z', '#7ccf5a') + '<path d="M8-6v-20" ' + L + '/>' + path('M8-26h16l-4 6 4 6H8z', '#ff5a4d'),
+    fusen: circ(0, -8, 17, '#ff6fa8') + '<path d="M0 9q8 8-2 18" fill="none" ' + L + '/>', kori: path('M-20-12 0-24 20-12v24L0 24-20 12z', '#bfe9ff') + '<path d="M-20-12 0 0 20-12M0 0v24" fill="none" stroke="#2b2340" stroke-width="2.4"/>',
+    daruma: circ(0, 10, 16, '#fff') + circ(0, -14, 11, '#fff') + '<circle cx="-4" cy="-16" r="1.9"/><circle cx="4" cy="-16" r="1.9"/><path d="M-9-4H9" stroke="#ff5a4d" stroke-width="5" stroke-linecap="round"/>'
+  };
+  var MARU = { jump: 1, fast: 1, check: 1, play: 1 };   // 白い印は オレンジの丸の上に
+  function svgOf(k) { var M = root.Annai && root.Annai.MONO || {}, s = KI[k] || M[k] || ''; return MARU[k] && !KI[k] ? circ(0, 0, 23, '#ff8a1f') + s : s; }
+  var FONT = '"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif', pics = {};
+  function pic(k) { return pics[k] || (pics[k] = new Promise(function (ok) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = function () { ok(null); }; i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="-40 -40 80 80">' + svgOf(k) + '</svg>'); })); }
+  function text(g, t, x, y, px, max) { g.font = '900 ' + px + 'px ' + FONT; var w = g.measureText(t).width; if (w > max) { px = Math.floor(px * max / w); g.font = '900 ' + px + 'px ' + FONT; w = max; } g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = px * 0.24; g.strokeStyle = '#2b2340'; g.strokeText(t, x, y); g.fillStyle = '#fff'; g.fillText(t, x, y); return w; }
+  function arrow(g, x, y, s) { g.beginPath(); [[-1, -0.35], [0.1, -0.35], [0.1, -0.95], [1, 0], [0.1, 0.95], [0.1, 0.35], [-1, 0.35]].forEach(function (p, i) { g[i ? 'lineTo' : 'moveTo'](x + p[0] * s, y + p[1] * s); }); g.closePath(); g.lineJoin = 'round'; g.lineWidth = s * 0.5; g.strokeStyle = '#2b2340'; g.stroke(); g.fillStyle = '#ffd84a'; g.fill(); }
+  function make(T, o, w, q) {
+    q = q || {}; var W = 1024, H = q.row ? 168 : 400, cv = document.createElement('canvas'), g = cv.getContext('2d'), tx, m, no = 0; cv.width = W; cv.height = H;
+    tx = new T.CanvasTexture(cv); tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 4;
+    var geo = new T.PlaneGeometry(w, w * H / W * (q.deep || 1)); if (!q.stand) geo.rotateX(-Math.PI / 2);
+    m = new T.Mesh(geo, new T.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.renderOrder = 1; m.visible = false;
+    m.set = function (o) {
+      var key = JSON.stringify(o), my; if (m.key === key) return m; m.key = key; my = ++no; if (!o) { m.visible = false; return m; }
+      Promise.all(o.e.map(pic)).then(function (l) {
+        if (my !== no) return; g.clearRect(0, 0, W, H); g.beginPath(); var r = 46, p = 9; g.moveTo(p + r, p); g.arcTo(W - p, p, W - p, H - p, r); g.arcTo(W - p, H - p, p, H - p, r); g.arcTo(p, H - p, p, p, r); g.arcTo(p, p, W - p, p, r); g.closePath(); g.fillStyle = 'rgba(38,52,120,.62)'; g.fill(); g.lineWidth = 11; g.strokeStyle = 'rgba(255,255,255,.95)'; g.stroke(); var n = l.length, s = q.row ? 142 : 226, gap = q.row ? 62 : 118, all = n * s + (n - 1) * gap, x, y = q.row ? H / 2 : 118, tw = 0, i;
+        if (q.row) { g.font = '900 84px ' + FONT; tw = Math.min(g.measureText(o.t).width, W - all - 60); } x = (W - all - (q.row ? tw + 26 : 0)) / 2;
+        for (i = 0; i < n; i++) { if (l[i]) g.drawImage(l[i], x, y - s / 2, s, s); x += s; if (i < n - 1) { arrow(g, x + gap / 2, y, gap * 0.27); x += gap; } }
+        if (q.row) text(g, o.t, x + 26, y + 4, 84, tw); else { g.font = '900 118px ' + FONT; tw = Math.min(g.measureText(o.t).width, W - 50); text(g, o.t, (W - tw) / 2, 316, 118, W - 50); }
+        tx.needsUpdate = true; m.visible = true;
+      }); return m;
+    };
+    m.free = function () { no++; if (m.parent) m.parent.remove(m); geo.dispose(); tx.dispose(); m.material.dispose(); };
+    return m.set(o);
+  }
+  root.Yuka = { make: make, KI: KI, has: function (k) { return !!svgOf(k); } }; if (typeof module !== 'undefined') module.exports = root.Yuka;
+})(typeof window === 'undefined' ? globalThis : window);

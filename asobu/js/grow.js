@@ -4,7 +4,7 @@
   'use strict';
   function make(R, G) {
     var L = R.learn, T = {}, N = 10, NA = T.nao = (typeof module !== 'undefined' ? require('./naoshi.js') : root.Naoshi).make(L);                                             // 1学年＝10段＝10章（ボス10体）
-    T.create = function () { return { lv: 1, exp: 0, bank: 0, won: 0, now: 1, bad: 0, run: 0, st: {}, seen: {}, miss: [], train: 0, hot: [], pv: 2 }; };
+    T.create = function () { return { lv: 1, exp: 0, bank: 0, won: 0, now: 1, bad: 0, run: 0, st: {}, seen: {}, miss: [], train: 0, hot: [], pv: 2, ps: 1 }; };
     // 段の番号は quiz.js の SETS の番号。学年ごとの並びは rules.json の learn.grades。1年→4年と つながった1本の道として使い、g.grade（学年）と g.from（その学年の何段目から）の所から 1章に1段ずつ進む
     // g.base＝学年を決めた時に もう勝っていたボスの数。途中で変えても、レベルと章はそのまま、段だけが新しい所から始まる。g.grade が無い前の記録は 0（1〜10 の並び）のまま
     var ROAD = Object.keys(L.grades).filter(function (k) { return k !== '0'; }).sort().reduce(function (a, k) { return a.concat(L.grades[k]); }, []);
@@ -150,6 +150,11 @@
     T.palFix = function (g, kids) {
       if (g.pv >= 2) return false; var P = g.pal || (g.pal = {}); g.pv = 2;
       kids.forEach(function (id) { var p = P[id] || (P[id] = { n: 0, d: 0, last: '' }); p.st = p.n >= 50 && p.d >= 2 ? 3 : 2; }); return true;
+    };
+    // はじめの仲間が進化しなかった版の記録を1度だけ直す（g.ps が目印）。もうレベル4から先まで遊んでいる子の仲間は、あと1問で1回目の進化。進化の場面を見られるように、姿は変えておかない
+    T.petFix = function (g, pets) {
+      if (g.ps) return false; var P = g.pal || (g.pal = {}), v = R.egg.evolve[0]; g.ps = 1;
+      if (g.lv >= 4) pets.forEach(function (id) { if (!P[id]) P[id] = { n: v.n - 1, d: v.days - 1, last: '', st: 1 }; }); return true;
     };
     T.evoStat = function (g, id) { var st = T.stage(g, id); return st < 2 ? 0 : 1 + (R.egg.evolve[st - 2].rate - 1) / R.stageBonus; };   // G.stats の opt.stage に そのまま渡す値
     T.trained = function (g) { g.train++; };                                                  // まちがえた問題の とっくん（5問）を1回やり終えた

@@ -11,14 +11,21 @@ function ng() { bad++; console.log.apply(console, ['NG'].concat([].slice.call(ar
   async function one(z, kind) {
     var w = +z.split('x')[0], h = +z.split('x')[1], cx = await br.newContext({ viewport: { width: w, height: h }, hasTouch: true }), p = await cx.newPage(); p.setDefaultTimeout(15000); var H = await require('./play.js')(p), nm = z + '_' + kind; p.on('pageerror', function (e) { ng(nm, e.message); });
     var shot = async function (k) {
-      var c = await p.evaluate(function () { return [].slice.call(document.querySelectorAll('.cmd button,.cmd .qz,.cmd .qn,.cmd .q0,.cmd .hd,.talk')).filter(function (b) { var q = b.getBoundingClientRect(); return q.width && (q.right > innerWidth + 1 || q.left < -1 || q.bottom > innerHeight + 1); }).map(function (b) { return b.textContent.slice(0, 12); }); });
+      // 問題が替わった直後の一瞬は、下の箱がのびきっていない。少し待っても切れたままの時だけ NG にする
+      for (var c, j = 0; j < 6; j++) { if (j) await p.waitForTimeout(150); c = await p.evaluate(function () { return [].slice.call(document.querySelectorAll('.cmd button,.cmd .qz,.cmd .qn,.cmd .q0,.cmd .hd,.talk')).filter(function (b) { var q = b.getBoundingClientRect(); return q.width && (q.right > innerWidth + 1 || q.left < -1 || q.bottom > innerHeight + 1); }).map(function (b) { return b.textContent.slice(0, 12); }); }); if (!c.length) break; }
       if (c.length) ng(nm, k, '切れ', c.join('/')); await p.screenshot({ path: OUT + '/' + nm + '_' + k + '.png' });
     };
     await p.goto(url); await p.waitForSelector('#go');
     await p.evaluate(async function (kind) { var g = async function (f) { return (await fetch('data/' + f)).json(); }, C = GameCore.make(await g('rules.json'), GameRules, await g('town.json'), QuizKyouka), s = C.newSave(5); s.hero.name = 'アオ'; s.hero.kind = 'girl'; s.hero.lv = 6; s.hero.w = 'w3'; s.friends = ['p1', 'k027', 'k138', 'e01']; s.friend = 'k138'; s.hero.pv = 2; s.coin = 100; s.seen = { craft: 1, walk: 1, n2: 1, quiz: 1, type: 1, fuse: 1, def: 1 }; C.setMath(s, 1, 5); C.setKanji(s, 2, 0); C.setAns(s, kind === 'yukkuri' && innerWidth > 1000 ? 'pick' : 'step'); s.opt.auto = 1; if (kind === 'chiisai') s.think = 'young'; s.restQ = { m: 'many' }; s.grade.word = 0; s.beaten = { e18: 1, e25: 1 }; s.bag.ku = 30; s.clear = 2; s.run[2] = { i: 1, foes: ['e11', 'e18', 'e18'] }; delete s.pos; await GameSave.put(s); }, kind);
     await p.reload(); await p.click('#go'); await p.waitForTimeout(400); if (await p.locator('.ov .list').count()) await p.locator('.list button').nth(1).click(); await p.waitForSelector('#fd,.skip'); if (await p.locator('.skip').count()) await p.click('.skip'); await p.waitForSelector('#fd'); await p.waitForTimeout(500); for (var i = 0; i < 8 && await p.locator('.talk').count(); i++) { await p.locator('.talk').click({ timeout: 900 }).catch(function () {}); await p.waitForTimeout(250); }
     await p.waitForFunction(function () { return window.Walk && Walk.now && document.querySelector('#fd') === Walk.now.canvas; });
-    await p.evaluate(function () { return fetch('data/field.json').then(function (r) { return r.json(); }).then(function (F) { var e = F.ev.filter(function (x) { return x.id === 'n3b'; })[0], q = e.after || e.at; Walk.now.go(q[0], q[1], e); Clock.boost = 3; }); });
+    // 敵の所まで歩く。始まってすぐの、まだ動けない間（walk.js の busy）に出した行き先は消えるので、戦いに入るまで出し直す（PCが混んでいる時だけ、始まりの場所で止まっていた）
+    await p.evaluate(async function () { var F = await (await fetch('data/field.json')).json(); window.__go = F.ev.filter(function (x) { return x.id === 'n3b'; })[0]; Clock.boost = 3; });
+    for (var w0 = Date.now(); !await p.locator('.arena').count(); await p.waitForTimeout(200)) {
+      if (Date.now() - w0 > 60000) { await shot('0歩けない'); throw new Error('戦いに入れない'); }
+      if (await p.locator('.talk').count()) await p.locator('.talk').click({ timeout: 500 }).catch(function () {});
+      else await p.evaluate(function () { var e = window.__go, q = e.after || e.at; if (Walk.now && document.querySelector('#fd') === Walk.now.canvas && Walk.now.idle()) Walk.now.go(q[0], q[1], e); });
+    }
     var n = 0, typed = 0, fled = 0, weak = 0, help = 0, blank = 0, won = 0, log = [], hd = '', first = function () { return p.locator('.cmd .flw').count(); };
     for (var i = 0; i < 400 && !fled && !won && n < 9; i++) {
       hd = await H.text('.cmd .hd .grow'); if (/にげて/.test(hd)) { fled = 1; await shot('9逃げた'); await p.waitForSelector('.talk'); await shot('9話'); break; }
