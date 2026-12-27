@@ -264,7 +264,8 @@
     // 1回目で合うと、別の日にもう一度出て、また合えば終わり。まちがえた問題は、次の日から、合うまで出る
     C.packs = function () { return []; };                            // ui.js が Pack.all に替える
     // p.w＝この端末で だれか1人のために撮った紙。その子（s.pack.own に番号がある子）だけに出す
-    C.packOf = function (s) { var g = s.pack && s.pack.g, o = s.pack && s.pack.own || {}; return s.pack ? C.packs().filter(function (p) { return o[p.id] || !p.w && p.g === g; }).sort(function (a, b) { return (o[a.id] || 0) !== (o[b.id] || 0) ? (o[b.id] || 0) - (o[a.id] || 0) : a.d < b.d ? 1 : a.d > b.d ? -1 : a.id < b.id ? 1 : -1; }) : []; };
+    // 食べている紙・解きかけの紙を先に。同じ問題の紙が2枚届いた時に、解いた分が消えないように（packDue は、先の紙の方だけを数える）
+    C.packOf = function (s) { var g = s.pack && s.pack.g, o = s.pack && s.pack.own || {}, on = function (p) { return s.ow && s.ow.p === p.id ? 2 : s.pack.st[p.id] ? 1 : 0; }; return s.pack ? C.packs().filter(function (p) { return o[p.id] || !p.w && p.g === g; }).sort(function (a, b) { return on(a) !== on(b) ? on(b) - on(a) : (o[a.id] || 0) !== (o[b.id] || 0) ? (o[b.id] || 0) - (o[a.id] || 0) : a.d < b.d ? 1 : a.d > b.d ? -1 : a.id < b.id ? 1 : -1; }) : []; };
     C.packDue = function (s, day) {                                  // 今日やる問題。新しい物→まちがえた物→別の日の確かめ。今日まちがえた物（z.m）は、その場で直したら今日は終わり（直す前にやめた物 z.q は、今日も出る）。答えを見た直後ではなく、次の日に もう一度
       var l = [], had = {}; C.packOf(s).forEach(function (p) { var S = s.pack.st[p.id] || {}; p.q.forEach(function (x, i) { var z = S[i]; var h = x && x[0] + '|' + x[1]; if (!x || had[h] && had[h] !== p.id) return; had[h] = p.id;   // 同じ問題が2つのまとまりにあっても、1つに数える
         if (!z || (z.m !== day || z.q) && (z.r < 1 || (z.r < R.pack.days && z.d < day))) l.push({ p: p, i: i, o: !z ? 0 : z.r < 1 ? 1 : 2, n: z ? z.n : 0 }); }); });
@@ -294,7 +295,8 @@
     // 今日の分を用意して返す。日が変わったら作り直し、紙の無い日の途中で紙が届いたら、紙の分に替える
     C.owDay = function (s, day) {
       var o = s.ow, p; if (!o || o.d !== day || o.N == null) o = owRound(s, day, '', C.owQuota(s));
-      if (o.k === 'free' && !o.end && (p = C.owPaper(s, day))) { o = owRound(s, day, p, 0); }
+      // 食べている紙が、この子の紙でなくなった時（学校の学年を変えた・もう出さない紙になった）も、次の紙に替える。替えないと、届いた宿題が出ない（t＝端末の中の紙。p は後から通信で届くので、まだ見えないだけのことがある）
+      if ((o.k === 'free' || /^t/.test(o.p) && !C.packOf(s).some(function (q) { return q.id === o.p; })) && !o.end && (p = C.owPaper(s, day))) { o = owRound(s, day, p, 0); }
       if (o.k === 'pk') { var l = owList(s, day, o.p).length; o.N = Math.max(o.N, o.ok + o.dr + l); o.left = l; if (!l && !o.N) return owRound(s, day, '', C.owQuota(s)); } else o.left = o.n >= o.N * 2 ? 0 : Math.max(0, o.N - o.ok - o.dr);
       return o;
     };
