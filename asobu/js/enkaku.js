@@ -1,0 +1,95 @@
+// 遠隔（2026-12-27、本人依頼「外からいじれるようにしてください」）。親の画面（/qa/enkaku/）や Claude が送った変更を、この端末が自動で受け取り、戦いの合間に入れる。
+// ・つないだ端末（../hikae/ と同じ鍵）だけ。受け口は、中継の 遠隔.gs の enGet。
+// ・変えられるのは KEYS に書いた項目だけ。値も、決めた物しか通さない（check）。プログラムや文は受け取らない。
+// ・変える前の値を s.en.log に残し、親の画面から戻せる（undo）。念のため、変える前の記録の丸ごとの写しも別の入れ物（kids_save_en）に5つまで残す。記録を消す項目は作らない。
+// ・名前（主人公・仲間に付けた名前）は送らない。記録の番号・レベル・設定だけ。
+(function (root) {
+  'use strict';
+  var FIRST = ['p1', 'p2', 'p3'], OPT = ['bgm', 'sound', 'low', 'yomi', 'ruby', 'still', 'slow', 'wait', 'free', 'auto', 'calm', 'noauto'], OSOPT = ['mode', 'len', 'lenBy', 'noauto', 'slow', 'wait', 'free', 'still', 'low', 'calm', 'yomi', 'auto'], KEEP = 12, COPY = 5, COIN = 9999;
+  var HG = ['grade', 'from', 'base', 'adv', 'now', 'bad', 'run', 'pass', 'up'];   // 学年を替えた時に変わる、主人公の欄
+  function one(l) { return function (v) { return l.indexOf(v) >= 0; }; }
+  function flag(v) { return v === true || v === false; }
+  var KEYS = {
+    first: one(FIRST), friend: function (v) { return typeof v === 'string' && /^[a-z]\d{1,3}$/.test(v); }, os: one(['g1', 'g2', 'g3', 'g4', 'y5', 'y3']), calmset: flag, ans: one(['pick', 'step', 'self']), rq: one(['many', 'norm', 'few']), mode: one(['easy', 'normal', 'hard']), len: one([0, 10, 20, 30]),
+    austop: function (v) { return v === true; },   // 地図のオートを止める。その場で1回だけ効く（記録には残らない）
+    coin: function (v) { return Number.isInteger(v) && v !== 0 && Math.abs(v) <= COIN; }, undo: function (v) { return /^[0-9a-z]{6,20}$/.test(v); }
+  };
+  OPT.forEach(function (k) { KEYS['o_' + k] = flag; });
+  // 形が正しければ true。知らない項目が1つでもあれば、全部入れない
+  function check(c) { var k = c && typeof c === 'object' && !Array.isArray(c) ? Object.keys(c) : []; return k.length > 0 && k.length <= 20 && k.every(function (x) { return Object.prototype.hasOwnProperty.call(KEYS, x) && KEYS[x](c[x]); }) && (!('undo' in c) || k.length === 1) && !('calmset' in c && !('os' in c)); }
+  function copy(v) { return v === undefined ? null : JSON.parse(JSON.stringify(v)); }
+  function put(o, k, v) { if (v === null || v === undefined) delete o[k]; else o[k] = v; }
+  function has(s, id) { return s.en && s.en.log ? s.en.log.filter(function (x) { return x.id === id; })[0] || null : null; }
+  function once(c) { return c.austop && Object.keys(c).length === 1; }   // 戻す物が無い依頼
+  function starter(s) { return s.friends.filter(function (f) { return FIRST.indexOf(f) >= 0; })[0] || ''; }
+  // 1つの依頼を記録 s に入れる。D＝{ C, Small, day }。返すのは { ok } か { ng: わけ }。同じ番号は2回入れない
+  function apply(s, id, c, D) {
+    if (has(s, id)) return { ok: 1, again: 1 }; if (!check(c)) return { ng: 'katachi' }; if (!s.friend || !Array.isArray(s.friends)) return { ng: 'mada' };
+    var L = (s.en = s.en || { log: [] }).log, w = {}; if ('undo' in c) {
+      var t = has(s, c.undo), last = L.filter(function (x) { return !x.off && !x.c.undo && !once(x.c); }).pop(); if (!t || t.off || t.c.undo) return { ng: 'nai' }; if (t !== last) return { ng: 'jun' };   // 新しい物から順に戻す
+      back(s, t); t.off = 1;
+    } else {
+      // 先に全部たしかめる（半分だけ入ることがないように）
+      if (c.first && !starter(s)) return { ng: 'nai' }; var fr = c.friend; if (fr && s.friends.indexOf(fr) < 0 && fr !== c.first || fr && c.first && fr === starter(s) && fr !== c.first) return { ng: 'nakama' };
+      if ('os' in c) { w.os = { opt: copy(s.opt), ans: s.ans ? s.ans.m || null : null, pack: s.pack ? s.pack.g : null, small: copy(s.small), san: s.san ? copy(s.san.on) : null, grade: copy(s.grade), hg: HG.reduce(function (o, k) { o[k] = copy(s.hero[k]); return o; }, {}) }; Object.keys(w.os.opt).forEach(function (k) { if (OSOPT.indexOf(k) < 0) delete w.os.opt[k]; }); D.C.osusume(s, c.os, !!c.calmset, D.Small); }
+      if (c.first) { var a = starter(s), i = s.friends.indexOf(a), j = s.friends.indexOf(c.first); w.first = { from: a, to: c.first, had: j >= 0, friend: s.friend }; if (a !== c.first) { if (j >= 0) s.friends[j] = a; s.friends[i] = c.first; if (s.friend === a) s.friend = c.first; } }
+      if (fr) { w.friend = s.friend; s.friend = fr; }
+      if ('ans' in c) { w.ans = s.ans ? s.ans.m || null : null; D.C.setAns(s, c.ans); }
+      if ('rq' in c) { w.rq = s.restQ ? s.restQ.m : null; s.restQ = { m: c.rq }; }
+      if ('mode' in c) { w.mode = s.opt.mode; s.opt.mode = c.mode; }
+      if ('len' in c) { w.len = s.opt.len || 0; w.lenBy = s.opt.lenBy || null; s.opt.len = c.len; s.opt.lenBy = 1; delete s.more; }   // lenBy＝自分で選んだ印（無いと、時間の上限は効かない）
+      OPT.forEach(function (k) { if ('o_' + k in c) { w['o_' + k] = !!s.opt[k]; s.opt[k] = c['o_' + k]; } });
+      if ('coin' in c) { var n = Math.max(0, (s.coin || 0) + c.coin); w.coin = n - (s.coin || 0); s.coin = n; }
+    }
+    L.push({ id: id, at: D.now || Date.now(), c: c, was: w }); s.en.log = L.slice(-KEEP); return { ok: 1 };
+  }
+  // 変えた項目だけを、変える前の値へ。その後に進んだ分（レベル・解いた問題・新しい仲間・稼いだコイン）はそのまま
+  function back(s, t) {
+    var w = t.was; if ('coin' in w) s.coin = Math.max(0, (s.coin || 0) - w.coin);
+    OPT.forEach(function (k) { if ('o_' + k in w) s.opt[k] = w['o_' + k]; }); if ('len' in w) { s.opt.len = w.len; put(s.opt, 'lenBy', w.lenBy); } if ('mode' in w) s.opt.mode = w.mode; if ('rq' in w) s.restQ = { m: w.rq || 'norm' }; if ('ans' in w) put(s.ans = s.ans || {}, 'm', w.ans);
+    if ('friend' in w && s.friend === t.c.friend && s.friends.indexOf(w.friend) >= 0) s.friend = w.friend;   // その後に子どもが選び直していたら、そのまま
+    if (w.first && w.first.from !== w.first.to) { var f = w.first, i = s.friends.indexOf(f.to), j = s.friends.indexOf(f.from), on = s.friend; if (i >= 0) { if (j >= 0) { s.friends[i] = f.from; s.friends[j] = f.to; } else s.friends[i] = f.from; if (on === f.to && f.friend === f.from) s.friend = f.from; if (s.friends.indexOf(s.friend) < 0) s.friend = f.from; } }
+    if (w.os) { var o = w.os; OSOPT.forEach(function (k) { put(s.opt, k, o.opt[k]); }); put(s.ans = s.ans || {}, 'm', o.ans); if (s.pack) s.pack.g = o.pack || 0; if (!(s.small && o.small && s.small.age === o.small.age)) put(s, 'small', o.small);   // 同じ年齢の入口のままなら、その後の進みを残す
+      if (s.san) put(s.san, 'on', o.san); if (o.hg.grade != null && o.hg.grade !== s.hero.grade || o.hg.grade == null) { HG.forEach(function (k) { put(s.hero, k, o.hg[k]); }); put(s, 'grade', o.grade); } }
+  }
+  // 親の画面に出す、今の値。名前は入れない
+  function state(id, s, C) {
+    var o = {}; OPT.forEach(function (k) { o[k] = s.opt && s.opt[k] ? 1 : 0; });
+    return { id: id, kind: s.hero && s.hero.kind === 'girl' ? 'girl' : 'boy', lv: s.hero && s.hero.lv || 1, coin: s.coin || 0, friend: s.friend || '', first: s.friends ? starter(s) : '', friends: (s.friends || []).slice(0, 220).join(','), ans: s.ans && s.ans.m || 'step', rq: s.restQ && s.restQ.m || 'norm', mode: s.opt && s.opt.mode || 'normal', len: s.opt && s.opt.len || 0, opt: o, small: s.small && s.small.age || 0, sch: s.pack && s.pack.g || 0, at: s.at || 0, log: (s.en && s.en.log || []).slice(-6).map(function (x) { return { id: x.id, at: x.at, off: x.off ? 1 : 0, c: x.c }; }) };
+  }
+  var X = { KEYS: KEYS, OPT: OPT, FIRST: FIRST, check: check, apply: apply, state: state, has: has, once: once };
+  if (typeof module !== 'undefined') { module.exports = X; return; }
+  root.Enkaku = X;
+
+  var H = null, O = null, me = null, Q = [], since = {}, bad = {}, dirty = false, busy = false, doing = false, wait = 0, sent = '', EVERY = 20000;
+  function keepCopy(who, id, s) {                  // 変える前の写し。作れなくても、変える前の値は s.en に残るので進める
+    return new Promise(function (ok) {
+      setTimeout(ok, 3000); var q = indexedDB.open('kids_save_en', 1); q.onupgradeneeded = function () { q.result.createObjectStore('save'); }; q.onerror = function () { ok(); };
+      q.onsuccess = function () { var d = q.result, t = d.transaction('save', 'readwrite'), S = t.objectStore('save'), r = S.getAllKeys(IDBKeyRange.bound(who + '|', who + '|\uffff')); r.onsuccess = function () { r.result.slice(0, Math.max(0, r.result.length - COPY + 1)).forEach(function (k) { S.delete(k); }); S.put(JSON.parse(JSON.stringify(s)), who + '|' + ('0000000000000' + Date.now()).slice(-13) + '|' + id); }; t.oncomplete = t.onerror = t.onabort = function () { d.close(); ok(); }; };
+    });
+  }
+  // 今の様子を送り、たまっている依頼をもらう
+  async function ask() {
+    if (busy || document.hidden || !H || Date.now() < wait) return; busy = true;
+    try {
+      if (!await H.cred()) return; me = me || await H.me(); var cur = O.id(), S = (await O.all()).map(function (k) { return k.id === cur ? { id: cur, v: O.save() } : k; }).filter(function (k) { return k.v && k.v.v === 1 && k.v.friend; });
+      if (dirty) { if (!await O.put()) return; dirty = false; }
+      var done = []; Q.forEach(function (q) { var k = S.filter(function (x) { return x.id === q.who; })[0]; if (bad[q.id]) done.push({ id: q.id, ng: bad[q.id] }); else if (!k) done.push({ id: q.id, ng: 'nai' }); else if (has(k.v, q.id)) done.push({ id: q.id, ok: 1 }); });
+      var kids = S.slice(0, 8).map(function (k) { return state(k.id, k.v); }), j = JSON.stringify(kids.map(function (k) { return Object.assign({}, k, { at: 0 }); })), x = { dev: me.id, name: me.name, now: cur, done: done }; if (j !== sent) x.kids = kids;
+      var r = await H.call('enGet', [x]); if (x.kids) sent = j; if (r && r.want) sent = ''; var ids = done.map(function (d) { return d.id; });
+      Q = (r && Array.isArray(r.q) ? r.q : []).filter(function (q) { return q && /^[0-9a-z]{6,20}$/.test(q.id) && /^(main|p\d)$/.test(q.who) && ids.indexOf(q.id) < 0; }); Q.forEach(function (q) { since[q.id] = since[q.id] || Date.now(); });
+      if (Q.some(function (q) { return S.some(function (k) { return k.id === q.who && has(k.v, q.id); }); })) setTimeout(ask, 1500);   // もう入れてある（前に、入れた知らせが届かなかった）。すぐ知らせ直す
+    } catch (e) { wait = Date.now() + (/KEY_NG|NG_FN|不明|unknown/i.test(e && e.message) ? 600000 : 45000); } finally { busy = false; }
+  }
+  // 区切りのよい所で入れる。1つずつ。いま遊んでいる子の分だけ（ほかの子の分は、その子が遊ぶ時まで待つ）
+  async function put1() {
+    if (doing || busy || document.hidden || !Q.length || dirty) return; var cur = O.id(), s = O.save(), q = Q.filter(function (x) { return x.who === cur && !bad[x.id] && !has(s, x.id); })[0]; if (!q || !O.ready(Date.now() - since[q.id] > 60000)) return;
+    doing = true; try {
+      await keepCopy(cur, q.id, s); if (O.save() !== s || O.id() !== cur || !O.ready(true)) return;
+      var r = apply(s, q.id, q.c, O); if (r.ng) { bad[q.id] = r.ng; return; } O.shown(q.c); dirty = true; dirty = !await O.put();
+    } catch (e) { console.error(e); bad[q.id] = 'dame'; } finally { doing = false; if (!dirty) ask(); }
+  }
+  // o＝{ C, Small, save(): 今の記録, id(): その番号, all(): 端末の全員, put(): 保存, ready(急ぎか), shown(依頼): 画面を描き直す }
+  X.start = function (o) { O = o; (function look(n) { H = root.Hikae || null; if (!H) { if (n) setTimeout(function () { look(n - 1); }, 1000); return; } setTimeout(ask, 3000); setInterval(ask, EVERY); setInterval(put1, 700); document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(ask, 800); }); })(30); };
+  X.now = function () { return ask(); };
+})(typeof window === 'undefined' ? globalThis : window);
