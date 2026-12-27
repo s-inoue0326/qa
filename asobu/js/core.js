@@ -139,7 +139,7 @@
       if (s.wm === undefined) { var K = s.hero.kana || {}, t = 0, o = 0, l = s.kanR || []; Object.keys(K).forEach(function (k) { t += K[k].t || 0; o += K[k].o || 0; }); s.wm = C.kanaOn(s) && t > 5 ? o / t < 0.5 ? 2 : 0 : l.length > 5 && l.reduce(add, 0) / l.length < 0.5 ? 2 : 0; }
       return s.wm > 1;
     };
-    C.wrote = function (s, r, traced) { var bad = r.g === 'miss' || (r.list || []).some(function (a) { return a.g === 'miss'; }); s.wm = traced ? bad ? 3 : 1 : bad ? Math.min(2, (s.wm || 0) + 1) : 0; };   // 言葉は、1字でも「ちがう」なら外れ。3＝なぞりも外れた：次の1回は、書かずに選ぶ問題
+    C.wrote = function (s, r, traced) { var bad = r.g === 'miss' || r.miss || (r.list || []).some(function (a) { return a.g === 'miss' || a.miss; }); s.wm = traced ? bad ? 3 : 1 : bad ? Math.min(2, (s.wm || 0) + 1) : 0; };   // 言葉は、1字でも「ちがう」なら外れ。3＝なぞりも外れた：次の1回は、書かずに選ぶ問題
     C.tooHard = function (s, k, day) { var g = s.hero, o = g.skip = g.skip || {}; Object.keys(o).forEach(function (x) { if (o[x] !== day) delete o[x]; }); o[k] = day; };   // 「やさしくする」を押した段は、今日は出さない
     C.restMode = function (s) { return s.restQ && R.rest[s.restQ.m] ? s.restQ.m : 'norm'; };
     // 手書き（受ける番）は、1つの戦いで R.rest.write 回まで（ボス・伝説は boss 回）。あとは、書かなくても受けられる。B.wr＝この戦いで書いた回数
