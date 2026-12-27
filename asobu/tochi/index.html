@@ -2,7 +2,7 @@
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>自分の土地</title>
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="robots" content="noindex">
 <style>html,body{margin:0;height:100%;overflow:hidden;background:#8fd6ff;overscroll-behavior:none}</style></head><body>
-<script src="../js/clock.js"></script><script src="tochi.js?t=3"></script>
+<script src="../js/yoru.js?v=91"></script><script src="../js/clock.js"></script><script src="tochi.js?t=3"></script>
 <script>
 // 土地だけを試すページ。記録は残さない（あそぶページからは Tochi.open を直接呼ぶ）。?s=1 で5・6さい
 (function go() { Tochi.open({ small: /[?&]s=1/.test(location.search), pal: { idle: '../../game/b_pet_unicorn_1_idle.webp', joy: '../../game/b_pet_unicorn_1_joy.webp' }, onRest: function () { return 'HPとMPが全回復《ぜんかいふく》した！'; }, onOld: function (d) { window.OLD = d; }, old: window.OLD, who: /girl/.test(location.search) ? 'girl_fudan_twin5' : 'boy_fudan', data: window.DATA || null, have: window.HAVE, onSave: function (d) { window.DATA = d; } }).then(go); })();
