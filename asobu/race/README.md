@@ -7,7 +7,7 @@
 ## 呼び方
 
 ```html
-<script src="race/race.js?r=16"></script>
+<script src="race/race.js?r=17"></script>
 ```
 ```js
 Race.open({
@@ -129,3 +129,11 @@ Race.open({
 - obake：夜。道を横切るおばけ（movers 'oba'。ころがらず ふわふわし、顔は走ってくる人の方。こわくしない）、トンネル、分かれ道。
 - 物は `m/props3.glb`（project-files 作り方/ の props3.py）、コースの表は courses_new2.py。
 - 星のカップ＝okashi・omocha・obake。コースを選ぶ画面は横長で4列2段（7本＋カップの箱）。8本目を足すときは この画面の並びから考える。
+
+## 始まりの案内（?r=17〜）
+レースの前に、やること・うごかしかたを手本の絵と声で伝える。出し方は共通の部品 `../js/annai.js`、文と手本の絵は `bun.js`。
+- 遊び方ごと（solo・cup・small・party・vs）に、1回開く間に1回だけ。1回目は札を全部、2回目からは目的だけ読んで自動で始まる（回数は Annai が端末の localStorage 'annai' に覚える。レースの記録とは別）
+- 続きから（from）で問題・レースの途中へもどる時は出さない。一時停止の「あそびかた」で聞き直せる
+- コントローラーの時は、手本に指を描かない（画面のボタンが出ないため）。1台で2〜4人の時、聞いている間にだれかが抜けたら参加の画面にもどる
+- annai.js か bun.js が読めない時は、案内なしで始まる
+- 文を変えたら `node race/test/annai.js`（ふりがな・声の長さ15秒）
