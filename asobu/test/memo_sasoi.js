@@ -1,0 +1,14 @@
+// 計算メモのさそい（js/memo_sasoi.js）の決まりの点検。画面は test/memo_sasoi_look.js
+// node asobu/test/memo_sasoi.js
+var S = require('../js/memo_sasoi.js'), Q = require('../js/quiz.js'), R = require('../data/rules.json').memo, bad = 0;
+function is(k, a, b) { var ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) bad++; console.log(ok ? 'ok' : 'NG', k, ok ? '' : JSON.stringify(a) + ' ≠ ' + JSON.stringify(b)); }
+function op(t) { var r = S.read(t); return r ? r.op : null; }
+[['28 ＋ 7 は？', '＋'], ['37 ＋ 48 は？', '＋'], ['23 ＋ 45 は？', null], ['8 ＋ 5 は？', null], ['130 ＋ 50 は？', null], ['98 ＋ 47 は？', '＋'], ['346 ＋ 278 は？', '＋'], ['42 − 7 は？', '−'], ['52 − 38 ＝ □', '−'], ['13 − 8 は？', null], ['120 − 50 は？', null], ['58 − 23 は？', null], ['300 − 126 は？', '−'], ['7 × 8 は？', null], ['23 × 4 は？', '×'], ['30 × 4 は？', null], ['34 × 26 は？', '×'], ['56 ÷ 7 は？', null], ['38 ÷ 7 は？', '÷'], ['84 ÷ 4 は？', '÷'], ['80 ÷ 4 は？', null],
+  ['1.5 ＋ 2.7 は？', null], ['3/5 ＋ 1/5 は？', null], ['42 − 7 ＝ 30 ＋ □', null], ['3 ＋ 5 ＋ 28 は？', null], ['花が 48本。1本ふえると何本？', null], ['花が 48本。15本ふえると何本？', '文'], ['8時15分から 50分後は 何時何分？', null], ['「本」は 何画の 漢字？ 12画と 15画', null], ['２８＋７は？', '＋']].forEach(function (x) { is(x[0], op(x[0]), x[1]); });
+// 手本：書いた答えが本当に合っているか・いまの問題の答えを見せていないか
+['＋', '−', '×'].forEach(function (o) { for (var a = 11; a < 100; a++) for (var b = 2; b < 100; b++) { if (!S.need(a, o, b)) continue; var e = S.example({ op: o, a: a, b: b }), f = function (x, y) { return o === '＋' ? x + y : o === '−' ? x - y : x * y; }, n = {}; S.lesson(e[0], o, e[1]).forEach(function (l) { l.put.forEach(function (p) { if (p.y === 'ans') n[p.c] = p.t; }); }); if (n[1] * 10 + n[0] !== f(e[0], e[1]) || f(e[0], e[1]) === f(a, b)) { bad++; console.log('NG 手本', a, o, b, e); } } });
+// 足場：書いて合うと 2問ごとに1段減り、6問で消える。書かずに5問続けて合っても消える。続けて2問外れたら戻る
+function run(l) { var s = {}, z = S.box(s, '−'); z.d = 2; return l.split('').map(function (c) { S.count(z, c !== 'x', c === 'w', R); return S.step(z, R); }).join(''); }
+is('書いて合う', run('wwwwww'), '011223'); is('書かずに合う', run('ooooo'), '00003'); is('混ぜても進む', run('wowowwww'), '00111223'.slice(0, 8)); is('1問だけ外れても戻らない', run('wwwwx'), '01122'); is('続けて2問で1段戻る', run('wwwwxx'), '011221'); is('消えた後に続けて外れたら、はじめから', run('oooooxx'), '0000330');
+[[750, 478, true, 'iPad 戦い'], [750, 420, false, 'iPad 横の箱'], [400, 300, true, 'スマホ']].forEach(function (g) { ['＋', '×'].forEach(function (o) { var p = o === '×' ? { op: o, a: 34, b: 26 } : { op: o, a: 346, b: 278 }, G = S.grid(g[0], g[1], g[2], p); if (!G) return console.log('--', g[3], o, 'マスなし（せまい）'); var bx = g[2] ? [0, 0, 268, 70] : [g[0] - 268, g[1] - 70, g[0], g[1]], hit = G.x < bx[2] && G.x + G.c * G.cols > bx[0] && G.y < bx[3] && G.y + G.h > bx[1]; is(g[3] + o + ' ボタンと重ならず紙に入る ' + G.c, !hit && G.x >= 0 && G.y >= 0 && G.x + G.c * G.cols <= g[0] && G.y + G.h <= g[1], true); }); });
+console.log(bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0);

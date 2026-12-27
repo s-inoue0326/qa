@@ -21,7 +21,7 @@
   function build() {
     var c = document.createElement('style'); c.id = 'mmcss'; c.textContent = CSS; document.head.appendChild(c); el = document.createElement('div'); el.className = 'mm noruby novb';
     el.innerHTML = '<div class="mp"><svg preserveAspectRatio="xMinYMin meet"><g></g></svg></div><div class="mb">' + btn('u', '1つ戻す') + btn('c', '全部消す') + btn('e', '消しゴム') + btn('p', '書いて計算する') + '</div>'; document.body.appendChild(el); pad = el.querySelector('.mp'); svg = pad.firstChild; ink = svg.firstChild;
-    el.addEventListener('click', function (e) { var b = e.target.closest('[data-m]'); if (!b || !M) return; if (root.Sound) { Sound.unlock(); Sound.play('tap'); } var k = b.dataset.m; if (k === 'u' || k === 'c') lift(); if (k === 'p' && M.o && rub) tool(false); else if (k === 'p') { M.o = !M.o; tool(false); open(); } else if (k === 'e') tool(!rub); else if (k === 'u') { if (H.length) M.l = H.pop(); else M.l.pop(); draw(); } else { past(); M.l = []; size(); draw(); } save(); });
+    el.addEventListener('click', function (e) { var b = e.target.closest('[data-m]'); if (!b || !M) return; if (root.Sound) { Sound.unlock(); Sound.play('tap'); } var k = b.dataset.m; if (k === 'u' || k === 'c') lift(); if (k === 'p' && M.o && rub) tool(false); else if (k === 'p') { M.o = !M.o; tool(false); open(); if (root.Sasoi) Sasoi.tap(M.o); } else if (k === 'e') tool(!rub); else if (k === 'u') { if (H.length) M.l = H.pop(); else M.l.pop(); draw(); } else { past(); M.l = []; size(); draw(); } save(); });
     ['touchstart', 'touchmove', 'gesturestart'].forEach(function (k) { pad.addEventListener(k, function (e) { e.preventDefault(); }, { passive: false }); });   // 書いている間に、画面が動いたり 大きくなったりしない
     // 指の1本ごとに線を持つ（cur[指の番号]）。手のひらや ほかの指が先に触れていても、書いている指の線はいつでも引ける。
     // 前は1本だけを見ていたので、その1本の「はなした」が届かないと、ずっと書けなくなった（本人の指摘 2026-12-27）
@@ -78,7 +78,7 @@
   function place() {
     if (!now) return; var b = box.getBoundingClientRect(), W = innerWidth, H = innerHeight, bar = [].reduce.call(document.querySelectorAll('.top,#end'), function (m, e) { var r = e.getBoundingClientRect(); return r.height && r.top < 40 ? Math.max(m, r.bottom) : m; }, 0) + 6, g = 6;
     var L = [[g, bar, W - g, b.top - g], [g, bar, b.left - g, H - g], [b.right + g, bar, W - g, H - g], [g, Math.max(bar, b.bottom + g), W - g, box.closest('.qd') && b.top - bar > 60 ? 0 : H - g]].map(function (r) { return { r: r, v: Math.max(0, r[2] - r[0]) * Math.max(0, r[3] - r[1]) * (r[2] - r[0] < 180 || r[3] - r[1] < 90 ? 0.01 : 1) }; }).sort(function (x, y) { return y.v - x.v; })[0].r;
-    el.style.left = L[0] + 'px'; el.style.top = L[1] + 'px'; el.style.width = L[2] - L[0] + 'px'; el.style.height = Math.max(62, L[3] - L[1]) + 'px'; el.classList.toggle('tl', !!document.querySelector('.arena') && !document.querySelector('.mi,.rc')); el.classList.toggle('nr', L[2] - L[0] < 290); el.classList.toggle('see', !!document.querySelector('.snf:not(.no)')); size(); svg.setAttribute('viewBox', '0 0 ' + (M.w || 1) + ' ' + (M.h || 1));
+    el.style.left = L[0] + 'px'; el.style.top = L[1] + 'px'; el.style.width = L[2] - L[0] + 'px'; el.style.height = Math.max(62, L[3] - L[1]) + 'px'; el.classList.toggle('tl', !!document.querySelector('.arena') && !document.querySelector('.mi,.rc')); el.classList.toggle('nr', L[2] - L[0] < 290); el.classList.toggle('see', !!document.querySelector('.snf:not(.no)')); size(); svg.setAttribute('viewBox', '0 0 ' + (M.w || 1) + ' ' + (M.h || 1)); if (root.Sasoi) Sasoi.look(el, M, box);   // 使い方のさそい（memo_sasoi.js）
   }
   function text(e) { var c = e.cloneNode(true); [].forEach.call(c.querySelectorAll('rt,rp'), function (r) { r.remove(); }); return c.textContent.trim(); }
   function find() {
@@ -88,13 +88,13 @@
   }
   function look() {
     wait = false; var f = find(); if (f && f.done) { if (M && M.k) { M = null; save(); } f = null; }
-    if (!f) { if (now) { stop(); now = null; el.classList.remove('s'); document.documentElement.classList.remove('mm-on'); if (ro) ro.disconnect(); } return; }
+    if (!f) { if (now) { stop(); now = null; if (root.Sasoi) Sasoi.look(el, null); el.classList.remove('s'); document.documentElement.classList.remove('mm-on'); if (ro) ro.disconnect(); } return; }
     if (!el) build();
     if (!M || M.k !== f.t) { var was = M && M.o; M = held && held.k === f.t ? held : { k: f.t, w: 0, h: 0, l: [], o: !!was }; held = null; ink.innerHTML = ''; H = []; tool(false); save(); }   // 次の問題では白い紙に。開いたままなら、開いておく
     if (now !== f.e || box !== f.b) { now = f.e; box = f.b; if (root.ResizeObserver) { if (ro) ro.disconnect(); ro = new ResizeObserver(function () { place(); }); ro.observe(box); } }
     el.classList.add('s'); open(); draw();
   }
   function soon() { if (!wait) { wait = true; requestAnimationFrame(look); } }
-  var API = root.Memo = { keep: null, back: function (m) { held = m && m.k && m.l ? m : null; M = null; if (held) soon(); }, clear: function () { held = M = null; }, get now() { return M; } };
+  var API = root.Memo = { keep: null, back: function (m) { held = m && m.k && m.l ? m : null; M = null; if (held) soon(); }, clear: function () { held = M = null; }, open: function (v) { if (!M || M.o === v) return; M.o = v; tool(false); open(); save(); }, get now() { return M; } };
   document.addEventListener('DOMContentLoaded', function () { new MutationObserver(function (l) { if (!el || l.some(function (r) { return !el.contains(r.target); })) soon(); }).observe(document.body, { childList: true, subtree: true }); addEventListener('resize', function () { if (now) place(); }); });
 })(window);
