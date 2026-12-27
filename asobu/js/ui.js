@@ -1,7 +1,7 @@
 // 画面。ルールの計算は engine.js / core.js、絵の場所は data/art.json、話は data/town.json。ここには数字を書かない。
 (function () {
   'use strict';
-  var app = document.getElementById('app'), R, A, ART, DEX, KAN, WORDS, ALLK, KW, ALLW, C, s, T = Clock, V = '?v=65', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false, NM = [];
+  var app = document.getElementById('app'), R, A, ART, DEX, KAN, WORDS, ALLK, KW, ALLW, C, s, T = Clock, V = '?v=66', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false, NM = [];
   function el(html) { var d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
   function $(q, p) { return (p || app).querySelector(q); }
   function $$(q, p) { return Array.prototype.slice.call((p || app).querySelectorAll(q)); }
@@ -177,7 +177,7 @@
   }
   // 今日届いたのに、学年がちがってこの子には出ない、まだだれも食べていない紙（隠れたままにしない）。学校の学年より2つ以上下の紙は出さない（hantei.js と同じ決まり）
   function stray() { var D = today(), l = C.packOf(s), g = s.pack && s.pack.g, ate = function (v, p) { return (v.ate || []).indexOf(p.id) >= 0 || !!(v.pack && (v.pack.st[p.id] || (v.pack.own || {})[p.id])); }; return Pack.all().filter(function (p) { return p.d === D && !p.w && !Hantei.easy(g, p.g) && l.indexOf(p) < 0 && !l.some(function (q) { return q.d === D && q.t === p.t; }) && !ate(s, p) && !KIDS.some(function (k) { return ate(k.v, p); }); }).pop(); }
-  // 前の版（?v=65 まで）で作って、届け忘れた問題（draft）。ここから食べられるようにする
+  // 前の版（?v=66 まで）で作って、届け忘れた問題（draft）。ここから食べられるようにする
   function late() { var here = '.title:not(.nmt) .gos', g = $(here); if (g && !$('#lt')) Pack.get('draft').then(function (d) { if (!d || !d.q || !d.q.length || g !== $(here) || $('#lt')) return; var b = el('<button id="lt">作った問題が 残っています<small>押すと、食べて始まる（' + d.q.length + '問）</small></button>'); b.addEventListener('click', async function () { b.disabled = true; var D = today(), id = 't' + D.slice(2).replace(/-/g, '') + ('00000' + Math.floor(Math.random() * 16777216).toString(16)).slice(-6); await Pack.add({ id: id, d: D, g: d.g, t: QuizKyouka.plain(d.t || '').slice(0, 24) || '宿題', q: d.q }); await Pack.put('draft', null); EAT = id; feed(); }); g.insertBefore(b, g.firstChild); }).catch(function () {}); }
   // 宿題を撮るページへ。だれの宿題か（記録の番号）を渡す。学校の学年は、紙の判定に使うので、まだなら先に聞く
   async function toToru() {
@@ -819,11 +819,12 @@
       T.speed(1); var wd = C.kanaWord(s, KW, today()), kw = wd ? null : C.kanjiWord(s, WORDS, KAN, today()), x = wd || kw ? null : C.kanjiPick(s, KAN, today(), lastKan), big = B.next === 'big', mv = GameRules.foeMove(R, B, B.next), dm = R.guard; if (x) lastKan = x.k;
       say.style.display = ''; say.className = 'say' + (big ? ' big' : ''); say.textContent = (mv ? mv.name : big ? '大技' : '攻撃') + '！'; Sound.play('charge'); await T.anim(U.enemy, [{ transform: 'none' }, { transform: 'scale(1.07)' }, { transform: 'none' }], 420); if (me !== scene) return null;
       if (C.adv(s)) { var g5 = await smallBox(cmd, { done: function (r) { var e = C.quizDone(s, null, 0, r, true, today()); xpQ += e; save(); return { exp: e, say: r.right ? 'ガードできた！' : '少しガードできた', ms: 600, big: r.right }; } }); return g5 && me === scene ? { guard: g5.right ? 'a' : 'c' } : null; }
-      var tr = C.trace(s), must = C.mustWrite(s), soft = function (q) { return (must || tr || s.wm) && q === 'd' ? 'c' : tr ? 'b' : q; };   // tr＝なぞり書き（続けて外れた子）
-      if (tr) ((wd || kw || {}).list || []).forEach(function (a) { a.cue = a.x.s.length; a.first = false; });
-      Bgm.hush(true); var r = await Write.ask({ x: x, first: !tr && x && C.kanjiNew(s, x.k), hide: !tr && !wd && C.ansMode(s) === 'self', cue: x && (tr ? x.s.length : C.kanjiCue(s, x)), list: wd ? wd.list : kw && kw.list, word: kw && kw.w, pic: wd && wd.pic, say: wd && speaker(wd.word), all: wd ? ALLW : ALLK, T: T, play: Sound.play, unlock: Sound.unlock, big: big, head: 'てきの ' + (mv ? mv.name : big ? 'おおわざ' : 'こうげき') + '！', aim: tr ? 'なぞって ガード！' : must ? 'こんどは かいて ガード！' : 'きれいに かいて ガード！', rule: tr ? [['かけた', per(dm.b), 'b'], ['ちがう', per(dm.c), 'c']] : [['きれい', per(dm.a), 'a'], ['かけた', per(dm.b), 'b'], ['ざつ', per(dm.c), 'c'], ['ちがう', per(dm[soft('d')]), 'd']], alt: must ? '' : 'よける', after: function (g, pk) { return guardWord(soft(!x ? { good: 'a', ok: 'b', rough: 'c', miss: 'd' }[g] : C.kanjiRank(s, { g: g, k: x.k, peek: pk }))); } }); Bgm.hush(false); if (me !== scene) return null;
+      // なぞりも外れた：この1回は書かずに、できている計算で受ける。その次は、また なぞりから
+      if (s.wm > 2) { s.wm = 2; var g6 = await quizBox(cmd, { step: C.askStep(s, B.lamp ? null : B, today(), true), head: 'ガードしよう', done: function (r) { var e = C.quizDone(s, null, 0, r, true, today()); xpQ += e; save(); return { exp: e, say: r.right ? 'ガードできた！' : '少しガードできた', ms: 600, big: r.right }; } }); return g6 && me === scene ? { guard: g6.right ? 'b' : 'c' } : null; }
+      var tr = C.trace(s), must = C.mustWrite(s), ez = must || tr || s.wm > 0, soft = function (q) { return ez && q === 'd' ? 'c' : tr ? 'b' : q; };   // tr＝なぞり書き（続けて外れた子）
+      Bgm.hush(true); var r = await Write.ask({ x: x, trace: tr, first: x && C.kanjiNew(s, x.k), hide: !wd && C.ansMode(s) === 'self', cue: x && C.kanjiCue(s, x), list: wd ? wd.list : kw && kw.list, word: kw && kw.w, pic: wd && wd.pic, say: wd && speaker(wd.word), all: wd ? ALLW : ALLK, T: T, play: Sound.play, unlock: Sound.unlock, big: big, head: 'てきの ' + (mv ? mv.name : big ? 'おおわざ' : 'こうげき') + '！', aim: tr ? 'なぞって ガード！' : must ? 'こんどは かいて ガード！' : 'きれいに かいて ガード！', rule: tr ? [['かけた', per(dm.b), 'b'], ['ちがう', per(dm.c), 'c']] : [['きれい', per(dm.a), 'a'], ['かけた', per(dm.b), 'b'], ['ざつ', per(dm.c), 'c'], ['ちがう', per(dm[soft('d')]), 'd']], alt: must ? '' : 'よける', after: function (g, pk) { return guardWord(soft(!x ? { good: 'a', ok: 'b', rough: 'c', miss: 'd' }[g] : C.kanjiRank(s, { g: g, k: x.k, peek: pk }))); } }); Bgm.hush(false); if (me !== scene) return null;
       C.guarded(s, r.g === 'alt'); if (r.g === 'alt') return { guard: 'dodge', just: await timing() };
-      C.wrote(s, r.g, tr); if (tr) { r.peek = true; (r.list || []).forEach(function (a) { a.peek = true; }); }
+      C.wrote(s, r, tr); if (tr) { r.trace = r.peek = true; (r.list || []).forEach(function (a) { a.trace = a.peek = true; }); }
       if (wd) Kiroku.kana(GameSave.id(), today(), wd, r); else if (kw) r.list.forEach(function (a) { Kiroku.kanji(GameSave.id(), today(), KAN[a.k], a, a.first); }); else Kiroku.kanji(GameSave.id(), today(), x, r, C.kanjiNew(s, x.k)); var k = wd ? C.kanaDone(s, r, today()) : kw ? C.kanjiWordDone(s, r, today()) : C.kanjiDone(s, r, today()); if (k.rank === 'a' || k.rank === 'b') C.taleAdd(s, 'kanji'); xpK += k.exp; save(); return { guard: soft(k.rank), word: !!kw };
     }
     // 途中で終わる：勝ちや負けが決まったあとの演出中なら、その結果を先に記録へ入れる
