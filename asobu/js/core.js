@@ -130,6 +130,12 @@
     C.paceSec = function (s, day, auto, sec) { var d = C.quizDay(s, day), k = auto ? 'ap' : 'mp'; d[k] = (d[k] || 0) + sec; };
     C.pace = function (s, days) { var D = s.quiz.days, l = Object.keys(D).sort().slice(-days), t = function (k) { return l.reduce(function (v, d) { return v + (D[d][k] || 0); }, 0); }; return ['a', 'm'].map(function (k) { return { n: t(k + 'n'), ok: t(k + 'o'), sec: t(k + 'p') }; }); };
     C.copy = function (B) { return JSON.parse(JSON.stringify(B)); };
+    // 問題なしの手番：k＝atk（攻撃）・grd（受ける）。rest[設定][k] 回に1回。must（伝説）とボス（テスト）、戦いの最初の攻撃では必ず問題を出す（1問も解かずに勝てないように）。true なら、その手番は問題なし
+    C.restMode = function (s) { return s.restQ && R.rest[s.restQ.m] ? s.restQ.m : 'norm'; };
+    C.restQ = function (s, B, k, must) {
+      var v = R.rest[C.restMode(s)][k], q = s.restQ = s.restQ || { m: 'norm' }; q[k] = (q[k] || 0) + 1; if (!v || q[k] < v || must || B.lamp || k === 'atk' && !B.turn) return false;
+      q[k] = 0; if (k === 'atk') { B.ask = (B.ask || 0) + 1; B.free = (B.free || 0) + 1; } return true;
+    };
     C.step = function (B, act, seed) { if (!(B.ask > B.turn)) throw new Error('もんだいを といていない'); return G.step(R, B, act, G.rng(seed)); };
 
     C.win = function (s, n, id, wild, B) {                                   // 1体に勝った。もらえる物を返す
