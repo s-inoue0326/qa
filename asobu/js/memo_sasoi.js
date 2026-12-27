@@ -20,8 +20,11 @@
     t = String(t).replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 65248); });
     var m = /^[^0-9]*(\d+)\s*([＋+−－\-×÷])\s*(\d+)\s*(?:は|＝|=)?\s*[□？?]?\s*$/.exec(t), a, b, op;
     if (m) { op = { '+': '＋', '-': '−', '－': '−' }[m[2]] || m[2]; a = +m[1]; b = +m[3]; if (len(a) > 4 || len(b) > 4 || !need(a, op, b)) return null; return { op: op, a: a, b: b }; }
+    if (m = /^(\d+)から\s*(\d+)を\s*(?:引|ひ)くと\s*(?:いくつ|何)/.exec(t)) return len(m[1]) < 5 && need(+m[1], '−', +m[2]) ? { op: '−', a: +m[1], b: +m[2] } : null;
     if (/[＋×÷＝□.／\/]|\d\s*[−\-]\s*\d|時|読|漢字|画|年|月/.test(t) || !/(何|なん|いくつ|いくら|どれだけ)/.test(t)) return null;
-    m = t.match(/\d+/g) || []; if (m.length !== 2 || len(m[0]) > 4 || len(m[1]) > 4) return null; a = Math.max(+m[0], +m[1]); b = Math.min(+m[0], +m[1]); return need(a, '＋', b) || need(a, '−', b) ? { op: '文', a: +m[0], b: +m[1] } : null;
+    m = t.match(/\d+/g) || []; if (m.length !== 2 || len(m[0]) > 4 || len(m[1]) > 4) return null; a = Math.max(+m[0], +m[1]); b = Math.min(+m[0], +m[1]); 
+    op = /ずつ|倍/.test(t) ? (/分け|わけ/.test(t) ? '÷' : '×') : /引|ひく|のこ|残|ちがい|(いくつ|いくら)(たす|足す)/.test(t) ? '−' : /合わせ|あわせ|全部|ぜんぶ|みんなで|ふえ/.test(t) ? '＋' : '';   // 何算かは、書くと楽な問題かを見分けるためだけに使う（子どもには教えない）
+    return (op ? need(a, op, b) : need(a, '＋', b) || need(a, '−', b)) ? { op: '文', a: +m[0], b: +m[1] } : null;
   }
   function box(s, op) { s.ms = s.ms || {}; return s.ms[op] = s.ms[op] || { n: 0, r: 0, w: 0, d: 0, c: 0 }; }
   function step(z, R) { return z.off ? 3 : Math.min(2, Math.floor(z.n / R.per)); }
