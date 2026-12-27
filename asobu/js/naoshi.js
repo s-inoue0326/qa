@@ -53,7 +53,10 @@
       else if (a > 10 && a < 20 && b < 10 && a % 10 < b) return z(a + ' − ' + b + ' ＝ 10 − ' + b + ' ＋ □', a - 10); else if (a < 100 && b > 10 && b % 10) return z(a + ' − ' + b + ' ＝ ' + (a - b + b % 10) + ' − □', b % 10);
     }
     m = /^(\d+)x(\d+)$/.exec(x.k); if (m && +m[2] > 2) return z(m[1] + ' × ' + m[2] + ' ＝ ' + m[1] * (m[2] - 1) + ' ＋ □', +m[1]);
-    var s = h && h.steps && h.steps.length > 1 ? h.steps[h.steps.length - 2] : null; return s && s.a !== x.a ? { q: s.q.replace(/^([\d ＋−×÷]+) は？$/, '$1 ＝ □'), a: s.a, c: s.c.slice(), n: s.q.replace(/ は？$/, ' ＝ ' + s.a).replace(/？$/, '？ → ' + s.a) + (s.n && s.n.indexOf(String(x.a)) < 0 ? ' ' + s.n : '') } : null;
+    var s = h && h.steps && h.steps.length > 1 ? h.steps[h.steps.length - 2] : null; if (s && s.a !== x.a) return { q: s.q.replace(/^([\d ＋−×÷]+) は？$/, '$1 ＝ □'), a: s.a, c: s.c.slice(), n: s.q.replace(/ は？$/, ' ＝ ' + s.a).replace(/？$/, '？ → ' + s.a) + (s.n && s.n.indexOf(String(x.a)) < 0 ? ' ' + s.n : '') };
+    // 小さすぎて途中が無い物（5 ＋ 1、10 − 9、6 × 2、25 ÷ 5 など）：入れかえた式・逆の式で考える。引き算・わり算は □ が答えと同じになる
+    m = /^(\d+)([-+x])(\d+)$/.exec(x.k); if (m) return m[2] === '+' ? z(m[1] + ' ＋ ' + m[3] + ' ＝ ' + m[3] + ' ＋ □', +m[1]) : m[2] === '-' ? z(m[3] + ' ＋ □ ＝ ' + m[1], m[1] - m[3]) : +m[3] === 2 ? z(m[1] + ' × 2 ＝ ' + m[1] + ' ＋ □', +m[1]) : null;
+    m = /^d?(\d+)[/÷](\d+)$/.exec(x.k); return m && m[1] % m[2] === 0 ? z(m[2] + ' × □ ＝ ' + m[1], m[1] / m[2]) : null;
   }
   // 言葉の答え：1文字だけ空欄にした形（「き□うしつ」）。数の答え・1文字の答えは ''。まん中に近い字をかくす
   // c＝選択肢。ほかの選択肢にも全部ある字はかくさない（かくしても手がかりにならないため）

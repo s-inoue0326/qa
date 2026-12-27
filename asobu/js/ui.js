@@ -235,6 +235,14 @@
       o = { sub: 'pk', step: z.p.id, x: x, head: s.ow.rt.indexOf(C.owKey(z)) >= 0 ? 'もう一度、この問題！' : z.re ? '前にまちがえた問題' : KY(z.p.t) };
       o.done = function (r) { var a = s.ow.dr, e = C.subDone(s, r, D); coin += r.coin || 0; save(); return { exp: e, say: r.coin ? 'コイン ＋' + r.coin : r.right ? '正解！' : s.ow.dr > a ? 'また明日！' : 'あとで、もう一度！', ms: 500 }; };
       x = await quizBox(cmd, o); if (me !== scene) return; var n = C.owNow(s, D).length; left(n); await F.turn(x.right, !n); if (me !== scene) return;
+      if (!C.adv(s) && C.sg.turn(s, D, x.right, n) && !await probe(n)) return;
+    }
+    // 苦手さがし（sagashi.js）：宿題の合間に、ほかの単元の問題を1問だけ。残りの数は変えない
+    async function probe(rest) {
+      var y = C.sg.make(s, D, Math.random, function (x) { return QuizKyouka.plain(x.q).length <= 26 && x.c.every(function (c) { return QuizKyouka.plain(c).length <= 9; }); }); if (!y) return true; C.sg.give(s, D, y.b + '|' + y.id); save();
+      left(rest); await F.meet(rest); if (me !== scene) return false;
+      var r = await quizBox(cmd, { probe: 1, sub: y.b === 'ma' ? undefined : y.b, step: y.b === 'ma' ? +y.id : y.id, x: y.x, head: 'おまけの問題', done: function (r) { var e = r.sub ? C.subDone(s, r, D) : C.quizDone(s, null, 0, r, true, D); C.sg.done(s, y.b, y.id, r.right && !r.hint, D, r.right ? !!r.hint : r.fast || r.hasty); save(); return { exp: e, say: r.right ? '正解！' : 'できた！', ms: 800 }; } });
+      if (me !== scene) return false; await F.turn(r.right, false); return me === scene;
     }
     F.off(); var w = s.ow; delete s.live; log('pack', w.n); await save(); if (me !== scene) return; await grew(lv0); if (me !== scene) return;
     if (C.owDay(s, D).left) { await ask('<b>できた！</b><br>前にまちがえた問題は、これで終わり。' + (coin ? '<br>' + coins('＋' + coin) : ''), ['次へ']); if (me === scene) resume(); return; }   // 紙の無い日に、前の日の残りだけを解いた時。今日の分は、まだ続く
@@ -1081,7 +1089,7 @@
     var hq = HELD && s.live && s.live.k === HELD.k && HELD.q; HELD = null; if (hq && !(o.sub === 'pk' && o.x.k !== hq.x.k)) { o.sub = hq.sub; o.step = hq.step; o.x = hq.x; }
     return new Promise(function (ok) {
       C.settle(s); var nf = o.fight ? C.nextForm(s, o.fight, today()) : {}, agn = o.fight && !o.boss && C.thinkMode(s) === 'norm', soft2 = agn && C.ansMode(s) !== 'pick', lock = 0; if (o.boss) ; else if (nf.help) o.head = '考えよう'; else if (nf.type) o.head = 'よく読もう';   // nf＝てきとうに押した後・続けてまちがえた後の、問題の形（core.js の nextForm）。soft2＝空欄の後の2回目も数字を入れる（合えば弱い攻撃）。lock＝次を押せない秒数
-      var rnd = Math.random, lv = o.step, x, r = { sub: o.sub, step: o.step, right: true, eased: false, fast: false, fight: !!o.fight, hint: o.keep && o.keep.h || 0 }, t0 = T.active, one = t0, t1 = t0, q1 = t0, H = null, hs, note = '', back = null, kr = null;   // note＝問題の下に出す一言、back＝「数字を変えて もう一度」の印
+      var rnd = Math.random, lv = o.step, x, r = { sub: o.sub, probe: o.probe, step: o.step, right: true, eased: false, fast: false, fight: !!o.fight, hint: o.keep && o.keep.h || 0 }, t0 = T.active, one = t0, t1 = t0, q1 = t0, H = null, hs, note = '', back = null, kr = null;   // note＝問題の下に出す一言、back＝「数字を変えて もう一度」の印
       // ヒントを開く。自分で押したときは①②だけ。③（いっしょに解く）は、2回まちがえてから。miss＝2回目のまちがい（③から開く）
       function newHs(how) { hs = { t: Date.now(), st: lv, k: x.k, lv: 0, how: how, m: 0, g: 0, ok: 0, x: 0 }; }
       function hint(miss) {
@@ -1113,6 +1121,8 @@
           if (Quiz.same(v, x.a)) { if (r.right && quick) r.early = true; if (!r.right && FM && r.blank && hs && hs.x < 2 && agn) r.again = 1; log1(r.right); rec(null); r.sec = Math.min(180, T.active - t0); r.k = x.k; if (hs) Hint.log(s, hlog(true)); delete r.hlog; if (H) Hint.after(s, back, lv, x.k, r.right && !r.hint); if (note) $('.qn', cmd).remove(); b.classList.add('hot'); Sound.play('get'); var up = o.done(r); goatPut(); $('.hd', cmd).innerHTML = '<span class="grow' + (up.big ? ' hit' : '') + '">' + up.say + '</span>'; $('.qz', cmd).innerHTML = (r.right ? '正解！' : 'できた！') + (up.exp ? ' <small class="xp">経験値 ＋' + up.exp + '</small>' : ''); await T.wait(up.ms); return ok(r); }
           if (r.right) { if (T.active - one < 2) r.fast = true; if (quick) r.hasty = true; } r.right = false; if (o.fight) lock = C.waitSec(s, r); log1(false); rec(v); if (o.test) return ok(r); if (soft2 && H && (!hs || hs.x < 1) || nf.type) FM = Quiz.form(x); else if (FM && C.ansMode(s) !== 'self') FM = null;   // 「少しずつ」では、まちがえたら選ぶ形で助ける
           r.sec = Math.min(180, T.active - t0); r.k = x.k;
+          // おまけの問題は、1回外れたら答えと考え方を見せて終わる（宿題の足を止めない）
+          if (o.probe) { delete r.hlog; o.done(r); Sound.play('guard'); cmd.innerHTML = '<div class="hd"><span class="grow">考え方を見てみよう</span></div><div class="qs">' + see(x.see) + '<div>答えは <b>' + KY(x.a) + '</b></div></div><div class="row c rt"><button class="go" data-n>次へ</button></div>'; on('[data-n]', function () { ok(r); }, cmd); return; }
           if (H) { if (!hs) newHs('miss'); hs.x++; }
           // 1回目のまちがい：途中を1つ空欄にした小さい問題をはさんで、もう一度 自分で（naoshi.js）。作れない問題は、見直す所の一言だけ
           if (H && hs.x < 2) { keepMiss(); note = Hint.miss(lv, x, v); Sound.play('guard'); var an = r.help ? null : Naoshi.blank(x, H); if (r.help) r.blank = 1; if (an) { await fill(an); if (!cmd.isConnected) return; r.blank = 1; note = an.n; } put(x.c); return; }
@@ -1150,7 +1160,7 @@
           var k = /^[0-9.]$/.test(e.key) ? e.key : e.key === 'Backspace' ? '消す' : '', b = k && $('[data-y="' + k + '"]', cmd); if (b && !b.disabled) { e.preventDefault(); press(k); }
         });
       }
-      function start() { if (s.live && !o.test) { s.live.q = JSON.parse(JSON.stringify({ sub: o.sub, step: lv, x: x })); save(); } kr = null; t1 = T.active; H = o.sub || o.test || o.boss ? null : Hint.make(lv, x); hs = H && o.keep && o.keep.hs || null; how(); q1 = T.active;
+      function start() { if (s.live && !o.test && !o.probe) { s.live.q = JSON.parse(JSON.stringify({ sub: o.sub, step: lv, x: x })); save(); } kr = null; t1 = T.active; H = o.sub || o.test || o.boss ? null : Hint.make(lv, x); hs = H && o.keep && o.keep.hs || null; how(); q1 = T.active;
         if (!nf.help || !H) return put(x.c); var an = Naoshi.blank(x, H);   // 続けてまちがえた子には、答える前に途中を1つうめる
         r.help = 1; r.hint = Math.max(1, r.hint); note = H.look; if (!an) return put(x.c); fill(an).then(function () { if (!cmd.isConnected) return; note = an.n; q1 = T.active; put(x.c); }); }
       function make() {
