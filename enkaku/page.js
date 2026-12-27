@@ -21,7 +21,7 @@
   function due(d, k) { return nes(k).filter(function (x) { return x.k === 'a' && x.c && x.v === '-' && !sent(d, k, x); }); }
   function neru(d, k) {
     var l = nes(k); if (!l.length) return ''; var h = function (x) { var b = x.k === 'a' && x.v === '-' && !sent(d, k, x); return '<li' + (b && x.c ? ' class="due"' : '') + '><div>' + x.t + '：<b>' + NK[x.k] + '</b>' + (NV[x.v] ? '（' + NV[x.v] + '）' : sent(d, k, x) ? '（返事を送りました）' : '') + '</div>' + (b ? (x.c ? '<div class="sub">抜き打ちチェックの日です。確かめてください。</div>' : '') + '<div class="op">' + [['y', '合っている'], ['n', 'ちがう'], ['u', '分からない']].map(function (v) { return '<button data-ne="' + x.d + v[0] + '">' + v[1] + '</button>'; }).join('') + '</div>' : '') + '</li>'; }, u = l.filter(function (x, i) { return !i || x.c && x.v === '-'; }), o = l.filter(function (x) { return u.indexOf(x) < 0; });
-    return '<div class="f ne"><b>ふとんに入った時こくの答え</b><ul>' + u.map(h).join('') + '</ul>' + (o.length ? '<details' + (NO[d.dev + '|' + k.id] ? ' open' : '') + ' data-no><summary>前の日の答え</summary><ul>' + o.map(h).join('') + '</ul></details>' : '') + '<p class="sub">「合っている」でコイン＋10、「ちがう」でコイン−20。その日に答えた分は、攻撃の強さもなくなります。まちがえて押したら「最後の変更を元に戻す」で戻せます。</p></div>';
+    return '<div class="f ne"><b>ふとんに入った時こくの答え</b><ul>' + u.map(h).join('') + '</ul>' + (o.length ? '<details' + (NO[d.dev + '|' + k.id] ? ' open' : '') + ' data-no><summary>前の日の答え</summary><ul>' + o.map(h).join('') + '</ul></details>' : '') + '<p class="sub">「合っている」でコイン＋10、「ちがう」でコイン−20（小さい子の問題の記録では、減りません）。今日の答えなら、今日の攻撃の強さもなくなります。少しのずれは「合っている」にしてください。まちがえて押したら「最後の変更を元に戻す」で戻せます。</p></div>';
   }
   var NO = {};
   function say(c) { return Object.keys(c).map(function (k) { return label(k, c[k]); }).filter(Boolean).join('、'); }

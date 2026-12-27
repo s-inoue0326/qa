@@ -199,7 +199,7 @@
   }
   var HELD = null;                               // 読み直す前に出ていた、まだ答えていない問題。続きの1問目で同じ問題を出す（メモもそのまま残る）
   Memo.keep = function (m) { if (!s) return; if (m) s.memo = m; else delete s.memo; save(); };
-  async function resume() {
+  async function resume() { if (await neru()) return;
     if (needPaper()) return title();
     if (C.adv(s) && s.small.mv) return advStart();
     var L = s.live; HELD = L && L.q ? { k: L.k, q: L.q } : null; if (s.cave && !s.cave.over) return dungeon(); if (!L) return field();
@@ -267,7 +267,8 @@
   // 早く寝た次の日は少し強い（neru.js）。その日はじめて「あそぶ」を押した時に、1回だけ聞く。画面が変わったら true
   function neOpt() { var a = friendArt(s.friend), st = C.stage(s, s.friend) < 2 && ART.starters[s.friend], o = { joy: a.joy, idle: a.idle, nemu: st && st.nemu, flip: a.flip, name: esc(C.nameOf(s, s.friend)), coin: ART.item.coin, small: !!s.small, tap: function () { Sound.unlock(); Sound.play('tap'); } }; return o; }
   // おうちの人が確かめた知らせ（s.neT）を、1回だけ出す
-  async function neTell() { var t = s && s.neT; if (!t || !window.Neru) return; delete s.neT; await save(); Sound.play(t.v === 'y' ? 'get' : 'tap'); await Neru.told(neOpt(), t.v, t.c); }
+  var NTL = 0;
+  async function neTell() { var z = s, t = s && s.neT; if (!t || !window.Neru || NTL || Yoru.on()) return; NTL = 1; try { Sound.play(t.v === 'y' ? 'get' : 'tap'); await Neru.told(neOpt(), t.v, t.c); if (z.neT === t) delete z.neT; if (z === s) await save(); } finally { NTL = 0; } }   // 「わかった」を押すまでは、残しておく
   async function neru() {
     var d = today(), me = scene; C.neNow(s, d); await neTell(); if (me !== scene) return true; if (!window.Neru || !Neru.live() || !C.neDue(s, d)) return false;
     var o = neOpt(), k = await Neru.ask(o); if (me !== scene) return true; var r = C.neSet(s, k, d); await save(); if (me !== scene) return true; if (r.coin) Sound.play('get'); await Neru.show(o, r); return me !== scene;
@@ -340,7 +341,7 @@
     var me = scene, b = Yomu.of('book')[0].bk, i = await ask('<div class="kora">' + bookPic(b) + '</div>「' + esc(b.t) + '」の表紙を おぼえたよ！<br>次は、中のページを 撮ってね。', ['📷 ページを撮る', 'もどる']); if (me !== scene) return; await Yomu.end(); if (!i) return toToru(); if (!$('#fd')) home();
   }
   // 宿題の始まり。id＝この紙から（届いた紙）、J＝撮ったばかりの紙
-  async function homework(id, J) {
+  async function homework(id, J) { if (await neru()) return;
     var me = scene, D = today(), q, u, i, L; if (!J && !id) { await Yomu.load(); if (me !== scene) return; J = mine(); }
     if (J) {
       C.owDay(s, D); if (due()) {                // 読み終わった。中身を見せて、「食べさせる」を押した紙だけを食べる
@@ -1953,7 +1954,7 @@
   }
   function neHtml() {                              // 早く寝たという答えと、確かめるボタン（スマホの ../enkaku/ と同じ物）
     var l = (s.neL || []).slice(-7).reverse(), A = { a: '9時より前', b: '9時から10時', c: '10時より後', d: 'ねむれなかった・分からない' }, V = { y: '合っていた', n: 'ちがった', u: '分からない' }; if (!l.length) return '';
-    return '<div class="adr"><b>ふとんに入った時こくの答え</b>' + l.map(function (x) { var t = new Date(x.d + 'T12:00:00'); t.setDate(t.getDate() - 1); return '<p>' + (t.getMonth() + 1) + '/' + t.getDate() + 'の夜：' + A[x.k] + (x.v ? '（' + V[x.v] + '）' : '') + '</p>' + (x.k === 'a' && !x.v ? '<div class="row">' + [['y', '合っている'], ['n', 'ちがう'], ['u', '分からない']].map(function (v) { return '<button class="opt" data-nj="' + x.d + v[0] + '">' + v[1] + '</button>'; }).join('') + '</div>' : ''); }).join('') + '<p class="sub">「合っている」でコイン＋' + R.neru.chk.ok + '、「ちがう」でコイン−' + -R.neru.chk.ng + '。次に「あそぶ」を押した時に、お子さんに伝わります。</p></div>';
+    return '<div class="adr"><b>ふとんに入った時こくの答え</b>' + l.map(function (x) { var t = new Date(x.d + 'T12:00:00'); t.setDate(t.getDate() - 1); return '<p>' + (t.getMonth() + 1) + '/' + t.getDate() + 'の夜：' + A[x.k] + (x.v ? '（' + V[x.v] + '）' : '') + '</p>' + (x.k === 'a' && !x.v ? '<div class="row">' + [['y', '合っている'], ['n', 'ちがう'], ['u', '分からない']].map(function (v) { return '<button class="opt" data-nj="' + x.d + v[0] + '">' + v[1] + '</button>'; }).join('') + '</div>' : ''); }).join('') + '<p class="sub">「合っている」でコイン＋' + R.neru.chk.ok + '、「ちがう」でコイン−' + -R.neru.chk.ng + '。小さい子の問題の記録では、減りません。少しのずれは「合っている」にしてください。次に遊び始めた時に、お子さんに伝わります。</p></div>';
   }
   function adult() {
     var n = {}, L = s.log, f = function (v) { return Math.floor(v / 60) + '分' + ('0' + Math.round(v % 60)).slice(-2) + '秒'; }, inAt = {};
@@ -2012,7 +2013,7 @@
     $$('.adf').forEach(function (d) { d.addEventListener('toggle', function () { ADOPEN[d.dataset.f] = d.open; }); }); on('#os2', osusumeSet);
     on('[data-kd]', function (b) { s.opt[b.dataset.kd] = !!b.dataset.v; re(); }); on('#kdp', function () { Shisei.request().then(function () { if ($('#kdp')) re(); }); });
     var re = function () { save(); var y = $('.scr').scrollTop; $('#ab').innerHTML = adult(); backup(); courseOn(); $('.scr').scrollTop = y; };
-    on('#yoru', function () { Yoru.adult(); }); on('[data-ne]', function (b) { s.opt.noneru = b.dataset.ne === '1'; C.neNow(s, today()); save(); re(); }); on('[data-nj]', function (b) { C.neJudge(s, b.dataset.nj.slice(0, 10), b.dataset.nj.slice(10)); save(); re(); });
+    on('#yoru', function () { Yoru.adult(); }); on('[data-ne]', function (b) { s.opt.noneru = b.dataset.ne === '1'; C.neNow(s, today()); save(); re(); }); on('[data-nj]', async function (b) { if (!await grown()) return; C.neJudge(s, b.dataset.nj.slice(0, 10), b.dataset.nj.slice(10)); save(); re(); });
     on('[data-mg]', function (b) { C.setMath(s, +b.dataset.mg, 1); re(); }); on('[data-kg]', function (b) { C.setKanji(s, +b.dataset.kg, 0); re(); }); on('[data-kn]', function (b) { C.setKana(s, +b.dataset.kn); re(); }); on('[data-rq]', function (b) { s.restQ = { m: b.dataset.rq }; re(); }); on('[data-am]', function (b) { C.setAns(s, b.dataset.am); re(); }); on('[data-wd]', function (b) { C.setWord(s, +b.dataset.wd); re(); }); on('#ck', check); resetOn();
     var a = $('#mf'), b = $('#kf'); if (a) a.addEventListener('change', function () { C.setMath(s, s.hero.grade, +a.value + 1); re(); }); b.addEventListener('change', function () { var g = C.kGrade(s); C.setKanji(s, g, Math.round(C.kanjiCount(KAN, g) * b.value / 3)); re(); }); paper(); weakHtml($('#wk')); jiPics();
   }
@@ -2097,7 +2098,7 @@
     Enkaku.start({ C: C, Small: Chiisai, snd: Sound.info, save: function () { return s; }, id: function () { return GameSave.id(); }, all: function () { return GameSave.all(); }, put: save, putOf: GameSave.putOf, ready: function (hurry, c) { return !!(s && s.friend) && (Enkaku.once(c) && !!AU || !$('.nmt') && spot() !== 'm' && !(spot() === 't' && s.live) && !!restful(hurry)); },   // オートを止めるだけの時は、戦いの途中でも待たない
       shown: function (c) {                        // 今の画面を、変わった記録で描き直す
         if (Enkaku.once(c)) { if (!AU) return; var b = $('#am') || $('#ax'); if (b) b.click(); AU = null; if (spot() === 'f') toast('自分で歩けるよ！'); return; }   // 「自分でやる」を押したのと同じ
-        if (c.ne) { if (spot() === 't') title(); if (!/u$/.test(c.ne)) neTell(); return; } if (c.os || c.undo) nameFit(c.os && 'calmset' in c ? c.calmset : null);
+        if (c.ne) { if (spot() === 't') title(); if (!/u$/.test(c.ne)) { if (spot() === 'f') hud(); neTell(); } return; } if (c.undo && Enkaku.has(s, c.undo) && Enkaku.has(s, c.undo).c.ne) { if (spot() === 't') title(); if (spot() === 'f') hud(); toast('コインが もとに もどったよ。'); return; } if (c.os || c.undo) nameFit(c.os && 'calmset' in c ? c.calmset : null);
         apply(); soon = false; var k = spot(), a = c.austop || s.opt.noauto ? null : AU, only = c.austop || c.o_noauto && Object.keys(c).length === 1, m = only ? AU ? '自分で歩けるよ！' : '' : c.first && s.friend === c.first || c.friend ? C.nameOf(s, s.friend) + 'が、いっしょに行くよ！' : c.coin > 0 ? 'コイン ＋' + c.coin + ' が、とどいた！' : '遊び方が、少し変わったよ！';
         if (k === 't') return title(); if (k === 'f' || k === 's') { AU = a; field(); if (m) toast(esc(m)); }
       } });

@@ -25,7 +25,7 @@
     live: function () { try { return !LOCAL || !!localStorage.getItem('kids_neru'); } catch (e) { return !LOCAL; } },
     // o＝{ joy, idle, nemu, flip: 相棒の絵, name: 相棒の名前, coin: コインの絵, small: 小さい子か, tap(): 押した音 }。答え（a〜d）を返す
     ask: function (o) {
-      return panel('<h2>' + hi() + '<br>' + (o.small ? 'きのうの よる、いつ おふとんに はいった？' : 'きのうの夜、何時ごろ ふとんに入った？') + '</h2><div class="neb"><button data-k="a" class="noic">' + pic(o, '😴', 7, 9, '#bfe6a8', 8) + (o.small ? '<b>はやく</b>9じ より まえ' : '9時より前') + '</button><button data-k="b" class="noic">' + pic(o, '🥱', 9, 10, '#ffe08a') + (o.small ? '<b>すこし おそく</b>9じ から 10じ' : '9時から10時') + '</button><button data-k="c" class="noic">' + pic(o, '👀🌙', 10, 12, '#b9c2ee') + (o.small ? '<b>もっと おそく</b>10じ より あと' : '10時より後') + '</button></div><button data-k="d" data-ic="💭">' + (o.small ? 'ねむれなかった・わからない' : 'ねむれなかった・分からない') + '</button><p class="sub">👪 ' + (o.small ? 'ときどき、おうちの ひとにも きくよ。ちがうと コインが へるよ。' : 'ときどき、おうちの人にも 聞くよ。ちがうと コインが へるよ。') + '</p>', o);
+      return panel('<h2>' + hi() + '<br>' + (o.small ? 'きのうの よる、いつ おふとんに はいった？' : 'きのうの夜、何時ごろ ふとんに入った？') + '</h2><div class="neb"><button data-k="a" class="noic">' + pic(o, '😴', 7, 9, '#bfe6a8', 8) + (o.small ? '<b>はやく</b>9じ より まえ' : '9時より前') + '</button><button data-k="b" class="noic">' + pic(o, '🥱', 9, 10, '#ffe08a') + (o.small ? '<b>すこし おそく</b>9じ から 10じ' : '9時から10時') + '</button><button data-k="c" class="noic">' + pic(o, '👀🌙', 10, 12, '#b9c2ee') + (o.small ? '<b>もっと おそく</b>10じ より あと' : '10時より後') + '</button></div><button data-k="d" data-ic="💭">' + (o.small ? 'ねむれなかった・わからない' : 'ねむれなかった・分からない') + '</button><p class="sub">👪 ' + (o.small ? 'ときどき、おうちの ひとにも きくよ。' : 'ときどき、おうちの人にも 聞くよ。ちがうと コインが へるよ。') + '</p>', o);
     },
     // r＝C.neSet の返り { k, coin }
     show: function (o, r) {
@@ -37,7 +37,7 @@
     // おうちの人が確かめた知らせ。v＝y か n、c＝増えた・減ったコイン
     told: function (o, v, c) {
       var s = o.small, y = v === 'y'; return panel(pal(o, !y) + '<h2>' + (y ? (s ? 'おうちの ひとが たしかめたよ。<br>ほんとうの ことを おしえてくれて、ありがとう！' : 'おうちの人が たしかめたよ。<br>本当のことを 教えてくれて、ありがとう！') : (s ? 'おうちの ひとに きいたら、<br>ねた じかんが ちがったよ。' : 'おうちの人に 聞いたら、<br>ねた時間が ちがったよ。')) + '</h2>' + (c ? '<ul class="up"><li><img src="' + o.coin + '" alt="">コイン ' + (c > 0 ? '＋' + c : '−' + -c) + '</li></ul>' : '')
-        + (y ? '' : '<p class="sub">' + (s ? 'おそく ねた ひも、ほんとうの ことを おしえてくれたら、コインは へらないよ。' : 'おそく ねた日も、本当のことを 教えてくれたら、コインは へらないよ。') + '</p>') + '<div class="row c"><button data-k="ok" class="go">わかった</button></div>', o);
+        + (y ? '' : '<p class="sub">' + (s ? 'おそく ねた ひも、ほんとうの ことを おしえてね。' : 'おそく ねた日も、本当のことを 教えてくれたら、コインは へらないよ。') + '</p>') + '<div class="row c"><button data-k="ok" class="go">わかった</button></div>', o);
     },
     mark: function (k) { return k === 'a' ? '<span class="neg" title="ぐっすり" data-yo="">☀️</span>' : k === 'c' ? '<span class="neg" title="眠そう" data-yo="">💤</span>' : ''; }
   };
