@@ -11,4 +11,7 @@ for (lv = 0; lv < Y.LV.meiro; lv++) for (var bx = 0; bx < BOX.length; bx++) { va
 if (Object.keys(SH).length < 11) ng('出ない形', Object.keys(SH).join());
 var S5 = { age: 5, lv: { meiro: 1 } }; if (Y.level(S5, 'meiro') !== 4 || (S5.lv.meiro = 3, Y.level(S5, 'meiro')) !== 3 || Y.level({ age: 3, lv: {} }, 'meiro') !== 0) ng('迷路の段の移し');
 if (Y.next('ten', 9, 3) !== 9 || Y.next('ten', 0, 0) !== 0 || Y.next('ten', 1, 3) !== 2 || Y.next('ten', 1, 2) !== 1 || Y.next('ten', 1, 1) !== 0 || Y.level({ age: 5, lv: {} }, 'musubi') !== 2 || Y.level({ age: 3, lv: { ten: 9 } }, 'ten') !== 9 || Y.level({ age: 5, lv: {} }, 'ten') !== 3 || Y.level({ age: 5, lv: { ten: 1 } }, 'ten') !== 1) ng('段');
+// 始まりの案内：3つとも文がある・声で15秒まで（数え方は mini/test/annai.js と同じ）・ひらがなだけ・いくつ がある
+var An = require('../js/annai.js'); function sec(s) { return s.replace(/[^ぁ-んァ-ヶー0-9]/g, '').replace(/[ゃゅょ]/g, '').replace(/[0-9]/g, 'にん').length / 6.5 + (s.match(/、/g) || []).length * 0.25 + (s.match(/。/g) || []).length * 0.5; }
+Y.KINDS.forEach(function (k) { [1, 3].forEach(function (n) { var b = Y.annai(k, n), t = sec(b.goal) + sec(b.how); if (n === 3) M.push('案内 ' + b.t + ' ' + t.toFixed(1) + '秒'); if (t > 15 || b.goal.indexOf(String(n)) < 0 || /[一-龥《》]|undefined/.test(b.goal + b.how + An.demo(b.te)) || !An.TE[b.te.k]) ng('案内', k, n, t); }); });
 console.log(M.join('、')); console.log(bad ? 'NG ' + bad : 'OK 指で線を引く遊び'); process.exit(bad ? 1 : 0);

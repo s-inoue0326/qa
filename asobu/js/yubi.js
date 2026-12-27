@@ -90,7 +90,15 @@
     if (kind === 'meiro' && S.age >= 5 && !S.m2) { S.m2 = 1; S.lv.meiro = 4; }   // 迷路の段を作り直した（?v=78）。前の段の記録は、短い迷路の物なので使わない
     var v = S.lv[kind]; return v == null ? (S.age >= 5 ? kind === 'musubi' ? 2 : kind === 'ten' ? 3 : 1 : 0) : Math.max(0, Math.min(LV[kind] - 1, v));
   }
-  var api = { N: N, KINDS: KINDS, LV: LV, NUM: NUM, make: make, next: next, level: level, max: function (S, kind) { return LV[kind] - 1; }, units: units };
+  // 案内の文。n＝何問か。答えは書かない。声で15秒まで（test/yubi.js が長さを見る）
+  function dot(c) { return '<circle r="13" fill="' + (c || '#27407a') + '"/>'; }
+  var AN = {
+    ten: { t: 'てんつなぎ', m: [dot(), dot(), dot()], goal: 'みほんと おなじ かたちを、Nつ かこう。せんが ぜんぶ かけたら できあがり。', how: 'てんを ゆびで おさえて、つぎの てんまで うごかしてね。' },
+    musubi: { t: 'かずつなぎ', m: ['<g transform="translate(-13 0) scale(.62)"><g transform="translate(-6 0)"><circle r="17" fill="#ff5a4d" stroke="#2b2340" stroke-width="3"/></g><g transform="translate(38 0)"><circle r="17" fill="#ff5a4d" stroke="#2b2340" stroke-width="3"/></g></g>', '', '<rect x="-22" y="-24" width="44" height="48" rx="8" fill="#fff3cf" stroke="#c98a1b" stroke-width="3"/><text y="13" text-anchor="middle" font-size="36" font-weight="900" fill="#14285e">2</text>'], goal: 'えを かぞえて、おなじ かずの すうじと つなごう。Nかい できたら おしまい。', how: 'えを ゆびで おさえて、すうじまで せんを ひいてね。' },
+    meiro: { t: 'めいろ', m: ['kid', '', 'apple'], goal: 'なかまを、ごはんまで つれていこう。めいろを Nつ とおれたら おしまい。', how: 'なかまを ゆびで おさえて、みちを なぞってね。いきどまりなら、もどろう。' }
+  };
+  function annai(kind, n) { var a = AN[kind]; return a && { id: kind, t: a.t, te: { k: 'nazoru', m: a.m }, goal: a.goal.replace(/N(つ|かい)/, function (_, w) { return n + w; }), how: a.how }; }
+  var api = { N: N, annai: annai, KINDS: KINDS, LV: LV, NUM: NUM, make: make, next: next, level: level, max: function (S, kind) { return LV[kind] - 1; }, units: units };
   if (typeof module !== 'undefined') { module.exports = api; return; }
   root.Yubi = api;
 
@@ -254,23 +262,32 @@
     };
     quit.then(function () { clearTimeout(vt); }); return c;
   }
+  // 始まりの案内（annai.js）。その遊びを初めて見る時（と14日あいた時）だけ、やること・うごかしかたを声と指の手本で見せる。見せたら 1、出さなければ 0、やめたら -1
+  async function guide(kind, n, c) {
+    var A = root.Annai, b = annai(kind, n); if (!b || !A || !A.first(b.id)) return 0;
+    var r = await c.wait(A.start({ id: b.id, t: b.t, te: b.te, goal: b.goal, how: b.how, back: c.out })); if (r > 0) return 1; A.stop(); [].forEach.call(document.querySelectorAll('.an-own'), function (e) { e.remove(); }); return -1;
+  }
   // 1問だけ遊ぶ（戦いの問題の窓など。幅320・高さ300くらいから）。手助けなしでできたら true、手助けありなら false、やめたら（箱が消えたら）null。
   // kind は ten・musubi・meiro と、数字なぞりだけの suji。せまい箱では、指で押せる大きさになるよう段を下げる。やめる時は、返りの .stop() か、箱を消す
   function one(o) {
-    var c = stage(o), b = o.box.getBoundingClientRect(), H = b.height - 50, lv = Math.max(0, Math.min((LV[o.kind] || LV.musubi) - 1, o.lv || 0)), g, x;
+    var c = stage(o), p = one1(o, c); p.stop = c.stop; return p;
+  }
+  async function one1(o, c) {
+    var gd = await guide(o.kind, 1, c); if (gd < 0 || !o.box.isConnected) return null;
+    var b = o.box.getBoundingClientRect(), H = b.height - 50, lv = Math.max(0, Math.min((LV[o.kind] || LV.musubi) - 1, o.lv || 0)), g, x;
     if (o.kind === 'musubi' && H < 380) lv = Math.min(lv, H < 300 ? 2 : 3); if (o.kind === 'ten' && H < 260) lv = Math.min(lv, 4);
     if (o.kind === 'suji') { var a = RANGE[lv], n = int(a[1], a[2], Math.random), D = digits(n); g = new Trace(D.s, { w: D.w, h: D.h, end: NUM[n] + '。じょうずに かけた！' }); }
     else { x = make(o.kind, lv, Math.random, o.was, { W: Math.min(980, b.width) - 16, H: H - 16 }); g = o.kind === 'ten' ? new Ten(x) : o.kind === 'meiro' ? new Meiro(x, o.me) : new Musubi(x); }
-    var p = scene(o, c, g, '<div class="yh" style="--yz:' + Math.round(Math.max(14, Math.min(26, b.width * 0.044))) + 'px"><div class="chq">' + g.q + '</div>' + (o.speak ? '<button id="vo" class="novb" aria-label="もう一度聞く">🔊</button>' : '') + '</div>', !!o.demo || lv === 0); if (o.each && x) p.then(function (v) { if (v !== null) o.each(x, v); }); p.stop = c.stop; return p;
+    var p = scene(o, c, g, '<div class="yh" style="--yz:' + Math.round(Math.max(14, Math.min(26, b.width * 0.044))) + 'px"><div class="chq">' + g.q + '</div>' + (o.speak ? '<button id="vo" class="novb" aria-label="もう一度聞く">🔊</button>' : '') + '</div>', !!o.demo || lv === 0, gd); if (o.each && x) p.then(function (v) { if (v !== null) o.each(x, v); }); return p;
   }
   async function play(o) {
     var box = o.box, good = 0, was = '', c = stage(o), wait = c.wait, voice = c.voice;
-    if (o.eat && root.Taberu && await eat(o, wait, voice, c.out) < 0) return null;
+    if (o.eat && root.Taberu && await eat(o, wait, voice, c.out) < 0) return null; if (root.Annai) box.innerHTML = ''; var gd = await guide(o.kind, N, c); if (gd < 0) return null;
     for (var i = 0; i < N; i++) {
       var B0 = box.getBoundingClientRect(), x = api.make(o.kind, o.lv, Math.random, was, { W: Math.min(980, B0.width - 28) - 16, H: B0.height - 150 }), fine = true, L = o.kind === 'ten' ? [new Ten(x)] : o.kind === 'meiro' ? [new Meiro(x, o.me)] : [new Musubi(x), 0]; was = x.key;
       for (var k = 0; k < L.length; k++) {
         if (!L[k]) { var D = digits(x.t); L[k] = new Trace(D.s, { w: D.w, h: D.h, end: NUM[x.t] + '。じょうずに かけた！' }); }
-        var r = await scene(o, c, L[k], '<div class="cht"><button id="bk" class="bkb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 3 12l8 8v-5h10V9H11z"/></svg>もどる</button><span class="chp" aria-label="' + N + '問のうち' + (i + 1) + '問目">' + [0, 1, 2].map(function (n) { return '<i class="' + (n < i ? 'dn' : n === i ? 'on' : '') + '"></i>'; }).join('') + '</span>' + (o.speak ? '<button id="vo" aria-label="もう一度聞く">🔊</button>' : '<span class="chn"></span>') + '</div><div class="chq">' + L[k].q + '</div>', !i); if (r === null) return null; fine = fine && r;
+        var r = await scene(o, c, L[k], '<div class="cht"><button id="bk" class="bkb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 3 12l8 8v-5h10V9H11z"/></svg>もどる</button><span class="chp" aria-label="' + N + '問のうち' + (i + 1) + '問目">' + [0, 1, 2].map(function (n) { return '<i class="' + (n < i ? 'dn' : n === i ? 'on' : '') + '"></i>'; }).join('') + '</span>' + (o.speak ? '<button id="vo" aria-label="もう一度聞く">🔊</button>' : '<span class="chn"></span>') + '</div><div class="chq">' + L[k].q + '</div>', !i, gd && !i && !k); if (r === null) return null; fine = fine && r;
       }
       if (o.each) o.each(x, fine); if (fine) good++;
     }
@@ -279,8 +296,8 @@
     await new Promise(function (ok) { box.querySelector('#ok').addEventListener('click', function () { o.sound('tap'); ok(); }); }); return { ok: good };
 
   }
-  // 1つの場面。head＝上に置く物、demo＝はじめに指の手本を見せる。終わったら、手助けなしでできたか（true／false）。やめたら null
-  async function scene(o, c, g, head, demo) {
+  // 1つの場面。head＝上に置く物、demo＝はじめに指の手本を見せる。終わったら、手助けなしでできたか（true／false）。やめたら null。mute＝案内を聞いたばかりなので、始めの声を出さない
+  async function scene(o, c, g, head, demo, mute) {
     var box = o.box, wait = c.wait, voice = c.voice, tell = c.tell; box.innerHTML = head + '<div class="yb"><svg></svg></div>';
     var S = box.querySelector('.yb svg'), W = 0, H = 0, id = null, pen = false, last = null, touched = Date.now(), helped = false, fin, over = new Promise(function (ok) { fin = ok; }), ended = false, hands = 0;
     if (box.querySelector('#bk')) box.querySelector('#bk').addEventListener('click', c.out); if (o.speak) box.querySelector('#vo').addEventListener('click', function () { if (!g.busy) voice(g.say); });
@@ -300,7 +317,7 @@
     });
     S.addEventListener('pointermove', function (e) { if (e.pointerId !== id || ended) return; touched = Date.now(); var p = at(e), n = Math.max(1, Math.ceil(dist(p, last) / 6)); for (var j = 1; j <= n && !ended && id !== null; j++) g.move([last[0] + (p[0] - last[0]) * j / n, last[1] + (p[1] - last[1]) * j / n]); last = p; });
     function up(e) { if (e.pointerId !== id) return; id = null; touched = Date.now(); if (!ended) g.up(e.type === 'pointerup' ? at(e) : last); } S.addEventListener('pointerup', up); S.addEventListener('pointercancel', up);
-    root.__yubi = g; voice(g.say); if (demo) setTimeout(function () { if (S.isConnected && !ended && Date.now() - touched > 1000) g.hand(); }, 1500);
+    root.__yubi = g; if (!mute) voice(g.say); if (demo) setTimeout(function () { if (S.isConnected && !ended && Date.now() - touched > 1000) g.hand(); }, 1500);
     var tm = setInterval(function () { if (!S.isConnected) return clearInterval(tm); if (document.hidden) { touched = Date.now(); if (g.when) g.when = touched; return; } if (ended || g.busy || id !== null) return; if (Date.now() - touched > (g.idle || 12000)) { touched = Date.now(); voice(g.say); g.hand(); } else if (g.tick) g.tick(); }, 1000);
     var z = null; if (await wait(over.then(function (v) { z = v; })) < 0) { clearInterval(tm); ro.disconnect(); return null; } clearInterval(tm);
     o.sound('get'); box.querySelector('.chq').textContent = 'できた！'; voice(z.t); S.parentNode.classList.add('ok'); var w = await wait(o.after || 2000); ro.disconnect(); return w < 0 ? null : z.ok;
