@@ -93,9 +93,9 @@
   function pks(d) { return L.filter(function (x) { return !x.v.oya && Kabe.has(x.days[d]); }); }
   var SPAN = [['d', '1日の紙'], ['w', '1週間の紙'], ['m', '1か月の紙']], spanNow = '';
   // 夜の自動印刷：つけっぱなしのPCが /qa/seicho/#auto を開くと、今日の分の紙（1人1枚）を1つのファイルに入れて保存する。印刷するのはPCの側。
-  // 紙が無い日や読めなかった時も、わけを書いたファイルを出す（PCが、印刷できなかったと知らせられるように）。名前は入れない
+  // 紙が無い日や読めなかった時も、わけを書いたファイルを出す（PCが、印刷できなかったと知らせられるように）。名前は入れない。#auto=2026-12-27 なら、その日の分（試し刷り用）
   async function auto() {
-    var day = today(), o = { v: 1, day: day, kind: Kabe.kind(day), pages: [], seen: L.map(function (x) { return x.at; }).filter(Boolean).sort().pop() || '', err: note === 'ng' ? 'yomenai' : note === 'link' ? 'tsunagi' : '' };
+    var day = (/^#auto=(\d{4}-\d\d-\d\d)$/.exec(location.hash) || [])[1] || today(), o = { v: 1, day: day, kind: Kabe.kind(day), pages: [], seen: L.map(function (x) { return x.at; }).filter(Boolean).sort().pop() || '', err: note === 'ng' ? 'yomenai' : note === 'link' ? 'tsunagi' : '' };
     try { for (var x of pks(day)) { var v = await Kabe.sheet(x.days, { day: day, span: o.kind, name: x.v.hero.name, pics: Kabe.pics(x.v, ART, C, '../asobu/') }); for (var b of v ? v.pages : []) o.pages.push(await new Promise(function (ok, ng) { var r = new FileReader(); r.onload = function () { ok(r.result.split(',')[1]); }; r.onerror = ng; r.readAsDataURL(b); })); } } catch (e) { console.error(e); o.err = 'tsukurenai'; }
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(o)], { type: 'application/json' })); a.download = 'kabe_' + day + '.json'; document.body.appendChild(a); a.click(); document.title = 'kabe ok'; setTimeout(function () { window.close(); }, 5000);
   }
@@ -127,6 +127,6 @@
   $('re').onclick = load; if (/asobu/.test(document.referrer)) $('bk').href = '../asobu/';
   try { sel = localStorage.getItem('qa_seichoSel') || ''; } catch (e) { }
   Promise.all(['rules', 'town', 'art'].map(function (f) { return fetch('../asobu/data/' + f + '.json' + V).then(function (r) { if (!r.ok) throw new Error(f); return r.json(); }); })).then(function (a) {
-    R = a[0]; ART = a[2]; C = GameCore.make(R, GameRules, a[1], QuizKyouka); C.San = San; San.init(R.learn.steps, R.learn.grades[2], Quiz); return load().then(function () { if (location.hash === '#auto') return auto(); });
+    R = a[0]; ART = a[2]; C = GameCore.make(R, GameRules, a[1], QuizKyouka); C.San = San; San.init(R.learn.steps, R.learn.grades[2], Quiz); return load().then(function () { if (/^#auto(=|$)/.test(location.hash)) return auto(); });
   }).catch(function (e) { console.error(e); $('msg').textContent = '読み込めませんでした。電波を確かめて、もう一度開いてください。'; });
 })();

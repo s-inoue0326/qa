@@ -3,7 +3,7 @@
 // 点数・まちがいの数・まだできない問題の中身は書かない（きょうだいも見る場所に貼るため）。読むのは kiroku.js の記録（b:'pk'）だけ。
 (function (root) {
   'use strict';
-  var A4 = root.A4, K4 = A4 && A4.kit, W = 1680, H = 2376, INK = '#2b2340', GO = '#e06a00', FLOORS = 10;   // FLOORS＝1とうの階の数（Claude 案）
+  var A4 = root.A4, K4 = A4 && A4.kit, W = 1680, H = 2376, INK = '#2b2340', GO = '#b84a00', FLOORS = 10;   // FLOORS＝1とうの階の数（Claude 案）
   var FLOWER = ['#f0609a', '#8a6be0', '#f08a3c', '#3aa0d8'];
   // 本が分からない紙（プリントなど）の色と絵。問題の形から決める
   var PRINT = { 'math': ['#62b4e4', '#fff0a8', 'けいさん'], 'kanji': ['#f08a94', '#fff0d8', 'かんじ'], 'other': ['#74c293', '#e3f6e8', 'なし'] };
@@ -103,14 +103,16 @@
   }
   function pic(I, x, y, h) { if (!I) return; g.imageSmoothingQuality = 'high'; g.drawImage(I.c, I.b[0], I.b[1], I.b[2], I.b[3], x, y, I.b[2] * h / I.b[3], h); }
 
+  // 家のプリンターは白黒専用（Brother HL-L2375DW）。色だけに頼らず、濃さ・模様・形でも見分けられるようにする（点検は 紙_*.jpg を白黒にして見る）
   // 前→今：答えが空で ひびの入った灰色のブロックが、答えの入った、花の咲く光るブロックに変わる。字が読めなくても分かるように、形と色で見せる
   function block(x, y, w, h, c, now, e) {
-    var d = Math.min(w, h) * 0.13, f = now ? '#ffd23f' : '#cfcfd4', ln = now ? '#a87400' : '#77777f', i, t; if (now) for (i = 0; i < 5; i++) { if (i === 2) continue; t = -Math.PI / 2 + (i - 2) * 0.42; P.line(x + (w + d) / 2 + Math.cos(t) * w * 0.5, y - d - 8 + Math.sin(t) * h * 0.06, x + (w + d) / 2 + Math.cos(t) * w * 0.62, y - d - 8 + Math.sin(t) * h * 0.2, '#ffb400', 9); }
+    var d = Math.min(w, h) * 0.13, f = now ? '#ffe066' : '#85858f', ln = now ? '#8a5a00' : '#3f3f48', i, t; if (now) for (i = 0; i < 5; i++) { if (i === 2) continue; t = -Math.PI / 2 + (i - 2) * 0.42; P.line(x + (w + d) / 2 + Math.cos(t) * w * 0.5, y - d - 8 + Math.sin(t) * h * 0.06, x + (w + d) / 2 + Math.cos(t) * w * 0.62, y - d - 8 + Math.sin(t) * h * 0.2, '#e08a00', 11); }
     poly([[x + w, y], [x + w + d, y - d], [x + w + d, y + h - d], [x + w, y + h]], dark(f, 0.2), ln, 5); poly([[x, y], [x + w, y], [x + w + d, y - d], [x + d, y - d]], light(f, 0.45), ln, 5); poly([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], f, ln, 5);
     if (now) flower(x + (w + d) / 2, y - d * 0.5 - h * 0.3, h * 0.12, c);
-    else { g.strokeStyle = '#5c5c66'; g.lineWidth = 6; g.lineJoin = 'round'; [[[1, 0.26], [0.93, 0.2], [0.93, 0.08], [0.86, 0]], [[0, 0.74], [0.09, 0.8], [0.1, 0.92], [0.18, 1]], [[1, 0.8], [0.93, 0.86], [0.9, 1]]].forEach(function (l) { g.beginPath(); l.forEach(function (p, i) { if (i) g.lineTo(x + w * p[0], y + h * p[1]); else g.moveTo(x + w * p[0], y + h * p[1]); }); g.stroke(); }); g.lineJoin = 'miter'; }
+    else { g.strokeStyle = '#24242c'; g.lineWidth = 8; g.lineJoin = 'round'; [[[1, 0.26], [0.93, 0.2], [0.93, 0.08], [0.86, 0]], [[0, 0.74], [0.09, 0.8], [0.1, 0.92], [0.18, 1]], [[1, 0.8], [0.93, 0.86], [0.9, 1]]].forEach(function (l) { g.beginPath(); l.forEach(function (p, i) { if (i) g.lineTo(x + w * p[0], y + h * p[1]); else g.moveTo(x + w * p[0], y + h * p[1]); }); g.stroke(); }); g.lineJoin = 'miter'; }
+    if (!now) P.box(x + w * 0.1, y + h * 0.11, w * 0.7, h * 0.3, { f: '#d9d9de', r: 8 });
     words(e.q, x + w * 0.08, y + h * 0.1, w * (now ? 0.84 : 0.74), h * 0.34, h * 0.26, true);   // 問いの漢字には ふりがなを付けない（読みの問題では、それが答えになる）
-    var lg = now && e.a.length > 3 ? 0.07 : 0.16, bx = x + w * lg, by = y + h * 0.46, bw = w * (1 - lg * 2), bh = h * 0.44; if (!now) return P.box(bx + bw * 0.14, by, bw * 0.72, bh, { f: '#fff', s: '#77777f', lw: 5, d: [12, 9], r: 10 });
+    var lg = now && e.a.length > 3 ? 0.07 : 0.16, bx = x + w * lg, by = y + h * 0.46, bw = w * (1 - lg * 2), bh = h * 0.44; if (!now) return P.box(bx + bw * 0.14, by, bw * 0.72, bh, { f: '#fff', s: '#3f3f48', lw: 5, d: [12, 9], r: 10 });
     P.box(bx, by, bw, bh, { f: '#fff', s: GO, lw: 6, r: 12 }); if (e.a) text(e.a, bx + bw / 2, by + bh * 0.53, fit(e.a, bw * 0.88, bh * 0.82), GO); else { g.strokeStyle = GO; g.lineWidth = 9; g.beginPath(); g.arc(bx + bw / 2, by + bh / 2, bh * 0.32, 0, 7); g.stroke(); }
   }
   function change(e, x, y, w, h) { var a = w * 0.36, b = w * 0.42, bh = h * 0.6, by = y + h * 0.36, m = by + bh * 0.52, ax = x + a + w * 0.055, z = w * 0.075; block(x, by + bh * 0.1, a, bh * 0.9, '', false, e); poly([[ax, m - z * 0.5], [ax + z * 0.7, m - z * 0.5], [ax + z * 0.7, m - z], [ax + z * 1.5, m], [ax + z * 0.7, m + z], [ax + z * 0.7, m + z * 0.5], [ax, m + z * 0.5]], GO); block(x + w - b - w * 0.055, by, b, bh, FLOWER[e.c], true, e); }
