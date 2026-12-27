@@ -11,7 +11,8 @@
     { id: 'dig', n: '宝《たから》ほりアイランド', s: '地図《ちず》を読《よ》む・場所《ばしょ》を覚《おぼ》える', libs: [['dig_core.js', 'DigCore']] },
     { id: 'paint', n: 'いろぬり広場《ひろば》', s: 'たて × よこ ＝ 広《ひろ》さ・九九《くく》', libs: [['paint_core.js', 'PaintCore']] },
     { id: 'rail', n: 'すごろく鉄道《てつどう》', s: 'お金《かね》を数《かぞ》える・はらう・おつり', libs: [['rail_core.js', 'RailCore']] },
-    { id: 'koro', n: 'なぞって ころころ', s: '10をつくる・100をつくる・九九《くく》', libs: [['koro_core.js', 'KoroCore']] }
+    { id: 'koro', n: 'なぞって ころころ', s: '10をつくる・100をつくる・九九《くく》', libs: [['koro_core.js', 'KoroCore']] },
+    { id: 'cook', n: 'はかって キッチン', s: 'かさ・重《おも》さ・時間《じかん》・分数《ぶんすう》', libs: [['cook_core.js', 'CookCore']] }
   ];
   var made = {};
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
@@ -31,7 +32,7 @@
     X.wait = function (ms) { return new Promise(function (ok) { X.later(ok, ms); }); };
     function frame(ms) { if (dead) return; raf = requestAnimationFrame(frame); var dt = Math.min(0.05, (ms - last) / 1000); last = ms; if (!root.Mini.hold) step(dt, ms); }
     function step(dt) {
-      if (stop || document.hidden) return; X.now += dt; for (var i = 0; i < timers.length; i++) if (X.now >= timers[i].at) { var t = timers.splice(i--, 1)[0]; if (t.g === gen) t.f(); }
+      if (document.hidden) return; if (stop) return pad(); X.now += dt; for (var i = 0; i < timers.length; i++) if (X.now >= timers[i].at) { var t = timers.splice(i--, 1)[0]; if (t.g === gen) t.f(); }
       pad(); if (G && G.tick) G.tick(dt); particles(dt); if (G && ren && !root.Mini.blind) { ease(dt); ren.render(scene, cam); }   // 大きさを変えると絵が消えるので、描く前に
     }
     X.step = step;
