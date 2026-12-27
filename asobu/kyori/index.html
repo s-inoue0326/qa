@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<!-- 通信できる先を、このページと同じ場所だけにする（部品を読むため）。映像はもちろん、数字もここからは送れない -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; form-action 'none'; base-uri 'none'">
+<title>顔との近さをはかる（試し）</title><link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light}*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#e6f3e2;color:#33291c;font:400 18px/1.7 -apple-system,"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",Meiryo,sans-serif}
+header{background:#234e63;color:#fff;padding:12px 16px;font-size:20px;font-weight:700}
+main{max-width:680px;margin:0 auto;padding:16px 14px 60px}
+section{background:#fff8e6;border:3px solid #4a3a28;border-radius:16px;padding:16px 18px}
+h1{font-size:25px;line-height:1.4;margin:0 0 8px;text-wrap:balance}p{margin:8px 0}ul{margin:8px 0;padding-left:1.3em}.nw{white-space:nowrap}.s{font-size:16px;color:#5d5140}.ng{color:#a3261c;font-weight:700}
+button,.b{font:inherit;font-weight:700;color:inherit;display:flex;align-items:center;justify-content:center;min-height:56px;padding:8px 18px;border:3px solid #4a3a28;border-radius:14px;background:#fff;width:100%;text-decoration:none;margin-top:12px}
+button:focus-visible,.b:focus-visible{outline:4px solid #2a7de1;outline-offset:2px}button:disabled{opacity:.45}
+.go{background:#ffb347;font-size:22px;min-height:64px}
+.cam{position:relative;margin:12px auto;width:min(100%,240px);border-radius:12px;overflow:hidden;background:#222;border:3px solid #4a3a28}.cam video{display:block;width:100%;transform:scaleX(-1)}.cam b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:90px;color:#fff;text-shadow:0 2px 10px #000}
+.big{font-size:44px;font-weight:700;text-align:center;line-height:1.3;margin:10px 0;font-variant-numeric:tabular-nums}.big small{font-size:20px}
+.near{background:#ffd84d;border-radius:12px;padding:10px 14px;font-weight:700;text-align:center;font-size:22px}
+svg{display:block;width:min(100%,330px);margin:10px auto}
+table{border-collapse:collapse;width:100%;margin:10px 0}td,th{border-bottom:1px solid #cbbd9f;padding:7px 4px;text-align:left;vertical-align:top}th{font-weight:400;color:#5d5140;width:50%}td{font-weight:700}
+.three{display:grid;grid-template-columns:repeat(2,1fr);gap:0 10px}
+@media(orientation:landscape){main{max-width:960px;padding-top:10px}.cols{display:grid;grid-template-columns:1fr 330px;gap:0 22px;align-items:start}.cols [data-cam]{grid-column:2;grid-row:1/span 4}.cam{margin-top:0;width:100%}}
+</style></head><body><header>顔との近さをはかる（試し）</header><main><section id="v"></section></main>
+<!-- 映像は、置き場所が変わっても止まらないように、ここで1つだけ持つ -->
+<div hidden id="keep"><div class="cam" id="cam"><video id="vid" playsinline muted autoplay></video><b id="num"></b></div></div>
+<script src="kao.js?v=1"></script><script src="hakaru.js?v=1"></script>
+<script>
+(function () {
+  'use strict';
+  var EVERY = 20, TOTAL = 180, NEAR = 30, KEY = 'qa_kyori';   // 20秒に1回。iPad の Safari は、カメラを1分より長く止めると許可を聞き直す作りなので、それより短くする
+  var $ = function (i) { return document.getElementById(i); }, V = $('v'), vid = $('vid'), W = null, st = null, zero = null, run = 0;
+  var cv = document.createElement('canvas'), C; cv.width = cv.height = 128; C = cv.getContext('2d', { willReadFrequently: true });
+  var R = { at: 0, ua: (navigator.userAgent.match(/Version\/[\d.]+/) || [''])[0], ms: [], open: [], d21: null, roll: null, looks: [], ask: null };
+  function sleep(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+  function cut(x, y, s) {                         // はみ出した所は黒。iPad の Safari は、映像の外まで切り取ると絵が出ないことがあるので、重なる所だけを写す
+    var w = vid.videoWidth, h = vid.videoHeight, a = Math.max(0, x), b = Math.max(0, y), c = Math.min(w, x + s), d = Math.min(h, y + s), k = 128 / s;
+    C.imageSmoothingQuality = 'high'; C.fillStyle = '#000'; C.fillRect(0, 0, 128, 128); if (c > a && d > b) C.drawImage(vid, a, b, c - a, d - b, (a - x) * k, (b - y) * k, (c - a) * k, (d - b) * k); return C.getImageData(0, 0, 128, 128).data;
+  }
+  async function open() {
+    if (st) return; if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('none');
+    var t = Date.now(), my = run, s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } } });
+    if (my !== run) { s.getTracks().forEach(function (x) { x.stop(); }); throw new Error('stop'); }
+    st = s; vid.srcObject = s; await vid.play(); for (var i = 0; i < 60 && !vid.videoWidth; i++) await sleep(50); R.open.push(Date.now() - t); await sleep(500);   // 明るさが落ち着くまで待つ
+  }
+  function close() { if (st) st.getTracks().forEach(function (x) { x.stop(); }); st = null; vid.srcObject = null; C.clearRect(0, 0, 128, 128); }
+  async function read(n) {                        // n回見て、真ん中の値を取る
+    var L = [], i, t, r; for (i = 0; i < n; i++) { if (!st) break; t = performance.now(); r = Hakaru.look(Kao, W, cut, vid.videoWidth, vid.videoHeight); R.ms.push(Math.round(performance.now() - t)); if (r) L.push(r); await sleep(120); }
+    return L.length * 2 > n ? Hakaru.join(L) : null;
+  }
+  function beep() { try { var A = beep.a = beep.a || new (window.AudioContext || window.webkitAudioContext)(), o = A.createOscillator(), g = A.createGain(); A.resume(); o.frequency.value = 880; g.gain.value = 0.15; o.connect(g); g.connect(A.destination); o.start(); o.stop(A.currentTime + 0.18); } catch (e) {} }
+  function show(h) { $('keep').appendChild($('cam')); V.innerHTML = h; var c = V.querySelector('[data-cam]'); if (c) c.appendChild($('cam')); scrollTo(0, 0); }
+  function paper(n) { var w = n * 6, e = 62 + w; return '<svg viewBox="0 0 345 150" role="img" aria-label="iPadのカメラの横から目の横まで、紙をまっすぐ当てる絵"><circle cx="' + (e + 14) + '" cy="78" r="44" fill="#f6cfa8" stroke="#4a3a28" stroke-width="3"/><path d="M' + (e - 28) + ' 82l-10 14h12" fill="#f6cfa8" stroke="#4a3a28" stroke-width="3" stroke-linejoin="round"/><circle cx="' + (e - 10) + '" cy="66" r="5" fill="#33291c"/><rect x="42" y="28" width="13" height="104" rx="5" fill="#2b2340"/><rect x="54" y="42" width="4" height="78" fill="#4db3ff"/><circle cx="57" cy="35" r="4" fill="#d33"/><rect x="60" y="76" width="' + (w + 2) + '" height="20" fill="#fff" stroke="#4a3a28" stroke-width="3"/><g font-size="17" font-weight="700" fill="#33291c"><text x="49" y="149" text-anchor="middle">iPad</text><text x="64" y="26" fill="#a3261c">カメラ</text><text x="' + (56 + w / 2) + '" y="92" text-anchor="middle">紙 約' + n + 'cm</text><text x="' + (e - 8) + '" y="56" text-anchor="middle">目</text></g></svg>'; }
+  var WHY = { NotAllowedError: 'カメラが許可されませんでした。画面の上の丸い矢印（↻）を押してこのページを開き直し、もう一度「始める」→「許可」を押してください。それでも聞かれない時は、iPadの「設定」→「Safari」→「カメラ」を「確認」にしてください。', NotFoundError: 'カメラが見つかりません。', NotReadableError: 'カメラを使えませんでした。ほかのアプリがカメラを使っていたら閉じて、もう一度押してください。', none: 'このブラウザでは、カメラを使えません。Safariで開いてください。' };
+  function why(e) { return WHY[e && e.name] || WHY[e && e.message] || 'うまく動きませんでした。このページを開き直してください。（' + (e && e.name || e) + '）'; }
+
+  function start() {
+    show('<h1>カメラで、顔との近さをはかれるか試します</h1><p>大人の方が、自分の顔で1回試してください。5分ほどで終わります。iPadは、スタンドや本に立てかけて置きます。</p><p><b>用意する物：A4のコピー用紙 1枚</b></p><ul><li>映像は、このiPadの中で使うだけです。残さず、どこにも送りません。</li><li>残すのは、cmや秒などの数字だけです。モンブロの控えにつないであるiPadでは、後で数字だけが控え（おうちの方のGoogleドライブ）に入ります。</li><li>カメラは、1〜3では動いたまま、4では20秒に1回だけ動きます。</li></ul><p>押すと、iPadがカメラを使ってよいか聞きます。「許可」を押してください。</p><p class="ng" id="er" role="alert"></p><button class="go" id="g">始める</button>');
+    $('g').onclick = async function () {
+      this.disabled = true; $('er').textContent = ''; beep();
+      try { if (!W) { var r = await fetch('kao.bin?v=1'); if (!r.ok) throw new Error('load'); W = Kao.load(await r.arrayBuffer()); } R.at = Date.now(); await open(); one(); } catch (e) { close(); if ($('er')) { $('er').textContent = why(e); this.disabled = false; } }
+    };
+  }
+  // 紙を当てる・首をかしげる：押してから3つ数えて、はかる
+  function measure(html, n, done) {
+    var i = html.indexOf('</h1>') + 5; show(html.slice(0, i) + '<div class="cols"><div>' + html.slice(i) + '<p class="ng" id="er" role="alert"></p></div><div data-cam></div><div><button class="go" id="g">はかる</button></div></div>');
+    $('g').onclick = async function () {
+      var b = this, my = run, i, r; b.disabled = true; $('er').textContent = ''; beep();
+      try { await open(); for (i = 3; i > 0; i--) { $('num').textContent = i; await sleep(1000); } $('num').textContent = ''; r = await read(n); if (my !== run) return; if (!r) { $('er').textContent = '顔が見つかりませんでした。明るい所で、顔が全部入るようにして、もう一度押してください。'; b.disabled = false; return; } beep(); done(r); }
+      catch (e) { $('num').textContent = ''; if (my !== run) return; close(); $('er').textContent = why(e); b.disabled = false; }
+    };
+  }
+  function one() { measure('<h1>1. 紙の長い方で、30cmに合わせます</h1><p>紙の長い方を、iPadのカメラの横から<b>目の横（こめかみ）</b>まで、まっすぐ当てます。カメラは、画面のふちにある小さな黒い丸です。</p>' + paper(30) + '<p>片手で紙を持ち、もう片方の手で「はかる」を押します。カメラを見て、数が消えて音が鳴るまで、そのまま待ってください。<b>紙の角を目に向けないでください。</b></p>', 7, function (r) { zero = r; two(); }); }
+  function two() { measure('<h1>2. 紙の短い方で、答え合わせをします</h1><p>次は短い方（21cm）です。紙の向きを変え、顔を近づけて、同じように当ててください。</p>' + paper(21) + '<p>「はかる」を押し、音が鳴るまで、そのまま待ってください。</p>', 7, function (r) { R.d21 = +Hakaru.cm(r, zero).toFixed(1); three(); }); }
+  function three() { measure('<h1>3. 首を横にかしげます</h1><p>21cmの所は、<b>' + R.d21 + 'cm</b>とはかりました。</p><p>紙はもう使いません。iPadはそのままで、首だけを肩の方へかしげてください。<b>かしげたまま</b>「はかる」を押し、音が鳴るまで、そのまま待ってください。</p>', 5, function (r) { R.roll = Math.round(r.roll - zero.roll); close(); four(); }); }
+  function four() {
+    show('<h1>4. 3分、近さを見守ります</h1><p>首の傾きは、<b>' + Math.abs(R.roll) + '度</b>とはかりました。</p><p>次は' + EVERY + '秒に1回だけカメラを動かし、近さを見ます。このページを開いたまま、30cmより近づいてみてください。「近いよ」と出るまで、長くて20秒ほどかかります。その後は、はなれて待ってください。</p><p>この3分の間に、カメラの許可をまた聞かれたら、「許可」を押し、<b>何回聞かれたかを数えてください</b>。</p><button class="go" id="g">3分始める</button>');
+    $('g').onclick = function () { watch(); };
+  }
+  async function watch() {
+    var my = ++run, t0 = Date.now(), next = t0, k;
+    show('<h1>見守り中です</h1><p class="big"><span id="cm">−</span></p><p class="near" id="nr" hidden>近いよ。<span class="nw">もう少し はなれてね</span></p><p id="tx" class="s"></p><p>次にはかるまで：<b id="nx"></b></p><p>はかった回数：<b id="ct">0</b>回　のこり：<b id="lf"></b></p><button id="g">ここで終わる</button>');
+    $('g').onclick = function () { run++; close(); ask(); };
+    var lock = null; try { lock = await navigator.wakeLock.request('screen'); } catch (e) {}   // 触らない3分の間に、画面が消えないようにする
+    var free = function () { if (lock) lock.release().catch(function () {}); lock = null; };
+    while (my === run && Date.now() - t0 < TOTAL * 1000) {
+      k = Math.max(0, Math.ceil(TOTAL - (Date.now() - t0) / 1000)); $('lf').textContent = Math.floor(k / 60) + '分' + ('0' + k % 60).slice(-2) + '秒'; $('nx').textContent = Math.max(0, Math.ceil((next - Date.now()) / 1000)) + '秒';
+      if (Date.now() >= next && !document.hidden) {
+        next = Date.now() + EVERY * 1000; var g = { t: Math.round((Date.now() - t0) / 1000) }, r = null;
+        try { await open(); g.o = R.open[R.open.length - 1]; r = await read(3); } catch (e) { g.e = e && (e.name || String(e)); } if (my !== run) { free(); return; } close();
+        if (r) { g.cm = +Hakaru.cm(r, zero).toFixed(1); g.r = Math.round(r.roll - zero.roll); } R.looks.push(g);
+        $('ct').textContent = R.looks.length; $('cm').innerHTML = r ? '約' + Math.round(g.cm) + '<small>cm</small>' : '<small>顔が見えません</small>'; $('nr').hidden = !(r && g.cm < NEAR); $('tx').textContent = g.e ? why({ name: g.e }) : r ? '首の傾き ' + Math.abs(g.r) + '度' : '';
+        if (g.e === 'NotAllowedError') break;     // 断られたら、くり返し聞かない
+      }
+      await sleep(250);
+    }
+    free(); if (my !== run) return; run++; close(); beep(); ask();
+  }
+  function ask() {
+    show('<h1>最後に1つだけ教えてください</h1><p>さっきの3分の間に、「カメラを使ってよいか」の画面は、また出ましたか？（最初の1回は数えません）</p><div class="three"><button data-n="0">出なかった</button><button data-n="1">1回</button><button data-n="2">2回以上</button><button data-n="-1">分からない</button></div>');
+    V.querySelectorAll('[data-n]').forEach(function (b) { b.onclick = function () { R.ask = +b.dataset.n; end(); }; });
+  }
+  function end() {
+    var ok = true, c = R.looks.filter(function (x) { return x.cm; }), er = Math.abs(R.d21 - 21), ms = Hakaru.mid(R.ms), op = Hakaru.mid(R.open);
+    try { var L = JSON.parse(localStorage.getItem(KEY) || '[]'); L.push(R); localStorage.setItem(KEY, JSON.stringify(L.slice(-5))); } catch (e) { ok = false; }
+    show('<h1>終わりました。ありがとうございます</h1><table><tr><th>21cmの答え合わせ</th><td>' + R.d21 + 'cm（ずれ ' + er.toFixed(1) + 'cm）</td></tr><tr><th>首の傾き</th><td>' + Math.abs(R.roll) + '度</td></tr><tr><th>3分の見守り</th><td>' + R.looks.length + '回中 ' + c.length + '回はかれた</td></tr><tr><th>1回の計算</th><td>' + (ms / 1000).toFixed(2) + '秒</td></tr><tr><th>カメラが動くまで</th><td>' + (op / 1000).toFixed(1) + '秒</td></tr><tr><th>許可の聞き直し</th><td>' + { '0': 'なし', '1': '1回', '2': '2回以上', '-1': '分からない' }[R.ask] + '</td></tr></table>'
+      + (ok ? '<p>控えにつないであるiPadなら、モンブロを開いて遊んでいる間に、この数字だけが自動で控えに入ります（長くて30分ほど）。画面の写真はいりません。</p>' : '<p class="ng">このiPadに結果を残せませんでした。Safariのふつうの画面（プライベートではない画面）で、もう一度お願いします。</p>') + '<a class="b go" href="../">モンブロを開く</a>');
+  }
+  // 画面を閉じた・ほかのアプリへ行った時は、すぐカメラを止める
+  document.addEventListener('visibilitychange', function () { if (document.hidden) close(); }); addEventListener('pagehide', function () { run++; close(); });
+  start();
+})();
+</script></body></html>
