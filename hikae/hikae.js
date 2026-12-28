@@ -54,6 +54,8 @@
   var OKAPI = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/, LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   function okApi(u) { return OKAPI.test(u) || (LOCAL && /^http:\/\/(localhost|127\.0\.0\.1):\d+\//.test(u)); }
   function full() { try { var c = JSON.parse(localStorage.getItem('qa_ext') || 'null'); return c && c.key && okApi(c.api) ? c : null; } catch (e) { return null; } }
+  // 親のリモコンだけの鍵を持つスマホ（家族のスマホ）か。読むだけ。鍵の中身は返さない（しまう・使うのは enkaku/rimo_page.js）
+  function rimo() { try { var c = JSON.parse(localStorage.getItem('qa_rimo_k') || 'null'); return !!(c && okApi(c.api) && /^rm[0-9a-f]{64}$/.test(c.key)); } catch (e) { return false; } }
   async function cred() { return full() || (await get('link')) || null; }
   async function call(fn, args) {
     var c = await cred(); if (!c) throw new Error('つながっていません');
@@ -112,7 +114,7 @@
     var m = short && /^https:\/\/script\.google\.com\/macros\/s\/([\w-]+)\/exec$/.exec(api), h = m && /^bk([0-9a-f]{64})$/.exec(key);
     return h ? '#q=' + m[1] + '.' + btoa(h[1].replace(/../g, function (x) { return String.fromCharCode(parseInt(x, 16)); })).replace(/\+/g, '-').replace(/\//g, '_').replace('=', '') : '#c=' + encodeURIComponent(api) + '&k=' + key;
   }
-  var H = root.Hikae = { run: function (g) { return lock(function () { return safe(g); }); }, status: status, why: why, call: call, full: full, cred: cred, link: link, linkHash: linkHash, collect: collect, pack: pack, unpack: unpack, restore: restore, me: me, get: get, put: put, hash: hash };
+  var H = root.Hikae = { run: function (g) { return lock(function () { return safe(g); }); }, status: status, why: why, call: call, full: full, rimo: rimo, cred: cred, link: link, linkHash: linkHash, collect: collect, pack: pack, unpack: unpack, restore: restore, me: me, get: get, put: put, hash: hash };
   // <script src=…hikae.js data-gap="60"> と書いたページでは、開いて20秒後と、その後1分おきに「前から60分たったか」を見て、たっていれば送る。
   // window.HikaeGap() があれば、その数（分）を使う（あそぶページは、夜の自動印刷の前だけ短くする）
   // window.HikaeBusy() が true の間（問題を解いている・記録を送っている）は送らない
