@@ -47,8 +47,9 @@
     }
   }
   // 表紙が後から読めた時（切り直した・電波でおくれた）：先に読めていた中のページも、その本の紙にする
+  // 次の表紙（手で消した物も）が本の境目。切り直して入れかえた古い表紙（redo）は境目にしない。前の日の続きの紙（used）は、前の本のまま
   async function after(p, J) {
-    if (p.sel && !/^new/.test(p.sel)) return; for (var i = J.p.indexOf(p) + 1; i > 0 && i < J.p.length; i++) { var x = J.p[i]; if ((x.sel || '') !== (p.sel || '') || x.st === 'off') continue; if (x.st === 'book') return; if (x.st === 'ok') { x.bk = p.bk; await Pack.setBook(x.id, p.bk); } }
+    if (p.sel && !/^new/.test(p.sel)) return; for (var i = J.p.indexOf(p) + 1; i > 0 && i < J.p.length; i++) { var x = J.p[i]; if ((x.sel || '') !== (p.sel || '') ) continue; if (x.st === 'book' || x.st === 'off' && x.bk && !x.redo && x.raw && x.raw.kind === 'cover') return; if (x.st === 'ok' && !x.used) { x.bk = p.bk; await Pack.setBook(x.id, p.bk); } }
   }
   function one(f) { var r = gate.then(f, f); gate = r.catch(function () {}); return r; }   // 紙の判定は1枚ずつ（同じ紙を2回撮った時に、両方通らないように）
   // 前に食べた紙・かんたんすぎる紙なら、その印を返す。途中でやめた紙なら、続きから（新しく作らず、前のまとまりを使う）
@@ -56,7 +57,7 @@
     var f = Hantei.fp(p.raw.src), fps = await Pack.get('fp') || {}, dup = J.p.filter(function (x) { return x !== p && !/^(off|ng)$/.test(x.st) && x.f && Hantei.same(x.f, f); })[0]; if (dup) return 'off';   // この回にもう撮った紙。だまって1枚にする
     p.f = f; if (J.all) return Hantei.find(f, Pack.all().map(function (x) { return x.id; }), fps) ? 'had' : Hantei.easy(J.g, p.raw.grade || 0) ? 'low' : '';
     var s = await Yomu.kid(J.w), P = s && s.pack || {}, own = P.own || {}, id = Hantei.find(f, Object.keys(own).filter(function (x) { return !Pack.out(x); }).sort(function (a, b) { return own[a] - own[b]; }), fps), k, st;
-    if (id && id !== p.id) { await Pack.own(); k = Pack.all().filter(function (x) { return x.id === id; })[0]; st = (P.st || {})[id] || {}; if (k && k.q.some(function (x, i) { return x && !st[i]; })) { p.id = id; p.n = k.q.length; p.st = 'ok'; return ''; } return 'same'; }
+    if (id && id !== p.id) { await Pack.own(); k = Pack.all().filter(function (x) { return x.id === id; })[0]; st = (P.st || {})[id] || {}; if (k && k.q.some(function (x, i) { return x && !st[i]; })) { p.id = id; p.used = 1; p.n = k.q.length; p.st = 'ok'; return ''; } return 'same'; }
     return Hantei.easy(J.g, p.raw.grade || 0) ? 'easy' : await think(p, J, P, own);
   }
   // 裏のAIに、前の紙と比べてもらう。返事が無い時（電波・中継が古い・使いすぎ）は、上の決まりだけで進める（判定が止まっても、宿題は止めない）
@@ -72,10 +73,11 @@
     var x = await photo(p); if (!x) return; var m = new Image(), u = URL.createObjectURL(new Blob([x.b], { type: 'image/jpeg' })), c = document.createElement('canvas'), k; try { await new Promise(function (ok, ng) { m.onload = ok; m.onerror = ng; m.src = u; }); k = 360 / Math.max(m.naturalWidth, m.naturalHeight); c.width = Math.round(m.naturalWidth * k); c.height = Math.round(m.naturalHeight * k); c.getContext('2d').drawImage(m, 0, 0, c.width, c.height); await Pack.put('cov:' + p.bk.id, c.toDataURL('image/jpeg', 0.8)); } finally { URL.revokeObjectURL(u); }
   }
   // どの本の紙か。撮る前に絵で選んだ本（p.sel＝本の番号。pri＝プリントなので本は無し）→ 同じ選び方で先に撮った表紙（「あたらしい本」は、押した回ごと。p.sel＝new＋印） → AIが紙から見分けた本 → 分からなければ無し
+  function near(p, J) { for (var k = J.p.indexOf(p) - 1; k >= 0; k--) if (J.p[k].st === 'book' && (J.p[k].sel || '') === (p.sel || '')) return J.p[k].bk; return null; }
   async function bookOf(p, J) {
     if (p.sel === 'pri') return null; if (p.sel && !/^new/.test(p.sel)) { var s = (await Pack.books()).filter(function (x) { return x.id === p.sel; })[0]; if (s) return s; }
     var i = J.p.indexOf(p), k, b; for (k = 0; k < 120 && J.p.slice(0, i).some(function (x) { return x.st === 'wait' && !x.raw; }); k++) await wait(500);   // 先に撮った紙が、まだ読めていない（表紙かもしれない）
-    for (k = i - 1; k >= 0; k--) if (J.p[k].st === 'book' && (J.p[k].sel || '') === (p.sel || '')) return J.p[k].bk; b = p.raw.bk; return b ? (await Pack.books()).filter(function (x) { return x.id === b; })[0] || null : null;
+    if (b = near(p, J)) return b; b = p.raw.bk; return b ? (await Pack.books()).filter(function (x) { return x.id === b; })[0] || null : null;
   }
   // 答えを見せずに、別の回の Claude に解かせる。計算はここでも計算する。合わない問題は外し、外した物は記録に残す
   async function make(p, J) {
@@ -94,7 +96,7 @@
     await Pack.add(o); await one(async function () {
       var f = await Pack.get('fp') || {}, I = Object.keys(f), L = await Pack.get('log') || []; if (I.length > 500) delete f[I[0]]; f[p.id] = p.f || Hantei.fp(R.src); await Pack.put('fp', f); var sr = await Pack.get('src') || {}, sk = Object.keys(sr); if (sk.length > 40) delete sr[sk[0]]; sr[p.id] = (R.src || []).slice(0, 40); await Pack.put('src', sr);
       L.unshift({ d: D + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()), w: J.w, t: o.t, n: ok.length, of: N, cut: cut, skip: R.skip || 0, miss: 0, gr: R.grade || 0, pass: !!p.pass }); await Pack.put('log', L.slice(0, 20));
-    }); p.n = ok.length; p.st = 'ok';
+    }); p.n = ok.length; p.st = 'ok'; if (!p.sel || /^new/.test(p.sel)) { var nb = near(p, J); if (nb && (!bk || nb.id !== bk.id)) { p.bk = nb; await Pack.setBook(p.id, nb); } }   // 作っている間に、表紙が切り直されていた
   }
   function go() {                                  // 読む紙が残っていれば、3枚まで同時に進める
     if (!J) return; var my = J, at = 0, now = Date.now(); J.p.forEach(function (p) {
