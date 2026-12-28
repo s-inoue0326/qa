@@ -15,7 +15,7 @@
   root.ShuOya = X;
 
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  var box, O, V = null, sel = '', sub = 'dad', edit = false, busy = false, off = false, on = {}, pic = '', M = null, ART = null, was = '', no = 0, err = '', top = '', stop = false;
+  var box, O, V = null, sel = '', sub = 'dad', edit = false, busy = false, off = false, on = {}, pic = '', M = null, ART = null, was = '', no = 0, err = '', top = '', stop = false, miss = false;
   function mem() { try { var o = JSON.parse(localStorage.getItem(KEY)); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
   function list(k) { var a = (k === 'dad2' ? DAD : KID).map(function (t) { return [t, ic(t)]; }), p = V && V.p[k]; return [].concat(mem()[k === 'dad2' ? 'd' : 'k'] || [], p ? p.c : [], a).filter(function (x, i, l) { return l.findIndex(function (y) { return y[0] === x[0]; }) === i; }); }
   function keep(k, h) { var m = mem(), f = k === 'dad2' ? 'd' : 'k'; m[f] = [h].concat((m[f] || []).filter(function (x) { return x[0] !== h[0]; })).slice(0, 8); try { localStorage.setItem(KEY, JSON.stringify(m)); } catch (e) { } }
@@ -49,7 +49,10 @@
       + (edit ? '<div class="r2">' + (p && p.h ? '<button data-stop="1">' + (stop ? '本当にやめる（街は残ります）' : 'この習慣をやめる') + '</button>' : '') + '<button data-e="0">もどる</button></div>' : '') + '</div>';
   }
   function draw() {
-    if (!box || off) return; var l = kids(), r = root.Rimo && Rimo.sel ? Rimo.sel() : ''; if (r !== top) { top = r; if (r && r !== 'all' && r !== sel && !edit) { sel = r; sub = 'dad'; err = ''; } } if (!V || !l.length) { box.hidden = true; return; } box.hidden = false; if (sel !== 'dad' && !l.some(function (k) { return k.key === sel; })) sel = l[0].key;
+    if (!box || off) return; var l = kids(), r = root.Rimo && Rimo.sel ? Rimo.sel() : ''; if (r !== top) { top = r; if (r && r !== 'all' && r !== sel && !edit) { sel = r; sub = 'dad'; err = ''; } } if (!l.length) { box.hidden = true; return; } box.hidden = false;
+    // 初めの1回は、中継が勉強の記録を読むので10秒ほどかかる。待っている事が分かるように出す
+    if (!V) { var w = '<div class="rg"><b>しゅうかんの街（7日できると建物が1つ）</b><p class="' + (miss ? 'ng" role="alert' : 'sub" role="status') + '">' + (miss ? '読みこめませんでした。30秒ごとに、自動でもう一度見に行きます。' : '読みこんでいます…（10秒ほどかかります）') + '</p></div>'; if (w !== was) box.innerHTML = was = w; return; }
+    if (sel !== 'dad' && !l.some(function (k) { return k.key === sel; })) sel = l[0].key;
     var tabs = '<div class="rk" role="group" aria-label="だれの習慣か">' + l.concat({ key: 'dad', label: 'お父さん' }).map(function (k) { return '<button data-r="' + esc(k.key) + '" aria-pressed="' + (k.key === sel) + '">' + esc(k.label) + '</button>'; }).join('') + '</div>', h = '<div class="rg"><b>しゅうかんの街（7日できると建物が1つ）</b>' + tabs + (err ? '<p class="ng" role="alert">' + esc(err) + '</p>' : '') + '<div class="shx">' + body() + '</div></div>', c = V.cl;
     var a = box.querySelector('.sha'); if (!a) { box.innerHTML = '<div class="sha"></div><div class="shv"><canvas role="img" aria-label="家族の街"></canvas><p class="shcl"></p></div>'; a = box.querySelector('.sha'); }
     if (h !== was && !(a.contains(document.activeElement) && document.activeElement.id === 'shin' && document.activeElement.value)) a.innerHTML = was = h;
@@ -70,8 +73,8 @@
   }
   function add(e) { e.preventDefault(); var i = box.querySelector('#shin'), t = clean(i.value), f = sel === 'dad' ? 'dad2' : pid(); if (!t) return; keep(f, [t, pic || ic(t)]); if (f === 'dad2') on = {}; if (Object.keys(on).length < 6) on[t] = 1; i.value = ''; i.blur(); pic = ''; was = ''; draw(); }
   // 中継がまだ新しくない時は、何も出さない。見に行っている間に「できた」を押したら、見に行った方の返事を捨てる（no）
-  async function look() { if (busy || off || document.hidden || !box.offsetParent && V) return; var me = ++no; try { var v = await O.call('shSee', []); if (me !== no) return; V = v; } catch (e) { if (/使えない|KEY_NG|NG_FN/.test(e && e.message)) { off = true; box.hidden = true; } } draw(); }
-  X.start = function (el, o) { box = el; O = o; el.hidden = true; el.addEventListener('click', tap); el.addEventListener('submit', add); root.addEventListener('resize', draw); look(); setInterval(look, 30000); setInterval(function () { if (root.Rimo && Rimo.sel && Rimo.sel() !== top) draw(); }, 300);   // 上のリモコンで1人を選んだら、ここも同じ子にする
+  async function look() { if (busy || off || document.hidden || !box.offsetParent && V) return; var me = ++no; try { var v = await O.call('shSee', []); if (me !== no) return; V = v; miss = false; } catch (e) { miss = true; if (/使えない|KEY_NG|NG_FN/.test(e && e.message)) { off = true; box.hidden = true; } } draw(); }
+  X.start = function (el, o) { box = el; O = o; el.hidden = true; el.addEventListener('click', tap); el.addEventListener('submit', add); root.addEventListener('resize', draw); look(); setInterval(look, 30000); setInterval(function () { if (root.Rimo && Rimo.sel && Rimo.sel() !== top || !V && !off && box.hidden) draw(); }, 300);   // 上のリモコンで1人を選んだら、ここも同じ子にする
     document.addEventListener('visibilitychange', function () { if (!document.hidden) look(); }); };
   X.draw = draw;
 })(typeof window === 'undefined' ? globalThis : window);

@@ -42,8 +42,8 @@
     }
     function wake() { if (S) S.dirty = 1; }
     function live(z) { return S === z && E.at() === z.id; }
-    // 中継へ見に行く。開いている間は8秒おき
-    function ref() { var z = S; if (!z || z.busy || document.hidden) return; ask('shLook', {}).then(function (k) { if (k && live(z)) { z.err = 0; play(); } }, function () { if (live(z)) { z.err = 1; ui(); } }); }
+    // 中継へ見に行く。開いている間は8秒おき（返事が8秒より遅い時は、返事を待ってから次へ。重ねると、返事をずっと捨て続ける）
+    function ref() { var z = S; if (!z || z.busy || document.hidden || Date.now() - (z.f || 0) < 40000) return; var end = function () { z.f = 0; }; z.f = Date.now(); var q = ask('shLook', {}); q.then(end, end); q.then(function (k) { if (k && live(z)) { z.err = 0; play(); } }, function () { if (live(z)) { z.err = 1; ui(); } }); }
     function mine() { return D.v ? D.v.l.filter(function (e) { return e[5] === 'me'; }) : []; }
     function play() { var m = D.v && D.v.me; if (!S) return; if (m && !S.an && !S.q.length) S.q = due(D.n || 0, m.n); if (S.q.length && !S.an) next(); S.dirty = 1; ui(); }
     function next() {
