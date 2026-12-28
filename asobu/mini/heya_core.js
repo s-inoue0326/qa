@@ -25,8 +25,11 @@
   var TOOL = {
     hammer: { n: 'ハンマー', u: 'ひびの 入《はい》った 岩《いわ》を こわせる', use: { kokuyou: 2, kujaku: 2 }, at: 'ぼうけん アイランド' },
     lamp: { n: 'ランプ', u: 'まっくらな どうくつが 明《あか》るくなる', use: { suisyou: 2, hotaru: 2 }, at: 'ゆきの アイランド' },
-    ken: { n: 'ひかりの けん', u: 'たたく 力《ちから》が 強《つよ》くなって、遠《とお》くまで とどく', use: { jitekko: 3, ootekko: 2 }, at: 'きょうりゅうの アイランド' }
+    ken: { n: 'ひかりの けん', u: 'たたく 力《ちから》が 強《つよ》くなって、遠《とお》くまで とどく', use: { jitekko: 3, ootekko: 2 }, at: 'きょうりゅうの アイランド' },
+    hire: { n: 'あしひれ', u: '海《うみ》の 中《なか》を はやく 泳《およ》げる', use: { sinju: 2, aqua: 2 }, at: 'うみの なかの ぼうけん' },
+    daiya: { n: 'ダイヤの けん', u: 'いちばん 強《つよ》い けん。もっと 遠《とお》くまで とどく', use: { daiya: 1, safa: 1, kin: 1 }, at: 'うみの なかの ぼうけん' }
   };
+  var SEA = { daiya: 'うみの なかの ぼうけん「うみの みやこ」に あるみたい' };   // 島の へやには無い石が ある所
   // へやの地図。上が おく（北）、下が 入口。1文字＝1ブロック
   //  # かべ、. ゆか、~ 水（落ちても もどるだけ）、3 4 5 高い ゆか、X ひびの岩（ハンマー）、S 立つ所、E 出口、C 宝箱（なぞを解くと 出る）、R めずらしい宝箱（強い敵を たおすと 出る）、* 石、P 色の床、T 火の台、O つぼ、f g h 敵、B 強い敵、b ベッド t つくえ s 本だな k 水晶の かざり
   //  key：iro＝床の絵の順に 色の床へ とびのる、hi＝火を ぜんぶ つける、tubo＝ゆれている つぼを こわす、teki＝敵を ぜんぶ たおす
@@ -59,7 +62,7 @@
   function open(d, id, box) { if (d.box[id]) return false; d.box[id] = 1; Object.keys(box).forEach(function (g) { add(d, g, box[g]); }); return true; }
   function can(d, k) { var t = TOOL[k]; return !d.tool[k] && Object.keys(t.use).every(function (g) { return (d.n[g] || 0) >= t.use[g]; }); }
   function make(d, k) { if (!can(d, k)) return false; var t = TOOL[k]; Object.keys(t.use).forEach(function (g) { d.n[g] -= t.use[g]; }); d.tool[k] = 1; return true; }
-  function weapon(d) { return d.tool.ken ? { k: 'w_ken', r: 3, pw: 2, c: '#bfe0ff' } : d.tool.hammer ? { k: 'w_hammer', r: 2.3, pw: 1, c: '#8ff0c4' } : { k: 'w_bou', r: 2.2, pw: 1, c: '#ffe9a8' }; }
+  function weapon(d) { return d.tool.daiya ? { k: 'w_daiya', r: 3.7, pw: 3, c: '#8ff2ff' } : d.tool.ken ? { k: 'w_ken', r: 3, pw: 2, c: '#bfe0ff' } : d.tool.hammer ? { k: 'w_hammer', r: 2.3, pw: 1, c: '#8ff0c4' } : { k: 'w_bou', r: 2.2, pw: 1, c: '#ffe9a8' }; }
   // ---- なぞ ----
   function r(n) { return Math.floor(Math.random() * n); }
   // 色の床の順（同じ色は つづかない）。5・6さいと 1年は 3つ、上は 4〜5つ
@@ -68,5 +71,5 @@
   function tap(s, i, nb) { s = s.slice(); [i, nb ? i - 1 : -1, nb ? i + 1 : -1].forEach(function (k) { if (k >= 0 && k < s.length) s[k] = 1 - s[k]; }); return s; }
   function hi(lv) { var nb = lv === 'b' || lv === 'c' || lv === 'd'; if (!nb) return { nb: false, s: [0, 0, 0, 0] }; for (;;) { var s = [1, 1, 1, 1], a = [0, 1, 2, 3].filter(function () { return Math.random() < 0.5; }); if (a.length < (lv === 'b' ? 1 : 2)) continue; a.forEach(function (i) { s = tap(s, i, true); }); if (s.indexOf(0) >= 0) return { nb: true, s: s }; } }
   function gen(id, lv) { var k = ROOM[id].key; return k === 'iro' ? iro(lv) : k === 'hi' ? hi(lv) : k === 'tubo' ? r(find(id, 'O').length) : 0; }
-  root.HeyaCore = { GEM: GEM, TOOL: TOOL, ROOM: ROOM, find: find, floor: floor, fix: fix, today: today, roll: roll, add: add, pick: pick, open: open, can: can, make: make, weapon: weapon, gen: gen, tap: tap };
+  root.HeyaCore = { GEM: GEM, SEA: SEA, TOOL: TOOL, ROOM: ROOM, find: find, floor: floor, fix: fix, today: today, roll: roll, add: add, pick: pick, open: open, can: can, make: make, weapon: weapon, gen: gen, tap: tap };
 })(typeof window === 'undefined' ? globalThis : window);
