@@ -68,9 +68,13 @@
     var o = gray(src, sw, sh, 800), g = o.g, w = o.w, h = o.h, C = 20, cw = Math.ceil(w / C), ch = Math.ceil(h / C), n = new Uint16Array(cw * ch), x, y, i, p; for (y = 6; y < h - 6; y++) for (x = 6; x < w - 6; x++) { i = y * w + x; p = g[i] * 1.22 + 6; if (g[i - 6] > p && g[i + 6] > p || g[i - 6 * w] > p && g[i + 6 * w] > p) n[(y / C | 0) * cw + (x / C | 0)]++; }
     return { n: n, w: cw, h: ch, C: C, W: w, H: h };
   }
+  // 四角の外に残る字の場所 [[x, y], …]（0〜1の割合。升のまん中）
+  function rest(k, q) {
+    var l = [], x, y, i, j; for (y = 0; y < k.h; y++) for (x = 0; x < k.w; x++) { if (k.n[y * k.w + x] < 12) continue; var X = (x + 0.5) * k.C / k.W, Y = (y + 0.5) * k.C / k.H, in1 = 0; for (i = 0, j = 3; i < 4; j = i++) if ((q[i][1] > Y) !== (q[j][1] > Y) && X < (q[j][0] - q[i][0]) * (Y - q[i][1]) / (q[j][1] - q[i][1]) + q[i][0]) in1 ^= 1; if (!in1) l.push([X, Y]); }
+    return l;
+  }
   function lost(k, q) {
-    var a = 0, b = 0, x, y, i, j; for (y = 0; y < k.h; y++) for (x = 0; x < k.w; x++) { if (k.n[y * k.w + x] < 12) continue; var X = (x + 0.5) * k.C / k.W, Y = (y + 0.5) * k.C / k.H, in1 = 0; for (i = 0, j = 3; i < 4; j = i++) if ((q[i][1] > Y) !== (q[j][1] > Y) && X < (q[j][0] - q[i][0]) * (Y - q[i][1]) / (q[j][1] - q[i][1]) + q[i][0]) in1 ^= 1; if (in1) a++; else b++; }
-    return b > 1;   // 割合では見ない（影の下に残った最後の1問は、紙全体の4%も無い）。迷ったら切らない
+    return rest(k, q).length > 1;   // 割合では見ない（影の下に残った最後の1問は、紙全体の4%も無い）。迷ったら切らない
   }
   function blur(g, w, h) { var b = new Float32Array(w * h), x, y, k; for (y = 0; y < h; y++) for (x = 0; x < w; x++) { k = y * w + x; b[k] = !x || !y || x === w - 1 || y === h - 1 ? g[k] : (g[k - w - 1] + 2 * g[k - w] + g[k - w + 1] + 2 * g[k - 1] + 4 * g[k] + 2 * g[k + 1] + g[k + w - 1] + 2 * g[k + w] + g[k + w + 1]) / 16; } return b; }
   // 四角の4つの辺が、紙のふち（内側が明るく、外側が暗い急な変わり目）に乗っている割合 [いちばん悪い辺, 平均]。写真の外にはみ出した辺は、乗っている事にする
@@ -133,6 +137,6 @@
       obj(n, function () { add('<</Type/Page/Parent 2 0 R/MediaBox[0 0 ' + W + ' ' + H + ']/Resources<</XObject<</I ' + (n + 1) + ' 0 R>>>>/Contents ' + (n + 2) + ' 0 R>>'); }); obj(n + 1, function () { add('<</Type/XObject/Subtype/Image/Width ' + x.w + '/Height ' + x.h + '/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ' + b.length + '>>stream\n'); add(b); add('\nendstream'); }); obj(n + 2, function () { add('<</Length ' + s.length + '>>stream\n' + s + '\nendstream'); });
     }); var x0 = at, n = l.length * 3 + 3; add('xref\n0 ' + n + '\n0000000000 65535 f \n'); for (var i = 1; i < n; i++) add(('000000000' + off[i]).slice(-10) + ' 00000 n \n'); add('trailer<</Size ' + n + '/Root 1 0 R>>\nstartxref\n' + x0 + '\n%%EOF\n'); return new Blob(parts, { type: 'application/pdf' });
   }
-  var Scan = { check: check, best: best, live: live, light: light, find: find, gray: gray, warp: warp, move: move, pdf: pdf, wide: wide };
+  var Scan = { check: check, best: best, live: live, light: light, find: find, gray: gray, warp: warp, move: move, pdf: pdf, wide: wide, ink: ink, rest: rest };
   if (typeof module !== 'undefined') module.exports = Scan; else root.Scan = Scan;
 })(this);
