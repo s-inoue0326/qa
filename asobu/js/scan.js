@@ -56,7 +56,8 @@
   // 暗い写真を、紙が白く見える明るさまで上げる（全体を同じ割合で。色のある表紙も、色合いは変わらない）。真っ暗な物は、さわらない
   function light(c) {
     var o = gray(c, c.width, c.height, 300), hist = new Uint32Array(256), i, p, s, x, d, k, t; for (i = 0; i < o.g.length; i++) hist[o.g[i]]++; for (p = 255, s = 0; p > 0 && s < o.g.length * 0.1; p--) s += hist[p]; if (p > 185 || p < 45) return c;
-    k = Math.min(3, 232 / p); t = new Uint8ClampedArray(256); for (i = 0; i < 256; i++) t[i] = i * k; x = c.getContext('2d'); d = x.getImageData(0, 0, c.width, c.height); for (i = 0; i < d.data.length; i += 4) { d.data[i] = t[d.data[i]]; d.data[i + 1] = t[d.data[i + 1]]; d.data[i + 2] = t[d.data[i + 2]]; } x.putImageData(d, 0, 0); return c;
+    for (i = 255, s = 0; i > p && s < o.g.length * 0.002; i--) s += hist[i]; k = Math.min(3, 232 / p, 250 / i); if (k < 1.05) return c;   // 一部だけ明るい写真は、そこの字が白く飛ばない所まで
+    t = new Uint8ClampedArray(256); for (i = 0; i < 256; i++) t[i] = i * k; x = c.getContext('2d'); d = x.getImageData(0, 0, c.width, c.height); for (i = 0; i < d.data.length; i += 4) { d.data[i] = t[d.data[i]]; d.data[i + 1] = t[d.data[i + 1]]; d.data[i + 2] = t[d.data[i + 2]]; } x.putImageData(d, 0, 0); return c;
   }
   // 字の線（両どなりより はっきり暗い点）の場所。切り抜くと外に字が残る四角は使わない（見開きの片方だけ・題名の上で切るのを防ぐ）
   function ink(src, sw, sh) {
@@ -65,7 +66,7 @@
   }
   function lost(k, q) {
     var a = 0, b = 0, x, y, i, j; for (y = 0; y < k.h; y++) for (x = 0; x < k.w; x++) { if (k.n[y * k.w + x] < 12) continue; var X = (x + 0.5) * k.C / k.W, Y = (y + 0.5) * k.C / k.H, in1 = 0; for (i = 0, j = 3; i < 4; j = i++) if ((q[i][1] > Y) !== (q[j][1] > Y) && X < (q[j][0] - q[i][0]) * (Y - q[i][1]) / (q[j][1] - q[i][1]) + q[i][0]) in1 ^= 1; if (in1) a++; else b++; }
-    return b > 2 && b > a * 0.04;
+    return b > 1;   // 割合では見ない（影の下に残った最後の1問は、紙全体の4%も無い）。迷ったら切らない
   }
   function blur(g, w, h) { var b = new Float32Array(w * h), x, y, k; for (y = 0; y < h; y++) for (x = 0; x < w; x++) { k = y * w + x; b[k] = !x || !y || x === w - 1 || y === h - 1 ? g[k] : (g[k - w - 1] + 2 * g[k - w] + g[k - w + 1] + 2 * g[k - 1] + 4 * g[k] + 2 * g[k + 1] + g[k + w - 1] + 2 * g[k + w] + g[k + w + 1]) / 16; } return b; }
   // 四角の4つの辺が、紙のふち（内側が明るく、外側が暗い急な変わり目）に乗っている割合 [いちばん悪い辺, 平均]。写真の外にはみ出した辺は、乗っている事にする
