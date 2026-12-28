@@ -1873,7 +1873,7 @@
   }
   var NK = null;
   var SB = null;
-  function soubi(k, back) { SBK = back || field; SB = SB || Soubi.make({ s: function () { return s; }, C: C, R: R, ART: ART, $: $, on: on, show: show, BK: BK, blk: blk, save: save, T: T, hero: function () { return heroArt(); }, play: function (n) { Sound.unlock(); Sound.play(n); }, back: function () { SBK(); } }); SB.open(k); }   // 装備の画面
+  function soubi(k, back) { SBK = back || field; SB = SB || Soubi.make({ s: function () { return s; }, at: function () { return scene; }, dressUp: dressUp, C: C, R: R, ART: ART, $: $, on: on, show: show, BK: BK, blk: blk, save: save, T: T, hero: function () { return heroArt(); }, play: function (n) { Sound.unlock(); Sound.play(n); }, back: function () { SBK(); } }); SB.open(k); }   // 装備の画面
   var SBK = null;
   function mise() { return MI = MI || Mise.make({ s: function () { return s; }, at: function () { return scene; }, C: C, R: R, ART: ART, $: $, $$: $$, friendArt: friendArt, esc: esc, on: on, el: el, show: show, ask: ask, coins: coins, blk: blk, BK: BK, save: save, log: log, today: today, dressUp: dressUp, gohan: naka(), done: function () { field(); } }); }
   // 目の前に来ると下に出る札：[名前, 何をする所か, 絵（場所か絵文字）, 屋根の札（ひらがな）]。「話す」で開く相手（walk.near）と、いつも同じ物を出す
