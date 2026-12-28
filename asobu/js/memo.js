@@ -57,7 +57,7 @@
     var n = 0; (id == null ? Object.keys(cur) : [id]).forEach(function (k) {
       var c = cur[k]; if (!c || kind && c.k !== kind) return; delete cur[k]; if (c.k === 'pen') pen = Date.now();
       if (c.palm || c.m !== M || span(c) < 5 && (cut || Date.now() - c.t > 500)) c.p.remove(); else if (c.e) { c.p.remove(); wipe(c); n++; } else { past(); M.l.push(c.l); n++; }
-    }); if (n) { state(); near(); save(); dots(); if (root.Sasoi) Sasoi.wrote(); }
+    }); if (n) { state(); near(); save(); dots(); if (root.Sasoi && Sasoi.wrote) Sasoi.wrote(); }
   }
   // 手や指が当たっただけの点を片づける（本人の写真 2026-12-28、点が6つ）。手が2.5秒止まった時に、40px 以内に線も点も無い点だけを消す。小数点・÷ の点・数えるために並べた点は残る。片づけた点は「1つ戻す」でも出てこない
   function dots() {
@@ -122,6 +122,11 @@
   function near() { var v = eye(), o = ppx(); el.classList.toggle('ze', M.l.length > 0 && foot() > v.y + o.r.height * o.k * 0.8); }   // 下の方まで書いたら、「下へ」を光らせる
   function open() { el.classList.toggle('op', M.o); document.documentElement.classList.toggle('mm-on', M.o); if (!M.o) stop(); place(); }
   // 途中で「もどる」を押しても、同じ問題がまた出たら、書いた物を戻す（本人 2026-12-28）。今日の最後の1問だけ、tochu.js に残す。解けた問題は残さない
+  // いまの問題のメモに、字らしい物があるか（点・短い線・まっすぐな1本線だけなら false）。正しさは見ない
+  function wrote() {
+    if (!now || !M) return false; var z = eye().z, n = 0, bent = false;
+    M.l.forEach(function (l) { if (span({ l: l }) < 12) return; n++; for (var i = 1, s = 0; i < l.length; i++) s += Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]); var e = l[l.length - 1]; if (s * z > 30 && s > 1.25 * Math.hypot(e[0] - l[0][0], e[1] - l[0][1])) bent = true; }); return n > 1 || bent;
+  }
   function back(q) { var v = root.Tochu && Tochu.get('memo'); return v && v.q === q && v.l && v.l.length ? { k: q, w: v.w, h: v.h, l: v.l, o: true } : null; }
   function save() { clearTimeout(tm); var v = M && (M.l.length || M.o) ? M : null; if (root.Tochu && M && M.k !== gone) { if (M.l.length) Tochu.put('memo', { q: M.k, l: M.l, w: M.w, h: M.h }); else { var o = Tochu.get('memo'); if (o && o.q === M.k) Tochu.del('memo'); } } tm = setTimeout(function () { if (API.keep) API.keep(v && JSON.parse(JSON.stringify(v))); }, 250); }
   function css() { if (document.getElementById('mmcss')) return; var c = document.createElement('style'); c.id = 'mmcss'; c.textContent = CSS; document.head.appendChild(c); }
@@ -164,6 +169,6 @@
     el.classList.add('s'); open(); draw();
   }
   function soon() { if (!wait) { wait = true; requestAnimationFrame(look); } }
-  var API = root.Memo = { keep: null, back: function (m) { held = m && m.k && m.l ? m : null; M = null; if (held) soon(); }, clear: function () { held = M = null; }, open: function (v) { if (!M || M.o === v) return; M.o = v; tool(false); open(); save(); }, get now() { return M; } };
+  var API = root.Memo = { keep: null, wrote: wrote, back: function (m) { held = m && m.k && m.l ? m : null; M = null; if (held) soon(); }, clear: function () { held = M = null; }, open: function (v) { if (!M || M.o === v) return; M.o = v; tool(false); open(); save(); }, get now() { return M; } };
   document.addEventListener('DOMContentLoaded', function () { new MutationObserver(function (l) { if (!el || l.some(function (r) { return !el.contains(r.target); })) soon(); }).observe(document.body, { childList: true, subtree: true }); addEventListener('resize', function () { if (now) place(); else kotae(); }); new MutationObserver(function () { if (now) place(); }).observe(document.body, { attributes: true, attributeFilter: ['style'] }); });   // 体のずれ（kakudai.js）が変わった時も、置き直す
 })(window);
