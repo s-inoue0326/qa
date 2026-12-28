@@ -92,7 +92,7 @@
     else if (a === 'hazusu') { tool = tool === 'hazusu' ? 'oku' : 'hazusu'; gh.visible = false; if (tool === 'hazusu') say('はずす ブロックを おしてね。'); dai(); wake(); }
     else if (a === 'modosu') { list = hist.pop(); tool = 'oku'; if (!left(sel)) next(); draw(); }
     else if (a === 'yure') test();
-    else if (a === 'tsugi') start((cur + 1) % K.LIST.length); else if (a === 'mou') start(cur, true); else if (a === 'tsuzuki') { won = false; anim = null; deco.clear(); mon.material.map = TX[O.id + 'idle']; draw(); view(G[0], G[1]); } else if (a === 'foto') $('foto').click();
+    else if (a === 'tsugi') start((cur + 1) % K.LIST.length); else if (a === 'mou') start(cur, true); else if (a === 'tsuzuki') { won = false; anim = null; deco.clear(); mon.material.map = TX[O.id + 'idle']; monAt = { x: -O.W / 2 - 0.5 - O.big * 0.5, z: O.D / 2 + 0.9, h: 0 }; draw(); view(G[0], G[1]); say(O.say); } else if (a === 'foto') $('foto').click();
   }
 
   /* ---- 置く ---- */
@@ -101,7 +101,15 @@
   function next() { var n = Object.keys(O.tray).filter(function (n) { return left(+n) > 0; })[0]; if (n) sel = +n; return !!n; }
   // 指の近くで、今のブロックが 落ちずに置ける所をさがす（空中の見本や、うしろの だんを 押しても そこへ置ける）
   function px(x, y, z) { var p = new T.Vector3(x - O.W / 2, y, z - O.D / 2).project(cam); return [(p.x + 1) / 2 * innerWidth, (1 - p.y) / 2 * innerHeight, p.z]; }
+  // 見えている面（土地のマス・ブロックの上の面）を押したら、そのマスの上に置く
+  function face(X, Y) {
+    mouse.set(X / innerWidth * 2 - 1, -Y / innerHeight * 2 + 1); ray.setFromCamera(mouse, cam); var h = ray.intersectObjects(ie.children, false)[0], p, y = 0, best = null; if (h) { if (h.face.normal.y < 0.5) return null; p = h.point; y = Math.round(p.y); } else { p = ray.ray.intersectPlane(plane, new T.Vector3()); if (!p) return null; }
+    var fx = p.x + O.W / 2, fz = p.z + O.D / 2, cx = Math.floor(fx), cz = Math.floor(fz); if (cx < 0 || cz < 0 || cx >= O.W || cz >= O.D) return null;
+    function go(r) { for (var i = 0; i < sel; i++) { var b = { n: sel, x: cx - (r ? 0 : i), y: 0, z: cz - (r ? i : 0), r: r }, q = K.rest(list, b, [O.W, O.D]); if (b.x < 0 || b.z < 0 || !q.ok || q.y !== y || y > 5) continue; b.y = y; var c = Math.abs(b.x + (r ? 0.5 : sel / 2) - fx) + Math.abs(b.z + (r ? sel / 2 : 0.5) - fz); if (!best || c < best.c) best = { b: b, c: c, ok: true }; } }
+    go(O.D < 2 ? 0 : dir); if (!best && O.D >= 2 && (dir ? O.D : O.W) < sel) go(1 - dir); return best;
+  }
   function near(X, Y) {
+    if (!left(sel)) return null; var see = O.ghost ? null : face(X, Y); if (see) return see;
     if (!left(sel)) return null; var best = null, m = K.map(list), one = px(O.W / 2, 1, O.D / 2), two = px(O.W / 2, 2, O.D / 2), cell = Math.max(24, Math.hypot(one[0] - two[0], one[1] - two[1]));
     function go(r) {
       for (var z = 0; z + (r ? sel : 1) <= O.D; z++) for (var x = 0; x + (r ? 1 : sel) <= O.W; x++) {
@@ -160,7 +168,7 @@
     (cur === 0 ? [[-1, 0], [1, 0]] : [[-1.5, -1], [1.5, -1], [-1.5, 1]]).forEach(function (p, i) { add(new T.BoxGeometry(0.09, 1.1, 0.09), mat('#8a5a30'), p[0], top + 0.55, p[1], deco); var s = new T.Shape(); s.moveTo(0, 0); s.lineTo(0.75, 0.27); s.lineTo(0, 0.54); s.closePath(); add(new T.ExtrudeGeometry(s, { depth: 0.05, bevelEnabled: false }), mat(['#e0503f', '#2f7fe0', '#ff8a1f'][i]), p[0] + 0.04, top + 0.55, p[1], deco); });
   }
   function win() {
-    won = true; busy = false; fin[cur] = true; gh.visible = false; draw(); say(cur === 0 ? 'わあ、とおれた！ ありがとう！' : 'びくとも しない！ ありがとう！'); mon.material.map = TX[O.id + 'joy']; mon.material.needsUpdate = true; view(G[0] - 0.25, 0.3); var from = { x: monAt.x, z: monAt.z }, tx = cur === 0 ? 0 : -O.W / 2 + 0.4, tz = O.D / 2 + (cur === 0 ? 1.4 : 1.2); kazari(); anim = { t: 0, f: function (t) { var k = Math.min(1, t / 0.9); monAt.x = from.x + (tx - from.x) * k; monAt.z = from.z + (tz - from.z) * k; if (cur === 0 && t > 0.9) { var u = Math.min(1, (t - 0.9) / 1.6); monAt.z = tz - Math.sin(u * Math.PI) * 3.2; } monAt.h = still ? 0 : Math.abs(Math.sin(t * 7)) * (cur === 0 && t < 2.5 ? 0.12 : 0.4) * (t < 3.1 ? 1 : 0); deco.position.y = still ? 0 : Math.max(0, 1 - t / 0.5) * 3; return t < 3.14; } }; wake();
+    won = true; busy = false; fin[cur] = true; gh.visible = false; draw(); say(cur === 0 ? 'わあ、とおれた！ ありがとう！' : O.free ? 'くずれなかったよ！ もっと 高《たか》く できるかな？' : 'びくとも しない！ ありがとう！'); mon.material.map = TX[O.id + 'joy']; mon.material.needsUpdate = true; view(G[0] - 0.25, 0.3); var from = { x: monAt.x, z: monAt.z }, tx = cur === 0 ? 0 : -O.W / 2 + 0.4, tz = O.D / 2 + (cur === 0 ? 1.4 : 1.2); kazari(); anim = { t: 0, f: function (t) { var k = Math.min(1, t / 0.9); monAt.x = from.x + (tx - from.x) * k; monAt.z = from.z + (tz - from.z) * k; if (cur === 0 && t > 0.9) { var u = Math.min(1, (t - 0.9) / 1.6); monAt.z = tz - Math.sin(u * Math.PI) * 3.2; } monAt.h = still ? 0 : Math.abs(Math.sin(t * 7)) * (cur === 0 && t < 2.5 ? 0.12 : 0.4) * (t < 3.1 ? 1 : 0); deco.position.y = still ? 0 : Math.max(0, 1 - t / 0.5) * 3; return t < 3.14; } }; wake();
   }
 
   /* ---- 本物の写真を、家の横の看板にする（この画面の中だけ。どこにも送らない） ---- */
@@ -168,7 +176,7 @@
     if (kan) S.remove(kan); kan = new T.Group(); var a = Math.min(1.5, Math.max(0.66, im.width / im.height)), w = a > 1 ? 2.3 : 2.3 * a, h = w / a, t = tex(512, Math.round(512 / a), function (c, x, y) { var s = Math.max(x / im.width, y / im.height); c.drawImage(im, (x - im.width * s) / 2, (y - im.height * s) / 2, im.width * s, im.height * s); });
     add(new T.BoxGeometry(0.16, 1.2, 0.16), mat('#8a5a30'), -w / 3, 0.6, 0, kan); add(new T.BoxGeometry(0.16, 1.2, 0.16), mat('#8a5a30'), w / 3, 0.6, 0, kan); add(new T.BoxGeometry(w + 0.25, h + 0.25, 0.14), mat('#b57a42'), 0, 1 + h / 2, 0, kan); var p = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: t })); p.position.set(0, 1 + h / 2, 0.08); kan.add(p); kan.position.set(O.W / 2 + 1.75, 0, 0.9); kan.rotation.y = 0.1; S.add(kan); kans[cur] = kan; view(0.12, 0.2); say('本物《ほんもの》で 作《つく》った 家《いえ》が、町《まち》の 看板《かんばん》に なったよ！');
   }
-  $('foto').onchange = function (e) { var f = e.target.files[0]; if (!f) return; var u = URL.createObjectURL(f), im = new Image(); c0 = cur; im.onload = function () { if (won && cur === c0) sign(im); URL.revokeObjectURL(u); }; im.onerror = function () { say('この 写真《しゃしん》は ひらけなかったよ。べつの 写真《しゃしん》を えらんでね。'); }; im.src = u; e.target.value = ''; };
+  $('foto').onchange = function (e) { var f = e.target.files[0]; if (!f) return; var u = URL.createObjectURL(f), im = new Image(); im.c0 = cur; im.onload = function () { if (won && cur === im.c0) sign(im); URL.revokeObjectURL(u); }; im.onerror = function () { say('この 写真《しゃしん》は ひらけなかったよ。べつの 写真《しゃしん》を えらんでね。'); }; im.src = u; e.target.value = ''; };
 
   /* ---- 描く（動いている間だけ） ---- */
   var run = false, was = 0, hold = 0; function wake() { if (!run) { run = true; was = performance.now(); requestAnimationFrame(loop); } }
