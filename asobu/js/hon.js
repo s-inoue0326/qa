@@ -55,8 +55,8 @@
   Hon.make = function (E) {
     var $ = E.$, on = E.on, el = E.el, urls = [], P = root.HonSha, note = '', mon = E.farm ? E.farm({ data: get, put: put, url: url, date: date, of: Hon.of, pad: Hon.pad, shelf: open, cover: cover, fill: fill }) : null;   // mon＝本スターファーム（honmon.js）
     function key(b) { return Hon.of(E.s()).k + ':' + b[0]; }
-    function get(b) { return db('readonly', function (o) { return o.get(key(b)); }).catch(function (e) { console.error(e); }); }
-    function put(b, f) { return get(b).then(function (v) { return db('readwrite', function (o) { return o.put(Object.assign({}, v, f), key(b)); }); }); }
+    function get(b) { return db('readonly', function (o) { return o.get(key(b)); }).catch(function (e) { console.error(e); return { err: 1 }; }); }   // err＝読めなかった（無い本とはちがう。空と思って上書きしない）
+    function put(b, f) { return db('readwrite', function (o) { var r = o.get(key(b)); r.onsuccess = function () { o.put(Object.assign({}, r.result, f), key(b)); }; return r; }); }   // 読むのと書くのを1回で。読めなければ書かない
     function url(a) { var u = URL.createObjectURL(new Blob([a], { type: 'image/jpeg' })); urls.push(u); return u; }
     function free() { urls.forEach(function (u) { URL.revokeObjectURL(u); }); urls = []; }
     // 表紙。写真が無い本（背表紙だけ撮った本）は、題名と背の色で作った表紙にする
@@ -91,9 +91,9 @@
     function bad(w, again) { var o = pop('<h2>' + (w === 'blank' ? '何も写っていないみたい' : w === 'none' ? '本が見つからなかったよ' : '写真を読めなかったよ') + '</h2><div class="row c"><label class="hon-re" role="button">📷 もう一度撮る<input type="file" accept="image/*" capture="environment"></label><button data-no data-ic="✋">やめる</button></div>'); when(o, '[data-no]', function () { o.remove(); }); shoot($('.hon-re', o), '本を写してね', function (c) { o.remove(); again(c); }); }
 
     // ---- 撮った後 ---- 1冊なら角を見せて確かめる。何冊か写っていれば一覧にする
-    var busy = false;
+    var busy = -1;   // 今、写真を見ている画面の番号（E.at）。途中でホームへもどっても、次の画面ではまた撮れる
     async function take(c) {
-      if (typeof c === 'string') return bad(c, take); if (busy) return; busy = true; try { await took(c); } catch (e) { console.error(e); E.ask('うまくできなかったよ。もう一度撮ってね。', ['わかった']); } busy = false;
+      if (typeof c === 'string') return bad(c, take); var me = E.at(); if (busy === me) return; busy = me; try { await took(c); } catch (e) { console.error(e); if (me === E.at()) E.ask('うまくできなかったよ。もう一度撮ってね。', ['わかった']); } if (busy === me) busy = -1;
     }
     // 中継に写真を見てもらう。使えない時は null（おうちの人が決める）
     function see(c) { return Promise.resolve(E.reach()).then(function (y) { return y ? Promise.race([E.call('hoShelf', [{ img: P.jpg(c, 1500) }]), new Promise(function (ok) { setTimeout(ok, 45000); })]) : null; }).then(function (r) { return r && Array.isArray(r.l) ? r : null; }).catch(function (e) { console.error(e); return null; }); }
@@ -122,19 +122,23 @@
     }
     // 何冊か写っていた時：一覧でちがう本を外して、まとめてしまう
     function list(c, r) {
-      var l = r.l.map(function (z) { var m = Hon.may(z.kind), old = Hon.same(E.s(), z.t); return { z: z, m: m, old: old, on: m > 0, p: r.face === 'hyo' ? P.part(c, z.box) : null }; }), ok1 = false, o = pop('<h2>' + l.length + '冊見つけたよ</h2><p class="sub">ちがう本は、押すと外れるよ。</p><div class="hon-l"></div><div class="row c"><button class="go" data-ok data-ic="📚"></button><button data-no data-ic="✋">やめる</button></div>', 'wide'), bx = $('.hon-l', o);
+      var l = r.l.map(function (z) { var m = Hon.may(z.kind), old = Hon.same(E.s(), z.t); return { z: z, m: m, old: old, on: m > 0, p: r.face === 'hyo' ? P.part(c, z.box) : null }; }), ok1 = false, run = false, o = pop('<h2>' + l.length + '冊見つけたよ</h2><p class="sub">ちがう本は、押すと外れるよ。</p><div class="hon-l"></div><div class="row c"><button class="go" data-ok data-ic="📚"></button><button data-no data-ic="✋">やめる</button></div>', 'wide'), bx = $('.hon-l', o);
       c.width = 0;
       function put1() {
         bx.innerHTML = l.map(function (q, i) { return '<button class="noic' + (q.on ? ' on' : '') + '" data-l="' + i + '"><u>' + (q.on ? '✓' : '') + '</u><i style="background:' + (q.z.c || '#8a5a2b') + '"></i><span><b class="noruby">' + (E.esc(q.z.t) || '題名が読めない本') + '</b><small>' + (q.m < 0 && !q.on ? KIND[q.z.kind] + 'は、しまえないよ' : !q.m && !q.on ? 'おうちの人に見てもらってね' : q.old ? 'また読んだ本' : '') + '</small></span></button>'; }).join('');
         var n = l.filter(function (q) { return q.on; }).length; $('[data-ok]', o).textContent = n + '冊をしまう'; $('[data-ok]', o).disabled = !n;
-        on('[data-l]', async function (t) { var q = l[+t.dataset.l]; if (!q.on && q.m <= 0 && !ok1) { if (await E.ask((q.m < 0 ? KIND[q.z.kind] + 'みたい。<br>' : '') + 'おうちの人に見てもらってね。', ['とじる', '👪 おうちの人']) !== 1 || !await E.grown()) return; ok1 = true; } q.on = !q.on; put1(); }, bx);
+        on('[data-l]', async function (t) { if (run) return; var q = l[+t.dataset.l]; if (!q.on && q.m <= 0 && !ok1) { if (await E.ask((q.m < 0 ? KIND[q.z.kind] + 'みたい。<br>' : '') + 'おうちの人に見てもらってね。', ['とじる', '👪 おうちの人']) !== 1 || !await E.grown()) return; ok1 = true; } if (run) return; q.on = !q.on; put1(); }, bx);
       } put1();
       return new Promise(function (done) {
-        when(o, '[data-no]', function () { o.remove(); done(); });
+        when(o, '[data-no]', function () { if (run) return; o.remove(); done(); });
         when(o, '[data-ok]', async function () {
-          var me = E.at(), s = E.s(), g = l.filter(function (q) { return q.on; }), n = 0; $('[data-ok]', o).disabled = true;
-          for (var i = 0; i < g.length; i++) { var q = g[i]; if (q.old) { q.old[4]++; n++; continue; } var b = null; try { var x = q.p ? await P.cut(q.p.c, q.p.q) : null; b = Hon.add(s, E.today(), q.z.c || x && x.color || '#7a5a3a', q.z.t); await put(b, x ? { img: x.img, title: q.z.t, by: q.z.by } : { title: q.z.t, by: q.z.by }); n++; } catch (e) { console.error(e); if (b) Hon.del(s, b); } }
-          if (await E.save() === false) E.ask('うまく残せなかったよ。もう一度やってみてね。', ['わかった']); o.remove(); note = n + '冊しまったよ！'; if (me === E.at()) open(); done();
+          if (run) return; run = true; $('[data-no]', o).disabled = true;
+          var me = E.at(), s = E.s(), g = l.filter(function (q) { return q.on; }), n = 0, undo = []; $('[data-ok]', o).disabled = true;
+          for (var i = 0; i < g.length; i++) { var q = g[i]; var same = q.old || Hon.same(s, q.z.t); if (same) { if (q.old) { same[4]++; undo.push(['r', same]); n++; } continue; } var b = null; try { var x = q.p ? await P.cut(q.p.c, q.p.q) : null; b = Hon.add(s, E.today(), q.z.c || x && x.color || '#7a5a3a', q.z.t); await put(b, x ? { img: x.img, title: q.z.t, by: q.z.by } : { title: q.z.t, by: q.z.by }); undo.push(['d', b]); n++; } catch (e) { console.error(e); if (b) Hon.del(s, b); } }
+          if (!n || await E.save() === false) {   // 残せなかった時は、数えた分を元にもどして、一覧のまま もう一度押せるようにする
+            undo.forEach(function (x) { if (x[0] === 'r') x[1][4]--; else Hon.del(s, x[1]); }); run = false; if (me !== E.at()) return done(); $('[data-no]', o).disabled = false; put1(); return E.ask('本をしまえなかったよ。もう一度やってみてね。', ['わかった']);
+          }
+          o.remove(); note = n + '冊しまったよ！' + (n < g.length ? ' ' + (g.length - n) + '冊は、しまえなかったよ。' : ''); if (me === E.at()) open(); done();
         });
       });
     }
