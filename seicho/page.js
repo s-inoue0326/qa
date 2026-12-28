@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var $ = function (i) { return document.getElementById(i); }, esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-  var R, C, ART, L = [], sel = '', note = '', busy = false, V = '?v=113';
+  var R, C, ART, L = [], sel = '', note = '', busy = false, V = '?v=116';
   if (window.Ruby) Ruby.on = false;   // ruby.js は壁に貼る紙のふりがなにだけ使う。この画面の字には付けない
   function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function md(d) { return +d.slice(5, 7) + '/' + +d.slice(8, 10); }
@@ -99,7 +99,17 @@
   }
   // ---- 壁に貼る紙 ---- 選んだ日に宿題の紙を解いた子の分を、1人1枚ずつ、1回の印刷で全部出す。大人の記録（oya）は入れない
   var kbN = 0;
-  function pks(d) { return L.filter(function (x) { return !x.v.oya && Kabe.has(x.days[d]); }); }
+  // お子さんの記録だけにする：大人の記録（oya）と、iPad でない端末（大人のスマホ・PC）の記録は入れない。iPad の記録が1つも無い時だけ、この端末の物を使う。名前では選ばない（「アオ」は、名前を付けていない記録の初めの名前）
+  function dv(x) { return x.key.split('|')[0]; }
+  function kids() { var l = L.filter(function (x) { return !x.v.oya; }), p = l.filter(function (x) { return /iPad/.test(x.dev) || x.dev === 'この端末' && navigator.maxTouchPoints > 1 && /iPad|Macintosh/.test(navigator.userAgent); }); return p.length ? p : l; }
+  // 1台につき1つ（その日いちばん解いた記録、同じなら新しい方）
+  function one(l, day) { var num = function (x) { return (x.days[day] || []).length; }; return l.filter(function (x) { return !l.some(function (y) { return y !== x && dv(y) === dv(x) && (num(y) - num(x) || (y.v.at || 0) - (x.v.at || 0)) > 0; }); }); }
+  // 親のリモコンで入れた名札（この端末の中だけ）があれば、ゲームの中の名前の代わりに出す
+  function tagOf(x) { var na = function (k) { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } }; return String(na('qa_rimo_na')[dv(x)] || na('qa_mm_na')[x.key] || '').slice(0, 12); }
+  function nm(x) { return tagOf(x) || x.v.hero.name; }
+  // この画面に出す記録（ほかの端末から見る時は、お子さんの iPad 1台につき1人）
+  function shown() { var l = kids(); return l.some(function (x) { return x.dev !== 'この端末'; }) ? one(l, today()) : l; }
+  function pks(d) { return one(kids().filter(function (x) { return Kabe.has(x.days[d]); }), d); }
   var SPAN = [['d', '1日の紙'], ['w', '1週間の紙'], ['m', '1か月の紙']], spanNow = '';
   // 夜の自動印刷：つけっぱなしのPCが /qa/seicho/#auto を開くと、今日の分の紙（1人1枚）を1つのファイルに入れて保存する。印刷するのはPCの側。
   // 紙が無い日や読めなかった時も、わけを書いたファイルを出す（PCが、印刷できなかったと知らせられるように）。名前は入れない。#auto=2026-12-27 なら、その日の分（試し刷り用）
@@ -108,41 +118,44 @@
   async function matome(day, t) {
     var no = function (d) { return Date.parse(d + 'T00:00:00Z') / 864e5; }, l = L.filter(function (x) { var q = Object.keys(x.v.quiz.days || {}).sort().pop() || ''; return !x.v.oya && /iPad/.test(x.dev) && q && no(day) - no(q) < 14; });
     l.sort(function (a, b) { var g = function (x) { return x.v.small ? 0 : (x.v.pack && x.v.pack.g) || x.v.hero.grade || 0; }; return g(b) - g(a); });
+    // iPad は1台を1人が使うので、1台につき1つ（その日いちばん解いた記録、同じなら新しい方）。名前は、親のリモコンで入れた名札（この端末の中だけ）があれば、ゲームの中の名前の代わりに出す
+    l = one(l, day);
+    l = l.map(function (x) { var n = tagOf(x); return n ? Object.assign({}, x, { v: Object.assign({}, x.v, { hero: Object.assign({}, x.v.hero, { name: String(n).slice(0, 12) }) }) }) : x; });
     var o = await Matome.make(l.map(function (x) { return { x: x, r: Seicho.make(JSON.parse(JSON.stringify(x.v)), x.days, { C: C, R: R, K: QuizKyouka, San: San, sum: Kiroku.sum, today: day }), pic: Kabe.pics(x.v, ART, C, '../asobu/').hero }; }), day, Kabe); if (!o) return null;
     await Hikae.call('mtPut', [{ day: day, jpg: o.jpg, text: o.text, chk: o.chk, n: o.n, kids: o.kids, t: t ? 1 : 0 }]); return o;
   }
   async function auto() {
     var day = (/^#auto=(\d{4}-\d\d-\d\d)$/.exec(location.hash) || [])[1] || today(), o = { v: 1, day: day, kind: Kabe.kind(day), pages: [], seen: L.map(function (x) { return x.at; }).filter(Boolean).sort().pop() || '', err: note === 'ng' ? 'yomenai' : note === 'link' ? 'tsunagi' : '' };
-    try { for (var x of pks(day)) { var v = await Kabe.sheet(x.days, { day: day, span: o.kind, name: x.v.hero.name, pics: Kabe.pics(x.v, ART, C, '../asobu/') }); for (var b of v ? v.pages : []) o.pages.push(await new Promise(function (ok, ng) { var r = new FileReader(); r.onload = function () { ok(r.result.split(',')[1]); }; r.onerror = ng; r.readAsDataURL(b); })); } } catch (e) { console.error(e); o.err = 'tsukurenai'; }
+    try { for (var x of pks(day)) { var v = await Kabe.sheet(x.days, { day: day, span: o.kind, name: nm(x), pics: Kabe.pics(x.v, ART, C, '../asobu/') }); for (var b of v ? v.pages : []) o.pages.push(await new Promise(function (ok, ng) { var r = new FileReader(); r.onload = function () { ok(r.result.split(',')[1]); }; r.onerror = ng; r.readAsDataURL(b); })); } } catch (e) { console.error(e); o.err = 'tsukurenai'; }
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(o)], { type: 'application/json' })); a.download = 'kabe_' + day + '.json'; document.body.appendChild(a); a.click(); document.title = 'kabe ok';
     // 印刷用のファイルを出した後で、まとめを預ける（失敗しても、印刷は止めない）。今日の分だけ（前の日を指定した試し刷りと、記録を読めなかった時は預けない）
     if (day === today() && !o.err) try { await Promise.race([matome(day), new Promise(function (ok) { setTimeout(ok, 60000); })]); } catch (e) { console.error(e); } setTimeout(function () { window.close(); }, 5000);
   }
   async function wall(pick) {
-    var box = $('kb'), ds = {}, n = ++kbN; L.forEach(function (x) { if (!x.v.oya) Object.keys(x.days).forEach(function (d) { if (Kabe.has(x.days[d])) ds[d] = 1; }); }); ds = Object.keys(ds).sort().reverse().slice(0, 14); box.hidden = !ds.length; if (!ds.length) return;
+    var box = $('kb'), ds = {}, n = ++kbN; kids().forEach(function (x) { Object.keys(x.days).forEach(function (d) { if (Kabe.has(x.days[d])) ds[d] = 1; }); }); ds = Object.keys(ds).sort().reverse().slice(0, 14); box.hidden = !ds.length; if (!ds.length) return;
     var day = ds.indexOf(pick) >= 0 ? pick : ds[0], ks = pks(day), sp = spanNow || Kabe.kind(day);
     box.innerHTML = '<section><h2>壁に貼る紙</h2><p class="sub">宿題の紙が1枚終わるごとに、ビルが1階のびます。どの本の何ページをやったかも分かります。前の日までの分も入るので、毎日貼りかえてください。日曜は1週間、月の終わりは1か月のまとめになります。</p><div class="row"><select aria-label="日にち">' + ds.map(function (d) { return '<option value="' + d + '"' + (d === day ? ' selected' : '') + '>' + md(d) + (d === today() ? '（今日）' : '') + '</option>'; }).join('') + '</select><select data-sp aria-label="まとめ方">' + SPAN.map(function (s) { return '<option value="' + s[0] + '"' + (s[0] === sp ? ' selected' : '') + '>' + s[1] + '</option>'; }).join('') + '</select><button class="pr" disabled>用意しています…</button><button data-pdf disabled>PDFを残す</button></div><div class="im"></div></section>';
     box.querySelector('select').onchange = function (e) { spanNow = ''; wall(e.target.value); }; box.querySelector('[data-sp]').onchange = function (e) { spanNow = e.target.value; wall(day); };
     var pr = box.querySelector('.pr'), pdf = box.querySelector('[data-pdf]'), all = [];
     try {
-      for (var x of ks) { var v = await Kabe.sheet(x.days, { day: day, span: sp, name: x.v.hero.name, pics: Kabe.pics(x.v, ART, C, '../asobu/') }); if (n !== kbN) return; all = all.concat(v.pages); }
+      for (var x of ks) { var v = await Kabe.sheet(x.days, { day: day, span: sp, name: nm(x), pics: Kabe.pics(x.v, ART, C, '../asobu/') }); if (n !== kbN) return; all = all.concat(v.pages); }
       await A4.out.put(all); if (n !== kbN) return; var f = new File([await A4.kit.pdf(all)], 'のびるビル_' + day + '.pdf', { type: 'application/pdf' });
-      document.querySelectorAll('#a4pr img').forEach(function (i, k) { var m = new Image(); m.src = i.src; m.alt = ks[k].v.hero.name + 'さんの紙'; box.querySelector('.im').appendChild(m); });
+      document.querySelectorAll('#a4pr img').forEach(function (i, k) { var m = new Image(); m.src = i.src; m.alt = nm(ks[k]) + 'さんの紙'; box.querySelector('.im').appendChild(m); });
       pr.textContent = '印刷する（' + all.length + '枚）'; pr.disabled = pdf.disabled = false; pr.onclick = function () { if (navigator.standalone && A4.out.can(f)) A4.out.share(f); else A4.out.paper(f); }; pdf.onclick = function () { if (A4.out.can(f) && !/Windows/.test(navigator.userAgent)) A4.out.share(f); else A4.out.down(f); };
     } catch (e) { console.error(e); pr.textContent = '作れませんでした'; }
   }
   function draw() {
-    if (!C) return; var x = L.filter(function (y) { return y.key === sel; })[0] || L.slice().sort(function (a, b) { return (b.v.quiz.all || 0) - (a.v.quiz.all || 0); })[0], m = $('m'), dup = {}; L.forEach(function (y) { dup[y.v.hero.name] = (dup[y.v.hero.name] || 0) + 1; });
-    $('ks').hidden = L.length < 2; $('ks').innerHTML = L.map(function (y, i) { return '<button data-i="' + i + '" aria-pressed="' + (y === x) + '">' + esc(y.v.hero.name) + (dup[y.v.hero.name] > 1 ? '（' + esc(y.dev) + '）' : '') + '</button>'; }).join('');
-    if (!busy || L.length) $('msg').hidden = !!L.length || busy; if (!L.length && !busy) $('msg').innerHTML = '<b>まだ記録がありません。</b><br>あそぶページで問題を解くと、ここに成長が出ます。';
+    if (!C) return; var S = shown(), x = S.filter(function (y) { return y.key === sel; })[0] || S.slice().sort(function (a, b) { return (b.v.quiz.all || 0) - (a.v.quiz.all || 0); })[0], m = $('m'), dup = {}; S.forEach(function (y) { dup[nm(y)] = (dup[nm(y)] || 0) + 1; });
+    $('ks').hidden = S.length < 2; $('ks').innerHTML = S.map(function (y) { return '<button data-i="' + esc(y.key) + '" aria-pressed="' + (y === x) + '">' + esc(nm(y)) + (dup[nm(y)] > 1 ? '（' + esc(y.dev) + '）' : '') + '</button>'; }).join('');
+    if (!busy || L.length) $('msg').hidden = !!S.length || busy; if (!S.length && !busy) $('msg').innerHTML = '<b>まだ記録がありません。</b><br>あそぶページで問題を解くと、ここに成長が出ます。';
     m.hidden = !x; if (x) {
-      if (!busy) $('at').textContent = x.dev === 'この端末' ? 'この端末の記録です。' : x.dev + 'の記録です。' + x.at + ' に届いた分まで。'; if (!busy && dup[x.v.hero.name] > 1) $('at').textContent += ' 同じ名前でも、端末ごとに別の記録です（足していません）。';
-      var r = Seicho.make(JSON.parse(JSON.stringify(x.v)), x.days, { C: C, R: R, K: QuizKyouka, San: San, sum: Kiroku.sum, today: today() });
+      if (!busy) $('at').textContent = x.dev === 'この端末' ? 'この端末の記録です。' : x.dev + 'の記録です。' + x.at + ' に届いた分まで。'; if (!busy && dup[nm(x)] > 1) $('at').textContent += ' 同じ名前でも、端末ごとに別の記録です（足していません）。';
+      var r = Seicho.make(JSON.parse(JSON.stringify(x.v)), x.days, { C: C, R: R, K: QuizKyouka, San: San, sum: Kiroku.sum, today: today() }); r.name = nm(x);
       m.innerHTML = r.first ? head(r) + '<div class="g2"><div>' + total(r) + then(r) + '</div><div>' + next(r) + jiji(x.v) + amount(r) + '</div></div>' + map(r) + more(r) : '<section><p>まだ解いた問題がありません。</p></section>';
     } else if (!busy) $('at').textContent = '';
     $('nt').innerHTML = busy ? '' : note === 'ipad' ? '<div class="box"><b>iPadの記録は、まだ届いていません。</b><p>iPadで「あそぶページ」を開き、1分ほどそのままにすると、自動で届きます。それでも届かない時は、<a href="../hikae/">端末の控え</a>の「つなぐリンクを作る」でつなぎます。</p></div>' : note === 'ng' ? '<div class="box">ほかの端末の記録を読めませんでした。電波を確かめて、上の「読み直す」を押してください。</div>' : note === 'link' && !L.length ? '<div class="box">ほかの端末の記録は、勉強アプリをつないだ端末（スマホ・PC）で開くと見られます。</div>' : '';
   }
-  $('ks').onclick = function (e) { var b = e.target.closest('[data-i]'); if (!b) return; sel = L[+b.dataset.i].key; put('qa_seichoSel', sel); draw(); scrollTo(0, 0); };
+  $('ks').onclick = function (e) { var b = e.target.closest('[data-i]'); if (!b) return; sel = b.dataset.i; put('qa_seichoSel', sel); draw(); scrollTo(0, 0); };
   $('re').onclick = load; if (/asobu/.test(document.referrer)) $('bk').href = '../asobu/';
   try { sel = localStorage.getItem('qa_seichoSel') || ''; } catch (e) { }
   Promise.all(['rules', 'town', 'art'].map(function (f) { return fetch('../asobu/data/' + f + '.json' + V).then(function (r) { if (!r.ok) throw new Error(f); return r.json(); }); })).then(function (a) {
