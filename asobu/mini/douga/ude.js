@@ -6,7 +6,7 @@
   function finger(n) {   // 1本の指。to＝行きたい所、down＝さわっている
     var h = document.createElement('div'), r = document.createElement('div'), F = { x: 0, y: 0, on: false, seen: false, u: 9 }; h.className = 'dg-h'; h.innerHTML = HAND; r.className = 'dg-r'; h.style.opacity = 0; document.body.append(r, h);
     function ev(t) { var e = document.elementFromPoint(F.x, F.y) || document.body; if (t !== 'pointerdown' && F.el) e = F.el; if (t === 'pointerdown') F.el = e; e.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, composed: true, pointerId: 90 + n, pointerType: 'touch', isPrimary: n === 0, clientX: F.x, clientY: F.y, button: t === 'pointermove' ? -1 : 0, buttons: t === 'pointerup' ? 0 : 1 })); }
-    F.at = function (x, y) { F.x = x; F.y = y; F.seen = true; F.mv = 3; if (F.on) ev('pointermove'); }; F.down = function () { if (F.on) return; F.on = true; F.u = 0; ev('pointerdown'); }; F.up = function () { if (!F.on) return; F.on = false; ev('pointerup'); }; F.hide = function () { F.up(); F.seen = false; };
+    F.at = function (x, y) { F.x = x; F.y = y; F.seen = true; F.mv = 3; if (F.on) ev('pointermove'); }; F.down = function (mute) { if (F.on) return; F.on = true; F.u = 0; F.mute = mute; if (!mute) ev('pointerdown'); }; F.up = function () { if (!F.on) return; F.on = false; if (F.mute) return; ev('pointerup'); var e = document.elementFromPoint(F.x, F.y), b = e && e.closest('button'); if (b && F.el && b.contains(F.el)) b.click(); }; F.hide = function () { F.up(); F.seen = false; };
     F.draw = function (dt) { F.u += dt; F.mv = Math.max(0, (F.mv || 0) - 1); h.style.opacity = !F.seen ? 0 : F.on || !n ? 1 : Math.max(0, Math.min(1, (1.1 - F.u) * 4)) || (F.mv ? 1 : 0); h.style.transform = 'translate(' + (F.x - 32) + 'px,' + (F.y - 8) + 'px) scale(' + (F.on ? 0.92 : 1.04) + ')'; var u = F.u / 0.45; r.style.left = F.x + 'px'; r.style.top = F.y + 'px'; r.style.opacity = u < 1 ? 1 - u : 0; r.style.transform = 'scale(' + (0.5 + u) + ')'; };
     return F;
   }
@@ -29,21 +29,37 @@
       }
       if (!o.go) { A.up(); yield; }
     },
+    // 決まりが そろうまで待つ（いちばん長くて max 秒）。そろったら true
+    until: function* (f, max) { for (var i = 0; i < (max || 5) / DTT; i++) { if (f()) return true; yield; } return false; },
+    // 同じく待つが、撮らない（始まりの待ち時間など）
+    skip: function* (f, max) { if (typeof f === 'string') { var m = f; f = function () { return Mini.now.G.mode() === m && !document.querySelector('.mi-ov'); }; } for (var i = 0; i < (max || 15) / DTT; i++) { if (f()) return true; yield 'skip'; } return false; },
+    mode: function (m, max) { return API.until(function () { return Mini.now.G.mode() === m && !document.querySelector('.mi-ov') && !D.card; }, max || 8); },
+    // 音楽の遊び：当たりの時こくに 指を下ろす（知らせの時こくは 撮影では ずれるので、hit を じかに呼ぶ）。n＝何回うつまで
+    beat: function* (m, n, max) {
+      var g = Mini.now.G, k = 0, dn = 0; if (!A.seen) yield* API.move(A, m[0] + 16, m[1] + 18, 0.3);
+      for (var i = 0; i < max / DTT && k < n; i++) { var h = g.core && g.mode() === 'play' && g.core.hits.filter(function (x) { return !x.got; })[0], left = h ? h.t - g.T : 9, u = Math.max(0, Math.min(1, left / 0.3)); if (dn && --dn === 0) A.up(); if (!dn) A.at(m[0] + 16 * u, m[1] + 18 * u); if (h && left < DTT / 2) { A.at(m[0], m[1]); A.down(true); dn = 3; g.hit(0); k++; } yield; }
+      yield; yield; A.up(); yield;
+    },
+    // ダッシュ：つづきの とびらを さわる
+    door: function* () { var g = Mini.now.G; yield* API.tap(g.guide().path[g.now.ans[g.wi]], 0.8); A.hide(); },
+    // 点をつないで 指でなぞる。s＝かける秒、l＝[[x, y]…]（画面の点）
+    drag: function* (l, s, o) { yield* API.move(A, l[0][0], l[0][1], (o || {}).in || 0.5); A.down(); yield; yield; for (var i = 1; i < l.length; i++) yield* API.move(A, l[i][0], l[i][1], s / (l.length - 1)); for (var k = 0; k < ((o || {}).hold || 0) / DTT; k++) yield; A.up(); yield; },
     stay: function () { A.hide(); API.st = null; },
     jump: function* (s, to) { var m = mid('.ar-j'); if (!B.seen || Math.hypot(B.x - m[0], B.y - m[1]) > 9) yield* API.move(B, m[0], m[1], 0.35); B.down(); for (var i = 0; i < (s || 0.3) / DTT; i++) yield; B.up(); yield; for (i = 0; to && i < 12 && !D.card; i++) { var p = Mini.now.G.p; p.x += (to[0] - p.x) * 0.3; p.z += (to[1] - p.z) * 0.3; yield; } },
     face: function (yaw, pitch) { var g = Mini.now.G; g.p.yaw = yaw; g.cm.snap(yaw); if (pitch != null) g.cm.pitch = pitch; }
   };
   // 紙の問題の代わりの絵：本当の問題と答えは写さない（紙・えんぴつ・まる だけ）
   function kami() { return new Promise(function (ok) { var o = document.createElement('div'); o.className = 'dg-k'; o.innerHTML = '<div><svg viewBox="0 0 330 236"><g stroke="#b9ad97" stroke-width="7" stroke-linecap="round"><path d="M34 44h190M34 74h230M34 104h120"/></g><rect x="112" y="136" width="106" height="66" rx="10" fill="#fff" stroke="#2b2340" stroke-width="5"/><path class="w" pathLength="100" d="M136 184c14-30 22-34 26-14s8 18 20-6 10-6 14 14" fill="none" stroke="#2f86e8" stroke-width="8" stroke-linecap="round" stroke-dasharray="100" stroke-dashoffset="100"/><circle class="o" cx="165" cy="118" r="84" pathLength="100" fill="none" stroke="#ff3d5a" stroke-width="15" stroke-dasharray="100" stroke-dashoffset="100"/></svg></div>'; document.body.appendChild(o); D.card = { o: o, u: 0, ok: ok }; }); }
+  D.run = function () { var X = Mini.now; return !!(X && X.G && X.G.mode && X.G.mode() !== 'menu' && (document.querySelector('.dg-pn') || !document.querySelector('.mi-ov:not(.low)'))); };
   D.open = function (id) {
     var g = /[?&]s=1/.test(location.search); document.querySelectorAll('.mi').forEach(function (e) { e.remove(); });
     Mini.open({ solo: true, only: id, kami: D.kami ? kami : null, small: g, grade: 2, who: 'boy_fudan', art: { idle: '../img/boy/fudan_w0_idle.webp', joy: '../img/boy/fudan_w0_joy.webp' } });
-    var t = setInterval(function () { var X = Mini.now; if (X && X.G && X.G.mode() === 'play') return clearInterval(t); var m = document.querySelector('.mi-men [data-m="0"]') || document.querySelector('.ds .go,.ds button:last-child') || document.querySelector('.mi-ov .go'); if (m) m.click(); }, 300);
+    var t = setInterval(function () { var X = Mini.now; if (D.run()) return clearInterval(t); var m = document.querySelector('.mi-men [data-m="0"]') || document.querySelector('.ds .go,.ds button:last-child') || document.querySelector('.mi-ov .go'); if (m) m.click(); }, 300);
   };
   D.begin = function (src) { it = (0, eval)('(' + src + ')')(API); };
   D.frame = function (dt) {
-    var r = it.next(); if (r.done) return 'end'; for (var i = 0; i < 2; i++) { Mini.blind = i < 1; Mini.now.step(dt / 2); } A.draw(dt); B.draw(dt);
+    var r = it.next(), sk = r.value === 'skip'; if (r.done) return 'end'; for (var i = 0; i < 2; i++) { Mini.blind = i < 1; Mini.now.step(dt / 2); } A.draw(dt); B.draw(dt);
     var c = D.card; if (c) { c.u += dt; var u = c.u; c.o.querySelector('.w').style.strokeDashoffset = 100 - 100 * Math.min(1, Math.max(0, (u - 0.4) / 0.7)); c.o.querySelector('.o').style.strokeDashoffset = 100 - 100 * Math.min(1, Math.max(0, (u - 1.3) / 0.35)); if (u > 2.1) { D.card = null; c.o.remove(); c.ok({ ok: true }); } }
-    return r.value;
+    return sk ? 'skip' : r.value;
   };
 })();
