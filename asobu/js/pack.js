@@ -74,7 +74,7 @@
   }
 
   // 筆算を書いた方がよい計算か：2けたどうし・3けたと1けた から（けたを合わせて4つ以上）。式だけの問題を見る（文章題は、どう計算するかが決められないので見ない）
-  function hissan(x) { var m = String(x && x.q).replace(/《[^》]*》/g, '').match(/^\s*(\d+)\s*[＋−－×÷+\-]\s*(\d+)\s*(?:は？|＝\s*[□？]?)\s*$/); return !!m && m[1].length + m[2].length >= 4; }
+  function hissan(x) { var m = String(x && x.q).replace(/《[^》]*》/g, '').replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 65248); }).match(/^\s*(?:(?:筆算|計算)[^\d]*)?(\d+)\s*[＋−－×÷+\-]\s*(\d+)\s*(?:(?:は|＝|=)\s*[□？?]?|[をの]\s*(?:筆算|計算|答え)[^\d]*)?\s*$/); return !!m && m[1].length + m[2].length >= 4; }
   // 同じ計算の、1けたのやさしい問題（遊ぶ前のやり直しの最後）。式でない問題は null
   function easy(x, r) {
     var m = String(x.q).match(/^(\d+)(\s*)([＋−×÷])(\s*)(\d+)(\s*(?:は？|＝\s*[□？]))$/), n = function (a, b) { return a + Math.floor(r() * (b - a + 1)); }, a, b, v, c = []; if (!m) return null;
