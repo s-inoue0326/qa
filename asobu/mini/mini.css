@@ -268,4 +268,8 @@
 /* しょくぶつ アイランド：説明の帯は お題の札の下（--qb は kusa.js が入れる） */
 .mi.mi-ks .mi-tip{top:var(--qb,174px)}.mi-ks .nh{max-width:min(760px,calc(100% - 90px))}@media (max-height:480px){.mi-ks .nh{max-width:62vw}}
 .nh-vm{clear:both}.nh-vm>p{font-size:17px;flex:1 1 0;min-width:0}.nh-vt b{color:#c22f28}@media (max-width:760px) and (min-height:481px){.nh-vm>p{flex:1 1 100%;font-size:15px}.nh-vm .nh-vo{margin-left:auto}.nh-vm .go{margin-left:0}}@media (max-height:480px){.nh-vm>p{font-size:13px;line-height:1.5}.nh-v .nh-vm button{margin:0}}
+/* ほしぞら アイランド：空を見上げている間は、星座に かさなる物を消す */
+.mi.hz-v .mi-msg.dg{visibility:hidden}.hz-v .ar{opacity:0}
+@media (max-height:480px){.mi.hz-b .mi-tip{top:calc(6px + var(--t));bottom:auto;left:calc(328px + var(--l));right:calc(178px + var(--r));width:auto;max-width:none;transform:none;font-size:14px;padding:4px 10px 6px}}
 .mi-dn{margin:0 0 8px;padding:4px 12px;border-radius:12px;background:#2a1f5c;color:#ffe9a8;font-size:.95em}
+@media (max-width:620px){.mi.hz-v .nh-h{bottom:calc(14px + var(--b))}}

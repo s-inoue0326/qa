@@ -86,7 +86,7 @@
       T: T, row: row, count: count, get all() { return all; },
       tick: function (dt, dead) {
         blink = Math.max(0, blink - dt); tickRow(dt); aim(dt); if (!dead) T.tick(dt, p, !!W.zone || !!W.sb);
-        T.list.forEach(function (e) { var v = e.v; v.sh.visible = v.g.visible && !A.low; if (e.boss && e.tag) { e.tag.visible = v.g.visible && e.st !== 'ko'; e.tag.position.set(e.x, e.y + 3.1, e.z); } if (!v.g.visible) return; v.sh.position.set(e.x, e.gy + 0.04, e.z); if (!e.row && e.st !== 'ko') { var dz = e.st === 'dizzy'; v.hosi.visible = dz; batu(v, dz); if (dz) v.hosi.rotation.y += dt * 4; if (e.near < 6.5 && !W.zone && !A.busy) { if (e.boss) { if (!said.boss && A.mode === 'play') { said.boss = 1; A.tip('おおきな ' + name(e.k) + 'だ！ ' + (I.boss ? I.boss + 'の てしたみたい。' : '') + e.mx + '回《かい》 こうげきしよう', 7); } } else sayOnce(e.k); } } });
+        T.list.forEach(function (e) { var v = e.v; v.sh.visible = v.g.visible && !A.low; if (e.boss && e.tag) { e.tag.visible = v.g.visible && e.st !== 'ko'; e.tag.position.set(e.x, e.y + 3.1, e.z); } if (!v.g.visible) return; v.sh.position.set(e.x, e.gy + 0.04, e.z); if (!e.row && e.st !== 'ko') { var dz = e.st === 'dizzy'; v.hosi.visible = dz; batu(v, dz); if (dz) v.hosi.rotation.y += dt * 4; if (e.near < (e.boss ? 4 : 6.5) && !W.zone && !A.busy) { if (e.boss) { if (!said.boss && A.mode === 'play') { said.boss = 1; A.tip('おおきな ' + name(e.k) + 'だ！ ' + (I.boss ? I.boss + 'の てしたみたい。' : '') + e.mx + '回《かい》 こうげきしよう', 7); } } else sayOnce(e.k); } } });
       },
       hurt: function () { return blink; },
       close: function () { own.forEach(function (g) { g.dispose(); }); T.list.length = 0; }

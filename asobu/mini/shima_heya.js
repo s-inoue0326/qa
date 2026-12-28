@@ -11,7 +11,7 @@
   function make(A, I, G, H, B) {   // G＝shima_he.glb の部品、H＝主人公、B＝土台の道具 { into, outof, foes, light }
     C = root.HeyaCore; ICON = Object.keys(C.GEM).map(function (g) { return 'g_' + g; }).concat(['w_hammer', 'w_lamp', 'w_ken', 'w_bou', 'hako']);   // 表は 読みこみの順が決まらないので、ここで受けとる
     var X = A.X, T3 = X.T3, ISL = B.id, d, KU = X.opt.kura, R = null, doors = [], busy = false, veil = null, tips = {};
-    if (KU) d = C.fix(KU.d); else { try { d = C.fix(JSON.parse(localStorage.getItem('shima-kura') || 'null')); } catch (e) { d = C.fix(); } } C.roll(d, C.today());
+    if (KU) { d = KU.d; if (!d) try { d = JSON.parse(localStorage.getItem('shima-kura') || 'null'); } catch (e) {} d = C.fix(d); } else { try { d = C.fix(JSON.parse(localStorage.getItem('shima-kura') || 'null')); } catch (e) { d = C.fix(); } } C.roll(d, C.today());
     function keep() { if (KU) { KU.d = d; if (KU.save) KU.save(d); } else try { localStorage.setItem('shima-kura', JSON.stringify(d)); } catch (e) {} }
     var IMG = X.dir + 'm/ishi.webp' + X.ver; function pic(k, s) { var i = ICON.indexOf(k); return '<i class="he-i" style="' + (s ? '--s:' + s + 'px;' : '') + 'background-image:url(' + IMG + ');background-position:' + (i % 5) * 25 + '% ' + Math.floor(i / 5) * 100 / 3 + '%"></i>'; }
     function tip(k, s, sec) { if (tips[k]) return; tips[k] = 1; A.tip(s, sec || 7); }
@@ -28,7 +28,7 @@
 
     // ---- へや ----
     function enter(id, door) { X.snd('go'); X.tone(330, 0.2, 0.12, 'triangle', 520); fade(function () { build(id, door); }); }
-    function build(id, door) { C.roll(d, C.today());
+    function build(id, door) { if (A.mode !== 'play') return; C.roll(d, C.today());
       var r = C.ROOM[id], M = r.map, nx = M[0].length, nz = M.length, p = A.p, i; function ch(x, z) { return M[z] && M[z][x] || ' '; } function fl(x, z) { var h = C.floor(ch(x, z)); return h == null ? -1 : h; }
       var w = B.into({ size: [0, nx, HI, 0, nz], pal: PAL[r.k === 'ie' ? 'ie' : r.pal], door: [door.x, 2.05, door.z + 1.1, Math.PI], id: id }), q = w.q; q.hy = q.hy || {}; q.hg = q.hg || {}; q.hb = q.hb || {}; if (q.hg[id] == null) q.hg[id] = C.gen(id, A.S.lv); R = { id: id, r: r, w: w, hit: [], sp: [], q: q.hg[id], out: false, warm: 0 };
       for (var z = 0; z < nz; z++) for (var x = 0; x < nx; x++) {
@@ -76,14 +76,16 @@
       if (R.chests && R.chests.some(function (o) { return o.id === id; })) return;   // もう 開いた箱が ある時
       var w = R.w, g = new T3.Group(), f = X.mesh(G.futa), was = !!d.box[id], x = c[0] + 0.5, z = c[1] + 0.5; g.add(X.mesh(G.hako)); f.position.set(0, 0.62, -0.4); if (was) f.rotation.x = -1.9; g.add(f); g.position.set(x, 2, z); w.g.add(g); w.box.push({ x0: x - 0.6, x1: x + 0.6, z0: z - 0.42, z1: z + 0.42, y0: 2, y1: 2.9, dx: 0, dy: 0, dz: 0, still: false }); var o = { g: g, f: f, id: id, box: box, x: x, z: z, open: was, a: pop ? 0 : 1 }; R.chests = (R.chests || []).concat(o); if (pop) { g.scale.setScalar(0.01); X.burst(x, 3, z, 30, 5); X.snd('get'); X.msg('宝箱《たからばこ》だ！', 'ok dg', 1.4); A.anim(0.5, function (u) { g.scale.setScalar(Math.max(0.01, 1 - Math.pow(1 - u, 3) + Math.sin(u * Math.PI) * 0.25)); }, function () { o.a = 1; g.scale.setScalar(1); }); if (Math.abs(A.p.x - x) < 0.95 && Math.abs(A.p.z - z) < 0.8) A.p.put(x, 2.05, z + 1.1, A.p.yaw); }
     }
+    // 小学生は、紙の問題を1問とくと 開く（本人の依頼 12-28）。紙が無い時と 5・6さいは そのまま開く。まちがえても 解き終われば 開く
+    function lock(o) { o.open = true; if (!A.paper) return unbox(o); X.snd('charge'); X.msg('宝箱《たからばこ》の カギは 紙《かみ》の 問題《もんだい》！', 'dg', 1.1); var r = R; X.later(function () { if (R !== r) return; if (Math.hypot(A.p.x - o.x, A.p.z - o.z) > 2.6 || busy) { o.open = false; return; } A.kami(function () { if (R === r) unbox(o); }); }, 900); }
     function unbox(o) {
-      o.open = true; X.snd('charge'); A.anim(0.55, function (u) { o.f.rotation.x = -1.9 * (1 - Math.pow(1 - u, 2)); }, function () { var ks = Object.keys(o.box), first = ks.filter(function (g) { return !d.z[g]; }); C.open(d, o.id, o.box); keep(); hud(); H.joy = 1.4; X.snd('friend'); X.burst(o.x, 3.2, o.z, 36, 5, ks.map(function (g) { return C.GEM[g].c; }).concat('#ffe14d')); X.msg(ks.map(function (g) { return pic('g_' + g, 130) + '<small>' + C.GEM[g].n + (o.box[g] > 1 ? ' ×' + o.box[g] : '') + '</small>'; }).join(''), 'ok dg he-m', 2.6); fact(first[0] || ks[0], !!first[0]); });
+      X.snd('charge'); A.anim(0.55, function (u) { o.f.rotation.x = -1.9 * (1 - Math.pow(1 - u, 2)); }, function () { var ks = Object.keys(o.box), first = ks.filter(function (g) { return !d.z[g]; }); C.open(d, o.id, o.box); keep(); hud(); H.joy = 1.4; X.snd('friend'); X.burst(o.x, 3.2, o.z, 36, 5, ks.map(function (g) { return C.GEM[g].c; }).concat('#ffe14d')); X.msg(ks.map(function (g) { return pic('g_' + g, 130) + '<small>' + C.GEM[g].n + (o.box[g] > 1 ? ' ×' + o.box[g] : '') + '</small>'; }).join(''), 'ok dg he-m', 2.6); fact(first[0] || ks[0], !!first[0]); });
     }
     function fact(g, nw) { if (nw) A.tip(C.GEM[g].n + '：' + C.GEM[g].t, 11, 'yomu'); }
     function got(s) { var rw = R.w;
       if (!C.pick(d, C.today(), s.k, s.g)) return; var nw = d.n[s.g] === 1 && !tips['z' + s.g] && Object.keys(d.day.t).length && !R.seen[s.g]; R.w.g.remove(s.m, s.s); s.s.geometry.dispose(); s.s.material.dispose(); R.sp.splice(R.sp.indexOf(s), 1); keep(); hud(); X.snd('get'); X.burst(s.x, s.y + 0.8, s.z, 18, 4, [C.GEM[s.g].c, '#fff']); H.joy = nw ? 1.2 : 0.5; X.msg(pic('g_' + s.g, nw ? 130 : 84) + '<small>' + C.GEM[s.g].n + (nw ? '' : ' ' + d.n[s.g] + 'こ') + '</small>', 'ok dg he-m', nw ? 2.4 : 1.1); if (nw) fact(s.g, true); tips['z' + s.g] = 1; if (!R.sp.length) X.later(function () { if (R && R.w === rw) A.tip('ここの 石《いし》は ぜんぶ ひろった！ あした また 出《で》てくるよ', 6); }, nw ? 11500 : 1500);
     }
-    function leave() { X.tone(520, 0.2, 0.12, 'triangle', 330); fade(function () { drop(); B.start(null); }); }
+    function leave() { X.tone(520, 0.2, 0.12, 'triangle', 330); fade(function () { if (!R) return; drop(); B.start(null); }); }
     function drop() { if (!R) return; B.light(null); R = null; B.outof(); doors.forEach(function (o) { o.was = true; }); }
 
     // ---- 毎コマ（遊んでいる時だけ）。店は マットの上で 止まった時だけ開く（通りすぎただけでは 開かない） ----
@@ -92,7 +94,7 @@
       if (!R) { doors.forEach(function (o) { var dx = Math.abs(p.x - o.x), dz = p.z - o.z, on = p.y < 3.4 && dx < (o.k === 'mise' ? 1.2 : 0.75) && dz > 0.1 && dz < (o.k === 'mise' ? 1.4 : 0.62); if (!on) { if (dx > 1.4 || dz > 1.7 || dz < -4) o.was = false; if (dx < 4 && dz > -1 && dz < 5 && !A.W.zone && !A.tipOn) tip(o.k, { ie: '家《いえ》が あるよ。ドアから 入《はい》ってみよう', ana: 'どうくつだ！ 中《なか》に 宝石《ほうせき》が あるかも', mise: 'かじ屋《や》さんだ。青《あお》い マットの 上《うえ》で 止《と》まると、お店《みせ》が 開《ひら》くよ' }[o.k]); return; } if (o.was) return; if (o.k === 'mise') { o.w = p.speed < 1 ? (o.w || 0) + dt : 0; if (o.w < 0.3) return; o.w = 0; } o.was = true; if (o.k === 'mise') shop(); else enter(o.id, o); }); return; }
       if (!R.seen) { R.seen = Object.assign({}, d.z); }
       R.sp.slice().forEach(function (s, i) { s.m.rotation.y += dt * 1.3; s.m.position.y = s.y + 0.12 + (X.still ? 0 : Math.sin(t * 2.2 + i) * 0.08); if (!X.still && Math.random() < dt * 1.6) X.dot(s.x + (Math.random() - 0.5) * 0.9, s.y + 0.5 + Math.random() * 0.6, s.z + (Math.random() - 0.5) * 0.9, 0, 1, 0, 0.09, '#ffffff', 0.7, 0); if (Math.hypot(p.x - s.x, p.z - s.z) < 0.95 && Math.abs(p.y - s.y) < 1.5) got(s); });
-      (R.chests || []).forEach(function (o) { if (!o.open && o.a === 1 && Math.hypot(p.x - o.x, p.z - o.z) < 1.65) unbox(o); });
+      (R.chests || []).forEach(function (o) { if (!o.open && o.a === 1 && Math.hypot(p.x - o.x, p.z - o.z) < 1.65) lock(o); });
       if (R.pots && !X.still) R.pots.forEach(function (o) { if (o.on) { var u = t % 2.2; o.m.rotation.z = u < 0.5 ? Math.sin(u * 38) * 0.09 : 0; } }); if (R.pots && X.still) R.pots.forEach(function (o) { if (o.on) o.m.rotation.z = Math.floor(t) % 2 ? 0.08 : -0.08; });
       if (R.fire && !X.still) R.fire.forEach(function (f, i) { f.scale.y = 1 + Math.sin(t * 9 + i * 2) * 0.12; });
       if (Math.abs(p.x - R.ex[0]) < 0.6 && p.z > R.ex[1] - 0.12 && p.y < 3) leave();

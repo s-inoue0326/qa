@@ -1,5 +1,5 @@
 // ダンジョンの画面の部品。決まり（dungeon.js の D と st）を絵と動きにする。話・問題・保存は知らない（使う側が関数で渡す）。
-// Cave.start({ canvas, mini, D, st, art: FieldArt, hero: { img, attack, leg, body }, friend: { img, flip }, foe(id) → { img, attack, ko, hp }, prop(k, t) → 絵, maxHp, busy(), onTurn(起きたこと), onDoor('D'|'O'), onOver() })
+// Cave.start({ canvas, mini, D, st, art: FieldArt, hero: { img, attack, leg, body }, friend: { img, flip }, foe(id) → { img, attack, ko, hp }, prop(k, t) → 絵, maxHp, busy(), onTurn(起きたこと), onDoor('D'|'O'), onAsk(敵の番号), onBox(), onOver() })
 (function (root) {
   'use strict';
   function start(o) {
@@ -23,8 +23,9 @@
     async function lunge(u, d, ms, img) { u.face = img || u.face; await tween(ms, function (p) { var q = Math.sin(p * Math.PI) * 0.42; u.dx = d[0] * q; u.dy = d[1] * q; }); u.dx = u.dy = 0; }
     async function show(ev) {
       var mv = ev.filter(function (e) { return e.t === 'move'; })[0], ws = ev.filter(function (e) { return e.t === 'walk'; }), hit = ev.filter(function (e) { return e.t === 'hit'; })[0], hurt = ev.filter(function (e) { return e.t === 'hurt'; })[0], down = ev.filter(function (e) { return e.t === 'down'; })[0], F = function (e) { return foes[e.foe]; };
+      var fl = ev.filter(function (e) { return e.t === 'flee'; })[0]; if (fl) { var r = F(fl); S.play('dodge'); await tween(320, function (p) { r.a = 1 - p; r.dy = -p * 0.8; }); delete foes[fl.foe]; }
       if (hit) {
-        var v = D.DIR[hit.d]; if (v[0]) me.flip = v[0] < 0; me.act = true; S.play(hurt ? 'hit' : 'dodge'); var f = hurt && F(hurt); await lunge(me, v, fast ? 90 : 150); me.act = false;
+        var v = D.DIR[hit.d]; if (v[0]) me.flip = v[0] < 0; me.act = true; S.play(hurt ? 'hit' : 'dodge'); var f = hurt && F(hurt); await lunge(me, v, fast ? 90 : 150); me.act = false; if (!f) { var em = D.front(st); text(em.x, em.y, 'スカッ', '#cfe6ff'); }
         if (f) { var full = o.foe(f.id).hp, was = f.hp; f.hp = hurt.left; text(f.x, f.y, String(Math.max(1, Math.round((was - f.hp) * full))), hurt.good ? '#ffe14d' : '#fff', hurt.good); fx.push({ spark: true, x: f.x, y: f.y, a: 0 }); await tween(90, function (p) { f.dx = Math.sin(p * 18) * 0.08; }); f.dx = 0; }
         if (down) { var q = F(down); q.face = 'ko'; S.play('big'); await tween(260, function (p) { q.a = 1 - p * p; }); delete foes[down.foe]; }
       }
@@ -36,25 +37,36 @@
       dim();
       for (var i = 0; i < ev.length; i++) { var e = ev[i];
         if (e.t === 'find') { var w = F(e); text(w.x, w.y - 0.6, '！', '#ff5a3a', true); S.play('charge'); wait = 260; }
+        if (e.t === 'spawn') { var n = st.foes.filter(function (z) { return z.i === e.foe; })[0]; if (n) { var u2 = foes[n.i] = { id: n.id, x: n.x, y: n.y, dx: 0, dy: 0, a: 0, hp: 1, face: 'img' }; if (D.sees(st, n.x, n.y)) { S.play('charge'); await tween(fast ? 120 : 260, function (p) { u2.a = p; }); } u2.a = 1; } }
         if (e.t === 'lose') { S.play('big'); await tween(300, function (p) { me.ko = Math.max(0.01, p); }); me.ko = 1; await tween(500, function () {}); }   // 目がバツになって倒れる
         if (e.t === 'foe') { var a = F(e); if (e.d[0]) a.left = e.d[0] < 0; S.play('hit'); await lunge(a, e.d, 170, 'attack'); a.face = 'img'; text(st.x, st.y, String(Math.max(1, Math.round(e.dmg * o.maxHp))), '#ff7a6a'); me.red = 1; }
       }
     }
-    async function go() {                       // 押している間・道のりがある間、1回ずつ進める
-      if (playing) return; playing = true;
+    // 押している間・道のりがある間、1回ずつ進める。とちゅうで失敗しても、ボタンが効かないままにしない
+    function go() { if (playing) return; playing = true; return steps().catch(function (x) { console.error(x); playing = false; if (on) W.floor(); }); }
+    async function steps() {
       while (on && !o.busy()) {
         if (wait) { var w0 = wait; wait = 0; await tween(w0, function () {}); continue; }
         var a = next, auto = false; next = null; if (!a && held) a = { t: 'move', d: held }; if (!a && route.length) { a = { t: 'move', d: route.shift() }; auto = true; } if (!a) break;
-        var ev = D.act(st, a); dirty = true;
-        if (!ev.length) { if (D.DIR[st.d][0]) me.flip = D.DIR[st.d][0] < 0; route = []; var dr = D.atDoor(st), key = st.x + ',' + st.y + st.d; if (dr && a.t === 'move' && (auto || bump !== key)) { bump = key; held = null; o.onDoor(dr); } break; }
+        if (a.t === 'hit') aim(); var was = st.d, ev = D.act(st, a); dirty = true;
+        if (ev[0] && ev[0].t === 'ask') { held = null; route = []; o.onAsk(ev[0].foe); break; }   // 敵の問題。解いた後、使う側が W.play で続きを見せる
+        if (!ev.length) { if (D.DIR[st.d][0]) me.flip = D.DIR[st.d][0] < 0; route = [];
+          // 敵の方へ押している：押し続ける（250ms）か、もう向いている敵へもう1回押すと、攻撃になる。押しても何も起きない、を無くす
+          if (a.t === 'move' && !auto && foeIn(st.d)) { var tap1 = was === st.d && !held; await tween(tap1 ? 1 : 250, function () {}); if (!on) return; if (foeIn(st.d) && (tap1 || held === st.d) && !next) next = { t: 'hit' }; if (next) continue; break; }
+          var dr = D.atDoor(st), bx = box(st.d), key = st.x + ',' + st.y + st.d; if ((dr || bx) && a.t === 'move' && (auto || bump !== key)) { bump = key; held = null; if (bx) o.onBox(); else o.onDoor(dr); } break; }
         bump = ''; if (ev.some(function (e) { return e.t === 'find' || e.t === 'foe'; })) route = []; await show(ev); if (!on) return; o.onTurn(ev); if (st.over) { o.onOver(); break; }
       }
       playing = false; if (on && next && !o.busy()) go();
     }
+    function box(d) { return D.boxAt(st, st.x + D.DIR[d][0], st.y + D.DIR[d][1]); }
+    // となり（d の向き）の敵。無ければ null
+    function foeIn(d) { return D.foeAt(st, st.x + D.DIR[d][0], st.y + D.DIR[d][1]); }
+    // 攻撃を押した時、向いている先に敵がいなければ、となりの敵（起きている物・弱っている物が先）の方を向く。敵がいなければ、となりの宝箱
+    function aim() { if (foeIn(st.d)) return; var l = Object.keys(D.DIR).filter(foeIn); if (!l.length && !D.atDoor(st) && !box(st.d)) l = Object.keys(D.DIR).filter(box); l = l.sort(function (a, b) { var p = foeIn(a), q = foeIn(b); return !p || !q ? 0 : (q.on ? 1 : 0) - (p.on ? 1 : 0) || p.hp - q.hp; }); if (l.length) { st.d = l[0]; if (D.DIR[st.d][0]) me.flip = D.DIR[st.d][0] < 0; } }
     // 指でさわった所へ：となりの敵なら こうげき、ほかは そこまで歩く
     function path(tx, ty) {
-      var q = [[st.x, st.y]], from = {}, n = 0, key = function (x, y) { return x + ',' + y; }; from[key(st.x, st.y)] = null; var door = 'DO'.indexOf(D.tile(st, tx, ty)) >= 0;
-      while (n < q.length) { var p = q[n++]; if (p[0] === tx && p[1] === ty) break; Object.keys(D.DIR).forEach(function (d) { var x = p[0] + D.DIR[d][0], y = p[1] + D.DIR[d][1]; if (from[key(x, y)] !== undefined || (st.seen[y] || '')[x] !== '1') return; if (!D.free(st, x, y) && !(door && x === tx && y === ty)) return; from[key(x, y)] = [p, d]; q.push([x, y]); }); }
+      var q = [[st.x, st.y]], from = {}, n = 0, key = function (x, y) { return x + ',' + y; }; from[key(st.x, st.y)] = null; var door = 'DO'.indexOf(D.tile(st, tx, ty)) >= 0 || !!D.boxAt(st, tx, ty);
+      while (n < q.length) { var p = q[n++]; if (p[0] === tx && p[1] === ty) break; Object.keys(D.DIR).forEach(function (d) { var x = p[0] + D.DIR[d][0], y = p[1] + D.DIR[d][1]; if (from[key(x, y)] !== undefined || (st.seen[y] || '')[x] !== '1') return; if (!D.go(st, x, y) && !(door && x === tx && y === ty)) return; from[key(x, y)] = [p, d]; q.push([x, y]); }); }
       var r = [], cur = from[key(tx, ty)]; while (cur) { r.unshift(cur[1]); cur = from[key(cur[0][0], cur[0][1])]; } return r;
     }
     function tap(e) {
@@ -63,7 +75,9 @@
       route = path(x, y); go();
     }
     W.press = function (d) { held = d; route = []; bump = ''; go(); }; W.release = function (d) { if (!d || held === d) held = null; }; W.run = function (v) { fast = !!v; };
-    W.act = function () { if (o.busy()) return; if (!playing && D.atDoor(st)) return o.onDoor(D.atDoor(st)); next = { t: 'hit' }; route = []; go(); };
+    W.act = function () { if (o.busy()) return; if (!playing) aim(); if (!playing && D.atDoor(st)) return o.onDoor(D.atDoor(st)); if (!playing && box(st.d)) return o.onBox(); next = { t: 'hit' }; route = []; go(); };
+    // 使う側が進めた分（問題を解いて敵に当たった・宝箱が開いた）を見せる
+    W.play = async function (ev) { if (playing || !on) return; playing = true; dirty = true; try { await show(ev); } catch (x) { console.error(x); W.floor(); } if (!on) return; o.onTurn(ev); playing = false; if (st.over) o.onOver(); };
     W.pot = function () { next = { t: 'pot' }; return go(); }; W.idle = function () { return !playing; };
     W.floor = function () { held = null; route = []; next = null; floor(); }; W.redraw = function () { base = o.art.cave(st.map, st.f); dim(); };
     W.map = function () { big = !big; if (o.mini) o.mini.classList.toggle('big', big); };
@@ -78,11 +92,12 @@
       cam = [Math.round(hx - w / 2), Math.round(hy - h * (foot && h < 480 * dpr ? 0.46 : 0.5))]; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#0b0812'; g.fillRect(0, 0, w, h); g.imageSmoothingQuality = 'high'; var fx0 = Math.max(0, Math.floor(cam[0] / B)), fx1 = Math.min(D.W - 1, Math.floor((cam[0] + w) / B)), fy0 = Math.max(0, Math.floor(cam[1] / V)), fy1 = Math.min(D.H - 1, Math.floor((cam[1] + h) / V)); for (var ty = fy0; ty <= fy1; ty++) for (var tx = fx0; tx <= fx1; tx++) if (seen(tx, ty)) base.floor(g, tx, ty, tx * B - cam[0], ty * V - cam[1], B, V);
       var f = D.front(st), hot = D.foeAt(st, f.x, f.y); if (D.free(st, f.x, f.y)) { if (hot) { g.fillStyle = 'rgba(255,80,50,.28)'; g.fillRect(f.x * B - cam[0], f.y * V - cam[1], B, V); } g.strokeStyle = hot ? '#ff6a48' : 'rgba(255,255,255,.5)'; g.lineWidth = k * 0.9; g.strokeRect(f.x * B - cam[0] + k, f.y * V - cam[1] + k, B - 2 * k, V - 2 * k); }   // 向いている先
       g.imageSmoothingEnabled = true; g.drawImage(fog, -cam[0], -cam[1], D.W * B, D.H * V);
-      var L = []; st.items.forEach(function (i) { if (seen(i.x, i.y)) L.push({ y: i.y - 0.3, d: function () { var p = o.prop(i.k, i.t), z = B / p.u; g.drawImage(p, (i.x + 0.5) * B - cam[0] - p.width * z / 2, (i.y + 0.74) * V - cam[1] - (p.height - (p.dn || 0)) * z, p.width * z, p.height * z); } }); });
+      if (st.sign && D.sees(st, st.sign.x, st.sign.y)) { var sx = (st.sign.x + 0.5) * B - cam[0], sy = (st.sign.y + 0.6) * V - cam[1], sr = B * (0.42 + (T.still ? 0 : Math.sin(bob * 6) * 0.05)); g.save(); g.translate(sx, sy); g.scale(1, 0.55); g.fillStyle = 'rgba(40,8,70,.75)'; g.beginPath(); g.arc(0, 0, sr, 0, 7); g.fill(); g.strokeStyle = '#c58bff'; g.lineWidth = k * 1.4; g.stroke(); g.restore(); }   // 敵が出てくる所の印
+      var L = []; st.items.forEach(function (i) { if (seen(i.x, i.y)) L.push({ y: i.y - 0.3, d: function () { var p = st.box ? o.prop('box') : o.prop(i.k, i.t), z = B / p.u; g.drawImage(p, (i.x + 0.5) * B - cam[0] - p.width * z / 2, (i.y + 0.74) * V - cam[1] - (p.height - (p.dn || 0)) * z, p.width * z, p.height * z); } }); });
       Object.keys(foes).forEach(function (n) { var u = foes[n], fo = st.foes.filter(function (z) { return z.i === +n; })[0], sl = fo && !fo.on; if (!D.sees(st, Math.round(u.x), Math.round(u.y))) return; var beh = fo && fo.x === st.x && fo.y === st.y - 1 ? 0.5 : 0; u.up = u.up == null || T.still ? beh : u.up + (beh - u.up) * 0.2;   // 主人公のすぐ奥の敵は、かくれないように少し上へ
         L.push({ y: u.y, d: function () {
         var F = o.foe(u.id), X = (u.x + u.dx + 0.5) * B - cam[0], Y = (u.y + u.dy + 0.7 - u.up) * V - cam[1]; g.globalAlpha = u.a; shade(X, Y, B); root.Walk.sprite(g, F[u.face] || F.img, X, Y + B * 0.06 - (sl || T.still ? 0 : Math.abs(Math.sin(bob * 2.4 + +n)) * B * 0.05), B * 1.45 * (F.wd && u.face !== 'img' ? 1.4 : 1), u.left === false, null, 0, F.wd && u.face !== 'img' ? [0.5, 0.953] : null); g.globalAlpha = 1;
-        if (u.hp < 1 && u.a === 1) { g.fillStyle = '#2b1c10'; g.fillRect(X - B * 0.42, Y - B * 1.42, B * 0.84, k * 3); g.fillStyle = u.hp < 0.4 ? '#ff5a3a' : '#7ddc4a'; g.fillRect(X - B * 0.42 + k / 2, Y - B * 1.42 + k / 2, (B * 0.84 - k) * u.hp, k * 2); } if (sl) label(X + B * 0.3, Y - B * 1.15, 'Z', '#cfe6ff', B * 0.42);
+        if (u.hp < 1 && u.a === 1) { g.fillStyle = '#2b1c10'; g.fillRect(X - B * 0.42, Y - B * 1.42, B * 0.84, k * 3); g.fillStyle = u.hp < 0.4 ? '#ff5a3a' : '#7ddc4a'; g.fillRect(X - B * 0.42 + k / 2, Y - B * 1.42 + k / 2, (B * 0.84 - k) * u.hp, k * 2); } if (sl) label(X + B * 0.3, Y - B * 1.15, 'Z', '#cfe6ff', B * 0.42); else if (fo && u.a === 1 && D.asks(st, fo)) label(X + B * 0.42, Y - B * 1.2, '？', '#ffe14d', B * 0.42);
       } }); });
       if (Math.abs(pal.x - me.x) + Math.abs(pal.y - me.y) > 0.2) L.push({ y: pal.y - 0.01, d: function () { var X = (pal.x + 0.5) * B - cam[0], Y = (pal.y + 0.68) * V - cam[1]; shade(X, Y, B); root.Walk.sprite(g, o.friend.img, X, Y + B * 0.05 - (me.on ? Math.abs(Math.sin(me.walk * 5)) * B * (T.still ? 0.06 : 0.12) : 0), B * 1.35, pal.flip !== !!o.friend.flip); } });
       L.push({ y: me.y, d: function () { var X = (me.x + me.dx + 0.5) * B - cam[0], Y = (me.y + me.dy + 0.7) * V - cam[1], H = o.hero, im = me.act && H.attack || H.img; shade(X, Y, B); if (me.ko && H.ko) { g.save(); g.translate(X, Y); if (!H.lay) { g.translate(0, -B * 0.3); g.rotate(-Math.PI / 2 * me.ko); g.translate(0, B * 0.6); } root.Walk.sprite(g, H.ko, 0, 0, B * 1.55 * (H.lay && H.body ? H.body[2] : 1), false, null, 0, H.lay ? H.body : null); g.restore(); return; } root.Walk.sprite(g, im, X, Y + B * 0.02, B * 1.55 * (H.body ? H.body[2] : 1), me.flip, me.on ? H.leg : null, me.walk * 9, H.body); } });
@@ -92,6 +107,7 @@
         g.imageSmoothingEnabled = true; while (j < L.length && L[j].y < y + 0.999) L[j++].d();
       }
       g.globalCompositeOperation = 'lighter'; base.torch.forEach(function (q, n) { if (!seen(q[0], q[1]) || !D.sees(st, q[0], q[1])) return; var R = B * (2.5 + (T.still ? 0 : Math.sin(bob * 7 + n * 2) * 0.12)), X = (q[0] + 0.5) * B - cam[0], Y = (q[1] + 1) * V - 15 * k - cam[1]; g.drawImage(glow, X - R, Y - R, 2 * R, 2 * R); }); g.globalCompositeOperation = 'source-over';
+      if (seen(st.door.x, st.door.y) && !st.open) label((st.door.x + 0.5) * B - cam[0], (st.door.y + 1) * V - base.UP * k * 1.12 - cam[1], 'あと' + D.need(st) + '問', '#ffe14d', B * 0.4);   // 扉に、残りの問題数を書いておく
       if (me.red > 0) { me.red -= 0.08; g.fillStyle = 'rgba(255,40,30,' + 0.28 * Math.max(0, me.red) + ')'; g.fillRect(0, 0, w, h); }
       fx.forEach(function (e) { var X = (e.x + 0.5) * B - cam[0], Y = (e.y + (e.me ? 1 : 0.2)) * V - cam[1]; if (e.spark) { g.strokeStyle = 'rgba(255,240,160,' + (1 - e.a) + ')'; g.lineWidth = k * 1.6; for (var i = 0; i < 6; i++) { var q = i * Math.PI / 3 + 0.4, r = B * (0.2 + e.a * 0.5); g.beginPath(); g.moveTo(X + Math.cos(q) * r * 0.5, Y - B * 0.2 + Math.sin(q) * r * 0.5); g.lineTo(X + Math.cos(q) * r, Y - B * 0.2 + Math.sin(q) * r); g.stroke(); } return; } g.globalAlpha = Math.min(1, (1 - e.a) * 2.5); label(X, Y - B * (0.7 + e.a * 0.7), e.t, e.c, B * 0.5 * e.z); g.globalAlpha = 1; });
     }
