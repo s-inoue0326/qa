@@ -39,7 +39,8 @@
     if (!box) return; box.innerHTML = '<b>おぼえた表（A4）</b><p class="sub">マスターした漢字・ひらがな・計算と、あと何回かの一覧です。</p><div class="row" style="margin:8px 0;flex-wrap:wrap"><button data-ob>表を作る</button><button data-op hidden>印刷する</button></div><div class="a4p"></div>'; var a = box.querySelector('[data-ob]'), p = box.querySelector('[data-op]'), f = null;
     a.addEventListener('click', async function () {
       a.disabled = true; a.textContent = '作っています…'; try {
-        var D = await o.get(), v = await make(D, o); if (!box.isConnected) return; var O = root.A4.out; await O.put(v.pages, 'oboe'); f = new File([v.blob], 'おぼえた表_' + D.day + '.pdf', { type: 'application/pdf' }); if (url) URL.revokeObjectURL(url); var q = box.querySelector('.a4p'); q.innerHTML = '';
+        var D = await o.get(), v = await make(D, o); if (!a.isConnected) return;   // 作っている間に、別のお子さんへ切りかわった
+         var O = root.A4.out; await O.put(v.pages, 'oboe'); if (!a.isConnected) return; f = new File([v.blob], 'おぼえた表_' + D.day + '.pdf', { type: 'application/pdf' }); if (url) URL.revokeObjectURL(url); var q = box.querySelector('.a4p'); q.innerHTML = '';
         v.pages.forEach(function (b, i) { var m = new Image(); m.alt = (i + 1) + 'ページ'; m.src = url = URL.createObjectURL(b); q.appendChild(m); }); p.hidden = false; a.textContent = '作り直す';
       } catch (e) { console.error(e); a.textContent = '作れませんでした。もう一度'; } a.disabled = false;
     });

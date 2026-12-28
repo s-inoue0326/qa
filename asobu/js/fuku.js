@@ -15,7 +15,7 @@
   // 書けたけれど、まだ間があいていない（形の練習で早めに出た字など）
   function keep(p, wait, t) { if (p.due <= t) p.due = Math.max(t + 1, p.a == null ? 0 : p.a + wait[p.b]); }
   function make(R, C) {
-    var W = R.kanji.wait, V = R.fuku, F = { DONE: 3 };
+    var W = R.kanji.wait, V = R.fuku = R.fuku || { day: 12, fresh: 3, math: 4, need: 2, same: 3, fast: 2, next: 0, write: 2 }, F = { DONE: 3 };
     F.box = function (s, day) { var o = s.fk; if (!o || o.d !== day) o = s.fk = { d: day, n: 0, nw: 0, m: 0, last: o ? o.last : '' }; return o; };
     F.kata = function (q) { var D = dasu(); return D && q ? D.kata(q) : ''; };
 
@@ -42,11 +42,13 @@
       if (near.length) return J[near[0]]; if (o.nw < V.fresh) { var nw = l.filter(function (k) { return J[k].g === g; }).slice(s.grade.from || 0).concat(l.filter(function (k) { return J[k].g === g; })).filter(function (k) { return !K[k]; })[0] || V.next && l.filter(function (k) { return J[k].g > g && !K[k]; }).sort(function (a, b) { return J[a].g - J[b].g; })[0]; if (nw) return J[nw]; }
       return due.length ? J[due[0]] : null;
     };
+    // 出すことのある ひらがな。基本の45字＋単語に出る字（ぎ・ぶ・っ・ゃ など）
+    F.kanaAll = function (KW) { var l = C.kanaAll.slice(); (KW ? KW.words : []).forEach(function (w) { w[0].split('').forEach(function (k) { if (l.indexOf(k) < 0) l.push(k); }); }); return l; };
     F.kanaDue = function (s, day) { var K = s.hero.kana || {}, t = no(day); return Object.keys(K).some(function (k) { return K[k].due <= t && K[k].b < W.length - 1; }); };
     // 受ける番に出す復習を1つ決める。{ t: 'kn', wd } ひらがなの単語、{ t: 'kj', nx: { x } か { kw } } 漢字、{ t: 'ma', z } 計算。null＝今日の復習は終わり（紙の問題へ）
     F.next = function (s, o) {
       var b = F.box(s, o.day), z, x; if (b.n >= V.day) return null;
-      var kn = function () { var st = C.kanaOn(s) && C.kanaStat(s), wd = st && (st.n < st.all || F.kanaDue(s, o.day)) ? C.kanaWord(s, o.KW, o.day, true) : null; return wd && { t: 'kn', wd: wd }; },
+      var kn = function () { var st = C.kanaOn(s) && C.kanaStat(s), wd = st && (F.kanaAll(o.KW).some(function (k) { return !(s.hero.kana || {})[k]; }) || F.kanaDue(s, o.day)) ? C.kanaWord(s, o.KW, o.day, true) : null; return wd && { t: 'kn', wd: wd }; },
         kj = function () { x = F.kanji(s, o.KAN, o.day, o.last); if (!x) return null; var w = C.wordMode(s) && C.jiOk(s, x.k) && C.wordFor(s, o.WORDS, o.KAN, x.k, o.day); return { t: 'kj', nx: w ? { kw: w } : { x: x } }; },
         ma = function () { z = b.m < V.math ? F.maMake(s, o.packs, o.Pack, o.day, o.rand, o.ok) : null; return z && { t: 'ma', z: z }; }, L = { kn: [kj, ma, kn], kj: [ma, kn, kj], ma: [kn, kj, ma] }[b.last] || [kj, kn, ma];
       for (var i = 0; i < 3; i++) { var r = L[i](); if (r) return r; } return null;
@@ -57,7 +59,7 @@
     // ---- シートに出す物 ---- { kj: [{ g 学年, l: [{ k, b, now 今日 進んだ }] }], kn: [...], ma: [{ k, n 名前, b, l, now }], 数 }
     F.sheet = function (s, J, KW, day) {
       var K = s.hero.kan || {}, H = s.hero.kana || {}, t = no(day), M = s.ms || {}, D = dasu(), g = C.kGrade(s), one = function (P, k) { var p = P[k]; return { k: k, b: p ? p.b : -1, now: !!p && p.b > 0 && p.up === t }; }, gs = {}; Object.keys(J).forEach(function (k) { if (J[k].g === g || K[k]) (gs[J[k].g] = gs[J[k].g] || []).push(one(K, k)); });
-      var kn = C.kanaOn(s) || Object.keys(H).length ? C.kanaAll.map(function (k) { return one(H, k); }) : [], ma = D ? Object.keys(D.T).filter(function (k) { return M[k]; }).map(function (k) { return { k: k, n: D.T[k].n, b: M[k].b, l: M[k].l, now: M[k].b > 0 && M[k].up === t }; }) : [];
+      var kn = C.kanaOn(s) || Object.keys(H).length ? F.kanaAll(KW).map(function (k) { return one(H, k); }) : [], ma = D ? Object.keys(D.T).filter(function (k) { return M[k]; }).map(function (k) { return { k: k, n: D.T[k].n, b: M[k].b, l: M[k].l, now: M[k].b > 0 && M[k].up === t }; }) : [];
       var all = Object.keys(gs).reduce(function (a, x) { return a.concat(gs[x]); }, []), n = function (l, f) { return l.filter(f).length; }, top = function (x) { return x.b >= F.DONE; };
       return { day: day, g: g, kj: Object.keys(gs).sort().map(function (x) { return { g: +x, l: gs[x], of: C.kanjiCount(J, +x), top: n(gs[x], top) }; }), kn: kn, ma: ma, kjTop: n(all, top), kjGo: n(all, function (x) { return x.b >= 0 && x.b < F.DONE; }), knTop: n(kn, top), maTop: n(ma, top), now: all.concat(kn).filter(function (x) { return x.now && x.b === F.DONE; }).map(function (x) { return x.k; }),
         // にがて＝最近の問題（5問以上）で、1回目の正解が7割より少ない種類。続けて出す目安

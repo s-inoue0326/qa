@@ -35,6 +35,15 @@ sv.once('listening', async () => {
       if (o.tr) { if (!tr) await X.snap('なぞり'); tr = 1; } else { if (!ku) await X.snap('空欄'); ku = 1; } is(n + ' はみ出し', await X.wide(), []); await X.draw(); }
     is(n + ' なぞりが出る', tr, 1); is(n + ' ひらがなが出る', kn, 1); is(n + ' 空欄も出る', ku, 1);
   });
-  await Promise.all([g3('1080x810_3年', 1080, 810), g3('390x844_3年', 390, 844), g2('768x1024_2年', 768, 1024)]);
+  // 書く画面だけ：単語の中のマスターした字は書かせない・1字でもヒントなら全体がヒント・書いて消した後は下書きが出ない
+  const word = async () => {
+    const p = await br.newPage({ viewport: { width: 768, height: 1024 } }); p.on('pageerror', e => { ng++; console.log('ERR 単語', e.message); }); await p.goto(u); await p.waitForSelector('#go', { state: 'attached' });
+    const go = (ks, given) => p.evaluate(async ([ks, given]) => { window.__K = window.__K || Kanji.load(await (await fetch('data/kanji.json')).json()); const all = Object.keys(__K).map(k => __K[k].s); window.__o = { list: ks.map((k, i) => given.includes(i) ? { x: __K[k], given: 1 } : { x: __K[k], first: false, cue: 0 }), word: { pre: '', yomi: 'よみ', post: 'へ' }, hint: { one: 1.5, all: 3 }, all, T: Clock, play() {}, unlock() {}, head: '点検', after: g => ({ c: g, t: g, s: '' }) }; window.__r = null; Write.ask(__o).then(r => { window.__r = r; }); }, [ks, given]);
+    const pen = async () => { const S = await p.evaluate(() => __o.x.s), b = await p.locator('.wr .wb svg').first().boundingBox(); for (const st of S) { for (let j = 0; j < st.length; j++) { await p.mouse.move(b.x + st[j][0] / 109 * b.width, b.y + st[j][1] / 109 * b.height); if (!j) await p.mouse.down(); } await p.mouse.up(); } }, fin = async () => { await p.locator('.wr [data-w=ok]').click(); await p.waitForTimeout(900); }, faint = () => p.locator('.wr .tp path').count();
+    await go(['学', '山', '川', '木'], [0]); is('単語 書いてある字', await p.evaluate(() => [].map.call(document.querySelectorAll('.wr .bx b'), e => e.textContent).join('|')), '学|||'); if (OUT) await p.screenshot({ path: path.join(OUT, '単語.png') });
+    await p.waitForFunction(() => document.querySelectorAll('.wr .tp path').length); await pen(); await fin(); await pen(); await p.locator('.wr [data-w=clear]').click(); await p.waitForTimeout(2500); is('単語 消した後は下書きが出ない', await faint(), 0); await pen(); await fin(); await pen(); await fin();
+    await p.waitForFunction(() => window.__r); is('単語 1字のヒントで全体がヒント', await p.evaluate(() => [__r.g, __r.list.map(a => a.k + (a.aid || 0)).join('')]), ['rough', '山1川0木0']); await p.close();
+  };
+  await Promise.all([word(), g3('1080x810_3年', 1080, 810), g3('390x844_3年', 390, 844), g2('768x1024_2年', 768, 1024)]);
   await br.close(); sv.close(); console.log(ng ? 'NG ' + ng : 'OK'); process.exit(ng ? 1 : 0);
 });

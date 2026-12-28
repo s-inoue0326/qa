@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var $ = function (i) { return document.getElementById(i); }, esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-  var R, C, ART, L = [], sel = '', note = '', busy = false, V = '?v=135';
+  var R, C, ART, L = [], sel = '', note = '', busy = false, V = '?v=136';
   if (window.Ruby) Ruby.on = false;   // ruby.js は壁に貼る紙のふりがなにだけ使う。この画面の字には付けない
   function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function md(d) { return +d.slice(5, 7) + '/' + +d.slice(8, 10); }
@@ -146,12 +146,12 @@
     } catch (e) { console.error(e); pr.textContent = '作れませんでした'; }
   }
   // おぼえた表（../asobu/js/oboe.js）。選んでいるお子さんの分。漢字の一覧は、ボタンを押した時だけ読む
-  var KJ = null, obNow = '';
+  var KJ = null, KW = null, obNow = '';
   function oboe(x) {
     var b = $('ob'), k = x ? x.key + x.at : ''; b.hidden = !x; if (!x || k === obNow) return; obNow = k;
     Oboe.mount(b, { name: nm(x), ruby: false, get: async function () {
-      if (!KJ) { var r = await fetch('../asobu/data/kanji.json' + V); if (!r.ok) throw new Error('kanji'); KJ = Kanji.load(await r.json()); }
-      var s = JSON.parse(JSON.stringify(x.v)); C.upgrade(s); if (C.kamiOn(s)) C.fk.seed(s, x.days, Kiroku.sum); return C.fk.sheet(s, KJ, null, today());
+      if (!KJ) { var r = await fetch('../asobu/data/kanji.json' + V); if (!r.ok) throw new Error('kanji'); var r2 = await fetch('../asobu/data/kana.json' + V); if (!r2.ok) throw new Error('kana'); KW = Kanji.kana(await r2.json()); KJ = Kanji.load(await r.json()); }
+      var s = JSON.parse(JSON.stringify(x.v)); C.upgrade(s); if (s.pack && !s.small && !s.oya) C.fk.seed(s, x.days, Kiroku.sum); return C.fk.sheet(s, KJ, KW, today());
     } });
   }
   function draw() {
