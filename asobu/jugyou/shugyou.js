@@ -1,0 +1,165 @@
+// しゅぎょう（短い授業の新しい形）。3つの石を1つずつ。①アメを自分の指で はこんで気づく ②先に答えて、まちがえたら自分で うごかして確かめる ③数字だけ。3つ目が解けた時だけ、ここでしか もらえない「わざ」を渡す
+// Shugyou.play({ box: 画面いっぱいの箱, dir: このフォルダの場所, v: '?v=…', at: 終わっている石の数（0〜2。つづきから）, mon: なかまの絵 { idle, joy, attack }, foe: てきの絵 { idle, hit, ko }, bg: 背景の絵, sound(名), onStone(終わった石の数), rnd: 乱数（点検用） }) → { at: 終わった石の数, clear: 3つともできたか, n: 解いた数, ok: 1回目で合った数, w: [まちがえた答え] }
+// 決まり（README「しゅぎょう」）：始める前に、もらえる物と残りの長さを見せる／声が終わるのを待たせない・ボタンを灰色にしない／まちがえても減らない・責めない。見せ直すのでなく、自分で うごかす所へ進む（当てずっぽうの方が時間がかかる）／1つの石ごとに「つづきは あとで」を同じ大きさで出す／続けて別の しゅぎょうを出さない
+// 保存・通信・コインのことは何も知らない。声は koe/shu/（VOICEVOX:九州そら。表記を消さない）
+(function (root) {
+  'use strict';
+  var NS = 'http://www.w3.org/2000/svg', AU = {}, SAY = {}, GO = null;
+  var CSS = '.sg{position:absolute;inset:0;display:flex;flex-direction:column;background:#23304d;color:#2b2340;font-weight:700;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow:hidden}'
+    + '.sg button{font:inherit;min-height:60px;padding:6px 22px;border:3px solid #4a3a2a;border-radius:14px;background:#fff8e6;color:#2b2340;box-shadow:0 4px 0 rgba(0,0,0,.45);font-size:22px;touch-action:manipulation}.sg button:active{transform:translateY(3px);box-shadow:none}.sg button.go{background:#ff8a1f;border-color:#7a3600;color:#fff;text-shadow:0 2px 0 #b85400}.sg [hidden]{display:none!important}'
+    // 上の道：石①②③と、右はしに もらえる物
+    + '.sgh{flex:none;display:flex;align-items:center;gap:10px;padding:8px 12px;color:#fff}.sg .sgh button{min-height:48px;font-size:17px;padding:4px 14px}.sgr{flex:1;min-width:0;display:flex;align-items:center;justify-content:center}.sgr b{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:22px;background:#53648a;color:#dfe7f7;border:3px solid #8fa0c6}.sgr b.on{background:#ffd84d;color:#2b2340;border-color:#fff;box-shadow:0 0 0 4px rgba(255,216,77,.35)}.sgr b.dn{background:#3fae5a;color:#fff;border-color:#c9f2d2}.sgr i{flex:0 1 46px;height:6px;background:#53648a}.sgr i.dn{background:#3fae5a}.sgr svg{flex:none;width:58px;height:58px}'
+    + '.sgb{flex:1;min-height:0;position:relative;margin:0 12px;background:#fffdf6;border:3px solid #c9d3dc;border-radius:18px;overflow:hidden;display:flex;flex-direction:column}.sge{flex:none;text-align:center;font-size:clamp(36px,8vmin,72px);line-height:1.1;padding:.42em 0 0;white-space:nowrap}.sge span{position:relative;display:inline-block}.sge .t{color:#b34700}.sge .o{color:#1463ad}.sge em{position:absolute;left:50%;bottom:92%;transform:translateX(-50%);font-style:normal;font-size:.46em;line-height:1;color:#c2185b}.sge .cx::after{content:"";position:absolute;left:-.08em;right:-.08em;top:50%;height:.08em;background:#c2185b;transform:rotate(-32deg)}.sge u{display:inline-block;min-width:1.5em;text-decoration:none;border-bottom:5px solid #ff8a1f;color:#c24a00}'
+    + '.sgb>svg{flex:1;min-height:0;width:100%;touch-action:none}.sgb.big{justify-content:center}.sgb.big>svg{display:none}.sgb.big .sge{font-size:clamp(40px,12.5vmin,120px);padding:0}'
+    + '.sg .c{cursor:grab;transition:transform .28s ease-out}.sg .c.drag{transition:none}.sg .c.fly{transition:transform .5s cubic-bezier(.3,.6,.4,1)}.sg text{font-weight:800;text-anchor:middle;pointer-events:none}.sg .hop{animation:sghop .5s 3}@keyframes sghop{50%{transform:translateY(-16px)}}.sg .wig{animation:sgwig .7s infinite}@keyframes sgwig{25%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}}.sg .hop,.sg .wig{transform-box:fill-box;transform-origin:50% 60%}'
+    + '.sgs{flex:none;margin:10px 12px 0;background:#fff;border:3px solid #4a3a2a;border-radius:16px;padding:8px 14px;font-size:clamp(20px,3.6vmin,32px);line-height:1.35;min-height:2.1em;display:flex;align-items:center;gap:10px;color:#2b2340}.sgs span{flex:1;text-align:center;word-break:keep-all;overflow-wrap:anywhere}.sg .sgs button{min-height:46px;min-width:54px;padding:0;font-size:24px}'
+    + '.sgk{flex:none;display:flex;gap:12px;flex-wrap:wrap;justify-content:center;align-content:center;padding:12px 12px 18px;min-height:104px}.sg .sgk .a{font-size:34px;min-width:min(110px,21%);min-height:72px;padding:0 10px}.sgp{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;width:100%;max-width:640px}.sg .sgp button{padding:0;font-size:30px;min-height:58px}.sg .sgp .ok{font-size:clamp(15px,3.2vmin,26px);white-space:nowrap}.sgk .no{opacity:.4;text-decoration:line-through}'
+    + '.sg0{position:absolute;inset:0;z-index:3;background:#23304d;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,2vmin,18px);padding:14px;text-align:center}.sg0 h2{margin:0;word-break:keep-all;text-wrap:balance;font-size:clamp(24px,5.4vmin,46px);line-height:1.25}.sg0 p{margin:0;font-size:clamp(18px,3.2vmin,27px)}.sg0 .mv{width:min(94%,760px,88vh);aspect-ratio:760/420;flex:none;border:4px solid #ffd84d;border-radius:18px;overflow:hidden;background:#7fb8dd;position:relative}.sg0 .mv svg{width:100%;height:100%;display:block}.sg0 .row{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}.sg0 .row button{min-width:min(230px,44vw);min-height:72px;font-size:25px}.sg0 .j{height:min(26vh,240px);animation:sghop .5s 3}.sg0 .rd{flex:none}.sg0 .rd i{flex:0 0 26px}.sg small{font-size:13px;font-weight:600;color:#c3cfe6}.sgy{background:rgba(20,28,48,.93)}'
+    + '@media(max-width:480px){.sg button{padding:6px 12px;font-size:19px}.sgr b{width:36px;height:36px;font-size:18px}.sgr svg{width:46px;height:46px}.sg0 .row button{font-size:20px;min-height:62px}.sgk{gap:8px;padding:10px 8px 14px}.sg .sgk .a{font-size:28px;min-height:60px}}'
+    // 横向き：左に絵、右に言葉と答え
+    + '@media(orientation:landscape){.sg:not(.st){display:grid;grid-template:"h h" auto "b s" auto "b k" minmax(0,1fr)/minmax(0,1fr) minmax(0,34%)}.sgh{grid-area:h}.sgb{grid-area:b;margin:0 0 12px 12px}.sgs{grid-area:s;margin:0 12px;min-height:4.2em}.sgk{grid-area:k;align-content:start}.sg .sgk .a{min-width:44%}.sgp{grid-template-columns:repeat(3,minmax(0,1fr))}}'
+    + '@media(max-height:480px){.sgh{padding:4px 10px}.sg .sgh button{min-height:44px}.sgr b{width:34px;height:34px;font-size:17px}.sgr svg{width:42px;height:42px}.sgb{margin-bottom:6px}.sgs{font-size:17px;padding:4px 8px;min-height:3.4em}.sgk{padding:6px 10px;gap:7px;min-height:0}.sg .sgk .a{min-height:50px;font-size:24px}.sg .sgp button{min-height:44px;font-size:21px}.sg .sgp .ok{font-size:17px}.sg .sgs button{min-width:40px;min-height:44px;font-size:18px}.sgs{gap:6px}.sg .sgk [data-n=m]{font-size:17px;white-space:nowrap;padding:0 10px}.sgp{gap:5px}.sg0{gap:6px;padding:8px}.sg0 .mv{width:min(60%,76vh)}.sg0 .row button{min-height:50px;font-size:19px}.sge{font-size:32px}}'
+    + '@media(prefers-reduced-motion:reduce){.sg .hop,.sg .wig{animation:none}}';
+
+  function mk(n, a, p, t) { var e = document.createElementNS(NS, n); for (var k in a) e.setAttribute(k, a[k]); if (t != null) e.textContent = t; if (p) p.appendChild(e); return e; }
+  function tr(e, x, y, s) { e.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + (s || 1) + ')'; }
+  // アメ（半径20）と、10こ入りの ふくろ（幅124×高さ128、左上が原点）
+  function candy(p) { var g = mk('g', { 'class': 'c' }, p); mk('circle', { r: 27, fill: 'transparent' }, g); mk('path', { d: 'M-15 0l-9-10v20zM15 0l9-10v20z', fill: '#a9d5ff', stroke: '#174a7c', 'stroke-width': 2 }, g); mk('circle', { r: 18, fill: '#4aa8ff', stroke: '#174a7c', 'stroke-width': 2.4 }, g); mk('path', { d: 'M-10-6q4-7 11-6', fill: 'none', stroke: '#fff', 'stroke-width': 3.5, 'stroke-linecap': 'round' }, g); return g; }
+  function bag(p) { var g = mk('g', { 'class': 'c' }, p), h = mk('g', {}, g); mk('path', { d: 'M46 4h32l-7 17q47 4 47 32v50q0 18-18 18H24q-18 0-18-18V53q0-28 47-32z', fill: '#ffe3c2', stroke: '#b34700', 'stroke-width': 4 }, h); for (var k = 0; k < 10; k++) mk('circle', { cx: 26 + k % 5 * 18, cy: 50 + Math.floor(k / 5) * 19, r: 8, fill: '#4aa8ff', stroke: '#174a7c', 'stroke-width': 1.5 }, h); mk('rect', { x: 31, y: 82, width: 62, height: 30, rx: 9, fill: '#b34700' }, h); mk('text', { x: 62, y: 105, 'font-size': 23, fill: '#fff' }, h, '10こ'); g.h = h; return g; }
+  // もらえる物の しるし。on＝光っている（もらった）、ちがえば影
+  function mark(on) { return '<svg viewBox="0 0 60 60" role="img" aria-label="' + (on ? 'もらった わざ' : 'もらえる わざ') + '"><circle cx="30" cy="30" r="27" fill="' + (on ? '#ffd84d' : '#141c30') + '" stroke="' + (on ? '#fff' : '#ffd84d') + '" stroke-width="3" ' + (on ? '' : 'stroke-dasharray="7 5"') + '/><g fill="' + (on ? '#4aa8ff' : '#7486b0') + '" stroke="' + (on ? '#174a7c' : '#7486b0') + '" stroke-width="2"><path d="M20 34l-9-8v16zM36 34l9-8v16z"/><circle cx="28" cy="34" r="10"/><circle cx="42" cy="17" r="5"/><circle cx="48" cy="27" r="3.5"/></g></svg>'; }
+
+  // ---- わざの動き ---- ふくろが開いて、アメが10れんぱつ。始める前の見本と、もらった時で同じ物。loop＝くり返す。返す物＝やめる
+  function waza(el, o, loop, done) {
+    var s = mk('svg', { viewBox: '0 0 760 420', preserveAspectRatio: 'xMidYMid slice' }, el), t0 = 0, id = 0, hit = 0, dead = false;
+    if (o.bg) mk('image', { href: o.bg, x: 0, y: 0, width: 760, height: 420, preserveAspectRatio: 'xMidYMax slice' }, s);
+    function im(u, x, y, w) { return mk('image', { href: u, x: x, y: y, width: w, height: w }, s); }
+    var m = [im(o.mon.idle, 20, 150, 250), im(o.mon.attack, 20, 150, 250)], f = [im(o.foe.idle, 510, 175, 220), im(o.foe.hit, 466, 131, 308), im(o.foe.ko, 466, 131, 308)], b = bag(s), cs = []; for (var i = 0; i < 10; i++) { cs.push(candy(s)); }
+    var pop = mk('path', { d: 'M0-70L18-24 66-32 32 4 60 44 14 32 0 78-14 32-60 44-32 4-66-32-18-24z', fill: '#ffd84d', stroke: '#e0195a', 'stroke-width': 5 }, s), n = mk('text', { x: 620, y: 110, 'font-size': 84, fill: '#e0195a', stroke: '#fff', 'stroke-width': 12, 'paint-order': 'stroke' }, s);
+    function vis(e, v) { e.style.visibility = v ? 'visible' : 'hidden'; }
+    function draw(t) {
+      var k = Math.max(0, Math.min(10, Math.floor((t - 1150) / 190))); if (t < 900) { tr(b, 118 + 44, 20 + Math.min(1, t / 300) * 10, .9); b.h.style.transform = 'rotate(' + (t > 400 ? Math.sin(t / 35) * 5 : 0) + 'deg)'; b.h.style.transformOrigin = '62px 64px'; } vis(b, t < 900);
+      vis(m[0], t < 850 || t > 3300); vis(m[1], t >= 850 && t <= 3300); cs.forEach(function (c, i) { var a = (t - 900 - i * 190) / 250, x = 215 + i % 5 * 5, y = 90; vis(c, t >= 900 && a < 1); if (a > 0) { x += (605 - x) * a; y += 190 * a - Math.sin(Math.PI * a) * 60; } else { x = 130 + i % 5 * 44; y = 50 + Math.floor(i / 5) * 46; } tr(c, x, y, 1.1); });
+      vis(f[0], !k); vis(f[1], k && k < 10); vis(f[2], k >= 10); f[1].style.transform = 'translateX(' + (Math.floor(t / 60) % 2 ? 8 : -4) + 'px)'; var q = (t - 1150 - (k - 1) * 190); vis(pop, k && q < (k === 10 ? 700 : 130)); tr(pop, 620, 285, k === 10 ? 1.9 : .8 + k * .05); n.textContent = k ? k : ''; n.setAttribute('font-size', k === 10 ? 130 : 78);
+      if (k > hit && !loop && o.sound) o.sound(k === 10 ? 'win' : 'put'); hit = k;
+    }
+    function tick(now) { if (dead || !s.isConnected) return; if (!t0) t0 = now; var t = now - t0; draw(t); if (t > 4400) { if (loop) { t0 = now; hit = 0; } else { if (done) done(); return; } } id = requestAnimationFrame(tick); }
+    draw(0); id = requestAnimationFrame(tick); return function () { dead = true; cancelAnimationFrame(id); };
+  }
+
+  function load(o) {
+    if (GO) return GO; var u = function (n) { return fetch(o.dir + n + (o.v || '')).then(function (r) { if (!r.ok) throw new Error(n + ' ' + r.status); return r; }); }, js = function (n) { return u(n).then(function (r) { return r.json(); }); };
+    var p = (o.koe ? Promise.resolve([o.koe.say, o.koe.mp3]) : js('shu.json').then(function (a) { return [a.say, null]; })).then(function (a) {
+      a[0].forEach(function (x) { SAY[x[0]] = x[1]; }); var l = a[0].map(function (x) { return ['shu/' + x[0], x[0]]; }); for (var i = 1; i < 10; i++) l.push(['n' + i, 'n' + i]);
+      return Promise.all(l.map(function (x) { return (a[1] ? Promise.resolve(new Blob([Uint8Array.from(atob(a[1][x[1]]), function (c) { return c.charCodeAt(0); })])) : u('koe/' + x[0] + '.mp3').then(function (r) { return r.blob(); })).then(function (b) { AU[x[1]] = URL.createObjectURL(new Blob([b], { type: 'audio/mpeg' })); }).catch(function (e) { console.error(e); }); }));
+    }); GO = p; p.catch(function () { GO = null; }); return p;
+  }
+
+  function play(o) {
+    var box = o.box, R = o.rnd || Math.random, at = Math.max(0, Math.min(2, o.at || 0)), res = { at: at, clear: false, n: 0, ok: 0, w: [] }, au = new Audio(), dead = false, last = '', S = function (n) { if (o.sound) o.sound(n); }, seen = {}, stop = null, over;
+    if (!document.getElementById('sgcss')) { var c = document.createElement('style'); c.id = 'sgcss'; c.textContent = CSS; document.head.appendChild(c); }
+    box.innerHTML = '<div class="sg noruby novb noic"><div class="sgh"><button data-x>✕ やめる</button><div class="sgr"></div></div><div class="sgb"><div class="sge"></div><svg role="img" aria-label="アメと ふくろ"></svg></div><div class="sgs"><button data-r aria-label="もう1かい きく">🔊</button><span></span></div><div class="sgk"></div></div>';
+    var W = box.firstChild, $ = function (q) { return W.querySelector(q); }, svg = $('.sgb>svg'), st = null, ends = new Promise(function (ok) { over = function () { if (dead) return; dead = true; au.pause(); if (stop) stop(); root.removeEventListener('resize', fit); document.removeEventListener('visibilitychange', vis); W.remove(); ok(res); }; });
+    function rg(a, b) { return a + Math.floor(R() * (b - a + 1)); }
+    function vis() { if (document.hidden) au.pause(); }
+    document.addEventListener('visibilitychange', vis);
+    // 声。待たせない：さわれば、いつでも次へ進む（前の声は止まる）。字はいつも出す
+    function say(no, quiet) { if (!quiet) { last = no; $('.sgs span').textContent = SAY[no]; } if (!AU[no]) return; au.src = AU[no]; var p = au.play(); if (p && p.catch) p.catch(function () {}); }
+    $('[data-r]').addEventListener('click', function () { if (last) say(last); });
+    function sleep(ms) { return new Promise(function (ok) { setTimeout(function () { if (!dead) ok(); }, root.SGT ? Math.min(ms, root.SGT) : ms); }); }
+    function road(n, lit) { return [1, 2, 3].map(function (k) { return '<b class="' + (k <= n ? 'dn' : k === n + 1 ? 'on' : '') + '">' + (k <= n ? '✓' : k) + '</b><i class="' + (k <= n ? 'dn' : '') + '"></i>'; }).join('') + mark(lit); }
+    function card(h, cls) { var d = document.createElement('div'); d.className = 'sg0 ' + (cls || ''); d.innerHTML = h; W.appendChild(d); return d; }
+    function pick(d) { return new Promise(function (ok) { d.querySelectorAll('[data-g]').forEach(function (b) { b.addEventListener('click', function () { S('tap'); ok(b.dataset.g); }); }); }); }
+    // やめる：1回きく。途中でも、終わった石は残る
+    $('[data-x]').addEventListener('click', function () { if ($('.sgy')) return; S('tap'); au.pause(); var d = card('<h2>つづきは あとに する？</h2><div class="rd sgr">' + road(res.at) + '</div><p>できた ところは とっておくよ</p><div class="row"><button class="go" data-g="0">▶ つづける</button><button data-g="1">⏸️ あとで</button></div>', 'sgy'); pick(d).then(function (v) { d.remove(); if (v === '1') over(); }); });
+
+    // ---- 問題 ---- a−b。a の一のくらいは1〜5、b はそれより大きい（かならず ふくろを1つ あける）
+    function make() { var t, n, b, k, i = 0; do { t = rg(2, 4); n = rg(1, 5); b = rg(Math.max(3, n + 1), 9); k = t + '' + n + '-' + b; } while ((seen[k] || seen['z' + (t * 10 + n - b)] || 10 + n - b === b) && i++ < 40); seen[k] = seen['z' + (t * 10 + n - b)] = 1; return { t: t, o: n, b: b, z: t * 10 + n - b }; }
+    function eq(q, op, z) { $('.sge').innerHTML = '<span class="t' + (op ? ' cx' : '') + '">' + q.t + (op ? '<em>' + (q.t - 1) + '</em>' : '') + '</span><span class="o">' + q.o + (op ? '<em>10</em>' : '') + '</span> − ' + q.b + ' ＝ <u>' + (z == null || z === '' ? '　' : z) + '</u>'; }
+
+    // ---- 盤 ---- 縦と横で置き場所が変わる。置き場所はいつも st から決めるので、向きが変わっても並べ直すだけ
+    var P = null, foods = [], bags = [];
+    function fit() {
+      var r = svg.getBoundingClientRect(); if (!st || !r.width || !r.height) return; var L = r.width / r.height > 1.25;
+      P = L ? { w: 900, h: 460, b: function (i) { return [16 + i % 2 * 134, 30 + Math.floor(i / 2) * 142]; }, o: function (i) { return [320 + i % 5 * 54, 62 + (i < 5 ? 0 : 74 + Math.floor((i - 5) / 5) * 56)]; }, s: function (i) { return [638 + i % 5 * 54, 356 + Math.floor(i / 5) * 56]; }, m: [660, 36, 210], cap: [745, 312], edge: function (x) { return x > 592; } }
+        : { w: 600, h: 640, b: function (i) { return [14 + i % 2 * 134, 24 + Math.floor(i / 2) * 142]; }, o: function (i) { return [332 + i % 5 * 56, 50 + (i < 5 ? 0 : 74 + Math.floor((i - 5) / 5) * 56)]; }, s: function (i) { return [330 + i % 5 * 56, 478 + Math.floor(i / 5) * 58]; }, m: [40, 366, 230], cap: [440, 432], edge: function (x, y) { return y > 330; } };
+      svg.setAttribute('viewBox', '0 0 ' + P.w + ' ' + P.h); draw();
+    }
+    root.addEventListener('resize', fit);
+    // st＝{ q, op: ふくろを あけた, gv: わたした数, mode: 'give' | 'count' | '', cnt: 数えた数 }
+    function board(q, mode) { $('.sgb').classList.remove('big'); st = { q: q, op: false, gv: 0, mode: mode, cnt: 0, on: null }; foods = []; bags = []; svg.innerHTML = ''; svg.z = mk('g', {}, svg); svg.sl = mk('g', {}, svg); svg.m = mk('g', {}, svg); svg.c = mk('g', {}, svg); for (var i = 0; i < q.t; i++) { var b = bag(svg.c); b.i = i; b.kind = 'b'; bags.push(b); } for (i = 0; i < q.o; i++) food(i); eq(q); fit(); }
+    function food(i, from) { var c = candy(svg.c); c.i = i; c.kind = 'c'; c.tx = mk('text', { y: 9, 'font-size': 24, fill: '#fff', stroke: '#174a7c', 'stroke-width': 5, 'paint-order': 'stroke' }, c); foods.push(c); if (from) tr(c, from[0], from[1], .5); return c; }
+    function draw() {
+      if (!P || !st) return; svg.z.innerHTML = ''; svg.sl.innerHTML = ''; svg.m.innerHTML = ''; var L = P.w === 900;
+      mk('path', { d: L ? 'M592 14V446' : 'M14 330H586', stroke: '#d7dee5', 'stroke-width': 4, 'stroke-dasharray': '2 12', 'stroke-linecap': 'round' }, svg.z); mk('rect', L ? { x: 604, y: 10, width: 288, height: 440, rx: 20, fill: '#fdeccb' } : { x: 10, y: 342, width: 580, height: 288, rx: 20, fill: '#fdeccb' }, svg.z);
+      var g = mk('g', { transform: 'translate(' + (P.m[0] + P.m[2]) + ' ' + P.m[1] + ') scale(-1 1)' }, svg.m), full = st.gv >= st.q.b; mk('image', { href: full ? o.mon.joy : o.mon.idle, width: P.m[2], height: P.m[2], 'class': full && st.mode === 'give' ? 'hop' : '' }, g);
+      mk('text', { x: P.cap[0], y: P.cap[1], 'font-size': 32, fill: '#8a4300' }, svg.m, full ? st.q.b + 'こ たべた！' : st.gv ? 'あと ' + (st.q.b - st.gv) + 'こ' : st.q.b + 'こ ちょうだい'); for (var k = st.gv; k < st.q.b; k++) { var p = P.s(k); mk('circle', { cx: p[0], cy: p[1], r: 21, fill: '#fff', stroke: '#c39a5b', 'stroke-width': 3, 'stroke-dasharray': '6 5' }, svg.sl); }
+      place();
+    }
+    function place() {
+      var k = 0; foods.forEach(function (c) { if (c === st.on) return; var p = c.g != null ? P.s(c.g) : P.o(c.i); tr(c, p[0], p[1]); c.style.opacity = c.g != null ? .55 : 1; if (c.g == null) k++; });
+      bags.forEach(function (b) { if (b === st.on || b.gone) return; var p = P.b(b.i); tr(b, p[0], p[1]); b.h.setAttribute('class', st.mode === 'give' && !st.op && !k && b === top() ? 'wig' : ''); });
+    }
+    function top() { var l = bags.filter(function (b) { return !b.gone; }); return l[l.length - 1]; }
+    function left() { return foods.filter(function (c) { return c.g == null; }); }
+    // さわる：ゆびで はこぶ、または ちょんと さわる（どちらでも同じ）。ばらのアメは わたす、ふくろは さわると開く
+    // さわった物は、盤の上の場所で決める（アメは いちばん近い1つ）。さわっている間に絵の順番を入れかえると、iPad で指が切れるので しない
+    var F = null;
+    function xy(ev) { var m = svg.getScreenCTM().inverse(); return [ev.clientX * m.a + m.e, ev.clientY * m.d + m.f]; }
+    function hit(p) { var best = null, bd = 38 * 38; foods.forEach(function (c) { if (c.g != null || c.cn) return; var q = P.o(c.i), d = Math.pow(q[0] - p[0], 2) + Math.pow(q[1] - p[1], 2); if (d < bd) { bd = d; best = c; } }); if (!best) bags.forEach(function (b) { var q = P.b(b.i); if (!b.gone && !b.cn && p[0] > q[0] - 4 && p[0] < q[0] + 128 && p[1] > q[1] - 4 && p[1] < q[1] + 132) best = b; }); return best; }
+    svg.addEventListener('pointerdown', function (ev) { if (!st || F || !st.mode) return; ev.preventDefault(); var p = xy(ev), e = hit(p); if (!e) return; try { svg.setPointerCapture(ev.pointerId); } catch (x) {} var q = e.kind === 'b' ? P.b(e.i) : P.o(e.i); F = { e: e, id: ev.pointerId, p: p, d: [q[0] - p[0], q[1] - p[1]], far: false }; st.on = e; });
+    svg.addEventListener('pointermove', function (ev) { if (!F || ev.pointerId !== F.id || !st || st.mode !== 'give') return; var p = xy(ev); if (!F.far && Math.abs(p[0] - F.p[0]) + Math.abs(p[1] - F.p[1]) < 14) return; F.far = true; F.e.classList.add('drag'); tr(F.e, p[0] + F.d[0], p[1] + F.d[1], 1.12); });
+    function up(ev) {
+      if (!F || ev.pointerId !== F.id) return; var p = xy(ev), e = F.e, was = F.p, far = F.far; F = null; e.classList.remove('drag'); if (!st) return; st.on = null; if (ev.type === 'pointercancel') return place();
+      if (st.mode === 'count') return count(e); if (st.mode !== 'give') return place();
+      if (e.kind === 'c') { if (far && !P.edge(p[0], p[1]) && Math.abs(p[0] - was[0]) + Math.abs(p[1] - was[1]) > 40) return place(); give(e); }
+      else if (far && P.edge(p[0], p[1])) { place(); S('no'); say('w1'); } else if (far && Math.abs(p[0] - was[0]) + Math.abs(p[1] - was[1]) > 60) place(); else open(e);
+    }
+    svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
+    function give(c) { if (st.gv >= st.q.b) return place(); c.g = st.gv++; S('put'); draw(); if (st.gv >= st.q.b) { st.mode = ''; draw(); var f = st.done; setTimeout(function () { if (!dead && f) f(); }, 500); return void bounce(); } if (!st.op && !left().length) say('r' + (st.q.b - st.gv)); else say('n' + st.gv, true); }
+    function bounce() { var i = svg.m.querySelector('image'); if (i) i.setAttribute('class', 'hop'); }
+    function open(b) {
+      if (st.op) { place(); return say('w2'); } st.op = true; b.gone = true; var p = P.b(b.i); b.style.display = 'none'; S('get'); for (var k = 0; k < 10; k++) food(5 + k, [p[0] + 62, p[1] + 60]).classList.add('fly'); eq(st.q, true); say('o1');
+      void svg.getBoundingClientRect(); requestAnimationFrame(function () { if (!dead) draw(); }); setTimeout(function () { foods.forEach(function (c) { c.classList.remove('fly'); }); }, 700);
+    }
+    // のこりを自分で さわって数える。ふくろは10こ。さわった順に、そこまでの数が出る
+    function count(e) { if (e.cn) return place(); if (e.kind === 'b') { st.cnt += 10; e.cn = mk('text', { x: 62, y: 60, 'font-size': 46, fill: '#e0195a', stroke: '#fff', 'stroke-width': 9, 'paint-order': 'stroke' }, e, st.cnt); } else { st.cnt++; e.cn = 1; e.tx.textContent = st.cnt; } S('tap'); if (st.cnt < 10) say('n' + st.cnt, true); place(); if (st.cnt >= st.q.z) { st.mode = ''; var f = st.done; setTimeout(function () { if (!dead && f) f(); }, 350); } }
+    // 残りを わたし終わるまで／数え終わるまで
+    function act(mode) { return new Promise(function (ok) { st.mode = mode; st.done = ok; draw(); }); }
+
+    // ---- 答え ---- 4つから。よくある まちがい（十のくらいを へらし忘れ・一のくらいを さかさに引く）をまぜる
+    function four(q) { var z = q.z, l = [z, z + 10, q.t * 10 + q.b - q.o].concat([z - 1, z + 1, z - 10, z + 2]).filter(function (x, i, a) { return x > 0 && a.indexOf(x) === i; }).slice(0, 4); return l.sort(function (a, b) { return a - b; }); }
+    function keys(q, extra) { return new Promise(function (ok) { $('.sgk').innerHTML = four(q).map(function (n) { return '<button class="a" data-n="' + n + '">' + n + '</button>'; }).join('') + (extra ? '<button data-n="m">✋ うごかして みる</button>' : ''); $('.sgk').querySelectorAll('button').forEach(function (b) { b.addEventListener('click', function () { S('tap'); ok(b.dataset.n === 'm' ? 'm' : +b.dataset.n); }); }); }); }
+    function pad(q) { return new Promise(function (ok) { var s = ''; $('.sgk').innerHTML = '<div class="sgp">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(function (n) { return '<button data-n="' + n + '">' + n + '</button>'; }).join('') + '<button data-n="b" aria-label="けす">⌫</button><button class="go ok" data-n="k">できた</button></div>'; $('.sgp').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; var n = b.dataset.n; S('tap'); if (n === 'k') { if (s) ok(+s); return; } s = n === 'b' ? s.slice(0, -1) : (s + n).replace(/^0/, '').slice(0, 2); eq(q, false, s); }); }); }
+    function none() { $('.sgk').innerHTML = ''; }
+    async function good(q, no) { none(); eq(q, st && st.op, q.z); S('get'); say(no || 'y1'); await sleep(1500); }
+    // まちがえた時・「うごかして みる」の時：自分で わたして、自分で数える。答えを言わない
+    async function hands(q, no) { none(); board(q, 'give'); say(no); await act('give'); say('m2'); await act('count'); eq(q, true, q.z); S('get'); say('m3'); await sleep(2600); }
+
+    // ①さわって 気づく。わたし終わったら、のこりを4つから
+    async function s1() { var q = make(), w = 0; none(); board(q, 'give'); say('g' + q.b); await act('give'); say('e1'); for (;;) { var v = await keys(q); if (v === q.z) break; w++; res.w.push([q.t * 10 + q.o, q.b, v]); none(); S('no'); say('m2'); await act('count'); eq(q, true, q.z); say('m3'); await sleep(2400); res.n++; return; } res.n++; if (!w) res.ok++; await good(q); }
+    // ②先に答えてよい。まちがえたら うごかす。2問（まちがえた分は1問ふえる。多くて4問）
+    async function s2() { for (var k = 0, n = 0; k < 2 && n < 4; n++) { var q = make(); board(q, ''); say('q2'); var v = await keys(q, true); res.n++; if (v === q.z) { k++; res.ok++; await good(q); continue; } if (v === 'm') { k++; await hands(q, 'g' + q.b); continue; } res.w.push([q.t * 10 + q.o, q.b, v]); S('no'); await hands(q, 'm1'); } }
+    // ③数字だけ。1人で2問できたら おわり。4問までに できなければ、つづきは とっておく
+    async function s3() { for (var k = 0, n = 0; k < 2 && n < 4; n++) { var q = make(); st = null; $('.sgb').classList.add('big'); eq(q); say('q3'); var v = await pad(q); res.n++; if (v === q.z) { k++; res.ok++; await good(q, k === 2 ? 'y2' : 'y1'); continue; } res.w.push([q.t * 10 + q.o, q.b, v]); S('no'); await hands(q, 'm1'); } return k >= 2; }
+
+    async function run() {
+      await load(o); if (dead) return;
+      // 始める前：もらえる わざを、動く絵で見せる。残りの石の数も
+      var d = card('<h2>' + (at ? 'つづきから！ あと ' + (3 - at) + 'つ' : 'しゅぎょうで わざを もらおう！') + '</h2><div class="mv"></div><p>アメだま 10れんぱつ</p><div class="rd sgr">' + road(at) + '</div><div class="row"><button class="go" data-g="1">▶ ' + (at ? 'つづける' : 'はじめる') + '</button><button data-g="0">あとで</button></div><small>1つ 1ぷんくらい　こえ VOICEVOX:九州そら</small>', 'in'); stop = waza(d.querySelector('.mv'), o, true); say(at ? 'i2' : 'i1');
+      var g = await pick(d); stop(); d.remove(); if (g === '0') return over();
+      for (var k = at; k < 3; k++) {
+        $('.sgh .sgr').innerHTML = road(k); var r = await [s1, s2, s3][k](); if (dead) return;
+        if (r === false) { d = card('<h2>きょうは ここまで</h2><div class="rd sgr">' + road(res.at) + '</div><p>つづきは とっておくね</p><div class="row"><button class="go" data-g="0">おわる</button></div>'); say('z1'); await pick(d); return over(); }
+        res.at = k + 1; if (k === 2) res.clear = true; if (o.onStone) o.onStone(res.at); if (k === 2) break; S('win'); none();
+        d = card('<img class="j" src="' + o.mon.joy + '" alt=""><h2>' + (k + 1) + 'つめ クリア！</h2><div class="rd sgr">' + road(k + 1) + '</div><p>あと ' + (2 - k) + 'つで アメだま 10れんぱつ</p><div class="row"><button class="go" data-g="1">▶ つづける</button><button data-g="0">⏸️ つづきは あとで</button></div>'); say('c' + (k + 1)); g = await pick(d); d.remove(); if (g === '0') return over();
+      }
+      d = card('<h2>わざを おぼえた！</h2><div class="mv"></div><p>アメだま 10れんぱつ</p><div class="rd sgr">' + road(3, true) + '</div><div class="row"><button class="go" data-g="0">おわる</button><button data-g="2">💥 もう1かい うつ</button></div>'); say('p1');
+      for (;;) { var mv = d.querySelector('.mv'); mv.innerHTML = ''; stop = waza(mv, o, false); g = await pick(d); stop(); if (g === '0') return over(); }
+    }
+    root.SG_ = { q: function () { return st && st.q; }, st: function () { return st; } };   // 点検用
+    run().catch(function (e) { console.error(e); over(); });
+    return ends;
+  }
+  root.Shugyou = { play: play, load: load, mark: mark, waza: waza };
+})(window);
