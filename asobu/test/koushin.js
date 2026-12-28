@@ -57,8 +57,8 @@ is('番地', [F.next(63, {}, { c: 'f', k: 'p2' }), F.next(63, { u: '63', n: '1' 
       var k = T.q.length; await T.run(function () { return T.q.length > k; }, 90000); await T.run(function (c) { return c.ar && !c.q || c.fd && !c.ar; }); is('宿題：続きを解ける', (await X.db()).ow.n > n, true); is('宿題：替わるのは1回', X.moved(), 1);
     }),
     part('sentaa', 's.live={k:"mini",got:0};', async function (X, p) {   // ゲームセンター：一覧にいる時に替わる。遊んでいる間は替えない
-      await p.click('#go'); await p.waitForSelector('.mi-games'); await p.waitForTimeout(400); var id = await p.evaluate(function () { return Mini.list[0].id; }); await p.click('.mi-games [data-g=' + id + ']'); await p.waitForSelector('.mi-pn .go'); X.up(); await X.look(); await p.waitForTimeout(4000); is('ミニゲームの中では替えない', X.moved(), 0);
-      await p.waitForTimeout(400); await p.click('.mi-bk'); await p.waitForSelector('.mi-games'); await got(p, NOW + 1); await p.waitForSelector('.mi-games'); is('ゲームセンターの一覧にもどる', X.moved(), 1);
+      await p.click('#go'); await p.waitForSelector('.mi-hub'); await p.waitForTimeout(400); var id = await p.evaluate(function () { return Mini.list[0].id; }); await p.evaluate(x => Mini.now.tobira(x), id); await p.click('.mi-games [data-g=' + id + ']'); await p.waitForSelector('.mi-pn .go'); X.up(); await X.look(); await p.waitForTimeout(4000); is('ミニゲームの中では替えない', X.moved(), 0);
+      await p.waitForTimeout(400); await p.click('.mi-bk'); await p.waitForSelector('.mi-hub'); await got(p, NOW + 1); await p.waitForSelector('.mi-hub'); is('とびらの一覧にもどる', X.moved(), 1);
     }),
     part('erabu', 's.live={k:"race",got:0};', async function (X, p) {   // レース：選ぶ画面にいる時は替わる
       await p.click('#go'); await p.waitForSelector('.rc-pn [data-help]'); X.up(); await X.look(); await got(p, NOW + 1); await p.waitForSelector('.rc-pn [data-help]'); is('レースを選ぶ画面にもどる', X.moved(), 1);
