@@ -16,7 +16,8 @@
     // となりの鍵盤（半音4つまで）が鳴っているか。0.04秒ぶんの強さには、となりの音がまざるので、押さえたまま となりを弾いた時に数えないため
     // ずっと同じ強さで鳴っている物（家電のうなり）は、鍵盤ではないので数えない＝この0.6秒で4倍より強くなった物だけ
     function near(r, f, t) { side8.push([t, [-4, -3, -2, -1, 1, 2, 3, 4].map(function (k) { return r.at(f * Math.pow(2, k / 12))[0]; })]); while (side8[0][0] < t - 0.6) side8.shift(); }
-    function next(r, f, e) { return [-4, -3, -2, -1, 1, 2, 3, 4].some(function (k, j) { var g = f * Math.pow(2, k / 12), a = r.at(g); return a[1] > 30 && cent(a[2] || 1, g) < 40 && a[0] > e * NEAR && a[0] > 4 * Math.min.apply(null, side8.map(function (h) { return h[1][j]; })); }); }
+    // 弾いている音と同じくらい強い時は、まわりとの差が小さくても（15倍）となりの鍵盤と見る。半音2つちがいは、2つの山がまざって差が小さく出るため
+    function next(r, f, e) { return [-4, -3, -2, -1, 1, 2, 3, 4].some(function (k, j) { var g = f * Math.pow(2, k / 12), a = r.at(g); return (a[1] > 30 && a[0] > e * NEAR || a[1] > 15 && a[0] > e * 0.3) && cent(a[2] || 1, g) < 40 && a[0] > 4 * Math.min.apply(null, side8.map(function (h) { return h[1][j]; })); }); }
     return {
       get i() { return i; },
       // r＝Kiku の返す物、t＝秒。返す物：合ったら true
