@@ -118,7 +118,7 @@
     var o; if (q.ov) o = q.ov(html); else { o = document.createElement('div'); o.className = 'an-own'; o.innerHTML = html; document.body.appendChild(o); }
     var rest0 = function () {}, dn = o.querySelector('[data-dn]'); if (dn) dn.onclick = function () { rest0(); hush(); root.Densetsu.open(q.id, { small: /_k$/.test(q.id), img: q.img, still: q.still }); };
     return new Promise(function (ok) {
-      rest0 = function () { turn++; if (vd) vd.pause(); };   // ものがたりを開く時：動画も、次の文も止める
+      rest0 = function () { turn++; if (vd) { vd.pause(); big.hidden = false; go.classList.add('an-now'); } };   // ものがたりを開く時：動画も、次の文も止める
       var over = false, turn = 0, need = 1800 + plain(q.goal).length * 130, heard = !able(), t0 = Date.now(), go = o.querySelector('.go'), ls = [].map.call(o.querySelectorAll('.an-l'), function (e, i) { return { t: plain(L[i][2]), el: e }; }), nn = o.querySelector('.to-a'); if (nn) ls.push({ t: [].map.call(nn.querySelectorAll('em'), function (e) { var c = e.cloneNode(true); c.querySelectorAll('rt').forEach(function (x) { x.remove(); }); return c.textContent; }).join('。'), el: nn });   // 何人で遊べるかは、さいごに読む
      
       function end(v) { if (over) return; over = true; hush(); if (vd) { vd.onerror = null; vd.pause(); vd.removeAttribute('src'); vd.load(); } if (o.isConnected) o.remove(); ok(v.redo ? show(q, full, label, ato) : v); }
@@ -129,14 +129,14 @@
       function scene(i) { return new Promise(function (ok) {
         var a = V.at[i], b = V.at[i + 1], me = turn, t1 = Date.now(), t2 = 0, p; rows.forEach(function (e, j) { e.classList.toggle('now', j === i); }); if (Math.abs(vd.currentTime - a) > 0.3) vd.currentTime = a + 0.02;
         big.hidden = !refuse; if (refuse) return ok(); p = vd.play(); if (p && p.catch) p.catch(function (e) { if (live() && me === turn && e && e.name === 'NotAllowedError') { refuse = true; t2 = 1; big.hidden = false; ok(); } });   // 自動で流せない設定の時は、大きい ▶ を出して、声だけ先へ進める
-        (function f() { if (!live() || me !== turn || t2 === 1) return ok(); if (vd.readyState < 2) { if (Date.now() - t1 > 5000) return drop(); return setTimeout(f, 60); } if (!t2) t2 = Date.now(); if (vd.currentTime >= b - 0.07) { vd.pause(); return ok(); } if (Date.now() - t2 > (b - a) * 1000 + 2500) return ok(); setTimeout(f, 30); })();
+        (function f() { if (!live() || me !== turn || t2 === 1) return ok(); if (vd.readyState < 2) { if (Date.now() - t1 > 5000) return drop(); return setTimeout(f, 60); } if (!t2) t2 = Date.now(); if (vd.currentTime >= b - 0.07) { vd.pause(); return ok(); } if (Date.now() - t2 > (b - a) * 1000 + 2500) { vd.pause(); return ok(); } setTimeout(f, 30); })();
       }); }
       async function roll(from, to) { var me = ++turn; go.classList.remove('an-now'); hush(); vd.pause(); for (var i = from; i < to; i++) { var s = scene(i); if (able()) { if (await say([ls[i]]) === false && me !== turn) return; } else await rest(900 + ls[i].t.length * 110); await s; if (!live() || me !== turn) return; if (!i) heard = true; } heard = true; if (nn && to - from > 1 && ls[to] && able()) await say([ls[to]]); if (live() && me === turn) go.classList.add('an-now'); }
       function talk() { if (V) return roll(0, V.s.length); var me = ++turn; go.classList.remove('an-now'); say(ls, function (i) { if (!i) heard = true; }).then(function (r) { if (!live() || me !== turn) return; go.classList.add('an-now'); if (full) return; if (r === 'mute') need += 600; next(r === false); }); }   // 目的だけの札は、さわって声を止めても始まる
       function next(tap) { rest(tap ? 300 : Math.max(700, need - (Date.now() - t0))).then(function () { if (!live()) return; if (document.hidden) return next(); end({ go: true, heard: true }); }); }   // 目的だけの札は、読み終わったら自動で始まる（画面が隠れている間は待つ）
       go.onclick = function () { end({ go: true, heard: able() ? heard || Date.now() - t0 > need + 2000 : Date.now() - t0 > 2500 }); }; o.querySelector('[data-bk]').onclick = function () { end({ go: false }); };
-      var re = o.querySelector('[data-re]'), fu = o.querySelector('[data-full]'); if (re) re.onclick = talk; if (fu) fu.onclick = function () { end({ full: true }); };
-      rest(450).then(function () { if (!live()) return; if (wait1) { big.hidden = false; say([{ t: plain(q.goal), el: rows[0] }]); go.classList.add('an-now'); } else if (able() || V) talk(); else { go.classList.add('an-now'); if (!full) next(); } });
+      var re = o.querySelector('[data-re]'), fu = o.querySelector('[data-full]'); if (re) re.onclick = function () { refuse = false; talk(); }; if (fu) fu.onclick = function () { end({ full: true }); };
+      rest(450).then(function () { if (!live()) return; if (wait1) { big.hidden = false; say([ls[0]]); go.classList.add('an-now'); } else if (able() || V) talk(); else { go.classList.add('an-now'); if (!full) next(); } });
     });
   }
   function start(q) { var D = root.Densetsu; return D ? D.start(q.id, { small: /_k$/.test(q.id), img: q.img, still: q.still }).then(function () { return go(q); }) : go(q); }   // はじめて来た世界だけ、先に伝説（densetsu.js）
