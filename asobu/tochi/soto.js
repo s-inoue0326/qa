@@ -39,6 +39,7 @@
       if (t < 92 && road(x, z)) h = path(x, z); var ax = x + 0.5; if (ax > 60 && ax < 96 && Math.abs(z + 0.5) < 9) h = Math.max(h, 0.6 * ease((7 - Math.abs(z + 0.5 - wob(ax) - 0.5)) / 5) + h * 0.4);                 // 海の道（砂の道で 灯台の島へ）
       H[(z + R) * S1 + x + R] = Math.max(-1, Math.min(30, Math.round(h)));
     }
+    if (root.TochiUmi) root.TochiUmi.dig(H, R, noise, ease);                       // 東の海を深くする（umi.js が読めた時だけ。泳げないのに深いと 出られない）
   }
   function top(x, z) { if (!H) build(); return x < -R || z < -R || x >= R || z >= R ? -1 : H[(z + R) * S1 + x + R]; }
   // 木・岩・花。5マスごとに1つまで。{ x, z, y, t: 種類, s: 大きさ }
@@ -82,7 +83,7 @@
   function chestAt(k) { if (BOX[k]) return { x: BOX[k][0], y: BOX[k][1], z: BOX[k][2] }; var m = BY[k], q = spin(k, CHEST[0], CHEST[2]); return { x: m.x + q[0], y: m.h, z: m.z + q[1] }; }
   // うまっているか。see＝カメラが見る時（木と建物は通す。灯台は、前をふさぐ間だけ うすく見せる）
   function solid(C, x, y, z, see) {
-    if (x > IN - 100 && root.TochiNaka) return see ? false : root.TochiNaka.solid(x, y, z); if (x < -R || z < -R || x >= R || z >= R) return y < 24 && !see; if (y < top(x, z)) return true; if (see) return false;
+    if (x > IN - 100 && root.TochiNaka) return see ? false : root.TochiNaka.solid(x, y, z); if (x < -R || z < -R || x >= R || z >= R) return y < 24 && !see; if (y < top(x, z)) return true; if (see) return false; if (y < 0 && root.TochiUmi && root.TochiUmi.solid(C, top, x, y, z)) return true;
     var i = Math.floor(x / 5), j = Math.floor(z / 5), t = thing(i, j); if (t && t.x === x && t.z === z && (t.t === 'iwa' ? y < t.y + 1 : t.t !== 'hana' && t.t !== 'kusa' && y < t.y + 3)) return true;
     for (i = 0; i < ALL.length; i++) { var m = ALL[i], a = x - m.x, b = z - m.z; if (Math.abs(a) > 7 || Math.abs(b) > 7) continue; var v = cells(C, m.k, m.b)[a + ',' + (y - m.h) + ',' + b], c = m.b ? null : chestAt(m.k); if (c && x === c.x && z === c.z && y === c.y) return true; if (v != null) return v >> 2 === C.FILL ? !(v & 1) : !C.BY[v >> 2].pass; }
     return false;
@@ -102,11 +103,11 @@
 
   // ---- 画面。o＝{ T3, scene, V, C, opt: opt.soto, still, small, snd, msg, pics, say }。player() は歩いている人（いなければ null） ----
   function run(o) {
-    var T3 = o.T3, K = o.V.kit, C = o.C, opt = o.opt, S = {}, chunk = {}, day = true, tipT = 0, here = '', far = new T3.Group(), TR = K.mat({}, true), FAR = K.mat({ polygonOffset: true, polygonOffsetFactor: 3, polygonOffsetUnits: 12 }), W1 = [1, 1, 1, 1], W0 = [0, 0, 0, 0], items = [], seen = {}, WAIT = 0; if (!H) build(); o.scene.add(far);
-    function rgb(h) { return K.rgb(h); }
+    var T3 = o.T3, K = o.V.kit, C = o.C, opt = o.opt, S = {}, chunk = {}, day = true, tipT = 0, here = '', far = new T3.Group(), WET = [], TR = K.mat({}, true), FAR = K.mat({ polygonOffset: true, polygonOffsetFactor: 3, polygonOffsetUnits: 12 }), W1 = [1, 1, 1, 1], W0 = [0, 0, 0, 0], items = [], seen = {}, WAIT = 0; if (!H) build(); o.scene.add(far);
+    var DK = {}; function rgb(h) { return K.rgb(h); }
     var GR = { mori: rgb('#b9dcae'), hana: rgb('#fbffd8'), yama: rgb('#e6f2e6'), umi: rgb('#ffffff') }, ONE = [1, 1, 1];
     function skin(x, z, h) {                                                     // 上の面の もよう・色、よこの もよう
-      if (h < 0) return [10, rgb('#d8c48a'), 10]; if (road(x, z)) return h === 0 && raw(x + 0.5, z + 0.5) < -0.5 ? [7, ONE, 7] : h > 12 ? [16, ONE, 5] : [16, rgb('#fff3dc'), biome(x, z) === 'yama' ? 5 : biome(x, z) === 'umi' ? 10 : 4]; var b = biome(x, z); if (h > 11) return [1, rgb('#ffffff'), h > 14 ? 1 : 5]; if (b === 'yama' && h > 7) return [1, rgb('#eef4fb'), 5]; if (b === 'yama' && h > 3) return [5, rgb('#e9f0f6'), 5]; if (b === 'umi' && Math.max(Math.abs(x), Math.abs(z)) > 52 || (top(x + 2, z) < 0 || top(x - 2, z) < 0 || top(x, z + 2) < 0 || top(x, z - 2) < 0)) return [10, ONE, 10]; return [2, GR[b], 4];
+      if (h < -1) return [10, DK[-h] = DK[-h] || rgb(h < -6 ? '#b9c4b4' : h < -3 ? '#cbc9a6' : '#d6c998'), 10]; if (h < 0) return [10, rgb('#d8c48a'), 10]; if (road(x, z)) return h === 0 && raw(x + 0.5, z + 0.5) < -0.5 ? [7, ONE, 7] : h > 12 ? [16, ONE, 5] : [16, rgb('#fff3dc'), biome(x, z) === 'yama' ? 5 : biome(x, z) === 'umi' ? 10 : 4]; var b = biome(x, z); if (h > 11) return [1, rgb('#ffffff'), h > 14 ? 1 : 5]; if (b === 'yama' && h > 7) return [1, rgb('#eef4fb'), 5]; if (b === 'yama' && h > 3) return [5, rgb('#e9f0f6'), 5]; if (b === 'umi' && Math.max(Math.abs(x), Math.abs(z)) > 52 || (top(x + 2, z) < 0 || top(x - 2, z) < 0 || top(x, z + 2) < 0 || top(x, z - 2) < 0)) return [10, ONE, 10]; return [2, GR[b], 4];
     }
     function box(out, a, c, t) { var k = rgb(c); K.F.forEach(function (d, f) { if (f === 1) return; out.face(d.v.map(function (v) { return [v[0] ? a[3] : a[0], v[1] ? a[4] : a[1], v[2] ? a[5] : a[2]]; }), t == null ? 1 : t, k, [d.l, d.l, d.l, d.l], W0); }); }
     function mid(o, t) { o.tc = o.tc || []; while (o.tc.length < o.p.length) o.tc.push(t.x + 0.5, t.z + 0.5, 1); }   // 木のまん中（view.js が、前をふさぐ木を消すのに使う）
@@ -123,7 +124,7 @@
     function make(cx, cz) {                                                      // 16×16 を1つのメッシュに
       var out = new K.Out(), wa = new K.Out(), tr = new K.Out(), x, z, x0 = cx * N, z0 = cz * N; for (z = z0; z < z0 + N; z++) for (x = x0; x < x0 + N; x++) {
         if (x < -R || z < -R || x >= R || z >= R || Math.max(Math.abs(x + 0.5), Math.abs(z + 0.5)) < TOWN && !road(x, z)) continue; var h = top(x, z), q = skin(x, z, h), up = [top(x + 1, z), top(x, z + 1), top(x + 1, z + 1), top(x - 1, z), top(x - 1, z + 1), top(x, z - 1), top(x + 1, z - 1), top(x - 1, z - 1)].map(function (v) { return v > h ? 1 : 0; }), ao = function (a, b, c) { return 1 - 0.1 * (a + b + c); }, y = Math.max(Math.abs(x + 0.5), Math.abs(z + 0.5)) < TOWN ? 0.03 : h;
-        out.face([[x, y, z + 1], [x + 1, y, z + 1], [x + 1, y, z], [x, y, z]], q[0], q[1], [ao(up[3], up[1], up[4]), ao(up[0], up[1], up[2]), ao(up[0], up[5], up[6]), ao(up[3], up[5], up[7])], W0); if (h < 0) wa.face([[x, SEA, z + 1], [x + 1, SEA, z + 1], [x + 1, SEA, z], [x, SEA, z]], 17, ONE, W1, W0);
+        out.face([[x, y, z + 1], [x + 1, y, z + 1], [x + 1, y, z], [x, y, z]], q[0], q[1], [ao(up[3], up[1], up[4]), ao(up[0], up[1], up[2]), ao(up[0], up[5], up[6]), ao(up[3], up[5], up[7])], W0); if (h < 0) wa.face([[x, SEA, z + 1], [x + 1, SEA, z + 1], [x + 1, SEA, z], [x, SEA, z]], 17, ONE, W1, W0); if (h < -2 && root.TochiUmi) root.TochiUmi.plant(out, box, hash, x, z, h);
         [[2, 0, 1], [3, 0, -1], [4, 1, 0], [5, -1, 0]].forEach(function (d) { var g = top(x + d[1], z + d[2]), F = K.F[d[0]]; for (var k = h - 1; k >= g; k--) out.face(F.v.map(function (v) { return [x + v[0], k + v[1], z + v[2]]; }), k === h - 1 && q[2] === 4 ? 3 : q[2], q[2] === 10 ? q[1] : ONE, [F.l, F.l, F.l, F.l], W0); });
       }
       for (z = Math.floor(z0 / 5) - 1; z <= Math.floor((z0 + N) / 5); z++) for (x = Math.floor(x0 / 5) - 1; x <= Math.floor((x0 + N) / 5); x++) { var t = thing(x, z); if (t && t.x >= x0 && t.x < x0 + N && t.z >= z0 && t.z < z0 + N) { plant(t.t === 'hana' || t.t === 'kusa' || t.t === 'iwa' ? out : tr, t); mid(tr, t); } }
@@ -134,13 +135,13 @@
     (function () {
       var q = 4, L = 70, low = function (x, z) { var a = 99, i, j; if (x < -R || z < -R || x >= R || z >= R) return -2; for (i = 0; i < q; i++) for (j = 0; j < q; j++) a = Math.min(a, top(x + i, z + j)); return a < 0 ? -1.3 : a - 0.45; };
       for (var sx = -R; sx < R; sx += L) for (var sz = -R; sz < R; sz += L) {
-        var out = new K.Out(), wood = new K.Out(), x, z; for (z = sz; z < sz + L; z += q) for (x = sx; x < sx + L; x += q) { if (Math.max(Math.abs(x + 2), Math.abs(z + 2)) < TOWN + 1) continue; var h = low(x, z), k = h < -1 ? [0, rgb('#3f9fe6'), 0] : skin(x + 2, z + 2, top(x + 2, z + 2)), X = Math.min(x + q, R), Z = Math.min(z + q, R); if (k[0] === 16) k = [2, GR[biome(x, z)], 4]; out.face([[x, h, Z], [X, h, Z], [X, h, z], [x, h, z]], k[0], k[1], W1, W0);
+        var out = new K.Out(), wet = new K.Out(), wood = new K.Out(), x, z; for (z = sz; z < sz + L; z += q) for (x = sx; x < sx + L; x += q) { if (Math.max(Math.abs(x + 2), Math.abs(z + 2)) < TOWN + 1) continue; var h = low(x, z), k = h < -1 ? [0, rgb('#3f9fe6'), 0] : skin(x + 2, z + 2, top(x + 2, z + 2)), X = Math.min(x + q, R), Z = Math.min(z + q, R); if (k[0] === 16) k = [2, GR[biome(x, z)], 4]; (h < -1 && x > 60 ? wet : out).face([[x, h, Z], [X, h, Z], [X, h, z], [x, h, z]], k[0], k[1], W1, W0);
           [[2, 0, q], [3, 0, -q], [4, q, 0], [5, -q, 0]].forEach(function (d) { var g = low(x + d[1], z + d[2]), F = K.F[d[0]]; if (g < h) out.face(F.v.map(function (v) { return [v[0] ? X : x, v[1] ? h : g, v[2] ? Z : z]; }), k[2] === 4 ? 3 : k[2], k[2] === 4 || k[2] === 5 ? ONE : k[1], [F.l, F.l, F.l, F.l], W0); }); }
         for (z = Math.ceil(sz / 5); z < (sz + L) / 5; z++) for (x = Math.ceil(sx / 5); x < (sx + L) / 5; x++) { var t = thing(x, z); if (!t || t.t === 'hana' || t.t === 'kusa' || t.t === 'iwa') continue; var w = t.t === 'ki' ? 1.5 * t.s : 1 * t.s, y0 = t.t === 'ki' ? 3.3 : t.t === 'matsu' ? 2.9 : 4.05, y1 = t.t === 'ki' ? 3.1 + 2.6 * t.s : t.t === 'matsu' ? 5.6 : 4.3; box(wood, [t.x + 0.5 - w, t.y + y0, t.z + 0.5 - w, t.x + 0.5 + w, t.y + y1, t.z + 0.5 + w], t.t === 'matsu' ? (t.y > 4 ? '#eef6ff' : '#378b62') : '#46a14a'); mid(wood, t); }
-        if (out.i.length) far.add(new T3.Mesh(K.geo(out), FAR)); if (wood.i.length) far.add(new T3.Mesh(trees(wood), TR));
+        if (out.i.length) far.add(new T3.Mesh(K.geo(out), FAR)); if (wet.i.length) { var wm = new T3.Mesh(K.geo(wet), FAR); far.add(wm); WET.push(wm); } if (wood.i.length) far.add(new T3.Mesh(trees(wood), TR));
       }
     })();
-    var sea = new T3.Mesh(new T3.RingGeometry(R - 4, 420, 4, 1, Math.PI / 4), new T3.MeshBasicMaterial({ color: '#3f9fe6' })); sea.geometry.rotateX(-Math.PI / 2); sea.position.y = -1.32; far.add(sea);
+    var sea = new T3.Mesh(new T3.RingGeometry(R - 4, 420, 4, 1, Math.PI / 4), new T3.MeshBasicMaterial({ color: '#3f9fe6' })); sea.geometry.rotateX(-Math.PI / 2); sea.position.y = -1.32; far.add(sea); WET.push(sea); S.wet = WET;
     // 灯台：下（かべ）と 上（明かりの へや）を分けて作り、カメラと主人公の間に入る間は うすく見せる（かべを ななめに切らない）
     var GHOST = K.mat({ transparent: true, opacity: 0.2, depthWrite: false }), TW = [];
     function hide(cam, q) {
@@ -206,5 +207,5 @@
   }
   // 地図の絵（上が北）。1マス＝1点
   function map() { if (!H) build(); var c = document.createElement('canvas'), g, d, x, z; c.width = c.height = S1; g = c.getContext('2d'); d = g.createImageData(S1, S1); for (z = -R; z < R; z++) for (x = -R; x < R; x++) { var h = top(x, z), b = biome(x, z), t = Math.max(Math.abs(x + 0.5), Math.abs(z + 0.5)), a = thing(Math.floor(x / 5), Math.floor(z / 5)), q = h < 0 ? [95, 178, 236] : t < 16 ? [255, 226, 150] : t < TOWN ? [190, 226, 160] : road(x, z) ? [222, 190, 140] : h > 12 ? [250, 253, 255] : b === 'yama' && h > 8 ? [176, 182, 196] : b === 'umi' && t > 52 ? [246, 226, 160] : b === 'mori' ? [104, 176, 96] : b === 'hana' ? [184, 226, 130] : [146, 206, 120], l = 1 + (h - top(x - 1, z - 1)) * 0.07, i = ((z + R) * S1 + x + R) * 4; if (a && t > TOWN && Math.abs(a.x - x) + Math.abs(a.z - z) < 2) q = a.t === 'hana' ? [255, 160, 200] : a.t === 'iwa' ? [150, 156, 170] : [62, 134, 70]; d.data[i] = q[0] * l; d.data[i + 1] = q[1] * l; d.data[i + 2] = q[2] * l; d.data[i + 3] = 255; } g.putImageData(d, 0, 0); return c; }
-  root.TochiSoto = { R: R, TOWN: TOWN, MARK: MARK, BY: BY, top: top, biome: biome, road: road, thing: thing, solid: solid, cells: cells, chestAt: chestAt, tower: tower, IN: IN, run: run, spots: spots, map: map, wob: wob }; if (typeof module !== 'undefined' && module.exports) module.exports = root.TochiSoto;
+  root.TochiSoto = { R: R, hash: hash, TOWN: TOWN, MARK: MARK, BY: BY, top: top, biome: biome, road: road, thing: thing, solid: solid, cells: cells, chestAt: chestAt, tower: tower, IN: IN, run: run, spots: spots, map: map, wob: wob }; if (typeof module !== 'undefined' && module.exports) module.exports = root.TochiSoto;
 })(typeof window !== 'undefined' ? window : globalThis);

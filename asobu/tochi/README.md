@@ -85,3 +85,9 @@
 - はしごで着く2マス（`way`）には何も置けない。着いたら、左の輪を一度はなすまで はしごは効かない（`hold2`）。読めない記録は `s.tochi.ux` へよけて、新しい地下から始める
 - 主人公が かくれないよう、頭の高さの 土と岩は描かない（view.js の `bare`）。置いた物は描く
 - 点検：`node asobu/tochi/test/chika.js`、通しは `node asobu/test/chika_look.js`
+
+## 海の中（umi.js）
+- 東の灯台のまわりの海を、soto.js の高さの表の上から深くする（`dig`、いちばん深い所で -9）。umi.js が読めなかった回は、浅いまま（泳げないのに深いと出られないため）。陸の形・川・ほかのはしの海は変えない
+- 泳ぐ動きは `wear` で、Aruku3D の `player.step` と `hito.tick` を海の中だけ差しかえる。青＝もぐる、オレンジ＝うえへ、はなすとその深さで止まる。息切れ・けがは無い。岩に当たると自動でこえ、浅い所へ行くと歩きにもどる
+- 貝は1日6こ（日にちで場所が変わる）、しずんだ船の宝箱は1日1回。どちらも問題を1つ解くと開く。記録は `s.tochi.k`（きょう開けた貝）・`s.tochi.kn`（次の材料の順番）・`s.soto.box.soko`。材料は rules.json の `soto.umi` と `soto.umiBox`
+- 点検：`node asobu/tochi/test/umi.js`、通しは `asobu/test/umi_look.js`

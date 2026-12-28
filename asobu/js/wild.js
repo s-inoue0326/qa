@@ -19,6 +19,18 @@
     W.backs = function (c) { return c >= D.back.n ? (D.home[c + 1 - D.back.n] || []).filter(W.ready) : []; };
     // お客さん：もう通りすぎた章の子で、まだ会っていない子
     W.guests = function (s, c) { var o = [], k; for (k = 0; k < c; k++) o = o.concat((D.home[k + 1] || []).filter(function (id) { return W.ready(id) && !seen(s, id); })); return o; };
+    // 旅の子：この章の子に だいたい会った後は、ほかの章の子が遊びに来る。まだ会っていない子（先の章 guest.ahead つ・通りすぎた章。通りすぎた章の子は少し先に）→ みんな会っていたら、通りすぎた章の子。大きい子は、章の後半から
+    W.ahead = function (s, c) { var o = [], k; for (k = c + 1; k <= Math.min(9, c + D.guest.ahead); k++) o = o.concat((D.home[k + 1] || []).filter(function (id) { return W.ready(id) && !seen(s, id); })); return o; };
+    W.trip = function (s, c, i, r) {
+      var g = W.guests(s, c), l = (g.length && r() < 0.5 ? g : g.concat(W.ahead(s, c))).filter(function (id) { return i > 1 || mon(id).tier !== 'l'; }), k; if (l.length) return l;
+      for (k = 0; k < c; k++) l = l.concat((D.home[k + 1] || []).filter(W.ready)); return l;
+    };
+    // 旅の子が来る割合。この章の子に会った割合が上がるほど、rate から full へ ふえる
+    W.tripRate = function (s, c, i) { var l = W.locals(c, i), m = l.length ? l.filter(function (k) { return seen(s, k); }).length / l.length : 1; return D.guest.rate + (D.guest.full - D.guest.rate) * m * m; };
+    // 出会った数（w.t）を数え、さいごに会った子（w.last）に入れる
+    W.note = function (s, id) { var w = W.st(s), t = w.t || (w.t = {}); t[id] = (t[id] || 0) + 1; w.last.push(id); while (w.last.length > D.last) w.last.shift(); return id; };
+    // 会った数の少ない子ほど出やすい くじ
+    function draw(s, l, r) { var t = W.st(s).t || {}, b = s.beaten || {}, w = l.map(function (k) { var n = 1 + Math.max(t[k] || 0, b[k] || 0); return 1 / (n * n); }), x = r() * w.reduce(function (a, y) { return a + y; }, 0), i = 0; while (i < l.length - 1 && (x -= w[i]) >= 0) i++; return l[i]; }
     // 1体の「くせ」。体格（tiers）・得意（roles）・1体ずつのちがい（st）から、たおれにくさ hp と こうげきの重さ atk を出す（むずかしさは この2つのかけ算で決まる）
     W.build = function (m) {
       var T = R.tiers[m.tier], st = m.st || {}, up = R.roles[m.role].up, E = D.even, v = function (k) { return (st[k] || 1) * (up === k ? R.roleBonus : 1); };
@@ -42,20 +54,26 @@
     function far(l, last) { for (var n = Math.min(D.last, last.length), f; n > 0; n--) { f = l.filter(function (k) { return last.slice(-n).indexOf(k) < 0; }); if (f.length) return f; } return l; }
     // 出会う子を1体きめる。o = { c:章 0〜9, i:章の中の進み 0〜3, tile:マスの文字か場所の名前 }、r＝0〜1 の数を返す関数
     W.pick = function (s, o, r) {
-      var w = W.st(s), id = '', i, a, l, x = r(), y = r(), z = r();
+      var w = W.st(s), id = '', i, x = r(), y = r(), z = r();
       for (i = 0; i < w.got.length && !id; i++) if (W.ready(w.got[i])) { id = w.got[i]; w.got.splice(i, 1); }
       if (!id) D.special.list.forEach(function (t) { if (!id && t.by === 'place' && t.v === o.tile && W.ready(t.id) && x < D.special.rate && w.last.indexOf(t.id) < 0) id = t.id; });
       if (!id && o.i > 0 && W.ready(rareOf(o.c)) && (++w.n >= D.rare.cap || y < D.rare.rate && w.last.indexOf(rareOf(o.c)) < 0)) { id = rareOf(o.c); w.n = 0; }
-      a = r(); if (!id && a < D.guest.rate) { l = W.guests(s, o.c).filter(function (k) { return w.last.indexOf(k) < 0; }); if (l.length) id = l[Math.floor(a / D.guest.rate * l.length)]; }
+      return W.note(s, id || usual(s, o, r, z));
+    };
+    // ふつうの出会い（レア・特別な子は出ない）。宿題の戦いも これを使う
+    W.usual = function (s, o, r) { return W.note(s, usual(s, o, r, r())); };
+    function usual(s, o, r, z) {
+      var w = W.st(s), id = '', l = [], a;
+      if (r() < W.tripRate(s, o.c, o.i)) { l = W.trip(s, o.c, o.i, r).filter(function (k) { return w.last.indexOf(k) < 0; }); if (l.length) id = draw(s, l, r); }
       if (!id) {
         var b = (D.build[o.c + 1] || []).filter(function (k) { return W.ready(k) && (mon(k).tier !== 'l' || o.i > 2); }), q, n, nw; l = [];
         if (z < D.share) l = b.filter(function (k) { return w.last.indexOf(k) < 0; });
         if (!l.length) { a = W.locals(o.c, o.i); q = W.backs(o.c); n = q.length * D.back.w; l = r() * (a.length + n) < n ? q : a; }   // この章の子か、前の章の子か
         l = far(l.length ? l : b, w.last); nw = l.filter(function (k) { return !seen(s, k); }); if (nw.length && r() < D.fresh) l = nw;   // まだ会っていない子が先
-        id = l[Math.floor(r() * l.length)];
+        id = draw(s, l, r);
       }
-      w.last.push(id); while (w.last.length > D.last) w.last.shift(); return id;
-    };
+      return id;
+    }
     function give(w, by) { D.special.list.forEach(function (t) { if (t.by === by && w.got.indexOf(t.id) < 0) w.got.push(t.id); }); }
     var need = function (by) { return (D.special.list.filter(function (t) { return t.by === by; })[0] || {}).v || Infinity; };
     // 算数1問ごと。a={k,right,eased,hint,quit,day}、review＝おさらいの問題か（grow.js の eggStep が返す rev）
