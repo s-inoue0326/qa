@@ -11,7 +11,13 @@
   function rows(mine, i) { var full = Math.floor(i / W), o = []; mine.forEach(function (e, k) { if (k < full) o.push([e[0], e[1] || 'ie', W, e[3], e[4], 'me']); else if (k === full) o.push([e[0], e[1], i % W, e[3], '', 'me']); }); return o; }
   // まだ見ていない日を、順に。3日より多くたまっていたら、終わりの3日だけ動かす
   function due(seen, n) { var o = [], i = Math.max(seen, n - 3) + 1; for (; i <= n; i++) o.push(i); return o; }
-  var X = { rows: rows, due: due };
+  // 中継の返事と、端末に残した街を、使う前に整える。足りない所は空で埋め、形がちがう返事は null（捨てて、前の街のまま）。壊れた値を残すと、はじめの画面が開くたびに止まるため
+  function safe(v) {
+    if (!v || typeof v !== 'object' || !Array.isArray(v.l)) return null; var m = v.me, A = function (a) { return Array.isArray(a) ? a : []; }, two = function (c) { return Array.isArray(c) && c.length > 1; }, SP = root.ShuMachi && root.ShuMachi.SP;   // 知らない種類の建物は、家の絵にする
+    if (m && !(typeof m === 'object' && m.n >= 0)) return null;
+    var d = v.dad; return Object.assign({}, v, { l: v.l.filter(function (e) { return Array.isArray(e) && e[0] >= 0 && e[2] >= 0; }).map(function (e) { return e[1] && SP && !SP[e[1]] ? [e[0], 'ie'].concat(e.slice(2)) : e; }), me: m ? Object.assign({}, m, { n: +m.n, c: A(m.c).filter(two), h: two(m.h) ? m.h : null, k: m.k || '', of: A(m.of) }) : null, dad: d && typeof d === 'object' ? Object.assign({}, d, { d: A(d.d) }) : null });
+  }
+  var X = { rows: rows, due: due, safe: safe };
   if (typeof module !== 'undefined') { module.exports = X; return; }
   root.Shu = X;
 
@@ -24,11 +30,11 @@
   // E＝{ s(), $, on, show, BK, at(): 今の画面の番号, home(), pic(番号), name(番号), sound(名前), v: '?v=…', day(): 日の番号, art(): お父さんの現場をさわった時（無ければ何もしない） }
   X.make = function (E) {
     var D = read(), H = null, me = null, got = 0, busy = false, M = null, S = null, no = 0;   // no＝中継へ頼んだ順番。後から頼んだ物の返事を先に受けたら、前の返事は捨てる（選んだ絵が、古い返事でもどらないように）
-    function read() { try { var o = JSON.parse(localStorage.getItem(KEY)); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
+    function read() { try { var o = JSON.parse(localStorage.getItem(KEY)); if (!o || typeof o !== 'object' || Array.isArray(o)) return {}; o.v = safe(o.v); if ('n' in o && !(o.n >= 0)) delete o.n; return o; } catch (e) { return {}; } }
     function write() { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) { } }
     function ask(fn, x) { var me = ++no; return call(fn, x).then(function (v) { if (me === no) take(v); return me === no; }); }
     async function call(fn, x) { H = H || root.Hikae; if (!H || !await H.cred()) throw new Error('link'); me = me || await H.me(); return H.call(fn, [Object.assign({ dev: me.id }, x)]); }
-    function take(v) { if (!v || !Array.isArray(v.l)) return; D.v = v; var n = v.me ? v.me.n : 0; if (!(D.n <= n)) D.n = 'n' in D ? n : 0; write(); }   // 親が取り消した時は、だまって前の日にもどす
+    function take(v) { v = safe(v); if (!v) return; D.v = v; var n = v.me ? v.me.n : 0; if (!(D.n <= n)) D.n = 'n' in D ? n : 0; write(); }   // 親が取り消した時は、だまって前の日にもどす
     function has() { var v = D.v; return !!v && (v.l.length > 0 || !!v.me && v.me.c.length > 0); }
     function news() { var v = D.v, m = v && v.me; return !m ? 0 : m.h ? (m.n > (D.n || 0) ? 1 : 0) || (m.k ? 0 : 1) : m.c.length > 1 ? 1 : 0; }
     // はじめの画面のボタン。中身が変わったら、置き直す

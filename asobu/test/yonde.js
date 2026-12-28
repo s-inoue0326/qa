@@ -14,6 +14,7 @@ C.readLog(s, 'y', 10, false, 0.3, false, D); ok('読まずに押したら、ま�
 ok('次の日は始めから', !!C.readWait(s, 'z', 10, '2026-01-02'));
 s = save(3); ok('3年は始めは伏せない', C.readWait(s, 'a', 10, D) === null); C.readLog(s, 'b', 10, false, 20, false, D); C.readLog(s, 'c', 10, false, 20, false, D); ok('考えてまちがえた子は伏せない', C.readWait(s, 'a', 10, D) === null);
 C.readLog(s, 'b', 10, false, 0.4, false, D); C.readLog(s, 'c', 10, false, 0.4, false, D); ok('読まない押し方が続いたら', !!C.readWait(s, 'a', 10, D));
+ok('2回たまったら数字を入れる', C.readType(s, D)); C.readLog(s, 'e', 10, true, 0.3, false, D); ok('早い正解では戻らない', C.readType(s, D)); C.readLog(s, 'f', 10, true, 9, false, D); ok('よく見て合えば選ぶ形へ', !C.readType(s, D)); ok('次の日は選ぶ形', !C.readType(s, '2026-01-02')); s.think = 'young'; ok('ゆるい設定では使わない', !C.readType(s, D));
 s = save(2); s.small = { age: 5 }; ok('小さい子には使わない', C.readWait(s, 'a', 10, D) === null);
 [5, 40, 200].forEach(function (l) { var q = C.readWait(save(2), 'a', l, D); ok('長さ' + l, q.sec <= K.max && q.cap <= K.capMax && q.cap >= q.sec); });
 console.log(n + '件中 NG ' + ng); process.exit(ng ? 1 : 0);
