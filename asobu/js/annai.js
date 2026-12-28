@@ -113,7 +113,8 @@
     var o; if (q.ov) o = q.ov(html); else { o = document.createElement('div'); o.className = 'an-own'; o.innerHTML = html; document.body.appendChild(o); }
     var dn = o.querySelector('[data-dn]'); if (dn) dn.onclick = function () { hush(); root.Densetsu.open(q.id, { small: /_k$/.test(q.id), img: q.img, still: q.still }); };
     return new Promise(function (ok) {
-      var over = false, turn = 0, need = 1800 + plain(q.goal).length * 130, heard = !able(), t0 = Date.now(), go = o.querySelector('.go'), ls = [].map.call(o.querySelectorAll('.an-l'), function (e, i) { return { t: plain(L[i][2]), el: e }; });
+      var over = false, turn = 0, need = 1800 + plain(q.goal).length * 130, heard = !able(), t0 = Date.now(), go = o.querySelector('.go'), ls = [].map.call(o.querySelectorAll('.an-l'), function (e, i) { return { t: plain(L[i][2]), el: e }; }), nn = o.querySelector('.to-a'); if (nn) ls.push({ t: [].map.call(nn.querySelectorAll('em'), function (e) { var c = e.cloneNode(true); c.querySelectorAll('rt').forEach(function (x) { x.remove(); }); return c.textContent; }).join('。'), el: nn });   // 何人で遊べるかは、さいごに読む
+     
       function end(v) { if (over) return; over = true; hush(); if (o.isConnected) o.remove(); ok(v); }
       function live() { return !over && o.isConnected; }
       function talk() { var me = ++turn; go.classList.remove('an-now'); say(ls, function (i) { if (!i) heard = true; }).then(function (r) { if (!live() || me !== turn) return; go.classList.add('an-now'); if (full) return; if (r === 'mute') need += 600; next(r === false); }); }   // 目的だけの札は、さわって声を止めても始まる

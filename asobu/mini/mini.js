@@ -115,7 +115,7 @@
     var KEY = { ArrowLeft: 'l', ArrowRight: 'r', ArrowDown: 'd', ArrowUp: 'u', Enter: 'A', ' ': 'A', z: 'A', x: 'B', Escape: 'P', p: 'P' }, gp = {}, amap = {}, key = {}; X.held = function (k) { return !!(key[k] || gp[k]); };
     function press(k, on, no, side) {
       if (on && SND) SND.unlock(); if (on && k === 'P') return pause(); var o = $('.mi-ov'); if (!o) { if (G && G.btn) G.btn(k, on, no, side); return; } if (!on) return;
-      var l = [].slice.call(o.querySelectorAll('button:not([disabled])')).filter(function (x) { return x.getClientRects().length; }), c = o.querySelector('.mi-cur'); if (!c || c.disabled) { if (c) c.classList.remove('mi-cur'); c = o.querySelector('.go') || l[0]; if (c) c.classList.add('mi-cur'); if (k !== 'A' || o.querySelector('[data-i]:not([disabled])')) return; }
+      var l = [].slice.call(o.querySelectorAll('button:not([disabled])')).filter(function (x) { return x.getClientRects().length; }), c = o.querySelector('.mi-cur'); if (!c || c.disabled || !c.getClientRects().length) { if (c) c.classList.remove('mi-cur'); c = o.querySelector('.go') || l[0]; if (c) c.classList.add('mi-cur'); if (k !== 'A' || o.querySelector('[data-i]:not([disabled])')) return; }
       if (k === 'A') return Date.now() - o.made < 300 ? null : c && c.click(); if (k === 'B') { var b = o.querySelector('[data-back]'); return b && b.click(); }
       var R = c.getBoundingClientRect(), best = null, bd = 1e9; l.forEach(function (b) { if (b === c) return; var q = b.getBoundingClientRect(), dx = q.left + q.width / 2 - R.left - R.width / 2, dy = q.top + q.height / 2 - R.top - R.height / 2, a = k === 'l' ? -dx : k === 'r' ? dx : k === 'd' ? dy : -dy, s = k === 'l' || k === 'r' ? Math.abs(dy) : Math.abs(dx); if (a < 6) return; if (a + s * 2.5 < bd) { bd = a + s * 2.5; best = b; } });
       if (best) { c.classList.remove('mi-cur'); best.classList.add('mi-cur'); best.scrollIntoView({ block: 'nearest' }); }
@@ -208,7 +208,7 @@
       X.kept = f; return new Promise(function (ok) {   // つづきから（問題は 前に解いてあるので 出さない）
         X.hud.innerHTML = ''; var S1 = Object.assign({}, S), o = X.ov('<div class="mi-pn"><h2>' + t + '</h2><p>前《まえ》の つづきから できるよ</p><div class="mi-c"><button data-back data-bk>もどる</button><button data-new>はじめから</button><button class="go">つづきから</button></div></div>');
         o.querySelector('.go').onclick = function () { X.kept = null; re(f.S); X.re = JSON.parse(JSON.stringify(f.st)); X.st = f.st; X.base = 0; X.off(); men(S).then(function () { psb(); ok(); }); };
-        o.querySelector('[data-bk]').onclick = function () { if (opt.only) return close(); hub(); X.kept = f; }; o.querySelector('[data-new]').onclick = function () { X.kept = X.re = X.st = null; X.base = f.right || 0; re(S1); X.off(); menu().then(ok); };
+        o.querySelector('[data-bk]').onclick = function () { if (opt.only) return close(); hub(); X.tobira(f.id); X.kept = f; }; o.querySelector('[data-new]').onclick = function () { X.kept = X.re = X.st = null; X.base = f.right || 0; re(S1); X.off(); menu().then(ok); };
       });
     };
     // ---- 面（あそぶ場所）：遊びが men(面, 番号) を持っていれば、始める前に 絵で選ぶ。はじめから 全部えらべる。終わりまで遊んだ面には はなまる（この端末がおぼえる）。表と景色は men.js ----
@@ -232,9 +232,9 @@
     }
     function hanamaru() { var l = menL(), g, d; if (!l || !G.S) return ''; g = got(); d = g[X.id] || []; if (d[+G.S.men]) return ''; for (var i = 0; i < l.length; i++) d[i] = d[i] ? 1 : 0; d[+G.S.men] = 1; g[X.id] = d; got(g); return '<p class="mi-hm">' + HANA + (d.every(Boolean) ? 'ぜんぶの ばしょに はなまる！' : '「' + l[+G.S.men].n + '」に はなまる！') + '</p>'; }
     // 遊びの説明（やること・うごかしかたを、手本と声で。部品は ../js/annai.js、文は bun.js）。文の無い遊びは、そのまま始まる
-    function talk(id, S) { var g = LIST.filter(function (x) { return x.id === id; })[0], b = g && root.MiniBun && MiniBun.of(g.id, X.small, S ? +S.n || 1 : 1, S); return b && root.Annai ? { id: g.id + (X.small ? '_k' : ''), me: opt.me, t: g.n, nin: root.Tobira ? Tobira.row(g.id, X.small) : '', img: BASE + 'img/' + g.id + '.webp' + VER, te: b.te, goal: b.goal, how: b.how, more: b.more, ov: X.ov, F: F, still: X.still, ato: opt.only ? 'もどる' : 'ほかを みる' } : null; }
+    function talk(id, S) { var g = tiles().filter(function (x) { return x.id === id; })[0], b = g && root.MiniBun && MiniBun.of(g.id, X.small, S ? +S.n || 1 : 1, S); return b && root.Annai ? { id: g.id + (X.small ? '_k' : ''), me: opt.me, t: g.n, nin: root.Tobira ? Tobira.row(g.id, X.small) : '', img: BASE + 'img/' + g.id + '.webp' + VER, te: b.te, goal: b.goal, how: b.how, more: b.more, ov: X.ov, F: F, still: X.still, ato: opt.only ? 'もどる' : 'ほかを みる' } : null; }
     // 一覧で押した時：説明を見て、やるかどうかを決める。3回遊んだ遊びは すぐ始まる
-    function setsumei(id, force) { var q = talk(id, { n: X.n0 || 1 }), my = gen; if (!q) return play(id); if (force || !Annai.known(q)) load(LIST.filter(function (x) { return x.id === id; })[0]).catch(function () {}); return Annai.kime(q, force).then(function (y) { if (dead || my !== gen) return; if (y) return play(id); (opt.only ? close : hub)(); }); }
+    function setsumei(id, force, more) { var q = talk(id, { n: X.n0 || 1 }), my = gen; if (!q) return more ? (opt.onMore(id), close()) : play(id); if (!more && (force || !Annai.known(q))) load(LIST.filter(function (x) { return x.id === id; })[0]).catch(function () {}); return Annai.kime(q, force).then(function (y) { if (dead || my !== gen) return; if (y) return more ? (opt.onMore(id), close()) : play(id); if (opt.only) return close(); var f = X.kept; hub(); X.kept = f; }); }
     // 場所で する事が変わる遊び（MiniBun.KAWARU の 面の番号）は、そこを選んだ時に その場所の説明も1回だけ
     function naka(S) { var q = root.MiniBun && (MiniBun.KAWARU[X.id] || []).indexOf(+S.men) >= 0 ? talk(X.id, S) : null, my = gen; if (!q) return Promise.resolve(); q.id += '_' + S.men; return Annai.naka(q).then(function (y) { if (dead || my !== gen) return new Promise(function () {}); if (!y) { (opt.only ? close : hub)(); return new Promise(function () {}); } }); }
     // ひと休みの「あそびかた」：札を見せて、ひと休みの画面 o へもどる
@@ -326,11 +326,11 @@
     function toPut(k) { try { localStorage.setItem(toK, k); } catch (e) {} }
     function wake() { return root.Tobira ? Tobira.wake(tiles()) : [{ k: 'all', n: '', c: '#cfc8ee', d: '#3b2f77', l: tiles() }]; }
     function tile(g) {
-      var q = !g.more && root.Annai && root.MiniBun && MiniBun.of(g.id, X.small, 1), m = root.Tobira ? Tobira.mark(g.id, X.small) : '';
-      return '<div class="to-g"><button data-' + (g.more ? 'x' : 'g') + '="' + g.id + '"><i class="to-p"><img src="' + BASE + 'img/' + g.id + '.webp' + VER + '" alt="">' + m + hanas(g.id) + '</i><span><b>' + F(g.n) + '</b><small>' + F(opt.small && g.k || g.s) + '</small></span></button>' + (q ? '<button class="to-q" data-q="' + g.id + '" aria-label="' + g.n.replace(/《[^》]*》/g, '') + 'の せつめい">？</button>' : '') + '</div>';
+      var q = root.Annai && root.MiniBun && MiniBun.of(g.id, X.small, 1), m = root.Tobira ? Tobira.mark(g.id, X.small) : '';
+      return '<div class="to-g"><button data-' + (g.more ? 'x' : 'g') + '="' + g.id + '"><i class="to-p"><img src="' + BASE + 'img/' + g.id + '.webp' + VER + '" alt="">' + m + hanas(g.id) + '</i><span><b>' + F(g.n) + '</b><small>' + F(opt.small && g.k || g.s) + '</small></span></button>' + (q ? '<button class="to-q" data-q="' + g.id + '"' + (g.more ? ' data-m2' : '') + ' aria-label="' + g.n.replace(/《[^》]*》/g, '') + 'の せつめい">？</button>' : '') + '</div>';
     }
     function hub() {
-      drop(); wait(false); X.bgm('town'); var W = wake(), o = X.ov('<div class="mi-hub"><h2 class="mi-out">世界《せかい》の とびら</h2>' + (W.length > 1 ? '<div class="to-d" style="--n:' + W.length + '">' + W.map(function (w) { return '<button data-to="' + w.k + '" style="--c:' + w.c + ';--d:' + w.d + '"><i><img src="' + BASE + 'img/' + w.l[0].id + '.webp' + VER + '" alt=""></i><b>' + w.n + '</b></button>'; }).join('') + '</div>' : '')
+      drop(); wait(false); X.bgm('town'); var W = wake(), o = X.ov('<div class="mi-hub"><h2 class="mi-out">世界《せかい》の とびら</h2>' + (W.length > 1 ? '<div class="to-d" style="--n:' + W.length + '">' + W.map(function (w) { return '<button data-to="' + w.k + '" style="--c:' + w.c + ';--d:' + w.d + '"><i><img src="' + BASE + 'img/' + w.l[0].id + '.webp' + VER + '" alt="">' + (w.e || '') + '</i><b>' + w.n + '</b></button>'; }).join('') + '</div>' : '')
         + W.map(function (w) { return '<div class="mi-games n' + w.l.length + '" data-w="' + w.k + '" style="--c:' + w.c + '" hidden>' + w.l.map(tile).join('') + '</div>'; }).join('') + '<div class="mi-c">' + (opt.solo ? '' : '<button data-back data-bk>もどる</button>') + '</div></div>', 'to-ov');
       function akeru(k, tap) {
         if (!W.some(function (w) { return w.k === k; })) k = W[0].k; if (tap) { quiet(); toPut(k); }
@@ -341,8 +341,8 @@
       X.tobira = function (id) { var w = W.filter(function (x) { return x.l.some(function (g) { return g.id === id; }); })[0]; if (w) akeru(w.k); };   // その遊びの とびらを開ける（点検でも使う）
       akeru(toGet()); $('canvas').style.background = 'linear-gradient(#2a1a6e,#5b57d6 55%,#8fd6ff)'; if (ren) { ren.clear(); }
       o.querySelectorAll('[data-to]').forEach(function (b) { b.onclick = function () { akeru(b.dataset.to, true); }; });
-      function osu(q, f) { o.querySelectorAll('[' + q + ']').forEach(function (b) { b.onclick = function () { toPut(b.closest('[data-w]').dataset.w); f(b.getAttribute(q)); }; }); }
-      osu('data-g', function (id) { var k = X.kept && X.kept.id === id; if (k) play(id); else setsumei(id); }); osu('data-q', function (id) { setsumei(id, true); }); osu('data-x', function (id) { opt.onMore(id); close(); }); if (!opt.solo) o.querySelector('[data-back]').onclick = close;
+      function osu(q, f) { o.querySelectorAll('[' + q + ']').forEach(function (b) { b.onclick = function () { toPut(b.closest('[data-w]').dataset.w); f(b.getAttribute(q), b); }; }); }
+      osu('data-g', function (id) { var k = X.kept && X.kept.id === id; if (k) play(id); else setsumei(id); }); osu('data-q', function (id, b) { setsumei(id, true, b.dataset.m2 != null); }); osu('data-x', function (id) { setsumei(id, false, true); }); if (!opt.solo) o.querySelector('[data-back]').onclick = close;
     }
     function load(g) { return Promise.all([script(BASE + '../../game/gm3d_lib.js', 'GM_THREE')].concat(g.libs.map(function (l) { return script(BASE + l[0] + VER, l[1]); }), made[g.id] ? [] : [script(BASE + g.id + '.js' + VER, 'mini_' + g.id)])); }
     function play(id, keep) {
