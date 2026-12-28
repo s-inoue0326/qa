@@ -38,7 +38,7 @@ table{border-collapse:collapse;width:100%;font-size:16px;min-width:560px}td,th{b
 @media(max-height:480px){.onpu .top2 .now{min-height:60px}.onpu .top2 .now svg{width:66px;height:50px}.onpu .pet2{width:64px;height:64px}}
 @media(prefers-reduced-motion:reduce){.hop,.bt,.gaku *,.kb *{animation:none!important;transition:none!important}.ask,.now *,#g.hot{animation:none!important}}
 </style></head><body><main id="v"></main>
-<script src="../js/kagi.js?v=121"></script><script src="../js/yoru.js?v=121"></script><script src="../js/rimocon.js?v=121" data-m="piano"></script><iframe src="../uketori.html" title="" hidden></iframe><script src="kiku.js?v=121"></script><script src="kyoku.js?v=121"></script>
+<script src="../js/kagi.js?v=122"></script><script src="../js/yoru.js?v=122"></script><script src="../js/rimocon.js?v=122" data-m="piano"></script><script src="../js/neka.js?v=122" data-m="solo"></script><iframe src="../uketori.html" title="" hidden></iframe><script src="kiku.js?v=122"></script><script src="kyoku.js?v=122"></script>
 <script>
 (function () {
   'use strict';
@@ -163,7 +163,7 @@ table{border-collapse:collapse;width:100%;font-size:16px;min-width:560px}td,th{b
   var busy = -1;   // マイクを待っている間の gen。二度押しで2本開かないように。離れたら gen が変わり、待ちは無かった事になる
   function stop1() { return [window.Yoru, window.Rimocon, window.Ochi].some(function (o) { return o && o.on && o.on(); }); }
   async function begin(b, onpu, till) {
-    if (busy === gen) return; if (till && till - now() < 60) return yasumi(); if (window.Yoru && Yoru.late && Yoru.late()) { show('<div class="say">もうすぐ よるだよ。<br>あした ひこうね。</div><button class="go" id="g">もどる</button>'); $('#g').onclick = top; return; }
+    if (busy === gen) return; if (till && till - now() < 60) return yasumi(); if (window.Yoru && Yoru.late && Yoru.late()) { show('<div class="say">' + (Yoru.then && Yoru.then() === 'waku' ? 'もうすぐ おやすみの じかんだよ。<br>また あとで ひこうね。' : 'もうすぐ よるだよ。<br>あした ひこうね。') + '</div><button class="go" id="g">もどる</button>'); $('#g').onclick = top; return; }
     var my = busy = gen, B = V.querySelectorAll('button'), lockB = function (y) { B.forEach(function (x) { x.disabled = y; }); }; lockB(true); try { await open(); } catch (e) { if (my !== gen) return; busy = -1; lockB(false); mark('begin ' + e.name + ' ' + e.message); close(); if ($('#er')) { V.classList.add('err'); $('#er').hidden = false; $('#er').innerHTML = OFF + '<div>' + why(e) + '</div>'; } return; }
     if (stop1() || till && till < now()) { busy = -1; lockB(false); return away(); }   // 許可を待つ間に、夜や時間切れになった時
     if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { if (mic) lock = l; else l.release(); }).catch(function () {});   // ひいている間に画面が消えないように

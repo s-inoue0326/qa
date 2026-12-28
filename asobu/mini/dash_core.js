@@ -57,5 +57,41 @@
     var q, k = 0; do { q = DO[KIND[lv][Math.floor(z / 2) % 3]](); q.id = q.unit || q.rule; } while (old && old[q.id] && k++ < 30); if (old) old[q.id] = true;
     q.lv = lv; q.kind = KIND[lv][Math.floor(z / 2) % 3]; q.ans = q.hide.map(function (i, w) { return q.doors[w].map(key).indexOf(key(q.items[i])); }); return q;
   }
-  root.DashCore = { make: make, WALLS: WALLS, ZONES: ZONES, KIND: KIND };
+  // ---- 「じゅうにしの とびら」：ならびは 十二支の順番。物＝{ e: 0〜11（ね〜い）, d: 方角の文字 }。学ぶのは ね→うし→…→い→ね の つながり ----
+  //  はじめは 4ひき（小学生は 前半と後半の6ひき）ずつ 手本つき → 手本なし → とちゅうから・い から ね へ。c・d は 逆まわりと 方角（北＝ね、東＝う、南＝うま、西＝とり）も
+  //  区間の形は make と同じ。ちがい：hint と rule が とびらごとの3つ、eto: true（門で ならびを 先に見せない）、back 逆まわり、way 方角
+  var ETO = [['ね', 'ねずみ'], ['うし', 'うし'], ['とら', 'とら'], ['う', 'うさぎ'], ['たつ', 'りゅう'], ['み', 'へび'], ['うま', 'うま'], ['ひつじ', 'ひつじ'], ['さる', 'さる'], ['とり', 'にわとり'], ['いぬ', 'いぬ'], ['い', 'いのしし']], WAY = ['北《きた》', '東《ひがし》', '南《みなみ》', '西《にし》'], WS = ['きた', 'ひがし', 'みなみ', 'にし'];
+  function m12(v) { return (v % 12 + 12) % 12; }
+  function eto(lv, z, rnd) {
+    rnd = rnd || Math.random; function int(a, b) { return a + Math.floor(rnd() * (b - a + 1)); } function mix(l) { l = l.slice(); for (var i = l.length - 1; i > 0; i--) { var j = int(0, i), t = l[i]; l[i] = l[j]; l[j] = t; } return l; } function N(e) { return ETO[m12(e)][1]; }
+    var old = lv === 'c' || lv === 'd', model = null, l, hide, back = false, way = false, i, a, n;
+    if (old && z < 2) { model = [0, 1, 2, 3, 4, 5].map(function (v) { return v + z * 6; }); l = model; }
+    else if (!old && z < 3) { model = [0, 1, 2, 3].map(function (v) { return v + z * 4; }); l = model; }
+    else if (old && z === 5) { l = [0, 3, 6, 9]; way = true; }
+    else {   // 手本なし：1回 遊べば 12の つながりを 全部1度は通るように、始まりを ずらす（つなぎ目の う→たつ、ひつじ→さる、い→ね も）
+      a = lv === 'k' ? [1, 5, 9][z - 3] : !old ? [int(0, 1), int(3, 5), int(7, 9)][z - 3] : [0, 0, 3, 9, int(3, 11)][z]; n = lv === 'k' ? 5 : 6; back = old && z === 4;
+      l = []; for (i = 0; i < n; i++) l.push(m12(back ? a - i : a + i));
+    }
+    hide = [l.length - 3, l.length - 2, l.length - 1];
+    var it = l.map(function (e, i) { return way ? { e: e, d: WS[i] } : { e: e }; }), st = back ? -1 : 1, q = { eto: true, kind: 'eto', lv: lv, items: it, hide: hide, back: back, way: way, grp: 0, all: way, id: 'eto' + z };
+    if (model) q.model = model.map(function (e) { return { e: e }; });
+    q.say = way ? '方角《ほうがく》の どうぶつは だれ？' : back ? 'ぎゃくまわり！ 1つ 前《まえ》は だれ？' : 'つぎの どうぶつは だれ？';
+    q.doors = hide.map(function (h) { var e = l[h], o = mix([1, 2, -1, -2, 3].map(function (v) { return m12(e + v * st); }).filter(function (v) { return v !== m12(l[h - 1]); })); return mix([e, o[0], o[1]]).map(function (v) { return { e: v }; }); });
+    q.hints = hide.map(function (h) {
+      if (way) return 'ねずみの 北《きた》から、3つずつ 進《すす》んでみよう'; if (back) return N(l[h]) === N(0) ? 'いのししの つぎは だれかな。その どうぶつだよ' : '「' + N(l[h] - 1) + '」の つぎに 来《く》る どうぶつだよ';
+      return l.slice(Math.max(0, h - 3), h).map(N).join('、') + '。その つぎは だれかな';
+    });
+    q.rules = hide.map(function (h) { return way ? WAY[h] + 'は ' + N(l[h]) : back ? N(l[h - 1]) + 'の 前《まえ》は ' + N(l[h]) : N(l[h - 1]) + 'の つぎは ' + N(l[h]); });
+    // 門：いま通った つながりを1つ、手がかりなしで 思い出す
+    var g = int(0, 2), h = hide[g], e = l[h], ng = mix([1, 2, 3, -1, -2, -3, 5, 6].map(function (v) { return m12(e + v); }).filter(function (v) { return v !== m12(l[h - 1]); })).slice(0, 3); if (way) ng = l.filter(function (v) { return v !== e; }); q.gi = g;
+    q.ask = way ? WAY[h] + 'の どうぶつは だれ？' : back ? N(l[h - 1]) + 'の 1つ 前《まえ》は だれ？' : N(l[h - 1]) + 'の つぎは だれ？';
+    q.opts = mix([e].concat(ng)).map(function (v) { return { e: v }; }); q.good = q.opts.map(function (o) { return o.e; }).indexOf(e); q.ans = hide.map(function (i, w) { return q.doors[w].map(function (o) { return o.e; }).indexOf(l[i]); }); return q;
+  }
+  // おぼえたかを見る 3つの問い（合っていたかは 見せない）。前半・まん中・後半から1つずつ。{ a: もとの どうぶつ, opts: [4つ], good }
+  function etoTest(rnd) {
+    rnd = rnd || Math.random; function int(a, b) { return a + Math.floor(rnd() * (b - a + 1)); } return [int(0, 3), int(4, 7), int(8, 11)].map(function (a) { var ok = m12(a + 1), l = [ok]; while (l.length < 4) { var v = int(0, 11); if (v !== a && l.indexOf(v) < 0) l.push(v); } l.sort(function (x, y) { return x - y; }); return { a: a, opts: l, good: l.indexOf(ok) }; });
+  }
+  // いつ聞くか：はじめて・次の日より後・はじめから7日より後の 3回だけ。t＝今までの [{ d: 'YYYY-MM-DD', r: [1, 0, 1] }]
+  function etoWhen(t, day) { var n = t.length, k = n && Math.round((Date.parse(day) - Date.parse(t[0].d)) / 864e5); return !n || n === 1 && k >= 1 || n === 2 && k >= 7; }
+  root.DashCore = { ETO: ETO, eto: eto, etoTest: etoTest, etoWhen: etoWhen, make: make, WALLS: WALLS, ZONES: ZONES, KIND: KIND };
 })(typeof window === 'undefined' ? globalThis : window);
