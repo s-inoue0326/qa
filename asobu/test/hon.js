@@ -9,7 +9,7 @@ var s = {}, b = Hon.add(s, '2026-12-27', '#112233', 'ごんぎつね'), c = Hon.
 var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png' };
 var SH = {}, sent = [];   // SH＝大きさごとの、次の hoShelf の返事
 var srv = http.createServer(function (q, r) {
-  if (q.method === 'POST') { var t = ''; q.on('data', function (d) { t += d; }); return q.on('end', function () { var m = JSON.parse(t), z = q.url.slice(3), v = null; if (/^ho/.test(m.fn)) sent.push(m); if (m.fn === 'hoShelf') v = (SH[z] || []).shift() || { face: '', l: [] }; if (m.fn === 'hoPage') v = { n: 187 }; setTimeout(function () { r.writeHead(200, { 'content-type': 'text/plain' }); r.end(JSON.stringify({ res: v })); }, 300); }); }
+  if (q.method === 'POST') { var t = ''; q.on('data', function (d) { t += d; }); return q.on('end', function () { var m = JSON.parse(t), z = q.url.slice(3), v = null; if (/^ho/.test(m.fn)) sent.push(m); if (m.fn === 'hoShelf') v = (SH[z] || []).shift() || { face: '', l: [] }; if (m.fn === 'hoPage') v = { n: 187 }; if (m.fn === 'toGet') v = [null]; setTimeout(function () { r.writeHead(200, { 'content-type': 'text/plain' }); r.end(JSON.stringify({ res: v })); }, 300); }); }
   var f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, function (e, x) { r.writeHead(e ? 404 : 200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(x); }); });
 srv.listen(0, async function () {
   var br = await pw.chromium.launch(), url = 'http://127.0.0.1:' + srv.address().port + '/asobu/', mk = await br.newPage();
