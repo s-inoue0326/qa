@@ -43,15 +43,17 @@
   }
   // 「はじめる」の知らせの形。ほかの端末から来るので、かならず通す
   function good(m, me) {
-    return !!m && /^[0-9a-f]{6}$/.test(m.g) && Array.isArray(m.ids) && m.ids.length > 0 && m.ids.length <= MAXN && m.ids.indexOf(me) >= 0 && (m.n === undefined || m.n > 0 && m.n <= m.ids.length && m.n % 1 === 0) && m.ids.every(function (v, i) { return /^[0-9a-f]{12}$/.test(v) && m.ids.indexOf(v) === i; })
+    return !!m && /^[0-9a-f]{6}$/.test(m.g) && Array.isArray(m.ids) && m.ids.length > 0 && m.ids.length <= MAXN && m.ids.indexOf(me) >= 0 && (m.n === undefined || typeof m.n === 'number' && m.n > 0 && m.n <= m.ids.length && m.n % 1 === 0) && m.ids.every(function (v, i) { return /^[0-9a-f]{12}$/.test(v) && m.ids.indexOf(v) === i; })
       && Array.isArray(m.foes) && m.foes.length === LAST && m.foes.every(function (f) { return f && /^[a-z]\d{1,3}$/.test(f.id) && f.s >= 1 && f.s <= 3; }) && Array.isArray(m.who) && m.who.length === m.ids.length && m.who.every(function (w) { return !!w && typeof w === 'object'; });
   }
   var Core = { HP: HP, LAST: LAST, make: core, good: good }; if (typeof module !== 'undefined') { module.exports = Core; return; }
 
   var COL = ['#ff5a4d', '#2f8dff', '#2fb457', '#b45cff'], MARK = ['●', '▲', '■', '★'], CHEER = ['👏', '👍', '💪'], OVER = {}, T = root.Clock;
+  // ほかの端末から来た見た目は、知っている物だけ写す
+  function clean(w) { var o = {}; ['v', 'h', 'o', 'a', 'w', 'f', 's'].forEach(function (k) { var x = w[k]; if (typeof x === 'number' && isFinite(x) || typeof x === 'string' && x.length < 24) o[k] = x; }); return o; }
   function hex() { return Array.from(crypto.getRandomValues(new Uint8Array(3)), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
   function open(X) {
-    var H = null, net = null, me = -1, all = [], el = X.el, $ = function (q, p) { return (p || document).querySelector(q); }, tick = 0, closed = false, old = 0, fresh = 0, vx = 0, call = 0, calls = 0, lock = null, said = '';
+    var H = null, net = null, me = -1, all = [], el = X.el, $ = function (q, p) { return (p || document).querySelector(q); }, tick = 0, closed = false, old = 0, fresh = 0, vx = 0, call = 0, calls = 0, asked = '', lock = null, said = '';
     var dark = false; function night() { return !!(root.Yoru && Yoru.on && Yoru.on()); }   // 夜の画面が出ている間は、いない事にする。集まる所からは出て、戦いは「お休み」と知らせる（朝や、時刻を延ばした時は もどる）
     function gone() { return X.scene() !== me; }
     function close() { if (closed) return; closed = true; clearInterval(tick); document.removeEventListener('visibilitychange', awake); if (lock) try { lock.release(); } catch (e) {} if (H) H.close(); if (Kyo.now === J) Kyo.now = null; }
@@ -66,35 +68,41 @@
     // ---- 集まる所 ----
     function face(w, cls) { var h = X.heroPic(w), f = X.palPic(w); return '<i class="ky-h ' + (cls || '') + '"><img src="' + h.idle + '" alt=""></i><img class="ky-p' + (f.flip ? ' fl' : '') + '" src="' + f.idle + '" alt="">'; }
     // 順番は、説明（ui.js の densetsu）→ 人数 → そろう前に始めるか待つか → 問題。人数は、だれか1人が選べば全員に伝わる（前に選んだ数を覚えておく）
-    var want = 0, wantAt = 0, going = 0, waits = false, busy = [], fin = {};   // going＝「先に あそぶ」を押した時刻、waits＝「みんなを まつ」を選んだ
+    var want = 0, wantAt = 0, going = 0, waits = false, far = [], busy = [], skip = {}, help = false;   // going＝「先に あそぶ」「助けに行く」（help）を押した時刻、far＝戦っている子、busy＝そのうち入れそうな子（skip＝入れないと分かった子と、その期限）、waits＝「みんなを まつ」を選んだ
     function lobby() {
-      net = null; all = []; busy = []; going = 0; waits = false; shown = ''; me = X.show('<div class="top"><div class="me" style="font-size:22px">みんなでバトル</div>' + X.BK + '</div><div class="ky-l" style="background-image:url(' + X.bg + ')"><div class="ky-t"></div><div class="ky-r"></div><div class="ky-n" hidden>' + [2, 3, 4].map(function (n) { return '<button data-n="' + n + '" aria-label="' + n + '人">' + Array(n + 1).join('<i></i>') + '<b>' + n + '人</b></button>'; }).join('') + '</div><button class="ky-d" hidden aria-label="ならし"></button><div class="ky-a"></div></div>'); root.Bgm.play('town');
-      X.on('#bk', function () { close(); X.back(); }); X.on('[data-n]', function (b) { pick(+b.dataset.n, Date.now()); draw(); }); X.on('.ky-d', drill); if (H) H.close(); var h = H = root.Heya.make({ room: 'kyo', me: mine(), zz: function () { return !!T.paused; }, pace: function () { return net && Date.now() - net.t0 < 1800000 && (net.over() || net.K.ids.length < Math.max(want, 2)) ? 2500 : 0; },
-        list: function (l, on, bz) { if (H !== h || net) return; all = l; busy = (bz || []).filter(function (id) { return !(Date.now() - fin[id] < 15000); }); l.forEach(function (q) { var n = (q.me || {}).n; if (Array.isArray(n) && n[1] > wantAt && n[1] < Date.now() + 60000) pick(n[0], n[1]); }); draw(); }, msg: function (id, m) { if (H === h) hear(id, m); }, lost: function (id) { if (net) net.off(id, true); }, back: function (id) { if (net) net.off(id, false); },
+      net = null; all = []; far = []; busy = []; going = 0; waits = false; shown = ''; me = X.show('<div class="top"><div class="me" style="font-size:22px">みんなでバトル</div>' + X.BK + '</div><div class="ky-l" style="background-image:url(' + X.bg + ')"><div class="ky-t"></div><div class="ky-r"></div><div class="ky-n" hidden>' + [2, 3, 4].map(function (n) { return '<button data-n="' + n + '" aria-label="' + n + '人">' + Array(n + 1).join('<i></i>') + '<b>' + n + '人</b></button>'; }).join('') + '</div><button class="ky-d" hidden aria-label="ならし"></button><div class="ky-a"></div></div>'); root.Bgm.play('town');
+      X.on('#bk', function () { close(); X.back(); }); X.on('[data-n]', function (b) { pick(+b.dataset.n, Math.max(Date.now(), wantAt + 1)); H.poke(); draw(); }); X.on('.ky-d', drill); if (H) H.close(); var h = H = root.Heya.make({ room: 'kyo', me: mine(), zz: function () { return !!T.paused; }, pace: function () { return !net || Date.now() - net.t0 > 1800000 ? 0 : net.over() || net.K.ids.length < Math.max(want, 2) || Date.now() - net.t0 < 60000 ? 2500 : net.K.ids.length < MAXN ? 5000 : 0; },
+        list: function (l, on, bz) { if (H !== h || net) return; if (h.err) return draw(); all = l; far = bz || []; sift(); l.forEach(function (q) { var n = (q.me || {}).n; if (Array.isArray(n) && typeof n[1] === 'number' && n[1] > wantAt && n[1] < Date.now() + 60000) pick(n[0], n[1]); }); draw(); }, msg: function (id, m) { if (H === h) hear(id, m); }, lost: function (id) { if (net) net.off(id, true); }, back: function (id) { if (net) net.off(id, false); },
+        busy: function (l) { if (H === h && net) net.join(l); },
         lobby: function (id) { if (net && !net.over()) H.send(net.pass(), id, true); }, rest: function () {} }); if (!want) try { want = num(localStorage.kyo_n, MAXN); } catch (e) {} if (want < 2) want = 0; if (want && !wantAt) wantAt = 1; if (wantAt) H.me.n = [want, wantAt]; draw(); if (Yomi.auto && want) Yomi.say('みんなで バトル。ほかの こも、おなじ ボタンを おしてね。');
     }
+    function sift() { busy = far.filter(function (id) { return !(skip[id] > Date.now()); }); }
+    function rethink() { going = 0; asked = ''; if (H) H.me.r = 0; sift(); draw(); }   // 選ぶ所へもどる
+    function pass(ids, ms) { ids.forEach(function (id) { skip[id] = Date.now() + ms; }); }
     function pick(n, at) { if (n !== 2 && n !== 3 && n !== 4) return; want = n; wantAt = at; H.me.n = [n, at]; try { localStorage.kyo_n = n; } catch (e) {} }
     function mine() { return Object.assign({ v: X.V }, X.me()); }
     function team() { return [{ id: H.id, me: mine(), my: 1 }].concat(all).sort(function (a, b) { return a.id < b.id ? -1 : 1; }).slice(0, MAXN); }
     var shown = '', acts = '';
     // だれが来ていないか・だれが待っているかは書かない
     function draw() {
-      if (gone() || net || !H) return; var l = team(), out = !l.some(function (q) { return q.my; }), h, more; old = all.some(function (q) { return (q.me || {}).v !== X.V; }) || Date.now() - vx < 15000 ? old || Date.now() : 0;   // 版がちがう端末がいる：古い方は、自分で新しい版に替わって、ここへもどる（koushin.js）
+      if (gone() || net || !H) return; var l = team(), out = !l.some(function (q) { return q.my; }), h, more; old = all.some(function (q) { return (q.me || {}).v !== X.V; }) || Date.now() - vx < 60000 ? old || Date.now() : 0;   // 版がちがう端末がいる：古い方は、自分で新しい版に替わって、ここへもどる（koushin.js）
       h = l.map(function (q, i) { return '<div class="ky-c' + (q.my ? ' my' : '') + '" style="--c:' + COL[i] + '">' + face(q.me || {}) + '<b>' + MARK[i] + (q.my ? ' あなた' : '') + '</b></div>'; }).join('');
       if (h !== shown) { more = shown && l.length > 1; shown = h; $('.ky-r').innerHTML = h; if (more) root.Sound.play('get'); }
       var on = busy.length > 0, full = !!want && l.length + busy.length >= want, stop = !!old || out || !!H.err, a = going || !want || stop ? '' : on ? full ? 'h' : waits ? 'h' : 'hw' : full ? 'g' : waits ? 's' : 'sw';
       $('.ky-n').hidden = waits || !!going || !!old || on; [].forEach.call($('.ky-n').children, function (b) { b.classList.toggle('on', +b.dataset.n === want); }); $('.ky-d').hidden = !waits || full && !on || !!going; if (!$('.ky-d').hidden && !$('.ky-d').firstChild) { $('.ky-d').innerHTML = '<img src="' + X.foePic(X.foes(1)[0]).wild + '" alt="">'; }
       if (acts !== a || !$('.ky-a').dataset.d) {
         acts = a; $('.ky-a').dataset.d = 1; $('.ky-a').innerHTML = (/g/.test(a) ? '<button class="go hot" id="kyg">はじめる</button>' : '') + (/s/.test(a) ? '<button class="go" id="kys">先に あそぶ</button>' : '') + (/h/.test(a) ? '<button class="go" id="kys">助けに行く</button>' : '') + (/w/.test(a) ? '<button class="go" id="kyw">みんなを まつ</button>' : '');
-        X.on('#kyg', function () { start(team()); }); X.on('#kys', function () { going = Date.now(); call = 0; H.me.r = 1; draw(); ready(); }); X.on('#kyw', function () { waits = true; draw(); });
+        X.on('#kyg', function () { start(team()); }); X.on('#kys', function () { going = Date.now(); help = busy.length > 0; call = 0; H.me.r = 1; H.poke(); draw(); ready(); }); X.on('#kyw', function () { waits = true; draw(); });
       }
       var w = old ? Date.now() - old > 45000 ? 'おうちの人に見せてね。<div class="sub">おうちの方へ：ゲームの新しさが、iPad ごとにちがいます。それぞれ開き直してください。</div>' : 'ゲームを新しくしているよ。<br>このまま、少し待ってね。' : H.err ? /NOLINK|KEY_NG/.test(H.err) ? 'この iPad は、まだつながっていません。<div class="sub">おうちの方へ：勉強アプリとつなぐ設定が必要です。</div>' : 'つながらない。もう少し待ってね。' : out ? '4人までだよ。次の回を待ってね。' : going ? 'もうすぐ始まるよ！' : !want ? '何人で遊ぶ？' : on ? '戦いが始まっているよ。<br>助けに行くと、みんなが強くなるよ！' : full ? l.length + '人そろったよ。「はじめる」を押そう！' : waits ? '敵を押して、技のならしをしよう！' : '先に遊んでも、待っても いいよ。<br>あとから来た子も、入れるよ。';
       if ($('.ky-t').dataset.t !== w) { $('.ky-t').dataset.t = w; $('.ky-t').innerHTML = w; if (!$('.ky-t .sub')) voice(w.replace(/<br>/g, ' ')); }
     }
     // 「先に あそぶ」を押した後：もう戦いがあれば助っ人に入る（返事が無ければ、10秒ごとに次の子にたのむ）。無ければ、同じころに押した子と一緒に始める
     function ready() {
-      if (!going || net || night() || !H || old) return; if (busy.length) { if (Date.now() - call > 10000) { call = Date.now(); both({ k: 'in', me: mine() }, busy.slice().sort()[calls++ % busy.length]); } return; }
-      var l = team().filter(function (q) { return q.my || (q.me || {}).r; }), t = Date.now() - Math.max(going, call); if (t > 3500 && l[0].my || t > 9000) start(t > 9000 ? l.filter(function (q) { return q.my; }) : l);
+      if (!going || net || night() || !H) return; if (old) return rethink(); if (H.err) { going = Date.now(); call = 0; return; }
+      if (busy.length) { if (asked && Date.now() - call > 12000) { pass([asked], 30000); asked = ''; sift(); if (!busy.length) return rethink(); } if (!asked) { asked = busy.slice().sort()[calls++ % busy.length]; call = Date.now(); both({ k: 'in', me: mine() }, asked); } return; }
+      if (help) return rethink();                             // 助けに行く先が無くなった時は、かってに1人で始めない
+      var l = team().filter(function (q) { return q.my || (q.me || {}).r; }), t = Date.now() - going; if (!l.length || !team().some(function (q) { return q.my; })) return rethink(); if (t > 3500 && l[0].my || t > 9000) start(t > 9000 ? l.filter(function (q) { return q.my; }) : l);
     }
     // 待つ子のならし遊び。敵を押すと、自分の仲間が技を出す。問題もコインも無い
     function drill() {
@@ -109,12 +117,14 @@
     }
     function hear(id, m) {
       if (!m) return; if (m.k === 'go') {                    // 2台が同時に押した時は、人数の多い方、同じなら番号の小さい端末の方にそろえる
-        if (OVER[m.g] || !good(m, H.id)) return; if (!net) return begin(m, id);
-        if (m.g === net.g) { if (m.re) net.all2(m.re); return; } if ((Date.now() - net.t0 < 10000 || !net.busy()) && (m.ids.length > net.K.ids.length || m.ids.length === net.K.ids.length && id < net.by)) { net.g = ''; begin(m, id); } return;
+        if (!good(m, H.id)) return; if (OVER[m.g]) { both({ k: 'won', g: m.g }, id); pass([id], 30000); if (!net && asked === id) rethink(); return; }   // もう勝った戦いに、まだ残っている子がいる
+        m.who = m.who.map(clean); if (!net) return begin(m, id);
+        if (m.g === net.g) { if (m.re) net.all2(m.re); return; } if ((net.ask === id && net.K.ids.length === 1 && Date.now() - net.t0 < 30000 || Date.now() - net.t0 < 10000 || !net.busy()) && (m.ids.length > net.K.ids.length || m.ids.length === net.K.ids.length && id < net.by)) { net.g = ''; begin(m, id); } return;
       }
-      if (m.k === 'in') { if (!net || !m.me) return; if (net.over()) return both({ k: 'end' }, id); if (m.me.v !== X.V) return both({ k: 'ver' }, id); var nw = net.add(id, m.me); if (net.has(id)) both(Object.assign(net.pass(), nw ? { nw: 1 } : {}), id); return; }
-      if (m.k === 'end') { if (!net) { fin[id] = Date.now(); busy = busy.filter(function (q) { return q !== id; }); draw(); } return; }   // もう終わった戦いだった
-      if (m.k === 'ver') { if (!net) { vx = Date.now(); draw(); } return; }
+      if (m.k === 'in') { if (!m.me || typeof m.me !== 'object') return; if (!net || net.over()) return both({ k: 'end' }, id); if (m.me.v !== X.V) return both({ k: 'ver', v: X.V }, id); var nw = net.add(id, m.me); if (net.has(id)) both(Object.assign(net.pass(), nw ? { nw: 1 } : {}), id); else both({ k: 'full', ids: net.K.ids }, id); return; }
+      if (m.k === 'won') { if (net && m.g === net.g && net.has(id)) net.won(); return; }
+      // 入れてもらえなかった：終わった戦い・満員・版ちがい（自分の方が古い時は、新しい版に替わる）
+      if (/^(end|full|ver)$/.test(m.k)) { if (net || asked !== id) return; var up = m.k === 'ver' && +String(m.v).slice(3) > +X.V.slice(3); if (up) vx = Date.now(); pass(m.k === 'full' && Array.isArray(m.ids) ? m.ids.slice(0, MAXN) : [id], m.k === 'end' ? 12000 : 30000); asked = ''; sift(); if (!busy.length || up) rethink(); return; }
       if (m.k === 's' && net && m.g === net.g) net.hear(id, m);
     }
 
@@ -123,7 +133,7 @@
       var n0 = m.n || m.ids.length, K = core(m.ids, H.id, n0), at = m.ids.indexOf(H.id), U = [], E = null, seen = 0, downs = 0, Q = [], run = true, e0 = {}, my = { n: 0, k: 0 }, lastSay = 0, ended = false, asking = false, did = 0, G = net = { t0: Date.now(), K: K, g: m.g, by: by, go: { k: 'go', g: m.g, n: n0, ids: m.ids, who: m.who, foes: m.foes } };
       var pal = m.who.map(function (w) { return X.palPic(w); }), hero = m.who.map(function (w, i) { return i === at ? X.myHero() : X.heroPic(w); }), foe = m.foes.map(function (f) { return X.foePic(f); }), kind = m.foes.map(function (f) { return X.kind(f.id); }), ar, cmd, base = 0;
       if (m.re) { m.ids.forEach(function (id) { if (m.re[id]) K.merge(id, m.re[id]); }); seen = Math.min(K.st, LAST - 1); downs = seen; }   // 読み直してもどって来た：ほかの子が覚えていた数から
-      if (m.nw) K.gift();   // 助っ人で来た
+      if (m.nw && !(m.re && m.re[H.id] && K.a[H.id].some(Boolean))) K.gift(); else m.nw = 0;   // 助っ人で来た
       H.lock(m.ids, m.g); X.log(m.ids.length);
       me = X.show('<div class="arena ky" style="background-image:url(' + X.bg + ')"><div class="plate ky-e"><b></b><div class="bar foe"><i></i></div></div><div class="ky-g">' + Array(K.full + 1).join('<i></i>') + '<span>みんなでためて、合体わざ！</span></div><div class="ky-s">' + CHEER.map(function (c, i) { return '<button data-c="' + i + '" class="novb" aria-label="おうえん">' + c + '</button>'; }).join('') + '</div><button id="bt" class="bkb">' + X.BKI + '</button></div><div class="cmd"></div>');
       X.live({ k: 'kyo', t: Date.now() }); X.quit({ say: 'ほかの子は、そのまま続けられるよ。', f: bye }); ar = $('.arena'); cmd = $('.cmd'); var here = me, dead = function () { return X.scene() !== here || net !== G; };
@@ -154,9 +164,9 @@
       }
       function shake(big) { var d = big ? 6 : 4; X.pose(E, 'hit'); return T.anim(E, [0, -d, d, -d, d, 0].map(function (v) { return { transform: 'translateX(' + v + '%)' }; }), 280).then(function () { X.pose(E, 'idle'); }); }
       function cheer(i, k) { var u = U[i], d; if (!u || !CHEER[k]) return; d = el('<div class="ky-b">' + CHEER[k] + '</div>'); u.o.appendChild(d); root.Sound.play('tap'); setTimeout(function () { d.remove(); }, 1500); }
-      // 攻撃1回。弱い時は小さく、まちがえた時は構えるだけ
+      // 攻撃1回。弱い時は小さく、自分がまちがえた時は構えるだけ。ほかの子の まちがいは、小さい攻撃に見せる（だれがまちがえたか、分からないように）
       async function hit(i, p) {
-        var u = U[i], f = pal[i], mo = f.mouth || X.mouth, c = mid(u.p, u.o), b = mid(E); if (!p) { X.pose(u.p, 'attack'); await T.wait(260); if (!dead()) X.pose(u.p, 'idle'); return; }
+        var u = U[i], f = pal[i], mo = f.mouth || X.mouth, c = mid(u.p, u.o), b = mid(E); if (!p && i === at) { X.pose(u.p, 'attack'); await T.wait(260); if (!dead()) X.pose(u.p, 'idle'); return; }
         X.pose(u.h, 'attack'); X.pose(u.p, 'attack'); await root.Fx.play(ar, { type: X.kind(m.who[i].f), lv: p > 1 ? 2 : 1, a: [u.o.offsetLeft + u.p.offsetLeft + c[2] * (f.flip ? 1 - mo[0] : mo[0]), u.o.offsetTop + u.p.offsetTop + c[2] * mo[1]], b: b, gy: base }); if (dead()) return;
         root.Sound.play(p > 1 ? 'big' : 'hit'); hud(); await shake(); if (dead()) return; X.pose(u.h, 'idle'); X.pose(u.p, 'idle');
       }
@@ -173,7 +183,7 @@
       }
       async function down() {
         E.classList.remove('idle'); E.classList.add('out'); X.pose(E, 'out'); U.forEach(function (u) { X.pose(u.h, 'joy'); X.pose(u.p, 'joy'); }); root.Sound.play('win'); X.met(m.foes[seen].id); await T.wait(1100); if (dead()) return;
-        if (seen >= LAST - 1) { ended = true; H.me.e = 1; tell(); if (!asking) finish(); else { $('.ky-g').classList.add('ky-e1'); $('.ky-g span').textContent = 'たおした！ 最後の1問、ゆっくりどうぞ'; voice('たおした！ さいごの 1もん、ゆっくり どうぞ。'); } return; } seen++; U.forEach(function (u) { X.pose(u.h, 'idle'); X.pose(u.p, 'idle'); }); await enter();
+        if (seen >= LAST - 1) { ended = true; H.me.e = 1; tell(); H.poke(); if (!asking) finish(); else { $('.ky-g').classList.add('ky-e1'); $('.ky-g span').textContent = 'たおした！ 最後の1問、ゆっくりどうぞ'; voice('たおした！ さいごの 1もん、ゆっくり どうぞ。'); } return; } seen++; U.forEach(function (u) { X.pose(u.h, 'idle'); X.pose(u.p, 'idle'); }); await enter();
       }
       // 絵は1つずつ順に見せる。たまった時は、ほかの子の攻撃の絵をはぶく（数は合っている）
       async function show() {
@@ -185,11 +195,14 @@
       function tell() { H.fast(state()); }
       G.busy = function () { return K.a[H.id].some(Boolean); };
       G.over = function () { return ended; };
+      G.won = function () { if (!ended) { K.st = LAST; settle(); } };   // ほかの子は、もう勝っていた
+      // ほぼ同時に「先に あそぶ」を押して、別々に1人で始まった時：番号の大きい方が、小さい方の戦いへ移る
+      G.join = function (l) { var id = l.slice().sort()[0]; if (!id || id > H.id || ended || m.ids.length > 1 || Date.now() - G.t0 > 20000 || G.ask && Date.now() - G.askAt < 6000) return; G.ask = id; G.askAt = Date.now(); both({ k: 'in', me: mine() }, id); };
       G.has = function (id) { return m.ids.indexOf(id) >= 0; };
       G.pass = function () { return Object.assign({}, G.go, { re: G.all() }); };   // 入る子・もどる子に渡す物
       // 助っ人を足す。知らせ（state の j）にも入れるので、1台が足せば全員に広がる
       G.add = function (id, w) {
-        if (ended || !/^[0-9a-f]{12}$/.test(id) || !w || typeof w !== 'object' || G.has(id) || m.ids.length >= MAXN) return false; var i = m.ids.length; K.add(id); m.who.push(w); pal.push(X.palPic(w)); hero.push(X.heroPic(w)); H.lock(m.ids, m.g); unit(id, i); place(); Q.push({ k: 'help', i: i }); X.load([hero[i].idle, hero[i].attack, pal[i].idle, pal[i].attack].filter(Boolean)); tell(); show(); return true;
+        if (ended || !/^[0-9a-f]{12}$/.test(id) || !w || typeof w !== 'object' || G.has(id) || m.ids.length >= MAXN) return false; var i = m.ids.length; w = clean(w); K.add(id); m.who.push(w); pal.push(X.palPic(w)); hero.push(X.heroPic(w)); H.lock(m.ids, m.g); unit(id, i); place(); Q.push({ k: 'help', i: i }); X.load([hero[i].idle, hero[i].attack, pal[i].idle, pal[i].attack].filter(Boolean)); tell(); show(); return true;
       };
       G.all = function () { var o = {}; m.ids.forEach(function (id) { o[id] = { st: K.st, a: K.a[id], h: K.h[id], c: K.c }; }); return o; };
       G.hear = function (id, x) {

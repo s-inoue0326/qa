@@ -4,6 +4,7 @@
 //   room＝遊びの名前（みんなでバトルは 'kyo'。無ければピクニック）。同じ名前の部屋の人だけが見える
 //   pace()＝遊んでいる間に、全員と直接つながっていても 中継を見に行く間隔（ms）。途中から来る子を待つ時だけ短くする（無ければ9秒）
 //   list の3つ目＝いま遊んでいる人の番号（me.e を立てた人＝終わりの画面にいる人は入れない）
+//   busy([番号…])＝自分が遊んでいる間に見えた、ほかの組で遊んでいる人（別々に始まった時に、合わせるため）
 //   H.id・H.ready（中継に届いたか）・H.send(物, 相手 or null) 必ず届く・H.fast(物) いちばん新しい物だけ・H.lock([番号…]) 遊ぶ相手を決める・H.close()
 (function (root) {
   'use strict';
@@ -14,7 +15,7 @@
   function myId() { var k = 'hy_id', v = null; try { v = sessionStorage.getItem(k); } catch (e) {} if (!/^[0-9a-f]{12}$/.test(v || '')) { v = root.HY_ID || (root.HY_ID = hex(6)); try { sessionStorage.setItem(k, v); } catch (e) {} } return v; }
   async function post(c, x, ms) { var ac = new AbortController(), t = setTimeout(function () { ac.abort(); }, ms || 12000); try { var r = await fetch(c.api, { method: 'POST', body: JSON.stringify({ fn: 'hyGo', args: [x], key: c.key }), signal: ac.signal }), j = JSON.parse(await r.text()); if (j.err) throw new Error(j.err); return j.res; } finally { clearTimeout(t); } }
   function make(on) {
-    var H = { id: myId(), boot: hex(3), g: '', me: on.me, ready: false, err: '', state: 'lobby' }, dead = false, team = null, out = [], seen = SEEN, peers = {}, latest = null, timer = 0, busy = false, C = null, list = [], t1 = 0, w0 = Date.now(), ok0 = Date.now(), fly = null;
+    var H = { id: myId(), boot: hex(3), g: '', me: on.me, ready: false, err: '', state: 'lobby' }, dead = false, team = null, out = [], seen = SEEN, peers = {}, latest = null, timer = 0, busy = false, C = null, list = [], soon = false, t1 = 0, w0 = Date.now(), ok0 = Date.now(), fly = null;
     function P(id) { return peers[id] || (peers[id] = { id: id, pc: null, ch: null, open: false, last: Date.now(), gone: false }); }
     // ---- 中継：自分の置き場所に「今の自分＋まだ届いていないかもしれない伝言」を書き、ほかの人の物を読む ----
     async function beat() {
@@ -27,7 +28,8 @@
         });
         if (H.state === 'lobby' && on.list) on.list(list.filter(function (o) { return o.d.st === 'lobby'; }).map(function (o) { return { id: o.id, me: o.d.me }; }), list.some(function (o) { return o.d.st === 'play'; }), list.filter(function (o) { return o.d.st === 'play' && !(o.d.me && o.d.me.e); }).map(function (o) { return o.id; }));
       } catch (e) { H.err = String(e && e.message || e); if (on.list && H.state === 'lobby') on.list([]); }
-      busy = false; if (dead) return; var far = !team || team.some(function (id) { return id !== H.id && !P(id).open; }); timer = setTimeout(beat, Math.max(250, (H.err ? 3000 : !team ? 1300 : far ? 1300 : on.pace && on.pace() || 9000) - (Date.now() - t0)));
+      if (!dead && !H.err && team && on.busy) on.busy(list.filter(function (o) { return o.d.st === 'play' && !(o.d.me && o.d.me.e) && team.indexOf(o.id) < 0; }).map(function (o) { return o.id; }));
+      busy = false; if (dead) return; if (soon) { soon = false; timer = setTimeout(beat, 60); return; } var far = !team || team.some(function (id) { return id !== H.id && !P(id).open; }); timer = setTimeout(beat, Math.max(250, (H.err ? 3000 : !team ? 1300 : far ? 1300 : on.pace && on.pace() || 9000) - (Date.now() - t0)));
     }
     function wake() { Object.keys(peers).forEach(function (id) { peers[id].last = Date.now(); }); }
     function zz() { return !!(on.zz && team && on.zz()) || undefined; }
@@ -51,6 +53,7 @@
     H.send = function (m, to, relay) { (to ? [to] : team ? team.filter(function (x) { return x !== H.id; }) : list.map(function (o) { return o.id; })).forEach(function (id) { var p = P(id); if (!relay && p.open && p.ch.readyState === 'open') { try { p.ch.send(JSON.stringify(m)); return; } catch (e) {} } MYNO = Math.max(MYNO + 1, Date.now()); out.push({ n: MYNO, to: id, m: m, at: Date.now() }); }); if (!busy) { clearTimeout(timer); timer = setTimeout(beat, 60); } };
     H.fast = function (m) { latest = m; var s = JSON.stringify(m); (team || []).forEach(function (id) { var p = peers[id]; if (p && p.open && p.ch.readyState === 'open' && p.ch.bufferedAmount < 20000) try { p.ch.send(s); } catch (e) {} }); };
     H.lock = function (ids, g) { team = ids.slice(); H.g = g; H.state = 'play'; latest = null; t1 = Date.now(); ids.forEach(function (id) { if (id !== H.id) { var p = P(id); p.last = t1; p.gone = p.z = false; p.asked = 0; } }); };
+    H.poke = function () { if (busy) { soon = true; return; } clearTimeout(timer); timer = setTimeout(beat, 60); };   // 自分の様子（me）が変わった時、次の回を待たずに中継へ書く
     H.direct = function (id) { return !!(peers[id] && peers[id].open); };
     var watch = setInterval(function () { if (dead) return; var nw = Date.now(), slept = nw - w0 > 5000; w0 = nw; if (slept || nw - ok0 > 11000 && nw - ok0 < 60000) wake();   // 伏せていた後・自分のネットが切れている間（1分まで）は、みんなを だまったと数えない
       Object.keys(peers).forEach(function (id) { var p = peers[id]; if (p.open && p.ch.readyState === 'open') try { p.ch.send(JSON.stringify({ _: 1, g: H.g, z: zz() })); } catch (e) {} if (team && team.indexOf(id) >= 0 && !p.gone && Date.now() - p.last > GONE) { p.gone = true; if (on.lost) on.lost(id); } }); }, 1500);
