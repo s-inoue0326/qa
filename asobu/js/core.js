@@ -607,6 +607,9 @@
     C.digMax = R.digMat;
 
     // ---- かう（そうびと くすりは まちの おみせで コインで。ブロックは おうちだけに使う） ----
+    // 武器と防具の値段（rules.json の nedan）。day＝何日分のコインか。敵のコインと同じ式で、レベルといっしょに上がる
+    C.nedan = function (it) { var v = R.nedan.base * it.day * (1 + (it.lv - 1) * R.coinPerFoeLv), u = v < 100 ? 10 : v < 1000 ? 50 : v < 10000 ? 100 : 1000; return Math.round(v / u) * u; };
+    R.items.forEach(function (i) { if (i.day) i.coin = C.nedan(i); });
     C.items = function (k) { return R.items.filter(function (i) { return i.k === k && !i.wait && !i.off; }); };   // 並びは表の順。wait＝絵がまだ無い物
     // s.have＝買った武器と服。買った物は残り、いつでも持ち替えられる。?v=74 より前の記録は、今の装備までの物を全部持っていることにする（前は店の順に買う決まりだったため。add＝後から増やした物）
     C.haveInit = function (s) { if (s.have) return; s.have = {}; ['w', 'a'].forEach(function (k) { var now = G.find(R.items, s.hero[k]); C.items(k).forEach(function (x) { if (x.id === s.hero[k] || !x.add && now && x.v <= now.v) s.have[x.id] = 1; }); }); };

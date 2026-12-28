@@ -92,7 +92,7 @@
     D.open = function (st, right) { var p = D.front(st), i = D.boxAt(st, p.x, p.y); if (!i) return []; st.items.splice(st.items.indexOf(i), 1); var ev = [{ t: 'get', k: i.k, type: i.t, n: D.take(st, i) }]; if (right != null) D.asked(st, right); else if (st.open) keep(st); return ev; };
     D.coin = function () { return 0; };                                        // 使う側が入れる：D.coin(id) ＝ 1体のコイン
     D.pay = function (st, f) { var c = Math.max(1, Math.round(D.coin(f.id) * V.coin * (f.half ? 0.5 : 1))); st.now.coin += c; return c; };
-    D.take = function (st, i) { var c; if (i.k === 'coin') { c = Math.max(3, Math.round(D.coin(st.pool[0]))); st.now.coin += c; return c; } if (i.k === 'pot') { st.now.pot++; return 1; } c = int(st, 1, 2); st.now.bag[i.t] = (st.now.bag[i.t] || 0) + c; return c; };
+    D.take = function (st, i) { var c; if (i.k === 'coin') { c = Math.max(3, Math.round(D.coin(st.pool[0]) * V.boxCoin)); st.now.coin += c; return c; } if (i.k === 'pot') { st.now.pot++; return 1; } c = int(st, 1, 2); st.now.bag[i.t] = (st.now.bag[i.t] || 0) + c; return c; };
     // 主人公への道のり（0＝主人公のマス）。敵のいるマスは通れない
     function road2(st) { var g = {}, q = [[st.x, st.y]], n = 0; g[st.x + ',' + st.y] = 0; while (n < q.length) { var c = q[n++], v = g[c[0] + ',' + c[1]]; if (v > 14) break; Object.keys(DIR).forEach(function (k) { var x = c[0] + DIR[k][0], y = c[1] + DIR[k][1], s = x + ',' + y; if (g[s] == null && D.go(st, x, y)) { g[s] = v + 1; q.push([x, y]); } }); } return g; }
     function foes(st, ev) {
