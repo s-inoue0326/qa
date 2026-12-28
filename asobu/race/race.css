@@ -231,7 +231,7 @@
 @media (max-width:600px){.rc-ans:has(>:nth-child(4)){grid-template-columns:1fr 1fr}}
 
 /* 先に問題が終わった子：2台＝選ぶボタン2つ（同じ大きさ）、走っている間の札。1台＝その人の画面だけ練習走行 */
-.rc-2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;width:100%;margin-bottom:22px}.rc .rc-2 button{display:grid;justify-items:center;align-content:center;gap:2px;min-height:96px;padding:8px 6px;white-space:normal}.rc-2 svg{height:40px;width:auto}.rc-2 b{font-size:24px;line-height:1.9}.rc-2 span{font-size:17px;line-height:1.5}
+.rc-2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;width:100%;margin-bottom:22px}.rc .rc-2 button{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-content:center;gap:2px;min-height:96px;padding:8px 6px;white-space:normal}.rc-2 svg{height:40px;width:auto}.rc-2 b{font-size:24px;line-height:1.9}.rc-2 span{font-size:17px;line-height:1.5}
 .rc-pre,.rc-dl{position:absolute;left:50%;transform:translateX(-50%);margin:0;background:rgba(43,35,64,.8);color:#fff;border-radius:12px;padding:2px 16px;white-space:nowrap;pointer-events:none}.rc-pre{top:auto;bottom:calc(18px + var(--b));font-size:24px}.rc-dl{bottom:calc(16px*var(--f));font-size:max(18px,calc(24px*var(--f)))}
 .dr .rc-pr,.dr .rc-pi .rc-pl,.dr .rc-rank,.dr .rc-lap{display:none}
 @media (max-width:600px){.rc-2 b{font-size:20px}.rc-2 span{font-size:15px}.rc-pre{top:calc(70px + var(--t));bottom:auto;font-size:20px}}
