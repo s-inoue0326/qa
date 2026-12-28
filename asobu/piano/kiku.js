@@ -16,7 +16,7 @@
     function tune(t) { return raw.length && t - raw[raw.length - 1].t < 0.75 || song(); }   // 曲かどうか：新しい音が鳴って0.75秒の間か、この3秒に半音以上ちがう高さが2つ。鳴りっぱなしのうなりは、新しい音にならない（ちょうど2倍・3倍などは、1つの音の倍音かもしれないので数えない）。raw＝room に関係なく聞き分けた音。room で消えた音も数えないと、弾いているのに room が上がり、上がるほど聞こえなくなる
     function hum(f) { return f < 330 && [50, 60].some(function (h) { return Math.abs(f - Math.round(f / h) * h) < 0.8; }); }   // 家電のうなり（電気の50・60Hzの倍）。ピアノの音はこの範囲では1Hz以上はなれている
     for (i = 0; i < N; i++) w[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (N - 1));
-    // x＝いちばん新しい N 個の音、t＝秒。返す物：on 弾いている、hit 今あたらしい音が鳴った、hz その高さ、share 高さの動かない音の割合、vol 大きさ
+    // x＝いちばん新しい N 個の音、t＝秒。返す物：on 弾いている、hit 今あたらしい音が鳴った、hz その高さ、share 高さの動かない音の割合、vol 大きさ、loud 聞き分けられるだけの大きさがある
     return function (x, t) {
       var s = 0, all = 0, l = [], v, d, y; for (i = 0; i < N; i++) { v = x[i]; s += v * v; re[i] = v * w[i]; im[i] = 0; } var vol = Math.sqrt(s / N); fft(re, im);
       for (i = A - 1; i <= B + 1; i++) { v = mag[i] = re[i] * re[i] + im[i] * im[i]; if (i >= A && i <= B) all += v; }
@@ -39,7 +39,7 @@
       var share = all ? Math.min(1, st / all) : 0; if (hit && share > K.share) raw.push({ t: t, f: hit }); while (raw.length && raw[0].t < t - 3) raw.shift(); if (!loud) { hit = 0; share = 0; } if (share > K.share) ev.push(t); while (ev.length && ev[0] < t - K.win) ev.shift();
       if (ev.length >= K.need && t - ev[ev.length - 1] < 0.2) last = t; var on = t - last < K.hold;
       if (hit && (share <= K.share || t - lastOn < K.gap)) hit = 0; if (hit) { lastOn = t; hs.push({ t: t, f: hit }); } while (hs.length && hs[0].t < t - 3) hs.shift(); if (hs.length > 1 && hs[hs.length - 2].t > t - 2) last = Math.max(last, hs[hs.length - 1].t); on = on || t - last < K.hold;   // 音が2つ続けて鳴ったら、すぐ「弾いている」
-      return { on: on, hit: hit > 0, hz: hit, share: share, vol: vol, room: room };
+      return { on: on, hit: hit > 0, hz: hit, share: share, vol: vol, room: room, loud: loud && vol > K.floor };
     };
   }
   g.Kiku = { N: N, STEP: STEP, K: K, make: make };
