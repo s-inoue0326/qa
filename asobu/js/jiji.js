@@ -24,15 +24,16 @@
     if (!strs(x.kid, 2, 3, 26)) return '小さい子の文'; if (x.kid.some(function (t) { return KJ.test(t); })) return '小さい子の文に漢字';
     if (!quiz(x.c, 3) || !str(x.c[2], 48)) return '確かめ'; if (!quiz(x.kc, 2) || KJ.test(JSON.stringify(x.kc))) return '小さい子の確かめ';
     if (!Array.isArray(x.q) || !str(x.q[0], 44) || !str(x.q[1], 20)) return '思い出す問い';
-    if (x.img && (!/^img\/[a-z0-9_-]+\.(webp|jpg)$/.test(x.img) || !str(x.cr, 90))) return '写真の出どころ';
+    if (!x.img && !str(x.e, 8)) return '絵が無い'; if (x.img && (!/^img\/[a-z0-9_-]+\.(webp|jpg)$/.test(x.img) || !str(x.cr, 90))) return '写真の出どころ';
     if (!Array.isArray(x.src) || x.src.length < 2 || !x.src.every(function (a) { return Array.isArray(a) && str(a[0], 60) && /^https:\/\//.test(a[1]); })) return '出典が2つない';
     return '';
   };
   Jiji.clean = function (j) { return j && j.v === 1 && Array.isArray(j.l) ? j.l.filter(function (x) { return !x.off && !Jiji.why(x); }) : null; };
   // 今日の話。今日の分が無ければ、2日前までの、まだ見ていない一番新しい話
+  // それも無ければ、予備の話（y:1。日付に関係のない「知っておきたい話」）を1つ。話を作れなかった日のため
   Jiji.pick = function (l, s, day) {
     var seen = (s.jiji && s.jiji.l || []).map(function (y) { return y[0]; });
-    return l.filter(function (x) { var n = days(x.d, day); return n === 0 || n > 0 && n <= 2 && seen.indexOf(x.id) < 0; }).sort(function (a, b) { return a.d < b.d ? 1 : -1; })[0] || null;
+    return l.filter(function (x) { if (x.y) return false; var n = days(x.d, day); return n === 0 || n > 0 && n <= 2 && seen.indexOf(x.id) < 0; }).sort(function (a, b) { return a.d < b.d ? 1 : -1; })[0] || l.filter(function (x) { return x.y && seen.indexOf(x.id) < 0; })[0] || null;
   };
   // 旅人が話しに来るか。n＝今日解いた数、min＝何問で来るか。1日に1回だけ
   Jiji.due = function (l, s, day, n, min) { if (n < min || s.jiji && s.jiji.d === day) return null; var x = Jiji.pick(l, s, day); return Jiji.isNew(s, x) ? x : null; };
@@ -58,9 +59,9 @@
     var HI = { 1: 'ついたち', 2: 'ふつか', 3: 'みっか', 4: 'よっか', 5: 'いつか', 6: 'むいか', 7: 'なのか', 8: 'ようか', 9: 'ここのか', 10: 'とおか', 14: 'じゅうよっか', 20: 'はつか', 24: 'にじゅうよっか' };
     // 1日・20日などは数字ごと読むので、ふりがなも数字ごと付ける
     function date(d) { var n = +d.slice(8), m = +d.slice(5, 7) + '月《がつ》'; return HI[n] ? K(m) + '<ruby>' + n + '日<rt>' + HI[n] + '</rt></ruby>' : K(m + n + '日《にち》'); }
-    function pic(x) { return x.img ? '<figure class="jj-f"><img src="' + E.esc((E.base == null ? BASE : E.base) + x.img) + '" alt="" onerror="this.parentNode.remove()"><figcaption class="noruby novb">' + E.esc(x.cr) + '</figcaption></figure>' : ''; }
+    function pic(x) { return x.img ? '<figure class="jj-f"><img src="' + E.esc((E.base == null ? BASE : E.base) + x.img) + '" alt="" onerror="this.parentNode.remove()"><figcaption class="noruby novb">' + E.esc(x.cr) + '</figcaption></figure>' : '<div class="jj-e" aria-hidden="true">' + E.esc(x.e) + '</div>'; }   // 使ってよい写真が無い話は、大きな絵文字（e）
     function pop(html) { var o = E.el('<div class="ov mid"><div class="panel jj">' + html + '</div></div>'); document.body.appendChild(o); return o; }
-    function head(x) { return '<div class="jj-h"><b>📰 ' + (E.s().small ? 'きょうの おはなし</b></div>' : K(x.k) + '</b><span>' + date(x.d) + '</span></div>'); }
+    function head(x) { return '<div class="jj-h"><b>📰 ' + (E.s().small ? 'きょうの おはなし</b></div>' : K(x.k) + '</b>' + (x.y ? '' : '<span>' + date(x.d) + '</span>') + '</div>'); }
     // 1画面だけ出して、押されたら消す。返事は押した物の番号
     function step(html, btns, cls) {   // 出てすぐの押しは数えない（連打で、読まずに進んだり、問いを見ずに答えを選んだりしないように）
       return new Promise(function (ok) {
