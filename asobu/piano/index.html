@@ -93,16 +93,18 @@ table{border-collapse:collapse;width:100%;font-size:16px;min-width:560px}td,th{b
     });
   }
   // s があれば、マイクはそのままで音の仕組みだけ作り直す
+  var opens = 0;   // 何回目の open か。古い回の返事が、後から始めた回の音の設定を戻さないように
   async function open(o) {
     o = o || {}; if (mic && !o.n) return; if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('none');
-    var g = gen, s = o.s || null; se('play-and-record');   // 音の種類を先に決め、途中で切りかわらないようにする
+    var g = gen, s = o.s || null, my = ++opens; se('play-and-record');   // 音の種類を先に決め、途中で切りかわらないようにする
     var A = ctx(), a, m;   // さわった時に作る
     try {
       if (!s) s = await ask(o.n ? 8000 : 0);
+      if (g !== gen) throw new Error('gone');
       if (g === gen && !(await wake(A))) { A.close().catch(function () {}); A = ctx(); if (!(await wake(A))) throw new Error('sleep ' + A.state); }
       if (g !== gen) throw new Error('gone');
       a = A.createAnalyser(); m = { A: A, s: s, n: a, x: new Float32Array(Kiku.N), f: Kiku.make(A.sampleRate), src: A.createMediaStreamSource(s), re: o.n || 0, at: now(), t0: o.t0 || now(), ok: now(), c: -1, z: o.z || 0, fix: false }; a.fftSize = Kiku.N; m.src.connect(a);   // スピーカーにはつながない。ここで失敗しても、下でマイクを切る
-    } catch (e) { if (s && !o.s) s.getTracks().forEach(function (t) { t.stop(); }); A.close().catch(function () {}); if (g !== gen && !mic) se('auto'); throw e; }
+    } catch (e) { if (s && !o.s) s.getTracks().forEach(function (t) { t.stop(); }); A.close().catch(function () {}); if (g !== gen && !mic && my === opens) se('auto'); throw e; }
     mic = m; s.getTracks()[0].onended = function () { mend('ended'); };
     A.onstatechange = function () { if (mic === m && !m.fix && A.state !== 'running') { mark('state'); A.resume().catch(function () {}); } };   // 戻らない時は、下の listen が気づいて mend へ
   }
