@@ -1802,10 +1802,10 @@
       return '<div class="panel stc' + (me ? ' my' : '') + '"><div class="stp"><img src="' + a.idle + '" alt=""' + (a.flip ? ' class="fl"' : me ? ' class="' + (isGirl() ? '' : 'he2') + '"' : '') + '></div>' + (me ? '<div class="sth"><h2>' : '<div class="grow"><h2>') + esc(me ? h.name : C.nameOf(s, id)) + ' <small>レベル' + h.lv + '</small></h2><div class="sub">' + (me ? (C.bar(s).gift ? '次のごほうびまで' : '次のレベルまで') + '経験値 ' + C.bar(s).left : tp(m.type) + '　' + R.roles[m.role].name + 'が得意' + (C.isKid(id) ? '　進化 ' + C.stage(s, id) + '／3' : '')) + '</div>' + (me ? '</div><div class="grow stg3">' : '') + table(u, cur)
         + (me ? '<div class="steq">' + ['w', 'a'].map(function (k) { var z = it(k); return '<div>' + (z.id === 'w0' ? '' : '<img src="' + ART.item[k].replace('{id}', z.id) + '" alt="">') + '<span>' + z.name + '<small>' + (k === 'a' ? 'ぼうぎょ' : 'こうげき') + ' ＋' + z.v + (z.type ? '・' + R.types[z.type] : '') + '</small></span></div>'; }).join('') + '</div>' : '') + (ms.length ? '<div class="stm">' + ms.map(function (x) { return '<span>' + (x.type ? blk(x.type) : '') + x.name + ' <small>' + (eff(x) || power(x)) + '・MP ' + C.cost(s, me ? 'hero' : 'friend', x) + '</small></span>'; }).join('') + '</div>' : '') + '</div></div>';
     }
-    var html = '<div class="top"><div class="me" style="font-size:22px">ステータス</div>' + (now ? '' : '<button id="mv">技を選ぶ</button>') + '' + BK + '</div><div class="scr"><div class="in2 stl">' + card('hero') + (now ? '' : '<div class="panel lp" id="lp"><h2>できたブロック</h2><p>数えています…</p></div>') + [s.friend].concat(s.friends.filter(function (f) { return f !== s.friend; })).map(card).join('') + '<div class="panel sub">こうげき：技と武器の威力　ぼうぎょ：受けるダメージを減らす　まほう：魔法の威力　すばやさ：よけるタイミングが広がる</div></div></div>';
+    var html = '<div class="top"><div class="me" style="font-size:22px">ステータス</div>' + (now ? '' : '<button id="sbb">装備</button><button id="mv">技を選ぶ</button>') + '' + BK + '</div><div class="scr"><div class="in2 stl">' + card('hero') + (now ? '' : '<div class="panel lp" id="lp"><h2>できたブロック</h2><p>数えています…</p></div>') + [s.friend].concat(s.friends.filter(function (f) { return f !== s.friend; })).map(card).join('') + '<div class="panel sub">こうげき：技と武器の威力　ぼうぎょ：受けるダメージを減らす　まほう：魔法の威力　すばやさ：よけるタイミングが広がる</div></div></div>';
     if (now) return new Promise(function (ok) { var o = el('<div class="ov sto">' + html + '</div>'); document.body.appendChild(o); on('#bk', function () { Sound.play('tap'); o.remove(); ok(); }, o); });
     show(html); power2($('#lp'));
-    on('#bk', back); on('#mv', function () { moves('hero', function () { status(back); }); });
+    on('#bk', back); on('#sbb', function () { soubi('w', function () { status(back); }); }); on('#mv', function () { moves('hero', function () { status(back); }); });
   }
   function weakData(full) { var d = new Date(); d.setDate(d.getDate() - 90); return Kiroku.since(GameSave.id(), d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2)).then(function (l) { return Bunseki.make(l, { unit: function (b, st) { return (full ? unitFull : unitName)(b, st).replace(/けた$/, 'けたの計算'); }, sum: Kiroku.sum }); }); }
   function unitName(b, st) { return unitFull(b, st).replace(/（\d年）|^[12]年 /, ''); }   // 学年は、子どもが見る所には出さない
@@ -1852,6 +1852,9 @@
       grade: function () { return Math.max(1, Math.min(6, +(s.pack && s.pack.g) || +C.gradeNow(s) || 1)); }, home: hx.shelf, shelf: hx.shelf, hon: { of: hx.of, pad: hx.pad }, data: hx.data, put: hx.put, url: hx.url, date: hx.date });
   }
   var NK = null;
+  var SB = null;
+  function soubi(k, back) { SBK = back || field; SB = SB || Soubi.make({ s: function () { return s; }, C: C, R: R, ART: ART, $: $, on: on, show: show, BK: BK, blk: blk, save: save, T: T, hero: function () { return heroArt(); }, play: function (n) { Sound.unlock(); Sound.play(n); }, back: function () { SBK(); } }); SB.open(k); }   // 装備の画面
+  var SBK = null;
   function mise() { return MI = MI || Mise.make({ s: function () { return s; }, at: function () { return scene; }, C: C, R: R, ART: ART, $: $, $$: $$, friendArt: friendArt, esc: esc, on: on, el: el, show: show, ask: ask, coins: coins, blk: blk, BK: BK, save: save, log: log, today: today, dressUp: dressUp, gohan: naka(), done: function () { field(); } }); }
   // 目の前に来ると下に出る札：[名前, 何をする所か, 絵（場所か絵文字）, 屋根の札（ひらがな）]。「話す」で開く相手（walk.near）と、いつも同じ物を出す
   // 声は、読み上げが自動の時だけ、同じ所は1回だけ（途中で切れた時は、次に来た時にもう1回まで）。SAID＝読んだ回数、9＝最後まで読んだ
