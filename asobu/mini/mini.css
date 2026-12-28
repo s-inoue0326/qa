@@ -341,3 +341,6 @@ body:has(>.ov.qd [data-z]) .mi :is(.mi-bk,.mi-ps,.mi-vo,.mi-as){visibility:hidde
 /* 4〜5けたの答え：4つ横だと字がボタンからはみ出す・2行に割れるので、2つずつ2段に。小さい画面の3択は字を小さく */
 .mi-ans.mi-w4:has(>:nth-child(4)){grid-template-columns:1fr 1fr}.mi .mi-ans.mi-w4 button{white-space:nowrap}
 @media (max-width:480px){.mi .mi-ans.mi-w4:not(:has(>:nth-child(4))) button{font-size:22px;padding-left:2px;padding-right:2px}}
+/* 6字より長い言葉の答えは2列に（3列だと3行に割れる。kotae2 の Astra3） */
+.mi-ans.mi-wl{grid-template-columns:1fr 1fr}
+@media (max-width:480px){.mi-ans.mi-wl{grid-template-columns:1fr}}
