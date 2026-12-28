@@ -71,13 +71,13 @@
     //  A.paper＝紙で遊んでいるか。A.desk(なぞの名前, x, z, 何問か, f(いま何問目まで解けたか)) … 紙の台を置く。とびのると 問題が出る。解いた数は W.q.pp に残る。まちがえても 解き終われば 先へ進む（一度も まちがえなかったかだけ 残す）
     var DM = {}; function dm(c) { return DM[c] || (DM[c] = keep(new T3.MeshLambertMaterial({ color: c }))); }
     var ended = false, asking = false; function paper() { return !!(X.opt.kami && !X.small && W && !W.q.nk); }
-    function desk(id, x, z, n, f) {
+    function desk(id, x, z, n, f, free) {   // free＝紙が無い時に呼ぶ（宝箱など、なぞでない物。島は作り直さず、そのまま先へ進む）
       var w = W, q = w.q, o = { id: id, x: x, z: z }, y = top(Math.floor(x), Math.floor(z)), g = new T3.Group(), m = new T3.Mesh(new T3.BoxGeometry(1.7, 0.18, 1.7), dm('#ff8a1f')), r = new T3.Mesh(new T3.BoxGeometry(1.95, 0.1, 1.95), dm('#fff6dc')); q.pp = q.pp || {}; m.position.y = 0.1; r.position.y = 0.05; m.userData.g = r.userData.g = 1; g.add(m, r); at(g, x, y, z); w.g.add(g);
       var c = canvas(128, 128), k = c.getContext('2d'); k.lineWidth = 8; k.lineJoin = 'round'; k.fillStyle = '#fff'; k.strokeStyle = '#2b2340'; k.beginPath(); k.rect(24, 10, 80, 108); k.fill(); k.stroke(); k.strokeStyle = '#58b7f2'; k.lineWidth = 7; [36, 56, 76].forEach(function (v) { k.beginPath(); k.moveTo(38, v); k.lineTo(90, v); k.stroke(); }); k.fillStyle = '#ff5a1f'; k.font = '900 38px ' + FONT; k.fillText('？', 50, 110); var s = new T3.Sprite(new T3.SpriteMaterial({ map: tex(c), transparent: true, alphaTest: 0.1 })); s.scale.set(1.5, 1.5, 1); g.add(s); o.s = s; w.dk0.push(o);
       o.b = plate(x, y, z, 1.7, 1.7, 0.18, function () {
         if (asking || o.end) return; asking = true; W.idle = 0; save(); X.snd('charge');
         Promise.resolve().then(function () { return X.opt.kami({ id: D.id }); }).catch(function (e) { console.error(e); return null; }).then(function (a) {
-          asking = false; if (ended || W !== w || mode !== 'play') return; if (!a) { q.nk = 1; var p0 = p.safe || p; busy = false; an = []; world({ q: q, found: w.found, miss: w.miss, at: [p0.x, p0.y + 0.05, p0.z, p.yaw] }); save(); told = {}; return; }
+          asking = false; if (ended || W !== w || mode !== 'play') return; if (!a && free) { free(); a = { ok: true }; } if (!a) { q.nk = 1; var p0 = p.safe || p; busy = false; an = []; world({ q: q, found: w.found, miss: w.miss, at: [p0.x, p0.y + 0.05, p0.z, p.yaw] }); save(); told = {}; return; }
           if (!a.ok) w.miss[id] = (w.miss[id] || 0) + 1; q.pp[id] = (q.pp[id] || 0) + 1; X.snd('get'); X.burst(x, y + 1.6, z, 20, 5); X.tip(''); tipS = ''; if (q.pp[id] >= n) { o.end = true; w.box.splice(w.box.indexOf(o.b), 1); w.g.remove(g); w.dk0.splice(w.dk0.indexOf(o), 1); s.material.map.dispose(); s.material.dispose(); } f(q.pp[id]); save();
         });
       }, g); return o;

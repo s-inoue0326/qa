@@ -8,7 +8,7 @@ function look(l, id, small, had) {
 }
 const at = m => k => (m.at || (m.NihonMap || m.SekaiMap).at)[k - 1], atN = at(M), atS = at(M2);
 for (let i = 0; i < 600; i++) { const small = i % 3 === 0, hard = i % 3 === 1, lv = small ? 'k' : hard ? 'd' : 'b';
-  const a = O.chizu(N.make(lv).map(o => o.k), N, { at: atN, small, hard }); look(a, 'nihon', small); look(a, 'nihon', small, O.choose(a, 1)); look(O.chizu(S.make(lv).map(o => o.k), S, { at: atS, small, hard, flags: true, flat: '地図の 上で、'.replace('地図', '地図《ちず》').replace('上', '上《うえ》') }), 'sekai', small); look(O.kusa(K.make(lv).l.map(o => o.k), K), 'kusa', small); look(O.hosi(H.R.map(r => r[1][i % r[1].length]), H), 'hosi', small); }
+  const a = O.chizu(N.make(lv).map(o => o.k), N, { at: atN, small, hard }); look(a, 'nihon', small); look(a, 'nihon', small, O.choose(a, 1)); look(O.chizu(S.make(lv).map(o => o.k), S, { at: atS, wide: (M2.SekaiMap || M2).w, small, hard, flags: true, flat: '地図の 上で、'.replace('地図', '地図《ちず》').replace('上', '上《うえ》') }), 'sekai', small); look(O.kusa(K.make(lv).l.map(o => o.k), K), 'kusa', small); look(O.hosi(H.R.map(r => r[1][i % r[1].length]), H, { small }), 'hosi', small); }
 // 方角：代表の組を 地図の数字で確かめる
 O.chizu([1, 2], N, { at: atN }).filter(o => o.g === 'muki').forEach(o => { if (!o.a.startsWith('南')) bad('北海道→青森', o.a); });
 console.log(ng ? ng + 'こ NG' : '全部よい（' + n + '問）'); process.exit(ng ? 1 : 0);
