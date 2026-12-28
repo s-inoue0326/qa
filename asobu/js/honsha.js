@@ -38,17 +38,20 @@
 
   // ---- カメラ ---- 四角は目安。見つからなくても、丸いボタンでいつでも撮れる（自動では撮らない：何冊かを並べる時があるため）
   H.camera = function (o) {
-    var b = el('<div class="hs-c"><video playsinline muted></video><svg aria-hidden="true"><polygon points="" fill="rgba(255,225,77,.18)" stroke="#ffe14d" stroke-linejoin="round"/></svg><p class="hs-t"></p><button class="noic hs-x" aria-label="やめる">✕</button><button class="noic hs-s" aria-label="撮る"></button></div>'), v = b.querySelector('video'), sv = b.querySelector('svg'), pg = b.querySelector('polygon'), tx = b.querySelector('.hs-t'), st = null, tm = 0, end = false, q = null, at = 0;
+    var b = el('<div class="hs-c"><video playsinline muted></video><svg aria-hidden="true"><polygon points="" fill="rgba(255,225,77,.18)" stroke="#ffe14d" stroke-linejoin="round"/></svg><p class="hs-t"></p><button class="noic hs-x" aria-label="やめる">✕</button><button class="noic hs-s" aria-label="撮る"></button></div>'), v = b.querySelector('video'), sv = b.querySelector('svg'), pg = b.querySelector('polygon'), tx = b.querySelector('.hs-t'), eye = null, tm = 0, end = false, q = null, at = 0;
     document.body.appendChild(b); tx.textContent = 'カメラを開いているよ';
     return new Promise(function (ok) {
-      function hide() { if (document.hidden) fin(null); }
-      function fin(r) { if (end) return; end = true; clearInterval(tm); document.removeEventListener('visibilitychange', hide); if (st) st.getTracks().forEach(function (t) { t.stop(); }); v.srcObject = null; b.remove(); ok(r); }
+      function fin(r) { if (end) return; end = true; clearInterval(tm); if (eye) eye.close(); b.remove(); ok(r); }
       b.querySelector('.hs-x').addEventListener('click', function () { fin(null); });
-      b.querySelector('.hs-s').addEventListener('click', function () { if (end || !v.videoWidth) return; var c = fit(v, v.videoWidth, v.videoHeight, EDGE); if (H.blank(c)) { c.width = 0; tx.textContent = '暗くて見えないよ。明るい所で撮ってね'; at = Date.now() + 1500; return; } if (root.Sound) root.Sound.play('tap'); fin(c); });
-      document.addEventListener('visibilitychange', hide);
-      navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 } } }).then(function (s) { if (end) return s.getTracks().forEach(function (t) { t.stop(); }); st = s; v.srcObject = s; return v.play().then(function () { if (end) return; tx.textContent = o.t; tm = setInterval(watch, 260); }); }).catch(function (e) { if (end) return; console.error(e); no = true; fin('ng'); });
+      b.querySelector('.hs-s').addEventListener('click', function () { if (end || !eye || !eye.live || !v.videoWidth) return; var c = fit(v, v.videoWidth, v.videoHeight, EDGE); if (root.Cam.black(c) || H.blank(c)) { c.width = 0; tx.textContent = '暗くて見えないよ。明るい所で撮ってね'; at = Date.now() + 1500; return; } if (root.Sound) root.Sound.play('tap'); fin(c); });
+      eye = root.Cam.hold({ video: v, box: b,   // 途中で止まったら、自分でつなぎ直す（cam.js）
+        get: function () { return navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 } } }); },
+        ok: function () { if (end) return; at = 0; q = null; tx.textContent = o.t; if (!tm) tm = setInterval(watch, 260); },
+        lost: function () { q = null; pg.setAttribute('points', ''); tx.textContent = 'カメラをつなぎ直しているよ。待ってね'; },
+        stuck: function () { tx.textContent = 'カメラが止まったよ。真ん中のボタンを押してね'; },
+        fail: function () { if (end) return; no = true; fin('ng'); } });
       function watch() {
-        var w = v.videoWidth, h = v.videoHeight, f, now = Date.now(); if (end || !w || v.readyState < 2) return; try { f = root.Scan.cover(v, w, h, 200); } catch (e) { return console.error(e); }
+        var w = v.videoWidth, h = v.videoHeight, f, now = Date.now(); if (end || !eye || !eye.live || !w || v.readyState < 2) return; try { f = root.Scan.cover(v, w, h, 200); } catch (e) { return console.error(e); }
         if (f) { q = q && root.Scan.move(f.q, q) < 0.04 ? q.map(function (p, i) { return [(p[0] + f.q[i][0]) / 2, (p[1] + f.q[i][1]) / 2]; }) : f.q; at = Math.max(at, now); } else if (now - at > 800) q = null;
         sv.setAttribute('viewBox', '0 0 ' + w + ' ' + h); pg.setAttribute('stroke-width', Math.max(w, h) / 150); pg.setAttribute('points', q ? q.map(function (p) { return Math.round(p[0] * w) + ',' + Math.round(p[1] * h); }).join(' ') : ''); if (now >= at) tx.textContent = q ? 'いいね！ 丸いボタンを押してね' : o.t;
       }

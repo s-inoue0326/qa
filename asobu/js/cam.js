@@ -1,0 +1,46 @@
+// カメラの映像を、止まらせない部品（宿題を撮る toru/・本だな honsha.js・レースのQR link.js が使う）
+// iPad の Safari は、ページが何もしなくてもカメラを止める事がある（アドレス欄のカメラの絵に斜線が付き、映像が真っ黒になる。本人の写真 2026-12-29 7:47）
+// 止まったカメラは、ページからは動かせない。一度切って、開き直す（WebKit bug 269846・272704 で報告されている直り方）
+//   var c = Cam.hold({ video, box, get: function (n) → Promise<MediaStream>（n＝続けて何回目のつなぎ直しか）,
+//                      ok: function (初めてか), lost: function (わけ), stuck: function (), fail: function (e) })
+//   c.live … 映っているか（撮る前に必ず見る）  c.close() … 終わる  Cam.black(canvas) … 真っ黒な絵か
+// 自動のつなぎ直しは続けて2回まで。だめなら、box に「もういちど カメラ」の大きいボタンを出す。撮った写真には触らない
+(function (root) {
+  'use strict';
+  var D = document, K = { tick: 400, mute: 900, first: 6000, tries: 2, calm: 10000, froze: 4000 }, Cam = root.Cam = {};
+  Cam.K = K;
+  function cut(s) { if (s) s.getTracks().forEach(function (t) { t.stop(); }); }
+  function note(why, v) { try { var l = JSON.parse(localStorage.getItem('cam_log') || '[]'); l.push({ t: new Date().toISOString(), w: why, s: v.videoWidth + 'x' + v.videoHeight }); localStorage.setItem('cam_log', JSON.stringify(l.slice(-10))); } catch (e) {} }   // 何が起きたかを、この端末に10回分だけ残す
+  Cam.black = function (c) { var s = D.createElement('canvas'), x = s.getContext('2d'), d, i, m = 0; s.width = s.height = 16; x.drawImage(c, 0, 0, 16, 16); d = x.getImageData(0, 0, 16, 16).data; for (i = 0; i < d.length; i += 4) m = Math.max(m, d[i], d[i + 1], d[i + 2]); return m < 6; };
+  Cam.hold = function (o) {
+    var v = o.video, st = null, tr = null, gen = 0, n = 0, since = 0, muted = 0, seen = 0, frames = 0, last = 0, froze = false, first = true, end = false, btn = null, me = { live: false };
+    function off() { gen++; me.live = false; cut(st); st = tr = null; }
+    function hide() { if (btn) btn.remove(); btn = null; }
+    function count(g) { if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(function () { if (g !== gen) return; frames++; count(g); }); }
+    function shown() { return !!tr && tr.readyState === 'live' && !tr.muted && v.videoWidth > 0 && v.readyState >= 2; }
+    async function go() {
+      off(); hide(); var g = gen, s, t0; try { s = await o.get(n); } catch (e) { if (end || g !== gen) return; console.error(e); if (first) { me.close(); return o.fail(e); } return again(); }
+      if (end || g !== gen) return cut(s);
+      st = s; tr = s.getVideoTracks()[0]; v.srcObject = s; var p = v.play(); if (p && p.catch) p.catch(function () {}); t0 = Date.now();
+      while (!shown()) { await new Promise(function (ok) { setTimeout(ok, 100); }); if (end || g !== gen) return; if (Date.now() - t0 > K.first) { note('no-picture', v); return again(); } }
+      me.live = true; since = Date.now(); muted = 0; frames = seen = 0; last = Date.now(); count(g); var f = first; first = false; o.ok(f);
+    }
+    function again() { if (n >= K.tries) return stuck(); n++; var g = gen; setTimeout(function () { if (!end && g === gen) go(); }, 500 * n); }
+    function stuck() {
+      off(); hide(); btn = D.createElement('button'); btn.type = 'button'; btn.className = 'cam-r noic'; btn.textContent = '📷 もういちど カメラ'; btn.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;min-width:min(300px,84%);min-height:96px;padding:12px 22px;font-size:clamp(20px,6vw,26px);font-weight:900;white-space:nowrap;border-radius:20px;border:4px solid #fff;background:#ff8a1f;color:#fff;box-shadow:0 6px 0 rgba(0,0,0,.35)';
+      btn.addEventListener('click', function () { n = K.tries; if (o.lost) o.lost('tap'); go(); }); o.box.appendChild(btn); if (o.stuck) o.stuck();
+    }
+    function lost(why) { note(why, v); if (Date.now() - since > K.calm) n = 0; off(); if (o.lost) o.lost(why); again(); }
+    function look() {
+      if (end || D.hidden || !me.live || !tr) return; var now = Date.now();
+      if (tr.readyState === 'ended') return lost('ended');
+      if (tr.muted) { muted = muted || now; if (now - muted > K.mute) lost('muted'); return; } muted = 0;   // 一瞬だけ止まって、自分でもどる事もある
+      if (v.paused) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+      if (frames !== seen) { seen = frames; last = now; } else if (seen && !froze && now - last > K.froze) { froze = true; lost('froze'); }   // 絵が進まない時。まちがって切り続けないように、1回だけ
+    }
+    function vis() { if (end) return; if (D.hidden) { off(); hide(); if (o.lost) o.lost('hidden'); } else if (!st) { n = 0; go(); } }   // 見えない間は切る。もどったら、つなぎ直す
+    var tm = setInterval(look, K.tick); D.addEventListener('visibilitychange', vis);
+    me.close = function () { if (end) return; end = true; clearInterval(tm); D.removeEventListener('visibilitychange', vis); off(); hide(); v.srcObject = null; };
+    go(); return me;
+  };
+})(this);

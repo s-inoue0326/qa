@@ -11,8 +11,8 @@
     function int(st, a, b) { return a + Math.floor(rnd(st) * (b - a + 1)); }
     function pick(st, l) { return l[Math.floor(rnd(st) * l.length)]; }
     function dist(a, b) { return Math.abs(a.x - b.x) + Math.abs(a.y - b.y); }
-    // o = { seed, foes: 出る子の id, friend: 仲間の属性, hp: HPの割合, mode: 難しさ, coin: 敵1体のコイン(tier)→数, few: 小さい子（敵を少なめに） }
-    D.start = function (o) { var st = { seed: o.seed >>> 0, f: 0, pool: o.foes.slice(), type: o.friend, mode: o.mode, hp: o.hp, coin: 0, got: 0, bag: {}, now: { coin: 0, bag: {}, pot: 0 }, pot: 0, n: 0, few: o.few ? 1 : 0, over: '' }; D.next(st); return st; };
+    // o = { seed, foes: 出る子の id, friend: 仲間の属性, hp: HPの割合, mode: 難しさ, coin: 敵1体のコイン(tier)→数, qfew: 小さい子（扉の問題だけ少なめ。敵の数・出方は全員同じ。本人 2026-12-29） }
+    D.start = function (o) { var st = { seed: o.seed >>> 0, f: 0, pool: o.foes.slice(), type: o.friend, mode: o.mode, hp: o.hp, coin: 0, got: 0, bag: {}, now: { coin: 0, bag: {}, pot: 0 }, pot: 0, n: 0, qfew: o.qfew ? 1 : 0, over: '' }; D.next(st); return st; };
 
     // ---- 階を作る。部屋を3×2に並べ、となりどうしを通路でつなぐ ----
     D.next = function (st) {
@@ -35,7 +35,7 @@
       for (i = 0; i < 6 && !d0; i++) { var r0 = rooms[(far + i) % 6]; if (r0 === rooms[from]) continue; var l = []; for (x = r0.x; x < r0.x + r0.w; x++) if (st.map[r0.y - 1][x] === '#') l.push(x); if (l.length) d0 = { x: pick(st, l), y: r0.y - 1 }; }
       if (!d0) { st.f--; return D.next(st); } st.door = d0; used[d0.x + ',' + (d0.y + 1)] = 1; put(st, d0.x, d0.y, 'D');
       var bag = tiers(st.f), pool = st.pool.slice();
-      st.next = V.spawn.first; st.sign = null; st.came = 0; for (i = 0; i < (st.few ? V.spawn.few.foes : V.foes); i++) { var r = rooms[(from + 1 + i % 5) % 6], p = spot(r), T = pick(st, bag), c = pool.filter(function (id) { return of(id).tier === T; }), id = pick(st, c.length ? c : pool), hp = V.hits[of(id).tier] || V.hits.m; if (p) st.foes.push({ i: st.n++, id: id, x: p.x, y: p.y, hp: hp, max: hp, on: false }); }
+      st.next = V.spawn.first; st.sign = null; st.came = 0; for (i = 0; i < V.foes; i++) { var r = rooms[(from + 1 + i % 5) % 6], p = spot(r), T = pick(st, bag), c = pool.filter(function (id) { return of(id).tier === T; }), id = pick(st, c.length ? c : pool), hp = V.hits[of(id).tier] || V.hits.m; if (p) st.foes.push({ i: st.n++, id: id, x: p.x, y: p.y, hp: hp, max: hp, on: false }); }
       [['coin'], ['coin'], [rnd(st) < 0.35 ? 'pot' : 'mat'], ['mat']].forEach(function (k, n) { var p = spot(rooms[(from + 1 + (n * 2 + st.f) % 5) % 6]); if (p) st.items.push({ k: k[0], x: p.x, y: p.y, t: pick(st, Object.keys(R.types).filter(function (t) { return !R.typesNew || R.typesNew.list.indexOf(t) < 0; })) }); });
       st.box = 1; chests(st); look(st); return st;
     };
@@ -105,7 +105,7 @@
     }
     // ---- 後から出てくる敵（rules.json の dungeon.spawn）。先に印（sign）が出て、sign 回動くと そこに現れる。同じ階に max 体まで。目の前（near 歩より近く）には出ない ----
     function spawn(st, ev) {
-      var S = V.spawn, F = st.few ? S.few : S, g, l, p, T, c, id, hp, f; if (st.next == null) st.next = S.first;
+      var S = V.spawn, F = S, g, l, p, T, c, id, hp, f; if (st.next == null) st.next = S.first;
       if (st.sign) {
         if (--st.sign.t > 0) return; p = st.sign; st.sign = null; st.next = int(st, F.every[0], F.every[1]) * (st.open ? S.open : 1); if (!D.go(st, p.x, p.y) || D.foeAt(st, p.x, p.y) || dist(p, st) < 2 || p.x === st.px && p.y === st.py) { st.next = 3; return; }
         T = pick(st, tiers(st.f)); c = st.pool.filter(function (x) { return of(x).tier === T; }); id = pick(st, c.length ? c : st.pool); hp = V.hits[of(id).tier] || V.hits.m; f = { i: st.n++, id: id, x: p.x, y: p.y, hp: hp, max: hp, on: true, sp: 1 }; st.foes.push(f); st.came = (st.came || 0) + 1; ev.push({ t: 'spawn', foe: f.i, id: id }); return;
@@ -124,7 +124,7 @@
     };
     // ---- 扉の問題。どこで解いてもよい（敵・宝箱の問題も入る）。5問で開き、この階で拾った物が自分の物になる ----
     D.need = function (st) { return Math.max(0, D.keys(st) - st.q); };
-    D.keys = function (st) { return st.few ? V.doorFew : V.door; };             // 扉の問題数（小さい子は少なめ）
+    D.keys = function (st) { return st.qfew || st.few ? V.doorFew : V.door; };   // st.few＝?v=136 までに入った、途中のダンジョンの印             // 扉の問題数（小さい子は少なめ）
     D.asked = function (st, right) { st.hp = Math.min(1, st.hp + (right ? V.doorHeal : V.fixed)); if (st.open) return false; st.q++; if (st.q >= D.keys(st)) { st.open = true; put(st, st.door.x, st.door.y, 'O'); keep(st); } return st.open; };
     function keep(st) { st.coin += st.now.coin; st.pot += st.now.pot; Object.keys(st.now.bag).forEach(function (t) { st.bag[t] = (st.bag[t] || 0) + st.now.bag[t]; }); st.now = { coin: 0, bag: {}, pot: 0 }; }
     D.keep = keep;
