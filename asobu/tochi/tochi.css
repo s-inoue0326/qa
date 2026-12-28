@@ -83,4 +83,4 @@
 .tc.tc-ob{--oy:calc(78px + var(--t))}.tc .obi{position:absolute;left:calc(10px + var(--l));top:var(--oy);z-index:2}.tc .ygi.ob{right:calc(12px + var(--r));top:var(--oy);z-index:2}.tc:not(.walk) .obi,.tc:not(.walk) .ygi.ob,.tc.tc-mo .obi,.tc.tc-mo .ygi.ob,.tc .ygi.ob[hidden]{display:none}
 .tc.tc-ob.walk .tc-q{top:var(--oy);left:calc(18px + var(--l) + var(--ob))}.tc.tc-ob.walk .tc-g{left:calc(88px + var(--l) + var(--ob))}.tc.tc-ob.walk .tc-q[hidden]+.tc-g{left:calc(18px + var(--l) + var(--ob))}
 @media(max-width:1000px) and (min-height:481px){.tc.tc-ob.walk:not(.town){--oy:calc(152px + var(--t))}}
-@media(max-height:480px){.tc.tc-ob{--oy:calc(66px + var(--t))}.tc .obi>div:not(:first-of-type){display:none}}   /* 横向きのスマホでは、歩く輪に重なるので、主人公の分だけ */
+@media(max-height:480px){.tc.tc-ob{--oy:calc(66px + var(--t))}.tc .obi>div:not(:first-of-type){display:none!important}}   /* 横向きのスマホでは、歩く輪に重なるので、主人公の分だけ */
