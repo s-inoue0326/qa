@@ -80,7 +80,7 @@
     var L = [], B = [];
     (function walk(n) {
       if (n.matches(SKIP) || !seen(n)) return; var btn = n.matches('button,a,[role=button]');
-      if (btn) { if (n.disabled && !n.closest('.g4')) return; return void (n.closest('.hd,.top') ? B : L).push({ t: tidy(plain(n)) || n.getAttribute('aria-label') || '', el: n, b: true }); }
+      if (btn) { if (n.disabled && !n.closest('.g4') || n.closest('.cmd.yom .g4')) return; return void (n.closest('.hd,.top') ? B : L).push({ t: tidy(plain(n)) || n.getAttribute('aria-label') || '', el: n, b: true }); }
       if (!n.querySelector('button,a,[role=button]') && !Array.prototype.some.call(n.children, function (c) { return BLOCK.test(c.tagName) && c.textContent.length > 40; }) || n.dataset.yo != null) { var t = tidy(plain(n)); if (t) L.push({ t: t, el: n }); return; }
       n.childNodes.forEach(function (c) { if (c.nodeType === 1) walk(c); else if (c.nodeType === 3 && c.nodeValue.trim()) L.push({ t: c.nodeValue }); });
     })(box);
