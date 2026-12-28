@@ -34,13 +34,13 @@
     var s = mk('svg', { viewBox: '0 0 760 420', preserveAspectRatio: 'xMidYMid slice' }, el), t0 = 0, id = 0, hit = 0, dead = false;
     if (o.bg) mk('image', { href: o.bg, x: 0, y: 0, width: 760, height: 420, preserveAspectRatio: 'xMidYMax slice' }, s);
     function im(u, x, y, w) { return mk('image', { href: u, x: x, y: y, width: w, height: w }, s); }
-    var m = [im(o.mon.idle, 20, 150, 250), im(o.mon.attack, 20, 150, 250)], f = [im(o.foe.idle, 510, 145, 220), im(o.foe.hit, 466, 101, 308), im(o.foe.ko, 466, 101, 308)], b = bag(s), cs = []; for (var i = 0; i < 10; i++) { cs.push(candy(s)); }
-    var pop = mk('path', { d: 'M0-70L18-24 66-32 32 4 60 44 14 32 0 78-14 32-60 44-32 4-66-32-18-24z', fill: '#ffd84d', stroke: '#e0195a', 'stroke-width': 5 }, s), n = mk('text', { x: 620, y: 125, 'font-size': 84, fill: '#e0195a', stroke: '#fff', 'stroke-width': 12, 'paint-order': 'stroke' }, s);
+    var m = [im(o.mon.idle, 20, 150, 250), im(o.mon.attack, 20, 150, 250)], f = o.big ? [im(o.foe.idle, 490, 125, 260), im(o.foe.hit, 490, 125, 260), im(o.foe.ko, 490, 125, 260)] : [im(o.foe.idle, 510, 145, 220), im(o.foe.hit, 466, 101, 308), im(o.foe.ko, 466, 101, 308)], b = bag(s), cs = []; for (var i = 0; i < 10; i++) { cs.push(candy(s)); }
+    var wall = o.wall ? mk('ellipse', { cx: 620, cy: 255, rx: 128, ry: 150, fill: 'rgba(120,230,255,.35)', stroke: '#e9fdff', 'stroke-width': 7 }, s) : null, pop = mk('path', { d: 'M0-70L18-24 66-32 32 4 60 44 14 32 0 78-14 32-60 44-32 4-66-32-18-24z', fill: '#ffd84d', stroke: '#e0195a', 'stroke-width': 5 }, s), n = mk('text', { x: 620, y: 125, 'font-size': 84, fill: '#e0195a', stroke: '#fff', 'stroke-width': 12, 'paint-order': 'stroke' }, s);
     function vis(e, v) { e.style.visibility = v ? 'visible' : 'hidden'; }
     function draw(t) {
       var k = Math.max(0, Math.min(10, Math.floor((t - 1150) / 190))); if (t < 900) { tr(b, 118 + 44, 20 + Math.min(1, t / 300) * 10, .9); b.h.style.transform = 'rotate(' + (t > 400 ? Math.sin(t / 35) * 5 : 0) + 'deg)'; b.h.style.transformOrigin = '62px 64px'; } vis(b, t < 900);
       vis(m[0], t < 850 || t > 3300); vis(m[1], t >= 850 && t <= 3300); cs.forEach(function (c, i) { var a = (t - 900 - i * 190) / 250, x = 215 + i % 5 * 5, y = 90; vis(c, t >= 900 && a < 1); if (a > 0) { x += (605 - x) * a; y += 160 * a - Math.sin(Math.PI * a) * 60; } else { x = 130 + i % 5 * 44; y = 50 + Math.floor(i / 5) * 46; } tr(c, x, y, 1.1); });
-      vis(f[0], !k); vis(f[1], k && k < 10); vis(f[2], k >= 10); f[1].style.transform = 'translateX(' + (Math.floor(t / 60) % 2 ? 8 : -4) + 'px)'; var q = (t - 1150 - (k - 1) * 190); vis(pop, k && q < (k === 10 ? 700 : 130)); tr(pop, 620, 255, k === 10 ? 1.9 : .8 + k * .05); n.textContent = k ? k : ''; n.setAttribute('font-size', k === 10 ? 116 : 78);
+      if (wall) vis(wall, k < 10); vis(f[0], !k); vis(f[1], k && k < 10); vis(f[2], k >= 10); f[1].style.transform = 'translateX(' + (Math.floor(t / 60) % 2 ? 8 : -4) + 'px)'; var q = (t - 1150 - (k - 1) * 190); vis(pop, k && q < (k === 10 ? 700 : 130)); tr(pop, 620, 255, k === 10 ? 1.9 : .8 + k * .05); n.textContent = k ? k : ''; n.setAttribute('font-size', k === 10 ? 116 : 78);
       if (k > hit && !loop && o.sound) o.sound(k === 10 ? 'win' : 'put'); hit = k;
     }
     function tick(now) { if (dead || !s.isConnected) return; if (!t0) t0 = now; var t = now - t0; draw(t); if (t > 4400) { if (loop) { t0 = now; hit = 0; } else { if (done) done(); return; } } id = requestAnimationFrame(tick); }
@@ -58,9 +58,11 @@
   // 音の出ない、とても短い音。さわった すぐ後に1回鳴らしておくと、iPad でも あとから声を出せる
   var MU = 'data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQgAAACAgICAgICAgA==';
 
+  function unlock(a) { a.src = MU; var p = a.play(); if (p && p.catch) p.catch(function () {}); }
+
   function play(o) {
-    var box = o.box, R = o.rnd || Math.random, at = Math.max(0, Math.min(2, o.at || 0)), res = { at: at, clear: false, n: 0, ok: 0, w: [] }, au = new Audio(), dead = false, last = '', S = function (n) { if (o.sound) o.sound(n); }, seen = {}, stop = null, over, cur = 0, want = '';
-    au.src = MU; var mp = au.play(); if (mp && mp.catch) mp.catch(function () {}); ON = function (n) { if (n === want && !dead) say(n); };
+    var box = o.box, R = o.rnd || Math.random, at = Math.max(0, Math.min(2, o.at || 0)), res = { at: at, clear: false, n: 0, ok: 0, w: [] }, au = o.au || new Audio(), dead = false, last = '', S = function (n) { if (o.sound) o.sound(n); }, seen = {}, stop = null, over, cur = 0, want = '';
+    if (!o.au) unlock(au); ON = function (n) { if (n === want && !dead) say(n); };
     if (!document.getElementById('sgcss')) { var c = document.createElement('style'); c.id = 'sgcss'; c.textContent = CSS; document.head.appendChild(c); }
     box.innerHTML = '<div class="sg noruby novb noic"><div class="sgh"><button data-x>✕ やめる</button><div class="sgr"></div></div><div class="sgb"><div class="sge"></div><svg role="img" aria-label="アメと ふくろ"></svg></div><div class="sgs"><button data-r aria-label="もう1かい きく">🔊</button><span></span></div><div class="sgk"></div></div>';
     var W = box.firstChild, $ = function (q) { return W.querySelector(q); }, svg = $('.sgb>svg'), st = null, ends = new Promise(function (ok) { over = function () { if (dead) return; dead = true; ON = null; au.pause(); if (stop) stop(); root.removeEventListener('resize', fit); document.removeEventListener('visibilitychange', vis); W.remove(); ok(res); }; });
@@ -151,10 +153,12 @@
     async function s3() { for (var k = 0, n = 0; k < 2 && n - k < 3; n++) { var q = make(); st = null; $('.sgb').classList.add('big'); eq(q); say('q3'); var v = await pad(q); res.n++; if (v === q.z) { k++; res.ok++; await good(q, k === 2 ? 'y2' : 'y1', k === 2); continue; } res.w.push([q.t * 10 + q.o, q.b, v]); S('no'); await hands(q, 'm1'); } return k >= 2; }
 
     async function run() {
-      var ld = load(o); ld.catch(function () {});
+      var ld = load(o), d, g; ld.catch(function () {});
+      // one＝石を1つだけ（宝の番人 bannin.js から）。始める前と終わりの札は、番人の場面が受けもつ
+      if (o.one) { await ld; cur = at; $('.sgh .sgr').innerHTML = road(at); var y = await [s1, s2, s3][at](); if (dead) return; if (y !== false) rec(); else res.stop = true; return over(); }
       // 始める前：もらえる わざを、動く絵で見せる。残りの石の数も
-      var d = card('<h2>' + (at ? 'つづきから！ あと ' + (3 - at) + 'つ' : 'しゅぎょうで わざを もらおう！') + '</h2><div class="mv"></div><p>アメだま 10れんぱつ</p><div class="rd sgr">' + road(at) + '</div><p class="t">' + (at ? 'あと ' + (3 - at) + 'つで もらえるよ（1つ 1ぷんくらい）' : '3つ クリアで もらえるよ（1つ 1ぷんくらい）') + '</p><div class="row"><button class="go" data-g="1">▶ ' + (at ? 'つづける' : 'はじめる') + '</button><button data-g="0">あとで</button></div><small>こえ VOICEVOX:九州そら</small>', 'in'); stop = waza(d.querySelector('.mv'), o, true); say(at ? 'i2' : 'i1');
-      var g = await pick(d); stop(); d.remove(); if (g === '0') return over(); await ld;
+      d = card('<h2>' + (at ? 'つづきから！ あと ' + (3 - at) + 'つ' : 'しゅぎょうで わざを もらおう！') + '</h2><div class="mv"></div><p>アメだま 10れんぱつ</p><div class="rd sgr">' + road(at) + '</div><p class="t">' + (at ? 'あと ' + (3 - at) + 'つで もらえるよ（1つ 1ぷんくらい）' : '3つ クリアで もらえるよ（1つ 1ぷんくらい）') + '</p><div class="row"><button class="go" data-g="1">▶ ' + (at ? 'つづける' : 'はじめる') + '</button><button data-g="0">あとで</button></div><small>こえ VOICEVOX:九州そら</small>', 'in'); stop = waza(d.querySelector('.mv'), o, true); say(at ? 'i2' : 'i1');
+      g = await pick(d); stop(); d.remove(); if (g === '0') return over(); await ld;
       for (var k = at; k < 3; k++) {
         cur = k; $('.sgh .sgr').innerHTML = road(k); var r = await [s1, s2, s3][k](); if (dead) return;
         if (r === false) { d = card('<h2>きょうは ここまで</h2><div class="rd sgr">' + road(res.at) + '</div><p>つづきは とっておくね</p><div class="row"><button class="go" data-g="0">おわる</button></div>'); say('z1'); await pick(d); return over(); }
@@ -168,5 +172,5 @@
     run().catch(function (e) { console.error(e); over(); });
     return ends;
   }
-  root.Shugyou = { play: play, load: load, mark: mark, waza: waza };
+  root.Shugyou = { play: play, load: load, mark: mark, waza: waza, unlock: unlock, kit: { mk: mk, tr: tr, candy: candy, bag: bag, say: SAY, au: AU, css: CSS, on: function (f) { ON = f; } } };
 })(window);
