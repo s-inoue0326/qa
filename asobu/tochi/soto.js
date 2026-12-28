@@ -76,7 +76,7 @@
     return CM[K] = o;
   }
   // 灯台の宝箱は 2階のへやの中（naka.js の todai2 の x）。IN＝へやの場所（世界のずっと東）
-  var IN = 1000, BOX = { umi: [IN + 68, 0, 2] };
+  var IN = 1000, BOX = root.TochiNaka ? { umi: [IN + 68, 0, 2] } : {};
   // 灯台のドアの前・屋上（どちらも 町のほうへ回した後の、本当の場所）
   function tower() { var m = BY.umi, at = function (x, z) { var q = spin('umi', x, z); return [m.x + q[0] + 0.5, m.z + q[1] + 0.5]; }, d = at(0, 0), f = at(0, 1), s = at(3, -1.4), h = at(-2.6, 0.6); return { door: { k: 'todai1', x: d[0], y: m.h, z: d[1], dx: Math.round(f[0] - d[0]), dz: Math.round(f[1] - d[1]) }, top: { at: [s[0], m.h + 11, s[1]], yaw: SPIN.umi * Math.PI / 2, hatch: h, c: at(0, -2), y: m.h + 11 } }; }
   function chestAt(k) { if (BOX[k]) return { x: BOX[k][0], y: BOX[k][1], z: BOX[k][2] }; var m = BY[k], q = spin(k, CHEST[0], CHEST[2]); return { x: m.x + q[0], y: m.h, z: m.z + q[1] }; }
@@ -169,18 +169,18 @@
     // 体力の棒。のこりの数ごとに1枚だけ作る
     function bar(n) { if (BAR[n]) return BAR[n]; var c = document.createElement('canvas'), x = c.getContext('2d'), i; c.width = 128; c.height = 36; x.fillStyle = '#2b2340'; x.fillRect(0, 0, 128, 36); for (i = 0; i < HP; i++) { x.fillStyle = i < n ? '#ff5a5f' : '#6d6780'; x.fillRect(6 + i * 118 / HP, 6, 118 / HP - 4, 24); } BAR[n] = new T3.CanvasTexture(c); BAR[n].colorSpace = T3.SRGBColorSpace; return BAR[n]; }
     function birth(p) {
-      var l = opt.foes ? opt.foes(p.b) : []; if (!l.length) { p.wait = 5; return; } var f = { p: p, d: l[p.i % l.length], b: p.b, chest: p.chest, x: p.x, z: p.z, y: p.y, hp: HP, t: hash(p.i, 3, 5) * 9, a: 0, go: 0, hit: 0, die: 0, kx: 0, kz: 0 }; foes.push(f); p.f = f;
+      var l = opt.foes ? opt.foes(p.b) : []; if (!l.length) { p.wait = 5; return; } var f = { p: p, d: l[p.i % l.length], b: p.b, chest: p.chest, x: p.x, z: p.z, y: p.y, hp: p.hp || HP, t: hash(p.i, 3, 5) * 9, a: 0, go: 0, hit: 0, die: 0, kx: 0, kz: 0 }; foes.push(f); p.f = f;
       if (!p.chest) { f.item = o.V.item(C.KEY[opt.gift[p.b]].id); f.item.scale.multiplyScalar(0.95); f.beam = new T3.Mesh(BEAM, beam(p.b)); f.beam.position.set(p.gx, p.gy + 4.5, p.gz); o.scene.add(f.item); o.scene.add(f.beam); }
       art(f.d, function (t) { if (f.dead) return; if (!t) { f.die = 1; f.p.wait = f.chest ? 1e9 : 60; return; } f.top = (f.chest ? 3 : 2.5) * t.up + 0.3; f.s = root.Nakama3d.make({ T3: T3, data: null, tx: { idle: t.t, joy: t.t }, tall: p.chest ? 3 : 2.5, still: o.still }); o.scene.add(f.s.o); f.h = new T3.Sprite(new T3.SpriteMaterial({ map: bar(f.hp), transparent: true, depthTest: false })); f.h.scale.set(1.25, 0.35, 1); f.h.visible = false; o.scene.add(f.h); });
     }
-    function gone(f) { f.dead = 1; if (f.p.f === f) f.p.f = null; if (f.item) { o.scene.remove(f.item); f.item.children.forEach(function (m) { m.geometry.dispose(); }); o.scene.remove(f.beam); } if (f.s) { o.scene.remove(f.s.o); f.s.close(); o.scene.remove(f.h); f.h.material.dispose(); } }
+    function gone(f) { f.dead = 1; f.p.hp = f.die ? 0 : f.hp; if (f.p.f === f) f.p.f = null; if (f.item) { o.scene.remove(f.item); f.item.children.forEach(function (m) { m.geometry.dispose(); }); o.scene.remove(f.beam); } if (f.s) { o.scene.remove(f.s.o); f.s.close(); o.scene.remove(f.h); f.h.material.dispose(); } }
     function live(f, q, dt) {
       f.t += dt; f.hit = Math.max(0, f.hit - dt); var dx = q.x - f.x, dz = q.z - f.z, d = Math.hypot(dx, dz), see = d < 8 && Math.abs(q.y - f.y) < 4, tx = f.p.x, tz = f.p.z, v = 0, leash = f.chest ? 1.4 : 3; if (f.item) { f.item.position.set(f.p.gx, f.p.gy + 0.75 + (o.still ? 0 : Math.sin(f.t * 2) * 0.12), f.p.gz); if (!o.still) f.item.rotation.y = f.t; }
       if (f.die) { f.die += dt; if (f.s) { var u = Math.min(1, f.die / 0.5); f.s.o.scale.setScalar(1); f.s.tick(dt, { x: f.x, y: f.y + (o.still ? 0 : Math.sin(u * Math.PI) * 0.8), z: f.z, floor: f.y, joy: 0 }); f.s.fade(1 - u); } return f.die > 0.55; }
       if (see) { tx = q.x; tz = q.z; if (!f.saw) { f.saw = 1; o.snd('tap'); } v = d > 2.1 ? (o.small ? 1.6 : 2.2) : 0; } else { f.saw = 0; if ((f.go -= dt) < 0) { f.go = 1.4 + Math.random() * 2.2; f.a = Math.random() * 6.3; f.stop = Math.random() < 0.45; } tx = f.p.x + Math.cos(f.a) * leash * 0.7; tz = f.p.z + Math.sin(f.a) * leash * 0.7; v = f.stop ? 0 : 1; }
       if (opt.calm || o.still) v = 0; var ex = tx - f.x, ez = tz - f.z, e = Math.hypot(ex, ez), nx = f.x + f.kx * dt, nz = f.z + f.kz * dt; f.kx *= Math.exp(-dt * 8); f.kz *= Math.exp(-dt * 8); if (v && e > 0.1 && !f.hit) { nx += ex / e * Math.min(e, v * dt); nz += ez / e * Math.min(e, v * dt); }
       var b = Math.hypot(nx - f.p.x, nz - f.p.z); if (b > leash) { nx = f.p.x + (nx - f.p.x) / b * leash; nz = f.p.z + (nz - f.p.z) / b * leash; } if ((nx !== f.x || nz !== f.z) && okay(nx, nz) && Math.abs(gy(Math.floor(nx), Math.floor(nz)) - f.y) < 1.2) { f.x = nx; f.z = nz; } f.y += (gy(Math.floor(f.x), Math.floor(f.z)) - f.y) * Math.min(1, dt * 9);
-      if (f.s) { f.s.tick(dt, { x: f.x, y: f.y, z: f.z, floor: f.y, look: [q.x, q.z], joy: 0 }); f.s.tint(f.hit > 0 && !o.still && Math.floor(f.hit * 14) % 2 ? '#ff8a80' : day ? '#ffffff' : '#c9cff2'); f.h.visible = d < 11; f.h.position.set(f.x, f.y + f.top, f.z); } return false;
+      if (f.s) { f.s.tick(dt, { x: f.x, y: f.y, z: f.z, floor: f.y, look: [q.x, q.z], joy: 0 }); f.s.tint(f.hit > 0 && !o.still && Math.floor(f.hit * 14) % 2 ? '#ff8a80' : day || f.x > IN - 100 ? '#ffffff' : '#c9cff2'); f.h.visible = d < 11; f.h.position.set(f.x, f.y + f.top, f.z); } return false;
     }
     // たたいた時に当たる相手（いちばん近い1体）。向きは見ない
     S.hit = function (q) { var b = null, bd = 2.9; foes.forEach(function (f) { var d = Math.hypot(f.x - q.x, f.z - q.z); if (f.s && !f.die && d < bd && Math.abs(f.y - q.y) < 2.6) { bd = d; b = f; } }); return b; };

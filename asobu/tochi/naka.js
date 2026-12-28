@@ -23,7 +23,7 @@
 
   // o＝{ T3, scene, V, C, still, snd, day(), tall(), fade(f), out(目じるしの番号のない k → 出る場所), top＝灯台の上 { at:[x,y,z], yaw, hatch:[x,z], c:[x,z], y }, msg }
   function make(o) {
-    var T3 = o.T3, K = o.V.kit, C = o.C, N = { room: null, at: null }, g = null, zones = [], armed = null, busy = false, ray = null, spin = 0, WHITE = [1, 1, 1], L1 = [1, 1, 1, 1], L0 = [0, 0, 0, 0], signs = {};
+    var T3 = o.T3, K = o.V.kit, C = o.C, N = { room: null, at: null }, g = null, zones = [], armed = null, busy = false, ray = null, spin = 0, turn = 0, WHITE = [1, 1, 1], L1 = [1, 1, 1, 1], L0 = [0, 0, 0, 0], signs = {};
     function sign(t, a) {                                                          // やじるしと ひらがな。a＝向き（上 0、下 1）
       if (signs[t]) return signs[t]; var c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 256; c.height = 112; x.fillStyle = '#ffe27a'; x.strokeStyle = '#4a2f1a'; x.lineWidth = 8; x.beginPath(); x.rect(6, 6, 244, 100); x.fill(); x.stroke(); x.fillStyle = '#4a2f1a'; x.save(); x.translate(54, 56); if (a) x.rotate(Math.PI); x.beginPath(); [[0, -34], [30, 0], [12, 0], [12, 32], [-12, 32], [-12, 0], [-30, 0]].forEach(function (p) { x.lineTo(p[0], p[1]); }); x.fill(); x.restore(); x.font = '900 50px sans-serif'; x.textBaseline = 'middle'; x.fillText(t, 94, 59, 146); var m = new T3.CanvasTexture(c); m.colorSpace = T3.SRGBColorSpace; return signs[t] = m;
     }
@@ -46,21 +46,22 @@
     }
     function drop() { if (!g) return; o.scene.remove(g); g.traverse(function (m) { if (m.geometry && !m.isSprite) m.geometry.dispose(); if (m.isSprite) m.material.dispose(); }); g = null; N.room = null; zones = []; }
     // へやの中は いつも明るい。まわりは 暗い色
-    N.look = function () { if (!N.room) return; o.V.day(true); o.scene.background = new T3.Color('#2a2438'); };
+    N.look = function () { if (!N.room) return; o.V.day(true); o.lamp(); o.scene.background = new T3.Color('#2a2438'); };
     function place(A, x, y, z, yaw, aim) { A.player.put(x, y + 0.02, z, yaw); A.cam.aim = aim || null; A.cam.snap(yaw); if (o.moved) o.moved(); }
-    function room(A, k, from) { drop(); var i = NO[k], X = build(i, from), r = ROOM[i], x = W / 2, z = D - 2.3; if (from === 'down') { x = r.map[0].indexOf('u') + 1; z = 3.9; } else if (r.down) { x = 6.4; z = D - 2.2; } place(A, X + x, 0, z, 0, { yaw: 0, pitch: o.tall() ? 0.95 : 0.82, dist: o.tall() ? 11 : 8.6 }); }
+    function room(A, k, from) { drop(); var i = NO[k], X = build(i, from), r = ROOM[i], x = W / 2, z = D - 2.3; if (from === 'down') { x = r.map[0].indexOf('u') + 1; z = 3.9; } else if (r.down) { x = 6.4; z = D - 2.2; } place(A, X + x, 0, z, 0, {}); N.size(A); }
+    N.size = function (A) { if (N.room && A) A.cam.aim = { yaw: 0, pitch: o.tall() ? 0.95 : 0.82, dist: o.tall() ? 11 : 8.6 }; };        // 画面を回した時も 合わせ直す
     // 灯台の上：外の世界の 本物の灯台の てっぺんに立つ。海の方を見る
-    function top(A) { drop(); o.V.day(o.day()); var t = o.top; N.at = 'top'; place(A, t.at[0], t.at[1], t.at[2], t.yaw, { yaw: t.yaw, pitch: 0.24, dist: 5.6 }); zones = [{ t: 'todai2', x: t.hatch[0], z: t.hatch[1], r: 0.8, from: 'down' }]; if (!N.sg) { N.sg = new T3.Group(); board('したへ', 1, t.hatch[0], t.at[1] + 1.5, t.hatch[1], N.sg); var u = new K.Out(); box(u, [t.hatch[0] - 0.6, t.at[1] + 0.01, t.hatch[1] - 0.6], [t.hatch[0] + 0.6, t.at[1] + 0.06, t.hatch[1] + 0.6], null, 1, K.rgb('#3a2413')); N.sg.add(new T3.Mesh(K.geo(u), K.M)); } o.scene.add(N.sg); o.msg('灯台《とうだい》の てっぺんだ！<br>海《うみ》が 見《み》えるよ。', 3600); }
+    function top(A) { drop(); o.V.day(o.day()); o.lamp(); var t = o.top; N.at = 'top'; place(A, t.at[0], t.at[1], t.at[2], t.yaw, { yaw: t.yaw, pitch: 0.24, dist: 5.6 }); zones = [{ t: 'todai2', x: t.hatch[0], z: t.hatch[1], r: 0.8, from: 'down' }]; if (!N.sg) { N.sg = new T3.Group(); board('したへ', 1, t.hatch[0], t.at[1] + 1.5, t.hatch[1], N.sg); var u = new K.Out(); box(u, [t.hatch[0] - 0.6, t.at[1] + 0.01, t.hatch[1] - 0.6], [t.hatch[0] + 0.6, t.at[1] + 0.06, t.hatch[1] + 0.6], null, 1, K.rgb('#3a2413')); N.sg.add(new T3.Mesh(K.geo(u), K.M)); } o.scene.add(N.sg); o.msg('灯台《とうだい》の てっぺんだ！<br>海《うみ》が 見《み》えるよ。', 3600); }
     function untop() { if (N.at !== 'top') return; N.at = null; zones = []; if (N.sg) o.scene.remove(N.sg); }
-    function go(A, f) { busy = true; armed = null; o.snd('tap'); o.fade(function () { f(); armed = false; busy = false; }); }
+    function go(A, f) { var n = ++turn; busy = true; armed = null; o.snd('tap'); o.fade(function () { if (n !== turn) return; try { f(); } finally { armed = false; busy = false; } }); }   // 幕の間に「家へ」を押したら、入るのをやめる
     // ドアから入る。door＝{ k, x, z, dx, dz }（ドアのまん中と、外の向き）
     N.enter = function (A, door) { N.door = door; go(A, function () { untop(); room(A, door.k); }); };
-    N.leave = function (A) { var was = N.room || N.at; drop(); untop(); if (was) { o.V.day(o.day()); if (A) A.cam.aim = null; } busy = false; };
+    N.leave = function (A) { turn++; var was = N.room || N.at; drop(); untop(); if (was) { o.V.day(o.day()); o.lamp(); if (A) A.cam.aim = null; } busy = false; };
     N.solid = wallAt; Object.defineProperty(N, 'busy', { get: function () { return busy; } }); Object.defineProperty(N, 'zones', { get: function () { return zones; } });
     // 屋上で 明かりをつける
     N.near = function (q) { if (N.at !== 'top' || ray && ray.visible) return null; return Math.hypot(q.x - o.top.c[0], q.z - o.top.c[1]) < 3.4 ? N : null; };
     N.shine = function () {
-      if (!ray) { ray = new T3.Group(); var m = new T3.MeshBasicMaterial({ color: '#fff2a0', transparent: true, opacity: 0.3, depthWrite: false, side: T3.DoubleSide, fog: false }), c = new T3.CylinderGeometry(3.6, 0.3, 46, 12, 1, true); c.rotateZ(-Math.PI / 2); c.translate(23.6, 0, 0); c.rotateZ(0.1); [0, 1].forEach(function (i) { var b = new T3.Mesh(c, m); b.rotation.y = i * Math.PI; ray.add(b); }); ray.position.set(o.top.c[0], o.top.y + 2.4, o.top.c[1]); o.scene.add(ray); } ray.visible = true; spin = 40;
+      if (!ray) { ray = new T3.Group(); var m = new T3.MeshBasicMaterial({ color: '#fff2a0', transparent: true, opacity: 0.2, depthWrite: false, fog: false }), c = new T3.CylinderGeometry(3.6, 0.3, 46, 12, 1, true); c.rotateZ(-Math.PI / 2); c.translate(23.6, 0, 0); c.rotateZ(0.1); [0, 1].forEach(function (i) { var b = new T3.Mesh(c, m); b.rotation.y = i * Math.PI; ray.add(b); }); ray.position.set(o.top.c[0], o.top.y + 2.4, o.top.c[1]); o.scene.add(ray); } ray.visible = true; spin = 20;
       o.snd('win'); o.msg('明《あ》かりが ついた！<br>灯台《とうだい》は 夜《よる》の海《うみ》で、船《ふね》に「ここが 陸《りく》だよ」と 光《ひかり》で 知《し》らせるよ。', 8000);
     };
     N.tick = function (dt, A) {
