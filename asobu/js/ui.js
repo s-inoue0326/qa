@@ -1613,7 +1613,7 @@
       // ひらがなのボタン（紙の「よみは？」）。五十音の表の並び。゛゜と小さい字は、最後に入れた字を変える
       function kana() {
         var K = ['わらやまはなたさかあ', 'をり゛みひにちしきい', 'んるゆむふぬつすくう', 'ーれ゜めへねてせけえ', '小ろよもほのとそこお'];
-        return '<div class="kyp"><div class="kyd"><output class="knv"></output><button class="er" data-kn="消す">消す</button><button class="go" data-kn="決定">決定</button></div><div class="kna">' + K.join('').split('').map(function (k) { return '<button data-kn="' + k + '"' + ('゛゜小ー'.indexOf(k) >= 0 ? ' class="mk"' : '') + '>' + (k === '小' ? 'ゃっ' : k) + '</button>'; }).join('') + '</div></div>';
+        return '<div class="kyp"><div class="kyd"><output class="knv"></output><button class="er" data-kn="消す">消す</button><button class="go" data-kn="決定">決定</button></div><div class="kna">' + K.join('').split('').map(function (k) { return '<button data-kn="' + k + '"' + ('゛゜小ー'.indexOf(k) >= 0 ? ' class="mk"' : '') + '>' + (k === '小' ? 'ゃっ' : /[゛゜]/.test(k) ? '<svg viewBox="0 0 24 24" role="img" aria-label="' + (k === '゛' ? 'てんてん' : 'まる') + '"><path d="' + (k === '゛' ? 'M6 7l5 8M13 4l5 8' : 'M12 6a6 6 0 1 0 .01 0z') + '"/></svg>' : k) + '</button>'; }).join('') + '</div></div>';
       }
       function kanaOn() {
         var v = '', out = $('.knv', cmd), SM = 'あぁいぃうぅえぇおぉつっやゃゆゅよょわゎ', MK = { '゛': ['かきくけこさしすせそたちつてとはひふへほう', 'がぎぐげござじずぜぞだぢづでどばびぶべぼゔ'], '゜': ['はひふへほ', 'ぱぴぷぺぽ'] };
