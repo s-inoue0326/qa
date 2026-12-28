@@ -237,13 +237,15 @@
 @media (max-width:600px){.rc-2 b{font-size:20px}.rc-2 span{font-size:15px}.rc-pre{top:calc(70px + var(--t));bottom:auto;font-size:20px}}
 .bot .rc-dl{bottom:auto;top:calc(16px*var(--f))}
 /* 計算メモを開いている間は、「もどる」を拡大ボタンから離して、左上の「ホーム」の横へ（本人 2026-12-28 の写真） */
-.mm-on .rc .rc-ov.ask>.rc-bk{right:auto;left:calc(74px + var(--l));min-height:40px;font-size:15px;padding:2px 9px 2px 6px}
-.rc-stay .rc-c .go{min-width:190px}
+.mm-on .rc .rc-ov.ask>.rc-bk{right:auto;left:calc(84px + var(--l));min-height:44px;font-size:15px;padding:2px 9px 2px 6px}
+.rc-stay .rc-c .go{min-width:190px}.rc-sm .rc-stay .rc-hint{font-size:20px}
+/* 正解に○、押したまちがいに×（色だけに頼らない） */
+.rc .rc-ans button{position:relative}.rc-ans button.ok::after,.rc-ans button.ng::after{position:absolute;right:4px;top:0;font-size:26px;line-height:1.2;font-weight:900}.rc-ans button.ok::after{content:'○';color:#137a2c}.rc-ans button.ng::after{content:'×';color:#c8372d}
 /* 小さい子の、絵と声の問題（ui.js の rcSmall） */
 .rc-art .rc-big{display:flex;flex-direction:column;align-items:center;gap:8px;line-height:1.1}
 .rc-ask .rc-hear{display:flex;align-items:center;gap:10px;min-height:48px;padding:4px 16px;font-size:24px}.rc-hear span{white-space:nowrap}.rc-ask .rc-hear svg{width:36px;height:36px;flex:none;color:#1c7ed6}
-.rc-pics{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;font-size:min(76px,11vh,12vw)}.rc-pics i{font-style:normal}.rc-pics.mn{display:grid;grid-template-columns:repeat(5,auto);font-size:min(62px,8.5vh,11vw);gap:4px 16px}.rc-pics.sq{flex-wrap:nowrap;font-size:min(56px,9vh,6.6vw);gap:min(10px,1vw)}.rc-pics.sh i{filter:brightness(0) opacity(.8)}
+.rc-pics{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;font-size:min(76px,11vh,12vw)}.rc-pics i{font-style:normal}.rc-pics.mn{display:grid;grid-template-columns:repeat(5,auto);font-size:min(62px,8.5vh,11vw);gap:4px 16px}.rc-pics.sq{flex-wrap:nowrap;font-size:min(56px,9vh,calc(74vw/var(--n)));gap:min(10px,1vw)}.rc-pics i.q{width:1.15em;border:3px dashed #b0703a;border-radius:12px;color:#b04300;text-align:center}.rc-pics.sh i{filter:brightness(0) opacity(.8)}
 .rc-art .rc-ans button{font-size:min(60px,9vh,12vw)!important;line-height:1.1;min-height:92px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
 .rc-art .rc-ans b{font-size:min(40px,7vh)}.rc-art .chd{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-width:86px}.rc-art .chd i{width:13px;height:13px;border-radius:50%;background:#ff8a3d}
 .rc-told{font-size:1.5em}.rc-told .chd{display:none}
-@media(max-height:480px){.rc-ask .rc-hear{min-height:38px;font-size:17px;padding:2px 10px}.rc-ask .rc-hear svg{width:26px;height:26px}.rc-art .rc-ans button{min-height:58px}.rc-art .chd{max-width:150px}.rc-art .chd i{width:8px;height:8px}}
+@media(max-height:480px){.rc-ask .rc-hear{min-height:38px;font-size:17px;padding:2px 10px}.rc-ask .rc-hear svg{width:26px;height:26px}.rc-art .rc-ans button{min-height:58px}.rc-art .chd{max-width:62px}.rc-art .chd i{width:8px;height:8px}}
