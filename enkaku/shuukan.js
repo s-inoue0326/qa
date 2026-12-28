@@ -73,8 +73,16 @@
   }
   function add(e) { e.preventDefault(); var i = box.querySelector('#shin'), t = clean(i.value), f = sel === 'dad' ? 'dad2' : pid(); if (!t) return; keep(f, [t, pic || ic(t)]); if (f === 'dad2') on = {}; if (Object.keys(on).length < 6) on[t] = 1; i.value = ''; i.blur(); pic = ''; was = ''; draw(); }
   // 中継がまだ新しくない時は、何も出さない。見に行っている間に「できた」を押したら、見に行った方の返事を捨てる（no）
-  async function look() { if (busy || off || document.hidden || !box.offsetParent && V) return; var me = ++no; try { var v = await O.call('shSee', []); if (me !== no) return; V = v; miss = false; } catch (e) { miss = true; if (/使えない|KEY_NG|NG_FN/.test(e && e.message)) { off = true; box.hidden = true; } } draw(); }
+  async function look() { if (busy || off || document.hidden || document.getElementById('top').hidden && V) return; var me = ++no; try { var v = await O.call('shSee', []); if (me !== no) return; V = v; miss = false; } catch (e) { miss = true; if (/使えない|KEY_NG|NG_FN/.test(e && e.message)) { off = true; box.hidden = true; } } draw(); if (root.Rimo && Rimo.draw) Rimo.draw(); }
   X.start = function (el, o) { box = el; O = o; el.hidden = true; el.addEventListener('click', tap); el.addEventListener('submit', add); root.addEventListener('resize', draw); look(); setInterval(look, 30000); setInterval(function () { if (root.Rimo && Rimo.sel && Rimo.sel() !== top || !V && !off && box.hidden) draw(); }, 300);   // 上のリモコンで1人を選んだら、ここも同じ子にする
     document.addEventListener('visibilitychange', function () { if (!document.hidden) look(); }); };
+  // 上のリモコンの1画面目に出す、今日の「できた」のボタン（習慣が始まっている子だけ）
+  X.tiles = function () { return off ? [] : !V ? null : kids().filter(function (k) { return V.p[k.key] && V.p[k.key].h; }).map(function (k) { var p = V.p[k.key]; return { key: k.key, label: k.label, name: p.h[0], pic: p.h[1], on: p.on.indexOf(V.t) >= 0, busy: QP.indexOf(k.key) >= 0 }; }); };
+  // 続けて何人分押しても、押した順に送る
+  var QP = [];
+  function next() { if (!QP.length) return; if (busy) return void setTimeout(next, 300); var k = QP[0], p = V && V.p[k]; if (!p) { QP.shift(); return next(); } send('shDo', { pid: k, day: V.t, on: p.on.indexOf(V.t) >= 0 ? 0 : 1 }).then(function () { QP.shift(); if (O.say) O.say(err); if (root.Rimo) Rimo.draw(); next(); }); }
+  X.press = function (k) { if (!V || QP.indexOf(k) >= 0) return; QP.push(k); if (QP.length === 1) next(); };
+  X.ok = function () { return !off; };
+  X.pick = function (k) { sel = k; sub = 'dad'; edit = stop = false; err = ''; on = {}; pic = ''; was = ''; draw(); };   // ＋を押した子の街を開く
   X.draw = draw;
 })(typeof window === 'undefined' ? globalThis : window);
