@@ -46,7 +46,8 @@
         function big(c, i, x, hot) { return '<button class="pyc c' + c + (hot ? ' rdy' : '') + '" data-' + x + '="' + i + '" aria-label="' + c + '">' + c + '</button>'; }
         function wrong() { miss++; Sound.play('dodge'); }
         function draw(msg) {
-          var h, need = Kai.parts(price), help = miss > 1;
+          var h, need = Kai.parts(price), help = miss > 1 || q.hint && price >= 1000;   // 1年は、4けたの金がくをまだ習っていないので、はじめから「何まい」を出す
+         
           if (q.kind === 'fuku') {
             h = head('<span data-yo="おなじ かずだけ、ふくろを だそう。">同じ数だけ 出そう</span>') + '<div class="pyn novb">' + '<i></i>'.repeat(q.n) + '</div>' + '<div class="pyt fk">' + Array(bag).fill(0).map(function (_, i) { return '<button data-r="' + i + '"' + (help && i >= q.n ? ' class="rdy"' : '') + ' aria-label="もどす"><i></i></button>'; }).join('') + '</div>'
               + (msg ? '<div class="pym">' + msg + '</div>' : '') + '<div class="row c"><button class="pyb' + (help && bag < q.n ? ' rdy' : '') + '" data-f="1" aria-label="ふくろを 1つ 出す"><i></i>＋1</button><button class="go' + (help && bag === q.n ? ' rdy' : '') + '" id="pok"' + (bag ? '' : ' disabled') + '>はい どうぞ</button>' + BACK + '</div>';
