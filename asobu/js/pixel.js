@@ -24,7 +24,14 @@
     g.fillStyle = k[2]; g.fillRect(0, 0, 16, 1); g.fillRect(0, 0, 1, 16); g.fillStyle = k[1]; g.fillRect(0, 15, 16, 1); g.fillRect(15, 0, 1, 16);
     ICON[t].forEach(function (l, j) { for (var i = 0; i < 7; i++) if (l[i] === '#') { g.fillStyle = 'rgba(40,25,10,.35)'; g.fillRect(i + 5, j + 5, 1, 1); } });
     ICON[t].forEach(function (l, j) { for (var i = 0; i < 7; i++) if (l[i] === '#') { g.fillStyle = '#fffdf2'; g.fillRect(i + 4, j + 4, 1, 1); } });
-    return (cache['t' + t] = c.toDataURL());
+    cache['c' + t] = c; return (cache['t' + t] = c.toDataURL());
+  }
+  // 属性の石：tile と同じ柄の、ななめから見た立方体（もらった時に飛び出す絵。loot.js）。持ち物の印と同じ色・同じしるしなので、見くらべられる
+  function stone(t) {
+    if (cache['s' + t]) return cache['s' + t]; tile(t); var c = cv(96, 96), g = c.getContext('2d'), m = cache['c' + t]; g.imageSmoothingEnabled = false;
+    [[2.5, 1.25, 0, 2.8, 8, 26, 0], [2.5, -1.25, 0, 2.8, 48, 46, 0.24], [2.5, -1.25, 2.5, 1.25, 8, 26, -0.3]].forEach(function (f) { g.setTransform(f[0], f[1], f[2], f[3], f[4], f[5]); g.drawImage(m, 0, 0); g.fillStyle = f[6] > 0 ? 'rgba(20,10,40,' + f[6] + ')' : 'rgba(255,255,255,' + -f[6] + ')'; g.fillRect(0, 0, 16, 16); });
+    g.setTransform(1, 0, 0, 1, 0, 0); g.strokeStyle = 'rgba(43,28,12,.75)'; g.lineWidth = 3; g.lineJoin = 'round'; g.beginPath(); [[48, 6], [88, 26], [88, 71], [48, 91], [8, 71], [8, 26]].forEach(function (q, i) { g[i ? 'lineTo' : 'moveTo'](q[0], q[1]); }); g.closePath(); g.stroke();
+    return (cache['s' + t] = c.toDataURL());
   }
   function P(g, c, x, y, w, h) { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
   function speck(g, r, x, y, w, h, cs, p) { for (var j = 0; j < h; j += 2) for (var i = 0; i < w; i += 2) if (r() < p) P(g, cs[Math.floor(r() * cs.length)], x + i, y + j, 2, 2); }
@@ -117,5 +124,5 @@
   var DODGE = '<svg viewBox="0 0 48 48"><path d="M4 14h18M2 24h14M6 34h18" stroke="#8fd6ff" stroke-width="5" stroke-linecap="round"/><path d="M24 10l18 14-18 14z" fill="#fff" stroke="#1d5f94" stroke-width="3" stroke-linejoin="round"/></svg>';
   var TURN = '<svg viewBox="0 0 24 24" width="26" height="26"><path d="M5 13a7 7 0 1 0 2.500-5.400" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M3 4l1 7 6.500-2.500z" fill="currentColor"/></svg>';
   var PEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.200-5L16.500 3.700a2 2 0 0 1 2.800 0l1 1a2 2 0 0 1 0 2.800L9 18.800z" fill="#ffb52e" stroke="#4a3a2a" stroke-width="1.600" stroke-linejoin="round"/><path d="M4 20l1.200-5 3.800 3.800z" fill="#4a3a2a"/></svg>';
-  root.Pixel = { TURN: TURN, PEN: PEN, mid: function (can, v) { return geo(can.clientWidth, can.clientHeight, v).oy; }, COL: COL, tile: tile, field: field, home: home, room: room, plans: plans, pickCol: pickCol, KIRA: KIRA, DODGE: DODGE, MAXZ: 5 };
+  root.Pixel = { TURN: TURN, PEN: PEN, mid: function (can, v) { return geo(can.clientWidth, can.clientHeight, v).oy; }, COL: COL, tile: tile, stone: stone, field: field, home: home, room: room, plans: plans, pickCol: pickCol, KIRA: KIRA, DODGE: DODGE, MAXZ: 5 };
 })(this);

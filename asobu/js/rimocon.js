@@ -15,7 +15,7 @@
     if (t >= e) o.over = t - e; else if (g.until) { o.left = e - t; o.all = Math.max(MIN, e - (g.from || t)); } return o;
   }
   // 終わりに出す言葉。「ほいくえんの じゅんび」→「これから ほいくえんの じゅんびだよ」
-  function words(g) { var w = String(g.say || '').replace(/[<>&"'\n]/g, '').trim().slice(0, 20); return w ? 'これから ' + w + (/[だよねう！]$/.test(w) ? '' : 'だよ') : 'きょうは おしまいだよ'; }
+  function words(g) { var w = String(g.say || '').replace(/[<>&"'\n♪]/g, '').trim().slice(0, 20); return w ? 'これから ' + w + (/[だよねう！]$/.test(w) ? '' : 'だよ') : 'きょうは おしまいだよ'; }
   function kind(w) { return /ごはん|ご飯|おやつ|ひるめし|夕食|朝食/.test(w) ? 'gohan' : /ふろ|風呂/.test(w) ? 'furo' : /ねる|寝|ふとん/.test(w) ? 'neru' : /じゅんび|準備|えん|園|がっこう|学校|でかけ|出かけ/.test(w) ? 'kaban' : 'ie'; }
   // 赤い所の形（12時の所から、時計回りに減る）。p＝残りの割合
   function pie(p) { if (p >= 0.999) return 'M50 10a40 40 0 1 1-.01 0z'; if (p <= 0) return ''; var a = 2 * Math.PI * p; return 'M50 50V10A40 40 0 ' + (p > 0.5 ? 1 : 0) + ' 0 ' + (50 - 40 * Math.sin(a)).toFixed(2) + ' ' + (50 - 40 * Math.cos(a)).toFixed(2) + 'z'; }
@@ -24,7 +24,7 @@
   root.Rimocon = X;
 
   // ---- ここから画面 ----
-  var D = document, R = D.documentElement, O = null, H = null, me = null, G = read(), busy = false, bad = 0, next = 0, hand = Date.now(), tm = null, box = null, back = null, waits = [], told = '', bell = '', es = null, live = false, held = 0;
+  var D = document, R = D.documentElement, O = null, H = null, me = null, G = read(), busy = false, bad = 0, next = 0, hand = Date.now(), tm = null, box = null, back = null, waits = [], told = '', bell = '', es = null, held = 0;
   function read() { try { var g = JSON.parse(localStorage.getItem(KEY)); return g && typeof g === 'object' ? g : { n: 0 }; } catch (e) { return { n: 0 }; } }
   function write() { try { localStorage.setItem(KEY, JSON.stringify(G)); } catch (e) {} }
   function el(h) { var d = D.createElement('div'); d.innerHTML = h.trim(); return d.firstChild; }
@@ -41,12 +41,13 @@
     ie: '<path d="M12 60 60 16l48 44" fill="none" stroke="#3a2a18" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 54v50h72V54L60 22z" fill="#ffd98a" stroke="#3a2a18" stroke-width="5" stroke-linejoin="round"/><rect x="48" y="70" width="24" height="34" fill="#a5673a" stroke="#3a2a18" stroke-width="5"/>'
   };
   // 置き場所：ボタン・ヤギ・体力の板に重ならない所を選ぶ（場面で変わる）。いまの所が空いていれば動かさない
-  var HUD = 'h1,h2,button,input,select,a,.ygi,.ygp,.hpx,#hpx,.todo,.loot,#mm,.vs,.stat,.qz,.panel', SPOT = [[0.5, 4], [0.4, 4], [0.6, 4], [0.3, 4], [0.7, 4], [0.5, 80], [0.35, 80], [0.65, 80], [0.02, 120], [0.98, 120], [0.02, 200], [0.98, 200], [0.98, 280]], at = -1, seen = 0;
+  var HUD = 'h1,h2,button,input,select,a,.ygi,.ygp,.hpx,#hpx,.todo,.loot,#mm,.vs,.stat,.qz,.panel', SPOT = [[0.5, 4], [0.4, 4], [0.6, 4], [0.3, 4], [0.7, 4], [0.98, 4], [0.5, 80], [0.35, 80], [0.65, 80], [0.02, 120], [0.98, 120], [0.02, 200], [0.98, 200], [0.98, 280], [0.98, -4], [0.02, -4], [0.5, -4]], at = -1, seen = 0;
   function box1(e) { if (!/^H[12]$/.test(e.tagName)) return e.getBoundingClientRect(); var g = D.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); }   // 見出しは、字のある所だけ
   function room() {
     if (Date.now() - seen < 900 || tm.classList.contains('big')) return; seen = Date.now(); var W = root.innerWidth, h = root.innerHeight, z = tm.offsetWidth, ov = [].some.call(D.querySelectorAll('.ov,.tc-ov'), function (o) { return o.offsetWidth; }), B = [].map.call(D.querySelectorAll(ov ? '.ov>*,.tc-ov>*' : HUD), function (e) { return tm.contains(e) || e.classList.contains('panel') && !ov && e.offsetWidth > W * 0.9 ? null : box1(e); }).filter(function (b) { return b && b.width && b.height && (ov || b.width * b.height < W * h * 0.4); });   // 板（.ov）が出ている間は、その板だけをよける（下は暗く、押せない）
-    function hit(i) { var x = SPOT[i][0] * (W - z), y = SPOT[i][1]; return y + z > h ? 1e9 : B.reduce(function (n, b) { return n + Math.max(0, Math.min(x + z, b.right) - Math.max(x, b.left)) * Math.max(0, Math.min(y + z, b.bottom) - Math.max(y, b.top)); }, 0); }
-    var best = at < 0 ? 0 : at, n = hit(best); for (var i = 0; n > 0 && i < SPOT.length; i++) { var k = hit(i); if (k < n) { n = k; best = i; } } at = best; tm.style.left = SPOT[at][0] * (W - z) + 'px'; tm.style.top = 'calc(' + SPOT[at][1] + 'px + env(safe-area-inset-top))';
+    function top(i) { return SPOT[i][1] < 0 ? h - z + SPOT[i][1] : SPOT[i][1]; }   // 負の数は、下から
+    function hit(i) { var x = SPOT[i][0] * (W - z), y = top(i); return y + z > h ? 1e9 : B.reduce(function (n, b) { return n + Math.max(0, Math.min(x + z, b.right) - Math.max(x, b.left)) * Math.max(0, Math.min(y + z, b.bottom) - Math.max(y, b.top)); }, 0); }
+    var best = at < 0 ? 0 : at, n = hit(best); for (var i = 0; n > 0 && i < SPOT.length; i++) { var k = hit(i); if (k < n) { n = k; best = i; } } at = best; tm.style.left = SPOT[at][0] * (W - z) + 'px'; tm.style.top = SPOT[at][1] < 0 ? 'calc(' + top(at) + 'px - env(safe-area-inset-bottom))' : 'calc(' + SPOT[at][1] + 'px + env(safe-area-inset-top))';
   }
   // 赤が減る丸い時計。入れてすぐは、まん中に大きく出してから上へ（字を読まなくても気づくように）
   function clock(v) {
@@ -64,9 +65,12 @@
     R.appendChild(b); setTimeout(function () { if (box === b) R.classList.add('rmx'); }, 1000); say(w + '。'); report();
   }
   function open() { if (!box) return; R.classList.remove('rmx'); box.remove(); box = null; if (root.Yomi) Yomi.stop(); if (back) back(); back = null; var l = waits; waits = []; l.forEach(function (f) { f(); }); report(); }
+  // ピアノのページ：ほかと同じように終わる。親が「ピアノは開ける」を選んだ時（言葉の最後に ♪ が付く）だけ、終わりの時刻の後も使える（本人 2026-12-28）。外と通信できないページなので、合図は uketori.html（data-m="pipe"）が受け取る
+  var self = D.currentScript, MODE = self && self.dataset.m || '', PIANO = MODE === 'piano', PIPE = MODE === 'pipe';
+  function free() { return /♪$/.test(G.say || ''); }
   function calm(over) { return over >= (/[bqrmkd]/.test(O.place()) ? HARD : SOFT) || O.ready(Date.now() - hand); }
   function tick() {
-    if (D.hidden || !O) return; var t = Date.now(), v = view(G, t); once();
+    if (D.hidden || !O || PIPE) return; var t = Date.now(), v = view(G, t); if (PIANO && free()) { v.over = -1; v.left = 0; } once();
     if (root.Ochi) { if (v.stop && !box && !night()) { if (!Ochi.on()) { held = G.stop; Ochi.open('oya', v.stop); report(); } } else if (!G.stop && held) { held = 0; Ochi.close(); report(); } }
     if (box) { if (!box.isConnected) R.appendChild(box); if (v.over < 0) open(); else if (night()) { box.style.display = 'none'; } else box.style.display = ''; return; }
     clock(v); if (v.over >= 0 && !night() && !(root.Ochi && Ochi.on()) && !D.querySelector('.kgi') && calm(v.over)) lock();
@@ -77,29 +81,30 @@
     if (G.yAt && G.yAt !== G.yDone && root.Yoru && root.Yoru.set) { G.yDone = G.yAt; write(); var o = {}; if ('yend' in G) o.end = G.yend; if ('yopen' in G) o.open = G.yopen; if (G.ytoday) o.today = G.ytoday; if (!root.Yoru.set(o)) { delete o.today; root.Yoru.set(o); } }   // 日がちがう「今日だけ」は、外して入れ直す
   }
   // ---- 受け取る ----
-  function state() { return night() ? 'yoru' : box ? 'end' : root.Ochi && Ochi.on() ? 'stop' : O.place(); }
+  function state() { if (PIPE) return view(G, Date.now()).stop ? 'stop' : 'o'; return night() ? 'yoru' : box ? 'end' : root.Ochi && Ochi.on() ? 'stop' : O.place(); }
   function report() { next = 0; setTimeout(ask, 50); }
   async function ask() {
     if (busy || D.hidden || !H || Date.now() < next) return; busy = true; var again = false;
     try {
       if (!await H.cred()) { next = Date.now() + 5 * MIN; return; } me = me || await H.me(); var r = await H.call('enSig', [{ dev: me.id, n: G.n || 0, st: state(), b: bell ? 0 : 1 }]); bad = 0;
       if (r && r.g && r.g.n !== G.n) { ['stop', 'until', 'from', 'end', 'vol', 'say', 'yend', 'yopen', 'ytoday', 'volAt', 'yAt', 'at', 'n'].forEach(function (k) { if (k in r.g) G[k] = r.g[k]; else delete G[k]; }); write(); tick(); again = true; } else if (r && !r.g && r.n !== G.n) { G.n = r.n; write(); }
-      if (r && r.b && r.b !== bell) ring(r.b); next = again ? 0 : Date.now() + (live ? 30000 : Date.now() - hand < 2 * MIN || G.until || G.stop || box ? 5000 : 20000);
+      if (r && r.b && r.b !== bell) ring(r.b); next = again ? 0 : Date.now() + (Date.now() - hand < 2 * MIN || G.until || G.stop || box ? 5000 : 10000);   // 呼び鈴（ntfy.sh）は、つながっていても鳴らない事がある（12-28、送る側が 403 で断られた）。あてにせず、いつも短い間で見に行く
     } catch (e) { bad++; next = Date.now() + (/KEY_NG|使えない操作/.test(e && e.message) ? 10 * MIN : Math.min(60000, 5000 * bad)); } finally { busy = false; } if (again) setTimeout(ask, 30);
   }
-  function ring(b) { if (!/^[0-9a-z]{24,60}$/.test(b) || !root.EventSource) return; bell = b; if (es) es.close(); es = new EventSource('https://ntfy.sh/mb' + b + '/sse'); es.onopen = function () { live = true; }; es.onerror = function () { live = false; }; es.onmessage = function () { next = 0; ask(); }; }
+  function ring(b) { if (!/^[0-9a-z]{24,60}$/.test(b) || !root.EventSource) return; bell = b; if (es) es.close(); es = new EventSource('https://ntfy.sh/mb' + b + '/sse'); es.onmessage = function () { next = 0; ask(); }; }
   // o＝{ save(): 今の記録, put(): 保存, stop(): 止めて元へ戻す関数を返す, ready(ms): 止めてよい切れ目か, place(): していた所, vol(値) }
   X.start = function (o) {
     O = o; D.head.appendChild(el('<style>' + css + '</style>')); window.addEventListener('pointerdown', function () { hand = Date.now(); }, true); tick(); setInterval(tick, 500);
-    D.addEventListener('visibilitychange', function () { if (!D.hidden) { next = 0; setTimeout(ask, 300); tick(); } }); (function look(n) { H = root.Hikae || null; if (!H) { if (n) setTimeout(function () { look(n - 1); }, 1000); return; } setInterval(ask, 1000); })(30);
+    root.addEventListener('storage', function (e) { if (e.key === KEY) { G = read(); tick(); } });   // 別のタブや uketori.html が受け取った分
+    D.addEventListener('visibilitychange', function () { if (!D.hidden) { G = read(); next = 0; setTimeout(ask, 300); tick(); } }); (function look(n) { H = PIANO ? null : root.Hikae || null; if (PIANO) return; if (!H) { if (n) setTimeout(function () { look(n - 1); }, 1000); return; } setInterval(ask, 1000); })(30);
   };
   // あそぶページの外で開くページ（ピアノ・レース・家など。<script data-m="solo">）では、自分で始める。止める画面（ochi.js）と鍵（hikae.js）も、ここで読む
-  var self = D.currentScript; if (self && self.dataset.m === 'solo') root.addEventListener('load', function () {
+  if (MODE === 'solo' || PIANO || PIPE) root.addEventListener('load', function () {
     var v = (/\?.*$/.exec(self.src) || [''])[0], dir = self.src.replace(/js\/rimocon\.js.*$/, ''), nul = function () { return null; }, load = function (u) { return new Promise(function (ok) { var x = D.createElement('script'); x.src = u + v; x.onload = x.onerror = ok; D.head.appendChild(x); }); };
     var stop = function () { var C = root.Clock && root.Clock.pause ? root.Clock : null, was = C && C.paused; if (C && !was) C.pause(true); D.querySelectorAll('audio,video').forEach(function (a) { a.pause(); }); return function () { if (C && !was) C.pause(false); }; };
-    Promise.all([root.Ochi || load(dir + 'js/ochi.js'), root.Hikae || load(dir + '../hikae/hikae.js')]).then(function () { if (root.Ochi) Ochi.start({ save: nul, put: nul, stop: stop, move: function () { return false; }, busy: night, mins: function () { return 0; }, place: function () { return 'o'; } }); X.start({ save: nul, put: nul, stop: stop, ready: function (q) { return q > 2000; }, place: function () { return 'o'; }, vol: nul }); });
+    Promise.all([root.Ochi || PIPE || load(dir + 'js/ochi.js'), PIANO || root.Hikae || load(dir + '../hikae/hikae.js')]).then(function () { if (root.Ochi) Ochi.start({ save: nul, put: nul, stop: stop, move: function () { return false; }, busy: night, mins: function () { return 0; }, place: function () { return 'o'; } }); X.start({ save: nul, put: nul, stop: stop, ready: function (q) { return q > 2000; }, place: function () { return 'o'; }, vol: nul }); });
   });
   X.on = function () { return !!box; };
   // 次の問題や紙の前で聞く。終わりの時刻を過ぎていたら、終わりの画面を出し、また遊べる時に続きへ進む約束を返す
-  X.turn = function () { if (!O || night()) return null; if (!box && view(G, Date.now()).over < 0) return null; var p = new Promise(function (ok) { waits.push(ok); }); lock(); return p; };
+  X.turn = function () { if (!O || PIANO && free() || night()) return null; if (!box && view(G, Date.now()).over < 0) return null; var p = new Promise(function (ok) { waits.push(ok); }); lock(); return p; };
 })(typeof window === 'undefined' ? globalThis : window);

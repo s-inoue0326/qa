@@ -55,10 +55,10 @@
   function text(t, x, y, z, c, al) { g.font = '800 ' + z + 'px ' + K4.FONT; g.textAlign = al || 'center'; g.textBaseline = 'middle'; g.fillStyle = c || INK; g.fillText(t, x, y); g.textAlign = 'left'; g.textBaseline = 'alphabetic'; }
   function wide(t, z) { g.font = '800 ' + z + 'px ' + K4.FONT; return g.measureText(t).width; }
   function fit(t, w, z) { return Math.min(z, w / wide(t, 100) * 100); }
-  // ふりがな付きの言葉を、箱のまん中に入れる。空白の所だけで行を分け（3行まで）、いちばん大きい字になる分け方を選ぶ
+  // ふりがな付きの言葉を、箱のまん中に入れる。空白の所と、長い言葉の「の・と・を・より」の後だけで行を分け（3行まで）、いちばん大きい字になる分け方を選ぶ
   function words(t, x, y, w, h, z, noruby) {
-    var a = String(t).split(/[ 　]+/).filter(Boolean), k = { b: 1, noruby: noruby }, best = null; for (var m = 0; m < 1 << Math.min(a.length - 1, 8); m++) {
-      var l = [a[0] || '']; for (var i = 1; i < a.length; i++) if (m >> (i - 1) & 1) l.push(a[i]); else l[l.length - 1] += ' ' + a[i]; if (l.length > 3) continue;
+    var a = [], k = { b: 1, noruby: noruby }, best = null; String(t).split(/[ 　]+/).filter(Boolean).forEach(function (s, i) { (s.length > 6 ? s.split(/(?<=の|と|を|×|より)(?=[^のとを]{2})/) : [s]).forEach(function (u, j) { a.push((i && !j ? ' ' : '') + u); }); }); for (var m = 0; m < 1 << Math.min(a.length - 1, 8); m++) {
+      var l = [a[0] || '']; for (var i = 1; i < a.length; i++) if (m >> (i - 1) & 1) l.push(a[i].trim()); else l[l.length - 1] += a[i]; if (l.length > 3) continue;
       var wd = 0, ht = 0; l.forEach(function (r) { ht += P.high(r, 9999, 50, k); wd = Math.max(wd, P.wide); }); var q = Math.min(z, 50 * w / wd, 50 * h / ht); if (!best || q > best.z + 0.5) best = { z: q, l: l };
     }
     var n = best.l.map(function (r) { return P.high(r, 9999, best.z, k); }), top = y + (h - n.reduce(function (s, v) { return s + v; }, 0)) / 2; best.l.forEach(function (r, i) { P.text(r, x, top, w + 9, best.z, { b: 1, al: 'c', noruby: noruby }); top += n[i]; });
@@ -121,7 +121,7 @@
 
   function ground(y, h) { g.fillStyle = '#dff1d3'; g.beginPath(); g.moveTo(80, y); g.quadraticCurveTo(W / 2, y - h * 0.55, W - 80, y); g.quadraticCurveTo(W / 2, y + h, 80, y); g.fill(); }
   function base(x, y, w) { var k = w / 620; poly([[x - 30 * k, y], [x + w + 30 * k, y], [x + w + 135 * k, y - 62 * k], [x + 75 * k, y - 62 * k]], '#e6dcc6', '#a4977d', 5 * k + 1); poly([[x - 30 * k, y], [x + w + 30 * k, y], [x + w + 30 * k, y + 30 * k], [x - 30 * k, y + 30 * k]], '#c9bda2', '#a4977d', 5 * k + 1); }
-  function head(t, sub, D) { text(t, 84, 165, fit(t, 1060, 160), GO, 'left'); text(sub, W - 84, 120, fit(sub, 460, 46), INK, 'right'); text(D.name + 'さん', W - 84, 182, fit(D.name + 'さん', 400, 46), INK, 'right'); }
+  function head(t, sub, D) { text(t, 84, 165, fit(t, 1060, 160), GO, 'left'); text(sub, W - 84, 120, fit(sub, 460, 46), INK, 'right'); if (D.name) text(D.name + 'さん', W - 84, 182, fit(D.name + 'さん', 400, 46), INK, 'right'); }
   function md(d) { return +d.slice(5, 7) + '月' + +d.slice(8) + '日'; }
   // 完成したビルに住む仲間。ビルの番号で決めるので、毎日・毎週・毎月の紙で同じ子がいる
   function live(D, b) { var l = D.pals; return l.length ? l[b.i % l.length] : null; }
@@ -173,6 +173,7 @@
     var c = 2, rh = Math.min(62, (h - 84) / Math.ceil(n / c)); pg.forEach(function (t, i) { text(t, sx + rw * (i % c + 0.5) / c, Y + 26 + rh * (Math.floor(i / c) + 0.5), fit(t, rw / c - 14, rh * 0.86)); }); text('ページ', sx + rw / 2, Y + h - 38, 38);
   }
 
+  // 「アオ」は、名前を付けていない記録の初めの名前なので、紙には出さない
   // 紙に出す絵 { hero, pals }（v＝その子の記録、art＝data/art.json、C＝core.js、base＝asobu までの道）。pals＝仲間になった順に12体まで（連れて行く仲間を変えても、ビルに住む子は変わらない）
   function pics(v, art, C, base) {
     var h = v.hero, D = root.Dress, pal = function (id) { var st = C.stage(v, id) || 1, a = art.starters[id]; return base + (C.isKid(id) || a && st > 1 ? art.kid.joy.replace('{id}', id).replace('{s}', st) : a ? a.joy : art.monster.joy.replace('{id}', id)); };
@@ -182,7 +183,7 @@
   function kind(day) { return span(day, 'm')[1] === day ? 'm' : span(day, 'w')[1] === day ? 'w' : 'd'; }
   // days＝{ 日: 記録 }、o＝{ day, span: 'd'・'w'・'m', name, pics }。その間に宿題の紙を解いていなければ null
   async function sheet(days, o) {
-    var k = o.span || 'd', r = span(o.day, k); if (r[1] > o.day) r[1] = o.day; if (!Object.keys(days).some(function (d) { return d >= r[0] && d <= r[1] && has(days[d]); })) return null; var p0 = o.pics || {}, M = make(days, r[0], r[1]), im = await Promise.all([p0.hero].concat(p0.pals || []).map(load)), D = { M: M, a: r[0], b: r[1], span: k, name: o.name, hero: im[0], pals: im.slice(1).filter(Boolean) };
+    var k = o.span || 'd', r = span(o.day, k); if (r[1] > o.day) r[1] = o.day; if (!Object.keys(days).some(function (d) { return d >= r[0] && d <= r[1] && has(days[d]); })) return null; var p0 = o.pics || {}, M = make(days, r[0], r[1]), im = await Promise.all([p0.hero].concat(p0.pals || []).map(load)), D = { M: M, a: r[0], b: r[1], span: k, name: o.name === 'アオ' ? '' : o.name, hero: im[0], pals: im.slice(1).filter(Boolean) };
     var paper = K4.Paper({ ruby: true, foot: '', by: '', bare: 1 }), pages = await paper.run(async function (p) { P = p; g = p.g; (k === 'd' ? drawDay : drawTown)(D); }); return { pages: pages, blob: await K4.pdf(pages), M: M };
   }
   var Kabe = { make: make, kind: kind, label: label, from: from, span: span, pics: pics, sheet: sheet, has: has };

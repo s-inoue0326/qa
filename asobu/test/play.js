@@ -1,6 +1,8 @@
 // 点検用：実際の画面で、問題に答える・漢字を書く・ふりがなを除いた文を読む（shots.js・resume.js から使う）
 module.exports = async function (p, packs) {
   if (packs !== false) await p.route('**/packs.json', function (r) { return r.fulfill({ json: packs || { v: 1, packs: [] }, headers: { 'Access-Control-Allow-Origin': '*' } }); });   // 写真の問題は、点検では空にする（false＝点検の側で返す）
+  // 今日のニュースは、点検では空にする（出る所は jiji.js が見る。JIJI=1 で、点検の側で返す）
+  if (!process.env.JIJI) await p.route('**/jiji.json', function (r) { return r.fulfill({ json: { v: 1, l: [] }, headers: { 'Access-Control-Allow-Origin': '*' } }); });
   // 点検では、答え方をいつも「選ぶ」にする（IN=1 で、本当の決まりのまま）
   if (!process.env.IN) await p.addInitScript(function () { document.addEventListener('DOMContentLoaded', function () { if (!window.GameCore) return; var m = GameCore.make; GameCore.make = function () { var C = m.apply(this, arguments); C.askIn = function () { return false; }; return C; }; }); });
   // 指で線を引く遊びの始まりの案内は、見た後にしておく（案内そのものは yubi_look.js が見る）
@@ -21,9 +23,11 @@ module.exports = async function (p, packs) {
     quiz: async function (miss) {
       await p.waitForSelector('.cmd [data-h],.cmd [data-b],.cmd [data-q]:not([disabled]),.cmd [data-y]:not([disabled])'); await H.fill(); if (await p.locator('.cmd [data-h]').count()) await p.click('.cmd [data-h]');   // 「答えを思いうかべたら、ここを押す」
       await p.waitForSelector('.cmd [data-q]:not([disabled]),.cmd [data-y]:not([disabled])'); if (await p.locator('.cmd .kyp').count()) return H.type(await now(), miss); var a = await now();
-      if (miss) { await p.locator('.cmd [data-q]:not([data-q="' + a + '"])').first().click(); await p.waitForSelector('.cmd .qn,.cmd [data-n]'); await H.fill(); if (await p.locator('.cmd [data-n]').count()) { await H.ready(); await p.click('.cmd [data-n]'); } await p.waitForSelector('.cmd [data-q]:not([disabled])', { state: 'attached' }); await H.ready(); if (await p.locator('.cmd .kyp').count()) return H.type(a); }
-      await p.click('.cmd [data-q="' + a + '"]:not([disabled])');
+      if (miss) { await H.tap('.cmd [data-q]:not([data-q="' + a + '"])'); await p.waitForSelector('.cmd .qn,.cmd [data-n]'); await H.fill(); if (await p.locator('.cmd [data-n]').count()) { await H.ready(); await p.click('.cmd [data-n]'); } await p.waitForSelector('.cmd [data-q]:not([disabled])', { state: 'attached' }); await H.ready(); if (await p.locator('.cmd .kyp').count()) return H.type(a); }
+      await H.tap('.cmd [data-q="' + a + '"]');
     },
+    // 答えの札を押す。問題を読む間は札が伏せてあり（ui.js の fuse）、開いた直後の0.25秒も答えにならないので、答えになる（押せなくなる・消える）まで押し直す
+    tap: async function (q) { await H.ready(); var id = await p.evaluate(function (q) { var b = document.querySelector(q + ':not([disabled])'); if (b) b.setAttribute('data-tap', '1'); return !!b; }, q); if (!id) return p.click(q + ':not([disabled])'); for (var i = 0; i < 20; i++) { if (!await p.locator('[data-tap]:not([disabled])').count()) return; await p.click('[data-tap]:not([disabled])', { timeout: 1500 }).catch(function () {}); await p.waitForTimeout(100); } throw new Error('札を押しても答えにならない ' + q); },
     // まちがえた後の「空いている所をうめよう」。出ていれば、合うまで選ぶ
     ready: function () { return p.waitForFunction(function () { return !document.querySelector('.cmd.hold'); }); },   // まちがえた後の、押せない数秒を待つ
     fill: async function () { await H.ready(); while (await p.locator('.cmd [data-b]:not([disabled])').count()) await p.locator('.cmd [data-b]:not([disabled])').first().click(); if (await p.locator('.cmd [data-b]').count()) await p.waitForSelector('.cmd [data-b]', { state: 'detached' }); },

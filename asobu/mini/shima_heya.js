@@ -49,7 +49,7 @@
       w.tk = B.foes({ foes: foes, room: true, boss: B.boss, onAll: function (b) { if (b) { if (R.rare) chest(R.rare, id + '_r', one(r.rare), true); } else if (r.key === 'teki') solved(); } });
       var got = function (c, b, on) { if (c && (d.box[b] || on)) chest(c, b, b === id ? r.box : one(r.rare), false); }; if (r.key) got(C.find(id, 'C')[0], id, q.hy[id]); got(R.rare, id + '_r', q.foe && q.foe[id + ':B0']);
       var S = C.find(id, 'S')[0]; p.put(S[0] + 0.5, 2.05, S[1] + 0.3, 0); p.safe = { x: S[0] + 0.5, y: 2, z: S[1] + 0.3, yaw: 0 }; B.light(r.k === 'ie' ? 'ie' : r.dark ? d.tool.lamp ? 'lamp' : 'dark' : r.pal); w.aim = { yaw: 0, pitch: 0.92, dist: r.k === 'ie' ? 10.5 : 10 }; B.start(w.aim);
-      X.msg(r.n, 'ok dg', 1.4); X.later(function () { if (A.W !== w) return; var s = r.key ? KEY[r.key](r) : r.dark && !d.tool.lamp ? 'まっくらだ…。ランプが あれば 明《あか》るくなる。ゆきの アイランドの かじ屋《や》さんで 作《つく》れるよ' : '宝石《ほうせき》を さがそう。青《あお》い ボタンで こうげき できるよ'; if (r.key && (q.hy[id] || d.box[id])) s = r.key && R.sp.length ? 'きらきらの 石《いし》を ひろおう' : 'ここの 石《いし》は、また あした'; A.tip(s, 8); }, 1200);
+      X.msg(r.n, 'ok dg', 1.4); X.later(function () { if (A.W !== w) return; var s = r.key ? KEY[r.key](r) : r.dark && !d.tool.lamp ? 'まっくらだ…。ランプが あれば 明《あか》るくなる。ゆきの アイランドの かじ屋《や》さんで 作《つく》れるよ' : '宝石《ほうせき》を さがそう。青《あお》い ボタンで モンスターを たたけるよ'; if (r.key && (q.hy[id] || d.box[id])) s = r.key && R.sp.length ? 'きらきらの 石《いし》を ひろおう' : 'ここの 石《いし》は、また あした'; A.tip(s, 8); }, 1200);
     }
     function one(g) { var o = {}; o[g] = 1; return o; }
     function bump(l) { A.anim(0.3, function (u) { l.forEach(function (m) { m.rotation.z = Math.sin(u * 20) * 0.05 * (1 - u); }); }); }

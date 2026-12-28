@@ -56,7 +56,7 @@
     var l = navigator.getGamepads ? Array.prototype.filter.call(navigator.getGamepads(), function (g) { return g && g.connected; }) : [];
     if (!l.length) { polling = false; if (walkDir && P.field) P.field.dir(null); if (old.b) P.press('b', false); walkDir = null; old = {}; close(); using(false); return; }
     requestAnimationFrame(poll); var g = l.filter(function (q) { return q.buttons.some(function (z) { return z.pressed; }) || Math.max(Math.abs(q.axes[0] || 0), Math.abs(q.axes[1] || 0)) > 0.5; })[0] || l[0], n = read(g);
-    if (Object.keys(n).some(function (k) { return n[k]; })) using(true);
+    if (Object.keys(n).some(function (k) { return n[k]; })) { using(true); if (window.Yoru && Yoru.touch) Yoru.touch(); }
     if (!P.map) { old = n; return; }                                                          // 記録を読み終わるまでは聞かない
     if (P.map[g.id] == null) { if (!ask && (n.f0 || n.f1 || n.f2 || n.plus)) open(); else if (ask && ((n.f0 && !old.f0) || (n.f1 && !old.f1))) { P.map[g.id] = n.f1 ? 1 : 0; close(); if (P.onMap) P.onMap(P.map); n = read(g); } old = n; if (ask) return; }
     var d = ['up', 'down', 'left', 'right'].filter(function (k) { return n[k]; })[0] || null;

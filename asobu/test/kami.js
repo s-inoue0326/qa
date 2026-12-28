@@ -9,7 +9,7 @@ const sv = http.createServer((q, r) => { let f = path.join(R, decodeURIComponent
 let ng = 0; const is = (n, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) ng++; console.log(ok ? 'ok' : 'NG', n, ok ? '' : JSON.stringify(a) + ' ← ' + JSON.stringify(b)); };
 sv.once('listening', async () => {
   const u = 'http://127.0.0.1:' + sv.address().port + '/asobu/', br = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
-  const part = async (n, set, packs, f, vp) => {
+  const part = async (n, set, packs, f, vp) => { if (process.env.ONLY && n !== process.env.ONLY) return;
     const cx = await br.newContext({ viewport: vp || { width: 1080, height: 740 }, hasTouch: true, timezoneId: 'Asia/Tokyo' }), p = await cx.newPage(); p.setDefaultTimeout(15000); p.on('pageerror', e => { ng++; console.log('ERR', n, e.message); });
     await cx.route('https://raw.githubusercontent.com/**', r => r.fulfill({ json: { v: 1, packs }, headers: { 'Access-Control-Allow-Origin': '*' } }));
     const X = {
@@ -55,6 +55,13 @@ sv.once('listening', async () => {
     part('復習だけ', FUKU(3), [OLD], async (p, X) => {
       await X.go(); is('前の日の復習だけなら、宿題と言わない。紙が先', await X.see(), NEED); is('「あと◯問」も出さない', await p.evaluate(() => /あと\d+問/.test(document.querySelector('.ttl').textContent)), false); await X.snap();
       await X.oya('今日は紙なしで始める'); is('紙なしの日のボタン', await X.lab(), '冒険の続き'); await p.click('#go'); await fd(p); await p.waitForTimeout(1200); is('地図でも、宿題と言わない', await p.evaluate(() => /宿題/.test((document.querySelector('.todo') || {}).textContent || '')), false); await X.snap('_地図');
+    }),
+    // 今日の分が終わって続けて遊ぶ子にも、最後の問題から1分で、復習の1問が来る（meet.hw.sec）。1分たっていなければ、まだ来ない
+    part('終わった後の1分', `v.pack.own={'${PK.id}':3};v.pack.st={'${PK.id}':{0:{r:1,d:'${D}',n:1,w:0,q:0},1:{r:0,d:'${D}',n:2,w:1,m:'${D}',q:0},2:{r:1,d:'${D}',n:1,w:0,q:0}}};v.ow={d:'${D}',k:'pk',p:'${PK.id}',n:3,N:3,ok:3,dr:0,ms:{},rt:[],x:0,c:0,left:0,end:1,go:1};v.km={d:'${D}'};v.clear=2;v.seen.walk=v.seen.adv=v.seen.craft=v.seen.quiz=v.seen.type=v.seen.fuse=v.seen.def=v.seen.n2=1;v.pos=[4,55]`, [PK], async (p, X) => {
+      await X.go(); await p.click('#go'); await p.click('#ag', { timeout: 4000 }).catch(() => {}); await fd(p); for (let i = 0; i < 8; i++) { if (await p.locator('.talk').count()) await p.locator('.talk').click({ timeout: 800 }).catch(() => {}); await p.waitForTimeout(300); }
+      const step = async n => { for (let i = 0; i < n && !await p.locator('.arena').count(); i++) { await p.evaluate(i => { const w = Walk.now, q = w.pos || w.at; w.go(i % 2 ? 3 : 7, 55); }, i).catch(() => {}); await p.waitForTimeout(900); } return await p.locator('.arena').count(); };
+      await p.evaluate(() => { Clock.active += 61; }); is('続けて遊べる（ヤギは空っぽ）', (await X.db()).ow.k, 'pk'); is('終わった後も1分で敵が来る', !!await step(8), true); if (OUT) await X.snap();
+      for (let i = 0; i < 40 && !await p.locator('.cmd .qz').count(); i++) { if (await p.locator('.talk').count()) await p.locator('.talk').click({ timeout: 500 }).catch(() => {}); else if (await p.locator('.cmd [data-m]:not([disabled])').count()) await p.locator('.cmd [data-m]:not([disabled])').first().click({ timeout: 500 }).catch(() => {}); await p.waitForTimeout(250); } is('出るのは紙の問題', /＋4は？/.test((await p.locator('.cmd .qz').textContent().catch(() => '')).replace(/\s/g, '')) , true); await X.snap('_問題');
     }),
     part('復習と今日の紙', FUKU(3), [PK, OLD], async (p, X) => { await X.go(); is('今日の紙が届けば、宿題', await X.lab(), '宿題を始めるあと5問'); await X.snap(); }),
     part('前の残り', FUKU(1), [OLD], async (p, X) => { await X.go(); is('解いていない前の日の紙は、前の宿題と分かる', await X.lab(), '前の宿題の続きあと2問'); await X.snap(); await p.click('#go'); await p.click('#ag', { timeout: 5000 }).catch(() => {}); await fd(p); is('前の日の残りだけでは、今日の分にならない', (await X.db()).km.d === D, false); const L = require('./tatakau.js')(p, (q, l) => { const m = /(\d+)\s*－\s*1/.exec(q); return m && l.find(x => x === String(m[1] - 1)) || l[0]; }); await L.run(c => c.end, 60000); await p.waitForSelector('.ygb'); await X.snap('_できた'); is('残りが終わったら、続きは紙を食べさせてから', [await p.locator('#cam.go').count(), await p.locator('#mo,#fr').count()], [1, 0]); await p.click('#fin'); await p.waitForSelector('.kmn'); is('残りを解き終わったら、また紙が要る', await X.see(), NEED); await X.snap('_後'); }, { width: 390, height: 844 }),
