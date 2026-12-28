@@ -16,5 +16,11 @@ function is(k, a, b) { var ok = JSON.stringify(a) === JSON.stringify(b); if (!ok
   var pos = function () { return p.evaluate(function () { return Walk.now.pos(); }); }, a = await pos(), T = function (t, l) { return c.send('Input.dispatchTouchEvent', { type: t, touchPoints: l.map(function (q, i) { return { x: q[0], y: q[1], id: i }; }) }); };
   await T('touchStart', [[300, 420]]); await T('touchStart', [[300, 420], [560, 700]]); for (i = 1; i < 8; i++) await T('touchMove', [[300 - i * 10, 420 - i * 10], [560 + i * 10, 700 + i * 10]]); await T('touchEnd', []); await p.waitForTimeout(900); var b = await pos();
   is('2本指では、歩き続けない', Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) <= 1, true); is('2本指でも、大きくならない', (await see()).z, 1);
+  // 置き場だけが広がった時（本人の写真 2026-12-28：拡大していないのに、左と下が切れたまま）。合図が無くても直り、付け外しをくり返さない。はみ出す物が body の中でも外でも
+  for (var inb of [false, true]) {
+    await p.reload(); await p.click('#go').catch(function () {}); await p.waitForTimeout(900);
+    var w = await p.evaluate(async function (inb) { document.documentElement.style.overflow = 'visible'; var m = document.querySelector('meta[name=viewport]'); m.content = 'width=device-width, initial-scale=1, viewport-fit=cover'; var d = document.createElement('div'), n = 0; d.style.cssText = 'position:absolute;left:0;top:0;width:900px;height:4px'; (inb ? document.body : document.documentElement).appendChild(d); await new Promise(function (k) { setTimeout(k, 300); }); var iw = innerWidth; new MutationObserver(function () { n++; }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] }); await new Promise(function (k) { setTimeout(k, 3200); }); return { wide: iw > 850, w: Math.round(document.body.getBoundingClientRect().width * visualViewport.scale), n: n }; }, inb);
+    is('置き場が広がっても、見える幅に合わせる（' + (inb ? 'body の中' : 'body の外') + '）', [w.wide, w.w, w.n <= 1], [true, 810, true]);
+  }
   await br.close(); srv.close(); console.log(bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0);
 })().catch(function (e) { console.log('NG', e.message); process.exit(1); });

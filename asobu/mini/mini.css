@@ -318,3 +318,8 @@
 @media (min-width:900px) and (min-height:481px) and (max-height:800px){.mi-hub h2{font-size:30px;margin:0 0 6px}.to-d{margin-bottom:8px}.to-d i{width:72%}.to-d b{font-size:16px}.mi-games{padding:10px;gap:9px}.to-g img{aspect-ratio:8/3.4}.to-g b{font-size:18px;line-height:1.5}.to-g span{padding:2px 8px 4px;font-size:13px;line-height:1.6}}
 @media (max-height:480px){.mi-hub h2{margin-bottom:12px}}
 body:has(>.ov.qd [data-z]) .mi :is(.mi-bk,.mi-ps,.mi-vo){visibility:hidden}   /* 紙の問題が上に出ている間は、もどるを 問題の側の1つだけに */
+/* 冒険と同じ表示（js/obi.js の小さい1行）。止めるボタンの左。細い画面では 音のボタンの左 */
+.mi .obi.sm{display:none;position:absolute;z-index:1;right:calc(196px + var(--r));top:calc(12px + var(--t))}.mi.mi-sm:not(:has(.mi-ov)) .obi.sm{display:flex}
+@media (max-width:620px){.mi .obi.sm{right:calc(58px + var(--r));top:calc(62px + var(--t))}.mi:has(.obi.sm) .nh{max-width:calc(100% - 154px)}}
+/* もらった石（shima_heya.js の show） */
+.he-f{position:absolute;left:0;top:0;z-index:4;pointer-events:none;will-change:transform}.he-n{color:#ffe14d;font-size:1.25em}.he-m .he-u{display:block;width:max-content;max-width:92vw;margin:4px auto 0;padding:2px 14px 4px;border-radius:12px;background:rgba(18,20,48,.78);font-size:max(.42em,17px);line-height:1.6;color:#fff}@media (max-width:480px){.he-m .he-u{font-size:15px;padding:2px 10px 4px}}
