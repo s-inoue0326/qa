@@ -114,6 +114,14 @@
       g = road2(st); l = Object.keys(g).filter(function (k) { return g[k] >= S.near && g[k] <= S.far; }).map(function (k) { k = k.split(','); return { x: +k[0], y: +k[1] }; }).filter(function (q) { return D.tile(st, q.x, q.y) === '.' && !D.foeAt(st, q.x, q.y) && dist(q, st.door) > 2 && !st.items.some(function (i) { return dist(q, i) < 2; }) && Object.keys(DIR).filter(function (k) { return D.go(st, q.x + DIR[k][0], q.y + DIR[k][1]); }).length > 1; });   // 扉の前・宝箱のとなり・行き止まりには出さない
       if (!l.length) { st.next = 3; return; } p = pick(st, l); st.sign = { x: p.x, y: p.y, t: S.sign }; ev.push({ t: 'sign', x: p.x, y: p.y });
     }
+    // 問題の無い時間が続いた時に、敵が主人公のとなりへ来る（時間を数えるのは使う側）。返すのは { foe, ev }。もう となりに問題を出す敵がいれば、その敵。空いたマスが無ければ null（次の1歩でもう一度）
+    D.visit = function (st) {
+      if (st.over) return null; var ks = [st.d].concat(Object.keys(DIR).filter(function (k) { return k !== st.d; })), at = function (k) { return { x: st.x + DIR[k][0], y: st.y + DIR[k][1] }; }, i, p, f, T, c, id, hp;
+      for (i = 0; i < 4; i++) { p = at(ks[i]); f = D.foeAt(st, p.x, p.y); if (f && D.asks(st, f)) { st.d = ks[i]; f.on = true; return { foe: f.i, ev: [] }; } }
+      ks = ks.filter(function (k) { var q = at(k); return D.go(st, q.x, q.y) && !D.foeAt(st, q.x, q.y); }); if (!ks.length) return null;
+      ks.sort(function (a, b) { var A = at(a), B = at(b); return (A.x === st.px && A.y === st.py ? 1 : 0) - (B.x === st.px && B.y === st.py ? 1 : 0); }); st.d = ks[0]; p = at(ks[0]);   // 仲間のいるマスは後まわし
+      T = pick(st, tiers(st.f)); c = st.pool.filter(function (x) { return of(x).tier === T; }); id = pick(st, c.length ? c : st.pool); hp = V.hits[of(id).tier] || V.hits.m; f = { i: st.n++, id: id, x: p.x, y: p.y, hp: hp, max: hp, on: true, sp: 1 }; st.foes.push(f); return { foe: f.i, ev: [{ t: 'spawn', foe: f.i, id: id }] };
+    };
     // ---- 扉の問題。どこで解いてもよい（敵・宝箱の問題も入る）。5問で開き、この階で拾った物が自分の物になる ----
     D.need = function (st) { return Math.max(0, D.keys(st) - st.q); };
     D.keys = function (st) { return st.few ? V.doorFew : V.door; };             // 扉の問題数（小さい子は少なめ）
