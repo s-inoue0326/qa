@@ -10,6 +10,7 @@ const NASHI = {
 const KAKUSU = {
   '.hz-f .ar-j': '星の戦闘機で 飛んでいる間。とぶ物が無いので、青の「うつ」だけにする',
   '.hz-f .ar-a b': '同じ所。言葉を「うつ」に かえるため', '.hz-f .ar-a svg': '同じ所。絵を ねらいの印に かえるため',
+  '.no-on .ar-j': '新幹線・飛行機に 乗っている間。歩けないので、乗り物の ボタンだけにする', '.no-on .ar-a': '同じ所',
   '.hz-v .ar': '星の地図を 上から見せている間。歩けないので 操作の盤ごと 出さない'
 };
 const list = d => fs.readdirSync(path.join(R, d)).filter(f => /\.(js|css|html)$/.test(f)).map(f => d + '/' + f), all = ['js', 'mini', 'tochi', 'aruku'].reduce((l, d) => l.concat(list(d)), []), used = {};
