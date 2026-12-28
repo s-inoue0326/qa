@@ -45,7 +45,8 @@
         Object.keys(r).forEach(function (d) { if (Q[d] && Q[d].id === id) Q[d].n = r[d]; }); tell(''); } catch (e) { l.forEach(function (x) { if (Q[x.key] && Q[x.key].id === id) delete Q[x.key]; }); tell(why(e)); } gap--; Rimo.draw(); fast = Date.now() + 20000; look();
     });
   }
-  var on = false, fast = 0; function start() { if (on) return; on = true; $('rm').innerHTML = ''; Rimo.start($('rm'), { kids: kids, send: send, say: tell }); }
+  var on = false, fast = 0, neka = false;   // neka＝しせいの画面（neka.js）が公開されているか。無い間は、押しても何も出ないので、ボタンを出さない
+  function start() { if (on) return; on = true; $('rm').innerHTML = ''; fetch('../asobu/js/neka.js', { method: 'HEAD' }).then(function (r) { neka = r.ok; Rimo.draw(); }, function () { }); Rimo.start($('rm'), { kids: kids, send: send, say: tell, shi: function () { return neka; } }); Kami.start($('km'), { say: tell, kids: function () { return KIDS.map(function (x) { return { key: x.dev, label: Na.dev(x.dev, x.who) || grade(x), g: x.small ? 0 : x.sch }; }); } }); setInterval(Kami.draw, 3000); }
   function show(k) { $('top').hidden = k; $('old').hidden = !k; scrollTo(0, 0); if (k) Kuwashii.load(true); else look(); }
   $('more').addEventListener('click', function () { show(true); }); $('less').addEventListener('click', function () { show(false); });
   $('fam').addEventListener('click', async function () {

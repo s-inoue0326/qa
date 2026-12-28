@@ -2,7 +2,7 @@
 // ・1回押すと、すぐ送る。届くまでは「送っています」、iPad から返事が来たら「届きました」、15秒返事が無ければ「届いていません」
 // ・送るのは、止める・終わる時間・音・おしまい・おやすみの時刻 の合図だけ。名前はこの端末の中だけ（localStorage の qa_mm_na）
 // ・終わりは「あと何分」でも「何時何分まで」でも。終わった時の言葉は、選ぶか打つ（前に使った言葉は残る）
-// o＝{ kids(): [{ key, label, on: いま開いているか, place, sig: 今の合図, ack: 届いた番号, seq: 送った番号, at: 送った時刻 }], send(keys, 合図) }
+// o＝{ kids(): [{ key, label, on: いま開いているか, place, sig: 今の合図, ack: 届いた番号, seq: 送った番号, at: 送った時刻 }], send(keys, 合図), shi(): しせいのボタンを出すか }
 (function (root) {
   'use strict';
   var MIN = [5, 10, 15, 30], END = [1020, 1050, 1080, 1110, 1140, 1170, 1200, 1230, 1260], LATE = 30000, WORD = ['ほいくえんの じゅんび', 'がっこうの じゅんび', 'ごはん', 'おふろ', 'ねる じかん'], KEY = 'qa_rimo_w', CF = 'qa_rimo_c', sel = 'all', O = null, box = null, NOW = function () { return Date.now(); };
@@ -39,7 +39,7 @@
   // 遊べる時間（朝・昼・夕方）。[[始まり, 終わり] か null を3つ] を確かめる。だめなら、直す所を書いた文を返す
   var NAME = ['朝', '昼', '夕方'], FIRST = [[360, 480], [720, 780], [960, 1080]];
   function check(d) {
-    var e = -1, last = ''; if (!d.some(Boolean)) return '1つは入れてください。'; for (var i = 0; i < 3; i++) { var w = d[i]; if (!w) continue; if (!(w[0] >= 0 && w[1] >= 0)) return NAME[i] + 'の時刻を入れてください。'; if (w[1] <= w[0]) return NAME[i] + 'の終わりは、始まりより後にしてください。'; if (w[0] < e) return NAME[i] + 'の始まりは、' + last + 'の終わり（' + mm(e) + '）より後にしてください。'; e = w[1]; last = NAME[i]; } return '';
+    var e = -1, last = ''; if (!d.some(Boolean)) return '1つは入れてください。'; for (var i = 0; i < 3; i++) { var w = d[i]; if (!w) continue; if (!(w[0] >= 0 && w[1] >= 0)) return NAME[i] + 'の時刻を入れてください。'; if (w[0] < 240) return NAME[i] + 'の始まりは、4:00より後にしてください。'; if (w[1] <= w[0]) return NAME[i] + 'の終わりは、始まりより後にしてください。'; if (w[0] < e) return NAME[i] + 'の始まりは、' + last + 'の終わり（' + mm(e) + '）より後にしてください。'; e = w[1]; last = NAME[i]; } return '';
   }
   function min(v) { var m = /^(\d{1,2}):(\d\d)/.exec(v || ''); return m ? +m[1] * 60 + +m[2] : NaN; }
   function frames(d) { return d.map(function (w, i) { return w ? '<span><small>' + NAME[i] + '</small>' + mm(w[0]) + '〜' + mm(w[1]) + '</span>' : ''; }).join(''); }
@@ -58,7 +58,7 @@
     put(2, '<div class="rg"><label class="wd"><span>終わったら出す言葉</span><select data-w aria-label="終わったら出す言葉">' + (w === undefined ? '<option value="">それぞれの言葉</option>' : '') + L.map(function (x) { return '<option' + (x === w ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '<option value="+">＋ 言葉を打つ</option></select></label>' + preview(l)
       + '<button class="tg" data-t="p" role="switch" aria-checked="' + (p === undefined ? 'mixed' : !!p) + '"><i></i><span>終わった後も、ピアノは開ける</span></button></div>'
       + '<button class="rb end" data-x="' + (end ? 'back' : 'end') + '">' + I.end + '<span>' + (end ? 'やっぱり続ける' : '今日はおしまい') + '<small>' + (end ? 'もう一度遊べます' : '区切りで終わり、明日の朝まで遊べません') + '</small></span></button>'
-      + '<div class="rg"><b>しせいの声かけ（親が押したとは出ません）</b><div class="r3 sh">' + SHI.map(function (s) { return '<button data-h="' + s[0] + '">' + s[2] + s[1] + '</button>'; }).join('') + '</div></div>'
+      + (!O.shi || !O.shi() ? '' : '<div class="rg"><b>しせいの声かけ（親が押したとは出ません）</b><div class="r3 sh">' + SHI.map(function (s) { return '<button data-h="' + s[0] + '">' + s[2] + s[1] + '</button>'; }).join('') + '</div></div>')
       + '<div class="ln"><b>音</b><div class="r3">' + [['off', '消す'], ['low', '小さい'], ['norm', 'ふつう']].map(function (v) { return '<button data-v="' + v[0] + '" aria-pressed="' + (vol === v[0]) + '">' + v[1] + '</button>'; }).join('') + '</div></div>');
     var W = wk === undefined ? null : JSON.parse(wk), tds = '<select data-y="ytoday" aria-label="今日だけの終わりの時刻">' + (yt === undefined ? '<option value="">ばらばら</option>' : '') + opt(0, '今日も同じ', yt) + END.map(function (m) { return opt(m, '今日だけ ' + mm(m) + 'まで', yt); }).join('') + '</select>';
     put(3, '<div class="rg wk"><div class="rh"><b>遊べる時間</b><button data-e="w" aria-expanded="' + (edit === 'w') + '">' + (W === 0 ? '朝・昼・夕方に分ける' : '時刻を変える') + '</button></div>'

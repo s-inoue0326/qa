@@ -226,6 +226,7 @@
   X.why = function () { return free() ? '' : st().why; };
   X.next = function () { return X.why() ? st().next : 0; };
   X.until = function () { var s = st(); return free() || s.why || s.left === Infinity ? 0 : s.stop; };
+  X.again = function () { if (on && kind === 'waku') show(false); };           // 昼間の枠の外の画面を、後から読みこんだ部品（rimocon.js・ki.js）の絵に替える
   X.say = say;                                                                // out の画面から声を出す時は、これを使う（夜の画面の間、yomi.js はほかの声を止めている）
   X.on = function () { return on; };                                          // 夜の画面が出ているか（clock.js が音を止めるのにも使う）
   X.late = function () { return !free() && st().left <= K.soon[1] * MIN; };    // 新しい遊びを始めない時間か

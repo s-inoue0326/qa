@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
   var D = document, X = root.Ki = {};
-  var css = '.kis{position:absolute;inset:0;overflow:hidden;pointer-events:none;background:linear-gradient(#070d1c,#13233a 58%,#1d3a44)}.kis>.kih{position:absolute;left:0;right:0;bottom:0;width:100%;height:32%;display:block;opacity:1}.kit{position:absolute;left:50%;bottom:12.5%;width:min(80vw,60vh);aspect-ratio:1;margin-left:calc(min(80vw,60vh) / -2);opacity:.78}.kit>*{position:absolute;inset:0;transform-origin:50% 94%;transition:opacity 3s,transform 5s linear;opacity:0}.kit>.on{opacity:1}.kit svg,.kit img{position:absolute;inset:0;width:100%;height:100%;opacity:1}'
+  var css = '.kis{position:absolute;inset:0;overflow:hidden;pointer-events:none;background:linear-gradient(#070d1c,#13233a 58%,#1d3a44)}.kis>.kih{position:absolute;left:0;right:0;bottom:0;width:100%;height:32%;display:block;opacity:1}.kit{position:absolute;left:50%;bottom:12.5%;width:min(80vw,60vh);aspect-ratio:1;margin-left:calc(min(80vw,60vh) / -2);opacity:.78}.kit>*{position:absolute;inset:0;transform-origin:50% 94%;transition:opacity 3s,transform 5s linear;opacity:0}.kit>.kio{opacity:1}.kit svg,.kit img{position:absolute;inset:0;width:100%;height:100%;opacity:1}'
     + '.kis i{position:absolute;width:4px;height:4px;border-radius:50%;background:#cfdcf5;opacity:.5}@media print{.kis{display:none!important}}';
   // box の中に景色を敷く。p()＝いまの育ち具合 0〜1。返すのは、片づける関数
   X.lay = function (box, p) {
@@ -15,7 +15,7 @@
     box.insertBefore(o, box.firstChild);
     function look() {
       if (!o.isConnected && n >= 0) return clearInterval(tm); if (!root.Yasu || !root.Yasu.tree) return; var S = (root.Yasu.STEPS || 6) - 1, v = Math.max(0, Math.min(1, p())), k = Math.min(S, Math.floor(v * S + 1e-6)), f = k === S ? 1 : v * S - k;
-      if (k !== n) { var old = now; now = D.createElement('div'); now.innerHTML = root.Yasu.tree(v); now.style.transform = 'scale(.88)'; o.lastChild.appendChild(now); void now.offsetWidth; now.className = 'on'; if (old) { old.className = ''; setTimeout(function () { old.remove(); }, 3200); } n = k; }
+      if (k !== n) { var old = now; now = D.createElement('div'); now.innerHTML = root.Yasu.tree(v); now.style.transform = 'scale(.88)'; o.lastChild.appendChild(now); void now.offsetWidth; now.className = 'kio'; if (old) { old.className = ''; setTimeout(function () { old.remove(); }, 3200); } n = k; }
       now.style.transform = 'scale(' + (0.88 + 0.12 * f).toFixed(3) + ')';
     }
     look(); tm = setInterval(look, 5000); return function () { clearInterval(tm); o.remove(); };
