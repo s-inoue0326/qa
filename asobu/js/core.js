@@ -106,10 +106,11 @@
     C.tired = function (s) { return ['hero', s.friend].some(function (k) { return C.hpOf(s, k) < C.maxHp(s, k) * R.tired || C.mpOf(s, k) < C.maxMp(s, k) * R.tired; }); };   // HPかMPが少ない（強い相手の前で知らせる）
     // 回復の石：1回使うと、問題を need 問解くまで休む（どの石も共通）。宿屋（コイン）はいつでも使える
     // r.like＝数字を変えた問題の文。元の問題と番号（k）が同じなので、文が違えば別の1問に数える（数えないと、宿題が終わった後は 何問解いてもブロック・岩・家が進まない）
-    C.solved = function (s, r, day) { s.solve = (s.solve || 0) + 1; if (r && r.right && !r.quit && !r.same) { if (C.tane(s, r.small || !r.k ? '' : (r.sub || 'ma') + '|' + r.k + (r.like ? '|' + r.like : ''), day)) { if (r.sub !== 'ie') s.digok = (s.digok || 0) + 1, s.ieok = (s.ieok || 0) + 1; } } C.gift(s); };
+    C.solved = function (s, r, day) { s.solve = (s.solve || 0) + 1; if (r && r.right && !r.quit && !r.same) { if (C.tane(s, r.small || !r.k ? '' : (r.sub || 'ma') + '|' + r.k + (r.like ? '|' + r.like : ''), day)) s.digok = (s.digok || 0) + 1, s.ieok = (s.ieok || 0) + 1; } C.gift(s); };
     // 正解の数 s.tane（減らない）。自分の家の材料と、まわりの町が、これで増える。1回目で合った時だけ・同じ問題は1日1回だけ数える（覚えた答えの連打で増やさないため。コインと同じ考え）
     // 正解した所から呼ぶのは、ここ1か所。k＝問題を見分ける字（'' なら毎回数える）、n＝まとめて数える時の数
     C.tane = function (s, k, day, n) { if (k) { var d = s.taneD = s.taneD && s.taneD.d === day ? s.taneD : { d: day, k: {} }; if (d.k[k]) return false; d.k[k] = 1; } s.tane = (s.tane || 0) + (n == null ? 1 : n); return true; };
+    C.taneHas = function (s, k, day) { return !!(s.taneD && s.taneD.d === day && s.taneD.k[k]); };   // その問題は、今日もう数えたか
     // 特別な材料（rules.json の zai）。正解 per 問ごとに1箱、中身は list の順（くじではない）。注文のお礼の部品は s.zai に足す。置いても減らない（置ける数＝持っている数−置いた数）
     C.zaiBox = function (s) { return Math.floor((s.tane || 0) / R.zai.per); };
     C.zaiAt = function (i) { return R.zai.list[i % R.zai.list.length]; };
@@ -129,11 +130,6 @@
     // 「ブロックには数がある」と はじめに1回だけ知らせる（使い放題だった子が、急に減ったと驚かないように）
     C.brickHi = function (s) { var r = s.tochi.br; if (r.hi) return false; r.hi = 1; return true; };
     C.brickUp = function (s) { var r = s.tochi.br, n = s.tane || 0, u = r.s == null ? 0 : Math.max(0, n - r.s) * R.zai.brick.per; r.s = n; return u; };   // 前に来た時から ふえた数
-    C.estSeen = function (s, day) { var t = s.tochi = s.tochi || {}; if (!t.e || t.e.d !== day) t.e = { d: day, l: [] }; return t.e.l.slice(); };
-    // 「何こ いる？」に答えた。ok＝1回目で正解、free＝その分のブロックをもらった（同じ大きさは1日1回）。正解はほかの問題と同じに数える
-    // ok が null＝まちがえた所（その大きさは、今日は もらえない）。岩・モンスターの家の「あと何問」には入れない。特別な材料と町の力に入るのは 1日 est 問まで（小さい形の くり返しで かせがない）
-    // 返す物＝もらったブロックの数。ほかの問題と同じ数（per）。その日はじめての大きさに 1回目で当たった時だけで、1日 est 問まで
-    C.estDone = function (s, k, ok, day) { C.estSeen(s, day); var t = s.tochi, was = s.tane || 0, nw = t.e.l.indexOf(k) < 0; if (nw) t.e.l.push(k); if (ok === null) return 0; t.en = (t.en || 0) + 1; if (ok) t.eo = (t.eo || 0) + 1; if (ok && nw && (t.e.n = (t.e.n || 0) + 1) <= R.zai.brick.est) C.solved(s, { right: true, sub: 'ie', k: k }, day); t.br.s = s.tane || 0; return ((s.tane || 0) - was) * R.zai.brick.per; };
     C.sotoWin = function (s, b) { return sotoPut(s, R.soto.gift[b], R.soto.win); };
     C.sotoBox = function (s, b, day, look) { var o = (s.soto = s.soto || {}).box = s.soto.box || {}, f = !o[b]; if (o[b] === day) return null; if (look) return true; o[b] = day; return sotoPut(s, R.soto.box[b], f ? R.soto.first : R.soto.again); };
     C.sotoNode = function (s) { for (var n = Math.min(s.clear, C.last); n > 0 && A.nodes[n].kind !== 'battle'; n--); return n; };
@@ -262,6 +258,7 @@
     C.rush = function (s) { return s.rush && s.rush.n || 0; };
     // 敵が落とす たまご：戦いの中で、1回目に合った数 g、早い正解 f、早い まちがい h を相手の記録 B.eg に数える（5さいの問題は早さを見ないので、まちがいは全部 h）。h が g より多い戦いと、1問も合っていない戦いは、数に入れない。早い正解は、早い まちがいが1つもなく、前の戦いからたまってもいない時（C.rush が0）だけ合った数に入れる（計算が速い子が損をしない）
     C.eggMark = function (B, r) { if (!B || r.quit) return; var e = B.eg = B.eg || { g: 0, f: 0, h: 0 }; if (!r.right) { if (r.hasty || r.small) e.h++; } else if (!r.eased && !r.hint) e[r.early ? 'f' : 'g']++; };
+    C.eggSoon = function (s, day) { var D = R.egg.drop, e = s.hero.egg || {}; return e.dd === day && e.dn >= D.day || (e.wait || 0) >= D.hold || (e.wait || 0) >= R.egg.hold || C.T.eggLeft(s.hero, s.friends) <= 0 ? 0 : D.cap - Math.min(D.cap - 1, e.dw || 0); };   // あと何回 勝てば必ず落ちるか。今日はもう落ちない・まっている たまごが多い時は 0
     C.eggDrop = function (s, B, id, day) {                                  // 勝った時に1回。落としたら true（知らせは s.news にも入る）
       var e = B && B.eg; if (!e || !(e.g || (!e.h && e.f && !C.rush(s))) || e.h > e.g || C.isBoss(id) || W.kind(id) === 'legend') return false; if (!T.eggDrop(s.hero, s.friends, day, G.rng(nextSeed(s))())) return false; news(s, 'egg', 'drop'); return true;
     };
