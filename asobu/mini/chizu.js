@@ -127,7 +127,7 @@
     }
 
     // 飛行機：k の台へ。そこが つぎの お題の「○○から」になる
-    function go(k) { if (NR) { if (NR.on) return; var f = function () { NR.fly(k, C.name(k)); }, q = at(k); if (S.kana() || Math.hypot(q[0] - p.x, q[1] - p.z) < 6) f(); else NR.ask(k, C.name(k), f); } else land(k); }
+    function go(k) { if (NR) { if (NR.on) return; var f = function () { if (NR.jet) NR.fly(k, C.name(k)); else land(k); /* 飛行機型の形（hikouki）が来るまでは、仮の箱を見せずに すぐ着く */ }, q = at(k); if (S.kana() || Math.hypot(q[0] - p.x, q[1] - p.z) < 6) f(); else NR.ask(k, C.name(k), f); } else land(k); }
     function land(k, nori) { wa.still(); var a = at(k), y = hy(a[0], a[1]), o = cur(); var s = o && o.k === k && !o.ok ? [[0, 2], [-2, 0], [2, 0]].filter(function (d) { var h = hy(a[0] + d[0], a[1] + d[1]); return h && Math.abs(h - y) < 2; })[0] : null; if (s) p.put(a[0] + 0.5 + s[0], hy(a[0] + s[0], a[1] + s[1]) + 0.2, a[1] + 0.5 + s[1], 0); else p.put(a[0] + 0.5, y + 0.2, a[1] + 0.55, 0); A.cm.snap(0); W.q.at = k; W.q.seen[k] = 1; label(k); W.on = null; W.idle = 0; A.save(); X.snd('get'); X.burst(p.x, p.y + 1, p.z, 20, 5, ['#fff', '#bdf0ff']); if (!nori) X.msg('✈ ' + ruby(k), 'ok dg', 1.5); }
     function ruby(k) { return X.F(C.name(k)); }
     // はじめて・1年：遠い時は、ボタン1つで お題の近くの空港へ（D.fly の時だけ。上の学年は 地図で自分で選ぶ）

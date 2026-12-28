@@ -12,7 +12,7 @@
     sinkansen_arm_l: '#fdfdfd 0 -.62 0 .26 .7 .3;#ff9a3c 0 -.78 .02 .32 .22 .36', sinkansen_arm_r: '#fdfdfd 0 -.62 0 .26 .7 .3;#ff9a3c 0 -.78 .02 .32 .22 .36',
     hikouki: '#fdfdfd 0 .3 0 .8 .75 2.6;#fdfdfd 0 .38 1.45 .56 .52 .5;#26325e 0 .7 1.2 .6 .24 .4;#58b7f2 0 .5 -.1 3.3 .12 .8;#ffd34a 1.55 .5 -.1 .22 .14 .82;#ffd34a -1.55 .5 -.1 .22 .14 .82;#58b7f2 0 .9 -1.25 .12 .8 .5;#58b7f2 0 .8 -1.25 1.4 .1 .45;#ff6f8f 0 .45 0 .84 .14 2.62;#4a4f6a .8 .24 .15 .3 .28 .7;#4a4f6a -.8 .24 .15 .3 .28 .7'
   };
-  var SC = 0.85, LEN = 2.3 * SC, STEP = 0.5, TRAIN = '<svg class="no-t" viewBox="0 0 60 34"><path d="M4 27V9q0-4 4-4h26q9 0 21 17 2 5-4 5z" fill="#fff" stroke="#2b2340" stroke-width="3" stroke-linejoin="round"/><path d="M35 9q6 2 11 9H33V9z" fill="#26325e"/><path d="M10 10h6v7h-6zM21 10h6v7h-6z" fill="#8fd0f5"/><path d="M5 22h48" stroke="#ff7a5c" stroke-width="3"/></svg>', ARROW = '<svg viewBox="0 0 48 48"><path d="M24 4 42 25H31v19H17V25H6z" fill="currentColor" stroke="#2b2340" stroke-width="3" stroke-linejoin="round"/></svg>';
+  var SC = 0.85, LEN = 2.6 * SC, STEP = 0.5, TRAIN = '<svg class="no-t" viewBox="0 0 60 34"><path d="M4 27V9q0-4 4-4h26q9 0 21 17 2 5-4 5z" fill="#fff" stroke="#2b2340" stroke-width="3" stroke-linejoin="round"/><path d="M35 9q6 2 11 9H33V9z" fill="#26325e"/><path d="M10 10h6v7h-6zM21 10h6v7h-6z" fill="#8fd0f5"/><path d="M5 22h48" stroke="#ff7a5c" stroke-width="3"/></svg>', ARROW = '<svg viewBox="0 0 48 48"><path d="M24 4 42 25H31v19H17V25H6z" fill="currentColor" stroke="#2b2340" stroke-width="3" stroke-linejoin="round"/></svg>';
   // 線路の高さ：地面より下にならず、坂は ゆるく（山は 高い橋で こえる）。h＝地面の並び、a・b＝両はしの高さ
   function deck(h, a, b) { var y = h.slice(), s = 0.5 * STEP, i, n = y.length; y[0] = Math.max(y[0], a || 0); y[n - 1] = Math.max(y[n - 1], b || 0); for (i = 1; i < n; i++) y[i] = Math.max(y[i], y[i - 1] - s); for (i = n - 2; i >= 0; i--) y[i] = Math.max(y[i], y[i + 1] - s); return y; }
 
@@ -44,13 +44,16 @@
       });
     }
     var RM = A.keep(X.mat.clone()), PIL = [], PM = null, PG = A.keep(new T3.BoxGeometry(0.5, 1, 0.5)), PMt = A.keep(new T3.MeshLambertMaterial({ color: '#a3a9b8' })); RM.side = T3.DoubleSide;
+    // 線路や柱が 主人公の手前に来たら、そこだけ 網の目に すかす（uP＝カメラから見た 主人公の場所。乗っている間は しない）
+    var UP = { value: new T3.Vector3() }; [RM, PMt].forEach(function (m) { m.onBeforeCompile = function (s) { s.uniforms.uP = UP; s.fragmentShader = 'uniform vec3 uP;\n' + s.fragmentShader.replace('void main() {', 'void main() {\n vec3 qP = -vViewPosition; float qT = dot(qP, uP) / max(dot(uP, uP), 0.01); if (uP.z < -0.5 && qT > 0.05 && qT < 0.96 && length(qP - uP * qT) < 1.25 && mod(floor(gl_FragCoord.x / 2.0) + floor(gl_FragCoord.y / 2.0), 4.0) > 0.5) discard;\n'); }; m.customProgramCacheKey = function () { return 'no-sukasi'; }; });
+    function see() { if (me.on) UP.value.set(0, 0, 0); else UP.value.set(A.p.x, A.p.y + 0.9, A.p.z).applyMatrix4(X.cam.matrixWorldInverse); }
     function pillars() { var m = new T3.Matrix4(); PM = new T3.InstancedMesh(PG, PMt, Math.max(1, PIL.length)); PM.frustumCulled = false; PM.count = PIL.length; PIL.forEach(function (u, i) { var h = u[3] - u[1] - 0.2; m.makeScale(1, h, 1).setPosition(u[0], u[1] + h / 2, u[2]); PM.setMatrixAt(i, m); }); G.add(PM); }
 
     // ---- 世界に置く ----
     me.put = function (w) {
       W = w; me.on = false; X.el.classList.remove('no-on'); R = null; stand = null; first = true; G = new T3.Group(); w.g.add(G); cars = []; arms = []; PIL = [];
       if (H.sen) { if (!Object.keys(E).length) read(); rails(w); pillars(); ['sinkansen_head', 'sinkansen_mid', H.part && H.part.sinkansen_tail ? 'sinkansen_tail' : 'sinkansen_head'].forEach(function (n, i) { var g = new T3.Group(), m = part(n); if (i === 2 && n === 'sinkansen_head') m.rotation.y = Math.PI; g.add(m); g.scale.setScalar(SC); g.visible = false; G.add(g); cars.push(g); });
-        robo = new T3.Group(); body = new T3.Group(); body.add(part('sinkansen_robo')); [1, -1].forEach(function (s) { var a = new T3.Group(); a.add(part(s > 0 ? 'sinkansen_arm_l' : 'sinkansen_arm_r')); a.position.set(s * 0.62, 1.62, 0); a.userData.s = s; body.add(a); arms.push(a); }); robo.add(body); robo.scale.setScalar(SC); robo.visible = false; G.add(robo); }
+        robo = new T3.Group(); body = new T3.Group(); body.add(part('sinkansen_robo')); [1, -1].forEach(function (s) { var a = new T3.Group(); a.add(part(s > 0 ? 'sinkansen_arm_l' : 'sinkansen_arm_r')); a.position.set(s * 0.598, 0.924, 0.036); a.userData.s = s; body.add(a); arms.push(a); }); robo.add(body); robo.scale.setScalar(SC); robo.visible = false; G.add(robo); }
       jet = new T3.Group(); jet.add(part('hikouki')); jet.scale.setScalar(0.95); jet.visible = false; G.add(jet); if (!btn && H.sen) make();
     };
     function make() { btn = document.createElement('button'); btn.className = 'nh-f no-b'; btn.hidden = true; ['pointerdown', 'touchstart', 'mousedown'].forEach(function (k) { btn.addEventListener(k, function (e) { e.stopPropagation(); }); }); btn.onclick = function (e) { e.stopPropagation(); btn.blur(); if (A.mode !== 'play' || A.busy) return; if (me.on) { if (R && R.f === 'go') { R.off = !R.off; X.tone(R.off ? 880 : 520, 0.1, 0.09, 'triangle'); face(); } } else { var k = near(); if (k && den()) board(k); else if (k) { X.tone(330, 0.16, 0.08, 'triangle', 280); A.tip('電気《でんき》が 足《た》りないよ。歩《ある》くと たまるよ', 5); } } }; X.el.appendChild(btn); }
@@ -138,12 +141,21 @@
       if (R.f === 'off') { if (R.t > 0.35) { var k = R.k; end(); H.arrive(k, true); stand = k; stT = 0; X.burst(ST[k][0], ST[k][1] + 1, ST[k][2], 26, 5, ['#fff3a0', '#ffffff', '#ff9a3c']); } return true; }
       return true;
     };
+    // ロボットの立つ所：ふつうは線路の駅。手前（南）や そばに 名物があって かくれる駅・主人公を かくす駅は、台の まわりの 見える所へ
+    var SP = {}; function spot(k) {
+      if (SP[k]) return SP[k]; var s = ST[k], a = H.at(k), y0 = H.hy(a[0], a[1]), O = [], D = [], L = []; Object.keys(E).forEach(function (e) { E[e].l.forEach(function (p) { if (Math.abs(p[0] - a[0]) < 6 && Math.abs(p[2] - a[1]) < 9) L.push(p); }); });
+      for (var i = 1; i <= C.P.length; i++) { var q = H.at(i); if (q && Math.abs(q[0] - a[0]) < 9 && Math.abs(q[1] - a[1]) < 11) { O.push([q[0] + 0.5, q[1] - 0.7]); D.push([q[0] + 0.5, q[1] + 0.5]); } }
+      function bad(x, z, h) { var n = 0; O.forEach(function (o) { var dx = Math.abs(o[0] - x), dz = o[1] - z; if (dx < 1.9 && dz > -1.7 && dz < 4.2) n += 2.2 - dx; }); var ux = Math.abs(x - a[0] - 0.5), uz = z - a[1] - 0.5; if (ux < 1.7 && uz > 0.3 && uz < 6) n += 3 - ux; if (L.some(function (p) { var d = p[2] - z; return Math.abs(p[0] - x) < 0.9 && d > 0.7 && d < 4.5 && p[1] - h > 0.5 + d * 0.1; })) n += 1.2; var y = h + 0.9, cx = a[0] + 0.5, cz = a[1] + 7.6, cy = y0 + 4.6; for (var j = 1; j < 14; j++) { var u = j / 18; if (hgt(x + (cx - x) * u, z + (cz - z) * u) > y + (cy - y) * u) { n += 2; break; } } return n; }   // 最後は カメラまでの 見通し（山にかくれないか）   // 台の手前に立つと 主人公が かくれる
+      var b = [s[0], s[1], s[2]], m = bad(s[0], s[2], s[1]); if (m > 0.4) [[2, 0], [-2, 0], [2, 1], [-2, 1], [3, 0], [-3, 0], [2, 2], [-2, 2], [3, 1], [-3, 1]].forEach(function (d, i) { var x = a[0] + 0.5 + d[0], z = a[1] + 0.5 + d[1], h = H.hy(a[0] + d[0], a[1] + d[1]); if (!h || Math.abs(h - y0) > 1 || D.some(function (q) { return Math.hypot(q[0] - x, q[1] - z) < 1.3; })) return; var v = bad(x, z, h) + i * 0.02; if (v < m - 0.3) { m = v; b = [x, h, z]; } });
+      return SP[k] = b;
+    }
+    me.spot = spot; me.jet = !!(H.part && H.part.hikouki);
     // 駅で待つロボット：近くの駅に 1体だけ 立つ
     me.spin = function (dt, t) {
-      var play = A.mode === 'play'; if (!G) return; if (!play) { if (robo) robo.visible = false; if (btn) btn.hidden = true; return; } if (!H.sen) return; walk(); var hen = R && R.f === 'hen';
+      var play = A.mode === 'play'; if (!G) return; if (!play) { if (robo) robo.visible = false; if (btn) btn.hidden = true; return; } if (!H.sen) return; walk(); see(); var hen = R && R.f === 'hen';
       if (!me.on || hen || R && R.f === 'ask' && !R.l) {
         if (!me.on) { var b = 0, bd = 26; Object.keys(ST).forEach(function (k) { var d = Math.hypot(ST[k][0] - A.p.x, ST[k][2] - A.p.z); if (d < bd) { bd = d; b = +k; } }); if (b !== stand) { stand = b; stT = 0; } }
-        robo.visible = !!stand; if (!stand) { if (!me.on) face_(0); return; } var s = ST[stand], a = Math.atan2(A.p.x - s[0], A.p.z - s[2]), nearBy = Math.hypot(A.p.x - s[0], A.p.z - s[2]) < 6; stT += dt; robo.position.set(s[0], s[1], s[2]); robo.rotation.y = hen ? R.t * 9 : a; body.position.y = X.still ? 0 : hen ? Math.sin(Math.min(1, R.t / 0.8) * Math.PI) * 1.2 : Math.abs(Math.sin(t * 2)) * 0.06; body.scale.setScalar(hen ? 1 - Math.max(0, R.t - 0.55) * 2 : Math.min(1, stT * 4)); var hi = stT < 1.6 && !X.still; arms.forEach(function (g) { var s = g.userData.s; g.rotation.z = hi ? s * (2.5 + Math.sin(t * 10) * 0.25) : nearBy && s > 0 && !X.still ? s * (2.3 + Math.sin(t * 7) * 0.4) : s * 0.12; });
+        robo.visible = !!stand; if (!stand) { if (!me.on) face_(0); return; } var s = spot(stand), a = Math.atan2(A.p.x - s[0], A.p.z - s[2]), nearBy = Math.hypot(A.p.x - s[0], A.p.z - s[2]) < 6; stT += dt; var go_ = hen ? Math.min(1, R.t / 0.6) : 0, t0 = ST[stand]; robo.position.set(s[0] + (t0[0] - s[0]) * go_, s[1] + (t0[1] - s[1]) * go_, s[2] + (t0[2] - s[2]) * go_); robo.rotation.y = hen ? R.t * 9 : a; body.position.y = X.still ? 0 : hen ? Math.sin(Math.min(1, R.t / 0.8) * Math.PI) * 1.2 : Math.abs(Math.sin(t * 2)) * 0.06; body.scale.setScalar(hen ? 1 - Math.max(0, R.t - 0.55) * 2 : Math.min(1, stT * 4)); var hi = stT < 1.6 && !X.still; arms.forEach(function (g) { var s = g.userData.s; g.rotation.z = hi ? s * (2.5 + Math.sin(t * 10) * 0.25) : nearBy && s > 0 && !X.still ? s * (2.3 + Math.sin(t * 7) * 0.4) : s * 0.12; });
         if (!me.on) face_(near());
       } else robo.visible = false;
     };
