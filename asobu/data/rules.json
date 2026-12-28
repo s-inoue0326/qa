@@ -276,6 +276,8 @@
   "gift": [{"k": "hashira", "n": 2, "name": "白い柱"}, {"k": "entotsu", "n": 1, "name": "えんとつ"}, {"k": "gaitou", "n": 2, "name": "外の明かり"}, {"k": "hata", "n": 1, "name": "旗"}, {"k": "mon", "n": 1, "name": "門"}, {"k": "takara", "n": 1, "name": "宝箱"}]},
  "soto": {"_": "自分の家の町の外の世界（tochi/soto.js）。gift＝その土地のモンスターに勝つともらえる材料、box＝宝箱（はじめて開けた時 first 個、次の日からは1日1回 again 個）。すごい物は無く、かざりだけ。ko＝その場の戦いでもらう コインと石の、冒険とくらべた割合", "chika": [{"k": "suisho", "n": 1, "name": "水晶"}, {"k": "kin", "n": 2, "name": "金のブロック"}, {"k": "hikaru", "n": 1, "name": "光るブロック"}, {"k": "hoshi", "n": 2, "name": "星のブロック"}, {"k": "kori", "n": 2, "name": "氷のブロック"}, {"k": "niji", "n": 2, "name": "にじのブロック"}], "ko": 0.5, "win": 2, "first": 2, "again": 1,
   "gift": {"mori": {"k": "kinoko", "name": "きのこ"}, "yama": {"k": "suisho", "name": "水晶"}, "umi": {"k": "kai", "name": "貝がら"}, "hana": {"k": "himawari", "name": "ひまわり"}},
+  "umi": [{"k": "kai", "n": 2, "name": "貝がら"}, {"k": "tairu", "n": 3, "name": "青いタイル"}, {"k": "suisho", "n": 1, "name": "水晶"}, {"k": "irob", "n": 3, "name": "青いガラス"}, {"k": "kai", "n": 2, "name": "貝がら"}, {"k": "hoshi", "n": 2, "name": "星のブロック"}],
+  "umiBox": {"k": "kin", "name": "金のブロック"},
   "box": {"mori": {"k": "kirikabu", "name": "切りかぶ"}, "yama": {"k": "yukidaruma", "name": "雪だるま"}, "umi": {"k": "yashi", "name": "やしの木"}, "hana": {"k": "hanawa", "name": "花のアーチ"}}},
  "tools": {
   "_": "道具屋の道具。戦いの中では1つの戦いで battle 個まで（mp のある物は1つまで）。使っても手番は進まない。問題を飛ばす物・答えが分かる物・経験値が増える物は作らない。rate＝2人のHP、mp＝2人のMPをもどす割合、shield＝次に受ける1回のダメージの倍率、up＝次に当たる攻撃1回の倍率（技の「次の攻撃が強くなる」とは掛けず、大きい方）。max＝持てる数、art＝絵。pot は前からの回復薬（値段は heal）",

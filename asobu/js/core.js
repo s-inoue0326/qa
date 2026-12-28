@@ -139,6 +139,8 @@
     C.brickUp = function (s) { var r = s.tochi.br, n = s.tane || 0, u = r.s == null ? 0 : Math.max(0, n - r.s) * R.zai.brick.per; r.s = n; return u; };   // 前に来た時から ふえた数
     // 地下の光る石（tochi/chika.js）。問題を1つ解いたら、めずらしい材料を R.soto.chika の順に。B＝その石に出した問題の記録（n は解いた数）
     C.chikaGem = function (s, B) { if (!B || !(B.n > 0) || B.over) throw new Error('といていない'); var l = R.soto.chika, t = s.tochi = s.tochi || {}, z = l[(t.gn || 0) % l.length]; B.over = 'win'; t.gn = (t.gn || 0) + 1; return sotoPut(s, z, z.n); };
+    // 海の底の貝（tochi/umi.js）。B＝その貝に出した問題の記録。同じ貝は 1日1回
+    C.umiGem = function (s, B, i, day) { if (!B || !(B.n > 0) || B.over) throw new Error('といていない'); var t = s.tochi = s.tochi || {}, k = t.k && t.k.d === day ? t.k : { d: day, l: [] }, l = R.soto.umi, z = l[(t.kn || 0) % l.length]; if (k.l.indexOf(i) >= 0) return null; B.over = 'win'; k.l.push(i); t.k = k; t.kn = (t.kn || 0) + 1; return sotoPut(s, z, z.n); };
     C.sotoWin = function (s, b) { return sotoPut(s, R.soto.gift[b], R.soto.win); };
     // 外の世界で その場の戦いに勝った（tochi.js の fight）。B＝その相手に出した問題の記録（eg は eggMark、n は解いた数）。1問も解いていなければ 何も渡さない。冒険の戦いより短いので、コインと石は R.soto.ko 倍
     C.sotoKo = function (s, b, id, B, day) {
@@ -146,7 +148,7 @@
       g.type = m.type; g.mat = Math.max(1, Math.round(K.mat * ko)); g.coin = Math.max(1, Math.round(K.coin * (1 + (C.foeLv(s, n) - 1) * R.coinPerFoeLv) * C.mode(s).coin * W.rate(C.chap(s), id).coin * ko)); s.bag[m.type] += g.mat; s.coin += g.coin; s.beaten[id] = (s.beaten[id] || 0) + 1; C.taleAdd(s, 'calm');
       var l = W.st(s).last; l.push(id); while (l.length > R.wild.last) l.shift(); s.sotoN = (s.sotoN || 0) + 1; g.egg = C.eggDrop(s, B, id, day); g.soon = C.eggSoon(s, day); return g;
     };
-    C.sotoBox = function (s, b, day, look) { var o = (s.soto = s.soto || {}).box = s.soto.box || {}, f = !o[b]; if (o[b] === day) return null; if (look) return true; o[b] = day; return sotoPut(s, R.soto.box[b], f ? R.soto.first : R.soto.again); };
+    C.sotoBox = function (s, b, day, look) { var o = (s.soto = s.soto || {}).box = s.soto.box || {}, f = !o[b]; if (o[b] === day) return null; if (look) return true; o[b] = day; return sotoPut(s, b === 'soko' ? R.soto.umiBox : R.soto.box[b], f ? R.soto.first : R.soto.again); };
     C.sotoNode = function (s) { for (var n = Math.min(s.clear, C.last); n > 0 && A.nodes[n].kind !== 'battle'; n--); return n; };
     C.sotoFoes = function (s, b, n) { var q = JSON.parse(JSON.stringify(s)), l = [], i, k = C.sotoNode(s), r = G.rng((s.clear + 1) * 7919 + (s.sotoN || 0) * 31 + b.length * 101 + b.charCodeAt(0)); W.st(q).got = []; for (i = 0; i < 9 && l.length < (n || 3); i++) { var id = W.pick(q, { c: C.chap(q), i: C.foeIdx(q, k), tile: b }, r); if (l.indexOf(id) < 0) l.push(id); } return l; };
     C.zaiGift = function (s, give) { var l = R.zai.gift, z = l[(s.zaiN || 0) % l.length]; if (give) { s.zaiN = (s.zaiN || 0) + 1; s.zai = s.zai || {}; s.zai[z.k] = (s.zai[z.k] || 0) + z.n; } return z; };   // 注文のお礼。give＝渡す（無ければ、次の物を見るだけ）
