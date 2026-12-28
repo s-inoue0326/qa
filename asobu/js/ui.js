@@ -194,10 +194,16 @@
         return '<div class="jgr">' + (x.bonus ? '<b>🎉 ボーナス！</b>' : '') + '<div>' + coins('＋' + c) + '</div><div class="jgx"><span><ruby>経験値<rt>けいけんち</rt></ruby> ＋' + x.exp + '</span><i><u style="--a:' + (up ? 0 : a * 100) + '%;--b:' + C.bar(s).p * 100 + '%"></u></i>' + (up ? '<b>レベル ' + s.hero.lv + ' に あがった！</b>' : '') + '</div></div>';
       } }); askedAt = T.active;   // 授業の時間は「しばらく問題に答えていない」に数えない
     } catch (e) { console.error(e); back(); await ask('授業を読みこめませんでした。<br>もう一度試してください。', ['わかった']); return null; }
-    await T.wait(400); back(); return r;   // 「おわる」の2度押しが、下の画面のボタンに当たらないように
+    await T.wait(400); back(); if (r && r.last) await atAgain(id); return r;   // 「おわる」の2度押しが、下の画面のボタンに当たらないように
+  }
+  // 後回しにした問題に、授業の後で もう一度。1人で解けたら、ふつうの宿題と同じに数える（経験値・コイン・ヤギ）
+  async function atAgain(id) {
+    var d = C.atDue(s, today()), x = d && d.id === id && Pack.make(d.q.p, d.q.i, Math.random); if (!x) return;
+    var o = el('<div class="ov mid qd"><div class="panel"><div class="lk"><span>さっきの 問題</span></div><div class="cmd"></div></div></div>'); document.body.appendChild(o);
+    await quizBox($('.cmd', o), { sub: 'pk', step: d.q.p.id, x: x, quit: true, head: '先生と やった やり方で、解いてみよう', done: function (r) { var e = C.subDone(s, r, today()); save(); return { exp: e, big: r.right, say: r.right ? '🎉 後回しの問題が できた！' : 'できた！', ms: 1500 }; } }); o.remove();
   }
   // 戦いに勝った後、その日にくり下がりの引き算をまちがえていたら、1日1回だけ授業に誘う
-  async function jgNudge() { var id = C.jgAsk(s, today()); if (!id) return; save(); if (await ask('さっきの ひき算の やりかたを、<br>先生が 見せてくれるよ。<div class="sub">5分くらい。とちゅうで やめられるよ</div>', ['見る', 'あとで']) === 0) await jugyou(id); }
+  async function jgNudge() { var id = C.jgAsk(s, today()); if (!id) return; save(); if (await ask((C.atDue(s, today()) ? '後回しにした 問題の' : 'さっきの ひき算の') + ' やりかたを、<br>先生が 見せてくれるよ。<div class="sub">5分くらい。とちゅうで やめられるよ</div>', ['見る', 'あとで']) === 0) await jugyou(id); }
   // 今日の分が全部できた。はじめの画面はいつもと同じで、「できた！」の印だけを足す（別の「おしまい」の画面は出さない）
   function allDone() { if (!s || !s.friend) return false; var o = s.ow; return !!(o && o.end && o.d === today() && !C.owPaper(s, today()) && !mine()); }
   // その日の紙（宿題・課題・問題集）を食べさせるまで、遊びを始めない（小学生だけ。本人の決定 12-28「絶対」）。s.km＝{ d: 食べさせた日, why: 'oya'＝大人が紙なしで開けた }
@@ -849,7 +855,9 @@
       if (me !== scene) return; await save(); if (me !== scene) return; field();
     },
     job: function () { return job(); },
-    train: async function () { if (C.jiWeak(s, KAN).length && !C.kamiOn(s)) { var tj = await ask('どちらの特訓をする？', ['問題', '字の練習', 'また今度']); if (tj === 0) { keepPos(); return train(); } if (tj === 1) { keepPos(); ji(); } return; } if (await ask('特訓をする？<br>問題を' + R.boss.train.n + '問解く。', ['する', 'また今度'])) return; keepPos(); train(); },
+    train: async function () {
+      if (!s.small && !s.oya) { var ad = C.atDue(s, today()), aj = await ask(ad ? '後回しにした 問題の やり方を、<br>教えようか？' : '何を する？', ['🧑‍🏫 じゅぎょう', '💪 特訓', 'また今度']); if (aj === 2) return; if (aj === 0) { var am = scene; await jugyou(ad ? ad.id : ''); if (am === scene) await owDone(); return; } }
+      if (C.jiWeak(s, KAN).length && !C.kamiOn(s)) { var tj = await ask('どちらの特訓をする？', ['問題', '字の練習', 'また今度']); if (tj === 0) { keepPos(); return train(); } if (tj === 1) { keepPos(); ji(); } return; } if (await ask('特訓をする？<br>問題を' + R.boss.train.n + '問解く。', ['する', 'また今度'])) return; keepPos(); train(); },
     shop: async function (e) { var p = A.people[e.who], a = ART.people[e.who]; await once('shop_' + e.who, p.says[0][1], a && a.joy); keepPos(); shop(e.who); },
     warp: async function (e) {
       var hurt = C.weary(s), ok = C.stoneHeal(s), left = C.stoneLeft(s), t = ok ? 'HPとMPが全回復した！' : hurt ? '石は休んでいる。<br>あと' + left + '問解くと、また回復できる。' : ''; s.rest = e.id; if (ok) { Sound.play('heal'); hud(); toast(t); } save();
@@ -1097,7 +1105,7 @@
   // 短い箱（レースなど）に入る問題か。読みが答えになる字の印《》は、レースの箱では出せない
   function packFit(x) { return !/《》/.test(x.q + x.c.join('')) && QuizKyouka.plain(x.q).length <= 26 && x.c.every(function (c) { return QuizKyouka.plain(c).length <= 9; }); }
   function packAsk(long, skip) {
-    for (var l = C.owNow(s, today()), i = 0, x; i < l.length; i++) { x = Pack.make(l[i].p, l[i].i, Math.random); if (x && !(skip && skip.indexOf(x.k) >= 0) && (long || packFit(x))) return { b: 'pk', id: l[i].p.id, x: x, h: s.ow.rt.indexOf(C.owKey(l[i])) >= 0 ? 'もう一度、この問題！' : l[i].re ? '前にまちがえた問題' : '' }; }
+    for (var l = C.owNow(s, today()), i = 0, x; i < l.length; i++) { x = Pack.make(l[i].p, l[i].i, Math.random); if (x && !(skip && skip.indexOf(x.k) >= 0) && (long || packFit(x))) return { b: 'pk', id: l[i].p.id, x: x, h: s.ow.at === C.owKey(l[i]) ? '後回しにした問題' : s.ow.rt.indexOf(C.owKey(l[i])) >= 0 ? 'もう一度、この問題！' : l[i].re ? '前にまちがえた問題' : '' }; }
     return null;
   }
   // 小学生に出す、次の紙の問題。宿題の残り→まちがえた問題→類題。紙が無い子・小さい子は null（ゲームが用意した問題のまま）
@@ -1601,6 +1609,13 @@
           // 言葉の問題の1回目：答えを1文字だけ空欄にして見せ、選んだ物を1つ減らして もう一度。答えの説明は2回目から
           if (!H && !o.boss && !r.blank && !x.only) { r.blank = 1; keepMiss(); Sound.play('guard'); var mj = Naoshi.moji(x.a, x.c); note = mj ? '答えは「' + mj + '」。□に入る字は？' : '「' + v + '」ではないよ。もう一度、問題をよく見てみよう。'; put(x.c.filter(function (c) { return c !== v; })); return; }
           if (H && !hs.done && hs.x < 4) { note = ''; lock = 0; await hint(true); if (cmd.isConnected) put(Quiz.shuffle(x.c, rnd)); return; }
+          // 紙の問題で2回まちがえて、合う授業がある時：答えを見る前に、後回しにして先生に聞ける（C.atAble。1まとまりに1回。読まずに押した時は誘わない）。後回しにしたら、この箱のまま次の問題へ
+          var at = pk1 && !o.boss && !quick && C.atAble(s, x, today());
+          if (at) {
+            cmd.innerHTML = '<div class="hd"><span class="grow">むずかしい 問題だね</span></div><div class="qs atq"><div>先生に 聞いてから 解く？</div><p>この問題は 後回しにして、<br>じゅぎょうの 後で もう一度 解くよ。<br>後回しに できるのは 1回だけ。</p></div><div class="row c rt"><button class="go" data-at="1">🧑‍🏫 先生に きく</button><button data-at="0">💡 考え方を 見る</button></div>';
+            var ch = await new Promise(function (go) { on('[data-at]', function (b) { Sound.play('tap'); go(b.dataset.at === '1'); }, cmd); }); if (!cmd.isConnected) return;
+            if (ch) { C.atSet(s, x, at); if (s.live) delete s.live.q; log('atode', x.k); save(); var kz2 = kamiAny(true); return ok(quizBox1(cmd, Object.assign({}, o, { sub: 'pk', step: kz2.id, x: kz2.x, re: false, rei: 0, head: kz2.h || 'さっきのは 後で。次の 問題', lost: undefined }))); }
+          }
           if (hs) hs.g = 1; note = ''; keepMiss();
           cmd.innerHTML = '<div class="hd"><span class="grow">' + (o.lost || '考え方を見てみよう') + '</span></div><div class="qs">' + see(x.see) + '<div>' + (x.see.t === 'mul' ? x.see.n[0] + 'が' + x.see.n[1] + 'つ分<br>' : '') + '答えは <b>' + KY(x.a) + '</b></div></div><div class="row c rt"><button class="go" data-n>もう一度</button></div>'; on('[data-n]', function () { if (!cmd.classList.contains('hold')) put(Quiz.shuffle(x.c, rnd)); }, cmd); hold();
       }
