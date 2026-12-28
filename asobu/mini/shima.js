@@ -1,7 +1,7 @@
 // ぼうけんアイランド：3Dの島を 歩いて跳んで、8つの「ひかりの たね」をさがす。時間・負け・減る物は無い。問題は shima_core.js、共通の部分は shima_base.js
 (function (root) {
   'use strict';
-  var D = { id: 'shima', name: 'ぼうけん アイランド', go: 'しまの ぼうけん！', good: 'しまの ぼうけん 大《だい》せいこう！', load: ['shima', '../race/m/props.glb', 'picnic'], size: [-36, 50, 17, -25, 25], start: [2.5, 2, 18.5], far: 44, sky: ['#49aef2', '#c9f1ff'], sea: ['#35b3e8', '#2b9fd8'],
+  var D = { id: 'shima', name: 'ぼうけん アイランド', go: 'しまの ぼうけん！', good: 'しまの ぼうけん 大《だい》せいこう！', load: ['shima', '../race/m/props.glb', 'picnic'], size: [-36, 50, 17, -25, 25], start: [2.5, 2, 18.5], boss: 'カレハドン', town: { ie: [-7, -1.6], ana: [12, -7.5], mise: [-3.4, 17] }, far: 44, sky: ['#49aef2', '#c9f1ff'], sea: ['#35b3e8', '#2b9fd8'],
     pal: ['', '#f3dfa6', '#93dd79', '#a6e88b', '#b98b5e', '#a89fb6', '#8f86a3', '#7cc96a', '#e9d08e'], isle: isle };
   root.Mini.add('shima', function (X) { return root.ShimaBase(X, D); });
   function isle(A) {
@@ -23,8 +23,8 @@
       cube(-33, -28, 0, 1, 0, 5, grass(1)); set(-33, 1, 0, 0); set(-28, 1, 5, 0);                                                    // とび石の先の小島
       var b1 = 13 + w.q.hashi1.len, b2 = b1 + 3 + w.q.hashi2.len; cube(13, 13, 0, 0, 0, 0, 0); cube(b1, b1 + 2, 0, 1, 2, 6, grass(1)); cube(b2, b2 + 4, 0, 1, 1, 7, grass(1)); w.b1 = b1; w.b2 = b2;   // 橋の間の岩と 先の小島
       // 木・家・花。幹は 見えない柱でふさぐ
-      A.trees(w, R.tree, [[-7, 3], [-10, -12], [10, -17], [-9, 19], [-14, -5]], { s: 0.85, v: 0.1, up: 3.2, r: 2 }); A.trees(w, R.pine, [[-16, -9], [6, -18], [18, -4]], { s: 0.85, v: 0.1, up: 3.2, r: 2 }); A.trees(w, R.palm, [[-7, -17], [16, 13], [-17, 11], [9, -14], [-6, 1]], { s: 0.95, up: 4.6, r: 2.7 });
-      var hx = -11, hz = -3, hy = top(hx, hz), hs = X.mesh(R.house1); hs.position.set(hx, hy, hz); hs.rotation.y = 0.5; hs.scale.setScalar(0.8); w.g.add(hs); A.wall(hx - 2, hx + 1, hy, hz - 2, hz + 1, 4);
+      A.trees(w, R.tree, [[-13, -3], [-10, -12], [10, -17], [-9, 19], [-14, -5]], { s: 0.85, v: 0.1, up: 3.2, r: 2 }); A.trees(w, R.pine, [[-16, -9], [6, -18], [18, -4]], { s: 0.85, v: 0.1, up: 3.2, r: 2 }); A.trees(w, R.palm, [[-7, -17], [16, 13], [-17, 11], [9, -14], [-15, 13]], { s: 0.95, up: 4.6, r: 2.7 });
+      
       var fl = []; for (i = 0; i < 46; i++) { x = Math.floor((i * 0.618 % 1) * 38) - 19; z = Math.floor((i * 0.381 % 1) * 38) - 19; h = top(x, z); if (h !== 2 || x > 1 && x < 15 && z > -2 && z < 18 || x < 0 && x > -16 && z > 7 && z < 17 || Math.abs(x) < 3 && z < -13) continue; fl.push([x + 0.5, h, z + 0.5, i, 0.7 + i % 3 * 0.15]); } var fm = X.many(E.flower, fl); w.g.add(fm); w.dim.push(fm); var ro = [[18, 0, -8], [-20, 0, 11], [7, 0, 20], [-22, 0, -10], [24, 0, 12]].map(function (q) { return [q[0], 0.1, q[2], q[0], 1.1]; }); w.g.add(X.many(R.rock, ro));
       A.clouds(w, R.cloud, [[-30, 22, -46], [14, 26, -60], [52, 20, -30], [-54, 24, 4], [40, 24, 40], [-20, 27, 56]]);
       // ほら穴の入口のしるし・宝の台
@@ -140,7 +140,7 @@
     var GO = { michi: [2, 11], bane: [10.5, -11.5], ana: [0.5, -19], sora: [-4, -9.5], hashi: [6, 4.5], ishi: [-12.5, 2.5], kame: [-4, 12.5], moyou: [9, 13] };
     function spin(dt, t) { if (W.gem) { W.gem.rotation.y += dt * 1.5; } W.sg.visible = !A.paper && W.in < 5 && p.x < -6 && Math.abs(p.z - 2.5) < 9; W.mg.visible = Math.hypot(p.x - 9, p.z - 14) < 6.5; W.hs.forEach(function (h) { if (h.big) h.big.visible = !W.found.hashi && h === W.hs[W.hn] && p.x > 0 && Math.abs(p.z - 4.5) < 8; }); (W.pl || []).forEach(function (o) { o.tg.visible = o.g.visible && (W.zone === 'hashi' || Math.abs(p.x - 7) + Math.abs(p.z - 5) < 11); o.g.position.y = 2 + (o.hint && !X.still ? Math.abs(Math.sin(t * 5)) * 0.25 : 0); }); }
     // 敵：big＝5・6さいにも出す
-    var FOES = [{ id: 'b1', k: 'banene', x: 0, z: 11.8, r: 1.3, big: 1 }, { id: 'b2', k: 'banene', x: 15, z: -6.5, r: 2, big: 1 }, { id: 't1', k: 'togege', x: -8, z: 5.6, r: 1.4, big: 1 }, { id: 'i1', k: 'isisi', x: 12.5, z: -4, r: 2.4 }, { id: 't2', k: 'togege', x: -6.5, z: -7.5, r: 1.6 }], ROW = { k: 'ameme', x: -3, z: 4.6, r: 2.1 };
+    var FOES = [{ id: 'b1', k: 'banene', x: 0, z: 11.8, r: 1.3, big: 1 }, { id: 'b2', k: 'banene', x: 15, z: -6.5, r: 2, big: 1 }, { id: 't1', k: 'togege', x: -8, z: 5.6, r: 1.4, big: 1 }, { id: 'i1', k: 'isisi', x: 16.3, z: -2.2, r: 1.9 }, { id: 't2', k: 'togege', x: -6.5, z: -7.5, r: 1.6 }], ROW = { k: 'ameme', x: -3, z: 4.6, r: 2.1 };
     var YK = { start: [1, 14.2, 4.6, 0, 1.7], hashi: [2.7, 5.6, 4.4, -Math.PI / 2, 1.4], ishi: [-11.3, 2.5, 4.4, Math.PI / 2, 1.4], kame: [-8.9, 8.2, 4.8, 0, 1.2], moyou: [7.2, 16.5, 4.2, 0, 1.1] };
     return { kami: { hashi: '橋《はし》が かかるよ', ishi: 'わたれる 石《いし》が 光《ひか》るよ' }, foes: FOES, row: ROW, ids: ID, puz: PUZ, gen: function (lv) { var q = {}; ['hashi1', 'hashi2', 'ishi', 'kame', 'moyou'].forEach(function (k) { q[k] = C.make(lv, k); }); return q; }, build: build, setup: setup, zones: ZN, guide: guide, go: GO, zone: function () { chips(); }, tick: function (dt) { stonesTick(dt); near(dt); }, yuka: YK, yukaStep: function (k) { return k === 'moyou' ? 'moyou_' + W.q.moyou.mode : k; }, spin: spin };
   }

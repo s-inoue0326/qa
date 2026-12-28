@@ -41,12 +41,13 @@
     ie: '<path d="M12 60 60 16l48 44" fill="none" stroke="#3a2a18" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 54v50h72V54L60 22z" fill="#ffd98a" stroke="#3a2a18" stroke-width="5" stroke-linejoin="round"/><rect x="48" y="70" width="24" height="34" fill="#a5673a" stroke="#3a2a18" stroke-width="5"/>'
   };
   // 置き場所：ボタン・ヤギ・体力の板に重ならない所を選ぶ（場面で変わる）。いまの所が空いていれば動かさない
-  var HUD = 'h1,h2,button,input,select,a,.ygi,.ygp,.hpx,#hpx,.todo,.loot,#mm,.vs,.stat,.qz,.panel', SPOT = [[0.5, 4], [0.4, 4], [0.6, 4], [0.3, 4], [0.7, 4], [0.5, 80], [0.35, 80], [0.65, 80], [0.02, 120], [0.98, 120], [0.02, 200], [0.98, 200], [0.98, 280]], at = -1, seen = 0;
+  var HUD = 'h1,h2,button,input,select,a,.ygi,.ygp,.hpx,#hpx,.todo,.loot,#mm,.vs,.stat,.qz,.panel', SPOT = [[0.5, 4], [0.4, 4], [0.6, 4], [0.3, 4], [0.7, 4], [0.98, 4], [0.5, 80], [0.35, 80], [0.65, 80], [0.02, 120], [0.98, 120], [0.02, 200], [0.98, 200], [0.98, 280], [0.98, -4], [0.02, -4], [0.5, -4]], at = -1, seen = 0;
   function box1(e) { if (!/^H[12]$/.test(e.tagName)) return e.getBoundingClientRect(); var g = D.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); }   // 見出しは、字のある所だけ
   function room() {
     if (Date.now() - seen < 900 || tm.classList.contains('big')) return; seen = Date.now(); var W = root.innerWidth, h = root.innerHeight, z = tm.offsetWidth, ov = [].some.call(D.querySelectorAll('.ov,.tc-ov'), function (o) { return o.offsetWidth; }), B = [].map.call(D.querySelectorAll(ov ? '.ov>*,.tc-ov>*' : HUD), function (e) { return tm.contains(e) || e.classList.contains('panel') && !ov && e.offsetWidth > W * 0.9 ? null : box1(e); }).filter(function (b) { return b && b.width && b.height && (ov || b.width * b.height < W * h * 0.4); });   // 板（.ov）が出ている間は、その板だけをよける（下は暗く、押せない）
-    function hit(i) { var x = SPOT[i][0] * (W - z), y = SPOT[i][1]; return y + z > h ? 1e9 : B.reduce(function (n, b) { return n + Math.max(0, Math.min(x + z, b.right) - Math.max(x, b.left)) * Math.max(0, Math.min(y + z, b.bottom) - Math.max(y, b.top)); }, 0); }
-    var best = at < 0 ? 0 : at, n = hit(best); for (var i = 0; n > 0 && i < SPOT.length; i++) { var k = hit(i); if (k < n) { n = k; best = i; } } at = best; tm.style.left = SPOT[at][0] * (W - z) + 'px'; tm.style.top = 'calc(' + SPOT[at][1] + 'px + env(safe-area-inset-top))';
+    function top(i) { return SPOT[i][1] < 0 ? h - z + SPOT[i][1] : SPOT[i][1]; }   // 負の数は、下から
+    function hit(i) { var x = SPOT[i][0] * (W - z), y = top(i); return y + z > h ? 1e9 : B.reduce(function (n, b) { return n + Math.max(0, Math.min(x + z, b.right) - Math.max(x, b.left)) * Math.max(0, Math.min(y + z, b.bottom) - Math.max(y, b.top)); }, 0); }
+    var best = at < 0 ? 0 : at, n = hit(best); for (var i = 0; n > 0 && i < SPOT.length; i++) { var k = hit(i); if (k < n) { n = k; best = i; } } at = best; tm.style.left = SPOT[at][0] * (W - z) + 'px'; tm.style.top = SPOT[at][1] < 0 ? 'calc(' + top(at) + 'px - env(safe-area-inset-bottom))' : 'calc(' + SPOT[at][1] + 'px + env(safe-area-inset-top))';
   }
   // 赤が減る丸い時計。入れてすぐは、まん中に大きく出してから上へ（字を読まなくても気づくように）
   function clock(v) {
