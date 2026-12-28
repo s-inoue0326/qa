@@ -107,6 +107,6 @@
 /* 棚のタブに「たたく」の下が重ならないように、少し上げる。どの場所でも同じ高さ */
 .tc .ar-a{bottom:calc(30px + env(safe-area-inset-bottom))}.tc .tc-dv{bottom:calc(144px + env(safe-area-inset-bottom))}@media(max-width:560px){.tc .tc-dv{bottom:calc(122px + env(safe-area-inset-bottom))}}
 /* 遠くからの「海の家へ」：「開ける」（オレンジ）と まちがえないように、水色で小さく */
-.tc .tc-act.go{background:#d8f6ff!important;color:#0d4f8a!important;border-color:#0d4f8a!important;transform:translateX(-50%) scale(.86)}
+.tc .tc-act.go{background:#d8f6ff!important;color:#0d4f8a!important;border-color:#0d4f8a!important;transform:translateX(-50%) scale(.86)}.tc .tc-act.go:active{transform:translate(-50%,3px) scale(.86)}
 /* まっさらの確かめ：消す方は 赤いふち */
 .tc-ov.del [data-i="1"]{background:#ffe0da!important;border-color:#d8402c!important}
