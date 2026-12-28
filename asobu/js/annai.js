@@ -5,9 +5,12 @@
 //     id   … 遊びの名前（何回目かを端末におぼえる鍵。あそぶページの記録には入れない）
 //     t    … 題 ／ img … 見出しの絵の場所
 //     te   … 手の動きの手本。{ k: 'hajiku' はじく|'tataku' タッチ|'nazoru' なぞる|'hakobu' 動かして きめる|'erabu' えらんで ボタン|'futatsu' 2つを順にタッチ|'noru' 乗った時に 画面をタッチ|'aruku' 左で歩いて 右のボタン, m: [物, …] }。物の名前は下の MONO（頭に ! を付けると うすくしない）
+//     nin  … 何人で・何を使って遊べるかの行（HTML。ミニゲームは tobira.js の row。無くてよい）
 //     goal … やること。「何を・いくつ・どうなったら終わりか勝ちか」を1文か2文で ／ how … うごかしかた ／ more … 人数の決まりなど（無くてよい）
 //     back … 「もどる」を押した時にする事
 //     ov   … 箱を出す関数（ミニゲームは X.ov）。無ければ、ここが画面いっぱいの箱を出す ／ F … 「漢字《かんじ》」を ふりがなにする関数
+//   Annai.kime(同じ物＋{ me: だれか, ato: もどるボタンの言葉 }).then(function (やるか) {}) … 遊ぶ前に「やるか、ほかを見るか」を決める札（ミニゲーム）。3回遊んだら出さない（14日あいたら1回だけ出す）。数えるのは「やる」を押した時だけ、お子さんごと・遊びごと
+//   Annai.naka(同じ物) … 選んだ場所で する事が変わる遊びの、短い札。はじめての場所で1回だけ
 //   Annai.again(同じ物).then(…) … 遊びの途中で もう一度見せる（ひと休みの「あそびかた」）。始めるボタンは「つづける」になる
 // 出し方の決まり：
 //   ・1回目＝札（目的・動かし方・手本）を声で全部読む。目的を聞き終わる前に始めた子には、つぎも札を出す（2回まで）
@@ -101,16 +104,17 @@
   async function say(l, onEach) { hush(); var me = no; for (var i = 0; i < l.length; i++) { if (!l[i].el.isConnected) return false; var r = await one(l[i].t, l[i].el); if (me !== no || !r) return false; if (r === 'mute') { hush(); return r; } if (onEach) onEach(i); } return true; }
   function rest(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
 
-  function show(q, full, label) {
+  function show(q, full, label, ato) {
     css(); hush(); var F = q.F || ruby, L = [['g', 'やること', q.goal]]; if (full) { L.push(['h', 'うごかしかた', q.how]); if (q.more) L.push(['m', '', q.more]); }
     var lines = L.map(function (x) { return '<p class="an-l ' + x[0] + '" data-an="' + x[0] + '">' + (x[1] ? '<b>' + x[1] + '</b>' : '') + '<span>' + F(x[2]) + '</span></p>'; }).join('');
     var stage = '<div class="an-s">' + (q.img ? '<img src="' + q.img + '" alt="">' : '') + (full ? demo(q.te) : '') + '</div>';
-    var html = '<div class="mi-pn an' + (full ? '' : ' an-2') + (q.still ? ' still' : '') + ' novb">' + (full ? '<h2>' + F(q.t) + '</h2><div class="an-g">' + stage + '<div>' + lines + '</div></div>' : stage + lines)
-      + '<div class="an-c"><button data-back data-bk' + (q.ov ? ' hidden' : ' class="an-bk"') + '>もどる</button>' + (full ? (root.Densetsu && Densetsu.has(q.id) ? '<button data-dn>ものがたり</button>' : '') + (able() ? '<button data-re>もういちど きく</button>' : '') : '<button data-full>あそびかた</button>') + '<button class="go">' + label + '</button></div></div>';
+    var html = '<div class="mi-pn an' + (full ? '' : ' an-2') + (q.still ? ' still' : '') + ' novb">' + (full ? '<h2>' + F(q.t) + '</h2>' + (q.nin ? F(q.nin) : '') + '<div class="an-g">' + stage + '<div>' + lines + '</div></div>' : stage + lines)
+      + '<div class="an-c"><button data-back data-bk' + (ato ? ' class="an-ato"' : q.ov ? ' hidden' : ' class="an-bk"') + '>' + (ato || 'もどる') + '</button>' + (full ? (root.Densetsu && Densetsu.has(q.id) ? '<button data-dn>ものがたり</button>' : '') + (able() ? '<button data-re>もういちど きく</button>' : '') : '<button data-full>あそびかた</button>') + '<button class="go">' + label + '</button></div></div>';
     var o; if (q.ov) o = q.ov(html); else { o = document.createElement('div'); o.className = 'an-own'; o.innerHTML = html; document.body.appendChild(o); }
     var dn = o.querySelector('[data-dn]'); if (dn) dn.onclick = function () { hush(); root.Densetsu.open(q.id, { small: /_k$/.test(q.id), img: q.img, still: q.still }); };
     return new Promise(function (ok) {
-      var over = false, turn = 0, need = 1800 + plain(q.goal).length * 130, heard = !able(), t0 = Date.now(), go = o.querySelector('.go'), ls = [].map.call(o.querySelectorAll('.an-l'), function (e, i) { return { t: plain(L[i][2]), el: e }; });
+      var over = false, turn = 0, need = 1800 + plain(q.goal).length * 130, heard = !able(), t0 = Date.now(), go = o.querySelector('.go'), ls = [].map.call(o.querySelectorAll('.an-l'), function (e, i) { return { t: plain(L[i][2]), el: e }; }), nn = o.querySelector('.to-a'); if (nn) ls.push({ t: [].map.call(nn.querySelectorAll('em'), function (e) { var c = e.cloneNode(true); c.querySelectorAll('rt').forEach(function (x) { x.remove(); }); return c.textContent; }).join('。'), el: nn });   // 何人で遊べるかは、さいごに読む
+     
       function end(v) { if (over) return; over = true; hush(); if (o.isConnected) o.remove(); ok(v); }
       function live() { return !over && o.isConnected; }
       function talk() { var me = ++turn; go.classList.remove('an-now'); say(ls, function (i) { if (!i) heard = true; }).then(function (r) { if (!live() || me !== turn) return; go.classList.add('an-now'); if (full) return; if (r === 'mute') need += 600; next(r === false); }); }   // 目的だけの札は、さわって声を止めても始まる
@@ -125,8 +129,17 @@
     var full = first(q.id);
     return show(q, full, 'あそぶ').then(function (r) { return r.full ? show(q, true, 'あそぶ') : r; }).then(function (r) { if (r.go) { done(q.id, r.heard); return true; } if (q.back) q.back(); return new Promise(function () {}); });   // もどった時は、始まりを待っている方へは何も返さない
   }
+  // 遊ぶ前の説明。見て「やる」か「ほかを みる」かを決める
+  var KIME = 3;
+  function mine(q) { return (q.me ? q.me + ':' : '') + q.id; }
+  function known(q) { var m = memo(mine(q)); return m.n >= KIME && Date.now() - m.d <= AGAIN * DAY; }
+  function kime(q, force) {
+    var k = mine(q), D = root.Densetsu; if (!force && known(q)) { memo(k, { n: memo(k).n + 1, d: Date.now() }); return Promise.resolve(true); }
+    return (D ? D.start(q.id, { small: /_k$/.test(q.id), img: q.img, still: q.still }) : Promise.resolve()).then(function () { return show(q, true, 'やる', q.ato || 'ほかを みる'); }).then(function (r) { if (r.go) memo(k, { n: memo(k).n + 1, d: Date.now() }); return r.go; });
+  }
+  function naka(q) { var k = mine(q); if (memo(k).n) return Promise.resolve(true); return show(q, true, 'あそぶ').then(function (r) { if (r.go) memo(k, { n: 1, d: Date.now() }); return r.go; }); }
   function again(q) { return show(q, true, 'つづける'); }
-  var Annai = { start: start, again: again, first: first, demo: demo, stop: hush, plain: plain, MONO: MONO, TE: TE };
+  var Annai = { start: start, again: again, kime: kime, naka: naka, known: known, first: first, demo: demo, stop: hush, plain: plain, MONO: MONO, TE: TE };
   if (typeof module !== 'undefined') { module.exports = Annai; return; }
   root.Annai = Annai;
 })(typeof window === 'undefined' ? globalThis : window);
