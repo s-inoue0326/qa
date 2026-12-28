@@ -119,12 +119,12 @@ table{border-collapse:collapse;width:100%;font-size:16px;min-width:560px}td,th{b
     broke(why);
   }
   function close() { gen++; clearInterval(tick); tick = 0; if (mic) free(mic); se('auto'); mic = null; clearTimeout(idle); clearTimeout(cap); if (lock) lock.release().catch(function () {}); lock = null; }
-  function listen(cb) {
+  function listen(cb, step) {
     clearInterval(tick); if (mic) mic.ok = now(); tick = setInterval(function () {
       var m = mic, t = now(), c, go, x; if (!m || m.fix) return; c = m.A.currentTime; go = m.A.state === 'running' && c !== m.c; m.c = c;
       if (go) { m.n.getFloatTimeDomainData(m.x); x = m.z || m.x.some(Boolean); } if (go && x) m.ok = t;   // z＝0が続いて1度やり直した。それでも0なら、止めずに聞き続ける
       else if (t - m.ok > (go ? 3 : 1.5)) return mend(go ? 'zero' : m.A.state === 'running' ? 'clock' : 'stop'); if (go) cb(m.f(m.x, t), t);   // 止まっている間の古い音は渡さない
-    }, Kiku.STEP * 1000);
+    }, (step || Kiku.STEP) * 1000);
   }
   function why(e) {   // 上＝子どもへ、下＝大人へ
     var n = e && (e.name === 'Error' ? e.message : e.name), t = n === 'NotAllowedError' ? 'マイクが許可されていません。このページを開き直し、「ひく」→「許可」を押してください。聞かれない時は、iPadの「設定」→「Safari」→「マイク」を「確認」にしてください。' : n === 'none' ? 'このブラウザではマイクを使えません。Safariで開いてください。' : 'マイクを始められませんでした。このページを開き直してください。（' + n + '）';
@@ -136,7 +136,7 @@ table{border-collapse:collapse;width:100%;font-size:16px;min-width:560px}td,th{b
   }
 
   // 答える前に離れても、弾いていた分は残す
-  function stash() { var c = cur; if (!c) return; if (c.now && c.now.R.n > 2) c.now.keep(null); if (c.r.length) { D.days.push(pack(c)); save(); } }
+  function stash() { var c = cur; if (!c) return; if (c.on && c.i && !c.did) { c.did = true; (D.onpu = (D.onpu || []).slice(-60)).push({ at: Date.now(), id: c.on.id, i: c.i, sec: Math.round(now() - c.from) }); save(); } if (c.now && c.now.R.n > 2) c.now.keep(null); if (c.r.length) { D.days.push(pack(c)); save(); } }
   function pack(c) { return { at: c.at, k: c.k, d: c.d, r: c.r, more: c.more, mood: null, dbg: c.dbg }; }
 
   // ---- 音の もよう ----（横＝時間、たて＝音の高さ）
@@ -160,13 +160,15 @@ table{border-collapse:collapse;width:100%;font-size:16px;min-width:560px}td,th{b
   }
 
   // ---- ひく ----
-  async function begin(b, onpu) {
-    if (window.Yoru && Yoru.late && Yoru.late()) { show('<div class="say">もうすぐ よるだよ。<br>あした ひこうね。</div><button class="go" id="g">もどる</button>'); $('#g').onclick = top; return; }
-    b.disabled = true; try { await open(); } catch (e) { if (e.message === 'gone') { b.disabled = false; return; } mark('begin ' + e.name + ' ' + e.message); close(); if ($('#er')) { V.classList.add('err'); $('#er').hidden = false; $('#er').innerHTML = OFF + '<div>' + why(e) + '</div>'; b.disabled = false; } return; }
+  var busy = false;   // マイクを待っている間。二度押しで2本開かないように
+  function stop1() { return [window.Yoru, window.Rimocon, window.Ochi].some(function (o) { return o && o.on && o.on(); }); }
+  async function begin(b, onpu, till) {
+    if (busy) return; if (till && till - now() < 60) return yasumi(); if (window.Yoru && Yoru.late && Yoru.late()) { show('<div class="say">もうすぐ よるだよ。<br>あした ひこうね。</div><button class="go" id="g">もどる</button>'); $('#g').onclick = top; return; }
+    busy = true; var B = V.querySelectorAll('button'), lockB = function (y) { B.forEach(function (x) { x.disabled = y; }); }; lockB(true); try { await open(); } catch (e) { busy = false; lockB(false); if (e.message === 'gone') return; mark('begin ' + e.name + ' ' + e.message); close(); if ($('#er')) { V.classList.add('err'); $('#er').hidden = false; $('#er').innerHTML = OFF + '<div>' + why(e) + '</div>'; } return; }
     if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { if (mic) lock = l; else l.release(); }).catch(function () {});   // ひいている間に画面が消えないように
-    cur = { at: Date.now(), k: D.set.k, d: D.set.d, r: [], more: 0, mood: null, dbg: { at: Date.now(), hz: mic.A.sampleRate, set: setting(), vol: 0, sh: 0, n: 0, s5: [] } }; cap = setTimeout(end, 1800 * 1000); onpu ? fumen(Kyoku.list[0]) : round();   // 練習ぜんぶで30分まで。「もう1かい」や、マイクのつなぎ直しの間も数える
+    cur = { at: Date.now(), k: D.set.k, d: D.set.d, r: [], more: 0, mood: null, dbg: { at: Date.now(), hz: mic.A.sampleRate, set: setting(), vol: 0, sh: 0, n: 0, s5: [] } }; busy = false; cur.till = till || now() + 1800; cap = setTimeout(end, (cur.till - now()) * 1000); onpu ? fumen(Kyoku.list[0]) : round();   // 練習ぜんぶで30分まで。「もう1かい」や、マイクのつなぎ直しの間も数える
   }
-  function end() { var c = cur; if (!c) return; if (c.now && c.now.R.n > 2) c.now.keep(null); if (c.r.length) finish(); else top(); }
+  function end() { var c = cur; if (!c) return; if (c.on) { stash(); cur = null; close(); return yasumi(); } if (c.now && c.now.R.n > 2) c.now.keep(null); if (c.r.length) finish(); else top(); }
   function setting() { try { var g = mic.s.getTracks()[0].getSettings(); return [g.echoCancellation, g.noiseSuppression, g.autoGainControl].map(function (x) { return x == null ? '-' : +x; }).join(''); } catch (e) { return ''; } }   // 声むけの加工が本当に切れているか
   function level(v) { return Math.max(0, Math.min(100, Math.round((20 * Math.log10(v + 1e-6) + 76) * 2.6))); }   // 音の大きさの棒。実機（12-28、iPad 第6世代）の静かな部屋が 0.0002 くらい＝左のはし、弾いた時の最大 0.0006 が3割、0.013 でいっぱい
   function round() {
@@ -181,7 +183,7 @@ table{border-collapse:collapse;width:100%;font-size:16px;min-width:560px}td,th{b
       ak.querySelectorAll('button').forEach(function (b) { b.onclick = function () { clearInterval(tick); keep(+b.dataset.h); next(+b.dataset.h, no); }; });
     };
     listen(function (r, t) {
-      if ([window.Yoru, window.Rimocon, window.Ochi].some(function (o) { return o && o.on && o.on(); })) return away();   // 夜・親のリモコン・止める画面が出たら、マイクを止める
+      if (stop1()) return away();   // 夜・親のリモコン・止める画面が出たら、マイクを止める
       if (t - (last || from) > AWAY) return end();                          // だれもいない時に、マイクと画面をつけたままにしない
       cur.dbg.vol = Math.max(cur.dbg.vol, +r.vol.toFixed(6)); if (t - s5 > 5 && cur.dbg.s5.length < 12) { s5 = t; cur.dbg.s5.push([+r.vol.toFixed(6), +r.room.toFixed(6), cur.dbg.n, r.on ? 1 : 0]); }   // 5秒ごとの［大きさ・部屋の音・音の数・弾いているか］
       cur.dbg.sh = Math.max(cur.dbg.sh, +r.share.toFixed(2));
@@ -204,29 +206,29 @@ table{border-collapse:collapse;width:100%;font-size:16px;min-width:560px}td,th{b
   }
   function kenban(m) { var h = '', i; for (i = 0; i < 8; i++) h += '<rect data-w="' + i + '" x="' + (i * 60 + 3) + '" y="3" width="60" height="170" rx="6" fill="#fff" stroke="#4a3a28" stroke-width="4"/>'; [0, 1, 3, 4, 5].forEach(function (i) { h += '<rect x="' + (i * 60 + 45) + '" y="3" width="36" height="102" rx="4" fill="#33291c"/>'; }); return '<svg viewBox="0 0 486 208" aria-hidden="true">' + h + '<text x="33" y="160" font-size="24" font-weight="700" text-anchor="middle" fill="#33291c">ド</text><text x="8" y="202" font-size="22" font-weight="700" fill="#33291c">↑ まんなかの ド</text></svg>'; }
   function fumen(k) {
-    var M = Kyoku.make(k.n), pet = PET[D.set.p][1], from = now(), ok = from, near = false; cur.on = k;
-    show('<div class="top2"><img class="pet2" id="pt" src="' + pet + 'idle.webp" alt=""><div class="now" id="sy" aria-hidden="true"></div></div><p id="rd" class="rd" role="status"></p><div class="vu" id="vb" aria-hidden="true"><i id="vu"></i></div><div class="gaku">' + gaku(k) + '</div><div class="kb">' + kenban() + '</div><div class="foot"><button class="sub" id="x">やめる</button></div>', 'onpu'); now1(mic && mic.fix ? 'mic' : 'key'); $('#x').onclick = end;
+    var M = Kyoku.make(k.n), pet = PET[D.set.p][1], from = now(), ok = from, heard = 0, near = false, me = cur; me.on = k; me.i = 0; me.from = from;
+    show('<div class="top2"><img class="pet2" id="pt" src="' + pet + 'idle.webp" alt=""><div class="now" id="sy" aria-hidden="true"></div></div><p id="rd" class="rd" role="status"></p><div class="vu" id="vb" aria-hidden="true"><i id="vu"></i></div><div class="gaku">' + gaku(k) + '</div><div class="kb">' + kenban() + '</div><div class="foot"><button class="sub" id="x">やめる</button></div>', 'onpu'); now1(mic && mic.fix ? 'mic' : 'key'); $('#x').onclick = function () { stash(); cur = null; close(); top(); };
     var mark1 = function () {
       V.querySelectorAll('.nt').forEach(function (g, i) { var h = g.querySelector('.hd'), c = i < M.i ? DONE : i === M.i ? '#e0660a' : '#4a3a28'; h.setAttribute('stroke', c); h.setAttribute('fill', k.n[i][1] > 1 ? '#fffdf4' : c); g.classList.toggle('cur', i === M.i); }); var n = Math.min(M.i, k.n.length - 1); $('.mv2').style.transform = 'translateX(' + -k.x[n] + 'px)';
       V.querySelectorAll('[data-w]').forEach(function (e) { var y = M.i < k.n.length && +e.dataset.w === white(k.n[M.i][0]); e.setAttribute('fill', y ? TIP : '#fff'); e.setAttribute('class', y ? 't' : ''); });
     }; mark1();
     listen(function (r, t) {
-      if ([window.Yoru, window.Rimocon, window.Ochi].some(function (o) { return o && o.on && o.on(); })) return away(); if (t - ok > AWAY) { cur = null; close(); return yasumi(); }
+      if (stop1()) return away(); if (r.on || r.hit) heard = t; if (t - Math.max(ok, heard) > AWAY) return end();
       if (r.on && t - ok > 12) near = true; $('#vu').style.width = level(r.vol) + '%'; $('#vb').classList.toggle('y', r.loud); now1(near ? 'naka' : 'key'); if (!M.step(r, t)) return;
-      ok = t; near = false; mark1(); var p = $('#pt'); p.src = pet + 'joy.webp'; p.classList.remove('hop'); void p.offsetWidth; p.classList.add('hop'); if (M.i < k.n.length) return;
-      clearInterval(tick); (D.onpu = (D.onpu || []).slice(-60)).push({ at: Date.now(), id: k.id, sec: Math.round(t - from) }); save(); setTimeout(function () { if (cur && cur.on === k) { cur = null; close(); dekita(k); } }, 700);
-    });
+      ok = t; near = false; me.i = M.i; mark1(); var p = $('#pt'); p.src = pet + 'joy.webp'; p.classList.remove('hop'); void p.offsetWidth; p.classList.add('hop'); if (M.i < k.n.length) return;
+      clearInterval(tick); stash(); setTimeout(function () { if (cur === me) { cur = null; close(); dekita(k, me.till); } }, 700);
+    }, Kyoku.STEP);
   }
   function yasumi() { show('<div class="stage"><img class="i" src="' + PET[D.set.p][1] + 'idle.webp" alt=""></div><div class="say">きゅうけいに したよ。<br>また いつでも ひけるよ。</div><button class="go" id="g">はじめに もどる</button>'); $('#g').onclick = top; }
-  function dekita(k) {
-    show('<div class="stage"><img class="i" src="' + PET[D.set.p][1] + 'joy.webp" alt=""></div><div class="say">' + k.name + 'の 2しょうせつが<br>ライブの きょくに なったよ！</div><button class="go hot" id="l">🎶 ライブを 見る</button><div class="foot"><button class="sub" id="m">もう1かい ひく</button><button class="sub" id="e">おしまい</button></div>');
-    $('#l').onclick = function () { live(k); }; $('#m').onclick = function () { begin(this, 1); }; $('#e').onclick = top;
+  function dekita(k, till) {
+    show('<div class="stage"><img class="i" src="' + PET[D.set.p][1] + 'joy.webp" alt=""></div><div class="say">' + k.name + 'の 2しょうせつが<br>ライブの きょくに なったよ！</div><button class="go hot" id="l">🎶 ライブを 見る</button><div class="card er" id="er" role="alert" hidden></div><div class="foot"><button class="sub" id="m">もう1かい ひく</button><button class="sub" id="e">おしまい</button></div>');
+    $('#l').onclick = function () { live(k); }; $('#m').onclick = function () { begin(this, 1, till); }; $('#e').onclick = top;
   }
   // ---- ライブ ----（弾いた ふし に、伴奏を付けて2回くり返す。音はこの場で作る。マイクは切ってある）
-  var LA = null, lt = [];
-  function hush() { lt.forEach(clearTimeout); lt = []; if (LA) LA.close().catch(function () {}); LA = null; }
+  var LA = null, lt = [], lw = 0;
+  function hush() { lt.forEach(clearTimeout); lt = []; clearInterval(lw); if (LA) LA.close().catch(function () {}); LA = null; }
   function live(k) {
-    hush(); var C = window.AudioContext || window.webkitAudioContext, A = LA = new C(), out = A.createGain(), B = 60 / k.bpm, T = A.currentTime + 0.25, len = k.n.reduce(function (a, n) { return a + n[1]; }, 0), at = 0, still = matchMedia('(prefers-reduced-motion:reduce)').matches; out.gain.value = 0.16; out.connect(A.destination); A.resume().catch(function () {});
+    hush(); if (stop1()) return away(); lw = setInterval(function () { if (stop1()) away(); }, 500); var C = window.AudioContext || window.webkitAudioContext, A = LA = new C(), out = A.createGain(), B = 60 / k.bpm, T = A.currentTime + 0.25, len = k.n.reduce(function (a, n) { return a + n[1]; }, 0), at = 0, still = matchMedia('(prefers-reduced-motion:reduce)').matches; out.gain.value = 0.16; out.connect(A.destination); A.resume().catch(function () {});
     var tone = function (m, t, d, v, w) { var o = A.createOscillator(), g = A.createGain(); o.type = w; o.frequency.value = Kyoku.hz(m); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0008, t + d); o.connect(g); g.connect(out); o.start(t); o.stop(t + d + 0.05); };
     show('<h1>' + k.name + ' ライブ 🎶</h1><div class="bu">' + [0, 1, 2, 3].map(function (i) { return '<s style="--i:' + i + ';--h:' + [345, 45, 170, 265][i] + '"></s>'; }).join('') + [0, 1, 2, 3].map(function (i) { return '<img style="--i:' + i + '" src="' + PET[(D.set.p + i) % 4][1] + 'joy.webp" alt="">'; }).join('') + '</div><div class="foot"><button class="sub" id="l">もう1かい 見る</button><button class="sub" id="e">おしまい</button></div>', 'live2');
     $('#l').onclick = function () { live(k); }; $('#e').onclick = function () { hush(); top(); };
@@ -262,7 +264,7 @@ table{border-collapse:collapse;width:100%;font-size:16px;min-width:560px}td,th{b
     };
   }
   // 画面を離れたら、マイクを必ず止める。弾いていた分は残す
-function away() { hush(); if (!mic && !cur) { gen++; return; } stash(); save(); cur = null; close(); top(); }
+function away() { var l = LA; hush(); if (l) { gen++; return top(); } if (!mic && !cur) { gen++; return; } stash(); save(); cur = null; close(); top(); }
   document.addEventListener('visibilitychange', function () { if (document.hidden) away(); }); addEventListener('pagehide', away);
   top();
 })();
