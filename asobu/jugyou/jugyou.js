@@ -20,6 +20,9 @@
     + '@media(orientation:portrait) and (min-height:900px){.jgk{min-height:236px}}'
     + '@media(orientation:landscape) and (min-height:621px){.jgq .br{display:block}.jgs{min-height:5.1em}.jgk{align-self:end}.jg{grid-template:"h h" auto "b t" auto "b c" auto "b k" minmax(0,1fr)/minmax(0,1fr) minmax(0,38%)}.jgt{justify-self:center;height:clamp(150px,30vh,240px);width:auto;margin:0}.jgc{padding:6px 14px}.jgb{margin-bottom:14px}.jgb.big .jge{font-size:min(12vmin,8.4vw)}}'
     + '@media(orientation:landscape) and (max-height:620px){.jg{grid-template:"h h" auto "b c" minmax(0,1fr) "b k" auto/minmax(0,1fr) minmax(0,42%)}.jgt{display:none}.jgh{padding:4px 10px 0}.jgk{min-height:0;flex-wrap:wrap;gap:8px;padding-bottom:8px}.jg button{min-height:46px;font-size:17px}.jgp .w3{font-size:18px;min-height:46px}.jgp button{font-size:22px}.jgs{padding:6px 12px;font-size:17px}.jgc{gap:6px}.jgq button{font-size:24px;min-width:70px;min-height:46px}.jg0{gap:8px}.jg0 img{height:22vh}.jg0:has(.jgr)>img{display:none}.jg0 .pl i{font-size:24px;display:inline}.jge{font-size:30px}}';
+  // 筆算の形（2本目から。hako.js・kake.js が使う）
+  var COL = '.jge.col{display:grid;grid-template-columns:repeat(4,1.15em);justify-items:center;align-items:center;line-height:1.14;padding:4px 10px 6px;letter-spacing:0;font-size:clamp(30px,6.6vmin,56px)}.jge.col i,.jge.col s{font-style:normal;text-decoration:none;position:relative}.jge.col .h,.jgb text.h{color:#1f7a3d;fill:#1f7a3d}.jge.col .up{font-size:.5em;height:1.5em;line-height:1.5em;color:#c2185b}.jge.col .cx::after{content:"";position:absolute;left:-.12em;right:-.12em;top:50%;height:.09em;background:#c2185b;transform:rotate(-32deg)}.jge.col hr{grid-column:1/5;width:100%;margin:2px 0;border:0;border-top:4px solid #2b2340}.jge.col u{text-decoration:none;min-width:.96em;min-height:1.14em;text-align:center;border-radius:8px;border:3px solid transparent}.jge.col .hl{background:#ffd84d;border-radius:8px;box-shadow:0 0 0 .1em #ffd84d}.jge.col u.now{background:#fff3bf;border-color:#ff8a1f}';
+  var T0 = { kuri: 'くりさがりの ひき算', hako: '3けたの ひき算', kake: 'かけ算の ひっ算' };   // 題名
   var STEP = [['two', '✋', 'いっしょに'], ['one', '✏️', 'じぶんで'], ['end', '🏁', 'おしまい']];
   var THINK = root.JGT || 3000, BEAT = root.JGT || 1200;   // 考える間／答えを押してから「そうです」までの間（ミリ秒）。JGT は点検を早く流す時だけ
   function rg(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
@@ -184,7 +187,7 @@
     }
     function start(a, b) { return K ? K.start(a, b) : { t: Math.floor(a / 10), o: a % 10 }; }   // はじめの絵
     async function two() {
-      step('two'); B.set(start(L.two[0][0])); eq(L.two[0][0], L.two[0][1]); repeat(); await tell('g1'); if (gone()) return;
+      step('two'); B.set(start(L.two[0][0], K && K.z ? L.two[0][1] : undefined)); eq(L.two[0][0], L.two[0][1]); repeat(); await tell('g1'); if (gone()) return;
       var m = await guide('a', L.two[0][0], L.two[0][1]); if (gone()) return; await tell('z1'); if (gone()) return; if (SAY.z2) { await tell('z2'); if (gone()) return; }
       if (m > 1) { await wait(400); await tell('bb'); if (gone()) return; await guide('b', L.two[1][0], L.two[1][1]); if (gone()) return; }   // 2か所より多く つまずいたら、数を変えて もう1問いっしょに
       await press('.jgk', '<button class="go" data-v="n">つぎへ ▶</button>');
@@ -209,8 +212,8 @@
     }
     async function solve(a, b, help, intro, good) {    // 返す物：1回目に合ったか
       pic(help); W.classList.add('cut'); B.set(start(a, b)); void W.offsetWidth; W.classList.remove('cut'); if (help === 2) free(b); if (intro) say(intro); else hush();
-      var v = await answer(a, b), z = a - b; if (gone()) return false; await wait(BEAT); if (gone()) return false; if (v === z) { S('get'); joy = true; await say(good || (help ? 'ok' : 'ok3')); joy = false; if (gone()) return false; await wait(500); return true; }
-      R.w.push(a + '-' + b + '=' + v); await demo(a, b, v); if (gone()) return false; pic(help); B.lit(); B.count(0); if (K) K.again(help); B.ask(K ? 'hto' : 'ot'); say('d5');   // 答え直す時は、数を「？」にもどす（数字だけの問題は、数字だけにもどす）
+      var v = await answer(a, b), z = K && K.z ? K.z(a, b) : a - b; if (gone()) return false; await wait(BEAT); if (gone()) return false; if (v === z) { S('get'); joy = true; await say(good || (help ? 'ok' : 'ok3')); joy = false; if (gone()) return false; await wait(500); return true; }
+      R.w.push(a + (K && K.op || '-') + b + '=' + v); await demo(a, b, v); if (gone()) return false; pic(help); B.lit(); B.count(0); if (K) K.again(help); B.ask(K ? 'hto' : 'ot'); say('d5');   // 答え直す時は、数を「？」にもどす（数字だけの問題は、数字だけにもどす）
       v = await answer(a, b); if (gone()) return false;
       if (v === z) { S('get'); await say('ok'); } else { eq(a, b, z); await say('d6'); } if (gone()) return false; await wait(500); return false;
     }
@@ -227,8 +230,8 @@
       S('win'); var b = d.querySelector('button'), p = Promise.race([ends, new Promise(function (ok) { b.addEventListener('click', function () { S('tap'); ok(); }); })]); (async function () { await wait(700); if (gone() || !d.isConnected) return; if (await say(no) !== 'cut' && more && !gone()) say(more); })(); await p;
     }
     async function run() {
-      var chk = R.mode === 'check', L0 = o.id === 'hako' ? '3けたの ひき算' : 'くりさがりの ひき算', d = card('<h2>' + (chk ? 'おぼえているかな？' : L0) + '</h2>' + IM + '<div class="pl">' + (chk ? '<span><i>✏️</i>1もん</span><span><i>🏁</i>おしまい</span>' : '<span><i>✋</i>いっしょに 1もん</span><span><i>✏️</i>じぶんで 3もん</span><span><i>🏁</i>おしまい</span>') + '</div><div class="row2"><button class="go" data-v="go" disabled>じゅんび中</button>' + (o.fast && !chk ? '<button data-v="try" disabled>さきに 2もん とく</button>' : '') + '<button data-v="x">やめる</button></div>' + CR);
-      var g = d.querySelector('[data-v=go]'), v, ready = load(o).then(function () { if (KIT[o.id]) { K = KIT[o.id]({ W: W, $: $, S: S, L: L, rg: rg, ends: ends, tell: tell, say: say, wait: wait, gone: gone, hush: hush, ask: ask, nudge: nudge, repeat: repeat, count: count }); B = K.board($('.jgb svg')); W.classList.add(o.id); } g.textContent = '▶ はじめる'; Array.prototype.forEach.call(d.querySelectorAll('button'), function (b) { b.disabled = false; }); }, function (e) { console.error(e); g.textContent = 'よみこめません'; });
+      var chk = R.mode === 'check', L0 = T0[o.id || 'kuri'], d = card('<h2>' + (chk ? 'おぼえているかな？' : L0) + '</h2>' + IM + '<div class="pl">' + (chk ? '<span><i>✏️</i>1もん</span><span><i>🏁</i>おしまい</span>' : '<span><i>✋</i>いっしょに 1もん</span><span><i>✏️</i>じぶんで 3もん</span><span><i>🏁</i>おしまい</span>') + '</div><div class="row2"><button class="go" data-v="go" disabled>じゅんび中</button>' + (o.fast && !chk ? '<button data-v="try" disabled>さきに 2もん とく</button>' : '') + '<button data-v="x">やめる</button></div>' + CR);
+      var g = d.querySelector('[data-v=go]'), v, ready = load(o).then(function () { if (KIT[o.id]) { K = KIT[o.id]({ COL: COL, W: W, $: $, S: S, L: L, rg: rg, ends: ends, tell: tell, say: say, wait: wait, gone: gone, hush: hush, ask: ask, nudge: nudge, repeat: repeat, count: count }); B = K.board($('.jgb svg')); W.classList.add(o.id); } g.textContent = '▶ はじめる'; Array.prototype.forEach.call(d.querySelectorAll('button'), function (b) { b.disabled = false; }); }, function (e) { console.error(e); g.textContent = 'よみこめません'; });
       v = await Promise.race([ends, new Promise(function (ok) { Array.prototype.forEach.call(d.querySelectorAll('button'), function (b) { b.addEventListener('click', function () { S('tap'); if (b.dataset.v !== 'x') { au.src = AU.n1 || ''; au.muted = true; var p = au.play(); if (p && p.catch) p.catch(function () {}); au.muted = false; au.pause(); } ok(b.dataset.v); }); }); })]);
       if (gone() || v === 'x') return null; d.remove(); var x;
       if (chk) { step('one', 1); pic(0); repeat(); x = make(2, []); await tell('c1'); if (gone()) return null; R.last = await solve(x[0], x[1], 0); if (gone()) return null; R.n = 1; R.ok = R.last ? 1 : 0; await finish(R.last ? 'cy' : 'cn'); return R; }

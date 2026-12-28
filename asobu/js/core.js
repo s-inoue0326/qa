@@ -521,10 +521,13 @@
     // ---- 短い授業（jugyou/jugyou.js） ---- s.jg＝{ w: くり下がりの引き算をまちがえた日, ask: 案内した日, c: コインを出した日, b: はじめて「数字だけ」でできた日, g: つづけて覚えていた回数, nx: 次に「おぼえているかな」を出す日, l: [日, 何, 解いた数, 1回目に合った数, 最後の問題] }
     //   1本目（kuri）は s.jg そのもの、2本目からは s.jg.m[番号] に同じ形で入る（ask だけは s.jg に1つ）
     C.jgOf = function (s, id, mk) { var j = s.jg; if (!mk) return !j ? null : id === 'kuri' ? j : j.m && j.m[id] || null; j = s.jg = j || {}; if (id === 'kuri') return j; j.m = j.m || {}; return j.m[id] = j.m[id] || {}; };
-    // まちがえた問題が、くり下がりのある引き算なら、合う授業の番号（どのけたでも）。文章題は、答え a が「文の中の2つの数の差」の時だけ引き算とみなす
+    // まちがえた問題が、くり下がりのある引き算なら、合う授業の番号（どのけたでも）。くり上がりのある かけ算は kake。文章題は、答え a が「文の中の2つの数の差」の時だけ引き算とみなす
     C.jgMiss = function (s, q, day, a) { var id = C.jgKind(s, q, a); if (id) C.jgOf(s, id, 1).w = day; return id; };
     C.jgKind = function (s, q, a) {
       var z = function (t) { return String(t == null ? '' : t).replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 65248); }); }, m, n, x, y, o1, t1, id; q = z(q); if (s.small) return false;
+      // かけ算（2〜3けた × 1けた）で、くり上がった数を次のくらいに たす物。文章題は、答えが「文の中の2つの数をかけた数」の時だけ
+      m = /^\D{0,8}(\d{2,3})\s*[×✕]\s*(\d)\D{0,4}$/.exec(q) || /^\D{0,8}(\d)\s*[×✕]\s*(\d{2,3})\D{0,4}$/.exec(q); n = z(a).match(/\d+/g); t1 = q.match(/\d+/g); if (t1 && t1.length === 3 && t1.indexOf('1') >= 0) t1.splice(t1.indexOf('1'), 1);   /* 「1こ 13円」の1は数えない */ if (!m && n && n.length === 1 && t1 && t1.length === 2 && t1[0] * t1[1] === +n[0]) m = [0, t1[0], t1[1]];
+      if (m) { x = Math.max(m[1], m[2]); y = Math.min(m[1], m[2]); if (x > 999 || x < 11 || y > 9 || y < 2) return false; o1 = Math.floor(x % 10 * y / 10); return o1 || x > 99 && Math.floor(x / 10) % 10 * y > 9 ? 'kake' : false; }
       if (m = /^\D{0,8}(\d{2,4})\s*[−－-]\s*(\d{1,4})\D{0,4}$/.exec(q)) { x = +m[1]; y = +m[2]; if (x < y) return false; }
       else { m = q.match(/\d+/g); n = z(a).match(/\d+/g); if (!m || m.length !== 2 || !n || n.length !== 1) return false; x = Math.max(m[0], m[1]); y = Math.min(m[0], m[1]); if (x - y !== +n[0]) return false; }
       o1 = x % 10 < y % 10; t1 = Math.floor(x / 10) % 10 - o1 < Math.floor(y / 10) % 10; if (!o1 && !t1) { for (; y; x = Math.floor(x / 10), y = Math.floor(y / 10)) if (x % 10 < y % 10) o1 = true; if (!o1) return false; }
@@ -536,7 +539,7 @@
     C.atSet = function (s, x, id) { s.ow.at = 'pk|' + x.k; s.ow.ati = id; delete s.pend; };   // まだ解いていない問題のまま。まちがいにも数えない（くわしい記録には残る）
     C.atDue = function (s, day) { var o = s.ow; if (!o || !o.at || o.d !== day || o.end) return null; var q = C.owNow(s, day).filter(function (q) { return C.owKey(q) === o.at; })[0]; return q ? { q: q, id: o.ati } : null; };
     C.jgDue = function (s, day) { return R.jugyou.list.filter(function (k) { var x = C.jgOf(s, k); return x && x.nx && day >= x.nx; })[0] || ''; };   // 「おぼえているかな」の1問を出す授業
-    C.jgNext = function (s) { var f = function (t) { return R.jugyou.list.filter(function (k) { return t(C.jgOf(s, k) || {}); })[0]; }; return f(function (x) { return x.w; }) || f(function (x) { return !x.b; }) || ''; };   // 次のおすすめ
+    C.jgNext = function (s) { var f = function (t) { return R.jugyou.list.filter(function (k) { return t(C.jgOf(s, k) || {}); })[0]; }; var g = s.pack && s.pack.g || 0, G = R.jugyou.grade; return f(function (x) { return x.w; }) || R.jugyou.list.filter(function (k) { return G[k] && g >= G[k] && !(C.jgOf(s, k) || {}).b; })[0] || R.jugyou.list.filter(function (k) { return !(G[k] > g) && !(C.jgOf(s, k) || {}).b; })[0] || ''; };   // 次のおすすめ。まちがえた型 → その学年で習う授業（rules.json の grade）→ まだの授業。上の学年の授業は すすめない
     // 終わった時。返す物＝コイン。見ただけでは0。1回目に合った問題だけ数える。コインは1日1回、「数字だけ」がはじめてできた時の上のせは1度だけ
     C.jgDone = function (s, r, day) {
       var j = C.jgOf(s, r.id || 'kuri', 1), G = R.jugyou, c = 0, d = function (n) { var t = new Date(day + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
