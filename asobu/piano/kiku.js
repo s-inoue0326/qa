@@ -5,7 +5,7 @@
 (function (g) {
   'use strict';
   var N = 8192, STEP = 0.06;      // 1回に見る長さ（48000Hz で 0.17秒）と、見る間隔（秒）
-  var K = { lo: 100, hi: 3000, peak: 6, top: 8, cent: 14, age: 4, share: 0.3, rise: 1.6, gap: 0.12, win: 1.5, need: 5, hold: 1.6, floor: 0.0015 };
+  var K = { lo: 100, hi: 3000, peak: 6, top: 8, cent: 14, age: 4, share: 0.3, rise: 1.6, gap: 0.12, win: 1.5, need: 5, hold: 1.6, floor: 0.00025, soft: 0.0015 };
   function fft(re, im) {
     var n = re.length, i, j = 0, k, m, t; for (i = 0; i < n - 1; i++) { if (i < j) { t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } m = n >> 1; while (m <= j) { j -= m; m >>= 1; } j += m; }
     for (var s = 2; s <= n; s <<= 1) { var h = s >> 1, a = -2 * Math.PI / s, wr = Math.cos(a), wi = Math.sin(a); for (i = 0; i < n; i += s) { var cr = 1, ci = 0; for (k = 0; k < h; k++) { var p = i + k, q = p + h, xr = re[q] * cr - im[q] * ci, xi = re[q] * ci + im[q] * cr; re[q] = re[p] - xr; im[q] = im[p] - xi; re[p] += xr; im[p] += xi; t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t; } } }
@@ -18,7 +18,7 @@
       var s = 0, all = 0, l = [], v, d, y; for (i = 0; i < N; i++) { v = x[i]; s += v * v; re[i] = v * w[i]; im[i] = 0; } var vol = Math.sqrt(s / N); fft(re, im);
       for (i = A - 1; i <= B + 1; i++) { v = mag[i] = re[i] * re[i] + im[i] * im[i]; if (i >= A && i <= B) all += v; }
       room = room ? Math.min(vol, room * 1.004) : vol;                       // まわりの静かな時の大きさ（ゆっくり上がり、すぐ下がる）
-      if (vol > K.floor && vol > room * 1.25) for (i = A + 1; i < B; i++) if (mag[i] > mag[i - 1] && mag[i] >= mag[i + 1]) {
+      if (vol > K.floor && vol > room * (vol < K.soft ? 1.8 : 1.25)) for (i = A + 1; i < B; i++) if (mag[i] > mag[i - 1] && mag[i] >= mag[i + 1]) {
         var lo = Math.max(A, i - 9), hi = Math.min(B, i + 9), side = 0, c = 0; for (var j = lo; j <= hi; j++) if (Math.abs(j - i) > 3) { side += mag[j]; c++; } if (mag[i] < K.peak * K.peak * side / c || mag[i] < all * 0.004) continue;
         var a = Math.log(mag[i - 1] + 1e-20), b = Math.log(mag[i]), e = Math.log(mag[i + 1] + 1e-20); d = (a - e) / (2 * (a - 2 * b + e)); l.push({ f: (i + d) * rate / N, p: mag[i], e: mag[i - 1] + mag[i] + mag[i + 1] + (mag[i - 2] || 0) + (mag[i + 2] || 0) });
       }

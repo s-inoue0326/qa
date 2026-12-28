@@ -9,6 +9,7 @@ const tone = (f, t) => t < 0 ? 0 : [1, .5, .3, .15].reduce((a, v, k) => a + v * 
 const M = [262, 262, 392, 392, 440, 440, 392], mel = run(mk(8, t => { const i = Math.floor(t - 1); return i >= 0 && i < 7 ? tone(M[i], t - 1 - i) : 0; }));
 ok('消えていく まっすぐな音＝弾いている', mel.on > 0.6, mel.on.toFixed(2)); ok('はじめの音に0.4秒以内に気づく', mel.hit[0][0] - 1 < 0.4, (mel.hit[0][0] - 1).toFixed(2)); ok('高さが合う', Math.abs(mel.hit[0][1] - 262) < 4, mel.hit[0][1].toFixed(1));
 let ph = 0; const talk = run(mk(8, t => { const f = 220 * (1 + 0.12 * Math.sin(2 * Math.PI * 1.7 * t) + 0.05 * Math.sin(2 * Math.PI * 4.3 * t)); ph += 2 * Math.PI * f / SR; return (Math.sin(ph) + .6 * Math.sin(2 * ph) + .5 * Math.sin(3 * ph)) * 0.1 * Math.max(0, Math.sin(2 * Math.PI * 1.1 * t)); })); ok('高さが動く声は、弾いていない', talk.on < 0.05, talk.on.toFixed(2));
+const low = run(mk(8, t => { const i = Math.floor(t - 1); return i >= 0 && i < 7 ? tone(M[i], t - 1 - i) : 0; }).map((v, i) => v * 0.01 + rnd() * 0.0003)); ok('とても小さい音（0.002くらい）でも、弾いている', low.on > 0.6, low.on.toFixed(2)); ok('小さいざーっという音は、弾いていない', run(new Float32Array(20 * SR).map(() => rnd() * 0.0005)).on === 0);
 ok('静か・ざーっという音は、弾いていない', run(mk(6, () => 0)).on === 0 && run(mk(6, () => rnd() * 0.1)).on === 0);
 const knock = run(mk(6, t => rnd() * Math.exp(-(t % 0.6) * 80) * 0.5)); ok('つくえをたたく音は、弾いていない', knock.on === 0);
 (async () => {
@@ -24,7 +25,7 @@ const knock = run(mk(6, t => rnd() * Math.exp(-(t % 0.6) * 80) * 0.5)); ok('つ�
   };
   for (const z of (process.env.SIZES || '810x1080,1080x810,390x844,844x390').split(',')) await go(z, P, async (p, S, T, fit) => {
     await S('0えらぶ'); await p.click('[data-k=p][data-i="3"]'); await p.click('#g'); await S('1はじめ'); await fit('はじめ', '#g'); await p.click('#g');
-    await p.waitForSelector('.dance'); await p.waitForTimeout(3500); await S('2ひいている'); await fit('ひいている', '#x'); ok(z + ' 弾いている間は、聞かない', !(await p.locator('.ask').count()));
+    ok(z + ' 音が鳴る前は、紺色の四角を出さない', !(await p.locator('#cv').isVisible())); await S('1待っている'); await p.waitForSelector('.dance'); await p.waitForTimeout(3500); await S('2ひいている'); await fit('ひいている', '#x'); ok(z + ' 弾いている間は、聞かない', !(await p.locator('.ask').count()));
     await p.waitForSelector('.ask'); await p.waitForTimeout(400); await S('3どうだった'); await fit('どうだった', '.ask button'); await p.click('[data-h="1"]'); await S('4むずかしい'); await fit('むずかしい', '#e'); await p.click('#e');
     await S('5もよう'); await p.click('[data-m="1"]'); await S('6なぜ'); await p.click('[data-w="0"]'); await S('7おしまい'); await p.click('#g'); await p.click('#o'); await S('8おうちの方へ');
     const D = JSON.parse(await p.evaluate(() => localStorage.qa_piano)), o = D.days[0]; ok(z + ' 記録', D.days.length === 1 && o.r.length === 1 && o.r[0].n > 5 && o.r[0].sec > 4 && o.r[0].sec < 14 && o.mood === 1 && D.why.i === 0, JSON.stringify(D));
