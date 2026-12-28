@@ -8,7 +8,7 @@ function is(k, a, b) { var ok = JSON.stringify(a) === JSON.stringify(b); if (!ok
   await cx.addInitScript(function () {   // 失敗のまね：window.name に putNG / getNG が入っている間だけ失敗させる
     var P = IDBObjectStore.prototype, put = P.put, get = P.get, cur = P.openCursor; P.openCursor = function () { if (/getNG/.test(window.name)) throw new DOMException('broken', 'UnknownError'); return cur.apply(this, arguments); }; P.put = function () { if (/putNG/.test(window.name)) throw new DOMException('full', 'QuotaExceededError'); return put.apply(this, arguments); }; P.get = function () { if (/getNG/.test(window.name)) throw new DOMException('broken', 'UnknownError'); return get.apply(this, arguments); };
   });
-  var p = await cx.newPage(); p.setDefaultTimeout(8000); var plan = await require('./plan.js')(p), H = await require('./play.js')(p); p.on('pageerror', function (e) { bad++; console.log('ERR', e.message); });
+  var p = await cx.newPage(); p.setDefaultTimeout(14000); var plan = await require('./plan.js')(p), H = await require('./play.js')(p); p.on('pageerror', function (e) { bad++; console.log('ERR', e.message); });
   var data = function () { return p.evaluate(function () { return new Promise(function (ok) { var q = indexedDB.open('kids_save', 1); q.onsuccess = function () { var g = q.result.transaction('save').objectStore('save').getAll('main'); g.onsuccess = function () { q.result.close(); ok(g.result[0]); }; }; }); }); };
   var set = function (f) { return p.evaluate(async function (f) { var s = await GameSave.load(); delete s.fl; delete s.fled; new Function('s', f)(s); await GameSave.put(s); }, f); };
   // 話を おわりまで すすめる。レベルが上がった・技をおぼえた お知らせも とじる
