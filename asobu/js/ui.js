@@ -244,7 +244,8 @@
     if (L.k === 'san') return san(); if (L.k === 'pk') { await Yomu.load(); if (hwOn() && !advOk()) return battleHw(); delete s.live; quiet = 0; return field(); } if (L.k === 'train') return train(L); if (L.k === 'dig' && s.dig[L.n]) return dig(L.n); if (L.k === 'build') return building(L.id, L.n, L.plan, L.cells);
     if (L.k === 'kyo' && !(Date.now() - L.t < 600000)) { delete s.live; return field(); } if (L.k === 'kyo') { show('<div class="scr"></div>'); return kyo(); }
     if (L.k === 'mini' || L.k === 'race' || L.k === 'tochi') { var e = FM.F.ev.filter(function (x) { return x.kind === L.k; })[0]; if (e) { show('<div class="scr"></div>'); return EV[L.k](e, L); } }
-    if (L.k === 'battle' && L.v === V && (L.wild || L.n >= s.clear)) { SOTO = L.so || null;   // 版が変わっていたら、計算が合わないことがあるので 戦いの前から
+    if (L.k === 'battle' && L.v === V && (L.wild || L.n >= s.clear || (L.n === C.last && C.door(s).open && L.foes[L.idx || 0] === C.bossId(s)))) {   // 2章からの大ボスは、進んだ数（clear）がもう大ボスのマスを越えているので、別に見る
+      SOTO = L.so || null;   // 版が変わっていたら、計算が合わないことがあるので 戦いの前から
       if (await battle(L.n, L.foes, L.idx, L.wild, L.B) !== 'win') return; quiet = 0; if (SOTO) SOTO.got = C.sotoWin(s, SOTO.b); if (!L.wild && L.n < s.clear) return done(L.n); await save();
     }
     return field();

@@ -7,8 +7,8 @@ var IDS = (process.env.IDS || 'd1,d2,d3,d4,d5,d6,d7,d8,d9,d10').split(','), SZ =
 (async function () {
   await new Promise(function (ok) { srv.listen(0, ok); }); var url = 'http://127.0.0.1:' + srv.address().port + '/asobu/', br = await pw.chromium.launch();
   await Promise.all(SZ.map(async function (z) {
-    var cx = await br.newContext({ viewport: { width: z[0], height: z[1] }, hasTouch: true, deviceScaleFactor: +process.env.DPR || 1 }), p = await cx.newPage(), T = z.join('x'); p.setDefaultTimeout(15000); p.on('pageerror', function (e) { bad++; console.log('ERR', T, e.message); });
-    for (var id of IDS) {
+    for (var id of IDS) {   // 1体ごとに新しい入れ物で開く。使い回すと、前の戦いの記録の方が新しいため、save.js の歯止め（古い画面は書かずに開き直す）が働いて止まる
+      var cx = await br.newContext({ viewport: { width: z[0], height: z[1] }, hasTouch: true, deviceScaleFactor: +process.env.DPR || 1 }), p = await cx.newPage(), T = z.join('x'); p.setDefaultTimeout(15000); p.on('pageerror', function (e) { bad++; console.log('ERR', T, e.message); });
       await p.goto(url); await p.waitForSelector('#go');
       await p.evaluate(async function (a) {
         var g = function (f) { return fetch('data/' + f).then(function (r) { return r.json(); }); }, C = GameCore.make(await g('rules.json'), GameRules, await g('town.json'), QuizKyouka), s = C.newSave(77);
@@ -25,7 +25,7 @@ var IDS = (process.env.IDS || 'd1,d2,d3,d4,d5,d6,d7,d8,d9,d10').split(','), SZ =
         if (q.l < a.left - 1 || q.r > a.right + 1 || q.t < a.top - 1) o.push('はみ出し'); var f = U('.u.friend');
         return { t: Math.round((q.b - q.t) / a.height * 100), w: Math.round((q.r - q.l) / a.width * 100), o: o, h: Math.round(q.b - q.t), f: Math.round(f.height) };
       });
-      console.log(T, id, '高さ', r.h, '画面の', r.t + '%', '幅', r.w + '%', '仲間の枠', r.f, r.o.join(' / '));
+      console.log(T, id, '高さ', r.h, '画面の', r.t + '%', '幅', r.w + '%', '仲間の枠', r.f, r.o.join(' / ')); await cx.close();
     }
   }));
   await br.close(); srv.close(); console.log(bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0);
