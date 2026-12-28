@@ -31,9 +31,14 @@ table{border-collapse:collapse;width:100%;font-size:16px;min-width:560px}td,th{b
 .now[data-s=wait] .w{animation:pu 1.4s ease-in-out infinite}.now[data-s=near] .mv{animation:mv 1.4s ease-in-out infinite}@keyframes pu{50%{opacity:.15}}@keyframes mv{50%{transform:translateX(16px)}}
 .zz{position:relative}.zz .i{filter:grayscale(.4) brightness(.88)}.zz:after{content:"💤";position:absolute;right:2%;top:2%;font-size:64px;line-height:1}#g.hot{animation:hot 1.5s ease-in-out infinite}@keyframes hot{50%{background:#ffd98f;box-shadow:0 0 0 9px rgba(255,255,255,.75)}}
 @media(max-width:480px),(max-height:480px){.now{min-height:84px;padding:6px 10px;gap:10px}.now svg{width:92px;height:70px}.now b{font-size:19px}.vu{height:34px}.zz:after{font-size:40px}}
-@media(prefers-reduced-motion:reduce){.ask,.now *,#g.hot{animation:none!important}}
+.two{display:grid;gap:10px;width:100%}.go.n{background:#d9ecfa;font-size:24px;min-height:64px}@media(orientation:landscape){.two{grid-template-columns:3fr 2fr}.go.n{min-height:0}}.onpu .vu{height:28px}@media(max-width:480px){.onpu .pet2{display:none}}@media(max-height:480px){.onpu{gap:6px}.onpu .vu{height:18px}.kb svg{max-height:30vh}.gaku svg{max-height:27vh}.live2 h1{display:none}}.rd{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.onpu .foot,.live2 .foot{width:100%}.gaku{width:100%;background:#fffdf4;border:4px solid var(--line);border-radius:20px;overflow:hidden}.gaku svg{display:block;width:100%;aspect-ratio:760/195;max-height:32vh}.gaku .mv2{transition:transform .35s ease-out}.gaku .cur .hd{animation:pu2 1s ease-in-out infinite}@keyframes pu2{50%{fill:#ffd08a}}
+.kb{width:100%;max-width:760px}.kb svg{display:block;width:100%;aspect-ratio:486/178;max-height:27vh}.kb .t{animation:pu2 1s ease-in-out infinite}.hop{animation:hop .45s ease-out}@keyframes hop{40%{transform:translateY(-14%) rotate(-5deg)}}
+.onpu .top2{display:flex;align-items:center;gap:14px;width:100%}.onpu .top2 .now{flex:1;min-height:96px}.onpu .top2 .now svg{width:96px;height:73px}.onpu .pet2{width:112px;height:112px;flex:none}
+.live2 .bu{position:relative;width:100%;max-width:900px;aspect-ratio:2/1;max-height:64vh;border:5px solid var(--line);border-radius:24px;overflow:hidden;background:linear-gradient(#241b52 0 62%,#6b4a9c 62%)}.bu img{position:absolute;bottom:8%;width:23%;left:calc(var(--i)*24% + 2.5%)}.bu s{position:absolute;top:-6%;left:calc(var(--i)*25% + 4%);width:18%;height:92%;background:linear-gradient(hsla(var(--h),95%,75%,.75),transparent);clip-path:polygon(42% 0,58% 0,100% 100%,0 100%);opacity:.35}.bu .bt{animation:bt .5s ease-out}.bu s.bt{animation:li .5s ease-out}@keyframes bt{35%{transform:translateY(-22%) rotate(6deg)}}@keyframes li{20%{opacity:1}}
+@media(max-height:480px){.onpu .top2 .now{min-height:60px}.onpu .top2 .now svg{width:66px;height:50px}.onpu .pet2{width:64px;height:64px}}
+@media(prefers-reduced-motion:reduce){.hop,.bt,.gaku *,.kb *{animation:none!important;transition:none!important}.ask,.now *,#g.hot{animation:none!important}}
 </style></head><body><main id="v"></main>
-<script src="../js/kagi.js?v=116"></script><script src="../js/yoru.js?v=116"></script><script src="../js/rimocon.js?v=116" data-m="piano"></script><iframe src="../uketori.html" title="" hidden></iframe><script src="kiku.js?v=116"></script>
+<script src="../js/kagi.js?v=116"></script><script src="../js/yoru.js?v=116"></script><script src="../js/rimocon.js?v=116" data-m="piano"></script><iframe src="../uketori.html" title="" hidden></iframe><script src="kiku.js?v=116"></script><script src="kyoku.js?v=116"></script>
 <script>
 (function () {
   'use strict';
@@ -46,10 +51,13 @@ table{border-collapse:collapse;width:100%;font-size:16px;min-width:560px}td,th{b
     play: ['きこえてるよ！', '<g ' + P + '><path d="M46 74V22L96 12V64" fill="none" stroke-width="6"/><ellipse cx="36" cy="76" rx="13" ry="10" fill="#ff8a5c"/><ellipse cx="86" cy="66" rx="13" ry="10" fill="#ff8a5c"/></g>'],
     near: ['iPadを ピアノの ちかくに おいてね', KEYS + '<g class="mv" ' + P + '><rect x="4" y="26" width="34" height="50" rx="6" fill="#8fd0f0"/><path d="M46 51H62M56 43L64 51L56 59" fill="none"/></g>'],
     what: ['ピアノの 音を さがして いるよ', KEYS + '<text x="34" y="78" font-size="76" font-weight="700" text-anchor="middle" fill="#4a3a28">?</text>'],
+    key: ['ひかっている けんばんを ひいてね', KEYS + '<path d="M28 24l7 15 16 2-12 11 3 16-14-8-14 8 3-16L5 41l16-2z" fill="#ffb347" ' + P + '/>'],
     mic: ['ちょっと まってね。マイクを つなぎなおして いるよ', MIC + '<g class="tu" fill="none" ' + P + '><circle cx="100" cy="26" r="19" fill="#fff"/><path d="M90 26a10 10 0 1 1 4 8M88 18L90 27L98 24"/></g>']
   };
   var OFF = '<svg viewBox="0 0 132 100" aria-hidden="true">' + MIC + '<path d="M28 14L104 86M104 14L28 86" stroke="#d2402c" stroke-width="9" stroke-linecap="round"/></svg>';   // マイクが使えない・止まった
-  function now1(k) { var e = $('#sy'); if (!e || e.dataset.s === k) return; e.dataset.s = k; e.innerHTML = '<svg viewBox="0 0 132 100" aria-hidden="true">' + NOW[k][1] + '</svg><b>' + NOW[k][0] + '</b>'; }
+  var tell = 0;
+  function now1(k) { var e = $('#sy'); if (!e || e.dataset.s === k) return; e.dataset.s = k; clearTimeout(tell); tell = setTimeout(function () { if (e.isConnected && e.dataset.s === k) $('#rd').textContent = NOW[k][0]; }, 1500);   // 読み上げは、落ち着いてから1回だけ
+    e.innerHTML = '<svg viewBox="0 0 132 100" aria-hidden="true">' + NOW[k][1] + '</svg><b>' + NOW[k][0] + '</b>'; }
   var KYOKU = ['しゅくだいの きょく', 'すきな きょく', 'じぶんで つくる'], DOKO = ['はじめの 2しょうせつ', 'むずかしい ところ', 'ぜんぶ'];
   var WHY = [['はじめるのが めんどう', 'じゃあ、つぎも 2しょうせつだけに しよう。それで おしまいで いいよ。'], ['むずかしい', 'むずかしい ところは、先生か おうちの人に 「ここ」って 見せて みよう。'], ['きょくが つまらない', 'つぎは「すきな きょく」に しておくね。きょくの ことは、おうちの人にも そうだんしてね。'], ['ひとりだと さみしい', 'いっしょに いるよ。おうちの人にも 「きいて」って 言って みよう。'], ['いつ やるか わからない', 'おうちの人と、「なにの あとに ひくか」を きめて みよう。'], ['わからない', 'わかった。また こんど おしえてね。'], ['とくに ない', '']];
   var D = read(), cur = null, mic = null, tick = 0, lock = null, idle = 0, cap = 0, gen = 0;
@@ -87,14 +95,14 @@ table{border-collapse:collapse;width:100%;font-size:16px;min-width:560px}td,th{b
   async function open(o) {
     o = o || {}; if (mic && !o.n) return; if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('none');
     var g = gen, s = o.s || null; se('play-and-record');   // 音の種類を先に決め、途中で切りかわらないようにする
-    var A = ctx();   // さわった時に作る
+    var A = ctx(), a, m;   // さわった時に作る
     try {
       if (!s) s = await ask(o.n ? 8000 : 0);
       if (g === gen && !(await wake(A))) { A.close().catch(function () {}); A = ctx(); if (!(await wake(A))) throw new Error('sleep ' + A.state); }
       if (g !== gen) throw new Error('gone');
+      a = A.createAnalyser(); m = { A: A, s: s, n: a, x: new Float32Array(Kiku.N), f: Kiku.make(A.sampleRate), src: A.createMediaStreamSource(s), re: o.n || 0, at: now(), t0: o.t0 || now(), ok: now(), c: -1, z: o.z || 0, fix: false }; a.fftSize = Kiku.N; m.src.connect(a);   // スピーカーにはつながない。ここで失敗しても、下でマイクを切る
     } catch (e) { if (s && !o.s) s.getTracks().forEach(function (t) { t.stop(); }); A.close().catch(function () {}); if (g !== gen && !mic) se('auto'); throw e; }
-    var a = A.createAnalyser(), m = { A: A, s: s, n: a, x: new Float32Array(Kiku.N), f: Kiku.make(A.sampleRate), src: A.createMediaStreamSource(s), re: o.n || 0, at: now(), t0: o.t0 || now(), ok: now(), c: -1, z: o.z || 0, fix: false }; a.fftSize = Kiku.N; m.src.connect(a); mic = m;   // スピーカーにはつながない
-    s.getTracks()[0].onended = function () { mend('ended'); };
+    mic = m; s.getTracks()[0].onended = function () { mend('ended'); };
     A.onstatechange = function () { if (mic === m && !m.fix && A.state !== 'running') { mark('state'); A.resume().catch(function () {}); } };   // 戻らない時は、下の listen が気づいて mend へ
   }
   // つなぎ直す。1回目＝起こす、2・3回目＝音の仕組みだけ作り直す、4・5回目＝マイクからやり直す。だんだん長く待つ。だめなら、弾いた分を残して止める（電話・Siri の間など）
@@ -139,8 +147,8 @@ table{border-collapse:collapse;width:100%;font-size:16px;min-width:560px}td,th{b
   // ---- はじめの画面 ----
   function top() {
     cur = null; close(); var s = D.set; if (!s) return pick();
-    show('<h1>ピアノと おどろう</h1><div class="stage zz"><img class="i" src="' + PET[s.p][1] + 'idle.webp" alt="' + PET[s.p][0] + 'は ねて います"></div><div class="say">' + KYOKU[s.k] + '<br>' + DOKO[s.d] + '</div><button class="go hot" id="g">🎹 ひく</button><div class="card er" id="er" role="alert" hidden></div><div class="foot low"><button class="sub" id="c">えらびなおす</button><button class="sub" id="o">おうちの方へ</button></div>');
-    $('#g').onclick = function () { begin(this); }; $('#c').onclick = pick; $('#o').onclick = oya;
+    show('<h1>ピアノと おどろう</h1><div class="stage zz"><img class="i" src="' + PET[s.p][1] + 'idle.webp" alt="' + PET[s.p][0] + 'は ねて います"></div><div class="say">' + KYOKU[s.k] + '<br>' + DOKO[s.d] + '</div><div class="two"><button class="go hot" id="g">🎹 ひく</button><button class="go n" id="n">🎵 おんぷで ひく</button></div><div class="card er" id="er" role="alert" hidden></div><div class="foot low"><button class="sub" id="c">えらびなおす</button><button class="sub" id="o">おうちの方へ</button></div>');
+    $('#g').onclick = function () { begin(this); }; $('#c').onclick = pick; $('#o').onclick = oya; $('#n').onclick = function () { begin(this, 1); };
   }
   function pick() {
     var s = Object.assign({ p: 3, k: 1, d: 0 }, D.set);
@@ -151,24 +159,24 @@ table{border-collapse:collapse;width:100%;font-size:16px;min-width:560px}td,th{b
   }
 
   // ---- ひく ----
-  async function begin(b) {
+  async function begin(b, onpu) {
     if (window.Yoru && Yoru.late && Yoru.late()) { show('<div class="say">もうすぐ よるだよ。<br>あした ひこうね。</div><button class="go" id="g">もどる</button>'); $('#g').onclick = top; return; }
     b.disabled = true; try { await open(); } catch (e) { if (e.message === 'gone') { b.disabled = false; return; } mark('begin ' + e.name + ' ' + e.message); close(); if ($('#er')) { V.classList.add('err'); $('#er').hidden = false; $('#er').innerHTML = OFF + '<div>' + why(e) + '</div>'; b.disabled = false; } return; }
     if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { if (mic) lock = l; else l.release(); }).catch(function () {});   // ひいている間に画面が消えないように
-    cur = { at: Date.now(), k: D.set.k, d: D.set.d, r: [], more: 0, mood: null, dbg: { at: Date.now(), hz: mic.A.sampleRate, set: setting(), vol: 0, sh: 0, n: 0, s5: [] } }; cap = setTimeout(end, 1800 * 1000); round();   // 練習ぜんぶで30分まで。「もう1かい」や、マイクのつなぎ直しの間も数える
+    cur = { at: Date.now(), k: D.set.k, d: D.set.d, r: [], more: 0, mood: null, dbg: { at: Date.now(), hz: mic.A.sampleRate, set: setting(), vol: 0, sh: 0, n: 0, s5: [] } }; cap = setTimeout(end, 1800 * 1000); onpu ? fumen(Kyoku.list[0]) : round();   // 練習ぜんぶで30分まで。「もう1かい」や、マイクのつなぎ直しの間も数える
   }
   function end() { var c = cur; if (!c) return; if (c.now && c.now.R.n > 2) c.now.keep(null); if (c.r.length) finish(); else top(); }
   function setting() { try { var g = mic.s.getTracks()[0].getSettings(); return [g.echoCancellation, g.noiseSuppression, g.autoGainControl].map(function (x) { return x == null ? '-' : +x; }).join(''); } catch (e) { return ''; } }   // 声むけの加工が本当に切れているか
   function level(v) { return Math.max(0, Math.min(100, Math.round((20 * Math.log10(v + 1e-6) + 76) * 2.6))); }   // 音の大きさの棒。実機（12-28、iPad 第6世代）の静かな部屋が 0.0002 くらい＝左のはし、弾いた時の最大 0.0006 が3割、0.013 でいっぱい
   function round() {
     var s = D.set, no = cur.r.length + 1, R = { sec: 0, n: 0, hard: null }, l = [], t0 = 0, last = 0, was = 0, side = 1, asked = false, still = matchMedia('(prefers-reduced-motion:reduce)').matches;
-    show('<div class="stage" id="st"><img class="i" src="' + PET[s.p][1] + 'idle.webp" alt=""><img class="j" src="' + PET[s.p][1] + 'joy.webp" alt=""></div><div class="now" id="sy" aria-live="polite"></div><div class="vu" id="vb" aria-hidden="true"><i id="vu"></i><u id="vt"></u></div><canvas id="cv" aria-hidden="true" style="visibility:hidden"></canvas><div id="ak" class="ph"></div><div class="foot"><button class="sub" id="x">やめる</button></div>', 'play');
-    var st = $('#st'), sy = $('#sy'), ak = $('#ak'), cv = $('#cv'), vu = $('#vu'), vb = $('#vb'), vt = $('#vt'), loud = 0, weak = 0; now1('wait');
+    show('<div class="stage" id="st"><img class="i" src="' + PET[s.p][1] + 'idle.webp" alt=""><img class="j" src="' + PET[s.p][1] + 'joy.webp" alt=""></div><div class="now" id="sy" aria-hidden="true"></div><p id="rd" class="rd" role="status"></p><div class="vu" id="vb" aria-hidden="true"><i id="vu"></i><u id="vt"></u></div><canvas id="cv" aria-hidden="true" style="visibility:hidden"></canvas><div id="ak" class="ph"></div><div class="foot"><button class="sub" id="x">やめる</button></div>', 'play');
+    var st = $('#st'), sy = $('#sy'), ak = $('#ak'), cv = $('#cv'), vu = $('#vu'), vb = $('#vb'), vt = $('#vt'), loud = 0, weak = 0, seen = -9; now1(mic && mic.fix ? 'mic' : 'wait');
     var keep = function (h) { cur.now = null; R.hard = h; R.sec = Math.round(R.sec); cur.r.push(R); (cur.pat = cur.pat || []).push(l); };
     cur.now = { R: R, keep: keep }; var from = now(), sv = 0, s5 = 0, more = 0;
     $('#x').onclick = end;
     var ask = function () {
-      asked = true; more = 0; sy.dataset.s = 'ask'; sy.innerHTML = '<b>ひけたね。どうだった？</b>'; ak.innerHTML = '<div class="row ask"><button data-h="0">😊 うまく いった</button><button data-h="1">🤔 むずかしかった</button></div>';
+      asked = true; more = 0; sy.dataset.s = 'ask'; sy.innerHTML = '<b>ひけたね。どうだった？</b>'; clearTimeout(tell); $('#rd').textContent = 'ひけたね。どうだった？'; ak.innerHTML = '<div class="row ask"><button data-h="0">😊 うまく いった</button><button data-h="1">🤔 むずかしかった</button></div>';
       ak.querySelectorAll('button').forEach(function (b) { b.onclick = function () { clearInterval(tick); keep(+b.dataset.h); next(+b.dataset.h, no); }; });
     };
     listen(function (r, t) {
@@ -176,14 +184,54 @@ table{border-collapse:collapse;width:100%;font-size:16px;min-width:560px}td,th{b
       if (t - (last || from) > AWAY) return end();                          // だれもいない時に、マイクと画面をつけたままにしない
       cur.dbg.vol = Math.max(cur.dbg.vol, +r.vol.toFixed(6)); if (t - s5 > 5 && cur.dbg.s5.length < 12) { s5 = t; cur.dbg.s5.push([+r.vol.toFixed(6), +r.room.toFixed(6), cur.dbg.n, r.on ? 1 : 0]); }   // 5秒ごとの［大きさ・部屋の音・音の数・弾いているか］
       cur.dbg.sh = Math.max(cur.dbg.sh, +r.share.toFixed(2));
-      if (r.hit) cur.dbg.n++; if (t - sv > 3) { sv = t; D.last = cur.dbg; save(); } vu.style.width = level(r.vol) + '%'; vt.style.left = level(Math.max(Kiku.K.floor, r.room * (r.vol < Kiku.K.soft ? 1.8 : 1.25))) + '%'; vb.classList.toggle('y', r.on); loud = Math.max(0, Math.min(1, loud + (r.loud ? 0.03 : -0.01))); weak = Math.max(0, Math.min(1, weak + (!r.loud && r.room && r.vol > r.room * 1.3 ? 0.06 : -0.01)));   // 点線＝ここをこえると聞き分けられる
+      if (r.hit) cur.dbg.n++; if (t - sv > 3) { sv = t; D.last = cur.dbg; save(); } vu.style.width = level(r.vol) + '%'; vt.style.left = level(r.line) + '%'; vb.classList.toggle('y', r.on); loud = Math.max(0, Math.min(1, loud + (r.loud ? 0.03 : -0.01))); weak = Math.max(0, Math.min(1, weak + (!r.loud && r.room && r.vol > r.room * 1.3 ? 0.06 : -0.01)));   // 点線＝ここをこえると聞き分けられる
         // 何も聞き分けられなくても、大きさの数字は残す
       if (r.hit) { more++; if (!t0) t0 = t; R.n++; l.push([t - t0, 69 + 12 * Math.log2(r.hz / 440)]); cv.style.visibility = ''; draw(cv, l); if (!still && st.animate) { side = -side; st.animate([{ transform: 'none' }, { transform: 'translateY(-9%) rotate(' + side * 7 + 'deg)' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' }); } }
       st.classList.toggle('dance', r.on); if (r.on) { if (was) R.sec += t - was; was = last = t; if (asked && more > 1) { asked = false; ak.innerHTML = ''; } } else was = 0;
-      if (!asked) now1(r.vol <= 1e-6 ? 'mic' : r.on || r.hit ? 'play' : R.n > 2 || t - from < HELP ? 'wait' : loud > 0.3 ? 'what' : weak > 0.3 || t - from > HELP * 4 ? 'near' : 'wait');   // near＝弱い音がしている時だけ。無音なら、楽譜を見ているだけかもしれないので、30秒ほど待ってから
+      if (r.on || r.hit) seen = t; if (!asked) now1(t - seen < 1 ? 'play' : R.n > 2 || t - from < HELP ? 'wait' : loud > 0.3 ? 'what' : weak > 0.3 || t - from > HELP * 4 ? 'near' : 'wait');   // near＝弱い音がしている時だけ。無音なら、楽譜を見ているだけかもしれないので、30秒ほど待ってから
         // 3つ鳴った後は、考えて止まっているだけかもしれないので、助けの絵は出さない
       if (!asked && R.n > 2 && last && t - last > QUIET) ask();   // しずかになっても決めつけない。また ひき始めたら、聞くのをやめて続きにする
     });
+  }
+  // ---- 音符が待つ練習 ----（正しい音を弾くまで、音符は進まない。点数・まちがいの印は出さない）
+  var STEP = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6], TIP = '#ffb347', DONE = '#7cc98a';
+  function white(m) { return (Math.floor(m / 12) - 5) * 7 + STEP[m % 12]; }   // ドから数えて、白い鍵の何番目か
+  function gaku(k) {   // 五線。いちばん下の線がミ。ドは、下の短い線の上
+    var L = '', i, x = 0; for (i = 0; i < 5; i++) L += '<path d="M-400 ' + (150 - i * 20) + 'H2400" stroke="#4a3a28" stroke-width="2.5"/>';
+    k.n.forEach(function (n, i) { var y = 170 - white(n[0]) * 10; L += '<g class="nt" data-i="' + i + '" transform="translate(' + x + ' 0)">' + (y > 160 ? '<path d="M-28 170H28" stroke="#4a3a28" stroke-width="2.5"/>' : '') + '<path d="M13 ' + (y - 3) + 'V' + (y - 66) + '" stroke="#4a3a28" stroke-width="4"/><ellipse class="hd" cx="0" cy="' + y + '" rx="15" ry="11" transform="rotate(-18 0 ' + y + ')" fill="' + (n[1] > 1 ? '#fffdf4' : '#4a3a28') + '" stroke="#4a3a28" stroke-width="4"/><text x="0" y="218" font-size="30" font-weight="700" text-anchor="middle" fill="#33291c">' + Kyoku.name(n[0]) + '</text></g>'; k.x = k.x || []; k.x[i] = x; x += 70 + n[1] * 30; if ((k.b = (i ? k.b : 0) + n[1]) % 4 === 0) { L += '<path d="M' + (x - 42) + ' 70V150" stroke="#4a3a28" stroke-width="3"/>'; x += 14; } });
+    return '<svg viewBox="-170 40 760 195" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><rect x="-34" y="44" width="68" height="190" rx="16" fill="#fff0c4"/><g class="mv2">' + L + '</g></svg>';
+  }
+  function kenban(m) { var h = '', i; for (i = 0; i < 8; i++) h += '<rect data-w="' + i + '" x="' + (i * 60 + 3) + '" y="3" width="60" height="170" rx="6" fill="#fff" stroke="#4a3a28" stroke-width="4"/>'; [0, 1, 3, 4, 5].forEach(function (i) { h += '<rect x="' + (i * 60 + 45) + '" y="3" width="36" height="102" rx="4" fill="#33291c"/>'; }); return '<svg viewBox="0 0 486 178" aria-hidden="true">' + h + '<text x="33" y="160" font-size="24" font-weight="700" text-anchor="middle" fill="#33291c">ド</text></svg>'; }
+  function fumen(k) {
+    var M = Kyoku.make(k.n), pet = PET[D.set.p][1], from = now(), ok = from, sy; cur.on = k;
+    show('<div class="top2"><img class="pet2" id="pt" src="' + pet + 'idle.webp" alt=""><div class="now" id="sy" aria-hidden="true"></div></div><p id="rd" class="rd" role="status"></p><div class="vu" id="vb" aria-hidden="true"><i id="vu"></i></div><div class="gaku">' + gaku(k) + '</div><div class="kb">' + kenban() + '</div><div class="foot"><button class="sub" id="x">やめる</button></div>', 'onpu'); now1(mic && mic.fix ? 'mic' : 'key'); $('#x').onclick = end;
+    var mark1 = function () {
+      V.querySelectorAll('.nt').forEach(function (g, i) { var h = g.querySelector('.hd'), c = i < M.i ? DONE : i === M.i ? TIP : k.n[i][1] > 1 ? '#fffdf4' : '#4a3a28'; h.setAttribute('fill', c); g.classList.toggle('cur', i === M.i); }); var n = Math.min(M.i, k.n.length - 1); $('.mv2').style.transform = 'translateX(' + -k.x[n] + 'px)';
+      V.querySelectorAll('[data-w]').forEach(function (e) { var y = M.i < k.n.length && +e.dataset.w === white(k.n[M.i][0]); e.setAttribute('fill', y ? TIP : '#fff'); e.setAttribute('class', y ? 't' : ''); });
+    }; mark1();
+    listen(function (r, t) {
+      if ([window.Yoru, window.Rimocon, window.Ochi].some(function (o) { return o && o.on && o.on(); })) return away(); if (t - ok > AWAY) return end();
+      $('#vu').style.width = level(r.vol) + '%'; $('#vb').classList.toggle('y', r.loud); now1('key'); if (!M.step(r, t)) return;
+      ok = t; mark1(); var p = $('#pt'); p.src = pet + 'joy.webp'; p.classList.remove('hop'); void p.offsetWidth; p.classList.add('hop'); if (M.i < k.n.length) return;
+      clearInterval(tick); (D.onpu = (D.onpu || []).slice(-60)).push({ at: Date.now(), id: k.id, sec: Math.round(t - from) }); save(); setTimeout(function () { if (cur && cur.on === k) { cur = null; close(); dekita(k); } }, 700);
+    });
+  }
+  function dekita(k) {
+    show('<div class="stage"><img class="i" src="' + PET[D.set.p][1] + 'joy.webp" alt=""></div><div class="say">' + k.name + 'の 2しょうせつが<br>ライブの きょくに なったよ！</div><button class="go hot" id="l">🎤 ライブを 見る</button><div class="foot"><button class="sub" id="m">もう1かい ひく</button><button class="sub" id="e">おしまい</button></div>');
+    $('#l').onclick = function () { live(k); }; $('#m').onclick = function () { begin(this, 1); }; $('#e').onclick = top;
+  }
+  // ---- ライブ ----（弾いた ふし に、伴奏を付けて2回くり返す。音はこの場で作る。マイクは切ってある）
+  var LA = null, lt = [];
+  function hush() { lt.forEach(clearTimeout); lt = []; if (LA) LA.close().catch(function () {}); LA = null; }
+  function live(k) {
+    hush(); var C = window.AudioContext || window.webkitAudioContext, A = LA = new C(), out = A.createGain(), B = 60 / k.bpm, T = A.currentTime + 0.25, len = k.n.reduce(function (a, n) { return a + n[1]; }, 0), at = 0, still = matchMedia('(prefers-reduced-motion:reduce)').matches; out.gain.value = 0.16; out.connect(A.destination); A.resume().catch(function () {});
+    var tone = function (m, t, d, v, w) { var o = A.createOscillator(), g = A.createGain(); o.type = w; o.frequency.value = Kyoku.hz(m); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0008, t + d); o.connect(g); g.connect(out); o.start(t); o.stop(t + d + 0.05); };
+    show('<h1>' + k.name + ' ライブ</h1><div class="bu">' + [0, 1, 2, 3].map(function (i) { return '<s style="--i:' + i + ';--h:' + [345, 45, 170, 265][i] + '"></s>'; }).join('') + [0, 1, 2, 3].map(function (i) { return '<img style="--i:' + i + '" src="' + PET[(D.set.p + i) % 4][1] + 'joy.webp" alt="">'; }).join('') + '</div><div class="foot"><button class="sub" id="l">もう1かい 見る</button><button class="sub" id="e">おしまい</button></div>', 'live2');
+    $('#l').onclick = function () { live(k); }; $('#e').onclick = function () { hush(); top(); };
+    for (var q = 0; q < 2; q++) { k.n.forEach(function (n) { tone(n[0] + 12, T + at * B, n[1] * B * 1.1, 0.8, 'triangle'); if (q) tone(n[0], T + at * B, n[1] * B, 0.3, 'sine'); at += n[1]; }); }
+    for (var b = 0; b < len * 2; b++) { var c = k.c[Math.floor(b % len / 4)], h = c.length > 3 && b % 4 > 1 ? c.slice(3) : c.slice(0, 3); tone(h[0] - 12, T + b * B, B * 0.9, b % 2 ? 0.25 : 0.7, 'triangle'); if (b >= len) { tone(h[1], T + (b + 0.5) * B, B * 0.45, 0.25, 'square'); tone(h[2], T + (b + 0.5) * B, B * 0.45, 0.2, 'square'); } else tone(h[1], T + b * B, B * 0.8, 0.25, 'sine');
+      if (!still) (function (b) { lt.push(setTimeout(function () { V.querySelectorAll('.bu img,.bu s').forEach(function (e, i) { if (b < len ? i % 4 === b % 4 : i % 2 === b % 2) { e.classList.remove('bt'); void e.offsetWidth; e.classList.add('bt'); } }); }, (0.25 + b * B) * 1000)); })(b); }
+    lt.push(setTimeout(hush, (len * 2 * B + 1.5) * 1000));
   }
   function next(hard, no) {
     show('<div class="stage"><img class="i" src="' + PET[D.set.p][1] + (hard ? 'idle' : 'joy') + '.webp" alt=""></div><div class="say">' + (hard ? 'むずかしい ところが 見つかったね。<br>そこだけ、ゆっくり ひいて みる？' : 'きいてて たのしかった！') + '</div><button class="go" id="e">きょうは ここまで</button><button id="m" style="width:100%">' + (hard ? 'そこだけ ゆっくり ひく' : 'もう1かい ひく') + '</button>');
@@ -212,7 +260,7 @@ table{border-collapse:collapse;width:100%;font-size:16px;min-width:560px}td,th{b
     };
   }
   // 画面を離れたら、マイクを必ず止める。弾いていた分は残す
-function away() { if (!mic && !cur) { gen++; return; } stash(); save(); cur = null; close(); top(); }
+function away() { hush(); if (!mic && !cur) { gen++; return; } stash(); save(); cur = null; close(); top(); }
   document.addEventListener('visibilitychange', function () { if (document.hidden) away(); }); addEventListener('pagehide', away);
   top();
 })();
