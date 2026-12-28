@@ -84,6 +84,7 @@
     var ev = [], foe = B.enemy;
     if (B.fuse && (B.fuse.left <= 0 || B.friend.hp <= 0)) B.fuse = null; if (B.fuse && !act.miss) B.fuse.left--;
     function hit(d) { foe.hp = Math.max(B.lamp && B.lamp.ok < B.lamp.need ? 1 : 0, foe.hp - d); }                          // ボス：ランプが足りない間は、あと1で とまる
+    function tamer(R, B, act) { var m = find(R.moves, canUse(R, B.hero, act.hero) ? act.hero : 'tap'); return !!(m && m.pow); }   // ためた力は、主人公の攻撃に。主人公が攻撃しない時は、仲間の攻撃に
     function use(u, id, who) {
       if (u.hp <= 0) return;
       if (act.miss) { ev.push([who, 'miss', id]); return; }
@@ -102,9 +103,9 @@
       if (m.up) { B.up = m.up; ev.push([who, id, 'up']); return; }                                                       // 次の攻撃1回が 強くなる
       if (m.skip) { B.skip = m.skip; ev.push([who, id, 'skip']); return; }                                                // 相手の番を とばす
       if (m.heal) { var to = healTo(B, u, m).map(function (x) { var n = Math.min(x.s.hp - x.hp, Math.round(x.s.hp * m.heal * (act.weak || 1))); x.hp += n; return [x === B.hero ? 'hero' : 'friend', n]; }); ev.push([who, id, 'heal', to]); return; }
-      var d = damage(R, u.s, m, foe.s, foe.type) * weaponRate(R, u.s, m, foe.type) * (B.foeShield || 1); if (B.up) { d *= B.up; B.up = 0; } else if (B.gk) d *= B.gk;   // gk＝早く寝た日。「次の攻撃が強くなる」がある時は、そちら（大きい方）だけ
+      var d = damage(R, u.s, m, foe.s, foe.type) * weaponRate(R, u.s, m, foe.type) * (B.foeShield || 1); var tm = B.tame && !act.weak && (who === 'hero' || B.hero.hp <= 0 || !tamer(R, B, act)) ? B.tame : 0; if (tm) B.tame = 0; if (tm > (B.up || 0)) d *= Math.max(tm, B.gk || 1); else if (B.up) { d *= B.up; B.up = 0; } else if (B.gk) d *= B.gk;   // gk＝早く寝た日。「次の攻撃が強くなる」がある時は、そちら（大きい方）だけ
      
-      d = Math.max(1, Math.round(d * (act.weak || 1) * lampHit(R, B) * (who === 'hero' ? fuseRate(R, B, 'hit') : 1))); hit(d); ev.push([who, m.id, d]);
+      d = Math.max(1, Math.round(d * (act.weak || 1) * lampHit(R, B) * (who === 'hero' ? fuseRate(R, B, 'hit') : 1))); hit(d); ev.push(tm ? [who, m.id, d, 'tame'] : [who, m.id, d]);
     }
     use(B.hero, act.hero, 'hero'); if (foe.hp > 0) use(B.friend, act.friend, 'friend');
     if (foe.hp <= 0) { B.over = 'win'; B.log.push(ev); return B; }
