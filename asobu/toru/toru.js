@@ -234,6 +234,7 @@
     } catch (e) { console.error(e); say('遊ぶ人の記録を読めませんでした。もう一度開いてください。'); }
     try { var o = await Pack.get('set'); if (o) same = +o.same || 0; } catch (e) {} mode();
     Yomu.kid = function () { return KID && KID.s; }; var J = await Yomu.load(); if (J && !(KID && J.w === WHO && (Yomu.left() || Yomu.of('ok').some(function (p) { return !p.own; })))) await Yomu.end();   // 撮りかけの続き。終わった物は閉じる
+    var la = Yomu.list().pop(), ls = la && la.sel || ''; if (/^new/.test(ls)) { SEL = 'new'; NG = ls.slice(3); } else SEL = ls;   // 撮っている途中で開き直しても、選んでいた本のまま
     if (KID && Yomu.list().length) tray(); fresh();
   })();
 })();
