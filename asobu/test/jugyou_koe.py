@@ -4,6 +4,7 @@
 import glob, io, json, os, re, subprocess, sys, wave, array
 from voicevox_core.blocking import Onnxruntime, OpenJtalk, Synthesizer, VoiceModelFile
 D, J, only = sys.argv[1], sys.argv[2], sys.argv[3:]
+T = only.pop(0)[1:] if only and only[0][0] == '@' else ''   # 2本目からは、番号の前に @<授業の番号>（例 @hako）
 ort = Onnxruntime.load_once(filename=glob.glob(D + '/**/libvoicevox_onnxruntime.so*', recursive=True)[0])
 syn = Synthesizer(ort, OpenJtalk(glob.glob(D + '/**/open_jtalk_dic*', recursive=True)[0]))
 with VoiceModelFile.open(D + '/2.vvm') as m: syn.load_voice_model(m)
@@ -14,9 +15,13 @@ FIX = [(r"バラ((?:ダケデ|カラ|デ|[ガワノト])?)'(ワ?)(_ス)?", r"バ
        (r"ワ'?/チ'?オ?'?(?=、|$)", lambda m: "ハチ'オ" if 'オ' in m.group() else "ハチ'"), (r"イ'チ([ガワ])", r"イチ'\1"), (r"ジュ'ッ/コ'", "ジュ'ッコ"), (r"イッ'/ポ'ン", "イ'ッポン"), (r"イ'ッポンエッテ", "イ'ッポン/ヘッテ'"),
        (r"ニホ'ン", "ニ'ホン"), (r"ボ'ウ([ガワオ]?)", lambda m: 'ボオ' + m.group(1) + "'"), (r"ニ'/コト'", "ニ'コト"), (r"ニコ'", "ニ'コ"), (r"サンコダケ'", "サ'ンコダケ"), (r"ハ'_チコ", "ハチ'コ"), (r"ヨン'/コト'", "ヨ'ンコト"), (r"ロッ'コ|ロ'ッ/コ'", "ロ'ッコ"),
        (r"ヨン'", "ヨ'ン"), (r"サンモン(デ?)'", r"サ'ンモン\1"), (r"ニ'/モンメ'", "ニモンメ'"), (r"ノコ'リ([ワオ])", r"ノコリ'\1"), (r"ナ'ンボ/ン'デ_スカ", "ナ'ンボンデ_スカ")]
-ID, out = 16, J + '/koe.json'
+if T: FIX = [(r"ヒャクノク'ライ(ノ|ニワ)", r"ヒャク'ノ/クライ\1'"), (r"ロクジュ'ウニ/コワ'", "ロクジュウニ'コワ"), (r"ワタ'/_スカ'ズ", "ワタスカ'ズ"), (r"センオ'", "セ'ンオ"), (r"ワ'/コワ'|ハコ'ワ", "ハコワ'"), (r"ワ'/コノ'", "ハコノ'"), (r"ナ'/ナ'ツ", "ナナ'ツ"), (r"ヒャッ'/コ'イリノ", "ヒャッコイリノ'"), (r"ヒャ_?クサ'ンジュ/ウゴコ'", "ヒャクサンジュウゴ'コ"), (r"ヒャクヨンジュウ'/ナ'ナコ", "ヒャクヨンジュウナナ'コ"), (r"ヒャク'サン/ジュ'ウゴ", "ヒャクサンジュウ'ゴ"),
+       (r"ロクジュ'ウ/ニ'コ", "ロクジュウニ'コ"), (r"ハチジュウ'/サ'ンコ", "ハチジュウサ'ンコ"), (r"ナナ'ジュウサンデ_ス", "ナナジュウサンデ_ス'"), (r"ロクジュ'ウ/ヨンデ_ス'", "ロクジュウヨ'ンデ_ス"), (r"ジュ'ウ/ヨンデ_ス'", "ジュウヨ'ンデ_ス"), (r"(?<![ュウ])ヨンデ_ス'", "ヨ'ンデ_ス"),
+       (r"イチノク'ライ(ニ|カラ)", r"イ'チノ/クライ\1'"), (r"ロクジュ'ウ/ヨンコデ_ス'", "ロクジュウヨ'ンコデ_ス")] + FIX
+ID, out = 16, J + ('/koe_%s.json' % T if T else '/koe.json')
+os.makedirs(J + '/koe/' + T, exist_ok=True)
 mouth = json.load(open(out)) if os.path.exists(out) else {}
-say = json.load(open(J + '/kuri.json'))['say']
+say = json.load(open(J + '/%s.json' % (T or 'kuri')))['say']
 for no, text, yomi in say:
     if only and no not in only: continue
     kana = syn.create_audio_query(yomi, ID).kana
@@ -28,7 +33,7 @@ for no, text, yomi in say:
     wav = syn.synthesis(q, ID); w = wave.open(io.BytesIO(wav)); a = array.array('h', w.readframes(w.getnframes())); n = w.getframerate() // 10
     lv = [max(map(abs, a[i:i + n])) for i in range(0, len(a), n)]; top = max(lv)
     mouth[no] = {'s': round(len(a) / w.getframerate(), 2), 'm': ''.join('1' if v > top * .3 and (i % 3 != 2) else '0' for i, v in enumerate(lv))}
-    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', '-', '-ac', '1', '-b:a', '48k', J + '/koe/' + no + '.mp3'], input=wav, check=True)
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', '-', '-ac', '1', '-b:a', '48k', J + '/koe/' + (T + '/' if T else '') + no + '.mp3'], input=wav, check=True)
     if not only or no in only: print(no, mouth[no]['s'], kana)
 for k in [k for k in mouth if k not in [x[0] for x in say]]: del mouth[k]
 json.dump(mouth, open(out, 'w'), separators=(',', ':'))

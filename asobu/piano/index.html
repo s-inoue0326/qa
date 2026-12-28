@@ -27,7 +27,7 @@ table{border-collapse:collapse;width:100%;font-size:16px;min-width:560px}td,th{b
 .vu{display:flex;align-items:center;gap:8px;width:100%;font-size:24px;line-height:1}.vu b{flex:1;height:18px;border:3px solid #3a2a18;border-radius:12px;background:#fff;overflow:hidden}.vu i{display:block;height:100%;width:0;background:#3fae5a}
 @media(prefers-reduced-motion:reduce){.ask{animation:none}}
 </style></head><body><main id="v"></main>
-<script src="../js/kagi.js?v=123"></script><script src="../js/yoru.js?v=123"></script><script src="../js/rimocon.js?v=123" data-m="piano"></script><script src="../js/neka.js?v=123" data-m="solo"></script><iframe src="../uketori.html" title="" hidden></iframe><script src="kiku.js?v=123"></script>
+<script src="../js/kagi.js?v=125"></script><script src="../js/yoru.js?v=125"></script><script src="../js/rimocon.js?v=125" data-m="piano"></script><script src="../js/neka.js?v=125" data-m="solo"></script><iframe src="../uketori.html" title="" hidden></iframe><script src="kiku.js?v=125"></script>
 <script>
 (function () {
   'use strict';
@@ -122,7 +122,8 @@ table{border-collapse:collapse;width:100%;font-size:16px;min-width:560px}td,th{b
   // ---- はじめの画面 ----
   function top() {
     cur = null; close(); var s = D.set; if (!s) return pick();
-    show('<h1>ピアノと おどろう</h1><div class="stage"><img class="i" src="' + PET[s.p][1] + 'idle.webp" alt="' + PET[s.p][0] + '"></div><div class="say">' + KYOKU[s.k] + '<br>' + DOKO[s.d] + '</div><button class="go" id="g">🎹 ひく</button><div class="card ng" id="er" role="alert" hidden></div><div class="foot low"><button class="sub" id="c">えらびなおす</button><button class="sub" id="o">おうちの方へ</button></div>');
+    show('<h1>ピアノと おどろう</h1><div class="stage"><img class="i" src="' + PET[s.p][1] + 'idle.webp" alt="' + PET[s.p][0] + '"></div><div class="say">' + KYOKU[s.k] + '<br>' + DOKO[s.d] + '</div><button class="go" id="g">🎹 ひく</button><div class="card ng" id="er" role="alert" hidden></div><div class="foot low">' + (location.hash === '#m' ? '<button class="sub" id="m">ぼうけんに もどる</button>' : '') + '<button class="sub" id="c">えらびなおす</button><button class="sub" id="o">おうちの方へ</button></div>');   // #m＝モンブロの はじめの画面から来た時
+    if ($('#m')) $('#m').onclick = function () { location.href = '../'; };
     $('#g').onclick = function () { begin(this); }; $('#c').onclick = pick; $('#o').onclick = oya;
   }
   function pick() {

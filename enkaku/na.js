@@ -1,5 +1,5 @@
 // 親の画面の名前（2026-12-28、本人依頼「学年というよりも名前で」「使っていないプレイヤーは消して」）
-// ・お子さんの名前は、この端末の中（localStorage）だけ。ファイルにも中継にも書かない。家族のスマホへは、QRコードの # の後ろで渡す（# の後ろは、サーバーに送られない）
+// ・お子さんの名前は、親の端末の中（localStorage）と、鍵の要る中継（リモコン.gs の enCfg）だけ。ファイルには書かない。iPad にも送らない。家族のスマホへは、QRコードの # の後ろで渡す（# の後ろは、サーバーに送られない）
 // ・qa_mm_na＝{ '端末|記録': 名前 }（../seicho/ と同じ）、qa_rimo_na＝{ 端末: 名前 }（リモコンの名札。1台を1人が使う）、qa_rimo_pl＝記録から読んだ、ゲームの中の名前の写し
 // ・お子さんの端末＝iPad。ほかの端末と、大人にした記録（oya）は「大人の記録」。始めただけの記録（レベル1・コイン0）は出さない。記録そのものは、どれも消さない
 (function (root) {
@@ -17,6 +17,7 @@
   N.rec = function (dev, who, now) { return get('qa_mm_na')[dev + '|' + who] || now && get('qa_rimo_na')[dev] || ''; };
   // now＝その端末でいま使っている記録。リモコンの名札も一緒に替える
   N.set = function (dev, who, v, now) { var a = get('qa_mm_na'), b = get('qa_rimo_na'); v = N.clean(v); if (v) a[dev + '|' + who] = v; else delete a[dev + '|' + who]; put('qa_mm_na', a); if (now) { if (v) b[dev] = v; else delete b[dev]; put('qa_rimo_na', b); } };
+  N.tag = function (dev, v) { var b = get('qa_rimo_na'); v = N.clean(v); if (v) b[dev] = v; else delete b[dev]; put('qa_rimo_na', b); };   // リモコンの名札だけ（家族のスマホから届いた時）
   // 家族のスマホへ渡す一覧：[[端末, 名札], …] ⇔ # の後ろに置ける字
   N.pack = function (l) { return btoa(String.fromCharCode.apply(null, new TextEncoder().encode(JSON.stringify(l)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
   N.open = function (t) { try { var l = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), function (c) { return c.charCodeAt(0); }))), o = {}; l.forEach(function (x) { if (/^[0-9a-f]{12}$/.test(x[0]) && N.clean(x[1])) o[x[0]] = N.clean(x[1]); }); return Object.keys(o).length ? o : null; } catch (e) { return null; } };

@@ -80,3 +80,18 @@
 .tc.tc-ob.walk .tc-q{top:var(--oy);left:calc(18px + var(--l) + var(--ob))}.tc.tc-ob.walk .tc-g{left:calc(88px + var(--l) + var(--ob))}.tc.tc-ob.walk .tc-q[hidden]+.tc-g{left:calc(18px + var(--l) + var(--ob))}
 @media(max-width:1000px) and (min-height:481px){.tc.tc-ob.walk:not(.town){--oy:calc(152px + var(--t))}}
 @media(max-height:480px){.tc.tc-ob{--oy:calc(66px + var(--t))}.tc .obi>div:not(:first-of-type){display:none!important}}   /* 横向きのスマホでは、歩く輪に重なるので、主人公の分だけ */
+/* 高さの低い横向き（iPad を横にして、ブラウザの帯が出ている時など）：道具は2列にして、上の「ホーム」に重ねない */
+@media(min-width:561px) and (min-height:481px) and (max-height:719px){.tc:not(.walk) .tc-tool{grid-template-columns:auto auto}}
+@media(min-width:1001px) and (min-height:481px){.tc.tc-ob{--oy:calc(88px + var(--t))}}
+/* 建てる画面の題と、家から はなれすぎた時の「家へ もどる」 */
+.tc-ttl{position:absolute;left:calc(84px + var(--l));top:calc(12px + var(--t));height:48px;display:flex;align-items:center;gap:6px;padding:0 14px 0 8px;border-radius:14px;background:rgba(43,35,64,.86);color:#fff;font-size:20px;line-height:1.5;white-space:nowrap;z-index:2;pointer-events:none}.tc-ttl svg{width:30px;height:30px;flex:none}.tc.walk .tc-ttl,.tc.walk .tc-hb,.tc.tc-mo .tc-ttl{display:none!important}
+.tc .tc-hb{position:absolute;left:50%;top:calc(150px + var(--t));transform:translateX(-50%);display:flex;align-items:center;gap:8px;height:64px;padding:0 24px;font-size:23px;white-space:nowrap;background:#ffd84d;z-index:3}.tc-hb svg{width:36px;height:36px}.tc .tc-hb:active{transform:translate(-50%,3px)}
+@media(max-width:700px){.tc-ttl{left:calc(8px + var(--l));top:calc(118px + var(--t));height:40px;font-size:16px;padding:0 10px 0 6px}.tc-ttl svg{width:24px;height:24px}.tc .tc-hb{top:calc(190px + var(--t))}}
+@media(max-height:480px){.tc-ttl{left:calc(76px + var(--l));top:calc(8px + var(--t));height:40px;font-size:15px;padding:0 10px 0 6px}.tc-ttl svg{width:22px;height:22px}.tc .tc-hb{top:calc(118px + var(--t));height:52px;font-size:19px}}
+@media(max-width:560px){.tc:not(.walk):not(.tc-mo) .tc-msg{top:calc(166px + var(--t))}.tc .tc-hb{top:calc(256px + var(--t))}}
+@media(max-height:480px){.tc:not(.walk):not(.tc-mo) .tc-msg{font-size:15px;padding:4px 12px;top:calc(62px + var(--t))}}
+.tc.walk:not(.out) .ar-a{display:none}
+@media(max-width:700px){.tc .lt-b{flex-wrap:wrap;justify-content:center;width:max-content}}
+.tc.aim .ar-a{outline:6px solid #ffe14d;animation:tc-aim .45s infinite alternate}@keyframes tc-aim{to{outline-offset:5px}}@media(prefers-reduced-motion:reduce){.tc.aim .ar-a{animation:none}}
+/* ドア・階段で へやが変わる時の 暗い幕 */
+.tc-veil{position:absolute;inset:0;z-index:30;background:#1d1830;opacity:0;pointer-events:none;transition:opacity .22s}.tc-veil.on{opacity:1}
