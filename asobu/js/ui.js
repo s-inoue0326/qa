@@ -78,7 +78,7 @@
   function dancePic() { return isGirl() ? girlPic('dance') : boyPic('dance'); }
   function plainArt() { return isGirl() ? { idle: girlPic('stand'), joy: girlPic('stand') } : boyArt(true); }   // 戦い以外の場面（題・着がえ・ステータス）では、男の子も女の子も武器を持たない
   // その絵の子の立体（nakama/<番号>_<姿>.bin）。無い子（建築系など）は空文字＝今までどおり絵で出す
-  function rittai(u) { var m = /(?:^|\/)([kp]\d+)_([123])_/.exec(u) || /b_pet_(phoenix|unicorn)_([123])_/.exec(u); return m ? 'nakama/' + ({ phoenix: 'p1', unicorn: 'p2' }[m[1]] || m[1]) + '_' + m[2] + '.bin?r=1' : ''; }
+  function rittai(u) { var m = /(?:^|\/)(k\d+|p[1-4])_([123])_/.exec(u) || /b_pet_(phoenix|unicorn)_([123])_/.exec(u); return m ? 'nakama/' + ({ phoenix: 'p1', unicorn: 'p2' }[m[1]] || m[1]) + '_' + m[2] + '.bin?r=1' : ''; }
   function kidPic(id, st, p) { return ART.kid[p].replace('{id}', id).replace('{s}', st); }   // たまごから生まれる子。st＝姿 1〜3
   function eggTop() { var e = s.hero.egg || {}, l = C.T.eggChoice({ egg: { wait: e.wait, id: '' } }, e.id ? s.friends.concat(e.id) : s.friends); return eggPic(l.length ? l[0].type : 'hi', 0); }   // つぎに えらぶ たまごの絵（あたためている子がいる間も出せる）
   // 倒した敵が たまごを落とす：相手の所から とび出して、手前（仲間の側）へ ころがる。c＝相手のまんなか [x, y, 幅]、gy＝地面の高さ

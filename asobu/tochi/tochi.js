@@ -269,7 +269,7 @@
       if (busy || !UI) return; busy = true; snd('dodge'); fade(function () { busy = false; if (!SEA) SEA = sea1(null); var H = root.TochiUmiie; A.player.put(H.IN[0], 0.02, H.IN[1], 0); UM.tick(0.001); A.player.step(0.001, 0, 0, false); swap(2); A.cam.snap(0); pals(); if (!el.dataset.u) { el.dataset.u = 1; msg('海《うみ》の中《なか》の 家《いえ》だよ。<br>ここにも 家《いえ》を 建《た》てられるよ！', 4500); } });
     }
     function rise() {
-      if (busy) return; busy = true; snd('dodge'); fade(function () { busy = false; swap(0); UI.mini(SEA); var D = root.TochiUmiie.DOOR; A.player.put(D[0] - 4.6, root.TochiSoto.top(D[0] - 5, D[1]) + 2.2, D[1] + 0.5, -Math.PI / 2); A.player.step(0.001, 0, 0, false); UM.tick(0.001); A.cam.snap(-Math.PI / 2); pals(); });
+      if (busy) return; busy = true; snd('dodge'); fade(function () { busy = false; swap(0); UI.mini(SEA); var D = root.TochiUmiie.DOOR; A.player.put(D[0] - 4.6, root.TochiSoto.top(D[0] - 5, D[1]) + 2.2, D[1] + 0.5, -Math.PI / 2); A.player.step(0.001, 0, 0, false); UM.tick(0.001); A.cam.snap(-Math.PI / 2); pals(); marks(); });
     }
     function look2() { if (A) A.cam.aim = { yaw: 0, pitch: 1.02, dist: el.clientWidth < el.clientHeight ? 9.5 : 7.6 }; }
     function swap(on) {                                                         // 地下と 外を入れかえる。外の物は けさずに かくすだけ
@@ -468,7 +468,7 @@
     function frame(ms) { if (dead) return; raf = requestAnimationFrame(frame); var dt = last ? Math.min(0.05, (ms - last) / 1000) : 0.016; last = ms; if (!root.Tochi.hold) step(dt); }
     function heavy(dt) { slow = dt > 0.03 ? slow + 1 : Math.max(0, slow - 0.5); if (slow > 45 && lv < 2) { lv++; slow = 0; size(); } }   // 重い時は、細かさを下げる
     function step(dt) {
-      if (document.hidden || root.Clock && root.Clock.paused) return; if (mate) follow(dt); V.flush(); if (V.tick(dt)) need = 2; if (deep === 2) { UI.tick(dt, !!A); need = 2; }
+      if (document.hidden || root.Clock && root.Clock.paused) return; if (mate) follow(dt); V.flush(); if (V.tick(dt)) need = 2; if (deep === 2) { UI.tick(dt, !!A); if (A) need = 2; }
       if (A && busy && !sw && document.querySelector('body>.ov') && (rare = (rare + 1) % 6)) return;   // 問題やお知らせが上に出ている間は、うしろを たまにだけ描く（熱と電池のため）
       if (A) { if (!$('.tc-ov') && !busy) { A.pad.slow = deep !== 1 && !el.classList.contains('out'); A.step(dt); if (SO) { var ou = SO.out(A.player); if (ou !== el.classList.contains('out')) { el.classList.toggle('out', ou); A.o.settle = ou ? 0.7 : 0; } if (!deep) { SO.tick(dt, A.player, A.camera.position); if (UM) UM.tick(dt); if (UI) UI.beam(A.player); } } if (deep === 2) { if (Math.hypot(A.player.x - root.TochiUmiie.OUT[0], A.player.z - root.TochiUmiie.OUT[1]) < 0.95 && A.player.y < 1.2) rise(); } else if (deep) stairs(dt); else if (NK) enter(dt); strike(dt); } else if (SO && busy) SO.idle(dt, A.player); el.classList.toggle('aim', !!SO && !busy && (deep ? deep === 1 && !!face() : !!SO.hit(A.player))); swing(dt); doors(); indoor(dt); beside(); V.flush(); heavy(dt); A.draw(dt); need = 0; return; }
       if (held) { var v = K.d * dt * 0.7; if (held === 'ccw') K.a -= dt * 1.7; else if (held === 'cw') K.a += dt * 1.7; else if (held === 'plus') K.d = clamp(K.d * (1 - dt * 1.3), 7, 46); else if (held === 'minus') K.d = clamp(K.d * (1 + dt * 1.3), 7, 46); else pan(held === 'l' ? -v : held === 'r' ? v : 0, held === 'u' ? -v : held === 'd' ? v : 0); need = 2; }
