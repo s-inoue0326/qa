@@ -1,0 +1,67 @@
+// 撮った写真の四隅を合わせる画面（本人 2026-12-28「撮影の後に自分で四隅の選択」）。宿題・教材の表紙・本だなの表紙で同じ物を使う。scan.js が先に要る。記録・通信には触らない
+//   Yosumi.ask(絵（canvas か img）, 幅, 高さ, { q: 初めの四隅（省くと自分で探す）, hint: カメラの枠の四隅, t: 上の言葉, bad: 'shiro'|'kuro'|'boke'|''（省くと見る）, back: 1（切り直す時）, say(文) }) → { q: 四隅, all: 切らない } か null（撮り直す）
+//   Yosumi.cut(絵, 幅, 高さ, q, 長い辺) → まっすぐにした canvas（q が null か写真いっぱいなら、切らずに小さくするだけ）
+// 四隅は [左上, 右上, 右下, 左下]（0〜1の割合）。写真のどこを押しても、いちばん近い丸が動く（指で丸がかくれないように、指とのずれを保つ）。押すボタンは、合っていれば1回だけ
+(function (root) {
+  'use strict';
+  var FULL = [[0, 0], [1, 0], [1, 1], [0, 1]], BAD = { shiro: '字が 見えないよ。もう一度 撮ってね', kuro: '暗くて 見えないよ。明るい所で もう一度 撮ってね', boke: 'ぼけているかも。字が 読めるかな？' }, d = null, now = null;
+  var CSS = '#rv{position:fixed;inset:0;z-index:60;background:#14283c;color:#fff;display:flex;flex-direction:column;gap:8px;padding:10px 12px max(14px,env(safe-area-inset-bottom));font-weight:700;user-select:none;-webkit-user-select:none}#rv[hidden]{display:none}#rvt{font-size:22px;line-height:1.4;text-align:center;margin:0}'
+    + '#rvm{flex:1;min-height:0;display:flex;gap:12px}#rvs{flex:3;min-width:0;min-height:0;position:relative;touch-action:none;background:#0b1826;border-radius:10px;overflow:hidden;cursor:grab}#rvs canvas,#rvs svg{position:absolute;display:block;touch-action:none}#rvs svg{inset:0;width:100%;height:100%}'
+    + '#rvo{flex:2;min-width:0;min-height:0;display:flex;flex-direction:column;gap:4px;align-items:center}#rvo b{font-size:17px;line-height:1.3}#rvo div{flex:1;min-height:0;width:100%;position:relative}#rvi{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}'
+    + '.rvh{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;padding:0;min-height:0;border-radius:50%;border:5px solid #fff;background:rgba(255,138,31,.55);box-shadow:0 0 0 3px #7a3600,0 2px 8px #000;touch-action:none;cursor:grab}.rvh::after{content:"";position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #7a3600}.rvh.on{background:rgba(255,216,77,.35)}'
+    + '#rvz{position:absolute;width:150px;height:150px;border-radius:50%;border:5px solid #ffd84d;box-shadow:0 2px 12px #000;pointer-events:none;background:#0b1826}#rvz[hidden]{display:none}'
+    + '#rvb{display:flex;gap:10px}#rvb button{flex:1;width:auto;min-height:64px;font:inherit;font-size:20px;line-height:1.25;color:#33291c;background:#fff;border:3px solid #4a3a28;border-radius:14px;padding:6px 8px;margin:0}#rvb #rvy{flex:1.5}#rvb button.go{color:#fff;background:#ff8a1f;text-shadow:0 1px 2px #7a3a00}#rvb button[hidden]{display:none}#rvb button:disabled{opacity:.5}'
+    + '@media(orientation:portrait){#rvm{flex-direction:column}#rvo{flex:1.5}}@media(max-width:480px){#rvb{gap:6px}#rvb button{font-size:16px;padding:4px}#rvt{font-size:19px}.rvh{width:56px;height:56px;margin:-28px 0 0 -28px}}@media(max-height:480px){#rvt{font-size:17px}#rvb button{min-height:50px;font-size:17px}#rv{gap:5px;padding-top:6px}#rvz{width:120px;height:120px}}';
+  function $(i) { return document.getElementById(i); }
+  function copy(q) { return q.map(function (p) { return [p[0], p[1]]; }); }
+  function full(q) { return !q || q.every(function (p, i) { return Math.abs(p[0] - FULL[i][0]) < 0.004 && Math.abs(p[1] - FULL[i][1]) < 0.004; }); }
+  // へこみ・ねじれ・細すぎる形にならないこと。x・y の比は写真の形に合わせる
+  function good(q, a) { for (var i = 0; i < 4; i++) { var p = q[(i + 3) % 4], c = q[i], n = q[(i + 1) % 4], ux = (c[0] - p[0]) * a, uy = c[1] - p[1], vx = (n[0] - c[0]) * a, vy = n[1] - c[1], l = Math.hypot(ux, uy), m = Math.hypot(vx, vy); if (l < 0.12 * Math.min(a, 1) || m < 0.12 * Math.min(a, 1) || (ux * vy - uy * vx) / (l * m) < 0.2) return false; } return true; }
+  function shrink(src, w, h, edge) { var k = Math.min(1, edge / Math.max(w, h)), c = document.createElement('canvas'), x; c.width = Math.round(w * k); c.height = Math.round(h * k); x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(src, 0, 0, c.width, c.height); return c; }
+  function cut(src, w, h, q, edge) { if (full(q)) return Scan.light(shrink(src, w, h, edge)); var k = Math.min(1, 2600 / Math.max(w, h)); return Scan.light(Scan.warp(src, Math.round(w * k), Math.round(h * k), q, edge, 1)); }
+  // 初めの四隅：ていねいに見つけた形 → カメラに出ていた枠 → ざっと見つけた形 → 無ければ null（写真のはし）。人が見て直せるので、字が外に残りそうな形でも出す
+  function guess(src, w, h, hint) {
+    var f = Scan.best(src, w, h), q = f ? f.q : hint; if (!q) { f = Scan.live(Scan.gray(src, w, h, 320)); q = f && f.q; } if (!q) return null; q = Scan.wide(q, f ? 1.02 : 1.01); return good(q, w / h) ? q : null;
+  }
+  function make() {
+    if (d) return; var s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); d = document.createElement('div'); d.id = 'rv'; d.hidden = true; d.setAttribute('role', 'dialog'); d.setAttribute('aria-labelledby', 'rvt');
+    d.innerHTML = '<p id="rvt"></p><div id="rvm"><div id="rvs"><canvas id="rvc"></canvas><svg aria-hidden="true"><path id="rvd" fill="rgba(5,12,22,.62)" fill-rule="evenodd"/><polygon id="rvp" fill="none" stroke="#ffd84d" stroke-width="4" stroke-linejoin="round"/></svg>' + ['左上', '右上', '右下', '左下'].map(function (t, i) { return '<button class="rvh" data-c="' + i + '" aria-label="' + t + 'の角"></button>'; }).join('') + '<canvas id="rvz" width="300" height="300" hidden></canvas></div><div id="rvo"><b id="rvl"></b><div><canvas id="rvi"></canvas></div></div></div><div id="rvb"><button id="rvn">📷 撮り直す</button><button id="rva"></button><button id="rvy">⭕ これで OK</button></div>';
+    document.body.appendChild(d); var S = $('rvs'); S.addEventListener('pointerdown', down); S.addEventListener('pointermove', move); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (k) { S.addEventListener(k, up); });
+    S.addEventListener('keydown', function (e) { var i = e.target.dataset && e.target.dataset.c, v = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (i == null || !v || !now) return; e.preventDefault(); put(+i, now.q[i][0] + v[0] * 0.01, now.q[i][1] + v[1] * 0.01); after(); });
+    root.addEventListener('resize', function () { if (now) { lay(); draw(); } }); $('rvn').onclick = function () { end(null); }; $('rvy').onclick = function () { if (now) end({ q: full(now.q) ? null : copy(now.q), all: full(now.q) }); };
+    $('rva').onclick = function () { if (!now) return; now.q = copy(full(now.q) && now.q0 ? now.q0 : FULL); draw(); after(); };
+  }
+  // 丸が画面のはしで欠けないように、写真のまわりを空けて置く
+  function lay() { var S = $('rvs'), W = S.clientWidth, H = S.clientHeight, m = W < 480 ? 30 : 36, k = Math.min((W - m * 2) / now.c.width, (H - m * 2) / now.c.height), w = now.c.width * k, h = now.c.height * k; now.r = { x: (W - w) / 2, y: (H - h) / 2, w: w, h: h, W: W, H: H }; var c = $('rvc').style; c.left = now.r.x + 'px'; c.top = now.r.y + 'px'; c.width = w + 'px'; c.height = h + 'px'; }
+  function at(i) { var r = now.r, p = now.q[i]; return [r.x + p[0] * r.w, r.y + p[1] * r.h]; }
+  function draw() {
+    var r = now.r, l = [0, 1, 2, 3].map(at), s = l.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }); $('rvp').setAttribute('points', s.join(' ')); $('rvd').setAttribute('d', 'M' + r.x + ',' + r.y + 'h' + r.w + 'v' + r.h + 'h' + -r.w + 'zM' + s.join('L') + 'z');
+    d.querySelectorAll('.rvh').forEach(function (b, i) { b.style.left = l[i][0] + 'px'; b.style.top = l[i][1] + 'px'; b.classList.toggle('on', !!now.g && now.g.i === i); });
+  }
+  function put(i, x, y) { var q = copy(now.q); q[i] = [Math.max(0, Math.min(1, x)), Math.max(0, Math.min(1, y))]; if (good(q, now.c.width / now.c.height)) now.q = q; draw(); }
+  function down(e) {
+    if (!now || now.g || now.no) return; e.preventDefault(); var b = $('rvs').getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, i = 0, m = 1e9; [0, 1, 2, 3].forEach(function (k) { var p = at(k), z = Math.hypot(p[0] - x, p[1] - y); if (z < m) { m = z; i = k; } });
+    var p = at(i); now.g = { id: e.pointerId, i: i, dx: p[0] - x, dy: p[1] - y }; try { $('rvs').setPointerCapture(e.pointerId); } catch (z) {} draw(); zoom(x, y);
+  }
+  function move(e) { var g = now && now.g; if (!g || g.id !== e.pointerId) return; e.preventDefault(); var b = $('rvs').getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; put(g.i, (x + g.dx - now.r.x) / now.r.w, (y + g.dy - now.r.y) / now.r.h); zoom(x, y); }
+  function up(e) { if (!now || !now.g || now.g.id !== e.pointerId) return; now.g = null; $('rvz').hidden = true; draw(); after(); }
+  // 動かしている角のまわりを大きく見せる。指でかくれないように、指と反対の側に出す
+  function zoom(x, y) {
+    var z = $('rvz'), g = z.getContext('2d'), p = now.q[now.g.i], c = now.c, R = now.r, s = 2.6 * R.w / c.width, k = z.width / 2, n; z.hidden = false; n = z.offsetWidth; s = s * z.width / n;
+    z.style.left = Math.max(4, Math.min(R.W - n - 4, x < R.W / 2 ? x + 70 : x - n - 70)) + 'px'; z.style.top = Math.max(4, Math.min(R.H - n - 4, y - n - 10 < 4 ? y + 40 : y - n - 10)) + 'px';
+    g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#0b1826'; g.fillRect(0, 0, z.width, z.height); g.setTransform(s, 0, 0, s, k - p[0] * c.width * s, k - p[1] * c.height * s); g.drawImage(c, 0, 0); g.lineWidth = 5 / s; g.strokeStyle = '#ffd84d'; g.beginPath(); now.q.forEach(function (v, i) { g[i ? 'lineTo' : 'moveTo'](v[0] * c.width, v[1] * c.height); }); g.closePath(); g.stroke(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#ff5a1f'; g.beginPath(); g.arc(k, k, 7, 0, 7); g.fill();
+  }
+  // 切り取った後の絵を横に出し、ボタンの字を合わせる
+  function after() { var c = cut(now.c, now.c.width, now.c.height, now.q, 640), i = $('rvi'); i.width = c.width; i.height = c.height; i.getContext('2d').drawImage(c, 0, 0); c.width = 0; $('rvl').textContent = full(now.q) ? '写真を ぜんぶ つかうよ' : '切り取ると こうなるよ'; $('rva').textContent = full(now.q) && now.q0 ? '🔲 四角に もどす' : '🖼️ ぜんぶ つかう'; $('rva').disabled = full(now.q) && !now.q0; }
+  function end(v) { var o = now; if (!o) return; now = null; d.hidden = true; $('rvz').hidden = true; o.c.width = $('rvc').width = $('rvi').width = 0; o.ok(v); }
+  function ask(src, w, h, o) {
+    o = o || {}; make(); if (now) end(null);
+    return new Promise(function (ok) {
+      var c = shrink(src, w, h, 1500), bad = o.bad != null ? o.bad : Scan.check(src, w, h).st, no = /shiro|kuro/.test(bad), q0 = no ? null : o.q !== undefined ? o.q : guess(src, w, h, o.hint), t = BAD[bad] || o.t || (q0 ? '四角は 紙に 合っているかな？ ずれていたら 丸を うごかしてね' : '丸を うごかして、紙の かどに 合わせてね'), v = $('rvc');
+      var bk = q0 || no || !o.back ? q0 : guess(src, w, h);   // back＝切らずに使った写真を切り直す時も、「四角に もどす」で見つけた形を出せる
+      now = { c: c, q0: bk && !full(bk) ? copy(bk) : null, q: copy(q0 || FULL), ok: ok, g: null, no: no }; v.width = c.width; v.height = c.height; v.getContext('2d').drawImage(c, 0, 0); $('rvt').textContent = t; $('rvy').hidden = $('rva').hidden = no; $('rvo').hidden = no; $('rvo').style.display = no ? 'none' : ''; d.querySelectorAll('.rvh').forEach(function (b) { b.hidden = no; b.style.display = no ? 'none' : ''; }); $('rvs').querySelector('svg').style.display = no ? 'none' : ''; $('rvy').classList.toggle('go', !bad); $('rvn').classList.toggle('go', !!bad);
+      d.hidden = false; lay(); draw(); if (!no) after(); if (o.say) o.say(t);
+    });
+  }
+  root.Yosumi = { ask: ask, cut: cut, guess: guess, full: full, good: good, open: function () { return !!now; } };
+})(this);

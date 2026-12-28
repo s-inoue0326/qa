@@ -107,8 +107,8 @@
     return [(x[1] - x[0] + g * x[1]) / W, (x[3] - x[0] + h * x[3]) / H, x[0], (y[1] - y[0] + g * y[1]) / W, (y[3] - y[0] + h * y[3]) / H, y[0], g / W, h / H];
   }
   function wide(q, r) { var cx = 0, cy = 0; q.forEach(function (p) { cx += p[0] / 4; cy += p[1] / 4; }); return q.map(function (p) { return [Math.max(0, Math.min(1, cx + (p[0] - cx) * r)), Math.max(0, Math.min(1, cy + (p[1] - cy) * r))]; }); }
-  function warp(src, sw, sh, q, edge) {            // ふちの字が切れないように、少し広めに切り抜く
-    q = wide(q, 1.025).map(function (p) { return [p[0] * (sw - 1), p[1] * (sh - 1)]; }); var L = function (a, b) { return Math.hypot(q[a][0] - q[b][0], q[a][1] - q[b][1]); }, W = Math.max(L(0, 1), L(3, 2)), H = Math.max(L(0, 3), L(1, 2)), k = Math.min(1, edge / Math.max(W, H)); W = Math.round(W * k); H = Math.round(H * k);
+  function warp(src, sw, sh, q, edge, grow) {      // ふちの字が切れないように、少し広めに切り抜く。人が四隅を合わせた時は、その通りに（grow＝1）
+    q = wide(q, grow || 1.025).map(function (p) { return [p[0] * (sw - 1), p[1] * (sh - 1)]; }); var L = function (a, b) { return Math.hypot(q[a][0] - q[b][0], q[a][1] - q[b][1]); }, W = Math.max(L(0, 1), L(3, 2)), H = Math.max(L(0, 3), L(1, 2)), k = Math.min(1, edge / Math.max(W, H)); W = Math.round(W * k); H = Math.round(H * k);
     var c = document.createElement('canvas'), x, a, o, D, S, M = homo(q, W, H), i = 0; c.width = sw; c.height = sh; x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(src, 0, 0, sw, sh); a = x.getImageData(0, 0, sw, sh).data; c.width = W; c.height = H; x = c.getContext('2d'); o = x.createImageData(W, H); D = o.data; S = sw * 4;
     for (var v = 0; v < H; v++) for (var u = 0; u < W; u++, i += 4) {
       var z = 1 / (M[6] * u + M[7] * v + 1), X = (M[0] * u + M[1] * v + M[2]) * z, Y = (M[3] * u + M[4] * v + M[5]) * z, xi = X | 0, yi = Y | 0; if (xi < 0) xi = 0; else if (xi > sw - 2) xi = sw - 2; if (yi < 0) yi = 0; else if (yi > sh - 2) yi = sh - 2;
