@@ -22,7 +22,7 @@
     // おうちの人の画面で えらぶ：学年 1〜4 と、その学年の何段目から（1〜10）。同じ所を もう一度えらんだ時は何も変えない
     T.setGrade = function (g, gr, from) { from = Math.max(1, Math.min(L.grades[gr].length, from || 1)); if (g.grade === gr && (g.from || 1) === from) return; g.grade = gr; g.from = from; g.base = Math.min(g.won, N); g.adv = 0; delete g.pass; delete g.up; g.now = T.top(g); g.bad = g.run = 0; };
     T.top = function (g) { return road(g)[at(g)]; };                                       // いま習っている段の番号
-    T.cap = function (g) { return Math.min(R.level.max, idx(g) * L.lvPerStep); };         // いまのレベルの上限
+    T.cap = function (g) { return g.won >= N ? R.level.max : idx(g) * L.lvPerStep; };         // いまのレベルの上限。ボスを全部たおした後は、さいごまで
     function S(g, k) { return g.st[k] || (g.st[k] = { n: 0, last: [], first: [], other: 0, days: [] }); }
     function sum(a) { return a.reduce(function (x, y) { return x + y; }, 0); }
     // 身についたか：最後の10問で8問以上 1回目で合い、別の日にも3問合っている。はじめの10問で9問合った子は、別の日を待たない
@@ -161,7 +161,7 @@
     T.trained = function (g) { g.train++; };                                                  // まちがえた問題の とっくん（5問）を1回やり終えた
     T.bossWon = function (g) { var c = T.cap(g), p = -g.exp, i; for (i = g.lv; i < c; i++) p += G.need(R, i); g.bank = T.keep(g); if (g.push) { g.push = Math.max(0, Math.min(g.push, p - g.bank)); if (!g.push) delete g.push; }   // push は、今の章の上まで届く分だけ残す（次の扉までの問題数を、いつもと同じにする）
       if (g.adv && g.won < N - 1) g.adv--; g.won++; g.train = 0; g.now = T.top(g); g.bad = 0; T.gain(g, 0); };
-    T.foeLv = function (g, i) { return Math.min(R.level.max, g.won * L.lvPerStep + R.foe.lvIn[i]); };   // 章の i 番目（0〜3＝ふつう、4＝ボス）の相手のレベル
+    T.foeLv = function (g, i) { return g.end ? Math.min(R.level.max, g.end) : g.won * L.lvPerStep + R.foe.lvIn[i]; };   // 章の i 番目（0〜3＝ふつう、4＝ボス）の相手のレベル
     // ---- わざ ----
     // extra＝その子だけの わざ（合成した子は うしろの子の わざ、レベルが上がると 前の子の わざも）
     // 技に swap がある物（rules.json の moves、who＝子の番号）は、その子だけ、同じ属性の技 swap の代わりに同じレベルで覚える
