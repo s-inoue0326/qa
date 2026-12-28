@@ -522,7 +522,7 @@ button:has(>.bkn){display:inline-flex;flex-direction:column;align-items:center;j
 <script src="js/hon.js?v=108"></script>
 <script src="js/neru.js?v=108"></script>
 <script src="js/ui.js?v=108"></script>
-<script>/* 夜の終わりの前後と、夜8時の自動印刷（seicho/ の #auto）の前は、控えを短い間で送る */window.HikaeGap = function () { var d = new Date(), m = d.getHours() * 60 + d.getMinutes(); var e = window.Yoru && Yoru.end ? Yoru.end() : 1080; return m >= e - 30 && m <= e + 15 || m >= 1170 && m <= 1215 ? 3 : 10; };</script>
+<script>/* 夜の終わりの前後と、夜8時の自動印刷（seicho/ の #auto）の前は、控えを短い間で送る */window.HikaeGap = function () { var d = new Date(), m = d.getHours() * 60 + d.getMinutes(); var g = window.Yoru && Yoru.get ? Yoru.get() : {}, e = g.today && g.today < 1440 ? g.today : g.end || 1080; return m >= e - 30 && m <= e + 15 || m >= 1170 && m <= 1215 ? 3 : 10; };</script>
 <script src="../hikae/hikae.js?v=5" data-gap="10" async></script>
 </body>
 </html>
