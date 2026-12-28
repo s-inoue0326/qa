@@ -3,11 +3,11 @@
 //  持っているブロックと家具の数は、土地・地下と いっしょに数える（ブロックは ここでも ふえない）
 (function (root) {
   'use strict';
-  var DOOR = [99, 27], R = 14.8, HI = 13.2, OUT = [5.5, -10.9], IN = [0.5, 7.5];   // DOOR＝外の海の 小さいドームのまん中、R・HI＝大きいドームの半径と高さ、OUT＝中の出口（入った時に 右の前に見える所）、IN＝入った時に立つ所
+  var DOOR = [99, 27], R = 14.8, HI = 13.2, OUT = [5.5, -10.9], IN = [0.5, 7.5], GATE = [-9, 21.5], BACK = [-4.5, -10.9];   // DOOR＝外の海の 小さいドームのまん中、R・HI＝大きいドームの半径と高さ、OUT＝中の出口（入った時に 右の前に見える所）、IN＝入った時に立つ所、GATE＝陸の入口（家の前の道の南の草の上。地下の入口と左右で対）、BACK＝中から家の前へ帰る出口
   function fill(C, a) { a.fill(C.KEY.suna.id * 4, 0, 2 * C.W * C.D); }             // はじめの形：砂だけ
   // 置ける所（マスの番号）。ドームの ガラスより 内がわ
   function dome(x, y, z) { var r = Math.hypot(x - 15.5, z - 15.5) / (R - 1.1), h = Math.max(0, y - 1.5) / (HI - 0.6); return r * r + h * h <= 1; }
-  function way(x, y, z) { return y > 1 && y < 5 && ((x === 15 || x === 16) && z > 21 && z < 25 || x > 19 && x < 23 && z > 3 && z < 8); }   // 出口と、入った時に立つ所は 空けておく
+  function way(x, y, z) { return y > 1 && y < 5 && ((x === 15 || x === 16) && z > 21 && z < 25 || (x > 19 && x < 23 || x > 9 && x < 13) && z > 3 && z < 8); }   // 出口と、入った時に立つ所は 空けておく
   function wall(x, y, z) { return y >= 0 && Math.hypot(x + 0.5, z + 0.5) > R - 0.6; }   // 歩く時の かべ（立体の座標）
   // 外の海の 小さいドームに 飾る、いまの家（砂は のぞく）
   function cells(C, W) { var o = null, a = W ? W.a : []; for (var i = 2 * C.W * C.D; i < a.length; i++) if (a[i] && a[i] >> 2 !== C.FILL) (o = o || {})[i % C.W + ',' + (Math.floor(i / (C.W * C.D)) - 2) + ',' + Math.floor(i / C.W) % C.D] = a[i]; return o; }
@@ -30,7 +30,7 @@
     g.add(new T3.Mesh(K.geo(lo), K.M)); if (pl.i.length) { x = new T3.Mesh(K.geo(pl), K.M); x.position.set(-300, 10, 0); g.add(x); }
     var fl = new T3.Mesh(new T3.CircleGeometry(150, 24), new T3.MeshBasicMaterial({ color: '#f0d995' })); fl.rotation.x = -Math.PI / 2; fl.position.y = -0.06; g.add(fl); glass(R, HI, g, 0.07);
     // 出口
-    var dr = o.V.item(C.KEY.door.id); dr.scale.setScalar(1.25); dr.position.set(OUT[0], 1.25, OUT[1] - 0.7); g.add(dr); o.NK.board('うみへ', 1, OUT[0], 3.1, OUT[1] - 0.7, g);
+    [[OUT, 'うみへ'], [BACK, 'いえへ']].forEach(function (q) { var dr = o.V.item(C.KEY.door.id); dr.scale.setScalar(1.25); dr.position.set(q[0][0], 1.25, q[0][1] - 0.7); g.add(dr); o.NK.board(q[1], 0, q[0][0], 3.1, q[0][1] - 0.7, g); });
 
     // ---- 魚の むれ・くじら・あわ ----
     function fishy(b, f, w) { var u = new K.Out(); box(u, [-0.17, -0.26, -0.5, 0.17, 0.26, 0.42], b); box(u, [-0.19, -0.28, -0.1, 0.19, -0.05, 0.34], w); box(u, [-0.06, -0.3, -0.95, 0.06, 0.3, -0.5], f); box(u, [-0.05, 0.24, -0.25, 0.05, 0.46, 0.15], f); box(u, [-0.2, 0, 0.2, 0.2, 0.14, 0.33], '#23233a'); return K.geo(u); }
@@ -47,11 +47,22 @@
     E.look = function () { var d = o.day(); o.scene.background = new T3.Color(d ? '#4fb0e6' : '#12305f'); o.scene.fog = new T3.Fog(d ? '#4fb0e6' : '#12305f', 24, d ? 74 : 60); fl.material.color.set(d ? '#f0d995' : '#3b4470'); };
 
     // ---- 外の海の 小さいドーム。中に いまの家が 小さく見える ----
-    var y0 = o.top(DOOR[0], DOOR[1]), s = new T3.Group(), mini = null; s.position.set(DOOR[0], y0, DOOR[1]); glass(3.1, 3, s, 0.05); o.NK.board('うみの いえ', 1, 0, 4.7, 0, s).scale.set(1.6, 0.7, 1); var pm = new T3.Mesh(new T3.CylinderGeometry(0.45, 0.45, 5 - y0, 8, 1, true), new T3.MeshBasicMaterial({ color: '#a8f6ff', transparent: true, opacity: 0.34, depthWrite: false, side: T3.DoubleSide })); pm.position.y = 3 + (5 - y0) / 2; s.add(pm); o.scene.add(s); E.small = s;
+    var y0 = o.top(DOOR[0], DOOR[1]), s = new T3.Group(), mini = null; s.position.set(DOOR[0], y0, DOOR[1]); s.scale.setScalar(1.5); glass(3.1, 3, s, 0.05); o.NK.board('うみの いえ', 1, 0, 4.7, 0, s).scale.set(1.6, 0.7, 1); var pm = new T3.Mesh(new T3.CylinderGeometry(0.4, 0.4, 5 - y0, 8, 1, true), new T3.MeshBasicMaterial({ color: '#a8f6ff', transparent: true, opacity: 0.34, depthWrite: false, side: T3.DoubleSide })); pm.position.y = 3 + (5 - y0) / 2; s.add(pm); o.scene.add(s); E.small = s;
     E.mini = function (W) { var c = cells(C, W); if (mini) { s.remove(mini); o.V.unlot(mini.children[0]); } mini = new T3.Group(); if (c) { var m = o.V.lot(c); m.position.set(-16, 0, -16); mini.add(m); mini.scale.setScalar(0.18); mini.position.y = 0.06; } else { var i = o.V.item(C.KEY.door.id); i.position.y = 1; mini.add(i); } s.add(mini); };
-    E.near = function (q) { return Math.hypot(q.x - DOOR[0], q.z - DOOR[1]) < 4.2; };
-    E.beam = function (q) { pm.visible = Math.hypot(q.x - DOOR[0], q.z - DOOR[1]) > 5; };
+    // ---- 家の前の入口：青い水の上の 小さいドーム（泳がなくても入れる） ----
+    var e = new T3.Group(), w = new T3.Mesh(new T3.CircleGeometry(1.25, 20), new T3.MeshBasicMaterial({ color: '#3fb4ee' })), h = o.V.item(C.KEY.kai.id); e.position.set(GATE[0], 0.05, GATE[1]); w.rotation.x = -Math.PI / 2; e.add(w); glass(1.25, 1.2, e, 0.035); h.scale.setScalar(0.8); h.position.y = 0.45; e.add(h); o.NK.board('うみの いえ', 1, 0, 2, 0, e); o.scene.add(e);
+    E.gate = function (q) { return Math.hypot(q.x - GATE[0], q.z - GATE[1]) < 0.95 && q.y < 0.6; };
+    // ---- 泳いでいる時の案内：主人公から ドームへ つづく矢印（海の家に まだ何も建てていない間だけ） ----
+    //  どちらを向いていても見えるように、画面の上での向きに回した絵で出す
+    var ar = [], cv = document.createElement('canvas'), cx = cv.getContext('2d'), ct, u0 = 0, p0 = new T3.Vector3(), p1 = new T3.Vector3(); cv.width = cv.height = 96; cx.lineJoin = 'round'; cx.beginPath(); [[48, 12], [84, 52], [84, 78], [48, 42], [12, 78], [12, 52]].forEach(function (p) { cx.lineTo(p[0], p[1]); }); cx.closePath(); cx.lineWidth = 12; cx.strokeStyle = '#7a3600'; cx.stroke(); cx.fillStyle = '#ffe14d'; cx.fill(); ct = new T3.CanvasTexture(cv); ct.colorSpace = T3.SRGBColorSpace;
+    for (x = 0; x < 5; x++) { d = new T3.Sprite(new T3.SpriteMaterial({ map: ct, transparent: true, depthTest: false, depthWrite: false, fog: false })); d.renderOrder = 6; d.visible = false; o.scene.add(d); ar.push(d); }
+    E.lead = function (q, on, dt, cam, land) {   // land＝陸で、家の前の入口（GATE）を さす
+      var to = land ? GATE : DOOR, near = land ? 1.6 : 5, dx = to[0] - q.x, dz = to[1] - q.z, l = Math.hypot(dx, dz), a; on = on && l > near + 1.5; u0 += o.still ? 0 : dt; if (on) { p0.set(q.x, q.y + 0.9, q.z).project(cam); p1.set(q.x + dx / l, q.y + 0.9, q.z + dz / l).project(cam); a = Math.atan2(p1.y - p0.y, (p1.x - p0.x) * cam.aspect) - Math.PI / 2; }
+      ar.forEach(function (m, i) { var k = 1.5 + i + u0 * 1.4 % 1; m.visible = on && k < l - near; if (!m.visible) return; m.position.set(q.x + dx / l * k, q.y + 0.9, q.z + dz / l * k); m.material.rotation = a; m.material.opacity = Math.min(1, (k - 1.4) * 2, (6.5 - k) * 1.2); m.scale.setScalar(0.85); });
+    };
+    E.near = function (q) { return Math.hypot(q.x - DOOR[0], q.z - DOOR[1]) < 5.8; };
+    E.beam = function (q) { pm.visible = Math.hypot(q.x - DOOR[0], q.z - DOOR[1]) > 7; };
     return E;
   }
-  root.TochiUmiie = { DOOR: DOOR, R: R, HI: HI, OUT: OUT, IN: IN, fill: fill, dome: dome, way: way, wall: wall, cells: cells, make: make }; if (typeof module !== 'undefined' && module.exports) module.exports = root.TochiUmiie;
+  root.TochiUmiie = { DOOR: DOOR, R: R, HI: HI, OUT: OUT, IN: IN, GATE: GATE, BACK: BACK, fill: fill, dome: dome, way: way, wall: wall, cells: cells, make: make }; if (typeof module !== 'undefined' && module.exports) module.exports = root.TochiUmiie;
 })(typeof window !== 'undefined' ? window : globalThis);
