@@ -58,6 +58,9 @@
     { id: 'kinki', n: '近畿《きんき》', p: [24, 25, 26, 27, 28, 29, 30] }, { id: 'shikoku', n: '四国《しこく》', p: [36, 37, 38, 39] }, { id: 'chugoku', n: '中国《ちゅうごく》', p: [31, 32, 33, 34, 35] }, { id: 'kyushu', n: '九州《きゅうしゅう》・沖縄《おきなわ》', p: [40, 41, 42, 43, 44, 45, 46, 47] }
   ];
   var TOUR = [['kanto', 'tohoku', 'hokkai', 'chubu', 'kinki', 'shikoku', 'chugoku', 'kyushu'], ['kanto', 'chubu', 'kinki', 'shikoku', 'chugoku', 'kyushu', 'tohoku', 'hokkai']], START = 13, AIR = [1, 13, 27, 40, 47];
+  // 新幹線の駅がある 32の都道府県と、その県の駅を1つ（2026年12月。ない15県：茨城・千葉・山梨・三重・奈良・和歌山・鳥取・島根・四国4県・大分・宮崎・沖縄）。TORU＝となりの駅へ行く とちゅうで通る県（茨城は 通るだけで 駅がない）
+  var EKI = { 1: '新函館北斗《しんはこだてほくと》', 2: '新青森《しんあおもり》', 3: '盛岡《もりおか》', 4: '仙台《せんだい》', 5: '秋田《あきた》', 6: '山形《やまがた》', 7: '福島《ふくしま》', 9: '宇都宮《うつのみや》', 10: '高崎《たかさき》', 11: '大宮《おおみや》', 13: '東京《とうきょう》', 14: '新横浜《しんよこはま》', 15: '新潟《にいがた》', 16: '富山《とやま》', 17: '金沢《かなざわ》', 18: '敦賀《つるが》', 20: '長野《ながの》', 21: '岐阜羽島《ぎふはしま》', 22: '静岡《しずおか》', 23: '名古屋《なごや》', 25: '米原《まいばら》', 26: '京都《きょうと》', 27: '新大阪《しんおおさか》', 28: '新神戸《しんこうべ》', 33: '岡山《おかやま》', 34: '広島《ひろしま》', 35: '新山口《しんやまぐち》', 40: '博多《はかた》', 41: '新鳥栖《しんとす》', 42: '長崎《ながさき》', 43: '熊本《くまもと》', 46: '鹿児島中央《かごしまちゅうおう》' };
+  var TORU = { '11-9': [8], '20-16': [15], '41-43': [40] };
   function rnd(n) { return Math.floor(Math.random() * n); }
   function region(k) { return R.filter(function (r) { return r.p.indexOf(k) >= 0; })[0]; }
   function name(k) { return P[k - 1][0]; } function kana(k) { return P[k - 1][0].replace(/[^《]*《([^》]+)》/g, '$1'); } function kanji(k) { return P[k - 1][0].replace(/《[^》]*》/g, ''); }
@@ -73,5 +76,5 @@
   // 地形の表を ますの並びに。{ get(x,z) 県, high(x,z) 高さ }
   function grid(M) { function un(s) { var o = new Uint8Array(M.w * M.h), n = 0; s.split('/').forEach(function (l) { l.replace(/([@-z])(\d*)/g, function (_, c, k) { var v = c.charCodeAt(0) - 64; for (var i = +k || 1; i > 0; i--) o[n++] = v; return ''; }); }); return n === M.w * M.h ? o : null; } var p = un(M.p), e = un(M.e); function i(x, z) { return x < M.x0 || z < M.z0 || x >= M.x0 + M.w || z >= M.z0 + M.h ? -1 : (z - M.z0) * M.w + x - M.x0; } return { p: p, e: e, get: function (x, z) { var q = i(x, z); return q < 0 ? 0 : p[q]; }, high: function (x, z) { var q = i(x, z); return q < 0 ? 0 : e[q]; } }; }
   function boxes(k) { return P[k - 1][3].split(';').map(function (s) { var q = s.split(' '); return [q[0]].concat(q.slice(1).map(Number)); }); }
-  root.NihonCore = { P: P, R: R, TOUR: TOUR, START: START, AIR: AIR, D8: D8, BR: 48, region: region, name: name, kana: kana, kanji: kanji, make: make, dir: dir, km: km, grid: grid, boxes: boxes }; if (typeof module !== 'undefined') module.exports = root.NihonCore;
+  root.NihonCore = { P: P, R: R, TOUR: TOUR, START: START, AIR: AIR, EKI: EKI, TORU: TORU, D8: D8, BR: 48, region: region, name: name, kana: kana, kanji: kanji, make: make, dir: dir, km: km, grid: grid, boxes: boxes }; if (typeof module !== 'undefined') module.exports = root.NihonCore;
 })(typeof window === 'undefined' ? globalThis : window);

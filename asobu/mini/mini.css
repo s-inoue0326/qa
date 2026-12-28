@@ -335,3 +335,18 @@ body:has(>.ov.qd [data-z]) .mi :is(.mi-bk,.mi-ps,.mi-vo){visibility:hidden}   /*
 @media (max-width:620px){.mi .obi.sm{right:calc(58px + var(--r));top:calc(62px + var(--t))}.mi:has(.obi.sm) .nh{max-width:calc(100% - 154px)}}
 /* もらった石（shima_heya.js の show） */
 .he-f{position:absolute;left:0;top:0;z-index:4;pointer-events:none;will-change:transform}.he-n{color:#ffe14d;font-size:1.25em}.he-m .he-u{display:block;width:max-content;max-width:92vw;margin:4px auto 0;padding:2px 14px 4px;border-radius:12px;background:rgba(18,20,48,.78);font-size:max(.42em,17px);line-height:1.6;color:#fff}@media (max-width:480px){.he-m .he-u{font-size:15px;padding:2px 10px 4px}}
+
+/* 乗り物ロボット（norimono.js）：方角をえらぶ画面・のるボタン */
+.mi .no-b{background:#fff}.mi .no-b b{color:#e0563c;font-size:22px;vertical-align:0}.mi .no-b.on{background:#ffe9a8}
+.no-p{width:min(640px,calc(100vw - 28px));text-align:center}.no-p h2{margin:2px 0 8px;font-size:27px}.no-p p{margin:0 0 8px}.no-s{display:inline-block;background:#fff;border:3px solid #2f63c8;border-radius:10px;padding:0 18px 4px;font-size:21px;font-weight:700;line-height:1.8}.no-s small{margin-left:10px;font-weight:400;font-size:.75em}
+.no-q{display:flex;align-items:center;justify-content:center;gap:10px;font-size:20px;line-height:1.7}.no-q b{color:#c22f28}.no-q .no-a{color:#ff5f7f;width:46px;height:46px}.no-n{font-size:16px;line-height:1.7;color:#5b4a6a}.no-n[hidden]{display:none}
+.no-a{display:block;flex:none;width:64px;height:64px;color:#3f8fe0}.no-a svg{display:block;width:100%;height:100%}
+.no-r{display:flex;justify-content:center;gap:12px;margin:0 0 10px}.mi .no-r button{flex:1 1 0;min-width:0;max-width:190px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;background:#fff}.no-r button b{font-size:22px;line-height:1.6}.no-r button small{font-size:15px;line-height:1.6}.no-r button:disabled{opacity:.3}
+@media (max-width:620px){.no-p h2{font-size:22px}.no-r{gap:7px}.no-a{width:50px;height:50px}.no-r button b{font-size:18px}.no-r button small{font-size:13px}.no-q{font-size:17px}.no-s{font-size:18px}.no-4{flex-wrap:wrap}.mi .no-4 button{flex:0 0 46%}}
+@media (max-height:480px){.no-p h2{font-size:18px;margin:0 0 3px}.no-p p{margin:0 0 3px}.no-a,.no-q .no-a{width:34px;height:34px}.no-r{margin:0 0 5px}.mi .no-r button{padding:4px}.no-r button b{font-size:16px}.no-r button small{font-size:12px}.no-q{font-size:15px}.no-n{font-size:13px}.no-s{font-size:15px;padding:0 12px 2px}}
+.no-on .ar-s,.no-on .ar-j,.no-on .ar-a{visibility:hidden}.nh-h b+small{margin-left:.7em}
+@media (min-width:621px) and (min-height:481px){.mi.no-on .no-b{right:calc(30px + var(--r));bottom:calc(40px + var(--b));min-height:76px;font-size:24px}}
+.no-l{display:inline-block;width:34px;height:6px;border:2px solid #fff;border-radius:6px;background:#2f63c8;box-shadow:0 0 0 1px #8894b0;vertical-align:4px;margin-right:6px}
+@media (max-width:620px) and (min-height:481px){.mi.no-on .no-b{top:auto;left:50%;right:auto;transform:translateX(-50%);bottom:calc(44px + var(--b));min-height:70px}}
+@media (max-height:480px){.mi .no-b{bottom:calc(66px + var(--b))}.mi.no-on .no-b{right:calc(24px + var(--r));bottom:calc(20px + var(--b));min-height:62px;font-size:19px}}
+.no-on .mi-hand{display:none}
