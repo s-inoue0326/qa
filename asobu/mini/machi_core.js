@@ -64,7 +64,7 @@
   function lead(lv, k, s, w) {
     var q = P[k]; if (lv === 'k') return ['<b>' + q[3] + '</b>の ところへ いこう', '光《ひか》る はしらが めじるし'];
     if (lv === 'a') return ['<b>' + kana(q[0]) + '</b>へ 行《い》こう', 'この 記号《きごう》の 場所《ばしょ》だよ。光《ひか》る 柱《はしら》が 目《め》じるし'];
-    return ['この <b>記号《きごう》</b>の 場所《ばしょ》は どこ？', s > 1 ? '光《ひか》る 柱《はしら》の ところへ 行《い》こう' : s ? q[1] + '。今《いま》いる 所《ところ》から ' + w + 'の ほう' : lv === 'b' ? q[1] : '町《まち》を 歩《ある》いて、合《あ》う 建物《たてもの》や 土地《とち》を さがそう'];
+    return ['この <b>記号《きごう》</b>の 場所《ばしょ》は どこ？', s > 1 ? '光《ひか》る 柱《はしら》の ところへ 行《い》こう' : s ? q[1] + '。今《いま》いる 所《ところ》から ' + w + 'の ほう' : lv === 'b' ? q[1] : '合《あ》う 建物《たてもの》や 土地《とち》を さがそう'];
   }
   root.MachiCore = { P: P, G: G, R: R, svg: svg, draw: draw, make: make, kana: kana, help: help, dir: dir, lead: lead }; if (typeof module !== 'undefined') module.exports = root.MachiCore;
 })(typeof window === 'undefined' ? globalThis : window);
