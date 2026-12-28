@@ -37,7 +37,7 @@ function ng() { bad++; console.log.apply(console, ['NG'].concat([].slice.call(ar
       } else if (await p.locator('#nx').count()) { await p.click('#nx').catch(function () {}); } else if (await p.locator('.talk').count()) await p.locator('.talk').click({ timeout: 500 }).catch(function () {}); else if (await p.locator('.cmd [data-m]:not([disabled])').count()) await p.locator('.cmd [data-m]:not([disabled])').first().click({ timeout: 500 }).catch(function () {}); else if (await p.locator('.ov .go').count()) await p.locator('.ov .go').first().click({ timeout: 500 }).catch(function () {});
       await p.waitForTimeout(70);
     }
-    if (n < 3 || !kj) ng(z, '通し', n, kj); await go(); await p.click('#set'); await p.click('#ad'); await p.waitForSelector('[data-am]'); await p.locator('[data-am]').first().evaluate(function (e) { e.scrollIntoView({ block: 'center' }); }); await shot('9助け'); await cx.close();
+    if (n < 3 || !kj) ng(z, '通し', n, kj); await go(); await p.click('#set'); await p.click('#ad'); await require('./otona.js')(p); await p.waitForSelector('[data-am]'); await p.locator('[data-am]').first().evaluate(function (e) { e.scrollIntoView({ block: 'center' }); }); await shot('9助け'); await cx.close();
   }
   for (var i = 0; i < SIZE.length; i += 3) await Promise.all(SIZE.slice(i, i + 3).map(function (z) { return one(z).catch(function (e) { ng(z, (e.stack || '').split('\n').filter(function (l) { return /Error|waiting|input_look/.test(l); }).join(' ')); }); }));
   console.log(bad ? 'NG ' + bad : 'OK'); await br.close(); process.exit(bad ? 1 : 0);
