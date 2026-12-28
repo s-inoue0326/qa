@@ -6,7 +6,7 @@
 .tc button:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(43,28,12,.5)}
 .tc button:disabled{opacity:.45}.tc button.on{background:#ffd84d}.tc button:focus-visible{outline:4px solid #ff2e88;outline-offset:1px}
 .tc ruby{ruby-position:over}.tc rt{font-size:max(.5em,9px);line-height:1;font-weight:700}
-.tc-load{position:absolute;inset:0;display:grid;place-items:center;background:#3f8fd0;color:#fff;font-size:26px;z-index:5}
+.tc-load{position:absolute;inset:0;display:grid;place-items:center;white-space:nowrap;background:#3f8fd0;color:#fff;font-size:26px;z-index:5}
 .tc-top{position:absolute;right:calc(10px + var(--r));top:calc(10px + var(--t));display:flex;gap:9px;z-index:2}
 .tc-top button{height:54px;min-width:54px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;font-size:18px}.tc-top svg{width:28px;height:28px;flex:none}
 .tc-top .tc-go{background:var(--go);border-color:#7a3600;color:#fff;font-size:21px;padding:0 18px;text-shadow:0 2px 0 #b85400}
