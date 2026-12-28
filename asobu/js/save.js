@@ -48,11 +48,11 @@
     },
     // 画面に戻った時に呼ぶ。ほかの画面で進んでいたら開き直す。v＝今の画面の記録
     check: function (v) { var k = KEY, base = v && v.at || 0; if (GONE || !base) return Promise.resolve(false); return tx('readonly', function (s) { return s.get(k); }).then(function (r) { return KEY === k && newer(r, k, Math.max(base, v.at || 0)) ? again(k, v) : false; }, function () { return false; }); },
-    // 起動の時、記録を読む前に呼ぶ。この歯止めの無い前の版の画面（sv の印が無い）が、古い状態で上書きしていたら、写しから戻す。上書きした方も furui| に残す
+    // 起動の時、記録を読む前に呼ぶ。この歯止めの無い前の版の画面（sv の印が無い）が、古い状態で上書きしていたら、写しから戻す。上書きした方も furui0| に残す（again の furui| と分ける）
     heal: async function () {
       var end = false; await Promise.race([new Promise(function (ok) { setTimeout(function () { end = true; ok(); }, 4000); }), (async function () { try {   // 端末が返事をしない時は4秒であきらめて遊びを始める
         var l = await root.GameSave.all(), i, x, h; for (i = 0; i < l.length; i++) { x = l[i]; if (x.v.sv) continue; h = await side('readonly', function (s) { return s.get('kage|' + x.id); }); if (!h || !((h.playSec || 0) > (x.v.playSec || 0)) || end) continue;
-          await side('readwrite', function (s) { return s.put(x.v, 'furui|' + x.id); }); h.at = (x.v.at || 0) + 1; await root.GameSave.putOf(x.id, h); }
+          await side('readwrite', function (s) { return s.put(x.v, 'furui0|' + x.id); }); h.at = (x.v.at || 0) + 1; await root.GameSave.putOf(x.id, h); }
       } catch (e) { console.error(e); } })()]);   // 戻せなくても、遊びは止めない
     },
     shade: function (id, v) { return side('readwrite', function (s) { return s.put(JSON.parse(JSON.stringify(v)), 'kage|' + id); }); },

@@ -27,7 +27,7 @@ table{border-collapse:collapse;width:100%;font-size:16px;min-width:560px}td,th{b
 .vu{display:flex;align-items:center;gap:8px;width:100%;font-size:24px;line-height:1}.vu b{flex:1;height:18px;border:3px solid #3a2a18;border-radius:12px;background:#fff;overflow:hidden}.vu i{display:block;height:100%;width:0;background:#3fae5a}
 @media(prefers-reduced-motion:reduce){.ask{animation:none}}
 </style></head><body><main id="v"></main>
-<script src="../js/kagi.js?v=121"></script><script src="../js/yoru.js?v=121"></script><script src="../js/rimocon.js?v=121" data-m="piano"></script><iframe src="../uketori.html" title="" hidden></iframe><script src="kiku.js?v=121"></script>
+<script src="../js/kagi.js?v=123"></script><script src="../js/yoru.js?v=123"></script><script src="../js/rimocon.js?v=123" data-m="piano"></script><script src="../js/neka.js?v=123" data-m="solo"></script><iframe src="../uketori.html" title="" hidden></iframe><script src="kiku.js?v=123"></script>
 <script>
 (function () {
   'use strict';
@@ -135,7 +135,7 @@ table{border-collapse:collapse;width:100%;font-size:16px;min-width:560px}td,th{b
 
   // ---- ひく ----
   async function begin(b) {
-    if (window.Yoru && Yoru.late && Yoru.late()) { show('<div class="say">もうすぐ よるだよ。<br>あした ひこうね。</div><button class="go" id="g">もどる</button>'); $('#g').onclick = top; return; }
+    if (window.Yoru && Yoru.late && Yoru.late()) { show('<div class="say">' + (Yoru.then && Yoru.then() === 'waku' ? 'もうすぐ おやすみの じかんだよ。<br>また あとで ひこうね。' : 'もうすぐ よるだよ。<br>あした ひこうね。') + '</div><button class="go" id="g">もどる</button>'); $('#g').onclick = top; return; }
     b.disabled = true; try { await open(); } catch (e) { if (e.message === 'gone') { b.disabled = false; return; } mark('begin ' + e.name + ' ' + e.message); close(); if ($('#er')) { $('#er').hidden = false; $('#er').innerHTML = why(e); b.disabled = false; } return; }
     if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { if (mic) lock = l; else l.release(); }).catch(function () {});   // ひいている間に画面が消えないように
     cur = { at: Date.now(), k: D.set.k, d: D.set.d, r: [], more: 0, mood: null, dbg: { at: Date.now(), hz: mic.A.sampleRate, set: setting(), vol: 0, sh: 0, n: 0, s5: [] } }; cap = setTimeout(end, 1800 * 1000); round();   // 練習ぜんぶで30分まで。「もう1かい」や、マイクのつなぎ直しの間も数える

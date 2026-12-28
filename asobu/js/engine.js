@@ -97,13 +97,13 @@
       }
       if (!canUse(R, u, id)) id = 'tap'; var m = find(R.moves, id);
       if (m.skip && foe.boss) { ev.push([who, id, 'nosleep']); return; }                                                 // ボスには きかない。MPも へらない
-      mpAdd(u, -mpCost(u.s, m));
+      if (!act.ren) mpAdd(u, -mpCost(u.s, m, R));   /* 連携わざは MPを使わない */
       if (m.revive) { var dn = [B.hero, B.friend].filter(function (x) { return x.hp <= 0; })[0]; if (dn) dn.hp = Math.round(dn.s.hp * m.revive); else u.hp = Math.min(u.s.hp, u.hp + Math.round(u.s.hp * m.revive)); ev.push([who, id, 'revive']); return; }
       if (m.shield) { B.shield = { rate: m.shield, left: m.turns }; if (m.cover) B.shield.cover = who; if (m.back) B.shield.back = m.back; ev.push([who, id, 'shield']); return; }              // 相手の攻撃が left 回ぶん 弱くなる。cover＝その間、攻撃は全部この技を使った側が受ける。back＝漢字で防いだ分の何割かを、相手に返す
       if (m.up) { B.up = m.up; ev.push([who, id, 'up']); return; }                                                       // 次の攻撃1回が 強くなる
       if (m.skip) { B.skip = m.skip; ev.push([who, id, 'skip']); return; }                                                // 相手の番を とばす
       if (m.heal) { var to = healTo(B, u, m).map(function (x) { var n = Math.min(x.s.hp - x.hp, Math.round(x.s.hp * m.heal * (act.weak || 1))); x.hp += n; return [x === B.hero ? 'hero' : 'friend', n]; }); ev.push([who, id, 'heal', to]); return; }
-      var d = damage(R, u.s, m, foe.s, foe.type) * weaponRate(R, u.s, m, foe.type) * (B.foeShield || 1); var tm = B.tame && !act.weak && (who === 'hero' || B.hero.hp <= 0 || !tamer(R, B, act)) ? B.tame : 0; if (tm) B.tame = 0; if (tm > (B.up || 0)) d *= Math.max(tm, B.gk || 1); else if (B.up) { d *= B.up; B.up = 0; } else if (B.gk) d *= B.gk;   // gk＝早く寝た日。「次の攻撃が強くなる」がある時は、そちら（大きい方）だけ
+      var d = damage(R, u.s, m, foe.s, foe.type) * weaponRate(R, u.s, m, foe.type) * (B.foeShield || 1); var ren = act.ren || 0, tm = !ren && B.tame && !act.weak && (who === 'hero' || B.hero.hp <= 0 || !tamer(R, B, act)) ? B.tame : 0; if (tm) B.tame = 0; if (ren) d *= Math.max(ren, B.gk || 1); else if (tm > (B.up || 0)) d *= Math.max(tm, B.gk || 1);   /* ren＝連携わざ。ためた力や「次の攻撃が強くなる」は使わずに残す */  else if (B.up) { d *= B.up; B.up = 0; } else if (B.gk) d *= B.gk;   // gk＝早く寝た日。「次の攻撃が強くなる」がある時は、そちら（大きい方）だけ
      
       d = Math.max(1, Math.round(d * (act.weak || 1) * lampHit(R, B) * (who === 'hero' ? fuseRate(R, B, 'hit') : 1))); hit(d); ev.push(tm ? [who, m.id, d, 'tame'] : [who, m.id, d]);
     }

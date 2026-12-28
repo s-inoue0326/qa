@@ -6,7 +6,7 @@
   function hm(t) { var d = new Date(t), n = new Date(); return (d.toDateString() === n.toDateString() ? '' : (d.getMonth() + 1) + '/' + d.getDate() + ' ') + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2); }
   function mon(id) { return MON[id] || id; }
   var OP = {
-    bgm: ['音楽', 'あり', 'なし'], sound: ['効果音', 'あり', 'なし'], low: ['音の大きさ', '小さい', 'ふつう'], yomi: ['問題の読み上げ', '出たらすぐ', '押した時だけ'], ruby: ['ふりがな', 'あり', 'なし'], auto: ['仲間の技', 'おまかせ', '自分で選ぶ'], calm: ['敵の出方', '聞いてから', '急に出る'], still: ['絵の動き', '止める', '動く'], slow: ['よける合図', 'ゆっくり', '速い'], wait: ['よけ方', '場所を選ぶ', '円に合わせる'], free: ['よける回数', '何回でも', '続けて2回まで'], noauto: ['地図の「オート」のボタン', '出さない', '出す'], nokami: ['遊ぶ前に、紙を食べさせる', 'なしでも始められる', '食べさせてから'], noshi: ['iPadの持ち方の声かけ', '出さない', '出す'], nome: ['目の休憩（30分に1回、20秒）', '出さない', '出す']
+    bgm: ['音楽', 'あり', 'なし'], sound: ['効果音', 'あり', 'なし'], low: ['音の大きさ', '小さい', 'ふつう'], yomi: ['問題の読み上げ', '出たらすぐ', '押した時だけ'], ruby: ['ふりがな', 'あり', 'なし'], auto: ['仲間の技', 'おまかせ', '自分で選ぶ'], calm: ['敵の出方', '聞いてから', '急に出る'], still: ['絵の動き', '止める', '動く'], slow: ['よける合図', 'ゆっくり', '速い'], wait: ['よけ方', '場所を選ぶ', '円に合わせる'], free: ['よける回数', '何回でも', '続けて2回まで'], noauto: ['地図の「オート」のボタン', '出さない', '出す'], nokami: ['遊ぶ前に、紙を食べさせる', 'なしでも始められる', '食べさせてから'], noshi: ['寝かせたままでは遊べない決まり', '使わない', '使う'], nome: ['目の休憩（30分に1回、20秒）', '出さない', '出す'], nojiji: ['今日のニュース（1日1回）', '出さない', '出す']
   };
   var LI = { ans: ['助けの出し方', [['step', '少しずつ減らす'], ['self', 'はじめから自分で'], ['pick', 'いつも出す']]], rq: ['問題と漢字を書く回数', [['many', '多め'], ['norm', 'ふつう'], ['few', '少なめ']], '戦いで、問題や書き取りが出る回数です。'], mode: ['敵の強さ', [['easy', 'やさしい'], ['normal', 'ふつう'], ['hard', 'むずかしい']]] };
   function label(k, v) {
@@ -39,7 +39,7 @@
     if (nf.length > 1) h += '<div class="f"><b><label for="fr">連れて行く仲間</label></b><select id="fr" data-c="friend">' + nf.filter(function (f, i) { return nf.indexOf(f) === i; }).map(function (f) { return '<option value="' + esc(f) + '"' + (f === cur ? ' selected' : '') + '>' + esc(mon(f)) + '</option>'; }).join('') + '</select></div>';
     h += pair(key, k); h += '<div class="f"><b>おすすめの設定（学年・年齢）</b>' + btns(key, k, 'os', Object.keys(SET).map(function (x) { return [x, SET[x].name]; })) + (e.os ? '<p class="sub">' + esc(SET[e.os].about || '') + ' 助けの出し方・敵の強さなども、まとめて変わります。</p>' + btns(key, k, 'calmset', [[false, 'ふつう'], [true, '落ち着いて遊べる設定も入れる']]) : '') + '</div>';
     Object.keys(LI).forEach(function (x) { h += '<div class="f"><b>' + LI[x][0] + '</b>' + btns(key, k, x, LI[x][1]) + (LI[x][2] ? '<p class="sub">' + LI[x][2] + '</p>' : '') + '</div>'; });
-    ['nokami', 'noauto', 'bgm', 'sound', 'low', 'yomi', 'noshi', 'nome'].filter(function (x) { return x in k.opt; }).forEach(function (x) { h += '<div class="f"><b>' + OP[x][0] + '</b>' + btns(key, k, 'o_' + x, [[true, OP[x][1]], [false, OP[x][2]]]) + '</div>'; });
+    ['nokami', 'noauto', 'bgm', 'sound', 'low', 'yomi', 'noshi', 'nome', 'nojiji'].filter(function (x) { return x in k.opt; }).forEach(function (x) { h += '<div class="f"><b>' + OP[x][0] + '</b>' + btns(key, k, 'o_' + x, [[true, OP[x][1]], [false, OP[x][2]]]) + '</div>'; });
     h += '<div class="f"><b><label for="co">コイン（今は ' + k.coin + 'まい）</label></b><select id="co" data-c="coin">' + [0, 50, 100, 300, 500, 1000, -50, -100].map(function (n) { return '<option value="' + n + '"' + ((e.coin || 0) === n ? ' selected' : '') + '>' + (n ? (n > 0 ? n + 'まい足す' : -n + 'まい減らす') : '変えない') + '</option>'; }).join('') + '</select></div>';
     h += '<details class="f"' + (e._more ? ' open' : '') + '><summary>ほかの設定</summary>' + ['ruby', 'auto', 'calm', 'still', 'slow', 'wait', 'free'].map(function (x) { return '<div class="f"><b>' + OP[x][0] + '</b>' + btns(key, k, 'o_' + x, [[true, OP[x][1]], [false, OP[x][2]]]) + '</div>'; }).join('') + '</details>';
     var c = want(key, k), n = Object.keys(c).length; return h + '<div class="ft">' + (n ? '<div>' + esc(say(c)) + '</div>' : '') + '<button class="go wide" data-go' + (n && !sending ? '' : ' disabled') + '>' + (sending ? '送っています…' : n ? 'この内容を送る' : '変える所を選んでください') + '</button></div>';
@@ -85,7 +85,7 @@
   window.Kuwashii = { load: load };                 // 「くわしい設定」を開いた時（rimo_page.js）
   (async function () {
     if (!H.full()) { $('l').innerHTML = '<div class="box"><b>この端末は、勉強アプリにつながっていません。</b><br>勉強アプリを使っている端末（ふだんのスマホ）で、このページを開いてください。</div>'; return; }
-    try { var g = await Promise.all(['rules', 'town'].map(function (f) { return fetch('../asobu/data/' + f + '.json?v=121').then(function (r) { return r.json(); }); })); g[0].monsters.concat(g[1].starters).forEach(function (m) { MON[m.id] = m.name; }); ['g1', 'g2', 'g3', 'g4', 'y5', 'y3'].forEach(function (x) { SET[x] = g[0].osusume[x]; }); } catch (e) { msg = why(e); }
+    try { var g = await Promise.all(['rules', 'town'].map(function (f) { return fetch('../asobu/data/' + f + '.json?v=123').then(function (r) { return r.json(); }); })); g[0].monsters.concat(g[1].starters).forEach(function (m) { MON[m.id] = m.name; }); ['g1', 'g2', 'g3', 'g4', 'y5', 'y3'].forEach(function (x) { SET[x] = g[0].osusume[x]; }); } catch (e) { msg = why(e); }
     await load(); setInterval(load, EACH); document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
   })();
 })();

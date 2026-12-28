@@ -6,7 +6,7 @@
 (function (root) {
   'use strict';
   var KEEP = 60, WAIT = 3000, GAP = 1000, QUICK = 8000;   // 記録の数、月が出るまで、前にさわってから空ける間、「すぐ戻した」とみなす長さ
-  var PLACE = { f: '地図', b: '戦い', q: '問題', r: 'レース', m: 'ゲームセンター', h: '自分の家', d: 'ダンジョン', k: 'みんなでバトル', o: 'そのほか' };
+  var PLACE = { f: '地図', b: '戦い', q: '問題', r: 'レース', m: '世界のとびら', h: '自分の家', d: 'ダンジョン', k: 'みんなでバトル', o: 'そのほか' };
   // ---- 動き ---- a＝重力を除いた強さ、g＝重力を含む強さ（m/s²）、t＝時刻。z に続きを覚える。返す物：throw 落ちて（投げて）ぶつかった／swing 何度も激しく振った・たたきつけた／''
   // 目安：ふつうに持ちかえる・歩く時は 8 くらいまで。数は、本物の iPad で確かめて直す
   var HIT = 16, FALL = 3, FALLMS = 180, LAND = 22;
@@ -29,11 +29,11 @@
   // ---- ここから画面 ----
   var D = document, O = null, box = null, MZ = {}, hear = false, at = 0, hold = 0, shut = null;
   var MOON = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M62 12a40 40 0 1 0 26 56 33 33 0 0 1-26-56z" fill="#cdbf86"/></svg>';
-  var css = '.oc{position:fixed;inset:0;z-index:96;background:#05080f;display:flex;align-items:center;justify-content:center;touch-action:none;animation:oci 1.6s ease-out}@keyframes oci{from{opacity:.35}to{opacity:1}}.oc svg{width:min(26vmin,190px);opacity:0;transition:opacity 2s}.oc.ok svg{opacity:.75}@media print{.oc{display:none!important}}';
+  var css = '.oc{position:fixed;inset:0;z-index:96;background:#05080f;display:flex;align-items:center;justify-content:center;touch-action:none;animation:oci 1.6s ease-out}@keyframes oci{from{opacity:.35}to{opacity:1}}.oc>svg{width:min(26vmin,190px);opacity:0;transition:opacity 2s}.oc.ok>svg{opacity:.75}.oc.ki>svg{position:absolute;top:7%;right:9%;width:min(17vmin,130px)}@media print{.oc{display:none!important}}';
   function el(h) { var d = D.createElement('div'); d.innerHTML = h.trim(); return d.firstChild; }
   function open(why, till) {   // till＝親のリモコン（rimocon.js）から止めた時、この時刻までは月を出さない（さわっても開かない）
-    if (till) hold = till; if (box || !O || !till && !O.save()) return; var t0 = Date.now(), last = 0, p = O.place(), m = O.mins(), back = O.stop(), ev = { t: t0, p: p, m: m, w: why, d: 0 }, o = box = el('<div class="ov oc novb noruby" role="button" aria-label="つづける">' + MOON + '</div>'); at = t0; if (O.save()) { add(O.save(), ev); O.put(); }
-    var look = setInterval(function () { if (!o.isConnected) return fin(); o.classList.toggle('ok', Date.now() - at >= WAIT && Date.now() >= hold); }, 250);   // ほかの画面に消された時も、後始末をする
+    if (till) hold = till; if (box || !O || !till && !O.save()) return; var t0 = Date.now(), last = 0, p = O.place(), m = O.mins(), back = O.stop(), ev = { t: t0, p: p, m: m, w: why, d: 0 }, o = box = el('<div class="ov oc novb noruby" role="button" aria-label="つづける">' + MOON + '</div>'); at = t0; if (till && root.Ki) { o.classList.add('ki'); root.Ki.lay(o, function () { return (Date.now() - t0) / Math.max(60000, till - t0); }); } var tt = t0; if (O.save()) { add(O.save(), ev); O.put(); }
+    var look = setInterval(function () { if (!o.isConnected) return fin(); if (till && Date.now() - tt > 60000 && root.Yoru && root.Yoru.touch) { tt = Date.now(); root.Yoru.touch(); } o.classList.toggle('ok', Date.now() - at >= WAIT && Date.now() >= hold); }, 250);   // ほかの画面に消された時も、後始末をする
     function fin() { if (box !== o) return; box = shut = null; hold = 0; clearInterval(look); var n = Date.now(); ev.d = Math.round((n - t0) / 1000); if (!till) calm(MZ, n, n - t0 < QUICK); o.remove(); if (O.save()) O.put(); back(); } shut = fin;
     // 指を付けた時に決めて、離した時（click）に開く。下のボタンに当たらないように
     var ok = false; o.addEventListener('pointerdown', function () { var n = Date.now(); ok = n >= hold && may(at, last, n); last = n; }); o.addEventListener('click', function (e) { e.stopPropagation(); if (ok) fin(); });

@@ -21,7 +21,7 @@ is('番地', [F.next(63, {}, { c: 'f', k: 'p2' }), F.next(63, { u: '63', n: '1' 
       await p.goto(host + '/' + z + '/asobu/'); await p.waitForSelector('#go');
       await p.evaluate(async function (set) {
         var g = async function (f) { return (await fetch('data/' + f)).json(); }, C = GameCore.make(await g('rules.json'), GameRules, await g('town.json'), QuizKyouka);
-        for (var id of ['main', 'p2']) { var s = C.newSave(5); s.hero.name = id === 'main' ? 'アオ' : 'ミドリ'; s.hero.lv = 14; s.hero.grade = 1; s.coin = 320; s.friend = 'p1'; s.friends = ['p1']; C.setMath(s, 2, 1); C.setKanji(s, 2, 0); C.initSub(s, 2); s.clear = 8; s.ended = true; s.pos = [21, 45]; s.told = s.hero.won; s.gate = s.hero.won; s.warp = { w1: 1, w2: 1 }; s.seen = { intro: 1, walk: 1, adv: 1, craft: 1 }; new Function('s', set)(s); GameSave.use(id); await GameSave.put(s); await new Promise(function (ok) { setTimeout(ok, 20); }); } await Namae.setOwn('p2'); GameSave.use('main');
+        for (var id of ['main', 'p2']) { var s = C.newSave(5); s.hero.name = id === 'main' ? 'アオ' : 'ミドリ'; s.hero.lv = 14; s.hero.grade = 1; s.coin = 320; s.friend = 'p1'; s.friends = ['p1']; C.setMath(s, 2, 1); C.setKanji(s, 2, 0); C.initSub(s, 2); s.clear = 8; s.ended = true; s.pos = [21, 45]; s.told = s.hero.won; s.gate = s.hero.won; s.warp = { w1: 1, w2: 1 }; s.seen = { intro: 1, walk: 1, adv: 1, craft: 1, noau: 1 }; s.opt.noauto = false; new Function('s', set)(s); GameSave.use(id); await GameSave.put(s); await new Promise(function (ok) { setTimeout(ok, 20); }); } await Namae.setOwn('p2'); GameSave.use('main');
       }, set || ''); await p.reload(); await p.waitForSelector('#go'); await f(X, p);
     } catch (e) { bad++; console.log('NG', z, (e.stack || '').split('\n').slice(0, 4).join(' ')); await p.screenshot({ path: OUT + '/_NG_' + z + '.png' }); }
     await cx.close();
@@ -57,8 +57,8 @@ is('番地', [F.next(63, {}, { c: 'f', k: 'p2' }), F.next(63, { u: '63', n: '1' 
       var k = T.q.length; await T.run(function () { return T.q.length > k; }, 90000); await T.run(function (c) { return c.ar && !c.q || c.fd && !c.ar; }); is('宿題：続きを解ける', (await X.db()).ow.n > n, true); is('宿題：替わるのは1回', X.moved(), 1);
     }),
     part('sentaa', 's.live={k:"mini",got:0};', async function (X, p) {   // ゲームセンター：一覧にいる時に替わる。遊んでいる間は替えない
-      await p.click('#go'); await p.waitForSelector('.mi-games'); await p.waitForTimeout(400); var id = await p.evaluate(function () { return Mini.list[0].id; }); await p.click('.mi-games [data-g=' + id + ']'); await p.waitForSelector('.mi-pn .go'); X.up(); await X.look(); await p.waitForTimeout(4000); is('ミニゲームの中では替えない', X.moved(), 0);
-      await p.waitForTimeout(400); await p.click('.mi-bk'); await p.waitForSelector('.mi-games'); await got(p, NOW + 1); await p.waitForSelector('.mi-games'); is('ゲームセンターの一覧にもどる', X.moved(), 1);
+      await p.click('#go'); await p.waitForSelector('.mi-hub'); await p.waitForTimeout(400); var id = await p.evaluate(function () { return Mini.list[0].id; }); await p.evaluate(x => Mini.now.tobira(x), id); await p.click('.mi-games [data-g=' + id + ']'); await p.waitForSelector('.mi-pn .go'); X.up(); await X.look(); await p.waitForTimeout(4000); is('ミニゲームの中では替えない', X.moved(), 0);
+      await p.waitForTimeout(400); await p.click('.mi-bk'); await p.waitForSelector('.mi-hub'); await got(p, NOW + 1); await p.waitForSelector('.mi-hub'); is('とびらの一覧にもどる', X.moved(), 1);
     }),
     part('erabu', 's.live={k:"race",got:0};', async function (X, p) {   // レース：選ぶ画面にいる時は替わる
       await p.click('#go'); await p.waitForSelector('.rc-pn [data-help]'); X.up(); await X.look(); await got(p, NOW + 1); await p.waitForSelector('.rc-pn [data-help]'); is('レースを選ぶ画面にもどる', X.moved(), 1);
