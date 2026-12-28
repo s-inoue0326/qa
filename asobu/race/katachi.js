@@ -39,15 +39,16 @@
     return figs({ q: '上《うえ》から見《み》ると、どれ？', fig: { t: 'iso', h: h }, id: 'top' + h }, l.map(function (p) { return { t: 'top', h: p }; }), r, W);
   }
   // ---- 回すと同じ形 ----
-  var MARU = [['11', '10', '10'], ['110', '011'], ['11', '11', '10'], ['10', '11', '10', '10'], ['01', '01', '11', '10'], ['011', '110', '010'], ['111', '010', '010'], ['101', '111'], ['010', '111', '010']];
+  var MARU = [['11', '10', '10'], ['110', '011'], ['11', '11', '10'], ['10', '11', '10', '10'], ['01', '01', '11', '10'], ['011', '110', '010'], ['111', '010', '010'], ['101', '111'], ['010', '111', '010'], ['111', '010'], ['1111'], ['11', '11']];
   function grid(s) { return s.map(function (l) { return l.split('').map(Number); }); }
   function rot(g) { return g[0].map(function (_, x) { return g.map(function (l) { return l[x]; }).reverse(); }); }
   function flip(g) { return g.map(function (l) { return l.slice().reverse(); }); }
   function same(a, b) { for (var i = 0; i < 4; i++) { if (JSON.stringify(a) === JSON.stringify(b)) return true; a = rot(a); } return false; }
   function spin(g, n) { while (n-- > 0) g = rot(g); return g; }
+  function kazu(g) { return String(g).split('1').length - 1; }   // ますの数。ちがうと、数えるだけで外せる
   function turn(lv, r) {
     var k = lv < 3 ? int(r, 0, 3) : int(r, lv > 3 ? 2 : 0, 5), g = grid(MARU[k]), n = lv < 3 ? 1 : int(r, 1, 3), l = [spin(g, n)], o, i; if (lv > 2) l.push(spin(flip(g), int(r, 0, 3)));   // 3段目から、うら返しの形がまざる
-    for (i = 0; i < 200 && l.length < 4; i++) { o = grid(MARU[int(r, 0, MARU.length - 1)]); if (l.concat([g, flip(g)]).every(function (p) { return !same(o, p); })) l.push(spin(o, int(r, 0, 3))); }
+    for (i = 0; i < 200 && l.length < 4; i++) { o = grid(MARU[int(r, 0, MARU.length - 1)]); if (kazu(o) === kazu(g) && l.concat([g, flip(g)]).every(function (p) { return !same(o, p); })) l.push(spin(o, int(r, 0, 3))); }
     return figs({ q: '回《まわ》すと同《おな》じになるのは、どれ？', fig: { t: 'maru', g: g }, id: 'turn' + k + n }, l.map(function (p) { return { t: 'maru', g: p }; }), r, l.map(function (p) { return same(p, flip(g)) ? 'うら返《がえ》しの形《かたち》は、回《まわ》しても重《かさ》ならない' : 'でっぱりの場所《ばしょ》がちがう'; }));
   }
   // 選ぶ物が図の問題。l の1つ目が答え。W＝それを選んだ時の「なぜちがうか」（hows、c と同じ並び）
