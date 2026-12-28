@@ -534,13 +534,27 @@
   // 大人だけが進めるように、暗証番号を聞く。合っていれば true
   async function grown() { var me = scene, ok = await otona(); return me === scene && ok; }
   // はじめの画面の「おうちの方へ」。データ・名前・使う子を替える所は、ここだけ（子どもの画面には出さない）
+  // 本人 12-28「パット見でわかりにくい。リモコンも足して」：一番上に親のリモコン、次に絵と短い言葉のタイル、入／切のスイッチ、めったに使わない物は「そのほか」。大人の画面なので、ふりがなは付けない
   async function parents() {
-    if (!await grown()) return; var me = scene, L = [['もどる'], ['この端末を使う子を変える', whoseGame], ['名前と学年を' + (NM.length ? '直す' : '入れる'), namesSet], ['ほかのデータに変える・新しく始める', who], ['宿題の取り込みの設定と記録', function () { location.href = 'toru/'; }]]; KIDS = await GameSave.all(); if (me !== scene) return; if (roster().length < 2) L.splice(1, 1);
-    // 紙を食べさせてから遊ぶ決まり（小学生の、はじめの画面だけ）
-    if ($('#tr') && s.friend && !s.small && !s.oya && s.pack && s.pack.g) { if (needPaper()) L.splice(1, 0, ['今日は紙なしで始める', function () { fed('oya'); title(); }]); L.push(['紙を食べさせてから遊ぶ：今は「' + (s.opt.nokami ? 'しない' : 'する') + '」', kmSet]); }
-    var i = await ask('おうちの方へ', L.map(function (x) { return x[0]; }), 'list'); if (me !== scene || !i) return; L[i][1]();
+    if (!await grown()) return; var me = scene; KIDS = await GameSave.all(); if (me !== scene) return;
+    var two = roster().length > 1, km = $('#tr') && s.friend && !s.small && !s.oya && s.pack && s.pack.g, np = km && needPaper(), was = !!s.opt.nokami;   // km＝紙を食べさせてから遊ぶ決まり（小学生の、はじめの画面だけ）
+    var DO = { nashi: function () { fed('oya'); title(); }, kodomo: whoseGame, namae: namesSet, data: who, toru: function () { location.href = 'toru/'; }, rimo: openRimo };
+    var tile = function (k, ic, t, sub) { return '<button class="oyt noic" data-go="' + k + '"><i aria-hidden="true">' + ic + '</i><b>' + t + '</b><small>' + sub + '</small></button>'; };
+    var o = el('<div class="ov mid"><div class="panel oya noruby novb" role="dialog" aria-label="おうちの方へ"><div class="oyh"><h2>おうちの方へ</h2><button class="noic" data-go="">とじる</button></div>' + rimoBtn()
+      + (np ? '<button class="oyn noic" data-go="nashi"><i aria-hidden="true">🔓</i><b>今日は紙なしで始める</b></button>' : '')
+      + '<div class="oyg">' + tile('namae', '🧒', '名前と学年', NM.length ? '直す' : '入れる') + tile(two ? 'kodomo' : 'data', '👦👧', '遊ぶ子', two ? 'ほかの子に変える' : 'ほかの記録・新しく') + tile('toru', '📄', '宿題の記録', '取り込みも') + '</div>'
+      + (km ? '<div class="oys"><button class="noic" id="oysw" role="switch"><b>紙を食べさせてから遊ぶ</b><span class="osw"><em></em><i></i></span></button><p></p></div>' : '')
+      + (two ? '<details class="oyo"><summary>そのほか</summary><button class="noic" data-go="data">ほかの記録に変える・新しく始める</button></details>' : '') + '</div></div>');
+    function sw() { var b = $('#oysw', o), y = !s.opt.nokami; if (!b) return; b.setAttribute('aria-checked', y); $('em', b).textContent = y ? 'する' : 'しない'; $('.oys p', o).textContent = y ? 'その日の宿題の紙を撮るまで、冒険を始められません（宿題が残っている日は、始められます）。' : '紙を撮らなくても、冒険を始められます。'; }
+    sw(); on('#oysw', function () { s.opt.nokami = !s.opt.nokami; save(); sw(); }, o);
+    on('[data-go]', async function (b) { var k = b.dataset.go; if (k === 'rimo') return openRimo(); o.remove(); if (!!s.opt.nokami !== was) await save(); if (me !== scene) return; if (k) return DO[k](); if (!!s.opt.nokami !== was) title(); }, o);
+    ['', np && 'nashi', two && 'kodomo', 'namae', 'data', 'toru'].filter(function (k) { return k === '' || k; }).forEach(function (k, i) { var b = $('[data-go="' + k + '"]', o); if (b) b.dataset.i = i; });   // 点検（test/）が、前と同じ番号で押せるように
+    document.body.appendChild(o);
   }
-  async function kmSet() { var me = scene, i = await ask('紙を食べさせてから遊ぶ<div class="sub">「する」にすると、その日の宿題の紙を撮るまで、冒険を始められません。宿題が残っている日は、撮らなくても始められます。</div>', ['する', 'しない']); if (me !== scene) return; s.opt.nokami = i === 1; await save(); if (me === scene) title(); }
+  // 親のリモコン（../enkaku/）を開くボタン。開けるのは、勉強アプリにつないだ端末（親のスマホ）だけ。お子さんの端末には親の鍵が無いので、開かずに、どこで開くかだけを伝える（鍵は、ここでは読まない・残さない）
+  function oyaPhone() { return !!(window.Hikae && Hikae.full && Hikae.full()); }
+  function rimoBtn() { return '<button class="oyr noic" data-go="rimo"><svg viewBox="0 0 40 60" aria-hidden="true"><rect x="7" y="2" width="26" height="56" rx="8" fill="#fff" stroke="#0f3d7a" stroke-width="3"/><circle cx="20" cy="14" r="6" fill="#e0392b"/><g fill="#1f6fd0"><circle cx="14" cy="29" r="3.4"/><circle cx="26" cy="29" r="3.4"/><circle cx="14" cy="39" r="3.4"/><circle cx="26" cy="39" r="3.4"/></g><rect x="12" y="47" width="16" height="5" rx="2.5" fill="#f2b705"/></svg><span><b>親のリモコン</b><small>' + (oyaPhone() ? 'ゲームを止める・終わる時間を決める' : '親のスマホで開きます') + '</small></span><u aria-hidden="true">' + (oyaPhone() ? '▶' : '') + '</u></button>'; }
+  async function openRimo() { if (oyaPhone()) { await save(); location.href = '../enkaku/'; return; } await ask('<span class="noruby">この端末では、親のリモコンは開きません。<div class="sub">お子さんが操作できないようにするためです。<br>勉強アプリを使っている、お父さん・お母さんのスマホで、モンブロの「おうちの方へ」から開いてください。</div></span>', ['わかった'], 'novb'); }
   // 記録を替える（おとな向け）。替えたら、この端末を使う子の記録として覚える。前の記録は残る
   async function who() {
     var me = scene; KIDS = await GameSave.all(); var cur = GameSave.id(), L = KIDS.filter(function (k) { return k.id !== cur; }), all = OWN === '*' && NM.length, free = !all && Namae.IDS.filter(function (i) { return i !== cur && !KIDS.some(function (k) { return k.id === i; }) && !NM.some(function (x) { return x.id === i; }); })[0];
@@ -2060,7 +2074,7 @@
     var AMD = { step: 'はじめは選ぶ形とお手本つき。できてきたら、自分で書く・入力する形へ。', self: 'はじめから自分で入力。困ったら、自分で「ヒント」を押す。', pick: 'いつも選ぶ形。漢字の手がかりも出す。' }, RQD = { many: '戦いのたびに、毎回出る。', norm: '10回に1〜2回は、問題なしで進む。', few: '10回に2〜5回は、問題なしで進む。' };
     function ro(t, b, d) { return '<div class="adr"><b>' + t + '</b><div class="row">' + b + '</div><p class="sub">' + d + '</p></div>'; }
     function fold(k, t, h) { return '<details class="adf" data-f="' + k + '"' + (ADOPEN[k] ? ' open' : '') + '><summary>' + t + '</summary><div>' + h + '</div></details>'; }
-    return '<div class="panel noruby adp"><div class="adn">' + whose() + 'さんの設定</div><button class="go" id="os2">おすすめの設定を選ぶ<small>学年・年齢を選ぶだけ。あとは全部決まります</small></button>'
+    return '<div class="panel noruby adp">' + rimoBtn() + '<div class="adn">' + whose() + 'さんの設定</div><button class="go" id="os2">おすすめの設定を選ぶ<small>学年・年齢を選ぶだけ。あとは全部決まります</small></button>'
       + ro('助けの出し方', [['step', '少しずつ減らす'], ['self', 'はじめから自分で'], ['pick', 'いつも出す']].map(function (x) { return '<button class="opt" data-am="' + x[0] + '"' + (C.ansMode(s) === x[0] ? ' style="background:#ffd84d"' : '') + '>' + x[1] + '</button>'; }).join(''), AMD[C.ansMode(s)])
       + ro('問題の回数', [['many', '多め'], ['norm', 'ふつう'], ['few', '少なめ']].map(function (x) { return '<button class="opt" data-rq="' + x[0] + '"' + (C.restMode(s) === x[0] ? ' style="background:#ffd84d"' : '') + '>' + x[1] + '</button>'; }).join(''), RQD[C.restMode(s)])
       + ro('オートのボタン', [['1', '出さない'], ['', '出す']].map(function (x) { return '<button class="opt" data-kd="noauto" data-v="' + x[0] + '"' + (!!s.opt.noauto === !!x[0] ? ' style="background:#ffd84d"' : '') + '>' + x[1] + '</button>'; }).join(''), '「出す」にすると、主人公がひとりで進むボタンが、地図に出ます。')
@@ -2112,7 +2126,7 @@
     $$('.adf').forEach(function (d) { d.addEventListener('toggle', function () { ADOPEN[d.dataset.f] = d.open; }); }); on('#os2', osusumeSet);
     on('[data-kd]', function (b) { s.opt[b.dataset.kd] = !!b.dataset.v; re(); }); on('#kdp', function () { Shisei.request().then(function () { if ($('#kdp')) re(); }); });
     var re = function () { save(); var y = $('.scr').scrollTop; $('#ab').innerHTML = adult(); backup(); courseOn(); $('.scr').scrollTop = y; };
-    on('#yoru', function () { Yoru.adult(); }); on('[data-ne]', function (b) { s.opt.noneru = b.dataset.ne === '1'; C.neNow(s, today()); save(); re(); }); on('[data-nj]', async function (b) { if (!await grown()) return; C.neJudge(s, b.dataset.nj.slice(0, 10), b.dataset.nj.slice(10)); save(); re(); });
+    on('.adp .oyr', openRimo); on('#yoru', function () { Yoru.adult(); }); on('[data-ne]', function (b) { s.opt.noneru = b.dataset.ne === '1'; C.neNow(s, today()); save(); re(); }); on('[data-nj]', async function (b) { if (!await grown()) return; C.neJudge(s, b.dataset.nj.slice(0, 10), b.dataset.nj.slice(10)); save(); re(); });
     on('[data-mg]', function (b) { C.setMath(s, +b.dataset.mg, 1); re(); }); on('[data-kg]', function (b) { C.setKanji(s, +b.dataset.kg, 0); re(); }); on('[data-kn]', function (b) { C.setKana(s, +b.dataset.kn); re(); }); on('[data-rq]', function (b) { s.restQ = { m: b.dataset.rq }; re(); }); on('[data-am]', function (b) { C.setAns(s, b.dataset.am); re(); }); on('[data-wd]', function (b) { C.setWord(s, +b.dataset.wd); re(); }); on('#ck', check); resetOn();
     var a = $('#mf'), b = $('#kf'); if (a) a.addEventListener('change', function () { C.setMath(s, s.hero.grade, +a.value + 1); re(); }); b.addEventListener('change', function () { var g = C.kGrade(s); C.setKanji(s, g, Math.round(C.kanjiCount(KAN, g) * b.value / 3)); re(); }); paper(); weakHtml($('#wk')); jiPics();
   }

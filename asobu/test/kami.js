@@ -35,7 +35,7 @@ sv.once('listening', async () => {
     part('途中から', 'v.live={k:"mini",got:0};', [], async (p, X) => { await X.go(); is('前の日の途中があっても、先に紙', await X.see(), NEED); }),
     part('5歳', 'v.small={age:5,lv:{kazu:1,onaji:1,kotoba:1},n:0,adv:1};delete v.pack;', [], async (p, X) => { await X.go(); is('5歳は、紙なしで遊べる', (await X.see()).slice(0, 1).concat((await X.see())[2]), [true, '']); }),
     part('大人', 'v.oya=1;', [], async (p, X) => { await X.go(); is('大人の記録は止めない', (await X.see())[2], ''); }),
-    part('しない', 'v.opt.nokami=true;', [], async (p, X) => { await X.go(); is('決まりを切った子は、今までどおり', (await X.see())[0], true); is('大人が「する」にもどせる', await X.oya('紙を食べさせてから遊ぶ'), true); await p.locator('.ov button').first().click(); await p.waitForTimeout(600); is('もどすと、紙が先', await X.see(), NEED); }),
+    part('しない', 'v.opt.nokami=true;', [], async (p, X) => { await X.go(); is('決まりを切った子は、今までどおり', (await X.see())[0], true); is('大人が「する」にもどせる', await X.oya('紙を食べさせてから遊ぶ'), true); await p.locator('.oyh button').click(); await p.waitForTimeout(600); is('もどすと、紙が先', await X.see(), NEED); }),
     part('前の版の日', 'delete v.km;', [], async (p, X) => { await X.go(); is('決まりが入った日に もう遊んでいた子は、止めない', (await X.see())[0], true); }),
     part('残った宿題', '', [PK], async (p, X) => { await X.go(); const r = await X.see(); is('届いている宿題があれば、始められる', [r[0], r[2]], [true, '']); await p.click('#go'); await p.click('#ag'); await fd(p); is('食べさせた日になる', (await X.db()).km.d, D); await X.go(); is('途中でも遊べる', (await X.see())[0], true); }),
     part('撮った紙', '', [PK], async (p, X) => { await X.go('#taberu=' + PK.id + '&w=main'); await p.click('#ag', { timeout: 15000 }).catch(() => {}); await fd(p); is('撮った紙を食べると、冒険が始まる', (await X.db()).km.d, D); }),
