@@ -93,3 +93,5 @@
 .tc.walk:not(.out) .ar-a{display:none}
 @media(max-width:700px){.tc .lt-b{flex-wrap:wrap;justify-content:center;width:max-content}}
 .tc.aim .ar-a{outline:6px solid #ffe14d;animation:tc-aim .45s infinite alternate}@keyframes tc-aim{to{outline-offset:5px}}@media(prefers-reduced-motion:reduce){.tc.aim .ar-a{animation:none}}
+/* ドア・階段で へやが変わる時の 暗い幕 */
+.tc-veil{position:absolute;inset:0;z-index:30;background:#1d1830;opacity:0;pointer-events:none;transition:opacity .22s}.tc-veil.on{opacity:1}
