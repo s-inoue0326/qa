@@ -1511,7 +1511,7 @@ header #mateQ{margin:0}   /* 余白のない幅（スマホ）では、いつも
     var t=beKey(0), w=beLit(), n=BE.d.filter(function(d){ return d<t; }).length+(w?1:0), b=Math.floor(n/7), rest=(BE.next||[]).indexOf(t)>=0||(BE.today===t&&BE.rest), off=(BE.next||[]).indexOf(beKey(1))>=0, L='';
     for (var i=0;i<5;i++) L+='<i class="'+(i<w?'on':'')+'"></i>';
     el.innerHTML='<div class="h">🏙 お子さんの街の、お父さんの建物</div><p>勉強した日 <b>'+n+'日</b>。'+(b?'建物が'+b+'つできました。':'')+'あと'+(7-n%7)+'日で、'+(b?'次':'1つ目')+'の建物ができます。</p>'+
-      '<p><span class="muted">窓の明かり（20問で1つ）</span> <span class="lit" role="img" aria-label="窓の明かり '+w+'／5">'+L+'</span></p><p>'+(w?'今日の分は、明日お子さんの街に届きます。':rest?'今日は休みの日です。':'今日の分は、まだありません。このまま終わると、明日の街では工事が止まって見えます。')+'</p>'+
+      '<p><span class="muted">窓の明かり（20問で1つ）</span> <span class="lit" role="img" aria-label="窓の明かり '+w+'／5">'+L+'</span></p><p>'+(w?'今日の分は、明日お子さんの街に届きます。':rest?'今日は休みの日です。':'今日の分は、まだありません。このまま終わると、明日の街では工事が止まって見えます。')+'</p>'+(BE.clap>0?'<p>お子さんからの拍手 👏 '+(+BE.clap)+'回</p>':'')+
       '<button class="second" id="beOff" aria-pressed="'+off+'">'+(off?'明日は休み（取り消す）':'明日は休みにする')+'</button>';
     $('beOff').onclick=function(){ api('beRest',{d:beKey(1),on:!off}).then(function(r){ beGot(r); toast(off?'明日の休みを取り消しました':'明日を休みにしました。お子さんの街では、休みの絵になります',3200); }).catch(function(e){ toast('休みを変えられませんでした：'+errMsg(e),4000); }); }; }
   function homeWeek(){ var el=$('weekCard'); if (!el) return; var c=homeWeekDays(), today=(new Date().getDay()+6)%7, d=(c&&c.d)||{};
