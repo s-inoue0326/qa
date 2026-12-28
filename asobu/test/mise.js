@@ -24,8 +24,10 @@ if (!C.wear(s, G.find(R.items, 'w0')) || s.hero.w !== 'w0' || !C.wear(s, G.find(
 s = C.newSave(3); delete s.have; s.hero.w = 'w3'; s.hero.a = 'a3'; C.upgrade(s); if (['w0', 'w13', 'w14', 'w1', 'w2', 'w7', 'w3', 'a1', 'a2', 'a3'].some(function (x) { return !s.have[x]; }) || s.have.w15 || s.have.w8 || s.have.a4) ng('前の記録の引きつぎ ' + Object.keys(s.have));
 // 武器の強さは、レベルの順に必ず上がり、前からある武器の間に入る
 var W = C.items('w'), top = 0; W.forEach(function (x, j) { if (j && (x.v < W[j - 1].v || x.lv < W[j - 1].lv)) ng('武器の順 ' + x.id); if (x.day > 2.5) return; if (x.coin < top) ng('値段の順 ' + x.id); top = x.coin; });
+// レベルの上限が999になった時：買えるレベルが順に広がり、値段は5けたまで
+(function () { var R9 = J('data/rules.json'); R9.level.max = 999; var C9 = require('../js/core.js').make(R9, G, A, require('../js/kyouka.js')), W9 = C9.items('w'); W9.forEach(function (x, j) { if (j && x.lv < W9[j - 1].lv || x.coin > 99999) ng('999の武器 ' + x.id + ' ' + x.lv + ' ' + x.coin); }); if (W9[W9.length - 1].lv < 900) ng('999まで広がっていない'); if (process.argv[2] === 'hyou') R9.items.forEach(function (x) { if (x.coin) console.log('| ' + [x.name, G.find(R.items, x.id).lv, x.lv, x.coin, x.day || '半日もかからない'].join(' | ') + ' |'); }); })();
 // 値段：その時いちばんよい物が、レベル8からは 1日にかせぐコイン（nedan.base）の1.5日分より安くならない。はした金で買えない（本人 2026-12-28）
-R.items.forEach(function (x) { if (x.lv >= 8 && x.coin < 1.45 * R.nedan.base * (1 + (x.lv - 1) * R.coinPerFoeLv)) ng('安すぎる ' + x.id + ' ' + x.coin); if (x.coin && x.coin > 30 && !x.day) ng('day が無い ' + x.id); }); if (W[W.length - 1].id !== 'w12') ng('いちばん強い武器が変わった');
+R.items.forEach(function (x) { if (x.lv >= 8 && x.coin < 1.45 * R.nedan.base * C.coinMul(x.lv)) ng('安すぎる ' + x.id + ' ' + x.coin); if (x.coin && x.coin > 30 && !x.day) ng('day が無い ' + x.id); }); if (W[W.length - 1].id !== 'w12') ng('いちばん強い武器が変わった');
 
 // 道具：手番・問題・ランプを変えない、1つの戦いで2つまで、MPの物は1つまで、外れても力の木の実は残る、掛け合わせない
 s = C.newSave(4); s.friend = 'p1'; s.friends = ['p1']; s.hero.lv = 20; s.tool = { big: 3, mizu: 2, mamori: 5, chikara: 5 }; s.pot = 3; var bs = C.bossId(s), B = C.startBattle(s, 7, bs, false), L = JSON.stringify(B.lamp), t0 = B.turn;

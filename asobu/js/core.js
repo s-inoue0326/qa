@@ -222,7 +222,7 @@
 
     C.win = function (s, n, id, wild, B) {                                   // 1体に勝った。もらえる物を返す
       if (B.over !== 'win' || !(B.ask > B.turn) || (B.lamp && B.lamp.ok < B.lamp.need)) throw new Error('かっていない');
-      var m = mon(id), K = R.tiers[m.tier], boss = C.isBoss(id), md = C.mode(s), coin = Math.round(K.coin * (1 + (C.foeLv(s, n, boss) - 1) * R.coinPerFoeLv) * md.coin * (boss ? 1 : W.rate(C.chap(s), id).coin)), pot = s.pot < R.heal.max && G.rng(nextSeed(s))() < R.heal.drop * md.drop;
+      var m = mon(id), K = R.tiers[m.tier], boss = C.isBoss(id), md = C.mode(s), coin = Math.round(K.coin * C.coinMul(C.foeLv(s, n, boss)) * md.coin * (boss ? 1 : W.rate(C.chap(s), id).coin)), pot = s.pot < R.heal.max && G.rng(nextSeed(s))() < R.heal.drop * md.drop;
       s.bag[m.type] += K.mat; s.coin += coin; if (pot) s.pot++; var first = !s.beaten[id]; s.beaten[id] = (s.beaten[id] || 0) + 1; if (!wild) delete s.tries[n];
       if (wild && !boss) C.taleAdd(s, 'calm');
       if (boss) { T.bossWon(s.hero); if (T.eggGet(s.hero, s.friends)) news(s, 'egg'); }
@@ -477,7 +477,7 @@
     };
     C.taleHear = function (s) { s.tale.on = true; s.tale.n = 0; };
     C.taleAdd = function (s, kind) { var t = C.tale(s); if (t && t.phase === 'do' && t.ask.kind === kind) s.tale.n++; };      // 進んだ。ちがう種類の頼みなら何もしない
-    C.taleReport = function (s) { if (C.tale(s).phase !== 'report') return 0; var c = Math.round(A.tale.coin * R.tiers.s.coin * (1 + (s.hero.lv - 1) * R.coinPerFoeLv) * C.mode(s).coin); s.tale.i++; s.tale.on = false; s.tale.n = 0; s.coin += c; return c; };
+    C.taleReport = function (s) { if (C.tale(s).phase !== 'report') return 0; var c = Math.round(A.tale.coin * R.tiers.s.coin * C.coinMul(s.hero.lv) * C.mode(s).coin); s.tale.i++; s.tale.on = false; s.tale.n = 0; s.coin += c; return c; };
     C.records = function (s) { return [A.tale.first].concat(A.tale.list.map(function (c) { return c.end; })).slice(0, s.hero.won).map(function (e) { return e.filter(function (x) { return x.by === 'rec'; })[0].say; }); };   // 集めた「塔の記録」
     C.mustWrite = function (s) { return !s.opt.free && (s.dodged || 0) >= R.guard.dodgeRow; };
     C.guarded = function (s, dodge) { s.dodged = dodge ? (s.dodged || 0) + 1 : 0; };
@@ -608,7 +608,10 @@
 
     // ---- かう（そうびと くすりは まちの おみせで コインで。ブロックは おうちだけに使う） ----
     // 武器と防具の値段（rules.json の nedan）。day＝何日分のコインか。敵のコインと同じ式で、レベルといっしょに上がる
-    C.nedan = function (it) { var v = R.nedan.base * it.day * (1 + (it.lv - 1) * R.coinPerFoeLv), u = v < 100 ? 10 : v < 1000 ? 50 : v < 10000 ? 100 : 500; return Math.round(v / u) * u; };
+    // コインの倍率。敵のコイン・洞窟・物語・値段が、全部これを使う。レベル100までは coinPerFoeLv ずつ、100より上は ゆるく（けた数が増えすぎないように）
+    C.coinMul = function (lv) { return 1 + (Math.min(lv, 100) - 1) * R.coinPerFoeLv + Math.max(0, lv - 100) * R.nedan.over; };
+    C.nedan = function (it) { var v = R.nedan.base * it.day * C.coinMul(it.lv), u = v < 100 ? 10 : v < 1000 ? 50 : v < 10000 ? 100 : 500; return Math.round(v / u) * u; };
+    if (R.level.max > 100) R.items.forEach(function (i) { if (i.hi) i.lv = i.hi; });   // レベルの上限が999になったら、買えるレベルも広げた方（hi）に替わる
     R.items.forEach(function (i) { if (i.day) i.coin = C.nedan(i); });
     C.items = function (k) { return R.items.filter(function (i) { return i.k === k && !i.wait && !i.off; }); };   // 並びは表の順。wait＝絵がまだ無い物
     // s.have＝買った武器と服。買った物は残り、いつでも持ち替えられる。?v=74 より前の記録は、今の装備までの物を全部持っていることにする（前は店の順に買う決まりだったため。add＝後から増やした物）
