@@ -38,7 +38,7 @@
   // 電話などに音を取られた（interrupted）口は、起きても音が出ないことがある。次にさわった時に作り直す
   function watch(g) { g.addEventListener('statechange', function () { if (g !== GA) return; if (g.state === 'interrupted') redo = true; else if (g.state === 'running') fails = 0; }); }
   var gone = false;                              // pagehide の後、もどるまで。この時、document.hidden がまだ false のことがある
-  var fails = 0, madeAt = 0;                   // fails＝続けて何回、起きなかったか。madeAt＝いまの口を作った時
+  var fails = 0, madeAt = 0, cnt = null;       // fails＝続けて何回、起きなかったか。madeAt＝いまの口を作った時。cnt＝もう数えた口
   var redo = false, renewed = 0, played = 0, hidAt = 0, seenT = -1, seenAt = 0;
   function on() { return S.on || !!(root.Bgm && root.Bgm.on); }
   function hidden() { return !!document.hidden || gone || !!(root.Yoru && root.Yoru.on()); }   // 夜の画面（yoru.js）の間も、音楽と効果音を止める
@@ -51,7 +51,7 @@
     if (!on() || hidden()) return;
     var ua = root.navigator && root.navigator.userActivation; if (redo && GA && e && e.type === 'touchend' && ua && !ua.isActive) return S.unlock();   // 画面をなぞった後の指ばなしは、音を始めてよい操作に数えられない。古い口を閉じず、次に押した時に作り直す
     if (!GA || !redo || fails >= 3 && Date.now() - madeAt < 20000) S.unlock(); else S.renew(); if (root.Bgm && root.Bgm.touch) root.Bgm.touch(); var g = GA; if (!g || g.state === 'running') return;
-    setTimeout(function () { if (g !== GA || g.state === 'running' || hidden()) return; if (!redo) fails++; redo = true; }, 500);   // 1つの口につき1回だけ数える
+    setTimeout(function () { if (g !== GA || g.state === 'running' || hidden()) return; if (g !== cnt) { cnt = g; fails++; } redo = true; }, 500);   // 1つの口につき1回だけ数える
   }
   ['touchend', 'click', 'keydown'].forEach(function (k) { document.addEventListener(k, wake, true); });
   function back() { if (hidden()) return; if (GA && hidAt) redo = true; hidAt = 0; S.unlock(); }
@@ -72,7 +72,8 @@
   setInterval(function () {
     if (!mute()) { bad = 0; if (sg) { sg.remove(); sg = null; } return; } if (!bad) bad = Date.now(); if (sg && sg.isConnected || Date.now() - bad < 2500 || !document.body) return;
     sg = document.createElement('button'); sg.id = 'otob'; sg.type = 'button'; sg.className = 'novb'; sg.textContent = '🔇 押すと音が出る';
-    sg.addEventListener('click', function (e) { e.stopPropagation(); if (GA && GA.state !== 'running') S.renew(); else S.unlock(); }); document.body.appendChild(sg);
+    sg.addEventListener('click', function (e) { e.stopPropagation(); });   // 起こす・作り直すのは wake（さわった時に、ボタンより先に動く）の1か所だけ。ここでも作り直すと、起きなかった回数を数えられない
+    document.body.appendChild(sg);
   }, 400);
   // 設定の「音を直す」。新しい口に替えて、音を1つ鳴らす。さわった時に呼ぶこと
   // 音を始められたかを返す（2秒待ってもだめなら false）。本当に聞こえたかは分からないので、画面で聞く

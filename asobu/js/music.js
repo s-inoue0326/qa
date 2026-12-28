@@ -24,18 +24,18 @@
   // clock.js の口（AudioContext）が何回作り直しても起きない iPad のために、動画と同じ仕組み（Audio の部品）で曲だけ鳴らす。効果音は鳴らない
   // iPad では、この部品の音量を変えられない（いつも最大）。大きな音にしないため、mp3 の中の「音の大きさ」の数（global_gain、1つで約1.5dB）を、鳴らす前に書きかえる
   var E = null, eKey = '', eName = null, eBad = 0;
-  function quiet(a, k) {                         // a＝mp3（MPEG1 Layer3）、k＝大きさ（1でそのまま）。書きかえた数を返す
+  function quiet(a, k) {                         // a＝mp3（MPEG1 Layer3）、k＝大きさ（1でそのまま）。書きかえた数を返す。1つでも知らない形のかたまりがあれば0（そこだけ元の大きな音で鳴るため、鳴らさない）
     var b = new Uint8Array(a), d = Math.round(4 * Math.log2(k)), i = 0, n = 0, BR = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320], SR = [44100, 48000, 32000];
     if (b[0] === 73 && b[1] === 68 && b[2] === 51) i = 10 + (b[6] << 21 | b[7] << 14 | b[8] << 7 | b[9]);
     while (i + 40 < b.length) {
-      var br = BR[b[i + 2] >> 4], sr = SR[b[i + 2] >> 2 & 3]; if (b[i] !== 255 || b[i + 1] !== 0xfb || !br || !sr) { i++; continue; }   // 0xfb＝Layer3・検査の数なし
+      var br = BR[b[i + 2] >> 4], sr = SR[b[i + 2] >> 2 & 3]; if (b[i] !== 255 || b[i + 1] !== 0xfb || !br || !sr) { if (b.length - i > 600) n = 0; break; }   // 0xfb＝Layer3・検査の数なし
       var one = b[i + 3] >> 6 === 3, c = one ? 1 : 2, p0 = one ? 18 : 20;
       for (var g = 0; g < 2 * c; g++) { var p = (i + 4) * 8 + p0 + g * 59 + 21, q = p >> 3, s = 8 - (p & 7), w = b[q] << 8 | b[q + 1], v = w >> s & 255; if (v) { v = Math.max(1, Math.min(255, v + d)); w = w & ~(255 << s) | v << s; b[q] = w >> 8; b[q + 1] = w & 255; n++; } }
       i += Math.floor(144000 * br / sr) + (b[i + 2] >> 1 & 1);
     }
     return { b: b, n: n };
   }
-  function elGo() { if (E && E.src && E.paused && eName) { var p = E.play(); if (p && p.catch) p.catch(function () {}); } }   // さわる前は断られる。つぎにさわった時（touch）に、もう一度
+  function elGo() { if (!B.on || !want || !root.Sound.stuck()) return; if (E && E.src && E.paused && eName) { var p = E.play(); if (p && p.catch) p.catch(function () {}); } }   // さわる前は断られる。つぎにさわった時（touch）に、もう一度
   function elStop() { if (E && !E.paused) E.pause(); }
   function elTick() {
     var x = SAME[want] || [want, 1], k = vol() * root.Sound.ALL, key = want + '/' + k.toFixed(3); if (Date.now() < eBad) return;
