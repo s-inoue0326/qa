@@ -567,7 +567,7 @@
     document.body.appendChild(o);
   }
   // 親のリモコン（../enkaku/）を開くボタン。開けるのは、勉強アプリにつないだ端末（親のスマホ）だけ。お子さんの端末には親の鍵が無いので、開かずに、どこで開くかだけを伝える（鍵は、ここでは読まない・残さない）
-  function oyaPhone() { return !!(window.Hikae && Hikae.full && Hikae.full()); }
+  function oyaPhone() { return !!(window.Hikae && (Hikae.full && Hikae.full() || Hikae.rimo && Hikae.rimo())); }
   function rimoBtn() { return '<button class="oyr noic" data-go="rimo"><svg viewBox="0 0 40 60" aria-hidden="true"><rect x="7" y="2" width="26" height="56" rx="8" fill="#fff" stroke="#0f3d7a" stroke-width="3"/><circle cx="20" cy="14" r="6" fill="#e0392b"/><g fill="#1f6fd0"><circle cx="14" cy="29" r="3.4"/><circle cx="26" cy="29" r="3.4"/><circle cx="14" cy="39" r="3.4"/><circle cx="26" cy="39" r="3.4"/></g><rect x="12" y="47" width="16" height="5" rx="2.5" fill="#f2b705"/></svg><span><b>親のリモコン</b><small>' + (oyaPhone() ? 'ゲームを止める・終わる時間を決める' : '親のスマホで開きます') + '</small></span><u aria-hidden="true">' + (oyaPhone() ? '▶' : '') + '</u></button>'; }
   async function openRimo() { if (oyaPhone()) { await save(); location.href = '../enkaku/'; return; } await ask('<span class="noruby">この端末では、親のリモコンは開きません。<div class="sub">お子さんが操作できないようにするためです。<br>勉強アプリを使っている、お父さん・お母さんのスマホで、モンブロの「おうちの方へ」から開いてください。</div></span>', ['わかった'], 'novb'); }
   // 記録を替える（おとな向け）。替えたら、この端末を使う子の記録として覚える。前の記録は残る
