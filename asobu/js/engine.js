@@ -14,12 +14,13 @@
     if (opt.tier) { var T = R.tiers[opt.tier]; o.hp *= T.hp; o.atk *= T.atk; o.mag *= T.atk; }
     if (opt.stage) { ['hp', 'atk', 'def', 'spd', 'mag'].forEach(function (k) { o[k] *= 1 + (opt.stage - 1) * R.stageBonus; }); }
     if (opt.st) Object.keys(opt.st).forEach(function (k) { o[k] *= opt.st[k]; });          // モンスター1体ずつの ちがい（rules.monsters の st）
+    var it = function (k) { return opt[k] && find(R.items, opt[k]) || {}; };   // 知らない番号（新しい版で買った物）は、着けていないのと同じ
     var W = opt.w && find(R.items, opt.w); if (W) { o.atk += W.v; ['spd', 'mag'].forEach(function (k) { o[k] += W[k] || 0; }); }
-    if (opt.a) o.def += find(R.items, opt.a).v; if (opt.f) o.spd += find(R.items, opt.f).v; var K = opt.h && find(R.items, opt.h);
-    if (b.mp) o.mp = b.mp[0] + (lv - 1) * b.mp[1] + (W && W.mp || 0) + (K ? K.v : 0);
+    if (opt.a) o.def += it('a').v || 0; if (opt.f) o.spd += it('f').v || 0; var K = it('h').v || 0;
+    if (b.mp) o.mp = b.mp[0] + (lv - 1) * b.mp[1] + (W && W.mp || 0) + K;
     Object.keys(o).forEach(function (k) { o[k] = Math.round(o[k]); }); o.lv = lv; if (opt.role) o.role = opt.role;
     if (W && W.type) o.wt = W.type; if (W && W.any) o.any = W.any;
-    if (opt.s) o.gd = find(R.items, opt.s).g; if (opt.o) { var O = find(R.items, opt.o); o.res = O.res; o.resR = O.rate; }   // たて：守った時の倍／おまもり：その属性の攻撃の倍
+    if (it('s').g) o.gd = it('s').g; if (it('o').res) { o.res = it('o').res; o.resR = it('o').rate; }   // たて：守った時の倍／おまもり：その属性の攻撃の倍
     return o;
   }
   function typeRate(R, a, d) { if (!a || !d) return 1; return R.beats[a] === d ? R.typeUp : R.beats[d] === a ? R.typeDown : 1; }

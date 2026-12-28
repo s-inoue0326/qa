@@ -13,7 +13,7 @@
     var KR = typeof module !== 'undefined' ? require('./karuku.js') : root.Karuku;   // 手前で軽くする
     C.TYPES = TYPES; C.mon = mon; C.nextSeed = nextSeed; C.Kyouka = K; C.sg = (typeof module !== 'undefined' ? require('./sagashi.js') : root.Sagashi).make(R, C, T, dayNo);   // sg＝宿題の合間の苦手さがし
 
-    C.VER = 33;                                                      // 記録の形の版。形を変えたら上げて、C.upgrade で直す
+    C.VER = 34;                                                      // 記録の形の版。形を変えたら上げて、C.upgrade で直す
     C.newBag = function () { var o = {}; TYPES.forEach(function (t) { o[t] = 0; }); return o; };
     C.newSave = function (seed) {
       return { v: 1, seed: seed >>> 0, hero: Object.assign({ name: 'アオ', w: C.items('w')[0].id, a: 'a1', kind: 'boy', wear: 'fudan', hair: 'twin5' }, T.create()), set: {}, boss: {}, friend: '', friends: [], names: {},
@@ -630,7 +630,7 @@
     // s.sb＝装備が6種類になった後の記録。前は「よろい」だったナミノカブト・ダイチノタテを新しい種類へ移し、代わりのよろいを渡す（守りは下がらない）。s.sbn＝お知らせする物
     C.KINDS = ['w', 'h', 'a', 's', 'f', 'o'];
     C.haveInit = function (s) {
-      if (!s.have) { var H = s.have = {}, now = G.find(R.items, s.hero.w), A0 = ['a1', 'a2', 'a3', 'a4', 'a5', 'a6']; C.items('w').forEach(function (x) { if (x.id === s.hero.w || !x.add && now && x.v <= now.v) H[x.id] = 1; }); A0.slice(0, A0.indexOf(s.hero.a) + 1).concat(s.hero.a).forEach(function (id) { H[id] = 1; }); }
+      if (!s.have) { var H = s.have = {}, now = G.find(R.items, s.hero.w), A0 = ['a1', 'a2', 'a3', 'a4', 'a5', 'a6']; C.items('w').forEach(function (x) { if (x.id === s.hero.w || !x.add && now && x.v <= now.v) H[x.id] = 1; }); A0.slice(0, A0.indexOf(s.hero.a) + 1).concat(s.hero.a || []).forEach(function (id) { H[id] = 1; }); }
       if (s.sb) return; s.sb = 1; [['a3', 'b1'], ['a4', 'b6']].forEach(function (m) { if (!s.have[m[0]]) return; s.have[m[1]] = 1; s.hero[G.find(R.items, m[0]).k] = m[0]; if (s.hero.a === m[0]) s.hero.a = m[1]; (s.sbn = s.sbn || []).push(m); });
     };
     // 強さの順番。おまもりは、今の章の敵の属性に効く物ほど上
