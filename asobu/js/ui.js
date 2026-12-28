@@ -812,7 +812,7 @@
   function raceSlot(f) { var b = s.raceBest || {}, d = new Date(), t = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); return ['_to', '_tc'].reduce(function (n, k) { var o = b[k]; return !o || !f(o.d === t && o.sm === !!s.small, k) ? n : n + (o.cup && o.cup.log || []).concat(o.log || []).filter(function (x) { return x.ok && !x.again; }).length; }, 0); }
   function raceKept() { return raceSlot(function (go) { return go; }); }
   // 続けなかった分（日が変わった・年の設定が変わった）：続きには使えないので、合っていた分のコインを、次に来た時に渡して消す
-  function raceOld(e) { var ks = [], n = raceSlot(function (go, k) { if (!go) ks.push(k); return !go; }); if (!ks.length) return; ks.forEach(function (k) { delete s.raceBest[k]; }); s.coin += n * e.coin; save(); if (n) toast('前の問題の分　コイン ＋' + n * e.coin); }
+  function raceOld(e) { var ks = [], day = '', n = raceSlot(function (go, k) { if (!go) ks.push(k); return !go; }); if (!ks.length) return; ks.forEach(function (k) { day = s.raceBest[k].d || day; delete s.raceBest[k]; }); n = C.raceOld(s, n, day, today(), e); save(); if (n) toast('前の問題の分　コイン ＋' + n); }
   function payOld(e, L) { if (!L.sn && L.got) { C[e.kind + 'Done'](s, L.got, today(), e); L.got = 0; } }   // 途中へ戻せない版：答えた分のコインを先に渡して、入口から
   var LOOK = {                                   // 出来事の見た目
     battle: function (e, hx) { if (hidden(e)) return null; var id = foeOf(e), d = isDone(e), a = foeArt(id); return { img: img(d ? a.smile : a.wild), size: C.isBoss(id) ? 3.4 : 2, dy: C.isBoss(id) ? 0.25 : 0, flat: C.isBoss(id), live: true, flip: hx > (d ? e.after : e.at)[0] + 0.5 }; },
