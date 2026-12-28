@@ -9,11 +9,11 @@
   'use strict';
   var MIN = 60000, DAY = 1440 * MIN, JST = 540 * MIN;
   var K = { end: 1080, open: 360, dusk: 120, full: 30, soon: [10, 3], hard: 5, ends: [1020, 1050, 1080, 1110, 1140, 1170, 1200, 1230, 1260], opens: [300, 360, 420] };   // 分。end 終わる（18:00）、open 朝に開く、dusk 何分前から暮れ始めるか、full 何分前に夜になりきるか、soon お知らせ、hard 必ず止めるまで
-  // now の時の様子。c＝大人が決めた物 { end, open, off: 止めない, ext: 今夜だけ延ばした時刻（ms） }
+  // now の時の様子。c＝大人が決めた物 { end, open, off: 止めない, ext: 今日だけ変えた終わりの時刻（ms） }
   // left＝終わりまで（ms。0以下＝夜。止めない時は Infinity）、stop＝終わる時刻、next＝次に開く時刻、dark＝0（昼）〜1（夜）
   function state(now, c) {
     c = c || {}; var e = K.ends.indexOf(c.end) < 0 ? K.end : c.end, o = K.opens.indexOf(c.open) < 0 ? K.open : c.open, d0 = Math.floor((now + JST) / DAY) * DAY - JST, m = (now - d0) / MIN, early = m < o;
-    var from = d0 + e * MIN - (early ? DAY : 0), next = d0 + o * MIN + (early ? 0 : DAY), stop = c.ext > from && c.ext <= next ? c.ext : from;
+    var from = d0 + e * MIN - (early ? DAY : 0), next = d0 + o * MIN + (early ? 0 : DAY), stop = c.ext > next - DAY && c.ext <= next ? c.ext : from;   // 今日だけの時刻は、早くもできる（親のリモコンの「今日だけ 17:00」）
     return { from: from, next: next, stop: stop, left: c.off || stop >= next ? Infinity : stop - now, dark: early ? 1 : Math.max(0, Math.min(1, (m - (e - K.dusk)) / (K.dusk - K.full))) };
   }
   function mix(a, b, t) { return a + (b - a) * t; }
@@ -141,10 +141,10 @@
     });
     function row(k, l, f) { return '<div class="yrg">' + l.map(function (x) { return '<button class="noic' + (f(x[0]) ? ' y' : '') + '" data-k="' + k + '" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>'; }
     function draw() {
-      c = read(); s = state(now(), c); var e = c.off ? 0 : K.ends.indexOf(c.end) < 0 ? K.end : c.end, p = K.opens.indexOf(c.open) < 0 ? K.open : c.open, x = s.stop > s.from, t = new Date(s.stop + JST), y = o.firstChild.scrollTop;
+      c = read(); s = state(now(), c); var e = c.off ? 0 : K.ends.indexOf(c.end) < 0 ? K.end : c.end, p = K.opens.indexOf(c.open) < 0 ? K.open : c.open, x = s.stop !== s.from, t = new Date(s.stop + JST), y = o.firstChild.scrollTop;
       o.firstChild.innerHTML = '<h2>夜の終わりの時刻</h2><p><b>' + (c.off ? '止めません（暗くはなります）' : s.stop >= s.next ? '今夜は、朝まで止めません' : (x ? '今夜は ' : '毎日 ') + hm(t.getUTCHours() * 60 + t.getUTCMinutes()) + ' に終わり、朝 ' + hm(p) + ' に開きます') + '</b><br>この端末だけの設定です。</p>'
         + (s.left <= 0 ? '<h3>明日の宿題を入れる</h3><div class="yrg"><button class="noic" data-k="cam">宿題の紙を撮る</button><span style="font-size:16px;align-self:center">ゲームは夜のまま</span></div>' : '')
-        + (c.off ? '' : '<h3>今夜だけ長くする</h3>' + row('ext', [[30, '30分'], [60, '1時間'], [0, '朝まで']].concat(x ? [[-1, '長くするのをやめる']] : []), function (v) { return v === 0 && s.stop >= s.next; }))
+        + (c.off ? '' : '<h3>今夜だけ長くする</h3>' + row('ext', [[30, '30分'], [60, '1時間'], [0, '朝まで']].concat(x ? [[-1, 'いつもの時刻にもどす']] : []), function (v) { return v === 0 && s.stop >= s.next; }))
         + '<h3>毎日の終わり</h3>' + row('end', K.ends.map(function (m) { return [m, hm(m)]; }).concat([[0, '止めない']]), function (v) { return v === e; }) + '<h3>朝に開く時刻</h3>' + row('open', K.opens.map(function (m) { return [m, hm(m)]; }), function (v) { return v === p; }) + '<div class="yrg z"><button class="noic y" data-k="x">閉じる</button></div>'; o.firstChild.scrollTop = y;
     } draw();
   };
@@ -153,13 +153,13 @@
   X.start = function (o) { O = o; if (on && box) { show(false); } tick(); };
   X.end = function () { var c = read(); return K.ends.indexOf(c.end) < 0 ? K.end : c.end; };   // 毎日の終わり（分）
   // 親のリモコン（../enkaku/）から。受け取るのは enkaku.js。変えたら true、形がちがえば何も変えずに false
-  // end＝毎日の終わり（分。K.ends のどれか。0＝止めない）、open＝朝に開く時刻（分。K.opens のどれか）、today＝その日だけ延ばす '2026-12-28/1110'（日／分。1440＝朝まで、0＝取り消し。日がちがえば入れない）
+  // end＝毎日の終わり（分。K.ends のどれか。0＝止めない）、open＝朝に開く時刻（分。K.opens のどれか）、today＝その日だけの終わり '2026-12-28/1110'（日／分。毎日の終わりより早くてもよい。1440＝朝まで、0＝取り消し。日がちがえば入れない）
   X.set = function (o) {
     var w = {}, t, c = read(), n = now(), s0 = state(n, c), long = s0.stop >= s0.next; if (!o || !Object.keys(o).length || !Object.keys(o).every(function (k) { return k === 'end' || k === 'open' || k === 'today'; })) return false; if ('end' in o) { if (o.end !== 0 && K.ends.indexOf(o.end) < 0) return false; if (o.end) { w.end = o.end; w.off = 0; } else w.off = 1; if (c.off ? o.end : o.end !== X.end()) w.ext = 0; }   // 同じ値がもう一度届いても、延ばした分は消さない
-    if ('open' in o) { if (K.opens.indexOf(o.open) < 0) return false; w.open = o.open; if (long && !('ext' in w)) w.ext = state(n, Object.assign({}, c, w)).next; } if ('today' in o) { var s1 = state(n, Object.assign({}, c, w, { ext: 0 })); t = today(o.today, n, s1.next); if (t === null || t && t <= s1.from) return false; w.ext = t; } write(w); return true;   // 終わりより早い時刻には、できない
+    if ('open' in o) { if (K.opens.indexOf(o.open) < 0) return false; w.open = o.open; if (long && !('ext' in w)) w.ext = state(n, Object.assign({}, c, w)).next; } if ('today' in o) { var s1 = state(n, Object.assign({}, c, w, { ext: 0 })); t = today(o.today, n, s1.next); if (t === null || t && t <= s1.next - DAY) return false; w.ext = t; } write(w); return true;   // 朝に開くより前の時刻には、できない
   };
-  // 今の値。stop＝今夜の終わり（ms。止めない時は 0）、today＝今日だけ延ばしている終わり（分。無ければ 0、朝まで＝1440）
-  X.get = function () { var c = read(), n = now(), s = state(n, c), d0 = Math.floor((n + JST) / DAY) * DAY - JST, x = !c.off && s.stop > s.from; return { end: c.off ? 0 : X.end(), open: K.opens.indexOf(c.open) < 0 ? K.open : c.open, off: c.off ? 1 : 0, stop: s.left === Infinity ? 0 : s.stop, today: !x ? 0 : s.stop >= s.next ? 1440 : Math.round((s.stop - d0) / MIN) }; };
+  // 今の値。stop＝今夜の終わり（ms。止めない時は 0）、today＝今日だけ変えている終わり（分。無ければ 0、朝まで＝1440）
+  X.get = function () { var c = read(), n = now(), s = state(n, c), d0 = Math.floor((n + JST) / DAY) * DAY - JST, x = !c.off && s.stop !== s.from; return { end: c.off ? 0 : X.end(), open: K.opens.indexOf(c.open) < 0 ? K.open : c.open, off: c.off ? 1 : 0, stop: s.left === Infinity ? 0 : s.stop, today: !x ? 0 : s.stop >= s.next ? 1440 : Math.round((s.stop - d0) / MIN) }; };
   X.on = function () { return on; };                                          // 夜の画面が出ているか（clock.js が音を止めるのにも使う）
   X.late = function () { return !free() && st().left <= K.soon[1] * MIN; };    // 新しい遊びを始めない時間か
   // 問題を出す前に呼ぶ。終わりの時刻を過ぎていたら、夜の画面にして待つ（大人が延ばしたら、そこから続く）
