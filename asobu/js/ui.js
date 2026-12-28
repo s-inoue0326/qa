@@ -388,7 +388,7 @@
       }
       if (Yomu.of('ok').some(function (p) { return !p.own; })) { await Pack.own(); claim(); Yomu.of('ok').forEach(function (p) { if (!p.own) { p.st = 'ng'; p.why = '問題を出せませんでした。もう一度撮ってください。'; } }); continue; }
       if (fresh(Yomu.of('ng')).length || !got && fresh(Yomu.bad()).length) { i = await nope(got); if (me !== scene) return off(); if (i === 'again') continue; if (i === 'cam') { off(); return toToru(); } if (!got) { off(); await Yomu.end(); return home(); } }
-      var pl = Yomu.of('play')[0]; if (pl && (!got || await ask('点つなぎや めいろの紙も、あるよ。', ['遊ぶ', '今日はおしまい']) === 0)) { if (me !== scene) return off(); off(); ASOBI = { k: pl.raw.kind, lv: pl.raw.lv == null ? null : Math.min(Yubi.LV[pl.raw.kind] - 1, +pl.raw.lv) }; if (J.ate) ASOBI.ate = 1; if (Yomu.of('ng').some(function (p) { return p.told && p.re; })) fresh(Yomu.list()).forEach(Yomu.drop); else await Yomu.end(); if (me !== scene) return; if (!KP) delete s.live; asobi(); if (KP) { s.live = KP; save(); } return; } if (me !== scene) return off();
+      var pl = Yomu.of('play')[0]; if (pl && (!got || await ask('点つなぎや めいろの紙も、あるよ。', ['遊ぶ', '今日はおしまい']) === 0)) { if (me !== scene) return off(); off(); var AS = { k: pl.raw.kind, lv: pl.raw.lv == null ? null : Math.min(Yubi.LV[pl.raw.kind] - 1, +pl.raw.lv) }; if (J.ate) AS.ate = 1; if (Yomu.of('ng').some(function (p) { return p.told && p.re; })) fresh(Yomu.list()).forEach(Yomu.drop); else await Yomu.end(); if (me !== scene) return; ASOBI = AS; if (!KP) delete s.live; asobi(); if (KP) { s.live = KP; save(); } return; } if (me !== scene) return off();
       await Yomu.end(); if (!got) { off(); return home(); } break;
     }
     // 苦手さがし（sagashi.js）：宿題の合間に、ほかの単元の問題を1問だけ。残りの数は変えない
@@ -1572,7 +1572,7 @@
   }
   // 5・6さい の1問（数える・かたち・ことば。chiisai.js）。どの画面でも、算数や漢字の代わりに出る。返す物は quizBox と同じ形
   // 指で線を引く1問（てんつなぎ・かずつなぎ・めいろ）。広い所がいるので、戦いの上に画面いっぱいで出す。「べつの もんだい」で、いつもの4択へ（まちがいには数えない）
-  function paper() { var k = s.small.kami; return k && k.d === today() && k.n < 6 ? k : null; }   // 今日撮った紙と同じ種類の問題。6問できるまでは、2問に1回出す
+  function kamiS() { var k = s.small.kami; return k && k.d === today() && k.n < 6 ? k : null; }   // 今日撮った紙と同じ種類の問題。6問できるまでは、2問に1回出す
   async function yubiBox(cmd, o, kind, P) {                  // P＝撮った紙（その紙の種類を出す番の時だけ）
     var S = s.small, lv = P && P.lv != null ? P.lv : Yubi.level(S, kind), t0 = T.active, w = el('<div class="ov yov noruby novb' + (T.still ? ' still' : '') + '" style="background-image:url(' + scenery('kusa') + ')"><div class="yov1"></div><button data-z>べつの もんだい</button></div>'); document.body.appendChild(w); Bgm.hush(true); T.speed(1);
     var p = Yubi.one({ box: $('.yov1', w), kind: kind, lv: lv, speak: Yomi.ok(), sound: function (n) { Sound.unlock(); Sound.play(n); }, me: friendArt(s.friend).idle, still: T.still, demo: !(S.fl && S.fl[kind]), each: function (x, ok) { seen = x; note2(kind, x, ok, { lv: lv, sc: Math.round(T.active - t0) }); } }), seen = null, skip = false; on('[data-z]', function () { skip = true; p.stop(); }, w);
@@ -1584,7 +1584,7 @@
   }
   async function smallBox(cmd, o) {
     // 種類は、毎日の計画（keikaku.js）の割合で混ぜる。撮った紙がある日は、2問に1回、紙と同じ種類。戦いの外のせまい所は、4択の3つだけ
-    var S = s.small, wide = !o.quit && !!$('.arena'), P = wide && paper() && (S.y = (S.y || 0) + 1) % 2 === 0 ? paper() : null, kind = P ? P.k : Keikaku.next(S, wide ? null : Keikaku.PICK);
+    var S = s.small, wide = !o.quit && !!$('.arena'), P = wide && kamiS() && (S.y = (S.y || 0) + 1) % 2 === 0 ? kamiS() : null, kind = P ? P.k : Keikaku.next(S, wide ? null : Keikaku.PICK);
     if (Yubi.KINDS.indexOf(kind) >= 0) { var me = scene, z = await yubiBox(cmd, o, kind, P); if (z || me !== scene) return z; kind = Keikaku.next(S, Keikaku.PICK); }   // 「べつの もんだい」を押したら、4択へ
     var lv = S.lv[kind], x = Chiisai.make(kind, lv, Math.random, S.was), r = { small: kind, lv: lv, k: x.key, right: true, eased: false, fast: false, hint: 0 }, t0 = T.active, talk = Yomi.ok(), stop, quit = new Promise(function (ok) { stop = function () { Yomi.stop(); ok(-1); }; });
     S.was = x.key; Bgm.hush(true); T.speed(1); var say = function (t) { if (talk) Yomi.say(t); };
