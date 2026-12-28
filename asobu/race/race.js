@@ -40,7 +40,7 @@
     function talk(t) { var Y = root.Yomi; if (small && t && Y && Y.auto && (!Y.ok || Y.ok())) try { Y.say(t); } catch (e) {} }
     var S = { course: opt.course || (small ? 'sakura' : 'shima'), level: opt.level == null ? 0 : opt.level, assist: opt.assist == null || opt.assist === true ? 1 : +opt.assist, auto: opt.auto == null ? 1 : +opt.auto, who: opt.who || 'boy_fudan' }, from = opt.from || null, paid = false, done = [], maps = {}, dead = false, view = null, g = null, mode = 'menu', last = 0, acc = 0, raf = 0, gen = 0, timers = [];
     var el = document.createElement('div'); el.className = 'rc' + (small ? ' rc-sm' : ''); el.addEventListener('pointerdown', function (e) { if (e.isTrusted && el.classList.contains('rc-gp')) el.classList.remove('rc-gp'); }, true);   // さわったら 画面のボタンを また出す
-    el.innerHTML = F('<canvas></canvas><div class="rc-load">読《よ》みこみ中《ちゅう》…</div>'); document.body.appendChild(el);
+    el.innerHTML = F('<canvas></canvas><div class="rc-load"><span>読《よ》みこみ中《ちゅう》…</span></div>'); document.body.appendChild(el);
     var $ = function (q) { return el.querySelector(q); }, SND = root.Sound, BGM = root.Bgm, song0 = BGM && BGM.want ? BGM.want() : null, field0 = root.Pad ? root.Pad.field : null, finish;
     function snd(k) { if (SND) SND.play(k); } function bgm(n) { if (BGM) BGM.play(n); }
     function later(f, ms) { var id = setTimeout(f, ms); timers.push(id); return id; } function clear() { timers.forEach(clearTimeout); timers = []; }
@@ -129,15 +129,18 @@
     function pic(id) { return '<img alt="" src="' + BASE + 'm/pic_' + id + '.webp' + VER + '">'; }
     // コースを絵で選ぶ。押したら決まって、前の画面へもどる
     function courses(back) {
-      var o = ov('<div class="rc-pn rc-cs"><h2>コースを選《えら》ぼう</h2><div>' + COURSES.map(function (c) { var on = !want && c[0] === S.course; return '<button data-c="' + c[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">' + pic(c[0]) + (best(c[0]) ? '<em>記録《きろく》 ' + clockOf(best(c[0]).t) + '</em>' : '') + '<b>' + c[1] + '</b><span>' + c[2] + '</span></button>'; }).join('') + (vs && vs.on ? '' : '<p class="rc-ch"><b>カップ戦《せん》</b><small>3コース続《つづ》けて走《はし》る</small><i>↓</i></p><div class="rc-cp">' + CUPS.map(function (c) { return '<button data-u="' + c.id + '" class="' + (want === c.id ? 'on' : '') + '" aria-pressed="' + (want === c.id) + '"><b><i class="rc-cu c-' + c.id + '">' + CUPI[c.id] + '</i><span>' + c.n.replace('のカップ', '<s>のカップ</s>') + '</span></b><span>' + c.l.map(pic).join('') + '</span></button>'; }).join('') + '</div>') + '</div></div>', 'mid cs', back);
+      var o = ov('<div class="rc-pn rc-cs"><h2>コースを選《えら》ぼう</h2><div>' + COURSES.map(function (c) { var on = !want && c[0] === S.course; return '<button data-c="' + c[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">' + pic(c[0]) + (mate() && best(c[0]) ? '<em>記録《きろく》 ' + clockOf(best(c[0]).t) + '</em>' : '') + '<b>' + c[1] + '</b><span>' + c[2] + '</span></button>'; }).join('') + (vs && vs.on ? '' : '<p class="rc-ch"><b>カップ戦《せん》</b><small>3コース続《つづ》けて走《はし》る</small><i>↓</i></p><div class="rc-cp">' + CUPS.map(function (c) { return '<button data-u="' + c.id + '" class="' + (want === c.id ? 'on' : '') + '" aria-pressed="' + (want === c.id) + '"><b><i class="rc-cu c-' + c.id + '">' + CUPI[c.id] + '</i><span>' + c.n.replace('のカップ', '<s>のカップ</s>') + '</span></b><span>' + c.l.map(pic).join('') + '</span></button>'; }).join('') + '</div>') + '</div></div>', 'mid cs', back);
       o.addEventListener('click', function (e) { var b = e.target.closest('[data-c],[data-u]'); if (!b) return; want = b.getAttribute('data-u'); S.course = want ? cupOf(want).l[0] : b.getAttribute('data-c'); back(); });
     }
+    // 前の自分（ゴースト）と走るか。はじめは「なし」。記録のあるコースを選んだ時だけ出す（本人 2026-12-28「前の自分との差を出されるのを娘が嫌と言っている」）
+    function mate() { var o = null; try { o = store.get('_gh'); } catch (e) {} return !!(o && o.on); }
+    function rowB() { return want || !best(S.course) ? '' : row('前《まえ》の自分《じぶん》', 'g', [[0, 'なし'], [1, 'いっしょに走《はし》る']], mate() ? 1 : 0); }
     function rowH() { return row('ハンドル', 'h', [[2, 'おまかせ'], [1, 'おたすけ'], [0, '自分《じぶん》で']], S.assist) + row('アクセル', 't', [[1, '自動《じどう》'], [0, 'Aを押《お》す']], S.auto); }
     // 選ぶボタンの動き。changed は、キャラを変えたとき
     function wire(o, changed, tell) {
       o.addEventListener('click', function (e) {
         var b = e.target.closest('button'), d = b && b.dataset, p; if (!b || !b.closest('.rc-row')) return;
-        if (d.cs != null) return courses(vs && vs.on ? vs.room : menu); if (d.gr != null) return garage(vs && vs.on ? vs.room : menu); if (d.v) S.level = +d.v; else if (d.h) { S.assist = +d.h; if (tell) tell(); } else if (d.t) { S.auto = +d.t; if (e.isTrusted) chose = true; } else (opt.pick || []).forEach(function (q) { if (b.hasAttribute('data-p-' + q.k)) { p = q.set(b.getAttribute('data-p-' + q.k)); if (p) S.who = hero = p; } });
+        if (d.cs != null) return courses(vs && vs.on ? vs.room : menu); if (d.gr != null) return garage(vs && vs.on ? vs.room : menu); if (d.v) S.level = +d.v; else if (d.g) { try { store.set('_gh', { on: +d.g }); } catch (x) {} } else if (d.h) { S.assist = +d.h; if (tell) tell(); } else if (d.t) { S.auto = +d.t; if (e.isTrusted) chose = true; } else (opt.pick || []).forEach(function (q) { if (b.hasAttribute('data-p-' + q.k)) { p = q.set(b.getAttribute('data-p-' + q.k)); if (p) S.who = hero = p; } });
         [].forEach.call(b.parentNode.children, function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); if (p) prepare(); if (p && changed) changed();
       });
     }
@@ -145,7 +148,7 @@
     function menu() {
       cupEnd(); if (vs && vs.on) return vs.room(); if (pt) pt.close();
       paid = back = false; now = null; mode = 'menu'; engine(false); bgm('town'); hud(false); prepare(); if (small) return intro('small', ask);
-      var o = ov('<div class="rc-tt rc-out"><span>ブロック</span> <span>カート</span></div><div class="rc-pn">' + picks() + rowG() + rowC() + rowV() + rowH() + '<p class="rc-hint"><span data-say></span><br>問題《もんだい》に正解《せいかい》すると、門《もん》が光《ひか》る！</p><div class="rc-c">' + '<button data-help>操作《そうさ》と技《わざ》</button>' + (canVs() || navigator.getGamepads ? '<button data-many>みんなで対戦《たいせん》</button>' : '') + '<button class="go" data-go>スタート</button></div></div>', 'pick', opt.solo ? null : close);
+      var o = ov('<div class="rc-tt rc-out"><span>ブロック</span> <span>カート</span></div><div class="rc-pn">' + picks() + rowG() + rowC() + rowV() + rowH() + rowB() + '<p class="rc-hint"><span data-say></span><br>問題《もんだい》に正解《せいかい》すると、門《もん》が光《ひか》る！</p><div class="rc-c">' + '<button data-help>操作《そうさ》と技《わざ》</button>' + (canVs() || navigator.getGamepads ? '<button data-many>みんなで対戦《たいせん》</button>' : '') + '<button class="go" data-go>スタート</button></div></div>', 'pick', opt.solo ? null : close);
       var SAY = ['助《たす》けなしで走《はし》る', '落《お》ちそうな時《とき》だけ助《たす》ける', '自動《じどう》で曲《ま》がる'], tell = function () { o.querySelector('[data-say]').innerHTML = F(SAY[S.assist]); }; tell(); wire(o, null, tell);
       o.addEventListener('click', function (e) {
         var b = e.target.closest('button'), d = b && b.dataset; if (!b) return; if (d.help != null) return help(menu);
@@ -178,7 +181,7 @@
       // 相手との通信が切れた：レース中なら コンピューターが代わって続ける
       cut: function (inRoom) { if (dead) return; if (mode === 'race' || mode === 'goal' || mode === 'count') { g.cut(); var rs = $('.rc-res'); if (rs) { rs.insertAdjacentHTML('beforebegin', F('<p class="rc-lkt end"><b>相手《あいて》との対戦《たいせん》は終《お》わった。</b>次《つぎ》は1人《ひとり》で走《はし》る</p>')); var en = $('.rc-ov [data-no]'); if (en) en.remove(); var bb = bk(menu); bb.setAttribute('data-back', ''); $('.rc-ov').appendChild(bb); } if (mode !== 'goal') msg('<small>相手《あいて》との通信《つうしん》が切《き》れた<br>コンピューターが代《か》わって走《はし》る</small>', 'ng', 3); return; } clear(); mode = 'menu'; var o = ov('<div class="rc-pn rc-ask"><h2>相手《あいて》との通信《つうしん》が切《き》れた</h2><p class="rc-hint">相手《あいて》が対戦《たいせん》をやめたか、Wi-Fiが切《き》れた</p><div class="rc-c"><button class="go">わかった</button></div></div>', 'mid'); o.querySelector('.go').onclick = menu; } };
     // ---- 1台の画面を分けて 2〜4人（party.js）。参加の画面から結果までは pt.on ----
-    var pt = null, api4 = { F: F, S: S, el: el, NAME: NAME, ITEMS: Object.keys(ITEM), star: SVG.star, pauseIcon: SVG.pause, esc: esc, full: full, ov: ov, off: off, intro: intro, snd: snd, cast: cast, quiz: quiz, start: start, prepare: prepare, later: later, clear: clear, press: pressed, bk: bk, sure: sure, learn: learn, shape: shape, fill: fill, shapeOf: shapeOf, told: told, qid: qid, known: function (id) { var m = pm && pm[id]; return m == null ? map[id] : m; }, leave: leave, view: function () { return view; }, g: function () { return g; }, mode: function (m) { if (m) mode = m; return mode; }, icon: function (k) { return BASE + 'm/icon_' + k + '.webp' + VER; },
+    var pt = null, api4 = { store: function () { return store; }, grade: function () { return Math.max(1, Math.min(4, +opt.grade || +opt.kata || 2)); }, F: F, S: S, el: el, NAME: NAME, ITEMS: Object.keys(ITEM), star: SVG.star, pauseIcon: SVG.pause, esc: esc, full: full, ov: ov, off: off, intro: intro, snd: snd, cast: cast, quiz: quiz, start: start, prepare: prepare, later: later, clear: clear, press: pressed, bk: bk, sure: sure, learn: learn, shape: shape, fill: fill, shapeOf: shapeOf, told: told, qid: qid, known: function (id) { var m = pm && pm[id]; return m == null ? map[id] : m; }, leave: leave, view: function () { return view; }, g: function () { return g; }, mode: function (m) { if (m) mode = m; return mode; }, icon: function (k) { return BASE + 'm/icon_' + k + '.webp' + VER; },
       map: function (c) { mx = c.getContext('2d'); }, pause: function () { pause(); }, menu: function () { clear(); menu(); }, quiet: function () { hud(false); engine(false); bgm('town'); el.classList.add('rc-gp'); },
       note: function (x, sec) { log.push(x); if (opt.onAnswer) try { opt.onAnswer(x.q, x.ok && !x.again, { again: x.again, ok: x.ok, pick: x.pick, sec: sec }); } catch (e) {} },
       // 記録とコインは、1人目が「いつもの」問題で答えた分だけ（l が無ければ何もしない）
@@ -186,10 +189,10 @@
     function versus(b) { b.disabled = true; vsParts().then(function () { if (dead || mode !== 'menu') return; vs = vs || root.RaceVs.make(api2); vs.open(); }).catch(function (e) { if (root.console) console.error(e); b.disabled = false; b.textContent = '読みこめなかった'; }); }
     function go() { if (vs && vs.on) vs.ready(); else start(); }
     function cast() { if (cup) return cup.ids; var l = ['unicorn', 'phoenix', 'ghost', 'grass', 'ice', 'metal', 'water'], i, j, x; for (i = l.length - 1; i > 0; i--) { j = Math.floor(Math.random() * (i + 1)); x = l[i]; l[i] = l[j]; l[j] = x; } l = l.filter(function (n) { return n !== S.who && !(vs && vs.on && n === vs.peer); }); return [S.who].concat(l.slice(0, 5)); }
-    // 問題の種類：6問なら 3問目がほかの教科（opt.quiz('sub')、無ければ算数）、5問目が「形」（katachi.js、opt.kata＝始まりの段 を渡した時だけ）。カップ戦の3問では 2問目が かわりばんこ
-    function kind(at) { if (small) return ''; if (ASKS === 6) return at === 2 ? 'sub' : at === 4 ? 'kata' : ''; return at !== 1 ? '' : cup && cup.i % 2 ? 'sub' : 'kata'; }
+    // 問題の種類：4問なら 2問目がほかの教科（opt.quiz('sub')、無ければ算数）、4問目が「形」（katachi.js、opt.kata＝始まりの段 を渡した時だけ）。カップ戦の3問では 2問目が かわりばんこ
+    function kind(at) { if (small) return ''; if (ASKS === 4) return at === 1 ? 'sub' : at === 3 ? 'kata' : ''; return at !== 1 ? '' : cup && cup.i % 2 ? 'sub' : 'kata'; }
     function shape(lv) { return opt.kata && root.RaceKatachi ? root.RaceKatachi.make(lv || level().lv, Math.random) : null; }
-    function level() { var o = null; try { o = store.get('_ka'); } catch (e) {} return o && o.lv ? o : { lv: Math.max(1, Math.min(4, +opt.kata || 1)) }; }
+    function level() { var o = null; try { o = store.get('_ka'); } catch (e) {} var k = Math.max(1, Math.min(4, +opt.kata || 1)); return o && o.lv && (!opt.grade || o.g === k) ? o : { lv: k, g: k }; }   // g＝始めた学年。学年の設定が変わったら、その学年から
     function shaped(q, ok) { if (q.kata && root.RaceKatachi) try { store.set('_ka', root.RaceKatachi.next(level(), ok)); } catch (e) {} }
     function qid(q) { return q.id || q.q; }
     function plain(t) { return String(t).replace(/《[^》]*》/g, ''); }
@@ -203,13 +206,17 @@
     function quiz(k) { var q = null; try { q = opt.quiz && opt.quiz(k); } catch (e) {} return q && q.c && q.c.length >= 2 ? q : null; }
     // ---- 走る前の問題：時間は計らない。正解した数だけ 加速の門が光る。まちがえた問題は、答えを見せて 最後にもう一度 ----
     // 出てすぐ（0.35秒）は 答えを受けない（前の画面の連打で 答えてしまわないように）。「もどる」は1問目だけ（途中で押して やり直しにならないように）
-    var ASKS = small ? 3 : 6, log = [], lit = null, now = null;                                // now＝いま出ていて、まだ答えていない問題
+    // 走る前に出すのは、出し直しも入れて MOST 問まで（本人 2026-12-28「問題の数は4問に」）
+    var MOST = 4, ASKS = small ? 3 : 4, log = [], lit = null, now = null;                                // now＝いま出ていて、まだ答えていない問題
+    // 門は6つ。at 問目で光る門（4問の時は 1つ・2つ・1つ・2つ、3問の時は 2つずつ）
+    function gatesOf(at) { return ASKS === 4 ? [[0], [1, 2], [3], [4, 5]][at] : [at, at + 3]; }
+    function wide(l) { var w = [false, false, false, false, false, false]; l.forEach(function (ok, at) { if (ok) gatesOf(at).forEach(function (k) { w[k] = true; }); }); return w; }
     // old：前の snap() の log（ページを読み直したあとの続き）。答えた分は数えたまま、次の問題から始める
     function ask(old, q0) {
       var my = gen, n = 0, re = [], used = {}; log = []; lit = []; now = null; paid = false; mode = 'ask';
       (Array.isArray(old) ? old : []).forEach(function (x) { log.push(x); lit[x.at] = x.ok; used[qid(x.q)] = 1; if (!x.again) { n = x.at + 1; if (!x.ok) re.push({ q: x.q, at: x.at }); } else re = re.filter(function (r) { return r.at !== x.at; }); });
       if (q0 && q0.again) { re = re.filter(function (r) { return r.at !== q0.at; }); show(q0.q, q0.at, true); } else if (q0) { used[qid(q0.q)] = 1; n = q0.at + 1; show(q0.q, q0.at, false); } else next();
-      function next() { var q = null, at = n, i; if (n < ASKS) { for (i = 0; i < 12 && (!q || used[qid(q)]); i++) q = kind(at) === 'kata' && shape() || quiz(kind(at)) || q; if (!q) { lit = null; return go(); } used[qid(q)] = 1; n++; return show(q, at, false); } if (re.length) { i = re.shift(); return show(i.q, i.at, true); } all(); }
+      function next() { var q = null, at = n, i; if (n < ASKS) { for (i = 0; i < 12 && (!q || used[qid(q)]); i++) q = kind(at) === 'kata' && shape() || quiz(kind(at)) || q; if (!q) { lit = null; return go(); } used[qid(q)] = 1; n++; return show(q, at, false); } if (re.length && log.length < MOST) { i = re.shift(); return show(i.q, i.at, true); } all(); }
       function lamps(at) { var h = ''; for (var i = 0; i < ASKS; i++) h += '<i class="' + (lit[i] ? 'on' : lit[i] === false ? 'no' : '') + (i === at ? ' at' : '') + '">★</i>'; return '<div class="rc-lamps" aria-label="光った門 ' + lit.filter(Boolean).length + '">' + h + '</div>'; }
       function show(q, at, again) {
         now = { q: q, at: at, again: again };
@@ -220,11 +227,11 @@
           if (over || dead || my !== gen || Date.now() - t0 < 350) return; over = true; var ok = q.c[i] === q.a, say = o.querySelector('.rc-say'); lit[at] = ok; now = null; log.push({ at: at, q: q, ok: ok, pick: q.c[i], again: again }); if (!ok && !again) re.push({ q: q, at: at });
           b.forEach(function (y, j) { y.disabled = true; y.classList.remove('rc-cur'); y.classList.toggle('ok', q.c[j] === q.a); y.classList.toggle('ng', j === i && !ok); });
           o.querySelector('.rc-lamps').outerHTML = lamps(at); snd(ok ? 'friend' : 'put'); if (opt.onAnswer) try { opt.onAnswer(q, ok && !again, { again: again, ok: ok, pick: q.c[i], sec: Math.round((Date.now() - t0) / 1000) }); } catch (e) {}
-          say.className = 'rc-say ' + (ok ? 'ok' : 'ng'); say.innerHTML = F(ok ? '正解《せいかい》！ 門《もん》が' + 6 / ASKS + 'つ光《ひか》った' : '答《こた》えは ') + (ok ? '' : told(q, i)); if (!again) shaped(q, ok); if (!ok) talk('こたえは ' + q.a); if (ok) return later(function () { if (my !== gen || mode !== 'ask') return; if (o.parentNode) next(); else over = 'done'; }, 900);
+          say.className = 'rc-say ' + (ok ? 'ok' : 'ng'); say.innerHTML = F(ok ? '正解《せいかい》！ 門《もん》が' + gatesOf(at).length + 'つ光《ひか》った' : '答《こた》えは ') + (ok ? '' : told(q, i)); if (!again) shaped(q, ok); if (!ok) talk('こたえは ' + q.a); if (ok) return later(function () { if (my !== gen || mode !== 'ask') return; if (o.parentNode) next(); else over = 'done'; }, 900);
           o.querySelector('.rc-pn').classList.add('miss'); var c = o.querySelector('.rc-c'); c.innerHTML = F('<button class="go">次《つぎ》へ</button>'); c.querySelector('.go').onclick = next; if (seenPad) c.querySelector('.go').classList.add('rc-cur');   // まちがえたときは、答えを見てから 自分で進む
         }; });
       }
-      function all() { if (small) return go(); var k = lit.filter(Boolean).length, o = ov('<div class="rc-pn rc-ask">' + lamps(-1) + '<h2>' + (k ? '門《もん》が' + k * 6 / ASKS + 'つ光《ひか》った！' : '今回《こんかい》は門《もん》なしで走《はし》ろう') + '</h2><p class="rc-hint">' + (k ? '★の門《もん》で加速《かそく》！' : 'アイテムで追《お》いかけよう') + '</p><div class="rc-c"><button class="go">レースへ</button></div></div>', 'mid ask'), made = Date.now(); o.querySelector('.go').onclick = function () { if (Date.now() - made > 350) go(); }; }
+      function all() { if (small) return go(); var k = lit.filter(Boolean).length, o = ov('<div class="rc-pn rc-ask">' + lamps(-1) + '<h2>' + (k ? '門《もん》が' + wide(lit).filter(Boolean).length + 'つ光《ひか》った！' : '今回《こんかい》は門《もん》なしで走《はし》ろう') + '</h2><p class="rc-hint">' + (k ? '★の門《もん》で加速《かそく》！' : 'アイテムで追《お》いかけよう') + '</p><div class="rc-c"><button class="go">レースへ</button></div></div>', 'mid ask'), made = Date.now(); o.querySelector('.go').onclick = function () { if (Date.now() - made > 350) go(); }; }
     }
     // ---- ページを読み直しても 続きから：snap() を JSON で取っておき、Race.open({ from: それ }) で続ける ----
     // 続きが無いとき（結果が出たあと、2台の対戦）は null
@@ -235,7 +242,7 @@
     // from から始める。走っていた途中なら、同じ門の光で スタート地点から（いきなり始まらないように、ボタンを1つはさむ）
     function resumeFrom(f) {
       var F0 = f.S || {}; if (COURSES.some(function (c) { return c[0] === F0.course; })) S.course = F0.course; if (LEVELS[F0.level]) S.level = F0.level; if (F0.assist in [0, 1, 2]) S.assist = +F0.assist; if (F0.auto != null) S.auto = +F0.auto; want = f.want && cupOf(f.want) ? f.want : null; if (f.cup && want === f.cup.id && Array.isArray(f.cup.ids) && f.cup.pts && f.cup.log) { cup = f.cup; ASKS = 3; if (okWho(cup.ids[0])) S.who = cup.ids[0]; } if (FORM.some(function (x) { return x[0] === F0.form; })) S.form = F0.form; var l = (f.log || []).filter(function (x) { return x && x.q && x.q.c && x.at >= 0 && x.at < ASKS; });
-      if (cup && !f.ask && !f.go) return cupNext(); if (!f.ask && !f.go) return menu(); engine(false); hud(false); prepare(); if (!f.go) return ask(l, f.q && f.q.c ? { q: f.q, at: f.at, again: !!f.again } : null);
+      if (cup && !f.ask && !f.go) return cupNext(); if (!f.ask && !f.go) return menu(); engine(false); hud(false); prepare(); if (!f.go) return ask(l, f.q && f.q.c && f.at < ASKS && l.length < MOST ? { q: f.q, at: f.at, again: !!f.again } : null);
       mode = 'ask'; now = null; log = l; lit = l.length ? [] : null; l.forEach(function (x) { lit[x.at] = x.ok; }); var o = ov('<div class="rc-pn rc-ask"><h2>続《つづ》きから</h2><p class="rc-hint">スタートから走《はし》るよ</p><div class="rc-c"><button class="go">レースへ</button></div></div>', 'mid ask'); back = true; o.querySelector('.go').onclick = function () { back = false; start(); };
     }
     var back = false;
@@ -248,7 +255,7 @@
       return ready;
     }
     function build(ids, light, net, clock) { var o = { course: maps[S.course], racers: ids, level: S.level, assist: S.assist, auto: !!S.auto, lit: light, net: net, clock: clock }, m = pt && pt.on ? pt.core() : null; if (m) { o.humans = m.humans; o.lits = m.lits; o.assists = m.assists; o.auto = false; } return root.RaceCore.make(o); }
-    function wait(on) { var w = $('.rc-load'); if (on && !w) { w = document.createElement('div'); w.className = 'rc-load'; w.innerHTML = F('読《よ》みこみ中《ちゅう》…'); el.insertBefore(w, $('.rc-hud')); w.style.background = 'rgba(40,90,150,.55)'; } else if (!on && w) w.remove(); }
+    function wait(on) { var w = $('.rc-load'); if (on && !w) { w = document.createElement('div'); w.className = 'rc-load'; w.innerHTML = '<span>' + F('読《よ》みこみ中《ちゅう》…') + '</span>'; el.insertBefore(w, $('.rc-hud')); w.style.background = 'rgba(40,90,150,.55)'; } else if (!on && w) w.remove(); }
 
     // ---- レース ----
     function hud(on) {
@@ -279,7 +286,7 @@
     // at：対戦で、2台がいっしょに始める時こく
     function start(at) {
       t0 = vs && vs.on && +at || 0;
-      var my = gen; (ready || prepare()).then(function () { if (my !== gen || dead) return; off(); clear(); release(); bgm(null); g = build(g.karts.map(function (k) { return k.id; }), ASKS === 3 && lit ? lit.concat(lit) : lit, t0 ? { host: vs.host } : null, t0 ? clock : null); view.reset(); hud(true); ghostOn(); mode = 'count'; if (root.Pad) root.Pad.field = FIELD; events(); draw(); minimap(); engine(true); press = null; if (vs) vs.leave(); count(3); }, function () {});
+      var my = gen; (ready || prepare()).then(function () { if (my !== gen || dead) return; off(); clear(); release(); bgm(null); g = build(g.karts.map(function (k) { return k.id; }), lit && wide(lit), t0 ? { host: vs.host } : null, t0 ? clock : null); view.reset(); hud(true); ghostOn(); mode = 'count'; if (root.Pad) root.Pad.field = FIELD; events(); draw(); minimap(); engine(true); press = null; if (vs) vs.leave(); count(3); }, function () {});
     }
     var cd = 0, cn = 0;
     function count(n) { cn = n; cd = 0.95; msg(n, 'cnt', 0.95); beep(392, 0.16); }
@@ -301,7 +308,7 @@
         else if (e.t === 'hit') { var h = g.karts[e.k]; if (e.k < men) { snd('big'); view.shake(0.5, e.k); } else if (e.by != null && e.by < men) { snd('hit'); if (men < 2) msg('<small>当《あ》たった！</small>', 'ok', 0.9); } view.burst(h.x, h.y, h.z, ['#ffd84a', '#ffffff', '#ff6f61'], 14, 5); }
         else if (e.t === 'block') { if (e.k < men) { snd('guard'); if (men < 2) msg('<small>守《まも》った！</small>', 'ok', 0.9); } } else if (e.t === 'break') { var w = g.T.pos(e.s, e.o); view.burst(w.x, w.y, w.z, e.item === 'toy' ? ['#e8483f', '#2f86e8', '#ffc62e'] : ['#8e8698', '#a79fb2'], 12, 5); }
         else if (e.t === 'hop') beep(300, 0.08, 0.04, 480); else if (e.t === 'hold') beep(440, 0.08, 0.04); else if (e.t === 'trick') { beep(700, 0.18, 0.05, 1400); view.burst(me.x, me.y + 0.6, me.z, ['#ffd84a', '#ff6fa5', '#48c6e8'], 12, 5); } else if (e.t === 'charge') beep([0, 660, 880, 1175][e.lv], 0.09, 0.045); else if (e.t === 'jump') snd('dodge'); else if (e.t === 'land') snd('put'); else if (e.t === 'wall') snd('put'); else if (e.t === 'bop') { snd('put'); beep(300, 0.18, 0.05, 620); } else if (e.t === 'bump') { if (g.time - bell > 1) { bell = g.time; snd('put'); } }
-        else if (e.t === 'lap' && men > 1) { if (e.lap === g.laps && !g.last) { g.last = true; bgm('race2'); } } else if (e.t === 'lap') { var lastLap = e.lap === g.laps; var df = gap((e.lap - 1) * g.T.len); msg((lastLap ? '最後《さいご》の1周《しゅう》！' : e.lap + '周目《しゅうめ》') + (df == null ? '' : '<small class="rc-df ' + (df <= 0 ? 'up' : '') + '">前《まえ》の自分《じぶん》より ' + Math.abs(df).toFixed(1) + '秒《びょう》' + (df <= 0 ? '速《はや》い' : 'おそい') + '</small>'), 'ok', df == null ? 1.5 : 2.2); snd('win'); if (lastLap) bgm('race2'); }
+        else if (e.t === 'lap' && men > 1) { if (e.lap === g.laps && !g.last) { g.last = true; bgm('race2'); } } else if (e.t === 'lap') { var lastLap = e.lap === g.laps; msg(lastLap ? '最後《さいご》の1周《しゅう》！' : e.lap + '周目《しゅうめ》', 'ok', 1.5); snd('win'); if (lastLap) bgm('race2'); }
         else if (e.t === 'goal' && e.k === 0) goal();
       }); g.events.length = 0;
     }
@@ -319,7 +326,7 @@
     function solo() { return !small && !cup && !(vs && vs.on) && !(pt && pt.on); }
     function two(n) { n = Math.max(0, Math.min(1295, Math.round(n))); return (n < 36 ? '0' : '') + n.toString(36); }
     function ghostOn() {
-      rec = old = null; if (!solo()) return view.ghost(null); var b = best(S.course); rec = { p: '', s: g.me.s, n: 0 }; if (!b) return view.ghost(null);
+      rec = old = null; if (!solo()) return view.ghost(null); var b = best(S.course); rec = { p: '', s: g.me.s, n: 0 }; if (!b || !mate()) return view.ghost(null);
       old = { t: b.t, l: [[g.me.s, g.me.o]] }; for (var i = 0, s = g.me.s; i + 4 <= b.p.length; i += 4) { s += parseInt(b.p.substr(i, 2), 36) / 10; old.l.push([s, parseInt(b.p.substr(i + 2, 2), 36) / 10 - 20]); }
       view.ghost(okWho(b.w) ? b.w : S.who).catch(function () { view.ghost(null); });
     }
@@ -327,13 +334,11 @@
       if (rec && !g.me.done) while (g.time >= (rec.n + 1) * 0.25) { var d = Math.max(0, Math.round((g.me.s - rec.s) * 10)); rec.s += d / 10; rec.p += two(d) + two((g.me.o + 20) * 10); rec.n++; }
       if (!old) return; var f = g.time / 0.25, i = Math.floor(f), a = old.l[i], b = old.l[i + 1]; if (!a || !b) { g.ghost = null; return; } f -= i; g.ghost = g.T.pos(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f);
     }
-    // 前の自分が、同じ所を通った時こくとの差（秒）。マイナス＝今の方が早い
-    function gap(s) { if (!old) return null; for (var i = 1; i < old.l.length; i++) if (old.l[i][0] >= s) { var a = old.l[i - 1], b = old.l[i]; return g.time - (i - 1 + (s - a[0]) / Math.max(0.01, b[0] - a[0])) * 0.25; } return null; }
     function clockOf(t) { t = Math.round(t * 10); return Math.floor(t / 600) + '分《ふん》' + Math.floor(t % 600 / 10) + '.' + t % 10 + '秒《びょう》'; }
     // ゴールした時：新記録なら覚える。結果に出す文を返す
     function record(r) {
       if (!rec || !r.finished) return ''; var b = best(S.course), up = !b || r.time < b.t; if (up) try { store.set(S.course, { t: Math.round(r.time * 100) / 100, w: S.who, p: rec.p }); } catch (e) {} rec = null;
-      return '<p class="rc-rec' + (up && b ? ' up' : '') + '">' + (!b ? '次《つぎ》は、今《いま》の自分《じぶん》が<br>すけた車《くるま》で出《で》てくる' : up ? '自分《じぶん》の新記録《しんきろく》！<br>' + (b.t - r.time).toFixed(1) + '秒《びょう》速《はや》くなった' : '自分《じぶん》の記録《きろく》まで<br>あと' + Math.max(0.1, r.time - b.t).toFixed(1) + '秒《びょう》') + '</p>';
+      return up && b ? '<p class="rc-rec up">自分《じぶん》の新記録《しんきろく》！</p>' : '';   // 前との差・おそかった事は出さない
     }
     // ---- カップ戦 ----
     function cupStart() { cup = { id: want, i: 0, ids: cast(), pts: [0, 0, 0, 0, 0, 0], log: [] }; ASKS = 3; S.course = cupOf(want).l[0]; prepare(); ask(); }
@@ -343,12 +348,12 @@
       var K = cupOf(cup.id), r = g.result(), add = [], last = cup.i === K.l.length - 1, gift = null, miss = {};
       r.who.forEach(function (n, i) { add[n] = PT[i]; cup.pts[n] += PT[i]; }); cup.log = cup.log.concat(log); if (!last) paid = true; hud(false); mode = 'end';
       var l = cup.pts.map(function (p, n) { return n; }).sort(function (a, b) { return cup.pts[b] - cup.pts[a] || r.who.indexOf(a) - r.who.indexOf(b); }), my1 = l.indexOf(0) + 1, C0 = cup;
-      if (last) { var T0 = { rank: my1, time: r.time, finished: true, stars: r.stars, order: l.map(function (n) { return cup.ids[n]; }), who: l, cup: cup.id, points: cup.pts }; tally(T0, cup.log); if (opt.onResult) try { gift = opt.onResult(T0); } catch (e) {} cup = null; ASKS = small ? 3 : 6; C0.log.forEach(function (x) { if (!x.ok) miss[qid(x.q)] = x.q; }); if (my1 <= 3) { snd('win'); view.confetti(g.me); } }
+      if (last) { var T0 = { rank: my1, time: r.time, finished: true, stars: r.stars, order: l.map(function (n) { return cup.ids[n]; }), who: l, cup: cup.id, points: cup.pts }; tally(T0, cup.log); if (opt.onResult) try { gift = opt.onResult(T0); } catch (e) {} cup = null; ASKS = small ? 3 : 4; C0.log.forEach(function (x) { if (!x.ok) miss[qid(x.q)] = x.q; }); if (my1 <= 3) { snd('win'); view.confetti(g.me); } }
       var o = ov('<div class="rc-pn rc-ct"><h2>' + (last ? (my1 <= 3 ? '<i class="rc-cu m' + my1 + '">' + SVG.cup + '</i>' : '') + '総合《そうごう》' + my1 + '位《い》' + (my1 === 1 ? '！ 優勝《ゆうしょう》！' : my1 <= 3 ? '！ すごい！' : '。最後《さいご》まで走《はし》った！') : '<small>' + (cup.i + 1) + '/3レース目《め》</small> ' + r.rank + '位《い》') + '</h2><ol>' + l.map(function (n, i) { return '<li class="' + (n ? '' : 'me') + '"><b>' + (i + 1) + '位《い》</b><i style="background:' + view.paint(n) + '"></i><span>' + (n ? NAME[C0.ids[n]] : 'あなた') + '</span>' + (last ? '' : '<em>＋' + add[n] + '</em>') + '<strong>' + C0.pts[n] + '点《てん》</strong></li>'; }).join('') + '</ol>' + (last && T0.total ? '<p class="rc-hint">問題《もんだい》は ' + T0.total + '問中《もんちゅう》' + T0.right + '問《もん》正解《せいかい》' + (gift ? '　' + esc(gift) : '') + '</p>' : '') + (Object.keys(miss).length ? '<p class="rc-hint">もう一度《いちど》見《み》てみよう<br><b>' + Object.keys(miss).slice(0, 3).map(function (k) { return esc(full(miss[k])); }).join('<br>') + '</b></p>' : '') + '<div class="rc-c">' + (last ? '<button data-cs>コースを選《えら》ぶ</button>' : '') + '<button class="go">' + (last ? 'もう1回《かい》' : '次《つぎ》は ' + COURSES.filter(function (c) { return c[0] === K.l[cup.i + 1]; })[0][1]) + '</button></div></div>', '', last ? home : function () { o.remove(); sure(home, function () { off(); el.appendChild(o); }); });
       if (last) o.querySelector('[data-cs]').onclick = function () { menu(); courses(menu); }; o.querySelector('.go').onclick = function () { if (last) { menu(); cupStart(); } else cupNext(); };
     }
     // 途中でやめた：答えた分のごほうびは わたす
-    function cupEnd() { var c = cup; if (!c) return; cup = null; ASKS = small ? 3 : 6; var l = c.log.concat(paid ? [] : log); if (!l.length) return; var r = tally({ rank: 0, time: 0, finished: false, stars: 0, order: [], who: [], cup: c.id }, l); if (opt.onResult) try { opt.onResult(r); } catch (e) {} log = []; }
+    function cupEnd() { var c = cup; if (!c) return; cup = null; ASKS = small ? 3 : 4; var l = c.log.concat(paid ? [] : log); if (!l.length) return; var r = tally({ rank: 0, time: 0, finished: false, stars: 0, order: [], who: [], cup: c.id }, l); if (opt.onResult) try { opt.onResult(r); } catch (e) {} log = []; }
     function result() {
       if (cup) return cupResult();
       var r = g.result(), mine = record(r), gift = null, miss = {}, l; tally(r, log); if (opt.onResult) try { gift = opt.onResult(r); } catch (e) {} hud(false); r.log.forEach(function (x) { if (!x.ok) miss[qid(x.q)] = x.q; }); l = Object.keys(miss).map(function (k) { return missLine(miss[k]); });

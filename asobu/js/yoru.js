@@ -87,7 +87,7 @@
   }
   function soon(n) {                             // 10分前・3分前のお知らせ。遊びは止めない。さわる所の邪魔もしない
     var o = D.getElementById('yrs'), a = n === 0; if (o) o.remove(); o = el('<div id="yrs" role="status">' + MOON + '<div>' + (a ? 'もうすぐ よるだよ' : 'もう よるに なるよ') + '<small>' + (a ? 'あと すこしで おしまい' : 'いまの ぶんで おしまい') + '</small></div></div>');
-    H.appendChild(o); setTimeout(function () { o.remove(); }, 9000); if (!(root.speechSynthesis && speechSynthesis.speaking)) say(a ? 'もうすぐ よるだよ。あと すこしで、おしまい。' : 'もう よるに なるよ。いまの ぶんで、おしまい。');   // 問題を読んでいる途中なら、声は重ねない
+    H.appendChild(o); setTimeout(function () { o.remove(); }, 9000); if (!(root.speechSynthesis && speechSynthesis.speaking) && !D.querySelector('.jgo')) say(a ? 'もうすぐ よるだよ。あと すこしで、おしまい。' : 'もう よるに なるよ。いまの ぶんで、おしまい。');   // 問題を読んでいる途中なら、声は重ねない
   }
 
   // ---- 夜の画面 ----
@@ -160,6 +160,7 @@
   };
   // 今の値。stop＝今夜の終わり（ms。止めない時は 0）、today＝今日だけ変えている終わり（分。無ければ 0、朝まで＝1440）
   X.get = function () { var c = read(), n = now(), s = state(n, c), d0 = Math.floor((n + JST) / DAY) * DAY - JST, x = !c.off && s.stop !== s.from; return { end: c.off ? 0 : X.end(), open: K.opens.indexOf(c.open) < 0 ? K.open : c.open, off: c.off ? 1 : 0, stop: s.left === Infinity ? 0 : s.stop, today: !x ? 0 : s.stop >= s.next ? 1440 : Math.round((s.stop - d0) / MIN) }; };
+  X.nokori = function () { var l = st().left; return on || free() || l > 60 * MIN ? 0 : l > 0 ? l : -1; };   // 終わりの1時間前から、残り（ms）。上の赤い時計（rimocon.js）が使う。それより前・夜・止めない時は 0。過ぎて、切れ目を待つ間は -1
   X.on = function () { return on; };                                          // 夜の画面が出ているか（clock.js が音を止めるのにも使う）
   X.late = function () { return !free() && st().left <= K.soon[1] * MIN; };    // 新しい遊びを始めない時間か
   // 問題を出す前に呼ぶ。終わりの時刻を過ぎていたら、夜の画面にして待つ（大人が延ばしたら、そこから続く）
