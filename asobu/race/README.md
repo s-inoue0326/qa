@@ -7,7 +7,7 @@
 ## 呼び方
 
 ```html
-<script src="race/race.js?r=21"></script>
+<script src="race/race.js?r=22"></script>
 ```
 ```js
 Race.open({
