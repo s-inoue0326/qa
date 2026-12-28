@@ -7,7 +7,7 @@
 // ・あそぶページは ui.js が Neka.start を呼ぶ。外のページ（ピアノ・レース・家など）は <script data-m="solo"> で自分で始める。切る設定（s.opt.noshi）と仲間の絵は、localStorage の kids_neka で外のページへ渡す
 (function (root) {
   'use strict';
-  var K = { lie: 20, up: 25, sec: 5, rest: 0.6, lost: 3, wrote: 4, call: 9 };   // lie＝これより寝ていたら平ら、up＝ここまで起こしたら続きから、sec＝止めるまでの秒、rest＝起こした後に待つ秒、lost＝値が来ない時に開ける秒、wrote＝書く手が止まってからの秒、call＝声かけの長さの秒
+  var K = { lie: 20, up: 25, sec: 5, rest: 0.6, lost: 3, wrote: 20, call: 9 };   // lie＝これより寝ていたら平ら、up＝ここまで起こしたら続きから、sec＝止めるまでの秒、rest＝起こした後に待つ秒、lost＝値が来ない時に開ける秒、wrote＝書く手が止まってからの秒、call＝声かけの長さの秒
   // 平らな時間 z.t を数える。tilt＝机から起こした角度（読めない時は null）。持ち直すと2倍の早さで減る
   function lying(z, tilt, dt) { z.t = tilt == null ? 0 : tilt < K.lie ? (z.t || 0) + dt : Math.max(0, (z.t || 0) - dt * 2); return z.t >= K.sec; }
   // 起こした時間 z.u を数える。値が来なくなった時も、しばらくしたら開ける
@@ -31,11 +31,12 @@
     function head(x, y, r) { return '<g transform="translate(' + x + ' ' + y + ') rotate(' + r + ')"><circle r="17" fill="#ffd9b3" stroke="#2b2340" stroke-width="3"/><path d="M-17 2A17 17 0 0 1 12-12Q2-6-6-5-8 4-12 11-17 8-17 2z" fill="#4a3222"/><circle cx="9" cy="0" r="2.3" fill="#2b2340"/><path d="M6 8q4 2 6-1" ' + L + ' stroke="#2b2340" stroke-width="2.4"/></g>'; }
     function body(d) { return '<path d="' + d + '" ' + L + ' stroke="#ff8a3d" stroke-width="21"/>'; } function arm(d) { return '<path d="' + d + '" ' + L + ' stroke="#ffd9b3" stroke-width="8"/>'; }
     var g = k === 'near' ? chair + leg + body('M44 92Q46 70 60 62') + head(99, 45, 12) + desk + pad + arm('M62 66 96 82') : k === 'back' ? chair + leg + body('M46 92Q28 64 58 54') + head(80, 50, 42) + desk + '<path d="M100 82H140" ' + L + ' stroke="#2b2340" stroke-width="9"/>' + arm('M58 62 100 80') : k === 'lie' ? '<path d="M8 122H152" ' + L + ' stroke="#a9713d" stroke-width="7"/><rect x="8" y="88" width="38" height="28" rx="12" fill="#cfe0ff" stroke="#8fa8ea" stroke-width="3"/><path d="M92 106 116 78 134 110" ' + L + ' stroke="#3d4f9e" stroke-width="15"/>' + body('M54 104H92') + head(34, 80, 30) + '<path d="M78 90 84 58" ' + L + ' stroke="#2b2340" stroke-width="9"/>' + arm('M56 98 76 84') : chair + leg + body('M44 92V62') + head(48, 34, 0) + desk + pad + arm('M46 68 92 82') + '<path d="M72 36H116M80 28 72 36 80 44M108 28 116 36 108 44" ' + L + ' stroke="#2f9e44" stroke-width="5"/>';
-    return '<svg viewBox="0 0 160 134" aria-hidden="true">' + (k === 'ok' ? '<rect x="2" y="2" width="156" height="130" rx="16" fill="#e3f7da" stroke="#2f9e44" stroke-width="4"/>' : '<rect x="2" y="2" width="156" height="130" rx="16" fill="#fff" stroke="#c9bfae" stroke-width="3"/>') + '<g transform="translate(6 7) scale(.93)">' + g + '</g></svg>';
+    return '<svg viewBox="0 0 160 134" aria-hidden="true">' + (k === 'ok' ? '<rect x="2" y="2" width="156" height="130" rx="16" fill="#e3f7da" stroke="#2f9e44" stroke-width="4"/>' : '<rect x="2" y="2" width="156" height="130" rx="16" fill="#fff" stroke="#c9bfae" stroke-width="3"/>') + '<g transform="translate(6 7) scale(.93)">' + g + '</g>' + (k === 'ok' ? '<circle cx="140" cy="20" r="11" fill="#fff" stroke="#2f9e44" stroke-width="6"/>' : '<path d="M130 11 148 29M148 11 130 29" fill="none" stroke="#d8342c" stroke-width="7" stroke-linecap="round"/>') + '</svg>';
   }
   var ARROW = '<svg class="ar" viewBox="0 0 60 60" aria-hidden="true"><path d="M6 30H50M34 12 52 30 34 48" fill="none" stroke="#2f9e44" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var SAY = { near: ['あれ、かおが <span>ちかいよ</span>', 'iPadから、<span>すこし</span> <span>はなれよう</span>', 'あれ、かおが ちかいよ。アイパッドから、すこし はなれよう。'], back: ['あれ、せなかが <span>まるいよ</span>', 'せなかを <span>ピンと</span> <span>のばそう</span>', 'あれ、せなかが まるいよ。せなかを、ピンと のばそう。'], lie: ['おきて <span>すわろう</span>', 'すわると、<span>くびが</span> <span>らくだよ</span>', 'おきて すわろう。すわると、くびが らくだよ。'] };
 
+  var IOS = navigator.maxTouchPoints > 1 && 'ongesturestart' in root;   // 許可を聞くのは iPad・iPhone だけ。パソコンの Chrome なども同じ関数を持ち、聞かずに断る事がある（そこで止めない）
   function mem(v) { try { if (v) { localStorage.setItem(KEY, JSON.stringify(v)); return v; } var o = JSON.parse(localStorage.getItem(KEY)); return o && typeof o === 'object' ? o : {}; } catch (e) { return v || {}; } }
   function el(h) { var d = D.createElement('div'); d.innerHTML = h.trim(); return d.firstChild; }
   function day() { return new Date(Date.now() + 324e5).toISOString().slice(0, 10); }
@@ -45,7 +46,7 @@
   function tilt() { return !U || Date.now() - at > 1500 ? null : root.Shisei.pose(U, false).tilt; }
   function off() { return O.off() || free(); }
   // 先に出ている画面に譲る間。隠すだけで、止めた物はそのまま
-  function hidden() { return !!(root.Yoru && root.Yoru.on() || root.Rimocon && root.Rimocon.on() || root.Ochi && root.Ochi.on() || D.querySelector('.kgi')); }
+  function hidden() { return !!(root.Yoru && root.Yoru.on() || root.Rimocon && root.Rimocon.on() || root.Ochi && root.Ochi.on() || D.querySelector('.kgi,.kr,.kre')); }
   function writing() { return !!D.querySelector('.wr,.mm.op,.yb') && Date.now() - wrote < K.wrote * 1000; }
   function pal(k) { var a = O.pal(k); return a && a.src ? '<img src="' + String(a.src).replace(/["<>&]/g, '') + '" alt=""' + (a.flip ? ' style="transform:scaleX(-1)"' : '') + '>' : ''; }
   function say(t) { if (root.Yomi) root.Yomi.stop(); O.say(t); }
@@ -67,14 +68,16 @@
     var no = root.Shisei.state() === 'no', o = open(no ? 'no' : 'ask', no
       ? '<h2>おうちの ひとを <span>よんでね</span></h2><div class="nks">' + pal() + '</div><p>おうちの ひとと いっしょに <span>はじめよう</span></p><button class="go noic" data-a="p">おうちの方へ</button>'
       : '<h2>「許可」を おすと、<span>はじまるよ</span></h2><div class="nks">' + pal() + ALLOW + '</div><p>つぎに でる がめんで、<span><b>「許可」</b>を</span> <span>おしてね</span></p><button class="go noic" data-a="y">いいよ</button>' + AB);
-    adult(); o.querySelector('.go').addEventListener('click', function () { if (no) return root.Kagi.ask().then(function (ok) { if (ok && box) panel(); }); ask(); });
+    adult(); if (!no) o.querySelector('.nks').addEventListener('click', ask); o.querySelector('.go').addEventListener('click', function () { if (no) return root.Kagi.ask().then(function (ok) { if (ok && box) panel(); }); ask(); });
     say(no ? 'おうちの ひとを、よんでね。' : 'いいよ を おして、つぎに でる がめんで、きょか を おしてね。');
   }
   // 必ず、指で押した時の中から呼ぶ
   function ask() { if (asking) return; asking = true; root.Shisei.ask().then(function (r) { asking = false; if (r === 'on') { if (/^(ask|no)$/.test(kind())) close(); } else if (r === 'no' && box) gate(); }); }
   function panel() {
-    var st = root.Shisei.state(), o = open('oya', '<div class="nkp"><p>' + (st === 'no' ? '傾きを読む許可が「キャンセル」になっています。Safariを完全に閉じて開き直すと、もう一度「許可」を選べます。' : st === 'ask' ? '傾きを読む許可がまだありません。「もどる」→「いいよ」→「許可」の順に押すと、始まります。' : 'iPadを机や床に平らに寝かせたままでは、遊べない決まりです。スタンドやカバーで25度くらいまで起こすと、続きから始まります。') + '</p><p>この決まりをずっと切る時は、「おうちの方へ」→「姿勢と目の休憩」で「しない」を選びます。</p><div><button class="noic" data-a="t">今日だけ このまま遊ぶ</button><button class="noic" data-a="b">もどる</button></div></div>');
+    /*ADULT*/
+    var st = root.Shisei.state(), o = open('oya', '<div class="nkp"><p>' + (st === 'no' ? '傾きを読む許可が「キャンセル」になっています。Safariを完全に閉じて開き直すと、もう一度「許可」を選べます。' : st === 'ask' ? '傾きを読む許可がまだありません。「もどる」→「いいよ」→「許可」の順に押すと、始まります。' : 'iPadを机や床に平らに寝かせたままでは、遊べない決まりです。スタンドやカバーで25度くらいまで起こすと、続きから始まります。') + '</p><p>この決まりをずっと切る時は、「おうちの方へ」→「姿勢と目の休憩」で「出さない」を選びます（先に「今日だけ このまま遊ぶ」を押すと、そこへ進めます）。</p><div><button class="noic" data-a="t">今日だけ このまま遊ぶ</button><button class="noic" data-a="b">もどる</button></div></div>');
     o.querySelector('[data-a=t]').addEventListener('click', function () { var m = mem(); m.pass = day(); mem(m); close(); }); o.querySelector('[data-a=b]').addEventListener('click', function () { if (st === 'on') flat(); else gate(); });
+    /*END*/
   }
   // 親のリモコンから。出せない時（夜・終わり・暗い画面の間、はじめの画面、ほかの板が出ている時）は false
   X.call = function (k) {
@@ -87,7 +90,7 @@
     var n = Date.now(), dt = Math.min(1, (n - was) / 1000); was = n; if (D.hidden || !O) return; var st = root.Shisei.state(), k = kind(), hid = hidden();
     if (box && !box.isConnected) D.body.appendChild(box); if (box) box.classList.toggle('of', hid); if (hid) { Z = {}; return; } if (k === 'call' || k === 'oya') return;
     if (off() || !O.play()) { listen(false); if (box) close(); return; }
-    if (st === 'ask' || st === 'no') { if (k !== st && !asking && !root.Shisei.info().asking) gate(); return; } if (k === 'ask' || k === 'no') { close(); k = ''; }
+    if (st === 'ask' || st === 'no') { if (IOS && k !== st && !asking && !root.Shisei.info().asking) gate(); return; } if (k === 'ask' || k === 'no') { close(); k = ''; }
     listen(st === 'on'); var t = tilt(); if (k === 'flat') { draw(t); if (raised(Z, t, dt)) { O.sound('friend'); close(); } } else if (lying(Z, t, dt) && !writing()) flat();
   }
   // o＝{ off(): 切ってあるか, play(): 遊んでいる間か, stop(): 止めて元へ戻す関数を返す, pal(): 仲間の絵, say(文), sound(音) }
@@ -97,6 +100,7 @@
   if (self && self.dataset.m === 'solo') root.addEventListener('load', function () {
     var v = (/\?.*$/.exec(self.src) || [''])[0], dir = self.src.replace(/js\/neka\.js.*$/, ''), load = function (u) { return new Promise(function (ok) { var x = D.createElement('script'); x.src = u + v; x.onload = x.onerror = ok; D.head.appendChild(x); }); };
     (root.Shisei ? Promise.resolve() : load(dir + 'js/shisei.js')).then(function () { if (!root.Shisei) return; X.start({ off: function () { return !!mem().off; }, play: function () { return true; }, pal: function () { var m = mem(); return m.pal ? { src: m.pal, flip: m.flip } : null; }, say: function (t) { if (root.Yomi && root.Yomi.say) root.Yomi.say(t); }, sound: function () {},
-      stop: function () { var C = root.Clock && root.Clock.pause ? root.Clock : null, p = C && C.paused; if (C && !p) C.pause(true); var l = [].filter.call(D.querySelectorAll('audio,video'), function (a) { return !a.paused; }); l.forEach(function (a) { a.pause(); }); return function () { if (C && !p) C.pause(false); l.forEach(function (a) { var r = a.play(); if (r && r.catch) r.catch(function () {}); }); }; } }); });
+      stop: function () { var C = root.Clock && root.Clock.pause ? root.Clock : null, p = C && C.paused; if (C && !p) C.pause(true); var sub = D.querySelector('.rc,.mi'), q = '.rc-ov,.mi-ov', key = function (n) { root.dispatchEvent(new KeyboardEvent(n, { key: 'p' })); }, had = sub && sub.querySelector(q), pz = null; if (sub && !had) { key('keydown'); key('keyup'); pz = sub.querySelector(q); }   /* レースとゲームセンターは、中の一時停止も（ui.js の halt と同じ） */
+        var l = [].filter.call(D.querySelectorAll('audio,video'), function (a) { return !a.paused; }); l.forEach(function (a) { a.pause(); }); return function () { var go = pz && pz.isConnected && pz.querySelector('.go'); if (C && !p) C.pause(false); if (go) go.click(); l.forEach(function (a) { var r = a.play(); if (r && r.catch) r.catch(function () {}); }); }; } }); });
   });
 })(typeof window === 'undefined' ? globalThis : window);
