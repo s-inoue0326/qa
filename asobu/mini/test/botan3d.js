@@ -1,0 +1,22 @@
+// 3Dの歩く遊びの ボタンが そろっているかの点検（本人 12-28・12-29「3Dは 基本的に 同じようなボタンで そろえる」）。node asobu/mini/test/botan3d.js
+//  決まり：オレンジ「とぶ」と 青「たたく」を、いつも 同じ場所・同じ見た目で出す。出さない遊びは、下の NASHI に 理由を書く。書かずに 消すと ここで止まる
+const fs = require('fs'), path = require('path'), R = path.resolve(__dirname, '../..'); let bad = 0; const ng = (...a) => { bad++; console.log('だめ', ...a); };
+const NASHI = {
+  'mini/sora.js': '空を飛ぶ遊び。敵も たたく物も 無く、押しても 何も起きないボタンになる',
+  'mini/yuki.js': '両手で 雪玉を ころがす遊び。敵も たたく物も 無い'
+};
+// 見た目（css）で かくしてよい所
+const KAKUSU = {
+  '.hz-f .ar-j': '星の戦闘機で 飛んでいる間。とぶ物が無いので、青の「うつ」だけにする'
+};
+const list = d => fs.readdirSync(path.join(R, d)).filter(f => /\.(js|css)$/.test(f)).map(f => d + '/' + f), all = ['js', 'mini', 'tochi', 'aruku'].reduce((l, d) => l.concat(list(d)), []), used = {};
+all.forEach(f => {
+  const s = fs.readFileSync(path.join(R, f), 'utf8');
+  if (f.endsWith('.js') && /Aruku3D/.test(s) && f !== 'js/aruku3d.js') { if (/act:\s*(false|0|null)\b/.test(s)) { if (NASHI[f]) used[f] = 1; else ng(f, '「たたく」を 消している。理由が あるなら NASHI に書く'); } }
+  if (f.endsWith('.css') && !f.startsWith('tochi/')) for (const m of s.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)) if (/(display:\s*none|visibility:\s*hidden|opacity:\s*0[;}]?$)/.test(m[2])) m[1].split(',').forEach(q => { q = q.trim(); if (/\.ar-[aj]$/.test(q)) { if (KAKUSU[q]) used[q] = 1; else ng(f, q, '見た目で かくしている。理由が あるなら KAKUSU に書く'); } });
+});
+Object.keys(NASHI).concat(Object.keys(KAKUSU)).forEach(k => { if (!used[k]) ng(k, 'もう 消していない。表から はずす'); });
+const a = fs.readFileSync(path.join(R, 'js/aruku3d.js'), 'utf8'); if (!/o\.act !== false \?/.test(a)) ng('aruku3d.js', '「たたく」は 何も書かなければ 出る、のまま にする'); ['<b>たたく</b>', '<b>とぶ</b>', 'background:#2f86e8', 'background:#ff8a1f'].forEach(t => { if (!a.includes(t)) ng('aruku3d.js', t, 'が無い'); });
+// 場所・大きさ・色を 遊びごとに変えない
+all.filter(f => f.endsWith('.css')).forEach(f => { for (const m of fs.readFileSync(path.join(R, f), 'utf8').matchAll(/([^{}]*\.ar-[aj])\s*\{([^{}]*)\}/g)) if (/(^|;)\s*(left|right|top|bottom|width|height|transform):/.test(m[2])) ng(f, m[1].trim(), '場所や大きさを 変えている'); });
+console.log(bad ? 'NG ' + bad : 'OK 3Dの遊びの ボタン（なし ' + Object.keys(NASHI).length + 'つ・かくす ' + Object.keys(KAKUSU).length + 'か所は 理由つき）'); process.exit(bad ? 1 : 0);

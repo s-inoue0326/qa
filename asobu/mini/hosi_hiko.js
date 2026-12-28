@@ -1,6 +1,6 @@
 // ほしぞら アイランドの「星の戦闘機」：広場から広場へ、地図の上を 飛んで行く。とちゅうで 隕石を うち、星や星座の もんだい（4つから えらんで うつ）を 3回
 //  本人 2026-12-28 09:57・09:58「戦闘機みたいな飛行機でもいい。ちょっとシューティングゲームっぽい感じでも」。負け・点数・時間切れは 無い（ぶつかっても ゆれるだけ、まちがえた札は うすくなる）
-//  うち方：隕石は 自動で たまが出る。もんだいの札は、ねらいを 1秒 合わせる（丸を 倒したままでも、はなしても よい。オレンジでも すぐ うてる）。さわらない子の分は うたない。16秒で 答えを 見せて 先へ
+//  うち方：隕石は 自動で たまが出る。もんだいの札は、ねらいを 1秒 合わせる（丸を 倒したままでも、はなしても よい。青い「うつ」でも すぐ うてる）。さわらない子の分は うたない。16秒で 答えを 見せて 先へ
 (function (root) {
   'use strict';
   // 形：名前・見分け方
@@ -76,7 +76,7 @@
 
       var i = ask ? Math.max(0, Math.min(3, Math.round(S.x / S.gap + 1.5))) : -1; if (i !== S.ln) { S.ln = i; S.dw = 0; } if (ask && Math.abs(pad.x) < 0.2 && S.mv) S.x += (lane(i) - S.x) * (1 - Math.exp(-dt * 8));
       if (!ask && small) { var n = rk.filter(function (r) { return r.on && r.q > 0.5 && r.q < 2; }).sort(function (a, b) { return a.q - b.q; })[0]; if (n) { S.x += (n.x - S.x) * (1 - Math.exp(-dt * 2.2)); S.y += (n.y - S.y) * (1 - Math.exp(-dt * 3)); } }
-      S.x = Math.max(-mx, Math.min(mx, S.x)); S.y = Math.max(-3.2, Math.min(3.6, S.y)); var tap = pad.jump && !S.press; S.press = pad.jump;
+      S.x = Math.max(-mx, Math.min(mx, S.x)); S.y = Math.max(-3.2, Math.min(3.6, S.y)); var pu = pad.act || pad.jump, tap = pu && !S.press; S.press = pu;
       if (ask) {
         if (S.got) { S.got += dt; pl.forEach(function (q, j) { if (j !== S.q.a) q.material.opacity = Math.max(0, q.material.opacity - dt * 2); }); if (S.got > (S.pt > 16 ? 3 : 1.9)) { next(); if (!me.on) return; } }
         else { S.dw = S.mv && !pl[i].userData.no && Math.abs(S.x - lane(i)) < S.gap * 0.45 ? S.dw + dt : 0; if (S.dw >= 1 || tap && S.pt > 1.2) fire(i); if (!S.got && S.pt > 16) { S.got = 1e-3; me.t1 = 'こたえは <b>' + S.q.n(S.q.a) + '</b>'; me.t2 = S.q.h; H.read(); } }   // 16秒 たったら、答えを 見せて 先へ
