@@ -326,6 +326,9 @@
   "min": 0.8,
   "max": 1.4
  },
+ "modoru": {
+  "sec": 60
+ },
  "meet": {
   "gap": 14,
   "rate": {

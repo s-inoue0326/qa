@@ -22,7 +22,7 @@ s = kid(); s.small = { age: 5, lv: { kazu: 1 }, n: 3, adv: 1 }; K.apply(s, 'kkkk
 s = kid(); K.apply(s, 'lllll1', { coin: 5 }, D); K.apply(s, 'lllll2', { austop: true }, D); is('オートを止めた後でも、その前を戻せる', [K.apply(s, 'lllll3', { undo: 'lllll1' }, D), s.coin], [{ ok: 1 }, 100]);
 s = kid(); s.opt.calm = s.opt.wait = true; K.apply(s, 'mmmmm1', { os: 'g2' }, D); is('落ち着いた設定は、書かなければ今のまま', [s.opt.calm, s.opt.wait], [true, true]);
 s = kid(); K.apply(s, 'nnnnn1', { os: 'g3' }, D); s.opt.mode = 'hard'; K.apply(s, 'nnnnn2', { undo: 'nnnnn1' }, D); is('おすすめの後に端末で変えた物は、戻しても残る', s.opt.mode, 'hard');
-s = kid(); K.apply(s, 'ooooo1', { o_noauto: true }, D); is('オートのボタンを出さない', s.opt.noauto, true); K.apply(s, 'ooooo2', { undo: 'ooooo1' }, D); is('また出す', s.opt.noauto, false);
+s = kid(); s.opt.noauto = false; K.apply(s, 'ooooo1', { o_noauto: true }, D); is('オートのボタンを出さない', s.opt.noauto, true); K.apply(s, 'ooooo2', { undo: 'ooooo1' }, D); is('また出す', s.opt.noauto, false);
 s = kid(); s.small = { age: 5, lv: { kazu: 4 }, n: 30, adv: 1 }; K.apply(s, 'qqqqq1', { os: 'g1' }, D); s.en.log = []; K.apply(s, 'qqqqq2', { os: 'y5' }, D); is('学年を行き来しても、小さい子の進みは消えない', s.small.n, 30);
 var t = JSON.stringify(K.state('main', s, C)); is('名前は送らない', /ひみつ|ほんとう/.test(t), false); is('送る大きさ', t.length < 3000, true); is('まだ始めていない記録には入れない', K.apply(C.newSave(1), 'jjjjj1', { coin: 5 }, D), { ng: 'mada' });
 console.log(bad ? 'NG ' + bad : '全部 ok'); process.exit(bad ? 1 : 0);
