@@ -32,4 +32,13 @@ for (var i = 0; i < 3000; i++) { T.sodate(z.hero, 'atk'); var a = T.sodachi(z.he
 z = start('p1'); var B2 = null; C.quizDone(z, B2, 0, { step: 1, k: '3＋4', right: true, sec: 5 }, true, day(1)); C.quizDone(z, B2, 0, { step: 1, k: '3＋5', right: false, sec: 5 }, true, day(1)); ok(z.hero.gr.atk === 1 && z.hero.gr.hp === 1 && !z.hero.gr.def, '算数 ' + JSON.stringify(z.hero.gr)); C.quizDone(z, B2, 0, { step: 1, k: '3＋5', right: true, sec: 5 }, true, day(2)); ok(z.hero.gr.def === 1 && z.hero.gr.spd === 1 && z.hero.gr.hp === 2, '別の日に直せた ' + JSON.stringify(z.hero.gr));
 C.packs = function () { return [{ id: 'p261226a', q: [['「山」の 読みは？', 'やま', 'かわ', 'うみ', '']] , g: 2 }, { id: 'p261226b', q: [['12 ＋ 5 は？', '17', '16', '18', ''], ['アサガオの 葉は どれ？', 'まるい', 'ほそい', 'ながい', '']] }]; };
 ok(C.packSub('p261226a:0') === 'kk' && C.packSub('p261226b:0') === 'ma' && C.packSub('p261226b:1') === 'etc' && C.packSub('なし:0') === 'etc', '紙の教科');
+// ⑤ きょうだいの上限で止まっている子：数え方を変えても、強さのレベルと扉が前と同じ
+[[18, 420, 1], [12, 1300, 1], [17, 55, 1], [15, 900, 1], [9, 60, 0], [25, 700, 2]].forEach(function (x) {
+  var s = start('p1'), g = s.hero, p = 30 + x[1], l = x[0]; g.won = x[2]; g.lv = g.lim = x[0]; g.exp = 30; g.push = x[1]; g.pass = x[2]; delete g.nd; while (l < T.cap(g) && p >= 60 + 8 * l) { p -= 60 + 8 * l; l++; }
+  C.upgrade(s); ok(T.eff(g) === l && T.door(g) === (l >= T.cap(g)), '強さのレベル ' + l + '→' + T.eff(g)); var e = T.eff(g); C.upgrade(s); ok(T.eff(g) === e, '2度直さない'); T.gain(g, 5); ok(T.eff(g) >= e && g.lv === x[0], '1問後');
+});
+// ⑥ 同じ日に わざとまちがえても、のびない。図鑑も9999まで
+z = start('p1'); C.initSub(z, 2); for (i = 0; i < 6; i++) C.subDone(z, { sub: 'ri', step: C.subIds('ri')[0], k: 'あ', right: i % 2 === 1, sec: 5 }, day(1)); ok(!z.hero.gr.def && !z.hero.gr.spd && z.hero.gr.mp === 3, '同じ日 ' + JSON.stringify(z.hero.gr)); C.subDone(z, { sub: 'ri', step: C.subIds('ri')[0], k: 'あ', right: true, sec: 5 }, day(2)); ok(z.hero.gr.spd === 1, '別の日');
+for (i = 0; i < 4; i++) C.kanjiDone(z, { k: '山', g: 'good', sec: 5 }, day(2)); ok(z.hero.gr.spd === 1, '同じ日の漢字 ' + z.hero.gr.spd);
+s.hero.lv = 999; R.monsters.forEach(function (m) { var u = C.dexStats(s, m); KEY.forEach(function (k) { ok(!u[k] || u[k] <= 9999, '図鑑 ' + m.id + k + u[k]); }); });
 console.log(n + '件中 NG ' + bad); process.exit(bad ? 1 : 0);

@@ -4,7 +4,7 @@
   'use strict';
   function make(R, G) {
     var L = R.learn, T = {}, N = 10, NA = T.nao = (typeof module !== 'undefined' ? require('./naoshi.js') : root.Naoshi).make(L);                                             // 1学年＝10段＝10章（ボス10体）
-    T.create = function () { return { lv: 1, exp: 0, bank: 0, won: 0, now: 1, bad: 0, run: 0, st: {}, seen: {}, miss: [], train: 0, hot: [], gr: {}, pv: 2, ps: 1 }; };
+    T.create = function () { return { lv: 1, exp: 0, bank: 0, won: 0, now: 1, bad: 0, run: 0, st: {}, seen: {}, miss: [], train: 0, hot: [], gr: {}, nd: 1, pv: 2, ps: 1 }; };
     // 段の番号は quiz.js の SETS の番号。学年ごとの並びは rules.json の learn.grades。1年→4年と つながった1本の道として使い、g.grade（学年）と g.from（その学年の何段目から）の所から 1章に1段ずつ進む
     // g.base＝学年を決めた時に もう勝っていたボスの数。途中で変えても、レベルと章はそのまま、段だけが新しい所から始まる。g.grade が無い前の記録は 0（1〜10 の並び）のまま
     var ROAD = Object.keys(L.grades).filter(function (k) { return k !== '0'; }).sort().reduce(function (a, k) { return a.concat(L.grades[k]); }, []);
@@ -97,6 +97,11 @@
     T.held = function (g) { return !!g.lim && g.lv >= g.lim && g.lv < T.cap(g); };             // 追い越さないように、レベルを止めているか
     // 止まっている間も、解いた分だけ強くなり、物語も進む（相手が遊ばない日が続いても、話が止まらない）。画面のレベルは変えない
     T.eff = function (g) { var l = g.lv, cap = T.cap(g), p = g.exp + g.bank + (g.push || 0); if (!g.push) return l; while (l < cap && p >= G.need(R, l) && !(l === cap - 1 && !T.passed(g))) { p -= G.need(R, l); l++; } return l; };
+    // 必要な経験値を変えた時（?v=118 までは 60＋8×レベル）に1度だけ：きょうだいの上限で止まっている子の、強さのレベルと扉がそのままになるように、ためた分（push）を新しい数え方へ直す
+    T.pushFix = function (g) {
+      if (g.nd) return; g.nd = 1; if (!g.push) return; var old = function (l) { return 60 + 8 * l; }, cap = T.cap(g), l = g.lv, p = (g.exp || 0) + (g.bank || 0) + g.push, v = 0;
+      while (l < cap && p >= old(l) && !(l === cap - 1 && !T.passed(g))) { p -= old(l); v += G.need(R, l); l++; } g.push = Math.max(g.push, Math.ceil(v + p / old(l) * G.need(R, l)) - (g.exp || 0) - (g.bank || 0));
+    };
     T.door = function (g) { return g.won < LAST && T.eff(g) >= T.cap(g); };                         // ボスの扉が開いているか
     // ---- ボス＝テスト ----
     T.bossStart = function (g, B) { B.enemy.boss = true; var d = Math.min(R.boss.train.maxDown, g.train * R.boss.train.hpDown); B.enemy.hp = Math.round(B.enemy.hp * (1 - d)); B.lamp = { ok: 0, asked: 0, need: R.boss.need, max: R.boss.max }; return B; };
