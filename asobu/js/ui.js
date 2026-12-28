@@ -105,9 +105,9 @@
   function pose(u, p) { var im = $$('img', u), h = im.filter(function (i) { return i.dataset.p === p; })[0]; if (h) im.forEach(function (i) { i.classList.toggle('on', i === h); }); return !!h; }   // その動きの絵が無ければ何もしない
 
   // ---- 話・たずねる箱 ----
-  function talk(pages, img, name) {
+  function talk(pages, img, name, cls) {
     return new Promise(function (ok) {
-      if (!pages || !pages.length) return ok(); var i = 0, o = el('<div class="ov"><div class="panel talk">' + (name ? '<b class="spk">' + esc(name) + '</b>' : '') + '<div class="tx"></div><span class="nx">▼</span></div></div>');
+      if (!pages || !pages.length) return ok(); var i = 0, o = el('<div class="ov"><div class="panel talk ' + (cls || '') + '">' + (name ? '<b class="spk">' + esc(name) + '</b>' : '') + '<div class="tx"></div><span class="nx">▼</span></div></div>');
       if (img) o.classList.add('pic'), $('.panel', o).before(el('<img class="who" src="' + img + '" alt="" style="bottom:calc(20px + 7.2em);width:min(46vw,34vh)">'));
       function put() { $('.tx', o).innerHTML = '<span>' + pages[i].map(esc).join('<br>') + '</span>'; } put(); var t0 = Date.now();
       o.addEventListener('click', function () { if (Date.now() - t0 < 250) return; t0 = Date.now(); Sound.unlock(); Sound.play('tap'); if (++i < pages.length) put(); else { o.remove(); ok(); } });
@@ -730,9 +730,21 @@
     var t = C.tale(s), p; if (t && (t.phase === 'over' || t.phase === 'wait' && C.door(s).open)) t = null; if (!t) return goalKind() === 'boss' ? doorText() : (p = FM.goal(fieldState())) && waits(p) ? 'モンスターと話そう' : DO[goalKind()]; p = A.people[guest()].name;
     return t.phase === 'hear' ? p + 'の話を聞こう' : t.phase === 'report' ? p + 'に知らせよう' : t.phase === 'wait' ? C.bar(s).gift ? '問題を解いて進もう' : 'レベル' + t.lv + 'で次の頼みごと' : esc(t.ask.goal) + (t.ask.n > 1 ? ' ' + t.n + '／' + t.ask.n : '');
   }
-  // 話す人ごとに分かれた話（town.json の tale の end・first）。by＝boss・rec 塔の記録・sensei・pal 最初の仲間・空は地の文
+  // 言い伝え（den、巻物の印）と 本当の話（hon、石の印）。印と色を分けて、混ざらないようにする
+  function lore(pages, k) { return pages ? talk(pages, null, k === 'hon' ? '本当の話' : '言い伝え', 'lo ' + k) : Promise.resolve(); }
+  // 伝説の合言葉（town.json の key）：城の扉の前で、聞いた言い伝えを思い出して選ぶ。遊びの動きなので、コイン・正答率・記録に入れない。まちがえたら、言い伝えをもう一度見て選び直す
+  async function aikotoba(key, w) {
+    for (var i = 0, me = scene; i < key.length; i++) for (;;) {
+      var k = key[i], l = k.o.map(function (_, n) { return n; }); for (var n = l.length - 1; n > 0; n--) { var j = Math.floor(Math.random() * (n + 1)), t = l[n]; l[n] = l[j]; l[j] = t; }
+      var a = await ask('<div class="sub">伝説の合言葉' + (key.length > 1 ? ' ' + (i + 1) + '／' + key.length : '') + '</div>' + k.q.map(esc).join('<br>'), l.map(function (n) { return esc(k.o[n]); }), 'aik'); if (me !== scene) return false;
+      if (!l[a]) { Sound.play('get'); break; } await talk([['おしい！ 聞いた話を', '思い出してみよう。']]); if (me !== scene) return false; await lore(loreOf(w, k.src || 'den'), k.src || 'den'); if (me !== scene) return false;
+    }
+    Sound.play('win'); toast('合言葉が合った！'); return true;
+  }
+  function loreOf(w, k) { return w ? A.tale.list[w - 1].asks.reduce(function (o, a) { return o.concat(a[k] || []); }, []) : A.tale.one[k]; }   // その章で聞いた話（w＝勝ったボスの数、k＝den か hon）
+  // 話す人ごとに分かれた話（town.json の tale の end・first）。by＝boss・rec 伝説の本・sensei・pal 最初の仲間・空は地の文
   async function scenes(list, boss) {
-    for (var i = 0; i < list.length; i++) { var x = list[i], me = scene, f = s.friends[0]; await talk(x.say, x.by === 'boss' ? monArt(boss).smile : x.by === 'sensei' ? ART.people.sensei.idle : x.by === 'pal' ? friendArt(f).idle : null, x.by === 'boss' ? C.nameOf(s, boss) : x.by === 'rec' ? '塔の記録' : x.by === 'sensei' ? A.people.sensei.name : x.by === 'pal' ? C.nameOf(s, f) : ''); if (me !== scene) return; }
+    for (var i = 0; i < list.length; i++) { var x = list[i], me = scene, f = s.friends[0]; await talk(x.say, x.by === 'boss' ? monArt(boss).smile : x.by === 'sensei' ? ART.people.sensei.idle : x.by === 'pal' ? friendArt(f).idle : null, x.by === 'boss' ? C.nameOf(s, boss) : x.by === 'rec' ? '伝説の本' : x.by === 'sensei' ? A.people.sensei.name : x.by === 'pal' ? C.nameOf(s, f) : ''); if (me !== scene) return; }
   }
   function hidden(e) { return e.kind === 'join' ? s.friends.indexOf(e.mon) >= 0 : FM.F.foes === 'hidden' && e.kind === 'battle' && !e.show && !isDone(e) && !waits(e); }
   function waits(e) { return !!(s.fled && s.fled[e.id]) && !isDone(e); }   // 一度逃げた、道の決まった敵。見える姿でその場に立ち、話しかけるまで始まらない（道は1本なので、勝つまで先へは行けない）
@@ -856,13 +868,13 @@
     person: async function (e) { var p = A.people[e.who], a = ART.people[e.who], l = p.says.filter(function (x) { return x[0] <= s.clear; }).pop()[1]; await talk(l, s.clear >= 4 && a.joy || a.idle, p.name); if (p.then) return EV[p.then](e); },   // then＝店や もんだいなど、話のあとに始めること
     guest: async function () {                    // 町のお客さん。2章からは頼みごとを話す。無い時は、いつもの話
       var t = C.tale(s), w = guest(), a = ART.people[w], nm = A.people[w].name; if (!t || t.phase === 'over' || t.phase === 'wait') return EV.person({ who: w });
-      if (t.phase === 'hear') { await talk(t.ask.say, a.idle, nm); C.taleHear(s); Sound.play('get'); await save(); return field(); }
-      if (t.phase === 'do') return talk(t.ask.say.slice(-1).concat([[t.ask.goal + '。'].concat(t.ask.n > 1 ? ['あと' + (t.ask.n - t.n) + '回だ。'] : [])]), a.idle, nm);
-      await talk(t.ask.done, a.joy, nm); var c = C.taleReport(s); Sound.play('win'); await save(); hud(); prize({ coin: c }); await ask('お礼をもらった！<br>' + coins('＋' + c), ['やったー！']); field();
+      if (t.phase === 'hear') { await talk(t.ask.say, a.idle, nm); await lore(t.ask.den, 'den'); C.taleHear(s); Sound.play('get'); await save(); return field(); }
+      if (t.phase === 'do') { await talk(t.ask.say.slice(-1).concat([[t.ask.goal + '。'].concat(t.ask.n > 1 ? ['あと' + (t.ask.n - t.n) + '回だ。'] : [])]), a.idle, nm); return lore(t.ask.den, 'den'); }
+      await talk(t.ask.done, a.joy, nm); await lore(t.ask.hon, 'hon'); var c = C.taleReport(s); Sound.play('win'); await save(); hud(); prize({ coin: c }); await ask('お礼をもらった！<br>' + coins('＋' + c), ['やったー！']); field();
     },
     found: async function () { var t = C.tale(s); Sound.play('win'); await talk(t.ask.found); C.taleAdd(s, 'find'); await save(); field(); },
-    record: async function () {                   // 町長：集めた「塔の記録」を読み返す
-      var l = C.records(s); if (!l.length || await ask('集めた「塔の記録」を読む？<div class="sub">' + l.length + '／' + R.boss.order.length + '枚</div>', ['読む', 'やめる'])) return; for (var i = 0; i < l.length; i++) await talk(l[i], null, '塔の記録 ' + (i + 1));
+    record: async function () {                   // 町長：集めた伝説を読み返す
+      var l = C.records(s); if (!l.length || await ask('「伝説の本」を読む？<div class="sub">' + l.length + '／' + R.boss.order.length + 'こ</div>', ['読む', 'やめる'])) return; for (var i = 0; i < l.length; i++) await talk(l[i], null, '伝説の本 ' + (i + 1), 'lo den');
     },
     talk: function (e) { return talk(e.talk, e.art === 'pet' ? ART.starters[petOf(e)].idle : null); },
     join: async function (e) {                    // はじめに選ばなかった仲間に会う。問題を解くと仲間になる。もう遊んでいる子も、後から足した仲間に会えるように
@@ -959,7 +971,7 @@
     });
     return Promise.all([ready, save()]).then(async function () {
       if (me !== scene) return; if (!await tellAll(me)) return 'end'; await news(); if (me !== scene) return 'end'; if (await owDone()) return 'end'; if (!await limit(me)) return 'end'; if (s.fell) { delete s.fell; save(); await talk(A.story.fell.map(function (p) { return p.map(function (l) { return l.replace('{lv}', s.hero.lv); }); })); if (me !== scene) return 'end'; } if (s.clear > last && s.told !== s.hero.won) { var w = s.hero.won, end = C.door(s).end, pg = w < 2 ? (s.ended || !w ? [] : A.tale.first) : A.tale.list[w - 2].end; s.told = w; s.ended = true; save(); await scenes(pg, R.boss.order[w - 1]); if (me !== scene) return 'end'; if (end) await talk(A.story.fin); else { if (w) await talk(A.tale.list[w - 1].open, ART.people[guest()].idle); if (me !== scene) return 'end'; if (w < 2) await talk(A.story.next, monArt(C.bossId(s)).wild); } return 'end'; }
-      if (s.clear >= last && C.door(s).open && s.gate !== s.hero.won) { s.gate = s.hero.won; save(); Sound.play('win'); var gp = s.hero.won && A.tale.list[s.hero.won - 1]; await talk(A.story.gate, monArt(C.bossId(s)).wild); if (gp && me === scene) await talk(gp.gate, monArt(C.bossId(s)).wild, C.nameOf(s, C.bossId(s))); return; }
+      if (s.clear >= last && C.door(s).open && s.gate !== s.hero.won) { Sound.play('win'); var gp = s.hero.won ? A.tale.list[s.hero.won - 1] : A.tale.one, bi = monArt(C.bossId(s)).wild; await talk(A.story.gate, bi); if (me !== scene) return 'end'; if (!s.hero.won) await lore(gp.den, 'den'); if (me !== scene) return 'end'; await talk(gp.gate, bi, C.nameOf(s, C.bossId(s))); if (me !== scene || !await aikotoba(gp.key, s.hero.won)) return 'end'; s.gate = s.hero.won; save(); return; }
       if (!s.seen.walk) return once('walk', A.story.walk); if (!s.seen.adv && (s.clear || (s.run[0] && s.run[0].i))) return once('adv', A.story.adv); if (canShop() && s.warp.w2) return once('craft', A.story.craft);
     });
   }
