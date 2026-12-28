@@ -34,7 +34,7 @@
   };
 
   function open(opt) {
-    opt = opt || {}; var el = document.createElement('div'), dead = false, finish; el.className = 'tc noruby novb'; el.innerHTML = '<canvas></canvas><div class="tc-load">' + F('読《よ》みこみ中《ちゅう》…') + '</div>'; document.body.appendChild(el);
+    opt = opt || {}; var el = document.createElement('div'), dead = false, finish; el.className = 'tc noruby novb'; el.innerHTML = '<canvas></canvas><div class="tc-load">' + '<span>' + F('読《よ》みこみ中《ちゅう》…') + '</span>' + '</div>'; document.body.appendChild(el);
     var $ = function (q) { return el.querySelector(q); }, $$ = function (q) { return [].slice.call(el.querySelectorAll(q)); }, SND = root.Sound, BGM = root.Bgm, field0 = root.Pad ? root.Pad.field : null, song0 = BGM && BGM.want ? BGM.want() : null; if (root.Pad) root.Pad.field = null;
     var C, T3, W, V, ren, scene, cam, raf = 0, last = 0, tool = 'put', grp = 'ie', pick = 9, day = true, cap = 0, A = null, need = 2, saveT = 0, msgT = 0, body = null, lv = 0, slow = 0;
     var RATIO = [1.5, 1.15, 0.85], K = { x: -0.5, y: 1.5, z: 0, a: 0.5, p: 0.72, d: 21 }, G0 = Object.assign({}, K), goal = null;                               // K＝建てる時のカメラ（見ている所・まわり・かたむき・遠さ）

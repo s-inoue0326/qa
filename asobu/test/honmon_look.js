@@ -68,7 +68,7 @@ srv.listen(0, async function () {
       if (k !== 'guard') { if (!process.env.SMALL) await H.quiz(); if (!shot[k]) { shot[k] = 1; await p.waitForTimeout(700); if (OUT) await p.screenshot({ path: OUT + '/' + z + '_' + (++n) + '技' + k + '.jpg', type: 'jpeg', quality: 80 }); } } await p.waitForTimeout(500);
     }
     if (await p.locator('.ov [data-i="0"]').count()) { await look('決着'); await tap('.ov [data-i="0"]'); await p.waitForSelector('.hm-rv'); s = await save(); is(z + ' 勝って進む', [s.hm.m, !!s.hm.f], [1, false]); } else console.log(z, '試合は途中まで', t, '手'); is(z + ' コインは増えない', (await save()).coin >= 70, true); await cx.close();
-  } catch (e) { bad++; console.log('とまった', z, e.message.slice(0, 400), (e.stack || '').match(/honmon_look.js:\d+:\d+/g)); if (OUT) await p.screenshot({ path: OUT + '/' + z + '_x.png' }).catch(function () {}); } }));
+  } catch (e) { bad++; console.log('とまった', z, e.message.slice(0, 1500), (e.stack || '').match(/honmon_look.js:\d+:\d+/g)); if (OUT) await p.screenshot({ path: OUT + '/' + z + '_x.png' }).catch(function () {}); } }));
   if (!OFF) { var T = asked.filter(function (b) { return b.fn === 'hoTalk' && (b.args[0].a.t || b.args[0].a.ink); }); is('答えの時は、本の情報を渡す', T.every(function (b) { return !!b.args[0].info === !process.env.NOINFO; }), true); is('調べるのは1冊に1回', asked.filter(function (b) { return b.fn === 'hoInfo'; }).length, asked.filter(function (b) { return b.fn === 'hoBorn'; }).length); is('名前は送らない', JSON.stringify(asked).indexOf('アオ') < 0, true); }
   console.log(bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0);
 });
