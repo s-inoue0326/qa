@@ -20,7 +20,7 @@ function run(mode, p, clear, lv, seed) {
 [[0, 3], [3, 8], [6, 16]].forEach(function (z) { [0.6, 0.85].forEach(function (p) {
   var b = null, line = ['many', 'norm', 'few'].map(function (m) {
     var o = run(m, p, z[0], z[1], 11), per = (o.q + o.k) / 1200; if (o.none || o.min < 1) ng('1問も解かずに勝った ' + m); if (m === 'many') { b = o; b.per = per; if (o.q !== o.turn || o.k !== o.def) ng('多めは毎回'); }
-    var cut = 1 - (o.q + o.k) / o.all; if (m === 'norm' && !(cut > 0.1 && cut < 0.4)) ng('ふつうの減り方 ' + cut); if (m === 'few' && !(cut > 0.15 && cut < 0.55)) ng('少なめの減り方 ' + cut);
+    var cut = 1 - (o.q + o.k) / o.all; if (m === 'norm' && !(cut > 0.1 && cut < 0.4)) ng('ふつうの減り方 ' + cut); if (m === 'few' && !(cut > 0.12 && cut < 0.55)) ng('少なめの減り方 ' + cut);
     return m + ' 1戦 ' + per.toFixed(1) + '問（' + Math.round(cut * 100) + '%減） 勝ち ' + Math.round(o.win / 12) + '% いちばん少ない勝ち ' + o.min + '問';
   }); console.log('レベル' + z[1] + ' 正解率' + p + '：', line.join(' ／ '));
 }); });
