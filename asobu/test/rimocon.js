@@ -12,4 +12,12 @@ is('半分', R.pie(0.5), 'M50 50V10A40 40 0 0 0 50.00 90.00z'); is('0', R.pie(0)
 // 親の側
 var k = { sig: { until: t + 10 * M, from: t } }; is('時刻で', P.clock('09:10', t), t + 10 * M); is('過ぎた時刻', P.clock('08:59', t), null); is('＋5分', P.sig({ p: '5' }, k, t), { until: t + 15 * M, from: t }); is('−5分で過ぎない', P.sig({ p: '-5' }, { sig: { until: t + 2 * M, from: t } }, t).until, t + M);
 is('今日だけ', P.sig({ y: 'ytoday', val: '1110' }, k, t), { ytoday: '2026-12-28/1110' }); is('毎日', P.sig({ y: 'yend', val: '1080' }, k, t), { yend: 1080 }); is('届いていない', P.state({ seq: 2, ack: 1, at: t, on: 1 }, t + 31000).c, 'ng'); is('続ける', P.sig({ x: 'go' }, { sig: { stop: t + M, until: t + M } }, t), { stop: 0 }); is('終わった後の続ける', P.sig({ x: 'go' }, { sig: { stop: t + M, until: t } }, t), { stop: 0, end: 0, until: 0 });
+// 遊べる時間
+is('枠の順', [P.check([[360, 480], null, [960, 1080]]), P.check([null, null, null]), P.check([[480, 360], null, null]), P.check([[360, 800], [720, 780], null])], ['', '1つは入れてください。', '朝の終わりは、始まりより後にしてください。', '昼の始まりは、朝の終わり（13:20）より後にしてください。']);
+is('枠を送る', [P.sig({ w: [[360, 480], null, null] }, k, t), P.sig({ w: 0 }, k, t), P.sig({ n: '30' }, { sig: { waku: { d: [null, null, [960, 1080]] } } }, t)], [{ waku: { d: [[360, 480], null, null] } }, { waku: 0 }, { waku: { d: [null, null, [960, 1080]], now: '2026-12-28/570' } }]); is('しせい', P.sig({ h: 'near' }, k, t), { shi: 'near' });
+// 宿題の紙
+var Q = require('../../enkaku/kami.js'), L = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '../../enkaku/kami.json'), 'utf8')), D = 864e5, id = function (m, n, d) { return Q.pick(L, 2, m, n, t + d * D).map(function (x) { return x.id; }); };
+is('初めの日', [id({}, 1, 0), id({}, 2, 0)], [['g2-t1'], ['g2-t1', 'g2-01']]); is('印刷した日は同じ紙、次の日は次の紙', [id({ 'g2-t1': t }, 1, 0), id({ 'g2-t1': t }, 1, 1)], [['g2-t1'], ['g2-01']]);
+var m3 = { 'g2-t1': t, 'g2-01': t, 'g2-02': t + D, 'g2-03': t + D }; is('たしかめは日がたってから', [id(m3, 2, 2), id(m3, 2, 3)], [['g2-04', 'g2-05'], ['g2-t2', 'g2-04']]);
+is('紙がある', L.filter(function (x) { return !require('fs').existsSync(require('path').join(__dirname, '../../enkaku', x.file)); }), []);
 console.log(bad ? 'NG ' + bad : '全部 ok'); process.exit(bad ? 1 : 0);

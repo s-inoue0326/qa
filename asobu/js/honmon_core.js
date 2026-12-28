@@ -1,21 +1,28 @@
 // 本スターファームの計算だけ（画面・通信を知らない。点検は test/honmon.js）。遊びの説明は README「本スターファーム」
-// 記録 s.hm = { l: [本スター], r: 階級の番号（RANK の長さ＝全部勝った）, m: いまの階級で勝った数 0〜2, x: 同じ相手に負けた回数, f: 途中の試合 }
-// 本スター = { i 番号, b 本だなの本の番号, k 絵の番号, t 本の題名, n 名前, q ひとこと, w 本の技の名前, f 得意（ST の番号）, st [体力,力,かしこさ,守り,すばやさ], tr 特訓の回数, ds 特訓した日の数, d 最後の特訓の日, e その日に使った元気 }
+// 記録 s.hm = { l: [本スター], r: 階級の番号（RANK の長さ＝全部勝った）, m: いまの階級で勝った数 0〜2, x: 同じ相手に負けた回数, f: 途中の試合, bd: 最後に新しい本スターが出てきた日 }
+// 本スター = { i 番号, b 本だなの本の番号, k 絵の番号, t 本の題名, n 名前, q ひとこと, w 本の技の名前, f 得意（ST の番号）, st [体力,力,かしこさ,守り,すばやさ], tr 特訓の回数, ds 特訓した日の数, d 最後の特訓の日, e その日に使った元気, p 話の深さ 0〜1, off 1＝本に帰っている（うそが分かった時。大人だけが帰す・戻す） }
 (function (root) {
   'use strict';
   var ST = ['体力', '力', 'かしこさ', '守り', 'すばやさ'], BASE = [66, 20, 20, 20, 20], HEART = 3, ASK = 3, TEAM = 3;
   var RANK = [['E', 17], ['D', 22], ['C', 28], ['B', 36], ['A', 45], ['S', 55], ['名人', 66]];   // [階級, 相手の能力のめやす]。1つの階級で3試合
   var COST = { near: 3, far: 3, book: 8 }, POW = { near: 20, far: 20, book: 38 }, MAXG = 10, UP = 1.3, DOWN = 0.8;
   var FAR = { hi: '火の玉', ku: '木の葉の風', tu: '岩なげ', ka: 'いなずま', mi: '水の玉', li: '光の玉', ya: '影の玉', kz: 'つむじ風', do: '毒のしずく', te: '鉄の玉' };
+  var DEEP = 0.12;   // 話の深さで、はじめの力がどれだけ増えるか（いちばん深い時で 12%）。仮の数字なので、変える時はここだけ。ページ数は強さに使わない（本人 2026-12-28）
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function rnd(seed) { var a = seed >>> 0 || 1; return function () { a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function hash(s) { for (var h = 2166136261, i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; }
-  var C = { ST: ST, RANK: RANK, HEART: HEART, ASK: ASK, TEAM: TEAM, COST: COST, MAXG: MAXG, FAR: FAR, hash: hash, rnd: rnd };
+  var C = { ST: ST, RANK: RANK, HEART: HEART, ASK: ASK, TEAM: TEAM, COST: COST, MAXG: MAXG, DEEP: DEEP, FAR: FAR, hash: hash, rnd: rnd };
   C.of = function (s) { return s.hm = s.hm || { l: [], r: 0, m: 0, x: 0 }; };
   C.byBook = function (s, id) { return s.hm ? s.hm.l.filter(function (m) { return m.b === id; })[0] : undefined; };
+  // いまファームにいる子（本に帰った子は入れない）
+  C.live = function (s) { return C.of(s).l.filter(function (m) { return !m.off; }); };
+  // 新しい子は1日1体まで（毎日何冊も読む子の、読む時間をとらないため）
+  C.full = function (s, day) { return C.of(s).bd === day; };
+  // 本に帰す・戻す。育てた力はそのまま。戦っている途中なら、その試合は無かった事にする（負けにしない）
+  C.off = function (s, m, v) { var h = C.of(s); if (v) { m.off = 1; if (h.f && h.f.me.some(function (x) { return x.i === m.i; })) delete h.f; } else delete m.off; };
   // 種類（rules.json の monsters の1つ）から、はじめの能力。f＝本から決まる得意な能力
   function base(z, f, k) { var g = z.st || {}; return ['hp', 'atk', 'mag', 'def', 'spd'].map(function (n, i) { return Math.round(BASE[i] * (g[n] || 1) * (i === f ? 1.15 : 1) * (k || 1)); }); }
-  C.born = function (s, z, o) { var h = C.of(s), m = { i: 'm' + Date.now().toString(36) + h.l.length, b: o.b, k: z.id, t: o.t || '', n: o.n || z.name, q: o.q || '', w: o.w || '本の力', f: clamp(o.f | 0, 0, 4), st: null, tr: 0, ds: 0, d: '', e: 0 }; m.st = base(z, m.f); h.l.push(m); return m; };
+  C.born = function (s, z, o) { var h = C.of(s), m = { i: 'm' + Date.now().toString(36) + h.l.length, b: o.b, k: z.id, t: o.t || '', n: o.n || z.name, q: o.q || '', w: o.w || '本の力', f: clamp(o.f | 0, 0, 4), st: null, tr: 0, ds: 0, d: '', e: 0, p: clamp(+o.p || 0, 0, 1) }; m.st = base(z, m.f, 1 + DEEP * m.p); if (o.day) h.bd = o.day; h.l.push(m); return m; };
   // 会話が使えない時（おうちの人に話した時）の決め方。同じ本なら同じ子になる
   C.pick = function (list, id) { return list[hash(id) % list.length]; };
   C.stage = function (m) { return m.tr >= 16 && m.ds >= 3 ? 3 : m.tr >= 6 && m.ds >= 2 ? 2 : 1; };
