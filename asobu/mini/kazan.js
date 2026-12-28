@@ -155,9 +155,11 @@
       if (q || wet) { if (q && W.zone === 'kuro' && p.z < 35.9) { W.q.red = (W.q.red || 0) + 1; if (W.q.red > 1) A.wrong('kuro'); } burn = 0.001; from = [p.x, (q ? q.y : 8.55) + 0.1, p.z]; X.noise(0.5, 0.2, q ? 2600 : 900); for (var n = 0; n < 16; n++) X.dot(p.x, from[1] + 0.2, p.z, (Math.random() - 0.5) * 5, 3 + Math.random() * 3, (Math.random() - 0.5) * 5, 0.18, q ? (n % 2 ? '#ffd34d' : '#ff6a1e') : '#bfeaff', 0.7); if (q && !W.said) { W.said = 1; tell(kid() ? 'あちち！ だいじょうぶ。もう いちど いこう' : 'あちち！ だいじょうぶ、少《すこ》し もどるだけ。もう一度《いちど》 行《い》こう', 5); } return true; }
       if (p.on && !p.ride && A.top(Math.floor(p.x), Math.floor(p.z)) > 1 && [[0.9, 0], [-0.9, 0], [0, 0.9], [0, -0.9]].every(function (d) { return A.top(Math.floor(p.x + d[0]), Math.floor(p.z + d[1])) > 1; })) ck = [p.x, p.y, p.z]; return false;
     }
+    // 赤い岩の上では とべない（足が しずむ）。とんでいる間に 先に おしても だめ
+    function aka() { return W.st4.some(function (o) { return p.ride === o.b || !p.on && p.vy < 0 && p.y < 4.4 && p.x > o.b.x0 && p.x < o.b.x1 && p.z > o.b.z0 && p.z < o.b.z1; }); }
     // ---- 赤い岩：のると ゆっくり しずむ。少しすると もどる ----
     function sink(dt) {
-      W.st4.forEach(function (o) { var on = p.ride === o.b && p.on; if (on && !o.go) { o.go = 1; o.t = 0; tell(kid() ? 'あかい いわは しずむよ。くろい いわへ！' : '赤《あか》い 岩《いわ》は、まだ 冷《ひ》えて いないから しずむよ', 5); X.tone(300, 0.4, 0.12, 'triangle', 160); } if (!o.go) { o.b.dy = 0; return; } o.t += dt; var y = 3 - Math.max(0, Math.min(1, (o.t - (S.lv === 'k' ? 0.3 : 0.1)) / (S.lv === 'k' ? 0.6 : 0.35))) * 0.9; if (o.t > 3) { y = 2.1 + Math.min(1, (o.t - 3) / 0.6) * 0.9; if (o.t > 3.6) { o.go = 0; y = 3; } } o.b.dy = y - o.y; o.y = y; o.b.y1 = y; o.b.y0 = y - 1; o.m.position.y = y; });
+      W.st4.forEach(function (o) { var on = p.ride === o.b && p.on; if (on && !o.go) { o.go = 1; o.t = 0; tell(kid() ? 'あかい いわは しずむよ。くろい いわへ！' : '赤《あか》い 岩《いわ》は、まだ 冷《ひ》えて いないから しずむよ', 5); X.tone(300, 0.4, 0.12, 'triangle', 160); } if (!o.go) { o.b.dy = 0; return; } o.t += dt; var y = 3 - Math.max(0, Math.min(1, (o.t - (S.lv === 'k' ? 0.15 : 0.1)) / (S.lv === 'k' ? 0.4 : 0.35))) * 0.9; if (o.t > 3) { y = 2.1 + Math.min(1, (o.t - 3) / 0.6) * 0.9; if (o.t > 3.6) { o.go = 0; y = 3; } } o.b.dy = y - o.y; o.y = y; o.b.y1 = y; o.b.y0 = y - 1; o.m.position.y = y; });
     }
     // ---- 7 噴石：かげで 落ちる所を知らせる。ときどき まとめて ふる（屋根の下は 安全） ----
     var RT = { k: 3, a: 2.5, b: 1.9, c: 1.5, d: 1.25 };
@@ -178,7 +180,7 @@
     }
 
     // ---- 8 まん中の岩に のったら、先に さいごの話をして、それから たねを出す（たねを取ると すぐ終わるため） ----
-    function itadaki() { if (W.top || W.found.kakou || !p.on || p.ride || p.y < 15.9 || p.z > -57 || p.z < -62) return; W.top = 1; var w = W; X.snd('get'); X.burst(0, 17, -59.5, 30, 6); tell(kid() ? C.GOTK.kakou : C.GOT.kakou, 9); X.later(function () { if (W === w) seed('kakou', true); }, X.still ? 1500 : 5000); }
+    function itadaki() { if (W.top || W.found.kakou || !p.on || p.ride || p.y < 15.9 || p.z > -57 || p.z < -62) return; W.top = 1; var w = W; X.snd('get'); X.burst(0, 17, -59.5, 30, 6); tell(kid() ? C.GOTK.kakou : C.GOT.kakou, 9); A.save(); X.later(function () { if (W === w) seed('kakou', true); }, X.still ? 1500 : 5000); }
     // ---------------- 画面の札 ----------------
     var box = document.createElement('div'); box.className = 'nh kz'; box.innerHTML = '<div class="nh-q"><div><p></p><small></small></div></div>'; X.el.classList.add('mi-nh', 'mi-ks', 'mi-kz'); var P1 = box.querySelector('p'), P2 = box.querySelector('small'), lastQ = 0;
     function cur() { var z = W.zone; if (z && !W.found[z]) return W.q.l.filter(function (o) { return o.r === z; })[0]; return W.q.l.filter(function (o) { return !W.found[o.r]; })[0] || null; }
@@ -191,7 +193,7 @@
 
     // ---------------- 1コマ ----------------
     function tick(dt, d, pad) {
-      W.idle = 0; W.cool = Math.max(0, W.cool - dt); keep(dt); itadaki(); var o = cur(); if (!o) { box.hidden = true; return touch(dt); }
+      W.idle = 0; W.cool = Math.max(0, W.cool - dt); keep(dt); itadaki(); if (aka()) pad.jump = false; if (!W.found.fumoto && p.z < 39.5 && W.seeds.fumoto) A.take('fumoto'); var o = cur(); if (!o) { box.hidden = true; return touch(dt); }
       if (W.last !== o) { var f = W.last; W.tm = 0; W.last = o; if (f && W.found[f.k] && C.GOT[f.k] && ['kuro', 'funseki'].indexOf(f.k) >= 0) tell(kid() ? C.GOTK[f.k] : C.GOT[f.k], 9); else if (X.small) say1(o, 2600); box.classList.remove('nw'); void box.offsetWidth; box.classList.add('nw'); }
       W.tm += dt; look(o); sink(dt); funseki(dt); if (touch(dt)) return true; wa.tick(dt, p, pad, function (b) { return b.of === o.k && !done(o.k) && !(b.of === 'karui' && W.q.ka.d[b.id]) && !(b.of === 'junban' && b.id < W.q.ju.n); }); return false;
     }
@@ -209,6 +211,6 @@
     var zones = { kuro: Z(25.6, 38.5, 0.72, 9.5), namae: Z(15, 21.8, 0.42, 9.5, { nar: 2 }), hiyasu: Z(1.6, 12.9, 0.55, 10), karui: Z(-16, 0, 0.42, 9.5, { nar: 2 }), junban: Z(-27, -20.2, 0.42, 9.5, { nar: 2 }), funseki: Z(ZF[0], ZF[1], 0.62, 10.5), kakou: Z(-63, -49, 0.62, 10.5) };
     // 宝箱を置かない所：溶岩や とびらの 向こう・答える台の まわり・噴石の道・道の まん中
     function off(x, z) { return sect(z) !== sect(p.z) || Math.abs(x) > 6.8 || z > 14 && z < 19.5 || z < -2.6 && z > -9 || z < -22 && z > ZF[0] || Math.abs(x) < 2.2; }
-    return { ids: C.ID, puz: C.PUZ, gen: C.make, build: build, setup: setup, zones: zones, guide: function () { return ''; }, go: {}, tick: tick, spin: spin, hand: hand, say: say, cur: cur, goal: goal, done: done, off: off, foes: [{ id: 'n1', k: 'netutu', x: -4, z: 43, r: 2.5, big: 1 }, { id: 'n2', k: 'netutu', x: -5, z: -18, r: 1.6 }, { id: 'n3', k: 'netutu', x: 5, z: -48, r: 2 }], C: C, XS: XS, mg: mg, end: function () { mg.free(); X.el.classList.remove('mi-nh', 'mi-ks', 'mi-kz'); X.el.style.removeProperty('--qb'); } };
+    return { ids: C.ID, puz: C.PUZ, gen: C.make, build: build, setup: setup, zones: zones, guide: function () { return ''; }, go: {}, tick: tick, spin: spin, hand: hand, say: say, cur: cur, goal: goal, done: done, off: off, spot: function () { return p.z < ZF[0] - 0.6 && p.z > -50 && p.on && W.found.funseki ? [-4.8, -46] : null; }, foes: [{ id: 'n1', k: 'netutu', x: -4, z: 43, r: 2.5, big: 1 }, { id: 'n2', k: 'netutu', x: -5, z: -18, r: 1.6 }, { id: 'n3', k: 'netutu', x: 5, z: -48, r: 2 }], C: C, XS: XS, mg: mg, end: function () { mg.free(); X.el.classList.remove('mi-nh', 'mi-ks', 'mi-kz'); X.el.style.removeProperty('--qb'); } };
   }
 })(window);

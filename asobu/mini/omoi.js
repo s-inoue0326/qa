@@ -96,7 +96,7 @@
     function flag(k) { var i = k - 1; return '<i class="om-fl" role="img" aria-label="国旗" style="background-position:' + i % 6 * 20 + '% ' + Math.floor(i / 6) * 20 + '%"></i>'; }
     function world() { chest = null; wait = 0; var t = A.W.q.tk; if (t && t.at && A.paper) put('takara' + t.n, t.at, false); }
     function got(n) { if (!A.paper || AT.indexOf(n) < 0) return; var q = A.W.q; q.tk = q.tk || { n: 0, at: null }; if (!q.tk.at) { q.tk.go = 1; wait = 3; } }
-    function tick(dt) { var t = A.W && A.W.q.tk; if (!t || !t.go || A.mode !== 'play') return; if ((wait -= dt) > 0) return; wait = 0.6; if (!A.paper) { t.go = 0; return; } if (I.view || I.hito && I.hito.on || A.tipOn || !A.p.on || A.p.ride || X.el.querySelector('.mi-ov')) return; var s = spot(); if (!s) return; t.go = 0; t.at = s; put('takara' + t.n, s, true); A.save(); }
+    function tick(dt) { var t = A.W && A.W.q.tk; if (!t || !t.go || A.mode !== 'play') return; if ((wait -= dt) > 0) return; wait = 0.6; if (!A.paper) { t.go = 0; return; } if (I.view || I.hito && I.hito.on || A.tipOn && !I.spot || !A.p.on || A.p.ride || X.el.querySelector('.mi-ov')) return; var s = I.spot ? I.spot() : spot(); if (!s) return; t.go = 0; t.at = s; put('takara' + t.n, s, true); A.save(); }
     // ---- 終わりのクイズ ----
     function ask(o, i, n, re) {
       return new Promise(function (ok) {
