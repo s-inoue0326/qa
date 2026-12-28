@@ -1,6 +1,8 @@
 // 点検用：実際の画面で、問題に答える・漢字を書く・ふりがなを除いた文を読む（shots.js・resume.js から使う）
 module.exports = async function (p, packs) {
   if (packs !== false) await p.route('**/packs.json', function (r) { return r.fulfill({ json: packs || { v: 1, packs: [] }, headers: { 'Access-Control-Allow-Origin': '*' } }); });   // 写真の問題は、点検では空にする（false＝点検の側で返す）
+  // 今日のニュースは、点検では空にする（出る所は jiji.js が見る。JIJI=1 で、点検の側で返す）
+  if (!process.env.JIJI) await p.route('**/jiji.json', function (r) { return r.fulfill({ json: { v: 1, l: [] }, headers: { 'Access-Control-Allow-Origin': '*' } }); });
   // 点検では、答え方をいつも「選ぶ」にする（IN=1 で、本当の決まりのまま）
   if (!process.env.IN) await p.addInitScript(function () { document.addEventListener('DOMContentLoaded', function () { if (!window.GameCore) return; var m = GameCore.make; GameCore.make = function () { var C = m.apply(this, arguments); C.askIn = function () { return false; }; return C; }; }); });
   // 指で線を引く遊びの始まりの案内は、見た後にしておく（案内そのものは yubi_look.js が見る）
