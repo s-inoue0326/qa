@@ -1980,7 +1980,8 @@
   function jiji() { return JJ = JJ || Jiji.make({ s: function () { return s; }, $: $, on: on, el: el, esc: esc, kana: KY, save: save, today: today, play: Sound.play, who: function () { return ART.people.tabi.idle; } }); }
   function jijiGet() { if (Date.now() - JT < 12e5 || JT && s && (jiji().today() || {}).d === today()) return; JT = Date.now(); JP = Jiji.load(); }   // 今日の分が まだ届いていなければ、20分あけて読み直す
   async function news(min) {
-    if (!window.Jiji || !s || !s.friend || s.oya) return; jijiGet(); var d = C.quizDay(s, today()), n = d.n + (d.sn || 0) + (d.kn || 0), x; min = min || (s.small ? R.owari.jiji5 : R.owari.jiji); if (n < min || s.jiji && s.jiji.d === today() || Yoru.late() || document.querySelector('.jj')) return;
+    if (!window.Jiji || !s || !s.friend || s.oya || s.opt.nojiji) return; jijiGet();   // nojiji＝親が「出さない」にした（enkaku/）
+    var d = C.quizDay(s, today()), n = d.n + (d.sn || 0) + (d.kn || 0), x; min = min || (s.small ? R.owari.jiji5 : R.owari.jiji); if (n < min || s.jiji && s.jiji.d === today() || Yoru.late() || document.querySelector('.jj')) return;
     var me = scene; await Promise.race([JP, new Promise(function (ok) { setTimeout(ok, 2000); })]); if (me !== scene || document.querySelector('.jj')) return;   // 待つ間に、設定や戦いへ移っていたら出さない
     x = jiji().due(n, min); if (x) { log('jiji', x.id); await jiji().meet(x); }
   }
