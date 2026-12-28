@@ -5,7 +5,7 @@
 // ・名前（主人公・仲間に付けた名前）は送らない。記録の番号・レベル・設定だけ。
 (function (root) {
   'use strict';
-  var FIRST = ['p1', 'p2', 'p3', 'p4'], OPT = ['bgm', 'sound', 'low', 'yomi', 'ruby', 'still', 'slow', 'wait', 'free', 'auto', 'calm', 'noauto', 'nokami', 'noshi', 'nome'], OSOPT = ['mode', 'len', 'noauto', 'slow', 'wait', 'free', 'still', 'low', 'calm', 'yomi', 'auto'], KEEP = 12, COPY = 5, COIN = 9999;
+  var FIRST = ['p1', 'p2', 'p3', 'p4'], OPT = ['bgm', 'sound', 'low', 'yomi', 'ruby', 'still', 'slow', 'wait', 'free', 'auto', 'calm', 'noauto', 'nokami', 'noshi', 'nome', 'nojiji'], OSOPT = ['mode', 'len', 'noauto', 'slow', 'wait', 'free', 'still', 'low', 'calm', 'yomi', 'auto'], KEEP = 12, COPY = 5, COIN = 9999;
   var HG = ['grade', 'from', 'base', 'adv', 'now', 'bad', 'run', 'pass', 'up'];   // 学年を替えた時に変わる、主人公の欄
   var Plan = typeof module !== 'undefined' ? require('./keikaku.js') : root.Keikaku;
   function one(l) { return function (v) { return l.indexOf(v) >= 0; }; }
@@ -79,7 +79,7 @@
   if (typeof module !== 'undefined') { module.exports = X; return; }
   root.Enkaku = X;
 
-  var H = null, O = null, me = null, Q = [], since = {}, bad = {}, dirty = false, busy = false, doing = false, wait = 0, sent = '', LIM = null, EVERY = 20000;
+  var H = null, O = null, me = null, Q = [], since = {}, bad = {}, dirty = false, busy = false, doing = false, wait = 0, sent = '', LIM = null, BK = '', EVERY = 20000;
   function keepCopy(who, id, s) {                  // 変える前の写し。作れなくても、変える前の値は s.en に残るので進める
     return new Promise(function (ok) {
       setTimeout(ok, 3000); var q = indexedDB.open('kids_save_en', 1); q.onupgradeneeded = function () { q.result.createObjectStore('save'); }; q.onerror = function () { ok(); };
@@ -97,8 +97,9 @@
       var done = []; Q.forEach(function (q) { var k = S.filter(function (x) { return x.id === q.who; })[0]; if (bad[q.id]) done.push({ id: q.id, ng: bad[q.id] }); else if (!k) done.push({ id: q.id, ng: 'nai' }); else if (has(k.v, q.id)) done.push({ id: q.id, ok: 1 }); });
       var snd = function () { try { return O.snd ? String(O.snd()).slice(0, 120) : ''; } catch (e) { return 'ng'; } };   // 調べるための物。ここで転んでも、設定の受け取りは止めない
       var kids = S.slice(0, 8).map(function (k) { return state(k.id, k.v); }), j = JSON.stringify(kids.map(function (k) { return Object.assign({}, k, { at: 0 }); })), x = { dev: me.id, name: me.name, now: cur, done: done, snd: snd() }; if (j !== sent) x.kids = kids;
+      var F = root.Fukugen; if (F) { await F.ready; if (F.done) x.bkd = F.done; if (BK) x.bk = BK; }   // 記録を控えへ戻す依頼（fukugen.js）
       var r = await H.call('enGet', [x]); if (x.kids) sent = j; if (r && r.want) sent = ''; var ids = done.map(function (d) { return d.id; });
-      if (r && r.lim && typeof r.lim === 'object') LIM = r.lim; limit();
+      BK = r && r.bk && r.bk.id || ''; if (F && r && r.bk) { if (r.bk.z) F.got(r.bk, H, O.rest); else if (!F.done || F.done.id !== BK) setTimeout(ask, 1500); } if (r && r.lim && typeof r.lim === 'object') LIM = r.lim; limit();
       Q = (r && Array.isArray(r.q) ? r.q : []).filter(function (q) { return q && /^[0-9a-z]{6,20}$/.test(q.id) && /^(main|p\d)$/.test(q.who) && ids.indexOf(q.id) < 0; }); Q.forEach(function (q) { since[q.id] = since[q.id] || Date.now(); });
       if (Q.some(function (q) { return S.some(function (k) { return k.id === q.who && has(k.v, q.id); }); })) setTimeout(ask, 1500);   // もう入れてある（前に、入れた知らせが届かなかった）。すぐ知らせ直す
     } catch (e) { wait = Date.now() + (/KEY_NG|NG_FN|不明|unknown/i.test(e && e.message) ? 600000 : 45000); } finally { busy = false; }

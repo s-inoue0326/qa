@@ -7,14 +7,15 @@
   var Q = [['.cmd .qz', '.cmd'], ['.qd .qz', '.panel'], ['.mi-ask .mi-q', '.mi-pn'], ['.rc-ask .rc-big', '.rc-pn']], NS = 'http://www.w3.org/2000/svg', MAX = 400;
   var CSS = '.mm{position:fixed;z-index:65;display:none;pointer-events:none}.mm.s{display:block}.mm .mp{position:absolute;inset:0;display:none;pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;background:#fffdf4;background-image:linear-gradient(#dbe7f5 1px,transparent 1px),linear-gradient(90deg,#dbe7f5 1px,transparent 1px);background-size:32px 32px;border:3px solid #2b2440;border-radius:12px;overflow:hidden;cursor:crosshair}'
     + '.mm.op .mp{display:block}.mm.see .mp{background-color:rgba(255,253,244,.25);background-image:none}.mm .mp svg{width:100%;height:100%;display:block}.mm path{fill:none;stroke:#1c2f7a;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}'
-    + '.mm .mmz{position:absolute;right:8px;bottom:8px;display:none;flex-direction:column;gap:8px}.mm.op .mmz{display:flex}.mm:not(.tl) .mmz{bottom:auto;top:8px}.mm.zl .mmz{flex-direction:row}.mm .mmz button{width:48px;height:48px;border-radius:50%}.mm:not(.tl) .mmz [data-m=h]{order:9}.mm.zf .mmz [data-m=h]{background:#d8f3dc}.mm.ze .mmz [data-m=d]{background:#ffd84d}.mm.nr .mmz button{width:44px;height:44px}'
+    + '.mm .mmz{position:absolute;right:8px;bottom:8px;display:none;flex-direction:column;gap:8px}.mm.op .mmz{display:flex}.mm:not(.tl):not(.zl) .mmz{bottom:74px}.mm.zl:not(.tl) .mmz{bottom:auto;top:8px}.mm.zl .mmz{flex-direction:row}.mm .mmz button{width:48px;height:48px;border-radius:50%}.mm:not(.tl) .mmz [data-m=h]{order:9}.mm.zf .mmz [data-m=h]{background:#d8f3dc}.mm.ze .mmz [data-m=d]{background:#ffd84d}.mm.nr .mmz button{width:44px;height:44px}'
     + '.mm .mb{position:absolute;right:8px;bottom:8px;display:flex;gap:10px}.mm button{pointer-events:auto;width:54px;height:54px;min-width:0;min-height:0;padding:0;display:grid;place-items:center;background:#fff;color:#2b2440;border:3px solid #2b2440;border-radius:14px;box-shadow:0 3px 0 rgba(0,0,0,.4);touch-action:manipulation}.mm button svg{width:34px;height:34px;display:block}.mm button:disabled{opacity:.35}.mm [data-m=u],.mm [data-m=c],.mm [data-m=e]{display:none}.mm.op [data-m]{display:grid}.mm.op:not(.zf) .mmz [data-m=h]{display:none}.mm.op:not(.er) [data-m=p],.mm.op.er [data-m=e]{background:#ffd84d}.mm.op.er .mp{cursor:cell}.mm .mp circle{fill:rgba(255,140,150,.28);stroke:#c8372d;stroke-width:2}.mm.nr .mb{gap:5px;right:5px}.mm.nr.tl .mb{left:5px}'
     // 開いている間は、問題の箱を下へ寄せて 書く所を広くする
     + '.mm-on .rc-ov.mid.ask{align-items:flex-end;padding-bottom:calc(8px + var(--b))}.mm-on .rc-ask .rc-lamps,.mm-on .rc-ask .rc-no,.mm-on .rc-ask .rc-say:not(.ok):not(.ng){display:none}.mm-on .ov.qd{align-items:flex-end;padding-bottom:8px}.mm.tl .mb{right:auto;bottom:auto;left:8px;top:8px;flex-direction:row-reverse}'
     // 横向きの iPad：問題と答えを左の帯に集め、右を上から下まで紙にする（本人 2026-12-28「横向きのとき計算スペースが狭い」）。右手で書いても、問題が手で隠れない側
     + '@media(min-height:481px) and (orientation:landscape){.mm-on .arena+.cmd,.mm-on .snb+.cmd{position:fixed;z-index:30;left:0;top:70px;bottom:0;width:39%;height:auto!important;min-height:0!important;max-height:none!important;overflow-y:auto;padding-left:54px;border-radius:0 14px 0 0}.mm-on .ov.qd,.mm-on .rc-ov.mid.ask{justify-content:flex-start;align-items:center}.mm-on .mi-ov:has(.mi-ask){justify-items:start}.mm-on .qd .panel,.mm-on .rc-pn.rc-ask,.mm-on .mi-pn.mi-ask{width:36%;min-width:0;max-width:36%;margin:60px 0 0 46px;max-height:calc(100% - 68px);overflow-y:auto}'
-    + '.mm-on .cmd .hd{flex-wrap:wrap!important}.mm-on .cmd .hd .grow{flex-basis:100%}.mm-on .cmd .g4.g3{grid-template-columns:1fr;grid-auto-rows:minmax(56px,88px);align-content:start}.mm-on .cmd .g4.g3 button{min-height:56px;max-height:none}.mm-on .cmd .qz:not(.lg){font-size:36px}.mm-on .cmd .kyg,.mm-on .cmd .kyg.dot{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:56px}.mm-on .cmd .qn:not(.sim){position:static;height:auto;font-size:19px}.mm-on .cmd:has(.qn:not(.sim)) .hd .grow{visibility:visible}}'
+    + '.mm-on .cmd .hd{flex-wrap:wrap!important}.mm-on .cmd .hd .grow{flex-basis:100%}.mm-on .cmd .g4.g3{grid-template-columns:1fr;grid-auto-rows:minmax(56px,88px);align-content:start}.mm-on .cmd .g4.g3 button{min-height:56px;max-height:none}.mm-on.mm-2 .cmd .g4.g3{grid-template-columns:1fr 1fr}.mm-on.mm-f .cmd .hd{flex-wrap:nowrap!important;min-height:0}.mm-on.mm-f .cmd .hd .grow{flex-basis:0;min-width:0;font-size:14px}.mm-on.mm-f .cmd{gap:4px}.mm-on.mm-f .cmd .qz.lg{font-size:19px;line-height:1.35}.mm-on.mm-f .cmd .g4.g3{grid-auto-rows:48px;gap:6px;position:sticky;bottom:0;z-index:1;background:#3a2f55}.mm-on.mm-f .cmd .g4.g3 button{min-height:48px;padding-top:2px;padding-bottom:2px}.mm-on .cmd .qz:not(.lg){font-size:36px}.mm-on .cmd .kyg,.mm-on .cmd .kyg.dot{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:56px}.mm-on .cmd .qn:not(.sim){position:static;height:auto;font-size:19px}.mm-on .cmd:has(.qn:not(.sim)) .hd .grow{visibility:visible}}'
     // 横向きのスマホ：上は狭いので、問題の箱を右の半分へ寄せて 左に書く
+    + '.g4.g3.ko2,.rc .rc-ans.ko2,.mi .mi-ans.ko2{grid-template-columns:1fr 1fr!important}.g4.g3.ko1,.rc .rc-ans.ko1,.mi .mi-ans.ko1{grid-template-columns:1fr!important}'
     + '@media(max-height:480px) and (orientation:landscape){.mm-on .ov.qd,.mm-on .rc-ov.mid.ask{justify-content:flex-end}.mm-on .mi-ov:has(.mi-ask){justify-items:end}.mm-on .qd .panel,.mm-on .rc-pn.rc-ask,.mm-on .mi-pn.mi-ask{width:54%;min-width:0;max-width:54%}}';
   var IC = { p: '<path d="M6 34l3-10L27 6l7 7-18 18z" fill="#ffb52e" stroke="#2b2440" stroke-width="2.4" stroke-linejoin="round"/><path d="M23 10l7 7" stroke="#2b2440" stroke-width="2.4"/><path d="M6 34l1.6-5 3.6 3.4z" fill="#2b2440"/>', u: '<path d="M14 8L6 16l8 8M7 16h16a9 9 0 0 1 0 18h-7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>', c: '<path d="M7 11h26M16 11V6h8v5M10 11l2 23h16l2-23M17 17v11M23 17v11" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>' };
   IC.e = '<path d="M5 26L20 9a3 3 0 0 1 4.4-.2l9 8.4a3 3 0 0 1 .2 4.2L22 34H12z" fill="#fff" stroke="#2b2440" stroke-width="2.6" stroke-linejoin="round"/><path d="M20 9a3 3 0 0 1 4.4-.2l9 8.4a3 3 0 0 1 .2 4.2l-6.8 7.4L13 16.8z" style="fill:#ff8f9c" stroke="#2b2440" stroke-width="2.6" stroke-linejoin="round"/><path d="M4 35.5h32" stroke="#2b2440" stroke-width="2.6" stroke-linecap="round"/>';
@@ -23,10 +24,10 @@
   var ZMIN = 0.5, ZMAX = 3, G = null, dead = {}, tw = 0;   // G＝2本指で動かしている間の始まり、dead＝その後、はなすまで線にしない指、tw＝動く途中の番号
   var ER = 15;                                  // 消しゴムの大きさ（中心からの長さ）
   var rub = false, H = [];                      // rub＝消しゴムを持っている、H＝「1つ戻す」で戻る、前の紙（線の並び）
-  var el, pad, svg, ink, now = null, box = null, M = null, held = null, cur = {}, pen = 0, tm = 0, wait = false, ro = null;
+  var el, pad, svg, ink, now = null, box = null, M = null, held = null, cur = {}, pen = 0, tm = 0, dt = 0, gone = '', wait = false, ro = null;
   function btn(k, t) { return '<button data-m="' + k + '" aria-label="' + t + '"><svg viewBox="0 0 40 40" aria-hidden="true">' + IC[k] + '</svg></button>'; }
   function build() {
-    var c = document.createElement('style'); c.id = 'mmcss'; c.textContent = CSS; document.head.appendChild(c); el = document.createElement('div'); el.className = 'mm noruby novb';
+    css(); el = document.createElement('div'); el.className = 'mm noruby novb';
     el.innerHTML = '<div class="mp"><svg preserveAspectRatio="xMinYMin meet"><g></g></svg></div><div class="mb">' + btn('u', '1つ戻す') + btn('c', '全部消す') + btn('e', '消しゴム') + btn('p', '書いて計算する') + '</div><div class="mmz">' + btn('h', 'はじめの所へもどす') + btn('b', '大きくする') + btn('s', '小さくする') + btn('d', '下へ') + '</div>'; document.body.appendChild(el); pad = el.querySelector('.mp'); svg = pad.firstChild; ink = svg.firstChild;
     el.addEventListener('click', function (e) { var b = e.target.closest('[data-m]'); if (!b || !M) return; if (root.Sound) { Sound.unlock(); Sound.play('tap'); } var k = b.dataset.m; if (k === 'b' || k === 's' || k === 'd' || k === 'h') return go(k); if (k === 'u' || k === 'c') lift(); if (k === 'p' && M.o && rub) tool(false); else if (k === 'p') { M.o = !M.o; tool(false); open(); if (root.Sasoi) Sasoi.tap(M.o); } else if (k === 'e') tool(!rub); else if (k === 'u') { if (H.length) { var o = H.pop(); M.l = o.l; M.w = o.w; M.h = o.h; view(); } else M.l.pop(); draw(); } else { past(); M.l = []; tw++; delete M.v; size(); draw(); } save(); });
     ['touchstart', 'touchmove', 'gesturestart'].forEach(function (k) { pad.addEventListener(k, function (e) { e.preventDefault(); }, { passive: false }); });   // 書いている間に、画面が動いたり 大きくなったりしない
@@ -56,7 +57,14 @@
     var n = 0; (id == null ? Object.keys(cur) : [id]).forEach(function (k) {
       var c = cur[k]; if (!c || kind && c.k !== kind) return; delete cur[k]; if (c.k === 'pen') pen = Date.now();
       if (c.palm || c.m !== M || span(c) < 5 && (cut || Date.now() - c.t > 500)) c.p.remove(); else if (c.e) { c.p.remove(); wipe(c); n++; } else { past(); M.l.push(c.l); n++; }
-    }); if (n) { state(); near(); save(); }
+    }); if (n) { state(); near(); save(); dots(); if (root.Sasoi && Sasoi.wrote) Sasoi.wrote(); }
+  }
+  // 手や指が当たっただけの点を片づける（本人の写真 2026-12-28、点が6つ）。手が2.5秒止まった時に、40px 以内に線も点も無い点だけを消す。小数点・÷ の点・数えるために並べた点は残る。片づけた点は「1つ戻す」でも出てこない
+  function dots() {
+    clearTimeout(dt); dt = setTimeout(function () {
+      if (!M || Object.keys(cur).length) return; var d = 40 / eye().z, x = M.l.filter(function (c) { return c.length === 1 && !M.l.some(function (l) { return l !== c && l.some(function (q, i) { return off(c[0], q, l[i + 1] || q) < d; }); }); }); if (!x.length) return;
+      var rest = function (l) { return l.filter(function (c) { return x.indexOf(c) < 0; }); }, same = function (a, b) { return a.length === b.length && a.every(function (l, i) { return l === b[i]; }); }; M.l = rest(M.l); H.forEach(function (h) { h.l = rest(h.l); }); H = H.filter(function (h, i) { return !same(h.l, i + 1 < H.length ? H[i + 1].l : M.l); }); draw(); near(); save();
+    }, 2500);
   }
   function tool(v) { rub = v; el.classList.toggle('er', v); }
   function past() { H.push({ l: M.l.slice(), w: M.w, h: M.h }); if (H.length > 60) H.shift(); }
@@ -113,29 +121,55 @@
   }
   function near() { var v = eye(), o = ppx(); el.classList.toggle('ze', M.l.length > 0 && foot() > v.y + o.r.height * o.k * 0.8); }   // 下の方まで書いたら、「下へ」を光らせる
   function open() { el.classList.toggle('op', M.o); document.documentElement.classList.toggle('mm-on', M.o); if (!M.o) stop(); place(); }
-  function save() { clearTimeout(tm); var v = M && (M.l.length || M.o) ? M : null; tm = setTimeout(function () { if (API.keep) API.keep(v && JSON.parse(JSON.stringify(v))); }, 250); }
+  // いまの問題のメモに、字らしい物があるか（点・短い線・まっすぐな1本線だけなら false）。正しさは見ない
+  function wrote() {
+    if (!now || !M) return false; var z = eye().z, n = 0, bent = false;
+    M.l.forEach(function (l) { if (span({ l: l }) < 12) return; n++; for (var i = 1, s = 0; i < l.length; i++) s += Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]); var e = l[l.length - 1]; if (s * z > 30 && s > 1.25 * Math.hypot(e[0] - l[0][0], e[1] - l[0][1])) bent = true; }); return n > 1 || bent;
+  }
+  // 途中で「もどる」を押しても、同じ問題がまた出たら、書いた物を戻す（本人 2026-12-28）。今日の最後の1問だけ、tochu.js に残す。解けた問題は残さない
+  function back(q) { var v = root.Tochu && Tochu.get('memo'); return v && v.q === q && v.l && v.l.length ? { k: q, w: v.w, h: v.h, l: v.l, o: true } : null; }
+  function save() { clearTimeout(tm); var v = M && (M.l.length || M.o) ? M : null; if (root.Tochu && M && M.k !== gone) { if (M.l.length) Tochu.put('memo', { q: M.k, l: M.l, w: M.w, h: M.h }); else { var o = Tochu.get('memo'); if (o && o.q === M.k) Tochu.del('memo'); } } tm = setTimeout(function () { if (API.keep) API.keep(v && JSON.parse(JSON.stringify(v))); }, 250); }
+  function css() { if (document.getElementById('mmcss')) return; var c = document.createElement('style'); c.id = 'mmcss'; c.textContent = CSS; document.head.appendChild(c); }
+  // 答えの字が 選ぶボタンからはみ出す時は、列をへらし、それでも入らなければ字を小さくする（本人の写真 2026-12-28、497×7 で4けたの答えが となりに重なった）。戦い・ゲームセンター・レースの全部で、メモを閉じている時も見る
+  function kotae() {
+    [].forEach.call(document.querySelectorAll('.g4.g3,.rc-ans,.mi-ans'), function (g) {
+      var key = function () { return [g.clientWidth, innerWidth, innerHeight, document.documentElement.className, g.textContent].join('|'); }; if (!g.clientWidth || g._k === key()) return; css();
+      var b = [].slice.call(g.children), over = function () { return b.some(function (x) { var r = document.createRange(); r.selectNodeContents(x); var a = r.getBoundingClientRect(), q = x.getBoundingClientRect(); return a.width > q.width - 8 || a.height > q.height - 2; }); }, tall = function () { var e = g.closest('.cmd,.panel,.mi-pn,.rc-pn'); return e && e.scrollHeight - e.clientHeight > 1; }, was = tall(), cols = function () { return getComputedStyle(g).gridTemplateColumns.split(' ').length; };
+      var font = function (min) { b.forEach(function (x) { x.style.fontSize = ''; }); for (var z = b.length ? parseFloat(getComputedStyle(b[0]).fontSize) : 0; z > min && over();) { z -= 1; b.forEach(function (x) { x.style.fontSize = z + 'px'; }); } };
+      g.classList.remove('ko2', 'ko1'); b.forEach(function (x) { x.style.fontSize = ''; x.style.whiteSpace = /^[0-9０-９.,．／\/]+\S{0,5}$/.test(text(x)) ? 'nowrap' : ''; });   // 数の途中で行を分けない
+      if (over() && cols() > 2) { g.classList.add('ko2'); if (tall() && !was) g.classList.remove('ko2'); } if (over()) font(20); if (over() && cols() > 1) { g.classList.remove('ko2'); g.classList.add('ko1'); } if (over()) font(15); g._k = key();
+    });
+  }
+  // 長い問題で箱があふれる時だけ、字と間をつめる（mm-f）。字の形は端末でちがうので、文字の数でなく、本当の高さで決める。それでも入らない時は、答えが下にとどまり、問題の文の方が動く
+  function fit() { var c = document.documentElement.classList; c.remove('mm-f'); if (M.o && box.querySelector('.g4.g3') && box.scrollHeight > box.clientHeight + 1) c.add('mm-f'); }
   // 問題の箱のまわりで、いちばん広く空いている所へ置く
   function place() {
     if (!now) return; var B = document.documentElement.classList.contains('kkd') ? document.body.getBoundingClientRect() : { left: 0, top: 0, right: innerWidth, bottom: innerHeight }, sc = B.width ? B.width / document.body.offsetWidth : 1, b = box.getBoundingClientRect(), W = B.right, H = B.bottom, bar = [].reduce.call(document.querySelectorAll('.top,#end'), function (m, e) { var r = e.getBoundingClientRect(); return r.height && r.top - B.top < 40 ? Math.max(m, r.bottom) : m; }, B.top) + 6, g = 6, x0 = B.left + g;   // B＝見えている画面。kakudai.js が体ごと ずらしたり縮めたりしている時（kkd）は、その分をもどして置く
     var L = [[x0, bar, W - g, b.top - g], [x0, bar, b.left - g, H - g], [b.right + g, bar, W - g, H - g], [x0, Math.max(bar, b.bottom + g), W - g, box.closest('.qd') && b.top - bar > 60 ? 0 : H - g]].map(function (r) { return { r: r, v: Math.max(0, r[2] - r[0]) * Math.max(0, r[3] - r[1]) * (r[2] - r[0] < 180 || r[3] - r[1] < 90 ? 0.01 : 1) }; }).sort(function (x, y) { return y.v - x.v; })[0].r;
-    el.style.left = (L[0] - B.left) / sc + 'px'; el.style.top = (L[1] - B.top) / sc + 'px'; el.style.width = (L[2] - L[0]) / sc + 'px'; el.style.height = Math.max(62, (L[3] - L[1]) / sc) + 'px'; el.classList.toggle('tl', !!document.querySelector('.arena') && !document.querySelector('.mi,.rc')); el.classList.toggle('nr', L[2] - L[0] < 290); el.classList.toggle('see', !!document.querySelector('.snf:not(.no)')); size(); if (root.Sasoi) Sasoi.look(el, M, box);   // 使い方のさそい（memo_sasoi.js）
- 
+    var tl = !!document.querySelector('.arena') && !document.querySelector('.mi,.rc');
+    if (!M.o && !tl) { if (L[1] >= b.bottom) { L[3] = Math.min(L[3], b.bottom + g + 68 * sc); L[2] = Math.min(L[2], b.right); } else if (L[3] <= b.top) L[2] = Math.min(L[2], b.right); else { L[3] = Math.min(L[3], b.bottom); if (L[0] >= b.right) L[2] = Math.min(L[2], b.right + g + 130 * sc); } }   // 閉じている時の鉛筆は、問題の箱のすぐそばに（画面のすみでは気づかない）
+    document.documentElement.classList.toggle('mm-2', [].every.call(box.querySelectorAll('.g4.g3 button'), function (x) { return text(x).length < 7; }));   // 短い答えは、横向きの帯の中で2つずつ並べる（4択でも下が切れない）
+    kotae(); fit(); kotae();
+    el.style.left = (L[0] - B.left) / sc + 'px'; el.style.top = (L[1] - B.top) / sc + 'px'; el.style.width = (L[2] - L[0]) / sc + 'px'; el.style.height = Math.max(62, (L[3] - L[1]) / sc) + 'px'; el.classList.toggle('tl', tl); el.classList.toggle('nr', L[2] - L[0] < 290); el.classList.toggle('see', !!document.querySelector('.snf:not(.no)')); size(); if (root.Sasoi) Sasoi.look(el, M, box);   // 使い方のさそい（memo_sasoi.js）
   }
   function text(e) { var c = e.cloneNode(true); [].forEach.call(c.querySelectorAll('rt,rp'), function (r) { r.remove(); }); return c.textContent.trim(); }
   function find() {
     var i, l, e, o, t, ov = [].slice.call(document.querySelectorAll('.ov')).pop();
-    for (i = Q.length - 1; i >= 0; i--) { l = document.querySelectorAll(Q[i][0]); if (!(e = l[l.length - 1])) continue; if (ov && !ov.contains(e)) return null; o = [].slice.call(document.querySelectorAll('.mi-ov,.rc-ov')).pop(); if (o && !o.contains(e)) return null; t = text(e); if (!/[0-9０-９]/.test(t)) return null; return { e: e, t: t, b: e.closest(Q[i][1]), done: !!e.querySelector('.xp') || /^(正解|できた)！/.test(t) }; }
+    for (i = Q.length - 1; i >= 0; i--) { l = document.querySelectorAll(Q[i][0]); if (!(e = l[l.length - 1]) || ov && !ov.contains(e)) continue; if (!ov) { o = [].slice.call(document.querySelectorAll('.mi-ov,.rc-ov')).pop(); if (o && !o.contains(e)) return null; }   // .ov は、ゲームセンターやレースの箱（.mi-ov・.rc-ov）より上に出る（遊ぶ前・遊びの途中の紙の問題）
+      t = text(e); if (!/[0-9０-９]/.test(t)) return null; return { e: e, t: t, b: e.closest(Q[i][1]), done: !!e.querySelector('.xp') || /^(正解|できた)！/.test(t) }; }
     return null;
   }
   function look() {
-    wait = false; var f = find(); if (f && f.done) { if (M && M.k) { M = null; save(); } f = null; }
-    if (!f) { if (now) { stop(); now = null; if (root.Sasoi) Sasoi.look(el, null); el.classList.remove('s'); document.documentElement.classList.remove('mm-on'); if (ro) ro.disconnect(); } return; }
+    wait = false; var f = find();
+    if (f && root.Tochu && (f.done || f.b && f.b.querySelector('.rc-ans .ok,.mi-ans .ok') && !f.b.querySelector('.ng'))) { if (M && M.k) Tochu.del('memo'); gone = M && M.k; }   // 解けた問題の線は残さない（戦いでは、正解すると問題の文が「正解！」に替わる）
+    if (f && f.done) { if (M && M.k) { M = null; save(); } f = null; }
+    if (!f) { kotae(); if (now) { stop(); now = null; if (root.Sasoi) Sasoi.look(el, null); el.classList.remove('s'); document.documentElement.classList.remove('mm-on'); if (ro) ro.disconnect(); } return; }
     if (!el) build();
-    if (!M || M.k !== f.t) { var was = M && M.o; M = held && held.k === f.t ? held : { k: f.t, w: 0, h: 0, l: [], o: !!was }; held = null; ink.innerHTML = ''; H = []; tool(false); save(); }   // 次の問題では白い紙に。開いたままなら、開いておく
+    if (!M || M.k !== f.t) { var was = M && M.o; gone = ''; M = held && held.k === f.t ? held : back(f.t) || { k: f.t, w: 0, h: 0, l: [], o: !!was }; held = null; ink.innerHTML = ''; H = []; tool(false); save(); }   // 次の問題では白い紙に。開いたままなら、開いておく
     if (now !== f.e || box !== f.b) { now = f.e; box = f.b; if (root.ResizeObserver) { if (ro) ro.disconnect(); ro = new ResizeObserver(function () { place(); }); ro.observe(box); } }
     el.classList.add('s'); open(); draw();
   }
   function soon() { if (!wait) { wait = true; requestAnimationFrame(look); } }
-  var API = root.Memo = { keep: null, back: function (m) { held = m && m.k && m.l ? m : null; M = null; if (held) soon(); }, clear: function () { held = M = null; }, open: function (v) { if (!M || M.o === v) return; M.o = v; tool(false); open(); save(); }, get now() { return M; } };
-  document.addEventListener('DOMContentLoaded', function () { new MutationObserver(function (l) { if (!el || l.some(function (r) { return !el.contains(r.target); })) soon(); }).observe(document.body, { childList: true, subtree: true }); addEventListener('resize', function () { if (now) place(); }); new MutationObserver(function () { if (now) place(); }).observe(document.body, { attributes: true, attributeFilter: ['style'] }); });   // 体のずれ（kakudai.js）が変わった時も、置き直す
+  var API = root.Memo = { keep: null, wrote: wrote, back: function (m) { held = m && m.k && m.l ? m : null; M = null; if (held) soon(); }, clear: function () { held = M = null; }, open: function (v) { if (!M || M.o === v) return; M.o = v; tool(false); open(); save(); }, get now() { return M; } };
+  document.addEventListener('DOMContentLoaded', function () { new MutationObserver(function (l) { if (!el || l.some(function (r) { return !el.contains(r.target); })) soon(); }).observe(document.body, { childList: true, subtree: true }); addEventListener('resize', function () { if (now) place(); else kotae(); }); new MutationObserver(function () { if (now) place(); }).observe(document.body, { attributes: true, attributeFilter: ['style'] }); });   // 体のずれ（kakudai.js）が変わった時も、置き直す
 })(window);

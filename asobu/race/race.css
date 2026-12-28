@@ -67,7 +67,7 @@
 .rc-res{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}.rc-res ol{list-style:none;margin:0;padding:0;display:grid;gap:4px;align-content:start}.rc-res li{display:flex;align-items:center;gap:8px;background:#fff;border:2px solid #d9cbb0;border-radius:9px;padding:2px 10px}.rc-res li.me{background:#ffe48a;border-color:#c98a00}.rc-res li b{width:1.9em}.rc-res li i{width:16px;height:16px;border-radius:5px;flex:none}
 .rc-st{background:#fff;border:2px solid #d9cbb0;border-radius:12px;padding:8px 12px;text-align:center}.rc-st p{margin:0;font-size:17px}.rc-st strong{font-size:34px;line-height:1.2;color:#c04a00}.rc-st ul{list-style:none;margin:2px 0 0;padding:0;font-size:21px;line-height:1.5}
 .rc-st .rc-re{margin-top:6px;padding-top:6px;border-top:2px dashed #d9cbb0;font-size:15px}.rc-st li{justify-content:center}
-.rc-load{position:absolute;inset:0;display:grid;place-items:center;background:#58b7f2;color:#fff;font-size:28px;z-index:3}
+.rc-load{position:absolute;inset:0;display:grid;place-items:center;white-space:nowrap;background:#58b7f2;color:#fff;font-size:28px;z-index:3}
 @media (min-aspect-ratio:1/1){.rc .rc-tt{text-align:left;left:calc(28px + var(--l));right:auto;font-size:60px;line-height:1.15}.rc-tt span{display:block}}
 @media (max-width:600px){
  .rc-rank{font-size:52px;top:calc(8px + var(--t));left:calc(16px + var(--l))}.rc-info{top:calc(134px + var(--t));left:calc(10px + var(--l))}.rc-info span{font-size:16px;padding:1px 9px}.rc-info svg{width:18px;height:18px}
@@ -179,7 +179,7 @@
 /* 自分の記録とゴースト */
 .rc-cs button{position:relative}.rc-cs button em{position:absolute;right:9px;top:9px;background:rgba(43,35,64,.82);color:#fff;font-style:normal;font-size:13px;line-height:1.7;padding:0 7px;border-radius:6px}.rc-cs em rt{display:none}
 .rc-st p.rc-rec{font-size:15px;line-height:1.7;color:#12406b;font-weight:700}.rc-st p.rc-rec.up{background:#ffe48a;border-radius:8px;color:#8a3a00;font-size:17px}
-.rc-msg small.rc-df{display:table;margin:.35em auto 0;padding:.15em .7em .1em;font-size:.5em;line-height:1.7;border-radius:.5em;background:#fff8ea;color:#8a3a00;-webkit-text-stroke:0;letter-spacing:0}.rc-msg small.rc-df.up{background:#1f6b3a;color:#fff}.rc-ct h2 small{font-size:.62em;margin-right:.3em}
+.rc-ct h2 small{font-size:.62em;margin-right:.3em}
 @media (max-width:600px),(max-height:480px){.rc-cs button em{font-size:11px;right:7px;top:7px;padding:0 5px}}
 /* 車えらび */
 .rc-gr img{width:52px;height:52px;object-fit:contain}.rc .rc-gr button{gap:4px}
@@ -229,3 +229,23 @@
 /* 4択（本人 2026-12-28）。数は横に4つ、長い言葉と せまい画面の図は 2つずつ2段 */
 .rc-ans:has(>:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}.rc-wide .rc-ans:has(>:nth-child(4)),.rc-tall .rc-ans:has(>:nth-child(4)){grid-template-columns:1fr 1fr}.rc-qc:has(>:nth-child(4)){display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.wide .rc-qc:has(>:nth-child(4)),.long .rc-qc:has(>:nth-child(4)){grid-template-columns:1fr 1fr}
 @media (max-width:600px){.rc-ans:has(>:nth-child(4)){grid-template-columns:1fr 1fr}}
+
+/* 先に問題が終わった子：2台＝選ぶボタン2つ（同じ大きさ）、走っている間の札。1台＝その人の画面だけ練習走行 */
+.rc-2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;width:100%;margin-bottom:22px}.rc .rc-2 button{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-content:center;gap:2px;min-height:96px;padding:8px 6px;white-space:normal}.rc-2 svg{height:40px;width:auto}.rc-2 b{font-size:24px;line-height:1.9}.rc-2 span{font-size:17px;line-height:1.5}
+.rc-pre,.rc-dl{position:absolute;left:50%;transform:translateX(-50%);margin:0;background:rgba(43,35,64,.8);color:#fff;border-radius:12px;padding:2px 16px;white-space:nowrap;pointer-events:none}.rc-pre{top:auto;bottom:calc(18px + var(--b));font-size:24px}.rc-dl{bottom:calc(16px*var(--f));font-size:max(18px,calc(24px*var(--f)))}
+.dr .rc-pr,.dr .rc-pi .rc-pl,.dr .rc-rank,.dr .rc-lap{display:none}
+@media (max-width:600px){.rc-2 b{font-size:20px}.rc-2 span{font-size:15px}.rc-pre{top:calc(70px + var(--t));bottom:auto;font-size:20px}}
+.bot .rc-dl{bottom:auto;top:calc(16px*var(--f))}
+/* 計算メモを開いている間は、「もどる」を拡大ボタンから離して、左上の「ホーム」の横へ（本人 2026-12-28 の写真） */
+.mm-on .rc .rc-ov.ask>.rc-bk{right:auto;left:calc(84px + var(--l));min-height:44px;font-size:15px;padding:2px 9px 2px 6px}
+.rc-stay .rc-c .go{min-width:190px}.rc-sm .rc-stay .rc-hint{font-size:20px}
+/* 正解に○、押したまちがいに×（色だけに頼らない） */
+.rc .rc-ans button{position:relative}.rc-ans button.ok::after,.rc-ans button.ng::after{position:absolute;right:4px;top:0;font-size:26px;line-height:1.2;font-weight:900}.rc-ans button.ok::after{content:'○';color:#137a2c}.rc-ans button.ng::after{content:'×';color:#c8372d}
+/* 小さい子の、絵と声の問題（ui.js の rcSmall） */
+.rc-art .rc-big{display:flex;flex-direction:column;align-items:center;gap:8px;line-height:1.1}
+.rc-ask .rc-hear{display:flex;align-items:center;gap:10px;min-height:48px;padding:4px 16px;font-size:24px}.rc-hear span{white-space:nowrap}.rc-ask .rc-hear svg{width:36px;height:36px;flex:none;color:#1c7ed6}
+.rc-pics{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;font-size:min(76px,11vh,12vw)}.rc-pics i{font-style:normal}.rc-pics.mn{display:grid;grid-template-columns:repeat(5,auto);font-size:min(62px,8.5vh,11vw);gap:4px 16px}.rc-pics.sq{flex-wrap:nowrap;font-size:min(56px,9vh,calc(74vw/var(--n)));gap:min(10px,1vw)}.rc-pics i.q{width:1.15em;border:3px dashed #b0703a;border-radius:12px;color:#b04300;text-align:center}.rc-pics.sh i{filter:brightness(0) opacity(.8)}
+.rc-art .rc-ans button{font-size:min(60px,9vh,12vw)!important;line-height:1.1;min-height:92px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.rc-art .rc-ans b{font-size:min(40px,7vh)}.rc-art .chd{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-width:86px}.rc-art .chd i{width:13px;height:13px;border-radius:50%;background:#ff8a3d}
+.rc-told{font-size:1.5em}.rc-told .chd{display:none}
+@media(max-height:480px){.rc-ask .rc-hear{min-height:38px;font-size:17px;padding:2px 10px}.rc-ask .rc-hear svg{width:26px;height:26px}.rc-art .rc-ans button{min-height:58px}.rc-art .chd{max-width:62px}.rc-art .chd i{width:8px;height:8px}}

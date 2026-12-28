@@ -4,7 +4,7 @@
 (function (root) {
   'use strict';
   var K = {
-    banene: { n: 'バネネ', move: 'hane', sp: 1.3, tip: 'バネネだ！ 上《うえ》から ふむか、青《あお》い ボタンで こうげき' }, yukiki: { n: 'ユキキ', move: 'hane', sp: 1.2, tip: 'ユキキだ！ ふむか、青《あお》い ボタンで こうげき' },
+    banene: { n: 'バネネ', move: 'hane', sp: 1.3, tip: 'バネネだ！ 上《うえ》から ふむか、青《あお》い ボタンで たたこう' }, yukiki: { n: 'ユキキ', move: 'hane', sp: 1.2, tip: 'ユキキだ！ ふむか、青《あお》い ボタンで たたこう' },
     togege: { n: 'トゲゲ', move: 'toge', sp: 1, hy: 1.06, tip: 'トゲゲの とげ、出《で》たり 入《はい》ったり。よく見《み》て、とびのろう' }, netutu: { n: 'ネツツ', move: 'toge', sp: 1, hy: 1.42, tip: 'ネツツの 火《ひ》、出《で》たり 消《き》えたり。よく見《み》て、とびのろう' },
     isisi: { n: 'イシシ', move: 'tosshin', sp: 1.4, tip: 'イシシが 走《はし》ってくる！ よこへ よけてみよう' }, subebe: { n: 'スベベ', move: 'tosshin', sp: 1.5, tip: 'スベベが すべってくる！ よこへ よけてみよう' },
     ameme: { n: 'アメメ' }, motiti: { n: 'モチチ' }
@@ -46,7 +46,7 @@
     function works(e) { return !(e.move === 'toge' && e.out > 0.5) && !(e.boss && e.st === 'run'); }
     function strike(p, r, pw) {
       var l = T.list.filter(function (e) { return e.st !== 'ko' && !e.done && Math.hypot(e.x - p.x, e.z - p.z) < r + e.w * (e.size || 1) - 0.1 && Math.abs(e.y - p.y) < 1.9; }).sort(function (a, b) { return Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z); }), rw = false;
-      l.forEach(function (e) { if (e.row) { if (!rw) step(e); rw = true; return; } if (e.cool > 0.6 && e.boss && e.st === 'dizzy') return; if (!works(e)) { X.tone(1500, 0.12, 0.1, 'square', 1300); X.burst(e.x, e.y + 1, e.z, 6, 3, ['#ffffff', '#c9cce0']); if (!said['no' + e.k]) { said['no' + e.k] = 1; A.tip(e.k === 'netutu' ? 'カキン！ 火《ひ》が 消《き》えて いる時《とき》に こうげきしよう' : e.move === 'toge' ? 'カキン！ とげが ひっこんで いる時《とき》に こうげきしよう' : 'カキン！ かべに ぶつかって 目《め》を 回《まわ》した時《とき》が チャンス', 6); } return; } hurt(e, pw); }); return l.length;
+      l.forEach(function (e) { if (e.row) { if (!rw) step(e); rw = true; return; } if (e.cool > 0.6 && e.boss && e.st === 'dizzy') return; if (!works(e)) { X.tone(1500, 0.12, 0.1, 'square', 1300); X.burst(e.x, e.y + 1, e.z, 6, 3, ['#ffffff', '#c9cce0']); if (!said['no' + e.k]) { said['no' + e.k] = 1; A.tip(e.k === 'netutu' ? 'カキン！ 火《ひ》が 消《き》えて いる時《とき》に たたこう' : e.move === 'toge' ? 'カキン！ とげが ひっこんで いる時《とき》に たたこう' : 'カキン！ かべに ぶつかって 目《め》を 回《まわ》した時《とき》が チャンス', 6); } return; } hurt(e, pw); }); return l.length;
     }
     function beat(e) {   // たおした
       q.foe[e.id] = 1; W.idle = 0; down(e); burst(e, 12); [523, 784, 1047].forEach(function (f, i) { X.later(function () { X.tone(f, 0.16, 0.12, 'triangle'); }, i * 60); }); var n = count(); X.msg(n >= all ? 'モンスター ぜんぶ たおした！' : (e.boss ? 'おおきな ' : '') + name(e.k) + 'を たおした！', 'ok dg', n >= all ? 2 : 1); if (I.onAll && (n >= all || e.boss)) X.later(function () { if (A.W === W) I.onAll(!!e.boss); }, 700); if (n >= all) { X.snd('friend'); for (var i = 0; i < 4; i++) X.later(function () { if (A.W === W) X.burst(p.x + (Math.random() - 0.5) * 5, p.y + 3, p.z + (Math.random() - 0.5) * 5, 14, 5); }, i * 220); } A.save();
@@ -86,7 +86,7 @@
       T: T, row: row, count: count, get all() { return all; },
       tick: function (dt, dead) {
         blink = Math.max(0, blink - dt); tickRow(dt); aim(dt); if (!dead) T.tick(dt, p, !!W.zone || !!W.sb);
-        T.list.forEach(function (e) { var v = e.v; v.sh.visible = v.g.visible && !A.low; if (e.boss && e.tag) { e.tag.visible = v.g.visible && e.st !== 'ko'; e.tag.position.set(e.x, e.y + 3.1, e.z); } if (!v.g.visible) return; v.sh.position.set(e.x, e.gy + 0.04, e.z); if (!e.row && e.st !== 'ko') { var dz = e.st === 'dizzy'; v.hosi.visible = dz; batu(v, dz); if (dz) v.hosi.rotation.y += dt * 4; if (e.near < (e.boss ? 4 : 6.5) && !W.zone && !A.busy) { if (e.boss) { if (!said.boss && A.mode === 'play') { said.boss = 1; A.tip('おおきな ' + name(e.k) + 'だ！ ' + (I.boss ? I.boss + 'の てしたみたい。' : '') + e.mx + '回《かい》 こうげきしよう', 7); } } else sayOnce(e.k); } } });
+        T.list.forEach(function (e) { var v = e.v; v.sh.visible = v.g.visible && !A.low; if (e.boss && e.tag) { e.tag.visible = v.g.visible && e.st !== 'ko'; e.tag.position.set(e.x, e.y + 3.1, e.z); } if (!v.g.visible) return; v.sh.position.set(e.x, e.gy + 0.04, e.z); if (!e.row && e.st !== 'ko') { var dz = e.st === 'dizzy'; v.hosi.visible = dz; batu(v, dz); if (dz) v.hosi.rotation.y += dt * 4; if (e.near < (e.boss ? 4 : 6.5) && !W.zone && !A.busy) { if (e.boss) { if (!said.boss && A.mode === 'play') { said.boss = 1; A.tip('おおきな ' + name(e.k) + 'だ！ ' + (I.boss ? I.boss + 'の てしたみたい。' : '') + e.mx + '回《かい》 たたこう', 7); } } else sayOnce(e.k); } } });
       },
       hurt: function () { return blink; },
       close: function () { own.forEach(function (g) { g.dispose(); }); T.list.length = 0; }

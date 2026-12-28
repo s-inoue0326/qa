@@ -7,7 +7,7 @@
   function ok(c) { return !!c && /^rm[0-9a-f]{64}$/.test(c.key) && (/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(c.api) || /^http:\/\/(localhost|127\.0\.0\.1):\d+\//.test(c.api) && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)); }
   function mine() { try { var c = JSON.parse(localStorage.getItem(KEY)); return ok(c) ? c : null; } catch (e) { return null; } }
   // 家族用のリンク：#r=<送り先>&k=rm…（読んだら、アドレス欄から消す）
-  (function () { var m = /#r=([^&\s]+)&k=(rm[0-9a-f]{64})(?:&n=([\w-]+))?$/.exec(location.hash); if (!m) return; history.replaceState(null, '', location.pathname); var a = decodeURIComponent(m[1]), c = { api: /^[\w-]+$/.test(a) ? GAS + a + '/exec' : a, key: m[2] }; if (ok(c)) try { localStorage.setItem(KEY, JSON.stringify(c)); if (m[3] && Na.open(m[3])) Na.take(Na.open(m[3])); } catch (e) { } })();
+  (function () { var m = /#r=([^&\s]+)&k=(rm[0-9a-f]{64})(?:&n=([\w-]+))?$/.exec(location.hash); if (!m) return; history.replaceState(null, '', location.pathname); var a = decodeURIComponent(m[1]), c = { api: /^[\w-]+$/.test(a) ? GAS + a + '/exec' : a, key: m[2] }; if (ok(c)) try { localStorage.setItem(KEY, JSON.stringify(c)); if (m[3] && Na.open(m[3])) { Na.take(Na.open(m[3])); Rimo.take(Na.cfg(m[3])); } } catch (e) { } })();
   var full = !!H.full();
   async function call(fn, args) {
     if (full) return H.call(fn, args); var c = mine(), ac = new AbortController(), t = setTimeout(function () { ac.abort(); }, 20000);
@@ -26,7 +26,7 @@
   }
   $('na').addEventListener('click', function (e) { if (e.target.closest('[data-fix]')) { fixing = true; form(); } });
   $('na').addEventListener('submit', function (e) { e.preventDefault(); [].forEach.call($('na').querySelectorAll('input'), function (i) { i.blur(); Na.set(i.dataset.d, i.dataset.w, i.value, true); }); fixing = false; form(); $('fm').innerHTML = ''; Rimo.draw(); });
-  var PL = { t: 'はじめの画面', f: '地図', b: '戦い', q: '問題', r: 'レース', m: 'ゲームセンター', h: '自分の家', d: 'ダンジョン', k: 'みんなでバトル', yoru: '夜の画面' };
+  var PL = { t: 'はじめの画面', f: '地図', b: '戦い', q: '問題', r: 'レース', m: '世界のとびら', h: '自分の家', d: 'ダンジョン', k: 'みんなでバトル', yoru: '夜の画面', waku: '遊べる時間の外' };
   function kids() {
     var t = Date.now(); return KIDS.map(function (x) {
       var q = Q[x.dev], g = q ? Object.assign({}, x.g, q.sig) : x.g, base = Na.dev(x.dev, x.who) || grade(x);
@@ -45,12 +45,13 @@
         Object.keys(r).forEach(function (d) { if (Q[d] && Q[d].id === id) Q[d].n = r[d]; }); tell(''); } catch (e) { l.forEach(function (x) { if (Q[x.key] && Q[x.key].id === id) delete Q[x.key]; }); tell(why(e)); } gap--; Rimo.draw(); fast = Date.now() + 20000; look();
     });
   }
-  var on = false, fast = 0; function start() { if (on) return; on = true; $('rm').innerHTML = ''; Rimo.start($('rm'), { kids: kids, send: send, say: tell }); }
+  var on = false, fast = 0, neka = false;   // neka＝しせいの画面（neka.js）が公開されているか。無い間は、押しても何も出ないので、ボタンを出さない
+  function start() { if (on) return; on = true; $('rm').innerHTML = ''; fetch('../asobu/js/neka.js', { method: 'HEAD' }).then(function (r) { neka = r.ok; Rimo.draw(); }, function () { }); Rimo.start($('rm'), { kids: kids, send: send, say: tell, shi: function () { return neka; } }); Kami.start($('km'), { say: tell, kids: function () { return KIDS.map(function (x) { return { key: x.dev, label: Na.dev(x.dev, x.who) || grade(x), g: x.small ? 0 : x.sch }; }); } }); ShuOya.start($('sh'), { call: call, say: tell, kids: kids }); setInterval(Kami.draw, 3000); }
   function show(k) { $('top').hidden = k; $('old').hidden = !k; scrollTo(0, 0); if (k) Kuwashii.load(true); else look(); }
   $('more').addEventListener('click', function () { show(true); }); $('less').addEventListener('click', function () { show(false); });
   $('fam').addEventListener('click', async function () {
     var b = $('fm'); if (b.innerHTML) { b.innerHTML = ''; return; } b.innerHTML = '<div class="box">作っています…</div>';
-    try { var k = (await call('enRmKey', [{}])).key, a = H.full().api, m = /\/s\/([\w-]+)\/exec$/.exec(a), u = location.origin + location.pathname + '#r=' + (m ? m[1] : encodeURIComponent(a)) + '&k=' + k + '&n=' + Na.pack(kids().map(function (x) { return [x.key, x.label]; })), q = qrcode(0, 'M'); q.addData(u); q.make(); b.innerHTML = '<div class="box qr"><b>家族のスマホのカメラで、これを映してください</b><div>' + q.createSvgTag({ cellSize: 4, margin: 16, scalable: true }) + '</div><p class="sub">このQRコードで開けるのは、リモコンだけです。くわしい設定と、勉強の記録は見られません。お子さんの名前も入っているので、家族のほかには見せないでください。名前を直した時は、もう一度映してください。</p><button data-new>新しい鍵に替える（前に渡したスマホは使えなくなります）</button></div>'; b.querySelector('[data-new]').addEventListener('click', async function () { try { await call('enRmKey', [{ fresh: 1 }]); b.innerHTML = ''; $('fam').click(); } catch (e) { b.innerHTML = '<div class="box ng">' + esc(why(e)) + '</div>'; } }); } catch (e) { b.innerHTML = '<div class="box ng">' + esc(why(e)) + '</div>'; }
+    try { var k = (await call('enRmKey', [{}])).key, a = H.full().api, m = /\/s\/([\w-]+)\/exec$/.exec(a), u = location.origin + location.pathname + '#r=' + (m ? m[1] : encodeURIComponent(a)) + '&k=' + k + '&n=' + Na.pack(kids().map(function (x) { return [x.key, x.label, Rimo.out(x.key)]; })), q = qrcode(0, 'M'); q.addData(u); q.make(); b.innerHTML = '<div class="box qr"><b>家族のスマホのカメラで、これを映してください</b><div>' + q.createSvgTag({ cellSize: 4, margin: 16, scalable: true }) + '</div><p class="sub">このQRコードで開けるのは、リモコンだけです。くわしい設定と、勉強の記録は見られません。お子さんの名前も入っているので、家族のほかには見せないでください。名前・分数・言葉を直した時は、もう一度映してください。</p><button data-new>新しい鍵に替える（前に渡したスマホは使えなくなります）</button></div>'; b.querySelector('[data-new]').addEventListener('click', async function () { try { await call('enRmKey', [{ fresh: 1 }]); b.innerHTML = ''; $('fam').click(); } catch (e) { b.innerHTML = '<div class="box ng">' + esc(why(e)) + '</div>'; } }); } catch (e) { b.innerHTML = '<div class="box ng">' + esc(why(e)) + '</div>'; }
   });
   if (!full && !mine()) { $('rm').innerHTML = '<div class="box"><b>このスマホは、まだリモコンにつながっていません。</b><br>勉強アプリを使っているスマホでこのページを開き、「くわしい設定」→「家族のスマホでも使う」のQRコードを、このスマホのカメラで映してください。</div>'; $('more').hidden = true; return; }
   $('more').hidden = !full; look(); var n = 0; setInterval(function () { if (Date.now() < fast || ++n % 3 === 0) look(); }, 1500); document.addEventListener('visibilitychange', function () { if (!document.hidden) look(); });

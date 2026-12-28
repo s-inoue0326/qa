@@ -49,6 +49,16 @@
     var o = gray(src, sw, sh, 320), g = blur(o.g, o.w, o.h), l = area(g, o.w, o.h), z = gray(src, sw, sh, 200), f = find(z.g, z.w, z.h), b = null; if (f) l.push(f.q);
     var k = ink(src, sw, sh); l.forEach(function (q) { if (lost(k, q)) return; var r = fit(g, o.w, o.h, q), v = r[0] * 0.6 + r[1] * 0.4; if (r[0] >= 0.62 && r[1] >= 0.78 && (!b || v > b.s)) b = { q: q, s: v }; }); return b;
   }
+  // 本の表紙用（本だな hon.js）。暗い表紙・机のざらざらでも見つかるように、明るさを逆にした絵でも探し、本の縦横の比と、辺の乗り方で選ぶ。lost は使わない（机の模様を字と数えて、いつも止めてしまう）。edge＝小さくすると軽い（映像用）
+  function cover(src, sw, sh, edge) {
+    var o = gray(src, sw, sh, edge || 320), z = edge ? o : gray(src, sw, sh, 200), b = null, neg = function (a) { return a.map(function (v) { return 255 - v; }); }; [0, 1].forEach(function (dark) {
+      var g = blur(dark ? neg(o.g) : o.g, o.w, o.h), l = area(g, o.w, o.h), f = find(dark ? neg(z.g) : z.g, z.w, z.h); if (f) l.push(f.q);
+      l.forEach(function (q) {
+        var p = q.map(function (c) { return [c[0] * o.w, c[1] * o.h]; }), e = [0, 1, 2, 3].map(function (i) { return leng(p[i], p[(i + 1) % 4]); }), a = (e[0] + e[2]) / 2, c = (e[1] + e[3]) / 2, asp = Math.max(a, c) / Math.max(1, Math.min(a, c)), ar = size(p) / o.g.length; if (asp > 2 || ar < 0.08) return;
+        var r = fit(g, o.w, o.h, q), v = r[0] * 0.4 + r[1] * 0.4 + Math.min(0.7, ar) * 0.4 - (asp < 1.1 ? 0.08 : 0); if (r[0] >= 0.55 && r[1] >= 0.72 && (!b || v > b.v)) b = { q: q, v: v, s: r[0] * 0.6 + r[1] * 0.4, ar: ar };
+      });
+    }); return b;
+  }
   // カメラの映像用（1回が軽い）。線で見つからない時だけ、紙の白い所を広げて探す。どちらも無ければ null
   function live(o) {
     var f = find(o.g, o.w, o.h); if (f) return f; var g = blur(o.g, o.w, o.h), b = null; area(g, o.w, o.h).forEach(function (q) { var r = fit(g, o.w, o.h, q), v = r[0] * 0.6 + r[1] * 0.4; if (r[0] >= 0.62 && r[1] >= 0.78 && (!b || v > b.s)) b = { q: q, s: v }; }); return b;
@@ -68,9 +78,13 @@
     var o = gray(src, sw, sh, 800), g = o.g, w = o.w, h = o.h, C = 20, cw = Math.ceil(w / C), ch = Math.ceil(h / C), n = new Uint16Array(cw * ch), x, y, i, p; for (y = 6; y < h - 6; y++) for (x = 6; x < w - 6; x++) { i = y * w + x; p = g[i] * 1.22 + 6; if (g[i - 6] > p && g[i + 6] > p || g[i - 6 * w] > p && g[i + 6 * w] > p) n[(y / C | 0) * cw + (x / C | 0)]++; }
     return { n: n, w: cw, h: ch, C: C, W: w, H: h };
   }
+  // 四角の外に残る字の場所 [[x, y], …]（0〜1の割合。升のまん中）
+  function rest(k, q) {
+    var l = [], x, y, i, j; for (y = 0; y < k.h; y++) for (x = 0; x < k.w; x++) { if (k.n[y * k.w + x] < 12) continue; var X = (x + 0.5) * k.C / k.W, Y = (y + 0.5) * k.C / k.H, in1 = 0; for (i = 0, j = 3; i < 4; j = i++) if ((q[i][1] > Y) !== (q[j][1] > Y) && X < (q[j][0] - q[i][0]) * (Y - q[i][1]) / (q[j][1] - q[i][1]) + q[i][0]) in1 ^= 1; if (!in1) l.push([X, Y]); }
+    return l;
+  }
   function lost(k, q) {
-    var a = 0, b = 0, x, y, i, j; for (y = 0; y < k.h; y++) for (x = 0; x < k.w; x++) { if (k.n[y * k.w + x] < 12) continue; var X = (x + 0.5) * k.C / k.W, Y = (y + 0.5) * k.C / k.H, in1 = 0; for (i = 0, j = 3; i < 4; j = i++) if ((q[i][1] > Y) !== (q[j][1] > Y) && X < (q[j][0] - q[i][0]) * (Y - q[i][1]) / (q[j][1] - q[i][1]) + q[i][0]) in1 ^= 1; if (in1) a++; else b++; }
-    return b > 1;   // 割合では見ない（影の下に残った最後の1問は、紙全体の4%も無い）。迷ったら切らない
+    return rest(k, q).length > 1;   // 割合では見ない（影の下に残った最後の1問は、紙全体の4%も無い）。迷ったら切らない
   }
   function blur(g, w, h) { var b = new Float32Array(w * h), x, y, k; for (y = 0; y < h; y++) for (x = 0; x < w; x++) { k = y * w + x; b[k] = !x || !y || x === w - 1 || y === h - 1 ? g[k] : (g[k - w - 1] + 2 * g[k - w] + g[k - w + 1] + 2 * g[k - 1] + 4 * g[k] + 2 * g[k + 1] + g[k + w - 1] + 2 * g[k + w] + g[k + w + 1]) / 16; } return b; }
   // 四角の4つの辺が、紙のふち（内側が明るく、外側が暗い急な変わり目）に乗っている割合 [いちばん悪い辺, 平均]。写真の外にはみ出した辺は、乗っている事にする
@@ -107,8 +121,8 @@
     return [(x[1] - x[0] + g * x[1]) / W, (x[3] - x[0] + h * x[3]) / H, x[0], (y[1] - y[0] + g * y[1]) / W, (y[3] - y[0] + h * y[3]) / H, y[0], g / W, h / H];
   }
   function wide(q, r) { var cx = 0, cy = 0; q.forEach(function (p) { cx += p[0] / 4; cy += p[1] / 4; }); return q.map(function (p) { return [Math.max(0, Math.min(1, cx + (p[0] - cx) * r)), Math.max(0, Math.min(1, cy + (p[1] - cy) * r))]; }); }
-  function warp(src, sw, sh, q, edge) {            // ふちの字が切れないように、少し広めに切り抜く
-    q = wide(q, 1.025).map(function (p) { return [p[0] * (sw - 1), p[1] * (sh - 1)]; }); var L = function (a, b) { return Math.hypot(q[a][0] - q[b][0], q[a][1] - q[b][1]); }, W = Math.max(L(0, 1), L(3, 2)), H = Math.max(L(0, 3), L(1, 2)), k = Math.min(1, edge / Math.max(W, H)); W = Math.round(W * k); H = Math.round(H * k);
+  function warp(src, sw, sh, q, edge, grow) {      // ふちの字が切れないように、少し広めに切り抜く。人が四隅を合わせた時は、その通りに（grow＝1）
+    q = wide(q, grow || 1.025).map(function (p) { return [p[0] * (sw - 1), p[1] * (sh - 1)]; }); var L = function (a, b) { return Math.hypot(q[a][0] - q[b][0], q[a][1] - q[b][1]); }, W = Math.max(L(0, 1), L(3, 2)), H = Math.max(L(0, 3), L(1, 2)), k = Math.min(1, edge / Math.max(W, H)); W = Math.round(W * k); H = Math.round(H * k);
     var c = document.createElement('canvas'), x, a, o, D, S, M = homo(q, W, H), i = 0; c.width = sw; c.height = sh; x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(src, 0, 0, sw, sh); a = x.getImageData(0, 0, sw, sh).data; c.width = W; c.height = H; x = c.getContext('2d'); o = x.createImageData(W, H); D = o.data; S = sw * 4;
     for (var v = 0; v < H; v++) for (var u = 0; u < W; u++, i += 4) {
       var z = 1 / (M[6] * u + M[7] * v + 1), X = (M[0] * u + M[1] * v + M[2]) * z, Y = (M[3] * u + M[4] * v + M[5]) * z, xi = X | 0, yi = Y | 0; if (xi < 0) xi = 0; else if (xi > sw - 2) xi = sw - 2; if (yi < 0) yi = 0; else if (yi > sh - 2) yi = sh - 2;
@@ -133,6 +147,6 @@
       obj(n, function () { add('<</Type/Page/Parent 2 0 R/MediaBox[0 0 ' + W + ' ' + H + ']/Resources<</XObject<</I ' + (n + 1) + ' 0 R>>>>/Contents ' + (n + 2) + ' 0 R>>'); }); obj(n + 1, function () { add('<</Type/XObject/Subtype/Image/Width ' + x.w + '/Height ' + x.h + '/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ' + b.length + '>>stream\n'); add(b); add('\nendstream'); }); obj(n + 2, function () { add('<</Length ' + s.length + '>>stream\n' + s + '\nendstream'); });
     }); var x0 = at, n = l.length * 3 + 3; add('xref\n0 ' + n + '\n0000000000 65535 f \n'); for (var i = 1; i < n; i++) add(('000000000' + off[i]).slice(-10) + ' 00000 n \n'); add('trailer<</Size ' + n + '/Root 1 0 R>>\nstartxref\n' + x0 + '\n%%EOF\n'); return new Blob(parts, { type: 'application/pdf' });
   }
-  var Scan = { check: check, best: best, live: live, light: light, find: find, gray: gray, warp: warp, move: move, pdf: pdf, wide: wide };
+  var Scan = { check: check, best: best, live: live, cover: cover, light: light, find: find, gray: gray, warp: warp, move: move, pdf: pdf, wide: wide, ink: ink, rest: rest };
   if (typeof module !== 'undefined') module.exports = Scan; else root.Scan = Scan;
 })(this);
