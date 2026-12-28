@@ -1142,7 +1142,7 @@
     Bgm.play(null); var ar = $('.arena'), cmd = $('.cmd'), U = { hero: $('.u.hero'), friend: $('.u.friend'), enemy: $('.u.foe') }, P = { hero: $('#pH'), friend: $('#pF'), enemy: $('#pE') }, say = $('#say'), busy = true, HU = U.hero, FU = U.friend, FZ = null;
     // ボスは大きく：上のボタンの下から、HPの札の上まで（低い画面では、ボタンの左で上から下まで）。絵ごとに余白がちがうので、体の範囲（art.json の boss.box ［左,上,右,下］の割合）で合わせる
     function bossAt(w, h, base) {
-      var b = ART.boss.box[id], low = h < 300, top = low ? 6 : w < 520 ? 98 : 64, foot = low ? h * 0.92 : Math.min(base + h * 0.06, h - P.enemy.offsetHeight - 10), z = Math.min((foot - top) / (b[3] - b[1]), w * (low ? 0.36 : w < h * 1.3 ? 0.6 : 0.52) / (b[2] - b[0])), r = low ? w - $('#bt').offsetWidth - $('#ps').offsetWidth - 40 : w * 0.985;
+      var b = ART.boss.box[id], low = h < 300, top = low ? 6 : w < 520 ? 98 : 64, foot = low ? Math.min(h * 0.92, h - P.enemy.offsetHeight + 4) : Math.min(base + h * 0.06, h - P.enemy.offsetHeight - 10), z = Math.min((foot - top) / (b[3] - b[1]), w * (low ? 0.36 : w < h * 1.3 ? 0.6 : 0.52) / (b[2] - b[0])), r = low ? w - $('#bt').offsetWidth - $('#ps').offsetWidth - 40 : w * 0.985;
       return { x: r - b[2] * z, y: foot - b[3] * z + z, z: z };
     }
     function place() {
