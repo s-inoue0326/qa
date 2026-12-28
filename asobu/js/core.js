@@ -677,6 +677,7 @@
     };
     // ---- 連携わざ（rules.json の renkei） ---- B.ren＝この戦いで使った
     C.renOk = function (s) { return !!s.friend && C.hearts(s, s.friend) >= FD.lv.length && C.belly(s, s.friend) >= R.renkei.belly; };
+    C.renUse = function (s, B) { B.ren = 1; hara(s, R.renkei.belly); };   // 使った：この戦いではもう出せず、おなかもへる
     C.canRen = function (s, B) { return C.renOk(s) && !B.ren && !B.fuse && B.hero.hp > 0 && B.friend.hp > 0; };
     C.renMove = function (s, B, who) { var u = B[who], l = C.movesOf(s, who).filter(function (m) { return m.pow && G.mpCost(u.s, m) <= u.mp; }), v = function (m) { return m.pow * (m.type ? G.typeRate(R, m.type, B.enemy.type) : 1) * u.s[m.kind === 'magic' ? 'mag' : 'atk']; }; l.sort(function (a, b) { return v(b) - v(a); }); return l[0] ? l[0].id : 'tap'; };   // 2人とも、いま出せるいちばん強い攻撃
     // カートの部品：s.buhin = { 部品の番号: 1 } 持っている物、s.cart = { body, tire, flag, horn } いま車に付けている物（Race.open にそのまま渡す）
