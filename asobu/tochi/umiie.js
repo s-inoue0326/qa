@@ -61,6 +61,7 @@
       ar.forEach(function (m, i) { var k = 1.5 + i + u0 * 1.4 % 1; m.visible = on && k < l - near; if (!m.visible) return; m.position.set(q.x + dx / l * k, q.y + 0.9, q.z + dz / l * k); m.material.rotation = a; m.material.opacity = Math.min(1, (k - 1.4) * 2, (6.5 - k) * 1.2); m.scale.setScalar(0.85); });
     };
     E.near = function (q) { return Math.hypot(q.x - DOOR[0], q.z - DOOR[1]) < 5.8; };
+    E.touch = function (q) { var d = Math.hypot(q.x - DOOR[0], q.z - DOOR[1]); return d < (q.y < y0 + 5 ? 4.9 : 2.6); };   // さわったら入る（本人 12-29「入れないみたい」）。水面からは 真上に来た時
     E.beam = function (q) { pm.visible = Math.hypot(q.x - DOOR[0], q.z - DOOR[1]) > 7; };
     return E;
   }

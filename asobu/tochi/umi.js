@@ -1,5 +1,5 @@
 // 海の中（本人 12-28「海に入って歩いていますが、海は潜れるようにしてください」）。東の灯台のまわりの海を深くして、泳ぐ・もぐる。soto.js より先に読む（無い時は、海は今までどおり浅い）
-//  操作：左で泳ぐ。青「もぐる」を押している間 下へ、オレンジ「うえへ」で上へ。はなすと その深さで止まる。息は切れない・けがもしない。岩に当たったら 自動で こえる。浅い所へ行けば そのまま歩ける
+//  操作：左で泳ぐ。緑「もぐる」を押している間 下へ、オレンジ「うえへ」で上へ。はなすと その深さで止まる。息は切れない・けがもしない。岩に当たったら 自動で こえる。浅い所へ行けば そのまま歩ける
 //  貝：海の底に1日6こ。問題を1つ解くと開いて、材料が出る（ただで集まる道を作らない）。しずんだ船の宝箱も 1日1回・問題1つ
 (function (root) {
   'use strict';
@@ -72,7 +72,7 @@
       p.step = function (dt, wx, wz, jump) {
         dt = Math.min(dt, 0.05); var dp = deep(top, p.x, p.z), f = dp ? 0 : 1; if (!U.on) { if (!dp || p.y > -0.95) return step(dt, wx, wz, jump); U.on = true; p.vy *= 0.3; splash(); label(true); if (!told) { told = 1; o.msg('海《うみ》だ！ <b>「もぐる」</b>を おすと、<br>海《うみ》の中《なか》へ 行《い》けるよ。', 4500); } }
         else if (f && (p.x < X0 || p.x > 200 || p.y > top(Math.floor(p.x), Math.floor(p.z)) - 0.06)) { U.on = false; label(false); p.vy = 0; if (h) { h.n.rotation.x = 0; h.n.position.z = 0; } if (p.x > X0 && p.x < 200) splash(); return step(dt, wx, wz, false); }
-        var act = A.pad.act, sp = 4.7, k = 1 - Math.exp(-dt * 5), ty = jump ? 3.7 : act ? -3.7 : p.y > FLOAT - 0.3 ? (FLOAT - p.y) * 4 : 0; if (p.block > 0.12 && !act) ty = Math.max(ty, 2.8); if (p.y > FLOAT - 0.8) ty = Math.min(ty, (FLOAT - p.y) * 6);
+        var act = down(), sp = 4.7, k = 1 - Math.exp(-dt * 5), ty = jump ? 3.7 : act ? -3.7 : p.y > FLOAT - 0.3 ? (FLOAT - p.y) * 4 : 0; if (p.block > (act ? 0.45 : 0.12)) ty = Math.max(ty, 2.8); if (p.y > FLOAT - 0.8) ty = Math.min(ty, (FLOAT - p.y) * 6);
         p.vx += (wx * sp - p.vx) * k; p.vz += (wz * sp - p.vz) * k; p.vy += (ty - p.vy) * (1 - Math.exp(-dt * 6)); var hit = false, n = Math.max(1, Math.ceil(dt * 60)), q = dt / n;
         for (var i = 0; i < n; i++) { hit = go(p.vx * q, 0) || hit; hit = go(0, p.vz * q) || hit; if (p.free(p.x, p.y + p.vy * q, p.z)) p.y += p.vy * q; else p.vy = 0; }
         p.block = hit ? (p.block || 0) + dt : 0; p.speed = Math.hypot(p.vx, p.vz); if (Math.hypot(wx, wz) > 0.1) p.yaw = root.Aruku3D.wrap(p.yaw + root.Aruku3D.wrap(Math.atan2(-wx, -wz) - p.yaw) * (1 - Math.exp(-dt * 9))); p.on = true; p.ride = null; p.airT = 0; p.dash = 0; p.land = 0; p.lift *= Math.exp(-dt * 10); return p;
@@ -84,9 +84,19 @@
         tick(q, dt, still); if (!U.on) return; var r = Math.min(1.1, q.speed / 4.7), e = 1 - Math.exp(-dt * 7), up = q.y > FLOAT - 0.5, w = Math.max(-0.4, r * (up ? 0.75 : 1.25) - q.vy * 0.07); th += (w - th) * e; ph += dt * (2.6 + r * 7); h.n.rotation.x = th; h.n.position.y = 0.85 * (1 - Math.cos(th)) + (still ? 0 : Math.sin(t * 1.8) * 0.05); h.n.position.z = -0.85 * Math.sin(th);
         var kick = Math.sin(ph) * (0.25 + r * 0.45), st = Math.sin(ph * 0.45), g = h.q; if (g.legR) { g.legR.rotation.x = kick; g.legL.rotation.x = -kick; } if (g.armR) { g.armR.rotation.x = -(1.2 + r * 0.7) - st * 0.9 * (0.3 + r); g.armL.rotation.x = g.armR.rotation.x; g.armR.rotation.z = -0.35 - 0.25 * r * (1 - st); g.armL.rotation.z = -g.armR.rotation.z; } if (g.body) g.body.rotation.x = g.body.rotation.y = 0;
       };
-      lab = [].map.call(A.pad.el.querySelectorAll('.ar-a,.ar-j'), function (b) { return { b: b, h: b.innerHTML, a: b.classList.contains('ar-a') }; });
+      lab = [].map.call(A.pad.el.querySelectorAll('.ar-j'), function (b) { return { b: b, h: b.innerHTML }; }); dn = kv = false; button(); root.addEventListener('keydown', key); root.addEventListener('keyup', key);
     };
-    function label(on) { if (A) { var bx = A.pad.el.closest('.tc'); if (bx) bx.classList.toggle('sw', on); } (lab || []).forEach(function (l) { l.b.innerHTML = !on ? l.h : '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="' + (l.a ? 'M5 5l7 7 7-7M5 13l7 7 7-7' : 'M5 11l7-7 7 7M5 19l7-7 7 7') + '"/></svg><b>' + (l.a ? 'もぐる' : 'うえへ') + '</b>'; }); }
+    // 海の中のボタン：「たたく」は どこでも同じ場所・同じ青（本人 12-29）。オレンジは「うえへ」に、「もぐる」は「たたく」の上に もう1つ出す。キーは v、コントローラーは ZL・ZR
+    function label(on) { if (A) { var bx = A.pad.el.closest('.tc'); if (bx) bx.classList.toggle('sw', on); } if (!on) dn = kv = false; (lab || []).forEach(function (l) { l.b.innerHTML = !on ? l.h : arrow('M5 11l7-7 7 7M5 19l7-7 7 7', 'うえへ'); }); }
+    function arrow(p, n) { return '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="' + p + '"/></svg><b>' + n + '</b>'; }
+    var dn = false, kv = false; function button() {
+      var b = document.createElement('div'); b.className = 'ar-b tc-dv'; b.innerHTML = arrow('M5 5l7 7 7-7M5 13l7 7 7-7', 'もぐる'); A.pad.el.appendChild(b); function set(v) { return function (e) { e.stopPropagation(); if (e.cancelable) e.preventDefault(); dn = v; b.classList.toggle('on', v); if (v) { A.pad.used = true; try { b.setPointerCapture(e.pointerId); } catch (x) {} } }; }
+      b.addEventListener('pointerdown', set(true)); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (k) { b.addEventListener(k, set(false)); });
+    }
+    function key(e) { if (!A || !A.pad.el.isConnected) return root.removeEventListener('keydown', key), root.removeEventListener('keyup', key); if (e.key === 'v') kv = e.type === 'keydown' && !e.ctrlKey && !e.metaKey; }
+    function down() { var l = navigator.getGamepads ? navigator.getGamepads() : [], r = dn || kv; for (var i = 0; i < l.length; i++) { var g = l[i]; if (g && g.connected && [6, 7].some(function (n) { return g.buttons[n] && g.buttons[n].pressed; })) r = true; } return r; }
+    // 海の中で「たたく」：あわが 広がる（まわりの海そうは tochi.js の rustle が ゆらす）
+    U.foam = function () { if (!A || o.still) return; var p = A.player; bub.forEach(function (b, i) { var a = i / BN * 6.283; b.x = p.x + Math.cos(a) * 1.7; b.z = p.z + Math.sin(a) * 1.7; b.y = p.y + 0.5 + i % 4 * 0.25; b.s = 0.09 + i % 3 * 0.05; b.l = 1.1; b.v = 1.6; }); };
     function splash() { o.snd('dodge'); if (A && !o.still) { var p = A.player; for (var i = 0; i < BN; i++) { var b = bub[i]; b.x = p.x + Math.cos(i) * 0.7; b.y = SEA - 0.2; b.z = p.z + Math.sin(i) * 0.7; b.s = 0.1 + i % 3 * 0.04; b.l = 0.5; b.v = 1.6; } } }
     // もぐっている間の 色：近くは はっきり、遠くは青く
     U.look = function () { if (!U.under) return; var d = o.day(); o.scene.background = new T3.Color(d ? '#2f8fd0' : '#143a72'); o.scene.fog = new T3.Fog(d ? '#2f8fd0' : '#143a72', 5, d ? 44 : 34); surf.material.color.set(d ? '#b8f0ff' : '#4f7fc0'); };
