@@ -74,11 +74,11 @@
     // ---- 1つの品物 ---- 絵を大きく見せて、買う・持つ
     function mark(d) { return d > 0 ? '<b class="up" data-yo="' + d + ' つよい">▲' + d + '</b>' : d < 0 ? '<b class="dn" data-yo="' + -d + ' よわい">▼' + -d + '</b>' : '<b>＝</b>'; }
     function word(it) { return { a: 'ぼうぎょ', h: 'MP', f: 'すばやさ', s: 'ガードした時の<br>ダメージ', o: (R.types[it.res] || '') + 'の攻撃の<br>ダメージ' }[it.k] || 'こうげき'; }
-    function val(it) { return it.k === 's' || it.k === 'o' ? '−' + it.v + '%' : '＋' + it.v; }
+    function val(it) { return it.k === 's' || it.k === 'o' ? '−' + it.v + '%' : '＋' + C.val(E.s(), it); }
     var PUT = { w: '持つ', s: '持つ', o: '持つ', f: 'はく', h: 'かぶる', a: '着る' };
     async function gear(it, ret) {
       var me = E.at(), back = function () { if (E.at() === me) ret(); };   // 待っている間に店を出ていたら、店の画面へ戻さない
-      var s = E.s(), now = GameRules.find(R.items, s.hero[it.k]), has = C.has(s, it.id), on1 = !!now && now.id === it.id, lk = C.T.eff(s.hero) < it.lv, no = s.coin < it.coin, ds = '<img class="msb" src="' + pic(it) + '" alt=""><br><b>' + it.name + '</b>' + (it.txt ? '<div class="sub">' + it.txt + '</div>' : '') + '<div class="msw"><span class="nwr">' + word(it) + '</span><span class="nwr">' + val(it) + '</span>' + (on1 || !now || it.k === 'o' ? '' : ' <span class="nwr">　今より ' + mark(it.v - now.v) + '</span>') + '</div>';
+      var s = E.s(), now = GameRules.find(R.items, s.hero[it.k]), has = C.has(s, it.id), on1 = !!now && now.id === it.id, lk = C.T.eff(s.hero) < it.lv, no = s.coin < it.coin, ds = '<img class="msb" src="' + pic(it) + '" alt=""><br><b>' + it.name + '</b>' + (it.txt ? '<div class="sub">' + it.txt + '</div>' : '') + '<div class="msw"><span class="nwr">' + word(it) + '</span><span class="nwr">' + val(it) + '</span>' + (on1 || !now || it.k === 'o' ? '' : ' <span class="nwr">　今より ' + mark(C.val(s, it) - C.val(s, now)) + '</span>') + '</div>';
       if (on1) return E.ask(ds + '<div class="sub">今、使っている。</div>', ['もどる']);
       if (has) { if (await E.ask(ds, [PUT[it.k], 'もどる'])) return; C.wear(s, it); Sound.play('get'); }
       else {

@@ -21,7 +21,7 @@
     function best(k) { return C.best(E.s(), k); }
     function up(k) { var b = best(k); return b && C.power(E.s(), b) > C.power(E.s(), it(k)) ? b : null; }   // もっと強い物を持っている時だけ、それ
     // 効き目の札。場所ごとに1つだけ
-    function ef(x) { var k = x.k, t = k === 'w' ? 'こうげき＋' + x.v : k === 'a' ? 'ぼうぎょ＋' + x.v : k === 'h' ? 'MP＋' + x.v : k === 'f' ? 'すばやさ＋' + x.v : k === 's' ? 'ガード＋' + x.v + '%' : E.blk(x.res) + 'に強い'; return '<span class="ef ' + k + '">' + t + '</span>'; }
+    function ef(x) { var k = x.k, v = C.val(E.s(), x), t = k === 'w' ? 'こうげき＋' + v : k === 'a' ? 'ぼうぎょ＋' + v : k === 'h' ? 'MP＋' + v : k === 'f' ? 'すばやさ＋' + v : k === 's' ? 'ガード＋' + v + '%' : E.blk(x.res) + 'に強い'; return '<span class="ef ' + k + '">' + t + '</span>'; }
     M.ef = ef; M.pic = pic;
     M.open = function (k) {
       var s = E.s(), h = E.hero(); at = k || at; var l = own(at).sort(function (a, b) { return C.power(s, b) - C.power(s, a); }), top = up(at), now = it(at), more = SLOT.some(function (z) { return up(z[0]); });

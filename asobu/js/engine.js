@@ -16,6 +16,8 @@
   // 100から先は、1体ずつの ちがい（st と得意）が レベルといっしょに 大きくなる。w＝999での のばし方（1で そのまま）
   function wide(R, v, lv) { var F = R.level.far; return F && lv > F.from ? Math.pow(v, 1 + (F.wide - 1) * (lv - F.from) / (R.level.max - F.from)) : v; }
 
+  // 装備の効き目。買えるレベルが広がる前（i.l0）から持っている子は、その時の数（i.lo）から、レベルといっしょに上がって i.lv で全部出る＝持っているだけで急に強くならない
+  function fit(i, k, lv) { var a = i.lo && i.lo[k]; return !a || !(lv < i.lv) ? i[k] || 0 : Math.round(a + (i[k] - a) * Math.max(0, lv - i.l0) / (i.lv - i.l0)); }
   function stats(R, kind, lv, opt) {           // kind: 'hero' | 'friend' | 'enemy'
     opt = opt || {}; var b = R.stats[kind], o = {};
     ['hp', 'atk', 'def', 'spd', 'mag'].forEach(function (k) { o[k] = (b[k][0] + (lv - 1) * b[k][1]) * scale(R, k, lv); });
@@ -25,9 +27,9 @@
     if (opt.st) Object.keys(opt.st).forEach(function (k) { o[k] *= wide(R, opt.st[k], lv); });          // モンスター1体ずつの ちがい（rules.monsters の st）
     if (opt.up) Object.keys(opt.up).forEach(function (k) { if (o[k]) o[k] *= opt.up[k]; });   // 主人公：解いた内容の のび（grow.js の sodachi）
     var it = function (k) { return opt[k] && find(R.items, opt[k]) || {}; };   // 知らない番号（新しい版で買った物）は、着けていないのと同じ
-    var W = opt.w && find(R.items, opt.w); if (W) { o.atk += W.v; ['spd', 'mag'].forEach(function (k) { o[k] += W[k] || 0; }); }
-    if (opt.a) o.def += it('a').v || 0; if (opt.f) o.spd += it('f').v || 0; var K = it('h').v || 0;
-    if (b.mp) o.mp = (b.mp[0] + (lv - 1) * b.mp[1]) * scale(R, 'mp', lv) * (opt.up && opt.up.mp || 1) + (W && W.mp || 0) + K;
+    var W = opt.w && find(R.items, opt.w); if (W) { o.atk += fit(W, 'v', lv); ['spd', 'mag'].forEach(function (k) { o[k] += fit(W, k, lv); }); }
+    if (opt.a) o.def += fit(it('a'), 'v', lv); if (opt.f) o.spd += fit(it('f'), 'v', lv); var K = fit(it('h'), 'v', lv);
+    if (b.mp) o.mp = (b.mp[0] + (lv - 1) * b.mp[1]) * scale(R, 'mp', lv) * (opt.up && opt.up.mp || 1) + (W ? fit(W, 'mp', lv) : 0) + K;
     var cap = R.level.cap; if (cap && kind !== 'enemy') Object.keys(o).forEach(function (k) { o[k] = Math.min(cap, o[k]); });   // 能力の上限。敵は、体格や章の倍率を掛けた後に capFoe で止める
     Object.keys(o).forEach(function (k) { o[k] = Math.round(o[k]); }); o.lv = lv; if (opt.role) o.role = opt.role;
     if (W && W.type) o.wt = W.type; if (W && W.any) o.any = W.any;
@@ -157,6 +159,6 @@
   }
   function gainExp(R, u, n) { u.exp = (u.exp || 0) + n; while (u.lv < R.level.max && u.exp >= need(R, u.lv)) { u.exp -= need(R, u.lv); u.lv++; } return u; }
   function canBuild(R, bag, mon, beaten) { var T = R.tiers[mon.tier]; return !!beaten[mon.id] && (bag[mon.type] || 0) >= T.home; }
-  var api = { rng: rng, find: find, need: need, scale: scale, capFoe: capFoe, stats: stats, typeRate: typeRate, damage: damage, mpCost: mpCost, canUse: canUse, healTo: healTo, weaponRate: weaponRate, foeMove: foeMove, mpAdd: mpAdd, dodgeRate: dodgeRate, newBattle: newBattle, step: step, fuseCan: fuseCan, fuseStart: fuseStart, gainExp: gainExp, canBuild: canBuild };
+  var api = { rng: rng, fit: fit, find: find, need: need, scale: scale, capFoe: capFoe, stats: stats, typeRate: typeRate, damage: damage, mpCost: mpCost, canUse: canUse, healTo: healTo, weaponRate: weaponRate, foeMove: foeMove, mpAdd: mpAdd, dodgeRate: dodgeRate, newBattle: newBattle, step: step, fuseCan: fuseCan, fuseStart: fuseStart, gainExp: gainExp, canBuild: canBuild };
   if (typeof module !== 'undefined') module.exports = api; else root.GameRules = api;
 })(this);
