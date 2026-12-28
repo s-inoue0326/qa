@@ -4,7 +4,7 @@ let ng = 0, n = 0; const bad = (...a) => { ng++; if (ng < 20) console.log('NG', 
 const kan = s => s.replace(/[一-龥々]+《[^》]*》/g, '');
 function look(l, id, small, had) {
   const q = O.choose(l, small ? 2 : 3, had); if (q.length !== (small ? 2 : 3)) bad(id, '数', q.length); if (new Set(q.map(x => x.k)).size !== q.length) bad(id, '同じ問い', q.map(x => x.k));
-  l.forEach(o => { n++; const c = O.three(o.a, o.w, small ? 2 : 3); if (c.length !== (small ? 2 : 3) || new Set(c).size !== c.length || !c.includes(o.a)) bad(id, o.k, '選ぶ物', c); if (!o.full || /undefined/.test(o.q + o.full)) bad(id, o.k, o.q, o.full); if (/[一-龥々]/.test(kan(o.q + o.full + o.a + o.w.join('')))) bad(id, o.k, '読みがなが無い', kan(o.q + o.full + c.join(''))); if (small && /[一-龥々]/.test(O.kana(o.q + o.full + c.join('')))) bad(id, o.k, '漢字が残る'); if (id !== 'kusa' && o.q.includes(o.a) && !/muki|ten/.test(o.k)) bad(id, o.k, '問いに答え', o.q); });
+  l.forEach(o => { n++; const c = O.four(o.a, o.w); if (c.length !== 4 || new Set(c).size !== c.length || !c.includes(o.a)) bad(id, o.k, '選ぶ物', c); if (!o.full || /undefined/.test(o.q + o.full)) bad(id, o.k, o.q, o.full); if (/[一-龥々]/.test(kan(o.q + o.full + o.a + o.w.join('')))) bad(id, o.k, '読みがなが無い', kan(o.q + o.full + c.join(''))); if (small && /[一-龥々]/.test(O.kana(o.q + o.full + c.join('')))) bad(id, o.k, '漢字が残る'); if (id !== 'kusa' && o.q.includes(o.a) && !/muki|ten/.test(o.k)) bad(id, o.k, '問いに答え', o.q); });
 }
 const at = m => k => (m.at || (m.NihonMap || m.SekaiMap).at)[k - 1], atN = at(M), atS = at(M2);
 for (let i = 0; i < 600; i++) { const small = i % 3 === 0, hard = i % 3 === 1, lv = small ? 'k' : hard ? 'd' : 'b';

@@ -1,14 +1,14 @@
 // 島で問題を解く仕組み（本人の依頼 2026-12-28「アイランド系でも、学びにつながる問題を解くシステムを」）。使う島は mini.js の libs に ['omoi.js', 'Omoi'] を足し、下の SRC に問いを足す
 //  1) 宝箱（小学生だけ）：たねが 3つ・6つに なったら、近くの平らな所に出る。オレンジの台に とびのると 紙（宿題）の問題を1問（A.desk）。解くと箱が開き、終わりのクイズに出ることを 1つ教える。開けなくても 先へ進める
-//  2) おもいだし クイズ：8つ そろった後、その回に 見た物だけから 3問（5・6さいは 2問・2つから選ぶ）。計算は出さない。まちがえたら 答えと わけを見せて、最後に もう一度だけ聞く。時間は計らない
+//  2) おもいだし クイズ：8つ そろった後、その回に 見た物だけから 3問（5・6さいは 2問）。4つから選ぶ（本人 2026-12-28「選択式は4択に」）。計算は出さない。まちがえたら 答えと わけを見せて、最後に もう一度だけ聞く。時間は計らない
 (function (root) {
   'use strict';
   function pick(l) { return l[Math.floor(Math.random() * l.length)]; }
   function mix(l) { l = l.slice(); for (var i = l.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = l[i]; l[i] = l[j]; l[j] = t; } return l; }
   function kana(s) { return s.replace(/[一-龥々]+《([^》]+)》/g, '$1'); }
   function bare(s) { return s.replace(/《[^》]*》/g, ''); }
-  // 正解 a と、ちがう答え w から n つの選択肢
-  function three(a, w, n) { return mix([a].concat(mix(w.filter(function (x, i) { return x !== a && w.indexOf(x) === i; })).slice(0, n - 1))); }
+  // 正解 a と、ちがう答え w から 4つの選択肢
+  function four(a, w) { return mix([a].concat(mix(w.filter(function (x, i) { return x !== a && w.indexOf(x) === i; })).slice(0, 3))); }
 
   // 地図の島：l＝見つけた所の番号（見つけた順）、C＝中身（NihonCore か SekaiCore）、o＝{ at(k) 場所, small, hard, flags, flat 方角の前の言葉 }
   function chizu(l, C, o) {
@@ -26,16 +26,16 @@
     return out;
   }
   function kusa(l, C) {
-    var P = C.P, G = { ari: ['atama', 'mune', 'hara'], mushi: ['ten', 'kumo', 'dango'], kusa: ['ne', 'kuki', 'ha', 'hana', 'mi', 'tubomi'] }, SP = { hana: '花《はな》びらが さいた 後《あと》に、実《み》が できるのは どれ？', ten: 'この 中《なか》で、昆虫《こんちゅう》は どれ？', ryoku: '葉《は》の 中《なか》に ある、緑《みどり》の 小《ちい》さな つぶの 名前《なまえ》は？', siyo: 'たねから はじめに 出《で》て くる 葉《は》の 名前《なまえ》は？' };
-    return l.filter(function (k) { return P[k] && (SP[k] || Object.keys(G).some(function (x) { return G[x].indexOf(k) >= 0; })); }).map(function (k) { var g = Object.keys(G).filter(function (x) { return G[x].indexOf(k) >= 0; })[0]; return { k: k, g: g || k, q: SP[k] || P[k][1].replace(/ ところ$/, ' のは') + ' どこ？', a: P[k][0], w: k === 'ryoku' ? ['花粉《かふん》', 'たね'] : k === 'siyo' ? ['花《はな》びら', 'つぼみ'] : G[g].filter(function (x) { return k !== 'hana' || x !== 'tubomi' && x !== 'mi'; }).map(function (x) { return P[x][0]; }), full: P[k][2] }; });
+    var P = C.P, G = { ari: ['atama', 'mune', 'hara'], mushi: ['ten', 'kumo', 'dango'], kusa: ['ne', 'kuki', 'ha', 'hana', 'mi', 'tubomi'] }, MORE = { ari: 'アリの 足《あし》', mushi: 'ムカデ' }, SP = { hana: '花《はな》びらが さいた 後《あと》に、実《み》が できるのは どれ？', ten: 'この 中《なか》で、昆虫《こんちゅう》は どれ？', ryoku: '葉《は》の 中《なか》に ある、緑《みどり》の 小《ちい》さな つぶの 名前《なまえ》は？', siyo: 'たねから はじめに 出《で》て くる 葉《は》の 名前《なまえ》は？' };
+    return l.filter(function (k) { return P[k] && (SP[k] || Object.keys(G).some(function (x) { return G[x].indexOf(k) >= 0; })); }).map(function (k) { var g = Object.keys(G).filter(function (x) { return G[x].indexOf(k) >= 0; })[0]; return { k: k, g: g || k, q: SP[k] || P[k][1].replace(/ ところ$/, ' のは') + ' どこ？', a: P[k][0], w: k === 'ryoku' ? ['花粉《かふん》', 'たね', 'つぼみ'] : k === 'siyo' ? ['花《はな》びら', 'つぼみ', '根《ね》'] : G[g].filter(function (x) { return k !== 'hana' || x !== 'tubomi' && x !== 'mi'; }).map(function (x) { return P[x][0]; }).concat(MORE[g] || []), full: P[k][2] }; });
   }
   var SIRI = 'シリウス', KYOKU = '北極星《ほっきょくせい》', HOSI = {
     antares: ['さそり座《ざ》の、赤《あか》い 1等星《とうせい》の 名前《なまえ》は？', 'アンタレス', ['ベガ', SIRI, 'デネブ']], tri: ['夏《なつ》の 大三角《だいさんかく》は、ベガと デネブと、あと 1つは？', 'アルタイル', [SIRI, 'アンタレス', 'リゲル']],
     vega: ['七夕《たなばた》の「おりひめ星《ぼし》」は どの 星《ほし》？', 'ベガ', ['デネブ', SIRI, 'アンタレス']], deneb: ['はくちょう座《ざ》の 1等星《とうせい》は どれ？', 'デネブ', ['アンタレス', 'リゲル', SIRI]], altair: ['七夕《たなばた》の「ひこ星《ぼし》」は どの 星《ほし》？', 'アルタイル', ['デネブ', SIRI, 'アンタレス']],
-    hokuto: ['北斗七星《ほくとしちせい》は、何《なに》の 形《かたち》に ならんで いた？', 'ひしゃく', ['W', '三角《さんかく》']], polaris: ['いつも ほぼ 真北《まきた》に 見《み》える 星《ほし》は？', KYOKU, ['アンタレス', 'ベガ', SIRI]], kasio: ['カシオペヤ座《ざ》は、どんな 形《かたち》？', 'Wの 形《かたち》', ['ひしゃくの 形《かたち》', '三角《さんかく》の 形《かたち》']],
-    betel: ['オリオン座《ざ》の、赤《あか》い 1等星《とうせい》は どれ？', 'ベテルギウス', ['リゲル', SIRI]], rigel: ['オリオン座《ざ》の、青白《あおじろ》い 1等星《とうせい》は どれ？', 'リゲル', ['ベテルギウス', 'アンタレス']], sirius: ['夜空《よぞら》の 星座《せいざ》の 星《ほし》で、いちばん 明《あか》るいのは？', SIRI, ['ベガ', KYOKU]],
-    toki: ['夜《よる》の オリオン座《ざ》は、時間《じかん》が たつと どう なる？', '東《ひがし》から 西《にし》へ 動《うご》く', ['動《うご》かない', '西《にし》から 東《ひがし》へ 動《うご》く'], '東《ひがし》から 南《みなみ》の 空《そら》を 通《とお》って、西《にし》へ 動《うご》くよ。星《ほし》の ならび方《かた》は 変《か》わらない', ['動《うご》かない']] };
-  function hosi(l, C, o) { return l.map(function (k) { var h = HOSI[k]; return { k: k, g: k, q: h[0], a: h[1], w: h[o && o.small ? 4 : 2] || h[2], full: h[3] || C.Q[k].f || C.N[C.Q[k].k][1] }; }); }
+    hokuto: ['北斗七星《ほくとしちせい》は、何《なに》の 形《かたち》に ならんで いた？', 'ひしゃく', ['W', '三角《さんかく》', '十字《じゅうじ》']], polaris: ['いつも ほぼ 真北《まきた》に 見《み》える 星《ほし》は？', KYOKU, ['アンタレス', 'ベガ', SIRI]], kasio: ['カシオペヤ座《ざ》は、どんな 形《かたち》？', 'Wの 形《かたち》', ['ひしゃくの 形《かたち》', '三角《さんかく》の 形《かたち》', '十字《じゅうじ》の 形《かたち》']],
+    betel: ['オリオン座《ざ》の、赤《あか》い 1等星《とうせい》は どれ？', 'ベテルギウス', ['リゲル', SIRI, 'アンタレス']], rigel: ['オリオン座《ざ》の、青白《あおじろ》い 1等星《とうせい》は どれ？', 'リゲル', ['ベテルギウス', 'アンタレス', SIRI]], sirius: ['夜空《よぞら》の 星座《せいざ》の 星《ほし》で、いちばん 明《あか》るいのは？', SIRI, ['ベガ', KYOKU, 'リゲル']],
+    toki: ['夜《よる》の オリオン座《ざ》は、時間《じかん》が たつと どう なる？', '東《ひがし》から 西《にし》へ 動《うご》く', ['動《うご》かない', '西《にし》から 東《ひがし》へ 動《うご》く', '上《うえ》へ まっすぐ のぼる'], '東《ひがし》から 南《みなみ》の 空《そら》を 通《とお》って、西《にし》へ 動《うご》くよ。星《ほし》の ならび方《かた》は 変《か》わらない'] };
+  function hosi(l, C, o) { return l.filter(function (k) { return HOSI[k] && !(o && o.small && k === 'toki'); }).map(function (k) { var h = HOSI[k]; return { k: k, g: k, q: h[0], a: h[1], w: h[2], full: h[3] || C.Q[k].f || C.N[C.Q[k].k][1] }; }); }
 
   // すべての問い（たね）から n 問。同じ種類が続かないように。had＝宝箱で もう教えた問い（先に出す）
   function choose(l, n, had) {
@@ -90,7 +90,7 @@
     // ---- 終わりのクイズ ----
     function ask(o, i, n, re) {
       return new Promise(function (ok) {
-        var f = X.small ? kana : function (s) { return s; }, c = three(o.a, o.w, X.small ? 2 : 3), h = X.ov('<div class="mi-pn mi-ask om' + (X.small ? ' om2' : '') + '"><p class="mi-lead">' + (re ? 'もう一度《いちど》 おもいだそう' : 'おもいだし クイズ ' + i + ' / ' + n) + '</p>' + (o.flag ? flag(o.flag) : '') + '<b class="mi-q">' + f(o.q) + '</b><div class="mi-ans">' + c.map(function (x, j) { return '<button data-i="' + j + '">' + f(x) + '</button>'; }).join('') + '</div><p class="mi-say" role="status">' + f('ゆっくり 考《かんが》えて いいよ') + '</p><div class="mi-c"></div></div>'), b = [].slice.call(h.querySelectorAll('[data-i]')), over = false, say = h.querySelector('.mi-say');
+        var f = X.small ? kana : function (s) { return s; }, c = four(o.a, o.w), h = X.ov('<div class="mi-pn mi-ask om"><p class="mi-lead">' + (re ? 'もう一度《いちど》 おもいだそう' : 'おもいだし クイズ ' + i + ' / ' + n) + '</p>' + (o.flag ? flag(o.flag) : '') + '<b class="mi-q">' + f(o.q) + '</b><div class="mi-ans">' + c.map(function (x, j) { return '<button data-i="' + j + '">' + f(x) + '</button>'; }).join('') + '</div><p class="mi-say" role="status">' + f('ゆっくり 考《かんが》えて いいよ') + '</p><div class="mi-c"></div></div>'), b = [].slice.call(h.querySelectorAll('[data-i]')), over = false, say = h.querySelector('.mi-say');
         b.forEach(function (e, j) { e.onclick = function () {
           if (over) return; over = true; var good = c[j] === o.a; b.forEach(function (y, k) { y.disabled = true; y.classList.toggle('ok', c[k] === o.a); y.classList.toggle('ng', k === j && !good); }); X.snd(good ? 'friend' : 'put');
           say.className = 'mi-say ' + (good ? 'ok' : 'ng'); say.innerHTML = X.F((good ? f('正解《せいかい》！ ') : '') + f(o.full)); h.made = Date.now(); h.querySelector('.mi-c').innerHTML = X.F('<button class="go">次《つぎ》へ</button>'); h.querySelector('.go').onclick = function () { X.off(); ok(good); }; if (X.small) X.tell(say.textContent && f(o.full));
@@ -106,5 +106,5 @@
     }
     return { world: world, got: got, tick: tick, quiz: quiz, all: all, A: A, spot: spot, get chest() { return chest; } };
   }
-  root.Omoi = { make: make, chizu: chizu, kusa: kusa, hosi: hosi, choose: choose, three: three, kana: kana, HOSI: HOSI }; if (typeof module !== 'undefined') module.exports = root.Omoi;
+  root.Omoi = { make: make, chizu: chizu, kusa: kusa, hosi: hosi, choose: choose, four: four, kana: kana, HOSI: HOSI }; if (typeof module !== 'undefined') module.exports = root.Omoi;
 })(typeof window === 'undefined' ? globalThis : window);

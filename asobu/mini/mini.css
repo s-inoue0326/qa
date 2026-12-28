@@ -265,6 +265,6 @@
 .mi-dn{margin:0 0 8px;padding:4px 12px;border-radius:12px;background:#2a1f5c;color:#ffe9a8;font-size:.95em}
 @media (max-width:620px){.mi.hz-v .nh-h{bottom:calc(14px + var(--b))}}
 /* 宝箱と おもいだし クイズ（omoi.js） */
-.om2 .mi-ans{grid-template-columns:1fr 1fr}.om .mi-q{font-size:28px!important;line-height:1.75}.mi .om .mi-ans button{font-size:25px;line-height:1.5;min-height:70px}.om .mi-say{line-height:1.8;font-size:20px!important}.om-fl{display:block;width:140px;height:105px;margin:4px auto 8px;border:2px solid #4a3a2a;border-radius:8px;background:url(img/kokki.webp) 0 0/600% 600%}
+.mi .om .mi-ans{grid-template-columns:1fr 1fr}.om .mi-q{font-size:28px!important;line-height:1.75}.mi .om .mi-ans button{font-size:25px;line-height:1.5;min-height:70px}.om .mi-say{line-height:1.8;font-size:20px!important}.om-fl{display:block;width:140px;height:105px;margin:4px auto 8px;border:2px solid #4a3a2a;border-radius:8px;background:url(img/kokki.webp) 0 0/600% 600%}
 @media (max-width:620px){.om .mi-q{font-size:23px!important}.mi .om .mi-ans{grid-template-columns:1fr;gap:9px}.mi .om .mi-ans button{min-height:58px;font-size:23px}}
 @media (max-height:480px){.om .mi-q{font-size:21px!important;line-height:1.6}.mi .om .mi-ans button{min-height:50px;font-size:20px}.om .mi-lead{font-size:16px!important;line-height:1.5!important}.om .mi-say{font-size:16px!important}.om-fl{width:92px;height:69px;margin:0 auto 4px}}
