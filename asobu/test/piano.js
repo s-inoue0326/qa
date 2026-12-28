@@ -25,7 +25,7 @@ const knock = run(mk(6, t => rnd() * Math.exp(-(t % 0.6) * 80) * 0.5)); ok('つ�
   };
   for (const z of (process.env.SIZES || '810x1080,1080x810,390x844,844x390').split(',')) await go(z, P, async (p, S, T, fit) => {
     await S('0えらぶ'); await p.click('[data-k=p][data-i="3"]'); await p.click('#g'); await S('1はじめ'); await fit('はじめ', '#g'); await p.click('#g');
-    ok(z + ' 音が鳴る前は、紺色の四角を出さない', !(await p.locator('#cv').isVisible())); await S('1待っている'); await p.waitForSelector('.dance'); await p.waitForTimeout(3500); await S('2ひいている'); await fit('ひいている', '#x'); ok(z + ' 弾いている間は、聞かない', !(await p.locator('.ask').count()));
+    await p.waitForSelector('#st'); ok(z + ' 音が鳴る前は、紺色の四角を出さない', !(await p.locator('#cv').isVisible())); await S('1待っている'); await p.waitForSelector('.dance'); await p.waitForTimeout(3500); await S('2ひいている'); await fit('ひいている', '#x'); ok(z + ' 弾いている間は、聞かない', !(await p.locator('.ask').count()));
     await p.waitForSelector('.ask'); await p.waitForTimeout(400); await S('3どうだった'); await fit('どうだった', '.ask button'); await p.click('[data-h="1"]'); await S('4むずかしい'); await fit('むずかしい', '#e'); await p.click('#e');
     await S('5もよう'); await p.click('[data-m="1"]'); await S('6なぜ'); await p.click('[data-w="0"]'); await S('7おしまい'); await p.click('#g'); await p.click('#o'); await S('8おうちの方へ');
     const D = JSON.parse(await p.evaluate(() => localStorage.qa_piano)), o = D.days[0]; ok(z + ' 記録', D.days.length === 1 && o.r.length === 1 && o.r[0].n > 5 && o.r[0].sec > 4 && o.r[0].sec < 14 && o.mood === 1 && D.why.i === 0, JSON.stringify(D));
