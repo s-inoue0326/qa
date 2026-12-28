@@ -107,6 +107,9 @@
     for (var i = 0; i < 12; i++) g.drawImage(I.s, I.b[0], I.b[1], I.b[2], I.b[3], x + Math.cos(i * Math.PI / 6) * o, y + Math.sin(i * Math.PI / 6) * o, I.b[2] * h / I.b[3], h); g.drawImage(I.c, I.b[0], I.b[1], I.b[2], I.b[3], x, y, I.b[2] * h / I.b[3], h);
   }
 
+  // まだ来ていない子：ふちごと薄くする（ふちが無いと、白い子は紙で消える）
+  function ghost(I, x, y, h) { var c = document.createElement('canvas'), k = g, w = I.b[2] * h / I.b[3]; c.width = w + 20; c.height = h + 20; g = c.getContext('2d'); pic(I, 10, 10, h); g = k; g.globalAlpha = 0.5; g.drawImage(c, x - 10, y - 10); g.globalAlpha = 1; }
+
   // 家のプリンターは白黒専用（Brother HL-L2375DW）。色だけに頼らず、濃さ・模様・形でも見分けられるようにする（点検は 紙_*.jpg を白黒にして見る）
   // 前→今：答えが空で ひびの入った灰色のブロックが、答えの入った、花の咲く光るブロックに変わる。字が読めなくても分かるように、形と色で見せる
   function block(x, y, w, h, c, now, e) {
@@ -115,7 +118,7 @@
     if (now) flower(x + (w + d) / 2, y - d * 0.5 - h * 0.3, h * 0.12, c);
     else { g.strokeStyle = '#24242c'; g.lineWidth = 8; g.lineJoin = 'round'; [[[1, 0.26], [0.93, 0.2], [0.93, 0.08], [0.86, 0]], [[0, 0.74], [0.09, 0.8], [0.1, 0.92], [0.18, 1]], [[1, 0.8], [0.93, 0.86], [0.9, 1]]].forEach(function (l) { g.beginPath(); l.forEach(function (p, i) { if (i) g.lineTo(x + w * p[0], y + h * p[1]); else g.moveTo(x + w * p[0], y + h * p[1]); }); g.stroke(); }); g.lineJoin = 'miter'; }
     if (!now) P.box(x + w * 0.1, y + h * 0.11, w * 0.7, h * 0.3, { f: '#d9d9de', r: 8 });
-    words(e.q, x + w * 0.08, y + h * 0.1, w * (now ? 0.84 : 0.74), h * 0.34, h * 0.26, true);   // 問いの漢字には ふりがなを付けない（読みの問題では、それが答えになる）
+    words(e.q, x + w * (now ? 0.08 : 0.15), y + h * 0.1, w * (now ? 0.84 : 0.6), h * 0.34, h * 0.26, true);   // 問いの漢字には ふりがなを付けない（読みの問題では、それが答えになる）
     var lg = now && e.a.length > 3 ? 0.07 : 0.16, bx = x + w * lg, by = y + h * 0.46, bw = w * (1 - lg * 2), bh = h * 0.44; if (!now) return P.box(bx + bw * 0.14, by, bw * 0.72, bh, { f: '#fff', s: '#3f3f48', lw: 5, d: [12, 9], r: 10 });
     P.box(bx, by, bw, bh, { f: '#fff', s: GO, lw: 6, r: 12 }); if (e.a) text(e.a, bx + bw / 2, by + bh * 0.53, fit(e.a, bw * 0.88, bh * 0.82), GO); else { g.strokeStyle = GO; g.lineWidth = 9; g.beginPath(); g.arc(bx + bw / 2, by + bh / 2, bh * 0.32, 0, 7); g.stroke(); }
   }
@@ -143,7 +146,7 @@
     B.l.forEach(function (f, i) { floor(f, tx, GY - (i + 1) * hF, tw, hF, f.now); });
     var y = GY, run = []; B.l.forEach(function (f) { var r = run[run.length - 1]; if (!r || r.day !== f.day) run.push(r = { day: f.day, n: 0 }); r.n++; });
     run.forEach(function (r) { var h = r.n * hF, on = r.day === D.a; P.line(tx - 26, y - 10, tx - 26, y - h + 10, on ? GO : '#8aa0b2', on ? 14 : 8); if (on) { P.box(tx - 202, y - h / 2 - 42, 162, 84, { f: GO, r: 42 }); text('きょう', tx - 121, y - h / 2 + 2, 46, '#fff'); } else text(+r.day.slice(8) + '日', tx - 112, y - h / 2, 52, '#5d7488'); y -= h; });
-    var top = GY - n * hF; var nw = crew(D, B.full ? live(D, B) : null, tx + 14, tw + 80, top - tw * 0.045, 330); if (nw && M.now.length) { text('ひっこして', Math.min(nw.x, 940), nw.y - 92, 40, GO); text('きたよ！', Math.min(nw.x, 940), nw.y - 42, 40, GO); }
+    var top = GY - n * hF; var nw = crew(D, B.full ? live(D, B) : null, tx + 14, tw + 80, top - tw * 0.045, 330); if (nw && M.now.length) { var bx = Math.min(nw.x, 930), by = nw.y - 26; P.box(bx - 118, by - 112, 236, 112, { f: '#fff', s: INK, lw: 5, r: 26 }); poly([[nw.x - 16, by - 4], [nw.x + 16, by - 4], [nw.x, by + 22]], '#fff'); P.line(nw.x - 16, by, nw.x, by + 22, INK, 5); P.line(nw.x + 16, by, nw.x, by + 22, INK, 5); text('ひっこして', bx, by - 78, 40, INK); text('きたよ！', bx, by - 32, 40, INK); }
     head(B.full && M.now.length ? '1とう かんせい！' : M.now.length ? 'きょうは ' + M.now.length + 'かい のびた！' : 'きょうも がんばった！', md(D.a), D);
     // きょうやった本とページ、できるようになった問題
     var X = 1070, Y = 300, cw = 526, G = books(M.now.length ? M.now : M.did).slice(0, 6), bl = uniq(M.bloom).slice(0, G.length > 2 ? 1 : 2), ch1 = bl.length > 1 ? 300 : 340, fh = bl.length ? 100 + bl.length * ch1 + 28 : 0, room = (old.length ? 1600 : 1780) - Y - fh, ch = Math.min(G.length < 3 && !bl.length ? 520 : 410, room / Math.max(1, G.length) - 28);
@@ -151,7 +154,7 @@
     if (fh) { P.box(X, Y, cw, fh - 28, { f: '#fffaf0', s: '#ffb400', lw: 8, r: 36 }); text('できるように なった！', X + cw / 2, Y + 56, fit('できるように なった！', cw - 50, 60), '#a84c00'); bl.forEach(function (e, i) { change(e, X + 26, Y + 78 + i * ch1, cw - 40, ch1); }); }
     // 完成したビル（新しい2とう）と、そこに住む仲間。建てているビルの いちばん上には、次に住む仲間を薄く出す（ここまで積むと来る）
     old.slice(-2).forEach(function (b, i) { var x = 1080 + i * 250; b.l.forEach(function (f, j) { small(f, x, GY - 30 - (j + 1) * 33, 165, 33); }); pic(live(D, b), x + 40, GY - 30 - 330 - 122, 118); });
-    if (!B.full && n < 8 && live(D, B)) { g.globalAlpha = 0.4; g.drawImage(live(D, B).c, live(D, B).b[0], live(D, B).b[1], live(D, B).b[2], live(D, B).b[3], tx + 30, GY - FLOORS * hF - 172, live(D, B).b[2] * 170 / live(D, B).b[3], 170); g.globalAlpha = 1; text('10かいまで つむと', tx + 250, GY - FLOORS * hF - 112, 42, '#5d7488', 'left'); text('ひっこして くるよ', tx + 250, GY - FLOORS * hF - 56, 42, '#5d7488', 'left'); } garden(M, 110, 1500, GY + 62, 32);
+    if (!B.full && n < 8 && live(D, B)) { ghost(live(D, B), tx + 30, GY - FLOORS * hF - 172, 170); text('10かいまで つむと', tx + 250, GY - FLOORS * hF - 112, 42, '#3f5262', 'left'); text('ひっこして くるよ', tx + 250, GY - FLOORS * hF - 56, 42, '#3f5262', 'left'); } garden(M, 110, 1500, GY + 62, 32);
   }
   // ---- 1週間・1か月 ---- 同じビルを、少しずつ引いて見る。週は階のページまで見え、月は町になる
   function drawTown(D) {
@@ -164,7 +167,7 @@
       }
     }
     var done = T.filter(function (b) { return b.full; }).length; head(week ? '1しゅうかんで ' + M.now.length + 'かい！' : +D.a.slice(5, 7) + '月の まち', week ? md(D.a) + '〜' + md(D.b) : done ? done + 'とう かんせい' : D.a.slice(0, 4) + '年', D);
-    garden(M, 130, W - 130, y1 - 16, 24);
+    garden(M, 130, W - 130, y1 + 4, 16);
     // やった本とページ。全部の本を出す（4つまで1段、5つからは2段）
     var G = books(M.did).sort(function (a, b) { return b.l.length - a.l.length; }).slice(0, 8), bl = uniq(M.bloom).slice(0, 3), Y = 1530, per = G.length > 4 ? Math.ceil(G.length / 2) : G.length, two = G.length > 4, gw = Math.min(700, (W - 168 - 24 * (per - 1)) / Math.max(1, per)), gh = two ? 170 : bl.length ? 330 : 420;
     G.forEach(function (q, i) {
