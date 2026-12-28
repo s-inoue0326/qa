@@ -144,8 +144,7 @@
     var going = false;
     async function gather() {
       if (going || !opt.toi) return; going = true; var all = 0, r;
-      while ((r = await toi())) { all += r.n; snd(r.n ? 'get' : 'tap'); if (await ask((r.n ? 'ブロックが ' + r.n + 'こ ふえた！' : r.ok ? 'その問題《もんだい》は、今日《きょう》 もう 数《かぞ》えたよ。' : '1回目《いっかいめ》で 合《あ》うと、' + opt.per + 'こ ふえるよ。') + '<br>いま ' + W.rest() + 'こ。', [['atsu', 'もう1問《いちもん》'], ['ok', 'おわり']], r.n ? prize({ k: C.BY[10].k, n: r.n }) : null) || dead) break; }
-      going = false; if (dead) return; if (all && mate) mate.joy = 2; need = 2;
+      try { while ((r = await toi())) { all += r.n; snd(r.n ? 'get' : 'tap'); if (await ask((r.n ? 'ブロックが ' + r.n + 'こ ふえた！' : r.ok ? 'できたね！<br>同《おな》じ問題《もんだい》では、ふえないよ。' : '1回目《いっかいめ》で 合《あ》うと、' + opt.per + 'こ ふえるよ。') + '<br>いま ' + W.rest() + 'こ。', [['atsu', 'もう1問《いちもん》'], ['ok', 'おわり']], r.n ? prize({ k: C.BY[10].k, n: r.n }) : null) || dead) break; } } finally { going = false; } if (dead) return; if (all && mate) mate.joy = 2; need = 2;
     }
     function out() { ask('ブロックを 全部《ぜんぶ》 使《つか》ったよ。<br>問題《もんだい》を 1つ 解《と》くと、' + (opt.per || '') + 'こ ふえるよ。', [['atsu', '集《あつ》める'], ['ok', 'とじる']]).then(function (i) { if (!dead && !i) gather(); }); }
     function touch(px, py) {

@@ -38,7 +38,7 @@
       var n = now.length, r = o.rest(), l = now, a; busy = true;
       if (r < n) {                                                               // 足りない：行き止まりにしない。集めるか、ある分だけ 下の段から建てる
         a = await o.ask((r ? 'ブロックが あと ' + (n - r) + 'こ いるよ。' : 'ブロックが 無《な》くなったよ。') + '<br>問題《もんだい》を 1つ 解《と》くと、ふえるよ。', [['atsu', '集《あつ》める']].concat(r ? [['many', r + 'こだけ 建《た》てる']] : [], [['l', 'もどる']])); if (S.dead) return;
-        if (!a) { await o.gather(); busy = false; return; } if (a !== 1 || !r) { busy = false; return; } l = now.slice().sort(function (x, y) { return x[1] - y[1]; }).slice(0, r);
+        if (!a) { try { await o.gather(); } finally { busy = false; } return; } if (a !== 1 || !r) { busy = false; return; } l = now.slice().sort(function (x, y) { return x[1] - y[1]; }).slice(0, r);
       }
       o.build(l); busy = false; S.close(); o.msg('ブロックを ' + l.length + 'こ 使《つか》って、' + (l === now ? 'いっぺんに 建《た》ったよ！' : '建《た》てたよ。<br>続《つづ》きは、ブロックが ふえたら 置《お》こう。'), 4500);
     }

@@ -1088,9 +1088,14 @@
   }
   // 自分の家の材料集め（本人 12-28「材料収集の時は問題を解かせてください」）。1問だけ重ねて出す。小学生は紙、5・6さい はゲームの問題（大人の記録と「紙なし」の設定も）。返す物 { ok: 1回目で合ったか }、やめたら null、紙が1枚も無い小学生は { photo: true }
   async function zaiPop() {
-    var me = scene, z = kamiAny(true), o, cmd, r; if (!z && !s.small && !s.oya && !s.opt.nokami) return { photo: true }; o = el('<div class="ov mid qd"><div class="panel"><div class="cmd"></div></div></div>'); cmd = $('.cmd', o); document.body.appendChild(o);
-    var q = { quit: true, head: z && z.h || '材料を 集めよう', done: function (r) { var e = r.sub ? C.subDone(s, r, today()) : C.quizDone(s, null, 0, r, true, today()); save(); return { exp: e, say: r.right ? '正解！' : 'できた！', ms: 600 }; } }; if (z) { q.sub = 'pk'; q.step = z.id; q.x = z.x; } else if (!s.small) q.step = C.askStep(s, null, today());
-    r = await (s.small ? smallBox(cmd, q) : quizBox(cmd, q)); o.remove(); return me === scene && r ? { ok: !!r.right } : null;
+    var me = scene, z, o, cmd, q, r, k, done1 = [], m; await soak(); if (me !== scene) return null;
+    // 今日もう数えた問題は後に回す（解いても ふえないため）。それしか無い時は出す
+    for (z = kamiAny(true), m = 0; z && m < 12 && C.taneHas(s, 'pk|' + z.x.k, today()) && z.h !== '数字を変えた問題'; m++) { done1.push(z.x.k); k = kamiAny(true, done1); if (!k) break; z = k; }
+    if (!z && !s.small && !s.oya && !s.opt.nokami) return { photo: true };
+    k = z && z.x.k.split(':'); m = k && ((s.pack.st[k[0]] || {})[k[1]] || {}).m === today() && z.h !== '数字を変えた問題';   // m＝今日まちがえた問題。答えを見てすぐの やり直しでは ふやさない
+    o = el('<div class="ov mid qd"><div class="panel"><div class="cmd"></div></div></div>'); cmd = $('.cmd', o); document.body.appendChild(o);
+    q = { quit: true, head: z && z.h || '材料を 集めよう', done: function (r) { if (m) r.same = true; var e = r.sub ? C.subDone(s, r, today()) : C.quizDone(s, null, 0, r, true, today()); save(); return { exp: e, say: r.right ? '正解！' : 'できた！', ms: 600 }; } }; if (z) { q.sub = 'pk'; q.step = z.id; q.x = z.x; } else if (!s.small) q.step = C.askStep(s, null, today());
+    try { r = await (s.small && !C.adv(s) ? smallBox(cmd, q) : quizBox(cmd, q)); } finally { o.remove(); } return me === scene && r ? { ok: !!r.right } : null;
   }
   // ---- 宿題が残っている間の、レース・ゲームセンター（本人 12-28）---- 全部終わるまで止めるのではなく、遊ぶ前に少しずつ解く
   // レースは、元からある走る前の6問が紙の問題（EV.race の quiz）。ゲームセンターは、遊ぶ前に R.owari.mae 問

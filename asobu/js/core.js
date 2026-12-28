@@ -110,6 +110,7 @@
     // 正解の数 s.tane（減らない）。自分の家の材料と、まわりの町が、これで増える。1回目で合った時だけ・同じ問題は1日1回だけ数える（覚えた答えの連打で増やさないため。コインと同じ考え）
     // 正解した所から呼ぶのは、ここ1か所。k＝問題を見分ける字（'' なら毎回数える）、n＝まとめて数える時の数
     C.tane = function (s, k, day, n) { if (k) { var d = s.taneD = s.taneD && s.taneD.d === day ? s.taneD : { d: day, k: {} }; if (d.k[k]) return false; d.k[k] = 1; } s.tane = (s.tane || 0) + (n == null ? 1 : n); return true; };
+    C.taneHas = function (s, k, day) { return !!(s.taneD && s.taneD.d === day && s.taneD.k[k]); };   // その問題は、今日もう数えたか
     // 特別な材料（rules.json の zai）。正解 per 問ごとに1箱、中身は list の順（くじではない）。注文のお礼の部品は s.zai に足す。置いても減らない（置ける数＝持っている数−置いた数）
     C.zaiBox = function (s) { return Math.floor((s.tane || 0) / R.zai.per); };
     C.zaiAt = function (i) { return R.zai.list[i % R.zai.list.length]; };
