@@ -67,6 +67,9 @@
     function news(s, k, id) { (s.news = s.news || []).push({ k: k, id: id || '' }); }
     C.friendStats = function (s, id) { return G.stats(R, 'friend', T.eff(s.hero), { role: mon(id).role, stage: C.evolves(id) ? T.evoStat(s.hero, id) : 0, st: mon(id).st }); };   // 仲間は主人公と同じLv（経験値がいつも同じだけ入るため）
     C.wilds = function (s) { return W.locals(C.chap(s), C.foeIdx(s, 0)).map(mon); };   // いまの島の ふつうの子（画面の飾りなどに使う）
+    // 宿題の戦いの相手・ダンジョンの顔ぶれ。くじで選ばず、外の出会いと同じ決まり（同じ子を続けない・旅の子も来る）
+    C.huntFoe = function (s, rand) { var id, i = 0; do id = W.usual(s, { c: C.chap(s), i: C.foeIdx(s, 0) }, rand); while (id === s.friend && ++i < 9); return id; };
+    C.caveFoes = function (s, rand) { var q = JSON.parse(JSON.stringify(s)), l = [], i, id; for (i = 0; i < 40 && l.length < 12; i++) { id = W.usual(q, { c: C.chap(q), i: C.foeIdx(q, 0) }, rand); if (l.indexOf(id) < 0 && 'BX'.indexOf(mon(id).tier) < 0) l.push(id); } return l; };
     C.legend = function (s) { return W.legend(s); };                 // いまの伝説の子 {id,won,have,need,unlocked,open}。open のとき C.startBattle(s, 0, id, true) で いどめる（その前に C.heal(s)）
     C.foesOf = function (s, n) {                                    // 1回目は決まった順、クリア後はくじ
       var f = A.nodes[n].foes; if (n >= s.clear || f.length < 2) return f.slice();
@@ -142,7 +145,7 @@
     C.sotoKo = function (s, b, id, B, day) {
       if (!B || !(B.n > 0) || B.over) throw new Error('かっていない'); B.over = 'win'; var m = mon(id), K = R.tiers[m.tier], ko = R.soto.ko, g = sotoPut(s, R.soto.gift[b], R.soto.win), n = C.sotoNode(s);
       g.type = m.type; g.mat = Math.max(1, Math.round(K.mat * ko)); g.coin = Math.max(1, Math.round(K.coin * (1 + (C.foeLv(s, n) - 1) * R.coinPerFoeLv) * C.mode(s).coin * W.rate(C.chap(s), id).coin * ko)); s.bag[m.type] += g.mat; s.coin += g.coin; s.beaten[id] = (s.beaten[id] || 0) + 1; C.taleAdd(s, 'calm');
-      var l = W.st(s).last; l.push(id); while (l.length > R.wild.last) l.shift(); s.sotoN = (s.sotoN || 0) + 1; g.egg = C.eggDrop(s, B, id, day); g.soon = C.eggSoon(s, day); return g;
+      W.note(s, id); s.sotoN = (s.sotoN || 0) + 1; g.egg = C.eggDrop(s, B, id, day); g.soon = C.eggSoon(s, day); return g;
     };
     C.sotoBox = function (s, b, day, look) { var o = (s.soto = s.soto || {}).box = s.soto.box || {}, f = !o[b]; if (o[b] === day) return null; if (look) return true; o[b] = day; return sotoPut(s, R.soto.box[b], f ? R.soto.first : R.soto.again); };
     C.sotoNode = function (s) { for (var n = Math.min(s.clear, C.last); n > 0 && A.nodes[n].kind !== 'battle'; n--); return n; };
