@@ -956,7 +956,10 @@
   function startle() { $$('.toast').forEach(function (x) { x.remove(); }); var d = el('<div class="bang">！</div>'), f = $('.fld'), q = f.getBoundingClientRect(), p = walk.pos(), a = walk.screen(p[0], p[1]), b = walk.screen(p[0], p[1] - 1); f.appendChild(d); d.style.left = a[0] - q.left + 'px'; d.style.top = Math.max(16, a[1] - q.top - (a[1] - b[1]) * 1.45 - d.offsetHeight) + 'px'; Sound.play('charge'); return T.anim(d, [{ transform: 'translate(-50%,0) scale(.3)' }, { transform: 'translate(-50%,-14px) scale(1.25)', offset: 0.35 }, { transform: 'translate(-50%,-8px) scale(1)' }], 520).then(function () { d.remove(); }); }
   function iris() { var d = el('<div class="iris"><i></i></div>'); var f = $('.fld'); if (!f) return; f.appendChild(d); return T.anim($('i', d), [{ width: '160vmax', height: '160vmax' }, { width: '0', height: '0' }], 380, { fill: 'forwards', easing: 'ease-in' }); }
   function quick() { if (AU) T.speed(2.5); }   // オート中は演出を短くする
-  function hwGoal() { var J = mine(); return '<span>宿題</span> ' + (J && !eaten(J) && Yomu.left() ? '紙を読んでいるよ' : FM.safe(s.pos[0], s.pos[1]) ? '町の外で モンスターを探そう' : 'モンスターを探そう'); }
+  // 宿題がある間の「次にすること」。町の人の頼みごと・ボスの扉があれば、旅の方を出す（残りの問題数はヤギの下に出ている。頼みごとも、宿題を解きながら戦えば進む）。
+  // 前は宿題だけを出していて、頼みごとに気づけず、先へ進む感じがしなかった（2026-12-28）
+  function tabiGoal() { if (!advOk() || C.door(s).end) return ''; var t = C.tale(s); return (t && /hear|do|report/.test(t.phase)) || C.door(s).open && s.clear >= C.last ? '<span>旅</span> ' + goalText() : ''; }
+  function hwGoal() { var J = mine(), g = J && !eaten(J) && Yomu.left() ? '' : tabiGoal(); if (g) return g; return '<span>宿題</span> ' + (J && !eaten(J) && Yomu.left() ? '紙を読んでいるよ' : FM.safe(s.pos[0], s.pos[1]) ? '町の外で モンスターを探そう' : 'モンスターを探そう'); }
   // 宿題がある間に出会った時。冒険の子は、ふだんの戦い（battle）のまま、出る問題だけが紙の問題になる
   async function hwMeet(m) { if (!advOk()) return battleHw(); var me = scene; await soak(); if (me !== scene || await owDone()) return; return meet(m); }
   async function meet(m) {
