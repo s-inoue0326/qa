@@ -181,7 +181,7 @@
   }
   var TSAID = 0;
   // 短い授業（jugyou/）。画面の上に重ねて出し、終わったら今の画面へもどる。解く練習ではなく「分かっていなかった事が分かる」ための物なので、紙を食べさせる前でも受けられる
-  var JGN = { kuri: ['🍬', 'ふくろを あける', '23 − 8'], hako: ['📦', 'はこを あける', '135 − 62'], kake: ['🍭', 'ふえた かずを たす', '138 × 4'] };
+  var JGN = { kuri: ['🍬', 'ふくろを あける', '23 − 8'], hako: ['📦', 'はこを あける', '135 − 62'], kake: ['🍭', 'くり上がりを たす', '147 × 3'] };
   async function jugyou(id) {
     if (document.querySelector('.jgo')) return; Sound.unlock(); Sound.play('tap'); var due = id ? '' : C.jgDue(s, today()); id = id || due;
     if (!id) { var nx = C.jgNext(s), L = R.jugyou.list.slice().sort(function (a, b) { return (b === nx) - (a === nx); }), i = await ask('どの じゅぎょうに する？', L.map(function (k) { return '<span class="jgl"><i>' + JGN[k][0] + '</i><b>' + JGN[k][2] + '</b><small>' + JGN[k][1] + '</small>' + ((C.jgOf(s, k) || {}).b ? '<em>✓ できた</em>' : k === nx ? '<em class="n">⭐ おすすめ</em>' : '') + '</span>'; }).concat('やめる'), 'jgp0'); if (!L[i]) return; id = L[i]; }
