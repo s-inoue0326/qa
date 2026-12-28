@@ -20,6 +20,7 @@
   // 家族のスマホへ渡す一覧：[[端末, 名札], …] ⇔ # の後ろに置ける字
   N.pack = function (l) { return btoa(String.fromCharCode.apply(null, new TextEncoder().encode(JSON.stringify(l)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
   N.open = function (t) { try { var l = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), function (c) { return c.charCodeAt(0); }))), o = {}; l.forEach(function (x) { if (/^[0-9a-f]{12}$/.test(x[0]) && N.clean(x[1])) o[x[0]] = N.clean(x[1]); }); return Object.keys(o).length ? o : null; } catch (e) { return null; } };
+  N.cfg = function (t) { var o = {}; try { JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), function (c) { return c.charCodeAt(0); }))).forEach(function (x) { if (/^[0-9a-f]{12}$/.test(x[0]) && x[2]) o[x[0]] = x[2]; }); } catch (e) { } return o; };   // 分数・言葉などの覚え書き
   N.take = function (o) { put('qa_rimo_na', o); put('qa_rimo_only', o); };
   N.only = function () { var o = get('qa_rimo_only'); return Object.keys(o).length ? o : null; };   // 渡された一覧だけを出す（家族のスマホ）
   // 端末の種類（enList）と、ゲームの中の名前（端末の控え）を読む。控えは、変わった物だけ読み直す

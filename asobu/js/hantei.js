@@ -30,6 +30,10 @@
   // AIの返事を、画面の決まりに変える。同じ紙は1回目から。かんたんすぎる紙は、続いた時だけ（RUN 枚目から）。run＝その前に続けて食べた、かんたんな紙の数
   function verdict(r, run) { return !r ? '' : r.same ? 'same' : r.easy && run + 1 >= RUN ? 'raku' : ''; }
   var RUN = 2;
-  var Hantei = { past: past, verdict: verdict, fp: fp, same: same, easy: easy, find: find, key: key, LOW: LOW };
+  // 「53 − 17 は？」「(3) 53-17=」のような、式だけの問題を '53−17' の形にする。ちがえば ''
+  function eq(t) { var m = /^\s*(?:[(\[]\d{1,2}[)\]]|[①-⑳]|\d{1,2}[.、:](?!\d))?\s*(\d+)\s*([+\-−–x×*÷\/])\s*(\d+)\s*(?:[=]\s*[□_]?|は)?\s*\??\s*$/i.exec(String(t).replace(/^\s*[①-⑳]/, '').normalize('NFKC')); return m ? +m[1] + ({ '+': '＋', '-': '−', '−': '−', '–': '−', 'x': '×', 'X': '×', '*': '×', '×': '×', '÷': '÷', '/': '÷' })[m[2]] + +m[3] : ''; }
+  // ゲームが印刷した紙（dasu.js の「問題を出す」）か。list＝[{ t, l: [[型, 役, 問い, 答え…]] }]、src＝写真に印刷されていた問題。式の6割以上（4つ以上）が同じなら、その紙を返す。答えまで残っている紙だけ
+  function mine(list, src) { var f = (src || []).map(eq).filter(Boolean); return (list || []).filter(function (p) { if (!p.l[0] || p.l[0].length < 7) return false; var k = p.l.map(function (x) { return eq(x[2]); }).filter(Boolean), n = k.filter(function (x) { return f.indexOf(x) >= 0; }).length; return n >= 4 && n / k.length >= 0.6 && n / f.length >= 0.6; }).pop() || null; }
+  var Hantei = { past: past, verdict: verdict, fp: fp, same: same, easy: easy, find: find, key: key, eq: eq, mine: mine, LOW: LOW };
   if (typeof module !== 'undefined') module.exports = Hantei; else root.Hantei = Hantei;
 })(this);
