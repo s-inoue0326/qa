@@ -156,8 +156,8 @@
     C.meetEase = function (f, pos) {
       var F = R.meet.flee; if (!f || f.n >= F.long) return 1; if (f.n <= F.quiet || Math.max(Math.abs(pos[0] - f.at[0]), Math.abs(pos[1] - f.at[1])) <= F.near) return 0; return Math.min(1, (f.n - F.quiet) / F.back);
     };
-    C.meet = function (s, tile, walked, zone, auto, max, ease) {    // auto＝オート中（すぐ出会う）。max＝この歩数まで歩いたら必ず出会う（宿題がある間だけ。rules.json の meet.hw.max。逃げた後は、割合がもとに戻ってから）、ease＝C.meetEase の数（無ければ1）
-      var z = ease == null ? 1 : ease, p = (R.meet.rate[tile] || 0) * z, U = R.meet.auto, due = !!max && walked >= max && z === 1; if (!due && !p || walked < (auto ? U.gap : R.meet.gap)) return null; var r = G.rng(nextSeed(s)); r(); if (r() >= (auto ? U.rate * z : p) && !due) return null;
+    C.meet = function (s, tile, walked, zone, auto, max, ease, late) {    // auto＝オート中（すぐ出会う）。max＝この歩数まで歩いたら必ず出会う（宿題がある間だけ。rules.json の meet.hw.max。逃げた後は、割合がもとに戻ってから）、ease＝C.meetEase の数（無ければ1）、late＝しばらく問題が出ていない（meet.hw.sec 秒。町を出て meet.hw.step 歩で、必ず出会う）
+      var z = ease == null ? 1 : ease, p = (R.meet.rate[tile] || 0) * z, U = R.meet.auto, due = z === 1 && (!!max && walked >= max || !!late && walked >= R.meet.hw.step); if (!due && (!p || walked < (auto ? U.gap : R.meet.gap))) return null; var r = G.rng(nextSeed(s)); r(); if (r() >= (auto ? U.rate * z : p) && !due) return null;
       var ns = zone.nodes.filter(function (n) { return n <= s.clear; }); if (!ns.length || s.hero.won) ns = s.hero.won ? zone.nodes : zone.nodes.slice(0, 1);
       var n = ns[ns.length - 1]; return { n: n, id: W.pick(s, { c: C.chap(s), i: C.foeIdx(s, n), tile: tile }, r) };
     };
@@ -270,6 +270,17 @@
     };
     // つぎの問題の形。type＝選ぶ形をやめて数字を入れる、help＝途中を空欄にした考え方つきで出す（段は続けて外れた時に naoshi.js が下げるので、ここでは下げない）（続けてまちがえた子を助け、ゆっくり当てずっぽうの子も勝てなくする）。ボスでは help なし
     C.nextForm = function (s, B, day) { var K = R.think, u = s.rush && !(day && s.rush.d !== day) ? s.rush : {}, young = C.thinkMode(s) !== 'norm', h = !young && !(B && B.lamp) && (u.m || 0) >= K.help; return { type: !young && (u.n || 0) >= K.type || h, help: h }; };
+    // 読んでから答える。C.readWait＝答えの札を伏せておく秒（要らない時は null）。voice＝声で読むか、sec＝声が無い時の秒、cap＝声が終わらなくても必ず開く秒。C.readLog＝1回目の答えを数える（sec＝札が開いてからの秒、伏せなかった時は問題が出てからの秒）
+    function readLow(s) { return !!(s.pack && s.pack.g && s.pack.g <= R.think.read.school); }
+    function readDay(s, day) { if (!s.rd || s.rd.d !== day) s.rd = { d: day, n: readLow(s) ? 1 : 0, ok: 0, k: [] }; return s.rd; }
+    C.readWait = function (s, key, len, day) {
+      var K = R.think.read, D; if (s.small || C.thinkMode(s) === 'off') return null; D = readDay(s, day); if (D.n < (readLow(s) ? 1 : K.needs)) return null; if (D.k.indexOf(key) >= 0) return { voice: false, sec: K.again, cap: K.again };
+      return { voice: true, sec: Math.max(K.min, Math.min(K.max, K.base + K.per * len)), cap: Math.min(K.capMax, K.cap + K.capPer * len) };
+    };
+    C.readLog = function (s, key, len, right, sec, waited, day) {
+      var K = R.think.read, D; if (s.small) return; D = readDay(s, day); if (D.k.indexOf(key) < 0) D.k = D.k.concat(key).slice(-40);
+      if (right) { if (++D.ok >= K.clear) D.n = D.ok = 0; } else { D.ok = 0; if (sec < (waited ? K.guess : C.fastSec(s, len, false))) D.n = Math.min(3, D.n + 1); }
+    };
     C.waitSec = function (s, r) { return C.thinkMode(s) !== 'norm' ? 0 : r.hasty ? R.think.wait.fast : R.think.wait.slow; };   // まちがえた後、考え方を見せて 次を押せない秒数
     // 攻撃の当たり方。r.again＝1回目はまちがえ、空欄つきの2回目に「数字を入れて」合った。返す物はそのまま act に足す
     C.hitOf = function (s, B, r) {

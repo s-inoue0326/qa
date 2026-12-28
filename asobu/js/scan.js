@@ -53,11 +53,15 @@
   function live(o) {
     var f = find(o.g, o.w, o.h); if (f) return f; var g = blur(o.g, o.w, o.h), b = null; area(g, o.w, o.h).forEach(function (q) { var r = fit(g, o.w, o.h, q), v = r[0] * 0.6 + r[1] * 0.4; if (r[0] >= 0.62 && r[1] >= 0.78 && (!b || v > b.s)) b = { q: q, s: v }; }); return b;
   }
-  // 暗い写真を、紙が白く見える明るさまで上げる（全体を同じ割合で。色のある表紙も、色合いは変わらない）。真っ暗な物は、さわらない
+  // 暗い写真を、紙が白く見える明るさまで上げる（色のある表紙も、色合いは変わらない）。真っ暗な物は、さわらない
+  // 場所ごとに決める：小さい升目ごとの一番明るい所が白く飛ばない所までに、上げ方を弱める（まわりの升のいちばん弱い値を使うので、さかい目でも飛ばない）。小さな反射があっても、暗い所は明るくなる
   function light(c) {
-    var o = gray(c, c.width, c.height, 300), hist = new Uint32Array(256), i, p, s, x, d, k, t; for (i = 0; i < o.g.length; i++) hist[o.g[i]]++; for (p = 255, s = 0; p > 0 && s < o.g.length * 0.1; p--) s += hist[p]; if (p > 185 || p < 45) return c;
-    for (i = 255, s = 0; i > p && s < o.g.length * 0.002; i--) s += hist[i]; k = Math.min(3, 232 / p, 250 / i); if (k < 1.05) return c;   // 一部だけ明るい写真は、そこの字が白く飛ばない所まで
-    t = new Uint8ClampedArray(256); for (i = 0; i < 256; i++) t[i] = i * k; x = c.getContext('2d'); d = x.getImageData(0, 0, c.width, c.height); for (i = 0; i < d.data.length; i += 4) { d.data[i] = t[d.data[i]]; d.data[i + 1] = t[d.data[i + 1]]; d.data[i + 2] = t[d.data[i + 2]]; } x.putImageData(d, 0, 0); return c;
+    var o = gray(c, c.width, c.height, 300), hist = new Uint32Array(256), i, p, s, x, y, d, k; for (i = 0; i < o.g.length; i++) hist[o.g[i]]++; for (p = 255, s = 0; p > 0 && s < o.g.length * 0.1; p--) s += hist[p]; if (p > 185 || p < 45) return c;
+    k = Math.min(3, 232 / p); var C = 10, w = Math.ceil(o.w / C), h = Math.ceil(o.h / C), m = new Uint8Array(w * h), n = new Float32Array(w * h), W = c.width, H = c.height, u, v; for (y = 0; y < o.h; y++) for (x = 0; x < o.w; x++) { i = (y / C | 0) * w + (x / C | 0); m[i] = Math.max(m[i], o.g[y * o.w + x]); }
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) { s = 1; for (v = Math.max(0, y - 1); v <= Math.min(h - 1, y + 1); v++) for (u = Math.max(0, x - 1); u <= Math.min(w - 1, x + 1); u++) s = Math.max(s, m[v * w + u]); n[y * w + x] = Math.max(1, Math.min(k, 250 / s)); }
+    var g = c.getContext('2d'), X0 = new Uint16Array(W), Xf = new Float32Array(W); for (x = 0; x < W; x++) { u = Math.max(0, Math.min(w - 1, x * o.w / W / C - 0.5)); X0[x] = Math.min(w - 2, u | 0); Xf[x] = u - X0[x]; }
+    d = g.getImageData(0, 0, W, H); var D = d.data; for (y = 0, i = 0; y < H; y++) { v = Math.max(0, Math.min(h - 1, y * o.h / H / C - 0.5)); var a = Math.min(h - 2, v | 0), f = v - a; for (x = 0; x < W; x++, i += 4) { var q = a * w + X0[x], e = Xf[x], z = (n[q] * (1 - e) + n[q + 1] * e) * (1 - f) + (n[q + w] * (1 - e) + n[q + w + 1] * e) * f; D[i] *= z; D[i + 1] *= z; D[i + 2] *= z; } }
+    g.putImageData(d, 0, 0); return c;
   }
   // 字の線（両どなりより はっきり暗い点）の場所。切り抜くと外に字が残る四角は使わない（見開きの片方だけ・題名の上で切るのを防ぐ）
   function ink(src, sw, sh) {
