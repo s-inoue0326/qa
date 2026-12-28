@@ -17,16 +17,16 @@
       try {
         im = o.img(); d = document.createElement('div'); d.className = 'aid noruby novb' + (o.still ? ' still' : ''); d.innerHTML = '<div><img alt=""><b>もんだいを<br>もってきたよ！</b></div>'; d.querySelector('img').src = im; document.body.appendChild(d); o.sound('charge'); o.say('もんだいを もってきたよ！');
         await new Promise(function (ok) { setTimeout(ok, 2400); }); d.remove(); d = null; if (off) return; r = await o.ask();
-      } catch (x) { console.error(x); } finally { if (d) d.remove(); on = false; calm = 0; next = t + (r && !r.quit ? 0 : r ? K.again : K.none); put(); }
+      } catch (x) { console.error(x); } finally { if (d) d.remove(); on = false; calm = 0; next = t + (r && !r.quit ? 0 : r ? K.again : K.none); put(); } return r;
     }
     return A = {
       tick: function (dt, free) {
         if (off) return false; if (on) return true; t += dt; sum += dt; var a = o.ago(), g = Math.min(a, t); if (a < was) n++; was = a; gap = Math.max(gap, g); if (sum > 30) put();
         calm = free ? calm + dt : 0; if (a < K.sec || t < next || calm < K.calm) return false; if (!o.can()) { next = t + K.none; return false; } go(); return true;
       },
-      // 扉・宝箱など、進む所の1問。モンスターは出ず、すぐ問題が出る。返す物は { ok }・もどったら { quit }・出せる問題が無い（や、もう出ている）時は null。null の時は、そのまま通してよい
+      // 扉・宝箱など、進む所の1問。モンスターは出ず、すぐ問題が出る。返す物は { ok }・もどったら { quit }・出せる問題が無い（や、もう出ている）時は null。null の時は、そのまま通してよい。答えたばかり（again 秒以内）も null（続けて2問にならないように）
       now: async function () {
-        if (off || on || !o.can()) return null; on = true; var r = null;
+        if (off || on || o.ago() < K.again || !o.can()) return null; on = true; var r = null;
         try { r = await o.ask(); } catch (x) { console.error(x); } finally { on = false; calm = 0; if (r && r.quit) next = Math.max(next, t + K.again); put(); } return r || null;
       },
       end: function () { off = true; put(); }, get on() { return on; }

@@ -33,7 +33,7 @@
     function setup(w, q) {
       W = w; p = q; seed('michi', 2, 2, 11); seed('bane', 15, 9.2, -11); seed('ana', 0.5, 2.2, -8.5); seed('sora', -15.5, 13.2, -13.5);
       // 上と下で 少し止まる。5・6さい は 2つ目の床が 大きくて ほとんど動かない（ちょんと跳んでも とどく）
-      var e = function (u) { return Math.max(0, Math.min(1, 0.5 - 0.85 * Math.cos(u))); }, far = X.small ? 0.2 : 1.1; A.lift(w, { m: P.lift, at: function (u) { return [-4.2, 7.95 + e(u) * 4.1, -9.5]; }, v: 0.75 }); A.lift(w, { m: P.lift, at: function (u) { return [(X.small ? -8.4 : -8.9) + Math.cos(u) * far, 12.1, -11.5]; }, v: 0.6, h: X.small ? 2.4 : 1.9 });
+      var e = function (u) { return Math.max(0, Math.min(1, 0.5 - 0.85 * Math.cos(u))); }, tk = A.tk; A.lift(w, { m: P.lift, at: function (u) { return [-4.2, 7.95 + e(u) * 4.1, -9.5]; }, v: 0.75 }); A.lift(w, { m: P.lift, at: function (u) { return [tk.r(-8.9, -8.4) + Math.cos(u) * tk.r(1.1, 0.2), 12.1, -11.5]; }, v: 0.6, h: 1.9, easy: 2.4 });
       A.spring(w, P.spring, 10.5, -11.5, 20.2); hashi(w); ishi(w); kame(w); moyou(w);
       A.stars(w, [[2.5, 15.5, 2.5, 13, 2], [1, 7.5, 0.5, -3, 5], [-1.5, -8.5, -2.5, -9.4, 2], [6, -8.5, 8.6, -11, 3], [5, -18, 1, -20, 3], [-7, 6, -11, 3, 3], [-4, 8.5, -6, 10, 2], [4.5, 9.8, 6, 11, 2], [0.5, -18, 0.5, -13, 3]], [11, 12.6, 14.2].map(function (y, i) { return [10.8 + i * 1.3, y - 3.4 + i * 0.4, -11.5]; }));
     }

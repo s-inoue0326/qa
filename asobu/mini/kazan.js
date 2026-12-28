@@ -82,7 +82,7 @@
       Object.keys(SEEDS).forEach(function (k) { if (!(k === 'namae' && !Q.na.ok || k === 'karui' && !Q.ka.ok || k === 'junban' && Q.ju.n < 4 || k === 'kakou')) seed(k); });
       wa.put(w);
       // 2 黒い岩と 赤い岩
-      w.fd = []; w.st4 = []; Q.kuro.forEach(function (r, i) { for (var j = 0; j < 4; j++) { var ok = r.indexOf(j) >= 0, e = X.small ? 1.26 : 1.05, x = -2.5 + j * 2.5, z = 34.95 - i * 2.5, b = block(w, x - e, x + e, 2, 3, z - e, z + e), m = put(w, ok ? KURO : AKA, x, 3, z); if (!ok) w.st4.push({ b: b, m: m, t: 0, y: 3 }); } });
+      w.fd = []; w.fb = []; w.st4 = []; Q.kuro.forEach(function (r, i) { for (var j = 0; j < 4; j++) { var ok = r.indexOf(j) >= 0, e = 1.05, x = -2.5 + j * 2.5, z = 34.95 - i * 2.5, b = block(w, x - e, x + e, 2, 3, z - e, z + e), m = put(w, ok ? KURO : AKA, x, 3, z); w.fb.push({ b: b, x: x, z: z }); if (!ok) w.st4.push({ b: b, m: m, t: 0, y: 3 }); } });
       // 3・5・6 の 台
       w.pl = {}; function plates(k, l, y, z, f) { l.forEach(function (id, i) { var g = put(w, DECK, XS[i], y, z), b = wa.on(A.plate(XS[i], y, z, 1.5, 1.5, 0.15, function () { f(id, i); }, g)); b.of = k; b.id = id; w.pl[k + id] = [XS[i], y, z, b]; }); }
       plates('namae', Q.na.o, 5, 17.3, na); Q.na.o.forEach(function (k, i) { put(w, DAI, XS[i], 5, 15.8); put(w, MIHON[k], XS[i], 5.62, 15.8); block(w, XS[i] - 1, XS[i] + 1, 5, 7, 15.1, 16.5); fuda(w, C.NA[k][0], XS[i], 8.6, 15.7, 'namae'); });
@@ -95,7 +95,7 @@
       // 7 屋根（じょうぶな 建物）
       w.yn = ROOF.map(function (r) { put(w, KOYA, r[0], r[1], r[2]); block(w, r[0] - 2.4, r[0] + 2.4, r[1] + 3.2, r[1] + 4, r[2] - 1.8, r[2] + 1.8); [-2, 2].forEach(function (c) { block(w, r[0] + c - 0.3, r[0] + c + 0.3, r[1], r[1] + 3.2, r[2] - 1.7, r[2] + 1.7); }); return { m: put(w, YANE, r[0], r[1], r[2]).children[0], r: r }; });
       // 8 動く 黒い岩
-      var am = S.lv === 'k' ? 1.1 : S.lv === 'a' ? 2 : 3, v = { k: 0.6, a: 0.75, b: 0.95, c: 1.1, d: 1.25 }[S.lv] || 1; [[-52.35, 0], [-55.6, 2.4]].forEach(function (q, i) { A.lift(w, { m: { g: geo(KURO.replace(/ 2\.1 /g, ' 2.7 ').replace(/2\.1(;|$)/g, '2.7$1')), m: new T3.Matrix4() }, h: 1.35, r: 1.35, v: v, u: q[1], at: function (u) { return [Math.sin(u) * am * (i ? -1 : 1), 16, q[0]]; } }); });
+      var v = 0.9; [[-52.35, 0], [-55.6, 2.4]].forEach(function (q, i) { A.lift(w, { m: { g: geo(KURO.replace(/ 2\.1 /g, ' 2.7 ').replace(/2\.1(;|$)/g, '2.7$1')), m: new T3.Matrix4() }, h: 1.35, r: 1.35, v: v, u: q[1], at: function (u) { return [Math.sin(u) * A.tk.r(2.6, 1.1) * (i ? -1 : 1), 16, q[0]]; } }); });
       w.beam = new T3.Mesh(BG, BM); w.g.add(w.beam, cone = new T3.Mesh(CG, CM)); w.beam.visible = cone.visible = false;
       A.stars(w, [[0, 45.4, 0, 43.8, 2], [0, 41, 0, 37.5, 4], [0, 22.5, 0, 19, 4], [0, 13.5, 0, 12.6, 2], [0, 1.2, 0, 0.4, 2], [0, -18.6, 0, -22, 4], [0, -29.2, -2, -31, 3], [-1, -34.5, 2, -36, 3], [1, -38.5, -2, -40.5, 3], [0, -47, 0, -50, 3]]);
       if (!yk) yk = X.yuka(X.w / X.h < 0.8 ? 3.8 : 4.7, { deep: 1.45 }).put(0, 2.03, 45.6).step(); w.g.add(yk);
@@ -152,14 +152,15 @@
     function touch(dt) {
       if (burn) { burn += dt; var u = Math.min(1, burn / 0.95), e = u * u * (3 - 2 * u); p.put(from[0] + (ck[0] - from[0]) * e, from[1] + (ck[1] - from[1]) * e + Math.sin(u * Math.PI) * 2.2, from[2] + (ck[2] - from[2]) * e, 0); for (var i = 0; i < 3; i++) { var g = burn * 14 + i * 2.1; X.dot(p.x + Math.cos(g) * 0.95, p.y + 0.3 + i * 0.55, p.z + Math.sin(g) * 0.95, 0, 0.6, 0, 0.17, i % 2 ? '#fff3a0' : '#ffffff', 0.5, 0); } if (u >= 1) { burn = 0; p.put(ck[0], ck[1] + 0.05, ck[2], 0); X.tone(880, 0.12, 0.1, 'sine', 1300); } return true; }
       var q = mg.hot(p.x, p.y, p.z), wet = p.z < -8 && p.z > -16 && Math.abs(p.x) < 9 && p.y < 8.7 && p.y > 5;
-      if (q || wet) { if (q && W.zone === 'kuro' && p.z < 35.9) { W.q.red = (W.q.red || 0) + 1; if (W.q.red > 1) A.wrong('kuro'); } burn = 0.001; from = [p.x, (q ? q.y : 8.55) + 0.1, p.z]; X.noise(0.5, 0.2, q ? 2600 : 900); for (var n = 0; n < 16; n++) X.dot(p.x, from[1] + 0.2, p.z, (Math.random() - 0.5) * 5, 3 + Math.random() * 3, (Math.random() - 0.5) * 5, 0.18, q ? (n % 2 ? '#ffd34d' : '#ff6a1e') : '#bfeaff', 0.7); if (q && !W.said) { W.said = 1; tell(kid() ? 'あちち！ だいじょうぶ。もう いちど いこう' : 'あちち！ だいじょうぶ、少《すこ》し もどるだけ。もう一度《いちど》 行《い》こう', 5); } return true; }
+      if (q || wet) { if (q && W.zone === 'kuro' && p.z < 35.9) { W.q.red = (W.q.red || 0) + 1; if (W.q.red > 1) A.wrong('kuro'); } burn = 0.001; A.tk.hit(ck[0], ck[2]); from = [p.x, (q ? q.y : 8.55) + 0.1, p.z]; X.noise(0.5, 0.2, q ? 2600 : 900); for (var n = 0; n < 16; n++) X.dot(p.x, from[1] + 0.2, p.z, (Math.random() - 0.5) * 5, 3 + Math.random() * 3, (Math.random() - 0.5) * 5, 0.18, q ? (n % 2 ? '#ffd34d' : '#ff6a1e') : '#bfeaff', 0.7); if (q && !W.said) { W.said = 1; tell(kid() ? 'あちち！ だいじょうぶ。もう いちど いこう' : 'あちち！ だいじょうぶ、少《すこ》し もどるだけ。もう一度《いちど》 行《い》こう', 5); } return true; }
       if (p.on && !p.ride && A.top(Math.floor(p.x), Math.floor(p.z)) > 1 && [[0.9, 0], [-0.9, 0], [0, 0.9], [0, -0.9]].every(function (d) { return A.top(Math.floor(p.x + d[0]), Math.floor(p.z + d[1])) > 1; })) ck = [p.x, p.y, p.z]; return false;
     }
     // 赤い岩の上では とべない（足が しずむ）。とんでいる間に 先に おしても だめ
     function aka() { return W.st4.some(function (o) { return p.ride === o.b || !p.on && p.vy < 0 && p.y < 4.4 && p.x > o.b.x0 && p.x < o.b.x1 && p.z > o.b.z0 && p.z < o.b.z1; }); }
     // ---- 赤い岩：のると ゆっくり しずむ。少しすると もどる ----
     function sink(dt) {
-      W.st4.forEach(function (o) { var on = p.ride === o.b && p.on; if (on && !o.go) { o.go = 1; o.t = 0; tell(kid() ? 'あかい いわは しずむよ。くろい いわへ！' : '赤《あか》い 岩《いわ》は、まだ 冷《ひ》えて いないから しずむよ', 5); X.tone(300, 0.4, 0.12, 'triangle', 160); } if (!o.go) { o.b.dy = 0; return; } o.t += dt; var y = 3 - Math.max(0, Math.min(1, (o.t - (S.lv === 'k' ? 0.15 : 0.1)) / (S.lv === 'k' ? 0.4 : 0.35))) * 0.9; if (o.t > 3) { y = 2.1 + Math.min(1, (o.t - 3) / 0.6) * 0.9; if (o.t > 3.6) { o.go = 0; y = 3; } } o.b.dy = y - o.y; o.y = y; o.b.y1 = y; o.b.y0 = y - 1; o.m.position.y = y; });
+      W.fb.forEach(function (o) { var e = A.tk.r(1.05, 1.26); o.b.x0 = o.x - e; o.b.x1 = o.x + e; o.b.z0 = o.z - e; o.b.z1 = o.z + e; });
+      W.st4.forEach(function (o) { var on = p.ride === o.b && p.on; if (on && !o.go) { o.go = 1; o.t = 0; tell(kid() ? 'あかい いわは しずむよ。くろい いわへ！' : '赤《あか》い 岩《いわ》は、まだ 冷《ひ》えて いないから しずむよ', 5); X.tone(300, 0.4, 0.12, 'triangle', 160); } if (!o.go) { o.b.dy = 0; return; } o.t += dt; var y = 3 - Math.max(0, Math.min(1, (o.t - 0.15) / 0.4)) * 0.9; if (o.t > 3) { y = 2.1 + Math.min(1, (o.t - 3) / 0.6) * 0.9; if (o.t > 3.6) { o.go = 0; y = 3; } } o.b.dy = y - o.y; o.y = y; o.b.y1 = y; o.b.y0 = y - 1; o.m.position.y = y; });
     }
     // ---- 7 噴石：かげで 落ちる所を知らせる。ときどき まとめて ふる（屋根の下は 安全） ----
     var RT = { k: 3, a: 2.5, b: 1.9, c: 1.5, d: 1.25 };
@@ -172,7 +173,7 @@
         else if (big && c >= 8.4) { W.wn = 0; if (W.rt <= 0) { W.rt = 0.16; rock(p.x + (Math.random() - 0.5) * 11, p.z + (Math.random() - 0.5) * 9); if (Math.random() < 0.3) rock(p.x, p.z); } }
         else if (W.rt <= 0) { W.rt = RT[S.lv] || 2; rock(p.x + p.vx * 0.9 + (Math.random() - 0.5) * 2, p.z + p.vz * 0.9 + (Math.random() - 0.5) * 2); }
       }
-      var T = S.lv === 'k' ? 2 : 1.5; W.rk = W.rk.filter(function (o) {
+      var T = A.tk.r(1.6, 2.2); W.rk = W.rk.filter(function (o) {
         o.t += dt; var u = o.t / T; o.s.scale.setScalar(0.3 + 0.9 * Math.min(1, u)); if (u > 0.55) { o.m.position.y = o.y + 0.7 + 22 * (1 - (u - 0.55) / 0.45); o.m.rotation.x += dt * 6; } if (u < 1) return true;
         W.g.remove(o.m, o.s); X.noise(0.18, Math.max(0.03, 0.2 - Math.hypot(o.x - p.x, o.z - p.z) * 0.02), 300); for (var i = 0; i < 9; i++) X.dot(o.x, o.y + 0.3, o.z, (Math.random() - 0.5) * 7, 2 + Math.random() * 3, (Math.random() - 0.5) * 7, 0.22, i % 3 ? '#5a4a53' : '#ff8a1e', 0.6);
         if (!o.r && !safe(p.x, p.z) && Math.hypot(o.x - p.x, o.z - p.z) < 1.35 && Math.abs(o.y - p.y) < 1.8 && !(W.ouch > 0)) { W.ouch = 1; var d = Math.hypot(p.x - o.x, p.z - o.z) || 1; p.hop(6); p.vx = (p.x - o.x) / d * 4; p.vz = 5; X.tone(220, 0.2, 0.14, 'square', 120); } return false;
