@@ -63,7 +63,7 @@
     var W = wk === undefined ? null : JSON.parse(wk), tds = '<select data-y="ytoday" aria-label="今日だけの終わりの時刻">' + (yt === undefined ? '<option value="">ばらばら</option>' : '') + opt(0, '今日も同じ', yt) + END.map(function (m) { return opt(m, '今日だけ ' + mm(m) + 'まで', yt); }).join('') + '</select>';
     put(3, '<div class="rg wk"><div class="rh"><b>遊べる時間</b><button data-e="w" aria-expanded="' + (edit === 'w') + '">' + (W === 0 ? '朝・昼・夕方に分ける' : '時刻を変える') + '</button></div>'
       + (W === null ? '<p class="fr"><span>お子さんごとに違います。名前を押すと見られます。</span></p>' : W ? '<p class="fr">' + frames(W) + '</p>' : '')
-      + (W === 0 ? '<div class="r2"><select data-y="yend" aria-label="毎日のおやすみの時刻">' + (ye === undefined ? '<option value="">ばらばら</option>' : '') + END.map(function (m) { return opt(m, '毎日 ' + mm(m) + 'まで', ye); }).join('') + opt(0, '止めない', ye) + '</select>' + tds + '</div>' : W ? tds + '<div class="nw"><span>今から開ける</span><div class="r3">' + [15, 30, 60].map(function (m) { return '<button data-n="' + m + '">' + m + '分だけ</button>'; }).join('') + '</div></div>' : '') + '</div>');
+      + (W === 0 ? '<div class="r2"><select data-y="yend" aria-label="毎日のおやすみの時刻">' + (ye === undefined ? '<option value="">ばらばら</option>' : '') + END.map(function (m) { return opt(m, '毎日 ' + mm(m) + 'まで', ye); }).join('') + opt(0, '止めない', ye) + '</select>' + tds + '</div>' : W ? '<div class="nw"><span>今から開ける</span><div class="r3">' + [15, 30, 60].map(function (m) { return '<button data-n="' + m + '">' + m + '分だけ</button>'; }).join('') + '</div></div>' : '') + '</div>');
   }
   // 変える所。描き直さない別の箱に出す（打っている途中で消えないように）
   function shut() { edit = ''; if (part[1]) part[1].innerHTML = part[4].innerHTML = ''; }
