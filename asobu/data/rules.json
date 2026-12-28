@@ -3952,7 +3952,7 @@
   "first": 10,
   "review": 5,
   "hold": 5,
-  "drop": { "rate": 0.1, "cap": 10, "day": 1, "hold": 2 },
+  "drop": { "rate": 0.2, "cap": 5, "day": 3, "hold": 2 },
   "hatch": 5,
   "evolve": [
    {
