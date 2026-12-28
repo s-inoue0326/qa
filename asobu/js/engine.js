@@ -23,9 +23,10 @@
     if (opt.tier) { var T = R.tiers[opt.tier]; o.hp *= T.hp; o.atk *= T.atk; o.mag *= T.atk; }
     if (opt.stage) { ['hp', 'atk', 'def', 'spd', 'mag'].forEach(function (k) { o[k] *= 1 + (opt.stage - 1) * R.stageBonus; }); }
     if (opt.st) Object.keys(opt.st).forEach(function (k) { o[k] *= wide(R, opt.st[k], lv); });          // モンスター1体ずつの ちがい（rules.monsters の st）
+    if (opt.up) Object.keys(opt.up).forEach(function (k) { if (o[k]) o[k] *= opt.up[k]; });   // 主人公：解いた内容の のび（grow.js の sodachi）
     var W = opt.w && find(R.items, opt.w); if (W) { o.atk += W.v; ['spd', 'mag'].forEach(function (k) { o[k] += W[k] || 0; }); }
     if (opt.a) o.def += find(R.items, opt.a).v;
-    if (b.mp) o.mp = (b.mp[0] + (lv - 1) * b.mp[1]) * scale(R, 'mp', lv) + (W && W.mp || 0);
+    if (b.mp) o.mp = (b.mp[0] + (lv - 1) * b.mp[1]) * scale(R, 'mp', lv) * (opt.up && opt.up.mp || 1) + (W && W.mp || 0);
     var cap = R.level.cap; if (cap && kind !== 'enemy') Object.keys(o).forEach(function (k) { o[k] = Math.min(cap, o[k]); });   // 能力の上限。敵は、体格や章の倍率を掛けた後に capFoe で止める
     Object.keys(o).forEach(function (k) { o[k] = Math.round(o[k]); }); o.lv = lv; if (opt.role) o.role = opt.role;
     if (W && W.type) o.wt = W.type; if (W && W.any) o.any = W.any;
