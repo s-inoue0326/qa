@@ -7,7 +7,7 @@
   var Q = [['.cmd .qz', '.cmd'], ['.qd .qz', '.panel'], ['.mi-ask .mi-q', '.mi-pn'], ['.rc-ask .rc-big', '.rc-pn']], NS = 'http://www.w3.org/2000/svg', MAX = 400;
   var CSS = '.mm{position:fixed;z-index:65;display:none;pointer-events:none}.mm.s{display:block}.mm .mp{position:absolute;inset:0;display:none;pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;background:#fffdf4;background-image:linear-gradient(#dbe7f5 1px,transparent 1px),linear-gradient(90deg,#dbe7f5 1px,transparent 1px);background-size:32px 32px;border:3px solid #2b2440;border-radius:12px;overflow:hidden;cursor:crosshair}'
     + '.mm.op .mp{display:block}.mm.see .mp{background-color:rgba(255,253,244,.25);background-image:none}.mm .mp svg{width:100%;height:100%;display:block}.mm path{fill:none;stroke:#1c2f7a;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}'
-    + '.mm .mmz{position:absolute;right:8px;bottom:8px;display:none;flex-direction:column;gap:8px}.mm.op .mmz{display:flex}.mm:not(.tl) .mmz{bottom:auto;top:8px}.mm.zl .mmz{flex-direction:row}.mm .mmz button{width:48px;height:48px;border-radius:50%}.mm:not(.tl) .mmz [data-m=h]{order:9}.mm.zf .mmz [data-m=h]{background:#d8f3dc}.mm.ze .mmz [data-m=d]{background:#ffd84d}.mm.nr .mmz button{width:44px;height:44px}'
+    + '.mm .mmz{position:absolute;right:8px;bottom:8px;display:none;flex-direction:column;gap:8px}.mm.op .mmz{display:flex}.mm:not(.tl):not(.zl) .mmz{bottom:74px}.mm.zl:not(.tl) .mmz{bottom:auto;top:8px}.mm.zl .mmz{flex-direction:row}.mm .mmz button{width:48px;height:48px;border-radius:50%}.mm:not(.tl) .mmz [data-m=h]{order:9}.mm.zf .mmz [data-m=h]{background:#d8f3dc}.mm.ze .mmz [data-m=d]{background:#ffd84d}.mm.nr .mmz button{width:44px;height:44px}'
     + '.mm .mb{position:absolute;right:8px;bottom:8px;display:flex;gap:10px}.mm button{pointer-events:auto;width:54px;height:54px;min-width:0;min-height:0;padding:0;display:grid;place-items:center;background:#fff;color:#2b2440;border:3px solid #2b2440;border-radius:14px;box-shadow:0 3px 0 rgba(0,0,0,.4);touch-action:manipulation}.mm button svg{width:34px;height:34px;display:block}.mm button:disabled{opacity:.35}.mm [data-m=u],.mm [data-m=c],.mm [data-m=e]{display:none}.mm.op [data-m]{display:grid}.mm.op:not(.zf) .mmz [data-m=h]{display:none}.mm.op:not(.er) [data-m=p],.mm.op.er [data-m=e]{background:#ffd84d}.mm.op.er .mp{cursor:cell}.mm .mp circle{fill:rgba(255,140,150,.28);stroke:#c8372d;stroke-width:2}.mm.nr .mb{gap:5px;right:5px}.mm.nr.tl .mb{left:5px}'
     // 開いている間は、問題の箱を下へ寄せて 書く所を広くする
     + '.mm-on .rc-ov.mid.ask{align-items:flex-end;padding-bottom:calc(8px + var(--b))}.mm-on .rc-ask .rc-lamps,.mm-on .rc-ask .rc-no,.mm-on .rc-ask .rc-say:not(.ok):not(.ng){display:none}.mm-on .ov.qd{align-items:flex-end;padding-bottom:8px}.mm.tl .mb{right:auto;bottom:auto;left:8px;top:8px;flex-direction:row-reverse}'
@@ -24,7 +24,7 @@
   var ZMIN = 0.5, ZMAX = 3, G = null, dead = {}, tw = 0;   // G＝2本指で動かしている間の始まり、dead＝その後、はなすまで線にしない指、tw＝動く途中の番号
   var ER = 15;                                  // 消しゴムの大きさ（中心からの長さ）
   var rub = false, H = [];                      // rub＝消しゴムを持っている、H＝「1つ戻す」で戻る、前の紙（線の並び）
-  var el, pad, svg, ink, now = null, box = null, M = null, held = null, cur = {}, pen = 0, tm = 0, dt = 0, wait = false, ro = null;
+  var el, pad, svg, ink, now = null, box = null, M = null, held = null, cur = {}, pen = 0, tm = 0, dt = 0, gone = '', wait = false, ro = null;
   function btn(k, t) { return '<button data-m="' + k + '" aria-label="' + t + '"><svg viewBox="0 0 40 40" aria-hidden="true">' + IC[k] + '</svg></button>'; }
   function build() {
     css(); el = document.createElement('div'); el.className = 'mm noruby novb';
@@ -121,7 +121,9 @@
   }
   function near() { var v = eye(), o = ppx(); el.classList.toggle('ze', M.l.length > 0 && foot() > v.y + o.r.height * o.k * 0.8); }   // 下の方まで書いたら、「下へ」を光らせる
   function open() { el.classList.toggle('op', M.o); document.documentElement.classList.toggle('mm-on', M.o); if (!M.o) stop(); place(); }
-  function save() { clearTimeout(tm); var v = M && (M.l.length || M.o) ? M : null; tm = setTimeout(function () { if (API.keep) API.keep(v && JSON.parse(JSON.stringify(v))); }, 250); }
+  // 途中で「もどる」を押しても、同じ問題がまた出たら、書いた物を戻す（本人 2026-12-28）。今日の最後の1問だけ、tochu.js に残す。解けた問題は残さない
+  function back(q) { var v = root.Tochu && Tochu.get('memo'); return v && v.q === q && v.l && v.l.length ? { k: q, w: v.w, h: v.h, l: v.l, o: true } : null; }
+  function save() { clearTimeout(tm); var v = M && (M.l.length || M.o) ? M : null; if (root.Tochu && M && M.k !== gone) { if (M.l.length) Tochu.put('memo', { q: M.k, l: M.l, w: M.w, h: M.h }); else { var o = Tochu.get('memo'); if (o && o.q === M.k) Tochu.del('memo'); } } tm = setTimeout(function () { if (API.keep) API.keep(v && JSON.parse(JSON.stringify(v))); }, 250); }
   function css() { if (document.getElementById('mmcss')) return; var c = document.createElement('style'); c.id = 'mmcss'; c.textContent = CSS; document.head.appendChild(c); }
   // 答えの字が 選ぶボタンからはみ出す時は、列をへらし、それでも入らなければ字を小さくする（本人の写真 2026-12-28、497×7 で4けたの答えが となりに重なった）。戦い・ゲームセンター・レースの全部で、メモを閉じている時も見る
   function kotae() {
@@ -154,9 +156,10 @@
   }
   function look() {
     wait = false; var f = find(); if (f && f.done) { if (M && M.k) { M = null; save(); } f = null; }
+    if (f && root.Tochu && (f.done || f.b && f.b.querySelector('.rc-ans .ok,.mi-ans .ok') && !f.b.querySelector('.ng'))) { var tc = Tochu.get('memo'); if (tc && tc.q === f.t) Tochu.del('memo'); gone = f.t; }
     if (!f) { kotae(); if (now) { stop(); now = null; if (root.Sasoi) Sasoi.look(el, null); el.classList.remove('s'); document.documentElement.classList.remove('mm-on'); if (ro) ro.disconnect(); } return; }
     if (!el) build();
-    if (!M || M.k !== f.t) { var was = M && M.o; M = held && held.k === f.t ? held : { k: f.t, w: 0, h: 0, l: [], o: !!was }; held = null; ink.innerHTML = ''; H = []; tool(false); save(); }   // 次の問題では白い紙に。開いたままなら、開いておく
+    if (!M || M.k !== f.t) { var was = M && M.o; gone = ''; M = held && held.k === f.t ? held : back(f.t) || { k: f.t, w: 0, h: 0, l: [], o: !!was }; held = null; ink.innerHTML = ''; H = []; tool(false); save(); }   // 次の問題では白い紙に。開いたままなら、開いておく
     if (now !== f.e || box !== f.b) { now = f.e; box = f.b; if (root.ResizeObserver) { if (ro) ro.disconnect(); ro = new ResizeObserver(function () { place(); }); ro.observe(box); } }
     el.classList.add('s'); open(); draw();
   }
