@@ -69,12 +69,14 @@
   // ---- カメラで QR を読む ----
   // eye(video, 読めたとき)：前のカメラから始める。turn() で前と後ろを替える
   function eye(video, hit) {
-    var st = null, face = 'user', id = 0, c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }), n = 0, off = false;
+    var st = null, face = 'user', id = 0, c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }), n = 0, off = false, bad = 0, re = 0;
     function open() { return navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: face, width: { ideal: 1280 }, height: { ideal: 720 } } }).then(function (s) { if (off) return s.getTracks().forEach(function (t) { t.stop(); }); stop(); st = s; video.srcObject = s; video.style.transform = face === 'user' ? 'scaleX(-1)' : ''; var p = video.play(); if (p && p.catch) p.catch(function () {}); clearTimeout(id); look(); }); }
     function stop() { if (st) st.getTracks().forEach(function (t) { t.stop(); }); st = null; }
     // 全体と、まん中の拡大を 代わるがわる見る（遠くても近くても読めるように）
     function look() {
-      if (off) return; var t0 = performance.now(), w = video.videoWidth, h = video.videoHeight; if (w && video.readyState > 1) { var z = n++ % 2 ? 1 : 0.6, sw = w * z, sh = h * z, k = Math.min(1, (z === 1 ? 960 : 800) / Math.max(sw, sh)); c.width = Math.round(sw * k); c.height = Math.round(sh * k); x.drawImage(video, (w - sw) / 2, (h - sh) / 2, sw, sh, 0, 0, c.width, c.height); var r = null; try { r = root.jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height, { inversionAttempts: 'dontInvert' }); } catch (e) {} if (r && r.data) hit(r.data); }
+      if (off) return; var tr = st && st.getVideoTracks()[0], t0 = performance.now();
+      if (document.hidden || tr && tr.readyState === 'live' && !tr.muted) bad = 0; else { bad = bad || t0; if (t0 - bad > 900 && re < 3) { re++; bad = 0; stop(); return open().catch(function (e) { console.error(e); id = setTimeout(look, 1500); }); } }   // iPad の Safari がカメラを止めた時：切って、開き直す（くわしくは asobu/js/cam.js）
+      var w = video.videoWidth, h = video.videoHeight; if (w && video.readyState > 1) { var z = n++ % 2 ? 1 : 0.6, sw = w * z, sh = h * z, k = Math.min(1, (z === 1 ? 960 : 800) / Math.max(sw, sh)); c.width = Math.round(sw * k); c.height = Math.round(sh * k); x.drawImage(video, (w - sw) / 2, (h - sh) / 2, sw, sh, 0, 0, c.width, c.height); var r = null; try { r = root.jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height, { inversionAttempts: 'dontInvert' }); } catch (e) {} if (r && r.data) hit(r.data); }
       id = setTimeout(look, Math.max(60, performance.now() - t0));               // 読むのに かかった時間と同じだけ休む
     }
     return { open: open, turn: function () { face = face === 'user' ? 'environment' : 'user'; stop(); return open(); }, close: function () { off = true; clearTimeout(id); stop(); video.srcObject = null; } };
