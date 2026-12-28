@@ -98,10 +98,10 @@
   function praise() {
     if (G.shi === 'good' && G.shiAt && G.shiAt !== G.shDone) {
       if (Date.now() - G.shiAt > 10 * MIN) { G.shDone = G.shiAt; write(); } else if (!box && !night() && root.Shizu && !(root.Ochi && Ochi.on()) && !(root.Neka && Neka.on()) && !D.querySelector('.kgi') && O.place() !== 't' && (!O.heart || O.save())) {
-        G.shDone = G.shiAt; var d = new Date(G.shiAt + 324e5).toISOString().slice(0, 10), h = null; if (G.heD !== d) { G.heD = d; if (O.heart) h = O.heart(d); else G.hePd = d; write(); if (!O.heart || h) Shizu.homeru(Object.assign({ stop: O.stop }, h || pal())); } else write();
+        G.shDone = G.shiAt; var d = new Date(G.shiAt + 324e5).toISOString().slice(0, 10), h = null; if (G.heD !== d) { G.heD = d; if (O.heart) h = O.heart(d); else G.hePd = d; write(); Shizu.homeru(Object.assign({ stop: O.stop, none: !!O.heart && !h }, h || pal())); } else write();
       }
     }
-    if (G.hePd && O.heart && O.save() && O.place() !== 't') { var p = G.hePd; delete G.hePd; write(); O.heart(p); }
+    if (G.hePd && O.heart && O.save() && O.place() !== 't') { var p = G.hePd; delete G.hePd; write(); if (p === new Date(Date.now() + 324e5).toISOString().slice(0, 10)) O.heart(p); }   // その日のうちだけ
   }
   function pal() { try { var m = JSON.parse(localStorage.getItem('kids_neka')) || {}; return { pic: m.pal, flip: m.flip }; } catch (e) { return {}; } }
   // 子どもが「つづきから」を選んだ。中継に残っている同じ合図では、もう止めない

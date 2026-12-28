@@ -26,8 +26,10 @@
   function live(g, t) { return !!g.stop && t < g.stop; }                       // stop＝自動で戻る時刻
   // 子どもが自分で「つづきから」を押した後は、合図が残っていても、もう遊んでいる（st＝iPad が知らせた様子）
   function rest(k, t) { return live(k.sig || {}, t) && !(k.on && k.seq <= k.ack && t - k.at > 15000 && k.st && k.st !== 'stop'); }
+  // 先に「つづける」を押しても「おちつけた」が残るように、しずめる画面を出した時刻を覚える
+  function last(o) { try { if (o) localStorage.setItem('qa_rimo_g', JSON.stringify(o)); return o || JSON.parse(localStorage.getItem('qa_rimo_g')) || {}; } catch (e) { return {}; } }
   // 「おちつけた」を出すか。しずめる画面を出してから30分、1日1回
-  function can(k, t) { var g = k.sig || {}; return !!g.stop && t < g.stop + 1200000 && !(g.shi === 'good' && g.shiAt && day(g.shiAt) === day(t)); }
+  function can(k, t) { var g = k.sig || {}; return (!!g.stop && t < g.stop + 1200000 || t - (last()[k.key] || 0) < 1800000) && !(g.shi === 'good' && g.shiAt && day(g.shiAt) === day(t)); }
   function mm(m) { return Math.floor(m / 60) + ':' + ('0' + m % 60).slice(-2); }
   function day(t) { var d = new Date(t); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function today(g, t) { var a = String(g.ytoday || '').split('/'); return a[0] === day(t) ? +a[1] : 0; }
@@ -90,7 +92,7 @@
     if ('w' in d) return { waku: d.w ? { d: d.w } : 0 }; if (d.n) { var n = new Date(t); return { waku: { d: g.waku.d, now: day(t) + '/' + Math.min(1440, n.getHours() * 60 + n.getMinutes() + +d.n) } }; } if (d.g) return { shi: 'good', stop: 0 }; if (d.h) return { shi: d.h }; if (d.s) return { say: d.say };
     return { stop: { stop: t + 600000 }, go: g.end || g.until && g.until <= t ? { stop: 0, end: 0, until: 0 } : { stop: 0 }, end: { end: 1, stop: 0, until: 0, say: d.say }, back: { end: 0, until: 0 } }[d.x];
   }
-  function go(d) { var t = NOW(), l = d.g ? O.kids().filter(function (k) { return k.key === d.g; }) : pick(); if (!l.length) return; if (navigator.vibrate) navigator.vibrate(20); O.send(l.map(function (k) { return { key: k.key, sig: sig(Object.assign({ say: sayOf(k.key) }, d), k, t) }; })); draw(); }
+  function go(d) { var t = NOW(), l = d.g ? O.kids().filter(function (k) { return k.key === d.g; }) : pick(); if (!l.length) return; if (navigator.vibrate) navigator.vibrate(20); if (d.x === 'stop' || d.g) { var m = last(); l.forEach(function (k) { m[k.key] = d.g ? 0 : t; }); last(m); } O.send(l.map(function (k) { return { key: k.key, sig: sig(Object.assign({ say: sayOf(k.key) }, d), k, t) }; })); draw(); }
   function tap(e) {
     var b = e.target.closest('button'), s; if (!b || b.classList.contains('ok')) return; s = b.dataset; if (s.r) { sel = s.r; shut(); return draw(); } if (s.e) return open(s.e); if ('off' in s) { shut(); return go({ w: 0 }); }
     if (s.t) { keep('p', one(pick(), 'p') ? 0 : 1); return go({ s: 1 }); } go(s);
