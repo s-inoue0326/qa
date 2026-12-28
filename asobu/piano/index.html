@@ -52,7 +52,7 @@ table{border-collapse:collapse;width:100%;font-size:16px;min-width:560px}td,th{b
     near: ['iPadを ピアノの ちかくに おいてね', KEYS + '<g class="mv" ' + P + '><rect x="4" y="26" width="34" height="50" rx="6" fill="#8fd0f0"/><path d="M46 51H62M56 43L64 51L56 59" fill="none"/></g>'],
     what: ['ピアノの 音を さがして いるよ', KEYS + '<text x="34" y="78" font-size="76" font-weight="700" text-anchor="middle" fill="#4a3a28">?</text>'],
     key: ['ひかっている けんばんを ひいてね', KEYS + '<path d="M28 24l7 15 16 2-12 11 3 16-14-8-14 8 3-16L5 41l16-2z" fill="#ffb347" ' + P + '/>'],
-    naka: ['ピアノの まんなかの ドは ここだよ', KEYS + '<path d="M101 4V26M91 17L101 28L111 17" fill="none" ' + P + '/><text x="36" y="74" font-size="52" font-weight="700" text-anchor="middle" fill="#4a3a28">ド</text>'],
+    naka: ['くろい けんばんが 2つ。その ひだりの しろい ところが ドだよ', '<g ' + P + '><path d="M18 8h32v84H18z" fill="#ffb347"/><path d="M50 8h32v84H50zM82 8h32v84H82z" fill="#fff"/><path d="M40 8h20v48H40zM72 8h20v48H72z" fill="#33291c"/></g>'],
     mic: ['ちょっと まってね。マイクを つなぎなおして いるよ', MIC + '<g class="tu" fill="none" ' + P + '><circle cx="100" cy="26" r="19" fill="#fff"/><path d="M90 26a10 10 0 1 1 4 8M88 18L90 27L98 24"/></g>']
   };
   var OFF = '<svg viewBox="0 0 132 100" aria-hidden="true">' + MIC + '<path d="M28 14L104 86M104 14L28 86" stroke="#d2402c" stroke-width="9" stroke-linecap="round"/></svg>';   // マイクが使えない・止まった
@@ -148,8 +148,8 @@ table{border-collapse:collapse;width:100%;font-size:16px;min-width:560px}td,th{b
   // ---- はじめの画面 ----
   function top() {
     cur = null; close(); var s = D.set; if (!s) return pick();
-    show('<h1>ピアノと おどろう</h1><div class="stage zz"><img class="i" src="' + PET[s.p][1] + 'idle.webp" alt="' + PET[s.p][0] + 'は ねて います"></div><div class="say">' + KYOKU[s.k] + '<br>' + DOKO[s.d] + '</div><div class="two"><button class="go hot" id="g">🎹 ひく</button><button class="go n" id="n">🎵 おんぷで ひく<small>' + Kyoku.list[0].name + '</small></button></div><div class="card er" id="er" role="alert" hidden></div><div class="foot low"><button class="sub" id="c">えらびなおす</button><button class="sub" id="o">おうちの方へ</button></div>');
-    $('#g').onclick = function () { begin(this); }; $('#c').onclick = pick; $('#o').onclick = oya; $('#n').onclick = function () { begin(this, 1); };
+    show('<h1>ピアノと おどろう</h1><div class="stage zz"><img class="i" src="' + PET[s.p][1] + 'idle.webp" alt="' + PET[s.p][0] + 'は ねて います"></div><div class="say">' + KYOKU[s.k] + '<br>' + DOKO[s.d] + '</div><div class="two"><button class="go hot" id="g">🎹 ひく</button>' + (window.Kyoku ? '<button class="go n" id="n">🎵 おんぷで ひく<small>' + Kyoku.list[0].name + '</small></button>' : '') + '</div><div class="card er" id="er" role="alert" hidden></div><div class="foot low"><button class="sub" id="c">えらびなおす</button><button class="sub" id="o">おうちの方へ</button></div>');
+    $('#g').onclick = function () { begin(this); }; $('#c').onclick = pick; $('#o').onclick = oya; if ($('#n')) $('#n').onclick = function () { begin(this, 1); };
   }
   function pick() {
     var s = Object.assign({ p: 3, k: 1, d: 0 }, D.set);
@@ -160,13 +160,14 @@ table{border-collapse:collapse;width:100%;font-size:16px;min-width:560px}td,th{b
   }
 
   // ---- ひく ----
-  var busy = false;   // マイクを待っている間。二度押しで2本開かないように
+  var busy = -1;   // マイクを待っている間の gen。二度押しで2本開かないように。離れたら gen が変わり、待ちは無かった事になる
   function stop1() { return [window.Yoru, window.Rimocon, window.Ochi].some(function (o) { return o && o.on && o.on(); }); }
   async function begin(b, onpu, till) {
-    if (busy) return; if (till && till - now() < 60) return yasumi(); if (window.Yoru && Yoru.late && Yoru.late()) { show('<div class="say">もうすぐ よるだよ。<br>あした ひこうね。</div><button class="go" id="g">もどる</button>'); $('#g').onclick = top; return; }
-    busy = true; var B = V.querySelectorAll('button'), lockB = function (y) { B.forEach(function (x) { x.disabled = y; }); }; lockB(true); try { await open(); } catch (e) { busy = false; lockB(false); if (e.message === 'gone') return; mark('begin ' + e.name + ' ' + e.message); close(); if ($('#er')) { V.classList.add('err'); $('#er').hidden = false; $('#er').innerHTML = OFF + '<div>' + why(e) + '</div>'; } return; }
+    if (busy === gen) return; if (till && till - now() < 60) return yasumi(); if (window.Yoru && Yoru.late && Yoru.late()) { show('<div class="say">もうすぐ よるだよ。<br>あした ひこうね。</div><button class="go" id="g">もどる</button>'); $('#g').onclick = top; return; }
+    var my = busy = gen, B = V.querySelectorAll('button'), lockB = function (y) { B.forEach(function (x) { x.disabled = y; }); }; lockB(true); try { await open(); } catch (e) { if (my !== gen) return; busy = -1; lockB(false); mark('begin ' + e.name + ' ' + e.message); close(); if ($('#er')) { V.classList.add('err'); $('#er').hidden = false; $('#er').innerHTML = OFF + '<div>' + why(e) + '</div>'; } return; }
+    if (stop1() || till && till < now()) { busy = -1; lockB(false); return away(); }   // 許可を待つ間に、夜や時間切れになった時
     if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { if (mic) lock = l; else l.release(); }).catch(function () {});   // ひいている間に画面が消えないように
-    cur = { at: Date.now(), k: D.set.k, d: D.set.d, r: [], more: 0, mood: null, dbg: { at: Date.now(), hz: mic.A.sampleRate, set: setting(), vol: 0, sh: 0, n: 0, s5: [] } }; busy = false; cur.till = till || now() + 1800; cap = setTimeout(end, (cur.till - now()) * 1000); onpu ? fumen(Kyoku.list[0]) : round();   // 練習ぜんぶで30分まで。「もう1かい」や、マイクのつなぎ直しの間も数える
+    cur = { at: Date.now(), k: D.set.k, d: D.set.d, r: [], more: 0, mood: null, dbg: { at: Date.now(), hz: mic.A.sampleRate, set: setting(), vol: 0, sh: 0, n: 0, s5: [] } }; busy = -1; cur.till = till || now() + 1800; cap = setTimeout(end, (cur.till - now()) * 1000); onpu ? fumen(Kyoku.list[0]) : round();   // 練習ぜんぶで30分まで。「もう1かい」や、マイクのつなぎ直しの間も数える
   }
   function end() { var c = cur; if (!c) return; if (c.on) { stash(); cur = null; close(); return yasumi(); } if (c.now && c.now.R.n > 2) c.now.keep(null); if (c.r.length) finish(); else top(); }
   function setting() { try { var g = mic.s.getTracks()[0].getSettings(); return [g.echoCancellation, g.noiseSuppression, g.autoGainControl].map(function (x) { return x == null ? '-' : +x; }).join(''); } catch (e) { return ''; } }   // 声むけの加工が本当に切れているか
@@ -214,7 +215,7 @@ table{border-collapse:collapse;width:100%;font-size:16px;min-width:560px}td,th{b
     }; mark1();
     listen(function (r, t) {
       if (stop1()) return away(); if (r.on || r.hit) heard = t; if (t - Math.max(ok, heard) > AWAY) return end();
-      if (r.on && t - ok > 12) near = true; $('#vu').style.width = level(r.vol) + '%'; $('#vb').classList.toggle('y', r.loud); now1(near ? 'naka' : 'key'); if (!M.step(r, t)) return;
+      if (r.on && t - ok > 12) near = true; $('#vu').style.width = level(r.vol) + '%'; $('#vb').classList.toggle('y', r.loud); now1(near && k.n[M.i] && k.n[M.i][0] === 60 ? 'naka' : 'key'); if (!M.step(r, t)) return;
       ok = t; near = false; me.i = M.i; mark1(); var p = $('#pt'); p.src = pet + 'joy.webp'; p.classList.remove('hop'); void p.offsetWidth; p.classList.add('hop'); if (M.i < k.n.length) return;
       clearInterval(tick); stash(); setTimeout(function () { if (cur === me) { cur = null; close(); dekita(k, me.till); } }, 700);
     }, Kyoku.STEP);
@@ -264,7 +265,7 @@ table{border-collapse:collapse;width:100%;font-size:16px;min-width:560px}td,th{b
     };
   }
   // 画面を離れたら、マイクを必ず止める。弾いていた分は残す
-function away() { var l = LA; hush(); if (l) { gen++; return top(); } if (!mic && !cur) { gen++; return; } stash(); save(); cur = null; close(); top(); }
+function away() { var l = LA; hush(); if (l) { gen++; return top(); } if (!mic && !cur) { gen++; if (busy >= 0) { busy = -1; top(); } return; } stash(); save(); cur = null; close(); top(); }
   document.addEventListener('visibilitychange', function () { if (document.hidden) away(); }); addEventListener('pagehide', away);
   top();
 })();
