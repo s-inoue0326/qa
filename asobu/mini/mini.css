@@ -280,3 +280,8 @@
 .mi .om .mi-ans{grid-template-columns:1fr 1fr}.om .mi-q{font-size:28px!important;line-height:1.75}.mi .om .mi-ans button{font-size:25px;line-height:1.5;min-height:70px}.om .mi-say{line-height:1.8;font-size:20px!important}.om-fl{display:block;width:140px;height:105px;margin:4px auto 8px;border:2px solid #4a3a2a;border-radius:8px;background:url(img/kokki.webp) 0 0/600% 600%}
 @media (max-width:620px){.om .mi-q{font-size:23px!important}.mi .om .mi-ans{grid-template-columns:1fr;gap:9px}.mi .om .mi-ans button{min-height:58px;font-size:23px}}
 @media (max-height:480px){.om .mi-q{font-size:21px!important;line-height:1.6}.mi .om .mi-ans button{min-height:50px;font-size:20px}.om .mi-lead{font-size:16px!important;line-height:1.5!important}.om .mi-say{font-size:16px!important}.om-fl{width:92px;height:69px;margin:0 auto 4px}}
+/* 場所を選ぶ画面の「○人で あそぶ かえる」：小さく置く */
+.mi .mi-c .mi-nin{min-height:48px;font-size:16px;padding:2px 12px;background:#fff}.mi-nin b{margin-left:8px;color:#1c6fb5;text-decoration:underline}
+/* 遊ぶ前の説明の「ほかを みる」は、右上の「もどる」と別に 見せる（やる・やらないを ここで決めるため） */
+.mi .an-c [data-bk].an-ato{display:inline-flex;align-items:center}
+@media (max-width:620px){.an .an-c:has(.an-ato){flex-wrap:wrap}.an-c:has(.an-ato) button{order:1;flex:1}.an .an-c .an-ato{order:2;flex:1;justify-content:center}.an-c:has(.an-ato) .go{order:3}.an-c:has(.an-ato)::before{content:'';order:1;flex-basis:100%;height:0;order:2}}

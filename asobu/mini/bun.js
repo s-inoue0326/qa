@@ -22,7 +22,7 @@
       s: [function (n) { return 'ボールを ' + (n > 1 ? '1人《ひとり》 ' : '') + [0, 5, 4, 3, 3][n] + '回《かい》 投《な》げて、ピンを たくさん 倒《たお》そう。'; }, 'ボールを 指《ゆび》で、前《まえ》へ シュッと はじこう。投《な》げたら、のこりの ピンの 数《かず》を 答《こた》えてね。'] },
     rhythm: { te: { k: 'noru', m: ['kid', 'drum'] },
       k: ['音楽《おんがく》に あわせて、太鼓《たいこ》を たたこう。3回《かい》 やるよ。', 'ブロックの 子《こ》が 太鼓《たいこ》に のったら、すぐに 画面《がめん》を タッチしてね。'],
-      s: [function (n, S) { return +S.men === 3 ? S.k + 'とびの 太鼓《たいこ》を たたこう。数《かず》は だんだん へって、さいごは ロケット はっしゃ。' : S.k + 'とびの 太鼓《たいこ》を、音楽《おんがく》に あわせて たたこう。3回《かい》 やるよ。'; }, function (n) { return n > 1 ? '太鼓《たいこ》は だんだん かくれるから、数《かず》を おぼえてね。' : '太鼓《たいこ》に のった その時《とき》に、画面《がめん》を タッチ。太鼓《たいこ》は だんだん かくれるから、数《かず》を おぼえてね。'; }],
+      s: [function (n, S) { return +S.men === 3 ? (S.k ? S.k + 'とびの ' : '') + '太鼓《たいこ》を たたこう。数《かず》は だんだん へって、さいごは ロケット はっしゃ。' : (S.k ? S.k + 'とびの ' : '') + '太鼓《たいこ》を、音楽《おんがく》に あわせて たたこう。3回《かい》 やるよ。'; }, function (n) { return n > 1 ? '太鼓《たいこ》は だんだん かくれるから、数《かず》を おぼえてね。' : '太鼓《たいこ》に のった その時《とき》に、画面《がめん》を タッチ。太鼓《たいこ》は だんだん かくれるから、数《かず》を おぼえてね。'; }],
       many: 'みんな いっしょに。自分《じぶん》の 色《いろ》が 光《ひか》ったら、自分《じぶん》の ところを タッチ。' },
     beat: { te: { k: 'tataku', m: ['kodo', 'drum', 'kodo'] },
       k: [BEAT('k'), '印《しるし》や 輪《わ》が かさなった その時《とき》に、画面《がめん》を 1回《かい》 タッチしてね。'],
@@ -119,5 +119,5 @@
   function yuka(id, small, step) { var y = YUKA[id], l = y && (step && y[step] || small && y.k || y.s); return l ? { e: l.slice(0, -1), t: l[l.length - 1] } : null; }
   function val(v, n, S) { return typeof v === 'function' ? v(n, S || {}) : v; }
   function of(id, small, n, S) { var b = B[id], l = b && (small ? b.k : b.s); return l ? { te: small && b.tk || b.te, goal: chi(id, S, val(l[0], n, S)), how: chi(id, S, val(l[1], n, S)), more: n > 1 ? b.many || '順番《じゅんばん》に あそぶよ。' : '' } : null; }
-  root.MiniBun = { of: of, all: B, yuka: yuka, YUKA: YUKA }; if (typeof module !== 'undefined') module.exports = root.MiniBun;
+  root.MiniBun = { of: of, KAWARU: { beat: [1, 2, 3, 4], dash: [4] }, all: B, yuka: yuka, YUKA: YUKA }; if (typeof module !== 'undefined') module.exports = root.MiniBun;
 })(typeof window === 'undefined' ? globalThis : window);
