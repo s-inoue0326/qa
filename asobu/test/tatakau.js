@@ -8,10 +8,17 @@ module.exports = function (p, ans) {
   }).catch(function () { return {}; }); };
   // 数字のボタンで答える（a＝答えの字。中の数を順に入れる）
   L.key = async function (a) { for (var n of String(a).match(/\d+(\.\d+)?/g) || []) { for (var d of n.split('').concat('決定')) await p.locator('.cmd [data-y="' + d + '"]').click({ timeout: 900 }).catch(function () {}); } };
+  // 漢字を書く画面：選ぶ答え（ans）の漢字のうち、今の□の字を、お手本の線の通りに書いて「できた」を押す
+  L.write1 = async function (c) {
+    if (L.wq !== c.qz) { L.wq = c.qz; L.q.push(c.qz); } var ks = String(ans(c.qz, c.l, c)).replace(/《.*?》/g, '').match(/[一-龠々]/g) || [], b = await p.locator('.wr .wb svg').boundingBox({ timeout: 900 });
+    var l = await p.evaluate(async function (ks) { var b = [].slice.call(document.querySelectorAll('.wr .bx b')), i = Math.max(0, b.findIndex(function (e) { return e.classList.contains('on'); })), K = window.__K = window.__K || Kanji.load(await fetch('data/kanji.json').then(function (r) { return r.json(); })); return (K[ks[i]] || K[ks[0]]).s; }, ks);
+    for (var s of l) { for (var i = 0; i < s.length; i++) { await p.mouse.move(b.x + s[i][0] / 109 * b.width, b.y + s[i][1] / 109 * b.height, { steps: i ? 3 : 1 }); if (!i) await p.mouse.down(); } await p.mouse.up(); } await p.locator('.wr [data-w=ok]').click({ timeout: 900 });
+  };
   // stop(様子)＝true で止まる（'q' 問題が出た・'m' 技を選ぶ・'fd' 地図・'end' 終わりの画面 などを見る）
   L.run = async function (stop, ms) {
     for (var t = Date.now(); Date.now() - t < (ms || 60000);) {
       var c = await see(); if (c.ar && !inB) L.foes++; inB = !!c.ar; if (c.wide) L.wide++; if (c.wr) L.write++; if (stop(c)) return c;
+      if (c.wr) { await L.write1(c).catch(function () {}); await p.waitForTimeout(150); continue; }
       if (c.ov && !c.talk) await p.locator('.ov button').filter({ hasNotText: '🔊' }).last().click({ timeout: 700 }).catch(function () {});
       else if (c.talk) await p.locator('.talk').click({ timeout: 700 }).catch(function () {});
       else if (c.nx) await p.click('#nx', { timeout: 700 }).catch(function () {});
