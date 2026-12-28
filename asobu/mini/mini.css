@@ -323,7 +323,10 @@
 .to-a.von{border-radius:12px;background:#fff3b8;outline:3px solid #ff2e88}
 @media (min-width:900px) and (min-height:481px) and (max-height:800px){.mi-hub h2{font-size:30px;margin:0 0 6px}.to-d{margin-bottom:8px}.to-d i{width:72%}.to-d b{font-size:16px}.mi-games{padding:10px;gap:9px}.to-g img{aspect-ratio:8/3.4}.to-g b{font-size:18px;line-height:1.5}.to-g span{padding:2px 8px 4px;font-size:13px;line-height:1.6}}
 @media (max-height:480px){.mi-hub h2{margin-bottom:12px}}
-body:has(>.ov.qd [data-z]) .mi :is(.mi-bk,.mi-ps,.mi-vo){visibility:hidden}   /* 紙の問題が上に出ている間は、もどるを 問題の側の1つだけに */
+body:has(>.ov.qd [data-z]) .mi :is(.mi-bk,.mi-ps,.mi-vo,.mi-as){visibility:hidden}   /* 紙の問題が上に出ている間は、もどるを 問題の側の1つだけに */
+.mi .mi-as{position:absolute;right:calc(64px + var(--r));top:calc(64px + var(--t));height:48px;min-height:0;padding:0 8px;display:flex;align-items:center;gap:5px;font-size:14px;pointer-events:auto;white-space:nowrap}.mi-as svg{width:26px;height:26px;flex:none}   /* 遊びの途中の「あそびかた」。もどる・止める・読み上げと 同じ 右上のかたまりの中 */
+.mi:has(>.mi-ov) .mi-as{visibility:hidden}.mi:has(>.mi-ov.low) .mi-as{visibility:visible}
+@media (max-width:820px){.mi .mi-as{right:calc(180px + var(--r));top:calc(8px + var(--t));width:48px;padding:0;justify-content:center;font-size:0;gap:0}.mi .mi-as svg{width:30px;height:30px}.mi .obi.sm{right:calc(240px + var(--r))}}@media (max-width:820px) and (min-width:621px){.mi .pt-s{flex-wrap:wrap;max-width:calc(100% - 246px)}}@media (max-width:620px){.mi .mi-as{right:calc(150px + var(--r));width:44px;height:46px}.mi:has(.so-q,.yk-m,.bw-sc,.ry-top,.pt-s,.dg-top):not(:has(.ck-g,.ds-b)) .mi-as{right:calc(58px + var(--r));top:calc(64px + var(--t));height:48px}.mi .bw-f{width:24px}.mi .bw-f em{font-size:14px}.mi .bw-tot{min-width:32px}.mi .ry-l i{width:20px;height:20px;font-size:11px}.mi .ry-l{gap:2px}}   /* 細い画面：絵だけにして「止める」の左へ（問題の板に かくれないように） */
 /* ちずきごう タウン：お題の札に 記号を大きく */
 .mi-mc .nh-q{display:flex;align-items:center;gap:12px;padding-left:8px}.mc-k{flex:none;width:84px;height:84px;background:#fff;border:3px solid #4a3a2a;border-radius:12px;padding:6px;box-sizing:border-box}.mc-k svg{display:block;width:100%;height:100%}.mc-n{font-size:30px;color:#c22f28}
 @media (max-width:620px){.mi-mc .nh-q{gap:8px;padding-left:5px}.mc-k{width:62px;height:62px;padding:4px}}
@@ -331,7 +334,7 @@ body:has(>.ov.qd [data-z]) .mi :is(.mi-bk,.mi-ps,.mi-vo){visibility:hidden}   /*
 .om-kg{display:block;width:120px;height:120px;margin:4px auto 8px;padding:8px;box-sizing:border-box;border:2px solid #4a3a2a;border-radius:10px;background:#fff}@media (max-height:480px){.om-kg{width:76px;height:76px;padding:5px;margin:0 auto 4px}}
 @media (max-height:480px){.mi.mi-nh .mi-tip{max-width:calc(100% - 150px);font-size:15px}}
 /* 冒険と同じ表示（js/obi.js の小さい1行）。止めるボタンの左。細い画面では 音のボタンの左 */
-.mi .obi.sm{display:none;position:absolute;z-index:1;right:calc(196px + var(--r));top:calc(12px + var(--t))}.mi.mi-sm:not(:has(.mi-ov)) .obi.sm{display:flex}
+.mi .obi.sm{display:none;position:absolute;z-index:1;top:calc(12px + var(--t))}@media (min-width:821px){.mi .obi.sm{right:calc(196px + var(--r))}}.mi.mi-sm:not(:has(.mi-ov)) .obi.sm{display:flex}
 @media (max-width:620px){.mi .obi.sm{right:calc(58px + var(--r));top:calc(62px + var(--t))}.mi:has(.obi.sm) .nh{max-width:calc(100% - 154px)}}
 /* もらった石（shima_heya.js の show） */
 .he-f{position:absolute;left:0;top:0;z-index:4;pointer-events:none;will-change:transform}.he-n{color:#ffe14d;font-size:1.25em}.he-m .he-u{display:block;width:max-content;max-width:92vw;margin:4px auto 0;padding:2px 14px 4px;border-radius:12px;background:rgba(18,20,48,.78);font-size:max(.42em,17px);line-height:1.6;color:#fff}@media (max-width:480px){.he-m .he-u{font-size:15px;padding:2px 10px 4px}}
