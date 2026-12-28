@@ -54,6 +54,7 @@
     function top(A) { drop(); o.V.day(o.day()); o.lamp(); var t = o.top; N.at = 'top'; place(A, t.at[0], t.at[1], t.at[2], t.yaw, { yaw: t.yaw, pitch: 0.24, dist: 5.6 }); zones = [{ t: 'todai2', x: t.hatch[0], z: t.hatch[1], r: 0.8, from: 'down' }]; if (!N.sg) { N.sg = new T3.Group(); board('したへ', 1, t.hatch[0], t.at[1] + 1.5, t.hatch[1], N.sg); var u = new K.Out(); box(u, [t.hatch[0] - 0.6, t.at[1] + 0.01, t.hatch[1] - 0.6], [t.hatch[0] + 0.6, t.at[1] + 0.06, t.hatch[1] + 0.6], null, 1, K.rgb('#3a2413')); N.sg.add(new T3.Mesh(K.geo(u), K.M)); } o.scene.add(N.sg); o.msg('灯台《とうだい》の てっぺんだ！<br>海《うみ》が 見《み》えるよ。', 3600); }
     function untop() { if (N.at !== 'top') return; N.at = null; zones = []; if (N.sg) o.scene.remove(N.sg); }
     function go(A, f) { var n = ++turn; busy = true; armed = null; o.snd('tap'); o.fade(function () { if (n !== turn) return; try { f(); } finally { armed = false; busy = false; } }); }   // 幕の間に「家へ」を押したら、入るのをやめる
+    N.board = board;
     // ドアから入る。door＝{ k, x, z, dx, dz }（ドアのまん中と、外の向き）
     N.enter = function (A, door) { N.door = door; go(A, function () { untop(); room(A, door.k); }); };
     N.leave = function (A) { turn++; var was = N.room || N.at; drop(); untop(); if (was) { o.V.day(o.day()); o.lamp(); if (A) A.cam.aim = null; } busy = false; };

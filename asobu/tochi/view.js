@@ -58,7 +58,9 @@
   };
 
   function make(T3, scene, soto) {                                               // soto＝外の世界（soto.js）がある時 true。まわりの木と丘は作らず、地面も町のはしまで
-    var tex = atlas(T3), uDay = { value: new T3.Color(1, 1, 1) }, uGlow = { value: 0 }, V = { eye: { value: new T3.Vector3() } }, chunks = [], dirty = {}, W = null, tops = new Int16Array(C.W * C.D), lamps = [], open = {}, hue = {}, cap = C.H, S = { info: function (x, y, z) { return W.info(x, y, z); }, rot: function (x, y, z) { return W.rot(x, y, z); }, id: function (x, y, z) { return y >= cap ? 0 : W.id(x, y, z); }, opaque: function (x, y, z) { return y < cap && W.opaque(x, y, z); } };   // cap＝中を見る時に、ここから上を描かない
+    var tex = atlas(T3), uDay = { value: new T3.Color(1, 1, 1) }, uGlow = { value: 0 }, V = { eye: { value: new T3.Vector3() } }, chunks = [], dirty = {}, W = null, tops = new Int16Array(C.W * C.D), lamps = [], open = {}, hue = {}, cap = C.H, cave = false, S = { info: function (x, y, z) { return W.info(x, y, z); }, rot: function (x, y, z) { return W.rot(x, y, z); }, id: function (x, y, z) { return y >= cap ? 0 : W.id(x, y, z); }, opaque: function (x, y, z) { return y < cap && W.opaque(x, y, z) && !bare(x, y, z); } };
+    function bare(x, y, z) { if (!cave || y < cap - 1) return false; var b = W.info(x, y, z); return !!b && !!b.nat && !b.hard; }   // 地下：主人公が かくれないよう、いちばん上の段の 土と岩は 描かない（置いた物は描く）
+      // cap＝中を見る時に、ここから上を描かない
     function mat(o, near) {                                                      // near＝カメラと主人公（V.eye）の間に入る木は、1本まるごと出さない。tc＝木のまん中 x,z と 1（無い物は、カメラのすぐ前の面だけ消す）
        var m = new T3.MeshBasicMaterial(Object.assign({ map: tex, vertexColors: true }, o)); m.onBeforeCompile = function (s) { s.uniforms.uDay = uDay; s.uniforms.uGlow = uGlow; s.vertexShader = 'attribute vec2 li;varying vec2 vLi;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLi=li;'); s.fragmentShader = 'uniform vec3 uDay;uniform float uGlow;varying vec2 vLi;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=min(vec3(1.25),vLi.x*uDay+vLi.y*uGlow*vec3(1.0,0.78,0.46));'); if (near) { s.uniforms.uEye = V.eye; s.vertexShader = 'varying float vNear;uniform vec3 uEye;attribute vec3 tc;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvNear=-mvPosition.z;if(tc.z>0.5){vec2 a=cameraPosition.xz,b=uEye.xz-a,c=tc.xy-a;float k=clamp(dot(c,b)/max(dot(b,b),0.01),0.0,1.0);if(length(c-b*k)<2.7)gl_Position=vec4(0.0,0.0,-9.0,1.0);vNear=99.0;}'); s.fragmentShader = 'varying float vNear;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nif(vNear<5.0)discard;'); } }; if (near) m.customProgramCacheKey = function () { return 'near'; }; return m; }
     var M = mat({}), G = mat({ transparent: true, depthWrite: false }), land = new T3.Group(); land.position.set(-C.W / 2, -C.BASE, -C.D / 2); scene.add(land); V.land = land; V.mat = M;
@@ -95,15 +97,15 @@
         for (var f = 0; f < 6; f++) { var d = F[f]; if (f === 1 && B[1] <= 0) continue; var p = d.v.map(function (v) { return world([v[0] ? B[3] : B[0], v[1] ? B[4] : B[1], v[2] ? B[5] : B[2]]); }), l = (on ? 1 : light(nor(p))) * Math.max(L0, on ? 0.9 : 0); o.face(p, 0, c, p.map(function (v) { return l * (B[1] < 0.05 && v[1] - y < 0.05 ? 0.82 : 1); }), p.map(function () { return on ? 1.6 : g0; })); }
       });
     }
-    function survey() { lamps = []; for (var z = 0; z < C.D; z++) for (var x = 0; x < C.W; x++) { var y = cap - 1; while (y >= 0 && !W.opaque(x, y, z)) y--; tops[z * C.W + x] = y; } for (var i = 0; i < W.a.length; i++) { var b = C.BY[W.a[i] >> 2]; if (b && b.lamp) lamps.push([i % C.W + 0.5, Math.floor(i / (C.W * C.D)) + 0.7, Math.floor(i / C.W) % C.D + 0.5]); } }
+    function survey() { lamps = []; for (var z = 0; z < C.D; z++) for (var x = 0; x < C.W; x++) { var y = cap - 1; while (y >= 0 && !S.opaque(x, y, z)) y--; tops[z * C.W + x] = y; } for (var i = 0; i < W.a.length; i++) { var b = C.BY[W.a[i] >> 2]; if (b && b.lamp) lamps.push([i % C.W + 0.5, Math.floor(i / (C.W * C.D)) + 0.7, Math.floor(i / C.W) % C.D + 0.5]); } }
     function lit(x, y, z) { return x < 0 || z < 0 || x >= C.W || z >= C.D || y > tops[z * C.W + x] ? 1 : 0.6; }          // 屋根の下は少し暗い
     var near = []; function glow(x, y, z) { var s = 0; for (var i = 0; i < near.length; i++) { var l = near[i], d = Math.hypot(l[0] - x, l[1] - y, l[2] - z); if (d < 6.5) s += Math.pow(1 - d / 6.5, 1.5); } return Math.min(1.1, s); }
     function rebuild(k) {
-      var cx = k % (C.W / N), cz = Math.floor(k / (C.W / N)), o = new Out(), og = new Out(), c = chunks[k] = chunks[k] || {}; near = lamps.filter(function (l) { return l[0] > cx * N - 7 && l[0] < cx * N + N + 7 && l[2] > cz * N - 7 && l[2] < cz * N + N + 7; }); for (var y = 0; y < cap; y++) for (var z = cz * N; z < cz * N + N; z++) for (var x = cx * N; x < cx * N + N; x++) if (W.a[y * C.W * C.D + z * C.W + x]) emit(S, x, y, z, o, og, lit, glow);
+      var cx = k % (C.W / N), cz = Math.floor(k / (C.W / N)), o = new Out(), og = new Out(), c = chunks[k] = chunks[k] || {}; near = lamps.filter(function (l) { return l[0] > cx * N - 7 && l[0] < cx * N + N + 7 && l[2] > cz * N - 7 && l[2] < cz * N + N + 7; }); for (var y = 0; y < cap; y++) for (var z = cz * N; z < cz * N + N; z++) for (var x = cx * N; x < cx * N + N; x++) if (W.a[y * C.W * C.D + z * C.W + x] && !bare(x, y, z)) emit(S, x, y, z, o, og, lit, glow);
       [['a', o, M], ['b', og, G]].forEach(function (q) { var m = c[q[0]]; if (m) m.geometry.dispose(); if (!q[1].i.length) { if (m) land.remove(m); c[q[0]] = null; return; } var g = geo(q[1]); if (m) m.geometry = g; else { m = c[q[0]] = new T3.Mesh(g, q[2]); m.matrixAutoUpdate = false; m.updateMatrix(); if (q[0] === 'b') m.renderOrder = 2; land.add(m); } }); c.n = o.i.length / 3 + og.i.length / 3;
     }
     // 土地をかえる・変わったマスを知らせる・たまった分を作り直す
-    V.use = function (w) { W = w; open = {}; survey(); for (var k = 0; k < C.W * C.D / N / N; k++) dirty[k] = 1; W.on = V.touch; };
+    V.use = function (w, c) { W = w; cave = !!c; open = {}; survey(); for (var k = 0; k < C.W * C.D / N / N; k++) dirty[k] = 1; W.on = V.touch; };
     V.cap = function (v) { cap = v || C.H; survey(); for (var k = 0; k < C.W * C.D / N / N; k++) dirty[k] = 1; };
     V.touch = function (cells) {
       var was = lamps.length, p = JSON.stringify(lamps); survey(); var r = was !== lamps.length || JSON.stringify(lamps) !== p ? 7 : 1;
@@ -114,6 +116,9 @@
     V.tris = function () { return chunks.reduce(function (s, c) { return s + (c ? c.n : 0); }, 0); };
     V.door = function (x, y, z, on) { var k = x + ',' + y + ',' + z; if (!!open[k] === !!on) return false; if (on) open[k] = 1; else delete open[k]; dirty[(z >> 3) * C.W / N + (x >> 3)] = 1; return true; };
     V.day = function (d) { if (d) { uDay.value.set(1, 1, 1); uGlow.value = 0; } else { uDay.value.setRGB(0.16, 0.2, 0.42); uGlow.value = 1.05; } V.isDay = d; if (V.sky) V.sky(d); };
+
+    // 地下：うす暗く、ランプの まわりが明るい
+    V.cave = function () { uDay.value.setRGB(0.74, 0.7, 0.84); uGlow.value = 0.75; scene.background = new T3.Color('#17121f'); };
 
     // ---- 選ぶボタンの絵：1つだけ置いた小さい土地を描く ----
     V.item = function (id) {
