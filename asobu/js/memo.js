@@ -23,7 +23,7 @@
   var ZMIN = 0.5, ZMAX = 3, G = null, dead = {}, tw = 0;   // G＝2本指で動かしている間の始まり、dead＝その後、はなすまで線にしない指、tw＝動く途中の番号
   var ER = 15;                                  // 消しゴムの大きさ（中心からの長さ）
   var rub = false, H = [];                      // rub＝消しゴムを持っている、H＝「1つ戻す」で戻る、前の紙（線の並び）
-  var el, pad, svg, ink, now = null, box = null, M = null, held = null, cur = {}, pen = 0, tm = 0, wait = false, ro = null;
+  var el, pad, svg, ink, now = null, box = null, M = null, held = null, cur = {}, pen = 0, tm = 0, dt = 0, wait = false, ro = null;
   function btn(k, t) { return '<button data-m="' + k + '" aria-label="' + t + '"><svg viewBox="0 0 40 40" aria-hidden="true">' + IC[k] + '</svg></button>'; }
   function build() {
     var c = document.createElement('style'); c.id = 'mmcss'; c.textContent = CSS; document.head.appendChild(c); el = document.createElement('div'); el.className = 'mm noruby novb';
@@ -56,7 +56,14 @@
     var n = 0; (id == null ? Object.keys(cur) : [id]).forEach(function (k) {
       var c = cur[k]; if (!c || kind && c.k !== kind) return; delete cur[k]; if (c.k === 'pen') pen = Date.now();
       if (c.palm || c.m !== M || span(c) < 5 && (cut || Date.now() - c.t > 500)) c.p.remove(); else if (c.e) { c.p.remove(); wipe(c); n++; } else { past(); M.l.push(c.l); n++; }
-    }); if (n) { state(); near(); save(); }
+    }); if (n) { state(); near(); save(); dots(); if (root.Sasoi) Sasoi.wrote(); }
+  }
+  // 手や指が当たっただけの点を片づける（本人の写真 2026-12-28、点が6つ）。手が2.5秒止まった時に、40px 以内に線も点も無い点だけを消す。小数点・÷ の点・数えるために並べた点は残る。片づけた点は「1つ戻す」でも出てこない
+  function dots() {
+    clearTimeout(dt); dt = setTimeout(function () {
+      if (!M || Object.keys(cur).length) return; var d = 40 / eye().z, x = M.l.filter(function (c) { return c.length === 1 && !M.l.some(function (l) { return l !== c && l.some(function (q, i) { return off(c[0], q, l[i + 1] || q) < d; }); }); }); if (!x.length) return;
+      var rest = function (l) { return l.filter(function (c) { return x.indexOf(c) < 0; }); }, same = function (a, b) { return a.length === b.length && a.every(function (l, i) { return l === b[i]; }); }; M.l = rest(M.l); H.forEach(function (h) { h.l = rest(h.l); }); H = H.filter(function (h, i) { return !same(h.l, i + 1 < H.length ? H[i + 1].l : M.l); }); draw(); near(); save();
+    }, 2500);
   }
   function tool(v) { rub = v; el.classList.toggle('er', v); }
   function past() { H.push({ l: M.l.slice(), w: M.w, h: M.h }); if (H.length > 60) H.shift(); }
