@@ -142,7 +142,7 @@
     }
 
     // ---- レース ----
-    function hudHtml(i) { var pic = function (a) { return A.ITEMS.map(function (k) { return '<img data-' + a + '="' + k + '" alt="" src="' + A.icon(k) + '">'; }).join(''); }; return F('<div class="rc-pr rc-out noruby"></div><div class="rc-pi">' + badge(i) + '<span class="rc-pl"></span><span class="rc-ps2">' + A.star + '<b>0</b></span></div><div class="rc-it">' + pic('i') + '<span>' + pic('j') + '</span></div><div class="rc-dr"></div><div class="rc-pm rc-out" role="status"></div><div class="rc-pw rc-out">！ 後《うし》ろ</div><div class="rc-pa"><strong>' + (seats[i].side === 'L' ? '<span class="rc-lb">▲◀▶▼</span>' : 'A') + '</strong>' + A.dash.fg + '</div>'); }
+    function hudHtml(i) { var pic = function (a) { return A.ITEMS.map(function (k) { return '<img data-' + a + '="' + k + '" alt="" src="' + A.icon(k) + '">'; }).join(''); }; return F('<div class="rc-pr rc-out noruby"></div><div class="rc-pi">' + badge(i) + '<span class="rc-pl"></span><span class="rc-ps2">' + A.star + '<b>0</b></span></div><div class="rc-it">' + pic('i') + '<span>' + pic('j') + '</span></div><div class="rc-dr"></div><div class="rc-pm rc-out" role="status"></div><div class="rc-pw rc-out">！ 後《うし》ろ</div><div class="rc-pa"><strong>' + (seats[i].side === 'L' ? '<span class="rc-lb">▲◀▶▼</span>' : 'A') + '</strong>' + A.dash.fg() + '</div>'); }
     P.hud = function (on) {
       if (!on) { if (box) box.remove(); box = null; return; } build('race'); slowT = 0; seats.forEach(function (s) { s.press = null; });
       panes.forEach(function (p, i) { p.innerHTML = hudHtml(i); });

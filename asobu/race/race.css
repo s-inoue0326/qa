@@ -291,3 +291,4 @@
 @media (max-width:600px),(max-height:480px){.rc-ic{width:18px;height:18px;margin-right:2px}.rc-row button{min-width:0}.rc-row button:has(.rc-ic){flex-direction:column;line-height:1.15;gap:1px}.rc-row .rc-ic{height:16px;margin:0}}
 @media (max-height:480px){.rc-ov.pick .rc-pn{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .rc-many button{position:relative;padding-left:92px!important}.rc-ig{position:absolute;left:12px;top:50%;width:66px;height:43px;margin-top:-21px}
+.rc-pm.les small{display:block;font-size:.8em;margin-top:.2em}
