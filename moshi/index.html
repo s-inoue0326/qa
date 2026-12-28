@@ -475,9 +475,9 @@ let tmT=null;
 function tmCanRun(){return !!ATT&&!stopped&&!VIEW&&!ATT.graded&&!ATT.paused&&!document.hidden&&!RQ.open&&!(QM.k&&!QM.min)&&!$('solve').classList.contains('hide');}   // 時計を動かしてよいかは、ここ1か所で決める
 function tmResume(){tmSync();tmRun=tmCanRun();tmBase=performance.now();}
 function tmStart(){clearInterval(tmT);if(!ATT||ATT.graded||stopped){tmRun=false;return;}tmResume();tmShow();tmT=setInterval(()=>{tmSync();tmShow();if(tmRun){lsWrite();moTick();}},1000);}   // 時間は控えに毎秒（v は10秒おきに上げる）
-// 模試を解いた時間を、アプリの学習時間（紙の分）に足す（2026-12-28。模試だけの日が「勉強していない日」に見えないように）。2分ごと。送れない間は端末にため、同じ受付番号で送り直すので二重に入らない
+// 模試を解いた時間を、アプリの学習時間（紙の分）に足す（2026-12-28。模試だけの日が「勉強していない日」に見えないように）。2分ごと。送れない間は端末にため、同じ受付番号で送り直す（中継が番号を覚えているのは10分）。日が変わったら、別の日に付かないように捨てる
 let moBusy=false;
-function moTick(){let v={};try{v=JSON.parse(localStorage.getItem('qa_moT')||'{}')||{};}catch(e){}v.n=(v.n||0)+1;if(!v.p&&v.n>=120){v.p={s:Math.min(v.n,7200),r:rid()};v.n-=v.p.s;}moPut(v);if(v.p&&!moBusy&&v.n%60===0)moSend(v.p);}
+function moTick(){let v={};try{v=JSON.parse(localStorage.getItem('qa_moT')||'{}')||{};}catch(e){}const d=new Date().toDateString();if(v.d!==d)v={d,n:0};v.n=(v.n||0)+1;if(!v.p&&v.n>=120){v.p={s:Math.min(v.n,7200),r:rid()};v.n-=v.p.s;}moPut(v);if(v.p&&!moBusy&&v.n%60===0)moSend(v.p);}
 function moPut(v){try{localStorage.setItem('qa_moT',JSON.stringify(v));}catch(e){}}
 async function moSend(p){let cfg={};try{cfg=JSON.parse(localStorage.getItem('qa_ext')||'null')||{};}catch(e){}if(!cfg.api)return;moBusy=true;const ac=new AbortController(),t=setTimeout(()=>ac.abort(),30000);
   try{const j=JSON.parse(await(await fetch(cfg.api,{method:'POST',body:JSON.stringify({fn:'addStudy',args:[p.s,'paper'],key:cfg.key,rid:p.r}),signal:ac.signal})).text());if(!j.err){const v=JSON.parse(localStorage.getItem('qa_moT')||'{}');if(v.p&&v.p.r===p.r){delete v.p;moPut(v);}}}catch(e){}finally{clearTimeout(t);moBusy=false;}}
