@@ -90,8 +90,9 @@
     while (p < s.length) { var c = rd(), n = rd(); if (c < 0 || n < 1 || i + n > a.length || c > 4095) return null; a.fill(c, i, i + n); i += n; } return i === a.length ? a : null;
   }
 
+  var REV = 0;                                                                  // 置いた物が変わるたびに ふえる番号（どの世界でも 同じ番号は二度と使わない）
   function make(data, rule) {
-    rule = rule || {}; var a = data ? unpack(data) : null, X = { rev: 0, broken: !!data && !a, blocks: 0, kagu: 0, on: null, size: rule.size || null, cave: !!rule.cave }, base = rule.cave ? 1 : BASE, past = [], later = [];   // later＝もどした物（やりなおす用）
+    rule = rule || {}; var a = data ? unpack(data) : null, X = { rev: ++REV, broken: !!data && !a, blocks: 0, kagu: 0, on: null, size: rule.size || null, cave: !!rule.cave }, base = rule.cave ? 1 : BASE, past = [], later = [];   // later＝もどした物（やりなおす用）
     if (!a) { a = new Uint16Array(W * H * D); if (rule.cave) rule.cave(root.TochiCore, a); else a.fill(4 * 2, 0, W * D) && a.fill(4 * 1, W * D, 2 * W * D); }
     X.a = a;
     function code(x, y, z) { return inside(x, y, z) ? a[at(x, y, z)] : y < BASE ? 4 : 0; }
@@ -115,7 +116,8 @@
       if (code(x, y, z) >> 2 !== FILL) return [x, y, z]; var l = [[x, y - 1, z]].concat(DIR.map(function (d) { return [x + d[0], y, z + d[2]]; }));
       for (var i = 0; i < l.length; i++) { var p = l[i], b = X.info(p[0], p[1], p[2]), o = b && other(p[0], p[1], p[2], b, X.rot(p[0], p[1], p[2])); if (o && o[0] === x && o[1] === y && o[2] === z) return p; } return [x, y, z];
     };
-    function run(op, back) { var l = []; op.forEach(function (o) { a[o[0]] = back ? o[1] : o[2]; l.push([o[0] % W, Math.floor(o[0] / (W * D)), Math.floor(o[0] / W) % D]); }); count(); X.rev++; if (X.on) X.on(l); return l; }
+    function mine(v) { var b = BY[v >> 2]; return !!b && !b.nat; }              // 自分で置いた物か（土や岩を ほっただけなら、もう1つの世界の「もどす」は止めない）
+    function run(op, back) { var l = []; op.forEach(function (o) { a[o[0]] = back ? o[1] : o[2]; l.push([o[0] % W, Math.floor(o[0] / (W * D)), Math.floor(o[0] / W) % D]); }); count(); if (op.some(function (o) { return mine(o[1]) || mine(o[2]); })) X.rev = ++REV; if (X.on) X.on(l); return l; }
     function act(op) { if (!op.length) return { ok: false, why: 'none' }; later = []; op.o = others(); past.push(op); if (past.length > KEEP) past.shift(); return { ok: true, cells: run(op) }; }
     function ok(x, y, z) { return inside(x, y, z) && !(rule.cave && (x < 1 || z < 1 || x > W - 2 || z > D - 2 || y > H - 3)) && (!X.size || x >= X.size[0] && x < X.size[2] && z >= X.size[1] && z < X.size[3]); }
     function way(x, y, z) { return !!rule.way && rule.way(x, y, z); }              // 地下の はしごの前：いつでも立てるように、空けておく

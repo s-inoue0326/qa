@@ -15,9 +15,9 @@
   function grow(C, w, seed) {
     var r = rnd(seed % 2147483646 + 1), n = 0; r(); FL.forEach(function (f) {
       var have = 0, x, z, k, near = false; for (x = 1; x < 31; x++) for (z = 1; z < 31; z++) { var b = w.info(x, f, z); if (b && b.ore) { have++; if (Math.hypot(x - 15, z - 15) < 8) near = true; } }
-      for (k = 0; k < 400 && have < ORE; k++) { var a = r() * 6.283, d = near ? 6 + r() * 9 : 4.5 + r() * 2.5; x = Math.round(15 + Math.cos(a) * d); z = Math.round(15 + Math.sin(a) * d); if (x < 2 || x > 29 || z < 2 || z > 29) continue; var p = w.info(x, f, z), q = w.info(x, f + 1, z); if (!p || !q || !p.nat || !q.nat || p.hard || q.hard || p.ore) continue; w.nature(x, f, z, C.KEY.n_hikari.id * 4); have++; n++; near = true; }
-      // 全部ほってしまった階では、空いている床の上に出す（はしごの部屋と、そのまわりは あけておく）
-      for (k = 0; k < 900 && have < ORE; k++) { x = 2 + Math.floor(r() * 28); z = 2 + Math.floor(r() * 28); if (x >= A - 1 && x <= B + 1 && z >= A - 1 && z <= B + 1 || w.id(x, f, z) || w.id(x, f + 1, z) || !w.id(x, f - 1, z)) continue; w.nature(x, f, z, C.KEY.n_hikari.id * 4); have++; n++; }
+      for (k = 0; k < 400 && have < ORE; k++) { var a = r() * 6.283, d = near || k > 120 ? 6 + r() * 9 : 4.5 + r() * 2.5; x = Math.round(15 + Math.cos(a) * d); z = Math.round(15 + Math.sin(a) * d); if (x < 2 || x > 29 || z < 2 || z > 29) continue; var p = w.info(x, f, z), q = w.info(x, f + 1, z); if (!p || !q || !p.nat || !q.nat || p.hard || q.hard || p.ore) continue; w.nature(x, f, z, C.KEY.n_hikari.id * 4); have++; n++; near = true; }
+      // 全部ほってしまった階では、空いている床の上に出す（はしごの部屋と そのまわり、せまい道は あけておく）
+      for (k = 0; k < 900 && have < ORE; k++) { x = 2 + Math.floor(r() * 28); z = 2 + Math.floor(r() * 28); if (x >= A - 1 && x <= B + 1 && z >= A - 1 && z <= B + 1 || w.id(x, f, z) || w.id(x, f + 1, z) || !w.id(x, f - 1, z) || w.id(x - 1, f, z) && w.id(x + 1, f, z) || w.id(x, f, z - 1) && w.id(x, f, z + 1)) continue; w.nature(x, f, z, C.KEY.n_hikari.id * 4); have++; n++; }
     }); return n;
   }
   // はしごで着く所（人の高さ2マス）。ここには 何も置けない＝着いた時に うまらない
