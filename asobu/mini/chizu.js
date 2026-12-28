@@ -48,7 +48,7 @@
       for (var k = 1; k <= NN; k++) (function (k) { var a = at(k), y = hy(a[0], a[1]), m = new T3.Mesh(geo('w 0 0 0 13.4 .8 13.4;' + PC[M.c[k - 1]] + ' 0 .8 0 11.6 .7 11.6'), X.mat), g = new T3.Group(); m.scale.setScalar(0.1); g.add(m); g.position.set(a[0] + 0.5, y, a[1] + 0.5); w.g.add(g); w.pl[k] = g; wa.on(A.plate(a[0] + 0.5, y, a[1] + 0.5, 1.34, 1.34, 0.15, function () { step(k); }, g)); if (D.flags) flag(k, a, y); if (w.q.seen[k]) label(k); })(k);
       w.beam = new T3.Mesh(BG, BM); w.beam.visible = false; wa.put(w); w.g.add(w.beam); w.g.add(bm2 = new T3.Mesh(BG2, BM2)); bm2.visible = false; w.tm = 0; w.on = null; w.wh = 0; w.fuji = false; w.q.l.forEach(function (o) { if (o.ok && !w.found[o.r]) pop(o); });
       A.stars(w, [], [[0, 0], [0, 2], [0, 3], [-2, 0], [2, 0]].map(function (q) { var x = D.top[0] + q[0], z = D.top[1] + q[1]; return [x + 0.5, hy(x, z) + 0.7, z + 0.5]; }).concat(bridge()));
-      yuka(w); if (HT) HT.put(w);
+      for (k = 1; k <= NN; k++) (function (k) { var a = at(k); A.hit(a[0] + 0.5, a[1] - 1.05, 1.1, function () { mei(k); }, { y: hy(a[0], a[1]), one: true }); })(k); yuka(w); if (HT) HT.put(w);
     }
     // 始まる所の床の案内：何をするかを 絵と短い言葉で（手前から読める向き。先へ 進む所に）。5・6さいも 絵だけで分かるように
     function yuka(w) { var q = D.yukaAt; w.yk = X.yuka(q[2], { deep: 1.45 }).put(q[0], hy(Math.floor(q[0]), Math.floor(q[1])) + 0.03, q[1]).step(); w.g.add(w.yk); }
@@ -64,6 +64,8 @@
       if (k !== o.k) { X.tone(330, 0.16, 0.1, 'triangle', 280); A.tip('ここは <b>' + C.name(k) + '</b>。' + C.name(o.k) + 'は、' + (D.flat || 'ここから ') + way(k, o.k) + 'の ほうだよ', 9, true); W.q.at = k; if (first) { o.n = (o.n || 0) + 1; if (o.n > 1) A.wrong(o.r); } W.on = null; read(); A.save(); return; }
       o.ok = 1; var a = at(k); X.msg(ruby(k) + '！', 'ok dg', 1.7); X.snd('get'); [523, 659, 784].forEach(function (f, i) { X.later(function () { X.tone(f, 0.3, 0.12, 'triangle'); }, i * 110); }); X.burst(a[0] + 0.5, W.lm[k].y + 2, a[1] - 0.9, 34, 6); A.tip(C.P[k - 1][2], 9, true); W.on = null; A.save(); read(); var w = W; X.later(function () { if (W === w && !W.found[o.r]) pop(o, true); }, 1900);
     }
+    // 名物を たたくと はねて、そこの話が 読める（あそび。答えには しない。名前は 台にのった時だけ）
+    function mei(k) { var a = at(k); W.lm[k].a = 1; X.tone(520, 0.14, 0.1, 'triangle', 900); X.burst(a[0] + 0.5, W.lm[k].y + 1.6, a[1] - 0.9, 12, 4); var o = cur(); if (!(o && o.ok)) { A.tip(C.P[k - 1][2], 6, true); read(); } }
     function pop(o, y) { var a = at(o.k); A.seed(o.r, a[0] + 0.5, hy(a[0], a[1]) + 0.2, a[1] + 0.55, y); }
     function read() { if (X.small) { var w = W; X.later(function () { if (W === w && A.mode === 'play') { X.quiet(); X.read(); } }, 500); } }
 

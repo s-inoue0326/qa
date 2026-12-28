@@ -64,11 +64,13 @@
     // ---------------- 物と台 ----------------
     var BG = A.keep(new T3.CylinderGeometry(0.75, 0.75, 7, 10, 1, true)), BM = A.keep(new T3.MeshBasicMaterial({ color: '#fff06a', transparent: true, opacity: 0.42, depthWrite: false, side: T3.DoubleSide, fog: false })), CG = A.keep(new T3.ConeGeometry(0.62, 1.1, 4)), CM = A.keep(new T3.MeshBasicMaterial({ color: '#ff5f7f', fog: false })), SG = A.keep(new T3.CylinderGeometry(0.7, 1.5, 7, 4, 1, true)), SM = A.keep(new T3.MeshBasicMaterial({ color: '#fffbb0', transparent: true, opacity: 0.26, depthWrite: false, side: T3.DoubleSide, fog: false })), cone = null; CG.rotateX(Math.PI);
     function hop(w, s, x, y, z, v, h, d) { var m = put(w, s, x, y, z), b = { x0: x - d, x1: x + d, z0: z - d, z1: z + d, y0: y, y1: y + h, dx: 0, dy: 0, dz: 0, still: true }; w.box.push(b); var o = { m: m, b: b, v: v, a: 0 }; w.sp.push(o); return o; }
+    // たたくと ゆれて、水の しずくが おちる（あそび。答えには しない・名前も 出さない）
+    function pota(k, x, y, z) { W.lm[k].a = 1; X.tone(880, 0.12, 0.09, 'triangle', 1500); for (var i = 0; i < 10; i++) X.dot(x + Math.cos(i * 2.4) * 0.9, y + 2.6, z + Math.sin(i * 2.4) * 0.9, Math.cos(i * 2.4) * 1.6, 1.5 + i % 3, Math.sin(i * 2.4) * 1.6, 0.2, i % 3 ? '#8fd8ff' : '#ffffff', 0.9); }
     function setup(w, q) {
       W = w; p = q; w.lm = {}; w.tg = {}; w.pl = {}; w.tm = 0; w.on = null; if (!box.isConnected) { X.hud.appendChild(box); X.hud.appendChild(here); } if (!w.q.seen) w.q.seen = {};
       SP.forEach(function (s, i) { hop(w, MIZU, s[0], s[1], s[2], i ? 20.4 : 18.6, 0.6, 0.95); });
       // アリ・虫・なえ・花
-      function big(k, s, x, y, z, b, sc) { var g = put(w, s, x, y, z, 0, sc); w.lm[k] = { g: g, a: 0, y: y }; w.tr.push({ m: g, x: x, y: y + (k === 'siyo' ? 2.3 : 1.5), z: z, r: k === 'siyo' ? 3.3 : 1.9 }); if (b) block(w, x - b[0], x + b[1], y, y + b[2], z - b[3], z + b[3]); }
+      function big(k, s, x, y, z, b, sc) { var g = put(w, s, x, y, z, 0, sc); w.lm[k] = { g: g, a: 0, y: y }; A.hit(x, z, k === 'siyo' ? 1.2 : 1.8, function () { pota(k, x, y, z); }, { y: y, one: true }); w.tr.push({ m: g, x: x, y: y + (k === 'siyo' ? 2.3 : 1.5), z: z, r: k === 'siyo' ? 3.3 : 1.9 }); if (b) block(w, x - b[0], x + b[1], y, y + b[2], z - b[3], z + b[3]); }
       big('hara', ARI.hara, 6.9, 12, -4, [2.7, 1.1, 2.6, 1.1]); big('mune', ARI.mune, 9.9, 12, -4, [1.9, 1.15, 2.4, 0.8]); big('atama', ARI.atama, 12.2, 12, -4, [1.15, 1.300, 2.7, 1]);
       W.q.mu.forEach(function (k, i) { big(k, MU_[k], MU[i], 12, -12, [1.6, 1.7, 1.8, 1.1], 0.8); }); [[-1, -6, 0], [1, 4.4, 0], [1, 9.4, -0.9]].forEach(function (q) { var l = Math.abs(q[1]) - 1; put(w, '6fbf55 ' + q[0] * (1 + l / 2) + ' .1 ' + q[2] + ' ' + l + ' .4 .4' + (q[2] ? ';6fbf55 ' + q[1] + ' .1 -.45 .4 .4 1.2' : ''), 0, 24, -12); });   // 花の え：くきから のびる
       big('siyo', NAE, -9, 12, -3.4, [0.4, 0.4, 3.4, 0.4]);
@@ -134,7 +136,7 @@
       if (p) { var lv = level(); Object.keys(W.tg).forEach(function (k) { var a = pos(k); W.tg[k].visible = on && C.P[k][3] === lv && Math.hypot(a[0] - p.x, a[2] - p.z) < 13 && W.tg[k].position.distanceTo(X.cam.position) > 4; }); }
     }
     function hand() { return null; }   // 止まれば 決まるので、ジャンプの手本は いらない
-    function say() { var o = cur(); if (!o) return 'ぜんぶ みつけた！'; var l = lead(o); return (l[0] + '。' + l[1] + '。').replace(/<[^>]*>/g, ''); }
+    function say() { var o = cur(); if (!o) return 'ぜんぶ みつけた！'; var l = lead(o); return (l[0] + '。' + l[1] + '。').replace(/<[^>]*>/g, '').replace(/？。/g, '？'); }
     function kn(s) { return X.small ? C.kana(s) : s; }
     return { ids: ID, puz: PUZ, gen: C.make, build: build, setup: setup, zones: {}, guide: function () { return ''; }, go: {}, tick: tick, spin: spin, hand: hand, say: say, cur: cur, pos: pos, via: via, level: level, SP: SP, IN: IN, OUT: OUT, end: function () { X.el.classList.remove('mi-nh', 'mi-ks'); X.el.style.removeProperty('--qb'); } };
   }
