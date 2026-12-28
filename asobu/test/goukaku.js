@@ -53,8 +53,9 @@ sv.once('listening', async () => {
     if (w > 1000) { await p.waitForTimeout(400); await X.start(); is(n + ' 開き直しても、やり直しの続きから', [await X.md(), await p.evaluate(() => Tochu.get('mini').rd)], ['on on ng ng', 1]); }
     for (let i = 0; i < 2; i++) { if (await p.locator('.ov.qd [data-n]').count()) await p.click('.ov.qd [data-n]'); await X.one(i === 0); } is(n + ' 2問以上になったら始まる', [await isl(p), await p.evaluate(() => Tochu.get('mini'))], [true, null]);
   });
-  await Promise.all([calc('1080x700', 1080, 700), calc('810x1000', 810, 1000)]);
-  await Promise.all([
+  // PART=1（iPadの大きさ）・PART=2（スマホの大きさ・ずっと外す・大人が切った時）で分けて流せる
+  const P = process.env.PART; if (P !== '2') await Promise.all([calc('1080x700', 1080, 700), calc('810x1000', 810, 1000)]);
+  if (P !== '1') await Promise.all([
     // 選ぶ問題で、ずっと外す：2回やり直した後、やさしい問題（2つから選ぶ）で通る
     part('ずっと外す', 390, 760, EH, '', async (p, X) => { X.free = 1; await X.start(); for (let i = 0; i < 4; i++) await X.one(false); for (let r = 0; r < 3; r++) for (let i = 0; i < 4; i++) { if (!i) await p.click('.ov.qd [data-n]'); if (!i && !r) await X.snap('考え方'); await p.waitForTimeout(200); await p.click('.ov.qd [data-n]'); await p.waitForSelector('.ov.qd [data-q]'); if (r === 2 && !i) { is('最後は2つから選ぶ', await p.locator('.ov.qd [data-q]').count(), 2); await X.snap('やさしい'); } await X.one(false); } is('いつまでも遊べない形にはしない', await isl(p), true); }),
     calc('915x412', 915, 412),
