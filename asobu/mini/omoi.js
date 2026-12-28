@@ -54,13 +54,13 @@
   }
   var SRC = {
     nihon: function (l, o) { return chizu(l, root.NihonCore, o); }, sekai: function (l, o) { o.flags = true; o.flat = '地図《ちず》の 上《うえ》で、'; return chizu(l, root.SekaiCore, o); },
-    kusa: function (l) { return kusa(l, root.KusaCore); }, hosi: function (l, o) { return hosi(l, root.HosiCore, o); }, machi: function (l, o) { return machi(l, root.MachiCore, o); }
+    kusa: function (l) { return kusa(l, root.KusaCore); }, hosi: function (l, o) { return hosi(l, root.HosiCore, o); }, machi: function (l, o) { return machi(l, root.MachiCore, o); }, kazan: function (l, o) { return root.KazanCore.quiz(l, o.small, o.q); }
   };
 
   // 島の土台（shima_base.js）から：make(A, I, 島の id) → { world() 島を作った後, got(数) たねを取った時, tick(dt), quiz() → Promise({ ok, n }) }
   function make(A, I, id) {
     var X = A.X, T3 = X.T3, AT = [3, 6], chest = null, wait = 0, MT = {}, RAY = null; if (!SRC[id]) return null;
-    function all() { var w = A.W, l = w.q.l.filter(function (o) { return w.found[o.r]; }).map(function (o) { return o.k; }), h = A.S.lv === 'c' || A.S.lv === 'd'; return SRC[id](l, { at: I.at, wide: I.wide, small: X.small, hard: h }); }
+    function all() { var w = A.W, l = w.q.l.filter(function (o) { return w.found[o.r]; }).map(function (o) { return o.k; }), h = A.S.lv === 'c' || A.S.lv === 'd'; return SRC[id](l, { at: I.at, wide: I.wide, small: X.small, hard: h, q: w.q }); }
     function mt(c) { return MT[c] || (MT[c] = A.keep(new T3.MeshLambertMaterial({ color: c }))); }
     function bx(g, c, w, h, d, x, y, z) { var m = new T3.Mesh(new T3.BoxGeometry(w, h, d), mt(c)); m.position.set(x, y, z); m.userData.g = 1; g.add(m); }
     // 物の無い所を、主人公の前のほうから さがす。山の多い地図でも出せるように、1段までの でこぼこは 下に木の台をしいて平らにする
