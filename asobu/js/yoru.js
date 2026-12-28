@@ -101,12 +101,12 @@
   var QUILT = '<svg viewBox="0 0 560 130" aria-hidden="true"><path d="M16 130V52h20V32h40V20h408v12h40v20h20v78z" fill="#4c62c9"/><path d="M16 74V52h20V32h40V20h408v12h40v20h20v22h-20V54h-40V42H76v12H36v20z" fill="#eef2ff"/><g fill="#6d83e6"><path d="M76 74h36v36H76zM192 62h36v36h-36zM332 62h36v36h-36zM448 74h36v36h-36z"/></g><g fill="#ffe58a"><path d="M144 78h16v16h-16zM272 74h16v16h-16zM400 78h16v16h-16z"/></g></svg>';
   function build(anim) {
     var p = O && O.pal && O.pal() || '', g = DIR + '../game/b_pet_';   // p＝目をとじた相棒の絵（ある子だけ）。まん中で、いっしょに眠る
-    var b = el('<div id="yrb" class="ov novb noruby' + (anim ? ' in' : '') + '" role="dialog" aria-label="夜">' + WORLD + '<div class="yrc">' + MOON + '<b>よるに なったよ</b><span>また あした あそぼうね</span>' + (tip() ? '<em>はやく ねると、あしたは すこし つよく なれるよ</em>' : '') + (root.speechSynthesis ? '<button class="yrv noic" aria-label="声で聞く">🔊</button>' : '') + '</div><div class="yrp' + (p ? ' tr' : '') + '"><img class="yrap" src="' + g + 'phoenix_1_sleep.webp" alt=""><img class="yrbp" src="' + g + 'unicorn_1_sleep.webp" alt="">' + (p ? '<img class="yrcp" src="' + p + '" alt="">' : '') + QUILT + '<i style="left:25%;top:4%">z</i><i style="right:8%;top:-4%">Z</i></div><button class="yra noic">おうちの方へ</button></div>');
+    var b = el('<div id="yrb" class="ov novb noruby' + (anim ? ' in' : '') + '" role="dialog" aria-label="夜">' + WORLD + '<div class="yrc">' + MOON + '<b>よるに なったよ</b><span>また あした あそぼうね</span>' + (tip() ? '<em>はやく ねると、あしたは すこし つよく なれるよ</em>' : '') + (O && O.tree && O.tree() ? '<em>ねている あいだに、ほしの みが そだつよ</em>' : '') + (root.speechSynthesis ? '<button class="yrv noic" aria-label="声で聞く">🔊</button>' : '') + '</div><div class="yrp' + (p ? ' tr' : '') + '"><img class="yrap" src="' + g + 'phoenix_1_sleep.webp" alt=""><img class="yrbp" src="' + g + 'unicorn_1_sleep.webp" alt="">' + (p ? '<img class="yrcp" src="' + p + '" alt="">' : '') + QUILT + '<i style="left:25%;top:4%">z</i><i style="right:8%;top:-4%">Z</i></div><button class="yra noic">おうちの方へ</button></div>');
     ['pointerdown', 'pointerup', 'touchstart', 'touchmove', 'touchend', 'click'].forEach(function (k) { b.addEventListener(k, function (e) { e.stopPropagation(); if (k === 'touchmove' && e.cancelable) e.preventDefault(); }, { passive: false }); });
     var v = b.querySelector('.yrv'); if (v) v.addEventListener('click', function () { say(bye()); }); b.querySelector('.yra').addEventListener('click', function () { X.adult(); }); return b;
   }
   function tip() { return !!(O && O.tip && O.tip()); }   // 早く寝た次の日は少し強い（neru.js）。寝る前のここで伝える
-  function bye() { return 'よるに なったよ。きょうは おしまい。また あした、あそぼうね。' + (tip() ? 'はやく ねると、あしたは すこし つよく なれるよ。' : ''); }
+  function bye() { return 'よるに なったよ。きょうは おしまい。また あした、あそぼうね。' + (tip() ? 'はやく ねると、あしたは すこし つよく なれるよ。' : '') + (O && O.tree && O.tree() ? 'ねている あいだに、ほしの みが そだつよ。' : ''); }
   function show(anim) { if (box) box.remove(); box = build(anim); H.appendChild(box); on = true; shown = st().next; setTimeout(function () { H.classList.toggle('yrl', on); }, anim ? 1700 : 0);   // yrl＝下の絵をかくして、描かせない
     var n = D.getElementById('yrs'); if (n) n.remove(); still(true); }
   var held = false; function still(v) { if (!root.Clock || !Clock.pause) return; if (v) { if (!Clock.paused) { held = true; Clock.pause(true); } } else if (held) { held = false; Clock.pause(false); } }   // ほかの板が止めていた時は、もどさない
@@ -164,7 +164,11 @@
   X.late = function () { return !free() && st().left <= K.soon[1] * MIN; };    // 新しい遊びを始めない時間か
   // 問題を出す前に呼ぶ。終わりの時刻を過ぎていたら、夜の画面にして待つ（大人が延ばしたら、そこから続く）
   X.turn = function () { if (!on && (free() || st().left > 0)) return null; var p = new Promise(function (ok) { waits.push(ok); }); lock(); return p; };
-  ['pointerdown', 'pointerup', 'pointercancel'].forEach(function (k) { root.addEventListener(k, function () { finger = k === 'pointerdown'; touched = Date.now(); }, true); });
+  ['pointerdown', 'pointerup', 'pointercancel'].forEach(function (k) { root.addEventListener(k, function () { finger = k === 'pointerdown'; touched = Date.now(); if (finger) mark(); }, true); });
+  root.addEventListener('keydown', mark, true);
+  // 休みの木（yasu.js）のために、最後にさわった時刻と、1時間より長くさわらなかった間を残す。夜の画面・紙を撮るページは数えない
+  function mark() { if (on || MODE === 'cam' || D.querySelector('.yrd')) return; try { var n = now(), k = JSON.parse(localStorage.getItem('kids_yasu')) || {}; if (k.t && n - k.t < 10000 && n >= k.t) return; if (k.t && n - k.t >= 60 * MIN) k.r = (k.r || []).concat([[k.t, n]]).slice(-12); k.t = n; localStorage.setItem('kids_yasu', JSON.stringify(k)); } catch (e) {} }
+  X.now = now; X.touch = mark;                     // touch＝コントローラーで遊んでいる時に pad.js が呼ぶ
   if (st().left <= 0) show(false);               // 夜に開いた時は、読みこむ前から夜の画面
   tick(); clock(); setInterval(tick, 1000); setInterval(clock, 10 * MIN); D.addEventListener('visibilitychange', function () { if (!D.hidden) { asked = 0; tick(); clock(); } }); root.addEventListener('pageshow', tick);
 })(typeof window === 'undefined' ? globalThis : window);
