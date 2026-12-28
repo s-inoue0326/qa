@@ -174,7 +174,7 @@
     // ---- カメラ：道の先を向く。もどる向きへ泳ぎ続けたら 手をはなす ----
     function aim(dt, snap) { var w = W, b = w.boss, o = w.G.at(w.G.near(p.x, p.z).u + 4), y = Math.atan2(-o.dx, -o.dz), back = p.speed > 2 && (p.vx * o.dx + p.vz * o.dz) / p.speed < -0.35; w.back = back ? w.back + dt : Math.max(0, w.back - dt * 1.5); if (w.back > 1.6) w.back = 1.6; var fight = b && b.st !== 'sleep' && b.st !== 'ko'; if (fight && Math.hypot(b.x - p.x, b.z - p.z) > 2) y = Math.atan2(p.x - b.x, p.z - b.z); cm.aim = w.back > 0.8 && !fight ? null : { yaw: y, pitch: fight ? 0.5 : (w.c.hang || []).some(function (h) { return Math.abs(h[0] - w.u + 1) < 8; }) ? 0.06 : 0.36, dist: (fight ? 10.5 : 7.4) * (X.w / X.h < 0.8 ? 1.25 : 1) }; if (snap) { cm.snap(y); p.yaw = y; } }
     // 霧の むこうの 地形は 描かない
-    function far() { var r = sc.fog ? sc.fog.far + 10 : 999, z = cam.position.z; W.land.forEach(function (o) { o.m.visible = o.z1 > z - r && o.z0 < z + r; }); }
+    function far() { var r = sc.fog ? sc.fog.far * 1.5 + 10 : 999, z = cam.position.z; W.land.forEach(function (o) { o.m.visible = o.z1 > z - r && o.z0 < z + r; }); }
     function dim() { if (W) W.dim.forEach(function (m, i) { m.visible = low < 2 || i === 0; }); }
 
     // ---------------- 1コマ ----------------
@@ -212,7 +212,7 @@
     // 5・6さい の指の手本：泳ぎ方 → 上がり方 → 攻撃
     var walked = 0, rose = 0; function hand() {
       if (!X.small || mode !== 'play') return null; if (p.speed > 1) walked++; if (pad.jump) rose++; if (walked < 25) { var r = pad.el.querySelector('.ar-s').getBoundingClientRect(), c = pad.el.getBoundingClientRect(), x = r.left - c.left + r.width / 2, y = r.top - c.top + r.height / 2; return { k: 'walk', path: [[x, y], [x, y - r.height * 0.6]], say: 'ここを 指《ゆび》で うごかすと 泳《およ》ぐよ' }; }
-      if (rose < 8) return { k: 'up', el: pad.el.querySelector('.ar-j'), say: 'オレンジを おすと 上《うえ》へ 泳《およ》ぐよ' }; var b = W.boss; if (b && b.st === 'dizzy' && Math.hypot(b.x - p.x, b.z - p.z) < 6) return { k: 'atk', el: pad.el.querySelector('.ar-a'), say: '青《あお》い ボタンで たたこう' }; if (!struck && W.foe.some(function (e) { return Math.hypot(e.x - p.x, e.z - p.z) < 5; })) return { k: 'atk', el: pad.el.querySelector('.ar-a'), say: '青《あお》い ボタンで たたこう' }; return null;
+      var b = W.boss; if (b && b.st === 'dizzy' && Math.hypot(b.x - p.x, b.z - p.z) < 6) return { k: 'atk', el: pad.el.querySelector('.ar-a'), say: '青《あお》い ボタンで たたこう' }; if (!struck && W.foe.some(function (e) { return Math.hypot(e.x - p.x, e.z - p.z) < 5; })) return { k: 'atk', el: pad.el.querySelector('.ar-a'), say: '青《あお》い ボタンで たたこう' }; if (rose < 8) return { k: 'up', el: pad.el.querySelector('.ar-j'), say: 'オレンジを おすと 上《うえ》へ 泳《およ》ぐよ' }; return null;
     }
     function say() { if (tipT > 0 && tipS) return tipS; if (!W) return 'コースを えらぼう'; var b = W.boss; return W.q.door ? b && b.st !== 'ko' ? 'クラーヴァを たおそう。目《め》を 回《まわ》したら たたこう' : '光《ひか》る 門《もん》まで 泳《およ》ごう' : 'しんじゅを 集《あつ》めよう。あと ' + Math.max(0, W.need - Object.keys(W.q.pearl).length) + 'こ'; }
     return { start: start, guide: hand, tick: tick, S: S, size: size, low: function (n) { low = n; dim(); }, say: say, btn: function () {}, mode: function () { return mode === 'map' || mode === 'load' ? 'menu' : mode; }, part: function (l) { return l.filter(function (x) { return x.ok; }).length; }, get p() { return p; }, get W() { return W; }, get cm() { return cm; }, pad: pad, get HY() { return HY; }, go: go, map: map,
