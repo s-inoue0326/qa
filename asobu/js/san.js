@@ -7,22 +7,22 @@
   'use strict';
   function rg(lo, hi, r) { return lo + Math.floor(r() * (hi - lo + 1)); }
   function mix(l, r) { l = l.slice(); for (var i = l.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)), x = l[i]; l[i] = l[j]; l[j] = x; } return l; }
-  // 問題を1つ作る。wrong＝ちがう答えの候補（子供がしやすい まちがい）。先の物から2つ使う。あ・い・う は並べかえない
+  // 問題を1つ作る。wrong＝ちがう答えの候補（子供がしやすい まちがい）。先の物から3つ使う。あ・い・う・え は並べかえない
   function Q(q, a, wrong, lines, r, fig, only) {
-    var c = [String(a)]; wrong.forEach(function (x) { x = String(x); if (c.length < 3 && c.indexOf(x) < 0 && !/^-/.test(x)) c.push(x); });
+    var c = [String(a)]; wrong.forEach(function (x) { x = String(x); if (c.length < 4 && c.indexOf(x) < 0 && !/^-/.test(x)) c.push(x); });
     return { k: q.replace(/[ 　]/g, ''), q: q, a: String(a), c: wrong === AB ? AB.slice() : mix(c, r), see: { t: 'how', lines: lines }, fig: fig || '', only: !!only };
   }
   function num(q, n, d, lines, r, fig) { return Q(q, n, mix(d.map(function (x) { return n + x; }), r), lines, r, fig); }
-  var ONE = [-1, 1, 2, -2], TEN = [-10, 10, 1, -1], AB = ['あ', 'い', 'う'];
+  var ONE = [-1, 1, 2, -2], TEN = [-10, 10, 1, -1], AB = ['あ', 'い', 'う', 'え'];
 
   // ---- 絵。見る所は 320×170 ----
   function svg(h) { return '<svg viewBox="0 0 320 170" role="img">' + h + '</svg>'; }
   function tx(x, y, t, n) { return '<text x="' + x + '" y="' + y + '" font-size="' + (n || 22) + '" font-weight="900" text-anchor="middle" fill="#2b2440">' + t + '</text>'; }
   function hit(i, x, y, w, h, b) { return '<g data-p="' + AB[i] + '"><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="#fff" opacity="0"/>' + b + '</g>'; }   // さわると、その答えをえらべる
-  var COL = ['#ff8a3d', '#4aa8ff', '#5cc46a'];
-  function tapes(l) { return svg(l.map(function (n, i) { var y = 14 + i * 52; return hit(i, 0, y - 8, 320, 48, tx(20, y + 25, AB[i]) + '<rect x="44" y="' + y + '" width="' + n * 26 + '" height="32" rx="3" fill="' + COL[i] + '" stroke="#2b2440" stroke-width="2"/>'); }).join('')); }
-  function cups(l) { return svg(l.map(function (n, i) { var x = 26 + i * 100, h = n * 11; return hit(i, x - 14, 0, 96, 170, '<rect x="' + x + '" y="' + (130 - h) + '" width="68" height="' + h + '" fill="#7cc4ff"/><path d="M' + x + ' 8V130H' + (x + 68) + 'V8" fill="none" stroke="#2b2440" stroke-width="4"/>' + tx(x + 34, 160, AB[i])); }).join('')); }
-  function cells(l) { return svg(l.map(function (n, i) { var x = 14 + i * 104, h = ''; for (var k = 0; k < 12; k++) h += '<rect x="' + (x + k % 3 * 28) + '" y="' + (8 + Math.floor(k / 3) * 28) + '" width="28" height="28" fill="' + (k < n ? COL[i] : '#fff') + '" stroke="#8d86a3" stroke-width="1.500"/>'; return hit(i, x - 8, 0, 100, 170, h + tx(x + 42, 154, AB[i])); }).join('')); }
+  var COL = ['#ff8a3d', '#4aa8ff', '#5cc46a', '#b48cf0'];
+  function tapes(l) { return svg(l.map(function (n, i) { var y = 9 + i * 41; return hit(i, 0, y - 6, 320, 40, tx(20, y + 22, AB[i]) + '<rect x="44" y="' + y + '" width="' + n * 26 + '" height="28" rx="3" fill="' + COL[i] + '" stroke="#2b2440" stroke-width="2"/>'); }).join('')); }
+  function cups(l) { return svg(l.map(function (n, i) { var x = 13 + i * 80, h = n * 11; return hit(i, x - 12, 0, 78, 170, '<rect x="' + x + '" y="' + (130 - h) + '" width="54" height="' + h + '" fill="#7cc4ff"/><path d="M' + x + ' 8V130H' + (x + 54) + 'V8" fill="none" stroke="#2b2440" stroke-width="4"/>' + tx(x + 27, 160, AB[i])); }).join('')); }
+  function cells(l) { return svg(l.map(function (n, i) { var x = 7 + i * 80, h = ''; for (var k = 0; k < 12; k++) h += '<rect x="' + (x + k % 3 * 22) + '" y="' + (24 + Math.floor(k / 3) * 22) + '" width="22" height="22" fill="' + (k < n ? COL[i] : '#fff') + '" stroke="#8d86a3" stroke-width="1.500"/>'; return hit(i, x - 6, 0, 78, 170, h + tx(x + 33, 142, AB[i])); }).join('')); }
   function dots(a, b, off) {                       // たし算は2つの色、ひき算（off）は とる分に ×
     var n = a + b, h = ''; for (var i = 0; i < n; i++) { var x = 48 + i % 5 * 56, y = (n > 5 ? 50 : 85) + Math.floor(i / 5) * 70, o = i >= a; h += '<circle cx="' + x + '" cy="' + y + '" r="21" fill="' + (off ? o ? '#ddd8e6' : '#ff8a3d' : o ? '#4aa8ff' : '#ff8a3d') + '" stroke="#2b2440" stroke-width="2"/>' + (off && o ? '<path d="M' + (x - 13) + ' ' + (y - 13) + 'l26 26m0 -26l-26 26" stroke="#d8315b" stroke-width="5"/>' : ''); } return svg(h);
   }
@@ -38,27 +38,27 @@
   }
   function f1(n) { return Math.round(n * 10) / 10; }
   function grid(x, y, u, pts, c) { var h = '<path d="M' + pts.map(function (p) { return (x + p[0] * u) + ' ' + (y + p[1] * u); }).join('L') + 'Z" fill="' + c + '" stroke="#2b2440" stroke-width="2.500" stroke-linejoin="round"/>'; for (var i = 0; i < 16; i++) h += '<circle cx="' + (x + i % 4 * u) + '" cy="' + (y + Math.floor(i / 4) * u) + '" r="2.200" fill="#2b2440"/>'; return h; }
-  function shapes(t, l) { return svg('<rect x="2" y="16" width="92" height="138" rx="8" fill="#fff3bf"/>' + tx(48, 42, '見本', 17) + grid(20, 62, 19, t, '#ffd84d') + l.map(function (p, i) { var x = 110 + i * 73; return hit(i, x - 7, 16, 70, 138, grid(x, 50, 19, p, '#fff') + tx(x + 28, 142, AB[i])); }).join('')); }
-  // 点をつないだ形。1つの組の3つは、まわしても うら返しても重ならない
+  function shapes(t, l) { return svg('<rect x="2" y="16" width="74" height="138" rx="8" fill="#fff3bf"/>' + tx(39, 42, '見本', 17) + grid(15, 62, 16, t, '#ffd84d') + l.map(function (p, i) { var x = 89 + i * 59; return hit(i, x - 7, 16, 58, 138, grid(x, 62, 15, p, '#fff') + tx(x + 23, 142, AB[i])); }).join('')); }
+  // 点をつないだ形。1つの組の4つは、まわしても うら返しても重ならない
   var FORM = [
-    [[[0, 3], [3, 3], [0, 0]], [[0, 0], [3, 0], [3, 3], [0, 3]], [[0, 1], [3, 1], [3, 3], [0, 3]]],
-    [[[0, 1], [1, 0], [2, 1], [2, 3], [0, 3]], [[0, 1], [1, 0], [2, 1], [2, 2], [0, 2]], [[1, 0], [2, 0], [3, 3], [0, 3]]],
-    [[[0, 0], [1, 0], [1, 2], [3, 2], [3, 3], [0, 3]], [[0, 1], [1, 1], [1, 2], [2, 2], [2, 3], [0, 3]], [[0, 0], [1, 0], [1, 1], [2, 1], [2, 3], [0, 3]]]
+    [[[0, 3], [3, 3], [0, 0]], [[0, 0], [3, 0], [3, 3], [0, 3]], [[0, 1], [3, 1], [3, 3], [0, 3]], [[0, 2], [3, 2], [3, 3], [0, 3]]],
+    [[[0, 1], [1, 0], [2, 1], [2, 3], [0, 3]], [[0, 1], [1, 0], [2, 1], [2, 2], [0, 2]], [[1, 0], [2, 0], [3, 3], [0, 3]], [[0, 0], [2, 1], [2, 3], [0, 3]]],
+    [[[0, 0], [1, 0], [1, 2], [3, 2], [3, 3], [0, 3]], [[0, 1], [1, 1], [1, 2], [2, 2], [2, 3], [0, 3]], [[0, 0], [1, 0], [1, 1], [2, 1], [2, 3], [0, 3]], [[0, 1], [1, 1], [1, 2], [3, 2], [3, 3], [0, 3]]]
   ];
 
   // ---- 問題の部品 ----
   function most(q, pick, gap, draw, line) { return function (r) { var l = pick(r); return Q(q, AB[l.indexOf(Math.max.apply(null, l))], AB, line(l), r, draw(l), true); }; }
-  function three(lo, hi, gap) { return function (r) { var top = rg(lo + gap + 1, hi, r), a = rg(lo, top - gap, r), b = rg(lo, top - gap, r); if (a === b) b = a > lo ? a - 1 : a + 1 > top - gap ? a : a + 1; return mix([top, a, b], r); }; }   // いちばん大きい物は1つだけ
+  function three(lo, hi, gap) { return function (r) { var top = rg(lo + gap + 2, hi, r), l = []; for (var i = lo; i <= top - gap; i++) l.push(i); return mix([top].concat(mix(l, r).slice(0, 3)), r); }; }   // 4つ。いちばん大きい物は1つだけ
   function add(a, b, d, r, fig) { return num(a + ' ＋ ' + b + ' は？', a + b, d, [a + ' ＋ ' + b + ' ＝ ' + (a + b)], r, fig); }
   function sub(a, b, d, r, fig) { return num(a + ' − ' + b + ' は？', a - b, d, [a + ' − ' + b + ' ＝ ' + (a - b)], r, fig); }
   function up(a, b, r) { var x = add(a, b, ONE, r), m = Math.max(a, b), n = Math.min(a, b); x.see.lines = [m + 'は、あと' + (10 - m) + 'で 10', n + 'を ' + (10 - m) + 'と ' + (n - 10 + m) + 'に分ける', '10と ' + (n - 10 + m) + 'で ' + (a + b)]; return x; }
   function down(a, b, r) { var x = sub(a, b, ONE, r); x.see.lines = [a + 'を 10と ' + (a - 10) + 'に分ける', '10 − ' + b + ' ＝ ' + (10 - b), (10 - b) + ' ＋ ' + (a - 10) + ' ＝ ' + (a - b)]; return x; }
   function tm(h, m) { return h + '時' + (m ? m + '分' : ''); }
   function time(h, m, r) {
-    var n = h % 12 + 1, p = (h + 10) % 12 + 1, w = m === 0 ? [tm(n, 0), tm(p, 0)] : m >= 30 ? [tm(n, m), tm(h, m / 5)] : [tm(h, m / 5), tm(n, m)];
+    var n = h % 12 + 1, p = (h + 10) % 12 + 1, w = m === 0 ? [tm(n, 0), tm(p, 0), tm(12, 0), tm(n % 12 + 1, 0)] : m >= 30 ? [tm(n, m), tm(h, m / 5), tm(p, m)] : [tm(h, m / 5), tm(n, m), tm(p, m)];
     return Q('時計は 何時' + (m ? '何分' : '') + '？', tm(h, m), w, ['短いはりで ' + h + '時', m ? '長いはりは 1から数えて ' + m / 5 + 'つ目。5とびで ' + m + '分' : '長いはりが 12なら ちょうど'].concat(m > 30 ? ['短いはりが ' + n + 'に近くても、まだ' + h + '時'] : []), r, clock(h, m), true);
   }
-  function same(i) { return function (r) { var l = mix(FORM[i], r), t = rg(0, 2, r); return Q('見本と ぴったり同じ形は どれ？', AB[t], AB, ['点を1つずつ数えて、角の場所を くらべる'], r, shapes(l[t], l), true); }; }
+  function same(i) { return function (r) { var l = mix(FORM[i], r), t = rg(0, 3, r); return Q('見本と ぴったり同じ形は どれ？', AB[t], AB, ['点を1つずつ数えて、角の場所を くらべる'], r, shapes(l[t], l), true); }; }
   function three3(k) { return function (r) {
     var a, b, c, n, m, t; if (k === 0) { a = rg(2, 6, r); b = rg(1, 9 - a, r); m = a + b; c = rg(1, m - 1, r); n = m - c; t = a + ' ＋ ' + b + ' − ' + c; }
     if (k === 1) { a = rg(5, 9, r); b = rg(1, a - 2, r); m = a - b; c = rg(1, 9 - m, r); n = m + c; t = a + ' − ' + b + ' ＋ ' + c; }

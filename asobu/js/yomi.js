@@ -80,7 +80,7 @@
     var L = [], B = [];
     (function walk(n) {
       if (n.matches(SKIP) || !seen(n)) return; var btn = n.matches('button,a,[role=button]');
-      if (btn) { if (n.disabled && !n.closest('.g4')) return; return void (n.closest('.hd,.top') ? B : L).push({ t: tidy(plain(n)) || n.getAttribute('aria-label') || '', el: n, b: true }); }
+      if (btn) { if (n.disabled && !n.closest('.g4') || n.closest('.cmd.yom .g4')) return; return void (n.closest('.hd,.top') ? B : L).push({ t: tidy(plain(n)) || n.getAttribute('aria-label') || '', el: n, b: true }); }
       if (!n.querySelector('button,a,[role=button]') && !Array.prototype.some.call(n.children, function (c) { return BLOCK.test(c.tagName) && c.textContent.length > 40; }) || n.dataset.yo != null) { var t = tidy(plain(n)); if (t) L.push({ t: t, el: n }); return; }
       n.childNodes.forEach(function (c) { if (c.nodeType === 1) walk(c); else if (c.nodeType === 3 && c.nodeValue.trim()) L.push({ t: c.nodeValue }); });
     })(box);
@@ -113,7 +113,7 @@
   function boxOf(b) { return b.dataset.vb ? b.closest(b.dataset.vb) || document.querySelector(b.dataset.vb) : b.box(b.parentNode); }
   // 🔊 以外をさわったら声を止める。🔊 は、下にある「さわると次へ」に伝えない
   ['pointerdown', 'mousedown', 'touchstart'].forEach(function (k) { document.addEventListener(k, function (e) { if (e.target.closest && e.target.closest('.vb')) e.stopPropagation(); }, { capture: true, passive: true }); });
-  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.vb'); if (!b) return stop(); e.stopPropagation(); e.preventDefault(); if (root.Sound) Sound.unlock(); var x = boxOf(b); if (x) read(x); }, true);
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.vb'); if (!b && e.target.closest && e.target.closest('.cmd.yom')) return;   /* 答えの札を伏せて問題を読んでいる間（ui.js の fuse）は、さわっても止めない */ if (!b) return stop(); e.stopPropagation(); e.preventDefault(); if (root.Sound) Sound.unlock(); var x = boxOf(b); if (x) read(x); }, true);
   // 「出たら すぐ読む」：新しい箱が出て、落ち着いたら読む。同じ文は くり返さない
   var last = '', tm = 0;
   function auto() { tm = 0; if (!Yomi.auto || document.hidden) return; var o = [].slice.call(document.querySelectorAll('.ov>.panel')).pop() || document.querySelector('.cmd:has(>.hd>.vb)'); if (!o || o.closest('.novb') || o.querySelector('.chb')) { last = ''; return; } var l = units(o), k = l.map(function (x) { return x.t; }).join('|'); if (k === last) return; last = k; say(l); }
