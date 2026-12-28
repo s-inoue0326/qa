@@ -11,8 +11,8 @@
     function int(st, a, b) { return a + Math.floor(rnd(st) * (b - a + 1)); }
     function pick(st, l) { return l[Math.floor(rnd(st) * l.length)]; }
     function dist(a, b) { return Math.abs(a.x - b.x) + Math.abs(a.y - b.y); }
-    // o = { seed, foes: 出る子の id, friend: 仲間の属性, hp: HPの割合, mode: 難しさ, coin: 敵1体のコイン(tier)→数 }
-    D.start = function (o) { var st = { seed: o.seed >>> 0, f: 0, pool: o.foes.slice(), type: o.friend, mode: o.mode, hp: o.hp, coin: 0, got: 0, bag: {}, now: { coin: 0, bag: {}, pot: 0 }, pot: 0, n: 0, over: '' }; D.next(st); return st; };
+    // o = { seed, foes: 出る子の id, friend: 仲間の属性, hp: HPの割合, mode: 難しさ, coin: 敵1体のコイン(tier)→数, few: 小さい子（敵を少なめに） }
+    D.start = function (o) { var st = { seed: o.seed >>> 0, f: 0, pool: o.foes.slice(), type: o.friend, mode: o.mode, hp: o.hp, coin: 0, got: 0, bag: {}, now: { coin: 0, bag: {}, pot: 0 }, pot: 0, n: 0, few: o.few ? 1 : 0, over: '' }; D.next(st); return st; };
 
     // ---- 階を作る。部屋を3×2に並べ、となりどうしを通路でつなぐ ----
     D.next = function (st) {
@@ -35,14 +35,25 @@
       for (i = 0; i < 6 && !d0; i++) { var r0 = rooms[(far + i) % 6]; if (r0 === rooms[from]) continue; var l = []; for (x = r0.x; x < r0.x + r0.w; x++) if (st.map[r0.y - 1][x] === '#') l.push(x); if (l.length) d0 = { x: pick(st, l), y: r0.y - 1 }; }
       if (!d0) { st.f--; return D.next(st); } st.door = d0; used[d0.x + ',' + (d0.y + 1)] = 1; put(st, d0.x, d0.y, 'D');
       var bag = tiers(st.f), pool = st.pool.slice();
-      for (i = 0; i < V.foes; i++) { var r = rooms[(from + 1 + i % 5) % 6], p = spot(r), T = pick(st, bag), c = pool.filter(function (id) { return of(id).tier === T; }), id = pick(st, c.length ? c : pool), hp = V.hits[of(id).tier] || V.hits.m; if (p) st.foes.push({ i: st.n++, id: id, x: p.x, y: p.y, hp: hp, max: hp, on: false }); }
+      st.next = V.spawn.first; st.sign = null; st.came = 0; for (i = 0; i < (st.few ? V.spawn.few.foes : V.foes); i++) { var r = rooms[(from + 1 + i % 5) % 6], p = spot(r), T = pick(st, bag), c = pool.filter(function (id) { return of(id).tier === T; }), id = pick(st, c.length ? c : pool), hp = V.hits[of(id).tier] || V.hits.m; if (p) st.foes.push({ i: st.n++, id: id, x: p.x, y: p.y, hp: hp, max: hp, on: false }); }
       [['coin'], ['coin'], [rnd(st) < 0.35 ? 'pot' : 'mat'], ['mat']].forEach(function (k, n) { var p = spot(rooms[(from + 1 + (n * 2 + st.f) % 5) % 6]); if (p) st.items.push({ k: k[0], x: p.x, y: p.y, t: pick(st, Object.keys(R.types).filter(function (t) { return !R.typesNew || R.typesNew.list.indexOf(t) < 0; })) }); });
-      look(st); return st;
+      st.box = 1; chests(st); look(st); return st;
     };
+    // 宝箱は通れない物なので、道をふさいでいたら、ふさがない所へ置き直す（置けなければ その箱は無し）
+    function chests(st) {
+      function open() { var q = [[st.x, st.y]], g = {}, n = 0, all = 0; g[st.x + ',' + st.y] = 1; while (n < q.length) { var c = q[n++]; Object.keys(DIR).forEach(function (k) { var x = c[0] + DIR[k][0], y = c[1] + DIR[k][1], s = x + ',' + y; if (!g[s] && D.go(st, x, y)) { g[s] = 1; q.push([x, y]); } }); } st.map.forEach(function (r, y) { for (var x = 0; x < r.length; x++) if (D.go(st, x, y)) all++; }); return n === all; }
+      var l = st.items; st.items = []; l.forEach(function (i) {
+        var r = D.roomAt(st, i.x, i.y), n = 0; st.items.push(i);
+        while (n++ < 40 && !(D.tile(st, i.x, i.y) === '.' && !D.foeAt(st, i.x, i.y) && !(i.x === st.x && i.y === st.y) && !(i.x === st.door.x && i.y === st.door.y + 1) && !st.items.some(function (o) { return o !== i && o.x === i.x && o.y === i.y; }) && open())) { i.x = int(st, r.x, r.x + r.w - 1); i.y = int(st, r.y, r.y + r.h - 1); }
+        if (n > 40) st.items.pop();
+      });
+    }
     function tiers(f) { return f === 1 ? ['z', 'z', 's', 's'] : f === 2 ? ['z', 's', 's', 'm'] : ['z', 's', 's', 'm', 'm', 'l']; }   // 下の階ほど 大きい子が出る
     function put(st, x, y, c) { var r = st.map[y]; st.map[y] = r.slice(0, x) + c + r.slice(x + 1); }
     D.tile = function (st, x, y) { return (st.map[y] || '')[x] || '#'; };
     D.free = function (st, x, y) { var t = D.tile(st, x, y); return t === '.' || t === '+'; };
+    D.boxAt = function (st, x, y) { return st.box && st.items.filter(function (i) { return i.x === x && i.y === y; })[0] || null; };   // 宝箱（st.box の無い古い記録では、上を歩くと拾う物のまま）
+    D.go = function (st, x, y) { return D.free(st, x, y) && !D.boxAt(st, x, y); };           // 歩いて入れるマスか
     D.foeAt = function (st, x, y) { return st.foes.filter(function (f) { return f.hp > 0 && f.x === x && f.y === y; })[0] || null; };
     D.roomAt = function (st, x, y) { return st.rooms.filter(function (r) { return x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h; })[0] || null; };
     // 見えるか：同じ部屋の中か、2マス以内
@@ -58,21 +69,32 @@
     D.act = function (st, a) {
       if (st.over) return []; var ev = [], d = DIR[a.d], p, f;
       if (a.t === 'move') {
-        st.d = a.d; p = { x: st.x + d[0], y: st.y + d[1] }; if (!D.free(st, p.x, p.y) || D.foeAt(st, p.x, p.y)) return [];          // 向きを変えるだけなら 敵は動かない
+        st.d = a.d; p = { x: st.x + d[0], y: st.y + d[1] }; if (!D.go(st, p.x, p.y) || D.foeAt(st, p.x, p.y)) return [];          // 向きを変えるだけなら 敵は動かない
         ev.push({ t: 'move', from: [st.x, st.y], pal: [st.px, st.py] }); st.px = st.x; st.py = st.y; st.x = p.x; st.y = p.y; st.hp = Math.min(1, st.hp + V.step); look(st);
         st.items = st.items.filter(function (i) { if (i.x !== st.x || i.y !== st.y) return true; ev.push({ t: 'get', k: i.k, type: i.t, n: D.take(st, i) }); return false; });
       } else if (a.t === 'hit') {
-        p = D.front(st); f = D.foeAt(st, p.x, p.y); ev.push({ t: 'hit', d: st.d, foe: f && f.i });
+        p = D.front(st); f = D.foeAt(st, p.x, p.y); if (f && D.asks(st, f)) return [{ t: 'ask', foe: f.i }]; ev.push({ t: 'hit', d: st.d, foe: f && f.i });
         if (f) { var pal = V.friendHit + (R.beats[st.type] === of(f.id).type || G.typeRate(R, st.type, of(f.id).type) > 1 ? V.weak : 0); f.hp -= 1 + pal; f.on = true; ev.push({ t: 'hurt', foe: f.i, left: Math.max(0, f.hp / f.max), good: pal > V.friendHit }); if (f.hp <= 0) { f.hp = 0; ev.push({ t: 'down', foe: f.i, id: f.id, coin: D.pay(st, f) }); } }
       } else if (a.t === 'pot') { st.hp = Math.min(1, st.hp + R.heal.rate); ev.push({ t: 'heal' }); }
-      else ev.push({ t: 'wait' });
-      foes(st, ev); st.foes = st.foes.filter(function (x) { return x.hp > 0; }); if (st.hp <= 0 && st.kabau) { st.hp = R.kabau.hp; ev.push({ t: 'kabau' }); } else if (st.hp <= 0) { st.hp = 0; st.over = 'lose'; ev.push({ t: 'lose' }); } return ev;
+      else if (a.t === 'miss') ev.push({ t: 'hit', d: st.d, foe: null }); else ev.push({ t: 'wait' });
+      foes(st, ev); st.foes = st.foes.filter(function (x) { return x.hp > 0; }); if (a.t !== 'pot') spawn(st, ev); if (st.hp <= 0 && st.kabau) { st.hp = R.kabau.hp; ev.push({ t: 'kabau' }); } else if (st.hp <= 0) { st.hp = 0; st.over = 'lose'; ev.push({ t: 'lose' }); } return ev;
     };
+    // ---- 敵と宝箱の問題。扉が開くまでは、敵1体・宝箱1つにつき1問。解いた数は扉の数に入る ----
+    D.asks = function (st, f) { return f ? !f.ok && (!st.open || !!f.sp) : !st.open; };   // この敵（f 無しは宝箱）は、問題を出すか。後から出てきた敵（sp）は、扉が開いた後も出す＝解かずにかせぐ道を作らない
+    // 敵の問題を解いた。how＝'good' 1回目で合った（1回で倒す）・'fix' 解き直し（ふつうの攻撃1回分。もう問題は出さず、倒したコインは半分）・'miss' 早いまちがい（外れる。次の攻撃でまた1問）・'flee' 早いまちがいが続いた（敵がにげる。もらえる物なし）
+    D.strike = function (st, n, how) {
+      var f = st.foes.filter(function (x) { return x.i === n; })[0], ev, right = how === 'good'; if (!f) return [];
+      if (how === 'flee') { D.asked(st, false); st.foes = st.foes.filter(function (x) { return x !== f; }); return [{ t: 'flee', foe: n, id: f.id }]; }
+      if (!right) { D.asked(st, false); if (how === 'miss') return D.act(st, { t: 'miss' }); f.ok = f.half = 1; return D.act(st, { t: 'hit' }); }
+      ev = [{ t: 'hit', d: st.d, foe: n }, { t: 'hurt', foe: n, left: 0, good: true }, { t: 'down', foe: n, id: f.id, coin: D.pay(st, f) }]; st.foes = st.foes.filter(function (x) { return x !== f; }); D.asked(st, right); return ev;
+    };
+    // 向いている先の宝箱を開ける。right＝問題を解いたとき（1回目で合ったか）、扉が開いた後は渡さない
+    D.open = function (st, right) { var p = D.front(st), i = D.boxAt(st, p.x, p.y); if (!i) return []; st.items.splice(st.items.indexOf(i), 1); var ev = [{ t: 'get', k: i.k, type: i.t, n: D.take(st, i) }]; if (right != null) D.asked(st, right); else if (st.open) keep(st); return ev; };
     D.coin = function () { return 0; };                                        // 使う側が入れる：D.coin(id) ＝ 1体のコイン
-    D.pay = function (st, f) { var c = Math.max(1, Math.round(D.coin(f.id) * V.coin)); st.now.coin += c; return c; };
+    D.pay = function (st, f) { var c = Math.max(1, Math.round(D.coin(f.id) * V.coin * (f.half ? 0.5 : 1))); st.now.coin += c; return c; };
     D.take = function (st, i) { var c; if (i.k === 'coin') { c = Math.max(3, Math.round(D.coin(st.pool[0]))); st.now.coin += c; return c; } if (i.k === 'pot') { st.now.pot++; return 1; } c = int(st, 1, 2); st.now.bag[i.t] = (st.now.bag[i.t] || 0) + c; return c; };
     // 主人公への道のり（0＝主人公のマス）。敵のいるマスは通れない
-    function road2(st) { var g = {}, q = [[st.x, st.y]], n = 0; g[st.x + ',' + st.y] = 0; while (n < q.length) { var c = q[n++], v = g[c[0] + ',' + c[1]]; if (v > 14) break; Object.keys(DIR).forEach(function (k) { var x = c[0] + DIR[k][0], y = c[1] + DIR[k][1], s = x + ',' + y; if (g[s] == null && D.free(st, x, y)) { g[s] = v + 1; q.push([x, y]); } }); } return g; }
+    function road2(st) { var g = {}, q = [[st.x, st.y]], n = 0; g[st.x + ',' + st.y] = 0; while (n < q.length) { var c = q[n++], v = g[c[0] + ',' + c[1]]; if (v > 14) break; Object.keys(DIR).forEach(function (k) { var x = c[0] + DIR[k][0], y = c[1] + DIR[k][1], s = x + ',' + y; if (g[s] == null && D.go(st, x, y)) { g[s] = v + 1; q.push([x, y]); } }); } return g; }
     function foes(st, ev) {
       var g = road2(st); st.foes.filter(function (f) { return f.hp > 0; }).sort(function (a, b) { return dist(a, st) - dist(b, st); }).forEach(function (f) {
         if (st.hp <= 0) return; var was = f.on; if (!f.on && D.sees(st, f.x, f.y) && (dist(f, st) <= 3 || rnd(st) < 0.4)) f.on = true; if (!f.on) return; if (!was) return ev.push({ t: 'find', foe: f.i });
@@ -81,16 +103,36 @@
         if (best) { ev.push({ t: 'walk', foe: f.i, from: [f.x, f.y] }); f.x = best[0]; f.y = best[1]; }
       });
     }
-    // ---- 扉の問題。どこで解いてもよい。5問で開き、この階で拾った物が自分の物になる ----
-    D.need = function (st) { return Math.max(0, V.door - st.q); };
-    D.asked = function (st, right) { if (st.open) return false; st.q++; st.hp = Math.min(1, st.hp + (right ? V.doorHeal : V.fixed)); if (st.q >= V.door) { st.open = true; put(st, st.door.x, st.door.y, 'O'); keep(st); } return st.open; };
+    // ---- 後から出てくる敵（rules.json の dungeon.spawn）。先に印（sign）が出て、sign 回動くと そこに現れる。同じ階に max 体まで。目の前（near 歩より近く）には出ない ----
+    function spawn(st, ev) {
+      var S = V.spawn, F = st.few ? S.few : S, g, l, p, T, c, id, hp, f; if (st.next == null) st.next = S.first;
+      if (st.sign) {
+        if (--st.sign.t > 0) return; p = st.sign; st.sign = null; st.next = int(st, F.every[0], F.every[1]) * (st.open ? S.open : 1); if (!D.go(st, p.x, p.y) || D.foeAt(st, p.x, p.y) || dist(p, st) < 2 || p.x === st.px && p.y === st.py) { st.next = 3; return; }
+        T = pick(st, tiers(st.f)); c = st.pool.filter(function (x) { return of(x).tier === T; }); id = pick(st, c.length ? c : st.pool); hp = V.hits[of(id).tier] || V.hits.m; f = { i: st.n++, id: id, x: p.x, y: p.y, hp: hp, max: hp, on: true, sp: 1 }; st.foes.push(f); st.came = (st.came || 0) + 1; ev.push({ t: 'spawn', foe: f.i, id: id }); return;
+      }
+      if (--st.next > 0) return; if (st.came >= F.total) return; if (st.foes.length >= F.max) { st.next = 4; return; }
+      g = road2(st); l = Object.keys(g).filter(function (k) { return g[k] >= S.near && g[k] <= S.far; }).map(function (k) { k = k.split(','); return { x: +k[0], y: +k[1] }; }).filter(function (q) { return D.tile(st, q.x, q.y) === '.' && !D.foeAt(st, q.x, q.y) && dist(q, st.door) > 2 && !st.items.some(function (i) { return dist(q, i) < 2; }) && Object.keys(DIR).filter(function (k) { return D.go(st, q.x + DIR[k][0], q.y + DIR[k][1]); }).length > 1; });   // 扉の前・宝箱のとなり・行き止まりには出さない
+      if (!l.length) { st.next = 3; return; } p = pick(st, l); st.sign = { x: p.x, y: p.y, t: S.sign }; ev.push({ t: 'sign', x: p.x, y: p.y });
+    }
+    // 問題の無い時間が続いた時に、敵が主人公のとなりへ来る（時間を数えるのは使う側）。返すのは { foe, ev }。もう となりに問題を出す敵がいれば、その敵。空いたマスが無ければ null（次の1歩でもう一度）
+    D.visit = function (st) {
+      if (st.over) return null; var ks = [st.d].concat(Object.keys(DIR).filter(function (k) { return k !== st.d; })), at = function (k) { return { x: st.x + DIR[k][0], y: st.y + DIR[k][1] }; }, i, p, f, T, c, id, hp;
+      for (i = 0; i < 4; i++) { p = at(ks[i]); f = D.foeAt(st, p.x, p.y); if (f && D.asks(st, f)) { st.d = ks[i]; f.on = true; return { foe: f.i, ev: [] }; } }
+      ks = ks.filter(function (k) { var q = at(k); return D.go(st, q.x, q.y) && !D.foeAt(st, q.x, q.y); }); if (!ks.length) return null;
+      ks.sort(function (a, b) { var A = at(a), B = at(b); return (A.x === st.px && A.y === st.py ? 1 : 0) - (B.x === st.px && B.y === st.py ? 1 : 0); }); st.d = ks[0]; p = at(ks[0]);   // 仲間のいるマスは後まわし
+      T = pick(st, tiers(st.f)); c = st.pool.filter(function (x) { return of(x).tier === T; }); id = pick(st, c.length ? c : st.pool); hp = V.hits[of(id).tier] || V.hits.m; f = { i: st.n++, id: id, x: p.x, y: p.y, hp: hp, max: hp, on: true, sp: 1 }; st.foes.push(f); return { foe: f.i, ev: [{ t: 'spawn', foe: f.i, id: id }] };
+    };
+    // ---- 扉の問題。どこで解いてもよい（敵・宝箱の問題も入る）。5問で開き、この階で拾った物が自分の物になる ----
+    D.need = function (st) { return Math.max(0, D.keys(st) - st.q); };
+    D.keys = function (st) { return st.few ? V.doorFew : V.door; };             // 扉の問題数（小さい子は少なめ）
+    D.asked = function (st, right) { st.hp = Math.min(1, st.hp + (right ? V.doorHeal : V.fixed)); if (st.open) return false; st.q++; if (st.q >= D.keys(st)) { st.open = true; put(st, st.door.x, st.door.y, 'O'); keep(st); } return st.open; };
     function keep(st) { st.coin += st.now.coin; st.pot += st.now.pot; Object.keys(st.now.bag).forEach(function (t) { st.bag[t] = (st.bag[t] || 0) + st.now.bag[t]; }); st.now = { coin: 0, bag: {}, pot: 0 }; }
     D.keep = keep;
     D.atDoor = function (st) { var p = D.front(st), t = D.tile(st, p.x, p.y); return t === 'D' || t === 'O' ? t : ''; };
     // 扉の先へ。最後の階なら 'clear'
     D.down = function (st) { if (!st.open) return ''; keep(st); if (st.f >= V.floors) { st.over = 'clear'; return 'clear'; } D.next(st); return 'next'; };
     // 帰る・負けたときに持って帰る物。扉を開ける前の階で拾った物は置いていく。負けたらコインは半分
-    D.end = function (st) { var c = st.over === 'lose' ? Math.floor(st.coin * V.lose) : st.coin; return { coin: c, bag: st.bag, pot: st.pot, floor: st.f, lost: st.coin - c + st.now.coin }; };
+    D.end = function (st) { if (st.open) keep(st); var c = st.over === 'lose' ? Math.floor(st.coin * V.lose) : st.coin; return { coin: c, bag: st.bag, pot: st.pot, floor: st.f, lost: st.coin - c + st.now.coin }; };
     return D;
   }
   if (typeof module !== 'undefined') module.exports = { make: make }; else root.GameDungeon = { make: make };

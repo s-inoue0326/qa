@@ -18,4 +18,6 @@ for (const lv of 'kabcd') { const c = new Set(); for (let i = 0; i < 800; i++) {
 // 村人：36か国ぶん、つづり・読み・日本語・お礼がそろう。読みはカタカナ（日本語だけ ひらがな）。声の言語は そのつづりの字と合う
 const H = require('../sekai_hito.js').T, ZI = { zh: /[一-龥]/, ko: /[가-힣]/, mn: /[а-яүө]/i, ru: /[а-я]/i, th: /[ก-๛]/, hi: /[ऀ-ॿ]/, ar: /[؀-ۿ]/, el: /[α-ω]/i }; ok('村人36人', Object.keys(H).length === 36);
 Object.keys(H).forEach(k => { const t = H[k]; ok('村人の形', t.length === 12, C.kanji(+k)); ok('読み', [t[3], t[6]].every(s => (t[1] === 'ja' ? /^[ぁ-ん]+$/ : /^[ァ-ヶー ／]+$/).test(s)), t[3] + t[6]); ok('ふりがな', !/[一-龥]/.test(t[0].replace(/[一-龥]+《[ぁ-ん]+》/g, '')), t[0]); ok('字', !ZI[t[1]] || ZI[t[1]].test(t[2]) && ZI[t[1]].test(t[5]), t[2]); });
+// 国ごとのモンスター：形と文がそろう・ふりがな・実在しない物の ことわり書き
+const J = require('../kuni.json').list, gb = require('fs').readFileSync(require('path').join(__dirname, '../m/kuni.glb')), gj = JSON.parse(gb.subarray(20, 20 + gb.readUInt32LE(12)).toString()); J.forEach(m => { ok('形', gj.nodes.some(n => n.name === 'kuni_' + m.id), m.n); ok('資料', m.src.length); [m.n, m.w, m.t].forEach(s => ok('ふりがな', !/[一-龥々《》]/.test(s.replace(/[一-龥々]+《[ぁ-ん]+》/g, '')), s)); }); ok('ことわり書き', /つくりばなし.*ほんとうは いない/.test(J.find(m => m.id === 26).t) && /しょうこは/.test(J.find(m => m.id === 14).t));
 console.log(bad ? bad + '件だめ' : '全部よい'); process.exit(bad ? 1 : 0);

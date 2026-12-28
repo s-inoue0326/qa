@@ -3,7 +3,7 @@ var fs = require('fs'), P = __dirname + '/../', J = function (f) { return JSON.p
 var R = J('data/rules.json'), A = J('data/town.json'), art = J('data/art.json'), G = require('../js/engine.js'), C = require('../js/core.js').make(R, G, A, require('../js/kyouka.js')), bad = 0;
 function ng(m) { bad++; console.log('NG', m); }
 var Ruby = require('../js/ruby.js'), KAN = { test: function (t) { var m = []; Ruby.parse(t, m); return m.length > 0; } };   // ふりがなの表で読めない漢字があるか
-var STY = fs.readFileSync(P + 'js/story.js', 'utf8'); A.story.intro.forEach(function (x) { if (STY.indexOf('\n    ' + x.pic + ':') < 0) ng('おはなしの絵 ' + x.pic); });
+A.story.intro.concat(A.story.intros).forEach(function (x) { if (!fs.existsSync(P + 'img/story/' + x.pic + '.webp')) ng('お話の絵 ' + x.pic); });
 Object.keys(A.story).forEach(function (k) { A.story[k].map(function (p) { return p.say || p; }).forEach(function (p) { if (p.length > R.text.maxLines) ng('行数 ' + k + p); p.forEach(function (l) { if (l.length > R.text.maxChars || KAN.test(l)) ng('文 ' + k + ' ' + l); }); }); });
 if (/localStorage|sessionStorage|qa_/.test(fs.readFileSync(P + 'js/ui.js', 'utf8'))) ng('localStorage');
 var vs = fs.readFileSync(P + 'index.html', 'utf8').match(/"js\/\w+\.js\?v=\d+/g).concat(fs.readFileSync(P + 'js/ui.js', 'utf8').match(/ V = '\?v=\d+/)).map(function (x) { return x.match(/\d+$/)[0]; }); if (vs.some(function (v) { return v !== vs[0]; })) ng('版の数字が そろっていない ' + vs);
@@ -70,7 +70,7 @@ R.tools.list.forEach(function (t) { if (t.name.length > R.text.maxChars) ng('道
 var DR = new Function(fs.readFileSync(P + 'js/dress.js', 'utf8') + ';return Dress;')();
 DR.OUTFITS.concat(DR.HAIRS).forEach(function (x) { if (x.n.length > R.text.maxChars) ng('きせかえの名前 ' + x.n); });
 DR.OUTFITS.concat({ id: DR.BOY, boy: 1 }).forEach(function (w) { if (!w.boy && !DR.LEG[w.id]) ng('足の割合 ' + w.id); Object.keys(art.hero).forEach(function (k) { if (k !== '_' && typeof art.hero[k] === 'string') R.items.forEach(function (i) { if (i.k === 'w' && !i.wait && (w.boy || !i.add)) files.push(art.hero[k].replace('{o}', w.id).replace('{w}', i.id)); }); }); if (w.boy) return; var lay = w.id === 'yoroi'; ['weapon2', 'weapon3', 'weapon4', 'weapon5', 'punch'].forEach(function (k) { DR.HAIRS.forEach(function (h) { files.push('img/girl/' + (lay ? 'yoroi_layer' : w.id + '_' + h.id) + '_' + k + '.webp'); }); }); DR.HAIRS.forEach(function (h) { [art.girl.stand, art.girl.dance.src, 'img/girl/{c}_body.webp', 'img/girl/{c}_weapon.webp'].forEach(function (f) { files.push(f.replace('{c}', lay ? 'yoroi_layer' : w.id + '_' + h.id)); }); }); });
-art.map.skins.concat('mono', 'ana').forEach(function (k) { files.push('img/map/' + k + '.webp', 'img/map/' + k + '.json'); }); Object.keys(art.people).forEach(function (k) { if (k !== '_') files.push(art.people[k].idle, art.people[k].joy); }); files.push('img/story/lamp1.webp', 'img/story/letter.webp');
+art.map.skins.concat('mono', 'ana').forEach(function (k) { files.push('img/map/' + k + '.webp', 'img/map/' + k + '.json'); }); Object.keys(art.people).forEach(function (k) { if (k !== '_') files.push(art.people[k].idle, art.people[k].joy); }); files.push();
 files.forEach(function (f) { if (!fs.existsSync(P + f)) ng('絵がない ' + f); });
 
 // 歩くマップ：形・文・進む順番（手前の出来事を終えるまで先へ行けず、終えれば必ず行ける）
@@ -137,7 +137,7 @@ function right(q) { var n = q.see.n, m = q.q.match(/\d+/g).map(Number), a = +q.a
   C.quizDone(s, B, 0, { step: 1, k: 'a', right: true, sec: 1 }, false, '2026-01-01'); C.step(B, act, 1); if (!B.over) { old = JSON.stringify(s); no('2かいめの こうげき', function () { C.step(B, act, 1); }); }
   C.quizDone(s, B, 0, { step: 1, k: 'a', right: true, sec: 1 }, false, '2026-01-02'); var d = s.quiz.days['2026-01-02']; if (d.re !== 1 || d.reOk !== 1 || s.quiz.days['2026-01-01'].re) ng('別の日の記録');
 })();
-var Z = require('../js/quiz.js'), zr = G.rng(5); for (var zi = 0; zi < 3000; zi++) { var zq = Z.make(1 + zi % Z.MAX, zr); if (zq.c.length !== 3 || zq.c.filter(function (c) { return c === zq.a; }).length !== 1 || (zi % Z.MAX < 10 && !right(zq)) || KAN.test(zq.q)) ng('もんだい ' + JSON.stringify(zq)); var za = Z.again(1 + zi % Z.MAX, zq.k, zr); if (!za || za.c.length !== 3 || (zi % Z.MAX < 10 && (za.q !== zq.q || za.a !== zq.a || za.k !== zq.k))) ng('とっくんの もんだい ' + zq.k); }
+var Z = require('../js/quiz.js'), zr = G.rng(5); for (var zi = 0; zi < 3000; zi++) { var zq = Z.make(1 + zi % Z.MAX, zr); if (zq.c.length !== 4 || zq.c.filter(function (c) { return c === zq.a; }).length !== 1 || (zi % Z.MAX < 10 && !right(zq)) || KAN.test(zq.q)) ng('もんだい ' + JSON.stringify(zq)); var za = Z.again(1 + zi % Z.MAX, zq.k, zr); if (!za || za.c.length !== 4 || (zi % Z.MAX < 10 && (za.q !== zq.q || za.a !== zq.a || za.k !== zq.k))) ng('とっくんの もんだい ' + zq.k); }
 Object.keys(R.mode).forEach(function (hard) { ['random', 'normal'].forEach(function (st) { ['p1', 'p2'].forEach(function (p) {
   var N = st === 'random' ? 20 : 100, z = {}; for (var i = 0; i < N; i++) { var o = play(st, 100 + i, p, hard); Object.keys(o).forEach(function (k) { z[k] = (z[k] || 0) + o[k] / N; }); }
   console.log(R.mode[hard].name, st, p, Object.keys(z).map(function (k) { return k + '=' + z[k].toFixed(2); }).join(' '));

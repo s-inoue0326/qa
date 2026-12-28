@@ -10,7 +10,7 @@
     + '.jg button{font:inherit;min-height:56px;padding:6px 18px;border:3px solid #4a3a2a;border-radius:12px;background:#fff8e6;color:#2b2340;box-shadow:0 4px 0 rgba(43,28,12,.45);font-size:20px;text-shadow:none}.jg button.go{background:#ff8a1f;border-color:#7a3600;color:#fff;font-size:26px;min-height:68px;padding:8px 34px;text-shadow:0 2px 0 #b85400}.jg button[hidden]{display:none}.jg button:disabled{opacity:.45;box-shadow:none}'
     + '.jgh{grid-area:h;display:flex;align-items:center;gap:8px;padding:8px 10px 4px}.jgh ol{display:flex;flex:1;min-width:0;gap:6px;margin:0;padding:0;list-style:none;justify-content:center}.jgh li{display:flex;align-items:center;gap:4px;padding:5px 10px;border-radius:12px;background:#dbe3ea;color:#5b6472;font-size:16px;white-space:nowrap}.jgh li i{font-style:normal;font-size:20px}.jgh li.on{background:#2b2340;color:#fff}.jgh li.dn{background:#bfe3c2;color:#22512a}.jgh li.dn i::after{content:"✓"}.jgh .few li:first-child{display:none}.jgh li.dn i{font-size:0}.jgh li.dn i::after{font-size:18px}'
     + '.jgb{grid-area:b;position:relative;min-height:0;display:flex;flex-direction:column;align-items:center;margin:4px 12px;background:#fff;border:3px solid #c9d3dc;border-radius:16px;overflow:hidden}.jge{flex:none;font-size:clamp(34px,7.4vmin,64px);line-height:1.25;padding-top:6px;letter-spacing:.04em;white-space:nowrap;min-height:1.35em}.jge b{display:inline-block;min-width:1.6em;border-bottom:5px solid #ff8a1f;text-align:center;color:#c24a00}.jgb svg{flex:1;min-height:0;width:100%}'
-    + '.jge i{font-style:normal}.jge i.t,.jgb text.t{color:#b34700;fill:#b34700}.jge i.o,.jgb text.o{color:#1463ad;fill:#1463ad}.jgb text{font-weight:800;fill:#2b2340}.jgb .mid{text-anchor:middle}.cu{transition:transform .6s ease-in-out,opacity .4s}.jg.cut .cu{transition:none}.cu circle{fill:#4aa8ff;stroke:#174a7c;stroke-width:1.6}.cu path{fill:#a9d5ff;stroke:#174a7c;stroke-width:1.4}.cu text{font-size:17px;fill:#fff;stroke:#174a7c;stroke-width:3;paint-order:stroke;text-anchor:middle}.cu.x{opacity:.6}.sl{fill:none;stroke:#8b97a3;stroke-width:2.5;stroke-dasharray:5 4}.bg{fill:#ffe3c2;stroke:#b34700;stroke-width:3}.tg{fill:#b34700}.jgb text.tn{fill:#fff;font-size:17px;text-anchor:middle}.lit{fill:none;stroke:#e0195a;stroke-width:5}.hit{fill:#fff;opacity:0;cursor:pointer}.jgq .dk{font-size:19px!important;background:#e9eef3}'
+    + '.jge i{font-style:normal}.jge i.t,.jgb text.t{color:#b34700;fill:#b34700}.jge i.o,.jgb text.o{color:#1463ad;fill:#1463ad}.jgb text{font-weight:800;fill:#2b2340}.jgb .mid{text-anchor:middle}.cu{transition:transform .6s ease-in-out,opacity .4s}.jg.cut .cu{transition:none}.cu circle{fill:#4aa8ff;stroke:#174a7c;stroke-width:1.6}.cu path{fill:#a9d5ff;stroke:#174a7c;stroke-width:1.4}.cu text{font-size:17px;fill:#fff;stroke:#174a7c;stroke-width:3;paint-order:stroke;text-anchor:middle}.cu.x{opacity:.6}.sl{fill:none;stroke:#8b97a3;stroke-width:2.5;stroke-dasharray:5 4}.bg{fill:#ffe3c2;stroke:#b34700;stroke-width:3}.tg{fill:#b34700}.jgb text.tn{fill:#fff;font-size:17px;text-anchor:middle}.lit{fill:none;stroke:#e0195a;stroke-width:5}.jgw{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);white-space:nowrap;font-size:20px;background:#fff3bf;border-radius:12px;padding:6px 16px 10px;overflow:hidden}.jgw i{position:absolute;left:0;bottom:0;height:5px;width:100%;background:#ff8a1f;transform-origin:0 0;animation:jgw linear both}@keyframes jgw{to{transform:scaleX(0)}}.hit{fill:#fff;opacity:0;cursor:pointer}.jgq .dk{font-size:19px!important;background:#e9eef3}'
     + '.jgt{grid-area:t;align-self:end;position:relative;width:clamp(96px,19vmin,170px);aspect-ratio:350/470;margin:0 0 4px 12px}.jgt img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;visibility:hidden}.jgt img.on{visibility:visible}'
     + '.jgc{grid-area:c;align-self:center;padding:6px 14px 6px 8px;min-width:0;display:flex;flex-direction:column;gap:10px}.jgs{background:#fff;border:3px solid #4a3a2a;border-radius:16px;padding:10px 16px;font-size:clamp(19px,3.3vmin,30px);line-height:1.45;min-height:3.5em;display:flex;align-items:center;word-break:keep-all;overflow-wrap:anywhere}.jgq{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;width:100%}.jgn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;white-space:nowrap}.jgq:empty{display:none}.jgq button{font-size:32px;min-height:66px;min-width:min(92px,28%)}.jgq button.no{opacity:.35}'
     + '.jgk{grid-area:k;display:flex;gap:12px;flex-wrap:wrap;justify-content:center;align-items:center;align-content:center;padding:4px 12px 14px;min-height:78px}.jgp{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;width:100%;max-width:560px}.jgp button{min-width:0;padding:0;font-size:28px}.jg .jgp button[data-n=x]{font-size:17px;white-space:nowrap;padding:0}.jgp .w3{grid-column:span 3;font-size:24px;min-height:56px}'
@@ -19,8 +19,9 @@
     + '.jgb.big{justify-content:center}.jgb.big .jge{font-size:clamp(44px,11vmin,100px)}.jgb.big svg{display:none}.jg .jgp button[data-ok]{white-space:nowrap;padding:0}'
     + '@media(orientation:portrait) and (min-height:900px){.jgk{min-height:236px}}'
     + '@media(orientation:landscape) and (min-height:621px){.jgs{min-height:5.1em}.jgk{align-self:end}.jg{grid-template:"h h" auto "b t" auto "b c" auto "b k" minmax(0,1fr)/minmax(0,1fr) minmax(0,38%)}.jgt{justify-self:center;height:clamp(150px,30vh,240px);width:auto;margin:0}.jgc{padding:6px 14px}.jgb{margin-bottom:14px}.jgb.big .jge{font-size:min(12vmin,8.4vw)}}'
-    + '@media(orientation:landscape) and (max-height:620px){.jg{grid-template:"h h" auto "b c" minmax(0,1fr) "b k" auto/minmax(0,1fr) minmax(0,42%)}.jgt{display:none}.jgh{padding:4px 10px 0}.jgk{min-height:0;flex-wrap:wrap;gap:8px;padding-bottom:8px}.jg button{min-height:46px;font-size:17px}.jgp .w3{font-size:18px;min-height:46px}.jgp button{font-size:22px}.jgs{padding:6px 12px;font-size:17px}.jgc{gap:6px}.jgq button{font-size:24px;min-width:70px;min-height:46px}.jg0{gap:8px}.jg0 img{height:22vh}.jg0 .pl i{font-size:24px;display:inline}.jge{font-size:30px}}';
+    + '@media(orientation:landscape) and (max-height:620px){.jg{grid-template:"h h" auto "b c" minmax(0,1fr) "b k" auto/minmax(0,1fr) minmax(0,42%)}.jgt{display:none}.jgh{padding:4px 10px 0}.jgk{min-height:0;flex-wrap:wrap;gap:8px;padding-bottom:8px}.jg button{min-height:46px;font-size:17px}.jgp .w3{font-size:18px;min-height:46px}.jgp button{font-size:22px}.jgs{padding:6px 12px;font-size:17px}.jgc{gap:6px}.jgq button{font-size:24px;min-width:70px;min-height:46px}.jg0{gap:8px}.jg0 img{height:22vh}.jg0:has(.jgr)>img{display:none}.jg0 .pl i{font-size:24px;display:inline}.jge{font-size:30px}}';
   var STEP = [['two', '✋', 'いっしょに'], ['one', '✏️', 'じぶんで'], ['end', '🏁', 'おしまい']];
+  var THINK = root.JGT || 3000, BEAT = root.JGT || 1200;   // 考える間／答えを押してから「そうです」までの間（ミリ秒）。JGT は点検を早く流す時だけ
   function rg(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
 
   // ---- 声 ---- 1つの audio を使い回す（iPad は、さわった時に1回鳴らした物だけが、あとから自分で鳴らせる）
@@ -89,7 +90,7 @@
       Array.prototype.forEach.call(d.querySelectorAll('button'), function (b) { b.addEventListener('click', function () { S('tap'); if (b.dataset.y === '1') return quit(); d.remove(); if (was) held = true; else hold(false); }); });
     });
     // 時間を待つ。「とめる」の間は進まない
-    function wait(ms) { return Promise.race([ends, new Promise(function (ok) { var t = 0, a = Date.now(), k = setInterval(function () { var n = Date.now(); if (!held && !document.hidden) t += Math.min(n - a, 200); a = n; if (gone() || t >= ms) { clearInterval(k); ok(); } }, 40); })]); }
+    function wait(ms) { if (root.JGT) ms = Math.min(ms, root.JGT); return Promise.race([ends, new Promise(function (ok) { var t = 0, a = Date.now(), k = setInterval(function () { var n = Date.now(); if (!held && !document.hidden) t += Math.min(n - a, 200); a = n; if (gone() || t >= ms) { clearInterval(k); ok(); } }, 40); })]); }
     function face(i) { if (joy && !i) i = 2; Array.prototype.forEach.call(W.querySelectorAll('.jgt img'), function (m, j) { m.classList.toggle('on', j === i); }); }
     var FT = setInterval(function () { if (gone()) return clearInterval(FT); var t = now && !held && M[now.no] ? M[now.no].m[Math.floor(now.at() * 10)] === '1' : false; face(t ? 1 : 0); }, 70);
     // 1つの文を言う。cue＝[[文のどこまで来たら（0〜1）, すること], …]。声と絵を同じ時に動かすため、時間は声の進み方で見る。声が出ない時は、文の長さの時間で進む
@@ -116,8 +117,13 @@
     function hold(v) { held = v; if (now && AU[now.no]) { if (v) au.pause(); else if (au.paused && au.src) sound(); } var b = $('[data-h]'); if (b) b.innerHTML = v ? '▶ つづける' : '⏸\uFE0F とめる'; }
     function step(k, few) { $('.jgh ol').classList.toggle('few', !!few); var n = STEP.findIndex(function (x) { return x[0] === k; }); STEP.forEach(function (x, i) { $('[data-s=' + x[0] + ']').className = i < n ? 'dn' : i === n ? 'on' : ''; }); }
     function eq(a, b, z) { $('.jge').innerHTML = '<i class="t">' + Math.floor(a / 10) + '</i><i class="o">' + a % 10 + '</i> − ' + b + ' ＝ <b>' + (z == null ? '　' : typeof z === 'number' ? '<i class="t">' + Math.floor(z / 10) + '</i><i class="o">' + z % 10 + '</i>' : z) + '</b>'; }
+    // 考える間。たずねる声が終わってから THINK ミリ秒は、答えを押せない（すぐ押して流してしまわないように。本人 12-28「間が短すぎる」）
+    function think(bs) {
+      var t = 0, w = document.createElement('div'); w.className = 'jgw'; w.innerHTML = '🤔 かんがえて みよう<i style="animation-duration:' + THINK + 'ms"></i>'; Array.prototype.forEach.call(bs, function (b) { b.disabled = true; });
+      var k = setInterval(function () { if (gone() || !bs[0].isConnected) { clearInterval(k); return w.remove(); } if (now || held || document.hidden) return; if (!w.parentNode) $('.jgb').appendChild(w); t += 100; if (t < THINK) return; clearInterval(k); w.remove(); quietAt = Date.now(); Array.prototype.forEach.call(bs, function (b) { b.disabled = false; }); }, 100);
+    }
     // 押す物を出して、押されるのを待つ
-    function press(sel, html, ok) { $(sel).innerHTML = html; var bs = $(sel).querySelectorAll('button'), wt = sel === '.jgq'; if (wt) { Array.prototype.forEach.call(bs, function (b) { b.disabled = true; }); setTimeout(function () { Array.prototype.forEach.call(bs, function (b) { b.disabled = false; }); }, 800); }   // たずねる時は、前の画面の連打で答えが入らないよう、すこし待つ
+    function press(sel, html, ok) { $(sel).innerHTML = html; if (sel === '.jgq') think($(sel).querySelectorAll('button'));
       return Promise.race([ends, new Promise(function (f) { Array.prototype.forEach.call($(sel).querySelectorAll('button'), function (b) { b.addEventListener('click', function () { if (gone()) return; S('tap'); f(b.dataset.v); }); }); })]); }
 
     // 場面を順に流す。まちがえた時の見せ直しで使う。「とめる」「もう1かい」は、ここで いつも出す
@@ -145,7 +151,8 @@
       var qk = B.asked(); for (var n = 0; n < 2; n++) {
         B.ask(qk); say(no, cue); var v = await nudge(no, press('.jgq', list.map(function (x) { return '<button data-v="' + x + '">' + x + '</button>'; }).join('') + '<button class="dk" data-v="?">🤔 わからない</button>'), cue, !n); if (gone()) return false; hush();
         Array.prototype.forEach.call(W.querySelectorAll('.jgq button'), function (b) { b.disabled = true; b.classList.toggle('no', b.dataset.v !== v); });
-        if (v === right) { S('get'); B.ask(); await tell(yes); await wait(500); $('.jgq').innerHTML = ''; B.lit(); return !n; }
+        await wait(v === '?' ? 300 : BEAT); if (gone()) return false;
+        if (v === right) { S('get'); B.ask(); await tell(yes); await wait(1000); $('.jgq').innerHTML = ''; B.lit(); return !n; }
         $('.jgq').innerHTML = ''; await why(); if (gone()) return false; await wait(500); if (!n) { await tell('re'); if (gone()) return false; }
       }
       B.ask(); B.lit(); return false;
@@ -197,7 +204,7 @@
     }
     async function solve(a, b, help, intro, good) {    // 返す物：1回目に合ったか
       pic(help); W.classList.add('cut'); B.set({ t: Math.floor(a / 10), o: a % 10 }); void W.offsetWidth; W.classList.remove('cut'); if (help === 2) free(b); if (intro) say(intro); else hush();
-      var v = await answer(a, b), z = a - b; if (gone()) return false; if (v === z) { S('get'); joy = true; await say(good || (help ? 'ok' : 'ok3')); joy = false; if (gone()) return false; await wait(500); return true; }
+      var v = await answer(a, b), z = a - b; if (gone()) return false; await wait(BEAT); if (gone()) return false; if (v === z) { S('get'); joy = true; await say(good || (help ? 'ok' : 'ok3')); joy = false; if (gone()) return false; await wait(500); return true; }
       R.w.push(a + '-' + b + '=' + v); await demo(a, b, v); if (gone()) return false; pic(help); B.lit(); B.count(0); B.ask('ot'); say('d5');   // 答え直す時は、数を「？」にもどす（数字だけの問題は、数字だけにもどす）
       v = await answer(a, b); if (gone()) return false;
       if (v === z) { S('get'); await say('ok'); } else { eq(a, b, z); await say('d6'); } if (gone()) return false; await wait(500); return false;
@@ -205,6 +212,8 @@
     var R = { mode: o.mode || 'all', n: 0, ok: 0, last: false, w: [] };
     async function solo(from) {
       step('one'); var used = [], i, r; for (i = from || 0; i < 3; i++) { var x = make(i, used); if (i === 0) { eq(x[0], x[1]); pic(0); $('.jgk').innerHTML = ''; repeat(); await tell('q0'); if (gone()) return; } r = await solve(x[0], x[1], 2 - i, 'q' + (i + 1)); if (gone()) return; R.n++; if (r) R.ok++; if (i === 2) R.last = r; }
+      if (!R.last) { x = make(2, used); r = await solve(x[0], x[1], 0, 'q4'); if (gone()) return; R.n++; if (r) R.ok++; R.last = r; }   // 「数字だけ」でつまずいたら、見せ直しの後に、数を変えてもう1問。1人で解けたかを、ここで確かめる
+   
     }
     function card(h) { var d = document.createElement('div'); d.className = 'jg0'; d.innerHTML = h; W.appendChild(d); return d; }
     var CR = '<small class="cr">声 VOICEVOX:九州そら</small>', IM = '<img src="' + o.dir + 'sensei.webp" alt="">';

@@ -1,0 +1,154 @@
+{
+ "_": "せかい アイランドの 国ごとのモンスター。形は m/kuni.glb の kuni_番号（番号は sekai_core.js の国の順）。n＝名前、w＝何か、t＝ひとこと、src＝たしかめた資料。ふりがなは「漢字《かな》」。昔話は「〜といわれている」と書く",
+ "list": [
+  {
+   "id": 1,
+   "n": "カパパ",
+   "w": "かっぱ",
+   "t": "日本《にほん》の 川《かわ》に すむと いわれる ようかい。頭《あたま》の おさらの 水《みず》が こぼれると、力《ちから》が 出《で》なくなるんだって。きゅうりが だいすき！",
+   "src": [
+    "https://www.amnh.org/explore/ology/ology-cards/284-kappa?view=modal"
+   ]
+  },
+  {
+   "id": 2,
+   "n": "リュウロン",
+   "w": "りゅう",
+   "t": "中国《ちゅうごく》の りゅうは、シカの つの、ヘビの 首《くび》、コイの うろこを もつと いわれている。雨《あめ》を ふらせる 力《ちから》が あるんだって。",
+   "src": [
+    "https://www.wikiwand.com/en/articles/Loong"
+   ]
+  },
+  {
+   "id": 3,
+   "n": "トケケ",
+   "w": "トッケビ",
+   "t": "韓国《かんこく》の むかしばなしの ふしぎな 生《い》き物《もの》。古《ふる》い ほうきなどから うまれ、韓国《かんこく》の すもうが すきと いわれているよ。",
+   "src": [
+    "https://en.wikipedia.org/wiki/Dokkaebi"
+   ]
+  },
+  {
+   "id": 12,
+   "n": "ヒノトト",
+   "w": "火《ひ》の 鳥《とり》",
+   "t": "ロシアの むかしばなしの 鳥《とり》。王《おう》さまの 庭《にわ》の 金《きん》の りんごを、こっそり 食《た》べに 来《く》るんだって。羽《はね》は 火《ひ》のように 光《ひか》ると いわれている。",
+   "src": [
+    "https://1001stories.co.uk/stories/the-firebird",
+    "https://en.wikipedia.org/wiki/Firebird_(Slavic_folklore)"
+   ]
+  },
+  {
+   "id": 13,
+   "n": "トロルル",
+   "w": "トロル",
+   "t": "ノルウェーの 山《やま》や 森《もり》に すむと いわれている。朝《あさ》の 光《ひかり》に あたると、石《いし》に なってしまうんだって。",
+   "src": [
+    "https://www.visitnorway.com/things-to-do/art-culture/the-mythical-norwegian-trolls"
+   ]
+  },
+  {
+   "id": 14,
+   "n": "ネッシシ",
+   "w": "ネッシー",
+   "t": "イギリスの スコットランドに ある ネス湖《こ》に、いると うわさされている。でも、いるという しょうこは 見《み》つかっていないよ。",
+   "src": [
+    "https://www.history.com/topics/folklore/loch-ness-monster"
+   ]
+  },
+  {
+   "id": 15,
+   "n": "タララス",
+   "w": "タラスク",
+   "t": "フランスの 町《まち》に つたわる かいじゅう。ライオンの 頭《あたま》に カメの こうら、足《あし》は 6本《ぽん》と いわれている。",
+   "src": [
+    "https://www.provence-alpes-cotedazur.com/en/things-to-do/culture-and-heritage/traditions/tarasque/"
+   ]
+  },
+  {
+   "id": 16,
+   "n": "ブレメメ",
+   "w": "ブレーメンの おんがくたい",
+   "t": "ドイツの むかしばなし。ロバ、イヌ、ネコ、ニワトリが かさなって ないたら、どろぼうが にげたんだって。",
+   "src": [
+    "https://sites.pitt.edu/~dash/grimm027.html"
+   ]
+  },
+  {
+   "id": 19,
+   "n": "ミノノ",
+   "w": "ミノタウロス",
+   "t": "ギリシャの しんわに 出《で》てくる、頭《あたま》が 牛《うし》で 体《からだ》が 人《ひと》の かいぶつ。大《おお》きな めいろに すんでいたと いわれている。",
+   "src": [
+    "https://www.worldhistory.org/Minotaur/"
+   ]
+  },
+  {
+   "id": 20,
+   "n": "スフィフィ",
+   "w": "スフィンクス",
+   "t": "エジプトに ある、体《からだ》が ライオンで 頭《あたま》が 王《おう》さまの、大《おお》きな 石《いし》の ぞう。長《なが》さは 73メートルも あるよ。",
+   "src": [
+    "https://www.worldhistory.org/Great_Sphinx/"
+   ]
+  },
+  {
+   "id": 22,
+   "n": "アナナン",
+   "w": "クモの アナンシ",
+   "t": "ガーナの むかしばなしの クモ。せかいじゅうの ちえを つぼに あつめて、かくそうと したんだって。",
+   "src": [
+    "https://www.surlalunefairytales.com/oldsite/books/africa/barker/howwisdom.html",
+    "https://global-asp.github.io/storybooks-ghana/stories/en/0006",
+    "https://nhm.ac.uk/discover/ananse.html",
+    "https://en.wikipedia.org/wiki/Anansi"
+   ]
+  },
+  {
+   "id": 24,
+   "n": "エピピ",
+   "w": "エピオルニス",
+   "t": "むかし、マダガスカルに ほんとうに いた 鳥《とり》。せは 3メートルくらい。たまごは ニワトリの たまご 100こ分《ぶん》より 大《おお》きい。",
+   "src": [
+    "https://www.nationalgeographic.com/animals/article/elephant-bird-worlds-biggest-egg"
+   ]
+  },
+  {
+   "id": 26,
+   "n": "ジャロロ",
+   "w": "ジャッカロープ",
+   "t": "アメリカの ワイオミングの 町《まち》に つたわる つくりばなし。つのの ある ウサギで、人《ひと》の 声《こえ》を まねするんだって。ほんとうは いないよ。",
+   "src": [
+    "https://cityofdouglas.org/255/The-Legend-of-the-Jackalope"
+   ]
+  },
+  {
+   "id": 28,
+   "n": "アレレブ",
+   "w": "アレブリヘ",
+   "t": "メキシコの カラフルな かざりもの。ペドロさんが ゆめで 見《み》た、ふしぎな 生《い》き物《もの》が はじまりだよ。",
+   "src": [
+    "https://lammuseum.wfu.edu/2020/10/mexico-create-a-colorful-alebrije/"
+   ]
+  },
+  {
+   "id": 34,
+   "n": "ドロロベ",
+   "w": "ドロップベア",
+   "t": "オーストラリアの つくりばなし。コアラに にた どうぶつが 木《き》から おちてくるんだって。ほんとうは いないよ。",
+   "src": [
+    "https://en.wikipedia.org/wiki/Drop_bear",
+    "https://australian.museum/Drop-Bear"
+   ]
+  },
+  {
+   "id": 39,
+   "n": "クラケケ",
+   "w": "クラーケン",
+   "t": "むかしの ふなのりが 話《はな》した 海《うみ》の かいぶつ。ほんとうは 大《おお》きな イカを 見《み》たのかもしれないよ。",
+   "src": [
+    "https://interactiveoceans.washington.edu/the-kraken/"
+   ]
+  }
+ ]
+}

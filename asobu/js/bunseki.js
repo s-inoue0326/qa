@@ -37,7 +37,7 @@
         if (!u) units.push(u = U[uk] = { k: uk, name: q.unit, b: q.b, l: [], sec: [], last: '' }); u.l.push(good); u.last = day; if (q.s) u.sec.push(q.s);
         var g = GROUP.filter(function (x) { return q.b === 'ma' ? x.ma && x.ma.indexOf(+q.st) >= 0 : x.b === q.b; })[0]; if (g) (P[g.id] = P[g.id] || []).push(good);
         var key = [q.b, q.st, q.k].join('|'), a = A[key] = A[key] || { q: q.q, a: q.a, unit: q.unit, b: q.b, n: 0, miss: 0, pick: {}, last: 1, day: day }; a.n++; a.last = good; a.day = day; if (!good) a.miss++; q.w.forEach(function (w) { a.pick[w] = (a.pick[w] || 0) + 1; });
-        if (q.b === 'ma' && q.w.length && q.c) {   // 1回目にえらんだ まちがいだけ。まちがいの選択肢が2種類あった時に、どちらを選んだか
+        if (q.b === 'ma' && q.w.length && q.c) {   // 1回目にえらんだ まちがいだけ。まちがいの選択肢の種類がちがう時に、どちらを選んだか
           var t = {}, w = slip(q, q.w[0]); q.c.forEach(function (c) { if (String(c) !== String(q.a)) t[slip(q, c)] = (t[slip(q, c)] || 0) + 1; }); if (t[w] > 1) t = {}; delete t['']; Object.keys(t).forEach(function (k) { var y = S[k] = S[k] || { id: k, n: 0, pick: 0 }; y.n++; if (k === w) y.pick++; });
         }
       });
@@ -55,7 +55,7 @@
       grew: grew,
       good: some.filter(function (u) { return u.now >= 0.9; }).sort(function (a, b) { return b.n - a.n; })[0] || null,
       again: Object.keys(A).map(function (k) { return A[k]; }).filter(function (a) { return a.miss >= 2 && !a.last; }).sort(function (a, b) { return b.miss - a.miss || (a.day < b.day ? 1 : -1); }),
-      // 12回以上あって、選べる時の8割以上で選んでいる物だけ（まちがいの選択肢は2つで、種類がちがう問題だけを数える。くせが無ければ およそ半分になる）
+      // 12回以上あって、選べる時の8割以上で選んでいる物だけ（まちがいの選択肢は3つ（12-28 より前の記録は2つ）で、種類がちがう問題だけを数える。くせが無ければ 半分より少ない）
       habits: Object.keys(S).map(function (k) { var y = S[k]; return { name: TAX[k].name, tip: TAX[k].tip, n: y.n, pick: y.pick }; }).filter(function (y) { return y.n >= 12 && y.pick / y.n >= 0.8; }).sort(function (a, b) { return b.pick - a.pick; })
     };
   }

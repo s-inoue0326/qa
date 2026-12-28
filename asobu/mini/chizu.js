@@ -61,8 +61,8 @@
     // 台に跳びのった
     function step(k) {
       var o = cur(); if (!o || A.mode !== 'play') return; var first = !W.q.seen[k]; W.q.seen[k] = 1; label(k); W.lm[k].a = 1; W.idle = 0; if (o.ok) return;
-      if (k !== o.k) { X.tone(330, 0.16, 0.1, 'triangle', 280); A.tip('ここは <b>' + C.name(k) + '</b>。' + C.name(o.k) + 'は、' + (D.flat || 'ここから ') + way(k, o.k) + 'の ほうだよ', 9); W.q.at = k; if (first) { o.n = (o.n || 0) + 1; if (o.n > 1) A.wrong(o.r); } W.on = null; read(); A.save(); return; }
-      o.ok = 1; var a = at(k); X.msg(ruby(k) + '！', 'ok dg', 1.7); X.snd('get'); [523, 659, 784].forEach(function (f, i) { X.later(function () { X.tone(f, 0.3, 0.12, 'triangle'); }, i * 110); }); X.burst(a[0] + 0.5, W.lm[k].y + 2, a[1] - 0.9, 34, 6); A.tip(C.P[k - 1][2], 9); W.on = null; A.save(); read(); var w = W; X.later(function () { if (W === w && !W.found[o.r]) pop(o, true); }, 1900);
+      if (k !== o.k) { X.tone(330, 0.16, 0.1, 'triangle', 280); A.tip('ここは <b>' + C.name(k) + '</b>。' + C.name(o.k) + 'は、' + (D.flat || 'ここから ') + way(k, o.k) + 'の ほうだよ', 9, true); W.q.at = k; if (first) { o.n = (o.n || 0) + 1; if (o.n > 1) A.wrong(o.r); } W.on = null; read(); A.save(); return; }
+      o.ok = 1; var a = at(k); X.msg(ruby(k) + '！', 'ok dg', 1.7); X.snd('get'); [523, 659, 784].forEach(function (f, i) { X.later(function () { X.tone(f, 0.3, 0.12, 'triangle'); }, i * 110); }); X.burst(a[0] + 0.5, W.lm[k].y + 2, a[1] - 0.9, 34, 6); A.tip(C.P[k - 1][2], 9, true); W.on = null; A.save(); read(); var w = W; X.later(function () { if (W === w && !W.found[o.r]) pop(o, true); }, 1900);
     }
     function pop(o, y) { var a = at(o.k); A.seed(o.r, a[0] + 0.5, hy(a[0], a[1]) + 0.2, a[1] + 0.55, y); }
     function read() { if (X.small) { var w = W; X.later(function () { if (W === w && A.mode === 'play') { X.quiet(); X.read(); } }, 500); } }
@@ -144,7 +144,7 @@
       if (!W.fuji && p.on && p.y > hy(D.top[0], D.top[1]) - 0.2 && Math.hypot(p.x - D.top[0] - 0.5, p.z - D.top[1] - 0.5) < 1.5) { W.fuji = true; X.msg(D.topSay, 'ok dg', 3); X.burst(p.x, p.y + 1, p.z, 40, 6); X.snd('friend'); }
       return false;
     }
-    function tell(o) { var w = W; X.later(function () { if (W === w && cur() === o && !o.ok && A.mode === 'play') { if (X.small) { X.quiet(); X.read(); } var f = at(from()), b = at(o.k); if ((!D.fly || !S.kana()) && !(HT && HT.on) && Math.hypot(f[0] - b[0], f[1] - b[1]) > (D.far2 || 60)) A.tip('とおいね。右《みぎ》の 地図《ちず》の ボタンから、飛行機《ひこうき》で とべるよ', 8); box.classList.remove('nw'); void box.offsetWidth; box.classList.add('nw'); } }, W.last ? 2400 : 3200); }
+    function tell(o) { var w = W; X.later(function () { if (W === w && cur() === o && !o.ok && A.mode === 'play') { if (X.small) { X.quiet(); X.read(); } var f = at(from()), b = at(o.k); if ((!D.fly || !S.kana()) && !(HT && HT.on) && Math.hypot(f[0] - b[0], f[1] - b[1]) > (D.far2 || 60)) A.tip('とおいね。右《みぎ》の 地図《ちず》の ボタンから、飛行機《ひこうき》で とべるよ', 8, true); box.classList.remove('nw'); void box.offsetWidth; box.classList.add('nw'); } }, W.last ? 2400 : 3200); }
     function spin(dt, t) {
       if (HT) HT.tick(dt, t); show(); var o = A.mode === 'play' ? cur() : null, on = o && !o.ok && help(o) > 1; W.beam.visible = bm2.visible = !!on; if (on) { var a = at(o.k), y = hy(a[0], a[1]); W.beam.position.set(a[0] + 0.5, y + 17, a[1] - 0.4); BM.opacity = 0.32 + (X.still ? 0 : Math.sin(t * 3) * 0.1); bm2.position.set(a[0] + 0.5, y + 4.9 + (X.still ? 0 : Math.sin(t * 4) * 0.3), a[1] - 1.05); bm2.rotation.y = t * 2; }
       Object.keys(W.lm).forEach(function (k) { var m = W.lm[k]; if (m.a > 0) { m.a = Math.max(0, m.a - dt * 0.8); m.g.position.y = m.y + (X.still ? 0 : Math.abs(Math.sin(m.a * 9)) * m.a * 1.3); m.g.rotation.y = X.still ? 0 : (1 - m.a) * Math.PI * 2; } });
@@ -154,6 +154,7 @@
     // 5・6さい：台の前で止まったら、跳ぶ手本
     function hand() { var o = cur(); if (!o || o.ok) return null; var a = at(o.k); return Math.hypot(a[0] + 0.5 - p.x, a[1] + 0.55 - p.z) < 2.6 && p.speed < 0.5 ? { k: 'jump', el: X.el.querySelector('.ar-j'), say: 'オレンジを おして、台《だい》に とびのろう' } : null; }
     function say() { var o = cur(); if (!o) return 'ぜんぶ みつけた！'; var l = lead(o); return (l[0] + '。' + l[1] + '。').replace(/<[^>]*>/g, ''); }
-    return { GR: GR, ids: ID, puz: PUZ, gen: function (lv) { return { l: C.make(lv), seen: first(), at: C.START }; }, build: build, setup: setup, zones: {}, guide: function () { return ''; }, go: {}, tick: tick, spin: spin, hand: hand, say: say, cur: cur, map: map, help: help, hito: HT, end: function () { if (HT) HT.end(); btn.remove(); if (box.nhF) box.nhF.remove(); X.el.classList.remove('mi-nh'); } };
+    return { GR: GR, at: at, wide: M.w, off: function (x, z) { var d = D.deck; return x > d[0] - 2.5 && x < d[1] + 3.5 && z > d[2] - 2 && z < d[3] + 4 || (W.fg || []).some(function (f) { return Math.hypot(f[0][0] - x, f[0][1] - z) < 4; }); },   // off＝宝箱を置かない所（始まりの木の床・国旗）
+      ids: ID, puz: PUZ, gen: function (lv) { return { l: C.make(lv), seen: first(), at: C.START }; }, build: build, setup: setup, zones: {}, guide: function () { return ''; }, go: {}, tick: tick, spin: spin, hand: hand, say: say, cur: cur, map: map, help: help, hito: HT, end: function () { if (HT) HT.end(); btn.remove(); if (box.nhF) box.nhF.remove(); X.el.classList.remove('mi-nh'); } };
   };
 })(window);

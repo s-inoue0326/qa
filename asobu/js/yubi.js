@@ -282,10 +282,10 @@
   }
   async function play(o) {
     var box = o.box, good = 0, was = '', c = stage(o), wait = c.wait, voice = c.voice;
-    var n0 = root.Yoru && root.Yoru.turn(); if (n0 && await wait(n0) < 0) return null;   // 夜の終わりの時刻を過ぎていたら、紙も案内も出さない
+    var n0 = (root.Yoru && root.Yoru.turn() || root.Rimocon && root.Rimocon.turn()); if (n0 && await wait(n0) < 0) return null;   // 夜の終わりの時刻を過ぎていたら、紙も案内も出さない
     if (o.eat && root.Taberu && await eat(o, wait, voice, c.out) < 0) return null; if (root.Annai) box.innerHTML = ''; var gd = await guide(o.kind, N, c); if (gd < 0) return null;
     for (var i = 0; i < N; i++) {
-      var nt = root.Yoru && root.Yoru.turn(); if (nt && await wait(nt) < 0) return null;   // 夜の終わりの時刻を過ぎていたら、次の問題は出さない
+      var nt = (root.Yoru && root.Yoru.turn() || root.Rimocon && root.Rimocon.turn()); if (nt && await wait(nt) < 0) return null;   // 夜の終わりの時刻を過ぎていたら、次の問題は出さない
       var B0 = box.getBoundingClientRect(), x = api.make(o.kind, o.lv, Math.random, was, { W: Math.min(980, B0.width - 28) - 16, H: B0.height - 150 }), fine = true, L = o.kind === 'ten' ? [new Ten(x)] : o.kind === 'meiro' ? [new Meiro(x, o.me)] : [new Musubi(x), 0]; was = x.key;
       for (var k = 0; k < L.length; k++) {
         if (!L[k]) { var D = digits(x.t); L[k] = new Trace(D.s, { w: D.w, h: D.h, end: NUM[x.t] + '。じょうずに かけた！' }); }
@@ -311,7 +311,7 @@
     function drop() { hands++; [].forEach.call(S.querySelectorAll('.ybp'), function (e) { e.remove(); }); }
     function size() { var b = S.parentNode.getBoundingClientRect(); if (!b.width || ended || Math.abs(b.width - W) < 2 && Math.abs(b.height - H) < 2) return; W = b.width; H = b.height; S.setAttribute('viewBox', '0 0 ' + W + ' ' + H); id = null; g.from = null; g.go = g.on = false; if (g.at != null) g.at = null; if (g.busy) g.skip = true; S.innerHTML = ''; g.draw(S, W, H); }
     size(); var ro = new ResizeObserver(size); ro.observe(S.parentNode);
-    function at(e) { var b = S.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; }
+    function at(e) { var b = S.getBoundingClientRect(); return [(e.clientX - b.left) * W / (b.width || W), (e.clientY - b.top) * H / (b.height || H)]; }   // 画面ごと縮められた時（kakudai.js）も、指の所に合わせる
     S.addEventListener('touchstart', function (e) { e.preventDefault(); }, { passive: false });   // 押したまま動かしても、ページを動かさない・拡大しない
     S.addEventListener('pointerdown', function (e) {
       e.preventDefault(); touched = Date.now(); drop(); if (ended) return; if (g.busy) { g.skip = true; return; } if (e.pointerType === 'pen') pen = true; else if (pen && e.pointerType === 'touch') return; if (id !== null) return;
