@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   function make(A) {
-    var F = A.F, V = { on: false, host: false, peer: null, ids: null }, L = null, eye = null, room = false, peerRoom = false, rdy = [false, false], sent = 0, seq = 0, seen = 0, my = 0, lock = null;
+    var F = A.F, V = { on: false, host: false, peer: null, ids: null }, L = null, eye = null, room = false, peerRoom = false, rdy = [false, false], away = false, fired = false, sent = 0, seq = 0, seen = 0, my = 0, lock = null;
     function say(o, t) { var p = o.querySelector('[data-say]'); if (p) p.innerHTML = F(t); }
     function box(h, p, b) { return A.ov('<div class="rc-pn rc-ask"><h2>' + h + '</h2><p class="rc-hint">' + p + '</p><div class="rc-c">' + b + '</div></div>', 'mid'); }
     // 「対戦をやめる」は、2回押すとやめる（つなぎ直しになるので、押しまちがいを防ぐ）
@@ -40,22 +40,26 @@
       if (!room) return; var o = A.el.querySelector('.rc-ov'), b = o && o.querySelector('[data-ok]'), ok = peerRoom && V.peer && !V.old; if (!o || !o.querySelector('[data-say]')) return; if (b) b.disabled = !ok;
       say(o, V.old ? '<b>2台《だい》のページの新《あたら》しさがちがう。</b>両方《りょうほう》のページを開《ひら》き直《なお》そう' : !ok ? '相手《あいて》がもどるのを待《ま》っているところ…' : V.host ? '<b>つながった！</b> コースを決《き》めて「スタート」。走《はし》る前《まえ》に、2人《ふたり》とも問題《もんだい》に答《こた》える' : '<b>つながった！</b> 相手《あいて》がコースを決《き》めて「スタート」を押《お》すのを待《ま》とう');
     }
-    function go(m) { room = false; full = false; rdy = [false, false]; A.S.course = m.course; A.S.level = m.level; V.ids = [A.S.who, V.peer].concat(m.cpu); A.begin(); }
+    function go(m) { room = false; full = false; away = fired = false; rdy = [false, false]; A.S.course = m.course; A.S.level = m.level; V.ids = [A.S.who, V.peer].concat(m.cpu); A.begin(); }
 
-    // ---- 問題が終わったら相手を待ち、そろったら 同じ時こくに始める ----
+    // ---- 問題が終わった子は「先に あそぶ」（1人で1レース）か「みんなを まつ」（練習走行）を自分で選ぶ。そろったら 同じ時こくに始める ----
+    // 本人 2026-12-28「お兄ちゃんお姉ちゃんが待つならそれでもいい。本人たちに選択できるように」。まだ解いている子の画面には、何も出さない。相手がもう終わっていれば、選ばずにすぐ始まる
+    // away＝相手は「先に あそぶ」の途中（終わるまで こちらは練習走行）
     V.ready = function () {
       if (!V.on) return A.start(0); if (rdy[0]) return; rdy[0] = true; var id = my;
-      var o = box('準備《じゅんび》できた！', '相手《あいて》が問題《もんだい》に答《こた》えるのを待《ま》っているところ…', '<button data-no>対戦《たいせん》をやめる</button>'); V.stop(o.querySelector('[data-no]'));
-      A.loaded().then(function () { if (id !== my || !V.on) return; full = true; L.send({ t: 'rdy' }); sync(); }, function () { if (id === my) rdy[0] = false; });   // コースとキャラを読み終わってから「できた」と知らせる
+      var both = rdy[1] || away, o = box('準備《じゅんび》できた！', both ? 'もうすぐスタート' : 'どっちにする？', (both ? '' : '<div class="rc-2"><button data-solo><svg viewBox="0 0 48 32" aria-hidden="true"><path d="M14 3v27" stroke="#2b2340" stroke-width="4" stroke-linecap="round"/><path d="M16 4h22v16H16z" fill="#fff" stroke="#2b2340" stroke-width="2.5"/><path d="M16 4h7.3v5.3H16zM30.6 4H38v5.3h-7.4zM23.3 9.3h7.3v5.4h-7.3zM16 14.7h7.3V20H16zM30.6 14.7H38V20h-7.4z" fill="#2b2340"/></svg><b>先《さき》にあそぶ</b><span>1レース走《はし》って、<br>次《つぎ》に対戦《たいせん》</span></button><button data-wait><svg viewBox="0 0 48 32" aria-hidden="true"><circle cx="14" cy="10" r="6.5" fill="#ff7a1a" stroke="#2b2340" stroke-width="2.5"/><path d="M5 29c0-14 19-14 19 0z" fill="#ff7a1a" stroke="#2b2340" stroke-width="2.5" stroke-linejoin="round"/><circle cx="34" cy="10" r="6.5" fill="#2f7dff" stroke="#2b2340" stroke-width="2.5"/><path d="M25 29c0-14 19-14 19 0z" fill="#2f7dff" stroke="#2b2340" stroke-width="2.5" stroke-linejoin="round"/></svg><b>みんなをまつ</b><span>練習《れんしゅう》で走《はし》って、<br>すぐ対戦《たいせん》</span></button></div>') + '<button data-no>対戦《たいせん》をやめる</button>'), made = Date.now(); V.stop(o.querySelector('[data-no]'));
+      if (!both) { o.querySelector('[data-solo]').onclick = function () { if (fired || rdy[1] || Date.now() - made < 350) return; rdy[0] = full = false; L.send({ t: 'solo' }); A.pre('solo'); }; o.querySelector('[data-wait]').onclick = function () { if (!fired && !rdy[1] && Date.now() - made > 350) A.pre('wait'); }; } else if (away) A.pre('wait');
+      A.loaded().then(function () { if (id !== my || !V.on || !rdy[0]) return; full = true; L.send({ t: 'rdy' }); sync(); }, function () { if (id === my) rdy[0] = false; });   // コースとキャラを読み終わってから「できた」と知らせる
     };
     var full = false;
-    function sync() { if (!V.host || !full || !rdy[1]) return; full = false; var at = performance.now() + 500; L.send({ t: 'st', at: at }); fire(at); }
-    function fire(at) { seen = 0; var id = my; setTimeout(function () { if (id === my && !A.dead()) A.start(at); }, Math.max(0, Math.min(1500, at - performance.now()))); }
+    function sync() { if (!V.host || !full || !rdy[1]) return; full = false; var at = performance.now() + 1500; L.send({ t: 'st', at: at }); fire(at); }
+    function fire(at) { seen = 0; fired = true; A.thanks(); var id = my; setTimeout(function () { if (id === my && !A.dead()) A.start(at); }, Math.max(0, Math.min(2500, at - performance.now()))); }
     function heard(m) {
       if (m.t === 'hi') { V.old = m.ver !== A.VER; V.peer = A.okWho(m.who) ? m.who : 'boy_fudan'; tellRoom(); }
       else if (m.t === 'room') { peerRoom = !!m.on; tellRoom(); }
       else if (m.t === 'go') { if (V.host || !room || !A.known(m)) return; go(m); }
-      else if (m.t === 'rdy') { rdy[1] = true; sync(); }
+      else if (m.t === 'rdy') { rdy[1] = true; away = false; sync(); }
+      else if (m.t === 'solo') { if (fired) return; rdy[1] = false; away = true; if (rdy[0]) A.pre('wait'); }
       else if (m.t === 'st') { if (!V.host) fire(m.at - L.offset); }
       else if (m.t === 'e' && A.g() && A.racing()) m.l.forEach(function (e) { A.g().hear(e); });
     }

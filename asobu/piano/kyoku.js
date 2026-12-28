@@ -27,12 +27,12 @@
         n.forEach(function (a, k) { past.push([t - (n.length - 1 - k) * 0.01, a]); }); while (past[0][0] < t - (same ? 0.12 : 0.6)) past.shift();
         function least(w) { return Math.min.apply(null, past.map(function (p) { return p[0] < t - w ? 1 : p[1]; })); }
         low = least(9); if (same) top = Math.max(top * Math.pow(0.8, t - was), v); was = t;   // 強い音の後に弱く弾いても分かるよう、くらべる強さは少しずつ下げる
-        if (same) near(r, f, t);
+        var tonari = false; if (same) { near(r, f, t); if (next(r, f, e[0])) { tonari = true; c = null; up = -9; } }   // となりの鍵盤が鳴った時は、それまでの「強くなった」も取り消す
         if (c) {   // 急に強くなった後、高さが動かないかを見る（話し声は動く）
-          if (!good || cent(e[2], c.f) > 9) c = null; else if (same && (v > c.v * GROW || next(r, f, e[0]))) { c = null; up = -9; } else { if (t - c.t > STAY) { i++; past = []; side8 = []; top = Math.max.apply(null, r.now(f)); up = -9; c = null; from = t + GAP; return true; } return false; }
+          if (!good || cent(e[2], c.f) > 9) c = null; else if (same && v > c.v * GROW) { c = null; up = -9; } else { if (t - c.t > STAY) { i++; past = []; side8 = []; top = Math.max.apply(null, r.now(f)); up = -9; c = null; from = t + GAP; return true; } return false; }
         }
         // 同じ音が続く時：0.06秒の中で急に強くなったか、0.12秒の中で前と同じくらいの強さまで戻った時だけ（弦のうなりは、もっとゆっくりで、前より弱い）。部屋の雑音のゆれは、となりの高さとくらべて外す
-        if (past.length > 1 && (same ? (v > least(WI) * AGAIN && v > top * TP || v > low * UP && v > top * BACK) && Math.pow(Math.sqrt(v) - Math.sqrt(low), 2) > side(r, f) * SIDE && r.jump() > JUMP && !next(r, f, e[0]) : v > low * UP)) up = t;
+        if (past.length > 1 && (same ? (v > least(WI) * AGAIN && v > top * TP || v > low * UP && v > top * BACK) && Math.pow(Math.sqrt(v) - Math.sqrt(low), 2) > side(r, f) * SIDE && r.jump() > JUMP && !tonari : v > low * UP)) up = t;
         if (good && t - up < (same ? 0.3 : 0.01)) c = { f: e[2], t: t, v: v };
         return false;
       }

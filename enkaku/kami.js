@@ -1,7 +1,7 @@
 // 親のリモコンの「宿題が少ない日・ない日」（2026-12-28、本人依頼「印刷は妻がやるので、リモコンに宿題の少ない日やない日の項目を出しておいてください。出すときに事前にチェックして」）
 // ・紙の一覧は kami.json（順に出す）。少ない日は次の1枚、ない日は次の2枚。中身（PDF）を開いて確かめてから印刷し、「印刷した」を押すと、次の日は次の紙になる
 // ・「たしかめ」の紙（after・gap）は、前の「たしかめ」を印刷した日から gap 日たつまで出さない
-// ・印刷した日は、この端末の中だけ（qa_kami＝{ 端末: { 紙の id: 印刷した時刻 } }）。中継には送らない
+// ・印刷した日は qa_kami＝{ 端末: { 紙の id: 印刷した時刻 } }。家族のスマホとは onaji.js がそろえる
 (function (root) {
   'use strict';
   var KEY = 'qa_kami', N = { few: 1, none: 2 }, L = null, mode = '', box = null, O = null, was = '';
@@ -27,9 +27,12 @@
   function tap(e) {
     var b = e.target.closest('button'), s = b && b.dataset; if (!s) return;
     if (s.d) { mode = mode === s.d ? '' : s.d; if (!L) fetch('kami.json?t=' + day(Date.now())).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (l) { L = l; draw(); }, function (x) { console.error(x); mode = ''; draw(); O.say('宿題の紙を読めませんでした。スマホの電波を確かめて、もう一度押してください。'); }); }
-    if (s.i) { var m = read(), c = m[s.k] = m[s.k] || {}; if (c[s.i]) delete c[s.i]; else c[s.i] = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(m)); } catch (x) { } }
+    if (s.i) { var m = read(), c = m[s.k] = m[s.k] || {}; if (c[s.i]) delete c[s.i]; else c[s.i] = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(m)); } catch (x) { } if (O.mark) { var y = {}; y[s.i] = c[s.i] || 0; O.mark(s.k, y); } }
     draw();
   }
-  var X = { pick: pick, start: function (el, o) { box = el; O = o; el.addEventListener('click', tap); draw(); }, draw: draw };   // o＝{ kids(): [{ key, label, g: 学年 }], say(字) }
+  // 家族のスマホとそろえる（onaji.js）。0＝印を消した紙
+  function mine(k) { return read()[k] || {}; }
+  function put(k, o) { var m = read(), c = {}; Object.keys(o).forEach(function (i) { if (o[i]) c[i] = o[i]; }); if (JSON.stringify(m[k] || {}) === JSON.stringify(c)) return; m[k] = c; try { localStorage.setItem(KEY, JSON.stringify(m)); } catch (e) { } draw(); }
+  var X = { pick: pick, mine: mine, put: put, start: function (el, o) { box = el; O = o; el.addEventListener('click', tap); draw(); }, draw: draw };   // o＝{ kids(): [{ key, label, g: 学年 }], say(字), mark(端末, { 紙の id: 時刻か 0 }) }
   if (typeof module !== 'undefined') module.exports = X; else root.Kami = X;
 })(typeof window === 'undefined' ? globalThis : window);
