@@ -21,7 +21,7 @@ module.exports = async function (p, packs) {
     quiz: async function (miss) {
       await p.waitForSelector('.cmd [data-h],.cmd [data-b],.cmd [data-q]:not([disabled]),.cmd [data-y]:not([disabled])'); await H.fill(); if (await p.locator('.cmd [data-h]').count()) await p.click('.cmd [data-h]');   // 「答えを思いうかべたら、ここを押す」
       await p.waitForSelector('.cmd [data-q]:not([disabled]),.cmd [data-y]:not([disabled])'); if (await p.locator('.cmd .kyp').count()) return H.type(await now(), miss); var a = await now();
-      if (miss) { await p.locator('.cmd [data-q]:not([data-q="' + a + '"])').first().click(); await p.waitForSelector('.cmd .qn,.cmd [data-n]'); await H.fill(); if (await p.locator('.cmd [data-n]').count()) { await H.ready(); await p.click('.cmd [data-n]'); } await p.waitForSelector('.cmd [data-q]:not([disabled])', { state: 'attached' }); await H.ready(); if (await p.locator('.cmd .kyp').count()) return H.type(a); }
+      await H.ready(); await p.waitForTimeout(320); if (miss) { await p.locator('.cmd [data-q]:not([data-q="' + a + '"])').first().click(); await p.waitForSelector('.cmd .qn,.cmd [data-n]'); await H.fill(); if (await p.locator('.cmd [data-n]').count()) { await H.ready(); await p.click('.cmd [data-n]'); } await p.waitForSelector('.cmd [data-q]:not([disabled])', { state: 'attached' }); await H.ready(); if (await p.locator('.cmd .kyp').count()) return H.type(a); }
       await p.click('.cmd [data-q="' + a + '"]:not([disabled])');
     },
     // まちがえた後の「空いている所をうめよう」。出ていれば、合うまで選ぶ
