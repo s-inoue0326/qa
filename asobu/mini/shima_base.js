@@ -29,7 +29,7 @@
       var m = new T3.Mesh(K.land(T3, { x0: X0, x1: X1, y0: 0, y1: Y1, z0: Z0, z1: Z1, at: function (x, y, z) { var c = get(x, y, z); return c && c !== GHOST ? PAL[c] : null; }, solid: function (x, y, z) { var c = get(x, y, z); return c > 0 && c !== GHOST; }, face: function (k, f, x, y, z) { var j = 1 + ((x * 7 + y * 13 + z * 5) % 5 - 2) * 0.012; if (f > 1 && (get(x, y, z) === 2 || get(x, y, z) === 3)) j *= 0.86; return [k[0] * j, k[1] * j, k[2] * j]; } }), X.mat); m.userData.g = 1; w.g.add(m);
     }
     // 木など：幹は 見えない柱でふさぐ。カメラとの間に来たら消す。l＝[[x, z], …]、o＝{ s 大きさ, up 葉の高さ, r 葉の大きさ }
-    function trees(w, part, l, o) { l.forEach(function (q) { var y = top(q[0], q[1]), s = o.s + (o.v ? Math.abs(q[1] % 3) * o.v : 0); for (var j = 0; j < 4; j++) set(q[0], y + j, q[1], GHOST); var m = at(X.mesh(part), q[0] + 0.5, y, q[1] + 0.5, q[0] * 1.7, s); w.g.add(m); w.tr.push({ m: m, x: q[0] + 0.5, y: y + o.up * s, z: q[1] + 0.5, r: o.r }); }); }
+    function trees(w, part, l, o) { l.forEach(function (q) { var y = top(q[0], q[1]), s = o.s + (o.v ? Math.abs(q[1] % 3) * o.v : 0); for (var j = 0; j < 4; j++) set(q[0], y + j, q[1], GHOST); var m = at(X.mesh(part), q[0] + 0.5, y, q[1] + 0.5, q[0] * 1.7, s); w.g.add(m); w.tr.push({ m: m, x: q[0] + 0.5, y: y + o.up * s, z: q[1] + 0.5, r: o.r, ki: m.rotation.z }); }); }
     // 家など：下の四角を 見えない壁でふさぐ
     function wall(x0, x1, y, z0, z1, h) { for (var x = x0; x <= x1; x++) for (var z = z0; z <= z1; z++) for (var j = 0; j < h; j++) if (!get(x, y + j, z)) set(x, y + j, z, GHOST); }
     function clouds(w, part, l) { l.forEach(function (q, i) { var c = X.mesh(part); c.position.set(q[0], q[1], q[2]); c.scale.setScalar(1 + i % 3 * 0.35); w.g.add(c); w.clouds.push(c); }); }
@@ -61,7 +61,7 @@
       HOME = { W: W, v: vox, b: [X0, X1, Y1, Z0, Z1], pal: PAL, door: o.door }; W.g.visible = false; X0 = o.size[0]; X1 = o.size[1]; Y1 = o.size[2]; Z0 = o.size[3]; Z1 = o.size[4]; WX = X1 - X0; WZ = Z1 - Z0; vox = new Uint8Array(WX * WZ * Y1); PAL = o.pal;
       var h = W; W = { g: new T3.Group(), tx: [], yuk: [], dk0: [], found: h.found, miss: h.miss, q: h.q, box: [], tr: [], seeds: {}, clouds: [], fl: [], sp: [], dim: [], hits: [], st: [], zone: null, idle: 0, room: o.id, door: o.door }; sc.add(W.g); X.tip(''); tipS = ''; return W;
     }
-    function outof() { if (!HOME) return; var h = HOME; HOME = null; wipe(W); W = h.W; vox = h.v; X0 = h.b[0]; X1 = h.b[1]; Y1 = h.b[2]; Z0 = h.b[3]; Z1 = h.b[4]; WX = X1 - X0; WZ = Z1 - Z0; PAL = h.pal; W.g.visible = true; W.idle = 0; X.tip(''); tipS = ''; an = []; p.put(h.door[0], h.door[1], h.door[2], h.door[3]); p.safe = null; dead = 0; dim(); }
+    function outof() { if (!HOME) return; var h = HOME; HOME = null; wipe(W); W = h.W; vox = h.v; X0 = h.b[0]; X1 = h.b[1]; Y1 = h.b[2]; Z0 = h.b[3]; Z1 = h.b[4]; WX = X1 - X0; WZ = Z1 - Z0; PAL = h.pal; W.g.visible = true; W.tr.forEach(function (q) { if (q.sk) { q.sk = 0; q.m.rotation.z = q.ki; } }); W.idle = 0; X.tip(''); tipS = ''; an = []; p.put(h.door[0], h.door[1], h.door[2], h.door[3]); p.safe = null; dead = 0; dim(); }
     function light(k) { var l = LIGHT[k]; X.hemi.intensity = l ? l[0] : 2.7; X.sun.intensity = l ? l[0] * 0.75 : 2.4; if (l) X.sky(l[1], l[1], l[1]); else X.sky(D.sky[0], D.sky[1], D.sky[1]); sc.fog = l ? new T3.Fog(l[1], l[2], l[3]) : new T3.Fog(D.sky[1], 45, 230); water.material.color.set(l ? k === 'ie' ? l[1] : k === 'dark' || k === 'lamp' ? '#1d2550' : '#2a6fa8' : D.sea[0]); deep.visible = !l; dim(); }
     function started(aim) { cm.aim = aim; cm.dist = aim ? aim.dist : 7.8; cm.pitch = aim ? aim.pitch : 0.46; cm.snap(0); save(); }
     function world(re) {
@@ -163,12 +163,12 @@
       var n = (W.tk ? W.tk.strike(p, w.r, w.pw) : 0) + (HY ? HY.strike(p, w.r) : 0) + strikeHits(w.r); if (n) X.noise(0.08, 0.2, 700);
     }
     // たたくと何か起きる物（敵のいない世界でも）。島の側は build の中などで A.hit(x, z, 半径, 関数, { y: 高さ（無ければ見ない）, one: true＝いちばん近い1つだけ })。返す物を A.unhit に渡すと 消える
-    //  関数は たたかれるたびに来る。何も登録しなくても、木は ゆれて 葉がまう
+    //  関数は たたかれるたびに来る。何も登録しなくても、木（trees で植えた物。W.tr の ki＝もとの傾き）は ゆれて 葉がまう。葉の色は D.leaf
     function hit(x, z, r, f, o) { var h = Object.assign({ x: x, z: z, r: r, f: f }, o); W.hits.push(h); return h; }
     function unhit(h) { var i = W.hits.indexOf(h); if (i >= 0) W.hits.splice(i, 1); }
     function strikeHits(r) {
       var n = 0, used = 0; W.hits.filter(function (h) { return Math.hypot(h.x - p.x, h.z - p.z) < r + h.r - 0.25 && (h.y == null || Math.abs(h.y - p.y) < 2.6); }).sort(function (a, b) { return Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z); }).forEach(function (h) { if (h.one && used) return; if (h.one) used = 1; n++; h.f(h); });
-      if (!W.room) W.tr.forEach(function (q) { if (q.sk || q.r > 2.4 || Math.hypot(q.x - p.x, q.z - p.z) > r + 0.6 || Math.abs(q.y - p.y) > 5) return; q.sk = 1; n++; var z = q.m.rotation.z; anim(0.6, function (u) { q.m.rotation.z = z + (X.still ? 0 : Math.sin(u * 22) * 0.07 * (1 - u)); if (u >= 1) q.m.rotation.z = z; }, function () { q.sk = 0; }); X.noise(0.16, 0.09, 3200); for (var i = 0; i < 9; i++) X.dot(q.x + (Math.random() - 0.5) * 2, q.y + 0.6 + Math.random(), q.z + (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 1.5, 0.6, (Math.random() - 0.5) * 1.5, 0.17, i % 3 ? D.leaf || '#7ccf6a' : '#fff3a0', 1.1, 2.4); });
+      if (!W.room) W.tr.forEach(function (q) { if (q.ki == null || q.sk || Math.hypot(q.x - p.x, q.z - p.z) > r + 0.6 || Math.abs(q.y - p.y) > 5) return; q.sk = 1; n++; var z = q.ki; anim(0.6, function (u) { q.m.rotation.z = z + (X.still ? 0 : Math.sin(u * 22) * 0.07 * (1 - u)); if (u >= 1) q.m.rotation.z = z; }, function () { q.sk = 0; }); X.noise(0.16, 0.09, 3200); for (var i = 0; i < 9; i++) X.dot(q.x + (Math.random() - 0.5) * 2, q.y + 0.6 + Math.random(), q.z + (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 1.5, 0.6, (Math.random() - 0.5) * 1.5, 0.17, i % 3 ? D.leaf || '#7ccf6a' : '#fff3a0', 1.1, 2.4); });
       return n;
     }
     // 走っている時の 砂けむり
@@ -194,7 +194,7 @@
       if (await X.result(D.good, h, { game: D.id, lv: S.lv, score: ok, right: ok + om.ok, total: 8 + om.n, log: log })) start();
     }
     async function start() { mode = 'menu'; if (pad) pad.show(false); an = []; busy = false; dead = 0; X.sky(D.sky[0], D.sky[1], D.sky[1]); sc.fog = new T3.Fog(D.sky[1], 45, 230); world(null); H.joy = 0; X.bgm('town'); await X.menu(D.name, D.lead || '歩《ある》いて、とんで、光《ひか》る たねを 8つ さがそう。<br>落《お》ちても だいじょうぶ。時間《じかん》も 気《き》にしなくて いいよ。', [['学年《がくねん》', 'lv', X.LV]], S); play(); }
-    X.el.classList.add('mi-sm'); pad = K.pad(X.el, { on: function () { return mode === 'play' && !asking && !(HY && HY.open) && !X.$('.mi-ov'); }, act: true, eye: function () { cm.behind(); X.tone(520, 0.07, 0.06, 'sine', 700); }, turn: function (x, y) { cm.turn(x, y); }, onLook: function () { if (mode === 'play' && !W.zone) A.tip('右《みぎ》がわを 指《ゆび》で なでると、まわりが 見《み》えるよ', 6, 'yomu'); } }); pad.el.style.zIndex = 0; pad.show(false);
+    X.el.classList.add('mi-sm'); pad = K.pad(X.el, { on: function () { return mode === 'play' && !asking && !(HY && HY.open) && !X.$('.mi-ov'); }, act: true, run: true, eye: function () { cm.behind(); X.tone(520, 0.07, 0.06, 'sine', 700); }, turn: function (x, y) { cm.turn(x, y); }, onLook: function () { if (mode === 'play' && !W.zone) A.tip('右《みぎ》がわを 指《ゆび》で なでると、まわりが 見《み》えるよ', 6, 'yomu'); } }); pad.el.style.zIndex = 0; pad.show(false);
     function size() { cam.fov = X.w / X.h < 0.8 ? 68 : 54; cam.updateProjectionMatrix(); } size();
     // 5・6さい の指の手本：はじめに 歩き方、つぎに 跳び方。なぞの板の上で 手が止まったら もう一度 跳び方
     var walked = 0, leapt = false;

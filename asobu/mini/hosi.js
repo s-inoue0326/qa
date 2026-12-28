@@ -137,7 +137,7 @@
     function dry(x0, z0, x1, z1) { var n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.7), i; for (i = 1; i < n; i++) if (A.top(Math.floor(x0 + (x1 - x0) * i / n), Math.floor(z0 + (z1 - z0) * i / n)) < Y) return false; return true; }
     // つぎに 向かう所：まっすぐ 行けないなら、広場づたいの 近い方から
     function via(o) {
-      var h = hub(o); if (dry(p.x, p.z, h[0], h[2])) return h; var n = RING.length, e = RING.indexOf(C.Q[o.k].a), O = RING.map(function (k) { return k === 'go' ? [0, 38] : C.A[k].o; }), best = null, bd = 1e9; function D_(a, b) { return Math.hypot(a[0] - b[0], a[1] - b[1]); }
+      var h = hub(o), c = C.A[C.Q[o.k].a].o; if (dry(p.x, p.z, h[0], h[2])) return h; if (dry(p.x, p.z, c[0], c[1])) return [c[0], Y, c[1]]; var n = RING.length, e = RING.indexOf(C.Q[o.k].a), O = RING.map(function (k) { return k === 'go' ? [0, 38] : C.A[k].o; }), best = null, bd = 1e9; function D_(a, b) { return Math.hypot(a[0] - b[0], a[1] - b[1]); }
       RING.forEach(function (k, i) { if (i === e || Math.hypot(O[i][0] - p.x, O[i][1] - p.z) < 3 || !dry(p.x, p.z, O[i][0], O[i][1])) return; [1, n - 1].forEach(function (u) { var d = D_(O[i], [p.x, p.z]), j = i; while (j !== e) { var q = (j + u) % n; d += D_(O[j], O[q]); j = q; } if (d < bd) { bd = d; best = O[i]; } }); }); return best ? [best[0], Y, best[1]] : h;
     }
     var yt = 0;

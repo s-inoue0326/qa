@@ -64,8 +64,8 @@
       if (k !== o.k) { X.tone(330, 0.16, 0.1, 'triangle', 280); A.tip('ここは <b>' + C.name(k) + '</b>。' + C.name(o.k) + 'は、' + (D.flat || 'ここから ') + way(k, o.k) + 'の ほうだよ', 9, true); W.q.at = k; if (first) { o.n = (o.n || 0) + 1; if (o.n > 1) A.wrong(o.r); } W.on = null; read(); A.save(); return; }
       o.ok = 1; var a = at(k); X.msg(ruby(k) + '！', 'ok dg', 1.7); X.snd('get'); [523, 659, 784].forEach(function (f, i) { X.later(function () { X.tone(f, 0.3, 0.12, 'triangle'); }, i * 110); }); X.burst(a[0] + 0.5, W.lm[k].y + 2, a[1] - 0.9, 34, 6); A.tip(C.P[k - 1][2], 9, true); W.on = null; A.save(); read(); var w = W; X.later(function () { if (W === w && !W.found[o.r]) pop(o, true); }, 1900);
     }
-    // 名物を たたくと はねて、そこの話が 読める（あそび。答えには しない。名前は 台にのった時だけ）
-    function mei(k) { var a = at(k); W.lm[k].a = 1; X.tone(520, 0.14, 0.1, 'triangle', 900); X.burst(a[0] + 0.5, W.lm[k].y + 1.6, a[1] - 0.9, 12, 4); var o = cur(); if (!(o && o.ok)) { A.tip(C.P[k - 1][2], 6, true); read(); } }
+    // 名物を たたくと はねて、そこの話が 読める（あそび。答えには しない。行ったことのある所だけ＝まだの所で 答えを 教えない）
+    function mei(k) { var a = at(k); W.lm[k].a = 1; X.tone(520, 0.14, 0.1, 'triangle', 900); X.burst(a[0] + 0.5, W.lm[k].y + 1.6, a[1] - 0.9, 12, 4); var o = cur(); if (!(o && o.ok) && W.q.seen[k]) { A.tip(C.P[k - 1][2], 6, true); read(); } }
     function pop(o, y) { var a = at(o.k); A.seed(o.r, a[0] + 0.5, hy(a[0], a[1]) + 0.2, a[1] + 0.55, y); }
     function read() { if (X.small) { var w = W; X.later(function () { if (W === w && A.mode === 'play') { X.quiet(); X.read(); } }, 500); } }
 
@@ -121,7 +121,7 @@
     }
 
     // 飛行機：k の台へ。そこが つぎの お題の「○○から」になる
-    function go(k) { var a = at(k), y = hy(a[0], a[1]), o = cur(); var s = o && o.k === k && !o.ok ? [[0, 2], [-2, 0], [2, 0]].filter(function (d) { var h = hy(a[0] + d[0], a[1] + d[1]); return h && Math.abs(h - y) < 2; })[0] : null; if (s) p.put(a[0] + 0.5 + s[0], hy(a[0] + s[0], a[1] + s[1]) + 0.2, a[1] + 0.5 + s[1], 0); else p.put(a[0] + 0.5, y + 0.2, a[1] + 0.55, 0); A.cm.snap(0); W.q.at = k; W.q.seen[k] = 1; label(k); W.on = null; W.idle = 0; A.save(); X.snd('get'); X.burst(p.x, p.y + 1, p.z, 20, 5, ['#fff', '#bdf0ff']); X.msg('✈ ' + ruby(k), 'ok dg', 1.5); }
+    function go(k) { wa.still(); var a = at(k), y = hy(a[0], a[1]), o = cur(); var s = o && o.k === k && !o.ok ? [[0, 2], [-2, 0], [2, 0]].filter(function (d) { var h = hy(a[0] + d[0], a[1] + d[1]); return h && Math.abs(h - y) < 2; })[0] : null; if (s) p.put(a[0] + 0.5 + s[0], hy(a[0] + s[0], a[1] + s[1]) + 0.2, a[1] + 0.5 + s[1], 0); else p.put(a[0] + 0.5, y + 0.2, a[1] + 0.55, 0); A.cm.snap(0); W.q.at = k; W.q.seen[k] = 1; label(k); W.on = null; W.idle = 0; A.save(); X.snd('get'); X.burst(p.x, p.y + 1, p.z, 20, 5, ['#fff', '#bdf0ff']); X.msg('✈ ' + ruby(k), 'ok dg', 1.5); }
     function ruby(k) { return X.F(C.name(k)); }
     // はじめて・1年：遠い時は、ボタン1つで お題の近くの空港へ（D.fly の時だけ。上の学年は 地図で自分で選ぶ）
     function fly(o) {

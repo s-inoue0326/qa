@@ -37,7 +37,7 @@
 
   function open(opt) {
     opt = opt || {}; var results = [], dead = false, G = null, raf = 0, last = 0, stop = false, timers = [], finish, gen = 0;
-    var el = document.createElement('div'); el.className = 'mi'; el.innerHTML = '<canvas></canvas><div class="mi-hud"></div><div class="mi-load">' + F('読《よ》みこみ中《ちゅう》…') + '</div>'; document.body.appendChild(el);
+    var el = document.createElement('div'); el.className = 'mi'; el.innerHTML = '<canvas></canvas><div class="mi-hud"></div><div class="mi-load">' + '<span>' + F('読《よ》みこみ中《ちゅう》…') + '</span>' + '</div>'; document.body.appendChild(el);
     var $ = function (q) { return el.querySelector(q); }, SND = root.Sound, BGM = root.Bgm, song0 = BGM && BGM.want ? BGM.want() : null, field0 = root.Pad ? root.Pad.field : null; if (root.Pad) root.Pad.field = null;
     var X = { el: el, $: $, F: F, esc: esc, clamp: clamp, opt: opt, base: BASE, dir: BASE, ver: VER, still: !!opt.still, grade: opt.grade || 1, hud: $('.mi-hud') };
 
