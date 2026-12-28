@@ -18,20 +18,21 @@
     function pic(it) { return (E.ART.item[it.k] || E.ART.item.a).replace('{id}', it.id); }
     function it(k) { var id = E.s().hero[k]; return id ? GameRules.find(R.items, id) : null; }
     function own(k) { return C.items(k).filter(function (x) { return C.has(E.s(), x.id); }); }
-    function best(k) { return own(k).sort(function (a, b) { return b.v - a.v; })[0] || null; }
+    function best(k) { return C.best(E.s(), k); }
+    function up(k) { var b = best(k); return b && C.power(E.s(), b) > C.power(E.s(), it(k)) ? b : null; }   // もっと強い物を持っている時だけ、それ
     // 効き目の札。場所ごとに1つだけ
-    function ef(x) { var k = x.k, t = k === 'w' ? 'こうげき＋' + x.v : k === 'a' ? 'まもり＋' + x.v : k === 'h' ? 'MP＋' + x.v : k === 'f' ? 'はやさ＋' + x.v : k === 's' ? 'ガード＋' + Math.round((1 - x.g) * 100) + '%' : E.blk(x.res) + 'につよい'; return '<span class="ef ' + k + '">' + t + '</span>'; }
+    function ef(x) { var k = x.k, t = k === 'w' ? 'こうげき＋' + x.v : k === 'a' ? 'ぼうぎょ＋' + x.v : k === 'h' ? 'MP＋' + x.v : k === 'f' ? 'すばやさ＋' + x.v : k === 's' ? 'ガード＋' + x.v + '%' : E.blk(x.res) + 'に強い'; return '<span class="ef ' + k + '">' + t + '</span>'; }
     M.ef = ef; M.pic = pic;
     M.open = function (k) {
-      var s = E.s(), h = E.hero(); at = k || at; var l = own(at).sort(function (a, b) { return b.v - a.v; }), top = best(at), now = it(at), more = SLOT.some(function (z) { var b = best(z[0]), n = it(z[0]); return b && (!n || b.v > n.v); });
+      var s = E.s(), h = E.hero(); at = k || at; var l = own(at).sort(function (a, b) { return C.power(s, b) - C.power(s, a); }), top = up(at), now = it(at), more = SLOT.some(function (z) { return up(z[0]); });
       var sc = E.$('.sbw') && E.$('.scr'), y = sc ? sc.scrollTop : 0; E.show('<div class="top"><div class="me shn">装備</div>' + E.BK + '</div><div class="scr"><div class="in2 sbw"><div class="sbg"><div class="sbh"><img src="' + (h.stand || h.idle) + '" alt="">' + (more ? '<button class="go" id="osu" data-yo="いちばん つよいのを つける">✨ おすすめ</button>' : '') + '</div>' + SLOT.map(function (z, i) {
-        var x = it(z[0]), b = best(z[0]), none = !x || x.id === 'w0'; return '<button class="sbs' + (z[0] === at ? ' on' : '') + (b && (!x || b.v > x.v) ? ' nw' : '') + '" data-z="' + z[0] + '" style="grid-area:' + ((i >> 1) + 1) + '/' + (i % 2 ? 3 : 1) + '">' + (none ? '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="' + P[z[0]] + '"/></svg>' : '<img src="' + pic(x) + '" alt="">') + '<b>' + z[1] + '</b>' + (none ? '' : ef(x)) + '</button>'; }).join('') + '</div>'
-        + '<div class="sbw" style="grid-template-columns:minmax(0,1fr);margin:0;width:100%"><div class="sbt"><span class="grow">' + SLOT.filter(function (z) { return z[0] === at; })[0][1] + '</span>' + '</div><div class="sbl">' + (l.length ? l.map(function (x) { return '<button class="msi' + (now && now.id === x.id ? ' use' : '') + (top && top.id === x.id && (!now || x.v > now.v) ? ' up' : '') + '" data-i="' + x.id + '">' + (x.id === 'w0' ? '<svg viewBox="0 0 64 64" width="84" height="84" fill="#ddd2bd"><path d="' + P.w + '"/></svg>' : '<img src="' + pic(x) + '" alt="">') + '<span class="nm2">' + x.name.replace('ノ', 'ノ<wbr>') + '</span>' + ef(x) + '</button>'; }).join('') : '<div class="sbn">まだ持っていないよ。<br>これから集めよう。</div>') + '</div></div></div></div>');
+        var x = it(z[0]), none = !x || x.id === 'w0'; return '<button class="sbs' + (z[0] === at ? ' on' : '') + (up(z[0]) ? ' nw' : '') + '" data-z="' + z[0] + '" style="grid-area:' + ((i >> 1) + 1) + '/' + (i % 2 ? 3 : 1) + '">' + (none ? '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="' + P[z[0]] + '"/></svg>' : '<img src="' + pic(x) + '" alt="">') + '<b>' + z[1] + '</b>' + (none ? '' : ef(x)) + '</button>'; }).join('') + '</div>'
+        + '<div class="sbw" style="grid-template-columns:minmax(0,1fr);margin:0;width:100%"><div class="sbt"><span class="grow">' + SLOT.filter(function (z) { return z[0] === at; })[0][1] + '</span>' + '</div><div class="sbl">' + (l.length ? l.map(function (x) { return '<button class="msi' + (now && now.id === x.id ? ' use' : '') + (top && top.id === x.id ? ' up' : '') + '" data-i="' + x.id + '">' + (x.id === 'w0' ? '<svg viewBox="0 0 64 64" width="84" height="84" fill="#ddd2bd"><path d="' + P.w + '"/></svg>' : '<img src="' + pic(x) + '" alt="">') + '<span class="nm2">' + x.name.replace('ノ', 'ノ<wbr>') + '</span>' + ef(x) + '</button>'; }).join('') : '<div class="sbn">まだ持っていないよ。<br>' + (at === 'f' || at === 'o' ? '道具屋さん' : '武器とよろいの店') + 'で買えるよ。</div>') + '</div></div></div></div>');
       if (y) E.$('.scr').scrollTop = y;
       E.on('#bk', function () { E.back(); });
       E.on('[data-z]', function (b) { M.open(b.dataset.z); Yomi.say(SLOT.filter(function (z) { return z[0] === b.dataset.z; })[0][1]); });
       E.on('[data-i]', function (b) { var x = GameRules.find(R.items, b.dataset.i); if (now && now.id === x.id || !C.wear(E.s(), x)) return Yomi.say(x.name); done([at], 'get', x.name + 'を つけた。'); });
-      E.on('#osu', function () { done(SLOT.map(function (z) { return z[0]; }).filter(function (k) { var b = best(k), n = it(k); return b && (!n || b.v > n.v) && C.wear(E.s(), b); }), 'win', 'いちばん つよい そうびに なった。'); });
+      E.on('#osu', function () { done(SLOT.map(function (z) { return z[0]; }).filter(function (k) { var b = up(k); return b && C.wear(E.s(), b); }), 'win', 'いちばん つよい そうびに なった。'); });
     };
     // 着けた後：保存→（女の子は）絵を作り直す→画面を出し直す→着けた物が主人公へ飛び、よろこぶ
     async function done(ks, snd, say) {

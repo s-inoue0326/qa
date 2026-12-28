@@ -15,10 +15,11 @@
     if (opt.stage) { ['hp', 'atk', 'def', 'spd', 'mag'].forEach(function (k) { o[k] *= 1 + (opt.stage - 1) * R.stageBonus; }); }
     if (opt.st) Object.keys(opt.st).forEach(function (k) { o[k] *= opt.st[k]; });          // モンスター1体ずつの ちがい（rules.monsters の st）
     var W = opt.w && find(R.items, opt.w); if (W) { o.atk += W.v; ['spd', 'mag'].forEach(function (k) { o[k] += W[k] || 0; }); }
-    if (opt.a) o.def += find(R.items, opt.a).v;
-    if (b.mp) o.mp = b.mp[0] + (lv - 1) * b.mp[1] + (W && W.mp || 0);
+    if (opt.a) o.def += find(R.items, opt.a).v; if (opt.f) o.spd += find(R.items, opt.f).v; var K = opt.h && find(R.items, opt.h);
+    if (b.mp) o.mp = b.mp[0] + (lv - 1) * b.mp[1] + (W && W.mp || 0) + (K ? K.v : 0);
     Object.keys(o).forEach(function (k) { o[k] = Math.round(o[k]); }); o.lv = lv; if (opt.role) o.role = opt.role;
     if (W && W.type) o.wt = W.type; if (W && W.any) o.any = W.any;
+    if (opt.s) o.gd = find(R.items, opt.s).g; if (opt.o) { var O = find(R.items, opt.o); o.res = O.res; o.resR = O.rate; }   // たて：守った時の倍／おまもり：その属性の攻撃の倍
     return o;
   }
   function typeRate(R, a, d) { if (!a || !d) return 1; return R.beats[a] === d ? R.typeUp : R.beats[d] === a ? R.typeDown : 1; }
@@ -123,7 +124,7 @@
       var cv = B.shield && B.shield.cover && B[B.shield.cover]; if (cv && cv.hp > 0) targets = [cv];
       targets.forEach(function (t) {
         var d = damage(R, foe.s, { pow: big ? R.foe.bigPow : R.foe.pow, type: foe.type, stat: big && foe.s.role === 'mag' ? 'mag' : 'atk' }, t.s, t.type);   // まほうが得意な敵の大技は、まほうの強さで計算
-        d = Math.max(1, Math.round(d * lampGuard(R, B) * fuseRate(R, B, 'guard') * (B.slow || 1) * (B.foeUp || 1)));
+        d = Math.max(1, Math.round(d * lampGuard(R, B) * fuseRate(R, B, 'guard') * (B.slow || 1) * (B.foeUp || 1) * (t.s.gd && act.guard && act.guard < 'd' ? t.s.gd : 1) * (t.s.res && t.s.res === foe.type ? t.s.resR : 1)));
         var bk = B.shield && B.shield.back ? Math.min(foe.hp - 1, Math.round(d * (1 - rate) * B.shield.back)) : 0;       // 上手に防ぐほど多く返す。返すだけでは たおれない（1で止まる）
         if (B.shield) d = Math.max(1, Math.round(d * B.shield.rate));
         d = rate ? Math.max(1, Math.round(d * rate)) : 0;
