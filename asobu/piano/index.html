@@ -21,7 +21,7 @@ canvas{display:block;width:100%;height:110px;background:#1d2a5a;border-radius:14
 .oya{text-align:left;font-weight:400;font-size:17px}.oya h1{font-size:24px}.oya h2{font-size:19px;margin:16px 0 4px}.oya li{margin:4px 0}.oya ul{margin:4px 0;padding-left:1.3em}.scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:16px;min-width:560px}td,th{border-bottom:1px solid #cbbd9f;padding:6px 5px;text-align:left}td button{font-size:15px;min-height:44px;padding:2px 10px;border-width:2px;border-radius:10px;white-space:nowrap}
 .live{font-weight:700;font-size:20px;border-radius:12px;padding:8px 12px;background:#e6e0d0}.live.y{background:#9be08a}.ng{color:#a3261c;font-weight:700}
-@media(orientation:landscape) and (max-height:900px){.play{max-width:1060px;display:grid;grid-template-columns:auto 1fr;column-gap:24px;align-content:center}.play .stage{grid-row:1/span 4;width:min(44vw,72vh)}}
+@media(orientation:landscape) and (max-height:900px){.play{max-width:1060px;display:grid;grid-template-columns:auto 1fr;column-gap:24px;align-content:center}.play .stage{grid-row:1/span 5;width:min(44vw,72vh)}}
 @media(max-height:480px){.stage{width:32vh}canvas{height:64px}.say{font-size:20px;padding:6px 14px}h1{font-size:23px}.go{min-height:60px;font-size:24px}}
 @media(max-width:480px){.row button{padding:6px 4px;font-size:18px}.card [data-m]{padding:8px 2px;font-size:16px}.pets{grid-template-columns:repeat(2,1fr)}.pets img{max-width:84px}.say{font-size:22px}}
 .vu{display:flex;align-items:center;gap:8px;width:100%;font-size:24px;line-height:1}.vu b{flex:1;height:18px;border:3px solid #3a2a18;border-radius:12px;background:#fff;overflow:hidden}.vu i{display:block;height:100%;width:0;background:#3fae5a}
@@ -47,35 +47,57 @@ table{border-collapse:collapse;width:100%;font-size:16px;min-width:560px}td,th{b
   // gen＝やめた・離れた印。待っている間に変わったら、入ったマイクをすぐ止める
   function now() { return performance.now() / 1000; }
   function se(v) { try { if (navigator.audioSession) navigator.audioSession.type = v; } catch (e) {} }
-  function mark(w) { D.log = (D.log || []).concat({ at: Date.now(), w: w }).slice(-30); save(); }   // 止まった理由。控えで後から見る
-  async function wake(A) {   // resume() の約束は返らない事があるので、状態を見て待つ
-    for (var i = 0; i < 15; i++) { if (A.state === 'running') return true; if (i % 5 === 0) A.resume().catch(function () {}); await new Promise(function (o) { setTimeout(o, 100); }); } return A.state === 'running';
+  function rest(ms) { return new Promise(function (o) { setTimeout(o, ms); }); }
+  // 止まった理由。控えで後から見る。後ろの字＝音の仕組み／マイク（m＝消音中）／音の種類／始めてからの秒
+  function mark(w) {
+    var m = mic, t = m && m.s.getTracks()[0]; try { if (m) w += ' [' + m.A.state + '/' + t.readyState + (t.muted ? ' m' : '') + '/' + (navigator.audioSession ? navigator.audioSession.type + ' ' + navigator.audioSession.state : '-') + '/' + Math.round(now() - m.t0) + 's' + (document.hidden ? ' hidden' : '') + ']'; } catch (e) {}
+    D.log = (D.log || []).concat({ at: Date.now(), w: w }).slice(-60); save();
   }
-  function free(m) { m.s.getTracks().forEach(function (t) { t.onended = null; t.stop(); }); m.A.onstatechange = null; m.A.close().catch(function () {}); }
-  async function open(n) {
-    if (mic && !n) return; if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('none');
-    var g = gen, s = null, mk = function () { return new (window.AudioContext || window.webkitAudioContext)(); }; se('play-and-record');   // 音の種類を先に決め、途中で切りかわらないようにする
-    var A = mk(); A.resume().catch(function () {});   // さわった時に作る
+  async function wake(A) {   // resume() の約束は返らない事があり、running でも時計が止まっている事があるので、時計が進むのを見て待つ
+    for (var i = 0, c = A.currentTime; i < 15; i++) { if (A.state === 'running' && A.currentTime > c) return true; if (i % 5 === 0) A.resume().catch(function () {}); await rest(100); } return A.state === 'running' && A.currentTime > c;
+  }
+  function ctx() { var A = new (window.AudioContext || window.webkitAudioContext)(); A.resume().catch(function () {}); return A; }
+  function off(m) { m.A.onstatechange = null; m.A.close().catch(function () {}); }
+  function free(m) { m.s.getTracks().forEach(function (t) { t.onended = null; t.stop(); }); off(m); }
+  // マイクをもらう。lim（ミリ秒）で返事が無ければあきらめ、後から入ったマイクはすぐ切る（初めは「許可」を待つので、時間を切らない）
+  function ask(lim) {
+    return new Promise(function (ok, ng) {
+      var late = false; if (lim) setTimeout(function () { late = true; ng(new Error('timeout')); }, lim);
+      navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }).then(function (s) { if (late) s.getTracks().forEach(function (t) { t.stop(); }); else ok(s); }, ng);   // 声むけの加工を切る（ピアノの音がけずられるため）
+    });
+  }
+  // s があれば、マイクはそのままで音の仕組みだけ作り直す
+  async function open(o) {
+    o = o || {}; if (mic && !o.n) return; if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('none');
+    var g = gen, s = o.s || null; se('play-and-record');   // 音の種類を先に決め、途中で切りかわらないようにする
+    var A = ctx();   // さわった時に作る
     try {
-      s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });   // 声むけの加工を切る（ピアノの音がけずられるため）
-      if (g === gen && !(await wake(A))) { mark('wake ' + A.state); A.close().catch(function () {}); A = mk(); if (!(await wake(A))) throw new Error('sleep ' + A.state); }
+      if (!s) s = await ask(o.n ? 8000 : 0);
+      if (g === gen && !(await wake(A))) { A.close().catch(function () {}); A = ctx(); if (!(await wake(A))) throw new Error('sleep ' + A.state); }
       if (g !== gen) throw new Error('gone');
-    } catch (e) { if (s) s.getTracks().forEach(function (t) { t.stop(); }); A.close().catch(function () {}); throw e; }
-    var a = A.createAnalyser(), m = { A: A, s: s, n: a, x: new Float32Array(Kiku.N), f: Kiku.make(A.sampleRate), src: A.createMediaStreamSource(s), re: n || 0, t0: now(), ok: now(), c: -1, fix: false }; a.fftSize = Kiku.N; m.src.connect(a); mic = m;   // スピーカーにはつながない
+    } catch (e) { if (s && !o.s) s.getTracks().forEach(function (t) { t.stop(); }); A.close().catch(function () {}); if (g !== gen && !mic) se('auto'); throw e; }
+    var a = A.createAnalyser(), m = { A: A, s: s, n: a, x: new Float32Array(Kiku.N), f: Kiku.make(A.sampleRate), src: A.createMediaStreamSource(s), re: o.n || 0, at: now(), t0: o.t0 || now(), ok: now(), c: -1, z: o.z || 0, fix: false }; a.fftSize = Kiku.N; m.src.connect(a); mic = m;   // スピーカーにはつながない
     s.getTracks()[0].onended = function () { mend('ended'); };
-    A.onstatechange = function () { if (mic === m && !m.fix && A.state !== 'running') { mark('state ' + A.state); A.resume().catch(function () {}); } };   // 戻らない時は、下の listen が気づいて mend へ
+    A.onstatechange = function () { if (mic === m && !m.fix && A.state !== 'running') { mark('state'); A.resume().catch(function () {}); } };   // 戻らない時は、下の listen が気づいて mend へ
   }
-  // つなぎ直す。はじめは起こすだけ、だめなら全部作り直す。3回だめなら、弾いた分を残して止める（電話・Siri の間など）
+  // つなぎ直す。1回目＝起こす、2・3回目＝音の仕組みだけ作り直す、4・5回目＝マイクからやり直す。だんだん長く待つ。だめなら、弾いた分を残して止める（電話・Siri の間など）
+  // マイクが終わっている時と、ずっと0の時は、はじめからマイクをやり直す。数は、最後に直ってから30秒たったら数え直す
   async function mend(w) {
-    var m = mic, g = gen; if (!m || m.fix) return; m.fix = true; mark(w); if (now() - m.t0 > 30) m.re = 0; if (m.re >= 3) return broke(w); if ($('#sy') && !$('.ask')) { $('#sy').textContent = 'マイクを つなぎなおして いるよ'; $('#sy').dataset.s = 'm'; }
-    if (!m.re && !/ended|zero/.test(w) && await wake(m.A) && g === gen) { m.re++; m.ok = now(); m.c = m.A.currentTime; m.fix = false; return; } if (g !== gen) return;
-    free(m); try { await open(m.re + 1); mark('again ' + mic.re); } catch (e) { if (g === gen) broke(w + ' / ' + (e.name === 'Error' ? e.message : e.name)); }
+    var m = mic, g = gen, W = [0, 0, 500, 1500, 3000], n, why = w; if (!m || m.fix) return; m.fix = true; mark(w); if ($('#sy') && !$('.ask')) { $('#sy').textContent = 'マイクを つなぎなおして いるよ'; $('#sy').dataset.s = 'm'; }
+    for (n = now() - m.at > 30 ? 0 : m.re; n < 5; n++) {
+      await rest(W[n]); if (g !== gen) return; var dead = m.s.getTracks()[0].readyState !== 'live' || w === 'zero';
+      if (!n && !dead) { if (w === 'clock') { m.A.suspend().catch(function () {}); await rest(200); } if (await wake(m.A)) { if (g !== gen) return; m.re = 1; m.at = m.ok = now(); m.c = -1; m.fix = false; mark('back'); return; } if (g !== gen) return; continue; }
+      if (dead || n > 2) free(m); else off(m);
+      try { await open({ n: n + 1, s: dead || n > 2 ? null : m.s, t0: m.t0, z: m.z || w === 'zero' ? 1 : 0 }); mark('again ' + (n + 1)); return; } catch (e) { if (g !== gen) return; why = w + ' / ' + (e.name === 'Error' ? e.message : e.name); mark('ng ' + why); if (e.name === 'NotAllowedError') break; }
+    }
+    broke(why);
   }
-  function close() { gen++; clearInterval(tick); tick = 0; if (mic) { free(mic); se('auto'); } mic = null; clearTimeout(idle); if (lock) lock.release().catch(function () {}); lock = null; }
+  function close() { gen++; clearInterval(tick); tick = 0; if (mic) free(mic); se('auto'); mic = null; clearTimeout(idle); if (lock) lock.release().catch(function () {}); lock = null; }
   function listen(cb) {
     clearInterval(tick); if (mic) mic.ok = now(); tick = setInterval(function () {
-      var m = mic, t = now(), c; if (!m || m.fix) return; m.n.getFloatTimeDomainData(m.x); c = m.A.currentTime;
-      if (m.A.state === 'running' && c !== m.c && m.x.some(Boolean)) m.ok = t; else if (t - m.ok > (m.A.state === 'running' && c !== m.c ? 3 : 1.5)) return mend(m.A.state !== 'running' ? 'stop ' + m.A.state : c === m.c ? 'clock' : 'zero' + (m.s.getTracks()[0].muted ? ' muted' : '')); m.c = c; cb(m.f(m.x, t), t);
+      var m = mic, t = now(), c, go, x; if (!m || m.fix) return; c = m.A.currentTime; go = m.A.state === 'running' && c !== m.c; m.c = c;
+      if (go) { m.n.getFloatTimeDomainData(m.x); x = m.z || m.x.some(Boolean); } if (go && x) m.ok = t;   // z＝0が続いて1度やり直した。それでも0なら、止めずに聞き続ける
+      else if (t - m.ok > (go ? 3 : 1.5)) return mend(go ? 'zero' : m.A.state === 'running' ? 'clock' : 'stop'); if (go) cb(m.f(m.x, t), t);   // 止まっている間の古い音は渡さない
     }, Kiku.STEP * 1000);
   }
   function why(e) {   // 上＝子どもへ、下＝大人へ
@@ -114,7 +136,7 @@ table{border-collapse:collapse;width:100%;font-size:16px;min-width:560px}td,th{b
   // ---- ひく ----
   async function begin(b) {
     if (window.Yoru && Yoru.late && Yoru.late()) { show('<div class="say">もうすぐ よるだよ。<br>あした ひこうね。</div><button class="go" id="g">もどる</button>'); $('#g').onclick = top; return; }
-    b.disabled = true; try { await open(); } catch (e) { if (e.message === 'gone') return; mark('begin ' + e.name + ' ' + e.message); close(); if ($('#er')) { $('#er').hidden = false; $('#er').innerHTML = why(e); b.disabled = false; } return; }
+    b.disabled = true; try { await open(); } catch (e) { if (e.message === 'gone') { b.disabled = false; return; } mark('begin ' + e.name + ' ' + e.message); close(); if ($('#er')) { $('#er').hidden = false; $('#er').innerHTML = why(e); b.disabled = false; } return; }
     if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { if (mic) lock = l; else l.release(); }).catch(function () {});   // ひいている間に画面が消えないように
     cur = { at: Date.now(), k: D.set.k, d: D.set.d, r: [], more: 0, mood: null, dbg: { at: Date.now(), hz: mic.A.sampleRate, vol: 0, sh: 0, n: 0 } }; round();
   }
@@ -131,7 +153,7 @@ table{border-collapse:collapse;width:100%;font-size:16px;min-width:560px}td,th{b
       ak.querySelectorAll('button').forEach(function (b) { b.onclick = function () { clearInterval(tick); keep(+b.dataset.h); next(+b.dataset.h, no); }; });
     };
     listen(function (r, t) {
-      if (window.Yoru && Yoru.on && Yoru.on()) return away();               // 夜の画面になったら、マイクを止める
+      if ([window.Yoru, window.Rimocon, window.Ochi].some(function (o) { return o && o.on && o.on(); })) return away();   // 夜・親のリモコン・止める画面が出たら、マイクを止める
       if (t - (last || from) > AWAY) return end();                          // だれもいない時に、マイクと画面をつけたままにしない
       cur.dbg.vol = Math.max(cur.dbg.vol, +r.vol.toFixed(4)); cur.dbg.sh = Math.max(cur.dbg.sh, +r.share.toFixed(2));
       if (r.hit) cur.dbg.n++; if (t - sv > 3) { sv = t; D.last = cur.dbg; save(); } vu.style.width = level(r.vol) + '%'; if (sy.dataset.s === 'm') { sy.dataset.s = ''; sy.textContent = 'きいてるよ。どうぞ！'; }   // 何も聞き分けられなくても、大きさの数字は残す
@@ -162,12 +184,12 @@ table{border-collapse:collapse;width:100%;font-size:16px;min-width:560px}td,th{b
     show('<div class="card oya"><h1>おうちの方へ</h1><ul><li>音は、このiPadの中で調べるだけです。録音せず、どこにも送りません。</li><li>残すのは、時刻・回数・秒数・選んだ答えだけです。控えにつないであるiPadでは、後でこの数字だけが控えに入ります。</li><li>テレビのピアノの音や、まっすぐのばした歌声でも、おどることがあります。上手さは分かりません。</li></ul><h2>はじめに1分：聞き取れるかの確かめ</h2><p>iPadを、いつも置く所に置いて「確かめる」を押し、「許可」を選び、ピアノを5つほど弾いてください。次に、ふつうに話してみてください。</p><p class="live" id="lv">まだ聞いていません</p><div class="ng" id="er" role="alert"></div><button class="sub" id="t">確かめる</button><h2>記録</h2>' + (D.why ? '<p>「いやだな」と思う事：<b>' + (D.why.i < 0 ? '言わない' : WHY[D.why.i][0]) + '</b></p>' : '') + (rows ? '<p>「声かけ」は、大人が押して入れます（なし＝自分から始めた）。</p><div class="scroll"><table><tr><th>日時</th><th>選んだ物</th><th>回数</th><th>音</th><th>気もち</th><th>声かけ</th></tr>' + rows + '</table></div>' : '<p>まだありません。</p>') + '<h2>1週間後の見方（家庭用の仮の目安）</h2><p>自分から始めた日が3日以上あり、「いやだった」が増えていなければ続けます。0日か、いやがる日が増えたら、この道具はやめて、理由の方（曲・難しさ・時間）を変えます。</p></div><button id="b">もどる</button>');
     $('#b').onclick = top; V.querySelectorAll('[data-c]').forEach(function (b) { b.onclick = function () { var o = D.days[+b.dataset.c]; o.call = ((o.call || 0) + 1) % 3; b.textContent = C[o.call]; save(); }; });
     $('#t').onclick = async function () {
-      var b = this, k = 0; b.disabled = true; $('#er').textContent = ''; try { await open(); } catch (e) { if (e.message === 'gone') return; mark('begin ' + e.name + ' ' + e.message); close(); if ($('#er')) { $('#er').innerHTML = why(e); b.disabled = false; } return; } if (!$('#lv')) return close();
-      var g = { at: Date.now(), hz: mic.A.sampleRate, vol: 0, sh: 0, n: 0 }; listen(function (r) { var l = $('#lv'); if (r.hit) k++; g.n = k; g.vol = Math.max(g.vol, +r.vol.toFixed(4)); g.sh = Math.max(g.sh, +r.share.toFixed(2)); if (l) { l.className = 'live' + (r.on ? ' y' : ''); l.textContent = (r.on ? '🎹 弾いています' : '静か（または、ピアノではない音）') + '　聞こえた音：' + k; } D.test = g; }); b.textContent = '聞いています'; $('#b').onclick = function () { save(); top(); };
+      var b = this, k = 0; b.disabled = true; $('#er').textContent = ''; try { await open(); } catch (e) { if (e.message === 'gone') { b.disabled = false; return; } mark('begin ' + e.name + ' ' + e.message); close(); if ($('#er')) { $('#er').innerHTML = why(e); b.disabled = false; } return; } if (!$('#lv')) return close();
+      var g = { at: Date.now(), hz: mic.A.sampleRate, vol: 0, sh: 0, n: 0 }; var e = now(); listen(function (r, t) { var l = $('#lv'); if (r.hit) { k++; e = t; } if (t - e > AWAY) { save(); return top(); } g.n = k; g.vol = Math.max(g.vol, +r.vol.toFixed(4)); g.sh = Math.max(g.sh, +r.share.toFixed(2)); if (l) { l.className = 'live' + (r.on ? ' y' : ''); l.textContent = (r.on ? '🎹 弾いています' : '静か（または、ピアノではない音）') + '　聞こえた音：' + k; } D.test = g; }); b.textContent = '聞いています'; $('#b').onclick = function () { save(); top(); };
     };
   }
   // 画面を離れたら、マイクを必ず止める。弾いていた分は残す
-function away() { if (!mic && !cur) return; stash(); save(); cur = null; close(); top(); }
+function away() { if (!mic && !cur) { gen++; return; } stash(); save(); cur = null; close(); top(); }
   document.addEventListener('visibilitychange', function () { if (document.hidden) away(); }); addEventListener('pagehide', away);
   top();
 })();
