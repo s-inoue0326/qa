@@ -1,10 +1,10 @@
 // ほしぞら アイランドの「星の戦闘機」：広場から広場へ、地図の上を 飛んで行く。とちゅうで 隕石を うち、星や星座の もんだい（4つから えらんで うつ）を 3回
 //  本人 2026-12-28 09:57・09:58「戦闘機みたいな飛行機でもいい。ちょっとシューティングゲームっぽい感じでも」。負け・点数・時間切れは 無い（ぶつかっても ゆれるだけ、まちがえた札は うすくなる）
-//  うち方：隕石は 自動で たまが出る。もんだいの札は、ねらって 1秒 止まる（オレンジでも すぐ うてる）
+//  うち方：隕石は 自動で たまが出る。もんだいの札は、ねらいを 1秒 合わせる（丸を 倒したままでも、はなしても よい。オレンジでも すぐ うてる）。さわらない子の分は うたない。16秒で 答えを 見せて 先へ
 (function (root) {
   'use strict';
   // 形：名前・見分け方
-  var KA = { sasori: ['さそり座《ざ》', '長《なが》い Sの 形《かたち》'], haku: ['はくちょう座《ざ》', '大《おお》きな 十字《じゅうじ》の 形《かたち》'], hokuto: ['北斗七星《ほくとしちせい》', 'ひしゃくの 形《かたち》'], kasio: ['カシオペヤ座《ざ》', 'Wの 形《かたち》'], orion: ['オリオン座《ざ》', 'まん中《なか》に 3つ ならんだ 星《ほし》'] };
+  var KA = { sasori: ['さそり座《ざ》', '長《なが》い Sの 形《かたち》', 'へびみたいに くねくね'], haku: ['はくちょう座《ざ》', '大《おお》きな 十字《じゅうじ》の 形《かたち》', 'ばってん みたいな かたち'], hokuto: ['北斗七星《ほくとしちせい》', 'ひしゃくの 形《かたち》', 'おたまの かたち'], kasio: ['カシオペヤ座《ざ》', 'Wの 形《かたち》', 'ギザギザの かたち'], orion: ['オリオン座《ざ》', 'まん中《なか》に 3つ ならんだ 星《ほし》', 'まんなかに ほしが 3つ'] };
   var IRO = { aka: ['赤《あか》い 星《ほし》', '#ff5a45'], ao: ['青白《あおじろ》い 星《ほし》', '#8fc0ff'], ki: ['黄色《きいろ》い 星《ほし》', '#ffe07a'], shiro: ['白《しろ》い 星《ほし》', '#ffffff'] };
   // 行き先ごとの 3回：new＝これから行く広場の形（見分け方つき）、mae＝もう見た形（思い出す）、iro・hikari＝星の色と 明るさ
   var MON = { natsu: [['iro', 'aka'], ['mae', 'sasori'], ['new', 'haku']], kita: [['mae', 'haku'], ['hikari', 0], ['new', 'hokuto']], fuyu: [['mae', 'hokuto'], ['mae', 'kasio'], ['new', 'orion']], tokei: [['iro', 'ao'], ['mae', 'orion'], ['mae', 'kasio']] };
@@ -13,8 +13,8 @@
   function mon(m, easy) {
     var k = m[0], v = m[1], l, r;
     if (k === 'iro') { l = mix(Object.keys(IRO)); r = { q: '<b>' + IRO[v][0] + '</b>を うとう', h: v === 'aka' ? 'アンタレスと 同《おな》じ 色《いろ》' : 'リゲルと 同《おな》じ 色《いろ》', n: function (i) { return IRO[l[i]][0]; } }; easy = true; }
-    else if (k === 'hikari') { l = mix([0, 1, 2, 3]); r = { q: '<b>いちばん 明《あか》るい 星《ほし》</b>を うとう', h: 'この 地図《ちず》では、大《おお》きいほど 明《あか》るい 星《ほし》', n: function (i) { return (l[i] + 1) + 'ばんめに 明《あか》るい 星《ほし》'; } }; easy = true; }
-    else { l = mix([v].concat(mix(Object.keys(KA).filter(function (z) { return z !== v; })).slice(0, 3))); r = { q: '<b>' + KA[v][0] + '</b>を うとう', h: KA[v][1], n: function (i) { return KA[l[i]][0]; } }; }
+    else if (k === 'hikari') { l = mix([0, 1, 2, 3]); r = { q: '<b>いちばん 明《あか》るい 星《ほし》</b>を うとう', h: 'この 地図《ちず》では、大《おお》きいほど 明《あか》るい 星《ほし》', no: 'もっと 大《おお》きい 星《ほし》を さがそう', n: function (i) { return (l[i] + 1) + 'ばんめに 明《あか》るい 星《ほし》'; } }; easy = true; }
+    else { l = mix([v].concat(mix(Object.keys(KA).filter(function (z) { return z !== v; })).slice(0, 3))); r = { q: '<b>' + KA[v][0] + '</b>を うとう', h: KA[v][easy ? 2 : 1], n: function (i) { return KA[l[i]][0]; } }; }
     r.k = k; r.l = l; r.a = l.indexOf(v); r.easy = easy || k === 'new'; return r;
   }
   root.HosiHiko = function (A, H) {   // H：{ C, put, geo, kn, read, still }
@@ -52,7 +52,7 @@
     function next() {
       S.ph++; S.pt = 0; S.q = null; S.mv = false; S.dw = 0; S.got = 0; var k = S.l[S.ph]; pl.forEach(function (m) { m.visible = false; }); if (k === undefined) { var e = S.end; me.on = false; g.visible = false; S = null; X.el.classList.remove('hz-f'); e(); return; }
       if (k === 'ishi') { S.n = 0; S.c = 0; say('隕石《いんせき》を うとう！', '左《ひだり》の 丸《まる》で ねらうよ。たまは 自動《じどう》で 出《で》るよ', S.ph === 1); }
-      else if (typeof k === 'number') { S.q = mon(S.mon[k], S.easy); for (var i = 0; i < 4; i++) { draw(i, S.q); pl[i].visible = true; pl[i].userData.no = false; } say(S.q.q, S.q.easy ? S.q.h : 'どれかな？ ねらって 止《と》まると うつよ', true); X.snd('friend'); }
+      else if (typeof k === 'number') { S.q = mon(S.mon[k], S.easy); for (var i = 0; i < 4; i++) { draw(i, S.q); pl[i].visible = true; pl[i].userData.no = false; } say(S.q.q, (S.q.easy ? S.q.h : 'どれかな？') + '。ねらいを 1秒《びょう》 合《あ》わせると うつよ', true); X.snd('friend'); }
       else if (k === 'up') say('星《ほし》の 戦闘機《せんとうき》、はっしん！', '左《ひだり》の 丸《まる》で うごくよ', false); else say('ちゃくりく するよ', '', false);
     }
     function say(a, b, r) { me.t1 = a; me.t2 = b; if (r) H.read(); }
@@ -63,7 +63,7 @@
     function fire(i) {
       var q = S.q; shot(); S.dw = 0; S.mv = false; if (i < 0 || pl[i].userData.no || S.got) return; var m = pl[i], o = world(m.position.x, m.position.y, m.position.z);
       if (i === q.a) { S.got = 1e-3; X.burst(o.x, o.y, o.z, 30, 9); X.snd('get'); [659, 784, 1047].forEach(function (f, n) { X.later(function () { X.tone(f, 0.25, 0.11, 'triangle'); }, n * 90); }); X.msg('あたり！', 'ok dg', 1); me.t1 = '<b>' + q.n(i) + '</b>'; me.t2 = q.k === 'hikari' ? 'いちばん 明《あか》るい 星《ほし》だね' : q.h; }
-      else { m.userData.no = true; m.material.opacity = 0.28; X.tone(300, 0.2, 0.1, 'triangle', 230); q.miss = 1; me.t2 = 'それは ' + q.n(i) + '。さがすのは「' + q.h + '」'; H.read(); }
+      else { m.userData.no = true; m.material.opacity = 0.28; X.tone(300, 0.2, 0.1, 'triangle', 230); q.miss = 1; me.t2 = 'それは ' + q.n(i) + '。' + (q.no || 'さがすのは「' + q.h + '」'); H.read(); }
     }
     function place() {
       var k = Math.min(1, S.u), h = S.l[S.ph] === 'up' ? S.pt / 1.6 : S.l[S.ph] === 'down' ? 1 - S.pt / 1.7 : 1; h = Math.max(0, Math.min(1, h)); h = h * h * (3 - 2 * h); g.position.set(S.f[0] + (S.t[0] - S.f[0]) * k, 4 + h * 22, S.f[1] + (S.t[1] - S.f[1]) * k);
@@ -72,14 +72,14 @@
     me.tick = function (dt, pad) {
       if (!me.on) return; X.el.classList.add('hz-f'); var k = S.l[S.ph], hw = wide(), m = Math.hypot(pad.x, pad.y), small = S.easy, ask = typeof k === 'number'; S.pt += dt; S.tm += dt; S.u += ((S.ph + 1) / S.l.length - S.u) * (1 - Math.exp(-dt * 0.55)); if (k === 'down') S.u = Math.max(S.u, S.pt / 1.7); S.hurt = Math.max(0, S.hurt - dt); S.gap = Math.min(5.6, hw * 0.44); var sz = S.gap * 0.9, mx = S.gap * 1.62;
       // ねらい：左の丸。はなすと、もんだいの時は いちばん近い札へ、5・6さいの隕石は 近い石へ 寄る
-      S.vx += ((m > 0.15 ? pad.x : 0) - S.vx) * (1 - Math.exp(-dt * 9)); S.x += S.vx * mx * 1.25 * dt; if (m > 0.15 && !ask) S.y -= pad.y * 8 * dt; if (ask || m < 0.15) S.y -= S.y * (1 - Math.exp(-dt * 4)); if (m > 0.3 || ask && S.pt > 6) S.mv = true;   // もう答えの前に いる子は 動かさないので、読む時間の 後は うごかさなくても うつ
+      S.vx += ((m > 0.15 ? pad.x : 0) - S.vx) * (1 - Math.exp(-dt * 9)); S.x += S.vx * mx * 1.25 * dt; if (m > 0.15 && !ask) S.y -= pad.y * 8 * dt; if (ask || m < 0.15) S.y -= S.y * (1 - Math.exp(-dt * 4)); if (ask && S.pt < 0.9) { S.x *= Math.exp(-dt * 6); S.mv = false; } else if (m > 0.3) S.mv = true;   // もんだいの始めは まん中（2つの札の間）へ もどす。動かしていない子の分は うたない
 
-      var i = ask ? Math.max(0, Math.min(3, Math.round(S.x / S.gap + 1.5))) : -1; if (ask && m < 0.15 && S.mv) S.x += (lane(i) - S.x) * (1 - Math.exp(-dt * 8));
+      var i = ask ? Math.max(0, Math.min(3, Math.round(S.x / S.gap + 1.5))) : -1; if (i !== S.ln) { S.ln = i; S.dw = 0; } if (ask && Math.abs(pad.x) < 0.2 && S.mv) S.x += (lane(i) - S.x) * (1 - Math.exp(-dt * 8));
       if (!ask && small) { var n = rk.filter(function (r) { return r.on && r.q > 0.5 && r.q < 2; }).sort(function (a, b) { return a.q - b.q; })[0]; if (n) { S.x += (n.x - S.x) * (1 - Math.exp(-dt * 2.2)); S.y += (n.y - S.y) * (1 - Math.exp(-dt * 3)); } }
       S.x = Math.max(-mx, Math.min(mx, S.x)); S.y = Math.max(-3.2, Math.min(3.6, S.y)); var tap = pad.jump && !S.press; S.press = pad.jump;
       if (ask) {
-        if (S.got) { S.got += dt; pl.forEach(function (q, j) { if (j !== S.q.a) q.material.opacity = Math.max(0, q.material.opacity - dt * 2); }); if (S.got > 1.9) { next(); if (!me.on) return; } }
-        else { S.dw = S.mv && m < 0.15 && !pl[i].userData.no && Math.abs(S.x - lane(i)) < S.gap * 0.3 ? S.dw + dt : 0; if (S.dw >= 1 || tap) fire(i); var glow = S.pt > 13 || S.q.miss && S.pt > 8; if (glow) pl[S.q.a].material.color.set(Math.floor(S.pt * 3) & 1 ? '#fff2a0' : '#ffffff'); if (S.pt > 40) { next(); if (!me.on) return; } }   // だれも さわらない時は、だまって 先へ
+        if (S.got) { S.got += dt; pl.forEach(function (q, j) { if (j !== S.q.a) q.material.opacity = Math.max(0, q.material.opacity - dt * 2); }); if (S.got > (S.pt > 16 ? 3 : 1.9)) { next(); if (!me.on) return; } }
+        else { S.dw = S.mv && !pl[i].userData.no && Math.abs(S.x - lane(i)) < S.gap * 0.45 ? S.dw + dt : 0; if (S.dw >= 1 || tap && S.pt > 1.2) fire(i); if (!S.got && S.pt > 16) { S.got = 1e-3; me.t1 = 'こたえは <b>' + S.q.n(S.q.a) + '</b>'; me.t2 = S.q.h; H.read(); } }   // 16秒 たったら、答えを 見せて 先へ
       } else if (k === 'ishi') {
         S.c -= dt; if (S.n < 6 && S.c <= 0) { var r = rk.filter(function (r) { return !r.on; })[0]; if (r) { r.on = true; r.q = 2.3; r.x = (Math.random() * 1.7 - 0.85) * S.gap * 1.6; r.y = Math.random() * 5 - 2.2; r.s = 0.9 + Math.random() * 0.8; S.n++; S.c = 0.62; } }
         if ((S.sh -= dt) <= 0) { S.sh = 0.24; shot(); var hit = rk.filter(function (r) { return r.on && r.q < 2 && r.q > 0.35 && Math.abs(r.x - S.x) < 1.5 + r.s && Math.abs(r.y - S.y) < 1.5 + r.s; }).sort(function (a, b) { return a.q - b.q; })[0]; if (hit) { hit.on = false; var o = world(hit.m.position.x, hit.m.position.y, hit.m.position.z); X.burst(o.x, o.y, o.z, 16, 7, ['#ffd84a', '#ff9a5a', '#b9aec8']); X.noise(0.14, 0.12, 500); } }
