@@ -138,15 +138,16 @@ table{border-collapse:collapse;width:100%;font-size:16px;min-width:560px}td,th{b
     if (window.Yoru && Yoru.late && Yoru.late()) { show('<div class="say">もうすぐ よるだよ。<br>あした ひこうね。</div><button class="go" id="g">もどる</button>'); $('#g').onclick = top; return; }
     b.disabled = true; try { await open(); } catch (e) { if (e.message === 'gone') { b.disabled = false; return; } mark('begin ' + e.name + ' ' + e.message); close(); if ($('#er')) { $('#er').hidden = false; $('#er').innerHTML = why(e); b.disabled = false; } return; }
     if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { if (mic) lock = l; else l.release(); }).catch(function () {});   // ひいている間に画面が消えないように
-    cur = { at: Date.now(), k: D.set.k, d: D.set.d, r: [], more: 0, mood: null, dbg: { at: Date.now(), hz: mic.A.sampleRate, vol: 0, sh: 0, n: 0 } }; round();
+    cur = { at: Date.now(), k: D.set.k, d: D.set.d, r: [], more: 0, mood: null, dbg: { at: Date.now(), hz: mic.A.sampleRate, set: setting(), vol: 0, sh: 0, n: 0, s5: [] } }; round();
   }
+  function setting() { try { var g = mic.s.getTracks()[0].getSettings(); return [g.echoCancellation, g.noiseSuppression, g.autoGainControl].map(function (x) { return x == null ? '-' : +x; }).join(''); } catch (e) { return ''; } }   // 声むけの加工が本当に切れているか
   function level(v) { return Math.max(0, Math.min(100, Math.round((20 * Math.log10(v + 1e-6) + 74) * 2.2))); }   // 音の大きさの棒。実機（12-28、iPad 第6世代）の静かな部屋が 0.0002 くらい＝ほぼ0、0.03 でいっぱい
   function round() {
     var s = D.set, no = cur.r.length + 1, R = { sec: 0, n: 0, hard: null }, l = [], t0 = 0, last = 0, was = 0, side = 1, asked = false, still = matchMedia('(prefers-reduced-motion:reduce)').matches;
     show('<div class="stage" id="st"><img class="i" src="' + PET[s.p][1] + 'idle.webp" alt=""><img class="j" src="' + PET[s.p][1] + 'joy.webp" alt=""></div><div class="say" id="sy">' + (no === 1 ? 'きいてるよ。どうぞ！' : 'もう1かい、どうぞ！') + '</div><div class="vu" aria-hidden="true"><span>🎤</span><b><i id="vu"></i></b></div><canvas id="cv" aria-hidden="true" hidden></canvas><div id="ak" class="ph"></div><div class="foot"><button class="sub" id="x">やめる</button></div>', 'play');
     var st = $('#st'), sy = $('#sy'), ak = $('#ak'), cv = $('#cv'), vu = $('#vu');
     var keep = function (h) { cur.now = null; R.hard = h; R.sec = Math.round(R.sec); cur.r.push(R); (cur.pat = cur.pat || []).push(l); };
-    cur.now = { R: R, keep: keep }; var from = now(), sv = 0, more = 0, end = function () { clearInterval(tick); if (R.n > 2) keep(null); if (cur.r.length) finish(); else top(); };
+    cur.now = { R: R, keep: keep }; var from = now(), sv = 0, s5 = 0, more = 0, end = function () { clearInterval(tick); if (R.n > 2) keep(null); if (cur.r.length) finish(); else top(); };
     $('#x').onclick = end;
     var ask = function () {
       asked = true; more = 0; sy.textContent = 'ひけたね。どうだった？'; ak.innerHTML = '<div class="row ask"><button data-h="0">😊 うまく いった</button><button data-h="1">🤔 むずかしかった</button></div>';
@@ -155,7 +156,8 @@ table{border-collapse:collapse;width:100%;font-size:16px;min-width:560px}td,th{b
     listen(function (r, t) {
       if ([window.Yoru, window.Rimocon, window.Ochi].some(function (o) { return o && o.on && o.on(); })) return away();   // 夜・親のリモコン・止める画面が出たら、マイクを止める
       if (t - (last || from) > AWAY) return end();                          // だれもいない時に、マイクと画面をつけたままにしない
-      cur.dbg.vol = Math.max(cur.dbg.vol, +r.vol.toFixed(4)); cur.dbg.sh = Math.max(cur.dbg.sh, +r.share.toFixed(2));
+      cur.dbg.vol = Math.max(cur.dbg.vol, +r.vol.toFixed(6)); if (t - s5 > 5 && cur.dbg.s5.length < 12) { s5 = t; cur.dbg.s5.push([+r.vol.toFixed(6), +r.room.toFixed(6), cur.dbg.n, r.on ? 1 : 0]); }   // 5秒ごとの［大きさ・部屋の音・音の数・弾いているか］
+      cur.dbg.sh = Math.max(cur.dbg.sh, +r.share.toFixed(2));
       if (r.hit) cur.dbg.n++; if (t - sv > 3) { sv = t; D.last = cur.dbg; save(); } vu.style.width = level(r.vol) + '%'; if (sy.dataset.s === 'm') { sy.dataset.s = ''; sy.textContent = 'きいてるよ。どうぞ！'; }   // 何も聞き分けられなくても、大きさの数字は残す
       if (r.hit) { more++; if (!t0) t0 = t; R.n++; l.push([t - t0, 69 + 12 * Math.log2(r.hz / 440)]); cv.hidden = false; draw(cv, l); if (!still && st.animate) { side = -side; st.animate([{ transform: 'none' }, { transform: 'translateY(-9%) rotate(' + side * 7 + 'deg)' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' }); } }
       st.classList.toggle('dance', r.on); if (r.on) { if (was) R.sec += t - was; was = last = t; if (asked && more > 1) { asked = false; ak.innerHTML = ''; } if (!asked && sy.dataset.s !== '1') { sy.dataset.s = '1'; sy.textContent = '♪ ♪ ♪'; } } else { was = 0; sy.dataset.s = ''; }
