@@ -3,7 +3,7 @@
 //  光る石は、問題を1つ解くと 取れる（1日に1回、また出る）。ほった所には、土地と同じように ブロックや家具を置ける（持っている数は 土地と いっしょに数える）
 (function (root) {
   'use strict';
-  var FL = [13, 8, 3], A = 13, B = 17, UP = [15, 13], DN = [17, 15], ORE = 5, HATCH = [6.5, 18];   // FL＝階の床の上（マス）、A〜B＝はしごの部屋、ORE＝1つの階に出る光る石、HATCH＝外の入口（道の上）
+  var FL = [13, 8, 3], A = 13, B = 17, UP = [15, 13], DN = [17, 15], ORE = 5, HATCH = [9, 21.5], OUT = [6.4, 21.4];   // FL＝階の床の上（マス）、A〜B＝はしごの部屋、ORE＝1つの階に出る光る石、HATCH＝外の入口（道の南の草の上。道の上だと、通るだけで入ってしまう）、OUT＝出てくる所
   function rnd(s) { return function () { s = s * 16807 % 2147483647; return s / 2147483647; }; }
   // はじめの形：全部 土と岩。はしごの部屋だけ空いている
   function fill(C, a) {
@@ -16,7 +16,11 @@
     var r = rnd(seed % 2147483646 + 1), n = 0; r(); FL.forEach(function (f) {
       var have = 0, x, z, k, near = false; for (x = 1; x < 31; x++) for (z = 1; z < 31; z++) { var b = w.info(x, f, z); if (b && b.ore) { have++; if (Math.hypot(x - 15, z - 15) < 8) near = true; } }
       for (k = 0; k < 400 && have < ORE; k++) { var a = r() * 6.283, d = near ? 6 + r() * 9 : 4.5 + r() * 2.5; x = Math.round(15 + Math.cos(a) * d); z = Math.round(15 + Math.sin(a) * d); if (x < 2 || x > 29 || z < 2 || z > 29) continue; var p = w.info(x, f, z), q = w.info(x, f + 1, z); if (!p || !q || !p.nat || !q.nat || p.hard || q.hard || p.ore) continue; w.nature(x, f, z, C.KEY.n_hikari.id * 4); have++; n++; near = true; }
+      // 全部ほってしまった階では、空いている床の上に出す（はしごの部屋と、そのまわりは あけておく）
+      for (k = 0; k < 900 && have < ORE; k++) { x = 2 + Math.floor(r() * 28); z = 2 + Math.floor(r() * 28); if (x >= A - 1 && x <= B + 1 && z >= A - 1 && z <= B + 1 || w.id(x, f, z) || w.id(x, f + 1, z) || !w.id(x, f - 1, z)) continue; w.nature(x, f, z, C.KEY.n_hikari.id * 4); have++; n++; }
     }); return n;
   }
-  root.TochiChika = { FL: FL, A: A, B: B, UP: UP, DN: DN, ORE: ORE, HATCH: HATCH, fill: fill, grow: grow }; if (typeof module !== 'undefined' && module.exports) module.exports = root.TochiChika;
+  // はしごで着く所（人の高さ2マス）。ここには 何も置けない＝着いた時に うまらない
+  function way(x, y, z) { return (x === 15 && z === 15 || x === 16 && z === 16) && FL.some(function (f) { return y === f || y === f + 1; }); }
+  root.TochiChika = { OUT: OUT, way: way, FL: FL, A: A, B: B, UP: UP, DN: DN, ORE: ORE, HATCH: HATCH, fill: fill, grow: grow }; if (typeof module !== 'undefined' && module.exports) module.exports = root.TochiChika;
 })(typeof window !== 'undefined' ? window : globalThis);
