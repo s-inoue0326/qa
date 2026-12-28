@@ -169,10 +169,11 @@
       if (p) Object.keys(W.tg).forEach(function (k) { var a = pos(k), d = Math.hypot(a[0] - p.x, a[2] - p.z), c = W.tg[k]; c.visible = on && d < 20 && c.position.distanceTo(X.cam.position) > 4; });
       if (on && !X.still && Math.random() < dt * 5) { var q = AT.onsen; if (Math.hypot(q[0] - p.x, q[1] - p.z) < 24) X.dot(q[0] + (Math.random() < 0.5 ? -1.9 : 1.9), 4.7, q[1] + 0.5, 0, 1.1, 0, 0.3, '#ffffff', 1.4, 0); }
     }
+    function free() { var o = cur(); return !!(W && !A.busy && !A.tipOn && !(p.ride && p.ride.f) && !(o && o.ok && !W.seeds[o.r])); }   // 「問題の間」（js/aida.js）が問題を出してよい時か。説明を読んでいる間・答えの台の上・たねが出る前は 出さない
     function hand() { return null; }   // 止まれば 決まるので、ジャンプの手本は いらない
     function say() { var o = cur(); if (!o) return 'ぜんぶ みつけた！'; var l = lead(o); return (l[0] + '。' + l[1] + '。').replace(/<[^>]*>/g, '').replace('？。', '？ '); }
     // 宝箱を置かない所：道の まん中は よい。田畑・台の前・広場の床の絵の上は だめ
     function off(x, z) { return KS.some(function (k) { var q = AT[k]; return Math.abs(x - q[0]) < 3.6 && z > q[1] - 3.2 && z < q[1] + 4.6; }) || Math.abs(x) < 4 && z > 15; }
-    return { ids: ID, puz: PUZ, gen: C.make, build: build, setup: setup, zones: {}, guide: function () { return ''; }, go: {}, tick: tick, spin: spin, hand: hand, say: say, cur: cur, pos: pos, map: map, off: off, AT: AT, end: function () { btn.remove(); X.el.classList.remove('mi-nh', 'mi-ks', 'mi-mc'); X.el.style.removeProperty('--qb'); } };
+    return { ids: ID, puz: PUZ, gen: C.make, build: build, setup: setup, zones: {}, guide: function () { return ''; }, go: {}, tick: tick, spin: spin, free: free, hand: hand, say: say, cur: cur, pos: pos, map: map, off: off, AT: AT, end: function () { btn.remove(); X.el.classList.remove('mi-nh', 'mi-ks', 'mi-mc'); X.el.style.removeProperty('--qb'); } };
   }
 })(window);

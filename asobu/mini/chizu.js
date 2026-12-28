@@ -160,9 +160,10 @@
       if (p) Object.keys(W.tg).forEach(function (k) { var a = at(+k); var d = Math.hypot(a[0] - p.x, a[1] - p.z); W.tg[k].visible = d > 8 && d < 22; });
       if (p && W.fg) W.fg.forEach(function (f) { f[1].visible = f[2].visible = Math.hypot(f[0][0] - p.x, f[0][1] - p.z) < 40; });
     }
+    function free() { var o = cur(); return !!(W && !A.busy && !A.tipOn && !(p.ride && p.ride.f) && !(o && o.ok && !W.seeds[o.r]) && !(NR && NR.on) && !(HT && HT.on)); }   // 「問題の間」（js/aida.js）が問題を出してよい時か。説明を読んでいる間・答えの台の上・たねが出る前は 出さない
     function hand() { return null; }   // 止まれば 決まるので、ジャンプの手本は いらない
     function say() { var o = cur(), nr = NR && NR.on ? NR.say() : ''; if (nr) return nr; if (!o) return 'ぜんぶ みつけた！'; var l = lead(o); return (l[0] + '。' + l[1] + '。').replace(/<[^>]*>/g, ''); }
     return { GR: GR, at: at, wide: M.w, off: function (x, z) { var d = D.deck; return x > d[0] - 2.5 && x < d[1] + 3.5 && z > d[2] - 2 && z < d[3] + 4 || (W.fg || []).some(function (f) { return Math.hypot(f[0][0] - x, f[0][1] - z) < 4; }); },   // off＝宝箱を置かない所（始まりの木の床・国旗）
-      ids: ID, puz: PUZ, gen: function (lv) { return { l: C.make(lv), seen: first(), at: C.START }; }, build: build, setup: setup, zones: {}, guide: function () { return ''; }, go: {}, tick: tick, spin: spin, hand: hand, say: say, cur: cur, map: map, help: help, hito: HT, nori: NR, end: function () { if (NR) NR.stop(); if (HT) HT.end(); btn.remove(); if (box.nhF) box.nhF.remove(); X.el.classList.remove('mi-nh'); } };
+      ids: ID, puz: PUZ, gen: function (lv) { return { l: C.make(lv), seen: first(), at: C.START }; }, build: build, setup: setup, zones: {}, guide: function () { return ''; }, go: {}, tick: tick, spin: spin, free: free, hand: hand, say: say, cur: cur, map: map, help: help, hito: HT, nori: NR, end: function () { if (NR) NR.stop(); if (HT) HT.end(); btn.remove(); if (box.nhF) box.nhF.remove(); X.el.classList.remove('mi-nh'); } };
   };
 })(window);

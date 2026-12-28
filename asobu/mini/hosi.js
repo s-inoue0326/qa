@@ -214,8 +214,9 @@
       var tk = W.q.l.filter(function (o) { return o.k === 'toki'; })[0], up = !!(tk && (tk.saw || tk.ok)); W.pic.forEach(function (m) { m.visible = up; m.userData.b.off = !up; });
       if (p) W.bt.visible = !V && !!o && o.k === 'toki' && vu < 0.3 && Math.hypot(BTN[0] - p.x, BTN[2] - p.z) > 2.4; if (p) Object.keys(W.tg).forEach(function (k) { var s = BY[k]; W.tg[k].visible = on && vu < 0.3 && Math.hypot(s.x - p.x, s.z - p.z) < 16 && W.tg[k].position.distanceTo(X.cam.position) > 4; });
     }
+    function free() { var o = cur(); return !!(W && !A.busy && !A.tipOn && !(p.ride && p.ride.f) && !(o && o.ok && !W.seeds[o.r]) && !HK.on && !V && vu === 0); }   // 「問題の間」（js/aida.js）が問題を出してよい時か。説明を読んでいる間・答えの台の上・たねが出る前は 出さない
     function hand() { return null; }   // 止まれば 決まるので、ジャンプの手本は いらない
     function say() { if (HK.on) return (HK.t1 + '。' + HK.t2 + '。').replace(/<[^>]*>/g, '').replace(/([？！])。/g, '$1'); var o = cur(); if (!o) return 'ぜんぶ みつけた！'; var l = lead(o).map(function (t) { return t.replace('✈', 'ひこうき'); }); return (l[0] + '。' + l[1] + '。').replace(/<[^>]*>/g, '').replace(/？。/g, '？'); }
-    return { ids: ID, puz: PUZ, gen: C.make, build: build, setup: setup, zones: {}, guide: function () { return ''; }, go: {}, tick: tick, spin: spin, hand: hand, say: say, cur: cur, goal: goal, area: area, BTN: BTN, PL: PL, BY: BY, look: look, get view() { return V; }, hiko: HK, fly: fly, end: function () { wipe(); fb.remove(); HK.stop(); X.el.classList.remove('hz-f'); X.el.classList.remove('mi-nh', 'mi-ks', 'hz-b', 'hz-v'); X.el.style.removeProperty('--qb'); } };
+    return { ids: ID, puz: PUZ, gen: C.make, build: build, setup: setup, zones: {}, guide: function () { return ''; }, go: {}, tick: tick, spin: spin, free: free, hand: hand, say: say, cur: cur, goal: goal, area: area, BTN: BTN, PL: PL, BY: BY, look: look, get view() { return V; }, hiko: HK, fly: fly, end: function () { wipe(); fb.remove(); HK.stop(); X.el.classList.remove('hz-f'); X.el.classList.remove('mi-nh', 'mi-ks', 'hz-b', 'hz-v'); X.el.style.removeProperty('--qb'); } };
   }
 })(window);
