@@ -97,7 +97,7 @@
       }
       if (!canUse(R, u, id)) id = 'tap'; var m = find(R.moves, id);
       if (m.skip && foe.boss) { ev.push([who, id, 'nosleep']); return; }                                                 // ボスには きかない。MPも へらない
-      if (!act.ren) mpAdd(u, -mpCost(u.s, m));   /* 連携わざは MPを使わない */
+      if (!act.ren) mpAdd(u, -mpCost(u.s, m, R));   /* 連携わざは MPを使わない */
       if (m.revive) { var dn = [B.hero, B.friend].filter(function (x) { return x.hp <= 0; })[0]; if (dn) dn.hp = Math.round(dn.s.hp * m.revive); else u.hp = Math.min(u.s.hp, u.hp + Math.round(u.s.hp * m.revive)); ev.push([who, id, 'revive']); return; }
       if (m.shield) { B.shield = { rate: m.shield, left: m.turns }; if (m.cover) B.shield.cover = who; if (m.back) B.shield.back = m.back; ev.push([who, id, 'shield']); return; }              // 相手の攻撃が left 回ぶん 弱くなる。cover＝その間、攻撃は全部この技を使った側が受ける。back＝漢字で防いだ分の何割かを、相手に返す
       if (m.up) { B.up = m.up; ev.push([who, id, 'up']); return; }                                                       // 次の攻撃1回が 強くなる
