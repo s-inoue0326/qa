@@ -64,7 +64,7 @@
   function live() { return !LOCAL || !!read().test; }
   function now() { return Date.now() + off; }
   function free() { try { return !!(O && O.free && O.free()); } catch (e) { return false; } }
-  function st() { var s = live() ? state(now(), read()) : { left: Infinity, dark: 0, why: '', then: '', next: 0 }; if (MODE === 'cam' && s.left <= 0 && mem('kids_ycam') === String(s.stop)) { s.left = Infinity; s.why = ''; } return s; }   // kids_ycam＝大人が確認を通して「紙を撮る」を選んだ夜。撮るページだけ開く（このタブ・今夜だけ。ゲームは夜のまま）
+  function st() { var s = live() ? state(now(), read()) : { left: Infinity, dark: 0, why: '', then: '', next: 0 }; if (MODE === 'cam' && s.left <= 0 && mem('kids_ycam') === String(s.stop)) { s.left = Infinity; s.why = ''; } if (s.why === 'waku' && root.Rimocon && Rimocon.keep && Rimocon.keep()) { s.left = Infinity; s.why = ''; } return s; }   // kids_ycam＝大人が確認を通して「紙を撮る」を選んだ夜。撮るページだけ開く（このタブ・今夜だけ。ゲームは夜のまま）
   // 端末の時計を、ページの届いた時刻（同じサーバーの Date）とくらべる。15分までのずれは、端末の時計のまま
   function clock() {
     if (Date.now() - asked < 5 * MIN && Date.now() >= asked) return; asked = Date.now(); var t0 = Date.now(); if (!live()) return;
@@ -142,7 +142,7 @@
   function close() { if (box) box.remove(); box = null; var f = shut; shut = null; if (f) try { f(); } catch (e) { console.error(e); } }
   function show(anim) {
     var s = st(); close(); kind = s.why || 'yoru'; shown = s.next; if (!on) day = Math.floor((now() + JST) / DAY); on = true;
-    if (kind === 'waku' && O && O.out) try { shut = O.out(shown) || function () {}; } catch (e) { console.error(e); } if (!shut) { box = build(anim); H.appendChild(box); } setTimeout(function () { H.classList.toggle('yrl', on); }, anim ? 1700 : 0);   // yrl＝下の絵をかくして、描かせない
+    var out = O && O.out || root.Rimocon && Rimocon.out; if (kind === 'waku' && out) try { shut = out(shown) || function () {}; } catch (e) { console.error(e); } if (!shut) { box = build(anim); H.appendChild(box); } setTimeout(function () { H.classList.toggle('yrl', on); }, anim ? 1700 : 0);   // yrl＝下の絵をかくして、描かせない
     var n = D.getElementById('yrs'); if (n) n.remove(); still(true); }
   var held = false; function still(v) { if (!root.Clock || !Clock.pause) return; if (v) { if (!Clock.paused) { held = true; Clock.pause(true); } } else if (held) { held = false; Clock.pause(false); } }   // ほかの板が止めていた時は、もどさない
   function hide() { if (!on) return; on = dirty = false; H.classList.remove('yrl'); close(); still(false); if (root.Yomi) Yomi.stop(); var l = waits; waits = []; l.forEach(function (f) { f(); }); }
