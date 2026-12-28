@@ -90,6 +90,7 @@
       else if (k === 'guard') { tone(1180, 0, 0.25, 'triangle', 0.16); tone(1770, 0, 0.3, 'triangle', 0.08); noise(0.06, 0.2, 3000); }
       else if (k === 'dodge') tone(420, 0, 0.18, 'sine', 0.16, 1300);
       else if (k === 'charge') tone(110, 0, 0.6, 'sawtooth', 0.08, 330);
+      else if (k === 'gu') { tone(95, 0, 0.22, 'sawtooth', 0.09, 62); tone(78, 0.24, 0.16, 'sawtooth', 0.08, 110); tone(105, 0.42, 0.34, 'sawtooth', 0.09, 58); }   // おなかの鳴る音
       else if (k === 'heal') seq([523, 659, 880, 1047], 0.07, 0.2, 'sine', 0.12);
       else if (k === 'dig') { noise(0.09, 0.35, 900); tone(180, 0, 0.08, 'square', 0.05, 90); }
       else if (k === 'get') seq([784, 1175], 0.07, 0.14, 'triangle', 0.13);

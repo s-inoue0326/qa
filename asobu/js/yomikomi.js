@@ -32,10 +32,17 @@
   function b64(b) { var u = new Uint8Array(b), s = ''; for (var i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); }
   async function photo(p) { return B[p.rid0] || (B[p.rid0] = await Pack.get('yomu:' + p.rid0)); }
 
+  // ゲームが印刷した紙（「問題を出す」と、親のリモコンの紙）なら、似た問題ではなく、印刷した問題をそのまま出す。紙に書いた答えの答え合わせになり、前の紙ともくらべられる
+  async function dasu(p, J) {
+    if (J.all || !(p.raw.src || []).length) return; var s = await Yomu.kid(J.w), x = Hantei.mine(s && s.ds, p.raw.src);
+    if (!x) try { var r = await fetch((/\/toru\//.test(location.pathname) ? '../../' : '../') + 'enkaku/kami/mondai.json', { cache: 'no-cache' }); x = r.ok ? Hantei.mine(await r.json(), p.raw.src) : null; } catch (e) { console.error(e); } if (!x) return;
+    p.raw = Object.assign({}, p.raw, { t: x.t, n: x.l.length, q: x.l.map(function (y) { return y.slice(2, 7); }), extra: [], m: [], skip: 0, kind: '', bk: '', pg: '', out: 1 });
+  }
+
   // 1枚を、できるところまで進める。どこで止まっても、残した様子（raw など）から続けられる
   async function work(p, J) {
     try {
-      if (!p.raw) { var ph = await photo(p); if (!ph) throw Object.assign(new Error('写真を読めませんでした。もう一度撮ってください。'), { lost: 1 }); p.raw = await call('toMake', [{ img: [b64(ph.b)], g: J.g || 1, same: !!J.same, books: (await Pack.books()).map(function (b) { return { id: b.id, t: b.t }; }) }], p.rid); await keep(); }
+      if (!p.raw) { var ph = await photo(p); if (!ph) throw Object.assign(new Error('写真を読めませんでした。もう一度撮ってください。'), { lost: 1 }); p.raw = await call('toMake', [{ img: [b64(ph.b)], g: J.g || 1, same: !!J.same, books: (await Pack.books()).map(function (b) { return { id: b.id, t: b.t }; }) }], p.rid); await dasu(p, J); await keep(); }
       if (p.st !== 'wait') return; if (p.raw.kind === 'cover') { p.bk = await Pack.addBook(Object.assign({}, p.raw.book, { id: p.raw.bk || 'b' + hex(4) })); p.st = p.bk ? 'book' : 'ng'; if (p.bk) { await cover(p).catch(function (e) { console.error(e); }); await after(p, J); } if (!p.bk) p.why = '表紙を読めませんでした。中のページを撮ってください。'; return; }
       if (p.raw.kind && !(p.raw.q || []).length) { p.st = J.all ? 'ng' : Hantei.easy(J.g, p.raw.grade || 1) && !p.pass ? 'easy' : 'play'; if (J.all) p.why = '点つなぎ・めいろの紙は、iPadの「宿題を食べさせる」で撮ると遊べます。'; return; }
       var no = p.pass ? '' : await one(function () { return judge(p, J); }); if (no) { p.st = no; return; } if (p.st !== 'wait') return; await make(p, J);
@@ -58,7 +65,7 @@
     p.f = f; if (J.all) return Hantei.find(f, Pack.all().map(function (x) { return x.id; }), fps) ? 'had' : Hantei.easy(J.g, p.raw.grade || 0) ? 'low' : '';
     var s = await Yomu.kid(J.w), P = s && s.pack || {}, own = P.own || {}, id = Hantei.find(f, Object.keys(own).filter(function (x) { return !Pack.out(x); }).sort(function (a, b) { return own[a] - own[b]; }), fps), k, st;
     if (id && id !== p.id) { await Pack.own(); k = Pack.all().filter(function (x) { return x.id === id; })[0]; st = (P.st || {})[id] || {}; if (k && k.q.some(function (x, i) { return x && !st[i]; })) { p.id = id; p.used = 1; p.n = k.q.length; p.st = 'ok'; return ''; } return 'same'; }
-    return Hantei.easy(J.g, p.raw.grade || 0) ? 'easy' : await think(p, J, P, own);
+    if (p.raw.out) return ''; return Hantei.easy(J.g, p.raw.grade || 0) ? 'easy' : await think(p, J, P, own);
   }
   // 裏のAIに、前の紙と比べてもらう。返事が無い時（電波・中継が古い・使いすぎ）は、上の決まりだけで進める（判定が止まっても、宿題は止めない）
   async function think(p, J, P, own) {
