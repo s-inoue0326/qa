@@ -25,7 +25,7 @@ var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIC
     var L = [['左を向いて左', -1, 0, 'left'], ['下を向いて左', -1, 0, 'down'], ['下を向いて上', 0, -1, 'down'], ['上を向いて右', 1, 0, 'up'], ['上を向いて下', 0, 1, 'up'], ['ねている敵', -1, 0, 'down', 0]];
     for (var i = 0; i < L.length; i++) { await set(L[i]); await A(); await see(L[i][0] + '_ボタン'); await set(L[i]); await on(L[i]); await see(L[i][0] + '_さわる'); }
     await set(L[1]); var b = await p.locator('.pad').boundingBox(); await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await p.mouse.down(); await p.mouse.move(b.x + 18, b.y + b.height / 2, { steps: 4 }); await p.waitForTimeout(700); await p.mouse.up(); await see('スティックを倒したまま');
-    await p.evaluate(function () { document.querySelector('#och').click(); }); await p.waitForSelector('.oc'); await p.waitForTimeout(900); await p.locator('.oc .ocg button').click(); await p.waitForFunction(function () { return !document.querySelector('.oc'); }); await set(L[2]); await A(); await see('ひとやすみの後');
+    await p.evaluate(function () { Ochi.open('swing'); }); await p.waitForSelector('.oc.ok'); await p.locator('.oc').click(); await p.waitForFunction(function () { return !document.querySelector('.oc'); }); await set(L[2]); await A(); await see('しずかに止めた後');
     await open(); await set(L[3]); await A(); await see('開き直した後'); await cx.close();
   })); console.log(bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0);
 })().catch(function (e) { console.log('とまった', String(e.stack).slice(0, 600)); process.exit(1); });

@@ -169,6 +169,26 @@
 - 5・6さい（段 k）は計算なし：雪だまを同じ数だけ のせる、短い氷の道、低いつみき、短いすず。
 - 問題を直したら `node asobu/mini/test/shima2.js`。通しは共有フォルダの `点検/shima2_bot.js`（`node shima2_bot.js '?g=2' b [wrong|snap]`）。**実物の iPad 第6世代の速さは まだ確かめていない。すずの記憶の練習が 勉強全体に効くという証拠は弱い（遊びとして入れた）。**
 
+### 島の床の絵・紙の問題・花のおり（2026-12-28、本人の依頼）
+- 床の絵：島の側が `yuka: { なぞの名前: [x, z, 幅, 向き, のび] }` を返すと、`bun.js` の `YUKA[島の id]` の絵と文が 床に出る（`start`＝始まりの場所、`_k`＝5・6さい、`_p`＝紙の問題の時）。途中で文がちがう時は `yukaStep(名前)`。たねを取ると消える。その場で1枚だけ置く時は `A.yuka(x, z, { e: ['kid', 'seed'], t: '12文字まで', w, yaw, deep, y, stand })`。
+- 紙の問題（小学生だけ）：`X.opt.kami` があれば、計算や数を答える なぞ（数の橋・きまりの石・てんびん・石の時計・たまご・貝の合わせて）は、オレンジの台に とびのると 宿題の問題が出る形になる。`if (A.paper) A.desk(名前, x, z, 何問, 解けた時)`。言葉は `kami: { なぞの名前: '…' }`。返事が null（紙が無い）なら `W.q.nk` を立てて、今までの なぞに作り直す。手や目で考える なぞ（カメの道・もよう・氷・つみき・すず・化石・まねっこ・あみだ・鏡・宝の地図）は残す。ならんだ敵も、数の札でなく 大きさの順になる。点検は index.html の `?kami`。
+- カメの花：カメが着くまで おりの中・うすい色で、はいれない。そばへ行くと「カメを まってるよ」。
+- 5・6さいの `A.tip` は声でも言う（だまる時は3つ目に true）。小学生にも言う時は 'yomu'。
+
+## 「きょうりゅうの アイランド」（`shima3.js`・`shima3_core.js`、3つ目の島）
+- たね：道の先・頭の骨の中（入るとすける）・首の長い恐竜の頭に乗って岩の上・空とぶ恐竜に乗って沖の島／化石パズル・石の時計・まねっこラプトル・たまごはこび。
+- 化石パズル＝とびのると石が右へ90度まわる（学年が上がると となりもいっしょに回る＝逆にたどって考える）。石の時計＝数字の石にとびのると針が動く（5・6さいは見本と同じ向き、1年 時・半、2年 5分きざみ、3年 ○分後、4年 ○分前）。まねっこ＝自分が1ます動くと恐竜も動く（同じ・左右はんたい・90度まわした向き）。たまご＝答えが同じ巣へ頭にのせて運ぶ（●の数、たし・ひき、九九、わり算、分数と小数）。
+- まちがえても たまごは元の場所へ戻るだけ。たくさん回しても合わない時は、次にふむ石（または合っている石）が黄色になる。たまごを持って走る時は ほかのたまごに さわっても持ちかえない（止まった時だけ）。
+- 敵のならびは `ROW.rev: 1` で「大きい順」。火口に入ると外へとび出す（けがはしない）。
+- 問題を直したら `node asobu/mini/test/shima3.js`。通しは共有フォルダの `点検/shima3_bot.js`。**実物の iPad 第6世代の速さは まだ確かめていない（描く回数は雪の島の約1.3倍）。**
+
+## 「うみの アイランド」（`shima4.js`・`shima4_core.js`、4つ目の島）
+- まるい島6つを木の橋でつないだ海。たね：まん中の島・しずんだ船の見はり台・クジラのしおふきで上がる岩・クラゲ3びきで はねて行く岩／あみだの水の道・かがみの光・宝の地図・貝の なかまさがし。
+- あみだ＝横の橋をかけてから ▶、アヒルが同じ色の うきわへ着けば正解（考えてから試す）。かがみ＝とびのると鏡が90度まわり、光の道がその場で変わる。宝の地図＝5・6さいは絵の地図、1年「みぎへ3 おくへ2」、2年3つの指示、3年 よこ・たての番号、4年 方角と1ます10m。はずれても「あと 何ます」（たて＋よこ）が手がかりになる。貝＝神経衰弱、あわせて10・100・1000・1（5・6さいは同じしるし）。
+- 何度もうまくいかない時は、直す橋・回す鏡が光る。問題は全部、解けることを確かめてから出す（`node asobu/mini/test/shima4.js`）。通しは共有フォルダの `点検/shima4_bot.js`。
+- 島の絵・数字を描いた板は `shima_base.js` の `A.canvas・tex・face・quad・join`（作った物は `W.tx` に入り、島を作り直す時に自動で消える）。
+- **実物の iPad 第6世代の速さは まだ確かめていない（描く回数 約110、三角形 約6万）。**
+
 ## すいすい グライダー（`sora.js`・`sora_core.js`、13本目）
 - 3Dの空を飛ぶ。左で向き・上下、右のボタンで はやく。負け・時間切れ・点へらしは無い。島や建物には ぶつからず よける。遠くへ行くと風が もどす。
 - お仕事5つ：輪→手紙→輪→手紙→ふうせん（おまけ、問題は無い）。輪は「きまりを見つけて つづきの数を順に」。手紙は「地図のしるし（1・2年。2年は目印の無い島）」「目印から方角へ いくつ目（3・4年。4年は八方位か2つ目）」。5・6さい（段 k）は 1→5 の順と、同じ絵の島で、計算なし。
@@ -219,6 +239,30 @@
 - 葉の中の部屋は、地面の下の土の中に かくしてある（`level()` が 9）。入口は葉の「なかへ」の台（気こう）。
 - 水や つぶから とんで台に下りた時も「のった」にする（`tick` の `W.up`）。
 - 点検：`node asobu/mini/test/kusa.js`。画面は共有フォルダ 点検/kusa_bot.js（自動で最後まで）・kusa_look.js（写真）。
+
+## ほしぞら アイランド（`hosi.js`・`hosi_core.js`・`hosi_data.js`、18本目）
+- 床いっぱいの 星の地図の上を歩いて、星を「えらぶ（とびのる）」か「つなぐ（歩いて ふむ）」。8つのお題：アンタレス→夏の大三角→ベガ・デネブ・アルタイルの1つ→北斗七星→北極星→カシオペヤ座→ベテルギウス・リゲル・シリウスの1つ→3時間後のオリオン座の絵。きっかけは本人の希望「星座を覚える」（2026-12-28）。
+- 覚えるのは 小4の理科「月と星」（星の明るさと色のちがい、時刻で位置は変わるが ならび方は変わらない）。シリウス・北斗七星から北極星をさがす方法などは「おまけ」。**この遊びで成績が上がるかは確かめていない。**
+- 星は ぜんぶ本物の位置（J2000）。台の大きさ＝明るさ、色は B-V の数字から。**色は わかりやすく こくしてある**（本物は ほとんど白く見える）。広場の中の きょり・角度は 空の角度のとおり（正距方位図法、北が奥・東が左＝見上げた時と同じ）、広場どうしの間は 本物では ない。
+- 当たると、カメラが本物の空へ向く（`look`）。日時は `when`、見える向きは `dir`（東経135度・北緯35度、2026年の恒星時）。床の地図と空の絵は 同じ表から作るので、ずれない。
+- 段：k・a＝名前と光の柱、b＝名前と見分け方、c・d＝見分け方だけ（なぞる形の線も先に見せない）。まちがえると、その星の名前か 色と等級を教える。1回目は数えない。
+- 水色の台は 高くとぶ台（25）。上から 星座の形が見える。
+- 星の表の作り直し：共有フォルダ 作り方/hosi_data.py。点検：`node asobu/mini/test/hosi.js`、画面は 点検/hosi_bot.js（自動で最後まで）・hosi_look.js（空の場面の写真）。
+- 星の表の元：[d3-celestial](https://github.com/ofrohn/d3-celestial)（BSD-3-Clause）。
+```
+Copyright (c) 2015, Olaf Frohn
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
 
 ## もどる（2026-12-27）
 - 決まりは共有フォルダの `ゲーム/あそぶページ/決まり/もどるボタンと言葉.md`。右上の「もどる」は `mini.js` が1つだけ持ち、いま出ている画面の `data-bk` のボタン（画面には出さない。コントローラーのBも同じ）か、遊びの途中なら「やめて、もどる？」を出す。新しい画面を作ったら、前へもどるボタンに `data-back data-bk` を付ける。

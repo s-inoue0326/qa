@@ -5,7 +5,7 @@ var fs = require('fs'), path = require('path'), D = path.join(__dirname, '..'), 
 var T = F.map(function (f) { return fs.readFileSync(path.join(D, f), 'utf8'); }), big = {};
 T.forEach(function (t, i) { var re = /(?:^|[}'"\n,])\s*\.([a-zA-Z][\w-]*)\{position:fixed;[^}]*?inset:0/g, m; while ((m = re.exec(t))) (big[m[1]] = big[m[1]] || []).push(F[i]); });
 Object.keys(big).forEach(function (c) {
-  if (c === 'ov') return;                        // みんなで使う、重ねる画面の台
+  if (c === 'ov' || c === 'yrd') return;         // ov＝みんなで使う、重ねる画面の台。yrd＝夜の画面と親の確認（kagi.js）が、わざと同じ見た目を使う
   T.forEach(function (t, i) { if (big[c].indexOf(F[i]) >= 0 || F[i] === 'index.html') return; if (new RegExp('class(?:Name)?\\s*=\\s*\\\\?["\'](?:[^"\'<>]* )?' + c + '[ "\']|classList\\.(?:add|toggle)\\([^)]*["\']' + c + '["\']').test(t) && big[c].indexOf('index.html') < 0) { bad++; console.log('NG', '.' + c, big[c].join(), '→', F[i]); } });
 });
 console.log(Object.keys(big).length + '個', bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0);
