@@ -76,8 +76,8 @@
       if (o.hop) l.forEach(function (e) { if (e[0] !== o.hop.q || !e[4]) return; var p = E.pic(e[4]), q = place(e[0]), c = P(q[0] * 11 + 11.5, q[1] * 11 + 11.5), k = Math.min(1, (t - o.hop.t) / 250), s = Math.max(ms * 2, w * 0.13) * (0.4 + 0.6 * k); if (p) mon(p, c[0], c[1] - Math.abs(Math.sin((t - o.hop.t) / 190)) * s * 0.16, s, p.flip, true); });
       var mine = null; if (me) {
         var q = place(me[0]), aa = q[0], bb = q[1], c = P(aa * 11 + 6.5, bb * 11 + 6.5), v = Math.max(u, w / 84), top = P(aa * 11 + 6.5, bb * 11 + 6.5, me[1] ? Math.max(5, SP[me[1]][1] / 26 - 9) : 5); mine = c;
-        if (!o.fly) { var y = top[1] - v * 2 - (o.still ? 0 : Math.abs(Math.sin(t / 350)) * v * 1.5); g.lineWidth = v * 0.5; g.strokeStyle = '#17233d'; g.beginPath(); [[-1.4, -5], [1.4, -5], [1.4, -2.6], [3, -2.6], [0, 0], [-3, -2.6], [-1.4, -2.6]].forEach(function (z) { g.lineTo(c[0] + z[0] * v, y + z[1] * v); }); g.closePath(); g.stroke(); g.fillStyle = '#ffd034'; g.fill(); }
-        if (o.mate) { var z = bb - aa > 1 ? P(aa * 11 + 13, bb * 11 + 4) : P(aa * 11 + 3, bb * 11 + 13); mon(o.mate, z[0], z[1] - (o.joy ? Math.abs(Math.sin(t / 160)) * v * 1.4 : 0), v * 8, o.mate.flip, o.joy); }
+        if (!o.fly) { var y = top[1] - v * 2 - (o.still ? 0 : Math.abs(Math.sin(t / 350)) * v * 1.5); y = Math.max(v * 5.5, y); g.lineWidth = v * 0.5; g.strokeStyle = '#17233d'; g.beginPath(); [[-1.4, -5], [1.4, -5], [1.4, -2.6], [3, -2.6], [0, 0], [-3, -2.6], [-1.4, -2.6]].forEach(function (z) { g.lineTo(c[0] + z[0] * v, y + z[1] * v); }); g.closePath(); g.stroke(); g.fillStyle = '#ffd034'; g.fill(); }
+        if (o.mate) { var z = bb - aa > 1 ? P(aa * 11 + 12, bb * 11 + 4) : P(aa * 11 + 3, bb * 11 + 12); mon(o.mate, z[0], z[1] - (o.joy ? Math.abs(Math.sin(t / 160)) * v * 1.4 : 0), v * 7, o.mate.flip, o.joy); }
       }
       last = { hit: hit }; return { g: g, w: w, h: h, u: u, at: mine };
     };
