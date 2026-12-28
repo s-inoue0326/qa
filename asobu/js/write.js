@@ -64,19 +64,19 @@
       }
       // 動きを見せて、終わったら（か、書き始めたら）枠を空にし、小さい止まったお手本を横に残す
       var show = false;
-      async function watch(t) { show = true; d.classList.remove('cu'); d.classList.add('pk'); note.textContent = t; var me = run + 1; await T.wait(50); if (!d.isConnected || !show) return; await model(Math.min(4500, 420 * x.s.length)); if (me !== run || !show) return; await T.wait(T.still ? 900 : 350); if (d.isConnected && me === run) halt(); }
+      async function watch(t) { show = true; seen(); d.classList.remove('cu'); d.classList.add('pk'); note.textContent = t; var me = run + 1; await T.wait(50); if (!d.isConnected || !show) return; await model(Math.min(4500, 420 * x.s.length)); if (me !== run || !show) return; await T.wait(T.still ? 900 : 350); if (d.isConnected && me === run) halt(); }
       function halt() { if (!show) return; show = false; run++; TP.innerHTML = ''; if (TR || re) return open(); note.textContent = 'まねて かこう'; }   // なぞり書きの時は、「みる」の後も うすい線にもどす
       function open() {
         q('.mhn').innerHTML = x.s.map(function (l) { return '<path d="' + path(l) + '"/>'; }).join(''); if (L) d.querySelectorAll('.bx b:not(.gv)').forEach(function (e, i) { e.classList.toggle('on', i === li); });
         if (first && HID) note.textContent = 'かいて みよう。「みる」も OK';
         else if (first) watch(o.again ? 'よくみてね' : 'はじめて！ よくみてね');
-        else if (cue) { d.classList.add('cu'); TP.innerHTML = x.s.slice(0, cue).map(function (l) { return '<path d="' + path(l) + '"/>'; }).join(''); note.textContent = TR || re ? 'うすい せんを なぞろう' : 'うすい せんを てがかりに かこう'; }
+        else if (cue) { seen(); d.classList.add('cu'); TP.innerHTML = x.s.slice(0, cue).map(function (l) { return '<path d="' + path(l) + '"/>'; }).join(''); note.textContent = TR || re ? 'うすい せんを なぞろう' : 'うすい せんを てがかりに かこう'; }
         else note.textContent = L && !KJ ? 'え を みて かこう' : 'おもいだして かこう';
       }
       open();
       // 外れた字は、その1字だけ うすい線をなぞって1回直す（?v=68〜）。直せたら（字の線を半分より多く書けば）「かけた」で先へ進む。re＝1回目の線。記録は「お手本を見て書けた」にし、外れたことは miss に残す
       async function again() {
-        var f = Kanji.look(x.s, ink), t = tip(f, x.s.length), a = f && f.i >= 0 ? f.i : -1; re = Kanji.pack(ink); rf = f; d.classList.remove('pk', 'cu'); TP.innerHTML = NB.innerHTML = ''; d.classList.add('ls'); play('put'); note.innerHTML = '<b class="wtp">' + t + '</b>'; if (o.tell) o.tell(t); if (a >= 0) IK.appendChild(svg('path', { d: path(Kanji.even(x.s[a], 12)), 'class': 'hb' })); await T.wait(T.still ? 1500 : 1100); if (!d.isConnected) return; IK.innerHTML = ''; await model(Math.min(2400, 480 * x.s.length), true); if (!d.isConnected) return; if (a >= 0 && TP.children[a]) TP.children[a].classList.add('hi'); await T.wait(T.still ? 1200 : 700); if (!d.isConnected) return; d.classList.remove('ls');
+        var f = Kanji.look(x.s, ink), t = tip(f, x.s.length), a = f && f.i >= 0 ? f.i : -1; re = Kanji.pack(ink); rf = f; seen(); d.classList.remove('pk', 'cu'); TP.innerHTML = NB.innerHTML = ''; d.classList.add('ls'); play('put'); note.innerHTML = '<b class="wtp">' + t + '</b>'; if (o.tell) o.tell(t); if (a >= 0) IK.appendChild(svg('path', { d: path(Kanji.even(x.s[a], 12)), 'class': 'hb' })); await T.wait(T.still ? 1500 : 1100); if (!d.isConnected) return; IK.innerHTML = ''; await model(Math.min(2400, 480 * x.s.length), true); if (!d.isConnected) return; if (a >= 0 && TP.children[a]) TP.children[a].classList.add('hi'); await T.wait(T.still ? 1200 : 700); if (!d.isConnected) return; d.classList.remove('ls');
         NB.innerHTML = ''; first = false; cue = x.s.length; end = false; clear(); if (q('[data-w=alt]')) q('[data-w=alt]').disabled = false; q('[data-w=peek]').disabled = false; open();
       }
       // 記録用：raw＝形だけの結果（合格でも大きくくずれていれば rough）、f＝くずれた所（苦手な字を見つけるため。画面には出さない）
@@ -92,7 +92,7 @@
         if (!d.isConnected) return;
         if (++li < L.length) { d.classList.remove('dn', 'g-' + g); TP.innerHTML = NB.innerHTML = ''; re = null; x = o.x = L[li].x; F0 = !!L[li].first; first = !TR && F0; cue = TR ? x.s.length : L[li].cue; peek = !!first && !HID; aid = 0; began = false; idle = T.active; spots = null; end = false; clear(); return open(); }
         if (KJ) { L.forEach(function (v, i) { d.querySelectorAll('.bx b:not(.gv)')[i].classList.remove('on'); }); }
-        var ms = done.filter(function (v) { return v.g === 'miss'; }).length, ro = done.filter(function (v) { return v.g === 'rough'; }).length, all = (KJ ? ms * 3 >= L.length * 2 : ms * 2 >= L.length) ? 'miss' : ms || ro * 2 >= L.length || done.some(function (v) { return v.aid || v.cue && !v.miss && !TR; }) ? 'rough' : done.every(function (v) { return v.g === 'good'; }) ? 'good' : 'ok';
+        var ms = done.filter(function (v) { return v.g === 'miss'; }).length, ro = done.filter(function (v) { return v.g === 'rough'; }).length, all = (KJ ? ms * 3 >= L.length * 2 : ms * 2 >= L.length) ? 'miss' : ms || ro ? 'rough' : done.every(function (v) { return v.g === 'good'; }) ? 'good' : 'ok';
         play(all === 'miss' ? 'lose' : all === 'rough' ? 'put' : 'get'); if (o.after) banner(o.after(all), WORD[all === 'rough' && !ms ? 'ok' : all]); await T.wait(1200); if (!d.isConnected) return; d.remove(); ok({ g: all, list: done, sec: Math.min(180, T.active - t0) });
       }
       function banner(af, w1) { var bn = document.createElement('div'); bn.className = 'wz ' + af.c; bn.innerHTML = '<small>' + w1 + '</small><b>' + af.t + '</b><span>' + af.s + '</span>'; q('.wq').appendChild(bn); T.anim(bn, [{ transform: 'scale(.6)' }, { transform: 'scale(1.06)' }, { transform: 'scale(1)' }], 260); }
@@ -100,9 +100,10 @@
       function aidOn() {
         if (!o.hint) return; var t = setInterval(function () {
           if (!d.isConnected) return clearInterval(t); if (began || end || show || TR || re || peek || ink.length || Object.keys(cur).length || aid > 1) { idle = T.active; return; }
-          if (T.active - idle < (aid ? o.hint.all - o.hint.one : o.hint.one)) return; aid++; idle = T.active; d.classList.add('cu'); TP.innerHTML = x.s.slice(0, aid > 1 ? x.s.length : Math.max(1, cue || 0)).map(function (l) { return '<path d="' + path(l) + '"/>'; }).join(''); note.textContent = aid > 1 ? 'うすい せんを なぞって みよう' : 'さいしょの せんは ここだよ'; play('tap');
+          if (T.active - idle < (aid ? o.hint.all - o.hint.one : o.hint.one)) return; aid++; seen(); idle = T.active; d.classList.add('cu'); TP.innerHTML = x.s.slice(0, aid > 1 ? x.s.length : Math.max(1, cue || 0)).map(function (l) { return '<path d="' + path(l) + '"/>'; }).join(''); note.textContent = aid > 1 ? 'うすい せんを なぞって みよう' : 'さいしょの せんは ここだよ'; play('tap');
         }, 200);
       }
+      function seen() { if (o.saw) o.saw(x.k); }   // 字の形を見せた。「よける」や途中でやめた時も残るように、見せた時に知らせる
       function helped() { return aid || !first && !TR && !re && cue; }   // 下書き・手がかりを見て書いた。単語は、1字でも見たら ぜんぶ「ヒント」のダメージ
       function clear() { cur = {}; ink = []; IK.innerHTML = ''; put(); }
       d.addEventListener('click', async function (e) {

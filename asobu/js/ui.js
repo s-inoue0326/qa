@@ -1273,6 +1273,7 @@
   async function fukuNext(lastKan) {
     await fukuSeed(); var left = C.owNow(s, today()), st = s.pack && s.pack.st || {}; return C.fk.next(s, { KAN: KAN, WORDS: WORDS, KW: KW, packs: Pack.all(), Pack: Pack, day: today(), rand: Math.random, last: lastKan, ok: function (p, i) { return !!(st[p.id] || {})[i] && !left.some(function (w) { return w.p.id === p.id && w.i === i; }); } });
   }
+  function sawJi(k) { C.fk.saw(s, k, today()); save(); }   // 書く画面で字の形を見せた（その日は段が上がらない）
   // おぼえた表（oboe.js）に渡す物
   function oboe() { return fukuSeed().then(function () { return C.fk.sheet(s, KAN, KW, today()); }); }
 
@@ -1282,7 +1283,7 @@
   // 字の練習：苦手な字を3つ。動くお手本を見て書く→その字の入った言葉を、思い出して書く。敵も時間制限も無い
   async function ji() {
     var lv0 = s.hero.lv, l = C.jiWeak(s, KAN).slice(0, 3), a = ART.people.sensei, up = 0, me = show('<div class="top"><div class="me" style="font-size:22px">字の練習</div><button id="bk">やめる</button></div><div class="dojo" style="background-image:url(' + scenery() + ')"><img src="' + a.idle + '" alt=""><div class="plate dj"></div></div><div class="cmd"></div>'); on('#bk', function () { field(); }); Bgm.play('study');
-    var o = function (x) { return Object.assign({ all: ALLK, T: T, play: Sound.play, unlock: Sound.unlock, tell: teller(), head: 'じの れんしゅう', aim: 'ゆっくりで いいよ' }, x); };
+    var o = function (x) { return Object.assign({ saw: sawJi, all: ALLK, T: T, play: Sound.play, unlock: Sound.unlock, tell: teller(), head: 'じの れんしゅう', aim: 'ゆっくりで いいよ' }, x); };
     for (var i = 0; i < l.length; i++) {
       $('.dj').textContent = (i + 1) + 'つ目／' + l.length; var x = KAN[l[i].k], r = await Write.ask(o({ x: x, first: true, again: true })); if (me !== scene) return;
       note4('kanji', GameSave.id(), today(), x, r, false); C.kanjiDone(s, r, today()); await save(); if (r.g !== 'miss' && !r.miss) up++; if (r.g === 'miss') continue;
@@ -1460,7 +1461,7 @@
       // なぞりも外れた：この1回は書かずに、できている計算で受ける。その次は、また なぞりから
       var wt = wd ? 'kn' : 'kj'; if (C.wm(s, wt) > 2) { s.wm[wt] = 2; var g6 = await quizBox(cmd, { step: C.askStep(s, B.lamp ? null : B, today(), true), head: 'ガードしよう', done: function (r) { var e = C.quizDone(s, null, 0, r, true, today()); xpQ += e; save(); return { exp: e, say: r.right ? 'ガードできた！' : '少しガードできた', ms: 600, big: r.right }; } }); return g6 && me === scene ? { guard: g6.right ? 'b' : 'c' } : null; }
       var nz = !wd && x && C.kanjiNew(s, x.k) && C.nazo(s) && !C.trace(s, wt), tr = nz || C.trace(s, wt), must = C.mustWrite(s), ez = must || tr || C.wm(s, wt) > 0, soft = function (q) { return ez && q === 'd' ? 'c' : tr ? 'b' : q; };   // tr＝なぞり書き（続けて外れた子）
-      Bgm.hush(true); var r = await Write.ask({ x: x, trace: tr, hint: R.kanji.hint, first: x && C.kanjiNew(s, x.k), hide: !wd && C.ansMode(s) === 'self', cue: x && C.kanjiCue(s, x), tell: teller(), list: wd ? wd.list : kw && kw.list, word: kw && kw.w, pic: wd && wd.pic, say: wd && speaker(wd.word), all: wd ? ALLW : ALLK, T: T, play: Sound.play, unlock: Sound.unlock, big: big, head: 'てきの ' + (mv ? mv.name : big ? 'おおわざ' : 'こうげき') + '！', aim: tr ? 'なぞって ガード！' : must ? 'こんどは かいて ガード！' : wd ? 'きれいに かいて ガード！' : 'じぶんで かいて ガード！', rule: tr ? [['かけた', per(dm.b), 'b'], ['ちがう', per(dm.c), 'c']] : [['きれい', per(dm.a), 'a'], ['かけた', per(dm.b), 'b'], ['ヒント', per(dm.c), 'c'], ['ちがう', per(dm[soft('d')]), 'd']], alt: must ? '' : 'よける', after: function (g, pk) { return guardWord(soft(!x ? { good: 'a', ok: 'b', rough: 'c', miss: 'd' }[g] : C.kanjiRank(s, { g: g, k: x.k, peek: pk }))); } }); Bgm.hush(false); if (me !== scene) return null;
+      Bgm.hush(true); var r = await Write.ask({ saw: sawJi, x: x, trace: tr, hint: R.kanji.hint, first: x && C.kanjiNew(s, x.k), hide: !wd && C.ansMode(s) === 'self', cue: x && C.kanjiCue(s, x), tell: teller(), list: wd ? wd.list : kw && kw.list, word: kw && kw.w, pic: wd && wd.pic, say: wd && speaker(wd.word), all: wd ? ALLW : ALLK, T: T, play: Sound.play, unlock: Sound.unlock, big: big, head: 'てきの ' + (mv ? mv.name : big ? 'おおわざ' : 'こうげき') + '！', aim: tr ? 'なぞって ガード！' : must ? 'こんどは かいて ガード！' : wd ? 'きれいに かいて ガード！' : 'じぶんで かいて ガード！', rule: tr ? [['かけた', per(dm.b), 'b'], ['ちがう', per(dm.c), 'c']] : [['きれい', per(dm.a), 'a'], ['かけた', per(dm.b), 'b'], ['ヒント', per(dm.c), 'c'], ['ちがう', per(dm[soft('d')]), 'd']], alt: must ? '' : 'よける', after: function (g, pk) { return guardWord(soft(!x ? { good: 'a', ok: 'b', rough: 'c', miss: 'd' }[g] : C.kanjiRank(s, { g: g, k: x.k, peek: pk }))); } }); Bgm.hush(false); if (me !== scene) return null;
       C.guarded(s, r.g === 'alt'); if (r.g === 'alt') return { guard: 'dodge', just: await timing() };
       if (!nz) C.wrote(s, wt, r, tr); if (tr) { r.trace = r.peek = true; (r.list || []).forEach(function (a) { a.trace = a.peek = true; }); }
       if (wd) note4('kana', GameSave.id(), today(), wd, r); else if (kw) logWord(r); else note4('kanji', GameSave.id(), today(), x, r, C.kanjiNew(s, x.k)); var k = wd ? C.kanaDone(s, r, today()) : kw ? C.kanjiWordDone(s, r, today()) : C.kanjiDone(s, r, today()); if (k.rank === 'a' || k.rank === 'b') C.taleAdd(s, 'kanji'); xpK += k.exp; save(); goatPut(); return { guard: soft(k.rank), word: !!kw };
@@ -1761,7 +1762,7 @@
       // 紙の漢字を、文の□に指で書く（write.js）。お手本を見ずに書けたら正解、「みる」を使ったらヒントを見た正解。外れたら その場でなぞって直し、「できた」（1回目は まちがい）。なぞっても形にならなければ、もう一度なぞる。その次は先へ進む
       async function wr1(b) {
         var l = KK.ks.map(function (c) { return KAN[c]; }), one1 = l.length < 2, w = { pre: KK.pre, yomi: KK.yomi, post: KK.post };
-        var g = await Write.ask({ x: one1 ? Object.assign({}, l[0], w) : null, list: one1 ? null : l.map(function (v) { return { x: v, cue: 0 }; }), word: w, trace: trc, all: ALLK, tell: teller(), T: T, play: Sound.play, unlock: Sound.unlock, head: 'かみの もんだい', aim: trc ? 'なぞって おぼえよう' : 'かんじで かこう', alt: 'もどる' });
+        var g = await Write.ask({ saw: sawJi, x: one1 ? Object.assign({}, l[0], w) : null, list: one1 ? null : l.map(function (v) { return { x: v, cue: 0 }; }), word: w, trace: trc, all: ALLK, tell: teller(), T: T, play: Sound.play, unlock: Sound.unlock, head: 'かみの もんだい', aim: trc ? 'なぞって おぼえよう' : 'かんじで かこう', alt: 'もどる' });
         if (g.g === 'alt' || !cmd.isConnected || !b.isConnected) return; var ls = g.list || [g], bad = g.g === 'miss' || ls.some(function (v) { return v.miss; });
         if (!bad && !trc && r.right && ls.some(function (v) { return v.peek; })) r.hint = Math.max(1, r.hint);
         if (bad && r.right) { r.right = false; r.sec = Math.min(180, T.active - t0); r.k = x.k; log1(false); rec('（書けなかった）'); keepMiss(); }

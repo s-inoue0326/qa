@@ -14,9 +14,15 @@
   function down(p, t) { p.b = Math.max(0, p.b - 1); delete p.a; p.no = t; p.due = t + 1; }   // no＝まちがえた日。その日のうちに書けても、段は上がらない
   // 書けたけれど、まだ間があいていない（形の練習で早めに出た字など）
   function keep(p, wait, t) { if (p.due <= t) p.due = Math.max(t + 1, p.a == null ? 0 : p.a + wait[p.b]); }
+  // お手本・下書き・なぞり・まちがいで、その日に字の形を見た：その日は もう段を上げず、次の日にもう一度
+  function seen(p, t) { p.no = t; if (p.due <= t) p.due = t + 1; }
   function make(R, C) {
+    if (!R.fuku) { R.kanji.wait = [0, 3, 14, 60, 3650]; R.kanji.hint = R.kanji.hint || { one: 10, all: 20 }; }   // 古い rules.json が端末に残っていた時の補い
     var W = R.kanji.wait, V = R.fuku = R.fuku || { day: 12, fresh: 3, math: 4, need: 2, same: 3, fast: 2, next: 0, write: 2 }, F = { DONE: 3 };
     F.box = function (s, day) { var o = s.fk; if (!o || o.d !== day) o = s.fk = { d: day, n: 0, nw: 0, m: 0, last: o ? o.last : '' }; return o; };
+    // 書く画面で字の形を見せた瞬間に呼ぶ（write.js の saw）。「みる」の後に「よける」・途中でやめた時も残る。まだ記録の無い字は、その日の箱に覚えておく
+    F.saw = function (s, c, day) { var kn = /^[ぁ-ん]$/.test(c), p = (s.hero[kn ? 'kana' : 'kan'] || {})[c], o = F.box(s, day); if (p) seen(p, no(day)); else (o.saw = o.saw || {})[c] = 1; };
+    F.sawNew = function (s, c, day) { return !!(F.box(s, day).saw || {})[c]; };
     F.kata = function (q) { var D = dasu(); return D && q ? D.kata(q) : ''; };
 
     // ---- 計算 ---- 紙の問題を1問 解いた。good＝1回目に、ヒントなしで合った
@@ -67,6 +73,6 @@
     };
     return F;
   }
-  var X = { make: make, ripe: ripe, up: up, down: down, keep: keep, no: no };
+  var X = { make: make, ripe: ripe, up: up, down: down, keep: keep, no: no, seen: seen };
   if (node) module.exports = X; else root.Fuku = X;
 })(typeof window === 'undefined' ? globalThis : window);
