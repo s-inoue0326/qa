@@ -157,7 +157,7 @@
       var h = hits(log, 0), v = lvm(), w = v.l[X.id] || { a: [] }, up = 'abcd'.charAt(clamp(X.grade, 0, 3)); if (S0.lv === 'k' || !h.length) return; w.a = (w.lv === S0.lv || !w.lv ? w.a : []).concat(h.map(Number)).slice(-8); var y = X.next(S0.lv, w.a); if (y > up) y = S0.lv; if (y !== S0.lv) w.a = []; S0.lv = w.lv = y; v.l[X.id] = w; lvm(v);
     }
     // ゲームの始め：人数と、だれから始めるか（つづきからの時は 前のまま）
-    X.begin = function (S, st) { S0 = S; var n = +S.n; return { n: n, st: st != null ? st : n > 1 ? Math.floor(Math.random() * n) : 0 }; };
+    X.begin = function (S, st) { S0 = S; hy = {}; var n = +S.n; return { n: n, st: st != null ? st : n > 1 ? Math.floor(Math.random() * n) : 0 }; };
     X.who = 0; X.turn = function (i, sec) { X.who = i; if (!S0 || +S0.n < 2) return; el.querySelectorAll('.pt-s>div').forEach(function (d, k) { d.classList.toggle('on', k === i); }); X.msg('<i class="mi-no" style="--c:' + X.COL[i] + '">' + (i + 1) + '</i> ' + X.NIN[i] + 'の番《ばん》', 'ok dg', sec || 1.3); };
     // 点の札：v＝1人ずつの点、u＝点の言葉（★ など）、tail＝うしろに付ける物
     X.heads = function (v, u, tail) { var h = X.$('.pt-s'), n = v.length; if (!h) { h = document.createElement('div'); h.className = 'pt-s'; X.hud.appendChild(h); } h.classList.toggle('many', n > 2); h.innerHTML = v.map(function (x, i) { return '<div class="' + (n > 1 && i === X.who ? 'on' : '') + '" style="--c:' + X.COL[i] + '">' + (n > 1 ? '<i class="mi-no">' + (i + 1) + '</i>' : '') + '<b>' + x + '</b><small>' + F(typeof u === 'function' ? u(i) : u) + '</small></div>'; }).join('') + (tail || ''); return h; };
@@ -192,7 +192,7 @@
     X.row = function (n, k, l, v) { return '<div class="mi-row" data-r="' + k + '"><span>' + n + '</span><div' + (l.length > 5 ? ' class="w"' : '') + '>' + l.map(function (x) { var on = String(x[0]) === String(v); return '<button data-k="' + k + '" data-v="' + x[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">' + x[1] + '</button>'; }).join('') + '</div></div>'; };
     // 遊びの最初の画面：rows＝[[見出し, 名前, [[値, 文字]…]]…]、S＝選んだ値を入れる所
     //  順番（本人の決定 2026-12-28）：説明（setsumei。一覧で押した時）→ 人数など → 場所 → 問題（opt.pay）→ 遊び。学年の行は出さない。人数は おぼえていれば聞かないので、選ぶ物が無い遊びは この画面ごと出ない
-    X.menu = function (t, lead, rows, S, more) {   // more＝[[名前, 言葉, 押した時]]：もう1つの遊び方のボタン（隠して出る。使えると分かった時に 遊びの側が hidden を外す）
+    X.menu = function (t, lead, rows, S, more) {   // more＝[[名前, 言葉, 押した時, 問題の前に聞く事（Promise。false＝もどる）]]：もう1つの遊び方のボタン（隠して出る。使えると分かった時に 遊びの側が hidden を外す）
       X.lead = F(lead).replace(/<rt>.*?<\/rt>/g, '').replace(/<br>/g, '。').replace(/<[^>]*>/g, ''); more = more || []; S0 = S;
       rows = X.small ? [] : rows.filter(function (r) { return !/^l[v1-3]$/.test(r[1]); }); var nin = rows.some(function (r) { return r[1] === 'n'; }), re = function (S1) { Object.keys(S).forEach(function (k) { if (S1 && S1[k] != null) S[k] = S1[k]; }); if (G && G.pick) G.pick(S); };
       if (nin && X.nOk) S.n = X.n0;
@@ -201,8 +201,8 @@
       function menu(force) {
         var l = rows.filter(function (r) { return r[1] !== 'n' || force || !X.nOk || more.length; }), top = { ok: null }; if (!l.length && !more.length) return new Promise(function (ok) { top.ok = ok; basho(top, null).then(ok); });
         return new Promise(function (ok) {
-          top.ok = ok; top.back = true; X.hud.innerHTML = ''; var o = X.ov('<div class="mi-pn"><h2>' + t + '</h2>' + l.map(function (r) { return X.row(r[0], r[1], r[2], S[r[1]]); }).join('') + '<p>' + lead + '</p><div class="mi-c"><button data-back data-bk>もどる</button>' + more.map(function (m) { return '<button hidden data-m="' + m[0] + '">' + m[1] + '</button>'; }).join('') + '<button class="go">スタート</button></div></div>');
-          more.forEach(function (m) { o.querySelector('[data-m="' + m[0] + '"]').onclick = function (e) { e.stopPropagation(); X.off(); pay(m[2], function () { menu(force).then(ok); }); }; });
+          top.ok = ok; top.back = true; X.hud.innerHTML = ''; var o = X.ov('<div class="mi-pn"><h2>' + t + '</h2>' + l.map(function (r) { return X.row(r[0], r[1], r[2], S[r[1]]); }).join('') + '<p>' + lead + '</p><div class="mi-c"><button data-back data-bk>もどる</button>' + more.map(function (m) { return '<button' + (m.on ? '' : ' hidden') + ' data-m="' + m[0] + '">' + m[1] + '</button>'; }).join('') + '<button class="go">スタート</button></div></div>');
+          more.forEach(function (m) { o.querySelector('[data-m="' + m[0] + '"]').onclick = function (e) { e.stopPropagation(); X.off(); (m[3] ? m[3]() : Promise.resolve(true)).then(function (y) { if (!y) return menu(force).then(ok); pay(m[2], function () { menu(force).then(ok); }); }); }; });
           o.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b || e.isTrusted && Date.now() - o.made < 300) return; if (b.dataset.k) { S[b.dataset.k] = b.dataset.v; [].forEach.call(b.parentNode.children, function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); if (G && G.pick) G.pick(S); } else if (b.dataset.back != null) (opt.only ? close : hub)(); else if (b.classList.contains('go')) { X.off(); if (nin) putN(S.n); basho(top, function () { return menu(force); }).then(ok); } });
         });
       }
@@ -282,11 +282,22 @@
       if (!opt.kami || X.small || q.two || q.w > 0) return X.ask0(q, log); var my = gen; quiet(); X.off(); kamiW = true;   // 待つ間は「もどる」と ひと休みを止める（紙の画面が 上に出ている）
       return Promise.resolve().then(function () { return opt.kami({ id: X.id }); }).catch(function (e) { console.error(e); return null; }).then(function (r) { kamiW = false; if (dead || my !== gen) return new Promise(function () {}); if (!r) return X.ask0(q, log); if (log) log.push({ q: { k: 'kami', step: null, w: q.w, kami: true }, ok: !!r.ok }); return !!r.ok; });
     };
+    // 読んでから答える（冒険・レースと同じ決まり。opt.yomu＝{ wait, pace, log, say }、無ければ何もしない）：早いまちがいが続いた子は、問題を読む間 答えの札を伏せる。罰や時計は見せない
+    // o＝問題の箱、box＝問題の文、w＝何人目（0 から）、n＝同じ問題の何回目の答えか（1 から）。返す物の shut＝まだ押せない、done(合ったか)＝答えを数える。2人目からは ここだけで人ごとに数え、声を使わず 秒だけ伏せる
+    var hy = {}; X.yomu = function (q, o, box, w, n) {
+      var lead = o.querySelector('.mi-lead'), Y0 = !X.small && !(w && S0 && X.lv(S0, w) === 'k') && opt.yomu, t = Date.now(), r = { shut: false, done: function () {} }, W = null, pc, veiled = false, z = { q: clean((lead ? words(lead) + '。' : '') + words(box)), c: (q.c || []).map(function (c) { return String(c).replace(/《[^》]*》/g, ''); }), k: q.k || clean((lead ? words(lead) + '。' : '') + q.q) + '|' + (q.a || ''), sub: 'mini' }; if (!Y0) return r;
+      try { pc = Y0.pace(z); W = w ? (hy[w] || 0) >= pc.needs ? { sec: pc.sec, cap: pc.sec } : null : Y0.wait(z, n || 1); } catch (e) { console.error(e); return r; }
+      r.done = function (ok) { var sec = (Date.now() - t) / 1000, fast; try { if (!w) return Y0.log(z, ok, sec, veiled, n || 1); fast = sec < (veiled ? pc.guess : pc.fast); hy[w] = ok ? fast ? hy[w] || 0 : Math.max(0, (hy[w] || 0) - 1) : fast ? Math.min(3, (hy[w] || 0) + 1) : hy[w] || 0; } catch (e) { console.error(e); } };
+      if (!W) return r; r.shut = veiled = true; var pn = o.querySelector('.mi-pn'), say = o.querySelector('.mi-say'), h0 = say && say.innerHTML, end = false, my = gen, v = null; pn.classList.add('yom'); if (say) say.innerHTML = F('まず、問題《もんだい》を 読《よ》もう');
+      function open() { if (end || dead || my !== gen) return; end = true; r.shut = false; t = Date.now(); pn.classList.remove('yom'); box.classList.remove('mi-lit'); if (say) say.innerHTML = h0; if (o.isConnected) X.snd('tap'); }
+      function after(sec) { setTimeout(open, Math.max(0, sec * 1000 - (Date.now() - t))); }   // 声が出ない・途中で止まった時も sec 秒、終わりの知らせが来ない時も cap 秒で 必ず開く
+      after(W.cap); if (W.voice) { quiet(); try { v = Y0.say(z, box); } catch (e) {} } if (v && v.then) v.then(function () { after(W.sec); }, function () { after(W.sec); }); else { box.classList.add('mi-lit'); after(W.sec); } return r;
+    };
     X.ask0 = function (q, log) {
       return new Promise(function (ok) {
-        var t0 = Date.now(), over = false, my = gen, o = X.ov('<div class="mi-pn mi-ask">' + (S0 && +S0.n > 1 && q.w != null ? '<i class="mi-no mi-w" style="--c:' + X.COL[q.w] + '" aria-label="' + (q.w + 1) + '人目の番">' + (q.w + 1) + '</i>' : '') + (q.lead ? '<p class="mi-lead">' + q.lead + '</p>' : '') + '<b class="mi-q">' + F(esc(q.q)) + '</b><div class="mi-ans' + (function (m) { return m > 3 && m < 6 ? ' mi-w4' : m >= 6 ? ' mi-wl' : ''; })(Math.max.apply(null, q.c.map(function (c) { return String(c).replace(/《[^》]*》/g, '').length; }))) + '">' + q.c.map(function (c, i) { return '<button data-i="' + i + '">' + F(esc(c)) + '</button>'; }).join('') + '</div><p class="mi-say" role="status">ゆっくり考《かんが》えていいよ</p><div class="mi-see"></div><div class="mi-c"></div></div>', 'low'), b = [].slice.call(o.querySelectorAll('[data-i]'));
+        var t0 = Date.now(), over = false, my = gen, o = X.ov('<div class="mi-pn mi-ask">' + (S0 && +S0.n > 1 && q.w != null ? '<i class="mi-no mi-w" style="--c:' + X.COL[q.w] + '" aria-label="' + (q.w + 1) + '人目の番">' + (q.w + 1) + '</i>' : '') + (q.lead ? '<p class="mi-lead">' + q.lead + '</p>' : '') + '<b class="mi-q">' + F(esc(q.q)) + '</b><div class="mi-ans' + (function (m) { return m > 3 && m < 6 ? ' mi-w4' : m >= 6 ? ' mi-wl' : ''; })(Math.max.apply(null, q.c.map(function (c) { return String(c).replace(/《[^》]*》/g, '').length; }))) + '">' + q.c.map(function (c, i) { return '<button data-i="' + i + '">' + F(esc(c)) + '</button>'; }).join('') + '</div><p class="mi-say" role="status">ゆっくり考《かんが》えていいよ</p><div class="mi-see"></div><div class="mi-c"></div></div>', 'low'), b = [].slice.call(o.querySelectorAll('[data-i]')), yo = X.yomu(q, o, o.querySelector('.mi-q'), q.w || (q.two ? 1 : 0));
         b.forEach(function (x, i) { x.onclick = function () {
-          if (over || dead || my !== gen) return; over = true; var good = q.c[i] === q.a, say = o.querySelector('.mi-say'); if (log) log.push({ q: q, ok: good, pick: q.c[i] });
+          if (over || yo.shut || dead || my !== gen) return; over = true; var good = q.c[i] === q.a; yo.done(good); var say = o.querySelector('.mi-say'); if (log) log.push({ q: q, ok: good, pick: q.c[i] });
           b.forEach(function (y, j) { y.disabled = true; y.classList.remove('mi-cur'); y.classList.toggle('ok', q.c[j] === q.a); y.classList.toggle('ng', j === i && !good); }); X.snd(good ? 'friend' : 'put');
           if (opt.onAnswer && !q.mute) try { opt.onAnswer(q, good, { ok: good, pick: q.c[i], sec: Math.round((Date.now() - t0) / 1000) }); } catch (e) { console.error(e); }
           say.className = 'mi-say ' + (good ? 'ok' : 'ng'); say.innerHTML = good ? F('正解《せいかい》！') : F('答《こた》えは ' + esc(q.full || q.q + ' ' + q.a)); if (good) return X.later(function () { X.off(); ok(true); }, 800);
