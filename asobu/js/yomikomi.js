@@ -77,10 +77,9 @@
   async function make(p, J) {
     var R = p.raw, Q = R.q || [], seen = {}, cut = [], l = [], off = function (x, w) { cut.push({ q: x.slice(0, 4).map(function (t) { return QuizKyouka.plain(String(t)).slice(0, 80); }), w: w }); };
     // 紙の問題数（n）にそろえる。計算はここで確かめ、ほかは別の回の Claude に解かせる。外れた分は、予備（extra）で埋める
-    var N = R.n || Q.length, a, jobs = [], bad = null, res, ok; Q.concat(R.extra || []).forEach(function (x) { if (!Array.isArray(x)) return; if (Pack.why(x)) return off(x, '形が合わない'); if (seen[x[0]]) return off(x, '同じ問題がある'); if (Pack.calc(x) === false) return off(x, '計算が合わない'); seen[x[0]] = 1; l.push(x); });
+    var N = R.n || Q.length, a, jobs = [], bad = null, res, ok, E4 = {}, e4 = function (t) { return typeof t === 'string' && !/[<>]/.test(t) && Pack.len(t) <= Pack.LONG.a ? t.trim() : ''; }; Q.concat(R.extra || []).forEach(function (x, i) { if (!Array.isArray(x)) return; if (Pack.why(x)) return off(x, '形が合わない'); if (seen[x[0]]) return off(x, '同じ問題がある'); if (Pack.calc(x) === false) return off(x, '計算が合わない'); seen[x[0]] = 1; l.push(x); E4[x[0]] = Array.isArray(R.e) ? e4(R.e[i]) : ''; });   // E4＝使う事にした問題の、4つめの選択肢（同じ問いの、外した方の物は使わない）
     if (!l.length) throw new Error(Q.length ? '答えがはっきりする問題を作れませんでした。別の紙を撮ってください。' : (R.note || '').slice(0, 60) || '紙の文字を読めませんでした。明るい所で、紙をまっすぐ撮ってください。');
     // 4つめの選択肢（R.e。中継が 4択の版なら付いてくる）。付いた問題は、4つのまま確かめる。無い問題は3つで確かめ、出す時に pack.js が足す
-    var E4 = {}; if (Array.isArray(R.e)) Q.concat(R.extra || []).forEach(function (x, i) { if (Array.isArray(x) && !(x[0] in E4)) E4[x[0]] = typeof R.e[i] === 'string' && !/[<>]/.test(R.e[i]) && Pack.len(R.e[i]) <= Pack.LONG.a ? R.e[i].trim() : ''; });
     a = l.filter(function (x) { return !Pack.calc(x); }); for (var i = 0; i < a.length; i += 20) jobs.push(a.slice(i, i + 20));
     res = await Promise.all(jobs.map(async function (part, pi) {
       // 選択肢の並びは、問いの文で決まる（作り直しても同じ）。返事が届かなかった時は同じ受付番号で聞き直し、だめな返事が来た時だけ番号を進める
