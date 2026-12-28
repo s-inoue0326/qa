@@ -2152,7 +2152,7 @@
   function doko() { var q = function (x) { return document.querySelector(x); }; return q('.ttl') ? 't' : q('.rc') ? 'r' : q('.mi') ? 'm' : q('.tc') ? 'h' : s.live && s.live.k === 'kyo' ? 'k' : q('.cmd .qz,.cmd .qs,.chb,.yov,.wr') ? 'q' : q('.arena') ? 'b' : dun ? 'd' : q('.fld') ? 'f' : 'o'; }
   // ---- 親のリモコン（js/rimocon.js）---- 止める・終わる時間・音。どの場面でも効く
   function rimocon() {
-    Rimocon.start({ save: function () { return s; }, put: function () { return s ? save() : null; }, ready: nightOk, stop: function () { Yomi.stop(); return halt(); }, place: function () { return s ? doko() : 't'; },
+    Rimocon.start({ save: function () { return s; }, put: keepAll, ready: nightOk, stop: function () { Yomi.stop(); return halt(); }, place: function () { return s ? doko() : 't'; },
       vol: function (v) { var o = s.opt; if (v === 'off') { if (o.bgm || o.sound) s.rmv = { b: !!o.bgm, s: !!o.sound }; o.bgm = o.sound = false; } else { if (!o.bgm && !o.sound) { var w = s.rmv || { b: true, s: true }; o.bgm = w.b; o.sound = w.s; } delete s.rmv; o.low = v === 'low'; } apply(); save(); } });
   }
   // ---- 夜の終わり（js/yoru.js）---- 止めてよい切れ目か。q＝最後にさわってからの時間（ms）。戦いは技を選ぶ所、問題はその問題が終わった所（quizBox）、レースとゲームセンターは選ぶ画面。どれも無ければ、yoru.js が5分後に止める
@@ -2164,8 +2164,9 @@
   function night() {
     Yoru.start({ tip: function () { return !!(s && s.friend && !s.opt.noneru); }, free: function () { return !!(s && s.oya); }, ready: nightOk, voice: function () { return !!(s && s.opt.sound); },
       pal: function () { return s && s.friend && C.stage(s, s.friend) < 2 && ART.starters[s.friend] && ART.starters[s.friend].nemu || ''; },
-      stop: async function () { if (peek) peek(); if (window.Tochi && Tochi.now) Tochi.now.flush(); if (!s || !s.friend) return true; if ($('.fld')) keepPos(); return save(); } });
+      stop: keepAll });
   }
+  async function keepAll() { if (peek) peek(); if (window.Tochi && Tochi.now) Tochi.now.flush(); if (!s || !s.friend) return true; if ($('.fld')) keepPos(); return save(); }   // 途中の物（家のブロック・地図の場所）も残す
   function refresh() {
     Fresh.start({ now: +V.slice(3), ready: restful, back: function () { var k = spot(); return { c: k === 'f' && AU ? 'a' : k === 'm' ? 'l' : k, k: s.friend ? GameSave.id() : '' }; },
       leave: async function (b) { var k = b && (b.c === 'l' || b.c === 'f') ? 'f' : spot(), o = el('<div class="ov mid nwv"><div class="panel" style="text-align:center">ゲームが新しくなるよ！<div class="sub">少しだけ待ってね。</div></div></div>'); document.body.appendChild(o); if ((k === 'f' || k === 's') && !await save()) { o.remove(); return false; } await new Promise(function (ok) { setTimeout(ok, 900); }); return true; } });

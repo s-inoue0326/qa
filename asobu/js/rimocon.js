@@ -6,7 +6,7 @@
 // ・受け口は、中継の リモコン.gs の enSig。鍵は ../hikae/ と同じ。b＝呼び鈴（ある時だけ）：親が押した時に鳴るだけの、中身の無い合図。鳴ったら、すぐ中継へ見に行く
 (function (root) {
   'use strict';
-  var KEY = 'kids_rimo', MIN = 60000, HARD = 5 * MIN, DAY = 4;   // HARD＝区切りが来なくても終わる長さ、DAY＝終わりの画面が自動で消える、次の朝の時
+  var KEY = 'kids_rimo', MIN = 60000, HARD = 3 * MIN, SOFT = 20000, DAY = 4;   // HARD＝戦い・問題・レース・ゲームセンターで、区切りが来なくても終わる長さ。SOFT＝そのほか（地図・家など、いつ止めても困らない所）。DAY＝終わりの画面が自動で消える、次の朝の時
   // 終わりの画面が消える時刻：その日の次の朝4時（つづけるを押し忘れても、次の日は遊べる）
   function morning(t) { var d = new Date(t); if (d.getHours() >= DAY) d.setDate(d.getDate() + 1); d.setHours(DAY, 0, 0, 0); return d.getTime(); }
   // いまの合図 g と時刻 t から、何をするか。{ stop: 止める時刻まで, over: 終わりの時刻を過ぎた時間（まだなら -1）, left: 残り, all: 全体 }
@@ -41,9 +41,10 @@
     ie: '<path d="M12 60 60 16l48 44" fill="none" stroke="#3a2a18" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 54v50h72V54L60 22z" fill="#ffd98a" stroke="#3a2a18" stroke-width="5" stroke-linejoin="round"/><rect x="48" y="70" width="24" height="34" fill="#a5673a" stroke="#3a2a18" stroke-width="5"/>'
   };
   // 置き場所：ボタン・ヤギ・体力の板に重ならない所を選ぶ（場面で変わる）。いまの所が空いていれば動かさない
-  var HUD = 'button,input,select,a,.ygi,.ygp,.hpx,#hpx,.todo,.loot,#mm,.vs,.stat,.qz,.panel', SPOT = [[0.5, 4], [0.4, 4], [0.6, 4], [0.3, 4], [0.7, 4], [0.5, 80], [0.35, 80], [0.65, 80], [0.02, 120], [0.98, 120], [0.02, 200], [0.98, 200], [0.98, 280]], at = -1, seen = 0;
+  var HUD = 'h1,h2,button,input,select,a,.ygi,.ygp,.hpx,#hpx,.todo,.loot,#mm,.vs,.stat,.qz,.panel', SPOT = [[0.5, 4], [0.4, 4], [0.6, 4], [0.3, 4], [0.7, 4], [0.5, 80], [0.35, 80], [0.65, 80], [0.02, 120], [0.98, 120], [0.02, 200], [0.98, 200], [0.98, 280]], at = -1, seen = 0;
+  function box1(e) { if (!/^H[12]$/.test(e.tagName)) return e.getBoundingClientRect(); var g = D.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); }   // 見出しは、字のある所だけ
   function room() {
-    if (Date.now() - seen < 900 || tm.classList.contains('big')) return; seen = Date.now(); var W = root.innerWidth, h = root.innerHeight, z = tm.offsetWidth, B = [].map.call(D.querySelectorAll(HUD), function (e) { return tm.contains(e) || e.classList.contains('panel') && e.offsetWidth > W * 0.9 ? null : e.getBoundingClientRect(); }).filter(function (b) { return b && b.width && b.height && b.width * b.height < W * h * 0.4; });
+    if (Date.now() - seen < 900 || tm.classList.contains('big')) return; seen = Date.now(); var W = root.innerWidth, h = root.innerHeight, z = tm.offsetWidth, ov = [].some.call(D.querySelectorAll('.ov,.tc-ov'), function (o) { return o.offsetWidth; }), B = [].map.call(D.querySelectorAll(ov ? '.ov>*,.tc-ov>*' : HUD), function (e) { return tm.contains(e) || e.classList.contains('panel') && !ov && e.offsetWidth > W * 0.9 ? null : box1(e); }).filter(function (b) { return b && b.width && b.height && (ov || b.width * b.height < W * h * 0.4); });   // 板（.ov）が出ている間は、その板だけをよける（下は暗く、押せない）
     function hit(i) { var x = SPOT[i][0] * (W - z), y = SPOT[i][1]; return y + z > h ? 1e9 : B.reduce(function (n, b) { return n + Math.max(0, Math.min(x + z, b.right) - Math.max(x, b.left)) * Math.max(0, Math.min(y + z, b.bottom) - Math.max(y, b.top)); }, 0); }
     var best = at < 0 ? 0 : at, n = hit(best); for (var i = 0; n > 0 && i < SPOT.length; i++) { var k = hit(i); if (k < n) { n = k; best = i; } } at = best; tm.style.left = SPOT[at][0] * (W - z) + 'px'; tm.style.top = 'calc(' + SPOT[at][1] + 'px + env(safe-area-inset-top))';
   }
@@ -63,7 +64,7 @@
     R.appendChild(b); setTimeout(function () { if (box === b) R.classList.add('rmx'); }, 1000); say(w + '。'); report();
   }
   function open() { if (!box) return; R.classList.remove('rmx'); box.remove(); box = null; if (root.Yomi) Yomi.stop(); if (back) back(); back = null; var l = waits; waits = []; l.forEach(function (f) { f(); }); report(); }
-  function calm(over) { return over >= HARD || O.ready(Date.now() - hand); }
+  function calm(over) { return over >= (/[bqrmkd]/.test(O.place()) ? HARD : SOFT) || O.ready(Date.now() - hand); }
   function tick() {
     if (D.hidden || !O) return; var t = Date.now(), v = view(G, t); once();
     if (root.Ochi) { if (v.stop && !box && !night()) { if (!Ochi.on()) { held = G.stop; Ochi.open('oya', v.stop); report(); } } else if (!G.stop && held) { held = 0; Ochi.close(); report(); } }
@@ -86,12 +87,18 @@
       if (r && r.b && r.b !== bell) ring(r.b); next = again ? 0 : Date.now() + (live ? 30000 : Date.now() - hand < 2 * MIN || G.until || G.stop || box ? 5000 : 20000);
     } catch (e) { bad++; next = Date.now() + (/KEY_NG|使えない操作/.test(e && e.message) ? 10 * MIN : Math.min(60000, 5000 * bad)); } finally { busy = false; } if (again) setTimeout(ask, 30);
   }
-  function ring(b) { if (!/^[0-9a-z]{24,64}$/.test(b) || !root.EventSource) return; bell = b; if (es) es.close(); es = new EventSource('https://ntfy.sh/mb' + b + '/sse'); es.onopen = function () { live = true; }; es.onerror = function () { live = false; }; es.onmessage = function () { next = 0; ask(); }; }
+  function ring(b) { if (!/^[0-9a-z]{24,60}$/.test(b) || !root.EventSource) return; bell = b; if (es) es.close(); es = new EventSource('https://ntfy.sh/mb' + b + '/sse'); es.onopen = function () { live = true; }; es.onerror = function () { live = false; }; es.onmessage = function () { next = 0; ask(); }; }
   // o＝{ save(): 今の記録, put(): 保存, stop(): 止めて元へ戻す関数を返す, ready(ms): 止めてよい切れ目か, place(): していた所, vol(値) }
   X.start = function (o) {
     O = o; D.head.appendChild(el('<style>' + css + '</style>')); window.addEventListener('pointerdown', function () { hand = Date.now(); }, true); tick(); setInterval(tick, 500);
     D.addEventListener('visibilitychange', function () { if (!D.hidden) { next = 0; setTimeout(ask, 300); tick(); } }); (function look(n) { H = root.Hikae || null; if (!H) { if (n) setTimeout(function () { look(n - 1); }, 1000); return; } setInterval(ask, 1000); })(30);
   };
+  // あそぶページの外で開くページ（ピアノ・レース・家など。<script data-m="solo">）では、自分で始める。止める画面（ochi.js）と鍵（hikae.js）も、ここで読む
+  var self = D.currentScript; if (self && self.dataset.m === 'solo') root.addEventListener('load', function () {
+    var v = (/\?.*$/.exec(self.src) || [''])[0], dir = self.src.replace(/js\/rimocon\.js.*$/, ''), nul = function () { return null; }, load = function (u) { return new Promise(function (ok) { var x = D.createElement('script'); x.src = u + v; x.onload = x.onerror = ok; D.head.appendChild(x); }); };
+    var stop = function () { var C = root.Clock && root.Clock.pause ? root.Clock : null, was = C && C.paused; if (C && !was) C.pause(true); D.querySelectorAll('audio,video').forEach(function (a) { a.pause(); }); return function () { if (C && !was) C.pause(false); }; };
+    Promise.all([root.Ochi || load(dir + 'js/ochi.js'), root.Hikae || load(dir + '../hikae/hikae.js')]).then(function () { if (root.Ochi) Ochi.start({ save: nul, put: nul, stop: stop, move: function () { return false; }, busy: night, mins: function () { return 0; }, place: function () { return 'o'; } }); X.start({ save: nul, put: nul, stop: stop, ready: function (q) { return q > 2000; }, place: function () { return 'o'; }, vol: nul }); });
+  });
   X.on = function () { return !!box; };
   // 次の問題や紙の前で聞く。終わりの時刻を過ぎていたら、終わりの画面を出し、また遊べる時に続きへ進む約束を返す
   X.turn = function () { if (!O || night()) return null; if (!box && view(G, Date.now()).over < 0) return null; var p = new Promise(function (ok) { waits.push(ok); }); lock(); return p; };

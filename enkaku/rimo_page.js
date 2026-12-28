@@ -31,7 +31,7 @@
     var t = Date.now(), id = 'r' + t.toString(36) + Math.random().toString(36).slice(2, 7); l.forEach(function (x) { Q[x.key] = { sig: Object.assign({}, (Q[x.key] || {}).sig, x.sig), at: t, id: id }; });
     chain = chain.then(async function () {
       gap++; try { var a = [{ id: id, l: l.map(function (x) { return { dev: x.key, sig: x.sig }; }) }], r; try { r = await call('enSend', a); } catch (e) { if (/KEY_NG|使えない|違います/.test(e.message)) throw e; r = await call('enSend', a); }   // 電波のせいなら、1回だけ送り直す（同じ番号なので2回は入らない）
-        if (/^[0-9a-z]{24,64}$/.test(bell)) fetch('https://ntfy.sh/mb' + bell, { method: 'POST', body: '1' }).catch(function () { });   // 呼び鈴。中身は「1」だけ
+        if (/^[0-9a-z]{24,60}$/.test(bell)) fetch('https://ntfy.sh/mb' + bell, { method: 'POST', body: '1' }).catch(function () { });   // 呼び鈴。中身は「1」だけ
         Object.keys(r).forEach(function (d) { if (Q[d] && Q[d].id === id) Q[d].n = r[d]; }); tell(''); } catch (e) { l.forEach(function (x) { if (Q[x.key] && Q[x.key].id === id) delete Q[x.key]; }); tell(why(e)); } gap--; Rimo.draw(); fast = Date.now() + 20000; look();
     });
   }
