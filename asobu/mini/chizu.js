@@ -71,7 +71,7 @@
     function read() { if (X.small) { var w = W; X.later(function () { if (W === w && A.mode === 'play') { X.quiet(); X.read(); } }, 500); } }
 
     // 手がかり：だんだん増える（0 はじめ、1 方角、2 光の柱）。学年で始まりがちがう
-    var LEV = { k: [2, 0, 0], a: [2, 0, 0], b: [1, 0, 35], c: [1, 0, 50], d: [0, 25, 70] }, wa = root.ShimaWa(A);
+    var LEV = { k: [2, 0, 0], a: [2, 0, 0], b: [1, 0, 35], c: [1, 0, 50], d: [0, 25, 70] }, wa = root.ShimaWa(A, free);
     function help(o) { if (o === W.q.l[0]) return 2; var l = LEV[S.lv], t = W.tm, n = o.n || 0; return Math.max(l[0], t > l[2] || n > 1 ? 2 : t > l[1] || n > 0 ? 1 : 0); }
     function lead(o) {
       var N = C.name(o.k), T = C.P[o.k - 1][1], f = from(), lv = S.lv, s = help(o); if (o.ok) return ['<b>' + N + '</b>', '光《ひか》る たねを とろう'];

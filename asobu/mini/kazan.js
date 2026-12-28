@@ -76,7 +76,7 @@
     // ---------------- しかけ ----------------
     var BG = A.keep(new T3.CylinderGeometry(0.75, 0.75, 30, 10, 1, true)), BM = A.keep(new T3.MeshBasicMaterial({ color: '#fff06a', transparent: true, opacity: 0.42, depthWrite: false, side: T3.DoubleSide, fog: false })), CG = A.keep(new T3.ConeGeometry(0.62, 1.1, 4)), CM = A.keep(new T3.MeshBasicMaterial({ color: '#3f78ff', fog: false })), SG = A.keep(new T3.CircleGeometry(1, 20)), SM = A.keep(new T3.MeshBasicMaterial({ color: '#1a1020', transparent: true, opacity: 0.55, depthWrite: false })), cone = null; CG.rotateX(Math.PI); SG.rotateX(-Math.PI / 2);
     var YM = A.keep(X.mat.clone()); YM.transparent = true; YM.opacity = 0.3; YM.depthWrite = false;   // 中に入った時の 屋根：すけて 自分が見える
-    var kid = function () { return S.lv === 'k' || S.lv === 'a'; }, wa = root.ShimaWa(A);
+    var kid = function () { return S.lv === 'k' || S.lv === 'a'; }, wa = root.ShimaWa(A, free);
     function setup(w, q) {
       W = w; p = q; ck = [p.x, p.y, p.z]; burn = 0; w.tm = 0; w.rk = []; w.rt = 2.5; w.fz = 0; w.cool = 0; var Q = w.q; if (!box.isConnected) X.hud.appendChild(box);
       Object.keys(SEEDS).forEach(function (k) { if (!(k === 'namae' && !Q.na.ok || k === 'karui' && !Q.ka.ok || k === 'junban' && Q.ju.n < 4 || k === 'kakou')) seed(k); });

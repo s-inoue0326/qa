@@ -94,7 +94,7 @@
     function label(k) { if (W.tg[k]) return; var a = pos(k), n = S.lv === 'k' ? C.kid(k) : C.kana(C.P[k][0]); var t = A.tag(n, 0.6, '#2b2340', '#fffaf0', '#4a3a2a'); t.position.set(a[0], a[1] + 2.5, a[2] - 0.9); W.g.add(t); W.tg[k] = t; }
 
     // ---------------- お題 ----------------
-    var wa = root.ShimaWa(A); function help(o) { return o === W.q.l[0] ? 2 : C.help(S.lv, W.tm, o.n || 0); }   // さいしょの1問は 手本：どの学年も 光の柱
+    var wa = root.ShimaWa(A, free); function help(o) { return o === W.q.l[0] ? 2 : C.help(S.lv, W.tm, o.n || 0); }   // さいしょの1問は 手本：どの学年も 光の柱
     function cur() { return W.q.l.filter(function (o) { return !W.found[o.r]; })[0] || null; }
     function read() { if (X.small) { var w = W; X.later(function () { if (W === w && A.mode === 'play') { X.quiet(); X.read(); } }, 500); } }
     function step(k) {

@@ -2,7 +2,9 @@
 //  使い方：var wa = ShimaWa(A); 面を作る時 wa.put(w)・台ごとに wa.on(A.plate(…))・毎コマ wa.tick(dt, p, pad, 出してよいか(台))
 (function (root) {
   'use strict';
-  root.ShimaWa = function (A) {
+  root.ShimaWa = function (A, free) {
+    // 進む所で1問（本人 2026-12-29「問題を解く機会が減ります」）：たねを3つ取るごとに、つぎの場所へ向かう前に1問（A.toi＝土台の道具。まだ無い時・出せる問題が無い時は、そのまま進む）。さいごの たねの後は 思い出すクイズがあるので 出さない
+    function susumu(dt) { var q = A.W.q, n = Object.keys(A.W.found).length; if (!A.toi || !free || A.mode !== 'play' || n % 3 || n <= (q.toi || 0) || n >= q.l.length - 1 || !free()) { me.c = 0; return; } me.c = (me.c || 0) + dt; if (me.c < 0.5) return; me.c = 0; q.toi = n; A.save(); A.toi(function () {}); }
     var T3 = A.X.T3, SEC = 1, N = 40, geo = A.keep(new T3.RingGeometry(0.72, 1, N, 1, Math.PI / 2, -Math.PI * 2)), back = A.keep(new T3.RingGeometry(0.66, 1.06, N, 1)), M1 = A.keep(new T3.MeshBasicMaterial({ color: '#2b2340', side: T3.DoubleSide, fog: false })), M2 = A.keep(new T3.MeshBasicMaterial({ color: '#ffd84a', side: T3.DoubleSide, fog: false })), g = null, bar = null, me = A.wa = { t: 0, b: null, done: null, mv: false };
     geo.rotateX(-Math.PI / 2); back.rotateX(-Math.PI / 2);
     me.put = function (w) { me.still(); me.t = 0; me.b = me.done = null; g = new T3.Group(); var u = new T3.Mesh(back, M1); bar = new T3.Mesh(geo, M2); bar.position.y = 0.02; g.add(u, bar); g.visible = false; w.g.add(g); };
@@ -11,6 +13,7 @@
     // done＝決まった台。そこから はなれるまで、同じ台で 2回は決めない
     me.on = function (b) { var f = b.f; b.wa = 1; b.f = function (q) { me.done = b; me.t = 0; f(q); }; return b; };
     me.tick = function (dt, p, pad, can) {
+      susumu(dt);
       var b = p.on && p.ride && p.ride.wa ? p.ride : null; if (p.speed > 1) me.mv = true; if (b !== me.b) { me.b = b; me.t = 0; } if (me.done && b !== me.done) me.done = null;
       var go = b && me.mv && !me.done && A.mode === 'play' && !A.busy && p.speed < 0.6 && Math.hypot(pad.x, pad.y) < 0.2 && (b.any || can(b)); if (!go) { me.t = 0; if (g) g.visible = false; return; }
       me.t += dt; var u = Math.min(1, Math.max(0, me.t - 0.15) / SEC); g.visible = u > 0; g.position.set(p.x, b.y1 + 0.04, p.z); geo.setDrawRange(0, Math.ceil(u * N) * 6); if (u >= 1) { g.visible = false; b.f(b); }
