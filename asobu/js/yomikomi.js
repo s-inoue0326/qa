@@ -67,11 +67,11 @@
   async function cover(p) {
     var x = await photo(p); if (!x) return; var m = new Image(), u = URL.createObjectURL(new Blob([x.b], { type: 'image/jpeg' })), c = document.createElement('canvas'), k; try { await new Promise(function (ok, ng) { m.onload = ok; m.onerror = ng; m.src = u; }); k = 360 / Math.max(m.naturalWidth, m.naturalHeight); c.width = Math.round(m.naturalWidth * k); c.height = Math.round(m.naturalHeight * k); c.getContext('2d').drawImage(m, 0, 0, c.width, c.height); await Pack.put('cov:' + p.bk.id, c.toDataURL('image/jpeg', 0.8)); } finally { URL.revokeObjectURL(u); }
   }
-  // どの本の紙か。撮る前に絵で選んだ本（p.sel＝本の番号。pri＝プリントなので本は無し）→ 同じ回で先に撮った表紙 → AIが紙から見分けた本 → 分からなければ無し
+  // どの本の紙か。撮る前に絵で選んだ本（p.sel＝本の番号。pri＝プリントなので本は無し）→ 同じ選び方で先に撮った表紙（「あたらしい本」は、押した回ごと。p.sel＝new＋印） → AIが紙から見分けた本 → 分からなければ無し
   async function bookOf(p, J) {
-    if (p.sel === 'pri') return null; if (p.sel && p.sel !== 'new') { var s = (await Pack.books()).filter(function (x) { return x.id === p.sel; })[0]; if (s) return s; }
+    if (p.sel === 'pri') return null; if (p.sel && !/^new/.test(p.sel)) { var s = (await Pack.books()).filter(function (x) { return x.id === p.sel; })[0]; if (s) return s; }
     var i = J.p.indexOf(p), k, b; for (k = 0; k < 120 && J.p.slice(0, i).some(function (x) { return x.st === 'wait' && !x.raw; }); k++) await wait(500);   // 先に撮った紙が、まだ読めていない（表紙かもしれない）
-    for (k = i - 1; k >= 0; k--) if (J.p[k].st === 'book') return J.p[k].bk; b = p.raw.bk; return b ? (await Pack.books()).filter(function (x) { return x.id === b; })[0] || null : null;
+    for (k = i - 1; k >= 0; k--) if (J.p[k].st === 'book' && (J.p[k].sel || '') === (p.sel || '')) return J.p[k].bk; b = p.raw.bk; return b ? (await Pack.books()).filter(function (x) { return x.id === b; })[0] || null : null;
   }
   // 答えを見せずに、別の回の Claude に解かせる。計算はここでも計算する。合わない問題は外し、外した物は記録に残す
   async function make(p, J) {
