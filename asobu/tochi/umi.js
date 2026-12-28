@@ -19,11 +19,11 @@
   // しずんだ船（ブロック）。まん中が 0,0、底が y＝0。上に あなが あいていて、中の宝箱が見える
   var CH = [0, 1, 0]; function ship(p) {
     var x, z, y; for (x = -5; x < 6; x++) for (z = -2; z < 3; z++) { var w = x > 3 ? 5 - x : x < -4 ? 1 : 2; if (Math.abs(z) > w) continue; p(x, 0, z, 'ita'); if (Math.abs(z) === w || x === -5 || x === 5) for (y = 1; y < 3; y++) if (!(z === 2 && (x === 0 || x === 1 || x === -1)) && !(y === 2 && (x === 3 || x === -2))) p(x, y, z, 'maruta'); }
-    for (y = 1; y < 7; y++) p(-3, y, 0, 'maruta'); p(-3, 5, 1, 'maruta'); p(-3, 5, -1, 'maruta'); [[4, 1], [4, -1]].forEach(function (q) { p(q[0], 1, q[1], 'ita'); });
+    for (y = 1; y < 7; y++) p(-3, y, 0, 'maruta'); [[4, 1], [4, -1]].forEach(function (q) { p(q[0], 1, q[1], 'ita'); });
   }
   var CE = null; function cells(C) { if (CE) return CE; CE = {}; ship(function (x, y, z, n) { CE[x + ',' + y + ',' + z] = C.KEY[n].id * 4; }); return CE; }
   function shipY(top) { return top(SHIP.x, SHIP.z); }
-  function solid(C, top, x, y, z) { if (x < SHIP.x - 6 || x > SHIP.x + 6 || z < SHIP.z - 3 || z > SHIP.z + 3) return false; var h = y - shipY(top); return (x - SHIP.x) + ',' + h + ',' + (z - SHIP.z) in cells(C) || x === SHIP.x + CH[0] && h === CH[1] && z === SHIP.z + CH[2]; }
+  function solid(C, top, x, y, z) { if (x < SHIP.x - 6 || x > SHIP.x + 6 || z < SHIP.z - 3 || z > SHIP.z + 3) return false; var h = y - shipY(top); return (x - SHIP.x) + ',' + h + ',' + (z - SHIP.z) in cells(C) || root.TochiUmi.full && x === SHIP.x + CH[0] && h === CH[1] && z === SHIP.z + CH[2]; }
   function deep(top, x, z) { return x >= X0 && x < 200 && top(Math.floor(x), Math.floor(z)) < -1; }
   // きょう 貝が出る所。灯台の北・東・南を6つに分けて、深さ4より下の平らな所に1つずつ（日にちで場所が変わる）
   function spots(top, hash, day) {
@@ -40,23 +40,26 @@
 
   // ---- 画面。o＝{ T3, scene, V, C, still, day(), sky()＝空と明るさを もとにもどす, snd, msg, opt: opt.umi, top, hash, far＝遠くの海の面（もぐる間は かくす） } ----
   function run(o) {
+    if (o.top(SHIP.x, SHIP.z) > -5) return null;                                 // 前に umi.js が読めず、海が浅いまま作られた時は 使わない
     var T3 = o.T3, K = o.V.kit, C = o.C, top = o.top, U = { on: false, under: false }, own = [], t = 0, told = 0, box = function (out, a, c, k) { var l = K.rgb(c); K.F.forEach(function (d) { out.face(d.v.map(function (v) { return [v[0] ? a[3] : a[0], v[1] ? a[4] : a[1], v[2] ? a[5] : a[2]]; }), k == null ? 1 : k, l, [d.l, d.l, d.l, d.l], [0, 0, 0, 0]); }); };
     function keep(m, vis) { own.push(m); m.visible = !!vis; o.scene.add(m); return m; }
     // 下から見上げた水面・あわ・魚
     var sg = new T3.PlaneGeometry(30, 30); sg.rotateX(Math.PI / 2); var surf = keep(new T3.Mesh(sg, new T3.MeshBasicMaterial({ map: halo('255,255,255'), color: '#b8f0ff', transparent: true, depthWrite: false, fog: false })));
     var M4 = new T3.Matrix4(), Q = new T3.Quaternion(), E = new T3.Euler(), P3 = new T3.Vector3(), S3 = new T3.Vector3(), BN = 14, bub = [], bm = keep(new T3.InstancedMesh(new T3.OctahedronGeometry(1, 1), new T3.MeshBasicMaterial({ color: '#e8fbff', transparent: true, opacity: 0.75 }), BN)), bt = 0; bm.frustumCulled = false; for (var i = 0; i < BN; i++) bub.push({ x: 0, y: 0, z: 0, l: 0, s: 0 });
     function fishy(body, fin, belly) { var g = new K.Out(); box(g, [-0.17, -0.26, -0.5, 0.17, 0.26, 0.42], body); box(g, [-0.19, -0.28, -0.1, 0.19, -0.05, 0.34], belly); box(g, [-0.06, -0.3, -0.95, 0.06, 0.3, -0.5], fin); box(g, [-0.05, 0.24, -0.25, 0.05, 0.46, 0.15], fin); box(g, [-0.2, 0.0, 0.2, 0.2, 0.14, 0.33], '#23233a'); return K.geo(g); }
-    var HOME = [[112, -3.4, -16], [92, -3.2, 26], [122, -4.2, 14], [104, -3.6, 44], [118, -4, -42], [94, -3.2, -30]], KIND = [['#ff9f43', '#ffffff', '#fff0d0', 0.55], ['#4f8dff', '#ffe14d', '#cfe2ff', 0.45], ['#ff7fb0', '#c95cff', '#ffe3f0', 0.7]], fish = KIND.map(function (k, n) { var m = keep(new T3.InstancedMesh(fishy(k[0], k[1], k[2]), K.M, 12)); m.frustumCulled = false; m.userData = { h: [HOME[n], HOME[n + 3]], s: k[3], n: n }; return m; });
+    var HOME = [[114, -3.4, -20], [104, -3.2, 28], [122, -4.2, 14], [104, -3.6, 44], [118, -4, -42], [104, -3.2, -34]], KIND = [['#ff9f43', '#ffffff', '#fff0d0', 0.55], ['#4f8dff', '#ffe14d', '#cfe2ff', 0.45], ['#ff7fb0', '#c95cff', '#ffe3f0', 0.7]], fish = KIND.map(function (k, n) { var m = keep(new T3.InstancedMesh(fishy(k[0], k[1], k[2]), K.M, 12)); m.frustumCulled = false; m.userData = { h: [HOME[n], HOME[n + 3]], s: k[3], n: n }; return m; });
     function swim1() { fish.forEach(function (m) { var d = m.userData, u = o.still ? 3 : t; for (var i = 0; i < 12; i++) { var h = d.h[i % 2], r = 4 + (i * 7 % 5) * 0.9, w = (0.22 + d.n * 0.05) * (i % 2 ? -1 : 1), a = u * w + (i >> 1) * 0.42 + d.n, y = Math.min(-1.3, h[1] + Math.sin(u * 0.7 + i) * 0.5 - (i % 3) * 0.6), x = h[0] + Math.cos(a) * r, z = h[2] + Math.sin(a) * r * 0.8; y = Math.max(y, top(Math.floor(x), Math.floor(z)) + 0.6); E.set(0, Math.atan2(-Math.sin(a) * w, Math.cos(a) * 0.8 * w) + (o.still ? 0 : Math.sin(u * 7 + i) * 0.16), 0); M4.compose(P3.set(x, y, z), Q.setFromEuler(E), S3.setScalar(d.s)); m.setMatrixAt(i, M4); } m.instanceMatrix.needsUpdate = true; }); }
     // 貝と、しずんだ船
-    var SH = !o.opt ? [] : spots(top, o.hash, o.opt.day), got = {}, pearl = new T3.MeshBasicMaterial({ color: '#fff7fd', fog: false }), glow = new T3.SpriteMaterial({ map: halo(), transparent: true, depthWrite: false, fog: false }); if (o.opt) (o.opt.got || []).forEach(function (i) { got[i] = 1; });
+    var SH = !o.opt ? [] : spots(top, o.hash, o.opt.day), got = {}, pearl = new T3.MeshBasicMaterial({ color: '#fff7fd', fog: false }), glow = new T3.SpriteMaterial({ map: halo(), transparent: true, depthWrite: false, fog: false }), PM = new T3.MeshBasicMaterial({ color: '#fff0a8', transparent: true, opacity: 0.32, depthWrite: false, side: T3.DoubleSide }); if (o.opt) (o.opt.got || []).forEach(function (i) { got[i] = 1; });
     function halo(k) {   // 丸い ぼんやりした光
       k = k || '255,240,170'; var c = document.createElement('canvas'), x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 31), m; c.width = c.height = 64; g.addColorStop(0, 'rgba(' + k + ',.92)'); g.addColorStop(0.4, 'rgba(' + k + ',.42)'); g.addColorStop(1, 'rgba(' + k + ',0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); m = new T3.CanvasTexture(c); m.colorSpace = T3.SRGBColorSpace; return m; }
     var lo = new K.Out(), hi = new K.Out(); [[lo, 0, '#ffb3cf', '#ff8db5'], [hi, 0, '#ffc6db', '#ff9dc0']].forEach(function (q) { box(q[0], [-0.85, 0, -0.62, 0.85, 0.24, 0.62], q[2]); for (var i = -2; i < 3; i++) box(q[0], [i * 0.34 - 0.1, -0.04, -0.7, i * 0.34 + 0.1, 0.3, 0.74], q[3]); }); lo = K.geo(lo); hi = K.geo(hi);
-    SH.forEach(function (s) { var g = new T3.Group(), b = new T3.Mesh(lo, K.M), h = new T3.Mesh(hi, K.M); h.position.set(0, 0.24, -0.6); var c = new T3.Group(); c.add(h); h.position.set(0, 0, 0.6); c.position.set(0, 0.3, -0.6); g.add(b); g.add(c); s.p = new T3.Mesh(new T3.IcosahedronGeometry(0.27, 1), pearl); s.p.position.set(0, 0.48, 0.05); g.add(s.p); s.l = new T3.Sprite(glow); s.l.scale.set(3, 3, 1); s.l.position.y = 1; g.add(s.l); s.c = c; g.position.set(s.x, s.y, s.z); g.rotation.y = s.i * 1.3; keep(g, true); s.g = g; show(s); });
-    function show(s) { var g = !!got[s.i]; s.p.visible = s.l.visible = !g; s.c.rotation.x = g ? -1.5 : -0.62; }
-    var sy = shipY(top), sm = o.V.lot(cells(C)), cb = o.V.item(C.KEY.takara.id), cl = new T3.Sprite(glow); sm.position.set(SHIP.x, sy, SHIP.z); keep(sm, true); cb.scale.setScalar(1.25); cb.position.set(SHIP.x + CH[0] + 0.5, sy + CH[1] + 0.62, SHIP.z + CH[2] + 0.5); keep(cb, true); cl.scale.set(4, 4, 1); cl.position.set(SHIP.x + 0.5, sy + 2.6, SHIP.z + 0.5); keep(cl, true);
-    function chest() { var on = !!(o.opt && o.opt.box()); cb.visible = cl.visible = on; return on; }
+    SH.forEach(function (s) { var g = new T3.Group(), b = new T3.Mesh(lo, K.M), h = new T3.Mesh(hi, K.M); h.position.set(0, 0.24, -0.6); var c = new T3.Group(); c.add(h); h.position.set(0, 0, 0.6); c.position.set(0, 0.3, -0.6); g.add(b); g.add(c); s.p = new T3.Mesh(new T3.IcosahedronGeometry(0.27, 1), pearl); s.p.position.set(0, 0.48, 0.05); g.add(s.p); s.l = new T3.Sprite(glow); s.l.scale.set(3, 3, 1); s.l.position.y = 1; g.add(s.l); s.b = pole(-s.y + 2.5); g.add(s.b); s.c = c; g.position.set(s.x, s.y, s.z); g.rotation.y = s.i * 1.3; keep(g, true); s.g = g; show(s); });
+    // 水面の上まで とどく光（うかんでいる時に、貝や船のある所が 分かる）
+    function pole(h) { var m = new T3.Mesh(new T3.CylinderGeometry(0.3, 0.3, h, 8, 1, true), PM); m.position.y = h / 2; return m; }
+    function show(s) { var g = !!got[s.i]; s.p.visible = s.l.visible = s.b.visible = !g; s.c.rotation.x = g ? -1.5 : -0.62; }
+    var sy = shipY(top), sp = null, sm = o.V.lot(cells(C)), cb = o.V.item(C.KEY.takara.id), cl = new T3.Sprite(glow); sm.position.set(SHIP.x, sy, SHIP.z); keep(sm, true); cb.scale.setScalar(1.25); cb.position.set(SHIP.x + CH[0] + 0.5, sy + CH[1] + 0.62, SHIP.z + CH[2] + 0.5); keep(cb, true); sp = pole(-sy + 4); sp.position.set(SHIP.x + 0.5, sy + 2 - sy / 2, SHIP.z + 0.5); sp.scale.set(2, 1, 2); keep(sp, true); cl.scale.set(4, 4, 1); cl.position.set(SHIP.x + 0.5, sy + 2.6, SHIP.z + 0.5); keep(cl, true);
+    function chest() { var on = !!(o.opt && o.opt.box()); cb.visible = cl.visible = root.TochiUmi.full = on; if (sp) sp.visible = on; return on; }
     U.near = function (q) {                                                      // 近くの貝・宝箱。{ k, s 貝 } か { k:'soko' }
       if (!o.opt || q.x < X0 || q.x > 200) return null; for (var i = 0; i < SH.length; i++) { var s = SH[i]; if (!got[s.i] && Math.hypot(q.x - s.x, q.z - s.z) < 2.4 && q.y - s.y < 2.6) return { k: 'kai' + s.i, s: s }; } if (cb.visible && Math.hypot(q.x - cb.position.x, q.z - cb.position.z) < 2.6 && Math.abs(q.y - sy - 1) < 3) return { k: 'soko' }; return null;
     };
@@ -83,24 +86,26 @@
       };
       lab = [].map.call(A.pad.el.querySelectorAll('.ar-a,.ar-j'), function (b) { return { b: b, h: b.innerHTML, a: b.classList.contains('ar-a') }; });
     };
-    function label(on) { (lab || []).forEach(function (l) { l.b.innerHTML = !on ? l.h : '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="' + (l.a ? 'M5 5l7 7 7-7M5 13l7 7 7-7' : 'M5 11l7-7 7 7M5 19l7-7 7 7') + '"/></svg><b>' + (l.a ? 'もぐる' : 'うえへ') + '</b>'; }); }
+    function label(on) { if (A) { var bx = A.pad.el.closest('.tc'); if (bx) bx.classList.toggle('sw', on); } (lab || []).forEach(function (l) { l.b.innerHTML = !on ? l.h : '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="' + (l.a ? 'M5 5l7 7 7-7M5 13l7 7 7-7' : 'M5 11l7-7 7 7M5 19l7-7 7 7') + '"/></svg><b>' + (l.a ? 'もぐる' : 'うえへ') + '</b>'; }); }
     function splash() { o.snd('dodge'); if (A && !o.still) { var p = A.player; for (var i = 0; i < BN; i++) { var b = bub[i]; b.x = p.x + Math.cos(i) * 0.7; b.y = SEA - 0.2; b.z = p.z + Math.sin(i) * 0.7; b.s = 0.1 + i % 3 * 0.04; b.l = 0.5; b.v = 1.6; } } }
     // もぐっている間の 色：近くは はっきり、遠くは青く
     U.look = function () { if (!U.under) return; var d = o.day(); o.scene.background = new T3.Color(d ? '#2f8fd0' : '#143a72'); o.scene.fog = new T3.Fog(d ? '#2f8fd0' : '#143a72', 5, d ? 44 : 34); surf.material.color.set(d ? '#b8f0ff' : '#4f7fc0'); };
     function dive(on) { if (on === U.under) return; U.under = on; o.far.forEach(function (m) { m.visible = !on; }); surf.visible = on; if (on) U.look(); else { o.sky(); if (A) A.cam.aim = null; } }
-    // カメラの角度：ふだんは水の中から。うしろが 岩や坂で かくれる時だけ、見える高さまで 上からのぞく
-    function pitch(p, a) {
-      for (var l = [a, 0.45, 0.65, 0.85, 1.05], yaw = A.cam.yaw, i = 0; i < l.length; i++) { if (l[i] < a) continue; var ok = true; for (var j = 0; j < 2 && ok; j++) for (var q = 0.7; q < 6.4; q += 0.45) { var c = Math.cos(l[i]) * q, y0 = p.y + (j ? 1.35 : 0.35), y1 = p.y + 1.35 + Math.sin(l[i]) * 6.4, y = y0 + (y1 - y0) * q / 6.4; if (top(Math.floor(p.x + Math.sin(yaw) * c), Math.floor(p.z + Math.cos(yaw) * c)) > y) { ok = false; break; } } if (ok) return l[i]; } return 1.05;
+    // カメラの角度と長さ：水の中から見る。うしろが 岩や坂で かくれる時は 近づき、それでも見えない時だけ 上からのぞく
+    function view(p, hd) {
+      function ok(a, d) { for (var j = 0; j < 6; j++) for (var q = 0.7; q < d; q += 0.45) { var c = Math.cos(a) * q, w = (j >> 1) - 1, y0 = p.y + (j & 1 ? 1.35 : 0.35), y = y0 + (hd + Math.sin(a) * d - y0) * q / d; if (top(Math.floor(p.x + Math.sin(yaw) * c + Math.cos(yaw) * w * 0.55), Math.floor(p.z + Math.cos(yaw) * c - Math.sin(yaw) * w * 0.55)) > y) return false; } return true; }
+      var yaw = A.cam.yaw, l = [6.4, 4.8, 3.4], i, a; for (i = 0; i < 3; i++) { a = Math.asin(clamp((SEA - 0.55 - hd) / l[i], 0.03, 0.6)); if (i === 0) a = Math.min(a, 0.36); if (ok(a, l[i])) return { pitch: a, dist: l[i] }; } for (a = 0.45; a < 1; a += 0.2) if (ok(a, 6.4)) return { pitch: a, dist: 6.4 }; return { pitch: 1.05, dist: 6.4 };
     }
     U.off = function () { dive(false); if (U.on) label(false); U.on = false; A = null; bm.visible = false; fish.forEach(function (m) { m.visible = false; }); };
     U.tick = function (dt) {
+      if (A) { var pq = A.player; SH.forEach(function (s) { s.b.visible = !got[s.i] && Math.hypot(pq.x - s.x, pq.z - s.z) > 5; }); sp.visible = cb.visible && Math.hypot(pq.x - SHIP.x - 0.5, pq.z - SHIP.z - 0.5) > 6; }   // そばでは 光の柱を消す（体が すけて見えないように）
       t += dt; if (!A) return; var p = A.player, sea = p.x > X0 - 10 && p.x < 200 && Math.abs(p.z) < 120, hd = p.y + 1.35; if (p.x > 200 || p.x < X0) { if (U.on) { U.on = false; label(false); if (A.hito) { A.hito.n.rotation.x = 0; A.hito.n.position.z = 0; } } }
-      dive(U.on && (U.under ? p.y < FLOAT - 0.45 : p.y < FLOAT - 0.75)); fish.forEach(function (m) { m.visible = sea; }); if (sea) swim1(); if (U.under) { var cp = A.camera.position; surf.position.set(cp.x, Math.max(SEA - 0.02, cp.y + 0.35), cp.z); A.cam.aim = { pitch: pitch(p, Math.asin(clamp((SEA - 0.55 - hd) / 6.4, 0.03, 0.36))), dist: 6.4 }; }
+      dive(U.on && (U.under ? p.y < FLOAT - 0.45 : p.y < FLOAT - 0.75)); fish.forEach(function (m) { m.visible = sea; }); if (sea) swim1(); if (U.under) { var cp = A.camera.position; surf.position.set(cp.x, Math.max(SEA - 0.02, cp.y + 0.35), cp.z); A.cam.aim = view(p, hd); }
       if (U.on && !o.still && (bt -= dt) < 0) { bt = 0.5 + Math.random() * 0.5; if (U.under) { var b = bub.filter(function (b) { return b.l <= 0; })[0]; if (b) { b.x = p.x - Math.sin(p.yaw) * 0.5; b.z = p.z - Math.cos(p.yaw) * 0.5; b.y = p.y + 1.3; b.s = 0.05 + Math.random() * 0.08; b.l = 4; b.v = 1.4; } } }
       var any = false; bub.forEach(function (b, i) { if (b.l > 0) { b.l -= dt; b.y += b.v * dt; if (b.y > SEA + 0.3) b.l = 0; any = true; } M4.compose(P3.set(b.x + Math.sin(b.y * 3 + i) * 0.08, b.y, b.z), Q.identity(), S3.setScalar(b.l > 0 && A.camera.position.distanceToSquared(P3) > 9 ? b.s : 0)); bm.setMatrixAt(i, M4); }); bm.visible = any; if (any) bm.instanceMatrix.needsUpdate = true;
       if (sea && !o.still) SH.forEach(function (s) { if (!got[s.i]) s.l.material.rotation = t * 0.4; });
     };
     return U;
   }
-  root.TochiUmi = { X0: X0, SHIP: SHIP, N: N, CH: CH, dig: dig, deep: deep, solid: solid, spots: spots, plant: plant, run: run }; if (typeof module !== 'undefined' && module.exports) module.exports = root.TochiUmi;
+  root.TochiUmi = { X0: X0, SHIP: SHIP, N: N, CH: CH, dig: dig, deep: deep, solid: solid, spots: spots, plant: plant, run: run, full: true }; if (typeof module !== 'undefined' && module.exports) module.exports = root.TochiUmi;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -91,7 +91,7 @@
 @media(max-height:480px){.tc-ttl{left:calc(76px + var(--l));top:calc(8px + var(--t));height:40px;font-size:15px;padding:0 10px 0 6px}.tc-ttl svg{width:22px;height:22px}.tc .tc-hb{top:calc(118px + var(--t));height:52px;font-size:19px}}
 @media(max-width:560px){.tc:not(.walk):not(.tc-mo) .tc-msg{top:calc(166px + var(--t))}.tc .tc-hb{top:calc(256px + var(--t))}}
 @media(max-height:480px){.tc:not(.walk):not(.tc-mo) .tc-msg{font-size:15px;padding:4px 12px;top:calc(62px + var(--t))}}
-.tc.walk:not(.out) .ar-a{display:none}
+.tc.walk:not(.out) .ar-a{display:none}.tc.nof:not(.sw):not(.deep) .ar-a{display:none!important}
 @media(max-width:700px){.tc .lt-b{flex-wrap:wrap;justify-content:center;width:max-content}}
 .tc.aim .ar-a{outline:6px solid #ffe14d;animation:tc-aim .45s infinite alternate}@keyframes tc-aim{to{outline-offset:5px}}@media(prefers-reduced-motion:reduce){.tc.aim .ar-a{animation:none}}
 /* ドア・階段で へやが変わる時の 暗い幕 */
