@@ -373,7 +373,7 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
 - 説明の札（`../js/annai.js` の `dou`）で、場面の文を声で読みながら、その場面の動画を流す。文を押すと、そこだけ見直せる。動画が無い遊び・出せない端末では、今までの絵と手本。
 - 遊びの途中は、右上の「あそびかた」（`mini.js` の `mite`）。押すと止まり、「つづける」で続きから。
 - **画面を直したら撮り直す**：`node asobu/mini/douga/toru.js 名前`（5・6さい用は後ろに ` k`）。本物の遊びを自動で動かして撮り、場面の区切りも `douga.js` に書きこむ。撮り直したら `douga.js` の `V` を1つ上げる。
-- 足す時：`nagare.js` に場面、`douga.js` に文。順番は「何をするか → どう動かすか → できたら何が起きるか」。答え・きまりの中身は写さない。10〜16秒、1本1MBまで。点検は `node asobu/mini/test/annai.js`。
+- 足す時：`nagare.js` に場面、`douga.js` に文。順番は「何をするか → どう動かすか → できたら何が起きるか」。答え・きまりの中身は写さない。7〜16秒、1本1MBまで。点検は `node asobu/mini/test/annai.js`。
 - 場面の道具（`ude.js`）：`skip`＝撮らずに待つ、`near`＝撮らずに近くへうつる、`walk`・`jump`・`hit`＝歩く・とぶ・たたく、`fly`＝空、`beat`＝拍に合わせて押す、`goal`＝今のお題の場所。`'cut'` で次の場面。同じ動きの遊びは場面をまとめて書く（`chizu`、`shima2`）。
 - 場所や問題で中身が変わる遊び（`bun.js` の `KAWARU`）は、中身が動画と合う時だけ動画を出す。
 
