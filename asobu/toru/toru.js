@@ -13,10 +13,10 @@
   // ---- 1 写真を入れる ----
   function blob(c) { return new Promise(function (ok, ng) { c.toBlob(function (b) { c.width = c.height = 0; b ? ok(b) : ng(new Error('写真を読めませんでした。')); }, 'image/jpeg', 0.82); }); }
   function pic(b) { return new Promise(function (ok, ng) { var i = new Image(), u = URL.createObjectURL(b); i.onload = function () { ok(i); setTimeout(function () { URL.revokeObjectURL(u); }, 5000); }; i.onerror = function () { URL.revokeObjectURL(u); ng(new Error('この写真は開けませんでした。別の写真を選んでください。')); }; i.src = u; }); }
-  // 紙のふちが見つかれば、切り抜いてまっすぐにする。見つからなければ、写真のまま使う（問題を切り落とさないため）
+  // 紙のふちが はっきり見つかれば、切り抜いてまっすぐにする。暗ければ明るくする。見つからなければ、写真のまま使う（問題を切り落とさないため）
   function cut(src, w, h) {
-    var k = Math.min(1, 2600 / Math.max(w, h)), W = Math.round(w * k), Hh = Math.round(h * k), g = Scan.gray(src, w, h, 200), f = Scan.find(g.g, g.w, g.h); if (f) return Scan.warp(src, W, Hh, f.q, EDGE);
-    k = Math.min(1, EDGE / Math.max(w, h)); var c = document.createElement('canvas'), x = c.getContext('2d'); c.width = Math.round(w * k); c.height = Math.round(h * k); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(src, 0, 0, c.width, c.height); return c;
+    var k = Math.min(1, 2600 / Math.max(w, h)), W = Math.round(w * k), Hh = Math.round(h * k), f = Scan.best(src, w, h); if (f) return Scan.light(Scan.warp(src, W, Hh, f.q, EDGE));
+    k = Math.min(1, EDGE / Math.max(w, h)); var c = document.createElement('canvas'), x = c.getContext('2d'); c.width = Math.round(w * k); c.height = Math.round(h * k); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(src, 0, 0, c.width, c.height); return Scan.light(c);
   }
   // 送る前の1枚を作る。できたJPEGを開き直して、本当に写っているかを見る。古いiPadで絵が空になった時は、小さく作り直す
   async function make(src, w, h) {
@@ -35,7 +35,7 @@
     });
   }
   // 1枚入れる。入れた時から、裏で読み始める
-  async function put(o) { var w = o.w, h = o.h, b = o.b; if (!Yomu.job()) await Yomu.start({ w: ALL ? '' : WHO, g: KID.g, same: same, all: ALL }); var p = await Yomu.add(b, w, h); URLS[p.rid0] = o.u; return p; }
+  async function put(o) { var w = o.w, h = o.h, b = o.b; if (!Yomu.job()) await Yomu.start({ w: ALL ? '' : WHO, g: KID.g, same: same, all: ALL }); var p = await Yomu.add(b, w, h, ALL ? '' : key()); URLS[p.rid0] = o.u; return p; }
   var URLS = {}; function room() { return MAX - Yomu.list().length; }
   async function files(l, cam) {                    // cam＝カメラで撮った（大きく見せて、選んでから入れる）。選んだ写真・PDFは、並べて見せる。どちらも、押すまで先へ進まない
     say(''); show('no', false); show('ok', false); shut(); var wait = false; busy = true; for (var i = 0; i < l.length; i++) {
@@ -47,19 +47,38 @@
   [['cam', 1], ['cam2', 1], ['cam3', 1], ['pic', 0], ['pdf', 0], ['pdf2', 0]].forEach(function (k) { $(k[0]).addEventListener('change', async function (e) { var l = Array.from(e.target.files); e.target.value = ''; if (!busy && l.length) await files(l, k[1]); }); });
   // 撮った紙の一覧。次のページを撮るか、食べさせる
   function tray() {
-    var l = Yomu.list(); ['s1', 'no', 'ok', 'pr', 'ps'].forEach(function (i) { show(i, false); }); show('ty', l.length); if (!l.length) return show('s1', true); $('tyh').textContent = l.length + 'まい 撮ったよ'; $('tyl').textContent = ''; show('tyc', room() > 0); $('tyg').textContent = (ALL ? 'iPadへ届ける（' : 'これで ぜんぶ（') + l.length + 'まい）';
+    var l = Yomu.list(); ['s1', 'no', 'ok', 'pr', 'ps'].forEach(function (i) { show(i, false); }); show('ty', l.length); shelf(); if (!l.length) return show('s1', true); $('tyh').textContent = l.length + 'まい 撮ったよ'; $('tyl').textContent = ''; show('tyc', room() > 0); $('tyg').textContent = (ALL ? 'iPadへ届ける（' : 'これで ぜんぶ（') + l.length + 'まい）';
     l.forEach(async function (p, i) { var f = el('figure'), m = el('img'), b = el('button', 'けす'); m.alt = i + 1 + 'まい目'; b.setAttribute('aria-label', i + 1 + 'まい目を けす'); b.onclick = function () { Yomu.drop(p); tray(); }; f.append(m, b); $('tyl').append(f); m.src = URLS[p.rid0] || (URLS[p.rid0] = await Yomu.img(p)); });
   }
   $('tyg').onclick = function () { send(); };
 
   // ---- カメラ：紙が映って止まると、自動で撮れる。ページをめくると、次も撮れる（使えない端末では、いつものカメラが開く） ----
+  // ---- 本を絵で選ぶ：前に表紙を撮った本（最近使った順）・あたらしい本（はじめに表紙を撮る）・プリント。押すと、その本のカメラが開く。選ばずに「宿題を撮る」でもよい（AIが見分ける） ----
+  // NG＝「あたらしい本」を押した回の印。回が替わったら、前の回に撮った表紙は使わない（yomikomi.js の bookOf）
+  var SEL = '', NG = '', COV = {}; function key() { return SEL === 'new' ? 'new' + NG : SEL; } function shot() { return Yomu.list().filter(function (p) { return p.sel === key(); }).length; }
+  function pic0(b) { var c = el('canvas'), x = c.getContext('2d'); c.width = 120; c.height = 144; x.fillStyle = b ? b.c : '#fff'; x.fillRect(0, 0, 120, 144); if (b) { x.fillStyle = b.c2; x.fillRect(0, 0, 20, 144); x.fillStyle = '#fff'; x.fillRect(32, 34, 74, 30); } else { x.fillStyle = '#8a94b5'; [30, 54, 78, 102].forEach(function (y) { x.fillRect(22, y, 76, 7); }); } return c.toDataURL(); }
+  async function shelf() {
+    if (ALL || !KID) return show('bks', false); var l = await Pack.books().catch(function (e) { console.error(e); return []; }), at = await Pack.get('bkat').catch(function () {}) || {}, o = document.createDocumentFragment(), many = Yomu.list().length;
+    l = l.map(function (b, i) { return [b, i]; }).sort(function (a, b) { return (at[b[0].id] || 0) - (at[a[0].id] || 0) || a[1] - b[1]; }).map(function (x) { return x[0]; }).slice(0, 7);
+    for (var i = 0; i < l.length; i++) COV[l[i].id] = await Pack.get('cov:' + l[i].id).catch(function () {}) || pic0(l[i]);
+    l.map(function (b) { return [b.id, b.t, COV[b.id]]; }).concat([['new', 'あたらしい本', ''], ['pri', 'プリント', pic0(null)]]).forEach(function (x) {
+      var b = el('button'), m = x[2] ? el('img') : el('i', '＋'), t = el('span', x[1]); if (x[2]) { m.src = x[2]; m.alt = ''; } b.dataset.b = x[0]; if (/^b/.test(x[0])) t.className = 'noruby'; b.append(m, t); b.setAttribute('aria-pressed', String(SEL === x[0])); b.classList.toggle('on', SEL === x[0]); b.onclick = function () { pick(x[0]); }; o.append(b);
+    });
+    $('bkl').textContent = ''; $('bkl').append(o); $('bkt').textContent = many ? 'ほかの本を 撮るときは、絵を おしてね' : l.length ? 'どの本かな？ 絵を おすと 撮れるよ' : 'はじめての本は、「あたらしい本」を おしてね'; $(many ? 'ty' : 's1h').append($('bks')); show('bks', room() > 0);
+  }
+  function pick(k) {
+    if (busy) return; SEL = k; if (k === 'new') NG = Date.now().toString(36); $('bkl').querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b.dataset.b === k); b.setAttribute('aria-pressed', String(b.dataset.b === k)); });
+    if (/^b/.test(k)) Pack.get('bkat').catch(function () {}).then(function (a) { a = a || {}; a[k] = Date.now(); return Pack.put('bkat', a); }).catch(function (e) { console.error(e); });
+    if (LIVE) camera(); else $('cam3').click();
+  }
+  function ask1() { return SEL === 'new' && !shot() ? 'はじめに 表紙を うつしてね' : '紙を ぜんぶ うつしてね'; }   // カメラの上に出す言葉
   var CAM = null, LIVE = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && matchMedia('(pointer:coarse)').matches;
-  ['cam', 'cam3'].forEach(function (k) { $(k).addEventListener('click', function (e) { if (LIVE) { e.preventDefault(); camera(); } }); });
+  ['cam', 'cam3'].forEach(function (k) { $(k).addEventListener('click', function (e) { if (k === 'cam') SEL = ''; if (LIVE) { e.preventDefault(); camera(); } }); });
   async function camera() {
-    if (CAM) return; var v = $('cvv'), me = CAM = { q: null, n: 0, last: null, shot: 0 }; show('cv', true); hud('カメラを 開いているよ'); count();
+    if (CAM) return; var v = $('cvv'), me = CAM = { q: null, n: 0, at: 0, no: Date.now(), last: null }; show('cv', true); show('cvk', /^b/.test(SEL)); if (/^b/.test(SEL)) $('cvk').src = COV[SEL]; hud('カメラを 開いているよ'); count();
     try { me.st = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 3840 }, height: { ideal: 2160 } } }); if (CAM !== me) return me.st.getTracks().forEach(function (t) { t.stop(); }); v.srcObject = me.st; await v.play(); }
     catch (e) { console.error(e); if (CAM !== me) return; LIVE = false; camOff(); return say('この画面では、カメラを使えませんでした。もう一度押すと、いつものカメラで撮れます。'); }
-    hud('紙を ぜんぶ うつしてね'); me.tm = setInterval(function () { try { watch(me); } catch (e) { console.error(e); } }, 220);
+    me.no = Date.now(); hud(ask1()); me.tm = setInterval(function () { try { watch(me); } catch (e) { console.error(e); } }, 220);
   }
   function camOff() { var me = CAM; CAM = null; if (me) { clearInterval(me.tm); if (me.st) me.st.getTracks().forEach(function (t) { t.stop(); }); } $('cvv').srcObject = null; show('cv', false); tray(); }
   function hud(t) { if ($('cvt').dataset.t !== t) { $('cvt').dataset.t = t; $('cvt').textContent = t; } }
@@ -69,20 +88,23 @@
   function gap(a, b) { return a.reduce(function (s, v, i) { return s + Math.abs(v - b[i]); }, 0) / a.length; }
   function watch(me) {
     var v = $('cvv'), w = v.videoWidth, h = v.videoHeight; if (CAM !== me || me.busy || !w || v.readyState < 2) return; if (room() <= 0) return hud('いちどに 撮れるのは ' + MAX + 'まいまで');
-    var g = Scan.gray(v, w, h, 200), f = Scan.find(g.g, g.w, g.h), l = look(g), still = me.q && f && Scan.move(f.q, me.q) < 0.025 && me.l && gap(l, me.l) < 7; me.n = still ? me.n + 1 : 0; me.q = f && f.q; me.l = l;
+    // 枠は目安。見つかったり見えなくなったりしても、0.9秒は前の枠を残し、少しずつ動かす（ちらつかせない）。紙が止まっていれば、1〜2回見失っても数え直さない
+    var g = Scan.gray(v, w, h, 200), f = Scan.live(g), l = look(g), now = Date.now(), calm = me.l && gap(l, me.l) < 7, near = f && me.q && Scan.move(f.q, me.q) < 0.03; me.l = l;
+    if (f) { me.n = calm && near ? me.n + 1 : 0; me.q = near ? me.q.map(function (p, i) { return [(p[0] + f.q[i][0]) / 2, (p[1] + f.q[i][1]) / 2]; }) : f.q; me.at = now; } else if (!calm || now - me.at > 900) { me.q = null; me.n = 0; } f = me.q && { q: me.q };
+    if (f || me.last) me.no = now; $('cvs').classList.toggle('osu', now - me.no > 2000);
     $('cvo').setAttribute('viewBox', '0 0 ' + w + ' ' + h); $('cvp').setAttribute('points', f ? f.q.map(function (p) { return Math.round(p[0] * w) + ',' + Math.round(p[1] * h); }).join(' ') : ''); $('cvp').setAttribute('stroke-width', Math.max(w, h) / 160);
     if (me.last && gap(l, me.last) > 9) me.last = null;   // ページをめくった・紙を動かした
-    if (me.last) return hud('とれた！ つぎの ページを うつしてね'); hud(f ? 'そのまま 動かさないでね' : '紙を ぜんぶ うつしてね'); if (me.n >= 4) snap(me, true);
+    if (me.last) return hud(SEL === 'new' && shot() === 1 ? '表紙が とれた！ つぎは 中のページだよ' : 'とれた！ つぎの ページを うつしてね'); hud(f ? 'そのまま 動かさないでね' : now - me.no > 2000 ? '下の まるいボタンで 撮れるよ' : ask1()); if (me.n >= 4) snap(me, true);
   }
   function sharp(c) { var g = Scan.gray(c, c.width, c.height, 700), s = 0, w = g.w; for (var i = w + 1; i < g.g.length - w - 1; i += 2) { var d = 4 * g.g[i] - g.g[i - 1] - g.g[i + 1] - g.g[i - w] - g.g[i + w]; s += d * d; } return s; }
   async function snap(me, auto) {                       // 続けて3枚写し、いちばんぶれていない物を使う
-    if (!me || CAM !== me || me.busy || room() <= 0) return; var v = $('cvv'), best = null, top = -1; if (!v.videoWidth) return; me.busy = true; hud('撮っているよ');
+    if (!me || CAM !== me || me.busy || room() <= 0) return; var v = $('cvv'), best = null, top = -1; if (!v.videoWidth) return hud('カメラを 開いているよ'); me.busy = true; $('cvs').classList.remove('osu'); hud('撮っているよ');
     try {
       for (var i = 0; i < 3; i++) { var c = document.createElement('canvas'), z; c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0); z = sharp(c); if (z > top) { if (best) best.width = 0; best = c; top = z; } else c.width = 0; await new Promise(function (ok) { setTimeout(ok, 90); }); }
       $('cvf').animate([{ opacity: 0.9 }, { opacity: 0 }], 350); me.last = look(Scan.gray(best, best.width, best.height, 200)); var o = await make(best, best.width, best.height); best.width = 0;
       if (auto && /shiro|kuro/.test(o.q)) { URL.revokeObjectURL(o.u); me.last = null; hud(o.q === 'kuro' ? '暗くて 見えないよ' : '字が 見えないよ。紙を ぜんぶ うつしてね'); me.busy = false; me.n = -8; return; }   // 自動の時は、何も写っていなければ見せずに待つ
       if (await review(o)) { if (CAM !== me && !document.getElementById('cv').hidden) return; await put(o); count(); } else me.last = null;
-    } catch (e) { console.error(e); hud('もう一度 撮ってね'); } me.busy = false; me.n = 0;
+    } catch (e) { console.error(e); hud('もう一度 撮ってね'); } me.busy = false; me.n = 0; me.no = Date.now();
   }
   $('cvs').onclick = function () { snap(CAM); }; $('cvx').onclick = camOff; $('cvn').onclick = camOff; $('cvg').onclick = function () { if (CAM && CAM.busy) return; camOff(); };
   document.addEventListener('visibilitychange', function () { if (document.hidden && CAM && CAM.st) camOff(); });
@@ -162,7 +184,7 @@
   // ---- つなぐ・大人の設定 ----
   function setup() { if (!H.full()) return; show('own', true); $('od').open = true; }
   async function fresh(quiet) {          // quiet＝作った直後。知らせと「もう一度」のボタンを消さない
-    var c = await H.cred(); show('link', !c); show('s0', c && !KID); show('s1', c && KID && !busy && $('no').hidden && $('ok').hidden && $('ty').hidden && $('pg').hidden); show('lg', c && !busy); show('own', !!H.full()); if (!c) return; logs();
+    var c = await H.cred(); show('link', !c); show('s0', c && !KID); show('s1', c && KID && !busy && $('no').hidden && $('ok').hidden && $('ty').hidden && $('pg').hidden); if (c && !busy) shelf(); show('lg', c && !busy); show('own', !!H.full()); if (!c) return; logs();
     try { info = await H.call('toInfo', []); $('ki').textContent = info.ready ? 'Claudeの鍵：入っています。今日はあと' + info.left + 'ページ使えます。' : 'Claudeの鍵：まだ入っていません。'; if (!info.ready && !quiet) { say(why('NOKEY')); setup(); } } catch (e) { $('ki').textContent = why(e); if (!quiet) say(why(e)); }
   }
   $('kb').onclick = async function () { var k = $('ke').value.trim(); if (!k) return; $('kb').disabled = true; $('ki').textContent = '確かめています…'; try { info = await H.call('toKey', [k]); $('ke').value = ''; $('ki').textContent = 'Claudeの鍵を入れました。使えます。'; say(''); } catch (e) { $('ki').textContent = why(e); } $('kb').disabled = false; };
@@ -212,6 +234,7 @@
     } catch (e) { console.error(e); say('遊ぶ人の記録を読めませんでした。もう一度開いてください。'); }
     try { var o = await Pack.get('set'); if (o) same = +o.same || 0; } catch (e) {} mode();
     Yomu.kid = function () { return KID && KID.s; }; var J = await Yomu.load(); if (J && !(KID && J.w === WHO && (Yomu.left() || Yomu.of('ok').some(function (p) { return !p.own; })))) await Yomu.end();   // 撮りかけの続き。終わった物は閉じる
+    var la = Yomu.list().pop(), ls = la && la.sel || ''; if (/^new/.test(ls)) { SEL = 'new'; NG = ls.slice(3); } else SEL = ls;   // 撮っている途中で開き直しても、選んでいた本のまま
     if (KID && Yomu.list().length) tray(); fresh();
   })();
 })();
