@@ -63,6 +63,43 @@ module.exports = {
     yield* T.skip('pick'); yield* T.wait(1.2); yield* T.tap('.rl-c button', 0.6); yield* T.wait(0.8); yield* T.tap('.rl-go', 0.5); T.A.hide();
     yield 'cut'; yield* T.until(function () { return DG.card || document.querySelector('.mi-ov'); }, 8); yield* T.wait(3);
   } },
+  // 地図・草・星・町を 歩く遊び：お題の ほうへ歩く → 台の上で止まる
+  chizu: { f: function* (T) {
+    var q = T.goal(); T.face(T.toward(q), 0.3); yield* T.wait(1.2); yield* T.walk(q[0], q[2], { max: 1.7 }); yield* T.wait(0.5);
+    yield* T.near(q, 3.2); yield 'cut'; yield* T.wait(0.3); yield* T.walk(q[0], q[2], { max: 1.6, r: 0.5 }); T.A.hide(); yield* T.wait(3.8);
+  } },
+  // 火山：光る柱の たねを取る → 黒い岩を わたる
+  kazan: { f: function* (T) {
+    var q = T.goal(); T.face(T.toward(q), 0.3); yield* T.wait(0.8); yield* T.walk(q[0], q[2], { max: 4 }); yield* T.wait(1.4);
+    q = T.goal(); yield* T.near(q, 5); yield 'cut'; yield* T.wait(0.4); yield* T.walk(q[0], q[2], { max: 4 }); yield* T.wait(1.6);
+  } },
+  // ゆき・恐竜・海の島：たねを取る → ジャンプ → 紙の台（5・6さいは モンスター）
+  shima2: { kami: true, f: function* (T) {
+    var g = T.G, q = g.I.go.michi; T.face(T.toward([q[0], 0, q[1]]), 0.4); yield* T.wait(0.4); yield* T.walk(q[0], q[1], { max: 4 }); yield* T.wait(1.3);
+    yield 'cut'; yield* T.jump(0.3); yield* T.wait(0.7); yield* T.jump(0.3); yield* T.wait(0.6);
+    if (g.X && g.X.small || !g.W.dk0.length) { var e = g.W.tk.T.list.filter(function (x) { return !x.row; })[0], i; yield* T.near([e.x, g.top(Math.floor(e.x), Math.floor(e.z)), e.z], 3.6); T.face(T.toward([e.x, 0, e.z])); yield 'cut'; yield* T.wait(0.3); for (i = 0; i < 4 && !g.W.q.foe[e.id]; i++) { yield* T.walk(e.x, e.z, { max: i ? 0.5 : 1.4, r: 1.2 }); yield* T.hit(1); } yield* T.wait(1.4); return; }
+    var d = g.W.dk0[0], y = g.top(Math.floor(d.x), Math.floor(d.z)); yield* T.near([d.x, y, d.z], 4); yield 'cut'; yield* T.wait(0.2); yield* T.walk(d.x, d.z, { max: 3, r: 1.5 }); yield* T.jump(0.25, [d.x, d.z]); yield* T.wait(4);
+  } },
+  // 海：泳いで しんじゅ → 上へ → たたく
+  umi: { f: function* (T) {
+    var g = T.G, w = g.W, q = w.pearl[0], e = w.foe[0], p = g.p, i, d; yield* T.wait(0.8); yield* T.walk(q.x, q.z, { max: 2.2 }); yield* T.wait(1.2);
+    yield 'cut'; yield* T.jump(1.5); yield* T.wait(0.9);
+    d = w.G.at(w.G.near(e.x, e.z).u); for (i = 0; i < 10; i++) { p.x = e.x - d.dx * 2.2; p.z = e.z - d.dz * 2.2; p.y = e.y; T.face(T.toward([e.x, 0, e.z])); yield 'skip'; }
+    yield 'cut'; for (i = 0; i < 3 && w.foe.indexOf(e) >= 0; i++) { p.y = Math.max(p.y, e.y - 0.3); yield* T.walk(e.x, e.z, { max: 0.5, r: 1.2 }); yield* T.hit(1); } yield* T.wait(1.6);
+  } },
+  // 空：向きを かえる → はやく → 輪
+  sora: { f: function* (T) {
+    yield* T.skip('play'); var g = T.G, w = g.W, q = w.q, o = w.rings.filter(function (r) { return r.v === q.seq[q.show]; })[0], got = function () { return w.got > 0; }, m = T.mid('.ar-j'); yield* T.fly(o, 1.4, got);
+    yield* T.move(T.B, m[0], m[1], 0.3); T.B.down(); yield* T.fly(o, 6, function () { return got() || Math.hypot(o.x - g.p.x, o.z - g.p.z) < 10; }); T.B.up(); yield 'cut'; yield* T.fly(o, 4, got);
+    o = w.rings.filter(function (r) { return r.v === q.seq[q.show + 1]; })[0]; yield* T.fly(o, 5, function () { return w.got > 1; }); yield* T.wait(0.6);
+  } },
+  // 雪：ころがして かたまりに当てる → 輪の中で ボタン
+  yuki: { f: function* (T) {
+    yield* T.skip('play'); var g = T.G, w = g.W, b = g.b, n = 0, s = g.SPOT[0]; yield* T.wait(0.6);
+    for (; n < 2; n++) { var o = w.lumps.slice().sort(function (c, d) { return Math.hypot(c.x - b.x, c.z - b.z) - Math.hypot(d.x - b.x, d.z - b.z); })[0]; yield* T.walk(o.x, o.z, { max: 2.6, go: 1, r: 0.2 }); }
+    T.A.up(); yield* T.wait(0.5); b.cm = w.q.a; b.x = s[0] + 3; b.z = s[1] + 5; b.vx = b.vz = 0; for (n = 0; n < 20; n++) yield 'skip';
+    yield 'cut'; yield* T.walk(s[0], s[1], { max: 2.4, r: 1 }); yield* T.jump(0.25); yield* T.wait(2.6);
+  } },
   // ぼうけん アイランド：歩いて たねを取る → ジャンプ → オレンジの台で問題 → 橋が かかる
   shima: { kami: true, f: function* (T) {
     var h = function () { return T.G.W; };
@@ -80,5 +117,6 @@ module.exports = {
     yield 'cut'; yield* T.wait(1.3); yield* T.walk(9.8, 4.5, { go: 1, max: 3 }); yield* T.walk(h.x + h.q.len + 1.2, 4.5, { max: 3.5 }); yield* T.wait(0.5);
   } }
 };
+var M = module.exports; ['sekai', 'nihon', 'kusa', 'hosi', 'machi'].forEach(function (k) { M[k] = { f: M.chizu.f }; }); ['shima3', 'shima4'].forEach(function (k) { M[k] = M.shima2; });
 // 5・6さいも 同じ動きの遊び（問題の紙は出ない）
-['dash', 'cook', 'koro', 'paint', 'dig', 'rhythm', 'beat', 'picnic', 'rail'].forEach(function (k) { module.exports[k + '_k'] = { f: module.exports[k].f }; });
+['dash', 'cook', 'koro', 'paint', 'dig', 'rhythm', 'beat', 'picnic', 'rail', 'kazan', 'shima2', 'shima3', 'shima4', 'sekai', 'nihon', 'kusa', 'hosi', 'machi', 'umi', 'sora', 'yuki'].forEach(function (k) { module.exports[k + '_k'] = { f: module.exports[k].f }; });

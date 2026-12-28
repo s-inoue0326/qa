@@ -21,9 +21,9 @@
     walk: function* (x, z, o) {
       o = o || {}; var e = document.querySelector('.ar-s'), m = API.st || (API.st = mid(e)), R = e.getBoundingClientRect().width / 2 * 0.66, n = 0, now = null, near = 1e9, P = function () { return [m[0] + Math.cos(now) * R, m[1] + Math.sin(now) * R]; };
       while (n++ < (o.max || 5) / DTT) {
-        var g = Mini.now.G, p = g.p, dx = x - p.x, dz = z - p.z, l = Math.hypot(dx, dz); if (l < (o.r || 0.45) || l < 1 && l > near + 0.02) break; near = Math.min(near, l); if (l < 3) { p.x += dx * 0.09; p.z += dz * 0.09; }   // 撮る時だけ、行き先へ そっと寄せる
+        var g = Mini.now.G, p = g.p || g.b, dx = x - p.x, dz = z - p.z, l = Math.hypot(dx, dz); if (l < (o.r || 0.45) || l < 1 && l > near + 0.02) break; near = Math.min(near, l); if (l < 3) { p.x += dx * 0.09; p.z += dz * 0.09; }   // 撮る時だけ、行き先へ そっと寄せる
        
-        var a = g.cm.yaw - (g.cm.off || 0), s = Math.sin(a), k = Math.cos(a), w = Math.atan2(s * dx + k * dz, k * dx - s * dz), d = now == null ? 9 : Math.abs(Math.atan2(Math.sin(w - now), Math.cos(w - now)));
+        var a = g.cm ? g.cm.yaw - (g.cm.off || 0) : 0, s = Math.sin(a), k = Math.cos(a), w = Math.atan2(s * dx + k * dz, k * dx - s * dz), d = now == null ? 9 : Math.abs(Math.atan2(Math.sin(w - now), Math.cos(w - now)));
         if (d > 0.5) { now = Math.round(w / (Math.PI / 4)) * Math.PI / 4; var q = P(); if (!A.on) { yield* API.move(A, q[0], q[1], o.in || 0.4); A.down(); near = 1e9; } else { for (var i = 1; i <= 2; i++) { A.at(A.x + (q[0] - A.x) * i / 2, A.y + (q[1] - A.y) * i / 2); yield; } } }
         yield;
       }
@@ -46,6 +46,22 @@
     drag: function* (l, s, o) { yield* API.move(A, l[0][0], l[0][1], (o || {}).in || 0.5); A.down(); yield; yield; for (var i = 1; i < l.length; i++) yield* API.move(A, l[i][0], l[i][1], s / (l.length - 1)); for (var k = 0; k < ((o || {}).hold || 0) / DTT; k++) yield; A.up(); yield; },
     stay: function () { A.hide(); API.st = null; },
     jump: function* (s, to) { var m = mid('.ar-j'); if (!B.seen || Math.hypot(B.x - m[0], B.y - m[1]) > 9) yield* API.move(B, m[0], m[1], 0.35); B.down(); for (var i = 0; i < (s || 0.3) / DTT; i++) yield; B.up(); yield; for (i = 0; to && i < 12 && !D.card; i++) { var p = Mini.now.G.p; p.x += (to[0] - p.x) * 0.3; p.z += (to[1] - p.z) * 0.3; yield; } },
+    // いまの お題の場所 [x, 高さ, z]（地図・草・星・町・火山）
+    goal: function () { var g = Mini.now.G, I = g.I, o = I.cur(), q; if (I.goal) return I.goal(o); if (I.pos) return I.pos(o.k); q = I.at(o.k); return [q[0] + 0.5, g.top(q[0], q[1]), q[1] - 0.4]; },
+    toward: function (q) { var p = Mini.now.G.p; return Math.atan2(p.x - q[0], p.z - q[2]); },
+    // 撮らずに、q から d はなれた 平らな所へ うつる（長い道は 動画に入れない）
+    near: function* (q, d) {
+      var g = Mini.now.G, p = g.p, b = 0, v = 1e9, y0 = Math.round(q[1]), i, k; yield* API.skip(function () { return p.on; }, 3);   // 水に落ちた後の もどりが 終わってから
+      for (i = 0; i < 16; i++) { var a = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 8, e = i * 0.05; for (k = 1; k <= 5; k++) { var x = Math.floor(q[0] + Math.sin(a) * d * k / 4), z = Math.floor(q[2] + Math.cos(a) * d * k / 4); e += (g.solid(x, y0 - 1, z) ? 0 : 2) + (g.solid(x, y0, z) ? 2 : 0) + (g.solid(x, y0 + 1, z) ? 2 : 0); } if (e < v) { v = e; b = a; } }
+      p.x = q[0] + Math.sin(b) * d; p.z = q[2] + Math.cos(b) * d; p.y = q[1] + 0.3; p.vy = 0; API.face(b); for (i = 0; i < 12; i++) yield 'skip'; API.face(b);
+    },
+    // 空：q {x, y, z} へ 向きを かえながら とぶ。f＝やめる時
+    fly: function* (q, max, f) {
+      var m = mid('.ar-s'), R = document.querySelector('.ar-s').getBoundingClientRect().width / 2 * 0.66, p = Mini.now.G.p; if (!A.seen) yield* API.move(A, m[0], m[1], 0.4); A.down();
+      for (var i = 0; i < max / DTT && !(f && f()); i++) { var d = API.toward([q.x, 0, q.z]) - p.yaw, u = q.y - p.y, x, y; d = Math.atan2(Math.sin(d), Math.cos(d)); x = Math.abs(d) < 0.14 ? 0 : d > 0 ? -1 : 1; y = Math.abs(u) < 0.7 ? 0 : u > 0 ? -1 : 1; if (x && y) { x *= 0.71; y *= 0.71; } if (Math.abs(d) < 0.6) p.yaw += d * 0.05; A.at(A.x + (m[0] + x * R - A.x) * 0.5, A.y + (m[1] + y * R - A.y) * 0.5); yield; }
+    },
+    // 青いボタンで たたく（n 回）
+    hit: function* (n) { var m = mid('.ar-a'); for (var i = 0; i < n; i++) { if (!B.seen || Math.hypot(B.x - m[0], B.y - m[1]) > 9) yield* API.move(B, m[0], m[1], 0.35); B.down(); yield; yield; yield; B.up(); yield* API.wait(0.45); } },
     face: function (yaw, pitch) { var g = Mini.now.G; g.p.yaw = yaw; g.cm.snap(yaw); if (pitch != null) g.cm.pitch = pitch; }
   };
   // 紙の問題の代わりの絵：本当の問題と答えは写さない（紙・えんぴつ・まる だけ）
@@ -54,7 +70,7 @@
   D.open = function (id) {
     var g = /[?&]s=1/.test(location.search); document.querySelectorAll('.mi').forEach(function (e) { e.remove(); });
     Mini.open({ solo: true, only: id, kami: D.kami ? kami : null, small: g, grade: 2, who: 'boy_fudan', art: { idle: '../img/boy/fudan_w0_idle.webp', joy: '../img/boy/fudan_w0_joy.webp' } });
-    var t = setInterval(function () { var X = Mini.now; if (D.run()) return clearInterval(t); var m = document.querySelector('.mi-men [data-m="0"]') || document.querySelector('.ds .go,.ds button:last-child') || document.querySelector('.mi-ov .go'); if (m) m.click(); }, 300);
+    var t = setInterval(function () { var X = Mini.now; if (D.run()) return clearInterval(t); var m = document.querySelector('.mi-men [data-m="0"]') || document.querySelector('.ds .go,.ds button:last-child') || document.querySelector('.um-m [data-c="0"]') || document.querySelector('.mi-ov .go'); if (m) m.click(); }, 300);
   };
   D.begin = function (src) { it = (0, eval)('(' + src + ')')(API); };
   D.frame = function (dt) {
