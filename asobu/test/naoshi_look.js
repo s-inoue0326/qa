@@ -26,7 +26,7 @@ function ng() { bad++; console.log.apply(console, ['NG'].concat([].slice.call(ar
         var a = await p.evaluate(function () { return window.__ans; }), q = await txt('.cmd .qz'), isMa = await p.locator('.cmd [data-i]').count() > 0, id = (isMa ? '算数' : '教科') + (isMa ? ++ma : ++sb); await shot(id + 'a問題');
         await p.locator('.cmd [data-q]:not([data-q="' + a + '"])').first().click(); await p.waitForSelector('.cmd .qn');
         if (isMa) { if (!await p.locator('.cmd [data-b]').count()) console.log('空欄なし', q); else { await shot(id + 'b空欄'); console.log(z, q, '→', await txt('.cmd .qz'), '｜', await txt('.cmd .qn')); await H.fill(); await p.waitForSelector(".cmd .kyp,.cmd [data-q]:not([disabled])"); } }
-        else { console.log(z, q, a, '→', await txt('.cmd .qn')); if (await p.locator('.cmd [data-q]').count() !== 2) ng(z, '選ぶ物が2つでない'); }
+        else { console.log(z, q, a, '→', await txt('.cmd .qn')); if (await p.locator('.cmd [data-q]').count() !== 3) ng(z, '選ぶ物が3つでない'); }
         await H.ready(); await shot(id + "c2回目"); if (await p.locator(".cmd .kyp").count()) await H.type(a); else await p.click('.cmd [data-q="' + a + '"]:not([disabled])'); await p.waitForTimeout(150);
       } else if (await p.locator('#nx').count()) { await p.click('#nx').catch(function () {}); } else if (await p.locator('.talk').count()) await p.locator('.talk').click({ timeout: 500 }).catch(function () {}); else if (await p.locator('.cmd [data-m]:not([disabled])').count()) await p.locator('.cmd [data-m]:not([disabled])').first().click({ timeout: 500 }).catch(function () {}); else if (await p.locator('.ov .go').count()) await p.locator('.ov .go').first().click({ timeout: 500 }).catch(function () {});
       await p.waitForTimeout(70);

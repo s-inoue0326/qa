@@ -1,11 +1,11 @@
 // べんきょうの もんだいを1問つくる部品。画面・音・保存には触らない（戦いの手番ごとに ui.js が使う）。
-// 中身を替えるときは SETS だけを替える：1つ＝1段、make(乱数) → { k: 問題の名前（別の日にまた出たかを見る）, q: 問い, a: 答え, c: えらぶもの（答えを入れて3つ）, see: 目で見て分かる絵 }
+// 中身を替えるときは SETS だけを替える：1つ＝1段、make(乱数) → { k: 問題の名前（別の日にまた出たかを見る）, q: 問い, a: 答え, c: えらぶもの（答えを入れて4つ。3つだと、たまたま当たりやすい：本人 2026-12-28）, see: 目で見て分かる絵 }
 // see は { t: 'add'（a と b を合わせる）/ 'sub'（のこり a、とった分 b）/ 'mul'（a こずつ b つ）, n: [a, b] }
 (function (root) {
   'use strict';
   function range(lo, hi, r) { return lo + Math.floor(r() * (hi - lo + 1)); }
   function shuffle(l, r) { l = l.slice(); for (var i = l.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)), x = l[i]; l[i] = l[j]; l[j] = x; } return l; }
-  function near(n, d, r) { var c = [n]; shuffle(d, r).forEach(function (x) { if (c.length < 3 && n + x > 0 && c.indexOf(n + x) < 0) c.push(n + x); }); return c.map(String); }   // よくある まちがいに近い数
+  function near(n, d, r) { var c = [n]; shuffle(d, r).concat([1, -1, 2, -2, 3]).forEach(function (x) { if (c.length < 4 && n + x > 0 && c.indexOf(n + x) < 0) c.push(n + x); }); return c.map(String); }   // よくある まちがいに近い数
   var ONE = [-2, -1, 1, 2], TEN = [-10, -1, 1, 10], TENS = [-20, -10, 10, 20], HUN = [-100, -10, 10, 100];
   function plus(a, b, d, r) { return { k: a + '+' + b, q: a + ' ＋ ' + b + ' は？', a: String(a + b), c: near(a + b, d, r), see: { t: 'add', n: [a, b] } }; }
   function minus(a, b, d, r) { return { k: a + '-' + b, q: a + ' − ' + b + ' は？', a: String(a - b), c: near(a - b, d, r), see: { t: 'sub', n: [a - b, b] } }; }
@@ -53,12 +53,18 @@
     function (r) { var d = range(3, 9, r), a = range(2, d * 2 - 1, r), b = range(Math.max(1, d + 1 - a), d * 2 - 1, r), up = r() < 0.5, p = up ? a : a + b, n = up ? a + b : a, x = p + '/' + d + (up ? ' ＋ ' : ' − ') + b + '/' + d, l = ['分母は そのまま', p + (up ? ' ＋ ' : ' − ') + b + ' ＝ ' + n]; if (n % d === 0) l.push(n + '/' + d + ' ＝ ' + n / d);
       return pickText(x + ' は？', n % d ? n + '/' + d : String(n / d), [n + '/' + d * 2, n + 1 === d || (n + 1) % d === 0 ? (n + 2) + '/' + d : (n + 1) + '/' + d, (n > 2 && (n - 1) % d ? n - 1 : n + 3) + '/' + d], l, x, r); },   // 42 1より大きい分数
     function (r) { return word4(r); },   // 43 文章題（4年）
-    function (r) { var n = range(2, 98, r), w = range(0, 2, r), U = ['万', '億', '兆'], m = [10, 100][range(0, 1, r)]; if (n % 10 === 0) n++; var a = n * m, u = U[w]; return pickText(n + u + 'を ' + m + '倍した数は？', a + u, [n * (m === 10 ? 100 : 10) + u, (a + m) + u, a + (w < 2 ? U[w + 1] : '億')], [m + '倍すると、位が ' + (m === 10 ? 1 : 2) + 'つ上がる', n + ' × ' + m + ' ＝ ' + a], n + u + m, r); }   // 44 大きな数
+    function (r) { var n = range(2, 98, r), w = range(0, 2, r), U = ['万', '億', '兆'], m = [10, 100][range(0, 1, r)]; if (n % 10 === 0) n++; var a = n * m, u = U[w]; return pickText(n + u + 'を ' + m + '倍した数は？', a + u, [n * (m === 10 ? 100 : 10) + u, (a + m) + u, r() < 0.34 ? (a - m) + u : a + (w < 2 ? U[w + 1] : '億')], [m + '倍すると、位が ' + (m === 10 ? 1 : 2) + 'つ上がる', n + ' × ' + m + ' ＝ ' + a], n + u + m, r); }   // 44 大きな数
   ];
   // see の t:'how' は 考え方の文（lines）。絵の代わりに そのまま並べて見せる
   function ask(x, n, d, lines, r) { return { k: x.replace(/ /g, ''), q: x + '。□に 入る数は？', a: String(n), c: near(n, d, r), see: { t: 'how', lines: lines } }; }
   function calc(x, n, d, lines, r) { var o = ask(x, n, d, lines, r); o.q = x + ' は？'; return o; }
-  function pickText(q, a, wrong, lines, k, r) { var c = [a]; shuffle(wrong, r).forEach(function (x) { if (c.length < 3 && c.indexOf(x) < 0) c.push(x); }); return { k: k.replace(/ /g, ''), q: q, a: a, c: c, see: { t: 'how', lines: lines } }; }
+  function pickText(q, a, wrong, lines, k, r) { var c = [a]; shuffle(wrong, r).concat(more(a)).forEach(function (x) { if (c.length < 4 && !c.some(function (y) { return same(x, y); })) c.push(x); }); return { k: k.replace(/ /g, ''), q: q, a: a, c: c, see: { t: 'how', lines: lines } }; }
+  // 候補が足りない時の、近い数のまちがい。答え t の数字を1つだけ変えた物を、近い順に返す（形・単位・けたの丸めはそのまま）。分数は上の数、「あまり」は前の数、ほかは最後の数
+  function more(t) {
+    var s = String(t), l = [], m; s.replace(/\d+(?:\.\d+)?/g, function (v, i) { l.push([v, i]); }); if (!l.length) return []; m = /あまり|\//.test(s) ? l[l.length > 2 ? 1 : 0] : l[l.length - 1];
+    var v = m[0], p = (v.split('.')[1] || '').length, e = Math.pow(10, p), n = Math.round(+v * e), min = s.charAt(m[1] + v.length) === '分' && /時/.test(s), z = p ? 0 : /0*$/.exec(v)[0].length, u = min ? n % 10 ? 5 : 10 : Math.pow(10, Math.min(z, v.length - 1));
+    return [1, -1, 2, -2, 3, 4].map(function (k) { return n + k * u; }).filter(function (x) { return x > 0 && (!min || x < 60); }).map(function (x) { return s.slice(0, m[1]) + (p ? String(+(x / e).toFixed(p)) : x) + s.slice(m[1] + v.length); });
+  }
   function over(a, r) { var b = range(101 - a, 98, r); return r() < 0.5 ? calc(a + ' ＋ ' + b, a + b, HUN, column(a, b, 1), r) : calc((a + b) + ' − ' + b, a, TEN, column(a + b, b, -1), r); }
   function column(a, b, s) {                     // 筆算：一の位から。くり上がり・くり下がりも書く
     var P = ['一', '十', '百'], o = [], c = 0; for (var i = 0; i < 3 && (a || b || c); i++) {
@@ -121,7 +127,7 @@
     m = /^(\d+)([-+＋−])(\d+)$/.exec(k); var c = ''; if (m) c = /[+＋]/.test(m[2]) ? m[1] % 10 + m[3] % 10 > 9 : m[1] % 10 < m[3] % 10;
     return k.replace(/^w\d+/, function (w) { return w.replace(/\d/g, function (d) { return 'abcdefghij'[d]; }); }).replace(/^w(.*),.*/, 'w$1').replace(/\d/g, '#') + c;
   }
-  // 数字を入力して答える形にできるか。3つの選択肢の「数字ではない所」が同じなら [前の字, 間の字…, 後の字] を返す（21こ・24こ → ['', 'こ']）。だめなら null（選ぶ形のまま）
+  // 数字を入力して答える形にできるか。選択肢の「数字ではない所」が同じなら [前の字, 間の字…, 後の字] を返す（21こ・24こ → ['', 'こ']）。だめなら null（選ぶ形のまま）
   var NUM = /\d+(?:\.\d+)?/g;
   function bare(t) { return String(t).replace(/《[^》]*》/g, ''); }
   function form(x) { var f = function (t) { return bare(t).split(NUM); }, a = f(x.a), k = a.join('#'); if (a.length < 2 || a.length > 3 || !x.c.every(function (c) { return f(c).join('#') === k; }) || /^[\-−]/.test(k)) return null; return a; }
@@ -193,6 +199,6 @@
     if ((m = /^(\d+時\d+分)の (\d+)分後は？$/.exec(x.q))) return say(x, ['今 {t}。{p}分たつと、何時何分？', '{t}に家を出て、{p}分歩いた。着いたのは？', '{t}から {p}分間 遊んだ。終わったのは？'], { t: m[1], p: m[2] }, r);
     return x;
   }
-  var Q = { vary: vary, form: form, typed: typed, same: same, MAX: SETS.length, similar: similar, kind: kind, shuffle: shuffle, again: again, make: function (lv, r) { var x = SETS[Math.max(1, Math.min(SETS.length, lv)) - 1](r); x.c = shuffle(x.c, r); return x; } };
+  var Q = { vary: vary, form: form, typed: typed, same: same, MAX: SETS.length, more: more, similar: similar, kind: kind, shuffle: shuffle, again: again, make: function (lv, r) { var x = SETS[Math.max(1, Math.min(SETS.length, lv)) - 1](r); x.c = shuffle(x.c, r); return x; } };
   if (typeof module !== 'undefined') module.exports = Q; else root.Quiz = Q;
 })(this);

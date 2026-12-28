@@ -226,3 +226,6 @@
 @keyframes rcd-h2{0%,6%{transform:translate(30px,116px)}20%{transform:translate(47px,116px)}40%{transform:translate(13px,116px)}54%{transform:translate(30px,116px)}66%{transform:translate(38px,58px)}71%{transform:translate(38px,50px)}80%{transform:translate(38px,58px)}100%{transform:translate(30px,116px)}}
 @keyframes rcd-l{0%,66%,78%,100%{transform:none}71%{transform:translate(5px,6px) scale(.9)}}
 @keyframes rcd-shot{0%,70%{transform:none;opacity:0}71%{transform:none;opacity:1}90%{transform:translateY(-34px);opacity:1}94%,100%{transform:translateY(-38px);opacity:0}}
+/* 4択（本人 2026-12-28）。数は横に4つ、長い言葉と せまい画面の図は 2つずつ2段 */
+.rc-ans:has(>:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}.rc-wide .rc-ans:has(>:nth-child(4)),.rc-tall .rc-ans:has(>:nth-child(4)){grid-template-columns:1fr 1fr}.rc-qc:has(>:nth-child(4)){display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.wide .rc-qc:has(>:nth-child(4)),.long .rc-qc:has(>:nth-child(4)){grid-template-columns:1fr 1fr}
+@media (max-width:600px){.rc-ans:has(>:nth-child(4)){grid-template-columns:1fr 1fr}}

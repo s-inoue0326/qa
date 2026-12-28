@@ -247,7 +247,7 @@
     X.nudge = function (k) { known[k] = false; idle = 0; };
     function touched() { if (hd) known[hd.k] = true; else { var g = X.small && goal(); if (g) known[g.k] = true; } unhand(); idle = 0; } el.addEventListener('pointerdown', touched, true);
     X.tip = function (h) { var m = $('.mi-tip'); if (m) m.remove(); if (!h) return; m = document.createElement('div'); m.className = 'mi-tip'; m.innerHTML = F(h); X.hud.appendChild(m); };
-    // ---- 問題：時間は計らない。q＝{ q: 式, a, c: 3つ, lead: 場面の文, pic: まちがえたときに見せる絵（HTML）, see: 記録とプリント用の絵（js/quiz.js と同じ形）, full: 答えの入った式, step, k }。1回目で合ったら true ----
+    // ---- 問題：時間は計らない。q＝{ q: 式, a, c: 4つ, lead: 場面の文, pic: まちがえたときに見せる絵（HTML）, see: 記録とプリント用の絵（js/quiz.js と同じ形）, full: 答えの入った式, step, k }。1回目で合ったら true ----
     // 遊びの途中の問い。小学生の1人目には、宿題（紙）の問題を かわりに出す（本人の依頼 2026-12-28）：opt.kami() → 解き終わったら { ok }、出せる紙が無ければ null（その時は 今までの問い）。記録とコインは opt.kami の側がする
     var kamiW = false;
     X.ask = function (q, log) {
@@ -266,7 +266,7 @@
         }; });
       });
     };
-    X.near = function (n, d) { var c = [n]; d.slice().sort(function () { return Math.random() - 0.5; }).forEach(function (x) { if (c.length < 3 && n + x >= 0 && c.indexOf(n + x) < 0) c.push(n + x); }); return c.sort(function () { return Math.random() - 0.5; }).map(String); };
+    X.near = function (n, d) { var c = [n]; d.slice().sort(function () { return Math.random() - 0.5; }).concat([1, -1, 2, -2, 3]).forEach(function (x) { if (c.length < 4 && n + x >= 0 && c.indexOf(n + x) < 0) c.push(n + x); }); return c.sort(function () { return Math.random() - 0.5; }).map(String); };
     // 終わりの「N問のうちM問」。2人のときは分けて書く（コインは1人目の分だけなので）
     X.score = function (log, two) {
       var km = log.filter(function (x) { return x.q.kami; }).length; log = log.filter(function (x) { return !x.q.kami; }); if (km && !log.length) return '紙《かみ》の問題《もんだい》を ' + km + '問《もん》 といた！';   // 紙の分の 正解とコインは、紙の側が知らせている
