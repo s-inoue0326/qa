@@ -11,10 +11,11 @@
   function kana(s) { return String(s).replace(/<b class="tc-hue"[^>]*><\/b>/g, '').replace(/[一-龥々]+《([^》]+)》/g, '$1').replace(/<[^>]*>/g, ''); }
   function script(u, k) { return root[k] ? Promise.resolve() : new Promise(function (ok, ng) { var s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = function () { s.remove(); ng(new Error('読めない: ' + u)); }; document.head.appendChild(s); }); }
   function css() { if (document.getElementById('tc-css')) return Promise.resolve(); return new Promise(function (ok, ng) { var l = document.createElement('link'); l.id = 'tc-css'; l.rel = 'stylesheet'; l.href = BASE + 'tochi.css' + VER; l.onload = ok; l.onerror = function () { l.remove(); ng(new Error('tochi.css')); }; document.head.appendChild(l); }); }
-  function parts() { return Promise.all([css(), script(BASE + '../../game/gm3d_lib.js', 'GM_THREE'), script(BASE + '../js/aruku3d.js' + VER, 'Aruku3D').catch(function (e) { console.error(e); }), script(BASE + '../js/nakama3d.js' + VER, 'Nakama3d'), script(BASE + 'core.js' + VER, 'TochiCore').then(function () { return Promise.all([script(BASE + 'view.js' + VER, 'TochiView'), script(BASE + 'machi.js' + VER, 'TochiMachi'), script(BASE + 'matome.js' + VER, 'TochiMatome'), script(BASE + 'soto.js' + VER, 'TochiSoto').catch(function (e) { console.error(e); })]); })]); }
+  function parts() { return Promise.all([css(), script(BASE + '../../game/gm3d_lib.js', 'GM_THREE'), script(BASE + '../js/aruku3d.js' + VER, 'Aruku3D').catch(function (e) { console.error(e); }), script(BASE + '../js/nakama3d.js' + VER, 'Nakama3d'), script(BASE + 'core.js' + VER, 'TochiCore').then(function () { return Promise.all([script(BASE + 'view.js' + VER, 'TochiView'), script(BASE + 'machi.js' + VER, 'TochiMachi'), script(BASE + 'matome.js' + VER, 'TochiMatome'), script(BASE + 'naka.js' + VER, 'TochiNaka').catch(function (e) { console.error(e); }), script(BASE + 'soto.js' + VER, 'TochiSoto').catch(function (e) { console.error(e); })]); })]); }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function ic(p, o) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"' + (o || '') + '>' + p + '</svg>'; }
   var I = {
+    light: ic('<path d="M9 21h6M9.500 18h5"/><path d="M12 3a6 6 0 0 0-3.500 10.900V15h7v-1.100A6 6 0 0 0 12 3z" fill="#ffe27a"/>'),
     yomi: ic('<path d="M4 9.5v5h3.500L12 18.500v-13L7.500 9.500z" fill="#ffd84d"/><path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>'),
     cam: ic('<path d="M3 7.500h4l2-3h6l2 3h4v12H3z" fill="#fff"/><circle cx="12" cy="13" r="3.600"/>'),
     atsu: ic('<path d="M3 13.500l6-3 6 3v6l-6 3-6-3z" fill="#ffb84d"/><path d="M3 13.500l6 3 6-3M9 16.500v6M18 2v8M14 6h8"/>'),
@@ -94,7 +95,7 @@
       undo: function () { less(); var r = W.undo(); if (r.ok) { snd('dodge'); r.cells.slice(0, 1).forEach(function (c) { V.flash(c[0], c[1], c[2], '#8fe0ff'); }); done(); } },
       redo: function () { less(); var r = W.redo(); if (r.ok) { snd('dodge'); done(); } },
       rest: async function () { if (resting) return; resting = true; $('.tc-bed').hidden = true; var n = document.createElement('div'); n.className = 'tc-nite'; el.appendChild(n); setTimeout(function () { n.classList.add('on'); }, 30); snd('heal'); var t = ''; try { t = opt.onRest && opt.onRest(); } catch (x) { console.error(x); } await new Promise(function (ok) { setTimeout(ok, 1500); }); if (dead) return; n.classList.remove('on'); setTimeout(function () { n.remove(); resting = false; }, 600); if (mate) mate.joy = 2; msg(t || 'よく休《やす》んだ！', 3000); },
-      day: function () { day = !day; V.day(day); if (SO) SO.day(day); lamp(); need = 2; marks(); if (!day && !hasLamp()) msg('ランプを置《お》くと、明《あか》るくなるよ。', 3000); },
+      day: function () { day = !day; V.day(day); if (SO) SO.day(day); if (NK) NK.look(); lamp(); need = 2; marks(); if (!day && !hasLamp()) msg('ランプを置《お》くと、明《あか》るくなるよ。', 3000); },
       in: function () { less(); cap = !cap ? C.BASE + 3 : cap === C.BASE + 3 && tallest() > C.BASE + 7 ? C.BASE + 7 : 0; V.cap(cap); need = 2; marks(); msg(cap ? '上《うえ》を かくして、中《なか》を見《み》ているよ。' : '全部《ぜんぶ》 見《み》えるよ。'); },
       new: async function () {
         var i = await ask('何《なに》も無《な》い土地《とち》にする？<br>今《いま》の家《いえ》は しまっておくよ。', [['home', 'このまま'], ['trash', '何《なに》も無《な》い土地《とち》']].concat(old ? [['undo', 'しまった家《いえ》にもどす']] : [])); if (!i || dead) return; var was = W.pack(), full = W.blocks + W.kagu > 0, back = i === 2 && C.make(old, RULE); if (back && back.broken) return msg('しまった家《いえ》を 読《よ》めなかった。', 3000);
@@ -202,7 +203,7 @@
     }
     // 土地の中は W、外は町。カメラ（see）は、まわりの さくを素通しする
     function inland(x, z) { return x >= -16 && x < 16 && z >= -16 && z < 16; }
-    function ground(x, y, z, see) { if (inland(x, z)) return W.solidAt(x, y, z); if (!TM) return see && y >= 0 ? false : W.solidAt(x, y, z); if (SO && Math.max(Math.abs(x + 0.5), Math.abs(z + 0.5)) > 38) return SO.solid(x, y, z, see); if (see && y >= 0 && (!SO && Math.max(Math.abs(x + 0.5), Math.abs(z + 0.5)) > 37 || x >= -17 && x <= 16 && z >= -17 && z <= 16)) return false; return TM.solid(x, y, z); }
+    function ground(x, y, z, see) { if (inland(x, z)) return W.solidAt(x, y, z); if (NK && x > root.TochiNaka.IN - 100) return !see && NK.solid(x, y, z); if (!TM) return see && y >= 0 ? false : W.solidAt(x, y, z); if (SO && Math.max(Math.abs(x + 0.5), Math.abs(z + 0.5)) > 38) return SO.solid(x, y, z, see); if (see && y >= 0 && (!SO && Math.max(Math.abs(x + 0.5), Math.abs(z + 0.5)) > 37 || x >= -17 && x <= 16 && z >= -17 && z <= 16)) return false; return TM.solid(x, y, z); }
     // 歩く人の立体。無い服の時は いつもの服、それも読めなければ 人なしで歩く
     var eye = false, roof = 99, under = 0;                                        // roof＝家の中にいる時、ここから上は描かず、カメラも通す
     function lamp() { if (!A) return; A.stage.hemi.intensity = day ? 2.7 : 1.15; A.stage.sun.intensity = day ? 2.4 : 0.5; A.stage.hemi.color.set(day ? '#ffffff' : '#aab6ff'); }
@@ -233,7 +234,7 @@
     }
     var men = null; function man() { return men = men || [opt.who, /girl/.test(opt.who || '') ? 'girl_fudan_bob' : 'boy_fudan'].filter(Boolean).reduce(function (p, n) { return p.then(function (r) { return r || glb(BASE + '../aruku/w_' + n + '.glb'); }); }, Promise.resolve(null)).then(function (r) { if (!r) men = null; return r; }); }
     function glb(u) { return new Promise(function (ok) { new root.GM_THREE.GLTFLoader().load(u, function (g) { var r = {}; g.scene.updateMatrixWorld(true); g.scene.traverse(function (m) { if (m.isMesh) r[m.name] = { g: m.geometry, m: m.matrixWorld.clone() }; }); ok(r); }, null, function () { ok(null); }); }); }
-    function stand() { var q = A.player; if (sw) { sw = 0; scene.remove(swR); } K.x = q.x; K.z = q.z; K.y = clamp(q.y + 1, 1, 12); A.box.remove(); A.close(); A = null; body = null; $('.tc-bed').hidden = $('.tc-act').hidden = true; spotT = null; el.classList.remove('town'); K.x = clamp(K.x, -16, 16); K.z = clamp(K.z, -16, 16); if (roof < C.H) V.cap(0); roof = 99; if (mate) { var h = home(); mate.x = h[0]; mate.y = h[1]; mate.z = h[2]; } shut(); size(); marks(); need = 2; if (!el.dataset.b) { el.dataset.b = 1; msg('さわった所《ところ》に ブロックが置《お》けるよ。', 3500); } }
+    function stand() { var q = A.player; if (NK) NK.leave(A); if (sw) { sw = 0; scene.remove(swR); } K.x = q.x; K.z = q.z; K.y = clamp(q.y + 1, 1, 12); A.box.remove(); A.close(); A = null; body = null; $('.tc-bed').hidden = $('.tc-act').hidden = true; spotT = null; el.classList.remove('town'); K.x = clamp(K.x, -16, 16); K.z = clamp(K.z, -16, 16); if (roof < C.H) V.cap(0); roof = 99; if (mate) { var h = home(); mate.x = h[0]; mate.y = h[1]; mate.z = h[2]; } shut(); size(); marks(); need = 2; if (!el.dataset.b) { el.dataset.b = 1; msg('さわった所《ところ》に ブロックが置《お》けるよ。', 3500); } }
     function spot() { var l = []; for (var x = -16; x < 16; x++) for (var z = -16; z < 16; z++) for (var y = -1; y < 15; y++) if (W.solidAt(x, y - 1, z) && !W.solidAt(x, y, z) && !W.solidAt(x, y + 1, z)) { l.push([Math.hypot(x + 0.5 - K.x, z + 0.5 - K.z) + Math.abs(y) * 2 + (W.solidAt(x, y + 2, z) ? 1 : 0), x + 0.5, y, z + 0.5]); break; } l.sort(function (a, b) { return a[0] - b[0]; }); return l.length ? l[0].slice(1) : [0.5, 16, 0.5]; }
     var opened = [];
     function shut() { opened.forEach(function (d) { V.door(d[0], d[1], d[2], false); }); opened = []; }
@@ -246,7 +247,17 @@
     }
     // ---- 町の外の世界（soto.js） ----
     var SO = null, result = null;
-    function wild() { if (opt.soto && TM && root.TochiSoto && root.Aruku3D) { SO = root.TochiSoto.run({ T3: T3, scene: scene, V: V, C: C, opt: opt.soto, still: opt.still, small: opt.small, snd: snd, msg: msg, pics: pics }); el.classList.add('so'); } }
+    function wild() { if (opt.soto && TM && root.TochiSoto && root.Aruku3D) { SO = root.TochiSoto.run({ T3: T3, scene: scene, V: V, C: C, opt: opt.soto, still: opt.still, small: opt.small, snd: snd, msg: msg, pics: pics }); el.classList.add('so'); }
+      if (SO && root.TochiNaka) { tw = root.TochiSoto.tower(); NK = root.TochiNaka.make({ T3: T3, scene: scene, V: V, C: C, still: opt.still, snd: snd, msg: msg, day: function () { return day; }, tall: function () { return el.clientWidth < el.clientHeight; }, fade: fade, top: tw.top, moved: function () { if (mate) { mate.trail = []; mate.x = A.player.x; mate.y = A.player.y; mate.z = A.player.z; } spotT = null; } }); } }
+    // ---- 建物の中（naka.js）：ドアまで歩くと入る ----
+    var NK = null, tw = null, veil = null, near1 = null;
+    function fade(f) { if (!veil) { veil = document.createElement('div'); veil.className = 'tc-veil'; el.appendChild(veil); } void veil.offsetWidth; veil.classList.add('on'); setTimeout(function () { if (dead || !A) return; f(); setTimeout(function () { if (veil) veil.classList.remove('on'); }, 90); }, opt.still ? 40 : 240); }
+    var gt = null, gT = 0; function gates() {                                                          // 中に入れるドア：灯台と、町の建物
+      if (gt && gT++ % 60) return gt; var l = gt = [tw.door]; gT = 1; root.TochiMachi.LOTS.forEach(function (t) { var b = TM.at(t.i), k; if (!b || !root.TochiNaka.has(b.kind.k)) return; for (k in b.cells) if (b.cells[k] >> 2 === C.KEY.door.id) { var p = k.split(','), x = t.x + +p[0] + 0.5, z = t.z + +p[2] + 0.5, f = root.TochiMachi.front(t), dx = f[0] - x, dz = f[1] - z, h = Math.abs(dx) > Math.abs(dz); l.push({ k: b.kind.k, x: x, y: 0, z: z, dx: h ? Math.sign(dx) : 0, dz: h ? 0 : Math.sign(dz) }); } }); return l;
+    }
+    function enter(dt) {
+      NK.tick(dt, A); if (!A || NK.busy || NK.room || NK.at) return; var q = A.player, hit = null; gates().forEach(function (d) { if (Math.hypot(q.x - d.x, q.z - d.z) < 0.95 && Math.abs(q.y - d.y) < 1.5) hit = d; }); if (!hit) { near1 = null; return; } if (near1) return; near1 = hit; NK.enter(A, hit);
+    }
     // ---- その場の戦い（本人 12-28「そのままだと戦わずに逃げて勉強にならない」）：選ぶ画面は出さない。「たたく」で まわりをたたき、番をしているモンスターに当たると 問題が1つ。答えるたびに体力がへる ----
     //  問題は材料集めと同じ物（opt.toi）。1回目で合うと2、後で合っても1へる。やめたら 何もへらず、相手もそのまま
     var rare = 0, sw = 0, swT = 0, swR = null, swM = null, down1 = false, tapped = false;
@@ -285,7 +296,7 @@
     }
     // 地図：上が北。いまの場所・家・宝箱
     function chart() {
-      var S = root.TochiSoto, d = document.createElement('div'), m = S.map(), at = function (x, z) { return 'left:' + (x + S.R) / S.R * 50 + '%;top:' + (z + S.R) / S.R * 50 + '%'; }, q = A ? A.player : { x: K.x, z: K.z, yaw: 0 }; d.className = 'tc-map'; d.appendChild(m);
+      var S = root.TochiSoto, d = document.createElement('div'), m = S.map(), at = function (x, z) { return 'left:' + (x + S.R) / S.R * 50 + '%;top:' + (z + S.R) / S.R * 50 + '%'; }, q = A ? NK && NK.room ? { x: NK.door.x, z: NK.door.z, yaw: A.player.yaw } : A.player : { x: K.x, z: K.z, yaw: 0 }; d.className = 'tc-map'; d.appendChild(m);
       d.insertAdjacentHTML('beforeend', '<em style="left:37%;top:11%">' + F('北《きた》') + '</em><em style="left:37%;top:85%">' + F('南《みなみ》') + '</em><em style="left:6%;top:50%">' + F('西《にし》') + '</em><em style="left:94%;top:50%">' + F('東《ひがし》') + '</em><span class="h" style="' + at(0, 0) + '">' + I.home + '</span>'); S.MARK.forEach(function (k) { var c = document.createElement('span'); c.style.cssText = at(k.x, k.z); c.className = opt.soto.has(k.k) ? 'b' : 'b no'; c.appendChild(copy(C.KEY.takara.id)); d.appendChild(c); var g = C.KEY[opt.soto.gift[k.k]], p = document.createElement('span'); if (!g) return; p.className = 'g'; p.style.cssText = at(k.x + (k.x ? 0 : 34), k.z + (k.x ? 34 : 0)); p.appendChild(copy(g.id)); d.appendChild(p); }); d.insertAdjacentHTML('beforeend', '<span class="me" style="' + at(q.x, q.z) + '"><svg viewBox="0 0 24 24" style="transform:rotate(' + -q.yaw + 'rad)"><path d="M12 2l8 19-8-5-8 5z" fill="#ff3d2e" stroke="#fff" stroke-width="2.200" stroke-linejoin="round"/></svg></span>');
       return ask('赤《あか》い やじるしが、きみだよ。', [['ok', 'とじる']], d);
     }
@@ -308,6 +319,7 @@
     function beside() {                                                          // 近くの 場所・住人を さがして、まん中のボタンに出す
       if (!TM) return; var out = !inland(A.player.x, A.player.z); if (el.classList.contains('town') !== out) { el.classList.toggle('town', out); marks(); } var q = A.player, best = null, bd = 3.2; root.TochiMachi.LOTS.forEach(function (l) { var b = TM.at(l.i), f = root.TochiMachi.front(l), x = f[0], z = f[1], d; if (b) { if (l.r % 2) z += 1.6; else x += 1.6; } d = Math.hypot(q.x - x, q.z - z); if (!b) d = Math.min(d, Math.hypot(q.x - l.x - 4.5, q.z - l.z - 4.5) - 2.5); if (d < bd) { bd = d; best = l.i; } });
       Object.keys(folk).forEach(function (i) { var o = folk[i]; if (o.joy > 0) { o.joy -= 0.016; o.s.position.y = opt.still ? 0 : Math.abs(Math.sin(o.joy * 7)) * 0.35; if (o.joy <= 0) o.s.position.y = 0; } o.s.material.map = o.joy > 0 ? o.tx.joy : o.tx.idle; o.s.material.color.set(day ? '#ffffff' : '#8f96c8'); });
+      var ld = NK && NK.near(q); if (ld) { if (!spotT || spotT.k !== 'light') { spotT = { k: 'light', t: '明《あ》かりを つける', i: 'moon', f: function () { NK.shine(); } }; $('.tc-act').innerHTML = I.light + '<span>' + F(spotT.t) + '</span>'; } $('.tc-act').hidden = !!$('.tc-ov'); return; }
       var bx = SO && out && SO.near(q); if (bx) { if (!spotT || spotT.k !== 'x' + bx.k) { spotT = { k: 'x' + bx.k, t: '開《あ》ける', i: 'chest', f: function () { box(bx); } }; $('.tc-act').innerHTML = I.chest + '<span>' + F(spotT.t) + '</span>'; } $('.tc-act').hidden = !!$('.tc-ov'); return; }
       var key = best == null ? '' : best + (TM.at(best) ? 'b' : TM.stock() ? 's' : 'n'); if (key === (spotT ? spotT.k : '')) { $('.tc-act').hidden = !spotT || !!$('.tc-ov'); return; }
       spotT = best == null ? null : TM.at(best) ? { t: '話《はな》す', i: 'yomi', f: function () { talk(best); } } : TM.stock() ? { t: 'ここに建《た》てる', i: 'town', f: function () { raise(best); } } : { t: '町《まち》の しるし', i: 'town', f: function () { grown(); } }; if (spotT) spotT.k = key; var a = $('.tc-act'); a.hidden = !spotT; if (spotT) a.innerHTML = I[spotT.i] + '<span>' + F(spotT.t) + '</span>';
@@ -371,7 +383,7 @@
     // 建てられる時の しるし（家の絵と数）。押すと、あいている場所の前へ行く
     function free() { return root.TochiMachi.LOTS.filter(function (l) { return !TM.at(l.i); })[0]; }
     function toLot(l, k) { var f = root.TochiMachi.front(l), d = [[0, 1], [1, 0], [0, -1], [-1, 0]][l.r]; A.player.put(f[0] + d[0] * k, 0.02, f[1] + d[1] * k); A.cam.snap([0, Math.PI / 2, Math.PI, -Math.PI / 2][l.r]); if (mate) mate.trail = []; spotT = null; }
-    function homeward() { var s = door() || { at: spot(), yaw: 0 }; A.player.put(s.at[0], s.at[1], s.at[2]); A.cam.snap(s.yaw); if (mate) mate.trail = []; spotT = null; beside(); }
+    function homeward() { if (NK) NK.leave(A); var s = door() || { at: spot(), yaw: 0 }; A.player.put(s.at[0], s.at[1], s.at[2]); A.cam.snap(s.yaw); if (mate) mate.trail = []; spotT = null; beside(); }
     function visit() { var l = free(); if (!A || !l || !TM.stock() || $('.tc-ov')) return; toLot(l, 1); msg('ここに 建《た》てられるよ。<br>ほかの場所《ばしょ》でも いいよ。', 3500); }
     // 受けている お願いを もう一度見る。そろっていたら、その人の所へ行って見せられる
     async function asked() {
@@ -401,7 +413,7 @@
     function step(dt) {
       if (document.hidden || root.Clock && root.Clock.paused) return; if (mate) follow(dt); V.flush(); if (V.tick(dt)) need = 2;
       if (A && busy && !sw && document.querySelector('body>.ov') && (rare = (rare + 1) % 6)) return;   // 問題やお知らせが上に出ている間は、うしろを たまにだけ描く（熱と電池のため）
-      if (A) { if (!$('.tc-ov') && !busy) { A.pad.slow = !el.classList.contains('out'); A.step(dt); if (SO) { var ou = SO.out(A.player); if (ou !== el.classList.contains('out')) { el.classList.toggle('out', ou); A.o.settle = ou ? 0.7 : 0; } SO.tick(dt, A.player); } strike(dt); } else if (SO && busy) SO.idle(dt, A.player); el.classList.toggle('aim', !!SO && !busy && !!SO.hit(A.player)); swing(dt); doors(); indoor(dt); beside(); V.flush(); heavy(dt); A.draw(dt); need = 0; return; }
+      if (A) { if (!$('.tc-ov') && !busy) { A.pad.slow = !el.classList.contains('out'); A.step(dt); if (SO) { var ou = SO.out(A.player); if (ou !== el.classList.contains('out')) { el.classList.toggle('out', ou); A.o.settle = ou ? 0.7 : 0; } SO.tick(dt, A.player, A.camera.position); } if (NK) enter(dt); strike(dt); } else if (SO && busy) SO.idle(dt, A.player); el.classList.toggle('aim', !!SO && !busy && !!SO.hit(A.player)); swing(dt); doors(); indoor(dt); beside(); V.flush(); heavy(dt); A.draw(dt); need = 0; return; }
       if (held) { var v = K.d * dt * 0.7; if (held === 'ccw') K.a -= dt * 1.7; else if (held === 'cw') K.a += dt * 1.7; else if (held === 'plus') K.d = clamp(K.d * (1 - dt * 1.3), 7, 46); else if (held === 'minus') K.d = clamp(K.d * (1 + dt * 1.3), 7, 46); else pan(held === 'l' ? -v : held === 'r' ? v : 0, held === 'u' ? -v : held === 'd' ? v : 0); need = 2; }
       if (goal) { var k = opt.still ? 1 : Math.min(1, dt * 8), far = 0; Object.keys(goal).forEach(function (n) { var w = goal[n] - K[n]; if (n === 'a') w = Math.atan2(Math.sin(w), Math.cos(w)); K[n] += w * k; far += Math.abs(w); }); if (far < 0.02) goal = null; need = 2; }
       if (!need) return; need--; if (MT) { var qa = Math.round(K.a / (Math.PI / 2)); if (qa !== MT.qa) { MT.qa = qa; MT.turn(); } } place(); ren.render(scene, cam);                 // 動いていない間は 描かない（電池と熱のため）
@@ -411,7 +423,7 @@
     function close() { if (dead) return; flush(); dead = true; if (A) A.close(); cancelAnimationFrame(raf); clearTimeout(msgT); root.removeEventListener('resize', size); document.removeEventListener('visibilitychange', hid); root.removeEventListener('pagehide', flush); if (V) V.free(); if (ren) { ren.dispose(); if (ren.forceContextLoss) ren.forceContextLoss(); } el.remove(); if (root.Pad) root.Pad.field = field0; if (BGM && song0) BGM.play(song0); root.Tochi.now = null; finish(result); }
 
     var over = new Promise(function (ok) { finish = ok; });
-    root.Tochi.now = { close: close, flush: flush, el: el, step: step, touch: touch, K: K, walk: function () { return A; }, get W() { return W; }, get V() { return V; }, get cam() { return cam; }, get soto() { return SO; }, get mt() { return MT; }, toi: function (f) { opt.toi = f; }, draw: function () { need = 2; step(0.001); } };
+    root.Tochi.now = { close: close, flush: flush, el: el, step: step, touch: touch, K: K, walk: function () { return A; }, get W() { return W; }, get V() { return V; }, get cam() { return cam; }, get soto() { return SO; }, naka: function () { return NK; }, gates: function () { return gates(); }, get mt() { return MT; }, toi: function (f) { opt.toi = f; }, draw: function () { need = 2; step(0.001); } };
     return parts().then(function () {
       if (dead) return over; C = root.TochiCore; T3 = root.GM_THREE.THREE; W = C.make(opt.data || null, RULE);
       if (W.broken) { var er = new Error('土地の記録が読めない'); er.broken = true; throw er; } if (!opt.data) { var w = W; W = C.make(); W.stamp(C.start()); W = C.make(W.pack(), RULE); w = null; } if (opt.pool) { RULE.pool = opt.pool(W.used()); }   // はじめの土地は「もどす」の対象にしない
