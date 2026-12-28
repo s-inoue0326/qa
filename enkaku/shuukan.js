@@ -80,8 +80,9 @@
   X.tiles = function () { return off ? [] : !V ? null : kids().filter(function (k) { return V.p[k.key] && V.p[k.key].h; }).map(function (k) { var p = V.p[k.key]; return { key: k.key, label: k.label, name: p.h[0], pic: p.h[1], on: p.on.indexOf(V.t) >= 0, busy: QP.indexOf(k.key) >= 0 }; }); };
   // 続けて何人分押しても、押した順に送る
   var QP = [];
-  function next() { if (!QP.length) return; if (busy) return void setTimeout(next, 300); var k = QP[0]; send('shDo', { pid: k, day: V.t, on: V.p[k].on.indexOf(V.t) >= 0 ? 0 : 1 }).then(function () { QP.shift(); if (O.say && err) O.say(err); if (root.Rimo) Rimo.draw(); next(); }); }
+  function next() { if (!QP.length) return; if (busy) return void setTimeout(next, 300); var k = QP[0], p = V && V.p[k]; if (!p) { QP.shift(); return next(); } send('shDo', { pid: k, day: V.t, on: p.on.indexOf(V.t) >= 0 ? 0 : 1 }).then(function () { QP.shift(); if (O.say) O.say(err); if (root.Rimo) Rimo.draw(); next(); }); }
   X.press = function (k) { if (!V || QP.indexOf(k) >= 0) return; QP.push(k); if (QP.length === 1) next(); };
   X.ok = function () { return !off; };
+  X.pick = function (k) { sel = k; sub = 'dad'; edit = stop = false; err = ''; on = {}; pic = ''; was = ''; draw(); };   // ＋を押した子の街を開く
   X.draw = draw;
 })(typeof window === 'undefined' ? globalThis : window);

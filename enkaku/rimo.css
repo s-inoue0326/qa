@@ -43,3 +43,6 @@ header:has(+#rm){max-width:480px;margin:0 auto;padding:6px 0}
 #rm .big{min-height:96px;padding:4px}#rm .big>svg{height:54px}#rm .tl b small{font-size:14px;font-weight:400;margin-left:8px;opacity:.95}#rm .r5 .tl,#rm .sh .tl{min-height:76px}#rm .sh .tl>svg{width:48px;height:48px}#rm .pm .tl{min-height:44px}#rm .pm .tl b{font-size:14.5px}#rm .wide{min-height:60px}#rm .wide>svg{width:40px;height:40px}.mn small{font-size:13px}#hd{padding-bottom:0}#hd button{bottom:0;margin-bottom:14px;box-shadow:0 0 0 14px var(--card)}#hd ul{padding-bottom:16px}
 #rm .tl.stop,#rm .tl.go,#rm .tl.end{color:#fff}
 #rm .pl{border-style:dashed;background:none;color:var(--sub);font-size:22px;font-weight:400}
+/* 知らせは画面の下に重ねる（出た時に、ボタンの位置をずらさない） */
+#rn{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:5;max-width:480px;margin:0 auto;pointer-events:none}#rn .box{margin:0;border:2px solid var(--r);box-shadow:0 4px 16px rgba(0,0,0,.3)}
+#rm .rk b{white-space:normal;word-break:break-all;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.1;text-align:center}#rm .rk .ln2{font-size:13px}#rm .wide b,#rm .big b{max-width:calc(100% - 12px);overflow:hidden;text-overflow:ellipsis}
