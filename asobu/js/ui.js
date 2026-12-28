@@ -2175,7 +2175,7 @@
   }
   // ---- 親の画面（../enkaku/）から送られた変更（受け取るのは enkaku.js）---- 入れるのは、新しい版に替えるのと同じ、区切りのよい所だけ
   function remote() {
-    Enkaku.start({ C: C, Small: Chiisai, snd: Sound.info, save: function () { return s; }, id: function () { return GameSave.id(); }, all: function () { return GameSave.all(); }, put: save, putOf: GameSave.putOf, ready: function (hurry, c) { return !!(s && s.friend) && (Enkaku.once(c) && !!AU || !$('.nmt') && spot() !== 'm' && !(spot() === 't' && s.live) && !!restful(hurry)); },   // オートを止めるだけの時は、戦いの途中でも待たない
+    Enkaku.start({ rest: function () { return spot() === 't' && !document.querySelector('.ov,.talk,.iris'); }, C: C, Small: Chiisai, snd: Sound.info, save: function () { return s; }, id: function () { return GameSave.id(); }, all: function () { return GameSave.all(); }, put: save, putOf: GameSave.putOf, ready: function (hurry, c) { return !!(s && s.friend) && (Enkaku.once(c) && !!AU || !$('.nmt') && spot() !== 'm' && !(spot() === 't' && s.live) && !!restful(hurry)); },   // オートを止めるだけの時は、戦いの途中でも待たない
       shown: function (c) {                        // 今の画面を、変わった記録で描き直す
         if (Enkaku.once(c)) { if (!AU) return; var b = $('#am') || $('#ax'); if (b) b.click(); AU = null; if (spot() === 'f') toast('自分で歩けるよ！'); return; }   // 「自分でやる」を押したのと同じ
         if (c.ne) { if (spot() === 't') title(); if (!/u$/.test(c.ne)) { if (spot() === 'f') hud(); neTell(); } return; } if (c.undo && Enkaku.has(s, c.undo) && Enkaku.has(s, c.undo).c.ne) { if (spot() === 't') title(); if (spot() === 'f') hud(); toast('コインが もとに もどったよ。'); return; } if (c.os || c.undo) nameFit(c.os && 'calmset' in c ? c.calmset : null);
@@ -2235,7 +2235,7 @@
   // ---- はじめ ----
   var CAME = Fresh.came();
   var get = function (f) { return fetch(f + V).then(function (r) { if (!r.ok) throw new Error(f); return r.json(); }); };
-  Promise.all([get('data/rules.json'), get('data/town.json'), get('data/art.json'), GameSave.all(), get('data/field.json'), get('data/dex.json'), get('data/kanji.json'), get('data/kana.json'), get('data/words.json')]).then(function (a) {
+  Fukugen.boot().then(function () { return Promise.all([get('data/rules.json'), get('data/town.json'), get('data/art.json'), GameSave.all(), get('data/field.json'), get('data/dex.json'), get('data/kanji.json'), get('data/kana.json'), get('data/words.json')]); }).then(function (a) {
     KAN = Kanji.load(a[6]); ALLK = Object.keys(KAN).map(function (k) { return KAN[k].s; }); KW = Kanji.kana(a[7]); WORDS = Kanji.words(a[8], KAN, KW.ch); ALLW = Object.keys(KW.ch).map(function (k) { return KW.ch[k].s; });
     R = a[0]; A = a[1]; ART = a[2]; DEX = a[5]; C = GameCore.make(R, GameRules, A, QuizKyouka); C.hintLog = Hint.log; C.packs = Pack.all; C.San = San; C.Quiz = Quiz; San.init(R.learn.steps, R.learn.grades[2], Quiz); DG = GameDungeon.make(R, GameRules, C.mon); DG.coin = function (id) { return R.tiers[C.mon(id).tier].coin * (1 + (s.hero.lv - 1) * R.coinPerFoeLv) * C.mode(s).coin; }; KIDS = a[3]; if (KIDS.some(function (k) { return k.v.v !== 1; })) throw new Error('save version'); var now = CAME && KIDS.filter(function (k) { return k.id === CAME.k; })[0] || KIDS.slice().sort(function (x, y) { return (y.v.at || 0) - (x.v.at || 0); })[0]; if (now) GameSave.use(now.id); s = now ? now.v : C.newSave(Date.now()); a[4].ev = a[4].ev.filter(function (e) { return e.kind !== 'person' || ART.people[e.who]; }); FM = GameField.make(a[4]); FA0 = FieldArt.build(a[4]); return copyOld(s);
   }).then(function () {
