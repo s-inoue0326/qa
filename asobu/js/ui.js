@@ -1268,6 +1268,14 @@
     Bgm.play('title'); if (ok) { Sound.play('win'); printOn(); } on('#bk', resume); on('#hm', title); on('#rt', bye);
   }
 
+  // 今日の復習の、次の1つ（fuku.js）。無ければ null。計算の種類の記録は、はじめの1回だけ、今までの1問ごとの記録から作る
+  async function fukuSeed() { if (!s.msS && C.kamiOn(s)) { var h = s; try { var D = await Kiroku.since(GameSave.id(), new Date(Date.now() - 120 * 864e5).toISOString().slice(0, 10)); if (h === s) C.fk.seed(s, D, Kiroku.sum); } catch (e) { console.error(e); } } }
+  async function fukuNext(lastKan) {
+    await fukuSeed(); var left = C.owNow(s, today()), st = s.pack && s.pack.st || {}; return C.fk.next(s, { KAN: KAN, WORDS: WORDS, KW: KW, packs: Pack.all(), Pack: Pack, day: today(), rand: Math.random, last: lastKan, ok: function (p, i) { return !!(st[p.id] || {})[i] && !left.some(function (w) { return w.p.id === p.id && w.i === i; }); } });
+  }
+  // おぼえた表（oboe.js）に渡す物
+  function oboe() { return fukuSeed().then(function () { return C.fk.sheet(s, KAN, KW, today()); }); }
+
   // ---- たたかう ----
   function teller() { return Yomi.ok() ? function (t) { Yomi.say(t); } : null; }
   function logWord(r) { r.list.forEach(function (a) { if (!a.kn) note4('kanji', GameSave.id(), today(), KAN[a.k], a, a.first); }); }
@@ -1439,21 +1447,22 @@
     // 相手の攻撃：漢字を1字書いて受ける（下のボタンで「よける」に替えられる）。engine.js に渡す { guard, just } を返す
     async function defend() {
       if (C.restQ(s, B, 'grd', rk === 'legend')) { save(); return { guard: R.rest.guard }; }
-      T.speed(1); var wd = C.kanaWord(s, KW, today()), nx = wd ? {} : C.writeNext(s, WORDS, KAN, today(), lastKan), kw = nx.kw, x = nx.x, big = B.next === 'big', mv = GameRules.foeMove(R, B, B.next), dm = R.guard; if (x) lastKan = x.k;
+      T.speed(1); var fin = !C.adv(s) && hwFin(), hold5 = C.adv(s) || fin, fk = !hold5 && C.kamiOn(s) ? await fukuNext(lastKan) : null; if (me !== scene) return null; var only = !hold5 && !fk && C.kamiOn(s);   // fk＝今日の復習（漢字・ひらがな・計算）。only＝復習が終わったので、紙の問題で受ける
+      var wd = fk ? fk.wd : only || hold5 ? null : C.kanaWord(s, KW, today()), nx = fk ? fk.nx || {} : wd || only || hold5 ? {} : C.writeNext(s, WORDS, KAN, today(), lastKan), kw = nx.kw, x = nx.x, big = B.next === 'big', mv = GameRules.foeMove(R, B, B.next), dm = R.guard; if (x) lastKan = x.k;
       say.style.display = ''; say.className = 'say' + (big ? ' big' : ''); say.textContent = (mv ? mv.name : big ? '大技' : '攻撃') + '！'; Sound.play('charge'); await T.anim(U.enemy, [{ transform: 'none' }, { transform: 'scale(1.07)' }, { transform: 'none' }], 420); if (me !== scene) return null;
       if (C.adv(s)) { var g5 = await smallBox(cmd, { done: function (r) { var e = C.quizDone(s, null, 0, r, true, today()); xpQ += e; save(); return { exp: e, say: r.right ? 'ガードできた！' : '少しガードできた', ms: 600, big: r.right }; } }); return g5 && me === scene ? { guard: g5.right ? 'a' : 'c' } : null; }
       // 宿題がある間：漢字を書く代わりに、紙の問題で受ける（宿題の数をふやさない）
-      if (hwFin()) return { guard: 'b' }; var hw7 = hwq(), hz = hw7 || kamiAny(true);
+      if (fin) return { guard: 'b' }; var hw7 = fk ? null : hwq(), hz = fk ? fk.z || null : hw7 || kamiAny(true); if (fk) C.fk.did(s, today(), fk.t, !!x && C.kanjiNew(s, x.k));   if (only && !hz) return { guard: 'b' };   // 復習の漢字は、宿題がある間も書く（攻撃＝宿題、受ける＝復習。本人 2026-12-29）
       if (hz) {
         if (hw7) hwWas = true; var g7 = await quizBox(cmd, { sub: 'pk', step: hz.id, x: hz.x, alt: C.mustWrite(s) ? '' : 'よける', head: hz.h || '答えて ガード！', done: function (r) { var e = C.subDone(s, r, today()); xpQ += e; save(); return { exp: e, say: r.right ? 'ガードできた！' : '少しガードできた', ms: 600, big: r.right }; } }); if (me !== scene) return null;
         C.guarded(s, !g7); hwFin(); return g7 ? { guard: g7.right ? 'a' : 'c' } : { guard: 'dodge', just: await timing() };
       }
       // なぞりも外れた：この1回は書かずに、できている計算で受ける。その次は、また なぞりから
       var wt = wd ? 'kn' : 'kj'; if (C.wm(s, wt) > 2) { s.wm[wt] = 2; var g6 = await quizBox(cmd, { step: C.askStep(s, B.lamp ? null : B, today(), true), head: 'ガードしよう', done: function (r) { var e = C.quizDone(s, null, 0, r, true, today()); xpQ += e; save(); return { exp: e, say: r.right ? 'ガードできた！' : '少しガードできた', ms: 600, big: r.right }; } }); return g6 && me === scene ? { guard: g6.right ? 'b' : 'c' } : null; }
-      var tr = C.trace(s, wt), must = C.mustWrite(s), ez = must || tr || C.wm(s, wt) > 0, soft = function (q) { return ez && q === 'd' ? 'c' : tr ? 'b' : q; };   // tr＝なぞり書き（続けて外れた子）
-      Bgm.hush(true); var r = await Write.ask({ x: x, trace: tr, first: x && C.kanjiNew(s, x.k), hide: !wd && C.ansMode(s) === 'self', cue: x && C.kanjiCue(s, x), tell: teller(), list: wd ? wd.list : kw && kw.list, word: kw && kw.w, pic: wd && wd.pic, say: wd && speaker(wd.word), all: wd ? ALLW : ALLK, T: T, play: Sound.play, unlock: Sound.unlock, big: big, head: 'てきの ' + (mv ? mv.name : big ? 'おおわざ' : 'こうげき') + '！', aim: tr ? 'なぞって ガード！' : must ? 'こんどは かいて ガード！' : 'きれいに かいて ガード！', rule: tr ? [['かけた', per(dm.b), 'b'], ['ちがう', per(dm.c), 'c']] : [['きれい', per(dm.a), 'a'], ['かけた', per(dm.b), 'b'], ['ざつ', per(dm.c), 'c'], ['ちがう', per(dm[soft('d')]), 'd']], alt: must ? '' : 'よける', after: function (g, pk) { return guardWord(soft(!x ? { good: 'a', ok: 'b', rough: 'c', miss: 'd' }[g] : C.kanjiRank(s, { g: g, k: x.k, peek: pk }))); } }); Bgm.hush(false); if (me !== scene) return null;
+      var nz = !wd && x && C.kanjiNew(s, x.k) && C.nazo(s) && !C.trace(s, wt), tr = nz || C.trace(s, wt), must = C.mustWrite(s), ez = must || tr || C.wm(s, wt) > 0, soft = function (q) { return ez && q === 'd' ? 'c' : tr ? 'b' : q; };   // tr＝なぞり書き（続けて外れた子）
+      Bgm.hush(true); var r = await Write.ask({ x: x, trace: tr, hint: R.kanji.hint, first: x && C.kanjiNew(s, x.k), hide: !wd && C.ansMode(s) === 'self', cue: x && C.kanjiCue(s, x), tell: teller(), list: wd ? wd.list : kw && kw.list, word: kw && kw.w, pic: wd && wd.pic, say: wd && speaker(wd.word), all: wd ? ALLW : ALLK, T: T, play: Sound.play, unlock: Sound.unlock, big: big, head: 'てきの ' + (mv ? mv.name : big ? 'おおわざ' : 'こうげき') + '！', aim: tr ? 'なぞって ガード！' : must ? 'こんどは かいて ガード！' : wd ? 'きれいに かいて ガード！' : 'じぶんで かいて ガード！', rule: tr ? [['かけた', per(dm.b), 'b'], ['ちがう', per(dm.c), 'c']] : [['きれい', per(dm.a), 'a'], ['かけた', per(dm.b), 'b'], ['ヒント', per(dm.c), 'c'], ['ちがう', per(dm[soft('d')]), 'd']], alt: must ? '' : 'よける', after: function (g, pk) { return guardWord(soft(!x ? { good: 'a', ok: 'b', rough: 'c', miss: 'd' }[g] : C.kanjiRank(s, { g: g, k: x.k, peek: pk }))); } }); Bgm.hush(false); if (me !== scene) return null;
       C.guarded(s, r.g === 'alt'); if (r.g === 'alt') return { guard: 'dodge', just: await timing() };
-      C.wrote(s, wt, r, tr); if (tr) { r.trace = r.peek = true; (r.list || []).forEach(function (a) { a.trace = a.peek = true; }); }
+      if (!nz) C.wrote(s, wt, r, tr); if (tr) { r.trace = r.peek = true; (r.list || []).forEach(function (a) { a.trace = a.peek = true; }); }
       if (wd) note4('kana', GameSave.id(), today(), wd, r); else if (kw) logWord(r); else note4('kanji', GameSave.id(), today(), x, r, C.kanjiNew(s, x.k)); var k = wd ? C.kanaDone(s, r, today()) : kw ? C.kanjiWordDone(s, r, today()) : C.kanjiDone(s, r, today()); if (k.rank === 'a' || k.rank === 'b') C.taleAdd(s, 'kanji'); xpK += k.exp; save(); goatPut(); return { guard: soft(k.rank), word: !!kw };
     }
     // 途中で終わる：勝ちや負けが決まったあとの演出中なら、その結果を先に記録へ入れる
@@ -2288,7 +2297,7 @@
       + '<div class="adr"><b>夜の終わりの時刻</b><div class="row"><button id="yoru">時刻を見る・変える</button></div><p class="sub">時刻が来ると、続きを残して、夜の画面になります。「今夜だけ長くする」もここから。</p></div>'
       + ro('早く寝た次の日は、少し強い', [[0, 'する'], [1, 'しない']].map(function (x) { return '<button class="opt" data-ne="' + x[0] + '"' + (!!s.opt.noneru === !!x[0] ? ' style="background:#ffd84d"' : '') + '>' + x[1] + '</button>'; }).join(''), 'その日はじめて遊ぶ時に、ふとんに入った時こくを1回聞きます。21時より前なら、その日だけ攻撃が少し強くなります。おそい日も、何も減りません。') + neHtml()
       + '<a class="adl" href="../seicho/">成長を見る</a>'
-      + fold('start', '算数・漢字などの、始める所', courseHtml()) + fold('pack', '宿題と「3問だけ」', packHtml() + sanHtml()) + fold('look', 'ふりかえりの紙（A4）と、弱点', '<div id="a4"></div><div id="dsr"></div><div id="wk"></div>')
+      + fold('start', '算数・漢字などの、始める所', courseHtml()) + fold('pack', '宿題と「3問だけ」', packHtml() + sanHtml()) + fold('look', 'ふりかえりの紙（A4）と、弱点', '<div id="obo"></div><div id="a4"></div><div id="dsr"></div><div id="wk"></div>')
       + (window.Ochi ? fold('kimo', '強くふった時の記録', kimoHtml()) : '')
       + fold('jugyou', '短い授業', jugyouHtml())
       + fold('kaku', '遊ぶ前の問題', kakuHtml())
@@ -2303,7 +2312,8 @@
     var bt = function (w, now) { return C.GRADES.map(function (x) { return '<button class="opt" data-' + w + '="' + x + '"' + (x === now ? ' style="background:#ffd84d"' : '') + '>' + x + '年</button>'; }).join(''); }, sel = function (id, l, now) { return '<select id="' + id + '" aria-label="始める所">' + l.map(function (t, i) { return '<option value="' + i + '"' + (i === now ? ' selected' : '') + '>' + QuizKyouka.plain(t) + '</option>'; }).join('') + '</select>'; };
     var from = [['はじめから', 0], ['3分の1から', 1 / 3], ['3分の2から', 2 / 3]], N = C.kanjiCount(KAN, k), at = s.grade.from || 0;
     return row('算数', bt('mg', g)) + (g ? row('', sel('mf', R.learn.grades[g].map(function (n) { return R.learn.steps[n - 1] + 'から'; }), (h.from || 1) - 1)) : '') + '<div class="row" style="margin:8px 0"><button id="ck">算数の始める所を問題で調べる</button></div>' + row('漢字', bt('kg', k)) + row('', sel('kf', from.map(function (x) { return x[0]; }), Math.round(at / N * 3)))
-      + row('ひらがな', '<button class="opt" data-kn="1"' + (C.kanaOn(s) ? ' style="background:#ffd84d"' : '') + '>漢字より先に出す</button><button class="opt" data-kn="0"' + (C.kanaOn(s) ? '' : ' style="background:#ffd84d"') + '>出さない</button>')
+      + row('はじめての漢字', [['1', 'なぞり書きから'], ['0', 'お手本をまねる']].map(function (x) { return '<button class="opt" data-nz="' + x[0] + '"' + (C.nazo(s) === !!+x[0] ? ' style="background:#ffd84d"' : '') + '>' + x[1] + '</button>'; }).join(''))
+      + row('ひらがな', '<button class="opt" data-kn="1"' + (C.kanaOn(s) ? ' style="background:#ffd84d"' : '') + '>出す</button><button class="opt" data-kn="0"' + (C.kanaOn(s) ? '' : ' style="background:#ffd84d"') + '>出さない</button>')
       + row('漢字の言葉（2〜3文字）', ['出さない', '時々まぜる', '多め'].map(function (x, i) { return '<button class="opt" data-wd="' + i + '"' + (C.wordMode(s) === i ? ' style="background:#ffd84d"' : '') + '>' + x + '</button>'; }).join(''))
       + Object.keys(C.SUBS).map(function (b) { var v = s.sub[b], l = C.subIds(b); return row(C.SUBS[b], sel('s_' + b, ['出さない'].concat(l.map(function (i) { return QuizKyouka.grade[i] + '年 ' + QuizKyouka.name[i] + ' から'; })), v.on ? v.at + 1 : 0)); }).join('')
       + '<p class="sub">国語・理科・社会・英語は、ダンジョンの扉を開ける問題で、算数と順番に出ます。10問中8問を1回目で合うと、次の段へ進みます。</p>' + subHtml()
@@ -2335,14 +2345,14 @@
     on('[data-kk]', function (b) { Shisei.kami(+b.dataset.kk); re(); }); on('[data-kd]', function (b) { s.opt[b.dataset.kd] = !!b.dataset.v; re(); }); on('#kdp', function () { Shisei.request().then(function () { if ($('#kdp')) re(); }); });
     var re = function () { save(); var y = $('.scr').scrollTop; $('#ab').innerHTML = adult(); backup(); courseOn(); $('.scr').scrollTop = y; };
     on('.adp .oyr', openRimo); on('#yoru', function () { Yoru.adult(); }); on('[data-ne]', function (b) { s.opt.noneru = b.dataset.ne === '1'; C.neNow(s, today()); save(); re(); }); on('[data-nj]', async function (b) { if (!await grown()) return; C.neJudge(s, b.dataset.nj.slice(0, 10), b.dataset.nj.slice(10)); save(); re(); });
-    on('[data-mg]', function (b) { C.setMath(s, +b.dataset.mg, 1); re(); }); on('[data-kg]', function (b) { C.setKanji(s, +b.dataset.kg, 0); re(); }); on('[data-kn]', function (b) { C.setKana(s, +b.dataset.kn); re(); }); on('[data-rq]', function (b) { s.restQ = { m: b.dataset.rq }; re(); }); on('[data-am]', function (b) { C.setAns(s, b.dataset.am); re(); }); on('[data-wd]', function (b) { C.setWord(s, +b.dataset.wd); re(); }); on('#ck', check); resetOn();
+    on('[data-mg]', function (b) { C.setMath(s, +b.dataset.mg, 1); re(); }); on('[data-kg]', function (b) { C.setKanji(s, +b.dataset.kg, 0); re(); }); on('[data-kn]', function (b) { C.setKana(s, +b.dataset.kn); re(); }); on('[data-rq]', function (b) { s.restQ = { m: b.dataset.rq }; re(); }); on('[data-am]', function (b) { C.setAns(s, b.dataset.am); re(); }); on('[data-nz]', function (b) { C.setNazo(s, +b.dataset.nz); re(); }); on('[data-wd]', function (b) { C.setWord(s, +b.dataset.wd); re(); }); on('#ck', check); resetOn();
     var a = $('#mf'), b = $('#kf'); if (a) a.addEventListener('change', function () { C.setMath(s, s.hero.grade, +a.value + 1); re(); }); b.addEventListener('change', function () { var g = C.kGrade(s); C.setKanji(s, g, Math.round(C.kanjiCount(KAN, g) * b.value / 3)); re(); }); paper(); weakHtml($('#wk')); jiPics();
   }
   // その日の問題を A4 にまとめる（a4.js）。段の名前に学年が入っている物は、子どもも読む紙なので外す
   function paper() {
     Dasu.adult($('#dsr'), { s: s, kid: GameSave.id() });
     A4.mount($('#a4'), { kid: GameSave.id(), name: s.hero.name, ruby: s.opt.ruby, Quiz: Quiz, ink: function (k) { var x = KAN[k] || KW.ch[k]; return x && x.s; },
-      unit: unitName });
+      unit: unitName, oboe: oboe }); Oboe.mount($('#obo'), { name: s.hero.name, ruby: s.opt.ruby, get: oboe, day: today() });
   }
   // 弱点の分析（おとな向け）。90日分の1問ごとの記録から
   // 形がくずれやすい字：どこがくずれるかと、はじめのころ→今 の実際の字（1問ごとの記録から）
@@ -2378,11 +2388,11 @@
   }
   function kanaHtml() {
     var c = C.kanaStat(s); if (!c.n) return '';
-    return '<b>ひらがな</b><p>書いた字 ' + c.n + '／' + c.all + '字、うち別の日にも書けた字 ' + c.good + '字</p><p>' + (c.t ? 'お手本を見ないで、書き順も合っていた割合：' + Math.round(c.o / c.t * 100) + '%（' + c.o + '／' + c.t + '字）<br>' : '') + (c.ot ? '書き順が合っていた割合：' + Math.round(c.oo / c.ot * 100) + '%（' + c.oo + '／' + c.ot + '字）' : '') + '</p>' + (c.weak.length ? '<p>書き順をまちがえた字：<span class="kw">' + c.weak.slice(0, 20).join(' ') + '</span></p>' : '') + '<p class="sub">絵を見て、2〜4文字の単語を書いて受けます。' + c.all + '字が全部、別の日にも書けるようになると、漢字に替わります。</p>';
+    return '<b>ひらがな</b><p>書いた字 ' + c.n + '／' + c.all + '字、うち別の日にも書けた字 ' + c.good + '字</p><p>' + (c.t ? 'お手本を見ないで、書き順も合っていた割合：' + Math.round(c.o / c.t * 100) + '%（' + c.o + '／' + c.t + '字）<br>' : '') + (c.ot ? '書き順が合っていた割合：' + Math.round(c.oo / c.ot * 100) + '%（' + c.oo + '／' + c.ot + '字）' : '') + '</p>' + (c.weak.length ? '<p>書き順をまちがえた字：<span class="kw">' + c.weak.slice(0, 20).join(' ') + '</span></p>' : '') + '<p class="sub">絵を見て、2〜4文字の単語を書いて受けます。' + c.all + '字が全部、別の日にも書けるようになると、復習だけになります。</p>';
   }
   function kanjiHtml() {
     var c = C.kanjiStat(s, KAN); if (!c.n) return '<p>漢字の記録は、まだありません。</p>';
-    return '<b>漢字</b><p>書いた漢字 ' + c.n + '字、うち何日かあけても書けた字 ' + c.good + '字</p>' + (c.t + c.ct ? '<p>穴埋めで、お手本を見ないで書けた割合：' + (c.t ? Math.round(c.o / c.t * 100) + '%（' + c.o + '／' + c.t + '回）' : 'まだ') + (c.ct ? '、はじめの数画を手がかりに出した時は ' + Math.round(c.co / c.ct * 100) + '%（' + c.co + '／' + c.ct + '回）' : '') + '</p>' : '') + (c.weak.length ? '<p>もう一度練習する字：<span class="kw">' + c.weak.slice(0, 20).join(' ') + '</span></p>' : '') + jiHtml() + '<p class="sub">はじめての字は動く書き順をまねて書き、次からは文の□を読みだけで思い出して書きます。1文字で書けるようになった字は、2〜3文字の言葉で出ます。読めない字になったときは、直す所を1つだけ伝えて、うすい線をなぞってもう1回書きます。形がくずれやすい字は、多めに出ます。書けた字は、日をあけてまた出ます。75〜90%書けるくらいが、ちょうどよい難しさの目安です。<br>字の見分けは機械の目安です。まちがいの判定は甘めにしてあり、きれいさはゲームのダメージだけに使います。</p>';
+    return '<b>漢字</b><p>書いた漢字 ' + c.n + '字、うち何日かあけても書けた字 ' + c.good + '字</p>' + (c.t + c.ct ? '<p>穴埋めで、お手本を見ないで書けた割合：' + (c.t ? Math.round(c.o / c.t * 100) + '%（' + c.o + '／' + c.t + '回）' : 'まだ') + (c.ct ? '、はじめの数画を手がかりに出した時は ' + Math.round(c.co / c.ct * 100) + '%（' + c.co + '／' + c.ct + '回）' : '') + '</p>' : '') + (c.weak.length ? '<p>もう一度練習する字：<span class="kw">' + c.weak.slice(0, 20).join(' ') + '</span></p>' : '') + jiHtml() + '<p class="sub">はじめての字は動く書き順をまねて書き、次からは文の□を読みだけで思い出して書きます。1文字で書けるようになった字は、2〜3文字の言葉で出ます。読めない字になったときは、直す所を1つだけ伝えて、うすい線をなぞってもう1回書きます。形がくずれやすい字は、多めに出ます。攻撃を受ける番に、1日' + R.fuku.day + '回まで出ます。お手本もヒントも見ずに書けたら、3日後、2週間後にまた出て、3回できたらマスターです（2か月後に1回だけ確かめます）。まちがえた時は1回分もどって、次の日に出ます。10秒書き出せない時は1画目、20秒で全部の線をうすく見せます。見せた字は受けるダメージが増え、マスターの回数には入りません。75〜90%書けるくらいが、ちょうどよい難しさの目安です。<br>字の見分けは機械の目安です。まちがいの判定は甘めにしてあり、きれいさはゲームのダメージだけに使います。</p>';
   }
   function backup() {                            // 端末の控え（../hikae/）の状態を出す
     var H = window.Hikae, put = function (t) { var e = $('#hk'); if (e) e.textContent = t; };

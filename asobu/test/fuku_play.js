@@ -1,0 +1,40 @@
+// 防御の番の復習を、実際の画面で通す：書き出さないと下書きが出る（10秒・20秒）→見た字は数えない→自力で書けたら1回分。2年は なぞりから
+//   node asobu/test/fuku_play.js . [写真の置き場] … README「3回できたらマスター」
+const { chromium } = require(process.env.PLAYWRIGHT || 'playwright'), http = require('http'), fs = require('fs'), path = require('path'), R = path.resolve(process.argv[2] || '.'), OUT = process.argv[3]; if (OUT) fs.mkdirSync(OUT, { recursive: true });
+const TY = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' }, D = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10), N = D.slice(2).replace(/-/g, ''), T = Math.floor(Date.parse(D + 'T00:00:00Z') / 864e5);
+let ng = 0; const is = (n, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) ng++; console.log(ok ? 'ok' : 'NG', n, ok ? '' : JSON.stringify(a) + ' ← ' + JSON.stringify(b)); };
+const PK = { id: 't' + N + '0000ab', d: D, g: 2, t: 'たし算', q: Array.from({ length: 30 }, (_, i) => [(21 + i) + ' ＋ 41 は？', String(62 + i), String(61 + i), String(72 + i), 'たす。']) };
+const sv = http.createServer((q, r) => { let f = path.join(R, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'Content-Type': TY[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); }).listen(0);
+sv.once('listening', async () => {
+  const u = 'http://127.0.0.1:' + sv.address().port + '/asobu/', br = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const part = async (n, w, h, g, set, f) => {
+    const cx = await br.newContext({ viewport: { width: w, height: h }, hasTouch: true, timezoneId: 'Asia/Tokyo' }), p = await cx.newPage(); p.setDefaultTimeout(20000); p.on('pageerror', e => { ng++; console.log('ERR', n, e.message); }); p.on('console', m => { if (m.type() === 'error' && !/Failed to load/.test(m.text())) console.log('log', n, m.text().slice(0, 300)); });
+    await p.addInitScript(ids => { try { localStorage.setItem('densetsu', JSON.stringify(Object.fromEntries(ids.map(k => [k, 1])))); } catch (e) {} document.addEventListener('DOMContentLoaded', () => { const a = window.Write && Write.ask; if (a) Write.ask = o => { window.__kan = o; window.__n = (window.__n || 0) + 1; return a(o).then(r => { window.__r = r; return r; }); }; }); }, Object.keys(require('../js/densetsu.js').all));
+    await cx.route('https://raw.githubusercontent.com/**', r => r.fulfill({ json: { v: 1, packs: [PK], l: [] }, headers: { 'Access-Control-Allow-Origin': '*' } }));
+    const X = {
+      snap: async t => { if (OUT) await p.screenshot({ path: path.join(OUT, n + '_' + t + '.png') }); },
+      db: () => p.evaluate(() => GameSave.load()), tx: q => p.evaluate(q => { const e = document.querySelector(q); if (!e) return ''; const c = e.cloneNode(true); c.querySelectorAll('rt').forEach(x => x.remove()); return c.textContent.replace(/\s+/g, ' ').trim(); }, q),
+      wide: () => p.evaluate(() => [].filter.call(document.querySelectorAll('.wr button,.wr .wb'), e => { const r = e.getBoundingClientRect(); return e.offsetParent && (r.bottom > innerHeight + 1 || r.right > innerWidth + 1 || r.left < -1 || r.top < -1); }).map(e => e.className + e.textContent.slice(0, 6))),
+      draw: async () => { const S = await p.evaluate(() => __kan.x.s), b = await p.locator('.wr .wb svg').first().boundingBox(); for (const st of S) { for (let j = 0; j < st.length; j++) { await p.mouse.move(b.x + st[j][0] / 109 * b.width, b.y + st[j][1] / 109 * b.height); if (!j) await p.mouse.down(); } await p.mouse.up(); } await p.locator('.wr [data-w=ok]').click(); await p.waitForFunction(() => window.__r); const r = await p.evaluate(() => { const r = __r; window.__r = null; return { g: r.g, aid: r.aid || 0 }; }); await p.waitForTimeout(500); return r; }
+    };
+    try {
+      await p.goto(u); await p.waitForSelector('#go', { state: 'attached' }); await p.evaluate(async ([set, D, id, g, T]) => { const j = f => fetch(f).then(r => r.json()), C = GameCore.make(await j('data/rules.json'), GameRules, await j('data/town.json'), QuizKyouka), v = C.newSave(5); v.hero.name = 'アオ'; v.hero.grade = g; v.hero.lv = 9; v.friend = 'p1'; v.friends = ['p1']; v.seen = { intro: 1, walk: 1, adv: 1, craft: 1, quiz: 1, def: 1 }; v.grade = { kanji: g, from: 0 }; if (g === 2) { v.grade.nazo = 1; v.grade.kana = 1; } else C.setAns(v, 'self'); v.pack = { g: g, st: {} }; v.pos = [21, 47]; v.told = 1; v.gate = 1; v.clear = 9; v.hero.won = 1; v.ended = 1; v.opt.sound = false; v.opt.nokaku = true; v.km = { d: D }; v.pack.own = { [id]: 5 }; v.fk = null; v.hero.kan = {}; new Function('v', 'T', set)(v, T); await GameSave.put(v); }, [set, D, PK.id, g, T]);
+      await p.reload(); await p.waitForSelector('#go', { state: 'attached' }); await p.waitForTimeout(1200); await p.evaluate(() => document.querySelector('#go').click()); await p.click('#ag', { timeout: 2500 }).catch(() => {});
+      const L = require('./tatakau.js')(p, q => { const m = q.match(/(\d+) ＋ (\d+)/); return m ? String(+m[1] + +m[2]) : '1'; }); X.wait = () => L.run(c => c.wr, 45000); await f(p, X);
+    } catch (e) { ng++; console.log('NG', n, (e.stack || '').split('\n').slice(0, 4).join(' ')); await X.snap('_NG'); } await cx.close();
+  };
+  const g3 = (n, w, h) => part(n, w, h, 3, "['安','意','員'].forEach(function (k, i) { v.hero.kan[k] = { b: 1, due: T, day: '2026-12-01', n: 2, k: 2, t: 2, o: 2 }; });", async (p, X) => {
+    await X.wait(); await p.waitForTimeout(300); const k = await p.evaluate(() => __kan.x.k); is(n + ' 復習の日が来た字が出る', '安意員'.includes(k), true); is(n + ' はじめは下書きなし', await p.locator('.wr .cu path').count(), 0); await X.snap('1はじめ');
+    await p.waitForTimeout(10500); is(n + ' 10秒で1画目だけ', await p.evaluate(() => /さいしょの せん/.test(document.querySelector('.wr').textContent)), true); await X.snap('2十秒'); await p.waitForTimeout(10000); await X.snap('3二十秒'); is(n + ' 20秒で全部', /うすい/.test(await X.tx('.wr')), true); is(n + ' はみ出し', await X.wide(), []);
+    const r = await X.draw(); is(n + ' ヒントの記録', r.aid > 0, true); await X.snap('4結果'); await p.waitForTimeout(600); const a = (await X.db()).hero.kan[k]; is(n + ' 数えない・次の日', [a.b, a.due - T], [1, 1]);
+    await X.wait(); await p.waitForTimeout(300); const k2 = await p.evaluate(() => __kan.x.k); is(n + ' 次は別の字', k2 !== k && '安意員'.includes(k2), true); is(n + ' 自力', (await X.draw()).aid, 0); await X.snap('5自力'); await p.waitForTimeout(600); const b = (await X.db()).hero.kan[k2]; is(n + ' 1回ふえて2週間後', [b.b, b.due - T], [2, 14]);
+  });
+  const g2 = (n, w, h) => part(n, w, h, 2, "['刀','丸'].forEach(function (k) { v.hero.kan[k] = { b: 0, due: T, day: '2026-12-01', n: 1, k: 1 }; });", async (p, X) => {
+    let tr = 0, kn = 0, ku = 0; for (let i = 0; i < 6 && !(tr && kn && ku); i++) { await X.wait(); await p.waitForTimeout(300); const o = await p.evaluate(() => ({ k: __kan.x && __kan.x.k, l: (__kan.list || []).map(x => (x.x || x).k).join(''), tr: !!__kan.trace })); console.log('  ', n, JSON.stringify(o));
+      if (o.l) { if (!kn) await X.snap('かな'); kn = 1; for (let c = 0; c < o.l.length; c++) { const S = await p.evaluate(c => { const v = __kan.list[c]; return (v.x || v).s; }, c), b = await p.locator('.wr .wb svg').first().boundingBox(); for (const st of S) { for (let j = 0; j < st.length; j++) { await p.mouse.move(b.x + st[j][0] / 109 * b.width, b.y + st[j][1] / 109 * b.height); if (!j) await p.mouse.down(); } await p.mouse.up(); } await p.locator('.wr [data-w=ok]').click(); await p.waitForTimeout(1000); } await p.waitForSelector('.wr', { state: 'detached' }).catch(() => {}); continue; }
+      if (o.tr) { if (!tr) await X.snap('なぞり'); tr = 1; } else { if (!ku) await X.snap('空欄'); ku = 1; } is(n + ' はみ出し', await X.wide(), []); await X.draw(); }
+    is(n + ' なぞりが出る', tr, 1); is(n + ' ひらがなが出る', kn, 1); is(n + ' 空欄も出る', ku, 1);
+  });
+  await Promise.all([g3('1080x810_3年', 1080, 810), g3('390x844_3年', 390, 844), g2('768x1024_2年', 768, 1024)]);
+  await br.close(); sv.close(); console.log(ng ? 'NG ' + ng : 'OK'); process.exit(ng ? 1 : 0);
+});

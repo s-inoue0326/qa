@@ -145,6 +145,15 @@
       pr.textContent = '印刷する（' + all.length + '枚）'; pr.disabled = pdf.disabled = false; pr.onclick = function () { if (navigator.standalone && A4.out.can(f)) A4.out.share(f); else A4.out.paper(f); }; pdf.onclick = function () { if (A4.out.can(f) && !/Windows/.test(navigator.userAgent)) A4.out.share(f); else A4.out.down(f); };
     } catch (e) { console.error(e); pr.textContent = '作れませんでした'; }
   }
+  // おぼえた表（../asobu/js/oboe.js）。選んでいるお子さんの分。漢字の一覧は、ボタンを押した時だけ読む
+  var KJ = null, obNow = '';
+  function oboe(x) {
+    var b = $('ob'), k = x ? x.key + x.at : ''; b.hidden = !x; if (!x || k === obNow) return; obNow = k;
+    Oboe.mount(b, { name: nm(x), ruby: false, get: async function () {
+      if (!KJ) { var r = await fetch('../asobu/data/kanji.json' + V); if (!r.ok) throw new Error('kanji'); KJ = Kanji.load(await r.json()); }
+      var s = JSON.parse(JSON.stringify(x.v)); C.upgrade(s); if (C.kamiOn(s)) C.fk.seed(s, x.days, Kiroku.sum); return C.fk.sheet(s, KJ, null, today());
+    } });
+  }
   function draw() {
     if (!C) return; var S = shown(), x = S.filter(function (y) { return y.key === sel; })[0] || S.slice().sort(function (a, b) { return (b.v.quiz.all || 0) - (a.v.quiz.all || 0); })[0], m = $('m'), dup = {}; S.forEach(function (y) { dup[nm(y)] = (dup[nm(y)] || 0) + 1; });
     $('ks').hidden = S.length < 2; $('ks').innerHTML = S.map(function (y) { return '<button data-i="' + esc(y.key) + '" aria-pressed="' + (y === x) + '">' + esc(nm(y)) + (dup[nm(y)] > 1 ? '（' + esc(y.dev) + '）' : '') + '</button>'; }).join('');
@@ -154,6 +163,7 @@
       var r = Seicho.make(JSON.parse(JSON.stringify(x.v)), x.days, { C: C, R: R, K: QuizKyouka, San: San, sum: Kiroku.sum, today: today() }); r.name = nm(x);
       m.innerHTML = r.first ? head(r) + '<div class="g2"><div>' + total(r) + then(r) + '</div><div>' + next(r) + jiji(x.v) + amount(r) + '</div></div>' + map(r) + more(r) : '<section><p>まだ解いた問題がありません。</p></section>';
     } else if (!busy) $('at').textContent = '';
+    oboe(x);
     $('nt').innerHTML = busy ? '' : note === 'ipad' ? '<div class="box"><b>iPadの記録は、まだ届いていません。</b><p>iPadで「あそぶページ」を開き、1分ほどそのままにすると、自動で届きます。それでも届かない時は、<a href="../hikae/">端末の控え</a>の「つなぐリンクを作る」でつなぎます。</p></div>' : note === 'ng' ? '<div class="box">ほかの端末の記録を読めませんでした。電波を確かめて、上の「読み直す」を押してください。</div>' : note === 'link' && !L.length ? '<div class="box">ほかの端末の記録は、勉強アプリをつないだ端末（スマホ・PC）で開くと見られます。</div>' : '';
   }
   $('ks').onclick = function (e) { var b = e.target.closest('[data-i]'); if (!b) return; sel = b.dataset.i; put('qa_seichoSel', sel); draw(); scrollTo(0, 0); };
