@@ -4,6 +4,7 @@ var SIZE = process.argv[4] ? process.argv[4].split(',') : ['360x640', '810x1010'
 fs.mkdirSync(OUT, { recursive: true });
 var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, function (e, b) { if (e) { if (!/hikae/.test(f)) console.log('404 ' + q.url); r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });
 function ng() { bad++; console.log.apply(console, ['NG'].concat([].slice.call(arguments))); }
+var W6 = require('../js/core.js').make(require('../data/rules.json'), require('../js/engine.js'), require('../data/town.json')).items('w').filter(function (i) { return i.id === 'w6'; })[0];   // 高い武器。買えるレベルと値段は rules.json から
 async function run(br, size) { var P0 = null; try { await run1(br, size, function (p) { P0 = p; }); } catch (e) { if (P0) await P0.screenshot({ path: OUT + '/' + size + '_x.jpg' }).catch(function () {}); throw e; } }
 async function run1(br, size, tell) {
   var w = +size.split('x')[0], h = +size.split('x')[1], cx = await br.newContext({ viewport: { width: w, height: h }, hasTouch: true }), p = await cx.newPage(), url = 'http://127.0.0.1:' + srv.address().port + '/asobu/'; p.setDefaultTimeout(9000); p.on('pageerror', function (e) { ng(size, e.message); });
@@ -34,7 +35,7 @@ async function run1(br, size, tell) {
   // 3年くらいの子：おつり
   await set('s.hero.now=22;s.hero.grade=3;s.kau=null;s.coin=4100;'); await go('shop'); await p.waitForSelector('.talk,.mss'); await talk(); await p.waitForSelector('.mss'); await p.locator('[data-t=w]').click(); await p.locator('[data-i=w18]').click(); await p.click('.ov .go'); await solve(2); await p.locator('.ov .row button').nth(1).click(); await p.waitForTimeout(300); s = await load(); if (s.coin !== 600 || s.hero.w !== 'w3' || !s.have.w18) ng(size, 'しまっておく', s.coin, s.hero.w);
   // 高い物：10000 のコイン、5けたの持ち数でも題名と重ならない
-  await set('s.hero.now=5;s.hero.grade=2;s.kau=null;s.hero.lv0=s.hero.lv;s.hero.lv=80;s.coin=23456;'); await go('shop'); await p.waitForSelector('.talk,.mss'); await talk(); await p.waitForSelector('.mss'); await p.locator('[data-t=w]').click(); await p.locator('[data-i=w6]').scrollIntoViewIfNeeded(); await shot('店_高い物'); await cut('店_高い物');
+  await set('s.hero.now=5;s.hero.grade=2;s.kau=null;s.hero.lv0=s.hero.lv;s.hero.lv='+W6.lv+';s.coin='+(W6.coin+3456)+';'); await go('shop'); await p.waitForSelector('.talk,.mss'); await talk(); await p.waitForSelector('.mss'); await p.locator('[data-t=w]').click(); await p.locator('[data-i=w6]').scrollIntoViewIfNeeded(); await shot('店_高い物'); await cut('店_高い物');
   if (await p.evaluate(function () { var a = document.createRange(), t = document.querySelector('.shn'), c = document.querySelector('.top .mn').getBoundingClientRect(); a.selectNodeContents(t); var r = a.getBoundingClientRect(); return r.right > c.left + 1; })) ng(size, '題名とコインが重なる');
   await p.locator('[data-i=w6]').click(); await p.click('.ov .go'); await solve(2); await p.locator('.ov .row button').nth(1).click(); await p.waitForTimeout(300); s = await load(); if (s.coin !== 3456 || !s.have.w6) ng(size, '高い物を買う', s.coin);
   await set('delete s.have.w6;s.hero.lv=s.hero.lv0;delete s.hero.lv0;');
