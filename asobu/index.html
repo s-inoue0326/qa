@@ -265,7 +265,7 @@ table.ad{width:100%;border-collapse:collapse;font-size:15px;font-weight:400}tabl
 @media (max-height:480px) and (orientation:landscape){.dt.hdt{--d:24px}.ov .hp{gap:5px}.hh{font-size:16px}.hh i{width:26px;height:26px;border-width:2px;font-size:14px}.hq{font-size:22px}.hq.lg{font-size:15px;line-height:1.4}.hb{padding:6px 12px;font-size:17px;line-height:1.45}.hf2 button,.hf2 .go{min-height:44px;font-size:17px;padding:2px 16px}.sc button{min-height:46px;font-size:20px;padding:2px 6px}.sc{margin:5px 0 2px}.hpc{min-height:0}.hsy{margin-top:4px}.br{height:40px}}
 /* 横向き：高さが足りないので、まちがえた直後の一言は見出しの場所に出す。「さっきと同じ」の一言は出さない */
 @media (orientation:landscape){.flw{flex:none;order:0}.cmd .hd:has(.flw){flex-wrap:nowrap}.qn.sim{display:none}.cmd:has(.qn:not(.sim)){position:relative}.cmd:has(.qn:not(.sim)) .hd .grow{visibility:hidden}.qn:not(.sim){position:absolute;left:14px;right:124px;top:10px;height:48px;display:flex;align-items:center;text-align:left;font-size:24px;line-height:1.3}.qn:not(.sim)::before{content:"おしい！";flex:none;color:#ffd84d;margin-right:8px}.qd .qn:not(.sim){right:212px;font-size:19px;top:0;left:4px}}
-@media (orientation:landscape){.qn.hlp:not(.sim)::before{content:"考え方"}}/* まちがえた後の数秒 */.cmd.hold{position:relative}.cmd.hold .g4 button,.cmd.hold .kyp,.cmd.hold [data-n]{opacity:.45;pointer-events:none}.hld{position:absolute;left:0;right:0;bottom:0;height:7px;background:#0005}.hld i{display:block;height:100%;background:#ffd84d;transform-origin:left}
+@media (orientation:landscape){.qn.hlp:not(.sim)::before{content:"考え方"}}/* 問題を読む間、答えの札を伏せる */.cmd.hold.yom .g4 button{opacity:1;background:repeating-linear-gradient(45deg,#e9d9b4 0 10px,#f3e7c9 10px 20px)}.cmd.yom .g4 button>*{visibility:hidden}/* まちがえた後の数秒 */.cmd.hold{position:relative}.cmd.hold .g4 button,.cmd.hold .kyp,.cmd.hold [data-n]{opacity:.45;pointer-events:none}.hld{position:absolute;left:0;right:0;bottom:0;height:7px;background:#0005}.hld i{display:block;height:100%;background:#ffd84d;transform-origin:left}
 @media (max-height:480px) and (orientation:landscape){.qn:not(.sim),.qd .qn:not(.sim){top:3px;height:46px;font-size:18px}.qz.lg{font-size:20px;line-height:1.3}.cmd:has(.q0){min-height:184px}.q0{font-size:15px;line-height:1.2}}
 .yr .row{display:grid;grid-template-columns:repeat(3,1fr)}.yr button{padding:2px 8px;background:#fff;color:inherit}
 .g4.g3.sm button{overflow-wrap:anywhere;min-width:0;line-height:1.25}#pk{background:#fff3c4}
@@ -457,76 +457,95 @@ button:has(>.bkn){display:inline-flex;flex-direction:column;align-items:center;j
 @media(max-width:600px){.hm-rk i:last-child{font-size:13px}}@media(max-width:600px) and (max-height:700px){.hm-tk .hm-bk{display:none}.hm-tk .hm-v{min-height:52px}.hm-tk .hm-x{max-height:88%}}
 @media(max-width:600px) and (max-height:700px){.hon-p:has([data-d]) .hon-c{max-height:20vh}.hon-p:has([data-d]) .row{gap:7px}.hon-p:has([data-d]) .row button{padding:5px 9px;min-height:44px;font-size:15px}}
 @media(max-height:480px) and (orientation:landscape){.hon-p:has([data-d]) .hon-c{max-height:28vh}.hon-p:has([data-d]) .row{gap:8px;margin-top:6px}.hon-p:has([data-d]) .row button{padding:4px 11px;min-height:44px;font-size:16px}.hm-rk i:last-child{font-size:10px}.hm-in .row{flex-wrap:nowrap}.hm-x .hm-ai{font-size:11px;line-height:1.2}.hm-say{font-size:15px;margin:0 auto 5px;line-height:1.35}.hm-say .q{font-size:16px;padding:3px 10px}.hm-in .tabs button{min-height:36px;font-size:14px}.hm-in .row button{min-height:44px;padding:3px 12px;font-size:16px}.hm-b{display:flex;gap:10px;align-items:center;padding:5px 10px}.hm-b .row{flex:none}.hm-b .go{min-height:46px;font-size:16px}.hm-l{margin:0;flex:1;min-width:0}.hm-l button{width:66px;font-size:11px;padding:1px}.hm-l .hm-z{width:34px}.hm-m b{font-size:12px}.hm-v{min-height:0}.hm-tk .hm-bk{height:42%}.hm-e{transform:scale(.6)!important;top:-20px}.hon-d.hm-pd{max-width:40vh}.hm-cu{justify-content:flex-start;gap:7px}.hm-rk i{width:28px;height:28px;font-size:14px}.hm-h2{font-size:18px}.hm-rv img{height:20vh}.hm-cu .go{min-height:46px;font-size:20px}.hm-a .plate{top:52px;font-size:13px;padding:3px 8px;width:36%}.hm-cm{grid-template-columns:repeat(5,1fr);gap:6px}.hm-cm button,.hm-cm button:nth-child(-n+2){grid-column:auto;min-height:52px;font-size:14px}.hm-ms{font-size:14px;padding:3px 12px;top:8px}.hm-gu i{flex-basis:9px}.hm-op{width:44vh}.hm-nm h2{font-size:20px}.hm-nm p{font-size:14px;margin:2px 0 5px}.hm-nm{left:52%;bottom:12%;transform:none;width:44vw}.hm-op{margin:0 0 0 -44vw}.hm-rw{height:90px}}
+/* 4択（本人 2026-12-28）。数や短い言葉は横に4つ、長い言葉は2つずつ2段 */
+.g4.g3:has(>:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}.g4.g3.sm:has(>:nth-child(4)),.g4.g3.xs:has(>:nth-child(4)){grid-template-columns:1fr 1fr}.g4.g3:has(>:nth-child(4)) button{font-size:clamp(24px,5vw,44px)}.g4.g3.sm:has(>:nth-child(4)) button{font-size:clamp(18px,3vw,26px)}.g4.g3.xs:has(>:nth-child(4)) button{font-size:clamp(16px,2.2vw,22px);line-height:1.3;min-width:0;white-space:normal}.g4.g3.xs:has(>:nth-child(3)):not(:has(>:nth-child(4))){grid-template-columns:1fr 1fr}.g4.g3.xs:has(>:nth-child(3)):not(:has(>:nth-child(4))) button:last-child{grid-column:1/-1}.g4.g3:is(.sm,.xs,.md):has(>:nth-child(4)) button{min-height:46px}.g4.g3.xs:has(>:nth-child(3)) button{min-height:46px}
+@media (orientation:landscape){.g4.g3.sm:not(.xs):has(>:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}.g4.g3.sm:has(>:nth-child(4)) button{font-size:clamp(15px,2.2vw,24px)}.g4.g3.xs:has(>:nth-child(4)){gap:8px 10px}.g4.g3.xs:has(>:nth-child(4)) button{font-size:clamp(15px,1.9vw,21px);line-height:1.25}}
+.sc:has(>:nth-child(4)){display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.sc:has(>:nth-child(4)) button{max-width:none;min-width:0;font-size:clamp(18px,3.2vw,28px)}
+.cho:has(>:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.cho:has(>:nth-child(4)) button{font-size:clamp(46px,min(13vw,14vh),100px)}.cho:has(>:nth-child(4)) b{font-size:clamp(36px,min(10vw,10vh),74px)}.cho:has(>:nth-child(4)) .chd{gap:3px}.cho:has(>:nth-child(4)) .chd i{width:clamp(8px,1.9vw,14px);height:clamp(8px,1.9vw,14px)}.chs:empty+.cho:has(>:nth-child(4)){grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+.chb .cho:has(>:nth-child(4)) button{font-size:min(12cqw,23cqh)}.chb .cho:has(>:nth-child(4)) b{font-size:min(9cqw,18cqh)}.chb .cho:has(>:nth-child(4)) em{font-size:min(4.4cqw,12cqh)}.chb .cho:has(>:nth-child(4)) .chd i{width:min(1.7cqw,3cqh);height:min(1.7cqw,3cqh)}.chb .chs:empty+.cho:has(>:nth-child(4)) button{font-size:min(17cqw,24cqh)}
+@media (max-width:600px){.g4.g3.md:has(>:nth-child(4)){grid-template-columns:1fr 1fr}.sc:has(>:nth-child(4)){grid-template-columns:1fr 1fr}.sc:has(>:nth-child(4)) button{min-height:52px;font-size:22px}}
+@media (max-height:500px) and (orientation:landscape){.g4.g3.sm:has(>:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}.g4.g3.sm:has(>:nth-child(4)) button{font-size:clamp(15px,2.3vw,20px);padding:2px 3px}.g4.g3:not(.sm):has(>:nth-child(4)) button{font-size:26px}.g4.g3.xs:has(>:nth-child(4)){grid-template-columns:1fr 1fr;gap:5px 8px}.g4.g3.xs:has(>:nth-child(4)) button{font-size:15px;min-height:42px;line-height:1.2}.chb .cho:has(>:nth-child(4)) button{font-size:min(6.5cqw,24cqh)}.chb .cho:has(>:nth-child(4)) b{font-size:min(5cqw,22cqh)}.chb .cho:has(>:nth-child(4)) em{font-size:min(2.6cqw,11cqh)}.chb .cho:has(>:nth-child(4)) .chd{gap:2px}.chb .cho:has(>:nth-child(4)) .chd i{width:4px;height:4px}.chb .chs:empty+.cho:has(>:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:none}.chb .chs:empty+.cho:has(>:nth-child(4)) button{font-size:min(12cqw,44cqh)}}
+@media (max-width:600px) and (orientation:portrait){.g4.g3.xs:has(>:nth-child(3)){gap:8px}.g4.g3.xs:has(>:nth-child(3)) button{font-size:15px;line-height:1.25;min-height:42px;padding:3px 5px}.cmd:has(.g3.xs>:nth-child(3)) .qn{line-height:1.35}}
+@media (max-height:700px) and (orientation:portrait){.arena+.cmd:has(.g3>:nth-child(4)),.arena+.cmd:has(.qn):has(.g3>:nth-child(3)){min-height:330px}.arena+.cmd:has(.g3>:nth-child(3)) .g4.g3{gap:8px}.arena+.cmd .g4.g3:is(.sm,.xs,.md):has(>:nth-child(3)) button{min-height:42px}}
+@media (max-height:500px) and (orientation:landscape){.g4.g3.xs:has(>:nth-child(3)):not(:has(>:nth-child(4))){grid-template-columns:repeat(3,minmax(0,1fr));gap:5px 8px}.g4.g3.xs:has(>:nth-child(3)):not(:has(>:nth-child(4))) button{font-size:15px;line-height:1.2;min-height:42px;min-width:0;padding:3px 5px}.g4.g3.xs:has(>:nth-child(3)):not(:has(>:nth-child(4))) button:last-child{grid-column:auto}.cmd:has(.g3.xs>:nth-child(4)){min-height:182px}}
+@media (max-height:500px) and (orientation:landscape){.arena+.cmd:has(.g3>:nth-child(4)){min-height:182px}.arena+.cmd .g4.g3:is(.sm,.xs,.md):has(>:nth-child(3)) button{min-height:42px}.arena+.cmd .g4.g3{gap:6px 8px}}
+@media (max-height:700px) and (orientation:portrait){.arena+.cmd:has(.qz.lg):has(.g3>:nth-child(4)){min-height:350px}.arena+.cmd:has(.g3.xs){min-height:374px}.arena+.cmd .g4.g3.xs button{font-size:14px;line-height:1.2}.arena+.cmd .g4.g3.sm:not(.xs) button{font-size:15px;line-height:1.2}.arena+.cmd .g4.g3.md button{font-size:21px;line-height:1.2}.arena+.cmd:has(.qn) .g4.g3:is(.sm,.md):not(.xs):has(>:nth-child(3)) button{min-height:56px;font-size:16px}.arena+.cmd:has(.qn):has(.g3:is(.sm,.md):not(.xs)){min-height:414px}}
+@media (max-height:500px) and (orientation:landscape){.arena+.cmd:has(.g3>:nth-child(3)){min-height:186px}.arena+.cmd:has(.qz.lg):has(.g3.xs){min-height:202px}}
+@media (max-width:600px) and (orientation:portrait){.arena+.cmd:has(.qn):has(.g3.xs){min-height:406px}}
+@media (max-height:700px) and (orientation:portrait){.arena+.cmd:has(.g3.xs){min-height:392px}.arena+.cmd:has(.qn):has(.g3.xs){min-height:414px}.arena+.cmd:has(.g3.xs) .g4.g3{gap:6px}.arena+.cmd:has(.g3.xs) .qz.lg{font-size:18px;line-height:1.3}.arena+.cmd:has(.g3.xs) .qn{font-size:13px;margin-top:2px;margin-bottom:4px}}
+@media (max-height:500px) and (orientation:landscape){.snb+.cmd .g4.g3:is(.sm,.md):has(>:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.snb+.cmd .g4.g3:is(.sm,.md):has(>:nth-child(4)) button{min-height:48px}}
+@media (max-width:600px),(max-height:500px){.chb .cho:has(em):has(>:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.chb .cho:has(em):has(>:nth-child(4)) button{height:20cqh;min-height:44px}.chb .cho:has(em):has(>:nth-child(4)) em{font-size:min(7cqw,12cqh)}}
+@media (max-height:500px) and (orientation:landscape){.chb .cho:has(em):has(>:nth-child(4)) button{height:auto;min-height:0}.chb .cho:has(em):has(>:nth-child(4)) em{font-size:min(4.4cqw,17cqh)}}
 </style>
 </head>
 <body>
 <div id="app"></div>
-<script src="js/kagi.js?v=111"></script><script src="js/yoru.js?v=111" data-m="main"></script>
-<script src="js/kakudai.js?v=111"></script>
-<script src="js/engine.js?v=111"></script>
-<script src="js/naoshi.js?v=111"></script>
-<script src="js/grow.js?v=111"></script>
-<script src="js/wild.js?v=111"></script>
-<script src="js/sagashi.js?v=111"></script>
+<script src="js/kagi.js?v=112"></script><script src="js/yoru.js?v=112" data-m="main"></script>
+<script src="js/kakudai.js?v=112"></script>
+<script src="js/engine.js?v=112"></script>
+<script src="js/naoshi.js?v=112"></script>
+<script src="js/grow.js?v=112"></script>
+<script src="js/wild.js?v=112"></script>
+<script src="js/sagashi.js?v=112"></script>
 
-<script src="js/core.js?v=111"></script>
-<script src="js/save.js?v=111"></script>
-<script src="js/pixel.js?v=111"></script>
-<script src="js/clock.js?v=111"></script>
-<script src="js/field.js?v=111"></script>
-<script src="js/tiles.js?v=111"></script>
-<script src="js/walk.js?v=111"></script>
-<script src="js/fx.js?v=111"></script>
-<script src="js/dress.js?v=111"></script>
-<script src="js/music.js?v=111"></script>
-<script src="js/story.js?v=111"></script>
-<script src="js/quiz.js?v=111"></script>
-<script src="js/kyouka.js?v=111"></script>
-<script src="js/pack.js?v=111"></script>
-<script src="js/memo.js?v=111"></script>
-<script src="js/memo_sasoi.js?v=111"></script>
-<script src="js/taberu.js?v=111"></script>
-<script src="js/hantei.js?v=111"></script>
-<script src="js/yomikomi.js?v=111"></script>
-<script src="js/hint.js?v=111"></script>
-<script src="js/hintbox.js?v=111"></script>
-<script src="js/dungeon.js?v=111"></script>
-<script src="js/cave.js?v=111"></script>
-<script src="js/pad.js?v=111"></script>
-<script src="js/build.js?v=111"></script>
-<script src="js/kanji.js?v=111"></script>
-<script src="js/write.js?v=111"></script>
-<script src="js/ruby.js?v=111"></script>
-<script src="js/yomi.js?v=111"></script>
-<script src="js/eoto.js?v=111"></script>
-<script src="js/kiroku.js?v=111"></script>
-<script src="js/a4.js?v=111"></script>
-<script src="js/insatsu.js?v=111"></script><script src="js/kabe.js?v=111"></script>
-<script src="js/bunseki.js?v=111"></script>
-<script src="js/san.js?v=111"></script>
-<script src="js/chiisai.js?v=111"></script>
-<script src="js/keikaku.js?v=111"></script>
-<script src="js/annai.js?v=111"></script>
-<script src="js/densetsu.js?v=111"></script>
-<script src="js/yubi.js?v=111"></script>
-<script src="js/seicho.js?v=111"></script>
-<script src="js/koushin.js?v=111"></script>
-<script src="js/namae.js?v=111"></script>
-<script src="js/enkaku.js?v=111"></script>
-<script src="js/shisei.js?v=111"></script>
-<script src="js/ochi.js?v=111"></script>
-<script src="js/rimocon.js?v=111"></script>
-<script src="js/tameru.js?v=111"></script>
-<script src="js/karuku.js?v=111"></script>
-<script src="js/takibi.js?v=111"></script>
+<script src="js/core.js?v=112"></script>
+<script src="js/save.js?v=112"></script>
+<script src="js/pixel.js?v=112"></script>
+<script src="js/clock.js?v=112"></script>
+<script src="js/field.js?v=112"></script>
+<script src="js/tiles.js?v=112"></script>
+<script src="js/walk.js?v=112"></script>
+<script src="js/fx.js?v=112"></script>
+<script src="js/dress.js?v=112"></script>
+<script src="js/music.js?v=112"></script>
+<script src="js/story.js?v=112"></script>
+<script src="js/quiz.js?v=112"></script>
+<script src="js/kyouka.js?v=112"></script>
+<script src="js/pack.js?v=112"></script>
+<script src="js/memo.js?v=112"></script>
+<script src="js/memo_sasoi.js?v=112"></script>
+<script src="js/taberu.js?v=112"></script>
+<script src="js/hantei.js?v=112"></script>
+<script src="js/yomikomi.js?v=112"></script>
+<script src="js/hint.js?v=112"></script>
+<script src="js/hintbox.js?v=112"></script>
+<script src="js/dungeon.js?v=112"></script>
+<script src="js/cave.js?v=112"></script>
+<script src="js/pad.js?v=112"></script>
+<script src="js/build.js?v=112"></script>
+<script src="js/kanji.js?v=112"></script>
+<script src="js/write.js?v=112"></script>
+<script src="js/ruby.js?v=112"></script>
+<script src="js/yomi.js?v=112"></script>
+<script src="js/eoto.js?v=112"></script>
+<script src="js/kiroku.js?v=112"></script>
+<script src="js/a4.js?v=112"></script>
+<script src="js/insatsu.js?v=112"></script><script src="js/kabe.js?v=112"></script>
+<script src="js/bunseki.js?v=112"></script>
+<script src="js/san.js?v=112"></script>
+<script src="js/chiisai.js?v=112"></script>
+<script src="js/keikaku.js?v=112"></script>
+<script src="js/annai.js?v=112"></script>
+<script src="js/densetsu.js?v=112"></script>
+<script src="js/yubi.js?v=112"></script>
+<script src="js/seicho.js?v=112"></script>
+<script src="js/koushin.js?v=112"></script>
+<script src="js/namae.js?v=112"></script>
+<script src="js/enkaku.js?v=112"></script>
+<script src="js/shisei.js?v=112"></script>
+<script src="js/ochi.js?v=112"></script>
+<script src="js/rimocon.js?v=112"></script>
+<script src="js/tameru.js?v=112"></script>
+<script src="js/karuku.js?v=112"></script>
+<script src="js/takibi.js?v=112"></script>
 <script src="race/parts.js?r=14"></script>
 <script src="tochi/core.js?t=3"></script>
-<script src="js/mise.js?v=111"></script>
-<script src="js/honmon_core.js?v=111"></script>
-<script src="js/honmon.js?v=111"></script>
-<script src="js/hon.js?v=111"></script>
-<script src="js/neru.js?v=111"></script>
-<script src="js/ui.js?v=111"></script>
+<script src="js/mise.js?v=112"></script>
+<script src="js/honmon_core.js?v=112"></script>
+<script src="js/honmon.js?v=112"></script>
+<script src="js/hon.js?v=112"></script>
+<script src="js/neru.js?v=112"></script>
+<script src="js/ui.js?v=112"></script>
 <script>/* 夕方6時10分の自動印刷（seicho/ の #auto）と、夜の終わり（延ばした日はその時刻）の前後は、控えを短い間で送る */window.HikaeGap = function () { var d = new Date(), m = d.getHours() * 60 + d.getMinutes(); var g = window.Yoru && Yoru.get ? Yoru.get() : {}, e = g.today && g.today < 1440 ? g.today : g.end || 1080; return m >= 1050 && m <= 1105 || m >= 1190 && m <= 1215 || m >= e - 30 && m <= e + 15 ? 3 : 10; };</script>
 <script src="../hikae/hikae.js?v=5" data-gap="10" async></script>
 </body>

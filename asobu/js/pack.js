@@ -2,9 +2,11 @@
 // 読んだ物は端末に残し（IndexedDB の kids_pack）、通信が無い日も使う。形のおかしい問題は、ここで落とす
 // 取り込みページ（toru/）で作った問題は、この端末の「mine」に入れ、つないだ端末なら本人のドライブを通してほかの端末にも届く（GitHub には載らない）
 // packs.json = { v: 1, packs: [{ id: 'p261226a', d: '2026-12-26', g: 学年, t: '題名', n: 紙に印刷された問題の数（無ければ0）, q: [[問い, 答え, ちがう答え, ちがう答え, 考え方], …] }] }  漢字には《よみ》を付ける
+// まとまりに e（q と同じ並びの文字の列）があれば、それが4つめの選択肢。無い物は four() がここで足す（4択：本人 2026-12-28）。q の1問は5つのまま（中継と、前に取りこんだ物が、その形）
 (function (root) {
   'use strict';
   var URL = 'https://raw.githubusercontent.com/s-inoue0326/qa/claude/asobu-packs/packs.json', DB = 'kids_pack', LONG = { q: 70, a: 12, how: 60, t: 24 }, G = [], M = [], L = G, raw = '', at = 0, KEEP = 60, OUT = ['t261226e37c8e', 'p261227a', 'p261227b', 't26122749f629', 't991231a11c3a'];   // OUT＝もう出さないまとまり（試した見本・同じ紙から2回作った物・うまく読めていなかった紙。端末に残った写しも、ここで外す）。最後の1つは問題でなく、大人の方の暗証番号（kagi.js の ID）
+  function Qz() { return root.Quiz || (typeof require === 'function' ? require('./quiz.js') : null); }
   function len(t) { return String(t).replace(/《[^》]*》/g, '').length; }
   // 1問の形を見る。だめな理由（文）か '' を返す
   function why(x) {
@@ -23,7 +25,7 @@
   function clean(j) {
     var seen = {}; if (!j || j.v !== 1 || !Array.isArray(j.packs)) return null;
     return j.packs.filter(function (p) { var ok = p && OUT.indexOf(p.id) < 0 && /^(p\d{6}[a-z]|t\d{6}[0-9a-f]{6})$/.test(p.id) && !seen[p.id] && /^\d{4}-\d\d-\d\d$/.test(p.d) && p.g >= 1 && p.g <= 6 && typeof p.t === 'string' && p.t && !/[<>]/.test(p.t) && Array.isArray(p.q); if (ok) seen[p.id] = 1; return ok; })
-      .map(function (p) { var o = { id: p.id, d: p.d, g: p.g, t: p.t, w: !!p.w, n: +p.n || 0, q: p.q.map(function (x) { return why(x) ? null : x; }) }, b = book(p.bk), g = page(p.pg); if (b) o.bk = b; if (g) o.pg = g; if (Array.isArray(p.m) && p.m.length === p.q.length) o.m = p.m.map(function (t) { return typeof t === 'string' ? t.replace(/[<>]/g, '').slice(0, 12) : ''; }); return o; }).filter(function (p) { return p.q.some(Boolean); });
+      .map(function (p) { var o = { id: p.id, d: p.d, g: p.g, t: p.t, w: !!p.w, n: +p.n || 0, q: p.q.map(function (x) { return why(x) ? null : x; }) }, b = book(p.bk), g = page(p.pg); if (Array.isArray(p.e) && p.e.length === p.q.length) o.e = p.e.map(function (t) { return typeof t === 'string' && !/[<>]/.test(t) && len(t) <= LONG.a ? t.trim() : ''; }); if (b) o.bk = b; if (g) o.pg = g; if (Array.isArray(p.m) && p.m.length === p.q.length) o.m = p.m.map(function (t) { return typeof t === 'string' ? t.replace(/[<>]/g, '').slice(0, 12) : ''; }); return o; }).filter(function (p) { return p.q.some(Boolean); });
   }
   // 「37 ＋ 48 は？」の形なら、計算して答えを確かめる。確かめられない形は null
   function calc(x) {
@@ -37,10 +39,24 @@
     if (/^[ぁ-んァ-ヶー・\s]+$/.test(x[1]) && /(読み|よみ)(方|かた|がな)?[\s、]*[はをがでの]|(何|なん|どう)と?[\s、]*(読|よ)(む|み)|ひらがな[\s、]*(で|に)/.test(out)) {
       var near = out.replace(/《[^》]*》/g, '').match(new RegExp('([' + KJ + '][' + KJ + 'ぁ-ん]*?)[\\s、]*[のを][\\s、]*(?:読み|よみ|ひらがな)')), quo = (x[0].replace(/《[^》]*》/g, '').match(/「[^」]*」/g) || []).filter(function (s) { return new RegExp('[' + KJ + ']').test(s); }).pop(), aim = near && !/^漢字/.test(near[1]) ? near[1] : quo;
       if (aim) y[0] = bare(y[0], aim); else if (quo !== undefined || !/「」/.test(out)) y[0] = bare(y[0]);
-    } else if (/漢字|かん字/.test(out) && !/[0-9０-９]|画$/.test(x[1])) for (var i = 1; i < 4; i++) y[i] = bare(y[i]);
+    } else if (/漢字|かん字/.test(out) && !/[0-9０-９]|画$/.test(x[1])) [1, 2, 3, 5].forEach(function (i) { if (y[i]) y[i] = bare(y[i]); });
     return y;
   }
-  function make(p, i, r) { var x = p && p.q[i]; if (!x) return null; x = hide(x); var c = x.slice(1, 4); for (var n = 2; n > 0; n--) { var j = Math.floor(r() * (n + 1)), t = c[n]; c[n] = c[j]; c[j] = t; } return { k: p.id + ':' + i, q: x[0], a: x[1], c: c, see: { t: 'how', lines: [x[4]] } }; }
+  // 4つめの選択肢。まとまりの e → 数の答えなら近い数 → ことばの答えなら、同じ聞き方のほかの問題の答え。もう1つの正解になるおそれがある物は足さない（'' ＝3つのまま）
+  function four(p, i) {
+    var x = p.q[i], Q = Qz(), c = x.slice(1, 4), a = x[1], ok = function (t) { return t && !c.some(function (y) { return y === t || len(y) === len(t) && y.replace(/《[^》]*》/g, '') === t.replace(/《[^》]*》/g, '') || Q && Q.same(y, t); }); }, e = p.e && p.e[i]; if (ok(e)) return e; if (!Q) return '';
+    var bare = function (t) { return t.replace(/《[^》]*》/g, ''); }, q = bare(x[0]);
+    if (/\d/.test(a)) {
+      if (/[どいず]れ(?!だけ|くらい|ぐらい|ほど)|どちら|どっち|正しい|ただしい|まちがっ|約数|倍数|ぐう数|き数|偶数|奇数|より\s*(大き|おおき|小さ|ちいさ)|以上|以下|未満/.test(q)) return '';
+      var n = a.match(/\d+(?:\.\d+)?/g), l = Q.more(a), hi = /^(1[3-9]|[2-9]\d)(時|じ|月|がつ)/; if (n.length === 1 && /^\d{2,}$/.test(n[0]) && +n[0] > 19) l = [-10, 10].map(function (d) { return +n[0] + d; }).filter(function (v) { return v > 0; }).map(function (v) { return a.replace(n[0], v); }).concat(l);
+      return l.filter(function (t) { return ok(t) && !(hi.test(t) && !hi.test(a)) && !(/^[6-9]\d(分|ふん|ぷん|秒|びょう)/.test(t) && /^[1-5]?\d\D/.test(a)); })[0] || '';
+    }
+    var ask = function (t) { return bare(t).replace(/「[^」]*」/g, '「」').replace(/\s/g, ''); }, aim = function (t) { return (bare(t).match(/「[^」]*」/g) || []).join(); }, kana = function (t) { return /^[ぁ-んァ-ヶー]+$/.test(bare(t)); }, end = function (t) { var m = /[一-龥々]([ぁ-ん]+)$/.exec(bare(t)); return m ? m[1] : ''; }, me = ask(x[0]);
+    if (!aim(x[0]) || /仲間|なかま|同じ|おなじ|似た|にた/.test(q)) return ''; for (var k = 1; k < p.q.length; k++) { var y = p.q[(i + k) % p.q.length], b = y && y[1]; if (y && ok(b) && ask(y[0]) === me && aim(y[0]) !== aim(x[0]) && kana(a) === kana(b) && end(a) === end(b) && Math.abs(len(a) - len(b)) < 2 && !/\d/.test(b)) return b; }
+    return '';
+  }
+  // only3＝もとの3つだけで作る（中継の toCheck は、選択肢が3つの問題だけを受け取る）
+  function make(p, i, r, only3) { var x = p && p.q[i]; if (!x) return null; var e = only3 ? '' : four(p, i); x = hide(e ? x.concat(e) : x); var c = x.slice(1, 4); if (e) c.push(x[5]); for (var n = c.length - 1; n > 0; n--) { var j = Math.floor(r() * (n + 1)), t = c[n]; c[n] = c[j]; c[j] = t; } return { k: p.id + ':' + i, q: x[0], a: x[1], c: c, see: { t: 'how', lines: [x[4]] } }; }
 
   // 類題：「37 ＋ 48 は？」の形なら、けた数・くり上がりやくり下がり・あまりの有る無しをそろえて、数だけ変える。作れない形は null（同じ問題をもう一度出す）。記録は、もとの問題の番号に付く
   function like(p, i, r) {
@@ -51,9 +67,9 @@
       b = any(B); a = op === '÷' ? any(Math.floor(A / B)) * b + (am && +am[3] ? 1 + Math.floor(r() * (b - 1)) : 0) : any(A); if (l(a) !== l(A) || a === A && b === B || op === '−' && a <= b || (op === '＋' || op === '−') && up(a, b) !== up(A, B)) continue;
       v = op === '＋' ? a + b : op === '−' ? a - b : op === '×' ? a * b : Math.floor(a / b); w = a % b; break;
     }
-    if (v == null) return null; var ans = function (q, s) { return am ? q + am[2] + s : String(q); }, c = [ans(v, w)], cand = am ? [[v + 1, w], [v - 1, w], [v, w + 1], [v, w - 1]] : op === '×' ? [[v + b], [v - b], [v + a], [v + 10], [v - 10]] : op === '÷' ? [[v + 1], [v - 1], [v + 2]] : [[v + 10], [v - 10], [v + 1], [v - 1], [v + 2]];
-    while (c.length < 3 && cand.length) { var y = cand.splice(Math.floor(r() * cand.length), 1)[0]; if (y[0] < 0 || am && (y[1] < 0 || y[1] >= b) || c.indexOf(ans(y[0], y[1])) >= 0) continue; c.push(ans(y[0], y[1])); }
-    if (c.length < 3) return null; for (var n = 2; n > 0; n--) { var j = Math.floor(r() * (n + 1)); t = c[n]; c[n] = c[j]; c[j] = t; }
+    if (v == null) return null; var ans = function (q, s) { return am ? q + am[2] + s : String(q); }, c = [ans(v, w)], cand = am ? [[v + 1, w], [v - 1, w], [v, w + 1], [v, w - 1], [v + 2, w]] : op === '×' ? [[v + b], [v - b], [v + a], [v + 10], [v - 10]] : op === '÷' ? [[v + 1], [v - 1], [v + 2], [v + 3]] : [[v + 10], [v - 10], [v + 1], [v - 1], [v + 2]];
+    while (c.length < 4 && cand.length) { var y = cand.splice(Math.floor(r() * cand.length), 1)[0]; if (y[0] < 0 || am && (y[1] < 0 || y[1] >= b) || c.indexOf(ans(y[0], y[1])) >= 0) continue; c.push(ans(y[0], y[1])); }
+    if (c.length < 3) return null; for (var n = c.length - 1; n > 0; n--) { var j = Math.floor(r() * (n + 1)); t = c[n]; c[n] = c[j]; c[j] = t; }
     return { k: p.id + ':' + i, like: 1, q: a + m[2] + op + m[4] + b + m[6], a: ans(v, w), c: c, see: { t: 'how', lines: [a + ' ' + op + ' ' + b + ' ＝ ' + ans(v, w)] } };
   }
 
