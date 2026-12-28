@@ -73,6 +73,15 @@
     return { k: p.id + ':' + i, like: 1, q: a + m[2] + op + m[4] + b + m[6], a: ans(v, w), c: c, see: { t: 'how', lines: [a + ' ' + op + ' ' + b + ' ＝ ' + ans(v, w)] } };
   }
 
+  // 筆算を書いた方がよい計算か：2けたどうし・3けたと1けた から（けたを合わせて4つ以上）。式だけの問題を見る（文章題は、どう計算するかが決められないので見ない）
+  function hissan(x) { var m = String(x && x.q).replace(/《[^》]*》/g, '').match(/^\s*(\d+)\s*[＋−－×÷+\-]\s*(\d+)\s*(?:は？|＝\s*[□？]?)\s*$/); return !!m && m[1].length + m[2].length >= 4; }
+  // 同じ計算の、1けたのやさしい問題（遊ぶ前のやり直しの最後）。式でない問題は null
+  function easy(x, r) {
+    var m = String(x.q).match(/^(\d+)(\s*)([＋−×÷])(\s*)(\d+)(\s*(?:は？|＝\s*[□？]))$/), n = function (a, b) { return a + Math.floor(r() * (b - a + 1)); }, a, b, v, c = []; if (!m) return null;
+    if (m[3] === '＋') { a = n(1, 5); b = n(1, 4); v = a + b; } else if (m[3] === '−') { b = n(1, 4); v = n(1, 5); a = b + v; } else { a = n(2, 5); b = n(2, 3); v = a * b; if (m[3] === '÷') { v = a; a = v * b; } }
+    [v - 1, v + 1, v + 2, v + 3].forEach(function (k) { if (k > 0 && c.length < 3) c.push(String(k)); }); c.splice(Math.floor(r() * 4), 0, String(v)); return { k: x.k, like: 1, q: a + m[2] + m[3] + m[4] + b + m[6], a: String(v), c: c, see: { t: 'how', lines: [a + ' ' + m[3] + ' ' + b + ' ＝ ' + v] } };
+  }
+
   function db(mode, f) {
     return new Promise(function (ok, ng) {
       var q = indexedDB.open(DB, 1); q.onupgradeneeded = function () { q.result.createObjectStore('p'); }; q.onerror = function () { ng(q.error); };
@@ -111,6 +120,6 @@
     return own().then(function (o) { if (o.packs.length) tell(); }).catch(function () {}).then(function () { return raw ? 0 : rd('main').then(function (t) { if (t && !raw && take(t)) tell(); }).catch(function () {}); }).then(function () { return fetch(URL, { cache: 'no-cache' }); })
       .then(function (r) { if (!r.ok) throw new Error('packs ' + r.status); return r.text(); }).then(function (t) { if (t !== raw && take(t)) { tell(); return wr('main', t); } }).catch(function () { at = 0; });
   }
-  var Pack = { out: function (id) { return OUT.indexOf(id) >= 0; }, load: load, clean: clean, why: why, make: make, like: like, hide: hide, all: function () { return L; }, set: function (j) { G = clean(j) || []; mix(); }, len: len, LONG: LONG, calc: calc, add: add, book: book, page: page, SORT: SORT, books: books, addBook: addBook, setBook: setBook, sync: sync, own: own, get: rd, put: wr, del: function (k) { return db('readwrite', function (s) { return s.delete(k); }); } };
+  var Pack = { out: function (id) { return OUT.indexOf(id) >= 0; }, load: load, clean: clean, why: why, make: make, like: like, easy: easy, hissan: hissan, hide: hide, all: function () { return L; }, set: function (j) { G = clean(j) || []; mix(); }, len: len, LONG: LONG, calc: calc, add: add, book: book, page: page, SORT: SORT, books: books, addBook: addBook, setBook: setBook, sync: sync, own: own, get: rd, put: wr, del: function (k) { return db('readwrite', function (s) { return s.delete(k); }); } };
   if (typeof module !== 'undefined') module.exports = Pack; else root.Pack = Pack;
 })(this);
