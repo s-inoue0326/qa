@@ -1,4 +1,5 @@
 // PLAYWRIGHT=… node asobu/test/jugyou.js <qaフォルダ> [写真の出力先] … 短い授業を、本物の画面で最初から最後まで通す（SIZES=810x1010,… で大きさを選ぶ）
+// 2本目は test/jugyou_hako.js
 // 見る物：1つずつの問いに答えて最後まで行く／「わからない」と まちがいの聞き直し・2もん目／くり下がりを忘れた答え・2回まちがい／とめる・もう1かい／先に1問／次の日の1問／ボタンと文が切れない／声の無い時も進む
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3], bad = 0; if (OUT) fs.mkdirSync(OUT, { recursive: true });
 var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.mp3': 'audio/mpeg' };
