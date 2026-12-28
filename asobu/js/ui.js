@@ -1491,7 +1491,7 @@
   var fresh = 3;   // 開いてすぐの3問は、必ずできる段から出す（C.askStep の warm）
   function quizBox(cmd, o) { return quizBox1(cmd, o).then(function (r) { QB = null; return soak().then(function () { return r; }); }, function (e) { QB = null; throw e; }); }   // 解いている間は宿題を足さず、答え終わったら、次の問題を選ぶ前に足す（soak）
   function quizBox1(cmd, o) {
-    var nt = Yoru.turn(); if (nt) return nt.then(function () { return quizBox1(cmd, o); }); QB = cmd;   // 夜の終わりの時刻を過ぎていたら、次の問題は出さない（yoru.js）
+    var nt = Yoru.turn() || Rimocon.turn(); if (nt) return nt.then(function () { return quizBox1(cmd, o); }); QB = cmd;   // 夜の終わりの時刻を過ぎていたら、次の問題は出さない（yoru.js）。親が入れた終わりの時間も同じ（rimocon.js）
     if (C.adv(s) && !o.test && o.sub !== 'pk') { HELD = null; return smallBox(cmd, o); }
     var hq = HELD && s.live && s.live.k === HELD.k && HELD.q; HELD = null; if (hq && !(o.sub === 'pk' && o.x.k !== hq.x.k)) { o.sub = hq.sub; o.step = hq.step; o.x = hq.x; }
     if (o.sub !== 'pk' && o.sub !== 'q3' && !o.test) { var kz = kamiAny(true); if (kz) { o.sub = 'pk'; o.step = kz.id; o.x = kz.x; o.re = false; if (!o.boss && !o.fight) o.head = kz.h || '紙の問題'; } }   // 小学生には、ゲームが用意した問題を出さない（本人 12-28）。ここ1か所で替える
@@ -2170,7 +2170,13 @@
   // ---- しずかに止める（js/ochi.js）---- iPad を強く振った時に、どの場面でも止めて暗くする。していた所は記録のために短い記号で渡す
   function ochitsuku() {
     if (!window.Ochi) return; Ochi.start({ save: function () { return s; }, put: save, stop: function () { Yomi.stop(); return halt(); }, move: function () { return !!window.Shisei && Shisei.state() === 'on'; }, busy: function () { return Yoru.on() || !!document.querySelector('.kr,.kre'); }, mins: function () { return Math.round(T.active / 60); },
-      place: function () { var q = function (x) { return document.querySelector(x); }; return q('.rc') ? 'r' : q('.mi') ? 'm' : q('.tc') ? 'h' : s.live && s.live.k === 'kyo' ? 'k' : q('.cmd .qz,.cmd .qs,.chb,.yov,.wr') ? 'q' : q('.arena') ? 'b' : dun ? 'd' : q('.fld') ? 'f' : 'o'; } });
+      place: doko });
+  }
+  function doko() { var q = function (x) { return document.querySelector(x); }; return q('.ttl') ? 't' : q('.rc') ? 'r' : q('.mi') ? 'm' : q('.tc') ? 'h' : s.live && s.live.k === 'kyo' ? 'k' : q('.cmd .qz,.cmd .qs,.chb,.yov,.wr') ? 'q' : q('.arena') ? 'b' : dun ? 'd' : q('.fld') ? 'f' : 'o'; }
+  // ---- 親のリモコン（js/rimocon.js）---- 止める・終わる時間・音。どの場面でも効く
+  function rimocon() {
+    Rimocon.start({ save: function () { return s; }, put: keepAll, ready: nightOk, stop: function () { Yomi.stop(); return halt(); }, place: function () { return s ? doko() : 't'; },
+      vol: function (v) { var o = s.opt; if (v === 'off') { if (o.bgm || o.sound) s.rmv = { b: !!o.bgm, s: !!o.sound }; o.bgm = o.sound = false; } else { if (!o.bgm && !o.sound) { var w = s.rmv || { b: true, s: true }; o.bgm = w.b; o.sound = w.s; } delete s.rmv; o.low = v === 'low'; } apply(); save(); } });
   }
   // ---- 夜の終わり（js/yoru.js）---- 止めてよい切れ目か。q＝最後にさわってからの時間（ms）。戦いは技を選ぶ所、問題はその問題が終わった所（quizBox）、レースとゲームセンターは選ぶ画面。どれも無ければ、yoru.js が5分後に止める
   function nightOk(q) {
@@ -2181,8 +2187,9 @@
   function night() {
     Yoru.start({ tip: function () { return !!(s && s.friend && !s.opt.noneru); }, free: function () { return !!(s && s.oya); }, ready: nightOk, voice: function () { return !!(s && s.opt.sound); },
       pal: function () { return s && s.friend && C.stage(s, s.friend) < 2 && ART.starters[s.friend] && ART.starters[s.friend].nemu || ''; },
-      stop: async function () { if (peek) peek(); if (window.Tochi && Tochi.now) Tochi.now.flush(); if (!s || !s.friend) return true; if ($('.fld')) keepPos(); return save(); } });
+      stop: keepAll });
   }
+  async function keepAll() { if (peek) peek(); if (window.Tochi && Tochi.now) Tochi.now.flush(); if (!s || !s.friend) return true; if ($('.fld')) keepPos(); return save(); }   // 途中の物（家のブロック・地図の場所）も残す
   function refresh() {
     Fresh.start({ now: +V.slice(3), ready: restful, back: function () { var k = spot(); return { c: k === 'f' && AU ? 'a' : k === 'm' ? 'l' : k, k: s.friend ? GameSave.id() : '' }; },
       leave: async function (b) { var k = b && (b.c === 'l' || b.c === 'f') ? 'f' : spot(), o = el('<div class="ov mid nwv"><div class="panel" style="text-align:center">ゲームが新しくなるよ！<div class="sub">少しだけ待ってね。</div></div></div>'); document.body.appendChild(o); if ((k === 'f' || k === 's') && !await save()) { o.remove(); return false; } await new Promise(function (ok) { setTimeout(ok, 900); }); return true; } });
@@ -2206,7 +2213,7 @@
     var last = 0; setInterval(function () { var n = T.active; if (n > last && s.friend) { var p = Math.min(3, n - last); s.playSec += p; C.quizDay(s, today()).play += p; C.paceSec(s, today(), !!AU, p); leftPut(); } last = n; awayAsk(); }, 1000);
     Kiroku.trim(GameSave.id()); return dressUp();
   }).then(async function () {
-    night(); refresh(); remote(); mimamoru(); ochitsuku(); if (!EAT) Yomu.load().then(soak).catch(function (e) { console.error(e); }); var KS = Object.keys(R.osusume), l = Namae.parse(location.hash, KS); window.addEventListener('hashchange', function () { if (/namae=/.test(location.hash)) location.reload(); });   // 開いているページに、リンクが来たとき
+    night(); refresh(); remote(); mimamoru(); ochitsuku(); rimocon(); if (!EAT) Yomu.load().then(soak).catch(function (e) { console.error(e); }); var KS = Object.keys(R.osusume), l = Namae.parse(location.hash, KS); window.addEventListener('hashchange', function () { if (/namae=/.test(location.hash)) location.reload(); });   // 開いているページに、リンクが来たとき
     try { NM = await Namae.load(KS); OWN = await Namae.own(); if (NM.length && OWN && OWN !== '*' && !NM.some(function (y) { return y.id === OWN; })) OWN = ''; if (!OWN && NM.length === 1) OWN = NM[0].id; if (!OWN && !NM.length) { var pn = KIDS.filter(function (k) { return k.v.friend; }), pl = pn.filter(function (k) { return !k.v.oya; }).sort(function (a, b) { return (b.id === GameSave.id()) - (a.id === GameSave.id()) || (b.v.at || 0) - (a.v.at || 0); }); if (pn.length > 1 && pl.length) { OWN = pl[0].id; await Namae.setOwn(OWN); } } } catch (e) { console.error(e); } if (!Namae.now()) await fleetAsk(); if (!l) {
       // 新しい版に自動で替わった時：選んだ子のまま、元の所へもどる（だれが遊ぶかは聞き直さない）
       // 宿題の途中なら、紙の問題が端末から読めるまで少し待つ（待たないと、地図に宿題のモンスターが出ない）
