@@ -24,7 +24,7 @@
   root.Rimocon = X;
 
   // ---- ここから画面 ----
-  var D = document, R = D.documentElement, O = null, H = null, me = null, G = read(), busy = false, bad = 0, next = 0, hand = Date.now(), tm = null, box = null, back = null, waits = [], told = '', bell = '', es = null, live = false, held = 0;
+  var D = document, R = D.documentElement, O = null, H = null, me = null, G = read(), busy = false, bad = 0, next = 0, hand = Date.now(), tm = null, box = null, back = null, waits = [], told = '', bell = '', es = null, held = 0;
   function read() { try { var g = JSON.parse(localStorage.getItem(KEY)); return g && typeof g === 'object' ? g : { n: 0 }; } catch (e) { return { n: 0 }; } }
   function write() { try { localStorage.setItem(KEY, JSON.stringify(G)); } catch (e) {} }
   function el(h) { var d = D.createElement('div'); d.innerHTML = h.trim(); return d.firstChild; }
@@ -85,10 +85,10 @@
     try {
       if (!await H.cred()) { next = Date.now() + 5 * MIN; return; } me = me || await H.me(); var r = await H.call('enSig', [{ dev: me.id, n: G.n || 0, st: state(), b: bell ? 0 : 1 }]); bad = 0;
       if (r && r.g && r.g.n !== G.n) { ['stop', 'until', 'from', 'end', 'vol', 'say', 'yend', 'yopen', 'ytoday', 'volAt', 'yAt', 'at', 'n'].forEach(function (k) { if (k in r.g) G[k] = r.g[k]; else delete G[k]; }); write(); tick(); again = true; } else if (r && !r.g && r.n !== G.n) { G.n = r.n; write(); }
-      if (r && r.b && r.b !== bell) ring(r.b); next = again ? 0 : Date.now() + (live ? 30000 : Date.now() - hand < 2 * MIN || G.until || G.stop || box ? 5000 : 20000);
+      if (r && r.b && r.b !== bell) ring(r.b); next = again ? 0 : Date.now() + (Date.now() - hand < 2 * MIN || G.until || G.stop || box ? 5000 : 10000);   // 呼び鈴（ntfy.sh）は、つながっていても鳴らない事がある（12-28、送る側が 403 で断られた）。あてにせず、いつも短い間で見に行く
     } catch (e) { bad++; next = Date.now() + (/KEY_NG|使えない操作/.test(e && e.message) ? 10 * MIN : Math.min(60000, 5000 * bad)); } finally { busy = false; } if (again) setTimeout(ask, 30);
   }
-  function ring(b) { if (!/^[0-9a-z]{24,60}$/.test(b) || !root.EventSource) return; bell = b; if (es) es.close(); es = new EventSource('https://ntfy.sh/mb' + b + '/sse'); es.onopen = function () { live = true; }; es.onerror = function () { live = false; }; es.onmessage = function () { next = 0; ask(); }; }
+  function ring(b) { if (!/^[0-9a-z]{24,60}$/.test(b) || !root.EventSource) return; bell = b; if (es) es.close(); es = new EventSource('https://ntfy.sh/mb' + b + '/sse'); es.onmessage = function () { next = 0; ask(); }; }
   // o＝{ save(): 今の記録, put(): 保存, stop(): 止めて元へ戻す関数を返す, ready(ms): 止めてよい切れ目か, place(): していた所, vol(値) }
   X.start = function (o) {
     O = o; D.head.appendChild(el('<style>' + css + '</style>')); window.addEventListener('pointerdown', function () { hand = Date.now(); }, true); tick(); setInterval(tick, 500);
