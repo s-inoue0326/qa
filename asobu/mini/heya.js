@@ -2,6 +2,8 @@
 //   var H = Heya.make({ me: {…名前でない物…}, list: function (いる人の並び) {}, msg: function (だれの番号, 物) {}, lost: function (番号) {} })
 //   lock([番号…], 遊びの番号) のあと、待ち合わせに残っている仲間が見えたら lobby(番号)、もどって来たら back(番号)、ひと休み中は rest(番号, はい/いいえ)。zz() はいま止めているか
 //   room＝遊びの名前（みんなでバトルは 'kyo'。無ければピクニック）。同じ名前の部屋の人だけが見える
+//   pace()＝遊んでいる間に、全員と直接つながっていても 中継を見に行く間隔（ms）。途中から来る子を待つ時だけ短くする（無ければ9秒）
+//   list の3つ目＝いま遊んでいる人の番号（me.e を立てた人＝終わりの画面にいる人は入れない）
 //   H.id・H.ready（中継に届いたか）・H.send(物, 相手 or null) 必ず届く・H.fast(物) いちばん新しい物だけ・H.lock([番号…]) 遊ぶ相手を決める・H.close()
 (function (root) {
   'use strict';
@@ -23,9 +25,9 @@
         var by = {}; (r.all || []).forEach(function (o) { if (o && /^[0-9a-f]{12}$/.test(o.id) && o.id !== H.id && o.d && (o.d.r || '') === (on.room || '') && (!by[o.id] || by[o.id].at < o.at)) by[o.id] = o; }); list = Object.keys(by).map(function (k) { return by[k]; }); list.forEach(function (o) {
           var p = P(o.id), s = seen[o.id] || 0, nu = o.at !== p.at; if (p.b && p.b !== o.d.b) { wipe(p); p.tries = 0; p.called = 0; } p.b = o.d.b; if (o.at !== p.at) { p.at = o.at; if (!team || o.d.g === H.g) { alive(p); rest(p, o.d.z); } } p.me = o.d.me; p.st = o.d.st; if (team && p.st === 'lobby' && team.indexOf(o.id) >= 0 && Date.now() - (p.asked || t1) > 5000) { p.asked = Date.now(); if (on.lobby) on.lobby(o.id); } (o.d.out || []).forEach(function (m) { if (m[0] <= s) return; seen[o.id] = Math.max(seen[o.id] || 0, m[0]); if (!m[1] || m[1] === H.id) heard(o.id, m[2]); }); if (o.d.now && nu && !p.open && team && o.d.g === H.g) heard(o.id, o.d.now); if (p.st === 'lobby' && H.state === 'lobby') call(p);
         });
-        if (H.state === 'lobby' && on.list) on.list(list.filter(function (o) { return o.d.st === 'lobby'; }).map(function (o) { return { id: o.id, me: o.d.me }; }), list.some(function (o) { return o.d.st === 'play'; }), list.filter(function (o) { return o.d.st === 'play'; }).map(function (o) { return o.id; }));
+        if (H.state === 'lobby' && on.list) on.list(list.filter(function (o) { return o.d.st === 'lobby'; }).map(function (o) { return { id: o.id, me: o.d.me }; }), list.some(function (o) { return o.d.st === 'play'; }), list.filter(function (o) { return o.d.st === 'play' && !(o.d.me && o.d.me.e); }).map(function (o) { return o.id; }));
       } catch (e) { H.err = String(e && e.message || e); if (on.list && H.state === 'lobby') on.list([]); }
-      busy = false; if (dead) return; var far = !team || team.some(function (id) { return id !== H.id && !P(id).open; }); timer = setTimeout(beat, Math.max(250, (H.err ? 3000 : !team ? 1300 : far ? 1300 : 9000) - (Date.now() - t0)));
+      busy = false; if (dead) return; var far = !team || team.some(function (id) { return id !== H.id && !P(id).open; }); timer = setTimeout(beat, Math.max(250, (H.err ? 3000 : !team ? 1300 : far ? 1300 : on.pace && on.pace() || 9000) - (Date.now() - t0)));
     }
     function wake() { Object.keys(peers).forEach(function (id) { peers[id].last = Date.now(); }); }
     function zz() { return !!(on.zz && team && on.zz()) || undefined; }
