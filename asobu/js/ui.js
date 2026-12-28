@@ -1612,7 +1612,7 @@
           // 紙の問題で2回まちがえて、合う授業がある時：答えを見る前に、後回しにして先生に聞ける（C.atAble。1まとまりに1回。読まずに押した時は誘わない）。後回しにしたら、この箱のまま次の問題へ
           var at = pk1 && !o.boss && !quick && C.atAble(s, x, today());
           if (at) {
-            cmd.innerHTML = '<div class="hd"><span class="grow">むずかしい 問題だね</span></div><div class="qs atq"><div>先生に 聞いてから 解く？</div><p>この問題は 後回しにして、<br>じゅぎょうの 後で もう一度 解くよ。<br>後回しに できるのは 1回だけ。</p></div><div class="row c rt"><button class="go" data-at="1">🧑‍🏫 先生に きく</button><button data-at="0">💡 考え方を 見る</button></div>';
+            cmd.innerHTML = '<div class="hd"><span class="grow">むずかしい 問題だね</span></div><div class="qs atq"><div>先生に 聞いてから 解く？</div><p>この問題は、じゅぎょうの 後で もう一度。<br>後回しに できるのは 1回だけ。</p></div><div class="row c rt"><button class="go" data-at="1">🧑‍🏫 先生に きく</button><button data-at="0">💡 考え方を 見る</button></div>';
             var ch = await new Promise(function (go) { on('[data-at]', function (b) { Sound.play('tap'); go(b.dataset.at === '1'); }, cmd); }); if (!cmd.isConnected) return;
             if (ch) { C.atSet(s, x, at); if (s.live) delete s.live.q; log('atode', x.k); save(); var kz2 = kamiAny(true); return ok(quizBox1(cmd, Object.assign({}, o, { sub: 'pk', step: kz2.id, x: kz2.x, re: false, rei: 0, head: kz2.h || 'さっきのは 後で。次の 問題', lost: undefined }))); }
           }
