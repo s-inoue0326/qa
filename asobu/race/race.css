@@ -229,3 +229,10 @@
 /* 4択（本人 2026-12-28）。数は横に4つ、長い言葉と せまい画面の図は 2つずつ2段 */
 .rc-ans:has(>:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}.rc-wide .rc-ans:has(>:nth-child(4)),.rc-tall .rc-ans:has(>:nth-child(4)){grid-template-columns:1fr 1fr}.rc-qc:has(>:nth-child(4)){display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.wide .rc-qc:has(>:nth-child(4)),.long .rc-qc:has(>:nth-child(4)){grid-template-columns:1fr 1fr}
 @media (max-width:600px){.rc-ans:has(>:nth-child(4)){grid-template-columns:1fr 1fr}}
+
+/* 先に問題が終わった子：2台＝選ぶボタン2つ（同じ大きさ）、走っている間の札。1台＝その人の画面だけ練習走行 */
+.rc-2{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;margin-bottom:6px}.rc .rc-2 button{display:grid;justify-items:center;align-content:center;gap:2px;min-height:96px;padding:8px 6px;white-space:normal}.rc-2 b{font-size:24px;line-height:1.5}.rc-2 span{font-size:17px;line-height:1.5}
+.rc-pre,.rc-dl{position:absolute;left:50%;transform:translateX(-50%);margin:0;background:rgba(43,35,64,.8);color:#fff;border-radius:12px;padding:2px 16px;white-space:nowrap;pointer-events:none}.rc-pre{top:calc(12px + var(--t));font-size:19px}.rc-dl{bottom:calc(16px*var(--f));font-size:calc(19px*var(--f))}
+.dr .rc-pr,.dr .rc-pi .rc-pl{display:none}
+@media (max-width:600px){.rc-2 b{font-size:20px}.rc-2 span{font-size:15px}.rc-pre{top:calc(70px + var(--t));font-size:16px}}
+.bot .rc-dl{bottom:auto;top:calc(16px*var(--f))}
