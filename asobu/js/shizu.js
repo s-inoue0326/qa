@@ -67,8 +67,8 @@
       (function tick(t) {
         if (n || !w.isConnected) return; var dt = Math.max(0, Math.min(0.1, (t - last) / 1000)), l = Object.keys(P).map(function (k) { return P[k]; }), on = still(l, t), d = (t - t0) / 1000 % 5; last = t;
         a.classList.toggle('szt', l.some(function (p) { return p.s === 'a'; })); b.classList.toggle('szt', l.some(function (p) { return p.s === 'b'; })); w.classList.toggle('szh', done > 0);
-        if (l.some(function (p) { return t - p.t > STILL * 1000; })) quiet = t; if (on) { done += dt; if (!told) { told = 1; say('ゆっくり、すって、はいて。'); } }
-        if (t - quiet > GIVE * 1000) return tree();   // たたき続けていても、1分で木の画面へ
+        if (on) { quiet = t; done += dt; if (!told) { told = 1; say('ゆっくり、すって、はいて。'); } }
+        if (t - quiet > GIVE * 1000) return tree();   // たたき続けていても、片手を置いたままでも、1分で木の画面へ
         br += ((on ? breath(done) : done ? 0 : d > 1.2 && d < 3.8 ? -1 : 0) - br) * Math.min(1, dt * 3); draw(g, c, Math.min(1, done / NEED), br, t / 1000);
         if (done >= NEED) { if (o.blue) o.blue(); setTimeout(function () { if (!n && w.isConnected) body(); }, 900); return; } root.requestAnimationFrame(tick);
       })(t0);
