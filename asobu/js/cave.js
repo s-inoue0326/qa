@@ -47,6 +47,7 @@
     async function steps() {
       while (on && !o.busy()) {
         if (wait) { var w0 = wait; wait = 0; await tween(w0, function () {}); continue; }
+        if (o.due && !big && o.due() && await visit()) break;
         var a = next, auto = false; next = null; if (!a && held) a = { t: 'move', d: held }; if (!a && route.length) { a = { t: 'move', d: route.shift() }; auto = true; } if (!a) break;
         if (a.t === 'hit') aim(); var was = st.d, ev = D.act(st, a); dirty = true;
         if (ev[0] && ev[0].t === 'ask') { held = null; route = []; o.onAsk(ev[0].foe); break; }   // 敵の問題。解いた後、使う側が W.play で続きを見せる
@@ -58,6 +59,9 @@
       }
       playing = false; if (on && next && !o.busy()) go();
     }
+    // 問題の無い時間が続いた時（o.due）、敵がとなりへ来て1問。歩いている途中なら次の1歩で、手が止まっていれば W.tick から
+    async function visit() { var v = D.visit(st); if (!v) return false; held = null; route = []; next = null; dirty = true; if (v.ev.length) { await show(v.ev); if (!on) return true; o.onTurn(v.ev); } if (D.DIR[st.d][0]) me.flip = D.DIR[st.d][0] < 0; await tween(250, function () {}); if (on) o.onAsk(v.foe); return true; }
+    W.tick = function () { if (on && !playing && !big && !o.busy() && o.due && o.due()) go(); };
     function box(d) { return D.boxAt(st, st.x + D.DIR[d][0], st.y + D.DIR[d][1]); }
     // となり（d の向き）の敵。無ければ null
     function foeIn(d) { return D.foeAt(st, st.x + D.DIR[d][0], st.y + D.DIR[d][1]); }
