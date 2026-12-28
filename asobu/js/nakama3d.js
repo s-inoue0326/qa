@@ -1,13 +1,17 @@
 // 連れて歩く仲間の立体：後ろからついて来る・立ち止まると主人公を見る・息をする・なでると喜ぶ。立体が無い子は、今の絵を同じ動きで動かす。使い方は README.md「連れて歩く仲間」
-// 形の記録（nakama/<番号>[_姿].json、作り方は project-files の rittai.py）：b＝骨 [名前, 親の番号, x, y, z]、c＝色、p＝点 x,y,z（1/1000）、g＝点の [骨, 色, 続く数]、i＝三角。どれも z が上・-y が前。
+// 形の記録（nakama/<番号>_<姿>.bin。はじめの4バイト＝見出しの長さ、見出しの JSON、点、三角、作り方は project-files の rittai.py）：b＝骨 [名前, 親の番号, x, y, z]、c＝色、p＝点 x,y,z（1/1000、int16。見出しには数だけ）、g＝点の [骨, 色, 続く数]、i＝三角（uint16。同じく）。どれも z が上・-y が前。
 // 1体が1回の描画で済む（全部の骨を1つの網目にまとめる）。明かりは自分で付けるので、明かりの無い場面でも立体に見える
 (function (root) {
   'use strict';
   var TALL = 1.3, memo = {};                                                     // TALL＝立っている高さ（主人公は1.7）。体の長い子は、長さも見て小さくする
   function wrap(a) { return Math.atan2(Math.sin(a), Math.cos(a)); }
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
-  // 形を読む。無い・読めない時は null（その時は絵で出す）
-  function load(u) { return !u ? Promise.resolve(null) : memo[u] || (memo[u] = fetch(u).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { return d && d.v === 1 ? d : null; }).catch(function () { delete memo[u]; return null; })); }
+  // 形を読む。無い・読めない・4秒たっても来ない時は null（その時は絵で出す）
+  function open(b) { var n = new DataView(b).getUint32(0, true), d = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); if (d.v !== 1) return null; var np = d.p; d.p = new Int16Array(b, 4 + n, np); d.i = new Uint16Array(b, 4 + n + np * 2, d.i); return d; }
+  function load(u) {
+    if (!u) return Promise.resolve(null); if (!memo[u]) memo[u] = fetch(u).then(function (r) { return r.ok ? r.arrayBuffer().then(open) : null; }).catch(function (e) { delete memo[u]; return null; });
+    return Promise.race([memo[u], new Promise(function (go) { setTimeout(go, 4000, null); })]);
+  }
 
   function material(T3) {
     var m = new T3.MeshBasicMaterial({ vertexColors: true });
@@ -16,23 +20,23 @@
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vNk;').replace('#include <color_fragment>', '#include <color_fragment>\nvec3 nk = normalize(cross(dFdx(vNk), dFdy(vNk))); vec3 up = (viewMatrix * vec4(0., 1., 0., 0.)).xyz, sun = normalize((viewMatrix * vec4(-.45, .55, .7, 0.)).xyz);\ndiffuseColor.rgb *= .70 + .20 * dot(nk, up) + .26 * max(0., dot(nk, sun));');
     }; return m;
   }
-  function body(T3, d) {
+  function body(T3, d, tall) {
     var at = function (x, y, z) { return [-x, z, y]; }, n = d.p.length / 3, P = new Float32Array(n * 3), K = new Float32Array(n * 3), S = new Uint16Array(n * 4), G = new Float32Array(n * 4), col = d.c.map(function (c) { return new T3.Color(c); }), i, j, k = 0, hi = 0, long = 0;
     for (i = 0; i < n; i++) { var q = at(d.p[i * 3] / 1000, d.p[i * 3 + 1] / 1000, d.p[i * 3 + 2] / 1000); P.set(q, i * 3); hi = Math.max(hi, q[1]); long = Math.max(long, Math.abs(q[0]), Math.abs(q[2])); }
     d.g.forEach(function (g) { for (j = 0; j < g[2]; j++, k++) { col[g[1]].toArray(K, k * 3); S[k * 4] = g[0]; G[k * 4] = 1; } });
-    var g = new T3.BufferGeometry(); g.setAttribute('position', new T3.BufferAttribute(P, 3)); g.setAttribute('color', new T3.BufferAttribute(K, 3)); g.setAttribute('skinIndex', new T3.BufferAttribute(S, 4)); g.setAttribute('skinWeight', new T3.BufferAttribute(G, 4)); g.setIndex(d.i);
+    var g = new T3.BufferGeometry(); g.setAttribute('position', new T3.BufferAttribute(P, 3)); g.setAttribute('color', new T3.BufferAttribute(K, 3)); g.setAttribute('skinIndex', new T3.BufferAttribute(S, 4)); g.setAttribute('skinWeight', new T3.BufferAttribute(G, 4)); g.setIndex(new T3.BufferAttribute(d.i, 1));
     var bs = d.b.map(function () { return new T3.Bone(); }), by = {}, pos = d.b.map(function (b) { return at(b[2], b[3], b[4]); });
     d.b.forEach(function (b, x) { var p = b[1], o = p < 0 ? [0, 0, 0] : pos[p]; bs[x].position.set(pos[x][0] - o[0], pos[x][1] - o[1], pos[x][2] - o[2]); bs[x].userData = bs[x].position.clone(); by[b[0]] = bs[x]; if (p >= 0) bs[p].add(bs[x]); });
-    var mt = material(T3), m = new T3.SkinnedMesh(g, mt); m.frustumCulled = false; m.add(bs[0]); m.updateMatrixWorld(true); m.bind(new T3.Skeleton(bs)); var sc = TALL / Math.max(hi, long * 1.7); if (d.b.length < 6) sc *= 0.72; m.scale.setScalar(sc);   // 骨が少ない＝はじめの、四角いブロック1つの姿
+    var mt = material(T3), m = new T3.SkinnedMesh(g, mt); m.frustumCulled = false; m.add(bs[0]); m.updateMatrixWorld(true); m.bind(new T3.Skeleton(bs)); var sc = (tall || TALL) / Math.max(hi, long * 1.45); if (d.b.length < 6) sc *= 0.72; m.scale.setScalar(sc);   // 骨が少ない＝はじめの、四角いブロック1つの姿
     return { m: m, by: by, mt: mt, h: hi * sc, s: sc, one: d.b.length < 6 };
   }
   // 絵を立てた仲間（立体が無い子）
   function card(T3, tx, tall) { var mt = new T3.SpriteMaterial({ map: tx.idle, transparent: true, alphaTest: 0.3 }), m = new T3.Sprite(mt); m.center.set(0.5, 0.04); return { m: m, mt: mt, h: tall || 1.35 }; }
 
-  // o＝{ T3, data（load の答え。null なら絵）, tx: { idle, joy }（絵。w＝横／縦の割合）, still: 落ち着いた動き, tall: 絵の高さ（無ければ 1.35） }
+  // o＝{ T3, data（load の答え。null なら絵）, tx: { idle, joy }（絵。w＝横／縦の割合）, still: 落ち着いた動き, tall: 高さ（無ければ 立体は 1.3、絵は 1.35） }
   // 返す物：o＝場面に足す物、tick(dt, { x, y, z, floor, look: [x, z] 見る相手, joy: 喜ぶ残り秒 }) → まだ動いているか、tint(色)、h＝背の高さ、close()
   function make(o) {
-    var T3 = o.T3, g = new T3.Group(), B = o.data ? body(T3, o.data) : card(T3, o.tx, o.tall), by = B.by || {}, soft = o.still ? 0.45 : 1, t = Math.random() * 9, ph = 0, yaw = 0, go = 0, was = null, stop = 0, nod = 0, blink = 2;
+    var T3 = o.T3, g = new T3.Group(), B = o.data ? body(T3, o.data, o.tall) : card(T3, o.tx, o.tall), by = B.by || {}, soft = o.still ? 0.45 : 1, t = Math.random() * 9, ph = 0, yaw = 0, go = 0, was = null, stop = 0, nod = 0, blink = 2;
     var c = document.createElement('canvas'); c.width = c.height = 32; var x = c.getContext('2d'), gr = x.createRadialGradient(16, 16, 3, 16, 16, 15); gr.addColorStop(0, 'rgba(25,18,50,.5)'); gr.addColorStop(0.7, 'rgba(25,18,50,.34)'); gr.addColorStop(1, 'rgba(25,18,50,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32);
     var st = new T3.CanvasTexture(c), sm = new T3.MeshBasicMaterial({ map: st, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), sg = new T3.PlaneGeometry(1, 1), sh = new T3.Mesh(sg, sm); sg.rotateX(-Math.PI / 2); g.add(sh, B.m);
     function rot(n, x, y, z) { var b = by[n]; if (b) b.rotation.set(x || 0, y || 0, z || 0); }
@@ -58,7 +62,7 @@
       }
       B.m.position.set(p.x, p.y + up, p.z); var f = p.floor == null ? p.y : p.floor, hgt = p.y + up - f; sh.position.set(p.x, f + 0.025, p.z); sh.scale.setScalar(Math.max(0.5, (B.one ? 1.15 : B.by ? 1.35 : Math.max(1.35, B.h * 0.72)) - hgt * 0.5)); return go > 0 || joy > 0;
     }
-    return { o: g, tick: tick, h: B.h, tint: function (c) { B.mt.color.set(c); }, fade: function (v) { B.mt.transparent = true; B.mt.alphaTest = 0; B.mt.opacity = v; sm.opacity = v; }, tris: o.data ? o.data.i.length / 3 : 2, close: function () { if (B.m.geometry && o.data) B.m.geometry.dispose(); if (B.m.skeleton) B.m.skeleton.dispose(); B.mt.dispose(); sm.dispose(); sg.dispose(); st.dispose(); } };
+    return { o: g, tick: tick, h: B.h, tint: function (c) { B.mt.color.set(c); }, fade: function (v) { var tr = !B.by || v < 1; if (B.mt.transparent !== tr) { B.mt.transparent = tr; B.mt.needsUpdate = true; } B.mt.alphaTest = v < 1 || B.by ? 0 : 0.3; B.mt.opacity = v; sm.opacity = v; }, tris: o.data ? o.data.i.length / 3 : 2, close: function () { if (B.m.geometry && o.data) B.m.geometry.dispose(); if (B.m.skeleton) B.m.skeleton.dispose(); B.mt.dispose(); sm.dispose(); sg.dispose(); st.dispose(); } };
   }
   root.Nakama3d = { load: load, make: make };
 })(window);
