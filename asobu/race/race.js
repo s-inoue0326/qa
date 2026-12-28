@@ -158,7 +158,7 @@
     }
     // ---- 始まりの案内：やること・うごかしかたを、手本と声で（部品は ../js/annai.js、文は bun.js）。開くたびに、遊び方ごとに1回だけ。続きからの時は出さない ----
     var told1 = {};
-    function guide(k, n) { var b = root.RaceBun && root.RaceBun.of(k, { n: n || 1, auto: S.auto, pad: seenPad }); if (!b || !root.Annai) return null; root.RaceBun.put(root.Annai); return { id: 'race' + (small ? '_k' : k === 'solo' ? '' : '_' + k), t: 'ブロック カート', img: BASE + 'm/pic_' + S.course + '.webp' + VER, te: { k: 'race', m: [k === 'small' || k === 'party' ? '' : 'L', k === 'party' || seenPad ? 'pad' : ''] }, goal: b.goal, how: b.how, more: b.more, dou: root.RaceDouga ? root.RaceDouga.of(k, { auto: S.auto, pad: seenPad }, BASE) : null, F: F, ov: function (h) { var o = ov(h.replace('mi-pn', 'rc-pn'), 'mid rc-an', function () { o.querySelector('[data-bk]').click(); }); return o; } }; }
+    function guide(k, n) { var b = root.RaceBun && root.RaceBun.of(k, { n: n || 1, auto: S.auto, pad: seenPad }); if (!b || !root.Annai) return null; root.RaceBun.put(root.Annai); return { id: 'race' + (small ? '_k' : k === 'solo' ? '' : '_' + k), t: 'ブロック カート', img: BASE + 'm/pic_' + S.course + '.webp' + VER, te: { k: 'race', m: [k === 'small' || k === 'party' ? '' : 'L', k === 'party' || seenPad ? 'pad' : ''] }, goal: b.goal, how: b.how, more: b.more, still: !!opt.still, dou: root.RaceDouga ? root.RaceDouga.of(k, { auto: S.auto, pad: seenPad }, BASE) : null, F: F, ov: function (h) { var o = ov(h.replace('mi-pn', 'rc-pn'), 'mid rc-an', function () { o.querySelector('[data-bk]').click(); }); return o; } }; }
     // f＝案内のあとにする事。no＝もどった時にする事（省くと home）。みんなで対戦は、参加・接続の前に出す（本人 2026-12-28「解説 → 人数 → 問題」）
     function intro(k, f, no, n) {
       var q = told1[k] ? null : guide(k, n), my = gen; if (!q) return f();

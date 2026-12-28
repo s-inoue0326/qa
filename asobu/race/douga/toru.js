@@ -18,11 +18,14 @@ function arm(small) {
   function* move(x, y, s) { const x0 = F.seen ? F.x : x + 60, y0 = F.seen ? F.y : y + 90, n = Math.round(s / DT); for (let i = 1; i <= n; i++) { let u = i / n; u = u * u * (3 - 2 * u); at(x0 + (x - x0) * u, y0 + (y - y0) * u); yield; } }
   function* skip(f) { while (!f()) yield 'skip'; }
   // 車を置く。ほかの車は、前と後ろへ散らす
-  function put(s, v, ahead) { const g = R.g, T = g.T; g.karts.forEach((k, i) => { const z = i ? s + (i <= ahead ? 7 + i * 6 : -4 - i * 5) : s, o = i ? [0, 3, -3, 4, -4, 1][i] : 0, q = T.pos(z, o); Object.assign(k, { s: z, o, x: q.x, y: q.y, z: q.z, h: q.h, i: q.i, v, boost: 0, spin: 0, safe: 0, drift: 0, item: null, item2: null, lane: o, trail: false, air: false }); }); g.things.length = 0; R.view.reset(); }
+  function put(s, v, ahead, lead) { const g = R.g, T = g.T; g.karts.forEach((k, i) => { const z = i ? s + (i <= ahead ? (lead || 7) + i * 6 : -4 - i * 5) : s, o = i ? [0, 3, -3, 4, -4, 1][i] : 0, q = T.pos(z, o); Object.assign(k, { s: z, o, x: q.x, y: q.y, z: q.z, h: q.h, i: q.i, v, boost: 0, spin: 0, safe: 0, drift: 0, item: null, item2: null, lane: o, trail: false, air: false }); }); g.things.length = 0; g.boxes.concat(g.stars).forEach(b => { b.off = 0; }); R.view.reset(); }
+  const road = () => { if (R.g.me.off) throw new Error('道の外へ出た。手本にならないので撮り直す'); };
   // 道の先のねらう所へ、左の丸を指で動かして曲がる。本物の入力だけで走る
   let ring = null; function* hold() { ring = mid('.rc-ring'); yield* move(ring[0], ring[1], 0.4); down(); yield; }
   function steer(o, k) { const g = R.g, me = g.me, a = g.T.pos(me.s + 14, o || 0), w = wrap(Math.atan2(a.x - me.x, a.z - me.z) - me.h), st = Math.max(-1, Math.min(1, -w * (k || 2.4))), m = $('.rc-ring').offsetWidth * 0.36; const x = ring[0] + st * m; at(F.x + (x - F.x) * 0.55, ring[1]); }
-  function* run(s, o, k) { for (let i = 0; i < s / DT; i++) { steer(o, k); yield; } }
+  function* run(s, o, k) { for (let i = 0; i < s / DT; i++) { steer(o, k); road(); yield; } }
+  // 5・6さい用：道の曲がりは車が自分で曲がるので、右や左へ よる分だけ指を動かす
+  function* lean(s, o) { for (let i = 0; i < s / DT; i++) { const me = R.g.me, A = z => { const q = R.g.T.pos(me.s + 14, z); return Math.atan2(q.x - me.x, q.z - me.z); }, st = Math.max(-1, Math.min(1, -wrap(A(o) - A(me.o)) * 7)), m = $('.rc-ring').offsetWidth * 0.36; at(F.x + (ring[0] + st * m - F.x) * 0.5, ring[1]); road(); yield; } }
   function* tapL() { const p = mid('.rc-bL'); up(); yield* move(p[0], p[1], 0.35); down(); yield; yield; up(); yield; }
   function* play() {
     const step = R.g.T.step; yield* skip(() => $('.rc-ask [data-i]')); yield* wait(small ? 0.8 : 0.6);
@@ -32,14 +35,15 @@ function arm(small) {
     F.seen = false; while (R.mode !== 'race') { const l = document.querySelectorAll('.rc-ask [data-i]:not([disabled])'); if (l.length) { const z = R.snap().q; z && l[z.c.indexOf(z.a)].click(); } else { const go = $('.rc-ask .rc-c .go'); go && go.click(); } yield 'skip'; }
     const g = R.g, G = g.gates[1].s; g.lits[0].fill(true); for (let i = 0; i < 12; i++) yield 'skip';
     const msgOff = () => { const m = $('.rc-msg'); m && m.classList.remove('show'); };
-    if (small) { put(g.T.len + 100 * step, 17, 3); msgOff(); yield 'skip'; yield 'cut'; yield* hold(); for (let i = 0; i < 63; i++) { const m = $('.rc-ring').offsetWidth * 0.36; at(ring[0] + Math.sin(i / 63 * Math.PI * 4) * m * 0.95, ring[1]); yield; } up(); F.seen = false; }
+    if (small) { put(g.T.len + 100 * step, 17, 3); msgOff(); yield 'skip'; yield 'cut'; yield* wait(1.3); yield* hold(); yield* lean(1.5, -4); yield* lean(1.7, 4); up(); F.seen = false; }
     else {
       // 1の続き 光った門（場面は分けない）
       put(g.T.len + G - 42, 19, 2); msgOff(); yield 'skip'; yield* hold(); yield* run(2.6, 0);
       // 3 曲がる
-      up(); put(g.T.len + 262 * step, 20, 3); msgOff(); yield 'skip'; yield 'cut'; yield* hold(); yield* run(2.7, 0, 2.6);
+      up(); put(g.T.len + 176 * step, 20, 3); msgOff(); yield 'skip'; yield 'cut'; yield* hold(); yield* run(2.7, 0, 2.6);
       // 4 箱をとって、L
-      up(); put(g.T.len + 337 * step - 26, 20, 2); msgOff(); yield 'skip'; yield 'cut'; yield* hold(); for (let i = 0; i < 45 && !g.me.item; i++) { steer(0); yield; } g.me.item = 'boulder'; while (g.me.roll > 0) { steer(0); yield; } yield* run(0.4, 0); yield* tapL(); F.seen = false; yield* wait(1);
+      up(); put(g.T.len + 337 * step - 30, 19, 2, 32); msgOff(); yield 'skip'; yield 'cut'; yield* hold(); for (let i = 0; i < 40 && !g.me.item; i++) { steer(0); yield; }
+      if (!g.me.item) throw new Error('箱を取れていない'); g.me.item = 'boulder'; g.me.roll = 0.5; while (g.me.roll > 0) { steer(0); yield; } yield* run(0.2, 0); yield* tapL(); F.seen = false; yield* wait(1);
     }
     // 5 ゴール
     g.karts.forEach(k => { k.lap0 = 0; }); put(g.T.len * g.laps - 34, 21, 0); msgOff(); yield 'skip'; yield 'cut'; yield* wait(3);
