@@ -51,9 +51,12 @@
       w.on = []; w.sum = 0; w.tl = w.found.omori || w.q.om ? 0 : -1; w.ov = 0; w.sg = tag(k ? '？' : fmt(q.val), 1.15, '#fff', '#8a4fd0', '#fff'); if (k) w.sg.visible = false; w.g.add(w.sg);
       if (k) for (i = 0; i < q.val; i++) { var b = X.mesh(P.tama, tm('#8fc4ff')); put(b, i, 0.55); w.sl.add(b); } else { var g = X.mesh(P.omori, tm('#c9a9ff')); g.scale.setScalar(1.35); g.position.y = -1.62; w.sl.add(g); }
       if (w.found.omori || w.q.om) { if (!w.found.omori) seed('omori', BX, 2, 9.2); beam(0); return; }
+      if (A.paper) { half(w.q.pp && w.q.pp.omori || 0); A.desk('omori', BX, 6.9, 2, function (n) { half(n); if (n > 1) { done(); W.q.om = 1; } }); beam(0); return; }
       var n = q.u.length, x0 = BX - n * 1.05; q.u.forEach(function (u, j) { var x = x0 + j * 2.1, m = new T3.Group(), c = k ? '#8fc4ff' : BC[j + (n < 3 ? 3 - n - (n === 2 ? 1 : 0) : 0)], o = X.mesh(k ? P.tama : P.omori, tm(c)); m.add(X.mesh(P.pad, tm(k ? '#ffd54d' : c))); o.position.set(0, 0.1, -1.25); o.scale.setScalar(0.8); m.add(o); at(m, x, 2, 6.9); w.g.add(m); if (!k) { var tg = tag(fmt(u), 0.8, '#2b2340', '#fffaf0', '#4a3a2a'); tg.position.set(x, 3.75, 5.65); w.g.add(tg); } plate(x, 2, 6.9, 1.18, 1.18, 0.15, function () { load(j, c); }, m); });
       var mm = new T3.Group(); mm.add(X.mesh(P.pad, tm('#d8d3e2')), X.mesh(P.hiku)); at(mm, x0 + n * 2.1, 2, 6.9); w.g.add(mm); plate(x0 + n * 2.1, 2, 6.9, 1.18, 1.18, 0.15, unload, mm); beam(0);
     }
+    // 紙の問題：1問で 半分、2問で つりあう
+    function half(n) { var q = W.q.omori; for (var i = W.on.length; i < n; i++) { var b = X.mesh(P.omori, tm('#c9a9ff')); b.scale.setScalar(1.05); b.position.set(i ? 0.6 : -0.6, -1.62, 0); W.sr.add(b); W.on.push({ u: 0, b: b }); } W.sum = q.val * n / 2; }
     function put(b, i, s) { b.scale.setScalar(s); b.position.set((i % 3 - 1) * 0.68, -1.62 + Math.floor(i / 6) * (s + 0.02), (Math.floor(i / 3) % 2 - 0.5) * 0.72); }
     function beam(dt) {
       var q = W.q.omori, g = W.q.om || W.found.omori ? 0 : C.tilt(q.val, W.sum); W.tl += (g - W.tl) * (1 - Math.exp(-dt * 4)); var a = W.tl * 0.34, dy = Math.sin(a) * 3.1, dx = Math.cos(a) * 3.1; W.sao.rotation.z = -a; W.sl.position.set(BX - dx, BY + dy, BZ + 0.15); W.sr.position.set(BX + dx, BY - dy, BZ + 0.15); W.sg.position.set(BX - dx, BY + dy + 0.75, BZ + 0.8); if (W.now) W.now.position.set(BX + dx, BY - dy + 0.75, BZ + 0.8);
@@ -121,7 +124,7 @@
     }
     function ring(i, sec) { var b = W.zb[i]; b.a = sec || 0.4; X.tone(ZT[i], 0.5, 0.17, 'triangle'); X.tone(ZT[i] * 2, 0.35, 0.05, 'sine'); X.burst(b.m.position.x, 2.5, b.m.position.z, 4, 2, [ZC[i], '#fff']); }
     // 手本を鳴らす。鳴っている間は ふんでも数えない
-    function sing() { if (W.no > 1 || W.found.suzu) return; W.zs = { l: W.q.suzu.seq.slice(0, W.q.suzu.len + W.no), i: 0, t: 0.5 }; W.zi = -1; W.idle = 0; A.tip(guide('suzu'), 5); }
+    function sing() { if (W.no > 1 || W.found.suzu) return; W.zs = { l: W.q.suzu.seq.slice(0, W.q.suzu.len + W.no), i: 0, t: 0.5 }; W.zi = -1; W.idle = 0; A.tip(guide('suzu'), 5, true); }
     function hit(i) {
       if (W.zs) return X.tone(200, 0.06, 0.06, 'triangle'); ring(i); if (W.no > 1) return;   /* 手本の間は 鳴らさない（まざらないように） */ if (W.zi < 0) return A.tip('まん中《なか》の ♪に とびのると、うたが はじまるよ'); var l = C.ans(W.q.suzu, W.no); W.idle = 0; W.zb.forEach(function (b) { b.h = 0; });
       if (l[W.zi] !== i) { wrong('suzu'); W.zi = -1; X.later(function () { X.tone(280, 0.3, 0.1, 'triangle', 210); }, 260); X.msg('もう1回《いっかい》 きいてみよう', 'ok dg', 1.4); var w = W; X.later(function () { if (W === w && !W.zs) sing(); }, 1500); return; }
@@ -146,12 +149,13 @@
     // かまくらの中と うしろにいる時は、かまくらを すかす
     var thin = null; function see() { var on = Math.hypot(p.x - 7.5, p.z + 10.5) < 2.4 && p.y < 4.3 || Math.abs(p.x - 7.5) < 3.2 && p.z < -10.5 && p.z > -17 && p.y < 6; if (on === W.kt) return; W.kt = on; if (!thin) { thin = A.keep(X.mat.clone()); thin.transparent = true; thin.opacity = 0.28; thin.depthWrite = false; } W.kama.traverse(function (m) { if (m.isMesh) m.material = on ? thin : X.mat; }); }
     var fz = 0; function spin(dt, t) {
-      beam(dt); suzuTick(dt); hint(dt); see(); var s = 1 + (X.still ? 0 : Math.sin(t * 9) * 0.06); W.yg.scale.set(s, YH - 1.6 + (X.still ? 0 : Math.sin(t * 5) * 0.3), s); W.sg.visible = S.lv !== 'k' && !W.q.om && !W.found.omori && p.x > 0 && Math.abs(p.z - 4) < 9; W.mg.visible = !W.found.tumiki && p.z > 10.4 && Math.hypot(p.x - 9.9, p.z - 14.5) < 7;
+      beam(dt); suzuTick(dt); hint(dt); see(); var s = 1 + (X.still ? 0 : Math.sin(t * 9) * 0.06); W.yg.scale.set(s, YH - 1.6 + (X.still ? 0 : Math.sin(t * 5) * 0.3), s); W.sg.visible = !A.paper && S.lv !== 'k' && !W.q.om && !W.found.omori && p.x > 0 && Math.abs(p.z - 4) < 9; W.mg.visible = !W.found.tumiki && p.z > 10.4 && Math.hypot(p.x - 9.9, p.z - 14.5) < 7;
       if (!X.still) { if (Math.random() < dt * 9) X.dot(YX + Math.random() - 0.5, YH + 0.4, YZ + Math.random() - 0.5, (Math.random() - 0.5) * 4, 2, (Math.random() - 0.5) * 4, 0.16, '#e8fbff', 0.8, 8); fz += dt * (A.low ? 0 : 11); while (fz > 1) { fz--; X.dot(p.x + (Math.random() - 0.5) * 18, p.y + 5 + Math.random() * 3, p.z + (Math.random() - 0.6) * 16, 0.5, -1.7, 0.2, 0.09, '#ffffff', 3.4, 0); } }
     }
     function hand() { return W.zone === 'suberi' && W.sb ? null : undefined; }
     // 敵：big＝5・6さいにも出す
     var FOES = [{ id: 'y1', k: 'yukiki', x: -2.6, z: 8.8, r: 1.1, big: 1 }, { id: 'y2', k: 'yukiki', x: 18, z: 5.5, r: 1.4, big: 1 }, { id: 'n1', k: 'netutu', x: -3.4, z: 1, r: 1.7, big: 1 }, { id: 's1', k: 'subebe', x: 16.5, z: -1.5, r: 2.4 }, { id: 'n2', k: 'netutu', x: 8.8, z: -3.6, r: 1.8 }], ROW = { k: 'motiti', x: 2.6, z: 1.4, r: 1.9 };
-    return { foes: FOES, row: ROW, ids: ID, puz: PUZ, gen: function (lv) { var q = {}; ['omori', 'suberi', 'tumiki', 'suzu'].forEach(function (k) { q[k] = C.make(lv, k); }); return q; }, build: build, setup: setup, zones: ZN, guide: guide, go: GO, zone: zone, tick: tick, spin: spin, hand: hand };
+    var YK = { start: [2.4, 12.9, 3.9, 0, 1.9], omori: [BX, 8.75, 4.4, 0, 1], suberi: [-12, 8.6, 4.8, 0, 1.1], tumiki: [9.9, 17.55, 3.6, 0, 0.95], suzu: [ZX, 13.65, 3.6, 0, 1.1] };
+    return { kami: { omori: '2問《もん》で てんびんが つりあうよ' }, yuka: YK, yukaStep: function (k) { return k === 'tumiki' ? 'tumiki_' + W.q.tumiki.mode : k === 'suzu' && W.q.suzu.back ? 'suzu_back' : k; }, foes: FOES, row: ROW, ids: ID, puz: PUZ, gen: function (lv) { var q = {}; ['omori', 'suberi', 'tumiki', 'suzu'].forEach(function (k) { q[k] = C.make(lv, k); }); return q; }, build: build, setup: setup, zones: ZN, guide: guide, go: GO, zone: zone, tick: tick, spin: spin, hand: hand };
   }
 })(window);
