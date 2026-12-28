@@ -11,7 +11,7 @@
 //     goal … やること。「何を・いくつ・どうなったら終わりか勝ちか」を1文か2文で ／ how … うごかしかた ／ more … 人数の決まりなど（無くてよい）
 //     back … 「もどる」を押した時にする事
 //     ov   … 箱を出す関数（ミニゲームは X.ov）。無ければ、ここが画面いっぱいの箱を出す ／ F … 「漢字《かんじ》」を ふりがなにする関数
-//   Annai.kime(同じ物＋{ me: だれか, ato: もどるボタンの言葉 }).then(function (やるか) {}) … 遊ぶ前に「やるか、ほかを見るか」を決める札（ミニゲーム）。3回遊んだら出さない（14日あいたら1回だけ出す）。数えるのは「やる」を押した時だけ、お子さんごと・遊びごと
+//   Annai.kime(同じ物＋{ me: だれか, ato: もどるボタンの言葉 }).then(function (やるか) {}) … 遊ぶ前に「やるか、ほかを見るか」を決める札（ミニゲーム）。3回遊んだら出さない（14日あいたら1回だけ出す。動画をまだ見ていない子にも1回だけ出す）。数えるのは「やる」を押した時だけ、お子さんごと・遊びごと
 //   Annai.naka(同じ物) … 選んだ場所で する事が変わる遊びの、短い札。はじめての場所で1回だけ
 //   Annai.again(同じ物).then(…) … 遊びの途中で もう一度見せる（ひと休みの「あそびかた」）。始めるボタンは「つづける」になる
 // 出し方の決まり：
@@ -148,10 +148,11 @@
   // 遊ぶ前の説明。見て「やる」か「ほかを みる」かを決める
   var KIME = 3;
   function mine(q) { return (q.me ? q.me + ':' : '') + q.id; }
-  function known(q) { var m = memo(mine(q)); return m.n >= KIME && Date.now() - m.d <= AGAIN * DAY; }
+  function known(q) { var m = memo(mine(q)); return m.n >= KIME && Date.now() - m.d <= AGAIN * DAY && (!q.dou || m.v >= 1); }   // 動画ができる前に3回遊んだ子にも、動画を1回は見せる（v＝動画の札を見た）
+  function kazoe(q) { var k = mine(q), m = memo(k); memo(k, { n: m.n + 1, d: Date.now(), v: q.dou ? 1 : m.v }); }
   function kime(q, force) {
-    var k = mine(q), D = root.Densetsu; if (!force && known(q)) { memo(k, { n: memo(k).n + 1, d: Date.now() }); return Promise.resolve(true); }
-    return (D ? D.start(q.id, { small: /_k$/.test(q.id), img: q.img, still: q.still }) : Promise.resolve()).then(function () { return show(q, true, 'やる', q.ato || 'ほかを みる'); }).then(function (r) { if (r.go) memo(k, { n: memo(k).n + 1, d: Date.now() }); return r.go; });
+    var D = root.Densetsu; if (!force && known(q)) { kazoe(q); return Promise.resolve(true); }
+    return (D ? D.start(q.id, { small: /_k$/.test(q.id), img: q.img, still: q.still }) : Promise.resolve()).then(function () { return show(q, true, 'やる', q.ato || 'ほかを みる'); }).then(function (r) { if (r.go) kazoe(q); return r.go; });
   }
   function naka(q) { var k = mine(q); if (memo(k).n) return Promise.resolve(true); return show(q, true, 'あそぶ').then(function (r) { if (r.go) memo(k, { n: 1, d: Date.now() }); return r.go; }); }
   function again(q) { return show(q, true, 'つづける'); }
