@@ -8,3 +8,4 @@
 header:has(+#rm){max-width:480px;margin:0 auto;padding:6px 0}
 .ln{display:flex;align-items:center;gap:8px}.ln b{flex:none;font-size:14px;color:var(--sub)}.ln>div{flex:1}.ln select{width:100%;min-height:44px;padding:4px 8px}#rm .end{min-height:56px}
 .qr svg{width:min(100%,300px);height:auto;display:block;margin:8px auto;background:#fff}
+#na{max-width:480px;margin:0 auto}.nx{margin:0 0 6px;text-align:right}.nx button{min-height:38px;padding:2px 12px;font-size:14px}.nn{display:flex;flex-direction:column;gap:10px}.nn label span{display:block;font-size:14px;color:var(--sub)}.nn input{width:100%}.nn>button{background:#1f6fd0;border-color:#1f6fd0;color:#fff;font-weight:700}.oy{margin:14px 0}.oy>summary{padding:12px 0;font-weight:700}
