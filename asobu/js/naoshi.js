@@ -43,7 +43,7 @@
   }
 
   // ---- 途中を1つ空欄にした、小さい問題 ----
-  function near(a) { var c = [a]; [1, -1, 2, 10].forEach(function (d) { if (c.length < 3 && a + d > 0) c.push(a + d); }); return c.map(String); }
+  function near(a) { var c = [a]; [1, -1, 2, 10, 3].forEach(function (d) { if (c.length < 4 && a + d > 0) c.push(a + d); }); return c.map(String); }
   // 算数。{ q: □のある式か文, a, c, n: うまった式 }。h＝Hint.make の返した物（③の小さな問題を使う）。作れない問題は null
   function blank(x, h) {
     var m = /^(\d+)([-+])(\d+)$/.exec(x.k), z = function (q, a) { return { q: q, a: String(a), c: near(a), n: q.replace('□', a) }; };

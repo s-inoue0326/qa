@@ -74,7 +74,7 @@
     // ---- 記録：2こでつくった・まちがえた時だけ「7 と いくつで 10？」「4 × □ ＝ 24」と同じ問題として残す ----
     function note(p, good) {
       if (G.L.same || p.length !== 2) return null; var x = p[0].n, ans = G.L.mul ? G.to / x : G.to - x, q; if (ans < 1 || ans % 1 || x > 9 || !G.L.mul && G.L.to[0] !== 10 || G.L.mul && (ans < 2 || ans > 9)) return null;
-      q = G.L.mul ? { step: 10, k: 'd' + G.to + '/' + x, q: x + ' × □ ＝ ' + G.to + ' □は？', see: { t: 'mul', n: [x, ans] } } : { step: 1, k: '10-' + x, q: x + ' と いくつで 10？', see: { t: 'add', n: [x, ans] } }; q.a = String(ans); q.c = [ans]; [p[1].n, ans + 1, ans - 1, ans + 2].forEach(function (v) { if (q.c.length < 3 && v > 0 && q.c.indexOf(v) < 0) q.c.push(v); }); q.c = q.c.map(String).sort(); q.full = G.L.mul ? x + ' × ' + ans + ' ＝ ' + G.to : x + ' ＋ ' + ans + ' ＝ 10'; return q;
+      q = G.L.mul ? { step: 10, k: 'd' + G.to + '/' + x, q: x + ' × □ ＝ ' + G.to + ' □は？', see: { t: 'mul', n: [x, ans] } } : { step: 1, k: '10-' + x, q: x + ' と いくつで 10？', see: { t: 'add', n: [x, ans] } }; q.a = String(ans); q.c = [ans]; [p[1].n, ans + 1, ans - 1, ans + 2, ans + 3].forEach(function (v) { if (q.c.length < 4 && v > 0 && q.c.indexOf(v) < 0) q.c.push(v); }); q.c = q.c.map(String).sort(); q.full = G.L.mul ? x + ' × ' + ans + ' ＝ ' + G.to : x + ' ＋ ' + ans + ' ＝ 10'; return q;
     }
     function fire() {
       var p = path, two = who > 0, many = team.n > 1, e, z; if (p.length < 2) { path = []; return guide(); } e = p[p.length - 1]; var q = note(p), s = expr(p), old = first; z = G.trace(p, 0, first); path = [];

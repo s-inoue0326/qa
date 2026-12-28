@@ -29,14 +29,15 @@
   function no(P, e, x, y) { P.text(String(e.no), x, y, 60, 28, { c: SUB, b: 1, noruby: true }); if (e.star) emo(P, '★', x + (e.no > 99 ? 74 : e.no > 9 ? 58 : 42), y + 26, 34); }
   function dot(P, x, y, r) { var g = P.g; g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = INK; g.fill(); }
   function op(P, h, x, y, w, t) {                  // 選ぶ物1つ。数（点つき）・ことば・絵
-    var m = /^<b>(\d+)<\/b>/.exec(h), i, n; if (!m) { h = String(h).replace(/<[^>]+>/g, ''); return /[ぁ-んァ-ヶ]/.test(h) ? P.text(h, x, y + t / 2 - 28, w, w / Math.max(4, h.length + 0.6) < 34 ? 30 : 34, { al: 'c', b: 1, noruby: true }) : emo(P, h, x + w / 2, y + t / 2, Math.min(w, t) * 0.62); }
+    var m = /^<b>(\d+)<\/b>/.exec(h), i, n; if (!m) { h = String(h).replace(/<[^>]+>/g, ''); return /[ぁ-んァ-ヶ]/.test(h) ? P.text(h, x, y + t / 2 - 28, w, Math.max(20, Math.min(34, Math.floor((w - 13) / Math.max(3, h.length)))), { al: 'c', b: 1, noruby: true }) : emo(P, h, x + w / 2, y + t / 2, Math.min(w, t) * 0.62); }
     n = +m[1]; emo(P, m[1], x + w / 2, y + t * 0.4, t * 0.5); var per = 5, s = w * 0.13; for (i = 0; i < n; i++) dot(P, x + w / 2 + (i % per - (Math.min(per, n) - 1) / 2) * s, y + t * 0.76 + Math.floor(i / per) * s * 0.9, s * 0.3);
   }
   // 数える・かたち・ことば の1問
   function small(P, e, x, y, w, h) {
-    var v = e.x, s = v.show || [], n = s.length, i, top = y + 62, ah = 128, bh = h - 62 - ah - 26, ow = (w - 20 - 16) / 3; P.box(x, y, w, h, { s: LINE }); no(P, e, x + 12, y + 6);
+    var v = e.x, s = v.show || [], n = s.length, i, top = y + 62, ah = 128, bh = h - 62 - ah - 26, m = v.op.length, ow = (w - 20 - 8 * (m - 1)) / m; P.box(x, y, w, h, { s: LINE }); no(P, e, x + 12, y + 6);
     var th = P.text(v.say, x + 14, y + 40, w - 28, 38, { al: 'c', b: 1, noruby: true }); top = y + 50 + th; bh = h - 50 - th - ah - 20;
     if (n) { var per = v.n ? 5 : n, L2 = [s], r = 0, c = v.cut; if (c) L2 = [s.slice(0, c), s.slice(c)]; else if (n > 5 && !v.n) { per = Math.ceil(n / 2); } var gp = c ? 26 : 0; bh -= gp; var rows = L2.reduce(function (a, l) { return a + Math.ceil(l.length / per); }, 0), z = Math.min((w - 40) / Math.min(per, Math.max(3, n)), bh / rows, 120); L2.forEach(function (l) { for (i = 0; i < l.length; i++) { var row = Math.floor(i / per), m = Math.min(per, l.length - row * per); emo(P, l[i], x + w / 2 + (i % per - (m - 1) / 2) * z, top + (bh - rows * z) / 2 + (r + row + 0.5) * z, z * 0.76, v.sh); } r += Math.ceil(l.length / per); top += gp; }); }
+    var ww = (w - 28) / 2; if (m === 4 && v.op.every(function (p) { return /[ぁ-んァ-ヶ]/.test(p.h); })) return v.op.forEach(function (p, k) { var ox = x + 10 + k % 2 * (ww + 8), oy = y + h - ah - 10 + (k > 1 ? 68 : 0); P.box(ox, oy, ww, 60, { s: SUB, lw: 2 }); op(P, p.h, ox, oy, ww, 60); });   // ことばは 2つずつ2段（4つ横に並べると字が小さい）
     v.op.forEach(function (p, k) { var ox = x + 10 + k * (ow + 8), oy = y + h - ah - 10; P.box(ox, oy, ow, ah, { s: SUB, lw: 2 }); op(P, p.h, ox, oy, ow, ah); });
   }
   function dir(P, x, top, z, v) { var n = v.n, p = 0.17; return function (i) { return [x + z * (p + (1 - p * 2) * (i % n) / (n - 1)), top + z * (p + (1 - p * 2) * Math.floor(i / n) / (n - 1))]; }; }
@@ -75,7 +76,7 @@
       if (G.name) await P.head(G.name, G.l.some(function (q) { return q.pick; }) ? '答えを書こう。言葉がならんでいる時は、あう物に○をつけよう。' : '', 200);
       await rows(G.l, 2, function (q, x, y, w, h) {
         P.box(x, y, w, h, { s: LINE }); no(P, q, x + 12, y + 10); var a = y + 14 + P.text(q.qq, x + 104, y + 14, w - 156, 36, { b: 1 }), im = q.fg && D.img[q.fg]; if (im) { P.g.drawImage(im, x + (w - 480) / 2, a + 6, 480, 255); a += 270; }
-        if (q.fg && q.pick) P.text('絵の 「あ」「い」「う」に ○をつけよう', x + 24, a, w - 48, 26, { c: SUB }); else if (q.pick) { var c = opts(P, q, w); c.l.forEach(function (o) { P.box(x + 24 + o.x, a + o.t0, o.bw, o.bh, { s: SUB, lw: 2 }); P.text(o.t, x + 40 + o.x, a + o.y, c.w, 32); }); } else { P.text('答え', x + w - 330, y + h - 70, 90, 28, { c: SUB }); P.line(x + w - 250, y + h - 20, x + w - 24, y + h - 20, SUB, 3); }
+        if (q.fg && q.pick) P.text('絵の 「あ」「い」「う」「え」に ○をつけよう', x + 24, a, w - 48, 26, { c: SUB }); else if (q.pick) { var c = opts(P, q, w); c.l.forEach(function (o) { P.box(x + 24 + o.x, a + o.t0, o.bw, o.bh, { s: SUB, lw: 2 }); P.text(o.t, x + 40 + o.x, a + o.y, c.w, 32); }); } else { P.text('答え', x + w - 330, y + h - 70, 90, 28, { c: SUB }); P.line(x + w - 250, y + h - 20, x + w - 24, y + h - 20, SUB, 3); }
       }, function (r, w) { return Math.max.apply(null, r.map(function (q) { var a = P.high(q.qq, w - 156, 36, { b: 1 }); return room(q) < 90 && !q.fg && !q.pick && a < 80 && P.wide < w - 104 - 350 ? 100 : a + (q.fg ? 270 : 0) + (q.pick ? q.fg ? 50 : opts(P, q, w).h : room(q)) + 34; })); });
     }
     if (R.kj.length) {
