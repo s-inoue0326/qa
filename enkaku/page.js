@@ -70,7 +70,7 @@
   }
   function find(key) { var a = key.split('|'), d = D.filter(function (x) { return x.dev === a[0]; })[0]; return { d: d, k: d && d.kids.filter(function (x) { return x.id === a[1]; })[0] }; }
   function why(e) { var t = String(e && e.message || e); return /使えない操作|NG_FN/.test(t) ? '受け取る側が、まだ新しくなっていません。Claude に知らせてください。' : /KEY_NG/.test(t) ? 'つなぎ直しが必要です。勉強アプリから開き直してください。' : /BUSY/.test(t) ? '混み合っています。もう一度押してください。' : /abort|fetch|network|load failed/i.test(t) ? '通信できませんでした。電波を確かめてください。' : t.slice(0, 80); }
-  async function load(force) { if (busy && !force || document.hidden) return; busy = true; try { var r = await H.call('enList', []); if (!Array.isArray(r)) throw new Error('形が違います'); D = r; msg = ''; } catch (e) { msg = why(e); } busy = false; draw(!force); }
+  async function load(force) { if (busy && !force || document.hidden || $('old').hidden) return; /* リモコンの画面の間は読まない */ busy = true; try { var r = await H.call('enList', []); if (!Array.isArray(r)) throw new Error('形が違います'); D = r; msg = ''; } catch (e) { msg = why(e); } busy = false; draw(!force); }
   async function act(fn, x) { if (sending) return; sending = true; draw(); var j = JSON.stringify(x), g = [x]; if (fn === 'enPut') { if (last.j !== j) last = { j: j, id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7) }; g.push(last.id); }   // 返事が届かず同じ内容を送り直しても、番号が同じなので1回しか入らない
     try { await H.call(fn, g); last = {}; sending = false; await load(true); return true; } catch (e) { sending = false; msg = why(e); draw(); scrollTo(0, 0); return false; } }
   $('l').addEventListener('click', async function (ev) {
@@ -83,9 +83,10 @@
   $('l').addEventListener('change', function (ev) { var c = ev.target.dataset.c, s = ev.target.closest('section'); if (!c) return; var e = ed[s.dataset.key] = ed[s.dataset.key] || {}; e[c] = c === 'coin' ? +ev.target.value : ev.target.value; ev.target.blur(); draw(); });
   $('l').addEventListener('toggle', function (ev) { var s = ev.target.closest('section'); if (ev.target.tagName !== 'DETAILS' || !s) return; if ('no' in ev.target.dataset) { NO[s.dataset.key] = ev.target.open; return; } (ed[s.dataset.key] = ed[s.dataset.key] || {})._more = ev.target.open; }, true);
   $('l').addEventListener('submit', function (ev) { ev.preventDefault(); var m = names(), k = ev.target.closest('section').dataset.key, v = ev.target.querySelector('input').value.trim(); if (v) m[k] = v; else delete m[k]; try { localStorage.setItem('qa_mm_na', JSON.stringify(m)); } catch (e) { } edit = ''; draw(); });
+  window.Kuwashii = { load: load };                 // 「くわしい設定」を開いた時（rimo_page.js）
   (async function () {
     if (!H.full()) { $('l').innerHTML = '<div class="box"><b>この端末は、勉強アプリにつながっていません。</b><br>勉強アプリを使っている端末（ふだんのスマホ）で、このページを開いてください。</div>'; return; }
-    try { var g = await Promise.all(['rules', 'town'].map(function (f) { return fetch('../asobu/data/' + f + '.json?v=111').then(function (r) { return r.json(); }); })); g[0].monsters.concat(g[1].starters).forEach(function (m) { MON[m.id] = m.name; }); ['g1', 'g2', 'g3', 'g4', 'y5', 'y3'].forEach(function (x) { SET[x] = g[0].osusume[x]; }); } catch (e) { msg = why(e); }
+    try { var g = await Promise.all(['rules', 'town'].map(function (f) { return fetch('../asobu/data/' + f + '.json?v=112').then(function (r) { return r.json(); }); })); g[0].monsters.concat(g[1].starters).forEach(function (m) { MON[m.id] = m.name; }); ['g1', 'g2', 'g3', 'g4', 'y5', 'y3'].forEach(function (x) { SET[x] = g[0].osusume[x]; }); } catch (e) { msg = why(e); }
     await load(); setInterval(load, EACH); document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
   })();
 })();
