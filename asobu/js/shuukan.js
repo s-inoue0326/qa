@@ -23,16 +23,17 @@
     + '.ttl .gos #shu{position:relative;background:#c9f0d2;color:#14285e;font-size:18px;min-height:52px;padding:4px 12px;white-space:nowrap}.ttl #shu b{display:inline-block;min-width:1.5em;margin-left:6px;border-radius:999px;background:#e0342f;color:#fff;text-align:center}@media(max-width:420px) and (orientation:portrait){.ttl .gos #shu{font-size:15px;min-height:46px;padding:2px 8px}}@media(max-height:480px) and (orientation:landscape){.hnr:has(#shu){gap:4px;justify-content:flex-start}.ttl .gos .hnr:has(#shu) button{min-height:40px;font-size:12px;padding:2px 5px;margin:0}.ttl #shu b{margin-left:3px}.shp button{min-height:80px}.shp button img{width:20vh;height:20vh}}</style>'));
   // E＝{ s(), $, on, show, BK, at(): 今の画面の番号, home(), pic(番号), name(番号), sound(名前), v: '?v=…', day(): 日の番号, art(): お父さんの現場をさわった時（無ければ何もしない） }
   X.make = function (E) {
-    var D = read(), H = null, me = null, got = 0, busy = false, M = null, S = null;
+    var D = read(), H = null, me = null, got = 0, busy = false, M = null, S = null, no = 0;   // no＝中継へ頼んだ順番。後から頼んだ物の返事を先に受けたら、前の返事は捨てる（選んだ絵が、古い返事でもどらないように）
     function read() { try { var o = JSON.parse(localStorage.getItem(KEY)); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
     function write() { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) { } }
+    function ask(fn, x) { var me = ++no; return call(fn, x).then(function (v) { if (me === no) take(v); return me === no; }); }
     async function call(fn, x) { H = H || root.Hikae; if (!H || !await H.cred()) throw new Error('link'); me = me || await H.me(); return H.call(fn, [Object.assign({ dev: me.id }, x)]); }
     function take(v) { if (!v || !Array.isArray(v.l)) return; D.v = v; var n = v.me ? v.me.n : 0; if (!(D.n <= n)) D.n = 'n' in D ? n : 0; write(); }   // 親が取り消した時は、だまって前の日にもどす
     function has() { var v = D.v; return !!v && (v.l.length > 0 || !!v.me && v.me.c.length > 0); }
     function news() { var v = D.v, m = v && v.me; return !m ? 0 : m.h ? (m.n > (D.n || 0) ? 1 : 0) || (m.k ? 0 : 1) : m.c.length > 1 ? 1 : 0; }
     // はじめの画面のボタン。中身が変わったら、置き直す
     function btn() { return has() ? '<button id="shu" data-ic="🏙️">' + (E.s().small ? 'しゅうかんの まち' : 'しゅうかんの街') + (news() ? '<b>！</b>' : '') + '</button>' : ''; }
-    function look(then) { if (busy || Date.now() - got < 20000) return; busy = true; got = Date.now(); call('shLook', {}).then(function (v) { take(v); if (then) then(); }, function (e) { if (/KEY_NG|使えない|NG_FN/.test(e && e.message)) got = Date.now() + 600000; }).then(function () { busy = false; }); }
+    function look(then) { if (busy || Date.now() - got < 20000) return; busy = true; got = Date.now(); ask('shLook', {}).then(function (k) { if (k && then) then(); }, function (e) { if (/KEY_NG|使えない|NG_FN/.test(e && e.message)) got = Date.now() + 600000; }).then(function () { busy = false; }); }
 
     function open() {
       var id = E.show('<div class="top"><div class="me" style="font-size:22px">' + (E.s().small ? 'しゅうかんの まち' : 'しゅうかんの街') + '</div>' + E.BK + '</div><div class="shw"><canvas role="img" aria-label="家族の街"></canvas><div class="shp" hidden></div><div class="shm" hidden></div><button class="shc noic" hidden aria-label="お父さんに拍手">👏</button></div>');
@@ -42,7 +43,7 @@
     function wake() { if (S) S.dirty = 1; }
     function live(z) { return S === z && E.at() === z.id; }
     // 中継へ見に行く。開いている間は8秒おき
-    function ref() { var z = S; if (!z || document.hidden) return; call('shLook', {}).then(function (v) { take(v); if (live(z)) { z.err = 0; play(); } }, function () { if (live(z)) { z.err = 1; ui(); } }); }
+    function ref() { var z = S; if (!z || z.busy || document.hidden) return; ask('shLook', {}).then(function (k) { if (k && live(z)) { z.err = 0; play(); } }, function () { if (live(z)) { z.err = 1; ui(); } }); }
     function mine() { return D.v ? D.v.l.filter(function (e) { return e[5] === 'me'; }) : []; }
     function play() { var m = D.v && D.v.me; if (!S) return; if (m && !S.an && !S.q.length) S.q = due(D.n || 0, m.n); if (S.q.length && !S.an) next(); S.dirty = 1; ui(); }
     function next() {
@@ -56,7 +57,7 @@
       if (h !== S.was) { S.was = h; S.p.innerHTML = h; S.p.className = 'shp' + (/data-h/.test(h) ? ' h' : ''); S.p.style.setProperty('--n', m && m.c.length === 4 ? 2 : Math.min(3, m ? m.c.length : 1)); [].forEach.call(S.p.children, function (b) { b.addEventListener('click', function () { pick(b); }); }); } S.p.hidden = !h; S.c.hidden = !v || !v.dad || v.dad.y !== 'ok' || !!h || !!v.cl && !S.cl;
     }
     function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-    function send(x) { var z = S; if (z.busy) return; z.busy = 1; call('shPut', x).then(function (v) { z.busy = 0; take(v); if (live(z)) play(); }, function () { z.busy = 0; if (live(z)) { S.was = ''; S.m.hidden = false; S.m.textContent = 'いま つながらないよ。もう一度 おしてね。'; setTimeout(function () { if (live(z)) ui(); }, 2500); } }); }
+    function send(x) { var z = S; if (z.busy) return; z.busy = 1; ask('shPut', x).then(function () { z.busy = 0; if (live(z)) play(); }, function () { z.busy = 0; if (live(z)) { S.was = ''; S.m.hidden = false; S.m.textContent = 'いま つながらないよ。もう一度 おしてね。'; setTimeout(function () { if (live(z)) ui(); }, 2500); } }); }
     function pick(b) { E.sound('tap'); b.style.background = '#ffe36b'; send('h' in b.dataset ? { h: +b.dataset.h } : { k: b.dataset.k }); }
     function clap() { var z = S; if (z.cl) return; z.cl = 1; E.sound('get'); z.c.classList.add('ok'); send({ clap: 1 }); setTimeout(function () { if (live(z)) { z.c.classList.remove('ok'); z.cl = 0; ui(); } }, 1700); }
     function touch(ev) {
@@ -64,7 +65,7 @@
     }
     function draw(z) {
       if (!live(z)) { if (S === z) S = null; root.removeEventListener('resize', wake); return; } requestAnimationFrame(function () { draw(z); });
-      var now = performance.now(), a = z.an, still = E.still(); if (document.hidden || now - z.t < (a || z.hop ? 24 : 80) || still && !z.dirty && !z.hop) return; z.t = now; z.dirty = 0; if (now - z.poll > 8000) { if (z.poll) ref(); z.poll = now; } if (z.hop && now - z.hop.t > 2600) { z.hop = null; z.dirty = 1; }
+      var now = performance.now(), a = z.an, still = E.still(); if (!document.hidden && now - z.poll > 8000) { if (z.poll) ref(); z.poll = now; } if (document.hidden || now - z.t < (a || z.hop ? 24 : 80) || still && !z.dirty && !z.hop) return; z.t = now; z.dirty = 0; if (z.hop && now - z.hop.t > 2600) { z.hop = null; z.dirty = 1; }
       var v = D.v; if (a && a.t == null) a.t = now; var T = a ? now - a.t : 0, m = v && v.me, n = a ? a.i - 1 : m ? Math.min(D.n || 0, m.n) : 0, l = v ? v.l.filter(function (e) { return e[5] !== 'me'; }).concat(rows(mine(), n)) : [], f = null, sq = a ? a.c * a.c : 0; if (m && !m.h && !mine().length) l = l.filter(function (e) { return e[5] !== 'me'; });
       if (a) f = a.f0 + (a.f1 - a.f0) * Math.max(0, Math.min(1, (T - 2000) / (sq * 18 + 200)));
       var fa = E.pic(E.s().friend), o = M.draw(z.cv, l, { t: now, day: E.day(), f: f, cur: a ? a.cur : null, fly: !!a, joy: !!a || now < z.joy, mate: m && m.h ? fa : null, still: still, hop: z.hop, dad: v && v.dad }); if (!o) return; var g = o.g, w = o.w, h = o.h, at = o.at || [w / 2, h / 2], u = Math.min(w * 1.2, h * 1.35);

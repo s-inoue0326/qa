@@ -26,7 +26,8 @@
   // E＝{ dir: img/shu/ の場所, v: '?v=…', pic(番号) → { idle, joy, flip, wd } か null }
   X.make = function (E) {
     var IM = {}, SC = {}, su = 0, last = null;
-    function img(u) { var i = IM[u]; if (!i) { i = IM[u] = new Image(); i.onload = function () { i.ok = 1; if (M.onload) M.onload(); }; i.src = u; } return i.ok ? i : null; }
+    function img(u) { var i = IM[u]; if (!i) { i = IM[u] = new Image(); i.onload = function () { i.ok = 1; if (M.onload) M.onload(); }; i.onerror = function () { setTimeout(function () { delete IM[u]; if (M.onload) M.onload(); }, 4000); }; i.src = u; }   // 電波が無くて読めなかった絵は、4秒あけて読み直す
+      return i.ok ? i : null; }
     function small(u, w, h) { var k = u + '|' + Math.round(w), c = SC[k], i; if (c) return c; i = img(u); if (!i) return null; c = SC[k] = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); var g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(i, 0, 0, c.width, c.height); return c; }
     function url(k) { return E.dir + k + '.webp' + (E.v || ''); }
     var M = { img: img, url: url, onload: null, ready: function (l) { return Promise.all(l.map(function (u) { return new Promise(function (ok) { var t = Date.now(); (function w() { if (img(u) || Date.now() - t > 6000) ok(); else setTimeout(w, 60); })(); }); })); } };
