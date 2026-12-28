@@ -8,14 +8,17 @@
   document.addEventListener('touchmove', function (e) { if (e.touches.length > 1 && e.cancelable && !big()) e.preventDefault(); }, { passive: false });
   function big() { return !!vv && vv.scale > 1.01; }
   function typing() { var a = document.activeElement; return !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); }
+  // ページの置き場が画面より広くなっている時（iPad の Safari は、横へはみ出す物が一度でもあると置き場を広げ、拡大していなくても はしが切れたまま戻らない。本人の写真 2026-12-28）
+  function wide() { return !!vv && (innerWidth > vv.width * vv.scale + 2 || H.clientWidth > vv.width * vv.scale + 2); }
   function low() { return !!vv && !big() && (vv.height < H.clientHeight - 8 || vv.offsetTop > 1); }   // Safari の帯などで、見えている高さがページの高さより低い時
   // 動かないはずの入れ物（画面全体・地図・洞窟・戦い）が横や縦へずれていたら、先頭へもどす。ずれると、左のスティックの矢印が画面の外へ隠れる
   function home() { [document.body, document.getElementById('app')].concat([].slice.call(document.querySelectorAll('.fld,.arena'))).forEach(function (e) { if (e && (e.scrollLeft || e.scrollTop)) { e.scrollLeft = 0; e.scrollTop = 0; } }); }
+  var sig = '';
   K.fit = function () {
     var b = document.body; if (!b) return; if (typing()) return;                  // 文字を入れている間は、キーボードのために動くので さわらない
-    if (window.scrollX || window.scrollY) window.scrollTo(0, 0); home(); K.on = big() || low();
-    if (!K.on) { if (H.classList.contains('kkd')) { H.classList.remove('kkd'); b.style.transform = b.style.transformOrigin = b.style.width = b.style.height = ''; } return; }
-    H.classList.add('kkd'); b.style.width = H.clientWidth + 'px'; b.style.height = (low() ? vv.height : H.clientHeight) + 'px'; b.style.transformOrigin = '0 0'; b.style.transform = 'translate(' + vv.offsetLeft + 'px,' + vv.offsetTop + 'px) scale(' + 1 / vv.scale + ')';
+    if (window.scrollX || window.scrollY) window.scrollTo(0, 0); home(); K.on = big() || low() || wide();
+    if (!K.on) { if (H.classList.contains('kkd')) { H.classList.remove('kkd'); b.style.transform = b.style.transformOrigin = b.style.width = b.style.height = ''; sig = ''; window.dispatchEvent(new Event('resize')); } return; }
+    var z = vv.scale || 1, w = Math.round(vv.width * vv.scale), h = Math.round(low() || wide() ? vv.height * vv.scale : H.clientHeight), t = 'translate(' + vv.pageLeft + 'px,' + vv.pageTop + 'px) scale(' + 1 / z + ')'; H.classList.add('kkd'); b.style.width = w + 'px'; b.style.height = h + 'px'; b.style.transformOrigin = '0 0'; b.style.transform = t; if (sig !== w + 'x' + h) { sig = w + 'x' + h; window.dispatchEvent(new Event('resize')); }
   };
   // 戦いの下の箱（問題と答え）が画面の下で切れる時は、上の戦いの絵を縮めて、箱を必要な高さまで広げる。それでも入らなければ、箱の中を指で動かせるようにする
   var LEAST = 110, raf = 0;                     // LEAST＝戦いの絵に残す高さ
@@ -29,5 +32,5 @@
   function ask() { if (!raf) raf = requestAnimationFrame(K.room); }
   document.addEventListener('DOMContentLoaded', function () { var a = document.getElementById('app') || document.body; new MutationObserver(ask).observe(a, { childList: true, subtree: true }); window.addEventListener('resize', ask); });
   function soon() { clearTimeout(tm); tm = setTimeout(K.fit, 120); }
-  if (vv) { vv.addEventListener('resize', soon); vv.addEventListener('scroll', soon); } window.addEventListener('scroll', soon); document.addEventListener('scroll', function (e) { var t = e.target; if (t === document.body || t.id === 'app' || t.classList && (t.classList.contains('fld') || t.classList.contains('arena'))) soon(); }, true); window.addEventListener('orientationchange', soon); window.addEventListener('pageshow', soon); document.addEventListener('focusout', soon); document.addEventListener('visibilitychange', soon);
+  if (vv) { vv.addEventListener('resize', soon); vv.addEventListener('scroll', soon); } window.addEventListener('scroll', soon); document.addEventListener('scroll', function (e) { var t = e.target; if (t === document.body || t.id === 'app' || t.classList && (t.classList.contains('fld') || t.classList.contains('arena'))) soon(); }, true); window.addEventListener('orientationchange', soon); window.addEventListener('resize', soon); window.addEventListener('pageshow', soon); document.addEventListener('focusout', soon); document.addEventListener('visibilitychange', soon);
 })();
