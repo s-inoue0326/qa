@@ -101,7 +101,11 @@
     if (!u) return null; var im = new Image(); im.src = u; try { await im.decode(); } catch (e) { return null; } var c = document.createElement('canvas'), q = c.getContext('2d'), w = c.width = im.naturalWidth, h = c.height = im.naturalHeight, x0 = w, x1 = 0, y0 = h, y1 = 0; q.drawImage(im, 0, 0); var d = q.getImageData(0, 0, w, h).data;
     for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 20) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return x1 < x0 ? null : { c: c, b: [x0, y0, x1 - x0 + 1, y1 - y0 + 1] };
   }
-  function pic(I, x, y, h) { if (!I) return; g.imageSmoothingQuality = 'high'; g.drawImage(I.c, I.b[0], I.b[1], I.b[2], I.b[3], x, y, I.b[2] * h / I.b[3], h); }
+  // 白い子・黄色い子も白黒の紙で消えないように、まわりに濃いふちを付ける
+  function pic(I, x, y, h) {
+    if (!I) return; g.imageSmoothingQuality = 'high'; var o = Math.max(2, h * 0.013); if (!I.s) { I.s = document.createElement('canvas'); I.s.width = I.c.width; I.s.height = I.c.height; var q = I.s.getContext('2d'); q.drawImage(I.c, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#3a3344'; q.fillRect(0, 0, I.s.width, I.s.height); }
+    for (var i = 0; i < 12; i++) g.drawImage(I.s, I.b[0], I.b[1], I.b[2], I.b[3], x + Math.cos(i * Math.PI / 6) * o, y + Math.sin(i * Math.PI / 6) * o, I.b[2] * h / I.b[3], h); g.drawImage(I.c, I.b[0], I.b[1], I.b[2], I.b[3], x, y, I.b[2] * h / I.b[3], h);
+  }
 
   // 家のプリンターは白黒専用（Brother HL-L2375DW）。色だけに頼らず、濃さ・模様・形でも見分けられるようにする（点検は 紙_*.jpg を白黒にして見る）
   // 前→今：答えが空で ひびの入った灰色のブロックが、答えの入った、花の咲く光るブロックに変わる。字が読めなくても分かるように、形と色で見せる
@@ -126,6 +130,12 @@
   // 完成したビルに住む仲間。ビルの番号で決めるので、毎日・毎週・毎月の紙で同じ子がいる
   function live(D, b) { var l = D.pals; return l.length ? l[b.i % l.length] : null; }
 
+  // 屋上に並ぶ子：主人公、その子の相棒（はじめに選べる4体のだれか。毎日いる）、10階まで積んだビルなら引っ越してきた仲間。y＝足もと、h＝主人公の高さ。幅 w に入らなければ、同じ割合で小さくする
+  function crew(D, live, x, w, y, h) {
+    var l = [[D.hero, 1], [D.mate, 0.8], [live, 0.62]].filter(function (a) { return a[0]; }).map(function (a) { return { I: a[0], h: h * a[1], w: a[0].b[2] * h * a[1] / a[0].b[3] }; }), gap = h * 0.08, all = l.reduce(function (n, a) { return n + a.w; }, gap * (l.length - 1)), k = Math.min(1, w / all), X = x + (w - all * k) / 2;
+    l.forEach(function (a) { pic(a.I, X, y - a.h * k, a.h * k); a.x = X + a.w * k / 2; a.y = y - a.h * k; X += (a.w + gap) * k; }); return live ? l[l.length - 1] : null;
+  }
+
   // ---- 1日 ----
   function drawDay(D) {
     var M = D.M, GY = 2165, hF = 146, tw = 620, tx = 290, i, B = M.all[M.all.length - 1], n = B.l.length, old = M.all.slice(0, -1); ground(GY + 10, 220); base(tx, GY, tw);
@@ -133,7 +143,7 @@
     B.l.forEach(function (f, i) { floor(f, tx, GY - (i + 1) * hF, tw, hF, f.now); });
     var y = GY, run = []; B.l.forEach(function (f) { var r = run[run.length - 1]; if (!r || r.day !== f.day) run.push(r = { day: f.day, n: 0 }); r.n++; });
     run.forEach(function (r) { var h = r.n * hF, on = r.day === D.a; P.line(tx - 26, y - 10, tx - 26, y - h + 10, on ? GO : '#8aa0b2', on ? 14 : 8); if (on) { P.box(tx - 202, y - h / 2 - 42, 162, 84, { f: GO, r: 42 }); text('きょう', tx - 121, y - h / 2 + 2, 46, '#fff'); } else text(+r.day.slice(8) + '日', tx - 112, y - h / 2, 52, '#5d7488'); y -= h; });
-    var top = GY - n * hF; pic(D.hero, tx + tw * (B.full ? 0.12 : 0.42), top - tw * 0.045 - 330, 330); if (B.full) pic(live(D, B), tx + tw * 0.62, top - tw * 0.045 - 230, 230);
+    var top = GY - n * hF; var nw = crew(D, B.full ? live(D, B) : null, tx + 14, tw + 80, top - tw * 0.045, 330); if (nw && M.now.length) { text('ひっこして', Math.min(nw.x, 940), nw.y - 92, 40, GO); text('きたよ！', Math.min(nw.x, 940), nw.y - 42, 40, GO); }
     head(B.full && M.now.length ? '1とう かんせい！' : M.now.length ? 'きょうは ' + M.now.length + 'かい のびた！' : 'きょうも がんばった！', md(D.a), D);
     // きょうやった本とページ、できるようになった問題
     var X = 1070, Y = 300, cw = 526, G = books(M.now.length ? M.now : M.did).slice(0, 6), bl = uniq(M.bloom).slice(0, G.length > 2 ? 1 : 2), ch1 = bl.length > 1 ? 300 : 340, fh = bl.length ? 100 + bl.length * ch1 + 28 : 0, room = (old.length ? 1600 : 1780) - Y - fh, ch = Math.min(G.length < 3 && !bl.length ? 520 : 410, room / Math.max(1, G.length) - 28);
@@ -141,7 +151,7 @@
     if (fh) { P.box(X, Y, cw, fh - 28, { f: '#fffaf0', s: '#ffb400', lw: 8, r: 36 }); text('できるように なった！', X + cw / 2, Y + 56, fit('できるように なった！', cw - 50, 60), '#a84c00'); bl.forEach(function (e, i) { change(e, X + 26, Y + 78 + i * ch1, cw - 40, ch1); }); }
     // 完成したビル（新しい2とう）と、そこに住む仲間。建てているビルの いちばん上には、次に住む仲間を薄く出す（ここまで積むと来る）
     old.slice(-2).forEach(function (b, i) { var x = 1080 + i * 250; b.l.forEach(function (f, j) { small(f, x, GY - 30 - (j + 1) * 33, 165, 33); }); pic(live(D, b), x + 40, GY - 30 - 330 - 122, 118); });
-    if (!B.full && n < 9) { g.globalAlpha = 0.4; pic(live(D, B), tx + tw * 0.38, GY - FLOORS * hF - 172, 170); g.globalAlpha = 1; } garden(M, 110, 1500, GY + 62, 32);
+    if (!B.full && n < 8 && live(D, B)) { g.globalAlpha = 0.4; g.drawImage(live(D, B).c, live(D, B).b[0], live(D, B).b[1], live(D, B).b[2], live(D, B).b[3], tx + 30, GY - FLOORS * hF - 172, live(D, B).b[2] * 170 / live(D, B).b[3], 170); g.globalAlpha = 1; text('10かいまで つむと', tx + 250, GY - FLOORS * hF - 112, 42, '#5d7488', 'left'); text('ひっこして くるよ', tx + 250, GY - FLOORS * hF - 56, 42, '#5d7488', 'left'); } garden(M, 110, 1500, GY + 62, 32);
   }
   // ---- 1週間・1か月 ---- 同じビルを、少しずつ引いて見る。週は階のページまで見え、月は町になる
   function drawTown(D) {
@@ -150,7 +160,7 @@
       var m = Math.min(cols, n - k), gy = y0 + rh * (r + 1) - 40, x0 = (W - m * cw) / 2; ground(gy + 14, week ? 170 : 130); for (var c = 0; c < m; c++, k++) {
         var b = T[k], x = x0 + c * cw + (cw - bw * 1.17) / 2, top = gy - b.l.length * hF; base(x, gy, bw); if (!b.full) for (var i = b.l.length; i < FLOORS; i++) P.box(x + 4, gy - (i + 1) * hF + 3, bw - 8, hF - 6, { s: '#c9d3dc', lw: 3, d: [12, 12] });
         b.l.forEach(function (f, i) { if (big) floor(f, x, gy - (i + 1) * hF, bw, hF, f.now); else small(f.now ? f : Object.assign({}, f, { bk: Object.assign({}, f.bk, { c: light(f.bk.c, 0.5) }) }), x, gy - (i + 1) * hF, bw, hF); });
-        if (b.full) pic(live(D, b), x + bw * 0.55 - ph * 0.45, top - bw * 0.04 - ph, ph); else pic(D.hero, x + bw * 0.55 - ph * 0.35, top - bw * 0.04 - ph, ph);
+        if (k === n - 1) crew(D, b.full ? live(D, b) : null, x - bw * 0.05, bw * 1.25, top - bw * 0.04, ph); else pic(live(D, b), x + bw * 0.55 - ph * 0.45, top - bw * 0.04 - ph, ph);
       }
     }
     var done = T.filter(function (b) { return b.full; }).length; head(week ? '1しゅうかんで ' + M.now.length + 'かい！' : +D.a.slice(5, 7) + '月の まち', week ? md(D.a) + '〜' + md(D.b) : done ? done + 'とう かんせい' : D.a.slice(0, 4) + '年', D);
@@ -174,16 +184,16 @@
   }
 
   // 「アオ」は、名前を付けていない記録の初めの名前なので、紙には出さない
-  // 紙に出す絵 { hero, pals }（v＝その子の記録、art＝data/art.json、C＝core.js、base＝asobu までの道）。pals＝仲間になった順に12体まで（連れて行く仲間を変えても、ビルに住む子は変わらない）
+  // 紙に出す絵 { hero, mate, pals }（v＝その子の記録、art＝data/art.json、C＝core.js、base＝asobu までの道）。mate＝相棒：はじめに選べる4体のうち、いちばん多くの問題をいっしょに解いた子（同じなら先に仲間になった子）を、今の姿で。先頭の子にしないのは、あとから足した ミナモ・シササ を選び直したお子さんがいるため。pals＝相棒のほかの、仲間になった順に12体まで（連れて行く仲間を変えても、ビルに住む子は変わらない）
   function pics(v, art, C, base) {
-    var h = v.hero, D = root.Dress, pal = function (id) { var st = C.stage(v, id) || 1, a = art.starters[id]; return base + (C.isKid(id) || a && st > 1 ? art.kid.joy.replace('{id}', id).replace('{s}', st) : a ? a.joy : art.monster.joy.replace('{id}', id)); };
-    return { hero: base + (h.kind === 'girl' ? art.girl.stand.replace('{c}', D.key({ o: h.wear, h: h.hair })) : art.hero.joy.replace('{o}', D.BOY).replace('{w}', 'w0')), pals: (v.friends && v.friends.length ? v.friends : [v.friend]).filter(Boolean).slice(0, 12).map(pal) };
+    var h = v.hero, D = root.Dress, l = (v.friends && v.friends.length ? v.friends : [v.friend]).filter(Boolean), num = function (id) { return ((h.pal || {})[id] || {}).n || 0; }, mate = l.filter(function (id) { return art.starters[id]; }).reduce(function (a, b) { return !a || num(b) > num(a) ? b : a; }, ''), pal = function (id) { var st = C.stage(v, id) || 1, a = art.starters[id]; return base + (C.isKid(id) || a && st > 1 ? art.kid.joy.replace('{id}', id).replace('{s}', st) : a ? a.joy : art.monster.joy.replace('{id}', id)); };
+    return { hero: base + (h.kind === 'girl' ? art.girl.stand.replace('{c}', D.key({ o: h.wear, h: h.hair })) : art.hero.joy.replace('{o}', D.BOY).replace('{w}', 'w0')), mate: mate ? pal(mate) : '', pals: l.filter(function (id) { return id !== mate; }).slice(0, 12).map(pal) };
   }
   // その日に出す紙の種類。ふだんは1日、日曜は1週間、月の終わりの日は1か月（どの日も1人1枚のまま、だんだんまとまる）
   function kind(day) { return span(day, 'm')[1] === day ? 'm' : span(day, 'w')[1] === day ? 'w' : 'd'; }
   // days＝{ 日: 記録 }、o＝{ day, span: 'd'・'w'・'m', name, pics }。その間に宿題の紙を解いていなければ null
   async function sheet(days, o) {
-    var k = o.span || 'd', r = span(o.day, k); if (r[1] > o.day) r[1] = o.day; if (!Object.keys(days).some(function (d) { return d >= r[0] && d <= r[1] && has(days[d]); })) return null; var p0 = o.pics || {}, M = make(days, r[0], r[1]), im = await Promise.all([p0.hero].concat(p0.pals || []).map(load)), D = { M: M, a: r[0], b: r[1], span: k, name: o.name === 'アオ' ? '' : o.name, hero: im[0], pals: im.slice(1).filter(Boolean) };
+    var k = o.span || 'd', r = span(o.day, k); if (r[1] > o.day) r[1] = o.day; if (!Object.keys(days).some(function (d) { return d >= r[0] && d <= r[1] && has(days[d]); })) return null; var p0 = o.pics || {}, M = make(days, r[0], r[1]), im = await Promise.all([p0.hero, p0.mate].concat(p0.pals || []).map(load)), D = { M: M, a: r[0], b: r[1], span: k, name: o.name === 'アオ' ? '' : o.name, hero: im[0], mate: im[1], pals: im.slice(2).filter(Boolean) };
     var paper = K4.Paper({ ruby: true, foot: '', by: '', bare: 1 }), pages = await paper.run(async function (p) { P = p; g = p.g; (k === 'd' ? drawDay : drawTown)(D); }); return { pages: pages, blob: await K4.pdf(pages), M: M };
   }
   var Kabe = { make: make, kind: kind, label: label, from: from, span: span, pics: pics, sheet: sheet, has: has };
