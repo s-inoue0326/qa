@@ -93,7 +93,7 @@
       var b = document.createElement('div'); b.className = 'ar-b tc-dv'; b.innerHTML = arrow('M5 5l7 7 7-7M5 13l7 7 7-7', 'もぐる'); A.pad.el.appendChild(b); function set(v) { return function (e) { e.stopPropagation(); if (e.cancelable) e.preventDefault(); dn = v; b.classList.toggle('on', v); if (v) { A.pad.used = true; try { b.setPointerCapture(e.pointerId); } catch (x) {} } }; }
       b.addEventListener('pointerdown', set(true)); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (k) { b.addEventListener(k, set(false)); });
     }
-    function key(e) { if (!A || !A.pad.el.isConnected) return root.removeEventListener('keydown', key), root.removeEventListener('keyup', key); if (e.key === 'v') kv = e.type === 'keydown' && !e.ctrlKey && !e.metaKey; }
+    function key(e) { if (!A || !A.pad.el.isConnected) return root.removeEventListener('keydown', key), root.removeEventListener('keyup', key); if (e.key === 'v' || e.key === 'V') kv = e.type === 'keydown' && !e.ctrlKey && !e.metaKey; }
     function down() { var l = navigator.getGamepads ? navigator.getGamepads() : [], r = dn || kv; for (var i = 0; i < l.length; i++) { var g = l[i]; if (g && g.connected && [6, 7].some(function (n) { return g.buttons[n] && g.buttons[n].pressed; })) r = true; } return r; }
     // 海の中で「たたく」：あわが 広がる（まわりの海そうは tochi.js の rustle が ゆらす）
     U.foam = function () { if (!A || o.still) return; var p = A.player; bub.forEach(function (b, i) { var a = i / BN * 6.283; b.x = p.x + Math.cos(a) * 1.7; b.z = p.z + Math.sin(a) * 1.7; b.y = p.y + 0.5 + i % 4 * 0.25; b.s = 0.09 + i % 3 * 0.05; b.l = 1.1; b.v = 1.6; }); };
@@ -106,7 +106,8 @@
       function ok(a, d) { for (var j = 0; j < 6; j++) for (var q = 0.7; q < d; q += 0.45) { var c = Math.cos(a) * q, w = (j >> 1) - 1, y0 = p.y + (j & 1 ? 1.35 : 0.35), y = y0 + (hd + Math.sin(a) * d - y0) * q / d; if (top(Math.floor(p.x + Math.sin(yaw) * c + Math.cos(yaw) * w * 0.55), Math.floor(p.z + Math.cos(yaw) * c - Math.sin(yaw) * w * 0.55)) > y) return false; } return true; }
       var yaw = A.cam.yaw, l = [6.4, 4.8, 3.4], i, a; for (i = 0; i < 3; i++) { a = Math.asin(clamp((SEA - 0.55 - hd) / l[i], 0.03, 0.6)); if (i === 0) a = Math.min(a, 0.36); if (ok(a, l[i])) return { pitch: a, dist: l[i] }; } for (i = 0; i < 4; i++) for (a = 0.25; a < 1.2; a += 0.15) if (hd + Math.sin(a) * (6.4 - i * 1.2) < SEA - 0.4 && ok(a, 6.4 - i * 1.2)) return { pitch: a, dist: 6.4 - i * 1.2 }; return null;
     }
-    U.off = function () { dive(false); if (U.on) label(false); U.on = false; A = null; bm.visible = false; fish.forEach(function (m) { m.visible = false; }); };
+    U.close = function (q) { return SH.some(function (s) { return !got[s.i] && Math.hypot(q.x - s.x, q.z - s.z) < 8; }) || Math.hypot(q.x - SHIP.x - 0.5, q.z - SHIP.z - 0.5) < 9; };   // 貝・船のそば：「海の家へ」を出さない（「開ける」と まちがえないように）
+    U.off = function () { dn = kv = false; root.removeEventListener('keydown', key); root.removeEventListener('keyup', key); dive(false); if (U.on) label(false); U.on = false; A = null; bm.visible = false; fish.forEach(function (m) { m.visible = false; }); };
     U.tick = function (dt) {
       if (A) { var pq = A.player; SH.forEach(function (s) { s.b.visible = !got[s.i] && Math.hypot(pq.x - s.x, pq.z - s.z) > 5; }); sp.visible = cb.visible && Math.hypot(pq.x - SHIP.x - 0.5, pq.z - SHIP.z - 0.5) > 6; }   // そばでは 光の柱を消す（体が すけて見えないように）
       t += dt; if (!A) return; var p = A.player, sea = p.x > X0 - 10 && p.x < 200 && Math.abs(p.z) < 120, hd = p.y + 1.35; if (p.x > 200 || p.x < X0) { if (U.on) { U.on = false; label(false); if (A.hito) { A.hito.n.rotation.x = 0; A.hito.n.position.z = 0; } } }
