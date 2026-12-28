@@ -19,7 +19,7 @@ s = C.newSave(1); s.hero.now = 1; if (Kai.level(s, R.learn) !== 1) ng('1年の�
 for (i = 0; i < 20; i++) Kai.done(s, false, 'd'); if (Kai.level(s, R.learn) !== 2) ng('下がるのは1つまで'); for (i = 0; i < 30; i++) Kai.done(s, true, 'd'); if (Kai.level(s, R.learn) !== 4) ng('上がるのは1つまで'); s.small = { adv: 1, lv: { kazu: 0 } }; if (Kai.level(s, R.learn) !== 0) ng('5・6さい に計算');
 
 // 買う・持ち替える
-s = C.newSave(2); s.coin = 1e5; if (C.buy(s, G.find(R.items, 'w12'))) ng('レベルが足りないのに買えた'); s.hero.lv = 100; var c = s.coin; if (!C.buy(s, G.find(R.items, 'w16')) || s.coin !== c - G.find(R.items, 'w16').coin || s.hero.w !== 'w16') ng('買う'); if (C.buy(s, G.find(R.items, 'w16')) || s.coin !== c - G.find(R.items, 'w16').coin) ng('同じ物を2回買えた');
+s = C.newSave(2); s.coin = 1e5; if (C.buy(s, G.find(R.items, 'w12'))) ng('レベルが足りないのに買えた'); s.hero.lv = R.level.max; var c = s.coin; if (!C.buy(s, G.find(R.items, 'w16')) || s.coin !== c - G.find(R.items, 'w16').coin || s.hero.w !== 'w16') ng('買う'); if (C.buy(s, G.find(R.items, 'w16')) || s.coin !== c - G.find(R.items, 'w16').coin) ng('同じ物を2回買えた');
 if (!C.wear(s, G.find(R.items, 'w0')) || s.hero.w !== 'w0' || !C.wear(s, G.find(R.items, 'w16')) || C.wear(s, G.find(R.items, 'w5'))) ng('持ち替え'); if (C.nextItem(s, 'w').id !== 'w12') ng('おすすめ');
 s = C.newSave(3); delete s.have; s.hero.w = 'w3'; s.hero.a = 'a3'; C.upgrade(s); if (['w0', 'w13', 'w14', 'w1', 'w2', 'w7', 'w3', 'a1', 'a2', 'a3'].some(function (x) { return !s.have[x]; }) || s.have.w15 || s.have.w8 || s.have.a4) ng('前の記録の引きつぎ ' + Object.keys(s.have));
 // 武器の強さは、レベルの順に必ず上がり、前からある武器の間に入る
