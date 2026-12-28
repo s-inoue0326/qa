@@ -31,7 +31,7 @@
   function db(mode, f) {
     return new Promise(function (ok, ng) {
       var q = indexedDB.open(DB, 1); q.onupgradeneeded = function () { q.result.createObjectStore(ST); }; q.onerror = function () { ng(q.error); };
-      q.onsuccess = function () { var d = q.result, t = d.transaction(ST, mode), r = f(t.objectStore(ST)); t.oncomplete = function () { d.close(); ok(r.result); }; t.onerror = t.onabort = function () { d.close(); ng(t.error); }; };
+      q.onsuccess = function () { var d = q.result, t, r; try { t = d.transaction(ST, mode); r = f(t.objectStore(ST)); } catch (e) { d.close(); return ng(e); } t.oncomplete = function () { d.close(); ok(r.result); }; t.onerror = t.onabort = function () { d.close(); ng(t.error); }; };
     });
   }
   function draw(w, W, H) { return '<svg class="hon-w" viewBox="0 0 ' + (W || 300) + ' ' + (H || 200) + '" aria-hidden="true">' + w.map(function (l) { return '<path d="M' + l.map(function (p) { return p[0] + ' ' + p[1]; }).join('L') + (l.length < 2 ? 'h.1' : '') + '"/>'; }).join('') + '</svg>'; }
@@ -99,12 +99,12 @@
     // 中継に写真を見てもらう。使えない時は null（おうちの人が決める）
     function see(c) { return Promise.resolve(E.reach()).then(function (y) { return y ? Promise.race([E.call('hoShelf', [{ img: P.jpg(c, 1500) }]), new Promise(function (ok) { setTimeout(ok, 45000); })]) : null; }).then(function (r) { return r && Array.isArray(r.l) ? r : null; }).catch(function (e) { console.error(e); return null; }); }
     async function took(c) {
-      var me = E.at(), y = small(), f = root.Scan.cover(c, c.width, c.height), r = null, got = y, R = y ? null : see(c).then(function (z) { r = z; got = true; if (on1 && many() && me === E.at()) P.close(); }), on1 = false, a;
+      var me = E.at(), y = small(), f = root.Scan.cover(c, c.width, c.height), r = null, got = y, R = y ? null : see(c).then(function (z) { r = z; got = true; if (on1 && many() && me === E.at() && P.close) P.close(); }), on1 = false, a;
       function many() { return !!r && (r.l.length > 1 || r.l.length === 1 && r.face === 'se'); }
       async function look() { if (got) return true; var w = pop('<h2>本を見ているよ</h2><div class="hm-th"><i></i><i></i><i></i></div><div class="row c"><button data-no data-ic="✋">やめる</button></div>'), z = await Promise.race([R, new Promise(function (ok) { when(w, '[data-no]', function () { ok('no'); }); })]); w.remove(); return z !== 'no' && me === E.at(); }
       // 四角が見つからない時は、何が写っているかを先に見てもらう。見つかった時は、角を確かめている間に見てもらう
       if (!f) { if (!await look()) return; if (many()) return list(c, r); if (r && !r.face && !r.l.length) return bad('none', take); }
-      on1 = true; a = await P.adjust(c, { q: f ? f.q : r && r.l[0] ? boxq(r.l[0].box) : null }); on1 = false; if (me !== E.at() || !a) return;
+      on1 = true; a = await P.adjust(c, { q: f ? f.q : r && r.l[0] ? boxq(r.l[0].box) : null, live: function () { return me === E.at(); } }); on1 = false; if (me !== E.at() || !a) return;
       if (a === 're') { if (!P.live()) return $('#ha').click(); var c2 = await P.camera({ t: '本を写してね' }); if (me === E.at() && c2 && c2 !== 'ng') await took(c2); return; }
       if (!await look()) return; if (many()) return list(c, r);
       var x = await P.cut(c, a.q), z = r && r.l[0]; c.width = 0; if (me !== E.at() || !y && !await allow(z) || me !== E.at()) return;
@@ -161,7 +161,7 @@
       when(o, '[data-mn]', function () { shut(); mon.meet(b, open); }); when(o, '[data-tk]', function () { shut(); talked(v); });
       when(o, '[data-r]', function () { b[4]++; E.save(); shut(); book(b); });
       shoot($('.hon-il', o), '表紙を写してね', async function retake(c) {
-        if (typeof c === 'string') { shut(); return bad(c, retake); } var a = await P.adjust(c, {}); if (me !== E.at() || !a) return; if (a === 're') return $('.hon-il input', o) && $('.hon-il input', o).click(); var x = await P.cut(c, a.q); try { await put(b, { img: x.img }); b[3] = x.color; await E.save(); } catch (e) { console.error(e); return E.ask('残せなかったよ<br>もう一度やってね', ['わかった']); } if (me !== E.at()) return; shut(); open();
+        if (typeof c === 'string') { shut(); return bad(c, retake); } var a = await P.adjust(c, { live: function () { return me === E.at(); } }); if (me !== E.at() || !a) return; if (a === 're') return $('.hon-il input', o) && $('.hon-il input', o).click(); var x = await P.cut(c, a.q); try { await put(b, { img: x.img }); b[3] = x.color; await E.save(); } catch (e) { console.error(e); return E.ask('残せなかったよ<br>もう一度やってね', ['わかった']); } if (me !== E.at()) return; shut(); open();
       });
       when(o, '[data-d]', async function () { shut(); if (await E.ask('この本を本だなから出す？', ['やめる', '出す']) !== 1 || me !== E.at()) return; var l = E.s().hon.l, at = l.indexOf(b); Hon.del(E.s(), b); if (await E.save() === false) { l = E.s().hon.l; if (at >= 0) l.splice(at, 0, b); return E.ask('出せなかったよ<br>もう一度やってね', ['わかった']); } wipe(b); if (me === E.at()) open(); });   // 残せたと分かってから、写真と言葉を消す
     }
