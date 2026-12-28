@@ -485,12 +485,16 @@
     // ---- 会話の場面（1日1話）。どれを選んだかは残さない。s.kaiwa＝n 場面ごとの回数・d 最後に聞いた日・id その場面・p そのひとこと・ask まだ「やってみた？」と聞いていない・y やってみた数・no まだの数 ----
     // ---- おすすめの設定（学年・年齢を選ぶだけ）。中身は rules.json の osusume。算数・漢字の始める所は、もう決めてある記録では変えない（keep） ----
     C.osusume = function (s, key, calm, Small) {
-      var o = R.osusume[key], keep = !!s.hero.grade && !s.small;
+      var o = R.osusume[key], keep = !!s.hero.grade && !s.small, cp = function (v) { return v == null ? null : JSON.parse(JSON.stringify(v)); };
+      // 小さい子用と小学生用を行き来した時は、前の側（段・毎日の計画・算数と漢字の場所）を s.osK に控え、もどした時に続きからにする（12-28、設定が変わって5歳用の段が消えたため）
+      var k0 = s.small ? 'y' + s.small.age : s.hero.grade ? 'g' : '', k1 = o.small ? 'y' + o.small : 'g', old = null, HG = ['grade', 'from', 'base', 'adv', 'now', 'bad', 'run', 'pass', 'up'];
+      if (k0 && k0 !== k1) { s.osK = s.osK || {}; s.osK[k0] = { small: cp(s.small), grade: cp(s.grade), hg: HG.reduce(function (h, k) { h[k] = cp(s.hero[k]); return h; }, {}) }; old = s.osK[k1]; }
       if (!keep) { C.setMath(s, o.math, 1); C.setKanji(s, o.kanji, 0); C.initSub(s, o.math); if (o.kana != null) C.setKana(s, o.kana); }
       C.setAns(s, o.ans); s.opt.mode = o.mode; s.opt.len = 0; /* 時間で区切らない（本人 12-27） */ ['slow', 'wait', 'free', 'still', 'low', 'calm'].forEach(function (k) { s.opt[k] = k === 'slow' && !!o.slow || !!calm; }); s.opt.yomi = !!o.yomi; s.opt.noauto = true;   // noauto＝オートのボタンを出さない（だれでも。大人が出せる）
       if (o.school) { s.pack = s.pack || { g: 0, st: {} }; s.pack.g = o.school; }
       if (o.small) { s.small = s.small && s.small.age === o.small ? s.small : Small.start(o.small); (s.san = s.san || {}).on = 0; if (s.small.adv) s.opt.auto = true; } else if (s.small) { delete s.small; if (s.san) delete s.san.on; }
-      return keep;
+      if (old) { if (old.small) s.small = cp(old.small); if (old.grade) s.grade = cp(old.grade); HG.forEach(function (k) { if (old.hg[k] == null) delete s.hero[k]; else s.hero[k] = cp(old.hg[k]); }); }
+      return keep || !!old;
     };
     C.kaiwaOver = function (s, day) { return !!s.kaiwa && s.kaiwa.d === day; };
     C.kaiwaNext = function (s, L, day) { var k = s.kaiwa || { n: {} }, best = L[0]; if (k.d === day) return L.filter(function (e) { return e.id === k.id; })[0] || best; L.forEach(function (e) { if ((k.n[e.id] || 0) < (k.n[best.id] || 0)) best = e; }); return best; };   // 聞いた回数が少ない物から。同じ日は同じ話
