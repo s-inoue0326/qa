@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   var K = window.Kumu, T = window.GM_THREE.THREE, $ = function (i) { return document.getElementById(i); }, still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  function E(u) { return (window.IMG || {})[u] || u; }   // 絵を1つにまとめた時は そこから
   function F(s) { return s.replace(/([一-龠々]+)《(.+?)》/g, '<ruby>$1<rt>$2</rt></ruby>'); }
   function yomi(s) { return s.replace(/[一-龠々]+《(.+?)》/g, '$1'); }
   var COL = { 1: '#ffd36b', 2: '#6cc7a1', 3: '#f0925a', 4: '#7aa8ec' }, G = [0.55, 0.42];
@@ -40,7 +41,7 @@
   var deco = new T.Group(), mark = new T.Group(); S.add(deco, mark);
   var ie = new T.Group(), plot = new T.Group(), ghostAll = new T.Group(); S.add(ie, plot, ghostAll);
   var gm = new T.MeshBasicMaterial({ transparent: true, opacity: 0.55, color: '#fff' }), gh = new T.Mesh(GEO[1], gm); gh.visible = false; S.add(gh);
-  var mon = new T.Sprite(new T.SpriteMaterial({ transparent: true, alphaTest: 0.3 })); mon.center.set(0.5, 0.03); S.add(mon); var TX = {}; K.LIST.forEach(function (o) { ['idle', 'joy'].forEach(function (k) { var t = new T.TextureLoader().load(o.id + '_smile_' + k + '.webp', wake); t.colorSpace = T.SRGBColorSpace; TX[o.id + k] = t; }); });
+  var mon = new T.Sprite(new T.SpriteMaterial({ transparent: true, alphaTest: 0.3 })); mon.center.set(0.5, 0.03); S.add(mon); var TX = {}; K.LIST.forEach(function (o) { ['idle', 'joy'].forEach(function (k) { var t = new T.TextureLoader().load(E(o.id + '_smile_' + k + '.webp'), wake); t.colorSpace = T.SRGBColorSpace; TX[o.id + k] = t; }); });
 
   /* ---- 状態 ---- */
   var drag = null;
@@ -84,7 +85,7 @@
     }
     [].forEach.call($('dai').children, function (b) { if (b.dataset.a) b.onclick = function () { act(b.dataset.a); }; });
   }
-  function kao() { $('kao').innerHTML = K.LIST.map(function (o, i) { return '<button class="' + (i === cur ? 'on' : '') + (fin[i] ? ' done' : '') + '" aria-label="' + o.name + 'の注文"><img src="' + o.id + '_smile_idle.webp" alt="">' + (o.free ? 'じゆう' : '★★★'.slice(0, i + 1)) + '</button>'; }).join(''); [].forEach.call($('kao').children, function (b, i) { b.onclick = function () { if (i !== cur) start(i); }; }); }
+  function kao() { $('kao').innerHTML = K.LIST.map(function (o, i) { return '<button class="' + (i === cur ? 'on' : '') + (fin[i] ? ' done' : '') + '" aria-label="' + o.name + 'の注文"><img src="' + E(o.id + '_smile_idle.webp') + '" alt="">' + (o.free ? 'じゆう' : '★★★'.slice(0, i + 1)) + '</button>'; }).join(''); [].forEach.call($('kao').children, function (b, i) { b.onclick = function () { if (i !== cur) start(i); }; }); }
   function draw() { rebuild(); zu(); dai(); kao(); }
   function act(a) {
     if (a[0] === 'p') { sel = +a[1]; tool = 'oku'; dai(); }
