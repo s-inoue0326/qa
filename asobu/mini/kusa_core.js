@@ -26,7 +26,7 @@
   function kid(k) { return { ne: 'ねっこ', ha: 'はっぱ' }[k] || kana(P[k][0]); }   // 5・6さい向けの よび方
   function kana(s) { return s.replace(/[一-龥々]+《([^》]+)》/g, '$1'); }
   // 手がかりの出し方：k・a＝名前と光の柱、b＝名前と はたらき、c・d＝はたらきだけ。[はじめの強さ, 高さを教えるまでの秒, 光の柱までの秒]
-  var LEV = { k: [2, 0, 0], a: [2, 0, 0], b: [0, 20, 45], c: [0, 35, 80], d: [0, 50, 110] };
+  var LEV = { k: [2, 0, 0], a: [2, 0, 0], b: [0, 15, 40], c: [0, 20, 60], d: [0, 30, 75] };
   function help(lv, t, n) { var l = LEV[lv]; return Math.max(l[0], t > l[2] || n > 1 ? 2 : t > l[1] || n > 0 ? 1 : 0); }
   function where(now, to) { return to === 9 ? now === 9 ? 'この 部屋《へや》の 中《なか》' : '葉《は》の 中《なか》' : now === 9 ? '葉《は》の 外《そと》' : to > now ? 'もっと 上《うえ》の ほう' : to < now ? 'もっと 下《した》の ほう' : 'この 高《たか》さの どこか'; }
   function lead(lv, k, s, now) {
@@ -34,7 +34,7 @@
     if (lv === 'k') return ['<b>' + a + '</b>の ところへ いこう', '光《ひか》る はしらが めじるし'];
     if (lv === 'a') return ['<b>' + a + '</b>へ 行《い》こう', q[1]];
     if (lv === 'b') return ['<b>' + a + '</b>を さがそう', q[1] + (s ? '。' + far : '')];
-    return [k === 'ten' ? '3びきの 中《なか》で、<b>昆虫《こんちゅう》</b>は どれ？' : k === 'ryoku' ? '葉《は》を <b>緑《みどり》</b>に 見《み》せて いる つぶは どこ？' : (/ ところ$/.test(q[1]) ? q[1].replace(/ ところ$/, ' のは') : q[1] + 'は') + ' どこ？', s ? far : q[3] === 9 && now !== 9 ? '葉《は》の 中《なか》へ 入《はい》って さがそう' : '台《だい》に とびのって 答《こた》えよう'];
+    return [k === 'ten' ? '3びきの 中《なか》で、<b>昆虫《こんちゅう》</b>は どれ？' : k === 'ryoku' ? '葉《は》を <b>緑《みどり》</b>に 見《み》せて いる つぶは どこ？' : (/ ところ$/.test(q[1]) ? q[1].replace(/ ところ$/, ' のは') : q[1] + 'は') + ' どこ？', s ? far : q[3] === 9 && now !== 9 ? '葉《は》の 中《なか》へ 入《はい》って さがそう' : '答《こた》えの 台《だい》の 上《うえ》で 止《と》まろう'];
   }
   root.KusaCore = { P: P, R: R, make: make, kana: kana, kid: kid, help: help, lead: lead, where: where }; if (typeof module !== 'undefined') module.exports = root.KusaCore;
 })(typeof window === 'undefined' ? globalThis : window);

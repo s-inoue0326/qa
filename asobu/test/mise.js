@@ -9,7 +9,7 @@ Object.keys(prices).map(Number).forEach(function (p) {
   for (var lv = 0; lv <= 4; lv++) for (i = 0; i < 300; i++) {
     var z = i % 5, q = Kai.make(lv, p, r, { lv: { kazu: z } }, 1);
     if (lv === 0) { if (q.kind !== 'fuku' || q.n < 1 || q.n > 8 || !Kai.ok(q, q.n) || Kai.ok(q, q.n + 1)) ng('ふくろ ' + p); continue; }
-    if (q.kind === 'dasu') { var k = Kai.parts(p); if (k[0] * 100 + k[1] * 10 + k[2] !== p || k.some(function (x) { return x > 12; }) || !Kai.ok(q, p) || Kai.ok(q, p + 1)) ng('ちょうど ' + p); }
+    if (q.kind === 'dasu') { var k = Kai.parts(p), cc = Kai.coins(p); if (k[0] * cc[0] + k[1] * cc[1] + k[2] * cc[2] !== p || k.some(function (x) { return x > 12; }) || !Kai.ok(q, p) || Kai.ok(q, p + 1)) ng('ちょうど ' + p); }
     else if (q.give <= p || q.a !== q.give - p || q.op.length !== 4 || new Set(q.op).size !== 4 || q.op.filter(function (v) { return Kai.ok(q, v); }).length !== 1 || q.op.some(function (v) { return v <= 0 || v % 1; })) ng('おつり ' + p + JSON.stringify(q));
     if (q.kind === 'tsuri' && p % 100 === 0 && q.give % 500) ng('おつり：ちょうど出せるのに多く出している ' + p + '→' + q.give);
   }
@@ -19,11 +19,16 @@ s = C.newSave(1); s.hero.now = 1; if (Kai.level(s, R.learn) !== 1) ng('1年の�
 for (i = 0; i < 20; i++) Kai.done(s, false, 'd'); if (Kai.level(s, R.learn) !== 2) ng('下がるのは1つまで'); for (i = 0; i < 30; i++) Kai.done(s, true, 'd'); if (Kai.level(s, R.learn) !== 4) ng('上がるのは1つまで'); s.small = { adv: 1, lv: { kazu: 0 } }; if (Kai.level(s, R.learn) !== 0) ng('5・6さい に計算');
 
 // 買う・持ち替える
-s = C.newSave(2); s.coin = 1e5; if (C.buy(s, G.find(R.items, 'w12'))) ng('レベルが足りないのに買えた'); s.hero.lv = 100; var c = s.coin; if (!C.buy(s, G.find(R.items, 'w16')) || s.coin !== c - 220 || s.hero.w !== 'w16') ng('買う'); if (C.buy(s, G.find(R.items, 'w16')) || s.coin !== c - 220) ng('同じ物を2回買えた');
+s = C.newSave(2); s.coin = 1e5; if (C.buy(s, G.find(R.items, 'w12'))) ng('レベルが足りないのに買えた'); s.hero.lv = R.level.max; var c = s.coin; if (!C.buy(s, G.find(R.items, 'w16')) || s.coin !== c - G.find(R.items, 'w16').coin || s.hero.w !== 'w16') ng('買う'); if (C.buy(s, G.find(R.items, 'w16')) || s.coin !== c - G.find(R.items, 'w16').coin) ng('同じ物を2回買えた');
 if (!C.wear(s, G.find(R.items, 'w0')) || s.hero.w !== 'w0' || !C.wear(s, G.find(R.items, 'w16')) || C.wear(s, G.find(R.items, 'w5'))) ng('持ち替え'); if (C.nextItem(s, 'w').id !== 'w12') ng('おすすめ');
 s = C.newSave(3); delete s.have; s.hero.w = 'w3'; s.hero.a = 'a3'; C.upgrade(s); if (['w0', 'w13', 'w14', 'w1', 'w2', 'w7', 'w3', 'a1', 'a2', 'a3'].some(function (x) { return !s.have[x]; }) || s.have.w15 || s.have.w8 || s.have.a4) ng('前の記録の引きつぎ ' + Object.keys(s.have));
 // 武器の強さは、レベルの順に必ず上がり、前からある武器の間に入る
-var W = C.items('w'); W.forEach(function (x, j) { if (j && (x.v < W[j - 1].v || x.lv < W[j - 1].lv || x.coin < W[j - 1].coin)) ng('武器の順 ' + x.id); }); if (W[W.length - 1].id !== 'w12') ng('いちばん強い武器が変わった');
+var W = C.items('w'), top = 0; W.forEach(function (x, j) { if (j && (x.v < W[j - 1].v || x.lv < W[j - 1].lv)) ng('武器の順 ' + x.id); if (x.day > 2.5) return; if (x.coin < top) ng('値段の順 ' + x.id); top = x.coin; });
+// レベルの上限が999になった時：買えるレベルが順に広がり、値段は5けたまで
+(function () { var R9 = J('data/rules.json'); R9.level.max = 999; var C9 = require('../js/core.js').make(R9, G, A, require('../js/kyouka.js')), W9 = C9.items('w'); W9.forEach(function (x, j) { if (j && x.lv < W9[j - 1].lv || x.coin > 99999) ng('999の武器 ' + x.id + ' ' + x.lv + ' ' + x.coin); }); if (W9[W9.length - 1].lv < 900) ng('999まで広がっていない'); if (process.argv[2] === 'hyou') R9.items.forEach(function (x) { if (x.coin) console.log('| ' + [x.name, G.find(R.items, x.id).lv, x.lv, x.coin, x.day || '半日もかからない'].join(' | ') + ' |'); }); })();
+[1, 15, 50, 100].forEach(function (l) { var t = C.newSave(1); t.coin = 1e6; t.hero.lv = l; if (C.innFee(t) !== 6 + l) ng('宿代 ' + l + ' ' + C.innFee(t)); });
+// 値段：その時いちばんよい物が、レベル8からは 1日にかせぐコイン（nedan.base）の1.5日分より安くならない。はした金で買えない（本人 2026-12-28）
+R.items.forEach(function (x) { if (x.lv >= 8 && x.coin < 1.45 * R.nedan.base * C.coinMul(x.lv)) ng('安すぎる ' + x.id + ' ' + x.coin); if (x.coin && x.coin > 30 && !x.day) ng('day が無い ' + x.id); }); if (W[W.length - 1].id !== 'w12') ng('いちばん強い武器が変わった');
 
 // 道具：手番・問題・ランプを変えない、1つの戦いで2つまで、MPの物は1つまで、外れても力の木の実は残る、掛け合わせない
 s = C.newSave(4); s.friend = 'p1'; s.friends = ['p1']; s.hero.lv = 20; s.tool = { big: 3, mizu: 2, mamori: 5, chikara: 5 }; s.pot = 3; var bs = C.bossId(s), B = C.startBattle(s, 7, bs, false), L = JSON.stringify(B.lamp), t0 = B.turn;
@@ -35,8 +40,19 @@ s.tool.mizu = 1; s.hurt.hero = 50; s.tire.hero = 9; if (!C.takeTool(s, 'big') ||
 s.coin = 100; s.pot = 9; if (C.buyTool(s, 'pot', 1)) ng('持てる数'); s.tool.mizu = 0; if (!C.buyTool(s, 'mizu', 1) || C.buyTool(s, 'mizu', 1) || s.coin !== 40) ng('道具を買う');
 // ごはん：強さは変わらない、1日の数、好物、ハートはへらない、コインが足りなければ何も起きない
 s = C.newSave(3); s.friend = 'p1'; s.friends = ['p1']; s.coin = 1000; var st0 = JSON.stringify([C.heroStats(s), C.friendStats(s, 'p1'), s.hero.exp]), last = 0, dd; if (R.food.list.reduce(function (l, f) { return l.concat(f.type, f.also || []); }, []).sort().join() !== C.TYPES.slice().sort().join()) ng('どの属性にも好物が1つ');
-for (dd = 0; dd < 12; dd++) for (i = 0; i < 5; i++) { var cc = s.coin, o = C.feed(s, 'p1', i % 2 ? 'g3' : 'g0', 'd' + dd); if (!!o !== i < R.food.perDay || !o && s.coin !== cc) ng('1日の数 ' + dd + ' ' + i); if (C.hearts(s, 'p1') < last) ng('ハートがへった'); last = C.hearts(s, 'p1'); }
-if (last !== R.food.lv.length || JSON.stringify([C.heroStats(s), C.friendStats(s, 'p1'), s.hero.exp]) !== st0) ng('ごはんで強さが変わった・ハートがたまらない ' + last); s.coin = 1; if (C.feed(s, 'p1', 'g0', 'z') || s.coin !== 1) ng('コイン不足のごはん'); s.coin = 99; if (C.feed(s, 'p9', 'g0', 'z') || s.coin !== 99) ng('いない子のごはん');
+var K = R.food, u, wild = function () { return C.startBattle(s, 1, 'e11', true); };
+s.gohan = null; for (i = 0; i < K.hold; i++) if (!C.buyGohan(s, i % 2 ? 'g3' : 'g0')) ng('ごはんを買う'); dd = s.coin; if (C.buyGohan(s, 'g0') || s.coin !== dd || C.gohanN(s) !== K.hold) ng('持てる数をこえた');
+if (C.belly(s, 'p1') !== K.belly.start || !C.canEat(s, 'g3') || C.canRen(s, { hero: { hp: 1 }, friend: { hp: 1 } })) ng('はじめは半分で、食べられて、連携わざは出ない'); s.naka = { p1: { n: 0, b: K.belly.max } }; if (C.canEat(s, 'g3')) ng('満タンで食べられる'); s.naka.p1.b--; if (!C.canEat(s, 'g3')) ng('少しすいたのに食べられない');
+for (dd = 0; C.gohanN(s); dd++) { s.naka = s.naka || { p1: { n: 0 } }; s.naka.p1.b = 0; s.hurt.hero = 50; u = C.eat(s, C.gohanN(s, 'g3') ? 'g3' : 'g0'); if (!u || C.belly(s, 'p1') !== K.belly.meal || !u.hp || s.hurt.hero >= 50) ng('食べる・回復 ' + dd); if (C.hearts(s, 'p1') < last) ng('ハートがへった'); last = C.hearts(s, 'p1'); }
+if (last !== K.lv.length || JSON.stringify([C.heroStats(s), C.friendStats(s, 'p1'), s.hero.exp]) !== st0) ng('ごはんで強さが変わった・ハートがたまらない ' + last);
+// おなか：次の日は1回分だけ（何日休んでも）、0より下がらない、ハートはへらない
+s.haraD = null; C.haraDay(s, '2027-01-05'); u = C.belly(s, 'p1'); C.haraDay(s, '2027-01-05'); C.haraDay(s, '2027-01-03'); if (C.belly(s, 'p1') !== u) ng('同じ日・前の日にへった'); C.haraDay(s, '2027-02-01'); if (C.belly(s, 'p1') !== u - K.belly.day) ng('次の日のおなか'); for (i = 0; i < 9; i++) C.haraDay(s, '2027-03-0' + (i + 1)); if (C.belly(s, 'p1') !== 0 || !C.hungry(s) || C.hearts(s, 'p1') !== last) ng('おなかの下限・ハート');
+// 木の実：おなかが0・ごはんなし・買えるコインなしの時だけ。ハートは増えない
+s.coin = 500; if (C.eat(s, 'ki')) ng('コインがあるのに木の実'); s.coin = 1; u = C.eat(s, 'ki'); if (!u || u.up || C.belly(s, 'p1') !== K.ki.meal || C.eat(s, 'ki') || s.coin !== 1) ng('木の実'); if (C.buyGohan(s, 'g0') || s.coin !== 1) ng('コイン不足のごはん');
+// 連携わざ：1回の戦いで1回、おなかが0なら出ない、倍率は大きい1つだけ、ためた力は残る
+var bb = wild(); if (!C.canRen(s, bb)) ng('連携わざが出ない'); bb.ren = 1; if (C.canRen(s, bb)) ng('2回出せる'); delete bb.ren; s.naka.p1.b = 0; if (C.canRen(s, bb)) ng('おなかがすいたまま出せる'); s.naka.p1.b = 4;
+var dmg = function (o, act) { var B2 = JSON.parse(JSON.stringify(bb)); B2.enemy.hp = B2.enemy.s.hp = 99999; Object.assign(B2, o); G.step(R, B2, Object.assign({ hero: C.renMove(s, B2, 'hero'), friend: C.renMove(s, B2, 'friend') }, act), function () { return .5; }); return [99999 - B2.enemy.hp, B2]; }, h0 = dmg({}, {})[0], h1 = dmg({}, { ren: R.renkei.hit })[0], h2 = dmg({ up: 1.8, tame: 2 }, { ren: R.renkei.hit }), h3 = dmg({ gk: 1.2 }, { ren: R.renkei.hit })[0];
+if (!h0 || Math.abs(h1 / h0 - R.renkei.hit) > .08 || h2[0] !== h1 || h3 !== h1 || h2[1].up !== 1.8 || h2[1].tame !== 2 || h2[1].hero.mp < bb.hero.mp) ng('連携わざの倍率', h0, h1, h2[0], h3, h2[1].up);
 
 // カートの部品：一覧はレースと同じ物。値段と絵があり、買った物は残り、付けはずしできる
 require('../race/parts.js'); var RP = globalThis.RaceParts, fs2 = require('fs'); RP.list.forEach(function (p) { if (!R.cart.coin[p.kind]) ng('値段が無い ' + p.id); [p.id].forEach(function (n) { if (!fs2.existsSync(__dirname + '/../img/cart/' + n + '.webp')) ng('部品の絵 ' + n); }); if (p.kind === 'horn' && !RP.horn[p.id]) ng('ホーンの音 ' + p.id); });

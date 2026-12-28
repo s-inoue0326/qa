@@ -54,6 +54,8 @@
   var OKAPI = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/, LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   function okApi(u) { return OKAPI.test(u) || (LOCAL && /^http:\/\/(localhost|127\.0\.0\.1):\d+\//.test(u)); }
   function full() { try { var c = JSON.parse(localStorage.getItem('qa_ext') || 'null'); return c && c.key && okApi(c.api) ? c : null; } catch (e) { return null; } }
+  // 親のリモコンだけの鍵を持つスマホ（家族のスマホ）か。読むだけ。鍵の中身は返さない（しまう・使うのは enkaku/rimo_page.js）
+  function rimo() { try { var c = JSON.parse(localStorage.getItem('qa_rimo_k') || 'null'); return !!(c && okApi(c.api) && /^rm[0-9a-f]{64}$/.test(c.key)); } catch (e) { return false; } }
   async function cred() { return full() || (await get('link')) || null; }
   async function call(fn, args) {
     var c = await cred(); if (!c) throw new Error('つながっていません');
@@ -93,7 +95,9 @@
       try { await new Promise(function (ok, ng) { var t = db.transaction(store, 'readwrite'), s = t.objectStore(store); rows.forEach(function (r) { if (s.keyPath) s.put(r[1]); else s.put(r[1], r[0]); }); t.oncomplete = ok; t.onerror = t.onabort = function () { ng(t.error); }; }); } finally { db.close(); }
       return rows.length;
     }
-    if (part.kids) done.push('あそぶ ' + await into('kids_save', 'save', d.kids, function (b) { b.createObjectStore('save'); }) + '人分');
+    // 戻した記録が、開いたままの古い画面や起動の時の写し（asobu/js/save.js の newer・heal）に負けないよう、時こくを今にして印を付ける。遊んだ順は変えない
+    var kids = (d.kids || []).map(function (r) { return [r[0], r[1] && typeof r[1] === 'object' ? Object.assign({}, r[1]) : r[1]]; }), now = Date.now(); kids.filter(function (r) { return r[1] && r[1].v; }).sort(function (a, b) { return (a[1].at || 0) - (b[1].at || 0); }).forEach(function (r, i) { r[1].at = now + i; r[1].sv = 1; });
+    if (part.kids) done.push('あそぶ ' + await into('kids_save', 'save', kids, function (b) { b.createObjectStore('save'); }) + '人分');
     if (part.kids && d.kir) await into('kids_kiroku', 'log', d.kir, function (b) { b.createObjectStore('log'); });
     if (part.moshi) done.push('模試 ' + await into('qa_moshi3', 'att', d.moshi, function (b) { b.createObjectStore('packs', { keyPath: 'id' }); b.createObjectStore('meta', { keyPath: 'id' }); b.createObjectStore('att', { keyPath: 'key' }); }) + '回分');
     if (part.ls) { var n = 0; Object.keys(d.ls).forEach(function (k) { if (MINE.test(k) && !SECRET.test(k) && !LIVE.test(k)) { localStorage.setItem(k, d.ls[k]); n++; } }); done.push('勉強アプリの設定・ゲーム ' + n + '項目'); }
@@ -112,7 +116,7 @@
     var m = short && /^https:\/\/script\.google\.com\/macros\/s\/([\w-]+)\/exec$/.exec(api), h = m && /^bk([0-9a-f]{64})$/.exec(key);
     return h ? '#q=' + m[1] + '.' + btoa(h[1].replace(/../g, function (x) { return String.fromCharCode(parseInt(x, 16)); })).replace(/\+/g, '-').replace(/\//g, '_').replace('=', '') : '#c=' + encodeURIComponent(api) + '&k=' + key;
   }
-  var H = root.Hikae = { run: function (g) { return lock(function () { return safe(g); }); }, status: status, why: why, call: call, full: full, cred: cred, link: link, linkHash: linkHash, collect: collect, pack: pack, unpack: unpack, restore: restore, me: me, get: get, put: put, hash: hash };
+  var H = root.Hikae = { run: function (g) { return lock(function () { return safe(g); }); }, status: status, why: why, call: call, full: full, rimo: rimo, cred: cred, link: link, linkHash: linkHash, collect: collect, pack: pack, unpack: unpack, restore: restore, me: me, get: get, put: put, hash: hash };
   // <script src=…hikae.js data-gap="60"> と書いたページでは、開いて20秒後と、その後1分おきに「前から60分たったか」を見て、たっていれば送る。
   // window.HikaeGap() があれば、その数（分）を使う（あそぶページは、夜の自動印刷の前だけ短くする）
   // window.HikaeBusy() が true の間（問題を解いている・記録を送っている）は送らない
