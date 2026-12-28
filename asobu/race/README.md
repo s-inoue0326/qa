@@ -7,12 +7,13 @@
 ## 呼び方
 
 ```html
-<script src="race/race.js?r=25"></script>
+<script src="race/race.js?r=26"></script>
 ```
 ```js
 Race.open({
   who: 'boy_fudan',                 // 'boy_<服>' か 'girl_<服>_<髪>'（dress.js と同じ名前。例 girl_y2k_twin5。鎧は boy_yoroi・girl_yoroi_layer）
   quiz: function () { return { q: '7 ＋ 5 は？', a: '12', c: ['12', '13', '11'] }; },   // 走る前に4問。c は3つ。null を返すと 問題なしで、門は全部光る
+  onGift: function (el) {},                 // onResult が文を返した時、結果の画面が出た後に1回。el の所から もらった物を飛び出させる（あそぶページは loot.js）
   onAnswer: function (q, first, info) {},   // first＝1回目で合った。info＝{ again: もう一度の問題か, ok: 合ったか, pick: えらんだ答え, sec: かかった秒 }
   onResult: function (r) { return 'コイン +5'; },   // 1レース終わるごと。返した文を結果の画面に出す（無くてよい）
   still: false, assist: 1, auto: 1, level: 0, course: 'shima'（small は 'sakura'）          // 動きをひかえめに・相手の強さ 0〜2・コース・ハンドル（2＝おまかせ、1＝おたすけ、0＝自分で）・アクセル自動（どれも無くてよい）

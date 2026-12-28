@@ -158,6 +158,7 @@
       if (P.stage !== 'race') return; P.stage = 'end'; my++; gap(); var g = A.g(), l = g.order, gift = A.paid(seats[0].rec ? seats[0].log : null);
       if (box) { panes.forEach(function (p) { p.innerHTML = ''; }); [].forEach.call(box.querySelectorAll('.rc-pmap,.rc-ps'), function (x) { x.remove(); }); }
       var top = g.men.slice().sort(function (a, b) { return a.rank - b.rank; })[0].k, o = A.ov('<div class="rc-pn rc-pe"><h2 style="--c:' + COL[top] + '">' + badge(top) + '<span>がいちばん！</span></h2><ol>' + l.map(function (k, r) { var m = k.k < g.men.length, s = seats[k.k]; return '<li class="' + (m ? 'me' : '') + '" style="--c:' + (m ? COL[k.k] : '#8a8397') + '"><b>' + (r + 1) + '位《い》</b>' + (m ? badge(k.k) : '<i class="rc-nb no"></i>') + '<span>' + name(k.id) + '</span>' + (m ? '<em>' + (k.done ? '' : '走《はし》っている途中《とちゅう》・') + '正解《せいかい》 ' + s.right + '/' + ASKS + '</em>' : '') + '</li>'; }).join('') + '</ol>' + (gift ? '<p class="rc-hint">1人《ひとり》目《め》：' + A.esc(gift) + '</p>' : '') + '<div class="rc-c soon"><button data-sel>人《ひと》を選《えら》ぶ</button><button class="go">もう1回《かい》</button></div></div>', 'mid', function () { P.open(); }), made = Date.now();
+      if (gift) A.gifted(o);
       function on(q, f) { o.querySelector(q).onclick = function () { if (Date.now() - made > 2000) f(); }; } on('.go', begin); on('[data-sel]', P.open); A.later(function () { o.querySelector('.rc-c').classList.remove('soon'); }, 2000);   // ゴール前の連打で すぐ次へ行かないように
     }
     // 問題の間は、後ろの絵が動かないので、少し描いたら止める（熱と電池のため）
