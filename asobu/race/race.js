@@ -230,6 +230,8 @@
       if (first) { if (!ng.length || ok >= PASS || m >= 2) return null; m++; left = ng; } return { q: turn(left[0][0].q), at: left[0][0].at, again: m + 1, first: first, need: PASS - ok };
     }
     function turn(q) { var o = Object.assign({}, q), k = q.c.map(function (c, i) { return i; }), i, j, t; for (i = k.length - 1; i > 0; i--) { j = Math.floor(Math.random() * (i + 1)); t = k[i]; k[i] = k[j]; k[j] = t; } ['c', 'cf', 'hows'].forEach(function (n) { if (Array.isArray(q[n]) && q[n].length === k.length) o[n] = k.map(function (z) { return q[n][z]; }); }); return o; }
+    // 手書きの計算が要るのに、まだ書いていない（本人 2026-12-28「手書きしていない場合は無効に」）。見分けとメモは呼ぶ側（opt.kaku）。まちがいには数えない。1台を分ける対戦は、メモを出す所が無いので使わない
+    function wants(q) { try { return !small && !!(opt.kaku && opt.kaku(q)); } catch (e) { return false; } }
     // old：前の snap() の log（ページを読み直したあとの続き）。答えた分は数えたまま、次の問題から始める
     function ask(old, q0) {
       var my = gen, n = 0, re = [], used = {}, K = old ? null : kept(); if (K) { old = K.log; q0 = K.now; } log = []; lit = []; now = null; paid = false; mode = 'ask';
@@ -244,7 +246,7 @@
         fill(q, o.querySelector('.rc-big'), b); if (seenPad) b[0].classList.add('rc-cur'); var st = o.querySelector('[data-stop]'); if (st) vs.stop(st); function back0() { o.remove(); sure(function () { now = null; gen++; home(); }, function () { off(); el.appendChild(o); if (over === 'done') next(); }, true); }
         talk(q.say);
         b.forEach(function (x, i) { x.onclick = function () {
-          if (over || dead || my !== gen || Date.now() - t0 < 350) return; over = true; var ok = q.c[i] === q.a, say = o.querySelector('.rc-say'); lit[at] = ok; now = null; log.push({ at: at, q: q, ok: ok, pick: q.c[i], again: again }); if (!ok && !again) re.push({ q: q, at: at }); hold();
+          if (over || dead || my !== gen || Date.now() - t0 < 350) return; if (wants(q)) { var w = o.querySelector('.rc-say'); w.className = 'rc-say ng'; w.innerHTML = F('メモに書《か》いて計算《けいさん》してから、答《こた》えよう。'); return; } over = true; var ok = q.c[i] === q.a, say = o.querySelector('.rc-say'); lit[at] = ok; now = null; log.push({ at: at, q: q, ok: ok, pick: q.c[i], again: again }); if (!ok && !again) re.push({ q: q, at: at }); hold();
           b.forEach(function (y, j) { y.disabled = true; y.classList.remove('rc-cur'); y.classList.toggle('ok', q.c[j] === q.a); y.classList.toggle('ng', j === i && !ok); });
           o.querySelector('.rc-lamps').outerHTML = lamps(at); snd(ok ? 'friend' : 'put'); if (opt.onAnswer) try { opt.onAnswer(q, ok && !again, { again: again, ok: ok, pick: q.c[i], sec: Math.round((Date.now() - t0) / 1000) }); } catch (e) {}
           say.className = 'rc-say ' + (ok ? 'ok' : 'ng'); say.innerHTML = F(ok ? '正解《せいかい》！ 門《もん》が' + gatesOf(at).length + 'つ光《ひか》った' : '答《こた》えは ') + (ok ? '' : told(q, i)); if (!again) shaped(q, ok); if (ok) talk('せいかい！'); else talk('こたえは ' + (!q.x ? q.a : (q.x.op.filter(function (o) { return o.a; })[0] || {}).say || 'これだよ')); if (ok) return later(function () { if (my !== gen || mode !== 'ask') return; if (o.parentNode) next(); else over = 'done'; }, 900);
