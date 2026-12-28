@@ -54,13 +54,13 @@
   }
   var SRC = {
     nihon: function (l, o) { return chizu(l, root.NihonCore, o); }, sekai: function (l, o) { o.flags = true; o.flat = '地図《ちず》の 上《うえ》で、'; return chizu(l, root.SekaiCore, o); },
-    kusa: function (l) { return kusa(l, root.KusaCore); }, hosi: function (l, o) { return hosi(l, root.HosiCore, o); }, machi: function (l, o) { return machi(l, root.MachiCore, o); }
+    kusa: function (l) { return kusa(l, root.KusaCore); }, hosi: function (l, o) { return hosi(l, root.HosiCore, o); }, machi: function (l, o) { return machi(l, root.MachiCore, o); }, kazan: function (l, o) { return root.KazanCore.quiz(l, o.small, o.q); }
   };
 
   // 島の土台（shima_base.js）から：make(A, I, 島の id) → { world() 島を作った後, got(数) たねを取った時, tick(dt), quiz() → Promise({ ok, n }) }
   function make(A, I, id) {
     var X = A.X, T3 = X.T3, AT = [3, 6], chest = null, wait = 0, MT = {}, RAY = null; if (!SRC[id]) return null;
-    function all() { var w = A.W, l = w.q.l.filter(function (o) { return w.found[o.r]; }).map(function (o) { return o.k; }), h = A.S.lv === 'c' || A.S.lv === 'd'; return SRC[id](l, { at: I.at, wide: I.wide, small: X.small, hard: h }); }
+    function all() { var w = A.W, l = w.q.l.filter(function (o) { return w.found[o.r]; }).map(function (o) { return o.k; }), h = A.S.lv === 'c' || A.S.lv === 'd'; return SRC[id](l, { at: I.at, wide: I.wide, small: X.small, hard: h, q: w.q }); }
     function mt(c) { return MT[c] || (MT[c] = A.keep(new T3.MeshLambertMaterial({ color: c }))); }
     function bx(g, c, w, h, d, x, y, z) { var m = new T3.Mesh(new T3.BoxGeometry(w, h, d), mt(c)); m.position.set(x, y, z); m.userData.g = 1; g.add(m); }
     // 物の無い所を、主人公の前のほうから さがす。山の多い地図でも出せるように、1段までの でこぼこは 下に木の台をしいて平らにする
@@ -96,7 +96,7 @@
     function flag(k) { var i = k - 1; return '<i class="om-fl" role="img" aria-label="国旗" style="background-position:' + i % 6 * 20 + '% ' + Math.floor(i / 6) * 20 + '%"></i>'; }
     function world() { chest = null; wait = 0; var t = A.W.q.tk; if (t && t.at && A.paper) put('takara' + t.n, t.at, false); }
     function got(n) { if (!A.paper || AT.indexOf(n) < 0) return; var q = A.W.q; q.tk = q.tk || { n: 0, at: null }; if (!q.tk.at) { q.tk.go = 1; wait = 3; } }
-    function tick(dt) { var t = A.W && A.W.q.tk; if (!t || !t.go || A.mode !== 'play') return; if ((wait -= dt) > 0) return; wait = 0.6; if (!A.paper) { t.go = 0; return; } if (I.view || I.hito && I.hito.on || A.tipOn || !A.p.on || A.p.ride || X.el.querySelector('.mi-ov')) return; var s = spot(); if (!s) return; t.go = 0; t.at = s; put('takara' + t.n, s, true); A.save(); }
+    function tick(dt) { var t = A.W && A.W.q.tk; if (!t || !t.go || A.mode !== 'play') return; if ((wait -= dt) > 0) return; wait = 0.6; if (!A.paper) { t.go = 0; return; } if (I.view || I.hito && I.hito.on || A.tipOn && !I.spot || !A.p.on || A.p.ride || X.el.querySelector('.mi-ov')) return; var s = I.spot ? I.spot() : spot(); if (!s) return; t.go = 0; t.at = s; put('takara' + t.n, s, true); A.save(); }
     // ---- 終わりのクイズ ----
     function ask(o, i, n, re) {
       return new Promise(function (ok) {
