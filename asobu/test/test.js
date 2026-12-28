@@ -145,12 +145,20 @@ Object.keys(R.mode).forEach(function (hard) { ['random', 'normal'].forEach(funct
 // レベル100まで：10体のボスに勝てて、章の相手・技・おうちが そろっている。前の記録を消さずに移せる
 (function () {
   ['p1', 'p2'].forEach(function (p, pi) { var s = C.newSave(50 + pi), r = G.rng(9 + pi), o = { quiz: 0 }, ask = asker(s, 'normal', r, o), t = 0, met = {}; s.friend = p; s.friends = [p]; s.clear = 8; s.opt.mode = 'normal'; s.hero.won = 0;
-    while (!C.door(s).end && t++ < 3000) { var boss = C.door(s).open, id = boss ? C.bossId(s) : (function () { var m = C.meet(s, ',', 99, { nodes: [0, 2] }); return m ? m.id : C.wilds(s)[0].id; })(), B = C.startBattle(s, boss ? 7 : 2, id, !boss), lv = B.enemy.s.lv; met[id] = 1; if (lv < s.hero.won * 10 + 1 || lv > s.hero.won * 10 + 10) ng('相手のレベル ' + lv);
+    while (s.hero.won < 10 && t++ < 3000) { var boss = C.door(s).open, id = boss ? C.bossId(s) : (function () { var m = C.meet(s, ',', 99, { nodes: [0, 2] }); return m ? m.id : C.wilds(s)[0].id; })(), B = C.startBattle(s, boss ? 7 : 2, id, !boss), lv = B.enemy.s.lv; met[id] = 1; if (lv < s.hero.won * 10 + 1 || lv > s.hero.won * 10 + 10) ng('相手のレベル ' + lv);
       while (!B.over && B.turn < 60) { var good = ask(B, 7, !boss); var ms = C.movesOf(s, 'hero'); if (ms.length > 5 || ms.some(function (m) { return !m; })) ng('わざの数'); var h = ms.filter(function (m) { return m.pow && C.cost(s, 'hero', m) <= B.hero.mp; }).sort(function (a, b) { return b.pow - a.pow; })[0].id; C.step(B, { hero: h, friend: C.autoFriend(s, B), miss: !good, guard: r() < 0.5 ? 'dodge' : 'b', just: r() < 0.5 }, C.nextSeed(s)); }
       C.heal(s); if (B.over === 'win') { C.win(s, boss ? 7 : 2, id, !boss, B); ['w', 'a'].forEach(function (k) { var it = C.nextItem(s, k); if (it) C.buy(s, it); }); } else { C.lose(s, 7, !boss, B); if (boss) { for (var q = 0; q < 5; q++) ask(null, 0, true); C.T.trained(s.hero); } } JSON.parse(JSON.stringify(s)); }
-    console.log('100まで', p, 'レベル' + s.hero.lv, '戦い' + t, '問題' + o.quiz, '会った子' + Object.keys(met).length); if (!C.door(s).end || s.hero.lv !== 100) ng('100まで行けない ' + s.hero.lv + ' ' + s.hero.won); if (C.homeList(s).some(function (m) { return C.sample(C.homeNeed(m.id)).length !== C.homeNeed(m.id); })) ng('おてほんの数');
+    console.log('100まで', p, 'レベル' + s.hero.lv, '戦い' + t, '問題' + o.quiz, '会った子' + Object.keys(met).length); if (s.hero.won !== 10 || s.hero.lv !== 100 || C.door(s).cap !== 200) ng('100まで行けない ' + s.hero.lv + ' ' + s.hero.won); if (C.homeList(s).some(function (m) { return C.sample(C.homeNeed(m.id)).length !== C.homeNeed(m.id); })) ng('おてほんの数');
   });
-  R.monsters.forEach(function (m) { if (m.art === 'done' && R.boss.order.indexOf(m.id) < 0 && C.isBoss(m.id)) ng('出ないボス ' + m.id); });
+  // 前の大ボスに勝った記録：図鑑に残る・家を作れる・次の相手は今の2番目。大魔王は仲間にならない
+  (function () {
+    var s = C.newSave(3); s.beaten.b1 = 1; s.hero.won = 1; var p = C.pool(s).map(function (m) { return m.id; });
+    if (p.indexOf('b1') < 0 || p.indexOf('b2') >= 0) ng('前のボスの図鑑'); if (C.bossId(s) !== R.boss.order[1]) ng('前のボスの次の相手');
+    var h = C.homeList(s).map(function (m) { return m.id; }); if (h.indexOf('b1') < 0) ng('前のボスの家');
+    var last = R.boss.order[9]; s.beaten[last] = 1; s.hero.won = 10; s.bag[C.mon(last).type] = 999; if (C.canBuild(s, last) || C.homeList(s).some(function (m) { return m.id === last; })) ng('大魔王が仲間になる');
+    var q = []; for (s.hero.won = 10; s.hero.won < C.T.last; s.hero.won++) q.push(C.bossId(s)); if (q.join() !== R.boss.order.slice(1).join()) ng('おさらいの順番 ' + q);
+  })();
+  R.monsters.forEach(function (m) { if (m.art === 'done' && R.boss.order.concat(R.boss.old).indexOf(m.id) < 0 && C.isBoss(m.id)) ng('出ないボス ' + m.id); });
   var o = C.newSave(3), T0 = C.T; ['bank', 'won', 'now', 'bad', 'st', 'seen', 'miss', 'train', 'hot'].forEach(function (k) { delete o.hero[k]; }); delete o.set; delete o.boss; o.friend = 'p1'; o.friends = ['p1', 'e01']; o.clear = 8; o.hero.lv = 12; o.hero.exp = 300; o.coin = 77; o.quiz.lv = 7; o.quiz.all = 200; C.upgrade(o);
   if (o.hero.won !== 1 || o.hero.lv !== 12 || o.coin !== 77 || o.quiz.all !== 200 || o.friends.length !== 2 || !T0.mastered(o.hero, 7) || T0.mastered(o.hero, 8) || C.movesOf(o, 'friend').map(function (m) { return m.id; }).indexOf('hi3') < 0) ng('前の記録 ' + JSON.stringify(o.hero)); var again = JSON.stringify(o); C.upgrade(o); if (JSON.stringify(o) !== again) ng('2回目の移し');
   // レベルが下がる移し：いまの段が まだなら上の1つ手前まで（扉は閉じたまま）。こえた分は bank に残り、わけを1回だけ話す

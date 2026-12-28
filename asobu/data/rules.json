@@ -198,9 +198,13 @@
   }
  },
  "level": {
-  "max": 100,
+  "_": "次のレベルまでの経験値＝needBase＋needPerLv×レベル、needMax で止まる（1問は平均5なので約60問で1つ）。cap＝1つの能力の上限。far＝from（100）から先の のび：to＝主人公の素の能力の999での目安、pow＝のびの曲がり方、wide＝1体ずつの ちがいが999で何乗まで広がるか。100までの のびは stats のまま",
+  "max": 999,
   "needBase": 60,
-  "needPerLv": 8
+  "needPerLv": 24,
+  "needMax": 300,
+  "cap": 9999,
+  "far": {"from": 100, "pow": 1.2, "wide": 3, "to": {"hp": 6500, "atk": 5500, "mag": 5500, "def": 5500, "spd": 5000, "mp": 5000}}
  },
  "defK": 30,
  "rest": {"write": {"_": "手書きで受けるのは、1つの戦いで何回までか（n）。boss＝ボスと伝説。many（多め）では数えない", "n": 1, "boss": 2}, 
@@ -2712,6 +2716,167 @@
    }
   },
   {
+   "id": "d1",
+   "name": "ねこまた",
+   "tier": "B",
+   "type": "hi",
+   "role": "atk",
+   "area": "town",
+   "art": "done",
+   "st": {
+    "hp": 1,
+    "atk": 1.12,
+    "def": 0.88,
+    "spd": 0.94,
+    "mag": 1.06
+   }
+  },
+  {
+   "id": "d2",
+   "name": "アペプ",
+   "tier": "X",
+   "type": "ya",
+   "role": "atk",
+   "area": "work",
+   "art": "done",
+   "st": {
+    "hp": 0.94,
+    "atk": 1.12,
+    "def": 0.88,
+    "spd": 1.06,
+    "mag": 1
+   }
+  },
+  {
+   "id": "d3",
+   "name": "ぬえ",
+   "tier": "B",
+   "type": "ka",
+   "role": "spd",
+   "area": "tower",
+   "art": "done",
+   "st": {
+    "hp": 1,
+    "atk": 0.88,
+    "def": 0.94,
+    "spd": 1.12,
+    "mag": 1.06
+   }
+  },
+  {
+   "id": "d4",
+   "name": "ネメアのライオン",
+   "tier": "X",
+   "type": "tu",
+   "role": "mag",
+   "area": "town",
+   "art": "done",
+   "st": {
+    "hp": 0.94,
+    "atk": 0.88,
+    "def": 1.06,
+    "spd": 1,
+    "mag": 1.12
+   }
+  },
+  {
+   "id": "d5",
+   "name": "ヤマタノオロチ",
+   "tier": "B",
+   "type": "ku",
+   "role": "mag",
+   "area": "maze",
+   "art": "done",
+   "st": {
+    "hp": 0.88,
+    "atk": 1,
+    "def": 0.94,
+    "spd": 1.06,
+    "mag": 1.12
+   }
+  },
+  {
+   "id": "d6",
+   "name": "スリュム",
+   "tier": "X",
+   "type": "mi",
+   "role": "mag",
+   "area": "tower",
+   "art": "done",
+   "st": {
+    "hp": 1,
+    "atk": 0.88,
+    "def": 1.06,
+    "spd": 0.94,
+    "mag": 1.12
+   }
+  },
+  {
+   "id": "d7",
+   "name": "牛魔王",
+   "tier": "B",
+   "type": "hi",
+   "role": "atk",
+   "area": "fort",
+   "art": "done",
+   "st": {
+    "hp": 0.88,
+    "atk": 1.12,
+    "def": 0.94,
+    "spd": 1,
+    "mag": 1.06
+   }
+  },
+  {
+   "id": "d8",
+   "name": "お菓子の魔女",
+   "tier": "X",
+   "type": "do",
+   "role": "def",
+   "area": "maze",
+   "art": "done",
+   "st": {
+    "hp": 0.88,
+    "atk": 1,
+    "def": 1.12,
+    "spd": 1.06,
+    "mag": 0.94
+   }
+  },
+  {
+   "id": "d9",
+   "name": "海ぼうず",
+   "tier": "B",
+   "type": "mi",
+   "role": "def",
+   "area": "work",
+   "art": "done",
+   "st": {
+    "hp": 0.88,
+    "atk": 0.94,
+    "def": 1.12,
+    "spd": 1,
+    "mag": 1.06
+   }
+  },
+  {
+   "id": "d10",
+   "name": "忘却の大魔王",
+   "tier": "X",
+   "type": "ya",
+   "role": "atk",
+   "area": "fort",
+   "art": "done",
+   "st": {
+    "hp": 0.88,
+    "atk": 1.12,
+    "def": 1,
+    "spd": 1.06,
+    "mag": 0.94
+   },
+   "solo": 1
+  },
+  {
    "id": "n01",
    "name": "マッチョッチ",
    "tier": "z",
@@ -3947,18 +4112,9 @@
   "rest": 5
  },
  "boss": {
-  "order": [
-   "b1",
-   "x1",
-   "b2",
-   "x2",
-   "b3",
-   "x3",
-   "b4",
-   "x4",
-   "b5",
-   "x5"
-  ],
+  "order": ["d1", "d2", "d3", "d4", "d5", "d6", "d7", "d8", "d9", "d10"],
+  "old": ["b1", "x1", "b2", "x2", "b3", "x3", "b4", "x4", "b5", "x5"],
+  "_old": "前の大ボス。順番からは外したが、勝った記録・家・図鑑に残すので monsters からは消さない。monsters の solo:1 は、勝っても仲間にも家にもならない",
   "_": "ボス＝テスト。max問のうち need問を1回目で合うと、ランプが全部ついて たおせる。need は難しさや回数で変えない",
   "max": 12,
   "weak": {
@@ -4571,6 +4727,13 @@
   "rest": 1,
   "win": 0.05
  },
+ "sodachi": {"_": "主人公の のび方＝何を解いたか（本人 2026-12-28「主人公においても状況によって様々」）。のび＝max×数÷(数＋half) で、へらない。sub＝1回目で合った問題の教科（etc＝紙の、教科が分からない問題）。def＝前にまちがえた問題が別の日に解けた数、spd＝別の日の おさらいで合った数、hp＝勉強した日数", "max": 0.15, "by": {
+  "hp": {"half": 40, "from": "勉強した日"},
+  "mp": {"half": 300, "sub": ["ri", "sh", "etc"], "from": "理科・社会"},
+  "atk": {"half": 800, "sub": ["ma", "q3"], "from": "算数"},
+  "def": {"half": 100, "from": "まちがい直し"},
+  "mag": {"half": 500, "sub": ["kk", "en"], "from": "国語・英語"},
+  "spd": {"half": 300, "from": "おさらい"}}},
  "statNames": {
   "hp": "HP",
   "mp": "MP",
