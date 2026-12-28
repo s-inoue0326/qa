@@ -18,7 +18,12 @@
   T.speed = function (r) { if (T.rate === r) return; T.rate = r; anims.forEach(function (a) { a.playbackRate = r * T.boost; }); };
   T.clear = function () { waits.length = 0; anims.slice().forEach(function (a) { a.cancel(); }); T.rate = 1; if (T.paused) T.pause(false); };
 
-  var GA = null, S = { on: true, low: false, LOW: 0.5 };   // low＝音の大きさ「小さい」。LOW＝その時の割合（音楽も同じ）
+  var GA = null, S = { on: true, low: false, LOW: 0.7, ALL: 0.32, VOICE: 0.5 };   // low＝音の大きさ「小さい」。LOW＝その時の割合（音楽も同じ）
+  // ALL＝全体の音量。耳で半分に聞こえる大きさ（-10dB＝0.32倍。本人 12-28「半分に。最大でも、うるさくない」）。VOICE＝読み上げの声（音楽より聞き取りやすいように、下げ方を少なくする）
+  // どの遊びの音も G.destination へつなぐので、口の出口そのものを ALL の音量つまみに替える。新しい遊びも、G.destination へつなげば同じだけ下がる
+  function gate(G) { var m = G.createGain(); m.gain.value = S.ALL; m.connect(G.destination); Object.defineProperty(G, 'destination', { configurable: true, value: m }); }
+  // 声は音の口を通らない（端末が読む）ので、話す所で下げる。0（鳴らさない）や、先に小さくした声も、その割合のまま下がる
+  if (root.speechSynthesis && speechSynthesis.speak) (function (y, f) { y.speak = function (u) { u.volume *= S.VOICE; return f.call(y, u); }; })(speechSynthesis, speechSynthesis.speak);
   function tone(f, t0, d, type, vol, f2) { if (S.low) vol *= S.LOW; var o = GA.createOscillator(), g = GA.createGain(), t = GA.currentTime + t0; o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(GA.destination); o.start(t); o.stop(t + d + 0.02); }
   function noise(d, vol, hz) { if (S.low) vol *= S.LOW; var n = Math.floor(GA.sampleRate * d), b = GA.createBuffer(1, n, GA.sampleRate), x = b.getChannelData(0); for (var i = 0; i < n; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / n); var s = GA.createBufferSource(), g = GA.createGain(), f = GA.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = hz; s.buffer = b; g.gain.value = vol; s.connect(f); f.connect(g); g.connect(GA.destination); s.start(); }
   S.ctx = function () { return GA; };
@@ -26,7 +31,7 @@
   // 音の種類を「再生」（playback）にすると、消音でも鳴る（WebKit bug 237322、iOS 17 から）。鳴らしたくない時は、ゲームの設定の「音楽」「効果音」で切る
   function session() { try { var a = root.navigator && root.navigator.audioSession, w = on() ? 'playback' : 'auto'; if (a && a.type !== w) a.type = w; } catch (e) {} }
   S.session = session;                           // 設定が変わった時（ui.js の apply）にも呼ぶ。遠くから変えた時・ほかの子に替えた時も、音の種類がずれないように
-  S.unlock = function () { if (hidden()) return; session(); if (!S.on && !(root.Bgm && root.Bgm.on)) return; try { if (!GA) { var A = window.AudioContext || window.webkitAudioContext; if (A) { GA = new A(); watch(GA); } } if (GA && GA.state !== 'running') { var p = GA.resume(); if (p && p.catch) p.catch(function () {}); } } catch (e) {} };
+  S.unlock = function () { if (hidden()) return; session(); if (!S.on && !(root.Bgm && root.Bgm.on)) return; try { if (!GA) { var A = window.AudioContext || window.webkitAudioContext; if (A) { GA = new A(); gate(GA); watch(GA); } } if (GA && GA.state !== 'running') { var p = GA.resume(); if (p && p.catch) p.catch(function () {}); } } catch (e) {} };
   // ---- 音が止まったままにならないように ----
   // iPad の Safari は、別のアプリ・タブからもどった後や、読み上げ・電話の後に、音の口（AudioContext）が止まったままになることがある（WebKit bug 263627・273511・276687）。
   // 「動いている」と言いながら時計が進まない・音だけ出ないこともあるので、①さわるたびに起こす ②起きなければ、つぎにさわった時に作り直す ③もどった後の最初の1回は、必ず作り直す
