@@ -3,6 +3,7 @@
 // 使い方：
 //   Annai.start({ id, t, img, te, goal, how, more, back, ov, F, small, still }).then(function () { 遊びを始める })
 //     id   … 遊びの名前（何回目かを端末におぼえる鍵。あそぶページの記録には入れない）
+//     key  … 何回目かを おぼえる鍵を、id と別にしたい時（案内の中身を大きく変えた時。前の案内を見た子にも、1回だけ全部を見せる）。無ければ id
 //     t    … 題 ／ img … 見出しの絵の場所
 //     te   … 手の動きの手本。{ k: 'hajiku' はじく|'tataku' タッチ|'nazoru' なぞる|'hakobu' 動かして きめる|'erabu' えらんで ボタン|'futatsu' 2つを順にタッチ|'noru' 乗った時に 画面をタッチ|'aruku' 左で歩いて 右のボタン, m: [物, …] }。物の名前は下の MONO（頭に ! を付けると うすくしない）
 //     nin  … 何人で・何を使って遊べるかの行（HTML。ミニゲームは tobira.js の row。無くてよい）
@@ -141,8 +142,8 @@
   }
   function start(q) { var D = root.Densetsu; return D ? D.start(q.id, { small: /_k$/.test(q.id), img: q.img, still: q.still }).then(function () { return go(q); }) : go(q); }   // はじめて来た世界だけ、先に伝説（densetsu.js）
   function go(q) {
-    var full = first(q.id);
-    return show(q, full, 'あそぶ').then(function (r) { return r.full ? show(q, true, 'あそぶ') : r; }).then(function (r) { if (r.go) { done(q.id, r.heard); return true; } if (q.back) q.back(); return new Promise(function () {}); });   // もどった時は、始まりを待っている方へは何も返さない
+    var key = q.key || q.id, full = first(key);
+    return show(q, full, 'あそぶ').then(function (r) { return r.full ? show(q, true, 'あそぶ') : r; }).then(function (r) { if (r.go) { done(key, r.heard); return true; } if (q.back) q.back(); return new Promise(function () {}); });   // もどった時は、始まりを待っている方へは何も返さない
   }
   // 遊ぶ前の説明。見て「やる」か「ほかを みる」かを決める
   var KIME = 3;
