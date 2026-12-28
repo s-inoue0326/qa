@@ -13,12 +13,12 @@
   function low() { return !!vv && !big() && (vv.height < H.clientHeight - 8 || vv.offsetTop > 1); }   // Safari の帯などで、見えている高さがページの高さより低い時
   // 動かないはずの入れ物（画面全体・地図・洞窟・戦い）が横や縦へずれていたら、先頭へもどす。ずれると、左のスティックの矢印が画面の外へ隠れる
   function home() { [document.body, document.getElementById('app')].concat([].slice.call(document.querySelectorAll('.fld,.arena'))).forEach(function (e) { if (e && (e.scrollLeft || e.scrollTop)) { e.scrollLeft = 0; e.scrollTop = 0; } }); }
-  var sig = '';
+  var sig = '', stay = 0;   // stay＝置き場が広がった事がある（その時の見える幅）。直すと置き場が元にもどり、外すと また広がる作りの物があるので、画面を回すまで 付けたままにする
   K.fit = function () {
     var b = document.body; if (!b) return; if (typing()) return;                  // 文字を入れている間は、キーボードのために動くので さわらない
-    if (window.scrollX || window.scrollY) window.scrollTo(0, 0); home(); K.on = big() || low() || wide();
+    if (window.scrollX || window.scrollY) window.scrollTo(0, 0); home(); if (wide()) stay = Math.round(vv.width * vv.scale); else if (stay && Math.abs(stay - Math.round(vv.width * vv.scale)) > 2) stay = 0; K.on = big() || low() || !!stay;
     if (!K.on) { if (H.classList.contains('kkd')) { H.classList.remove('kkd'); b.style.transform = b.style.transformOrigin = b.style.width = b.style.height = ''; sig = ''; window.dispatchEvent(new Event('resize')); } return; }
-    var z = vv.scale || 1, w = Math.round(vv.width * vv.scale), h = Math.round(low() || wide() ? vv.height * vv.scale : H.clientHeight), t = 'translate(' + vv.pageLeft + 'px,' + vv.pageTop + 'px) scale(' + 1 / z + ')'; H.classList.add('kkd'); b.style.width = w + 'px'; b.style.height = h + 'px'; b.style.transformOrigin = '0 0'; b.style.transform = t; if (sig !== w + 'x' + h) { sig = w + 'x' + h; window.dispatchEvent(new Event('resize')); }
+    var z = vv.scale || 1, w = Math.round(vv.width * vv.scale), h = Math.round(low() || stay ? vv.height * vv.scale : H.clientHeight), t = 'translate(' + vv.pageLeft + 'px,' + vv.pageTop + 'px) scale(' + 1 / z + ')'; H.classList.add('kkd'); b.style.width = w + 'px'; b.style.height = h + 'px'; b.style.transformOrigin = '0 0'; b.style.transform = t; if (sig !== w + 'x' + h) { sig = w + 'x' + h; window.dispatchEvent(new Event('resize')); }
   };
   // 戦いの下の箱（問題と答え）が画面の下で切れる時は、上の戦いの絵を縮めて、箱を必要な高さまで広げる。それでも入らなければ、箱の中を指で動かせるようにする
   var LEAST = 110, raf = 0;                     // LEAST＝戦いの絵に残す高さ
@@ -31,6 +31,7 @@
   };
   function ask() { if (!raf) raf = requestAnimationFrame(K.room); }
   document.addEventListener('DOMContentLoaded', function () { var a = document.getElementById('app') || document.body; new MutationObserver(ask).observe(a, { childList: true, subtree: true }); window.addEventListener('resize', ask); });
+  setInterval(function () { if (!document.hidden && !stay && wide()) K.fit(); }, 1000);   // 置き場が広がっただけでは、合図が何も来ない
   function soon() { clearTimeout(tm); tm = setTimeout(K.fit, 120); }
   if (vv) { vv.addEventListener('resize', soon); vv.addEventListener('scroll', soon); } window.addEventListener('scroll', soon); document.addEventListener('scroll', function (e) { var t = e.target; if (t === document.body || t.id === 'app' || t.classList && (t.classList.contains('fld') || t.classList.contains('arena'))) soon(); }, true); window.addEventListener('orientationchange', soon); window.addEventListener('resize', soon); window.addEventListener('pageshow', soon); document.addEventListener('focusout', soon); document.addEventListener('visibilitychange', soon);
 })();

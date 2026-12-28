@@ -31,8 +31,9 @@
   function night() { return !!(root.Yoru && root.Yoru.on()); }
   function say(t) { if (G.vol === 'off') return; if (root.Yomi && root.Yomi.say) root.Yomi.say(t); }
   var css = '#rmt{position:fixed;z-index:97;left:0;top:0;width:68px;height:68px;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));transform-origin:50% 0}#rmt.big{animation:rmb 3.4s ease-in-out}@keyframes rmb{0%,70%{left:calc(50vw - 34px);top:30vh;transform:scale(3.4)}100%{transform:none}}#rmt.last{animation:rml 1s ease-in-out infinite alternate}@keyframes rml{to{transform:scale(1.18)}}#rmt svg{display:block;width:100%;height:100%}#rmt b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:900 24px/1 "Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;color:#1c1a17;-webkit-text-stroke:5px #fff;paint-order:stroke fill}#rmt.yn b{flex-direction:column}#rmt.yn b::before,#rmt.yn b::after{font-size:12px;line-height:1.1;-webkit-text-stroke-width:4px}#rmt.yn b::before{content:"あと"}#rmt.yn b::after{content:"分"}#rmt.near circle{fill:#ffe14d;stroke:#b3120b;stroke-width:7}'
-    + '#rme{position:fixed;inset:0;z-index:2147483000;margin:0;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vh;visibility:visible;background:#fff3d6;color:#3a2a18;text-align:center;touch-action:none;-webkit-user-select:none;user-select:none;font-family:"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;animation:rmi .9s ease-out}@keyframes rmi{from{opacity:0}}#rme svg{width:min(44vh,60vw,380px);height:auto}#rme p{margin:0;font-size:clamp(28px,min(8vw,9vh),68px);font-weight:900;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere}'
-    + '#rme button{font:800 20px/1.2 inherit;font-family:inherit;border:3px solid #3a2a18;border-radius:16px;background:#fff;color:#3a2a18;min-height:60px;min-width:76px;margin:0;padding:6px 18px;box-shadow:none}#rme .rmv svg{width:40px;height:40px;display:block;margin:auto}#rme .rma{position:absolute;right:calc(12px + env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));font-size:15px;min-height:46px;border-width:2px;padding:4px 14px}html.rmx body{visibility:hidden}@media(max-height:480px){#rme{gap:1vh}#rmt{width:54px;height:54px}#rmt b{font-size:20px}}@media(prefers-reduced-motion:reduce){#rmt,#rme{animation:none!important}}@media print{#rmt,#rme{display:none!important}}';
+    + '.rmp{position:fixed;inset:0;z-index:2147483000;margin:0;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;visibility:visible;background:#fff3d6;color:#3a2a18;text-align:center;touch-action:none;-webkit-user-select:none;user-select:none;font-family:"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;animation:rmi .9s ease-out}@keyframes rmi{from{opacity:0}}.rmw{position:relative;display:flex;flex-direction:column;align-items:center;gap:2vh}.rmw>svg{width:min(44vh,60vw,380px);height:auto}.rmp p{margin:0;font-size:clamp(28px,min(8vw,9vh),68px);font-weight:900;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere}'
+    + '.rmp.ki{background:#0b1526;color:#f6ecd2;justify-content:flex-start;padding-top:max(5vh,env(safe-area-inset-top))}.rmp.ki .rmw>svg{width:min(17vh,30vw,170px);background:#f6ecd2;border-radius:24%;padding:10px;box-sizing:border-box}.rmp.ki .rmw>.rmc{background:none;padding:0;width:min(20vh,34vw,200px)}.rmp.ki p{font-size:clamp(24px,min(6.4vw,5.6vh),52px);text-shadow:0 2px 6px #060b16}.rmp.ki button{opacity:.8}'
+    + '.rmp button{font:800 20px/1.2 inherit;font-family:inherit;border:3px solid #3a2a18;border-radius:16px;background:#fff;color:#3a2a18;min-height:52px;min-width:70px;margin:0;padding:4px 16px;box-shadow:none}.rmp .rmv svg{width:34px;height:34px;display:block;margin:auto}.rmp .rma{position:absolute;right:calc(12px + env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));font-size:15px;min-height:46px;border-width:2px;padding:4px 14px}html.rmx body{visibility:hidden}@media(max-height:480px){.rmw{gap:1vh}.rmp.ki .rmw{flex-direction:row;gap:14px}#rmt{width:54px;height:54px}#rmt b{font-size:20px}}@media(prefers-reduced-motion:reduce){#rmt,.rmp{animation:none!important}}@media print{#rmt,.rmp{display:none!important}}';
   var ART = {
     kaban: '<path d="M38 34v-8q0-12 22-12t22 12v8" fill="none" stroke="#3a2a18" stroke-width="7"/><rect x="18" y="32" width="84" height="72" rx="16" fill="#f2b632" stroke="#3a2a18" stroke-width="5"/><path d="M18 58q42 26 84 0" fill="none" stroke="#3a2a18" stroke-width="5"/><rect x="51" y="62" width="18" height="18" rx="4" fill="#fff" stroke="#3a2a18" stroke-width="5"/>',
     gohan: '<path d="M40 18q-7 8 0 15M60 14q-7 8 0 15M80 18q-7 8 0 15" fill="none" stroke="#b08a5a" stroke-width="5" stroke-linecap="round"/><path d="M24 58q4-22 36-22t36 22z" fill="#fff" stroke="#3a2a18" stroke-width="5"/><path d="M14 58h92q-2 34-30 42H44Q16 92 14 58z" fill="#d9534a" stroke="#3a2a18" stroke-width="5" stroke-linejoin="round"/><path d="M42 100h36v8H42z" fill="#a83a33" stroke="#3a2a18" stroke-width="5"/>',
@@ -60,11 +61,16 @@
     tm.classList.toggle('near', yn && m <= 10);
     if (v.left <= MIN) { tm.classList.add('last'); if (told !== id) { told = id; if (!yn && v.left > 5000) say('あと 1ぷんだよ。'); } } else tm.classList.remove('last');
   }
-  function lock() {
-    if (box) return; var w = words(G), b = box = el('<div id="rme" class="ov novb noruby" role="dialog" aria-label="おしまい"><svg viewBox="0 0 120 120" aria-hidden="true">' + ART[kind(String(G.say || ''))] + '</svg><p>' + w.replace(/ /g, '<wbr>\u3000') + '</p><button class="rmv noic" aria-label="声で聞く"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z" fill="#3a2a18"/><path d="M16 8q3 4 0 8M19 5q5 7 0 14" fill="none" stroke="#3a2a18" stroke-width="2" stroke-linecap="round"/></svg></button><button class="rma noic">おうちの方へ</button></div>');
-    if (root.Ochi && Ochi.on()) Ochi.close(); if (tm) tm.remove(); tm = null; if (root.Yomi) Yomi.stop(); try { back = O.stop(); } catch (e) { back = null; console.error(e); } O.put();
+  // 字と絵の1枚。終わりの画面と、遊べる時間の外の画面で同じ形。pic＝絵、h＝字、w＝声
+  function page(id, pic, h, w) {
+    var b = el('<div id="' + id + '" class="rmp ov novb noruby' + (root.Ki ? ' ki' : '') + '" role="dialog" aria-label="おしまい"><div class="rmw">' + pic + '<p>' + h + '</p><button class="rmv noic" aria-label="声で聞く"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z" fill="#3a2a18"/><path d="M16 8q3 4 0 8M19 5q5 7 0 14" fill="none" stroke="#3a2a18" stroke-width="2" stroke-linecap="round"/></svg></button></div><button class="rma noic">おうちの方へ</button></div>');
     ['pointerdown', 'pointerup', 'touchstart', 'touchmove', 'touchend', 'click'].forEach(function (k) { b.addEventListener(k, function (e) { e.stopPropagation(); if (k === 'touchmove' && e.cancelable) e.preventDefault(); }, { passive: false }); });
-    b.querySelector('.rmv').addEventListener('click', function () { say(w + '。'); }); b.querySelector('.rma').addEventListener('click', function () { root.Kagi.ask().then(function (ok) { if (ok && box) { G.end = 0; G.until = 0; write(); tick(); } }); });
+    b.querySelector('.rmv').addEventListener('click', function () { (root.Yoru && Yoru.on() && Yoru.say || say)(w + '。'); }); return b;
+  }
+  function lock() {
+    if (box) return; var w = words(G), t0 = G.end ? G.at : G.until, b = box = page('rme', '<svg viewBox="0 0 120 120" aria-hidden="true">' + ART[kind(String(G.say || ''))] + '</svg>', w.replace(/ /g, '<wbr>\u3000'), w); if (root.Ki) root.Ki.lay(b, function () { return 0.2 + (Date.now() - t0) / (60 * MIN); });
+    if (root.Ochi && Ochi.on()) Ochi.close(); if (tm) tm.remove(); tm = null; if (root.Yomi) Yomi.stop(); try { back = O.stop(); } catch (e) { back = null; console.error(e); } O.put();
+    b.querySelector('.rma').addEventListener('click', function () { root.Kagi.ask().then(function (ok) { if (ok && box) { G.end = 0; G.until = 0; write(); tick(); } }); });
     R.appendChild(b); setTimeout(function () { if (box === b) R.classList.add('rmx'); }, 1000); say(w + '。'); report();
   }
   function open() { if (!box) return; R.classList.remove('rmx'); box.remove(); box = null; if (root.Yomi) Yomi.stop(); if (back) back(); back = null; var l = waits; waits = []; l.forEach(function (f) { f(); }); report(); }
@@ -73,7 +79,7 @@
   function free() { return /♪$/.test(G.say || ''); }
   function calm(over) { return over >= (/[bqrmkd]/.test(O.place()) ? HARD : SOFT) || O.ready(Date.now() - hand); }
   function tick() {
-    if (D.hidden || !O || PIPE) return; var t = Date.now(), v = view(G, t); if (PIANO && free()) { v.over = -1; v.left = 0; } once();
+    if (D.hidden || !O || PIPE) return; var t = Date.now(), v = view(G, t); if (PIANO && free()) { v.over = -1; v.left = 0; } once(); once2();
     if (root.Ochi) { if (v.stop && !box && !night()) { if (!Ochi.on()) { held = G.stop; Ochi.open('oya', v.stop); report(); } } else if (!G.stop && held) { held = 0; Ochi.close(); report(); } }
     if (box) { if (!box.isConnected) R.appendChild(box); if (v.over < 0) open(); else if (night()) { box.style.display = 'none'; } else box.style.display = ''; return; }
     clock(v); if (v.over >= 0 && !night() && !(root.Ochi && Ochi.on()) && !D.querySelector('.kgi') && calm(v.over)) lock();
@@ -83,14 +89,26 @@
     if (G.volAt && G.volAt !== G.volDone && O.save()) { G.volDone = G.volAt; write(); O.vol(G.vol); }
     if (G.yAt && G.yAt !== G.yDone && root.Yoru && root.Yoru.set) { G.yDone = G.yAt; write(); var o = {}; if ('yend' in G) o.end = G.yend; if ('yopen' in G) o.open = G.yopen; if (G.ytoday) o.today = G.ytoday; if (!root.Yoru.set(o)) { delete o.today; root.Yoru.set(o); } }   // 日がちがう「今日だけ」は、外して入れ直す
   }
+  function once2() {
+    if ('waku' in G && root.Yoru && root.Yoru.until) { var w = JSON.stringify(G.waku); if (w !== G.wDone) { G.wDone = w; write(); var W = { waku: G.waku ? { d: G.waku.d } : 0 }; if (G.waku && G.waku.now) W.ynow = G.waku.now; if (!root.Yoru.set(W)) { delete W.ynow; root.Yoru.set(W); } } }   // 遊べる時間（朝・昼・夕方）
+    if (G.shiAt && G.shiAt !== G.shDone) { G.shDone = G.shiAt; write(); if (Date.now() - G.shiAt < 2 * MIN && !box && !(root.Ochi && Ochi.on()) && root.Neka && root.Neka.call) root.Neka.call(G.shi); }   // しせいの声かけ（neka.js）
+  }
+  // 遊べる時間の外の画面。yoru.js が、切れ目で保存して止めた後に呼ぶ。next＝次に遊べる時刻（ms）。返すのは、閉じる関数
+  X.out = function (next) {
+    var d = new Date(next), t = d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2), t0 = Date.now(), n = new Date(root.Yoru.now()), am = d.toDateString() === n.toDateString() ? '' : 'あした ', w = 'つぎは ' + am + d.getHours() + 'じ' + (d.getMinutes() ? d.getMinutes() + 'ふん' : '') + 'から あそべるよ', a = d.getHours() % 12 * 30 + d.getMinutes() / 2, m = d.getMinutes() * 6, tk = '';
+    for (var i = 0; i < 12; i++) tk += '<path d="M60 14v' + (i % 3 ? 5 : 10) + '" transform="rotate(' + i * 30 + ' 60 60)"/>';
+    var o = page('rmo', '<svg class="rmc" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" fill="#fff8e6" stroke="#cdbf86" stroke-width="5"/><g stroke="#3a2a18" stroke-width="4" stroke-linecap="round">' + tk + '</g><g fill="none" stroke="#3a2a18" stroke-linecap="round"><path d="M60 62V34" stroke-width="8" transform="rotate(' + a + ' 60 60)"/><path d="M60 62V20" stroke-width="5" transform="rotate(' + m + ' 60 60)"/></g><circle cx="60" cy="60" r="5" fill="#e2382f"/></svg>', am + '<b>' + t + '</b> から<wbr>\u3000あそべるよ', w);
+    o.querySelector('.rma').addEventListener('click', function () { root.Yoru.adult(); });   // 今だけ開ける・枠をやめる
+    var un = root.Ki ? root.Ki.lay(o, function () { return (Date.now() - t0) / Math.max(MIN, next - t0); }) : null; R.appendChild(o); return function () { if (un) un(); o.remove(); };   // 声は yoru.js が言う
+  };
   // ---- 受け取る ----
-  function state() { if (PIPE) return view(G, Date.now()).stop ? 'stop' : 'o'; return night() ? 'yoru' : box ? 'end' : root.Ochi && Ochi.on() ? 'stop' : O.place(); }
+  function state() { if (PIPE) return view(G, Date.now()).stop ? 'stop' : 'o'; return night() ? (Yoru.why && Yoru.why() === 'waku' ? 'waku' : 'yoru') : box ? 'end' : root.Ochi && Ochi.on() ? 'stop' : O.place(); }
   function report() { next = 0; setTimeout(ask, 50); }
   async function ask() {
     if (busy || D.hidden || !H || Date.now() < next) return; busy = true; var again = false;
     try {
       if (!await H.cred()) { next = Date.now() + 5 * MIN; return; } me = me || await H.me(); var r = await H.call('enSig', [{ dev: me.id, n: G.n || 0, st: state(), b: bell ? 0 : 1 }]); bad = 0;
-      if (r && r.g && r.g.n !== G.n) { ['stop', 'until', 'from', 'end', 'vol', 'say', 'yend', 'yopen', 'ytoday', 'volAt', 'yAt', 'at', 'n'].forEach(function (k) { if (k in r.g) G[k] = r.g[k]; else delete G[k]; }); write(); tick(); again = true; } else if (r && !r.g && r.n !== G.n) { G.n = r.n; write(); }
+      if (r && r.g && r.g.n !== G.n) { ['stop', 'until', 'from', 'end', 'vol', 'say', 'yend', 'yopen', 'ytoday', 'waku', 'shi', 'shiAt', 'volAt', 'yAt', 'at', 'n'].forEach(function (k) { if (k in r.g) G[k] = r.g[k]; else delete G[k]; }); write(); tick(); again = true; } else if (r && !r.g && r.n !== G.n) { G.n = r.n; write(); }
       if (r && r.b && r.b !== bell) ring(r.b); next = again ? 0 : Date.now() + (Date.now() - hand < 2 * MIN || G.until || G.stop || box ? 5000 : 10000);   // 呼び鈴（ntfy.sh）は、つながっていても鳴らない事がある（12-28、送る側が 403 で断られた）。あてにせず、いつも短い間で見に行く
     } catch (e) { bad++; next = Date.now() + (/KEY_NG|使えない操作/.test(e && e.message) ? 10 * MIN : Math.min(60000, 5000 * bad)); } finally { busy = false; } if (again) setTimeout(ask, 30);
   }
@@ -105,9 +123,10 @@
   if (MODE === 'solo' || PIANO || PIPE) root.addEventListener('load', function () {
     var v = (/\?.*$/.exec(self.src) || [''])[0], dir = self.src.replace(/js\/rimocon\.js.*$/, ''), nul = function () { return null; }, load = function (u) { return new Promise(function (ok) { var x = D.createElement('script'); x.src = u + v; x.onload = x.onerror = ok; D.head.appendChild(x); }); };
     var stop = function () { var C = root.Clock && root.Clock.pause ? root.Clock : null, was = C && C.paused; if (C && !was) C.pause(true); D.querySelectorAll('audio,video').forEach(function (a) { a.pause(); }); return function () { if (C && !was) C.pause(false); }; };
-    Promise.all([root.Ochi || PIPE || load(dir + 'js/ochi.js'), PIANO || root.Hikae || load(dir + '../hikae/hikae.js')]).then(function () { if (root.Ochi) Ochi.start({ save: nul, put: nul, stop: stop, move: function () { return false; }, busy: night, mins: function () { return 0; }, place: function () { return 'o'; } }); X.start({ save: nul, put: nul, stop: stop, ready: function (q) { return q > 2000; }, place: function () { return 'o'; }, vol: nul }); });
+    Promise.all([root.Ochi || PIPE || load(dir + 'js/ochi.js'), root.Yasu || PIPE || load(dir + 'js/yasu.js'), root.Ki || PIPE || load(dir + 'js/ki.js'), PIANO || root.Hikae || load(dir + '../hikae/hikae.js')]).then(function () { if (root.Ochi) Ochi.start({ save: nul, put: nul, stop: stop, move: function () { return false; }, busy: night, mins: function () { return 0; }, place: function () { return 'o'; } }); X.start({ save: nul, put: nul, stop: stop, ready: function (q) { return q > 2000; }, place: function () { return 'o'; }, vol: nul }); if (root.Yoru && Yoru.again) Yoru.again(); });
   });
   X.on = function () { return !!box; };
+  X.free = free; X.keep = function () { return PIANO && free(); }; X.pic = function (w) { return '<svg viewBox="0 0 120 120" aria-hidden="true">' + ART[kind(w)] + '</svg>'; };   // free＝終わった後もピアノを使ってよいか（親が選んだ時だけ）、pic＝次にする事の絵
   // 次の問題や紙の前で聞く。終わりの時刻を過ぎていたら、終わりの画面を出し、また遊べる時に続きへ進む約束を返す
   X.turn = function () { if (!O || PIANO && free() || night()) return null; if (!box && view(G, Date.now()).over < 0) return null; var p = new Promise(function (ok) { waits.push(ok); }); lock(); return p; };
 })(typeof window === 'undefined' ? globalThis : window);

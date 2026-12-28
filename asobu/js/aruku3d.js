@@ -93,7 +93,7 @@
     // 見たい所から うしろへ、かべに当たらない長さ
     function room(x, y, z, pi, d) { var cp = Math.cos(pi), dx = Math.sin(c.yaw) * cp, dy = Math.sin(pi), dz = Math.cos(c.yaw) * cp; for (var q = 0.8; q < d; q += 0.3) if (o.solidAt(Math.floor(x + dx * q), Math.floor(y + dy * q), Math.floor(z + dz * q))) return Math.max(2.2, q - 0.45); return d; }
     c.tick = function (dt) {
-      var tall = cam.aspect && cam.aspect < 0.8, mv_ = p.speed > 1.5, h = mv_ ? wrap(Math.atan2(-p.vx, -p.vz) - c.yaw) : 0, ah = Math.abs(h), aim = c.mine ? null : c.aim, free = c.auto && !c.aim && !c.hold && !c.at && !c.mine, max = tall ? 1.05 : 0.7, want = 0;
+      var tall = cam.aspect && cam.aspect < 0.8, mv_ = p.speed > 1.5, h = mv_ ? wrap(Math.atan2(-p.vx, -p.vz) - c.yaw) : 0, ah = Math.abs(h), aim = c.mine && !(c.aim && c.aim.force) ? null : c.aim, free = c.auto && !c.aim && !c.hold && !c.at && !c.mine, max = tall ? 1.05 : 0.7, want = 0;
       c.hold = Math.max(0, c.hold - dt); if (!c.hold) mt = 0; if (c.mine && !c.hold && mv_) c.mine = Math.max(0, c.mine - p.speed * dt); loose = Math.max(0, loose - dt); sh = go && gd ? (sh * gd < 0 ? 0 : sh) + gd * dt : 0; if (mv_ || go) { if (idle > 0.25) trip = 0; trip += p.speed * dt; } idle = mv_ || go || c.hold ? 0 : idle + dt;
       // 十字キー：押した向き＝画面の向き。押している間は カメラを回さない（縦長の画面だけは、先が見えないので 0.6秒 押し続けたら回す）。ちょんと動かした後に 止まっても、うしろへは回りこまない
       var still = IN.dp && !(tall && IN.t > 0.6), wait = 1.2;
@@ -107,7 +107,7 @@
       } else { c.off *= Math.exp(-dt * 8); rate = 0; }
       // 手前へ歩く時は 上から広く。横と前は 少し先を見る
       var kb = 1 - Math.exp(-dt * 4), fa = free || (c.aim || c.mine) && !c.hold && !c.at, bk = fa && mv_ && !bh ? clamp((ah - 1.3) / 0.8, 0, 1) : 0, sp = fa && mv_ ? Math.min(1, p.speed / B.run) : 0, ld = sp * (1.2 + bk * 2) * (c.aim ? 0.8 : 1); back += (bk - back) * (bk > back ? kb : 1 - Math.exp(-dt * 1.3)); ax += ((mv_ ? p.vx / p.speed : 0) * ld - ax) * kb; az += ((mv_ ? p.vz / p.speed : 0) * ld - az) * kb;
-      if (!c.hold) { var kp = 1 - Math.exp(-dt * 2.6), g = c.aim || {}; c.dist += ((g.dist || o.dist || 7.5) - c.dist) * kp; if (!c.mine && (c.aim || c.was)) c.pitch += ((g.pitch || o.pitch || 0.42) - c.pitch) * kp; if (c.aim) c.was = 1; else if (Math.abs(c.pitch - (o.pitch || 0.42)) < 0.02) c.was = 0; }   // aim＝{ yaw, pitch, dist, x, z }：なぞの場所などで 見やすい向きへ ゆっくり寄せる
+      if (!c.hold) { var kp = 1 - Math.exp(-dt * 2.6), g = c.aim || {}; c.dist += ((g.dist || o.dist || 7.5) - c.dist) * kp; if (aim || !c.mine && c.was) c.pitch += ((g.pitch || o.pitch || 0.42) - c.pitch) * kp; if (c.aim) c.was = 1; else if (Math.abs(c.pitch - (o.pitch || 0.42)) < 0.02) c.was = 0; }   // aim＝{ yaw, pitch, dist, x, z }：なぞの場所などで 見やすい向きへ ゆっくり寄せる
       var ky = 1 - Math.exp(-dt * (p.on || p.y < c.y ? 9 : 1.2)), kx = 1 - Math.exp(-dt * 16); c.y += (p.y - c.y) * ky; if (p.y - c.y > 2.6) c.y = p.y - 2.6; tx += (p.x - tx) * kx; tz += (p.z - tz) * kx;
       var gm = c.aim && c.aim.x != null, kf = 1 - Math.exp(-dt * 2.6); ox += ((gm ? (c.aim.x - tx) * 0.55 : 0) - ox) * kf; oz += ((gm ? (c.aim.z - tz) * 0.55 : 0) - oz) * kf;   // aim に x, z もあれば、主人公と そこの まん中あたりを見る
       var a = c.at || { x: tx + ox + ax, y: c.y + (o.up || 1.35), z: tz + oz + az }, D = c.at && c.at.d || c.dist * (tall && !c.aim ? 1.14 : 1) + back * (c.aim ? 1.6 : 2.6), pi = clamp(c.pitch + (c.at ? 0 : back * (c.aim ? 0.15 : 0.46)), -0.05, 1.3), d = D, lift = 0;
