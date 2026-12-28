@@ -33,7 +33,7 @@
     // 章＝10レベル＝ボス1体。1章目は この町の道のり、2章目からは同じ島に、次の地方の子と つよいボスが来る
     C.last = A.nodes.length - 1;
     C.chap = function (s) { return Math.min(ORDER.length - 1, s.hero.won); };
-    C.bossId = function (s) { var w = s.hero.won, n = ORDER.length; return w < n ? ORDER[w] : w >= T.last - 1 ? ORDER[n - 1] : ORDER[((w - n) * 2 + 1) % n]; };   // 10体のあとは、大ボスが強くなって もどってくる
+    C.bossId = function (s) { var w = s.hero.won, n = ORDER.length; return ORDER[w < n ? w : Math.min(n - 1, w - n + 1)]; };   // 10体のあとは、2〜9番目が強くなって もどり、さいごは大魔王
     C.isBoss = function (id) { return 'BX'.indexOf(mon(id).tier) >= 0; };
     C.areaOf = function (c) { return mon(ORDER[c - c % 2]).area; };
     C.foeIdx = function (s, n, boss) { var c = C.chap(s), i = 0; if (boss) return 4; if (!s.hero.won) return Math.min(3, Math.floor(n / 2)); while (i < 3 && R.foe.lvIn[i + 1] <= s.hero.lv - c * R.learn.lvPerStep) i++; return i; };
@@ -138,6 +138,12 @@
     C.brickHi = function (s) { var r = s.tochi.br; if (r.hi) return false; r.hi = 1; return true; };
     C.brickUp = function (s) { var r = s.tochi.br, n = s.tane || 0, u = r.s == null ? 0 : Math.max(0, n - r.s) * R.zai.brick.per; r.s = n; return u; };   // 前に来た時から ふえた数
     C.sotoWin = function (s, b) { return sotoPut(s, R.soto.gift[b], R.soto.win); };
+    // 外の世界で その場の戦いに勝った（tochi.js の fight）。B＝その相手に出した問題の記録（eg は eggMark、n は解いた数）。1問も解いていなければ 何も渡さない。冒険の戦いより短いので、コインと石は R.soto.ko 倍
+    C.sotoKo = function (s, b, id, B, day) {
+      if (!B || !(B.n > 0) || B.over) throw new Error('かっていない'); B.over = 'win'; var m = mon(id), K = R.tiers[m.tier], ko = R.soto.ko, g = sotoPut(s, R.soto.gift[b], R.soto.win), n = C.sotoNode(s);
+      g.type = m.type; g.mat = Math.max(1, Math.round(K.mat * ko)); g.coin = Math.max(1, Math.round(K.coin * (1 + (C.foeLv(s, n) - 1) * R.coinPerFoeLv) * C.mode(s).coin * W.rate(C.chap(s), id).coin * ko)); s.bag[m.type] += g.mat; s.coin += g.coin; s.beaten[id] = (s.beaten[id] || 0) + 1; C.taleAdd(s, 'calm');
+      var l = W.st(s).last; l.push(id); while (l.length > R.wild.last) l.shift(); s.sotoN = (s.sotoN || 0) + 1; g.egg = C.eggDrop(s, B, id, day); g.soon = C.eggSoon(s, day); return g;
+    };
     C.sotoBox = function (s, b, day, look) { var o = (s.soto = s.soto || {}).box = s.soto.box || {}, f = !o[b]; if (o[b] === day) return null; if (look) return true; o[b] = day; return sotoPut(s, R.soto.box[b], f ? R.soto.first : R.soto.again); };
     C.sotoNode = function (s) { for (var n = Math.min(s.clear, C.last); n > 0 && A.nodes[n].kind !== 'battle'; n--); return n; };
     C.sotoFoes = function (s, b, n) { var q = JSON.parse(JSON.stringify(s)), l = [], i, k = C.sotoNode(s), r = G.rng((s.clear + 1) * 7919 + (s.sotoN || 0) * 31 + b.length * 101 + b.charCodeAt(0)); W.st(q).got = []; for (i = 0; i < 9 && l.length < (n || 3); i++) { var id = W.pick(q, { c: C.chap(q), i: C.foeIdx(q, k), tile: b }, r); if (l.indexOf(id) < 0) l.push(id); } return l; };
@@ -399,7 +405,8 @@
     function owList(s, day, p) {
       var D = C.packDue(s, day), o = s.ow, re = {}, eat = function (id) { return id === p || !!(o && o.d === day && o.p === p && o.b && o.b.indexOf(id) >= 0); }, back = function (q) { return q.o > 0 && (s.pack.st[q.p.id] || {})[q.i].d !== day; }, pk = function (q, r) { return { b: 'pk', p: q.p, i: q.i, re: r }; }; (o && o.d === day ? o.rt : []).forEach(function (k) { re[k] = 1; });
       var due = D.filter(function (q) { return !re[C.owKey(q)]; }), ps = {}; C.packOf(s).forEach(function (q) { ps[q.id] = q; });
-      return due.filter(function (q) { return !back(q) && eat(q.p.id); }).map(function (q) { return pk(q, false); }).concat(due.filter(function (q) { return back(q) && (!p || q.o === 1); }).slice(0, R.owari.back).map(function (q) { return pk(q, true); }), Object.keys(re).map(function (k) { var a = k.slice(3).split(':'), q = ps[a[0]]; return q && q.q[a[1]] ? { b: 'pk', p: q, i: +a[1], re: true } : null; }).filter(Boolean));
+      var out = due.filter(function (q) { return !back(q) && eat(q.p.id); }).map(function (q) { return pk(q, false); }).concat(due.filter(function (q) { return back(q) && (!p || q.o === 1); }).slice(0, R.owari.back).map(function (q) { return pk(q, true); }), Object.keys(re).map(function (k) { var a = k.slice(3).split(':'), q = ps[a[0]]; return q && q.q[a[1]] ? { b: 'pk', p: q, i: +a[1], re: true } : null; }).filter(Boolean));
+      return o && o.d === day && o.at ? out.filter(function (q) { return C.owKey(q) !== o.at; }).concat(out.filter(function (q) { return C.owKey(q) === o.at; })) : out;   // 後回しにした問題は最後
     }
     // 次に食べる紙（まだ解いていない問題がある、いちばん先の1枚）。無ければ ''
     C.owPaper = function (s, day) { var q = C.packDue(s, day).filter(function (q) { return q.o === 0; })[0]; return q ? q.p.id : ''; };
@@ -489,7 +496,7 @@
     C.taleHear = function (s) { s.tale.on = true; s.tale.n = 0; };
     C.taleAdd = function (s, kind) { var t = C.tale(s); if (t && t.phase === 'do' && t.ask.kind === kind) s.tale.n++; };      // 進んだ。ちがう種類の頼みなら何もしない
     C.taleReport = function (s) { if (C.tale(s).phase !== 'report') return 0; var c = Math.round(A.tale.coin * R.tiers.s.coin * C.coinMul(s.hero.lv) * C.mode(s).coin); s.tale.i++; s.tale.on = false; s.tale.n = 0; s.coin += c; return c; };
-    C.records = function (s) { return [A.tale.first].concat(A.tale.list.map(function (c) { return c.end; })).slice(0, s.hero.won).map(function (e) { return e.filter(function (x) { return x.by === 'rec'; })[0].say; }); };   // 集めた「塔の記録」
+    C.records = function (s) { return [A.tale.first].concat(A.tale.list.map(function (c) { return c.end; })).slice(0, s.hero.won).map(function (e) { return e.filter(function (x) { return x.by === 'rec'; })[0].say; }); };   // 集めた伝説（伝説の本）
     C.mustWrite = function (s) { return !s.opt.free && (s.dodged || 0) >= R.guard.dodgeRow; };
     C.guarded = function (s, dodge) { s.dodged = dodge ? (s.dodged || 0) + 1 : 0; };
     // ---- レース。コインは1回目で合った数で決め、1日の回数をこえたら増えない ----
@@ -516,13 +523,27 @@
     C.kaiwaTry = function (s, yes) { var k = s.kaiwa; k.ask = 0; if (yes) k.y++; else k.no++; };           // やってみた・まだ で、もらえる物は変えない
     C.kaiwaDone = function (s, e, day, coin) { var k = s.kaiwa = s.kaiwa || { n: {}, y: 0, no: 0 }; if (k.d === day) return 0; k.n[e.id] = (k.n[e.id] || 0) + 1; k.d = day; k.id = e.id; k.p = e.phrase; k.ask = 1; s.coin += coin; return coin; };
     // ---- 短い授業（jugyou/jugyou.js） ---- s.jg＝{ w: くり下がりの引き算をまちがえた日, ask: 案内した日, c: コインを出した日, b: はじめて「数字だけ」でできた日, g: つづけて覚えていた回数, nx: 次に「おぼえているかな」を出す日, l: [日, 何, 解いた数, 1回目に合った数, 最後の問題] }
-    // まちがえた問題が、くり下がりのある引き算か（どのけたでも）
-    C.jgMiss = function (s, q, day) { var m = /^\D{0,8}(\d{2,4})\s*[−－-]\s*(\d{1,4})\D{0,4}$/.exec(String(q == null ? '' : q).replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 65248); })), a, b; if (!m || s.small || +m[1] < +m[2]) return false; for (a = m[1], b = m[2]; b; a = a.slice(0, -1), b = b.slice(0, -1)) if (+a.slice(-1) < +b.slice(-1)) { (s.jg = s.jg || {}).w = day; return true; } return false; };
-    C.jgAsk = function (s, day) { var j = s.jg; if (!j || j.w !== day || s.small || j.ask === day || j.l && j.l[0][0] === day) return false; j.ask = day; return true; };   // 案内は1日1回。その日に受けていたら出さない
-    C.jgMode = function (s, day) { return s.jg && s.jg.nx && day >= s.jg.nx ? 'check' : 'all'; };
+    //   1本目（kuri）は s.jg そのもの、2本目からは s.jg.m[番号] に同じ形で入る（ask だけは s.jg に1つ）
+    C.jgOf = function (s, id, mk) { var j = s.jg; if (!mk) return !j ? null : id === 'kuri' ? j : j.m && j.m[id] || null; j = s.jg = j || {}; if (id === 'kuri') return j; j.m = j.m || {}; return j.m[id] = j.m[id] || {}; };
+    // まちがえた問題が、くり下がりのある引き算なら、合う授業の番号（どのけたでも）。文章題は、答え a が「文の中の2つの数の差」の時だけ引き算とみなす
+    C.jgMiss = function (s, q, day, a) { var id = C.jgKind(s, q, a); if (id) C.jgOf(s, id, 1).w = day; return id; };
+    C.jgKind = function (s, q, a) {
+      var z = function (t) { return String(t == null ? '' : t).replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 65248); }); }, m, n, x, y, o1, t1, id; q = z(q); if (s.small) return false;
+      if (m = /^\D{0,8}(\d{2,4})\s*[−－-]\s*(\d{1,4})\D{0,4}$/.exec(q)) { x = +m[1]; y = +m[2]; if (x < y) return false; }
+      else { m = q.match(/\d+/g); n = z(a).match(/\d+/g); if (!m || m.length !== 2 || !n || n.length !== 1) return false; x = Math.max(m[0], m[1]); y = Math.min(m[0], m[1]); if (x - y !== +n[0]) return false; }
+      o1 = x % 10 < y % 10; t1 = Math.floor(x / 10) % 10 - o1 < Math.floor(y / 10) % 10; if (!o1 && !t1) { for (; y; x = Math.floor(x / 10), y = Math.floor(y / 10)) if (x % 10 < y % 10) o1 = true; if (!o1) return false; }
+      id = x < 100 || !t1 || o1 && !(C.jgOf(s, 'kuri') || {}).b ? 'kuri' : 'hako'; return id;   // 一のくらいも くり下がる時は、1本目がまだなら1本目から
+    };
+    C.jgAsk = function (s, day) { var j = s.jg, t = C.atDue(s, day); if (t && !s.ow.ata) { s.ow.ata = 1; return t.id; } if (!j || s.small || j.ask === day) return ''; var id = R.jugyou.list.filter(function (k) { var x = C.jgOf(s, k); return x && x.w === day && !(x.l && x.l[0][0] === day); })[0]; if (id) j.ask = day; return id || ''; };   // 案内は1日1回。その日に受けていたら出さない
+    // ---- 後回し（先生に きく） ---- 紙の問題を2回まちがえて、合う授業がある時だけ、1まとまりに1回。s.ow.at＝その問題の印、ati＝授業の番号、ata＝戦いの後に誘った。問題は残りに数えたまま、出す順だけ最後（owList）。まとまりが変わったら（次の紙・次の日）消えて、ふつうの残りにもどる
+    C.atAble = function (s, x, day) { var o = s.ow, l; if (!C.kamiOn(s) || !o || o.d !== day || o.k !== 'pk' || o.end || o.at || x.like) return ''; l = C.owNow(s, day); return l.length > 1 && l.some(function (q) { return C.owKey(q) === 'pk|' + x.k; }) ? C.jgKind(s, x.q, x.a) || '' : ''; };
+    C.atSet = function (s, x, id) { s.ow.at = 'pk|' + x.k; s.ow.ati = id; delete s.pend; };   // まだ解いていない問題のまま。まちがいにも数えない（くわしい記録には残る）
+    C.atDue = function (s, day) { var o = s.ow; if (!o || !o.at || o.d !== day || o.end) return null; var q = C.owNow(s, day).filter(function (q) { return C.owKey(q) === o.at; })[0]; return q ? { q: q, id: o.ati } : null; };
+    C.jgDue = function (s, day) { return R.jugyou.list.filter(function (k) { var x = C.jgOf(s, k); return x && x.nx && day >= x.nx; })[0] || ''; };   // 「おぼえているかな」の1問を出す授業
+    C.jgNext = function (s) { var f = function (t) { return R.jugyou.list.filter(function (k) { return t(C.jgOf(s, k) || {}); })[0]; }; return f(function (x) { return x.w; }) || f(function (x) { return !x.b; }) || ''; };   // 次のおすすめ
     // 終わった時。返す物＝コイン。見ただけでは0。1回目に合った問題だけ数える。コインは1日1回、「数字だけ」がはじめてできた時の上のせは1度だけ
     C.jgDone = function (s, r, day) {
-      var j = s.jg = s.jg || {}, G = R.jugyou, c = 0, d = function (n) { var t = new Date(day + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+      var j = C.jgOf(s, r.id || 'kuri', 1), G = R.jugyou, c = 0, d = function (n) { var t = new Date(day + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
       (j.l = j.l || []).unshift([day, r.mode, r.n, r.ok, r.last ? 1 : 0]); j.l = j.l.slice(0, 20);
       if (r.last) { j.g = r.mode === 'check' ? (j.g || 0) + 1 : 0; j.nx = d(G.next[Math.min(j.g, G.next.length - 1)]); delete j.w; } else { delete j.nx; j.g = 0; }
       r.exp = 0; r.bonus = 0; if (j.c !== day) { c = r.ok * G.one; if (c) { j.c = day; r.exp = r.ok * R.learn.exp; T.gain(s.hero, r.exp); } } if (r.last && r.mode !== 'check' && !j.b) { c += r.bonus = G.first; j.b = day; } s.coin += c; return c;   // コインと経験値は、1人で解けた分だけ・1日1回（普通に解いた時と同じ量）。見ただけでは0
@@ -725,8 +746,8 @@
     // 家を1けん建てるには、材料のほかに、問題の正解が homeAsk 問いる（ためた石だけで次々に建たないように）。はじめの1けんは いらない。あと何問かを返す
     C.homeLeft = function (s) { return Object.keys(s.homes).length ? Math.max(0, R.homeAsk - (s.ieok || 0)) : 0; };
     C.homeSize = function (s, id) { var n = C.homeNeed(id), g = s.small ? 0 : Math.max(1, Math.min(4, +C.gradeNow(s) || 1)); return n > R.plan.maxHome ? n : Math.min(R.plan.maxHome, n + R.plan.more[g]); };   // 家に積むブロックの数。学年が上がると多い（使う材料は homeNeed のまま）
-    C.homeList = function (s) { return R.monsters.filter(function (m) { return s.beaten[m.id] && !s.homes[m.id] && !C.isKid(m.id); }); };   // たまごの子は 仲間として いっしょにいるので、家は作らない（家の場所の数も足りない）
-    C.canBuild = function (s, id) { return !s.homes[id] && G.canBuild(R, s.bag, mon(id), s.beaten); };
+    C.homeList = function (s) { return R.monsters.filter(function (m) { return s.beaten[m.id] && !s.homes[m.id] && !C.isKid(m.id) && !m.solo; }); };   // たまごの子は 仲間として いっしょにいるので、家は作らない（家の場所の数も足りない）
+    C.canBuild = function (s, id) { return !s.homes[id] && !mon(id).solo && G.canBuild(R, s.bag, mon(id), s.beaten); };
     C.build = function (s, id, cells) {
       if (!C.canBuild(s, id) || cells.length < C.homeNeed(id)) return false;
       s.bag[mon(id).type] -= C.homeNeed(id); if (Object.keys(s.homes).length) s.ieok = Math.max(0, (s.ieok || 0) - R.homeAsk); s.homes[id] = cells; if (s.friends.indexOf(id) < 0) s.friends.push(id); return true;
@@ -758,7 +779,7 @@
     C.kata = function (t) { return t.replace(/[ぁ-ゖ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) + 96); }); };
     C.dexFind = function (l, q) { q = C.kata(q || ''); return q ? l.filter(function (d) { return d.st && (d.name.indexOf(q) >= 0 || d.m.name.indexOf(q) >= 0); }) : l; };   // 会ったことのある子だけを さがせる
     C.pool = function (s) {                                          // この島で会える子（いまの章まで）
-      var c = s ? C.chap(s) : 0; return R.monsters.filter(function (m) { if (C.isBoss(m.id)) return m.art === 'done' && ORDER.slice(0, c + 1).indexOf(m.id) >= 0; var h = W.homeOf(m.id); return W.ready(m.id) && (h < 0 ? W.kind(m.id) === 'special' : h <= c); });
+      var c = s ? C.chap(s) : 0; return R.monsters.filter(function (m) { if (C.isBoss(m.id)) return m.art === 'done' && (ORDER.slice(0, c + 1).indexOf(m.id) >= 0 || !!(s && s.beaten[m.id])); var h = W.homeOf(m.id); return W.ready(m.id) && (h < 0 ? W.kind(m.id) === 'special' : h <= c); });
     };
     // ---- レベル100の決まりが できる前の記録を移す（消さない） ----
     // ?v=30 で属性が変わった子。家を作る前だった子どもが また集め直さなくてよいように、その子の家の分だけは 新しい属性のブロックを入れる（1回だけ）

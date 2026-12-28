@@ -254,7 +254,7 @@
 - 水や つぶから とんで台に下りた時も「のった」にする（`tick` の `W.up`）。
 - 点検：`node asobu/mini/test/kusa.js`。画面は共有フォルダ 点検/kusa_bot.js（自動で最後まで）・kusa_look.js（写真）。
 
-## 歩く世界（日本・世界・植物・星空）の「見れば分かる」の決まり
+## 歩く世界（日本・世界・植物・星空・町）の「見れば分かる」の決まり
 本人（2026-12-28 15:34）「ゲームの内容が正直よくわかりません」から。
 - **する事は 1度に1つ**。行き先と問いを 同時に出さない。ほしぞらは、広場に着くまで「○○の 広場へ 行こう」だけ（ピンクの矢印 `ways`・光の柱。海をまたがない道は `via`）。ちがう広場では「ここは ○○」と言う。
 - **答えは「台（星）の上で 1秒 止まる」**（`wa.js`、足もとの輪がうまる）。とびのっても決まる。通りすぎでは決まらない。止まれば決まる台は `wa.on(A.plate(…))`。
@@ -286,6 +286,17 @@ Redistribution and use in source and binary forms, with or without modification,
 
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
+
+## ちずきごう タウン（`machi.js`・`machi_core.js`、19本目）
+- 9ますごとの区画の町（学校・交番・神社・田・灯台など27か所＋家4つ・駅・川）を歩き、札に出た地図記号に合う場所の台の上で 止まる（答えの輪 `wa.js`）。8つの組から1つずつ。のった所は 台の横に記号の札が立ち、右の「町の地図」にも記号が入る（自分で地図を作っていく）。きっかけは本人の希望「小学校3年生や4年生の社会の範囲も考慮した世界観」（2026-12-28）。
+- 覚えるのは 小3の社会（地図記号・方位）。**この遊びで成績が上がるかは確かめていない。**
+- 記号の形と由来は 国土地理院の[地図記号一覧](https://www.gsi.go.jp/kohokocho/map-sign-tizukigou-2022-itiran.html)（2026-12-28 確認）。使うのに申請もクレジットもいらない（[FAQ](https://www.gsi.go.jp/kohokocho/FAQ3.html)）。形は自分で線を引き直した。本物の地図では田は青・林は灰色だが、見やすいように黒1色。**工場・桑畑は今の一覧に無いので入れていない**（古い教材には残っていることがある）。消防署・郵便局の由来は国土地理院のページに無く、[eleschool-compass](https://eleschool-compass.com/education/tsumazuki/chizu-kigo.php) による。
+- 文は3つ：手がかり `P[k][1]`（名前の字を言わず、答えが1つに決まる言い方。クイズの「○○の 記号は どれ？」にも出る）、教える由来 `MOTO`、5・6さいと1年の1文 `KID`。
+- 形の似た記号（学校と高校、警察署と交番、果樹園と広葉樹林など）は 近くに置き、まちがえた時に「にているけど、ちがう」と由来を教える。1回目は数えない。
+- 段：k・a＝名前と光の柱、b＝記号と由来、c・d＝記号だけ。時間がたつか まちがえると 由来と方角（b は四方位、c・d は八方位、今いる所から）→光の柱。
+- 地図には まだ行っていない所の記号を出さない（出すと、記号の意味を知らなくても行けてしまう）。看板は本物の町と同じように建物の名前だけ。
+- 形は かんたんにしてある：港湾は岸に船を1そう置いただけ。田は左がみのった稲、右がかり取った後（2本ずつの切りかぶ＝記号の形）。
+- 点検：`node asobu/mini/test/machi.js`、画面は共有フォルダ 点検/machi_bot.js（自動で最後まで）・machi_look.js（写真）。
 
 ## もどる（2026-12-27）
 - 決まりは共有フォルダの `ゲーム/あそぶページ/決まり/もどるボタンと言葉.md`。右上の「もどる」は `mini.js` が1つだけ持ち、いま出ている画面の `data-bk` のボタン（画面には出さない。コントローラーのBも同じ）か、遊びの途中なら「やめて、もどる？」を出す。新しい画面を作ったら、前へもどるボタンに `data-back data-bk` を付ける。
@@ -330,13 +341,14 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
 - 道具：`hire`（あしひれ、速く泳ぐ）・`daiya`（ダイヤの けん）。`ishi.webp` は 5列×5段（足す時は 段が変わると 背景の位置の計算も変わる）
 
 ## 島で問題を解く仕組み（`omoi.js`、にっぽん・せかい・しょくぶつ・ほしぞら）
+## 島で問題を解く仕組み（`omoi.js`、にっぽん・せかい・しょくぶつ・ほしぞら・ちずきごう）
 
 本人の依頼（2026-12-28）「3D のアイランド系でも何か学びにつながるようなシステム、問題を解くようなシステムも」。小学生にも島の中身のクイズを出してよい、も同じ日に本人が決めた（「ゲームが用意する計算は5歳だけ」はそのまま。計算は出さない）。
 
 - **宝箱**（小学生で、紙の問題がある時だけ）：たねが 3つ・6つ になったら、近くの空いた所に出る（黄色い光の柱）。オレンジの台に とびのると 紙の問題を1問（`A.desk`）。解くと開いて、終わりのクイズに出ることを 1つ教える。開けなくても先へ進める。出せる紙が無い時は、ただで開く。山の多い地図では、1段までの でこぼこに 木の台をしいて置く。場所が無い時は、歩いているうちに置ける所が来るまで待つ。記録は `W.q.tk`（場所・開けた数）と `W.q.om`（教えた問い）。
 - **おもいだし クイズ**：8つ そろった後、その回に見た物だけから3問（5・6さいは2問・声つき）。4つから選ぶ。まちがえたら答えを見せ、最後にもう一度だけ聞く。時間は計らない。1回目の正解は、終わりの画面の数とコインに入る。
 - 問いの作り：地図の島は、台の上の物・国旗・地方（地域）・方角。方角は 東西南北から18度以内の組だけ、海は聞かない。世界地図で横に半分より遠い組も聞かない（本物の近い向きと逆になる）。トルコとロシアの地域は聞かない（2つの地域にまたがる）。
-- 足し方：`SRC` に島の id と「見つけた物→問いの一覧」を足し、`mini.js` の libs に `['omoi.js', 'Omoi']`。問い＝`{ k 名前, g 種類, q, a, w ちがう答え, full 答えの説明, flag 国旗の番号 }`。
+- 足し方：`SRC` に島の id と「見つけた物→問いの一覧」を足し、`mini.js` の libs に `['omoi.js', 'Omoi']`。問い＝`{ k 名前, g 種類, q, a, w ちがう答え, full 答えの説明, flag 国旗の番号, pic 絵（SVG） }`。
 - 後で思い出すと覚えやすいことは多くの研究にあるが、この遊びでの効果は確かめていない。
 - 点検：`node asobu/mini/test/omoi.js`。
 
