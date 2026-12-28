@@ -1,6 +1,6 @@
 // 大人の方の確認。「おうちの方へ」・夜の終わりの時刻・紙を通す時など、大人だけの所の入口は全部ここ（Kagi.ask）を通す。
 // ・6けたの暗証番号。番号も、番号から作った字（ハッシュ）も、このファイル・GitHub には書かない。つないだ端末に、本人のドライブから届く（pack.js の sync）。
-// ・届いた物は端末に残す（localStorage の kids_kagi）ので、電波が無い時も同じ番号で開く。まだ届いていない端末では、前と同じかけ算で確かめる。
+// ・届いた物は端末に残す（localStorage の kids_kagi）ので、電波が無い時も同じ番号で開く。まだ届いていない時：つないだ端末は、その場で番号を取りに行く。電波が無い・つなぐ設定が切れているなどで取れない時は、大人が締め出されないよう、4けた×3けた（スマホの電卓で計算する。小学生が紙で解くには大変な大きさ）で確かめる。つないでいない端末だけ、かけ算で確かめる。
 // ・3回続けてまちがえたら1分待つ。その後もまちがえるたびに、2分・4分・8分・10分とのびる。閉じても、開き直しても、待つ時間は続く。
 (function (root) {
   'use strict';
@@ -20,6 +20,16 @@
   function left() { var g = mem(NG); return g ? Math.max(0, Math.min(MAX, (g.to || 0) - Date.now())) : 0; }
   function miss() { var g = mem(NG) || { c: 0 }, c = (g.c || 0) + 1; mem(NG, { c: c, to: c < FREE ? 0 : Date.now() + Math.min(MAX, 60000 * Math.pow(2, c - FREE)) }); return c; }
 
+  // つないだ端末か（控えのリンクを入れた iPad・親の鍵のある端末）。開いた時に1回調べ、部品の無いページのために覚えておく
+  var CON = 'kids_kagi_con', con = !!mem(CON);
+  function look() { var H = root.Hikae; if (!H || !H.cred) return; H.cred().then(function (c) { con = !!c; mem(CON, con ? 1 : null); }).catch(function () {}); }
+  if (document.readyState === 'complete') look(); else addEventListener('load', look);
+  // 番号を取りに行く。'ok' 届いた・'none' 置き場に番号が無い（かけ算へ）・'ng' 電波などで取れない
+  function bring() {
+    var H = root.Hikae; if (!H || !H.call) return Promise.resolve('ng');
+    return Promise.race([H.call('toGet', [[ID]]).then(function (l) { return !Array.isArray(l) ? 'ng' : !l[0] ? 'none' : take(l[0].kagi) ? 'ok' : 'ng'; }), new Promise(function (ok) { setTimeout(ok, 6000, 'ng'); })]).catch(function () { return 'ng'; });
+  }
+
   function css() {
     if (document.getElementById('kgic')) return; var s = document.createElement('style'); s.id = 'kgic';
     s.textContent = '.kgi{position:fixed;inset:0;z-index:2147483003;display:flex;align-items:center;justify-content:center;background:rgba(4,8,30,.66);padding:10px;box-sizing:border-box;font:700 18px/1.5 "Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;visibility:visible}'
@@ -32,22 +42,26 @@
   // 大人の方だと確かめられたら true。もどる・1分さわらない・もう開いている時は false
   function ask() {
     if (open) return Promise.resolve(false); css();
-    var K = mine(), v = '', a = 0, b = 0, busy = false, end = false, say = '', was = left() > 0, touched = Date.now(), o = document.createElement('div'); o.className = 'kgi yrd ov novb noruby otn';   // yrd＝開いている間は、夜の終わりの開き直しを待つ（yoru.js）
-    function next() { a = 12 + Math.floor(Math.random() * 7); b = 13 + Math.floor(Math.random() * 6); } next();
+    var K = mine(), need = !K && con, big = false, v = '', a = 0, b = 0, busy = false, end = false, say = '', was = left() > 0, touched = Date.now(), o = document.createElement('div'); o.className = 'kgi yrd ov novb noruby otn';   // yrd＝開いている間は、夜の終わりの開き直しを待つ（yoru.js）
+    function next() { if (big) { a = 1000 + Math.floor(Math.random() * 9000); b = 100 + Math.floor(Math.random() * 900); return; } a = 12 + Math.floor(Math.random() * 7); b = 13 + Math.floor(Math.random() * 6); } next();
     o.innerHTML = '<div role="dialog" aria-label="大人の方の確認"><h2>' + (K ? '暗証番号を入れてください' : '大人の方の確認') + '</h2><p role="status"></p><div class="kgv"></div><div class="kgk">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (n) { return '<button class="noic" data-d="' + n + '">' + n + '</button>'; }).join('') + '<button class="noic" data-a="no">もどる</button><button class="noic" data-d="0">0</button><button class="noic" data-a="bs">1つ消す</button>' + (K ? '' : '<button class="noic go" data-a="ok">決定</button>') + '</div></div>';
     function draw() {
-      var w = left(), p = o.querySelector('p'), t = w ? 'まちがいが続いたので、あと ' + (w > 60000 ? Math.ceil(w / 60000) + '分' : Math.ceil(w / 1000) + '秒') + ' 待ってください' : say || (K ? '大人の方だけの番号です（6けた）' : a + ' × ' + b + ' は？');
+      var w = left(), p = o.querySelector('p'), t = w ? 'まちがいが続いたので、あと ' + (w > 60000 ? Math.ceil(w / 60000) + '分' : Math.ceil(w / 1000) + '秒') + ' 待ってください' : say || (K ? '大人の方だけの番号です（6けた）' : need ? '暗証番号を受け取っています…' : (big ? '暗証番号を受け取れませんでした。スマホの電卓で計算してください　' : '') + a + ' × ' + b + ' は？');
       if (p.textContent !== t) p.textContent = t; p.className = w || say ? 'ng' : ''; o.querySelector('.kgv').innerHTML = K ? [0, 1, 2, 3, 4, 5].map(function (i) { return '<i' + (i < v.length ? ' class="on"' : '') + '></i>'; }).join('') : v || '　';
-      o.querySelectorAll('[data-d],[data-a="bs"],[data-a="ok"]').forEach(function (x) { x.disabled = !!w || busy; });
+      o.querySelectorAll('[data-d],[data-a="bs"],[data-a="ok"]').forEach(function (x) { x.disabled = !!w || busy || need && !K; });
     }
     return new Promise(function (done) {
-      var tm = setInterval(function () { var w = left() > 0; if (was && !w) say = ''; if (was || w) draw(); was = w; if (Date.now() - touched > IDLE && !w || !o.isConnected) shut(false); }, 500);
-      function shut(r) { if (end) return; end = true; clearInterval(tm); removeEventListener('keydown', key, true); open = null; if (o.isConnected) o.parentNode.removeChild(o); done(r); }
+      if (need) bring().then(function (r) {   // 届いたら番号で、置き場に無ければ かけ算で、確かめ直す。取れない時は開けない
+        if (end) return; if (r === 'ng') { need = false; big = true; next(); touched = Date.now(); return draw(); }
+        if (r === 'none') { con = false; } shut(null); ask().then(done);
+      });
+      var tm = setInterval(function () { var w = left() > 0; if (was && !w) say = ''; if (was || w) draw(); was = w; if (Date.now() - touched > (big ? 3 * IDLE : IDLE) && !w || !o.isConnected) shut(false); }, 500);
+      function shut(r) { if (end) return; end = true; clearInterval(tm); removeEventListener('keydown', key, true); open = null; if (o.isConnected) o.parentNode.removeChild(o); if (r !== null) done(r); }
       async function check() {
-        if (busy || left() || !v) return; busy = true; draw(); var r = false; try { r = K ? await mix(v, K.s, K.n) === K.h : +v === a * b; } catch (e) { console.error(e); } busy = false; if (end) return; if (r) { mem(NG, null); return shut(true); }
+        if (busy || left() || !v || need) return; busy = true; draw(); var r = false; try { r = K ? await mix(v, K.s, K.n) === K.h : +v === a * b; } catch (e) { console.error(e); } busy = false; if (end) return; if (r) { mem(NG, null); return shut(true); }
         miss(); v = ''; next(); was = left() > 0; say = K ? '番号がちがいます。もう一度入れてください' : 'ちがいます。' + a + ' × ' + b + ' は？'; draw();
       }
-      function put(d, c) { touched = Date.now(); if (c === 'no') return shut(false); if (busy || left()) return; if (c === 'ok') return check(); if (c === 'bs') v = v.slice(0, -1); else if (v.length < (K ? 6 : 4)) { v += d; say = K ? '' : say; } draw(); if (K && v.length === 6) check(); }
+      function put(d, c) { touched = Date.now(); if (c === 'no') return shut(false); if (busy || left() || need) return; if (c === 'ok') return check(); if (c === 'bs') v = v.slice(0, -1); else if (v.length < (K ? 6 : big ? 7 : 4)) { v += d; say = K ? '' : say; } draw(); if (K && v.length === 6) check(); }
       function key(e) { e.stopPropagation(); if (/^\d$/.test(e.key)) put(e.key); else if (e.key === 'Backspace') put('', 'bs'); else if (e.key === 'Escape') put('', 'no'); else if (e.key === 'Enter' && !K && !(e.target.closest && e.target.closest('.kgi button'))) put('', 'ok'); }
       ['pointerdown', 'touchstart', 'touchmove'].forEach(function (k) { o.addEventListener(k, function (e) { e.stopPropagation(); }, { passive: true }); });   // 下の画面の歩く・さわる を動かさない
       o.addEventListener('click', function (e) { e.stopPropagation(); var q = e.target.closest('button'); if (q && !q.disabled) put(q.dataset.d, q.dataset.a); });

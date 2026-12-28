@@ -5,6 +5,7 @@ function is(k, a, b) { if (JSON.stringify(a) !== JSON.stringify(b)) { bad++; con
 var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png' };
 // まねの返事。答えるたびに、灯が1つずつともる
 function relay(b) {
+  if (b.fn === 'toGet') return [null];   // 暗証番号はまだ置いていない＝かけ算で確かめる
   var a = b.args[0]; asked.push(b);
   if (b.fn === 'hoShelf') return { face: 'hyo', l: [{ t: '星をさがす旅', by: '', kind: 'moji', c: '#274a9c', box: [0, 0, 1000, 1000] }] };
   if (b.fn === 'hoBorn') return { id: a.list[3][0], name: 'シオリン', line: 'ぼくも、星をさがす旅に出たかったんだ！', skill: '流れ星のページ', fav: 2 };

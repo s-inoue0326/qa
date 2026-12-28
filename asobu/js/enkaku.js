@@ -95,7 +95,7 @@
       if (!await H.cred()) return; me = me || await H.me(); var cur = O.id(), S = (await O.all()).map(function (k) { return k.id === cur ? { id: cur, v: O.save() } : k; }).filter(function (k) { return k.v && k.v.v === 1 && k.v.friend; });
       if (dirty) { if (!await O.put()) return; dirty = false; }
       var done = []; Q.forEach(function (q) { var k = S.filter(function (x) { return x.id === q.who; })[0]; if (bad[q.id]) done.push({ id: q.id, ng: bad[q.id] }); else if (!k) done.push({ id: q.id, ng: 'nai' }); else if (has(k.v, q.id)) done.push({ id: q.id, ok: 1 }); });
-      var snd = function () { try { return O.snd ? String(O.snd()).slice(0, 120) : ''; } catch (e) { return 'ng'; } };   // 調べるための物。ここで転んでも、設定の受け取りは止めない
+      var snd = function () { try { return O.snd ? String(O.snd()).slice(0, 114) + (root.Kagi ? '.kg-' + (root.Kagi.has() ? 1 : 0) : '') : ''; } catch (e) { return 'ng'; } };   // 調べるための物。ここで転んでも、設定の受け取りは止めない
       var kids = S.slice(0, 8).map(function (k) { return state(k.id, k.v); }), j = JSON.stringify(kids.map(function (k) { return Object.assign({}, k, { at: 0 }); })), x = { dev: me.id, name: me.name, now: cur, done: done, snd: snd() }; if (j !== sent) x.kids = kids;
       var F = root.Fukugen; if (F) { await F.ready; if (F.done) x.bkd = F.done; if (BK) x.bk = BK; }   // 記録を控えへ戻す依頼（fukugen.js）
       var r = await H.call('enGet', [x]); if (x.kids) sent = j; if (r && r.want) sent = ''; var ids = done.map(function (d) { return d.id; });

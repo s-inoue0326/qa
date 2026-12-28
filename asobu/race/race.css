@@ -259,3 +259,8 @@
 @media (max-height:480px){.rc-key{gap:6px}.rc .rc-kd button{min-height:44px;font-size:24px}.rc-kd{font-size:24px}.rc-kg{grid-template-columns:repeat(12,minmax(0,1fr));gap:5px}.rc-key.dot .rc-kg{grid-template-columns:repeat(14,minmax(0,1fr))}.rc .rc-kg button{min-height:46px;font-size:22px}.rc .rc-kg .er,.rc .rc-kg .ok1{font-size:14px}}
 @media (max-width:600px),(max-height:480px){.rc .rc-kg button[data-ic]::before{display:none!important}}@media (max-height:480px){.rc-kg .er{order:1}.rc-kg .ok1{order:2}}
 @media (max-width:600px),(max-height:480px){.rc .rc-kg .er,.rc .rc-kg .ok1{font-size:16px;letter-spacing:-.04em}.rc-kg .er rt,.rc-kg .ok1 rt{font-size:10px}}@media (max-height:480px){.rc-typ .rc-lamps{margin-top:0}.rc-typ .rc-no{display:none}}
+
+/* 4けたの答え（3479 など）が4つ横に並ぶと、ボタンからはみ出す（本人 12-28 20:20 の写真）→ 2つずつ2段に */
+.rc-w4 .rc-ans:has(>:nth-child(4)){grid-template-columns:1fr 1fr}
+/* 小さい画面：長い言葉の4択は1列に（2列だと画面の外へ出る）。小さい子の大きい字でも4〜5けたが入るように */
+@media (max-width:600px){.rc-wide .rc-ans:has(>:nth-child(4)){grid-template-columns:1fr}.rc.rc-sm .rc-w4 .rc-ans button{font-size:24px}}

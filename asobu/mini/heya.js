@@ -4,7 +4,7 @@
 //   room＝遊びの名前（みんなでバトルは 'kyo'。無ければピクニック）。同じ名前の部屋の人だけが見える
 //   pace()＝遊んでいる間に、全員と直接つながっていても 中継を見に行く間隔（ms）。途中から来る子を待つ時だけ短くする（無ければ9秒）
 //   list の3つ目＝いま遊んでいる人の番号（me.e を立てた人＝終わりの画面にいる人は入れない）
-//   busy([番号…])＝自分が遊んでいる間に見えた、ほかの組で遊んでいる人（別々に始まった時に、合わせるため）
+//   busy([番号…], [その人の me…])＝自分が遊んでいる間に見えた、ほかの組で遊んでいる人（別々に始まった時に、合わせるため）
 //   H.id・H.ready（中継に届いたか）・H.send(物, 相手 or null) 必ず届く・H.fast(物) いちばん新しい物だけ・H.lock([番号…]) 遊ぶ相手を決める・H.close()
 (function (root) {
   'use strict';
@@ -28,7 +28,7 @@
         });
         if (H.state === 'lobby' && on.list) on.list(list.filter(function (o) { return o.d.st === 'lobby'; }).map(function (o) { return { id: o.id, me: o.d.me }; }), list.some(function (o) { return o.d.st === 'play'; }), list.filter(function (o) { return o.d.st === 'play' && !(o.d.me && o.d.me.e); }).map(function (o) { return o.id; }));
       } catch (e) { H.err = String(e && e.message || e); if (on.list && H.state === 'lobby') on.list([]); }
-      if (!dead && !H.err && team && on.busy) on.busy(list.filter(function (o) { return o.d.st === 'play' && !(o.d.me && o.d.me.e) && team.indexOf(o.id) < 0; }).map(function (o) { return o.id; }));
+      if (!dead && !H.err && team && on.busy) { var bz = list.filter(function (o) { return o.d.st === 'play' && !(o.d.me && o.d.me.e) && team.indexOf(o.id) < 0; }); on.busy(bz.map(function (o) { return o.id; }), bz.map(function (o) { return o.d.me || {}; })); }
       busy = false; if (dead) return; if (soon) { soon = false; timer = setTimeout(beat, 60); return; } var far = !team || team.some(function (id) { return id !== H.id && !P(id).open; }); timer = setTimeout(beat, Math.max(250, (H.err ? 3000 : !team ? 1300 : far ? 1300 : on.pace && on.pace() || 9000) - (Date.now() - t0)));
     }
     function wake() { Object.keys(peers).forEach(function (id) { peers[id].last = Date.now(); }); }

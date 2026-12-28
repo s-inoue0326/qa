@@ -91,10 +91,14 @@
 @media(max-height:480px){.tc-ttl{left:calc(76px + var(--l));top:calc(8px + var(--t));height:40px;font-size:15px;padding:0 10px 0 6px}.tc-ttl svg{width:22px;height:22px}.tc .tc-hb{top:calc(118px + var(--t));height:52px;font-size:19px}}
 @media(max-width:560px){.tc:not(.walk):not(.tc-mo) .tc-msg{top:calc(166px + var(--t))}.tc .tc-hb{top:calc(256px + var(--t))}}
 @media(max-height:480px){.tc:not(.walk):not(.tc-mo) .tc-msg{font-size:15px;padding:4px 12px;top:calc(62px + var(--t))}}
-.tc.walk:not(.out) .ar-a{display:none}
+.tc.walk:not(.out) .ar-a{display:none}.tc.nof:not(.sw):not(.deep) .ar-a{display:none!important}
 @media(max-width:700px){.tc .lt-b{flex-wrap:wrap;justify-content:center;width:max-content}}
 .tc.aim .ar-a{outline:6px solid #ffe14d;animation:tc-aim .45s infinite alternate}@keyframes tc-aim{to{outline-offset:5px}}@media(prefers-reduced-motion:reduce){.tc.aim .ar-a{animation:none}}
 /* ドア・階段で へやが変わる時の 暗い幕 */
 .tc-veil{position:absolute;inset:0;z-index:30;background:#1d1830;opacity:0;pointer-events:none;transition:opacity .22s}.tc-veil.on{opacity:1;pointer-events:auto}
 /* 地下（chika.js）：昼と夜・地図・町のしるしは 使わない。たたくボタンで ほる */
+.tc-map .g.u{background:#8fe3ff;border-radius:50%}.tc-map .g.u svg{width:28px;height:28px;margin:0;display:block;color:#0d4f8a;fill:#fff}
+.tc.umie .tc-top [data-x=map],.tc.umie .tc-top [data-x=new],.tc.umie .tc-q,.tc.umie .ar-a{display:none!important}
 .tc.deep .tc-top [data-x=day],.tc.so.walk.deep .tc-top [data-x=map],.tc.deep .tc-q{display:none}.tc.walk.deep .ar-a{display:block}
+/* 横の低い画面：数の答えが2行に割れないように（4つ以上は折り返して並べる） */
+@media (max-height:480px){.tc-ov .c:has(>:nth-child(4)):not(:has(.big)){flex-wrap:wrap}.tc-ov .c:has(>:nth-child(4)):not(:has(.big)) button{white-space:nowrap}}
