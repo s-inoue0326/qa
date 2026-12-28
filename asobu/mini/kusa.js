@@ -2,7 +2,7 @@
 //  中身は kusa_core.js、島の共通の部分は shima_base.js。形は ぜんぶ箱。水のジャンプ台が 上の段への道
 (function (root) {
   'use strict';
-  var D = { id: 'kusa', name: 'しょくぶつ アイランド', go: '小《ちい》さく なったよ！', good: 'しょくぶつの たんけん 大《だい》せいこう！', lead: '小《ちい》さく なって、大《おお》きな ホウセンカを 根《ね》から 花《はな》まで たんけんしよう。<br>まちがえても だいじょうぶ。時間《じかん》も 気《き》にしなくて いいよ。', intro: '左《ひだり》で 歩《ある》く。右《みぎ》の オレンジで ジャンプ。青《あお》い 水《みず》に のると、上《うえ》へ とべるよ',
+  var D = { id: 'kusa', name: 'しょくぶつ アイランド', go: '小《ちい》さく なったよ！', good: 'しょくぶつの たんけん 大《だい》せいこう！', lead: '小《ちい》さく なって、大《おお》きな ホウセンカを 根《ね》から 花《はな》まで たんけんしよう。<b>8つ 見《み》つけたら クリア！</b><br>まちがえても だいじょうぶ。時間《じかん》も 気《き》にしなくて いいよ。', intro: '左《ひだり》で 歩《ある》く。青《あお》い 水《みず》に のると、上《うえ》へ とべる。台《だい》の 上《うえ》で 止《と》まると 答《こた》えに なるよ',
     load: ['shima'], size: [-18, 19, 36, -19, 16], start: [0.5, 2, 12.5], far: 40, sky: ['#5bbcf4', '#dff5ff'], sea: ['#46b4ea', '#2f97d8'], isle: isle,
     //    1 砂 2・3 草 4・5・6 土 7 くき 8 くきの こい所 9 水の道 10 葉 11 葉のこい所 12 葉のすじ 13・14 根 15 葉の中の床 16・17 葉の中の かべ 18 明るい天井 19 石
     pal: ['', '#e2c391', '#93dd79', '#a6e88b', '#a9764c', '#8f603c', '#7a5033', '#8fd06a', '#79bb57', '#4cb4ee', '#5fbf58', '#54b04e', '#b6e88f', '#fbf3dc', '#efe2c0', '#d9f2b0', '#b5e07f', '#9fd16c', '#f6ffc9', '#b9b3ab'] };
@@ -77,8 +77,8 @@
       w.ts = [[-9.500, -5], [-9.800, -10], [-3.300, -10.500], [0.500, -9], [3.200, -6.800], [-4.500, -2.300], [9.500, -8], [2, -11.800], [-9.500, -15.500], [-2, -16], [6, -15.800]].filter(function (q) { return Math.hypot(q[0] - AT.ryoku[0], q[1] - AT.ryoku[2]) > 2; }).map(function (q, i) { return hop(w, TSUBU, q[0], 3, q[1], 11.5, 0.85, 0.9); }); w.lm.ryoku = { g: put(w, TSUBU, AT.ryoku[0], 3, AT.ryoku[2] - 2, 0, 1.15), a: 0, y: 3 }; block(w, AT.ryoku[0] - 1.4, AT.ryoku[0] + 1.4, 3, 4, AT.ryoku[2] - 3, AT.ryoku[2] - 1);
       [[-6.500, -10], [1, -8], [8, -11]].forEach(function (q) { var m = new T3.Mesh(SG, SM); m.position.set(q[0], 6.500, q[1]); m.rotation.y = 0.8; w.g.add(m); });
       put(w, KOU, IN[0], IN[1], IN[2] - 1.9); gate(IN, 'なかへ', enter); gate(OUT, 'そとへ', leave);
-      KS.forEach(function (k) { var a = pos(k), g = w.pl[k] = put(w, DECK, a[0], a[1], a[2]); A.plate(a[0], a[1], a[2], 1.34, 1.34, 0.15, function () { step(k); }, g); if (w.q.seen[k] || S.lv === 'k' || S.lv === 'a') label(k); });
-      w.beam = new T3.Mesh(BG, BM); w.g.add(w.beam, cone = new T3.Mesh(CG, CM)); w.beam.visible = cone.visible = false;
+      KS.forEach(function (k) { var a = pos(k), g = w.pl[k] = put(w, DECK, a[0], a[1], a[2]); wa.on(A.plate(a[0], a[1], a[2], 1.34, 1.34, 0.15, function () { step(k); }, g)); if (w.q.seen[k] || S.lv === 'k' || S.lv === 'a') label(k); });
+      w.beam = new T3.Mesh(BG, BM); w.g.add(w.beam, cone = new T3.Mesh(CG, CM)); wa.put(w); w.beam.visible = cone.visible = false;
       // 水のつぶ：根から くき、葉へ のぼっていく（かざり）
       w.dp = []; for (var i = 0; i < 26; i++) w.dp.push(i / 26); w.dm = X.many(part('8fd8ff 0 -.17 0 .34 .34 .34;ffffff -.05 .1 .1 .12 .1 .12'), w.dp.map(function () { return [0, 0, 0]; })); w.dm.frustumCulled = false; w.g.add(w.dm); w.dim.push(w.dm);
       w.q.l.forEach(function (o) { if (o.ok && !w.found[o.r]) pop(o); });
@@ -92,6 +92,7 @@
     function label(k) { if (W.tg[k]) return; var a = pos(k), n = S.lv === 'k' ? C.kid(k) : C.kana(C.P[k][0]); var t = A.tag(n, 0.6, '#2b2340', '#fffaf0', '#4a3a2a'); t.position.set(a[0], a[1] + 2.5, a[2] - 0.9); W.g.add(t); W.tg[k] = t; }
 
     // ---------------- お題 ----------------
+    var wa = root.ShimaWa(A); function help(o) { return o === W.q.l[0] ? 2 : C.help(S.lv, W.tm, o.n || 0); }   // さいしょの1問は 手本：どの学年も 光の柱
     function cur() { return W.q.l.filter(function (o) { return !W.found[o.r]; })[0] || null; }
     function read() { if (X.small) { var w = W; X.later(function () { if (W === w && A.mode === 'play') { X.quiet(); X.read(); } }, 500); } }
     function step(k) {
@@ -108,11 +109,11 @@
     var box = document.createElement('div'); box.className = 'nh'; box.innerHTML = '<div class="nh-c" aria-hidden="true"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="37" fill="#fffaf0" stroke="#4a3a2a" stroke-width="5"/><path d="M40 66V34" stroke="#58a94a" stroke-width="7" stroke-linecap="round"/><path d="M40 48C24 50 15 41 15 29c14-1 24 6 25 19z" fill="#7cc75b" stroke="#3f7d35" stroke-width="2.500"/><path d="M40 40c15 0 24-9 24-21-14 0-23 8-24 21z" fill="#5fbf58" stroke="#3f7d35" stroke-width="2.500"/><g class="nh-a"><path d="M40 -5 54 15H26z" fill="#ff5f7f" stroke="#fff" stroke-width="2"/></g></svg></div><div class="nh-q"><p></p><small></small></div>';
     var here = document.createElement('div'); here.className = 'nh-h'; X.el.classList.add('mi-nh', 'mi-ks'); var arrow = box.querySelector('.nh-a'), P1 = box.querySelector('p'), P2 = box.querySelector('small'), lastA = '', lastH = '', lastQ = 0;
     var HERE = { 0: '土《つち》の 中《なか》', 1: '地面《じめん》の 上《うえ》', 2: '葉《は》の 上《うえ》', 3: 'くきの 上《うえ》の ほう', 9: '葉《は》の 中《なか》' };
-    function lead(o) { return o.ok ? ['<b>' + C.P[o.k][0] + '</b>', '光《ひか》る たねを とろう'] : C.lead(S.lv, o.k, C.help(S.lv, W.tm, o.n || 0), level()); }
+    function lead(o) { return o.ok ? ['<b>' + C.P[o.k][0] + '</b>', '光《ひか》る たねを とろう'] : o === W.q.l[0] && S.lv !== 'k' ? [C.lead(S.lv, o.k, 0, level())[0], '光《ひか》る 柱《はしら》の ほうへ。台《だい》の 上《うえ》で 止《と》まろう'] : C.lead(S.lv, o.k, help(o), level()); }
     function look(o) {
       var l = lead(o), h = X.F(l[0]), g = X.F(l[1]), s = ''; if (P1.innerHTML !== h) P1.innerHTML = h; if (P2.innerHTML !== g) P2.innerHTML = g; var qb = box.offsetTop + box.offsetHeight + 8; if (qb !== lastQ) { lastQ = qb; X.el.style.setProperty('--qb', qb + 'px'); }   // 説明の帯は、お題の札の すぐ下（札が2行の時も 重ならない）
      
-      if (!o.ok && C.help(S.lv, W.tm, o.n || 0) > 1) { var a = via(o.k); s = String(Math.round((Math.atan2(a[0] - p.x, -(a[2] - p.z)) + A.cm.yaw) / Math.PI * 180)); } if (s !== lastA) { lastA = s; arrow.style.display = s ? '' : 'none'; if (s) arrow.setAttribute('transform', 'rotate(' + s + ' 40 40)'); }
+      if (!o.ok && help(o) > 1) { var a = via(o.k); s = String(Math.round((Math.atan2(a[0] - p.x, -(a[2] - p.z)) + A.cm.yaw) / Math.PI * 180)); } if (s !== lastA) { lastA = s; arrow.style.display = s ? '' : 'none'; if (s) arrow.setAttribute('transform', 'rotate(' + s + ' 40 40)'); }
       if (p.on) { var lv = level(), t = lv === 0 && p.z > 8 ? '' : 'いま <b>' + HERE[lv] + '</b>'; if (t !== lastH) { lastH = t; here.innerHTML = X.F(t); here.classList.remove('nw'); void here.offsetWidth; here.classList.add('nw'); } }
     }
     arrow.style.display = 'none';
@@ -120,19 +121,19 @@
     // ---------------- 1コマ ----------------
     var WAY = [[10.500, 4, 6.1], [4.500, 6.700, 6.1], [0.500, 7.300, 6.500], [0.500, 7.300, 4.150], [0.500, 12.300, 4.150], [0.500, 12.300, -5.900], [2.500, 12.300, -7.300], [2.500, 18.300, -7.300], [2.500, 18.300, -10.500], [16, 18.300, -10.500]], LEN = [0], MM = new T3.Matrix4(); WAY.forEach(function (q, i) { if (i) { var a = WAY[i - 1]; LEN.push(LEN[i - 1] + Math.hypot(q[0] - a[0], q[1] - a[1], q[2] - a[2])); } });
     function drops(t) { W.dp.forEach(function (u, n) { var d = ((u + (X.still ? 0 : t * 0.022)) % 1) * LEN[LEN.length - 1], i = 1; while (LEN[i] < d) i++; var a = WAY[i - 1], b = WAY[i], v = (d - LEN[i - 1]) / (LEN[i] - LEN[i - 1]); MM.makeTranslation(a[0] + (b[0] - a[0]) * v, a[1] + (b[1] - a[1]) * v, a[2] + (b[2] - a[2]) * v); W.dm.setMatrixAt(n, MM); }); W.dm.instanceMatrix.needsUpdate = true; }
-    function tick(dt) { W.idle = 0; if (W.sp.some(function (s) { return s.a > 0.5; })) W.up = true; else if (W.up && p.on) { W.up = false; if (p.ride && p.ride.f && !A.busy && A.mode === 'play') p.ride.f(p.ride); }   // 水や つぶから とんで 台に下りた時も、のったことにする
+    function tick(dt, d, pad) { W.idle = 0; if (W.sp.some(function (s) { return s.a > 0.5; })) W.up = true; else if (W.up && p.on) { W.up = false; if (p.ride && p.ride.f && !A.busy && A.mode === 'play') p.ride.f(p.ride); }   // 水や つぶから とんで 台に下りた時も、のったことにする
       var gt = p.on && p.ride && p.ride.gate; W.gt = gt && p.speed < 1.5 && A.mode === 'play' ? (W.gt || 0) + dt : 0; if (W.gt > 0.7) { W.gt = 0; gt(); }   // 入口・出口は、止まるだけでも 入れる
       var o = cur(); if (!o) { box.hidden = true; return false; } if (W.on !== o) { if (W.last !== o) { if (W.last) A.tip(X.small ? '' : C.P[W.last.k][2], 7, true); W.tm = 0; tell(o); }   // たねを取ると帯が消えるので、教える文を もう一度（5・6さいは もう声で聞いたので消し、つぎの行き先を読む）
-      W.last = W.on = o; } if (A.mode === 'play') W.tm += dt; look(o); return false; }
+      W.last = W.on = o; } if (A.mode === 'play') W.tm += dt; wa.tick(dt, p, pad, function () { return !o.ok; }); look(o); return false; }
     function tell(o) { var w = W; X.later(function () { if (W === w && cur() === o && !o.ok && A.mode === 'play') { if (X.small) { X.quiet(); X.read(); } box.classList.remove('nw'); void box.offsetWidth; box.classList.add('nw'); } }, W.last ? 2400 : 3200); }
     function spin(dt, t) {
       var on = A.mode === 'play', o = on ? cur() : null; box.hidden = !on || !o; here.hidden = !on; if (!on && A.mode === 'menu') A.cm.at = { x: 0, y: 15, z: -4, d: X.w / X.h < 1 ? 62 : 44 }; drops(t);
-      var b = o && !o.ok && C.help(S.lv, W.tm, o.n || 0) > 1; W.beam.visible = cone.visible = !!b; if (b) { var a = via(o.k); W.beam.position.set(a[0], a[1] + 3.500, a[2]); BM.opacity = 0.32 + (X.still ? 0 : Math.sin(t * 3) * 0.1); cone.position.set(a[0], a[1] + 3.400 + (X.still ? 0 : Math.sin(t * 4) * 0.3), a[2]); cone.rotation.y = t * 2; }
+      var b = o && !o.ok && help(o) > 1; W.beam.visible = cone.visible = !!b; if (b) { var a = via(o.k); W.beam.position.set(a[0], a[1] + 3.500, a[2]); BM.opacity = 0.32 + (X.still ? 0 : Math.sin(t * 3) * 0.1); cone.position.set(a[0], a[1] + 3.400 + (X.still ? 0 : Math.sin(t * 4) * 0.3), a[2]); cone.rotation.y = t * 2; }
       Object.keys(W.lm).forEach(function (k) { var m = W.lm[k]; if (m.a > 0) { m.a = Math.max(0, m.a - dt * 0.8); m.g.position.y = m.y + (X.still ? 0 : Math.abs(Math.sin(m.a * 9)) * m.a * 0.8); } });
       W.ts.forEach(function (s) { if (s.a > 0.5 && !s.z) { s.z = 1; for (var i = 0; i < 8; i++) X.dot(s.m.position.x, 4.2, s.m.position.z, Math.cos(i) * 3, 3 + i % 3, Math.sin(i) * 3, 0.2, i % 2 ? '#fff3a0' : '#ffffff', 0.8); } if (s.a < 0.3) s.z = 0; });
       if (p) { var lv = level(); Object.keys(W.tg).forEach(function (k) { var a = pos(k); W.tg[k].visible = on && C.P[k][3] === lv && Math.hypot(a[0] - p.x, a[2] - p.z) < 13 && W.tg[k].position.distanceTo(X.cam.position) > 4; }); }
     }
-    function hand() { var o = cur(); if (!o || o.ok) return null; var a = pos(o.k); return Math.hypot(a[0] - p.x, a[2] - p.z) < 2.6 && Math.abs(a[1] - p.y) < 1 && p.speed < 0.5 ? { k: 'jump', el: X.el.querySelector('.ar-j'), say: 'オレンジを おして、台《だい》に とびのろう' } : null; }
+    function hand() { return null; }   // 止まれば 決まるので、ジャンプの手本は いらない
     function say() { var o = cur(); if (!o) return 'ぜんぶ みつけた！'; var l = lead(o); return (l[0] + '。' + l[1] + '。').replace(/<[^>]*>/g, ''); }
     function kn(s) { return X.small ? C.kana(s) : s; }
     return { ids: ID, puz: PUZ, gen: C.make, build: build, setup: setup, zones: {}, guide: function () { return ''; }, go: {}, tick: tick, spin: spin, hand: hand, say: say, cur: cur, pos: pos, via: via, level: level, SP: SP, IN: IN, OUT: OUT, end: function () { X.el.classList.remove('mi-nh', 'mi-ks'); X.el.style.removeProperty('--qb'); } };
