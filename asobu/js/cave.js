@@ -47,6 +47,7 @@
     async function steps() {
       while (on && !o.busy()) {
         if (wait) { var w0 = wait; wait = 0; await tween(w0, function () {}); continue; }
+        if (o.due && !big && o.due() && await visit()) break;
         var a = next, auto = false; next = null; if (!a && held) a = { t: 'move', d: held }; if (!a && route.length) { a = { t: 'move', d: route.shift() }; auto = true; } if (!a) break;
         if (a.t === 'hit') aim(); var was = st.d, ev = D.act(st, a); dirty = true;
         if (ev[0] && ev[0].t === 'ask') { held = null; route = []; o.onAsk(ev[0].foe); break; }   // 敵の問題。解いた後、使う側が W.play で続きを見せる
@@ -58,6 +59,9 @@
       }
       playing = false; if (on && next && !o.busy()) go();
     }
+    // 問題の無い時間が続いた時（o.due）、敵がとなりへ来て1問。歩いている途中なら次の1歩で、手が止まっていれば W.tick から
+    async function visit() { var v = D.visit(st); if (!v) return false; held = null; route = []; next = null; dirty = true; if (v.ev.length) { await show(v.ev); if (!on) return true; o.onTurn(v.ev); } if (D.DIR[st.d][0]) me.flip = D.DIR[st.d][0] < 0; await tween(250, function () {}); if (on) o.onAsk(v.foe); return true; }
+    W.tick = function () { if (on && !playing && !big && !o.busy() && o.due && o.due()) go(); };
     function box(d) { return D.boxAt(st, st.x + D.DIR[d][0], st.y + D.DIR[d][1]); }
     // となり（d の向き）の敵。無ければ null
     function foeIn(d) { return D.foeAt(st, st.x + D.DIR[d][0], st.y + D.DIR[d][1]); }
@@ -70,17 +74,18 @@
       var r = [], cur = from[key(tx, ty)]; while (cur) { r.unshift(cur[1]); cur = from[key(cur[0][0], cur[0][1])]; } return r;
     }
     function tap(e) {
-      if (o.busy()) return; e.preventDefault(); var r = c.getBoundingClientRect(), B = U * k, x = Math.floor(((e.clientX - r.left) * dpr + cam[0]) / B), y = Math.floor(((e.clientY - r.top) * dpr + cam[1]) / (base.CH * k)), f = D.foeAt(st, x, y) || D.foeAt(st, x, y + 1); held = null; bump = '';
+      if (o.busy()) return; e.preventDefault(); if (big) return W.map(false); var r = c.getBoundingClientRect(), B = U * k, x = Math.floor(((e.clientX - r.left) * dpr + cam[0]) / B), y = Math.floor(((e.clientY - r.top) * dpr + cam[1]) / (base.CH * k)), f = D.foeAt(st, x, y) || D.foeAt(st, x, y + 1); held = null; bump = '';
       if (f && Math.abs(f.x - st.x) + Math.abs(f.y - st.y) === 1) { Object.keys(D.DIR).forEach(function (d) { if (st.x + D.DIR[d][0] === f.x && st.y + D.DIR[d][1] === f.y) st.d = d; }); return W.act(); }
       route = path(x, y); go();
     }
-    W.press = function (d) { held = d; route = []; bump = ''; go(); }; W.release = function (d) { if (!d || held === d) held = null; }; W.run = function (v) { fast = !!v; };
-    W.act = function () { if (o.busy()) return; if (!playing) aim(); if (!playing && D.atDoor(st)) return o.onDoor(D.atDoor(st)); if (!playing && box(st.d)) return o.onBox(); next = { t: 'hit' }; route = []; go(); };
+    W.press = function (d) { if (big) W.map(false); held = d; route = []; bump = ''; go(); }; W.release = function (d) { if (!d || held === d) held = null; }; W.run = function (v) { fast = !!v; };
+    W.act = function () { if (o.busy()) return; if (big) return W.map(false); if (!playing) aim(); if (!playing && D.atDoor(st)) return o.onDoor(D.atDoor(st)); if (!playing && box(st.d)) return o.onBox(); next = { t: 'hit' }; route = []; go(); };
     // 使う側が進めた分（問題を解いて敵に当たった・宝箱が開いた）を見せる
     W.play = async function (ev) { if (playing || !on) return; playing = true; dirty = true; try { await show(ev); } catch (x) { console.error(x); W.floor(); } if (!on) return; o.onTurn(ev); playing = false; if (st.over) o.onOver(); };
     W.pot = function () { next = { t: 'pot' }; return go(); }; W.idle = function () { return !playing; };
     W.floor = function () { held = null; route = []; next = null; floor(); }; W.redraw = function () { base = o.art.cave(st.map, st.f); dim(); };
-    W.map = function () { big = !big; if (o.mini) o.mini.classList.toggle('big', big); };
+    // 大きい地図。もう一度押す・「とじる」・画面のどこをさわっても・歩いても・攻撃しても閉じる（開いたまま遊べなくならないように）
+    W.map = function (v) { big = typeof v === 'boolean' ? v : !big; if (big) { held = null; route = []; } if (o.mini) o.mini.classList.toggle('big', big); if (o.onMap) o.onMap(big); };
     W.pos = function () { return [st.x, st.y]; }; W.state = function () { return st; };
 
     // ---- 絵 ----

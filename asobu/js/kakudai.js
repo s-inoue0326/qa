@@ -9,9 +9,11 @@
   function big() { return !!vv && vv.scale > 1.01; }
   function typing() { var a = document.activeElement; return !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); }
   function low() { return !!vv && !big() && (vv.height < H.clientHeight - 8 || vv.offsetTop > 1); }   // Safari の帯などで、見えている高さがページの高さより低い時
+  // 動かないはずの入れ物（画面全体・地図・洞窟・戦い）が横や縦へずれていたら、先頭へもどす。ずれると、左のスティックの矢印が画面の外へ隠れる
+  function home() { [document.body, document.getElementById('app')].concat([].slice.call(document.querySelectorAll('.fld,.arena'))).forEach(function (e) { if (e && (e.scrollLeft || e.scrollTop)) { e.scrollLeft = 0; e.scrollTop = 0; } }); }
   K.fit = function () {
     var b = document.body; if (!b) return; if (typing()) return;                  // 文字を入れている間は、キーボードのために動くので さわらない
-    if (window.scrollX || window.scrollY) window.scrollTo(0, 0); K.on = big() || low();
+    if (window.scrollX || window.scrollY) window.scrollTo(0, 0); home(); K.on = big() || low();
     if (!K.on) { if (H.classList.contains('kkd')) { H.classList.remove('kkd'); b.style.transform = b.style.transformOrigin = b.style.width = b.style.height = ''; } return; }
     H.classList.add('kkd'); b.style.width = H.clientWidth + 'px'; b.style.height = (low() ? vv.height : H.clientHeight) + 'px'; b.style.transformOrigin = '0 0'; b.style.transform = 'translate(' + vv.offsetLeft + 'px,' + vv.offsetTop + 'px) scale(' + 1 / vv.scale + ')';
   };
@@ -27,5 +29,5 @@
   function ask() { if (!raf) raf = requestAnimationFrame(K.room); }
   document.addEventListener('DOMContentLoaded', function () { var a = document.getElementById('app') || document.body; new MutationObserver(ask).observe(a, { childList: true, subtree: true }); window.addEventListener('resize', ask); });
   function soon() { clearTimeout(tm); tm = setTimeout(K.fit, 120); }
-  if (vv) { vv.addEventListener('resize', soon); vv.addEventListener('scroll', soon); } window.addEventListener('scroll', soon); window.addEventListener('orientationchange', soon); window.addEventListener('pageshow', soon); document.addEventListener('focusout', soon); document.addEventListener('visibilitychange', soon);
+  if (vv) { vv.addEventListener('resize', soon); vv.addEventListener('scroll', soon); } window.addEventListener('scroll', soon); document.addEventListener('scroll', function (e) { var t = e.target; if (t === document.body || t.id === 'app' || t.classList && (t.classList.contains('fld') || t.classList.contains('arena'))) soon(); }, true); window.addEventListener('orientationchange', soon); window.addEventListener('pageshow', soon); document.addEventListener('focusout', soon); document.addEventListener('visibilitychange', soon);
 })();
