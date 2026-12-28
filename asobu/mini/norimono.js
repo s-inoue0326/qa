@@ -138,7 +138,7 @@
       R.t += dt;
       if (R.f === 'hen') { if (R.t > 0.8) { R.f = 'go'; robo.visible = false; place(); X.burst(at(0)[0], at(0)[1] + 0.8, at(0)[2], 26, 5, ['#fff3a0', '#ffffff', '#ff9a3c']); face(); } return true; }
       if (R.f === 'go') { go(dt); if (R && R.f !== 'ask' && R.l) place(); return true; }
-      if (R.f === 'off') { if (R.t > 0.35) { var k = R.k; end(); H.arrive(k, true); stand = k; stT = 0; X.burst(ST[k][0], ST[k][1] + 1, ST[k][2], 26, 5, ['#fff3a0', '#ffffff', '#ff9a3c']); } return true; }
+      if (R.f === 'off') { if (R.t > 0.35) { var k = R.k; end(); H.arrive(k, true); stand = k; if (X.opt.onRide) X.opt.onRide('shin'); /* はじめて乗った子に レールルが 仲間になる（あそぶページの C.morau。1回だけ） */ stT = 0; X.burst(ST[k][0], ST[k][1] + 1, ST[k][2], 26, 5, ['#fff3a0', '#ffffff', '#ff9a3c']); } return true; }
       return true;
     };
     // ロボットの立つ所：ふつうは線路の駅。手前（南）や そばに 名物があって かくれる駅・主人公を かくす駅は、台の まわりの 見える所へ
