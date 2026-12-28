@@ -40,8 +40,19 @@ s.tool.mizu = 1; s.hurt.hero = 50; s.tire.hero = 9; if (!C.takeTool(s, 'big') ||
 s.coin = 100; s.pot = 9; if (C.buyTool(s, 'pot', 1)) ng('持てる数'); s.tool.mizu = 0; if (!C.buyTool(s, 'mizu', 1) || C.buyTool(s, 'mizu', 1) || s.coin !== 40) ng('道具を買う');
 // ごはん：強さは変わらない、1日の数、好物、ハートはへらない、コインが足りなければ何も起きない
 s = C.newSave(3); s.friend = 'p1'; s.friends = ['p1']; s.coin = 1000; var st0 = JSON.stringify([C.heroStats(s), C.friendStats(s, 'p1'), s.hero.exp]), last = 0, dd; if (R.food.list.reduce(function (l, f) { return l.concat(f.type, f.also || []); }, []).sort().join() !== C.TYPES.slice().sort().join()) ng('どの属性にも好物が1つ');
-for (dd = 0; dd < 12; dd++) for (i = 0; i < 5; i++) { var cc = s.coin, o = C.feed(s, 'p1', i % 2 ? 'g3' : 'g0', 'd' + dd); if (!!o !== i < R.food.perDay || !o && s.coin !== cc) ng('1日の数 ' + dd + ' ' + i); if (C.hearts(s, 'p1') < last) ng('ハートがへった'); last = C.hearts(s, 'p1'); }
-if (last !== R.food.lv.length || JSON.stringify([C.heroStats(s), C.friendStats(s, 'p1'), s.hero.exp]) !== st0) ng('ごはんで強さが変わった・ハートがたまらない ' + last); s.coin = 1; if (C.feed(s, 'p1', 'g0', 'z') || s.coin !== 1) ng('コイン不足のごはん'); s.coin = 99; if (C.feed(s, 'p9', 'g0', 'z') || s.coin !== 99) ng('いない子のごはん');
+var K = R.food, u, wild = function () { return C.startBattle(s, 1, 'e11', true); };
+s.gohan = null; for (i = 0; i < K.hold; i++) if (!C.buyGohan(s, i % 2 ? 'g3' : 'g0')) ng('ごはんを買う'); dd = s.coin; if (C.buyGohan(s, 'g0') || s.coin !== dd || C.gohanN(s) !== K.hold) ng('持てる数をこえた');
+if (C.belly(s, 'p1') !== K.belly.max || C.eat(s, 'g3') || C.canRen(s, { hero: { hp: 1 }, friend: { hp: 1 } })) ng('はじめは満タンで、食べられず、連携わざも出ない');
+for (dd = 0; C.gohanN(s); dd++) { s.naka = s.naka || { p1: { n: 0 } }; s.naka.p1.b = 0; s.hurt.hero = 50; u = C.eat(s, C.gohanN(s, 'g3') ? 'g3' : 'g0'); if (!u || C.belly(s, 'p1') !== K.belly.meal || !u.hp || s.hurt.hero >= 50) ng('食べる・回復 ' + dd); if (C.hearts(s, 'p1') < last) ng('ハートがへった'); last = C.hearts(s, 'p1'); }
+if (last !== K.lv.length || JSON.stringify([C.heroStats(s), C.friendStats(s, 'p1'), s.hero.exp]) !== st0) ng('ごはんで強さが変わった・ハートがたまらない ' + last);
+// おなか：次の日は1回分だけ（何日休んでも）、0より下がらない、ハートはへらない
+s.haraD = null; C.haraDay(s, 'a'); u = C.belly(s, 'p1'); C.haraDay(s, 'a'); if (C.belly(s, 'p1') !== u) ng('初めての日・同じ日にへった'); C.haraDay(s, 'z'); if (C.belly(s, 'p1') !== u - K.belly.day) ng('次の日のおなか'); for (i = 0; i < 9; i++) C.haraDay(s, 'q' + i); if (C.belly(s, 'p1') !== 0 || !C.hungry(s) || C.hearts(s, 'p1') !== last) ng('おなかの下限・ハート');
+// 木の実：おなかが0・ごはんなし・買えるコインなしの時だけ。ハートは増えない
+s.coin = 500; if (C.eat(s, 'ki')) ng('コインがあるのに木の実'); s.coin = 1; u = C.eat(s, 'ki'); if (!u || u.up || C.belly(s, 'p1') !== K.ki.meal || C.eat(s, 'ki') || s.coin !== 1) ng('木の実'); if (C.buyGohan(s, 'g0') || s.coin !== 1) ng('コイン不足のごはん');
+// 連携わざ：1回の戦いで1回、おなかが0なら出ない、倍率は大きい1つだけ、ためた力は残る
+var bb = wild(); if (!C.canRen(s, bb)) ng('連携わざが出ない'); bb.ren = 1; if (C.canRen(s, bb)) ng('2回出せる'); delete bb.ren; s.naka.p1.b = 0; if (C.canRen(s, bb)) ng('おなかがすいたまま出せる'); s.naka.p1.b = 4;
+var dmg = function (o, act) { var B2 = JSON.parse(JSON.stringify(bb)); B2.enemy.hp = B2.enemy.s.hp = 99999; Object.assign(B2, o); G.step(R, B2, Object.assign({ hero: C.renMove(s, B2, 'hero'), friend: C.renMove(s, B2, 'friend') }, act), function () { return .5; }); return [99999 - B2.enemy.hp, B2]; }, h0 = dmg({}, {})[0], h1 = dmg({}, { ren: R.renkei.hit })[0], h2 = dmg({ up: 1.5 }, { ren: R.renkei.hit }), h3 = dmg({ gk: 1.2 }, { ren: R.renkei.hit })[0];
+if (!h0 || Math.abs(h1 / h0 - R.renkei.hit) > .08 || h2[0] !== h1 || h3 !== h1 || !h2[1].up) ng('連携わざの倍率', h0, h1, h2[0], h3, h2[1].up);
 
 // カートの部品：一覧はレースと同じ物。値段と絵があり、買った物は残り、付けはずしできる
 require('../race/parts.js'); var RP = globalThis.RaceParts, fs2 = require('fs'); RP.list.forEach(function (p) { if (!R.cart.coin[p.kind]) ng('値段が無い ' + p.id); [p.id].forEach(function (n) { if (!fs2.existsSync(__dirname + '/../img/cart/' + n + '.webp')) ng('部品の絵 ' + n); }); if (p.kind === 'horn' && !RP.horn[p.id]) ng('ホーンの音 ' + p.id); });
