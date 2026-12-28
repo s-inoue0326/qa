@@ -5,6 +5,9 @@ function type(k) { return Z[k].type; }
 var s = {}, m = C.born(s, L[0], { b: 'x1', f: 1, n: 'テスト' }); is('本から引く', C.byBook(s, 'x1'), m); is('無い本', C.byBook({}, 'x1'), undefined); is('元気', C.heart(m, 'd1'), 3);
 var a = m.st.slice(); C.train(m, 1, 0, 'd1'); is('全部まちがえても減らない', m.st, a); is('全部まちがえたら育たない', m.tr, 0); C.train(m, 1, 6, 'd1'); is('得意は＋2', m.st[1], a[1] + 8); C.train(m, 0, 6, 'd1'); is('体力は3倍', m.st[0], a[0] + 18); is('元気が0', C.heart(m, 'd1'), 0); is('次の日にもどる', C.heart(m, 'd2'), 3); is('日の数', m.ds, 1);
 is('相手はいつも同じ', C.foes(2, 1, 0, L, 3), C.foes(2, 1, 0, L, 3)); is('負けると少しやさしい', C.foes(2, 1, 3, L, 1)[0].st[1] < C.foes(2, 1, 0, L, 1)[0].st[1], true);
+(function () { var s = {}, m = C.born(s, L[0], { b: 'a', f: 0, day: 'd1' }), k = C.born(s, L[0], { b: 'b', f: 0, p: 1 }); is('深い話は12%まで強い', [Math.round(k.st[1] / m.st[1] * 100) - 100 <= 15, k.st[1] > m.st[1], C.born(s, L[0], { b: 'c', f: 0, p: 9 }).p], [true, true, 1]); is('1日1体', [C.full(s, 'd1'), C.full(s, 'd2')], [true, false]);
+  s.hm.f = C.start([m, k], C.foes(0, 0, 0, L, 2), type); C.off(s, k, 1); is('本に帰すと試合は無かった事に', [s.hm.f, C.live(s).length, s.hm.x, C.byBook(s, 'b') === k], [undefined, 2, 0, true]); C.off(s, k, 0); is('戻せる', [C.live(s).length, 'off' in k], [3, false]);
+  var K = require('../js/honkoe.js'); is('聞き取りの重なり', [K.join(['今日', '今日は', '今日は', 'きつね']), K.join(['', ' ', 'あ'])], ['今日は、きつね', 'あ']); is('この端末では声を出さない', K.can(), false); })();
 is('1体なら相手も1体', C.foes(0, 0, 0, L, 1).length, 1); s.hm.m = 2; is('3勝で上がる', [C.end(s, true), s.hm.r, s.hm.m], [true, 1, 0]);
 
 // 1試合。p＝1回目で合う割合。plan＝遊び方（かしこい＝大技を守る・得意な間合いで戦う、連打＝いつも出せる技、にげ＝攻撃しない）

@@ -19,8 +19,13 @@ for (var n = 2; n <= 4; n++) for (var r = 0; r < 60; r++) {
   run(n, { name: '落ちる', drop: 0.7, pts: good, old: [] }); run(n, { name: 'おそい子', drop: 0.3, slow: 1, pts: good }); run(n, { name: '抜ける', drop: 0.3, leave: 1, pts: good });
   var z = run(n, { name: '全部まちがい', drop: 0.2, pts: function () { return 0; } }); if (!r) console.log(n + '人 全部まちがい', z.asks.join(','));
 }
-// 待っている子がいる時は、体力0でも とどめに ならない。force で進む
-var p = K.make(ID.slice(0, 2), ID[0]); for (var i = 0; i < 8; i++) { p.answer(2); while (p.next()); } ok(p.st === 0 && p.wait(), '1人だけで倒せてしまう'); ok(p.next(true) === 'down' && p.st === 1, 'force で進まない');
+// だれも待たせない：1人が1問も答えていなくても、ほかの子だけで最後まで進む。とどめは、かならず合体わざ
+var p = K.make(ID.slice(0, 3), ID[0]), nq = 0; while (p.st < K.LAST && nq < 200) { p.answer(2); nq++; while (p.next()); } ok(p.st === K.LAST && p.c.every(Boolean), '1人の子を待ってしまう'); console.log('3人の分を1人で', nq);
+// 1人で始めて、助っ人が2人来る：敵の体力は増えない・来ると減る・最後は同じになる
+for (r = 0; r < 60; r++) {
+  var A = K.make([ID[0]], ID[0], 1), top = A.max(0), was; A.answer(2); while (A.next()); was = A.hp(A.st); var l2 = [ID[0], ID[1]], B = K.make(l2.slice(), ID[1], 1); B.merge(ID[0], A.pack()); B.gift(); A.add(ID[1]); A.merge(ID[1], B.pack()); while (A.next()); while (B.next()); ok(A.st > 0 || A.hp(0) < was, '助っ人が来ても減らない'); ok(A.max(0) === top, '敵が強くなった');
+  A.add(ID[2]); B.add(ID[2]); var Z = K.make(l2.concat(ID[2]), ID[2], 1); Z.merge(ID[0], A.pack()); Z.merge(ID[1], B.pack()); Z.gift(); var G = [A, B, Z]; for (t = 0; t < 2000 && G.some(function (q) { return q.st < K.LAST; }); t++) { var w = rnd() * 3 | 0; if (G[w].st < K.LAST && rnd() < 0.5) { G[w].answer(good()); while (G[w].next()); } G.forEach(function (q, k) { if (k !== w && rnd() < 0.5) { q.merge([ID[0], ID[1], ID[2]][w], JSON.parse(JSON.stringify(G[w].pack()))); while (q.next()); } }); } ok(G.every(function (q) { return q.st === K.LAST; }), '助っ人がいると終わらない');
+}
 // へんな知らせで落ちない
 [null, {}, { a: 1 }, { a: [1e9, -5, 'x'], h: [1e9, {}, null], c: [1e9], st: 99 }].forEach(function (m) { var k = K.make(ID.slice(0, 2), ID[0]); k.merge(ID[1], m); ok(k.st <= K.LAST && !isNaN(k.hp(0)), 'へんな知らせ'); });
 ok(!K.good({ g: 'abcdef', ids: ID.slice(0, 2), who: [{}, {}], foes: [{ id: '<b>', s: 1 }, { id: 'e01', s: 1 }, { id: 'e01', s: 1 }] }, ID[0]), '敵の番号の形'); ok(K.good({ g: 'abcdef', ids: ID.slice(0, 2), who: [{}, {}], foes: [{ id: 'k01', s: 1 }, { id: 'e01', s: 1 }, { id: 'e01', s: 1 }] }, ID[0]), '正しい形');

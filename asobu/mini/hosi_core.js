@@ -74,14 +74,16 @@
   function when(k) { return k === 'kasio' ? [11, 15, 20] : k === 'tri' || Q[k].a === 'natsu' ? [8, 7, 20] : A[Q[k].a].t; }
   function date(t) { return t[0] + '月《がつ》' + ' よる ' + (t[2] - 12) + '時《じ》ごろ'; }
 
-  // 手がかりの出し方：k・a＝名前と 光の柱、b＝名前と 見分け方、c・d＝見分け方だけ。[はじめの強さ, 広場を教えるまでの秒, 光の柱までの秒]
-  var LEV = { k: [2, 0, 0], a: [2, 0, 0], b: [1, 0, 45], c: [1, 0, 80], d: [0, 50, 110] };
+  // する事は 1度に1つ：広場の外では「広場へ 行こう」だけ（どの学年も）、着いたら お題。here＝今いる広場（どこでもなければ null）
+  // 広場の中の 手がかり：k・a＝名前と 光の柱、b＝名前と 見分け方、c・d＝見分け方だけ。[はじめの強さ, 弱い手がかりまでの秒, 光の柱までの秒]（秒は その広場に いる間だけ 数える）
+  var LEV = { k: [2, 0, 0], a: [2, 0, 0], b: [1, 0, 45], c: [1, 0, 60], d: [0, 30, 75] };
   function help(lv, t, n) { var l = LEV[lv]; return Math.max(l[0], t > l[2] || n > 1 ? 2 : t > l[1] || n > 0 ? 1 : 0); }
   function lead(lv, k, s, here) {
-    var q = Q[k], go = here === q.a ? '' : A[q.a].n + 'へ 行《い》こう'; if (lv === 'k') return ['<b>' + kd(q.kd) + '</b>へ いこう', k === 'toki' ? 'オレンジを おして、とびのろう' : q.w ? '光《ひか》る ほしを ふんで つなごう' : '光《ひか》る はしらに とびのろう'];
-    if (k === 'toki') return [q.q, go || 'まず 時計《とけい》の ボタンに とびのって、空《そら》を 見《み》よう'];
-    if (lv === 'a' || lv === 'b') return ['<b>' + q.n + '</b>' + (q.w ? 'を つなごう' : 'を さがそう'), go || q.h];
-    return [q.q, s && go || (q.w ? '歩《ある》いて ふむと 光《ひか》るよ' : '星《ほし》に とびのって 答《こた》えよう')];
+    var q = Q[k]; if (here !== q.a) return ['<b>' + A[q.a].n + '</b>へ 行《い》こう', here ? 'ここは ' + A[here].n + '。ピンクの 矢印《やじるし》の ほうへ' : 'ピンクの 矢印《やじるし》と 光《ひか》る 柱《はしら》が めじるし'];
+    if (lv === 'k') return ['<b>' + kd(q.kd) + '</b>へ いこう', k === 'toki' ? '光《ひか》る はしらの ボタンの 上《うえ》で とまろう' : q.w ? '光《ひか》る ほしを ふんで つなごう' : '光《ひか》る はしらの ほしの 上《うえ》で とまろう'];
+    if (k === 'toki') return [q.q, 'まず 時計《とけい》の ボタンの 上《うえ》で 止《と》まって、空《そら》を 見《み》よう'];
+    if (lv === 'a' || lv === 'b') return ['<b>' + q.n + '</b>' + (q.w ? 'を つなごう' : 'を さがそう'), q.h + (q.w ? '' : '。星《ほし》の 上《うえ》で 止《と》まると 決《き》まるよ')];
+    return [q.q, q.w ? '歩《ある》いて ふむと 光《ひか》るよ' : '答《こた》えの 星《ほし》の 上《うえ》で 止《と》まろう'];
   }
   function kd(s) { return s.replace('赤い', '赤《あか》い').replace('青い', '青《あお》い').replace('大きな', '大《おお》きな').replace('北の', '北《きた》の'); }
   root.HosiCore = { A: A, N: N, Q: Q, R: R, ZN: ZN, ZA: ZA, get D() { return D; }, TRI: TRI, make: make, kana: kana, flat: flat, spot: spot, stars: stars, cls: cls, col: col, about: about, lst: lst, dir: dir, mid: mid, way: way, when: when, date: date, help: help, lead: lead }; if (typeof module !== 'undefined') module.exports = root.HosiCore;

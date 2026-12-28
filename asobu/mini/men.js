@@ -12,7 +12,7 @@
     rail: [{ id: 'midori', n: 'みどりの しま' }, { id: 'yuki', n: 'ゆきの くに', w: 'yuki' }, { id: 'sabaku', n: 'さばくの くに', w: 'sabaku' }, { id: 'kashi', n: 'おかしの くに', w: 'okashi' }],
     koro: [{ id: 'oka', n: 'おかの うえ' }, { id: 'umi', n: 'なみの はま', w: 'umi' }, { id: 'yuki', n: 'ゆきの たに', w: 'yuki' }, { id: 'uchu', n: 'ふわふわ うちゅう', w: 'uchu' }],
     cook: [{ id: 'cake', n: 'ケーキやさん' }, { id: 'pizza', n: 'ピザやさん' }, { id: 'pan', n: 'パンケーキやさん' }, { id: 'cookie', n: 'クッキーやさん' }],
-    dash: [{ id: 'sora', n: 'そらの みち' }, { id: 'jungle', n: 'ジャングル ジャンプ', w: 'jungle' }, { id: 'yuki', n: 'こおりの さか', w: 'yuki' }, { id: 'uchu', n: 'うちゅう ぐるりん', w: 'uchu' }],
+    dash: [{ id: 'sora', n: 'そらの みち' }, { id: 'jungle', n: 'ジャングル ジャンプ', w: 'jungle' }, { id: 'yuki', n: 'こおりの さか', w: 'yuki' }, { id: 'uchu', n: 'うちゅう ぐるりん', w: 'uchu' }, { id: 'eto', n: 'じゅうにしの とびら', w: 'sakura' }],
     golf: [{ id: 'shima', n: 'しまめぐり' }, { id: 'kashi', n: 'おかしの コース', w: 'okashi' }, { id: 'kazan', n: 'かざんの コース', w: 'kazan' }, { id: 'uchu', n: 'うちゅう コース', w: 'uchu' }],
     picnic: [{ id: 'hiroba', n: 'みどりの ひろば' }, { id: 'umi', n: 'うみの はま', w: 'umi' }, { id: 'yuki', n: 'つるつる こおり', w: 'yuki' }, { id: 'yoru', n: 'よるの もり', w: 'yoru' }],
     sora: [{ id: 'ao', n: 'あおい うみ' }, { id: 'sakura', n: 'さくらの しま', w: 'sakura' }, { id: 'yuki', n: 'こおりの うみ', w: 'yuki' }, { id: 'hoshi', n: 'ほしぞら', w: 'uchu' }],
