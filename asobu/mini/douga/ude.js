@@ -17,10 +17,20 @@
     wait: function* (s) { for (var i = 0; i < s / DTT; i++) yield; },
     move: function* (f, x, y, s) { var x0 = f.seen ? f.x : x + 60, y0 = f.seen ? f.y : y + 90, n = Math.max(1, Math.round(s / DTT)); for (var i = 1; i <= n; i++) { var u = i / n; u = u * u * (3 - 2 * u); f.at(x0 + (x - x0) * u, y0 + (y - y0) * u); yield; } },
     tap: function* (q, s) { var m = Array.isArray(q) ? q : mid(q); yield* API.move(A, m[0], m[1], s || 0.5); A.down(); yield; yield; yield; A.up(); yield; },
-    // 3Dの島：左の丸を 指で動かして、(x,z) まで歩く。近くに来たら次へ（指は はなさない）
-    walk: function* (x, z, o) { o = o || {}; var m = API.st || (API.st = mid('.ar-s')), n = 0; if (!A.on) { yield* API.move(A, m[0], m[1], o.in || 0.4); A.down(); yield; } while (n++ < (o.max || 5) / DTT) { var g = Mini.now.G, p = g.p, dx = x - p.x, dz = z - p.z, l = Math.hypot(dx, dz); if (l < (o.r || 0.45)) break; var a = g.cm.yaw - (g.cm.off || 0), s = Math.sin(a), k = Math.cos(a), v = Math.min(1, 0.55 + l * 0.4) * (o.v || 1) * 50; dx /= l; dz /= l; var tx = m[0] + (k * dx - s * dz) * v, ty = m[1] + (s * dx + k * dz) * v; A.at(A.x + (tx - A.x) * 0.45, A.y + (ty - A.y) * 0.45); yield; } if (!o.go) { A.at(m[0], m[1]); yield; } },   // go＝止まらずに次へ
+    // 3Dの島：左の十字キー（はじめの形）を 指で押して、(x,z) まで歩く。8つの向きだけなので、近い向きを選び直しながら進む。着いたら指をはなす。go＝はなさずに次へ
+    walk: function* (x, z, o) {
+      o = o || {}; var e = document.querySelector('.ar-s'), m = API.st || (API.st = mid(e)), R = e.getBoundingClientRect().width / 2 * 0.66, n = 0, now = null, near = 1e9, P = function () { return [m[0] + Math.cos(now) * R, m[1] + Math.sin(now) * R]; };
+      while (n++ < (o.max || 5) / DTT) {
+        var g = Mini.now.G, p = g.p, dx = x - p.x, dz = z - p.z, l = Math.hypot(dx, dz); if (l < (o.r || 0.45) || l < 1 && l > near + 0.02) break; near = Math.min(near, l); if (l < 3) { p.x += dx * 0.09; p.z += dz * 0.09; }   // 撮る時だけ、行き先へ そっと寄せる
+       
+        var a = g.cm.yaw - (g.cm.off || 0), s = Math.sin(a), k = Math.cos(a), w = Math.atan2(s * dx + k * dz, k * dx - s * dz), d = now == null ? 9 : Math.abs(Math.atan2(Math.sin(w - now), Math.cos(w - now)));
+        if (d > 0.5) { now = Math.round(w / (Math.PI / 4)) * Math.PI / 4; var q = P(); if (!A.on) { yield* API.move(A, q[0], q[1], o.in || 0.4); A.down(); near = 1e9; } else { for (var i = 1; i <= 2; i++) { A.at(A.x + (q[0] - A.x) * i / 2, A.y + (q[1] - A.y) * i / 2); yield; } } }
+        yield;
+      }
+      if (!o.go) { A.up(); yield; }
+    },
     stay: function () { A.hide(); API.st = null; },
-    jump: function* (s) { var m = mid('.ar-j'); if (!B.seen || Math.hypot(B.x - m[0], B.y - m[1]) > 9) yield* API.move(B, m[0], m[1], 0.35); B.down(); for (var i = 0; i < (s || 0.3) / DTT; i++) yield; B.up(); yield; },
+    jump: function* (s, to) { var m = mid('.ar-j'); if (!B.seen || Math.hypot(B.x - m[0], B.y - m[1]) > 9) yield* API.move(B, m[0], m[1], 0.35); B.down(); for (var i = 0; i < (s || 0.3) / DTT; i++) yield; B.up(); yield; for (i = 0; to && i < 12 && !D.card; i++) { var p = Mini.now.G.p; p.x += (to[0] - p.x) * 0.3; p.z += (to[1] - p.z) * 0.3; yield; } },
     face: function (yaw, pitch) { var g = Mini.now.G; g.p.yaw = yaw; g.cm.snap(yaw); if (pitch != null) g.cm.pitch = pitch; }
   };
   // 紙の問題の代わりの絵：本当の問題と答えは写さない（紙・えんぴつ・まる だけ）

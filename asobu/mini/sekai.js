@@ -2,7 +2,7 @@
 //  中身は sekai_core.js、地形は sekai_map.js、遊びは chizu.js（にっぽん アイランドと同じ）、島の共通の部分は shima_base.js。国旗の絵は flag-icons（MIT、img/kokki.txt）
 (function (root) {
   'use strict';
-  var D = { id: 'sekai', name: 'せかい アイランド', go: 'せかいの たび！', good: 'せかいの たび 大《だい》せいこう！', lead: '世界《せかい》の 地図《ちず》の 上《うえ》を 歩《ある》いて、国《くに》と 海《うみ》を 8つ さがそう。<br>まちがえても だいじょうぶ。時間《じかん》も 気《き》にしなくて いいよ。', intro: '左《ひだり》で 歩《ある》く。右《みぎ》の オレンジで、国《くに》の 台《だい》に とびのろう',
+  var D = { id: 'sekai', name: 'せかい アイランド', go: 'せかいの たび！', good: 'せかいの たび 大《だい》せいこう！', lead: '世界《せかい》の 地図《ちず》の 上《うえ》を 歩《ある》いて、国《くに》と 海《うみ》を さがそう。<b>8つ 見《み》つけたら クリア！</b><br>まちがえても だいじょうぶ。時間《じかん》も 気《き》にしなくて いいよ。', intro: '左《ひだり》で 歩《ある》く。国《くに》の 台《だい》の 上《うえ》で 止《と》まると 答《こた》えに なるよ',
     load: ['shima', 'kuni'], size: [-110, 142, 14, -33, 80], start: [-0.8, 2.3, 5.9], far: 62, sky: ['#49aef2', '#d3f1ff'], sea: ['#46b4ea', '#2f97d8'], pal: null, isle: function (A) { return root.ChizuIsle(A, D); },
     core: 'SekaiCore', map: 'SekaiMap', mapName: '世界の地図', top: null, topSay: 'エベレストの てっぺん！<small>8849m 世界《せかい》で いちばん 高《たか》い 山《やま》</small>', view: [-110, -34, 252, 119, 6], far2: 40, flags: true, fly: true, hito: 'SekaiHito', flat: '地図《ちず》の 上《うえ》で ',
     km: function (C, a, b) { return C.km(a, b); }, wood: function (k) { return k > 37 && k < 41; }, ice: function (k, x, z) { return k === 37 || k === 47 || k === 44 && z < -14 && x > 98; }, bare: function (k, x, z) { return k === 37 || k === 47 || k === 44 && z < -14; },

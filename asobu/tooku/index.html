@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>目の休憩の紙</title>
+<!-- 目の休憩で見る紙（A4・白黒）。絵と並びは ../js/tooku.js の SHEET。並びを変えたら、貼ってある紙も刷り直す -->
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e9e6df;color:#111;font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans CJK JP",sans-serif}
+.top{max-width:720px;margin:0 auto;padding:16px;font-size:16px;line-height:1.7}.top h1{font-size:22px;margin:0 0 6px}.top div{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.top button{font:700 17px/1.2 inherit;font-family:inherit;min-height:48px;padding:6px 16px;border:2px solid #111;border-radius:12px;background:#fff;color:#111}.top .on{background:#ffd84d}
+.a4{width:210mm;height:297mm;margin:0 auto 24px;background:#fff;padding:9mm 9mm 7mm;display:flex;flex-direction:column}.g{flex:1;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(4,1fr);border:1.2mm solid #111;min-height:0}.g span{border:.6mm solid #111;display:flex;align-items:center;justify-content:center;min-height:0}.g svg{width:50mm;height:50mm;display:block}
+.f{display:flex;justify-content:space-between;align-items:center;font-size:12pt;padding-top:3mm}.f b{font-size:18pt;border:.6mm solid #111;border-radius:50%;width:11mm;height:11mm;display:flex;align-items:center;justify-content:center}
+@media screen and (max-width:820px){.a4{zoom:.44}}@page{size:A4 portrait;margin:0}@media print{.top{display:none}body{background:#fff}.a4{margin:0;zoom:1}}
+</style></head><body>
+<section class="top"><h1>目の休憩で見る紙</h1>遊ぶ所から2〜3m離れた壁に、お子さんの目の高さで貼ります。貼ったら、「おうちの方へ」→「姿勢と目の休憩」→「壁に貼った紙」で、同じ番号を選びます。<div id="n"></div><button id="p">この紙を印刷する</button></section>
+<main id="m"></main>
+<script src="../js/tooku.js?v=123"></script>
+<script>
+(function () {
+  'use strict';
+  var N = document.getElementById('n'), M = document.getElementById('m'), k = Math.min(Tooku.SHEET.length, Math.max(1, +(/[?&]k=(\d)/.exec(location.search) || [0, 1])[1]));
+  function draw() {
+    N.innerHTML = Tooku.SHEET.map(function (x, i) { return '<button data-k="' + (i + 1) + '"' + (i + 1 === k ? ' class="on"' : '') + '>' + (i + 1) + '番</button>'; }).join('');
+    M.innerHTML = '<section class="a4"><div class="g">' + Tooku.SHEET[k - 1].map(function (x) { return '<span>' + Tooku.svg(x) + '</span>'; }).join('') + '</div><div class="f"><span>めの きゅうけいで みる かみ（ゲームで きいた ところの えを みつけてね）</span><b>' + k + '</b></div></section>';
+  }
+  N.addEventListener('click', function (e) { var b = e.target.closest('[data-k]'); if (b) { k = +b.dataset.k; draw(); } }); document.getElementById('p').addEventListener('click', function () { window.print(); }); draw();
+})();
+</script></body></html>
