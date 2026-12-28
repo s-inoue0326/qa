@@ -46,7 +46,7 @@
     // ---- 飛ぶ：from・to は [x, z]。key＝行き先の広場、end＝着いた時 ----
     me.go = function (w, from, to, key, easy, end) {
       if (me.on) return; if (W !== w || !g) { W = w; make(w); } var a = Math.atan2(to[0] - from[0], to[1] - from[1]);
-      S = { f: from, t: to, a: a, ph: -1, u: 0, x: 0, y: 0, vx: 0, hurt: 0, easy: easy, end: end, l: ['up', 'ishi', 0, 'ishi', 1, 'ishi', 2, 'down'], mon: MON[key], pt: 0, sh: 0, press: true, tm: 0 }; me.on = true; g.visible = true; g.rotation.y = a + Math.PI; pl.forEach(function (m) { m.visible = false; }); rk.forEach(function (r) { r.on = false; r.m.visible = false; }); next(); X.snd('charge'); X.tone(180, 1.4, 0.12, 'sawtooth', 520); place(0);
+      S = { f: from, t: to, a: a, ph: -1, u: 0, x: 0, y: 0, vx: 0, hurt: 0, bump: 0, easy: easy, end: end, l: ['up', 'ishi', 0, 'ishi', 1, 'ishi', 2, 'down'], mon: MON[key], pt: 0, sh: 0, press: true, tm: 0 }; me.on = true; g.visible = true; g.rotation.y = a + Math.PI; pl.forEach(function (m) { m.visible = false; }); rk.forEach(function (r) { r.on = false; r.m.visible = false; }); next(); X.snd('charge'); X.tone(180, 1.4, 0.12, 'sawtooth', 520); place(0);
     };
     me.stop = function () { me.on = false; S = null; W = null; g = null; X.el.classList.remove('hz-f'); };
     function next() {
@@ -70,12 +70,12 @@
       jet.position.set(S.x * 0.27, S.y * 0.27 - 0.3, -1); jet.rotation.set(S.y * 0.02, 0, -S.vx * 0.5 + (S.hurt > 0 && !X.still ? Math.sin(S.hurt * 40) * 0.3 * S.hurt : 0)); g.updateMatrixWorld();
     }
     me.tick = function (dt, pad) {
-      if (!me.on) return; X.el.classList.add('hz-f'); var k = S.l[S.ph], hw = wide(), m = Math.hypot(pad.x, pad.y), small = S.easy, ask = typeof k === 'number'; S.pt += dt; S.tm += dt; S.u += ((S.ph + 1) / S.l.length - S.u) * (1 - Math.exp(-dt * 0.55)); if (k === 'down') S.u = Math.max(S.u, S.pt / 1.7); S.hurt = Math.max(0, S.hurt - dt); S.gap = Math.min(5.6, hw * 0.44); var sz = S.gap * 0.9, mx = S.gap * 1.62;
+      if (!me.on) return; X.el.classList.add('hz-f'); var k = S.l[S.ph], hw = wide(), m = Math.hypot(pad.x, pad.y), ask = typeof k === 'number'; S.pt += dt; S.tm += dt; S.u += ((S.ph + 1) / S.l.length - S.u) * (1 - Math.exp(-dt * 0.55)); if (k === 'down') S.u = Math.max(S.u, S.pt / 1.7); S.hurt = Math.max(0, S.hurt - dt); S.gap = Math.min(5.6, hw * 0.44); var sz = S.gap * 0.9, mx = S.gap * 1.62;
       // ねらい：左の丸。はなすと、もんだいの時は いちばん近い札へ、5・6さいの隕石は 近い石へ 寄る
       S.vx += ((m > 0.15 ? pad.x : 0) - S.vx) * (1 - Math.exp(-dt * 9)); S.x += S.vx * mx * 1.25 * dt; if (m > 0.15 && !ask) S.y -= pad.y * 8 * dt; if (ask || m < 0.15) S.y -= S.y * (1 - Math.exp(-dt * 4)); if (ask && S.pt < 0.9) { S.x *= Math.exp(-dt * 6); S.mv = false; } else if (m > 0.3) S.mv = true;   // もんだいの始めは まん中（2つの札の間）へ もどす。動かしていない子の分は うたない
 
       var i = ask ? Math.max(0, Math.min(3, Math.round(S.x / S.gap + 1.5))) : -1; if (i !== S.ln) { S.ln = i; S.dw = 0; } if (ask && Math.abs(pad.x) < 0.2 && S.mv) S.x += (lane(i) - S.x) * (1 - Math.exp(-dt * 8));
-      if (!ask && small) { var n = rk.filter(function (r) { return r.on && r.q > 0.5 && r.q < 2; }).sort(function (a, b) { return a.q - b.q; })[0]; if (n) { S.x += (n.x - S.x) * (1 - Math.exp(-dt * 2.2)); S.y += (n.y - S.y) * (1 - Math.exp(-dt * 3)); } }
+      if (!ask && S.bump > 1) { var n = rk.filter(function (r) { return r.on && r.q > 0.5 && r.q < 2; }).sort(function (a, b) { return a.q - b.q; })[0]; if (n) { S.x += (n.x - S.x) * (1 - Math.exp(-dt * 2.2)); S.y += (n.y - S.y) * (1 - Math.exp(-dt * 3)); } }
       S.x = Math.max(-mx, Math.min(mx, S.x)); S.y = Math.max(-3.2, Math.min(3.6, S.y)); var pu = pad.act || pad.jump, tap = pu && !S.press; S.press = pu;
       if (ask) {
         if (S.got) { S.got += dt; pl.forEach(function (q, j) { if (j !== S.q.a) q.material.opacity = Math.max(0, q.material.opacity - dt * 2); }); if (S.got > (S.pt > 16 ? 3 : 1.9)) { next(); if (!me.on) return; } }
@@ -85,7 +85,7 @@
         if ((S.sh -= dt) <= 0) { S.sh = 0.24; shot(); var hit = rk.filter(function (r) { return r.on && r.q < 2 && r.q > 0.35 && Math.abs(r.x - S.x) < 1.5 + r.s && Math.abs(r.y - S.y) < 1.5 + r.s; }).sort(function (a, b) { return a.q - b.q; })[0]; if (hit) { hit.on = false; var o = world(hit.m.position.x, hit.m.position.y, hit.m.position.z); X.burst(o.x, o.y, o.z, 16, 7, ['#ffd84a', '#ff9a5a', '#b9aec8']); X.noise(0.14, 0.12, 500); } }
         if (S.n >= 6 && !rk.some(function (r) { return r.on; }) || S.pt > 9) { next(); if (!me.on) return; }
       } else if (S.pt > (k === 'up' ? 1.8 : 1.7)) { next(); if (!me.on) return; }
-      k = S.l[S.ph]; rk.forEach(function (r) { if (r.on) { r.q -= dt * 0.72; if (r.q < 0.3) { r.on = false; if (Math.abs(r.x - S.x) < 2 && Math.abs(r.y - S.y) < 2.2) { S.hurt = 0.7; X.noise(0.2, 0.16, 300); } } } r.m.visible = r.on; if (r.on) { r.m.position.set(r.x * r.q, r.y * r.q, 7 - DZ * r.q); r.m.scale.setScalar(r.s); r.m.rotation.set(S.tm * r.s, S.tm * 1.3, 0); } });
+      k = S.l[S.ph]; rk.forEach(function (r) { if (r.on) { r.q -= dt * 0.72; if (r.q < 0.3) { r.on = false; if (Math.abs(r.x - S.x) < 2 && Math.abs(r.y - S.y) < 2.2) { S.hurt = 0.7; S.bump++; X.noise(0.2, 0.16, 300); } } } r.m.visible = r.on; if (r.on) { r.m.position.set(r.x * r.q, r.y * r.q, 7 - DZ * r.q); r.m.scale.setScalar(r.s); r.m.rotation.set(S.tm * r.s, S.tm * 1.3, 0); } });
       pl.forEach(function (q, j) { var u = Math.min(1, S.pt / 0.8), b = 1 - Math.pow(1 - u, 3); q.position.set(lane(j), 0.4 + (S.got && j === S.q.a ? S.got * 1.2 : X.still ? 0 : Math.sin(S.tm * 2 + j) * 0.15), 7 - DZ - (1 - b) * 40); q.scale.setScalar(sz * (S.got && j === S.q.a ? 1 + Math.min(0.35, S.got) : 1)); });
       bl.forEach(function (b) { if (b.t < 1) b.t += dt * 4.5; b.m.visible = b.t < 1; if (b.t < 1) { b.m.position.set(b.x0 + (b.x1 - b.x0) * b.t, b.y0 + (b.y1 - b.y0) * b.t, -3 - b.t * (DZ - 9)); b.m.rotation.y = -Math.atan2(b.x1 - b.x0, DZ - 9); } });
       st.userData.l.forEach(function (q, j) { if (!X.still) q[2] += dt * 34; if (q[2] > 6) q[2] -= 62; st.setMatrixAt(j, M.compose(v3.set(q[0], q[1], q[2]), Q.setFromEuler(E.set(0, 0, 0)), SC.set(1, 1, 1))); }); st.instanceMatrix.needsUpdate = true;
