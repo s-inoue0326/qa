@@ -31,20 +31,22 @@
   var MOON = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M62 12a40 40 0 1 0 26 56 33 33 0 0 1-26-56z" fill="#cdbf86"/></svg>';
   var css = '.oc{position:fixed;inset:0;z-index:96;background:#05080f;display:flex;align-items:center;justify-content:center;touch-action:none;animation:oci 1.6s ease-out}@keyframes oci{from{opacity:.35}to{opacity:1}}.oc>svg{width:min(26vmin,190px);opacity:0;transition:opacity 2s}.oc.ok>svg{opacity:.75}.oc.ki>svg{position:absolute;top:7%;right:9%;width:min(17vmin,130px)}@media print{.oc{display:none!important}}';
   function el(h) { var d = D.createElement('div'); d.innerHTML = h.trim(); return d.firstChild; }
-  function open(why, till) {   // till＝親のリモコン（rimocon.js）から止めた時、この時刻までは月を出さない（さわっても開かない）
-    if (till) hold = till; if (box || !O || !till && !O.save()) return; var t0 = Date.now(), last = 0, p = O.place(), m = O.mins(), back = O.stop(), ev = { t: t0, p: p, m: m, w: why, d: 0 }, o = box = el('<div class="ov oc novb noruby" role="button" aria-label="つづける">' + MOON + '</div>'); at = t0; if (till && root.Ki) { o.classList.add('ki'); root.Ki.lay(o, function () { return (Date.now() - t0) / Math.max(60000, till - t0); }); } var tt = t0; if (O.save()) { add(O.save(), ev); O.put(); }
+  function open(why, till, old) {   // till＝親のリモコン（rimocon.js）から止めた時、この時刻までは月を出さない（さわっても開かない）。old＝開き直した後か
+    if (till) hold = till; if (box || !O || !till && !O.save()) return; var t0 = Date.now(), last = 0, p = O.place(), m = O.mins(), back = O.stop(), ev = { t: t0, p: p, m: m, w: why, d: 0 }, o = box = el('<div class="ov oc novb noruby" role="button" aria-label="つづける">' + MOON + '</div>'); at = t0; function tree() { if (!root.Ki) return; o.classList.add('ki'); root.Ki.lay(o, function () { return (Date.now() - t0) / Math.max(60000, till - t0); }); } if (till && !root.Shizu) tree(); var tt = t0; if (O.save()) { add(O.save(), ev); O.put(); }
     var look = setInterval(function () { if (!o.isConnected) return fin(); if (till && Date.now() - tt > 60000 && root.Yoru && root.Yoru.touch) { tt = Date.now(); root.Yoru.touch(); } o.classList.toggle('ok', Date.now() - at >= WAIT && Date.now() >= hold); }, 250);   // ほかの画面に消された時も、後始末をする
     function fin() { if (box !== o) return; box = shut = null; hold = 0; clearInterval(look); var n = Date.now(); ev.d = Math.round((n - t0) / 1000); if (!till) calm(MZ, n, n - t0 < QUICK); o.remove(); if (O.save()) O.put(); back(); } shut = fin;
     // 指を付けた時に決めて、離した時（click）に開く。下のボタンに当たらないように
     var ok = false; o.addEventListener('pointerdown', function () { var n = Date.now(); ok = n >= hold && may(at, last, n); last = n; }); o.addEventListener('click', function (e) { e.stopPropagation(); if (ok) fin(); });
     o.addEventListener('touchmove', function (e) { if (e.cancelable) e.preventDefault(); }, { passive: false }); D.body.appendChild(o);
+    // 親のリモコンから：先に「気持ちをしずめる画面」（shizu.js）。開き直した時は、残りの時間だけ木の画面
+    if (till && root.Shizu) { if (old) tree(); else root.Shizu.lay(o, { small: O.save() ? !!O.save().small : null, tree: tree, blue: function () { ev.z = 1; }, go: function () { if (root.Rimocon && root.Rimocon.go) root.Rimocon.go(); fin(); } }); }
   }
   X.open = open; X.close = function () { if (shut) shut(); }; X.on = function () { return !!box; };
   // 大人向け：この14日の一覧
   X.html = function (s) {
     var l = (Array.isArray(s.kimo) ? s.kimo : []).filter(function (e) { return e && isFinite(e.t) && Date.now() - e.t < 14 * 864e5; }).slice(-20).reverse(), z = function (v) { return ('0' + v).slice(-2); };
     return '<p>iPadを何度も強くふる・落とす・投げると、音と動きが止まり、画面が静かに暗くなります。月の絵が出たら、1回さわると続きから遊べます。強くおこっている間は、画面で落ち着かせようとせず、iPadを置いて、大人がそばにいる方が先です。</p>'
-      + (l.length ? '<table class="ad"><tr><th>日時</th><th>始めてから</th><th>していた事</th><th>きっかけ</th></tr>' + l.map(function (e) { var d = new Date(e.t); return '<tr><td>' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + z(d.getMinutes()) + '</td><td>' + (isFinite(e.m) ? +e.m + '分' : '−') + '</td><td>' + (PLACE[e.p] || PLACE.o) + '</td><td>' + ({ swing: 'ふった', throw: '落ちた・投げた', oya: '大人が止めた' }[e.w] || '前のボタン') + '</td></tr>'; }).join('') + '</table>' : '<p>この14日は、まだありません。</p>')
+      + (l.length ? '<table class="ad"><tr><th>日時</th><th>始めてから</th><th>していた事</th><th>きっかけ</th></tr>' + l.map(function (e) { var d = new Date(e.t); return '<tr><td>' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + z(d.getMinutes()) + '</td><td>' + (isFinite(e.m) ? +e.m + '分' : '−') + '</td><td>' + (PLACE[e.p] || PLACE.o) + '</td><td>' + ({ swing: 'ふった', throw: '落ちた・投げた', oya: '大人が止めた' + (e.z ? '（玉が青くなった）' : '') }[e.w] || '前のボタン') + '</td></tr>'; }).join('') + '</table>' : '<p>この14日は、まだありません。</p>')
       + '<p class="sub">「どんな時に起きやすいか」を見るための記録です。楽しくてふった時も入ります。本人に見せて問いただすのには使わないでください。</p>';
   };
   // o＝{ save(): 今の記録, put(): 保存, move(): 動きを読んでよいか, busy(): 夜やほかのお知らせの間か, mins(): 開いてからの分, stop(): 止めて、元へ戻す関数を返す, place(): していた所 }
@@ -56,6 +58,6 @@
   X.start = function (o) {
     O = o; D.head.appendChild(el('<style>' + css + '</style>'));
     // 動き：姿勢の見守り（shisei.js）がもらった許可を使う（WebKit では、傾きと動きは同じ1つの許可）。ここからは聞かない
-    setInterval(function () { var v = o.move() && !(o.save() && o.save().opt.nofuri); if (v !== hear) { hear = v; root[v ? 'addEventListener' : 'removeEventListener']('devicemotion', moved); MZ.p = []; } }, 2000);
+    setInterval(function () { if (root.Shizu && o.save()) root.Shizu.tell(!!o.save().small); var v = o.move() && !(o.save() && o.save().opt.nofuri); if (v !== hear) { hear = v; root[v ? 'addEventListener' : 'removeEventListener']('devicemotion', moved); MZ.p = []; } }, 2000);
   };
 })(typeof window === 'undefined' ? globalThis : window);

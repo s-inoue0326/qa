@@ -8,7 +8,7 @@
   var MIN = [5, 10, 15, 30], END = [1020, 1050, 1080, 1110, 1140, 1170, 1200, 1230, 1260], LATE = 30000, WORD = ['ほいくえんの じゅんび', 'がっこうの じゅんび', 'ごはん', 'おふろ', 'ねる じかん'], KEY = 'qa_rimo_w', CF = 'qa_rimo_c', sel = 'all', O = null, box = null, NOW = function () { return Date.now(); };
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function ic(p) { return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>'; }
-  var I = { stop: ic('<path d="M20 14.500A8.500 8.500 0 1 1 10 4a7 7 0 0 0 10 10.500z"/>'), go: ic('<path d="M7 4.500l12 7.500-12 7.500z" fill="currentColor"/>'), end: ic('<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'), clock: ic('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/>') };
+  var I = { good: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3 12a5.500 5.500 0 0 1 9-6.500A5.500 5.500 0 0 1 21 12z" fill="#ffb3c4"/></svg>', stop: ic('<path d="M20 14.500A8.500 8.500 0 1 1 10 4a7 7 0 0 0 10 10.500z"/>'), go: ic('<path d="M7 4.500l12 7.500-12 7.500z" fill="currentColor"/>'), end: ic('<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'), clock: ic('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/>') };
   var SHI = [['near', '顔が近い', ic('<path d="M17 4v16M21 4v16M17 4h4M17 20h4"/><circle cx="8" cy="9" r="4.500"/><path d="M3 20q0-5 5-5t5 5"/>')], ['back', '背中が丸い', ic('<circle cx="15" cy="6" r="3"/><path d="M12 8Q5 10 7 20h9M10 13l7 2"/>')], ['lie', '寝ころぶ', ic('<circle cx="5" cy="13" r="2.800"/><path d="M9 15h11M9 15l5-4M2 20h20"/>')]];
   function mem() { try { var o = JSON.parse(localStorage.getItem(KEY)) || {}; return { l: Array.isArray(o.l) ? o.l : [], w: o.w || WORD[0] }; } catch (e) { return { l: [], w: WORD[0] }; } }
   function clean(v) { return String(v || '').replace(/[<>&"'\n]/g, '').trim().slice(0, 20); }
@@ -21,9 +21,15 @@
     if (k.seq > k.ack && t - k.at < LATE) return { c: 'wait', s: '送っています…（10秒ほどかかります）' };
     if (k.seq > k.ack && k.on) return { c: 'ng', s: 'まだ届いていません。iPadの画面を見てください' };
     var g = k.sig || {}, m = g.until ? Math.ceil((g.until - t) / 60000) : 0; if (!k.on) return { c: 'off', s: live(g, t) || g.end || m > 0 ? '閉じています。次に開いた時に効きます' : '今は遊んでいません' };
-    return { c: 'ok', s: live(g, t) ? '休んでいます（' + hm(g.stop) + 'まで）' : k.st === 'end' ? 'おしまいの画面です' : g.end ? '区切りで終わります' : (k.place || '遊んでいます') + (g.until ? m > 0 ? '・' + hm(g.until) + 'まで（あと' + m + '分）' : '・区切りで終わります' : '') };
+    return { c: 'ok', s: rest(k, t) ? 'しずめる画面です（' + hm(g.stop) + 'まで）' : k.st === 'end' ? 'おしまいの画面です' : g.end ? '区切りで終わります' : (k.place || '遊んでいます') + (g.until ? m > 0 ? '・' + hm(g.until) + 'まで（あと' + m + '分）' : '・区切りで終わります' : '') };
   }
   function live(g, t) { return !!g.stop && t < g.stop; }                       // stop＝自動で戻る時刻
+  // 子どもが自分で「つづきから」を押した後は、合図が残っていても、もう遊んでいる（st＝iPad が知らせた様子）
+  function rest(k, t) { return live(k.sig || {}, t) && !(k.on && k.seq <= k.ack && t - k.at > 15000 && k.st && k.st !== 'stop'); }
+  // 先に「つづける」を押しても「おちつけた」が残るように、しずめる画面を出した時刻を覚える
+  function last(o) { try { if (o) localStorage.setItem('qa_rimo_g', JSON.stringify(o)); return o || JSON.parse(localStorage.getItem('qa_rimo_g')) || {}; } catch (e) { return {}; } }
+  // 「おちつけた」を出すか。しずめる画面を出してから30分、1日1回
+  function can(k, t) { var g = k.sig || {}; return (!!g.stop && t < g.stop + 1200000 || t - (last()[k.key] || 0) < 1800000) && !(g.shi === 'good' && g.shiAt && day(g.shiAt) === day(t)); }
   function mm(m) { return Math.floor(m / 60) + ':' + ('0' + m % 60).slice(-2); }
   function day(t) { var d = new Date(t); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function today(g, t) { var a = String(g.ytoday || '').split('/'); return a[0] === day(t) ? +a[1] : 0; }
@@ -49,11 +55,12 @@
   var edit = '', part = [], old = [];
   function put(i, h) { var b = part[i]; if (h === old[i] || b.contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName)) return; b.innerHTML = old[i] = h; }   // 時刻や言葉を選んでいる間は、描き直さない
   function draw() {
-    var all = O.kids(), t = NOW(); if (sel !== 'all' && !all.some(function (k) { return k.key === sel; })) { sel = 'all'; shut(); } var l = pick(), stop = l.length && l.every(function (k) { return k.sig && live(k.sig, t); }), end = l.length && l.every(function (k) { return k.sig && (k.sig.end || k.sig.until && k.sig.until <= t); }), run = l.some(function (k) { return k.sig && k.sig.until > t; }), vol = same(l, function (g) { return g.vol || 'norm'; }), ye = same(l, function (g) { return 'yend' in g ? g.yend : 1080; }), yt = same(l, function (g) { return today(g, t); });
+    var all = O.kids(), t = NOW(); if (sel !== 'all' && !all.some(function (k) { return k.key === sel; })) { sel = 'all'; shut(); } var l = pick(), stop = l.length && l.every(function (k) { return rest(k, t); }), end = l.length && l.every(function (k) { return k.sig && (k.sig.end || k.sig.until && k.sig.until <= t); }), run = l.some(function (k) { return k.sig && k.sig.until > t; }), vol = same(l, function (g) { return g.vol || 'norm'; }), ye = same(l, function (g) { return 'yend' in g ? g.yend : 1080; }), yt = same(l, function (g) { return today(g, t); });
     var ms = one(l, 'm') || MIN, w = one(l, 'w'), p = one(l, 'p'), wk = same(l, function (g) { return JSON.stringify(g.waku && g.waku.d || 0); }), L = mem().l.concat(WORD); if (w && L.indexOf(w) < 0) L.unshift(w);
     put(0, '<div class="rk" role="group" aria-label="だれのiPadか">' + [{ key: 'all', label: 'みんな' }].concat(all).map(function (k) { return '<button data-r="' + esc(k.key) + '" aria-pressed="' + (k.key === sel) + '">' + esc(k.label) + '</button>'; }).join('') + '</div>'
       + '<ul class="rs" role="status">' + l.map(function (k) { var z = state(k, t); return '<li class="' + z.c + '"><i></i><b>' + esc(k.label) + '</b><span>' + z.s + '</span></li>'; }).join('') + '</ul>'
-      + '<button class="rb stop' + (stop ? ' go' : '') + '" data-x="' + (stop ? 'go' : 'stop') + '">' + (stop ? I.go + '<span>つづける<small>休みを終わりにして、続きから遊びます</small></span>' : I.stop + '<span>いったん休ませる<small>音が消え、木が育つ静かな画面になります。<br>「つづける」を押すと、続きから遊べます</small></span>') + '</button>'
+      + '<button class="rb stop' + (stop ? ' go' : '') + '" data-x="' + (stop ? 'go' : 'stop') + '">' + (stop ? I.go + '<span>つづける<small>しずめる画面を終わりにして、続きから遊びます</small></span>' : I.stop + '<span>気持ちをしずめる<small>赤い玉の静かな画面になります。<br>終わると、続きから遊べます</small></span>') + '</button>'
+      + l.filter(function (k) { return can(k, t); }).map(function (k) { return '<button class="rb good" data-g="' + esc(k.key) + '">' + I.good + '<span>' + (all.length > 1 ? esc(k.label) + '：' : '') + 'おちつけた<small>仲間がほめて、ハートが少しふえます</small></span></button>'; }).join('')
       + '<div class="rg"><div class="rh"><b>終わる時間（押すとすぐ開始）</b><button data-e="m" aria-expanded="' + (edit === 'm') + '">分数を変える</button></div><div class="r5">' + ms.map(function (m) { return '<button data-m="' + m + '"><small>あと</small>' + m + '<small>分</small></button>'; }).join('') + '<label class="tm"><small>時刻で</small>' + I.clock + '<input type="time" aria-label="終わる時刻"></label></div>' + (run ? '<div class="r3"><button data-p="-5">−5分</button><button data-p="5">＋5分</button><button data-p="0">取り消す</button></div>' : '') + '</div>');
     put(2, '<div class="rg"><label class="wd"><span>終わったら出す言葉</span><select data-w aria-label="終わったら出す言葉">' + (w === undefined ? '<option value="">それぞれの言葉</option>' : '') + L.map(function (x) { return '<option' + (x === w ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '<option value="+">＋ 言葉を打つ</option></select></label>' + preview(l)
       + '<button class="tg" data-t="p" role="switch" aria-checked="' + (p === undefined ? 'mixed' : !!p) + '"><i></i><span>終わった後も、ピアノは開ける</span></button></div>'
@@ -82,10 +89,10 @@
   // 押したボタン → 送る合図（変わる所だけ）。t＝今
   function sig(d, k, t) {
     var g = k.sig || {}; if (d.at) return { until: d.at, from: t, say: d.say, end: 0 }; if (d.m) return { until: t + d.m * 60000, from: t, say: d.say, end: 0 }; if (d.p) return +d.p ? { until: Math.max(t + 60000, (g.until || t) + d.p * 60000), from: g.from || t } : { until: 0 }; if (d.v) return { vol: d.v }; if (d.y === 'yend') return { yend: +d.val }; if (d.y) return { ytoday: day(t) + '/' + d.val };
-    if ('w' in d) return { waku: d.w ? { d: d.w } : 0 }; if (d.n) { var n = new Date(t); return { waku: { d: g.waku.d, now: day(t) + '/' + Math.min(1440, n.getHours() * 60 + n.getMinutes() + +d.n) } }; } if (d.h) return { shi: d.h }; if (d.s) return { say: d.say };
+    if ('w' in d) return { waku: d.w ? { d: d.w } : 0 }; if (d.n) { var n = new Date(t); return { waku: { d: g.waku.d, now: day(t) + '/' + Math.min(1440, n.getHours() * 60 + n.getMinutes() + +d.n) } }; } if (d.g) return { shi: 'good', stop: 0 }; if (d.h) return { shi: d.h }; if (d.s) return { say: d.say };
     return { stop: { stop: t + 600000 }, go: g.end || g.until && g.until <= t ? { stop: 0, end: 0, until: 0 } : { stop: 0 }, end: { end: 1, stop: 0, until: 0, say: d.say }, back: { end: 0, until: 0 } }[d.x];
   }
-  function go(d) { var t = NOW(), l = pick(); if (!l.length) return; if (navigator.vibrate) navigator.vibrate(20); O.send(l.map(function (k) { return { key: k.key, sig: sig(Object.assign({ say: sayOf(k.key) }, d), k, t) }; })); draw(); }
+  function go(d) { var t = NOW(), l = d.g ? O.kids().filter(function (k) { return k.key === d.g; }) : pick(); if (!l.length) return; if (navigator.vibrate) navigator.vibrate(20); if (d.x === 'stop' || d.g) { var m = last(); l.forEach(function (k) { m[k.key] = d.g ? 0 : t; }); last(m); } O.send(l.map(function (k) { return { key: k.key, sig: sig(Object.assign({ say: sayOf(k.key) }, d), k, t) }; })); draw(); }
   function tap(e) {
     var b = e.target.closest('button'), s; if (!b || b.classList.contains('ok')) return; s = b.dataset; if (s.r) { sel = s.r; shut(); return draw(); } if (s.e) return open(s.e); if ('off' in s) { shut(); return go({ w: 0 }); }
     if (s.t) { keep('p', one(pick(), 'p') ? 0 : 1); return go({ s: 1 }); } go(s);
@@ -102,6 +109,6 @@
   // 家族のスマホとそろえる（onaji.js）。mine＝この端末で親が決めてある物だけ（初めの値は入れない）、put＝届いた物を入れる
   function mine(k) { var c = cfg(), o = {}; ['m', 'w', 'p'].forEach(function (f) { var x = c[k] && f in c[k] ? c[k][f] : c.all[f]; if (x !== undefined) o[f] = x; }); return o; }
   function put1(k, o) { var c = cfg(), x = c[k] = c[k] || {}, n = false; ['m', 'w', 'p'].forEach(function (f) { if (f in o && JSON.stringify(x[f]) !== JSON.stringify(o[f])) { x[f] = o[f]; n = true; } }); if (n) try { localStorage.setItem(CF, JSON.stringify(c)); } catch (e) { } }
-  var X = { state: state, mine: mine, put: put1, sig: sig, clock: clock, check: check, out: out, take: take, sel: function () { return sel; }, start: function (el, o) { box = el; O = o; el.innerHTML = '<div></div><div></div><div></div><div></div><div></div>'; part = [].slice.call(el.children); el.addEventListener('submit', submit); el.addEventListener('click', tap); el.addEventListener('change', pickd); el.addEventListener('focusout', left); draw(); setInterval(draw, 1000); }, draw: draw };
+  var X = { state: state, rest: rest, can: can, mine: mine, put: put1, sig: sig, clock: clock, check: check, out: out, take: take, sel: function () { return sel; }, start: function (el, o) { box = el; O = o; el.innerHTML = '<div></div><div></div><div></div><div></div><div></div>'; part = [].slice.call(el.children); el.addEventListener('submit', submit); el.addEventListener('click', tap); el.addEventListener('change', pickd); el.addEventListener('focusout', left); draw(); setInterval(draw, 1000); }, draw: draw };
   if (typeof module !== 'undefined') module.exports = X; else root.Rimo = X;
 })(typeof window === 'undefined' ? globalThis : window);
