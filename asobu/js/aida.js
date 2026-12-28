@@ -15,14 +15,16 @@
       on = true; var im = '', d = null, r = null, e;
       try {
         im = o.img(); d = document.createElement('div'); d.className = 'aid noruby novb' + (o.still ? ' still' : ''); d.innerHTML = '<div><img alt=""><b>もんだいを<br>もってきたよ！</b></div>'; d.querySelector('img').src = im; document.body.appendChild(d); o.sound('charge'); o.say('もんだいを もってきたよ！');
-        await new Promise(function (ok) { setTimeout(ok, 2400); }); d.remove(); d = null; if (off) return; r = await o.ask();
-      } catch (x) { console.error(x); } finally { if (d) d.remove(); on = false; calm = 0; next = t + (r && !r.quit ? 0 : r ? K.again : K.none); put(); }
+        await new Promise(function (ok) { setTimeout(ok, 2400); }); d.remove(); d = null; if (off) return null; r = await o.ask();
+      } catch (x) { console.error(x); } finally { if (d) d.remove(); on = false; calm = 0; next = t + (r && !r.quit ? 0 : r ? K.again : K.none); put(); } return r;
     }
     return A = {
       tick: function (dt, free) {
         if (off) return false; if (on) return true; t += dt; sum += dt; var a = o.ago(), g = Math.min(a, t); if (a < was) n++; was = a; gap = Math.max(gap, g); if (sum > 30) put();
         calm = free ? calm + dt : 0; if (a < K.sec || t < next || calm < K.calm) return false; if (!o.can()) { next = t + K.none; return false; } go(); return true;
       },
+      // 進む所・もらう所（とびら・宝箱など）で 1問だけ。返事は ask と同じ（出さずに通す時は null）。答えたばかり（again 秒以内）と、出せる問題が無い時は 出さない
+      now: async function () { if (off || on) return on ? { quit: true } : null; if (o.ago() < K.again || !o.can()) return null; return go(); },
       end: function () { off = true; put(); }, get on() { return on; }
     };
   }
