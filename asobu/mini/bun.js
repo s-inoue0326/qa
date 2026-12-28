@@ -136,5 +136,5 @@
   function yuka(id, small, step) { var y = YUKA[id], l = y && (step && y[step] || small && y.k || y.s); return l ? { e: l.slice(0, -1), t: l[l.length - 1] } : null; }
   function val(v, n, S) { return typeof v === 'function' ? v(n, S || {}) : v; }
   function of(id, small, n, S) { var b = B[id], l = b && (small ? b.k : b.s); return l ? { te: small && b.tk || b.te, goal: chi(id, S, val(l[0], n, S)), how: chi(id, S, val(l[1], n, S)), more: n > 1 ? b.many || '順番《じゅんばん》に あそぶよ。' : '' } : null; }
-  root.MiniBun = { of: of, KAWARU: { beat: [1, 2, 3, 4], dash: [4] }, all: B, yuka: yuka, YUKA: YUKA }; if (typeof module !== 'undefined') module.exports = root.MiniBun;
+  root.MiniBun = { of: of, chi: chi, KAWARU: { beat: [1, 2, 3, 4], dash: [4] }, all: B, yuka: yuka, YUKA: YUKA }; if (typeof module !== 'undefined') module.exports = root.MiniBun;
 })(typeof window === 'undefined' ? globalThis : window);

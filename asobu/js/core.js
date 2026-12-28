@@ -67,6 +67,9 @@
     function news(s, k, id) { (s.news = s.news || []).push({ k: k, id: id || '' }); }
     C.friendStats = function (s, id) { return G.stats(R, 'friend', T.eff(s.hero), { role: mon(id).role, stage: C.evolves(id) ? T.evoStat(s.hero, id) : 0, st: mon(id).st }); };   // 仲間は主人公と同じLv（経験値がいつも同じだけ入るため）
     C.wilds = function (s) { return W.locals(C.chap(s), C.foeIdx(s, 0)).map(mon); };   // いまの島の ふつうの子（画面の飾りなどに使う）
+    // 宿題の戦いの相手・ダンジョンの顔ぶれ。くじで選ばず、外の出会いと同じ決まり（同じ子を続けない・旅の子も来る）
+    C.huntFoe = function (s, rand) { var id, i = 0; do id = W.usual(s, { c: C.chap(s), i: C.foeIdx(s, 0) }, rand); while (id === s.friend && ++i < 9); return id; };
+    C.caveFoes = function (s, rand) { var q = JSON.parse(JSON.stringify(s)), l = [], i, id; for (i = 0; i < 40 && l.length < 12; i++) { id = W.usual(q, { c: C.chap(q), i: C.foeIdx(q, 0) }, rand); if (l.indexOf(id) < 0 && 'BX'.indexOf(mon(id).tier) < 0) l.push(id); } return l; };
     C.legend = function (s) { return W.legend(s); };                 // いまの伝説の子 {id,won,have,need,unlocked,open}。open のとき C.startBattle(s, 0, id, true) で いどめる（その前に C.heal(s)）
     C.foesOf = function (s, n) {                                    // 1回目は決まった順、クリア後はくじ
       var f = A.nodes[n].foes; if (n >= s.clear || f.length < 2) return f.slice();
@@ -144,7 +147,7 @@
     C.sotoKo = function (s, b, id, B, day) {
       if (!B || !(B.n > 0) || B.over) throw new Error('かっていない'); B.over = 'win'; var m = mon(id), K = R.tiers[m.tier], ko = R.soto.ko, g = sotoPut(s, R.soto.gift[b], R.soto.win), n = C.sotoNode(s);
       g.type = m.type; g.mat = Math.max(1, Math.round(K.mat * ko)); g.coin = Math.max(1, Math.round(K.coin * (1 + (C.foeLv(s, n) - 1) * R.coinPerFoeLv) * C.mode(s).coin * W.rate(C.chap(s), id).coin * ko)); s.bag[m.type] += g.mat; s.coin += g.coin; s.beaten[id] = (s.beaten[id] || 0) + 1; C.taleAdd(s, 'calm');
-      var l = W.st(s).last; l.push(id); while (l.length > R.wild.last) l.shift(); s.sotoN = (s.sotoN || 0) + 1; g.egg = C.eggDrop(s, B, id, day); g.soon = C.eggSoon(s, day); return g;
+      W.note(s, id); s.sotoN = (s.sotoN || 0) + 1; g.egg = C.eggDrop(s, B, id, day); g.soon = C.eggSoon(s, day); return g;
     };
     C.sotoBox = function (s, b, day, look) { var o = (s.soto = s.soto || {}).box = s.soto.box || {}, f = !o[b]; if (o[b] === day) return null; if (look) return true; o[b] = day; return sotoPut(s, R.soto.box[b], f ? R.soto.first : R.soto.again); };
     C.sotoNode = function (s) { for (var n = Math.min(s.clear, C.last); n > 0 && A.nodes[n].kind !== 'battle'; n--); return n; };
@@ -397,6 +400,7 @@
     };
     C.packDone = function (s, r, day) {
       var now = C.owNow(s, day).some(function (q) { return 'pk|' + r.k === C.owKey(q); }), P = s.pack = s.pack || { g: 0, st: {} }, a = r.k.split(':'), S = P.st[a[0]] = P.st[a[0]] || {}, z = S[a[1]] = S[a[1]] || { r: 0, d: '', n: 0, w: 0 }, again = z.d === day, old = !!z.d && !again, d = C.quizDay(s, day), e = Math.round(R.learn.exp * (r.right ? 1 : R.learn.fixed) * (again ? R.learn.easy : 1));
+      if (r.cnt) { delete s.pend; z.q = 0; z.d = day; if (now || s.ow.k !== 'pk') C.owAdd(s, 'pk|' + r.k, false, day); T.gain(s.hero, e); return e; }   // まちがいは もう数えてある（途中で もどった問題の続き。ui.js）
       sodate(s, C.packSub(r.k), r, day, !!z.m && z.m !== day && !z.r, old); C.solved(s, r, day); delete s.pend; z.n++; if (r.right) { if (z.m !== day && (!z.r || !again)) { z.r++; s.coin += R.pack.coin; r.coin = R.pack.coin; } } else { z.w++; z.r = 0; z.m = day; } z.q = r.quit ? 1 : 0; z.d = day; if (!r.quit && (now || s.ow.k !== 'pk')) C.owAdd(s, 'pk|' + r.k, r.right, day); paperStep(s, r, day, !now, old);
       d.sn = (d.sn || 0) + 1; d.sok = (d.sok || 0) + (r.right ? 1 : 0); d.sec += r.sec || 0; T.gain(s.hero, e); T.fuseAdd(s.hero, { right: r.right, quit: r.quit }); KR.log(s, r, day, R.karuku); return e;
     };
@@ -508,6 +512,8 @@
     // ---- レース。コインは1回目で合った数で決め、1日の回数をこえたら増えない ----
     C.miniDone = function (s, right, day, V) { var d = s.mini = s.mini && s.mini.d === day ? s.mini : { d: day, n: 0 }, c = d.n < V.perDay ? Math.min(right, V.max) * V.coin : 0; if (right) { if (d.n < V.perDay) C.tane(s, '', day, Math.min(right, V.max)); d.n++; } s.coin += c; return { coin: c, left: Math.max(0, V.perDay - d.n) }; };   // ゲームセンター
     C.kyoDone = function (s, n, day, g) { if (g && s.kyo && s.kyo.g === g) return 0; var V = R.kyo, d = s.kyo = s.kyo && s.kyo.d === day ? s.kyo : { d: day, n: 0 }, c = n && d.n < V.perDay ? V.coin : 0; if (n) d.n++; if (g) d.g = g; s.coin += c; return c; };   // みんなでバトル（kyo.js）。1問でも解いた子は、全員同じ数のコイン。g＝戦いの番号（同じ戦いで2回もらわない）
+    // 続けなかった問題の分のコイン。解いた日の上限（perDay）を通す：その日の分がもう終わっていたら 0、今日の分なら1回と数える。at＝解いた日（2026-1-2 の形）
+    C.raceOld = function (s, right, at, day, V) { var p = String(at).split('-'), d = p.length === 3 ? p[0] + '-' + ('0' + p[1]).slice(-2) + '-' + ('0' + p[2]).slice(-2) : ''; if (!right) return 0; if (d === day) return C.raceDone(s, right, day, V).coin; if (s.race && s.race.d === d && s.race.n >= V.perDay) return 0; s.coin += right * V.coin; return right * V.coin; };
     C.raceDone = function (s, right, day, V) { var d = s.race = s.race && s.race.d === day ? s.race : { d: day, n: 0 }, c = d.n < V.perDay ? right * V.coin : 0; if (d.n < V.perDay) C.tane(s, '', day, right || 0); d.n++; s.coin += c; return { coin: c, left: Math.max(0, V.perDay - d.n) }; };
     // ---- 会話の場面（1日1話）。どれを選んだかは残さない。s.kaiwa＝n 場面ごとの回数・d 最後に聞いた日・id その場面・p そのひとこと・ask まだ「やってみた？」と聞いていない・y やってみた数・no まだの数 ----
     // ---- おすすめの設定（学年・年齢を選ぶだけ）。中身は rules.json の osusume。算数・漢字の始める所は、もう決めてある記録では変えない（keep） ----
@@ -731,6 +737,8 @@
       o = { like: like, hearts: C.hearts(s, me), up: C.hearts(s, me) > was, full: C.hearts(s, me) === FD.lv.length && was < FD.lv.length, hp: 0, mp: 0 };
       ['hero', me].forEach(function (w) { var H = C.maxHp(s, w), M = C.maxMp(s, w), h = C.hpOf(s, w), m = C.mpOf(s, w); if (f.hp) { s.hurt[w] = Math.max(0, H - h - Math.round(H * f.hp)); if (C.hpOf(s, w) > h) o.hp = 1; } if (f.mp) { s.tire[w] = Math.max(0, M - m - Math.round(M * f.mp)); if (C.mpOf(s, w) > m) o.mp = 1; } }); return o;
     };
+    // 親の「おちつけた」（shizu.js）：なかよしが、ごはん1回分ふえる。1日1回まで
+    C.homeru = function (s, day) { if (!s.friend || s.homD === day) return null; s.homD = day; var was = C.hearts(s, s.friend); nk(s, s.friend).n += FD.add; var n = C.hearts(s, s.friend); return { hearts: n, max: FD.lv.length, up: n > was }; };
     // ---- 連携わざ（rules.json の renkei） ---- B.ren＝この戦いで使った
     C.renOk = function (s) { return !!s.friend && C.hearts(s, s.friend) >= FD.lv.length && C.belly(s, s.friend) >= R.renkei.belly; };
     C.renUse = function (s, B) { B.ren = 1; hara(s, R.renkei.belly); };   // 使った：この戦いではもう出せず、おなかもへる

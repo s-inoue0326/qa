@@ -6,8 +6,8 @@
   var P = { field: null, map: null, onMap: null, onUse: null }, cur = null, used = false, polling = false;
   var BACK = /^(もどる|やめる|とじる|このまま|まだ|とばす|わかった)$/;
   function vis(b) { var r = b.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !b.disabled && getComputedStyle(b).visibility !== 'hidden'; }
-  function layer() { return Array.prototype.slice.call(document.querySelectorAll('.ov')).pop() || document.getElementById('app'); }
-  function inField() { return P.field && !document.querySelector('.ov'); }
+  function layer() { return Array.prototype.slice.call(document.querySelectorAll('.ov,.tcq')).pop() || document.getElementById('app'); }
+  function inField() { return P.field && !document.querySelector('.ov,.tcq'); }
   function list() { return Array.prototype.slice.call(layer().querySelectorAll('button:not(.vb)')).filter(vis); }
   function mark(b) { if (cur) cur.classList.remove('cur'); cur = b || null; if (cur) { cur.classList.add('cur'); cur.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } }
   function ok() { return cur && cur.isConnected && layer().contains(cur) && vis(cur); }
