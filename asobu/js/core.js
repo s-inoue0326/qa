@@ -13,7 +13,7 @@
     var KR = typeof module !== 'undefined' ? require('./karuku.js') : root.Karuku;   // 手前で軽くする
     C.TYPES = TYPES; C.mon = mon; C.nextSeed = nextSeed; C.Kyouka = K; C.sg = (typeof module !== 'undefined' ? require('./sagashi.js') : root.Sagashi).make(R, C, T, dayNo);   // sg＝宿題の合間の苦手さがし
 
-    C.VER = 33;                                                      // 記録の形の版。形を変えたら上げて、C.upgrade で直す
+    C.VER = 34;                                                      // 記録の形の版。形を変えたら上げて、C.upgrade で直す
     C.newBag = function () { var o = {}; TYPES.forEach(function (t) { o[t] = 0; }); return o; };
     C.newSave = function (seed) {
       return { v: 1, seed: seed >>> 0, hero: Object.assign({ name: 'アオ', w: C.items('w')[0].id, a: 'a1', kind: 'boy', wear: 'fudan', hair: 'twin5' }, T.create()), set: {}, boss: {}, friend: '', friends: [], names: {},
@@ -42,7 +42,7 @@
     C.hits = function (s) { if (C.adv(s)) return (s.small.last || []).reduce(add, 0); var x = s.hero.st[T.top(s.hero)]; return x ? x.last.reduce(function (a, b) { return a + b; }, 0) : 0; };   // さいごの10問で、1回目に合った数
     C.door = function (s) { return { open: T.door(s.hero), cap: T.cap(s.hero), why: T.why(s.hero) && C.kamiOn(s) ? 'kami' : T.why(s.hero), left: C.kamiLeft(s), lv: T.eff(s.hero), hit: C.hits(s), end: s.hero.won >= T.last }; };
     C.unit = function (st, type) { return { s: st, hp: st.hp, type: type || null }; };
-    C.heroStats = function (s) { return G.stats(R, 'hero', T.eff(s.hero), { w: s.hero.w, a: s.hero.a, up: T.sodachi(s.hero) }); };
+    C.heroStats = function (s) { return G.stats(R, 'hero', T.eff(s.hero), { w: s.hero.w, a: s.hero.a, h: s.hero.h, f: s.hero.f, s: s.hero.s, o: s.hero.o, up: T.sodachi(s.hero) }); };
     // 解いた1問を、主人公の のびに数える。sub＝教科（'ma' 算数・'kk' 国語…）、fix＝前にまちがえた問題が解けた、old＝別の日の おさらい
     function sodate(s, sub, r, day, fix, old) {
       var g = s.hero, D = R.sodachi; if (!D || r.quit || r.same) return; C.sodaFix(s); if (g.grd !== day) { g.grd = day; T.sodate(g, 'hp'); } if (!r.right || r.hint || r.eased) return;
@@ -137,6 +137,8 @@
     // 「ブロックには数がある」と はじめに1回だけ知らせる（使い放題だった子が、急に減ったと驚かないように）
     C.brickHi = function (s) { var r = s.tochi.br; if (r.hi) return false; r.hi = 1; return true; };
     C.brickUp = function (s) { var r = s.tochi.br, n = s.tane || 0, u = r.s == null ? 0 : Math.max(0, n - r.s) * R.zai.brick.per; r.s = n; return u; };   // 前に来た時から ふえた数
+    // 地下の光る石（tochi/chika.js）。問題を1つ解いたら、めずらしい材料を R.soto.chika の順に。B＝その石に出した問題の記録（n は解いた数）
+    C.chikaGem = function (s, B) { if (!B || !(B.n > 0) || B.over) throw new Error('といていない'); var l = R.soto.chika, t = s.tochi = s.tochi || {}, z = l[(t.gn || 0) % l.length]; B.over = 'win'; t.gn = (t.gn || 0) + 1; return sotoPut(s, z, z.n); };
     C.sotoWin = function (s, b) { return sotoPut(s, R.soto.gift[b], R.soto.win); };
     // 外の世界で その場の戦いに勝った（tochi.js の fight）。B＝その相手に出した問題の記録（eg は eggMark、n は解いた数）。1問も解いていなければ 何も渡さない。冒険の戦いより短いので、コインと石は R.soto.ko 倍
     C.sotoKo = function (s, b, id, B, day) {
@@ -511,12 +513,16 @@
     // ---- 会話の場面（1日1話）。どれを選んだかは残さない。s.kaiwa＝n 場面ごとの回数・d 最後に聞いた日・id その場面・p そのひとこと・ask まだ「やってみた？」と聞いていない・y やってみた数・no まだの数 ----
     // ---- おすすめの設定（学年・年齢を選ぶだけ）。中身は rules.json の osusume。算数・漢字の始める所は、もう決めてある記録では変えない（keep） ----
     C.osusume = function (s, key, calm, Small) {
-      var o = R.osusume[key], keep = !!s.hero.grade && !s.small;
+      var o = R.osusume[key], keep = !!s.hero.grade && !s.small, cp = function (v) { return v == null ? null : JSON.parse(JSON.stringify(v)); };
+      // 小さい子用と小学生用を行き来した時は、前の側（段・毎日の計画・算数と漢字の場所）を s.osK に控え、もどした時に続きからにする（12-28、設定が変わって5歳用の段が消えたため）
+      var k0 = s.small ? 'y' + s.small.age : s.hero.grade ? 'g' : '', k1 = o.small ? 'y' + o.small : 'g', old = null, HG = ['grade', 'from', 'base', 'adv', 'now', 'bad', 'run', 'pass', 'up'];
+      if (k0 && k0 !== k1) { s.osK = s.osK || {}; s.osK[k0] = { small: cp(s.small), grade: cp(s.grade), hg: HG.reduce(function (h, k) { h[k] = cp(s.hero[k]); return h; }, {}) }; old = s.osK[k1]; }
       if (!keep) { C.setMath(s, o.math, 1); C.setKanji(s, o.kanji, 0); C.initSub(s, o.math); if (o.kana != null) C.setKana(s, o.kana); }
       C.setAns(s, o.ans); s.opt.mode = o.mode; s.opt.len = 0; /* 時間で区切らない（本人 12-27） */ ['slow', 'wait', 'free', 'still', 'low', 'calm'].forEach(function (k) { s.opt[k] = k === 'slow' && !!o.slow || !!calm; }); s.opt.yomi = !!o.yomi; s.opt.noauto = true;   // noauto＝オートのボタンを出さない（だれでも。大人が出せる）
       if (o.school) { s.pack = s.pack || { g: 0, st: {} }; s.pack.g = o.school; }
       if (o.small) { s.small = s.small && s.small.age === o.small ? s.small : Small.start(o.small); (s.san = s.san || {}).on = 0; if (s.small.adv) s.opt.auto = true; } else if (s.small) { delete s.small; if (s.san) delete s.san.on; }
-      return keep;
+      if (old) { if (old.small) s.small = cp(old.small); if (old.grade) s.grade = cp(old.grade); HG.forEach(function (k) { if (old.hg[k] == null) delete s.hero[k]; else s.hero[k] = cp(old.hg[k]); }); }
+      return keep || !!old;
     };
     C.kaiwaOver = function (s, day) { return !!s.kaiwa && s.kaiwa.d === day; };
     C.kaiwaNext = function (s, L, day) { var k = s.kaiwa || { n: {} }, best = L[0]; if (k.d === day) return L.filter(function (e) { return e.id === k.id; })[0] || best; L.forEach(function (e) { if ((k.n[e.id] || 0) < (k.n[best.id] || 0)) best = e; }); return best; };   // 聞いた回数が少ない物から。同じ日は同じ話
@@ -663,13 +669,23 @@
     if (R.level.max > 100) R.items.forEach(function (i) { if (i.hi) i.lv = i.hi; });   // レベルの上限が999になったら、買えるレベルも広げた方（hi）に替わる
     // 武器の強さ：表には割合だけを書く。p 攻撃・pm まほう・ps すばやさ・pp MP＝買えるレベルの主人公の、素の能力の何割か（レベルの上限や伸び方が変わっても、強さの順と効き目がずれない）
     R.items.forEach(function (i) { if (!i.p) return; var b = G.stats(R, 'hero', i.lv, {}); i.v = Math.round(b.atk * i.p); [['pm', 'mag'], ['ps', 'spd'], ['pp', 'mp']].forEach(function (k) { if (i[k[0]]) i[k[1]] = Math.round(b[k[1]] * i[k[0]]); }); i.txt = i.txt.replace(/\{(\w+)\}/g, function (_, k) { return i[k]; }); });
+// 武器のほかの装備：pd ぼうぎょ・pp MP・ps すばやさ＝買えるレベルの素の能力の何割か、g＝守った時に受けるダメージの倍、rate＝res の属性の攻撃を受けた時の倍。v＝店や装備の画面に出す数
+    R.items.forEach(function (i) { var q = { a: ['pd', 'def'], h: ['pp', 'mp'], f: ['ps', 'spd'] }[i.k]; if (q) i.v = Math.max(1, Math.round(G.stats(R, 'hero', i.lv, {})[q[1]] * i[q[0]])); else if (i.k !== 'w') i.v = Math.round((1 - (i.g || i.rate)) * 100); });
     R.items.forEach(function (i) { if (i.day) i.coin = C.nedan(i); });
     C.items = function (k) { return R.items.filter(function (i) { return i.k === k && !i.wait && !i.off; }); };   // 並びは表の順。wait＝絵がまだ無い物
     // s.have＝買った武器と服。買った物は残り、いつでも持ち替えられる。?v=74 より前の記録は、今の装備までの物を全部持っていることにする（前は店の順に買う決まりだったため。add＝後から増やした物）
-    C.haveInit = function (s) { if (s.have) return; s.have = {}; ['w', 'a'].forEach(function (k) { var now = G.find(R.items, s.hero[k]); C.items(k).forEach(function (x) { if (x.id === s.hero[k] || !x.add && now && x.v <= now.v) s.have[x.id] = 1; }); }); };
+    // s.sb＝装備が6種類になった後の記録。前は「よろい」だったナミノカブト・ダイチノタテを新しい種類へ移し、代わりのよろいを渡す（守りは下がらない）。s.sbn＝お知らせする物
+    C.KINDS = ['w', 'h', 'a', 's', 'f', 'o'];
+    C.haveInit = function (s) {
+      if (!s.have) { var H = s.have = {}, now = G.find(R.items, s.hero.w), A0 = ['a1', 'a2', 'a3', 'a4', 'a5', 'a6']; C.items('w').forEach(function (x) { if (x.id === s.hero.w || !x.add && now && x.v <= now.v) H[x.id] = 1; }); A0.slice(0, A0.indexOf(s.hero.a) + 1).concat(s.hero.a || []).forEach(function (id) { H[id] = 1; }); }
+      if (s.sb) return; s.sb = 1; [['a3', 'b1'], ['a4', 'b6']].forEach(function (m) { if (!s.have[m[0]]) return; s.have[m[1]] = 1; s.hero[G.find(R.items, m[0]).k] = m[0]; if (s.hero.a === m[0]) s.hero.a = m[1]; (s.sbn = s.sbn || []).push(m); });
+    };
+    // 強さの順番。おまもりは、今の章の敵の属性に効く物ほど上
+    C.power = function (s, it) { return !it ? -1 : it.k === 'o' ? C.wilds(s).filter(function (m) { return m.type === it.res; }).length : it.v; };
+    C.best = function (s, k) { return C.items(k).filter(function (x) { return C.has(s, x.id); }).reduce(function (a, x) { return !a || C.power(s, x) > C.power(s, a) ? x : a; }, G.find(R.items, s.hero[k])); };   // 持っている物の中で、いちばん強い物（同じなら今の物）
     C.has = function (s, id) { C.haveInit(s); return !!s.have[id]; };
     C.nextItem = function (s, k) {                                  // 店のおすすめ：今より強くて、いま買えるいちばん強い物。買える物が無ければ、次に強い物
-      var now = G.find(R.items, s.hero[k]), l = C.items(k).filter(function (x) { return x.v > now.v && !C.has(s, x.id); }), can = l.filter(function (x) { return C.canBuy(s, x); }); return can[can.length - 1] || l[0] || null;
+      var now = G.find(R.items, s.hero[k]), l = C.items(k).filter(function (x) { return C.power(s, x) > C.power(s, now) && !C.has(s, x.id); }), can = l.filter(function (x) { return C.canBuy(s, x); }); return (k === 'o' ? can.sort(function (a, b) { return C.power(s, a) - C.power(s, b); }) : can)[can.length - 1] || l[0] || null;
     };
     C.canBuy = function (s, it) { return !!it && !C.has(s, it.id) && T.eff(s.hero) >= it.lv && s.coin >= it.coin; };
     C.buy = function (s, it) { if (!C.canBuy(s, it)) return false; s.coin -= it.coin; s.have[it.id] = 1; s.hero[it.k] = it.id; return true; };

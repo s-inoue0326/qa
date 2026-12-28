@@ -24,12 +24,14 @@
     if (opt.stage) { ['hp', 'atk', 'def', 'spd', 'mag'].forEach(function (k) { o[k] *= 1 + (opt.stage - 1) * R.stageBonus; }); }
     if (opt.st) Object.keys(opt.st).forEach(function (k) { o[k] *= wide(R, opt.st[k], lv); });          // モンスター1体ずつの ちがい（rules.monsters の st）
     if (opt.up) Object.keys(opt.up).forEach(function (k) { if (o[k]) o[k] *= opt.up[k]; });   // 主人公：解いた内容の のび（grow.js の sodachi）
+    var it = function (k) { return opt[k] && find(R.items, opt[k]) || {}; };   // 知らない番号（新しい版で買った物）は、着けていないのと同じ
     var W = opt.w && find(R.items, opt.w); if (W) { o.atk += W.v; ['spd', 'mag'].forEach(function (k) { o[k] += W[k] || 0; }); }
-    if (opt.a) o.def += find(R.items, opt.a).v;
-    if (b.mp) o.mp = (b.mp[0] + (lv - 1) * b.mp[1]) * scale(R, 'mp', lv) * (opt.up && opt.up.mp || 1) + (W && W.mp || 0);
+    if (opt.a) o.def += it('a').v || 0; if (opt.f) o.spd += it('f').v || 0; var K = it('h').v || 0;
+    if (b.mp) o.mp = (b.mp[0] + (lv - 1) * b.mp[1]) * scale(R, 'mp', lv) * (opt.up && opt.up.mp || 1) + (W && W.mp || 0) + K;
     var cap = R.level.cap; if (cap && kind !== 'enemy') Object.keys(o).forEach(function (k) { o[k] = Math.min(cap, o[k]); });   // 能力の上限。敵は、体格や章の倍率を掛けた後に capFoe で止める
     Object.keys(o).forEach(function (k) { o[k] = Math.round(o[k]); }); o.lv = lv; if (opt.role) o.role = opt.role;
     if (W && W.type) o.wt = W.type; if (W && W.any) o.any = W.any;
+    if (it('s').g) o.gd = it('s').g; if (it('o').res) { o.res = it('o').res; o.resR = it('o').rate; }   // たて：守った時の倍／おまもり：その属性の攻撃の倍
     return o;
   }
   // 敵の能力も上限で止める。こえた分は rest に残し、ダメージの計算で もどす＝たおすまでの長さも、受ける痛さも変わらない
@@ -137,7 +139,7 @@
       var cv = B.shield && B.shield.cover && B[B.shield.cover]; if (cv && cv.hp > 0) targets = [cv];
       targets.forEach(function (t) {
         var d = damage(R, foe.s, { pow: big ? R.foe.bigPow : R.foe.pow, type: foe.type, stat: big && foe.s.role === 'mag' ? 'mag' : 'atk' }, t.s, t.type);   // まほうが得意な敵の大技は、まほうの強さで計算
-        d = Math.max(1, Math.round(d * lampGuard(R, B) * fuseRate(R, B, 'guard') * (B.slow || 1) * (B.foeUp || 1)));
+        d = Math.max(1, Math.round(d * lampGuard(R, B) * fuseRate(R, B, 'guard') * (B.slow || 1) * (B.foeUp || 1) * (t.s.gd && act.guard && act.guard < 'd' ? t.s.gd : 1) * (t.s.res && t.s.res === foe.type ? t.s.resR : 1)));
         var bk = B.shield && B.shield.back ? Math.min(foe.hp - 1, Math.round(d * (1 - rate) * B.shield.back)) : 0;       // 上手に防ぐほど多く返す。返すだけでは たおれない（1で止まる）
         if (B.shield) d = Math.max(1, Math.round(d * B.shield.rate));
         d = rate ? Math.max(1, Math.round(d * rate)) : 0;

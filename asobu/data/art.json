@@ -251,6 +251,10 @@
  "item": {
   "w": "../game/items/{id}_v3.webp",
   "a": "../game/items/{id}_v3.webp",
+  "h": "../game/items/{id}_v3.webp",
+  "s": "../game/items/{id}_v3.webp",
+  "f": "../game/items/{id}_v3.webp",
+  "o": "../game/items/{id}_v3.webp",
   "pot": "../game/items/h1_v3.webp",
   "coin": "../game/items/coin.webp"
  },
