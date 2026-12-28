@@ -27,12 +27,12 @@
   function deep(top, x, z) { return x >= X0 && x < 200 && top(Math.floor(x), Math.floor(z)) < -1; }
   // きょう 貝が出る所。灯台の北・東・南を6つに分けて、深さ4より下の平らな所に1つずつ（日にちで場所が変わる）
   function spots(top, hash, day) {
-    var s = +String(day).replace(/\D/g, '') % 9973 || 1, l = []; for (var i = 0; i < N; i++) for (var k = 0; k < 400; k++) { var a = ((i + hash(k, i, s)) / N - 0.5) * 4, r = 14 + hash(i, k, s + 7) * 30, x = Math.round(102 + Math.cos(a) * r), z = Math.round(Math.sin(a) * r * (Math.cos(a) > 0 ? 1.3 : 1)), y; if (x > 131 || x < X0 + 8) continue; y = top(x, z); if (y > -4 || Math.hypot(x - SHIP.x, z - SHIP.z) < 9 || [[1, 0], [-1, 0], [0, 1], [0, -1]].some(function (d) { return top(x + d[0], z + d[1]) !== y; }) || l.some(function (q) { return Math.hypot(q.x - x, q.z - z) < 9; })) continue; l.push({ i: i, x: x + 0.5, y: y, z: z + 0.5 }); break; } return l;
+    var s = +String(day).replace(/\D/g, '') % 9973 || 1, l = []; for (var i = 0; i < N; i++) for (var k = 0; k < 400; k++) { var a = ((i + hash(k, i, s)) / N - 0.5) * 4, r = 14 + hash(i, k, s + 7) * 30, x = Math.round(102 + Math.cos(a) * r), z = Math.round(Math.sin(a) * r * (Math.cos(a) > 0 ? 1.3 : 1)), y; if (x > 131 || x < X0 + 8) continue; y = top(x, z); if (y > -4 || Math.hypot(x - SHIP.x, z - SHIP.z) < 9 || root.TochiUmiie && Math.hypot(x - root.TochiUmiie.DOOR[0], z - root.TochiUmiie.DOOR[1]) < 9 || [[1, 0], [-1, 0], [0, 1], [0, -1]].some(function (d) { return top(x + d[0], z + d[1]) !== y; }) || l.some(function (q) { return Math.hypot(q.x - x, q.z - z) < 9; })) continue; l.push({ i: i, x: x + 0.5, y: y, z: z + 0.5 }); break; } return l;
   }
   // 海そう・さんご・石（soto.js が 16×16 を作る時に呼ぶ）
   var CO = ['#ff7f9e', '#ffa65c', '#c98bff', '#ffd45e'];
   function plant(out, box, hash, x, z, h) {
-    var v = hash(x, z, 91), w = hash(x, z, 92), i, a = x + 0.5, b = z + 0.5; if (Math.abs(x - SHIP.x) < 7 && Math.abs(z - SHIP.z) < 4) return;
+    var v = hash(x, z, 91), w = hash(x, z, 92), i, a = x + 0.5, b = z + 0.5; if (Math.abs(x - SHIP.x) < 7 && Math.abs(z - SHIP.z) < 4 || root.TochiUmiie && Math.hypot(x - root.TochiUmiie.DOOR[0], z - root.TochiUmiie.DOOR[1]) < 7) return;
     if (v < 0.035) { var n = Math.min(-h - 2, 2 + Math.floor(w * 4)), s = 0; for (i = 0; i < n; i++) { s = (hash(x, z, 93 + i) - 0.5) * 0.34; box(out, [a - 0.17 + s, h + i, b - 0.17 - s, a + 0.17 + s, h + i + 1.02, b + 0.17 - s], i % 2 ? '#3fae63' : '#2f9457'); box(out, [a + (i % 2 ? 0.1 : -0.55) + s, h + i + 0.5, b - 0.1 - s, a + (i % 2 ? 0.55 : -0.1) + s, h + i + 0.66, b + 0.1 - s], '#6fd07f'); } }
     else if (v < 0.06) { var c = CO[Math.floor(w * 4)]; box(out, [a - 0.14, h, b - 0.14, a + 0.14, h + 0.9, b + 0.14], c); [[1, 0, 0.35], [-1, 0, 0.55], [0, 1, 0.45], [0, -1, 0.3]].forEach(function (d) { var u = a + d[0] * 0.38, t = b + d[1] * 0.38; box(out, [Math.min(a, u) - 0.1, h + d[2], Math.min(b, t) - 0.1, Math.max(a, u) + 0.1, h + d[2] + 0.18, Math.max(b, t) + 0.1], c); box(out, [u - 0.1, h + d[2], t - 0.1, u + 0.1, h + d[2] + 0.55, t + 0.1], c); }); }
     else if (v < 0.072) { box(out, [a - 0.45, h, b - 0.4, a + 0.4, h + 0.5, b + 0.45], '#8d93a8'); box(out, [a - 0.2, h + 0.5, b - 0.2, a + 0.3, h + 0.75, b + 0.25], '#a2a8b6'); }
@@ -66,7 +66,7 @@
     U.open = function (s) { got[s.i] = 1; show(s); }; U.chest = chest; U.shells = SH; chest();
 
     // ---- 泳ぐ。A＝歩く人（Aruku3D.make）の step と動きを、海の中だけ 差しかえる ----
-    var A = null, ph = 0, th = 0, lab = null;
+    var A = null, ph = 0, th = 0, lab = null, lost = 0, back = 0;
     U.wear = function (a) {
       A = a; U.on = false; var p = A.player, step = p.step, h = A.hito, tick = h && h.tick;
       p.step = function (dt, wx, wz, jump) {
@@ -91,16 +91,16 @@
     // もぐっている間の 色：近くは はっきり、遠くは青く
     U.look = function () { if (!U.under) return; var d = o.day(); o.scene.background = new T3.Color(d ? '#2f8fd0' : '#143a72'); o.scene.fog = new T3.Fog(d ? '#2f8fd0' : '#143a72', 5, d ? 44 : 34); surf.material.color.set(d ? '#b8f0ff' : '#4f7fc0'); };
     function dive(on) { if (on === U.under) return; U.under = on; o.far.forEach(function (m) { m.visible = !on; }); surf.visible = on; if (on) U.look(); else { o.sky(); if (A) A.cam.aim = null; } }
-    // カメラの角度と長さ：水の中から見る。うしろが 岩や坂で かくれる時は 近づき、それでも見えない時だけ 上からのぞく
+    // カメラの角度と長さ：水の中から見る。うしろが 岩や坂で かくれる時は 近づき、だめなら 少し上からのぞく。水の中に カメラを置ける所が無い時（岸の坂を せにした時）は null＝水の上から見る
     function view(p, hd) {
       function ok(a, d) { for (var j = 0; j < 6; j++) for (var q = 0.7; q < d; q += 0.45) { var c = Math.cos(a) * q, w = (j >> 1) - 1, y0 = p.y + (j & 1 ? 1.35 : 0.35), y = y0 + (hd + Math.sin(a) * d - y0) * q / d; if (top(Math.floor(p.x + Math.sin(yaw) * c + Math.cos(yaw) * w * 0.55), Math.floor(p.z + Math.cos(yaw) * c - Math.sin(yaw) * w * 0.55)) > y) return false; } return true; }
-      var yaw = A.cam.yaw, l = [6.4, 4.8, 3.4], i, a; for (i = 0; i < 3; i++) { a = Math.asin(clamp((SEA - 0.55 - hd) / l[i], 0.03, 0.6)); if (i === 0) a = Math.min(a, 0.36); if (ok(a, l[i])) return { pitch: a, dist: l[i] }; } for (a = 0.45; a < 1; a += 0.2) if (ok(a, 6.4)) return { pitch: a, dist: 6.4 }; return { pitch: 1.05, dist: 6.4 };
+      var yaw = A.cam.yaw, l = [6.4, 4.8, 3.4], i, a; for (i = 0; i < 3; i++) { a = Math.asin(clamp((SEA - 0.55 - hd) / l[i], 0.03, 0.6)); if (i === 0) a = Math.min(a, 0.36); if (ok(a, l[i])) return { pitch: a, dist: l[i] }; } for (i = 0; i < 4; i++) for (a = 0.25; a < 1.2; a += 0.15) if (hd + Math.sin(a) * (6.4 - i * 1.2) < SEA - 0.4 && ok(a, 6.4 - i * 1.2)) return { pitch: a, dist: 6.4 - i * 1.2 }; return null;
     }
     U.off = function () { dive(false); if (U.on) label(false); U.on = false; A = null; bm.visible = false; fish.forEach(function (m) { m.visible = false; }); };
     U.tick = function (dt) {
       if (A) { var pq = A.player; SH.forEach(function (s) { s.b.visible = !got[s.i] && Math.hypot(pq.x - s.x, pq.z - s.z) > 5; }); sp.visible = cb.visible && Math.hypot(pq.x - SHIP.x - 0.5, pq.z - SHIP.z - 0.5) > 6; }   // そばでは 光の柱を消す（体が すけて見えないように）
       t += dt; if (!A) return; var p = A.player, sea = p.x > X0 - 10 && p.x < 200 && Math.abs(p.z) < 120, hd = p.y + 1.35; if (p.x > 200 || p.x < X0) { if (U.on) { U.on = false; label(false); if (A.hito) { A.hito.n.rotation.x = 0; A.hito.n.position.z = 0; } } }
-      dive(U.on && (U.under ? p.y < FLOAT - 0.45 : p.y < FLOAT - 0.75)); fish.forEach(function (m) { m.visible = sea; }); if (sea) swim1(); if (U.under) { var cp = A.camera.position; surf.position.set(cp.x, Math.max(SEA - 0.02, cp.y + 0.35), cp.z); A.cam.aim = view(p, hd); }
+      var eye = U.on && (U.under ? p.y < FLOAT - 0.45 : p.y < FLOAT - 0.75) ? view(p, hd) : null; if (eye) lost = 0; else if (U.under) lost += dt; if (!eye && U.under && U.on && p.y < FLOAT - 0.45 && lost < 0.4) eye = A.cam.aim; if (eye && !U.under && (back -= dt) > 0) eye = null; if (!eye && U.under) back = U.on && p.y < FLOAT - 0.45 ? 0.6 : 0; dive(!!eye); fish.forEach(function (m) { m.visible = sea; }); if (sea) swim1(); if (U.under) { var cp = A.camera.position; surf.position.set(cp.x, Math.max(SEA - 0.02, cp.y + 0.35), cp.z); A.cam.aim = eye; }
       if (U.on && !o.still && (bt -= dt) < 0) { bt = 0.5 + Math.random() * 0.5; if (U.under) { var b = bub.filter(function (b) { return b.l <= 0; })[0]; if (b) { b.x = p.x - Math.sin(p.yaw) * 0.5; b.z = p.z - Math.cos(p.yaw) * 0.5; b.y = p.y + 1.3; b.s = 0.05 + Math.random() * 0.08; b.l = 4; b.v = 1.4; } } }
       var any = false; bub.forEach(function (b, i) { if (b.l > 0) { b.l -= dt; b.y += b.v * dt; if (b.y > SEA + 0.3) b.l = 0; any = true; } M4.compose(P3.set(b.x + Math.sin(b.y * 3 + i) * 0.08, b.y, b.z), Q.identity(), S3.setScalar(b.l > 0 && A.camera.position.distanceToSquared(P3) > 9 ? b.s : 0)); bm.setMatrixAt(i, M4); }); bm.visible = any; if (any) bm.instanceMatrix.needsUpdate = true;
       if (sea && !o.still) SH.forEach(function (s) { if (!got[s.i]) s.l.material.rotation = t * 0.4; });

@@ -6,11 +6,12 @@
   var TALL = 1.3, memo = {};                                                     // TALL＝立っている高さ（主人公は1.7）。体の長い子は、長さも見て小さくする
   function wrap(a) { return Math.atan2(Math.sin(a), Math.cos(a)); }
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
-  // 形を読む。無い・読めない・4秒たっても来ない時は null（その時は絵で出す）
-  function open(b) { var n = new DataView(b).getUint32(0, true), d = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); if (d.v !== 1) return null; var np = d.p; d.p = new Int16Array(b, 4 + n, np); d.i = new Uint16Array(b, 4 + n + np * 2, d.i); return d; }
+  // 形を読む。無い・読めない・4秒たっても来ない時は null（その時は絵で出す）。一度 来なかったら、30秒は 新しい子を読みに行かず すぐ絵で出す（回線が悪い時に、体の無いモンスターを 毎回4秒 待たせない）
+  var rest = 0;
+  function open(b) { var n = new DataView(b).getUint32(0, true), d = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); if (d.v !== 1 || b.byteLength !== 4 + n + (d.p + d.i) * 2) return null; var np = d.p; d.p = new Int16Array(b, 4 + n, np); d.i = new Uint16Array(b, 4 + n + np * 2, d.i); return d; }
   function load(u) {
-    if (!u) return Promise.resolve(null); if (!memo[u]) memo[u] = fetch(u).then(function (r) { return r.ok ? r.arrayBuffer().then(open) : null; }).catch(function (e) { delete memo[u]; return null; });
-    return Promise.race([memo[u], new Promise(function (go) { setTimeout(go, 4000, null); })]);
+    if (!u || !memo[u] && Date.now() < rest) return Promise.resolve(null); var m = memo[u] = memo[u] || fetch(u).then(function (r) { return r.ok ? r.arrayBuffer().then(open) : null; }).catch(function (e) { delete memo[u]; return null; }), end = false; m.then(function () { end = true; });
+    return Promise.race([m, new Promise(function (go) { setTimeout(function () { if (!end) { if (memo[u] === m) delete memo[u]; rest = Date.now() + 30000; } go(null); }, 4000); })]);
   }
 
   function material(T3) {

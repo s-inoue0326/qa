@@ -93,7 +93,7 @@
   var REV = 0;                                                                  // 置いた物が変わるたびに ふえる番号（どの世界でも 同じ番号は二度と使わない）
   function make(data, rule) {
     rule = rule || {}; var a = data ? unpack(data) : null, X = { rev: ++REV, broken: !!data && !a, blocks: 0, kagu: 0, on: null, size: rule.size || null, cave: !!rule.cave }, base = rule.cave ? 1 : BASE, past = [], later = [];   // later＝もどした物（やりなおす用）
-    if (!a) { a = new Uint16Array(W * H * D); if (rule.cave) rule.cave(root.TochiCore, a); else a.fill(4 * 2, 0, W * D) && a.fill(4 * 1, W * D, 2 * W * D); }
+    if (!a) { a = new Uint16Array(W * H * D); if (rule.cave || rule.fill) (rule.cave || rule.fill)(root.TochiCore, a); else a.fill(4 * 2, 0, W * D) && a.fill(4 * 1, W * D, 2 * W * D); }
     X.a = a;
     function code(x, y, z) { return inside(x, y, z) ? a[at(x, y, z)] : y < BASE ? 4 : 0; }
     X.id = function (x, y, z) { return code(x, y, z) >> 2; }; X.rot = function (x, y, z) { return code(x, y, z) & 3; }; X.info = function (x, y, z) { var i = code(x, y, z) >> 2; return i === FILL ? null : BY[i] || null; };
@@ -119,12 +119,12 @@
     function mine(v) { var b = BY[v >> 2]; return !!b && !b.nat; }              // 自分で置いた物か（土や岩を ほっただけなら、もう1つの世界の「もどす」は止めない）
     function run(op, back) { var l = []; op.forEach(function (o) { a[o[0]] = back ? o[1] : o[2]; l.push([o[0] % W, Math.floor(o[0] / (W * D)), Math.floor(o[0] / W) % D]); }); count(); if (op.some(function (o) { return mine(o[1]) || mine(o[2]); })) X.rev = ++REV; if (X.on) X.on(l); return l; }
     function act(op) { if (!op.length) return { ok: false, why: 'none' }; later = []; op.o = others(); past.push(op); if (past.length > KEEP) past.shift(); return { ok: true, cells: run(op) }; }
-    function ok(x, y, z) { return inside(x, y, z) && !(rule.cave && (x < 1 || z < 1 || x > W - 2 || z > D - 2 || y > H - 3)) && (!X.size || x >= X.size[0] && x < X.size[2] && z >= X.size[1] && z < X.size[3]); }
+    function ok(x, y, z) { return inside(x, y, z) && !(rule.dome && !rule.dome(x, y, z)) && !(rule.cave && (x < 1 || z < 1 || x > W - 2 || z > D - 2 || y > H - 3)) && (!X.size || x >= X.size[0] && x < X.size[2] && z >= X.size[1] && z < X.size[3]); }
     function way(x, y, z) { return !!rule.way && rule.way(x, y, z); }              // 地下の はしごの前：いつでも立てるように、空けておく
     function room(x, y, z) { if (way(x, y, z)) return false; var b = X.info(x, y, z); return ok(x, y, z) && (!code(x, y, z) || b && b.water); }
     // 置く。だめな時は why＝full（数の上限）・kagu（家具の上限）・out（土地の外・高すぎ）・space（ほかの物がある）・body（自分が立っている）
     X.put = function (x, y, z, id, r, body) {
-      var b = BY[id]; if (!b) return { ok: false, why: 'none' }; r = b.s ? (r || 0) & 3 : 0; if (!ok(x, y, z)) return { ok: false, why: 'out' }; if (way(x, y, z)) return { ok: false, why: 'way' }; if (!room(x, y, z)) return { ok: false, why: 'space' };
+      var b = BY[id]; if (!b) return { ok: false, why: 'none' }; r = b.s ? (r || 0) & 3 : 0; if (!ok(x, y, z)) return { ok: false, why: rule.dome ? 'dome' : 'out' }; if (way(x, y, z)) return { ok: false, why: 'way' }; if (!room(x, y, z)) return { ok: false, why: 'space' };
       if (b.g === 'kagu' ? X.kagu >= KAGU : X.blocks >= MAX) return { ok: false, why: b.g === 'kagu' ? 'kagu' : 'full' }; if (X.left(id) < 1) return { ok: false, why: 'have' }; if (basic(b) && y >= base && X.rest() < 1) return { ok: false, why: 'brick' };
       var o = other(x, y, z, b, r); if (b.long && o && !room(o[0], o[1], o[2])) for (var i = 1; i < 4; i++) { var q = other(x, y, z, b, (r + i) & 3); if (room(q[0], q[1], q[2])) { r = (r + i) & 3; o = q; break; } }   // 奥が空いていなければ、空いている向きへ
       if (o && !room(o[0], o[1], o[2])) return { ok: false, why: 'space' };
