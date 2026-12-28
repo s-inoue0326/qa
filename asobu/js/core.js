@@ -612,6 +612,8 @@
     C.coinMul = function (lv) { return 1 + (Math.min(lv, 100) - 1) * R.coinPerFoeLv + Math.max(0, lv - 100) * R.nedan.over; };
     C.nedan = function (it) { var v = R.nedan.base * it.day * C.coinMul(it.lv), u = v < 100 ? 10 : v < 1000 ? 50 : v < 10000 ? 100 : 500; return Math.round(v / u) * u; };
     if (R.level.max > 100) R.items.forEach(function (i) { if (i.hi) i.lv = i.hi; });   // レベルの上限が999になったら、買えるレベルも広げた方（hi）に替わる
+    // 武器の強さ：表には割合だけを書く。p 攻撃・pm まほう・ps すばやさ・pp MP＝買えるレベルの主人公の、素の能力の何割か（レベルの上限や伸び方が変わっても、強さの順と効き目がずれない）
+    R.items.forEach(function (i) { if (!i.p) return; var b = G.stats(R, 'hero', i.lv, {}); i.v = Math.round(b.atk * i.p); [['pm', 'mag'], ['ps', 'spd'], ['pp', 'mp']].forEach(function (k) { if (i[k[0]]) i[k[1]] = Math.round(b[k[1]] * i[k[0]]); }); i.txt = i.txt.replace(/\{(\w+)\}/g, function (_, k) { return i[k]; }); });
     R.items.forEach(function (i) { if (i.day) i.coin = C.nedan(i); });
     C.items = function (k) { return R.items.filter(function (i) { return i.k === k && !i.wait && !i.off; }); };   // 並びは表の順。wait＝絵がまだ無い物
     // s.have＝買った武器と服。買った物は残り、いつでも持ち替えられる。?v=74 より前の記録は、今の装備までの物を全部持っていることにする（前は店の順に買う決まりだったため。add＝後から増やした物）
