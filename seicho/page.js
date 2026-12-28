@@ -2,15 +2,16 @@
 (function () {
   'use strict';
   var $ = function (i) { return document.getElementById(i); }, esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-  var R, C, ART, L = [], sel = '', note = '', busy = false, V = '?v=113';
+  var R, C, ART, L = [], sel = '', note = '', busy = false, V = '?v=118';
   if (window.Ruby) Ruby.on = false;   // ruby.js は壁に貼る紙のふりがなにだけ使う。この画面の字には付けない
   function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function md(d) { return +d.slice(5, 7) + '/' + +d.slice(8, 10); }
   function put(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
 
   // ---- 記録を集める ----
+  var TAMESHI = [Date.parse('2026-12-28T13:00:00+09:00'), Date.parse('2026-12-28T16:00:00+09:00')];   // 本人がお子さんの iPad で試した間（本人 2026-12-28「その間のデータはなしに」）。まだ戻していない控えでも、ここで外す
   function kidsOf(d, dev, name, at) {
-    var by = {}; (d.kir || []).forEach(function (r) { var k = String(r[0]).split('|'), a = by[k[0]] = by[k[0]] || {}; (a[k[1]] = a[k[1]] || []).push(r[1]); });
+    var by = {}; (d.kir || []).forEach(function (r) { if (/iPad/.test(name) && r[1] && r[1].t >= TAMESHI[0] && r[1].t < TAMESHI[1]) return; var k = String(r[0]).split('|'), a = by[k[0]] = by[k[0]] || {}; (a[k[1]] = a[k[1]] || []).push(r[1]); });
     return (d.kids || []).filter(function (r) { var v = r[1]; return !/^old_/.test(r[0]) && v && v.v === 1 && v.hero && v.quiz && v.quiz.days && (v.quiz.all || Object.keys(v.hero.kan || {}).length || Object.keys(v.hero.kana || {}).length || v.san && v.san.r); })
       .map(function (r) { var days = by[r[0]] || {}; Object.keys(days).forEach(function (k) { days[k].sort(function (a, b) { return a.t - b.t; }); }); return { key: dev + '|' + r[0], v: r[1], days: days, dev: name, at: at }; });
   }
