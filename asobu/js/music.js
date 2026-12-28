@@ -20,8 +20,38 @@
   }
   function place(c, t) { var l = LOOP[c.name], p = c.p + t - c.t; return p < l[1] ? p : l[0] + (p - l[0]) % (l[1] - l[0]); }   // いま曲のどこか（秒）
   function stop(sec) { var c = cur; cur = null; if (!c || !c.m) return; var t = root.Sound.ctx().currentTime; if (KEEP[c.name]) at[c.name] = place(c, t); c.m.gain.cancelScheduledValues(t); c.m.gain.setValueAtTime(Math.max(0.0001, c.m.gain.value), t); c.m.gain.linearRampToValueAtTime(0.0001, t + sec); c.s.stop(t + sec + 0.05); c.s.onended = function () { c.m.disconnect(); }; }
-  function tick() { var G = root.Sound.ctx(); if (!B.on || !want) { if (cur) stop(0.15); return; } if (!G || G.state !== 'running') return; if (cur && !cur.m && Date.now() - cur.at > 15000) { delete P[(SAME[cur.name] || [cur.name])[0]]; cur = null; } if (!cur || cur.name !== want) start(want); }   // 曲を開く途中で止まったら、もう一度
-  var B = root.Bgm = { on: true, small: false, LOOP: LOOP, now: function () { return cur && cur.m ? cur.name : null; }, want: function () { return want; },
+  // ---- 別の鳴らし方（口が起きない時だけ） ----
+  // clock.js の口（AudioContext）が何回作り直しても起きない iPad のために、動画と同じ仕組み（Audio の部品）で曲だけ鳴らす。効果音は鳴らない
+  // iPad では、この部品の音量を変えられない（いつも最大）。大きな音にしないため、mp3 の中の「音の大きさ」の数（global_gain、1つで約1.5dB）を、鳴らす前に書きかえる
+  var E = null, eKey = '', eName = null, eBad = 0;
+  function quiet(a, k) {                         // a＝mp3（MPEG1 Layer3）、k＝大きさ（1でそのまま）。書きかえた数を返す
+    var b = new Uint8Array(a), d = Math.round(4 * Math.log2(k)), i = 0, n = 0, BR = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320], SR = [44100, 48000, 32000];
+    if (b[0] === 73 && b[1] === 68 && b[2] === 51) i = 10 + (b[6] << 21 | b[7] << 14 | b[8] << 7 | b[9]);
+    while (i + 40 < b.length) {
+      var br = BR[b[i + 2] >> 4], sr = SR[b[i + 2] >> 2 & 3]; if (b[i] !== 255 || b[i + 1] !== 0xfb || !br || !sr) { i++; continue; }   // 0xfb＝Layer3・検査の数なし
+      var one = b[i + 3] >> 6 === 3, c = one ? 1 : 2, p0 = one ? 18 : 20;
+      for (var g = 0; g < 2 * c; g++) { var p = (i + 4) * 8 + p0 + g * 59 + 21, q = p >> 3, s = 8 - (p & 7), w = b[q] << 8 | b[q + 1], v = w >> s & 255; if (v) { v = Math.max(1, Math.min(255, v + d)); w = w & ~(255 << s) | v << s; b[q] = w >> 8; b[q + 1] = w & 255; n++; } }
+      i += Math.floor(144000 * br / sr) + (b[i + 2] >> 1 & 1);
+    }
+    return { b: b, n: n };
+  }
+  function elGo() { if (E && E.src && E.paused && eName) { var p = E.play(); if (p && p.catch) p.catch(function () {}); } }   // さわる前は断られる。つぎにさわった時（touch）に、もう一度
+  function elStop() { if (E && !E.paused) E.pause(); }
+  function elTick() {
+    var x = SAME[want] || [want, 1], k = vol() * root.Sound.ALL, key = want + '/' + k.toFixed(3); if (Date.now() < eBad) return;
+    if (!E) { E = new Audio(); E.preload = 'auto'; E.addEventListener('loadedmetadata', function () { if (E.on) E.currentTime = E.on; E.on = 0; }); E.addEventListener('ended', function () { E.currentTime = LOOP[E.n] ? LOOP[E.n][0] : 0; elGo(); }); }
+    if (key !== eKey) {
+      var on = eName === want ? E.currentTime : 0; eKey = key; if (eName !== want) { elStop(); eName = null; }   // 大きさだけが変わった時は、今の所から続ける
+      return void fetch(DIR + x[0] + '.mp3' + VER).then(function (r) { if (!r.ok) throw new Error('bgm ' + r.status); return r.arrayBuffer(); }).then(function (a) {
+        if (key !== eKey) return; var m = quiet(a, k); if (!m.n) throw new Error('bgm の大きさを変えられない'); if (E.old) URL.revokeObjectURL(E.old);   // 小さくできない曲は、大きな音になるので鳴らさない
+        if (eName) on = E.currentTime; E.old = E.src = URL.createObjectURL(new Blob([m.b], { type: 'audio/mpeg' })); E.n = x[0]; eName = want; E.on = on; E.defaultPlaybackRate = E.playbackRate = x[1]; elTick();
+      }).catch(function (e) { console.error(e); if (key === eKey) { eKey = ''; eBad = Date.now() + 5000; } });
+    }
+    if (!eName) return; var l = LOOP[x[0]]; if (E.currentTime >= l[1]) E.currentTime -= l[1] - l[0]; elGo();
+  }
+  function tick() { var G = root.Sound.ctx(); if (B.on && want && root.Sound.stuck && root.Sound.stuck()) return elTick(); if (E) { elStop(); if (eKey) { eKey = ''; eName = null; } } if (!B.on || !want) { if (cur) stop(0.15); return; } if (!G || G.state !== 'running') return; if (cur && !cur.m && Date.now() - cur.at > 15000) { delete P[(SAME[cur.name] || [cur.name])[0]]; cur = null; } if (!cur || cur.name !== want) start(want); }   // 曲を開く途中で止まったら、もう一度
+  var B = root.Bgm = { on: true, small: false, LOOP: LOOP, now: function () { return cur && cur.m ? cur.name : B.el() ? eName : null; }, el: function () { return !!(E && !E.paused && eName); }, sleep: elStop, quiet: quiet,
+    touch: function () { if (B.on && want && root.Sound.stuck()) elGo(); }, want: function () { return want; },
     play: function (n) { if (want === n) return; want = n; tick(); }, refresh: tick,
     renew: function () { var c = cur; cur = null; if (c && c.m) { if (KEEP[c.name]) try { at[c.name] = place(c, c.G.currentTime); } catch (e) {} try { c.s.stop(); c.m.disconnect(); } catch (e) {} } },   // 音の口が替わる（clock.js の S.renew）。つぎの tick で鳴らし直す
     hush: function (v) { var o = low; low = v; B.level(); return o; }, talk: function (v) { talk = v; B.level(); },   // talk＝読み上げの間だけ小さく（yomi.js）
