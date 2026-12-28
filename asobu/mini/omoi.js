@@ -37,6 +37,15 @@
     toki: ['夜《よる》の オリオン座《ざ》は、時間《じかん》が たつと どう なる？', '東《ひがし》から 西《にし》へ 動《うご》く', ['動《うご》かない', '西《にし》から 東《ひがし》へ 動《うご》く', '上《うえ》へ まっすぐ のぼる'], '東《ひがし》から 南《みなみ》の 空《そら》を 通《とお》って、西《にし》へ 動《うご》くよ。星《ほし》の ならび方《かた》は 変《か》わらない'] };
   function hosi(l, C, o) { return l.filter(function (k) { return HOSI[k] && !(o && o.small && k === 'toki'); }).map(function (k) { var h = HOSI[k]; return { k: k, g: k, q: h[0], a: h[1], w: h[2], full: h[3] || C.Q[k].f || C.N[C.Q[k].k][1] }; }); }
 
+  // 地図記号：記号を見て名前、由来から名前。ちがう答えは 似た記号を先に
+  function machi(l, C, o) {
+    var P = C.P, NM = function (k) { return o && o.small ? P[k][3] : P[k][0]; }, out = [];
+    l.forEach(function (k) {
+      var g = C.R.filter(function (r) { return r[1].indexOf(k) >= 0; })[0][1], w = P[k][5].concat(mix(g.filter(function (x) { return x !== k && P[k][5].indexOf(x) < 0; })), mix(Object.keys(P).filter(function (x) { return x !== k && g.indexOf(x) < 0 && P[k][5].indexOf(x) < 0; }))).slice(0, 3).map(NM), a = NM(k);
+      out.push({ k: 'kigou' + k, g: 'kigou', pic: C.svg(k), q: 'この 記号《きごう》は 何《なに》？', a: a, w: w, full: 'この 記号《きごう》は ' + a }); if (!(o && o.small)) out.push({ k: 'moto' + k, g: 'moto', q: '「' + P[k][1] + '」の 記号《きごう》は どれ？', a: a, w: w, full: P[k][0] + 'は、' + C.moto(k) });
+    }); return out;
+  }
+
   // すべての問い（たね）から n 問。同じ種類が続かないように。had＝宝箱で もう教えた問い（先に出す）
   function choose(l, n, had) {
     var out = (had || []).slice(0, n), gs = {}; out.forEach(function (o) { gs[o.g] = (gs[o.g] || 0) + 1; }); l = mix(l).filter(function (o) { return !out.some(function (x) { return x.k === o.k; }); });
@@ -45,7 +54,7 @@
   }
   var SRC = {
     nihon: function (l, o) { return chizu(l, root.NihonCore, o); }, sekai: function (l, o) { o.flags = true; o.flat = '地図《ちず》の 上《うえ》で、'; return chizu(l, root.SekaiCore, o); },
-    kusa: function (l) { return kusa(l, root.KusaCore); }, hosi: function (l, o) { return hosi(l, root.HosiCore, o); }
+    kusa: function (l) { return kusa(l, root.KusaCore); }, hosi: function (l, o) { return hosi(l, root.HosiCore, o); }, machi: function (l, o) { return machi(l, root.MachiCore, o); }
   };
 
   // 島の土台（shima_base.js）から：make(A, I, 島の id) → { world() 島を作った後, got(数) たねを取った時, tick(dt), quiz() → Promise({ ok, n }) }
@@ -81,8 +90,9 @@
     function open(lid) {
       var w = A.W, q = w.q, c = chest, t = choose(all(), 1 + (q.om || []).length, q.om).slice(-1)[0]; q.tk.at = null; q.tk.n++; if (t && !(q.om || []).some(function (o) { return o.k === t.k; })) (q.om = q.om || []).push(t); else t = null;
       A.anim(0.7, function (u) { lid.rotation.x = -1.9 * u * (2 - u); }, null); X.burst(c.x, c.y + 1.6, c.z - 1.7, 44, 7, ['#ffe14d', '#ff8cc0', '#7fe0ff', '#ffffff']); [523, 659, 784, 1047].forEach(function (f, i) { X.later(function () { X.tone(f, 0.28, 0.13, 'triangle'); }, i * 110); });
-      X.later(function () { if (A.W !== w || A.mode !== 'play') return; if (t) { var o = X.ov('<div class="mi-pn mi-ask om"><h2>宝箱《たからばこ》が 開《ひら》いた！</h2><p class="mi-lead">終《お》わりの クイズの ヒント</p>' + (t.flag ? flag(t.flag) : '') + '<b class="mi-q">' + t.full + '</b><div class="mi-c"><button class="go">おぼえた</button></div></div>'); o.querySelector('.go').onclick = function () { X.off(); clear(); }; } else clear(); }, 1300);
+      X.later(function () { if (A.W !== w || A.mode !== 'play') return; if (t) { var o = X.ov('<div class="mi-pn mi-ask om"><h2>宝箱《たからばこ》が 開《ひら》いた！</h2><p class="mi-lead">終《お》わりの クイズの ヒント</p>' + (t.pic ? pic(t.pic) : t.flag ? flag(t.flag) : '') + '<b class="mi-q">' + t.full + '</b><div class="mi-c"><button class="go">おぼえた</button></div></div>'); o.querySelector('.go').onclick = function () { X.off(); clear(); }; } else clear(); }, 1300);
     }
+    function pic(s) { return '<i class="om-kg">' + s + '</i>'; }
     function flag(k) { var i = k - 1; return '<i class="om-fl" role="img" aria-label="国旗" style="background-position:' + i % 6 * 20 + '% ' + Math.floor(i / 6) * 20 + '%"></i>'; }
     function world() { chest = null; wait = 0; var t = A.W.q.tk; if (t && t.at && A.paper) put('takara' + t.n, t.at, false); }
     function got(n) { if (!A.paper || AT.indexOf(n) < 0) return; var q = A.W.q; q.tk = q.tk || { n: 0, at: null }; if (!q.tk.at) { q.tk.go = 1; wait = 3; } }
@@ -90,7 +100,7 @@
     // ---- 終わりのクイズ ----
     function ask(o, i, n, re) {
       return new Promise(function (ok) {
-        var f = X.small ? kana : function (s) { return s; }, c = four(o.a, o.w), h = X.ov('<div class="mi-pn mi-ask om"><p class="mi-lead">' + (re ? 'もう一度《いちど》 おもいだそう' : 'おもいだし クイズ ' + i + ' / ' + n) + '</p>' + (o.flag ? flag(o.flag) : '') + '<b class="mi-q">' + f(o.q) + '</b><div class="mi-ans">' + c.map(function (x, j) { return '<button data-i="' + j + '">' + f(x) + '</button>'; }).join('') + '</div><p class="mi-say" role="status">' + f('ゆっくり 考《かんが》えて いいよ') + '</p><div class="mi-c"></div></div>'), b = [].slice.call(h.querySelectorAll('[data-i]')), over = false, say = h.querySelector('.mi-say');
+        var f = X.small ? kana : function (s) { return s; }, c = four(o.a, o.w), h = X.ov('<div class="mi-pn mi-ask om"><p class="mi-lead">' + (re ? 'もう一度《いちど》 おもいだそう' : 'おもいだし クイズ ' + i + ' / ' + n) + '</p>' + (o.pic ? pic(o.pic) : o.flag ? flag(o.flag) : '') + '<b class="mi-q">' + f(o.q) + '</b><div class="mi-ans">' + c.map(function (x, j) { return '<button data-i="' + j + '">' + f(x) + '</button>'; }).join('') + '</div><p class="mi-say" role="status">' + f('ゆっくり 考《かんが》えて いいよ') + '</p><div class="mi-c"></div></div>'), b = [].slice.call(h.querySelectorAll('[data-i]')), over = false, say = h.querySelector('.mi-say');
         b.forEach(function (e, j) { e.onclick = function () {
           if (over) return; over = true; var good = c[j] === o.a; b.forEach(function (y, k) { y.disabled = true; y.classList.toggle('ok', c[k] === o.a); y.classList.toggle('ng', k === j && !good); }); X.snd(good ? 'friend' : 'put');
           say.className = 'mi-say ' + (good ? 'ok' : 'ng'); say.innerHTML = X.F((good ? f('正解《せいかい》！ ') : '') + f(o.full)); h.made = Date.now(); h.querySelector('.mi-c').innerHTML = X.F('<button class="go">次《つぎ》へ</button>'); h.querySelector('.go').onclick = function () { X.off(); ok(good); }; if (X.small) X.tell(say.textContent && f(o.full));
@@ -106,5 +116,5 @@
     }
     return { world: world, got: got, tick: tick, quiz: quiz, all: all, A: A, spot: spot, get chest() { return chest; } };
   }
-  root.Omoi = { make: make, chizu: chizu, kusa: kusa, hosi: hosi, choose: choose, four: four, kana: kana, HOSI: HOSI }; if (typeof module !== 'undefined') module.exports = root.Omoi;
+  root.Omoi = { make: make, chizu: chizu, kusa: kusa, hosi: hosi, machi: machi, choose: choose, four: four, kana: kana, HOSI: HOSI }; if (typeof module !== 'undefined') module.exports = root.Omoi;
 })(typeof window === 'undefined' ? globalThis : window);
