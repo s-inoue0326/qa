@@ -95,7 +95,7 @@
     word(p.op, G.x + c / 2, G.Y.b + c / 2, c * .6); [G.Y.line].concat(G.two ? [G.Y.ans] : []).forEach(function (y) { mk('line', { x1: G.x, y1: y, x2: G.x + c * G.cols, y2: y }); }); return G;
   }
   // 「ここから書く」：一の位の答えのマスを光らせ、指でさす。1画目で消える
-  function here(on) { var f = kt.querySelector('.one'), o = kt.querySelector('.pt'), w; if (o) o.remove(); if (!f) return; f.classList.toggle('here', on); if (on) { w = +f.getAttribute('width'); word('👆', +f.getAttribute('x') + w * .6, +f.getAttribute('y') + w * .7, w * .5, 'pt'); } }
+  function here(on) { if (on && root.MemoYubi && MemoYubi.on) return; var f = kt.querySelector('.one'), o = kt.querySelector('.pt'), w; if (o) o.remove(); if (!f) return; f.classList.toggle('here', on); if (on) { w = +f.getAttribute('width'); word('👆', +f.getAttribute('x') + w * .6, +f.getAttribute('y') + w * .7, w * .5, 'pt'); } }
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   function aim(f, x, y) { f.setAttribute('x', x); f.setAttribute('y', y + f.getAttribute('font-size') * .9); f.setAttribute('visibility', 'visible'); kt.appendChild(f); }
   // 指が1本の線を書く。動きを止める設定では、書き終わった形をすぐ出す
@@ -145,5 +145,5 @@
   function tap(open) { if (!cur || !cur.p) return; if (open) H.box(cur.p.op).c = 0; else { stop(); if (auto && !Memo.now.l.length) H.box(cur.p.op).c++; } auto = false; H.save(); }
   // ui.js の note1 から：1問の はじめての答え
   function done(good) { if (!cur || !cur.q || cur.done || !H) return; cur.done = true; stop(); if (good) delete seen[cur.k]; count(H.box(cur.q.op), good, cur.M.l.length > 1, H.R()); }
-  root.Sasoi = { start: function (h) { H = h; h.box = function (op) { return box(h.s(), op); }; }, look: look, tap: tap, done: done, get now() { return cur; } };
+  root.Sasoi = { start: function (h) { H = h; if (root.MemoYubi) MemoYubi.start(h); h.box = function (op) { return box(h.s(), op); }; }, look: look, tap: tap, done: done, get now() { return cur; } };
 })(typeof window === 'undefined' ? globalThis : window);
