@@ -221,10 +221,10 @@
     }
     // ---- 仲間：建てている時は家の前、歩いている時は うしろから ついてくる（歩いた道を たどるので、かべに入らない） ----
     function friend() {
-      if (!opt.pal) return; var im = {}, n = 0; ['idle', 'joy'].forEach(function (k) { var i = new Image(); i.onload = function () { im[k] = i; if (++n === 2 && !dead) born(); }; i.src = opt.pal[k]; });
-      function born() {
+      if (!opt.pal) return; var im = {}, n = 0; ['idle', 'joy'].forEach(function (k) { var i = new Image(); i.onload = function () { im[k] = i; if (++n === 2 && !dead) root.Nakama3d.load(opt.pal.d3).then(function (d) { if (!dead) born(d); }); }; i.src = opt.pal[k]; });
+      function born(d) {
         var tx = {}; ['idle', 'joy'].forEach(function (k) { var c = document.createElement('canvas'), i = im[k], m = Math.min(1, 320 / i.height); c.width = i.width * m; c.height = i.height * m; var g = c.getContext('2d'); if (opt.pal.flip) { g.translate(c.width, 0); g.scale(-1, 1); } g.drawImage(i, 0, 0, c.width, c.height); tx[k] = new T3.CanvasTexture(c); tx[k].colorSpace = T3.SRGBColorSpace; tx[k].w = c.width / c.height; });
-        var b = root.Nakama3d.make({ T3: T3, data: null, tx: tx, still: opt.still }); scene.add(b.o); var h = home(); mate = { b: b, x: h[0], y: h[1], z: h[2], joy: 2.5, t: 0, trail: [] }; need = 2;
+        var b = root.Nakama3d.make({ T3: T3, data: d, tx: tx, still: opt.still }); scene.add(b.o); var h = home(); mate = { b: b, x: h[0], y: h[1], z: h[2], joy: 2.5, t: 0, trail: [] }; need = 2;
       }
     }
     function home() { for (var i = 0, l = [[17.4, 21.7], [13.5, 21.7], [20.5, 18.5], [10.5, 18.5]]; i < l.length; i++) { var y = floorAt(l[i][0] - 16, l[i][1] - 16); if (y < 2) return [l[i][0] - 16, y, l[i][1] - 16]; } return [-2.5, floorAt(-2.5, 2.5), 2.5]; }
