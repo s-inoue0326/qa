@@ -220,6 +220,11 @@
     var kn = $('.kmn', g); go.hidden = nd; if (kn) kn.remove(); if (nd) big.after(el('<div class="kmn">宿題や問題集の紙を食べさせると、<br>冒険が始まるよ！</div>'));
     $('span', go).textContent = !hw ? allDone() || s.pack && s.km && s.km.d === today() ? '冒険の続き' : '宿題がない日' : L && L !== 'pk' && L !== 'battle' ? '続きから' : hwOld() ? '前の宿題の続き' : s.pack && s.ow && s.ow.d === today() && s.ow.n ? '宿題の続き' : '宿題を始める'; if (hw) { go.dataset.ic = '📝'; if ($('.bkn', go)) $('.bkn', go).remove(); } else if (!$('.bkn', go)) go.insertAdjacentHTML('afterbegin', boken());
   }
+  // 宿題が無い日に、記録から作った紙を子どもが自分で出す（dasu.js）。小学1〜3年だけ。宿題が残っている間と、夜は出さない
+  function dasuBtn() {
+    var g = $('.title:not(.nmt) .gos'), b = $('#ds'), can = !!(g && s && s.friend && !s.small && !s.oya && s.pack && s.pack.g >= 1 && s.pack.g <= 3 && !hwLeft()); if (b && !can) b.remove(); if (!can || b) return;
+    b = el('<button id="ds">問題を出す</button>'); $('.sb1', g).prepend(b); b.addEventListener('click', async function () { if (await neru()) return; Sound.unlock(); Sound.play('tap'); Dasu.open({ s: s, kid: GameSave.id(), day: today(), save: save, tap: function () { Sound.play('tap'); }, close: function () { if ($('.ttl')) title(); } }); });
+  }
   var HELD = null;                               // 読み直す前に出ていた、まだ答えていない問題。続きの1問目で同じ問題を出す（メモもそのまま残る）
   Sasoi.start({ s: function () { return s; }, R: function () { return R.memo; }, save: function () { save(); }, still: function () { return !!s.opt.still; }, sound: function () { return s.opt.sound !== false; }, on: function () { return !s.small && s.hero.grade >= R.memo.grade; } });   // 計算メモの使い方のさそい（memo_sasoi.js）
   Memo.keep = function (m) { if (!s) return; if (m) s.memo = m; else delete s.memo; save(); };
@@ -239,7 +244,7 @@
   // ---- 写真から作った問題（宿題など。中身は pack.js、どれを出すかは core.js の C.packDue） ----
   function packBtn() {                           // タイトルの入口。届いた問題が残っているときだけ出す
     if (hwLeft() && $('.ttl .prt')) $('.ttl .prt').remove();   // 紙が後から読めて、宿題が残っていた時は、印刷のボタンを出さない
-    var g = $('.title:not(.nmt) .gos'), b = $('#pk'), n; if (EAT && s && /^yomu/.test(EAT)) return void feedNow(); if (EAT && s && Pack.all().length) return void feed(); late(); if (g && s && !s.friend) return fastBtn(g); if (!g || !s) return; lead(); if (b) b.remove(); if (needPaper()) return; if (!s.pack || !C.packOf(s).length) return;   // 宿題が出るのは、この端末で撮った紙と、学校の学年が同じ紙だけ。学年のちがう紙（きょうだいの紙）も、学年が分からない子にも、知らせも出さない
+    var g = $('.title:not(.nmt) .gos'), b = $('#pk'), n; if (EAT && s && /^yomu/.test(EAT)) return void feedNow(); if (EAT && s && Pack.all().length) return void feed(); late(); if (g && s && !s.friend) return fastBtn(g); if (!g || !s) return; lead(); dasuBtn(); if (b) b.remove(); if (needPaper()) return; if (!s.pack || !C.packOf(s).length) return;   // 宿題が出るのは、この端末で撮った紙と、学校の学年が同じ紙だけ。学年のちがう紙（きょうだいの紙）も、学年が分からない子にも、知らせも出さない
     papers().forEach(function (p) { TOLD[GameSave.id() + p.id] = 1; });
     n = s.pack ? C.owDay(s, today()).end ? nextN() : s.ow.k === 'pk' ? s.ow.left : 0 : 0; if (s.pack && !n) return;                    // 今日の問題は、ボタンにしないで、ヤギの絵と残りの数だけを見せる（「あそぶ」を押すと、その問題が出る）
     var go = $('#go'), nt = s.pack ? 'あと' + n + '問' : '宿題が届いた！', in1 = go.classList.contains('hw'); if (in1) $('span', go).appendChild(el('<small>' + nt + '</small>'));   // 数は、押すボタンの中に書く（lead が字を入れ直すので、二重にはならない）
@@ -975,7 +980,7 @@
           var z = FM.zone(p[1]), m = z && C.meet(s, FM.tile(p[0], p[1]), quiet, z, !!AU, hw && R.meet.hw.max, ez, soto >= R.meet.hw.step && T.active - askedAt >= R.meet.hw.sec && (hw || !!kamiAny(true))); if (m) { act(function () { return hw ? hwMeet(m) : meet(m); }); return false; }   // 宿題がある間も、間かくと相手はふだんの冒険と同じ。町の中では出ず、町の中の歩数も数えない。今日の分が終わった後も、紙のある小学生には、1分で復習の1問（まちがえた問題・類題）を持って来る（問題をせずに遊び続けないように。本人 12-28）
         },
         onLook: function () { kanban(me); },
-        onEvent: function (e) { Sound.unlock(); Sound.play('tap'); act(function () { return Yoru.late() && /^(race|mini|tochi|cave|kaiwa)$/.test(e.kind) ? talk(s.small ? [['もう よるに なるよ。', 'また あした あそぼうね。']] : [['もうすぐ 夜だ。', 'また明日、遊ぼう。']]) : EV[e.kind](e); }); } });   // 夜の終わりの3分前からは、長い遊びを始めない
+        onEvent: function (e) { Sound.unlock(); Sound.play('tap'); act(function () { return Yoru.late() && /^(race|mini|tochi|cave|kaiwa)$/.test(e.kind) ? talk(Yoru.then() === 'waku' ? [['もうすぐ おやすみの 時間だよ。', 'また あとで あそぼうね。']] : s.small ? [['もう よるに なるよ。', 'また あした あそぼうね。']] : [['もうすぐ 夜だ。', 'また明日、遊ぼう。']]) : EV[e.kind](e); }); } });   // 夜の終わりの3分前からは、長い遊びを始めない
       nowAt = ''; kanban(me); naka().sign(walk, function () { return me === scene && walk; });
       var go = function (q) { return function () { if (!run && !T.paused) $(q).click(); }; };
       sticks(walk, { a: function () { if (!run && !walk.act()) toast('ここには何もない。'); }, b: function (v) { if (walk) walk.run(v || !!AU); }, x: go('#ov'), y: canEat() ? function () { if (!run && !T.paused) gohan(); } : go('#isl'), plus: go('#set') });
@@ -993,7 +998,7 @@
   function kyoBtn() { var b = $('#kyb'), H = window.Hikae; if (!b) return; on('#kyb', function () { if (inEv && inEv()) return; keepPos(); kyo(); }); if (H && H.cred) Promise.resolve(H.cred()).then(function (c) { if (c) b.hidden = false; }, function () {}); }
   function script(u) { return new Promise(function (ok, ng) { var x = document.createElement('script'); x.src = u; x.onload = ok; x.onerror = function () { x.remove(); ng(new Error(u)); }; document.head.appendChild(x); }); }
   async function kyo(ms) {                       // ms＝「もう1回」の時、前の戦いの仲間（まだ勝ちの画面にいる間は待つ）
-    if (Yoru.late()) { await talk(s.small ? [['もう よるに なるよ。', 'また あした あそぼうね。']] : [['もうすぐ 夜だ。', 'また明日、遊ぼう。']]); return field(); } if (needPaper()) return title();
+    if (Yoru.late()) { await talk(Yoru.then() === 'waku' ? [['もうすぐ おやすみの 時間だよ。', 'また あとで あそぼうね。']] : s.small ? [['もう よるに なるよ。', 'また あした あそぼうね。']] : [['もうすぐ 夜だ。', 'また明日、遊ぼう。']]); return field(); } if (needPaper()) return title();
     var me = scene; toast('準備中…'); try { if (!window.Heya) await script('mini/heya.js' + V); if (!window.Kyo) await script('js/kyo.js' + V); } catch (e) { console.error(e); } if (me !== scene) return;
     if (!window.Heya || !window.Kyo) { await ask('読みこめませんでした。<br>もう一度試してください。', ['わかった']); return field(); }
     if (!ms) { await densetsu('kyo', scenery('shiro')); if (me !== scene) return; }
@@ -2127,7 +2132,7 @@
       + '<div class="adr"><b>夜の終わりの時刻</b><div class="row"><button id="yoru">時刻を見る・変える</button></div><p class="sub">時刻が来ると、続きを残して、夜の画面になります。「今夜だけ長くする」もここから。</p></div>'
       + ro('早く寝た次の日は、少し強い', [[0, 'する'], [1, 'しない']].map(function (x) { return '<button class="opt" data-ne="' + x[0] + '"' + (!!s.opt.noneru === !!x[0] ? ' style="background:#ffd84d"' : '') + '>' + x[1] + '</button>'; }).join(''), 'その日はじめて遊ぶ時に、ふとんに入った時こくを1回聞きます。21時より前なら、その日だけ攻撃が少し強くなります。おそい日も、何も減りません。') + neHtml()
       + '<a class="adl" href="../seicho/">成長を見る</a>'
-      + fold('start', '算数・漢字などの、始める所', courseHtml()) + fold('pack', '宿題と「3問だけ」', packHtml() + sanHtml()) + fold('look', 'ふりかえりの紙（A4）と、弱点', '<div id="a4"></div><div id="wk"></div>')
+      + fold('start', '算数・漢字などの、始める所', courseHtml()) + fold('pack', '宿題と「3問だけ」', packHtml() + sanHtml()) + fold('look', 'ふりかえりの紙（A4）と、弱点', '<div id="a4"></div><div id="dsr"></div><div id="wk"></div>')
       + (window.Ochi ? fold('kimo', '強くふった時の記録', kimoHtml()) : '')
       + fold('jugyou', '短い授業', jugyouHtml())
       + fold('body', '姿勢と目の休憩', bodyHtml())
@@ -2178,6 +2183,7 @@
   }
   // その日の問題を A4 にまとめる（a4.js）。段の名前に学年が入っている物は、子どもも読む紙なので外す
   function paper() {
+    Dasu.adult($('#dsr'), { s: s, kid: GameSave.id() });
     A4.mount($('#a4'), { kid: GameSave.id(), name: s.hero.name, ruby: s.opt.ruby, Quiz: Quiz, ink: function (k) { var x = KAN[k] || KW.ch[k]; return x && x.s; },
       unit: unitName });
   }
