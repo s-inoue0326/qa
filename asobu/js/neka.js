@@ -46,7 +46,7 @@
   function tilt() { return !U || Date.now() - at > 1500 ? null : root.Shisei.pose(U, false).tilt; }
   function off() { return O.off() || free(); }
   // 先に出ている画面に譲る間。隠すだけで、止めた物はそのまま
-  function hidden() { return !!(root.Yoru && root.Yoru.on() || root.Rimocon && root.Rimocon.on() || root.Ochi && root.Ochi.on() || D.querySelector('.kgi,.kr,.kre')); }
+  function hidden() { return !!(root.Yoru && root.Yoru.on() || root.Rimocon && root.Rimocon.on() || root.Ochi && root.Ochi.on() || root.Shizu && root.Shizu.on() || D.querySelector('.kgi,.kr,.kre')); }
   function writing() { return !!D.querySelector('.wr,.mm.op,.yb') && Date.now() - wrote < K.wrote * 1000; }
   function pal(k) { var a = O.pal(k); return a && a.src ? '<img src="' + String(a.src).replace(/["<>&]/g, '') + '" alt=""' + (a.flip ? ' style="transform:scaleX(-1)"' : '') + '>' : ''; }
   function say(t) { if (root.Yomi) root.Yomi.stop(); O.say(t); }

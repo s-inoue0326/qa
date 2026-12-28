@@ -80,7 +80,8 @@
   function calm(over) { return over >= (/[bqrmkd]/.test(O.place()) ? HARD : SOFT) || O.ready(Date.now() - hand); }
   function tick() {
     if (D.hidden || !O || PIPE) return; var t = Date.now(), v = view(G, t); if (PIANO && free()) { v.over = -1; v.left = 0; } once(); once2();
-    if (root.Ochi) { if (v.stop && !box && !night()) { if (!Ochi.on()) { held = G.stop; Ochi.open('oya', v.stop); report(); } } else if (!G.stop && held) { held = 0; Ochi.close(); report(); } }
+    if (root.Ochi) { if (v.stop && !box && !night()) { if (!Ochi.on()) { held = G.stop; var od = G.sOpen === G.stop; G.sOpen = G.stop; write(); Ochi.open('oya', v.stop, od); report(); } } else if (!G.stop && held) { held = 0; Ochi.close(); report(); } }
+    praise();
     if (box) { if (!box.isConnected) R.appendChild(box); if (v.over < 0) open(); else if (night()) { box.style.display = 'none'; } else box.style.display = ''; return; }
     clock(v); if (v.over >= 0 && !night() && !(root.Ochi && Ochi.on()) && !D.querySelector('.kgi') && calm(v.over)) lock();
   }
@@ -91,8 +92,21 @@
   }
   function once2() {
     if ('waku' in G && root.Yoru && root.Yoru.until) { var w = JSON.stringify(G.waku); if (w !== G.wDone) { G.wDone = w; write(); var W = { waku: G.waku ? { d: G.waku.d } : 0 }; if (G.waku && G.waku.now) W.ynow = G.waku.now; if (!root.Yoru.set(W)) { delete W.ynow; root.Yoru.set(W); } } }   // 遊べる時間（朝・昼・夕方）
-    if (G.shiAt && G.shiAt !== G.shDone) { G.shDone = G.shiAt; write(); if (Date.now() - G.shiAt < 2 * MIN && !box && !(root.Ochi && Ochi.on()) && root.Neka && root.Neka.call) root.Neka.call(G.shi); }   // しせいの声かけ（neka.js）
+    if (G.shiAt && G.shiAt !== G.shDone && G.shi !== 'good') { G.shDone = G.shiAt; write(); if (Date.now() - G.shiAt < 2 * MIN && !box && !(root.Ochi && Ochi.on()) && root.Neka && root.Neka.call) root.Neka.call(G.shi); }   // しせいの声かけ（neka.js）
   }
+  // 「おちつけた」（shizu.js）。暗い画面が閉じてから出す。ハートは、記録のあるページ（あそぶ）で増やす。外のページで出した時は、あそぶページにもどった時に増やす（G.hePd）
+  function praise() {
+    if (G.shi === 'good' && G.shiAt && G.shiAt !== G.shDone) {
+      if (Date.now() - G.shiAt > 10 * MIN) { G.shDone = G.shiAt; write(); } else if (!box && !night() && root.Shizu && !(root.Ochi && Ochi.on()) && !(root.Neka && Neka.on()) && !D.querySelector('.kgi') && O.place() !== 't' && (!O.heart || O.save())) {
+        G.shDone = G.shiAt; var d = new Date(G.shiAt + 324e5).toISOString().slice(0, 10), h = null; if (G.heD !== d) { G.heD = d; if (O.heart) h = O.heart(d); else G.hePd = d; write(); if (!O.heart || h) Shizu.homeru(Object.assign({ stop: O.stop }, h || pal())); } else write();
+      }
+    }
+    if (G.hePd && O.heart && O.save() && O.place() !== 't') { var p = G.hePd; delete G.hePd; write(); O.heart(p); }
+  }
+  function pal() { try { var m = JSON.parse(localStorage.getItem('kids_neka')) || {}; return { pic: m.pal, flip: m.flip }; } catch (e) { return {}; } }
+  // 子どもが「つづきから」を選んだ。中継に残っている同じ合図では、もう止めない
+  X.go = function () { G.skip = G.stop; G.stop = 0; held = 0; write(); if (tm) tm.remove(); tm = null; report(); };
+  X.say = say;
   // 遊べる時間の外の画面。yoru.js が、切れ目で保存して止めた後に呼ぶ。next＝次に遊べる時刻（ms）。返すのは、閉じる関数
   X.out = function (next) {
     var d = new Date(next), t = d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2), t0 = Date.now(), n = new Date(root.Yoru.now()), am = d.toDateString() === n.toDateString() ? '' : 'あした ', w = 'つぎは ' + am + d.getHours() + 'じ' + (d.getMinutes() ? d.getMinutes() + 'ふん' : '') + 'から あそべるよ', a = d.getHours() % 12 * 30 + d.getMinutes() / 2, m = d.getMinutes() * 6, tk = '';
@@ -108,12 +122,12 @@
     if (busy || D.hidden || !H || Date.now() < next) return; busy = true; var again = false;
     try {
       if (!await H.cred()) { next = Date.now() + 5 * MIN; return; } me = me || await H.me(); var r = await H.call('enSig', [{ dev: me.id, n: G.n || 0, st: state(), b: bell ? 0 : 1 }]); bad = 0;
-      if (r && r.g && r.g.n !== G.n) { ['stop', 'until', 'from', 'end', 'vol', 'say', 'yend', 'yopen', 'ytoday', 'waku', 'shi', 'shiAt', 'volAt', 'yAt', 'at', 'n'].forEach(function (k) { if (k in r.g) G[k] = r.g[k]; else delete G[k]; }); write(); tick(); again = true; } else if (r && !r.g && r.n !== G.n) { G.n = r.n; write(); }
+      if (r && r.g && r.g.n !== G.n) { ['stop', 'until', 'from', 'end', 'vol', 'say', 'yend', 'yopen', 'ytoday', 'waku', 'shi', 'shiAt', 'volAt', 'yAt', 'at', 'n'].forEach(function (k) { if (k in r.g) G[k] = r.g[k]; else delete G[k]; }); if (G.stop && G.stop === G.skip) G.stop = 0; write(); tick(); again = true; } else if (r && !r.g && r.n !== G.n) { G.n = r.n; write(); }
       if (r && r.b && r.b !== bell) ring(r.b); next = again ? 0 : Date.now() + (Date.now() - hand < 2 * MIN || G.until || G.stop || box ? 5000 : 10000);   // 呼び鈴（ntfy.sh）は、つながっていても鳴らない事がある（12-28、送る側が 403 で断られた）。あてにせず、いつも短い間で見に行く
     } catch (e) { bad++; next = Date.now() + (/KEY_NG|使えない操作/.test(e && e.message) ? 10 * MIN : Math.min(60000, 5000 * bad)); } finally { busy = false; } if (again) setTimeout(ask, 30);
   }
   function ring(b) { if (!/^[0-9a-z]{24,60}$/.test(b) || !root.EventSource) return; bell = b; if (es) es.close(); es = new EventSource('https://ntfy.sh/mb' + b + '/sse'); es.onmessage = function () { next = 0; ask(); }; }
-  // o＝{ save(): 今の記録, put(): 保存, stop(): 止めて元へ戻す関数を返す, ready(ms): 止めてよい切れ目か, place(): していた所, vol(値) }
+  // o＝{ save(): 今の記録, put(): 保存, stop(): 止めて元へ戻す関数を返す, ready(ms): 止めてよい切れ目か, place(): していた所, vol(値), heart(日): なかよしのハートを1回ふやして { pic, flip, hearts, max, up } を返す（その日の2回目は null） }
   X.start = function (o) {
     O = o; D.head.appendChild(el('<style>' + css + '</style>')); window.addEventListener('pointerdown', function () { hand = Date.now(); }, true); tick(); setInterval(tick, 500);
     root.addEventListener('storage', function (e) { if (e.key === KEY) { G = read(); tick(); } });   // 別のタブや uketori.html が受け取った分
@@ -123,7 +137,7 @@
   if (MODE === 'solo' || PIANO || PIPE) root.addEventListener('load', function () {
     var v = (/\?.*$/.exec(self.src) || [''])[0], dir = self.src.replace(/js\/rimocon\.js.*$/, ''), nul = function () { return null; }, load = function (u) { return new Promise(function (ok) { var x = D.createElement('script'); x.src = u + v; x.onload = x.onerror = ok; D.head.appendChild(x); }); };
     var stop = function () { var C = root.Clock && root.Clock.pause ? root.Clock : null, was = C && C.paused; if (C && !was) C.pause(true); D.querySelectorAll('audio,video').forEach(function (a) { a.pause(); }); return function () { if (C && !was) C.pause(false); }; };
-    Promise.all([root.Ochi || PIPE || load(dir + 'js/ochi.js'), root.Yasu || PIPE || load(dir + 'js/yasu.js'), root.Ki || PIPE || load(dir + 'js/ki.js'), PIANO || root.Hikae || load(dir + '../hikae/hikae.js')]).then(function () { if (root.Ochi) Ochi.start({ save: nul, put: nul, stop: stop, move: function () { return false; }, busy: night, mins: function () { return 0; }, place: function () { return 'o'; } }); X.start({ save: nul, put: nul, stop: stop, ready: function (q) { return q > 2000; }, place: function () { return 'o'; }, vol: nul }); if (root.Yoru && Yoru.again) Yoru.again(); });
+    Promise.all([root.Ochi || PIPE || load(dir + 'js/ochi.js'), root.Yasu || PIPE || load(dir + 'js/yasu.js'), root.Ki || PIPE || load(dir + 'js/ki.js'), root.Shizu || PIPE || load(dir + 'js/shizu.js'), PIANO || root.Hikae || load(dir + '../hikae/hikae.js')]).then(function () { if (root.Ochi) Ochi.start({ save: nul, put: nul, stop: stop, move: function () { return false; }, busy: night, mins: function () { return 0; }, place: function () { return 'o'; } }); X.start({ save: nul, put: nul, stop: stop, ready: function (q) { return q > 2000; }, place: function () { return 'o'; }, vol: nul }); if (root.Yoru && Yoru.again) Yoru.again(); });
   });
   X.on = function () { return !!box; };
   X.free = free; X.keep = function () { return PIANO && free(); }; X.pic = function (w) { return '<svg viewBox="0 0 120 120" aria-hidden="true">' + ART[kind(w)] + '</svg>'; };   // free＝終わった後もピアノを使ってよいか（親が選んだ時だけ）、pic＝次にする事の絵

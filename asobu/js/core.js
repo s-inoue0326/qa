@@ -711,6 +711,8 @@
       o = { like: like, hearts: C.hearts(s, me), up: C.hearts(s, me) > was, full: C.hearts(s, me) === FD.lv.length && was < FD.lv.length, hp: 0, mp: 0 };
       ['hero', me].forEach(function (w) { var H = C.maxHp(s, w), M = C.maxMp(s, w), h = C.hpOf(s, w), m = C.mpOf(s, w); if (f.hp) { s.hurt[w] = Math.max(0, H - h - Math.round(H * f.hp)); if (C.hpOf(s, w) > h) o.hp = 1; } if (f.mp) { s.tire[w] = Math.max(0, M - m - Math.round(M * f.mp)); if (C.mpOf(s, w) > m) o.mp = 1; } }); return o;
     };
+    // 親の「おちつけた」（shizu.js）：なかよしが、ごはん1回分ふえる。1日1回まで
+    C.homeru = function (s, day) { if (!s.friend || s.homD === day) return null; s.homD = day; var was = C.hearts(s, s.friend); nk(s, s.friend).n += FD.add; var n = C.hearts(s, s.friend); return { hearts: n, max: FD.lv.length, up: n > was }; };
     // ---- 連携わざ（rules.json の renkei） ---- B.ren＝この戦いで使った
     C.renOk = function (s) { return !!s.friend && C.hearts(s, s.friend) >= FD.lv.length && C.belly(s, s.friend) >= R.renkei.belly; };
     C.renUse = function (s, B) { B.ren = 1; hara(s, R.renkei.belly); };   // 使った：この戦いではもう出せず、おなかもへる
