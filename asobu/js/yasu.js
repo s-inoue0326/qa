@@ -30,26 +30,19 @@
   X.fruit = function () { return '<svg class="ysf" viewBox="0 0 40 40" aria-hidden="true">' + star(20, 21, 16, '#ffd84d') + '</svg>'; };
   // 仲間のまわりの星。絵の上に重ねるだけ（古い iPad で重くならないよう、ぼかしは使わない）
   X.glow = function (c) { var k = COL[c - 1]; return k ? '<i class="ysg" aria-hidden="true"><svg viewBox="0 0 100 100">' + [[14, 26, 7], [86, 18, 8], [92, 62, 6], [8, 68, 6], [50, 7, 6], [76, 90, 5]].map(function (p, i) { return '<g style="animation-delay:-' + i * 0.45 + 's">' + star(p[0], p[1], p[2], k[0], '#fff') + '</g>'; }).join('') + '</svg></i>' : ''; };
-  var POS = [[62, 84], [138, 80], [100, 56], [76, 122], [126, 120]];
+  // 木の絵（img/ki/ki0〜5.webp、640×640、地面は絵の下の端。Blender で作った立体。作り方は README「休みの木」）
+  var me = document.currentScript, SRC = me && me.src || 'js/yasu.js', DIR = SRC.replace(/js\/yasu\.js.*$/, 'img/ki/ki'), VER = (/\?.*$/.exec(SRC) || [''])[0];
+  function pic(i) { return DIR + i + '.webp' + VER; }
+  // 休みの木＝いちばん大きい絵に、星の実を重ねる。まだの所は、うすい丸
+  var POS = [[37, 82], [68, 63], [100, 44], [133, 62], [165, 84]];
   function tree(n) {
-    return '<svg class="yst" viewBox="0 0 200 210" role="img" aria-label="休みの木。星の実が ' + n + 'こ"><path d="M88 140h24v44h10v12H78v-12h10z" fill="#9a6234" stroke="#14285e" stroke-width="5" stroke-linejoin="round"/><path d="M70 28h60v14h24v20h18v52h-16v24H44v-24H28V62h18V42h24z" fill="#58b85c" stroke="#14285e" stroke-width="5" stroke-linejoin="round"/><path d="M74 34h50v10H74zM52 48h24v10H52zM36 68h14v12H36z" fill="#8bdc7f"/>'
-      + POS.map(function (p, i) { return i < n ? '<g class="ysr" style="animation-delay:' + i * 0.12 + 's">' + star(p[0], p[1], 15, '#ffd84d') + '</g>' : '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="8" fill="#3f9a4a" stroke="#2c7a3a" stroke-width="3" stroke-dasharray="4 4"/>'; }).join('') + '</svg>';
+    return '<svg class="yst" viewBox="0 18 200 182" role="img" aria-label="休みの木。星の実が ' + n + 'こ"><defs><radialGradient id="ysa"><stop offset="0" stop-color="#fff7c2"/><stop offset=".5" stop-color="#ffe56b" stop-opacity=".6"/><stop offset="1" stop-color="#ffe56b" stop-opacity="0"/></radialGradient></defs><image href="' + pic(5) + '" width="200" height="200"/>'
+      + POS.map(function (p, i) { return i < n ? '<g class="ysr" style="animation-delay:' + i * 0.12 + 's"><circle cx="' + p[0] + '" cy="' + p[1] + '" r="24" fill="url(#ysa)"/>' + star(p[0], p[1], 14, '#ffd84d') + '</g>' : '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="7" fill="#fff" fill-opacity=".3" stroke="#fff" stroke-opacity=".85" stroke-width="2" stroke-dasharray="3 3"/>'; }).join('') + '</svg>';
   }
-  // 育つ木。p＝0（芽）〜1（大きな木）を6段階で。星の実は付けない。返すのは SVG の文字（どの大きさでも粗くならない）。親のリモコンの「いったん休ませる」の画面（ochi.js）が使う。絵を替える時は、この中だけを替える
+  // 育つ木。p＝0（芽）〜1（伝説の木）を6段階で。星の実は付けない。返すのは HTML の文字。休ませている間の景色（ki.js）が使う
   X.STEPS = 6;
-  X.tree = function (p) {
-    var i = Math.min(5, Math.floor(Math.max(0, Math.min(1, +p || 0)) * 5 + 1e-6)), O = 'stroke="#14285e" stroke-width="5" stroke-linejoin="round"', G = '#58b85c', L = '#8bdc7f', W = '#9a6234';
-    function leaf(x, y, w, h, u) { return '<path d="M' + (x + 2 * u) + ' ' + y + 'h' + (w - 4 * u) + 'v' + u + 'h' + u + 'v' + u + 'h' + u + 'v' + (h - 4 * u) + 'h-' + u + 'v' + u + 'h-' + u + 'v' + u + 'h-' + (w - 4 * u) + 'v-' + u + 'h-' + u + 'v-' + u + 'h-' + u + 'v-' + (h - 4 * u) + 'h' + u + 'v-' + u + 'h' + u + 'z" fill="' + G + '" ' + O + '/><path d="M' + (x + 2.6 * u) + ' ' + (y + 0.6 * u) + 'h' + (w * 0.34) + 'v' + (u * 0.7) + 'h-' + (w * 0.34) + 'zM' + (x + 0.6 * u) + ' ' + (y + 2.6 * u) + 'h' + u + 'v' + (h * 0.22) + 'h-' + u + 'z" fill="' + L + '"/>'; }
-    function trunk(w, top, r) { var a = 100 - w / 2, b = 100 + w / 2; return '<path d="M' + a + ' ' + top + 'H' + b + 'V' + (190 - r) + 'h' + r + 'v' + r + 'H' + (a - r) + 'v-' + r + 'h' + r + 'z" fill="' + W + '" ' + O + '/>'; }
-    var art = [
-      '<path d="M96 190v-22h8v22z" fill="' + G + '" ' + O + '/><path d="M96 170H84v-6h-8v-12h14v6h6zM104 170h12v-6h8v-12h-14v6h-6z" fill="' + L + '" ' + O + '/>',
-      '<path d="M95 190v-46h10v46z" fill="' + G + '" ' + O + '/><path d="M95 172H80v-6h-9v-13h16v7h8zM105 160h15v-6h9v-13h-16v7h-8z" fill="' + G + '" ' + O + '/><path d="M90 146v-14h6v-8h8v8h6v14z" fill="' + L + '" ' + O + '/>',
-      trunk(12, 130, 4) + leaf(68, 86, 64, 54, 7), trunk(18, 118, 7) + leaf(50, 56, 100, 74, 10), trunk(24, 112, 10) + leaf(34, 32, 132, 92, 13),
-      trunk(34, 80, 14) + leaf(4, 40, 88, 68, 11) + leaf(108, 36, 88, 68, 11) + leaf(36, 6, 128, 90, 13)
-    ][i];
-    return '<svg class="ysk" data-n="' + i + '" viewBox="0 0 200 200" aria-hidden="true"><path d="M40 188h120v8H40z" fill="#3f9a4a"/>' + art + '</svg>';
-  };
-  var css = '.ysf{width:1.25em;height:1.25em;vertical-align:-.28em}.ysp{text-align:center;max-width:640px;width:100%}.ysp h2{font-size:24px;line-height:1.35;margin:0 0 4px}.yst{height:min(26vh,250px);max-width:100%;display:block;margin:0 auto}.ysp p{margin:4px 0 8px;font-size:19px;line-height:1.5}.ysn{display:inline-flex;align-items:center;gap:6px;font-weight:900;font-size:22px;background:#fff;border:3px solid #14285e;border-radius:999px;padding:2px 16px;margin:2px 0 8px}'
+  X.tree = function (p) { var i = Math.min(5, Math.floor(Math.max(0, Math.min(1, +p || 0)) * 5 + 1e-6)); return '<img class="ysk" data-n="' + i + '" src="' + pic(i) + '" alt="" decoding="async" style="display:block;width:100%;height:100%;object-fit:contain">'; };
+  var css = '.ysf{width:1.25em;height:1.25em;vertical-align:-.28em}.ysp{text-align:center;max-width:640px;width:100%}.ysp h2{font-size:24px;line-height:1.35;margin:0 0 4px}.yst{height:min(32vh,360px);max-width:100%;display:block;margin:0 auto}.ysp p{margin:4px 0 8px;font-size:19px;line-height:1.5}.ysn{display:inline-flex;align-items:center;gap:6px;font-weight:900;font-size:22px;background:#fff;border:3px solid #14285e;border-radius:999px;padding:2px 16px;margin:2px 0 8px}'
     + '.ysh{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:2px 10px;font-size:20px;margin:2px 0 6px}.ysq{display:inline-flex;gap:2px}.ysq svg{width:32px;height:32px}.ys3{display:flex;justify-content:center;align-items:center;gap:8px;margin:4px 0 10px;background:#fff;border:3px solid #e4d9b8;border-radius:14px;padding:8px 4px 6px}.ys3>div{flex:1;max-width:150px;display:flex;flex-direction:column;align-items:center;gap:4px}.ys3>i{font-style:normal;color:#ff8a1f;font-size:20px}.ys3 span{font-size:16px;font-weight:800;line-height:1.3}.ysp .ys3 .ysm,.ysp .ys3 .ysx,.ysp .ys3 img{width:64px;height:64px;object-fit:contain;display:block}.ys3 .ysi{position:relative;display:block}.ys3 .ysx svg{width:100%;height:100%}'
     + '.ys3 small{display:block;font-size:.85em;color:#6a5a2a}.ys3>div{align-self:flex-start}@media(min-width:700px) and (min-height:700px){.ys3>div{max-width:180px}.ys3 span{font-size:20px}.ysp .ys3 .ysm,.ysp .ys3 .ysx,.ysp .ys3 img{width:92px;height:92px}.ysh{font-size:24px}.ysq svg{width:40px;height:40px}}@media(max-width:480px){.ys3{gap:2px}.ys3>i{font-size:14px}.ys3 span{font-size:13px;white-space:nowrap}}'
     + '.ysr{animation:ysr .5s ease-out both;transform-box:fill-box;transform-origin:center}@keyframes ysr{from{transform:scale(0)}70%{transform:scale(1.2)}to{transform:none}}.still .ysr,.still .ysg g{animation:none}'
