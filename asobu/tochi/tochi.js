@@ -52,6 +52,7 @@
       var t = function (k, n, c) { return '<button data-t="' + k + '" class="' + (c || '') + '">' + I[k] + '<span>' + F(n) + '</span></button>'; }, m = function (k, n) { return '<button data-c="' + k + '" aria-label="' + n + '">' + I[k] + '</button>'; }, h = document.createElement('div'); h.innerHTML =
         '<div class="tc-top"><button data-x="day" aria-label="夜にする"></button><button data-x="in" class="tc-hid" aria-label="中を見る">' + I.inside + '</button>' + (opt.small ? '' : '<button data-x="new" class="tc-hid" aria-label="まっさらにする">' + I.trash + '</button>') + '<button data-x="map" aria-label="地図を見る">' + I.map + '</button><button data-x="walk" class="tc-go"></button><button data-x="back">' + I.l + 'もどる</button></div>'
         + '<div class="tc-tool">' + t('put', '置《お》く') + (opt.pool ? t('many', 'まとめて') : '') + t('dye', 'ぬる') + t('cut', 'こわす', 'cut') + t('turn', '向《む》き') + '<button data-x="undo">' + I.undo + '<span>' + F('1つもどす') + '</span></button><button data-x="redo">' + I.redo + '<span>やりなおす</span></button></div><button class="tc-bed go" data-x="rest" hidden>' + I.bed + '<span>' + F('休《やす》む') + '</span></button><button class="tc-bed tc-act" data-x="act" hidden></button><button class="tc-q" data-x="look" hidden></button><button class="tc-q tc-g" data-x="goto" hidden aria-label="町の あいている場所へ行く"></button>'
+        + '<div class="tc-ttl">' + I.put + '<span>' + F('家《いえ》を 建《た》てる') + '</span></div><button class="tc-hb" data-x="near" hidden>' + I.home + '<span>' + F('家《いえ》へ もどる') + '</span></button>'
         + '<div class="tc-cam">' + m('ccw', '左へまわす') + m('u', '奥へ') + m('cw', '右へまわす') + m('l', '左へ') + m('home', 'はじめの向き') + m('r', '右へ') + m('minus', '遠く') + m('d', '手前へ') + m('plus', '近く') + '</div>'
         + '<div class="tc-bar"><div class="tc-tab">' + C.GROUPS.map(function (g) { return '<button data-g="' + g.k + '"><i></i>' + F(g.n) + '</button>'; }).join('') + (opt.pool ? '<button class="tc-br" data-x="bricks" aria-label="ブロックを集める"></button>' : '') + '</div><div class="tc-pal"></div></div><div class="tc-msg"></div>';
       while (h.firstChild) el.appendChild(h.firstChild);
@@ -97,7 +98,7 @@
         if (full) { old = was; if (opt.onOld) opt.onOld(was); } if (back) { W = back; V.use(W); if (cap) V.cap(cap = 0); } else W.clear(); snd('big'); done(); flush();
       },
       act: function () { if (spotT) spotT.f(); }, map: function () { if (!$('.tc-ov')) chart(); }, look: function () { asked(); }, goto: function () { visit(); },
-      bricks: function () { gather(); },
+      bricks: function () { gather(); }, near: function () { goal = Object.assign({}, G0); need = 2; },
       walk: function () { var t = Date.now(); if (t - turned < 700) return; turned = t; less(); if (A && !inland(A.player.x, A.player.z)) homeward(); else if (A) stand(); else stroll(); }, back: function () { close(); }
     };
     function hasLamp() { for (var i = 0; i < W.a.length; i++) { var b = C.BY[W.a[i] >> 2]; if (b && b.lamp) return true; } return false; }
@@ -363,7 +364,9 @@
 
     // ---- 1コマ ----
     function size() { if (!ren) return; ren.setPixelRatio(Math.min(root.devicePixelRatio || 1, RATIO[lv])); ren.setSize(el.clientWidth, el.clientHeight, false); var w = el.clientWidth, h = Math.max(1, el.clientHeight); cam.aspect = w / h; if (MT) cam.setViewOffset(w, h, 0, h * (h < 480 ? 0.17 : 0.1), w, h); else cam.clearViewOffset(); cam.updateProjectionMatrix(); need = 2; }
-    function place() { var r = Math.cos(K.p) * K.d; cam.position.set(K.x + Math.sin(K.a) * r, K.y + Math.sin(K.p) * K.d, K.z + Math.cos(K.a) * r); cam.lookAt(K.x, K.y - (cam.aspect < 1 ? 0.8 : 1.2) * K.d / 21, K.z); }
+    // 建てる画面で 家から はなれすぎたら、まん中に「家へ もどる」を出す（本人 12-28「なんの画面ですか」）。もどるまで消さない所と 出す所を分けて、ちらつかせない
+    function lost() { var b = $('.tc-hb'), d = Math.hypot(K.x - G0.x, K.z - G0.z), k = K.d / G0.d; b.hidden = !!MT || !!goal || (b.hidden ? d < 11 && k < 1.5 : d < 8 && k < 1.4); }
+    function place() { lost(); var r = Math.cos(K.p) * K.d; cam.position.set(K.x + Math.sin(K.a) * r, K.y + Math.sin(K.p) * K.d, K.z + Math.cos(K.a) * r); cam.lookAt(K.x, K.y - (cam.aspect < 1 ? 0.8 : 1.2) * K.d / 21, K.z); }
     function frame(ms) { if (dead) return; raf = requestAnimationFrame(frame); var dt = last ? Math.min(0.05, (ms - last) / 1000) : 0.016; last = ms; if (!root.Tochi.hold) step(dt); }
     function heavy(dt) { slow = dt > 0.03 ? slow + 1 : Math.max(0, slow - 0.5); if (slow > 45 && lv < 2) { lv++; slow = 0; size(); } }   // 重い時は、細かさを下げる
     function step(dt) {

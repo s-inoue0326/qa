@@ -76,3 +76,8 @@
 .tc.walk [data-t=many]{display:none}
 @media (max-height:480px){.tc.tc-pl:not(.tc-mo) .tc-cam{bottom:calc(114px + var(--d))}}
 @media (max-width:760px){.tc-br em span{display:none}.tc-br em{padding-left:4px;margin-left:1px}.tc-br em svg{width:22px;height:22px}}
+/* 建てる画面の題と、家から はなれすぎた時の「家へ もどる」 */
+.tc-ttl{position:absolute;left:calc(84px + var(--l));top:calc(12px + var(--t));height:48px;display:flex;align-items:center;gap:6px;padding:0 14px 0 8px;border-radius:14px;background:rgba(43,35,64,.86);color:#fff;font-size:20px;line-height:1.5;white-space:nowrap;z-index:2;pointer-events:none}.tc-ttl svg{width:30px;height:30px;flex:none}.tc.walk .tc-ttl,.tc.walk .tc-hb,.tc.tc-mo .tc-ttl{display:none!important}
+.tc .tc-hb{position:absolute;left:50%;top:calc(150px + var(--t));transform:translateX(-50%);display:flex;align-items:center;gap:8px;height:64px;padding:0 24px;font-size:23px;white-space:nowrap;background:#ffd84d;z-index:3}.tc-hb svg{width:36px;height:36px}.tc .tc-hb:active{transform:translate(-50%,3px)}
+@media(max-width:700px){.tc-ttl{left:calc(8px + var(--l));top:calc(118px + var(--t));height:40px;font-size:16px;padding:0 10px 0 6px}.tc-ttl svg{width:24px;height:24px}.tc .tc-hb{top:calc(190px + var(--t))}}
+@media(max-height:480px){.tc-ttl{left:calc(76px + var(--l));top:calc(8px + var(--t));height:40px;font-size:15px;padding:0 10px 0 6px}.tc-ttl svg{width:22px;height:22px}.tc .tc-hb{top:calc(118px + var(--t));height:52px;font-size:19px}}
