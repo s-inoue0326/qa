@@ -235,7 +235,7 @@
     }
     return field();
   }
-  var LIVE = { battle: '戦いの途中から', san: '3問だけの途中から', pk: '宿題の途中から', train: '特訓の途中から', dig: '石ほりの途中から', build: '家作りの途中から', mini: 'ゲームセンターから', race: 'レースから', tochi: '自分の家から', kyo: 'みんなでバトルから' };
+  var LIVE = { battle: '戦いの途中から', san: '3問だけの途中から', pk: '宿題の途中から', train: '特訓の途中から', dig: '石ほりの途中から', build: '家作りの途中から', mini: 'せかいの とびらから', race: 'レースから', tochi: '自分の家から', kyo: 'みんなでバトルから' };
   // ---- 写真から作った問題（宿題など。中身は pack.js、どれを出すかは core.js の C.packDue） ----
   function packBtn() {                           // タイトルの入口。届いた問題が残っているときだけ出す
     if (hwLeft() && $('.ttl .prt')) $('.ttl .prt').remove();   // 紙が後から読めて、宿題が残っていた時は、印刷のボタンを出さない
@@ -820,13 +820,13 @@
         onResult: function (r) { var n = r.log.filter(function (x) { return x.ok && !x.again; }).length, g = C.raceDone(s, n, today(), e); got = 0; if (s.live) s.live.got = 0; save(); prize({ coin: g.coin }); return g.coin ? 'コイン ＋' + g.coin : n ? '今日のコインは もう終わり' : ''; } });
       if (me !== scene) return; peek = null; delete s.live; await save(); await grew(lv0); return back && me === scene ? back() : field();
     },
-    mini: async function (e, L, again) {             // ゲームセンター（mini/ の部品）。遊びの中の問題に1回目で合った数だけコイン
-      var jump = '', d = s.mini && s.mini.d === today() ? s.mini.n : 0, left = Math.max(0, e.perDay - d), lv0 = s.hero.lv, a = plainArt(); if (L) payOld(e, L); else if (!again && await ask('ゲームセンターに入る？<div class="sub">遊びの中の問題に1回目で正解すると、1問 ' + coins(e.coin) + '<br>' + (left ? 'コインは今日あと' + left + '回' : '今日のコインは終わり（練習はできる）') + '</div>', ['入る', 'やめる'])) return; if (!L && !await maeKami()) return;
-      if (!window.Mini) { toast('準備中…'); await new Promise(function (ok, ng) { var x = document.createElement('script'); x.src = 'mini/mini.js?m=44'; x.onload = ok; x.onerror = function () { x.remove(); ng(new Error('mini')); }; document.head.appendChild(x); }).catch(function () {}); if (!window.Mini) return ask('ゲームを読みこめませんでした。<br>もう一度試してください。', ['わかった']); }
+    mini: async function (e, L) {             // せかいの とびら（mini/ の部品）。入る前の確かめは出さない（一覧の「もどる」で出られる。本人 12-28 に作り直し）。遊びの中の問題に1回目で合った数だけコイン
+      var jump = '', lv0 = s.hero.lv, a = plainArt(); if (L) payOld(e, L); if (!L && !await maeKami()) return;
+      if (!window.Mini) { toast('準備中…'); await new Promise(function (ok, ng) { var x = document.createElement('script'); x.src = 'mini/mini.js?m=45'; x.onload = ok; x.onerror = function () { x.remove(); ng(new Error('mini')); }; document.head.appendChild(x); }).catch(function () {}); if (!window.Mini) return ask('ゲームを読みこめませんでした。<br>もう一度試してください。', ['わかった']); }
       log('mini', 1); keepPos(); var me = scene, got = 0; quit = { say: 'ここまでの記録は、残るよ。', f: function () { var X = window.Mini && Mini.now; if (X && X.sofar) got = X.sofar(); if (got) C.miniDone(s, got, today(), e); peek = null; delete s.live; } }; watch('mini', function () { return window.Mini && Mini.now; }, function () { var X = window.Mini && Mini.now; return X && X.sofar ? X.sofar() : got; }); if (L && L.sn) got = L.got || 0; await Mini.open({ pay: s.small ? null : function () { return mae('ゲームが始まる', true); }, kami: s.small ? null : kamiPop, kura: { d: s.kura, save: function (d) { s.kura = d; save(); } }, more: FM.F.ev.some(function (x) { return x.kind === 'race'; }) ? [{ id: 'race', n: 'ブロック カート', s: 'レース', at: 1 }].concat(s.small ? YUBI : []) : null, onMore: function (id) { jump = id; }, from: L && L.sn, who: isGirl() ? 'girl_' + combo(s.hero) : 'boy_' + Dress.BOY, art: { idle: a.idle, joy: a.joy }, small: !!s.small, me: GameSave.id(), grade: s.small ? 0 : +(s.pack && s.pack.g) || C.gradeNow(s), gradeNow: s.small ? null : function () { return +(s.pack && s.pack.g) || C.gradeNow(s); }, still: s.opt.still,
         onAnswer: function (q, first, info) { if (first && !q.two) got++; if (!q.step || s.small) return; q.kr = note1(q.kr, { st: q.step, x: q, sec: info.sec }, first ? null : info.pick); C.quizDone(s, null, 0, { step: q.step, k: q.k, right: !!first, eased: false, sec: Math.min(60, info.sec || 4), fast: false, same: true }, true, today()); save(); },   // same＝遊びが作った式なので、冒険の段の上げ下げには数えない
         onResult: function (r) { var g = C.miniDone(s, r.right, today(), e); got = 0; if (s.live) s.live.got = 0; save(); prize({ coin: g.coin }); return g.coin ? 'コイン ＋' + g.coin : r.right ? '今日のコインは もう終わり' : ''; } });
-      if (me !== scene) return; peek = null; delete s.live; await save(); await grew(lv0); if (me === scene && YUBI.some(function (x) { return x.id === jump; })) return smallPlay(jump); if (jump === 'race' && me === scene) return EV.race(FM.F.ev.filter(function (x) { return x.kind === 'race'; })[0], null, function () { return EV.mini(e, null, true); }); field();
+      if (me !== scene) return; peek = null; delete s.live; await save(); await grew(lv0); if (me === scene && YUBI.some(function (x) { return x.id === jump; })) return smallPlay(jump); if (jump === 'race' && me === scene) return EV.race(FM.F.ev.filter(function (x) { return x.kind === 'race'; })[0], null, function () { return EV.mini(e); }); field();
     },
     tochi: async function (e, L) { if (!L && !await mae('家に入れる')) return;                 // 自分の家（tochi/ の部品）。作った物は s.tochi.d に1人ずつ残る（old＝かたづけた土地、bad＝読めなかった記録）。ベッドで休むと、ただで全回復
       if (!window.Tochi) { toast('準備中…'); await new Promise(function (ok, ng) { var x = document.createElement('script'); x.src = 'tochi/tochi.js?t=13'; x.onload = ok; x.onerror = function () { x.remove(); ng(new Error('tochi')); }; document.head.appendChild(x); }).catch(function () {}); if (!window.Tochi) { await ask('家を読みこめませんでした。<br>もう一度試してください。', ['わかった']); return L ? field() : undefined; } }
@@ -1851,7 +1851,7 @@
   var KANBAN = {
     mise: ['武器とよろいの店', '剣やよろいが買える', '../game/items/w3_v3.webp', 'ぶきのみせ'], dougu: ['道具屋さん', '薬や道具が買える', '../game/items/h1_v3.webp', 'どうぐのみせ'], gohan: ['仲間のごはん屋さん', '仲間のごはんが買える', '../game/items/h3_v3.webp', 'ごはんのみせ'],
     buhin: ['カートの部品屋さん', '車の色やタイヤが買える', 'img/cart/aka.webp', 'カートのぶひん'], kagu: ['家具屋さん', '家に置く物が買える', 'tochi/kagu/sofa.webp?t=3', 'かぐのみせ'],
-    mini: ['ゲームセンター', 'ミニゲームで遊べる', '🎮'], race: ['カートのレース', '車で競走できる', '🏁'], rest: ['宿屋さん', '休むと元気になる', '🛏️'], tochi: ['自分の家', '家を作って遊べる', 'img/tochi.webp']
+    mini: ['世界のとびら', 'いろいろな世界で遊べる', '🌀'], race: ['カートのレース', '車で競走できる', '🏁'], rest: ['宿屋さん', '休むと元気になる', '🛏️'], tochi: ['自分の家', '家を作って遊べる', 'img/tochi.webp']
   }, SAID = {}, nowAt = '', GOALAT = 0;
   function kanban(me) {
     var b = $('.kan'), e = walk && walk.near(), k = e ? e.kind === 'shop' ? e.who : e.kind : '', K = KANBAN[k]; if (!K) k = ''; if (!b || k === nowAt) return;

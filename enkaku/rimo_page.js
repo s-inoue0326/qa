@@ -26,7 +26,7 @@
   }
   $('na').addEventListener('click', function (e) { if (e.target.closest('[data-fix]')) { fixing = true; form(); } });
   $('na').addEventListener('submit', function (e) { e.preventDefault(); [].forEach.call($('na').querySelectorAll('input'), function (i) { i.blur(); Na.set(i.dataset.d, i.dataset.w, i.value, true); }); fixing = false; form(); $('fm').innerHTML = ''; Rimo.draw(); });
-  var PL = { t: 'はじめの画面', f: '地図', b: '戦い', q: '問題', r: 'レース', m: 'ゲームセンター', h: '自分の家', d: 'ダンジョン', k: 'みんなでバトル', yoru: '夜の画面' };
+  var PL = { t: 'はじめの画面', f: '地図', b: '戦い', q: '問題', r: 'レース', m: '世界のとびら', h: '自分の家', d: 'ダンジョン', k: 'みんなでバトル', yoru: '夜の画面' };
   function kids() {
     var t = Date.now(); return KIDS.map(function (x) {
       var q = Q[x.dev], g = q ? Object.assign({}, x.g, q.sig) : x.g, base = Na.dev(x.dev, x.who) || grade(x);

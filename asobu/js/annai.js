@@ -5,6 +5,7 @@
 //     id   … 遊びの名前（何回目かを端末におぼえる鍵。あそぶページの記録には入れない）
 //     t    … 題 ／ img … 見出しの絵の場所
 //     te   … 手の動きの手本。{ k: 'hajiku' はじく|'tataku' タッチ|'nazoru' なぞる|'hakobu' 動かして きめる|'erabu' えらんで ボタン|'futatsu' 2つを順にタッチ|'noru' 乗った時に 画面をタッチ|'aruku' 左で歩いて 右のボタン, m: [物, …] }。物の名前は下の MONO（頭に ! を付けると うすくしない）
+//     nin  … 何人で・何を使って遊べるかの行（HTML。ミニゲームは tobira.js の row。無くてよい）
 //     goal … やること。「何を・いくつ・どうなったら終わりか勝ちか」を1文か2文で ／ how … うごかしかた ／ more … 人数の決まりなど（無くてよい）
 //     back … 「もどる」を押した時にする事
 //     ov   … 箱を出す関数（ミニゲームは X.ov）。無ければ、ここが画面いっぱいの箱を出す ／ F … 「漢字《かんじ》」を ふりがなにする関数
@@ -107,7 +108,7 @@
     css(); hush(); var F = q.F || ruby, L = [['g', 'やること', q.goal]]; if (full) { L.push(['h', 'うごかしかた', q.how]); if (q.more) L.push(['m', '', q.more]); }
     var lines = L.map(function (x) { return '<p class="an-l ' + x[0] + '" data-an="' + x[0] + '">' + (x[1] ? '<b>' + x[1] + '</b>' : '') + '<span>' + F(x[2]) + '</span></p>'; }).join('');
     var stage = '<div class="an-s">' + (q.img ? '<img src="' + q.img + '" alt="">' : '') + (full ? demo(q.te) : '') + '</div>';
-    var html = '<div class="mi-pn an' + (full ? '' : ' an-2') + (q.still ? ' still' : '') + ' novb">' + (full ? '<h2>' + F(q.t) + '</h2><div class="an-g">' + stage + '<div>' + lines + '</div></div>' : stage + lines)
+    var html = '<div class="mi-pn an' + (full ? '' : ' an-2') + (q.still ? ' still' : '') + ' novb">' + (full ? '<h2>' + F(q.t) + '</h2>' + (q.nin ? F(q.nin) : '') + '<div class="an-g">' + stage + '<div>' + lines + '</div></div>' : stage + lines)
       + '<div class="an-c"><button data-back data-bk' + (ato ? ' class="an-ato"' : q.ov ? ' hidden' : ' class="an-bk"') + '>' + (ato || 'もどる') + '</button>' + (full ? (root.Densetsu && Densetsu.has(q.id) ? '<button data-dn>ものがたり</button>' : '') + (able() ? '<button data-re>もういちど きく</button>' : '') : '<button data-full>あそびかた</button>') + '<button class="go">' + label + '</button></div></div>';
     var o; if (q.ov) o = q.ov(html); else { o = document.createElement('div'); o.className = 'an-own'; o.innerHTML = html; document.body.appendChild(o); }
     var dn = o.querySelector('[data-dn]'); if (dn) dn.onclick = function () { hush(); root.Densetsu.open(q.id, { small: /_k$/.test(q.id), img: q.img, still: q.still }); };

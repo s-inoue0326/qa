@@ -64,7 +64,7 @@
 - 戦いの背景：1章は今までの4枚（`bg.at`）、2章からは `img/bg/{景色}_n.webp`（野）と `{景色}_b.webp`（ボス）。始まりのお話は `machi_n`（昼）・`machi_d`（夕方）・`machi_s`（あらし）と `img/story/`。
 - 町のお客さん（`field.json` の `h_guest`）は、章ごとに1人（`art.json` の `map.guests`）。名前と話は `town.json` の `people`、絵は `img/people/{名前}_idle・_joy.webp`。
 - 景色を足す：`skins.py` に1つ足す → `sheet.py 名前 out 128` → `atlas_fix.py`（影のふち・まぎれる色・岩の前の面の仕上げ）→ `img/map/` と背景2枚（`bg2.py`）を置く → `map.skins` の後ろに足す。`test/test.js` が、足りない絵を知らせる。作り方の一式は共有フォルダの `ゲーム/あそぶページ/立体のマップ/作り方/`。
-- `FieldArt.prop('mini')`（ゲームセンターの建物）は用意だけしてある。ミニゲームの入り口に使う。
+- `FieldArt.prop('mini')`（光る うずまきの門＝せかいの とびら）は、ミニゲームの入り口。
 
 ## MP・漢字・学年・ふりがな（?v=30〜）
 - 部品（`engine.js`・`grow.js`・`quiz.js`・`rules.json`）はルール担当が作った物をそのまま置く。数字は `rules.json` だけを直す。`"wait": true` の武器は、絵がまだ無いので店に出さない。絵を入れたら消す。
