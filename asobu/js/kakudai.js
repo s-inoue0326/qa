@@ -18,7 +18,7 @@
     var b = document.body; if (!b) return; if (typing()) return;                  // 文字を入れている間は、キーボードのために動くので さわらない
     if (window.scrollX || window.scrollY) window.scrollTo(0, 0); home(); if (wide()) stay = Math.round(vv.width * vv.scale); else if (stay && Math.abs(stay - Math.round(vv.width * vv.scale)) > 2) stay = 0; K.on = big() || low() || !!stay;
     if (!K.on) { if (H.classList.contains('kkd')) { H.classList.remove('kkd'); b.style.transform = b.style.transformOrigin = b.style.width = b.style.height = ''; sig = ''; window.dispatchEvent(new Event('resize')); } return; }
-    var z = vv.scale || 1, w = Math.round(vv.width * vv.scale), h = Math.round(low() || stay ? vv.height * vv.scale : H.clientHeight), t = 'translate(' + vv.pageLeft + 'px,' + vv.pageTop + 'px) scale(' + 1 / z + ')'; H.classList.add('kkd'); b.style.width = w + 'px'; b.style.height = h + 'px'; b.style.transformOrigin = '0 0'; b.style.transform = t; if (sig !== w + 'x' + h) { sig = w + 'x' + h; window.dispatchEvent(new Event('resize')); }
+    var z = vv.scale || 1, w = Math.round(vv.width * vv.scale), h = Math.round(low() || stay ? vv.height * vv.scale : H.clientHeight), t = 'translate(' + vv.pageLeft + 'px,' + vv.pageTop + 'px) scale(' + 1 / z + ')'; if (!H.classList.contains('kkd')) H.classList.add('kkd'); b.style.width = w + 'px'; b.style.height = h + 'px'; b.style.transformOrigin = '0 0'; b.style.transform = t; if (sig !== w + 'x' + h) { sig = w + 'x' + h; window.dispatchEvent(new Event('resize')); }
   };
   // 戦いの下の箱（問題と答え）が画面の下で切れる時は、上の戦いの絵を縮めて、箱を必要な高さまで広げる。それでも入らなければ、箱の中を指で動かせるようにする
   var LEAST = 110, raf = 0;                     // LEAST＝戦いの絵に残す高さ

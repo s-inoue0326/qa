@@ -20,7 +20,7 @@ function is(k, a, b) { var ok = JSON.stringify(a) === JSON.stringify(b); if (!ok
   for (var inb of [false, true]) {
     await p.reload(); await p.click('#go').catch(function () {}); await p.waitForTimeout(900);
     var w = await p.evaluate(async function (inb) { document.documentElement.style.overflow = 'visible'; var m = document.querySelector('meta[name=viewport]'); m.content = 'width=device-width, initial-scale=1, viewport-fit=cover'; var d = document.createElement('div'), n = 0; d.style.cssText = 'position:absolute;left:0;top:0;width:900px;height:4px'; (inb ? document.body : document.documentElement).appendChild(d); await new Promise(function (k) { setTimeout(k, 300); }); var iw = innerWidth; new MutationObserver(function () { n++; }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] }); await new Promise(function (k) { setTimeout(k, 3200); }); return { wide: iw > 850, w: Math.round(document.body.getBoundingClientRect().width * visualViewport.scale), n: n }; }, inb);
-    is('置き場が広がっても、見える幅に合わせる（' + (inb ? 'body の中' : 'body の外') + '）', [w.wide, w.w, w.n <= 1], [true, 810, true]);
+    is('置き場が広がっても、見える幅に合わせる（' + (inb ? 'body の中' : 'body の外') + '）', [w.wide, w.w, w.n], [true, 810, 1]);
   }
   await br.close(); srv.close(); console.log(bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0);
 })().catch(function (e) { console.log('NG', e.message); process.exit(1); });
