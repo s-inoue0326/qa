@@ -31,7 +31,7 @@
   };
   function ask() { if (!raf) raf = requestAnimationFrame(K.room); }
   document.addEventListener('DOMContentLoaded', function () { var a = document.getElementById('app') || document.body; new MutationObserver(ask).observe(a, { childList: true, subtree: true }); window.addEventListener('resize', ask); });
-  setInterval(function () { if (!document.hidden && !stay && wide()) K.fit(); }, 1000);   // 置き場が広がっただけでは、合図が何も来ない
+  setInterval(function () { if (!document.hidden && (stay ? sig !== Math.round(vv.width * vv.scale) + 'x' + Math.round(vv.height * vv.scale) : wide())) K.fit(); }, 1000);   // 置き場が広がっただけでは、合図が何も来ない
   function soon() { clearTimeout(tm); tm = setTimeout(K.fit, 120); }
   if (vv) { vv.addEventListener('resize', soon); vv.addEventListener('scroll', soon); } window.addEventListener('scroll', soon); document.addEventListener('scroll', function (e) { var t = e.target; if (t === document.body || t.id === 'app' || t.classList && (t.classList.contains('fld') || t.classList.contains('arena'))) soon(); }, true); window.addEventListener('orientationchange', soon); window.addEventListener('resize', soon); window.addEventListener('pageshow', soon); document.addEventListener('focusout', soon); document.addEventListener('visibilitychange', soon);
 })();
