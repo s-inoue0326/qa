@@ -350,3 +350,4 @@ body:has(>.ov.qd [data-z]) .mi :is(.mi-bk,.mi-ps,.mi-vo){visibility:hidden}   /*
 @media (max-width:620px) and (min-height:481px){.mi.no-on .no-b{top:auto;left:50%;right:auto;transform:translateX(-50%);bottom:calc(44px + var(--b));min-height:70px}}
 @media (max-height:480px){.mi .no-b{bottom:calc(66px + var(--b))}.mi.no-on .no-b{right:calc(24px + var(--r));bottom:calc(20px + var(--b));min-height:62px;font-size:19px}}
 .no-on .mi-hand{display:none}
+.no-t{width:52px;height:30px;vertical-align:-7px;margin-right:8px}@media (max-height:480px){.no-t{width:42px;height:24px;vertical-align:-6px}}
