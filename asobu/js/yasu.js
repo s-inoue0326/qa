@@ -13,7 +13,8 @@
     var l = ((m && m.r) || []).slice(), a = (y && y.at) || 0, o = { n: 0, night: 0, d: y && y.d, c: y && y.c || 0 }; if (m && m.t && now - m.t >= H) l.push([m.t, now]);
     l.forEach(function (x) {
       var f = Math.max(x[0], a), t = Math.min(x[1], now), h = Math.floor((t - f) / H), d = day(t), k; if (!(h >= 1)) return; if (o.d !== d) { o.d = d; o.c = 0; }
-      if (day(f) !== d) { k = h >= K.long ? K.night : 1; o.n += k; o.night += k; } else { k = Math.max(0, Math.min(h, K.day - o.c)); o.c += k; o.n += k; }
+      if (day(f) !== d) { k = h >= K.long ? K.night : 1; o.n += k; o.night += k; h = Math.floor((t - (d * DAY - JST)) / H - K.dawn); }   // 夜の分のほかに、朝からの分も昼として数える（朝に1回開いた方が得、にしないため）
+      k = Math.max(0, Math.min(h, K.day - o.c)); o.c += k; o.n += k;
     });
     o.n = Math.min(K.max, o.n); return o;
   }
@@ -42,11 +43,11 @@
     + '@media(max-height:480px){.ysp h2{font-size:19px}.yst{height:29vh}.ysp .row button{min-height:44px;margin:0}.ysp p{font-size:15px;margin:2px 0 4px;line-height:1.35}.ysn{font-size:17px;margin:0 0 4px}.ysl{max-height:52vh}.ysc img{width:26vh;height:26vh}}';
   document.head.appendChild(document.createElement('style')).textContent = css;
   function mem() { try { return JSON.parse(localStorage.getItem('kids_yasu')) || {}; } catch (e) { return {}; } }
-  // E＝{ s(), K: rules.json の yasu, now(), save(), sound(名前), say(文), pic(番号) → { idle, flip }, name(番号) }
+  // E＝{ s(), K: rules.json の yasu, now(), save(), sound(名前), still(): 絵の動きを止める設定か, pic(番号) → { idle, flip }, name(番号) }
   X.make = function (E) {
     var ov = null;
     function wait() { return calc(mem(), E.s().ya, E.now(), E.K).n; }
-    function put(h) { if (ov) ov.remove(); ov = document.createElement('div'); ov.className = 'ov mid ysv'; ov.innerHTML = '<div class="panel ysp">' + h + '</div>'; document.body.appendChild(ov); ov.addEventListener('click', function (e) { var b = e.target.closest('button[data-y]'); if (b) act(b.dataset.y, b.dataset.v); }); }
+    function put(h) { if (ov) ov.remove(); ov = document.createElement('div'); ov.className = 'ov mid ysv' + (E.still && E.still() ? ' still' : ''); ov.innerHTML = '<div class="panel ysp">' + h + '</div>'; document.body.appendChild(ov); ov.addEventListener('click', function (e) { var b = e.target.closest('button[data-y]'); if (b) act(b.dataset.y, b.dataset.v); }); }
     function img(id) { var a = E.pic(id); return '<img src="' + a.idle + '" alt=""' + (a.flip ? ' class="fl"' : '') + '>'; }
     var who = '';
     function main(got) {

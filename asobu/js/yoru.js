@@ -106,7 +106,7 @@
     var v = b.querySelector('.yrv'); if (v) v.addEventListener('click', function () { say(bye()); }); b.querySelector('.yra').addEventListener('click', function () { X.adult(); }); return b;
   }
   function tip() { return !!(O && O.tip && O.tip()); }   // 早く寝た次の日は少し強い（neru.js）。寝る前のここで伝える
-  function bye() { return 'よるに なったよ。きょうは おしまい。また あした、あそぼうね。' + (tip() ? 'はやく ねると、あしたは すこし つよく なれるよ。' : ''); }
+  function bye() { return 'よるに なったよ。きょうは おしまい。また あした、あそぼうね。' + (tip() ? 'はやく ねると、あしたは すこし つよく なれるよ。' : '') + (O && O.tree && O.tree() ? 'ねている あいだに、ほしの みが そだつよ。' : ''); }
   function show(anim) { if (box) box.remove(); box = build(anim); H.appendChild(box); on = true; shown = st().next; setTimeout(function () { H.classList.toggle('yrl', on); }, anim ? 1700 : 0);   // yrl＝下の絵をかくして、描かせない
     var n = D.getElementById('yrs'); if (n) n.remove(); still(true); }
   var held = false; function still(v) { if (!root.Clock || !Clock.pause) return; if (v) { if (!Clock.paused) { held = true; Clock.pause(true); } } else if (held) { held = false; Clock.pause(false); } }   // ほかの板が止めていた時は、もどさない
@@ -165,9 +165,10 @@
   // 問題を出す前に呼ぶ。終わりの時刻を過ぎていたら、夜の画面にして待つ（大人が延ばしたら、そこから続く）
   X.turn = function () { if (!on && (free() || st().left > 0)) return null; var p = new Promise(function (ok) { waits.push(ok); }); lock(); return p; };
   ['pointerdown', 'pointerup', 'pointercancel'].forEach(function (k) { root.addEventListener(k, function () { finger = k === 'pointerdown'; touched = Date.now(); if (finger) mark(); }, true); });
+  root.addEventListener('keydown', mark, true);
   // 休みの木（yasu.js）のために、最後にさわった時刻と、1時間より長くさわらなかった間を残す。夜の画面・紙を撮るページは数えない
   function mark() { if (on || MODE === 'cam' || D.querySelector('.yrd')) return; try { var n = now(), k = JSON.parse(localStorage.getItem('kids_yasu')) || {}; if (k.t && n - k.t < 10000 && n >= k.t) return; if (k.t && n - k.t >= 60 * MIN) k.r = (k.r || []).concat([[k.t, n]]).slice(-12); k.t = n; localStorage.setItem('kids_yasu', JSON.stringify(k)); } catch (e) {} }
-  X.now = now;
+  X.now = now; X.touch = mark;                     // touch＝コントローラーで遊んでいる時に pad.js が呼ぶ
   if (st().left <= 0) show(false);               // 夜に開いた時は、読みこむ前から夜の画面
   tick(); clock(); setInterval(tick, 1000); setInterval(clock, 10 * MIN); D.addEventListener('visibilitychange', function () { if (!D.hidden) { asked = 0; tick(); clock(); } }); root.addEventListener('pageshow', tick);
 })(typeof window === 'undefined' ? globalThis : window);
