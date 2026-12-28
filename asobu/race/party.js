@@ -103,7 +103,7 @@
     // 先に終わった人は、待っている間 自分の画面で練習走行（本人 2026-12-28「問題に時間がかかる子が責められないように」）。まだの人の車は スタートの所で止まったまま
     var free = false; P.drill = function () { return free && P.stage === 'ask'; };
     function drill() { if (free || seats.every(function (s) { return s.fin; })) return; var id = my; A.drill().then(function (ok) { if (!ok || id !== my || P.stage !== 'ask') return; free = true; seats.forEach(function (s, i) { if (s.fin) loose(i); }); }, function () {}); }
-    function loose(i) { hudOld[i] = {}; panes[i].classList.add('dr'); panes[i].innerHTML = hudHtml(i) + F('<p class="rc-dl">練習《れんしゅう》。そろったらスタート</p>'); }
+    function loose(i) { hudOld[i] = {}; panes[i].classList.add('dr'); panes[i].innerHTML = hudHtml(i) + '<p class="rc-dl">れんしゅう中</p>'; }
     function begin() {
       var id = ++my; free = false; keep(); levels(); cpu = []; lits = seats.map(function () { return [0, 0, 0, 0, 0, 0]; }); seats.forEach(function (s) { s.log = []; s.re = []; s.at = 0; s.fin = false; s.used = {}; s.right = 0; s.rec = s.lv === 'me'; }); A.clear(); A.mode('ask'); build('ask'); box.appendChild(A.bk(stop)); gap(); if (seats.length === 3) box.insertAdjacentHTML('beforeend', F('<p class="rc-n4"><span>1人《ひとり》3問《もん》。<br>正解《せいかい》すると、門《もん》が光《ひか》る！</span></p>')); seats.forEach(function (s, i) { next(i); }); A.prepare().then(function () { if (id === my) layout(); }, function () {});
     }

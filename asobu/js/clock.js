@@ -93,6 +93,9 @@
       else if (k === 'heal') seq([523, 659, 880, 1047], 0.07, 0.2, 'sine', 0.12);
       else if (k === 'dig') { noise(0.09, 0.35, 900); tone(180, 0, 0.08, 'square', 0.05, 90); }
       else if (k === 'get') seq([784, 1175], 0.07, 0.14, 'triangle', 0.13);
+      else if (k === 'coin') { tone(1319, 0, 0.07, 'square', 0.05); tone(1976, 0.06, 0.32, 'square', 0.055); tone(3951, 0.06, 0.2, 'sine', 0.03); }   // チャリン
+      else if (k === 'stone') { tone(300, 0, 0.12, 'sine', 0.2, 760); noise(0.04, 0.14, 1800); tone(1568, 0.09, 0.16, 'triangle', 0.07); }   // ポン
+      else if (k === 'item') { tone(520, 0, 0.1, 'sine', 0.16, 900); tone(1175, 0.08, 0.16, 'triangle', 0.09); }
       else if (k === 'put') { noise(0.05, 0.25, 500); tone(240, 0, 0.09, 'triangle', 0.16, 160); }
       else if (k === 'win') seq([523, 659, 784, 1047], 0.09, 0.2, 'square', 0.07);
       else if (k === 'friend') seq([523, 659, 784, 1047, 784, 1047, 1319], 0.11, 0.24, 'square', 0.07);
