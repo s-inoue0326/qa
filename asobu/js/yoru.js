@@ -111,7 +111,7 @@
   }
   function soon(n, w) {                             // 10分前・3分前のお知らせ。遊びは止めない。さわる所の邪魔もしない
     var o = D.getElementById('yrs'), a = n === 0, y = w !== 'waku', t = y ? (a ? 'もうすぐ よるだよ' : 'もう よるに なるよ') : a ? 'もうすぐ おやすみの じかん' : 'もう おやすみの じかん'; if (o) o.remove(); o = el('<div id="yrs" role="status">' + (y ? MOON : '') + '<div>' + t + '<small>' + (a ? 'あと すこしで おしまい' : 'いまの ぶんで おしまい') + '</small></div></div>');
-    H.appendChild(o); setTimeout(function () { o.remove(); }, 9000); if (!(root.speechSynthesis && speechSynthesis.speaking)) say(t + (a ? '。あと すこしで、おしまい。' : '。いまの ぶんで、おしまい。'));   // 問題を読んでいる途中なら、声は重ねない
+    H.appendChild(o); setTimeout(function () { o.remove(); }, 9000); if (!(root.speechSynthesis && speechSynthesis.speaking) && !D.querySelector('.jgo')) say(t + (a ? '。あと すこしで、おしまい。' : '。いまの ぶんで、おしまい。'));   // 問題を読んでいる途中なら、声は重ねない
   }
 
   // ---- 夜の画面 ----

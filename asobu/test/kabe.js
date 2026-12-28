@@ -16,7 +16,7 @@ is('紙の問題が無い日', [K.has([r('a:0', 0, { sim: 1 })]), K.has([r('a:0'
   var pw = require(process.env.PLAYWRIGHT || 'playwright'), MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg' };
   var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, function (e, b) { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); }); await new Promise(function (ok) { srv.listen(0, ok); });
   var br = await pw.chromium.launch(), url = 'http://127.0.0.1:' + srv.address().port;
-  for (var z of [['iPad縦', 768, 1024], ['iPad横', 1080, 810], ['スマホ小', 360, 640], ['スマホ横', 740, 360]]) {
+  for (var z of [['iPad縦', 768, 1024], ['iPad横', 1080, 810], ['スマホ小', 360, 640], ['スマホ横', 740, 360], ['スマホ横小', 667, 375], ['スマホ横大', 844, 390]]) {
     var cx = await br.newContext({ viewport: { width: z[1], height: z[2] }, hasTouch: true, acceptDownloads: true }), p = await cx.newPage(); p.setDefaultTimeout(25000); p.on('pageerror', function (e) { bad++; console.log('ERR', e.message); });
     await p.clock.setSystemTime(new Date().setHours(12, 0, 0, 0)); await p.addInitScript(function () { window.PR = 0; window.print = function () { window.PR++; }; }); await p.goto(url + '/asobu/'); await p.waitForSelector('#go');
     await p.evaluate(async function (AFTER) {
