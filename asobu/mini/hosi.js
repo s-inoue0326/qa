@@ -74,7 +74,7 @@
     // 土台のカメラの後に、空へ向ける分を まぜる
     function eye(cm) {
       if (cm.hosi) return; cm.hosi = 1; var f = cm.tick; cm.tick = function (dt, x) {
-        f(dt, x); var cam = X.cam, was = vu; vu = Math.max(0, Math.min(1, vu + (V ? dt : -dt) * (X.still ? 9 : 1.5))); if (V) { V.t += dt; keepD = V.d; keepS = V.k === 'antares' ? -2 : 1.3; keepF = V.fov; if (cam.aspect < 0.8) keepF = Math.min(104, 2 * 57.3 * Math.atan(Math.tan(V.fov * 0.44 / 57.3) / cam.aspect)); var sm = Math.hypot(A.pad_x || 0, A.pad_y || 0); if (sm < 0.2) V.arm = 1; if (V.t > V.sec || V.arm && sm > 0.5 && V.t > (V.k === 'toki' ? 7 : 3)) shut(); }   // 早く閉じられるのは、一度 指をはなした後だけ（歩いて ふんだ指のままでは 閉じない）
+        f(dt, x); if (HK.on) { sky.g.position.set(p.x, 0, p.z); HK.cam(X.cam); return; } var cam = X.cam, was = vu; vu = Math.max(0, Math.min(1, vu + (V ? dt : -dt) * (X.still ? 9 : 1.5))); if (V) { V.t += dt; keepD = V.d; keepS = V.k === 'antares' ? -2 : 1.3; keepF = V.fov; if (cam.aspect < 0.8) keepF = Math.min(104, 2 * 57.3 * Math.atan(Math.tan(V.fov * 0.44 / 57.3) / cam.aspect)); var sm = Math.hypot(A.pad_x || 0, A.pad_y || 0); if (sm < 0.2) V.arm = 1; if (V.t > V.sec || V.arm && sm > 0.5 && V.t > (V.k === 'toki' ? 7 : 3)) shut(); }   // 早く閉じられるのは、一度 指をはなした後だけ（歩いて ふんだ指のままでは 閉じない）
         sky.g.position.set(p.x, 0, p.z); var t = V || vu ? 1 : 0; if (V) { var a = V.l1 !== V.l0 ? Math.max(0, Math.min(1, (V.t - 1.3) / (V.sec - 2.900))) : 0; V.u = a; sky.set(V.l0 + (V.l1 - V.l0) * a); V.z.forEach(function (z) { var m = sky.z[z]; m.visible = true; m.material.opacity = Math.min(0.9, Math.max(0, V.t - 0.6)); }); }
         if (!V && was > 0 && vu === 0) wipe();
         if (!t || !keepD) { if (was > 0) { cam.fov = fov0; cam.updateProjectionMatrix(); } return; }
@@ -93,7 +93,7 @@
     // 星の台：8つの角のある 平たい星
     var SGEO = A.keep((function () { var s = new T3.Shape(), i; for (i = 0; i < 16; i++) { var r = i & 1 ? 0.76 : 1, a = i * Math.PI / 8; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } var g = new T3.ExtrudeGeometry(s, { depth: PH, bevelEnabled: false }); g.rotateX(-Math.PI / 2); return g; })());
     function setup(w, q) {
-      W = w; p = q; w.tm = 0; w.on = null; w.tg = {}; V = null; X.el.classList.remove('hz-v'); vu = 0; keepD = null; if (!box.isConnected) { X.hud.appendChild(box); X.hud.appendChild(here); } if (!w.q.seen) w.q.seen = {};
+      HK.stop(); W = w; p = q; w.tm = 0; w.on = null; w.tg = {}; V = null; X.el.classList.remove('hz-v'); vu = 0; keepD = null; if (!box.isConnected) { X.hud.appendChild(box); X.hud.appendChild(here); } if (!w.q.seen) w.q.seen = {};
       w.g.add(sky.g); if (sky.l == null) sky.set(C.lst([8, 7, 20])); w.lt = sky.l;
       w.pad = new T3.InstancedMesh(SGEO, PM, ST.length); w.glow = new T3.InstancedMesh(GG, GM, ST.length); w.glow.renderOrder = 2;
       ST.forEach(function (s, i) { MM.compose(new T3.Vector3(s.x, Y, s.z), QQ.identity(), new T3.Vector3(s.w * 1.08, 1, s.w * 1.08)); w.pad.setMatrixAt(i, MM); MM.compose(new T3.Vector3(s.x, Y + 0.06, s.z), QQ, new T3.Vector3(s.w * 5.2, 1, s.w * 5.2)); w.glow.setMatrixAt(i, MM); CC.set(C.col(s.b, s.m)[1]); w.pad.setColorAt(i, CC); w.glow.setColorAt(i, CC); var b = A.plate(s.x, Y, s.z, s.w * 1.8, s.w * 1.8, PH, function () { step(s); }, null); b.st = s; wa.on(b); if (/^x/.test(s.id)) A.hit(s.x, s.z, 0.9, function () { nagare(s); }, { y: Y, one: true }); }); w.g.add(w.pad, w.glow); w.pad.frustumCulled = w.glow.frustumCulled = false;
@@ -130,6 +130,13 @@
 
     // ---- 道案内：お題の広場に 着くまでは、床の ピンクの矢印と 高い光の柱で 広場へ ----
     var wa = root.ShimaWa(A), RING = ['sasori', 'natsu', 'kita', 'fuyu', 'tokei', 'go'], YM = A.keep(new T3.MeshBasicMaterial({ color: '#ff5f7f', fog: false, side: T3.DoubleSide })), YG = A.keep((function () { var l = [], i; for (i = 0; i < 3; i++) { var s = new T3.Shape(), y = i * 1.1; [[0, y + 0.8], [0.62, y + 0.1], [0.62, y - 0.3], [0, y + 0.36], [-0.62, y - 0.3], [-0.62, y + 0.1]].forEach(function (q, n) { s[n ? 'lineTo' : 'moveTo'](q[0], q[1]); }); l.push(s); } return new T3.ShapeGeometry(l).rotateX(-Math.PI / 2); })());
+    // 星の戦闘機（hosi_hiko.js）：2問めから、遠い広場へは ボタンで とんで行ける（歩いても よい）
+    var HK = root.HosiHiko(A, { C: C, geo: geo, read: read }), fb = document.createElement('button'); fb.className = 'nh-f hz-j'; fb.hidden = true; fb.innerHTML = X.F('<b>✈</b> 戦闘機《せんとうき》で とぶ'); ['pointerdown', 'touchstart', 'mousedown'].forEach(function (k) { fb.addEventListener(k, function (e) { e.stopPropagation(); }); }); fb.onclick = function (e) { e.stopPropagation(); fb.blur(); fly(); }; X.el.appendChild(fb);
+    function canFly() { var o = A.mode === 'play' && W ? cur() : null; return !!(o && o !== W.q.l[0] && !o.ok && !V && vu === 0 && !HK.on && !A.busy && p.on && far(o) && Math.hypot(p.x - hub(o)[0], p.z - hub(o)[2]) > C.A[C.Q[o.k].a].r + 5); }   // すぐ そこなら 歩く
+    function fly() {
+      if (!canFly()) return; var o = cur(), k = C.Q[o.k].a, c = C.A[k], w = W, dx = p.x - c.o[0], dz = p.z - c.o[1], l = Math.hypot(dx, dz) || 1, t = k === 'tokei' ? [BTN[0], BTN[2] + 2.4] : [c.o[0] + dx / l * (c.r - 3), c.o[1] + dz / l * (c.r - 3)]; fb.hidden = true; A.tip(''); p.vx = p.vz = 0; p.speed = 0;
+      HK.go(w, [p.x, p.z], t, k, S.lv === 'k' || S.lv === 'a', function () { if (W !== w) return; wa.still(); p.put(t[0], Y + 0.4, t[1], 0); A.cm.snap(0); X.msg(X.small ? 'とうちゃく！' : '到着《とうちゃく》！', 'ok dg', 1.6); X.snd('friend'); W.on = null; A.save(); });
+    }
     function hub(o) { var a = C.A[C.Q[o.k].a].o; return C.Q[o.k].a === 'tokei' ? [BTN[0], Y, BTN[2] + 2.4] : [a[0], Y, a[1]]; }
     function far(o) { return area() !== C.Q[o.k].a; }
     function help(o) { return o === W.q.l[0] ? 2 : C.help(S.lv, W.tm, o.n || 0); }   // さいしょの1問は 手本：どの学年も 答えの星に 光の柱
@@ -175,15 +182,16 @@
     // ---------------- 画面の札 ----------------
     var box = document.createElement('div'); box.className = 'nh'; box.innerHTML = '<div class="nh-c" aria-hidden="true"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="37" fill="#1a2358" stroke="#fffaf0" stroke-width="4"/><g class="hz"></g><g class="nh-a"><path d="M40 -5 54 15H26z" fill="#ff5f7f" stroke="#fff" stroke-width="2"/></g></svg></div><div class="nh-q"><p></p><small></small></div>';
     var here = document.createElement('div'); here.className = 'nh-h'; X.el.classList.add('mi-nh', 'mi-ks'); var arrow = box.querySelector('.nh-a'), PIC = box.querySelector('.hz'), P1 = box.querySelector('p'), P2 = box.querySelector('small'), lastA = '', lastH = '', lastQ = 0, lastZ = '';
-    function lead(o) { return V && V.k === 'toki' ? ['<b>オリオン座《ざ》</b>の 動《うご》き', '空《そら》を よく 見《み》て いよう'] : o.ok ? ['<b>' + C.Q[o.k].n + '</b>', V ? '空《そら》の どこに 見《み》えるか、見《み》て みよう' : '光《ひか》る たねを とろう'] : o.k === 'toki' && o.saw && !far(o) ? S.lv === 'k' ? ['<b>光《ひか》る はしらの え</b>を みよう', 'まえの 台《だい》の 上《うえ》で とまろう'] : ['<b>3時間後《じかんご》</b>の 絵《え》は どれ？', '答《こた》えの 絵《え》の 前《まえ》の 台《だい》で 止《と》まろう'] : C.lead(S.lv, o.k, help(o), area()); }
+    function lead(o) { if (canFly()) return [C.lead(S.lv, o.k, 0, null)[0], '歩《ある》いても、✈の ボタンで とんでも いいよ']; return V && V.k === 'toki' ? ['<b>オリオン座《ざ》</b>の 動《うご》き', '空《そら》を よく 見《み》て いよう'] : o.ok ? ['<b>' + C.Q[o.k].n + '</b>', V ? '空《そら》の どこに 見《み》えるか、見《み》て みよう' : '光《ひか》る たねを とろう'] : o.k === 'toki' && o.saw && !far(o) ? S.lv === 'k' ? ['<b>光《ひか》る はしらの え</b>を みよう', 'まえの 台《だい》の 上《うえ》で とまろう'] : ['<b>3時間後《じかんご》</b>の 絵《え》は どれ？', '答《こた》えの 絵《え》の 前《まえ》の 台《だい》で 止《と》まろう'] : C.lead(S.lv, o.k, help(o), area()); }
     // 札の絵：さがす星座の形（北が上）。答えの星は k・a・b だけ 大きく見せる
     function pic(o) {
       var q = C.Q[o.k], s = o.k + S.lv + !!o.ok; if (s === lastZ) return; lastZ = s; var ks = o.k === 'tri' ? C.TRI : Object.keys(C.D.S).filter(function (k) { return C.D.S[k][4] === q.z[0] || o.k === 'polaris' && C.D.S[k][4] === 'hokuto'; }), m = o.k === 'polaris' ? [190, 74] : C.mid(q.z), P = {}, x0 = 99, x1 = -99, y0 = 99, y1 = -99; ks.forEach(function (k) { var f = C.flat(m, C.D.S[k][0], C.D.S[k][1]); P[k] = f; x0 = Math.min(x0, f[0]); x1 = Math.max(x1, f[0]); y0 = Math.min(y0, f[1]); y1 = Math.max(y1, f[1]); });
       var sc = Math.min(46 / (x1 - x0), 46 / (y1 - y0)), h = '', tell = o === W.q.l[0] || S.lv === 'k' || S.lv === 'a' || o.ok || q.w || o.k === 'toki'; function X_(k) { return (40 + (P[k][0] - (x0 + x1) / 2) * sc).toFixed(1); } function Y_(k) { return (40 - (P[k][1] - (y0 + y1) / 2) * sc).toFixed(1); }
       LN.forEach(function (e) { if (P[e.a.id] && P[e.b.id] && (e.z === 'tri') === (o.k === 'tri') && !(o.k === 'polaris' && e.z === 'kogu' && !tell)) h += '<path d="M' + X_(e.a.id) + ' ' + Y_(e.a.id) + 'L' + X_(e.b.id) + ' ' + Y_(e.b.id) + '" stroke="#ffe98a" stroke-width="2"/>'; }); ks.forEach(function (k) { if (o.k === 'polaris' && !tell && C.D.S[k][4] === 'kogu') return; h += '<circle cx="' + X_(k) + '" cy="' + Y_(k) + '" r="' + (k === q.k && tell ? 5.5 : C.D.S[k][2] < 1.5 && (tell || o.k !== 'betel' && o.k !== 'rigel') ? 4 : 2.8) + '" fill="' + (tell || !q.k ? C.col(C.D.S[k][3])[1] : '#fff') + '"' + (k === q.k && tell ? ' stroke="#ff5f7f" stroke-width="2.500"' : '') + '/>'; }); PIC.innerHTML = h;
     }
+    function paint(a, b) { var h = X.F(a), g = X.F(b); if (P1.innerHTML !== h) P1.innerHTML = h; if (P2.innerHTML !== g) P2.innerHTML = g; var qb = box.offsetTop + box.offsetHeight + 8; if (qb !== lastQ) { lastQ = qb; X.el.style.setProperty('--qb', qb + 'px'); } }
     function show(o) {
-      var l = lead(o), h = X.F(l[0]), g = X.F(l[1]), s = ''; if (P1.innerHTML !== h) P1.innerHTML = h; if (P2.innerHTML !== g) P2.innerHTML = g; pic(o); var qb = box.offsetTop + box.offsetHeight + 8; if (qb !== lastQ) { lastQ = qb; X.el.style.setProperty('--qb', qb + 'px'); }
+      var l = lead(o), s = ''; fb.hidden = !canFly(); paint(l[0], l[1]); pic(o);
       if (!o.ok && !V && (far(o) || help(o) > 1)) { var a = far(o) ? W.via || hub(o) : goal(o); s = String(Math.round((Math.atan2(a[0] - p.x, -(a[2] - p.z)) + A.cm.yaw) / Math.PI * 180)); } if (s !== lastA) { lastA = s; arrow.style.display = s ? '' : 'none'; if (s) arrow.setAttribute('transform', 'rotate(' + s + ' 40 40)'); }
       var k = area(), t = V ? V.k === 'toki' ? 'よる <b>' + (8 + Math.floor((V.u || 0) * 3 + 0.02)) + '時《じ》</b>。オリオン座《ざ》の 動《うご》きを 見《み》よう' : V.say : k ? 'いま <b>' + C.A[k].n + '</b>' : ''; if (t !== lastH) { lastH = t; here.innerHTML = X.F(t); if (!V) { here.classList.remove('nw'); void here.offsetWidth; here.classList.add('nw'); } }
     }
@@ -191,7 +199,7 @@
 
     // ---------------- 1コマ ----------------
     function tick(dt, d, pad) {
-      X.el.classList.toggle('hz-b', !!V || area() === 'tokei'); eye(A.cm); A.pad_x = pad.x; A.pad_y = pad.y; W.idle = 0; var o = cur(), k = area(), fly = W.sp.some(function (s) { return s.a > 0; }); if (fly) W.up = true; else if (p.on) W.up = false;
+      X.el.classList.toggle('hz-b', !!V || area() === 'tokei'); eye(A.cm); if (HK.on) { if (A.mode === 'play') HK.tick(dt, pad); if (HK.on) { W.idle = 0; fb.hidden = true; paint(HK.t1, HK.t2); return true; } } A.pad_x = pad.x; A.pad_y = pad.y; W.idle = 0; var o = cur(), k = area(), fly = W.sp.some(function (s) { return s.a > 0; }); if (fly) W.up = true; else if (p.on) W.up = false;
       if (p.on && p.ride && p.ride.st && A.mode === 'play') trace(p.ride.st);
       A.cm.aim = W.up ? { yaw: 0, pitch: 1.12, dist: 15 } : k === 'tokei' ? { yaw: 0, pitch: 0.46, dist: X.w / X.h < 0.8 ? 21 : 13, x: TK[0], z: PL[0][2] - 2 } : k ? { yaw: 0, pitch: 0.74, dist: X.w / X.h < 0.8 ? 14 : 11.5 } : null;   // 地図の上では 北を上に、上のほうから見る
       if (!V && k && vu === 0) { var l = C.lst(o && C.Q[o.k].a === k ? C.when(o.k) : C.A[k].t), e = ((l - sky.l + 540) % 360 + 360) % 360 - 180; if (Math.abs(e) > 0.05) sky.set(sky.l + e * (1 - Math.exp(-dt * 1.2))); }
@@ -199,7 +207,7 @@
     }
     function tell(o) { var w = W; X.later(function () { if (W === w && cur() === o && !o.ok && A.mode === 'play') { if (X.small) { X.quiet(); X.read(); } box.classList.remove('nw'); void box.offsetWidth; box.classList.add('nw'); } }, W.last ? 2400 : 3200); }
     function spin(dt, t) {
-      var on = A.mode === 'play', o = on ? cur() : null; box.hidden = !on || !o; here.hidden = !on; if (!on && A.mode === 'menu') { A.cm.at = { x: 0, y: 4, z: -6, d: X.w / X.h < 1 ? 100 : 74 }; sky.g.position.set(0, 0, 0); } if (!on && V) { V = null; X.el.classList.remove('hz-v'); }
+      var on = A.mode === 'play', o = on ? cur() : null; box.hidden = !on || !o; here.hidden = !on || HK.on; if (!on || !o) fb.hidden = true; if (HK.on) o = null; if (!on && A.mode === 'menu') { A.cm.at = { x: 0, y: 4, z: -6, d: X.w / X.h < 1 ? 100 : 74 }; sky.g.position.set(0, 0, 0); } if (!on && V) { V = null; X.el.classList.remove('hz-v'); }
       var fr = o && !o.ok && !V && vu < 0.3 && far(o), b = fr || o && !o.ok && !V && vu < 0.3 && help(o) > 1; W.beam.visible = cone.visible = !!b; if (b) { var a = fr ? hub(o) : goal(o), h = fr ? 5 : 1; W.beam.scale.set(fr ? 1.8 : 1, h, fr ? 1.8 : 1); W.beam.position.set(a[0], a[1] + 3.500 * h, a[2]); BM.opacity = 0.32 + (X.still ? 0 : Math.sin(t * 3) * 0.1); cone.position.set(a[0], a[1] + 3 + (X.still ? 0 : Math.sin(t * 4) * 0.3), a[2]); cone.rotation.y = t * 2; } ways(dt, t, fr ? o : null);
       GM.opacity = 0.5 + (X.still ? 0 : Math.sin(t * 2) * 0.09); W.glow.visible = A.low < 2; W.five.visible = !!(o && o.k === 'polaris' && !o.ok && (S.lv === 'k' || S.lv === 'a' || S.lv === 'b' || help(o) > 1));
       // 3まいの絵は、空を見た後に 出てくる（先に立っていると、北から来た時に かべになって ボタンへ行けない）
@@ -207,7 +215,7 @@
       if (p) W.bt.visible = !V && !!o && o.k === 'toki' && vu < 0.3 && Math.hypot(BTN[0] - p.x, BTN[2] - p.z) > 2.4; if (p) Object.keys(W.tg).forEach(function (k) { var s = BY[k]; W.tg[k].visible = on && vu < 0.3 && Math.hypot(s.x - p.x, s.z - p.z) < 16 && W.tg[k].position.distanceTo(X.cam.position) > 4; });
     }
     function hand() { return null; }   // 止まれば 決まるので、ジャンプの手本は いらない
-    function say() { var o = cur(); if (!o) return 'ぜんぶ みつけた！'; var l = lead(o); return (l[0] + '。' + l[1] + '。').replace(/<[^>]*>/g, '').replace(/？。/g, '？'); }
-    return { ids: ID, puz: PUZ, gen: C.make, build: build, setup: setup, zones: {}, guide: function () { return ''; }, go: {}, tick: tick, spin: spin, hand: hand, say: say, cur: cur, goal: goal, area: area, BTN: BTN, PL: PL, BY: BY, look: look, get view() { return V; }, end: function () { wipe(); X.el.classList.remove('mi-nh', 'mi-ks', 'hz-b', 'hz-v'); X.el.style.removeProperty('--qb'); } };
+    function say() { if (HK.on) return (HK.t1 + '。' + HK.t2 + '。').replace(/<[^>]*>/g, '').replace(/([？！])。/g, '$1'); var o = cur(); if (!o) return 'ぜんぶ みつけた！'; var l = lead(o).map(function (t) { return t.replace('✈', 'ひこうき'); }); return (l[0] + '。' + l[1] + '。').replace(/<[^>]*>/g, '').replace(/？。/g, '？'); }
+    return { ids: ID, puz: PUZ, gen: C.make, build: build, setup: setup, zones: {}, guide: function () { return ''; }, go: {}, tick: tick, spin: spin, hand: hand, say: say, cur: cur, goal: goal, area: area, BTN: BTN, PL: PL, BY: BY, look: look, get view() { return V; }, hiko: HK, fly: fly, end: function () { wipe(); fb.remove(); HK.stop(); X.el.classList.remove('hz-f'); X.el.classList.remove('mi-nh', 'mi-ks', 'hz-b', 'hz-v'); X.el.style.removeProperty('--qb'); } };
   }
 })(window);

@@ -75,6 +75,14 @@
 .tc.walk [data-t=many]{display:none}
 @media (max-height:480px){.tc.tc-pl:not(.tc-mo) .tc-cam{bottom:calc(114px + var(--d))}}
 @media (max-width:760px){.tc-br em span{display:none}.tc-br em{padding-left:4px;margin-left:1px}.tc-br em svg{width:22px;height:22px}}
+/* 冒険と同じ表示（js/obi.js）。左にレベルとHP、右にヤギ。建てている間と、まとめて置く間は隠す */
+.tc.tc-ob{--oy:calc(78px + var(--t))}.tc .obi{position:absolute;left:calc(10px + var(--l));top:var(--oy);z-index:2}.tc .ygi.ob{right:calc(12px + var(--r));top:var(--oy);z-index:2}.tc:not(.walk) .obi,.tc:not(.walk) .ygi.ob,.tc.tc-mo .obi,.tc.tc-mo .ygi.ob,.tc .ygi.ob[hidden]{display:none}
+.tc.tc-ob.walk .tc-q{top:var(--oy);left:calc(18px + var(--l) + var(--ob))}.tc.tc-ob.walk .tc-g{left:calc(88px + var(--l) + var(--ob))}.tc.tc-ob.walk .tc-q[hidden]+.tc-g{left:calc(18px + var(--l) + var(--ob))}
+@media(max-width:1000px) and (min-height:481px){.tc.tc-ob.walk:not(.town){--oy:calc(152px + var(--t))}}
+@media(max-height:480px){.tc.tc-ob{--oy:calc(66px + var(--t))}.tc .obi>div:not(:first-of-type){display:none!important}}   /* 横向きのスマホでは、歩く輪に重なるので、主人公の分だけ */
+/* 高さの低い横向き（iPad を横にして、ブラウザの帯が出ている時など）：道具は2列にして、上の「ホーム」に重ねない */
+@media(min-width:561px) and (min-height:481px) and (max-height:719px){.tc:not(.walk) .tc-tool{grid-template-columns:auto auto}}
+@media(min-width:1001px) and (min-height:481px){.tc.tc-ob{--oy:calc(88px + var(--t))}}
 /* 建てる画面の題と、家から はなれすぎた時の「家へ もどる」 */
 .tc-ttl{position:absolute;left:calc(84px + var(--l));top:calc(12px + var(--t));height:48px;display:flex;align-items:center;gap:6px;padding:0 14px 0 8px;border-radius:14px;background:rgba(43,35,64,.86);color:#fff;font-size:20px;line-height:1.5;white-space:nowrap;z-index:2;pointer-events:none}.tc-ttl svg{width:30px;height:30px;flex:none}.tc.walk .tc-ttl,.tc.walk .tc-hb,.tc.tc-mo .tc-ttl{display:none!important}
 .tc .tc-hb{position:absolute;left:50%;top:calc(150px + var(--t));transform:translateX(-50%);display:flex;align-items:center;gap:8px;height:64px;padding:0 24px;font-size:23px;white-space:nowrap;background:#ffd84d;z-index:3}.tc-hb svg{width:36px;height:36px}.tc .tc-hb:active{transform:translate(-50%,3px)}
@@ -84,3 +92,4 @@
 @media(max-height:480px){.tc:not(.walk):not(.tc-mo) .tc-msg{font-size:15px;padding:4px 12px;top:calc(62px + var(--t))}}
 .tc.walk:not(.out) .ar-a{display:none}
 @media(max-width:700px){.tc .lt-b{flex-wrap:wrap;justify-content:center;width:max-content}}
+.tc.aim .ar-a{outline:6px solid #ffe14d;animation:tc-aim .45s infinite alternate}@keyframes tc-aim{to{outline-offset:5px}}@media(prefers-reduced-motion:reduce){.tc.aim .ar-a{animation:none}}

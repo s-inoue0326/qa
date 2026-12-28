@@ -12,7 +12,7 @@ var srv = http.createServer(function (q, r) { var js = /save\.js/.test(q.url); r
   await put(A, 's.coin=11'); is('開き直した後は保存できる', await load(A), 11);
   n = 0; B.evaluate(function () { return GameSave.check(s); }).catch(function () {}); await B.waitForTimeout(800); is('画面に戻った時に気づく', await B.evaluate(function () { return typeof s; }), 'undefined'); await load(B); is('同じなら何もしない', await B.evaluate(function () { return GameSave.check(s); }), false);
   // 前の版の画面（印が無い）が、古い状態で上書きした → 次の起動で写しから戻す
-  await A.evaluate(function () { return GameSave.putOf('main', { coin: 2, playSec: 20, at: Date.now() + 5 }); }); await A.reload(); await A.evaluate(function () { return GameSave.shade('main', { coin: 11, playSec: 50, sv: 1, at: 1 }); }); await A.evaluate(function () { return GameSave.heal(); }); is('前の版の上書きを戻す', [await load(A), await side('furui|main')], [11, 2]);
+  await A.evaluate(function () { return GameSave.putOf('main', { coin: 2, playSec: 20, at: Date.now() + 5 }); }); await A.reload(); await A.evaluate(function () { return GameSave.shade('main', { coin: 11, playSec: 50, sv: 1, at: 1 }); }); await A.evaluate(function () { return GameSave.heal(); }); is('前の版の上書きを戻す', [await load(A), await side('furui0|main')], [11, 2]);
   await A.evaluate(function () { return GameSave.putOf('main', { coin: 12, playSec: 60, at: Date.now() + 9 }); }); await A.evaluate(function () { return GameSave.heal(); }); is('前の版で先へ進んだ分は、そのまま', await load(A), 12);
   await A.evaluate(function () { return GameSave.clear(); }); await A.evaluate(function () { window.s = { coin: 0 }; return GameSave.put(s); }); is('消して始める', await load(A), 0);
   await br.close(); srv.close(); console.log(bad ? 'NG ' + bad : '全部 ok'); process.exit(bad ? 1 : 0);

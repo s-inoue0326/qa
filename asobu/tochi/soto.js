@@ -145,7 +145,7 @@
 
     // ---- モンスター：道のそばの材料（きのこ・水晶など）と 宝箱を まもっている（本人 12-28「そのままだと戦わずに逃げて勉強にならない」）----
     //  触れても 何も起きない。「たたく」で近くをたたくと 問題が1つ（tochi.js の fight）。答えるたびに体力がへり、0 で材料をくれる。はなれるのは自由だが、相手も材料もそのまま。主人公は けがをしない
-    var tex = {}; function art(f, go) { var t = tex[f.id]; if (t) return t.ok ? go(t) : t.l.push(go); t = tex[f.id] = { l: [go] }; var i = new Image(); i.onload = function () { var c = document.createElement('canvas'), m = Math.min(1, 256 / i.height), g; c.width = Math.round(i.width * m); c.height = Math.round(i.height * m); g = c.getContext('2d'); g.drawImage(i, 0, 0, c.width, c.height); t.t = new T3.CanvasTexture(c); t.t.colorSpace = T3.SRGBColorSpace; t.t.w = c.width / c.height; t.ok = 1; t.l.forEach(function (f) { f(t); }); }; i.src = f.img; }
+    var tex = {}; function art(f, go) { var t = tex[f.id]; if (t) return t.ok ? go(t) : t.l.push(go); t = tex[f.id] = { l: [go] }; var i = new Image(); i.onload = function () { var c = document.createElement('canvas'), m = Math.min(1, 256 / i.height), g; c.width = Math.round(i.width * m); c.height = Math.round(i.height * m); g = c.getContext('2d'); g.drawImage(i, 0, 0, c.width, c.height); t.t = new T3.CanvasTexture(c); t.t.colorSpace = T3.SRGBColorSpace; t.t.w = c.width / c.height; var px = g.getImageData(0, 0, c.width, c.height).data, y = 0, n = 0; for (n = 3; n < px.length; n += 16) if (px[n] > 120) { y = Math.floor(n / 4 / c.width); break; } t.up = 1 - y / c.height; t.ok = 1; t.l.forEach(function (f) { f(t); }); }; i.onerror = function () { delete tex[f.id]; t.l.forEach(function (f) { f(null); }); }; i.src = f.img; }   // up＝絵の中で、頭のてっぺんがある高さ（0〜1）
     function okay(x, z) { x = Math.floor(x); z = Math.floor(z); return Math.max(Math.abs(x), Math.abs(z)) > TOWN + 4 && Math.abs(x) < R - 6 && Math.abs(z) < R - 6 && top(x, z) >= 0 && !solid(C, x, top(x, z), z); }
     var BACK = 40, SEE = 46, foes = [], SPOT = !opt.fight ? [] : spots(C).map(function (q) { return Object.assign({ wait: 0 }, q); });   // BACK＝たおした後、もう一度出るまでの秒
     var BEAM = new T3.CylinderGeometry(0.35, 0.35, 9, 8, 1, true), BMAT = {}, BAR = [];
@@ -155,7 +155,7 @@
     function birth(p) {
       var l = opt.foes ? opt.foes(p.b) : []; if (!l.length) { p.wait = 5; return; } var f = { p: p, d: l[p.i % l.length], b: p.b, chest: p.chest, x: p.x, z: p.z, y: p.y, hp: HP, t: hash(p.i, 3, 5) * 9, a: 0, go: 0, hit: 0, die: 0, kx: 0, kz: 0 }; foes.push(f); p.f = f;
       if (!p.chest) { f.item = o.V.item(C.KEY[opt.gift[p.b]].id); f.item.scale.multiplyScalar(0.95); f.beam = new T3.Mesh(BEAM, beam(p.b)); f.beam.position.set(p.gx, p.gy + 4.5, p.gz); o.scene.add(f.item); o.scene.add(f.beam); }
-      art(f.d, function (t) { if (f.dead) return; f.s = root.Nakama3d.make({ T3: T3, data: null, tx: { idle: t.t, joy: t.t }, tall: p.chest ? 3 : 2.5, still: o.still }); o.scene.add(f.s.o); f.h = new T3.Sprite(new T3.SpriteMaterial({ map: bar(f.hp), transparent: true, depthTest: false })); f.h.scale.set(1.25, 0.35, 1); f.h.visible = false; o.scene.add(f.h); });
+      art(f.d, function (t) { if (f.dead) return; if (!t) { f.die = 1; f.p.wait = f.chest ? 1e9 : 60; return; } f.top = (f.chest ? 3 : 2.5) * t.up + 0.3; f.s = root.Nakama3d.make({ T3: T3, data: null, tx: { idle: t.t, joy: t.t }, tall: p.chest ? 3 : 2.5, still: o.still }); o.scene.add(f.s.o); f.h = new T3.Sprite(new T3.SpriteMaterial({ map: bar(f.hp), transparent: true, depthTest: false })); f.h.scale.set(1.25, 0.35, 1); f.h.visible = false; o.scene.add(f.h); });
     }
     function gone(f) { f.dead = 1; if (f.p.f === f) f.p.f = null; if (f.item) { o.scene.remove(f.item); f.item.children.forEach(function (m) { m.geometry.dispose(); }); o.scene.remove(f.beam); } if (f.s) { o.scene.remove(f.s.o); f.s.close(); o.scene.remove(f.h); f.h.material.dispose(); } }
     function live(f, q, dt) {
@@ -164,12 +164,14 @@
       if (see) { tx = q.x; tz = q.z; if (!f.saw) { f.saw = 1; o.snd('tap'); } v = d > 2.1 ? (o.small ? 1.6 : 2.2) : 0; } else { f.saw = 0; if ((f.go -= dt) < 0) { f.go = 1.4 + Math.random() * 2.2; f.a = Math.random() * 6.3; f.stop = Math.random() < 0.45; } tx = f.p.x + Math.cos(f.a) * leash * 0.7; tz = f.p.z + Math.sin(f.a) * leash * 0.7; v = f.stop ? 0 : 1; }
       if (opt.calm || o.still) v = 0; var ex = tx - f.x, ez = tz - f.z, e = Math.hypot(ex, ez), nx = f.x + f.kx * dt, nz = f.z + f.kz * dt; f.kx *= Math.exp(-dt * 8); f.kz *= Math.exp(-dt * 8); if (v && e > 0.1 && !f.hit) { nx += ex / e * Math.min(e, v * dt); nz += ez / e * Math.min(e, v * dt); }
       var b = Math.hypot(nx - f.p.x, nz - f.p.z); if (b > leash) { nx = f.p.x + (nx - f.p.x) / b * leash; nz = f.p.z + (nz - f.p.z) / b * leash; } if ((nx !== f.x || nz !== f.z) && okay(nx, nz) && Math.abs(top(Math.floor(nx), Math.floor(nz)) - f.y) < 1.2) { f.x = nx; f.z = nz; } f.y += (top(Math.floor(f.x), Math.floor(f.z)) - f.y) * Math.min(1, dt * 9);
-      if (f.s) { f.s.tick(dt, { x: f.x, y: f.y, z: f.z, floor: f.y, look: [q.x, q.z], joy: 0 }); f.s.tint(f.hit > 0 && !o.still && Math.floor(f.hit * 14) % 2 ? '#ff8a80' : day ? '#ffffff' : '#c9cff2'); f.h.visible = d < 11; f.h.position.set(f.x, f.y + (f.chest ? 3.5 : 3), f.z); } return false;
+      if (f.s) { f.s.tick(dt, { x: f.x, y: f.y, z: f.z, floor: f.y, look: [q.x, q.z], joy: 0 }); f.s.tint(f.hit > 0 && !o.still && Math.floor(f.hit * 14) % 2 ? '#ff8a80' : day ? '#ffffff' : '#c9cff2'); f.h.visible = d < 11; f.h.position.set(f.x, f.y + f.top, f.z); } return false;
     }
     // たたいた時に当たる相手（いちばん近い1体）。向きは見ない
     S.hit = function (q) { var b = null, bd = 2.9; foes.forEach(function (f) { var d = Math.hypot(f.x - q.x, f.z - q.z); if (f.s && !f.die && d < bd && Math.abs(f.y - q.y) < 2.6) { bd = d; b = f; } }); return b; };
     // 体力を n へらす。0 になったら true（煙になって消え、しばらくしてまた出る）
     S.hurt = function (f, n, q) { var d = Math.hypot(f.x - q.x, f.z - q.z) || 1; f.hp = Math.max(0, f.hp - n); f.hit = 0.5; f.kx = (f.x - q.x) / d * 5; f.kz = (f.z - q.z) / d * 5; if (f.h) f.h.material.map = bar(f.hp); o.V.puff(f.x + C.W / 2 - 0.5, f.y + C.BASE + 0.8, f.z + C.D / 2 - 0.5, '#ffe14d', f.hp ? 6 : 16); if (f.hp) return false; f.die = 0.001; f.p.wait = f.chest ? 1e9 : BACK; return true; };
+    // 問題やお知らせが出ている間も、たおれた相手は消し、たたかれた動きは続ける
+    S.idle = function (dt, q) { foes = foes.filter(function (f) { if (!f.die && !f.hit || !live(f, q, dt)) return true; gone(f); return false; }); };
     // 宝箱に まだ番をしている相手がいるか
     S.guard = function (k) { return SPOT.some(function (p) { return p.chest === k && !p.won && p.wait <= 0; }); };
     S.HP = HP;
