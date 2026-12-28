@@ -106,11 +106,11 @@
     var v = $('cvv'), w = v.videoWidth, h = v.videoHeight; if (CAM !== me || me.busy || Date.now() < me.hush || !me.eye.live || !w || v.readyState < 2) return; if (room() <= 0) return hud('いちどに 撮れるのは ' + MAX + 'まいまで');
     // 枠は目安。見つかったり見えなくなったりしても、0.9秒は前の枠を残し、少しずつ動かす（ちらつかせない）。紙が止まっていれば、1〜2回見失っても数え直さない
     var g = Scan.gray(v, w, h, 200), f = WAKU && Scan.live(g), l = look(g), now = Date.now(), calm = me.l && gap(l, me.l) < 7, near = f && me.q && Scan.move(f.q, me.q) < 0.03; if (Math.max.apply(null, l) < 8) { me.q = null; me.n = 0; $('cvp').setAttribute('points', ''); return hud('暗くて 見えないよ'); } me.l = l;   // 真っ黒な絵を「ページをめくった」と見ない（つながった後に、同じ紙をもう一度撮らないように）
-    if (!WAKU) { $('cvs').classList.add('osu'); if (me.last && gap(l, me.last) > 9) me.last = null; return hud(me.last ? 'とれた！ つぎの ページを うつしてね' : ask1().replace('うつしてね', 'うつして、まるいボタンを おしてね')); }
+    if (!me.last || gap(l, me.last) <= 9) me.off = 0; else if (!me.off) me.off = now; else if (now - me.off > 700) me.last = null;   // ページをめくった・紙を動かした。カメラが戻った時に明るさが一瞬変わるだけの事もあるので、0.7秒続いた時だけ
+    if (!WAKU) { $('cvs').classList.add('osu'); return hud(me.last ? 'とれた！ つぎの ページを うつしてね' : ask1().replace('うつしてね', 'うつして、まるいボタンを おしてね')); }
     if (f) { me.n = calm && near ? me.n + 1 : 0; me.q = near ? me.q.map(function (p, i) { return [(p[0] + f.q[i][0]) / 2, (p[1] + f.q[i][1]) / 2]; }) : f.q; me.at = now; } else if (!calm || now - me.at > 900) { me.q = null; me.n = 0; } f = me.q && { q: me.q };
     if (f || me.last) me.no = now; $('cvs').classList.toggle('osu', now - me.no > 2000);
     $('cvo').setAttribute('viewBox', '0 0 ' + w + ' ' + h); $('cvp').setAttribute('points', f ? f.q.map(function (p) { return Math.round(p[0] * w) + ',' + Math.round(p[1] * h); }).join(' ') : ''); $('cvp').setAttribute('stroke-width', Math.max(w, h) / 160);
-    if (me.last && gap(l, me.last) > 9) me.last = null;   // ページをめくった・紙を動かした
     if (me.last) return hud(SEL === 'new' && shot() === 1 ? '表紙が とれた！ つぎは 中のページだよ' : 'とれた！ つぎの ページを うつしてね'); hud(f ? 'そのまま 動かさないでね' : now - me.no > 2000 ? '下の まるいボタンで 撮れるよ' : ask1()); if (me.n >= 4) snap(me, true);
   }
   function sharp(c) { var g = Scan.gray(c, c.width, c.height, 700), s = 0, w = g.w; for (var i = w + 1; i < g.g.length - w - 1; i += 2) { var d = 4 * g.g[i] - g.g[i - 1] - g.g[i + 1] - g.g[i - w] - g.g[i + w]; s += d * d; } return s; }

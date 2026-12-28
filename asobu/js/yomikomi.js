@@ -128,6 +128,7 @@
     load: async function () { if (J) return J; var o = await Pack.get('yomu').catch(function () {}); if (J) return J; if (!o || !o.p || !o.p.length || o.end || Date.now() - o.at > OLD) return null; J = o; soon(); return J; },
     add: async function (b, w, h, sel) { var k = 'to' + hex(8), p = { id: 't' + day().slice(2).replace(/-/g, '') + hex(3), rid0: k, rid: k, st: 'wait', raw: null, sel: sel || '' }, a = await b.arrayBuffer(); B[k] = { b: a, w: w, h: h }; J.p.push(p); await Pack.put('yomu:' + k, B[k]).catch(function (e) { console.error(e); }); await keep(); go(); return p; },
     drop: function (p) { p.st = 'off'; p.f = null; Pack.del('yomu:' + p.rid0).catch(function () {}); delete B[p.rid0]; keep(); tell(); },
+    out: function (p) { if (!/^(ok|play)$/.test(p.st)) return Yomu.drop(p); p.st = 'off'; p.fin = 1; keep(); tell(); },   // もう済んだ紙。並びからは外すが、写真は残す（PDFで保存できるように）
     list: function () { return J ? J.p.filter(function (p) { return p.st !== 'off'; }) : []; },
     keep: keep,
     left: function () { return Yomu.list().filter(function (p) { return p.st === 'wait'; }).length; },
@@ -140,7 +141,7 @@
     redo: function (p) { p.rd = (p.rd || 0) + 1; p.st = p.rd > 2 ? 'ng' : 'wait'; if (p.rd > 2) p.why = '問題を出せませんでした。'; keep(); go(); },
     img: async function (p) { var x = await photo(p); return x ? URL.createObjectURL(new Blob([x.b], { type: 'image/jpeg' })) : ''; },
     end: async function () { if (!J) return; J.end = 1; await keep(); J = null; },      // 終わり。写真は、次に撮るまで残す（PDFで保存できるように）
-    shots: async function () { var o = J || await Pack.get('yomu').catch(function () {}), l = (o && o.p || []).filter(function (p) { return p.st !== 'off'; }), r = []; for (var i = 0; i < l.length; i++) { var x = B[l[i].rid0] || await Pack.get('yomu:' + l[i].rid0); if (x) r.push(x); } return r; }
+    shots: async function () { var o = J || await Pack.get('yomu').catch(function () {}), l = (o && o.p || []).filter(function (p) { return p.st !== 'off' || p.fin; }), r = []; for (var i = 0; i < l.length; i++) { var x = B[l[i].rid0] || await Pack.get('yomu:' + l[i].rid0); if (x) r.push(x); } return r; }
   };
   root.Yomu = Yomu;
 })(this);

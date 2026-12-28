@@ -4,6 +4,7 @@
 (function (root) {
   'use strict';
   function pick(l) { return l[Math.floor(Math.random() * l.length)]; }
+  function pics(l, all, f, n) { return l.map(function (k) { return { a: f(k), w: mix(all.filter(function (x) { return x !== k; })).slice(0, 3).map(f), k: k, n: n(k) }; }); }
   function mix(l) { l = l.slice(); for (var i = l.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = l[i]; l[i] = l[j]; l[j] = t; } return l; }
   function kana(s) { return s.replace(/[一-龥々]+《([^》]+)》/g, '$1'); }
   function bare(s) { return s.replace(/《[^》]*》/g, ''); }
@@ -107,14 +108,26 @@
         }; });
       });
     }
+    // 小さい子は、字を読んで選ばない。記号と国旗は「○○の きごうは どれ？」と声で聞いて、絵で選ぶ。ほかの島は、絵と声の1問（X.toi）
+    function kid(n) {
+      var l = A.W.q.l.filter(function (o) { return A.W.found[o.r]; }).map(function (o) { return o.k; }), P;
+      if (id === 'machi') { P = root.MachiCore.P; return mix(pics(l, Object.keys(P), function (k) { return pic(root.MachiCore.svg(k)); }, function (k) { return kana(P[k][3]); })).slice(0, n).map(function (o) { return { k: 'e' + o.k, q: '「' + o.n + '」の きごうは どれ？', a: o.a, w: o.w, full: '「' + o.n + '」の きごうは これ' }; }); }
+      if (id === 'sekai') { P = root.SekaiCore; var fl = P.P.map(function (_, i) { return i + 1; }).slice(0, P.FLAGS); return mix(pics(l.filter(function (k) { return k <= P.FLAGS; }), fl, flag, function (k) { return kana(P.name(k)); })).slice(0, n).map(function (o) { return { k: 'e' + o.k, q: '「' + o.n + '」の はたは どれ？', a: o.a, w: o.w, full: '「' + o.n + '」の はたは これ' }; }); }
+      return [];
+    }
+    async function quizKid() {
+      var l = kid(2), n = 0, ok = 0, i, r; for (i = 0; i < l.length; i++) { n++; if (await ask(l[i], i + 1, l.length)) ok++; } if (n) return { ok: ok, n: n };
+      for (i = 0; i < 2; i++) { r = await X.toi(); if (!r) break; n++; if (r.ok) ok++; } return { ok: ok, n: n };
+    }
     async function quiz() {
+      if (X.small) return quizKid();
       var n = X.small ? 2 : 3, l = choose(all(), n, A.W.q.om), ng = [], ok = 0; if (!l.length) return { ok: 0, n: 0 };
       for (var i = 0; i < l.length; i++) if (await ask(l[i], i + 1, l.length)) ok++; else ng.push(l[i]);
       if (ng.length === 1 && l.length > 1 && ng[0] === l[l.length - 1]) ng.unshift(l[0]);   // 答えを見た すぐ後に同じ問いだと 思い出す練習に ならないので、合った問いを 1つ はさむ
       for (i = 0; i < ng.length; i++) await ask(ng[i], 0, 0, true);
       return { ok: ok, n: l.length };
     }
-    return { world: world, got: got, tick: tick, quiz: quiz, all: all, A: A, spot: spot, get chest() { return chest; } };
+    return { world: world, got: got, tick: tick, quiz: quiz, kid: kid, all: all, A: A, spot: spot, get chest() { return chest; } };
   }
   root.Omoi = { make: make, chizu: chizu, kusa: kusa, hosi: hosi, machi: machi, choose: choose, four: four, kana: kana, HOSI: HOSI }; if (typeof module !== 'undefined') module.exports = root.Omoi;
 })(typeof window === 'undefined' ? globalThis : window);
