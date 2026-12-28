@@ -135,7 +135,7 @@
       W.ts.forEach(function (s) { if (s.a > 0.5 && !s.z) { s.z = 1; for (var i = 0; i < 8; i++) X.dot(s.m.position.x, 4.2, s.m.position.z, Math.cos(i) * 3, 3 + i % 3, Math.sin(i) * 3, 0.2, i % 2 ? '#fff3a0' : '#ffffff', 0.8); } if (s.a < 0.3) s.z = 0; });
       if (p) { var lv = level(); Object.keys(W.tg).forEach(function (k) { var a = pos(k); W.tg[k].visible = on && C.P[k][3] === lv && Math.hypot(a[0] - p.x, a[2] - p.z) < 13 && W.tg[k].position.distanceTo(X.cam.position) > 4; }); }
     }
-    function free() { var o = cur(); return !!(W && !A.busy && !A.tipOn && !(p.ride && p.ride.f) && !(o && o.ok && !W.seeds[o.r])); }   // 「問題の間」（js/aida.js）が問題を出してよい時か。説明を読んでいる間・答えの台の上・たねが出る前は 出さない
+    function free() { var o = cur(); return !!(W && !A.busy && !wa.yomu() && !(p.ride && p.ride.f) && !(o && o.ok && !W.seeds[o.r])); }   // 「問題の間」（js/aida.js）が問題を出してよい時か。説明を読んでいる間・答えの台の上・たねが出る前は 出さない
     function hand() { return null; }   // 止まれば 決まるので、ジャンプの手本は いらない
     function say() { var o = cur(); if (!o) return 'ぜんぶ みつけた！'; var l = lead(o); return (l[0] + '。' + l[1] + '。').replace(/<[^>]*>/g, '').replace(/？。/g, '？'); }
     function kn(s) { return X.small ? C.kana(s) : s; }

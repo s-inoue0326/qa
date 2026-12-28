@@ -205,7 +205,7 @@
       if (!X.still && !A.low && Math.random() < dt * 5) X.dot((Math.random() - 0.5) * 10, 22, -70 + Math.random() * 3, 0.5, 2.4, 0, 0.9, Math.random() < 0.5 ? '#a89ca6' : '#c9bfc6', 3.5, -0.1);
     }
     function yane() { W.yn.forEach(function (o) { var a = p && Math.abs(p.x - o.r[0]) < 3.6 && p.z < o.r[2] + 2 && p.z > o.r[2] - 6; o.m.material = a ? YM : X.mat; }); }
-    function free() { return !!(W && !A.busy && !A.tipOn && !(p.ride && p.ride.f) && !p.ride && !burn && !(W.zone === 'funseki' && !W.found.funseki && !safe(p.x, p.z)) && !(W.rk && W.rk.length)); }   // 「問題の間」（js/aida.js）が問題を出してよい時か。説明を読んでいる間・答えの台の上・たねが出る前は 出さない。マグマの上の岩・ふん石の中も 出さない
+    function free() { return !!(W && !A.busy && !wa.yomu() && !(p.ride && p.ride.f) && !p.ride && !burn && !(W.zone === 'funseki' && !W.found.funseki && !safe(p.x, p.z)) && !(W.rk && W.rk.length)); }   // 「問題の間」（js/aida.js）が問題を出してよい時か。説明を読んでいる間・答えの台の上・たねが出る前は 出さない。マグマの上の岩・ふん石の中も 出さない
     function hand() { if (W.zone === 'hiyasu' && !done('hiyasu') && Math.hypot(p.x - TK[0], p.z - TK[2]) < 3.2) { var e = X.el.querySelector('.ar-a'); return e ? { k: 'atk', el: e, say: '青《あお》い ボタンで たたこう' } : null; } return W.zone === 'kakou' ? undefined : null; }
     function say() { var o = cur(); if (!o) return 'ぜんぶ みつけた！'; var l = lead(o); return (l[0] + '。' + l[1] + '。').replace(/<[^>]*>/g, '').replace('？。', '？ '); }
     function Z(z0, z1, pitch, dist, x) { return { in: function () { return p.z < z1 && p.z > z0; }, aim: Object.assign({ yaw: 0, pitch: pitch, dist: dist }, x || {}) }; }
