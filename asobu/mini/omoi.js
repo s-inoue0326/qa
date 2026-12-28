@@ -42,7 +42,7 @@
     var P = C.P, NM = function (k) { return o && o.small ? P[k][3] : P[k][0]; }, out = [];
     l.forEach(function (k) {
       var g = C.R.filter(function (r) { return r[1].indexOf(k) >= 0; })[0][1], w = P[k][5].concat(mix(g.filter(function (x) { return x !== k && P[k][5].indexOf(x) < 0; })), mix(Object.keys(P).filter(function (x) { return x !== k && g.indexOf(x) < 0 && P[k][5].indexOf(x) < 0; }))).slice(0, 3).map(NM), a = NM(k);
-      out.push({ k: 'kigou' + k, g: 'kigou', pic: C.svg(k), q: 'この 記号《きごう》は 何《なに》？', a: a, w: w, full: 'この 記号《きごう》は ' + a }); if (!(o && o.small)) out.push({ k: 'moto' + k, g: 'moto', q: '「' + P[k][1] + '」の 記号《きごう》は どれ？', a: a, w: w, full: P[k][0] + 'は、' + C.moto(k) });
+      out.push({ k: 'kigou' + k, g: 'kigou', pic: C.svg(k), q: 'この 記号《きごう》は 何《なに》？', a: a, w: w, full: 'この 記号《きごう》は ' + a }); if (!(o && o.small)) out.push({ k: 'moto' + k, g: 'moto', q: '『' + P[k][1] + '』の 記号《きごう》は どれ？', a: a, w: w, full: P[k][0] + 'は、' + C.moto(k) });
     }); return out;
   }
 

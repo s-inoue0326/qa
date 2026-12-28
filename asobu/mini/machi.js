@@ -6,7 +6,7 @@
     load: ['shima'], size: [-36, 37, 12, -27, 30], start: [0.5, 2, 22.5], far: 46, sky: ['#5bbcf4', '#dff5ff'], sea: ['#46b4ea', '#2f97d8'], isle: isle,
     //    1 砂 2・3 草 4・5・6 土 7・8 道 9 橋 10 田の水 11 田の土 12・13 畑の土 14・15 石垣 16・17 広場 18 校庭
     pal: ['', '#f0deb0', '#93d67a', '#a2dd88', '#a9764c', '#8f603c', '#7a5033', '#c6c2cf', '#bab6c5', '#b98552', '#8fcdea', '#b08a5c', '#a9764c', '#96653e', '#b3afa9', '#9c9892', '#f3ddbb', '#f9ead0', '#ecd6a2'] };
-  root.Mini.add('machi', function (X) { D.start = X.w / X.h < 0.8 ? [0.5, 2, 21.6] : [0.5, 2, 22.5]; return root.ShimaBase(X, D); });
+  root.Mini.add('machi', function (X) { if (X.small) D = Object.assign({}, D, { intro: 'ひだりで あるく。ここだと おもったら、だいの うえで とまろう' }); D.start = X.w / X.h < 0.8 ? [0.5, 2, 21.6] : [0.5, 2, 22.5]; return root.ShimaBase(X, D); });
 
   function isle(A) {
     var X = A.X, T3 = X.T3, C = root.MachiCore, S = A.S, W = null, p = null, ID = C.R.map(function (r) { return r[0]; }), PUZ = {}, KS = Object.keys(C.P); ID.forEach(function (k) { PUZ[k] = 1; }); A.seedPart = A.P[0].seed;
@@ -131,7 +131,7 @@
       o.ok = 1; var a = pos(k); X.msg((X.small ? N[3] : N[0]) + '！', 'ok dg', 1.7); X.snd('get'); [523, 659, 784].forEach(function (f, i) { X.later(function () { X.tone(f, 0.3, 0.12, 'triangle'); }, i * 110); }); X.burst(a[0], a[1] + 2, a[2] - 0.9, 34, 6); A.tip(kn(teach(k)), 9, true); W.on = null; A.save(); read(); var w = W; X.later(function () { if (W === w && !W.found[o.r]) pop(o, true); }, 1900);
     }
     // たね：台の左どなり（台の上だと すぐ取れて 教える文が消える。前だと 台で かくれる）。高さは そこの地面に合わせる
-    function tane(k) { var a = pos(k), x = a[0] - 1.6, z = a[2] + 0.75; return [x, A.top(Math.floor(x), Math.floor(z)), z]; }
+    function tane(k) { var a = pos(k), x = a[0] - 1.6, z = AT[k][1] + 2.85; return [x, A.top(Math.floor(x), Math.floor(z)), z]; }
     function pop(o, y) { var a = tane(o.k); A.seed(o.r, a[0], a[1] + 0.2, a[2], y); }
     function goal(o) { return o.ok ? tane(o.k) : pos(o.k); }   // 光の柱・矢印・地図の丸の先。正解の後は たね
 
@@ -141,7 +141,7 @@
     X.el.appendChild(btn); ['pointerdown', 'touchstart', 'mousedown'].forEach(function (k) { btn.addEventListener(k, function (e) { e.stopPropagation(); }); }); btn.onclick = function (e) { e.stopPropagation(); btn.blur(); map(); };
     X.el.classList.add('mi-nh', 'mi-ks', 'mi-mc'); var needle = box.querySelector('.nh-n'), north = box.querySelector('.nh-t'), arrow = box.querySelector('.nh-a'), KG = box.querySelector('.mc-k'), P1 = box.querySelector('p'), P2 = box.querySelector('small'), lastA = '', lastQ = 0, lastK = ''; arrow.style.display = 'none';
     var wa = root.ShimaWa(A); function hlp(o) { return o.ok || o === W.q.l[0] ? 2 : C.help(S.lv, W.tm, o.n || 0); }   // さいしょの1問は 手本：どの学年も 光の柱
-    function lead(o) { if (o.ok) return ['<b>' + (S.lv === 'k' ? C.P[o.k][3] : C.P[o.k][0]) + '</b>', '光《ひか》る たねを とろう']; var a = pos(o.k), n = W.way; if (!n || n[0] !== o || W.tm - n[2] > 1.5) n = W.way = [o, C.dir(p.x, p.z, a[0], a[2], S.lv === 'b'), W.tm]; return C.lead(S.lv, o.k, hlp(o), n[1]); }
+    function lead(o) { if (o.ok) return ['<b>' + (S.lv === 'k' ? C.P[o.k][3] : C.P[o.k][0]) + '</b>', X.small ? 'ひかる たねを とろう' : '光《ひか》る たねを とろう']; var a = pos(o.k), n = W.way; if (!n || n[0] !== o || W.tm - n[2] > 1.5) n = W.way = [o, C.dir(p.x, p.z, a[0], a[2], S.lv === 'b'), W.tm]; return C.lead(S.lv, o.k, hlp(o), n[1]); }
     function look(o) {
       if (lastK !== o.k) { lastK = o.k; KG.innerHTML = C.svg(o.k); } var l = lead(o), h = X.F(l[0]), g = X.F(l[1]); if (P1.innerHTML !== h) P1.innerHTML = h; if (P2.innerHTML !== g) P2.innerHTML = g; var qb = box.offsetTop + box.offsetHeight + 8; if (qb !== lastQ) { lastQ = qb; X.el.style.setProperty('--qb', qb + 'px'); }
       var y = A.cm.yaw / Math.PI * 180, s = Math.round(y) + '|'; if (hlp(o) > 1) { var a = goal(o); s += Math.round(Math.atan2(a[0] - p.x, -(a[2] - p.z)) / Math.PI * 180 + y); } if (s === lastA) return; lastA = s; needle.setAttribute('transform', 'rotate(' + Math.round(y) + ' 40 40)'); north.setAttribute('transform', 'rotate(' + -Math.round(y) + ' 40 9)'); var u = s.split('|')[1]; arrow.style.display = u ? '' : 'none'; if (u) arrow.setAttribute('transform', 'rotate(' + u + ' 40 40)');
