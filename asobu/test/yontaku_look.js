@@ -3,7 +3,7 @@
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/asobu_yontaku', bad = 0;
 fs.mkdirSync(OUT, { recursive: true }); var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.css': 'text/css' };
 var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, function (e, b) { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });
-var SIZE = (process.env.SIZES || '810x1010,810x1080,1080x810,820x1180,1180x820,390x844,360x640,667x375,844x390').split(',');
+var SIZE = (process.env.SIZES || '810x1010,810x1080,1080x810,820x1180,1180x820,1024x650,390x844,412x780,360x640,667x375,844x390').split(',');
 function ng() { if (++bad < 60) console.log.apply(console, ['NG'].concat([].slice.call(arguments))); }
 (async function () {
   await new Promise(function (ok) { srv.listen(0, ok); }); var url = 'http://127.0.0.1:' + srv.address().port + '/asobu/', br = await pw.chromium.launch();
@@ -17,7 +17,7 @@ function ng() { if (++bad < 60) console.log.apply(console, ['NG'].concat([].slic
     await p.reload(); await p.click('#go'); await p.waitForTimeout(400); if (await p.locator('.ov .list').count()) await p.locator('.list button').nth(1).click(); await p.waitForSelector('#fd,.skip'); if (await p.locator('.skip').count()) await p.click('.skip'); await p.waitForSelector('#fd'); await p.waitForTimeout(500); for (var i = 0; i < 8 && await p.locator('.talk').count(); i++) { await p.locator('.talk').click({ timeout: 900 }).catch(function () {}); await p.waitForTimeout(250); }
     await p.waitForFunction(function () { return window.Walk && Walk.now && document.querySelector('#fd') === Walk.now.canvas; });
     await p.evaluate(function () { return fetch('data/field.json').then(function (r) { return r.json(); }).then(function (F) { var e = F.ev.filter(function (x) { return x.id === 'n3b'; })[0], q = e.after || e.at; Walk.now.go(q[0], q[1], e); Clock.boost = 8; }); });
-    for (i = 0; i < 200 && !await p.locator('.cmd [data-q]').count(); i++) { if (await p.locator('.talk').count()) await p.locator('.talk').click({ timeout: 500 }).catch(function () {}); else if (await p.locator('.cmd [data-m]:not([disabled])').count()) await p.locator('.cmd [data-m]:not([disabled])').first().click({ timeout: 500 }).catch(function () {}); else if (await p.locator('.ov .go').count()) await p.locator('.ov .go').first().click({ timeout: 500 }).catch(function () {}); await p.waitForTimeout(80); }
+    for (i = 0; i < 500 && !await p.locator('.cmd [data-q]').count(); i++) { if (await p.locator('.talk').count()) await p.locator('.talk').click({ timeout: 500 }).catch(function () {}); else if (await p.locator('.cmd [data-m]:not([disabled])').count()) await p.locator('.cmd [data-m]:not([disabled])').first().click({ timeout: 500 }).catch(function () {}); else if (await p.locator('.ov .go').count()) await p.locator('.ov .go').first().click({ timeout: 500 }).catch(function () {}); await p.waitForTimeout(80); }
     if (!await p.locator('.cmd [data-q]').count()) { ng(z, '問題が出ない'); return cx.close(); }
     // ui.js の put() と同じ形で、いろいろな問題を入れて見る
     await p.evaluate(function () {

@@ -476,74 +476,93 @@ button:has(>.bkn){display:inline-flex;flex-direction:column;align-items:center;j
 @media (max-height:500px) and (orientation:landscape){.snb+.cmd .g4.g3:is(.sm,.md):has(>:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.snb+.cmd .g4.g3:is(.sm,.md):has(>:nth-child(4)) button{min-height:48px}}
 @media (max-width:600px),(max-height:500px){.chb .cho:has(em):has(>:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.chb .cho:has(em):has(>:nth-child(4)) button{height:20cqh;min-height:44px}.chb .cho:has(em):has(>:nth-child(4)) em{font-size:min(7cqw,12cqh)}}
 @media (max-height:500px) and (orientation:landscape){.chb .cho:has(em):has(>:nth-child(4)) button{height:auto;min-height:0}.chb .cho:has(em):has(>:nth-child(4)) em{font-size:min(4.4cqw,17cqh)}}
+/* 今日のニュース（js/jiji.js） */
+.jj ruby{ruby-align:center}.jj{width:min(94vw,680px);max-height:94vh;overflow:auto;-webkit-overflow-scrolling:touch}.jj-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 48px 6px 0;font-size:17px;color:var(--sub)}.jj-h b{color:#b85400}
+.jj h2{margin:0 0 10px;font-size:26px;line-height:1.55;text-align:center}.jj p{margin:0 0 8px;font-size:20px;line-height:1.85}
+.jj-b{display:flex;gap:16px;align-items:flex-start}.jj-s{flex:1;min-width:0}.jj-f{margin:0 0 10px;flex:0 1 44%;min-width:0}.jj-f img{display:block;width:100%;max-height:44vh;object-fit:contain;border-radius:8px}.jj-f figcaption{font-size:11px;line-height:1.4;font-weight:400;color:var(--sub);margin-top:4px;word-break:normal;overflow-wrap:anywhere}
+.jj-w{border-left:8px solid #4c9bf5;background:#eaf4ff;border-radius:6px;padding:8px 12px;margin:4px 0 10px;font-size:18px;line-height:1.75}.jj-w b{margin-right:12px;color:#1d4f86}
+.jj-a{display:flex;gap:10px;align-items:center;background:#fff;border:3px solid var(--line);border-radius:14px;padding:8px 14px;margin-bottom:14px;font-size:20px;line-height:1.7}.jj-a i{font-style:normal;font-size:32px}.jj-a small{display:block;color:var(--sub);font-size:15px}
+.jj-s.sm p{font-size:26px;text-align:center}.jj:has(.sm) .jj-f img{max-height:42vh}.jj-q{font-size:32px;text-align:center;background:#fff;border:3px dashed var(--line);border-radius:14px;padding:14px;margin-bottom:14px;line-height:1.7}
+@media(max-width:600px){.jj-b{flex-direction:column;align-items:stretch}.jj-f{flex:none}.jj-f img{max-height:26vh;width:auto;max-width:100%;margin:0 auto}.jj-f figcaption{text-align:center}.jj h2{font-size:22px}.jj p{font-size:18px}.jj-a{font-size:18px}.jj-s.sm p{font-size:23px}}
+.jj-t{display:flex;align-items:center;gap:12px;margin-bottom:14px}.jj-t>img{width:104px;height:104px;object-fit:contain;flex:none;transform:scale(1.5)}.jj-h{min-height:40px}.jj-h b,.jj-h span{white-space:nowrap}.jj>.row.c{position:sticky;bottom:-14px;background:var(--pap);padding:6px 0}.jj-t div{flex:1;min-width:0;background:#fff;border:3px solid var(--line);border-radius:14px;padding:10px 16px;font-size:24px;line-height:1.85}
+.jj-w.one{font-size:23px;padding:14px 18px;margin-bottom:16px}.jj-w.one b{display:block;font-size:30px}.jj-c{display:flex;gap:12px;justify-content:center}.jj-c button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 8px;font-size:21px;line-height:1.7}.jj-c i,.jj-r i{font-style:normal;font-size:64px;line-height:1.2}
+.jj-r{display:flex;align-items:center;justify-content:center;gap:16px;background:#fff;border:3px solid #2f9e5b;border-radius:14px;padding:8px 14px;margin-bottom:10px;font-size:28px;line-height:1.7}.jj>.jj-y{text-align:center;margin-bottom:12px}.jj:has(.jj-t) .jj-f{text-align:center}.jj:has(.jj-t) .jj-f img{max-height:36vh}
+@media(max-width:600px){.jj-h{font-size:14px;gap:6px}.jj-t img{width:72px;height:72px}.jj-t div{font-size:19px;padding:8px 12px}.jj p,.jj h2,.jj-t div,.jj-w,.jj-a div,.jj-r b{word-break:normal;word-break:auto-phrase;line-break:strict}.jj-c{flex-direction:column}.jj-c button{flex:none;flex-direction:row;justify-content:flex-start;gap:14px;padding:6px 16px;font-size:20px}.jj-c i{font-size:42px}.jj-r{font-size:23px}.jj-w.one{font-size:20px}}
+@media(max-width:600px) and (max-height:700px){.jj:has(.jj-t) .jj-f img{max-height:26vh}.jj-t{margin-bottom:8px}}@media(max-height:480px){.jj-a{padding:4px 12px;margin-bottom:6px;font-size:17px;line-height:1.5}.jj-r{padding:2px 14px;margin-bottom:4px;font-size:21px}.jj>.jj-y{margin-bottom:4px;font-size:16px;line-height:1.6}.jj-h{margin:0 48px 2px 44px;font-size:15px}.jj-t{margin-bottom:6px}.jj:has(.jj-t) .jj-f{margin-bottom:4px}.jj:has(.jj-t) .jj-f img{max-height:25vh}.jj-t div{font-size:18px;line-height:1.7}.jj-t img{width:64px;height:64px}.jj-c i,.jj-r i{font-size:36px}.jj h2{font-size:20px;margin-bottom:4px}}
+@media (min-height:501px) and (max-height:760px) and (orientation:landscape){.arena+.cmd:has(.g3>:nth-child(3)){min-height:270px}.arena+.cmd:has(.chb){min-height:276px}.arena+.cmd:has(.g3>:nth-child(3)) .g4.g3{gap:8px 10px}}
+@media (max-width:600px) and (min-height:701px) and (max-height:900px) and (orientation:portrait){.arena+.cmd:has(.qn):has(.g3>:nth-child(3)){min-height:380px}.arena+.cmd:has(.qn):has(.g3.xs){min-height:416px}.arena+.cmd:has(.qn) .g4.g3{gap:8px}}
 </style>
 </head>
 <body>
 <div id="app"></div>
-<script src="js/kagi.js?v=112"></script><script src="js/yoru.js?v=112" data-m="main"></script>
-<script src="js/kakudai.js?v=112"></script>
-<script src="js/engine.js?v=112"></script>
-<script src="js/naoshi.js?v=112"></script>
-<script src="js/grow.js?v=112"></script>
-<script src="js/wild.js?v=112"></script>
-<script src="js/sagashi.js?v=112"></script>
+<script src="js/kagi.js?v=113"></script><script src="js/yoru.js?v=113" data-m="main"></script>
+<script src="js/kakudai.js?v=113"></script>
+<script src="js/engine.js?v=113"></script>
+<script src="js/naoshi.js?v=113"></script>
+<script src="js/grow.js?v=113"></script>
+<script src="js/wild.js?v=113"></script>
+<script src="js/sagashi.js?v=113"></script>
 
-<script src="js/core.js?v=112"></script>
-<script src="js/save.js?v=112"></script>
-<script src="js/pixel.js?v=112"></script>
-<script src="js/clock.js?v=112"></script>
-<script src="js/field.js?v=112"></script>
-<script src="js/tiles.js?v=112"></script>
-<script src="js/walk.js?v=112"></script>
-<script src="js/fx.js?v=112"></script>
-<script src="js/dress.js?v=112"></script>
-<script src="js/music.js?v=112"></script>
-<script src="js/story.js?v=112"></script>
-<script src="js/quiz.js?v=112"></script>
-<script src="js/kyouka.js?v=112"></script>
-<script src="js/pack.js?v=112"></script>
-<script src="js/memo.js?v=112"></script>
-<script src="js/memo_sasoi.js?v=112"></script>
-<script src="js/taberu.js?v=112"></script>
-<script src="js/hantei.js?v=112"></script>
-<script src="js/yomikomi.js?v=112"></script>
-<script src="js/hint.js?v=112"></script>
-<script src="js/hintbox.js?v=112"></script>
-<script src="js/dungeon.js?v=112"></script>
-<script src="js/cave.js?v=112"></script>
-<script src="js/pad.js?v=112"></script>
-<script src="js/build.js?v=112"></script>
-<script src="js/kanji.js?v=112"></script>
-<script src="js/write.js?v=112"></script>
-<script src="js/ruby.js?v=112"></script>
-<script src="js/yomi.js?v=112"></script>
-<script src="js/eoto.js?v=112"></script>
-<script src="js/kiroku.js?v=112"></script>
-<script src="js/a4.js?v=112"></script>
-<script src="js/insatsu.js?v=112"></script><script src="js/kabe.js?v=112"></script>
-<script src="js/bunseki.js?v=112"></script>
-<script src="js/san.js?v=112"></script>
-<script src="js/chiisai.js?v=112"></script>
-<script src="js/keikaku.js?v=112"></script>
-<script src="js/annai.js?v=112"></script>
-<script src="js/densetsu.js?v=112"></script>
-<script src="js/yubi.js?v=112"></script>
-<script src="js/seicho.js?v=112"></script>
-<script src="js/koushin.js?v=112"></script>
-<script src="js/namae.js?v=112"></script>
-<script src="js/enkaku.js?v=112"></script>
-<script src="js/shisei.js?v=112"></script>
-<script src="js/ochi.js?v=112"></script>
-<script src="js/rimocon.js?v=112"></script>
+<script src="js/core.js?v=113"></script>
+<script src="js/save.js?v=113"></script>
+<script src="js/pixel.js?v=113"></script>
+<script src="js/clock.js?v=113"></script>
+<script src="js/field.js?v=113"></script>
+<script src="js/tiles.js?v=113"></script>
+<script src="js/walk.js?v=113"></script>
+<script src="js/fx.js?v=113"></script>
+<script src="js/dress.js?v=113"></script>
+<script src="js/music.js?v=113"></script>
+<script src="js/story.js?v=113"></script>
+<script src="js/quiz.js?v=113"></script>
+<script src="js/kyouka.js?v=113"></script>
+<script src="js/pack.js?v=113"></script>
+<script src="js/memo.js?v=113"></script>
+<script src="js/memo_sasoi.js?v=113"></script>
+<script src="js/taberu.js?v=113"></script>
+<script src="js/hantei.js?v=113"></script>
+<script src="js/yomikomi.js?v=113"></script>
+<script src="js/hint.js?v=113"></script>
+<script src="js/hintbox.js?v=113"></script>
+<script src="js/dungeon.js?v=113"></script>
+<script src="js/cave.js?v=113"></script>
+<script src="js/pad.js?v=113"></script>
+<script src="js/build.js?v=113"></script>
+<script src="js/kanji.js?v=113"></script>
+<script src="js/write.js?v=113"></script>
+<script src="js/ruby.js?v=113"></script>
+<script src="js/yomi.js?v=113"></script>
+<script src="js/eoto.js?v=113"></script>
+<script src="js/kiroku.js?v=113"></script>
+<script src="js/a4.js?v=113"></script>
+<script src="js/insatsu.js?v=113"></script><script src="js/kabe.js?v=115"></script>
+<script src="js/bunseki.js?v=113"></script>
+<script src="js/san.js?v=113"></script>
+<script src="js/chiisai.js?v=113"></script>
+<script src="js/keikaku.js?v=113"></script>
+<script src="js/annai.js?v=113"></script>
+<script src="js/densetsu.js?v=113"></script>
+<script src="js/yubi.js?v=113"></script>
+<script src="js/seicho.js?v=113"></script>
+<script src="js/koushin.js?v=113"></script>
+<script src="js/namae.js?v=113"></script>
+<script src="js/enkaku.js?v=113"></script>
+<script src="js/shisei.js?v=113"></script>
+<script src="js/ochi.js?v=113"></script>
+<script src="js/rimocon.js?v=113"></script>
+<script src="js/tameru.js?v=113"></script>
+<script src="js/karuku.js?v=113"></script>
+<script src="js/takibi.js?v=113"></script>
 <script src="race/parts.js?r=14"></script>
 <script src="tochi/core.js?t=3"></script>
-<script src="js/mise.js?v=112"></script>
-<script src="js/honmon_core.js?v=112"></script>
-<script src="js/honmon.js?v=112"></script>
-<script src="js/hon.js?v=112"></script>
-<script src="js/neru.js?v=112"></script>
-<script src="js/yasu.js?v=112"></script>
-<script src="js/ui.js?v=112"></script>
+<script src="js/mise.js?v=113"></script>
+<script src="js/honmon_core.js?v=113"></script>
+<script src="js/honmon.js?v=113"></script>
+<script src="js/hon.js?v=113"></script>
+<script src="js/neru.js?v=113"></script>
+<script src="js/yasu.js?v=113"></script>
+<script src="js/jiji.js?v=113"></script>
+<script src="js/ui.js?v=113"></script>
 <script>/* 夕方6時10分の自動印刷（seicho/ の #auto）と、夜の終わり（延ばした日はその時刻）の前後は、控えを短い間で送る */window.HikaeGap = function () { var d = new Date(), m = d.getHours() * 60 + d.getMinutes(); var g = window.Yoru && Yoru.get ? Yoru.get() : {}, e = g.today && g.today < 1440 ? g.today : g.end || 1080; return m >= 1050 && m <= 1105 || m >= 1190 && m <= 1215 || m >= e - 30 && m <= e + 15 ? 3 : 10; };</script>
 <script src="../hikae/hikae.js?v=5" data-gap="10" async></script>
 </body>

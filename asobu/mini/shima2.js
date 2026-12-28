@@ -2,7 +2,7 @@
 //  さがす4つ＝道の先・かまくらの中・ふき上がる湯の先の岩・流れる氷の先の島。なぞ4つ＝てんびん・氷すべり・雪のつみき・すずの うた
 (function (root) {
   'use strict';
-  var D = { id: 'shima2', name: 'ゆきの アイランド', go: 'ゆきの ぼうけん！', good: 'ゆきの ぼうけん 大《だい》せいこう！', load: ['shima2', '../race/m/props.glb', 'shima'], size: [-25, 37, 17, -25, 25], start: [2.5, 2, 18.5], far: 42, sky: ['#6f9be8', '#dcebff'], sea: ['#3f97d6', '#2f7fc4'],
+  var D = { id: 'shima2', name: 'ゆきの アイランド', go: 'ゆきの ぼうけん！', good: 'ゆきの ぼうけん 大《だい》せいこう！', load: ['shima2', '../race/m/props.glb', 'shima'], size: [-25, 37, 17, -25, 25], start: [2.5, 2, 18.5], boss: 'シロガルド', town: { ie: [12, -0.5], ana: [-14, -7.4], mise: [-1.2, 16.2] }, pad: function (a) { return a[3].pad; }, far: 42, sky: ['#6f9be8', '#dcebff'], sea: ['#3f97d6', '#2f7fc4'],
     pal: ['', '#a9d3ee', '#d6e5fa', '#c5d8f5', '#94b4e4', '#8296c6', '#7084b6', '#9ed6f0', '#84c5e8'], isle: isle };
   root.Mini.add('shima2', function (X) { return root.ShimaBase(X, D); });
   function isle(A) {
