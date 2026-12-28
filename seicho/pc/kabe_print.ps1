@@ -36,6 +36,12 @@ try {
   if ($n -eq 0) { Tell '今日の壁の紙はありません' "宿題の紙を解いた記録が、今日は届いていません（最後に届いたのは $($o.seen)）。"; if (-not $Test) { Set-Content $mark '0' }; exit }
   if ($Dry) { "dry: $n"; exit }
   if (-not $Printer) { $Printer = (Get-CimInstance Win32_Printer -Filter 'Default=TRUE').Name }
+  # 紙切れなどの時は送らない（ためておかない）。18:10 に1回だけ知らせ、20:10 にもう一度見て、直っていれば刷る
+  $bad = 'PaperOut|PaperJam|Offline|DoorOpen|NoToner'; $told = Join-Path $dir "told_$day.txt"; $st = [string](Get-Printer -Name $Printer).PrinterStatus
+  if ($st -match $bad) {
+    if (Test-Path $told) { Log "まだ刷れない（$st）" } else { Set-Content $told $st; Tell '壁の紙を印刷できません' "プリンターが刷れない状態です（$(if ($st -match 'PaperOut') { '用紙切れ' } else { $st })）。夜8時10分までに直ると、$n 枚が自動で出ます。" }
+    exit 1
+  }
   # 印刷：A4 に、縦横の比を変えずに、紙の刷れる範囲いっぱいで
   Add-Type -AssemblyName System.Drawing
   $img = @($o.pages | ForEach-Object { [Drawing.Image]::FromStream((New-Object IO.MemoryStream(, [Convert]::FromBase64String($_)))) }); if ($Max -gt 0) { $img = @($img | Select-Object -First $Max) }
@@ -46,7 +52,11 @@ try {
       $m = $img[$script:k]; $r = $e.PageSettings.PrintableArea; $z = [Math]::Min($r.Width / $m.Width, $r.Height / $m.Height); $w = $m.Width * $z; $h = $m.Height * $z
       $e.Graphics.InterpolationMode = 'HighQualityBicubic'; $e.Graphics.DrawImage($m, [single](($r.Width - $w) / 2), [single](($r.Height - $h) / 2), [single]$w, [single]$h); $script:k++; $e.HasMorePages = $script:k -lt $img.Count })
   $pd.Print(); if (-not $Test) { Set-Content $mark $img.Count }   # 送った時点で印を付ける（後で電源が入った時に二重に出ないように）
-  # 4分待っても残っていたら、プリンター側で止まっている
-  for ($s = 0; $s -lt 24; $s++) { Start-Sleep 10; $j = @(Get-PrintJob -PrinterName $Printer | Where-Object { $_.DocumentName -eq "nobiru_biru_$day" }); if (-not $j.Count) { break } }
-  if ($j.Count) { Tell '壁の紙が、プリンターで止まっています' "$($img.Count)枚を送りましたが、まだ出ていません。プリンターの電源・紙・インクを確かめてください。直ると、そのまま出ます。" } else { Tell '壁の紙を印刷しました' "$($img.Count)枚です。壁の紙を貼りかえてください。" }
+  # 4分待っても終わらなければ、取り消して知らせる。刷り終わった物を待ちに残すプリンターもあるので、「印刷済み」で紙切れでなければ終わりとみなす
+  $left = @()
+  for ($s = 0; $s -lt 24; $s++) {
+    Start-Sleep 10; $st = [string](Get-Printer -Name $Printer).PrinterStatus
+    $left = @(Get-PrintJob -PrinterName $Printer | Where-Object { $_.DocumentName -eq "nobiru_biru_$day" -and -not ([string]$_.JobStatus -match 'Printed|Complete' -and $st -notmatch $bad) }); if (-not $left.Count) { break }
+  }
+  if ($left.Count) { $left | Remove-PrintJob -ErrorAction SilentlyContinue; Set-Content $told $st; Tell '壁の紙が途中で止まりました' "$($img.Count)枚を送りましたが、最後まで出ませんでした（$st）。残りは取り消しました。「お子さんの成長」の画面から、あとで印刷できます。" } else { Tell '壁の紙を印刷しました' "$($img.Count)枚です。壁の紙を貼りかえてください。" }
 } catch { Tell '壁の紙を印刷できませんでした' $_.Exception.Message; exit 1 } finally { $mx.ReleaseMutex() }
