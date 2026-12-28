@@ -47,7 +47,7 @@
   function one(t, me) {                          // 1つ読む。終わりの知らせが来ない端末のために、長さから見た時間でも進む
     return new Promise(function (done) {
       var en = /[A-Za-z]{2}/.test(t) && !/[ぁ-んァ-ヶ\u4e00-\u9fff]/.test(t), u = new SpeechSynthesisUtterance(t), end = false, f = function () { if (!end) { end = true; clearInterval(tm); done(); } }, t0 = Date.now(), max = 2500 + t.length * 420;
-      u.lang = en ? 'en-US' : 'ja-JP'; u.rate = Yomi.rate; if (root.Sound && Sound.low) u.volume = 0.6; u.onend = u.onerror = f; keep = u;   // keep＝読んでいる間に片づけられて止まるのを防ぐ
+      u.lang = en ? 'en-US' : 'ja-JP'; u.rate = Yomi.rate; u.volume = !root.Sound ? 0.5 : Sound.low ? 0.8 : 1;   /* Sound があれば、clock.js が全体の声の割合をかける */ u.onend = u.onerror = f; keep = u;   // keep＝読んでいる間に片づけられて止まるのを防ぐ
       var tm = setInterval(function () { if (me !== no || Date.now() - t0 > max) f(); }, 120); if (speechSynthesis.paused) speechSynthesis.resume(); speechSynthesis.speak(u);
     });
   }

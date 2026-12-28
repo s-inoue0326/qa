@@ -51,7 +51,7 @@
   function say(t) {
     if (O && O.voice && !O.voice()) return Promise.resolve(); if (root.Yomi && Yomi.say) { X.talk = true; try { return Yomi.say(t); } finally { X.talk = false; } }   // 夜の画面の間は、ここからの声だけを通す（yomi.js）
     if (!root.speechSynthesis || !root.SpeechSynthesisUtterance) return Promise.resolve();
-    return new Promise(function (ok) { try { var u = new SpeechSynthesisUtterance(t); u.lang = 'ja-JP'; u.rate = 0.9; u.onend = u.onerror = ok; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { ok(); } });
+    return new Promise(function (ok) { try { var u = new SpeechSynthesisUtterance(t); u.lang = 'ja-JP'; u.rate = 0.9; if (!root.Sound) u.volume = 0.5; u.onend = u.onerror = ok; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { ok(); } });
   }
   function wait(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
   var MOON = '<svg class="yrm" viewBox="0 0 100 100" aria-hidden="true"><path d="M44 8h28v8h8v8h8v44h-8v12h-8v8H34v-8H22v-8h20v-8h12V56h8V28h-8v-8H44z" fill="#ffe58a"/><path d="M62 28h6v28h-6zM54 56h8v8h-8z" fill="#f6cf5a"/></svg>';
