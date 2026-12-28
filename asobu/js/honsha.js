@@ -3,7 +3,7 @@
 //   HonSha.live()                … この端末で、四角を重ねるカメラを出すか
 //   HonSha.camera({ t, ic })     … カメラの画面。撮った canvas か、やめた時は null。'ng' はカメラを開けなかった時
 //   HonSha.load(file)            … 写真 → canvas（長い辺 1600 まで）。だめなら 'photo'・'blank' の Error
-//   HonSha.adjust(canvas, o)     … 四角の角を直す画面 → { q } | 're' 撮り直す | null やめる
+//   HonSha.adjust(canvas, { q, live }) … 四隅を合わせる画面（yosumi.js）→ { q } | 're' 撮り直す | 'off' 外から閉じた | null やめる
 //   HonSha.cut(canvas, q)        … 四角の中だけを、まっすぐな表紙にする（長い辺 480。本だなの写真の大きさ）
 //   HonSha.jpg(canvas, edge)     … 送るための JPEG（base64）
 (function (root) {
@@ -55,21 +55,11 @@
     });
   };
 
-  // ---- 角を直す ---- 指で押した所にいちばん近い角が動く。何もしなければ、見つけた四角のまま
+  // ---- 角を直す ---- 宿題・教材と同じ画面（yosumi.js）。合っていれば1回押すだけ。o.live()＝呼んだ画面がまだ出ているか（変わったら閉じる）
   H.adjust = function (c, o) {
-    var f = o.q ? { q: o.q } : root.Scan.cover(c, c.width, c.height), q = f ? f.q.map(function (p) { return p.slice(); }) : [[0.1, 0.08], [0.9, 0.08], [0.9, 0.92], [0.1, 0.92]];
-    var b = el('<div class="ov mid"><div class="panel hon-p hs-a"><h2>' + (f ? '表紙に合っているかな？' : '丸を、本のかどに合わせてね') + '</h2><div class="hs-w"><svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"><path fill="rgba(10,16,40,.55)" fill-rule="evenodd"/><polygon fill="none" stroke="#ffe14d" stroke-width="3" vector-effect="non-scaling-stroke"/></svg><i></i><i></i><i></i><i></i></div><p class="sub">' + (f ? 'ずれていたら、丸を指で動かせるよ。' : '指で動かせるよ。') + '</p><div class="row c"><button class="go" data-ok data-ic="⭕">これでいい</button><button data-re data-ic="📷">撮り直す</button><button data-no data-ic="✋">やめる</button></div></div></div>');
-    var w = b.querySelector('.hs-w'), dots = w.querySelectorAll('i'), pa = w.querySelector('path'), pl = w.querySelector('polygon'), now = -1; w.insertBefore(c, w.firstChild); w.style.setProperty('--r', c.width / c.height); document.body.appendChild(b);
-    function put() { var s = q.map(function (p) { return Math.round(p[0] * 1000) + ' ' + Math.round(p[1] * 1000); }); pa.setAttribute('d', 'M0 0H1000V1000H0ZM' + s.join('L') + 'Z'); pl.setAttribute('points', s.join(' ')); q.forEach(function (p, i) { dots[i].style.left = p[0] * 100 + '%'; dots[i].style.top = p[1] * 100 + '%'; }); } put();
-    function at(e) { var r = w.getBoundingClientRect(); return [Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)), r]; }
-    w.addEventListener('touchstart', function (e) { e.preventDefault(); }, { passive: false });
-    w.addEventListener('pointerdown', function (e) { if (now >= 0) return; var p = at(e), k = 0, m = 1e9; q.forEach(function (z, i) { var d = Math.hypot((z[0] - p[0]) * p[2].width, (z[1] - p[1]) * p[2].height); if (d < m) { m = d; k = i; } }); now = k; w.pid = e.pointerId; try { w.setPointerCapture(e.pointerId); } catch (x) {} dots[k].classList.add('on'); q[k] = p.slice(0, 2); put(); });
-    w.addEventListener('pointermove', function (e) { if (now < 0 || e.pointerId !== w.pid) return; q[now] = at(e).slice(0, 2); put(); });
-    ['pointerup', 'pointercancel'].forEach(function (t) { w.addEventListener(t, function (e) { if (e.pointerId !== w.pid || now < 0) return; dots[now].classList.remove('on'); now = -1; }); });
-    return new Promise(function (ok) {
-      function fin(r) { if (!b) return; b.remove(); b = null; ok(r); } H.close = function () { fin('off'); };   // close＝何冊か写っていると後で分かった時に、一覧へ替えるため
-      [['ok', function () { return { q: q }; }], ['re', function () { return 're'; }], ['no', function () { return null; }]].forEach(function (x) { b.querySelector('[data-' + x[0] + ']').addEventListener('click', function () { if (root.Sound) root.Sound.play('tap'); fin(x[1]()); }); });
-    });
+    var f = o.q ? { q: o.q } : root.Scan.cover(c, c.width, c.height), Y = root.Yosumi, tm = setInterval(function () { if (o.live && !o.live()) Y.close({ off: 1 }); }, 400);
+    H.close = function () { Y.close({ off: 1 }); };   // close＝何冊か写っていると後で分かった時に、一覧へ替えるため
+    return Y.ask(c, c.width, c.height, { cover: 1, q: f ? f.q : null, t: f ? 'ずれていたら、丸を動かしてね' : '丸を動かして、本のかどに合わせてね' }).then(function (v) { clearInterval(tm); H.close = null; return !v ? 're' : v.no ? null : v.off ? 'off' : { q: v.q }; });
   };
   root.HonSha = H;
 })(this);
