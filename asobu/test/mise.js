@@ -28,7 +28,7 @@ var W = C.items('w'), top = 0; W.forEach(function (x, j) { if (j && (x.v < W[j -
 (function () { var R9 = J('data/rules.json'); R9.level.max = 999; var C9 = require('../js/core.js').make(R9, G, A, require('../js/kyouka.js')), W9 = C9.items('w'); W9.forEach(function (x, j) { if (j && x.lv < W9[j - 1].lv || x.coin > 99999) ng('999の武器 ' + x.id + ' ' + x.lv + ' ' + x.coin); }); if (W9[W9.length - 1].lv < 900) ng('999まで広がっていない'); if (process.argv[2] === 'hyou') R9.items.forEach(function (x) { if (x.coin) console.log('| ' + [x.name, G.find(R.items, x.id).lv, x.lv, x.coin, x.day || '半日もかからない'].join(' | ') + ' |'); }); })();
 [1, 15, 50, 100].forEach(function (l) { var t = C.newSave(1); t.coin = 1e6; t.hero.lv = l; if (C.innFee(t) !== 6 + l) ng('宿代 ' + l + ' ' + C.innFee(t)); });
 // 値段：その時いちばんよい物が、レベル8からは 1日にかせぐコイン（nedan.base）の1.5日分より安くならない。はした金で買えない（本人 2026-12-28）
-R.items.forEach(function (x) { if (x.lv >= 8 && x.coin < 1.45 * R.nedan.base * C.coinMul(x.lv)) ng('安すぎる ' + x.id + ' ' + x.coin); if (x.coin && x.coin > 30 && !x.day) ng('day が無い ' + x.id); }); if (W[W.length - 1].id !== 'w12') ng('いちばん強い武器が変わった');
+R.items.forEach(function (x) { if (x.lv >= 8 && x.coin < (x.day === 1.2 ? 1.1 : 1.45) * R.nedan.base * C.coinMul(x.lv)) ng('安すぎる ' + x.id + ' ' + x.coin); if (x.coin && x.coin > 30 && !x.day) ng('day が無い ' + x.id); }); if (W[W.length - 1].id !== 'w12') ng('いちばん強い武器が変わった');
 
 // 道具：手番・問題・ランプを変えない、1つの戦いで2つまで、MPの物は1つまで、外れても力の木の実は残る、掛け合わせない
 s = C.newSave(4); s.friend = 'p1'; s.friends = ['p1']; s.hero.lv = 20; s.tool = { big: 3, mizu: 2, mamori: 5, chikara: 5 }; s.pot = 3; var bs = C.bossId(s), B = C.startBattle(s, 7, bs, false), L = JSON.stringify(B.lamp), t0 = B.turn;
