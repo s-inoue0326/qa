@@ -1,4 +1,4 @@
-﻿# 壁に貼る紙「のびるビル」を、毎日 夜8時に印刷する（Windows PowerShell 5.1、文字コードは UTF-8 BOM 付きで保存）
+﻿# 壁に貼る紙「のびるビル」を、毎日 夕方6時10分に印刷する。予約は 18:10 と 20:10 の2つ（18:10 に刷れたら、20:10 は何もしない）（Windows PowerShell 5.1、文字コードは UTF-8 BOM 付きで保存）
 #   -Printer 名前 … 使うプリンター（空なら既定）   -Max 1 … 先頭の何枚だけ刷るか（試し刷り用。0＝全部）   -Date 2026-12-27 … その日の分（試し刷り用）   -Test … 済みの印を見ない・付けない
 #   -Dry … 印刷せず、紙が何枚できたかだけ確かめる   -Ntfy … 知らせの送り先（空なら知らせない）   -Prof … Chrome のプロファイルのフォルダー名
 param([string]$Printer = '', [int]$Max = 0, [switch]$Test, [switch]$Dry, [string]$Ntfy = '', [string]$Prof = '', [string]$Date = '', [string]$Url = 'https://s-inoue0326.github.io/qa/seicho/')
@@ -32,6 +32,7 @@ try {
   if (-not $o) { Tell '壁の紙を印刷できませんでした' '紙を作る画面から、ファイルが届きませんでした。PCの Chrome を確かめてください。'; exit 1 }
   $n = @($o.pages).Count; Log "できた紙 $n 枚 種類 $($o.kind) 記録 $($o.seen) $($o.err)"
   if ($o.err) { Tell '壁の紙を印刷できませんでした' "お子さんの記録を読めませんでした（$($o.err)）。親の画面「お子さんの成長」から、後で印刷できます。"; if (-not $Test) { Set-Content $mark 'err' }; exit 1 }
+  if ($n -eq 0 -and -not $Test -and (Get-Date).Hour -lt 20) { Log '紙がまだ無い。20時すぎにもう一度見る'; exit }
   if ($n -eq 0) { Tell '今日の壁の紙はありません' "宿題の紙を解いた記録が、今日は届いていません（最後に届いたのは $($o.seen)）。"; if (-not $Test) { Set-Content $mark '0' }; exit }
   if ($Dry) { "dry: $n"; exit }
   if (-not $Printer) { $Printer = (Get-CimInstance Win32_Printer -Filter 'Default=TRUE').Name }

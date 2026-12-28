@@ -9,7 +9,7 @@
   // KEEP：歩く間の曲。戦いやお店から戻ったら、頭からでなく 止めた所の続きから鳴らす（短い間に何度も同じ出だしを聞かせない）
   var KEEP = { field: 1, town: 1, rock: 1, castle: 1, cave: 1 }, at = {};
   var P = {}, used = [], cur = null, want = null, low = false, talk = false, VOL = 0.6, SRC = (root.document && document.currentScript || {}).src || '', DIR = (/^(.*\/)js\/music\.js/.exec(SRC) || ['', ''])[1] + 'bgm/', VER = (/\?v=\d+/.exec(SRC) || [''])[0];
-  function vol() { return VOL * (low || talk ? (B.small ? 0.5 : 0.25) : 1) * (B.small ? root.Sound.LOW : 1); }   // 「小さい」の時は、さらに小さくしすぎない（聞こえなくなるため）
+  function vol() { return VOL * (low || talk ? (B.small ? 0.6 : 0.4) : 1) * (B.small ? root.Sound.LOW : 1); }   // 問題や読み上げの間は小さく。全体の音量（clock.js の ALL）を下げた分、ここでは下げすぎない（聞こえなくなるため）
   // 曲を読みこむ。だめなら 音楽なしで続け、つぎに呼ばれたときに もう一度ためす
   function get(n) { var G = root.Sound.ctx(); if (!P[n]) P[n] = fetch(DIR + n + '.mp3' + VER).then(function (r) { if (!r.ok) throw new Error('bgm ' + r.status); return r.arrayBuffer(); }).then(function (a) { return new Promise(function (ok, ng) { G.decodeAudioData(a, ok, ng); }); }).catch(function (e) { console.error(e); setTimeout(function () { delete P[n]; }, 5000); return null; });
     used = used.filter(function (x) { return x !== n; }).concat(n); while (used.length > 2) delete P[used.shift()]; return P[n]; }   // 開いた曲は1つ15MBほど。古いiPadのために、最近の2曲だけ持つ
