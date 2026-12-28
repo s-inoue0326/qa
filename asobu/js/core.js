@@ -285,15 +285,19 @@
     C.nextForm = function (s, B, day) { var K = R.think, u = s.rush && !(day && s.rush.d !== day) ? s.rush : {}, young = C.thinkMode(s) !== 'norm', h = !young && !(B && B.lamp) && (u.m || 0) >= K.help; return { type: !young && (u.n || 0) >= K.type || h, help: h }; };
     // 読んでから答える。C.readWait＝答えの札を伏せておく秒（要らない時は null）。voice＝声で読むか、sec＝声が無い時の秒、cap＝声が終わらなくても必ず開く秒。C.readLog＝1回目の答えを数える（sec＝札が開いてからの秒、伏せなかった時は問題が出てからの秒）
     function readLow(s) { return !!(s.pack && s.pack.g && s.pack.g <= R.think.read.school); }
-    function readDay(s, day) { if (!s.rd || s.rd.d !== day) s.rd = { d: day, n: readLow(s) ? 1 : 0, ok: 0, k: [] }; return s.rd; }
+    function readDay(s, day) { if (!s.rd || s.rd.d !== day) s.rd = { d: day, n: readLow(s) ? 1 : 0, ok: 0, k: [], h: 0 }; return s.rd; }
     C.readWait = function (s, key, len, day) {
       var K = R.think.read, D; if (s.small || C.thinkMode(s) === 'off') return null; D = readDay(s, day); if (D.n < (readLow(s) ? 1 : K.needs)) return null; if (D.k.indexOf(key) >= 0) return { voice: false, sec: K.again, cap: K.again };
       return { voice: true, sec: Math.max(K.min, Math.min(K.max, K.base + K.per * len)), cap: Math.min(K.capMax, K.cap + K.capPer * len) };
     };
     C.readLog = function (s, key, len, right, sec, waited, day) {
       var K = R.think.read, D; if (s.small) return; D = readDay(s, day); if (D.k.indexOf(key) < 0) D.k = D.k.concat(key).slice(-40);
-      if (right) { if (++D.ok >= K.clear) D.n = D.ok = 0; } else { D.ok = 0; if (sec < (waited ? K.guess : C.fastSec(s, len, false))) D.n = Math.min(3, D.n + 1); }
+      var fast = sec < (waited ? K.guess : C.fastSec(s, len, false)); if (right) { if (++D.ok >= K.clear) D.n = D.ok = 0; if (!fast) D.h = Math.max(0, (D.h || 0) - 1); } else { D.ok = 0; if (fast) { D.n = Math.min(3, D.n + 1); D.h = Math.min(R.think.type, (D.h || 0) + 1); } }
     };
+    // 読まずに押したまちがいが R.think.type 回たまった（D.h）。レースの前の問題は、数で答えられる物なら、選ぶ形をやめて数字を入れる形にする。よく見て合うと1つ減る（早い正解は、まぐれかもしれないので減らさない）
+    C.readType = function (s, day) { return !s.small && C.thinkMode(s) === 'norm' && !!s.rd && s.rd.d === day && (s.rd.h || 0) >= R.think.type; };
+    // 答えの札を伏せる秒の元。1台を分けるレースのように、人ごとに自分で数える所で使う
+    C.readPace = function (s, len) { var K = R.think.read; return { sec: Math.max(K.min, Math.min(K.max, K.base + K.per * len)), fast: C.fastSec(s, len, false), guess: K.guess, needs: K.needs }; };
     C.waitSec = function (s, r) { return C.thinkMode(s) !== 'norm' ? 0 : r.hasty ? R.think.wait.fast : R.think.wait.slow; };   // まちがえた後、考え方を見せて 次を押せない秒数
     // 攻撃の当たり方。r.again＝1回目はまちがえ、空欄つきの2回目に「数字を入れて」合った。返す物はそのまま act に足す
     C.hitOf = function (s, B, r) {

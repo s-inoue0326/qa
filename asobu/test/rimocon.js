@@ -20,4 +20,7 @@ var Q = require('../../enkaku/kami.js'), L = JSON.parse(require('fs').readFileSy
 is('初めの日', [id({}, 1, 0), id({}, 2, 0)], [['g2-t1'], ['g2-t1', 'g2-01']]); is('印刷した日は同じ紙、次の日は次の紙', [id({ 'g2-t1': t }, 1, 0), id({ 'g2-t1': t }, 1, 1)], [['g2-t1'], ['g2-01']]);
 var m3 = { 'g2-t1': t, 'g2-01': t, 'g2-02': t + D, 'g2-03': t + D }; is('たしかめは日がたってから', [id(m3, 2, 2), id(m3, 2, 3)], [['g2-04', 'g2-05'], ['g2-t2', 'g2-04']]);
 is('紙がある', L.filter(function (x) { return !require('fs').existsSync(require('path').join(__dirname, '../../enkaku', x.file)); }), []);
+// 家族のスマホとそろえる
+var N = require('../../enkaku/onaji.js').t; is('届いた物を入れる。待っている分は入れない', N.take({ v: 3, m: [1, 2, 3, 4], w: 'ごはん', k: { a: 1, b: 2 } }, { w: 'おふろ', k: { b: 0 } }), { m: [1, 2, 3, 4], k: { a: 1, b: 0 } });
+is('中継に無い物だけ送る', [N.lack({ w: 'ごはん', p: 1, k: { a: 1, b: 2 } }, { p: 0, k: { a: 5 } }), N.lack({ p: 1 }, { p: 0 })], [{ w: 'ごはん', k: { b: 2 } }, {}]); is('送っている間に変えた物は残す', N.done({ w: 'おふろ', p: 1, k: { a: 1, b: 2 } }, { w: 'ごはん', p: 1, k: { a: 1 } }), { w: 'おふろ', k: { b: 2 } });
 console.log(bad ? 'NG ' + bad : '全部 ok'); process.exit(bad ? 1 : 0);
