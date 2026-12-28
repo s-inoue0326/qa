@@ -121,12 +121,12 @@
   }
   function near() { var v = eye(), o = ppx(); el.classList.toggle('ze', M.l.length > 0 && foot() > v.y + o.r.height * o.k * 0.8); }   // 下の方まで書いたら、「下へ」を光らせる
   function open() { el.classList.toggle('op', M.o); document.documentElement.classList.toggle('mm-on', M.o); if (!M.o) stop(); place(); }
-  // 途中で「もどる」を押しても、同じ問題がまた出たら、書いた物を戻す（本人 2026-12-28）。今日の最後の1問だけ、tochu.js に残す。解けた問題は残さない
   // いまの問題のメモに、字らしい物があるか（点・短い線・まっすぐな1本線だけなら false）。正しさは見ない
   function wrote() {
     if (!now || !M) return false; var z = eye().z, n = 0, bent = false;
     M.l.forEach(function (l) { if (span({ l: l }) < 12) return; n++; for (var i = 1, s = 0; i < l.length; i++) s += Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]); var e = l[l.length - 1]; if (s * z > 30 && s > 1.25 * Math.hypot(e[0] - l[0][0], e[1] - l[0][1])) bent = true; }); return n > 1 || bent;
   }
+  // 途中で「もどる」を押しても、同じ問題がまた出たら、書いた物を戻す（本人 2026-12-28）。今日の最後の1問だけ、tochu.js に残す。解けた問題は残さない
   function back(q) { var v = root.Tochu && Tochu.get('memo'); return v && v.q === q && v.l && v.l.length ? { k: q, w: v.w, h: v.h, l: v.l, o: true } : null; }
   function save() { clearTimeout(tm); var v = M && (M.l.length || M.o) ? M : null; if (root.Tochu && M && M.k !== gone) { if (M.l.length) Tochu.put('memo', { q: M.k, l: M.l, w: M.w, h: M.h }); else { var o = Tochu.get('memo'); if (o && o.q === M.k) Tochu.del('memo'); } } tm = setTimeout(function () { if (API.keep) API.keep(v && JSON.parse(JSON.stringify(v))); }, 250); }
   function css() { if (document.getElementById('mmcss')) return; var c = document.createElement('style'); c.id = 'mmcss'; c.textContent = CSS; document.head.appendChild(c); }
@@ -160,8 +160,9 @@
     return null;
   }
   function look() {
-    wait = false; var f = find(); if (f && f.done) { if (M && M.k) { M = null; save(); } f = null; }
-    if (f && root.Tochu && (f.done || f.b && f.b.querySelector('.rc-ans .ok,.mi-ans .ok') && !f.b.querySelector('.ng'))) { var tc = Tochu.get('memo'); if (tc && tc.q === f.t) Tochu.del('memo'); gone = f.t; }
+    wait = false; var f = find();
+    if (f && root.Tochu && (f.done || f.b && f.b.querySelector('.rc-ans .ok,.mi-ans .ok') && !f.b.querySelector('.ng'))) { if (M && M.k) Tochu.del('memo'); gone = M && M.k; }   // 解けた問題の線は残さない（戦いでは、正解すると問題の文が「正解！」に替わる）
+    if (f && f.done) { if (M && M.k) { M = null; save(); } f = null; }
     if (!f) { kotae(); if (now) { stop(); now = null; if (root.Sasoi) Sasoi.look(el, null); el.classList.remove('s'); document.documentElement.classList.remove('mm-on'); if (ro) ro.disconnect(); } return; }
     if (!el) build();
     if (!M || M.k !== f.t) { var was = M && M.o; gone = ''; M = held && held.k === f.t ? held : back(f.t) || { k: f.t, w: 0, h: 0, l: [], o: !!was }; held = null; ink.innerHTML = ''; H = []; tool(false); save(); }   // 次の問題では白い紙に。開いたままなら、開いておく
