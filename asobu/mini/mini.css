@@ -308,4 +308,4 @@
 .to-a.von{border-radius:12px;background:#fff3b8;outline:3px solid #ff2e88}
 @media (min-width:900px) and (min-height:481px) and (max-height:800px){.mi-hub h2{font-size:30px;margin:0 0 6px}.to-d{margin-bottom:8px}.to-d i{width:72%}.to-d b{font-size:16px}.mi-games{padding:10px;gap:9px}.to-g img{aspect-ratio:8/3.4}.to-g b{font-size:18px;line-height:1.5}.to-g span{padding:2px 8px 4px;font-size:13px;line-height:1.6}}
 @media (max-height:480px){.mi-hub h2{margin-bottom:12px}}
-body:has(>.ov.qd) .mi :is(.mi-bk,.mi-ps,.mi-vo){visibility:hidden}   /* 紙の問題が上に出ている間は、もどるを 問題の側の1つだけに */
+body:has(>.ov.qd [data-z]) .mi :is(.mi-bk,.mi-ps,.mi-vo){visibility:hidden}   /* 紙の問題が上に出ている間は、もどるを 問題の側の1つだけに */
