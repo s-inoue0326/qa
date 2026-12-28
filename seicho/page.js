@@ -108,6 +108,10 @@
   async function matome(day, t) {
     var no = function (d) { return Date.parse(d + 'T00:00:00Z') / 864e5; }, l = L.filter(function (x) { var q = Object.keys(x.v.quiz.days || {}).sort().pop() || ''; return !x.v.oya && /iPad/.test(x.dev) && q && no(day) - no(q) < 14; });
     l.sort(function (a, b) { var g = function (x) { return x.v.small ? 0 : (x.v.pack && x.v.pack.g) || x.v.hero.grade || 0; }; return g(b) - g(a); });
+    // iPad は1台を1人が使うので、1台につき1つ（その日いちばん解いた記録、同じなら新しい方）。名前は、親のリモコンで入れた名札（この端末の中だけ）があれば、ゲームの中の名前の代わりに出す
+    var num = function (x) { return (x.days[day] || []).length; }, dv = function (x) { return x.key.split('|')[0]; }; l = l.filter(function (x) { return !l.some(function (y) { return y !== x && dv(y) === dv(x) && (num(y) - num(x) || (y.v.at || 0) - (x.v.at || 0)) > 0; }); });
+    var na = function (k) { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } }, a = na('qa_rimo_na'), b = na('qa_mm_na');
+    l = l.map(function (x) { var n = a[dv(x)] || b[x.key]; return n ? Object.assign({}, x, { v: Object.assign({}, x.v, { hero: Object.assign({}, x.v.hero, { name: String(n).slice(0, 12) }) }) }) : x; });
     var o = await Matome.make(l.map(function (x) { return { x: x, r: Seicho.make(JSON.parse(JSON.stringify(x.v)), x.days, { C: C, R: R, K: QuizKyouka, San: San, sum: Kiroku.sum, today: day }), pic: Kabe.pics(x.v, ART, C, '../asobu/').hero }; }), day, Kabe); if (!o) return null;
     await Hikae.call('mtPut', [{ day: day, jpg: o.jpg, text: o.text, chk: o.chk, n: o.n, kids: o.kids, t: t ? 1 : 0 }]); return o;
   }
