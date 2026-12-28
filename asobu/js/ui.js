@@ -2092,8 +2092,8 @@
   }
   function bodyHtml() {                            // 「おうちの方へ」の見出し1つ分
     var z = s.karada && s.karada.t || {}, st = Shisei.state(), l = Object.keys(z).sort().slice(-7), m = function (v) { return Math.round((v || 0) / 60) + '分'; }, bt = function (k, n) { return '<div class="row" style="margin:8px 0"><span style="min-width:8em">' + n + '</span>' + [['', '出す'], ['1', '出さない']].map(function (x) { return '<button class="opt" data-kd="' + k + '" data-v="' + x[0] + '"' + (!!s.opt[k] === !!x[0] ? ' style="background:#ffd84d"' : '') + '>' + x[1] + '</button>'; }).join('') + '</div>'; };
-    return bt('noshi', '持ち方の声かけ') + '<p class="sub">iPadを平らに置いたまま1分、または左右に傾けたまま30秒ほど続くと、戦いや問題の区切りで、「iPadを立てよう」「まっすぐにしよう」と知らせます。1日' + R.karada.max + '回までです。分かるのはiPadの傾きだけで、首の角度は分かりません。カメラは使いません。</p>'
-      + (st === 'on' ? '' : '<p>' + (st === 'ask' ? '今は、傾きを読む許可がありません。Safariを完全に閉じると、許可は切れます。</p><div class="row" style="margin:0 0 20px"><button id="kdp">許可する</button></div>' : st === 'no' ? '傾きを読む許可が「キャンセル」になっています。Safariを完全に閉じて開き直すと、もう一度選べます。</p>' : 'この端末では、傾きを読めません。</p>')) + bt('nome', '目の休憩') + '<p class="sub">' + R.karada.eye + '分続けて画面を見ると、' + R.karada.rest + '秒、遠くを見る休憩が入ります（文部科学省の目安）。目と画面は30cm以上はなします。</p>'
+    return bt('noshi', '持ち方の決まり') + '<p class="sub">iPadを机や床に平らに寝かせたまま（' + Neka.K.lie + '度より低い角度）が' + Neka.K.sec + '秒続くと、遊びが止まります。' + Neka.K.up + '度くらいまで起こすと、続きから始まります。左右に傾けたまま30秒ほど続いた時は、戦いや問題の区切りで「まっすぐにしよう」と知らせます（1日' + R.karada.max + '回まで）。傾きを読む許可が無い間は、許可するまで遊べません。分かるのはiPadの傾きだけで、首の角度や顔の近さは分かりません。カメラは使いません。</p>'
+      + (st === 'on' ? '' : '<p>' + (st === 'ask' ? '今は、傾きを読む許可がありません。Safariを完全に閉じると、許可は切れます。</p><div class="row" style="margin:0 0 20px"><button id="kdp">許可する</button></div>' : st === 'no' ? '傾きを読む許可が「キャンセル」になっています。Safariを完全に閉じて開き直すと、もう一度選べます。</p>' : 'この端末では、傾きを読めません。</p>')) + bt('nome', '目の休憩') + '<p class="sub">' + R.karada.eye + '分続けて画面を見ると、' + R.karada.rest + '秒、遠くを見る休憩が入ります（文部科学省の目安）。飛ばすボタンはありません。画面を暗くして、離れた壁に貼った紙の絵を声で聞き、後で選んで答えます。目と画面は30cm以上はなします。</p><div class="row" style="margin:8px 0"><span style="min-width:8em">壁に貼った紙</span>' + [0, 1, 2, 3, 4].map(function (n) { return '<button class="opt" data-kk="' + n + '"' + (Shisei.kami() === n ? ' style="background:#ffd84d"' : '') + '>' + (n ? n + '番' : 'まだ無い') + '</button>'; }).join('') + '</div><p class="sub"><a href="tooku/" target="_blank" rel="noopener">紙を開いて印刷する</a>（A4で1枚。番号は紙の右下）。遊ぶ所から2〜3m離れた壁に貼ります。「まだ無い」の間は、部屋の中の物を3つさがす休憩になります。並びを覚えたら、番号のちがう紙に替えてください。</p>'
       + (l.length ? '<table class="ad"><tr><th>日</th><th>平ら</th><th>左右に<br>傾き</th><th>よい</th><th>目の<br>休憩</th></tr>' + l.map(function (d) { var t = z[d]; return '<tr><td>' + d.slice(5).replace('-', '/') + '</td><td>' + m(t.flat) + '</td><td>' + m(t.side) + '</td><td>' + m(t.ok) + '</td><td>' + (t.eye || 0) + '回</td></tr>'; }).join('') + '</table>' : '');
   }
   function study() {
@@ -2175,7 +2175,7 @@
     Object.keys(C.SUBS).forEach(function (b) { $('#s_' + b).addEventListener('change', function (e) { var n = +e.target.value; C.setSub(s, b, n ? n - 1 : s.sub[b].at, n > 0); re(); }); });
     on('[data-og]', function (b) { (s.ow = s.ow || {}).go = +b.dataset.og; re(); }); on('[data-sn]', function (b) { (s.san = s.san || {}).on = +b.dataset.sn; re(); }); on('#snfm', function () { C.setMath(s, 1, San.from(s, R.learn.grades[1])); re(); });
     $$('.adf').forEach(function (d) { d.addEventListener('toggle', function () { ADOPEN[d.dataset.f] = d.open; }); }); on('#os2', osusumeSet);
-    on('[data-kd]', function (b) { s.opt[b.dataset.kd] = !!b.dataset.v; re(); }); on('#kdp', function () { Shisei.request().then(function () { if ($('#kdp')) re(); }); });
+    on('[data-kk]', function (b) { Shisei.kami(+b.dataset.kk); re(); }); on('[data-kd]', function (b) { s.opt[b.dataset.kd] = !!b.dataset.v; re(); }); on('#kdp', function () { Shisei.request().then(function () { if ($('#kdp')) re(); }); });
     var re = function () { save(); var y = $('.scr').scrollTop; $('#ab').innerHTML = adult(); backup(); courseOn(); $('.scr').scrollTop = y; };
     on('.adp .oyr', openRimo); on('#yoru', function () { Yoru.adult(); }); on('[data-ne]', function (b) { s.opt.noneru = b.dataset.ne === '1'; C.neNow(s, today()); save(); re(); }); on('[data-nj]', async function (b) { if (!await grown()) return; C.neJudge(s, b.dataset.nj.slice(0, 10), b.dataset.nj.slice(10)); save(); re(); });
     on('[data-mg]', function (b) { C.setMath(s, +b.dataset.mg, 1); re(); }); on('[data-kg]', function (b) { C.setKanji(s, +b.dataset.kg, 0); re(); }); on('[data-kn]', function (b) { C.setKana(s, +b.dataset.kn); re(); }); on('[data-rq]', function (b) { s.restQ = { m: b.dataset.rq }; re(); }); on('[data-am]', function (b) { C.setAns(s, b.dataset.am); re(); }); on('[data-wd]', function (b) { C.setWord(s, +b.dataset.wd); re(); }); on('#ck', check); resetOn();
@@ -2270,7 +2270,7 @@
   }
   // ---- 姿勢と目の見守り（js/shisei.js）---- 問題や戦いの途中では出さない。出してよい所：地図で止まっている時・終わりの画面・レースとゲームセンターのメニュー。late＝目の休憩を長く待っている時は、家とダンジョンで手が止まった所でも。夜の画面・夜の終わりの3分前から・「もうすぐ夜」のお知らせの間は出さない（yoru.js）
   function gapOk(late) {
-    if (Yoru.on() || Yoru.late() || document.querySelector('.ov,.talk,.iris,#yrs') || document.getElementById('warn') || finger || T.paused || inEv && inEv() && !document.querySelector('.rc,.mi,.tc')) return false; var still = Date.now() - touched, q;
+    if (Yoru.on() || Yoru.late() || document.querySelector('.ov,.talk,.iris,.nk,#yrs') || document.getElementById('warn') || finger || T.paused || inEv && inEv() && !document.querySelector('.rc,.mi,.tc')) return false; var still = Date.now() - touched, q;
     if (q = document.querySelector('.rc')) { var r = window.Race && Race.now; return !!r && /^(menu|end)$/.test(r.mode) && !(r.vs && r.vs.on) && !(r.pt && r.pt.on) && !!q.querySelector('.rc-ov') && still > 800; }
     if (q = document.querySelector('.mi')) return !!q.querySelector('.mi-hub') && still > 800; if (q = document.querySelector('.tc')) return late && !q.querySelector('.tc-ov') && still > 2000;
     if (dun && $('.cvt')) return late && still > 2000; return !$('.ttl') && !!restful(still > 1500);
@@ -2279,6 +2279,11 @@
     Shisei.start({ K: R.karada, save: function () { return Yoru.on() ? null : s; }, id: function () { return GameSave.id(); }, day: today, put: save, ready: gapOk, small: function () { return !!s.small; }, pal: function () { return friendArt(s.friend); }, voice: function () { return s.opt.sound && Yomi.ok(); }, say: function (t) { return Yomi.say(t); }, hush: function () { Yomi.stop(); }, sound: function (k) { Sound.play(k); },
       stop: function () { var me = scene; T.pause(true); var h = Bgm.hush(true); return function () { if (me === scene) { T.pause(false); Bgm.hush(h); } }; } });
   }
+  // ---- 寝かせたままでは遊べない（js/neka.js）---- 遊んでいる間はいつでも。はじめの画面と「おうちの方へ」では止めない。大人の記録（s.oya）は止めない
+  function nekasu() {
+    var off = function () { return !s || !!s.opt.noshi || !!s.oya; };
+    Neka.start({ off: function () { var v = off(), a = s && s.friend ? friendArt(s.friend) : null; if (s && s.friend) Neka.tell({ off: v, pal: a.idle ? new URL(a.idle, location.href).href : '', flip: !!a.flip }); return v; }, play: function () { return !!s && !!s.friend && document.documentElement.classList.contains('eb') && !document.querySelector('.adx,.endp'); }, stop: function () { Yomi.stop(); return halt(); }, pal: function () { var a = s && s.friend ? friendArt(s.friend) : null; return a && { src: a.idle, flip: a.flip }; }, say: function (t) { if (s.opt.sound && Yomi.ok()) return Yomi.say(t); }, sound: function (k) { Sound.play(k); } });
+  }
   // ---- たき火のひと休み（js/takibi.js）---- 地図で止まっている時だけ
   function takibi() {
     Takibi.start({ K: R.takibi, eye: function () { return s.small || s.opt.nome || !s.karada ? null : R.karada.eye - (s.karada.eu || 0) / 60; }, save: function () { return Yoru.on() ? null : s; }, put: save, ready: function () { return !document.querySelector('.rc,.mi,.tc,.kr,.kre') && !Ochi.on() && !Rimocon.on() && !Shisei.info().busy && gapOk(); }, pics: function () { return [heroArt().idle, friendArt(s.friend).idle || friendArt(s.friend).joy]; }, voice: function () { return s.opt.sound && Yomi.ok(); }, say: function (t) { return Yomi.say(t); }, hush: function () { Yomi.stop(); }, sound: function (k) { Sound.play(k); },
@@ -2286,7 +2291,7 @@
   }
   // ---- しずかに止める（js/ochi.js）---- iPad を強く振った時に、どの場面でも止めて暗くする。していた所は記録のために短い記号で渡す
   function ochitsuku() {
-    if (!window.Ochi) return; Ochi.start({ save: function () { return s; }, put: save, stop: function () { Yomi.stop(); return halt(); }, move: function () { return !!window.Shisei && Shisei.state() === 'on'; }, busy: function () { return Yoru.on() || !!document.querySelector('.kr,.kre'); }, mins: function () { return Math.round(T.active / 60); },
+    if (!window.Ochi) return; Ochi.start({ save: function () { return s; }, put: save, stop: function () { Yomi.stop(); return halt(); }, move: function () { return !!window.Shisei && Shisei.state() === 'on'; }, busy: function () { return Yoru.on() || !!document.querySelector('.kr,.kre,.nk'); }, mins: function () { return Math.round(T.active / 60); },
       place: doko });
   }
   function doko() { var q = function (x) { return document.querySelector(x); }; return q('.ttl') ? 't' : q('.rc') ? 'r' : q('.mi') ? 'm' : q('.tc') ? 'h' : s.live && s.live.k === 'kyo' ? 'k' : q('.cmd .qz,.cmd .qs,.chb,.yov,.wr') ? 'q' : q('.arena') ? 'b' : dun ? 'd' : q('.fld') ? 'f' : 'o'; }
@@ -2330,7 +2335,7 @@
     var last = 0; setInterval(function () { var n = T.active; if (n > last && s.friend) { var p = Math.min(3, n - last); s.playSec += p; C.quizDay(s, today()).play += p; C.paceSec(s, today(), !!AU, p); leftPut(); } last = n; awayAsk(); }, 1000);
     Kiroku.trim(GameSave.id()); return dressUp();
   }).then(async function () {
-    night(); refresh(); remote(); mimamoru(); ochitsuku(); rimocon(); takibi(); if (!EAT) Yomu.load().then(soak).catch(function (e) { console.error(e); }); var KS = Object.keys(R.osusume), l = Namae.parse(location.hash, KS); window.addEventListener('hashchange', function () { if (/namae=/.test(location.hash)) location.reload(); });   // 開いているページに、リンクが来たとき
+    night(); refresh(); remote(); mimamoru(); nekasu(); ochitsuku(); rimocon(); takibi(); if (!EAT) Yomu.load().then(soak).catch(function (e) { console.error(e); }); var KS = Object.keys(R.osusume), l = Namae.parse(location.hash, KS); window.addEventListener('hashchange', function () { if (/namae=/.test(location.hash)) location.reload(); });   // 開いているページに、リンクが来たとき
     try { NM = await Namae.load(KS); OWN = await Namae.own(); if (NM.length && OWN && OWN !== '*' && !NM.some(function (y) { return y.id === OWN; })) OWN = ''; if (!OWN && NM.length === 1) OWN = NM[0].id; if (!OWN && !NM.length) { var pn = KIDS.filter(function (k) { return k.v.friend; }), pl = pn.filter(function (k) { return !k.v.oya; }).sort(function (a, b) { return (b.id === GameSave.id()) - (a.id === GameSave.id()) || (b.v.at || 0) - (a.v.at || 0); }); if (pn.length > 1 && pl.length) { OWN = pl[0].id; await Namae.setOwn(OWN); } } } catch (e) { console.error(e); } if (!Namae.now()) await fleetAsk(); if (!l) {
       // 新しい版に自動で替わった時：選んだ子のまま、元の所へもどる（だれが遊ぶかは聞き直さない）
       // 宿題の途中なら、紙の問題が端末から読めるまで少し待つ（待たないと、地図に宿題のモンスターが出ない）
