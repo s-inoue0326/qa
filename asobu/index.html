@@ -503,6 +503,7 @@ button:has(>.bkn){display:inline-flex;flex-direction:column;align-items:center;j
 .sc:has(>:nth-child(4)){display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.sc:has(>:nth-child(4)) button{max-width:none;min-width:0;font-size:clamp(18px,3.2vw,28px)}
 .cho:has(>:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.cho:has(>:nth-child(4)) button{font-size:clamp(46px,min(13vw,14vh),100px)}.cho:has(>:nth-child(4)) b{font-size:clamp(36px,min(10vw,10vh),74px)}.cho:has(>:nth-child(4)) .chd{gap:3px}.cho:has(>:nth-child(4)) .chd i{width:clamp(8px,1.9vw,14px);height:clamp(8px,1.9vw,14px)}.chs:empty+.cho:has(>:nth-child(4)){grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
 .chb .cho:has(>:nth-child(4)) button{font-size:min(12cqw,23cqh)}.chb .cho:has(>:nth-child(4)) b{font-size:min(9cqw,18cqh)}.chb .cho:has(>:nth-child(4)) em{font-size:min(4.4cqw,12cqh)}.chb .cho:has(>:nth-child(4)) .chd i{width:min(1.7cqw,3cqh);height:min(1.7cqw,3cqh)}.chb .chs:empty+.cho:has(>:nth-child(4)) button{font-size:min(17cqw,24cqh)}
+/* せまい画面の4けたの4択：字を少し小さくして1行に */@media (max-width:430px) and (orientation:portrait){.g4.g3:not(.sm):not(.md):has(>:nth-child(4)) button{font-size:20px;padding-left:1px;padding-right:1px}}
 @media (max-width:600px){.g4.g3.md:has(>:nth-child(4)){grid-template-columns:1fr 1fr}.sc:has(>:nth-child(4)){grid-template-columns:1fr 1fr}.sc:has(>:nth-child(4)) button{min-height:52px;font-size:22px}}
 @media (max-height:500px) and (orientation:landscape){.g4.g3.sm:has(>:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}.g4.g3.sm:has(>:nth-child(4)) button{font-size:clamp(15px,2.3vw,20px);padding:2px 3px}.g4.g3:not(.sm):has(>:nth-child(4)) button{font-size:26px}.g4.g3.xs:has(>:nth-child(4)){grid-template-columns:1fr 1fr;gap:5px 8px}.g4.g3.xs:has(>:nth-child(4)) button{font-size:15px;min-height:42px;line-height:1.2}.chb .cho:has(>:nth-child(4)) button{font-size:min(6.5cqw,24cqh)}.chb .cho:has(>:nth-child(4)) b{font-size:min(5cqw,22cqh)}.chb .cho:has(>:nth-child(4)) em{font-size:min(2.6cqw,11cqh)}.chb .cho:has(>:nth-child(4)) .chd{gap:2px}.chb .cho:has(>:nth-child(4)) .chd i{width:4px;height:4px}.chb .chs:empty+.cho:has(>:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:none}.chb .chs:empty+.cho:has(>:nth-child(4)) button{font-size:min(12cqw,44cqh)}}
 @media (max-width:600px) and (orientation:portrait){.g4.g3.xs:has(>:nth-child(3)){gap:8px}.g4.g3.xs:has(>:nth-child(3)) button{font-size:15px;line-height:1.25;min-height:42px;padding:3px 5px}.cmd:has(.g3.xs>:nth-child(3)) .qn{line-height:1.35}}
@@ -552,88 +553,88 @@ button:has(>.bkn){display:inline-flex;flex-direction:column;align-items:center;j
 </head>
 <body>
 <div id="app"></div>
-<script src="js/kagi.js?v=126"></script><script src="js/yoru.js?v=126" data-m="main"></script>
-<script src="js/kakudai.js?v=126"></script>
-<script src="js/engine.js?v=126"></script>
-<script src="js/naoshi.js?v=126"></script>
-<script src="js/grow.js?v=126"></script>
-<script src="js/wild.js?v=126"></script>
-<script src="js/sagashi.js?v=126"></script>
+<script src="js/kagi.js?v=127"></script><script src="js/yoru.js?v=127" data-m="main"></script>
+<script src="js/kakudai.js?v=127"></script>
+<script src="js/engine.js?v=127"></script>
+<script src="js/naoshi.js?v=127"></script>
+<script src="js/grow.js?v=127"></script>
+<script src="js/wild.js?v=127"></script>
+<script src="js/sagashi.js?v=127"></script>
 
-<script src="js/core.js?v=125"></script>
-<script src="js/save.js?v=125"></script>
-<script src="js/pixel.js?v=125"></script>
-<script src="js/clock.js?v=125"></script>
-<script src="js/loot.js?v=125"></script>
-<script src="js/tochu.js?v=125"></script>
-<script src="js/field.js?v=125"></script>
-<script src="js/tiles.js?v=125"></script>
-<script src="js/walk.js?v=125"></script>
-<script src="js/fx.js?v=125"></script>
-<script src="js/dress.js?v=125"></script>
-<script src="js/music.js?v=125"></script>
-<script src="js/story.js?v=125"></script>
-<script src="js/quiz.js?v=125"></script>
-<script src="js/kyouka.js?v=125"></script>
-<script src="js/pack.js?v=125"></script>
-<script src="js/memo.js?v=125"></script>
-<script src="js/memo_sasoi.js?v=125"></script>
-<script src="js/taberu.js?v=125"></script>
-<script src="js/hantei.js?v=125"></script>
-<script src="js/yomikomi.js?v=125"></script>
-<script src="js/hint.js?v=125"></script>
-<script src="js/hintbox.js?v=125"></script>
-<script src="js/dungeon.js?v=125"></script>
-<script src="js/cave.js?v=125"></script>
-<script src="js/pad.js?v=125"></script>
-<script src="js/obi.js?v=125"></script>
-<script src="js/build.js?v=125"></script>
-<script src="js/kanji.js?v=125"></script>
-<script src="js/write.js?v=125"></script>
-<script src="js/ruby.js?v=125"></script>
-<script src="js/yomi.js?v=125"></script>
-<script src="js/eoto.js?v=125"></script>
-<script src="js/kiroku.js?v=125"></script>
-<script src="js/a4.js?v=125"></script>
-<script src="js/insatsu.js?v=125"></script><script src="js/dasu.js?v=125"></script><script src="js/kabe.js?v=125"></script>
-<script src="js/bunseki.js?v=125"></script>
-<script src="js/san.js?v=125"></script>
-<script src="js/chiisai.js?v=125"></script>
-<script src="js/keikaku.js?v=125"></script>
-<script src="js/annai.js?v=125"></script>
-<script src="js/densetsu.js?v=125"></script>
-<script src="js/yubi.js?v=125"></script>
-<script src="js/seicho.js?v=125"></script>
-<script src="js/koushin.js?v=125"></script>
-<script src="js/namae.js?v=125"></script>
-<script src="js/fukugen.js?v=125"></script>
-<script src="js/enkaku.js?v=125"></script>
-<script src="js/shisei.js?v=125"></script>
-<script src="js/tooku.js?v=125"></script>
-<script src="js/neka.js?v=125"></script>
-<script src="js/ki.js?v=125"></script><script src="js/shizu.js?v=125"></script><script src="js/ochi.js?v=125"></script>
-<script src="js/rimocon.js?v=125"></script>
-<script src="js/tameru.js?v=125"></script>
-<script src="js/karuku.js?v=125"></script>
-<script src="js/takibi.js?v=125"></script>
+<script src="js/core.js?v=127"></script>
+<script src="js/save.js?v=127"></script>
+<script src="js/pixel.js?v=127"></script>
+<script src="js/clock.js?v=127"></script>
+<script src="js/loot.js?v=127"></script>
+<script src="js/tochu.js?v=127"></script>
+<script src="js/field.js?v=127"></script>
+<script src="js/tiles.js?v=127"></script>
+<script src="js/walk.js?v=127"></script>
+<script src="js/fx.js?v=127"></script>
+<script src="js/dress.js?v=127"></script>
+<script src="js/music.js?v=127"></script>
+<script src="js/story.js?v=127"></script>
+<script src="js/quiz.js?v=127"></script>
+<script src="js/kyouka.js?v=127"></script>
+<script src="js/pack.js?v=127"></script>
+<script src="js/memo.js?v=127"></script>
+<script src="js/memo_sasoi.js?v=127"></script>
+<script src="js/taberu.js?v=127"></script>
+<script src="js/hantei.js?v=127"></script>
+<script src="js/yomikomi.js?v=127"></script>
+<script src="js/hint.js?v=127"></script>
+<script src="js/hintbox.js?v=127"></script>
+<script src="js/dungeon.js?v=127"></script>
+<script src="js/cave.js?v=127"></script>
+<script src="js/pad.js?v=127"></script>
+<script src="js/obi.js?v=127"></script>
+<script src="js/build.js?v=127"></script>
+<script src="js/kanji.js?v=127"></script>
+<script src="js/write.js?v=127"></script>
+<script src="js/ruby.js?v=127"></script>
+<script src="js/yomi.js?v=127"></script>
+<script src="js/eoto.js?v=127"></script>
+<script src="js/kiroku.js?v=127"></script>
+<script src="js/a4.js?v=127"></script>
+<script src="js/insatsu.js?v=127"></script><script src="js/dasu.js?v=127"></script><script src="js/kabe.js?v=127"></script>
+<script src="js/bunseki.js?v=127"></script>
+<script src="js/san.js?v=127"></script>
+<script src="js/chiisai.js?v=127"></script>
+<script src="js/keikaku.js?v=127"></script>
+<script src="js/annai.js?v=127"></script>
+<script src="js/densetsu.js?v=127"></script>
+<script src="js/yubi.js?v=127"></script>
+<script src="js/seicho.js?v=127"></script>
+<script src="js/koushin.js?v=127"></script>
+<script src="js/namae.js?v=127"></script>
+<script src="js/fukugen.js?v=127"></script>
+<script src="js/enkaku.js?v=127"></script>
+<script src="js/shisei.js?v=127"></script>
+<script src="js/tooku.js?v=127"></script>
+<script src="js/neka.js?v=127"></script>
+<script src="js/ki.js?v=127"></script><script src="js/shizu.js?v=127"></script><script src="js/ochi.js?v=127"></script>
+<script src="js/rimocon.js?v=127"></script>
+<script src="js/tameru.js?v=127"></script>
+<script src="js/karuku.js?v=127"></script>
+<script src="js/takibi.js?v=127"></script>
 <script src="race/parts.js?r=14"></script>
 <script src="tochi/core.js?t=3"></script>
-<script src="js/mise.js?v=126"></script>
-<script src="js/scan.js?v=126"></script>
-<script src="js/yosumi.js?v=126"></script>
-<script src="js/honsha.js?v=126"></script>
-<script src="js/honkoe.js?v=126"></script>
-<script src="js/honmon_core.js?v=126"></script>
-<script src="js/honmon.js?v=126"></script>
-<script src="js/benkyou.js?v=126"></script><script src="js/shu_machi.js?v=126"></script><script src="js/shuukan.js?v=126"></script>
-<script src="js/hon.js?v=126"></script>
-<script src="js/neru.js?v=126"></script>
-<script src="js/yasu.js?v=126"></script>
-<script src="js/jiji.js?v=126"></script>
-<script src="js/gohan.js?v=126"></script>
-<script src="js/soubi.js?v=126"></script>
-<script src="js/ui.js?v=126"></script>
+<script src="js/mise.js?v=127"></script>
+<script src="js/scan.js?v=127"></script>
+<script src="js/yosumi.js?v=127"></script>
+<script src="js/honsha.js?v=127"></script>
+<script src="js/honkoe.js?v=127"></script>
+<script src="js/honmon_core.js?v=127"></script>
+<script src="js/honmon.js?v=127"></script>
+<script src="js/benkyou.js?v=127"></script><script src="js/shu_machi.js?v=127"></script><script src="js/shuukan.js?v=127"></script>
+<script src="js/hon.js?v=127"></script>
+<script src="js/neru.js?v=127"></script>
+<script src="js/yasu.js?v=127"></script>
+<script src="js/jiji.js?v=127"></script>
+<script src="js/gohan.js?v=127"></script>
+<script src="js/soubi.js?v=127"></script>
+<script src="js/ui.js?v=127"></script>
 <script>/* 夕方6時10分の自動印刷（seicho/ の #auto）と、夜の終わり（延ばした日はその時刻）の前後は、控えを短い間で送る */window.HikaeGap = function () { var d = new Date(), m = d.getHours() * 60 + d.getMinutes(); var g = window.Yoru && Yoru.get ? Yoru.get() : {}, e = g.today && g.today < 1440 ? g.today : g.end || 1080; return m >= 1050 && m <= 1105 || m >= 1190 && m <= 1215 || m >= e - 30 && m <= e + 15 ? 3 : 10; };</script>
-<script src="../hikae/hikae.js?v=126" data-gap="10" async></script>
+<script src="../hikae/hikae.js?v=127" data-gap="10" async></script>
 </body>
 </html>
