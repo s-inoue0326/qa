@@ -1,0 +1,35 @@
+# 授業の声を作る（jugyou/koe/*.mp3 と、口の動き jugyou/koe.json）。文は jugyou/kuri.json の say＝[番号, 画面の文, 読み]
+# 使い方：VOICEVOX CORE（0.17）・onnxruntime・open_jtalk の辞書・2.vvm を1つのフォルダに置き、python jugyou_koe.py <そのフォルダ> <jugyou フォルダ> [作り直す番号…]
+# 声は「VOICEVOX:九州そら」。使う時は、この表記を画面から消さない（利用の決まり）
+import glob, io, json, os, re, subprocess, sys, wave, array
+from voicevox_core.blocking import Onnxruntime, OpenJtalk, Synthesizer, VoiceModelFile
+D, J, only = sys.argv[1], sys.argv[2], sys.argv[3:]
+ort = Onnxruntime.load_once(filename=glob.glob(D + '/**/libvoicevox_onnxruntime.so*', recursive=True)[0])
+syn = Synthesizer(ort, OpenJtalk(glob.glob(D + '/**/open_jtalk_dic*', recursive=True)[0]))
+with VoiceModelFile.open(D + '/2.vvm') as m: syn.load_voice_model(m)
+# 数と「棒」の調子（アクセント）を、ふつうの話し方に直す。声の部品がまちがえて読む所（はち→わち、へって→えって）も直す
+FIX = [(r"バラ((?:ダケデ|カラ|デ|[ガワノト])?)'(ワ?)(_ス)?", r"バ'ラ\1\2\3"), (r"バラデ'_ス", "バ'ラデ_ス"), (r"(ニ'?)?/?ジュ'ウ([ニゴ])/コ'", lambda m: ('ニ' if m.group(1) else '') + 'ジュウ' + m.group(2) + "'コ"), (r"ニ'ジュ/ウゴコデ_ス'", "ニジュウゴ'コデ_ス"), (r"サンジュウ'/ニ'コ", "サンジュウニ'コ"),
+       (r"ニ'/ジュ'ウゴ", "ニ'ジュウゴ"), (r"ワ'/チ'ワ", "ハチ'ワ"), (r"(ニ'/)?ジュ'ッ/コト'", lambda m: 'ニ' * bool(m.group(1)) + "ジュ'ッコト"), (r"ナン'コ|ナ'ン/コ'", "ナ'ンコ"),
+       (r"ニ'ジュウワ/チデ'_ス", "ニ'ジュウハチデ_ス"), (r"ジュ'ウ/ヨンコデ_ス'", "ジュウヨ'ンコデ_ス"), (r"ジュウ'/ヨンコ'", "ジュウヨ'ンコ"), (r"ヨンコ(デ|ニ)?(_ス)?'", r"ヨ'ンコ\1\2"), (r"ニ'ジュウ/ハチ'コ", "ニジュウハチ'コ"),
+       (r"ワ'?/チ'?オ?'?(?=、|$)", lambda m: "ハチ'オ" if 'オ' in m.group() else "ハチ'"), (r"イ'チ([ガワ])", r"イチ'\1"), (r"ジュ'ッ/コ'", "ジュ'ッコ"), (r"イッ'/ポ'ン", "イ'ッポン"), (r"イ'ッポンエッテ", "イ'ッポン/ヘッテ'"),
+       (r"ニホ'ン", "ニ'ホン"), (r"ボ'ウ([ガワオ]?)", lambda m: 'ボオ' + m.group(1) + "'"), (r"ニ'/コト'", "ニ'コト"), (r"ニコ'", "ニ'コ"), (r"サンコダケ'", "サ'ンコダケ"), (r"ハ'_チコ", "ハチ'コ"), (r"ヨン'/コト'", "ヨ'ンコト"), (r"ロッ'コ|ロ'ッ/コ'", "ロ'ッコ"),
+       (r"ヨン'", "ヨ'ン"), (r"サンモン(デ?)'", r"サ'ンモン\1"), (r"ニ'/モンメ'", "ニモンメ'"), (r"ノコ'リ([ワオ])", r"ノコリ'\1"), (r"ナ'ンボ/ン'デ_スカ", "ナ'ンボンデ_スカ")]
+ID, out = 16, J + '/koe.json'
+mouth = json.load(open(out)) if os.path.exists(out) else {}
+say = json.load(open(J + '/kuri.json'))['say']
+for no, text, yomi in say:
+    if only and no not in only: continue
+    kana = syn.create_audio_query(yomi, ID).kana
+    for a, b in FIX: kana = re.sub(a, b, kana)
+    q = syn.create_audio_query_from_kana(kana, ID)
+    for p in q.accent_phrases:
+        if p.pause_mora: p.pause_mora['vowel_length'] = 0.26
+    q.speed_scale = 1.0; q.intonation_scale = 1.05; q.volume_scale = 1.35; q.pre_phoneme_length = 0.05; q.post_phoneme_length = 0.12
+    wav = syn.synthesis(q, ID); w = wave.open(io.BytesIO(wav)); a = array.array('h', w.readframes(w.getnframes())); n = w.getframerate() // 10
+    lv = [max(map(abs, a[i:i + n])) for i in range(0, len(a), n)]; top = max(lv)
+    mouth[no] = {'s': round(len(a) / w.getframerate(), 2), 'm': ''.join('1' if v > top * .3 and (i % 3 != 2) else '0' for i, v in enumerate(lv))}
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', '-', '-ac', '1', '-b:a', '48k', J + '/koe/' + no + '.mp3'], input=wav, check=True)
+    if not only or no in only: print(no, mouth[no]['s'], kana)
+for k in [k for k in mouth if k not in [x[0] for x in say]]: del mouth[k]
+json.dump(mouth, open(out, 'w'), separators=(',', ':'))
+print('合計', round(sum(v['s'] for v in mouth.values())), '秒')
