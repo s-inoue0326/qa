@@ -324,3 +324,8 @@ body:has(>.ov.qd [data-z]) .mi :is(.mi-bk,.mi-ps,.mi-vo){visibility:hidden}   /*
 @media (max-height:480px){.mi-mc .nh-q{gap:8px;padding-left:5px}.mc-k{width:58px;height:58px;padding:4px}.mi-mc .nh-mp{width:min(calc(100vw - 250px),calc((var(--vh,100dvh) - 44px)*var(--mr)))}}
 .om-kg{display:block;width:120px;height:120px;margin:4px auto 8px;padding:8px;box-sizing:border-box;border:2px solid #4a3a2a;border-radius:10px;background:#fff}@media (max-height:480px){.om-kg{width:76px;height:76px;padding:5px;margin:0 auto 4px}}
 @media (max-height:480px){.mi.mi-nh .mi-tip{max-width:calc(100% - 150px);font-size:15px}}
+/* 冒険と同じ表示（js/obi.js の小さい1行）。止めるボタンの左。細い画面では 音のボタンの左 */
+.mi .obi.sm{display:none;position:absolute;z-index:1;right:calc(196px + var(--r));top:calc(12px + var(--t))}.mi.mi-sm:not(:has(.mi-ov)) .obi.sm{display:flex}
+@media (max-width:620px){.mi .obi.sm{right:calc(58px + var(--r));top:calc(62px + var(--t))}.mi:has(.obi.sm) .nh{max-width:calc(100% - 154px)}}
+/* もらった石（shima_heya.js の show） */
+.he-f{position:absolute;left:0;top:0;z-index:4;pointer-events:none;will-change:transform}.he-n{color:#ffe14d;font-size:1.25em}.he-m .he-u{display:block;width:max-content;max-width:92vw;margin:4px auto 0;padding:2px 14px 4px;border-radius:12px;background:rgba(18,20,48,.78);font-size:max(.42em,17px);line-height:1.6;color:#fff}@media (max-width:480px){.he-m .he-u{font-size:15px;padding:2px 10px 4px}}

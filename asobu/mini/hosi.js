@@ -201,7 +201,7 @@
     function tick(dt, d, pad) {
       X.el.classList.toggle('hz-b', !!V || area() === 'tokei'); eye(A.cm); if (HK.on) { if (A.mode === 'play') HK.tick(dt, pad); if (HK.on) { W.idle = 0; fb.hidden = true; paint(HK.t1, HK.t2); return true; } } A.pad_x = pad.x; A.pad_y = pad.y; W.idle = 0; var o = cur(), k = area(), fly = W.sp.some(function (s) { return s.a > 0; }); if (fly) W.up = true; else if (p.on) W.up = false;
       if (p.on && p.ride && p.ride.st && A.mode === 'play') trace(p.ride.st);
-      A.cm.aim = W.up ? { yaw: 0, pitch: 1.12, dist: 15 } : k === 'tokei' ? { yaw: 0, pitch: 0.46, dist: X.w / X.h < 0.8 ? 21 : 13, x: TK[0], z: PL[0][2] - 2 } : k ? { yaw: 0, pitch: 0.74, dist: X.w / X.h < 0.8 ? 14 : 11.5 } : null;   // 地図の上では 北を上に、上のほうから見る
+      A.cm.aim = W.up ? { force: 1, yaw: 0, pitch: 1.12, dist: 15 } : k === 'tokei' ? { yaw: 0, pitch: 0.46, dist: X.w / X.h < 0.8 ? 21 : 13, x: TK[0], z: PL[0][2] - 2 } : k ? { yaw: 0, pitch: 0.74, dist: X.w / X.h < 0.8 ? 14 : 11.5 } : null;   // 地図の上では 北を上に、上のほうから見る
       if (!V && k && vu === 0) { var l = C.lst(o && C.Q[o.k].a === k ? C.when(o.k) : C.A[k].t), e = ((l - sky.l + 540) % 360 + 360) % 360 - 180; if (Math.abs(e) > 0.05) sky.set(sky.l + e * (1 - Math.exp(-dt * 1.2))); }
       if (!o) { box.hidden = true; return !!V; } if (W.on !== o) { if (W.last !== o) { if (W.last) A.tip(X.small ? '' : C.Q[W.last.k].f || C.N[W.last.k][1], 7); W.tm = 0; tell(o); } W.last = W.on = o; } if (A.mode === 'play' && !V && !far(o)) W.tm += dt; wa.tick(dt, p, pad, function (b) { return !V && !o.ok && (!b.st || !(C.Q[o.k].w && C.Q[o.k].w.indexOf(b.st.id) >= 0)); }); show(o); if (V || vu > 0.5) { p.vx = p.vz = 0; p.speed = 0; return p.on; } return false;
     }
