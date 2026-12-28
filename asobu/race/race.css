@@ -258,3 +258,4 @@
 @media (max-width:600px){.rc .rc-kd button,.rc-kd{font-size:26px}.rc-kg{gap:6px}.rc .rc-kg button{min-height:52px;font-size:24px}.rc .rc-kg .er,.rc .rc-kg .ok1{font-size:16px}}
 @media (max-height:480px){.rc-key{gap:6px}.rc .rc-kd button{min-height:44px;font-size:24px}.rc-kd{font-size:24px}.rc-kg{grid-template-columns:repeat(12,minmax(0,1fr));gap:5px}.rc-key.dot .rc-kg{grid-template-columns:repeat(14,minmax(0,1fr))}.rc .rc-kg button{min-height:46px;font-size:22px}.rc .rc-kg .er,.rc .rc-kg .ok1{font-size:14px}}
 @media (max-width:600px),(max-height:480px){.rc .rc-kg button[data-ic]::before{display:none!important}}@media (max-height:480px){.rc-kg .er{order:1}.rc-kg .ok1{order:2}}
+@media (max-width:600px),(max-height:480px){.rc .rc-kg .er,.rc .rc-kg .ok1{font-size:16px;letter-spacing:-.04em}.rc-kg .er rt,.rc-kg .ok1 rt{font-size:10px}}@media (max-height:480px){.rc-typ .rc-lamps{margin-top:0}.rc-typ .rc-no{display:none}}
