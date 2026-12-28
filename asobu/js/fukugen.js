@@ -8,8 +8,8 @@
   var DB = 'kids_save_en', ST = 'save', WAIT = 'fukugen|wait', DONE = 'fukugen|done';
   // now＝今の記録、old＝控えの記録。名前・大人の記録の印・遠隔の控え（同じ依頼を2回入れないため）・追い越さない数字は、今のまま
   function merge(now, old) {
-    var o = JSON.parse(JSON.stringify(old)); if (now.hero && now.hero.name) o.hero.name = now.hero.name; ['en', 'oya'].forEach(function (k) { if (now[k] === undefined) delete o[k]; else o[k] = JSON.parse(JSON.stringify(now[k])); });
-    if (now.hero && now.hero.lim != null) o.hero.lim = now.hero.lim; else delete o.hero.lim; o.at = now.at; return o;
+    var o = JSON.parse(JSON.stringify(old)); if (now.hero && now.hero.name) o.hero.name = now.hero.name; ['en', 'oya'].forEach(function (k) { if (now[k] === undefined) { if (k !== 'en') delete o[k]; } else o[k] = JSON.parse(JSON.stringify(now[k])); });
+    if (now.hero && now.hero.lim != null) o.hero.lim = now.hero.lim; else delete o.hero.lim; o.at = (now.at || 0) + 1; o.sv = 1; return o;   // at を1つ進める＝開いたままの古い画面が、戻した記録を上書きしないため（save.js の newer）
   }
   // to より後に遊んだか。ks＝1問ごとの記録の鍵（番号|日付|時こく）
   function later(now, ks, to) { return ks.some(function (k) { return +k.split('|')[2] >= to; }) || (now.log || []).some(function (e) { return e.t >= to; }); }
@@ -26,29 +26,36 @@
   async function end(id, ng) { X.done = { id: id, ok: ng ? 0 : 1, ng: ng || '' }; await box('readwrite', function (s) { s.put(X.done, DONE); return s.delete(WAIT); }); }
 
   // 記録を読む前に呼ぶ。待っている控えがあれば入れかえる。できなくても、遊びは止めない（記録はそのまま）
-  X.boot = async function () {
-    var p; try { p = await Promise.race([box('readonly', function (s) { return s.get(WAIT); }), new Promise(function (ok) { setTimeout(ok, 3000); })]); } catch (e) { console.error(e); } if (!p) return;
-    try {
-      if (!good(p)) return await end(String(p.id || 'katachi'), 'katachi');
-      var now = (await root.GameSave.all()).filter(function (k) { return k.id === p.who; })[0]; if (!now || now.v.v !== 1) return await end(p.id, 'nai');
-      var ks = await kir('readonly', function (s) { return s.getAllKeys(IDBKeyRange.bound(p.who + '|', p.who + '|\uffff')); }); if (later(now.v, ks, p.to)) return await end(p.id, 'asonda');
-      var cut = inside(ks, p.from, p.to), rows = []; await Promise.all(cut.map(function (k, i) { return kir('readonly', function (s) { return s.get(k); }).then(function (v) { rows[i] = v; }); }));
-      // 先に写し。書けたことを確かめてから入れかえる
-      var key = 'fukugen|' + p.id, old = await box('readonly', function (s) { return s.get(key); }); if (!old) { await box('readwrite', function (s) { return s.put({ who: p.who, v: now.v, kir: cut.map(function (k, i) { return [k, rows[i]]; }), at: Date.now() }, key); }); old = await box('readonly', function (s) { return s.get(key); }); }
-      if (!old || !old.v) return; await root.GameSave.putOf(p.who, merge(now.v, p.v));
-      if (cut.length) await kir('readwrite', function (s) { cut.forEach(function (k) { s.delete(k); }); });
-      (p.ls || []).forEach(function (k) { var v = /^qa_piano$/.test(k) && localStorage.getItem(k); if (v) { localStorage.setItem(k + '_tameshi', v); localStorage.removeItem(k); } });   // お試しの分は名前を変えて残す（控えにも入る）
-      await end(p.id);
-    } catch (e) { console.error(e); }   // 待ちは残るので、次に開いた時にもう一度
-  };
+  // 端末が返事をしない時は8秒であきらめて遊びを始める（LATE）。同じ依頼を試すのは3回まで（開き直しをくり返さないため）
+  var TRY = 3, LATE = false;
+  X.boot = function () { return Promise.race([swap().catch(function (e) { console.error(e); }), new Promise(function (ok) { setTimeout(function () { LATE = true; ok(); }, 8000); })]); };
+  async function swap() {
+    var p = await box('readonly', function (s) { return s.get(WAIT); }); if (!p) return;
+    if (!good(p)) return await end(String(p.id || 'katachi'), 'katachi');
+    if ((p.n || 0) >= TRY) return await end(p.id, 'dame'); p.n = (p.n || 0) + 1; await box('readwrite', function (s) { return s.put(p, WAIT); });
+    var now = (await root.GameSave.all()).filter(function (k) { return k.id === p.who; })[0]; if (!now || now.v.v !== 1) return await end(p.id, 'nai');
+    var R = IDBKeyRange.bound(p.who + '|', p.who + '|\uffff'), vs, ks = await kir('readonly', function (s) { s.getAll(R).onsuccess = function (e) { vs = e.target.result; }; return s.getAllKeys(R); }); if (later(now.v, ks, p.to)) return await end(p.id, 'asonda');
+    var cut = inside(ks, p.from, p.to);
+    // 先に写し。書けたことを確かめてから入れかえる
+    var key = 'fukugen|' + p.id, old = await box('readonly', function (s) { return s.get(key); }); if (!old) { await box('readwrite', function (s) { return s.put({ who: p.who, v: now.v, kir: cut.map(function (k) { return [k, vs[ks.indexOf(k)]]; }), at: Date.now() }, key); }); old = await box('readonly', function (s) { return s.get(key); }); }
+    if (!old || !old.v || LATE) return; var nv = merge(now.v, p.v); await root.GameSave.shade(p.who, nv); if (LATE) return; await root.GameSave.putOf(p.who, nv);
+    if (cut.length) await kir('readwrite', function (s) { cut.forEach(function (k) { s.delete(k); }); });
+    (p.ls || []).forEach(function (k) { var v = /^qa_piano$/.test(k) && localStorage.getItem(k); if (v) { localStorage.setItem(k + '_tameshi', v); localStorage.removeItem(k); } });   // お試しの分は名前を変えて残す（控えにも入る）
+    await end(p.id);
+  }
   // 中継から控えが届いた時。端末に置き、はじめの画面で手が止まるのを待って開き直す
   var H = null, going = false; X.done = null;
   X.ready = box('readonly', function (s) { return s.get(DONE); }).then(function (d) { X.done = X.done || d || null; }, function () {});
   X.got = async function (b, h, rest) {
     if (going || !b || !b.z || X.done && X.done.id === b.id) return; going = true; H = h;
-    try { var d = await H.unpack(b), k = (d.kids || [])[0], p = { id: b.id, who: b.who, from: b.from, to: b.to, ls: b.ls, v: k && k[0] === b.who ? k[1] : null }; if (!good(p)) { await end(String(b.id), 'katachi'); going = false; return; } await box('readwrite', function (s) { return s.put(p, WAIT); }); }
+    try { var d = await H.unpack(b), k = (d.kids || [])[0]; if (d.dev !== (await H.me()).id) { await end(String(b.id), 'chigau'); going = false; return; }   // ほかの端末の控えは入れない（中身に書いてある端末の番号で見る）
+      var p = { id: b.id, who: b.who, from: b.from, to: b.to, ls: b.ls, v: k && k[0] === b.who ? k[1] : null }; if (!good(p)) { await end(String(b.id), 'katachi'); going = false; return; } await box('readwrite', function (s) { return s.put(p, WAIT); }); }
     catch (e) { console.error(e); going = false; return; }
     H.run(0).catch(function () {});   // 替える前の記録を、ドライブの控えへ。すぐ閉じて開き直されても残るように
-    var n = 0, t = setInterval(async function () { n = rest() && !document.hidden ? n + 1 : 0; if (n < 3) return; clearInterval(t); try { await Promise.race([H.run(0), new Promise(function (ok) { setTimeout(ok, 15000); })]); } catch (e) {} location.reload(); }, 1000);   // 替える前の記録も、ドライブの控えへ送っておく
+    var n = 0, wait = false; setInterval(async function () {
+      if (wait) return; n = rest() && !document.hidden ? n + 1 : 0; if (n < 3) return; wait = true;
+      try { await Promise.race([H.run(0), new Promise(function (ok) { setTimeout(ok, 15000); })]); } catch (e) {}   // 替える前の記録も、ドライブの控えへ送っておく
+      if (rest() && !document.hidden) location.reload(); else { n = 0; wait = false; }   // 送る間に遊び始めていたら、開き直さず、次にはじめの画面へ戻るのを待つ
+    }, 1000);
   };
 })(typeof window === 'undefined' ? globalThis : window);
