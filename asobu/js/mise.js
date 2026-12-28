@@ -155,7 +155,7 @@
         document.body.appendChild(o); function fin(v) { o.remove(); ok(v); } on('#bk', function () { fin(null); }, o); on('[data-g]', function (b) { fin(b.dataset.g); }, o);
       });
     }
-    return { shop: shop, pick: pick, pay: pay };
+    return { shop: shop, pick: pick, pay: pay, hearts: E.gohan.row5 };
   }
   var api = { make: make, Kai: Kai };
   if (typeof module !== 'undefined') module.exports = api; else root.Mise = api;
