@@ -192,7 +192,7 @@
     X.row = function (n, k, l, v) { return '<div class="mi-row" data-r="' + k + '"><span>' + n + '</span><div' + (l.length > 5 ? ' class="w"' : '') + '>' + l.map(function (x) { var on = String(x[0]) === String(v); return '<button data-k="' + k + '" data-v="' + x[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">' + x[1] + '</button>'; }).join('') + '</div></div>'; };
     // 遊びの最初の画面：rows＝[[見出し, 名前, [[値, 文字]…]]…]、S＝選んだ値を入れる所
     //  順番（本人の決定 2026-12-28）：説明（setsumei。一覧で押した時）→ 人数など → 場所 → 問題（opt.pay）→ 遊び。学年の行は出さない。人数は おぼえていれば聞かないので、選ぶ物が無い遊びは この画面ごと出ない
-    X.menu = function (t, lead, rows, S, more) {   // more＝[[名前, 言葉, 押した時]]：もう1つの遊び方のボタン（隠して出る。使えると分かった時に 遊びの側が hidden を外す）
+    X.menu = function (t, lead, rows, S, more) {   // more＝[[名前, 言葉, 押した時, 問題の前に聞く事（Promise。false＝もどる）]]：もう1つの遊び方のボタン（隠して出る。使えると分かった時に 遊びの側が hidden を外す）
       X.lead = F(lead).replace(/<rt>.*?<\/rt>/g, '').replace(/<br>/g, '。').replace(/<[^>]*>/g, ''); more = more || []; S0 = S;
       rows = X.small ? [] : rows.filter(function (r) { return !/^l[v1-3]$/.test(r[1]); }); var nin = rows.some(function (r) { return r[1] === 'n'; }), re = function (S1) { Object.keys(S).forEach(function (k) { if (S1 && S1[k] != null) S[k] = S1[k]; }); if (G && G.pick) G.pick(S); };
       if (nin && X.nOk) S.n = X.n0;
@@ -202,7 +202,7 @@
         var l = rows.filter(function (r) { return r[1] !== 'n' || force || !X.nOk || more.length; }), top = { ok: null }; if (!l.length && !more.length) return new Promise(function (ok) { top.ok = ok; basho(top, null).then(ok); });
         return new Promise(function (ok) {
           top.ok = ok; top.back = true; X.hud.innerHTML = ''; var o = X.ov('<div class="mi-pn"><h2>' + t + '</h2>' + l.map(function (r) { return X.row(r[0], r[1], r[2], S[r[1]]); }).join('') + '<p>' + lead + '</p><div class="mi-c"><button data-back data-bk>もどる</button>' + more.map(function (m) { return '<button hidden data-m="' + m[0] + '">' + m[1] + '</button>'; }).join('') + '<button class="go">スタート</button></div></div>');
-          more.forEach(function (m) { o.querySelector('[data-m="' + m[0] + '"]').onclick = function (e) { e.stopPropagation(); X.off(); pay(m[2], function () { menu(force).then(ok); }); }; });
+          more.forEach(function (m) { o.querySelector('[data-m="' + m[0] + '"]').onclick = function (e) { e.stopPropagation(); X.off(); (m[3] ? m[3]() : Promise.resolve(true)).then(function (y) { if (!y) return menu(force).then(ok); pay(m[2], function () { menu(force).then(ok); }); }); }; });
           o.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b || e.isTrusted && Date.now() - o.made < 300) return; if (b.dataset.k) { S[b.dataset.k] = b.dataset.v; [].forEach.call(b.parentNode.children, function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); if (G && G.pick) G.pick(S); } else if (b.dataset.back != null) (opt.only ? close : hub)(); else if (b.classList.contains('go')) { X.off(); if (nin) putN(S.n); basho(top, function () { return menu(force); }).then(ok); } });
         });
       }
