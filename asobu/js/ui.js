@@ -103,7 +103,7 @@
   function kidArt(id, st, foe) { var k = function (p) { return kidPic(id, st, p); }; return { wild: k(foe ? 'foe' : 'idle'), smile: k('idle'), attack: k('attack'), joy: k('joy'), hit: k('hit'), ko: k('ko'), lay: 1, wd: 1 }; }
   function scenery(k) { return 'img/bg/' + (k || ART.bg.title) + '.webp'; }   // 背景の絵。どのマスでどれを使うかは art.json の bg
   function load(list) { return Promise.all(list.map(function (u) { return shots[u] || (shots[u] = new Promise(function (ok) { var i = new Image(); i.onload = i.onerror = function () { (i.decode ? i.decode() : Promise.resolve()).then(ok, ok); }; i.src = u; shots[u + '#'] = i; })); })); }
-  function unit(cls, a, style) { return '<div class="u idle ' + cls + (a.flip ? ' flip' : '') + (a.lay ? ' lay' : '') + (a.wd ? ' wd' : '') + '" style="' + style + '"><div class="in' + (a.body ? ' bd" style="--ox:' + (3.1 + a.body[0] * 93.8) + '%;--oy:' + a.body[1] * 100 + '%;--tx:' + (46.9 - a.body[0] * 93.8) + '%;--z:' + a.body[3] : '') + '">' + ['idle', 'attack', 'hit', 'joy', 'out', 'guard', 'dodge'].filter(function (k) { return a[k]; }).map(function (k) { return '<img data-p="' + k + '" class="' + (k === 'idle' ? 'on' : '') + '" src="' + a[k] + '" alt="">'; }).join('') + (a.hk && window.Yasu ? Yasu.glow(a.hk) : '') + '</div></div>'; }
+  function unit(cls, a, style) { return '<div class="u idle ' + cls + (a.flip ? ' flip' : '') + (a.lay ? ' lay' : '') + (a.wd ? ' wd' : '') + '" style="' + style + '"><div class="in' + (a.body ? ' bd" style="--ox:' + (3.1 + a.body[0] * 93.8) + '%;--oy:' + a.body[1] * 100 + '%;--tx:' + (46.9 - a.body[0] * 93.8) + '%;--z:' + a.body[3] : '') + '">' + (cls === 'friend' && window.Nobi ? Nobi.back(s.hero.lv) : '') + ['idle', 'attack', 'hit', 'joy', 'out', 'guard', 'dodge'].filter(function (k) { return a[k]; }).map(function (k) { return '<img data-p="' + k + '" class="' + (k === 'idle' ? 'on' : '') + '" src="' + a[k] + '" alt="">'; }).join('') + (a.hk && window.Yasu ? Yasu.glow(a.hk) : '') + (cls === 'friend' && window.Nobi ? Nobi.front(s.hero.lv) : '') + '</div></div>'; }
   function pose(u, p) { var im = $$('img', u), h = im.filter(function (i) { return i.dataset.p === p; })[0]; if (h) im.forEach(function (i) { i.classList.toggle('on', i === h); }); return !!h; }   // その動きの絵が無ければ何もしない
 
   // ---- 話・たずねる箱 ----
@@ -1342,7 +1342,7 @@
         else if (m.kind === 'magic') await magic(who, 'li', tier(m));
         else { await lunge(u, dx, 260); slash('enemy', big); for (var z = 1; z < hits; z++) { await T.wait(110); slash('enemy', z % 2); Sound.play('hit'); } }
         var tmh = e[3] === 'tame'; if (tmh) { U.hero.classList.remove('tmd'); big = true; T.anim(ar, [{ filter: 'brightness(1)' }, { filter: 'brightness(1.5)', offset: 0.25 }, { filter: 'brightness(1)' }], 450); }   // ためた力が当たった手ごたえ
-        var rt = rate(m.type, type); if (rt === 1 && !m.type && m.kind !== 'magic' && who === 'hero' && B.hero.s.wt && R.beats[B.hero.s.wt] === type) rt = 2; Sound.play(big ? 'big' : 'hit'); shake('enemy', big); num('enemy', e[2], (rt > 1 ? 'up' : rt < 1 ? 'dn' : '') + (tmh ? ' tmn' : ''), tmh ? 'ためた力！' : rt > 1 ? '効果ばつぐん！' : rt < 1 ? '効果いまひとつ' : ''); foeHp = Math.max(B.lamp && B.lamp.ok < B.lamp.need ? 1 : 0, foeHp - e[2]); $('.bar i', P.enemy).style.width = Math.max(0, foeHp / B.enemy.s.hp * 100) + '%';
+        var rt = rate(m.type, type); if (rt === 1 && !m.type && m.kind !== 'magic' && who === 'hero' && B.hero.s.wt && R.beats[B.hero.s.wt] === type) rt = 2; Sound.play(big ? 'big' : 'hit'); shake('enemy', big); if (who === 'friend' && window.Nobi) Nobi.burst(ar, f, s.hero.lv); num('enemy', e[2], (rt > 1 ? 'up' : rt < 1 ? 'dn' : '') + (tmh ? ' tmn' : ''), tmh ? 'ためた力！' : rt > 1 ? '効果ばつぐん！' : rt < 1 ? '効果いまひとつ' : ''); foeHp = Math.max(B.lamp && B.lamp.ok < B.lamp.need ? 1 : 0, foeHp - e[2]); $('.bar i', P.enemy).style.width = Math.max(0, foeHp / B.enemy.s.hp * 100) + '%';
         await T.wait(170); if (!m.type && m.kind !== 'magic') home(u, dx); await T.wait(170); pose(u, 'idle');
       }
     }
@@ -1841,8 +1841,21 @@
   async function grew(lv0, here) {   // here＝技を選ぶ画面へは行かず、知らせるだけ（家の外の戦い。画面を変えると、もどれなくなる）
     var l = C.learned(s, lv0); if (s.hero.lv <= lv0) return; Sound.play('win');
     var S = l.map(function (m) { return C.moveState(s, m); }), P = here ? [] : S.filter(function (x) { return x.own && !x.on; });   // P＝自分で選んだ組に、まだ入っていない技
-    var i = await ask('<b>レベル ' + s.hero.lv + 'になった！</b>' + (l.length ? '<br>新しい技を覚えた！<div class="lrn">' + l.map(function (m, k) { return '<div>' + (m.type ? blk(m.type) + ' ' : '') + m.name + ' <small>' + (eff(m) || power(m)) + '　' + esc(S[k].who === 'hero' ? s.hero.name : C.nameOf(s, s.friend)) + '</small><small class="lst">' + (S[k].on ? '戦いで使えるよ！' : S[k].own ? 'まだ使う技に入っていない' : 'おまかせでは今の技のまま') + '</small></div>'; }).join('') + '</div>' + (P.length ? 'この技を使う？' : S.some(function (x) { return !x.on; }) ? '<div class="sub">ステータスの「技を選ぶ」で入れかえられる</div>' : '') : ''), P.length ? ['入れかえる', '今のまま'] : ['やったー！']);
+    await nobi(lv0); if (!l.length) return;
+    var i = await ask((l.length ? '新しい技を覚えた！<div class="lrn">' + l.map(function (m, k) { return '<div>' + (m.type ? blk(m.type) + ' ' : '') + m.name + ' <small>' + (eff(m) || power(m)) + '　' + esc(S[k].who === 'hero' ? s.hero.name : C.nameOf(s, s.friend)) + '</small><small class="lst">' + (S[k].on ? '戦いで使えるよ！' : S[k].own ? 'まだ使う技に入っていない' : 'おまかせでは今の技のまま') + '</small></div>'; }).join('') + '</div>' + (P.length ? 'この技を使う？' : S.some(function (x) { return !x.on; }) ? '<div class="sub">ステータスの「技を選ぶ」で入れかえられる</div>' : '') : ''), P.length ? ['入れかえる', '今のまま'] : ['やったー！']);
     if (P.length && i === 0) return new Promise(function (ok) { moves(P[0].who, ok, null, l.map(function (m) { return m.id; })); });
+  }
+  // レベルが上がった時の絵（js/nobi.js）。10ごとは仲間のかざりが増え、ほかは「前は4回→今は3回」。ボタンは始めから出ているので、すぐ閉じられる
+  async function nobi(lv0) {
+    var lv = s.hero.lv, N = window.Nobi, nx = N.next(lv), v = s.nobi = s.nobi || { t: 0, g: 0 }, w = N.part(N.ten(lv)), big = w && N.ten(lv) > v.t, F = friendArt(s.friend), fl = F.flip, snd = function (k) { Sound.play(k); }, h, d, o, p, say = 'レベル' + lv + 'に なったよ！', q;
+    if (big) {
+      var g = Object.keys(C.gotInit(s)).length, n = v.t ? g - v.g : g; v.t = N.ten(lv); v.g = g; save(); say += (C.nameOf(s, s.friend)) + 'に、' + w.name + 'が ついたよ！';
+      h = N.show(lv, '<img class="' + (fl ? 'fl' : '') + '" src="' + F.joy + '" alt="">') + '<div class="nbk">' + esc(C.nameOf(s, s.friend)) + 'に「<b>' + w.name + '</b>」がついた！</div>' + (n > 0 ? '<div class="sub">できるようになったことが、' + (s.nobi.g > n ? 'あれから' : '') + n + '個ふえたからだよ。</div>' : '');
+    } else {
+      d = N.diff(C, GameRules, R, s, lv0); if (d) { var fa = foeArt(d.id), me = d.who === 'hero' ? heroArt() : F; o = { d: d, a: me.idle, at: me.attack, flip: d.who !== 'hero' && fl, f: fa.wild || fa.idle, fk: fa.ko, bg: scenery(bgOf(Math.min(s.clear, A.nodes.length - 1))), fn: esc(C.nameOf(s, d.id)) }; say += 'まえは' + d.a + 'かい。いまは' + d.b + 'かいで たおせるよ！'; }
+      h = (o ? N.vs(o) : '<div class="nbw" style="margin:10px auto"><img src="' + F.joy + '" alt=""></div>') + (nx ? '<div class="nbq">' + N.icon(nx.p, nx.k) + '<span>レベル' + nx.lv + 'で、かざりがふえる！</span></div>' : '');
+    }
+    await load([F.idle, F.attack, F.joy].concat(o ? [o.a, o.at, o.f, o.fk] : []).filter(Boolean)); p = ask('<b>レベル ' + lv + 'になった！</b>' + h, ['やったー！'], 'nbo'); q = $('.nbo', document); if (Yomi.ok() && (s.small || Yomi.auto)) Yomi.say(say); if (big) N.come(q, lv, snd); else if (o) N.play(q, o, snd); await p;
   }
   // もっていく わざを えらぶ（4つまで）。きほんの技は いつも使える
   function moves(who, back, od, nw) {   // nw＝今おぼえた技のid。上に出して NEW を付ける。主人公の技は「ステータス」、仲間の技は「仲間」から開く。2人の切りかえは、技をおぼえた時だけ出す
