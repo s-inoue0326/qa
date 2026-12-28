@@ -3,7 +3,8 @@
 //   使い方（遊びの側）：始める時に  var AI = opt.aida && opt.aida('遊びのid');   毎コマの始めに  if (AI && AI.tick(dt, free)) return;
 //     free＝いま出してよい区切りか。地面に立っている・画面や部屋が開いていない・建てている最中でない、の全部がそろった時だけ true。跳んでいる時・落ちる足場の上は false
 //     true が返っている間は、問題が上に出ている（遊びは止めておく）。解いた分の経験値・宿題の残り・記録は、あそぶページの側がする。遊びの側は何も足さない
-//   ・扉や宝箱などで自分から問題を出した時は、何もしなくてよい（答えた時こくを あそぶページが覚えているので、間は そこから数え直しになる）
+//   ・扉や宝箱で1問：  var r = AI && await AI.now();   どの子にも同じように出る（小学生は食べた紙、小さい子は絵と声）。r＝{ ok }・{ quit }・null（出せない＝そのまま通す）
+//   ・別の道で自分から問題を出した時は、何もしなくてよい（答えた時こくを あそぶページが覚えているので、間は そこから数え直しになる）
 //   ・時計や残り秒は、子どもに見せない。「もどる」を押したら、again 秒たってから同じ問題を持って来る
 (function (root) {
   'use strict';
@@ -22,6 +23,11 @@
       tick: function (dt, free) {
         if (off) return false; if (on) return true; t += dt; sum += dt; var a = o.ago(), g = Math.min(a, t); if (a < was) n++; was = a; gap = Math.max(gap, g); if (sum > 30) put();
         calm = free ? calm + dt : 0; if (a < K.sec || t < next || calm < K.calm) return false; if (!o.can()) { next = t + K.none; return false; } go(); return true;
+      },
+      // 扉・宝箱など、進む所の1問。モンスターは出ず、すぐ問題が出る。返す物は { ok }・もどったら { quit }・出せる問題が無い（や、もう出ている）時は null。null の時は、そのまま通してよい
+      now: async function () {
+        if (off || on || !o.can()) return null; on = true; var r = null;
+        try { r = await o.ask(); } catch (x) { console.error(x); } finally { on = false; calm = 0; if (r && r.quit) next = Math.max(next, t + K.again); put(); } return r || null;
       },
       end: function () { off = true; put(); }, get on() { return on; }
     };
