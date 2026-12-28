@@ -15,7 +15,7 @@ button{font:inherit;color:inherit;background:#fff;border:4px solid var(--line);b
 .pets{grid-template-columns:repeat(4,1fr)}.pets button{padding:4px;font-size:18px;line-height:1.3}.pets button{overflow:hidden}.pets img{display:block;width:100%;max-width:110px;margin:0 auto;transform:scale(1.15);margin-bottom:8px}
 .stage{position:relative;width:min(100%,46vh,420px);aspect-ratio:1}.stage img{position:absolute;inset:0;width:100%;height:100%}.stage .j{opacity:0}.dance .i{opacity:0}.dance .j{opacity:1}
 .say{background:var(--paper);border:4px solid var(--line);border-radius:20px;padding:10px 20px;font-size:26px;line-height:1.4;max-width:100%}
-canvas[hidden]{display:none!important}canvas{display:block;width:100%;height:110px;background:#1d2a5a;border-radius:14px}.pat+.pat{margin-top:10px}.pat span{display:block;text-align:left;font-size:17px}
+canvas{display:block;width:100%;height:110px;background:#1d2a5a;border-radius:14px}.pat+.pat{margin-top:10px}.pat span{display:block;text-align:left;font-size:17px}
 .foot{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}.low{margin-top:4px}
 .ph{min-height:74px;width:100%}.ask{animation:up .25s ease-out}@keyframes up{from{transform:translateY(14px);opacity:0}}
 .oya{text-align:left;font-weight:400;font-size:17px}.oya h1{font-size:24px}.oya h2{font-size:19px;margin:16px 0 4px}.oya li{margin:4px 0}.oya ul{margin:4px 0;padding-left:1.3em}.scroll{overflow-x:auto}
@@ -26,7 +26,8 @@ table{border-collapse:collapse;width:100%;font-size:16px;min-width:560px}td,th{b
 @media(max-width:480px){.row button{padding:6px 4px;font-size:18px}.card [data-m]{padding:8px 2px;font-size:16px}.pets{grid-template-columns:repeat(2,1fr)}.pets img{max-width:84px}.say{font-size:22px}}
 .vu{position:relative;width:100%;height:44px;border:4px solid var(--line);border-radius:16px;background:#fff;overflow:hidden}.vu i{position:absolute;inset:0 auto 0 0;width:0;background:#9bb7c9}.vu.y i{background:#3fae5a}.vu u{position:absolute;top:0;bottom:0;width:0;border-left:4px dashed var(--line)}
 .now{display:flex;align-items:center;gap:16px;width:100%;min-height:128px;background:var(--paper);border:4px solid var(--line);border-radius:20px;padding:10px 18px;text-align:left}.now svg{flex:none;width:132px;height:100px}.now b{font-size:26px;line-height:1.4;word-break:keep-all;overflow-wrap:anywhere}
-.now[data-s=play]{background:#d6f5c9}.now[data-s=near],.now[data-s=what]{background:#ffe9a8}.now[data-s=mic]{background:#ffd3cb}
+.now[data-s=play]{background:#d6f5c9}.now[data-s=near],.now[data-s=what]{background:#ffe9a8}.now[data-s=mic]{background:#d9ecfa}.now[data-s=mic] .tu{animation:tu 1.6s linear infinite;transform-origin:100px 26px}@keyframes tu{to{transform:rotate(360deg)}}.now[data-s=ask]{justify-content:center}
+.er{display:flex;align-items:center;gap:16px;text-align:left}.er svg{flex:none;width:132px;height:100px}.err .stage,.err .say{display:none}
 .now[data-s=wait] .w{animation:pu 1.4s ease-in-out infinite}.now[data-s=near] .mv{animation:mv 1.4s ease-in-out infinite}@keyframes pu{50%{opacity:.15}}@keyframes mv{50%{transform:translateX(16px)}}
 .zz{position:relative}.zz .i{filter:grayscale(.4) brightness(.88)}.zz:after{content:"💤";position:absolute;right:2%;top:2%;font-size:64px;line-height:1}#g.hot{animation:hot 1.5s ease-in-out infinite}@keyframes hot{50%{background:#ffd98f;box-shadow:0 0 0 9px rgba(255,255,255,.75)}}
 @media(max-width:480px),(max-height:480px){.now{min-height:84px;padding:6px 10px;gap:10px}.now svg{width:92px;height:70px}.now b{font-size:19px}.vu{height:34px}.zz:after{font-size:40px}}
@@ -45,8 +46,9 @@ table{border-collapse:collapse;width:100%;font-size:16px;min-width:560px}td,th{b
     play: ['きこえてるよ！', '<g ' + P + '><path d="M46 74V22L96 12V64" fill="none" stroke-width="6"/><ellipse cx="36" cy="76" rx="13" ry="10" fill="#ff8a5c"/><ellipse cx="86" cy="66" rx="13" ry="10" fill="#ff8a5c"/></g>'],
     near: ['iPadを ピアノの ちかくに おいてね', KEYS + '<g class="mv" ' + P + '><rect x="4" y="26" width="34" height="50" rx="6" fill="#8fd0f0"/><path d="M46 51H62M56 43L64 51L56 59" fill="none"/></g>'],
     what: ['ピアノの 音を さがして いるよ', KEYS + '<text x="34" y="78" font-size="76" font-weight="700" text-anchor="middle" fill="#4a3a28">?</text>'],
-    mic: ['マイクを つなぎなおして いるよ', MIC + '<path d="M28 14L104 86M104 14L28 86" stroke="#d2402c" stroke-width="9" stroke-linecap="round"/>']
+    mic: ['ちょっと まってね。マイクを つなぎなおして いるよ', MIC + '<g class="tu" fill="none" ' + P + '><circle cx="100" cy="26" r="19" fill="#fff"/><path d="M90 26a10 10 0 1 1 4 8M88 18L90 27L98 24"/></g>']
   };
+  var OFF = '<svg viewBox="0 0 132 100" aria-hidden="true">' + MIC + '<path d="M28 14L104 86M104 14L28 86" stroke="#d2402c" stroke-width="9" stroke-linecap="round"/></svg>';   // マイクが使えない・止まった
   function now1(k) { var e = $('#sy'); if (!e || e.dataset.s === k) return; e.dataset.s = k; e.innerHTML = '<svg viewBox="0 0 132 100" aria-hidden="true">' + NOW[k][1] + '</svg><b>' + NOW[k][0] + '</b>'; }
   var KYOKU = ['しゅくだいの きょく', 'すきな きょく', 'じぶんで つくる'], DOKO = ['はじめの 2しょうせつ', 'むずかしい ところ', 'ぜんぶ'];
   var WHY = [['はじめるのが めんどう', 'じゃあ、つぎも 2しょうせつだけに しよう。それで おしまいで いいよ。'], ['むずかしい', 'むずかしい ところは、先生か おうちの人に 「ここ」って 見せて みよう。'], ['きょくが つまらない', 'つぎは「すきな きょく」に しておくね。きょくの ことは、おうちの人にも そうだんしてね。'], ['ひとりだと さみしい', 'いっしょに いるよ。おうちの人にも 「きいて」って 言って みよう。'], ['いつ やるか わからない', 'おうちの人と、「なにの あとに ひくか」を きめて みよう。'], ['わからない', 'わかった。また こんど おしえてね。'], ['とくに ない', '']];
@@ -117,11 +119,11 @@ table{border-collapse:collapse;width:100%;font-size:16px;min-width:560px}td,th{b
   }
   function why(e) {   // 上＝子どもへ、下＝大人へ
     var n = e && (e.name === 'Error' ? e.message : e.name), t = n === 'NotAllowedError' ? 'マイクが許可されていません。このページを開き直し、「ひく」→「許可」を押してください。聞かれない時は、iPadの「設定」→「Safari」→「マイク」を「確認」にしてください。' : n === 'none' ? 'このブラウザではマイクを使えません。Safariで開いてください。' : 'マイクを始められませんでした。このページを開き直してください。（' + n + '）';
-    return '<p>マイクが 使えなかったよ。<br>おうちの人を よんでね。</p><p style="font-weight:400;font-size:16px;margin-top:8px;word-break:normal">おうちの人へ：' + t + '</p>';
+    return '<p class="ng">マイクが 使えなかったよ。<br>おうちの人を よんでね。</p><p style="font-weight:400;font-size:16px;margin-top:8px;word-break:normal">おうちの人へ：' + t + '</p>';
   }
   function broke(w) {
     mark('end ' + w); stash(); if (!cur) { close(); if ($('#lv')) { $('#lv').className = 'live'; $('#lv').textContent = 'マイクが止まりました（' + w + '）'; } return; } cur = null; close();
-    show('<div class="card"><h1>マイクが 止まったよ</h1><p>もう一度 はじめよう。</p><p style="font-weight:400;font-size:16px;margin-top:8px">おうちの人へ：止まった理由（' + w + '）</p></div><button class="go" id="g">はじめに もどる</button>'); $('#g').onclick = top;
+    show('<div class="card er">' + OFF + '<div><h1>マイクが 止まったよ</h1><p>もう一度 はじめよう。</p><p style="font-weight:400;font-size:16px;margin-top:8px">おうちの人へ：止まった理由（' + w + '）</p></div></div><button class="go" id="g">はじめに もどる</button>'); $('#g').onclick = top;
   }
 
   // 答える前に離れても、弾いていた分は残す
@@ -137,7 +139,7 @@ table{border-collapse:collapse;width:100%;font-size:16px;min-width:560px}td,th{b
   // ---- はじめの画面 ----
   function top() {
     cur = null; close(); var s = D.set; if (!s) return pick();
-    show('<h1>ピアノと おどろう</h1><div class="stage zz"><img class="i" src="' + PET[s.p][1] + 'idle.webp" alt="' + PET[s.p][0] + 'は ねて います"></div><div class="say">' + KYOKU[s.k] + '<br>' + DOKO[s.d] + '</div><button class="go hot" id="g">🎹 ひく</button><div class="card ng" id="er" role="alert" hidden></div><div class="foot low"><button class="sub" id="c">えらびなおす</button><button class="sub" id="o">おうちの方へ</button></div>');
+    show('<h1>ピアノと おどろう</h1><div class="stage zz"><img class="i" src="' + PET[s.p][1] + 'idle.webp" alt="' + PET[s.p][0] + 'は ねて います"></div><div class="say">' + KYOKU[s.k] + '<br>' + DOKO[s.d] + '</div><button class="go hot" id="g">🎹 ひく</button><div class="card er" id="er" role="alert" hidden></div><div class="foot low"><button class="sub" id="c">えらびなおす</button><button class="sub" id="o">おうちの方へ</button></div>');
     $('#g').onclick = function () { begin(this); }; $('#c').onclick = pick; $('#o').onclick = oya;
   }
   function pick() {
@@ -151,7 +153,7 @@ table{border-collapse:collapse;width:100%;font-size:16px;min-width:560px}td,th{b
   // ---- ひく ----
   async function begin(b) {
     if (window.Yoru && Yoru.late && Yoru.late()) { show('<div class="say">もうすぐ よるだよ。<br>あした ひこうね。</div><button class="go" id="g">もどる</button>'); $('#g').onclick = top; return; }
-    b.disabled = true; try { await open(); } catch (e) { if (e.message === 'gone') { b.disabled = false; return; } mark('begin ' + e.name + ' ' + e.message); close(); if ($('#er')) { $('#er').hidden = false; $('#er').innerHTML = why(e); b.disabled = false; } return; }
+    b.disabled = true; try { await open(); } catch (e) { if (e.message === 'gone') { b.disabled = false; return; } mark('begin ' + e.name + ' ' + e.message); close(); if ($('#er')) { V.classList.add('err'); $('#er').hidden = false; $('#er').innerHTML = OFF + '<div>' + why(e) + '</div>'; b.disabled = false; } return; }
     if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { if (mic) lock = l; else l.release(); }).catch(function () {});   // ひいている間に画面が消えないように
     cur = { at: Date.now(), k: D.set.k, d: D.set.d, r: [], more: 0, mood: null, dbg: { at: Date.now(), hz: mic.A.sampleRate, set: setting(), vol: 0, sh: 0, n: 0, s5: [] } }; cap = setTimeout(end, 1800 * 1000); round();   // 練習ぜんぶで30分まで。「もう1かい」や、マイクのつなぎ直しの間も数える
   }
@@ -160,8 +162,8 @@ table{border-collapse:collapse;width:100%;font-size:16px;min-width:560px}td,th{b
   function level(v) { return Math.max(0, Math.min(100, Math.round((20 * Math.log10(v + 1e-6) + 76) * 2.6))); }   // 音の大きさの棒。実機（12-28、iPad 第6世代）の静かな部屋が 0.0002 くらい＝左のはし、弾いた時の最大 0.0006 が3割、0.013 でいっぱい
   function round() {
     var s = D.set, no = cur.r.length + 1, R = { sec: 0, n: 0, hard: null }, l = [], t0 = 0, last = 0, was = 0, side = 1, asked = false, still = matchMedia('(prefers-reduced-motion:reduce)').matches;
-    show('<div class="stage" id="st"><img class="i" src="' + PET[s.p][1] + 'idle.webp" alt=""><img class="j" src="' + PET[s.p][1] + 'joy.webp" alt=""></div><div class="now" id="sy" aria-live="polite"></div><div class="vu" id="vb" aria-hidden="true"><i id="vu"></i><u id="vt"></u></div><canvas id="cv" aria-hidden="true" hidden></canvas><div id="ak" class="ph"></div><div class="foot"><button class="sub" id="x">やめる</button></div>', 'play');
-    var st = $('#st'), sy = $('#sy'), ak = $('#ak'), cv = $('#cv'), vu = $('#vu'), vb = $('#vb'), vt = $('#vt'), loud = 0; now1('wait');
+    show('<div class="stage" id="st"><img class="i" src="' + PET[s.p][1] + 'idle.webp" alt=""><img class="j" src="' + PET[s.p][1] + 'joy.webp" alt=""></div><div class="now" id="sy" aria-live="polite"></div><div class="vu" id="vb" aria-hidden="true"><i id="vu"></i><u id="vt"></u></div><canvas id="cv" aria-hidden="true" style="visibility:hidden"></canvas><div id="ak" class="ph"></div><div class="foot"><button class="sub" id="x">やめる</button></div>', 'play');
+    var st = $('#st'), sy = $('#sy'), ak = $('#ak'), cv = $('#cv'), vu = $('#vu'), vb = $('#vb'), vt = $('#vt'), loud = 0, weak = 0; now1('wait');
     var keep = function (h) { cur.now = null; R.hard = h; R.sec = Math.round(R.sec); cur.r.push(R); (cur.pat = cur.pat || []).push(l); };
     cur.now = { R: R, keep: keep }; var from = now(), sv = 0, s5 = 0, more = 0;
     $('#x').onclick = end;
@@ -174,11 +176,12 @@ table{border-collapse:collapse;width:100%;font-size:16px;min-width:560px}td,th{b
       if (t - (last || from) > AWAY) return end();                          // だれもいない時に、マイクと画面をつけたままにしない
       cur.dbg.vol = Math.max(cur.dbg.vol, +r.vol.toFixed(6)); if (t - s5 > 5 && cur.dbg.s5.length < 12) { s5 = t; cur.dbg.s5.push([+r.vol.toFixed(6), +r.room.toFixed(6), cur.dbg.n, r.on ? 1 : 0]); }   // 5秒ごとの［大きさ・部屋の音・音の数・弾いているか］
       cur.dbg.sh = Math.max(cur.dbg.sh, +r.share.toFixed(2));
-      if (r.hit) cur.dbg.n++; if (t - sv > 3) { sv = t; D.last = cur.dbg; save(); } vu.style.width = level(r.vol) + '%'; vt.style.left = level(Math.max(Kiku.K.floor, r.room * (r.vol < Kiku.K.soft ? 1.8 : 1.25))) + '%'; vb.classList.toggle('y', r.on); loud = Math.max(0, Math.min(1, loud + (r.loud ? 0.03 : -0.01)));   // 点線＝ここをこえると聞き分けられる
+      if (r.hit) cur.dbg.n++; if (t - sv > 3) { sv = t; D.last = cur.dbg; save(); } vu.style.width = level(r.vol) + '%'; vt.style.left = level(Math.max(Kiku.K.floor, r.room * (r.vol < Kiku.K.soft ? 1.8 : 1.25))) + '%'; vb.classList.toggle('y', r.on); loud = Math.max(0, Math.min(1, loud + (r.loud ? 0.03 : -0.01))); weak = Math.max(0, Math.min(1, weak + (!r.loud && r.room && r.vol > r.room * 1.3 ? 0.06 : -0.01)));   // 点線＝ここをこえると聞き分けられる
         // 何も聞き分けられなくても、大きさの数字は残す
-      if (r.hit) { more++; if (!t0) t0 = t; R.n++; l.push([t - t0, 69 + 12 * Math.log2(r.hz / 440)]); cv.hidden = false; draw(cv, l); if (!still && st.animate) { side = -side; st.animate([{ transform: 'none' }, { transform: 'translateY(-9%) rotate(' + side * 7 + 'deg)' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' }); } }
+      if (r.hit) { more++; if (!t0) t0 = t; R.n++; l.push([t - t0, 69 + 12 * Math.log2(r.hz / 440)]); cv.style.visibility = ''; draw(cv, l); if (!still && st.animate) { side = -side; st.animate([{ transform: 'none' }, { transform: 'translateY(-9%) rotate(' + side * 7 + 'deg)' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' }); } }
       st.classList.toggle('dance', r.on); if (r.on) { if (was) R.sec += t - was; was = last = t; if (asked && more > 1) { asked = false; ak.innerHTML = ''; } } else was = 0;
-      if (!asked) now1(r.vol <= 1e-6 ? 'mic' : r.on || r.hit ? 'play' : R.n > 2 || t - from < HELP ? 'wait' : loud > 0.3 ? 'what' : 'near');   // 3つ鳴った後は、考えて止まっているだけかもしれないので、助けの絵は出さない
+      if (!asked) now1(r.vol <= 1e-6 ? 'mic' : r.on || r.hit ? 'play' : R.n > 2 || t - from < HELP ? 'wait' : loud > 0.3 ? 'what' : weak > 0.3 || t - from > HELP * 4 ? 'near' : 'wait');   // near＝弱い音がしている時だけ。無音なら、楽譜を見ているだけかもしれないので、30秒ほど待ってから
+        // 3つ鳴った後は、考えて止まっているだけかもしれないので、助けの絵は出さない
       if (!asked && R.n > 2 && last && t - last > QUIET) ask();   // しずかになっても決めつけない。また ひき始めたら、聞くのをやめて続きにする
     });
   }
