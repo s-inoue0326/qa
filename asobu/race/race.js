@@ -129,15 +129,18 @@
     function pic(id) { return '<img alt="" src="' + BASE + 'm/pic_' + id + '.webp' + VER + '">'; }
     // コースを絵で選ぶ。押したら決まって、前の画面へもどる
     function courses(back) {
-      var o = ov('<div class="rc-pn rc-cs"><h2>コースを選《えら》ぼう</h2><div>' + COURSES.map(function (c) { var on = !want && c[0] === S.course; return '<button data-c="' + c[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">' + pic(c[0]) + (best(c[0]) ? '<em>記録《きろく》 ' + clockOf(best(c[0]).t) + '</em>' : '') + '<b>' + c[1] + '</b><span>' + c[2] + '</span></button>'; }).join('') + (vs && vs.on ? '' : '<p class="rc-ch"><b>カップ戦《せん》</b><small>3コース続《つづ》けて走《はし》る</small><i>↓</i></p><div class="rc-cp">' + CUPS.map(function (c) { return '<button data-u="' + c.id + '" class="' + (want === c.id ? 'on' : '') + '" aria-pressed="' + (want === c.id) + '"><b><i class="rc-cu c-' + c.id + '">' + CUPI[c.id] + '</i><span>' + c.n.replace('のカップ', '<s>のカップ</s>') + '</span></b><span>' + c.l.map(pic).join('') + '</span></button>'; }).join('') + '</div>') + '</div></div>', 'mid cs', back);
+      var o = ov('<div class="rc-pn rc-cs"><h2>コースを選《えら》ぼう</h2><div>' + COURSES.map(function (c) { var on = !want && c[0] === S.course; return '<button data-c="' + c[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">' + pic(c[0]) + (mate() && best(c[0]) ? '<em>記録《きろく》 ' + clockOf(best(c[0]).t) + '</em>' : '') + '<b>' + c[1] + '</b><span>' + c[2] + '</span></button>'; }).join('') + (vs && vs.on ? '' : '<p class="rc-ch"><b>カップ戦《せん》</b><small>3コース続《つづ》けて走《はし》る</small><i>↓</i></p><div class="rc-cp">' + CUPS.map(function (c) { return '<button data-u="' + c.id + '" class="' + (want === c.id ? 'on' : '') + '" aria-pressed="' + (want === c.id) + '"><b><i class="rc-cu c-' + c.id + '">' + CUPI[c.id] + '</i><span>' + c.n.replace('のカップ', '<s>のカップ</s>') + '</span></b><span>' + c.l.map(pic).join('') + '</span></button>'; }).join('') + '</div>') + '</div></div>', 'mid cs', back);
       o.addEventListener('click', function (e) { var b = e.target.closest('[data-c],[data-u]'); if (!b) return; want = b.getAttribute('data-u'); S.course = want ? cupOf(want).l[0] : b.getAttribute('data-c'); back(); });
     }
+    // 前の自分（ゴースト）と走るか。はじめは「なし」。記録のあるコースを選んだ時だけ出す（本人 2026-12-28「前の自分との差を出されるのを娘が嫌と言っている」）
+    function mate() { var o = null; try { o = store.get('_gh'); } catch (e) {} return !!(o && o.on); }
+    function rowB() { return want || !best(S.course) ? '' : row('前《まえ》の自分《じぶん》', 'g', [[0, 'なし'], [1, 'いっしょに走《はし》る']], mate() ? 1 : 0); }
     function rowH() { return row('ハンドル', 'h', [[2, 'おまかせ'], [1, 'おたすけ'], [0, '自分《じぶん》で']], S.assist) + row('アクセル', 't', [[1, '自動《じどう》'], [0, 'Aを押《お》す']], S.auto); }
     // 選ぶボタンの動き。changed は、キャラを変えたとき
     function wire(o, changed, tell) {
       o.addEventListener('click', function (e) {
         var b = e.target.closest('button'), d = b && b.dataset, p; if (!b || !b.closest('.rc-row')) return;
-        if (d.cs != null) return courses(vs && vs.on ? vs.room : menu); if (d.gr != null) return garage(vs && vs.on ? vs.room : menu); if (d.v) S.level = +d.v; else if (d.h) { S.assist = +d.h; if (tell) tell(); } else if (d.t) { S.auto = +d.t; if (e.isTrusted) chose = true; } else (opt.pick || []).forEach(function (q) { if (b.hasAttribute('data-p-' + q.k)) { p = q.set(b.getAttribute('data-p-' + q.k)); if (p) S.who = hero = p; } });
+        if (d.cs != null) return courses(vs && vs.on ? vs.room : menu); if (d.gr != null) return garage(vs && vs.on ? vs.room : menu); if (d.v) S.level = +d.v; else if (d.g) { try { store.set('_gh', { on: +d.g }); } catch (x) {} } else if (d.h) { S.assist = +d.h; if (tell) tell(); } else if (d.t) { S.auto = +d.t; if (e.isTrusted) chose = true; } else (opt.pick || []).forEach(function (q) { if (b.hasAttribute('data-p-' + q.k)) { p = q.set(b.getAttribute('data-p-' + q.k)); if (p) S.who = hero = p; } });
         [].forEach.call(b.parentNode.children, function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); if (p) prepare(); if (p && changed) changed();
       });
     }
@@ -145,7 +148,7 @@
     function menu() {
       cupEnd(); if (vs && vs.on) return vs.room(); if (pt) pt.close();
       paid = back = false; now = null; mode = 'menu'; engine(false); bgm('town'); hud(false); prepare(); if (small) return intro('small', ask);
-      var o = ov('<div class="rc-tt rc-out"><span>ブロック</span> <span>カート</span></div><div class="rc-pn">' + picks() + rowG() + rowC() + rowV() + rowH() + '<p class="rc-hint"><span data-say></span><br>問題《もんだい》に正解《せいかい》すると、門《もん》が光《ひか》る！</p><div class="rc-c">' + '<button data-help>操作《そうさ》と技《わざ》</button>' + (canVs() || navigator.getGamepads ? '<button data-many>みんなで対戦《たいせん》</button>' : '') + '<button class="go" data-go>スタート</button></div></div>', 'pick', opt.solo ? null : close);
+      var o = ov('<div class="rc-tt rc-out"><span>ブロック</span> <span>カート</span></div><div class="rc-pn">' + picks() + rowG() + rowC() + rowV() + rowH() + rowB() + '<p class="rc-hint"><span data-say></span><br>問題《もんだい》に正解《せいかい》すると、門《もん》が光《ひか》る！</p><div class="rc-c">' + '<button data-help>操作《そうさ》と技《わざ》</button>' + (canVs() || navigator.getGamepads ? '<button data-many>みんなで対戦《たいせん》</button>' : '') + '<button class="go" data-go>スタート</button></div></div>', 'pick', opt.solo ? null : close);
       var SAY = ['助《たす》けなしで走《はし》る', '落《お》ちそうな時《とき》だけ助《たす》ける', '自動《じどう》で曲《ま》がる'], tell = function () { o.querySelector('[data-say]').innerHTML = F(SAY[S.assist]); }; tell(); wire(o, null, tell);
       o.addEventListener('click', function (e) {
         var b = e.target.closest('button'), d = b && b.dataset; if (!b) return; if (d.help != null) return help(menu);
@@ -305,7 +308,7 @@
         else if (e.t === 'hit') { var h = g.karts[e.k]; if (e.k < men) { snd('big'); view.shake(0.5, e.k); } else if (e.by != null && e.by < men) { snd('hit'); if (men < 2) msg('<small>当《あ》たった！</small>', 'ok', 0.9); } view.burst(h.x, h.y, h.z, ['#ffd84a', '#ffffff', '#ff6f61'], 14, 5); }
         else if (e.t === 'block') { if (e.k < men) { snd('guard'); if (men < 2) msg('<small>守《まも》った！</small>', 'ok', 0.9); } } else if (e.t === 'break') { var w = g.T.pos(e.s, e.o); view.burst(w.x, w.y, w.z, e.item === 'toy' ? ['#e8483f', '#2f86e8', '#ffc62e'] : ['#8e8698', '#a79fb2'], 12, 5); }
         else if (e.t === 'hop') beep(300, 0.08, 0.04, 480); else if (e.t === 'hold') beep(440, 0.08, 0.04); else if (e.t === 'trick') { beep(700, 0.18, 0.05, 1400); view.burst(me.x, me.y + 0.6, me.z, ['#ffd84a', '#ff6fa5', '#48c6e8'], 12, 5); } else if (e.t === 'charge') beep([0, 660, 880, 1175][e.lv], 0.09, 0.045); else if (e.t === 'jump') snd('dodge'); else if (e.t === 'land') snd('put'); else if (e.t === 'wall') snd('put'); else if (e.t === 'bop') { snd('put'); beep(300, 0.18, 0.05, 620); } else if (e.t === 'bump') { if (g.time - bell > 1) { bell = g.time; snd('put'); } }
-        else if (e.t === 'lap' && men > 1) { if (e.lap === g.laps && !g.last) { g.last = true; bgm('race2'); } } else if (e.t === 'lap') { var lastLap = e.lap === g.laps; var df = gap((e.lap - 1) * g.T.len); msg((lastLap ? '最後《さいご》の1周《しゅう》！' : e.lap + '周目《しゅうめ》') + (df == null ? '' : '<small class="rc-df ' + (df <= 0 ? 'up' : '') + '">前《まえ》の自分《じぶん》より ' + Math.abs(df).toFixed(1) + '秒《びょう》' + (df <= 0 ? '速《はや》い' : 'おそい') + '</small>'), 'ok', df == null ? 1.5 : 2.2); snd('win'); if (lastLap) bgm('race2'); }
+        else if (e.t === 'lap' && men > 1) { if (e.lap === g.laps && !g.last) { g.last = true; bgm('race2'); } } else if (e.t === 'lap') { var lastLap = e.lap === g.laps; msg(lastLap ? '最後《さいご》の1周《しゅう》！' : e.lap + '周目《しゅうめ》', 'ok', 1.5); snd('win'); if (lastLap) bgm('race2'); }
         else if (e.t === 'goal' && e.k === 0) goal();
       }); g.events.length = 0;
     }
@@ -323,7 +326,7 @@
     function solo() { return !small && !cup && !(vs && vs.on) && !(pt && pt.on); }
     function two(n) { n = Math.max(0, Math.min(1295, Math.round(n))); return (n < 36 ? '0' : '') + n.toString(36); }
     function ghostOn() {
-      rec = old = null; if (!solo()) return view.ghost(null); var b = best(S.course); rec = { p: '', s: g.me.s, n: 0 }; if (!b) return view.ghost(null);
+      rec = old = null; if (!solo()) return view.ghost(null); var b = best(S.course); rec = { p: '', s: g.me.s, n: 0 }; if (!b || !mate()) return view.ghost(null);
       old = { t: b.t, l: [[g.me.s, g.me.o]] }; for (var i = 0, s = g.me.s; i + 4 <= b.p.length; i += 4) { s += parseInt(b.p.substr(i, 2), 36) / 10; old.l.push([s, parseInt(b.p.substr(i + 2, 2), 36) / 10 - 20]); }
       view.ghost(okWho(b.w) ? b.w : S.who).catch(function () { view.ghost(null); });
     }
@@ -331,13 +334,11 @@
       if (rec && !g.me.done) while (g.time >= (rec.n + 1) * 0.25) { var d = Math.max(0, Math.round((g.me.s - rec.s) * 10)); rec.s += d / 10; rec.p += two(d) + two((g.me.o + 20) * 10); rec.n++; }
       if (!old) return; var f = g.time / 0.25, i = Math.floor(f), a = old.l[i], b = old.l[i + 1]; if (!a || !b) { g.ghost = null; return; } f -= i; g.ghost = g.T.pos(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f);
     }
-    // 前の自分が、同じ所を通った時こくとの差（秒）。マイナス＝今の方が早い
-    function gap(s) { if (!old) return null; for (var i = 1; i < old.l.length; i++) if (old.l[i][0] >= s) { var a = old.l[i - 1], b = old.l[i]; return g.time - (i - 1 + (s - a[0]) / Math.max(0.01, b[0] - a[0])) * 0.25; } return null; }
     function clockOf(t) { t = Math.round(t * 10); return Math.floor(t / 600) + '分《ふん》' + Math.floor(t % 600 / 10) + '.' + t % 10 + '秒《びょう》'; }
     // ゴールした時：新記録なら覚える。結果に出す文を返す
     function record(r) {
       if (!rec || !r.finished) return ''; var b = best(S.course), up = !b || r.time < b.t; if (up) try { store.set(S.course, { t: Math.round(r.time * 100) / 100, w: S.who, p: rec.p }); } catch (e) {} rec = null;
-      return '<p class="rc-rec' + (up && b ? ' up' : '') + '">' + (!b ? '次《つぎ》は、今《いま》の自分《じぶん》が<br>すけた車《くるま》で出《で》てくる' : up ? '自分《じぶん》の新記録《しんきろく》！<br>' + (b.t - r.time).toFixed(1) + '秒《びょう》速《はや》くなった' : '自分《じぶん》の記録《きろく》まで<br>あと' + Math.max(0.1, r.time - b.t).toFixed(1) + '秒《びょう》') + '</p>';
+      return up && b ? '<p class="rc-rec up">自分《じぶん》の新記録《しんきろく》！</p>' : '';   // 前との差・おそかった事は出さない
     }
     // ---- カップ戦 ----
     function cupStart() { cup = { id: want, i: 0, ids: cast(), pts: [0, 0, 0, 0, 0, 0], log: [] }; ASKS = 3; S.course = cupOf(want).l[0]; prepare(); ask(); }

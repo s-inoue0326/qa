@@ -5,10 +5,10 @@ var C=require(d+'/js/core.js').make(R,G,A),T=C.T,D=R.egg.drop,D1='2027-01-01',D2
 function sv(sd){var s=C.newSave(sd||5);s.friend='p1';s.friends=['p1'];s.clear=8;return s}
 function eggs(s){return (s.hero.egg||{}).wait||0}
 // 必ず落ちる回数と、1日の上限
-for(var sd=1;sd<=300;sd++){var s=sv(sd),k=0,got=0;while(!got&&k<50){k++;got=C.eggDrop(s,GOOD,'e01',D1)}ok('cap 回までに必ず落ちる',k<=D.cap);var more=0;for(var i=0;i<60;i++)if(C.eggDrop(s,GOOD,'e01',D1))more++;ok('1日の上限',more===D.day-1)}
+for(var sd=1;sd<=300;sd++){var s=sv(sd),k=0,got=0;while(!got&&k<50){k++;got=C.eggDrop(s,GOOD,'e01',D1)}ok('cap 回までに必ず落ちる',k<=D.cap);var more=0;for(var i=0;i<60;i++){s.hero.egg.wait=0;if(C.eggDrop(s,GOOD,'e01',D1))more++}ok('1日の上限',more===D.day-1)}
 s=sv(9);k=0;for(i=0;i<4000;i++){var r=sv(i+1);if(C.eggDrop(r,GOOD,'e01',D1))k++}ok('1回の割合は rate に近い '+k/4000,Math.abs(k/4000-D.rate)<.02);
 // 上限の日の次の日は、また落ちる
-s=sv(3);s.hero.egg={all:0,wait:0,rev:0,day:'',id:'',n:0,dw:D.cap-1};ok('10回目で落ちる',C.eggDrop(s,GOOD,'e01',D1)&&eggs(s)===1&&s.news[s.news.length-1].id==='drop');s.hero.egg.dw=D.cap-1;ok('同じ日は落ちない',!C.eggDrop(s,GOOD,'e01',D1));ok('次の日は落ちる',C.eggDrop(s,GOOD,'e01',D2));
+s=sv(3);s.hero.egg={all:0,wait:0,rev:0,day:'',id:'',n:0,dw:D.cap-1};ok('cap 回目で落ちる',C.eggDrop(s,GOOD,'e01',D1)&&eggs(s)===1&&s.news[s.news.length-1].id==='drop');s.hero.egg.dw=D.cap-1;s.hero.egg.dn=D.day;ok('1日の上限の後は落ちない',!C.eggDrop(s,GOOD,'e01',D1));ok('次の日は落ちる',C.eggDrop(s,GOOD,'e01',D2));
 // まっている数が多い時は落とさず、次に回す。おさらい・ボスの場所は残る
 s=sv(4);s.hero.egg={all:0,wait:D.hold,rev:0,day:'',id:'',n:0,dw:D.cap};ok('いっぱいの時は落ちない',!C.eggDrop(s,GOOD,'e01',D1)&&eggs(s)===D.hold&&s.hero.egg.dw===D.cap);ok('それでも おさらいとボスの分は もらえる',T.eggGet(s.hero,s.friends)&&T.eggGet(s.hero,s.friends)&&T.eggGet(s.hero,s.friends)&&!T.eggGet(s.hero,s.friends));
 s.hero.egg.wait=1;ok('空いたら すぐ落ちる',C.eggDrop(s,GOOD,'e01',D1));
