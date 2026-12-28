@@ -26,7 +26,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:2px}
 .grow{flex:1;min-width:0}
 .sub{color:var(--sub);font-size:16px}
 .bar{height:14px;border-radius:7px;background:#4b3f38;overflow:hidden;border:2px solid #2b221d}.bar i{display:block;height:100%;background:#55c94a;transition:width .3s}.bar.foe i{background:#ff6b4a}.bar.low i{background:#ffb21f}.bar.exp i{background:#4c9bf5}
-.blk{display:inline-block;width:26px;height:26px;border-radius:4px;vertical-align:-6px;background-size:100% 100%;image-rendering:pixelated;box-shadow:0 0 0 2px rgba(43,28,12,.55)}
+.blk{display:inline-block;width:26px;height:26px;border-radius:4px;vertical-align:-6px;background-size:100% 100%}
 .cnt{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 /* 題 */
 .scr.title{display:flex;flex-direction:column;align-items:center;justify-content:space-between;background-size:cover;background-position:50% 100%;background-color:#7ccb52;padding:5vh 16px 5vh;position:relative}
@@ -78,7 +78,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:2px}
 .u img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0}.u img.on{opacity:1}
 .u.flip img{transform:scaleX(-1)}.u.wd img:not([data-p=idle]){transform-origin:50% 95.3%;transform:scale(-1.4,1.4)}.bd img{transform-origin:var(--ox) var(--oy);transform:translateX(var(--tx)) scale(var(--z))}.cast .he{transform-origin:67% 95%;transform:translate(-14%,5%) scale(1.2)}
 .u::after{content:"";position:absolute;left:12%;right:4%;bottom:0;height:11%;border-radius:50%;background:radial-gradient(closest-side,rgba(20,30,20,.55),rgba(20,30,20,.32) 55%,rgba(20,30,20,0));z-index:-1}
-.u.boss::after{display:none}.u{z-index:2}.arena.bs .u:not(.foe){z-index:3}.arena.bs .ygi.ybt{right:auto;left:8px;margin-left:0;top:62px}.u.out{filter:grayscale(.35) brightness(.92)}.u .in{transition:transform .35s ease-in}.u.out .in{transform:translateY(24%) rotate(-82deg)}.u.out.lay .in{transform:none}.u.foe.out .in{transform:translateY(20%) rotate(78deg)}.u.foe.out.lay .in{transform:none}.u.foe.wd img:not([data-p=idle]){transform:scale(1.4)}.u.foe.out{filter:none}.rry{position:absolute;z-index:1;pointer-events:none;border-radius:50%;background:repeating-conic-gradient(#fff3 0 9deg,transparent 9deg 20deg),radial-gradient(#fff,#ffe14dcc 35%,transparent 70%)}.rry.special{background:repeating-conic-gradient(#fff3 0 9deg,transparent 9deg 20deg),radial-gradient(#fff,#8ff0c8cc 35%,transparent 70%)}.rry.legend{background:repeating-conic-gradient(#fff5 0 9deg,transparent 9deg 20deg),radial-gradient(#fff,#c79bffdd 40%,transparent 72%)}.rbn{position:absolute;z-index:9;left:50%;top:22%;transform:translateX(-50%);white-space:nowrap;padding:8px 26px;font-size:clamp(20px,5vw,32px);font-weight:800;color:#4a2f00;background:linear-gradient(#fff3a8,#ffc928);border:4px solid var(--ink);border-radius:14px;box-shadow:0 4px 0 var(--ink)}.rbn.special{background:linear-gradient(#e4fff3,#7fe3b8);color:#0d4530}.rbn.guest{background:linear-gradient(#fff,#bfe6ff);color:#0c3a5c}.rbn.legend{background:linear-gradient(#f3e6ff,#b88af5);color:#33115e}.tg .rk{background:#ffe27a}.lgd{display:flex;align-items:center;gap:12px;margin-bottom:12px}.lgd .pw2{width:84px;height:84px;flex:none}.lgd .grow{min-width:0}@media(max-height:480px){.dxp{position:relative}.dxp [data-g=nm]{position:absolute;left:14px;bottom:10px;margin:0;font-size:15px;min-height:44px;padding:2px 10px}.dxp .tx h2{font-size:20px;margin:0}.dxp .tx p{margin:2px 0}.dxp .nv{margin-top:4px}}.lgd .hid{filter:brightness(0) opacity(.6)}.lgd button{flex:none}@media(max-width:560px){.lgd{flex-wrap:wrap}.lgd .grow{flex:1 1 180px}.lgd button{width:100%}}
+.u.boss::after{display:none}.u{z-index:2}.arena.bs .u:not(.foe){z-index:3}.arena:has(.lt) .ygi{visibility:hidden}.arena.bs .ygi.ybt{right:auto;left:8px;margin-left:0;top:62px}.u.out{filter:grayscale(.35) brightness(.92)}.u .in{transition:transform .35s ease-in}.u.out .in{transform:translateY(24%) rotate(-82deg)}.u.out.lay .in{transform:none}.u.foe.out .in{transform:translateY(20%) rotate(78deg)}.u.foe.out.lay .in{transform:none}.u.foe.wd img:not([data-p=idle]){transform:scale(1.4)}.u.foe.out{filter:none}.rry{position:absolute;z-index:1;pointer-events:none;border-radius:50%;background:repeating-conic-gradient(#fff3 0 9deg,transparent 9deg 20deg),radial-gradient(#fff,#ffe14dcc 35%,transparent 70%)}.rry.special{background:repeating-conic-gradient(#fff3 0 9deg,transparent 9deg 20deg),radial-gradient(#fff,#8ff0c8cc 35%,transparent 70%)}.rry.legend{background:repeating-conic-gradient(#fff5 0 9deg,transparent 9deg 20deg),radial-gradient(#fff,#c79bffdd 40%,transparent 72%)}.rbn{position:absolute;z-index:9;left:50%;top:22%;transform:translateX(-50%);white-space:nowrap;padding:8px 26px;font-size:clamp(20px,5vw,32px);font-weight:800;color:#4a2f00;background:linear-gradient(#fff3a8,#ffc928);border:4px solid var(--ink);border-radius:14px;box-shadow:0 4px 0 var(--ink)}.rbn.special{background:linear-gradient(#e4fff3,#7fe3b8);color:#0d4530}.rbn.guest{background:linear-gradient(#fff,#bfe6ff);color:#0c3a5c}.rbn.legend{background:linear-gradient(#f3e6ff,#b88af5);color:#33115e}.tg .rk{background:#ffe27a}.lgd{display:flex;align-items:center;gap:12px;margin-bottom:12px}.lgd .pw2{width:84px;height:84px;flex:none}.lgd .grow{min-width:0}@media(max-height:480px){.dxp{position:relative}.dxp [data-g=nm]{position:absolute;left:14px;bottom:10px;margin:0;font-size:15px;min-height:44px;padding:2px 10px}.dxp .tx h2{font-size:20px;margin:0}.dxp .tx p{margin:2px 0}.dxp .nv{margin-top:4px}}.lgd .hid{filter:brightness(0) opacity(.6)}.lgd button{flex:none}@media(max-width:560px){.lgd{flex-wrap:wrap}.lgd .grow{flex:1 1 180px}.lgd button{width:100%}}
 .idle .in{animation:breath 1.4s ease-in-out infinite alternate}@keyframes breath{to{transform:translateY(-3%)}}
 .still .in,.paused .in{animation:none}
 .plate{position:absolute;z-index:8;background:rgba(255,248,230,.95);border:3px solid var(--line);border-radius:10px;padding:4px 8px;font-size:16px;line-height:1.25}
@@ -393,7 +393,7 @@ button:has(>.bkn){display:inline-flex;flex-direction:column;align-items:center;j
 /* 店の札（.kan）は「さっきの場所へもどる」がある時（.up）は、その上に出す。たてのスマホは場所が無いので、札が出ている間だけボタンを隠す（はなれると戻る） */
 .kan.up{bottom:calc(150px + env(safe-area-inset-bottom))}@media(max-width:700px) and (min-height:481px){.kan.up{bottom:200px}}@media(max-width:480px){.kan.on~#bkp{display:none}}@media(max-height:480px){.kan.up{bottom:84px}}
 /* 読んだ本の本だな（js/hon.js） */
-.ttl #hn{background:#fff3bf;color:#14285e;font-size:18px;min-height:52px}
+.jg0 .jgr img{display:inline-block;height:1.2em;width:auto;vertical-align:-.2em}.jgr{display:flex;flex-direction:column;align-items:center;gap:8px}.jgx{font-size:20px;display:flex;flex-direction:column;align-items:center;gap:6px}.jgx>i{display:block;width:min(300px,70vw);height:18px;border-radius:9px;background:#c9d3dc;overflow:hidden}.jgx u{display:block;height:100%;width:var(--b);background:#4ab54f;animation:jgx 1.6s .5s ease-out backwards}@keyframes jgx{from{width:var(--a)}}.hnr{display:flex;flex-wrap:wrap;gap:8px 10px;justify-content:center}.ttl #jg{background:#d9f0ff}.ttl #hn,.ttl #jg{white-space:nowrap;padding:4px 12px}.ttl #jg{color:#14285e;font-size:18px;min-height:52px}.ttl #hn{background:#fff3bf;color:#14285e;font-size:18px;min-height:52px}
 .hon-s{background:#f3e3c6}.hon-h{display:flex;align-items:center;gap:12px;margin:0 0 12px}.hon-h img{width:92px;height:92px;object-fit:contain;flex:none}.hon-h .fl,.hon-f.fl{transform:scaleX(-1)}.hon-t{background:#fff;border:3px solid var(--line);border-radius:14px;padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .hon-add,.hon-re{position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer;border:3px solid var(--line);border-radius:12px;background:var(--pap);min-height:52px;padding:6px 16px;box-shadow:0 5px 0 rgba(43,28,12,.55);overflow:hidden}.hon-add{background:var(--gob);color:#fff;border-color:#7a3600;font-size:25px;min-height:70px;max-width:440px;margin:0 auto 22px}.hon-add input,.hon-re input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}
 .hon-k{display:flex;flex-wrap:wrap;align-items:flex-end;align-content:flex-start;gap:0 4px;min-height:292px;padding:0 14px;border:10px solid #8a5a2b;border-bottom-width:0;border-radius:10px 10px 0 0;background:repeating-linear-gradient(#c99a5f 0 132px,#8a5a2b 132px 146px)}
@@ -402,7 +402,7 @@ button:has(>.bkn){display:inline-flex;flex-direction:column;align-items:center;j
 @media(max-width:480px){.hon-b.one{padding-top:44px}}
 .hon-m{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}.hon-m button{padding:8px 2px;font-size:17px}.hon-m i{display:block;font-style:normal;font-size:38px;line-height:1.2}
 .hon-w{display:block;width:100%;background:#fffdf4;border:3px solid var(--line);border-radius:10px}.hon-w path{fill:none;stroke:#1c2f7a;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}.hon-b .hon-w{width:180px;max-width:100%;margin-bottom:12px}.hon-d{touch-action:none;margin:0 auto 14px;max-width:min(100%,75vh)}
-@media(max-height:480px) and (orientation:landscape){.hon-p h2{font-size:18px;margin-bottom:6px}.hon-m{grid-template-columns:repeat(6,1fr)}.hon-m i{font-size:28px}.hon-c{max-height:42vh}.ttl #hn{grid-column:1/3;min-height:40px;font-size:15px}.ttl .dne{grid-column:1/3;justify-self:center;padding-top:0;padding-bottom:0}.ttl .gos:has(.prb) #hn{grid-column:auto}.ttl .prt{margin:0}.ttl .prb{width:100%;justify-content:center;padding:2px 6px;font-size:14px;gap:6px;border-width:3px;min-height:44px}.ttl .prb i{font-size:20px}.ttl .prb small{display:none}.ttl .prs{margin:0}}
+@media(max-height:480px) and (orientation:landscape){.hon-p h2{font-size:18px;margin-bottom:6px}.hon-m{grid-template-columns:repeat(6,1fr)}.hon-m i{font-size:28px}.hon-c{max-height:42vh}.hnr{grid-column:1/3;flex-wrap:nowrap}.ttl #hn,.ttl #jg{min-height:40px;font-size:14px;padding:2px 8px}.ttl .dne{grid-column:1/3;justify-self:center;padding-top:0;padding-bottom:0}.ttl .prt{margin:0;grid-column:1/3;justify-self:center}.ttl .gos:has(#ys) .prt{grid-column:2;justify-self:stretch}.ttl .gos:has(#ys) .prb{white-space:nowrap}.ttl .prb{width:100%;justify-content:center;padding:2px 6px;font-size:14px;gap:6px;border-width:3px;min-height:44px}.ttl .prb i{font-size:20px}.ttl .prb small{display:none}.ttl .prs{margin:0}}@media(max-width:420px) and (orientation:portrait){.ttl #hn,.ttl #jg{font-size:15px;min-height:46px;padding:2px 8px}}@media(max-width:374px) and (orientation:portrait){.hnr{flex-wrap:nowrap;gap:6px}.ttl #hn,.ttl #jg{font-size:14px;padding:2px 5px;min-width:0}}
 /* みんなでバトル（js/kyo.js） */
 .fld #kyb{position:absolute;left:14px;bottom:252px;z-index:3;min-height:52px;padding:4px 14px 4px 10px;font-size:19px;display:flex;align-items:center;gap:6px;background:#ffe14d;color:#14285e}.fld #kyb[hidden]{display:none}#kyb svg{width:30px;height:30px;fill:#14285e}
 @media(max-width:480px){.fld #kyb{bottom:282px}}
@@ -496,74 +496,76 @@ button:has(>.bkn){display:inline-flex;flex-direction:column;align-items:center;j
 </head>
 <body>
 <div id="app"></div>
-<script src="js/kagi.js?v=116"></script><script src="js/yoru.js?v=116" data-m="main"></script>
-<script src="js/kakudai.js?v=116"></script>
-<script src="js/engine.js?v=116"></script>
-<script src="js/naoshi.js?v=116"></script>
-<script src="js/grow.js?v=116"></script>
-<script src="js/wild.js?v=116"></script>
-<script src="js/sagashi.js?v=116"></script>
+<script src="js/kagi.js?v=119"></script><script src="js/yoru.js?v=119" data-m="main"></script>
+<script src="js/kakudai.js?v=119"></script>
+<script src="js/engine.js?v=119"></script>
+<script src="js/naoshi.js?v=119"></script>
+<script src="js/grow.js?v=119"></script>
+<script src="js/wild.js?v=119"></script>
+<script src="js/sagashi.js?v=119"></script>
 
-<script src="js/core.js?v=116"></script>
-<script src="js/save.js?v=116"></script>
-<script src="js/pixel.js?v=116"></script>
-<script src="js/clock.js?v=116"></script>
-<script src="js/field.js?v=116"></script>
-<script src="js/tiles.js?v=116"></script>
-<script src="js/walk.js?v=116"></script>
-<script src="js/fx.js?v=116"></script>
-<script src="js/dress.js?v=116"></script>
-<script src="js/music.js?v=116"></script>
-<script src="js/story.js?v=116"></script>
-<script src="js/quiz.js?v=116"></script>
-<script src="js/kyouka.js?v=116"></script>
-<script src="js/pack.js?v=116"></script>
-<script src="js/memo.js?v=116"></script>
-<script src="js/memo_sasoi.js?v=116"></script>
-<script src="js/taberu.js?v=116"></script>
-<script src="js/hantei.js?v=116"></script>
-<script src="js/yomikomi.js?v=116"></script>
-<script src="js/hint.js?v=116"></script>
-<script src="js/hintbox.js?v=116"></script>
-<script src="js/dungeon.js?v=116"></script>
-<script src="js/cave.js?v=116"></script>
-<script src="js/pad.js?v=116"></script>
-<script src="js/build.js?v=116"></script>
-<script src="js/kanji.js?v=116"></script>
-<script src="js/write.js?v=116"></script>
-<script src="js/ruby.js?v=116"></script>
-<script src="js/yomi.js?v=116"></script>
-<script src="js/eoto.js?v=116"></script>
-<script src="js/kiroku.js?v=116"></script>
-<script src="js/a4.js?v=116"></script>
-<script src="js/insatsu.js?v=116"></script><script src="js/kabe.js?v=116"></script>
-<script src="js/bunseki.js?v=116"></script>
-<script src="js/san.js?v=116"></script>
-<script src="js/chiisai.js?v=116"></script>
-<script src="js/keikaku.js?v=116"></script>
-<script src="js/annai.js?v=116"></script>
-<script src="js/densetsu.js?v=116"></script>
-<script src="js/yubi.js?v=116"></script>
-<script src="js/seicho.js?v=116"></script>
-<script src="js/koushin.js?v=116"></script>
-<script src="js/namae.js?v=116"></script>
-<script src="js/enkaku.js?v=116"></script>
-<script src="js/shisei.js?v=116"></script>
-<script src="js/ochi.js?v=116"></script>
-<script src="js/rimocon.js?v=116"></script>
-<script src="js/tameru.js?v=116"></script>
-<script src="js/karuku.js?v=116"></script>
-<script src="js/takibi.js?v=116"></script>
+<script src="js/core.js?v=119"></script>
+<script src="js/save.js?v=119"></script>
+<script src="js/pixel.js?v=119"></script>
+<script src="js/clock.js?v=119"></script>
+<script src="js/field.js?v=119"></script>
+<script src="js/tiles.js?v=119"></script>
+<script src="js/walk.js?v=119"></script>
+<script src="js/fx.js?v=119"></script>
+<script src="js/dress.js?v=119"></script>
+<script src="js/music.js?v=119"></script>
+<script src="js/loot.js?v=119"></script>
+<script src="js/story.js?v=119"></script>
+<script src="js/quiz.js?v=119"></script>
+<script src="js/kyouka.js?v=119"></script>
+<script src="js/pack.js?v=119"></script>
+<script src="js/memo.js?v=119"></script>
+<script src="js/memo_sasoi.js?v=119"></script>
+<script src="js/taberu.js?v=119"></script>
+<script src="js/hantei.js?v=119"></script>
+<script src="js/yomikomi.js?v=119"></script>
+<script src="js/hint.js?v=119"></script>
+<script src="js/hintbox.js?v=119"></script>
+<script src="js/dungeon.js?v=119"></script>
+<script src="js/cave.js?v=119"></script>
+<script src="js/pad.js?v=119"></script>
+<script src="js/build.js?v=119"></script>
+<script src="js/kanji.js?v=119"></script>
+<script src="js/write.js?v=119"></script>
+<script src="js/ruby.js?v=119"></script>
+<script src="js/yomi.js?v=119"></script>
+<script src="js/eoto.js?v=119"></script>
+<script src="js/kiroku.js?v=119"></script>
+<script src="js/a4.js?v=119"></script>
+<script src="js/insatsu.js?v=119"></script><script src="js/kabe.js?v=119"></script>
+<script src="js/bunseki.js?v=119"></script>
+<script src="js/san.js?v=119"></script>
+<script src="js/chiisai.js?v=119"></script>
+<script src="js/keikaku.js?v=119"></script>
+<script src="js/annai.js?v=119"></script>
+<script src="js/densetsu.js?v=119"></script>
+<script src="js/yubi.js?v=119"></script>
+<script src="js/seicho.js?v=119"></script>
+<script src="js/koushin.js?v=119"></script>
+<script src="js/namae.js?v=119"></script>
+<script src="js/fukugen.js?v=119"></script>
+<script src="js/enkaku.js?v=119"></script>
+<script src="js/shisei.js?v=119"></script>
+<script src="js/ochi.js?v=119"></script>
+<script src="js/rimocon.js?v=119"></script>
+<script src="js/tameru.js?v=119"></script>
+<script src="js/karuku.js?v=119"></script>
+<script src="js/takibi.js?v=119"></script>
 <script src="race/parts.js?r=14"></script>
 <script src="tochi/core.js?t=3"></script>
-<script src="js/mise.js?v=116"></script>
-<script src="js/honmon_core.js?v=116"></script>
-<script src="js/honmon.js?v=116"></script>
-<script src="js/hon.js?v=116"></script>
-<script src="js/neru.js?v=116"></script>
-<script src="js/yasu.js?v=116"></script>
-<script src="js/jiji.js?v=116"></script>
-<script src="js/ui.js?v=116"></script>
+<script src="js/mise.js?v=119"></script>
+<script src="js/honmon_core.js?v=119"></script>
+<script src="js/honmon.js?v=119"></script>
+<script src="js/hon.js?v=119"></script>
+<script src="js/neru.js?v=119"></script>
+<script src="js/yasu.js?v=119"></script>
+<script src="js/jiji.js?v=119"></script>
+<script src="js/ui.js?v=119"></script>
 <script>/* 夕方6時10分の自動印刷（seicho/ の #auto）と、夜の終わり（延ばした日はその時刻）の前後は、控えを短い間で送る */window.HikaeGap = function () { var d = new Date(), m = d.getHours() * 60 + d.getMinutes(); var g = window.Yoru && Yoru.get ? Yoru.get() : {}, e = g.today && g.today < 1440 ? g.today : g.end || 1080; return m >= 1050 && m <= 1105 || m >= 1190 && m <= 1215 || m >= e - 30 && m <= e + 15 ? 3 : 10; };</script>
 <script src="../hikae/hikae.js?v=5" data-gap="10" async></script>
 </body>

@@ -40,7 +40,7 @@
     function talk(t) { var Y = root.Yomi; if (small && t && Y && Y.auto && (!Y.ok || Y.ok())) try { Y.say(t); } catch (e) {} }
     var S = { course: opt.course || (small ? 'sakura' : 'shima'), level: opt.level == null ? 0 : opt.level, assist: opt.assist == null || opt.assist === true ? 1 : +opt.assist, auto: opt.auto == null ? 1 : +opt.auto, who: opt.who || 'boy_fudan' }, from = opt.from || null, paid = false, done = [], maps = {}, dead = false, view = null, g = null, mode = 'menu', last = 0, acc = 0, raf = 0, gen = 0, timers = [];
     var el = document.createElement('div'); el.className = 'rc' + (small ? ' rc-sm' : ''); el.addEventListener('pointerdown', function (e) { if (e.isTrusted && el.classList.contains('rc-gp')) el.classList.remove('rc-gp'); }, true);   // さわったら 画面のボタンを また出す
-    el.innerHTML = F('<canvas></canvas><div class="rc-load">読《よ》みこみ中《ちゅう》…</div>'); document.body.appendChild(el);
+    el.innerHTML = F('<canvas></canvas><div class="rc-load"><span>読《よ》みこみ中《ちゅう》…</span></div>'); document.body.appendChild(el);
     var $ = function (q) { return el.querySelector(q); }, SND = root.Sound, BGM = root.Bgm, song0 = BGM && BGM.want ? BGM.want() : null, field0 = root.Pad ? root.Pad.field : null, finish;
     function snd(k) { if (SND) SND.play(k); } function bgm(n) { if (BGM) BGM.play(n); }
     function later(f, ms) { var id = setTimeout(f, ms); timers.push(id); return id; } function clear() { timers.forEach(clearTimeout); timers = []; }
@@ -178,7 +178,7 @@
       // 相手との通信が切れた：レース中なら コンピューターが代わって続ける
       cut: function (inRoom) { if (dead) return; if (mode === 'race' || mode === 'goal' || mode === 'count') { g.cut(); var rs = $('.rc-res'); if (rs) { rs.insertAdjacentHTML('beforebegin', F('<p class="rc-lkt end"><b>相手《あいて》との対戦《たいせん》は終《お》わった。</b>次《つぎ》は1人《ひとり》で走《はし》る</p>')); var en = $('.rc-ov [data-no]'); if (en) en.remove(); var bb = bk(menu); bb.setAttribute('data-back', ''); $('.rc-ov').appendChild(bb); } if (mode !== 'goal') msg('<small>相手《あいて》との通信《つうしん》が切《き》れた<br>コンピューターが代《か》わって走《はし》る</small>', 'ng', 3); return; } clear(); mode = 'menu'; var o = ov('<div class="rc-pn rc-ask"><h2>相手《あいて》との通信《つうしん》が切《き》れた</h2><p class="rc-hint">相手《あいて》が対戦《たいせん》をやめたか、Wi-Fiが切《き》れた</p><div class="rc-c"><button class="go">わかった</button></div></div>', 'mid'); o.querySelector('.go').onclick = menu; } };
     // ---- 1台の画面を分けて 2〜4人（party.js）。参加の画面から結果までは pt.on ----
-    var pt = null, api4 = { F: F, S: S, el: el, NAME: NAME, ITEMS: Object.keys(ITEM), star: SVG.star, pauseIcon: SVG.pause, esc: esc, full: full, ov: ov, off: off, intro: intro, snd: snd, cast: cast, quiz: quiz, start: start, prepare: prepare, later: later, clear: clear, press: pressed, bk: bk, sure: sure, learn: learn, shape: shape, fill: fill, shapeOf: shapeOf, told: told, qid: qid, known: function (id) { var m = pm && pm[id]; return m == null ? map[id] : m; }, leave: leave, view: function () { return view; }, g: function () { return g; }, mode: function (m) { if (m) mode = m; return mode; }, icon: function (k) { return BASE + 'm/icon_' + k + '.webp' + VER; },
+    var pt = null, api4 = { store: function () { return store; }, grade: function () { return Math.max(1, Math.min(4, +opt.grade || +opt.kata || 2)); }, F: F, S: S, el: el, NAME: NAME, ITEMS: Object.keys(ITEM), star: SVG.star, pauseIcon: SVG.pause, esc: esc, full: full, ov: ov, off: off, intro: intro, snd: snd, cast: cast, quiz: quiz, start: start, prepare: prepare, later: later, clear: clear, press: pressed, bk: bk, sure: sure, learn: learn, shape: shape, fill: fill, shapeOf: shapeOf, told: told, qid: qid, known: function (id) { var m = pm && pm[id]; return m == null ? map[id] : m; }, leave: leave, view: function () { return view; }, g: function () { return g; }, mode: function (m) { if (m) mode = m; return mode; }, icon: function (k) { return BASE + 'm/icon_' + k + '.webp' + VER; },
       map: function (c) { mx = c.getContext('2d'); }, pause: function () { pause(); }, menu: function () { clear(); menu(); }, quiet: function () { hud(false); engine(false); bgm('town'); el.classList.add('rc-gp'); },
       note: function (x, sec) { log.push(x); if (opt.onAnswer) try { opt.onAnswer(x.q, x.ok && !x.again, { again: x.again, ok: x.ok, pick: x.pick, sec: sec }); } catch (e) {} },
       // 記録とコインは、1人目が「いつもの」問題で答えた分だけ（l が無ければ何もしない）
@@ -189,7 +189,7 @@
     // 問題の種類：4問なら 2問目がほかの教科（opt.quiz('sub')、無ければ算数）、4問目が「形」（katachi.js、opt.kata＝始まりの段 を渡した時だけ）。カップ戦の3問では 2問目が かわりばんこ
     function kind(at) { if (small) return ''; if (ASKS === 4) return at === 1 ? 'sub' : at === 3 ? 'kata' : ''; return at !== 1 ? '' : cup && cup.i % 2 ? 'sub' : 'kata'; }
     function shape(lv) { return opt.kata && root.RaceKatachi ? root.RaceKatachi.make(lv || level().lv, Math.random) : null; }
-    function level() { var o = null; try { o = store.get('_ka'); } catch (e) {} return o && o.lv ? o : { lv: Math.max(1, Math.min(4, +opt.kata || 1)) }; }
+    function level() { var o = null; try { o = store.get('_ka'); } catch (e) {} var k = Math.max(1, Math.min(4, +opt.kata || 1)); return o && o.lv && (!opt.grade || o.g === k) ? o : { lv: k, g: k }; }   // g＝始めた学年。学年の設定が変わったら、その学年から
     function shaped(q, ok) { if (q.kata && root.RaceKatachi) try { store.set('_ka', root.RaceKatachi.next(level(), ok)); } catch (e) {} }
     function qid(q) { return q.id || q.q; }
     function plain(t) { return String(t).replace(/《[^》]*》/g, ''); }
@@ -252,7 +252,7 @@
       return ready;
     }
     function build(ids, light, net, clock) { var o = { course: maps[S.course], racers: ids, level: S.level, assist: S.assist, auto: !!S.auto, lit: light, net: net, clock: clock }, m = pt && pt.on ? pt.core() : null; if (m) { o.humans = m.humans; o.lits = m.lits; o.assists = m.assists; o.auto = false; } return root.RaceCore.make(o); }
-    function wait(on) { var w = $('.rc-load'); if (on && !w) { w = document.createElement('div'); w.className = 'rc-load'; w.innerHTML = F('読《よ》みこみ中《ちゅう》…'); el.insertBefore(w, $('.rc-hud')); w.style.background = 'rgba(40,90,150,.55)'; } else if (!on && w) w.remove(); }
+    function wait(on) { var w = $('.rc-load'); if (on && !w) { w = document.createElement('div'); w.className = 'rc-load'; w.innerHTML = '<span>' + F('読《よ》みこみ中《ちゅう》…') + '</span>'; el.insertBefore(w, $('.rc-hud')); w.style.background = 'rgba(40,90,150,.55)'; } else if (!on && w) w.remove(); }
 
     // ---- レース ----
     function hud(on) {
