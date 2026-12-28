@@ -32,7 +32,7 @@
     // その国の声が 端末にあれば その声、無ければ カタカナの読みを 日本語の声で
     function voice(t, i) {
       X.quiet(); if (root.Yoru && root.Yoru.on() && !root.Yoru.talk) return; var y = root.Yomi, lg = t[1]; if (!y || !y.ok()) return; y.stop(); var v = null; try { var l = speechSynthesis.getVoices(), f = function (s) { return l.filter(function (q) { return q.lang.replace('_', '-').toLowerCase().indexOf(s.toLowerCase()) === 0; })[0]; }; v = lg && lg !== 'ja' ? f(lg) || f(lg.split('-')[0]) : null; } catch (e) {}
-      if (!v) { y.say(t[i + 1].replace(/ ／ /g, '、')); return; } A.hitoU = t[i].split(' / ').map(function (s, n) { var u = new SpeechSynthesisUtterance(s), q = n && f('fr') || v; u.voice = q; u.lang = q.lang; u.rate = 0.85; if (root.Sound && Sound.low) u.volume = 0.6; speechSynthesis.speak(u); return u; });   // カナダは 英語の あとに フランス語
+      if (!v) { y.say(t[i + 1].replace(/ ／ /g, '、')); return; } A.hitoU = t[i].split(' / ').map(function (s, n) { var u = new SpeechSynthesisUtterance(s), q = n && f('fr') || v; u.voice = q; u.lang = q.lang; u.rate = 0.85; if (root.Sound && Sound.low) u.volume = 0.8; speechSynthesis.speak(u); return u; });   // カナダは 英語の あとに フランス語
     }
     function word(t, i, jp) { return '<div class="nh-vw' + (t[i].length > 10 ? ' lg' : '') + '"><b lang="' + (t[1] || 'en') + '"' + (t[1] === 'ar' ? ' dir="rtl"' : '') + '>' + esc(t[i]) + '</b>' + (t[1] === 'ja' ? '' : '<span>' + t[i + 1] + '</span><i>' + X.F(jp) + '</i>') + '</div><button class="nh-vo" data-voice="' + i + '" aria-label="声を聞く">🔊</button>'; }
     function draw() {
@@ -49,7 +49,7 @@
     }
     // 2人が ならんで見える向き。山に カメラが うまる側は さける（両方だめなら 上から）
     function aim(q) {
-      var p = A.p, y = Math.atan2(-(q.x - p.x), -(q.z - p.z)), d = Math.atan2(Math.sin(A.cm.yaw - y), Math.cos(A.cm.yaw - y)), up = X.w / X.h < 0.8, pi = up ? 0.6 : X.h < 480 ? 0.55 : 0.34, ds = up ? 10 : X.h < 480 ? 7.4 : 5.6, s = d < 0 ? -1.05 : 1.05;
+      var p = A.p, y = Math.atan2(-(q.x - p.x), -(q.z - p.z)), d = Math.atan2(Math.sin(A.cm.yaw - y), Math.cos(A.cm.yaw - y)), up = X.w / X.h < 0.8, pi = up ? 0.6 : X.h < 480 ? 0.55 : 0.34, ds = up ? 10 : X.h < 480 ? 7.4 : 5.6, s = d < 0 ? -1.05 : 1.05; if (!up && q.y < p.y - 1) { s *= 0.62; pi = 0.62; ds += 1.4; }   // 海の上の相手は 足もとより低い：上から、少し向こうがわに見る（下の札にかくれない）
       function free(a) { for (var i = 1; i <= ds; i++) if (o.hy(Math.floor(p.x + Math.sin(a) * i), Math.floor(p.z + Math.cos(a) * i)) > p.y + 1 + i * Math.tan(pi)) return false; return true; }
       if (!free(y + s)) { if (free(y - s)) s = -s; else pi = 0.95; } A.cm.aim = { yaw: y + s, pitch: pi, dist: ds };
     }
