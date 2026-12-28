@@ -36,7 +36,7 @@
     for (i = 0; i < all.length - 1 && all[i + 1][0] <= now; i++);
     // その日の最後の枠の後は夜。ただし、まだ明るい間（7時〜17時）は、枠が無くても夜とは言わない
     function why(t, next) { var h = ((t + JST) % DAY) / MIN; return opens.indexOf(next) >= 0 && (h >= K.ends[0] || h < K.light) ? 'yoru' : 'waku'; }
-    var stop = all[i][1], next = all[i + 1][0], e = Math.max(z, K.ends[0]), left = stop - now;
+    var stop = all[i][1], next = all[i + 1] ? all[i + 1][0] : stop + DAY, e = Math.max(z, K.ends[0]), left = stop - now;
     return { from: stop, next: next, stop: stop, left: left, why: left > 0 ? '' : why(now, next), then: why(stop, next), dark: m < Math.min(a, K.light) ? 1 : Math.max(0, Math.min(1, (m - (e - K.dusk)) / (K.dusk - K.full))) };
   }
   function mix(a, b, t) { return a + (b - a) * t; }
@@ -55,11 +55,11 @@
   root.Yoru = X;
 
   // ---- ここから画面 ----
-  var D = document, H = D.documentElement, me = D.currentScript, MODE = me && me.dataset.m || '', DIR = (me && me.src || '').replace(/js\/yoru\.js.*$/, ''), KEY = 'kids_yoru', O = null, off = +mem('kids_yoff') || 0, box = null, on = false, tint = null, was = '', told = {}, touched = 0, finger = false, waits = [], lamp = false, busy = false, asked = 0, dirty = false, retry = 0, shown = 0, kind = '', day = 0, shut = null;
+  var D = document, H = D.documentElement, me = D.currentScript, MODE = me && me.dataset.m || '', DIR = (me && me.src || '').replace(/js\/yoru\.js.*$/, ''), KEY = 'kids_yoru', O = null, off = +mem('kids_yoff') || 0, box = null, on = false, tint = null, was = '', told = {}, touched = 0, finger = false, waits = [], lamp = false, busy = false, asked = 0, dirty = false, retry = 0, shown = 0, kind = '', day = 0, shut = null, chg = 0;
   function mem(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch (e) {} return null; }   // 開き直しても、このタブの間だけ覚えておく物
   // v＝2：終わりの初めの値が18時になってからの設定。それより前に端末で決めた「毎日の終わり」「止めない」は、本人の「18時に」の方を優先して使わない
   function read() { try { var c = JSON.parse(localStorage.getItem(KEY)) || {}; if (c.v !== 2) { delete c.end; delete c.off; } return c; } catch (e) { return {}; } }
-  function write(o) { var c = Object.assign(read(), o, { v: 2 }); try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) { console.error(e); } tick(); }
+  function write(o) { var c = Object.assign(read(), o, { v: 2 }); try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) { console.error(e); } chg = Date.now(); tick(); }
   var LOCAL = /^(127\.0\.0\.1|localhost)$/.test(root.location.hostname);
   function live() { return !LOCAL || !!read().test; }
   function now() { return Date.now() + off; }
@@ -163,7 +163,7 @@
   function calm(hard) { if (hard) return true; if (finger) return false; var q = Date.now() - touched; return O && O.ready ? O.ready(q) : q > 20000; }
   function tick() {
     if (D.hidden) return; var s = st(), f = free(); paint(s.dark); if (s.left > 0 || f) { if (on && !f && now() >= shown && (kind === 'yoru' || Math.floor((now() + JST) / DAY) !== day)) return void morning(); hide(); if (!f) K.soon.forEach(function (m, i) { var k = s.stop + '_' + i; if (s.left <= m * MIN && !told[k] && !D.querySelector('.kr,.kre')) { told[k] = 1; if (!(K.soon[i + 1] && s.left <= K.soon[i + 1] * MIN)) soon(i, s.then); } }); return; }   // .kr・.kre＝持ち方のお知らせと目の休憩（shisei.js）。出ている間は待って、閉じてから知らせる
-    if (on) { if (s.why !== kind || s.next !== shown) show(false); if (box && !box.isConnected) H.appendChild(box); still(true); if (dirty && Date.now() >= retry) leave(); return; } if (!busy && !D.querySelector('.yrd') && calm(s.left <= -K.hard * MIN)) lock();
+    if (on) { if (s.why !== kind || s.next !== shown) show(false); if (box && !box.isConnected) H.appendChild(box); still(true); if (dirty && Date.now() >= retry) leave(); return; } if (!busy && !D.querySelector('.yrd') && calm(Math.min(-s.left, Date.now() - chg) >= K.hard * MIN)) lock();
   }
 
   // ---- 大人の方 ---- 入口の暗証番号は kagi.js
@@ -202,17 +202,18 @@
     var w = {}, t; if (!o || !Object.keys(o).length || !Object.keys(o).every(function (k) { return ['end', 'open', 'today', 'waku', 'ynow'].indexOf(k) >= 0; })) return null;
     if ('end' in o) { if (o.end !== 0 && K.ends.indexOf(o.end) < 0) return null; if (o.end) { w.end = o.end; w.off = 0; } else w.off = 1; }
     if ('open' in o) { if (K.opens.indexOf(o.open) < 0) return null; w.open = o.open; }
+    // y＝今からの時刻（ms）。過ぎた時刻・ちがう日は null。ほかの項目と一緒に届いた時は、その分だけ入れない
+    var y = 'ynow' in o ? today(o.ynow, n, Math.floor((n + JST) / DAY) * DAY - JST + DAY) : null; if (y && y <= n) y = null; if ('ynow' in o && y === null && Object.keys(o).length === 1) return null;
     var l0 = waku(c.waku), l = l0; if ('waku' in o) { l = o.waku ? waku(o.waku) : null; if (o.waku && !l) return null; if (JSON.stringify(l) !== JSON.stringify(l0)) { w.waku = l ? { d: l } : 0; w.ext = 0; w.nw = 0; } }   // 同じ値がもう一度届いても、延ばした分は消さない
     if (!l) {
       var s0 = state(n, c), long = !l0 && s0.stop >= s0.next, e0 = K.ends.indexOf(c.end) < 0 ? K.end : c.end; if ('end' in o && (c.off ? o.end : o.end !== e0)) w.ext = 0;
       if ('open' in o && long && !('ext' in w)) w.ext = state(n, Object.assign({}, c, w)).next;
-      if ('ynow' in o && today(o.ynow, n, 0) === null) return null;
-      var s1 = state(n, Object.assign({}, c, w, { ext: 0 })), v = 'today' in o ? o.today : null; if (v === null && o.ynow) { t = today(o.ynow, n, s1.next); if (t && t > state(n, Object.assign({}, c, w)).stop) v = o.ynow; }   // 枠が無い時の「今から開ける」は、今日だけ延ばすのと同じ
-      if (v !== null) { t = today(v, n, s1.next); if (t === null || t && t <= s1.next - DAY) return null; w.ext = t; }   // 朝に開くより前の時刻には、できない
+            var s1 = state(n, Object.assign({}, c, w, { ext: 0 })), g = state(n, Object.assign({}, c, w)); if ('ynow' in o && !('today' in o) && y !== null) { if (!y) w.ext = 0; else if (g.left !== Infinity && y > g.stop) w.ext = Math.min(y, s1.next); }   // 枠が無い時の「今から開ける」は、今日だけ延ばすのと同じ
+      if ('today' in o) { t = today(o.today, n, s1.next); if (t === null || t && t <= s1.next - DAY) return null; w.ext = t; }   // 朝に開くより前の時刻には、できない
       return w;
     }
-    if ('today' in o) { var m = (n + JST) % DAY / MIN, a = l[0][0], b = n - m * MIN - (m < a ? DAY : 0) + a * MIN; t = today(o.today, n, b + DAY); if (t === null || t && t <= b) return null; w.ext = t; }
-    if ('ynow' in o) { t = today(o.ynow, n, Math.floor((n + JST) / DAY) * DAY - JST + DAY); if (t === null || t && t <= n) return null; w.nw = t ? [n, t] : 0; }
+    if ('today' in o) { var m = (n + JST) % DAY / MIN, a = l[0][0], b = n - m * MIN - (m < a ? DAY : 0) + a * MIN; t = today(o.today, n, b + DAY); if (t === null || t && t <= b) return null; w.ext = t; if (t && c.nw && c.nw[1] > t && !('nw' in w)) w.nw = c.nw[0] < t ? [c.nw[0], t] : 0; }   // 早くした時は、前に「今から」で開けた分も、そこで終わる
+    if (y !== null) w.nw = y ? [n, y] : 0;
     return w;
   }
   // 今の値。stop＝今夜の終わり（ms。止めない時は 0）、today＝今日だけ変えている終わり（分。無ければ 0、朝まで＝1440）
@@ -220,14 +221,16 @@
   X.get = function () { var c = read(), n = now(), w = waku(c.waku); if (w) return getW(c, n, w); var s = state(n, c), d0 = Math.floor((n + JST) / DAY) * DAY - JST, x = !c.off && s.stop !== s.from; return { end: c.off ? 0 : X.end(), open: K.opens.indexOf(c.open) < 0 ? K.open : c.open, off: c.off ? 1 : 0, stop: s.left === Infinity ? 0 : s.stop, today: !x ? 0 : s.stop >= s.next ? 1440 : Math.round((s.stop - d0) / MIN) }; };
   function getW(c, n, w) {
     var m = (n + JST) % DAY / MIN, a = w[0][0], z = w[w.length - 1][1], d = n - m * MIN - (m < a ? DAY : 0), x = c.ext > d + a * MIN && c.ext <= d + DAY + a * MIN ? c.ext : 0;
-    return { end: z, open: a, off: 0, stop: x || d + z * MIN, today: !x ? 0 : x === d + DAY + a * MIN ? 1440 : Math.round((x - Math.floor((n + JST) / DAY) * DAY + JST) / MIN), waku: w, ynow: c.nw && c.nw[1] > n ? c.nw[1] : 0 };
+    return { end: z, open: a, off: 0, stop: x > d + z * MIN ? x : Math.max.apply(0, w.map(function (v) { var e = d + v[1] * MIN; return x ? (d + v[0] * MIN < x ? Math.min(e, x) : 0) : e; })), today: !x ? 0 : x === d + DAY + a * MIN ? 1440 : Math.round((x - Math.floor((n + JST) / DAY) * DAY + JST) / MIN), waku: w, ynow: c.nw && c.nw[1] > n ? c.nw[1] : 0 };
   }
   // 今 遊べない理由（'yoru'・'waku'。遊べる時は ''）、次に遊べる時刻（遊べない時だけ）、いつまで遊べるか（遊べる時だけ。止まらない時は 0）。ms
   X.why = function () { return free() ? '' : st().why; };
   X.next = function () { return X.why() ? st().next : 0; };
   X.until = function () { var s = st(); return free() || s.why || s.left === Infinity ? 0 : s.stop; };
+  X.then = function () { return st().then || 'yoru'; };                       // 次に止まる時の理由。昼間の枠の終わりなら 'waku'（「また明日」と言わないため）
   X.again = function () { if (on && kind === 'waku') show(false); };           // 昼間の枠の外の画面を、後から読みこんだ部品（rimocon.js・ki.js）の絵に替える
   X.say = say;                                                                // out の画面から声を出す時は、これを使う（夜の画面の間、yomi.js はほかの声を止めている）
+  X.nokori = function () { var l = st().left; return on || free() || l > 60 * MIN ? 0 : l > 0 ? l : -1; };   // 終わりの1時間前から、残り（ms）。上の赤い時計（rimocon.js）が使う。それより前・夜・止めない時は 0。過ぎて、切れ目を待つ間は -1
   X.on = function () { return on; };                                          // 夜の画面が出ているか（clock.js が音を止めるのにも使う）
   X.late = function () { return !free() && st().left <= K.soon[1] * MIN; };    // 新しい遊びを始めない時間か
   // 問題を出す前に呼ぶ。終わりの時刻を過ぎていたら、夜の画面にして待つ（大人が延ばしたら、そこから続く）
