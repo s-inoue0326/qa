@@ -52,8 +52,8 @@
     function ends() { if (!X.small) [0, h.N].forEach(function (u, i) { var q = tag('e' + i, C.fmt(h, u), small() ? 34 : 46, xOf(u), -0.95 * Math.max(1, os * 0.8), 2.1, '#ffffff', '#3a3560'), m = X.w * wpp / 2 * 0.93 - q.w * wpp / 2; q.position.x = X.clamp(q.position.x, -m, m); }); }   // はしの札は 画面の外へ出さない
     // 目もり：線だけ（ねらう時の助け）／数つき（打ったあと）
     var lineM = keep(new T3.MeshBasicMaterial({ color: '#3a3560', transparent: true, opacity: 0.55 })), lineG = keep(new T3.BoxGeometry(1, 0.04, 1)), lines = null; function noLines() { if (lines) { sc.remove(lines); lines.dispose(); lines = null; } }
-    function ruler(nums) {
-      noLines(); var n = h.N, l = [], q = new T3.Quaternion(), i; for (i = 0; i <= n; i++) { var B = i % h.big === 0, e = i === 0 || i === n; if (n > 30 && !B && i % (h.big / 2) && n > 100) continue; l.push([xOf(i), e || B ? 3.9 : n > 40 ? 0.7 : 1.7, e ? 0.16 : B ? 0.12 : 0.06]); }
+    function ruler(nums, big) {   // big＝太い目もりだけ（ねらいが 大きく外れつづけた時の助け）。間に太い線が無いコースは まん中に1本
+      noLines(); var n = h.N, l = [], q = new T3.Quaternion(), i; for (i = 0; i <= n; i++) { var B = i % h.big === 0, e = i === 0 || i === n; if (big && !B && !e) continue; if (n > 30 && !B && i % (h.big / 2) && n > 100) continue; l.push([xOf(i), e || B ? 3.9 : n > 40 ? 0.7 : 1.7, e ? 0.16 : B ? 0.12 : 0.06]); } if (big && l.length < 3) l.push([xOf(n / 2), 3.9, 0.12]);
       lines = new T3.InstancedMesh(lineG, lineM, l.length); lines.frustumCulled = false; l.forEach(function (v, i) { lines.setMatrixAt(i, MM.compose(new T3.Vector3(v[0], 0.03, 1.95 - v[1] / 2), q, new T3.Vector3(v[2] * Math.max(1, os * 0.8), 1, v[1]))); }); sc.add(lines); if (!nums) return;
       var un = n <= 20 ? 1 : h.big, px = (small() ? 21 : 29) * (n / un < 5 ? 1.4 : 1), st = [1, 2, 5, 10], per = 20 / n * un / wpp, k = 0, wide = 0; for (i = un; i < n; i += un) wide = Math.max(wide, String(C.fmt(h, i)).replace(/.*\//, '').length); while (k < 3 && per * st[k] < px * (0.75 * wide + 0.25)) k++; for (i = un * st[k]; i < n; i += un * st[k]) if (n - i >= un * st[k] * 0.5) tag('n' + i, C.fmt(h, i), px, xOf(i), -0.95 * Math.max(1, os * 0.8), 2.1);
     }
@@ -118,11 +118,15 @@
       cup.visible = pole.visible = false; up = 0; sunk = false; bx = -10; by = 0; now = 0; ax = null; kx = -11.7; clear(/./); gap(false); noLines(); X.tip(''); await X.wait(rise < 1 ? 1100 : 150);
       ends(); hud(); if (re && re.at != null) { now = re.at; bx = xOf(now); flag(); ruler(!X.small); await X.wait(500); return putts(re.miss); }
       if (X.small) { now = h.at; bx = kx = xOf(now); ruler(false); flag(); X.snd('get'); await X.wait(700); return putts(0); }
-      if (h.show) ruler(false); board('<b class="gf-t">' + big(h.t) + '</b> は どのへん？'); X.tip('コースを さわって、ねらう ところを きめよう');
+      var hl = !h.show && helped(who); if (h.show) ruler(false); else if (hl) ruler(false, true); board('<b class="gf-t">' + big(h.t) + '</b> は どのへん？'); X.tip('だいたいで いいよ。コースを さわって、ねらう ところを きめよう'); daitai();
       var x = await ask('aim'), r = C.shot(h, x); X.tip(''); board(''); await hitBall(); X.tone(300, 1.2, 0.05, 'sine', 900); await move2(-10 + 20 * x, fl[0], fl[1]); X.noise(0.12, 0.25, 300); X.burst(bx, 0.1, 0.4, 8, 2.5, ['#ffffff', TH[th].turf]);
-      await move2(xOf(r.at), fl[2], fl[3]); var pr = off[who], bt = pr.length % 2 === 1 && !prevShow && pr[pr.length - 1] - r.d >= 0.05; pr.push(r.d); prevShow = h.show; if (r.in) { if (bt) better++; note('aim', true); note('putt', true); flag(); await sink(true); hud(); ruler(true); return X.wait(2400); }
+      await move2(xOf(r.at), fl[2], fl[3]); var pr = off[who], bt = pr.length % 2 === 1 && !prevShow && pr[pr.length - 1] - r.d >= 0.05; pr.push(r.d); prevShow = h.show || hl; if (r.in) { if (bt) better++; note('aim', true); note('putt', true); flag(); await sink(true); hud(); ruler(true); return X.wait(2400); }
       now = r.at; await X.wait(350); flag(); X.snd('get'); await X.wait(500); ruler(true); mark(); note('aim', r.near); hud(); if (r.near) joy = 1; if (bt) better++; X.msg(bt ? 'さっきより 近《ちか》い！' : r.near ? 'ナイスショット！' : 'ここだった！', r.near || bt ? 'ok dg' : 'dg', 1.3); await X.wait(1100); return putts(0);
     }
+    // 2ホール続けて大きく外れたら 太い目もりを先に出し、2ホール続けて近くに打てたら消す（本人の依頼 2026-12-28）
+    function helped(w) { return off[w].reduce(function (s, d) { var k = d > 0.18 ? 1 : d <= C.NEAR + 1e-9 ? -1 : 0; s.r = k && k === Math.sign(s.r) ? s.r + k : k; if (s.r > 1) s.on = true; if (s.r < -1) s.on = false; return s; }, { r: 0, on: false }).on; }
+    // 「だいたいで いいよ」：はじめの1回と、8秒 手が止まった時に 声で
+    function daitai() { var me = h, say = function () { if (h === me && mode === 'aim' && ax == null && !X.$('.mi-ov')) X.tell('だいたいで いいよ。コースを さわってね'); }; if (!told.dai) { told.dai = true; X.later(say, 300); } X.later(say, 8000); }
     async function putts(miss) {
       for (; ; miss++) {
         save(now, miss); gap(true, now); mark(); hist = []; sel = 0; board(X.lv(S, who) === 'k' ? '旗《はた》まで いくつ？' : '<b>' + big(now) + '</b> から <b>' + big(h.t) + '</b> まで いくつ？'); if (X.lv(S, who) === 'k') X.tip(X.small ? 'ボールから 旗《はた》まで 指《ゆび》で なぞろう' : '線《せん》の 間《あいだ》を 1つずつ 数《かぞ》えて、ボタンを おそう'); if (!miss && !told[who] && !X.small) { told[who] = true; X.tip('ボタンで 数《かず》を つくって、「うつ！」'); } if (X.small) { if (miss) X.tip('もう1回《かい》 数《かぞ》えてみよう'); } else if (miss === 1) X.tip('旗《はた》の 向《む》きへ、あと いくつかな'); if (miss === 2 && !X.small) X.tip(step()); if (miss > 2 && !X.small) X.tip('あと ' + big(Math.abs(h.t - now)) + ' だよ');
