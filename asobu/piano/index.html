@@ -43,7 +43,7 @@ table{border-collapse:collapse;width:100%;font-size:16px;min-width:560px}td,th{b
   var NOW = {
     wait: ['ピアノを ならしてね', '<path d="M38 44c0-20 14-32 30-32s30 12 30 30c0 18-14 20-18 32-3 10-9 16-18 16-8 0-14-6-14-14M52 46c0-10 7-18 16-18s16 7 16 16c0 8-10 9-12 18" fill="#ffd9b8" ' + P + '/><g class="w" fill="none" ' + P + '><path d="M22 30c-6 9-6 21 0 30M10 22c-10 14-10 32 0 46"/></g>'],
     play: ['きこえてるよ！', '<g ' + P + '><path d="M46 74V22L96 12V64" fill="none" stroke-width="6"/><ellipse cx="36" cy="76" rx="13" ry="10" fill="#ff8a5c"/><ellipse cx="86" cy="66" rx="13" ry="10" fill="#ff8a5c"/></g>'],
-    near: ['もっと ちかくに おいてね', KEYS + '<g class="mv" ' + P + '><rect x="4" y="26" width="34" height="50" rx="6" fill="#8fd0f0"/><path d="M46 51H62M56 43L64 51L56 59" fill="none"/></g>'],
+    near: ['iPadを ピアノの ちかくに おいてね', KEYS + '<g class="mv" ' + P + '><rect x="4" y="26" width="34" height="50" rx="6" fill="#8fd0f0"/><path d="M46 51H62M56 43L64 51L56 59" fill="none"/></g>'],
     what: ['ピアノの 音を さがして いるよ', KEYS + '<text x="34" y="78" font-size="76" font-weight="700" text-anchor="middle" fill="#4a3a28">?</text>'],
     mic: ['マイクを つなぎなおして いるよ', MIC + '<path d="M28 14L104 86M104 14L28 86" stroke="#d2402c" stroke-width="9" stroke-linecap="round"/>']
   };
@@ -174,7 +174,7 @@ table{border-collapse:collapse;width:100%;font-size:16px;min-width:560px}td,th{b
       if (t - (last || from) > AWAY) return end();                          // だれもいない時に、マイクと画面をつけたままにしない
       cur.dbg.vol = Math.max(cur.dbg.vol, +r.vol.toFixed(6)); if (t - s5 > 5 && cur.dbg.s5.length < 12) { s5 = t; cur.dbg.s5.push([+r.vol.toFixed(6), +r.room.toFixed(6), cur.dbg.n, r.on ? 1 : 0]); }   // 5秒ごとの［大きさ・部屋の音・音の数・弾いているか］
       cur.dbg.sh = Math.max(cur.dbg.sh, +r.share.toFixed(2));
-      if (r.hit) cur.dbg.n++; if (t - sv > 3) { sv = t; D.last = cur.dbg; save(); } vu.style.width = level(r.vol) + '%'; vt.style.left = level(Math.max(Kiku.K.floor, r.room * (r.vol < Kiku.K.soft ? 1.8 : 1.25))) + '%'; vb.classList.toggle('y', r.loud); loud = Math.max(0, Math.min(1, loud + (r.loud ? 0.03 : -0.01)));   // 点線＝ここをこえると聞き分けられる
+      if (r.hit) cur.dbg.n++; if (t - sv > 3) { sv = t; D.last = cur.dbg; save(); } vu.style.width = level(r.vol) + '%'; vt.style.left = level(Math.max(Kiku.K.floor, r.room * (r.vol < Kiku.K.soft ? 1.8 : 1.25))) + '%'; vb.classList.toggle('y', r.on); loud = Math.max(0, Math.min(1, loud + (r.loud ? 0.03 : -0.01)));   // 点線＝ここをこえると聞き分けられる
         // 何も聞き分けられなくても、大きさの数字は残す
       if (r.hit) { more++; if (!t0) t0 = t; R.n++; l.push([t - t0, 69 + 12 * Math.log2(r.hz / 440)]); cv.hidden = false; draw(cv, l); if (!still && st.animate) { side = -side; st.animate([{ transform: 'none' }, { transform: 'translateY(-9%) rotate(' + side * 7 + 'deg)' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' }); } }
       st.classList.toggle('dance', r.on); if (r.on) { if (was) R.sec += t - was; was = last = t; if (asked && more > 1) { asked = false; ak.innerHTML = ''; } } else was = 0;
