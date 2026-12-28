@@ -27,7 +27,7 @@
     var k = pid(), p = V.p[k], h = '', left = p ? W - p.n % W : W;
     if (sel === 'dad' && V.p.dad2 && V.p.dad2.h) h += '<div class="r2 shs">' + [['dad', '📖 勉強'], ['dad2', V.p.dad2.h[1] + ' ' + V.p.dad2.h[0]]].map(function (x) { return '<button data-s="' + x[0] + '" aria-pressed="' + (sub === x[0]) + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>';
     if (k === 'dad') {
-      h += '<div class="shn"><i>📖</i><b>一級建築士の勉強</b></div>' + (p ? '<p class="shk">' + p.n + '日勉強しました。次の建物の完成まで、あと' + left + '日です。</p>' : '') + '<p class="sub">一問一答を解いた日に、自動で付きます。' + (p ? 'お子さんの iPad に出るのは、前の日までの分です。' : 'まだ、勉強の記録とつながっていません。') + '</p>' + kinds(p);
+      h += '<div class="shn"><i>📖</i><b>一級建築士の勉強</b></div>' + (p ? '<p class="shk">' + p.n + '日勉強しました。次の建物の完成まで、あと' + left + '日です。</p>' : '') + '<p class="sub">一問一答を解いた日か、10分以上勉強した日に、自動で付きます。' + (p ? 'お子さんの iPad に出るのは、前の日までの分です。' : 'まだ、勉強の記録とつながっていません。') + '</p>' + three(V.look) + kinds(p);
       if (!(V.p.dad2 && V.p.dad2.h)) h += edit ? form('dad2') : '<button data-e="1" class="she">ほかの習慣を足す（足したい時だけ）</button>'; return h;
     }
     if (p && p.h) {
@@ -37,6 +37,8 @@
     if (p && p.c.length > 1 && !edit) return h + '<p><b>' + p.c.map(function (c) { return esc(c[1] + ' ' + c[0]); }).join('<br>') + '</b></p><p class="sub">iPad の「しゅうかんの街」で、お子さんが絵を1つ押すと始まります。</p><button data-e="1" class="she">候補を変える</button>';
     return h + form(k);
   }
+  // 勉強の3行（中継の 勉強.gs の beLook_）。今日の分は夜8時から
+  function three(x) { return x ? '<ul class="sh3"><li><span>今日の勉強</span><b>' + (x.open ? x.n + '問' : x.rest ? '休み' : '夜に出ます') + '</b></li><li><span>この7日で勉強した日</span><b>' + x.wk.filter(function (y) { return y === 'ok'; }).length + '日</b></li><li><span>できるようになった問題</span><b>' + x.f + '問</b></li></ul>' : ''; }
   // お父さんの建物は、ここで選ぶ（選ばなければ、建った時に街に少ない物になる）
   function kinds(p) { return p && !p.k && p.q >= 0 ? '<p class="sub">次に建てる物を選べます。</p><div class="r3 shb">' + p.of.map(function (x) { return '<button data-b="' + x + '" aria-label="この建物を建てる"><img src="../asobu/img/shu/' + x + '.webp" alt=""></button>'; }).join('') + '</div>' : ''; }
   function form(k) {
@@ -48,7 +50,7 @@
   }
   function draw() {
     if (!box || off) return; var l = kids(); if (!V || !l.length) { box.hidden = true; return; } box.hidden = false; if (sel !== 'dad' && !l.some(function (k) { return k.key === sel; })) sel = l[0].key;
-    var tabs = '<div class="rk" role="group" aria-label="だれの習慣か">' + l.concat({ key: 'dad', label: 'お父さん' }).map(function (k) { return '<button data-r="' + esc(k.key) + '" aria-pressed="' + (k.key === sel) + '">' + esc(k.label) + '</button>'; }).join('') + '</div>', h = '<div class="rg"><b>しゅうかんの街（7日できるごとに、建物が1つ建ちます）</b>' + tabs + '<div class="shx">' + body() + '</div></div>', c = V.cl;
+    var tabs = '<div class="rk" role="group" aria-label="だれの習慣か">' + l.concat({ key: 'dad', label: 'お父さん' }).map(function (k) { return '<button data-r="' + esc(k.key) + '" aria-pressed="' + (k.key === sel) + '">' + esc(k.label) + '</button>'; }).join('') + '</div>', h = '<div class="rg"><b>しゅうかんの街（7日できると建物が1つ）</b>' + tabs + '<div class="shx">' + body() + '</div></div>', c = V.cl;
     var a = box.querySelector('.sha'); if (!a) { box.innerHTML = '<div class="sha"></div><div class="shv"><canvas role="img" aria-label="家族の街"></canvas><p class="shcl"></p></div>'; a = box.querySelector('.sha'); }
     if (h !== was && !(a.contains(document.activeElement) && document.activeElement.id === 'shin' && document.activeElement.value)) a.innerHTML = was = h;
     box.querySelector('.shv').hidden = !V.l.length; box.querySelector('.shcl').textContent = c.t ? 'お父さんへの拍手 👏 今日 ' + c.n + '・全部で ' + c.t : ''; town();

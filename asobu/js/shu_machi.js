@@ -2,6 +2,7 @@
 // ・形は中継の 習慣.gs が返す l＝[[土地の番号, 種類, 進み（0〜6、7＝完成）, 1つ目の建物か, モンスター, だれ], …]。だれ＝'me' 自分・'dad' お父さんの勉強・ほか
 // ・土地の番号 → 場所は place()。番号は増えるだけなので、街が広がっても、前の建物は動かない
 // ・建物の絵は img/shu/（自分の家の形 tochi/machi.js と同じ作りの立体を、斜めから書き出した物）。古い iPad で軽いように、画面の大きさに縮めた物を1回だけ作って使い回す
+// ・お父さんの建てかけの所の看板には、前の日の勉強の量を、明かり（0〜5）で出す
 // ・モンスターは、住んでいる建物のまわりの道を歩く。同時に歩くのは WALK 体まで。残りの子は家の中にいて、建物をさわると出てくる
 (function (root) {
   'use strict';
@@ -49,7 +50,7 @@
         if (e[1]) spr(e[1], a, b, f, f < 1 ? 0.3 : 0); else { g.fillStyle = '#fff'; g.font = '800 ' + u * 6 + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', c[0], c[1]); }
         if (open) [[X, Z + 9], [X + 4.5, Z + 9], [X + 9, Z + 9], [X + 9, Z + 4.5], [X + 9, Z]].forEach(function (q) { var z = P(q[0], q[1]); poly(g, '#ff8a2a', [z[0] - u * 0.6, z[1]], [z[0] + u * 0.6, z[1]], [z[0], z[1] - u * 1.7]); });
         if (V) site(V, X, Z, e[1] ? SP[e[1]][1] / 26 : 9);
-        if (dad) { var z = P(X + 9.6, Z + 8), s = big * 6.4; g.fillStyle = '#7d4a26'; g.fillRect(z[0] - big * 0.35, z[1] - big * 8, big * 0.7, big * 8); g.fillStyle = '#fff'; g.strokeStyle = '#d2573e'; g.lineWidth = big * 0.7; g.beginPath(); g.rect(z[0] - s / 2, z[1] - big * 8 - s, s, s); g.fill(); g.stroke(); g.fillStyle = '#000'; g.font = big * 4.8 + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('📖', z[0], z[1] - big * 8 - s * 0.46); }
+        if (dad) { var bg = big, big1 = open ? bg : bg * 0.5; (function (big) { var z = P(X + 9.6, Z + 8), s = big * 6.4; g.fillStyle = '#7d4a26'; g.fillRect(z[0] - big * 0.35, z[1] - big * 8, big * 0.7, big * 8); g.fillStyle = '#fff'; g.strokeStyle = '#d2573e'; g.lineWidth = big * 0.7; g.beginPath(); g.rect(z[0] - s / 2, z[1] - big * 8 - s, s, s); g.fill(); g.stroke(); g.fillStyle = '#000'; g.font = big * 4.8 + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('📖', z[0], z[1] - big * 8 - s * 0.46); if (V && V.w > 0) for (var j = 0; j < 5; j++) { g.fillStyle = j < V.w ? '#ffd034' : '#4a5470'; g.strokeStyle = '#17233d'; g.lineWidth = big * 0.25; g.beginPath(); g.rect(z[0] + (j - 2.5) * big * 1.5 + big * 0.1, z[1] - big * 7.2, big * 1.3, big * 1.5); g.fill(); g.stroke(); } })(big1); }
       }
       // お父さんの建てかけの所：前の日の様子。黄色いクレーン＝勉強した・パラソル＝休みの日・灰色のクレーンと青いシート＝しなかった
       function site(V, X, Z, tall) {
@@ -63,12 +64,12 @@
       for (i = 0; i < Math.min(8, done ? 1 + (done >> 1) : 0); i++) (function (i) { var row = (i * 2 + 1) % (N + 1), m = (t / 1000 * (3 + i % 3) + i * 17) % (L - 4) + 1, al = i % 2, X = al ? row * 11 + 0.35 : m, Z = al ? m : row * 11 + 0.35, a = al ? 1.2 : 2.3, b = al ? 2.3 : 1.2, c = ['#ea4b45', '#ffd034', '#4a78e8', '#ffffff', '#ff8a2a'][i % 5];
         list.push([X + Z + a / 2 + b / 2, function () { var y = 1.3; poly(g, c, P(X, Z, y), P(X + a, Z, y), P(X + a, Z + b, y), P(X, Z + b, y)); [[P(X, Z + b, y), P(X + a, Z + b, y), P(X + a, Z + b, 0.2), P(X, Z + b, 0.2), 'rgba(0,0,0,.18)'], [P(X + a, Z, y), P(X + a, Z + b, y), P(X + a, Z + b, 0.2), P(X + a, Z, 0.2), 'rgba(0,0,0,.3)']].forEach(function (q) { poly(g, c, q[0], q[1], q[2], q[3]); poly(g, q[4], q[0], q[1], q[2], q[3]); }); }]); })(i);
       // 住んでいるモンスター
-      var ms = Math.max(u * 5.4, w / 26);
+      var ms = Math.max(u * 6.6, w / 17);
       function mon(p, x, y, s, flip, joy) { var u0 = joy && p.joy || p.idle, k = joy && p.joy && p.wd ? 1.4 : 1, z = s * k, i = small(u0, z * d, z * d); if (!i) return; g.save(); g.translate(x, y); if (flip) g.scale(-1, 1); g.drawImage(i, -z / 2, -z * 0.95, z, z); g.restore(); }
       M.walkers(l, o.day).forEach(function (e, i) {
-        if (o.hop && o.hop.q === e[0]) return; var p = E.pic(e[4]), q = place(e[0]), m, s, X, Z, dx, tt = o.still ? i * 3700 : t; if (!p) return; m = (tt / 1000 * (1.5 + i % 3 * 0.3) + i * 13.7) % 44; s = m / 11 | 0; m %= 11; var x0 = q[0] * 11 + 1, z0 = q[1] * 11 + 1;
-        X = [x0 + m, x0 + 11, x0 + 11 - m, x0][s]; Z = [z0, z0 + m, z0 + 11, z0 + 11 - m][s]; dx = [1, -1, -1, 1][s]; var c = P(X, Z), y = c[1] - (o.still ? 0 : Math.abs(Math.sin(tt / 170 + i)) * ms * 0.07);
-        list.push([X + Z + 0.6, function () { g.fillStyle = 'rgba(20,30,20,.28)'; g.beginPath(); g.ellipse(c[0], c[1], ms * 0.28, ms * 0.1, 0, 0, 7); g.fill(); mon(p, c[0], y, ms, p.flip ? dx > 0 : dx < 0); }]);
+        if (o.hop && o.hop.q === e[0]) return; var p = E.pic(e[4]), q = place(e[0]), m, s, X, Z, dx, tt = o.still ? i * 3700 : t; if (!p) return; m = (tt / 1000 * (1.5 + i % 3 * 0.3) + i * 13.7) % 44; s = m / 11 | 0; m %= 11; var x0 = q[0] * 11 + 1, z0 = q[1] * 11 + 1;   // 家の手前の2辺を、行ったり来たり（うしろを歩くと、建物にかくれるため）
+        X = [x0 + m, x0 + 11, x0 + 11, x0 + 11 - m][s]; Z = [z0 + 11, z0 + 11 - m, z0 + m, z0 + 11][s]; dx = [1, 1, -1, -1][s]; var c = P(X, Z), y = c[1] - (o.still ? 0 : Math.abs(Math.sin(tt / 170 + i)) * ms * 0.07);
+        list.push([X + Z + 1.2, function () { g.fillStyle = 'rgba(20,30,20,.28)'; g.beginPath(); g.ellipse(c[0], c[1], ms * 0.28, ms * 0.1, 0, 0, 7); g.fill(); mon(p, c[0], y, ms, p.flip ? dx > 0 : dx < 0); }]);
       });
       list.sort(function (x, y) { return x[0] - y[0]; }).forEach(function (x) { x[1](); });
       // さわった建物の子が、出てきてよろこぶ
