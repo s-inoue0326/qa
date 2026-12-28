@@ -56,7 +56,7 @@
       on('#bk', farm); on('[data-t]', function (b) { if (!guard()) train(m, +b.dataset.t); }); on('[data-r]', async function () { var v = await X.naming('名前を決めよう', m.n); if (v) { m.n = v; X.save(); card(m); } });
       on('[data-off]', async function () { var me = X.scene(); if (!await X.grown() || me !== X.scene()) return; if (await X.ask('読んでいない本の話だったと分かった時は、<br><b>' + esc(m.n) + '</b>を本に帰せます。<div class="sub">消えません。後で「戻す」を押すと、育てた力のまま戻ります。</div>', ['とじる', '本に帰す']) !== 1 || me !== X.scene()) return; var f = S().f; K.off(X.s(), m, 1); if (await X.save() === false) { K.off(X.s(), m, 0); if (f) S().f = f; return lost(); } if (me === X.scene()) gone(m, farm); });
     }
-    function lost() { return X.ask('うまく残せなかったよ。もう一度やってみてね。', ['わかった']); }
+    function lost() { return X.ask('残せなかったよ。<br>もう一度やってね。', ['わかった']); }
     // 本に帰っている子。影だけが見える
     function gone(m, back) {
       X.show(head('本に帰っているよ') + '<div class="scr hm-s"><div class="in2 c"><div class="hm-i hm-fog">' + face(m.k, m.s || K.stage(m), 'smile') + '</div><h2>🌫️ ' + esc(m.n) + '</h2><p>この子は、本の中に帰ったよ。<br>本を読んで、おうちの人に本当の話をしてあげてね。</p><div class="row c"><button data-re data-ic="👪">おうちの人</button></div></div></div>');
@@ -88,7 +88,7 @@
     function rest() { var have = {}, L; S().l.forEach(function (m) { have[m.k] = 1; }); L = kinds().filter(function (k) { return !have[k.id]; }); return L.length ? L : kinds(); }
     async function birth(b, o) {
       var bd = S().bd, L = o.l || rest(), r = o.r, z = r && L.filter(function (k) { return k.id === r.id; })[0] || K.pick(L, b[0]), m = K.born(X.s(), z, { b: b[0], t: o.t || b[6] || '', n: r && r.name || z.name, q: r && r.line, w: r && r.skill || '本の力', f: r ? r.fav : K.hash(b[0]) % 5, p: o.p == null ? 1 / 3 : o.p, day: X.today() });
-      while (await X.save() === false) { if (o.me === X.scene() && await X.ask('モンスターを残せなかったよ。', ['やめる', 'もう一度']) === 1 && o.me === X.scene()) continue; var h = S(); h.l.splice(h.l.indexOf(m), 1); if (bd) h.bd = bd; else delete h.bd; if (o.me === X.scene()) farm(); return; }   // 残せていない子は出さない
+      while (await X.save() === false) { if (o.me === X.scene() && await X.ask('残せなかったよ。<br>もう一度やってみる？', ['やめる', 'もう一度']) === 1 && o.me === X.scene()) continue; var h = S(); h.l.splice(h.l.indexOf(m), 1); if (bd) h.bd = bd; else delete h.bd; if (o.me === X.scene()) farm(); return; }   // 残せていない子は出さない
       if (o.me === X.scene()) await out(m, o.u, b); if (o.me === X.scene()) card(m);
     }
 
