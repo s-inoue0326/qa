@@ -665,11 +665,14 @@
     // コインの倍率。敵のコイン・洞窟・物語・値段が、全部これを使う。レベル100までは coinPerFoeLv ずつ、100より上は ゆるく（けた数が増えすぎないように）
     C.coinMul = function (lv) { return 1 + (Math.min(lv, 100) - 1) * R.coinPerFoeLv + Math.max(0, lv - 100) * R.nedan.over; };
     C.nedan = function (it) { var v = R.nedan.base * it.day * C.coinMul(it.lv), u = v < 100 ? 10 : v < 1000 ? 50 : v < 10000 ? 100 : 500; return Math.round(v / u) * u; };
-    if (R.level.max > 100) R.items.forEach(function (i) { if (i.hi) i.lv = i.hi; });   // レベルの上限が999になったら、買えるレベルも広げた方（hi）に替わる
+    if (R.level.max > 100) R.items.forEach(function (i) { if (i.hi) { i.l0 = i.lv; i.lv = i.hi; } });   // レベルの上限が999になったら、買えるレベルも広げた方（hi）に替わる
     // 武器の強さ：表には割合だけを書く。p 攻撃・pm まほう・ps すばやさ・pp MP＝買えるレベルの主人公の、素の能力の何割か（レベルの上限や伸び方が変わっても、強さの順と効き目がずれない）
     R.items.forEach(function (i) { if (!i.p) return; var b = G.stats(R, 'hero', i.lv, {}); i.v = Math.round(b.atk * i.p); [['pm', 'mag'], ['ps', 'spd'], ['pp', 'mp']].forEach(function (k) { if (i[k[0]]) i[k[1]] = Math.round(b[k[1]] * i[k[0]]); }); i.txt = i.txt.replace(/\{(\w+)\}/g, function (_, k) { return i[k]; }); });
 // 武器のほかの装備：pd ぼうぎょ・pp MP・ps すばやさ＝買えるレベルの素の能力の何割か、g＝守った時に受けるダメージの倍、rate＝res の属性の攻撃を受けた時の倍。v＝店や装備の画面に出す数
     R.items.forEach(function (i) { var q = { a: ['pd', 'def'], h: ['pp', 'mp'], f: ['ps', 'spd'] }[i.k]; if (q) i.v = Math.max(1, Math.round(G.stats(R, 'hero', i.lv, {})[q[1]] * i[q[0]])); else if (i.k !== 'w') i.v = Math.round((1 - (i.g || i.rate)) * 100); });
+    // 広げる前のレベル（l0）での数。前から持っている子は、ここから始まる（engine.js の fit）
+    R.items.forEach(function (i) { if (!i.l0) return; var b = G.stats(R, 'hero', i.l0, {}), q = { a: ['pd', 'def'], h: ['pp', 'mp'], f: ['ps', 'spd'] }[i.k]; i.lo = {}; if (i.k === 'w') [['p', 'atk', 'v'], ['pm', 'mag', 'mag'], ['ps', 'spd', 'spd'], ['pp', 'mp', 'mp']].forEach(function (k) { if (i[k[0]]) i.lo[k[2]] = Math.round(b[k[1]] * i[k[0]]); }); else if (q) i.lo.v = Math.max(1, Math.round(b[q[1]] * i[q[0]])); });
+    C.val = function (s, i) { return C.has(s, i.id) ? G.fit(i, 'v', T.eff(s.hero)) : i.v; };   // 画面に出す数。持っている物は、今のレベルで本当に効く数
     R.items.forEach(function (i) { if (i.day) i.coin = C.nedan(i); });
     C.items = function (k) { return R.items.filter(function (i) { return i.k === k && !i.wait && !i.off; }); };   // 並びは表の順。wait＝絵がまだ無い物
     // s.have＝買った武器と服。買った物は残り、いつでも持ち替えられる。?v=74 より前の記録は、今の装備までの物を全部持っていることにする（前は店の順に買う決まりだったため。add＝後から増やした物）
@@ -680,7 +683,7 @@
       if (s.sb) return; s.sb = 1; [['a3', 'b1'], ['a4', 'b6']].forEach(function (m) { if (!s.have[m[0]]) return; s.have[m[1]] = 1; s.hero[G.find(R.items, m[0]).k] = m[0]; if (s.hero.a === m[0]) s.hero.a = m[1]; (s.sbn = s.sbn || []).push(m); });
     };
     // 強さの順番。おまもりは、今の章の敵の属性に効く物ほど上
-    C.power = function (s, it) { return !it ? -1 : it.k === 'o' ? C.wilds(s).filter(function (m) { return m.type === it.res; }).length : it.v; };
+    C.power = function (s, it) { return !it ? -1 : it.k === 'o' ? C.wilds(s).filter(function (m) { return m.type === it.res; }).length : C.val(s, it); };
     C.best = function (s, k) { return C.items(k).filter(function (x) { return C.has(s, x.id); }).reduce(function (a, x) { return !a || C.power(s, x) > C.power(s, a) ? x : a; }, G.find(R.items, s.hero[k])); };   // 持っている物の中で、いちばん強い物（同じなら今の物）
     C.has = function (s, id) { C.haveInit(s); return !!s.have[id]; };
     C.nextItem = function (s, k) {                                  // 店のおすすめ：今より強くて、いま買えるいちばん強い物。買える物が無ければ、次に強い物
