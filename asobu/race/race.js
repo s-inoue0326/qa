@@ -40,7 +40,7 @@
     function talk(t) { var Y = root.Yomi; if (small && t && Y && Y.auto && (!Y.ok || Y.ok())) try { Y.say(t); } catch (e) {} }
     var S = { course: opt.course || (small ? 'sakura' : 'shima'), level: opt.level == null ? 0 : opt.level, assist: opt.assist == null || opt.assist === true ? 1 : +opt.assist, auto: opt.auto == null ? 1 : +opt.auto, who: opt.who || 'boy_fudan' }, from = opt.from || null, paid = false, done = [], maps = {}, dead = false, view = null, g = null, mode = 'menu', last = 0, acc = 0, raf = 0, gen = 0, timers = [];
     var el = document.createElement('div'); el.className = 'rc' + (small ? ' rc-sm' : ''); el.addEventListener('pointerdown', function (e) { if (e.isTrusted && el.classList.contains('rc-gp')) el.classList.remove('rc-gp'); }, true);   // さわったら 画面のボタンを また出す
-    el.innerHTML = F('<canvas></canvas><div class="rc-load">読《よ》みこみ中《ちゅう》…</div>'); document.body.appendChild(el);
+    el.innerHTML = F('<canvas></canvas><div class="rc-load"><span>読《よ》みこみ中《ちゅう》…</span></div>'); document.body.appendChild(el);
     var $ = function (q) { return el.querySelector(q); }, SND = root.Sound, BGM = root.Bgm, song0 = BGM && BGM.want ? BGM.want() : null, field0 = root.Pad ? root.Pad.field : null, finish;
     function snd(k) { if (SND) SND.play(k); } function bgm(n) { if (BGM) BGM.play(n); }
     function later(f, ms) { var id = setTimeout(f, ms); timers.push(id); return id; } function clear() { timers.forEach(clearTimeout); timers = []; }
@@ -248,7 +248,7 @@
       return ready;
     }
     function build(ids, light, net, clock) { var o = { course: maps[S.course], racers: ids, level: S.level, assist: S.assist, auto: !!S.auto, lit: light, net: net, clock: clock }, m = pt && pt.on ? pt.core() : null; if (m) { o.humans = m.humans; o.lits = m.lits; o.assists = m.assists; o.auto = false; } return root.RaceCore.make(o); }
-    function wait(on) { var w = $('.rc-load'); if (on && !w) { w = document.createElement('div'); w.className = 'rc-load'; w.innerHTML = F('読《よ》みこみ中《ちゅう》…'); el.insertBefore(w, $('.rc-hud')); w.style.background = 'rgba(40,90,150,.55)'; } else if (!on && w) w.remove(); }
+    function wait(on) { var w = $('.rc-load'); if (on && !w) { w = document.createElement('div'); w.className = 'rc-load'; w.innerHTML = '<span>' + F('読《よ》みこみ中《ちゅう》…') + '</span>'; el.insertBefore(w, $('.rc-hud')); w.style.background = 'rgba(40,90,150,.55)'; } else if (!on && w) w.remove(); }
 
     // ---- レース ----
     function hud(on) {

@@ -9,7 +9,7 @@
 .mi button:focus-visible,.mi button.mi-cur{outline:5px solid #ff2e88;outline-offset:-2px}
 .mi ruby{ruby-position:over}.mi rt{font-size:max(.5em,9px);line-height:1.1;font-weight:700;letter-spacing:0}
 .mi-out{color:#fff;-webkit-text-stroke:.2em #2b2340;paint-order:stroke fill;font-weight:900;line-height:1.1}
-.mi-load{position:absolute;inset:0;display:grid;place-items:center;background:#3f8fd0;color:#fff;font-size:26px;z-index:3}
+.mi-load{position:absolute;inset:0;display:grid;place-items:center;white-space:nowrap;background:#3f8fd0;color:#fff;font-size:26px;z-index:3}
 .mi-ov{position:absolute;inset:0;z-index:2;display:grid;place-items:center;padding:calc(10px + var(--t)) calc(12px + var(--r)) calc(10px + var(--b)) calc(12px + var(--l));overflow:auto;touch-action:pan-y;background:rgba(28,20,60,.28)}
 .mi-ov.low{align-items:end;background:none;pointer-events:none;overflow:visible;touch-action:none}.mi-ov.low>*{pointer-events:auto}
 /* 問題の箱：画面いっぱいの入れ物はスクロールさせない（iPad の Safari で帯の大きさが変わると、入れ物の下が切れたままになることがあったため）。高すぎる時は箱の中だけ動く */
