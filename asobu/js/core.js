@@ -659,19 +659,19 @@
       if (!C.canTool(s, id)) return false; var t = C.tool(id); toolAdd(s, id, -1);
       ['hero', s.friend].forEach(function (k) { if (t.rate) s.hurt[k] = Math.max(0, C.maxHp(s, k) - C.hpOf(s, k) - Math.round(C.maxHp(s, k) * t.rate)); if (t.mp) s.tire[k] = Math.max(0, C.maxMp(s, k) - C.mpOf(s, k) - Math.round(C.maxMp(s, k) * t.mp)); }); return true;
     };
-    // ---- モンスターのごはん（rules.json の food） ---- s.naka[仲間] = { like 好物を見つけたか, n 点, b おなか（無ければ満タン） }、s.gohan = { 番号: 持っている数 }、s.haraD＝おなかが へった日
+    // ---- モンスターのごはん（rules.json の food） ---- s.naka[仲間] = { like 好物を見つけたか, n 点, b おなか（無ければ belly.start） }、s.gohan = { 番号: 持っている数 }、s.haraD＝おなかが へった日
     var FD = R.food, BL = FD.belly; function nk(s, id) { s.naka = s.naka || {}; return s.naka[id] = s.naka[id] || { n: 0 }; }
     C.food = function (id) { return id === 'ki' ? FD.ki : G.find(FD.list, id); };
     C.hearts = function (s, id) { var n = ((s.naka || {})[id] || {}).n || 0; return FD.lv.filter(function (v) { return n >= v; }).length; };
-    C.belly = function (s, id) { var k = (s.naka || {})[id]; return k && k.b != null ? k.b : BL.max; };
+    C.belly = function (s, id) { var k = (s.naka || {})[id]; return k && k.b != null ? k.b : BL.start; };
     C.hungry = function (s) { return !!s.friend && C.belly(s, s.friend) <= 0; };
     function hara(s, n) { if (s.friend) nk(s, s.friend).b = Math.max(0, C.belly(s, s.friend) - n); }
-    C.haraDay = function (s, day) { if (s.haraD === day) return; if (s.haraD) hara(s, BL.day); s.haraD = day; };   // 次の日。何日休んでも1回分
+    C.haraDay = function (s, day) { if (s.haraD >= day) return; if (s.haraD) hara(s, BL.day); s.haraD = day; };   // 次の日。何日休んでも1回分
     C.gohanN = function (s, id) { var g = s.gohan || {}; return id ? g[id] || 0 : Object.keys(g).reduce(function (n, k) { return n + g[k]; }, 0); };
     C.gohanRoom = function (s) { return Math.max(0, FD.hold - C.gohanN(s)); };
     C.buyGohan = function (s, id) { var f = C.food(id); if (!f || !f.coin || s.coin < f.coin || !C.gohanRoom(s)) return false; s.coin -= f.coin; s.gohan = s.gohan || {}; s.gohan[id] = (s.gohan[id] || 0) + 1; return true; };
     C.kinomi = function (s) { return C.hungry(s) && !C.gohanN(s) && s.coin < Math.min.apply(null, FD.list.map(function (f) { return f.coin; })); };
-    C.canEat = function (s, id) { var f = C.food(id); return !!f && !!s.friend && (id === 'ki' ? C.kinomi(s) : C.gohanN(s, id) > 0) && BL.max - C.belly(s, s.friend) >= (f.meal || BL.meal); };
+    C.canEat = function (s, id) { var f = C.food(id); return !!f && !!s.friend && (id === 'ki' ? C.kinomi(s) : C.gohanN(s, id) > 0) && C.belly(s, s.friend) < BL.max; };
     // 連れている仲間が食べ、2人のHP・MPが回復する。返す物：like 好物か、up ハートが増えたか、hearts いまの数、hp・mp 回復したか
     C.eat = function (s, id) {
       if (!C.canEat(s, id)) return null; var f = C.food(id), me = s.friend, was = C.hearts(s, me), k = nk(s, me), like = id !== 'ki' && C.likes(f, me), o; if (id !== 'ki' && --s.gohan[id] <= 0) delete s.gohan[id];
