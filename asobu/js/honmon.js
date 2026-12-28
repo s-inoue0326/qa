@@ -53,7 +53,7 @@
     function card(m) {
       var a = pic(m), n = K.heart(m, X.today()); X.show(head(esc(m.n)) + '<div class="scr hm-s"><div class="in2 hm-p"><div class="hm-i" style="background-image:url(' + X.bg('honfarm') + ')">' + face(m.k, m.s || K.stage(m), 'smile') + '</div><div><h2>' + ty(m.k) + ' ' + esc(m.n) + '</h2>' + (m.t ? '<p class="hm-t">📖『<span class="noruby">' + esc(m.t) + '</span>』から出てきた</p>' : '') + (m.q ? '<p class="hm-q">「' + X.kana(m.q) + '」</p>' : '') + bar(m) + '<p class="hm-w">本の技 <b>' + esc(m.w) + '</b></p></div></div>'
         + '<div class="in2"><h2 class="c">特訓 ' + hearts(m) + '</h2>' + (n ? '<div class="hm-k">' + K.ST.map(function (t, i) { return '<button data-t="' + i + '" data-ic="' + ICON[i] + '">' + t + '</button>'; }).join('') + '</div><p class="c sub">問題を' + K.ASK + '問解くと、選んだ力がのびる。</p>' : '<p class="c">今日はたくさんがんばった！ また明日、特訓しよう。</p>') + '<div class="row c"><button data-r data-ic="🏷️">名前を変える</button><button data-off data-ic="👪">おうちの人</button></div></div></div>');
-      on('#bk', farm); on('[data-t]', function (b) { if (!guard()) train(m, +b.dataset.t); }); on('[data-r]', async function () { var v = await X.naming('名前を決めよう', m.n); if (v) { m.n = v; X.save(); card(m); } });
+      on('#bk', farm); on('[data-t]', function (b) { if (m.off) return gone(m, farm); if (!guard()) train(m, +b.dataset.t); }); on('[data-r]', async function () { var v = await X.naming('名前を決めよう', m.n); if (v) { m.n = v; X.save(); card(m); } });
       on('[data-off]', async function () { var me = X.scene(); if (!await X.grown() || me !== X.scene()) return; if (await X.ask('読んでいない本の話だったと分かった時は、<br><b>' + esc(m.n) + '</b>を本に帰せます。<div class="sub">消えません。後で「戻す」を押すと、育てた力のまま戻ります。</div>', ['とじる', '本に帰す']) !== 1 || me !== X.scene()) return; var f = S().f; K.off(X.s(), m, 1); if (await X.save() === false) { K.off(X.s(), m, 0); if (f) S().f = f; return lost(); } if (me === X.scene()) gone(m, farm); });
     }
     function lost() { return X.ask('残せなかったよ<br>もう一度やってね', ['わかった']); }
@@ -87,8 +87,12 @@
     // 生まれる。w＝hoBorn の返事（無ければ、本の番号で決まる）
     function rest() { var have = {}, L; S().l.forEach(function (m) { have[m.k] = 1; }); L = kinds().filter(function (k) { return !have[k.id]; }); return L.length ? L : kinds(); }
     async function birth(b, o) {
-      var bd = S().bd, L = o.l || rest(), r = o.r, z = r && L.filter(function (k) { return k.id === r.id; })[0] || K.pick(L, b[0]), m = K.born(X.s(), z, { b: b[0], t: o.t || b[6] || '', n: r && r.name || z.name, q: r && r.line, w: r && r.skill || '本の力', f: r ? r.fav : K.hash(b[0]) % 5, p: o.p == null ? 1 / 3 : o.p, day: X.today() });
-      while (await X.save() === false) { if (o.me === X.scene() && await X.ask('残せなかったよ。<br>もう一度やる？', ['もう一度', 'やめる']) === 0 && o.me === X.scene()) continue; var h = S(); h.l.splice(h.l.indexOf(m), 1); if (bd) h.bd = bd; else delete h.bd; if (o.me === X.scene()) farm(); return; }   // 残せていない子は出さない
+      var L = o.l || rest(), r = o.r, z = r && L.filter(function (k) { return k.id === r.id; })[0] || K.pick(L, b[0]), m;
+      for (;;) {   // 残せていない子は出さない。残せなかったら、聞く前に元へもどす（赤い帯の「もう一度」で、途中の形が残らないように）
+        var bd = S().bd; m = K.born(X.s(), z, { b: b[0], t: o.t || b[6] || '', n: r && r.name || z.name, q: r && r.line, w: r && r.skill || '本の力', f: r ? r.fav : K.hash(b[0]) % 5, p: o.p == null ? 1 / 3 : o.p, day: X.today() });
+        if (await X.save() !== false) break; var h = S(); h.l.splice(h.l.indexOf(m), 1); if (bd) h.bd = bd; else delete h.bd;
+        if (o.me !== X.scene()) return; var again = await X.ask('残せなかったよ。<br>もう一度やる？', ['もう一度', 'やめる']); if (o.me !== X.scene()) return; if (again !== 0) return farm();
+      }
       if (o.me === X.scene()) await out(m, o.u, b); if (o.me === X.scene()) card(m);
     }
 
@@ -97,7 +101,7 @@
       if (K.full(X.s(), X.today())) { var i = await X.ask('今日は、もう新しい子が出てきたね。<br>この本の話は、また明日聞かせてね。', ['わかった', '👪 おうちの人']); if (i !== 1 || !await X.grown()) return; }
       if (X.small()) return readTo(b, back);
       var at0 = X.scene(), v = await X.data(b) || {}; if (at0 !== X.scene()) return; if (v.err) return X.ask('この本の記録を読めなかったよ。<br>もう一度開いてみてね。', ['わかった']);   // 空と思って上書きすると、前の話が消える
-      var log = v.talk || [], lit = v.lit || [0, 0, 0], title = v.title || b[6] || '', n = 0, busy = false, img = v.img && b64(v.img), u = v.img ? X.url(v.img) : '', ask = '', frame = null, sum = '', deep = v.deep || 0, v2 = false, info = v.info || null, fit = v.fit || 'none', look, miss = v.miss || 0, re = !!v.re, par = 0, me, ear = null, earO = null, mode = keepOpt('hon_mode') || (matchMedia('(pointer:coarse)').matches ? 'pad' : 'key'), voice = keepOpt('hon_yomi') !== '0';
+      var log = v.talk || [], lit = v.lit || [0, 0, 0], title = v.title || b[6] || '', n = 0, busy = false, img = v.img && b64(v.img), u = v.img ? X.url(v.img) : '', ask = '', frame = null, sum = '', deep = v.deep || 0, v2 = false, info = v.info || null, fit = v.fit || 'none', look, miss = v.miss || 0, re = !!v.re, par = 0, me, ear = null, earO = null, lastO = null, mode = keepOpt('hon_mode') || (matchMedia('(pointer:coarse)').matches ? 'pad' : 'key'), voice = keepOpt('hon_yomi') !== '0';
       me = X.show(head('本の話', '<button id="hmo" class="hm-pa" data-ic="👪">おうちの人</button>') + '<div class="hm-tk"><div class="hm-v" style="--c:' + b[3] + '"><div class="hm-bk"><div class="hm-gl"></div>' + (u ? '<img src="' + u + '" alt="本の表紙">' : X.hon.cover([0, 0, 0, b[3], 0, 0, title])) + '<i class="hm-e"></i><i class="hm-er">👂<b></b></i></div><div class="hm-vi"><div class="hm-li">' + BOOK.map(function (t) { return '<span>' + t + '</span>'; }).join('') + '</div><div class="hm-ai">本の中の声は、AIが話しています<button class="noic" id="hmy"></button></div></div></div><div class="hm-x"><div class="hm-say" aria-live="polite"></div><div class="hm-in"></div></div></div>');
       X.bgm('title'); on('#bk', function () { quiet(); back(); }); on('#hmo', unlock); on('#hmy', function () { voice = !voice; keepOpt('hon_yomi', voice ? '1' : '0'); spk(); if (voice) speak(ask); else if (root.Yomi) root.Yomi.stop(); }); spk(); light();
       await rule(); if (me !== X.scene()) return; if (!await X.linked()) return me === X.scene() && family(X.online() ? '' : '電波が無いみたい。');
@@ -119,7 +123,7 @@
       // 答える所。空きが1つの文を出し、書く・打つ・声のどれでも、単語1つで答えられる。free＝長く自由に話す（使わなくてもよい）
       // o：{ free, t はじめから入れておく字, done(答え) 送る先（無ければ send）, skip とばすを出す, note 一言 }
       function input(o) {
-        o = o || {}; var h = $('.hm-in'), f = !o.free && frame, P = null, ko = root.HonKoe && root.HonKoe.on(), give = o.done || send, tx, md = o.t != null ? 'key' : mode; bk(''); tk('wr', 1); tk('big');
+        o = lastO = o || {}; var h = $('.hm-in'), f = !o.free && frame, P = null, ko = root.HonKoe && root.HonKoe.on(), give = o.done || send, tx, md = o.t != null ? 'key' : mode; bk(''); tk('wr', 1); tk('big');
         function fr(m) { return f ? '<p class="hm-fr">' + X.kana(f.pre) + m + X.kana(f.post) + '</p>' : ''; } var hint = f && f.hint ? X.kana(f.hint) : '';
         h.innerHTML = ''
           + (md === 'pad' ? fr('<u>' + (hint || '？') + '</u>') + '<div class="hm-bd"><div class="hm-pd"></div><p class="hm-ph">' + (f ? '言葉を1つ、ここに書いてね' : 'ここに書いてね') + '</p></div>' : f ? fr('<input type="text" maxlength="60" autocomplete="off" aria-label="答え">') + '<p class="hm-ph">' + (hint ? hint + 'を、' : '') + '言葉1つでいいよ</p>' : '<textarea maxlength="300" rows="3" aria-label="答え"></textarea><p class="hm-ph">' + (o.note || 'ここに書いてね') + '</p>')
@@ -138,6 +142,7 @@
         if (root.Yomi) root.Yomi.stop(); X.bgm(null); tk('wr'); tk('big'); $('.hm-in').innerHTML = '<div class="hm-ko"><p class="hm-ks"></p><p class="hm-kt noruby" aria-live="polite"></p></div><button class="go hm-ok" data-e data-ic="⭕">話し終わった</button><div class="hm-ts"><button class="noic" data-n><i>✋</i>やめる</button></div>';
         earO = o; ear = root.HonKoe.start(function (e) {
           if (me !== X.scene()) return; var s = $('.hm-ks'), t = $('.hm-kt'); if (!s) return;
+          if (e.st === 'off') { ear = null; X.bgm('title'); return input(Object.assign({}, o, e.text ? { t: e.text } : {})); }
           if (e.st === 'ng') { ear = null; X.bgm('title'); bk(''); return X.ask(e.t, ['わかった']).then(function () { if (me === X.scene()) input(Object.assign({}, o, e.text ? { t: e.text } : {})); }); }
           bk('ear ' + e.st); s.textContent = e.st === 'quiet' ? '声が届いていないみたい。もう少し近くで話してみてね' : e.st === 'word' ? 'うんうん' : '耳をすませているよ。話してね'; t.textContent = e.t; if (e.st === 'word') { var g = $('.hm-bk'); g.classList.remove('nod'); void g.offsetWidth; g.classList.add('nod'); }
         }, function () { return me === X.scene(); });
@@ -183,7 +188,7 @@
       async function unlock() {
         if (ear) { var t0 = hush(); input(Object.assign({}, earO, t0 ? { t: t0 } : {})); }   // おうちの人が見る間は、マイクを止める
         if (par || !await X.grown() || me !== X.scene() || par) return; var k = root.HonKoe && root.HonKoe.can(), o1 = k && root.HonKoe.on(), i = await X.ask('おうちの人へ<div class="sub">この本を読んだと分かったら、モンスターを出せます。</div>', ['とじる', 'モンスターを出す'].concat(k ? [o1 ? '「声で話す」をやめる' : '「声で話す」を使う'] : [])); if (me !== X.scene() || par) return;
-        if (i === 2) { if (o1) root.HonKoe.set(false); else if (await X.ask('話した声は、字に変えるためにGoogleへ送られます。<div class="sub">この端末だけの設定です。声は、このゲームには残りません。</div>', ['やめる', '使う']) === 1) root.HonKoe.set(true); if (me === X.scene() && $('.hm-in .hm-go')) { say('', X.kana(ask)); input(); } return; }
+        if (i === 2) { if (o1) root.HonKoe.set(false); else if (await X.ask('話した声は、字に変えるためにGoogleへ送られます。<div class="sub">この端末だけの設定です。声は、このゲームには残りません。</div>', ['やめる', '使う']) === 1) root.HonKoe.set(true); if (me === X.scene() && $('.hm-in .hm-go')) input(lastO); return; }
         if (i !== 1) return; par = 1; quiet(); lit = [1, 1, 1]; light(); say('おうちの人が、教えてくれたよ！', ''); low(''); await keep(); if (me === X.scene()) par1();
       }
       // 大人が確かめて出す。話が少しでもあれば、それに合う子が出る

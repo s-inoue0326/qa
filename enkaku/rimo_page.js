@@ -16,16 +16,16 @@
   function why(e) { var t = String(e && e.message || e); return /使えない操作|NG_FN/.test(t) ? 'リモコンの受け取り側が、まだ新しくなっていません。' : /KEY_NG/.test(t) ? 'つなぎ直しが必要です。' : /BUSY/.test(t) ? '混み合っています。もう一度押してください。' : 'いま送れません。スマホの電波を確かめてください。'; }
   function tell(t) { note = t; $('rn').innerHTML = t ? '<div class="box ng">' + esc(t) + '</div>' : ''; }
   // お子さんの iPad だけ（大人の端末は出さない）。家族のスマホでは、QRコードで渡された一覧だけ
-  function mineOf(l) { var o = full ? null : Na.only(); return l.filter(function (x) { return o ? x.dev in o : Na.child(x.dev); }); }
+  function mineOf(l) { var o = full ? null : Na.only(); return l.filter(function (x) { return o ? x.dev in o || !!(x.c && x.c.na) : Na.child(x.dev); }); }
   function grade(x) { return x.small ? x.small + 'さい' : x.sch ? x.sch + '年生' : (x.kind === 'girl' ? '女の子' : '男の子') + 'Lv' + x.lv; }
   // 名前を入れる欄。まだ入れていない間は開いておき、入れた後は「名前を直す」で開く
   var fixing = false; function form() {
     var b = $('na'); if (!full || !KIDS.length || !Na.ready) { b.innerHTML = ''; return; } if (b.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
     if (!fixing && KIDS.every(function (x) { return Na.has(x.dev); })) { b.innerHTML = '<p class="nx"><button data-fix>名前を直す</button></p>'; return; }
-    b.innerHTML = '<form class="box nn"><b>お子さんの名前を入れてください</b>' + KIDS.map(function (x) { var p = Na.player(x.dev, x.who); return '<label><span>' + (p ? 'ゲームの中の名前「' + esc(p) + '」' : '') + '（' + esc(grade(x)) + '）</span><input data-d="' + esc(x.dev) + '" data-w="' + esc(x.who) + '" maxlength="12" autocomplete="off" value="' + esc(Na.has(x.dev) ? Na.dev(x.dev, x.who) : '') + '"></label>'; }).join('') + '<button>この名前にする</button><p class="sub">名前は、このスマホの中だけに残ります。家族のスマホには、「くわしい設定」の「家族のスマホでも使う」で渡せます。</p></form>';
+    b.innerHTML = '<form class="box nn"><b>お子さんの名前を入れてください</b>' + KIDS.map(function (x) { var p = Na.player(x.dev, x.who); return '<label><span>' + (p ? 'ゲームの中の名前「' + esc(p) + '」' : '') + '（' + esc(grade(x)) + '）</span><input data-d="' + esc(x.dev) + '" data-w="' + esc(x.who) + '" maxlength="12" autocomplete="off" value="' + esc(Na.has(x.dev) ? Na.dev(x.dev, x.who) : '') + '"></label>'; }).join('') + '<button>この名前にする</button><p class="sub">名前は、つないだ家族のスマホにも自動で出ます。公開のページには出ません。</p></form>';
   }
   $('na').addEventListener('click', function (e) { if (e.target.closest('[data-fix]')) { fixing = true; form(); } });
-  $('na').addEventListener('submit', function (e) { e.preventDefault(); [].forEach.call($('na').querySelectorAll('input'), function (i) { i.blur(); Na.set(i.dataset.d, i.dataset.w, i.value, true); }); fixing = false; form(); $('fm').innerHTML = ''; Rimo.draw(); });
+  $('na').addEventListener('submit', function (e) { e.preventDefault(); [].forEach.call($('na').querySelectorAll('input'), function (i) { i.blur(); Na.set(i.dataset.d, i.dataset.w, i.value, true); Onaji.put([i.dataset.d], { na: Na.clean(i.value) }); }); fixing = false; form(); $('fm').innerHTML = ''; Rimo.draw(); });
   var PL = { t: 'はじめの画面', f: '地図', b: '戦い', q: '問題', r: 'レース', m: '世界のとびら', h: '自分の家', d: 'ダンジョン', k: 'みんなでバトル', yoru: '夜の画面', waku: '遊べる時間の外' };
   function kids() {
     var t = Date.now(); return KIDS.map(function (x) {
@@ -34,7 +34,7 @@
     });
   }
   async function look() {
-    if (busy || document.hidden || $('top').hidden) return; busy = true; try { var r = await call('enLook', []), dt = Date.now() - r.t; bell = r.b; KIDS = mineOf(r.l).map(function (x) { x.seen += dt; return x; }).sort(function (a, b) { return (a.small ? 0 : a.sch || 9) < (b.small ? 0 : b.sch || 9) ? 1 : -1; }); Object.keys(Q).forEach(function (d) { var x = KIDS.filter(function (y) { return y.dev === d; })[0]; if (Q[d].n && x && x.g.n >= Q[d].n) delete Q[d]; }); if (note && !gap) tell(''); if (!KIDS.length) tell('まだ、つながったiPadがありません。'); else start(); Rimo.draw(); form(); if (full && !Na.ready) Na.load(H).catch(function (e) { console.error(e); }).then(function () { Na.ready = true; KIDS = mineOf(KIDS); Rimo.draw(); form(); }); } catch (e) { tell(why(e)); } busy = false;
+    if (busy || document.hidden || $('top').hidden) return; busy = true; try { var r = await call('enLook', []), dt = Date.now() - r.t; bell = r.b; Onaji.look(mineOf(r.l)); KIDS = mineOf(r.l).map(function (x) { x.seen += dt; return x; }).sort(function (a, b) { return (a.small ? 0 : a.sch || 9) < (b.small ? 0 : b.sch || 9) ? 1 : -1; }); Object.keys(Q).forEach(function (d) { var x = KIDS.filter(function (y) { return y.dev === d; })[0]; if (Q[d].n && x && x.g.n >= Q[d].n) delete Q[d]; }); if (note && !gap) tell(''); if (!KIDS.length) tell('まだ、つながったiPadがありません。'); else start(); Rimo.draw(); form(); if (full && !Na.ready) Na.load(H).catch(function (e) { console.error(e); }).then(function () { Na.ready = true; KIDS = mineOf(KIDS); Rimo.draw(); form(); }); } catch (e) { tell(why(e)); } busy = false;
   }
   var chain = Promise.resolve();
   function send(l) {                               // 押した順に送る。先に画面へ出し、失敗したら戻す
@@ -45,13 +45,17 @@
         Object.keys(r).forEach(function (d) { if (Q[d] && Q[d].id === id) Q[d].n = r[d]; }); tell(''); } catch (e) { l.forEach(function (x) { if (Q[x.key] && Q[x.key].id === id) delete Q[x.key]; }); tell(why(e)); } gap--; Rimo.draw(); fast = Date.now() + 20000; look();
     });
   }
+  // 初めの1回を送るのは、勉強アプリの鍵があるスマホだけ（家族のスマホの分は、QRで受け取った写しなので）
+  Onaji.start({ call: call, mine: function (d) { var o = full ? Rimo.mine(d) : {}, n = full && Na.has(d) ? Na.dev(d) : '', k = Kami.mine(d); if (n) o.na = n; if (Object.keys(k).length) o.k = k; return o; }, set: function (d, o) {
+    Rimo.put(d, o); if (o.k) Kami.put(d, o.k); if ('na' in o && o.na !== (Na.has(d) ? Na.dev(d) : '')) Na.tag(d, o.na);
+  } });
   var on = false, fast = 0, neka = false;   // neka＝しせいの画面（neka.js）が公開されているか。無い間は、押しても何も出ないので、ボタンを出さない
-  function start() { if (on) return; on = true; $('rm').innerHTML = ''; fetch('../asobu/js/neka.js', { method: 'HEAD' }).then(function (r) { neka = r.ok; Rimo.draw(); }, function () { }); Rimo.start($('rm'), { kids: kids, send: send, say: tell, shi: function () { return neka; } }); Kami.start($('km'), { say: tell, kids: function () { return KIDS.map(function (x) { return { key: x.dev, label: Na.dev(x.dev, x.who) || grade(x), g: x.small ? 0 : x.sch }; }); } }); setInterval(Kami.draw, 3000); }
+  function start() { if (on) return; on = true; $('rm').innerHTML = ''; fetch('../asobu/js/neka.js', { method: 'HEAD' }).then(function (r) { neka = r.ok; Rimo.draw(); }, function () { }); Rimo.start($('rm'), { kids: kids, send: send, say: tell, shi: function () { return neka; }, keep: Onaji.put }); Kami.start($('km'), { say: tell, mark: function (d, k) { Onaji.put([d], { k: k }); }, kids: function () { return KIDS.map(function (x) { return { key: x.dev, label: Na.dev(x.dev, x.who) || grade(x), g: x.small ? 0 : x.sch }; }); } }); ShuOya.start($('sh'), { call: call, say: tell, kids: kids }); setInterval(Kami.draw, 3000); }
   function show(k) { $('top').hidden = k; $('old').hidden = !k; scrollTo(0, 0); if (k) Kuwashii.load(true); else look(); }
   $('more').addEventListener('click', function () { show(true); }); $('less').addEventListener('click', function () { show(false); });
   $('fam').addEventListener('click', async function () {
     var b = $('fm'); if (b.innerHTML) { b.innerHTML = ''; return; } b.innerHTML = '<div class="box">作っています…</div>';
-    try { var k = (await call('enRmKey', [{}])).key, a = H.full().api, m = /\/s\/([\w-]+)\/exec$/.exec(a), u = location.origin + location.pathname + '#r=' + (m ? m[1] : encodeURIComponent(a)) + '&k=' + k + '&n=' + Na.pack(kids().map(function (x) { return [x.key, x.label, Rimo.out(x.key)]; })), q = qrcode(0, 'M'); q.addData(u); q.make(); b.innerHTML = '<div class="box qr"><b>家族のスマホのカメラで、これを映してください</b><div>' + q.createSvgTag({ cellSize: 4, margin: 16, scalable: true }) + '</div><p class="sub">このQRコードで開けるのは、リモコンだけです。くわしい設定と、勉強の記録は見られません。お子さんの名前も入っているので、家族のほかには見せないでください。名前・分数・言葉を直した時は、もう一度映してください。</p><button data-new>新しい鍵に替える（前に渡したスマホは使えなくなります）</button></div>'; b.querySelector('[data-new]').addEventListener('click', async function () { try { await call('enRmKey', [{ fresh: 1 }]); b.innerHTML = ''; $('fam').click(); } catch (e) { b.innerHTML = '<div class="box ng">' + esc(why(e)) + '</div>'; } }); } catch (e) { b.innerHTML = '<div class="box ng">' + esc(why(e)) + '</div>'; }
+    try { var k = (await call('enRmKey', [{}])).key, a = H.full().api, m = /\/s\/([\w-]+)\/exec$/.exec(a), u = location.origin + location.pathname + '#r=' + (m ? m[1] : encodeURIComponent(a)) + '&k=' + k + '&n=' + Na.pack(kids().map(function (x) { return [x.key, x.label, Rimo.out(x.key)]; })), q = qrcode(0, 'M'); q.addData(u); q.make(); b.innerHTML = '<div class="box qr"><b>家族のスマホのカメラで、これを映してください</b><div>' + q.createSvgTag({ cellSize: 4, margin: 16, scalable: true }) + '</div><p class="sub">このQRコードで開けるのは、リモコンだけです。くわしい設定と、勉強の記録は見られません。お子さんの名前も入っているので、家族のほかには見せないでください。映すのは初めの1回だけです。名前・分数・言葉は、後で直しても自動でそろいます。</p><button data-new>新しい鍵に替える（前に渡したスマホは使えなくなります）</button></div>'; b.querySelector('[data-new]').addEventListener('click', async function () { try { await call('enRmKey', [{ fresh: 1 }]); b.innerHTML = ''; $('fam').click(); } catch (e) { b.innerHTML = '<div class="box ng">' + esc(why(e)) + '</div>'; } }); } catch (e) { b.innerHTML = '<div class="box ng">' + esc(why(e)) + '</div>'; }
   });
   if (!full && !mine()) { $('rm').innerHTML = '<div class="box"><b>このスマホは、まだリモコンにつながっていません。</b><br>勉強アプリを使っているスマホでこのページを開き、「くわしい設定」→「家族のスマホでも使う」のQRコードを、このスマホのカメラで映してください。</div>'; $('more').hidden = true; return; }
   $('more').hidden = !full; look(); var n = 0; setInterval(function () { if (Date.now() < fast || ++n % 3 === 0) look(); }, 1500); document.addEventListener('visibilitychange', function () { if (!document.hidden) look(); });

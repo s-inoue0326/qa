@@ -2,7 +2,7 @@
 // ・1回押すと、すぐ送る。届くまでは「送っています」、iPad から返事が来たら「届きました」、15秒返事が無ければ「届いていません」
 // ・送るのは、止める・終わる時間・音・おしまい・おやすみの時刻 の合図だけ。名前はこの端末の中だけ（localStorage の qa_mm_na）
 // ・終わりは「あと何分」でも「何時何分まで」でも。終わった時の言葉は、選ぶか打つ（前に使った言葉は残る）
-// o＝{ kids(): [{ key, label, on: いま開いているか, place, sig: 今の合図, ack: 届いた番号, seq: 送った番号, at: 送った時刻 }], send(keys, 合図), shi(): しせいのボタンを出すか }
+// o＝{ kids(): [{ key, label, on: いま開いているか, place, sig: 今の合図, ack: 届いた番号, seq: 送った番号, at: 送った時刻 }], send(keys, 合図), shi(): しせいのボタンを出すか, keep([端末], 変えた物): 家族のスマホへも送る }
 (function (root) {
   'use strict';
   var MIN = [5, 10, 15, 30], END = [1020, 1050, 1080, 1110, 1140, 1170, 1200, 1230, 1260], LATE = 30000, WORD = ['ほいくえんの じゅんび', 'がっこうの じゅんび', 'ごはん', 'おふろ', 'ねる じかん'], KEY = 'qa_rimo_w', CF = 'qa_rimo_c', sel = 'all', O = null, box = null, NOW = function () { return Date.now(); };
@@ -33,7 +33,7 @@
   // お子さんごとの覚え書き（この端末の中だけ）：m＝終わる時間のボタンの分数、w＝終わったら出す言葉、p＝終わった後もピアノは開ける。みんなで決めた物は all、1人だけ変えた物はその端末の番号の所
   function cfg() { try { var o = JSON.parse(localStorage.getItem(CF)); return o && o.all ? o : { all: {} }; } catch (e) { return { all: {} }; } }
   function val(k, f) { var c = cfg(), x = c[k] && f in c[k] ? c[k][f] : c.all[f]; return x !== undefined ? x : f === 'm' ? MIN : f === 'w' ? mem().w : 0; }
-  function keep(f, v) { var c = cfg(); if (sel === 'all') { Object.keys(c).forEach(function (k) { delete c[k][f]; }); c.all[f] = v; } else { c[sel] = c[sel] || {}; c[sel][f] = v; } try { localStorage.setItem(CF, JSON.stringify(c)); } catch (e) { } }
+  function keep(f, v) { var c = cfg(); if (sel === 'all') { Object.keys(c).forEach(function (k) { delete c[k][f]; }); c.all[f] = v; } else { c[sel] = c[sel] || {}; c[sel][f] = v; } try { localStorage.setItem(CF, JSON.stringify(c)); } catch (e) { } if (O.keep) { var x = {}; x[f] = v; O.keep(pick().map(function (k) { return k.key; }), x); } }
   function one(l, f) { var a = l.map(function (k) { return JSON.stringify(val(k.key, f)); }); return a.every(function (x) { return x === a[0]; }) ? val(l.length ? l[0].key : 'all', f) : undefined; }
   function sayOf(k) { return clean(val(k, 'w')).slice(0, 19) + (val(k, 'p') ? '♪' : ''); }   // ♪＝終わった後もピアノは開ける（iPad の画面には出ない）
   // 遊べる時間（朝・昼・夕方）。[[始まり, 終わり] か null を3つ] を確かめる。だめなら、直す所を書いた文を返す
@@ -54,7 +54,7 @@
     put(0, '<div class="rk" role="group" aria-label="だれのiPadか">' + [{ key: 'all', label: 'みんな' }].concat(all).map(function (k) { return '<button data-r="' + esc(k.key) + '" aria-pressed="' + (k.key === sel) + '">' + esc(k.label) + '</button>'; }).join('') + '</div>'
       + '<ul class="rs" role="status">' + l.map(function (k) { var z = state(k, t); return '<li class="' + z.c + '"><i></i><b>' + esc(k.label) + '</b><span>' + z.s + '</span></li>'; }).join('') + '</ul>'
       + '<button class="rb stop' + (stop ? ' go' : '') + '" data-x="' + (stop ? 'go' : 'stop') + '">' + (stop ? I.go + '<span>つづける<small>休みを終わりにして、続きから遊びます</small></span>' : I.stop + '<span>いったん休ませる<small>音が消え、木が育つ静かな画面になります。<br>「つづける」を押すと、続きから遊べます</small></span>') + '</button>'
-      + '<div class="rg"><div class="rh"><b>終わる時間（押すと、すぐ始まります）</b><button data-e="m" aria-expanded="' + (edit === 'm') + '">分数を変える</button></div><div class="r5">' + ms.map(function (m) { return '<button data-m="' + m + '"><small>あと</small>' + m + '<small>分</small></button>'; }).join('') + '<label class="tm"><small>時刻で</small>' + I.clock + '<input type="time" aria-label="終わる時刻"></label></div>' + (run ? '<div class="r3"><button data-p="-5">−5分</button><button data-p="5">＋5分</button><button data-p="0">取り消す</button></div>' : '') + '</div>');
+      + '<div class="rg"><div class="rh"><b>終わる時間（押すとすぐ開始）</b><button data-e="m" aria-expanded="' + (edit === 'm') + '">分数を変える</button></div><div class="r5">' + ms.map(function (m) { return '<button data-m="' + m + '"><small>あと</small>' + m + '<small>分</small></button>'; }).join('') + '<label class="tm"><small>時刻で</small>' + I.clock + '<input type="time" aria-label="終わる時刻"></label></div>' + (run ? '<div class="r3"><button data-p="-5">−5分</button><button data-p="5">＋5分</button><button data-p="0">取り消す</button></div>' : '') + '</div>');
     put(2, '<div class="rg"><label class="wd"><span>終わったら出す言葉</span><select data-w aria-label="終わったら出す言葉">' + (w === undefined ? '<option value="">それぞれの言葉</option>' : '') + L.map(function (x) { return '<option' + (x === w ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '<option value="+">＋ 言葉を打つ</option></select></label>' + preview(l)
       + '<button class="tg" data-t="p" role="switch" aria-checked="' + (p === undefined ? 'mixed' : !!p) + '"><i></i><span>終わった後も、ピアノは開ける</span></button></div>'
       + '<button class="rb end" data-x="' + (end ? 'back' : 'end') + '">' + I.end + '<span>' + (end ? 'やっぱり続ける' : '今日はおしまい') + '<small>' + (end ? 'もう一度遊べます' : '区切りで終わり、明日の朝まで遊べません') + '</small></span></button>'
@@ -99,6 +99,9 @@
   // 家族のスマホへ渡す・受け取る覚え書き
   function out(k) { return { m: val(k, 'm'), w: val(k, 'w'), p: val(k, 'p') }; }
   function take(o) { var c = { all: {} }; Object.keys(o).forEach(function (k) { var x = o[k] || {}, r = c[k] = {}; if (Array.isArray(x.m) && x.m.length === 4 && x.m.every(function (m) { return m >= 1 && m <= 180; })) r.m = x.m; if (clean(x.w)) r.w = clean(x.w).slice(0, 19); r.p = x.p ? 1 : 0; }); try { localStorage.setItem(CF, JSON.stringify(c)); } catch (e) { } }
-  var X = { state: state, sig: sig, clock: clock, check: check, out: out, take: take, sel: function () { return sel; }, start: function (el, o) { box = el; O = o; el.innerHTML = '<div></div><div></div><div></div><div></div><div></div>'; part = [].slice.call(el.children); el.addEventListener('submit', submit); el.addEventListener('click', tap); el.addEventListener('change', pickd); el.addEventListener('focusout', left); draw(); setInterval(draw, 1000); }, draw: draw };
+  // 家族のスマホとそろえる（onaji.js）。mine＝この端末で親が決めてある物だけ（初めの値は入れない）、put＝届いた物を入れる
+  function mine(k) { var c = cfg(), o = {}; ['m', 'w', 'p'].forEach(function (f) { var x = c[k] && f in c[k] ? c[k][f] : c.all[f]; if (x !== undefined) o[f] = x; }); return o; }
+  function put1(k, o) { var c = cfg(), x = c[k] = c[k] || {}, n = false; ['m', 'w', 'p'].forEach(function (f) { if (f in o && JSON.stringify(x[f]) !== JSON.stringify(o[f])) { x[f] = o[f]; n = true; } }); if (n) try { localStorage.setItem(CF, JSON.stringify(c)); } catch (e) { } }
+  var X = { state: state, mine: mine, put: put1, sig: sig, clock: clock, check: check, out: out, take: take, sel: function () { return sel; }, start: function (el, o) { box = el; O = o; el.innerHTML = '<div></div><div></div><div></div><div></div><div></div>'; part = [].slice.call(el.children); el.addEventListener('submit', submit); el.addEventListener('click', tap); el.addEventListener('change', pickd); el.addEventListener('focusout', left); draw(); setInterval(draw, 1000); }, draw: draw };
   if (typeof module !== 'undefined') module.exports = X; else root.Rimo = X;
 })(typeof window === 'undefined' ? globalThis : window);
