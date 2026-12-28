@@ -367,7 +367,8 @@
     // p.w＝この端末で だれか1人のために撮った紙。その子（s.pack.own に番号がある子）だけに出す
     // 食べている紙・解きかけの紙を先に。同じ問題の紙が2枚届いた時に、解いた分が消えないように（packDue は、先の紙の方だけを数える）
     // その子に出す紙：自分で撮った紙（own）と、学校の学年が同じ紙。始めた紙は、学年の設定が下に変わっても消さない
-    C.packOf = function (s) { var g = s.pack && s.pack.g, o = s.pack && s.pack.own || {}, on = function (p) { return s.ow && s.ow.p === p.id ? 2 : s.pack.st[p.id] ? 1 : 0; }; return s.pack ? C.packs().filter(function (p) { return o[p.id] || !p.w && (p.g === g || p.g > g && s.pack.st[p.id]); }).sort(function (a, b) { return on(a) !== on(b) ? on(b) - on(a) : (o[a.id] || 0) !== (o[b.id] || 0) ? (o[b.id] || 0) - (o[a.id] || 0) : a.d < b.d ? 1 : a.d > b.d ? -1 : a.id < b.id ? 1 : -1; }) : []; };
+    // 小さい子（3〜6さい）には、自分で撮った紙・学年が残っている時も、1問も出さない（字が読めない。本人 12-29）。紙と記録は消さない
+    C.packOf = function (s) { var g = s.pack && s.pack.g, o = s.pack && s.pack.own || {}, on = function (p) { return s.ow && s.ow.p === p.id ? 2 : s.pack.st[p.id] ? 1 : 0; }; return s.pack && !s.small ? C.packs().filter(function (p) { return o[p.id] || !p.w && (p.g === g || p.g > g && s.pack.st[p.id]); }).sort(function (a, b) { return on(a) !== on(b) ? on(b) - on(a) : (o[a.id] || 0) !== (o[b.id] || 0) ? (o[b.id] || 0) - (o[a.id] || 0) : a.d < b.d ? 1 : a.d > b.d ? -1 : a.id < b.id ? 1 : -1; }) : []; };
     C.packDue = function (s, day) {                                  // 今日やる問題。新しい物→まちがえた物→別の日の確かめ。今日まちがえた物（z.m）は、その場で直したら今日は終わり（直す前にやめた物 z.q は、今日も出る）。答えを見た直後ではなく、次の日に もう一度
       var l = [], had = {}; C.packOf(s).forEach(function (p) { var S = s.pack.st[p.id] || {}; p.q.forEach(function (x, i) { var z = S[i]; var h = x && x[0] + '|' + x[1]; if (!x || had[h] && had[h] !== p.id) return; had[h] = p.id;   // 同じ問題が2つのまとまりにあっても、1つに数える
         if (!z || (z.m !== day || z.q) && (z.r < 1 || (z.r < R.pack.days && z.d < day))) l.push({ p: p, i: i, o: !z ? 0 : z.r < 1 ? 1 : 2, n: z ? z.n : 0 }); }); });
@@ -424,7 +425,7 @@
     C.owPaper = function (s, day) { var q = C.packDue(s, day).filter(function (q) { return q.o === 0; })[0]; return q ? q.p.id : ''; };
     // 今日の分を用意して返す。日が変わったら作り直し、紙の無い日の途中で紙が届いたら、紙の分に替える
     C.owDay = function (s, day) {
-      var o = s.ow, p; if (!o || o.d !== day || o.N == null) o = owRound(s, day, '', C.owQuota(s));
+      var o = s.ow, p; if (!o || o.d !== day || o.N == null) o = owRound(s, day, '', C.owQuota(s)); if (s.small && o.k === 'pk' && !o.end) o = owRound(s, day, '', C.owQuota(s));   // 小学生の設定から変わった日も、紙の分は持ちこまない
       // 食べている紙が、この子の紙でなくなった時（学校の学年を変えた・もう出さない紙になった）も、次の紙に替える。替えないと、届いた宿題が出ない（t＝端末の中の紙。p は後から通信で届くので、まだ見えないだけの時は待ち、届いていて学年がちがう時だけ替える）
       if ((o.k === 'free' || !C.packOf(s).some(function (q) { return q.id === o.p; }) && (/^t/.test(o.p) || C.packs().some(function (q) { return q.id === o.p; }))) && !o.end && (p = C.owPaper(s, day))) { o = owRound(s, day, p, 0); }
       if (o.k === 'pk') { var l = owList(s, day, o.p).length; o.N = Math.max(o.N, o.ok + o.dr + l); o.left = l; if (!l && !o.N) return owRound(s, day, '', C.owQuota(s)); } else o.left = o.n >= o.N * 2 ? 0 : Math.max(0, o.N - o.ok - o.dr);
@@ -442,7 +443,7 @@
     // まだ遊ぶ：次の紙（あれば）か、もう1まとまり
     C.owMore = function (s, day) { var p = C.owPaper(s, day); owRound(s, day, p, p ? 0 : s.small ? C.owQuota(s) : R.owari.more); return C.owDay(s, day); };
     // 選んだ紙から始める（今撮った紙・届いたばかりの紙）。やりかけの紙の残りは、消えずに後で出る
-    C.owEat = function (s, day, id) { var o = C.owDay(s, day); if (o.end || (id && o.p !== id)) owRound(s, day, id || C.owPaper(s, day), 0); return C.owDay(s, day); };
+    C.owEat = function (s, day, id) { var o = C.owDay(s, day); if (s.small) return o; if (o.end || (id && o.p !== id)) owRound(s, day, id || C.owPaper(s, day), 0); return C.owDay(s, day); };
     // 食べている紙に、もう1枚足す（何ページも続けて撮った時。読めた順に入る）。おなかの数も、その分ふえる
     C.owJoin = function (s, day, id) { var o = C.owDay(s, day); if (o.k !== 'pk' || o.end) return C.owEat(s, day, id); if (o.p !== id) { o.b = o.b || []; if (o.b.indexOf(id) < 0) o.b.push(id); } return C.owDay(s, day); };
     // ヤギの形 1（ぱんぱん）〜5（ぺらぺら）、0＝もういない
@@ -485,6 +486,7 @@
     };
     // r = { sub: 教科, step: 段の名前（kk01 など）, k, right, sec, fast }。経験値を返す。10問中8問を1回目で正解したら次の段へ
     C.subDone = function (s, r, day) {
+      if (r.small) return C.quizDone(s, null, 0, r, true, day);   // 小さい子の問題に替わっていた時（ui.js の quizBox）
       if (r.sub === 'pk') return C.packDone(s, r, day); if (r.sub === 'q3') return C.sanDone(s, r, day);
       var v = s.sub[r.sub], l = C.subIds(r.sub), d = C.quizDay(s, day), S = s.subSt = s.subSt || {}, z = S[r.step] = S[r.step] || { n: 0, ok: 0 }, key = r.step + '|' + r.k, was = v.miss.indexOf(key), T0 = s.subDay = s.subDay && s.subDay.d === day ? s.subDay : { d: day, k: {} }, e = R.learn.exp * (r.right ? 1 : R.learn.fixed) * (T0.k[r.k] ? R.learn.easy : 1); delete s.pend;
       var bf = (s.subOld || {})[r.k], od = bf != null && bf < dayNo(day);   // 別の日にも解いた問題か
@@ -527,7 +529,7 @@
       if (!keep) { C.setMath(s, o.math, 1); C.setKanji(s, o.kanji, 0); C.initSub(s, o.math); if (o.kana != null) C.setKana(s, o.kana); }
       C.setAns(s, o.ans); s.opt.mode = o.mode; s.opt.len = 0; /* 時間で区切らない（本人 12-27） */ ['slow', 'wait', 'free', 'still', 'low', 'calm'].forEach(function (k) { s.opt[k] = k === 'slow' && !!o.slow || !!calm; }); s.opt.yomi = !!o.yomi; s.opt.noauto = true;   // noauto＝オートのボタンを出さない（だれでも。大人が出せる）
       if (o.school) { s.pack = s.pack || { g: 0, st: {} }; s.pack.g = o.school; }
-      if (o.small) { s.small = s.small && s.small.age === o.small ? s.small : Small.start(o.small); (s.san = s.san || {}).on = 0; if (s.small.adv) s.opt.auto = true; } else if (s.small) { delete s.small; if (s.san) delete s.san.on; }
+      if (o.small) { s.small = s.small && s.small.age === o.small ? s.small : Small.start(o.small); (s.san = s.san || {}).on = 0; if (s.small.adv) s.opt.auto = true; if (s.pack) s.pack.g = 0; } else if (s.small) { delete s.small; if (s.san) delete s.san.on; }
       if (old) { if (old.small) s.small = cp(old.small); if (old.grade) s.grade = cp(old.grade); HG.forEach(function (k) { if (old.hg[k] == null) delete s.hero[k]; else s.hero[k] = cp(old.hg[k]); }); }
       return keep || !!old;
     };
