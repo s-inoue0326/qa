@@ -117,7 +117,7 @@
     // 小学生は、文字が中心の本だけ
     var KIND = { ehon: '絵本', manga: 'まんが', zukan: '写真や絵が多い図鑑', hoka: '読み物ではない本' };
     async function allow(z) {
-      var m = Hon.may(z && z.kind); if (m > 0) return true; var i = await E.ask(m < 0 ? (z.t ? '『<span class="noruby">' + E.esc(z.t) + '</span>』は、<br>' : '') + KIND[z.kind] + 'みたい。<div class="sub">この本だなは、字がたくさんの本をしまう所だよ。</div>' : 'おうちの人に見てもらってね。<div class="sub">字がたくさんの本か、おうちの人が決めます。</div>', ['やめる', '👪 おうちの人']); if (i !== 1 || !await E.grown()) return false;
+      var m = Hon.may(z && z.kind); if (m > 0) return true; var i = await E.ask(m < 0 ? (z.t ? '<span class="noruby">『' + E.esc(z.t) + '』</span>は、<br>' : '') + KIND[z.kind] + 'みたい。<div class="sub">この本だなは、字がたくさんの本をしまう所だよ。</div>' : 'おうちの人に見てもらってね。<div class="sub">字がたくさんの本か、おうちの人が決めます。</div>', ['やめる', '👪 おうちの人']); if (i !== 1 || !await E.grown()) return false;
       return await E.ask('この本を本だなにしまいますか？<div class="sub">決まり：児童書・小説・伝記・読み物など、字が中心の本。</div>', ['やめる', 'しまう']) === 1;
     }
     // 何冊か写っていた時：一覧でちがう本を外して、まとめてしまう
