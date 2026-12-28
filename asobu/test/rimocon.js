@@ -1,0 +1,15 @@
+// 親のリモコンの受け口（js/rimocon.js）の決まり：止める・残り・終わり・言葉・赤い丸の形。node asobu/test/rimocon.js
+var R = require('../js/rimocon.js'), P = require('../../enkaku/rimo.js'), bad = 0, M = 60000, t = new Date(2026, 11, 28, 9, 0).getTime();
+function is(k, a, b) { a = JSON.stringify(a); b = JSON.stringify(b); if (a !== b) { bad++; console.log('NG', k, a, '≠', b); } }
+is('何も無い', R.view({ n: 0 }, t), { stop: 0, over: -1, left: 0, all: 0 });
+is('止める', R.view({ stop: t + M }, t).stop, t + M); is('止める時間が過ぎた', R.view({ stop: t - 1 }, t).stop, 0);
+is('残り', R.view({ until: t + 10 * M, from: t }, t + 4 * M), { stop: 0, over: -1, left: 6 * M, all: 10 * M });
+is('時間が来た', R.view({ until: t, from: t - M }, t + 5).over, 5); is('おしまい', R.view({ end: 1, at: t }, t + 7).over, 7);
+is('次の朝は消える', R.view({ until: t }, new Date(2026, 11, 29, 4, 0).getTime()).over, -1); is('夜中は残る', R.view({ until: t }, new Date(2026, 11, 29, 3, 59).getTime()).over > 0, true);
+is('言葉', R.words({ say: 'ほいくえんの じゅんび' }), 'これから ほいくえんの じゅんびだよ'); is('言葉なし', R.words({}), 'きょうは おしまいだよ'); is('だよ付き', R.words({ say: 'おふろだよ' }), 'これから おふろだよ'); is('印は消す', R.words({ say: '<b>ごはん' }), 'これから bごはんだよ');
+is('絵', ['ほいくえんの じゅんび', 'ごはん', 'おふろ', 'ねる じかん', 'そうじ'].map(R.kind), ['kaban', 'gohan', 'furo', 'neru', 'ie']);
+is('半分', R.pie(0.5), 'M50 50V10A40 40 0 0 0 50.00 90.00z'); is('0', R.pie(0), '');
+// 親の側
+var k = { sig: { until: t + 10 * M, from: t } }; is('時刻で', P.clock('09:10', t), t + 10 * M); is('過ぎた時刻', P.clock('08:59', t), null); is('＋5分', P.sig({ p: '5' }, k, t), { until: t + 15 * M, from: t }); is('−5分で過ぎない', P.sig({ p: '-5' }, { sig: { until: t + 2 * M, from: t } }, t).until, t + M);
+is('今日だけ', P.sig({ y: 'ytoday', val: '1110' }, k, t), { ytoday: '2026-12-28/1110' }); is('毎日', P.sig({ y: 'yend', val: '1080' }, k, t), { yend: 1080 }); is('届いていない', P.state({ seq: 2, ack: 1, at: t, on: 1 }, t + 16000).c, 'ng'); is('続ける', P.sig({ x: 'go' }, { sig: { stop: t + M, until: t + M } }, t), { stop: 0 }); is('終わった後の続ける', P.sig({ x: 'go' }, { sig: { stop: t + M, until: t } }, t), { stop: 0, end: 0, until: 0 });
+console.log(bad ? 'NG ' + bad : '全部 ok'); process.exit(bad ? 1 : 0);
