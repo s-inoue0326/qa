@@ -53,10 +53,15 @@
         robo = new T3.Group(); body = new T3.Group(); body.add(part('sinkansen_robo')); [1, -1].forEach(function (s) { var a = new T3.Group(); a.add(part(s > 0 ? 'sinkansen_arm_l' : 'sinkansen_arm_r')); a.position.set(s * 0.62, 1.62, 0); a.userData.s = s; body.add(a); arms.push(a); }); robo.add(body); robo.scale.setScalar(SC); robo.visible = false; G.add(robo); }
       jet = new T3.Group(); jet.add(part('hikouki')); jet.scale.setScalar(0.95); jet.visible = false; G.add(jet); if (!btn && H.sen) make();
     };
-    function make() { btn = document.createElement('button'); btn.className = 'nh-f no-b'; btn.hidden = true; ['pointerdown', 'touchstart', 'mousedown'].forEach(function (k) { btn.addEventListener(k, function (e) { e.stopPropagation(); }); }); btn.onclick = function (e) { e.stopPropagation(); btn.blur(); if (A.mode !== 'play' || A.busy) return; if (me.on) { if (R && R.f === 'go') { R.off = !R.off; X.tone(R.off ? 880 : 520, 0.1, 0.09, 'triangle'); face(); } } else { var k = near(); if (k) board(k); } }; X.el.appendChild(btn); }
-    function face() { X.el.classList.toggle('no-on', me.on); if (!btn) return; var t = me.on ? R && R.f === 'go' ? R.off ? '<b>●</b> つぎで おりるよ' : 'つぎの 駅《えき》で おりる' : '' : TRAIN + 'しんかんせんに のる'; if (btn.t !== t) { btn.t = t; btn.innerHTML = X.F(t); btn.classList.toggle('on', !!(R && R.off)); } btn.hidden = !t; }
-    // いま 乗れる駅（台に行ったことのある県の 台の近く）
-    function near() { if (!H.sen || !A.p || !A.p.on) return 0; var b = 0, m = 9; Object.keys(ST).forEach(function (k) { var d = Math.hypot(H.at(k)[0] + 0.5 - A.p.x, H.at(k)[1] + 0.5 - A.p.z), e = Math.hypot(ST[k][0] - A.p.x, ST[k][2] - A.p.z); if ((d < 3.4 || e < 2.4) && Math.min(d, e) < m) { m = Math.min(d, e); b = +k; } }); return W.q.seen[b] ? b : 0; }
+    function make() { btn = document.createElement('button'); btn.className = 'nh-f no-b'; btn.hidden = true; ['pointerdown', 'touchstart', 'mousedown'].forEach(function (k) { btn.addEventListener(k, function (e) { e.stopPropagation(); }); }); btn.onclick = function (e) { e.stopPropagation(); btn.blur(); if (A.mode !== 'play' || A.busy) return; if (me.on) { if (R && R.f === 'go') { R.off = !R.off; X.tone(R.off ? 880 : 520, 0.1, 0.09, 'triangle'); face(); } } else { var k = near(); if (k && den()) board(k); else if (k) { X.tone(330, 0.16, 0.08, 'triangle', 280); A.tip('電気《でんき》が 足《た》りないよ。歩《ある》くと たまるよ', 5); } } }; X.el.appendChild(btn); }
+    function face() { X.el.classList.toggle('no-on', me.on); if (!btn) return; var t = me.on ? R && R.f === 'go' ? R.off ? '<b>●</b> つぎで おりるよ' : 'つぎの 駅《えき》で おりる' : '' : den() ? TRAIN + 'しんかんせんに のる' + bar() : TRAIN + 'あるくと のれるよ' + bar(); if (btn.t !== t) { btn.t = t; btn.innerHTML = X.F(t); btn.classList.toggle('on', !!(R && R.off)); btn.classList.toggle('off', !me.on && !den()); } btn.hidden = !t; }
+    // いま 乗れる駅（台か線路の駅の近く。そこまで 歩いて来た＝歩いて着いた駅）
+    function near() { if (!H.sen || !A.p || !A.p.on) return 0; var b = 0, m = 9; Object.keys(ST).forEach(function (k) { var d = Math.hypot(H.at(k)[0] + 0.5 - A.p.x, H.at(k)[1] + 0.5 - A.p.z), e = Math.hypot(ST[k][0] - A.p.x, ST[k][2] - A.p.z); if ((d < 3.4 || e < 2.4) && Math.min(d, e) < m) { m = Math.min(d, e); b = +k; } }); return b; }
+
+    // ---- 電気：歩くと たまる（乗るだけになって 歩く量が へるのを ふせぐ。Claude の案 2026-12-28、数は ためして変えてよい）。1回乗ると 1つ使う。はじめは1つ、2つまで ----
+    function need() { return X.small ? 16 : 40; } function den() { var q = W.q; if (q.den == null) { q.den = 1; q.ar = 0; } return q.den; }
+    var ax = null, az = 0; function walk() { var p = A.p; if (!p.on || me.on) { ax = null; return; } if (ax == null) { ax = p.x; az = p.z; return; } var d = Math.hypot(p.x - ax, p.z - az); if (d < 1) return; ax = p.x; az = p.z; if (d > 3 || den() > 1) return; W.q.ar += d; if (W.q.ar >= need()) { W.q.ar = 0; W.q.den++; X.tone(784, 0.12, 0.07, 'sine'); X.later(function () { X.tone(1175, 0.2, 0.07, 'sine'); }, 110); if (W.q.den === 1) A.tip('電気《でんき》が たまった！ 新幹線《しんかんせん》に のれるよ', 5); A.save(); } }
+    function bar() { var n = den(), u = n ? 1 : Math.min(1, W.q.ar / need()); return '<i class="no-d" style="--u:' + Math.round(u * 20) / 20 + '"></i>'; }
 
     // ---- 方角をえらぶ画面 ----
     function deg(a, b) { var p = H.at(a), q = H.at(b); return Math.atan2(q[0] - p[0], -(q[1] - p[1])) / Math.PI * 180; }
@@ -68,13 +73,21 @@
     function board(k) { me.on = true; R = { f: 'ask', at: k, from: 0, off: false, s: 0, v: 0, l: null, yaw: 0, t: 0 }; hide(); stand = k; panel(k, true); }
     function panel(k, start) {
       R.f = 'ask'; face(); var o = H.cur(), n = NB[k], sm = X.small, tg = o ? C.EKI[o.k] ? o.k : close(o.k) : 0, ds = o ? steps(k, tg) : 0, me_ = R, tip = !!o && o.k !== k && (H.easy(o) || !!R.hint || R.ds != null && ds > R.ds); if (tip) R.hint = true; R.ds = ds; var h = '<div class="mi-pn no-p"><p class="no-s">' + eki(k) + '</p><h2>どっちへ 走《はし》る？</h2>';
-      if (o) h += '<p class="no-q">' + (tip ? turn(deg(k, o.k)) : '') + '<span><b>' + H.nm(o.k) + '</b>' + (o.k === k ? 'は ここだよ' : tip ? 'は ' + (sm ? 'こっち' : H.way(k, o.k) + 'の ほう') : 'は どっちかな？') + '</span></p>' + (lone(o) && o.k !== k ? '<p class="no-n">' + H.nm(o.k) + 'に 新幹線《しんかんせん》の 駅《えき》は ないよ。' + (tip ? H.nm(tg) + 'で おりて 歩《ある》こう' : '近《ちか》くの 駅《えき》で おりて 歩《ある》こう') + '</p>' : '');
-      h += '<div class="no-r">' + n.map(function (b) { var d = deg(k, b); return '<button data-to="' + b + '">' + turn(d) + '<b>' + word(d) + '</b><small>つぎは ' + H.nm(b) + '</small></button>'; }).join('') + '</div><div class="mi-c"><button class="no-o" data-off>' + (start ? 'やめる' : 'ここで おりる') + '</button></div></div>';
+      if (o) h += '<p class="no-q">' + pic(o.k) + (tip ? turn(deg(k, o.k)) : '') + '<span><b>' + H.nm(o.k) + '</b>' + (o.k === k ? 'は ここだよ' : tip ? 'は ' + (sm ? 'こっち' : H.way(k, o.k) + 'の ほう') : 'は どっちかな？') + '</span></p>' + (lone(o) && o.k !== k ? '<p class="no-n">' + H.nm(o.k) + 'に 新幹線《しんかんせん》の 駅《えき》は ないよ。' + (tip ? H.nm(tg) + 'で おりて 歩《ある》こう' : '近《ちか》くの 駅《えき》で おりて 歩《ある》こう') + '</p>' : '');
+      h += '<div class="no-r">' + n.map(function (b) { var d = deg(k, b); return '<button data-to="' + b + '">' + '<span>' + turn(d) + pic(b) + '</span><b>' + (sm ? word(d).replace(/[^《]*《([^》]+)》/g, '$1') : word(d)) + '</b><small>つぎは ' + H.nm(b) + '</small></button>'; }).join('') + '</div><div class="mi-c"><button class="no-o" data-off>' + (start ? 'やめる' : 'ここで おりる') + '</button></div></div>';
       var ov = X.ov(h, 'no-ov'); if (o && !tip && o.k !== k) setTimeout(function () { if (R === me_ && R.f === 'ask' && ov.isConnected) { R.hint = true; panel(k, start); } }, 15000);   // まよっている時だけ、15秒で 矢印が出る
-      ov.querySelectorAll('[data-to]').forEach(function (b) { b.onclick = function () { if (!R || R.f !== 'ask' || !b.isConnected) return; X.off(); depart(k, +b.dataset.to, start); }; }); ov.querySelector('[data-off]').onclick = function () { if (!R || R.f !== 'ask') return; X.off(); if (start) { me.on = false; R = null; face(); } else getoff(k); };
+      if (sm && o && o.k !== k) setTimeout(function () { if (R === me_ && ov.isConnected) n.forEach(function (b) { if (steps(b, tg) < ds) ov.querySelector('[data-to="' + b + '"]').classList.add('no-g'); }); }, 7000);   // 5・6さい・1年：7秒えらべない時は、そっちの札が うごく
+      ov.querySelectorAll('[data-to]').forEach(function (b) { b.onclick = function () { if (!R || R.f !== 'ask' || !b.isConnected) return; X.off(); if (start) W.q.den = Math.max(0, den() - 1); depart(k, +b.dataset.to, start); }; }); ov.querySelector('[data-off]').onclick = function () { if (!R || R.f !== 'ask') return; X.off(); if (start) { me.on = false; R = null; face(); } else getoff(k); };
     }
     // 駅の数でかぞえた 遠さ（まちがった方へ 行ったら 矢印を出すため）
     function steps(a, b) { var q = [a], d = {}; d[a] = 0; while (q.length) { var c = q.shift(); if (c === b) return d[c]; NB[c].forEach(function (n) { if (d[n] == null) { d[n] = d[c] + 1; q.push(n); } }); } return 99; }
+    // 名物の絵（字を読まない子のため）：箱の並びを ななめ上から 平らにかく
+    var PICS = {}; function pic(k) {
+      if (PICS[k]) return PICS[k]; var c = document.createElement('canvas'), g = c.getContext('2d'), col = new T3.Color(), N = 132, F = []; c.width = c.height = N; function P(x, y, z) { return [(x - z) * 0.82, (x + z) * 0.42 - y]; }
+      H.boxes(k).forEach(function (b) { var x0 = b[1] - b[4] / 2, x1 = b[1] + b[4] / 2, y0 = b[2], y1 = b[2] + b[5], z0 = b[3] - b[6] / 2, z1 = b[3] + b[6] / 2; F.push({ d: b[1] + b[3] + (y0 + y1) * 0.7 + (b[4] + b[6]) * 0.25, c: H.ink(b[0]), f: [[1, [P(x0, y1, z0), P(x1, y1, z0), P(x1, y1, z1), P(x0, y1, z1)]], [0.86, [P(x0, y1, z1), P(x1, y1, z1), P(x1, y0, z1), P(x0, y0, z1)]], [0.72, [P(x1, y1, z1), P(x1, y1, z0), P(x1, y0, z0), P(x1, y0, z1)]]] }); });
+      F.sort(function (a, b) { return a.d - b.d; }); var xs = [], ys = []; F.forEach(function (f) { f.f.forEach(function (q) { q[1].forEach(function (p) { xs.push(p[0]); ys.push(p[1]); }); }); }); var a = Math.min.apply(0, xs), b = Math.max.apply(0, xs), e = Math.min.apply(0, ys), h = Math.max.apply(0, ys), z = Math.min((N - 8) / (b - a), (N - 8) / (h - e)), ox = (N - (b - a) * z) / 2 - a * z, oy = (N - (h - e) * z) / 2 - e * z;
+      F.forEach(function (f) { f.f.forEach(function (q) { col.set(f.c); g.fillStyle = g.strokeStyle = 'rgb(' + [col.r, col.g, col.b].map(function (v) { return Math.round(255 * Math.pow(v, 1 / 2.2) * q[0]); }).join() + ')'; g.lineWidth = 0.8; g.beginPath(); q[1].forEach(function (p, i) { g[i ? 'lineTo' : 'moveTo'](p[0] * z + ox, p[1] * z + oy); }); g.closePath(); g.fill(); g.stroke(); }); }); return PICS[k] = '<img class="no-m" alt="" src="' + c.toDataURL() + '">';
+    }
     function eki(k) { return X.small ? H.nm(k) + 'の えき' : C.EKI[k] + '駅《えき》<small>' + H.nm(k) + '</small>'; }
 
     // ---- 走る ----
@@ -124,14 +137,14 @@
     };
     // 駅で待つロボット：近くの駅に 1体だけ 立つ
     me.spin = function (dt, t) {
-      var play = A.mode === 'play'; if (!G) return; if (!play) { if (robo) robo.visible = false; if (btn) btn.hidden = true; return; } if (!H.sen) return; var hen = R && R.f === 'hen';
+      var play = A.mode === 'play'; if (!G) return; if (!play) { if (robo) robo.visible = false; if (btn) btn.hidden = true; return; } if (!H.sen) return; walk(); var hen = R && R.f === 'hen';
       if (!me.on || hen || R && R.f === 'ask' && !R.l) {
         if (!me.on) { var b = 0, bd = 26; Object.keys(ST).forEach(function (k) { var d = Math.hypot(ST[k][0] - A.p.x, ST[k][2] - A.p.z); if (d < bd) { bd = d; b = +k; } }); if (b !== stand) { stand = b; stT = 0; } }
         robo.visible = !!stand; if (!stand) { if (!me.on) face_(0); return; } var s = ST[stand], a = Math.atan2(A.p.x - s[0], A.p.z - s[2]), nearBy = Math.hypot(A.p.x - s[0], A.p.z - s[2]) < 6; stT += dt; robo.position.set(s[0], s[1], s[2]); robo.rotation.y = hen ? R.t * 9 : a; body.position.y = X.still ? 0 : hen ? Math.sin(Math.min(1, R.t / 0.8) * Math.PI) * 1.2 : Math.abs(Math.sin(t * 2)) * 0.06; body.scale.setScalar(hen ? 1 - Math.max(0, R.t - 0.55) * 2 : Math.min(1, stT * 4)); var hi = stT < 1.6 && !X.still; arms.forEach(function (g) { var s = g.userData.s; g.rotation.z = hi ? s * (2.5 + Math.sin(t * 10) * 0.25) : nearBy && s > 0 && !X.still ? s * (2.3 + Math.sin(t * 7) * 0.4) : s * 0.12; });
         if (!me.on) face_(near());
       } else robo.visible = false;
     };
-    function face_(k) { var o = H.cur(); if (!k || !o || o.ok || A.busy) { btn.hidden = true; return; } face(); if (first && !A.tipOn) { first = false; A.tip('ロボットの 新幹線《しんかんせん》に のれるよ。「のる」を おそう', 7); } }
+    function face_(k) { var o = H.cur(); if (!k || !o || o.ok || A.busy) { btn.hidden = true; return; } face(); if (first && den() && !A.tipOn) { first = false; A.tip('ロボットの 新幹線《しんかんせん》に のれるよ。「のる」を おそう', 7); } }
     // カメラ：後ろ斜め上から。北の向き（方位じしゃく）は A.cm.yaw を見ている
     me.cam = function (cam, dt) {
       if (!R || (R.f === 'ask' || R.f === 'hen') && !R.l) return false; var nar = X.w / X.h < 0.8, x, y, z, want; if (R.f === 'fly') { x = jet.position.x; y = jet.position.y; z = jet.position.z; want = R.yaw; } else { var m = at(R.s), f = at(Math.min(R.end, R.s + 2.5)), b = at(Math.max(0, R.s - 1)); x = m[0]; y = m[1] + 0.6; z = m[2]; want = Math.atan2(-(f[0] - b[0]), -(f[2] - b[2])); }
