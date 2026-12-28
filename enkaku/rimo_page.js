@@ -26,7 +26,7 @@
   }
   $('na').addEventListener('click', function (e) { if (e.target.closest('[data-fix]')) { fixing = true; form(); } });
   $('na').addEventListener('submit', function (e) { e.preventDefault(); [].forEach.call($('na').querySelectorAll('input'), function (i) { i.blur(); Na.set(i.dataset.d, i.dataset.w, i.value, true); }); fixing = false; form(); $('fm').innerHTML = ''; Rimo.draw(); });
-  var PL = { t: 'はじめの画面', f: '地図', b: '戦い', q: '問題', r: 'レース', m: 'ゲームセンター', h: '自分の家', d: 'ダンジョン', k: 'みんなでバトル', yoru: '夜の画面', waku: '遊べる時間の外' };
+  var PL = { t: 'はじめの画面', f: '地図', b: '戦い', q: '問題', r: 'レース', m: '世界のとびら', h: '自分の家', d: 'ダンジョン', k: 'みんなでバトル', yoru: '夜の画面', waku: '遊べる時間の外' };
   function kids() {
     var t = Date.now(); return KIDS.map(function (x) {
       var q = Q[x.dev], g = q ? Object.assign({}, x.g, q.sig) : x.g, base = Na.dev(x.dev, x.who) || grade(x);
@@ -46,7 +46,7 @@
     });
   }
   var on = false, fast = 0, neka = false;   // neka＝しせいの画面（neka.js）が公開されているか。無い間は、押しても何も出ないので、ボタンを出さない
-  function start() { if (on) return; on = true; $('rm').innerHTML = ''; fetch('../asobu/js/neka.js', { method: 'HEAD' }).then(function (r) { neka = r.ok; Rimo.draw(); }, function () { }); Rimo.start($('rm'), { kids: kids, send: send, say: tell, shi: function () { return neka; } }); Kami.start($('km'), { say: tell, kids: function () { return KIDS.map(function (x) { return { key: x.dev, label: Na.dev(x.dev, x.who) || grade(x), g: x.small ? 0 : x.sch }; }); } }); setInterval(Kami.draw, 3000); }
+  function start() { if (on) return; on = true; $('rm').innerHTML = ''; fetch('../asobu/js/neka.js', { method: 'HEAD' }).then(function (r) { neka = r.ok; Rimo.draw(); }, function () { }); Rimo.start($('rm'), { kids: kids, send: send, say: tell, shi: function () { return neka; } }); Kami.start($('km'), { say: tell, kids: function () { return KIDS.map(function (x) { return { key: x.dev, label: Na.dev(x.dev, x.who) || grade(x), g: x.small ? 0 : x.sch }; }); } }); ShuOya.start($('sh'), { call: call, say: tell, kids: kids }); setInterval(Kami.draw, 3000); }
   function show(k) { $('top').hidden = k; $('old').hidden = !k; scrollTo(0, 0); if (k) Kuwashii.load(true); else look(); }
   $('more').addEventListener('click', function () { show(true); }); $('less').addEventListener('click', function () { show(false); });
   $('fam').addEventListener('click', async function () {

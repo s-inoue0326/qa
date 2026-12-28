@@ -1,9 +1,9 @@
 // ボスとの戦いを、章ごとのボス10体×いろいろな大きさで写し、ボスの頭・体が、名前の札・ポーズ・にげる・問題の場所と重ならないかを見る
-// [IDS=b1,x1] [SIZES=412x780,…] [ALL=1 書く画面まで進む] node asobu/test/boss_look.js . <出力先>
+// [IDS=d1,d2] [SIZES=412x780,…] [ALL=1 書く画面まで進む] node asobu/test/boss_look.js . <出力先>
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/boss_look', bad = 0; fs.mkdirSync(OUT, { recursive: true });
 var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg' }, V = /V = '(\?v=\d+)'/.exec(fs.readFileSync(ROOT + '/asobu/js/ui.js', 'utf8'))[1];
 var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, function (e, b) { if (e) { console.log('404', q.url); r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });
-var IDS = (process.env.IDS || 'b1,x1,b2,x2,b3,x3,b4,x4,b5,x5').split(','), SZ = (process.env.SIZES || '810x1080,1080x810,412x780,360x640,844x390').split(',').map(function (x) { return x.split('x').map(Number); });
+var IDS = (process.env.IDS || 'd1,d2,d3,d4,d5,d6,d7,d8,d9,d10').split(','), SZ = (process.env.SIZES || '810x1080,1080x810,412x780,360x640,844x390').split(',').map(function (x) { return x.split('x').map(Number); });
 (async function () {
   await new Promise(function (ok) { srv.listen(0, ok); }); var url = 'http://127.0.0.1:' + srv.address().port + '/asobu/', br = await pw.chromium.launch();
   await Promise.all(SZ.map(async function (z) {
