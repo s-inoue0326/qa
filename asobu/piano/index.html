@@ -122,7 +122,8 @@ table{border-collapse:collapse;width:100%;font-size:16px;min-width:560px}td,th{b
   // ---- はじめの画面 ----
   function top() {
     cur = null; close(); var s = D.set; if (!s) return pick();
-    show('<h1>ピアノと おどろう</h1><div class="stage"><img class="i" src="' + PET[s.p][1] + 'idle.webp" alt="' + PET[s.p][0] + '"></div><div class="say">' + KYOKU[s.k] + '<br>' + DOKO[s.d] + '</div><button class="go" id="g">🎹 ひく</button><div class="card ng" id="er" role="alert" hidden></div><div class="foot low"><button class="sub" id="c">えらびなおす</button><button class="sub" id="o">おうちの方へ</button></div>');
+    show('<h1>ピアノと おどろう</h1><div class="stage"><img class="i" src="' + PET[s.p][1] + 'idle.webp" alt="' + PET[s.p][0] + '"></div><div class="say">' + KYOKU[s.k] + '<br>' + DOKO[s.d] + '</div><button class="go" id="g">🎹 ひく</button><div class="card ng" id="er" role="alert" hidden></div><div class="foot low">' + (location.hash === '#m' ? '<button class="sub" id="m">ぼうけんに もどる</button>' : '') + '<button class="sub" id="c">えらびなおす</button><button class="sub" id="o">おうちの方へ</button></div>');   // #m＝モンブロの はじめの画面から来た時
+    if ($('#m')) $('#m').onclick = function () { location.href = '../'; };
     $('#g').onclick = function () { begin(this); }; $('#c').onclick = pick; $('#o').onclick = oya;
   }
   function pick() {
