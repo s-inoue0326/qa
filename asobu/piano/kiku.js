@@ -5,14 +5,14 @@
 (function (g) {
   'use strict';
   var N = 8192, STEP = 0.06;      // 1回に見る長さ（48000Hz で 0.17秒）と、見る間隔（秒）
-  var K = { lo: 100, hi: 3000, peak: 6, top: 8, cent: 14, age: 4, share: 0.3, rise: 1.6, gap: 0.12, win: 1.5, need: 5, hold: 1.6, floor: 0.00025, soft: 0.0015, start: 0.0002, mono: 12 };
+  var K = { lo: 100, hi: 3000, peak: 6, top: 8, cent: 14, age: 4, share: 0.3, rise: 1.6, gap: 0.12, win: 1.5, need: 5, hold: 1.6, floor: 0.00025, soft: 0.0015, start: 0.0002 };
   function fft(re, im) {
     var n = re.length, i, j = 0, k, m, t; for (i = 0; i < n - 1; i++) { if (i < j) { t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } m = n >> 1; while (m <= j) { j -= m; m >>= 1; } j += m; }
     for (var s = 2; s <= n; s <<= 1) { var h = s >> 1, a = -2 * Math.PI / s, wr = Math.cos(a), wi = Math.sin(a); for (i = 0; i < n; i += s) { var cr = 1, ci = 0; for (k = 0; k < h; k++) { var p = i + k, q = p + h, xr = re[q] * cr - im[q] * ci, xi = re[q] * ci + im[q] * cr; re[q] = re[p] - xr; im[q] = im[p] - xi; re[p] += xr; im[p] += xi; t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t; } } }
   }
   function make(rate) {
-    var re = new Float32Array(N), im = new Float32Array(N), w = new Float32Array(N), A = Math.ceil(K.lo * N / rate), B = Math.floor(K.hi * N / rate), mag = new Float32Array(B + 2), tr = [], ev = [], hs = [], room = 0, last = -9, lastOn = -9, t0 = -1, one = 0, i;
-    function tune(t) { return hs.some(function (a) { return a.t > t - 3 && hs.some(function (b) { var q = a.f / b.f; return q > 1.046 && !(q > 1.9 && Math.abs(q / Math.round(q) - 1) < 0.02); }); }); }   // この3秒に、半音以上ちがう高さが2つ（ちょうど2倍・3倍などは、1つの音の倍音かもしれないので数えない）
+    var re = new Float32Array(N), im = new Float32Array(N), w = new Float32Array(N), A = Math.ceil(K.lo * N / rate), B = Math.floor(K.hi * N / rate), mag = new Float32Array(B + 2), tr = [], ev = [], hs = [], room = 0, last = -9, lastOn = -9, t0 = -1, up = -9, was = 0, z = -1, i;
+    function tune(t) { return t - lastOn < 0.75 || hs.some(function (a) { return a.t > t - 3 && hs.some(function (b) { var q = a.f / b.f; return q > 1.046 && !(q > 1.9 && Math.abs(q / Math.round(q) - 1) < 0.02); }); }); }   // 曲かどうか：新しい音が鳴って0.75秒の間か、この3秒に半音以上ちがう高さが2つ。鳴りっぱなしのうなりは、新しい音にならない（ちょうど2倍・3倍などは、1つの音の倍音かもしれないので数えない）
     function hum(f) { return f < 330 && [50, 60].some(function (h) { return Math.abs(f - Math.round(f / h) * h) < 0.8; }); }   // 家電のうなり（電気の50・60Hzの倍）。ピアノの音はこの範囲では1Hz以上はなれている
     for (i = 0; i < N; i++) w[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (N - 1));
     // x＝いちばん新しい N 個の音、t＝秒。返す物：on 弾いている、hit 今あたらしい音が鳴った、hz その高さ、share 高さの動かない音の割合、vol 大きさ
@@ -20,9 +20,9 @@
       var s = 0, all = 0, l = [], v, d, y; for (i = 0; i < N; i++) { v = x[i]; s += v * v; re[i] = v * w[i]; im[i] = 0; } var vol = Math.sqrt(s / N); fft(re, im);
       for (i = A - 1; i <= B + 1; i++) { v = mag[i] = re[i] * re[i] + im[i] * im[i]; if (i >= A && i <= B) all += v; }
       // room＝まわりの静かな時の大きさ（ゆっくり上がり、すぐ下がる）。ちがう高さの音が続く間は曲なので、上げない（上げると、弾き続けた時に自分の音が基準になって聞こえなくなる）
-      // 初めの音がもう鳴っていても基準にしないよう、小さい値から始めて、初めの4秒は速く合わせる（音が1つ鳴った後の0.75秒は、次の音を待って、ゆっくりにする）。完全な0は、マイクの準備中なので数えない
-      if (vol > 1e-6) { if (t0 < 0) { t0 = t; room = Math.min(vol, K.start); } room = Math.min(vol, tune(t) ? room : room * (t - t0 < 4 && t - lastOn > 0.75 ? 1.06 : 1.004)); } var soft = vol < K.soft;
-      if (vol > K.floor && vol > room * (soft ? 1.8 : 1.25)) for (i = A + 1; i < B; i++) if (mag[i] > mag[i - 1] && mag[i] >= mag[i + 1]) {
+      // 初めの音がもう鳴っていても基準にしないよう、小さい値から始めて、初めの4秒は速く合わせる（音が立ち上がった後の0.75秒は、次の音を待って、ゆっくりにする）。始めの完全な0と、0が混じる間は、マイクの準備中なので数えない
+      if (vol > was * 1.3) up = t; was = vol; if (vol > 1e-6 && z < 0) z = t; if (z >= 0 && t - z > 0.25) { if (t0 < 0) { t0 = t; room = Math.min(vol, K.start); } room = Math.min(vol, tune(t) ? room : room * (t - t0 < 4 && t - up > 0.75 ? 1.06 : 1.004)); } var soft = vol < K.soft;
+      if (room && vol > K.floor && vol > room * (soft ? 1.8 : 1.25)) for (i = A + 1; i < B; i++) if (mag[i] > mag[i - 1] && mag[i] >= mag[i + 1]) {
         var lo = Math.max(A, i - 9), hi = Math.min(B, i + 9), side = 0, c = 0; for (var j = lo; j <= hi; j++) if (Math.abs(j - i) > 3) { side += mag[j]; c++; } if (mag[i] < K.peak * K.peak * side / c || mag[i] < all * 0.004) continue;
         var a = Math.log(mag[i - 1] + 1e-20), b = Math.log(mag[i]), e = Math.log(mag[i + 1] + 1e-20); d = (a - e) / (2 * (a - 2 * b + e)); var F = (i + d) * rate / N, E = mag[i - 1] + mag[i] + mag[i + 1] + (mag[i - 2] || 0) + (mag[i + 2] || 0);
         if (hum(F)) all = Math.max(0, all - E); else l.push({ f: F, p: mag[i], e: E });
@@ -36,7 +36,6 @@
       var share = all ? Math.min(1, st / all) : 0; if (share > K.share) ev.push(t); while (ev.length && ev[0] < t - K.win) ev.shift();
       if (ev.length >= K.need && t - ev[ev.length - 1] < 0.2) last = t; var on = t - last < K.hold;
       if (hit && (share <= K.share || t - lastOn < K.gap)) hit = 0; if (hit) { lastOn = t; hs.push({ t: t, f: hit }); } while (hs.length && hs[0].t < t - 3) hs.shift(); if (hs.length > 1 && hs[hs.length - 2].t > t - 2) last = Math.max(last, hs[hs.length - 1].t); on = on || t - last < K.hold;   // 音が2つ続けて鳴ったら、すぐ「弾いている」
-      if (!hs.length || tune(t)) one = t; if (t - one > K.mono) { on = false; hit = 0; }   // 12秒ずっと同じ高さだけなら、家電のうなりと見て数えない（ちがう高さが鳴れば、すぐ戻る）
       return { on: on, hit: hit > 0, hz: hit, share: share, vol: vol, room: room };
     };
   }

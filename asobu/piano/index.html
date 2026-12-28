@@ -155,7 +155,7 @@ table{border-collapse:collapse;width:100%;font-size:16px;min-width:560px}td,th{b
     };
     listen(function (r, t) {
       if ([window.Yoru, window.Rimocon, window.Ochi].some(function (o) { return o && o.on && o.on(); })) return away();   // 夜・親のリモコン・止める画面が出たら、マイクを止める
-      if (t - (last || from) > AWAY) return end();                          // だれもいない時に、マイクと画面をつけたままにしない
+      if (t - (last || from) > AWAY || t - from > 1800) return end();                          // だれもいない時に、マイクと画面をつけたままにしない
       cur.dbg.vol = Math.max(cur.dbg.vol, +r.vol.toFixed(6)); if (t - s5 > 5 && cur.dbg.s5.length < 12) { s5 = t; cur.dbg.s5.push([+r.vol.toFixed(6), +r.room.toFixed(6), cur.dbg.n, r.on ? 1 : 0]); }   // 5秒ごとの［大きさ・部屋の音・音の数・弾いているか］
       cur.dbg.sh = Math.max(cur.dbg.sh, +r.share.toFixed(2));
       if (r.hit) cur.dbg.n++; if (t - sv > 3) { sv = t; D.last = cur.dbg; save(); } vu.style.width = level(r.vol) + '%'; if (sy.dataset.s === 'm') { sy.dataset.s = ''; sy.textContent = 'きいてるよ。どうぞ！'; }   // 何も聞き分けられなくても、大きさの数字は残す
