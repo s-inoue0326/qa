@@ -6,7 +6,7 @@
 // ・受け口は、中継の リモコン.gs の enSig。鍵は ../hikae/ と同じ。b＝呼び鈴（ある時だけ）：親が押した時に鳴るだけの、中身の無い合図。鳴ったら、すぐ中継へ見に行く
 (function (root) {
   'use strict';
-  var KEY = 'kids_rimo', MIN = 60000, HARD = 3 * MIN, SOFT = 20000, DAY = 4;   // HARD＝戦い・問題・レース・ゲームセンターで、区切りが来なくても終わる長さ。SOFT＝そのほか（地図・家など、いつ止めても困らない所）。DAY＝終わりの画面が自動で消える、次の朝の時
+  var KEY = 'kids_rimo', MIN = 60000, HARD = 2.5 * MIN, LAST = 3 * MIN, SOFT = 20000, DAY = 4;   // HARD＝戦い・問題・レース・ゲームセンターで、区切りが来なくても終わる長さ（この後の、終わりの部屋の約30秒を入れて3分）。LAST＝最後の画面までの締め切り。SOFT＝そのほか（地図・家など、いつ止めても困らない所）。DAY＝終わりの画面が自動で消える、次の朝の時
   // 終わりの画面が消える時刻：その日の次の朝4時（つづけるを押し忘れても、次の日は遊べる）
   function morning(t) { var d = new Date(t); if (d.getHours() >= DAY) d.setDate(d.getDate() + 1); d.setHours(DAY, 0, 0, 0); return d.getTime(); }
   // いまの合図 g と時刻 t から、何をするか。{ stop: 止める時刻まで, over: 終わりの時刻を過ぎた時間（まだなら -1）, left: 残り, all: 全体 }
@@ -32,7 +32,7 @@
   function say(t) { if (G.vol === 'off') return; if (root.Yomi && root.Yomi.say) root.Yomi.say(t, true); }   // さわっても切れない声で（本人 2026-12-29「急に終わって怒った」。1分前の知らせが、遊んでいる手で切れていた）
   // 呼びに来た時の声（もうすぐ おしまい）。画面が変わったり、ほかの声が重なったりして切れたら、その声が終わってから もう一度言う。20秒まで
   function call1(t) {
-    var till = Date.now() + 20000, now1 = function () { return [G.until, G.end, G.stop].join(); }, g0 = now1(); if (G.vol === 'off' || !root.Yomi || !root.Yomi.say) return;
+    var till = Date.now() + 20000, now1 = function () { return [G.until, G.end, G.stop, G.say].join(); }, g0 = now1(); if (G.vol === 'off' || !root.Yomi || !root.Yomi.say) return;
     (function go(n) { Promise.resolve(root.Yomi.say(t, true)).then(function (ok) { if (ok !== false || n > 3 || !root.Yomi.ok()) return; (function wait() { if (Date.now() > till || box || G.vol === 'off' || now1() !== g0) return;   /* 待つ間に、親が時間を変えた・止めた時は言わない */ if (D.hidden || root.Yomi.busy && root.Yomi.busy()) return void setTimeout(wait, 400); go(n + 1); })(); }); })(0);
   }
   var css = '#rmt{position:fixed;z-index:97;left:0;top:0;width:68px;height:68px;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));transform-origin:50% 0}#rmt.big{animation:rmb 3.4s ease-in-out}@keyframes rmb{0%,70%{left:calc(50vw - 34px);top:30vh;transform:scale(3.4)}100%{transform:none}}#rmt.last{animation:rml 1s ease-in-out infinite alternate}@keyframes rml{to{transform:scale(1.18)}}#rmt svg{display:block;width:100%;height:100%}#rmt b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:900 24px/1 "Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;color:#1c1a17;-webkit-text-stroke:5px #fff;paint-order:stroke fill}#rmt.yn b{flex-direction:column}#rmt.yn b::before,#rmt.yn b::after{font-size:12px;line-height:1.1;-webkit-text-stroke-width:4px}#rmt.yn b::before{content:"あと"}#rmt.yn b::after{content:"分"}#rmt.near circle{fill:#ffe14d;stroke:#b3120b;stroke-width:7}'
@@ -76,7 +76,7 @@
   function art(w) { return '<svg viewBox="0 0 120 120" aria-hidden="true">' + ART[kind(String(w || ''))] + '</svg>'; }
   function mate() { var a = O.pal && O.pal() || null; if (a) return a; try { var m = JSON.parse(localStorage.getItem('kids_neka')) || {}; return m.pal ? { n: m.n || '', idle: m.pal, joy: m.pal, flip: m.flip } : null; } catch (e) { return null; } }
   // おしまいの場面（owari.js）。同じ終わりで開き直した時は、仲間が席に着いた所から
-  function scene(b, w, t0) { var old = G.owDone === t0; b.classList.remove('ki'); b.classList.add('ow1'); heya = root.Owari.lay(b, { k: kind(String(G.say || '')), w: w, pal: mate(), say: say, old: old, fin: function () { G.owDone = t0; write(); } }); }   // タッチ3回が済んだら、開き直しても もう一度はしない
+  function scene(b, w, t0) { var old = G.owDone === t0; b.classList.remove('ki'); b.classList.add('ow1'); heya = root.Owari.lay(b, { k: kind(String(G.say || '')), w: w, pal: mate(), say: say, old: old, until: Date.now() < t0 + LAST ? t0 + LAST : 0, fin: function () { G.owDone = t0; write(); } }); }   // タッチ3回が済んだら、開き直しても もう一度はしない
   // 終わりの前：夕焼けの濃さ（色をぬるのは yoru.js）と、仲間が呼びに来る番
   X.dusk = function () { if (!root.Owari || PIPE || PIANO && free()) return 0; var v = view(G, Date.now()); return v.left ? root.Owari.dusk(v.left, v.all) : 0; };
   function call(v) {   // 「おしまい」を押した時も、先に1回だけ呼びに来る
