@@ -6,7 +6,7 @@ fs.mkdirSync(OUT, { recursive: true });
 var srv = http.createServer(function (q, r) { seen.push(q.url + (q.headers.referer || '')); var f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, function (e, b) { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });
 function ng() { bad++; console.log.apply(console, ['NG'].concat([].slice.call(arguments))); }
 async function run(br, size) {
-  var w = +size.split('x')[0], h = +size.split('x')[1], cx = await br.newContext({ viewport: { width: w, height: h }, hasTouch: true }), p = await cx.newPage(), url = 'http://127.0.0.1:' + srv.address().port + '/asobu/'; p.setDefaultTimeout(9000); p.on('pageerror', function (e) { ng(size, e.message); });
+  var w = +size.split('x')[0], h = +size.split('x')[1], cx = await br.newContext({ viewport: { width: w, height: h }, hasTouch: true }), p = await cx.newPage(), url = 'http://127.0.0.1:' + srv.address().port + '/asobu/'; await require('./_iri.js')(p); p.setDefaultTimeout(9000); p.on('pageerror', function (e) { ng(size, e.message); });
   await require('./play.js')(p);
   // 「おうちの方へ」→ かけ算の確認 → n 番目
   var adult = async function (p, n) { await p.click('#ot'); await require('./otona.js')(p); await p.waitForFunction(function () { return /おうちの方へ/.test((function () { var e = document.querySelector('.ov'); if (!e) return ''; e = e.cloneNode(true); e.querySelectorAll('rt').forEach(function (r) { r.remove(); }); return e.textContent; })()); }); await p.waitForTimeout(80); if (n != null) await p.locator('.ov button[data-i="' + n + '"]').click(); };
