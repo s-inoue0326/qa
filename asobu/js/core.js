@@ -433,8 +433,15 @@
     }
     // 次に食べる紙（まだ解いていない問題がある、いちばん先の1枚）。無ければ ''
     C.owPaper = function (s, day) { var q = C.packDue(s, day).filter(function (q) { return q.o === 0; })[0]; return q ? q.p.id : ''; };
+    // 答えがいくつもあるのに、数を入れる形で出していた問い（〜2026-12-29）の「まちがい」は、無かった事にする。正しい答えを まちがいにしていたかもしれないため
+    var yuS = null, yuP = null;
+    function yurusu(s) {
+      var P = C.packs(), st = s.pack && s.pack.st, o = s.ow; if (!st || !C.Quiz || !C.Quiz.many || yuS === s && yuP === P) return; yuS = s; yuP = P;
+      P.forEach(function (p) { var S = st[p.id]; if (S) p.q.forEach(function (x, i) { var z = S[i], k = 'pk|' + p.id + ':' + i; if (!z || !x || !z.w || z.r || z.d > '2026-12-29' || !C.Quiz.many(x[0])) return; z.w = 0; z.r = 1; delete z.m; z.q = 0; if (o && o.d === z.d && o.ms && o.ms[k]) { if (o.rt.indexOf(k) < 0) o.dr--; o.rt = o.rt.filter(function (y) { return y !== k; }); delete o.ms[k]; o.ok++; } }); });
+    }
     // 今日の分を用意して返す。日が変わったら作り直し、紙の無い日の途中で紙が届いたら、紙の分に替える
     C.owDay = function (s, day) {
+      yurusu(s);
       var o = s.ow, p; if (!o || o.d !== day || o.N == null) o = owRound(s, day, '', C.owQuota(s)); if (s.small && o.k === 'pk' && !o.end) o = owRound(s, day, '', C.owQuota(s));   // 小学生の設定から変わった日も、紙の分は持ちこまない
       // 食べている紙が、この子の紙でなくなった時（学校の学年を変えた・もう出さない紙になった）も、次の紙に替える。替えないと、届いた宿題が出ない（t＝端末の中の紙。p は後から通信で届くので、まだ見えないだけの時は待ち、届いていて学年がちがう時だけ替える）
       if ((o.k === 'free' || !C.packOf(s).some(function (q) { return q.id === o.p; }) && (/^t/.test(o.p) || C.packs().some(function (q) { return q.id === o.p; }))) && !o.end && (p = C.owPaper(s, day))) { o = owRound(s, day, p, 0); }

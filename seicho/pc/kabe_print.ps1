@@ -6,9 +6,11 @@ $ErrorActionPreference = 'Stop'
 $dir = Join-Path $env:LOCALAPPDATA 'kabe_print'; New-Item -ItemType Directory -Force $dir | Out-Null
 $day = if ($Date) { $Date } else { Get-Date -Format 'yyyy-MM-dd' }; $mark = Join-Path $dir "done_$day.txt"
 function Log($t) { Add-Content -Path (Join-Path $dir 'log.txt') -Value ((Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + ' ' + $t) -Encoding UTF8 }
+# 知らせの題名の頭（だれあてか）。人の名前はここに書かず、PCの中の ate.txt（UTF-8、1行。例：【勉強アプリ開発→○○さん】）から読む。無ければ名前なし
+$ate = Join-Path $dir 'ate.txt'; $to = if (Test-Path $ate) { ([IO.File]::ReadAllText($ate)).Trim() } else { '【勉強アプリ開発】' }
 function Tell($title, $body) {
   Log "$title / $body"; if (-not $Ntfy) { return }
-  $b = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('【勉強アプリ開発→真一さん】' + $title))
+  $b = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($to + $title))
   try { [Net.ServicePointManager]::SecurityProtocol = 'Tls12'; Invoke-WebRequest -UseBasicParsing -Method Post -Uri $Ntfy -Headers @{ Title = "=?UTF-8?B?$b?=" } -Body ([Text.Encoding]::UTF8.GetBytes($body)) -TimeoutSec 20 | Out-Null } catch { Log ('知らせを送れない: ' + $_.Exception.Message) }
 }
 # 同時に2つ動かない・1日に2回刷らない
