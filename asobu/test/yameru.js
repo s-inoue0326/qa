@@ -53,5 +53,12 @@ if(!process.env.SM){is(G+' つづきから',await start(G),2);await p.evaluate((
   await part('ゲーセン', (process.env.SM?"v.small={age:5,lv:{kazu:1,onaji:1,kotoba:1},n:0,adv:1};v.opt.sound=false;v.clear=9;v.hero.won=1;v.told=1;v.gate=1;v.ended=1;":SCH), [process.env.FM?PK:LONG], async (p, X) => {
       await (process.env.PART ? ZENBU : KAMI)(p, X, { fd, walkTo }, is);
     });
+  // どの遊びを何回・何秒 遊んだかが、記録（s.aso）に残る。一覧にいる間は どの遊びにも足さない（本人 2026-12-29）
+  if (!process.env.PART) await part('遊びの記録', SCH, [LONG], async (p, X) => {
+      await X.go(); await p.click('#go'); await p.click('#ag', { timeout: 4000 }).catch(() => {}); await fd(p); await walkTo(p, 'mini'); await p.waitForSelector('.mi-hub'); await p.evaluate(() => { Mini.now.opt.pay = null; }); await p.waitForTimeout(2500);
+      is('一覧だけでは足さない', (await X.db()).aso || {}, {});
+      await p.evaluate(() => Mini.now.tobira('bowl')); await p.click('[data-g=bowl]'); for (let i = 0; i < 40 && !await p.evaluate(() => Mini.now.id === 'bowl'); i++) { await p.waitForTimeout(700); await p.evaluate(() => { const b = document.querySelector('.mi-ov .go'); if (b) b.click(); }); } await p.waitForTimeout(5000); await p.evaluate(() => Mini.now.close()); await fd(p); await p.waitForTimeout(1500);
+      const a = (await X.db()).aso || {}; is('ボウリング1回', [Object.keys(a), a.bowl && a.bowl.n, a.bowl && a.bowl.s >= 2 && a.bowl.s < 40, a.bowl && a.bowl.z === D], [['bowl'], 1, true, true]);
+    });
   await br.close(); sv.close(); console.log(ng ? 'NG ' + ng : 'OK'); process.exitCode = ng ? 1 : 0;
 });
