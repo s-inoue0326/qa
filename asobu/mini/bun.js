@@ -27,7 +27,7 @@
     beat: { te: { k: 'tataku', m: ['kodo', 'drum', 'kodo'] },
       k: [BEAT('k'), '印《しるし》や 輪《わ》が かさなった その時《とき》に、画面《がめん》を 1回《かい》 タッチしてね。'],
       s: [BEAT('s'), '合図《あいず》を よく 聞《き》いて、ちょうど その時《とき》に 画面《がめん》を 1回《かい》 タッチ。'],
-      many: '番号《ばんごう》が 出《で》た 人《ひと》の 番《ばん》だよ。' },
+      many: function (n, S) { return S.mo === 'jun' ? '番号《ばんごう》が 出《で》た 人《ひと》の 番《ばん》だよ。' : 'みんなで、自分《じぶん》の 色《いろ》の 太鼓《たいこ》を タッチ。'; } },
     dig: { te: { k: 'tataku', m: ['block', '!map', 'block'] },
       k: ['島《しま》に かくれた 宝《たから》を 見《み》つけよう。地図《ちず》は 5枚《まい》だよ。', '地図《ちず》の バツの 場所《ばしょ》を 見《み》て、島《しま》の おなじ ところを タッチしてね。'],
       s: [function (n) { return '島《しま》に かくれた 宝《たから》を、ぜんぶ 見《み》つけよう。地図《ちず》は 1人《ひとり》 ' + [0, 5, 3, 2, 2][n] + '枚《まい》。'; }, '地図《ちず》の バツと おなじ 場所《ばしょ》を、島《しま》で タッチして 掘《ほ》るよ。ほかを 掘《ほ》らずに 見《み》つけると、金《きん》の 宝《たから》に なるよ。'] },
@@ -135,6 +135,6 @@
   };
   function yuka(id, small, step) { var y = YUKA[id], l = y && (step && y[step] || small && y.k || y.s); return l ? { e: l.slice(0, -1), t: l[l.length - 1] } : null; }
   function val(v, n, S) { return typeof v === 'function' ? v(n, S || {}) : v; }
-  function of(id, small, n, S) { var b = B[id], l = b && (small ? b.k : b.s); return l ? { te: small && b.tk || b.te, goal: chi(id, S, val(l[0], n, S)), how: chi(id, S, val(l[1], n, S)), more: n > 1 ? b.many || '順番《じゅんばん》に あそぶよ。' : '' } : null; }
+  function of(id, small, n, S) { var b = B[id], l = b && (small ? b.k : b.s); return l ? { te: small && b.tk || b.te, goal: chi(id, S, val(l[0], n, S)), how: chi(id, S, val(l[1], n, S)), more: n > 1 ? val(b.many, n, S) || '順番《じゅんばん》に あそぶよ。' : '' } : null; }
   root.MiniBun = { of: of, chi: chi, KAWARU: { beat: [1, 2, 3, 4], dash: [4] }, all: B, yuka: yuka, YUKA: YUKA }; if (typeof module !== 'undefined') module.exports = root.MiniBun;
 })(typeof window === 'undefined' ? globalThis : window);

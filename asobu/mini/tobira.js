@@ -6,10 +6,10 @@
 (function (root) {
   'use strict';
   var WAKE = [
-    { k: 'minna', n: 'みんなで', e: 'nin', c: '#ff7fb0', d: '#8c1d4f', ids: ['picnic', 'race', 'rhythm'] },
+    { k: 'minna', n: 'みんなで', e: 'nin', c: '#ff7fb0', d: '#8c1d4f', ids: ['picnic', 'race', 'rhythm', 'beat'] },
     { k: 'sekai', n: '世界《せかい》りょこう', c: '#57c4ff', d: '#0f4c81', ids: ['nihon', 'sekai', 'umi', 'kusa', 'hosi', 'kazan'] },
     { k: 'shima', n: '島《しま》と 空《そら》', c: '#6fd06a', d: '#1f5f2a', ids: ['shima', 'shima2', 'shima3', 'shima4', 'sora', 'yuki'] },
-    { k: 'waza', n: 'ねらって リズム', c: '#ffb13d', d: '#7a3d00', ids: ['bowl', 'golf', 'beat', 'dash'] },
+    { k: 'waza', n: 'ねらって リズム', c: '#ffb13d', d: '#7a3d00', ids: ['bowl', 'golf', 'dash'] },
     { k: 'machi', n: '町《まち》と パズル', c: '#b79bff', d: '#46268f', ids: ['cook', 'rail', 'koro', 'paint', 'dig', 'machi'] },
     { k: 'yubi', n: 'ゆびで なぞる', c: '#ffe066', d: '#6b5200', ids: ['ten', 'musubi', 'meiro'] }   // 5・6さいだけ（あそぶページの opt.more で来る）
   ];
@@ -18,7 +18,7 @@
     picnic: { m: 'co', u: [['one', '1台《だい》を 2〜4人《にん》で'], ['each', '1人《ひとり》 1台《だい》ずつ']] },
     race: { m: 'vs', big: 1, u: [['pad', 'コントローラーで 2〜4人《にん》'], ['each', '1人《ひとり》 1台《だい》ずつで 2人《ふたり》']] },
     rhythm: { m: 'vs', u: [['one', '1台《だい》を 2〜4人《にん》で']] },
-    bowl: JUN, golf: JUN, beat: JUN, dash: JUN, cook: JUN, rail: JUN, koro: JUN, paint: JUN, dig: JUN
+    bowl: JUN, golf: JUN, beat: { m: 'co', u: [['one', '1台《だい》を 2〜4人《にん》で']] }, dash: JUN, cook: JUN, rail: JUN, koro: JUN, paint: JUN, dig: JUN
   };
   // ---- 印の絵 ----
   function kao(x, y, c) { return '<g transform="translate(' + x + ' ' + y + ')"><rect width="17" height="17" rx="4" fill="' + c + '" stroke="#2b2340" stroke-width="2.4"/><rect x="4" y="6" width="2.8" height="4.6" rx="1.2" fill="#2b2340"/><rect x="10.2" y="6" width="2.8" height="4.6" rx="1.2" fill="#2b2340"/></g>'; }
