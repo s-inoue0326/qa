@@ -39,8 +39,8 @@
     // 指を付けた時に決めて、離した時（click）に開く。下のボタンに当たらないように
     var ok = false; o.addEventListener('pointerdown', function () { var n = Date.now(); ok = n >= hold && may(at, last, n); last = n; }); o.addEventListener('click', function (e) { e.stopPropagation(); if (ok) fin(); });
     o.addEventListener('touchmove', function (e) { if (e.cancelable) e.preventDefault(); }, { passive: false }); D.body.appendChild(o);
-    // 親のリモコンから：先に「気持ちをしずめる画面」（shizu.js）。開き直した時は、残りの時間だけ木の画面
-    if (till && root.Shizu) { if (old) tree(); else o.classList.add('oy'), root.Shizu.lay(o, { tree: tree, blue: function () { ev.z = 1; }, go: function () { if (root.Rimocon && root.Rimocon.go) root.Rimocon.go(); fin(); } }); }
+    // 親のリモコンから：先に「気持ちをしずめる画面」（shizu.js）。開き直した時は、その続きから（たまったパワーも残る。木の画面まで進んでいたら木の画面）
+    if (till && root.Shizu) { if (!old) o.classList.add('oy'); root.Shizu.lay(o, { id: till, old: old, tree: tree, blue: function () { ev.z = 1; }, go: function () { if (root.Rimocon && root.Rimocon.go) root.Rimocon.go(); fin(); } }); }
   }
   X.open = open; X.close = function () { if (shut) shut(); }; X.on = function () { return !!box; };
   // 大人向け：この14日の一覧

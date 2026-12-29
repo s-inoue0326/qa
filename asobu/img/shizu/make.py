@@ -54,14 +54,14 @@ elif K=='gyu':
     box(-.12,-.66,-.27,.95,.34,.32,t,bv=.1);box(0,.15,-.86,.95,.8,.5,'#6f9fe8',bv=.08);box(0,.15,-.68,1.08,.9,.16,'#ffffff',bv=.04)
     for a in (-52,-20,20,52):
         q=math.radians(a);box(1.12*math.sin(q),0,.05+1.02*math.cos(q),.13,.13,.34,'#ffd23d',.5,.04,ry=q)
-elif K=='hosi':
+elif K in('hosi','hosi0'):
     import mathutils
     v=[];n=5
     for y in(-.22,.22):
         for i in range(10):
             a=math.pi/2+math.pi*i/5;r=1 if i%2==0 else .52;v.append((r*math.cos(a),y,r*math.sin(a)))
     f=[tuple(range(10)),tuple(range(19,9,-1))]+[(i,(i+1)%10+0 if 0 else i+10,((i+1)%10)+10,(i+1)%10) for i in range(10)]
-    m=bpy.data.meshes.new('s');m.from_pydata(v,[],f);m.update();o=bpy.data.objects.new('s',m);sc.collection.objects.link(o);bpy.context.view_layer.objects.active=o;o.select_set(True);bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.mesh.normals_make_consistent();bpy.ops.object.mode_set(mode='OBJECT');fin(o,'#ffd23d',.4,.09)
+    m=bpy.data.meshes.new('s');m.from_pydata(v,[],f);m.update();o=bpy.data.objects.new('s',m);sc.collection.objects.link(o);bpy.context.view_layer.objects.active=o;o.select_set(True);bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.mesh.normals_make_consistent();bpy.ops.object.mode_set(mode='OBJECT');fin(o,'#ffd23d' if K=='hosi' else '#8496c4',.4 if K=='hosi' else .05,.09)
 elif K=='te':
     c='#ffc79c';t='#f7b384'
     box(0,0,-.1,1.05,.42,.95,c,bv=.12)
@@ -73,6 +73,19 @@ elif K=='yubi':
     box(0,0,-.2,.98,.55,.8,c,bv=.13);box(-.3,0,.62,.3,.4,1.15,c,bv=.1)
     for i in range(3):box(.02+i*.27,-.12,.12,.25,.5,.42,['#ffcfa8',c,'#ffcfa8'][i],bv=.09)
     box(-.2,-.32,-.18,.62,.26,.26,'#f7b384',bv=.09,ry=math.radians(-18));box(0,0,-.68,.86,.56,.16,'#ffffff',bv=.05);box(0,0,-.98,.78,.5,.5,'#6f9fe8',bv=.08)
+elif K in('maru0','maru1'):   # 指を置く丸いボタン。0＝まだ、1＝さわっている（しずんで光る）
+    on=K=='maru1';dz=-.17 if on else 0
+    def cy(z,r,h,c,em=0,n=12,bv=.06):
+        bpy.ops.mesh.primitive_cylinder_add(vertices=n,radius=r,depth=h,location=(0,0,z),rotation=(0,0,math.pi/n));return fin(bpy.context.object,c,em,bv)
+    cy(-.42,1.18,.34,'#4a3a6a');ring(-.2,1.1,16,.38,.24,.3,'#fff3dc',.12 if on else .02);cy(-.3,.98,.3,'#2a3570')
+    pal=['#ffc94a','#ffdf85','#ffb02e'] if on else ['#6d95e6','#8bb4f4','#587fd2'];em=.45 if on else .06
+    cy(-.08+dz,.9,.34,pal[2],em)
+    for j,(r,n,w) in enumerate([(.7,12,.33),(.36,6,.33)]):
+        for i in range(n):
+            a=2*math.pi*(i+j*.5)/n;box(r*math.cos(a),r*math.sin(a),.14+dz,.31,w,.16,pal[(i+j)%3],em,.05,rz=a)
+    box(0,0,.15+dz,.32,.32,.18,pal[1],em,.05)
+elif K=='wa':ring(-.1,1.12,20,.3,.17,.17,'#ffb02e',.35);ring(-.02,1.12,20,.12,.2,.1,'#fff3c4',.5,.5)   # 足もとの輪
+elif K=='zz':vox(['zzzzz','...zz','..zz.','.zz..','zzzzz'],{'z':('#cfe0ff',1)},.4,.6,.35)
 elif K=='ya':vox(['...rrr...','...rrr...','...rrr...','...rrr...','.rrrrrrr.','..rrrrr..','...rrr...','....r....'],{'r':('#ff4a3a',1)},.27,.55,.2)
 elif K=='ic_gohan':
     def cy(z,r1,r2,h,c,n=20):
@@ -103,7 +116,9 @@ elif K=='ic_ie':
     for x in(-.56,.56):box(x,-.56,-.42,.36,.08,.36,'#ffe58a',.6,.03)
     box(.6,.2,.75,.24,.24,.5,'#c98a5a',bv=.03)
 cd=bpy.data.cameras.new('c');cam=bpy.data.objects.new('c',cd);sc.collection.objects.link(cam);el=math.radians(8 if K[:2]=='ta' or K in('ue','sita') else 14);az=0 if K[:2]=='ta' or K in('ue','sita') else math.radians(-16)
-cam.location=(9*math.sin(az)*math.cos(el),-9*math.cos(az)*math.cos(el),9*math.sin(el));cam.rotation_euler=(math.pi/2-el,0,az);cd.type='ORTHO';cd.ortho_scale=2.9;sc.camera=cam
+if K[:4]=='maru':el,az=math.radians(52),0
+if K=='wa':el,az=math.radians(16),0
+cam.location=(9*math.sin(az)*math.cos(el),-9*math.cos(az)*math.cos(el),9*math.sin(el));cam.rotation_euler=(math.pi/2-el,0,az);cd.type='ORTHO';cd.ortho_scale=2.9 if K[:4]!='maru' else 2.6;sc.camera=cam
 def sun(e,rx,rz,c='#ffffff',an=.3):
     l=bpy.data.lights.new('l','SUN');l.energy=e;l.color=rgb(c)[:3];l.angle=an;o=bpy.data.objects.new('l',l);o.rotation_euler=(math.radians(rx),0,math.radians(rz));sc.collection.objects.link(o)
 sun(2.6,42,-32,'#fff4e0');sun(1.1,70,50,'#cfe0ff');sun(1.6,-60,10,'#e8f0ff')
