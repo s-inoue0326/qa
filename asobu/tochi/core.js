@@ -137,6 +137,7 @@
     };
     // 地下を ほる：たての2マス（人の高さ）を いっぺんに。はじめからある土と岩だけで、置いた物は こわさない
     X.dig = function (x, y, z) { var op = [], b, i, id = 0; for (i = 0; i < 2; i++) { b = X.info(x, y + i, z); if (b && b.nat && !b.hard && !b.ore && ok(x, y + i, z)) { op.push([at(x, y + i, z), code(x, y + i, z), 0]); id = b.id; } } var r = act(op); r.id = id; return r; };
+    X.hole = function (l) { var op = [], w = []; l.forEach(function (c) { var b = X.info(c[0], c[1], c[2]); if (b && b.nat && !b.hard && !b.ore && ok(c[0], c[1], c[2])) { op.push([at(c[0], c[1], c[2]), code(c[0], c[1], c[2]), 0]); w.push(c); } }); if (op.length) act(op); return { n: op.length, at: w }; };   // 段の上の天井（1マスずつ）
     // 「もどす」に入れずに変える（光る石を出す・取る。もどして もう一度取れないように）
     X.nature = function (x, y, z, v) { var i = at(x, y, z); [past, later].forEach(function (l) { l.forEach(function (op) { op.forEach(function (o) { if (o[0] === i) { o[1] = o[1] >> 2 === 124 ? 0 : o[1]; } }); }); }); a[i] = v; count(); if (X.on) X.on([[x, y, z]]); };
     // 向きを変える（やねの坂・家具だけ）
