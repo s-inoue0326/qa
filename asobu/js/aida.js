@@ -19,6 +19,7 @@
       var im = o.img(), w = ['migi', 'hidari', 'horu'][way++ % 3]; fa = 'kuru'; ft = 0; want = false;
       H = document.createElement('div'); H.className = 'hkb noruby novb ' + w + (o.still ? ' still' : ''); H.innerHTML = '<div class="hk-n"><img alt=""></div><button type="button" class="hk-b" aria-label="宝箱を開ける"><img alt=""></button><b class="hk-f" role="status"></b>';
       H.querySelector('.hk-n img').src = im; H.querySelector('.hk-b img').src = o.hako; H.querySelector('.hk-b').addEventListener('click', function (e) { e.stopPropagation(); if (fa !== 'oki' || on) return; want = true; o.sound('tap'); }); document.body.appendChild(H);
+      var bar = document.querySelector('.tc-bar'), y = bar && bar.getBoundingClientRect && bar.getBoundingClientRect(); if (y && y.height && getComputedStyle(bar).visibility !== 'hidden') H.style.bottom = Math.round(innerHeight - y.top + (innerHeight > innerWidth ? 165 : 10)) + 'px';   // 家では、下のブロックの棚の上に置く（たて画面は、左右の操作のボタンよりも上）
       say('なにか みつけたよ！'); o.sound('charge');
     }
     function say(t) { var b = H && H.querySelector('.hk-f'); if (b) { b.textContent = t; b.classList.toggle('on', !!t); } if (t) o.say(t); }
@@ -35,13 +36,13 @@
       tick: function (dt, free) {
         if (off) return false; if (on) return true; t += dt; sum += dt; var a = o.ago(), g = Math.min(a, t); if (a < was) n++; was = a; gap = Math.max(gap, g); if (sum > 30) put();
         calm = free ? calm + dt : 0;
-        if (fa) {
+        if (fa) {   // さわらない子でも、K.sec 秒までに問題になるよう、その分早く運び始める
           ft += dt; if (a < K.again) { drop(); return false; }   // ほかの所で答えたばかりなら、箱はかたづける
           if (fa === 'kuru') { if (ft < K.kuru) return false; fa = 'oki'; ft = 0; H.classList.add('oki'); say('たからばこ！ おして あけよう'); return false; }
           if (!yo && ft > 5) { yo = 1; say(''); } if (yo === 1 && ft > K.oki * 0.6) { yo = 2; say('はこを あけてみよう！'); H.classList.add('yobu'); }
           if (calm < (want ? 0.05 : K.calm) || !want && ft < K.oki) return false; go(); return true;
         }
-        if (a < K.sec || t < next || calm < K.calm) return false; if (!o.can()) { next = t + K.none; return false; } yo = 0; kuru(); return false;
+        if (a < K.sec - K.kuru - K.oki || t < next || calm < K.calm) return false; if (!o.can()) { next = t + K.none; return false; } yo = 0; kuru(); return false;
       },
       // 扉・宝箱など、進む所の1問。モンスターは出ず、すぐ問題が出る。返す物は { ok }・もどったら { quit }・出せる問題が無い（や、もう出ている）時は null。null の時は、そのまま通してよい。答えたばかり（again 秒以内）も null（続けて2問にならないように）
       now: async function () {
@@ -57,7 +58,7 @@
     + '.migi .hk-n,.migi .hk-b{animation:hkm 3s linear both}.hidari .hk-n,.hidari .hk-b{animation:hkh 3s linear both}.horu .hk-n{animation:hkm 1.6s linear both}.horu .hk-b{animation:hku 1.1s 1.8s cubic-bezier(.2,1.4,.4,1) both}.hk-n img{animation:hkt .42s ease-in-out 7 alternate}.oki .hk-n img{animation:hki 1.6s ease-in-out infinite}.oki .hk-b img{animation:hki 1.6s .2s ease-in-out infinite}.yobu .hk-b img{animation:hky .7s ease-in-out infinite}.ake .hk-b img{animation:hkg .5s cubic-bezier(.2,1.5,.4,1)}'
     + '@keyframes hkm{0%{transform:translate(46vw,-38vh) scale(.28)}70%{transform:translate(9vw,-7vh) scale(.82)}100%{transform:none}}@keyframes hkh{0%{transform:translate(-46vw,-38vh) scale(.28)}70%{transform:translate(-9vw,-7vh) scale(.82)}100%{transform:none}}@keyframes hku{0%{transform:translateY(70%) scale(.5);opacity:0}30%{opacity:1}100%{transform:none}}@keyframes hkt{0%{transform:translateY(0) rotate(-3deg)}100%{transform:translateY(-7%) rotate(3deg)}}@keyframes hki{50%{transform:scale(1.03,.97)}}@keyframes hky{25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}@keyframes hkg{0%{transform:scale(.4)}100%{transform:none}}.hkb.still *{animation:none!important}'
     // 問題の箱の上に出す、かぎの付いた宝箱
-    + '.hk-k{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 auto 6px}.hk-k>i{position:relative;display:block;width:112px;height:84px;flex:none}.hk-k>i>img{width:100%;height:100%;object-fit:contain}.hk-k>i>u{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);padding:1px 10px;border-radius:6px;background:#2b2340;color:#ffe14d;font:900 22px/1.3 system-ui,sans-serif;text-decoration:none;letter-spacing:2px}.hk-k b{font-size:19px;text-align:left}@media(max-height:560px){.hk-k{margin-bottom:0}.hk-k>i{width:68px;height:50px}.hk-k>i>u{font-size:14px}.hk-k b{font-size:15px}}';
+    + '.hk-k{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 auto 6px}.hk-k>i{position:relative;display:block;width:112px;height:84px;flex:none}.hk-k>i>img{width:100%;height:100%;object-fit:contain}.hk-k>i>u{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);padding:1px 10px;border-radius:6px;background:#2b2340;color:#ffe14d;font:900 22px/1.3 system-ui,sans-serif;text-decoration:none;letter-spacing:2px}.hk-k b{font-size:19px;text-align:left}@media(max-height:560px){.hk-k{position:absolute;left:50%;top:6px;transform:translateX(-50%);z-index:2;margin:0;width:max-content;max-width:46%}.qd .panel:has(>.hk-k){position:relative;padding-bottom:12px}.qd .panel:has(.chb)>.hk-k{display:none}.hk-k>i{width:68px;height:50px}.hk-k>i>u{font-size:14px}.hk-k b{font-size:15px}}';
   if (typeof document !== 'undefined') { var s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); }
   root.Aida = { make: make }; if (typeof module !== 'undefined') module.exports = root.Aida;
 })(typeof window === 'undefined' ? globalThis : window);
