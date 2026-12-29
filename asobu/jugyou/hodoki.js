@@ -4,7 +4,7 @@
 //   at 0＝授業（3問で から3まい。sub＝割れた数。0＝1歩ずつ、1＝ばらの玉をかくして3歩、2＝筆算だけ（メモに書く）。「ひっさんだけで」を選んだ子は1問）→ 実がなる
 //   at 1＝3日後の1問 → 実が落ちて仲間が生まれる、at 2＝2週間後の1問 → 成長。日にちは「3回できたらマスター」（js/fuku.js）の数え方と同じ。まちがえても実は落ちない・かれない
 //   同じ歩で3回まちがえたら 答えを見せて いっしょにやる。その問題では からは割れず、数をかえて もう一度。3問たすけが要ったら、続きは取っておく＝適当に押しても進まない
-// 使い方：Hodoki.play({ box, dir, v, koe, at, sub, mon（なかまの絵 idle・joy・attack）, kd, fx, bg, sound, au, onAt(at, sub), saku（さくせんで選んだ物 ps4・ps5。復習の日に そのボタンが光る）, must（true＝1まい われるまで「さきへ」を出さない。前に1回とばした時） }) → { at, sub, clear（この回ができた）, solo, help, log, skip（「さきへ」で出た） }　絵・声・音の出し方は shugyou.js の kit と同じ物
+// 使い方：Hodoki.play({ box, dir, v, koe, at, sub, mon（なかまの絵 idle・joy・attack）, kd, fx, bg, sound, au, onAt(at, sub), saku（さくせんで選んだ物 ps4・ps5。復習の日に そのボタンが光る）, must（true＝1まい われるまで「やめる」を出さない。前に1回とばした時） }) → { at, sub, clear（この回ができた）, solo, help, log, skip（「やめる」で出た） }　絵・声・音の出し方は shugyou.js の kit と同じ物
 //         Hodoki.tree({ 同じ物, ki（木の絵）, baby（生まれる仲間の絵 [1の姿, 2の姿]）, stage: 1＝実がなる・2＝ねて色づく・3＝落ちて生まれる・4＝成長・0＝そのまま（cur：今の形 1〜4）・6＝復習の日（色がうすくなった）, moto: まえから できる物の数（初めから付いている実）, usui: もう うすくなっている（2回目からは、うすくなる所を見せない） }) → おわり
 //         Hodoki.plan({ 同じ物 }) → さくせん { p }（失敗したら null）。週に1回、仲間が わけを話し、「忘れていたら どうするか」を1つだけ選ぶ
 // solo＝助けなしで解いた問題の数、help＝答えを見せた数、log＝[問題, 歩, 入れた数]、memo＝メモを開いたか。計算メモ（../js/memo.js）があれば、問題の間だけ使える
@@ -30,7 +30,7 @@
     if (!o.au) root.Shugyou.unlock(au); var ld = root.Shugyou.load(o); ld.catch(function () {});
     if (!document.getElementById('sgcss')) { var c = document.createElement('style'); c.id = 'sgcss'; c.textContent = K.css; document.head.appendChild(c); } if (!document.getElementById('hdcss')) { c = document.createElement('style'); c.id = 'hdcss'; c.textContent = CSS; document.head.appendChild(c); }
     var W = document.createElement('div'); W.className = 'sg hd';
-    W.innerHTML = '<img class="bgi" alt=""><div class="mn"><div class="top"><button data-x>🚶 さきへ</button><div class="wl" aria-label="のこりの から"><i style="background:#8a86c4"></i><i style="background:#9a6be0"></i><i style="background:#e08cff"></i></div></div><svg class="fd" role="img" aria-label="黒い たまごと なかま"></svg><svg class="hs" viewBox="-16 -6 236 290" role="img" aria-label="ひっ算"></svg></div><div class="cl"><div class="sgs"><button data-r aria-label="もう1かい きく">🔊</button><div class="sgt"><span></span><em class="eq"></em><em class="hn"></em></div></div><div class="sgk"></div></div>'; o.box.innerHTML = ''; o.box.appendChild(W);
+    W.innerHTML = '<img class="bgi" alt=""><div class="mn"><div class="top"><button data-x>🚪 やめる</button><div class="wl" aria-label="のこりの から"><i style="background:#8a86c4"></i><i style="background:#9a6be0"></i><i style="background:#e08cff"></i></div></div><svg class="fd" role="img" aria-label="黒い たまごと なかま"></svg><svg class="hs" viewBox="-16 -6 236 290" role="img" aria-label="ひっ算"></svg></div><div class="cl"><div class="sgs"><button data-r aria-label="もう1かい きく">🔊</button><div class="sgt"><span></span><em class="eq"></em><em class="hn"></em></div></div><div class="sgk"></div></div>'; o.box.innerHTML = ''; o.box.appendChild(W);
     var $ = function (q) { return W.querySelector(q); }, svg = $('.fd'), hs = $('.hs'); hs.style.visibility = 'hidden';
     var end = new Promise(function (ok) { over = function () { if (dead) return; memo(null); if (Memo) Memo.quiet = null; dead = true; clearInterval(mt); au.pause(); K.on(null); root.removeEventListener('resize', fit); if (ro) ro.disconnect(); document.removeEventListener('visibilitychange', vis); W.remove(); ok(res); }; });
     var mt = setInterval(function () { if (Memo) memoBtn(); }, 250);   // メモは、メモの側のボタンでも閉じる
@@ -44,8 +44,9 @@
     W.addEventListener('pointerup', function () { if (mute) { mute = false; if (last) speak(last); } }); $('[data-r]').addEventListener('click', function () { if (last) speak(last); });
     function run(ms, f) { if (root.SGT) ms = Math.min(ms, root.SGT); return new Promise(function (ok) { var t0 = 0; (function go(n) { if (dead) return; if (n) { t0 = t0 || n; var k = Math.min(1, (n - t0) / ms); f(k); if (k >= 1) return ok(); } requestAnimationFrame(go); })(0); }); }
     function wait(ms) { return run(ms, function () {}); }
-    // 声を言い終わるまで待つ（画面にさわれば先へ）
-    function heard(mn) { if (root.SGT) return wait(root.SGT); return new Promise(function (ok) { var t = 0, go = false, f = function () { if (t > 300) go = true; }; W.addEventListener('pointerup', f); var k = setInterval(function () { if (dead) return clearInterval(k); t += 50; if (!go && (t < 1000 || !au.paused && !au.ended && t < 6500 || au.paused && t < (mn || 1600))) return; clearInterval(k); W.removeEventListener('pointerup', f); ok(); }, 50); }); }
+    // 声を言い終わるまで待つ。画面にさわっても先へ進まない（本人 2026-12-29「タッチすると矢印がどんどん先に進む」）。tap＝よろこびの一言だけは、さわれば先へ
+    function heard(tap) { if (root.SGT) return wait(root.SGT); return new Promise(function (ok) { var t = 0, go = false, f = function () { if (tap && t > 300) go = true; }; W.addEventListener('pointerup', f); var k = setInterval(function () { if (dead) return clearInterval(k); t += 50; if (!go && (t < 1000 || !au.paused && !au.ended && t < 6500 || au.paused && t < 1600)) return; clearInterval(k); W.removeEventListener('pointerup', f); ok(); }, 50); }); }
+    async function tell(no, sub) { say(no, sub); for (;;) { await heard(); if (W.out || await ask([['r', '🔊 もう1かい'], ['n', '▶ つぎへ', 'go']]) === 'n' || W.out) return; speak(no); } }
     function none() { $('.sgk').innerHTML = ''; }
     function ask(l) { var f = K.fresh(); return new Promise(function (ok) { $('.sgk').innerHTML = l.map(function (x) { return '<button class="' + (x[2] || '') + '" data-g="' + x[0] + '">' + x[1] + '</button>'; }).join(''); $('.sgk').querySelectorAll('button').forEach(function (b) { b.addEventListener('click', function () { if (f()) return; none(); S('tap'); ok(b.dataset.g); }); }); }); }
     $('[data-x]').addEventListener('click', function () { if (res.clear || W.out || W.ck) return; W.out = true; S('tap'); none(); memo(null); res.skip = true; leave('ka'); });
@@ -119,9 +120,9 @@
       function cut(x, y, w, h) { return '<path d="M' + x + ' ' + (y + h) + 'l' + w + ' ' + -h + '" stroke="' + RED + '" stroke-width="5" stroke-linecap="round"/>'; }
       hs.innerHTML = '<g class="' + (on ? 'dim' : '') + '">' + C('s', v.s, all) + (all || n === 's' ? T(82, 37, 17, 'のこり', RED) : '') + (he ? T(82, 78, 34, '？', RED) : '') + T(82, 140, 60, q.t) + (he || br && v.s !== '' ? cut(60, 97, 44, 44) : '') + C('ten', v.ten, true) + '</g>'
         + '<g class="' + (tn ? 'dim' : '') + '">' + (on ? '<rect x="119" y="-2" width="80" height="208" rx="12" fill="#fff6d2"/>' : '') + C('r', v.r, all) + C('m', m, all) + (gh ? T(157, 78, 36, 10, RED, all ? .85 : 1) : '') + (all && !v.r ? T(159, 27, 15, 'のこり', '#d98a94') : '') + (v.r != null && v.r !== '' && m ? cut(136, 50, 46, 30) : '') + T(157, 140, 60, q.o, n === 'f' ? RED : '') + T(157, 197, 60, q.b, '', n === 'd' ? .35 : 0) + C('one', v.one, true)
-        + (st.fl === 1 ? '' : n === 'a' ? F(92, 53) + F(149, 53) : n === 'c' ? F(42, 46) + F(149, 53) : n === 'd' ? F(-3, 45) + F(92, 53) : n === 'f' ? F(42, 103) : '') + '</g>' + T(26, 192, 48, '−') + '<path d="M10 209H202" stroke="#2b2340" stroke-width="5" stroke-linecap="round"/>'
+        + (st.fl === 1 || st.big && n === 'd' ? '' : n === 'a' ? F(92, 53) + F(149, 53) : n === 'c' ? F(42, 46) + F(149, 53) : n === 'd' ? F(-3, 45) + F(92, 53) : n === 'f' ? F(42, 103) : '') + '</g>' + T(26, 192, 48, '−') + '<path d="M10 209H202" stroke="#2b2340" stroke-width="5" stroke-linecap="round"/>'
         + (all ? [['r', 118, -6, 102, 48], ['m', 118, 42, 102, 104], ['s', -16, -6, 134, 152], ['one', 118, 206, 102, 78], ['ten', -16, 206, 134, 78]].map(function (h) { return '<rect data-c="' + h[0] + '" x="' + h[1] + '" y="' + h[2] + '" width="' + h[3] + '" height="' + h[4] + '" fill="transparent"/>'; }).join('') : '');
-      if (st.fl) hs.innerHTML += yaji(st.fl, all);
+      if (st.fl) hs.innerHTML += yaji(st.fl, all || st.big);
       hs.dataset.q = q.a + '-' + q.b; hs.dataset.now = n || ''; hs.dataset.sel = all ? sel : ''; hs.style.visibility = '';
     }
     // 「なぜ 10の位から かりるか」の流れ（本人 2026-12-29）：1＝ばらだけだと まけちゃう（青）、2＝十の位が10を わたして たすける、3＝その10が たたかう（赤）、4＝のこりと はじめのばらを 合わせる（緑）
@@ -150,38 +151,43 @@
     // 1歩：文→数→合えば進む。1回目のまちがい＝言葉、2回目＝玉で見せる、3回目＝答えを見せて いっしょに（st.help）
     async function step(x) {
       for (var n = 1; !W.out; n++) {
-        st.now = x.now; st.fl = x.id === 'b' ? 2 : x.id === 'c' ? 3 : 0; card(); if (n === 1) say(x.say, x.sub); var v = x.ab ? await ask([['1', '⭕ ひける'], ['0', '✖ ひけない']]) : await pad(); if (W.out) return; if (String(v) === String(x.z)) break;
-        res.log.push([st.q.a + '-' + st.q.b, x.id, v]); S('no'); st.miss = 1; /* 「ひける？」も3回目で見せて進む（must の間に出られなくならないように） */ if (n >= 3) { st.help = true; hint('g2h'); if (x.show) await x.show(); break; } var h = n === 1 && !x.ab ? x.h && x.h(v) || 'g0' : x.h2 || 'g1'; hint(h); if ((n > 1 || x.ab) && x.show) { if (x.kazu) st.help = true; await x.show(); } $('.sgk').classList.add('wt'); await wait(900); $('.sgk').classList.remove('wt');
+        st.now = x.now; st.fl = { b: 2, c: 3, d: st.big && 4, e: st.big && 5 }[x.id] || 0; card(); if (n === 1) { say(x.say, x.sub); if (st.big) $('.sgt span').textContent = '①②③④⑤'['abcde'.indexOf(x.id)] + ' ' + K.say[x.say]; } var v = x.ab ? await ask([['1', '⭕ ひける'], ['0', '✖ ひけない']]) : await pad(); if (W.out) return; if (String(v) === String(x.z)) break;
+        res.log.push([st.q.a + '-' + st.q.b, x.id, v]); S('no'); st.miss = 1; /* 「ひける？」も3回目で見せて進む（must の間に出られなくならないように） */ if (n >= 3) { st.help = true; st.big = false; hint('g2h'); if (x.show) await x.show(); break; } if (st.big && n > 1) { st.big = false; st.lid = 0; place(); } var h = n === 1 && !x.ab ? x.h && x.h(v) || 'g0' : x.h2 || 'g1'; hint(h); if ((n > 1 || x.ab) && x.show) { if (x.kazu) st.help = true; await x.show(); } $('.sgk').classList.add('wt'); await wait(900); $('.sgk').classList.remove('wt');
       }
       if (x.key) { st.v[x.key] = x.z; if (x.key === 's') st.now = 'c'; } card(); S('get'); if (st.help) await wait(700);
     }
-    function lift() { if (st.lid) { st.lid = 0; place(); } }
+    function lift() { if (!st.big && st.lid) { st.lid = 0; place(); } }
     // 1まい目：1歩ずつ（ほかの問題で つまずいた時の「いっしょに」も これ）
-    async function small(q) {
-      await step({ id: 'a', now: 'a', ab: true, z: 0, say: 'a' + q.o + q.b, h2: 'ha', show: function () { return shake(A.o); } }); if (W.out) return; st.now = 'a'; st.fl = 1; card(); say('na' + q.o + q.b); await heard(); if (W.out) return;
+    async function small(q, big) {
+      st.big = big; if (big) { st.lid = 2; place(); }   // big＝「たすけて」：大きい筆算に矢印をのこしながら、①〜⑤を順に聞く（本人 2026-12-29）。2回まちがえた所から 玉の台も出す
+      await step({ id: 'a', now: 'a', ab: true, z: 0, say: 'a' + q.o + q.b, h2: 'ha', show: function () { return shake(A.o); } }); if (W.out) return; st.now = 'a'; st.fl = 1; card(); await tell('na' + q.o + q.b); if (W.out) return;
       await tens(q); if (W.out) return; await wait(150);
-      await step({ id: 'c', now: 'c', key: 'r', z: 10 - q.b, say: 'c' + q.b, sub: '10が ' + q.b + 'と たたかうよ', kazu: true, show: async function () { st.open = true; place(); await wait(500); } }); if (W.out) return; st.lid = 1; place(); await wait(350); await volley(); if (W.out) return;   // ばらに ふたをしてから うつ。残りの玉は、足し算が できた後に見せる（数えて答えないように）
+      await step({ id: 'c', now: 'c', key: 'r', z: 10 - q.b, say: 'c' + q.b, sub: '10が ' + q.b + 'と たたかうよ', kazu: true, show: async function () { st.open = true; place(); await wait(500); } }); if (W.out) return; if (!st.big) { st.lid = 1; place(); } await wait(350); await volley(); if (W.out) return;   // ばらに ふたをしてから うつ。残りの玉は、足し算が できた後に見せる（数えて答えないように）
       await step({ id: 'd', now: 'd', key: 'one', z: 10 - q.b + q.o, say: 'd' + q.o + q.b, sub: '10 − ' + q.b + ' ＝ ' + (10 - q.b), h: function (v) { return v === 10 - q.b || v === q.o ? 'hd' : ''; }, kazu: true, show: async function () { lift(); await shake(A.o.concat(A.x.slice(0, 10 - q.b))); } }); if (W.out) return; lift(); await join();
-      await last10(q);
+      await last10(q); if (W.out || res.mato) return;
+      // 作業で終わらせない：使ったのは小さい計算だけ、と ふり返る（本人 2026-12-29「足し算引き算ができれば、桁の増えた計算もできると理解できるように」）
+      res.mato = 1; st.now = ''; st.fl = 0; card(); await wait(400); await tell('ma', [['10−' + q.b, 10 - q.b], [10 - q.b + '＋' + q.o, 10 - q.b + q.o], [q.t + '−1', q.t - 1]].map(function (x) { return x.join('＝').split('').join('\u2060'); }).join('　'));
+    }
+    // 100がふえても同じ：筆算だけで解けた後に1問。いま解いた筆算を見れば、同じ計算だと気づける。採点しない
+    async function omake(q) {
+      var z = q.z + 100, l = [z, z + 10, q.z].sort(function () { return Math.random() - .5; }), s = '1' + q.a + '−' + q.b + ' ＝ ？'; W.classList.remove('al'); memo(null); st.now = ''; st.fl = 0; card(); say('om', s);
+      for (;;) { var v = +await ask(l.map(function (x) { return [x, x]; })); if (W.out) return; if (v === z) break; S('no'); l = l.filter(function (x) { return x !== v; }); hint('oh'); }
+      S('get'); say('oy', '1' + q.a + '−' + q.b + ' ＝ ' + z); await wait(300); await heard();
     }
     async function tens(q) { await step({ id: 'b', now: 's', key: 's', z: q.t - 1, say: 'b' + q.t, h: function () { return 'hb'; }, kazu: true, show: pass }); if (!W.out) await pass(); }
     async function last10(q) { if (W.out) return; await step({ id: 'e', now: 'ten', key: 'ten', z: q.t - 1, say: 'e2', h: function (v) { return v === q.t ? 'he' : ''; }, kazu: true, show: function () { return shake(A.T.slice(0, q.t - 1)); } }); }
     // 2まい目：ばらは ふたの中。10−8 と 2と3 を、頭の中（かメモ）で いっぺんに。合ったら ふたが開いて 確かめられる
     async function half(q) { await tens(q); if (W.out) return; await step({ id: 'f', now: 'f', key: 'one', z: 10 - q.b + q.o, say: 'f' + q.o + q.b, sub: '10と ' + q.o + 'で ' + (10 + q.o), h: function (v) { return v === 10 - q.b ? 'hf' : v === q.b - q.o ? 'hr' : ''; }, kazu: true, show: async function () { lift(); st.open = true; place(); await wait(500); } }); if (W.out) return; lift(); await volley(); await join(); await last10(q); }
-    async function nagare(q) {
-      st.naga = 1; res.naga = (res.naga || 0) + 1; if (Memo) Memo.open(false); st.sel = ''; var l = ['na' + q.o + q.b, 'nb', 'nc' + q.b, 'nd' + q.o];
-      for (var i = 0; i < 4; i++) { st.fl = i + 1; card(); shiki(); S('put'); hint(last = l[i]); await heard(3500); if (W.out) return; }
-    }
     // 3まい目：筆算だけ。1回まちがえたら どこかを言葉で。2回目か「たすけて」で いっしょに（その後、別の問題）
     async function whole(q) {
       W.classList.add('al');
       // メモの紙は自分からは開かない（本人 2026-12-29「手書きのメモを開かずに さっと計算できるように」）。筆算の上の赤い ますが 仮のメモ。書きたい子には「メモ」を光らせておく
-      // 「たすけて」：1回目は、やじるしで 考え方の流れだけを見せる（答えの数は出さない。助けを見た数には入れない）。2回目は 1つずつ いっしょに
-      for (var n = 1, v; ; n++) { st.now = 'all'; st.sel = 'one'; st.was = ''; if (v !== 'm') { delete st.v.one; delete st.v.ten; } card(); shiki(); if (v === 'm') hint(last = 'ne'); else if (n === 1) { last = res.at ? 'kr' : quick ? 'h6' : 'i3'; $('.eq').textContent = ''; hint(last); } var p = pad(true); if (n === 1) { var b = $('[data-n=' + (o.saku === 'ps4' ? 'm' : 'e') + ']'); if (b) b.classList.add('lit'); }   /* さくせんで決めた方を 光らせる */ v = await p; if (W.out) return; if (Memo && v === q.z) Memo.open(false); if (v === q.z) break;
-        res.log.push([q.a + '-' + q.b, 'all', v]); st.miss = 1; if (v !== 'm') S('no'); if (v === 'm' && !st.naga) { n--; await nagare(q); if (W.out) return; continue; } if (v === 'm' || st.maz) { st.help = true; if (Memo) Memo.open(false); W.classList.remove('al'); st.v = {}; st.now = ''; st.lid = 0; place(); say('hz'); card(); await heard(); if (!W.out) await small(q); return; } st.maz = 1; st.fl = 4; card(); hint(last = kind(q, v)); $('.sgk').classList.add('wt'); await wait(900); $('.sgk').classList.remove('wt'); }
+      // 「たすけて」か 2回目のまちがい：矢印を1つずつ出しながら、順に聞く（small の big）。その後、別の問題を1人で
+      for (var n = 1, v; ; n++) { st.now = 'all'; st.sel = 'one'; st.was = ''; delete st.v.one; delete st.v.ten; card(); shiki(); if (n === 1) { last = res.at ? 'kr' : quick ? 'h6' : 'i3'; $('.eq').textContent = ''; hint(last); } var p = pad(true); if (n < 3) { var b = $('[data-n=' + (o.saku === 'ps4' || n > 1 ? 'm' : 'e') + ']'); if (b) b.classList.add('lit'); }   /* さくせんで決めた方を 光らせる。まちがえた後は「たすけて」 */ v = await p; if (W.out) return; if (Memo && v === q.z) Memo.open(false); if (v === q.z) break;
+        res.log.push([q.a + '-' + q.b, 'all', v]); st.miss = 1; if (v !== 'm') S('no'); if (v === 'm' || st.maz) { st.help = true; if (Memo) Memo.open(false); W.classList.remove('al'); st.v = {}; st.now = ''; st.fl = 0; say('hz'); card(); await heard(); if (!W.out) await small(q, true); return; } st.maz = 1; st.fl = 4; card(); hint(last = kind(q, v)); $('.sgk').classList.add('wt'); await wait(900); $('.sgk').classList.remove('wt'); }
       st.v = { s: q.t - 1, one: q.z % 10, ten: q.t - 1 }; st.now = ''; card(); S('get'); lift(); await wait(350); if (W.out) return; await volley(); await join();
     }
-    async function one() { var q = make(), k = quick || res.at ? 3 : res.sub + 1; hibi = 0; me = 'idle'; draw(); W.classList.remove('al'); st = { q: q, v: {}, ph: 0, lid: k - 1, now: '' }; board(); memo(q); card(); await wait(350); if (W.out) return; await (k === 1 ? small : k === 2 ? half : whole)(q); if (W.out) return; res.n++; st.now = ''; card(); if (st.help) res.help++; else { if (!st.miss) res.solo++; say(st.miss ? 'y1' : 'y2'); await wait(900); } return !st.help; }
+    async function one() { var q = make(), k = quick || res.at ? 3 : res.sub + 1; hibi = 0; me = 'idle'; draw(); W.classList.remove('al'); st = { q: q, v: {}, ph: 0, lid: k - 1, now: '' }; board(); memo(q); card(); await wait(350); if (W.out) return; await (k === 1 ? small : k === 2 ? half : whole)(q); if (W.out) return; if (k === 3 && !st.help && !res.at) { await omake(q); if (W.out) return; } res.n++; st.now = ''; card(); if (st.help) res.help++; else { if (!st.miss) res.solo++; say(st.miss ? 'y1' : 'y2'); await wait(900); } return !st.help; }
     async function crack() { W.ck = true; me = 'attack'; S('win'); splash(P.bx + P.z * .45, P.g - P.z * .3, 2); wall--; hibi = 0; clear(); draw(); var h = text(res.at ? '' : 'バリバリッ！', P.bx + P.z * .44, P.g - P.z * .3, 54); await run(950, function (k) { A.d.ware(k); svg.style.transform = k < .3 ? 'translate(' + Math.sin(k * 90) * 6 * (1 - k * 3) + 'px,0)' : ''; }); h.remove(); me = 'idle'; draw(); if (!res.at && res.sub < 3) W.ck = false; }
     // ---- 出会い ---- 本人 2026-12-29「空が暗くなって、曇って稲妻がピカピカ。大魔王の影がヒュッと通る。体の一部のような物を落として、それが楕円の黒い卵」。約6秒、さわれば先へ
     // こわがらせない：影だけ・ほえない・ねらって来ない。光は2回だけで、1秒以上あける（強い点滅にしない。端末の「動きを減らす」では光らせない）
@@ -201,7 +207,7 @@
       up(0); if (!cut && !W.out) S('put'); await go(500, function (k) { A.d.push(k); svg.style.transform = k < 1 ? 'translateY(' + 7 * Math.sin(k * 25) * (1 - k) + 'px)' : ''; });
       A.d.push(1); await go(700, function (k) { kumo(1 - k); }); d.remove(); W.removeEventListener('pointerup', skip); if (!cut && !W.out) await heard();
     }
-    async function leave(no) { say(no); me = 'joy'; draw(); await run(900, function (k) { tr(A.me, -300 * k, -16 * Math.abs(Math.sin(k * 14))); }); await heard(); over(); }
+    async function leave(no) { say(no); me = 'joy'; draw(); await run(900, function (k) { tr(A.me, -300 * k, -16 * Math.abs(Math.sin(k * 14))); }); await heard(true); over(); }
 
     root.addEventListener('resize', fit); var ro = root.ResizeObserver ? new ResizeObserver(function () { fit(); }) : null; if (ro) ro.observe(svg); fit();
     (async function () {
@@ -212,7 +218,7 @@
         if (!quick && !res.at && res.sub < 2) { say(res.sub ? 'i2h' : 'i1h'); await heard(); if (W.out) return; }
         var ok = await one(), ms = st && st.miss; if (W.out || dead) return;
         if (!ok) { await wait(500); clear(); hibi = 0; draw(); if (++bad >= (res.at ? 2 : 3)) return leave(res.at > 1 ? 'x0b' : res.at ? 'z3' : 'z1');   /* 復習の日も「たすけて」の後に もう1問。助けを使った事を 罰にしない */ say('gn'); await heard(); if (W.out) return; continue; }
-        bad = 0; var hit = ms; if (!res.at) { res.sub = quick ? 3 : res.sub + 1; if (o.onAt && res.sub < 3) o.onAt(0, res.sub); } if (quick) wall = 1; await crack(); W.classList.remove('mu'); if (W.out) return; if (res.at || res.sub > 2) break; say(res.sub === 1 ? 't6' : 'k7'); await heard(); if (W.out) return;
+        bad = 0; var hit = ms; if (!res.at) { res.sub = quick ? 3 : res.sub + 1; if (o.onAt && res.sub < 3) o.onAt(0, res.sub); } if (quick) wall = 1; await crack(); W.classList.remove('mu'); if (W.out) return; if (res.at || res.sub > 2) break; say(res.sub === 1 ? 't6' : 'k7'); await heard(true); if (W.out) return;
       }
       res.at++; res.sub = 0; res.clear = true; if (o.onAt) o.onAt(res.at, 0); $('.top').style.visibility = 'hidden'; me = 'joy'; draw(); say(res.at === 1 ? 'u1' : hit ? 'y1' : 'y2'); await run(1300, function (k) { A.gb.style.transform = 'translateY(' + -26 * Math.abs(Math.sin(k * 9)) + 'px)'; }); await heard(); over();
     })().catch(function (e) { console.error(e); over(); });
