@@ -2213,7 +2213,7 @@ header #mateQ{margin:0}   /* 余白のない幅（スマホ）では、いつも
   $('revealBtn').onclick=function(){ var touch=('ontouchstart' in window) && swipeOn(); $('swipeHint').classList.toggle('hidden', !touch); document.querySelector('#ansBox .ans').classList.toggle('tri', touch && S.view==='ask'); $('revealBtn').classList.add('hidden'); $('ansBox').classList.remove('hidden'); tpShow(false); loadRelated(cur());
     if (!document.body.classList.contains('kb')) ansScroll(); if (HF.on) hfAnswer(); if (window.tmReveal) tmReveal(); };
 
-  function send(job){
+  function send(job){ if (job.D){ return dueSend(job); }   // 練習の「復」の記録・取り消し
     if (!job.uid) job.uid=Date.now().toString(36)+Math.random().toString(36).slice(2,7);
     if (job.card && cur()===job.card && !memoDirty(job.card)) job.card._touched=false;   // ⑮：送る時点で欄が書きかけでなければ、触った印を下ろす
     var flyT=job.type==='grade'?(job.payload&&typeof job.payload.memo==='string'?job.payload.memo:null):job.memo, flyC=job.card; if (flyC && flyT!=null){ (flyC._fly=flyC._fly||[]).push(String(flyT)); }
@@ -2249,7 +2249,7 @@ header #mateQ{margin:0}   /* 余白のない幅（スマホ）では、いつも
   function sfWrite(a){ function w(){ try{ if (a.length) localStorage.setItem('qa_failed',JSON.stringify(a)); else localStorage.removeItem('qa_failed'); return true; }catch(e){ return false; } }
     return !!(w() || freeCaches(w)); }   // 回答の控えはゲームより先に空きを取り戻す（🛠#48）。書けたら true
   function sfLost(){ if (S.sfNg && !S.failed.length && !S.pending) S.sfNg=false; return !!S.sfNg; }   // 控えを残せなかった回答がある間は立てたまま。下ろすのは、未保存も送信中も0になったときだけ
-  function keepFailed(){ var a=S.failed.map(function(x){ var j=x.job; return {type:j.type, sid:j.sid||(S.sess&&S.sess.sid)||'', idx:j.idx, ref:j.card&&j.card.ref, payload:j.payload, memo:j.memo, base:j.base, uid:j.uid, fmt:372, q:j.card&&String(j.card.q||'').slice(0,30)}; });
+  function keepFailed(){ var a=S.failed.map(function(x){ var j=x.job; return {type:j.type, sid:j.sid||(S.sess&&S.sess.sid)||'', idx:j.idx, ref:j.card&&j.card.ref, payload:j.payload, memo:j.memo, base:j.base, uid:j.uid, nx:j.nx, fmt:372, q:j.card&&String(j.card.q||'').slice(0,30)}; });
     var keys={}; a.forEach(function(x){ keys[sfKey(x)]=1; });
     var ok=sfWrite(sfRead().filter(function(x){ return !keys[sfKey(x)]; }).concat(a)); if (!ok) S.sfNg=true; }
   function sfDone(job){ var k=sfKey({uid:job.uid, type:job.type, sid:job.sid||'', idx:job.idx, ref:job.card&&job.card.ref}); var a=sfRead(), b=a.filter(function(x){ return sfKey(x)!==k; }); if (b.length!==a.length) sfWrite(b); }
@@ -2266,6 +2266,11 @@ header #mateQ{margin:0}   /* 余白のない幅（スマホ）では、いつも
         if (x.type==='grade' && x.fmt!==372 && x.payload && typeof x.payload.memo==='string'){   // v3.71以前の判定の控え：メモの比べる元が当てにならないので、判定だけ送り、メモは確認用に残す
           var pl={}; for (var k0 in x.payload) pl[k0]=x.payload[k0]; var om=pl.memo; pl.memo=null; delete pl.base;
           return api('answer',x.sid,x.idx,x.ref,pl).then(function(){ ok++; left.push({type:'memo',ref:x.ref,memo:om,q:x.q,uid:x.uid}); why.push('判定は保存。前の版のメモは自動では送りません（中身を見て確認してください）'); },function(e){ ng++; left.push(x); why.push(errMsg(e)); }); }
+        if (x.type==='due' || x.type==='dueundo'){   // 練習の「復」：取り消し→記録の順を守る。シートの次回日が先に進んでいれば記録済み
+          var xi=x.ref&&(x.ref.id||x.ref.row), wait=left.some(function(y){ return y.type==='dueundo' && y.ref && (y.ref.id||y.ref.row)===xi; });
+          if (wait){ ng++; left.push(x); why.push('先に、前の取り消しを送ります'); return; }
+          var go=x.type==='due'?dueApi(x.uid,['answer','',x.idx,x.ref,x.payload]):dueNow({ref:x.ref}).then(function(n){ return n && x.nx && n.next!==x.nx?null:dueApi(x.uid,['undoLast','',x.idx,x.ref&&x.ref.id||'']); });
+          return go.then(function(){ ok++; },function(e){ if (x.type==='dueundo' && /取り消せる回答がありません/.test(String(e&&e.message||e))){ ok++; return; } ng++; left.push(x); why.push(errMsg(e)); }); }
         if (x.type!=='grade' && x.base==null){ ng++; left.push(x); why.push('比べる元が無い古い控えなので自動では送りません（中身を見てコピーしてください）'); return; }
         var call=x.type==='grade'?api('answer',x.sid,x.idx,x.ref,x.payload):api('saveMemo',x.ref,x.memo,x.base);
         return call.then(function(r){
@@ -2277,8 +2282,9 @@ header #mateQ{margin:0}   /* 余白のない幅（スマホ）では、いつも
       .then(function(){ var sent={}; a.forEach(function(x){ if (left.indexOf(x)<0) sent[sfKey(x)]=1; }); var keepNew=left.filter(function(x){ return a.indexOf(x)<0; }); sfWrite(sfRead().filter(function(x){ return !sent[sfKey(x)]; }).concat(keepNew));   // v3.41：送れた分だけ消す（そのあいだに増えた分は残す）
         // v2.33：失敗した理由を出す。送れない分は消さずに残し、中身を見てコピーできるようにする
         S.sfBusy=false; S.sfWhy=left.length?(why[why.length-1]||'不明'):''; banner(''); checkStoredFailed();
-        toast('再送しました：'+ok+'件'+(ng?'（失敗 '+ng+'件）':'')); load(); }); }; }
-  function sfShow(list){ var h=list.map(function(x,i){ var t=x.type==='grade'?('判定：'+((x.payload&&x.payload.result)||'')+(x.payload&&x.payload.memo?'\n\n学習メモ：\n'+x.payload.memo:'')):('学習メモ：\n'+(x.memo||''));
+        toast('再送しました：'+ok+'件'+(ng?'（失敗 '+ng+'件）':'')); load(); }); };
+    if (!S.sfAuto && a.every(function(x){ return x.type==='due' || x.type==='dueundo'; })){ S.sfAuto=1; $('sfSend').click(); } }   // 「復」の記録だけなら、開いた時に1回は自動で送る
+  function sfShow(list){ var h=list.map(function(x,i){ var t=x.type==='dueundo'?'復習の記録の取り消し':(x.type==='grade'||x.type==='due')?((x.type==='due'?'復習の':'')+'判定：'+((x.payload&&x.payload.result)||'')+(x.payload&&x.payload.memo?'\n\n学習メモ：\n'+x.payload.memo:'')):('学習メモ：\n'+(x.memo||''));
       return '<div style="margin-top:8px"><div class="muted">'+(i+1)+'. '+esc((x.ref&&(x.ref.id||''))+' '+(x.q||''))+'</div><textarea readonly style="width:100%;min-height:120px">'+esc(t)+'</textarea><button class="small" data-sfc="'+i+'" data-nobusy>📋 コピー</button></div>'; }).join('');
     var box=$('sfBody'); if(!box) return; box.innerHTML=h;
     box.querySelectorAll('[data-sfc]').forEach(function(b){ b.onclick=function(){ var ta=b.previousElementSibling; ta.select(); try{ (navigator.clipboard?navigator.clipboard.writeText(ta.value):Promise.reject()).then(function(){ toast('コピーしました'); },function(){ document.execCommand('copy'); toast('コピーしました'); }); }catch(e){ document.execCommand('copy'); } }; }); }
@@ -2353,14 +2359,53 @@ header #mateQ{margin:0}   /* 余白のない幅（スマホ）では、いつも
       if (S.view==='busy'){ S.view='ask'; errNote('判定のあと', '次の問題を表示できませんでした（'+(S.pos+1)+'問目）'); try{ render(); }catch(e){} } },8000); }
   // v2.55：練習で解いた問題のうち、予定日（次回テスト日）が今日以前のものは、本当の復習として記録する（本人の選択 2026-12-13）
   function isDue(c){ return c && !c.first && !c.missing && /^\d{4}\/\d{2}\/\d{2}$/.test(c.next||'') && c.next<=todayStr(); }
-  function dueRec(c, r){ if (!isDue(c) || (S.local && (S.local.zr || S.local.ls) && !c._rev)) return; var AJ=S.answered, P=S.pos;   // v3.19：ずらしの「復」は本当の復習として記録   // v2.98：音声のセットは本当の復習に記録しない
+  // 2026-12-29（全体レビュー2番）：送れなかった「復」は端末に控えて送り直す。「戻る」の取り消しは、送信の返事を待ってから行う（返事の前に戻ると、記録だけ残っていた）
+  //   同じ問題の「記録→取り消し→記録」は、問題ごとの列（DUE）で必ず順番に送る。st：wait 送る前／send 送信中／ok 記録済み／skip 記録の対象外／fail 控えた／gone 取り消した
+  var DUE={};
+  function dueKey(c){ var f=c&&c.ref||{}; return (f.s||'')+'|'+(f.id||f.row||(c&&c.id)||''); }
+  function dueChain(k, fn){ var p=(DUE[k]||Promise.resolve()).then(fn).catch(function(e){ console.log(e); }); DUE[k]=p; p.then(function(){ if (DUE[k]===p) delete DUE[k]; }); return p; }
+  function dueApi(rid, args){ S.ridNext=rid; try{ return api.apply(null,args); }finally{ S.ridNext=''; } }   // 送り直しても同じ受付番号（サーバーが覚えている10分は二重に記録しない）
+  function dueRec(c, r){ if (!c || c.first || c.missing || (S.local && (S.local.zr || S.local.ls) && !c._rev)) return;   // v3.19：ずらしの「復」は本当の復習として記録   // v2.98：音声のセットは本当の復習に記録しない
       // ずらし復習の2・3回目は記録しない（1回目で記録済み）
-    api('answer','',S.pos,c.ref,{result:r, conf:'', basis:'', cause:'', memo:null, due:true}).then(function(res){
-      if (!res || res.skipped) return;
-      if (AJ[P]) AJ[P].due={ref:c.ref, prev:{streak:c.streak, lastAt:c.lastAt, lastJudge:c.lastJudge, next:c.next}};   // v3.41：練習で「戻る」したら、この記録も取り消す
-      c.streak=res.streak; c.lastAt=res.lastAt; c.lastJudge=res.judge; c.next=res.next; countToday(c,1,'review'); S.dueN=(S.dueN||0)+1;
-      toast('予定日が来ていたので復習として記録：'+res.judge+(res.next?'　次回 '+res.next:'')); })
-    .catch(function(e){ toast('復習の記録を送れませんでした：'+errMsg(e)); }); }
+    if (!isDue(c) && !DUE[dueKey(c)]) return;
+    var D={uid:newRid(), st:'wait'}; if (S.answered[S.pos]) S.answered[S.pos].due=D;   // v3.41：練習で「戻る」したら、この記録も取り消す
+    dueSend({type:'due', uid:D.uid, D:D, card:c, idx:S.pos, payload:{result:r, conf:'', basis:'', cause:'', memo:null, due:true}}); }
+  function dueFail(j, e, quiet){ j.net=!!(e&&(e.net||e.timeout)); var had=S.failed.length; S.failed.push({job:j,msg:''}); keepFailed(); S.failed[S.failed.length-1].msg=errMsg(e); status(); if (!quiet || !had) showFailed(); }
+  function dueHeld(k){ return S.failed.some(function(x){ return x.job.type==='dueundo' && dueKey(x.job.card)===k; }); }   // 前の取り消しがまだ送れていない
+  function dueSend(j){ var c=j.card, D=j.D, k=dueKey(c); S.pending++; status();
+    return dueChain(k, function(){
+      if (j.type==='dueundo') return dueUndo(j);
+      if (D.cancel){ D.st='gone'; return; }
+      if (!isDue(c)){ D.st='skip'; sfDone(j); return; }
+      if (dueHeld(k)){ D.st='fail'; dueFail(j, new Error('先に、前の取り消しを送ります')); return; }
+      D.st='send';
+      return dueApi(j.uid,['answer','',j.idx,c.ref,j.payload]).then(function(res){ sfDone(j);
+        if (!res || res.skipped){ D.st='skip'; if (res && res.next) c.next=res.next; return; }
+        D.st='ok'; D.nx=res.next; D.prev={streak:c.streak, lastAt:c.lastAt, lastJudge:c.lastJudge, next:c.next};
+        if (D.cancel) return dueUndo(dueUndoJob(D,c,j.idx));
+        c.streak=res.streak; c.lastAt=res.lastAt; c.lastJudge=res.judge; c.next=res.next; countToday(c,1,'review'); D.cnt=true; S.dueN=(S.dueN||0)+1;
+        toast('予定日が来ていたので復習として記録：'+res.judge+(res.next?'　次回 '+res.next:'')); },
+      function(e){ if (D.cancel) return dueLook(D,c,j.idx); D.st='fail'; dueFail(j, e, j.quiet); });
+    }).then(function(){ S.pending--; status(); }); }
+  function dueUndoJob(D,c,idx){ return {type:'dueundo', uid:newRid(), D:D, card:c, idx:idx, nx:D.nx, payload:null}; }
+  function dueNow(c){ return api('getCardsByRefs',[c.ref]).then(function(r){ var a=Array.isArray(r)?r:(r&&r.cards)||[]; return a[0]&&!a[0].missing?a[0]:null; }); }
+  // 送れなかった記録の取り消し：返事が来なかっただけで記録されていることがあるので、シートの次回日を見て、記録されていたら取り消す
+  function dueLook(D,c,idx){ return dueNow(c).then(function(n){ if (!n || !n.next || n.next===c.next || n.next<=todayStr()){ D.st='gone'; return; }
+      D.st='ok'; D.nx=n.next; D.prev={streak:c.streak, lastAt:c.lastAt, lastJudge:c.lastJudge, next:c.next}; return dueUndo(dueUndoJob(D,c,idx)); },function(){ D.st='gone'; }); }
+  function dueUndo(j){ var c=j.card, D=j.D;
+    var back=function(){ Object.assign(c, D.prev); if (D.cnt){ D.cnt=false; countToday(c,-1,'review'); S.dueN=Math.max(0,(S.dueN||0)-1); } };
+    var pre=j.re?dueNow(c).then(function(n){ return !!(n && j.nx && n.next!==j.nx); }):Promise.resolve(false);   // 送り直しのとき：もう取り消せていたら何もしない（前の日の記録まで消さない）
+    return pre.then(function(done){ return done?null:dueApi(j.uid,['undoLast','',j.idx,c.ref&&c.ref.id||'']); })
+      .then(function(){ back(); D.st='gone'; sfDone(j); toast('復習の記録も取り消しました'); },
+        function(e){ back(); if (/取り消せる回答がありません/.test(String(e&&e.message||e))){ D.st='gone'; sfDone(j); return; } j.re=true; dueFail(j, e, j.quiet); }); }
+  function dueCancel(D,c,idx){ D.cancel=true; var n=S.failed.length;
+    if (D.st==='fail'){ S.failed=S.failed.filter(function(x){ return x.job.D!==D; }); sfDone({type:'due',uid:D.uid}); if (S.failed.length!==n){ if ($('resend')) showFailed(); status(); } dueChain(dueKey(c), function(){ return dueLook(D,c,idx); }); }
+    else if (D.st==='ok') dueSend(dueUndoJob(D,c,idx)); }   // wait・send は、返事が来てから dueSend の中で取り消す
+  // 電波が戻ったら、送れなかった「復」を自動で送り直す（通信の失敗だけ。10回まで）
+  function dueRetry(){ if (navigator.onLine===false || S.pending || S.sfBusy) return; var a=S.failed.filter(function(x){ var j=x.job; return j.D && (j.net || dueHeld(dueKey(j.card))) && (j.tries||0)<10; }); if (!a.length) return;
+    S.failed=S.failed.filter(function(x){ return a.indexOf(x)<0; }); if (!S.failed.length && $('resend')) banner('');
+    a.forEach(function(x){ x.job.tries=(x.job.tries||0)+1; dueSend(x.job); }); }
+  window.addEventListener('online',function(){ setTimeout(dueRetry,1500); }); setInterval(dueRetry,90000);
   // ---------- 続けやすくする工夫（v2.10）：5問ごとの区切り・連続正解・ときどきの当たり ----------
   function funOn(){ try{ return localStorage.getItem('qa_fun')!=='0'; }catch(e){ return true; } }
   function luckOn(){ try{ return localStorage.getItem('qa_luck')==='1'; }catch(e){ return false; } }
@@ -3110,9 +3155,7 @@ header #mateQ{margin:0}   /* 余白のない幅（スマホ）では、いつも
     S.pos--; S.autoRedo=S.answered[S.pos]?S.pos:null; render(); };   // v2.18：戻ったら確認なしで判定を取り消し、もう一度判定する
   function redo(){
     var pos=S.pos, past=S.answered[pos];
-    if ((S.local || S.sess.mode==='practice') && past.due && !past.dueUndone){ past.dueUndone=true; var dc=S.cards[pos]||{};   // v3.41：予定日が来ていて本当の復習に記録した分を先に取り消す
-      api('undoLast','',pos,past.due.ref&&past.due.ref.id||'').then(function(){ Object.assign(dc, past.due.prev); countToday(dc,-1,'review'); toast('復習の記録も取り消しました'); })
-        .catch(function(e){ toast('復習の記録は取り消せませんでした：'+errMsg(e)); }); }
+    if ((S.local || S.sess.mode==='practice') && past.due && !past.due.cancel) dueCancel(past.due, S.cards[pos]||{}, pos);   // v3.41：予定日が来ていて本当の復習に記録した分も取り消す（返事の前なら、返事を待ってから）
     if (S.local || S.sess.mode==='practice'){ var t=S.local?S.local.tally:S.sess.res; if(t[past.judge]) t[past.judge]--; delete S.answered[pos]; rqAdd(S.cards[pos],'取消');
       if (S.local){ var pc=S.cards[pos]||{}; api('pracCount',pc.subj||'',past.judge,-1).then(pracGot).catch(function(){}); }
       if (!S.local) api('practiceMark',S.sess.sid,pos,'').then(pracGot).catch(function(){}); render(); return; }
