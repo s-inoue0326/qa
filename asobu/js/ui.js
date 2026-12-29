@@ -735,7 +735,7 @@
     function tc(w) { return { wr: w, miss: a.miss, next: function (z) { z.x.sub = 'pk'; z.x.step = z.id; a.swap(z.x); return tc(false); } }; }
     async function run() {
       if (a.from && !a.w && !await maeHow(cmd, { x: a.from })) return null; if (me !== scene) return null;
-      var r = await quizBox(cmd, { sub: 'pk', step: q.step, x: q, tc: tc(a.w), kaku: true, rei: a.again > 1, quit: !a.duo, alt: a.duo ? '対戦を やめる' : '', head: a.again ? 'もう一度' : hwOn() ? '宿題の問題' : '紙の問題', done: function (r) { var e = C.subDone(s, r, today()), m = a.marks.slice(); save(); m[a.at] = r.right ? 1 : 2; row(m); if (r.right) T.anim($$('.lk i', o)[a.at], [{ transform: 'translateY(-26px) scale(1.6)' }, { transform: 'none' }], 450); return { exp: e, say: r.right ? '正解！ 前へ 進むよ' : 'できた！', ms: 800 }; } });
+      var r = await quizBox(cmd, { sub: 'pk', step: q.step, x: q, tc: tc(a.w), kaku: true, rei: a.again > 1, quit: !a.duo, alt: a.duo ? 'やめる' : '', head: a.again ? 'もう一度' : hwOn() ? '宿題の問題' : '紙の問題', done: function (r) { var e = C.subDone(s, r, today()), m = a.marks.slice(); save(); m[a.at] = r.right ? 1 : 2; row(m); if (r.right) T.anim($$('.lk i', o)[a.at], [{ transform: 'translateY(-26px) scale(1.6)' }, { transform: 'none' }], 450); return { exp: e, say: r.right ? '正解！ 前へ 進むよ' : 'できた！', ms: 800 }; } });
       return r ? { ok: !!r.right } : null;
     }
     document.body.appendChild(o); row(a.marks); if (!a.duo) Tochu.mamoru(o, '[data-z]');
