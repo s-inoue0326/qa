@@ -14,7 +14,7 @@
       if (busy) return Promise.resolve(false); busy = true; var t0;
       return noru(kind, land, ctx).then(function () { return new Promise(function (ok) { t0 = now(); d.n[land] = (d.n[land] || 0) + 1; if (o.save) o.save(); W = land; root.Tochi.now.tabi(land, { onHome: ok }); }); })
         .then(function () { add(land, (now() - t0) / 1000); t0 = null; return noru(kind, 'ie', ctx); })
-        .then(function () { return true; }, function (e) { if (root.console) root.console.error(e); return false; }).then(function (r) { if (t0) add(land, (now() - t0) / 1000); if (W) root.Tochi.now.tabi(null); W = null; busy = false; return r; });
+        .then(function () { return true; }, function (e) { if (root.console) root.console.error(e); return false; }).then(function (r) { if (t0) add(land, (now() - t0) / 1000); var L = W; W = null; return Promise.resolve(L && root.Tochi.now && root.Tochi.now.tabi(null)).then(function () { busy = false; return r; }); });   // 家に着くまで待つ（待たないと、家の側が もう一度もどそうとする）
     }
     api = {
       ekiTick: function (ctx, dt) { if (!deai && root.TochiDeai) deai = root.TochiDeai.make({ T3: ctx.T3, scene: ctx.scene, part: o.part, x: o.ekiAt[0], y: o.ekiAt[1], z: o.ekiAt[2], ry: o.ekiAt[3], ok: !!d.ok, still: o.still, snd: ctx.snd, msg: ctx.msg, on: function () { d.ok = 1; if (o.save) o.save(); } }); if (deai) deai.tick(dt, ctx.player); },

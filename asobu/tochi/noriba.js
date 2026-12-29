@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   // AT＝ボタンが出る まん中 [x, z, 近さ]、ROBO＝駅で すわっているロボットの場所 [x, y, z, 向き]、OK＝帰ってきて立つ所
-  var EKI = [5, -37], KUKO = [52, -36], AT = { eki: [24.5, -33.5, 3.2], kuko: [58, -37.5, 4] }, ROBO = [24.5, 1, -34.2, 0], AREA = [37, -45, 86, -29];
+  var EKI = [5, -37], KUKO = [52, -36], AT = { eki: [24.5, -33.5, 3.2], kuko: [57, -30, 3.6] }, ROBO = [24.5, 1, -34.2, 0], AREA = [37, -45, 86, -29];
   function eki(p) {                                                              // x 0〜27・z 0〜5。z 0〜1＝線路、2〜4＝ホーム（1段。歩いて上がれる）
     var x, y, z; for (x = 0; x < 28; x++) for (z = 2; z < 5; z++) p(x, 0, z, z === 2 ? 'c_ki' : 'ishidatami'); for (x = 1; x < 16; x += 7) for (y = 1; y < 5; y++) { p(x, y, 4, 'shiro'); p(x, y, 2, 'shiro'); }
     for (x = 0; x < 17; x++) for (z = 1; z < 6; z++) p(x, 5, z, z === 1 || z === 5 || x === 0 || x === 16 ? 'shiro' : 'kawarab'); [[4, 'isu'], [5, 'isu'], [11, 'isu'], [12, 'isu']].forEach(function (q) { p(q[0], 1, 3, q[1]); }); p(3, 1, 3, 'ueki'); p(13, 1, 3, 'ueki'); p(18, 1, 2, 'gaitou'); p(26, 1, 2, 'gaitou');

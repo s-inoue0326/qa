@@ -1,6 +1,7 @@
 // 旅先の土地（本人 12-29「世界を全部つなぐ・ブロックをこわせる・国ごとの変わった材料」）の計算だけ。土地の形と話は TochiTabi.LAND（tabi.js）、行き来と絵は tochi.js
 //  土地は 家と同じ 32×32×18。毎回 LAND.fill で同じ形を作り、ほった所だけ 記録から当て直す。ふつうの土や石は ほっても ふえない（ただで集まる道を作らない）
 //  光る物は 1日に n1 こ。問題を1つ解くと 取れて、per こ もらえる。おみやげ（gift）は、その日に その土地で1問でも解いて 帰った時に 1日1回
+//  land.keep＝光る物の所を 光る石に かえず、その土地の石や木のまま残す（光るわくは 土地の側が付ける。取っても 穴があかない）
 //  記録 rec＝{ v: 土地の版, u: ほった所, day: 光る物の日, l: [取った物の番号], g: おみやげの日 }
 (function (root) {
   'use strict';
@@ -19,14 +20,14 @@
   function make(C, land, rec, day, rule) {
     rec = rec || {}; var o = Object.create(rule || null), w, X, ore = [], dug = null, v = land.v || 1, i, n = C.W * C.H * C.D; Object.defineProperty(o, 'fill', { value: function () {} }); w = C.make(null, o); land.fill(w, C);
     if (rec.u && rec.v === v) dug = C.unpack(rec.u); if (!dug) dug = new Uint16Array(n); if (rec.day !== day) { rec.day = day; rec.l = []; }
-    var at = today(spots(C, w, land), land.n1, day); for (i = 0; i < n; i++) if (dug[i]) w.a[i] = 0; at.forEach(function (p, i) { if (rec.l.indexOf(i) < 0) { ore.push({ i: i, at: p }); w.a[(p[1] * C.D + p[2]) * C.W + p[0]] = C.KEY.n_hikari.id * 4; } }); w.nature(0, 0, 0, w.a[0]);
+    var at = today(spots(C, w, land), land.n1, day); for (i = 0; i < n; i++) if (dug[i]) w.a[i] = 0; at.forEach(function (p, i) { if (rec.l.indexOf(i) < 0) { ore.push({ i: i, at: p }); if (!land.keep) w.a[(p[1] * C.D + p[2]) * C.W + p[0]] = C.KEY.n_hikari.id * 4; } }); w.nature(0, 0, 0, w.a[0]);
     function hole(x, y, z) { dug[(y * C.D + z) * C.W + x] = 1; w.nature(x, y, z, 0); }
     X = { W: w, land: land, rec: rec, ore: ore };
     X.gem = function (x, y, z) { return ore.filter(function (g) { return g.at[0] === x && g.at[1] === y && g.at[2] === z; })[0] || null; };
-    X.can = function (x, y, z) { return x >= 0 && z >= 0 && x < C.W && z < C.D && y < C.H && soft(w.info(x, y, z), y); };
+    X.can = function (x, y, z) { return x >= 0 && z >= 0 && x < C.W && z < C.D && y < C.H && !X.gem(x, y, z) && soft(w.info(x, y, z), y); };
     X.dig = function (l) { var r = []; l.forEach(function (p) { if (!X.can(p[0], p[1], p[2])) return; r.push({ at: p, id: w.id(p[0], p[1], p[2]) }); hole(p[0], p[1], p[2]); }); return r; };
     // 光る物を取った（問題を解いた後に 呼ぶ）。もらえる物を返す
-    X.take = function (g) { if (rec.l.indexOf(g.i) >= 0) return null; rec.l.push(g.i); ore.splice(ore.indexOf(g), 1); hole(g.at[0], g.at[1], g.at[2]); return { k: land.ore, n: land.per }; };
+    X.take = function (g) { if (rec.l.indexOf(g.i) >= 0) return null; rec.l.push(g.i); ore.splice(ore.indexOf(g), 1); if (!land.keep) hole(g.at[0], g.at[1], g.at[2]); return { k: land.ore, n: land.per }; };
     X.gift = function () { if (!land.gift || !rec.l.length || rec.g === day) return null; rec.g = day; return { k: land.gift.k, n: land.gift.n }; };
     X.save = function () { rec.v = v; rec.u = C.pack(dug); return rec; }; return X;
   }
