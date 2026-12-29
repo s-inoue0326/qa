@@ -62,7 +62,7 @@
   // 見る向き：a＝まわした角度（0〜。ラジアン。途中の角度でも描ける）、tilt＝0 ななめから〜1 まうえから、lift＝下のボタンの分だけ しき地を上げる高さ、left・right＝左のボタンと 右の みほんの分だけ あける幅、hi＝見本の高さ（小さなわくに大きく描く）。cells はいつも もとの向きで持ち、描くときだけ回す
   function geo(w, h, v) {
     v = v || {}; var L = v.left || 0, T = v.top || 0; w -= (v.right || 0) + L; h -= T + (v.bottom || 0); var m = v.tilt || 0, a = v.a || 0, R = 4.3 + (v.hi || 5.1), u = Math.min(w / 8.6, h / R), k = Math.min(w, h) / 8.8, y0 = h - u * 2.7 - Math.max(0, Math.min(v.lift || 0, h - u * R)) - (v.hi ? (h - u * R) / 2 : 0), mix = function (p, q) { return p + (q - p) * m; };
-    return { u: mix(u, k), ox: L + w / 2, oy: T + mix(y0, h / 2), ch: u * 1.02 * (1 - m), sy: mix(0.5, 1), top: m > 0.99, c: Math.cos(a), s: Math.sin(a) };   // oy＝しき地のまん中
+    return { u: mix(u, k), ox: L + w / 2, oy: T + mix(y0, h / 2), ch: u * 1.02 * (1 - m), sy: mix(0.5, 1), top: m > 0.6, c: Math.cos(a), s: Math.sin(a) };   // oy＝しき地のまん中
   }
   // みほんの札（smp）と ボタン（tn・tp）の下に しき地が かくれないように、あける はば。上か右の、しき地が大きくなる方をあける
   function room(can, smp, tn, tp, mark) {   // mark＝「まえ・よこ」の字を ボタンの上に出す
@@ -103,7 +103,7 @@
     function side(far) { if (!v.mark) return; var n = near(q); [['まえ', 2, 5, n[1]], ['よこ', 5, 2, n[0]]].forEach(function (m) { if ((m[3] < 0) !== far) return; var p = pos(q, m[1], m[2], -0.3); g.font = '700 ' + Math.max(13, q.u * 0.5) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 5; g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.fillStyle = '#b85400'; g.strokeText(m[0], p[0], p[1]); g.fillText(m[0], p[0], p[1]); var e = pos(q, m[1] > 4 ? 4.15 : 2, m[2] > 4 ? 4.15 : 2, -0.3), f = pos(q, 2, 2, -0.3), l = Math.hypot(f[0] - e[0], f[1] - e[1]), X = (f[0] - e[0]) / l, Y = (f[1] - e[1]) / l, z = q.u * 0.42; g.beginPath(); g.moveTo(e[0], e[1]); g.lineTo(e[0] - (X + Y * 0.45) * z, e[1] - (Y - X * 0.45) * z); g.lineTo(e[0] - (X - Y * 0.45) * z, e[1] - (Y + X * 0.45) * z); g.closePath(); g.stroke(); g.fill(); }); }   // 矢印は しき地を さす
     side(true);
     l.forEach(function (p) { cells.filter(function (c) { return c[0] === p[0] && c[1] === p[1]; }).sort(function (a, b) { return a[2] - b[2]; }).forEach(function (c) { cube(g, q, c[0], c[1], c[2], fix[c.join()] ? '#b3ada3' : COL[type][0]); }); }); side(false);
-    if (q.top) { g.fillStyle = '#fff'; g.strokeStyle = '#2b2340'; g.lineWidth = q.u * 0.22; g.lineJoin = 'round'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 ' + q.u * 0.9 + 'px sans-serif'; for (x = 0; x < 4; x++) for (y = 0; y < 4; y++) { var n = cells.filter(function (c) { return c[0] === x && c[1] === y; }).length, m = pos(q, x + 0.5, y + 0.5, 0); if (n) { g.strokeText(n, m[0], m[1]); g.fillText(n, m[0], m[1]); } } }   // まうえからは、つんだ数を出す
+    if (q.top) { g.fillStyle = '#fff'; g.strokeStyle = '#2b2340'; g.lineWidth = q.u * 0.22; g.lineJoin = 'round'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 ' + q.u * 0.9 + 'px sans-serif'; for (x = 0; x < 4; x++) for (y = 0; y < 4; y++) { var n = cells.filter(function (c) { return c[0] === x && c[1] === y; }).length, m = pos(q, x + 0.5, y + 0.5, n); if (n) { g.strokeText(n, m[0], m[1]); g.fillText(n, m[0], m[1]); } } }   // まうえからは、つんだ数を出す
     if (v.gh) ghost(g, q, v.gh, COL[type][0]);
     if (done && cells.length) {          // できあがり：いちばん手前のブロックに とびら、いちばん上に はた
       var f = cells.filter(function (c) { return c[2] === 0; }).sort(function (a, b) { return (b[0] + b[1]) - (a[0] + a[1]); })[0], hid = cells.some(function (c) { return c[2] === 0 && c[0] === f[0] && c[1] === f[1] + 1; });
