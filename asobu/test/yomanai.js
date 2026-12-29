@@ -49,6 +49,7 @@ sv.once('listening', async () => {
         }
       }
       is(key + '・' + id + '：字を読む・打つ・書く問題が出ない', await X.bad(), []);
+      if (id === l[0] && await p.evaluate(() => !!Mini.now)) { await p.evaluate(() => { Mini.now.ask0({ k: 'x', q: 'どれ？', a: 'やま', c: ['やま', 'かわ', 'そら', 'うみ'] }); }); await p.waitForSelector('.qd [data-z]'); await p.evaluate(() => document.querySelector('.qd [data-z]').click()); is(key + '・' + id + '：問いの「やめる」で、一覧へもどる', await X.yes('.mi-hub', 15000), true); }
       await p.evaluate(() => { if (Mini.now) Mini.now.hub(); }); if (!await X.yes('.mi-hub', 20000)) return no(key + '・' + id + '：一覧へもどる', false);
     }
   });

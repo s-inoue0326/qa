@@ -162,7 +162,8 @@
   async function morning() { if (busy) return; busy = true; try { for (var i = 0; i < 3 && MODE !== 'cam' && await keep() === true; i++) if (!await reach()) await wait(3000); else { root.location.reload(); await wait(9000); break; } } catch (e) { console.error(e); } finally { busy = false; } hide(); }
   function calm(hard) { if (hard) return true; if (finger) return false; var q = Date.now() - touched; return O && O.ready ? O.ready(q) : q > 20000; }
   function tick() {
-    if (D.hidden) return; var s = st(), f = free(); paint(s.dark); if (s.left > 0 || f) { if (on && !f && now() >= shown && (kind === 'yoru' || Math.floor((now() + JST) / DAY) !== day)) return void morning(); hide(); if (!f) K.soon.forEach(function (m, i) { var k = s.stop + '_' + i; if (s.left <= m * MIN && !told[k] && !D.querySelector('.kr,.kre')) { told[k] = 1; if (!(K.soon[i + 1] && s.left <= K.soon[i + 1] * MIN)) soon(i, s.then); } }); return; }   // .kr・.kre＝持ち方のお知らせと目の休憩（shisei.js）。出ている間は待って、閉じてから知らせる
+    if (D.hidden) return; var s = st(), f = free(); paint(Math.max(s.dark, root.Rimocon && Rimocon.dusk ? Rimocon.dusk() : 0));   /* 親が入れた終わりの前も、夕焼けにする（owari.js） */
+    if (s.left > 0 || f) { if (on && !f && now() >= shown && (kind === 'yoru' || Math.floor((now() + JST) / DAY) !== day)) return void morning(); hide(); if (!f) K.soon.forEach(function (m, i) { var k = s.stop + '_' + i; if (s.left <= m * MIN && !told[k] && !D.querySelector('.kr,.kre')) { told[k] = 1; if (!(K.soon[i + 1] && s.left <= K.soon[i + 1] * MIN)) soon(i, s.then); } }); return; }   // .kr・.kre＝持ち方のお知らせと目の休憩（shisei.js）。出ている間は待って、閉じてから知らせる
     if (on) { if (s.why !== kind || s.next !== shown) show(false); if (box && !box.isConnected) H.appendChild(box); still(true); if (dirty && Date.now() >= retry) leave(); return; } if (!busy && !D.querySelector('.yrd') && calm(Math.min(-s.left, Date.now() - chg) >= K.hard * MIN)) lock();
   }
 
