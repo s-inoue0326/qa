@@ -235,7 +235,7 @@
     function forward(o, l, then) {
       later(function () { if (mode !== 'ask' || !o.isConnected) return then(); want1 = share(l); o.classList.add('mi'); var c = document.createElement('div'); c.className = 'rc-up rc-out noruby'; c.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 12h5v9h8v-9h5z" fill="#ffe14d" stroke="#2b2340" stroke-width="2" stroke-linejoin="round"/></svg><b></b>'; o.appendChild(c); up(); beep(330, 0.7, 0.05, 880); later(then, 1350); }, 450);
     }
-    function up() { var b = $('.rc-up b'), k = g && g.me && g.me.rank; if (b && k && b.dataset.v !== String(k)) { var first = !b.dataset.v; b.dataset.v = k; b.innerHTML = k + '<small>' + (small ? 'い' : '位') + '</small>'; if (!first) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); snd('dodge'); } } }
+    function up() { var b = $('.rc-up b'), k = g && g.me && g.me.rank; if (b && k && b.dataset.v !== String(k)) { var first = !b.dataset.v; b.dataset.v = k; b.innerHTML = k + '<small>' + (small ? 'い' : '<ruby>位<rt>い</rt></ruby>') + '</small>'; if (!first) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); snd('dodge'); } } }
     // ---- 走る前の問題の途中を残す（本人 2026-12-28「間違えて戻るを押しちゃうと、またゼロからになっちゃう」）----
     // 問題を出した時と答えた時に、その場で store へ。次に始めた時は、同じ問題から続き。日が変わるか、本番のレースが始まったら消す。カップ戦は別に残す（何レース目か・前のレースの答えも）
     function day() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
@@ -276,8 +276,8 @@
         if (k === '消す') V[at] = V[at].slice(0, -1); else if (V[at].length < 6 && !(k === '.' && (!V[at] || V[at].indexOf('.') >= 0))) V[at] = V[at] === '0' && k !== '.' ? k : V[at] + k; draw(); }, ks = box.querySelectorAll('[data-y]');
       if (window.Osu) Osu.on(ks, tap1, function (b) { return b === ok && !b.dataset.nx; }); else ks.forEach(function (b) { b.onclick = function () { tap1(b); }; }); draw();   // 指が重なっても、少しずれても入る（../js/osu.js）
     }
-    // 問題のあいだに「もどる」を押した時：たしかめてから 選ぶ画面へ。答えた分は store に残っている。stay＝「つづける」で もとの画面 o にもどった時
-    function away(o, stay) { o.remove(); sure(function () { now = null; back = false; gen++; home(); }, function () { off(); el.appendChild(o); stay(); }, true); }
+    // 問題のあいだに「もどる」を押した時：たしかめてから 選ぶ画面へ。答えた分は store に残す（「レースへ」を押して読みこみを待つ間に もどった時も。書くのは、もどると決めた時だけ＝走り始めた後に 同じ分が残って、コインが二重にならないように）。stay＝「つづける」で もとの画面 o にもどった時
+    function away(o, stay) { o.remove(); sure(function () { hold(); now = null; back = false; gen++; home(); }, function () { off(); el.appendChild(o); stay(); }, true); }
     // old：前の snap() の log（ページを読み直したあとの続き）。答えた分は数えたまま、次の問題から始める
     function ask(old, q0) {
       var my = gen, n = 0, re = [], used = {}, K = old ? null : kept(); if (K) { old = K.log; q0 = K.now; } log = []; lit = []; now = null; paid = false; mode = 'ask'; want1 = share(Array.isArray(old) ? old : []);
@@ -287,7 +287,7 @@
       // 問題のあいだの画面には、どれにも出口を付ける。1人の時は「もどる」（答えた分は残る）、2台の対戦は「対戦をやめる」
       function quitB() { return vs && vs.on ? '<button data-stop>対戦《たいせん》をやめる</button>' : ''; }
       function exit(o) { var b = o.querySelector('[data-stop]'); if (b) vs.stop(b); return o; }
-      function more(r) { var o = exit(ov('<div class="rc-pn rc-ask">' + lamps(-1) + (small ? '<h2>もういちど やってみよう</h2>' : '<h2>もう一度《いちど》やってみよう</h2><p class="rc-hint">' + (r.last ? '最後《さいご》は、やさしい問題《もんだい》だよ' : 'あと' + r.need + '問《もん》合《あ》うと、走《はし》れるよ') + '</p>') + '<div class="rc-c">' + quitB() + '<button class="go">やってみる</button></div></div>', 'mid ask', vs && vs.on ? null : function () { away(o, function () { t = Date.now(); }); })), t = Date.now(); o.querySelector('.go').onclick = function () { if (Date.now() - t > 350) show(r.q, r.at, r.again, 0, r.from); }; talk('もういちど、やってみよう'); }
+      function more(r) { var o = exit(ov('<div class="rc-pn rc-ask">' + lamps(-1) + (small ? '<h2>もういちど やってみよう</h2>' : '<h2>もう一度《いちど》やってみよう</h2><p class="rc-hint">' + (r.last ? '最後《さいご》は、やさしい問題《もんだい》だよ' : 'あと' + r.need + '問《もん》 正解《せいかい》したら、レースが始《はじ》まるよ') + '</p>') + '<div class="rc-c">' + quitB() + '<button class="go">やってみる</button></div></div>', 'mid ask', vs && vs.on ? null : function () { away(o, function () { t = Date.now(); }); })), t = Date.now(); o.querySelector('.go').onclick = function () { if (Date.now() - t > 350) show(r.q, r.at, r.again, 0, r.from); }; talk('もういちど、やってみよう'); }
       function lamps(at) { var h = ''; for (var i = 0; i < ASKS; i++) h += '<i class="' + (lit[i] ? 'on' : lit[i] === false ? 'no' : '') + (i === at ? ' at' : '') + '">★</i>'; return '<div class="rc-lamps" aria-label="光った門 ' + lit.filter(Boolean).length + '">' + h + '</div>'; }
       // 紙の問題は、冒険と同じ問題の画面で解く（opt.box。数字を入れる・漢字を書く・ヒント・メモ・後回し は 全部そちらの決まり）。ここは、何問目か・合ったか・もどった時の続き だけを持つ
       // w＝もう1回まちがえた後（続きで合っても 1回目の正解にはしない）、from＝やり直しの時の もとの問題（先に考え方を見せる）
@@ -296,7 +296,7 @@
           miss: function () { if (now) { now.w = 1; hold(); } }, swap: function (q2) { q = q2; now = { q: q, at: at, again: again }; hold(); } });
         mine.then(function (x) {
           if (bx !== mine || dead || my !== gen || mode !== 'ask') return; bx = null;
-          if (!x) { if (!(vs && vs.on)) { now = null; gen++; return home(); } var o = exit(ov('<div class="rc-pn rc-ask">' + lamps(at) + '<div class="rc-c">' + quitB() + '<button class="go">つづける</button></div></div>', 'mid ask')); o.querySelector('.go').onclick = function () { show(q, at, again, now && now.w); }; return; }
+          if (!x) { if (!(vs && vs.on)) { now = null; gen++; return home(); } var o = ov('<div class="rc-pn rc-ask"><h2>対戦《たいせん》をやめる？</h2><p class="rc-hint">やめると、相手《あいて》とのつながりが切《き》れるよ</p><div class="rc-c"><button data-yes>やめる</button><button class="go">つづける</button></div></div>', 'mid ask'); mark(o.querySelector('.go')); o.querySelector('[data-yes]').onclick = function () { vs.quit(); }; o.querySelector('.go').onclick = function () { show(q, at, again, now && now.w); }; return; }
           var ok = !!x.ok, p; lit[at] = ok; now = null; log.push({ at: at, q: q, ok: ok, pick: null, again: again }); hold();
           if (opt.onAnswer) try { opt.onAnswer(q, ok && !again, { again: again, ok: ok, box: true, sec: Math.round((Date.now() - t0) / 1000) }); } catch (e) {}
           if (!ok) return next(); p = ov('<div class="rc-pn rc-ask">' + lamps(at) + '</div>', 'mid ask'); forward(p, log, function () { if (my === gen && mode === 'ask') next(); });
@@ -315,10 +315,10 @@
           b.forEach(function (y, j) { y.disabled = true; y.classList.remove('rc-cur'); y.classList.toggle('ok', q.c[j] === q.a); y.classList.toggle('ng', j === i && !ok); });
           o.querySelector('.rc-lamps').outerHTML = lamps(at); snd(ok ? 'friend' : 'put'); if (opt.onAnswer) try { opt.onAnswer(q, ok && !again, { again: again, ok: ok, pick: v, sec: Math.round((Date.now() - t0) / 1000) }); } catch (e) {}
           say.className = 'rc-say ' + (ok ? 'ok' : 'ng'); say.innerHTML = F(ok ? '正解《せいかい》！ 前《まえ》へ進《すす》むよ' : '答《こた》えは ') + (ok ? '' : told(q, i)); if (!again) shaped(q, ok); if (ok) talk('せいかい！'); else talk('こたえは ' + (!q.x ? q.a : (q.x.op.filter(function (o) { return o.a; })[0] || {}).say || 'これだよ')); if (ok) return forward(o, log, function () { if (my !== gen || mode !== 'ask') return; if (o.parentNode) next(); else over = 'done'; });
-          o.querySelector('.rc-pn').classList.add('miss'); var c = o.querySelector('.rc-c'); c.innerHTML = F('<button class="go">次《つぎ》へ</button>'); c.querySelector('.go').onclick = next; if (seenPad) c.querySelector('.go').classList.add('rc-cur');   // まちがえたときは、答えを見てから 自分で進む
+          o.querySelector('.rc-pn').classList.add('miss'); var c = o.querySelector('.rc-c'); c.innerHTML = F(quitB() + '<button class="go">次《つぎ》へ</button>'); exit(o); c.querySelector('.go').onclick = next; if (seenPad) c.querySelector('.go').classList.add('rc-cur');   // まちがえたときは、答えを見てから 自分で進む
         }
       }
-      function all() { var k = lit.filter(Boolean).length, o = exit(ov('<div class="rc-pn rc-ask">' + lamps(-1) + '<h2>' + (k ? g.me.rank + '位《い》からスタート！' : '後《うし》ろから追《お》いぬこう！') + '</h2>' + rowOf(g.me.rank) + '<p class="rc-hint">' + (k && small ? '' : k ? '光《ひか》る門《もん》' + wide(lit).filter(Boolean).length + 'つで加速《かそく》！' : 'アイテムで追《お》いかけよう') + '</p><div class="rc-c">' + quitB() + '<button class="go">レースへ</button></div></div>', 'mid ask', vs && vs.on ? null : function () { away(o, function () { made = Date.now(); }); })), made = Date.now(); o.querySelector('.go').onclick = function () { if (Date.now() - made > 350) go(); }; }
+      function all() { if (!g) { ready.then(function () { if (my === gen && mode === 'ask') all(); }, function () {}); return; } var k = lit.filter(Boolean).length, o = exit(ov('<div class="rc-pn rc-ask">' + lamps(-1) + '<h2>' + (k ? g.me.rank + '位《い》からスタート！' : '後《うし》ろから追《お》いぬこう！') + '</h2>' + rowOf(g.me.rank) + '<p class="rc-hint">' + (k && small ? '' : k ? '光《ひか》る門《もん》' + wide(lit).filter(Boolean).length + 'つで加速《かそく》！' : 'アイテムで追《お》いかけよう') + '</p><div class="rc-c">' + quitB() + '<button class="go">レースへ</button></div></div>', 'mid ask', vs && vs.on ? null : function () { away(o, function () { made = Date.now(); }); })), made = Date.now(); o.querySelector('.go').onclick = function () { if (Date.now() - made > 350) go(); }; }
     }
     // ---- ページを読み直しても 続きから：snap() を JSON で取っておき、Race.open({ from: それ }) で続ける ----
     // 続きが無いとき（結果が出たあと、2台の対戦）は null
@@ -330,7 +330,7 @@
     function resumeFrom(f) {
       var F0 = f.S || {}; if (COURSES.some(function (c) { return c[0] === F0.course; })) S.course = F0.course; if (LEVELS[F0.level]) S.level = F0.level; if (F0.assist in [0, 1, 2]) S.assist = +F0.assist; if (F0.auto != null) S.auto = +F0.auto; want = f.want && cupOf(f.want) ? f.want : null; if (f.cup && want === f.cup.id && Array.isArray(f.cup.ids) && f.cup.pts && f.cup.log) { cup = f.cup; if (okWho(cup.ids[0])) S.who = cup.ids[0]; } if (FORM.some(function (x) { return x[0] === F0.form; })) S.form = F0.form; var l = (f.log || []).filter(function (x) { return x && x.q && x.q.c && x.at >= 0 && x.at < ASKS; });
       if (cup && !f.ask && !f.go) return cupNext(); if (!f.ask && !f.go) return menu(); engine(false); hud(false); prepare(); if (!f.go) return ask(l, f.q && f.q.c && f.at < ASKS ? { q: f.q, at: f.at, again: f.again || false, w: f.w } : null);
-      mode = 'ask'; now = null; log = l; lit = l.length ? [] : null; l.forEach(function (x) { lit[x.at] = x.ok; }); want1 = share(l); var o = ov('<div class="rc-pn rc-ask"><h2>続《つづ》きから</h2><p class="rc-hint">スタートから走《はし》るよ</p><div class="rc-c"><button class="go">レースへ</button></div></div>', 'mid ask', function () { hold(); away(o, function () {}); }); back = true; o.querySelector('.go').onclick = function () { back = false; start(); };
+      mode = 'ask'; now = null; log = l; lit = l.length ? [] : null; l.forEach(function (x) { lit[x.at] = x.ok; }); want1 = share(l); var o = ov('<div class="rc-pn rc-ask"><h2>続《つづ》きから</h2><p class="rc-hint">スタートから走《はし》るよ</p><div class="rc-c"><button class="go">レースへ</button></div></div>', 'mid ask', function () { away(o, function () {}); }); back = true; o.querySelector('.go').onclick = function () { back = false; start(); };
     }
     var back = false;
     var ready = null, seen = '';
@@ -465,7 +465,7 @@
       if (last) o.querySelector('[data-cs]').onclick = function () { menu(); courses(menu); }; o.querySelector('.go').onclick = function () { if (last) { menu(); cupStart(); } else cupNext(); };
     }
     // 途中でやめた：答えた分のごほうびは わたす
-    function cupEnd() { var c = cup, K = c && kept(); if (!c) return; cup = null; if (K) return; var l = c.log.concat(paid ? [] : log); if (!l.length) return; var r = tally({ rank: 0, time: 0, finished: false, stars: 0, order: [], who: [], cup: c.id }, l); if (opt.onResult) try { opt.onResult(r); } catch (e) {} log = []; }
+    function cupEnd() { var c = cup, K = c && kept(); if (!c) return; cup = null; if (K) return; try { store.set('_tc', null); } catch (e) {} var l = c.log.concat(paid ? [] : log); if (!l.length) return; var r = tally({ rank: 0, time: 0, finished: false, stars: 0, order: [], who: [], cup: c.id }, l); if (opt.onResult) try { opt.onResult(r); } catch (e) {} log = []; }
     function result() {
       if (cup) return cupResult();
       var r = g.result(), mine = record(r), gift = null, miss = {}, l; tally(r, log); if (opt.onResult) try { gift = opt.onResult(r); } catch (e) {} hud(false); r.log.forEach(function (x) { if (!x.ok) miss[qid(x.q)] = x.q; }); l = Object.keys(miss).map(function (k) { return missLine(miss[k]); });
