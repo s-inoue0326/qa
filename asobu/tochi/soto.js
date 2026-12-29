@@ -46,7 +46,7 @@
   var T0 = {};
   function thing(i, j) {
     var k = i + ',' + j; if (k in T0) return T0[k]; var x = i * 5 + Math.floor(hash(i, j, 11) * 4), z = j * 5 + Math.floor(hash(i, j, 12) * 4), t = Math.max(Math.abs(x), Math.abs(z)), h = top(x, z), v = hash(i, j, 13), w = hash(i, j, 14), b = biome(x, z), o = null;
-    if (t > TOWN + 3 && t < R - 4 && h >= 0 && !road(x, z) && !road(x + 1, z) && !road(x - 1, z) && !road(x, z + 1) && !road(x, z - 1) && !MINI.concat(MARK).some(function (m) { return Math.hypot(x - m.x, z - m.z) < m.r + 1.5; })) {
+    if (t > TOWN + 3 && t < R - 4 && h >= 0 && !(root.TochiNoriba && root.TochiNoriba.inside(x, z)) && !road(x, z) && !road(x + 1, z) && !road(x - 1, z) && !road(x, z + 1) && !road(x, z - 1) && !MINI.concat(MARK).some(function (m) { return Math.hypot(x - m.x, z - m.z) < m.r + 1.5; })) {
       var K = b === 'mori' ? (v < 0.56 ? 'ki' : v < 0.66 ? 'iwa' : v < 0.95 ? 'kusa' : '') : b === 'yama' ? (v < (h > 12 ? 0.12 : 0.42) ? 'matsu' : v < 0.56 ? 'iwa' : '') : b === 'umi' ? (v < 0.16 ? 'yashi' : v < 0.24 ? 'iwa' : '') : v < 0.12 ? 'ki' : v < 0.8 ? 'hana' : ''; if (K === 'iwa' && [top(x + 1, z), top(x - 1, z), top(x, z + 1), top(x, z - 1)].some(function (q) { return q > h; })) K = ''; if (K) o = { x: x, z: z, y: h, t: K, s: 0.85 + w * 0.5, w: w };
     }
     return T0[k] = o;

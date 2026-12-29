@@ -104,10 +104,12 @@
 .tc.deep .tc-top [data-x=day],.tc.so.walk.deep .tc-top [data-x=map],.tc.deep .tc-q{display:none}
 /* 旅先の土地（yuku.js） */
 .tc.tabi .tc-top [data-x=map],.tc.tabi .tc-top [data-x=day],.tc.tabi .tc-q{display:none!important}
+/* 駅・空港（noriba.js） */
+.tc-map .g.n svg{color:#2b2340;fill:none}
 /* けずる（大谷石の形） */
-.tc-kz{position:absolute;left:50%;bottom:calc(132px + var(--d));transform:translateX(-50%);display:flex;gap:7px;padding:8px;background:rgba(43,35,64,.86);border-radius:18px;z-index:3}.tc.town .tc-kz{display:none}
+.tc-kz{position:absolute;left:50%;bottom:calc(156px + var(--d));transform:translateX(-50%);display:flex;gap:7px;padding:8px;background:rgba(43,35,64,.86);border-radius:18px;z-index:3}.tc.town .tc-kz{display:none}
 .tc .tc-kz button{width:74px;height:80px;display:grid;justify-items:center;align-content:center;font-size:14px;line-height:1.2;white-space:nowrap}.tc-kz canvas{width:52px;height:52px;pointer-events:none}.tc-kz svg{width:40px;height:40px;margin:6px 0}
-@media(max-width:700px){.tc-kz{bottom:calc(310px + var(--d));gap:4px;padding:6px}.tc .tc-kz button{width:62px;height:72px;font-size:12.5px}.tc-kz canvas{width:44px;height:44px}}
+@media(max-width:700px){.tc-kz{left:auto;right:calc(6px + var(--r));transform:none;bottom:calc(150px + var(--d));gap:3px;padding:5px}.tc .tc-kz button{width:53px;height:68px;font-size:11.5px;letter-spacing:-.05em}.tc-kz canvas{width:40px;height:40px}.tc-kz svg{width:32px;height:32px}.tc:has(.tc-kz) .tc-cam{display:none}}
 /* 横の低い画面：数の答えが2行に割れないように（4つ以上は折り返して並べる） */
 @media (max-height:480px){.tc-ov .c:has(>:nth-child(4)):not(:has(.big)){flex-wrap:wrap}.tc-ov .c:has(>:nth-child(4)):not(:has(.big)) button{white-space:nowrap}}
 /* 棚のタブに「たたく」の下が重ならないように、少し上げる。どの場所でも同じ高さ */
