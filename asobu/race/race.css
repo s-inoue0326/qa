@@ -305,4 +305,4 @@
 @media (max-width:900px){.rc-sm .rc-cs>div>button>span{display:none}}@media (max-width:600px),(max-height:480px){.rc-sm .rc-cs>div>button b{font-size:11.5px;letter-spacing:-.09em}.rc-sm .rc-ch small{display:none}}
 @media (max-height:480px) and (max-width:800px){.rc-sm .rc-cs>div>button b{font-size:10.5px}}
 @media (max-width:600px),(max-height:480px){.rc-sm .rc-cs>div>button[data-c=matsuri] b{letter-spacing:-.17em}}.rc .rc-c .go .rc-ic{width:.95em;height:.95em}
-@media (max-height:480px){.rc .an.an-v h2{font-size:18px;margin:0 0 2px;line-height:1.3}}
+@media (max-height:480px){.rc .an.an-v h2{font-size:18px;margin:0;line-height:1.2}}
