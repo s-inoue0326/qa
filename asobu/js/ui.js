@@ -1141,7 +1141,9 @@
       var ok = s.warp[e.id] || e === tw, b = el('<button class="mpw' + (ok ? '' : ' no') + '" style="left:' + (e.at[0] + 0.5) / mapW() * 100 + '%;top:' + (e.at[1] + 0.5) / FM.h * 100 + '%"><span>' + (ok ? e.name : '？') + '</span></button>'), c = propOf(ok ? 'warp' : 'warpoff'), d = document.createElement('canvas');
       d.width = c.width; d.height = c.height; d.getContext('2d').drawImage(c, 0, 0); b.insertBefore(d, b.firstChild); $('.mapi', o).appendChild(b);
       b.addEventListener('click', function () { if (ok) return fly(e); Sound.play('tap'); toast('まだ行けない。歩いて見つけよう！'); });
-    }); document.body.appendChild(o); var v = $('.mapv', o); v.scrollTop = v.scrollHeight * s.pos[1] / FM.h - v.clientHeight / 2; koko(o, g);
+    });
+    if (FM.F.town && s.clear > 3) { var mi = SMAP.icon(), q = el('<button class="mpw mpk" style="left:100%;top:' + 35.6 / FM.h * 100 + '%">' + (mi ? '<img src="' + mi + '" alt="">' : '') + '<span>家族の街</span></button>'); $('.mapi', o).appendChild(q); q.addEventListener('click', function () { Sound.play('tap'); toast('町の右の道を、ずっと行くと着くよ'); }); }   // 家族の街の入口（街そのものは、地図の右の外）
+    document.body.appendChild(o); var v = $('.mapv', o); v.scrollTop = v.scrollHeight * s.pos[1] / FM.h - v.clientHeight / 2; koko(o, g);
     if (window.ResizeObserver) { var z0 = '', ro = new ResizeObserver(function () { if (!o.isConnected) return ro.disconnect(); var z = v.clientWidth + 'x' + v.clientHeight + $$('.mpw span', o).map(function (x) { return x.offsetWidth + '.' + x.offsetHeight; }); if (z !== z0) { z0 = z; koko(o, g); } }); ro.observe(v); $$('.mpw span', o).forEach(function (x) { ro.observe(x); }); }   // ふりがなやボタンの絵が後から付いたり、向きを変えたりして大きさが変わったら、置き直す
   }
   async function done(n) {
@@ -2164,10 +2166,12 @@
     buhin: ['カートの部品屋さん', '車の色やタイヤが買える', 'img/cart/aka.webp', 'カートのぶひん'], kagu: ['家具屋さん', '家に置く物が買える', 'tochi/kagu/sofa.webp?t=3', 'かぐのみせ'],
     mini: ['世界のとびら', 'いろいろな世界で遊べる', '🌀'], race: ['カートのレース', '車で競走できる', '🏁'], rest: ['宿屋さん', '休むと元気になる', '🛏️'], tochi: ['自分の家', '家を作って遊べる', 'img/tochi.webp'], hondana: ['わたしの本だな', '読んだ本をならべて見られる', '📚', '📚 ほんだな'], yasumi: ['休みの木', '休むと育つ、星の実が取れる', '⭐'], michi: ['家への近道', '地下を通って、自分の家に行ける', 'img/michi.webp'], shu: ['家族の街', '「できた」が集まると、人がふえる', '🏙️']
   }, SAID = {}, nowAt = '', GOALAT = 0;
+  // 家族の街にいる間は、下の札に人口をいつも出す（看板の札は、左上の板のうらに入るため）。入口の看板の前だけ、何をするとふえるかも書く
+  function machiFuda(F, sign) { return ['家族の街 <span class="kjn">👪 ' + F.pop + '人</span>', sign ? KANBAN.shu[1] : '', KANBAN.shu[2], 0, 'かぞくの まち。人が ' + F.pop + '人 すんでいるよ。' + (sign ? '「できた」が あつまると、ふえるよ。' : '')]; }
   function kanban(me) {
-    var b = $('.kan'), e = walk && walk.near(), k = e ? e.kind === 'shop' ? e.who : e.kind : '', K = KANBAN[k]; if (!K) k = ''; if (!b || k === nowAt) return;
-    nowAt = k; b.classList.toggle('on', !!k); if (!K) return; var yo = K[0] + '。' + K[1] + 'よ。'; b.dataset.yo = yo;
-    b.innerHTML = (/webp/.test(K[2]) ? '<img src="' + K[2] + '" alt="">' : '<i aria-hidden="true">' + K[2] + '</i>') + '<div><b>' + K[0] + '</b><span>' + K[1] + '</span></div>';
+    var b = $('.kan'), e = walk && walk.near(), k = e ? e.kind === 'shop' ? e.who : e.kind : '', K = KANBAN[k], F = FM.F.town, inM = F && s.pos[0] > 31; if ((inM || k === 'shu' && F) && (!K || k === 'shu')) { K = machiFuda(F, !!e && !e.o); k = e && !e.o ? 'shu' : 'shu2'; } if (!K) k = ''; if (!b || k === nowAt) return;
+    nowAt = k; b.classList.toggle('on', !!k); if (!K) return; var yo = K[4] || K[0] + '。' + K[1] + 'よ。'; b.dataset.yo = yo;
+    b.innerHTML = (/webp/.test(K[2]) ? '<img src="' + K[2] + '" alt="">' : '<i aria-hidden="true">' + K[2] + '</i>') + '<div><b>' + K[0] + '</b>' + (K[1] ? '<span>' + K[1] + '</span>' : '') + '</div>';
     if (!Yomi.auto || SAID[k] > 1) return;
     (function wait(ms) { setTimeout(function () {                 // 「次は〇〇」や、ほかの声が終わるまで待つ
       if (me !== scene || nowAt !== k || SAID[k] > 1 || AU) return; if (Yomi.busy() || Date.now() < GOALAT || document.querySelector('.ov,.talk')) return wait(500);

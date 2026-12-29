@@ -26,13 +26,13 @@ async function kuruma() {
   var G = new Proxy({}, { get: function (o, k) { return k in o ? o[k] : function () { }; }, set: function (o, k, v) { o[k] = v; return true; } }), koma = function () { return new Promise(function (ok) { setTimeout(ok, 16); }); };
   pos = [22, 8]; for (i = 0; i < 12; i++) { now += 200; S.extras(); await koma(); } far = town().length;
   // 街の中で再開した最初の1コマ：画面の建物・影・人・車・道をいっぺんに描いても、読み始めるのは少しずつ。待てば全部そろう
-  var T9 = S.get(), W = [T9.x0, T9.y0, T9.x0 + 21, T9.y0 + 19], see = T9.l.filter(function (o) { return o.x < W[2] && o.y < W[3]; }), a0 = got.length, t0 = Date.now(), t1 = 0; pos = [T9.x0 + 10, T9.y0 + 10];
+  var T9 = S.get(), W = [32, T9.y0, 53, T9.y0 + 19], see = T9.l.filter(function (o) { return o.x < W[2] && o.y < W[3]; }), a0 = got.length, t0 = Date.now(), t1 = 0; pos = [42, T9.y0 + 10];
   for (i = 0; i < 400; i++) {
     var g0 = got.length; now += 16; global.ShuMap.floor(T9, G, 40, W[0], W[1], W[2], W[3]); global.ShuMap.shade(T9, G, 40, W[0], W[1], W[2], W[3]); see.forEach(function (o) { S.look({ o: o }).draw(G, 400, 400, 40); }); S.extras().forEach(function (o) { if (o.draw) o.draw(G, 400, 400, 40); });
     if (got.length > g0) big = 99; await koma(); big = Math.max(big, got.length - g0); if (got.length > a0 + 20 && !t1) t1 = Date.now() - t0;
   }
   var miss = see.filter(function (o) { var k = o.ok ? o.k + (o.f > 1 ? 'u' + o.f : '') : o.k + '_' + o.e; return !got.some(function (u) { return u === 'img/shumap/' + k + '.webp'; }) || !got.some(function (u) { return u === 'img/shumap/' + k + '-k.webp'; }); }).length;
-  ck('絵は1コマに2枚まで。たてに遠い時は読まない。待てば画面の分は全部そろう', far === 0 && big > 0 && big <= 2 && !miss && got.length > a0 + 20, { 遠い時: far, 一コマの最大: big, 足りない: miss, 読んだ: got.length - a0, 二十枚までのミリ秒: t1 });
+  ck('絵は1コマに2枚まで。たてに遠い時は読まない。待てば画面の分は全部そろう', far === 0 && big > 0 && big <= 2 && !miss && see.length > 8 && got.length > a0 + 20, { 遠い時: far, 一コマの最大: big, 足りない: miss, 画面の建物: see.length, 読んだ: got.length - a0, 二十枚までのミリ秒: t1 });
   pos = [40, 36]; for (i = 0; i < 6; i++) { now += 90; S.extras(); await wait(); }
   for (i = 0; i < 400; i++) {
     if (i < 200) await wait();   // 車の絵が届くのを待つ

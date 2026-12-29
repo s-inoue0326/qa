@@ -43,9 +43,10 @@
   function img(u) {
     var i = IM[u]; if (i) return i.ok ? i : null; i = IM[u] = new Image();
     Q.push(function () {
-      var open = true, t = setTimeout(end, 8000); busy++; function end() { if (!open) return; open = false; clearTimeout(t); busy--; pump(); }   // 8秒たっても来ない絵は、次の絵をじゃましない
-      i.onload = function () { (i.decode ? i.decode() : Promise.resolve()).catch(function () { }).then(function () { i.ok = 1; end(); if (/-k\.webp|road|dash/.test(u)) soon(); }); };
-      i.onerror = function () { end(); setTimeout(function () { delete IM[u]; if (/-k\.webp|road|dash/.test(u)) soon(); }, 4000); }; i.src = u;
+      var open = true, t = setTimeout(function () { i.onload = i.onerror = null; i.src = ''; lost(); }, 15000); busy++; function end() { if (!open) return; open = false; clearTimeout(t); busy--; pump(); }   // 15秒たっても来ない絵は、読むのをやめて、後でもう1回
+      function lost() { end(); setTimeout(function () { delete IM[u]; if (/-k\.webp|road|dash/.test(u)) soon(); }, 4000); }
+      i.onload = function () { clearTimeout(t); t = setTimeout(end, 3000); (i.decode ? i.decode() : Promise.resolve()).catch(function () { }).then(function () { i.ok = 1; end(); if (/-k\.webp|road|dash/.test(u)) soon(); }); };
+      i.onerror = lost; i.src = u;
     }); pump(); return null;
   }
   function soon() { clearTimeout(tm); tm = setTimeout(function () { X.rev++; }, 250); }   // 影と道が届いたら、まとめて1回だけ描き直す
@@ -78,7 +79,7 @@
     M.map = function (F) { return extend(F, T); }; M.get = function () { return T; };
 // 建物の絵の先読み。たて・よことも画面の少し外まで来た物だけを、近い順に0.15秒に1軒ずつ（古い iPad で、まとめて読んで止まらないように）
     function ahead(h, now) {
-      if (!SIZE || now < tq || Q.length) return; tq = now + 150; var b = null, bd = 1e9; T.l.forEach(function (o) { var x = Math.abs(o.x + 1.5 - h[0]), y = Math.abs(o.y + 1.5 - h[1]); if (x > 16 || y > 14 || x + y >= bd || !SIZE[name(o)] || IM[PIC + name(o) + '.webp' + V]) return; bd = x + y; b = o; }); if (!b) return;
+      if (!SIZE || now < tq || Q.length > 3) return; tq = now + 150; var b = null, bd = 1e9; T.l.forEach(function (o) { var x = Math.abs(o.x + 1.5 - h[0]), y = Math.abs(o.y + 1.5 - h[1]); if (x > 16 || y > 14 || x + y >= bd || !SIZE[name(o)] || IM[PIC + name(o) + '.webp' + V]) return; bd = x + y; b = o; }); if (!b) return;
       ['road', 'dashh', 'dashv', 'akari'].forEach(part); var k = name(b); part(k); img(PIC + k + '-k.webp' + V);
     }
     // 住んでいる人・モンスター・車を決める。人は1軒ごとに階の数だけ（同時に見えるのは画面の中だけなので、絵は出会った時に読む）
@@ -129,6 +130,7 @@
       if (!T || T.n === seen) return null; seen = T.n; var d = kept(); if (!(d.n >= 0)) d = { n: T.n, r: T.r, a: 1 }; else if (T.n <= d.n) return null; else d = { n: T.n, r: T.r, up: T.r > d.r }; keep({ n: T.n, r: T.r }); if (d.a) return null;
       var o = T.l.filter(function (x) { return x.ok; }).pop(); return [o ? PIC + name(o) + '.webp' + V : '', d.up ? RANK[T.r][1] + 'に なったよ！' : 'たてものが できたよ！'];
     };
+    M.icon = function () { var o = T && T.l.filter(function (x) { return x.ok; }).pop(); return o ? PIC + name(o) + '.webp' + V : ''; };
     return M;
   };
 })(typeof window === 'undefined' ? globalThis : window);
