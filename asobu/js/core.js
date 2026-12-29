@@ -413,10 +413,11 @@
       var a = String(k).split(':'), p = (C.packs ? C.packs() : []).filter(function (x) { return x.id === a[0]; })[0], x = p && p.q[a[1]]; if (!x) return 'etc'; var q = x[0].replace(/《[^》]*》/g, ''), v = String(x[1]).replace(/《[^》]*》/g, '').normalize('NFKC');
       if (/読み|よみ|漢字|かん字|ひらがな|カタカナ|言葉|ことば|文の|送りがな/.test(q)) return 'kk'; if (/^[^0-9]{0,2}[0-9]/.test(v) || /[＋−×÷=＝]/.test(q)) return 'ma'; if (/^[a-zA-Z ]+$/.test(v)) return 'en'; return 'etc';
     };
+    // z.c＝そのまちがいを「今日の分」（s.ow）に入れた日。印は問題ごとに1つ。同じまちがいの続きを、レースの1人用・1台の対戦・冒険の どこで何度解き直しても、2回は入れない（新しく まちがえて もどった時に消える）
     C.packDone = function (s, r, day) {
       var now = C.owNow(s, day).some(function (q) { return 'pk|' + r.k === C.owKey(q); }), P = s.pack = s.pack || { g: 0, st: {} }, a = r.k.split(':'), S = P.st[a[0]] = P.st[a[0]] || {}, z = S[a[1]] = S[a[1]] || { r: 0, d: '', n: 0, w: 0 }, again = z.d === day, old = !!z.d && !again, d = C.quizDay(s, day), e = Math.round(R.learn.exp * (r.right ? 1 : R.learn.fixed) * (again ? R.learn.easy : 1));
-      if (r.cnt) { delete s.pend; z.q = 0; z.d = day; if (now || s.ow.k !== 'pk') C.owAdd(s, 'pk|' + r.k, false, day); T.gain(s.hero, e); return e; }   // まちがいは もう数えてある（途中で もどった問題の続き。ui.js）
-      sodate(s, C.packSub(r.k), r, day, !!z.m && z.m !== day && !z.r, old); C.solved(s, r, day); delete s.pend; z.n++; if (r.right) { if (z.m !== day && (!z.r || !again)) { z.r++; s.coin += R.pack.coin; r.coin = R.pack.coin; } } else { z.w++; z.r = 0; z.m = day; } z.q = r.quit ? 1 : 0; z.d = day; if (!r.quit && (now || s.ow.k !== 'pk')) C.owAdd(s, 'pk|' + r.k, r.right, day); paperStep(s, r, day, !now, old);
+      if (r.cnt) { delete s.pend; z.q = 0; z.d = day; if (z.c !== day && (now || s.ow.k !== 'pk')) C.owAdd(s, 'pk|' + r.k, false, day); z.c = day; T.gain(s.hero, e); return e; }   // まちがいは もう数えてある（途中で もどった問題の続き。ui.js）
+      sodate(s, C.packSub(r.k), r, day, !!z.m && z.m !== day && !z.r, old); C.solved(s, r, day); delete s.pend; z.n++; if (r.right) { if (z.m !== day && (!z.r || !again)) { z.r++; s.coin += R.pack.coin; r.coin = R.pack.coin; } } else { z.w++; z.r = 0; z.m = day; if (r.quit) delete z.c; else z.c = day; } z.q = r.quit ? 1 : 0; z.d = day; if (!r.quit && (now || s.ow.k !== 'pk')) C.owAdd(s, 'pk|' + r.k, r.right, day); paperStep(s, r, day, !now, old);
       if (C.kamiOn(s) && !r.hasty && !r.early) { var px = !r.like && (C.packs ? C.packs() : []).filter(function (x) { return x.id === a[0]; })[0]; FU.math(s, r.like || px && px.q[a[1]] && px.q[a[1]][0], r.right && !r.hint && !r.quit, day); }   // 種類ごとの「できた」（fuku.js）
       d.sn = (d.sn || 0) + 1; d.sok = (d.sok || 0) + (r.right ? 1 : 0); d.sec += r.sec || 0; T.gain(s.hero, e); T.fuseAdd(s.hero, { right: r.right, quit: r.quit }); KR.log(s, r, day, R.karuku); return e;
     };
