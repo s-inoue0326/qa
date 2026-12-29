@@ -104,7 +104,8 @@
 .tc.deep .tc-top [data-x=day],.tc.so.walk.deep .tc-top [data-x=map],.tc.deep .tc-q{display:none}
 /* 旅先の土地（yuku.js） */
 .tc.tabi .tc-top [data-x=map],.tc.tabi .tc-top [data-x=day],.tc.tabi .tc-q{display:none!important}
-/* 駅・空港（noriba.js） */
+/* 駅・空港（noriba.js）と 乗り物の画面 */
+.tc-noru{position:absolute;inset:0;z-index:20;pointer-events:none}.tc-noru>*{pointer-events:auto}.tc:has(.tc-noru>*)>:not(canvas):not(.tc-noru):not(.tc-veil){visibility:hidden}
 .tc-map .g.n svg{color:#2b2340;fill:none}
 /* けずる（大谷石の形） */
 .tc-kz{position:absolute;left:50%;bottom:calc(156px + var(--d));transform:translateX(-50%);display:flex;gap:7px;padding:8px;background:rgba(43,35,64,.86);border-radius:18px;z-index:3}.tc.town .tc-kz{display:none}
