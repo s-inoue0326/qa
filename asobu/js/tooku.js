@@ -4,6 +4,7 @@
 // ・まちがえても、減る物は無い。2つともちがった時だけ、もう1回（10秒）見に行く
 // ・紙がまだ無い時は、部屋の中の物をさがす（声と暗い画面だけ。答え合わせはできない）
 // ・飛ばすボタンは無い
+// ・終わり方（2026-12-29、本人「どうやったら終われるんでしょうか」）：始める前に「くらい→おと→もどる」を絵と声と、本物の音で見せる。暗い間は、下に うすい丸4つ（4分の1たつごとに1つ つく。動かさない＝見続ける物にしない）と、終わりの4秒前の声。最後のボタンは、押すまで10秒おきに声で言う
 (function (root) {
   'use strict';
   // 白黒のプリンターでも、3m先からでも見分けられる、太い線の絵
@@ -58,22 +59,34 @@
 
   // ---- ここから画面 ----
   var css = '.kre{z-index:90;background:#0d1330;color:#fff;display:flex;align-items:center;flex-direction:column;justify-content:center;gap:14px;text-align:center;transition:background 1.2s}.kre .krx{width:100%;max-width:720px;padding:0 12px;box-sizing:border-box;transition:opacity 1.2s}.kre h2{font-size:clamp(26px,min(6vw,6.4vh),40px);margin:0 0 14px;line-height:1.35;color:inherit}.kre h2 span,.kre p span{white-space:nowrap}.kre p{font-size:clamp(18px,3.4vw,24px);line-height:1.6;margin:12px 0 0}.kre .krx>img{height:min(24vh,180px);max-width:50vw;object-fit:contain}.kre img.fl{transform:scaleX(-1)}.kre.dk{background:#05070f}.kre.dk .krx{opacity:0;visibility:hidden;transition:opacity 1.2s,visibility 0s 1.2s}.kre.dn{background:#fff3c4;color:#2b2340}'
+    + '.krs3{display:flex;align-items:center;justify-content:center;gap:8px;margin:14px 0 0}.krs3 svg{width:min(15vw,11vh,72px);height:auto;flex:none}.krs3 svg.ya{width:min(6vw,5vh,30px)}.kre p.kr3{margin:6px 0 0}.krd{position:absolute;left:0;right:0;bottom:max(5vh,env(safe-area-inset-bottom));display:none;color:#66709a;font-size:18px;line-height:1.5}.kre.dk .krd{display:block}.krd i{display:inline-block;width:14px;height:14px;border:2px solid #4d5680;border-radius:50%;margin:0 7px 8px}.krd i.on{background:#4d5680}.kre button.go svg{width:38px;height:38px;vertical-align:-9px;margin-right:10px}.kre .go.po{animation:krpo 1.4s ease-in-out infinite}@keyframes krpo{50%{box-shadow:0 0 0 14px #ff8a1f55}}@media(prefers-reduced-motion:reduce){.kre .go.po{animation:none}}'
     + '.krq{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 0 12px}.krq>svg,.krq>b{width:min(20vw,17vh,120px);height:min(20vw,17vh,120px);background:#fff;border-radius:16px;padding:8px;box-sizing:border-box;flex:none}.krq>b{display:flex;align-items:center;justify-content:center;font-size:min(14vw,12vh,84px);line-height:1;color:#2b2340;border:4px dashed #2b2340}.krq.krv{flex-direction:column;gap:6px}.krq.krv.kru{flex-direction:column-reverse}.krq.krv>svg,.krq.krv>b{width:min(18vw,12vh,96px);height:min(18vw,12vh,96px)}.krq.krv>b{font-size:min(13vw,9vh,66px)}.krq>i{display:flex;gap:4px;flex:none}.kre.dn .krq{margin-bottom:22px}.kre.dn .krq>svg{background:none;border:0;padding:0}.krq i svg{width:min(10vw,8vh,58px);height:auto}.kra{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;width:min(100%,620px,130vh);margin:0 auto}.kra button{background:#fff;border:4px solid #2b2340;border-radius:18px;padding:8%;min-width:0;min-height:72px;margin:0;box-shadow:none}.kra svg{width:100%;height:auto;display:block}.kra .ok{border-color:#2f9e44;background:#dff5d5;outline:5px solid #2f9e44}.kra .no{opacity:.35}.kre button.go{font-size:26px;min-height:68px;min-width:180px}'
-    + '@media(max-width:520px) and (orientation:portrait){.kra{grid-template-columns:1fr 1fr;width:min(78vw,44vh)}}@media(max-height:480px){.kre.dn .krx:has(.kra){display:flex;flex-wrap:wrap;gap:4px 40px;align-items:center;justify-content:center}.kre.dn .krx:has(.kra) h2{width:100%}.kre.dn .krx:has(.kra) .krq{margin:0;flex:none}.kre.dn .krx:has(.kra) .kra{margin:0;flex:none}.kre.dn .krq>i svg{width:34px}.krq.krv>svg,.krq.krv>b{width:17vh;height:17vh}.krq.krv>b{font-size:12vh}.kre{gap:4px}.kre h2{margin:0 0 6px}.kre p{margin:4px 0 0;line-height:1.4}.kra{grid-template-columns:1fr 1fr;width:64vh}.kre .krx>img{height:22vh}}';
+    + '@media(max-width:520px) and (orientation:portrait){.kra{grid-template-columns:1fr 1fr;width:min(78vw,44vh)}}@media(max-height:480px){.kre.dn .krx:has(.kra){display:flex;flex-wrap:wrap;gap:4px 40px;align-items:center;justify-content:center}.kre.dn .krx:has(.kra) h2{width:100%}.kre.dn .krx:has(.kra) .krq{margin:0;flex:none}.kre.dn .krx:has(.kra) .kra{margin:0;flex:none}.kre.dn .krq>i svg{width:34px}.krq.krv>svg,.krq.krv>b{width:17vh;height:17vh}.krq.krv>b{font-size:12vh}.kre{gap:4px}.kre h2{margin:0 0 6px}.kre p{margin:4px 0 0;line-height:1.4}.kra{grid-template-columns:1fr 1fr;width:64vh}.kre .krx>img{height:22vh}.krs3{margin:6px 0 0}.krs3 svg{width:13vh}.krd{bottom:3vh}}';
   function el(h) { var d = document.createElement('div'); d.innerHTML = h.trim(); return d.firstChild; }
   function sleep(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
   var AR = { u: 0, r: 90, d: 180, l: 270 };
   // 矢印の先に「？」を置く。上へは「？」が上、左へは「？」が左
   function row(x) { var m = x.m[0], up = m === 'u', v = up || m === 'd', a = '<i>' + x.m.split('').map(function (k) { return '<svg viewBox="0 0 60 60" aria-label="' + DIR[k][2] + '"><path d="M30 52V12M12 28 30 10 48 28" transform="rotate(' + AR[k] + ' 30 30)" fill="none" stroke="#ff9d2e" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></svg>'; }).join('') + '</i>', l = [svg(x.from), a, '<b>？</b>']; if (x.m === 'l') l.reverse(); return '<div class="krq' + (v ? up ? ' krv kru' : ' krv' : '') + '">' + l.join('') + '</div>'; }
+  // 終わり方の絵：暗くなる → 音が鳴る → もどる
+  var YA = '<svg class="ya" viewBox="0 0 30 40" aria-hidden="true"><path d="M6 5 24 20 6 35" fill="none" stroke="#ff9d2e" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var STEP = '<div class="krs3"><svg viewBox="0 0 80 80" aria-hidden="true"><rect x="3" y="3" width="74" height="74" rx="16" fill="#05070f" stroke="#8b94bd" stroke-width="4"/><path d="M46 20A22 22 0 1 0 60 52 18 18 0 0 1 46 20z" fill="#ffe08a"/></svg>' + YA
+    + '<svg viewBox="0 0 80 80" aria-hidden="true"><rect x="3" y="3" width="74" height="74" rx="16" fill="#fff3c4"/><path d="M40 14Q58 16 58 40 58 52 66 58H14Q22 52 22 40 22 16 40 14z" fill="#ffb81f" stroke="#2b2340" stroke-width="4" stroke-linejoin="round"/><path d="M32 62A8 8 0 0 0 48 62" fill="#2b2340"/></svg>' + YA
+    + '<svg viewBox="0 0 80 80" aria-hidden="true"><rect x="3" y="3" width="74" height="74" rx="16" fill="#ff8a1f"/><path d="M22 42 36 56 60 26" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg></div><p class="kr3">おとが なって <span>あかるく なったら</span> <span>おしまい</span></p>';
   // c＝{ n: 紙の番号（0＝無い）, small, rest: 秒, last: 前に出した問題, voice(): 声が出るか, say(文), sound(音), pal(喜ぶか): 仲間の絵のHTML }。返す物：'done' か ''（ほかの画面に消された）
   X.rest = async function (c) {
     if (!document.getElementById('krcs')) { var st = el('<style id="krcs">' + css + '</style>'); document.head.appendChild(st); }
-    var v = c.voice(), Q = c.n ? make(c.n, c.small, c.last) : null, F = Q ? null : pick(FIND, Math.random), o = el('<div class="ov kre novb noruby"><div class="krx"></div></div>'), x = o.querySelector('.krx'), cue = '', said = 0; if (Q && c.small && !v) Q.pop();   // 声が出ない小さい子は、おぼえるのを1つに
+    var v = c.voice(), Q = c.n ? make(c.n, c.small, c.last) : null, F = Q ? null : pick(FIND, Math.random), o = el('<div class="ov kre novb noruby"><div class="krx"></div><div class="krd"><i></i><i></i><i></i><i></i><br>おとが なったら おしまい</div></div>'), x = o.querySelector('.krx'), cue = '', said = 0; if (Q && c.small && !v) Q.pop();   // 声が出ない小さい子は、おぼえるのを1つに
     ['pointerdown', 'touchstart', 'click'].forEach(function (k) { o.addEventListener(k, function (e) { e.stopPropagation(); }); });
     o.addEventListener('click', function () { if (!o.classList.contains('dk') || !cue || Date.now() - said < 4000) return; said = Date.now(); c.say(cue); });   // 暗い間にさわると、問題をもう1回言う
     async function talk(t, min, max) { said = Date.now(); await Promise.race([Promise.all([v ? c.say(t) : 0, sleep(min)]), sleep(max)]); return o.isConnected; }
+    async function bell() { c.sound('friend'); await sleep(1400); return o.isConnected; }   // 「この音が鳴ったら終わり」を、先に聞かせる
     async function look(sec) {                   // 暗くして sec 秒。半分で2問目
-      o.classList.remove('dn'); o.classList.add('dk'); var t0 = Date.now(), half = false; while (Date.now() - t0 < sec * 1000) { await sleep(200); if (!o.isConnected) return false; if (!half && Date.now() - t0 > sec * 500) { half = true; if (Q && Q[1] && v) { cue = 'つぎは、' + words(Q[1]); said = Date.now(); c.say(cue); } else if (!Q) c.say('あと はんぶん。まだ あるかな？'); } }
+      var ds = o.querySelectorAll('.krd i'), t0 = performance.now(), t = 0, half = false, last = sec < 15; ds.forEach(function (d) { d.className = ''; }); o.classList.remove('dn'); o.classList.add('dk');   // 時計が直されても延びないように、performance で数える
+      while (t < sec) {
+        await sleep(200); if (!o.isConnected) return false; t = (performance.now() - t0) / 1000; ds.forEach(function (d, i) { if (t >= sec * (i + 1) / 4) d.className = 'on'; });
+        if (!half && t > sec / 2) { half = true; if (Q && Q[1] && v) { cue = 'つぎは、' + words(Q[1]); said = Date.now(); c.say(cue); } else if (!Q) c.say('あと はんぶん。まだ あるかな？'); }
+        if (!last && t > sec - 4) { last = true; if (Date.now() - said > 5000) c.say('もうすぐ おしまい。'); }
+      }
       o.classList.remove('dk'); o.classList.add('dn'); return true;
     }
     function choose(q) { return new Promise(function (ok) {
@@ -83,13 +96,15 @@
     document.body.appendChild(o); c.sound('get');
     if (Q) {
       for (var turn = 0; turn < 2; turn++) {
-        x.innerHTML = '<h2>' + (turn ? 'もう1かい、<span>かべの かみを</span> <span>みてみよう</span>' : 'かべの かみを <span>みてね</span>') + '</h2>' + row(Q[0]) + (Q[1] && !v ? row(Q[1]) : '') + (v ? '' : '<p>おぼえて、かみを <span>みに いこう</span></p>'); o.classList.remove('dn');
-        cue = words(Q[0]); if (!await talk((turn ? 'もう1かい、かべの かみを みてみよう。' : 'めの きゅうけいだよ。かべの かみを みてね。') + cue, v ? 3500 : 7000, 14000) || !await look(turn ? c.rest / 2 : c.rest)) return ''; c.sound('friend');
+        x.innerHTML = '<h2>' + (turn ? 'もう1かい、<span>かべの かみを</span> <span>みてみよう</span>' : 'かべの かみを <span>みてね</span>') + '</h2>' + row(Q[0]) + (Q[1] && !v ? row(Q[1]) : '') + (v ? '' : '<p>おぼえて、かみを <span>みに いこう</span></p>') + (turn ? '' : STEP); o.classList.remove('dn');
+        cue = words(Q[0]); if (!turn && v && !(await talk('めの きゅうけいだよ。くらく なるよ。この おとが なったら、もどってきてね。', 2500, 11000) && await bell())) return '';
+        if (!await talk((turn ? 'もう1かい、かべの かみを みてみよう。' : 'かべの かみを みてね。') + cue, v ? 3500 : 7000, 14000) || !await look(turn ? c.rest / 2 : c.rest)) return ''; c.sound('friend');
         var n = 0; for (var i = 0; i < Q.length; i++) { var r = await choose(Q[i]); if (r === null) return ''; if (r) n++; } if (n) break;
       }
     } else {
-      x.innerHTML = '<h2>へやの なかで <span>さがそう</span></h2><div class="krq">' + [0, 1, 2].map(function () { return '<svg viewBox="0 0 100 100" aria-hidden="true">' + F[1] + '</svg>'; }).join('') + '</div><p>' + F[0].replace(' ', '&nbsp;') + 'を <span>3つ みつけよう</span></p>'; cue = 'へやの なかで、' + F[0] + 'を、3つ みつけよう。'; if (!await talk('めの きゅうけいだよ。' + cue, v ? 3500 : 5000, 12000) || !await look(c.rest)) return ''; c.sound('friend');
-      x.innerHTML = '<h2>3つ <span>みつかった？</span></h2><button class="go noic">みつけた！</button>'; c.say('3つ みつかった？'); if (!await new Promise(function (ok) { var tm = setInterval(function () { if (!o.isConnected) fin(false); }, 300); function fin(z) { clearInterval(tm); ok(z); } x.querySelector('.go').addEventListener('click', function () { fin(true); }); })) return '';
+      x.innerHTML = '<h2>へやの なかで <span>さがそう</span></h2><div class="krq">' + [0, 1, 2].map(function () { return '<svg viewBox="0 0 100 100" aria-hidden="true">' + F[1] + '</svg>'; }).join('') + '</div><p>' + F[0].replace(' ', '&nbsp;') + 'を <span>3つ みつけよう</span></p>' + STEP; cue = 'へやの なかで、' + F[0] + 'を、3つ みつけよう。'; if (!await talk('めの きゅうけいだよ。' + cue + 'くらく なるよ。この おとが なったら、もどってきてね。', v ? 3500 : 6000, 17000) || !await bell() || !await look(c.rest)) return ''; c.sound('friend');
+      x.innerHTML = '<h2>3つ <span>みつかった？</span></h2><button class="go noic po"><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M14 42 32 60 66 20" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/></svg>みつけた！</button><p>みつからなくても、<span>おせば つづきが</span> <span>できるよ</span></p>';
+      var ask = '3つ みつかった？ ボタンを おすと、つづきが できるよ。', n0 = 0; setTimeout(function () { if (x.querySelector('.go')) c.say(ask); }, 1200); if (!await new Promise(function (ok) { var tm = setInterval(function () { if (!o.isConnected) fin(false); else if (++n0 % 34 === 0 && n0 < 210) c.say(ask); }, 300); function fin(z) { clearInterval(tm); ok(z); } x.querySelector('.go').addEventListener('click', function () { fin(true); }); })) return '';
     }
     x.innerHTML = c.pal(true) + '<h2>おかえり！ <span>めが やすまったね</span></h2>'; c.sound('friend'); if (Q) c.last = Q.map(key).concat(c.last || []).slice(0, 8); await talk('おかえり！ つづきを やろう。', 1600, 6000); o.remove(); return 'done';
   };
