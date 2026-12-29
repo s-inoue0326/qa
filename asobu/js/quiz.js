@@ -139,9 +139,12 @@
     return /(?:くみ|[^\d]組)[はを](どれ|なに|何|[？?]|えら|選|こた|答)|(れい|例)を|[＞＜><≧≦≠]|\d[^、。]{0,4}より(大きい|おおきい|小さい|ちいさい|多い|おおい|少ない|すくない)(数|かず)[はを]|\d[^、。]{0,3}(以上|以下|未満)の(数|かず|整数)[はを]|の(約数|倍数)[はを]|^(ぐう数|き数|偶数|奇数)[はを]/.test(q) && !/いくつ(ある|あり)|何(こ|個)/.test(q);
   }
   // 数を入れる形にしない答え：1,200 のように点を打った数（数の並び 100,200 と見分けられない）、6文字より長い数（レースの欄に入りきらない）、日付の 1/2（分数と見分けられない）、札の中に書き方だけがちがう同じ数がある物（1.20 と 1.2。書き方を聞いている）
-  function hard(x) { var a = bare(x.a), g = function (t) { return bare(t).replace(/\s/g, ''); }; return /\d,\d/.test(a) || (a.match(NUM) || []).some(function (n) { return n.length > 6; }) || /^\s*\d+\/\d+\s*$/.test(a) && /何月|なん月|何日|なん日|日づけ|日付|の日は|いつ(です|[？?]|$)/.test(g(x.q)) || x.c.some(function (c) { return g(c) !== g(a) && !pick(c, a) && same(c, a); }); }
-  // 札を見ないとくらべられない問い（一番大きい数は？）。何けた・カードで作る、は問いだけで解けるので入れない
-  function kura(q) { q = flat(q).replace(/\s/g, ''); return /(いちばん|いち番|一番|一ばん|1番|1ばん|もっとも|最も)(大き|おおき|小さ|ちいさ|多|おお|少|すくな|長|なが|短|みじか|重|おも|軽|かる)/.test(q) && !/けた|カード|作|つく/.test(q); }
+  function hard(x) { var a = bare(x.a), g = function (t) { return bare(t).replace(/\s/g, ''); }; return /\d,\d/.test(a) || (a.match(NUM) || []).some(function (n) { return n.length > 6; }) || /^\s*\d+\/\d+\s*$/.test(a) && hizuke(x.q) || /\d\.\d/.test(flat(x.q)) && /書き方|かき方|かきかた|0を(取|と|消|け)|右はし/.test(flat(g(x.q))) || x.c.some(function (c) { return g(c) !== g(a) && !pick(c, a) && same(c, a); }); }
+  // 札を見ないとくらべられない問い（一番大きい数は？）。何けた・カードで作る、は問いだけで解けるので入れない。ただし「次の中で」のように札を指していれば、入れる
+  function kura(q) { q = flat(q).replace(/\s/g, ''); return ichi(q) && /(番|ばん|もっとも|最も)(大き|おおき|小さ|ちいさ|多|おお|少|すくな|長|なが|短|みじか|重|おも|軽|かる|安|やす|高|たか|低|ひく|近|ちか|遠|とお|早|速|はや|遅|おそ|広|ひろ|せま|古|ふる|新し|あたらし)/.test(q) && (!/けた|カード|作|つく/.test(q) || /(中|なか|うち)(で|から|の|に|、)|次の|つぎの|どれ/.test(q)); }
+  function ichi(q) { return /いちばん|いち番|一番|一ばん|1番|1ばん|もっとも|最も/.test(flat(q)); }
+  // 日付を聞く問い（答えの 1/2 は、分数ではない）
+  function hizuke(q) { return /何月|なん月|何日|なん日|日づけ|日付|日は(どれ|何|なん)?(です|でしょう)?か?[？?。]?$|いつ(です|でしょう|[？?。]|$)/.test(bare(q).replace(/\s/g, '')); }
   function form(x) { if (many(x.q) || hard(x)) return null; var f = function (t) { return bare(t).split(NUM); }, a = f(x.a), k = a.join('#'); if (a.length < 2 || a.length > 3 || !x.c.every(function (c) { return f(c).join('#') === k; }) || /^[\-−]/.test(k)) return null; return a; }
   // 紙の問題用。選ぶ物の単位の書き方がちがう時（11ぴき・12ひき）も、答えが「数＋単位」なら数字で答えられる
   // 選ぶ物を見ないと答えられない問い（「いちばん大きい数はどれ？」で、数が問いの中に無い）は、選ぶ形のまま
@@ -173,8 +176,8 @@
   function typed(fm, v) { return (fm.who ? fm.who[fm.at] || '' : '') + fm.reduce(function (o, t, i) { return o + t + (i < v.length ? num(v[i]) : ''); }, ''); }
   // 数の書き方をそろえる：05 → 5、3.0 → 3
   function num(n) { n = String(n).replace(/^0+(?=\d)/, ''); return n.indexOf('.') < 0 ? n : n.replace(/\.?0+$/, ''); }
-  // 選んだ札が、正しい答えか。書き方を聞く問題があるので、数の書き方はそろえない。同じ大きさの分数（2/4 と 1/2）だけは、どちらも正しい
-  function pick(a, b) { a = bare(a); b = bare(b); if (a === b) return true; var p = /^(\d+)\/(\d+)$/, x = p.exec(a), y = p.exec(b); return !!(x && y && +x[2] && +y[2] && x[1] * y[2] === y[1] * x[2]); }
+  // 選んだ札が、正しい答えか。書き方を聞く問題があるので、数の書き方はそろえない。同じ大きさの分数（2/4 と 1/2）だけは、どちらも正しい（q＝問い。日付を聞く問いでは、分数とみない）
+  function pick(a, b, q) { a = bare(a); b = bare(b); if (a === b) return true; if (q && hizuke(q)) return false; var p = /^(\d+)\/(\d+)$/, x = p.exec(a), y = p.exec(b); return !!(x && y && +x[2] && +y[2] && x[1] * y[2] === y[1] * x[2]); }
   // 入れた数が、正しい答えと同じか。数を入れる形の時だけ使う。数は値でくらべ、数でない所（単位・「あまり」・「時」）は、すき間のほかは同じ字かをみる（3.0 と 3、3時05分 と 3時5分、１４まい と 14まい は同じ。14まい と 14こ はちがう）。数を入れる答え方を足す時も、必ずここでくらべる
   function same(a, b) { var k = function (t) { return flat(t).replace(NUM, function (n) { return '<' + num(n) + '>'; }).replace(/\s/g, ''); }; return pick(flat(a), flat(b)) || k(a) === k(b); }
   function similar(step, k, r) { var g = kind(k), f = function (v) { return v.replace(/\d+/g, '#'); }, x, y = null, z = null; for (var i = 0; i < 1500; i++) { x = SETS[step - 1](r); if (x.k === k) continue; if (kind(x.k) === g) { y = x; break; } if (!z && f(x.k) === f(k)) z = x; y = y || x; } if (y && kind(y.k) !== g && z) y = z; if (y) y.c = shuffle(y.c, r); return y; }
@@ -242,6 +245,6 @@
     if ((m = /^(\d+時\d+分)の (\d+)分後は？$/.exec(x.q))) return say(x, ['今 {t}。{p}分たつと、何時何分？', '{t}に家を出て、{p}分歩いた。着いたのは？', '{t}から {p}分間 遊んだ。終わったのは？'], { t: m[1], p: m[2] }, r);
     return x;
   }
-  var Q = { vary: vary, form: form, many: many, dochi: dochi, formK: formK, kaku: kaku, typed: typed, same: same, pick: pick, kura: kura, han: han, MAX: SETS.length, more: more, similar: similar, kind: kind, shuffle: shuffle, again: again, make: function (lv, r) { var x = SETS[Math.max(1, Math.min(SETS.length, lv)) - 1](r); x.c = shuffle(x.c, r); return x; } };
+  var Q = { vary: vary, form: form, many: many, dochi: dochi, formK: formK, kaku: kaku, typed: typed, same: same, pick: pick, kura: kura, ichi: ichi, han: han, MAX: SETS.length, more: more, similar: similar, kind: kind, shuffle: shuffle, again: again, make: function (lv, r) { var x = SETS[Math.max(1, Math.min(SETS.length, lv)) - 1](r); x.c = shuffle(x.c, r); return x; } };
   if (typeof module !== 'undefined') module.exports = Q; else root.Quiz = Q;
 })(this);
