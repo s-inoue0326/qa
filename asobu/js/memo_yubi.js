@@ -43,7 +43,7 @@
   function rest(ms) { clearTimeout(tm); tm = setTimeout(end, ms); }   // さわらない子には、しばらく見せて消える
   function end() { clearTimeout(tm); run++; if (!on) return; on = ''; low = false; left = []; box.className = 'myb'; box.innerHTML = ''; glow(''); }
   function start(M) {                            // 問題の読み上げが終わるのを待ってから
-    var me = ++run, n = 0; function go() { if (me !== run || !ready(M) || M.l.length) return; if (root.Yomi && Yomi.busy() && n++ < 60) return setTimeout(go, 250); var g = rec(); left = plan(g, H.R()); if (!left.length) return; g.n++; H.save(); low = false; put(left.shift()); } go();
+    var me = ++run, n = 0; function go() { var c = root.Sasoi && Sasoi.now; if (me === run && cur === M && c && c.ask && !c.demo && !M.l.length && n++ < 60) return setTimeout(go, 250); if (me !== run || !ready(M) || M.l.length) return; if (Memo.busy() && n++ < 60) return setTimeout(go, 250); var g = rec(); left = plan(g, H.R()); if (!left.length) return; g.n++; H.save(); low = false; put(left.shift()); } go();
   }
   // 置き直すたびに呼ばれる。M が無ければ、問題が消えた
   function look(e, M) {
