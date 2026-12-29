@@ -17,6 +17,8 @@
   function make(kind, lv, rand, was) {
     var x; for (var i = 0; i < 20; i++) { x = one(kind, lv, rand); if (x.key !== was) break; } return x;   // 続けて同じ問題を出さない
   }
+  // 1文字だけの声は聞きまちがえやすい（「た」が「か」に聞こえて、かさを選び続けた。お子さんの報告 2026-12-29）。初めに、答えに出ない言葉を1つ言う（「ぞ」は、よい言葉が無いので付けない）。WORD の頭の文字を足したら、ここにも足す
+  var REI = { り: 'りす', ば: 'ばった', い: 'いす', ね: 'ねずみ', く: 'くま', さ: 'さる', は: 'はと', お: 'おばけ', た: 'たこ', か: 'かに', で: 'でんわ', う: 'うし' };
   function one(kind, lv, r) {
     var a, b, l, t, w;
     if (kind === 'kazu') {
@@ -33,7 +35,7 @@
     if (lv === 1) { w = USE[int(0, USE.length - 1, r)]; return { key: w[0], say: w[0], show: [], op: mix([w[1]].concat(w[2]), r).map(function (h) { return { h: h, a: h === w[1] }; }) }; }
     l = mix(WORD, r); w = l[0]; l = [w].concat(l.slice(1).filter(function (x) { return x[1][0] !== w[1][0]; }).slice(0, 3));
     if (lv === 0) return { key: w[1], say: w[1] + 'は どれ？', show: [], op: mix(l, r).map(function (x) { return { h: x[0], a: x === w, say: x[1] }; }) };
-    if (lv === 2) return { key: w[1], say: '「' + w[1][0] + '」で はじまるのは どれ？', show: [w[1][0]], op: mix(l, r).map(function (x) { return { h: x[0], a: x === w, say: x[1] }; }) };
+    if (lv === 2) return { key: w[1], say: '「' + w[1][0] + '」で はじまるのは どれ？', yo: REI[w[1][0]] ? REI[w[1][0]] + ' の、' + w[1][0] + '。' + REI[w[1][0]] + ' と おなじ「' + w[1][0] + '」で はじまるのは どれ？' : '', show: [w[1][0]], op: mix(l, r).map(function (x) { return { h: x[0], a: x === w, say: x[1] }; }) };
     return { key: w[1], say: 'この えの なまえは どれ？', show: [w[0]], op: mix(l, r).map(function (x) { return { h: '<em>' + x[1] + '</em>', a: x === w, say: x[1] }; }) };
   }
   // 次の段。3問とも1回目で合えば上へ、1問以下なら下へ
@@ -57,7 +59,7 @@
         Q.textContent = 'いっしょに かぞえよう'; o.say('いっしょに かぞえよう'); if (await off(1500)) return null;
         var S = box.querySelectorAll('.chs span'); for (var c = 0; c < S.length; c++) { S[c].classList.add('ck'); S[c].dataset.c = c + 1; o.say(NUM[c + 1]); if (await off(650)) return null; }
         Q.textContent = x.say;
-      } else { Q.textContent = 'もう いちど、みてみよう'; o.say('もう いちど、みてみよう'); if (await off(1200)) return null; Q.textContent = x.say; o.say(x.say); }
+      } else { Q.textContent = 'もう いちど、みてみよう'; o.say('もう いちど、みてみよう'); if (await off(1200)) return null; Q.textContent = x.say; o.say(x.yo || x.say); }
     }
   }
   root.Chiisai = { N: N, KINDS: KINDS, LV: LV, make: make, next: next, start: start, adv: adv, step: step, max: max, face: face, solve: solve };

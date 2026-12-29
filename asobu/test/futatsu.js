@@ -1,4 +1,4 @@
-// 同じ端末にモンブロの画面が2つある時、古い画面が新しい記録を上書きしないか（js/save.js）。node asobu/test/futatsu.js
+// 同じ端末にモンタマの画面が2つある時、古い画面が新しい記録を上書きしないか（js/save.js）。node asobu/test/futatsu.js
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), bad = 0, code = fs.readFileSync(path.join(__dirname, '../js/save.js'));
 function is(k, a, b) { var ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) bad++; console.log(ok ? 'ok' : 'NG', k, ok ? '' : JSON.stringify(a) + ' ≠ ' + JSON.stringify(b)); }
 var srv = http.createServer(function (q, r) { var js = /save\.js/.test(q.url); r.writeHead(200, { 'content-type': js ? 'text/javascript' : 'text/html' }); r.end(js ? code : '<!doctype html><script src="save.js"></script>'); });

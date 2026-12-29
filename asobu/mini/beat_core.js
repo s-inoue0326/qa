@@ -57,6 +57,7 @@
     kage: function (lv, h, c) { var p = 0; BOSS[lv].forEach(function (x, i) { if (x[0] === 'r') { copy(x[1], i * 8, h, c, p++, !i); } else { throws(x[1], i * 8, h, c, p, 0); p += x[1].length; c.push({ b: i * 8, k: 'kuru' }); } }); return BOSS[lv].length * 8; }
   };
 
+  function medal(r) { return r >= B.medal[0] ? 3 : r >= B.medal[1] ? 2 : r >= B.medal[2] ? 1 : 0; }
   // id＝場所、lv＝k・a・b・c、np＝人数、st＝始める人、lags＝人ごとの おくれ（Lag の並び）、lead＝この回の前の拍（秒の始まり）
   function make(id, lv, np, st, lags) {
     np = np || 1; st = st || 0; var h = [], c = [], bar = MAKE[id](lv, h, c), beat = 60 / B.bpm[lv], G = { id: id, lv: lv, beat: beat, len: bar, hits: h, cues: c, near: 0, extra: 0, hint: '', lags: lags || [Lag(0)] };
@@ -82,8 +83,54 @@
     // すぎた物：のがした物（-1）と、止まれた物（1）を返す
     G.pass = function (t) { var l = []; h.forEach(function (x) { if (x.got || x.out) return; if (x.k === 'tomaru') { if (t - lag(x.who).v > x.t1 - Math.min(0.3, beat * 0.5)) { x.got = 2; x.out = true; l.push(x); } } else if (t - lag(x.who).v > x.t + x.win) { x.got = -1; x.out = true; G.near = Math.max(0, G.near - 1); l.push(x); } }); return l; };
     G.end = function (t) { return G.at(t) > bar + 1; };
-    G.sum = function (w) { var r = { n: 0, just: 0, ok: 0 }; h.forEach(function (x) { if (x.pre || w != null && x.who !== w) return; r.n++; if (x.got === 2) r.just++; else if (x.got === 1) r.ok++; }); r.hit = r.just + r.ok; var slip = h.filter(function (x) { return x.slip && !x.pre && (w == null || x.who === w); }).length, over = slip * 2 + (w == null ? Math.max(0, G.extra - r.n * B.free) : 0); r.rate = r.n ? r.hit / (r.n + over) : 0; r.medal = r.rate >= B.medal[0] ? 3 : r.rate >= B.medal[1] ? 2 : r.rate >= B.medal[2] ? 1 : 0; return r; };
+    G.sum = function (w) { if (w === true) w = null; var r = { n: 0, just: 0, ok: 0 }; h.forEach(function (x) { if (x.pre || w != null && x.who !== w) return; r.n++; if (x.got === 2) r.just++; else if (x.got === 1) r.ok++; }); r.hit = r.just + r.ok; var slip = h.filter(function (x) { return x.slip && !x.pre && (w == null || x.who === w); }).length, over = slip * 2 + (w == null ? Math.max(0, G.extra - r.n * B.free) : 0); r.rate = r.n ? r.hit / (r.n + over) : 0; r.medal = medal(r.rate); return r; };
     return G;
   }
-  root.BeatCore = { B: B, make: make, Lag: Lag, IDS: Object.keys(MAKE) }; if (typeof module !== 'undefined') module.exports = root.BeatCore;
+  // みんなで いっしょに（協力、本人の決定 2026-12-29）：全員が 同じ合図で 同時に たたく。点は 全員で1つ。だれが のがしたかは 画面に出さない
+  //  たたく所の数は、人ごとに 自動で変わる（年や学年は 聞かない）：2つ続けて のがした人は、間が2拍より広い所（x.ez）だけになり、8つ続けて合えば もとに もどる。その間も、ほかの合図で たたけば 数に入る
+  //  ずっと さわらない人（席を はなれた人）は、数から外れる。また たたけば もどる
+  //  x.by＝1人ずつの結果（0 まだ、2 ぴったり、1 当たり、3 連打の中、-1 のがした、9 その人には 無かった所）。x.got は だれか1人でも 当たれば 正
+  function minna(id, lv, np, lags, ez) {
+    var G = make(id, lv, 1, 0, [Lag(0)]), h = G.hits, beat = G.beat, tap = h.filter(function (x) { return x.k !== 'tomaru'; }), l = -9, wez = Math.min(B.ok.k, beat * 2 * 0.42), P = [], i;
+    tap.forEach(function (x) { x.ez = x.b - l >= 2; if (x.ez) l = x.b; x.wz = x.ez ? Math.max(x.win, wez) : x.win; }); h.forEach(function (x) { x.by = []; for (i = 0; i < np; i++) x.by.push(0); if (x.k === 'tomaru') x.ez = true; });
+    for (i = 0; i < np; i++) P.push({ ez: !!(ez && ez[i]), up: 8, ms: 0, hs: 0, quiet: 0, off: false, from: -9, near: 0, extra: 0, slip: 0, lag: lags[i] });
+    G.minna = true; G.P = P; G.soro = 0;
+    G.need = function (x, i) { var p = P[i]; return !p.off && (x.ez || !p.ez && x.t > p.from); };
+    G.show = function (x, i) { return G.need(x, i) || P[i].off && x.ez; };   // 輪を出すか。様子を見ている人にも 出しておく（いつでも入れるように）
+    G.tap = function (t, i) {
+      var p = P[i], u = t - p.lag.v, best = null, bd = 9; G.hint = ''; if (!p) return null; p.quiet = 0; if (p.off) { p.off = false; p.ez = true; }
+      var s = h.filter(function (x) { return x.k === 'tomaru' && u > x.t + Math.min(0.22, beat * 0.4) && u < x.t1 - beat; })[0]; if (s) { if (s.by[i] !== -1 && !p.ez && !s.pre) p.slip++; s.by[i] = -1; s.slip = true; G.hint = 'stop'; return null; }
+      tap.forEach(function (x) { var d = u - x.t; if (Math.abs(d) < Math.abs(bd)) { bd = d; best = x; } }); if (!best) return null;
+      if (p.ez && !(Math.abs(bd) < best.win && !best.by[i])) tap.forEach(function (x) { var d = u - x.t; if (x.ez && !x.by[i] && Math.abs(d) < x.wz && (best.by[i] || !best.ez)) { best = x; bd = d; } });
+      var w = p.ez ? best.wz : best.win, raw = bd + p.lag.v; best.seen = best.seen || []; if (Math.abs(raw) < Math.min(B.far, best.win * 2.2) && !best.seen[i]) { best.seen[i] = true; p.lag.add(raw); }
+      if (best.by[i] || Math.abs(bd) >= w) {
+        if ((p.ez || lv === 'k') && G.cues.some(function (x) { return x.k === 'mihon' && u > x.t - best.win && u < x.t + 4 * beat; })) { G.hint = 'mada'; return null; }   // たたく所を 少なくしている人・とてもゆっくり：見本に つられて たたいた分は 数えない
+        if (Math.abs(bd) > w * 1.15) { p.near++; if (!best.pre) p.extra++; } return null;
+      }
+      best.by[i] = p.near >= B.mash ? 3 : Math.abs(bd) <= Math.min(B.just[lv], w) ? 2 : 1; p.near = 0; if (best.by[i] === 3) return null; p.ms = 0; if (p.ez && ++p.hs >= p.up) { p.ez = false; p.hs = 0; p.up = 16; p.from = t + 2 * beat; }
+      var first = !(best.got > 0); if (first) best.got = best.by[i]; return { h: best, just: best.by[i] === 2, first: first, all: all(best) };
+    };
+    function all(x) { if (x.soro) return false; var n = 0, ok = x.by.every(function (v, i) { if (v === 1 || v === 2) { n++; return true; } return v === 9 || v === 0 && !G.need(x, i); }); if (!ok || n < 2) return false; x.soro = true; if (!x.pre) G.soro++; return true; }
+    function miss(x, i) {
+      var p = P[i]; x.by[i] = G.need(x, i) ? -1 : 9; if (x.by[i] === 9) return; p.near = Math.max(0, p.near - 1); p.hs = 0; p.ms++; p.quiet++; (p.lost = p.lost || []).push(x); if (p.quiet === 1) p.lost = [x];
+      if (p.ms >= 2 && !p.ez) p.ez = true; if (p.quiet >= 6) { p.off = true; p.lost.forEach(function (y) { if (y.by[i] === -1) y.by[i] = 9; }); }   // さわらないままの 6つ分は、のがした数からも 外す
+    }
+    G.pass = function (t) {
+      var r = []; h.forEach(function (x) {
+        if (x.out) return; var left = false;
+        if (x.k === 'tomaru') { if (t <= x.t1 - Math.min(0.3, beat * 0.5)) return; x.by = x.by.map(function (v, i) { return v || (P[i].off ? 9 : 2); }); x.got = x.by.indexOf(2) >= 0 ? 2 : -1; x.out = true; r.push(x); return; }
+        x.by.forEach(function (v, i) { if (v) return; if (t - P[i].lag.v > x.t + (P[i].ez ? x.wz : x.win)) miss(x, i); else left = true; }); if (left) return;
+        x.out = true; if (!(x.got > 0)) { x.got = -1; r.push(x); }
+      }); return r;
+    };
+    // fin＝終わりの点。割合は「全員の割合」と「銀に とどいた人だけの割合」の 大きい方。でたらめに たたく小さい子が いても、その子のせいで メダルが下がらないように（全員が でたらめなら、全員の割合のまま）
+    G.sum = function (fin) {
+      var r = { n: 0, just: 0, ok: 0, soro: G.soro }, over = 0, l = P.map(function (p, i) { var q = { n: 0, just: 0, ok: 0 }; h.forEach(function (x) { if (x.pre) return; var v = x.by[i]; if (v === 9 || !v && !G.need(x, i)) return; q.n++; if (v === 2) q.just++; else if (v === 1) q.ok++; }); q.hit = q.just + q.ok; q.over = p.slip * 2 + Math.max(0, p.extra - q.n * B.free); return q; });
+      function add(k, f) { return l.filter(f || Boolean).reduce(function (a, q) { return a + q[k]; }, 0); } function good(q) { return q.hit / Math.max(1, q.n + q.over) >= B.medal[1]; }
+      r.just = add('just'); r.ok = add('ok'); r.hit = r.just + r.ok; r.n = add('n'); over = add('over'); r.rate = r.n ? r.hit / (r.n + over) : 0;
+      if (fin && l.some(good)) { var g = add('hit', good) / (add('n', good) + add('over', good)); if (g > r.rate) { r.rate = g; r.n = add('n', good) + add('hit', function (q) { return !good(q); }); } } r.medal = medal(r.rate); return r;
+    };
+    return G;
+  }
+  root.BeatCore = { B: B, make: make, minna: minna, Lag: Lag, IDS: Object.keys(MAKE) }; if (typeof module !== 'undefined') module.exports = root.BeatCore;
 })(typeof window === 'undefined' ? globalThis : window);
