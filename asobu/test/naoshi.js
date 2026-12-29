@@ -4,12 +4,15 @@ var N = C.T.nao, day = function (i) { return new Date(Date.UTC(2027, 0, 1 + i)).
 function calc(t) { var v = 0, sg = 1; t.trim().split(/ (?=[＋−])/).forEach(function (p) { p = p.trim(); sg = 1; if (p[0] === '−') sg = -1; v += sg * p.replace(/^[＋−]/, '').split('×').reduce(function (a, b) { return a * Number(b); }, 1); }); return v; }
 
 // 空欄：選択肢に答えが1つだけ・うめた式が正しい・もとの答えをそのまま聞かない
-var made = {}, none = {};
+var made = {}, none = {}, siki = 0, onaji = 0;
 for (i = 0; i < 44 * 60; i++) {
-  var st = 1 + i % 44, x = Q.make(st, rnd), b = X.blank(x, H.make(st, x)); if (!b) { none[st] = (none[st] || 0) + 1; continue; } made[st] = 1;
+  var st = 1 + i % 44, x = Q.make(st, rnd), bad1 = x.c.filter(function (c) { return c !== x.a; })[0], ms = H.miss(st, x, bad1), b = X.blank(x, H.make(st, x), ms); if (!b) { none[st] = (none[st] || 0) + 1; continue; } made[st] = 1;
   A(b.c.length >= 2 && b.c.filter(function (c) { return c === b.a; }).length === 1, st + ' ' + x.k + JSON.stringify(b));
-  if (/^\d+[-+x]\d+$/.test(x.k) && b.q.indexOf('□') > 0) { var e = b.n.split('＝'); if (e.length === 2) A.strictEqual(calc(e[0]), calc(e[1]), b.n); }
+  var kp = /(.の位)[のを]/.exec(b.m); if (kp) { A(b.q.indexOf(kp[1]) === 0, '一言と小問題の位がちがう ' + b.m + b.q); onaji++; }   // 一言と、その下の小問題は、同じ所を指す
+  if (/^\d+[-+x]\d+$/.test(x.k) && b.q.indexOf('□') > 0) { b.n.split(/。(?=.)/).forEach(function (t) { var e = t.replace(/^[^\d＝]*(?=\d)/, '').split('＝'); if (e.length === 2 && /^[\d ＋−×÷]+$/.test(e.join(''))) { A.strictEqual(calc(e[0]), calc(e[1]), b.n); siki++; } }); }
 }
+A(onaji > 100, '位をそろえた物が ' + onaji);
+A(siki > 100, '式の検算が ' + siki + '件しかない');
 console.log('空欄にできる段', Object.keys(made).length, '／ 44。できない問題（60問中）', JSON.stringify(none));
 A.strictEqual(X.moji('きょうしつ'), 'きょ□しつ'); A.strictEqual(X.moji('12こ'), ''); A.strictEqual(X.moji('水の中'), '水の□'); A.strictEqual(X.moji('こん虫ではない'), 'こん□ではない'); A.strictEqual(X.moji('こん虫ではない', ['こん虫である', 'こん虫ではない']), 'こん虫では□い'); A.strictEqual(X.moji('木'), '');
 

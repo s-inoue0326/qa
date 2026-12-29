@@ -23,6 +23,12 @@
   function poly(g, c) { g.fillStyle = c; g.beginPath(); for (var i = 2; i < arguments.length; i++) g.lineTo(arguments[i][0], arguments[i][1]); g.fill(); }
   X.block = function (g, x, y, s, c) { g.fillStyle = c; g.fillRect(x, y, s, s); g.fillStyle = 'rgba(255,255,255,.38)'; g.fillRect(x, y, s, s * 0.2); g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x, y + s * 0.82, s, s * 0.18); g.fillRect(x + s * 0.9, y, s * 0.1, s); };
   function brick(g, x, y, s) { X.block(g, x, y, s, '#ff5a4e'); }
+  function crane(tall, u, v) { return Math.max(17, tall * u / v + 3); }
+  // 島の奥のかど（P(0, 0)）より、どれだけ上に出るか（px）。u＝1ブロック、v＝クレーンと看板の1目もり
+  function above(e, u, v, o) {
+    var q = place(e[0]), b = (q[0] + q[1]) * 5.5 * u, open = e[2] < WEEK, y = open && e[5] === 'dad' && o.dad && o.dad.y, tall = e[1] ? SP[e[1]][1] / 26 : 9, m = e[1] ? tall * u - 11 * u - b : 0;
+    if (e[5] === 'dad') m = Math.max(m, 14.8 * v * (open ? 1 : 0.5) - 10.8 * u - b); if (y === 'ok' || y === 'no') m = Math.max(m, (crane(tall, u, v) + 1.4) * v - 3 * u - b); return y === 'rest' ? Math.max(m, 10.5 * v - 9 * u - b) : m;
+  }
   // E＝{ dir: img/shu/ の場所, v: '?v=…', pic(番号) → { idle, joy, flip, wd } か null }
   X.make = function (E) {
     var IM = {}, SC = {}, su = 0, last = null;
@@ -35,15 +41,18 @@
     M.walkers = function (l, day) { var r = l.filter(function (e) { return e[2] >= WEEK && e[4]; }), a = r.slice(-4), b = r.slice(0, -4); if (b.length) { var k = (day || 0) % b.length; b = b.slice(k).concat(b.slice(0, k)); } return a.concat(b).slice(0, WALK); };
     // o＝{ t: ms, day, f: 自分の現場の見え方（動きの途中）, hide: 出さない土地の番号, fly: 印を出さない, joy, mate: 相棒の絵, still, hop: { q, t0 } さわった建物, dad: { y, w } }
     M.draw = function (cv, l, o) {
-      var r = cv.getBoundingClientRect(), d = Math.min(1.6, root.devicePixelRatio || 1), w = r.width, h = r.height; if (!w || !h) return null; var W = Math.round(w * d), H = Math.round(h * d); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-      var g = cv.getContext('2d'), t = o.t || 0, N = size(l), L = N * 11 + 2, u = Math.min(w / (L * 1.732 + 4), h * 0.93 / (L + 16)), ox = w / 2, oy = Math.min(h - L * u - h * 0.045, (h - (L - 8) * u) / 2); g.setTransform(d, 0, 0, d, 0, 0); if (su !== u * d) { SC = {}; su = u * d; }
+      var r = cv.getBoundingClientRect(), d = Math.min(1.6, root.devicePixelRatio || 1), w = r.width, h = r.height; if (!w || !h) return null; var W = Math.round(w * d), H = Math.round(h * d), i; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+      var g = cv.getContext('2d'), t = o.t || 0, N = size(l), L = N * 11 + 2, u = Math.min(w / (L * 1.732 + 4), h * 0.93 / (L + 16)), ox = w / 2, bw = Math.min(w, h * 1.6) / 110, up = 0, oy = 0;
+      // 奥の建物・クレーン・看板の先まで、画面に入る大きさにする（横向きの低い画面で、上が切れないように）
+      for (i = 0; i < 60; i++) { up = Math.max.apply(null, [2 * u].concat(l.map(function (e) { return above(e, u, Math.max(u, bw), o); }))) + 6; if (up + (L + 3) * u + h * 0.02 <= h) break; u *= 0.98; }
+      oy = Math.max(up, Math.min(h - L * u - h * 0.045, (h - (L - 8) * u) / 2)); g.setTransform(d, 0, 0, d, 0, 0); if (su !== u * d) { SC = {}; su = u * d; }
       function P(X, Z, Y) { return [ox + (X - Z) * 0.866 * u, oy + (X + Z) * 0.5 * u - (Y || 0) * u]; }
       var G = g.createLinearGradient(0, 0, 0, h); G.addColorStop(0, '#a9e2fa'); G.addColorStop(1, '#3fa3dc'); g.fillStyle = G; g.fillRect(0, 0, w, h);
       var c0 = P(0, 0), c1 = P(L, 0), c2 = P(L, L), c3 = P(0, L), D = 2 * u; function dn(q) { return [q[0], q[1] + D]; }
       poly(g, 'rgba(255,255,255,.4)', P(-1, -1), P(L + 1.4, -1), dn(P(L + 1.4, L + 1.4)), dn(P(-1, L + 1.4))); poly(g, '#a8713f', c3, c2, dn(c2), dn(c3)); poly(g, '#83552e', c2, c1, dn(c1), dn(c2)); poly(g, '#9aa1b0', c0, c1, c2, c3);
-      g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = u * 0.18; g.setLineDash([u * 1.1, u * 1.1]); for (var i = 0; i <= N; i++) [[P(0, i * 11 + 1), P(L, i * 11 + 1)], [P(i * 11 + 1, 0), P(i * 11 + 1, L)]].forEach(function (q) { g.beginPath(); g.moveTo(q[0][0], q[0][1]); g.lineTo(q[1][0], q[1][1]); g.stroke(); }); g.setLineDash([]);
+      g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = u * 0.18; g.setLineDash([u * 1.1, u * 1.1]); for (i = 0; i <= N; i++) [[P(0, i * 11 + 1), P(L, i * 11 + 1)], [P(i * 11 + 1, 0), P(i * 11 + 1, L)]].forEach(function (q) { g.beginPath(); g.moveTo(q[0][0], q[0][1]); g.lineTo(q[1][0], q[1][1]); g.stroke(); }); g.setLineDash([]);
       function spr(k, a, b, f, al) { var s = SP[k], z = k === 'ki' ? 0.72 : 1, q = P(a * 11 + 6.5 + 4.5 * z, b * 11 + 6.5 + 4.5 * z), sw = s[0] / 26 * u * z, sh = s[1] / 26 * u * z, i = small(url(k), sw * d, sh * d); if (!i) return; if (al) { g.globalAlpha = al; g.drawImage(i, q[0] - sw / 2, q[1] - sh, sw, sh); g.globalAlpha = 1; } if (f > 0) g.drawImage(i, 0, i.height * (1 - f), i.width, i.height * f, q[0] - sw / 2, q[1] - sh * f, sw, sh * f); }
-      var at = {}, list = [], big = Math.max(u, w / 110), me = null, hit = []; l.forEach(function (e) { at[place(e[0]).join()] = e; if (e[5] === 'me' && e[2] < WEEK && e[0] !== o.hide) me = e; }); if (o.cur != null) l.forEach(function (e) { if (e[0] === o.cur) me = e; });
+      var at = {}, list = [], big = Math.max(u, bw), me = null, hit = []; l.forEach(function (e) { at[place(e[0]).join()] = e; if (e[5] === 'me' && e[2] < WEEK && e[0] !== o.hide) me = e; }); if (o.cur != null) l.forEach(function (e) { if (e[0] === o.cur) me = e; });
       function lot(a, b) {
         var e = at[a + ',' + b], X = a * 11 + 2, Z = b * 11 + 2; if (e && e[0] === o.hide) e = null; var open = e && e[2] < WEEK;
         poly(g, open ? '#c99a63' : (a + b) % 2 ? '#79cb5c' : '#6cc24e', P(X, Z), P(X + 9, Z), P(X + 9, Z + 9), P(X, Z + 9)); if (!e) { if ((a * 3 + b) % 3 !== 1) spr('ki', a, b, 1); return; }
@@ -55,7 +64,7 @@
       }
       // お父さんの建てかけの所：前の日の様子。黄色いクレーン＝勉強した・パラソル＝休みの日・灰色のクレーンと青いシート＝しなかった
       function site(V, X, Z, tall) {
-        var q = P(X + 0.6, Z + 1.4), v = big, y = q[1], x = q[0], top = Math.max(17, tall * u / v + 3); if (V.y === 'no') { poly(g, '#3f7fc4', P(X + 0.6, Z + 8.4, 3.4), P(X + 8.4, Z + 8.4, 3.4), P(X + 8.4, Z + 8.4), P(X + 0.6, Z + 8.4)); poly(g, '#2f66a3', P(X + 8.4, Z + 8.4, 3.4), P(X + 8.4, Z + 0.6, 3.4), P(X + 8.4, Z + 0.6), P(X + 8.4, Z + 8.4)); poly(g, '#5b9ad8', P(X + 0.6, Z + 0.6, 3.4), P(X + 8.4, Z + 0.6, 3.4), P(X + 8.4, Z + 8.4, 3.4), P(X + 0.6, Z + 8.4, 3.4)); }
+        var q = P(X + 0.6, Z + 1.4), v = big, y = q[1], x = q[0], top = crane(tall, u, v); if (V.y === 'no') { poly(g, '#3f7fc4', P(X + 0.6, Z + 8.4, 3.4), P(X + 8.4, Z + 8.4, 3.4), P(X + 8.4, Z + 8.4), P(X + 0.6, Z + 8.4)); poly(g, '#2f66a3', P(X + 8.4, Z + 8.4, 3.4), P(X + 8.4, Z + 0.6, 3.4), P(X + 8.4, Z + 0.6), P(X + 8.4, Z + 8.4)); poly(g, '#5b9ad8', P(X + 0.6, Z + 0.6, 3.4), P(X + 8.4, Z + 0.6, 3.4), P(X + 8.4, Z + 8.4, 3.4), P(X + 0.6, Z + 8.4, 3.4)); }
         if (V.y === 'rest') { q = P(X + 4.5, Z + 9.6); x = q[0]; y = q[1]; g.fillStyle = '#7a5a3a'; g.fillRect(x - v * 0.3, y - v * 8, v * 0.6, v * 8); ['#ff5a4e', '#fff', '#ff5a4e', '#fff', '#ff5a4e'].forEach(function (c, i) { poly(g, c, [x, y - v * 10.5], [x - v * 5 + i * v * 2, y - v * 7], [x - v * 3 + i * v * 2, y - v * 7]); }); return; }
         if (V.y !== 'ok' && V.y !== 'no') return; var c = V.y === 'ok' ? '#ffc21a' : '#9aa1ab', sw = V.y === 'ok' && !o.still ? Math.sin(t / 900) * v * 2 : 0; g.strokeStyle = '#3b3f4a'; g.lineWidth = v * 0.35; g.fillStyle = c; [[-0.7, -top, 1.4, top], [-4, -top - 1.2, 16, 1.4], [-4, -top + 0.2, 2.4, 1.8]].forEach(function (z) { g.beginPath(); g.rect(x + z[0] * v, y + z[1] * v, z[2] * v, z[3] * v); g.fill(); g.stroke(); });
         g.beginPath(); g.moveTo(x + 9 * v + sw, y - top * v); g.lineTo(x + 9 * v + sw, y - (top - 5) * v); g.stroke(); if (V.y === 'ok') brick(g, x + 7.8 * v + sw, y - (top - 5) * v, v * 2.4);
