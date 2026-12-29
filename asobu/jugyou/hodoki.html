@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>たからの ばんにん（見本）</title>
+<link rel="icon" href="data:,">
+<style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#23304d;font:700 18px/1.45 "Hiragino Maru Gothic ProN","Hiragino Sans","BIZ UDPGothic","Noto Sans JP",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation}#b{position:fixed;inset:0}#s{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#fff;text-align:center;padding:20px}#s button{font:inherit;font-size:26px;min-height:76px;padding:8px 34px;border:3px solid #7a3600;border-radius:14px;background:#ff8a1f;color:#fff;box-shadow:0 4px 0 #000}#s button.w{background:#fff8e6;color:#2b2340;font-size:19px;min-height:54px}</style>
+</head>
+<body>
+<div id="b"></div>
+<div id="s"><p id="m"></p><button id="g">▶ ぼうけんを すすむ</button><button id="r" class="w">さいしょから やりなおす</button></div>
+<!-- 見本。冒険の途中で宝の番人に会う所から、なかまになる所まで。記録もコインも付かない。どこまでできたかだけ、この端末に残す -->
+<script src="shugyou.js?v=3"></script>
+<script src="hodoki.js?v=1"></script>
+<script>
+(function () {
+  var I = window.SGIMG || function (n) { return (n.indexOf('chest') === 0 ? '../../game/items/' : '../img/') + n + '.webp'; }, $ = function (i) { return document.getElementById(i); }, at = 0, ac = null;
+  try { at = +localStorage.getItem('hd_mihon') || 0; } catch (e) {}
+  function keep(n) { at = n; try { localStorage.setItem('hd_mihon', n); } catch (e) {} }
+  function show() { $('s').style.display = ''; $('m').textContent = at >= 3 ? 'ばんにんが なかまに なりました（見本は なんどでも できます）' : at ? 'バリアは あと ' + (3 - at) + 'まい。また ばんにんに 会います' : 'ぼうけんの とちゅうで、ばんにんに 会います'; $('r').style.display = at ? '' : 'none'; }
+  function beep(l) { if (!ac) return; var t = ac.currentTime; l.forEach(function (x) { var o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = x[0]; g.gain.setValueAtTime(.0001, t + x[1]); g.gain.linearRampToValueAtTime(.09, t + x[1] + .01); g.gain.exponentialRampToValueAtTime(.0001, t + x[1] + .16); o.connect(g); g.connect(ac.destination); o.start(t + x[1]); o.stop(t + x[1] + .18); }); }
+  var SE = { tap: [[520, 0]], put: [[660, 0], [880, .06]], get: [[660, 0], [830, .09], [990, .18]], win: [[523, 0], [659, .1], [784, .2], [1047, .3]], no: [[330, 0], [290, .1]] };
+  $('g').onclick = function () { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {} $('s').style.display = 'none'; if (at >= 3) keep(0);
+    Hodoki.play({ box: $('b'), dir: '', v: '?v=3', koe: window.SGKOE, at: at, mon: { idle: I('p3_1_idle'), joy: I('p3_1_joy'), attack: I('p3_1_attack') }, ban: { idle: I('boss/x4_idle'), joy: I('boss/x4_joy'), ko: I('boss/x4_ko') }, bg: I('bg/mori'), kd: 'mi', fx: function (n) { return I('bannin/' + n); }, sound: function (n) { beep(SE[n] || SE.tap); }, onAt: keep }).then(function (r) { window.__r = r; show(); }); };
+  $('r').onclick = function () { keep(0); show(); }; show();
+})();
+</script>
+</body>
+</html>

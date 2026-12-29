@@ -27,7 +27,7 @@
   function candy(p) { var g = mk('g', { 'class': 'c' }, p); mk('circle', { r: 27, fill: 'transparent' }, g); mk('path', { d: 'M-15 0l-9-10v20zM15 0l9-10v20z', fill: '#a9d5ff', stroke: '#174a7c', 'stroke-width': 2 }, g); mk('circle', { r: 18, fill: '#4aa8ff', stroke: '#174a7c', 'stroke-width': 2.4 }, g); mk('path', { d: 'M-10-6q4-7 11-6', fill: 'none', stroke: '#fff', 'stroke-width': 3.5, 'stroke-linecap': 'round' }, g); return g; }
   function bag(p) { var g = mk('g', { 'class': 'c' }, p), h = mk('g', {}, g); mk('path', { d: 'M46 4h32l-7 17q47 4 47 32v50q0 18-18 18H24q-18 0-18-18V53q0-28 47-32z', fill: '#ffe3c2', stroke: '#b34700', 'stroke-width': 4 }, h); for (var k = 0; k < 10; k++) mk('circle', { cx: 26 + k % 5 * 18, cy: 50 + Math.floor(k / 5) * 19, r: 8, fill: '#4aa8ff', stroke: '#174a7c', 'stroke-width': 1.5 }, h); mk('rect', { x: 31, y: 82, width: 62, height: 30, rx: 9, fill: '#b34700' }, h); mk('text', { x: 62, y: 105, 'font-size': 23, fill: '#fff' }, h, '10こ'); g.h = h; return g; }
   // ---- 立体の絵（img/bannin/）---- バリアは 1024×1024 の中に、番人（640）が x=152・y=236 で入る大きさで描いてある。kd＝属性（玉の名前と絵が変わる）
-  var TAMA = { hi: 'ひのたま', ku: 'はっぱだま', tu: 'いわだま', ka: 'かみなりだま', mi: 'みずだま', li: 'ひかりだま', ya: 'やみだま', kz: 'かぜだま', 'do': 'どくだま', te: 'てつだま' }, WARE = 12, ATE = 6;
+  var TAMA = { hi: 'ひのたま', ku: 'はっぱだま', tu: 'いわだま', ka: 'かみなりだま', mi: 'みずだま', li: 'ひかりだま', ya: 'やみだま', kz: 'かぜだま', 'do': 'どくだま', te: 'てつだま' }, WARE = 8, ATE = 6;
   function tama(o) { return TAMA[o.kd] || 'ひかりだま'; }
   function fx(o, n) { return o.fx ? o.fx(n) : (o.dir + '../img/bannin/' + n + '.webp' + (o.v || '')); }
   function pic(o, n, z, p) { return mk('image', { href: fx(o, n), x: -z / 2, y: -z / 2, width: z, height: z }, p); }
@@ -37,8 +37,8 @@
   // バリア。back＝番人の後ろ、front＝番人の前。set(のこり0〜3, ひび0〜2)、ware(k 0〜1)＝いちばん外の1まいが飛び散る、push(0〜1)＝当たった所から へこんで もどる
   function baria(o, back, front, x, y, z) {
     var b = {}, f = {}; [3, 2, 1].forEach(function (n) { b[n] = mk('image', { href: fx(o, 'baria_' + n + '_ushiro'), x: x, y: y, width: z, height: z }, back); f[n] = ['baria_' + n + '_mae', 'hibi_' + n + '_a', 'hibi_' + n + '_b'].map(function (u) { return mk('image', { href: fx(o, u), x: x, y: y, width: z, height: z }, front); }); });
-    var w = reel(o, 'ware_', WARE, x, y, z, front); front.style.transformOrigin = (x + z / 2) + 'px ' + (y + z * .86) + 'px';
-    return { set: function (n, h) { [3, 2, 1].forEach(function (i) { b[i].style.visibility = i === n ? 'visible' : 'hidden'; f[i].forEach(function (e, j) { e.style.visibility = i === n && j === (h || 0) ? 'visible' : 'hidden'; }); }); }, ware: function (k) { w.show(k >= 1 || k < 0 ? -1 : Math.floor(k * WARE)); }, push: function (k) { var q = Math.sin(k * Math.PI * 3) * (1 - k); front.style.transform = k >= 1 ? '' : 'translateX(' + 9 * q + 'px) scale(' + (1 - .035 * q) + ',' + (1 + .025 * q) + ')'; } };
+    var w = {}, cur = 3; [3, 2, 1].forEach(function (n) { w[n] = reel(o, 'ware_' + n + '_', WARE, x, y, z, front); }); front.style.transformOrigin = (x + z / 2) + 'px ' + (y + z * .86) + 'px';
+    return { set: function (n, h) { cur = n; [3, 2, 1].forEach(function (i) { b[i].style.visibility = i === n ? 'visible' : 'hidden'; f[i].forEach(function (e, j) { e.style.visibility = i === n && j === (h || 0) ? 'visible' : 'hidden'; }); }); }, ware: function (k) { w[Math.min(3, cur + 1)].show(k >= 1 || k < 0 ? -1 : Math.floor(k * WARE)); }, push: function (k) { var q = Math.sin(k * Math.PI * 3) * (1 - k); front.style.transform = k >= 1 ? '' : 'translateX(' + 9 * q + 'px) scale(' + (1 - .035 * q) + ',' + (1 + .025 * q) + ')'; } };
   }
   // もらえる物の しるし。on＝光っている（もらった）、ちがえば影
   function mark(on, o) { return '<svg viewBox="0 0 60 60" role="img" aria-label="' + (on ? 'もらった わざ' : 'もらえる わざ') + '"><circle cx="30" cy="30" r="27" fill="' + (on ? '#2b3a66' : '#141c30') + '" stroke="#ffd84d" stroke-width="3" ' + (on ? '' : 'stroke-dasharray="7 5"') + '/><image href="' + fx(o, 'tama_' + (TAMA[o.kd] ? o.kd : 'li')) + '" x="8" y="8" width="44" height="44"' + (on ? '' : ' opacity=".35"') + '/></svg>'; }
@@ -190,5 +190,5 @@
     run().catch(function (e) { console.error(e); over(); });
     return ends;
   }
-  root.Shugyou = { play: play, load: load, mark: mark, waza: waza, unlock: unlock, kit: { mk: mk, tr: tr, candy: candy, bag: bag, say: SAY, au: AU, css: CSS, fresh: fresh, tama: tama, ball: ball, reel: reel, baria: baria, on: function (f) { ON = f; } } };
+  root.Shugyou = { play: play, load: load, mark: mark, waza: waza, unlock: unlock, kit: { mk: mk, tr: tr, candy: candy, bag: bag, say: SAY, au: AU, css: CSS, fresh: fresh, fx: fx, tama: tama, ball: ball, reel: reel, baria: baria, on: function (f) { ON = f; } } };
 })(window);
