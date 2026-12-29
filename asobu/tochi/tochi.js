@@ -186,7 +186,7 @@
     function wheel(e) { if (A) return; e.preventDefault(); K.d = clamp(K.d * (1 + e.deltaY * 0.001), 7, 46); need = 2; }
 
     // 歩いている時も、2本指で 引く・近づける（本人 12-29「上からもっと引いてみたい」）。引くほど 上から見る。選んだ遠さは、歩いても・家の中へ入っても そのまま。中身は 3Dの遊び共通の js/aruku3d.js（camera の zoom と pad の2本指）
-    var ZM = root.Tochi.ZM = root.Tochi.ZM || { min: 0.65, max: 3.4, aim: 3.4, v: 1 };
+    var ZM = root.Tochi.ZM = root.Tochi.ZM || { min: 0.65, max: 3.4, aim: 3.4, amin: 0.65, tilt: 0, v: 1 };
 
     // ---- 歩く（../js/aruku3d.js）。建てる所へ もどる時は、立っている所を見る ----
     function door() {                                                          // 帰ってきた時は、家の全体が見えるように、ドアから少しはなれて立つ
