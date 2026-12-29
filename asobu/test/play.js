@@ -34,7 +34,7 @@ module.exports = async function (p, packs) {
     ready: function () { return p.waitForFunction(function () { return !document.querySelector('.cmd.hold'); }); },   // まちがえた後の、押せない数秒を待つ
     fill: async function () { await H.ready(); while (await p.locator('.cmd [data-b]:not([disabled])').count()) await p.locator('.cmd [data-b]:not([disabled])').first().click(); if (await p.locator('.cmd [data-b]').count()) await p.waitForSelector('.cmd [data-b]', { state: 'detached' }); },
     // 数字のボタンで答える。miss＝まちがった数を入れる
-    type: async function (a, miss) { await H.ready(); var n = a.replace(/《[^》]*》/g, '').match(/\d+(\.\d+)?/g); if (miss) n[0] = n[0] === '1' ? '2' : '1'; for (var v of n) { for (var c of v) await p.click('.cmd [data-y="' + c + '"]'); await p.click('.cmd [data-y="決定"]'); } },
+    type: async function (a, miss) { await H.ready(); var n = a.replace(/《[^》]*》/g, '').match(/\d+(\.\d+)?/g); if (miss) n[0] = n[0] === '1' ? '2' : '1'; if (await p.locator('.cmd .hsn').count()) n[0] = n[0].split('').reverse().join(''); for (var v of n) { for (var c of v) await p.click('.cmd [data-y="' + c + '"]'); await p.click('.cmd [data-y="決定"]'); } },
     // 漢字を書く。mess＝でたらめに書く（ちがう と判定される）
     draw: async function (mess) {
       var S = mess ? [[[10, 10], [100, 12]], [[12, 100], [98, 96]], [[10, 20], [14, 90]]] : await p.evaluate(function () { return window.__kan.x.s; }), b = await p.locator('.wb').boundingBox();
