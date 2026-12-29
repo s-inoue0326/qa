@@ -87,9 +87,9 @@
     // 問題の間（js/aida.js、本人 2026-12-29「問題を解く機会が減ります」）：90秒 問題が無ければ、区切りのよい所で モンスターが1問 持って来る。出してよい時だけ free。乗り物や話の途中など 島ごとの条件は I.free（true＝出してよい）
     //  なぞの板の上では 出さない（おぼえている途中で 切れないように）。同じ なぞに 90秒より長くいて、立ち止まった時は 出す
     var AI = X.opt.aida ? X.opt.aida(D.id) : null, zT = 0;
-    function free(dt) { zT = W.zone ? zT + dt : 0; return p.on && (!p.ride || !!p.ride.still) && !dead && !busy && !asking && !W.room && !W.sb && !(HY && HY.open) && !(W.tk && W.tk.hurt()) && (!W.zone || zT > 90 && p.speed < 0.3) && !X.$('.mi-ov') && (!I.free || !!I.free()); }
+    function free(dt) { zT = W.zone ? zT + dt : 0; return count() < I.ids.length && p.on && (!p.ride || !!p.ride.still) && !dead && !busy && !asking && !W.room && !W.sb && !(HY && HY.open) && !(W.tk && W.tk.hurt()) && (!W.zone || zT > 90 && p.speed < 0.3) && !X.$('.mi-ov') && (!I.free || !!I.free()); }
     // A.toi(f, no)：進む所・もらう所で 1問。解き終わったら f()。出せる問題が無い時・答えたばかりの時は すぐ f()。「もどる」なら f は呼ばずに no()。5・6さいは 絵と声の問題、小学生は 紙の問題に なる
-    function toi(f, no) { if (!AI) return f(); if (asking) return; var w = W; asking = true; W.idle = 0; AI.now().then(function (a) { asking = false; if (ended || W !== w || mode !== 'play') return; if (a && a.quit) { if (no) no(); } else f(); }); }
+    function toi(f, no) { if (!AI) return f(); if (asking) return; var w = W; asking = true; W.idle = 0; Promise.resolve().then(AI.now).catch(function (e) { console.error(e); return null; }).then(function (a) { asking = false; if (ended || W !== w || mode !== 'play') return; if (a && a.quit) { if (no) no(); } else f(); }); }
     function desk(id, x, z, n, f, free, sum) {   // free＝紙が無い時に呼ぶ（宝箱など、なぞでない物。島は作り直さず、そのまま先へ進む）
       var w = W, q = w.q, o = { id: id, x: x, z: z }, y = top(Math.floor(x), Math.floor(z)), g = new T3.Group(), m = new T3.Mesh(new T3.BoxGeometry(1.7, 0.18, 1.7), dm('#ff8a1f')), r = new T3.Mesh(new T3.BoxGeometry(1.95, 0.1, 1.95), dm('#fff6dc')); q.pp = q.pp || {}; m.position.y = 0.1; r.position.y = 0.05; m.userData.g = r.userData.g = 1; g.add(m, r); at(g, x, y, z); w.g.add(g);
       var c = canvas(128, 128), k = c.getContext('2d'), tx = tex(c), left = function () { return sum ? sum[1] - sum[0] : n - (q.pp[id] || 0); };
@@ -199,7 +199,7 @@
       X.msg(re ? 'つづきから！' : D.go, 'ok dg', 1.4); X.later(function () { if (mode === 'play' && !W.zone) { A.tip(D.intro || '左《ひだり》で 歩《ある》く。右《みぎ》の オレンジで ジャンプ。光《ひか》る たねを 8つ さがそう', 8, X.small); } }, 1500);
     }
     async function finish() {
-      if (mode !== 'play') return; if (HY) { if (X.$('.he-p')) X.off(); HY.drop(); } mode = 'end'; X.tip(''); X.$('.mi-ps').style.display = 'none'; pad.show(false); X.bgm('win'); H.joy = 99; X.msg('ぜんぶ みつけた！', 'big', 2.4); cm.aim = { force: 1, yaw: p.yaw + Math.PI, pitch: 0.2, dist: 5.5 }; await X.wait(3000); var om = OM ? await OM.quiz() : { ok: 0, n: 0 };
+      if (mode !== 'play') return; if (asking || AI && AI.on) return void X.later(finish, 300); if (HY) { if (X.$('.he-p')) X.off(); HY.drop(); } mode = 'end'; X.tip(''); X.$('.mi-ps').style.display = 'none'; pad.show(false); X.bgm('win'); H.joy = 99; X.msg('ぜんぶ みつけた！', 'big', 2.4); cm.aim = { force: 1, yaw: p.yaw + Math.PI, pitch: 0.2, dist: 5.5 }; await X.wait(3000); var om = OM ? await OM.quiz() : { ok: 0, n: 0 };
       var ok = log.filter(function (x) { return x.ok; }).length, pz = log.filter(function (x) { return I.puz[x.q.k]; }), h = '<div class="bw-res"><div><span>' + F('見《み》つけた たね') + '</span><b>8</b></div><div><span>' + F('一度《いちど》も まちがえずに とけた なぞ') + '</span><b>' + pz.filter(function (x) { return x.ok; }).length + ' / ' + Object.keys(I.puz).length + '</b></div>' + (om.n ? '<div><span>' + F('おもいだせた クイズ') + '</span><b>' + om.ok + ' / ' + om.n + '</b></div>' : '') + (W.tk && W.tk.count() ? '<div><span>たおした モンスター</span><b>' + W.tk.count() + ' / ' + W.tk.all + '</b></div>' : '') + '</div><p>' + F('もう一度《いちど》 遊《あそ》ぶと、なぞが かわるよ') + '</p>';
       if (await X.result(D.good, h, { game: D.id, lv: S.lv, score: ok, right: ok + om.ok, total: 8 + om.n, log: log })) start();
     }

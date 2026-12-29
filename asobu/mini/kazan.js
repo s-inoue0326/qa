@@ -163,15 +163,14 @@
       W.st4.forEach(function (o) { var on = p.ride === o.b && p.on; if (on && !o.go) { o.go = 1; o.t = 0; tell(kid() ? 'あかい いわは しずむよ。くろい いわへ！' : '赤《あか》い 岩《いわ》は、まだ 冷《ひ》えて いないから しずむよ', 5); X.tone(300, 0.4, 0.12, 'triangle', 160); } if (!o.go) { o.b.dy = 0; return; } o.t += dt; var y = 3 - Math.max(0, Math.min(1, (o.t - 0.15) / 0.4)) * 0.9; if (o.t > 3) { y = 2.1 + Math.min(1, (o.t - 3) / 0.6) * 0.9; if (o.t > 3.6) { o.go = 0; y = 3; } } o.b.dy = y - o.y; o.y = y; o.b.y1 = y; o.b.y0 = y - 1; o.m.position.y = y; });
     }
     // ---- 7 噴石：かげで 落ちる所を知らせる。ときどき まとめて ふる（屋根の下は 安全） ----
-    var RT = { k: 3, a: 2.5, b: 1.9, c: 1.5, d: 1.25 };
     function safe(x, z) { return ROOF.some(function (r) { return Math.abs(x - r[0]) < 2.4 && Math.abs(z - r[2]) < 1.7; }); }
     function rock(x, z) { x = Math.max(-8, Math.min(8, x)); z = Math.max(ZF[0], Math.min(ZF[1] - 0.6, z)); var y = A.top(Math.floor(x), Math.floor(z)), r = safe(x, z), m = put(W, IWA, x, y + 24, z, Math.random() * 6), s = new T3.Mesh(SG, SM); if (r) y = ROOF.filter(function (q) { return Math.abs(z - q[2]) < 1.8; })[0][1] + 4.2; s.position.set(x, y + 0.05, z); s.scale.setScalar(0.1); W.g.add(s); W.rk.push({ m: m, s: s, x: x, y: y, z: z, t: 0, r: r }); }
     function funseki(dt) {
       var inn = p.z < ZF[1] && p.z > ZF[0] && !W.found.funseki; if (inn && A.mode === 'play') {
-        W.rt -= dt; var big = S.lv !== 'k'; W.fz += dt; var c = W.fz % 11;
+        W.rt -= dt; var big = A.tk.v < 0.5; W.fz += dt; var c = W.fz % 11;
         if (big && c > 6 && c < 8.4) { if (!W.wn) { W.wn = 1; X.noise(1.8, 0.24, 160); X.msg(X.small ? 'みどりの しるしへ！' : 'シェルターの 中《なか》へ！', 'ok dg', 1.7); if (X.small) X.tell('みどりの しるしの なかへ'); } W.rt = Math.max(W.rt, 0.2); }
         else if (big && c >= 8.4) { W.wn = 0; if (W.rt <= 0) { W.rt = 0.16; rock(p.x + (Math.random() - 0.5) * 11, p.z + (Math.random() - 0.5) * 9); if (Math.random() < 0.3) rock(p.x, p.z); } }
-        else if (W.rt <= 0) { W.rt = RT[S.lv] || 2; rock(p.x + p.vx * 0.9 + (Math.random() - 0.5) * 2, p.z + p.vz * 0.9 + (Math.random() - 0.5) * 2); }
+        else if (W.rt <= 0) { W.rt = A.tk.r(1.9, 3); rock(p.x + p.vx * 0.9 + (Math.random() - 0.5) * 2, p.z + p.vz * 0.9 + (Math.random() - 0.5) * 2); }
       }
       var T = A.tk.r(1.6, 2.2); W.rk = W.rk.filter(function (o) {
         o.t += dt; var u = o.t / T; o.s.scale.setScalar(0.3 + 0.9 * Math.min(1, u)); if (u > 0.55) { o.m.position.y = o.y + 0.7 + 22 * (1 - (u - 0.55) / 0.45); o.m.rotation.x += dt * 6; } if (u < 1) return true;

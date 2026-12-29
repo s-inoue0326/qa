@@ -11,6 +11,8 @@ const NOKOSU = {
 };
 const G = fs.readdirSync(R).filter(f => /^(shima.*|umi|kazan|sora|hosi.*|kusa|machi|nihon|sekai|chizu|yuki|omoi)\.js$/.test(f));
 G.forEach(f => { const s = fs.readFileSync(path.join(R, f), 'utf8'), l = (s.match(/(X\.small|lv === 'k') \? -?[\d.]+ : -?[\d.]+/g) || []); l.forEach(m => { if (!(NOKOSU[f] || []).includes(m)) ng(f, m, '年齢で ゲームの数を 変えている。助けは A.tk（Aruku3D.tasuke）で だれにでも出す'); }); (NOKOSU[f] || []).forEach(m => { if (!l.includes(m)) ng(f, m, 'もう無い。表から はずす'); }); });
+// 表から引く形・小学生だけの形も見る
+G.filter(f => !/^(chizu|omoi|yuki)/.test(f)).forEach(f => { const s = fs.readFileSync(path.join(R, f), 'utf8'); (s.match(/= ?\{ k: -?[\d.]+, a: -?[\d.]+[^}]*\}/g) || []).forEach(m => { if (!(NOKOSU[f] || []).includes(m)) ng(f, m, '段ごとの 数の表'); }); });
 if (/X\.small && !f\.big/.test(fs.readFileSync(path.join(R, 'shima_teki.js'), 'utf8'))) ng('shima_teki.js', '5・6さいだけ 敵が ちがう');
 if (require('../umi_core.js') && globalThis.UmiCore.need(true) !== globalThis.UmiCore.need(false)) ng('umi_core.js', 'しんじゅの数が ちがう');
 // 助けの動き
@@ -18,5 +20,6 @@ globalThis.window = globalThis; const src = fs.readFileSync(path.join(R, '../js/
 const run = (T, s, idle) => { for (let k = 0; k < s * 30; k++) T.tick(1 / 30, idle || 0); }, ok = (n, v) => { if (!v) ng('助け', n); };
 { const T = mk(); T.hit(0, 0); run(T, 3); ok('1回では 出ない', T.v === 0 && T.r(5, 9) === 5); T.hit(2, 1); run(T, 0.5); ok('ゆっくり変わる', T.v > 0.2 && T.v < 0.8); run(T, 2); ok('2回で 出る', T.v === 1 && T.r(5, 9) === 9); T.ok(); run(T, 2); ok('進んだら もどる', T.v === 0); T.hit(50, 0); run(T, 2); ok('つぎは 1回で 出る', T.v === 1); }
 { const T = mk(); T.hit(0, 0); run(T, 2); T.hit(40, 0); run(T, 2); ok('遠い所の2回は 数えない', T.v === 0); }
-{ const T = mk(); T.hit(0, 0); run(T, 95); T.hit(0, 0); run(T, 2); ok('90秒より前は 数えない', T.v === 0); run(T, 2, 61); ok('1分 進まないと 出る', T.v === 1); }
+{ const T = mk(); T.hit(0, 0); run(T, 95); T.hit(0, 0); run(T, 2); ok('90秒より前は 数えない', T.v === 0); run(T, 2, 61); ok('1分 進まない位では 出ない', T.v === 0); run(T, 2, 121); ok('2分 進まないと 出る', T.v === 1); }
+{ const T = mk(); T.hit(0, 0); T.hit(0, 0); run(T, 80); ok('しばらくは 助けたまま', T.v === 1); run(T, 14); ok('90秒 落ちなければ もどる', T.v === 0); }
 console.log(bad ? 'NG ' + bad : 'OK 全員 同じゲーム・助け'); process.exit(bad ? 1 : 0);

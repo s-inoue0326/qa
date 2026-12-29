@@ -1172,7 +1172,7 @@
   }
   // 遊び id の「問題の間」を見る物。s.aida＝{ 日: { id: [遊んだ秒, 答えた数, いちばん長い間] } }、3日分（前と後を比べるため）
   function aida(id) {
-    if (!window.Aida || !s || !s.friend) return null; var F = null;
+    if (!window.Aida || !R.aida || !s || !s.friend) return null; var F = null;
     return Aida.make({ id: id, K: R.aida, still: T.still, ago: function () { return T.active - askedAt; }, can: function () { return !!s.small || !!kamiAny(true); }, ask: aidaPop, sound: function (k) { Sound.unlock(); Sound.play(k); }, say: function (t) { if (Yomi.ok() && (s.small || Yomi.auto)) Yomi.say(t); },
       img: function () { F = F && F.length ? F : C.caveFoes(s, Math.random); var a = foeArt(F.pop()); return a.wild || a.idle; },
       stat: function (k, t, n, g) {
