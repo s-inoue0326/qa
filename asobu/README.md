@@ -1007,8 +1007,8 @@
   - **必ず進む**：45秒でヒント、90秒でひとりでに開く。1回そうなったら、その戦いの残りは4割の長さ。まちがい・遅い・だれを待っているかは出さない。得点も付けない。
   - 勝った後の「さっきの バリア、どうやって あけたの？」は、ふりかえる会話のきっかけ。答えは入力させない。記録は `log('koe', 人数, 開き方)` だけ（声は聞き取らない・残さない）。
   - 開けた数 `K.o` は増えるだけの数で、ほかの数と同じように合わせる。絵は `img/koe/`（石は katachi.py・灰色の石は iwa.py＝Blender。玉は属性の玉を小さくした物）。
-  - 点検：`node asobu/test/koe.js`（問題の組と合わせ方）と、下の kyo_play.js の `kwrong`（先にまちがえる）・`haya`（石の知らせより先に2色を押す・数だけ先に進む）・`mute`（だれも押さない）。
-- 点検：`node asobu/test/kyo.js`（計算）、`GS=遊び部屋.gs PLAYWRIGHT=… node asobu/test/kyo_play.js . 出力先 台数 rtc|relay [leave|reload|both|small|wrong|old|again|pack|night|nightl|kami|solo|wait|mute|kwrong|haya]`（N台の画面で、集まる所から勝つまで）。**本物の iPad どうしでは、まだ確かめていない。**
+  - 点検：`node asobu/test/koe.js`（問題の組と合わせ方）と、下の kyo_play.js の `kwrong`（先にまちがえる）・`haya`・`haya2`（石の知らせより先に2色を押す・数だけ先に進む）・`mute`（だれも押さない）。
+- 点検：`node asobu/test/kyo.js`（計算）、`GS=遊び部屋.gs PLAYWRIGHT=… node asobu/test/kyo_play.js . 出力先 台数 rtc|relay [leave|reload|both|small|wrong|old|again|pack|night|nightl|kami|solo|wait|mute|kwrong|haya|haya2]`（N台の画面で、集まる所から勝つまで）。**本物の iPad どうしでは、まだ確かめていない。**
 - 次の段：同じ地図を一緒に歩く（この遊びの感想を見てから）。
 ## 属性は10（2026-12-28）
 本人の依頼（2026-12-28 05:44 JST）「属性も増えるかもしれないので、検討をお願いします。その場合、技も作ってください」。カゼ `kz`・ドク `do`・テツ `te` を足した（選び方と数字は Claude の案）。
