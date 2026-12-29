@@ -3,6 +3,7 @@
 //   Yomi.ok()              … この端末で声が出せるか（false なら 🔊 も出ない）
 //   Yomi.say('8 ＋ 5 は？')  … 文を1回読む（前の声は止まる）。並びなら順に読む：Yomi.say([{ t: 文, el: 光らせる所 }, …])。終わると true、止まると false
 //   Yomi.read(箱)           … 箱の中の見えている文とボタンを順に読む
+//   Yomi.say(文, true)     … 画面をさわっても切れない（終わりの知らせなど、聞きのがすと困る声だけ。次の声と Yomi.stop() では止まる）
 //   Yomi.busy()            … 読んでいる最中か
 //   Yomi.stop()            … 止める（画面をさわった時・光らせる所が消えた時は、自動で止まる）
 //   Yomi.text(文)           … 読む形に直した文（式・分数・単位・《よみ》）
@@ -44,7 +45,7 @@
   var no = 0, lit = null, keep = null;
   function light(e) { if (lit) lit.classList.remove('von'); lit = e || null; if (lit) lit.classList.add('von'); }
   var low = false; function duck(v) { if (low === v) return; low = v; if (root.Bgm && Bgm.talk) Bgm.talk(v); if (!v && root.Sound && Sound.ctx && Sound.ctx() && Sound.unlock) Sound.unlock(); }   // 読み終わったら音楽をもどす。iPad では、声の後に音の口が止まることがあるので、起こす
-  function stop() { no++; light(null); keep = null; duck(false); try { root.speechSynthesis && speechSynthesis.cancel(); } catch (e) {} }
+  function stop() { no++; firm = 0; light(null); keep = null; duck(false); try { root.speechSynthesis && speechSynthesis.cancel(); } catch (e) {} }
   function one(t, me) {                          // 1つ読む。終わりの知らせが来ない端末のために、長さから見た時間でも進む
     return new Promise(function (done) {
       var en = /[A-Za-z]{2}/.test(t) && !/[ぁ-んァ-ヶ\u4e00-\u9fff]/.test(t), u = new SpeechSynthesisUtterance(t), end = false, f = function () { if (!end) { end = true; clearInterval(tm); done(); } }, t0 = Date.now(), max = 2500 + t.length * 420;
@@ -52,15 +53,16 @@
       var tm = setInterval(function () { if (me !== no || Date.now() - t0 > max) f(); }, 120); if (speechSynthesis.paused) speechSynthesis.resume(); speechSynthesis.speak(u);
     });
   }
-  async function say(l) { if (root.Yoru && root.Yoru.on() && !root.Yoru.talk) return false;   // 夜の画面の間は、下の画面の声を出さない
-    stop(); if (!ok() || root.document && document.hidden) return false; var me = no; duck(true); l = [].concat(l);
+  var firm = 0;   // さわっても切らない声の番号
+  async function say(l, hold) { if (root.Yoru && root.Yoru.on() && !root.Yoru.talk) return false;   // 夜の画面の間は、下の画面の声を出さない
+    stop(); if (!ok() || root.document && document.hidden) return false; var me = no; if (hold) firm = me; duck(true); l = [].concat(l);
     try {
       for (var i = 0; i < l.length; i++) {
         var x = typeof l[i] === 'string' ? { t: l[i] } : l[i], t = text(x.t); if (x.el && !x.el.isConnected) break; if (x.el) { light(x.el); if (x.el.scrollIntoView) x.el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
         if (/[0-9A-Za-zぁ-んァ-ヶ\u4e00-\u9fff]/.test(t)) await one(t, me); else if (x.el) await new Promise(function (r) { setTimeout(r, 500); }); if (me !== no) return false;
       }
     } catch (e) { console.error(e); }
-    if (me !== no) return false; light(null); keep = null; duck(false); return true;
+    if (me !== no) return false; firm = 0; light(null); keep = null; duck(false); return true;
   }
 
   // ---- 箱の中を、読む順の並びにする ----
@@ -114,7 +116,7 @@
   function boxOf(b) { return b.dataset.vb ? b.closest(b.dataset.vb) || document.querySelector(b.dataset.vb) : b.box(b.parentNode); }
   // 🔊 以外をさわったら声を止める。🔊 は、下にある「さわると次へ」に伝えない
   ['pointerdown', 'mousedown', 'touchstart'].forEach(function (k) { document.addEventListener(k, function (e) { if (e.target.closest && e.target.closest('.vb')) e.stopPropagation(); }, { capture: true, passive: true }); });
-  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.vb'); if (!b && e.target.closest && e.target.closest('.cmd.yom,.rc-pn.yom,.mi-pn.yom')) return;   /* 答えの札を伏せて問題を読んでいる間（ui.js の fuse、race.js の veil）は、さわっても止めない */ if (!b) return stop(); e.stopPropagation(); e.preventDefault(); if (root.Sound) Sound.unlock(); var x = boxOf(b); if (x) read(x); }, true);
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.vb'); if (!b && e.target.closest && e.target.closest('.cmd.yom,.rc-pn.yom,.mi-pn.yom')) return;   /* 答えの札を伏せて問題を読んでいる間（ui.js の fuse、race.js の veil）は、さわっても止めない */ if (!b) return firm && firm === no ? undefined : stop(); e.stopPropagation(); e.preventDefault(); if (root.Sound) Sound.unlock(); var x = boxOf(b); if (x) read(x); }, true);
   // 「出たら すぐ読む」：新しい箱が出て、落ち着いたら読む。同じ文は くり返さない
   var last = '', tm = 0;
   function auto() { tm = 0; if (!Yomi.auto || document.hidden) return; var o = [].slice.call(document.querySelectorAll('.ov>.panel')).pop() || document.querySelector('.cmd:has(>.hd>.vb)'); if (!o || o.closest('.novb') || o.querySelector('.chb')) { last = ''; return; } var l = units(o), k = l.map(function (x) { return x.t; }).join('|'); if (k === last) return; last = k; say(l); }

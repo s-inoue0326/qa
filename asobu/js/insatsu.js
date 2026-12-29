@@ -108,6 +108,8 @@
 
   // ---- ボタン ---- o＝{ kid, day, name, small, unit, subs, Quiz }。今日の記録が無ければ何も出さない
   var made = [], box0 = null;
+  var oth = {};   // 同じ画面で別の紙（おぼえた表）も作ってある時に、まちがえた方を印刷しないよう、名前ごとに持つ。{ el, u }
+  function drop(k) { var o = oth[k]; if (o) { o.u.forEach(function (u) { URL.revokeObjectURL(u); }); o.el.remove(); delete oth[k]; } }
   function clear() { made.splice(0).forEach(function (u) { URL.revokeObjectURL(u); }); if (box0) box0.remove(); box0 = null; document.documentElement.classList.remove('a4on'); }
   async function printBtn(box, o) {
     if (!box) return; clear(); try {
@@ -122,8 +124,9 @@
   // 印刷・共有の画面を開いてから2分は、新しい版への自動の開き直し（ui.js の restful）を待たせる
   var opened = 0; A4.busy = function () { return Date.now() - opened < 120000; };
   // 印刷の時だけ見える紙。先に読み終えておく
-  function put(pages) { clear(); box0 = document.createElement('div'); box0.id = 'a4pr'; pages.forEach(function (p) { var i = new Image(), u = URL.createObjectURL(p); made.push(u); i.src = u; i.alt = ''; box0.appendChild(document.createElement('div')).appendChild(i); }); document.body.appendChild(box0); return Promise.all([].map.call(box0.querySelectorAll('img'), function (i) { return i.decode(); })); }
-  function paper(f) { if (!root.print) return down(f); document.documentElement.classList.add('a4on'); root.print(); }
+  function put(pages, key) { var U = made, box; if (key) { drop(key); U = []; } else clear(); box = document.createElement('div'); if (key) { oth[key] = { el: box, u: U }; box.hidden = true; } else { box0 = box; pick(); } pages.forEach(function (p) { var i = new Image(), u = URL.createObjectURL(p); U.push(u); i.src = u; i.alt = ''; box.appendChild(document.createElement('div')).appendChild(i); }); document.body.appendChild(box); return Promise.all([].map.call(box.querySelectorAll('img'), function (i) { return i.decode(); })); }
+  function pick(key) { var on = key ? oth[key] && oth[key].el : box0; [box0].concat(Object.keys(oth).map(function (k) { return oth[k].el; })).forEach(function (e) { if (!e) return; e.id = e === on ? 'a4pr' : ''; e.hidden = e !== on; }); }
+  function paper(f, key) { if (!root.print) return down(f); pick(key); document.documentElement.classList.add('a4on'); root.print(); }
   function can(f) { try { return !!(f && navigator.canShare && navigator.canShare({ files: [f] })); } catch (e) { return false; } }
   function share(f) { navigator.share({ files: [f] }).catch(function (e) { if (e.name !== 'AbortError') console.error(e); }); }
   function down(f) { var a = document.createElement('a'), u = URL.createObjectURL(f); made.push(u); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); }

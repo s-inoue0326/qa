@@ -207,6 +207,7 @@
   "far": {"from": 100, "pow": 1.2, "wide": 3, "to": {"hp": 6500, "atk": 5500, "mag": 5500, "def": 5500, "spd": 5000, "mp": 5000}}
  },
  "defK": 30,
+ "fuku": {"_": "漢字と計算の復習（js/fuku.js）。day＝1日に出す復習の数、fresh＝1日の新しい漢字、math＝1日の計算の復習、need＝その日に何問 続けて合えば1回分か、same＝同じ字を1日に書く回数、fast＝これより早い答えは数えない（秒）、next＝学年の字が終わったら次の学年へ進むか、write＝1つの戦いで復習を出す回数、kana＝ひらがなの形も練習する子で、ひらがなを出す割合", "day": 12, "fresh": 3, "math": 4, "need": 2, "same": 3, "fast": 2, "next": 0, "write": 2, "kana": 1},
  "rest": {"write": {"_": "手書きで受けるのは、1つの戦いで何回までか（n）。boss＝ボスと伝説。many（多め）では数えない", "n": 1, "boss": 2}, 
   "_": "戦いで問題なしにする手番。atk（攻撃）・grd（受ける）の、何回に1回か（0＝なし）。many 多め・norm ふつう・few 少なめ。guard＝問題なしで受けたときの受け方。本人の希望（2026-12-27「頻度を少し抑えて」）で norm は約2割",
   "many": { "atk": 0, "grd": 0 },
@@ -4613,6 +4614,7 @@
   "spd": "すばやさ"
  },
  "kanji": {
+  "hint": {"_": "書き出せない時の下書き。one＝何秒 書き始めなければ1画目を見せるか、all＝何秒で全部の線を見せるか。見せた字は、受けるダメージが「ざつ」の段になり、マスターの回数に入れない", "one": 10, "all": 20},
   "_": "exp＝1字で入る経験値。wait＝おぼえた度合いごとの、つぎに出すまでの日数。fresh＝期限の字があっても新しい字を出す割合。prev＝新しい字のうち前の学年から出す割合。まよったら雑、お手本を見たら よくても雑",
   "kana": {
       "mix": 0.2,
@@ -4634,14 +4636,7 @@
    "c": 2,
    "d": 1
   },
-  "wait": [
-   0,
-   1,
-   3,
-   7,
-   14,
-   30
-  ],
+  "wait": [0, 3, 14, 60, 3650],
   "fresh": 0.25,
   "prev": 0.3,
   "sameDay": 0.5,
@@ -5317,7 +5312,7 @@
     "y3": {"name": "3・4さい", "small": 3, "yomi": true, "math": 1, "kanji": 1, "ans": "step", "mode": "easy", "slow": true, "about": "いつもの冒険。問題は数・形・ことばの、やさしい絵と声。1日6問。"},
     "y5": {"name": "5・6さい", "small": 5, "yomi": true, "math": 1, "kanji": 1, "ans": "step", "mode": "easy", "slow": true, "about": "いつもの冒険。問題は数・形・ことばの、絵と声。1日10問。"},
     "g1": {"name": "1年生", "school": 1, "math": 1, "kanji": 1, "ans": "step", "mode": "normal", "slow": true, "about": "1年の始めから。手がかりは、少しずつ減らす。"},
-    "g2": {"name": "2年生", "school": 2, "math": 1, "kanji": 1, "kana": 0, "ans": "step", "mode": "normal", "slow": true, "about": "1年の復習から2年へ。手がかりは、少しずつ減らす。"},
+    "g2": {"name": "2年生", "school": 2, "math": 1, "kanji": 1, "kana": 1, "ans": "step", "mode": "normal", "slow": true, "about": "1年の復習から2年へ。手がかりは、少しずつ減らす。"},
     "g3": {"name": "3年生", "school": 3, "math": 3, "kanji": 3, "ans": "self", "mode": "normal", "slow": true, "about": "3年の始めから。できたら、じどうで上がる。はじめから じぶんで答える。"},
     "g4": {"name": "4年生", "school": 4, "math": 4, "kanji": 4, "ans": "self", "mode": "normal", "slow": true, "about": "4年の始めから。はじめから自分で答える。"}
   },
