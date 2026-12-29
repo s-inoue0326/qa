@@ -32,7 +32,7 @@
     function setup(w, q) {
       W = w; p = q; seed('michi', 0.5, 2, 9.5); seed('kama', 7.5, 2.2, -10.5); seed('yu', -17, 10.2, -13); seed('nagare', 31.5, 2.2, -12);
       // 流れる氷：1つ目は 沖へ、2つ目は 横へ。5・6さい は 大きくて 少しだけ動く
-      var e = function (u) { return Math.max(-1, Math.min(1, 1.35 * Math.cos(u))); }, big = X.small ? 2.3 : 1.8, m = X.small ? 1.2 : 2.1; A.lift(w, { m: P.nagare, r: 1.75, h: big, v: 0.6, at: function (u) { return [20.6 - e(u) * m, 1.25, -12.5]; } }); A.lift(w, { m: P.nagare, r: 1.75, h: big, v: 0.5, u: 1.5, at: function (u) { return [26.4, 1.25, -12.8 + e(u) * (X.small ? 0.5 : 2.6)]; } });
+      var e = function (u) { return Math.max(-1, Math.min(1, 1.35 * Math.cos(u))); }, tk = A.tk; A.lift(w, { m: P.nagare, r: 1.75, h: 1.8, easy: 2.3, v: 0.6, at: function (u) { return [20.6 - e(u) * tk.r(2.1, 1.2), 1.25, -12.5]; } }); A.lift(w, { m: P.nagare, r: 1.75, h: 1.8, easy: 2.3, v: 0.5, u: 1.5, at: function (u) { return [26.4, 1.25, -12.8 + e(u) * tk.r(2.6, 0.5)]; } });
       yu(w); omori(w); suberi(w); tumiki(w); suzu(w);
       A.stars(w, [[2, 15.5, 0.8, 11.5, 3], [0.5, 5, -1.5, -5, 4], [3.5, 8, 5.5, 7, 2], [-3.5, 3, -5.5, 2.5, 2], [3, -6, 4.5, -13.5, 3], [11, -5, 13.5, -10.5, 3], [-6.5, -7.5, -9, -9, 2], [-2.5, -7.5, -2.5, -11.5, 3]], [[-11, 5, -9.5], [-11, 7.5, -9.5], [-11, 10, -9.5], [-13.2, 11.8, -11]]);
     }

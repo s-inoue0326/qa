@@ -25,6 +25,9 @@ function is(k, a, b) { var ok = JSON.stringify(a) === JSON.stringify(b); if (!ok
         if (w[2] === 'かけ算') is(z + ' 上の枠の数', await p.evaluate(function () { return document.querySelectorAll('.mm .kt .up').length; }), V[1] < 481 ? 0 : 4);
       }
       await ask('467 × 9 は？', 4203, 's.ms={"×":{n:6,r:0,w:0,d:2,c:0,off:1,m:2}}'); a = await st(); is(z + ' 慣れた子が1問外した後：空の枠が使える', a.st, 1); if (!a.op) await p.click('.mm [data-m=p]'); await p.waitForTimeout(300); await shot('wかけ算4空');
+      // 2本指の見本（memo_yubi.js）が、本物の戦いの画面でも出て、答えのボタンにかからない
+      await ask('62 − 35 は？', 27, 'delete s.mg;s.ms={"−":{n:6,r:0,w:0,d:2,c:0,off:1}}'); if (!(await st()).op) await p.click('.mm [data-m=p]'); if (V[1] > 480) { await p.waitForFunction(function () { return MemoYubi.on === 'd'; }); await p.waitForTimeout(900); await shot('7ゆび下へ'); await p.click('.mm [data-m=d]'); await p.waitForFunction(function () { return MemoYubi.on === 'z'; }); await p.waitForTimeout(900); await shot('8ゆび大きく'); await p.click('.mm [data-m=b]'); await p.waitForFunction(function () { return !MemoYubi.on; }); await p.waitForTimeout(700); is(z + ' 2本指の見本：終わったら記録', await p.evaluate(async function () { var g = (await GameSave.load()).mg; return [g.d, g.z]; }), [1, 1]); }
+      if (process.env.ONLY === 'yubi') { await cx.close(); continue; }
       if (process.env.ONLY === 'waku') { await cx.close(); continue; }
       await ask('62 − 35 は？', 27, 'delete s.ms'); a = await st(); is(z + ' 紙が開いて手本', [a.op, a.demo, a.st], [true, true, 0]);
       await p.waitForFunction(function () { return document.querySelectorAll('.mm .kt polyline').length >= 5; }); await shot('1手本の途中'); await p.waitForFunction(function () { return document.querySelectorAll('.mm .kt polyline').length >= 6; }); await shot('2手本の終わり');

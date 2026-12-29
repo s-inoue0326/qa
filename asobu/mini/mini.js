@@ -6,8 +6,8 @@
   var ME = document.currentScript, BASE = (ME && ME.src || '').replace(/[^/]*$/, ''), VER = (ME && (ME.src.match(/\?.*$/) || [''])[0]) || '';
   // 遊びの一覧。足すときは、ここに1行と、id.js（Mini.add で登録）を置く。libs は先に読む部品 [ファイル, 読めたかを見る名前]
   var LIST = [
-    { id: 'nihon', n: 'にっぽん アイランド', s: '日本《にほん》を 歩《ある》いて 都道府県《とどうふけん》・方角《ほうがく》', k: '日本《にほん》を たんけん', libs: [['../js/teki3d.js', 'Teki3D'], ['shima_teki.js', 'ShimaTeki'], ['nihon_map.js', 'NihonMap'], ['nihon_core.js', 'NihonCore'], ['omoi.js', 'Omoi'], ['wa.js', 'ShimaWa'], ['shima_base.js', 'ShimaBase'], ['../js/aruku3d.js', 'Aruku3D'], ['chizu.js', 'ChizuIsle']] },
-    { id: 'sekai', n: 'せかい アイランド', s: '世界《せかい》を 歩《ある》いて 国《くに》・国旗《こっき》・大陸《たいりく》', k: '世界《せかい》を たんけん', libs: [['../js/teki3d.js', 'Teki3D'], ['shima_teki.js', 'ShimaTeki'], ['sekai_map.js', 'SekaiMap'], ['nihon_core.js', 'NihonCore'], ['sekai_core.js', 'SekaiCore'], ['sekai_hito.js', 'SekaiHito'], ['omoi.js', 'Omoi'], ['wa.js', 'ShimaWa'], ['shima_base.js', 'ShimaBase'], ['../js/aruku3d.js', 'Aruku3D'], ['chizu.js', 'ChizuIsle']] },
+    { id: 'nihon', n: 'にっぽん アイランド', s: '日本《にほん》を 歩《ある》いて 都道府県《とどうふけん》・方角《ほうがく》', k: '日本《にほん》を たんけん', libs: [['../js/teki3d.js', 'Teki3D'], ['shima_teki.js', 'ShimaTeki'], ['nihon_map.js', 'NihonMap'], ['nihon_core.js', 'NihonCore'], ['nihon_sen.js', 'NihonSen'], ['norimono.js', 'Norimono'], ['omoi.js', 'Omoi'], ['wa.js', 'ShimaWa'], ['shima_base.js', 'ShimaBase'], ['../js/aruku3d.js', 'Aruku3D'], ['chizu.js', 'ChizuIsle']] },
+    { id: 'sekai', n: 'せかい アイランド', s: '世界《せかい》を 歩《ある》いて 国《くに》・国旗《こっき》・大陸《たいりく》', k: '世界《せかい》を たんけん', libs: [['../js/teki3d.js', 'Teki3D'], ['shima_teki.js', 'ShimaTeki'], ['sekai_map.js', 'SekaiMap'], ['nihon_core.js', 'NihonCore'], ['sekai_core.js', 'SekaiCore'], ['sekai_hito.js', 'SekaiHito'], ['norimono.js', 'Norimono'], ['omoi.js', 'Omoi'], ['wa.js', 'ShimaWa'], ['shima_base.js', 'ShimaBase'], ['../js/aruku3d.js', 'Aruku3D'], ['chizu.js', 'ChizuIsle']] },
     { id: 'kusa', n: 'しょくぶつ アイランド', s: '小《ちい》さく なって 根《ね》・くき・葉《は》・虫《むし》の 体《からだ》', k: '草《くさ》と 虫《むし》を たんけん', libs: [['../js/teki3d.js', 'Teki3D'], ['shima_teki.js', 'ShimaTeki'], ['kusa_core.js', 'KusaCore'], ['omoi.js', 'Omoi'], ['wa.js', 'ShimaWa'], ['shima_base.js', 'ShimaBase'], ['../js/aruku3d.js', 'Aruku3D']] },
     { id: 'hosi', n: 'ほしぞら アイランド', s: '星《ほし》の 地図《ちず》を 歩《ある》いて 星座《せいざ》を つなごう', k: '星《ほし》を ふんで つなごう', libs: [['../js/teki3d.js', 'Teki3D'], ['shima_teki.js', 'ShimaTeki'], ['hosi_data.js', 'HosiData'], ['hosi_core.js', 'HosiCore'], ['hosi_hiko.js', 'HosiHiko'], ['omoi.js', 'Omoi'], ['wa.js', 'ShimaWa'], ['shima_base.js', 'ShimaBase'], ['../js/aruku3d.js', 'Aruku3D']] },
     { id: 'machi', n: 'ちずきごう タウン', s: '町《まち》を 歩《ある》いて 地図記号《ちずきごう》・方角《ほうがく》', k: '町《まち》を たんけん', libs: [['../js/teki3d.js', 'Teki3D'], ['shima_teki.js', 'ShimaTeki'], ['machi_core.js', 'MachiCore'], ['omoi.js', 'Omoi'], ['wa.js', 'ShimaWa'], ['shima_base.js', 'ShimaBase'], ['../js/aruku3d.js', 'Aruku3D']] },
@@ -183,7 +183,15 @@
     };
     // つづきから：遊びが 区切りごとに X.mark({…}) で途中を置く。外から X.snap() で読み、Mini.open({ from }) で戻す（遊びは X.re を見て、そこから始める）
     X.mark = function (o) { X.st = JSON.parse(JSON.stringify(o)); if (X.st && !X.st.log) X.st.log = JSON.parse(JSON.stringify(X.log || [])); };
-    X.snap = function () { if (X.kept || X.from) return X.kept || X.from; return G && X.id && X.st ? { id: X.id, small: X.small, S: Object.assign({}, G.S), st: X.st, right: X.sofar() } : { id: null }; };   // 選ぶ画面・終わりの画面では id が null。「はじめから／つづきから」を選ぶまでは、前の分をそのまま返す
+    X.snap = function () { if (X.kept || X.from) return X.kept || X.from; return G && X.id && X.st ? { id: X.id, small: X.small, S: Object.assign({}, G.S), st: X.st, right: X.sofar(), paid: Math.max(0, -(X.base || 0)), n: X.res0 && JSON.stringify(X.st) === X.res0 ? X.resN : 0 } : { id: null }; };   // 選ぶ画面・終わりの画面では id が null。「はじめから／つづきから」を選ぶまでは、前の分をそのまま返す
+
+    // 途中で「もどる」「ホーム」を押した時の続き（本人の依頼 2026-12-28）：遊びごとに opt.noko（get(id)・put(id, f)・del(id)。その日だけ）へ置き、次に同じ遊びを押すと「つづきから」。
+    //  そこまでの分のコインは もどる時に渡すので、渡した数を paid に書き、続きでは その分を引く（X.base がマイナス）。
+    //  n＝前の「つづきから」から 区切りが1つも進まないまま もどった回数。1回以上なら、つづきからでも 問題を解いてから始める（同じ所を ただで何度も遊べないように）。小さい子（small）と、1人1台で つながっている時は 残さない
+    function nokoOk() { try { var f; if (!opt.noko || X.small || G && G.net) return null; f = X.kept || X.from || X.snap(); return f && f.id && f.st ? f : null; } catch (e) { console.error(e); return null; } }   // ここで失敗しても、もどるは止めない
+    X.noko = function () { var k = X.kept || X.from, f = nokoOk(); if (!f) return false; if (!k) f = Object.assign({}, f, { paid: (f.paid || 0) + f.right - Math.max(0, X.base || 0), right: 0, n: JSON.stringify(f.st) === X.res0 ? (f.n || 0) + 1 : 0 }); try { opt.noko.put(f.id, f); } catch (e) { return false; } return true; };
+    function nokoGet(id) { try { return !X.small && opt.noko && opt.noko.get(id) || null; } catch (e) { return null; } }
+    function nokoDel(id) { try { if (opt.noko) opt.noko.del(id); } catch (e) {} }
 
     // ---- 選ぶ画面・知らせ ----
     // 指でさわった中で1回だけ 声の口を開けておく（iPad の Safari は、はじめの声が さわった直後でないと 出ないことがあるため。音は出ない）
@@ -211,8 +219,8 @@
       if (X.small) { re(f.S); X.re = JSON.parse(JSON.stringify(f.st)); X.st = f.st; X.base = 0; X.hud.innerHTML = ''; X.off(); return men(S).then(psb); }
       X.kept = f; return new Promise(function (ok) {   // つづきから（問題は 前に解いてあるので 出さない）
         X.hud.innerHTML = ''; var S1 = Object.assign({}, S), o = X.ov('<div class="mi-pn"><h2>' + t + '</h2><p>前《まえ》の つづきから できるよ</p><div class="mi-c"><button data-back data-bk>もどる</button><button data-new>はじめから</button><button class="go">つづきから</button></div></div>');
-        o.querySelector('.go').onclick = function () { X.kept = null; re(f.S); X.re = JSON.parse(JSON.stringify(f.st)); X.st = f.st; X.base = 0; X.off(); men(S).then(function () { psb(); ok(); }); };
-        o.querySelector('[data-bk]').onclick = function () { if (opt.only) return close(); hub(); X.tobira(f.id); X.kept = f; }; o.querySelector('[data-new]').onclick = function () { X.kept = X.re = X.st = null; X.base = f.right || 0; re(S1); X.off(); menu().then(ok); };
+        o.querySelector('.go').onclick = function () { (f.n > 0 ? pay : function (go) { go(); })(function () { X.kept = null; nokoDel(f.id); re(f.S); X.re = JSON.parse(JSON.stringify(f.st)); X.st = f.st; X.res0 = JSON.stringify(f.st); X.resN = 0; X.base = -(f.paid || 0); X.off(); men(S).then(function () { psb(); ok(); }); }, function () { (opt.only ? close : hub)(); }); };
+        o.querySelector('[data-bk]').onclick = function () { if (opt.only) return close(); hub(); X.tobira(f.id); X.kept = f; }; o.querySelector('[data-new]').onclick = function () { X.kept = X.re = X.st = null; nokoDel(f.id); X.base = f.right || 0; re(S1); X.off(); menu().then(ok); };
       });
     };
     // ---- 面（あそぶ場所）：遊びが men(面, 番号) を持っていれば、始める前に 絵で選ぶ。はじめから 全部えらべる。終わりまで遊んだ面には はなまる（この端末がおぼえる）。表と景色は men.js ----
@@ -281,7 +289,8 @@
     var kamiW = false;
     X.ask = function (q, log) {
       if (!opt.kami || X.small || q.two || q.w > 0) return X.ask0(q, log); var my = gen; quiet(); X.off(); kamiW = true;   // 待つ間は「もどる」と ひと休みを止める（紙の画面が 上に出ている）
-      return Promise.resolve().then(function () { return opt.kami({ id: X.id }); }).catch(function (e) { console.error(e); return null; }).then(function (r) { kamiW = false; if (dead || my !== gen) return new Promise(function () {}); if (!r) return X.ask0(q, log); if (log) log.push({ q: { k: 'kami', step: null, w: q.w, kami: true }, ok: !!r.ok }); return !!r.ok; });
+      return Promise.resolve().then(function () { return opt.kami({ id: X.id, stop: 'もどる' }); }).catch(function (e) { console.error(e); return null; }).then(function (r) { kamiW = false; if (dead || my !== gen) return new Promise(function () {}); if (r && r.quit) { leave(); return new Promise(function () {}); }   // 問題の「もどる」：一覧へ。問題は tochu.js が、遊びは noko が残す
+        if (!r) return X.ask0(q, log); if (log) log.push({ q: { k: 'kami', step: null, w: q.w, kami: true }, ok: !!r.ok }); return !!r.ok; });
     };
     // 読んでから答える（冒険・レースと同じ決まり。opt.yomu＝{ wait, pace, log, say }、無ければ何もしない）：早いまちがいが続いた子は、問題を読む間 答えの札を伏せる。罰や時計は見せない
     // o＝問題の箱、box＝問題の文、w＝何人目（0 から）、n＝同じ問題の何回目の答えか（1 から）。返す物の shut＝まだ押せない、done(合ったか)＝答えを数える。2人目からは ここだけで人ごとに数え、声を使わず 秒だけ伏せる
@@ -314,20 +323,20 @@
       return two ? '1回目《かいめ》で正解《せいかい》：1人《ひとり》目《め》 ' + part(false) + '、2人《ふたり》目《め》 ' + part(true) + '<br>（コインは 1人《ひとり》目《め》の分《ぶん》）' : '問題《もんだい》 ' + part(false) + '正解《せいかい》';
     };
     // 途中まで：いまの回で 1回目に合った数（コインの数え方と同じ）。「やめる」で 途中の分も渡す。あそぶページの「おわる」からは X.sofar() を見て渡し、X.close() で閉じる
-    X.sofar = function () { var l = (X.log || 0) && X.log.filter(function (x) { return !x.q || !x.q.kami; }), b = X.base || 0; return !l || !G ? b : b + (G.part ? G.part(l) : l.filter(function (x) { return x.ok && !x.q.two; }).length); };
-    function leave() { var n = X.sofar(); X.log = X.st = null; X.base = 0; if (n && opt.onResult) { var r = { right: n, part: true }; results.push(r); try { opt.onResult(r); } catch (e) { console.error(e); } } (opt.only ? close : hub)(); }
+    X.sofar = function () { var l = (X.log || 0) && X.log.filter(function (x) { return !x.q || !x.q.kami; }), b = X.base || 0; return !l || !G ? Math.max(0, b) : Math.max(0, b + (G.part ? G.part(l) : l.filter(function (x) { return x.ok && !x.q.two; }).length)); };
+    function leave() { var n = X.sofar(), pre = Math.max(0, -(X.base || 0)); X.noko(); X.log = X.st = null; X.base = 0; if (n && opt.onResult) { var r = { right: n, part: true, pre: pre }; results.push(r); try { opt.onResult(r); } catch (e) { console.error(e); } } (opt.only ? close : hub)(); }
     // 終わりの画面：もう1回なら true
     X.result = function (t, body, r) {
       var km = (r.log || []).filter(function (x) { return x.q && x.q.kami; }); r.right = Math.max(0, r.right - km.filter(function (x) { return x.ok; }).length); if (r.total) r.total = Math.max(0, r.total - km.length);   // 紙の問題の コインと記録は opt.kami の側が付けた（二重に渡さない）
-      if (X.base) { r.right += X.base; if (r.total) r.total += X.base; X.base = 0; } results.push(r); adapt(r.log); X.log = X.st = null; var g = ''; if (opt.onResult) try { g = opt.onResult(r) || ''; } catch (e) { console.error(e); } var hm = hanamaru();
+      r.pre = Math.max(0, -(X.base || 0)); if (X.base) { r.right = Math.max(0, r.right + X.base); if (r.total) r.total = Math.max(r.right, r.total + X.base); X.base = 0; } results.push(r); adapt(r.log); X.log = X.st = null; var g = ''; if (opt.onResult) try { g = opt.onResult(r) || ''; } catch (e) { console.error(e); } var hm = hanamaru();
       return new Promise(function (ok) { X.tip(''); var m = $('.mi-msg'); if (m) m.remove(); var zw = r.zw != null ? r.zw : root.Densetsu ? Densetsu.clear(r.game, X.small) : '', o = X.ov('<div class="mi-pn"><h2>' + t + '</h2>' + (zw ? '<p class="mi-dn">' + F(zw) + '</p>' : '') + body + (g ? '<p><b>' + esc(g) + '</b></p>' : '') + hm + '<div class="mi-c"><button data-back data-bk>もどる</button><button class="go">' + (r.again || 'もう1回《かい》') + '</button></div></div>'); o.querySelector('.go').onclick = function () { pay(function () { X.off(); ok(true); }); }; o.querySelector('[data-back]').onclick = opt.only ? close : hub; });
     };
     // 右上の「もどる」：1つ前の画面へ。遊びの途中では1回だけ聞く（あそぶページ全体と 同じ場所・同じ見た目・同じ言葉）
     (function () { var b = document.createElement('button'), pushed = 0; b.className = 'mi-bk'; b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M11 4 3 12l8 8v-5h10V9H11z" fill="#12406b"/></svg>もどる'; ['pointerdown', 'pointerup', 'touchstart', 'mousedown'].forEach(function (k) { b.addEventListener(k, function (e) { e.stopPropagation(); }); }); b.onclick = function (e) { e.stopPropagation(); b.blur(); var o = $('.mi-ov'), nw = Date.now(); if (kamiW || paying || nw - pushed < 600 || o && nw - o.made < 500 && !o.classList.contains('low')) return; pushed = nw; var t = o && (o.querySelector('[data-bk]') || o.querySelector('[data-end]')); if (SND) SND.unlock(); X.snd('tap'); if (menW) return (opt.only ? close : hub)(); if (t) return t.click(); if (G) return pause(true); if (!opt.only) hub(); else close(); }; el.appendChild(b); if (opt.solo) el.classList.add('solo'); })();
     function pause(q) {
       var ask = $('.mi-ov'); if (stop || !G || ask && !(q === true || ask.classList.contains('low')) || !$('.mi-ps')) return; stop = true;   // 問題の途中でも止められる。問題は よけておいて、つづけるで 元にもどす
-      if (ask) { ask.remove(); var a = X.ov('<div class="mi-pn"><h2>' + (q ? 'やめて、もどる？' : 'ひと休《やす》み') + '</h2><div class="mi-c"><button data-end>もどる</button><button data-an>あそびかた</button><button class="go" data-back>つづける</button></div></div>'); howto(a); a.querySelector('.go').onclick = function () { X.off(); ask.made = Date.now(); el.appendChild(ask); stop = false; }; a.querySelector('[data-end]').onclick = function () { stop = false; leave(); }; return; }
-      if (BGM) BGM.hush && BGM.hush(true); if (G.pause) G.pause(true); var o = X.ov('<div class="mi-pn"><h2>' + (q ? 'やめて、もどる？' : 'ひと休《やす》み') + '</h2><div class="mi-c"><button data-end>もどる</button><button data-an>あそびかた</button><button class="go" data-back>つづける</button></div></div>');
+      if (ask) { ask.remove(); var a = X.ov('<div class="mi-pn"><h2>' + (q ? 'もどる？' : 'ひと休《やす》み') + '</h2>' + (nokoOk() ? '<p>つづきは のこるよ</p>' : '') + '<div class="mi-c"><button data-end>もどる</button><button data-an>あそびかた</button><button class="go" data-back>つづける</button></div></div>'); howto(a); a.querySelector('.go').onclick = function () { X.off(); ask.made = Date.now(); el.appendChild(ask); stop = false; }; a.querySelector('[data-end]').onclick = function () { stop = false; leave(); }; return; }
+      if (BGM) BGM.hush && BGM.hush(true); if (G.pause) G.pause(true); var o = X.ov('<div class="mi-pn"><h2>' + (q ? 'もどる？' : 'ひと休《やす》み') + '</h2>' + (nokoOk() ? '<p>つづきは のこるよ</p>' : '') + '<div class="mi-c"><button data-end>もどる</button><button data-an>あそびかた</button><button class="go" data-back>つづける</button></div></div>');
       howto(o); o.querySelector('.go').onclick = function () { X.off(); stop = false; if (BGM && BGM.hush) BGM.hush(false); if (G && G.pause) G.pause(false); }; o.querySelector('[data-end]').onclick = function () { stop = false; if (BGM && BGM.hush) BGM.hush(false); leave(); };
     }
     function onHide() { if (document.hidden && !kamiW && !$('.mi-ov')) pause(); } document.addEventListener('visibilitychange', onHide);
@@ -336,7 +345,7 @@
     var paying = false, paid = false;
     function pay(go, no) { if (!opt.pay || paid) return go(); if (paying) return; var my = gen; paying = true; Promise.resolve(opt.pay()).catch(function (e) { console.error(e); return true; }).then(function (y) { paying = false; if (dead || my !== gen) return; if (!y) return no(); paid = true; go(); }); }
     function wait(on) { $('.mi-load').style.display = on ? '' : 'none'; }
-    function drop() { quiet(); gen++; paid = false; menW = false; X.log = X.st = X.re = X.kept = null; X.base = 0; X.id = null; X.who = 0; S0 = null; X.lead = ''; timers = []; if (G && G.end) G.end(); yukas.splice(0).forEach(function (m) { if (m.free) m.free(); }); G = null; menNow = -1; if (root.Men) Men.drop(X); X.hud.innerHTML = ''; var m = $('.mi-msg'); if (m) m.remove(); if (scene) { scene.traverse(function (o) { if (o.isInstancedMesh && o !== cube) o.dispose(); if (o.isSprite && o.material.map) { o.material.map.dispose(); o.material.dispose(); } }); while (scene.children.length) scene.remove(scene.children[0]); } }
+    function drop() { quiet(); gen++; paid = false; menW = false; X.log = X.st = X.re = X.kept = X.res0 = null; X.resN = 0; X.base = 0; X.id = null; X.who = 0; S0 = null; X.lead = ''; timers = []; if (G && G.end) G.end(); yukas.splice(0).forEach(function (m) { if (m.free) m.free(); }); G = null; menNow = -1; if (root.Men) Men.drop(X); X.hud.innerHTML = ''; var m = $('.mi-msg'); if (m) m.remove(); if (scene) { scene.traverse(function (o) { if (o.isInstancedMesh && o !== cube) o.dispose(); if (o.isSprite && o.material.map) { o.material.map.dispose(); o.material.dispose(); } }); while (scene.children.length) scene.remove(scene.children[0]); } }
     // 一覧：ミニゲーム＋ほかの所の遊び（opt.more＝[{ id, n, s, at 何番目 }]。押すと 閉じてから opt.onMore(id)）
     function tiles() { var l = LIST.slice(); (opt.more || []).forEach(function (m) { l.splice(m.at || 0, 0, { id: m.id, n: m.n, s: m.s, more: true }); }); return l; }
     function hanas(id) { var l = root.Men && Men.MEN[id], d = got()[id] || []; return l && d.some(Boolean) ? '<i class="mi-hs" aria-label="はなまる ' + d.filter(Boolean).length + 'こ">' + l.map(function (_, i) { return '<b class="' + (d[i] ? 'on' : '') + '"></b>'; }).join('') + '</i>' : ''; }
@@ -362,11 +371,11 @@
       akeru(toGet()); $('canvas').style.background = 'linear-gradient(#2a1a6e,#5b57d6 55%,#8fd6ff)'; if (ren) { ren.clear(); }
       o.querySelectorAll('[data-to]').forEach(function (b) { b.onclick = function () { akeru(b.dataset.to, true); }; });
       function osu(q, f) { o.querySelectorAll('[' + q + ']').forEach(function (b) { b.onclick = function () { toPut(b.closest('[data-w]').dataset.w); f(b.getAttribute(q), b); }; }); }
-      osu('data-g', function (id) { var k = X.kept && X.kept.id === id; if (k) play(id); else setsumei(id); }); osu('data-q', function (id, b) { setsumei(id, true, b.dataset.m2 != null); }); osu('data-x', function (id) { setsumei(id, false, true); }); if (!opt.solo) o.querySelector('[data-back]').onclick = close;
+      osu('data-g', function (id) { var k = X.kept && X.kept.id === id || nokoGet(id); if (k) play(id); else setsumei(id); }); osu('data-q', function (id, b) { setsumei(id, true, b.dataset.m2 != null); }); osu('data-x', function (id) { setsumei(id, false, true); }); if (!opt.solo) o.querySelector('[data-back]').onclick = close;
     }
     function load(g) { return Promise.all([script(BASE + '../../game/gm3d_lib.js', 'GM_THREE')].concat(g.libs.map(function (l) { return script(BASE + l[0] + VER, l[1]); }), made[g.id] ? [] : [script(BASE + g.id + '.js' + VER, 'mini_' + g.id)])); }
     function play(id, keep) {
-      var g = LIST.filter(function (x) { return x.id === id; })[0]; var kf = keep ? X.from : X.kept && X.kept.id === id ? X.kept : null; X.from = null; drop(); X.from = kf; X.pid = id; if (opt.gradeNow) X.grade = opt.gradeNow() || X.grade; X.off(); wait(true); var my = gen;
+      var g = LIST.filter(function (x) { return x.id === id; })[0]; var kf = keep ? X.from : X.kept && X.kept.id === id ? X.kept : nokoGet(id); X.from = null; drop(); X.from = kf; X.pid = id; if (opt.gradeNow) X.grade = opt.gradeNow() || X.grade; X.off(); wait(true); var my = gen;
       return load(g).then(function () {
         if (dead || my !== gen) return; gl(); scene.add(X.hemi, X.sun, cube); cam.clearViewOffset(); cam.fov = 50; return made[id](X);
       }).then(function (o) { if (dead || my !== gen) return; G = X.G = o; X.id = id; size(); if (lv && o.low) o.low(lv); wait(false); o.start(); }).catch(function (e) { console.error(e); if (dead || my !== gen) return; wait(false); var o = X.ov('<div class="mi-pn"><h2>読《よ》みこめなかった</h2><p>インターネットのつながりを確《たし》かめてください。</p><div class="mi-c"><button data-back data-bk>もどる</button><button class="go">もう一度《いちど》</button></div></div>'); o.querySelector('.go').onclick = function () { X.from = kf; play(id, true); }; o.querySelector('[data-back]').onclick = opt.only ? close : hub; });

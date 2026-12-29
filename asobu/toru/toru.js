@@ -83,26 +83,29 @@
   function ask1() { return SEL === 'new' && !shot() ? 'はじめに 表紙を うつしてね' : '紙を ぜんぶ うつしてね'; }   // カメラの上に出す言葉
   var CAM = null, LIVE = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && matchMedia('(pointer:coarse)').matches;
   ['cam', 'cam3'].forEach(function (k) { $(k).addEventListener('click', function (e) { if (k === 'cam') SEL = ''; if (LIVE) { e.preventDefault(); camera(); } }); });
-  async function camera() {
+  function camera() {
     if (CAM) return; var v = $('cvv'), me = CAM = { q: null, n: 0, at: 0, no: Date.now(), last: null }; show('cv', true); show('cvk', /^b/.test(SEL)); if (/^b/.test(SEL)) $('cvk').src = COV[SEL]; hud('カメラを 開いているよ'); count();
-    try { me.st = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 3840 }, height: { ideal: 2160 } } }); if (CAM !== me) return me.st.getTracks().forEach(function (t) { t.stop(); }); v.srcObject = me.st; await v.play(); }
-    catch (e) { console.error(e); if (CAM !== me) return; LIVE = false; camOff(); return say('この画面では、カメラを使えませんでした。もう一度押すと、いつものカメラで撮れます。'); }
-    me.no = Date.now(); hud(ask1()); me.tm = setInterval(function () { try { watch(me); } catch (e) { console.error(e); } }, 220);
+    me.eye = Cam.hold({ video: v, box: $('cv'),   // 止まったら、自分でつなぎ直す（cam.js）。2回目からは、小さめの映像で頼む（古い iPad のため）
+      get: function (n) { return navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: n > 1 ? 1920 : 3840 }, height: { ideal: n > 1 ? 1080 : 2160 } } }); },
+      ok: function () { if (CAM !== me) return; me.q = null; me.n = 0; me.l = null; me.no = Date.now(); hud(ask1()); count(); if (!me.tm) me.tm = setInterval(function () { try { watch(me); } catch (e) { console.error(e); } }, 220); },
+      lost: function () { if (CAM !== me) return; me.q = null; me.n = 0; $('cvp').setAttribute('points', ''); $('cvs').classList.remove('osu'); hud('カメラを つなぎなおしているよ。まってね'); count(); },
+      stuck: function () { if (CAM !== me) return; hud('カメラが とまったよ。まんなかの ボタンを おしてね'); },
+      fail: function () { if (CAM !== me) return; LIVE = false; camOff(); say('この画面では、カメラを使えませんでした。もう一度押すと、いつものカメラで撮れます。'); } });
   }
-  function camOff() { var hot = busy, me = CAM; CAM = null; if (me) { clearInterval(me.tm); if (me.st) me.st.getTracks().forEach(function (t) { t.stop(); }); } $('cvv').srcObject = null; show('cv', false); tray(); if (hot) hold(true); }
+  function camOff() { var hot = busy, me = CAM; CAM = null; if (me) { clearInterval(me.tm); if (me.eye) me.eye.close(); } show('cv', false); tray(); if (hot) hold(true); }
   // 四角の枠：出す・出さないを、この端末で覚える。出さない時は、自動では撮らない（丸いボタンで撮る）
   var WAKU = true; try { WAKU = localStorage.getItem('toru_waku') !== '0'; } catch (e) {}
   function waku() { $('cvw').textContent = WAKU ? '🔲 わく あり' : '⬜ わく なし'; $('cvw').setAttribute('aria-pressed', String(WAKU)); }
   $('cvw').onclick = function () { WAKU = !WAKU; try { localStorage.setItem('toru_waku', WAKU ? '1' : '0'); } catch (e) {} waku(); if (CAM) { CAM.q = null; CAM.n = 0; CAM.no = Date.now(); } $('cvp').setAttribute('points', ''); }; waku();
   function hud(t) { if ($('cvt').dataset.t !== t) { $('cvt').dataset.t = t; $('cvt').textContent = t; } }
-  function count() { var l = Yomu.list(), p = l[l.length - 1]; show('cvn', l.length); show('cvg', l.length); $('cvc').textContent = l.length + 'まい'; $('cvg').textContent = ALL ? '届ける' : 'これで ぜんぶ'; if (p && URLS[p.rid0]) $('cvi').src = URLS[p.rid0]; $('cvs').disabled = room() <= 0; }
+  function count() { var l = Yomu.list(), p = l[l.length - 1]; show('cvn', l.length); show('cvg', l.length); $('cvc').textContent = l.length + 'まい'; $('cvg').textContent = ALL ? '届ける' : 'これで ぜんぶ'; if (p && URLS[p.rid0]) $('cvi').src = URLS[p.rid0]; $('cvs').disabled = room() <= 0 || !(CAM && CAM.eye && CAM.eye.live); }
   // 絵のおおまかな明るさ（12×12）。前に撮ったページと同じ物が映っている間は、続けて撮らない
   function look(g) { var o = [], n = 12, x, y, i, j, s, k; for (y = 0; y < n; y++) for (x = 0; x < n; x++) { s = k = 0; for (j = Math.floor(y * g.h / n); j < Math.floor((y + 1) * g.h / n); j += 2) for (i = Math.floor(x * g.w / n); i < Math.floor((x + 1) * g.w / n); i += 2) { s += g.g[j * g.w + i]; k++; } o.push(s / k); } return o; }
   function gap(a, b) { return a.reduce(function (s, v, i) { return s + Math.abs(v - b[i]); }, 0) / a.length; }
   function watch(me) {
-    var v = $('cvv'), w = v.videoWidth, h = v.videoHeight; if (CAM !== me || me.busy || !w || v.readyState < 2) return; if (room() <= 0) return hud('いちどに 撮れるのは ' + MAX + 'まいまで');
+    var v = $('cvv'), w = v.videoWidth, h = v.videoHeight; if (CAM !== me || me.busy || Date.now() < me.hush || !me.eye.live || !w || v.readyState < 2) return; if (room() <= 0) return hud('いちどに 撮れるのは ' + MAX + 'まいまで');
     // 枠は目安。見つかったり見えなくなったりしても、0.9秒は前の枠を残し、少しずつ動かす（ちらつかせない）。紙が止まっていれば、1〜2回見失っても数え直さない
-    var g = Scan.gray(v, w, h, 200), f = WAKU && Scan.live(g), l = look(g), now = Date.now(), calm = me.l && gap(l, me.l) < 7, near = f && me.q && Scan.move(f.q, me.q) < 0.03; me.l = l;
+    var g = Scan.gray(v, w, h, 200), f = WAKU && Scan.live(g), l = look(g), now = Date.now(), calm = me.l && gap(l, me.l) < 7, near = f && me.q && Scan.move(f.q, me.q) < 0.03; if (Math.max.apply(null, l) < 8) { me.q = null; me.n = 0; $('cvp').setAttribute('points', ''); return hud('暗くて 見えないよ'); } me.l = l;   // 真っ黒な絵を「ページをめくった」と見ない（つながった後に、同じ紙をもう一度撮らないように）
     if (!WAKU) { $('cvs').classList.add('osu'); if (me.last && gap(l, me.last) > 9) me.last = null; return hud(me.last ? 'とれた！ つぎの ページを うつしてね' : ask1().replace('うつしてね', 'うつして、まるいボタンを おしてね')); }
     if (f) { me.n = calm && near ? me.n + 1 : 0; me.q = near ? me.q.map(function (p, i) { return [(p[0] + f.q[i][0]) / 2, (p[1] + f.q[i][1]) / 2]; }) : f.q; me.at = now; } else if (!calm || now - me.at > 900) { me.q = null; me.n = 0; } f = me.q && { q: me.q };
     if (f || me.last) me.no = now; $('cvs').classList.toggle('osu', now - me.no > 2000);
@@ -112,17 +115,17 @@
   }
   function sharp(c) { var g = Scan.gray(c, c.width, c.height, 700), s = 0, w = g.w; for (var i = w + 1; i < g.g.length - w - 1; i += 2) { var d = 4 * g.g[i] - g.g[i - 1] - g.g[i + 1] - g.g[i - w] - g.g[i + w]; s += d * d; } return s; }
   async function snap(me, auto) {                       // 続けて3枚写し、いちばんぶれていない物を使う
-    if (!me || CAM !== me || me.busy || room() <= 0) return; var v = $('cvv'), best = null, top = -1, mine = false; if (!v.videoWidth) return hud('カメラを 開いているよ'); me.busy = true; $('cvs').classList.remove('osu'); hud('撮っているよ');
+    if (!me || CAM !== me || me.busy || room() <= 0) return; var v = $('cvv'), best = null, top = -1, mine = false; if (!me.eye.live || !v.videoWidth) return hud('カメラを つなぎなおしているよ。まってね'); me.busy = true; $('cvs').classList.remove('osu'); hud('撮っているよ');
     try {
       for (var i = 0; i < 3; i++) { var c = document.createElement('canvas'), z; c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0); z = sharp(c); if (z > top) { if (best) best.width = 0; best = c; top = z; } else c.width = 0; await new Promise(function (ok) { setTimeout(ok, 90); }); }
       if (CAM !== me) { best.width = 0; return; }   // 写している間に、カメラを閉じた
+      if (!me.eye.live || Cam.black(best)) { best.width = 0; me.busy = false; me.n = -8; me.hush = Date.now() + 1600; return hud(me.eye.live ? '暗くて 見えないよ' : 'カメラを つなぎなおしているよ。まってね'); }   // 止まったカメラの真っ黒な絵は、写真にしない
       $('cvf').animate([{ opacity: 0.9 }, { opacity: 0 }], 350); me.last = look(Scan.gray(best, best.width, best.height, 200)); var bw = best.width, bh = best.height, q0 = Yosumi.guess(best, bw, bh, me.q), c0 = Yosumi.cut(best, bw, bh, q0, 1400), st = Scan.check(c0, c0.width, c0.height).st; c0.width = 0; if (/shiro|kuro/.test(st) && q0) { q0 = null; st = Yosumi.state(best, bw, bh); }   // 枠の中に何も無ければ、写真ぜんぶで見直す
       if (auto && /shiro|kuro/.test(st)) { best.width = 0; me.last = null; hud(st === 'kuro' ? '暗くて 見えないよ' : '字が 見えないよ。紙を ぜんぶ うつしてね'); me.busy = false; me.n = -8; return; }   // 自動の時は、何も写っていなければ見せずに待つ
       hold(true); mine = true; var o = await shoot(best, bw, bh, { q: q0, bad: st }); best.width = 0; if (o && (CAM === me || !CAM)) await put(o); else me.last = null; hold(mine = false); if (CAM) count(); else tray();
     } catch (e) { console.error(e); if (mine) { hold(false); if (!CAM) tray(); } hud('もう一度 撮ってね'); } me.busy = false; me.n = 0; me.no = Date.now();
   }
   $('cvs').onclick = function () { snap(CAM); }; $('cvx').onclick = camOff; $('cvn').onclick = camOff; $('cvg').onclick = function () { if (CAM && CAM.busy) return; camOff(); };
-  document.addEventListener('visibilitychange', function () { if (document.hidden && CAM && CAM.st) camOff(); });
 
   // ---- PDF：1ページなら そのまま、多ければ 小さい絵から選ぶ。12ページずつ見せる ----
   async function openPdf(f) {
