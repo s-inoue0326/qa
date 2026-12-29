@@ -23,6 +23,7 @@
   // 設定の「変わった所をもう一度」：もう見た物を、上から多くて6つ
   Kawatta.seen = function (l, s, day) { var m = s.kw && s.kw.m || {}; return l.filter(function (x) { return m[x.id] && days(x.d, day) >= 0; }).slice(0, 6); };
 
+  // 小さい子の文（p.kw-wa）は、言葉の間を空けて見せる（index.html の .kw-wa）
   // 行がかわってよいのは、空白と「。」「、」の後だけ（言葉の途中で折れると、読みにくい。iPadは言葉の切れ目で折る指定が効かないことがある）
   function words(t, f) { return t.replace(/([。、])(?=[^\s」])/g, '$1 ').split(' ').map(function (w) { return '<span class="kw-w">' + f(w) + '</span>'; }).join('<wbr>'); }
   function te(a) { return a ? '<b class="kw-h" aria-hidden="true" style="left:' + a[0] + '%;top:' + a[1] + '%">👆</b>' : ''; }
@@ -34,7 +35,7 @@
         var sm = !!E.s().small, t = sm ? x.s : x.t, a = E.pal(), la = x.la || ['まえ', 'いま'], last = i === n - 1, t0 = Date.now(), tm = [], end = false;
         var o = E.el('<div class="ov mid kwo"><div class="panel kw novb' + (E.still() ? ' stl' : '') + '"><h2>' + (again ? (sm ? 'かわった ところ' : E.kana('変《か》わった所《ところ》')) : 'かわったよ！') + '</h2>'
           + '<div class="kw-p' + (x.mae ? ' two' : '') + '">' + (x.mae ? '<figure class="a"><img src="' + DIR + x.mae + '" alt="">' + te(x.te0) + '<figcaption>' + E.esc(la[0]) + '</figcaption></figure><i aria-hidden="true">▶</i>' : '') + '<figure class="b"><img src="' + DIR + x.ima + '" alt="">' + te(x.te) + (x.mae ? '<figcaption>' + E.esc(la[1]) + '</figcaption>' : '') + '</figure></div>'
-          + '<div class="kw-t">' + (a ? '<img src="' + a.src + '" alt=""' + (a.flip ? ' class="fl"' : '') + '>' : '') + '<p>' + words(t, sm ? E.esc : E.kana) + '</p></div>'
+          + '<div class="kw-t">' + (a ? '<img src="' + a.src + '" alt=""' + (a.flip ? ' class="fl"' : '') + '>' : '') + '<p' + (sm ? ' class="kw-wa"' : '') + '>' + words(t, sm ? E.esc : E.kana) + '</p></div>'
           + '' + (E.on() ? '<button class="kw-re" data-re aria-label="もういちど きく">🔊</button>' : '') + '<div class="kw-b"><span></span><span class="kw-n" aria-hidden="true">' + (n > 1 ? new Array(n + 1).join('.').split('').map(function (_, k) { return '<u' + (k === i ? ' class="on"' : '') + '></u>'; }).join('') : '') + '</span>'
           + '<button class="go" data-nx data-ic="' + (last ? '⭕' : '▶') + '">' + (last ? 'わかった' : sm ? 'つぎ' : E.kana('次《つぎ》へ')) + '</button></div></div></div>');
         o.querySelectorAll('.kw-p img').forEach(function (g) { g.onerror = function () { var f = g.closest('figure'), w = f.parentNode; f.remove(); w.classList.remove('two'); }; });
