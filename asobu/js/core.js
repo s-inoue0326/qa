@@ -516,6 +516,8 @@
       return z;
     };
     // r = { sub: 教科, step: 段の名前（kk01 など）, k, right, sec, fast }。経験値を返す。10問中8問を1回目で正解したら次の段へ
+    // 旅先の地図の1問（tochi/chiri.js）。教科の段（s.sub）は動かさず、解いた数と経験値だけ足す
+    C.chiriDone = function (s, r, day) { var d = C.quizDay(s, day), e = Math.round(R.learn.exp * (r.right ? 1 : R.learn.fixed) * (r.old ? R.learn.easy : 1)); C.solved(s, { sub: 'ch', k: r.k, right: r.right, sec: r.sec }, day); d.sn = (d.sn || 0) + 1; d.sok = (d.sok || 0) + (r.right ? 1 : 0); d.sec += r.sec || 0; T.gain(s.hero, e); T.fuseAdd(s.hero, { right: r.right }); return e; };
     C.subDone = function (s, r, day) {
       if (r.small) return C.quizDone(s, null, 0, r, true, day);   // 小さい子の問題に替わっていた時（ui.js の quizBox）
       if (r.sub === 'pk') return C.packDone(s, r, day); if (r.sub === 'q3') return C.sanDone(s, r, day);
