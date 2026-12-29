@@ -15,15 +15,16 @@
 <script src="bannin.js?v=2"></script>
 <script>
 (function () {
-  var I = window.SGIMG || function (n) { return (n.indexOf('chest') === 0 ? '../../game/items/' : '../img/') + n + '.webp'; }, $ = function (i) { return document.getElementById(i); }, at = 0, ac = null;
-  try { at = +localStorage.getItem('bn_mihon') || 0; } catch (e) {}
+  var I = window.SGIMG || function (n) { return (n.indexOf('chest') === 0 ? '../../game/items/' : '../img/') + n + '.webp'; }, $ = function (i) { return document.getElementById(i); }, at = 0, sh = 0, ac = null;
+  try { at = +localStorage.getItem('bn_mihon') || 0; sh = +localStorage.getItem('bn_mihon_shot') || 0; } catch (e) {}
   function keep(n) { at = n; try { localStorage.setItem('bn_mihon', n); } catch (e) {} }
-  function show() { $('s').hidden = false; $('s').style.display = ''; $('m').textContent = at >= 3 ? 'ばんにんが なかまに なりました（見本は なんどでも できます）' : at ? 'バリアは あと ' + (3 - at) + 'まい。また ばんにんに 会います' : 'ぼうけんの とちゅうで、ばんにんに 会います'; $('r').style.display = at ? '' : 'none'; }
+  function shot(n) { sh = n; try { localStorage.setItem('bn_mihon_shot', n); } catch (e) {} }
+  function show() { $('s').hidden = false; $('s').style.display = ''; $('m').textContent = sh >= 3 ? 'ばんにんが なかまに なりました（見本は なんどでも できます）' : at ? 'バリアは あと ' + (3 - sh) + 'まい。また ばんにんに 会います' : 'ぼうけんの とちゅうで、ばんにんに 会います'; $('r').style.display = at ? '' : 'none'; }
   function beep(l) { if (!ac) return; var t = ac.currentTime; l.forEach(function (x) { var o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = x[0]; g.gain.setValueAtTime(.0001, t + x[1]); g.gain.linearRampToValueAtTime(.09, t + x[1] + .01); g.gain.exponentialRampToValueAtTime(.0001, t + x[1] + .16); o.connect(g); g.connect(ac.destination); o.start(t + x[1]); o.stop(t + x[1] + .18); }); }
   var SE = { tap: [[520, 0]], put: [[660, 0], [880, .06]], get: [[660, 0], [830, .09], [990, .18]], win: [[523, 0], [659, .1], [784, .2], [1047, .3]], no: [[330, 0], [290, .1]] };
-  $('g').onclick = function () { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {} $('s').style.display = 'none'; if (at >= 3) keep(0);
-    Bannin.play({ box: $('b'), dir: '', v: '?v=2', koe: window.SGKOE, at: at, mon: { idle: I('p3_1_idle'), joy: I('p3_1_joy'), attack: I('p3_1_attack') }, ban: { idle: I('boss/x4_idle'), joy: I('boss/x4_joy'), ko: I('boss/x4_ko') }, chest: { shut: I('chest_closed'), open: I('chest_open') }, bg: I('bg/mori'), sound: function (n) { beep(SE[n] || SE.tap); }, onStone: keep }).then(function (r) { window.__r = r; show(); }); };
-  $('r').onclick = function () { keep(0); show(); }; show();
+  $('g').onclick = function () { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {} $('s').style.display = 'none'; if (sh >= 3) { keep(0); shot(0); }
+    Bannin.play({ box: $('b'), dir: '', v: '?v=2', koe: window.SGKOE, at: at, shot: sh, mon: { idle: I('p3_1_idle'), joy: I('p3_1_joy'), attack: I('p3_1_attack') }, ban: { idle: I('boss/x4_idle'), joy: I('boss/x4_joy'), ko: I('boss/x4_ko') }, chest: { shut: I('chest_closed'), open: I('chest_open') }, bg: I('bg/mori'), sound: function (n) { beep(SE[n] || SE.tap); }, onStone: keep, onShot: shot }).then(function (r) { window.__r = r; show(); }); };
+  $('r').onclick = function () { keep(0); shot(0); show(); }; show();
 })();
 </script>
 </body>

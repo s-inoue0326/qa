@@ -1,12 +1,12 @@
 // 宝の番人の点検。node test/bannin.js <qa の場所>  環境：SIZES・OUT・KIND=ok（続きから入って なかまになるまで）,ng（ぜんぶ まちがえる）,quit（会ってすぐ すすむ・わざの前で すすむ・とちゅうで やめる）
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright'), http = require('http'), fs = require('fs'), path = require('path');
-const ROOT = path.resolve(process.argv[2] || '.'), OUT = process.env.OUT || '/tmp/bn', KINDS = (process.env.KIND || 'ok,ng,quit').split(','), SZ = (process.env.SIZES || '810x1010,1080x740,390x664,844x390,360x640,667x375').split(',');
+const ROOT = path.resolve(process.argv[2] || '.'), OUT = process.env.OUT || '/tmp/bn', KINDS = (process.env.KIND || 'ok,ng,quit,dbl').split(','), SZ = (process.env.SIZES || '810x1010,1080x740,390x664,844x390,360x640,667x375').split(',');
 fs.mkdirSync(OUT, { recursive: true }); const T = { html: 'text/html', js: 'text/javascript', json: 'application/json', mp3: 'audio/mpeg', webp: 'image/webp' };
 const sv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': T[f.split('.').pop()] || 'text/plain' }); r.end(d); }); }).listen(0);
 (async () => {
   const br = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }); let bad = 0; const ng = m => { bad++; console.log('NG', m); };
   for (const z of SZ) for (const kind of KINDS) {
-    const [w, h] = z.split('x').map(Number), p = await br.newPage({ viewport: { width: w, height: h }, hasTouch: true }), id = z + '_' + kind; let n = 0;
+    const [w, h] = z.split('x').map(Number), p = await br.newPage({ viewport: { width: w, height: h }, hasTouch: true }), id = z + '_' + kind; let n = 0; await p.addInitScript(() => { window.SGG = 0; });
     p.on('pageerror', e => ng(id + ' ' + e)); p.on('response', r => { if (r.status() >= 400 && !/favicon/.test(r.url())) ng(id + ' ' + r.status() + ' ' + r.url()); });
     const shot = async t => { await p.screenshot({ path: OUT + '/' + id + '_' + String(++n).padStart(2, '0') + '_' + t + '.png' });
       const o = await p.evaluate(() => { const l = []; document.querySelectorAll('.sg:not([hidden]) button,.sg0 h2,.sg0 p').forEach(e => { const top = document.querySelector('.sg0'); if (top && !top.contains(e)) return; const r = e.getBoundingClientRect(); if (!r.width) return; if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) l.push('はみ出し ' + e.textContent); if (e.tagName === 'BUTTON' && (e.scrollWidth > e.clientWidth + 2 || e.disabled || r.height < 43)) l.push('ボタン ' + e.textContent + ' ' + r.height); }); return l; }); o.forEach(x => ng(id + ' ' + t + ' ' + x)); };
@@ -24,8 +24,13 @@ const sv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComp
     const start = async () => { await p.click('#g'); await p.waitForTimeout(500); await shot('あらわれた'); };
     await p.goto('http://localhost:' + sv.address().port + '/asobu/jugyou/bannin.html'); await start(); await ready();
     if (kind === 'quit') {
-      await G(0); let r = await done(); if (r.at || !r.go) ng(id + ' すすむ'); await start(); await G('a'); await p.waitForTimeout(450); await shot('きかない'); await p.waitForSelector('.sg0.in'); await C(0); r = await done(); if (r.at) ng(id + ' すすむ2');
+      await G(0); let r = await done(); if (r.at) ng(id + ' すすむ'); await start(); await G('a'); await p.waitForTimeout(450); await shot('きかない'); await p.waitForSelector('.sg0.in'); await C(0); r = await done(); if (r.at) ng(id + ' すすむ2');
       await start(); await G('a'); await C(1); await p.waitForSelector('[data-x]'); await p.click('[data-x]'); await C(1); await p.waitForTimeout(500); await shot('やめた'); r = await done(); if (r.at) ng(id + ' やめる'); await p.close(); console.log(id, 'おわり'); continue;
+    }
+    if (kind === 'dbl') {   // 2度押し・連打が次の画面へ届かないか、うつ前に閉じても ごほうびが残るか、向きを変えても進むか
+      await p.evaluate(() => { window.SGG = 500; }); const spam = async s => { const b = await p.locator(s).first().boundingBox(); for (let i = 0; i < 5; i++) { await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2); await p.waitForTimeout(90); } };
+      await p.waitForTimeout(600); await G('a'); await p.waitForSelector('.sg0.in'); await p.waitForTimeout(600); await spam('.sg0 .go'); await stone(1); await ready(); await p.reload(); await start(); await ready(); await wall(3); await p.evaluate(() => { window.SGG = 500; }); await p.waitForTimeout(600); await spam('.sgk [data-g=a]'); await ready('0'); if (await p.$('.sgb')) ng(id + ' 連打で石2へ'); await wall(2);
+      await p.setViewportSize({ width: h, height: w }); await p.waitForTimeout(700); await shot('向き'); await spam('.bn .sgk [data-g=a]'); await p.waitForTimeout(300); const s = await p.evaluate(() => [...document.querySelectorAll('.sgk .a')].length); if (s !== 4 || await p.evaluate(() => document.querySelector('.sge u').textContent.trim())) ng(id + ' 連打で答えた'); await p.close(); console.log(id, 'おわり'); continue;
     }
     const wrong = kind === 'ng'; await G('a'); await p.waitForTimeout(420); await shot('きかない'); await p.waitForSelector('.sg0.in'); await p.waitForTimeout(2300); await shot('わざ'); await C(1); await p.waitForTimeout(400); await shot('石1'); await stone(1, wrong);
     await ready(); await wall(3); await shot('うてる'); await G('a'); await p.waitForTimeout(1350); await shot('うつ'); await p.waitForTimeout(500); await shot('われる'); await ready(); await wall(2); await shot('1まい');

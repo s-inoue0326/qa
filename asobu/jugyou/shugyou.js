@@ -6,7 +6,7 @@
   'use strict';
   var NS = 'http://www.w3.org/2000/svg', AU = {}, SAY = {}, GO = null, ON = null;
   var CSS = '.sg{position:absolute;inset:0;display:flex;flex-direction:column;background:#23304d;color:#2b2340;font-weight:700;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow:hidden;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.sg img{pointer-events:none}'
-    + '.sg button{font:inherit;min-height:60px;padding:6px 22px;border:3px solid #4a3a2a;border-radius:14px;background:#fff8e6;color:#2b2340;box-shadow:0 4px 0 rgba(0,0,0,.45);font-size:22px;touch-action:manipulation}.sg button:active{transform:translateY(3px);box-shadow:none}.sg button.go{background:#ff8a1f;border-color:#7a3600;color:#fff;text-shadow:0 2px 0 #b85400}.sg [hidden]{display:none!important}'
+    + '.sg button{font:inherit;min-height:60px;padding:6px 22px;border:3px solid #4a3a2a;border-radius:14px;background:#fff8e6;color:#2b2340;box-shadow:0 4px 0 rgba(0,0,0,.45);font-size:22px;touch-action:manipulation}.sg button:active{transform:translateY(3px);box-shadow:none}.sg button.go{background:#ff8a1f;border-color:#7a3600;color:#fff;text-shadow:0 2px 0 #b85400}.sg[hidden],.sg [hidden]{display:none!important}.sge.hid{visibility:hidden}.sgr .gl{display:flex;align-items:center;gap:8px;font-size:clamp(17px,3vmin,24px);color:#ffe9a3;white-space:nowrap}.sgr .gl img{width:50px;height:50px;object-fit:contain}'
     // 上の道：石①②③と、右はしに もらえる物
     + '.sgh{flex:none;display:flex;align-items:center;gap:10px;padding:8px 12px;color:#fff}.sg .sgh button{min-height:48px;font-size:17px;padding:4px 14px}.sgr{flex:1;min-width:0;display:flex;align-items:center;justify-content:center}.sgr b{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:22px;background:#53648a;color:#dfe7f7;border:3px solid #8fa0c6}.sgr b.on{background:#ffd84d;color:#2b2340;border-color:#fff;box-shadow:0 0 0 4px rgba(255,216,77,.35)}.sgr b.dn{background:#3fae5a;color:#fff;border-color:#c9f2d2}.sgr i{flex:0 1 46px;height:6px;background:#53648a}.sgr i.dn{background:#3fae5a}.sgr svg{flex:none;width:58px;height:58px}'
     + '.sgb{flex:1;min-height:0;position:relative;margin:0 12px;background:#fffdf6;border:3px solid #c9d3dc;border-radius:18px;overflow:hidden;display:flex;flex-direction:column}.sge{flex:none;text-align:center;font-size:clamp(36px,8vmin,72px);line-height:1.1;padding:.42em 0 0;white-space:nowrap}.sge span{position:relative;display:inline-block}.sge .t{color:#b34700}.sge .o{color:#1463ad}.sge em{position:absolute;left:50%;bottom:92%;transform:translateX(-50%);font-style:normal;font-size:.46em;line-height:1;color:#c2185b}.sge .cx::after{content:"";position:absolute;left:-.08em;right:-.08em;top:50%;height:.08em;background:#c2185b;transform:rotate(-32deg)}.sge u{display:inline-block;min-width:1.5em;text-decoration:none;border-bottom:5px solid #ff8a1f;color:#c24a00}'
@@ -55,6 +55,8 @@
       l.forEach(function (x) { (a.mp3 ? Promise.resolve(in1(a.mp3[x[1]])) : u('koe/' + x[0] + '.mp3').then(function (r) { return r.blob(); }).then(function (b) { return new Blob([b], { type: 'audio/mpeg' }); })).then(function (b) { AU[x[1]] = URL.createObjectURL(b); if (ON) ON(x[1]); }).catch(function (e) { console.error(e); }); });
     }); GO = p; p.catch(function () { GO = null; }); return p;
   }
+  // ボタンを出してすぐ（0.5秒）の さわりは受けない。前の画面の連打が、次の画面に届かないように（見た目は灰色にしない）
+  function fresh() { var t = Date.now(); return function () { return Date.now() - t < (root.SGG == null ? 500 : root.SGG); }; }
   // 音の出ない、とても短い音。さわった すぐ後に1回鳴らしておくと、iPad でも あとから声を出せる
   var MU = 'data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQgAAACAgICAgICAgA==';
 
@@ -77,9 +79,9 @@
     function rec() { if (res.at > cur) return; res.at = cur + 1; if (cur === 2) res.clear = true; if (o.onStone) o.onStone(res.at); }   // 石が1つ終わった。正しく答えたらすぐ残す
     function road(n, lit) { return [1, 2, 3].map(function (k) { return '<b class="' + (k <= n ? 'dn' : k === n + 1 ? 'on' : '') + '">' + (k <= n ? '✓' : k) + '</b><i class="' + (k <= n ? 'dn' : '') + '"></i>'; }).join('') + mark(lit); }
     function card(h, cls) { var d = document.createElement('div'); d.className = 'sg0 ' + (cls || ''); d.innerHTML = h; W.appendChild(d); return d; }
-    function pick(d) { return new Promise(function (ok) { d.querySelectorAll('[data-g]').forEach(function (b) { b.addEventListener('click', function () { S('tap'); ok(b.dataset.g); }); }); }); }
+    function pick(d) { var f = fresh(); return new Promise(function (ok) { d.querySelectorAll('[data-g]').forEach(function (b) { b.addEventListener('click', function () { if (f()) return; S('tap'); ok(b.dataset.g); }); }); }); }
     // やめる：1回きく。途中でも、終わった石は残る
-    $('[data-x]').addEventListener('click', function () { if ($('.sgy') || res.clear) return; S('tap'); au.pause(); var d = card('<h2>つづきは あとに する？</h2><div class="rd sgr">' + road(res.at) + '</div><p>できた ところは とっておくよ</p><div class="row"><button class="go" data-g="0">▶ つづける</button><button data-g="1">⏸️ あとで</button></div>', 'sgy'); pick(d).then(function (v) { d.remove(); if (v === '1') over(); }); });
+    $('[data-x]').addEventListener('click', function () { if ($('.sgy') || res.clear) return; S('tap'); au.pause(); var d = card('<h2>つづきは あとに する？</h2>' + (o.one ? '' : '<div class="rd sgr">' + road(res.at) + '</div><p>できた ところは とっておくよ</p>') + '<div class="row"><button class="go" data-g="0">▶ つづける</button><button data-g="1">⏸️ あとで</button></div>', 'sgy'); pick(d).then(function (v) { d.remove(); if (v === '1') over(); }); });
 
     // ---- 問題 ---- a−b。a の一のくらいは1〜5、b はそれより大きい（かならず ふくろを1つ あける）
     function make() { var t, n, b, k, i = 0; do { t = rg(2, 4); n = rg(1, 5); b = rg(Math.max(3, n + 1), 9); k = t + '' + n + '-' + b; } while ((seen[k] || seen['z' + (t * 10 + n - b)] || 10 + n - b === b) && i++ < 40); seen[k] = seen['z' + (t * 10 + n - b)] = 1; return { t: t, o: n, b: b, z: t * 10 + n - b }; }
@@ -137,16 +139,17 @@
     function act(mode) { return new Promise(function (ok) { st.mode = mode; st.done = ok; draw(); }); }
 
     // ---- 答え ---- 4つから。よくある まちがい（十のくらいを へらし忘れ・一のくらいを さかさに引く）をまぜる
-    function four(q) { var z = q.z, l = [z, z + 10, q.t * 10 + q.b - q.o].concat([z - 1, z + 1, z - 10, z + 2]).filter(function (x, i, a) { return x > 0 && a.indexOf(x) === i; }).slice(0, 4); return l.sort(function (a, b) { return a - b; }); }
-    function keys(q, extra) { return new Promise(function (ok) { $('.sgk').innerHTML = four(q).map(function (n) { return '<button class="a" data-n="' + n + '">' + n + '</button>'; }).join('') + (extra ? '<button data-n="m">✋ うごかして みる</button>' : ''); $('.sgk').querySelectorAll('button').forEach(function (b) { b.addEventListener('click', function () { S('tap'); if (st) st.tap = null; ok(b.dataset.n === 'm' ? 'm' : +b.dataset.n); }); }); if (extra) st.tap = function () { ok('m'); }; }); }
-    function pad(q) { return new Promise(function (ok) { var s = ''; $('.sgk').innerHTML = '<div class="sgp">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(function (n) { return '<button data-n="' + n + '">' + n + '</button>'; }).join('') + '<button data-n="b" aria-label="けす">⌫</button><button class="go ok" data-n="k">できた</button></div>'; $('.sgp').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; var n = b.dataset.n; S('tap'); if (n === 'k') { if (s) ok(+s); return; } s = n === 'b' ? s.slice(0, -1) : (s + n).replace(/^0/, '').slice(0, 2); eq(q, false, s); }); }); }
+    // 小さい順にならべる。正しい答えが何番目に来るかは毎回かえる（いつも同じ所だと、考えずに押せてしまう）
+    function four(q) { var z = q.z, k = [0, 0, 0, 1, 1, 1, 2, 2, 3, 3][rg(0, 9)], u = [q.t * 10 + q.b - q.o, z + 10, z + 1, z + 2, z + 3], d = [z - 10, z - 1, z - 2, z - 3]; function f(l, n) { return l.filter(function (x, i) { return x > 0 && l.indexOf(x) === i; }).slice(0, n); } return f(d, k).concat([z], f(u, 3 - k)).sort(function (a, b) { return a - b; }); }
+    function keys(q, extra) { var f = fresh(); return new Promise(function (ok) { $('.sgk').innerHTML = four(q).map(function (n) { return '<button class="a" data-n="' + n + '">' + n + '</button>'; }).join('') + (extra ? '<button data-n="m">✋ うごかして みる</button>' : ''); $('.sgk').querySelectorAll('button').forEach(function (b) { b.addEventListener('click', function () { if (f()) return; S('tap'); if (st) st.tap = null; ok(b.dataset.n === 'm' ? 'm' : +b.dataset.n); }); }); if (extra) st.tap = function () { ok('m'); }; }); }
+    function pad(q) { var f = fresh(); return new Promise(function (ok) { var s = ''; $('.sgk').innerHTML = '<div class="sgp">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(function (n) { return '<button data-n="' + n + '">' + n + '</button>'; }).join('') + '<button data-n="b" aria-label="けす">⌫</button><button class="go ok" data-n="k">できた</button></div>'; $('.sgp').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b || f()) return; var n = b.dataset.n; S('tap'); if (n === 'k') { if (s) ok(+s); return; } s = n === 'b' ? s.slice(0, -1) : (s + n).replace(/^0/, '').slice(0, 2); eq(q, false, s); }); }); }
     function none() { $('.sgk').innerHTML = ''; }
     async function good(q, no, fin) { if (fin) rec(); none(); eq(q, st && st.op, q.z); S('get'); say(no || 'y1'); await sleep(1500); }
     // まちがえた時・「うごかして みる」の時：自分で わたして、自分で数える。答えを言わない
     async function hands(q, no) { none(); if (!st || st.q !== q) board(q, 'give'); if (st.gv < q.b) { if (!st.gv) say(no); await act('give'); } say('m2'); await act('count'); eq(q, true, q.z); S('get'); say('m3'); await sleep(1900); }
 
     // ①さわって 気づく。わたし終わったら、のこりを4つから
-    async function s1() { var q = make(), w = 0; none(); board(q, 'give'); say('g' + q.b); await act('give'); say('e1'); for (;;) { var v = await keys(q); if (v === q.z) break; w++; res.w.push([q.t * 10 + q.o, q.b, v]); none(); S('no'); say('m2'); await act('count'); eq(q, true, q.z); say('m3'); await sleep(1900); res.n++; return; } res.n++; if (!w) res.ok++; await good(q, 'y1', true); }
+    async function s1() { var q = make(), w = 0; none(); board(q, 'give'); $('.sge').classList.add('hid'); say('g' + q.b); await act('give'); $('.sge').classList.remove('hid'); say('e1'); for (;;) { var v = await keys(q); if (v === q.z) break; w++; res.w.push([q.t * 10 + q.o, q.b, v]); none(); S('no'); say('m2'); await act('count'); eq(q, true, q.z); say('m3'); await sleep(1900); res.n++; return; } res.n++; if (!w) res.ok++; await good(q, 'y1', true); }
     // ②先に答えてよい。まちがえたら うごかす。2問（まちがえた分は1問ふえる。多くて3問）
     async function s2() { for (var k = 0, n = 0; k < 2 && n < 3; n++) { var q = make(); board(q, ''); say('q2'); var v = await keys(q, true); res.n++; if (v === q.z) { k++; res.ok++; await good(q, 'y1', k === 2); continue; } if (v === 'm') { k++; await hands(q, 'g' + q.b); continue; } res.w.push([q.t * 10 + q.o, q.b, v]); S('no'); await hands(q, 'm1'); } }
     // ③数字だけ。1人で2問できたら おわり。できなくなったら（3回まちがえたら）、つづきは とっておく
@@ -155,7 +158,7 @@
     async function run() {
       var ld = load(o), d, g; ld.catch(function () {});
       // one＝石を1つだけ（宝の番人 bannin.js から）。始める前と終わりの札は、番人の場面が受けもつ
-      if (o.one) { await ld; cur = at; $('.sgh .sgr').innerHTML = road(at); var y = await [s1, s2, s3][at](); if (dead) return; if (y !== false) rec(); else res.stop = true; return over(); }
+      if (o.one) { await ld; cur = at; $('.sgh .sgr').innerHTML = o.goal ? '<span class="gl">🍬 ➡ ' + o.goal + ' ➡<img src="' + o.foeimg + '" alt=""></span>' : road(at); var y = await [s1, s2, s3][at](); if (dead) return; if (y !== false) rec(); else res.stop = true; return over(); }
       // 始める前：もらえる わざを、動く絵で見せる。残りの石の数も
       d = card('<h2>' + (at ? 'つづきから！ あと ' + (3 - at) + 'つ' : 'しゅぎょうで わざを もらおう！') + '</h2><div class="mv"></div><p>アメだま 10れんぱつ</p><div class="rd sgr">' + road(at) + '</div><p class="t">' + (at ? 'あと ' + (3 - at) + 'つで もらえるよ（1つ 1ぷんくらい）' : '3つ クリアで もらえるよ（1つ 1ぷんくらい）') + '</p><div class="row"><button class="go" data-g="1">▶ ' + (at ? 'つづける' : 'はじめる') + '</button><button data-g="0">あとで</button></div><small>こえ VOICEVOX:九州そら</small>', 'in'); stop = waza(d.querySelector('.mv'), o, true); say(at ? 'i2' : 'i1');
       g = await pick(d); stop(); d.remove(); if (g === '0') return over(); await ld;
@@ -172,5 +175,5 @@
     run().catch(function (e) { console.error(e); over(); });
     return ends;
   }
-  root.Shugyou = { play: play, load: load, mark: mark, waza: waza, unlock: unlock, kit: { mk: mk, tr: tr, candy: candy, bag: bag, say: SAY, au: AU, css: CSS, on: function (f) { ON = f; } } };
+  root.Shugyou = { play: play, load: load, mark: mark, waza: waza, unlock: unlock, kit: { mk: mk, tr: tr, candy: candy, bag: bag, say: SAY, au: AU, css: CSS, fresh: fresh, on: function (f) { ON = f; } } };
 })(window);

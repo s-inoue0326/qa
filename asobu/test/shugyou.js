@@ -6,7 +6,7 @@ const sv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComp
 (async () => {
   const br = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }); let bad = 0; const ng = m => { bad++; console.log('NG', m); };
   for (const z of SZ) for (const kind of KINDS) {
-    const [w, h] = z.split('x').map(Number), p = await br.newPage({ viewport: { width: w, height: h }, hasTouch: true }), id = z + '_' + kind; let n = 0;
+    const [w, h] = z.split('x').map(Number), p = await br.newPage({ viewport: { width: w, height: h }, hasTouch: true }), id = z + '_' + kind; let n = 0; await p.addInitScript(() => { window.SGG = 0; });
     p.on('pageerror', e => ng(id + ' ' + e)); p.on('response', r => { if (r.status() >= 400 && !/favicon/.test(r.url())) ng(id + ' ' + r.status() + ' ' + r.url()); });
     const shot = async t => {
       await p.screenshot({ path: OUT + '/' + id + '_' + String(++n).padStart(2, '0') + '_' + t + '.png' });
