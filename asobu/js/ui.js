@@ -61,6 +61,8 @@
   // ---- 絵 ----
   function isGirl() { return !!s && s.hero.kind === 'girl'; }
   function combo(h) { return Dress.key({ o: h.wear, h: h.hair }); }
+  // 気持ちをしずめる画面（shizu.js）に出す、いまの主人公と仲間の絵
+  function whoArt(a) { var U = function (p) { return p ? new URL(p, location.href).href : ''; }, g = isGirl(), b = g && U(Dress.stand(s.hero.wear, s.hero.hair).replace('_stand', '_body')); return { h: g ? { idle: b, joy: b, c: 0.62, cell: { idle: 0, joy: 4 } } : { idle: U(boyPic('idle')), joy: U(boyPic('joy')), c: 0.68 }, p: { idle: U(a.idle), joy: U(a.joy || a.idle), flip: !!a.flip } }; }
   function girlPic(k, h) { return (k === 'dance' ? ART.girl.dance.src : ART.girl[k]).replace('{c}', combo(h || s.hero)); }
   // 女の子の絵（服・髪・武器を重ねた物）を作っておく。服や武器が変わったら呼ぶ。作れないときは男の子の絵で続ける
   async function dressUp() {
@@ -2366,7 +2368,7 @@
   // ---- 寝かせたままでは遊べない（js/neka.js）---- 遊んでいる間はいつでも。はじめの画面と「おうちの方へ」では止めない。大人の記録（s.oya）は止めない
   function nekasu() {
     var off = function () { return !s || !!s.opt.noshi || !!s.oya; };
-    Neka.start({ off: function () { var v = off(), a = s && s.friend ? friendArt(s.friend) : null; if (s && s.friend) Neka.tell({ off: v, pal: a.idle ? new URL(a.idle, location.href).href : '', flip: !!a.flip }); return v; }, play: function () { return !!s && !!s.friend && document.documentElement.classList.contains('eb') && !document.querySelector('.adx,.endp'); }, stop: function () { Yomi.stop(); return halt(); }, pal: function () { var a = s && s.friend ? friendArt(s.friend) : null; return a && { src: a.idle, flip: a.flip }; }, say: function (t) { if (s.opt.sound && Yomi.ok()) return Yomi.say(t); }, sound: function (k) { Sound.play(k); } });
+    Neka.start({ off: function () { var v = off(), a = s && s.friend ? friendArt(s.friend) : null; if (s && s.friend) Neka.tell({ off: v, pal: a.idle ? new URL(a.idle, location.href).href : '', flip: !!a.flip }); if (s && s.friend && window.Shizu) Shizu.tell(whoArt(a)); return v; }, play: function () { return !!s && !!s.friend && document.documentElement.classList.contains('eb') && !document.querySelector('.adx,.endp'); }, stop: function () { Yomi.stop(); return halt(); }, pal: function () { var a = s && s.friend ? friendArt(s.friend) : null; return a && { src: a.idle, flip: a.flip }; }, say: function (t) { if (s.opt.sound && Yomi.ok()) return Yomi.say(t); }, sound: function (k) { Sound.play(k); } });
   }
   // ---- たき火のひと休み（js/takibi.js）---- 地図で止まっている時だけ
   function takibi() {

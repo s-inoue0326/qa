@@ -76,7 +76,7 @@
   X.dusk = function () { if (!root.Owari || PIPE || PIANO && free()) return 0; var v = view(G, Date.now()); return v.left ? root.Owari.dusk(v.left, v.all) : 0; };
   function call(v) {   // 「おしまい」を押した時も、先に1回だけ呼びに来る
     if (!root.Owari || !v.left && !(G.end && v.over >= 0) || night() || D.querySelector('.kr,.kre,.talk,.szl')) return; var n = v.left ? root.Owari.turn(v.left, v.all) : 1, id = (G.until || G.at) + '_' + n; if (n < 0 || G.owv === id) return; G.owv = id; write();
-    root.Owari.visit(mate(), art(G.say), String(G.say || '').replace(/[<>&"'\n♪]/g, '').trim(), n, say);
+    root.Owari.visit(mate(), kind(String(G.say || '')), String(G.say || '').replace(/[<>&"'\n♪]/g, '').trim(), n, say);
   }
   function lock() {
     if (box) return; var w = words(G), t0 = G.end ? G.at : G.until, b = box = page('rme', art(G.say), w.replace(/ /g, '<wbr>\u3000'), w); if (root.Owari) scene(b, w, t0); else if (root.Ki) root.Ki.lay(b, function () { return 0.2 + (Date.now() - t0) / (60 * MIN); });
