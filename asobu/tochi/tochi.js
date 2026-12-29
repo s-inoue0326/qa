@@ -367,7 +367,7 @@
     // 旅の部品（乗り物・出会い・地図）は、家が出てから うしろで読む。読めなければ、駅で押した時に もう一度
     var GO = null, going3 = false, goT = 0; function tabigo() {
       if (GO || going3 || dead) return; going3 = true; var N = BASE + '../mini/', J = function (l) { return l.reduce(function (p, q) { return p.then(function () { return script(q[0] + VER, q[1]); }); }, Promise.resolve()); };
-      Promise.all([J([[N + 'nihon_map.js', 'NihonMap'], [BASE + 'henkei.js', 'TochiHenkei'], [BASE + 'tetsu.js', 'TochiTetsu']]), J([[BASE + 'tobu_map.js', 'TobuMap'], [BASE + 'tobu.js', 'TochiTobu']]), J([[BASE + 'deai.js', 'TochiDeai'], [BASE + 'tabi_go.js', 'TochiGo']]), glb(N + 'm/norimono.glb')]).then(function (r) {
+      Promise.all([J([[N + 'nihon_map.js', 'NihonMap'], [BASE + 'henkei.js', 'TochiHenkei'], [BASE + 'tetsu.js', 'TochiTetsu']]), J([[BASE + 'tobu_map.js', 'TobuMap'], [BASE + 'tobu.js', 'TochiTobu']]), J([[BASE + 'deai.js', 'TochiDeai'], [BASE + 'tabi_go.js', 'TochiGo']]), glb(N + 'm/norimono.glb' + VER)]).then(function (r) {
         if (dead) return; var n = document.createElement('div'); n.className = 'tc-noru'; el.appendChild(n); GO = root.TochiGo.make({ d: opt.tabi.d.go = opt.tabi.d.go || {}, save: function () { opt.tabi.onSave(opt.tabi.d); }, day: function () { return opt.tabi.now; }, part: r[3], ekiAt: root.TochiNoriba.ROBO, kukoAt: root.TochiNoriba.KROBO, small: opt.small, still: opt.still, F: F, say: say, noru: n, home: { tabi: tabi, walk: function () { return A; }, get deep() { return deep; } } });
       }).catch(function (e) { console.error(e); goT = -20; }).then(function () { going3 = false; });
     }
