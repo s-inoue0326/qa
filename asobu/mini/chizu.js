@@ -47,7 +47,6 @@
       W = w; p = q; w.pl = {}; if (!box.isConnected) { X.hud.appendChild(box); X.hud.appendChild(here); } if (!w.q.seen) w.q.seen = first();
       for (var k = 1; k <= NN; k++) (function (k) { var a = at(k), y = hy(a[0], a[1]), m = new T3.Mesh(geo('w 0 0 0 13.4 .8 13.4;' + PC[M.c[k - 1]] + ' 0 .8 0 11.6 .7 11.6'), X.mat), g = new T3.Group(); m.scale.setScalar(0.1); g.add(m); g.position.set(a[0] + 0.5, y, a[1] + 0.5); w.g.add(g); w.pl[k] = g; wa.on(A.plate(a[0] + 0.5, y, a[1] + 0.5, 1.34, 1.34, 0.15, function () { step(k); }, g)); if (D.flags) flag(k, a, y); if (w.q.seen[k]) label(k); })(k);
       w.beam = new T3.Mesh(BG, BM); w.beam.visible = false; wa.put(w); w.g.add(w.beam); w.g.add(bm2 = new T3.Mesh(BG2, BM2)); bm2.visible = false; w.tm = 0; w.on = null; w.wh = 0; w.fuji = false; w.q.l.forEach(function (o) { if (o.ok && !w.found[o.r]) pop(o); });
-      A.stars(w, [], [[0, 0], [0, 2], [0, 3], [-2, 0], [2, 0]].map(function (q) { var x = D.top[0] + q[0], z = D.top[1] + q[1]; return [x + 0.5, hy(x, z) + 0.7, z + 0.5]; }).concat(bridge()));
       if (NR) NR.put(w);
       for (k = 1; k <= NN; k++) (function (k) { var a = at(k); A.hit(a[0] + 0.5, a[1] - 1.05, 1.1, function () { mei(k); }, { y: hy(a[0], a[1]), one: true }); })(k); yuka(w); if (HT) HT.put(w);
     }
@@ -55,7 +54,6 @@
     function yuka(w) { var q = D.yukaAt; w.yk = X.yuka(q[2], { deep: 1.45 }).put(q[0], hy(Math.floor(q[0]), Math.floor(q[1])) + 0.03, q[1]).step(); w.g.add(w.yk); }
     function star(g, x, y, r) { g.beginPath(); for (var i = 0; i < 10; i++) { var a = i * Math.PI / 5 - Math.PI / 2, d = i % 2 ? r * 0.45 : r; g[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * d, y + Math.sin(a) * d); } g.closePath(); }
     var PC = ['#e8705c', '#eeb52f', '#63b04a', '#3f9fdb', '#9a6fd8', '#e87aa4'], BG = A.keep(new T3.CylinderGeometry(0.75, 0.75, 34, 10, 1, true)), BM = A.keep(new T3.MeshBasicMaterial({ color: '#fff06a', transparent: true, opacity: 0.42, depthWrite: false, side: T3.DoubleSide, fog: false })), BG2 = A.keep(new T3.ConeGeometry(0.62, 1.1, 4)), BM2 = A.keep(new T3.MeshBasicMaterial({ color: '#ff5f7f', fog: false })), bm2 = null; BG2.rotateX(Math.PI);
-    function bridge() { var l = []; for (var z = M.z0; z < M.z0 + M.h; z++) for (var x = M.x0; x < M.x0 + M.w; x++) if (GR.get(x, z) === C.BR && !D.on({ x: x + 0.5, z: z + 0.5 })) l.push([x + 0.5, 2.6, z + 0.5]); return l; }
     function label(k) { if (W.tg[k]) return; var a = at(k), t = A.tag(nm(k), 0.72, '#2b2340', '#fffaf0', '#4a3a2a'); t.position.set(a[0] + 0.5, hy(a[0], a[1]) + 4.3, a[1] - 1.05); W.g.add(t); W.tg[k] = t; }
     function way(a, b) { var q = at(a), t = at(b); return C.D8[C.dir(q[0], q[1], t[0], t[1], S.lv !== 'c' && S.lv !== 'd')]; }
 
@@ -163,7 +161,8 @@
     function free() { var o = cur(); return !!(W && o && !A.busy && !wa.yomu() && !(p.ride && p.ride.f) && !(o.ok && !W.seeds[o.r]) && !(NR && NR.on) && !(HT && HT.on)); }   // 「問題の間」（js/aida.js）が問題を出してよい時か。説明を読んでいる間・答えの台の上・たねが出る前は 出さない
     function hand() { return null; }   // 止まれば 決まるので、ジャンプの手本は いらない
     function say() { var o = cur(), nr = NR && NR.on ? NR.say() : ''; if (nr) return nr; if (!o) return 'ぜんぶ みつけた！'; var l = lead(o); return (l[0] + '。' + l[1] + '。').replace(/<[^>]*>/g, ''); }
-    return { GR: GR, at: at, wide: M.w, off: function (x, z) { var d = D.deck; return x > d[0] - 2.5 && x < d[1] + 3.5 && z > d[2] - 2 && z < d[3] + 4 || (W.fg || []).some(function (f) { return Math.hypot(f[0][0] - x, f[0][1] - z) < 4; }); },   // off＝宝箱を置かない所（始まりの木の床・国旗）
+    function michi() { var o = cur(); if (!o || o.ok || help(o) < 2 || NR && NR.on || HT && HT.on) return null; var a = at(o.k); return [a[0] + 0.5, hy(a[0], a[1]), a[1] + 0.5]; }   // 黄色い つぶの 道しるべ（shima_base.js）：光の柱と 同じ時に
+    return { michi: michi, GR: GR, at: at, wide: M.w, off: function (x, z) { var d = D.deck; return x > d[0] - 2.5 && x < d[1] + 3.5 && z > d[2] - 2 && z < d[3] + 4 || (W.fg || []).some(function (f) { return Math.hypot(f[0][0] - x, f[0][1] - z) < 4; }); },   // off＝宝箱を置かない所（始まりの木の床・国旗）
       ids: ID, puz: PUZ, gen: function (lv) { return { l: C.make(lv), seen: first(), at: C.START }; }, build: build, setup: setup, zones: {}, guide: function () { return ''; }, go: {}, tick: tick, spin: spin, free: free, hand: hand, say: say, cur: cur, map: map, help: help, hito: HT, nori: NR, end: function () { wa.end(); if (NR) NR.stop(); if (HT) HT.end(); btn.remove(); if (box.nhF) box.nhF.remove(); X.el.classList.remove('mi-nh'); } };
   };
 })(window);

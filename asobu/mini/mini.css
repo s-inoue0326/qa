@@ -336,7 +336,7 @@ body:has(>.ov.qd [data-z]) .mi :is(.mi-bk,.mi-ps,.mi-vo,.mi-as){visibility:hidde
 @media (max-height:480px){.mi.mi-nh .mi-tip{max-width:calc(100% - 150px);font-size:15px}}
 /* 冒険と同じ表示（js/obi.js の小さい1行）。止めるボタンの左。細い画面では 音のボタンの左 */
 .mi .obi.sm{display:none;position:absolute;z-index:1;top:calc(12px + var(--t))}@media (min-width:821px){.mi .obi.sm{right:calc(196px + var(--r))}}.mi.mi-sm:not(:has(.mi-ov)) .obi.sm{display:flex}
-@media (max-width:620px){.mi .obi.sm{right:calc(58px + var(--r));top:calc(62px + var(--t))}.mi:has(.obi.sm) .nh{max-width:calc(100% - 154px)}}
+@media (max-width:620px){.mi .obi.sm{right:calc(58px + var(--r));top:calc(62px + var(--t))}}
 /* もらった石（shima_heya.js の show） */
 .he-f{position:absolute;left:0;top:0;z-index:4;pointer-events:none;will-change:transform}.he-n{color:#ffe14d;font-size:1.25em}.he-m .he-u{display:block;width:max-content;max-width:92vw;margin:4px auto 0;padding:2px 14px 4px;border-radius:12px;background:rgba(18,20,48,.78);font-size:max(.42em,17px);line-height:1.6;color:#fff}@media (max-width:480px){.he-m .he-u{font-size:15px;padding:2px 10px 4px}}
 /* 読んでから答える：問題を読む間、答えの札を伏せる（mini.js の X.yomu） */
@@ -384,3 +384,8 @@ body:has(>.ov.qd [data-z]) .mi :is(.mi-bk,.mi-ps,.mi-vo,.mi-as){visibility:hidde
 @media (prefers-reduced-motion:reduce){.no-g{animation:none;background:#ffe9a8}}
 @media (max-height:340px){.no-p h2{display:none}}@media (max-width:340px){.no-r button b{font-size:15px}.no-r button small{font-size:11px}}
 @media (max-width:620px) and (min-height:481px){.no-on .nh-h{bottom:calc(126px + var(--b))}}
+/* お題の札：スマホの縦長では、横いっぱいに広げて 方位磁針は 地図のボタンの下へ（本人の写真 2026-12-29：札が細く、1〜2文字ごとに折れていた）。言葉の とちゅうでは 折らない */
+.nh-q p,.nh-q small{word-break:keep-all;overflow-wrap:anywhere;line-break:strict}
+@media (max-width:620px) and (min-height:481px){.mi .nh{display:block;width:calc(100% - 78px);max-width:none}.mi:has(.obi.sm) .nh{top:calc(112px + var(--t))}.nh .nh-c{position:absolute;left:calc(100% + 9px);top:114px;width:50px;height:50px}.mi:has(.obi.sm) .nh .nh-c{top:70px}.mi .nh-q{box-sizing:border-box;width:100%;padding:3px 10px 6px}.mi-mc .nh-q{padding-left:6px}.nh .nh-q p{font-size:18px;line-height:1.7}.nh .nh-q small{font-size:14px;line-height:1.7}.nh .mc-k{width:56px;height:56px}.mi.mi-nh .mi-tip{left:calc(12px + var(--l));transform:none;width:auto;max-width:calc(100% - 78px);box-sizing:border-box;text-align:left;top:var(--qb,194px)}}
+/* 旅人が 道しるべの つぶを 教える時の顔 */
+.mi-tb{display:flex;align-items:center;gap:10px;text-align:left}.mi-tb img{flex:none;width:58px;height:58px;object-fit:contain}

@@ -97,7 +97,6 @@
       // 8 動く 黒い岩
       var v = 0.9; [[-52.35, 0], [-55.6, 2.4]].forEach(function (q, i) { A.lift(w, { m: { g: geo(KURO.replace(/ 2\.1 /g, ' 2.7 ').replace(/2\.1(;|$)/g, '2.7$1')), m: new T3.Matrix4() }, h: 1.35, r: 1.35, v: v, u: q[1], at: function (u) { return [Math.sin(u) * A.tk.r(2.6, 1.1) * (i ? -1 : 1), 16, q[0]]; } }); });
       w.beam = new T3.Mesh(BG, BM); w.g.add(w.beam, cone = new T3.Mesh(CG, CM)); w.beam.visible = cone.visible = false;
-      A.stars(w, [[0, 45.4, 0, 43.8, 2], [0, 41, 0, 37.5, 4], [0, 22.5, 0, 19, 4], [0, 13.5, 0, 12.6, 2], [0, 1.2, 0, 0.4, 2], [0, -18.6, 0, -22, 4], [0, -29.2, -2, -31, 3], [-1, -34.5, 2, -36, 3], [1, -38.5, -2, -40.5, 3], [0, -47, 0, -50, 3]]);
       if (!yk) yk = X.yuka(X.w / X.h < 0.8 ? 3.8 : 4.7, { deep: 1.45 }).put(0, 2.03, 45.6).step(); w.g.add(yk);
     }
     function seed(k, y) { var a = SEEDS[k]; A.seed(k, a[0], a[1] + 0.2, a[2], y); }
@@ -212,6 +211,7 @@
     var zones = { kuro: Z(25.6, 38.5, 0.72, 9.5), namae: Z(15, 21.8, 0.42, 9.5, { nar: 2 }), hiyasu: Z(1.6, 12.9, 0.55, 10), karui: Z(-16, 0, 0.42, 9.5, { nar: 2 }), junban: Z(-27, -20.2, 0.42, 9.5, { nar: 2 }), funseki: Z(ZF[0], ZF[1], 0.62, 10.5), kakou: Z(-63, -49, 0.62, 10.5) };
     // 宝箱を置かない所：溶岩や とびらの 向こう・答える台の まわり・噴石の道・道の まん中
     function off(x, z) { return sect(z) !== sect(p.z) || Math.abs(x) > 6.8 || z > 14 && z < 19.5 || z < -2.6 && z > -9 || z < -22 && z > ZF[0] || Math.abs(x) < 2.2; }
-    return { ids: C.ID, puz: C.PUZ, gen: C.make, build: build, setup: setup, zones: zones, guide: function () { return ''; }, go: {}, tick: tick, spin: spin, free: free, hand: hand, say: say, cur: cur, goal: goal, done: done, off: off, spot: function () { return p.z < ZF[0] - 0.6 && p.z > -50 && p.on && W.found.funseki ? [-4.8, -46] : null; }, foes: [{ id: 'n1', k: 'netutu', x: -4, z: 43, r: 2.5, big: 1 }, { id: 'n2', k: 'netutu', x: -5, z: -18, r: 1.6 }, { id: 'n3', k: 'netutu', x: 5, z: -48, r: 2 }], C: C, XS: XS, mg: mg, end: function () { wa.end(); mg.free(); X.el.classList.remove('mi-nh', 'mi-ks', 'mi-kz'); X.el.style.removeProperty('--qb'); } };
+    function michi() { var o = cur(); return !o || W.zone || burn || o !== W.q.l[0] && W.tm < 30 ? null : goal(o); }   // 黄色い つぶの 道しるべ（shima_base.js）：次の場所の 入口まで。さいしょの1つと、30秒 進まない時だけ（溶岩の場所の中では 出さない）
+    return { michi: michi, ids: C.ID, puz: C.PUZ, gen: C.make, build: build, setup: setup, zones: zones, guide: function () { return ''; }, go: {}, tick: tick, spin: spin, free: free, hand: hand, say: say, cur: cur, goal: goal, done: done, off: off, spot: function () { return p.z < ZF[0] - 0.6 && p.z > -50 && p.on && W.found.funseki ? [-4.8, -46] : null; }, foes: [{ id: 'n1', k: 'netutu', x: -4, z: 43, r: 2.5, big: 1 }, { id: 'n2', k: 'netutu', x: -5, z: -18, r: 1.6 }, { id: 'n3', k: 'netutu', x: 5, z: -48, r: 2 }], C: C, XS: XS, mg: mg, end: function () { wa.end(); mg.free(); X.el.classList.remove('mi-nh', 'mi-ks', 'mi-kz'); X.el.style.removeProperty('--qb'); } };
   }
 })(window);

@@ -3,6 +3,7 @@
 (function (root) {
   'use strict';
   var FONT = '"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif';
+  var TABI = ((document.currentScript || {}).src || '').replace(/mini\/[^/]*$/, '') + 'img/tsuna/tabi_shima.webp';   // 旅人の顔（道しるべを 教える時）
   root.ShimaBase = async function (X, D) {
     var T3 = X.T3, K = root.Aruku3D, F = X.F, sc = X.scene, cam = X.cam, who = X.opt.who || 'boy_fudan';
     function man(n) { return X.load('../aruku/w_' + n + '.glb'); }
@@ -74,7 +75,7 @@
     function started(aim) { cm.aim = aim; cm.dist = aim ? aim.dist : 7.8; cm.pitch = aim ? aim.pitch : 0.46; cm.snap(0); save(); }
     function world(re) {
       if (HY) HY.drop(); if (W) wipe(W);
-      var w = W = { g: new T3.Group(), tx: [], yuk: [], dk0: [], found: {}, miss: {}, q: re ? re.q : I.gen(S.lv), box: [], tr: [], seeds: {}, clouds: [], fl: [], sp: [], dim: [], hits: [], zone: null, idle: 0 }; if (re) { w.found = re.found; w.miss = re.miss || {}; }
+      var w = W = { g: new T3.Group(), tx: [], yuk: [], dk0: [], found: {}, miss: {}, q: re ? re.q : I.gen(S.lv), box: [], tr: [], seeds: {}, clouds: [], fl: [], sp: [], dim: [], hits: [], zone: null, idle: 0 }; stars(w); if (re) { w.found = re.found; w.miss = re.miss || {}; }
       I.build(w); if (HY) HY.flat(); land(w); sc.add(w.g);
       p = K.mover({ solidAt: solid, boxes: function () { return W.box; }, dead: SEA - 0.35, get edge() { return tk.v > 0.5; }, x: ST[0], y: ST[1], z: ST[2], yaw: 0, onFall: fall, onLand: land_, onJump: function () { jumped = true; X.tone(420, 0.13, 0.07, 'sine', 760); } }); if (re && re.at) p.put(re.at[0], re.at[1], re.at[2], re.at[3]);
       I.setup(w, p); if (HY) HY.town(w); if (re && re.at && !p.free(p.x, p.y, p.z)) p.put(ST[0], ST[1], ST[2], 0); floor(w);   // 前の版の記録で、新しい家や店の場所に 立っていた時
@@ -121,7 +122,7 @@
     function seed(id, x, y, z, pop) { var V = HOME ? HOME.W : W; if (V.found[id] || V.seeds[id]) return; var m = X.mesh(A.seedPart), g = new T3.Group(), s = X.shadow(1.5, 1.5); keep(s.geometry); s.position.y = 0.04; m.scale.setScalar(1.25); g.add(m, s); g.position.set(x, y, z); V.g.add(g); V.seeds[id] = { g: g, m: m, x: x, y: y, z: z, a: pop ? 0 : 1 }; if (pop) { X.burst(x, y + 1, z, 26, 5); X.snd('get'); } }
     function take(id) {
       var s = W.seeds[id]; W.g.remove(s.g); delete W.seeds[id]; W.yuk = W.yuk.filter(function (m) { if (m.of === id) m.free(); return m.of !== id; }); W.found[id] = 1; W.idle = 0; tk.ok(); log.push({ q: { k: id, kami: !!(paper() && I.kami && I.kami[id]) }, ok: !I.puz[id] || !(W.miss[id] > 0) }); var n = count(); hud(n); save(); X.snd('friend'); [523, 659, 784, 1047].forEach(function (f, i) { X.later(function () { X.tone(f, 0.28, 0.13, 'triangle'); }, i * 95); }); X.burst(s.x, s.y + 1, s.z, 40, 6); H.joy = 1.5; X.tip('');
-      X.msg('みつけた！<small>' + n + ' / 8</small>', 'ok dg', 1.7); if (OM) OM.got(n); if (n >= I.ids.length) X.later(finish, 1900);
+      X.msg('みつけた！<small>' + n + ' / 8</small>', 'ok dg', 1.7); if (OM) OM.got(n); if (OM && n > 2 && X.opt.oboeta) try { X.opt.oboeta(D.id, OM.all(), W.q.l.filter(function (o) { return W.found[o.r]; }).map(function (o) { return o.k; })); } catch (e) { console.error(e); } if (n >= I.ids.length) X.later(finish, 1900);
     }
     function count() { return Object.keys(W.found).length; }
     function hud(nw) { var e = X.$('.sm-h'); if (!e) { e = document.createElement('div'); e.className = 'sm-h'; X.hud.appendChild(e); } var h = '', n = W ? count() : 0; for (var i = 0; i < 8; i++) h += '<i class="' + (i < n ? 'on' : '') + (nw === i + 1 ? ' nw' : '') + '"><svg viewBox="0 0 24 24"><path d="M7 3h10l3 6-3 3 2 5-7 5-7-5 2-5-3-3z" fill="' + (i < n ? '#ff8cc0' : '#ffffff55') + '" stroke="' + (i < n ? '#7a2a55' : '#ffffffcc') + '" stroke-width="1.6" stroke-linejoin="round"/>' + (i < n ? '<path d="M7 3h10l3 6H4z" fill="#ffe14d"/><path d="M7 12h10l2 5H5z" fill="#4fd0f0"/>' : '') + '</svg></i>'; e.innerHTML = h + '<b>' + n + '/8</b>'; e.setAttribute('aria-label', 'たね 8つのうち ' + n); if (HY) HY.hud(); }
@@ -133,12 +134,29 @@
     function mv(f, dt) { f.u += f.v * dt * tk.r(1, 0.75); if (f.easy && f.h0) { f.h = f.h0 + (f.easy - f.h0) * tk.v; f.m.scale.set(f.h / f.r, 1, f.h / f.r); } var q = f.at(f.u), b = f.b; b.dx = q[0] - f.p[0]; b.dy = q[1] - f.p[1]; b.dz = q[2] - f.p[2]; f.p = q; b.x0 = q[0] - f.h; b.x1 = q[0] + f.h; b.z0 = q[2] - f.h; b.z1 = q[2] + f.h; b.y1 = q[1]; b.y0 = q[1] - 0.44; f.m.position.set(q[0], q[1], q[2]); }
     function spring(w, part, x, z, v) { var y = top(Math.floor(x), Math.floor(z)), m = at(X.mesh(part), x, y, z), b = { x0: x - 0.95, x1: x + 0.95, z0: z - 0.95, z1: z + 0.95, y0: y, y1: y + 0.86, dx: 0, dy: 0, dz: 0, still: true }; w.g.add(m); w.box.push(b); w.sp.push({ m: m, b: b, v: v, a: 0 }); }
     var starG = keep(new T3.OctahedronGeometry(0.5)), starM = keep(new T3.MeshLambertMaterial({ color: '#ffd23d', emissive: '#a86a00' })), NOTE = [523, 587, 659, 784, 880, 1047], note = 0, MM = new T3.Matrix4(), SV = new T3.Vector3(0.4, 0.62, 0.4);
-    // 道しるべ：取っても数えない。次の場所へ つづく。l＝[[x0, z0, x1, z1, 数, 高さ足し], …]、more＝[[x, y, z], …]
-    function stars(w, ls, more) {
-      var l = more || []; ls.forEach(function (q) { for (var i = 0; i < q[4]; i++) { var u = q[4] > 1 ? i / (q[4] - 1) : 0, x = q[0] + (q[2] - q[0]) * u, z = q[1] + (q[3] - q[1]) * u; l.push([x, top(Math.floor(x), Math.floor(z)) + 0.55 + (q[5] || 0), z]); } });
-      w.st = l; w.sm = new T3.InstancedMesh(starG, starM, l.length); w.sm.frustumCulled = false; w.g.add(w.sm);
+    // 道しるべ：黄色い つぶの 役目は1つだけ＝「たどると 今の目的地に着く」（本人 2026-12-29）。取っても 数えない。ふだんは出さず、迷った時だけ、歩ける道（michi.js）にそって 10こ先まで出す
+    //  島の側は I.michi()＝今 案内する所 [x, y, z]（いらない時は null。光の柱を出す時と 同じにする）。無い島は、しばらく進んでいない時に いちばん近い たね（なぞの場所）へ
+    //  道が無い時（空の上・海のむこう）は 何も出さない（ぼうけん アイランドは 今までどおり 光の つぶが飛ぶ）
+    var MIN = 10, MKEY = 'mini-michi', mi = null, miSay = 0;
+    function stars(w) { w.sm = new T3.InstancedMesh(starG, starM, MIN); w.sm.frustumCulled = false; w.sm.count = 0; w.g.add(w.sm); mi = null; }
+    function near() { var b = null, d = 1e9; I.ids.forEach(function (k) { if (W.found[k]) return; var sd = W.seeds[k], g = sd && !sd.no && I.puz[k] && k !== 'ishi' ? [sd.x, sd.z] : I.go[k], e = Math.hypot(g[0] - p.x, g[1] - p.z); if (e < d) { d = e; b = g; } }); return b && [b[0], top(Math.floor(b[0]), Math.floor(b[1])), b[1]]; }
+    function goal() { if (mode !== 'play' || dead || busy || W.zone) return null; if (I.michi) return I.michi(); if (mi && !mi.no && W.idle > 1) return mi.to; return W.idle > (X.small ? 14 : 22) ? near() : null; }   // 1度出したら、着くか 何か進むまで 同じ所へ
+    function lost(g) {   // 道を さがし直す
+      mi = { to: g, i: 0, l: null, no: 0, off: 0, u: 0 }; var r = Math.hypot(g[0] - p.x, g[2] - p.z) < 3 ? null : root.Michi && root.Michi.find({ top: top, solid: function (x, y, z) { return y < Y1 && solid(x, y, z); }, boxes: W.box, cost: I.cost }, [p.x, p.y, p.z], g); if (r) mi.l = root.Michi.beads(r, 2.2); if (!mi.l || !mi.l.length) { mi.l = null; mi.no = 3; }
     }
-    function sparkle() { var n = 0; W.st.forEach(function (q, i) { if (q[3]) { MM.makeScale(0, 0, 0); } else { if (Math.abs(q[0] - p.x) < 0.85 && Math.abs(q[2] - p.z) < 0.85 && Math.abs(q[1] - p.y - 0.8) < 1.3) { q[3] = 1; X.tone(NOTE[note++ % 6], 0.18, 0.09, 'sine'); X.burst(q[0], q[1], q[2], 5, 2.4, ['#fff3a0', '#ffffff']); } var y = q[1] + (X.still ? 0 : Math.sin(t * 2.4 + i) * 0.1); MM.makeRotationY(t * 1.6 + i).scale(SV).setPosition(q[0], y, q[2]); } W.sm.setMatrixAt(n++, MM); }); W.sm.instanceMatrix.needsUpdate = true; }
+    function sparkle(dt) {
+      if (!W.sm) return; var g = goal(), n = 0; if (!g) { mi = null; W.sm.count = 0; return; }
+      if (!mi || Math.hypot(mi.to[0] - g[0], mi.to[2] - g[2]) > 1) { if (!p.on || p.ride && !p.ride.still) return; lost(g); }
+      if (!mi.l) { W.sm.count = 0; if ((mi.no -= dt) <= 0 && p.on) lost(g); return; } mi.u += dt;
+      var d0 = 1e9, i, q; for (i = Math.min(mi.l.length, mi.i + MIN) - 1; i >= mi.i; i--) { q = mi.l[i]; var d = Math.hypot(q[0] - p.x, q[2] - p.z); if (d < d0) d0 = d; if (d < 0.95 && Math.abs(q[1] - p.y - 0.55) < 1.7) { mi.i = i + 1; X.tone(NOTE[note++ % 6], 0.18, 0.09, 'sine'); X.burst(q[0], q[1], q[2], 5, 2.4, ['#fff3a0', '#ffffff']); d0 = 0; break; } }
+      if (mi.i >= mi.l.length) { W.sm.count = 0; mi.off = 0; if (Math.hypot(g[0] - p.x, g[2] - p.z) > 6 && p.on) lost(g); return; }
+      mi.off = d0 > 5 ? mi.off + dt : 0; if (mi.off > 1 && p.on && (!p.ride || p.ride.still)) return lost(g);   // 道から はなれた：今の所から 引き直す
+      for (i = mi.i; i < mi.l.length && n < MIN; i++) { q = mi.l[i]; var s = X.still ? 1 : Math.max(0, Math.min(1, mi.u * 5 - (i - mi.i) * 0.5)); SV.set(0.4 * s, 0.62 * s, 0.4 * s); MM.makeRotationY(t * 1.6 + i).scale(SV).setPosition(q[0], q[1] + (X.still ? 0 : Math.sin(t * 3 - i * 0.7) * 0.12), q[2]); W.sm.setMatrixAt(n++, MM); }
+      W.sm.count = n; W.sm.instanceMatrix.needsUpdate = true; teach(dt);
+    }
+    // はじめて出た時に 1回だけ、旅人が 絵と声で 教える（お子さんごと・この端末に おぼえる）
+    function known(v) { var a = {}, k = X.opt.me || '-'; try { a = JSON.parse(localStorage.getItem(MKEY)) || {}; if (v) { a[k] = 1; localStorage.setItem(MKEY, JSON.stringify(a)); } } catch (e) {} return a[k]; }
+    function teach(dt) { if (miSay === 2) return; if (known()) { miSay = 2; return; } if (tipT > 0 || X.$('.mi-msg') || X.$('.mi-ov') || (miSay += dt / 2) < 1) return; miSay = 2; known(1); A.tip('<span class="mi-tb"><img src="' + TABI + '" alt=""><span>黄色《きいろ》い つぶを たどると、着《つ》くよ</span></span>', 7, 'yomu'); }
     function fmt(v) { return String(Math.round(v * 1000) / 1000); }
     function wrong(id) { W.miss[id] = (W.miss[id] || 0) + 1; X.snd('put'); save(); }
 
@@ -156,8 +174,8 @@
     function zones() {
       var z = null; Object.keys(I.zones).forEach(function (k) { if (!z && !W.found[k] && I.zones[k].in()) z = k; }); if (z === W.zone) return; W.zone = z; cm.aim = z ? Object.assign({}, I.zones[z].aim, { dist: I.zones[z].aim.dist * (X.w / X.h < 0.8 ? I.zones[z].aim.nar || 1.4 : 1) }) : null; if (I.zone) I.zone(z); tipS = ''; if (!z) { X.tip(''); return; } if (told[z]) return; told[z] = 1; X.tip(guide(z)); tipT = 8; if (X.small) X.later(function () { if (W.zone === z) X.read(); }, 300);
     }
-    // 見つからない時の助け：しばらく進んでいないと、いちばん近い たね（か なぞの場所）へ 光の つぶが 飛ぶ
-    function helper(dt) { if (W.zone) return; W.idle += dt; if (W.idle < 14) return; wisp -= dt; if (wisp > 0) return; wisp = 1.1; var b = null, d = 1e9; I.ids.forEach(function (k) { if (W.found[k]) return; var sd = W.seeds[k], g = sd && !sd.no && I.puz[k] && k !== 'ishi' ? [sd.x, sd.z] : I.go[k], e = Math.hypot(g[0] - p.x, g[1] - p.z); if (e < d) { d = e; b = g; } }); if (!b || d < 2) return; var x = (b[0] - p.x) / d, z = (b[1] - p.z) / d; for (var i = 0; i < 9; i++) X.dot(p.x + x * (1 + i * 0.35), p.y + 1.1 + Math.sin(i) * 0.12, p.z + z * (1 + i * 0.35), x * 5, 0.5, z * 5, 0.17, i % 2 ? '#ffe14d' : '#ffffff', 0.9, 0); }
+    // 見つからない時の助け：黄色い つぶ（sparkle）が 道を引けない時だけ、いちばん近い たね（か なぞの場所）へ 光の つぶが 飛ぶ
+    function helper(dt) { if (W.zone) return; W.idle += dt; if (I.michi || !mi || mi.l || W.idle < 14) return; wisp -= dt; if (wisp > 0) return; wisp = 1.1; var b = near(); if (!b) return; var d = Math.hypot(b[0] - p.x, b[2] - p.z); if (d < 2) return; var x = (b[0] - p.x) / d, z = (b[2] - p.z) / d; for (var i = 0; i < 9; i++) X.dot(p.x + x * (1 + i * 0.35), p.y + 1.1 + Math.sin(i) * 0.12, p.z + z * (1 + i * 0.35), x * 5, 0.5, z * 5, 0.17, i % 2 ? '#ffe14d' : '#ffffff', 0.9, 0); }
 
     // 古い iPad で 遅い時：mini.js が画面の細かさを下げるのに合わせて、かざりを減らす（low 1〜。遊びに要る物は消さない）
     function dim() { if (!W) return; W.dim.forEach(function (m) { m.visible = !low; }); W.clouds.forEach(function (m) { m.visible = !low; }); water.visible = low < 1 || !!W.room; deep.position.y = low ? SEA : -0.05; }
@@ -166,11 +184,11 @@
     var v1 = new T3.Vector3(), v2 = new T3.Vector3(); function clearView() { v1.set(p.x, p.y + 1, p.z).sub(cam.position); var l = v1.length(); v1.normalize(); W.tr.forEach(function (q) { v2.set(q.x, q.y, q.z).sub(cam.position); var u = v2.dot(v1); q.m.visible = !(u > -q.r && u < l - 0.3 && v2.addScaledVector(v1, -u).length() < q.r) || mode === 'menu'; }); }
     function tick(dt) {
       if (AI && mode === 'play' && W && p && AI.tick(dt, free(dt))) return; if (asking || HY && HY.open) return; t += dt; if (TS) TS.tick(dt); if (W) W.dk0.forEach(function (o) { if (!o.wake && p && Math.hypot(p.x - o.x, p.z - o.z) > 1.15) { o.wake = true; if (o.said) { o.said = 0; X.tip(''); } } o.s.material.opacity = o.wake ? 1 : 0.5; o.s.position.y = 1.9 + (X.still || !o.wake ? 0 : Math.sin(t * 2.6) * 0.14); }); anims(dt); if (tipT > 0 && (tipT -= dt) <= 0) { X.tip(''); tipS = ''; } if (!p) return; if (!low) W.clouds.forEach(function (c, i) { c.position.x += dt * (0.25 + i * 0.05); if (c.position.x > 80) c.position.x = -80; });
-      if (mode === 'menu') { cm.at = { x: 0, y: 3.4, z: 0, d: X.w / X.h < 1 ? D.far * 1.4 : D.far }; cm.pitch = 0.5; if (!X.still) cm.yaw += dt * 0.1; W.fl.forEach(function (f) { mv(f, dt); }); if (W.tk) W.tk.tick(dt); H.tick(p, dt, X.still); spin(dt); sparkle(); cm.tick(dt, 0); return; }
+      if (mode === 'menu') { cm.at = { x: 0, y: 3.4, z: 0, d: X.w / X.h < 1 ? D.far * 1.4 : D.far }; cm.pitch = 0.5; if (!X.still) cm.yaw += dt * 0.1; W.fl.forEach(function (f) { mv(f, dt); }); if (W.tk) W.tk.tick(dt); H.tick(p, dt, X.still); spin(dt); cm.tick(dt, 0); return; }
       pad.tick(dt); tk.tick(dt, W.idle); W.fl.forEach(function (f) { mv(f, dt); }); if (dead) bubble(dt); else { var d = cm.dir(pad.x, pad.y), own_ = !W.room && I.tick && I.tick(dt, d, pad); if (own_) atW = pad.act; else if (mode === 'play') strike(dt); pad.slow = !!(cm.aim || W.room); p.dash = pad.slow ? 0 : pad.dash; if (!own_) p.step(dt, d.x, d.z, pad.jump); puff(dt); W.sp.forEach(function (s) { if (p.ride === s.b) { p.hop(s.v); s.a = 1; jumped = false; X.tone(260, 0.4, 0.16, 'triangle', 900); } }); if (mode === 'play') Object.keys(W.seeds).forEach(function (k) { var s = W.seeds[k]; if (s && !s.no && s.a > 0.7 && Math.hypot(s.x - p.x, s.z - p.z) < 1.25 && Math.abs(s.y + 0.4 - p.y) < 1.7) take(k); }); }
       W.sp.forEach(function (s) { s.a = Math.max(0, s.a - dt * 2.2); s.m.scale.y = (s.s || 1) * (1 + (X.still ? 0 : Math.sin(s.a * 18) * s.a * 0.5)); });
       if (W.tk) { W.tk.tick(dt, dead); var hu = W.tk.hurt(); H.root.visible = !hu || X.still || Math.floor(hu * 7) % 2 === 0; }
-      H.tick(p, dt, X.still); swing(dt); sh.tick(); if (dead) sh.m.visible = false; spin(dt); if (!W.room) sparkle(); if (HY && mode === 'play' && !dead) HY.tick(dt, t); if (mode === 'play' && !W.room) { zones(); helper(dt); if (OM) OM.tick(dt); } cm.tick(dt, pad.x); clearView(); if (mode === 'end' && !X.still && Math.random() < dt * 5) X.burst(p.x + (Math.random() - 0.5) * 8, p.y + 3, p.z + (Math.random() - 0.5) * 8, 5, 4); keepT += dt; if (keepT > 4 && p.on && mode === 'play') { keepT = 0; save(); }
+      H.tick(p, dt, X.still); swing(dt); sh.tick(); if (dead) sh.m.visible = false; spin(dt); if (!W.room) sparkle(dt); if (HY && mode === 'play' && !dead) HY.tick(dt, t); if (mode === 'play' && !W.room) { zones(); helper(dt); if (OM) OM.tick(dt); } cm.tick(dt, pad.x); clearView(); if (mode === 'end' && !X.still && Math.random() < dt * 5) X.burst(p.x + (Math.random() - 0.5) * 8, p.y + 3, p.z + (Math.random() - 0.5) * 8, 5, 4); keepT += dt; if (keepT > 4 && p.on && mode === 'play') { keepT = 0; save(); }
     }
     var keepT = 0;
     // ---- ボタンの攻撃：主人公が くるっと回って、まわりを たたく（向きを合わせなくてよい）。敵は shima_teki.js、つぼ・火・岩は shima_heya.js ----

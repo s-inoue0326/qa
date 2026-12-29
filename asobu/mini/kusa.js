@@ -84,7 +84,6 @@
       // 水のつぶ：根から くき、葉へ のぼっていく（かざり）
       w.dp = []; for (var i = 0; i < 26; i++) w.dp.push(i / 26); w.dm = X.many(part('8fd8ff 0 -.17 0 .34 .34 .34;ffffff -.05 .1 .1 .12 .1 .12'), w.dp.map(function () { return [0, 0, 0]; })); w.dm.frustumCulled = false; w.g.add(w.dm); w.dim.push(w.dm);
       w.q.l.forEach(function (o) { if (o.ok && !w.found[o.r]) pop(o); });
-      A.stars(w, [[10.5, 5, 4.5, 5, 4, 0], [-10.5, 5, -4.5, 5, 4, 0], [0.5, 1.5, 0.5, -3, 3], [3.5, -0.8, 5, -0.8, 1], [-4, 1, -7, 0.5, 2]], [[4, 18.6, -8], [7, 18.6, -9], [-4, 18.6, -8], [-6.5, 18.6, -9], [1.6, 10, 5], [2.6, 15.5, -5.9], [-0.9, 21.5, -7.05]]);
       var up = X.w / X.h < 0.8, yk = X.yuka(up ? 3.8 : 4.7, { deep: 1.45 }).put(up ? 0.5 : -3.6, 2.03, up ? 11.5 : 9.8).step(); w.g.add(yk);
     }
     function gate(a, s, f) { var m = put(W, WAKU, a[0], a[1], a[2]); A.plate(a[0], a[1], a[2], 1.7, 1.7, 0.16, f, m).gate = f; var t = A.tag(s, 0.8, '#fff', '#2f86d6', '#fff'); t.position.set(a[0] - 1.9, a[1] + 2.4, a[2] - 0.8); W.g.add(t); }
@@ -139,6 +138,7 @@
     function hand() { return null; }   // 止まれば 決まるので、ジャンプの手本は いらない
     function say() { var o = cur(); if (!o) return 'ぜんぶ みつけた！'; var l = lead(o); return (l[0] + '。' + l[1] + '。').replace(/<[^>]*>/g, '').replace(/？。/g, '？'); }
     function kn(s) { return X.small ? C.kana(s) : s; }
-    return { ids: ID, puz: PUZ, gen: C.make, build: build, setup: setup, zones: {}, guide: function () { return ''; }, go: {}, tick: tick, spin: spin, free: free, hand: hand, say: say, cur: cur, pos: pos, via: via, level: level, SP: SP, IN: IN, OUT: OUT, end: function () { wa.end(); X.el.classList.remove('mi-nh', 'mi-ks'); X.el.style.removeProperty('--qb'); } };
+    function michi() { var o = cur(); return o && !o.ok && help(o) > 1 ? via(o.k) : null; }   // 黄色い つぶの 道しるべ（shima_base.js）：光の柱と 同じ時に
+    return { michi: michi, ids: ID, puz: PUZ, gen: C.make, build: build, setup: setup, zones: {}, guide: function () { return ''; }, go: {}, tick: tick, spin: spin, free: free, hand: hand, say: say, cur: cur, pos: pos, via: via, level: level, SP: SP, IN: IN, OUT: OUT, end: function () { wa.end(); X.el.classList.remove('mi-nh', 'mi-ks'); X.el.style.removeProperty('--qb'); } };
   }
 })(window);

@@ -66,7 +66,8 @@
   function pick(l) { return l[Math.floor(Math.random() * l.length)]; }
   function mix(l) { l = l.slice(); for (var i = l.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = l[i]; l[i] = l[j]; l[j] = t; } return l; }
   // はじめの お題は 駅の近く
-  function make() { var l = mix(R.map(function (r) { return { r: r[0], k: pick(r[1]) }; })), i = l.findIndex(function (o) { return NEAR.indexOf(o.k) >= 0; }); if (i < 0) { i = l.findIndex(function (o) { return o.r === 'gak'; }); l[i].k = 'shou'; } l.unshift(l.splice(i, 1)[0]); return { l: l }; }
+  // saki＝今日の宿題に出た記号（shima_e.js）。その組は その記号にして、先に さがしてもらう
+  function make(saki) { saki = saki || []; var has = function (k) { return saki.indexOf(k) >= 0; }, l = mix(R.map(function (r) { var h = r[1].filter(has); return { r: r[0], k: pick(h.length ? h : r[1]) }; })), i; l.sort(function (a, b) { return has(b.k) - has(a.k); }); i = l.findIndex(function (o) { return NEAR.indexOf(o.k) >= 0; }); if (i < 0) { i = l.findIndex(function (o) { return o.r === 'gak'; }); l[i].k = 'shou'; } l.unshift(l.splice(i, 1)[0]); return { l: l }; }
   function kana(s) { return s.replace(/[一-龥々]+《([^》]+)》/g, '$1'); }
   // 手がかり：0 記号だけ（b は 由来も）、1 由来と 方角、2 光の柱。[はじめの強さ, 1になる秒, 2になる秒]
   var LEV = { k: [2, 0, 0], a: [2, 0, 0], b: [0, 25, 60], c: [0, 40, 95], d: [0, 55, 125] };
@@ -75,7 +76,7 @@
   function dir(ax, az, bx, bz, four) { var a = (Math.atan2(bx - ax, -(bz - az)) / Math.PI * 180 + 360) % 360; return D8[four ? Math.round(a / 90) % 4 * 2 : Math.round(a / 45) % 8]; }
   function lead(lv, k, s, w) {
     var q = P[k]; if (lv === 'k') return ['<b>' + q[3] + '</b>の ところへ いこう', 'ひかる はしらの だいで とまろう'];
-    if (lv === 'a') return ['<b>' + kana(q[0]) + '</b>へ 行《い》こう', 'この 記号《きごう》の 場所《ばしょ》だよ。光《ひか》る 柱《はしら》の 台《だい》で 止《と》まろう'];
+    if (lv === 'a') return ['<b>' + kana(q[0]) + '</b>へ 行《い》こう', '光《ひか》る 柱《はしら》の 台《だい》で 止《と》まろう'];
     return ['この <b>記号《きごう》</b>の 場所《ばしょ》は どこ？', s > 1 ? '光《ひか》る 柱《はしら》の 台《だい》の 上《うえ》で 止《と》まろう' : s ? q[1] + '。今《いま》いる 所《ところ》から ' + w + 'の ほう' : lv === 'b' ? q[1] : '合《あ》う 建物《たてもの》や 土地《とち》を さがそう'];
   }
   root.MachiCore = { P: P, G: G, R: R, svg: svg, draw: draw, make: make, kana: kana, help: help, dir: dir, lead: lead, moto: moto, teach: teach }; if (typeof module !== 'undefined') module.exports = root.MachiCore;

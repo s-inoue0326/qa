@@ -1,0 +1,10 @@
+// 道しるべ（mini/michi.js）の計算：歩ける道だけを通るか。node asobu/test/michi.js
+const M = require('../mini/michi.js'); let ng = 0; const is = (n, a, b) => { const k = JSON.stringify(a) === JSON.stringify(b); if (!k) ng++; console.log(k ? 'ok' : 'NG', n, k ? '' : JSON.stringify(a) + ' ← ' + JSON.stringify(b)); };
+const world = (t, box) => { const m = t.map(r => [...r].map(Number)), top = (x, z) => (m[z] || [])[x] || 0; return { top, solid: (x, y, z) => y < top(x, z), boxes: box || [] }; }, at = (o, x, z) => [x + 0.5, o.top(x, z), z + 0.5];
+let o = world(['2222222', '2999992', '2222222']), r = M.find(o, at(o, 0, 1), at(o, 6, 1)); is('高いかべは 回りこむ', [r[0], r[r.length - 1], r.every(q => q[1] === 2)], [[0.5, 2, 1.5], [6.5, 2, 1.5], true]);
+o = world(['22200000222']); is('広い水の むこうへは 引かない', M.find(o, at(o, 0, 0), at(o, 10, 0)), null); o = world(['2220222']); is('1ますの川は 跳べる', !!M.find(o, at(o, 0, 0), at(o, 6, 0)), true);
+o = world(['222000222'], [{ x0: 3, x1: 6, z0: 0, z1: 1, y0: 1.5, y1: 2, still: true }]); is('橋（動かない台）は わたる', M.find(o, at(o, 0, 0), at(o, 8, 0)).length, 9); o.boxes[0].still = false; o = Object.assign(o, world(['2220000222'])); 
+o = world(['22222', '22222', '22222'], [{ x0: 2, x1: 3, z0: 0, z1: 2, y0: 2, y1: 5, still: true }]); r = M.find(o, at(o, 0, 0), at(o, 4, 0)); is('家の箱は 通らない', r.some(q => q[0] > 2 && q[0] < 3 && q[2] < 2), false); o = world(['2333322', '2222222']); is('段は 上がれる', !!M.find(o, at(o, 0, 0), at(o, 2, 0)), true); o = world(['25555']); is('3だんの かべは 上がれない', M.find(o, at(o, 0, 0), at(o, 4, 0)), null);
+r = Array.from({ length: 20 }, (_, i) => [i + 0.5, 2, 0.5]); const b = M.beads(r, 2.2); is('つぶの間は 同じ・台の上には 置かない', [b.length, b[1][0] - b[0][0], b[b.length - 1][0] < 18.3], [5, 3, true]);
+{ const N = 240, g = Array.from({ length: N }, (_, z) => Array.from({ length: N }, (_, x) => (x % 12 === 6 && z % 40 > 2 ? 0 : 2))); o = { top: (x, z) => (g[z] || [])[x] || 0, solid: (x, y, z) => y < ((g[z] || [])[x] || 0), boxes: [] }; const t = Date.now(); r = M.find(o, [1.5, 2, 1.5], [230.5, 2, 230.5]); console.log('大きい地図', r && r.length, Date.now() - t + 'ms'); }
+console.log(ng ? 'NG ' + ng : 'OK'); process.exit(ng ? 1 : 0);

@@ -85,6 +85,11 @@
     var a = r.week[0].amt, b = r.week[1].amt, n = r.cal.filter(function (d) { return d.n; }).length, f = function (t, x, y, u) { return '<tr><td>' + t + '</td><td>' + y + u + '</td><td><b>' + x + u + '</b></td></tr>'; };
     return '<section><h2>取り組んだ量</h2><p class="sub">たくさん遊べば増える数字です。伸びとは分けて見てください。</p><p>この4週間で <b class="num">' + n + '日</b> 解きました。</p><div class="cal" role="img" aria-label="この4週間で解いた日は ' + n + '日">' + r.cal.map(function (d) { return '<i class="' + (d.n ? 'y' : '') + '" title="' + md(d.d) + ' ' + d.n + '問・字">' + +d.d.slice(8) + '</i>'; }).join('') + '</div><table class="num"><tr><th></th><th>その前の7日</th><th>この7日</th></tr>' + f('解いた日', a.day, b.day, '日') + f('問題', a.q, b.q, '問') + f('書いた字', a.w, b.w, '字') + f('遊んだ時間', a.min, b.min, '分') + '</table></section>';
   }
+  // 理科・社会の島で見た事を、次の日と1週間後に覚えていたか（asobu/js/shima_e.js）。まだ1問も聞いていなければ出さない
+  function shima(v) {
+    if (!window.ShimaE) return ''; var o = ShimaE.sum(v), a = o.all, f = function (n, m) { return m ? m + '問中<b>' + n + '問</b>' : '−'; }; if (!a[1] && !a[3]) return '';
+    return '<section id="shima"><h2>理科・社会の島で見た事</h2><p class="sub">島で見た事を、次の日と1週間後に1問ずつ聞いています。コインや宿題の数には入りません。10問くらいたまるまでは、たまたまの当たり外れが大きい数字です（4つから選ぶので、当てずっぽうでも4問に1問は当たります）。</p><table class="num"><tr><th></th><th>次の日</th><th>1週間後</th></tr>' + Object.keys(o.id).map(function (k) { var b = o.id[k]; return '<tr><td>' + esc(ShimaE.T[k] ? ShimaE.T[k][0] : k) + '</td><td>' + f(b[0], b[1]) + '</td><td>' + f(b[2], b[3]) + '</td></tr>'; }).join('') + '<tr><td>合計</td><td>' + f(a[0], a[1]) + '</td><td>' + f(a[2], a[3]) + '</td></tr></table></section>';
+  }
   // 今日のニュース（asobu/js/jiji.js）を見たか。子どもの画面と同じ話の題・聞いてみる問い・元の記事を、この7日分だけ
   var JL = []; if (window.Jiji) Jiji.load().then(function (l) { JL = l; if (l.length) draw(); });
   function jiji(v) {
@@ -161,7 +166,7 @@
     m.hidden = !x; if (x) {
       if (!busy) $('at').textContent = x.dev === 'この端末' ? 'この端末の記録です。' : x.dev + 'の記録です。' + x.at + ' に届いた分まで。'; if (!busy && dup[nm(x)] > 1) $('at').textContent += ' 同じ名前でも、端末ごとに別の記録です（足していません）。';
       var r = Seicho.make(JSON.parse(JSON.stringify(x.v)), x.days, { C: C, R: R, K: QuizKyouka, San: San, sum: Kiroku.sum, today: today() }); r.name = nm(x);
-      m.innerHTML = r.first ? head(r) + '<div class="g2"><div>' + total(r) + then(r) + '</div><div>' + next(r) + jiji(x.v) + amount(r) + '</div></div>' + map(r) + more(r) : '<section><p>まだ解いた問題がありません。</p></section>';
+      m.innerHTML = r.first ? head(r) + '<div class="g2"><div>' + total(r) + then(r) + '</div><div>' + next(r) + shima(x.v) + jiji(x.v) + amount(r) + '</div></div>' + map(r) + more(r) : '<section><p>まだ解いた問題がありません。</p></section>';
     } else if (!busy) $('at').textContent = '';
     oboe(x);
     $('nt').innerHTML = busy ? '' : note === 'ipad' ? '<div class="box"><b>iPadの記録は、まだ届いていません。</b><p>iPadで「あそぶページ」を開き、1分ほどそのままにすると、自動で届きます。それでも届かない時は、<a href="../hikae/">端末の控え</a>の「つなぐリンクを作る」でつなぎます。</p></div>' : note === 'ng' ? '<div class="box">ほかの端末の記録を読めませんでした。電波を確かめて、上の「読み直す」を押してください。</div>' : note === 'link' && !L.length ? '<div class="box">ほかの端末の記録は、勉強アプリをつないだ端末（スマホ・PC）で開くと見られます。</div>' : '';

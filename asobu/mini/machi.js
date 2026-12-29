@@ -111,7 +111,6 @@
       W = w; p = q; w.pl = {}; w.tm = 0; w.on = null; if (!box.isConnected) X.hud.appendChild(box); if (!w.q.seen) w.q.seen = {}; var kid = S.lv === 'k' || S.lv === 'a';
       KS.forEach(function (k) { var a = pos(k), g = w.pl[k] = put(w, DECK, a[0], a[1], a[2]); wa.on(A.plate(a[0], a[1], a[2], 1.34, 1.34, 0.15, function () { step(k); }, g)); if (w.q.seen[k] || kid) label(k); });
       wa.put(w); w.beam = new T3.Mesh(BG, BM); w.g.add(w.beam, cone = new T3.Mesh(CG, CM)); w.beam.visible = cone.visible = false; w.q.l.forEach(function (o) { if (o.ok && !w.found[o.r]) pop(o); });
-      A.stars(w, [[-4, 4.5, -20, 4.5, 6], [6, 4.5, 22, 4.5, 6], [-4.5, 10, -4.5, -10, 6], [4.5, 10, 4.5, -10, 6], [-6, -13.500, -26, -13.500, 6], [6, -13.500, 26, -13.500, 6]]);
       var up = X.w / X.h < 0.8, yk = X.yuka(up ? 3.8 : 4.7, { deep: 1.45 }).put(0.5, 2.03, up ? 17.6 : 18.2).step(); w.g.add(yk);
     }
     // 記号の札：のった所の 台の右に立つ（高い所に置くと、台の上から見えない）
@@ -174,6 +173,8 @@
     function say() { var o = cur(); if (!o) return 'ぜんぶ みつけた！'; var l = lead(o); return (l[0] + '。' + l[1] + '。').replace(/<[^>]*>/g, '').replace('？。', '？ '); }
     // 宝箱を置かない所：道の まん中は よい。田畑・台の前・広場の床の絵の上は だめ
     function off(x, z) { return KS.some(function (k) { var q = AT[k]; return Math.abs(x - q[0]) < 3.6 && z > q[1] - 3.2 && z < q[1] + 4.6; }) || Math.abs(x) < 4 && z > 15; }
-    return { ids: ID, puz: PUZ, gen: C.make, build: build, setup: setup, zones: {}, guide: function () { return ''; }, go: {}, tick: tick, spin: spin, free: free, hand: hand, say: say, cur: cur, pos: pos, map: map, off: off, AT: AT, end: function () { wa.end(); btn.remove(); X.el.classList.remove('mi-nh', 'mi-ks', 'mi-mc'); X.el.style.removeProperty('--qb'); } };
+    function michi() { var o = cur(); return o && !o.ok && hlp(o) > 1 ? pos(o.k) : null; }   // 黄色い つぶの 道しるべ（shima_base.js）：光の柱と 同じ時に。家のうらより 道を通る
+    function cost(x, z) { return rx(x + 0.5) || rz(z + 0.5) || Math.abs(x) < 4 && z > 13 ? 1 : 2.2; }
+    return { michi: michi, cost: cost, ids: ID, puz: PUZ, gen: function () { return C.make(X.opt.saki); }, build: build, setup: setup, zones: {}, guide: function () { return ''; }, go: {}, tick: tick, spin: spin, free: free, hand: hand, say: say, cur: cur, pos: pos, map: map, off: off, AT: AT, end: function () { wa.end(); btn.remove(); X.el.classList.remove('mi-nh', 'mi-ks', 'mi-mc'); X.el.style.removeProperty('--qb'); } };
   }
 })(window);

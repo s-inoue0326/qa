@@ -107,7 +107,6 @@
       w.pic = PL.map(function (a, i) { wa.on(A.plate(a[0], Y, a[2], 2, 2, 0.2, function () { answer(i); }, put(w, DECK, a[0], a[1], a[2]))); return board(w, a[0], a[2] - 2.2, w.q.mu[i], 0.82); });
       w.beam = new T3.Mesh(BG, BM); w.g.add(w.beam, cone = new T3.Mesh(CG, CM), w.ya = new T3.Mesh(YG, YM)); w.ya.visible = false; w.ya.renderOrder = 3; wa.put(w); w.beam.visible = cone.visible = false; ST.forEach(function (s) { if (C.N[s.id] && (w.q.seen[s.id] || S.lv === 'k' || S.lv === 'a')) label(s); });
       w.q.l.forEach(function (o) { if (o.ok && !w.found[o.r]) pop(o); });
-      A.stars(w, [[-7.5, 36.8, -13, 35.500, 4, 0], [-26, 22, -26.500, 25, 2, 0], [-16, -17, -13, -20.500, 3, 0], [14, -20, 17, -16, 3, 0], [26, 24, 26, 25, 1, 0], [14, 36, 7, 37.500, 4, 0], [0, 30, 0, 21, 5, 0]], [[-3.3, 5.6, 12], [3.3, 5.6, 12], [0, 5.6, 15.3]]);
       var up = X.w / X.h < 0.8, yk = X.yuka(up ? 3.8 : 4.7, { deep: 1.45 }).put(up ? 0.5 : -3.6, 2.03, up ? 39.6 : 37.8).step(); w.g.add(yk);
     }
     // 線の色：まだ＝うすい・つないだ＝光る・c と d では なぞる形を 先に見せない
@@ -217,6 +216,7 @@
     function free() { var o = cur(); return !!(W && o && !A.busy && !wa.yomu() && !(p.ride && p.ride.f) && !(o.ok && !W.seeds[o.r]) && !HK.on && !V && vu === 0); }   // 「問題の間」（js/aida.js）が問題を出してよい時か。説明を読んでいる間・答えの台の上・たねが出る前は 出さない
     function hand() { return null; }   // 止まれば 決まるので、ジャンプの手本は いらない
     function say() { if (HK.on) return (HK.t1 + '。' + HK.t2 + '。').replace(/<[^>]*>/g, '').replace(/([？！])。/g, '$1'); var o = cur(); if (!o) return 'ぜんぶ みつけた！'; var l = lead(o).map(function (t) { return t.replace('✈', 'ひこうき'); }); return (l[0] + '。' + l[1] + '。').replace(/<[^>]*>/g, '').replace(/？。/g, '？'); }
-    return { ids: ID, puz: PUZ, gen: C.make, build: build, setup: setup, zones: {}, guide: function () { return ''; }, go: {}, tick: tick, spin: spin, free: free, hand: hand, say: say, cur: cur, goal: goal, area: area, BTN: BTN, PL: PL, BY: BY, look: look, get view() { return V; }, hiko: HK, fly: fly, end: function () { wa.end(); wipe(); fb.remove(); HK.stop(); X.el.classList.remove('hz-f'); X.el.classList.remove('mi-nh', 'mi-ks', 'hz-b', 'hz-v'); X.el.style.removeProperty('--qb'); } };
+    function michi() { var o = cur(); return !o || o.ok || V || vu > 0 || HK.on ? null : far(o) ? hub(o) : help(o) > 1 ? goal(o) : null; }   // 黄色い つぶの 道しるべ（shima_base.js）：光の柱と 同じ時に
+    return { michi: michi, ids: ID, puz: PUZ, gen: C.make, build: build, setup: setup, zones: {}, guide: function () { return ''; }, go: {}, tick: tick, spin: spin, free: free, hand: hand, say: say, cur: cur, goal: goal, area: area, BTN: BTN, PL: PL, BY: BY, look: look, get view() { return V; }, hiko: HK, fly: fly, end: function () { wa.end(); wipe(); fb.remove(); HK.stop(); X.el.classList.remove('hz-f'); X.el.classList.remove('mi-nh', 'mi-ks', 'hz-b', 'hz-v'); X.el.style.removeProperty('--qb'); } };
   }
 })(window);
