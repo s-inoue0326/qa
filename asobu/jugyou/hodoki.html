@@ -35,8 +35,9 @@
   function tree(n, c) { var o = base(); o.stage = n; o.moto = 2; o.cur = c; o.usui = st.us; if (n === 6) { st.us = 1; keep(); } return Hodoki.tree(o); }
   $('g').onclick = async function () {
     try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {} Shugyou.unlock(au); Shugyou.unlock(yu); $('s').style.display = 'none';
+    try { await Shugyou.load(base()); } catch (e) { return show(); }   // 文が届かない時は、記録を変えずに はじめの画面へ
     if (st.k === 4) { st = { at: 0, sub: 0, k: 0 }; keep(); return show(); }
-    if (st.k === 1) { st.plan = await Hodoki.plan(base()); keep(); await tree(2); st.k = 2; keep(); return show(); }
+    if (st.k === 1) { st.plan = await Hodoki.plan(base()); if (!st.plan) return show(); keep(); await tree(2); st.k = 2; keep(); return show(); }
     if (st.k === 2 && st.at < 2) { await tree(6); if (st.plan) { var q = base(); q.show = st.plan; await Hodoki.plan(q); } }
     var r = st.at > [0, 0, 1, 2][st.k] ? { clear: true } : await Hodoki.play(base());   /* 木の前で読み直した時は、木から */ window.__r = r; if (r.skip) st.skip = 1; if (r.clear) { await tree([1, 0, 3, 4][st.k]); st.k = [1, 0, 3, 4][st.k]; } else if (st.k) await tree(0, st.k); keep(); show();
   };

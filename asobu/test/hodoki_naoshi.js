@@ -24,5 +24,6 @@ const slow = { on: false }, sv = http.createServer((q, r) => { const f = path.jo
   for (const [id, want] of [['ps1', 0], ['ps5', 1]]) { const p = await open({ at: 1, sub: 0, k: 2, plan: { p: id } }, 1); let pl = 0; for (let i = 0; i < 200; i++) { if (await p.$('.pl')) pl = 1; if (await p.$('.sgp')) break; const b = await p.$('.kt button:visible'); if (b) await b.click().catch(() => {}); await p.waitForTimeout(40); } is('前の さくせん ' + id, [pl, !!await p.$('.sgp')], [want, true]); await p.context().close(); }
   // 5 文が届かない時：10秒で始めの画面にもどる
   slow.on = true; { const p = await open(null, 0); await p.waitForTimeout(500); is('待っている', await p.isVisible('#g'), false); await p.waitForSelector('#g', { state: 'visible', timeout: 15000 }); is('届かなければ もどる', await p.isVisible('#g'), true); }
+  await Promise.all([1, 2].map(async k => { const s = { at: 1, sub: 0, k: k }, p = await open(s, 0); await p.waitForTimeout(500); await p.waitForSelector('#g', { state: 'visible', timeout: 13000 }); is('届かない時に 先へ進まない k=' + k, await p.evaluate(() => { const s = JSON.parse(localStorage.nk_mihon3); return [s.k, s.at, s.plan == null]; }), [k, 1, true]); }));
   console.log(bad ? 'NG ' + bad : 'ぜんぶ OK'); await br.close(); sv.closeAllConnections(); sv.close(); process.exitCode = bad ? 1 : 0;
 })();
