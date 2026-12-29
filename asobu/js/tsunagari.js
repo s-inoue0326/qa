@@ -1,17 +1,24 @@
 // 世界のつながり（見本。本人の依頼 2026-12-29「ミニゲーム同士、各世界同士のつながり…パラレルワールド的に」）。?tsuna=1 を付けて開いた時だけ動く。付けない時は 何も出ず、記録にも さわらない
 //  1) できごとが伝わる：家の灯台の明かり→町の水べと 島の海、島の種8つ→町と 家の道に 若い世界樹、大ボスに勝った数→島と 家の道に にじの門（7色まで）
 //  2) 同じ人：旅人。町は緑、島は青、家は赤の ずきん　3) 思い出の絵：1回目で合った問題 PER 問で 1まい、25まいで1枚
-//  決まり：景色と言葉だけ。コイン・強さ・値段・進み方には さわらない。ほかの遊びへ 行くように 言わない。出た物は 消えない。記録は s.tsuna だけ（e＝起きた事、n＝知らせた事、t＝数え始めた時の正解の数、k＝見た まい数）
+//  決まり：景色と言葉だけ。コイン・強さ・値段・進み方には さわらない。ほかの遊びへ 行くように 言わない。出た物は 消えない。記録は s.tsuna だけ（e＝起きた事、n＝知らせた事、t＝数え始めた時の正解の数、k＝見た まい数、f＝家族の数）
 (function (root) {
   'use strict';
   var PER = 10, ALL = 25, IMG = 'img/tsuna/', ORDER = [12, 3, 21, 9, 15, 0, 18, 6, 24, 11, 1, 20, 8, 17, 4, 22, 13, 5, 19, 10, 23, 16, 14, 2, 7], NIJI = ['#ff5f5f', '#ff9f3d', '#ffe04a', '#5fd07a', '#4fb8ff', '#4f6dff', '#a86bff'];
   var T = { on: /[?&]tsuna=1\b/.test(root.location ? root.location.search : ''), PER: PER, s: null, save: function () {} };
-  T.link = function (s, save) { if (!T.on) return; T.s = s; T.save = save; var d = T.d(); if (d.t == null) { d.t = s.tane || 0; save(); } };
+  T.link = function (s, save, who) { if (!T.on) return; if (T.s !== s) at = 0; T.s = s; T.save = save; T.who = who || 'main'; var d = T.d(); if (d.t == null) { d.t = s.tane || 0; save(); } T.kazoku(); };
+  // 家族で1枚（本人の決定 2026-12-29）：この記録の数を中継（つながり.gs の tsKake）へ送り、ほかの記録を足した数だけをもらう。だれが何問かは 届かない。f＝{ o ほかの合計, m この記録の いちばん多い数 }。つながらない時は、前にもらった数のまま
+  var at = 0, wait = 0, now = null, me = null;
+  T.mine = function () { return T.s ? Math.max(0, (T.s.tane || 0) - (T.d().t || 0)) : 0; };
+  T.kazoku = function () {
+    var H = root.Hikae, s = T.s; if (!T.on || !s || !H || now || Date.now() < wait || at && Date.now() - at < 60000) return now || Promise.resolve(); at = Date.now();
+    now = (async function () { try { if (!await H.cred()) return; me = me || await H.me(); var r = await H.call('tsKake', [{ dev: me.id, who: T.who, n: T.mine() }]); if (T.s !== s || !r || !(r.o >= 0) || !(r.m >= 0)) return; var d = T.d(), f = d.f || {}; if (f.o !== r.o || f.m !== r.m) { d.f = { o: r.o, m: r.m }; T.save(); } } catch (e) { wait = Date.now() + (/KEY_NG|NG_FN|使えない|不明|unknown/i.test(e && e.message) ? 600000 : 45000); } finally { now = null; } })(); return now;
+  };
   T.d = function () { var s = T.s; if (!s) return { e: {}, n: {} }; s.tsuna = s.tsuna || {}; s.tsuna.e = s.tsuna.e || {}; s.tsuna.n = s.tsuna.n || {}; return s.tsuna; };
   T.has = function (k) { return T.on && !!T.d().e[k]; };
   T.did = function (k) { if (!T.on || !T.s || T.d().e[k]) return false; T.d().e[k] = 1; T.save(); return true; };
   T.niji = function () { return T.on && T.s ? Math.min(7, T.s.hero.won || 0) : 0; };
-  T.kakera = function () { var n = T.s ? Math.max(0, (T.s.tane || 0) - (T.d().t || 0)) : 0; return { n: Math.min(ALL, Math.floor(n / PER)), left: PER - n % PER }; };
+  T.kakera = function () { var f = T.s && T.d().f || {}, n = Math.max(T.mine(), f.m || 0) + (f.o || 0); return { n: Math.min(ALL, Math.floor(n / PER)), left: PER - n % PER }; };
 
   // ---- 旅人の言葉 ---- 見えている物の話だけをする（「あっちへ行って」とは言わない）。最後の1つは いつも同じ＝どの世界で会っても 同じ事を言う
   T.says = function (at) {
@@ -38,7 +45,8 @@
   };
 
   // ---- 思い出の絵 ---- 割れる前の1つの世界（始まりの物語の1枚目）。新しい まいは 光って出る
-  T.picture = function (o) {
+  T.picture = async function (o) {
+    at = 0; await Promise.race([T.kazoku(), new Promise(function (ok) { setTimeout(ok, 1500); })]);   // 家族の新しい数を待つのは 1.5秒まで
     return new Promise(function (ok) {
       css(); var d = T.d(), q = T.kakera(), was = d.k || 0, w = document.createElement('div'), h = '', i; w.className = 'ov mid ts-ov';
       for (i = 0; i < ALL; i++) { var at = ORDER.indexOf(i), on = at < q.n; h += '<i class="' + (on ? at >= was ? 'on nw' : 'on' : '') + '" style="background-position:' + i % 5 * 25 + '% ' + Math.floor(i / 5) * 25 + '%"></i>'; }
