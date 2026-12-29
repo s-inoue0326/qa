@@ -306,7 +306,7 @@
       return { voice: D.n >= (readLow(s) ? 1 : K.needs), cap: K.cap };
     };
     // 選ぶ物を見ないと考えられない問題か（「正しいのは どれ？」など）
-    C.readLook = function (t) { return /どれ|どっち|どの(?!くら|ぐら)|(つぎ|次)の(中|なか)|正し|ただし|えら[ぶびん]|選[ぶびん]|あてはま|[合あ]う *(もの|物)/.test(String(t || '')); };
+    C.readLook = function (t) { return /どれ(?!だけ|くらい|ぐらい|ほど)|どっち|どの(?!くら|ぐら)|(つぎ|次)の ?(中|なか|うち)|正し|ただし(?![、，])|ふさわし|(まちが|間違)(って ?い|い(は|の|が|を))|(で|じゃ|に) ?ない (もの|物)|なかまは|えら[ぶびん]|選[ぶびん]|あてはま|当てはま|[合あ]う *(もの|物)|[合あ]って いる *|[合あ]っている/.test(String(t || '')); };
     C.readLog = function (s, key, len, right, sec, day) {
       var K = R.think.read, D; if (s.small) return; D = readDay(s, day); if (D.k.indexOf(key) < 0) D.k = D.k.concat(key).slice(-40);
       var fast = sec < C.fastSec(s, len, false); if (right) { if (++D.ok >= K.clear) D.n = D.ok = 0; if (!fast) D.h = Math.max(0, (D.h || 0) - 1); } else { D.ok = 0; if (fast) { D.n = Math.min(3, D.n + 1); D.h = Math.min(R.think.type, (D.h || 0) + 1); } }
