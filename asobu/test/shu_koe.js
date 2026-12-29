@@ -1,0 +1,38 @@
+// 家族の街（題の画面から開く方）の声と、歩く街の人数がその場でふえるか（2026-12-30 お子さんの報告「これは何の世界ですか」）
+//   PLAYWRIGHT=playwright node asobu/test/shu_koe.js <qaフォルダ> <出力先>    SIZES=768x894。外（中継）へは出ない：Hikae を模型に替え、ほかの所への通信は止める
+var fs = require('fs'), path = require('path'), http = require('http'), bad = 0;
+var KIND = ['ie', 'mise', 'kouen', 'eki', 'pan', 'ike', 'gakko', 'ie2', 'hatake', 'tosho', 'mansion', 'fusha', 'byoin', 'tokei', 'shiro'], MON = ['k061', 'k200', 'k040', 'k102', 'k006', 'k185', 'k018'];
+function ck(k, ok, v) { if (!ok) bad++; console.log((ok ? 'ok ' : 'NG ') + k + (v == null ? '' : ' ' + JSON.stringify(v))); }
+function reply(n, e) { var l = []; for (var i = 0; i < n; i++) l.push([i, KIND[i % 15], i < n - 1 ? 7 : e, 0, i < n - 1 ? MON[i % 7] : '', i % 9 === 4 && i < n - 1 ? 'dad' : 'fam']); return { l: l, fam: { k: KIND[(n - 1) % 15], p: (e + 0.4) / 7, n: n - 1 }, row: [{ i: 'aa', me: 1, f: 'k061', h: '🛁', s: 'o', g: 3, a: 9, w: 2 }, { i: 'bb', f: 'k200', h: '🧹', s: 'm', g: 2, a: 8, w: 1 }, { i: 'cc', f: 'k040', h: '🪥', s: 't', g: 0, a: 5, w: 3 }, { i: 'dad', h: '📖', s: 'o', f: '', w: null, g: 0, a: 0 }], me: { h: ['おふろ', '🛁'], c: [], n: 5, w: 2 }, in: [], out: [], dad: null, t: 1 }; }
+var pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2]), OUT = process.argv[3] || '/tmp/shu_map', MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.css': 'text/css', '.mp3': 'audio/mpeg' }; fs.mkdirSync(OUT, { recursive: true });
+var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, function (e, b) { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });
+(async function () {
+  await new Promise(function (ok) { srv.listen(0, ok); }); var url = 'http://127.0.0.1:' + srv.address().port + '/asobu/', br = await pw.chromium.launch(); fs.mkdirSync(OUT, { recursive: true });
+  async function one(z) {
+    var w = +z.split('x')[0], h = +z.split('x')[1], cx = await br.newContext({ viewport: { width: w, height: h }, hasTouch: true }), p = await cx.newPage(), T = function (f, a) { return p.evaluate(f, a); }; p.setDefaultTimeout(25000);
+    await cx.route(function (u) { return u.hostname !== '127.0.0.1'; }, function (r) { return r.abort(); }); p.on('pageerror', function (e) { bad++; console.log('ERR', z, e.message); });
+    var shot = function (k) { return p.screenshot({ path: OUT + '/' + z + '_' + k + '.png' }); }, said = function () { return T(function () { return window.__S.splice(0); }); };
+    var kari = function (n) { return T(function (v) { window.__S = []; window.__V = v; if (window.__K) return; window.__K = 1; Yomi.ok = function () { return true; }; Yomi.say = function (t) { window.__S.push(t); return Promise.resolve(true); }; window.Hikae = window.Hikae || {}; Object.assign(window.Hikae, { cred: async function () { return { k: 1 }; }, me: async function () { return { id: 'kari' }; }, call: async function (fn) { if (fn !== 'shLook') throw new Error('kari'); return window.__V; } }); }, reply(n, 3)); };
+    try {
+      await p.goto(url); await p.waitForSelector('#go');
+      await T(async function (v) { var g = async function (f) { return (await fetch('data/' + f)).json(); }, C = GameCore.make(await g('rules.json'), GameRules, await g('town.json'), QuizKyouka), s = C.newSave(5); s.hero.name = 'アオ'; s.hero.lv = 14; s.hero.pv = 2; s.small = { age: 5, adv: 1, lv: { kazu: 2, onaji: 2, kotoba: 1 }, n: 7 }; s.hero.grade = 2; s.friend = 'p1'; s.friends = ['p1']; C.setMath(s, 2, 1); C.setKanji(s, 2, 0); C.initSub(s, 2); s.clear = 8; s.warp = { w1: 1, w2: 1 }; s.pos = [29, 35]; s.ended = true; s.told = s.gate = s.hero.won = 1; ['intro', 'cave', 'mate', 'walk', 'adv', 'bk', 'craft'].forEach(function (k) { s.seen[k] = 1; }); for (var i = 0; i < 20; i++) s.seen['n' + i] = 1; s.tane = 60; await GameSave.put(s); localStorage.setItem('kids_shu', JSON.stringify({ v: v, sc: 1e9, ak: Math.floor((Date.now() + 324e5) / 864e5) })); localStorage.setItem('kids_machi', JSON.stringify({ n: Math.max(0, v.fam.n - 1), r: 0 })); }, reply(8, 3));
+      await p.reload(); await p.waitForSelector('#go'); await kari(8); await p.waitForSelector('.fkz [data-t]'); await p.waitForTimeout(500); await T(function () { document.querySelectorAll('.ov,.fko').forEach(function (e) { e.remove(); }); }); await said();
+      await p.click('.fkz [data-t]'); await p.waitForSelector('.shw canvas'); await p.waitForTimeout(1200); var a = (await said()).filter(function (t) { return /かぞくの まちだよ/.test(t); });
+      ck(z + ' 開くと、1回だけ声で説明する', a.length === 1, a); ck(z + ' 字も出る', await p.locator('.shm.sho:visible').count() === 1); await shot('1開いた時');
+      var b = await p.locator('.shw canvas').boundingBox(), tap = function (x, y) { return p.mouse.click(b.x + x, b.y + y); };
+      await tap(8, 8); await p.waitForTimeout(200); ck(z + ' 続けては言わない', (await said()).length === 0);
+      await p.waitForTimeout(6500); ck(z + ' 字は自分で消える', await p.locator('.shm.sho:visible').count() === 0); await shot('2街');
+      await T(function () { var n = Date.now; Date.now = function () { return n() + 16000; }; }); await tap(8, 8); await tap(b.width - 8, 8); await p.waitForTimeout(200); a = await said(); ck(z + ' 空き地をさわると、もう1回言う（2回さわっても1回）', a.length === 1 && /かぞくの まちだよ/.test(a[0]), a);
+      var hit = null, all = 0; for (var y = 40; y < b.height - 20 && !hit; y += 26) for (var x = 20; x < b.width - 10 && !hit; x += 30) { await tap(x, y); a = await said(); all++; if (a.some(function (t) { return /いま たてている/.test(t); })) hit = [x, y]; }
+      ck(z + ' 作りかけの建物をさわると、いま作っていると言う', !!hit, [hit, all]); await shot('3作りかけ');
+      await p.click('#bk'); await p.waitForSelector('.fkz [data-t]'); await T(function () { document.querySelectorAll('.ov,.fko').forEach(function (e) { e.remove(); }); }); await said(); await p.click('.fkz [data-t]'); await p.waitForTimeout(1200); a = await said(); ck(z + ' 同じ日の2回目は、開いただけでは言わない', !a.some(function (t) { return /かぞくの まちだよ/.test(t); }), a); await p.click('#bk');
+      // 歩く街：入った時に新しい「できた」を聞き、人数と建物がその場でふえる
+      await p.reload(); await p.waitForSelector('#go'); await kari(8); await p.click('#go'); await p.waitForFunction(function () { return window.Walk && Walk.now && document.querySelector('#fd') === Walk.now.canvas; }); await p.waitForTimeout(1500);
+      var go = async function (x, y) { await T(function (q) { Walk.now.go(q[0], q[1], null); Clock.boost = 8; }, [x, y]); await p.waitForTimeout(900); await T(function () { Clock.boost = 1; }); }, nin = function () { return T(function () { var k = document.querySelector('.kan.on .kjn'); return k ? +k.textContent.replace(/\D/g, '').slice(0, 9) : 0; }); };
+      await go(30, 34); await go(33, 34); var n0 = await T(function () { return Walk.now.pos(); }), k0 = await nin(); await go(30, 34); await T(function () { var n = Date.now; Date.now = function () { return n() + 60000; }; }); await kari(11); await go(33, 34); await p.waitForTimeout(700); await go(34, 34); await p.waitForTimeout(2500); await go(35, 34); var k1 = await nin(), q = await T(function () { return Walk.now.pos(); });
+      ck(z + ' 歩いている間に「できた」がふえると、人数もその場でふえる', k0 > 0 && k1 > k0, [k0, k1, n0, q]); ck(z + ' 場所はそのまま（街の中）', q[0] > 31, q); await shot('4歩く街');
+    } catch (e) { bad++; console.log('ERR', z, e.message.slice(0, 400)); await shot('ERR').catch(function () { }); }
+    await cx.close();
+  }
+  await Promise.all((process.env.SIZES || '768x894').split(',').map(one)); await br.close(); srv.close(); console.log(bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0);
+})();
