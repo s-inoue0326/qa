@@ -10,29 +10,33 @@
 // Kyo.open(X)：X は ui.js の部品（README「みんなでバトル」）。Kyo.Core＝計算だけ（点検は test/kyo.js）
 (function (root) {
   'use strict';
-  var HP = [6, 6, 10], LAST = HP.length, MAXN = 4;           // 1人あたりの敵の体力。合体わざは、1回で1人あたり1
+  var HP = [6, 6, 10], LAST = HP.length, MAXN = 4, WALL = [1, 0.67, 0.34];           // 1人あたりの敵の体力。合体わざは、1回で1人あたり1
+  // WALL＝最後の敵が、声でつなぐバリア（koe.js）をはる体力。開くまで、それより下がらない（攻撃はむだにならず、開いた時にまとめて効く）
   function num(v, top) { v = v | 0; return v < 0 ? 0 : v > top ? top : v; }
   function zero() { return HP.map(function () { return 0; }); }
   // ids＝いる子の番号（助っ人は後ろに足す）、n0＝始めた時の人数。体力と合体わざは n0 で決まるので、助っ人が来ても敵は強くならない
   function core(ids, me, n0) {
-    var K = { ids: ids, me: me, st: 0, a: {}, h: {}, c: zero(), off: {} }, N0 = n0 || ids.length, FULL = Math.max(2, N0), low = HP.map(function () { return Infinity; });
+    var K = { ids: ids, me: me, st: 0, o: 0, a: {}, h: {}, c: zero(), off: {} }, N0 = n0 || ids.length, FULL = Math.max(2, N0), low = HP.map(function () { return Infinity; });
     ids.forEach(function (i) { K.a[i] = zero(); K.h[i] = zero(); }); K.n0 = N0; K.full = FULL;   // FULL＝合体わざに要る力
     K.add = function (i) { if (ids.indexOf(i) >= 0) return false; ids.push(i); K.a[i] = zero(); K.h[i] = zero(); return true; };
     K.gift = function () { if (K.st < LAST) { K.a[me][K.st] += FULL; K.h[me][K.st] += FULL; } };   // 助っ人が来た時の力（自分の分として足す）
     K.here = function () { return ids.filter(function (i) { return !K.off[i]; }); };
     K.max = function (st) { return HP[Math.min(st, LAST - 1)] * N0; };
     K.hp = function (st) {                                   // 休んでいる子の分は、体力から引く
-      var n = Math.max(1, ids.slice(0, N0).filter(function (i) { return !K.off[i]; }).length), v = HP[st] * n - K.c[st] * n; ids.forEach(function (i) { v -= K.h[i][st]; }); low[st] = Math.min(low[st], Math.max(0, v)); return low[st];
+      var n = Math.max(1, ids.slice(0, N0).filter(function (i) { return !K.off[i]; }).length), v = HP[st] * n - K.c[st] * n; ids.forEach(function (i) { v -= K.h[i][st]; }); if (st === LAST - 1 && K.o < WALL.length) v = Math.max(v, Math.ceil(HP[st] * n * WALL[K.o])); low[st] = Math.min(low[st], Math.max(0, v)); return low[st];
     };
+// いま、バリアがあるか。覚えた最小の体力（low）は使わず、みんなで合わせた数だけから出す（抜けて戻った時に、端末でちがわないように）
+    K.up = function () { if (K.st !== LAST - 1 || K.o >= WALL.length) return false; var t = K.st, n = Math.max(1, ids.slice(0, N0).filter(function (i) { return !K.off[i]; }).length), v = (HP[t] - K.c[t]) * n; ids.forEach(function (i) { v -= K.h[i][t]; }); return v <= Math.ceil(HP[t] * n * WALL[K.o]); };
+    K.open = function (i, now) { if (i !== K.o || !(now ? K.st === LAST - 1 && K.o < WALL.length : K.up())) return false; K.o++; return true; };
     function sum(st) { return ids.reduce(function (n, i) { return n + K.a[i][st]; }, 0); }
     K.fill = function (st) { return Math.max(0, Math.min(FULL, sum(st) - K.c[st] * FULL)); };   // たまっている力（0〜FULL）
     K.answer = function (pts) { if (K.st >= LAST) return -1; K.a[me][K.st]++; K.h[me][K.st] += pts; return K.st; };
-    K.pack = function () { return { st: K.st, a: K.a[me], h: K.h[me], c: K.c }; };
+    K.pack = function () { return { st: K.st, o: K.o, a: K.a[me], h: K.h[me], c: K.c }; };
     // ほかの端末から来た数を合わせる。増えた分だけを { id, n: 問, p: 攻撃, c: 合体わざが先に出ていたか } で返す
     K.merge = function (id, m) {
       var o = { id: id, n: 0, p: 0, c: 0 }; if (ids.indexOf(id) < 0 || !m || !Array.isArray(m.a) || !Array.isArray(m.h) || !Array.isArray(m.c)) return o;
       for (var i = 0; i < LAST; i++) { var a = num(m.a[i], 300), h = Math.min(num(m.h[i], 600), a * 2); if (a > K.a[id][i]) { o.n += a - K.a[id][i]; K.a[id][i] = a; } if (h > K.h[id][i]) { o.p += h - K.h[id][i]; K.h[id][i] = h; } var c = num(m.c[i], 300); if (c > K.c[i]) { if (i === K.st) o.c = 1; K.c[i] = c; } }
-      K.st = Math.max(K.st, num(m.st, LAST)); return o;
+      K.st = Math.max(K.st, num(m.st, LAST)); K.o = Math.max(K.o, num(m.o, WALL.length)); return o;
     };
     // 次に起きることを1つ返す：'combo' 合体わざ・'down' たおした・'' 何もない
     K.next = function () {
@@ -46,7 +50,7 @@
     return !!m && /^[0-9a-f]{6}$/.test(m.g) && Array.isArray(m.ids) && m.ids.length > 0 && m.ids.length <= MAXN && m.ids.indexOf(me) >= 0 && (m.n === undefined || typeof m.n === 'number' && m.n > 0 && m.n <= m.ids.length && m.n % 1 === 0) && m.ids.every(function (v, i) { return /^[0-9a-f]{12}$/.test(v) && m.ids.indexOf(v) === i; })
       && Array.isArray(m.foes) && m.foes.length === LAST && m.foes.every(function (f) { return f && /^[a-z]\d{1,3}$/.test(f.id) && f.s >= 1 && f.s <= 3; }) && Array.isArray(m.who) && m.who.length === m.ids.length && m.who.every(function (w) { return !!w && typeof w === 'object'; });
   }
-  var Core = { HP: HP, LAST: LAST, make: core, good: good }; if (typeof module !== 'undefined') { module.exports = Core; return; }
+  var Core = { HP: HP, WALL: WALL.length, LAST: LAST, make: core, good: good }; if (typeof module !== 'undefined') { module.exports = Core; return; }
 
   var COL = ['#ff5a4d', '#2f8dff', '#2fb457', '#b45cff'], MARK = ['●', '▲', '■', '★'], CHEER = ['👏', '👍', '💪'], OVER = {}, T = root.Clock;
   // ほかの端末から来た見た目は、知っている物だけ写す
@@ -142,6 +146,9 @@
       X.on('#bt', async function () { T.pause(true); var r = await X.ask('やめて、もどる？<div class="sub">ほかの子は、そのまま続けられるよ。</div>', ['つづける', 'もどる']); if (dead()) return; T.pause(false); if (r === 1) { bye(); X.back(); } });
       X.on('[data-c]', function (b) { if (Date.now() - lastSay < 2500) return; lastSay = Date.now(); my.n++; my.k = +b.dataset.c; cheer(at, my.k); tell(); });
 
+      var B = root.Koe.make(X, { K: K, g: m.g, id: H.id, pal: pal[at].idle, ids: function () { return m.ids; }, arena: function () { return ar; }, cmd: function () { return cmd; }, foe: function () { return E; }, boss: function () { return seen === LAST - 1 && !ended && !run0; }, unit: function () { var u = U[at], c = mid(u.p, u.o); return [c[0], c[1]]; }, face: function (id) { var i = m.ids.indexOf(id); return { hero: hero[i].idle, pal: pal[i].idle, flip: pal[i].flip, c: COL[i], mark: MARK[i], name: X.name(X.fr(m.who[i])) }; },
+        call: function (l) { l.forEach(function (id) { var u = U[m.ids.indexOf(id)]; if (u) T.anim(u.o, [0, -14, 0, -9, 0].map(function (v) { return { transform: 'translateY(' + v + '%)' }; }), 900); }); },
+        direct: function (id) { return H && H.direct(id); }, tell: tell, settle: settle, dead: dead, hex: hex }), run0 = false;   // run0＝敵が入れ替わる間
       function z(i) { return i === at ? 1 : 0.86; }
       function unit(id, i) { var o = el('<div class="ky-u' + (i === at ? ' my' : '') + '" style="--c:' + COL[i] + '">' + X.unit('ky-uh', { idle: hero[i].idle, attack: hero[i].attack, joy: hero[i].joy, body: hero[i].body }, '') + X.unit('ky-up', { idle: pal[i].idle, attack: pal[i].attack, joy: pal[i].joy, flip: pal[i].flip, lay: pal[i].lay, wd: pal[i].wd }, '') + '<b>' + MARK[i] + (i === at ? ' あなた' : '') + '</b></div>'); ar.appendChild(o); U.push({ o: o, h: $('.ky-uh', o), p: $('.ky-up', o) }); }
       m.ids.forEach(unit);
@@ -159,9 +166,9 @@
         var fl = K.st < LAST ? K.fill(K.st) : 0; [].forEach.call(ar.querySelectorAll('.ky-g i'), function (d, i) { d.classList.toggle('on', i < fl); }); U.forEach(function (u, i) { u.o.classList.toggle('off', !!K.off[m.ids[i]]); });
         var t = ended ? 'やったね！' : 'みんなでためて、合体わざ！', s = $('.ky-g span'); if (s.dataset.t !== t) { s.dataset.t = t; s.textContent = t; }
       }
-      function enter() {
+      function enter() { run0 = true;
         if (E) E.remove(); var a = foe[seen], boss = seen === LAST - 1; E = el(X.unit('foe', { idle: a.wild, attack: a.attack, hit: a.hit || a.wild, out: a.ko, lay: a.lay, wd: a.wd }, '')); ar.appendChild(E); place(); $('.ky-e b').innerHTML = X.blk(kind[seen]) + ' ' + (boss ? 'でっかい ' : '') + X.name(m.foes[seen].id) + ' <small>' + (seen + 1) + '／' + LAST + '</small>'; hud(); root.Sound.play(boss ? 'charge' : 'put'); root.Bgm.play(boss ? 'boss' : 'battle');
-        return T.anim(E, [{ opacity: 0, transform: 'translateX(40%)' }, { opacity: 1, transform: 'none' }], 420);
+        return T.anim(E, [{ opacity: 0, transform: 'translateX(40%)' }, { opacity: 1, transform: 'none' }], 420).then(function () { run0 = false; B.sync(); });
       }
       function shake(big) { var d = big ? 6 : 4; X.pose(E, 'hit'); return T.anim(E, [0, -d, d, -d, d, 0].map(function (v) { return { transform: 'translateX(' + v + '%)' }; }), 280).then(function () { X.pose(E, 'idle'); }); }
       function cheer(i, k) { var u = U[i], d; if (!u || !CHEER[k]) return; d = el('<div class="ky-b">' + CHEER[k] + '</div>'); u.o.appendChild(d); root.Sound.play('tap'); setTimeout(function () { d.remove(); }, 1500); }
@@ -192,7 +199,7 @@
       }
       function settle() { var x, n = 0; while (n++ < 40 && (x = K.next())) { if (x === 'down') put(); else if (!Q.some(function (q) { return q.k === 'combo'; })) Q.push({ k: x }); } while (downs < K.st) put(); hud(); show(); }
       function put() { downs++; Q.push({ k: 'down' }); }
-      function state() { return Object.assign({ k: 's', g: m.g, e: [my.n, my.k], w: G.all(), j: m.ids.slice(n0).map(function (id, i) { return [id, m.who[n0 + i]]; }) }, K.pack(), night() ? { x: 1 } : {}); }
+      function state() { return Object.assign({ k: 's', g: m.g, e: [my.n, my.k], w: G.all(), j: m.ids.slice(n0).map(function (id, i) { return [id, m.who[n0 + i]]; }) }, { b: B.pack() }, K.pack(), night() ? { x: 1 } : {}); }
       function tell() { H.fast(state()); }
       G.busy = function () { return K.a[H.id].some(Boolean); };
       G.over = function () { return ended; };
@@ -205,27 +212,28 @@
       G.add = function (id, w) {
         if (ended || !/^[0-9a-f]{12}$/.test(id) || !w || typeof w !== 'object' || G.has(id) || m.ids.length >= MAXN) return false; var i = m.ids.length; w = clean(w); K.add(id); m.who.push(w); pal.push(X.palPic(w)); hero.push(X.heroPic(w)); H.lock(m.ids, m.g); unit(id, i); place(); Q.push({ k: 'help', i: i }); X.load([hero[i].idle, hero[i].attack, pal[i].idle, pal[i].attack].filter(Boolean)); tell(); show(); return true;
       };
-      G.all = function () { var o = {}; m.ids.forEach(function (id) { o[id] = { st: K.st, a: K.a[id], h: K.h[id], c: K.c }; }); return o; };
+      G.all = function () { var o = {}; m.ids.forEach(function (id) { o[id] = { st: K.st, o: K.o, a: K.a[id], h: K.h[id], c: K.c }; }); return o; };
       G.hear = function (id, x) {
         if (Array.isArray(x.j)) x.j.slice(0, MAXN).forEach(function (q) { if (Array.isArray(q)) G.add(q[0], q[1]); });
-        var i = m.ids.indexOf(id); if (i < 0 || i === at) return; if (x.x) { K.merge(id, x); G.off(id, true); return; } if (K.off[id]) G.off(id, false); var was = K.st, d = K.merge(id, x), e = Array.isArray(x.e) ? x.e : [0, 0]; if (e0[id] != null && e[0] > e0[id]) cheer(i, e[1] | 0); e0[id] = e[0] | 0;
-        if (d.n && !ended) Q.push({ k: 'hit', i: i, p: d.p }); if (d.c && !ended) Q.push({ k: 'combo' }); if (x.w) G.all2(x.w); else settle(); if (K.st !== was) tell();
+        var i = m.ids.indexOf(id); if (i < 0 || i === at) return; if (x.x) { K.merge(id, x); B.left(id); G.off(id, true); B.sync(); return; } if (K.off[id]) G.off(id, false); var was = K.st, d = K.merge(id, x), e = Array.isArray(x.e) ? x.e : [0, 0]; if (e0[id] != null && e[0] > e0[id]) cheer(i, e[1] | 0); e0[id] = e[0] | 0;
+        if (d.n && !ended) Q.push({ k: 'hit', i: i, p: d.p }); if (d.c && !ended) Q.push({ k: 'combo' }); if (x.w) G.all2(x.w); else settle(); B.sync(); B.hear(id, x.b); if (K.st !== was) tell();
       };
       // ほかの子が覚えている、全員の数（自分の分も）。開き直した子は、これで元の続きになる
       G.all2 = function (o) { if (!o || typeof o !== 'object') return; m.ids.forEach(function (id, i) { var d = K.merge(id, o[id]); if (d.n && !ended && i !== at) Q.push({ k: 'hit', i: i, p: d.p }); }); settle(); };
       G.off = function (id, v) { if (m.ids.indexOf(id) < 0 || id === H.id || !!K.off[id] === v) return; if (v) K.off[id] = 1; else delete K.off[id]; if (!ended) settle(); };
-      var beat = 0, nz = false; G.tick = function () { if (++beat % 4 === 0 || night() !== nz) { nz = night(); tell(); } };
+      var beat = 0, nz = false; G.B = B; G.tick = function () { B.tick(); if (++beat % 4 === 0 || night() !== nz) { nz = night(); tell(); } };
 
       async function loop() {
-        cmd.innerHTML = '<div class="hd"><span class="grow">' + (waits && !m.nw ? '待ってくれて ありがとう！' : 'みんなで力を合わせよう！') + '</span></div>'; if (Yomi.auto) Yomi.say(waits && !m.nw ? 'まってくれて ありがとう！' : 'みんなで たたかおう！'); await X.load([].concat.apply([], hero.map(function (a, i) { return [a.idle, a.attack, pal[i].idle, pal[i].attack]; })).concat(foe[seen].wild, foe[seen].ko).filter(Boolean)); if (dead()) return; place(); await enter(); if (m.nw) Q.unshift({ k: 'help', i: at }); run = false; if (!dead()) X.load(foe.map(function (f) { return f.wild; })); settle(); tell(); await T.wait(500);
+        cmd.innerHTML = '<div class="hd"><span class="grow">' + (waits && !m.nw ? '待ってくれて ありがとう！' : 'みんなで力を合わせよう！') + '</span></div>'; if (Yomi.auto) Yomi.say(waits && !m.nw ? 'まってくれて ありがとう！' : 'みんなで たたかおう！'); await X.load([].concat.apply([], hero.map(function (a, i) { return [a.idle, a.attack, pal[i].idle, pal[i].attack]; })).concat(foe[seen].wild, foe[seen].ko).filter(Boolean)); if (dead()) return; place(); await enter(); if (m.nw) Q.unshift({ k: 'help', i: at }); run = false; if (!dead()) X.load(foe.map(function (f) { return f.wild; })); settle(); tell(); await T.wait(500); if (!dead() && !ended && !K.st && !did && !m.re) { await B.himitsu(); if (dead()) return; }
         while (!dead() && !ended && K.st < LAST) {
+          if (K.up()) { while (!dead() && !ended && (run || Q.length || seen < K.st)) await T.wait(150); if (dead() || ended) return; if (K.up()) { await B.gate(); if (dead()) return; cmd.innerHTML = '<div class="hd"><span class="grow">今だ！ みんなで こうげき！</span></div>'; await T.wait(1200); } continue; }
           asking = true; var r = await X.quiz(cmd); if (dead()) return; asking = false; if (r) did++; if (ended) return finish(); if (!r) continue; X.live({ k: 'kyo', t: Date.now() });
           var p = r.pts; if (K.answer(p) < 0) break; Q.push({ k: 'hit', i: at, p: p }); settle(); tell(); cmd.innerHTML = '<div class="hd"><span class="grow">' + (p ? 'こうげきだ！' : 'だいじょうぶ、次もいっしょに！') + '</span></div>'; await T.wait(1000);
         }
       }
       async function finish() {
-        if (G.fin) return; G.fin = 1; OVER[m.g] = 1; tell(); hud(); cmd.innerHTML = '<div class="hd"><span class="grow">みんなで たおした！</span></div>'; X.unlive(); var c = X.done(did + K.a[H.id].reduce(function (a, b) { return a + b; }, 0), m.g); X.quit(null); root.Bgm.play('win'); if (Yomi.auto) Yomi.say('みんなで たおした！ やったね！');
-        var i = await X.ask('<b>みんなで たおした！</b><div class="ky-w">' + m.who.map(function (w, i) { return '<span>' + '<img class="' + (pal[i].flip ? 'fl' : '') + '" src="' + pal[i].joy + '" alt=""></span>'; }).join('') + '</div>' + (c ? X.coins('＋' + c) : '<div class="sub">今日のコインは、もう終わり</div>'), ['もう1回', X.boken() + '冒険へもどる'], 'nw'); if (dead()) return; if (i === 1) close(); await X.grew(); close(); if (i === 0) X.again(); else X.back();
+        if (G.fin) return; G.fin = 1; B.close(); OVER[m.g] = 1; tell(); hud(); cmd.innerHTML = '<div class="hd"><span class="grow">みんなで たおした！</span></div>'; X.unlive(); var c = X.done(did + K.a[H.id].reduce(function (a, b) { return a + b; }, 0), m.g); X.quit(null); root.Bgm.play('win'); if (Yomi.auto) Yomi.say(K.o ? 'みんなで たおした！ やったね！ さっきの バリア、どうやって あけたの？ みんなで はなしてみてね。' : 'みんなで たおした！ やったね！');
+        var i = await X.ask('<b>みんなで たおした！</b>' + (K.o ? '<div class="koe-f">さっきの バリア、どうやって あけたの？</div>' : '') + '<div class="ky-w">' + m.who.map(function (w, i) { return '<span>' + '<img class="' + (pal[i].flip ? 'fl' : '') + '" src="' + pal[i].joy + '" alt=""></span>'; }).join('') + '</div>' + (c ? X.coins('＋' + c) : '<div class="sub">今日のコインは、もう終わり</div>'), ['もう1回', X.boken() + '冒険へもどる'], 'nw'); if (dead()) return; if (i === 1) close(); await X.grew(); close(); if (i === 0) X.again(); else X.back();
       }
       loop();
     }

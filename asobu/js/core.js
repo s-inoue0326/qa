@@ -153,6 +153,9 @@
     C.chikaGem = function (s, B) { if (!B || !(B.n > 0) || B.over) throw new Error('といていない'); var l = R.soto.chika, t = s.tochi = s.tochi || {}, z = l[(t.gn || 0) % l.length]; B.over = 'win'; t.gn = (t.gn || 0) + 1; return sotoPut(s, z, z.n); };
     // 海の底の貝（tochi/umi.js）。B＝その貝に出した問題の記録。同じ貝は 1日1回
     C.umiGem = function (s, B, i, day) { if (!B || !(B.n > 0) || B.over) throw new Error('といていない'); var t = s.tochi = s.tochi || {}, k = t.k && t.k.d === day ? t.k : { d: day, l: [] }, l = R.soto.umi, z = l[(t.kn || 0) % l.length]; if (k.l.indexOf(i) >= 0) return null; B.over = 'win'; k.l.push(i); t.k = k; t.kn = (t.kn || 0) + 1; return sotoPut(s, z, z.n); };
+    // 旅先の土地（tochi/yuku.js）の材料。B＝その光る物に出した問題の記録。k・n は土地の決まりから（多すぎる数は 止める）。gift＝その日に1問でも解いて帰った時の おみやげ（1日1回は yuku.js が見る）
+    C.tabiGem = function (s, B, k, n) { if (!B || !(B.n > 0) || B.over) throw new Error('といていない'); B.over = 'win'; return C.tabiGift(s, k, n); };
+    C.tabiGift = function (s, k, n) { s.zai = s.zai || {}; n = Math.max(0, Math.min(30, n | 0)); s.zai[k] = (s.zai[k] || 0) + n; return { k: k, n: n }; };
     C.sotoWin = function (s, b) { return sotoPut(s, R.soto.gift[b], R.soto.win); };
     // 外の世界で その場の戦いに勝った（tochi.js の fight）。B＝その相手に出した問題の記録（eg は eggMark、n は解いた数）。1問も解いていなければ 何も渡さない。冒険の戦いより短いので、コインと石は R.soto.ko 倍
     C.sotoKo = function (s, b, id, B, day) {
@@ -417,11 +420,12 @@
       if (/読み|よみ|漢字|かん字|ひらがな|カタカナ|言葉|ことば|文の|送りがな/.test(q)) return 'kk'; if (/^[^0-9]{0,2}[0-9]/.test(v) || /[＋−×÷=＝]/.test(q)) return 'ma'; if (/^[a-zA-Z ]+$/.test(v)) return 'en'; return 'etc';
     };
     // r.mita＝漢字を、お手本を見て書いた：まちがいにはしないが、「1回目で正解」（z.r・コイン・ボスの扉・正解の数）には数えない。z.v＝見て終えた日。今日の宿題からは外れ、次の日にもう一度出る
+    // z.c＝そのまちがいを「今日の分」（s.ow）に入れた日。印は問題ごとに1つ。同じまちがいの続きを、レースの1人用・1台の対戦・冒険の どこで何度解き直しても、2回は入れない（新しく まちがえて もどった時に消える）
     C.packDone = function (s, r, day) {
       var mi = r.quit ? 0 : C.mitaOf(s, r.k, day); if (mi) { C.mitaSet(s, r.k, day, 2); if (r.right) { r.mita = 1; r.mite = mi === 1; } }   // mite＝見てから、初めて解いた（遊ぶ前のメダルを付けない。やり直しで見ずに書けたら付く）
       var now = C.owNow(s, day).some(function (q) { return 'pk|' + r.k === C.owKey(q); }), P = s.pack = s.pack || { g: 0, st: {} }, a = r.k.split(':'), S = P.st[a[0]] = P.st[a[0]] || {}, z = S[a[1]] = S[a[1]] || { r: 0, d: '', n: 0, w: 0 }, again = z.d === day, old = !!z.d && !again, d = C.quizDay(s, day), e = Math.round(R.learn.exp * (r.right ? 1 : R.learn.fixed) * (again ? R.learn.easy : 1));
-      if (r.cnt) { delete s.pend; z.q = 0; z.d = day; if (now || s.ow.k !== 'pk') C.owAdd(s, 'pk|' + r.k, false, day); T.gain(s.hero, e); return e; }   // まちがいは もう数えてある（途中で もどった問題の続き。ui.js）
-      sodate(s, C.packSub(r.k), r, day, !!z.m && z.m !== day && !z.r, old); C.solved(s, r, day); delete s.pend; z.n++; if (r.right) { if (!r.mita && z.m !== day && (!z.r || !again)) { z.r++; s.coin += R.pack.coin; r.coin = R.pack.coin; } } else { z.w++; z.r = 0; z.m = day; } z.q = r.quit ? 1 : 0; z.d = day; if (r.mita) z.v = day; if (!r.quit && (now || s.ow.k !== 'pk')) C.owAdd(s, 'pk|' + r.k, r.right, day); paperStep(s, r, day, !now, old);
+      if (r.cnt) { delete s.pend; z.q = 0; z.d = day; if (z.c !== day && (now || s.ow.k !== 'pk')) C.owAdd(s, 'pk|' + r.k, false, day); z.c = day; T.gain(s.hero, e); return e; }   // まちがいは もう数えてある（途中で もどった問題の続き。ui.js）
+      sodate(s, C.packSub(r.k), r, day, !!z.m && z.m !== day && !z.r, old); C.solved(s, r, day); delete s.pend; z.n++; if (r.right) { if (!r.mita && z.m !== day && (!z.r || !again)) { z.r++; s.coin += R.pack.coin; r.coin = R.pack.coin; } } else { z.w++; z.r = 0; z.m = day; if (r.quit) delete z.c; else z.c = day; } z.q = r.quit ? 1 : 0; z.d = day; if (r.mita) z.v = day; if (!r.quit && (now || s.ow.k !== 'pk')) C.owAdd(s, 'pk|' + r.k, r.right, day); paperStep(s, r, day, !now, old);
       if (C.kamiOn(s) && !r.hasty && !r.early) { var px = !r.like && (C.packs ? C.packs() : []).filter(function (x) { return x.id === a[0]; })[0]; FU.math(s, r.like || px && px.q[a[1]] && px.q[a[1]][0], r.right && !r.hint && !r.quit, day); }   // 種類ごとの「できた」（fuku.js）
       d.sn = (d.sn || 0) + 1; d.sok = (d.sok || 0) + (r.right && !r.mita ? 1 : 0); d.sec += r.sec || 0; T.gain(s.hero, e); T.fuseAdd(s.hero, { right: r.right, quit: r.quit }); KR.log(s, r, day, R.karuku); return e;
     };
