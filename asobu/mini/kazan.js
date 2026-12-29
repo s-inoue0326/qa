@@ -76,7 +76,7 @@
     // ---------------- しかけ ----------------
     var BG = A.keep(new T3.CylinderGeometry(0.75, 0.75, 30, 10, 1, true)), BM = A.keep(new T3.MeshBasicMaterial({ color: '#fff06a', transparent: true, opacity: 0.42, depthWrite: false, side: T3.DoubleSide, fog: false })), CG = A.keep(new T3.ConeGeometry(0.62, 1.1, 4)), CM = A.keep(new T3.MeshBasicMaterial({ color: '#3f78ff', fog: false })), SG = A.keep(new T3.CircleGeometry(1, 20)), SM = A.keep(new T3.MeshBasicMaterial({ color: '#1a1020', transparent: true, opacity: 0.55, depthWrite: false })), cone = null; CG.rotateX(Math.PI); SG.rotateX(-Math.PI / 2);
     var YM = A.keep(X.mat.clone()); YM.transparent = true; YM.opacity = 0.3; YM.depthWrite = false;   // 中に入った時の 屋根：すけて 自分が見える
-    var kid = function () { return S.lv === 'k' || S.lv === 'a'; }, wa = root.ShimaWa(A);
+    var kid = function () { return S.lv === 'k' || S.lv === 'a'; }, wa = root.ShimaWa(A, free);
     function setup(w, q) {
       W = w; p = q; ck = [p.x, p.y, p.z]; burn = 0; w.tm = 0; w.rk = []; w.rt = 2.5; w.fz = 0; w.cool = 0; var Q = w.q; if (!box.isConnected) X.hud.appendChild(box);
       Object.keys(SEEDS).forEach(function (k) { if (!(k === 'namae' && !Q.na.ok || k === 'karui' && !Q.ka.ok || k === 'junban' && Q.ju.n < 4 || k === 'kakou')) seed(k); });
@@ -136,7 +136,7 @@
     }
     function ju(k, i) {
       var Q = W.q.ju; if (k < Q.n || Q.n > 3) return; if (k > Q.n) return no('junban', 'これは もっと 後《あと》。' + (Q.n ? '「' + C.JU[Q.n - 1][0] + '」の すぐ 次《つぎ》は どれかな' : 'はじめは、マグマが まだ 地面《じめん》の 下《した》に いる 絵《え》だよ'), 'これは もっと あと。ひかる はしらの えだよ', 'j' + Q.n + k);
-      num(W, k, i); Q.n++; W.tm = 0; W.q.miss.junban = 0; X.tone([523, 587, 659, 784][k], 0.3, 0.14, 'triangle'); X.burst(XS[i], 14, -25.4, 18, 4); A.save(); if (Q.n < 4) { if (X.small) X.later(function () { X.quiet(); X.read(); }, 350); else tell((k + 1) + 'ばんめ、' + C.JU[k][0], 4); return; } yes('junban', C.GOT.junban, C.GOTK.junban); akeru(W.dr[1]); seed('junban', true); A.save();
+      num(W, k, i); Q.n++; W.tm = 0; W.q.miss.junban = 0; X.tone([523, 587, 659, 784][k], 0.3, 0.14, 'triangle'); X.burst(XS[i], 14, -25.4, 18, 4); A.save(); if (Q.n < 4) { if (X.small) X.later(function () { wa.read(); }, 350); else tell((k + 1) + 'ばんめ、' + C.JU[k][0], 4); return; } yes('junban', C.GOT.junban, C.GOTK.junban); akeru(W.dr[1]); seed('junban', true); A.save();
     }
     // 4 水を かける
     var MI = [[10, 8.5], [8.5, 5.25], [5.25, 2]];   // 1回目を短く：残りを とびこえられないように
@@ -197,7 +197,7 @@
       if (W.last !== o) { var f = W.last; W.tm = 0; W.last = o; if (f && W.found[f.k] && C.GOT[f.k] && ['kuro', 'funseki'].indexOf(f.k) >= 0) tell(kid() ? C.GOTK[f.k] : C.GOT[f.k], 9); else if (X.small) say1(o, 2600); box.classList.remove('nw'); void box.offsetWidth; box.classList.add('nw'); }
       W.tm += dt; look(o); sink(dt); funseki(dt); if (touch(dt)) return true; wa.tick(dt, p, pad, function (b) { return b.of === o.k && !done(o.k) && !(b.of === 'karui' && W.q.ka.d[b.id]) && !(b.of === 'junban' && b.id < W.q.ju.n); }); return false;
     }
-    function say1(o, ms) { var w = W; X.later(function () { if (W === w && cur() === o && A.mode === 'play') { X.quiet(); X.read(); } }, ms); }
+    function say1(o, ms) { var w = W; X.later(function () { if (W === w && cur() === o && A.mode === 'play') { wa.read(); } }, ms); }
     function spin(dt, t) {
       var on = A.mode === 'play', o = on ? cur() : null, b = o && hlp(o), at = A.cm && A.cm.at; if (A.mode === 'menu' && at) { at.y = 22; at.z = -14; }   // 山の中が うつらないように、上から見る
       box.hidden = !on || !o; yane(); mg.tick(dt, A.low > 1 ? null : X.dot, on ? p : null); W.beam.visible = cone.visible = !!b; W.fd.forEach(function (f) { f.s.visible = f.k === 'namae' ? W.zone === 'namae' || W.kt && W.last && W.last.k === 'namae' && p.z > 15 : p && p.z < 0.5 && p.z > -20 && !!(W.q.ka.d[f.k] || W.q.ka.ok); });
@@ -205,12 +205,13 @@
       if (!X.still && !A.low && Math.random() < dt * 5) X.dot((Math.random() - 0.5) * 10, 22, -70 + Math.random() * 3, 0.5, 2.4, 0, 0.9, Math.random() < 0.5 ? '#a89ca6' : '#c9bfc6', 3.5, -0.1);
     }
     function yane() { W.yn.forEach(function (o) { var a = p && Math.abs(p.x - o.r[0]) < 3.6 && p.z < o.r[2] + 2 && p.z > o.r[2] - 6; o.m.material = a ? YM : X.mat; }); }
+    function free() { return !!(W && cur() && !A.busy && !wa.yomu() && !(p.ride && p.ride.f) && !p.ride && !burn && !(W.zone === 'funseki' && !W.found.funseki && !safe(p.x, p.z)) && !(W.rk && W.rk.length)); }   // 「問題の間」（js/aida.js）が問題を出してよい時か。説明を読んでいる間・答えの台の上・たねが出る前は 出さない。マグマの上の岩・ふん石の中も 出さない
     function hand() { if (W.zone === 'hiyasu' && !done('hiyasu') && Math.hypot(p.x - TK[0], p.z - TK[2]) < 3.2) { var e = X.el.querySelector('.ar-a'); return e ? { k: 'atk', el: e, say: '青《あお》い ボタンで たたこう' } : null; } return W.zone === 'kakou' ? undefined : null; }
     function say() { var o = cur(); if (!o) return 'ぜんぶ みつけた！'; var l = lead(o); return (l[0] + '。' + l[1] + '。').replace(/<[^>]*>/g, '').replace('？。', '？ '); }
     function Z(z0, z1, pitch, dist, x) { return { in: function () { return p.z < z1 && p.z > z0; }, aim: Object.assign({ yaw: 0, pitch: pitch, dist: dist }, x || {}) }; }
     var zones = { kuro: Z(25.6, 38.5, 0.72, 9.5), namae: Z(15, 21.8, 0.42, 9.5, { nar: 2 }), hiyasu: Z(1.6, 12.9, 0.55, 10), karui: Z(-16, 0, 0.42, 9.5, { nar: 2 }), junban: Z(-27, -20.2, 0.42, 9.5, { nar: 2 }), funseki: Z(ZF[0], ZF[1], 0.62, 10.5), kakou: Z(-63, -49, 0.62, 10.5) };
     // 宝箱を置かない所：溶岩や とびらの 向こう・答える台の まわり・噴石の道・道の まん中
     function off(x, z) { return sect(z) !== sect(p.z) || Math.abs(x) > 6.8 || z > 14 && z < 19.5 || z < -2.6 && z > -9 || z < -22 && z > ZF[0] || Math.abs(x) < 2.2; }
-    return { ids: C.ID, puz: C.PUZ, gen: C.make, build: build, setup: setup, zones: zones, guide: function () { return ''; }, go: {}, tick: tick, spin: spin, hand: hand, say: say, cur: cur, goal: goal, done: done, off: off, spot: function () { return p.z < ZF[0] - 0.6 && p.z > -50 && p.on && W.found.funseki ? [-4.8, -46] : null; }, foes: [{ id: 'n1', k: 'netutu', x: -4, z: 43, r: 2.5, big: 1 }, { id: 'n2', k: 'netutu', x: -5, z: -18, r: 1.6 }, { id: 'n3', k: 'netutu', x: 5, z: -48, r: 2 }], C: C, XS: XS, mg: mg, end: function () { mg.free(); X.el.classList.remove('mi-nh', 'mi-ks', 'mi-kz'); X.el.style.removeProperty('--qb'); } };
+    return { ids: C.ID, puz: C.PUZ, gen: C.make, build: build, setup: setup, zones: zones, guide: function () { return ''; }, go: {}, tick: tick, spin: spin, free: free, hand: hand, say: say, cur: cur, goal: goal, done: done, off: off, spot: function () { return p.z < ZF[0] - 0.6 && p.z > -50 && p.on && W.found.funseki ? [-4.8, -46] : null; }, foes: [{ id: 'n1', k: 'netutu', x: -4, z: 43, r: 2.5, big: 1 }, { id: 'n2', k: 'netutu', x: -5, z: -18, r: 1.6 }, { id: 'n3', k: 'netutu', x: 5, z: -48, r: 2 }], C: C, XS: XS, mg: mg, end: function () { wa.end(); mg.free(); X.el.classList.remove('mi-nh', 'mi-ks', 'mi-kz'); X.el.style.removeProperty('--qb'); } };
   }
 })(window);

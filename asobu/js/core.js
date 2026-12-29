@@ -54,6 +54,8 @@
     // たまごから生まれる子（rules.json の egg.list）。しんかすると つよくなり、合体できる
     C.isKid = function (id) { return !!G.find(R.egg.list, id); };
     C.isPet = function (id) { return !!G.find(A.starters, id); };                                     // はじめの仲間（town.json の starters）
+    // もらえる子（rules.json の egg.list の gift）：たまごからも草むらからも出ない。その事をした時（gift の言葉。'shin'＝新幹線に乗った）に、1回だけ仲間になる。仲間になった子の id か ''
+    C.morau = function (s, k) { var x = R.egg.list.filter(function (e) { return e.gift === k; })[0]; if (!x || s.friends.indexOf(x.id) >= 0) return ''; s.friends.push(x.id); s.met[x.id] = 1; news(s, 'gift', x.id); return x.id; };
     C.evolves = function (id) { return C.isKid(id) || C.isPet(id); };                                 // 2回進化する子。決まり（問題数・日数・強さ）は、たまごの子と同じ
     C.stage = function (s, id) { return C.evolves(id) ? T.stage(s.hero, id) : 0; };                  // 姿 1〜3。進化しない子は 0
     C.fuseKid = function (s, id) { return C.isKid(id) && !!G.find(R.fuse.list, id) && T.fuseKid(s.hero, id); };                   // 合体できる姿か
