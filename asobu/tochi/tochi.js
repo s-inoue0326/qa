@@ -423,7 +423,7 @@
       var q = A.player, w = root.Aruku3D.B.w, m = A.cam.dir(A.pad.x, A.pad.y), L = Math.hypot(m.x, m.z) || 1, y = Math.floor(q.y + 0.1), out = null, T = function (x, z, k) { return W.solidAt(x, y + k, z); };
       [[Math.sign(m.x), 0, Math.abs(m.x)], [0, Math.sign(m.z), Math.abs(m.z)]].sort(function (a, b) { return b[2] - a[2]; }).some(function (d) {
         /* ななめ：進む向きの半分より弱い時は、強い方の向きが 壁でふさがっていて、こちらへしか進めない時だけ（せまい通路） */
-        var o1 = d[0] ? [0, Math.sign(m.z)] : [Math.sign(m.x), 0]; if (d[2] / L < 0.3 || d[2] / L < 0.5 && q.free(q.x + o1[0] * 0.12, q.y + 0.02, q.z + o1[1] * 0.12)) return false; var c = d[0] ? q.x : q.z, s = d[0] || d[1], f = Math.floor(c + s * (w + 0.12)); if (f === Math.floor(c + s * (w - 0.001))) return false;
+        var o1 = d[0] ? [0, Math.sign(m.z)] : [Math.sign(m.x), 0]; if (d[2] / L < 0.3 || d[2] / L < 0.5 && q.free(q.x + o1[0] * 0.12, q.y, q.z + o1[1] * 0.12)) return false; var c = d[0] ? q.x : q.z, s = d[0] || d[1], f = Math.floor(c + s * (w + 0.12)); if (f === Math.floor(c + s * (w - 0.001))) return false;
         var l = cols(d[0] ? q.z : q.x).map(function (k) { return d[0] ? [f, k] : [k, f]; }); if (!l.some(function (k) { return T(k[0], k[1], 0); }) || l.some(function (k) { return T(k[0], k[1], 1); })) return false; out = { d: d, l: l, k: l.join('/') + '/' + y }; return true;
       }); return out;
     }
