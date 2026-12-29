@@ -1,6 +1,6 @@
 // 旅を1本につなぐ：駅（出会い→新幹線→栃木→帰り）と 空港（飛行機→タイ→帰り）。家の側は opt.eki・opt.ekiTick・opt.kuko・opt.tabi にわたすだけ
 //  var g = TochiGo.make({ d: 記録（save の中の1つの入れ物、そのまま書きかえる）, save: function () {}, now: Date.now, day: 'YYYY-MM-DD' を返す関数, part: norimono.glb の部品, ekiAt・kukoAt: 駅と空港で ロボットが立つ所 [x,y,z,向き], small, still, F, say, noru: 乗り物の画面を入れる要素 })
-//  記録 d＝{ ok 仲間か, n:{ 行き先: 行った回数 }, t:{ 日: { 場面: 秒 } }, h:{ 方角: [正解, まちがい] }, a:{ 方角: 前に聞いた日 } }。場面＝densha・tochigi・hikouki・tai（遊んだ時間を 場面ごとに見て、何を楽しんだかを知るため。40日分まで）
+//  記録 d＝{ ok 仲間か, n:{ 行き先: 行った回数 }, t:{ 日: { 場面: 秒 } }, h:{ 方角・tai（タイは どこ？）: [正解, まちがい] }, a:{ 方角・tai: 前に聞いた日 } }。場面＝densha・tochigi・hikouki・tai（遊んだ時間を 場面ごとに見て、何を楽しんだかを知るため。40日分まで）
 (function (root) {
   'use strict';
   function make(o) {
@@ -9,7 +9,7 @@
     function koe(s) { var Y = root.Yomi; if (Y && Y.ok && Y.ok()) Y.say(s.replace(/<[^>]*>/g, ' ').replace(/[一-龥々]+《([^》]+)》/g, '$1')); }   // 乗り物の中の案内は、どの子にも 声で（手がふさがっていて 字を読めない）
     function noru(kind, to, ctx) { var a = { el: o.noru, ren: ctx.ren, canvas: ctx.ren && ctx.ren.domElement, to: to, part: o.part, still: o.still, small: o.small, F: o.F, say: koe, snd: ctx.snd, day: !(ctx.V && ctx.V.isDay === false) }, land = kind === 'densha' ? 'tochigi' : 'tai';
       if (kind === 'densha') { var hk = to === 'ie' ? 'minami' : 'kita'; a.toi = d.n[land] > (to === 'ie' ? 1 : 0) && d.a[hk] !== o.day(); return root.TochiTetsu.ride(a).then(function (r) { if (r.toi) { d.a[hk] = o.day(); var h = d.h[hk] = d.h[hk] || [0, 0]; h[r.miss ? 1 : 0]++; } add('densha', r.sec); }); }
-      a.again = !!d.n[land]; return root.TochiTobu.fly(a).then(function (r) { add('hikouki', r.sec); }); }
+      a.again = !!d.n[land]; a.toi = to !== 'ie' && !!d.n.tai && d.a.tai !== o.day() && !(d.t[o.day()] || {}).tai; return root.TochiTobu.fly(a).then(function (r) { if (r.toi) { d.a.tai = o.day(); var h = d.h.tai = d.h.tai || [0, 0]; h[r.miss ? 1 : 0]++; } add('hikouki', r.sec); }); }
     // 家の側（tabi・walk・deep）。家をとじた後に 新しい家が開いていても、その家を動かさないように、作った時の家だけを使う（Fable 12-29：飛行機の間に ホームを押すと、次に開いた家から 急にタイへ飛んだ）
     function ie() { return stop ? null : o.home || root.Tochi && root.Tochi.now || null; }
     // 行って帰るまでで 1つの約束。とちゅうで失敗しても、かならず 家へもどす
