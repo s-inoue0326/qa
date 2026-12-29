@@ -15,7 +15,8 @@
   }
   LAND.tochigi = {
     id: 'tochigi', n: '栃木県《とちぎけん》・大谷《おおや》', at: [15.5, B, 25.5, 0], back: [15.5, 29.5, 1.3], ore: 'oya', per: 20, n1: 6, gift: { k: 'oya', n: 10 }, cave: true,
-    KIKAI: [24, B, 24],                                                         // 石切り機を置く所（床の上）
+    oreAt: [[8, B + 1, 24], [7, B, 24], [10, B + 1, 26], [13, B + 1, 4], [18, B + 1, 4], [20, B + 1, 21]],   // 石切り場の面（どれも 手前が あいている）
+    tick: function (dt, ctx) { kikai(this, dt, ctx); }, onOre: function (ctx, p) { this.go = { p: p, t: 0 }; if (ctx.snd) ctx.snd('put'); }, close: function () { end(this); },
     fill: function (W, C) {
       var o = kit(W, C), x, y, z, h; o.box(0, 0, 0, 31, B - 1, 31, 'oya');
       for (z = 0; z < 32; z++) for (x = 0; x < 32; x++) { h = wall(x, z); if (h) o.box(x, B, z, x, B + h - 1, z, 'oya'); else if ((x + z) % 7 === 0 && h2(x, z) > 0.7) o.set(x, B - 1, z, 'ishidatami'); }
@@ -36,6 +37,8 @@
   function river(z) { return 24 + Math.round(Math.sin(z * 0.35) * 1.4); }
   LAND.tai = {
     id: 'tai', n: 'タイ', at: [15.5, B, 26.5, 0], back: [15.5, 30.2, 1.3], ore: 'gomu', per: 10, n1: 6, gift: { k: 'gomu', n: 5 }, cave: false, sky: '#8fdcff', TREE: TREE,
+    oreAt: [0, 2, 5, 9, 12, 14].map(function (i) { return [TREE[i][0], B + 1, TREE[i][1]]; }),   // ゴムの木のみき（手のとどく高さ）
+    tick: function (dt, ctx) { siru(this, dt, ctx); }, onOre: function (ctx, p) { this.go = { p: p, t: 0 }; if (ctx.snd) ctx.snd('put'); }, close: function () { end(this); },
     fill: function (W, C) {
       var o = kit(W, C), x, z, i; o.box(0, 0, 0, 31, 0, 31, 'tsuchi'); o.box(0, 1, 0, 31, 1, 31, 'kusa');
       for (z = 22; z < 32; z++) for (x = 0; x < 32; x++) { var r = Math.abs(z - river(x)); if (x < 13 || x > 18) { if (r < 1) { o.set(x, 1, z, 'mizu'); o.set(x, 0, z, 'suna'); } } }
@@ -50,5 +53,20 @@
       [[2, 28], [6, 30], [26, 29], [29, 27], [9, 27], [22, 28]].forEach(function (p) { if (!W.id(p[0], B, p[1]) && W.info(p[0], 1, p[1]).k === 'kusa') o.set(p[0], B, p[1], 'yashi'); }); o.end();
     }
   };
+
+  // ---- 動く物：正解した時だけ 動く（石切り機＝丸い のこぎりが 石の面を切る、ゴム＝みきの きずから 白いしるが うつわへ） ----
+  function mk(L, ctx) { var T3 = ctx.T3, own = [], g = new T3.Group(), box = new T3.BoxGeometry(1, 1, 1); own.push(box); ctx.scene.add(g); L.o = { g: g, own: own, box: function (c, x, y, z, w, h, d) { var m = new T3.MeshLambertMaterial({ color: c }), e = new T3.Mesh(box, m); own.push(m); e.position.set(x, y, z); e.scale.set(w, h, d); g.add(e); return e; } }; return L.o; }
+  function end(L) { if (!L.o) return; if (L.o.g.parent) L.o.g.parent.remove(L.o.g); L.o.own.forEach(function (x) { x.dispose(); }); L.o = L.go = null; }
+  function front(W, p) { var d = [[0, 1], [1, 0], [-1, 0], [0, -1]].filter(function (d) { return !W.id(p[0] + d[0], p[1], p[2] + d[1]) && !W.id(p[0] + d[0] * 2, p[1], p[2] + d[1] * 2); })[0]; return d || [0, 1]; }   // 手前の あいている向き
+  function kikai(L, dt, ctx) {
+    var o = L.o, T3 = ctx.T3, i; if (!o) { o = mk(L, ctx); o.box('#4a4f6a', 0, 0.18, 0, 1.5, 0.22, 1.1); [[-0.55, 0.4], [0.55, 0.4], [-0.55, -0.4], [0.55, -0.4]].forEach(function (q) { o.box('#2b2340', q[0], 0.12, q[1], 0.26, 0.26, 0.2); }); o.box('#ffb02e', 0, 0.62, -0.18, 1.2, 0.68, 0.62); o.box('#2b2340', 0, 0.98, -0.18, 0.9, 0.1, 0.44); o.box('#ffb02e', 0, 0.95, 0.32, 0.24, 0.2, 0.7);
+      o.saw = new T3.Group(); for (i = 0; i < 4; i++) { var e = o.box('#cfd6e4', 0, 0, 0, 0.09, 0.86, 0.32); e.rotation.x = i * Math.PI / 4; o.saw.add(e); } var c = o.box('#ff6f4a', 0, 0, 0, 0.14, 0.2, 0.2); o.saw.add(c); o.saw.position.set(0, 0.95, 0.72); o.g.add(o.saw); o.g.position.set(24.5, B, 21.5); o.g.rotation.y = -0.7; }
+    var G = L.go; if (!G) return; if (!G.f) { G.f = front(ctx.W, G.p); G.home = [24.5, B, 21.5, -0.7]; } G.t += dt; var t = G.t, a = Math.atan2(-G.f[0], -G.f[1]), n = t < 1.5 ? 1 : 0;   // 石の前へ あらわれて 切り、終わったら もとの場所へ
+    if (n) { o.g.position.set(G.p[0] + 0.5 + G.f[0] * (1.55 - Math.min(0.3, t * 0.3)), G.p[1] - (G.p[1] > B ? 0.45 : 0.4), G.p[2] + 0.5 + G.f[1] * (1.55 - Math.min(0.3, t * 0.3))); o.g.rotation.y = a; o.saw.rotation.x += dt * 22; o.saw.position.y = 0.95 + Math.sin(t * 4) * 0.18; } else { o.g.position.set(G.home[0], G.home[1], G.home[2]); o.g.rotation.y = G.home[3]; L.go = null; }
+  }
+  function siru(L, dt, ctx) {
+    var o = L.o; if (!o) { o = mk(L, ctx); o.cup = {}; L.oreAt.forEach(function (p) { var f = front(ctx.W, p), x = p[0] + 0.5 + f[0] * 0.56, z = p[2] + 0.5 + f[1] * 0.56, s = f[0] ? 1 : 0, c = o.box('#7a4a28', x + f[0] * 0.14, p[1] - 0.05, z + f[1] * 0.14, 0.34, 0.2, 0.34), k = o.box('#fffdf4', x + f[0] * 0.14, p[1] + 0.04, z + f[1] * 0.14, 0.26, 0.06, 0.26), l = o.box('#fffdf4', x - f[0] * 0.03, p[1] + 0.38, z - f[1] * 0.03, s ? 0.04 : 0.1, 0.7, s ? 0.1 : 0.04); o.cup[p.join()] = { m: k, l: l, y: p[1] + 0.73, c: c }; }); }
+    var G = L.go, c; if (!G) return; c = o.cup[G.p.join()]; G.t += dt; if (c) { var u = Math.min(1, G.t / 0.6), v = Math.max(0, Math.min(1, (G.t - 0.5) / 0.9)); c.l.scale.y = 0.05 + 0.65 * u; c.l.position.y = c.y - c.l.scale.y / 2; c.m.scale.y = 0.06 + 0.14 * v; c.m.position.y = G.p[1] + 0.01 + c.m.scale.y / 2; } if (G.t > 1.6 || !c) L.go = null;
+  }
   root.TochiTabi = { LAND: LAND }; if (typeof module !== 'undefined' && module.exports) module.exports = root.TochiTabi;
 })(typeof window !== 'undefined' ? window : globalThis);

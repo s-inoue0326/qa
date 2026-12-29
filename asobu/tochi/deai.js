@@ -1,6 +1,6 @@
 // 駅での出会い：胸に四角い穴のあいた レールルが 駅のベンチの横に すわっている。ブロックを1つ はめると 立ち上がって 仲間になる（本人 12-29「どこかで仲間になる」「ぴょこって出てきて変」→ ずっと同じ場所にいて、見ている前で 立ち上がる）
 //  問題は出さない。1回だけ（済んだ子には はじめから 立った姿で出す）。持っているブロックは へらさない（はめる「こころの ブロック」は 足もとに 落ちている）
-//  var d = TochiDeai.make({ T3, scene, mat 頂点の色の材, part: norimono.glb の部品, x, y, z, ry, ok: もう仲間か, still, snd, msg(文, 秒), on: function () { 仲間になった } })
+//  var d = TochiDeai.make({ T3, scene, part: norimono.glb の部品, x, y, z, ry, ok: もう仲間か, still, snd, msg(文, 秒), on: function () { 仲間になった } })
 //  d.tick(dt, { x, z })＝毎コマ。d.near＝話せる近さ（家の側が「たたく」の絵を 手に変える）、d.act()＝押した時（true＝受け取った）、d.ok、d.close()
 (function (root) {
   'use strict';
@@ -9,8 +9,8 @@
   var MUNE = [0, 0.79, 0.16], ASHI = [0.95, 0.17, 1.15];                        // はめる所（すわった姿の胸の穴）、はじめに 落ちている所（足もと）
   function smooth(t) { return t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t); }
   function make(o) {
-    var T3 = o.T3, G = new T3.Group(), own = [], box = new T3.BoxGeometry(1, 1, 1), a = shape('reru_suwaru', SUWARU), b = shape('sinkansen_robo', TATSU), c = shape('reru_kokoro', [['#ffd34a', 0, -0.17, 0, 0.34, 0.34, 0.34]]), st = o.ok ? 'ok' : 'wait', t = 0, k = 0, said = false, d = { near: false, ok: !!o.ok, g: G, mune: MUNE };
-    own.push(box); function shape(n, l) { var g = new T3.Group(), p = o.part && o.part[n], e; if (p) { e = new T3.Mesh(p.g, o.mat); e.applyMatrix4(p.m); g.add(e); if (n === 'sinkansen_robo') ['arm_l', 'arm_r'].forEach(function (q, i) { var r = o.part['sinkansen_' + q]; if (!r) return; e = new T3.Mesh(r.g, o.mat); e.applyMatrix4(r.m); e.position.set(i ? -0.58 : 0.58, 1.62, 0); g.add(e); }); } else l.forEach(function (q) { var m = new T3.MeshLambertMaterial({ color: q[0] }); own.push(m); e = new T3.Mesh(box, m); e.position.set(q[1], q[2] + q[5] / 2, q[3]); e.scale.set(q[4], q[5], q[6]); g.add(e); }); G.add(g); return g; }
+    var T3 = o.T3, G = new T3.Group(), own = [], box = new T3.BoxGeometry(1, 1, 1), mat = o.mat || new T3.MeshLambertMaterial({ vertexColors: true }), a = shape('reru_suwaru', SUWARU), b = shape('sinkansen_robo', TATSU), c = shape('reru_kokoro', [['#ffd34a', 0, -0.17, 0, 0.34, 0.34, 0.34]]), st = o.ok ? 'ok' : 'wait', t = 0, k = 0, said = false, d = { near: false, ok: !!o.ok, g: G, mune: MUNE };
+    own.push(box); if (!o.mat) own.push(mat); function shape(n, l) { var g = new T3.Group(), p = o.part && o.part[n], e; if (p) { e = new T3.Mesh(p.g, mat); e.applyMatrix4(p.m); g.add(e); if (n === 'sinkansen_robo') ['arm_l', 'arm_r'].forEach(function (q, i) { var r = o.part['sinkansen_' + q]; if (!r) return; e = new T3.Mesh(r.g, mat); e.applyMatrix4(r.m); e.position.set(i ? -0.58 : 0.58, 1.62, 0); g.add(e); }); } else l.forEach(function (q) { var m = new T3.MeshLambertMaterial({ color: q[0] }); own.push(m); e = new T3.Mesh(box, m); e.position.set(q[1], q[2] + q[5] / 2, q[3]); e.scale.set(q[4], q[5], q[6]); g.add(e); }); G.add(g); return g; }
     G.position.set(o.x, o.y, o.z); G.rotation.y = o.ry || 0; o.scene.add(G); show();
     function show() { a.visible = st === 'wait' || st === 'fit'; b.visible = !a.visible; c.visible = a.visible; }
     function msg(s, sec) { if (o.msg) o.msg(s, sec); }
