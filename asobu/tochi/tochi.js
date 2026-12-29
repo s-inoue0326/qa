@@ -342,9 +342,16 @@
     }
     // ---- その場の戦い（本人 12-28「そのままだと戦わずに逃げて勉強にならない」）：選ぶ画面は出さない。「たたく」で まわりをたたき、番をしているモンスターに当たると 問題が1つ。答えるたびに体力がへる ----
     //  問題は材料集めと同じ物（opt.toi）。1回目で合うと2、後で合っても1へる。やめたら 何もへらず、相手もそのまま
+    // 地下の段を、押す順番や場所が ずれていても 越えられるように（先に とんで 後から倒す・少し手前で とぶ）：jw＝とぶを押してからの残り時間、ps＝段に当たったまま 押し続けた時間、hp＝天井をほった後、着地したら もう1回とぶ残り時間
+    var jw = 0, ps = 0, hp = 0, lx = 0, lz = 0;
+    function dan(dt) {
+      var q = A.player, go = Math.hypot(A.pad.x, A.pad.y) > 0.15, new1 = A.pad.jump && !jp, still = Math.hypot(q.x - lx, q.z - lz) < 0.6 * dt; lx = q.x; lz = q.z; jw = new1 ? 0.8 : Math.max(0, jw - dt); hp = Math.max(0, hp - dt);
+      if (deep !== 1 || $('.tc-ov')) { jw = ps = hp = 0; return; } if (!go) { ps = 0; return; } if (hp > 0 && q.on) { hp = 0; q.hop(11.2); return; } ps = still && q.on ? ps + dt : 0;
+      if ((jw > 0 || ps > 0.35) && head()) { if (jw > 0 && !new1) hp = 0.8; jw = ps = 0; }
+    }
     var jp = false, rare = 0, sw = 0, swT = 0, swR = null, swM = null, down1 = false, tapped = false;
     function strike(dt) {
-      swT = Math.max(0, swT - dt); var p = A.pad.act, on = p && !down1 || tapped; down1 = p; tapped = false; if (on && deep === 1 && !swT && !$('.tc-ov')) return dig1(); if (deep === 1 && A.pad.jump && !jp && !$('.tc-ov') && Math.hypot(A.pad.x, A.pad.y) > 0.15) head(); jp = A.pad.jump; if (!on || swT > 0 || NK && NK.busy || $('.tc-ov')) return; swT = 0.45; sw = 0.0001; snd('put');
+      swT = Math.max(0, swT - dt); var p = A.pad.act, on = p && !down1 || tapped; down1 = p; tapped = false; if (on && deep === 1 && !swT && !$('.tc-ov')) return dig1(); dan(dt); jp = A.pad.jump; if (!on || swT > 0 || NK && NK.busy || $('.tc-ov')) return; swT = 0.45; sw = 0.0001; snd('put');
       if (!swM) ring(); scene.add(swR);
       var f = !deep && SO && SO.out(A.player) && opt.soto.fight && !(UM && UM.on) ? SO.hit(A.player) : null; if (f) fight(f); else rustle();
     }
