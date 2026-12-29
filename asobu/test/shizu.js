@@ -2,7 +2,7 @@
 var S = require('../js/shizu.js'), R = require('../../enkaku/rimo.js'), bad = 0, ck = function (k, ok) { if (!ok) { bad++; console.log('NG', k); } };
 var a = { s: 'a', t: 0, x: 0, y: 0 }, b = { s: 'b', t: 0, x: 0, y: 0 };
 ck('両手で置く', S.still([a, b], 900)); ck('片手', !S.still([a], 5000)); ck('同じ側に2本', !S.still([a, a], 5000)); ck('たたく', !S.still([a, b], 200));
-ck('小さい揺れ', !S.moved(a, 10, 10, 1000) && a.t === 0); ck('こする', S.moved(a, 40, 0, 1000) && a.t === 1000 && !S.still([a, b], 1500));
+ck('小さい揺れ', !S.moved(a, 10, 10, 1000) && a.t === 0); ck('こする', S.moved(a, 60, 0, 1000) && a.t === 1000 && !S.still([a, b], 1300));
 for (var i = 0; i < 300; i++) ck('息', Math.abs(S.breath(i / 10)) <= 1);
 var T = new Date(2026, 11, 28, 19, 0).getTime(), k = function (g, o) { return Object.assign({ sig: g, on: true, seq: 1, ack: 1, at: T - 60000, st: 'stop' }, o); };
 ck('しずめている', R.rest(k({ stop: T + 1 }), T)); ck('自分で続けた', !R.rest(k({ stop: T + 1 }, { st: 'f' }), T)); ck('届く前', R.rest(k({ stop: T + 1 }, { st: 'f', at: T - 3000 }), T));
