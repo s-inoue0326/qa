@@ -154,7 +154,7 @@
       try { while ((r = await toi())) { all += r.n; snd(r.n ? 'get' : 'tap'); if (await ask((r.n ? 'ブロックが ' + r.n + 'こ ふえた！' : r.ok ? 'できたね！<br>同《おな》じ問題《もんだい》では、ふえないよ。' : '1回目《いっかいめ》で 合《あ》うと、' + opt.per + 'こ ふえるよ。') + '<br>いま ' + W.rest() + 'こ。', [['atsu', 'もう1問《いちもん》'], ['ok', 'おわり']], r.n ? prize({ k: C.BY[10].k, n: r.n }) : null) || dead) break; } } finally { going = false; } if (dead) return; if (all && mate) mate.joy = 2; need = 2;
     }
     function out() { ask('ブロックを 全部《ぜんぶ》 使《つか》ったよ。<br>問題《もんだい》を 1つ 解《と》くと、' + (opt.per || '') + 'こ ふえるよ。', [['atsu', '集《あつ》める'], ['ok', 'とじる']]).then(function (i) { if (!dead && !i) gather(); }); }
-    var AI = opt.aida && opt.aida('ie'), handT = 0; if (AI) AI.moratta = function () { if (opt.pool) RULE.pool = opt.pool(W.used()); marks(); };   // 問題の間（js/aida.js）：問題なしが90秒続くと、モンスターが1問を持って来る。handT＝ブロックを置いた・こわした直後は 待つ
+    var AI = opt.aida && opt.aida('ie'), handT = 0; if (AI) AI.basho = function () { return A ? { T3: T3, scene: A.scene, cam: A.camera, p: A.player, draw: A.draw } : null; }; if (AI) AI.moratta = function () { if (opt.pool) RULE.pool = opt.pool(W.used()); marks(); };   // 問題の間（js/aida.js）：問題なしが90秒続くと、モンスターが1問を持って来る。handT＝ブロックを置いた・こわした直後は 待つ
     function touch(px, py) {
       handT = 4;
       if (A && SO && !deep && !busy && !$('.tc-ov') && SO.hit(A.player)) { tapped = true; return; }   // 敵のそばでは、画面をさわっても たたく

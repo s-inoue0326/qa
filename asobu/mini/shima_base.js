@@ -94,7 +94,7 @@
     function kami(f, no) { if (asking) return; var w = W; asking = true; W.idle = 0; Promise.resolve().then(function () { return X.opt.kami({ id: D.id, stop: 'もどる' }); }).catch(function (e) { console.error(e); return null; }).then(function (a) { asking = false; if (ended || W !== w || mode !== 'play') return; if (a && a.quit) { X.tip(''); if (no) no(); } else f(a); }); }
     // 問題の間（js/aida.js、本人 2026-12-29「問題を解く機会が減ります」）：90秒 問題が無ければ、区切りのよい所で モンスターが1問 持って来る。出してよい時だけ free。乗り物や話の途中など 島ごとの条件は I.free（true＝出してよい）
     //  なぞの板の上では 出さない（おぼえている途中で 切れないように）。同じ なぞに 90秒より長くいて、立ち止まった時は 出す
-    var AI = X.opt.aida ? X.opt.aida(D.id) : null, zT = 0;
+    var AI = X.opt.aida ? X.opt.aida(D.id) : null, zT = 0; if (AI) AI.basho = function () { return p && W ? { T3: T3, scene: sc, cam: cam, p: p } : null; };
     function free(dt) { zT = W.zone ? zT + dt : 0; return count() < I.ids.length && p.on && (!p.ride || !!p.ride.still) && !dead && !busy && !asking && !W.room && !W.sb && !(HY && HY.open) && !(W.tk && W.tk.hurt()) && (!W.zone || zT > 90 && p.speed < 0.3) && !X.$('.mi-ov') && (!I.free || !!I.free()); }
     // A.toi(f, no)：進む所・もらう所で 1問。解き終わったら f()。出せる問題が無い時・答えたばかりの時は すぐ f()。「もどる」なら f は呼ばずに no()。5・6さいは 絵と声の問題、小学生は 紙の問題に なる
     function toi(f, no) { if (!AI) return f(); if (asking) return; var w = W; asking = true; W.idle = 0; Promise.resolve().then(AI.now).catch(function (e) { console.error(e); return null; }).then(function (a) { asking = false; if (ended || W !== w || mode !== 'play') return; if (a && a.quit) { if (no) no(); } else f(); }); }
