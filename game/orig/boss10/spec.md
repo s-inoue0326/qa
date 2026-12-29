@@ -33,4 +33,4 @@
 
 ## 流れ
 Astra3（Codex、本人PCのBlender）が作る → Claude（Opus 5.5 high）がレビュー → 差し戻し → 直した版を比較画像で本人へ → アプリへ。
-出力先（本人PC）：C:\Users\sinou\Documents\blender_compare\boss10\<id>\（<id>.glb・画像5枚・compare_<id>.png・make_<id>.py・report.md）。
+出力先（本人PC）：%USERPROFILE%\Documents\blender_compare\boss10\<id>\（<id>.glb・画像5枚・compare_<id>.png・make_<id>.py・report.md）。

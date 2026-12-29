@@ -6,7 +6,7 @@
 // ・受け口は、中継の リモコン.gs の enSig。鍵は ../hikae/ と同じ。b＝呼び鈴（ある時だけ）：親が押した時に鳴るだけの、中身の無い合図。鳴ったら、すぐ中継へ見に行く
 (function (root) {
   'use strict';
-  var KEY = 'kids_rimo', MIN = 60000, HARD = 3 * MIN, SOFT = 20000, DAY = 4;   // HARD＝戦い・問題・レース・ゲームセンターで、区切りが来なくても終わる長さ。SOFT＝そのほか（地図・家など、いつ止めても困らない所）。DAY＝終わりの画面が自動で消える、次の朝の時
+  var KEY = 'kids_rimo', MIN = 60000, HARD = 2.5 * MIN, LAST = 3 * MIN, SOFT = 20000, DAY = 4;   // HARD＝戦い・問題・レース・ゲームセンターで、区切りが来なくても終わる長さ（この後の、終わりの部屋の約30秒を入れて3分）。LAST＝最後の画面までの締め切り。SOFT＝そのほか（地図・家など、いつ止めても困らない所）。DAY＝終わりの画面が自動で消える、次の朝の時
   // 終わりの画面が消える時刻：その日の次の朝4時（つづけるを押し忘れても、次の日は遊べる）
   function morning(t) { var d = new Date(t); if (d.getHours() >= DAY) d.setDate(d.getDate() + 1); d.setHours(DAY, 0, 0, 0); return d.getTime(); }
   // いまの合図 g と時刻 t から、何をするか。{ stop: 止める時刻まで, over: 終わりの時刻を過ぎた時間（まだなら -1）, left: 残り, all: 全体 }
@@ -30,11 +30,16 @@
   function el(h) { var d = D.createElement('div'); d.innerHTML = h.trim(); return d.firstChild; }
   function night() { return !!(root.Yoru && root.Yoru.on()); }
   function say(t) { if (G.vol === 'off') return; if (root.Yomi && root.Yomi.say) root.Yomi.say(t, true); }   // さわっても切れない声で（本人 2026-12-29「急に終わって怒った」。1分前の知らせが、遊んでいる手で切れていた）
+  // 呼びに来た時の声（もうすぐ おしまい）。画面が変わったり、ほかの声が重なったりして切れたら、その声が終わってから もう一度言う。20秒まで
+  function call1(t) {
+    var till = Date.now() + 20000, now1 = function () { return [G.until, G.end, G.stop, G.say].join(); }, g0 = now1(); if (G.vol === 'off' || !root.Yomi || !root.Yomi.say) return;
+    (function go(n) { Promise.resolve(root.Yomi.say(t, true)).then(function (ok) { if (ok !== false || n > 3 || !root.Yomi.ok()) return; (function wait() { if (Date.now() > till || box || G.vol === 'off' || now1() !== g0) return;   /* 待つ間に、親が時間を変えた・止めた時は言わない */ if (D.hidden || root.Yomi.busy && root.Yomi.busy()) return void setTimeout(wait, 400); go(n + 1); })(); }); })(0);
+  }
   var css = '#rmt{position:fixed;z-index:97;left:0;top:0;width:68px;height:68px;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));transform-origin:50% 0}#rmt.big{animation:rmb 3.4s ease-in-out}@keyframes rmb{0%,70%{left:calc(50vw - 34px);top:30vh;transform:scale(3.4)}100%{transform:none}}#rmt.last{animation:rml 1s ease-in-out infinite alternate}@keyframes rml{to{transform:scale(1.18)}}#rmt svg{display:block;width:100%;height:100%}#rmt b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:900 24px/1 "Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;color:#1c1a17;-webkit-text-stroke:5px #fff;paint-order:stroke fill}#rmt.yn b{flex-direction:column}#rmt.yn b::before,#rmt.yn b::after{font-size:12px;line-height:1.1;-webkit-text-stroke-width:4px}#rmt.yn b::before{content:"あと"}#rmt.yn b::after{content:"分"}#rmt.near circle{fill:#ffe14d;stroke:#b3120b;stroke-width:7}'
     + '.rmp{position:fixed;inset:0;z-index:2147483000;margin:0;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;visibility:visible;background:#fff3d6;color:#3a2a18;text-align:center;touch-action:none;-webkit-user-select:none;user-select:none;font-family:"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;animation:rmi .9s ease-out}@keyframes rmi{from{opacity:0}}.rmw{position:relative;display:flex;flex-direction:column;align-items:center;gap:2vh}.rmw>svg{width:min(44vh,60vw,380px);height:auto}.rmp p{margin:0;font-size:clamp(28px,min(8vw,9vh),68px);font-weight:900;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere}'
     + '.rmp.ki{background:#0b1526;color:#f6ecd2;justify-content:flex-start;padding-top:max(5vh,env(safe-area-inset-top))}.rmp.ki .rmw>svg{width:min(17vh,30vw,170px);background:#f6ecd2;border-radius:24%;padding:10px;box-sizing:border-box}.rmp.ki .rmw>.rmc{background:none;padding:0;width:min(20vh,34vw,200px)}.rmp.ki p{font-size:clamp(24px,min(6.4vw,5.6vh),52px);text-shadow:0 2px 6px #060b16}.rmp.ki button{opacity:.8}'
     + '.rmp.ow1{padding:0}.rmp.ow1 .rmw>svg,.rmp.ow1 .rmw>p{display:none}.rmp.ow1 .rmw{position:absolute;z-index:8;left:calc(12px + env(safe-area-inset-left));bottom:calc(12px + env(safe-area-inset-bottom))}.rmp.ow1 .rma{z-index:8;opacity:.85}'
-    + '.rmp .rmv,.rmp .rma{font:800 20px/1.2 inherit;font-family:inherit;border:3px solid #3a2a18;border-radius:16px;background:#fff;color:#3a2a18;min-height:52px;min-width:70px;margin:0;padding:4px 16px;box-shadow:none}.rmp .rmv svg{width:34px;height:34px;display:block;margin:auto}.rmp .rma{position:absolute;right:calc(12px + env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));font-size:15px;min-height:46px;border-width:2px;padding:4px 14px}html.rmx body{visibility:hidden}@media(max-aspect-ratio:1/1){.rmp.ow1 .rmw{bottom:auto;top:calc(12px + env(safe-area-inset-top))}.rmp.ow1 .rma{bottom:auto;top:calc(12px + env(safe-area-inset-top))}}@media(max-height:480px){.rmw{gap:1vh}.rmp.ki .rmw{flex-direction:row;gap:14px}#rmt{width:54px;height:54px}#rmt b{font-size:20px}}@media(prefers-reduced-motion:reduce){#rmt,.rmp{animation:none!important}}@media print{#rmt,.rmp{display:none!important}}';
+    + '.rmp .rmv,.rmp .rma{font:800 20px/1.2 inherit;font-family:inherit;border:3px solid #3a2a18;border-radius:16px;background:#fff;color:#3a2a18;min-height:52px;min-width:70px;margin:0;padding:4px 16px;box-shadow:none}.rmp .rmv svg{width:34px;height:34px;display:block;margin:auto}.rmp .rma{position:absolute;right:calc(12px + env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));font-size:15px;min-height:46px;border-width:2px;padding:4px 14px}html.rmx body{visibility:hidden}body:has(.szl) #rmt{visibility:hidden}@media(max-aspect-ratio:1/1){.rmp.ow1 .rmw{bottom:auto;top:calc(12px + env(safe-area-inset-top))}.rmp.ow1 .rma{bottom:auto;top:calc(12px + env(safe-area-inset-top))}}@media(max-height:480px){.rmw{gap:1vh}.rmp.ki .rmw{flex-direction:row;gap:14px}#rmt{width:54px;height:54px}#rmt b{font-size:20px}}@media(prefers-reduced-motion:reduce){#rmt,.rmp{animation:none!important}}@media print{#rmt,.rmp{display:none!important}}';
   var ART = {
     kaban: '<path d="M38 34v-8q0-12 22-12t22 12v8" fill="none" stroke="#3a2a18" stroke-width="7"/><rect x="18" y="32" width="84" height="72" rx="16" fill="#f2b632" stroke="#3a2a18" stroke-width="5"/><path d="M18 58q42 26 84 0" fill="none" stroke="#3a2a18" stroke-width="5"/><rect x="51" y="62" width="18" height="18" rx="4" fill="#fff" stroke="#3a2a18" stroke-width="5"/>',
     gohan: '<path d="M40 18q-7 8 0 15M60 14q-7 8 0 15M80 18q-7 8 0 15" fill="none" stroke="#b08a5a" stroke-width="5" stroke-linecap="round"/><path d="M24 58q4-22 36-22t36 22z" fill="#fff" stroke="#3a2a18" stroke-width="5"/><path d="M14 58h92q-2 34-30 42H44Q16 92 14 58z" fill="#d9534a" stroke="#3a2a18" stroke-width="5" stroke-linejoin="round"/><path d="M42 100h36v8H42z" fill="#a83a33" stroke="#3a2a18" stroke-width="5"/>',
@@ -71,12 +76,13 @@
   function art(w) { return '<svg viewBox="0 0 120 120" aria-hidden="true">' + ART[kind(String(w || ''))] + '</svg>'; }
   function mate() { var a = O.pal && O.pal() || null; if (a) return a; try { var m = JSON.parse(localStorage.getItem('kids_neka')) || {}; return m.pal ? { n: m.n || '', idle: m.pal, joy: m.pal, flip: m.flip } : null; } catch (e) { return null; } }
   // おしまいの場面（owari.js）。同じ終わりで開き直した時は、仲間が席に着いた所から
-  function scene(b, w, t0) { var old = G.owDone === t0; b.className = b.className.replace(' ki', ' ow1'); heya = root.Owari.lay(b, { k: kind(String(G.say || '')), w: w, pal: mate(), say: say, old: old }); G.owDone = t0; write(); }
+  function scene(b, w, t0) { var late = G.owDone !== t0 && Date.now() >= t0 + LAST, old = late || G.owDone === t0; if (late) { G.owDone = t0; write(); }   // late＝3分を過ぎてから初めて開いた：席に着いた所を見せ、声で伝えてから暗くする
+    b.classList.remove('ki'); b.classList.add('ow1'); heya = root.Owari.lay(b, { k: kind(String(G.say || '')), w: w, pal: mate(), say: say, old: old, late: late, until: t0 + LAST, fin: function () { G.owDone = t0; write(); } }); }   // タッチ3回が済んだら、開き直しても もう一度はしない
   // 終わりの前：夕焼けの濃さ（色をぬるのは yoru.js）と、仲間が呼びに来る番
   X.dusk = function () { if (!root.Owari || PIPE || PIANO && free()) return 0; var v = view(G, Date.now()); return v.left ? root.Owari.dusk(v.left, v.all) : 0; };
   function call(v) {   // 「おしまい」を押した時も、先に1回だけ呼びに来る
     if (!root.Owari || !v.left && !(G.end && v.over >= 0) || night() || D.querySelector('.kr,.kre,.talk,.szl')) return; var n = v.left ? root.Owari.turn(v.left, v.all) : 1, id = (G.until || G.at) + '_' + n; if (n < 0 || G.owv === id) return; G.owv = id; write();
-    root.Owari.visit(mate(), art(G.say), String(G.say || '').replace(/[<>&"'\n♪]/g, '').trim(), n, say);
+    root.Owari.visit(mate(), kind(String(G.say || '')), String(G.say || '').replace(/[<>&"'\n♪]/g, '').trim(), n, call1);
   }
   function lock() {
     if (box) return; var w = words(G), t0 = G.end ? G.at : G.until, b = box = page('rme', art(G.say), w.replace(/ /g, '<wbr>\u3000'), w); if (root.Owari) scene(b, w, t0); else if (root.Ki) root.Ki.lay(b, function () { return 0.2 + (Date.now() - t0) / (60 * MIN); });
@@ -91,7 +97,7 @@
   function calm(over) { return over >= (/[bqrmkd]/.test(O.place()) ? HARD : SOFT) || O.ready(Date.now() - hand); }
   function tick() {
     if (D.hidden || !O || PIPE) return; var t = Date.now(), v = view(G, t); if (PIANO && free()) { v.over = -1; v.left = 0; } once(); once2();
-    if (root.Ochi) { if (v.stop && !box && !night()) { if (!Ochi.on()) { held = G.stop; var od = G.sOpen === G.stop; G.sOpen = G.stop; write(); Ochi.open('oya', v.stop, od); report(); } } else if (!G.stop && held) { held = 0; Ochi.close(); report(); } }
+    if (root.Ochi) { if (v.stop && !box && !night()) { if (held && held !== G.stop && Ochi.on()) { held = 0; Ochi.close(); } if (!Ochi.on()) { held = G.stop; var od = G.sOpen === G.stop; G.sOpen = G.stop; write(); Ochi.open('oya', v.stop, od); report(); } } else if (!G.stop && held) { held = 0; Ochi.close(); report(); } }
     praise();
     if (box) { if (!box.isConnected) R.appendChild(box); if (v.over < 0) open(); else if (night()) { box.style.display = 'none'; } else box.style.display = ''; return; }
     clock(v); call(v); if (v.over >= 0 && !night() && !(root.Ochi && Ochi.on()) && !D.querySelector('.kgi') && calm(v.over) && (!root.Owari || !G.end || v.over > 5000)) lock();
@@ -116,7 +122,7 @@
   }
   function pal() { try { var m = JSON.parse(localStorage.getItem('kids_neka')) || {}; return { pic: m.pal, flip: m.flip }; } catch (e) { return {}; } }
   // 子どもが「つづきから」を選んだ。中継に残っている同じ合図では、もう止めない
-  X.go = function () { G.skip = G.stop; G.stop = 0; held = 0; write(); if (tm) tm.remove(); tm = null; report(); };
+  X.go = function () { G.skip = held || G.stop; if (!held || held === G.stop) G.stop = 0; held = 0; write(); if (tm) tm.remove(); tm = null; report(); };
   X.say = say;
   // 遊べる時間の外の画面。yoru.js が、切れ目で保存して止めた後に呼ぶ。next＝次に遊べる時刻（ms）。返すのは、閉じる関数
   X.out = function (next) {
