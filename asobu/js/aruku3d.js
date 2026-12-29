@@ -14,7 +14,7 @@
 
   // ---- 体。o＝{ solidAt(x,y,z) 整数のマス→うまっているか、または groundAt(x,z,y)→地面の高さ, boxes()→[{x0,x1,y0,y1,z0,z1, dx,dy,dz 前のコマから動いた分, still 動かない物}], x,y,z,yaw, dead＝これより下に落ちたら onFall。p.dash＝走る強さ 0〜1（pad.dash を入れる。床の上だけ速くなり、跳ぶ長さは変わらない）, edge＝歩いては 水や がけの下（床の無い所）へ落ちない。跳べば行ける, kishi＝水へ入れない島（edge に足して、着ける岸や石が先に無い水の上へは 跳んでも出ない。動く床からも歩いて落ちない）, onEdge(p)＝ふちで止まった時（kishi だけ） } ----
   function mover(o) {
-    var p = { x: o.x || 0, y: o.y || 0, z: o.z || 0, yaw: o.yaw || 0, vx: 0, vy: 0, vz: 0, on: false, ride: null, lift: 0, speed: 0, airT: 0, land: 0, jumps: 0, dash: 0, safe: null, o: o }, late = 0, early = 0, was = false, cut = false, sT = 0, block = false, last = null;
+    var p = { x: o.x || 0, y: o.y || 0, z: o.z || 0, yaw: o.yaw || 0, vx: 0, vy: 0, vz: 0, on: false, ride: null, lift: 0, speed: 0, airT: 0, land: 0, jumps: 0, dash: 0, safe: null, o: o }, late = 0, early = 0, was = false, cut = false, sT = 0, block = false, last = null, from = null, OFF = [0, 0.16, -0.16, 0.32, -0.32, 0.5, -0.5];
     function boxes() { return o.boxes ? o.boxes() : []; }
     // その場所に体を置いた時に ぶつかる物の いちばん上の高さ（ぶつからなければ null）。hit.b＝動く床
     var hit = { top: 0, low: 0, b: null };
@@ -33,16 +33,18 @@
     function wet(x, z) { var u = p.under(x, p.y + 0.1, z, 40); return u == null || o.dead != null && u <= o.dead; }
     function shore(wx, wz) {
       var a = Math.atan2(wx, wz), up = Math.max(0, p.vy), h = p.y + up * up / (2 * B.g) + 0.2, d = o.dead == null ? p.y - 24 : o.dead, top = B.run * (o.speed || 1);
-      function far(y, v) { var f = p.vy * p.vy + 2 * B.g * (p.y - y + 0.2); if (f < 0) return -1; var T = (p.vy + Math.sqrt(f)) / B.g, k = Math.max(0, top - v) / B.air; return (T < k ? v * T + B.air * T * T / 2 : v * k + B.air * k * k / 2 + top * (T - k)); }   // 高さ y に下りるまでに 進める長さ
-      var mv = boxes().filter(function (b) { return !b.off && !b.still && (b.dx || b.dz) && b.y1 > d && b.y1 <= h + 1; });
-      for (var i = 0; i < 7; i++) { var q = a + [0, 0.16, -0.16, 0.32, -0.32, 0.5, -0.5][i], sx = Math.sin(q), cz = Math.cos(q), v = clamp(p.vx * sx + p.vz * cz, 0, top), R = far(d, v); for (var l = 0.4, out = false; l <= R; l += 0.3) { var x = p.x + sx * l, z = p.z + cz * l; if (o.solidAt && o.solidAt(Math.floor(x), Math.floor(h), Math.floor(z))) break; var u = p.under(x, h, z, 40); if (u == null || u <= d) out = true; else if (l <= far(u, v) && (out || !i)) return [sx, cz]; if (mv.some(function (b) { return x > b.x0 - 1.6 && x < b.x1 + 1.6 && z > b.z0 - 1.6 && z < b.z1 + 1.6; })) return [sx, cz]; } }
+      function far(y, v) { var f = p.vy * p.vy + 2 * B.g * (p.y - y + 0.2); if (f < 0) return -1; var T = (p.vy + Math.sqrt(f)) / B.g, A = B.air * 1.6, k = Math.max(0, top - v) / A; return (T < k ? v * T + A * T * T / 2 : v * k + A * k * k / 2 + top * (T - k)); }   // 高さ y に下りるまでに 進める長さ
+      var mv = null; boxes().forEach(function (b) { if (!b.off && !b.still && (b.dx || b.dz) && b !== from && b.y1 > d && b.y1 <= h + 1) (mv = mv || []).push(b); });   // 横に動く床は 来る分だけ 広く見る。いま跳んだ床は 数えない
+      for (var i = 0; i < 7; i++) { var q = a + OFF[i], sx = Math.sin(q), cz = Math.cos(q), v = clamp(p.vx * sx + p.vz * cz, -top, top), R = far(d, v); for (var l = 0.4, out = false; l <= R; l += 0.3) { var x = p.x + sx * l, z = p.z + cz * l; if (o.solidAt && o.solidAt(Math.floor(x), Math.floor(h), Math.floor(z))) break; var u = p.under(x, h, z, 40); if (u == null || u <= d) out = true; else if (l <= far(u, v) && (out || !i)) return [sx, cz]; if (mv) for (var m = 0; m < mv.length; m++) { var b = mv[m]; if (x > b.x0 - 1.6 && x < b.x1 + 1.6 && z > b.z0 - 1.6 && z < b.z1 + 1.6) return [sx, cz]; } } }
       return null;
     }
     // 石と石の 小さいすき間（体のはば より少し広いくらい）は、ふちでも 歩いて通れる
     function gap(x, z, sx, sz) { for (var l = 0.4; l < 0.95; l += 0.1) { var u = p.under(x + sx * l, p.y + 0.1, z + sz * l, 1.3); if (u != null && u > (o.dead == null ? -1e9 : o.dead) && p.y - u < 0.6) return true; } return false; }
+    //  指をはなしている時：まだ床の上なら 外へ出さない。出てすぐ（0.7まで）なら もとの床へもどし、もっと先なら 着くまで進む。水の上で 行き先が無い時は 何もしない（もどる動きを じゃましない）
     function guide(wx, wz) {
-      block = false; var l = Math.hypot(wx, wz), s = Math.hypot(p.vx, p.vz), w = l > 0.1 ? [wx / l, wz / l] : s > 0.5 ? [p.vx / s, p.vz / s] : null, now = wet(p.x, p.z); if (!now && (!w || !wet(p.x + w[0] * 0.45, p.z + w[1] * 0.45))) { last = null; return null; }
-      var g = w && shore(w[0], w[1]) || now && last && shore(last[0], last[1]); if (g) return last = g; block = true; return null;
+      block = false; var l = Math.hypot(wx, wz), s = Math.hypot(p.vx, p.vz), held = l > 0.1, w = held ? [wx / l, wz / l] : s > 0.5 ? [p.vx / s, p.vz / s] : null, now = wet(p.x, p.z), g; if (!now && (!w || !wet(p.x + w[0] * 0.45, p.z + w[1] * 0.45))) { last = null; return null; }
+      if (!held) { if (!now) { block = true; return null; } if (!last) return null; for (g = 0.2; g < 0.75; g += 0.1) if (!wet(p.x - last[0] * g, p.z - last[1] * g)) return [-last[0], -last[1]]; return shore(last[0], last[1]); }
+      g = shore(w[0], w[1]); if (g) return last = g; g = now && last ? w[0] * last[0] + w[1] * last[1] : 1; if (now && last && g > -0.2 && shore(last[0], last[1])) return last; block = g > -0.2; return null;
     }
     function side(dx, dz) {
       if (!dx && !dz) return; var nx = p.x + dx, nz = p.z + dz;
@@ -54,10 +56,11 @@
       if (dx) p.vx = 0; else p.vz = 0;
     }
     function sub(dt, wx, wz, held) {
-      if (o.kishi && !p.on) { var gd = guide(wx, wz); if (gd) { wx = gd[0]; wz = gd[1]; if (wet(p.x, p.z)) { cut = false; wx *= 1.1; wz *= 1.1; } } } else block = false;
-      var sp = B.run * (o.speed || 1) * (p.on ? 1 + (B.dash - 1) * p.dash : 1), k = Math.hypot(wx, wz) > 0.02 ? (p.on ? B.acc : B.air) : p.on ? B.stop : B.air * 0.5, ax = wx * sp - p.vx, az = wz * sp - p.vz, l = Math.hypot(ax, az), m = Math.min(1, l ? k * dt / l : 1); p.vx += ax * m; p.vz += az * m;
+      var out = 1;   // 水の上で 助けている間は、空中でも 向きが変わりやすい
+      if (o.kishi && !p.on) { var gd = guide(wx, wz); if (gd) { wx = gd[0]; wz = gd[1]; if (wet(p.x, p.z)) { cut = false; out = 1.6; wx *= 1.1; wz *= 1.1; } } } else block = false;
+      var sp = B.run * (o.speed || 1) * (p.on ? 1 + (B.dash - 1) * p.dash : 1), k = Math.hypot(wx, wz) > 0.02 ? (p.on ? B.acc : B.air * out) : p.on ? B.stop : B.air * 0.5, ax = wx * sp - p.vx, az = wz * sp - p.vz, l = Math.hypot(ax, az), m = Math.min(1, l ? k * dt / l : 1); p.vx += ax * m; p.vz += az * m;
       late = p.on ? B.late : Math.max(0, late - dt); early = Math.max(0, early - dt);
-      if (early && late) { var vm = B.run * (o.speed || 1), vn = Math.hypot(p.vx, p.vz); if (vn > vm) { p.vx *= vm / vn; p.vz *= vm / vn; } p.vy = B.jump * (o.jump || 1); p.on = false; p.ride = null; early = late = 0; cut = true; p.jumps++; last = null; if (o.kishi) guide(wx, wz); if (o.onJump) o.onJump(p); }
+      if (early && late) { var vm = B.run * (o.speed || 1), vn = Math.hypot(p.vx, p.vz); if (vn > vm) { p.vx *= vm / vn; p.vz *= vm / vn; } p.vy = B.jump * (o.jump || 1); from = p.ride; p.on = false; p.ride = null; early = late = 0; cut = true; p.jumps++; last = null; if (o.kishi) guide(wx, wz); if (o.onJump) o.onJump(p); }
       if (cut && !held && p.vy > 3) { p.vy *= B.cut; cut = false; } if (p.vy <= 0) cut = false;
       p.vy = Math.max(-B.fall, p.vy - B.g * dt); side(p.vx * dt, 0); side(0, p.vz * dt);
       var ny = p.y + p.vy * dt, was_ = p.on; p.on = false; if (touch(p.x, ny, p.z)) { if (p.vy <= 0) { if (hit.top <= p.y + 0.55) { p.y = hit.top; p.on = true; p.ride = hit.b; if (!was_) { p.land = Math.min(1, -p.vy / 14); if (o.onLand) o.onLand(p, p.airT); } p.vy = 0; } else p.vy = 0; } else { p.y = Math.max(p.y, hit.low - B.h); p.vy = 0; } } else p.y = ny;
@@ -78,7 +81,8 @@
       if (o.dead != null && p.y < o.dead && o.onFall) o.onFall(p);
       return p;
     };
-    p.put = function (x, y, z, yaw) { p.x = x; p.y = y; p.z = z; if (yaw != null) p.yaw = yaw; p.vx = p.vy = p.vz = 0; p.lift = 0; p.on = false; p.ride = null; early = late = 0; cut = block = false; last = null; };
+    p.put = function (x, y, z, yaw) { p.x = x; p.y = y; p.z = z; if (yaw != null) p.yaw = yaw; p.vx = p.vy = p.vz = 0; p.lift = 0; p.on = false; p.ride = null; early = late = 0; cut = block = false; last = from = null; };
+    Object.defineProperty(p, 'held', { get: function () { return block; } });   // 岸のきわで 止めている（kishi）
     p.back = function () { var s = p.safe || o; p.put(s.x, s.y + 0.05, s.z, s.yaw); };
     p.hop = function (v) { p.vy = v; p.on = false; p.ride = null; cut = false; late = 0; };   // ばね
     return p;

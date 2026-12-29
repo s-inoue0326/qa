@@ -160,8 +160,14 @@
     function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
     // 水には 入れない（本人 2026-12-29）：歩いては ふちで止まる（aruku3d.js の kishi）。足もとに 小さい波を出して、止まったわけを 見せる
     var brT = 0, brN = 0; function brim(q, sx, sz) {
-      if (mode !== 'play' || W.room || t < brT) return; brT = t + 0.32; for (var i = -1; i < 2; i++) X.dot(q.x + sx * 0.75 + sz * i * 0.35, Math.max(SEA, q.y - 1.2) + 0.1, q.z + sz * 0.75 + sx * i * 0.35, sx * 0.5, 1.5, sz * 0.5, 0.13, '#ffffff', 0.42);
-      if (++brN === 4 && !tipT) A.tip(D.brim || (X.small ? 'この さきは みずだよ' : 'この先《さき》は 水《みず》だよ'), 3.5);
+      if (mode !== 'play' || W.room) return; lone.e += 1 / 60; if (t < brT) return; brT = t + 0.32; for (var i = -1; i < 2; i++) X.dot(q.x + sx * 0.75 + sz * i * 0.35, Math.max(SEA + 0.1, q.y - 0.3), q.z + sz * 0.75 + sx * i * 0.35, sx * 0.5, 1.5, sz * 0.5, 0.13, '#ffffff', 0.42);
+      if (++brN >= 4 && brN < 1e6 && tipT <= 0) { brN = 1e6; A.tip(D.brim || (X.small ? 'この さきは みずだよ' : 'この先《さき》は 水《みず》だよ'), 3.5); }
+    }
+    // 跳んで乗れたけれど、跳んでも出られない 小さい島（もどる場所 p.safe と 歩いてつながらない、12ますまで）：出ようとして3回跳ぶか 4秒 ふちを押したら、もとの岸へ静かに もどす
+    var lone = { e: 0, n: 0, h: false, x: 0, z: 0 }; function alone() {
+      if (Math.hypot(p.x - lone.x, p.z - lone.z) > 3.5) { lone.x = p.x; lone.z = p.z; lone.e = lone.n = 0; } if (p.held && !lone.h) lone.n++; lone.h = p.held; if (!p.on || p.ride || lone.e < 4 && lone.n < 3) return; lone.e = lone.n = 0; var s = p.safe; if (!s || W.room) return;
+      var x = Math.floor(p.x), z = Math.floor(p.z), y = step1(x, z, p.y), l = [[x, z, y]], seen = {}; if (y == null) return; seen[x + ',' + z] = 1; for (var i = 0; i < l.length; i++) { var c = l[i]; if (l.length > 12 || Math.hypot(c[0] + 0.5 - s.x, c[1] + 0.5 - s.z) < 1.2) return; for (var d = 0; d < 4; d++) { var a = c[0] + [1, -1, 0, 0][d], b = c[1] + [0, 0, 1, -1][d], k = a + ',' + b, v; if (seen[k]) continue; v = step1(a, b, c[2]); if (v != null) { seen[k] = 1; l.push([a, b, v]); } } }
+      dead = 0.001; bub.to = s;
     }
     // それでも 跳んで水に落ちた時：とばさないで、いちばん近い岸へ 静かに上がる。p.safe から歩いて行ける所だけ（川の向こうや、なぞの先へは 上がらない）
     var dead = 0; function fall(q) { if (dead) return; dead = 0.001; bub.to = bank(q); tk.hit(bub.to.x, bub.to.z); X.noise(0.3, 0.12, 700); for (var i = 0; i < 7; i++) X.dot(q.x, SEA + 0.1, q.z, Math.sin(i * 0.9) * 2, 1.6, Math.cos(i * 0.9) * 2, 0.14, '#fff', 0.45); }
@@ -191,7 +197,7 @@
     function tick(dt) {
       if (AI && mode === 'play' && W && p && AI.tick(dt, free(dt))) return; if (asking || HY && HY.open) return; t += dt; if (TS) TS.tick(dt); if (W) W.dk0.forEach(function (o) { if (!o.wake && p && Math.hypot(p.x - o.x, p.z - o.z) > 1.15) { o.wake = true; if (o.said) { o.said = 0; X.tip(''); } } o.s.material.opacity = o.wake ? 1 : 0.5; o.s.position.y = 1.9 + (X.still || !o.wake ? 0 : Math.sin(t * 2.6) * 0.14); }); anims(dt); if (tipT > 0 && (tipT -= dt) <= 0) { X.tip(''); tipS = ''; } if (!p) return; if (!low) W.clouds.forEach(function (c, i) { c.position.x += dt * (0.25 + i * 0.05); if (c.position.x > 80) c.position.x = -80; });
       if (mode === 'menu') { cm.at = { x: 0, y: 3.4, z: 0, d: X.w / X.h < 1 ? D.far * 1.4 : D.far }; cm.pitch = 0.5; if (!X.still) cm.yaw += dt * 0.1; W.fl.forEach(function (f) { mv(f, dt); }); if (W.tk) W.tk.tick(dt); H.tick(p, dt, X.still); spin(dt); sparkle(); cm.tick(dt, 0); return; }
-      pad.tick(dt); tk.tick(dt, W.idle); W.fl.forEach(function (f) { mv(f, dt); }); if (dead) bubble(dt); else { var d = cm.dir(pad.x, pad.y), own_ = !W.room && I.tick && I.tick(dt, d, pad); if (own_) atW = pad.act; else if (mode === 'play') strike(dt); pad.slow = !!(cm.aim || W.room); p.dash = pad.slow ? 0 : pad.dash; if (!own_) p.step(dt, d.x, d.z, pad.jump); puff(dt); W.sp.forEach(function (s) { if (p.ride === s.b) { p.hop(s.v); s.a = 1; jumped = false; X.tone(260, 0.4, 0.16, 'triangle', 900); } }); if (mode === 'play') Object.keys(W.seeds).forEach(function (k) { var s = W.seeds[k]; if (s && !s.no && s.a > 0.7 && Math.hypot(s.x - p.x, s.z - p.z) < 1.25 && Math.abs(s.y + 0.4 - p.y) < 1.7) take(k); }); }
+      pad.tick(dt); tk.tick(dt, W.idle); W.fl.forEach(function (f) { mv(f, dt); }); if (dead) bubble(dt); else { var d = cm.dir(pad.x, pad.y), own_ = !W.room && I.tick && I.tick(dt, d, pad); if (own_) atW = pad.act; else if (mode === 'play') strike(dt); pad.slow = !!(cm.aim || W.room); p.dash = pad.slow ? 0 : pad.dash; if (!own_) p.step(dt, d.x, d.z, pad.jump); puff(dt); if (mode === 'play' && !own_ && !dead) alone(); W.sp.forEach(function (s) { if (p.ride === s.b) { p.hop(s.v); s.a = 1; jumped = false; X.tone(260, 0.4, 0.16, 'triangle', 900); } }); if (mode === 'play') Object.keys(W.seeds).forEach(function (k) { var s = W.seeds[k]; if (s && !s.no && s.a > 0.7 && Math.hypot(s.x - p.x, s.z - p.z) < 1.25 && Math.abs(s.y + 0.4 - p.y) < 1.7) take(k); }); }
       if (W.foam && !X.still) foam.m.opacity = 0.86 + Math.sin(t * 1.7) * 0.14;
       W.sp.forEach(function (s) { s.a = Math.max(0, s.a - dt * 2.2); s.m.scale.y = (s.s || 1) * (1 + (X.still ? 0 : Math.sin(s.a * 18) * s.a * 0.5)); });
       if (W.tk) { W.tk.tick(dt, dead); var hu = W.tk.hurt(); H.root.visible = !hu || X.still || Math.floor(hu * 7) % 2 === 0; }
