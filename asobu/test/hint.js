@@ -13,6 +13,7 @@ for (var st = 1; st <= Quiz.MAX; st++) for (var n = 0; n < 4000; n++) {
   h.steps.forEach(function (s, j) {
     if (s.c.indexOf(s.a) < 0 || s.c.length < 2 || new Set(s.c).size !== s.c.length) ng(k, '選ぶもの ' + JSON.stringify(s), x);
     var m = /(?:^|[：。])(?:[^。：]*?)(\d+) ([＋−×÷]) (\d+)(?: ([＋−]) (\d+))?(?:（くり上がり）|（くり下げた分）)? は？/.exec(s.q); if (m) { var a = +m[1], b = +m[3], z = { '＋': a + b, '−': a - b, '×': a * b, '÷': a / b }[m[2]]; if (m[4]) z += (m[4] === '＋' ? 1 : -1) * m[5]; if (j < h.steps.length - 1 && String(z) !== s.a) ng(k, '計算ちがい ' + s.q + s.a, x); }
+    if (/\d(こ)?と \d+で|わたすと、のこり|位をそろえてならべる|あまりをならべる|^答えは？$|合わせると、?$|大きい数は？$/.test(s.q)) ng(k, '何をするのか・どの数を使うのかが書いていない ' + s.q, x);   // 本人の決まり（README「ヒントの文の決まり」）
     all.push(s.q, s.n, s.a);
   });
   // まちがえた直後の一言：答えの数を言わない（問題や選んだ答えにある数は別）・短い。数字を変えた問題：同じ段で、別の問題

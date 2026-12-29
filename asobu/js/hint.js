@@ -23,11 +23,13 @@
       if (!c && i >= B.length) { if (o.length) o[o.length - 1].n += A.slice(i).map(function (d, j) { return P[i + j] + 'の位は ' + d + 'のまま。'; }).join(''); break; }
       if (i >= B.length && z >= 0) { if (!(last && z === 0)) o.push(st(p + (s > 0 ? u + 'に、くり上がった 1をたすと？' : u + 'から、くり下げた 1を引くと？'), z, null, z > 9 && !last ? '0を書いて、' + P[i + 1] + 'の位へ 1くり上がる。' : '')); c = z > 9 ? 1 : 0; continue; }
       if (s > 0) { o.push(st(p + u + ' ＋ ' + v + (c ? ' ＋ 1（くり上がり）' : '') + ' は？', z, null, z > 9 && !last ? (z - 10) + 'を書いて、' + P[i + 1] + 'の位へ 1くり上がる。' : '')); c = z > 9 ? 1 : 0; }
-      else if (z < 0) { o.push(st(p + '引けないので、上の位から 1くり下げる。' + (u + 10) + ' − ' + v + (c ? ' − 1（くり下げた分）' : '') + ' は？', z + 10, null, '上の位は 1へる。')); c = 1; }
-      else { if (!(last && u === c && !v)) o.push(st(p + u + ' − ' + v + (c ? ' − 1（くり下げた分）' : '') + ' は？', z)); c = 0; }
+      else if (z < 0) { o.push(st(p + (!c ? u + 'から ' + v + 'は引けない。上の位から 1もらって ' + (u + 10) + '。' : u ? u + 'は 1へって ' + (u - 1) + '。' + (u - 1) + 'から ' + v + 'は引けない。上の位から 1もらって ' + (u + 9) + '。' : '0は、上の位から 1もらって 10。下の位に 1わたして 9。') + (u + 10 - c) + ' − ' + v + ' は？', z + 10, null, P[i + 1] + 'の位は 1へる。')); c = 1; }
+      else { if (!(last && u === c && !v)) o.push(st(p + (c ? u + 'は 1へって ' + (u - 1) + '。' : '') + (u - c) + ' − ' + v + ' は？', z)); c = 0; }
     }
     return o;
   }
+  // 出てきた数を言ってから、ならべてもらう（どの数を使うかが、その1行だけで分かるように）
+  function line(n) { return digits(n).map(function (d, i) { return P[i] + 'の位は ' + d; }).reverse().join('、') + '。ならべると いくつ？'; }
   function pm(x) { var m = /^(\d+)([-+＋−])(\d+)$/.exec(x.k); return m && { a: +m[1], b: +m[3], s: m[2] === '+' || m[2] === '＋' ? 1 : -1 }; }
   function sign(s) { return s > 0 ? ' ＋ ' : ' − '; }
 
@@ -35,24 +37,24 @@
   function make10(a, b, x) {                       // くり上がり：近い方を10にする
     var g = Math.max(a, b), l = Math.min(a, b), need = 10 - g;
     return { look: a === b ? '先に 10を作ろう。' + a + 'は、あといくつで 10になるかな？' : a + 'と' + b + '、10に近いのは どっちかな？ 近い方を 先に10にしよう。', show: { t: 'frame', n: [g, l] }, say: '空いている所に、オレンジを動かすと？',
-      steps: [st(g + 'と いくつで 10？', need, [1, -1, 2]), st(l + 'から ' + need + 'をわたすと、のこりは？', l - need, [1, 2, -1]), fin(x, '10と ' + (l - need) + 'で いくつ？')] };
+      steps: [st(g + 'に いくつ たすと 10？', need, [1, -1, 2], l + 'から ' + need + 'を ' + g + 'に わたして、10を作るよ。'), st(l + 'から ' + need + 'を わたすよ。' + l + ' − ' + need + ' は？', l - need, [1, 2, -1]), fin(x, 'できた 10と、のこりの ' + (l - need) + 'を たすと いくつ？')] };
   }
   function break10(a, b, x) {                      // くり下がり：10の方から引く
     var o = a - 10; return { look: o + 'から ' + b + 'は引けないね。' + a + 'を、10と ' + o + 'に分けて考えよう。', show: { t: 'frame', n: [10, o], cut: b }, say: '10のわくから ' + b + '個とったよ。のこっているのは？',
-      steps: [st(a + 'は、10と いくつ？', o, [1, -1, 2]), st('10 − ' + b + ' は？', 10 - b, [1, -1, 2]), fin(x, 'のこりの ' + (10 - b) + 'と ' + o + 'を合わせると？')] };
+      steps: [st(a + 'は、10と いくつを 合わせた数？', o, [1, -1, 2]), st('10 − ' + b + ' は？', 10 - b, [1, -1, 2]), fin(x, '10からとった のこりの ' + (10 - b) + 'と、' + o + 'を たすと いくつ？')] };
   }
   function small(a, b, s, x) {
-    if (s > 0) { var g = Math.max(a, b), l = Math.min(a, b); return { look: '合わせる計算だね。大きい方の数から、続きを数えてみよう。', show: { t: 'frame', n: [a, b] }, say: '青とオレンジを合わせると？', steps: [st(g + 'の次の数は？', g + 1, [1, -1, 2])].concat(l > 1 ? [fin(x, g + 'から ' + l + 'つ進むと？')] : [fin(x, g + ' ＋ 1 は？')]) }; }
-    return { look: 'へらす計算だね。' + a + 'から、1つずつもどって数えてみよう。', show: { t: 'frame', n: [a], cut: b }, say: '点線は、とった分。のこりはいくつ？', steps: [st(a + 'の1つ前の数は？', a - 1, [1, 2, -1]), fin(x, a + 'から ' + b + 'つもどると？')] };
+    if (s > 0) { var g = Math.max(a, b), l = Math.min(a, b); return { look: '合わせる計算だね。大きい方の数から、続きを数えてみよう。', show: { t: 'frame', n: [a, b] }, say: '青とオレンジを合わせると？', steps: [st(g + 'の次の数は？', g + 1, [1, -1, 2])].concat(l > 1 ? [fin(x, g + 'から ' + l + 'つ進むと いくつ？（' + g + ' ＋ ' + l + '）')] : [fin(x, g + ' ＋ 1 は？')]) }; }
+    return { look: 'へらす計算だね。' + a + 'から、1つずつもどって数えてみよう。', show: { t: 'frame', n: [a], cut: b }, say: '点線は、とった分。のこりはいくつ？', steps: [st(a + 'の1つ前の数は？', a - 1, [1, 2, -1]), fin(x, a + 'から ' + b + 'つもどると いくつ？（' + a + ' − ' + b + '）')] };
   }
   // ── 2けた・3けた
   function column(a, b, s, x) {
     var big = Math.max(a, b) > 99, l = places(a, b, s), up = l.length > 0;
     return { look: '同じ位どうしで計算するよ。まず一の位の ' + a % 10 + 'と ' + b % 10 + 'を見よう。', show: big ? { t: 'calc', a: String(a), b: String(b), s: s > 0 ? '＋' : '−', hot: 1 } : { t: 'rods', n: s > 0 ? [a, b] : [a], b: s > 0 ? 0 : b, s: s },
-      say: big ? '右はしの、一の位から計算しよう。' : s > 0 ? '棒は10、つぶは1。棒どうし、つぶどうしを合わせよう。' : '棒は10、つぶは1。点線は、とった分。' + (a % 10 < b % 10 ? 'つぶが足りないので、棒を1本、つぶ10個にしたよ。' : 'のこりはいくつ？'), steps: up ? l.concat(fin(x, '位をそろえてならべると、答えは？')) : [fin(x, '答えは？')] };
+      say: big ? '右はしの、一の位から計算しよう。' : s > 0 ? '棒は10、つぶは1。棒どうし、つぶどうしを合わせよう。' : '棒は10、つぶは1。点線は、とった分。' + (a % 10 < b % 10 ? 'つぶが足りないので、棒を1本、つぶ10個にしたよ。' : 'のこりはいくつ？'), steps: up ? l.concat(fin(x, line(a + s * b))) : [fin(x, a + sign(s) + b + ' は？')] };
   }
   function tens(a, b, s, x) {                      // 何十の計算
-    var p = a / 10, q = b / 10, z = p + s * q; return { look: '10のまとまりで考えよう。' + a + 'は、10がいくつかな？', show: { t: 'rods', n: s > 0 ? [a, b] : [a], b: s > 0 ? 0 : b, s: s }, say: '棒1本が10。' + (s > 0 ? '合わせて何本？' : '点線は、とった分。のこりは何本？'), steps: [st(a + 'は、10が何こ？', p, [1, -1, 2]), st(p + sign(s) + q + ' は？', z, [1, -1, 2]), fin(x, '10が ' + z + 'こで いくつ？')] };
+    var p = a / 10, q = b / 10, z = p + s * q; return { look: '10のまとまりで考えよう。' + a + 'は、10がいくつかな？', show: { t: 'rods', n: s > 0 ? [a, b] : [a], b: s > 0 ? 0 : b, s: s }, say: '棒1本が10。' + (s > 0 ? '合わせて何本？' : '点線は、とった分。のこりは何本？'), steps: [st(a + 'は、10が何こ？', p, [1, -1, 2]), st(b + 'は、10が ' + q + 'こ。' + p + sign(s) + q + ' は？', z, [1, -1, 2]), fin(x, '10が ' + z + 'こで いくつ？')] };
   }
   function addsub(x) { var m = pm(x); if (!m) return null; var a = m.a, b = m.b, s = m.s; if (a % 10 === 0 && b % 10 === 0 && b < 100 && a < 200) return tens(a, b, s, x); if (a <= 10 && b <= 10) return s > 0 && a + b > 10 ? make10(a, b, x) : small(a, b, s, x); return s < 0 && a > 10 && a < 20 && b < 10 && a % 10 < b ? break10(a, b, x) : column(a, b, s, x); }
   // ── かけ算・わり算
@@ -63,14 +65,14 @@
   }
   function group(b, n, q, x, sq) {                 // b のいくつ分で n になるか（あなあき九九・わり算）
     var p = b * (q - 1); return { look: b + 'の段で、答えが ' + n + 'になるのは どこかな？', show: { t: 'rows', n: n, w: b }, say: n + '個を、' + b + '個ずつ、よこにならべたよ。何列ある？',
-      steps: q < 2 ? [fin(x, b + 'の中に、' + b + 'は いくつ分ある？')] : [st(b + ' × ' + (q - 1) + ' ＝ ' + p + '。' + n + 'まで あといくつ？', b, [1, -1, 2]), fin(x, 'あと ' + b + 'で、もう1つ分。だから ' + (q - 1) + 'より 1大きい数は？')] };
+      steps: q < 2 ? [fin(x, b + 'の中に、' + b + 'は いくつ分ある？')] : [st(b + ' × ' + (q - 1) + ' ＝ ' + p + '。' + n + 'まで あといくつ？', b, [1, -1, 2]), fin(x, p + ' ＋ ' + b + ' ＝ ' + n + '。' + b + ' × ' + (q - 1) + ' の次は、' + b + ' × いくつ？')] };
   }
   function hole(x) { var m = /^d(\d+)\/(\d+)$/.exec(x.k), n = +m[1], b = +m[2]; return group(b, n, n / b, x); }
   function div(x) { var m = /^(\d+)÷(\d+)$/.exec(x.k), n = +m[1], b = +m[2]; return group(b, n, n / b, x); }
   function divrem(x) {
     var m = /^(\d+)÷(\d+)$/.exec(x.k), n = +m[1], b = +m[2], q = Math.floor(n / b), r = n % b;
     return { look: b + 'の段で、' + n + 'をこえない、いちばん大きい答えをさがそう。', show: { t: 'rows', n: n, w: b }, say: b + '個ずつ よこにならべると、最後の列は足りないね。それが「あまり」。',
-      steps: [pick(b + ' × ' + q + ' ＝ ' + b * q + '、' + b + ' × ' + (q + 1) + ' ＝ ' + b * (q + 1) + '。' + n + 'をこえないのは どっち？', '× ' + q, ['× ' + (q + 1)]), st(n + ' − ' + b * q + ' は？', r, [1, -1, 2], 'これが、あまり。' + b + 'より小さいね。'), fin(x, 'わり算の答えと、あまりをならべると？')] };
+      steps: [pick(b + ' × ' + q + ' ＝ ' + b * q + '、' + b + ' × ' + (q + 1) + ' ＝ ' + b * (q + 1) + '。' + n + 'をこえないのは どっち？', '× ' + q, ['× ' + (q + 1)], 'だから、わり算の答えは ' + q + '。'), st(n + 'から ' + b * q + 'を引いた のこりは？ ' + n + ' − ' + b * q + ' は？', r, [1, -1, 2], 'これが、あまり。' + b + 'より小さいね。'), fin(x, 'わり算の答えは ' + q + '、あまりは ' + r + '。ならべて書くと？')] };
   }
   function parts(a) { return digits(a).map(function (d, i) { return d * Math.pow(10, i); }).filter(Boolean).reverse(); }
   function partSteps(a, b) { return parts(a).map(function (v) { var u = Math.pow(10, String(v).length - 1); return st(v + ' × ' + b + ' は？' + (u > 1 ? '（' + v / u + ' × ' + b + ' の ' + u + '倍）' : ''), v * b, [u, -u, b, 10]); }); }
@@ -86,37 +88,37 @@
   function longdiv(x) {
     var m = /^(\d+)÷(\d+)$/.exec(x.k), n = +m[1], b = +m[2], ds = String(n).split(''), c = 0, o = [], first = 0, h = '';
     ds.forEach(function (d, i) { c = c * 10 + +d; var y = Math.floor(c / b); if (y || o.length) { if (!o.length) { first = i + 1; h = String(c); } o.push(st(c + 'の中に、' + b + 'は いくつ分入る？', y, [1, -1, 2], c % b || i === ds.length - 1 ? (c % b ? 'のこりは ' + c % b + (i < ds.length - 1 ? '。次の位の ' + ds[i + 1] + 'を下ろして ' + (c % b * 10 + +ds[i + 1]) + '。' : '。') : '') : 'のこりは0。次の位の ' + ds[i + 1] + 'を下ろす。')); } c %= b; });
-    return { look: '大きい位から順に割っていこう。まず ' + h + 'の中に、' + b + 'は いくつ分入るかな？', show: { t: 'digits', d: ds, hot: ds.map(function (_, i) { return i < first; }) }, say: '色のついた ' + h + 'から始めよう。のこりは、次の位といっしょに割るよ。', steps: o.concat(fin(x, '出てきた数を、左からならべると？')) };
+    return { look: '大きい位から順に割っていこう。まず ' + h + 'の中に、' + b + 'は いくつ分入るかな？', show: { t: 'digits', d: ds, hot: ds.map(function (_, i) { return i < first; }) }, say: '色のついた ' + h + 'から始めよう。のこりは、次の位といっしょに割るよ。', steps: o.concat(fin(x, '出てきた数は、左から ' + String(Math.floor(n / b)).split('').join('、') + '。ならべると いくつ？')) };
   }
   function div2(x) {
     var m = /^(\d+)÷(\d+)$/.exec(x.k), n = +m[1], b = +m[2], q = n / b, k = [2, 5, 10, 3].filter(function (v) { return v !== q; }).slice(0, 3).sort(function (u, v) { return u - v; }), p = b * (q - 1);
-    return { look: b + 'の いくつ分で ' + n + 'になるかな？ ' + b + 'を何十とみて、見当をつけよう。', show: { t: 'lines', l: k.map(function (v) { return b + ' × ' + v + ' ＝ ' + b * v; }) }, say: n + 'は、このどのあたりかな？', steps: [st(b + ' × ' + (q - 1) + ' ＝ ' + p + '。' + n + 'まで あといくつ？', b, [10, -10, 1]), fin(x, 'あと ' + b + 'で、もう1つ分。答えは？')] };
+    return { look: b + 'の いくつ分で ' + n + 'になるかな？ ' + b + 'を何十とみて、見当をつけよう。', show: { t: 'lines', l: k.map(function (v) { return b + ' × ' + v + ' ＝ ' + b * v; }) }, say: n + 'は、このどのあたりかな？', steps: [st(b + ' × ' + (q - 1) + ' ＝ ' + p + '。' + n + 'まで あといくつ？', b, [10, -10, 1]), fin(x, p + ' ＋ ' + b + ' ＝ ' + n + '。' + b + ' × ' + (q - 1) + ' の次は、' + b + ' × いくつ？')] };
   }
   // ── いろいろな形
   function three(x) {
     var m = /^(\d+)＋(\d+)([＋−])(\d+)$/.exec(x.k), a = +m[1], b = +m[2], c = +m[4], s = m[3] === '＋' ? 1 : -1;
-    return { look: '数が3つあるね。左から順に、2つずつ計算しよう。', show: { t: 'mark', hot: a + ' ＋ ' + b, post: sign(s) + c }, say: '色のついた所を先に計算するよ。', steps: [st(a + ' ＋ ' + b + ' は？', a + b, [1, -1, 2]), fin(x, 'その ' + (a + b) + 'を使って、' + (a + b) + sign(s) + c + ' は？')] };
+    return { look: '数が3つあるね。左から順に、2つずつ計算しよう。', show: { t: 'mark', hot: a + ' ＋ ' + b, post: sign(s) + c }, say: '色のついた所を先に計算するよ。', steps: [st(a + ' ＋ ' + b + ' は？', a + b, [1, -1, 2]), fin(x, a + ' ＋ ' + b + ' の答えは ' + (a + b) + '。だから、' + (a + b) + sign(s) + c + ' は？')] };
   }
   function box(x) {
     var m = /^(\d+)([＋−])□＝(\d+)$/.exec(x.k), a = +m[1], c = +m[3], up = m[2] === '＋', all = up ? c : a, part = up ? a : c;
-    return { look: up ? a + 'に いくつたすと、' + c + 'になるかな？ 全体は ' + c + 'だね。' : a + 'から いくつとると、' + c + 'になるかな？ 全体は ' + a + 'だね。', show: { t: 'tape', all: String(all), p: [[part, String(part)], [all - part, '□']] }, say: '全体から、分かっている分をとると □がのこるよ。', steps: [pick('全体の数は どれ？', all, [part, all + part, all + (part === 1 ? 2 : 1)]), fin(x, all + ' − ' + part + ' は？')] };
+    return { look: up ? a + 'に いくつたすと、' + c + 'になるかな？ 全体は ' + c + 'だね。' : a + 'から いくつとると、' + c + 'になるかな？ 全体は ' + a + 'だね。', show: { t: 'tape', all: String(all), p: [[part, String(part)], [all - part, '□']] }, say: '全体から、分かっている分をとると □がのこるよ。', steps: [pick('全体の数は どれ？', all, [part, all + part, all + (part === 1 ? 2 : 1)]), fin(x, '全体の ' + all + 'から、分かっている ' + part + 'を引くよ。' + all + ' − ' + part + ' は？')] };
   }
   function mixed(x) {
-    var m = /^（(\d+)＋(\d+)）×(\d+)$/.exec(x.k), a, b, c, s; if (m) { a = +m[1]; b = +m[2]; c = +m[3]; return { look: '（ ）があるね。（ ）の中を いちばん先に計算するよ。', show: { t: 'mark', hot: '（' + a + ' ＋ ' + b + '）', post: ' × ' + c }, say: '色のついた所を先に計算するよ。', steps: [st(a + ' ＋ ' + b + ' は？', a + b, [1, -1, 10])].concat(a + b > 10 && (a + b) % 10 ? partSteps(a + b, c) : [], fin(x, (a + b) + ' × ' + c + ' は？')) }; }
+    var m = /^（(\d+)＋(\d+)）×(\d+)$/.exec(x.k), a, b, c, s; if (m) { a = +m[1]; b = +m[2]; c = +m[3]; return { look: '（ ）があるね。（ ）の中を いちばん先に計算するよ。', show: { t: 'mark', hot: '（' + a + ' ＋ ' + b + '）', post: ' × ' + c }, say: '色のついた所を先に計算するよ。', steps: [st(a + ' ＋ ' + b + ' は？', a + b, [1, -1, 10], '（ ）の中が ' + (a + b) + 'だから、つぎは ' + (a + b) + ' × ' + c + '。' + (a + b > 10 && (a + b) % 10 ? (a + b) + 'を、位ごとに分けて かけるよ。' : ''))].concat(a + b > 10 && (a + b) % 10 ? partSteps(a + b, c) : [], fin(x, a + b > 10 && (a + b) % 10 ? parts(a + b).map(function (v) { return v * c; }).join(' ＋ ') + ' は？' : (a + b) + ' × ' + c + ' は？')) }; }
     m = /^(\d+)([＋−])(\d+)×(\d+)$/.exec(x.k); a = +m[1]; s = m[2] === '＋' ? 1 : -1; b = +m[3]; c = +m[4];
-    return { look: 'たし算・ひき算と、かけ算がまざっているね。どちらを先に計算するんだった？', show: { t: 'mark', pre: a + sign(s), hot: b + ' × ' + c }, say: 'かけ算が先。色のついた所から計算するよ。', steps: [st(b + ' × ' + c + ' は？', b * c, [b, -b, 1]), fin(x, a + sign(s) + b * c + ' は？')] };
+    return { look: 'たし算・ひき算と、かけ算がまざっているね。どちらを先に計算するんだった？', show: { t: 'mark', pre: a + sign(s), hot: b + ' × ' + c }, say: 'かけ算が先。色のついた所から計算するよ。', steps: [st(b + ' × ' + c + ' は？', b * c, [b, -b, 1]), fin(x, b + ' × ' + c + ' の答えは ' + b * c + '。だから、' + a + sign(s) + b * c + ' は？')] };
   }
   // ── 単位・時こく
   function unit(x) {
     var m = /^(\d+)時(?:(\d+)分)?\+(\d+)$/.exec(x.k); if (m) return clock(+m[1], +(m[2] || 0), +m[3], x);
     m = /^(\d+)(km|kg|cm|m|L|分|時間)(?:(\d+)[^=]+)?=(.+)$/.exec(x.k); var a = +m[1], B = m[2], b = +(m[3] || 0), S = m[4], rate = { kmm: 1000, kgg: 1000, cmmm: 10, mcm: 100, LdL: 10, '分秒': 60, '時間分': 60 }[B + S], v = a * rate, tu = a < 10 ? 'つ' : 'こ';
     var l = [pick('1' + B + 'は 何' + S + '？', rate + S, [10, 100, 1000, 60].filter(function (r) { return r !== rate; }).map(function (r) { return r + S; }))];
-    if (b && a > 1) l.push(st(a + B + 'は、' + rate + 'が ' + a + tu + '分。何' + S + '？', v, [rate, -rate, 10])); l.push(fin(x, b ? v + S + 'と ' + b + S + 'を合わせると？' : rate + 'が ' + a + tu + '分で 何' + S + '？'));
+    if (b && a > 1) l.push(st(a + B + 'は、' + rate + S + 'が ' + a + tu + '分。何' + S + '？', v, [rate, -rate, 10])); l.push(fin(x, b ? v + S + 'と ' + b + S + 'を合わせると？' : rate + S + 'が ' + a + tu + '分で 何' + S + '？'));
     return { look: '1' + B + 'は 何' + S + 'だったかな？ 全部を その単位にそろえよう。', show: { t: 'lines', l: ['1' + B + ' ＝ ' + rate + S, x.k.split('=')[0] + ' ＝ ' + Array(Math.min(a, 5)).fill('1' + B).join('と ') + (a > 5 ? '…（全部で ' + a + tu + '）' : '') + (b ? 'と ' + b + S : '')] }, say: '1' + B + 'が ' + a + tu + (b ? 'と、' + b + S : '') + '。', steps: l };
   }
   function clock(h, m, p, x) {
     var t = m + p, f = m + '分から ' + p + '分進む'; return { look: '長いはりが何分進むかを見よう。60分で ひと回りして、1時間進むよ。', show: { t: 'clock', h: h, m: m, p: p }, say: 'オレンジの分だけ、長いはりが進むよ。' + (t >= 60 ? '12をこえるかな？' : ''),
-      steps: [st(m + ' ＋ ' + p + ' は？', t, [10, -10, 20])].concat(t > 60 ? [st('60分で1時間。' + t + ' − 60 は？', t - 60, [10, -10, 20])] : [], [fin(x, t < 60 ? h + '時の ' + t + '分。答えは？' : t === 60 ? '60分は ちょうど1時間。' + h + '時の1時間後は？' : h + '時の1時間後と、' + (t - 60) + '分。答えは？')]) };
+      steps: [st('長いはりは、' + m + '分から ' + p + '分進む。' + m + ' ＋ ' + p + ' は？', t, [10, -10, 20])].concat(t > 60 ? [st('60分で1時間。' + t + ' − 60 は？', t - 60, [10, -10, 20])] : [], [fin(x, t < 60 ? h + '時の ' + t + '分。答えは？' : t === 60 ? '60分は ちょうど1時間。' + h + '時の1時間後は？' : h + '時の1時間後と、' + (t - 60) + '分。答えは？')]) };
   }
   // ── 小数・分数・大きな数
   function dcount(t, u) { return Math.round(+t * u); }
@@ -139,7 +141,7 @@
     var m = /^(\d+)(万|億|兆)(10|100)$/.exec(x.k), n = m[1], u = m[2], k = +m[3], z = k === 10 ? 1 : 2, e = n === '3' ? 4 : 3; return { look: k + '倍すると、位はいくつ上がるかな？', show: { t: 'lines', l: [e + 'を ' + k + '倍すると ' + e * k, e + '万を ' + k + '倍すると ' + e * k + '万'] }, say: '同じように、' + n + u + 'でも考えてみよう。', steps: [pick(k + '倍すると、0は何こふえる？', z + 'こ', [(3 - z) + 'こ', '3こ', '4こ']), fin(x, n + ' × ' + k + ' に「' + u + '」をつけると？')] };
   }
   // ── 図形
-  function angle(x) { var m = /^(180|360)-(\d+)$/.exec(x.k), t = +m[1], a = +m[2]; return { look: t === 180 ? '一直線の角は、直角（90°）の2つ分。何度かな？' : '1回転の角は、直角（90°）の4つ分。何度かな？', show: { t: 'angle', all: t, a: a }, say: 'オレンジの所が知りたい角だよ。', steps: [pick(t === 180 ? '一直線の角は 何度？' : '1回転の角は 何度？', t + '°', ['90°', (540 - t) + '°', '270°']), fin(x, t + ' − ' + a + ' は？')] }; }
+  function angle(x) { var m = /^(180|360)-(\d+)$/.exec(x.k), t = +m[1], a = +m[2]; return { look: t === 180 ? '一直線の角は、直角（90°）の2つ分。何度かな？' : '1回転の角は、直角（90°）の4つ分。何度かな？', show: { t: 'angle', all: t, a: a }, say: 'オレンジの所が知りたい角だよ。', steps: [pick(t === 180 ? '一直線の角は 何度？' : '1回転の角は 何度？', t + '°', ['90°', (540 - t) + '°', '270°']), fin(x, '全体の ' + t + '°から、' + a + '°を引くよ。' + t + ' − ' + a + ' は？')] }; }
   function area(x) {
     var m = /^S(\d+)x(\d+)$/.exec(x.k), a = +m[1], b = +m[2], l = [pick('長方形の面積 ＝ たて □ よこ', '×', ['＋', '−', '÷'])]; if (a > 10) l.push(st('10 × ' + b + ' は？', 10 * b, [10, -10, b]), st((a - 10) + ' × ' + b + ' は？', (a - 10) * b, [b, -b, 1]));
     return { look: '面積は、1辺1cmの正方形（1㎠）が いくつならぶかだよ。', show: { t: 'rect', a: a, b: b }, say: 'たてに ' + a + '個、よこに ' + b + '個ならんでいるよ。', steps: l.concat(fin(x, a > 10 ? 10 * b + ' ＋ ' + (a - 10) * b + ' は？' : a + ' × ' + b + ' は？')) };
@@ -158,7 +160,9 @@
     if (k === '6') { look = '1ふくろに ' + b + '入っていて、それが何ふくろあるかな？'; show = { t: 'tape', all: '？', p: Array.apply(null, Array(a)).map(function () { return [1, b]; }) }; say = b + 'が ' + a + 'ふくろ分あるよ。'; f = [b + ' × ' + a, b + ' ＋ ' + a, b + ' − ' + a, b + ' ÷ ' + a]; calc = partSteps(b, a); }
     if (k === 'x') { look = '「何倍？」だから、赤の長さを1と見よう。青の中に、赤はいくつ分入るかな？'; show = { t: 'tape', all: n + 'm', p: Array.apply(null, Array(b)).map(function () { return [1, a]; }) }; say = '青いリボンを、赤の ' + a + 'mずつで区切ったよ。'; f = [n + ' ÷ ' + a, n + ' − ' + a, n + ' × ' + a, n + ' ＋ ' + a]; }
     if (sub) { calc = addsub({ k: a + (sub > 0 ? '+' : '-') + b, a: x.a, c: x.c }).steps; end = calc.pop().q; }   // 計算の所は、同じ数の計算問題と同じ考え方で
-    if (w === '40') calc = longdiv({ k: n + '÷' + a, a: x.a, c: x.c }).steps.slice(0, -1);
+    if (w === '40') { calc = longdiv({ k: n + '÷' + a, a: x.a, c: x.c }).steps; end = calc.pop().q; }
+    else if (k === '4' || k === '5' || k === 'x') end = a + 'の段で考えよう。' + a + ' × いくつ ＝ ' + n + '？';
+    if (k === '6' && calc.length > 1) end = calc.map(function (z) { return z.a; }).join(' ＋ ') + ' は？';
     return { look: look, show: show, say: say, steps: [pick('どの式で計算する？', f[0], f.slice(1))].concat(calc, fin(x, end || f[0] + ' を計算すると？')) };
   }
   function change(a, b, x) { var c = +/、(\d+)円出/.exec(x.q)[1]; return { look: '「おつり」を聞かれているね。先に、全部でいくら使ったかを考えよう。', show: { t: 'tape', all: c + '円', p: [[a * b, '代金 ' + a + '円が ' + b + '本'], [c - a * b, 'おつり ？']] }, say: '出したお金から、代金をとったのこりが おつり。', steps: [st('代金は ' + a + ' × ' + b + '。いくら？', a * b, [10, -10, a]), fin(x, 'おつりは ' + c + ' − ' + a * b + '。いくら？')] }; }
@@ -166,18 +170,21 @@
   function ten(x) { var a = +x.k.split('-')[1]; return { look: a + 'から数えて、10まで あといくつ進むかな？', show: { t: 'frame', n: [a] }, say: '10のわくの、空いている所はいくつ？', steps: a > 8 ? [fin(x, a + 'の次が10。あといくつ？')] : [st(a + 'の次の数は？', a + 1, [1, -1, 2]), fin(x, Array.apply(null, Array(10 - a)).map(function (_, i) { return a + 1 + i; }).join('、') + '。数えた数は 何こ？')] }; }
   // ── まちがえた直後の一言：選んだ答え c から分かる「見直す所」だけ。答え・大きい小さい・ほかの選択肢のことは言わない。理由が分からないときは決めつけず、たしかめ方をすすめる
   var WAY = 'とちゅうの計算を、もう一度見直してみよう。', PL = ['一', '十', '百', '千', '一万'];
-  function place(a, c, carry) { var d = Math.abs(a - c), i = 0; if (!d) return WAY; while (d % 10 === 0) { d /= 10; i++; } return PL[i] + 'の位を、もう一度見てみよう。' + (carry && carry(i) || ''); }
+  function place(a, c, carry) { var d = Math.abs(a - c), i = 0; if (!d) return WAY; while (d % 10 === 0) { d /= 10; i++; } return '答えの ' + PL[i] + 'の位を、見直そう。' + (carry && carry(i) || ''); }
+  // たし算・ひき算：その位の計算を言う（どこを見ればよいかが、その1行だけで分かるように）
+  function placeAt(a, b, s, c) { var d = Math.abs(a + s * b - c), i = 0; if (!d) return WAY; while (d % 10 === 0) { d /= 10; i++; } var A = digits(a), B = digits(b), t = lowCarry(a, b, s)(i); if (t || A[i] === undefined || B[i] === undefined) return place(a + s * b, c, lowCarry(a, b, s));
+    var u = A[i] + (s < 0 && a % Math.pow(10, i + 1) < b % Math.pow(10, i + 1) ? 10 : 0), z = a + s * b; return u === z || B[i] === z ? place(z, c, lowCarry(a, b, s)) : PL[i] + 'の位の「' + u + sign(s) + B[i] + '」を、見直そう。'; }   // 前の位から くり上がり・くり下がりが来る時（t）は、式を書くと小問題と数がずれるので、位の名前だけ
   function lowCarry(a, b, s) { return function (i) { if (!i) return ''; var t = Math.pow(10, i); return s > 0 ? (a % t + b % t >= t ? 'くり上がりは たしたかな？' : '') : (a % t < b % t ? 'くり下げた 1は 引いたかな？' : ''); }; }
-  function back(q, n) { return q + 'を たしかめてみよう。' + n + 'になるかな？'; }                                     // 選んだ数を、もとの式に入れてみる
+  function back(q, n) { return '答えを たしかめよう。' + q + 'は、' + n + 'になるかな？'; }                                     // 選んだ数を、もとの式に入れてみる
   function missAs(x, c) {
-    var m = pm(x), a = m && m.a, b = m && m.b; if (!m) return null; if (a % 10 === 0 && b % 10 === 0) return '10が 何こになるか、もう一度数えてみよう。';
-    if (m.s > 0 && a + b < 20) return a < 10 && b < 10 && a + b > 10 ? '10と いくつになるか、もう一度考えてみよう。' : 'もう一度、ゆっくり数えてみよう。'; if (m.s < 0 && a < 20) return back(c + ' ＋ ' + b, a); return place(a + m.s * b, +c, lowCarry(a, b, m.s));
+    var m = pm(x), a = m && m.a, b = m && m.b; if (!m) return null; if (a % 10 === 0 && b % 10 === 0) return a + 'と ' + b + 'は、10が 何こずつかな？ 数えてみよう。';
+    if (m.s > 0 && a + b < 20) return a < 10 && b < 10 && a + b > 10 ? Math.max(a, b) + 'に いくつ たすと 10かな？ そこから考えよう。' : Math.max(a, b) + 'から ' + Math.min(a, b) + 'つ進むよ。ゆっくり数えてみよう。'; if (m.s < 0 && a < 20) return back(c + ' ＋ ' + b, a); return placeAt(a, b, m.s, +c);
   }
   function missWord(x, c) {
     var m = /^w(\d+):(\d+),(\d+)$/.exec(x.k), a = +m[2], b = +m[3], n = parseInt(c, 10), z = parseInt(x.a, 10);
-    if (m[1] === '41') return n === a * b ? 'それは代金だね。聞かれているのは 何かな？' : n === z + a * b - a ? 'えんぴつを 何本買ったかな？ 代金を見直してみよう。' : 'おつりの計算を、もう一度見てみよう。';
+    if (m[1] === '41') return n === a * b ? 'それは代金だね。聞かれているのは 何かな？' : n === z + a * b - a ? 'えんぴつを 何本買ったかな？ 代金を見直してみよう。' : 'おつりは「出したお金 − 代金」。計算を見直そう。';
     if (m[1] === '42') return n === a * b - a ? 'ちがいではなく、「何倍」を聞かれているよ。' : back(a + ' × ' + n, a * b); var k = m[1].slice(-1);
-    if (m[1] === '40') return z < 12 ? back(b + ' × ' + n, a * b) : place(z, n); if (k === '0') return z < 20 ? '合わせた数を、もう一度数えてみよう。' : place(z, n, lowCarry(a, b, 1)); if (k === '1' || k === '2') return a < 20 ? back(n + ' ＋ ' + b, a) : place(z, n, lowCarry(a, b, -1));
+    if (m[1] === '40') return z < 12 ? back(b + ' × ' + n, a * b) : place(z, n); if (k === '0') return z < 20 ? a + 'と ' + b + 'を 合わせた数を、もう一度数えてみよう。' : placeAt(a, b, 1, n); if (k === '1' || k === '2') return a < 20 ? back(n + ' ＋ ' + b, a) : placeAt(a, b, -1, n);
     if (k === '3') return (n - z) % a === 0 ? a + 'が いくつ分か、もう一度数えてみよう。' : a + 'の段を、もう一度となえてみよう。'; return k === '6' ? place(z, n, mulCarry(b, a)) : back(a + ' × ' + n, a * b);
   }
   function missUnit(x, c) {
@@ -189,14 +196,14 @@
     var d = Math.abs(Math.round(x.a * u) - Math.round(c * u)); if (/[×÷]/.test(x.k) && +c === Math.round(x.a * 10) && String(c).indexOf('.') < 0) return '小数点の場所を、もう一度見てみよう。';
     return d % u === 0 ? '小数点の左の数を、もう一度見てみよう。' : u === 100 && d % 10 ? '小数点の右の、2つ目の数を見直してみよう。' : '小数点の右の' + (u === 100 ? '、1つ目の' : '') + '数を、もう一度見てみよう。';
   }; }
-  function missFrac(x, c) { var d = +/\/(\d+)/.exec(x.k)[1], e = String(c).split('/')[1]; return e && +e !== d ? '分母（下の数）を、もう一度見てみよう。' : '分子（上の数）の計算を、もう一度見てみよう。'; }
+  function missFrac(x, c) { var d = +/\/(\d+)/.exec(x.k)[1], e = String(c).split('/')[1]; return e && +e !== d ? '分母（下の数）を、もう一度見てみよう。' : '分子（上の数）の「' + x.k.replace(/^(\d+)\/\d+([＋−])(\d+)\/\d+$/, '$1 $2 $3') + '」を、見直そう。'; }
   function missTimes(x, c) { var a = parseInt(x.k, 10); return (c - x.a) % a === 0 ? a + 'が いくつ分か、もう一度数えてみよう。' : a + 'の段を、もう一度となえてみよう。'; }
   function mulCarry(a, b) { return function (i) { var t = Math.pow(10, i); return i && String(b).split('').some(function (d) { return a % t * d >= t; }) ? 'くり上がりは たしたかな？' : ''; }; }
   function missMul(x, c) { var m = x.k.split('×'); return place(+x.a, +c, mulCarry(+m[0], m[1])); }
   function missDiv(x, c) { var m = /^d?(\d+)[\/÷](\d+)$/.exec(x.k); return +x.a < 10 || +c < 12 ? back(m[2] + ' × ' + c, m[1]) : place(+x.a, +c); }
-  function missRem(x, c) { var m = /^(\d+)÷(\d+)$/.exec(x.k), v = c.split(' あまり ').map(Number), b = +m[2]; return v[1] >= b ? 'あまりは、わる数より小さいかな？' : v[0] * b > +m[1] ? b + ' × ' + v[0] + ' が、' + m[1] + 'をこえていないかな？' : 'あまりの計算を、もう一度見てみよう。'; }
+  function missRem(x, c) { var m = /^(\d+)÷(\d+)$/.exec(x.k), v = c.split(' あまり ').map(Number), b = +m[2]; return v[1] >= b ? 'あまりは、わる数より小さいかな？' : v[0] * b > +m[1] ? b + ' × ' + v[0] + ' が、' + m[1] + 'をこえていないかな？' : b + ' × ' + v[0] + ' に、あまりをたすと ' + m[1] + 'になるかな？'; }
   function missMixed(x, c) {
-    var m = /^（(\d+)＋(\d+)）×(\d+)$/.exec(x.k); if (m) return +c === +m[1] + m[2] * m[3] ? '（ ）の中を、先に計算したかな？' : WAY; m = /^(\d+)([＋−])(\d+)×(\d+)$/.exec(x.k); return +c === (m[2] === '＋' ? +m[1] + +m[3] : m[1] - m[3]) * m[4] ? 'どの計算を先にするんだったかな？' : WAY;
+    var m = /^（(\d+)＋(\d+)）×(\d+)$/.exec(x.k); if (m) return +c === +m[1] + m[2] * m[3] ? '（ ）の中を、先に計算したかな？' : '「' + m[1] + ' ＋ ' + m[2] + '」の答えと、かけ算を見直そう。'; m = /^(\d+)([＋−])(\d+)×(\d+)$/.exec(x.k); return +c === (m[2] === '＋' ? +m[1] + +m[3] : m[1] - m[3]) * m[4] ? 'たし算・ひき算と かけ算、先にするのは どっちかな？' : '「' + m[3] + ' × ' + m[4] + '」の答えから、見直してみよう。';
   }
   function missRound(x, c) { var m = /^(\d+)r(\d+)$/.exec(x.k), q = Math.floor(m[1] / m[2]), v = c / m[2]; return v === q || v === q + 1 ? '切り捨てか 切り上げかを、もう一度考えてみよう。' : '左の方の数字を、もう一度見てみよう。'; }
   function missBig(x, c) { return c.replace(/\d/g, '') !== x.a.replace(/\d/g, '') ? '「万・億・兆」の所を、もう一度見てみよう。' : /^10+$/.test(parseInt(c, 10) / parseInt(x.k, 10)) ? '0の数を、もう一度見てみよう。' : 'かけ算の所を、もう一度見直してみよう。'; }
