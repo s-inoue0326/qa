@@ -1,0 +1,24 @@
+// ほかの画面（短い授業など）から計算メモを使う：data-memo を書くだけで鉛筆が出る・Memo.sasou で開いて声と言葉・消すと消える・先生の声が終わるまで待つ
+// PLAYWRIGHT=… SIZES=768x954 node asobu/test/memo_yobu.js <qaフォルダ> [写真の出力先]
+var path = require('path'), http = require('http'), fs = require('fs'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3], bad = 0;
+function is(k, a, b) { var ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) bad++; console.log(ok ? 'ok' : 'NG', k, ok ? '' : JSON.stringify(a) + ' ≠ ' + JSON.stringify(b)); }
+var R = JSON.parse(fs.readFileSync(ROOT + '/asobu/data/rules.json')).memo, MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json' };
+// 下に「言葉と数字のボタン」、上に絵。横向きは右に箱
+var HTML = '<meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1"><style>html,body{margin:0;height:100%;font:700 20px sans-serif}.ov{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;background:#8c6}.e{flex:1;min-height:0}.cl{background:#fff8e6;padding:12px;height:300px}@media(orientation:landscape){.ov{flex-direction:row}.cl{width:38%;height:auto}}</style><div class="ov jgo"><div class="e"></div><div class="cl"><p>ひっさんだけで できるかな？</p><button class="n">1</button></div></div><script>window.said=[];window.Yomi={ok:function(){return true},busy:function(){return false},say:function(t){said.push(t);return Promise.resolve(true)},stop:function(){}}</script><script src="/asobu/js/memo.js"></script><script src="/asobu/js/memo_yubi.js"></script><script src="/asobu/js/memo_sasoi.js"></script>';
+var srv = http.createServer(function (q, r) { var u = decodeURIComponent(q.url.split('?')[0]); if (u === '/t.html') { r.writeHead(200, { 'content-type': 'text/html' }); return r.end(HTML); } fs.readFile(path.join(ROOT, u), function (e, b) { r.writeHead(e ? 404 : 200, { 'content-type': MT[path.extname(u)] || 'application/octet-stream' }); r.end(b); }); });
+(async function () {
+  await new Promise(function (ok) { srv.listen(0, ok); }); var br = await pw.chromium.launch(), url = 'http://127.0.0.1:' + srv.address().port + '/t.html'; if (OUT) fs.mkdirSync(OUT, { recursive: true });
+  await Promise.all((process.env.SIZES || '768x954,1024x650,412x780').split(',').map(async function (z) {
+    var V = z.split('x').map(Number), cx = await br.newContext({ viewport: { width: V[0], height: V[1] }, hasTouch: true }), p = await cx.newPage(); p.setDefaultTimeout(9000); p.on('pageerror', function (e) { bad++; console.log('ERR', e.message); }); var shot = function (k) { return OUT && p.screenshot({ path: OUT + '/' + z + '_' + k + '.png' }); };
+    try {
+      await p.goto(url); await p.evaluate(function (R) { window.S = { opt: {}, hero: { grade: 2 } }; Sasoi.start({ s: function () { return S; }, R: function () { return R; }, save: function () {}, still: function () { return false; }, sound: function () { return true; }, on: function () { return true; } }); }, R); await p.waitForTimeout(200);
+      is(z + ' 書いていなければ鉛筆は無い', await p.locator('.mm.s').count(), 0); await p.evaluate(function () { document.querySelector('.cl').dataset.memo = '31 − 5'; }); await p.waitForSelector('.mm.s'); is(z + ' 勝手には開かない', await p.locator('.mm.op').count(), 0); await shot('1閉じている');
+      await p.evaluate(function () { window.Q = true; Memo.quiet = function () { return Q; }; Memo.sasou('メモに かいて かんがえよう。'); }); await p.waitForSelector('.mm.op'); await p.waitForTimeout(500);
+      is(z + ' 開いて、マスと言葉が出る。先生の声の間は、だまっている', await p.evaluate(function () { return [document.querySelectorAll('.mm .kt rect').length > 3, document.querySelector('.sasc').textContent, said.length]; }), [true, 'メモに かいて かんがえよう。', 0]); await shot('2さそう');
+      is(z + ' 紙が箱に かからない', await p.evaluate(function () { var a = document.querySelector('.mm .mp').getBoundingClientRect(), b = document.querySelector('.cl').getBoundingClientRect(); return a.right <= b.left + 1 || a.bottom <= b.top + 1; }), true);
+      await p.evaluate(function () { Q = false; }); await p.waitForFunction(function () { return said.length; }); await p.waitForFunction(function () { return MemoYubi.on === 'd'; }); is(z + ' その後に、2本指の見本', true, true); await shot('3二本指');
+      await p.evaluate(function () { document.querySelector('.cl').dataset.memo = '42 − 7'; }); await p.waitForFunction(function () { return Memo.now.k === '42 − 7'; }); is(z + ' 次の式では白い紙', await p.evaluate(function () { return Memo.now.l.length; }), 0);
+      await p.evaluate(function () { document.querySelector('.cl').dataset.memo = ''; }); await p.waitForFunction(function () { return !document.querySelector('.mm.s'); }); is(z + ' 空にすると消える', true, true);
+    } catch (e) { bad++; console.log('NG', z, e.message.split('\n')[0]); await shot('_NG'); } await cx.close();
+  })); console.log(bad ? 'NG ' + bad : 'OK'); await br.close(); process.exit(bad ? 1 : 0);
+})();
