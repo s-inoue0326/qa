@@ -46,6 +46,8 @@ s = kid(3); var x0 = s.hero.exp || 0, d0 = JSON.stringify(s.quiz.days || {}); C.
   s = kid(3); s.pack = { g: 3, st: {} }; var n0 = C.owNow(s, day(0)).length, c0 = s.coin; C.mitaSet(s, P.id + ':0', day(0), 1);
   C.packDone(s, { sub: 'pk', k: P.id + ':0', right: true, sec: 5, hint: 1 }, day(0)); z = s.pack.st[P.id][0]; is('見た問題：宿題は1問へる・コインと正解に入らない', [n0, C.owNow(s, day(0)).length, s.ow.N, s.ow.ok, z.r, z.w, s.coin - c0, C.quizDay(s, day(0)).sok], [2, 1, 2, 1, 0, 0, 0, 0]);
   C.packDone(s, { sub: 'pk', k: P.id + ':0', right: true, sec: 5, hint: 0 }, day(0)); is('見た問題：同じ日に書き直しても 1回目の正解にしない', z.r, 0);
+  var k0 = C.quizDay(s, day(0)).sok; C.packDone(s, { sub: 'pk', k: P.id + ':0', right: false, sec: 5, hint: 0 }, day(0)); var r2 = { sub: 'pk', k: P.id + ':0', right: true, sec: 5, hint: 0 }; C.packDone(s, r2, day(0)); is('見た問題：後で まちがえても、見た印は消えない（メダルは付く）', [C.quizDay(s, day(0)).sok - k0, r2.mita, r2.mite, z.r], [0, 1, false, 0]);
+  C.mitaSet(s, P.id + ':1', day(0), 1); r2 = { sub: 'pk', k: P.id + ':1', right: true, sec: 5, hint: 0 }; C.packDone(s, r2, day(0)); is('見た問題：どの答え方で解いても、見た後の1回目はメダルなし', r2.mite, true);
   is('見た問題：次の日に また出る', C.owNow(s, day(1)).map(function (q) { return q.i; }).sort(), [0, 1]); C.packDone(s, { sub: 'pk', k: P.id + ':0', right: true, sec: 5, hint: 0 }, day(1)); is('見た問題：次の日に 見ずに書けたら正解', z.r, 1); C.packs = o0;
 })();
 var R2 = J('rules.json'); delete R2.fuku; R2.kanji.wait = [0, 1, 3, 7, 14, 30]; delete R2.kanji.hint; var C2 = require('../js/core.js').make(R2, G, J('town.json'), K); s = kid(3); [0, 1, 2, 3, 5].forEach(function (d) { C2.kanjiDone(s, { g: 'ok', k: k, sec: 5 }, day(d)); }); is('古い rules.json でも 間は同じ', [b(s, k), R2.kanji.hint.one], [2, 10]);
