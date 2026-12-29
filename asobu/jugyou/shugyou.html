@@ -21,7 +21,7 @@
   function beep(l) { if (!ac) return; var t = ac.currentTime; l.forEach(function (x) { var o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = x[0]; g.gain.setValueAtTime(.0001, t + x[1]); g.gain.linearRampToValueAtTime(.09, t + x[1] + .01); g.gain.exponentialRampToValueAtTime(.0001, t + x[1] + .16); o.connect(g); g.connect(ac.destination); o.start(t + x[1]); o.stop(t + x[1] + .18); }); }
   var SE = { tap: [[520, 0]], put: [[660, 0], [880, .06]], get: [[660, 0], [830, .09], [990, .18]], win: [[523, 0], [659, .1], [784, .2], [1047, .3]], no: [[330, 0], [290, .1]] };
   $('g').onclick = function () { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {} $('s').style.display = 'none'; if (at >= 3) keep(0);
-    Shugyou.play({ box: $('b'), dir: '', v: '?v=1', koe: window.SGKOE, at: at, mon: { idle: I('p3_1_idle'), joy: I('p3_1_joy'), attack: I('p3_1_attack') }, foe: { idle: I('kid/k001_1_foe'), hit: I('kid/k001_1_hit'), ko: I('kid/k001_1_ko') }, bg: I('bg/kusa'), sound: function (n) { beep(SE[n] || SE.tap); }, onStone: keep }).then(function (r) { window.__r = r; show(); }); };
+    Shugyou.play({ box: $('b'), dir: '', v: '?v=1', koe: window.SGKOE, at: at, mon: { idle: I('p3_1_idle'), joy: I('p3_1_joy'), attack: I('p3_1_attack') }, foe: { idle: I('kid/k001_1_foe'), hit: I('kid/k001_1_hit'), ko: I('kid/k001_1_ko') }, bg: I('bg/kusa'), kd: 'mi', fx: function (n) { return I('bannin/' + n); }, sound: function (n) { beep(SE[n] || SE.tap); }, onStone: keep }).then(function (r) { window.__r = r; show(); }); };
   $('r').onclick = function () { keep(0); show(); }; show();
 })();
 </script>

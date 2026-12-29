@@ -26,24 +26,39 @@
   // アメ（半径20）と、10こ入りの ふくろ（幅124×高さ128、左上が原点）
   function candy(p) { var g = mk('g', { 'class': 'c' }, p); mk('circle', { r: 27, fill: 'transparent' }, g); mk('path', { d: 'M-15 0l-9-10v20zM15 0l9-10v20z', fill: '#a9d5ff', stroke: '#174a7c', 'stroke-width': 2 }, g); mk('circle', { r: 18, fill: '#4aa8ff', stroke: '#174a7c', 'stroke-width': 2.4 }, g); mk('path', { d: 'M-10-6q4-7 11-6', fill: 'none', stroke: '#fff', 'stroke-width': 3.5, 'stroke-linecap': 'round' }, g); return g; }
   function bag(p) { var g = mk('g', { 'class': 'c' }, p), h = mk('g', {}, g); mk('path', { d: 'M46 4h32l-7 17q47 4 47 32v50q0 18-18 18H24q-18 0-18-18V53q0-28 47-32z', fill: '#ffe3c2', stroke: '#b34700', 'stroke-width': 4 }, h); for (var k = 0; k < 10; k++) mk('circle', { cx: 26 + k % 5 * 18, cy: 50 + Math.floor(k / 5) * 19, r: 8, fill: '#4aa8ff', stroke: '#174a7c', 'stroke-width': 1.5 }, h); mk('rect', { x: 31, y: 82, width: 62, height: 30, rx: 9, fill: '#b34700' }, h); mk('text', { x: 62, y: 105, 'font-size': 23, fill: '#fff' }, h, '10こ'); g.h = h; return g; }
+  // ---- 立体の絵（img/bannin/）---- バリアは 1024×1024 の中に、番人（640）が x=152・y=236 で入る大きさで描いてある。kd＝属性（玉の名前と絵が変わる）
+  var TAMA = { hi: 'ひのたま', ku: 'はっぱだま', tu: 'いわだま', ka: 'かみなりだま', mi: 'みずだま', li: 'ひかりだま', ya: 'やみだま', kz: 'かぜだま', 'do': 'どくだま', te: 'てつだま' }, WARE = 12, ATE = 6;
+  function tama(o) { return TAMA[o.kd] || 'ひかりだま'; }
+  function fx(o, n) { return o.fx ? o.fx(n) : (o.dir + '../img/bannin/' + n + '.webp' + (o.v || '')); }
+  function pic(o, n, z, p) { return mk('image', { href: fx(o, n), x: -z / 2, y: -z / 2, width: z, height: z }, p); }
+  function ball(p, o, z) { var g = mk('g', {}, p); pic(o, 'tama_' + (TAMA[o.kd] ? o.kd : 'li'), z, g); return g; }
+  // こまの絵。show(-1) で全部かくす。はじめに全部置くので、iPad でも とちゅうで消えない
+  function reel(o, n, len, x, y, z, p) { var g = mk('g', {}, p), l = []; for (var i = 0; i < len; i++) l.push(mk('image', { href: fx(o, n + (len > 9 && i < 10 ? '0' : '') + i), x: x, y: y, width: z, height: z, style: 'visibility:hidden' }, g)); return { g: g, len: len, show: function (k) { l.forEach(function (e, i) { e.style.visibility = i === k ? 'visible' : 'hidden'; }); } }; }
+  // バリア。back＝番人の後ろ、front＝番人の前。set(のこり0〜3, ひび0〜2)、ware(k 0〜1)＝いちばん外の1まいが飛び散る、push(0〜1)＝当たった所から へこんで もどる
+  function baria(o, back, front, x, y, z) {
+    var b = {}, f = {}; [3, 2, 1].forEach(function (n) { b[n] = mk('image', { href: fx(o, 'baria_' + n + '_ushiro'), x: x, y: y, width: z, height: z }, back); f[n] = ['baria_' + n + '_mae', 'hibi_' + n + '_a', 'hibi_' + n + '_b'].map(function (u) { return mk('image', { href: fx(o, u), x: x, y: y, width: z, height: z }, front); }); });
+    var w = reel(o, 'ware_', WARE, x, y, z, front); front.style.transformOrigin = (x + z / 2) + 'px ' + (y + z * .86) + 'px';
+    return { set: function (n, h) { [3, 2, 1].forEach(function (i) { b[i].style.visibility = i === n ? 'visible' : 'hidden'; f[i].forEach(function (e, j) { e.style.visibility = i === n && j === (h || 0) ? 'visible' : 'hidden'; }); }); }, ware: function (k) { w.show(k >= 1 || k < 0 ? -1 : Math.floor(k * WARE)); }, push: function (k) { var q = Math.sin(k * Math.PI * 3) * (1 - k); front.style.transform = k >= 1 ? '' : 'translateX(' + 9 * q + 'px) scale(' + (1 - .035 * q) + ',' + (1 + .025 * q) + ')'; } };
+  }
   // もらえる物の しるし。on＝光っている（もらった）、ちがえば影
-  function mark(on) { return '<svg viewBox="0 0 60 60" role="img" aria-label="' + (on ? 'もらった わざ' : 'もらえる わざ') + '"><circle cx="30" cy="30" r="27" fill="' + (on ? '#ffd84d' : '#141c30') + '" stroke="' + (on ? '#fff' : '#ffd84d') + '" stroke-width="3" ' + (on ? '' : 'stroke-dasharray="7 5"') + '/><g fill="' + (on ? '#4aa8ff' : '#7486b0') + '" stroke="' + (on ? '#174a7c' : '#7486b0') + '" stroke-width="2"><path d="M20 34l-9-8v16zM36 34l9-8v16z"/><circle cx="28" cy="34" r="10"/><circle cx="42" cy="17" r="5"/><circle cx="48" cy="27" r="3.5"/></g></svg>'; }
+  function mark(on, o) { return '<svg viewBox="0 0 60 60" role="img" aria-label="' + (on ? 'もらった わざ' : 'もらえる わざ') + '"><circle cx="30" cy="30" r="27" fill="' + (on ? '#2b3a66' : '#141c30') + '" stroke="#ffd84d" stroke-width="3" ' + (on ? '' : 'stroke-dasharray="7 5"') + '/><image href="' + fx(o, 'tama_' + (TAMA[o.kd] ? o.kd : 'li')) + '" x="8" y="8" width="44" height="44"' + (on ? '' : ' opacity=".35"') + '/></svg>'; }
 
-  // ---- わざの動き ---- ふくろが開いて、アメが10れんぱつ。始める前の見本と、もらった時で同じ物。loop＝くり返す。返す物＝やめる
+  // ---- わざの動き ---- 仲間の属性の玉が10こ（5こ×2だん）うかんで、10れんぱつ。始める前の見本と、もらった時で同じ物。loop＝くり返す。返す物＝やめる
   function waza(el, o, loop, done) {
     var s = mk('svg', { viewBox: '0 0 760 420', preserveAspectRatio: 'xMidYMid slice' }, el), t0 = 0, id = 0, hit = 0, dead = false;
     if (o.bg) mk('image', { href: o.bg, x: 0, y: 0, width: 760, height: 420, preserveAspectRatio: 'xMidYMax slice' }, s);
     function im(u, x, y, w) { return mk('image', { href: u, x: x, y: y, width: w, height: w }, s); }
-    var m = [im(o.mon.idle, 20, 150, 250), im(o.mon.attack, 20, 150, 250)], f = o.big ? [im(o.foe.idle, 490, 125, 260), im(o.foe.hit, 490, 125, 260), im(o.foe.ko, 490, 125, 260)] : [im(o.foe.idle, 510, 145, 220), im(o.foe.hit, 466, 101, 308), im(o.foe.ko, 466, 101, 308)], b = bag(s), cs = []; for (var i = 0; i < 10; i++) { cs.push(candy(s)); }
-    var wall = o.wall ? mk('ellipse', { cx: 620, cy: 255, rx: 128, ry: 150, fill: 'rgba(120,230,255,.35)', stroke: '#e9fdff', 'stroke-width': 7 }, s) : null, pop = mk('path', { d: 'M0-70L18-24 66-32 32 4 60 44 14 32 0 78-14 32-60 44-32 4-66-32-18-24z', fill: '#ffd84d', stroke: '#e0195a', 'stroke-width': 5 }, s), n = mk('text', { x: 620, y: 125, 'font-size': 84, fill: '#e0195a', stroke: '#fff', 'stroke-width': 12, 'paint-order': 'stroke' }, s);
+    var gb = mk('g', {}, s), m = [im(o.mon.idle, 20, 150, 250), im(o.mon.attack, 20, 150, 250)], f = o.big ? [im(o.foe.idle, 490, 125, 260), im(o.foe.hit, 490, 125, 260), im(o.foe.ko, 490, 125, 260)] : [im(o.foe.idle, 510, 145, 220), im(o.foe.hit, 466, 101, 308), im(o.foe.ko, 466, 101, 308)], gf = mk('g', {}, s), w = o.wall ? baria(o, gb, gf, 428, 29, 416) : null, cs = []; for (var i = 0; i < 10; i++) cs.push(ball(s, o, 62));
+    var pop = reel(o, 'ate_' + (o.kd || 'mi') + '_', ATE, -110, -110, 220, s), n = mk('text', { x: 620, y: 105, 'font-size': 84, fill: '#e0195a', stroke: '#fff', 'stroke-width': 12, 'paint-order': 'stroke' }, s);
     function vis(e, v) { e.style.visibility = v ? 'visible' : 'hidden'; }
     function draw(t) {
-      var k = Math.max(0, Math.min(10, Math.floor((t - 1150) / 190))); if (t < 900) { tr(b, 118 + 44, 20 + Math.min(1, t / 300) * 10, .9); b.h.style.transform = 'rotate(' + (t > 400 ? Math.sin(t / 35) * 5 : 0) + 'deg)'; b.h.style.transformOrigin = '62px 64px'; } vis(b, t < 900);
-      vis(m[0], t < 850 || t > 3300); vis(m[1], t >= 850 && t <= 3300); cs.forEach(function (c, i) { var a = (t - 900 - i * 190) / 250, x = 215 + i % 5 * 5, y = 90; vis(c, t >= 900 && a < 1); if (a > 0) { x += (605 - x) * a; y += 160 * a - Math.sin(Math.PI * a) * 60; } else { x = 130 + i % 5 * 44; y = 50 + Math.floor(i / 5) * 46; } tr(c, x, y, 1.1); });
-      if (wall) vis(wall, k < 10); vis(f[0], !k); vis(f[1], k && k < 10); vis(f[2], k >= 10); f[1].style.transform = 'translateX(' + (Math.floor(t / 60) % 2 ? 8 : -4) + 'px)'; var q = (t - 1150 - (k - 1) * 190); vis(pop, k && q < (k === 10 ? 700 : 130)); tr(pop, 620, 255, k === 10 ? 1.9 : .8 + k * .05); n.textContent = k ? k : ''; n.setAttribute('font-size', k === 10 ? 116 : 78);
+      var k = Math.max(0, Math.min(10, Math.floor((t - 1150) / 190))), q = t - 1150 - k * 190, e = t - 3050;   // e＝10こ目が当たってから
+      vis(m[0], t < 850 || t > 3300); vis(m[1], t >= 850 && t <= 3300); cs.forEach(function (c, i) { var a = (t - 900 - i * 190) / 250, p = Math.max(0, Math.min(1, (t - i * 55) / 240)), x = 150 + i % 5 * 56, y = 44 + Math.floor(i / 5) * 58 + Math.sin(t / 160 + i) * 3; vis(c, p > 0 && a < 1); if (a > 0) { x += (555 - x) * a; y += (250 - y) * a - Math.sin(Math.PI * a) * 40; } tr(c, x, y, a > 0 ? 1.15 : p); });
+      if (w) { w.set(k < 10 ? 1 : 0, k > 6 ? 2 : k > 3 ? 1 : 0); w.push(k && k < 10 ? Math.min(1, q / 180) : 1); w.ware(e < 0 ? -1 : e / 800); } vis(f[0], w ? k < 10 : !k); vis(f[1], !w && k && k < 10); vis(f[2], k >= 10); if (!w) f[1].style.transform = 'translateX(' + (Math.floor(t / 60) % 2 ? 8 : -4) + 'px)';
+      pop.show(k ? (q = Math.floor((k === 10 ? e : q) / (k === 10 ? 70 : 32)), q < ATE ? q : -1) : -1); tr(pop.g, k === 10 ? 600 : 545 + k * 37 % 40, k === 10 ? 235 : 225 + k * 53 % 70, k === 10 ? 1.7 : 1); n.textContent = k ? k : ''; n.setAttribute('font-size', k === 10 ? 116 : 78);
       if (k > hit && !loop && o.sound) o.sound(k === 10 ? 'win' : 'put'); hit = k;
     }
-    function tick(now) { if (dead || !s.isConnected) return; if (!t0) t0 = now; var t = now - t0; draw(t); if (t > 4400) { if (loop) { t0 = now; hit = 0; } else { if (done) done(); return; } } id = requestAnimationFrame(tick); }
+    function tick(now) { if (dead || !s.isConnected) return; if (!t0) t0 = now; var t = now - t0; draw(t); if (t > 4600) { if (loop) { t0 = now; hit = 0; } else { if (done) done(); return; } } id = requestAnimationFrame(tick); }
     draw(0); id = requestAnimationFrame(tick); return function () { dead = true; cancelAnimationFrame(id); };
   }
 
@@ -77,7 +92,7 @@
     // すこし見せて次へ。さわれば すぐ次へ。「やめる」を聞いている間は進まない
     function sleep(ms) { return new Promise(function (ok) { var t = 0, hurry = false, f = function (e) { if (t > 350 && !e.target.closest('.sgh,.sgy')) hurry = true; }; W.addEventListener('pointerup', f); var k = setInterval(function () { if (dead) return clearInterval(k); if ($('.sgy')) return; t += 50; if (t < (root.SGT || ms) && !hurry) return; clearInterval(k); W.removeEventListener('pointerup', f); ok(); }, 50); }); }
     function rec() { if (res.at > cur) return; res.at = cur + 1; if (cur === 2) res.clear = true; if (o.onStone) o.onStone(res.at); }   // 石が1つ終わった。正しく答えたらすぐ残す
-    function road(n, lit) { return [1, 2, 3].map(function (k) { return '<b class="' + (k <= n ? 'dn' : k === n + 1 ? 'on' : '') + '">' + (k <= n ? '✓' : k) + '</b><i class="' + (k <= n ? 'dn' : '') + '"></i>'; }).join('') + mark(lit); }
+    function road(n, lit) { return [1, 2, 3].map(function (k) { return '<b class="' + (k <= n ? 'dn' : k === n + 1 ? 'on' : '') + '">' + (k <= n ? '✓' : k) + '</b><i class="' + (k <= n ? 'dn' : '') + '"></i>'; }).join('') + mark(lit, o); }
     function card(h, cls) { var d = document.createElement('div'); d.className = 'sg0 ' + (cls || ''); d.innerHTML = h; W.appendChild(d); return d; }
     function pick(d) { var f = fresh(); return new Promise(function (ok) { d.querySelectorAll('[data-g]').forEach(function (b) { b.addEventListener('click', function () { if (f()) return; S('tap'); ok(b.dataset.g); }); }); }); }
     // やめる：1回きく。途中でも、終わった石は残る
@@ -160,20 +175,20 @@
       // one＝石を1つだけ（宝の番人 bannin.js から）。始める前と終わりの札は、番人の場面が受けもつ
       if (o.one) { await ld; cur = at; $('.sgh .sgr').innerHTML = o.goal ? '<span class="gl">🍬 ➡ ' + o.goal + ' ➡<img src="' + o.foeimg + '" alt=""></span>' : road(at); var y = await [s1, s2, s3][at](); if (dead) return; if (y !== false) rec(); else res.stop = true; return over(); }
       // 始める前：もらえる わざを、動く絵で見せる。残りの石の数も
-      d = card('<h2>' + (at ? 'つづきから！ あと ' + (3 - at) + 'つ' : 'しゅぎょうで わざを もらおう！') + '</h2><div class="mv"></div><p>アメだま 10れんぱつ</p><div class="rd sgr">' + road(at) + '</div><p class="t">' + (at ? 'あと ' + (3 - at) + 'つで もらえるよ（1つ 1ぷんくらい）' : '3つ クリアで もらえるよ（1つ 1ぷんくらい）') + '</p><div class="row"><button class="go" data-g="1">▶ ' + (at ? 'つづける' : 'はじめる') + '</button><button data-g="0">あとで</button></div><small>こえ VOICEVOX:九州そら</small>', 'in'); stop = waza(d.querySelector('.mv'), o, true); say(at ? 'i2' : 'i1');
+      d = card('<h2>' + (at ? 'つづきから！ あと ' + (3 - at) + 'つ' : 'しゅぎょうで わざを もらおう！') + '</h2><div class="mv"></div><p>' + tama(o) + ' 10れんぱつ</p><div class="rd sgr">' + road(at) + '</div><p class="t">' + (at ? 'あと ' + (3 - at) + 'つで もらえるよ（1つ 1ぷんくらい）' : '3つ クリアで もらえるよ（1つ 1ぷんくらい）') + '</p><div class="row"><button class="go" data-g="1">▶ ' + (at ? 'つづける' : 'はじめる') + '</button><button data-g="0">あとで</button></div><small>こえ VOICEVOX:九州そら</small>', 'in'); stop = waza(d.querySelector('.mv'), o, true); say(at ? 'i2' : 'i1');
       g = await pick(d); stop(); d.remove(); if (g === '0') return over(); await ld;
       for (var k = at; k < 3; k++) {
         cur = k; $('.sgh .sgr').innerHTML = road(k); var r = await [s1, s2, s3][k](); if (dead) return;
         if (r === false) { d = card('<h2>きょうは ここまで</h2><div class="rd sgr">' + road(res.at) + '</div><p>つづきは とっておくね</p><div class="row"><button class="go" data-g="0">おわる</button></div>'); say('z1'); await pick(d); return over(); }
         rec(); if (k === 2) break; S('win'); none();
-        d = card('<img class="j" src="' + o.mon.joy + '" alt=""><h2>' + (k + 1) + 'つめ クリア！</h2><div class="rd sgr">' + road(k + 1) + '</div><p>あと ' + (2 - k) + 'つで アメだま 10れんぱつ</p><div class="row"><button class="go" data-g="1">▶ つづける</button><button data-g="0">⏸️ つづきは あとで</button></div>'); say('c' + (k + 1)); g = await pick(d); d.remove(); if (g === '0') return over();
+        d = card('<img class="j" src="' + o.mon.joy + '" alt=""><h2>' + (k + 1) + 'つめ クリア！</h2><div class="rd sgr">' + road(k + 1) + '</div><p>あと ' + (2 - k) + 'つで ' + tama(o) + ' 10れんぱつ</p><div class="row"><button class="go" data-g="1">▶ つづける</button><button data-g="0">⏸️ つづきは あとで</button></div>'); say('c' + (k + 1)); g = await pick(d); d.remove(); if (g === '0') return over();
       }
-      d = card('<h2>わざを おぼえた！</h2><div class="mv"></div><p>アメだま 10れんぱつ</p><div class="rd sgr">' + road(3, true) + '</div><div class="row"><button class="go" data-g="0">おわる</button><button data-g="2">💥 もう1かい うつ</button></div>'); say('p1');
+      d = card('<h2>わざを おぼえた！</h2><div class="mv"></div><p>' + tama(o) + ' 10れんぱつ</p><div class="rd sgr">' + road(3, true) + '</div><div class="row"><button class="go" data-g="0">おわる</button><button data-g="2">💥 もう1かい うつ</button></div>'); say('p1');
       for (;;) { var mv = d.querySelector('.mv'); mv.innerHTML = ''; stop = waza(mv, o, false); g = await pick(d); stop(); if (g === '0') return over(); }
     }
     root.SG_ = { q: function () { return st && st.q; }, st: function () { return st; } };   // 点検用
     run().catch(function (e) { console.error(e); over(); });
     return ends;
   }
-  root.Shugyou = { play: play, load: load, mark: mark, waza: waza, unlock: unlock, kit: { mk: mk, tr: tr, candy: candy, bag: bag, say: SAY, au: AU, css: CSS, fresh: fresh, on: function (f) { ON = f; } } };
+  root.Shugyou = { play: play, load: load, mark: mark, waza: waza, unlock: unlock, kit: { mk: mk, tr: tr, candy: candy, bag: bag, say: SAY, au: AU, css: CSS, fresh: fresh, tama: tama, ball: ball, reel: reel, baria: baria, on: function (f) { ON = f; } } };
 })(window);
