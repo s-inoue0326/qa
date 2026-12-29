@@ -83,7 +83,7 @@
     // すぎた物：のがした物（-1）と、止まれた物（1）を返す
     G.pass = function (t) { var l = []; h.forEach(function (x) { if (x.got || x.out) return; if (x.k === 'tomaru') { if (t - lag(x.who).v > x.t1 - Math.min(0.3, beat * 0.5)) { x.got = 2; x.out = true; l.push(x); } } else if (t - lag(x.who).v > x.t + x.win) { x.got = -1; x.out = true; G.near = Math.max(0, G.near - 1); l.push(x); } }); return l; };
     G.end = function (t) { return G.at(t) > bar + 1; };
-    G.sum = function (w) { var r = { n: 0, just: 0, ok: 0 }; h.forEach(function (x) { if (x.pre || w != null && x.who !== w) return; r.n++; if (x.got === 2) r.just++; else if (x.got === 1) r.ok++; }); r.hit = r.just + r.ok; var slip = h.filter(function (x) { return x.slip && !x.pre && (w == null || x.who === w); }).length, over = slip * 2 + (w == null ? Math.max(0, G.extra - r.n * B.free) : 0); r.rate = r.n ? r.hit / (r.n + over) : 0; r.medal = medal(r.rate); return r; };
+    G.sum = function (w) { if (w === true) w = null; var r = { n: 0, just: 0, ok: 0 }; h.forEach(function (x) { if (x.pre || w != null && x.who !== w) return; r.n++; if (x.got === 2) r.just++; else if (x.got === 1) r.ok++; }); r.hit = r.just + r.ok; var slip = h.filter(function (x) { return x.slip && !x.pre && (w == null || x.who === w); }).length, over = slip * 2 + (w == null ? Math.max(0, G.extra - r.n * B.free) : 0); r.rate = r.n ? r.hit / (r.n + over) : 0; r.medal = medal(r.rate); return r; };
     return G;
   }
   // みんなで いっしょに（協力、本人の決定 2026-12-29）：全員が 同じ合図で 同時に たたく。点は 全員で1つ。だれが のがしたかは 画面に出さない
