@@ -134,6 +134,8 @@
         var v = function (i) { return !!(p.buttons[i] && p.buttons[i].pressed); }, x = p.axes[0] || 0, y = p.axes[1] || 0, x2 = p.axes[2] || 0, y2 = p.axes[3] || 0, m = root.Pad && root.Pad.map && root.Pad.map[p.id], n = {}, o = pads[p.index] || {}; if (m == null) { m = amap[p.id]; if (m == null && ov && (v(0) || v(1))) m = amap[p.id] = v(1) ? 1 : 0; } m = m || 0;
         n.A = v(m) || v(4) || v(5) || v(6) || v(7); n.B = v(1 - m); n.l = v(14) || x < -0.5 || x2 < -0.5; n.r = v(15) || x > 0.5 || x2 > 0.5; n.u = v(12) || y < -0.5 || y2 < -0.5; n.d = v(13) || y > 0.5 || y2 > 0.5; n.P = v(9) || v(8); now[p.index] = n; var side = v(5) || v(7) || v(m) || Math.abs(x2) > 0.5 || Math.abs(y2) > 0.5 ? 1 : 0;
         Object.keys(n).forEach(function (k) { if (n[k]) woke[p.index] = true; if (lock && no !== X.who && k !== 'P') return; all[k] = all[k] || n[k]; if (n[k] !== !!o[k]) press(k, n[k], no, side); });
+        // 1台を 左右で2人が持つ遊び（G.half）：左と右の「押した」を 別々に見る（同時に押しても 2人とも入る）
+        n.hL = v(4) || v(6) || v(12) || v(13) || v(14) || v(15) || Math.abs(x) > 0.5 || Math.abs(y) > 0.5; n.hR = v(0) || v(1) || v(2) || v(3) || v(5) || v(7) || Math.abs(x2) > 0.5 || Math.abs(y2) > 0.5; if (G && G.half && !ov && !stop) { if (n.hL && !o.hL) G.half(0, no); if (n.hR && !o.hR) G.half(1, no); }
       }); pads = now; gp = all;
     }
 

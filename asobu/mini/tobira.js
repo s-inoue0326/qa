@@ -6,10 +6,10 @@
 (function (root) {
   'use strict';
   var WAKE = [
-    { k: 'minna', n: 'みんなで', e: 'nin', c: '#ff7fb0', d: '#8c1d4f', ids: ['picnic', 'race', 'rhythm', 'beat'] },
+    { k: 'minna', n: 'みんなで', e: 'nin', c: '#ff7fb0', d: '#8c1d4f', ids: ['picnic', 'race', 'rhythm'] },
     { k: 'sekai', n: '世界《せかい》りょこう', c: '#57c4ff', d: '#0f4c81', ids: ['nihon', 'sekai', 'umi', 'kusa', 'hosi', 'kazan'] },
     { k: 'shima', n: '島《しま》と 空《そら》', c: '#6fd06a', d: '#1f5f2a', ids: ['shima', 'shima2', 'shima3', 'shima4', 'sora', 'yuki'] },
-    { k: 'waza', n: 'ねらって リズム', c: '#ffb13d', d: '#7a3d00', ids: ['bowl', 'golf', 'dash'] },
+    { k: 'waza', n: 'ねらって リズム', c: '#ffb13d', d: '#7a3d00', ids: ['bowl', 'golf', 'beat', 'dash'] },
     { k: 'machi', n: '町《まち》と パズル', c: '#b79bff', d: '#46268f', ids: ['cook', 'rail', 'koro', 'paint', 'dig', 'machi'] },
     { k: 'yubi', n: 'ゆびで なぞる', c: '#ffe066', d: '#6b5200', ids: ['ten', 'musubi', 'meiro'] }   // 5・6さいだけ（あそぶページの opt.more で来る）
   ];

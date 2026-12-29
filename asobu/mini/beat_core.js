@@ -96,6 +96,7 @@
     for (i = 0; i < np; i++) P.push({ ez: !!(ez && ez[i]), up: 8, ms: 0, hs: 0, quiet: 0, off: false, from: -9, near: 0, extra: 0, lag: lags[i] });
     G.minna = true; G.P = P; G.soro = 0;
     G.need = function (x, i) { var p = P[i]; return !p.off && (x.ez || !p.ez && x.t > p.from); };
+    G.show = function (x, i) { return G.need(x, i) || P[i].off && x.ez; };   // 輪を出すか。様子を見ている人にも 出しておく（いつでも入れるように）
     G.tap = function (t, i) {
       var p = P[i], u = t - p.lag.v, best = null, bd = 9; G.hint = ''; if (!p) return null; p.quiet = 0; if (p.off) { p.off = false; p.ez = true; }
       var s = h.filter(function (x) { return x.k === 'tomaru' && u > x.t + Math.min(0.22, beat * 0.4) && u < x.t1 - beat; })[0]; if (s) { s.by[i] = -1; s.slip = true; G.hint = 'stop'; return null; }
@@ -117,13 +118,15 @@
     G.pass = function (t) {
       var r = []; h.forEach(function (x) {
         if (x.out) return; var left = false;
-        if (x.k === 'tomaru') { if (t <= x.t1 - Math.min(0.3, beat * 0.5)) return; x.by = x.by.map(function (v, i) { return v || (P[i].off ? 9 : 2); }); x.got = x.slip ? -1 : 2; x.out = true; r.push(x); return; }
+        if (x.k === 'tomaru') { if (t <= x.t1 - Math.min(0.3, beat * 0.5)) return; x.by = x.by.map(function (v, i) { return v || (P[i].off ? 9 : 2); }); x.got = x.by.indexOf(2) >= 0 ? 2 : -1; x.out = true; r.push(x); return; }
         x.by.forEach(function (v, i) { if (v) return; if (t - P[i].lag.v > x.t + (P[i].ez ? x.wz : x.win)) miss(x, i); else left = true; }); if (left) return;
         x.out = true; if (!(x.got > 0)) { x.got = -1; r.push(x); }
       }); return r;
     };
-    G.sum = function () {
-      var r = { n: 0, just: 0, ok: 0, soro: G.soro }, over = 0; P.forEach(function (p, i) { var n = 0; h.forEach(function (x) { if (x.pre) return; var v = x.by[i]; if (v === 9 || !v && !G.need(x, i)) return; n++; if (v === 2) r.just++; else if (v === 1) r.ok++; }); r.n += n; over += Math.max(0, p.extra - n * B.free); });
+    // fin＝終わりの点。銀の割合に とどかない人（でたらめに たたく 小さい子など）は、当たった分だけ足して、のがした分と 関係のない所は数えない。その子のせいで メダルが下がらないように。全員が とどかない時は そのまま数える
+    G.sum = function (fin) {
+      var r = { n: 0, just: 0, ok: 0, soro: G.soro }, over = 0, l = P.map(function (p, i) { var q = { n: 0, just: 0, ok: 0 }; h.forEach(function (x) { if (x.pre) return; var v = x.by[i]; if (v === 9 || !v && !G.need(x, i)) return; q.n++; if (v === 2) q.just++; else if (v === 1) q.ok++; }); q.over = Math.max(0, p.extra - q.n * B.free); q.low = (q.just + q.ok) / Math.max(1, q.n + q.over) < B.medal[1]; return q; }), low = fin && !l.every(function (q) { return q.low; });
+      l.forEach(function (q) { r.just += q.just; r.ok += q.ok; if (low && q.low) r.n += q.just + q.ok; else { r.n += q.n; over += q.over; } });
       r.hit = r.just + r.ok; r.rate = r.n ? r.hit / (r.n + over) : 0; r.medal = medal(r.rate); return r;
     };
     return G;

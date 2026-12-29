@@ -42,7 +42,7 @@
     var fly = [0, 1, 2, 3, 4].map(function () { var g = new T3.Group(), l = { a: put('hosi2', g), b: put('hosi1', g), m: put('moya', g) }; g.visible = false; sc.add(g); return { g: g, l: l, h: null, back: 0 }; }), sky = [];
 
     // ---- みんなで いっしょに：手前に 1人1つの太鼓（カメラに付ける）。輪が 太鼓の大きさに なったら たたく ----
-    var pg = new T3.Group(), pd3 = [], PD = 6; pg.visible = false; sc.add(pg);
+    var pg = new T3.Group(), pd3 = [], PD = 6, ended = false; pg.visible = false; sc.add(pg);
     async function drums(n) {
       if (!pd3.length) { var R = await X.load('rhythm'); for (var i = 0; i < 4; i++) { var g = new T3.Group(), d = new T3.Group(), m = X.mesh(R.drum), b = new T3.Box3().setFromObject(m), z = b.getSize(new T3.Vector3()), c = b.getCenter(new T3.Vector3()), k = 1.7 / Math.max(z.x, z.z); m.scale.setScalar(k); m.position.set(-c.x * k, -b.max.y * k, -c.z * k);
         var l = noL(i); at(l, 0, 0.03, 0); l.rotation.x = -Math.PI / 2; d.add(m, l); d.rotation.x = 0.62; g.add(d);
@@ -54,7 +54,7 @@
       pg.visible = mi && (on || mode === 'rest'); if (!pg.visible) return; pg.position.copy(cam.position); pg.quaternion.copy(cam.quaternion); var hh = PD * Math.tan(20 * Math.PI / 180), wz = hh * 2 * cam.aspect / team.n, k = Math.min(0.62, wz * 0.36);
       pd3.forEach(function (o, i) {
         if (i >= team.n) return; at(o.g, (i + 0.5) * wz - hh * cam.aspect, -hh + k * 1.55, -PD); o.g.scale.setScalar(k); o.sq = Math.max(0, o.sq - dt * 6); o.d.scale.set(1 + o.sq * 0.12, 1 - o.sq * 0.24, 1 + o.sq * 0.12);
-        var l = on ? G.hits.filter(function (h) { return h.k !== 'tomaru' && !h.by[i] && G.need(h, i) && h.t > T - 0.15 && h.t - T < G.beat * 1.6; }).slice(0, 2) : [], stop = on && id === 'hitomi' && shut(G.at(T)); o.w[0].visible = on && !stop; at(o.w[0], 0, 0.06, 0); o.w[0].scale.setScalar(0.95);
+        var l = on ? G.hits.filter(function (h) { return h.k !== 'tomaru' && !h.by[i] && G.show(h, i) && h.t > T - 0.15 && h.t - T < G.beat * 1.6; }).slice(0, 2) : [], stop = on && id === 'hitomi' && shut(G.at(T)); o.w[0].visible = on && !stop; at(o.w[0], 0, 0.06, 0); o.w[0].scale.setScalar(0.95);
         [1, 2].forEach(function (j) { var h = l[j - 1], q = o.w[j]; q.visible = !!h; if (!h) return; var u = clamp((h.t - T) / (G.beat * 1.6), 0, 1); at(q, 0, 0.08, 0); q.scale.setScalar(0.95 + u * 1.05); q.material.opacity = 1 - u * 0.6; });
       });
     }
@@ -198,8 +198,8 @@
     }
     // みんなで：自分の太鼓を たたく。音は1人ずつ 高さがちがい（どの2つも にごらない）、全員そろうと 大きく重なる。だれが はずれたかは 出さない
     function hitM(i, ms) {
-      if (mode !== 'play' || !G || i >= team.n || G.at(T) < -0.6) return; pd3[i].sq = 1; X.tone(150, 0.18, 0.2, 'sine', 62); X.noise(0.05, 0.1, 900); if (T < redo - 0.05) return;
-      var late = ms && !root.Mini.hold ? clamp((ms - last) / 1000, -0.06, 0.06) : 0, r = G.tap(T + late, i), h = r && r.h, p = padAt(i); if (!r) { if (G.hint === 'stop') { pop('しーっ…'); X.tone(196, 0.18, 0.09, 'triangle', 147); } return; }
+      if (mode !== 'play' || !G || !team || i >= team.n) return; pd3[i].sq = 1; X.tone(150, 0.18, 0.2, 'sine', 62); X.noise(0.05, 0.1, 900); if (G.at(T) < -0.6 || T < redo - 0.05) return;
+      var late = ms && !root.Mini.hold ? clamp((ms - last) / 1000, -0.06, 0.06) : 0, r = G.tap(T + late, i), h = r && r.h, p = padAt(i); if (!r) return;
       var bar = Math.max(0, Math.floor(G.at(T) / 4)), f = semi(SONG[id].root, 24 + SONG[id].bass[bar % 4]); X.tone(f * [1, 1.5, 2, 3][i], 0.4, 0.12, 'triangle'); if (!X.still) for (var j = 0, k = pd3[i].g.scale.x; j < (r.just ? 7 : 4); j++) X.dot(p.x + (Math.random() - 0.5) * k, p.y, p.z, (Math.random() * 2 - 1) * 2.4 * k, (2 + Math.random() * 2.4) * k, 0, (0.13 + Math.random() * 0.1) * k, [X.COL[i], '#ffffff', '#ffd84a'][j % 3], 0.6, 9 * k);
       if (r.first) { swing = 1; if (id === 'sippo' && lift <= 0.12) lift = 0.46; if (id === 'hitomi') walk = 1; good(h, r.just); } if (!h.pre) gauge(); if (r.all) soro(f);
     }
@@ -216,7 +216,7 @@
       if (h.k === 'tomaru') { if (h.got > 0) { run++; joy = 0.4; pop('とまれた！', 'p'); X.tone(784, 0.25, 0.1, 'triangle'); X.tone(1175, 0.3, 0.08, 'triangle'); if (!h.pre) gauge(); } return; }
       lost = run === lost0 ? lost + 1 : 1; lost0 = run; if (id === 'sippo') { sad = 0.3; if (lift <= 0) lift = 0.3; } if (lost > 1) { help = 2; if (X.small || lost === 2) X.tip(mi ? MT : fr.goal ? '輪《わ》が かさなったら タッチ' : '印《しるし》が 光《ひかり》に 来《き》たら タッチ'); } if (lost === 1 && (!mi || mtOff)) X.tip('');
     }
-    var MT = '自分《じぶん》の 色《いろ》の 太鼓《たいこ》を、輪《わ》が かさなったら タッチ', mtOff = false, lost0 = -1, cv = X.$('canvas'); function pd(e) { if (X.$('.mi-ov')) return; if (root.Sound) root.Sound.unlock(); hit(mi ? clamp(Math.floor(e.clientX / X.w * team.n), 0, team.n - 1) : null, e.timeStamp); } cv.addEventListener('pointerdown', pd);
+    var MT = '自分《じぶん》の 色《いろ》の 太鼓《たいこ》を、輪《わ》が かさなったら タッチ', mtOff = false, lost0 = -1, cv = X.$('canvas'); function pd(e) { if (X.$('.mi-ov')) return; if (root.Sound) root.Sound.unlock(); hit(mi && team ? clamp(Math.floor(e.clientX / X.w * team.n), 0, team.n - 1) : null, e.timeStamp); } cv.addEventListener('pointerdown', pd);
 
     // ---- 上の札：拍のランプ・いまの合図・鼓動の量 ----
     function top() { var o = document.createElement('div'); o.className = 'bt-h'; o.innerHTML = '<div class="bt-l" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="bt-g" aria-hidden="true"><b></b><svg viewBox="-14 -14 28 28"><path d="M0 11-10 1V-5L-6-9-2-8 0-5 2-8 6-9 10-5V1z" fill="#ff4f6d" stroke="#2b2340" stroke-width="2.4" stroke-linejoin="round"/></svg></div>'; X.hud.appendChild(o); var s = document.createElement('div'); s.className = 'bt-s'; s.setAttribute('role', 'status'); s.style.visibility = 'hidden'; X.hud.appendChild(s); gauge(); }
@@ -229,10 +229,10 @@
     // ---- 1回 ----
     var done = null, NAME = { kaji: '光《ひかり》の つるぎが 完成《かんせい》！', hosi: '星空《ほしぞら》が もどった！', sippo: 'ドラゴンが にっこり！', hitomi: 'やみの ひとみを 突破《とっぱ》！', kage: 'きょじんに うち勝《か》った！' }, TIP = { kaji: '見本《みほん》と おなじに うとう', hosi: '輪《わ》が かさなったら タッチ', sippo: 'しっぽが 来《き》たら タッチで とぶ', hitomi: '輪《わ》に 合《あ》わせて タッチ。目《め》が あいたら 止《と》まる', kage: 'まねして うつ。玉《たま》は はねかえす' };
     async function game() {
-      var re = X.re; X.re = null; team = X.begin(S, re && re.st); var log = X.log = []; X.bgm(null); clean(); mi = team.n > 1 && S.mo !== 'jun'; if (mi) await drums(team.n); for (var i = 0; i < team.n; i++) lags[i] = C.Lag((lags[i] || lags[0]).v);
+      var re = X.re; X.re = null; team = X.begin(S, re && re.st); var log = X.log = []; X.bgm(null); clean(); mi = team.n > 1 && S.mo !== 'jun'; if (mi) { try { await drums(team.n); } catch (e) { console.error(e); mi = false; } if (ended) return; } for (var i = 0; i < team.n; i++) lags[i] = C.Lag((lags[i] || lags[0]).v);
       X.mark({ st: team.st }); G = mi ? C.minna(id, S.k, team.n, lags, ez) : C.make(id, S.k, team.n, team.st, lags); T = -0.6; redo = -9; a0 = null; nextQ = nextC = seenC = 0; lampI = null; run = help = lost = 0; lost0 = -1; line = null; whoNow = -1; phase = ''; mode = 'play'; X.hud.querySelectorAll('.bt-h,.bt-s,.bt-r,.ry-c').forEach(function (e) { e.remove(); }); top(); if (team.n > 1 && !mi) heads(); mtOff = false; X.tip(mi ? MT : '');
       await new Promise(function (ok) { done = ok; }); X.tip(''); say(''); try { if (lags[0].log.length > 5) localStorage.setItem(KEY, lags[0].v.toFixed(3)); } catch (e) {}
-      var r = G.sum(), one = mi || team.n < 2, v = one ? [r.hit] : Array.from({ length: team.n }, function (_, i) { return star(i); }); if (mi) ez = G.P.map(function (p) { return p.ez; }); X.hud.querySelectorAll('.bt-h,.bt-s').forEach(function (e) { e.remove(); }); X.$('.mi-ps').style.display = 'none'; X.hud.querySelectorAll('.pt-s').forEach(function (e) { e.style.display = 'none'; });
+      var r = G.sum(true), one = mi || team.n < 2, v = one ? [r.hit] : Array.from({ length: team.n }, function (_, i) { return star(i); }); if (mi) ez = G.P.map(function (p) { return p.ez; }); X.hud.querySelectorAll('.bt-h,.bt-s').forEach(function (e) { e.remove(); }); X.$('.mi-ps').style.display = 'none'; X.hud.querySelectorAll('.pt-s').forEach(function (e) { e.style.display = 'none'; });
       mode = 'fin'; fin = 0; kodo.visible = true; joy = 9; spots.forEach(function (s) { s.visible = false; }); X.bgm('win'); X.msg(r.medal ? NAME[id] : '鼓動《こどう》が もどってきた！', 'big', 2.2); X.burst(0, 4.6, 1.4, 34, 5); await X.wait(2700); mode = 'rest'; joy = 0; kodo.visible = false;
       if (await X.done({ game: 'beat', lv: S.lv, t: r.medal ? NAME[id] : '鼓動《こどう》が もどってきた！', medal: r.medal ? ['', '銅《どう》メダル', '銀《ぎん》メダル', '金《きん》メダル'][r.medal] : 'さいごまで できた！', v: v, u: one ? '／' + r.n : '★', sub: mi ? ['そろった ' + r.soro + '回《かい》'] : one ? ['ぴったり ' + r.just] : null, more: '', right: 0, total: 0, log: log })) start();
     }
@@ -246,8 +246,9 @@
       men: men, start: start, tick: tick, S: S, hit: hit, get mi() { return mi; }, padPx: function (i) { var p = padAt(i); return X.px(p.x, p.y, p.z); }, mode: function () { return mode; }, get core() { return G; }, get T() { return T; }, set T(v) { T = v; }, free: true, size: function () { camera(); },
       say: function () { return mode === 'play' ? [mi ? MT : TIP[id]].concat(phase ? [phase] : []) : null; },
       guide: function () { if (mode !== 'play' || !G || mi || G.at(T) < 0) return null; var h = G.hits.filter(function (x) { return !x.got; })[0]; return !h || !h.pre || h.k === 'tomaru' || h.t - T > G.beat * 1.2 ? null : { k: 'beat-' + id, at: spot(h), say: TIP[id] }; },
-      btn: function (k, on, no, side) { if (!on || !team || !/^[ABudlr]$/.test(k)) return;
-        if (mi) { var n = team.n, l = X.pads ? X.pads.length : 0; if (no != null && l >= n) return hitM(no); if (no != null && l * 2 >= n) return hitM(no * 2 + (/^[lud]$/.test(k) && !side ? 0 : side || 0)); return hitM(no != null ? no : /^[lud]$/.test(k) ? 0 : 1); }   // 人数分のコントローラーなら 1人1台。足りなければ 左右を2人で分ける。のこりの人は 指で
+      half: function (side, no) { var l = X.pads.length; if (mi && team && l < team.n && l * 2 >= team.n) hitM(no * 2 + side); },   // 1台を 左右で2人が持つ時（mini.js の pad）
+      btn: function (k, on, no) { if (!on || !team || !/^[ABudlr]$/.test(k)) return;
+        if (mi) { var n = team.n, l = X.pads ? X.pads.length : 0; if (no != null && l >= n) return hitM(no); if (no != null && l * 2 >= n) return; return hitM(no != null ? no : /^[lud]$/.test(k) ? 0 : 1); }   // 人数分のコントローラーなら 1人1台。足りなければ 左右を2人で分ける。のこりの人は 指で
         if (team.n > 1 && X.pads && X.pads.length >= team.n && no != null) return no < team.n ? hit(no) : null; hit(null); },
       // もどってきたら、4拍 もどって 音と合図を聞きなおす（取った当たりは そのまま。止めた所までは たたいても 数えない）
       pause: function (on) {
@@ -255,7 +256,7 @@
         fly.forEach(function (f) { f.g.visible = false; }); spots.forEach(function (s) { s.visible = false; }); line = null; awake = 0; say(''); nextQ = Math.max(0, Math.ceil(T / (G.beat / 2))); nextC = seenC = 0;
         quiet = true; for (; seenC < G.cues.length && G.cues[seenC].t <= T; seenC++) if (G.cues[seenC].t > T - 8 * G.beat || !/uti|nage/.test(G.cues[seenC].k)) cue(G.cues[seenC]); quiet = false; nextC = seenC; if (line && T > line.t + 8 * G.beat) { line = null; spots.forEach(function (s) { s.visible = false; }); say(''); } swing2 = throwing = 0; fist.forEach(function (f) { f.userData.v = 0; }); lampI = null; lost0 = -1; lost = 0; gauge(); var j = X.$('.ry-j'); if (j) j.remove();
       },
-      end: function () { cv.removeEventListener('pointerdown', pd); sc.fog = null; [ringG, dotG, hand.geometry].forEach(function (g) { g.dispose(); }); rings.concat(spots, [goal, hand]).forEach(function (m) { m.material.dispose(); }); kenM.dispose(); pd3.forEach(function (o) { o.own.forEach(function (x) { x.dispose(); }); o.w.forEach(function (q) { q.material.dispose(); }); }); }
+      end: function () { ended = true; cv.removeEventListener('pointerdown', pd); sc.fog = null; [ringG, dotG, hand.geometry].forEach(function (g) { g.dispose(); }); rings.concat(spots, [goal, hand]).forEach(function (m) { m.material.dispose(); }); kenM.dispose(); pd3.forEach(function (o) { o.own.forEach(function (x) { x.dispose(); }); o.w.forEach(function (q) { q.material.dispose(); }); }); }
     };
   });
 })(window);
