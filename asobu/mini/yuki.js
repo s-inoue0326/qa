@@ -144,8 +144,11 @@
     function noEdges() { Object.keys(marks).forEach(function (k) { marks[k].remove(); delete marks[k]; }); }
     function pic(k) { return '<img alt="" src="' + X.dir + 'img/yuki_' + k + '.webp' + X.ver + '">'; }
     var was = false, rd = false;
+    // 問題の間（js/aida.js）：わの中（ボタンを押すところ）・たき火のそば・くっつけている途中では 出さない
+    var AI = X.opt.aida ? X.opt.aida('yuki') : null;
+    function rest() { return (mode === 'play' || mode === 'bonus') && !!W && b.on && !W.fly && !b.hot && !ready() && !X.$('.yk-r') && !X.$('.mi-ov'); }
     function tick(dt) {
-      t += dt; anims(dt); if (tipT > 0 && (tipT -= dt) <= 0) X.tip(''); if (!W) return; if (mode === 'menu') { pose(dt); camera(dt); return; } pad.tick(dt); var jp = pad.jump, hit = jp && !was; was = jp;
+      if (AI && (mode === 'play' || mode === 'bonus') && AI.tick(dt, rest())) return; t += dt; anims(dt); if (tipT > 0 && (tipT -= dt) <= 0) X.tip(''); if (!W) return; if (mode === 'menu') { pose(dt); camera(dt); return; } pad.tick(dt); var jp = pad.jump, hit = jp && !was; was = jp;
       if (b.on) drive(dt); else { b.sp = 0; }
       if (mode === 'play') {
         W.lumps.slice().forEach(function (o) { if (Math.hypot(o.x - b.x, o.z - b.z) < b.r * 0.75 + o.r) eat(o); }); melt(dt); ruler(); W.idle += dt; var s = spot(), now = ready(); wa.scale.setScalar(X.still ? 1 : 1 + Math.sin(t * 4) * 0.04 + (now ? 0.08 : 0)); if (now !== rd) { rd = now; X.el.classList.toggle('yk-go', now); jb.innerHTML = now ? OK : GO; if (now && !W.q.told) { W.q.told = 1; tip(lead(), 4); } } if (hit && now) put();
@@ -168,6 +171,6 @@
       if (!X.small || mode !== 'play') return null; var c0 = function (id, x, z) { if (marks[id]) { var m = marks[id].getBoundingClientRect(), e = X.el.getBoundingClientRect(); return [m.left - e.left, m.top - e.top]; } return X.px(x, 0.6, z); }; if (W.fire) return { k: 'fire', at: c0('fire', FIRE[0], FIRE[1]), say: Y('たき火《び》の そばへ 行《い》くと 小《ちい》さくなるよ') }; if (ready() && W.n) return { k: 'ok', el: jb, say: 'できたら この ボタン', late: true }; if (Math.abs(pad.x) + Math.abs(pad.y) > 0.2) rolled++; if (rolled < 25) { if (pad.dp) return { k: 'roll', el: pad.el.querySelector('.ar-s [data-d=u]'), say: 'やじるしを おしつづけると ころがるよ' }; var r = pad.el.querySelector('.ar-s').getBoundingClientRect(), c = pad.el.getBoundingClientRect(), x = r.left - c.left + r.width / 2, y = r.top - c.top + r.height / 2; return { k: 'roll', path: [[x, y + r.width * 0.4], [x + r.width * 0.4, y], [x, y - r.width * 0.4]], say: 'ここを 指《ゆび》で うごかすと ころがるよ' }; } if (W.n && W.idle > 7) { var s = spot(); return { k: 'wa', at: c0('wa', s[0], s[1]), say: 'できたら わの 中《なか》へ もっていこう', late: true }; } return null;
     }
     return { men: men, start: start, guide: hand, tick: tick, S: S, size: size, say: lead, btn: function () {}, mode: function () { return mode; }, part: function (l) { return l.filter(function (x) { return x.ok; }).length; }, get b() { return b; }, get W() { return W; }, pad: pad, ready: ready, put: put, big: big, GATE: GATE, get FIRE() { return FIRE; }, SPOT: SPOT,
-      end: function () { sc.fog = null; noEdges(); pad.close(); X.el.classList.remove('mi-sm', 'mi-yk', 'yk-go', 'yk-b'); Object.keys(PB).forEach(function (k) { PB[k].g.dispose(); }); own.forEach(function (o) { o.dispose(); }); } };
+      end: function () { if (AI) AI.end(); sc.fog = null; noEdges(); pad.close(); X.el.classList.remove('mi-sm', 'mi-yk', 'yk-go', 'yk-b'); Object.keys(PB).forEach(function (k) { PB[k].g.dispose(); }); own.forEach(function (o) { o.dispose(); }); } };
   });
 })(window);
