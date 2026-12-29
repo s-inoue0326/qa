@@ -117,8 +117,9 @@
         var L = Math.hypot(c[0] + 0.5 - p.x, c[1] + 0.5 - p.z), ok = true, y = h0, ux = (c[0] + 0.5 - p.x) / L, uz = (c[1] + 0.5 - p.z) / L; for (var s = 0.4; s < L && ok; s += 0.3) for (var w = -1; w < 2 && ok; w++) { var x = Math.floor(p.x + ux * s - uz * w * 0.34), z = Math.floor(p.z + uz * s + ux * w * 0.34); if (d[x + ',' + z] == null || hy(x, z) - y > 1.1) ok = false; else if (!w) y = hy(x, z); } if (ok || !i) r = [c[0] + 0.5, c[1] + 0.5]; } return r;
     }
     // 進もうとしているのに 進めない時（海のふち・名物・高い所）：わけと、まわる向きを 声と札で知らせる
-    var stT = 0, stW = 0; function stuck(dt, pad, o) {
-      stW -= dt; if (o.ok || p.ride && p.ride.f && Math.hypot(p.x - at(o.k)[0] - 0.5, p.z - at(o.k)[1] - 0.5) < 1.6 || !p.on || Math.hypot(pad.x, pad.y) < 0.5 || p.speed > 1) { stT = Math.max(0, stT - dt * 2); return; } stT += dt; if (stT < 1.1 || stW > 0) return; stT = 0; stW = 9; if (HT && HT.on) HT.sumu();
+    var stT = 0, stW = 0, stX = 0, stZ = 0; function stuck(dt, pad, o) {
+      var y = A.cm.yaw - (A.cm.off || 0), sn = Math.sin(y), cs = Math.cos(y), go = dt > 0 ? ((p.x - stX) * (cs * pad.x + sn * pad.y) + (p.z - stZ) * (cs * pad.y - sn * pad.x)) / (Math.hypot(pad.x, pad.y) || 1) / dt : 0; stX = p.x; stZ = p.z;   // go＝押している向きへ 進んだ速さ。海のふちで 横へすべるだけの時も「進めない」
+      stW -= dt; if (o.ok || p.ride && p.ride.f && Math.hypot(p.x - at(o.k)[0] - 0.5, p.z - at(o.k)[1] - 0.5) < 1.6 || !p.on || Math.hypot(pad.x, pad.y) < 0.5 || go > 1) { stT = Math.max(0, stT - dt * 2); return; } stT += dt; if (stT < 1.1 || stW > 0) return; stT = 0; stW = 9; if (HT && HT.on) HT.sumu();
       A.tip('ここは とおれないよ。' + (help(o) > 1 ? '<b>じしゃくの やじるし</b>の ほうへ まわろう' : 'べつの 道《みち》へ まわろう'), 6, true); if (X.small && root.Yomi && root.Yomi.ok()) { X.quiet(); root.Yomi.say(help(o) > 1 ? 'ここは、とおれないよ。ひだり、うえの、じしゃくの、やじるしの、ほうへ、まわろう' : 'ここは、とおれないよ。べつの、みちへ、まわろう'); } box.classList.remove('mw'); void box.offsetWidth; box.classList.add('mw');
     }
     function look(dt, o) {
