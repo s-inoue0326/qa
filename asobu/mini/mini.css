@@ -278,7 +278,7 @@
 .mi .om .mi-ans{grid-template-columns:1fr 1fr}.om .mi-q{font-size:28px!important;line-height:1.75}.mi .om .mi-ans button{font-size:25px;line-height:1.5;min-height:70px}.om .mi-say{line-height:1.8;font-size:20px!important}.om-fl{display:block;width:140px;height:105px;margin:4px auto 8px;border:2px solid #4a3a2a;border-radius:8px;background:url(img/kokki.webp) 0 0/600% 600%}
 @media (max-width:620px){.om .mi-q{font-size:23px!important}.mi .om .mi-ans{grid-template-columns:1fr;gap:9px}.mi .om .mi-ans button{min-height:58px;font-size:23px}}
 @media (max-height:480px){.om .mi-q{font-size:21px!important;line-height:1.6}.mi .om .mi-ans button{min-height:50px;font-size:20px}.om .mi-lead{font-size:16px!important;line-height:1.5!important}.om .mi-say{font-size:16px!important}.om-fl{width:92px;height:69px;margin:0 auto 4px}}
-.hz-f .nh-c,.hz-f .ar-a{display:none}.hz-f .ar-j b{font-size:0}.hz-f .ar-j b::after{content:'うつ';font-size:16px}
+.hz-f .nh-c,.hz-f .ar-j{display:none}.hz-f .ar-a b{font-size:0}.hz-f .ar-a b::after{content:'うつ';font-size:16px}.hz-f .ar-a svg{visibility:hidden}.hz-f .ar-a{background:#2f86e8 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='6.5'/%3E%3Cpath d='M12 2v5M12 17v5M2 12h5M17 12h5'/%3E%3C/svg%3E") center 34%/52% no-repeat}
 @media (min-width:761px) and (min-height:481px){.mi .nh-f{right:calc(30px + var(--r));bottom:calc(172px + var(--b))}}
 @media (max-height:480px){.mi .nh-f{right:calc(262px + var(--r))}}
 /* ちずきごう タウン：お題の札に 記号を大きく */
@@ -361,3 +361,26 @@ body:has(>.ov.qd [data-z]) .mi :is(.mi-bk,.mi-ps,.mi-vo,.mi-as){visibility:hidde
 .su-k img{width:min(300px,60%);border-radius:14px;border:3px solid #2b2340;display:block;margin:0 auto 10px}.su-f{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.mi .su-f button{display:grid;justify-items:center;gap:4px;padding:10px 4px;font-size:18px}.su-f svg{width:min(104px,80%)}
 @media (max-width:620px){.mi .su-n{grid-template-columns:1fr}.su-n img{min-height:0;height:170px}.su-n b{font-size:24px}.su-r{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.su-r b{font-size:14px}}
 @media (max-height:480px){.su-n img{min-height:120px;max-height:150px}.su-n b{font-size:21px;line-height:1.4}.su-n em,.su-n small{font-size:13px}.su-n u{font-size:17px;padding:2px 20px;margin:0}.su-n span{gap:1px;padding:4px 8px}.su h3{font-size:16px;margin:6px 0 2px}.su-r b{font-size:13px}.su-k img{display:none}.su-f svg{width:64px}}
+
+
+/* 乗り物ロボット（norimono.js）：方角をえらぶ画面・のるボタン */
+.mi .no-b{background:#fff}.mi .no-b b{color:#e0563c;font-size:22px;vertical-align:0}.mi .no-b.on{background:#ffe9a8}
+.no-p{width:min(640px,calc(100vw - 28px));text-align:center}.no-p h2{margin:2px 0 8px;font-size:27px}.no-p p{margin:0 0 8px}.no-s{display:inline-block;background:#fff;border:3px solid #2f63c8;border-radius:10px;padding:0 18px 4px;font-size:21px;font-weight:700;line-height:1.8}.no-s small{margin-left:10px;font-weight:400;font-size:.75em}
+.no-q{display:flex;align-items:center;justify-content:center;gap:10px;font-size:20px;line-height:1.7}.no-q b{color:#c22f28}.no-q .no-a{color:#ff5f7f;width:46px;height:46px}.no-n{font-size:16px;line-height:1.7;color:#5b4a6a}.no-n[hidden]{display:none}
+.no-a{display:block;flex:none;width:64px;height:64px;color:#3f8fe0}.no-a svg{display:block;width:100%;height:100%}
+.no-r{display:flex;justify-content:center;gap:12px;margin:0 0 10px}.mi .no-r button{flex:1 1 0;min-width:0;max-width:190px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;background:#fff}.no-r button b{font-size:22px;line-height:1.6}.no-r button small{font-size:15px;line-height:1.6}.no-r button:disabled{opacity:.3}
+@media (max-width:620px){.no-p h2{font-size:22px}.no-r{gap:7px}.no-a{width:50px;height:50px}.no-r button b{font-size:18px}.no-r button small{font-size:13px}.no-q{font-size:17px}.no-s{font-size:18px}.no-4{flex-wrap:wrap}.mi .no-4 button{flex:0 0 46%}}
+@media (max-height:480px){.no-p h2{font-size:18px;margin:0 0 3px}.no-p p{margin:0 0 3px}.no-a,.no-q .no-a{width:34px;height:34px}.no-r{margin:0 0 5px}.mi .no-r button{padding:4px}.no-r button b{font-size:16px}.no-r button small{font-size:12px}.no-q{font-size:15px}.no-n{font-size:13px}.no-s{font-size:15px;padding:0 12px 2px}}
+.no-on .ar-s,.no-on .ar-j,.no-on .ar-a{visibility:hidden}.nh-h b+small{margin-left:.7em}
+@media (min-width:621px) and (min-height:481px){.mi.no-on .no-b{right:calc(30px + var(--r));bottom:calc(40px + var(--b));min-height:76px;font-size:24px}}
+.no-l{display:inline-block;width:34px;height:6px;border:2px solid #fff;border-radius:6px;background:#2f63c8;box-shadow:0 0 0 1px #8894b0;vertical-align:4px;margin-right:6px}
+@media (max-width:620px) and (min-height:481px){.mi.no-on .no-b{top:auto;left:50%;right:auto;transform:translateX(-50%);bottom:calc(44px + var(--b));min-height:70px}}
+@media (max-height:480px){.mi .no-b{bottom:calc(66px + var(--b))}.mi.no-on .no-b{right:calc(24px + var(--r));bottom:calc(20px + var(--b));min-height:62px;font-size:19px}}
+.no-on .mi-hand{display:none}
+.no-t{width:52px;height:30px;vertical-align:-7px;margin-right:8px}@media (max-height:480px){.no-t{width:42px;height:24px;vertical-align:-6px}}
+.no-r button span{display:flex;align-items:center;justify-content:center;gap:4px}.no-m{flex:none;width:58px;height:58px}.no-q .no-m{width:64px;height:64px}.no-g{animation:no-g .7s ease-in-out infinite alternate}@keyframes no-g{to{transform:translateY(-7px);background:#ffe9a8}}
+.no-d{display:inline-block;width:40px;height:16px;margin-left:10px;border:2.5px solid #2b2340;border-radius:5px;background:linear-gradient(#4fc46a,#4fc46a) 0 0/calc(var(--u)*100%) 100% no-repeat #fff;vertical-align:-1px}.mi .no-b.off{background:#e3e0ea;color:#5b5568}
+@media (max-width:620px){.no-m{width:40px;height:40px}.no-r .no-a{width:38px;height:38px}.no-q .no-m{width:50px;height:50px}}@media (max-height:480px){.no-m,.no-q .no-m{width:44px;height:44px}}
+@media (prefers-reduced-motion:reduce){.no-g{animation:none;background:#ffe9a8}}
+@media (max-height:340px){.no-p h2{display:none}}@media (max-width:340px){.no-r button b{font-size:15px}.no-r button small{font-size:11px}}
+@media (max-width:620px) and (min-height:481px){.no-on .nh-h{bottom:calc(126px + var(--b))}}

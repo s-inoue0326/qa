@@ -17,7 +17,10 @@
     g.drawImage(im, 0, 0, iw, ly + 2, X0, Y0 + bob, s, (ly + 2) * q); if (x0) g.drawImage(im, 0, ly, x0, ih - ly, X0, Y0 + bob + ly * q, x0 * q, (ih - ly) * q); g.restore();
   }
   root.WalkSprite = sprite;   // 点検で、歩く形だけを並べて見るため
+  function tallOf(h, s) { var b = root.Ookisa.box(h.img), iw = h.img.naturalWidth || h.img.width, ih = h.img.naturalHeight || h.img.height; return b ? s * (h.body ? h.body[2] : 1) * ih / iw * (b[3] - b[1]) : 0; }   // 主人公の見える背たけ
+  root.WalkTall = tallOf;
   function start(o) {
+    var side = 0;
     var c = o.canvas, g = c.getContext('2d'), M = o.map, U = o.art.U, on = true, last = 0, st = o.state(), sol = M.solids(st), W = {}, T = root.Clock;
     var x = o.pos[0], y = o.pos[1], fx = x, fy = y, t = 1, face = false, walked = 0, held = null, since = 0, used = true, tap = null, slow = 1, route = [], want = null, tail = [x, y], tf = [x, y], tface = false, hint = [], look = 'down', fast = 1, dpr = 1, k = 3, cam = [0, 0], boxes = [], pid = null, moved = false, time = 0, dirty = true, at = 0;
     function size() { dpr = Math.min(2, window.devicePixelRatio || 1); var w = c.clientWidth, h = c.clientHeight; k = Math.max(2, Math.round(Math.max(46, Math.min(84, Math.min(w, h * 1.15) / 8.2)) * dpr / U)); c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); dirty = true; }
@@ -105,12 +108,12 @@
       var L = [], near = [], top = [] /* ほかの物の上に描く印 */, me0 = W.near(); boxes = [];
       M.F.ev.forEach(function (ev, i) { var a = o.actor(ev, hx / B); if (!a) return; var p = M.where(ev, st); L.push({ y: p[1], x: p[0], a: a, e: ev, n: i }); if (a.gate && !st.done(ev)) (ev.block || []).forEach(function (q) { L.push({ y: q[1], x: q[0], a: a.gate, e: ev, n: i }); }); });
       (o.extras ? o.extras() : []).forEach(function (a) { L.push({ y: a.y, x: a.x, a: a, n: 0 }); });
-      var fr = o.friend, te = e; if (fr) L.push({ me: 2, y: tf[1] + (tail[1] - tf[1]) * te }); L.push({ me: 1, y: fy + (y - fy) * e });
+      var fr = o.friend, te = e; if (fr) L.push({ me: 2, y: Math.min(tf[1] + (tail[1] - tf[1]) * te, fr.st > 1 ? fy + (y - fy) * e - 0.01 : 1e9), at: tf[1] + (tail[1] - tf[1]) * te }); L.push({ me: 1, y: fy + (y - fy) * e });
       L.sort(function (a, b) { return a.y - b.y || (b.me || 0) - (a.me || 0); }); var j = 0, r0 = cy0, r1 = cy1 + 7;
       function put(m) {
         g.imageSmoothingEnabled = true;
         if (m.me === 1) { var mv = t < 1; shadow(hx - cam[0], hy - cam[1], B * 1.1); sprite(g, o.hero.img, hx - cam[0], hy - cam[1] + B * (o.hero.body ? 0.02 : 0.06), B * 2 * (o.hero.body ? o.hero.body[2] : 1), face, mv ? o.hero.leg : null, walked * 5.2, o.hero.body); return; }
-        if (m.me === 2) { var ax = (tf[0] + (tail[0] - tf[0]) * te + 0.5) * B - cam[0], ay = (m.y + 0.8) * B - cam[1], go = t < 1 ? Math.abs(Math.sin(walked * 4)) * B * (still ? 0.08 : 0.16) : 0; if (tail[0] === x && tail[1] === y) return; shadow(ax, ay, B * 0.9); sprite(g, fr.img, ax, ay - go + B * 0.04, B * 1.55, tface !== !!fr.flip); return; }
+        if (m.me === 2) { var ax = (tf[0] + (tail[0] - tf[0]) * te + 0.5) * B - cam[0], ay = (m.at + 0.8) * B - cam[1], go = t < 1 ? Math.abs(Math.sin(walked * 4)) * B * (still ? 0.08 : 0.16) : 0; if (tail[0] === x && tail[1] === y) return; var fz = root.Ookisa && root.Ookisa.size(fr.img, fr.st, 'map', tallOf(o.hero, B * 2)) || B * 1.55; side = root.Ookisa ? root.Ookisa.slide(side, fr.st > 1 && Math.abs(ax - (hx - cam[0])) < B * 0.5, function (d) { return M.free ? M.free(tail[0] + d, tail[1], sol) : true; }) : 0; ax += side * B; shadow(ax, ay, Math.max(B * 0.9, fz * 0.6)); sprite(g, fr.img, ax, ay - go + fz * 0.047 - B * 0.03, fz, tface !== !!fr.flip); return; }   // 大きい仲間は、たてに歩く時も主人公にかくれないよう、横へ少しずれて付いてくる
         var a = m.a, s = (a.size || 1) * B, X = (m.x + (a.dx || 0) + 0.5) * B - cam[0], Y = (m.y + (a.dy || 0) + 0.9) * B - cam[1]; if (X < -s || X > w + s || Y < (a.draw ? -8 * B : -B) || Y > h + 2 * s) return;
         var ue = a.draw && a.draw(g, X, (m.y + 0.92) * B - cam[1], B, time, still, Math.hypot(m.x - x, m.y - y)); if (ue) { if (ue.call) top.push(ue); s = 2.8 * B; if (m.e) boxes.push([X + cam[0] - s / 2, Y + cam[1] - 2.9 * B, X + cam[0] + s / 2, Y + cam[1], m.e]); return; }   // 近づくと とびらが開くので、頭の上の印は出さない（中の世界が かくれる）
         if (a.pixel) { var z0 = B / a.img.u; Y = (m.y + 0.92) * B - cam[1]; g.drawImage(a.img, X - a.img.width * z0 / 2, Y - (a.img.height - (a.img.dn || 0)) * z0, a.img.width * z0, a.img.height * z0); if (a.tag && m.e !== me0) /* 目の前の店は、下の札が出るので、屋根の札は出さない */ tagOn(a.tag, X, Y - (a.img.height - (a.img.dn || 0) - a.tagY * a.img.u) * z0, B); s = B; }
