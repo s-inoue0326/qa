@@ -47,14 +47,14 @@
   }
   // 4つめの選択肢。まとまりの e → 数の答えなら近い数 → ことばの答えなら、同じ聞き方のほかの問題の答え。もう1つの正解になるおそれがある物は足さない（'' ＝3つのまま）
   function four(p, i) {
-    var x = p.q[i], Q = Qz(), c = x.slice(1, 4), a = x[1], ok = function (t) { return t && !c.some(function (y) { return y === t || len(y) === len(t) && y.replace(/《[^》]*》/g, '') === t.replace(/《[^》]*》/g, '') || Q && Q.pick(y, t); }); }, e = p.e && p.e[i]; if (ok(e)) return e; if (!Q) return '';
+    var x = p.q[i], Q = Qz(), c = x.slice(1, 4), a = x[1], ok = function (t) { return t && !c.some(function (y) { return y === t || len(y) === len(t) && y.replace(/《[^》]*》/g, '') === t.replace(/《[^》]*》/g, '') || Q && Q.pick(y, t, x[0]); }); }, e = p.e && p.e[i]; if (ok(e)) return e; if (!Q) return '';
     var bare = function (t) { return t.replace(/《[^》]*》/g, ''); }, q = bare(x[0]);
     if (/\d/.test(a)) {
       var N = function (t) { return +(t.match(/\d+(?:\.\d+)?/) || [0])[0]; }, w = Q.dochi && Q.dochi({ q: x[0], a: a, c: c }), m, v, big;
       if (w) { v = w.who.filter(function (t) { return t !== w.who.filter(function (z) { return a.indexOf(z) === 0; })[0]; })[0] || ''; return c.map(function (t) { return v + a.slice(a.search(/\d/)).replace(/\d+(\.\d+)?/, N(t)); }).filter(ok)[0] || ''; }   // どちらが いくつ：ちがう方の名前と、まちがいの数
       if (c.every(function (t) { return /^\d+$/.test(t); }) && (m = /(?:いちばん|いち番|一番|一ばん|1番|1ばん|もっとも|最も)\s*(大きい|おおきい|小さい|ちいさい)/.exec(q))) { big = /大|お/.test(m[1]); if (c.every(function (t) { return big ? N(t) <= N(a) : N(t) >= N(a); })) return [10, 2, 1, 3, 20].map(function (d) { return String(+a + (big ? -d : d)); }).filter(function (t) { return +t > 0 && t.length === a.length && ok(t); })[0] || ''; return ''; }
       if ((m = /^[□▢]\s*([＋−×])\s*[○◯]\s*＝\s*(\d+)/.exec(q)) && (v = a.match(/\d+/g) || []).length === 2) return [[1, 1], [1, 0], [0, 1], [2, 0]].map(function (d) { return [+v[0] + d[0], +v[1] + d[1]]; }).filter(function (p2) { return (m[1] === '＋' ? p2[0] + p2[1] : m[1] === '−' ? p2[0] - p2[1] : p2[0] * p2[1]) !== +m[2]; }).map(function (p2) { var k = 0; return a.replace(/\d+/g, function () { return p2[k++]; }); }).filter(ok)[0] || '';
-      if (Q.kura(q)) return '';   // 点や小数・単位の付いた数の大小：近い数が、本当の正解になってしまう
+      if (Q.ichi(q)) return '';   // 点や小数・単位の付いた数の大小：近い数が、本当の正解になってしまう
       if (/[どいず]れ(?!だけ|くらい|ぐらい|ほど)|どちら|どっち|正しい|ただしい|まちがっ|約数|倍数|ぐう数|き数|偶数|奇数|より\s*(大き|おおき|小さ|ちいさ)|以上|以下|未満/.test(q)) return '';
       var cm = /\d,\d{3}/.test(a); if (cm) a = a.replace(/(\d),(?=\d{3})/g, '$1');   // 1,050 は1つの数として近い数を作り、点を付け直す
       var n = a.match(/\d+(?:\.\d+)?/g), l = Q.many(x[0]) ? [] : Q.more(a), hi = /^(1[3-9]|[2-9]\d)(時|じ|月|がつ)/; if (n.length === 1 && /^\d{2,}$/.test(n[0]) && +n[0] > 19) l = [-10, 10].map(function (d) { return +n[0] + d; }).filter(function (v) { return v > 0; }).map(function (v) { return a.replace(n[0], v); }).concat(l);
