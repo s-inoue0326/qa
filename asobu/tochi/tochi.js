@@ -390,7 +390,7 @@
     // 向いている方の、いちばん近い ほれる所：1マス先の 足もと・頭の高さ。両方とも空いていて、1つ下がほれる時は 下（前にほった穴へ 広げられる）
     function face3() {
       if (!A || deep !== 3) return null; var q = A.player, fx = -Math.sin(q.yaw), fz = -Math.cos(q.yaw), y = Math.floor(q.y + 0.1) + C.BASE, X = Math.floor(q.x + 16), Z = Math.floor(q.z + 16), h = Math.abs(fx) > Math.abs(fz), l = [[X + (h ? Math.sign(fx) : 0), Z + (h ? 0 : Math.sign(fz))], [X + (h ? 0 : Math.sign(fx)), Z + (h ? Math.sign(fz) : 0)]];
-      for (var i = 0; i < 2; i++) { var a = [0, 1].map(function (j) { return [l[i][0], y + j, l[i][1]]; }), g = a.filter(function (p) { return YK.gem(p[0], p[1], p[2]); })[0], r = a.filter(function (p) { return YK.can(p[0], p[1], p[2]); }); if (g) return { g: YK.gem(g[0], g[1], g[2]) }; if (r.length) return { l: r }; } return null;
+      for (var i = 0; i < 2; i++) { var a = [0, 1].map(function (j) { return [l[i][0], y + j, l[i][1]]; }), g = a.concat([[l[i][0], y - 1, l[i][1]]]).filter(function (p) { return YK.gem(p[0], p[1], p[2]); })[0], r = a.filter(function (p) { return YK.can(p[0], p[1], p[2]); }); if (g) return { g: YK.gem(g[0], g[1], g[2]) }; if (r.length) return { l: r }; } return null;
     }
     function hew(l) { var r = YK.dig(l); if (!r.length) return snd('guard'); snd('dig'); r.forEach(function (c) { V.puff(c.at[0], c.at[1], c.at[2], root.TochiView.puff(c.id), r.length > 1 ? 5 : 8); }); if (mate && mate.joy < 0.3) mate.joy = 0.7; need = 2; store(); loose(); }
     function dig3() { swT = 0.3; sw = 0.0001; if (!swM) ring(); scene.add(swR); var f = face3(); if (!f) return rustle(); if (f.g) gem3(f.g); else hew(f.l); }
