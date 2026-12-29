@@ -13,7 +13,7 @@
     // done＝決まった台。そこから はなれるまで、同じ台で 2回は決めない
     me.on = function (b) { var f = b.f; b.wa = 1; b.f = function (q) { me.done = b; me.t = 0; f(q); }; return b; };
     // いまの説明を 読んでいる間か（同じ文が出て 5秒まで）
-    var tx = '', ts = 0, kq = false, toi_ = function () { return !!document.querySelector('.ov.qd, .aid'); }, iv = setInterval(function () { if (toi_()) kq = true; }, 700); me.sa = 45; me.yomu = function () { return A.tipOn && tx && ts < 5; };
+    var tx = '', ts = 0, kq = false, toi_ = function () { return !!document.querySelector('.ov.qd, .hkb.aku'); }, iv = setInterval(function () { if (toi_()) kq = true; }, 700); me.sa = 45; me.yomu = function () { return A.tipOn && tx && ts < 5; };
     // 声で読む。問題が 出ている間は 待つ（問題の声を 消さない）
     me.read = function () { clearTimeout(rt); if (over) return; if (toi_()) { rt = setTimeout(me.read, 500); return; } if (A.mode === 'play') { A.X.quiet(); A.X.read(); } };
     me.end = function () { over = true; clearTimeout(rt); clearInterval(iv); };
