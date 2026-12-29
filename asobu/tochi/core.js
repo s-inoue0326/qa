@@ -81,7 +81,7 @@
     { id: 154, k: 'gomu', n: 'はねる ゴム', g: 'ie', zai: 1, hazumu: 1, t: 25 }
   ];
   function of(b) { return b ? b.of || b.k : ''; }                                 // 数える時の名前
-  var BY = {}, KEY = {}; LIST.forEach(function (b) { BY[b.id] = b; KEY[b.k] = b; }); var FILL = 1023;   // FILL＝たて2マス・奥へ2マスの物の、もう1つのマス
+  var BY = {}, KEY = {}; LIST.forEach(function (b) { BY[b.id] = b; KEY[b.k] = b; }); var FILL = 1023, BASEID = new Uint16Array(1024); LIST.forEach(function (b) { BASEID[b.id] = b.of ? KEY[b.of].id : b.id; });   // FILL＝たて2マス・奥へ2マスの物の、もう1つのマス
   var GROUPS = [{ k: 'ie', n: '家《いえ》' }, { k: 'iro', n: '色《いろ》' }, { k: 'yama', n: '自然《しぜん》' }, { k: 'kagu', n: '家具《かぐ》' }, { k: 'zai', n: '特別《とくべつ》' }];
   var DIR = [[0, 0, 1], [1, 0, 0], [0, 0, -1], [-1, 0, 0]];                     // 向き 0〜3＝手前が 南・東・北・西
   function at(x, y, z) { return y * W * D + z * W + x; }
@@ -109,7 +109,7 @@
     function count() { X.blocks = X.kagu = 0; for (var i = base * W * D; i < a.length; i++) { var b = BY[a[i] >> 2]; if (b && !b.nat) { if (b.g === 'kagu') X.kagu++; else X.blocks++; } } } count();
     X.free = function () { return MAX - X.blocks; };
     // 買った物が、あと いくつ置けるか（rule.have＝{ 名前: 持っている数 }。渡さなければ、いくつでも）。買わない物は Infinity
-    X.left = function (id) { var b = BY[id], n = 0; if (!b || !b.buy && !b.zai || !rule.have) return Infinity; all().forEach(function (w) { for (var i = 0, l = w.a, k = of(b); i < l.length; i++) if (l[i] && of(BY[l[i] >> 2]) === k) n++; }); return Math.max(0, (rule.have[of(b)] || 0) - n); };
+    X.left = function (id) { var b = BY[id], n = 0; if (!b || !b.buy && !b.zai || !rule.have) return Infinity; all().forEach(function (w) { for (var i = 0, l = w.a, k = BASEID[id]; i < l.length; i++) if (l[i] && BASEID[l[i] >> 2] === k) n++; }); return Math.max(0, (rule.have[of(b)] || 0) - n); };
     // 基本のブロック（家具・特別な材料・買った物ではない物）は、どれでも同じ1こ。rule.pool＝持っている全部の数（渡さなければ、いくつでも）。はじめの地面のマス（y が BASE より下）は数えない
     function basic(b) { return !!b && b.g !== 'kagu' && !b.zai && !b.buy && !b.nat; }
     function all() { return rule.all ? rule.all(X) : [X]; }                    // 土地と地下で、持っている数を いっしょに数える
