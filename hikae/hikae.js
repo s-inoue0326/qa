@@ -6,7 +6,7 @@
   'use strict';
   var DB = 'qa_hikae', ST = 'k', MAX = 6e6;
   var SECRET = /^(qa_ext|qa_gl|qa_bk)$/;                     // 鍵は控えない
-  var LIVE = /^(qa_failed|qa_dueQ|qa_tmS|qa_zrS|qa_home|qa_reqQ|qa_reqL|qa_ideaQ|qa_ideaL|qa_verAt|qa_errLog|qa_recQ|qa_memoPend|qa_oldDraft|qa_gls|ichimon_draft_v2)$|^qa_(kzDirty|kizukiSync|kzDraft)/;   // 送りかけ・途中の位置。控えには入れるが、戻すときは書かない（古い答えを二重に送らないため）
+  var LIVE = /^(qa_failed|qa_dueQ|qa_dueS|qa_tmS|qa_zrS|qa_home|qa_reqQ|qa_reqL|qa_ideaQ|qa_ideaL|qa_verAt|qa_errLog|qa_recQ|qa_memoPend|qa_oldDraft|qa_gls|ichimon_draft_v2)$|^qa_(kzDirty|kizukiSync|kzDraft)/;   // 送りかけ・途中の位置。控えには入れるが、戻すときは書かない（古い答えを二重に送らないため）
   var MINE = /^(qa_|mgp_|ichimon_)/;                         // 同じ github.io の別のページの物は触らない
   function rq(q) { return new Promise(function (ok, ng) { q.onsuccess = function () { ok(q.result); }; q.onerror = function () { ng(q.error); }; }); }
   // 無い入れ物は作らない（作りかけの空の入れ物ができると、元のページが壊れる）

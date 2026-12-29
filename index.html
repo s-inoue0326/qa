@@ -1208,8 +1208,7 @@ header #mateQ{margin:0}   /* 余白のない幅（スマホ）では、いつも
   function apiCall(fn,a,ms,rid){ ms=ms||API_WAIT;
     if (!IN_GAS){   // マイク対応版：Apps Script の窓口（doPost）を通す
       var cfg=extCfg(), ac=window.AbortController?new AbortController():null, at=ac?setTimeout(function(){ ac.abort(); },ms):0;
-      return apiTO(fetch(cfg.api,{method:'POST',body:JSON.stringify({fn:fn,args:a,key:cfg.key,rid:rid||''}),signal:ac?ac.signal:undefined}).then(function(r){ clearTimeout(at); return r; }),ms)
-        .then(function(r){ return r.text(); })
+      return apiTO(fetch(cfg.api,{method:'POST',body:JSON.stringify({fn:fn,args:a,key:cfg.key,rid:rid||''}),signal:ac?ac.signal:undefined}).then(function(r){ return r.text(); }).then(function(t){ clearTimeout(at); return t; }),ms)   // 本文が途中で止まった時も、時間で打ち切る
         .then(function(t){ var j; try{ j=JSON.parse(t); }catch(e){ throw new Error('窓口から正しい返事がありません。Apps Script の窓口のデプロイで「アクセスできるユーザー」が「全員」になっているか確かめてください'); }
           if (j.err) throw new Error(j.err); return j.res; })
         .catch(function(e){ if (e && e.name==='AbortError'){ e=new Error(TO_MSG); e.timeout=true; } else if (/Failed to fetch|NetworkError|Load failed/.test(String(e&&e.message||e))){ e=new Error('通信できませんでした（電波・窓口のURLを確かめてください）'); e.net=true; } throw e; }); }
@@ -1221,8 +1220,8 @@ header #mateQ{margin:0}   /* 余白のない幅（スマホ）では、いつも
   function api0(fn){ var a=[].slice.call(arguments,1);
     var b=(S.clickBtn && Date.now()-S.clickAt<400)?S.clickBtn:null, mine=b?busyOn(b):false; if (b) S.clickBtn=null;
     // v2.38：マイク対応版は受付番号（rid）を付けて、返事が来なければ同じ番号で最大4回まで送り直す（サーバーは同じ番号を二重に実行しない）
-    if (!IN_GAS){ var rid=S.ridNext||newRid(), waits=[15000,20000,25000,30000];
-      var tryN=function(k){ return apiCall(fn,a,waits[k],rid).catch(function(e){ var again=e && (e.timeout||e.net||/BUSY_RETRY/.test(String(e.message||''))); if (again && k+1<waits.length) return tryN(k+1); throw e; }); };
+    if (!IN_GAS){ var rid=S.ridNext||newRid(), till=S.ridTill||0, waits=[15000,20000,25000,30000];
+      var tryN=function(k){ return apiCall(fn,a,waits[k],rid).catch(function(e){ var again=e && (e.timeout||e.net||/BUSY_RETRY/.test(String(e.message||''))); if (again && k+1<waits.length && !(till && Date.now()>till)) return tryN(k+1); throw e; }); };
       return tryN(0).then(function(r){ if(mine) busyOff(b); return r; },function(e){ if(mine) busyOff(b); throw e; }); }
     var retry=API_RETRY.indexOf(fn)>=0;
     return apiCall(fn,a,retry?API_WAIT1:API_WAIT).catch(function(e){ if (retry && e && (e.timeout||e.net)) return apiCall(fn,a); throw e; })
@@ -2370,11 +2369,12 @@ header #mateQ{margin:0}   /* 余白のない幅（スマホ）では、いつも
   var DQK='qa_dueQ', DQ={m:null, busy:false, again:0, live:{}, msg:'', ix:0, shown:false};
   function dqGet(){ if (DQ.m) return DQ.m.slice(); try{ var a=JSON.parse(localStorage.getItem(DQK)||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
   function dqSet(a){ var w=function(){ try{ if (a.length) localStorage.setItem(DQK,JSON.stringify(a)); else localStorage.removeItem(DQK); return true; }catch(e){ return false; } };
-    if (w() || freeCaches(w)) DQ.m=null; else { DQ.m=a; S.sfNg=true; } }   // 端末に書けない時だけ、画面の中に持つ
+    var full=a; if (w() || freeCaches(w)) DQ.m=null; else { a=a.filter(function(y){ return !y.cancel; }).map(function(y){ var z=Object.assign({},y); delete z.q; return z; }); w(); a=full;   // 取り消した答えだけは、端末の控えに残さない（取り消しは通し番号だけで送れる）
+      DQ.m=a; S.sfNg=true; } }   // 端末に書けない時だけ、画面の中に持つ
   function dqPatch(uid, o){ var a=dqGet(), x=null; a.forEach(function(y){ if (y.uid===uid) x=Object.assign(y,o||{}); }); if (x && o) dqSet(a); return x; }
   function dqDrop(uid){ dqSet(dqGet().filter(function(y){ return y.uid!==uid; })); }
   function dqKey(x){ var f=x.ref||{}; return (f.s||'')+'|'+(f.id||f.row||''); }
-  function dueApi(rid, args){ S.ridNext=rid; try{ return api.apply(null,args); }finally{ S.ridNext=''; } }
+  function dueApi(rid, args, till){ S.ridNext=rid; S.ridTill=till||0; try{ return api.apply(null,args); }finally{ S.ridNext=''; S.ridTill=0; } }   // till：この時刻を過ぎたら自動の送り直しをしない（通信中に端末が長く休んだ時）
   function dueNow(ref){ return api('getCardsByRefs',[ref]).then(function(r){ var a=Array.isArray(r)?r:(r&&r.cards)||[], n=a[0]; if (!n || n.missing) throw new Error('問題の行が見つかりません'); return n; }); }
   function dueRec(c, r){ if (!c || c.first || c.missing || (S.local && (S.local.zr || S.local.ls) && !c._rev)) return;   // v3.19：ずらしの「復」は本当の復習として記録   // v2.98：音声のセットは本当の復習に記録しない
       // ずらし復習の2・3回目は記録しない（1回目で記録済み）
@@ -2382,23 +2382,34 @@ header #mateQ{margin:0}   /* 余白のない幅（スマホ）では、いつも
     DQ.ix=Math.max(DQ.ix+1, Date.now()*100+Math.floor(Math.random()*100));
     var u=newRid(), D={uid:u, ix:DQ.ix, st:'wait', c:c, b:{streak:c.streak, lastAt:c.lastAt, lastJudge:c.lastJudge, next:c.next}}; DQ.live[u]=D;
     if (S.answered[S.pos]) S.answered[S.pos].due=D;   // v3.41：練習で「戻る」したら、この記録も取り消す
+    if (!S.local && S.sess && S.sess.sid) dsPut(S.sess.sid, S.pos, {uid:u, ix:D.ix, id:c.id||'', b:D.b, st:'wait', d:todayStr()});
     dqSet(dqGet().concat([{type:'rec', uid:u, rid:u, ix:D.ix, ref:c.ref, nx0:c.next, at:Date.now(), q:String(c.q||'').slice(0,30), p:{result:r, conf:'', basis:'', cause:'', memo:null, due:true}}])); dqRun(); }
+  // 練習を中断して続きから始めると S.answered は作り直されるので、記録の番号と答える前の数字を端末に残し（新しい300件）、「戻る」で読み戻す（Astra3 2回目 高）
+  function dsGet(){ try{ var a=JSON.parse(localStorage.getItem('qa_dueS')||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+  function dsSet(a){ var w=function(){ try{ localStorage.setItem('qa_dueS',JSON.stringify(a.slice(-300))); return true; }catch(e){ return false; } }; if (!w()) freeCaches(w); }
+  function dsPut(sid, pos, o){ o.k=sid+'|'+pos; dsSet(dsGet().filter(function(x){ return x.k!==o.k; }).concat([o])); }
+  function dsUpd(uid, o){ var a=dsGet(), hit=0; a.forEach(function(x){ if (x.uid===uid){ Object.assign(x,o); hit=1; } }); if (hit) dsSet(a); }
+  function dueBack(pos, c){ var x=dsGet().filter(function(y){ return y.k===S.sess.sid+'|'+pos && y.id===(c&&c.id||''); })[0]; if (!x || !c) return null;
+    var D=DQ.live[x.uid]; if (D && D.cancel) return null; if (!D) D=DQ.live[x.uid]={uid:x.uid, ix:x.ix, st:x.st, b:x.b, nx:x.nx||'', cnt:x.cnt && x.d===todayStr()}; D.c=c; return D; }
   function dueCancel(D){ if (D.cancel) return; D.cancel=true; var a=dqGet(), x=a.filter(function(y){ return y.uid===D.uid; })[0];
-    if (D.st==='ok'){ Object.assign(D.c, D.b); if (D.cnt){ D.cnt=false; countToday(D.c,-1,'review'); S.dueN=Math.max(0,(S.dueN||0)-1); } }   // 画面の数字はすぐ戻す
+    dsSet(dsGet().filter(function(y){ return y.uid!==D.uid; }));
+    if (D.st!=='skip'){ Object.assign(D.c, D.b); if (D.cnt){ D.cnt=false; countToday(D.c,-1,'review'); S.dueN=Math.max(0,(S.dueN||0)-1); } }   // 画面の数字はすぐ戻す
     if (x && !x.t0){ dqDrop(D.uid); D.st='gone'; status(); return; }   // まだ1度も送っていない
     if (!x && D.st==='skip') return;   // 記録の対象外だった
     if (x) x.cancel=1; a.push({type:'undo', uid:newRid(), of:D.uid, ix:D.ix, ref:D.c.ref, nx0:D.b.next, nx:D.nx||'', at:Date.now(), q:String(D.c.q||'').slice(0,30)}); dqSet(a); dqRun(); }
   function dqOld(x){ var d=Date.now()-x.t0; return !!x.t0 && (IN_GAS || d>8*60000 || d<0); }   // Google版は受付番号が無いので、2回目からは必ず先にシートを見る
-  function dqOk(x, res){ var D=DQ.live[x.uid]; if (!D || D.cancel) return; var c=D.c; D.st='ok'; D.nx=res.next;
+  function dqOk(x, res){ dsUpd(x.uid,{st:'ok', nx:res.next, cnt:true}); var D=DQ.live[x.uid]; if (!D || D.cancel) return; var c=D.c; D.st='ok'; D.nx=res.next;
     c.streak=res.streak; c.lastAt=res.lastAt; c.lastJudge=res.judge; c.next=res.next; countToday(c,1,'review'); D.cnt=true; S.dueN=(S.dueN||0)+1;
     toast('予定日が来ていたので復習として記録：'+res.judge+(res.next?'　次回 '+res.next:'')); }
-  function dqRecGo(x){ return dueApi(x.rid,['answer','',x.ix,x.ref,x.p]).then(function(res){ var y=dqPatch(x.uid)||x, a=dqGet().filter(function(z){ return z.uid!==x.uid; }), D=DQ.live[x.uid];
-      if (!res || res.skipped){ if (D){ D.st='skip'; if (res && res.next) D.c.next=res.next; } dqSet(a.filter(function(z){ return z.of!==x.uid; })); return; }
+  function dqRecGo(x){ return dueApi(x.rid,['answer','',x.ix,x.ref,x.p],x.t0+8*60000).then(function(res){ var y=dqPatch(x.uid)||x, a=dqGet().filter(function(z){ return z.uid!==x.uid; }), D=DQ.live[x.uid];
+      if (!res || res.skipped){ dsUpd(x.uid,{st:'skip'}); if (D){ D.st='skip'; if (res && res.next) D.c.next=res.next; } dqSet(a.filter(function(z){ return z.of!==x.uid; })); return; }
       if (y.cancel) a.forEach(function(z){ if (z.of===x.uid) z.nx=res.next; }); dqSet(a); if (!y.cancel) dqOk(x, res); }); }
   function dqRec(x){ if (!dqOld(x)) return dqRecGo(x.t0?x:dqPatch(x.uid,{t0:Date.now()}));   // 送り直しでも同じ受付番号
     if (x.cancel){ dqDrop(x.uid); return Promise.resolve(); }   // 続く取り消しが、通し番号で「入っていれば取り消す」
     return dueNow(x.ref).then(function(n){ var y=dqPatch(x.uid); if (!y) return; if (y.cancel){ dqDrop(x.uid); return; }
-      if (n.next!==x.nx0){ dqDrop(x.uid); dqOk(x,{streak:n.streak, lastAt:n.lastAt, judge:n.lastJudge, next:n.next}); return; }   // もう入っていた
+      if (n.next!==x.nx0){ dqDrop(x.uid); var at=new Date(String(n.lastAt||'').replace(/\//g,'-').replace(' ','T')).getTime(), J={ok:'○',unsure:'△',ng:'×'}[x.p.result];
+        if (String(n.lastJudge||'').charAt(0)!==J || !(at>=x.at-90000 && at<=x.t0+600000)){ dsUpd(x.uid,{st:'ok', nx:'', cnt:false}); var D=DQ.live[x.uid]; if (D && !D.cancel){ D.st='ok'; D.nx=''; D.c.streak=n.streak; D.c.lastAt=n.lastAt; D.c.lastJudge=n.lastJudge; D.c.next=n.next; } toast('この問題は、別の端末で先に復習を記録していました'); return; }   // 別の端末の記録を、自分の記録に数えない
+        dqOk(x,{streak:n.streak, lastAt:n.lastAt, judge:n.lastJudge, next:n.next}); return; }   // もう入っていた
       return dqRecGo(dqPatch(x.uid,{t0:Date.now(), rid:newRid()})); }); }
   function dqUndo(x){ var late=x.t0 || Date.now()-x.at>8*60000; dqPatch(x.uid,{t0:x.t0||Date.now()});
     return (late?dueNow(x.ref):Promise.resolve(null)).then(function(n){ if (n && (n.next===x.nx0 || (x.nx && n.next!==x.nx))) return;   // 遅れて送る時：もう戻っている、またはその後に別の端末で解き直した→さわらない
@@ -2406,12 +2417,12 @@ header #mateQ{margin:0}   /* 余白のない幅（スマホ）では、いつも
       .then(function(){ dqDrop(x.uid); var D=DQ.live[x.of]; if (D) D.st='gone'; }); }
   function dqRun(hand){ if (DQ.busy){ DQ.again=1; return; } var q0=dqGet(); if (!q0.length){ if (DQ.msg){ DQ.msg=''; DQ.shown=false; if ($('dqGo')) banner(''); status(); } return; }
     if (hand){ q0.forEach(function(x){ x.n=0; }); dqSet(q0); DQ.shown=false; }
-    DQ.busy=true; DQ.again=0; S.pending++; status(); var stop={}, off=false, did=0, msg='';
+    DQ.busy=true; DQ.again=0; S.pending++; status(); var stop={}, off=false, did=0, msg='', lock=true;
     var step=function(){ var x=off?null:dqGet().filter(function(y){ var k=dqKey(y); if ((y.n||0)>=10) stop[k]=1; return !stop[k]; })[0]; if (!x) return;   // 同じ問題は前の分が済むまで進めない
       return (x.type==='undo'?dqUndo(x):dqRec(x)).then(function(){ did++; },function(e){ var net=e&&(e.net||e.timeout||/BUSY_RETRY/.test(String(e.message||''))); msg=errMsg(e); stop[dqKey(x)]=1; if (net) off=true; else dqPatch(x.uid,{n:(x.n||0)+1}); }).then(step); };   // 通信の失敗は回数に数えない。ほかの失敗は10回まで自動（端末に残る回数）
     var pass=function(){ return Promise.resolve().then(step); }, L=navigator.locks&&navigator.locks.request;
-    (L?navigator.locks.request('qa_due',{ifAvailable:true},function(l){ return l?pass():null; }):pass()).catch(function(e){ msg=errMsg(e); }).then(function(){ DQ.busy=false; S.pending--; if (did) S.writes++;
-      var n=dqGet().length; DQ.msg=n?(msg||DQ.msg):''; status(); if (!n){ DQ.shown=false; if ($('dqGo')) banner(''); } else if (DQ.msg && !DQ.shown){ DQ.shown=true; toast('復習の記録を端末に控えました。電波が戻ると自動で送ります',4000); }   // 解いている途中の画面を押し下げない。くわしくは「未保存」を押した時に出す
+    (L?navigator.locks.request('qa_due',{ifAvailable:true},function(l){ if (!l){ lock=false; return null; } return pass(); }):pass()).catch(function(e){ msg=errMsg(e); }).then(function(){ DQ.busy=false; S.pending--; if (did) S.writes++;
+      var n=dqGet().length; DQ.msg=n?(msg||DQ.msg||(lock?'何度か送れなかった記録が残っています':'')):''; status(); if (!n){ DQ.shown=false; if ($('dqGo')) banner(''); } else if (DQ.msg && !DQ.shown){ DQ.shown=true; toast('復習の記録を端末に控えました。電波が戻ると自動で送ります',4000); }   // 解いている途中の画面を押し下げない。くわしくは「未保存」を押した時に出す
       else if ($('dqGo')) dqShow();
       if (DQ.again){ dqRun(); return; } if (did && !n && S.page==='home') load(); }); }
   function dqShow(){ var a=dqGet(); if (!a.length || S.failed.length) return;
@@ -3169,8 +3180,8 @@ header #mateQ{margin:0}   /* 余白のない幅（スマホ）では、いつも
     S.pos--; S.autoRedo=S.answered[S.pos]?S.pos:null; render(); };   // v2.18：戻ったら確認なしで判定を取り消し、もう一度判定する
   function redo(){
     var pos=S.pos, past=S.answered[pos];
-    if ((S.local || S.sess.mode==='practice') && past.due) dueCancel(past.due);   // v3.41：予定日が来ていて本当の復習に記録した分も取り消す（返事の前なら、返事を待ってから）
-    if (S.local || S.sess.mode==='practice'){ var t=S.local?S.local.tally:S.sess.res; if(t[past.judge]) t[past.judge]--; delete S.answered[pos]; rqAdd(S.cards[pos],'取消');
+    if ((S.local || S.sess.mode==='practice')){ var pd=past.due||(past.srv && !S.local?dueBack(pos, S.cards[pos]):null); if (pd) dueCancel(pd); }   // v3.41：予定日が来ていて本当の復習に記録した分も取り消す（返事の前なら、返事を待ってから）
+    if (S.local || S.sess.mode==='practice'){ var t=S.local?S.local.tally:S.sess.res; if(t[past.judge]) t[past.judge]--; if (past.srv && !S.local && S.baseRes && S.baseRes[past.judge]) S.baseRes[past.judge]--; delete S.answered[pos]; rqAdd(S.cards[pos],'取消');
       if (S.local){ var pc=S.cards[pos]||{}; api('pracCount',pc.subj||'',past.judge,-1).then(pracGot).catch(function(){}); }
       if (!S.local) api('practiceMark',S.sess.sid,pos,'').then(pracGot).catch(function(){}); render(); return; }
     if (past.pending){ toast('保存が終わるまで少し待ってください'); return; }
