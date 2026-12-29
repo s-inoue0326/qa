@@ -168,7 +168,7 @@
       var min = 1; for (j = 0; j < 3; j++) for (i = 0; i < 3; i++) { x = l[n][0] + i * w; y = l[n][1] + j * h; if (ink(x, y, w, h, 1) < 0.1) continue; r = -1; for (dy = -2; dy < 3; dy++) for (dx = -2; dx < 3; dx++) r = Math.max(r, fit(x, y, w, h, at[0] + dx, at[1] + dy, 1)); if (r < 0.6) ng++; if (r < min) min = r; all.push(r); }
       low.push(min);
     }
-    if (all.length < 30) return back || alike(b, a, true) === null ? null : false;   // 相手の紙には字が多い＝別の紙
+    if (all.length < 30) return back ? null : alike(b, a, true);   // 相手の方が字が多ければ、相手からくらべた答えを使う（ずれやかたむきで、同じ紙でも境目をまたぐ）
     if (ng > all.length * 0.05) return false;
     function up(p, q) { return p - q; } m = all.sort(up)[all.length >> 1]; r = low.sort(up)[Math.min(2, low.length - 1)]; return !(r < 0.8 && r < m - 5 * (1 - m));
   }
