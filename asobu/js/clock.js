@@ -41,7 +41,7 @@
   var fails = 0, madeAt = 0, cnt = null;       // fails＝続けて何回、起きなかったか。madeAt＝いまの口を作った時。cnt＝もう数えた口
   var redo = false, renewed = 0, played = 0, hidAt = 0, seenT = -1, seenAt = 0;
   function on() { return S.on || !!(root.Bgm && root.Bgm.on); }
-  function hidden() { return !!document.hidden || gone || !!S.rec || !!(root.Yoru && root.Yoru.on()); }   // 夜の画面（yoru.js）の間も、音楽と効果音を止める
+  function hidden() { return !!document.hidden || gone || !!S.rec || !!(root.Yoru && root.Yoru.on() && !(root.Yoru.heya && root.Yoru.heya())); }   // 夜の画面（yoru.js）の間も、音楽と効果音を止める。その前の「おしまいの部屋」では、さわった時の音だけ出す
   // 何回作り直しても起きない（本人 12-28「1台だけ、読み上げは出るが音楽が流れない」。口を64回作り直しても suspended のままだった）。この間は、音楽だけを、口を通らない別の鳴らし方（music.js の el）で鳴らす
   // 作り直しは、さわるたびでなく20秒に1回に減らす。作ったばかりの口を閉じ続けると、起きるのがおそい端末では、いつまでも起きられないため。起きたら、いつもの鳴らし方にもどる
   S.stuck = function () { return fails >= 3 && !hidden() && !(GA && GA.state === 'running'); };

@@ -39,8 +39,8 @@
   // 次の段。3問とも1回目で合えば上へ、1問以下なら下へ
   function next(kind, lv, ok) { return Math.max(0, Math.min(LV[kind] - 1, lv + (ok === N ? 1 : ok < 2 ? -1 : 0))); }
   function start(age) { var v = age >= 5 ? 1 : 0; return adv({ age: age, lv: { kazu: v, onaji: v, kotoba: v }, n: 0 }); }
-  // 小さい子も、上の子と同じ冒険で遊ぶ（adv）。戦いの問題だけを、ここの1問にする。数は「あわせて いくつ」（たし算の手前）の段へは進めない。3・4さい は、字を読む段（「り」で始まる・絵の名前）へも進めない
-  function max(S, kind) { return kind === 'kazu' ? 2 : kind === 'kotoba' && S.age < 5 ? 1 : LV[kind] - 1; }
+  // 小さい子も、上の子と同じ冒険で遊ぶ（adv）。戦いの問題だけを、ここの1問にする。数は「あわせて いくつ」（たし算の手前）の段へは進めない。ことばは、選ぶ物が字だけの段（絵の名前）へは、だれも進めない（本人 12-29「そもそも文字読めない」）。3・4さい は「り」で始まる物の段へも進めない
+  function max(S, kind) { return kind === 'kazu' ? 2 : kind === 'kotoba' ? (S.age < 5 ? 1 : 2) : LV[kind] - 1; }
   function adv(S) { if (!S.adv) { S.adv = 1; S.lv = S.lv || {}; KINDS.forEach(function (k) { S.lv[k] = Math.min(max(S, k), S.lv[k] || 0); }); } return S; }
   function step(S, kind, ok) { S.lv[kind] = Math.min(max(S, kind), next(kind, S.lv[kind], ok)); }
 
