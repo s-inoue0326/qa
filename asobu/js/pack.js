@@ -21,11 +21,13 @@
     var o = { id: b.id, t: t, c: c(b.c, '#4a90d9'), c2: c(b.c2, '#ffd84d'), s: SORT.indexOf(b.s) < 0 ? 'なし' : b.s }; if (b.p >= 1 && b.p <= 999 && b.p % 1 === 0) o.p = b.p; return o;
   }
   function page(t) { var m = String(t == null ? '' : t).normalize('NFKC').replace(/[〜~–—ー−・,]/g, '-').match(/^\s*[pP]?\.?\s*(\d{1,3})(?:\s*-\s*(\d{1,3}))?\s*$/); return m ? m[1] + (m[2] ? '-' + m[2] : '') : ''; }
+  // 問いの文の直し。答えがいくつもある問いは「どれ？」と聞く（選ぶ物の中では1つ。quiz.js の many）。日本の字でない「计」が混じる事がある
+  function naosu(x) { x = x.map(function (t) { return t.replace(/计/g, '計'); }); var Q = Qz(); if (Q && Q.many && Q.many(x[0]) && !/どれ|どっち|どちら|えら|選/.test(x[0])) x[0] = x[0].replace(/([はを])\s*[？?]\s*$/, '$1 どれ？'); return x; }
   // 読んだ物から、使える問題だけを残す。問題の番号 i は、もとの並びのまま（記録とずれないように）
   function clean(j) {
     var seen = {}; if (!j || j.v !== 1 || !Array.isArray(j.packs)) return null;
     return j.packs.filter(function (p) { var ok = p && OUT.indexOf(p.id) < 0 && /^(p\d{6}[a-z]|t\d{6}[0-9a-f]{6})$/.test(p.id) && !seen[p.id] && /^\d{4}-\d\d-\d\d$/.test(p.d) && p.g >= 1 && p.g <= 6 && typeof p.t === 'string' && p.t && !/[<>]/.test(p.t) && Array.isArray(p.q); if (ok) seen[p.id] = 1; return ok; })
-      .map(function (p) { var o = { id: p.id, d: p.d, g: p.g, t: p.t, w: !!p.w, n: +p.n || 0, q: p.q.map(function (x) { return why(x) ? null : x; }) }, b = book(p.bk), g = page(p.pg); if (Array.isArray(p.e) && p.e.length === p.q.length) o.e = p.e.map(function (t) { return typeof t === 'string' && !/[<>]/.test(t) && len(t) <= LONG.a ? t.trim() : ''; }); if (b) o.bk = b; if (g) o.pg = g; if (Array.isArray(p.m) && p.m.length === p.q.length) o.m = p.m.map(function (t) { return typeof t === 'string' ? t.replace(/[<>]/g, '').slice(0, 12) : ''; }); return o; }).filter(function (p) { return p.q.some(Boolean); });
+      .map(function (p) { var o = { id: p.id, d: p.d, g: p.g, t: p.t, w: !!p.w, n: +p.n || 0, q: p.q.map(function (x) { return why(x) ? null : naosu(x); }) }, b = book(p.bk), g = page(p.pg); if (Array.isArray(p.e) && p.e.length === p.q.length) o.e = p.e.map(function (t) { return typeof t === 'string' && !/[<>]/.test(t) && len(t) <= LONG.a ? t.trim() : ''; }); if (b) o.bk = b; if (g) o.pg = g; if (Array.isArray(p.m) && p.m.length === p.q.length) o.m = p.m.map(function (t) { return typeof t === 'string' ? t.replace(/[<>]/g, '').slice(0, 12) : ''; }); return o; }).filter(function (p) { return p.q.some(Boolean); });
   }
   // 「37 ＋ 48 は？」の形なら、計算して答えを確かめる。確かめられない形は null
   function calc(x) {
@@ -48,7 +50,7 @@
     var bare = function (t) { return t.replace(/《[^》]*》/g, ''); }, q = bare(x[0]);
     if (/\d/.test(a)) {
       if (/[どいず]れ(?!だけ|くらい|ぐらい|ほど)|どちら|どっち|正しい|ただしい|まちがっ|約数|倍数|ぐう数|き数|偶数|奇数|より\s*(大き|おおき|小さ|ちいさ)|以上|以下|未満/.test(q)) return '';
-      var n = a.match(/\d+(?:\.\d+)?/g), l = Q.more(a), hi = /^(1[3-9]|[2-9]\d)(時|じ|月|がつ)/; if (n.length === 1 && /^\d{2,}$/.test(n[0]) && +n[0] > 19) l = [-10, 10].map(function (d) { return +n[0] + d; }).filter(function (v) { return v > 0; }).map(function (v) { return a.replace(n[0], v); }).concat(l);
+      var n = a.match(/\d+(?:\.\d+)?/g), l = Q.many(x[0]) ? [] : Q.more(a), hi = /^(1[3-9]|[2-9]\d)(時|じ|月|がつ)/; if (n.length === 1 && /^\d{2,}$/.test(n[0]) && +n[0] > 19) l = [-10, 10].map(function (d) { return +n[0] + d; }).filter(function (v) { return v > 0; }).map(function (v) { return a.replace(n[0], v); }).concat(l);
       return l.filter(function (t) { return ok(t) && !(hi.test(t) && !hi.test(a)) && !(/^[6-9]\d(分|ふん|ぷん|秒|びょう)/.test(t) && /^[1-5]?\d\D/.test(a)); })[0] || '';
     }
     var ask = function (t) { return bare(t).replace(/「[^」]*」/g, '「」').replace(/\s/g, ''); }, aim = function (t) { return (bare(t).match(/「[^」]*」/g) || []).join(); }, kana = function (t) { return /^[ぁ-んァ-ヶー]+$/.test(bare(t)); }, end = function (t) { var m = /[一-龥々]([ぁ-ん]+)$/.exec(bare(t)); return m ? m[1] : ''; }, me = ask(x[0]);
