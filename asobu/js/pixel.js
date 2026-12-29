@@ -88,6 +88,13 @@
     });
   }
   function shade2(hex, k) { var n = parseInt(hex.slice(1), 16), f = function (v) { return Math.max(0, Math.min(255, Math.round(v * k))); }; return '#' + ((1 << 24) + (f(n >> 16) << 16) + (f(n >> 8 & 255) << 8) + f(n & 255)).toString(16).slice(1); }
+  // 置く所のしるし：手前のブロックに かくれていても見える。c＝[x,y,z]、k＝put これから置く／del 消す／in いま置いた（わくだけ）
+  function ghost(g, q, c, base) {
+    var P = [[0, 0], [1, 0], [1, 1], [0, 1]].map(function (d) { return pos(q, c[0] + d[0], c[1] + d[1], c[2] + 1); }), n = near(q), i = n[0] > 0 ? (n[1] > 0 ? 2 : 1) : n[1] > 0 ? 3 : 0, l = P[(i + 3) % 4], m = P[i], r = P[(i + 1) % 4], t = q.ch;   // m＝いちばん手前のかど
+    if (c.k === 'put') { g.globalAlpha = 0.6; cube(g, q, c[0], c[1], c[2], base); g.globalAlpha = 1; }
+    g.lineJoin = 'round'; g.lineCap = 'round'; g.beginPath(); P.forEach(function (a, j) { g[j ? 'lineTo' : 'moveTo'](a[0], a[1]); }); g.closePath(); if (t >= 1) { g.moveTo(l[0], l[1]); g.lineTo(l[0], l[1] + t); g.lineTo(m[0], m[1] + t); g.lineTo(r[0], r[1] + t); g.lineTo(r[0], r[1]); g.moveTo(m[0], m[1]); g.lineTo(m[0], m[1] + t); }
+    g.strokeStyle = '#2b2340'; g.lineWidth = 7; g.stroke(); g.strokeStyle = c.k === 'del' ? '#ff6a55' : '#ffe14d'; g.lineWidth = 3.5; g.stroke();
+  }
   function home(can, cells, type, done, v) {
     v = v || {}; var d = Math.min(2, window.devicePixelRatio || 1), w = can.clientWidth || 200, h = can.clientHeight || 200; if (can.width !== Math.round(w * d)) { can.width = Math.round(w * d); can.height = Math.round(h * d); }
     var g = can.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); var q = geo(w, h, v), l = order(q), x, y;
@@ -97,6 +104,7 @@
     side(true);
     l.forEach(function (p) { cells.filter(function (c) { return c[0] === p[0] && c[1] === p[1]; }).sort(function (a, b) { return a[2] - b[2]; }).forEach(function (c) { cube(g, q, c[0], c[1], c[2], fix[c.join()] ? '#b3ada3' : COL[type][0]); }); }); side(false);
     if (q.top) { g.fillStyle = '#fff'; g.strokeStyle = '#2b2340'; g.lineWidth = q.u * 0.22; g.lineJoin = 'round'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 ' + q.u * 0.9 + 'px sans-serif'; for (x = 0; x < 4; x++) for (y = 0; y < 4; y++) { var n = cells.filter(function (c) { return c[0] === x && c[1] === y; }).length, m = pos(q, x + 0.5, y + 0.5, 0); if (n) { g.strokeText(n, m[0], m[1]); g.fillText(n, m[0], m[1]); } } }   // まうえからは、つんだ数を出す
+    if (v.gh) ghost(g, q, v.gh, COL[type][0]);
     if (done && cells.length) {          // できあがり：いちばん手前のブロックに とびら、いちばん上に はた
       var f = cells.filter(function (c) { return c[2] === 0; }).sort(function (a, b) { return (b[0] + b[1]) - (a[0] + a[1]); })[0], hid = cells.some(function (c) { return c[2] === 0 && c[0] === f[0] && c[1] === f[1] + 1; });
       if (f && !hid) { var L = pos(q, f[0], f[1] + 1, 0), Q = pos(q, f[0] + 1, f[1] + 1, 0), at = function (k, v) { return [L[0] + (Q[0] - L[0]) * k, L[1] + (Q[1] - L[1]) * k - q.ch * v]; }; g.fillStyle = '#6b4426'; quad(g, at(0.28, 0), at(0.72, 0), at(0.72, 0.72), at(0.28, 0.72)); g.fillStyle = '#ffd84d'; quad(g, at(0.6, 0.32), at(0.67, 0.32), at(0.67, 0.42), at(0.6, 0.42)); }
@@ -120,9 +128,14 @@
       if ([[pos(q, x, y, z), pos(q, x + 1, y, z), pos(q, x + 1, y + 1, z), pos(q, x, y + 1, z)], [pos(q, X, Y0, z), pos(q, X, Y, z), pos(q, X, Y, 0), pos(q, X, Y0, 0)], [pos(q, X0, Y, z), pos(q, X, Y, z), pos(q, X, Y, 0), pos(q, X0, Y, 0)]].some(function (f) { return inPoly([px, py], f); })) return [x, y]; }
     return null;
   }
+  // まだ積める列のうち、上の面のまん中が ほかのブロックに かくれている所があるか
+  function hidden(can, cells, v) {
+    var q = geo(can.clientWidth, can.clientHeight, v); for (var x = 0; x < 4; x++) for (var y = 0; y < 4; y++) { var z = cells.filter(function (c) { return c[0] === x && c[1] === y; }).length, p = pos(q, x + 0.5, y + 0.5, z), k = z < 5 && pickCol(can, cells, p[0], p[1], v); if (k && (k[0] !== x || k[1] !== y)) return true; }
+    return false;
+  }
   var KIRA = '<svg viewBox="0 0 24 24"><path d="M12 1l3.300 7.400 8 .9-6 5.400 1.700 7.900L12 18.600 5 22.600l1.700-7.900-6-5.400 8-.9z" fill="currentColor" stroke="#7a5200" stroke-width="1.300" stroke-linejoin="round"/></svg>';
   var DODGE = '<svg viewBox="0 0 48 48"><path d="M4 14h18M2 24h14M6 34h18" stroke="#8fd6ff" stroke-width="5" stroke-linecap="round"/><path d="M24 10l18 14-18 14z" fill="#fff" stroke="#1d5f94" stroke-width="3" stroke-linejoin="round"/></svg>';
   var TURN = '<svg viewBox="0 0 24 24" width="26" height="26"><path d="M5 13a7 7 0 1 0 2.500-5.400" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M3 4l1 7 6.500-2.500z" fill="currentColor"/></svg>';
   var PEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.200-5L16.500 3.700a2 2 0 0 1 2.800 0l1 1a2 2 0 0 1 0 2.800L9 18.800z" fill="#ffb52e" stroke="#4a3a2a" stroke-width="1.600" stroke-linejoin="round"/><path d="M4 20l1.200-5 3.800 3.800z" fill="#4a3a2a"/></svg>';
-  root.Pixel = { TURN: TURN, PEN: PEN, mid: function (can, v) { return geo(can.clientWidth, can.clientHeight, v).oy; }, COL: COL, tile: tile, stone: stone, field: field, home: home, room: room, plans: plans, pickCol: pickCol, KIRA: KIRA, DODGE: DODGE, MAXZ: 5 };
+  root.Pixel = { TURN: TURN, PEN: PEN, mid: function (can, v) { return geo(can.clientWidth, can.clientHeight, v).oy; }, COL: COL, tile: tile, stone: stone, field: field, home: home, room: room, plans: plans, pickCol: pickCol, hidden: hidden, KIRA: KIRA, DODGE: DODGE, MAXZ: 5 };
 })(this);
