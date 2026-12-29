@@ -24,5 +24,7 @@
     };
     return api;
   }
-  root.TochiGo = { make: make }; if (typeof module !== 'undefined' && module.exports) module.exports = root.TochiGo;
+  // norimono.glb を 部品の表 { 名前: { g, m } } に。読めなければ null（仮の箱の形で動く）
+  function load(u) { return new Promise(function (ok) { new root.GM_THREE.GLTFLoader().load(u, function (g) { var r = {}; g.scene.updateMatrixWorld(true); g.scene.traverse(function (m) { if (m.isMesh) r[m.name] = { g: m.geometry, m: m.matrixWorld.clone() }; }); ok(r); }, null, function () { ok(null); }); }); }
+  root.TochiGo = { make: make, load: load }; if (typeof module !== 'undefined' && module.exports) module.exports = root.TochiGo;
 })(typeof window !== 'undefined' ? window : globalThis);

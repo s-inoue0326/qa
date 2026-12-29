@@ -3,7 +3,7 @@
 //  TochiTetsu.ride({ el, canvas, ren, to:'tochigi' | 'ie', toi: 方角を聞く, still, part: norimono.glb の部品, day, F, say, snd }).then(function (r) {})  r＝{ sec, miss まちがえた数, toi 聞いたか }
 (function (root) {
   'use strict';
-  var S = 4, HY = 0.55, SEC = 10, GAP = 2.45, KEN = { 13: ['とうきょう', '#ff9d8a'], 11: ['さいたま', '#ffd98a'], 9: ['とちぎ', '#ffc94a'] };
+  var S = 4, HY = 0.55, SEC = 10, GAP = 2.5, KEN = { 13: ['とうきょう', '#ff9d8a'], 11: ['さいたま', '#ffd98a'], 9: ['とちぎ', '#ffc94a'] };
   var IRO = ['#8fd66f', '#a8dd86', '#7fcf8a', '#c3dd7c', '#9ad4a0', '#b5d98f'], MUKI = [['北《きた》', 0, -1], ['東《ひがし》', 1, 0], ['南《みなみ》', 0, 1], ['西《にし》', -1, 0]];
   function road(to) {                                                           // 東京→大宮→宇都宮の線路を、同じ長さの間かくの点に
     var l = ['13-11', '11-9'].reduce(function (a, k) { return a.concat(root.NihonSen[k].split(',').map(function (s) { return s.split(' ').map(Number); })); }, []), i, n, P = [], L = 0, d;
