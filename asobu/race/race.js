@@ -258,7 +258,7 @@
     // はじめは「わかった！」だけを出し、押すと答えの札が出る。早いまちがいが続いたら、数の答えは数字を入れる形にする（keypad）。決めるのは呼ぶ側（opt.yomu、無ければ何もしない）。罰や時計は見せない
     var YO = small ? null : opt.yomu || null;
     function yo(k, a, z) { try { return YO && YO[k] ? YO[k].apply(null, a) : z; } catch (e) { return z; } }
-    function veil(q, W, pn, open) { pn.classList.add('yom'); if (W.voice) yo('say', [q, pn.querySelector('.rc-big')], null); YO.waku(pn.querySelector('.rc-ans'), W.cap, function () { pn.classList.remove('yom'); open(); }); }   // 「もどる？」を見ている間に時間が来ても、必ず開ける
+    function veil(q, W, pn, open) { pn.classList.add('yom'); if (W.voice) yo('say', [q, pn.querySelector('.rc-big')], null); YO.waku(pn.querySelector('.rc-ans'), W.cap, function () { pn.classList.remove('yom'); if (root.Yomi && W.voice) Yomi.stop(); open(); }); }   // 「もどる？」を見ている間に時間が来ても、必ず開ける
     // 数字を入れる形。fm＝答えの形（「あまり」「cm」などは先に出しておく）。done(入れた答え) が false なら、まだ受け付けていない
     function keypad(box, q, fm, done) {
       var dot = /\d\.\d/.test(q.q + q.c.join()), V = fm.slice(1).map(function () { return ''; }), at = 0, full = function (t) { return /^\d+(\.\d+)?$/.test(t); }, K = dot ? ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '.', '消す', '決定'] : ['1', '2', '3', '4', '5', '消す', '6', '7', '8', '9', '0', '決定'], NM = { '消す': '消《け》す', '決定': '決定《けってい》', '次': '次《つぎ》' };
