@@ -17,6 +17,11 @@
     low = Math.min.apply(null, l.map(function (id) { return o[id] || 0; })); l = l.filter(function (id) { return (o[id] || 0) === low; });          // すすめた日が少ない物から（選ばれなかった物は 後まわし）
     m.d = day; m.ok = 0; m.id = l[Math.floor((rnd || Math.random)() * l.length)]; m.k = k(m.id); o[m.id] = (o[m.id] || 0) + 1; return { id: m.id, k: m.k };
   }
+  // 町の門と 一覧の1枚目が 同じ物を出すように、選ぶのは ここだけ。レースと ゆびで なぞる遊びは すすめない。はなまるのある遊びは、記録（12-29から）より前に遊んだ物
+  function kyou(m, a, day) {
+    var h = {}, ids = [].concat.apply([], root.Tobira.WAKE.filter(function (w) { return w.k !== 'yubi'; }).map(function (w) { return w.ids; })).filter(function (id) { return id !== 'race'; }); try { h = JSON.parse(root.localStorage.getItem('mini-men')) || {}; } catch (e) {}
+    return pick(m, a, ids, day, function (id) { return (h[id] || []).some(Boolean); });
+  }
   // 前に遊んだ物（新しい順に n こまで）。「もういい」にした物と、今日すすめている物は出さない
   function mae(m, a, ids, n) { var f = m.f || {}; return ids.filter(function (id) { return tried(a, id) && f[id] !== 3 && !(m.id === id && !m.ok); }).sort(late(a)).slice(0, n || 4); }
   // 遊びから もどった時：sec＝この回に遊んだ秒。すすめた物なら その日は終わり。はじめて ためした物なら true（感想を聞く）
@@ -24,5 +29,5 @@
   // 選んだ記録。e＝{ d 日, t 時刻, s すすめた物, m [前の物], p 選んだ物（空＝選ばずに もどった）, w どこから mada・hisashi・mae・zenbu }
   function note(m, e) { var l = m.l = m.l || []; l.push(e); if (l.length > MAX) l.splice(0, l.length - MAX); return e; }
   function kao(m, id, v) { (m.f = m.f || {})[id] = v; }
-  root.Susume = { MIN: MIN, MAX: MAX, tried: tried, pick: pick, mae: mae, back: back, note: note, kao: kao }; if (typeof module !== 'undefined') module.exports = root.Susume;
+  root.Susume = { MIN: MIN, MAX: MAX, tried: tried, pick: pick, kyou: kyou, mae: mae, back: back, note: note, kao: kao }; if (typeof module !== 'undefined') module.exports = root.Susume;
 })(typeof window === 'undefined' ? globalThis : window);

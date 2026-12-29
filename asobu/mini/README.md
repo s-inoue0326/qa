@@ -54,7 +54,7 @@
 - 印は「対戦」「協力」の2つだけ＝**同時に**遊べる物（`ASOBI`）。順番に遊ぶ物は、説明の札にだけ「1〜4人で 順番に」と出す。5・6さいは 1台で人数を選ぶ遊びが出ないので、その印も出さない。
 - 「？」は、3回遊んで説明が出なくなった後も 説明を見るボタン（`setsumei(id, true)`）。レースと ゆびで なぞる遊びには無い（始まりの案内を それぞれが持つ）。
 - 入る前の「入る？」は出さない（一覧の「もどる」で出られる）。点検で遊びを押す時は、先に `Mini.now.tobira('遊びのid')` で その とびらを開ける。
-- 町の建物は大きい門（`js/mon.js`、絵は `img/map/mon.webp`、作り方は project-files の 立体のマップ/作り方/mon.py・mon_atlas.py）。近づくと とびらが開き、きょうの1つの絵が見える（`susume.js` の pick。一覧の1枚目と同じ物）。はじめて入るまで黄色い矢じるし（`s.seen.mon`）。絵が読めない時は、前の門（mono.webp の `mini`）。
+- 町の建物は大きい門（`js/mon.js`、絵は `img/map/mon.webp`、作り方は project-files の 立体のマップ/作り方/mon.py・mon_atlas.py）。近づくと とびらが開き、きょうの1つの絵が見える（`susume.js` の pick。一覧の1枚目と同じ物）。はじめて入るまでピンクの矢じるし（`s.seen.mon`）。絵が読めない時は、前の門（mono.webp の `mini`）。
 
 ## 遊びを足す
 1. `id.js` を作り、`Mini.add('id', async function (X) { …; return { start, tick, btn, size, pause, end, pick } })` と書く。X の中身（読みこみ・問題・知らせ・つぶ・音・入力）は `mini.js` を見る。

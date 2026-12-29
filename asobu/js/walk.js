@@ -102,7 +102,7 @@
       var still = T && T.still, /* 動きを止める設定。歩く足は止めない（棒立ちで滑って見えるため。本人の指摘 2026-12-27 が2回） */ cx0 = Math.floor(cam[0] / B), cy0 = Math.floor(cam[1] / B), cx1 = Math.floor((cam[0] + w) / B), cy1 = Math.floor((cam[1] + h) / B);
       floor(B, cx0, cy0, Math.ceil(w / B) + 1, Math.ceil(h / B) + 1); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(bed, cx0 * B - cam[0], cy0 * B - cam[1]); g.imageSmoothingEnabled = true;
       hint.forEach(function (p, i) { if (i > 7) return; var z = k * (still ? 5 : 4.5 + 1.2 * Math.sin(time * 5 - i * 0.9)), px = (p[0] + 0.5) * B - cam[0], py = (p[1] + 0.5) * B - cam[1]; g.fillStyle = 'rgba(122,82,0,.55)'; g.fillRect(px - z / 2 - k, py - z / 2 - k, z + 2 * k, z + 2 * k); g.fillStyle = '#ffe14d'; g.fillRect(px - z / 2, py - z / 2, z, z); });
-      var L = [], near = [], me0 = W.near(); boxes = [];
+      var L = [], near = [], top = [] /* ほかの物の上に描く印 */, me0 = W.near(); boxes = [];
       M.F.ev.forEach(function (ev, i) { var a = o.actor(ev, hx / B); if (!a) return; var p = M.where(ev, st); L.push({ y: p[1], x: p[0], a: a, e: ev, n: i }); if (a.gate && !st.done(ev)) (ev.block || []).forEach(function (q) { L.push({ y: q[1], x: q[0], a: a.gate, e: ev, n: i }); }); });
       (o.extras ? o.extras() : []).forEach(function (a) { L.push({ y: a.y, x: a.x, a: a, n: 0 }); });
       var fr = o.friend, te = e; if (fr) L.push({ me: 2, y: tf[1] + (tail[1] - tf[1]) * te }); L.push({ me: 1, y: fy + (y - fy) * e });
@@ -111,8 +111,8 @@
         g.imageSmoothingEnabled = true;
         if (m.me === 1) { var mv = t < 1; shadow(hx - cam[0], hy - cam[1], B * 1.1); sprite(g, o.hero.img, hx - cam[0], hy - cam[1] + B * (o.hero.body ? 0.02 : 0.06), B * 2 * (o.hero.body ? o.hero.body[2] : 1), face, mv ? o.hero.leg : null, walked * 5.2, o.hero.body); return; }
         if (m.me === 2) { var ax = (tf[0] + (tail[0] - tf[0]) * te + 0.5) * B - cam[0], ay = (m.y + 0.8) * B - cam[1], go = t < 1 ? Math.abs(Math.sin(walked * 4)) * B * (still ? 0.08 : 0.16) : 0; if (tail[0] === x && tail[1] === y) return; shadow(ax, ay, B * 0.9); sprite(g, fr.img, ax, ay - go + B * 0.04, B * 1.55, tface !== !!fr.flip); return; }
-        var a = m.a, s = (a.size || 1) * B, X = (m.x + (a.dx || 0) + 0.5) * B - cam[0], Y = (m.y + (a.dy || 0) + 0.9) * B - cam[1]; if (X < -s || X > w + s || Y < -B || Y > h + 2 * s) return;
-        if (a.draw && a.draw(g, X, (m.y + 0.92) * B - cam[1], B, time, still, Math.hypot(m.x - x, m.y - y))) { s = 2.6 * B; if (m.e) boxes.push([X + cam[0] - s / 2, Y + cam[1] - s, X + cam[0] + s / 2, Y + cam[1], m.e]); return; }   // 近づくと とびらが開くので、頭の上の印は出さない（中の世界が かくれる）
+        var a = m.a, s = (a.size || 1) * B, X = (m.x + (a.dx || 0) + 0.5) * B - cam[0], Y = (m.y + (a.dy || 0) + 0.9) * B - cam[1]; if (X < -s || X > w + s || Y < (a.draw ? -8 * B : -B) || Y > h + 2 * s) return;
+        var ue = a.draw && a.draw(g, X, (m.y + 0.92) * B - cam[1], B, time, still, Math.hypot(m.x - x, m.y - y)); if (ue) { if (ue.call) top.push(ue); s = 2.8 * B; if (m.e) boxes.push([X + cam[0] - s / 2, Y + cam[1] - 2.9 * B, X + cam[0] + s / 2, Y + cam[1], m.e]); return; }   // 近づくと とびらが開くので、頭の上の印は出さない（中の世界が かくれる）
         if (a.pixel) { var z0 = B / a.img.u; Y = (m.y + 0.92) * B - cam[1]; g.drawImage(a.img, X - a.img.width * z0 / 2, Y - (a.img.height - (a.img.dn || 0)) * z0, a.img.width * z0, a.img.height * z0); if (a.tag && m.e !== me0) /* 目の前の店は、下の札が出るので、屋根の札は出さない */ tagOn(a.tag, X, Y - (a.img.height - (a.img.dn || 0) - a.tagY * a.img.u) * z0, B); s = B; }
         else { if (!a.flat) shadow(X, Y, s * 0.8); sprite(g, a.img, X, Y + s * 0.03 + (still || !a.live ? 0 : -Math.abs(Math.sin(time * 2.4 + m.n)) * B * 0.06), s, a.flip); }
         if (m.e) boxes.push([X + cam[0] - s * (a.pixel ? 0.5 : 0.36), Y + cam[1] - s * (a.pixel ? 1 : 0.8), X + cam[0] + s * (a.pixel ? 0.5 : 0.36), Y + cam[1], m.e]);
@@ -123,9 +123,9 @@
       if (o.onHero) o.onHero((hx - cam[0]) / dpr, (hy - cam[1]) / dpr);
       for (var ry = r0; ry <= r1; ry++) {
         o.art.row(g, B, ry, cx0, cx1, -cam[0], -cam[1]);
-        while (j < L.length && L[j].y < ry + 0.999) { if (L[j].y >= r0 - 2) put(L[j]); j++; }
+        while (j < L.length && L[j].y < ry + 0.999) { if (L[j].y >= r0 - 2 || L[j].a && L[j].a.draw) put(L[j]); j++; }
       }
-      near.forEach(function (n) { bubble(n[0], n[1] - (still ? 0 : Math.abs(Math.sin(time * 3)) * B * 0.07), B, n[2]); });
+      top.forEach(function (f) { f(); }); near.forEach(function (n) { bubble(n[0], n[1] - (still ? 0 : Math.abs(Math.sin(time * 3)) * B * 0.07), B, n[2]); });
     }
     function frame(ms) {
       if (!on) return; requestAnimationFrame(frame); var dt = Math.min(0.05, (ms - last) / 1000 || 0); last = ms; time += dt; if (o.busy()) { held = tap = null; pid = null; route = []; if (dirty) { dirty = false; draw(); } return; } dirty = true;
