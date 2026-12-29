@@ -54,7 +54,7 @@ table{border-collapse:collapse;width:100%;margin:10px 0}td,th{border-bottom:1px 
   function why(e) { return WHY[e && e.name] || WHY[e && e.message] || 'うまく動きませんでした。このページを開き直してください。（' + (e && e.name || e) + '）'; }
 
   function start() {
-    show('<h1>カメラで、顔との近さをはかれるか試します</h1><p>大人の方が、自分の顔で1回試してください。5分ほどで終わります。iPadは、スタンドや本に立てかけて置きます。</p><p><b>用意する物：A4のコピー用紙 1枚</b></p><ul><li>映像は、このiPadの中で使うだけです。残さず、どこにも送りません。</li><li>残すのは、cmや秒などの数字だけです。モンブロの控えにつないであるiPadでは、後で数字だけが控え（おうちの方のGoogleドライブ）に入ります。</li><li>カメラは、1〜3では動いたまま、4では20秒に1回だけ動きます。</li></ul><p>押すと、iPadがカメラを使ってよいか聞きます。「許可」を押してください。</p><p class="ng" id="er" role="alert"></p><button class="go" id="g">始める</button>');
+    show('<h1>カメラで、顔との近さをはかれるか試します</h1><p>大人の方が、自分の顔で1回試してください。5分ほどで終わります。iPadは、スタンドや本に立てかけて置きます。</p><p><b>用意する物：A4のコピー用紙 1枚</b></p><ul><li>映像は、このiPadの中で使うだけです。残さず、どこにも送りません。</li><li>残すのは、cmや秒などの数字だけです。モンタマの控えにつないであるiPadでは、後で数字だけが控え（おうちの方のGoogleドライブ）に入ります。</li><li>カメラは、1〜3では動いたまま、4では20秒に1回だけ動きます。</li></ul><p>押すと、iPadがカメラを使ってよいか聞きます。「許可」を押してください。</p><p class="ng" id="er" role="alert"></p><button class="go" id="g">始める</button>');
     $('g').onclick = async function () {
       this.disabled = true; $('er').textContent = ''; beep();
       try { if (!W) { var r = await fetch('kao.bin?v=1'); if (!r.ok) throw new Error('load'); W = Kao.load(await r.arrayBuffer()); } R.at = Date.now(); await open(); one(); } catch (e) { close(); if ($('er')) { $('er').textContent = why(e); this.disabled = false; } }
@@ -103,7 +103,7 @@ table{border-collapse:collapse;width:100%;margin:10px 0}td,th{border-bottom:1px 
     var ok = true, c = R.looks.filter(function (x) { return x.cm; }), er = Math.abs(R.d21 - 21), ms = Hakaru.mid(R.ms), op = Hakaru.mid(R.open);
     try { var L = JSON.parse(localStorage.getItem(KEY) || '[]'); L.push(R); localStorage.setItem(KEY, JSON.stringify(L.slice(-5))); } catch (e) { ok = false; }
     show('<h1>終わりました。ありがとうございます</h1><table><tr><th>21cmの答え合わせ</th><td>' + R.d21 + 'cm（ずれ ' + er.toFixed(1) + 'cm）</td></tr><tr><th>首の傾き</th><td>' + Math.abs(R.roll) + '度</td></tr><tr><th>3分の見守り</th><td>' + R.looks.length + '回中 ' + c.length + '回はかれた</td></tr><tr><th>1回の計算</th><td>' + (ms / 1000).toFixed(2) + '秒</td></tr><tr><th>カメラが動くまで</th><td>' + (op / 1000).toFixed(1) + '秒</td></tr><tr><th>許可の聞き直し</th><td>' + { '0': 'なし', '1': '1回', '2': '2回以上', '-1': '分からない' }[R.ask] + '</td></tr></table>'
-      + (ok ? '<p>控えにつないであるiPadなら、モンブロを開いて遊んでいる間に、この数字だけが自動で控えに入ります（長くて30分ほど）。画面の写真はいりません。</p>' : '<p class="ng">このiPadに結果を残せませんでした。Safariのふつうの画面（プライベートではない画面）で、もう一度お願いします。</p>') + '<a class="b go" href="../">モンブロを開く</a>');
+      + (ok ? '<p>控えにつないであるiPadなら、モンタマを開いて遊んでいる間に、この数字だけが自動で控えに入ります（長くて30分ほど）。画面の写真はいりません。</p>' : '<p class="ng">このiPadに結果を残せませんでした。Safariのふつうの画面（プライベートではない画面）で、もう一度お願いします。</p>') + '<a class="b go" href="../">モンタマを開く</a>');
   }
   // 画面を閉じた・ほかのアプリへ行った時は、すぐカメラを止める
   document.addEventListener('visibilitychange', function () { if (document.hidden) close(); }); addEventListener('pagehide', function () { run++; close(); });

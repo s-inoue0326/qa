@@ -147,9 +147,12 @@
     var was = false, rd = false;
     // 問題の間（js/aida.js）：雪が くっつく途中と、わの中（ボタンを押すところ）・ものさしの門・たき火や池の中では 出さない。そこに 15秒より長く 何もしないで いる時は 出す（ずっと来ない所を 作らない）
     var AI = X.opt.aida ? X.opt.aida('yuki') : null;
+    //  宝箱の子が走って来る地面（雪の広場は平ら）。雪玉・かたまり・木・池は よける
+    var yb = { T3: T3, scene: sc, cam: cam, p: { get x() { return doll.x; }, get z() { return doll.z; }, y: 0, on: true, under: function () { return 0; }, free: function (x, y, z) { return Math.abs(x) < HALF - 1 && Math.abs(z) < HALF - 1 && Math.hypot(x - b.x, z - b.z) > b.r + 0.9 && !(wet && Math.hypot(x - POND[0], z - POND[1]) < POND[2] + 0.4) && !solid.concat(W.stand).some(function (s) { return Math.hypot(x - s[0], z - s[1]) < s[2] + 0.6; }) && !W.lumps.some(function (l) { return Math.hypot(x - l.x, z - l.z) < l.r + 0.7; }); } } };
+    if (AI) AI.basho = function () { return W && b.on ? (yb.w = W, yb) : null; };
     function rest() { return (mode === 'play' || mode === 'bonus') && !!W && b.on && !W.fly && !an.length && !X.$('.mi-ov') && (W.idle > 15 || !(hotAt() || ready() || X.$('.yk-r'))); }
     function tick(dt) {
-      if (AI && (mode === 'play' || mode === 'bonus') && AI.tick(dt, rest())) return; t += dt; anims(dt); if (tipT > 0 && (tipT -= dt) <= 0) X.tip(''); if (!W) return; if (mode === 'menu') { pose(dt); camera(dt); return; } pad.tick(dt); var jp = pad.jump, hit = jp && !was; was = jp;
+      if (AI && (mode === 'play' || mode === 'bonus') && AI.tick(dt, rest(), !!X.$('.mi-ov'), b.on && !W.fly && !an.length)) return; t += dt; anims(dt); if (tipT > 0 && (tipT -= dt) <= 0) X.tip(''); if (!W) return; if (mode === 'menu') { pose(dt); camera(dt); return; } pad.tick(dt); var jp = pad.jump, hit = jp && !was; was = jp;
       if (b.on) drive(dt); else { b.sp = 0; }
       if (mode === 'play') {
         W.lumps.slice().forEach(function (o) { if (Math.hypot(o.x - b.x, o.z - b.z) < b.r * 0.75 + o.r) eat(o); }); melt(dt); ruler(); W.idle += dt; var s = spot(), now = ready(); wa.scale.setScalar(X.still ? 1 : 1 + Math.sin(t * 4) * 0.04 + (now ? 0.08 : 0)); if (now !== rd) { rd = now; X.el.classList.toggle('yk-go', now); jb.innerHTML = now ? OK : GO; if (now && !W.q.told) { W.q.told = 1; tip(lead(), 4); } } if (hit && now) put();
