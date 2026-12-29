@@ -1,13 +1,13 @@
 <!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>歩く土台のためし</title>
 <style>html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(#58b7f2,#d7f3ff)}canvas{position:absolute;inset:0;width:100%;height:100%}</style><canvas></canvas><div id="p"></div>
-<script src="../js/kagi.js?v=144"></script><script src="../js/yoru.js?v=144"></script><script src="../js/rimocon.js?v=144" data-m="solo"></script><script src="../js/neka.js?v=144" data-m="solo"></script><script src="../../game/gm3d_lib.js"></script><script src="../js/aruku3d.js"></script>
+<script src="../js/kagi.js?v=145"></script><script src="../js/yoru.js?v=145"></script><script src="../js/rimocon.js?v=145" data-m="solo"></script><script src="../js/neka.js?v=145" data-m="solo"></script><script src="../../game/gm3d_lib.js"></script><script src="../js/aruku3d.js"></script>
 <script>
 // 歩く土台だけを試すページ。遊びは mini/shima.js
 (async function () {
   var q = new URLSearchParams(location.search), T3 = GM_THREE.THREE, H = function (x, z) { return x * x + z * z > 400 ? -9 : x > 12 ? 5 : x > 9 ? 3 : x > 6 ? 2 : x > 3 ? 1 : (x === -6 && z > -4 && z < 4) ? 3 : 0; };
   var solid = function (x, y, z) { return y < H(x, z) && y >= -3; }, L = new GM_THREE.GLTFLoader(), parts = await new Promise(function (ok, ng) { L.load('w_' + (q.get('w') || 'boy_fudan') + '.glb', function (g) { var o = {}; g.scene.updateMatrixWorld(true); g.scene.traverse(function (m) { if (m.isMesh) o[m.name] = { g: m.geometry, m: m.matrixWorld.clone() }; }); ok(o); }, null, ng); });
   var b = { x0: -2, x1: 1, y0: 0, y1: 0.5, z0: -10, z1: -7, dx: 0, dy: 0, dz: 0 }, bm = new T3.Mesh(new T3.BoxGeometry(3, 0.5, 3), new T3.MeshLambertMaterial({ color: '#ff8a1f' })), t = 0;
-  var A = window.A = Aruku3D.make({ canvas: document.querySelector('canvas'), el: document.getElementById('p'), solidAt: solid, boxes: function () { return [b]; }, x: 0.5, y: 0, z: 3.5, dead: -8, onFall: function (p) { p.back(); }, who: parts });
+  var A = window.A = Aruku3D.make({ act: false, canvas: document.querySelector('canvas'), el: document.getElementById('p'), solidAt: solid, boxes: function () { return [b]; }, x: 0.5, y: 0, z: 3.5, dead: -8, onFall: function (p) { p.back(); }, who: parts });
   A.scene.add(new T3.Mesh(Aruku3D.land(T3, { x0: -21, x1: 21, y0: -3, y1: 6, z0: -21, z1: 21, at: function (x, y, z) { return solid(x, y, z) ? y === H(x, z) - 1 ? ((x + z) & 1 ? '#8fdc78' : '#a3e68a') : '#c89b6a' : null; } }), A.stage.mat), bm);
   var last = 0; window.go = function (dt) { t += dt; var y = 1.5 + Math.sin(t) * 1.5; b.dy = y - b.y0; b.y0 = y; b.y1 = y + 0.5; bm.position.set(-0.5, y + 0.25, -8.5); A.step(dt); A.draw(dt); };
   requestAnimationFrame(function f(ms) { requestAnimationFrame(f); var dt = Math.min(0.05, (ms - last) / 1000); last = ms; if (!window.hold) go(dt); });

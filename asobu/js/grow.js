@@ -125,7 +125,7 @@
     // ---- たまご（問題を解くと 新しい仲間が かえる。敵が ときどき落とす分だけは 運） ----
     // g.egg = { all:解いた数, wait:まっている たまご, rev:おさらいの数, day:さいごに おさらいで もらった日, dw:落とさずに勝った数, dd・dn:落とした日と その日の数, id:いま あたためている子, n:あたためた数 }
     function E(g) { return g.egg || (g.egg = { all: 0, wait: 0, rev: 0, day: '', id: '', n: 0 }); }
-    T.eggLeft = function (g, own) { var e = E(g); return R.egg.list.filter(function (x) { return !x.legend && own.indexOf(x.id) < 0 && x.id !== e.id; }).length - e.wait; };   // まだ会っていない子の数（まっている たまごの分は引く）
+    T.eggLeft = function (g, own) { var e = E(g); return R.egg.list.filter(function (x) { return !x.legend && !x.gift && own.indexOf(x.id) < 0 && x.id !== e.id; }).length - e.wait; };   // まだ会っていない子の数（まっている たまごの分は引く）
     T.eggGet = function (g, own) { var e = E(g); if (e.wait >= R.egg.hold || T.eggLeft(g, own) <= 0) return false; e.wait++; return true; };
     // 敵に勝つたびに1回。r＝0〜1 の数。落としたら true。運が悪くても cap 回目で必ず落ちる。1日 day 個まで。まっている たまごが hold 個ある間は落とさず、数だけためる（空いたら すぐ落ちる。おさらいとボスの分の場所を いつも残す）
     T.eggDrop = function (g, own, day, r) {
@@ -144,7 +144,7 @@
     // まっている たまごから 1つ えらぶ：属性のちがう 2つまで。まだ少ない属性の子が先
     T.eggChoice = function (g, own) {
       var e = E(g), c = {}, o = []; if (!e.wait || e.id) return o; R.egg.list.forEach(function (x) { if (own.indexOf(x.id) >= 0) c[x.type] = (c[x.type] || 0) + 1; });
-      R.egg.list.filter(function (x) { return !x.legend && own.indexOf(x.id) < 0; }).map(function (x, i) { return [c[x.type] || 0, i, x]; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).forEach(function (z) { if (o.length < 2 && !(o[0] && o[0].type === z[2].type)) o.push(z[2]); }); return o;
+      R.egg.list.filter(function (x) { return !x.legend && !x.gift && own.indexOf(x.id) < 0; }).map(function (x, i) { return [c[x.type] || 0, i, x]; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).forEach(function (z) { if (o.length < 2 && !(o[0] && o[0].type === z[2].type)) o.push(z[2]); }); return o;
     };
     T.eggWarm = function (g, id) { var e = E(g); if (!e.wait || e.id) return false; e.wait--; e.id = id; e.n = 0; return true; };
     // ---- 進化（2回。いっしょに解いた数と日数。レベルは主人公と同じなので、レベルでは決めない） ----

@@ -63,7 +63,7 @@
     N.near = function (q) { if (N.at !== 'top' || ray && ray.visible) return null; return Math.hypot(q.x - o.top.c[0], q.z - o.top.c[1]) < 3.4 ? N : null; };
     N.shine = function () {
       if (!ray) { ray = new T3.Group(); var m = new T3.MeshBasicMaterial({ color: '#fff2a0', transparent: true, opacity: 0.2, depthWrite: false, fog: false }), c = new T3.CylinderGeometry(3.6, 0.3, 46, 12, 1, true); c.rotateZ(-Math.PI / 2); c.translate(23.6, 0, 0); c.rotateZ(0.1); [0, 1].forEach(function (i) { var b = new T3.Mesh(c, m); b.rotation.y = i * Math.PI; ray.add(b); }); ray.position.set(o.top.c[0], o.top.y + 2.4, o.top.c[1]); o.scene.add(ray); } ray.visible = true; spin = 20;
-      o.snd('win'); o.msg('明《あ》かりが ついた！<br>灯台《とうだい》は 夜《よる》の海《うみ》で、船《ふね》に「ここが 陸《りく》だよ」と 光《ひかり》で 知《し》らせるよ。', 8000);
+      o.snd('win'); o.msg('明《あ》かりが ついた！<br>灯台《とうだい》は 夜《よる》の海《うみ》で、船《ふね》に「ここが 陸《りく》だよ」と 光《ひかり》で 知《し》らせるよ。' + (root.Tsuna && root.Tsuna.did('todai') ? '<br>光《ひかり》は、よその 世界《せかい》の 海《うみ》にも とどいたみたい！' : ''), 8000);
     };
     N.tick = function (dt, A) {
       if (ray && ray.visible) { if (!o.still) ray.rotation.y += dt * 0.7; if ((spin -= dt) < 0) ray.visible = false; }

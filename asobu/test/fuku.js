@@ -23,6 +23,7 @@ s = kid(3); wr(s, k, 0, { peek: true }); wr(s, k, 0, { g: 'rough', raw: 'ok', ai
 s = kid(3); wr(s, k, 0, { raw: 'rough' }); is('形がくずれても、読めれば数える', b(s, k), 1);
 // なぞり書き（2年生のおすすめ）
 s = kid(2); is('2年までの子は なぞりから', [C.nazo(s), C.nazo(kid(3))], [true, false]); wr(s, '引', 0, { trace: true, peek: true }); is('なぞれたら 次は空欄', [C.kanjiNew(s, '引'), b(s, '引'), due(s, '引')], [false, 0, 1]);
+s = kid(2); C.setKanji(s, 1, 0); var ALL = {}; Object.keys(KAN).forEach(function (c) { if (KAN[c].g === 1) ALL[c] = { b: 3, due: due0(50), n: 3 }; }); s.hero.kan = ALL; is('2年生で 1年の字から始めた子は、終わったら2年の字へ', C.fk.kanji(s, KAN, day(0), '').g, 2); s.pack.g = 1; is('学校の学年より上へは進まない', C.fk.kanji(s, KAN, day(0), ''), null);
 // 前の記録
 s = kid(2); s.grade.kana = 0; s.ver = 34; s.hero.kan = { 一: { b: 5, due: 20900, n: 9, t: 6, o: 6, day: day(0) }, 四: { b: 5, due: 20900, n: 9, t: 3, o: 3, ct: 2, co: 2, day: day(0) }, 五: { b: 3, due: 20900, n: 9, t: 2, o: 2, ct: 1, co: 1, day: day(0) }, 二: { b: 3, due: 20900, n: 4, t: 3, o: 3, day: day(0) }, 三: { b: 0, due: 20900, n: 1, day: day(0) } }; s.hero.won = 0; C.upgrade(s); is('前の段を写す', ['一', '二', '三', '四', '五'].map(function (x) { return b(s, x); }), [3, 2, 0, 3, 1]); is('2年生は ひらがなも出す', [s.grade.kana, s.grade.nazo], [1, 1]);
 // 字の形を見た日は 上がらない（Astra3 2回目）。どれも、段2で復習の日が来た字から
