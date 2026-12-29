@@ -128,7 +128,7 @@
     if (w === 'day') end('きょうは たくさん', 'おしえてくれて、ありがとう。'); else if (w) end('さっきの おはなし', 'ちゃんと あずかっているよ。'); else ask();
   }
   // ---- 小さいボタン ---- 右の真ん中。ほかのボタンや、字を書く所に当たる時だけ、よける。どこにも置けない時は出さない
-  var HIT = 'button,a,input,select,textarea,.pad,.ygi,#bg,#hpx,.obi,.kan.on,.toast,.wr canvas,.wb,.wb canvas,.wp canvas,.mmx,.mmp,.yov,.kyp,.tim,.plate,.qz,.qs,.talk,.say';
+  var HIT = 'button,a,input,select,textarea,.pad,.ygi,#bg,#hpx,.obi,.kan.on,.toast,.wr canvas,.wb,.wb canvas,.wp canvas,.mmx,.mmp,.yov,.kyp,.tim,.plate,.qz,.qs,.talk,.say,.koe-w,.koe-t,.koe-x,.koe-hi';
   function boxes() { var W0 = root.innerWidth, H0 = root.innerHeight, l = []; D.querySelectorAll(HIT).forEach(function (e) { if (e === btn || e.closest('.hko')) return; var r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.right < 0 || r.bottom < 0 || r.left > W0 || r.top > H0) return; var c = getComputedStyle(e); if (c.visibility === 'hidden' || c.display === 'none') return; l.push([r.left, r.top, r.right, r.bottom]); }); return l; }
   // その場所の下に、字が無いか（いちばん上に見えている物だけを見る）
   function clean(c) {

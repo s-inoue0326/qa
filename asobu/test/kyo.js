@@ -31,4 +31,6 @@ var W = K.make(ID.slice(0, 2), ID[0]); for (r = 0; r < 80 && W.st < K.LAST; r++)
 // へんな知らせで落ちない
 [null, {}, { a: 1 }, { a: [1e9, -5, 'x'], h: [1e9, {}, null], c: [1e9], st: 99 }].forEach(function (m) { var k = K.make(ID.slice(0, 2), ID[0]); k.merge(ID[1], m); ok(k.st <= K.LAST && !isNaN(k.hp(0)), 'へんな知らせ'); });
 ok(!K.good({ g: 'abcdef', ids: ID.slice(0, 2), who: [{}, {}], foes: [{ id: '<b>', s: 1 }, { id: 'e01', s: 1 }, { id: 'e01', s: 1 }] }, ID[0]), '敵の番号の形'); ok(K.good({ g: 'abcdef', ids: ID.slice(0, 2), who: [{}, {}], foes: [{ id: 'k01', s: 1 }, { id: 'e01', s: 1 }, { id: 'e01', s: 1 }] }, ID[0]), '正しい形');
+// 途中で1人抜けても、次のバリアは、残った人数の体力で決まる（0の攻撃で続けて出ない）。待っている間に人数が変わっても開けられる
+(function () { var a = 'aaaaaaaaaa01', b = 'bbbbbbbbbb12', G = K.make([a, b], a); G.st = 2; ok(G.up() && G.open(0), '①が開かない'); G.off[b] = 1; ok(!G.up(), '抜けたら すぐ②が出る'); ok(!G.open(1) && G.open(1, true) && G.o === 2, '待っている間に開けられない'); ok(!G.open(1, true), '2回開く'); })();
 console.log(bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0);

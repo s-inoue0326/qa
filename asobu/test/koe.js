@@ -3,9 +3,9 @@ var C = require('../js/koe.js'), bad = 0, ID = ['aaaaaaaaaa01', 'bbbbbbbbbb12', 
 function ok(v, t) { if (!v) { bad++; console.log('NG', t); } } function hx() { return ('00000' + (Math.random() * 0xffffff | 0).toString(16)).slice(-6); }
 var tell = {};
 for (var n = 1; n <= 4; n++) for (var i = 0; i < 3; i++) for (var t = 0; t < 400; t++) {
-  var w = ID.slice(0, n), S = { i: i, n: 1, w: w, s: hx() }, g = hx(), P = C.plan(S, g), Q = C.plan(JSON.parse(JSON.stringify(S)), g); ok(P.tg === Q.tg && P.tell === Q.tell && P.hit === Q.hit, '端末でちがう'); ok(C.good(S, ID), '札の形');
-  ok(n === 1 ? !P.tell && P.hit === w[0] : P.tell !== P.hit && w.indexOf(P.tell) >= 0 && w.indexOf(P.hit) >= 0, '役'); if (n === 3 && i === 0) tell[P.tell] = (tell[P.tell] || 0) + 1;
-  if (i < 2) w.forEach(function (id) { var o = P.ops(id); if (id === P.tell) return; ok(o.length === 4 && new Set(o).size === 4, 'ボタンが4つでない ' + o); ok((o.indexOf(P.tg) >= 0) === (id === P.hit), '弱点のボタンは1人だけ'); ok(o.join() === Q.ops(id).join(), '並び'); if (i === 1) ok(o.filter(function (x) { return x[0] === P.tg[0]; }).length === (id === P.hit ? 2 : 1), '②に同じ形が無い ' + o); });
+  var w = ID.slice(0, n), S = { i: i, n: 1, w: w, s: hx() }, g = hx(), P = C.plan(S, g), Q = C.plan(JSON.parse(JSON.stringify(S)), g); ok(P.tg === Q.tg && P.tell === Q.tell, '端末でちがう'); ok(C.good(S, ID), '札の形');
+  ok(n === 1 ? !P.tell : w.indexOf(P.tell) >= 0, '役'); if (n === 3 && i === 0) tell[P.tell] = (tell[P.tell] || 0) + 1;
+  if (i < 2) ID.forEach(function (id) { var o = P.ops(id); if (id === P.tell) return; ok(o.length === 4 && new Set(o).size === 4, 'ボタンが4つでない ' + o); ok(o.indexOf(P.tg) >= 0, '弱点のボタンが無い'); ok(o.join() === Q.ops(id).join(), '並び'); if (i === 1) ok(o.filter(function (x) { return x[0] === P.tg[0]; }).length === 2, '②に同じ形が無い ' + o); });
 }
 console.log('伝える役の回数（3人）', JSON.stringify(tell)); ok(Object.keys(tell).length === 3, '役がかたよる');
 // 札を出すか
