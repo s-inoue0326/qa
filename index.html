@@ -2610,15 +2610,20 @@ header #mateQ{margin:0}   /* 余白のない幅（スマホ）では、いつも
   function lsIdbGet(ids){ return lsIdb().then(function(db){ if (!db) return {}; return new Promise(function(ok){ var out={}, n=ids.length; if (!n){ ok(out); return; } try{ var st=db.transaction('c','readonly').objectStore('c');
       ids.forEach(function(id){ var q=st.get(id); q.onsuccess=function(){ if (q.result) out[id]=q.result; if (--n===0) ok(out); }; q.onerror=function(){ if (--n===0) ok(out); }; }); }catch(e){ ok(out); } }); }); }
   function lsIdbPut(m){ return lsIdb().then(function(db){ if (!db) return; try{ var st=db.transaction('c','readwrite').objectStore('c'); Object.keys(m).forEach(function(id){ st.put(m[id], id); }); }catch(e){} }); }
+  // 音声の文を直した問題（yomi.json の _new）は、端末に控えた古い声・サーバーの旧版（v1）を使わない。声には、作った時の文の目印（e[5]）を付ける（2026-12-29：画面と違う古い答えを読む件）
+  function lsTxH(id){ var y=YOMI&&YOMI[id]; if (!y) return ''; var t=y.join('|'), h=5381; for (var i=0;i<t.length;i++) h=((h*33)^t.charCodeAt(i))>>>0; return h.toString(36); }
+  function lsStale(id, e){ if (!e) return false; if (e[5] && e[4]!=='v1') return !!(YOMI&&YOMI[id]) && e[5]!==lsTxH(id); return lsNewIds().indexOf(id)>=0; }
+  function lsNewIds(){ var a=YOMI&&YOMI._new; try{ if (a) localStorage.setItem('qa_yomiNew',JSON.stringify(a)); else a=JSON.parse(localStorage.getItem('qa_yomiNew')||'[]'); }catch(e){} return a||[]; }   // 電波が無い時は前に受け取った一覧
+  function lsMark(id, e){ if (e && e[4]!=='v1') e[5]=lsTxH(id); return e; }
   function lsMp3On(){ return !!lsCfg().mp3; }
   // v3.07：声は聞くときにサーバーが作って保存（ttsGet）。この端末の辞書で作り直した声（key 'L'）は上書きしない。端末は控え（IndexedDB）を使い、控えの目印（key）を送って、変わった問題だけ受け取り直す
   function lsMp3Prep(ids, subj, ch, first){   // 控えの無い問題を先に用意してから返す（控えのある問題の更新確認は裏で）
     ids=ids.filter(function(id,i,a){ return id && a.indexOf(id)===i; }); if (!lsMp3On()) return Promise.resolve();
     ids=['_fig','_end'].concat(ids);
-    return lsIdbGet(ids).then(function(got){ Object.keys(got).forEach(function(id){ LSM[id]=got[id]; });
+    return yomiLoad().then(function(){ return lsIdbGet(ids); }).then(function(got){ Object.keys(got).forEach(function(id){ if (!lsStale(id, got[id])) LSM[id]=got[id]; });
       var parts=[]; for (var i=0;i<ids.length;i+=20) parts.push(ids.slice(i,i+20));
       var get=function(part){ var have={}; part.forEach(function(id){ var e=LSM[id]; if (e && e[4]) have[id]=e[4]; });
-        return api('ttsGet',part,subj||'',ch||'',have,LS_OPUS?'':'MP3').then(function(r){ var m=(r&&r.items)||{}, put={}; Object.keys(m).forEach(function(id){ var e=LSM[id]; if (e && e[4]==='L') return; LSM[id]=m[id]; put[id]=m[id]; }); lsIdbPut(put); }).catch(function(){}); };
+        return api('ttsGet',part,subj||'',ch||'',have,LS_OPUS?'':'MP3').then(function(r){ var m=(r&&r.items)||{}, put={}; Object.keys(m).forEach(function(id){ var e=LSM[id]; if (e && e[4]==='L') return; if (m[id] && m[id][4]==='v1' && lsStale(id, m[id])) return; LSM[id]=lsMark(id, m[id]); put[id]=m[id]; }); lsIdbPut(put); }).catch(function(){}); };
       var need=function(part){ return part.some(function(id){ return !LSM[id]; }); };
       var head=parts.slice(0, Math.max(1, Math.ceil(((first||20)+2)/20))).filter(need), rest=parts.filter(function(p){ return head.indexOf(p)<0; });
       return Promise.all(head.map(get)).then(function(){ rest.reduce(function(p,part){ return p.then(function(){ return get(part); }); }, Promise.resolve()); }); }); }
@@ -2639,7 +2644,7 @@ header #mateQ{margin:0}   /* 余白のない幅（スマホ）では、いつも
     var done=false, fin=function(x){ if (done) return; done=true; cb(x); };
     LS.st='load'; LS.remake=true; lsUI();
     setTimeout(function(){ fin(null); }, 20000);
-    api('ttsOne', c.id, lsMine(it), c.subj||'', c.ch||'', LS_OPUS?'':'MP3').then(function(r){ if (r && r[0] && r[1]){ LSM[c.id]=r; var o={}; o[c.id]=r; lsIdbPut(o); fin(lsCanPlay(r)?r:null); } else fin(null); }).catch(function(){ fin(null); }); }
+    api('ttsOne', c.id, lsMine(it), c.subj||'', c.ch||'', LS_OPUS?'':'MP3').then(function(r){ if (r && r[0] && r[1]){ LSM[c.id]=lsMark(c.id, r); var o={}; o[c.id]=r; lsIdbPut(o); fin(lsCanPlay(r)?r:null); } else fin(null); }).catch(function(){ fin(null); }); }
   function lsClip(b64, cb, enc, onFail){ var my=LS.tok, a=lsAu(), done=false, t0=Date.now(), fin=function(){ if (done) return; done=true; clearTimeout(LS.safety); if (my===LS.tok) setTimeout(cb,60); },
       bad=function(){ if (done) return; if (enc==='OGG_OPUS' && Date.now()-t0<1500) LS_OPUS=false;   // この端末で Opus が鳴らない：以後は端末の声
         if (onFail){ done=true; if (my===LS.tok) onFail(); } else fin(); };
