@@ -7,7 +7,7 @@ module.exports = function (p, ans) {
     return { ov: v('.ov button'), talk: !!document.querySelector('.talk'), ot: tx('.ov').replace(/\s/g, ''), end: !!document.querySelector('.yge'), ar: !!document.querySelector('.arena'), m: v('.cmd .g4 [data-m]:not([disabled])'), q: v('.cmd [data-q]:not([disabled])') || v('.cmd .kyp [data-y]:not([disabled])'), ky: v('.cmd .kyp [data-y]:not([disabled])'), h: v('.cmd [data-h]:not([disabled])'), b: v('.cmd [data-b]:not([disabled])'), n: v('.cmd [data-n]'), nx: v('#nx'), hold: !!document.querySelector('.cmd.hold'), wr: !!document.querySelector('.wr'), fd: !!document.querySelector('#fd'), bt: v('#bt'), hd: tx('.cmd .hd .grow'), qz: tx('.cmd .qz'), l: [].map.call(document.querySelectorAll('.cmd [data-q]:not([disabled])'), function (b) { return b.dataset.q; }), wide: document.documentElement.scrollWidth > innerWidth };
   }).catch(function () { return {}; }); };
   // 数字のボタンで答える（a＝答えの字。中の数を順に入れる）
-  L.key = async function (a) { for (var n of String(a).match(/\d+(\.\d+)?/g) || []) { for (var d of n.split('').concat('決定')) await p.locator('.cmd [data-y="' + d + '"]').click({ timeout: 900 }).catch(function () {}); } };
+  L.key = async function (a) { for (var n of String(a).match(/\d+(\.\d+)?/g) || []) { for (var d of n.split('').concat('決定')) { await p.locator('.cmd [data-y="' + d + '"]').click({ timeout: 900 }).catch(function () {}); await p.waitForTimeout(80); } } };   // 間をあける：osu.js は、離れて0.05秒より前に同じボタンに触れ直した物を1回と見る（「66」が「6」になる）
   // 漢字を書く画面：選ぶ答え（ans）の漢字のうち、今の□の字を、お手本の線の通りに書いて「できた」を押す
   L.write1 = async function (c) {
     if (!c.qz) {   // 受ける番の復習（fuku.js）：問いが無いので、画面が持つお手本（.mhn）の線の通りに書く
@@ -36,7 +36,7 @@ module.exports = function (p, ans) {
       else if (c.fd) { var k = K[i++ % 4]; await p.keyboard.down(k); await p.waitForTimeout(400); await p.keyboard.up(k); }
       await p.waitForTimeout(60);
     }
-    throw new Error('自動の戦いが終わらない ' + JSON.stringify(await see()));
+    throw new Error('自動の戦いが終わらない（最後の問題：' + L.q.slice(-3).join('／') + '） ' + JSON.stringify(await see()));
   };
   return L;
 };
