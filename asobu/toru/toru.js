@@ -101,12 +101,19 @@
   function count() { var l = Yomu.list(), p = l[l.length - 1]; show('cvn', l.length); show('cvg', l.length); $('cvc').textContent = l.length + 'まい'; $('cvg').textContent = ALL ? '届ける' : 'これで ぜんぶ'; if (p && URLS[p.rid0]) $('cvi').src = URLS[p.rid0]; $('cvs').disabled = room() <= 0 || !(CAM && CAM.eye && CAM.eye.live); }
   // 絵のおおまかな明るさ（12×12）。前に撮ったページと同じ物が映っている間は、続けて撮らない
   function look(g) { var o = [], n = 12, x, y, i, j, s, k; for (y = 0; y < n; y++) for (x = 0; x < n; x++) { s = k = 0; for (j = Math.floor(y * g.h / n); j < Math.floor((y + 1) * g.h / n); j += 2) for (i = Math.floor(x * g.w / n); i < Math.floor((x + 1) * g.w / n); i += 2) { s += g.g[j * g.w + i]; k++; } o.push(s / k); } return o; }
+  // 紙の中だけの明るさ（12×12、全体の明るさはそろえる）。q＝四隅
+  function paper(g, q) {
+    var o = [], n = 12, m = 4, all = 0, x, y, i, j, s, u, v, X, Y; for (y = 0; y < n; y++) for (x = 0; x < n; x++) { s = 0; for (j = 0; j < m; j++) for (i = 0; i < m; i++) { u = 0.06 + 0.88 * (x + (i + 0.5) / m) / n; v = 0.06 + 0.88 * (y + (j + 0.5) / m) / n; X = (q[0][0] * (1 - u) + q[1][0] * u) * (1 - v) + (q[3][0] * (1 - u) + q[2][0] * u) * v; Y = (q[0][1] * (1 - u) + q[1][1] * u) * (1 - v) + (q[3][1] * (1 - u) + q[2][1] * u) * v; s += g.g[Math.max(0, Math.min(g.h - 1, Math.round(Y * g.h))) * g.w + Math.max(0, Math.min(g.w - 1, Math.round(X * g.w)))]; } o.push(s / m / m); all += s / m / m; }
+    all = all / (n * n) || 1; return o.map(function (z) { return z * 200 / all; });
+  }
   function gap(a, b) { return a.reduce(function (s, v, i) { return s + Math.abs(v - b[i]); }, 0) / a.length; }
   function watch(me) {
-    var v = $('cvv'), w = v.videoWidth, h = v.videoHeight; if (CAM === me && !me.eye.live) { me.out = Date.now(); me.off = 0; } if (CAM !== me || me.busy || Date.now() < me.hush || !me.eye.live || !w || v.readyState < 2) return; if (room() <= 0) return hud('いちどに 撮れるのは ' + MAX + 'まいまで');
+    var v = $('cvv'), w = v.videoWidth, h = v.videoHeight; if (CAM === me && !me.eye.live) { me.out = Date.now(); me.off = me.big = 0; if (!me.last && me.was && Date.now() - me.wt < 1500) me.last = me.was; } if (CAM !== me || me.busy || Date.now() < me.hush || !me.eye.live || !w || v.readyState < 2) return; if (room() <= 0) return hud('いちどに 撮れるのは ' + MAX + 'まいまで');
     // 枠は目安。見つかったり見えなくなったりしても、0.9秒は前の枠を残し、少しずつ動かす（ちらつかせない）。紙が止まっていれば、1〜2回見失っても数え直さない
     var g = Scan.gray(v, w, h, 200), f = WAKU && Scan.live(g), l = look(g), now = Date.now(), calm = me.l && gap(l, me.l) < 7, near = f && me.q && Scan.move(f.q, me.q) < 0.03; if (Math.max.apply(null, l) < 8) { me.q = null; me.n = 0; $('cvp').setAttribute('points', ''); return hud('暗くて 見えないよ'); } me.l = l;   // 真っ黒な絵を「ページをめくった」と見ない（つながった後に、同じ紙をもう一度撮らないように）
-    if (!me.last || gap(l, me.last) <= 9) me.off = 0; else if (now - (me.out || 0) > 2500) me.last = null; else if (!me.off) me.off = now; else if (now - me.off > 700) me.last = null;   // ページをめくった・紙を動かした。すばやくめくる事もあるので、すぐ外す。カメラが切れてもどった後の2.5秒だけは、明るさが一瞬変わる事があるので、0.7秒続いた時だけ
+    // 前に撮ったページか。紙が見えていれば紙の中だけを、見えなければ画面全体をくらべる（手元がゆれて紙がずれただけでは、ちがうページにしない）
+    var far = me.last ? gap(l, me.last) : 0, dif = me.last && (f && me.lp ? gap(paper(g, f.q), me.lp) > 9.5 : far > 9); if (!dif) me.off = me.big = 0;
+    else { me.big = (me.big || 0) + 1; me.off = me.off || now; if (now - me.off > 700 || now - (me.out || 0) > 2500 && (me.big > 1 || !f && far > 40)) { me.was = me.last; me.wt = now; me.last = null; me.n = 0; } }   // すばやくめくる事もあるので、続けて2回か、紙が消えるほど変わったら外す。カメラが切れてもどった後の2.5秒は、明るさが一瞬変わるので、0.7秒続いた時だけ
     if (!WAKU) { $('cvs').classList.add('osu'); return hud(me.last ? 'とれた！ つぎの ページを うつしてね' : ask1().replace('うつしてね', 'うつして、まるいボタンを おしてね')); }
     if (f) { me.n = calm && near ? me.n + 1 : 0; me.q = near ? me.q.map(function (p, i) { return [(p[0] + f.q[i][0]) / 2, (p[1] + f.q[i][1]) / 2]; }) : f.q; me.at = now; } else if (!calm || now - me.at > 900) { me.q = null; me.n = 0; } f = me.q && { q: me.q };
     if (f || me.last) me.no = now; $('cvs').classList.toggle('osu', now - me.no > 2000);
@@ -120,7 +127,7 @@
       for (var i = 0; i < 3; i++) { var c = document.createElement('canvas'), z; c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0); z = sharp(c); if (z > top) { if (best) best.width = 0; best = c; top = z; } else c.width = 0; await new Promise(function (ok) { setTimeout(ok, 90); }); }
       if (CAM !== me) { best.width = 0; return; }   // 写している間に、カメラを閉じた
       if (!me.eye.live || Cam.black(best)) { best.width = 0; me.busy = false; me.n = -8; me.hush = Date.now() + 1600; return hud(me.eye.live ? '暗くて 見えないよ' : 'カメラを つなぎなおしているよ。まってね'); }   // 止まったカメラの真っ黒な絵は、写真にしない
-      $('cvf').animate([{ opacity: 0.9 }, { opacity: 0 }], 350); me.last = look(Scan.gray(best, best.width, best.height, 200)); var bw = best.width, bh = best.height, q0 = Yosumi.guess(best, bw, bh, me.q), c0 = Yosumi.cut(best, bw, bh, q0, 1400), st = Scan.check(c0, c0.width, c0.height).st; c0.width = 0; if (/shiro|kuro/.test(st) && q0) { q0 = null; st = Yosumi.state(best, bw, bh); }   // 枠の中に何も無ければ、写真ぜんぶで見直す
+      $('cvf').animate([{ opacity: 0.9 }, { opacity: 0 }], 350); var bg = Scan.gray(best, best.width, best.height, 200), bf = Scan.live(bg); me.last = look(bg); me.lp = bf && paper(bg, bf.q); me.big = me.off = 0; var bw = best.width, bh = best.height, q0 = Yosumi.guess(best, bw, bh, me.q), c0 = Yosumi.cut(best, bw, bh, q0, 1400), st = Scan.check(c0, c0.width, c0.height).st; c0.width = 0; if (/shiro|kuro/.test(st) && q0) { q0 = null; st = Yosumi.state(best, bw, bh); }   // 枠の中に何も無ければ、写真ぜんぶで見直す
       if (auto && /shiro|kuro/.test(st)) { best.width = 0; me.last = null; hud(st === 'kuro' ? '暗くて 見えないよ' : '字が 見えないよ。紙を ぜんぶ うつしてね'); me.busy = false; me.n = -8; return; }   // 自動の時は、何も写っていなければ見せずに待つ
       hold(true); mine = true; var o = await shoot(best, bw, bh, { q: q0, bad: st }); best.width = 0; if (o && (CAM === me || !CAM)) await put(o); else me.last = null; hold(mine = false); if (CAM) count(); else tray();
     } catch (e) { console.error(e); if (mine) { hold(false); if (!CAM) tray(); } hud('もう一度 撮ってね'); } me.busy = false; me.n = 0; me.no = Date.now();

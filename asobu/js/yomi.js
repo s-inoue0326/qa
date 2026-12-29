@@ -40,6 +40,7 @@
     if (!root.speechSynthesis || !root.SpeechSynthesisUtterance) return false;
     try { var v = speechSynthesis.getVoices(); return !v.length || v.some(function (x) { return /^ja/i.test(x.lang); }); } catch (e) { return false; }   // 空＝まだ読みこみ中かもしれないので、出せるとみなす
   }
+  function sure() { try { return ok() && speechSynthesis.getVoices().some(function (x) { return /^ja/i.test(x.lang); }); } catch (e) { return false; } }   // 日本語の声が、確かにある。声が無いと答えられない問題を、小さい子に出してよいか
   var no = 0, lit = null, keep = null;
   function light(e) { if (lit) lit.classList.remove('von'); lit = e || null; if (lit) lit.classList.add('von'); }
   var low = false; function duck(v) { if (low === v) return; low = v; if (root.Bgm && Bgm.talk) Bgm.talk(v); if (!v && root.Sound && Sound.ctx && Sound.ctx() && Sound.unlock) Sound.unlock(); }   // 読み終わったら音楽をもどす。iPad では、声の後に音の口が止まることがあるので、起こす
@@ -107,7 +108,7 @@
       var b = document.createElement('button'); b.className = 'vb'; b.type = 'button'; b.textContent = '🔊'; b.setAttribute('aria-label', '読み上げる'); b.box = S[1]; e.appendChild(b);
     }); });
   }
-  var Yomi = { on: true, auto: false, rate: 0.9, ok: ok, text: text, guard: guard, same: same, say: say, read: read, stop: stop, busy: function () { return low; }, units: units, put: put };
+  var Yomi = { on: true, auto: false, rate: 0.9, ok: ok, sure: sure, text: text, guard: guard, same: same, say: say, read: read, stop: stop, busy: function () { return low; }, units: units, put: put };
   if (typeof module !== 'undefined') { module.exports = Yomi; return; }
   root.Yomi = Yomi; if (!root.document) return;
   function boxOf(b) { return b.dataset.vb ? b.closest(b.dataset.vb) || document.querySelector(b.dataset.vb) : b.box(b.parentNode); }

@@ -116,7 +116,7 @@
       return [];
     }
     async function quizKid() {
-      var l = root.Yomi && root.Yomi.ok() ? kid(2) : [], n = 0, ok = 0, i, r; for (i = 0; i < l.length; i++) { n++; if (await ask(l[i], i + 1, l.length)) ok++; } if (n) return { ok: ok, n: n };
+      var l = root.Yomi && root.Yomi.sure() ? kid(2) : [], n = 0, ok = 0, i, r; for (i = 0; i < l.length; i++) { n++; if (await ask(l[i], i + 1, l.length)) ok++; } if (n) return { ok: ok, n: n };
       for (i = 0; i < 2; i++) { r = await X.toi(); if (!r) break; n++; if (r.ok) ok++; } return { ok: ok, n: n };
     }
     async function quiz() {
