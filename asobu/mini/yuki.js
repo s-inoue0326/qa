@@ -85,8 +85,9 @@
       if (b.cm + d > 125) { X.msg('これ以上《いじょう》は くっつかないよ', 'ok dg', 1.2); return; } b.cm += d; W.n++; b.pop = 1; X.noise(0.14, 0.24, 520); X.tone(360 + b.cm * 3, 0.16, 0.12, 'triangle', 480 + b.cm * 3); X.burst(b.x, b.r, b.z, 14, 4, ym.puf);
       if (S.lv === 'k') { var n = (b.cm - Q.st) / d; say3(String(n), b.x, b.r * 2 + 0.6, b.z); X.tell(String(n)); } else say3('+' + C.len(S.lv, d), b.x, b.r * 2 + 0.6, b.z); save();
     }
+    function hotAt() { return mode === 'play' && Math.hypot(b.x - FIRE[0], b.z - FIRE[1]) < (wet ? POND[2] - 0.6 : 2.3 + b.r); }
     function melt(dt) {   // たき火のそば：1だんずつ 小さくなる（作りすぎた時の やり直し）
-      var Q = C.RULE[S.lv], n = Math.hypot(b.x - FIRE[0], b.z - FIRE[1]) < (wet ? POND[2] - 0.6 : 2.3 + b.r); if (!n || b.cm <= Q.st) { b.hot = 0; return; } b.hot += dt; if (Math.random() < dt * 16) X.dot(b.x + (Math.random() - 0.5) * b.r, b.r * 1.6, b.z, 0, 2, 0, 0.18, '#ffffff', 0.7, 0); if (b.hot > 1.1) { b.hot = 0.1; b.cm -= Q.cut; b.pop = 0; W.fire = 0; W.idle = 0; X.noise(0.3, 0.14, 2600); if (S.lv === 'k') { say3(String((b.cm - Q.st) / Q.cut), b.x, b.r * 2 + 0.6, b.z); X.tell(String((b.cm - Q.st) / Q.cut)); } else say3('-' + C.len(S.lv, Q.cut), b.x, b.r * 2 + 0.6, b.z); save(); }
+      var Q = C.RULE[S.lv], n = hotAt(); if (!n || b.cm <= Q.st) { b.hot = 0; return; } b.hot += dt; if (Math.random() < dt * 16) X.dot(b.x + (Math.random() - 0.5) * b.r, b.r * 1.6, b.z, 0, 2, 0, 0.18, '#ffffff', 0.7, 0); if (b.hot > 1.1) { b.hot = 0.1; b.cm -= Q.cut; b.pop = 0; W.fire = 0; W.idle = 0; X.noise(0.3, 0.14, 2600); if (S.lv === 'k') { say3(String((b.cm - Q.st) / Q.cut), b.x, b.r * 2 + 0.6, b.z); X.tell(String((b.cm - Q.st) / Q.cut)); } else say3('-' + C.len(S.lv, Q.cut), b.x, b.r * 2 + 0.6, b.z); save(); }
     }
 
     // ---------------- 注文・ものさし ----------------
@@ -144,9 +145,9 @@
     function noEdges() { Object.keys(marks).forEach(function (k) { marks[k].remove(); delete marks[k]; }); }
     function pic(k) { return '<img alt="" src="' + X.dir + 'img/yuki_' + k + '.webp' + X.ver + '">'; }
     var was = false, rd = false;
-    // 問題の間（js/aida.js）：わの中（ボタンを押すところ）・たき火のそば・くっつけている途中では 出さない
+    // 問題の間（js/aida.js）：雪が くっつく途中と、わの中（ボタンを押すところ）・ものさしの門・たき火や池の中では 出さない。そこに 15秒より長く 何もしないで いる時は 出す（ずっと来ない所を 作らない）
     var AI = X.opt.aida ? X.opt.aida('yuki') : null;
-    function rest() { return (mode === 'play' || mode === 'bonus') && !!W && b.on && !W.fly && !b.hot && !ready() && !X.$('.yk-r') && !X.$('.mi-ov'); }
+    function rest() { return (mode === 'play' || mode === 'bonus') && !!W && b.on && !W.fly && !an.length && !X.$('.mi-ov') && (W.idle > 15 || !(hotAt() || ready() || X.$('.yk-r'))); }
     function tick(dt) {
       if (AI && (mode === 'play' || mode === 'bonus') && AI.tick(dt, rest())) return; t += dt; anims(dt); if (tipT > 0 && (tipT -= dt) <= 0) X.tip(''); if (!W) return; if (mode === 'menu') { pose(dt); camera(dt); return; } pad.tick(dt); var jp = pad.jump, hit = jp && !was; was = jp;
       if (b.on) drive(dt); else { b.sp = 0; }

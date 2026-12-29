@@ -153,9 +153,9 @@
       W.bl.slice().forEach(function (o) { o.m.position.y = o.y + (X.still ? 0 : Math.sin(t * 1.6 + o.a) * 0.4); o.m.rotation.y = t * 0.5 + o.a; seen['b' + o.a] = 1; edge('b' + o.a, o.x, o.y, o.z, '●', mode === 'bonus' && (W.bl.length < 5 || o === nb)); if (mode === 'bonus' && near(o, 3)) pop(o); });
       Object.keys(marks).forEach(function (m) { if (!seen[m]) { marks[m].remove(); delete marks[m]; } });
     }
-    // 問題の間（js/aida.js）：輪・手紙の島の すぐそばや、とどけている途中では 出さない
+    // 問題の間（js/aida.js）：いま くぐれる輪の すぐそばや、とどけている途中では 出さない。輪のまわりを 15秒より長く まわっている時は 出す（ずっと来ない所を 作らない）
     var AI = X.opt.aida ? X.opt.aida('sora') : null;
-    function free() { return (mode === 'play' || mode === 'bonus') && !!W && !an.length && !X.$('.mi-ov') && !W.rings.concat(W.hoops).some(function (r) { return near(r, 7); }); }
+    function free() { return (mode === 'play' || mode === 'bonus') && !!W && !an.length && !X.$('.mi-ov') && (W.idle > 15 || !W.rings.concat(W.hoops).some(function (r) { return r.on && near(r, 7); })); }
     function tick(dt) {
       if (AI && (mode === 'play' || mode === 'bonus') && AI.tick(dt, free())) return; t += dt; anims(dt); if (tipT > 0 && (tipT -= dt) <= 0) X.tip(''); if (!W) return; W.clouds.forEach(function (c, i) { c.position.x += dt * (0.3 + i % 4 * 0.1); if (c.position.x > 130) c.position.x = -130; c.visible = c.position.distanceTo(cam.position) > 15; }); if (W.blade && !X.still) W.blade.rotation.z += dt * 0.8;
       if (mode !== 'menu') { pad.tick(dt); move(dt); if (p.fly) W.idle += dt; tk.tick(dt, W.idle); rings(dt); compass(); here(); keepT += dt; if (keepT > 4) { keepT = 0; save(); } if (mode === 'end' && !X.still && Math.random() < dt * 5) X.burst(p.x + (Math.random() - 0.5) * 10, p.y + 2, p.z + (Math.random() - 0.5) * 10, 6, 5); } pose(dt); camera(dt);
