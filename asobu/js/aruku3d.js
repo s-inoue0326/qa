@@ -170,7 +170,7 @@
     function face() { var on = dr != null; S.classList.toggle('on', on); S.querySelectorAll('span').forEach(function (e) { var k = e.dataset.d, x = on ? Math.cos(dr) : 0, y = on ? Math.sin(dr) : 0; e.classList.toggle('on', k === 'r' && x > 0.3 || k === 'l' && x < -0.3 || k === 'd' && y > 0.3 || k === 'u' && y < -0.3); }); N.style.transform = on ? 'translate(' + Math.cos(dr) * 30 + '%,' + Math.sin(dr) * 30 + '%)' : ''; }
     function press(e) { var q = S.getBoundingClientRect(), n = cross(e.clientX - q.left - q.width / 2, e.clientY - q.top - q.height / 2, q.width / 2, dr); if (n === dr) return; if (dr == null) hT = off_ < 0.2 && hT > 0.4 ? DP.slow + DP.ramp : 0; dr = pr = n; face(); }   // 歩いている途中の 押しかえ（0.2秒より短い）は、ゆっくりに もどさない
     function on() { return !d.hidden && (!o.on || o.on()); }
-    function rest() { sid = null; dT = 0; S.classList.remove('run'); dr = null; off_ = 0; face(); }   // k＝'x' は 台を先に押していた指（新しい指を はなしたら、また効く）
+    function rest() { sid = null; dT = 0; S.classList.remove('run'); dr = null; off_ = 0; face(); }
     function over(b, e, m) { if (!b || !b.offsetWidth) return false; var r = b.getBoundingClientRect(); return Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2) < r.width / 2 + (m || 0); }
     function lit() { P.tj = P.ta = false; Object.keys(f).forEach(function (i) { if (f[i].k === 'j') P.tj = true; if (f[i].k === 'a') P.ta = true; }); J.classList.toggle('on', P.tj); if (C) C.classList.toggle('on', P.ta); }
     // 2本指で 引く・近づける。スティックやボタンの指は 数えない
@@ -194,6 +194,7 @@
       if (k === 's') { if (sid != null && f[sid]) f[sid].k = 'x'; sid = e.pointerId; press(e); } lit(); try { d.setPointerCapture(e.pointerId); } catch (x) {}
     }
     function move(e) { if (z2(e)) return; var q = f[e.pointerId]; if (!q) return; if (q.k === 's') press(e); else if (q.k === 'c' && on()) { if (o.turn && Math.hypot(e.clientX - q.x0, e.clientY - q.y0) > 6) { o.turn(e.clientX - q.x, e.clientY - q.y); looked(Math.abs(e.clientX - q.x)); } } q.x = e.clientX; q.y = e.clientY; }
+    // k＝'x' は 台を先に押していた指。新しい指を はなしたら、また効く
     function up(e) { z3(e); var q = f[e.pointerId]; if (!q) return; delete f[e.pointerId]; if (q.k === 's') { rest(); Object.keys(f).some(function (i) { if (f[i].k !== 'x') return false; f[i].k = 's'; sid = +i; press({ clientX: f[i].x, clientY: f[i].y }); return true; }); } if (q.k === 'c' && o.tap && e.type === 'pointerup' && Date.now() - q.t < 350 && Math.hypot(e.clientX - q.x0, e.clientY - q.y0) < 14) o.tap(e.clientX, e.clientY, e); lit(); }
     function no(e) { if (e.cancelable) e.preventDefault(); }
     // 視点の手本：指が 左右に すべる絵。歩いた時間が 5秒たまったら 7秒 見せ、まだなら 25秒 おいて また見せる
