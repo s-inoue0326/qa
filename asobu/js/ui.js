@@ -1003,8 +1003,8 @@
   function script(u) { return new Promise(function (ok, ng) { var x = document.createElement('script'); x.src = u; x.onload = ok; x.onerror = function () { x.remove(); ng(new Error(u)); }; document.head.appendChild(x); }); }
   async function kyo(re) {                       // re＝「もう1回」の時（始まりの話を出さない）
     if (Yoru.late()) { await talk(Yoru.then() === 'waku' ? [['もうすぐ おやすみの 時間だよ。', 'また あとで あそぼうね。']] : s.small ? [['もう よるに なるよ。', 'また あした あそぼうね。']] : [['もうすぐ 夜だ。', 'また明日、遊ぼう。']]); return field(); } if (needPaper()) return title();
-    var me = scene; toast('準備中…'); try { if (!window.Heya) await script('mini/heya.js' + V); if (!window.Kyo) await script('js/kyo.js' + V); } catch (e) { console.error(e); } if (me !== scene) return;
-    if (!window.Heya || !window.Kyo) { await ask('読みこめませんでした。<br>もう一度試してください。', ['わかった']); return field(); }
+    var me = scene; toast('準備中…'); try { if (!window.Heya) await script('mini/heya.js' + V); if (!window.Koe) await script('js/koe.js' + V); if (!window.Kyo) await script('js/kyo.js' + V); } catch (e) { console.error(e); } if (me !== scene) return;
+    if (!window.Heya || !window.Koe || !window.Kyo) { await ask('読みこめませんでした。<br>もう一度試してください。', ['わかった']); return field(); }
     if (!re) { await densetsu('kyo', scenery('shiro')); if (me !== scene) return; }
     AU = null; var lv0 = s.hero.lv, c = C.chap(s);
     function has(l, id) { return l.some(function (x) { return x.id === id; }); }
@@ -1012,7 +1012,7 @@
     function fr(w) { return w && typeof w.f === 'string' && C.mon(w.f) ? w.f : 'p1'; }
     function st(v) { return v === 2 || v === 3 ? v : 1; }
     Kyo.open({ V: V, el: el, on: on, ask: ask, show: show, load: load, unit: unit, pose: pose, blk: blk, coins: coins, BK: BK, BKI: BKI, mouth: ART.monster.mouth, bg: scenery(c ? skin() + '_n' : 'kusa'), scene: function () { return scene; }, live: live, quit: function (q) { quit = q; }, back: function () { delete s.live; field(); }, unlive: function () { delete s.live; save(); }, boken: boken, again: async function () { delete s.live; if (await owDone()) return; show('<div class="scr"></div>'); kyo(true); }, fresh: async function () { if (Fresh.look) Fresh.look(); live({ k: 'kyo', t: Date.now() }); if (!await gate('l') && s.live && s.live.k === 'kyo') delete s.live; }, grew: function () { var a = lv0; lv0 = s.hero.lv; return save().then(function () { return grew(a); }); },
-      log: function (n) { log('kyo', n); }, kind: function (id) { return C.mon(fr({ f: id })).type; }, name: function (id) { return esc(C.nameOf(s, C.mon(id) ? id : 'e01')); }, met: function (id) { if (C.mon(id)) s.met[id] = 1; }, done: function (n, k) { var g = C.kyoDone(s, n, today(), k); save(); return g; },
+      log: function (n) { log('kyo', n); }, fr: fr, koe: function (n, by) { log('koe', n, by); }, kind: function (id) { return C.mon(fr({ f: id })).type; }, name: function (id) { return esc(C.nameOf(s, C.mon(id) ? id : 'e01')); }, met: function (id) { if (C.mon(id)) s.met[id] = 1; }, done: function (n, k) { var g = C.kyoDone(s, n, today(), k); save(); return g; },
       me: function () { var h = s.hero; return { h: isGirl() ? 1 : 0, o: h.wear, a: h.hair, w: h.w, f: s.friend, s: C.stage(s, s.friend) || 1 }; }, myHero: heroArt,
       heroPic: function (w) { w = w || {}; if (w.h) return { idle: girlPic('stand', { wear: has(Dress.OUTFITS, w.o) ? w.o : Dress.FIRST.o, hair: has(Dress.HAIRS, w.a) ? w.a : Dress.FIRST.h }), body: ART.girl.body }; var k = has(R.items, w.w) ? w.w : 'w0'; return { idle: boyPic('idle', k), attack: boyPic('attack', k), joy: boyPic('joy', k), body: ART.hero.body }; },
       palPic: function (w) { var id = fr(w); return C.evolves(id) && !C.isPet(id) ? (function (a) { return { idle: a.smile, attack: a.attack, hit: a.hit, joy: a.joy, out: a.ko, lay: 1, wd: 1, flip: true, st: a.st }; })(kidArt(id, st(w.s))) : friendArt(id, st(w.s)); },
@@ -2267,7 +2267,7 @@
   var KWT = null;
   function kwt() { return KWT = KWT || Kawatta.make({ s: function () { return s; }, el: el, esc: esc, kana: KY, save: save, today: today, play: Sound.play, on: function () { return Yomi.ok(); }, auto: function () { return s.opt.sound && Yomi.ok(); }, say: function (l) { return Yomi.say(l, true); }, hush: function () { Yomi.stop(); }, still: function () { return !!s.opt.still; }, pal: function () { var a = s.friend ? friendArt(s.friend) : null; return a && { src: a.joy || a.idle, flip: a.flip }; } }); }
   var KWS = true;                                // 遊び始めか。はじめの画面を出した時に真、遊び始めたら偽（おしまいの画面から戻った時・遊んでいる間に宿題が届いた時には、お知らせを出さない）
-  async function kawatta() { var st = KWS; KWS = false; if (!st || !window.Kawatta || !s.friend || s.oya || s.playSec < 600 || Yoru.late()) return false; var me = scene; Sound.unlock(); try { var hc = window.Houkoku && window.Hikae && Hikae.cred ? await Promise.race([Hikae.cred(), new Promise(function (ok) { setTimeout(ok, 800); })]) : null; Kawatta.can.houkoku = function () { return !!hc; };   // 声で知らせるボタンは、つないだ端末にだけ出る
+  async function kawatta() { var st = KWS; KWS = false; if (!st || !window.Kawatta || !s.friend || s.oya || s.playSec < 600 || Yoru.late()) return false; var me = scene; Sound.unlock(); try { var hc = window.Houkoku && window.Hikae && Hikae.cred ? await Promise.race([Hikae.cred(), new Promise(function (ok) { setTimeout(ok, 800); })]) : null; Kawatta.can.houkoku = function () { return !!hc; }; Kawatta.can.kyo = function () { return !!hc; };   // 声で知らせるボタンは、つないだ端末にだけ出る
     if (me !== scene) return true; await kwt().run(); } catch (e) { console.error(e); } return me !== scene; }   // お知らせで失敗しても、遊びは始める
   async function news(min) {
     if (!window.Jiji || !s || !s.friend || s.oya || s.opt.nojiji) return; jijiGet();   // nojiji＝親が「出さない」にした（enkaku/）
