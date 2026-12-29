@@ -276,19 +276,33 @@
 .rc .rc-hud.s1 .rc-bA,.rc-pa.s1{background:#ffe14d;animation:rcglow .4s ease-in-out infinite alternate}.rc .rc-hud.s2 .rc-bA,.rc-pa.s2{background:#7be08c;box-shadow:0 0 0 8px rgba(255,255,255,.95),0 0 34px 16px rgba(123,224,140,.9);transform:scale(.94)}
 @keyframes rcglow{from{box-shadow:0 0 0 4px #fff,0 0 14px 6px rgba(255,225,77,.7)}to{box-shadow:0 0 0 11px #fff,0 0 40px 20px rgba(255,200,40,.95)}}
 .s1 .rc-fh,.s2 .rc-fh{transform:none!important}
-.ls.nw .rc-n2,.rc-pa.ls.nw .rc-n2{display:grid;place-items:center;position:absolute;left:50%;top:-64%;width:64px;height:64px;margin-left:-32px;border-radius:16px;background:#fff8e6;border:4px solid #2b2340;color:#e0521a;font:800 44px/1 inherit;font-style:normal;animation:rcsn 1.65s linear infinite}
+.ls.nw .rc-n2,.rc-pa.ls.nw .rc-n2{display:grid;place-items:center;position:absolute;left:50%;top:-64%;width:64px;height:64px;margin-left:-32px;border-radius:16px;background:#fff8e6;border:4px solid #2b2340;color:#e0521a;font-size:44px;font-weight:800;line-height:1;font-style:normal;animation:rcsn 1.65s linear infinite}
 .ls.nw .rc-bA .rc-fh,.rc-pa.ls.nw .rc-fh{animation:rcsh 1.65s linear infinite}.rc .rc-hud.ls.nw .rc-bA,.rc-pa.ls.nw{animation:rcsa 1.65s linear infinite}
 @keyframes rcsn{0%,24%{opacity:0;transform:scale(.4)}32%,92%{opacity:1;transform:none}100%{opacity:0}}@keyframes rcsh{0%,34%{transform:translate(14px,20px)}44%,92%{transform:none}100%{transform:translate(14px,20px)}}@keyframes rcsa{0%,40%{background:#fff8e6;box-shadow:none}46%,92%{background:#ffe14d;box-shadow:0 0 0 8px #fff,0 0 34px 16px rgba(255,200,40,.9)}100%{background:#fff8e6}}
 /* コントローラーの時は、画面のボタンのかわりに まん中の下へ出す */
 .rc-pa{display:none;position:absolute;left:50%;bottom:9%;width:112px;height:112px;margin-left:-56px;border-radius:50%;background:#fff8e6;border:5px solid #2b2340;color:#2b2340;place-items:center;box-sizing:border-box;pointer-events:none}.rc-pa strong{font-size:54px;line-height:1}.rc-gp .rc-hud.cd>.rc-pa,.rc-pa.see{display:grid}
 .rc-hud.nw .rc-pa .rc-fh{display:block;position:absolute;width:86%;left:44%;top:52%}.rc-pp .rc-pa{width:calc(96px*var(--f));height:calc(96px*var(--f));margin-left:calc(-48px*var(--f))}.rc-pp .rc-pa strong{font-size:calc(46px*var(--f))}.rc-pp .rc-pa .rc-lb{font-size:.4em;letter-spacing:-.1em}
 .rc-gp .rc-hud.s1>.rc-pa{background:#ffe14d;animation:rcglow .4s ease-in-out infinite alternate}.rc-gp .rc-hud.s2>.rc-pa{background:#7be08c;transform:scale(.94)}
-.rc-msg.les{font-size:46px;color:#fff;top:30%}.rc-msg.les small{font-size:.66em}.rc-ab{display:inline-grid;place-items:center;width:1.45em;height:1.45em;border-radius:50%;background:#ffe14d;color:#2b2340;border:4px solid #2b2340;text-shadow:none;-webkit-text-stroke:0;vertical-align:middle;font-style:normal}.rc-msg.two{color:#ff8a1f}
-.rc-msg.dash{font-size:min(84px,9.6vw);color:#ffe14d}.rc-msg.dash small{color:#fff;margin:0}.rc-pm.les{font-size:calc(28px*var(--f));color:#fff}.rc-pm.dash{font-size:calc(50px*var(--f))}
-@media (max-width:600px){.rc-msg.dash{font-size:9.6vw}.rc-msg.les{font-size:34px}}@media (max-height:480px){.rc-msg.dash{font-size:52px}.rc-msg.les{font-size:28px;top:24%}.rc-msg.les small,.rc-msg.dash small{display:block}.rc .rc-hud.cd.nw .rc-bA strong{font-size:38px}}
+.rc-msg.les{font-size:46px;color:#fff;top:30%}.rc-msg.les small{font-size:.66em}.rc-ab{display:inline-grid;place-items:center;width:1.45em;height:1.45em;border-radius:50%;background:#ffe14d;color:#2b2340;border:4px solid #2b2340;text-shadow:none;-webkit-text-stroke:0;vertical-align:middle;font-style:normal}.rc .rc-msg.cnt:not(.two),.rc .rc-pm.cnt:not(.two){color:#fff}
+.rc-msg.dash{font-size:min(84px,6.6vw);color:#ffe14d}.rc-msg.dash small{color:#fff;margin:0}.rc-pm.les{font-size:calc(28px*var(--f));color:#fff}.rc-pm.dash{font-size:calc(50px*var(--f))}
+@media (max-width:600px){.rc-msg.dash{font-size:9vw;top:39%}.rc-msg.les{font-size:34px}}@media (max-height:480px){.rc-msg.dash{font-size:52px}.rc-msg.les{font-size:28px;top:24%}.rc-msg.les small,.rc-msg.dash small{display:block}.rc .rc-hud.cd.nw .rc-bA strong{font-size:38px}}
 @media (prefers-reduced-motion:reduce){.rc-up svg{animation:none}}
 .rc-ic{width:24px;height:24px;flex:none;vertical-align:middle;margin-right:5px}.rc-row button:has(.rc-ic),.rc-c button:has(.rc-ic){display:inline-flex;align-items:center;justify-content:center;gap:0}.rc-sm .rc-tips dt,.rc-sm .rc-tips dd{cursor:pointer}
 @media (max-width:600px),(max-height:480px){.rc-ic{width:18px;height:18px;margin-right:2px}.rc-row button{min-width:0}.rc-row button:has(.rc-ic){flex-direction:column;line-height:1.15;gap:1px}.rc-row .rc-ic{height:16px;margin:0}}
 @media (max-height:480px){.rc-ov.pick .rc-pn{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .rc-many button{position:relative;padding-left:92px!important}.rc-ig{position:absolute;left:12px;top:50%;width:66px;height:43px;margin-top:-21px}
 .rc-pm.les small{display:block;font-size:.8em;margin-top:.2em}
+@media (max-height:480px){.rc .an.an-v p.an-l.v{font-size:13px;margin-bottom:2px;padding:1px 8px;line-height:1.3}.rc .an.an-v p.an-l.v i{width:24px;height:24px;font-size:14px}}
+.rc-r6{display:flex;justify-content:center;align-items:end;gap:7px;margin:2px 0 10px!important}.rc-r6 svg{width:34px;height:25px;flex:none}.rc-r6 svg:last-child{margin-left:4px}
+@media (max-height:480px){.rc-r6{margin:0 0 6px!important}}
+/* 画面を分ける時の手本：コントローラーを押すので指は出さない。「2」の札と A を横にならべて、枠の下に小さく */
+.rc-pa .rc-fh{display:none!important}.rc-pp .rc-pa{bottom:5%;width:calc(74px*var(--f));height:calc(74px*var(--f));margin-left:calc(-37px*var(--f));border-width:4px}.rc-pp .rc-pa strong{font-size:calc(36px*var(--f))}.rc-pp .rc-pa.ls.nw .rc-n2{left:-78%;top:50%;width:calc(50px*var(--f));height:calc(50px*var(--f));margin:calc(-25px*var(--f)) 0 0 calc(-25px*var(--f));font-size:calc(34px*var(--f));border-radius:10px;border-width:3px}
+.rc-pp:has(.rc-pa.see) .rc-pi,.rc-pp:has(.rc-pa.see) .rc-it{visibility:hidden}
+.rc-lad{position:absolute;inset:0;background:#fff8e6;z-index:3}.rc-lad>i{position:absolute;left:50%;top:0;bottom:0;width:min(38%,170px);transform:translateX(-50%);background:repeating-linear-gradient(#fff 0 16px,transparent 16px 34px) center/6px 100% no-repeat,conic-gradient(#2b2340 25%,#fff 0 50%,#2b2340 0 75%,#fff 0) 0 7%/20px 20px repeat-x,#7b7690;border:solid #2b2340;border-width:0 4px}.rc-lad>svg{position:absolute;left:50%;top:var(--b);width:min(15%,64px);transform:translateX(-50%);animation:rclad 1s .15s ease-in-out both}
+@keyframes rclad{from{top:var(--a)}to{top:var(--b)}}
+/* 5・6さい：ひらがなは長いので、カップは「はな」だけ、コースの名前は小さめ */
+.rc-sm .rc-cp s{display:none}.rc-sm .rc-cs>div>button b{font-size:16px;letter-spacing:-.05em;white-space:nowrap}.rc-sm .rc-cs>div>button>span{font-size:12px;letter-spacing:-.04em;white-space:nowrap}.rc-sm .rc-c [data-re]{margin-right:26px}
+@media (max-width:900px){.rc-sm .rc-cs>div>button>span{display:none}}@media (max-width:600px),(max-height:480px){.rc-sm .rc-cs>div>button b{font-size:11.5px;letter-spacing:-.09em}.rc-sm .rc-ch small{display:none}}
+@media (max-height:480px) and (max-width:800px){.rc-sm .rc-cs>div>button b{font-size:10.5px}}
+@media (max-width:600px),(max-height:480px){.rc-sm .rc-cs>div>button[data-c=matsuri] b{letter-spacing:-.17em}}.rc .rc-c .go .rc-ic{width:.95em;height:.95em}
+@media (max-height:480px){.rc .an.an-v h2{font-size:18px;margin:0 0 2px;line-height:1.3}}
