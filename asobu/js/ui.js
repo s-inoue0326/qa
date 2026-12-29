@@ -1226,7 +1226,8 @@
       // 仲間と敵は、主人公の見える背たけに合わせて、姿ごとに大きくする（ookisa.js）。上のボタン・となりの子・画面の端に ぶつかる分だけ おさえる
       var bx = function (k) { var i = shots[k + '#']; return i && Ookisa.box(i) || [0.15, 0.25, 0.85, 0.953]; }, hb = bx(HA.idle), tl = a * (hb[3] - hb[1]) * (HA.body ? HA.body[3] : 1), up = base - (h < 300 ? 8 : 60), fb = bx(FA.idle), mb = bx(MA.wild), hm = Math.max(w * 0.02, a * 0.2) + a * 0.5, fz, ex, room;
       var fit1 = function (u, b, st, was) { var i = shots[u + '#'], z = i && Ookisa.size(i, st, 'sen', tl) || was; return Math.min(z, up / (b[3] - b[1])); };
-      if (!boss) { e = Math.min(fit1(MA.wild, mb, MA.st, e), w * 0.4 / (mb[2] - mb[0])); ex = w * 0.97 - mb[2] * e; }
+      if (!boss) { e = Math.min(Math.max(e, fit1(MA.wild, mb, MA.st, e)), w * 0.4 / (mb[2] - mb[0]));   // 敵は、今までより小さくはしない
+        ex = w * 0.97 - mb[2] * e; }
       function set(u, x, z, y) { u.style.cssText = 'left:' + x + 'px;top:' + (y - z) + 'px;width:' + z + 'px;height:' + z + 'px'; }
       if (FZ && FZ !== HU) set(FZ, Math.max(0, w * 0.27 - a / 2), a, base);
       set(HU, Math.max(w * 0.02, a * 0.2), a, base - h * 0.02); if (!boss) set(U.enemy, ex, e, base + e * 0.047 - 14);
