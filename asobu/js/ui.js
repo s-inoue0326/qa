@@ -2368,7 +2368,7 @@
     if (dun && $('.cvt')) return late && still > 2000; return !$('.ttl') && !!restful(still > 1500);
   }
   function mimamoru() {
-    Shisei.start({ K: R.karada, save: function () { return Yoru.on() ? null : s; }, id: function () { return GameSave.id(); }, day: today, put: save, ready: gapOk, small: function () { return !!s.small; }, pal: function () { return friendArt(s.friend); }, voice: function () { return s.opt.sound && Yomi.ok(); }, say: function (t) { return Yomi.say(t); }, hush: function () { Yomi.stop(); }, sound: function (k) { Sound.play(k); },
+    Shisei.start({ K: R.karada, save: function () { return Yoru.on() ? null : s; }, id: function () { return GameSave.id(); }, day: today, put: save, ready: gapOk, play: function () { return document.documentElement.classList.contains('eb') && !Ochi.on() && !Rimocon.on() && !(window.Shizu && Shizu.on()) && !document.querySelector('.ttl,.adx,.endp,.kgi,.nk,.nwv,.iris,.kr,.kre,#yrs') && !(T.paused && !document.querySelector('.rc,.mi')); }, small: function () { return !!s.small; }, pal: function () { return friendArt(s.friend); }, voice: function () { return s.opt.sound && Yomi.ok(); }, say: function (t) { return Yomi.say(t); }, hush: function () { Yomi.stop(); }, sound: function (k) { Sound.play(k); },
       stop: function () { var me = scene; T.pause(true); var h = Bgm.hush(true); return function () { if (me === scene) { T.pause(false); Bgm.hush(h); } }; } });
   }
   // ---- 寝かせたままでは遊べない（js/neka.js）---- 遊んでいる間はいつでも。はじめの画面と「おうちの方へ」では止めない。大人の記録（s.oya）は止めない
