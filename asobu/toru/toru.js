@@ -179,7 +179,7 @@
   // 家族の端末へ。届かなければ、その場で送り直せる
   async function sent() {
     show('ok', false); say('iPadへ届けています…'); var ok = await Pack.sync().then(function (r) { return !!r; }, function (e) { console.error(e); return false; }); say(''); if (!ok) return fail('問題はできました。まだiPadへ届いていません。', sent);
-    var l = Yomu.of('ok'), bad = Yomu.bad(), n = l.reduce(function (a, p) { return a + p.n; }, 0); $('okt').textContent = KID.g + '年生の宿題を、iPadへ届けました。'; $('oks').textContent = '問題は' + n + '問です。iPadで「モンブロ」を開くと出てきます。' + (bad.length ? '入れなかった紙が' + bad.length + '枚あります（' + bad.map(function (p) { return p.st === 'had' ? 'もう入れてある紙' : p.st === 'low' ? 'かなりやさしい紙' : p.why.replace(/。.*/, ''); }).filter(function (t, i, a) { return a.indexOf(t) === i; }).join('、') + '）。' : ''); show('s1', false); show('ty', false); show('ok', true); scrollTo(0, 0); await Yomu.end(); fresh(true);
+    var l = Yomu.of('ok'), bad = Yomu.bad(), n = l.reduce(function (a, p) { return a + p.n; }, 0); $('okt').textContent = KID.g + '年生の宿題を、iPadへ届けました。'; $('oks').textContent = '問題は' + n + '問です。iPadで「モンタマ」を開くと出てきます。' + (bad.length ? '入れなかった紙が' + bad.length + '枚あります（' + bad.map(function (p) { return p.st === 'had' ? 'もう入れてある紙' : p.st === 'low' ? 'かなりやさしい紙' : p.why.replace(/。.*/, ''); }).filter(function (t, i, a) { return a.indexOf(t) === i; }).join('、') + '）。' : ''); show('s1', false); show('ty', false); show('ok', true); scrollTo(0, 0); await Yomu.end(); fresh(true);
   }
   $('okb').onclick = function () { show('ok', false); show('s1', true); };
   function plain(e) { var c = e.cloneNode(true); c.querySelectorAll('rt').forEach(function (x) { x.remove(); }); return c.textContent; }
