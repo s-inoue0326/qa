@@ -82,7 +82,8 @@
         if (cur) { var c = L[cur]; if (Math.hypot(c.x - p.x, c.z - p.z) > (c.r || 1.9) + 0.7 || p.ride) close(); } else if (b && b !== shut && !A.busy && !p.ride && p.speed < 2) open(b);   // 台に のっている時・走りぬける時は じゃましない
         if (shut && L[shut] && Math.hypot(L[shut].x - p.x, L[shut].z - p.z) > (L[shut].r || 1.9) + 1.1) shut = 0;
       },
-      get on() { return cur; }, L: function () { return L; }, close: close, end: function () { el.remove(); }
+      get on() { return cur; }, sumu: function () { shut = cur; close(); },   // 札を しまって、はなれるまで 出さない
+      L: function () { return L; }, close: close, end: function () { el.remove(); }
     };
   };
   root.SekaiHito.T = T; if (typeof module !== 'undefined') module.exports = root.SekaiHito;
