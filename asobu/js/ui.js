@@ -1847,13 +1847,13 @@
   }
   // レベルが上がった時の絵（js/nobi.js）。10ごとは仲間のかざりが増え、ほかは「前は4回→今は3回」。ボタンは始めから出ているので、すぐ閉じられる
   async function nobi(lv0) {
-    var lv = s.hero.lv, N = window.Nobi, nx = N.next(lv), v = s.nobi = s.nobi || { t: 0, g: 0 }, w = N.part(N.ten(lv)), big = w && N.ten(lv) > v.t, F = friendArt(s.friend), fl = F.flip, snd = function (k) { Sound.play(k); }, h, d, o, p, say = 'レベル' + lv + 'に なったよ！', q;
+    var lv = s.hero.lv, N = window.Nobi, v = s.nobi = s.nobi || { t: 0, g: 0 }, w = N.part(N.ten(lv)), big = w && N.ten(lv) > v.t, F = friendArt(s.friend), fl = F.flip, snd = function (k) { Sound.play(k); }, h, d, o, p, say = 'レベル' + lv + 'に なったよ！', q;
     if (big) {
-      var g = Object.keys(C.gotInit(s)).length, n = v.t ? g - v.g : g, pn = C.nameOf(s, s.friend), al = w.p === 9; v.t = N.ten(lv); v.g = g; save(); say += pn + (w.k ? 'の かざりが、' + w.full + 'に かわったよ！' : 'に、' + w.full + 'が ついたよ！') + (al ? '9つ ぜんぶ そろった！' : '');
-      h = N.show(lv, '<img class="' + (fl ? 'flip' : '') + '" src="' + F.joy + '" alt="">') + '<div class="nbk">' + (al ? '<div class="nbc">9つ そろった！</div>' : esc(pn) + (w.k ? 'のかざりが「<b>' + w.full + '</b>」にかわった！' : 'に「<b>' + w.full + '</b>」がついた！')) + '</div>' + (al ? N.ahead(lv) : n > 0 ? '<div class="sub">できるようになったことが、' + n + '個ふえたよ。</div>' : '');
+      var g = Object.keys(C.gotInit(s)).length, n = v.t ? g - v.g : g, pn = C.nameOf(s, s.friend), al = w.p === 9; v.t = N.ten(lv); v.g = g; save(); say += pn + (w.k ? 'の かざりが、' + w.full + 'に かわったよ！' : 'に、' + w.full + 'が ついたよ！') + (al ? '9つ ぜんぶ そろった！' + N.say(lv) : '');
+      h = N.show(lv, '<img class="' + (fl ? 'flip' : '') + '" src="' + F.joy + '" alt="">', '<div class="nbk">' + (al ? '<div class="nbc">9つ そろった！</div>' : esc(pn) + (w.k ? 'のかざりが「<b>' + w.full + '</b>」にかわった！' : 'に「<b>' + w.full + '</b>」がついた！')) + '</div>' + (al ? N.ahead(lv) : n > 0 ? '<div class="sub">できるようになったことが、' + n + '個ふえたよ。</div>' : ''));
     } else {
       d = N.diff(C, GameRules, R, s, lv0); if (d) { var fa = foeArt(d.id), me = d.who === 'hero' ? heroArt() : F; o = { d: d, lv: lv, a: me.idle, at: me.attack, flip: d.who !== 'hero' && fl, f: fa.wild || fa.idle, fk: fa.ko, bg: scenery(bgOf(Math.min(s.clear, A.nodes.length - 1))), fn: esc(C.nameOf(s, d.id)) }; say += 'まえは' + d.a + 'かい。いまは' + d.b + 'かいで たおせるよ！'; }
-      if (nx) say += 'あと' + (nx.lv - lv) + 'つ あがると、かざりが ' + (nx.k ? 'かわる' : 'ふえる') + 'よ！'; h = (o ? N.vs(o) : '<div class="nbs few">' + N.wrap(lv, '<img class="' + (fl ? 'flip' : '') + '" src="' + F.joy + '" alt="">') + '</div>') + N.ahead(lv);
+      say += N.say(lv); h = (o ? N.vs(o) : '<div class="nbs few">' + N.wrap(lv, '<img class="' + (fl ? 'flip' : '') + '" src="' + F.joy + '" alt="">') + '</div>') + N.ahead(lv);
     }
     await load([F.idle, F.attack, F.joy].concat(o ? [o.a, o.at, o.f, o.fk] : []).filter(Boolean)); p = ask('<b>レベル ' + lv + 'になった！</b>' + h, ['やったー！'], 'nbo'); q = $('.nbo', document); if (Yomi.ok() && (s.small || Yomi.auto)) Yomi.say(say); if (big) N.come(q, lv, snd, F.attack); else if (o) N.play(q, o, snd); await p;
   }
