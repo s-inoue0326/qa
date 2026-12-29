@@ -71,7 +71,8 @@
     // 宿題の戦いの相手・ダンジョンの顔ぶれ。くじで選ばず、外の出会いと同じ決まり（同じ子を続けない・旅の子も来る）
     // 道に立っている子（たおした後も、その場に残って話す）。1章目は town.json の決まった順、2章からは その章の子に入れかわる。道の手前から弱い順で、同じ子は2か所に立たない
     C.stand = function (s, n, i) {
-      var f = A.nodes[n].foes; if (!s.hero.won || n >= s.clear || f.length < 2) return f[i];
+      var f = A.nodes[n].foes, d = n >= s.clear && s.run && s.run[n]; if (d && d.foes && d.foes[i]) return d.foes[i];   // 連戦の途中は、書きとめた並び（前の版で始めた時も、見える相手と戦う相手が同じ）
+      if (!s.hero.won || n >= s.clear || f.length < 2) return f[i];
       var l = W.locals(C.chap(s), 3), k = i, all = 0; A.nodes.forEach(function (x, j) { if (x.kind !== 'battle') return; if (j < n) k += x.foes.length; all += x.foes.length; }); return l[Math.floor(k * l.length / all)] || f[i];
     };
     C.huntFoe = function (s, rand) { var id, i = 0; do id = W.usual(s, { c: C.chap(s), i: C.foeIdx(s, 0) }, rand); while (id === s.friend && ++i < 9); return id; };
