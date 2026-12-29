@@ -142,9 +142,9 @@
   function hard(x) { var a = bare(x.a), g = function (t) { return bare(t).replace(/\s/g, ''); }; return /\d,\d/.test(a) || (a.match(NUM) || []).some(function (n) { return n.length > 6; }) || /^\s*\d+\/\d+\s*$/.test(a) && hizuke(x.q) || /\d\.\d/.test(flat(x.q)) && /書き方|かき方|かきかた|0を(取|と|消|け)|右はし/.test(flat(g(x.q))) || x.c.some(function (c) { return g(c) !== g(a) && !pick(c, a) && same(c, a); }); }
   // 札を見ないとくらべられない問い（一番大きい数は？）。何けた・カードで作る、は問いだけで解けるので入れない。ただし「次の中で」のように札を指していれば、入れる
   function kura(q) { q = flat(q).replace(/\s/g, ''); return ichi(q) && /(番|ばん|もっとも|最も)(大き|おおき|小さ|ちいさ|多|おお|少|すくな|長|なが|短|みじか|重|おも|軽|かる|安|やす|高|たか|低|ひく|近|ちか|遠|とお|早|速|はや|遅|おそ|広|ひろ|せま|古|ふる|新し|あたらし)/.test(q) && (!/けた|カード|作|つく/.test(q) || /(中|なか|うち)(で|から|の|に|、)|次の|つぎの|どれ/.test(q)); }
-  function ichi(q) { return /いちばん|いち番|一番|一ばん|1番|1ばん|もっとも|最も/.test(flat(q)); }
+  function ichi(q) { return /いちばん|いち番|一番|一ばん|1番|1ばん|もっとも|最も/.test(flat(q).replace(/\s/g, '')); }
   // 日付を聞く問い（答えの 1/2 は、分数ではない）
-  function hizuke(q) { return /何月|なん月|何日|なん日|日づけ|日付|日は(どれ|何|なん)?(です|でしょう)?か?[？?。]?$|いつ(です|でしょう|[？?。]|$)/.test(bare(q).replace(/\s/g, '')); }
+  function hizuke(q) { q = bare(q).replace(/\s/g, ''); return !/全体|何分の|なん分の|なんぶんの|分数/.test(q) && /何月|なんがつ|なんにち|なん月|何日|なん日|日づけ|日付|日は(どれ|何|なん)?(です|でしょう)?か?[？?。]?$|いつ(です|でしょう|かな|[？?。]|$)/.test(q); }
   function form(x) { if (many(x.q) || hard(x)) return null; var f = function (t) { return bare(t).split(NUM); }, a = f(x.a), k = a.join('#'); if (a.length < 2 || a.length > 3 || !x.c.every(function (c) { return f(c).join('#') === k; }) || /^[\-−]/.test(k)) return null; return a; }
   // 紙の問題用。選ぶ物の単位の書き方がちがう時（11ぴき・12ひき）も、答えが「数＋単位」なら数字で答えられる
   // 選ぶ物を見ないと答えられない問い（「いちばん大きい数はどれ？」で、数が問いの中に無い）は、選ぶ形のまま
