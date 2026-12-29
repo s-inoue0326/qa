@@ -103,8 +103,26 @@
       var m = new T3.Mesh(g, FL), q = new T3.Mesh(geo('w 0 0 0 1.2 33 1.2;y 0 33 0 2 2 2'), X.mat); q.scale.setScalar(0.075); q.position.set(a[0] - 1.8, y, a[1] - 0.05); m.position.set(a[0] - 1.16, y + 2.02, a[1] - 0.05); W.g.add(q, m); W.fg = W.fg || []; W.fg.push([a, m, q]);
     }
     var lastA = '', wt = 0, wk = 0;
+    // 歩ける道：海や名物で まっすぐ行けない時も、方位じしゃくの矢印が 道なりに 進む向きを さす（お子さんの報告「進めない」2026-12-29）
+    var NV = {}, nvT = 0, nvP = null, BL = {}; M.at.forEach(function (a) { for (var i = -1; i < 2; i++) for (var j = 1; j < 3; j++) BL[(a[0] + i) + ',' + (a[1] - j)] = 1; });
+    function dist2(k) {   // k の台まで あと何ますか（1段まで のぼれる）。行けない ますは undefined
+      if (NV[k]) return NV[k]; var a = at(k), d = NV[k] = {}, q = [[a[0], a[1]]], i = 0; d[a[0] + ',' + a[1]] = 0;
+      while (i < q.length) { var c = q[i++], n = d[c[0] + ',' + c[1]], h = hy(c[0], c[1]); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (e) { var x = c[0] + e[0], z = c[1] + e[1], s = x + ',' + z; if (d[s] != null || BL[s] || !GR.get(x, z) || h - hy(x, z) > 1) return; d[s] = n + 1; q.push([x, z]); }); } return d;
+    }
+    function here2(d) { var x = Math.floor(p.x), z = Math.floor(p.z), b = null, m = 9; for (var i = -2; i < 3; i++) for (var j = -2; j < 3; j++) { var e = Math.hypot(i, j); if (d[(x + i) + ',' + (z + j)] != null && e < m) { m = e; b = [x + i, z + j]; } } return b; }
+    function steps(k) { var d = dist2(k), c = here2(d); return c ? d[c[0] + ',' + c[1]] : null; }
+    function next(k) {   // つぎに めざす所：道なりに 先を見て、まっすぐ歩ける いちばん遠い ます
+      var a = at(k), g = [a[0] + 0.5, a[1] + 0.55], d = dist2(k), c = here2(d); if (!c) return g; var r = [c[0] + 0.5, c[1] + 0.5], h0 = p.y;
+      for (var i = 0; i < 14; i++) { var n = d[c[0] + ',' + c[1]], b = null; if (!n) return !i || r[0] === a[0] + 0.5 && r[1] === a[1] + 0.5 ? g : r; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (e) { var x = c[0] + e[0], z = c[1] + e[1]; if (d[x + ',' + z] === n - 1 && hy(x, z) - hy(c[0], c[1]) <= 1 && (!b || Math.hypot(x + 0.5 - g[0], z + 0.5 - g[1]) < Math.hypot(b[0] + 0.5 - g[0], b[1] + 0.5 - g[1]))) b = [x, z]; }); if (!b) return r; c = b;
+        var L = Math.hypot(c[0] + 0.5 - p.x, c[1] + 0.5 - p.z), ok = true, y = h0, ux = (c[0] + 0.5 - p.x) / L, uz = (c[1] + 0.5 - p.z) / L; for (var s = 0.4; s < L && ok; s += 0.3) for (var w = -1; w < 2 && ok; w++) { var x = Math.floor(p.x + ux * s - uz * w * 0.34), z = Math.floor(p.z + uz * s + ux * w * 0.34); if (d[x + ',' + z] == null || hy(x, z) - y > 1.1) ok = false; else if (!w) y = hy(x, z); } if (ok || !i) r = [c[0] + 0.5, c[1] + 0.5]; } return r;
+    }
+    // 進もうとしているのに 進めない時（海のふち・名物・高い所）：わけと、まわる向きを 声と札で知らせる
+    var stT = 0, stW = 0; function stuck(dt, pad, o) {
+      stW -= dt; if (o.ok || p.ride && p.ride.f && Math.hypot(p.x - at(o.k)[0] - 0.5, p.z - at(o.k)[1] - 0.5) < 1.6 || !p.on || Math.hypot(pad.x, pad.y) < 0.5 || p.speed > 1) { stT = Math.max(0, stT - dt * 2); return; } stT += dt; if (stT < 1.1 || stW > 0) return; stT = 0; stW = 9; if (HT && HT.on) HT.sumu();
+      A.tip('ここは とおれないよ。' + (help(o) > 1 ? '<b>じしゃくの やじるし</b>の ほうへ まわろう' : 'べつの 道《みち》へ まわろう'), 6, true); if (X.small && root.Yomi && root.Yomi.ok()) { X.quiet(); root.Yomi.say(help(o) > 1 ? 'ここは、とおれないよ。ひだり、うえの、じしゃくの、やじるしの、ほうへ、まわろう' : 'ここは、とおれないよ。べつの、みちへ、まわろう'); } box.classList.remove('mw'); void box.offsetWidth; box.classList.add('mw');
+    }
     function look(dt, o) {
-      var y = A.cm.yaw / Math.PI * 180, s = Math.round(y) + '|'; if (o && !o.ok && help(o) > 1) { var a = at(o.k), t = Math.atan2(a[0] + 0.5 - p.x, -(a[1] + 0.55 - p.z)) / Math.PI * 180 + y; s += Math.round(t); } if (s !== lastA) { lastA = s; needle.setAttribute('transform', 'rotate(' + Math.round(y) + ' 40 40)'); north.setAttribute('transform', 'rotate(' + -Math.round(y) + ' 40 9)'); var u = s.split('|')[1]; arrow.style.display = u ? '' : 'none'; if (u) arrow.setAttribute('transform', 'rotate(' + u + ' 40 40)'); }
+      var y = A.cm.yaw / Math.PI * 180, s = Math.round(y) + '|'; if (o && !o.ok && help(o) > 1) { nvT -= dt; if (!nvP || nvP.k !== o.k || nvT < 0) { nvP = next(o.k); nvP.k = o.k; nvT = 0.15; } var t = Math.atan2(nvP[0] - p.x, -(nvP[1] - p.z)) / Math.PI * 180 + y; s += Math.round(t); } if (s !== lastA) { lastA = s; needle.setAttribute('transform', 'rotate(' + Math.round(y) + ' 40 40)'); north.setAttribute('transform', 'rotate(' + -Math.round(y) + ' 40 9)'); var u = s.split('|')[1]; arrow.style.display = u ? '' : 'none'; if (u) arrow.setAttribute('transform', 'rotate(' + u + ' 40 40)'); }
       var k = p.on ? GR.get(Math.floor(p.x), Math.floor(p.z)) : 0; if (box.nhF && o) fly(o); if (!k || k === W.wh) { wt = 0; return; } if (k !== wk) { wk = k; wt = 0; } wt += dt; if (wt < 0.25) return; W.wh = k; here.innerHTML = X.F(D.on(p) && k === C.BR ? '' : k === C.BR ? D.bridge(p) : 'いま <b>' + (k > NN ? C.LAND[k] : S.kana() ? C.kana(k) : C.name(k)) + '</b>' + (D.land && !S.kana() ? D.land(k) : '')); here.classList.remove('nw'); void here.offsetWidth; here.classList.add('nw');
     }
 
@@ -132,7 +150,7 @@
     function ruby(k) { return X.F(C.name(k)); }
     // はじめて・1年：遠い時は、ボタン1つで お題の近くの空港へ（D.fly の時だけ。上の学年は 地図で自分で選ぶ）
     function fly(o) {
-      var a = at(o.k), d = Math.hypot(a[0] - p.x, a[1] - p.z), on = S.kana() && !o.ok && W.tm > (W.last ? 1.5 : 4), b = C.AIR.map(function (k) { return [Math.hypot(at(k)[0] - a[0], at(k)[1] - a[1]), k]; }).sort(function (x, y) { return x[0] - y[0]; })[0]; on = on && !(HT && HT.on) && !(NR && NR.on) && d > 14 && b[0] < d - 8; if (box.nhF.hidden === on) { box.nhF.hidden = !on; } box.nhF.dataset.k = b[1];
+      var a = at(o.k), d = Math.hypot(a[0] - p.x, a[1] - p.z), mi = steps(o.k), on = S.kana() && !o.ok && W.tm > (W.last ? 1.5 : 4), b = C.AIR.map(function (k) { return [Math.hypot(at(k)[0] - a[0], at(k)[1] - a[1]), k]; }).sort(function (x, y) { return x[0] - y[0]; })[0]; on = on && !(HT && HT.on) && !(NR && NR.on) && (d > 14 && b[0] < d - 8 || mi != null && mi > 34 && b[0] < mi - 20); if (box.nhF.hidden === on) { box.nhF.hidden = !on; } box.nhF.dataset.k = b[1];
     }
 
     // 県の名前が重ならないように、あいている所へ置いて、県の点と線でつなぐ。どこも だめなら出さない（大事な順に置く。せまい画面は7つまで）
@@ -149,7 +167,7 @@
 
     // ---------------- 1コマ ----------------
     function tick(dt, d, pad) {
-      W.idle = 0; var o = cur(); if (!o) { box.hidden = true; return false; } if (W.on !== o) { if (W.last && W.last !== o) { W.q.at = W.last.k; W.tm = 0; tell(o); } else if (!W.last) tell(o); W.last = W.on = o; } W.tm += dt; if (NR && NR.on) { NR.tick(dt); paint(o); look(dt, o); return true; } wa.tick(dt, p, pad, function () { return !o.ok && !(HT && HT.on); }); paint(o); look(dt, o);
+      W.idle = 0; var o = cur(); if (!o) { box.hidden = true; return false; } if (W.on !== o) { if (W.last && W.last !== o) { W.q.at = W.last.k; W.tm = 0; tell(o); } else if (!W.last) tell(o); W.last = W.on = o; } W.tm += dt; if (NR && NR.on) { NR.tick(dt); paint(o); look(dt, o); return true; } wa.tick(dt, p, pad, function () { return !o.ok && !(HT && HT.on); }); stuck(dt, pad, o); paint(o); look(dt, o);
       if (!W.fuji && p.on && p.y > hy(D.top[0], D.top[1]) - 0.2 && Math.hypot(p.x - D.top[0] - 0.5, p.z - D.top[1] - 0.5) < 1.5) { W.fuji = true; X.msg(D.topSay, 'ok dg', 3); X.burst(p.x, p.y + 1, p.z, 40, 6); X.snd('friend'); }
       return false;
     }
