@@ -54,7 +54,7 @@ sv.once('listening', async () => {
     // 前の日の紙は全部解いたが、まちがいと「別の日の確かめ」が残っている（?v=99。前は「宿題を始める あと20問」と出ていた）
     part('復習だけ', FUKU(3), [OLD], async (p, X) => {
       await X.go(); is('前の日の復習だけなら、宿題と言わない。紙が先', await X.see(), NEED); is('「あと◯問」も出さない', await p.evaluate(() => /あと\d+問/.test(document.querySelector('.ttl').textContent)), false); await X.snap();
-      await X.oya('今日は紙なしで始める'); is('紙なしの日のボタン', await X.lab(), '冒険の続き'); await p.click('#go'); await fd(p); await p.waitForTimeout(1200); is('地図でも、宿題と言わない', await p.evaluate(() => /宿題/.test((document.querySelector('.todo') || {}).textContent || '')), false); await X.snap('_地図');
+      await X.oya('今日は紙なしで始める'); is('紙なしの日のボタン', await X.lab(), 'あそぶ'); await p.click('#go'); await fd(p); await p.waitForTimeout(1200); is('地図でも、宿題と言わない', await p.evaluate(() => /宿題/.test((document.querySelector('.todo') || {}).textContent || '')), false); await X.snap('_地図');
     }),
     // 今日の分が終わって続けて遊ぶ子にも、最後の問題から1分で、復習の1問が来る（meet.hw.sec）。1分たっていなければ、まだ来ない
     part('終わった後の1分', `v.pack.own={'${PK.id}':3};v.pack.st={'${PK.id}':{0:{r:1,d:'${D}',n:1,w:0,q:0},1:{r:0,d:'${D}',n:2,w:1,m:'${D}',q:0},2:{r:1,d:'${D}',n:1,w:0,q:0}}};v.ow={d:'${D}',k:'pk',p:'${PK.id}',n:3,N:3,ok:3,dr:0,ms:{},rt:[],x:0,c:0,left:0,end:1,go:1};v.km={d:'${D}'};v.clear=2;v.seen.walk=v.seen.adv=v.seen.craft=v.seen.quiz=v.seen.type=v.seen.fuse=v.seen.def=v.seen.n2=1;v.pos=[4,55]`, [PK], async (p, X) => {
