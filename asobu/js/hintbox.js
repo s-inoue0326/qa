@@ -41,7 +41,8 @@
     pic: function (v, KY) { return PIC[v.t](v, KY); },
     open: function (o) {
       return new Promise(function (ok) {
-        var d = document.createElement('div'), h = o.h, KY = o.KY, R = { lv: o.lv || 0, m: o.m || 0, done: !!o.done }, at = o.at, max = o.max || 3, k = 0, N = h.steps.length - 1, t1 = 0, lost = o.lost; d.className = 'ov mid hbx'; document.body.appendChild(d);
+        var d = document.createElement('div'), h = o.h, KY = function (t) { return o.KY(t).replace(/[\d.]+ [＋−×÷] [\d.]+(?: [＋−×÷] [\d.]+)*(?: は？)?/g, '<span class="nw">$&</span>'); },   // 式は、行の途中で切らない
+          R = { lv: o.lv || 0, m: o.m || 0, done: !!o.done }, at = o.at, max = o.max || 3, k = 0, N = h.steps.length - 1, t1 = 0, lost = o.lost; d.className = 'ov mid hbx'; document.body.appendChild(d);
         function on(q, f) { Array.prototype.slice.call(d.querySelectorAll(q)).forEach(function (b) { b.addEventListener('click', function () { f(b); }); }); }
         function close() { o.tap(); d.remove(); ok(R); }
         function draw() {
@@ -53,7 +54,7 @@
           on('[data-s]', function (b) {
             if (Date.now() - t1 < 300) return;   // 二度押しで、次の問いを押してしまわないように
             var q = h.steps[k]; if (b.dataset.s !== q.a) { R.m++; o.ng(); b.disabled = true; d.querySelector('.hno').textContent = 'おしい！ もう一度考えよう。'; return; }
-            o.ok(); k++; if (k >= N) R.done = true; draw(); var b2 = d.querySelector('.hb'); b2.scrollTop = b2.scrollHeight;
+            o.ok(); k++; if (k >= N) R.done = true; draw(); var b2 = d.querySelector('.hb'); b2.scrollTop = b2.scrollHeight; setTimeout(function () { b2.scrollTop = b2.scrollHeight; }, 60);   // ふりがなが付いて高さが変わった後に、もう一度
           });
         }
         function steps() {                         // ③：できた所を上に残し、今の1つだけを聞く
