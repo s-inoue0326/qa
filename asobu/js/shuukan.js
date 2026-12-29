@@ -121,6 +121,9 @@
       var now = performance.now(), still = E.still(); if (document.hidden || now - z.t < (z.hop ? 24 : 80) || still && !z.dirty && !z.hop) return; z.t = now; z.dirty = 0; if (z.hop && now - z.hop.t > 2600) { z.hop = null; z.dirty = 1; }
       var v = D.v, F = v && v.fam; M.draw(z.cv, lots(), { t: now, day: E.day(), f: F ? 0.1 + 0.9 * F.p : null, mate: F ? E.pic(E.s().friend) : null, still: still, hop: z.hop });
     }
-    return { title: title, scene: scene, open: open, has: has, take: take, shut: shut };
+    // 歩くマップの街（shu_map.js）へ：街の返事と、列の人の絵・印
+    function data() { return has() ? D.v : null; }
+    function faces() { return has() ? D.v.row.map(function (r) { var p = pic(r); return { src: p.idle, z: p.z || 1.4, flip: !!p.flip, ok: ok(r), rest: r.s === 'r' }; }) : []; }
+    return { data: data, faces: faces, title: title, scene: scene, open: open, has: has, take: take, shut: shut };
   };
 })(typeof window === 'undefined' ? globalThis : window);

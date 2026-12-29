@@ -28,24 +28,25 @@
       if (k !== 'g') { [[0, -1], [1, 0], [0, 1], [-1, 0]].forEach(function (d, i) { var n = kind(x + d[0], y + d[1]); if (k === 'b' ? n === 'w' : k === 'w' ? n === 'w' || n === 'b' : n !== 'g' && n !== 'w') m |= 1 << i; }); o.t = k + m + (m === 15 && k !== 'b' ? '_' + Math.floor(r() * 3) : ''); }
       else o.t = 'g' + Math.floor(r() * 6);
       if (big[key]) d = 0; else if (c === ',') o.over.push('y' + Math.floor(r() * 3)); else if (c === '*') o.over.push('f' + Math.floor(r() * 3)); else if (c === '.') { d = r(); if (d < 0.1) o.over.push('q1'); else if (d < 0.15) o.over.push('q0'); else if (d < 0.19) o.over.push('f' + Math.floor(r() * 3)); }
-      if (c === 'o') o.tall = ['o', 0, 0.86, 1];
+      if (c === 'o') o.tall = ['o', 0, 0.86, 1]; if (c === 'h') o.tall = ['u' + (y & 1), 0, 0.92, 0.95];   // h＝低い植えこみ（家族の街との境）
       if (c === 'T' || c === '#') while (up < 5 && !open(x, y - up)) up++;                                      // up＝上へ何マス目で歩ける所に出るか
       if (c === 'T') { if (up === 1) o.tall = ['u' + (r() < 0.25 ? 1 : 0), r() * 0.12 - 0.06, 0.9, 1 + r() * 0.12]; else { var z = rnd(Math.floor(x / 3) * 31 + Math.floor(y / 3) * 57)(), t = r() < 0.55 ? Math.floor(z * 4) : Math.floor(r() * 4); if (t === 2 && r() < 0.6) t = 0; o.tall = ['t' + t, r() * 0.24 - 0.12, 0.82 + r() * 0.1, up === 2 ? 0.92 : 0.96 + r() * 0.26]; } }
       if (c === '#') { d = 9; for (j = -3; j <= 3; j++) for (i = -3; i <= 3; i++) if (open(x + i, y + j) || at(x + i, y + j) === 'T') d = Math.min(d, Math.max(Math.abs(i), Math.abs(j))); var l = Math.min(up - 1, d === 9 ? 3 : d, 3); if (l > 1 && r() < 0.3) l--; o.tall = ['r' + l + '_' + Math.floor(r() * 3), 0, 1, 1]; }
       if (o.tall) { o.tall[4] = false; for (j = -1; j <= 0; j++) for (i = 0; i <= 1; i++) if (SOLID.indexOf(at(x + i, y + j)) < 0) o.tall[4] = true; }   // 影は、すぐ右か上が開いている物だけ。森の中ほどの木の影が、離れた所に ぽつんと出ないように
       return (memo[key] = o);
     }
-    var K = { house: function (o) { return 'house' + (o.x > w / 2 ? 1 : 0); } };
+    var K = { house: function (o) { return 'house' + (o.x > (F.w0 || w) / 2 ? 1 : 0); } };
     function objs(y0, y1, f) { F.objects.forEach(function (o) { var b = o.y + o.h; if (b > y0 && b - 8 < y1) f(o, K[o.kind] ? K[o.kind](o) : o.kind, o.x + o.w / 2, b - 0.05); }); }
-    var A = { U: U, w: w, h: h, cell: cell };
+    var A = { U: U, w: w, h: h, cell: cell, get rev() { return F.town ? root.ShuMap.rev : 0; } };
     // 地面（x0〜x1、y0〜y1 のマス）を、左上のマスが (ox,oy)、何も書かなければ (0,0) に来るように描く
     A.floor = function (g, B, x0, y0, x1, y1, ox, oy) {
       var x, y, c, q; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.setTransform(1, 0, 0, 1, ox || 0, oy || 0);
       for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) { c = cell(x, y); if (!now) { g.fillStyle = FLAT[c.k]; g.fillRect((x - x0) * B, (y - y0) * B, B, B); } else tile(g, now, c.t, (x - x0) * B, (y - y0) * B, B, B); }
+      if (F.town) root.ShuMap.floor(F.town, g, B, x0, y0, x1, y1);   // 家族の街の道
       (F.plots || []).forEach(function (p) { if (p[0] + 2 >= x0 && p[0] <= x1 && p[1] + 2 >= y0 && p[1] <= y1) put(g, now, 'plot', (p[0] + 1 - x0) * B, (p[1] + 2 - y0) * B, B); });
       for (y = y0; y <= y1 + 1; y++) for (x = x0 - 1; x <= x1 + 1; x++) { c = cell(x, y); c.over.forEach(function (k) { put(g, now, k, (x + 0.5 - x0) * B, (y + 0.62 - y0) * B, B); }); }
       g.globalAlpha = 0.6; for (y = y0; y <= y1 + UP; y++) for (x = x0 - UP; x <= x1 + 1; x++) if ((q = cell(x, y).tall) && q[4]) put(g, now, q[0] + '~', (x + 0.5 + q[1] - x0) * B, (y + q[2] - y0) * B, B, q[3]);   // 影は右上へ のびる
-      objs(y0 - 1, y1 + 8, function (o, k, X, Y) { put(g, now, k + '~', (X - x0) * B, (Y - y0) * B, B); }); g.globalAlpha = 1; g.setTransform(1, 0, 0, 1, 0, 0);
+      objs(y0 - 1, y1 + 8, function (o, k, X, Y) { put(g, now, k + '~', (X - x0) * B, (Y - y0) * B, B); }); if (F.town) root.ShuMap.shade(F.town, g, B, x0, y0, x1, y1); g.globalAlpha = 1; g.setTransform(1, 0, 0, 1, 0, 0);
     };
     // y 行目に立つ物。画面の (ox,oy) が地図の左上
     A.row = function (g, B, y, x0, x1, ox, oy) {

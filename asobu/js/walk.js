@@ -80,7 +80,7 @@
     // 地面は bed に描いておく。1マス動いたら、前の絵をずらして写し、新しく見えた所だけを描き足す（古い iPad でも歩きが引っかからないように）
     var bed = document.createElement('canvas'), old = document.createElement('canvas'), bk = null;
     function floor(B, x0, y0, nx, ny) {
-      var a = o.art, b = bk, key = [B, nx, ny, a.skin].join(), dx, dy, t; if (b && b.a === a && b.key === key && b.x === x0 && b.y === y0) return;
+      var a = o.art, b = bk, key = [B, nx, ny, a.skin, a.rev || 0].join(), dx, dy, t; if (b && b.a === a && b.key === key && b.x === x0 && b.y === y0) return;
       bk = { a: a, key: key, x: x0, y: y0 }; dx = b ? x0 - b.x : 0; dy = b ? y0 - b.y : 0;
       if (!b || b.a !== a || b.key !== key || Math.abs(dx) >= nx || Math.abs(dy) >= ny) { [bed, old].forEach(function (c) { if (c.width !== nx * B || c.height !== ny * B) { c.width = nx * B; c.height = ny * B; } }); a.floor(bed.getContext('2d'), B, x0, y0, x0 + nx - 1, y0 + ny - 1); return; }
       t = bed; bed = old; old = t; var c = bed.getContext('2d'); c.drawImage(old, -dx * B, -dy * B);
@@ -142,7 +142,7 @@
   }
   // 全体図（ちず）。1マス B 点で描く
   function overview(can, M, art, marks) {
-    var B = 24, y; can.width = M.w * B; can.height = M.h * B; var g = can.getContext('2d'); art.floor(g, B, 0, 0, M.w - 1, M.h - 1); for (y = 0; y < M.h; y++) art.row(g, B, y, 0, M.w - 1, 0, 0);
+    var B = 24, y, w = M.F.w0 || M.w; can.width = w * B; can.height = M.h * B; var g = can.getContext('2d'); art.floor(g, B, 0, 0, w - 1, M.h - 1); for (y = 0; y < M.h; y++) art.row(g, B, y, 0, w - 1, 0, 0);   // w0＝地図に出す幅（家族の街は、右へ足した分なので出さない）
     marks.forEach(function (m) { var z = m.size * B; g.drawImage(m.img, (m.x + 0.5) * B - z * (m.at ? m.at[0] : 0.5), (m.y + 1) * B - z, z, z * (m.img.naturalHeight || m.img.height) / (m.img.naturalWidth || m.img.width)); });
   }
   root.Walk = { start: start, sprite: sprite, overview: overview, now: null };
