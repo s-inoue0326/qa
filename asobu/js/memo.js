@@ -1,10 +1,10 @@
 // 計算用の手書きメモ。数の出てくる問題が画面にある間だけ、鉛筆のボタンを出す。採点はしない
 // 問題の出し方には手を入れず、画面を見張って問題の文を見つける。戦い・宿題・特訓・3問だけ・ダンジョン・ゲームセンター・レースで同じボタンになる
-// 新しい場所を足すときは Q に「問題の文」と「問題の箱」を1行足す
+// 新しい場所を足すときは Q に「問題の文」と「問題の箱」を1行足す。式が絵の中にある画面（短い授業など）は、問題を聞く箱に data-memo="31 − 5" と書くだけでよい（消すと、鉛筆も消える。README「ほかの画面でメモを使う」）
 // 記録との受け渡し：Memo.keep = function (メモ または null) {}（書くたびに呼ぶ）、Memo.back(メモ)（読み直した後に戻す）。メモ＝{ k: 問題の文, w, h, l: 線, o: 開いているか }
 (function (root) {
   'use strict';
-  var Q = [['.cmd .qz', '.cmd'], ['.qd .qz', '.panel'], ['.mi-ask .mi-q', '.mi-pn'], ['.rc-ask .rc-big', '.rc-pn']], NS = 'http://www.w3.org/2000/svg', MAX = 400;
+  var Q = [['.cmd .qz', '.cmd'], ['.qd .qz', '.panel'], ['.mi-ask .mi-q', '.mi-pn'], ['.rc-ask .rc-big', '.rc-pn'], ['[data-memo]:not([data-memo=""])', '[data-memo]']], NS = 'http://www.w3.org/2000/svg', MAX = 400;
   var CSS = '.mm{position:fixed;z-index:65;display:none;pointer-events:none}.mm.s{display:block}.mm .mp{position:absolute;inset:0;display:none;pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;background:#fffdf4;background-image:linear-gradient(#dbe7f5 1px,transparent 1px),linear-gradient(90deg,#dbe7f5 1px,transparent 1px);background-size:32px 32px;border:3px solid #2b2440;border-radius:12px;overflow:hidden;cursor:crosshair}'
     + '.mm.op .mp{display:block}.mm.see .mp{background-color:rgba(255,253,244,.25);background-image:none}.mm .mp svg{width:100%;height:100%;display:block}.mm path{fill:none;stroke:#1c2f7a;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}'
     + '.mm .mmz{position:absolute;right:8px;bottom:8px;display:none;flex-direction:column;gap:8px}.mm.op .mmz{display:flex}.mm:not(.tl):not(.zl) .mmz{bottom:74px}.mm.zl:not(.tl) .mmz{bottom:auto;top:8px}.mm.zl .mmz{flex-direction:row}.mm .mmz button{width:48px;height:48px;border-radius:50%}.mm:not(.tl) .mmz [data-m=h]{order:9}.mm.zf .mmz [data-m=h]{background:#d8f3dc}.mm.ze .mmz [data-m=d]{background:#ffd84d}.mm.nr .mmz button{width:44px;height:44px}'
@@ -157,7 +157,7 @@
   function find() {
     var i, l, e, o, t, ov = [].slice.call(document.querySelectorAll('.ov')).pop();
     for (i = Q.length - 1; i >= 0; i--) { l = document.querySelectorAll(Q[i][0]); if (!(e = l[l.length - 1]) || ov && !ov.contains(e)) continue; if (!ov) { o = [].slice.call(document.querySelectorAll('.mi-ov,.rc-ov')).pop(); if (o && !o.contains(e)) return null; }   // .ov は、ゲームセンターやレースの箱（.mi-ov・.rc-ov）より上に出る（遊ぶ前・遊びの途中の紙の問題）
-      t = text(e); if (!/[0-9０-９]/.test(t)) return null; return { e: e, t: t, b: e.closest(Q[i][1]), done: !!e.querySelector('.xp') || /^(正解|できた)！/.test(t) }; }
+      t = e.dataset.memo || text(e); if (!/[0-9０-９]/.test(t)) return null; return { e: e, t: t, b: e.closest(Q[i][1]), done: !!e.querySelector('.xp') || /^(正解|できた)！/.test(t) }; }
     return null;
   }
   function look() {
@@ -171,6 +171,6 @@
     el.classList.add('s'); open(); draw();
   }
   function soon() { if (!wait) { wait = true; requestAnimationFrame(look); } }
-  var API = root.Memo = { keep: null, wrote: wrote, home: function () { go('h'); }, back: function (m) { held = m && m.k && m.l ? m : null; M = null; if (held) soon(); }, clear: function () { held = M = null; }, open: function (v) { if (!M || M.o === v) return; M.o = v; tool(false); open(); save(); }, get now() { return M; } };
-  document.addEventListener('DOMContentLoaded', function () { new MutationObserver(function (l) { if (!el || l.some(function (r) { return !el.contains(r.target); })) soon(); }).observe(document.body, { childList: true, subtree: true }); addEventListener('resize', function () { if (now) place(); else kotae(); }); new MutationObserver(function () { if (now) place(); }).observe(document.body, { attributes: true, attributeFilter: ['style'] }); });   // 体のずれ（kakudai.js）が変わった時も、置き直す
+  var API = root.Memo = { keep: null, wrote: wrote, home: function () { go('h'); }, busy: function () { return !!(root.Yomi && Yomi.busy() || API.quiet && API.quiet()); }, sasou: function (t) { if (root.Sasoi && M) Sasoi.sasou(t); }, back: function (m) { held = m && m.k && m.l ? m : null; M = null; if (held) soon(); }, clear: function () { held = M = null; }, open: function (v) { if (!M || M.o === v) return; M.o = v; tool(false); open(); save(); }, get now() { return M; } };
+  document.addEventListener('DOMContentLoaded', function () { new MutationObserver(function (l) { if (!el || l.some(function (r) { return !el.contains(r.target); })) soon(); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-memo'] }); addEventListener('resize', function () { if (now) place(); else kotae(); }); new MutationObserver(function () { if (now) place(); }).observe(document.body, { attributes: true, attributeFilter: ['style'] }); });   // 体のずれ（kakudai.js）が変わった時も、置き直す
 })(window);
