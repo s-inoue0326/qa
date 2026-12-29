@@ -25,7 +25,8 @@
     K.hp = function (st) {                                   // 休んでいる子の分は、体力から引く
       var n = Math.max(1, ids.slice(0, N0).filter(function (i) { return !K.off[i]; }).length), v = HP[st] * n - K.c[st] * n; ids.forEach(function (i) { v -= K.h[i][st]; }); if (st === LAST - 1 && K.o < WALL.length) v = Math.max(v, Math.ceil(HP[st] * n * WALL[K.o])); low[st] = Math.min(low[st], Math.max(0, v)); return low[st];
     };
-    K.up = function () { var n = Math.max(1, ids.slice(0, N0).filter(function (i) { return !K.off[i]; }).length); return K.st === LAST - 1 && K.o < WALL.length && K.hp(K.st) <= Math.ceil(HP[K.st] * n * WALL[K.o]); };   // いま、バリアがあるか
+// いま、バリアがあるか。覚えた最小の体力（low）は使わず、みんなで合わせた数だけから出す（抜けて戻った時に、端末でちがわないように）
+    K.up = function () { if (K.st !== LAST - 1 || K.o >= WALL.length) return false; var t = K.st, n = Math.max(1, ids.slice(0, N0).filter(function (i) { return !K.off[i]; }).length), v = (HP[t] - K.c[t]) * n; ids.forEach(function (i) { v -= K.h[i][t]; }); return v <= Math.ceil(HP[t] * n * WALL[K.o]); };
     K.open = function (i, now) { if (i !== K.o || !(now ? K.st === LAST - 1 && K.o < WALL.length : K.up())) return false; K.o++; return true; };
     function sum(st) { return ids.reduce(function (n, i) { return n + K.a[i][st]; }, 0); }
     K.fill = function (st) { return Math.max(0, Math.min(FULL, sum(st) - K.c[st] * FULL)); };   // たまっている力（0〜FULL）
@@ -223,7 +224,7 @@
       var beat = 0, nz = false; G.B = B; G.tick = function () { B.tick(); if (++beat % 4 === 0 || night() !== nz) { nz = night(); tell(); } };
 
       async function loop() {
-        cmd.innerHTML = '<div class="hd"><span class="grow">' + (waits && !m.nw ? '待ってくれて ありがとう！' : 'みんなで力を合わせよう！') + '</span></div>'; if (Yomi.auto) Yomi.say(waits && !m.nw ? 'まってくれて ありがとう！' : 'みんなで たたかおう！'); await X.load([].concat.apply([], hero.map(function (a, i) { return [a.idle, a.attack, pal[i].idle, pal[i].attack]; })).concat(foe[seen].wild, foe[seen].ko).filter(Boolean)); if (dead()) return; place(); await enter(); if (m.nw) Q.unshift({ k: 'help', i: at }); run = false; if (!dead()) X.load(foe.map(function (f) { return f.wild; })); settle(); tell(); await T.wait(500); if (!dead() && !ended && !K.st && !did) { await B.himitsu(); if (dead()) return; }
+        cmd.innerHTML = '<div class="hd"><span class="grow">' + (waits && !m.nw ? '待ってくれて ありがとう！' : 'みんなで力を合わせよう！') + '</span></div>'; if (Yomi.auto) Yomi.say(waits && !m.nw ? 'まってくれて ありがとう！' : 'みんなで たたかおう！'); await X.load([].concat.apply([], hero.map(function (a, i) { return [a.idle, a.attack, pal[i].idle, pal[i].attack]; })).concat(foe[seen].wild, foe[seen].ko).filter(Boolean)); if (dead()) return; place(); await enter(); if (m.nw) Q.unshift({ k: 'help', i: at }); run = false; if (!dead()) X.load(foe.map(function (f) { return f.wild; })); settle(); tell(); await T.wait(500); if (!dead() && !ended && !K.st && !did && !m.re) { await B.himitsu(); if (dead()) return; }
         while (!dead() && !ended && K.st < LAST) {
           if (K.up()) { while (!dead() && !ended && (run || Q.length || seen < K.st)) await T.wait(150); if (dead() || ended) return; if (K.up()) { await B.gate(); if (dead()) return; cmd.innerHTML = '<div class="hd"><span class="grow">今だ！ みんなで こうげき！</span></div>'; await T.wait(1200); } continue; }
           asking = true; var r = await X.quiz(cmd); if (dead()) return; asking = false; if (r) did++; if (ended) return finish(); if (!r) continue; X.live({ k: 'kyo', t: Date.now() });

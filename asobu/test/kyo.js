@@ -33,4 +33,7 @@ var W = K.make(ID.slice(0, 2), ID[0]); for (r = 0; r < 80 && W.st < K.LAST; r++)
 ok(!K.good({ g: 'abcdef', ids: ID.slice(0, 2), who: [{}, {}], foes: [{ id: '<b>', s: 1 }, { id: 'e01', s: 1 }, { id: 'e01', s: 1 }] }, ID[0]), '敵の番号の形'); ok(K.good({ g: 'abcdef', ids: ID.slice(0, 2), who: [{}, {}], foes: [{ id: 'k01', s: 1 }, { id: 'e01', s: 1 }, { id: 'e01', s: 1 }] }, ID[0]), '正しい形');
 // 途中で1人抜けても、次のバリアは、残った人数の体力で決まる（0の攻撃で続けて出ない）。待っている間に人数が変わっても開けられる
 (function () { var a = 'aaaaaaaaaa01', b = 'bbbbbbbbbb12', G = K.make([a, b], a); G.st = 2; ok(G.up() && G.open(0), '①が開かない'); G.off[b] = 1; ok(!G.up(), '抜けたら すぐ②が出る'); ok(!G.open(1) && G.open(1, true) && G.o === 2, '待っている間に開けられない'); ok(!G.open(1, true), '2回開く'); })();
+// 抜けて戻っても、数がそろえば、バリアがあるかは どの端末でも同じ（片方だけ②が始まらない）
+for (var q9 = 0; q9 < 3000; q9++) (function () { var a = 'aaaaaaaaaa01', b = 'bbbbbbbbbb12', A = K.make([a, b], a), B = K.make([a, b], b), n = 0; A.st = B.st = 2; function sy() { A.merge(b, B.pack()); B.merge(a, A.pack()); A.merge(b, B.pack()); } function hit(X) { X.answer(rnd() * 3 | 0); while (X.next() === 'combo'); X.hp(2); }
+  for (var k = 0; k < 14; k++) { var z = rnd(); if (z < 0.2) { A.off[b] = 1; A.hp(2); } else if (z < 0.4) delete A.off[b]; else hit(z < 0.7 ? A : B); if (A.up() && rnd() < 0.5) A.open(A.o); if (!A.off[b]) { sy(); if (A.st === 2 && B.st === 2) { ok(A.o === B.o && A.up() === B.up(), '戻った後、端末で バリアがちがう'); if (bad) return; } } } })();
 console.log(bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0);
