@@ -1,5 +1,5 @@
 // 3Dの遊びの「問題の間」（本人 2026-12-29「3D のゲームは時間が長くなり問題を解く機会が減ります」）。
-// 歩く遊び（家・島・海・ほしぞら・火山・にっぽん・せかい・町）で、問題に答えない時間が R.aida.sec 秒（遊んでいる秒）続いたら、モンスターが1問を持って来る。冒険の地図の「1分ルール」（rules.json の meet.hw.sec）と同じ考え
+// 歩く遊び（家・島・海・ほしぞら・火山・にっぽん・せかい・町・グライダー・雪だるま）で、問題に答えない時間が R.aida.sec 秒（遊んでいる秒）続いたら、モンスターが1問を持って来る。冒険の地図の「1分ルール」（rules.json の meet.hw.sec）と同じ考え
 //   使い方（遊びの側）：始める時に  var AI = opt.aida && opt.aida('遊びのid');   毎コマの始めに  if (AI && AI.tick(dt, free)) return;
 //     free＝いま出してよい区切りか。地面に立っている・画面や部屋が開いていない・建てている最中でない、の全部がそろった時だけ true。跳んでいる時・落ちる足場の上は false
 //     true が返っている間は、問題が上に出ている（遊びは止めておく）。解いた分の経験値・宿題の残り・記録は、あそぶページの側がする。遊びの側は何も足さない
@@ -10,7 +10,7 @@
   'use strict';
   // o＝{ id, K: rules.json の aida, ago(): 最後の答えからの秒, can(): 出せる問題があるか, ask(): 問題を出す Promise（{ ok }・もどったら { quit }・出せなければ null）, img(): 持って来る子の絵, still, say(文), sound(音), stat(id, 遊んだ秒, 答えた数, いちばん長い間) }
   function make(o) {
-    var K = o.K, t = 0, sum = 0, n = 0, gap = 0, was = Math.min(o.ago(), 0.01), next = K.grace, calm = 0, on = false, off = false, A, H = null, fa = '', ft = 0, want = false, yo = 0, last = 0, iv = 0, moto = 0, ko = null, glb = null, yomi = false;
+    var K = o.K, t = 0, sum = 0, n = 0, gap = 0, was = Math.min(o.ago(), 0.01), next = K.grace, calm = 0, on = false, off = false, A, H = null, fa = '', ft = 0, want = false, yo = 0, last = 0, iv = 0, moto = 0, ko = null, glb = null, yomi = false, deta = 0;
     function put() { if (sum >= 1 || n) { o.stat(o.id, sum, n, gap); sum = n = gap = 0; } }
     // 宝箱の子（js/hakoko.js）が、助けてほしくて走って来る（本人 2026-12-29「数十秒ごとの問題が唐突」「宝箱に目と手足が生えてるやつが、ちょこちょこ走ってきて、助けて開けて」）
     //   遊びの側は AI.basho = function () { return { T3, scene, cam, p, draw } } を入れておく（draw＝問題の後に 自分で描く必要がある時だけ）。無い時・立体が読めない時・走って来る地面が無い時は、画面の下に絵で出る（hira）
@@ -21,7 +21,7 @@
     function now() { return typeof performance === 'undefined' ? 0 : performance.now(); }
     function basho() { try { return A.basho && A.basho() || null; } catch (e) { return null; } }
     function kuru() {
-      var B = basho(); fa = 'kuru'; ft = 0; want = false; ko = B && glb && root.HakoKo ? root.HakoKo.make(B, glb, o.still) : null;
+      var B = basho(); fa = 'kuru'; ft = 0; want = false; deta = t; ko = B && glb && root.HakoKo ? root.HakoKo.make(B, glb, o.still) : null;
       H = document.createElement('div'); H.className = 'hkb noruby novb' + (ko ? ' rt' : ' hira') + (o.still ? ' still' : ''); H.innerHTML = '<button type="button" class="hk-b" aria-label="宝箱を開ける"><img alt=""></button><i class="hk-y"><img src="' + (o.yubi || '') + '" alt=""></i><b class="hk-f" role="status"></b>';
       H.querySelector('.hk-b img').src = o.hako; H.querySelector('.hk-b').addEventListener('click', function (e) { e.stopPropagation(); if (!fa || on) return; want = true; o.sound('tap'); }); document.body.appendChild(H); last = now(); iv = setInterval(function () { if (!on && now() - last > 400) see(false); }, 200);
       var bar = document.querySelector('.tc-bar'), y = bar && bar.getBoundingClientRect && bar.getBoundingClientRect(); if (!ko && y && y.height && getComputedStyle(bar).visibility !== 'hidden') H.style.bottom = Math.round(innerHeight - y.top + 10) + 'px';   // 絵の時：家では、下のブロックの棚の上
@@ -56,7 +56,7 @@
         if (off) return false; if (on) return true; t += dt; sum += dt; var a = o.ago(), g = Math.min(a, t); if (a < was) n++; was = a; gap = Math.max(gap, g); if (sum > 30) put();
         calm = free ? calm + dt : 0;
         if (fa) {   // さわらない子でも、K.sec 秒までに問題になるよう、その分早く運び始める
-          ft += dt; if (a < K.again) { drop(); return false; }   // ほかの所で答えたばかりなら、箱はかたづける
+          ft += dt; if (a < t - deta - 0.2) { drop(); return false; }   // ほかの所で答えたばかりなら、箱はかたづける
           if (fa === 'kuru') { if (ko ? ko.st === 'hashiru' && ft < 6 : ft < K.kuru) return false; fa = 'oki'; ft = 0; H.classList.add('oki'); say('たすけて！ あけて！'); return false; }
           if (!yo && ft > 5) { yo = 1; say(''); } if (yo === 1 && ft > K.oki * 0.6) { yo = 2; say('おして あけてね！'); H.classList.add('yobu'); }
           if (calm < (want ? 0.05 : K.calm) || !want && ft < K.oki) return false; go(); return true;

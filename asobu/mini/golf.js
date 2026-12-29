@@ -85,7 +85,7 @@
     function hud() { X.heads(pts(), '★', '<p>' + (no + 1) + '/' + total + '</p>'); }
     function board(s) { var g = X.$('.ck-g'); if (!g) { g = document.createElement('div'); g.className = 'ck-g gf-g'; g.setAttribute('role', 'status'); X.hud.appendChild(g); } g.style.visibility = s ? '' : 'hidden'; g.innerHTML = s ? F(s) : ''; }
     var hist = [], sel = 0, keyOn = false; // 5・6さい：数えた分だけ、玉から旗のほうへ 1、2、3…の札を 1マスずつ置く
-    function hops() { if (!X.small) return; clear(/^c/); for (var i = 1; i <= hist.length; i++) tag('c' + i, String(i), 44, xOf(now + i - 0.5), 1.5 * os, 0.7, '#ffffff', COL[0]); }
+    function hops() { if (!X.small) return; clear(/^c/); for (var i = 1; i <= hist.length; i++) tag('c' + i, String(i), 44, xOf(now + i - 0.5), 1.5 * os, 0.7, '#ffffff', COL[who]); }
     function sum() { return hist.reduce(function (a, b) { return a + b; }, 0); }
     function pad() {
       var b = X.$('.ck-b'); if (!b) { b = document.createElement('div'); b.className = 'ck-b gf-b'; X.hud.appendChild(b); b.addEventListener('click', function (e) { var q = e.target.closest('button'); if (!q || q.disabled) return; if (root.Sound) root.Sound.unlock(); act(q.dataset.v); }); }
