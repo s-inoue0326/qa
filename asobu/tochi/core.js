@@ -163,7 +163,8 @@
     };
     // もどす・やりなおす。その間に もう1つの世界（土地と地下）で同じ物を使っていたら、数が足りるか見る（足りなければ 何もしない。両方に同じ物が残ると、問題なしで増えてしまう）
     function others() { return all().reduce(function (n, w) { return w === X ? n : n + w.rev; }, 0); }
-    function lack(op, back) { if (op.o === others()) return null; var n = 0, m = {}, k; op.forEach(function (o) { if (o[0] < base * W * D) return; var f = BY[o[back ? 2 : 1] >> 2], t = BY[o[back ? 1 : 2] >> 2]; if (basic(f)) n--; if (basic(t)) n++; if (f) m[KEY[of(f)].id] = (m[KEY[of(f)].id] || 0) - 1; if (t) m[KEY[of(t)].id] = (m[KEY[of(t)].id] || 0) + 1; }); if (n > 0 && X.rest() < n) return 'brick'; for (k in m) if (m[k] > 0 && X.left(+k) < m[k]) return 'have'; return null; }
+    function lack(op, back) { if (op.o === others()) return null; var n = 0, m = {}, k; op.forEach(function (o) { var fl = o[0] < base * W * D, f = BY[o[back ? 2 : 1] >> 2], t = BY[o[back ? 1 : 2] >> 2]; if (!fl && basic(f)) n--; if (!fl && basic(t)) n++;   /* はじめの地面のマスは、ふつうのブロックだけ数えない。特別な材料は、left と同じく 床に使った分も数える */
+      if (f) m[KEY[of(f)].id] = (m[KEY[of(f)].id] || 0) - 1; if (t) m[KEY[of(t)].id] = (m[KEY[of(t)].id] || 0) + 1; }); if (n > 0 && X.rest() < n) return 'brick'; for (k in m) if (m[k] > 0 && X.left(+k) < m[k]) return 'have'; return null; }
     function step(from, to, back) { var op = from[from.length - 1], w = op && lack(op, back); if (!op) return { ok: false }; if (w) return { ok: false, why: w }; to.push(from.pop()); return { ok: true, cells: run(op, back) }; }
     X.undo = function () { return step(past, later, true); }; X.redo = function () { return step(later, past); };
     // 土地と地下を合わせて、持っている数より多く置いていないか（しまった家に もどす時に見る）

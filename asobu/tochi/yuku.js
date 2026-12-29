@@ -28,7 +28,7 @@
     X.dig = function (l) { var r = []; l.forEach(function (p) { if (!X.can(p[0], p[1], p[2])) return; r.push({ at: p, id: w.id(p[0], p[1], p[2]) }); hole(p[0], p[1], p[2]); }); return r; };
     // 光る物を取った（問題を解いた後に 呼ぶ）。もらえる物を返す
     X.take = function (g) { if (rec.l.indexOf(g.i) >= 0) return null; rec.l.push(g.i); ore.splice(ore.indexOf(g), 1); if (!land.keep) hole(g.at[0], g.at[1], g.at[2]); return { k: land.ore, n: land.per }; };
-    X.gift = function () { if (!land.gift || !rec.l.length || rec.g === day) return null; rec.g = day; return { k: land.gift.k, n: land.gift.n }; };
+    X.gift = function (now) { if (now && now !== day || !land.gift || !rec.l.length || rec.g === day) return null; rec.g = day; return { k: land.gift.k, n: land.gift.n }; };
     X.save = function () { rec.v = v; rec.u = C.pack(dug); return rec; }; return X;
   }
   root.TochiYuku = { make: make, soft: soft }; if (typeof module !== 'undefined' && module.exports) module.exports = root.TochiYuku;

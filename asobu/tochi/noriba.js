@@ -16,7 +16,9 @@
     [0, 3].forEach(function (x) { p(x, 0, 0, 'oya_hashira'); p(x, 1, 0, 'oya_hashira'); p(x, 2, 0, 'oya'); }); p(1, 2, 0, 'oya_arch', 0); p(2, 2, 0, 'oya_arch', 2); for (var x = 0; x < 4; x++) p(x, 3, 0, 'oya'); p(5, 0, 1, 'oya_dan', 0); p(5, 0, 0, 'oya'); p(5, 1, 0, 'oya_dan', 0);
   }
   var L = null; function cells(C) { if (L && L.C === C) return L; var o = { C: C, eki: {}, kuko: {}, niwa: {} }; [['eki', eki], ['kuko', kuko], ['niwa', niwa]].forEach(function (q) { q[1](function (x, y, z, k, r) { var b = C.KEY[k], c = o[q[0]]; if (!b) return; c[x + ',' + y + ',' + z] = b.id * 4 + (r || 0); if (b.tall) c[x + ',' + (y + 1) + ',' + z] = C.FILL * 4 + (b.pass ? 1 : 0); }); }); return L = o; }
-  function solid(C, x, y, z) { var o = cells(C); return [['eki', EKI], ['kuko', KUKO], ['niwa', NIWA]].some(function (q) { var v = o[q[0]][(x - q[1][0]) + ',' + y + ',' + (z - q[1][1])]; if (v == null) return false; return v >> 2 === C.FILL ? !(v & 1) : !C.BY[v >> 2].pass; }); }
+  // どこでも聞いてよい（建物のはんいの外は、すぐ false）
+  var BOX = [['eki', EKI, 0, 27, 0, 5], ['kuko', KUKO, -2, 14, 0, 4], ['niwa', NIWA, 0, 5, -1, 1]];
+  function solid(C, x, y, z) { if (y < 0 || z > -20 || z < -40) return false; return BOX.some(function (q) { var dx = x - q[1][0], dz = z - q[1][1]; if (dx < q[2] || dx > q[3] || dz < q[4] || dz > q[5]) return false; var o = cells(C), v = o[q[0]][(x - q[1][0]) + ',' + y + ',' + (z - q[1][1])]; if (v == null) return false; return v >> 2 === C.FILL ? !(v & 1) : !C.BY[v >> 2].pass; }); }
   function inside(x, z) { return x >= AREA[0] && x <= AREA[2] && z >= AREA[1] && z <= AREA[3]; }   // ここには 木や岩を はやさない（soto.js）
   function near(q) { for (var k in AT) if (Math.hypot(q.x - AT[k][0], q.z - AT[k][1]) < AT[k][2] && q.y < 3) return k; return null; }
   // 看板の絵：字が読めなくても分かるように、乗り物の絵を大きく

@@ -4,7 +4,7 @@
 (function (root) {
   'use strict';
   function make(o) {
-    var d = o.d, now = o.now || Date.now, busy = false, stop = false, deai = null, kuko = null, W = null, api; d.n = d.n || {}; d.t = d.t || {}; d.h = d.h || {}; if (!d.a || typeof d.a !== 'object') d.a = {};
+    var d = o.d, now = o.now || Date.now, busy = false, stop = false, leave = null, deai = null, kuko = null, W = null, api; d.n = d.n || {}; d.t = d.t || {}; d.h = d.h || {}; if (!d.a || typeof d.a !== 'object') d.a = {};
     function add(k, sec) { var q = o.day(), t = d.t[q] = d.t[q] || {}, l; t[k] = Math.round((t[k] || 0) + Math.min(3600, Math.max(0, sec))); l = Object.keys(d.t).sort(); while (l.length > 40) delete d.t[l.shift()]; if (o.save && !stop) o.save(); }
     function koe(s) { var Y = root.Yomi; if (Y && Y.ok && Y.ok()) Y.say(s.replace(/<[^>]*>/g, ' ').replace(/[一-龥々]+《([^》]+)》/g, '$1')); }   // 乗り物の中の案内は、どの子にも 声で（手がふさがっていて 字を読めない）
     function noru(kind, to, ctx) { var a = { el: o.noru, ren: ctx.ren, canvas: ctx.ren && ctx.ren.domElement, to: to, part: o.part, still: o.still, small: o.small, F: o.F, say: koe, snd: ctx.snd, day: !(ctx.V && ctx.V.isDay === false) }, land = kind === 'densha' ? 'tochigi' : 'tai';
@@ -14,10 +14,10 @@
     function ie() { return stop ? null : o.home || root.Tochi && root.Tochi.now || null; }
     // 行って帰るまでで 1つの約束。とちゅうで失敗しても、かならず 家へもどす
     function trip(kind, land, ctx) {
-      if (busy) return Promise.resolve(false); busy = true; var t0;
-      return Promise.resolve().then(function () { return noru(kind, land, ctx); }).then(function () { return new Promise(function (ok) { if (stop) return ok(); t0 = now(); d.n[land] = (d.n[land] || 0) + 1; if (o.save) o.save(); W = land; if (root.TochiTabi) root.TochiTabi.LAND[land].no = d.n[land]; var L = root.TochiTabi && root.TochiTabi.LAND[land]; if (L) L.part = o.part; var I = ie(); I.tabi(land, { onHome: ok }).then(function (r) { if (r === false || I.deep === 0) ok(); }); }); })   // 着けなかった時も、止まらず 帰りへ
-        .then(function () { if (stop) return; add(land, (now() - t0) / 1000); t0 = null; return noru(kind, 'ie', ctx); })
-        .then(function () { return true; }, function (e) { if (root.console) root.console.error(e); return false; }).then(function (r) { if (t0 && !stop) add(land, (now() - t0) / 1000); var L = W, I = ie(); W = null; return Promise.resolve(L && I && I.tabi(null)).then(function () { busy = false; if (r) setTimeout(function () { okaeri(land, ctx); }, 4200); return r; }); });   // 家に着くまで待つ（待たないと、家の側が もう一度もどそうとする）
+      if (busy) return Promise.resolve(false); busy = true; var t0;   // 閉じた（stop）後は、どこで待っていても 次へ進まず、記録もおみやげも動かさずに 1回で終わる
+      return Promise.resolve().then(function () { return stop ? null : noru(kind, land, ctx); }).then(function () { return new Promise(function (ok) { if (stop) return ok(); leave = ok; t0 = now(); d.n[land] = (d.n[land] || 0) + 1; if (o.save) o.save(); W = land; if (root.TochiTabi) root.TochiTabi.LAND[land].no = d.n[land]; var L = root.TochiTabi && root.TochiTabi.LAND[land]; if (L) L.part = o.part; var I = ie(); I.tabi(land, { onHome: ok }).then(function (r) { if (r === false || I.deep === 0) ok(); }); }); })   // 着けなかった時も、止まらず 帰りへ
+        .then(function () { leave = null; if (stop) return; add(land, (now() - t0) / 1000); t0 = null; return noru(kind, 'ie', ctx); })
+        .then(function () { return !stop; }, function (e) { if (root.console) root.console.error(e); return false; }).then(function (r) { if (t0 && !stop) add(land, (now() - t0) / 1000); var L = W, I = ie(); W = null; return Promise.resolve(L && I && I.tabi(null)).then(function () { busy = false; if (r) setTimeout(function () { okaeri(land, ctx); }, 4200); return r; }); });   // 家に着くまで待つ（待たないと、家の側が もう一度もどそうとする）
     }
     // 帰ってきたら：とってきた物の 使い道と、次に行ける所を 1回だけ言う
     function okaeri(land, ctx) { if (busy || stop || !ctx.msg) return; var s = land === 'tochigi' ? 'おかえり！ とってきた 石《いし》は、家《いえ》に つかえるよ。' + (d.n.tai ? '' : '<br>つぎは 空港《くうこう》で、ひこうきに なるよ。空港は 東《ひがし》！') : 'おかえり！ とってきた ゴムは、<br>ふむと はねる ゆかに なるよ。家《いえ》で ためしてみよう！'; ctx.msg(s, 7); if (o.small && o.say) o.say(s.replace(/<br>/g, '')); }
@@ -26,7 +26,7 @@
       ima: function () { return !!deai && deai.ima; },                          // いま 立ち上がっている所か（ボタンを かくす）
       eki: function (ctx) { if (d.ok) return trip('densha', 'tochigi', ctx); if (deai) deai.act(); return Promise.resolve(false); },   // まだ仲間でない間は、胸にブロックを はめるだけ
       kuko: function (ctx) { if (d.ok) return trip('hikouki', 'tai', ctx); if (ctx.msg) ctx.msg('ひこうきに なれる ロボットが、駅《えき》に いるらしいよ。さがしに 行《い》ってみよう！', 5); return Promise.resolve(false); },
-      close: function () { stop = true; [root.TochiTetsu && root.TochiTetsu.ride, root.TochiTobu && root.TochiTobu.fly].forEach(function (f) { if (busy && f && f.now) f.now.close(); }); if (deai) deai.close(); if (kuko) kuko.close(); deai = kuko = null; }, busy: function () { return busy; }, d: d
+      close: function () { stop = true; if (leave) leave(); leave = null; [root.TochiTetsu && root.TochiTetsu.ride, root.TochiTobu && root.TochiTobu.fly].forEach(function (f) { if (busy && f && f.now) f.now.close(); }); if (deai) deai.close(); if (kuko) kuko.close(); deai = kuko = null; }, busy: function () { return busy; }, d: d
     };
     return api;
   }

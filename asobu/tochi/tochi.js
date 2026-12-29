@@ -230,7 +230,7 @@
     }
     // 土地の中は W、外は町。カメラ（see）は、まわりの さくを素通しする
     function inland(x, z) { return x >= -16 && x < 16 && z >= -16 && z < 16; }
-    function ground(x, y, z, see) { if (deep === 3) return inland(x, z) ? W.solidAt(x, y, z) : !see || y < 0; if (deep === 1) return !see && W.solidAt(x, y, z); if (deep) return root.TochiUmiie.wall(x, y, z) ? !see : inland(x, z) ? W.solidAt(x, y, z) : y < 0; if (inland(x, z)) return W.solidAt(x, y, z); if (NB && z < -28 && z > -46 && x > 2 && x < 90 && y >= 0 && root.TochiNoriba.solid(C, x, y, z)) return true; if (NK && x > root.TochiNaka.IN - 100) return !see && NK.solid(x, y, z); if (!TM) return see && y >= 0 ? false : W.solidAt(x, y, z); if (SO && Math.max(Math.abs(x + 0.5), Math.abs(z + 0.5)) > 38) return SO.solid(x, y, z, see); if (see && y >= 0 && (!SO && Math.max(Math.abs(x + 0.5), Math.abs(z + 0.5)) > 37 || x >= -17 && x <= 16 && z >= -17 && z <= 16)) return false; return TM.solid(x, y, z); }
+    function ground(x, y, z, see) { if (deep === 3) return inland(x, z) ? W.solidAt(x, y, z) : !see || y < 0; if (deep === 1) return !see && W.solidAt(x, y, z); if (deep) return root.TochiUmiie.wall(x, y, z) ? !see : inland(x, z) ? W.solidAt(x, y, z) : y < 0; if (inland(x, z)) return W.solidAt(x, y, z); if (NB && root.TochiNoriba.solid(C, x, y, z)) return true; if (NK && x > root.TochiNaka.IN - 100) return !see && NK.solid(x, y, z); if (!TM) return see && y >= 0 ? false : W.solidAt(x, y, z); if (SO && Math.max(Math.abs(x + 0.5), Math.abs(z + 0.5)) > 38) return SO.solid(x, y, z, see); if (see && y >= 0 && (!SO && Math.max(Math.abs(x + 0.5), Math.abs(z + 0.5)) > 37 || x >= -17 && x <= 16 && z >= -17 && z <= 16)) return false; return TM.solid(x, y, z); }
     // 歩く人の立体。無い服の時は いつもの服、それも読めなければ 人なしで歩く
     var eye = false, roof = 99, under = 0;                                        // roof＝家の中にいる時、ここから上は描かず、カメラも通す
     function bright() { return day || deep === 1 || deep === 3 || !!(NK && NK.room); }                          // へやの中は いつも明るい
@@ -309,7 +309,7 @@
       if (SO && root.TochiNaka) { tw = root.TochiSoto.tower(); NK = root.TochiNaka.make({ T3: T3, scene: scene, V: V, C: C, still: opt.still, snd: snd, msg: msg, day: function () { return day; }, tall: function () { return el.clientWidth < el.clientHeight; }, fade: fade, lamp: lamp, top: tw.top, img: BASE + '../img/', michi: function (t) { (t === 'ie' ? toIe : mura)(); }, moved: function () { if (mate) { mate.trail = []; mate.x = A.player.x; mate.y = A.player.y; mate.z = A.player.z; } spotT = null; } }); } }
     // ---- 建物の中（naka.js）：ドアまで歩くと入る ----
     var UM = null, NK = null, tw = null, veil = null, near1 = null;
-    function fade(f) { if (!veil) { veil = document.createElement('div'); veil.className = 'tc-veil'; el.appendChild(veil); } void veil.offsetWidth; veil.classList.add('on'); setTimeout(function () { try { if (!dead && A) f(); else busy = false;   /* 幕の間に「建てる」へ かわって f を呼ばなかった時も、動けるように */ } finally { setTimeout(function () { if (veil) veil.classList.remove('on'); }, 90); } }, opt.still ? 40 : 240); }
+    function fade(f, no) { if (!veil) { veil = document.createElement('div'); veil.className = 'tc-veil'; el.appendChild(veil); } void veil.offsetWidth; veil.classList.add('on'); setTimeout(function () { try { if (!dead && A) f(); else { busy = false; if (no) no(); }   /* 幕の間に「建てる」へ かわって f を呼ばなかった時も、動けるように */ } finally { setTimeout(function () { if (veil) veil.classList.remove('on'); }, 90); } }, opt.still ? 40 : 240); }
     // ---- 地下（chika.js）：外の道の はしごから入る。土地（W）を 地下の世界に入れかえるので、置く・こわす・ぬる・もどす は そのまま使える ----
     var CAVE = null, SEA = null, UI = null, tellT = 0, LAND = null, deep = 0, hid1 = [], hold2 = null, dugN = 0;   // hold2＝着いてから、まだ左の輪を はなしていない（たおしたままで 次々に下りてしまわないように）。はしごの上で はなした時は 2＝もう一度 0.4秒 たおし続けたら はしごを使う
     function cave(d) { var o = {}; Object.keys(RULE).forEach(function (k) { o[k] = RULE[k]; }); Object.defineProperty(o, 'pool', { get: function () { return RULE.pool; } }); var K1 = root.TochiChika || { fill: function () {} }; o.cave = K1.fill; o.way = K1.way; return C.make(d || null, o); }
@@ -355,14 +355,14 @@
       return new Promise(function (ok) { fade(function () {
         try { if (id) come(land, o || {}); else gone(); } catch (e) { console.error(e); if (deep === 3) swap(0); shut3(); }
         ride = busy = false; size(); ok(true);
-      }); });
+      }, function () { ride = false; ok(false); }); });   // 幕の間に 閉じた・建てる画面にかわった時も、待ちを残さない
     }
     function come(land, o) {
-      if (deep) swap(0); if (YK) shut3(); if (NK) NK.leave(A); if (UM) UM.off(); var q = A.player, R3 = { all: function () { return RULE.all(LAND); }, have: RULE.have, get pool() { return RULE.pool; } }, a = land.at;
+      if (deep) swap(0); if (YK) shut3(); if (NK) NK.leave(A); if (UM) UM.hide(); var q = A.player, R3 = { all: function () { return RULE.all(LAND); }, have: RULE.have, get pool() { return RULE.pool; } }, a = land.at;
       YK = root.TochiYuku.make(C, land, opt.tabi.d[land.id], opt.tabi.now, R3); YK.o = o; YK.at = [q.x, q.y, q.z, A.cam.yaw]; YK.g = new T3.Group(); YK.g.position.set(-C.W / 2, -C.BASE, -C.D / 2); swap(3); scene.add(YK.g); YK.ctx = ctx(YK.g); if (!land.cave) { V.ground.visible = true; if (land.sky) { scene.background = new T3.Color(land.sky); scene.fog.color.set(land.sky); } }
       q.put(a[0] - 16, a[1] - C.BASE + 0.03, a[2] - 16, a[3]); A.cam.snap(a[3]); hold4 = true; pals(); V.flush(); msg(land.n + 'に ついたよ！<br>光《ひか》る わくを さがして 「たたく」！', 5000);
     }
-    function gone() { if (!YK) return; var t = YK, g = t.gift(); if (g) { g = opt.tabi.gift(g.k, g.n) || g; store(true); } swap(0); shut3(); A.player.put(t.at[0], t.at[1] + 0.03, t.at[2], t.at[3]); A.cam.snap(t.at[3]); pals(); marks(); if (g) setTimeout(function () { if (!dead && A) mote(g, 0, t.land); }, 400); }
+    function gone() { if (!YK) return; var t = YK, g = t.gift(opt.tabi.now); if (g) { opt.tabi.d[t.land.id] = t.save(); g = opt.tabi.gift(g.k, g.n, opt.tabi.d) || g; } swap(0); shut3(); A.player.put(t.at[0], t.at[1] + 0.03, t.at[2], t.at[3]); A.cam.snap(t.at[3]); pals(); marks(); if (g) setTimeout(function () { if (!dead && A) mote(g, 0, t.land); }, 400); }
     function goHome() { if (busy || deep !== 3) return; snd('tap'); if (!YK.o.onHome) { tabi(null); return; } ride = busy = true; flush(); try { YK.o.onHome(); } catch (e) { console.error(e); tabi(null); } }
     // 旅の部品（乗り物・出会い・地図）は、家が出てから うしろで読む。読めなければ、駅で押した時に もう一度
     var GO = null, going3 = false, goT = 0; function tabigo() {
@@ -389,7 +389,7 @@
     var gem3s = {};
     async function gem3(g) {                                                      // 光る物：問題を1つ解くと 取れる。やめたら そのまま（途中から続けられる）
       if (busy) return; busy = true; var t = YK, key = t.land.id + g.i, p = g.at; try {
-        V.flash(p[0], p[1], p[2], '#ffe46b'); snd('hit'); await wait(opt.still ? 60 : 300); if (dead) return; var B = gem3s[key] = gem3s[key] || {}, r = await toi(B); if (dead || !A || !r || YK !== t) return; if (t.ore.indexOf(g) < 0) return; var m = opt.tabi.take(B, t.land.ore, t.land.per) || { k: t.land.ore, n: t.land.per }; t.take(g);   /* 先に材料を入れ、通ってから 光る物を消す */
+        V.flash(p[0], p[1], p[2], '#ffe46b'); snd('hit'); await wait(opt.still ? 60 : 300); if (dead) return; var B = gem3s[key] = gem3s[key] || {}, r = await toi(B); if (dead || !A || !r || YK !== t) return; if (t.ore.indexOf(g) < 0) return; var fin = function () { t.take(g); opt.tabi.d[t.land.id] = t.save(); return opt.tabi.d; }, m = opt.tabi.take(B, t.land.ore, t.land.per, fin) || { k: t.land.ore, n: t.land.per }; if (t.ore.indexOf(g) >= 0) fin();   /* 材料と「取った」を 1回の保存に まとめる（片方だけ残ると、同じ物が もう一度出る）。fin は、材料が入った後に呼ばれる */
          store(true); delete gem3s[key]; V.puff(p[0], p[1], p[2], t.land.iro || '#7fe9ff', 14); snd('win');
         if (t.land.onOre) try { t.land.onOre(t.ctx, p); } catch (e) { console.error(e); } if (mate) mate.joy = 2; await mote(m, r.n, t.land, seen3(p[0] - 15.5, p[1] - C.BASE + 1, p[2] - 15.5));
       } finally { busy = false; }
