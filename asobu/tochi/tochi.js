@@ -63,11 +63,11 @@
         + '<div class="tc-bar"><div class="tc-tab">' + C.GROUPS.map(function (g) { return '<button data-g="' + g.k + '"><i></i>' + F(g.n) + '</button>'; }).join('') + (opt.pool ? '<button class="tc-br" data-x="bricks" aria-label="ブロックを集める"></button>' : '') + '</div><div class="tc-pal"></div></div><div class="tc-msg"></div>';
       while (h.firstChild) el.appendChild(h.firstChild);
       $$('[data-g] i').forEach(function (n, i) { var c = document.createElement('canvas'); c.width = c.height = 56; c.getContext('2d').drawImage(pics[[16, 20, 6, 41, 94][i]], 0, 0, 56, 56); n.appendChild(c); });
-      el.addEventListener('click', function () { var a = document.activeElement; if (a && el.contains(a) && a.blur) a.blur(); });   // 跳ぶ（Space・Enter）で、前に押したボタンが もう一度押されないように
+      el.addEventListener('click', function () { handT = 4; var a = document.activeElement; if (a && el.contains(a) && a.blur) a.blur(); });   // 跳ぶ（Space・Enter）で、前に押したボタンが もう一度押されないように
       $$('[data-t]').forEach(function (b) { b.addEventListener('click', function () { tool = b.dataset.t; snd('tap'); if (tool === 'many') return many(); less(); if (tool === 'dye' && grp === 'kagu') { grp = 'iro'; pick = 20; pal(); } marks(); say({ put: 'おく', dye: 'ぬる', cut: 'こわす', turn: 'むきを かえる' }[tool]); }); });
       $$('[data-g]').forEach(function (b) { b.addEventListener('click', function () { grp = b.dataset.g; snd('tap'); pal(); marks(); }); });
       $$('[data-x]').forEach(function (b) { b.addEventListener('click', function () { snd('tap'); DO[b.dataset.x](); }); });
-      $$('[data-c]').forEach(function (b) { b.addEventListener('pointerdown', function (e) { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) {} held = b.dataset.c; if (held === 'home') { goal = Object.assign({}, G0); held = ''; } need = 2; }); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (k) { b.addEventListener(k, function () { held = ''; }); }); b.addEventListener('contextmenu', function (e) { e.preventDefault(); }); });
+      $$('[data-c]').forEach(function (b) { b.addEventListener('pointerdown', function (e) { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) {} held = b.dataset.c; if (held === 'home') { goal = Object.assign({}, G0); held = ''; } need = 2; }); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (k) { b.addEventListener(k, function () { if (held) handT = 4; held = ''; }); }); b.addEventListener('contextmenu', function (e) { e.preventDefault(); }); });
       pal(); marks();
     }
     var held = '', pics = {}, RULE = { have: opt.have };
@@ -155,7 +155,8 @@
     }
     function out() { ask('ブロックを 全部《ぜんぶ》 使《つか》ったよ。<br>問題《もんだい》を 1つ 解《と》くと、' + (opt.per || '') + 'こ ふえるよ。', [['atsu', '集《あつ》める'], ['ok', 'とじる']]).then(function (i) { if (!dead && !i) gather(); }); }
     // 問題を出してよい区切りか。建てている時も出す（本人 12-29 のカード「手が止まった時に1問」。12-28 の「建てる時は出さない」は終わり）：指がはなれていて、最後にさわって4秒（問題の間の calm 秒を ふくむ）
-    var asked = false; function rest1() { if (busy || $('.tc-ov')) return false; return A ? !sw && !handT && A.player.on : handT <= 0.5 && !pts().length && !held; }
+    var toiOn = false; function rest1() { if (busy || going || $('.tc-ov') || document.querySelector('body > .ov')) return false;   /* 「集める」などの画面が 上に出ている間は 出さない */
+      return A ? !sw && !handT && A.player.on : handT <= 0.5 && !pts().length && !held; }
     var AI = opt.aida && opt.aida('ie'), handT = 0;   // 問題の間（js/aida.js）：問題なしが90秒続くと、モンスターが1問を持って来る。handT＝ブロックを置いた・こわした直後は 待つ
     function touch(px, py) {
       handT = 4;
@@ -184,7 +185,7 @@
       var p = P[e.pointerId]; if (!p) return; if (Math.hypot(e.clientX - p.x0, e.clientY - p.y0) >= 12) p.mv = true; if (Math.hypot(e.clientX - p.x0, e.clientY - p.y0) >= 30) p.far = true; if (pts().length > 1 && !pts().some(function (q) { return q.mv; })) return; var dx = e.clientX - p.x, dy = e.clientY - p.y, l; if (!moved && Math.hypot(e.clientX - p.x0, e.clientY - p.y0) < 12) return; if (!moved) { moved = true; dx = dy = 0; } p.x = e.clientX; p.y = e.clientY; l = pts();
       if (l.length === 1) { K.a -= dx * 0.008; K.p = clamp(K.p + dy * 0.006, 0.12, 1.5); } else { var m = mid(l), k = K.d / el.clientHeight * 0.95; pan(-(m.x - two.x) * k, -(m.y - two.y) * k); K.d = clamp(K.d * two.d / Math.max(20, m.d), 7, 46); two = m; } need = 2;
     }
-    function up(e) { var p = P[e.pointerId]; if (!p) return; delete P[e.pointerId]; var l = pts(); if (e.type !== 'pointerup' || p.mv) return; if (!l.length ? !moved || p.still && !p.two : p.still && Date.now() - p.t < 450 && !l[0].far) { if (l.length) l[0].two = true; touch(p.x0, p.y0); } }   // 持つ手の親指が ふれたままでも、もう1本で ちょんとさわれば置ける
+    function up(e) { var p = P[e.pointerId]; if (!p) return; handT = 4; delete P[e.pointerId]; var l = pts(); if (e.type !== 'pointerup' || p.mv) return; if (!l.length ? !moved || p.still && !p.two : p.still && Date.now() - p.t < 450 && !l[0].far) { if (l.length) l[0].two = true; touch(p.x0, p.y0); } }   // 持つ手の親指が ふれたままでも、もう1本で ちょんとさわれば置ける
     function wheel(e) { if (A) return; e.preventDefault(); K.d = clamp(K.d * (1 + e.deltaY * 0.001), 7, 46); need = 2; }
 
     // 歩いている時も、2本指で 引く・近づける（本人 12-29「上からもっと引いてみたい」）。引くほど 上から見る。選んだ遠さは、歩いても・家の中へ入っても そのまま
@@ -354,20 +355,21 @@
     function bump() {
       var q = A.player, w = root.Aruku3D.B.w, m = A.cam.dir(A.pad.x, A.pad.y), L = Math.hypot(m.x, m.z) || 1, y = Math.floor(q.y + 0.1), out = null, T = function (x, z, k) { return W.solidAt(x, y + k, z); };
       [[Math.sign(m.x), 0, Math.abs(m.x)], [0, Math.sign(m.z), Math.abs(m.z)]].sort(function (a, b) { return b[2] - a[2]; }).some(function (d) {
-        if (d[2] / L < 0.5) return false; var c = d[0] ? q.x : q.z, s = d[0] || d[1], f = Math.floor(c + s * (w + 0.12)); if (f === Math.floor(c + s * (w - 0.001))) return false;
-        var l = cols(d[0] ? q.z : q.x).map(function (k) { return d[0] ? [f, k] : [k, f]; }); if (!l.some(function (k) { return T(k[0], k[1], 0); }) || l.some(function (k) { return T(k[0], k[1], 1); })) return false; out = { d: d, l: l }; return true;
+        /* ななめ：進む向きの半分より弱い時は、強い方の向きが 壁でふさがっていて、こちらへしか進めない時だけ（せまい通路） */
+        var o1 = d[0] ? [0, Math.sign(m.z)] : [Math.sign(m.x), 0]; if (d[2] / L < 0.3 || d[2] / L < 0.5 && q.free(q.x + o1[0] * 0.12, q.y + 0.02, q.z + o1[1] * 0.12)) return false; var c = d[0] ? q.x : q.z, s = d[0] || d[1], f = Math.floor(c + s * (w + 0.12)); if (f === Math.floor(c + s * (w - 0.001))) return false;
+        var l = cols(d[0] ? q.z : q.x).map(function (k) { return d[0] ? [f, k] : [k, f]; }); if (!l.some(function (k) { return T(k[0], k[1], 0); }) || l.some(function (k) { return T(k[0], k[1], 1); })) return false; out = { d: d, l: l, k: l.join('/') + '/' + y }; return true;
       }); return out;
     }
     // 段（bump の答え）の上へ のぼるのに いる天井：体のある列・段の列・段から向こうへ おりる列の、足もとから2つ上
     function head(b) {
-      var q = A.player, y = Math.floor(q.y + 0.1), l = []; cols(q.x).forEach(function (x) { cols(q.z).forEach(function (z) { l.push([x, z]); }); });
-      b.l.forEach(function (k) { l.push(k); if (!W.solidAt(k[0] + b.d[0], y + 1, k[1] + b.d[1])) l.push([k[0] + b.d[0], k[1] + b.d[1]]); });
+      var q = A.player, y = Math.floor(q.y + 0.1), l = []; if (b.one) l.push([Math.floor(q.x), Math.floor(q.z)]); else cols(q.x).forEach(function (x) { cols(q.z).forEach(function (z) { l.push([x, z]); }); });
+      b.l.forEach(function (k) { l.push(k); for (var i = 1, x, z; i < 5; i++) { x = k[0] + b.d[0] * i; z = k[1] + b.d[1] * i; if (W.solidAt(x, y + 1, z)) break; l.push([x, z]); if (!W.solidAt(x, y, z)) break; } });   /* 段が続いていれば、続いている間と その先の おり口まで（4マスまで） */
       var r = W.hole(l.map(function (k) { return [k[0] + 16, y + 2 + C.BASE, k[1] + 16]; })); if (r.n) { r.at.forEach(function (c) { V.puff(c[0], c[1], c[2], '#a8713f', 4); }); snd('dig'); done(); } return r.n;
     }
     // たたいた時：まっすぐ前の1マス先が 段なら。自然の土の段は、その段を ほる方が先
     function ahead() {
       var q = A.player, fx = -Math.sin(q.yaw), fz = -Math.cos(q.yaw), h = Math.abs(fx) > Math.abs(fz), d = [h ? Math.sign(fx) : 0, h ? 0 : Math.sign(fz)], x = Math.floor(q.x) + d[0], z = Math.floor(q.z) + d[1], y = Math.floor(q.y + 0.1), b = W.info(x + 16, y + C.BASE, z + 16);
-      if (b && (b.ore || b.nat && !b.hard) || !W.solidAt(x, y, z) || W.solidAt(x, y + 1, z)) return null; return { d: d, l: cols(h ? q.z : q.x).map(function (k) { return h ? [x, k] : [k, z]; }) };
+      if (b && (b.ore || b.nat && !b.hard) || !W.solidAt(x, y, z) || W.solidAt(x, y + 1, z)) return null; var l = cols(h ? q.z : q.x).map(function (k) { return h ? [x, k] : [k, z]; }), one = l.some(function (k) { return W.solidAt(k[0], y + 1, k[1]); }); return { d: d, l: one ? [[x, z]] : l, one: one };   /* となりの列が高い壁なら、まっすぐ前の列だけ */
     }
     function dig1() { swT = 0.3; sw = 0.0001; if (!swM) ring(); scene.add(swR); var st = ahead(); if (st && head(st)) { DN.t++; return; } var c = face(); if (c) dig(c[0], c[1], c[2]); else snd('put'); }
     async function dig(x, y, z) {
@@ -388,12 +390,12 @@
     }
     // ---- その場の戦い（本人 12-28「そのままだと戦わずに逃げて勉強にならない」）：選ぶ画面は出さない。「たたく」で まわりをたたき、番をしているモンスターに当たると 問題が1つ。答えるたびに体力がへる ----
     //  問題は材料集めと同じ物（opt.toi）。1回目で合うと2、後で合っても1へる。やめたら 何もへらず、相手もそのまま
-    // 地下の段を、押す順番や場所が ずれていても 越えられるように（先に とんで 後から倒す・少し手前で とぶ）：jw＝とぶを押してからの残り時間、ps＝段に当たったまま 押し続けた時間、hp＝天井をほった後、着地したら もう1回とぶ残り時間
-    var jw = 0, ps = 0, hp = 0, DN = { w: 0, j: 0, t: 0, h: 0 };                    // DN＝ほったわけ（歩いて・とんで・たたいて）と、もう1回とんだ数（点検用）
+    // 地下の段を、押す順番や場所が ずれていても 越えられるように（先に とんで 後から倒す・少し手前で とぶ）：jw＝とぶを押してからの残り時間、ps＝段に当たったまま 押し続けた時間、hp＝天井をほった後、着地したら もう1回とぶ残り時間（hk の段に 当たっている間だけ。はなれたら消す）
+    var jw = 0, ps = 0, hp = 0, hk = '', DN = { w: 0, j: 0, t: 0, h: 0 };                    // DN＝ほったわけ（歩いて・とんで・たたいて）と、もう1回とんだ数（点検用）
     function dan(dt) {
       var q = A.player, new1 = A.pad.jump && !jp, b; jw = new1 ? 0.8 : Math.max(0, jw - dt); hp = Math.max(0, hp - dt);
-      if (deep !== 1 || $('.tc-ov')) { jw = ps = hp = 0; return; } b = Math.hypot(A.pad.x, A.pad.y) > 0.15 && bump(); if (!b) { ps = 0; return; } if (hp > 0 && q.on) { hp = 0; DN.h++; q.hop(11.2); return; } ps = q.on ? ps + dt : 0;
-      if ((jw > 0 || ps > 0.35) && head(b)) { DN[jw > 0 ? 'j' : 'w']++; if (jw > 0 && !new1) hp = 0.8; jw = ps = 0; }
+      if (deep !== 1 || $('.tc-ov')) { jw = ps = hp = 0; return; } b = Math.hypot(A.pad.x, A.pad.y) > 0.15 && bump(); if (!b) { ps = 0; if (q.on) hp = 0; return; } if (b.k !== hk && q.on) hp = 0; if (hp > 0 && q.on) { hp = 0; DN.h++; q.hop(11.2); return; } ps = q.on ? ps + dt : 0;
+      if ((jw > 0 || ps > 0.35) && head(b)) { DN[jw > 0 ? 'j' : 'w']++; if (jw > 0 && !new1) { hp = 0.8; hk = b.k; } jw = ps = 0; }
     }
     var jp = false, rare = 0, sw = 0, swT = 0, swR = null, swM = null, down1 = false, tapped = false;
     function strike(dt) {
@@ -566,7 +568,7 @@
     function frame(ms) { if (dead) return; raf = requestAnimationFrame(frame); var dt = last ? Math.min(0.05, (ms - last) / 1000) : 0.016; last = ms; if (!root.Tochi.hold) step(dt); }
     function heavy(dt) { slow = dt > 0.03 ? slow + 1 : Math.max(0, slow - 0.5); if (slow > 45 && lv < 2) { lv++; slow = 0; size(); } }   // 重い時は、細かさを下げる
     function step(dt) {
-      if (document.hidden || root.Clock && root.Clock.paused) return; handT = Math.max(0, handT - dt); if (AI) { if (AI.tick(dt, rest1())) { asked = true; return; } if (asked) { asked = false; if (!dead) { pal(); need = 2; } } } if (mate) follow(dt); V.flush(); if (V.tick(dt)) need = 2; if (deep === 2) { UI.tick(dt, !!A); if (A) need = 2; }
+      if (document.hidden || root.Clock && root.Clock.paused) return; handT = Math.max(0, handT - dt); if (AI) { if (AI.tick(dt, rest1())) { toiOn = true; return; } if (toiOn) { toiOn = false; if (!dead) { pal(); need = 2; } } } if (mate) follow(dt); V.flush(); if (V.tick(dt)) need = 2; if (deep === 2) { UI.tick(dt, !!A); if (A) need = 2; }
       if (A && busy && !sw && document.querySelector('body>.ov') && (rare = (rare + 1) % 6)) return;   // 問題やお知らせが上に出ている間は、うしろを たまにだけ描く（熱と電池のため）
       if (A) { if (!$('.tc-ov') && !busy) { A.pad.slow = deep !== 1 && !el.classList.contains('out'); A.step(dt); if (SO) { var ou = SO.out(A.player); if (ou !== el.classList.contains('out')) { el.classList.toggle('out', ou); A.o.settle = ou ? 0.7 : 0; } if (!deep) { SO.tick(dt, A.player, A.camera.position); if (UM) UM.tick(dt); if (UI) { UI.beam(A.player); var sw1 = !!UM && UM.on; tellT = Math.max(0, tellT - dt); UI.lead(A.player, sw1 ? !(SEA && SEA.blocks + SEA.kagu) : tellT > 0 && !SEA && !(NK && NK.room), dt, A.camera, !sw1); } } } if (deep === 2) { [root.TochiUmiie.OUT, root.TochiUmiie.BACK].forEach(function (d, i) { if (Math.hypot(A.player.x - d[0], A.player.z - d[1]) < 0.95 && A.player.y < 1.2) (i ? ashore : rise)(); }); } else if (deep) { stairs(dt); mdoor(); } else if (NK) enter(dt); strike(dt); } else if (SO && busy) SO.idle(dt, A.player); el.classList.toggle('aim', !!SO && !busy && (deep ? deep === 1 && !!face() : !!SO.hit(A.player))); swing(dt); doors(); indoor(dt); beside(); if (!deep && !(NK && NK.room)) life(dt); $('.tc-act').classList.toggle('go', !!spotT && spotT.k === 'umigo'); V.flush(); heavy(dt); A.draw(dt); need = 0; return; }
       if (held) { var v = K.d * dt * 0.7; if (held === 'ccw') K.a -= dt * 1.7; else if (held === 'cw') K.a += dt * 1.7; else if (held === 'plus') K.d = clamp(K.d * (1 - dt * 1.3), 7, 46); else if (held === 'minus') K.d = clamp(K.d * (1 + dt * 1.3), 7, 46); else pan(held === 'l' ? -v : held === 'r' ? v : 0, held === 'u' ? -v : held === 'd' ? v : 0); need = 2; }
