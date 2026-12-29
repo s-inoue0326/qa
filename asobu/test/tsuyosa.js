@@ -21,8 +21,14 @@ if (add) {
 R.monsters.forEach(function (m) {
   if (m.id[0] !== 'k') return; var s = m.st || {}, v = KEY.map(function (k) { return s[k]; });
   ok(m.name + ' 属性・得意・体格', R.types[m.type] && R.roles[m.role] && T.indexOf(m.tier) >= 0); ok(m.name + ' 能力の合計は5.00', Math.abs(v.reduce(function (a, b) { return a + b; }, 0) - 5) < 0.001); ok(m.name + ' 得意が1.12', s[m.role] === 1.12); ok(m.name + ' 幅は0.88〜1.12', v.every(function (y) { return y >= 0.88 && y <= 1.12; }));
-  var g = R.egg.list.filter(function (e) { return e.id === m.id; })[0]; ok(m.name + ' たまごの一覧と同じ属性', g && g.type === m.type); ok(m.name + ' 伝説の印', !!(g && g.legend) === (W.kind(m.id) === 'legend')); ok(m.name + ' だけの技', G.find(R.own.list, m.id) || G.find(R.fuse.list, m.id)); ok(m.name + ' 出る所が決まっている', W.homeOf(m.id) >= 0 || W.kind(m.id));
+  var g = R.egg.list.filter(function (e) { return e.id === m.id; })[0]; ok(m.name + ' たまごの一覧と同じ属性', g && g.type === m.type); ok(m.name + ' 伝説の印', !!(g && g.legend) === (W.kind(m.id) === 'legend')); ok(m.name + ' だけの技', G.find(R.own.list, m.id) || G.find(R.fuse.list, m.id)); ok(m.name + ' 出る所が決まっている', W.homeOf(m.id) >= 0 || W.kind(m.id) || g && g.gift);
 });
+// もらえる子：たまごにも出会いにも出ない。1回だけ仲間になる
+R.egg.list.filter(function (e) { return e.gift; }).forEach(function (e) {
+  var s = C.newSave(3), q = C.newSave(4), own = R.egg.list.filter(function (x) { return !x.gift && !x.legend; }).map(function (x) { return x.id; }); s.friend = 'p1'; s.friends = ['p1']; q.friends = own.slice(1); q.hero.egg = { all: 9, wait: 1, rev: 0, day: '', id: '', n: 0 };
+  ok(e.id + ' 仲間になる', C.morau(s, e.gift) === e.id && s.friends.indexOf(e.id) === 1 && s.news.length === 1 && C.friendStats(s, e.id).hp > 0); ok(e.id + ' 1回だけ', C.morau(s, e.gift) === '' && s.friends.length === 2 && s.news.length === 1);
+  ok(e.id + ' たまごから出ない', C.T.eggChoice(q.hero, q.friends).every(function (x) { return x.id !== e.id; }) && C.T.eggLeft(q.hero, own) <= 0); ok(e.id + ' 草むらに出ない', W.homeOf(e.id) < 0);
+}); ok('知らない言葉では何も起きない', C.morau(C.newSave(5), 'xx') === '');
 // 章ごと：数・属性・得意・体格のかたより、小さい子から大きい子の順
 for (c = 1; c <= 10; c++) {
   h = here(c); N = h.length; t = count(h, 'type'); r = count(h, 'role'); b = count(h, 'tier'); var all = D.home[c].length, full = N === all, top = Object.keys(t).sort(function (a, z) { return t[z] - t[a]; })[0];

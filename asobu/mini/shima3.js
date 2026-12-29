@@ -46,7 +46,7 @@
 
     // ---------------- 空とぶ恐竜：せなかに のって、空の先の島へ ----------------
     function tobu(w) {
-      var f = w.pf = A.lift(w, { m: P.ptera, r: 1.25, h: X.small ? 1.6 : 1.35, v: 0.46, at: function (u) { var e = (1 - Math.max(-1, Math.min(1, 1.45 * Math.cos(u)))) / 2; return [-17.9 - e * 9.1, 1.75 + e * 4.2, -13]; } }); f.w1 = X.mesh(P.hane); f.w2 = X.mesh(P.hane); f.w1.position.set(1.1, -0.12, 0); f.w2.position.set(-1.1, -0.12, 0); f.w2.scale.x = -1; f.w2.traverse(function (m) { if (m.isMesh) m.material = back; }); f.m.add(f.w1, f.w2); f.m.rotation.y = -Math.PI / 2; f.px = f.p[0];
+      var f = w.pf = A.lift(w, { m: P.ptera, r: 1.25, h: 1.35, easy: 1.6, v: 0.46, at: function (u) { var e = (1 - Math.max(-1, Math.min(1, 1.45 * Math.cos(u)))) / 2; return [-17.9 - e * 9.1, 1.75 + e * 4.2, -13]; } }); f.w1 = X.mesh(P.hane); f.w2 = X.mesh(P.hane); f.w1.position.set(1.1, -0.12, 0); f.w2.position.set(-1.1, -0.12, 0); f.w2.scale.x = -1; f.w2.traverse(function (m) { if (m.isMesh) m.material = back; }); f.m.add(f.w1, f.w2); f.m.rotation.y = -Math.PI / 2; f.px = f.p[0];
     }
     var back = A.keep(X.mat.clone()); back.side = T3.DoubleSide;
     function flap(dt, t) { var f = W.pf, d = f.p[0] - f.px, a = X.still ? 0.1 : Math.sin(t * 5) * 0.42; f.px = f.p[0]; f.w1.rotation.z = a; f.w2.rotation.z = -a; if (Math.abs(d) > 0.004) f.g = d < 0 ? -Math.PI / 2 : Math.PI / 2; if (f.g != null) f.m.rotation.y += (f.g - f.m.rotation.y) * (1 - Math.exp(-dt * 2.5)); }
