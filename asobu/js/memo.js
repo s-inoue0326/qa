@@ -34,9 +34,9 @@
     // 指の1本ごとに線を持つ（cur[指の番号]）。手のひらや ほかの指が先に触れていても、書いている指の線はいつでも引ける。
     // 前は1本だけを見ていたので、その1本の「はなした」が届かないと、ずっと書けなくなった（本人の指摘 2026-12-27）
     pad.addEventListener('pointerdown', function (e) {
-      e.preventDefault(); if (e.pointerType === 'pen') { if (!pen) lift(); pen = Date.now(); } else if (e.pointerType === 'touch' && penOn()) return;   // ペンで書いている間は、画面についた手を無視する
+      e.preventDefault(); if (root.MemoYubi) MemoYubi.down(); if (e.pointerType === 'pen') { if (!pen) lift(); pen = Date.now(); } else if (e.pointerType === 'touch' && penOn()) return;   // ペンで書いている間は、画面についた手を無視する
       if (e.isPrimary) { stop(null, e.pointerType); G = null; dead = {}; } if (G) { dead[e.pointerId] = 1; return; } tw++;   // 1本目の指が来た＝前の指は、もう全部はなれている。「はなした」が届かなかった線を しまう
-      stop(e.pointerId); if (!rub && M.l.length >= MAX) return; try { pad.setPointerCapture(e.pointerId); } catch (x) {} var p = at(e), c = cur[e.pointerId] = { l: [p], p: rub ? ring(p) : line([p]), t: Date.now(), k: e.pointerType, m: M, e: rub, n: 0, at: [e.clientX, e.clientY], from: [e.clientX, e.clientY] }; if (e.pointerType === 'touch' && Object.keys(cur).length > 1 && Math.max(e.width, e.height) > 90) { c.wide = 1; palm(c); }   // ほかの指が触れている時の、広い当たり
+      stop(e.pointerId); if (!rub && M.l.length >= MAX) return; try { pad.setPointerCapture(e.pointerId); } catch (x) {} var p = at(e), c = cur[e.pointerId] = { l: [p], p: rub ? ring(p) : line([p]), t: Date.now(), k: e.pointerType, m: M, e: rub, n: 0, at: [e.clientX, e.clientY], from: [e.clientX, e.clientY] }; Object.keys(cur).forEach(function (k) { if (cur[k] !== c && c.k === 'touch' && cur[k].k === 'touch') { c.mate = cur[k]; cur[k].mate = c; } }); if (e.pointerType === 'touch' && Object.keys(cur).length > 1 && Math.max(e.width, e.height) > 90) { c.wide = 1; palm(c); }   // ほかの指が触れている時の、広い当たり
     });
     pad.addEventListener('pointermove', function (e) {
       if (G) return pinch(e); var u = cur[e.pointerId]; if (!u) return; e.preventDefault(); u.at = [e.clientX, e.clientY]; if (two(u)) return; if (u.k === 'pen') pen = Date.now(); var c = e.getCoalescedEvents ? e.getCoalescedEvents() : []; (c.length ? c : [e]).forEach(function (v) { var p = at(v), z = u.l[u.l.length - 1]; if (Math.hypot(p[0] - z[0], p[1] - z[1]) > 2 / eye().z) u.l.push(p); }); if (u.e) { move(u); if (!u.palm && span(u) > 6) wipe(u); } else u.p.setAttribute('d', path(u.l));
@@ -53,11 +53,12 @@
   function lift() { Object.keys(cur).forEach(function (k) { cur[k].p.remove(); }); cur = {}; }
   // 線を書き終える。id が無ければ、触れている物を全部（kind＝指かペンか だけ）。手のひら、長く置いただけの点、途中で切れた点は残さない
   function stop(id, kind, cut) {
-    if (id != null) { delete dead[id]; if (G && G.id.indexOf(id) >= 0) { var ot = G.id[G.id[0] === id ? 1 : 0]; G = null; dead[ot] = 1; save(); } }
+    if (id != null) { delete dead[id]; if (G && G.id.indexOf(id) >= 0) { var ot = G.id[G.id[0] === id ? 1 : 0], v0 = G.v; G = null; dead[ot] = 1; save(); if (root.MemoYubi) MemoYubi.moved(v0, eye()); } }
     var n = 0; (id == null ? Object.keys(cur) : [id]).forEach(function (k) {
       var c = cur[k]; if (!c || kind && c.k !== kind) return; delete cur[k]; if (c.k === 'pen') pen = Date.now();
-      if (c.palm || c.m !== M || span(c) < 5 && (cut || Date.now() - c.t > 500)) c.p.remove(); else if (c.e) { c.p.remove(); wipe(c); n++; } else { past(); M.l.push(c.l); n++; }
-    }); if (n) { state(); near(); save(); dots(); if (root.Sasoi && Sasoi.wrote) Sasoi.wrote(); }
+      if (c.palm || c.m !== M || span(c) < 5 && (cut || Date.now() - c.t > 500)) c.p.remove(); else if (c.mate && far(c) > 10 && far(c.mate) > 10 && root.MemoYubi && MemoYubi.on) { c.p.remove(); MemoYubi.miss(); }   // 2本指の練習中に、2本を ばらばらに置いた時の線は残さない
+      else if (c.e) { c.p.remove(); wipe(c); n++; } else { past(); M.l.push(c.l); n++; }
+    }); if (n) { state(); near(); save(); dots(); if (root.MemoYubi) MemoYubi.wrote(); }
   }
   // 手や指が当たっただけの点を片づける（本人の写真 2026-12-28、点が6つ）。手が2.5秒止まった時に、40px 以内に線も点も無い点だけを消す。小数点・÷ の点・数えるために並べた点は残る。片づけた点は「1つ戻す」でも出てこない
   function dots() {
@@ -96,7 +97,7 @@
   function go(k) {
     if (!M || !M.w) return; stop(); G = null; var v = eye(), o = ppx(), w = o.r.width * o.k, h = o.r.height * o.k, z = k === 'b' ? v.z * 1.4 : k === 's' ? v.z / 1.4 : k === 'h' ? 1 : v.z; z = Math.max(ZMIN, Math.min(ZMAX, z)); if (Math.abs(z - 1) < 0.1) z = 1;
     var r = v.z / z, to = k === 'h' ? [0, 0] : k === 'd' ? [v.x, v.y + h * 0.6] : [v.x + w * (1 - r) / 2, v.y + h * (1 - r) / 2], me = ++tw, t0 = 0; if (k === 's' && z <= 1 && v.x < 1) to[0] = 0;
-    (function run(t) { if (me !== tw || !M) return; t0 = t0 || t; var p = Math.min(1, Math.max(0, (t - t0) / 180)); see(v.x + (to[0] - v.x) * p, v.y + (to[1] - v.y) * p, v.z + (z - v.z) * p); if (p < 1) requestAnimationFrame(run); else save(); })(performance.now());
+    (function run(t) { if (me !== tw || !M) return; t0 = t0 || t; var p = Math.min(1, Math.max(0, (t - t0) / 180)); see(v.x + (to[0] - v.x) * p, v.y + (to[1] - v.y) * p, v.z + (z - v.z) * p); if (p < 1) return requestAnimationFrame(run); save(); if (k !== 'h' && root.MemoYubi) MemoYubi.moved(v, eye()); })(performance.now());
   }
   // 2本指：ほぼ同時に置いた細い2本が、どちらも動いた時だけ。手のひら（先に置いてある・広い・じっとしている）では動かない
   function far(c) { return Math.hypot(c.at[0] - c.from[0], c.at[1] - c.from[1]); }
@@ -150,7 +151,7 @@
     if (!M.o && !tl) { if (L[1] >= b.bottom) { L[3] = Math.min(L[3], b.bottom + g + 68 * sc); L[2] = Math.min(L[2], b.right); } else if (L[3] <= b.top) L[2] = Math.min(L[2], b.right); else { L[3] = Math.min(L[3], b.bottom); if (L[0] >= b.right) L[2] = Math.min(L[2], b.right + g + 130 * sc); } }   // 閉じている時の鉛筆は、問題の箱のすぐそばに（画面のすみでは気づかない）
     document.documentElement.classList.toggle('mm-2', [].every.call(box.querySelectorAll('.g4.g3 button'), function (x) { return text(x).length < 7; }));   // 短い答えは、横向きの帯の中で2つずつ並べる（4択でも下が切れない）
     kotae(); fit(); kotae();
-    el.style.left = (L[0] - B.left) / sc + 'px'; el.style.top = (L[1] - B.top) / sc + 'px'; el.style.width = (L[2] - L[0]) / sc + 'px'; el.style.height = Math.max(62, (L[3] - L[1]) / sc) + 'px'; el.classList.toggle('tl', tl); el.classList.toggle('nr', L[2] - L[0] < 290); el.classList.toggle('see', !!document.querySelector('.snf:not(.no)')); size(); if (root.Sasoi) Sasoi.look(el, M, box);   // 使い方のさそい（memo_sasoi.js）
+    el.style.left = (L[0] - B.left) / sc + 'px'; el.style.top = (L[1] - B.top) / sc + 'px'; el.style.width = (L[2] - L[0]) / sc + 'px'; el.style.height = Math.max(62, (L[3] - L[1]) / sc) + 'px'; el.classList.toggle('tl', tl); el.classList.toggle('nr', L[2] - L[0] < 290); el.classList.toggle('see', !!document.querySelector('.snf:not(.no)')); size(); if (root.Sasoi) Sasoi.look(el, M, box); if (root.MemoYubi) MemoYubi.look(el, M);   // 使い方のさそい（memo_sasoi.js）と、2本指の見本（memo_yubi.js）
   }
   function text(e) { var c = e.cloneNode(true); [].forEach.call(c.querySelectorAll('rt,rp'), function (r) { r.remove(); }); return c.textContent.trim(); }
   function find() {
@@ -163,13 +164,13 @@
     wait = false; var f = find();
     if (f && root.Tochu && (f.done || f.b && f.b.querySelector('.rc-ans .ok,.mi-ans .ok') && !f.b.querySelector('.ng'))) { if (M && M.k) Tochu.del('memo'); gone = M && M.k; }   // 解けた問題の線は残さない（戦いでは、正解すると問題の文が「正解！」に替わる）
     if (f && f.done) { if (M && M.k) { M = null; save(); } f = null; }
-    if (!f) { kotae(); if (now) { stop(); now = null; if (root.Sasoi) Sasoi.look(el, null); el.classList.remove('s'); document.documentElement.classList.remove('mm-on'); if (ro) ro.disconnect(); } return; }
+    if (!f) { kotae(); if (now) { stop(); now = null; if (root.Sasoi) Sasoi.look(el, null); if (root.MemoYubi) MemoYubi.look(el, null); el.classList.remove('s'); document.documentElement.classList.remove('mm-on'); if (ro) ro.disconnect(); } return; }
     if (!el) build();
     if (!M || M.k !== f.t) { var was = M && M.o; gone = ''; M = held && held.k === f.t ? held : back(f.t) || { k: f.t, w: 0, h: 0, l: [], o: !!was }; held = null; ink.innerHTML = ''; H = []; tool(false); save(); }   // 次の問題では白い紙に。開いたままなら、開いておく
     if (now !== f.e || box !== f.b) { now = f.e; box = f.b; if (root.ResizeObserver) { if (ro) ro.disconnect(); ro = new ResizeObserver(function () { place(); }); ro.observe(box); } }
     el.classList.add('s'); open(); draw();
   }
   function soon() { if (!wait) { wait = true; requestAnimationFrame(look); } }
-  var API = root.Memo = { keep: null, wrote: wrote, back: function (m) { held = m && m.k && m.l ? m : null; M = null; if (held) soon(); }, clear: function () { held = M = null; }, open: function (v) { if (!M || M.o === v) return; M.o = v; tool(false); open(); save(); }, get now() { return M; } };
+  var API = root.Memo = { keep: null, wrote: wrote, home: function () { go('h'); }, back: function (m) { held = m && m.k && m.l ? m : null; M = null; if (held) soon(); }, clear: function () { held = M = null; }, open: function (v) { if (!M || M.o === v) return; M.o = v; tool(false); open(); save(); }, get now() { return M; } };
   document.addEventListener('DOMContentLoaded', function () { new MutationObserver(function (l) { if (!el || l.some(function (r) { return !el.contains(r.target); })) soon(); }).observe(document.body, { childList: true, subtree: true }); addEventListener('resize', function () { if (now) place(); else kotae(); }); new MutationObserver(function () { if (now) place(); }).observe(document.body, { attributes: true, attributeFilter: ['style'] }); });   // 体のずれ（kakudai.js）が変わった時も、置き直す
 })(window);
