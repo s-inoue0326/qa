@@ -3,7 +3,7 @@
 //   一覧の1枚 = { pic: 絵の名前（img/story/<pic>.webp、1000×800）, say: [文…], bgm: 曲, se: 音（無くてもよい）, hi: 1＝いなずまで光る }
 //   場面を足す時は、絵を img/story/ に置いて、一覧に1つ足すだけ
 // 動く絵のお話（伝説の旅。town.json の tale の e）：pic の代わりに
-//   bg: 背景（img/ からの名前。無ければ星空）, dk: 1＝夜の暗さ, ac: [{ i: 絵 か t: 字 か slot: 取りもどした数, x・y: まん中の場所（場面の幅・高さの％）, w: 幅（％）, fx・fy: 出てくる所（ここから x・y へ動く）, d: 何秒かけて, dl: 何秒後に, fl: 1＝左右を逆に, sk: 1＝ふるえる, up: 1＝ふわふわ }]
+//   bg: 背景（img/ からの名前。無ければ星空）, dk: 1＝夜の暗さ, ac: [{ i: 絵 か t: 字 か slot: 取りもどした数, x・y: まん中の場所（場面の幅・高さの％）, w: 幅（％）, fx・fy: 出てくる所（ここから x・y へ動く）, d: 何秒かけて, dl: 何秒後に, fl: 1＝左右を逆に, sk: 1＝ふるえる, up: 1＝ふわふわ, n: こまの数（横に n こま並べた絵。くるくる動く） }]
 // Story.play(一覧, { tag: 'den' 言い伝え・'hon' 本当の話, land: { n: 国の名前, i: 絵, p: 絵の中の場所 }, voice: 1 }) … どこの国の、昔話か本当の話かを、左上の札と はじめの声で知らせる。voice＝すぐ読む
 (function (root) {
   'use strict';
@@ -14,12 +14,13 @@
   function part(a) {
     var at = 'left:' + a.x + '%;top:' + a.y + '%;width:' + a.w + '%';
     if (a.slot != null) { for (var h = '', k = 1; k <= 10; k++) h += '<i class="' + (k <= a.slot ? 'on' : k === a.slot + 1 ? 'nx1' : '') + '"><img src="img/ko_d' + k + '.webp" alt=""></i>'; return '<div class="sac slt" style="' + at + '">' + h + '</div>'; }
+    if (a.n) return '<div class="sac" style="' + at + '"><i class="sfr" style="background-image:url(' + pic(a.i) + ')"></i></div>';
     return a.t ? '<b class="sac stx" style="' + at + '">' + a.t + '</b>' : '<div class="sac" style="' + at + '"><img src="' + pic(a.i) + '" alt=""' + (a.fl ? ' style="transform:scaleX(-1)"' : '') + '></div>';
   }
   function move(e, a) {
     var W = e.parentNode.clientWidth / 100, H = e.parentNode.clientHeight / 100, c = 'translate(-50%,-50%)';
     if (a.fx != null || a.fy != null) { var dx = ((a.fx == null ? a.x : a.fx) - a.x) * W, dy = ((a.fy == null ? a.y : a.fy) - a.y) * H, up = a.arc ? a.arc * H : 0; e.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px) ' + c }, { transform: 'translate(' + dx / 2 + 'px,' + (dy / 2 - up) + 'px) ' + c, offset: 0.5 }, { transform: c }], { duration: (a.d || 1.2) * 1000, delay: (a.dl || 0) * 1000, easing: a.arc ? 'linear' : 'ease-out', fill: 'backwards' }); }
-    var g = e.firstElementChild || e; if (a.up) g.animate([{ translate: '0 0' }, { translate: '0 -6%' }, { translate: '0 0' }], { duration: 2600, iterations: 8, easing: 'ease-in-out' }); if (a.sk) g.animate([{ rotate: '0deg' }, { rotate: '-5deg' }, { rotate: '5deg' }, { rotate: '0deg' }], { duration: 420, delay: (a.sk === 1 ? 0.8 : a.sk) * 1000, iterations: 5 });
+    var g = e.firstElementChild || e; if (a.n) g.animate([{ backgroundPositionX: '0%' }, { backgroundPositionX: a.n / (a.n - 1) * 100 + '%' }], { duration: a.n * 125, iterations: Infinity, easing: 'steps(' + a.n + ')' }); if (a.up) g.animate([{ translate: '0 0' }, { translate: '0 -6%' }, { translate: '0 0' }], { duration: 2600, iterations: 8, easing: 'ease-in-out' }); if (a.sk) g.animate([{ rotate: '0deg' }, { rotate: '-5deg' }, { rotate: '5deg' }, { rotate: '0deg' }], { duration: 420, delay: (a.sk === 1 ? 0.8 : a.sk) * 1000, iterations: 5 });
   }
   root.Story = {
     play: function (list, o) {
