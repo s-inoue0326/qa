@@ -17,7 +17,7 @@
   root.ShuOya = X;
 
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  var box, O, V = null, sel = '', sub = 'dad', edit = false, busy = false, off = false, on = {}, pic = '', M = null, ART = null, was = '', no = 0, day = '', err = '', top = '', stop = false, miss = false, dt = false;
+  var box, O, V = null, sel = '', sub = 'dad', edit = false, busy = false, off = false, on = {}, pic = '', M = null, ART = null, was = '', no = 0, day = '', dat = 0, dvt = '', ask = '', err = '', top = '', stop = false, miss = false, dt = false;
   function mem() { try { var o = JSON.parse(localStorage.getItem(KEY)); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
   function list(k) { var a = (k === 'dad2' ? DAD : KID).map(function (t) { return [t, ic(t)]; }), p = V && V.p[k]; return [].concat(mem()[k === 'dad2' ? 'd' : 'k'] || [], p ? p.c : [], a).filter(function (x, i, l) { return l.findIndex(function (y) { return y[0] === x[0]; }) === i; }); }
   function keep(k, h) { var m = mem(), f = k === 'dad2' ? 'd' : 'k'; m[f] = [h].concat((m[f] || []).filter(function (x) { return x[0] !== h[0]; })).slice(0, 8); try { localStorage.setItem(KEY, JSON.stringify(m)); } catch (e) { } }
@@ -25,15 +25,15 @@
   function kids() { return O.kids(); }
   function name() { var k = kids().filter(function (x) { return x.key === sel; })[0]; return k ? k.label : 'お父さん'; }
   var SM = [['o', '✓', 'できた'], ['t', '🤝', 'いっしょに'], ['r', '⛱️', '休み'], ['m', '…', 'まだ']], VO = { i: '🤝 いっしょに やろう', g: '👏 がんばったね', a: '💛 ありがとう', m: '📣 もうちょっと！' }, WH = ['おきたら', 'かえったら', 'ばんごはんの後', '寝る前'];
-  // どの日の分を付けるか。15時までは、ゆうべの分（夜の習慣が多いので）。押して変えたら、その日のまま
-  function dy() { return day === V.t || day === before(V.t) ? day : new Date().getHours() < 15 ? before(V.t) : V.t; }
+  // どの日の分を付けるか。15時までは、ゆうべの分（夜の習慣が多いので）。押して変えた日は10分だけ覚える（次の日に、前の日の分を取り消さないように）
+  function dy() { if (Date.now() - dat > 600000 || dvt !== V.t) day = ''; return day ? day : new Date().getHours() < 15 ? before(V.t) : V.t; }
   function st(p, d) { return p.st ? p.st[d === V.t ? 0 : 1] : p.on.indexOf(d) >= 0 ? 'o' : ''; }
   function who(i) { var k = kids().filter(function (x) { return x.key === i; })[0]; return k ? k.label : i === 'dad' || i === 'dad2' ? 'お父さん' : i === 'oya' ? 'おうちの人' : '家族'; }
   // 家族の一覧。1人1行、押すだけ。もう一度押すと取り消し
   function today() {
     var d = dy(), l = kids().map(function (k) { return k.key; }).concat('dad2').filter(function (k) { return V.p[k] && V.p[k].h; }), D = V.p.dad && V.row && V.row.filter(function (x) { return x.i === 'dad'; })[0], f = V.fam; if (!l.length && !D) return '';
     return '<div class="shq"><div class="r2 shs">' + [[before(V.t), 'ゆうべ（きのう）'], [V.t, '今日']].map(function (x) { return '<button data-day="' + x[0] + '" aria-pressed="' + (d === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>'
-      + l.map(function (k) { var p = V.p[k], z = st(p, d), sent = (V.vo || []).some(function (x) { return x[1] === 'oya' && x[2] === k && x[4] === V.t; }); return '<div class="shr"><div class="shw1"><i>' + esc(p.h[1]) + '</i><b>' + esc(who(k)) + '</b><small>' + esc(p.h[0]) + '</small></div><div class="shm4">' + SM.map(function (m) { return '<button data-v="' + m[0] + '" data-p="' + esc(k) + '" class="v' + m[0] + '" aria-pressed="' + (z === m[0]) + '"><i>' + m[1] + '</i>' + m[2] + '</button>'; }).join('') + '</div>' + (z === 'm' && k !== 'dad2' ? '<button class="shy" data-y="' + esc(k) + '"' + (sent ? ' disabled>📣 今日は もう送りました' : '>📣「もうちょっと！」を送る') + '</button>' : '') + '</div>'; }).join('')
+      + l.map(function (k) { var p = V.p[k], z = st(p, d), sent = (V.vo || []).some(function (x) { return x[1] === 'oya' && x[2] === k && x[4] === V.t; }); return '<div class="shr"><div class="shw1"><i>' + esc(p.h[1]) + '</i><b>' + esc(who(k)) + '</b><small>' + esc(p.h[0]) + '</small>' + (z === 'm' && k !== 'dad2' ? '<button class="shy" data-y="' + esc(k) + '"' + (sent ? ' disabled>📣 送りました' : ask === k ? '>もう一度押すと送る' : '>📣 もうちょっと！') + '</button>' : '') + '</div><div class="shm4">' + SM.map(function (m) { return '<button data-v="' + m[0] + '" data-p="' + esc(k) + '" class="v' + m[0] + '" aria-pressed="' + (z === m[0]) + '"><i>' + m[1] + '</i>' + m[2] + '</button>'; }).join('') + '</div></div>'; }).join('')
       + (D ? '<div class="shr"><div class="shw1"><i>📖</i><b>お父さん</b><small>勉強は自動で付きます。ゆうべ：' + ({ o: 'できた ✓', r: '休み', m: 'まだ' }[D.s] || '記録待ち') + '</small></div></div>' : '')
       + (f ? '<p class="shk">家族で建てている建物：' + Math.round(f.p * 100) + '%' + (f.n ? '（完成 ' + f.n + 'つ）' : '') + '</p>' : '') + voices() + '</div>';
   }
@@ -81,12 +81,14 @@
   async function send(fn, x) { if (busy) return; busy = true; no++; box.classList.add('wait'); if (navigator.vibrate) navigator.vibrate(20); try { V = await O.call(fn, [x]); edit = stop = false; on = {}; pic = ''; err = ''; } catch (e) { console.error(e); err = /BUSY/.test(e && e.message) ? '混み合っていて、送れていません。もう一度押してください。' : '送れていません。スマホの電波を確かめて、もう一度押してください。'; } busy = false; box.classList.remove('wait'); was = ''; draw(); if (root.Rimo && Rimo.draw) Rimo.draw(); }
   function tap(e) {
     var b = e.target.closest('button'), s = b && b.dataset, k = pid(); if (!b || busy) return; if (b.closest('form')) return;
-    if (s.r) { sel = s.r; sub = 'dad'; edit = stop = false; err = ''; on = {}; pic = ''; was = ''; } else if (s.s) { sub = s.s; edit = false; on = {}; } else if (s.day) { day = s.day; if (root.Rimo) Rimo.draw(); } else if (s.v) return mark(s.p, s.v === st(V.p[s.p], dy()) ? '' : s.v); else if (s.y) return mark(s.y, 'm', 1); else if (s.b) return send('shSet', { pid: 'dad', k: s.b });
+    if (s.r) { sel = s.r; sub = 'dad'; edit = stop = false; err = ''; on = {}; pic = ''; was = ''; } else if (s.s) { sub = s.s; edit = false; on = {}; } else if (s.day) { day = s.day; dat = Date.now(); dvt = V.t; ask = ''; if (root.Rimo) Rimo.draw(); } else if (s.v) return ask = '', mark(s.p, s.v === st(V.p[s.p], dy()) ? '' : s.v); else if (s.y) { if (ask !== s.y) { ask = s.y; return draw(); } ask = ''; return mark(s.y, 'm', 1); } else if (s.b) return send('shSet', { pid: 'dad', k: s.b });
     else if (s.e) { edit = s.e === '1'; stop = false; err = ''; on = {}; if (edit && V.p[k] && !V.p[k].h) V.p[k].c.forEach(function (c) { on[c[0]] = 1; }); } else if (s.i) { pic = pic === s.i ? '' : s.i; [].forEach.call(box.querySelectorAll('.shi button'), function (x) { x.setAttribute('aria-pressed', String(x.dataset.i === pic)); }); return; }
     else { var f = sel === 'dad' ? 'dad2' : k, l = list(f); if (s.c) { var t = l[s.c][0], v = !on[t]; if (f === 'dad2') on = {}; if (!v) delete on[t]; else if (Object.keys(on).length < 6) on[t] = 1; } if (s.go) { var c = l.filter(function (x) { return on[x[0]]; }); if (c.some(function (x, i) { return c.some(function (y, j) { return j < i && y[1] === x[1]; }); })) { err = '同じ絵の候補があります。お子さんは絵で選ぶので、絵を選んでから、同じ言葉をもう一度書いて足してください。'; return draw(); } return send('shSet', { pid: f, c: c }).then(function () { if (f === 'dad2') sub = 'dad2'; draw(); }); } if (s.stop && !stop) { stop = true; return draw(); } if (s.stop) return send('shSet', { pid: f, c: [] }).then(function () { sub = 'dad'; draw(); }); }
     draw();
   }
-  function mark(k, v, call) { return send('shDo', { pid: k, day: dy(), v: v, on: v === 'o' || v === 't' ? 1 : 0, call: call || 0 }); }
+  // 開いたままで日付が変わっていたら、先に読み直す（きのうの日付に「今日」と付けないように）
+  function late() { return V && new Date(Date.now() + 324e5).toISOString().slice(0, 10) !== V.t; }
+  async function mark(k, v, call) { if (late()) { await look(); err = '日付が変わったので、読み直しました。もう一度押してください。'; was = ''; return draw(); } return send('shDo', { pid: k, day: dy(), v: v, on: v === 'o' || v === 't' ? 1 : 0, call: call || 0 }); }
   function add(e) { e.preventDefault(); var i = box.querySelector('#shin'), t = clean(i.value), f = sel === 'dad' ? 'dad2' : pid(); if (!t) return; keep(f, [t, pic || ic(t)]); if (f === 'dad2') on = {}; if (Object.keys(on).length < 6) on[t] = 1; i.value = ''; i.blur(); pic = ''; was = ''; draw(); }
   // 中継がまだ新しくない時は、何も出さない。見に行っている間に「できた」を押したら、見に行った方の返事を捨てる（no）
   async function look() { if (busy || off || document.hidden || document.getElementById('top').hidden && V) return; var me = ++no; try { var v = await O.call('shSee', []); if (me !== no) return; V = v; miss = false; } catch (e) { miss = true; if (/使えない|KEY_NG|NG_FN/.test(e && e.message)) { off = true; box.hidden = true; } } draw(); if (root.Rimo && Rimo.draw) Rimo.draw(); }
