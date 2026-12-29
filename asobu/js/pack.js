@@ -23,11 +23,13 @@
   function page(t) { var m = String(t == null ? '' : t).normalize('NFKC').replace(/[〜~–—ー−・,]/g, '-').match(/^\s*[pP]?\.?\s*(\d{1,3})(?:\s*-\s*(\d{1,3}))?\s*$/); return m ? m[1] + (m[2] ? '-' + m[2] : '') : ''; }
   // 問いの文の直し。答えがいくつもある問いは「どれ？」と聞く（選ぶ物の中では1つ。quiz.js の many）。日本の字でない「计」が混じる事がある
   function naosu(x) { x = x.map(function (t) { return t.replace(/计/g, '計'); }); var Q = Qz(); if (Q && Q.many && Q.many(x[0]) && !/どれ|どっち|どちら|えら|選/.test(x[0])) x[0] = x[0].replace(/([はを])\s*[？?]\s*$/, '$1 どれ？'); return x; }
+  // 教科 ka と話題 tan（中継が付ける。前の紙・古い中継には無い）。似た内容の島への案内に使う
+  var KA = ['kokugo', 'sansu', 'rika', 'shakai', 'seikatsu', 'eigo'], TAN = ['kigou', 'todofuken', 'sekai', 'shokubutsu', 'hoshi', 'kazan'];
   // 読んだ物から、使える問題だけを残す。問題の番号 i は、もとの並びのまま（記録とずれないように）
   function clean(j) {
     var seen = {}; if (!j || j.v !== 1 || !Array.isArray(j.packs)) return null;
     return j.packs.filter(function (p) { var ok = p && OUT.indexOf(p.id) < 0 && /^(p\d{6}[a-z]|t\d{6}[0-9a-f]{6})$/.test(p.id) && !seen[p.id] && /^\d{4}-\d\d-\d\d$/.test(p.d) && p.g >= 1 && p.g <= 6 && typeof p.t === 'string' && p.t && !/[<>]/.test(p.t) && Array.isArray(p.q); if (ok) seen[p.id] = 1; return ok; })
-      .map(function (p) { var o = { id: p.id, d: p.d, g: p.g, t: p.t, w: !!p.w, n: +p.n || 0, q: p.q.map(function (x) { return why(x) ? null : naosu(x); }) }, b = book(p.bk), g = page(p.pg); if (Array.isArray(p.e) && p.e.length === p.q.length) o.e = p.e.map(function (t) { return typeof t === 'string' && !/[<>]/.test(t) && len(t) <= LONG.a ? t.trim() : ''; }); if (b) o.bk = b; if (g) o.pg = g; if (Array.isArray(p.m) && p.m.length === p.q.length) o.m = p.m.map(function (t) { return typeof t === 'string' ? t.replace(/[<>]/g, '').slice(0, 12) : ''; }); return o; }).filter(function (p) { return p.q.some(Boolean); });
+      .map(function (p) { var o = { id: p.id, d: p.d, g: p.g, t: p.t, w: !!p.w, n: +p.n || 0, q: p.q.map(function (x) { return why(x) ? null : naosu(x); }) }, b = book(p.bk), g = page(p.pg); if (Array.isArray(p.e) && p.e.length === p.q.length) o.e = p.e.map(function (t) { return typeof t === 'string' && !/[<>]/.test(t) && len(t) <= LONG.a ? t.trim() : ''; }); if (b) o.bk = b; if (g) o.pg = g; if (KA.indexOf(p.ka) >= 0) o.ka = p.ka; if (TAN.indexOf(p.tan) >= 0) o.tan = p.tan; if (Array.isArray(p.m) && p.m.length === p.q.length) o.m = p.m.map(function (t) { return typeof t === 'string' ? t.replace(/[<>]/g, '').slice(0, 12) : ''; }); return o; }).filter(function (p) { return p.q.some(Boolean); });
   }
   // 「37 ＋ 48 は？」の形なら、計算して答えを確かめる。確かめられない形は null
   function calc(x) {
