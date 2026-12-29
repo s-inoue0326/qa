@@ -12,7 +12,7 @@
     // 行って帰るまでで 1つの約束。とちゅうで失敗しても、かならず 家へもどす
     function trip(kind, land, ctx) {
       if (busy) return Promise.resolve(false); busy = true; var t0;
-      return noru(kind, land, ctx).then(function () { return new Promise(function (ok) { t0 = now(); d.n[land] = (d.n[land] || 0) + 1; if (o.save) o.save(); W = land; root.Tochi.now.tabi(land, { onHome: ok }); }); })
+      return noru(kind, land, ctx).then(function () { return new Promise(function (ok) { t0 = now(); d.n[land] = (d.n[land] || 0) + 1; if (o.save) o.save(); W = land; if (root.TochiTabi) root.TochiTabi.LAND[land].no = d.n[land]; root.Tochi.now.tabi(land, { onHome: ok }); }); })
         .then(function () { add(land, (now() - t0) / 1000); t0 = null; return noru(kind, 'ie', ctx); })
         .then(function () { return true; }, function (e) { if (root.console) root.console.error(e); return false; }).then(function (r) { if (t0) add(land, (now() - t0) / 1000); var L = W; W = null; return Promise.resolve(L && root.Tochi.now && root.Tochi.now.tabi(null)).then(function () { busy = false; return r; }); });   // 家に着くまで待つ（待たないと、家の側が もう一度もどそうとする）
     }

@@ -15,6 +15,7 @@
   }
   LAND.tochigi = {
     id: 'tochigi', n: '栃木県《とちぎけん》・大谷《おおや》', at: [15.5, B, 25.5, 0], back: [15.5, 29.5, 1.3], ore: 'oya', per: 20, n1: 6, gift: { k: 'oya', n: 10 }, cave: true, keep: true,
+    HANASI: ['ここは 栃木県《とちぎけん》の 大谷《おおや》。<br>人《ひと》が 石《いし》を 切《き》って できた、<br>大《おお》きな 地下《ちか》の 部屋《へや》だよ。', '大谷石《おおやいし》は やわらかくて、<br>けずりやすい 石《いし》だよ。', '大谷石《おおやいし》は、石《いし》の くらや<br>へいに つかわれて きたよ。'],
     oreAt: [[8, B + 1, 24], [10, B + 1, 21], [10, B + 1, 26], [13, B + 1, 4], [18, B + 1, 4], [20, B + 1, 21]],   // 石切り場の面（どれも 手前が あいている）
     tick: function (dt, ctx) { kikai(this, dt, ctx); }, onOre: function (ctx, p) { this.go = { p: p, t: 0 }; if (ctx.snd) ctx.snd('put'); }, close: function () { end(this); },
     fill: function (W, C) {
@@ -36,7 +37,7 @@
   var TREE = []; for (var tz = 3; tz <= 19; tz += 4) for (var tx = 3; tx <= 28; tx += 5) if (!(tx > 12 && tx < 19 && tz > 14)) TREE.push([tx, tz]);
   function river(z) { return 24 + Math.round(Math.sin(z * 0.35) * 1.4); }
   LAND.tai = {
-    id: 'tai', n: 'タイ', at: [15.5, B, 26.5, 0], back: [15.5, 30.2, 1.3], ore: 'gomu', per: 10, n1: 6, gift: { k: 'gomu', n: 5 }, cave: false, keep: true, sky: '#8fdcff', TREE: TREE,
+    id: 'tai', n: 'タイ', at: [15.5, B, 26.5, 0], back: [15.5, 30.2, 1.3], ore: 'gomu', per: 10, n1: 6, gift: { k: 'gomu', n: 5 }, cave: false, keep: true, HANASI: ['ゴムの 木《き》の みきに きずを つけると、<br>白《しろ》い しるが 出《で》るよ。', '白《しろ》い しるを かためると、<br>のびて はねる ゴムに なるよ。', 'タイは、ゴムの 木《き》から とれる ゴムを<br>世界《せかい》で いちばん 多《おお》く 作《つく》る 国《くに》だよ。'], sky: '#8fdcff', TREE: TREE,
     oreAt: [23, 24, 18, 21, 13, 16].map(function (i) { return [TREE[i][0], B + 1, TREE[i][1]]; }),   // ゴムの木のみき（手のとどく高さ。手前の2本は 着いた所から見える）
     tick: function (dt, ctx) { siru(this, dt, ctx); }, onOre: function (ctx, p) { this.go = { p: p, t: 0 }; if (ctx.snd) ctx.snd('put'); }, close: function () { end(this); },
     fill: function (W, C) {
@@ -59,8 +60,9 @@
   function end(L) { if (!L.o) return; if (L.o.g.parent) L.o.g.parent.remove(L.o.g); (L.o.w || []).forEach(function (q) { if (q.g.parent) q.g.parent.remove(q.g); }); L.o.own.forEach(function (x) { x.dispose(); }); L.o = L.go = null; }
   function front(W, p) { var d = [[0, 1], [1, 0], [-1, 0], [0, -1]].filter(function (d) { return !W.id(p[0] + d[0], p[1], p[2] + d[1]) && !W.id(p[0] + d[0] * 2, p[1], p[2] + d[1] * 2); })[0]; return d || [0, 1]; }   // 手前の あいている向き
   // 光る わく：まだ取っていない所の 手前の面に。取ったら消える
+  // 着いて少ししたら、その土地の話を1つだけ（行くたびに 次の話。L.no＝何回目か、tabi_go.js が入れる）
   function waku(L, dt, ctx) {
-    var o = L.o, Y = root.Tochi && root.Tochi.now && root.Tochi.now.yuku; o.t = (o.t || 0) + dt; if (!o.w) { o.w = []; o.wm = new ctx.T3.MeshBasicMaterial({ color: '#ffe14d' }); o.own.push(o.wm); L.oreAt.forEach(function (p) { var f = front(ctx.W, p), g = new ctx.T3.Group(); [[0, 0.46, 1.04, 0.1], [0, -0.46, 1.04, 0.1], [0.47, 0, 0.1, 0.86], [-0.47, 0, 0.1, 0.86]].forEach(function (b) { var e = new ctx.T3.Mesh(o.b, o.wm); e.position.set(b[0], b[1], 0); e.scale.set(b[2], b[3], 0.09); g.add(e); }); g.position.set(p[0] + 0.5 + f[0] * 0.53, p[1] + 0.5, p[2] + 0.5 + f[1] * 0.53); g.rotation.y = Math.atan2(f[0], f[1]); ctx.scene.add(g); o.w.push({ g: g, p: p }); }); }
+    var o = L.o; if (!o.han && (o.t || 0) > 6.5) { o.han = 1; var h = L.HANASI[((L.no || 1) - 1) % L.HANASI.length]; if (ctx.msg) ctx.msg(h, 6); if (ctx.small && ctx.say) ctx.say(h.replace(/<br>/g, '')); } var Y = root.Tochi && root.Tochi.now && root.Tochi.now.yuku; o.t = (o.t || 0) + dt; if (!o.w) { o.w = []; o.wm = new ctx.T3.MeshBasicMaterial({ color: '#ffe14d' }); o.own.push(o.wm); L.oreAt.forEach(function (p) { var f = front(ctx.W, p), g = new ctx.T3.Group(); [[0, 0.46, 1.04, 0.1], [0, -0.46, 1.04, 0.1], [0.47, 0, 0.1, 0.86], [-0.47, 0, 0.1, 0.86]].forEach(function (b) { var e = new ctx.T3.Mesh(o.b, o.wm); e.position.set(b[0], b[1], 0); e.scale.set(b[2], b[3], 0.09); g.add(e); }); g.position.set(p[0] + 0.5 + f[0] * 0.53, p[1] + 0.5, p[2] + 0.5 + f[1] * 0.53); g.rotation.y = Math.atan2(f[0], f[1]); ctx.scene.add(g); o.w.push({ g: g, p: p }); }); }
     var u = ctx.still ? 0.5 : 0.5 + Math.sin(o.t * 4) * 0.5; o.wm.color.setRGB(1, 0.72 + u * 0.28, 0.1 + u * 0.55); o.w.forEach(function (q) { q.g.visible = !Y || !!Y.gem(q.p[0], q.p[1], q.p[2]); });
   }
   function kikai(L, dt, ctx) {
