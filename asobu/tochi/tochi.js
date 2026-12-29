@@ -333,20 +333,21 @@
     function bump() {
       var q = A.player, w = root.Aruku3D.B.w, m = A.cam.dir(A.pad.x, A.pad.y), L = Math.hypot(m.x, m.z) || 1, y = Math.floor(q.y + 0.1), out = null, T = function (x, z, k) { return W.solidAt(x, y + k, z); };
       [[Math.sign(m.x), 0, Math.abs(m.x)], [0, Math.sign(m.z), Math.abs(m.z)]].sort(function (a, b) { return b[2] - a[2]; }).some(function (d) {
-        if (d[2] / L < 0.5) return false; var c = d[0] ? q.x : q.z, s = d[0] || d[1], f = Math.floor(c + s * (w + 0.12)); if (f === Math.floor(c + s * (w - 0.001))) return false;
-        var l = cols(d[0] ? q.z : q.x).map(function (k) { return d[0] ? [f, k] : [k, f]; }); if (!l.some(function (k) { return T(k[0], k[1], 0); }) || l.some(function (k) { return T(k[0], k[1], 1); })) return false; out = { d: d, l: l }; return true;
+        /* ななめ：進む向きの半分より弱い時は、強い方の向きが 壁でふさがっていて、こちらへしか進めない時だけ（せまい通路） */
+        var o1 = d[0] ? [0, Math.sign(m.z)] : [Math.sign(m.x), 0]; if (d[2] / L < 0.3 || d[2] / L < 0.5 && q.free(q.x + o1[0] * 0.12, q.y + 0.02, q.z + o1[1] * 0.12)) return false; var c = d[0] ? q.x : q.z, s = d[0] || d[1], f = Math.floor(c + s * (w + 0.12)); if (f === Math.floor(c + s * (w - 0.001))) return false;
+        var l = cols(d[0] ? q.z : q.x).map(function (k) { return d[0] ? [f, k] : [k, f]; }); if (!l.some(function (k) { return T(k[0], k[1], 0); }) || l.some(function (k) { return T(k[0], k[1], 1); })) return false; out = { d: d, l: l, k: l.join('/') + '/' + y }; return true;
       }); return out;
     }
     // 段（bump の答え）の上へ のぼるのに いる天井：体のある列・段の列・段から向こうへ おりる列の、足もとから2つ上
     function head(b) {
-      var q = A.player, y = Math.floor(q.y + 0.1), l = []; cols(q.x).forEach(function (x) { cols(q.z).forEach(function (z) { l.push([x, z]); }); });
-      b.l.forEach(function (k) { l.push(k); if (!W.solidAt(k[0] + b.d[0], y + 1, k[1] + b.d[1])) l.push([k[0] + b.d[0], k[1] + b.d[1]]); });
+      var q = A.player, y = Math.floor(q.y + 0.1), l = []; if (b.one) l.push([Math.floor(q.x), Math.floor(q.z)]); else cols(q.x).forEach(function (x) { cols(q.z).forEach(function (z) { l.push([x, z]); }); });
+      b.l.forEach(function (k) { l.push(k); for (var i = 1, x, z; i < 5; i++) { x = k[0] + b.d[0] * i; z = k[1] + b.d[1] * i; if (W.solidAt(x, y + 1, z)) break; l.push([x, z]); if (!W.solidAt(x, y, z)) break; } });   /* 段が続いていれば、続いている間と その先の おり口まで（4マスまで） */
       var r = W.hole(l.map(function (k) { return [k[0] + 16, y + 2 + C.BASE, k[1] + 16]; })); if (r.n) { r.at.forEach(function (c) { V.puff(c[0], c[1], c[2], '#a8713f', 4); }); snd('dig'); done(); } return r.n;
     }
     // たたいた時：まっすぐ前の1マス先が 段なら。自然の土の段は、その段を ほる方が先
     function ahead() {
       var q = A.player, fx = -Math.sin(q.yaw), fz = -Math.cos(q.yaw), h = Math.abs(fx) > Math.abs(fz), d = [h ? Math.sign(fx) : 0, h ? 0 : Math.sign(fz)], x = Math.floor(q.x) + d[0], z = Math.floor(q.z) + d[1], y = Math.floor(q.y + 0.1), b = W.info(x + 16, y + C.BASE, z + 16);
-      if (b && (b.ore || b.nat && !b.hard) || !W.solidAt(x, y, z) || W.solidAt(x, y + 1, z)) return null; return { d: d, l: cols(h ? q.z : q.x).map(function (k) { return h ? [x, k] : [k, z]; }) };
+      if (b && (b.ore || b.nat && !b.hard) || !W.solidAt(x, y, z) || W.solidAt(x, y + 1, z)) return null; var l = cols(h ? q.z : q.x).map(function (k) { return h ? [x, k] : [k, z]; }), one = l.some(function (k) { return W.solidAt(k[0], y + 1, k[1]); }); return { d: d, l: one ? [[x, z]] : l, one: one };   /* となりの列が高い壁なら、まっすぐ前の列だけ */
     }
     function dig1() { swT = 0.3; sw = 0.0001; if (!swM) ring(); scene.add(swR); var st = ahead(); if (st && head(st)) { DN.t++; return; } var c = face(); if (c) dig(c[0], c[1], c[2]); else snd('put'); }
     async function dig(x, y, z) {
@@ -367,12 +368,12 @@
     }
     // ---- その場の戦い（本人 12-28「そのままだと戦わずに逃げて勉強にならない」）：選ぶ画面は出さない。「たたく」で まわりをたたき、番をしているモンスターに当たると 問題が1つ。答えるたびに体力がへる ----
     //  問題は材料集めと同じ物（opt.toi）。1回目で合うと2、後で合っても1へる。やめたら 何もへらず、相手もそのまま
-    // 地下の段を、押す順番や場所が ずれていても 越えられるように（先に とんで 後から倒す・少し手前で とぶ）：jw＝とぶを押してからの残り時間、ps＝段に当たったまま 押し続けた時間、hp＝天井をほった後、着地したら もう1回とぶ残り時間
-    var jw = 0, ps = 0, hp = 0, DN = { w: 0, j: 0, t: 0, h: 0 };                    // DN＝ほったわけ（歩いて・とんで・たたいて）と、もう1回とんだ数（点検用）
+    // 地下の段を、押す順番や場所が ずれていても 越えられるように（先に とんで 後から倒す・少し手前で とぶ）：jw＝とぶを押してからの残り時間、ps＝段に当たったまま 押し続けた時間、hp＝天井をほった後、着地したら もう1回とぶ残り時間（hk の段に 当たっている間だけ。はなれたら消す）
+    var jw = 0, ps = 0, hp = 0, hk = '', DN = { w: 0, j: 0, t: 0, h: 0 };                    // DN＝ほったわけ（歩いて・とんで・たたいて）と、もう1回とんだ数（点検用）
     function dan(dt) {
       var q = A.player, new1 = A.pad.jump && !jp, b; jw = new1 ? 0.8 : Math.max(0, jw - dt); hp = Math.max(0, hp - dt);
-      if (deep !== 1 || $('.tc-ov')) { jw = ps = hp = 0; return; } b = Math.hypot(A.pad.x, A.pad.y) > 0.15 && bump(); if (!b) { ps = 0; return; } if (hp > 0 && q.on) { hp = 0; DN.h++; q.hop(11.2); return; } ps = q.on ? ps + dt : 0;
-      if ((jw > 0 || ps > 0.35) && head(b)) { DN[jw > 0 ? 'j' : 'w']++; if (jw > 0 && !new1) hp = 0.8; jw = ps = 0; }
+      if (deep !== 1 || $('.tc-ov')) { jw = ps = hp = 0; return; } b = Math.hypot(A.pad.x, A.pad.y) > 0.15 && bump(); if (!b) { ps = 0; if (q.on) hp = 0; return; } if (b.k !== hk && q.on) hp = 0; if (hp > 0 && q.on) { hp = 0; DN.h++; q.hop(11.2); return; } ps = q.on ? ps + dt : 0;
+      if ((jw > 0 || ps > 0.35) && head(b)) { DN[jw > 0 ? 'j' : 'w']++; if (jw > 0 && !new1) { hp = 0.8; hk = b.k; } jw = ps = 0; }
     }
     var jp = false, rare = 0, sw = 0, swT = 0, swR = null, swM = null, down1 = false, tapped = false;
     function strike(dt) {
