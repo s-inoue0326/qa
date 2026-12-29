@@ -95,7 +95,7 @@
   }
 
   function make(d, power, lv) {
-    d = d && d.v === 1 && d.b ? d : { v: 1, p0: power || 0, b: {}, w: [], q: null }; var M = { d: d, lv: lv || 0 }; power = Math.max(power || 0, d.p0); d.w = (d.w || []).filter(function (w) { return BY[w[0]]; }); Object.keys(d.b).forEach(function (i) { if (!LOTS[i] || !BY[d.b[i][0]]) delete d.b[i]; });   /* 知らない建物の名前があっても、町は開く */
+    d = d && d.v === 1 && d.b ? d : { v: 1, p0: power || 0, b: {}, w: [], q: null }; var M = { d: d, lv: lv || 0 }; power = Math.max(power || 0, d.p0); d.w = (d.w || []).filter(function (w) { return BY[w[0]]; }); Object.keys(d.b).forEach(function (i) { if (!LOTS[i] || !BY[d.b[i][0]]) delete d.b[i]; });   if (d.q && !BY[d.q.k]) d.q = null;   /* 知らない建物の名前があっても、町は開く */
     M.up = function () { return Math.max(0, power - d.p0); };
     M.open = function () { if (d.x == null) { for (var i = 0; i < FIRST; i++) if (!d.b[i]) return false; d.x = M.up(); return true; } return false; };   // はじめの8つが うまったら、新しい区画が開く（一度開いたら、引っこしても閉じない）。true＝いま開いた
     M.max = function () { return d.x == null ? FIRST : LOTS.length; }; M.lots = function () { return LOTS.slice(0, M.max()); };
