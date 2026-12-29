@@ -384,3 +384,5 @@ body:has(>.ov.qd [data-z]) .mi :is(.mi-bk,.mi-ps,.mi-vo,.mi-as){visibility:hidde
 @media (prefers-reduced-motion:reduce){.no-g{animation:none;background:#ffe9a8}}
 @media (max-height:340px){.no-p h2{display:none}}@media (max-width:340px){.no-r button b{font-size:15px}.no-r button small{font-size:11px}}
 @media (max-width:620px) and (min-height:481px){.no-on .nh-h{bottom:calc(126px + var(--b))}}
+.bt-j.ry-j.so{top:25%}
+.bt-mo{width:56px;height:34px;display:block;margin:0 auto 2px}
