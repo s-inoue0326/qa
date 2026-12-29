@@ -12,7 +12,7 @@
     M.where = function (e, st) { return e.after && st.done(e) ? e.after : e.at; };                       // 終わった出来事は after の場所へよける
     M.blocksOf = function (e, st) { return [M.where(e, st)].concat(!st.done(e) && e.block ? e.block : []); };
     // quiet＝当たっただけでは始まらず、A か直接さわった時だけ始まる物。soft＝その中で、すり抜けて通れる人や仲間（道をふさがないように）
-    var CALM = { tsuna: 1, talk: 1, person: 1, guest: 1, shop: 1, mini: 1, race: 1, rest: 1, tochi: 1, warp: 1, cave: 1, join: 1 };
+    var CALM = { tsuna: 1, talk: 1, person: 1, guest: 1, shop: 1, mini: 1, race: 1, rest: 1, tochi: 1, michi: 1, warp: 1, cave: 1, join: 1 };
     M.quiet = function (e, st) { return !!(CALM[e.kind] || e.node != null && st.done(e)); };
     M.soft = function (e, st) { return e.kind === 'person' || e.kind === 'guest' || e.kind === 'talk' && e.art !== 'sign' || e.kind === 'battle' && st.done(e); };
     M.solids = function (st) { var o = Object.assign({}, hard); (st.extra || []).forEach(function (p) { o[key(p[0], p[1])] = 1; }); F.ev.forEach(function (e) { if (!(st.hide && st.hide(e)) && !M.soft(e, st)) M.blocksOf(e, st).forEach(function (p) { o[key(p[0], p[1])] = 1; }); }); return o; };

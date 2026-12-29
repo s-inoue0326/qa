@@ -304,7 +304,14 @@
       function after(sec) { setTimeout(open, Math.max(0, sec * 1000 - (Date.now() - t))); }   // 声が出ない・途中で止まった時も sec 秒、終わりの知らせが来ない時も cap 秒で 必ず開く
       after(W.cap); if (W.voice) { quiet(); try { v = Y0.say(z, box); } catch (e) {} } if (v && v.then) v.then(function () { after(W.sec); }, function () { after(W.sec); }); else { box.classList.add('mi-lit'); after(W.sec); } return r;
     };
+    // 小さい子（5・6さい、3・4さい）には、字を読んで選ぶ問いを出さない（本人 12-29）。数だけで選べる物のほかは、絵と声の1問（opt.toi）に替える。返す物 { ok }、やめた時は { quit: true }、出せない時は null
+    X.toi = function () {
+      if (!opt.toi) return Promise.resolve(null); var my = gen; quiet(); X.off(); kamiW = true;
+      return Promise.resolve().then(opt.toi).catch(function (e) { console.error(e); return null; }).then(function (r) { kamiW = false; return dead || my !== gen ? new Promise(function () {}) : r; });
+    };
+    X.ji = function (c) { return /[ぁ-んァ-ヶ一-龥a-zA-Z]/.test(String(c).replace(/<[^>]*>/g, '').replace(/《[^》]*》/g, '').replace(/[円こ個]$/, '')); };   // 字を読まないと選べない札か
     X.ask0 = function (q, log) {
+      if (X.small && !(q.w > 0) && !q.two && q.c.some(X.ji)) return X.toi().then(function (r) { if (r && r.quit) { leave(); return new Promise(function () {}); } return !!(r && r.ok); });   // 「やめる」は、小学生の紙の問題と同じで、一覧へもどる
       return new Promise(function (ok) {
         var t0 = Date.now(), over = false, my = gen, o = X.ov('<div class="mi-pn mi-ask">' + (S0 && +S0.n > 1 && q.w != null ? '<i class="mi-no mi-w" style="--c:' + X.COL[q.w] + '" aria-label="' + (q.w + 1) + '人目の番">' + (q.w + 1) + '</i>' : '') + (q.lead ? '<p class="mi-lead">' + q.lead + '</p>' : '') + '<b class="mi-q">' + F(esc(q.q)) + '</b><div class="mi-ans' + (function (m) { return m > 3 && m < 6 ? ' mi-w4' : m >= 6 ? ' mi-wl' : ''; })(Math.max.apply(null, q.c.map(function (c) { return String(c).replace(/《[^》]*》/g, '').length; }))) + '">' + q.c.map(function (c, i) { return '<button data-i="' + i + '">' + F(esc(c)) + '</button>'; }).join('') + '</div><p class="mi-say" role="status">ゆっくり考《かんが》えていいよ</p><div class="mi-see"></div><div class="mi-c"></div></div>', 'low'), b = [].slice.call(o.querySelectorAll('[data-i]')), yo = X.yomu(q, o, o.querySelector('.mi-q'), q.w || (q.two ? 1 : 0));
         b.forEach(function (x, i) { x.onclick = function () {

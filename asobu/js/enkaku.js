@@ -64,7 +64,8 @@
     if (w.first && w.first.from !== w.first.to) { var f = w.first, i = s.friends.indexOf(f.to), j = s.friends.indexOf(f.from), on = s.friend; if (i >= 0) { if (j >= 0) { s.friends[i] = f.from; s.friends[j] = f.to; } else s.friends[i] = f.from; if (on === f.to && f.friend === f.from) s.friend = f.from; if (s.friends.indexOf(s.friend) < 0) s.friend = f.from; } }
     if (w.plan && Plan.can(s.small)) { put(s.small, 'plan', w.plan.p); delete s.small.pc; Object.keys(w.plan.to).forEach(function (k) { if (s.small.lv[k] === w.plan.to[k]) put(s.small.lv, k, w.plan.lv[k]); }); }   // その後に自分で上がった段は、そのまま
     if (w.os) { var o = w.os; var to = o.to; OSOPT.forEach(function (k) { if (copy(s.opt[k]) === to.opt[k]) put(s.opt, k, o.opt[k]); }); if (copy(s.ans && s.ans.m) === to.ans) put(s.ans = s.ans || {}, 'm', o.ans); if (s.pack && s.pack.g === to.pack) s.pack.g = o.pack || 0;   // その後に端末で変えた物は、そのまま
-      if (!(s.small && o.small && s.small.age === o.small.age)) put(s, 'small', o.small);   // 同じ年齢の入口のままなら、その後の進みを残す
+      var sm = !!s.small; if (!(s.small && o.small && s.small.age === o.small.age)) put(s, 'small', o.small);   // 同じ年齢の入口のままなら、その後の進みを残す
+      if (sm && !s.small && s.pack && !s.pack.g && o.pack) s.pack.g = o.pack;   // 間に端末で小さい子にした時は、学校の学年が 0 になっている。小学生にもどすなら、学年ももどす（自分で「出さない」にした 0 は、そのまま）
       if (s.san) put(s.san, 'on', o.san); if (o.hg.grade !== to.grade && copy(s.hero.grade) === to.grade) { HG.forEach(function (k) { put(s.hero, k, o.hg[k]); }); put(s, 'grade', o.grade); } }
   }
   function setLim(s, n) { if (Number.isInteger(n) && n >= 1 && n <= 100) s.hero.lim = n; else delete s.hero.lim; }
