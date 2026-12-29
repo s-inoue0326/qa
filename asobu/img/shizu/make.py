@@ -94,6 +94,12 @@ elif K=='ki':
             for y in range(-2,3):
                 px,py=x*.4,y*.4
                 if math.hypot(px,py)<=r:box(px,py*.8,z,.39,.35,.37,random.choice(g),bv=.05)
+elif K=='gyu2':   # 主人公の にぎった手のまわりの「ぎゅっ」の印（左の手用。右は左右を返す）
+    for i,a in enumerate((95,130,165,200,235)):
+        q=math.radians(a);l=.44 if i%2 else .3
+        for j,(r,c) in enumerate(((.86,'#ff8a2e'),(1.12,'#ffd23d'))):
+            if j and not i%2:continue
+            box(r*math.cos(q),0,r*math.sin(q),.25,.25,.25,c,.35,.05,ry=-q)
 elif K=='zz':vox(['zzzzz','...zz','..zz.','.zz..','zzzzz'],{'z':('#cfe0ff',1)},.4,.6,.35)
 elif K=='ya':vox(['...rrr...','...rrr...','...rrr...','...rrr...','.rrrrrrr.','..rrrrr..','...rrr...','....r....'],{'r':('#ff4a3a',1)},.27,.55,.2)
 elif K=='ic_gohan':

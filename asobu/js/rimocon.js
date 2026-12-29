@@ -30,6 +30,11 @@
   function el(h) { var d = D.createElement('div'); d.innerHTML = h.trim(); return d.firstChild; }
   function night() { return !!(root.Yoru && root.Yoru.on()); }
   function say(t) { if (G.vol === 'off') return; if (root.Yomi && root.Yomi.say) root.Yomi.say(t, true); }   // さわっても切れない声で（本人 2026-12-29「急に終わって怒った」。1分前の知らせが、遊んでいる手で切れていた）
+  // 呼びに来た時の声（もうすぐ おしまい）。画面が変わったり、ほかの声が重なったりして切れたら、その声が終わってから もう一度言う。20秒まで
+  function call1(t) {
+    var till = Date.now() + 20000, now1 = function () { return [G.until, G.end, G.stop].join(); }, g0 = now1(); if (G.vol === 'off' || !root.Yomi || !root.Yomi.say) return;
+    (function go(n) { Promise.resolve(root.Yomi.say(t, true)).then(function (ok) { if (ok !== false || n > 3 || !root.Yomi.ok()) return; (function wait() { if (Date.now() > till || box || G.vol === 'off' || now1() !== g0) return;   /* 待つ間に、親が時間を変えた・止めた時は言わない */ if (D.hidden || root.Yomi.busy && root.Yomi.busy()) return void setTimeout(wait, 400); go(n + 1); })(); }); })(0);
+  }
   var css = '#rmt{position:fixed;z-index:97;left:0;top:0;width:68px;height:68px;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));transform-origin:50% 0}#rmt.big{animation:rmb 3.4s ease-in-out}@keyframes rmb{0%,70%{left:calc(50vw - 34px);top:30vh;transform:scale(3.4)}100%{transform:none}}#rmt.last{animation:rml 1s ease-in-out infinite alternate}@keyframes rml{to{transform:scale(1.18)}}#rmt svg{display:block;width:100%;height:100%}#rmt b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:900 24px/1 "Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;color:#1c1a17;-webkit-text-stroke:5px #fff;paint-order:stroke fill}#rmt.yn b{flex-direction:column}#rmt.yn b::before,#rmt.yn b::after{font-size:12px;line-height:1.1;-webkit-text-stroke-width:4px}#rmt.yn b::before{content:"あと"}#rmt.yn b::after{content:"分"}#rmt.near circle{fill:#ffe14d;stroke:#b3120b;stroke-width:7}'
     + '.rmp{position:fixed;inset:0;z-index:2147483000;margin:0;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;visibility:visible;background:#fff3d6;color:#3a2a18;text-align:center;touch-action:none;-webkit-user-select:none;user-select:none;font-family:"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;animation:rmi .9s ease-out}@keyframes rmi{from{opacity:0}}.rmw{position:relative;display:flex;flex-direction:column;align-items:center;gap:2vh}.rmw>svg{width:min(44vh,60vw,380px);height:auto}.rmp p{margin:0;font-size:clamp(28px,min(8vw,9vh),68px);font-weight:900;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere}'
     + '.rmp.ki{background:#0b1526;color:#f6ecd2;justify-content:flex-start;padding-top:max(5vh,env(safe-area-inset-top))}.rmp.ki .rmw>svg{width:min(17vh,30vw,170px);background:#f6ecd2;border-radius:24%;padding:10px;box-sizing:border-box}.rmp.ki .rmw>.rmc{background:none;padding:0;width:min(20vh,34vw,200px)}.rmp.ki p{font-size:clamp(24px,min(6.4vw,5.6vh),52px);text-shadow:0 2px 6px #060b16}.rmp.ki button{opacity:.8}'
@@ -76,7 +81,7 @@
   X.dusk = function () { if (!root.Owari || PIPE || PIANO && free()) return 0; var v = view(G, Date.now()); return v.left ? root.Owari.dusk(v.left, v.all) : 0; };
   function call(v) {   // 「おしまい」を押した時も、先に1回だけ呼びに来る
     if (!root.Owari || !v.left && !(G.end && v.over >= 0) || night() || D.querySelector('.kr,.kre,.talk,.szl')) return; var n = v.left ? root.Owari.turn(v.left, v.all) : 1, id = (G.until || G.at) + '_' + n; if (n < 0 || G.owv === id) return; G.owv = id; write();
-    root.Owari.visit(mate(), kind(String(G.say || '')), String(G.say || '').replace(/[<>&"'\n♪]/g, '').trim(), n, say);
+    root.Owari.visit(mate(), kind(String(G.say || '')), String(G.say || '').replace(/[<>&"'\n♪]/g, '').trim(), n, call1);
   }
   function lock() {
     if (box) return; var w = words(G), t0 = G.end ? G.at : G.until, b = box = page('rme', art(G.say), w.replace(/ /g, '<wbr>\u3000'), w); if (root.Owari) scene(b, w, t0); else if (root.Ki) root.Ki.lay(b, function () { return 0.2 + (Date.now() - t0) / (60 * MIN); });

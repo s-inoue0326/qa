@@ -64,7 +64,7 @@
   function isGirl() { return !!s && s.hero.kind === 'girl'; }
   function combo(h) { return Dress.key({ o: h.wear, h: h.hair }); }
   // 気持ちをしずめる画面（shizu.js）に出す、いまの主人公と仲間の絵
-  function whoArt(a) { var U = function (p) { return p ? new URL(p, location.href).href : ''; }, g = isGirl(), b = g && U(Dress.stand(s.hero.wear, s.hero.hair).replace('_stand', '_body')); return { h: g ? { idle: b, joy: b, c: 0.62, cell: { idle: 0, joy: 4 } } : { idle: U(boyPic('idle')), joy: U(boyPic('joy')), c: 0.68 }, p: { idle: U(a.idle), joy: U(a.joy || a.idle), flip: !!a.flip } }; }
+  function whoArt(a) { var t = C.stage(s, s.friend) < 2 && ART.starters[s.friend], U = function (p) { return p ? new URL(p, location.href).href : ''; }, g = isGirl(), b = g && U(Dress.stand(s.hero.wear, s.hero.hair).replace('_stand', '_body')); return { h: g ? { idle: b, joy: b, c: 0.62, cell: { idle: 0, joy: 4 } } : { idle: U(boyPic('idle')), joy: U(boyPic('joy')), c: 0.68 }, p: { idle: U(a.idle), joy: U(a.joy || a.idle), sleep: U(t && (t.sleep || t.nemu)), flip: !!a.flip } }; }
   function girlPic(k, h) { return (k === 'dance' ? ART.girl.dance.src : ART.girl[k]).replace('{c}', combo(h || s.hero)); }
   // 女の子の絵（服・髪・武器を重ねた物）を作っておく。服や武器が変わったら呼ぶ。作れないときは男の子の絵で続ける
   async function dressUp() {
