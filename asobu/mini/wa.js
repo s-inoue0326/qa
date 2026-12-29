@@ -13,13 +13,13 @@
     // done＝決まった台。そこから はなれるまで、同じ台で 2回は決めない
     me.on = function (b) { var f = b.f; b.wa = 1; b.f = function (q) { me.done = b; me.t = 0; f(q); }; return b; };
     // いまの説明を 読んでいる間か（同じ文が出て 5秒まで）
-    var tx = '', ts = 0, was = 0; me.sa = 45; me.yomu = function () { return A.tipOn && tx && ts < 5; };
+    var tx = '', ts = 0, kq = false, toi_ = function () { return !!document.querySelector('.ov.qd, .aid'); }, iv = setInterval(function () { if (toi_()) kq = true; }, 700); me.sa = 45; me.yomu = function () { return A.tipOn && tx && ts < 5; };
     // 声で読む。問題が 出ている間は 待つ（問題の声を 消さない）
-    me.read = function () { clearTimeout(rt); if (over) return; if (document.querySelector('.ov.qd, .aid')) { rt = setTimeout(me.read, 500); return; } if (A.mode === 'play') { A.X.quiet(); A.X.read(); } };
-    me.end = function () { over = true; clearTimeout(rt); };
+    me.read = function () { clearTimeout(rt); if (over) return; if (toi_()) { rt = setTimeout(me.read, 500); return; } if (A.mode === 'play') { A.X.quiet(); A.X.read(); } };
+    me.end = function () { over = true; clearTimeout(rt); clearInterval(iv); };
     me.tick = function (dt, p, pad, can) {
       var e = A.tipOn && A.X.$('.mi-tip'), s = e ? e.textContent : ''; ts = s === tx ? ts + dt : 0; tx = s;
-      var nw = Date.now(); if (nw - was > 1500 && was) { me.sa = 0; if (A.X.small) me.read(); } was = nw; me.sa += dt; susumu(dt);   // 間が あいた＝問題や 画面が 出ていた。5・6さいには、つぎに する事を もう一度 声で
+      if (kq && !toi_()) { kq = false; me.sa = 0; if (A.X.small) me.read(); } me.sa += dt; susumu(dt);   // 問題が 終わった。5・6さいには、つぎに する事を もう一度 声で
       var b = p.on && p.ride && p.ride.wa ? p.ride : null; if (p.speed > 1) me.mv = true; if (b !== me.b) { me.b = b; me.t = 0; } if (me.done && b !== me.done) me.done = null;
       var go = b && me.mv && !me.done && A.mode === 'play' && !A.busy && p.speed < 0.6 && Math.hypot(pad.x, pad.y) < 0.2 && (b.any || can(b)); if (!go) { me.t = 0; if (g) g.visible = false; return; }
       me.t += dt; var u = Math.min(1, Math.max(0, me.t - 0.15) / SEC); g.visible = u > 0; g.position.set(p.x, b.y1 + 0.04, p.z); geo.setDrawRange(0, Math.ceil(u * N) * 6); if (u >= 1) { g.visible = false; b.f(b); }
