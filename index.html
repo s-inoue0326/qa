@@ -1437,7 +1437,7 @@ header #mateQ{margin:0}   /* 余白のない幅（スマホ）では、いつも
       h=lf?'<button class="hgo" id="hGo" data-hmode="first" data-hsj="'+esc(lf.subj)+'" data-hch="'+esc(lf.ch)+'"><div class="m">▶ 新しい問題を解く</div><div class="s2">'+esc(lf.subj+' '+chLabel(lf.subj,lf.ch))+'</div><div class="s">まだ解いていない問題 '+lf.n+'問</div></button>'
         :'<button class="hgo" id="hGo" data-hpick="1"><div class="m">▶ 新しい問題を選ぶ</div><div class="s2">科目と章を選んで始めます</div></button>'; }
     else h='<div class="hdone">今日の予定は完了です。おつかれさま！</div>';
-    h+='<div class="hsub">'+(main!=='rv' && rv>0?'<button id="hRev">📅 復習を'+Math.min(rv,rvN)+'問'+(rv>rvN?'だけ（全部で'+rv+'）':'')+'</button>':'')+'<button id="hMore">ほかを選ぶ</button></div>';
+    h+='<div class="hsub">'+(main!=='rv' && rv>0?'<button id="hRev">📅 復習を'+Math.min(rv,rvN)+'問'+(rv>rvN?'だけ（全部で'+rv+'問）':'')+'</button>':'')+'<button id="hMore">ほかを選ぶ</button></div>';
     el.innerHTML=h;
     var tb=$('tmResume'); if (tb && main==='tm') tb.classList.add('hidden');
     var g=$('hGo'); if (g) g.onclick=function(){ if (g.getAttribute('data-htm')){ tmResume(tmLoad()); return; } var sid=g.getAttribute('data-hsid'); if (sid){ homeResume(sid); return; } if (g.getAttribute('data-hpick')){ var b=document.querySelector('#modeSeg button[data-v="first"]'); if (b) b.click(); homeOpenStart(); return; } homeStart(g.getAttribute('data-hmode'), g.getAttribute('data-hsj'), g.getAttribute('data-hch'), +g.getAttribute('data-hlim')||0); };
@@ -5832,7 +5832,7 @@ if (bag.length) h+='<div class="gmregh">とっておきの品（敵の反撃が�
       '<div class="muted" style="font-size:12px">1問解くごとに1pt（1日以上あけた復習は1.5pt、7日以上は2pt）。○△×で差はありません。'+GM_EVO[1]+'ptと'+GM_EVO[2]+'ptで進化します。あとで🏗から変えられます（ポイントは引き継ぎ）。</div>');
     [].forEach.call(document.querySelectorAll('#gmSheet [data-pet]'), function(b){ b.onclick=function(){ var g=gmGet(); g.pet=b.dataset.pet; g.cur=g.pet; gmPut(g); gmClose(); gmUI(); try{ if (S.pet) renderPet(S.pet); }catch(e){} if (after) after(); }; }); }
   function gmHelp(){ gmSheet('<div class="h2">⚔ バトルのルール</div>'+
-    '<div class="gmhelp">・<b>育てる仲間</b>（フェニックス／ユニコーン）：1問解くごとに1pt、1日以上あけた復習は1.5pt、7日以上あけた復習は2pt。<b>○でも△でも×でも同じ</b>です。'+GM_EVO[1]+'ptと'+GM_EVO[2]+'ptで進化。2ptごとに「自分の建物」のブロックが1つ積み上がります（🏗）。左の縦のゲージ（EXP）が進化までの経験値です。<br>'+
+    '<div class="gmhelp">・<b>育てる仲間</b>（はじめに選んだヒナドリかポニー）：1問解くごとに1pt、1日以上あけた復習は1.5pt、7日以上あけた復習は2pt。<b>○でも△でも×でも同じ</b>です。'+GM_EVO[1]+'ptと'+GM_EVO[2]+'ptで進化。2ptごとに「自分の建物」のブロックが1つ積み上がります（🏗）。左の縦のゲージ（EXP）が進化までの経験値です。<br>'+
     '・<b>攻撃</b>：日をあけて復習するほど強い。初めて＝25、1日以上あけて＝50、7日以上あけて＝80。○△×で同じなので、<b>採点は正直に</b>。敵の反撃や仲間の休憩はありません。<br>'+
     '・同じ問題を同じ日に2回目以降解くと、攻撃もポイントも3割（連打では育ちません）。<br>'+
     '・<b>奥義</b>：'+GM_SKN+'問答えるごとに、主人公と仲間が交代で自動で出す（○×に関係なし。同じ問題は1日1回だけ数える）。技Lvは'+GM_SKLV+'問ごと。奥義のダメージで敵は倒れきらず、経験値にもならない。<br>'+
