@@ -188,7 +188,8 @@
   }
   // 朝になったら、1回だけ開き直す（はじめの画面が前の日のままなので）。できなければ、そのまま夜の画面だけを外す
   async function morning() { if (busy) return; busy = true; try { for (var i = 0; i < 3 && MODE !== 'cam' && await keep() === true; i++) if (!await reach()) await wait(3000); else { root.location.reload(); await wait(9000); break; } } catch (e) { console.error(e); } finally { busy = false; } hide(); }
-  function calm(hard) { if (hard) return true; if (finger) return false; var q = Date.now() - touched; return O && O.ready ? O.ready(q) : q > 20000; }
+  function calm(hard) { if (hard) return true; if (finger || root.Rimocon && Rimocon.on && Rimocon.on()) return false;   // 親の「おしまい」の部屋を、途中で切らない
+    var q = Date.now() - touched; return O && O.ready ? O.ready(q) : q > 20000; }
   function tick() {
     if (D.hidden) return; var s = st(), f = free(); paint(Math.max(s.dark, root.Rimocon && Rimocon.dusk ? Rimocon.dusk() : 0));   /* 親が入れた終わりの前も、夕焼けにする（owari.js） */
     if (s.left > 0 || f) { if (on && !f && now() >= shown && (kind === 'yoru' || Math.floor((now() + JST) / DAY) !== day)) return void morning(); hide(); var L = calls(s.then); if (!f) L.forEach(function (m, i) { var k = s.stop + '_' + i; if (s.left <= m * MIN && !told[k] && !D.querySelector('.kr,.kre')) { told[k] = 1; if (!(L[i + 1] && s.left <= L[i + 1] * MIN)) tell(i, s.then); } }); return; }   // .kr・.kre＝持ち方のお知らせと目の休憩（shisei.js）。出ている間は待って、閉じてから知らせる
