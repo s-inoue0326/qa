@@ -7,6 +7,7 @@
   //  t＝もようの番号（view.js の絵）［上, よこ, 下］か1つ、c＝色、g＝選ぶ所の組、s＝形（無ければ1マスの箱、slope＝やねの坂、[箱…]＝家具。箱は16分の1の目もりで [x0,y0,z0,x1,y1,z1,色]、手前＝z の大きい側）
   //  pass＝通りぬけられる、see＝すける、tall＝たて2マス、long＝奥へ2マス、lamp＝夜に光る、buy＝家具屋で買う物
   var WOOD = '#b9793f', DARK = '#7d4a26', PALE = '#e9c48c', CLOTH = '#e8574f', SHEET = '#fff6e4', LEAF = '#4fae45', GREY = '#8d93a3';
+  function arch() { for (var l = [], i = 0, d, y; i < 8; i++) { d = 15 - i * 2; y = d < 14 ? Math.round(Math.sqrt(196 - d * d) * 2) / 2 : 0; l.push([i * 2, y, 0, i * 2 + 2, 16, 16, '', 24]); } return l; }   // アーチの半分：左が柱、右へ行くほど 高い所まで あいている
   function slide() { for (var l = [], i = 0; i < 20; i++) { var z = -6 + i * 1.05, y = 12.9 - i * 0.61; l.push([3.2, y - 1, z, 12.8, y + 1.2, z + 1.05, '#ea4b45'], [2, y - 1, z, 3.2, y + 3, z + 1.05, '#3f74e0'], [12.8, y - 1, z, 14, y + 3, z + 1.05, '#3f74e0']); } return l; }   // すべり台の坂
   var LIST = [
     { id: 1, k: 'kusa', n: '草《くさ》', g: 'yama', t: [2, 3, 4] }, { id: 2, k: 'tsuchi', n: '土《つち》', g: 'yama', t: 4 }, { id: 3, k: 'ishi', n: '石《いし》', g: 'yama', t: 5 }, { id: 4, k: 'suna', n: '砂《すな》', g: 'yama', t: 10 },
@@ -71,8 +72,15 @@
     { id: 124, k: 'n_hikari', n: '光《ひか》る石《いし》', g: 'chika', nat: 1, ore: 1, lamp: 1, s: [[0, 0, 0, 16, 15, 16, '#5d6488'], [2, 15, 3, 6, 18, 7, '#7fe9ff'], [9, 15, 9, 14, 19, 14, '#ffe46b'], [10, 15, 2, 13, 17, 5, '#ff9fe0'], [3, 15, 10, 7, 20, 13.5, '#8dffd0']] },
     { id: 125, k: 'n_ue', n: '上《うえ》へ', g: 'chika', nat: 1, hard: 1, pass: 1, s: [[2.5, 0, 2, 4.5, 44, 4, '#c98a4b'], [11.5, 0, 2, 13.5, 44, 4, '#c98a4b'], [4.5, 5, 2.4, 11.5, 7, 3.6, '#e8b87a'], [4.5, 13, 2.4, 11.5, 15, 3.6, '#e8b87a'], [4.5, 21, 2.4, 11.5, 23, 3.6, '#e8b87a'], [4.5, 29, 2.4, 11.5, 31, 3.6, '#e8b87a'], [4.5, 37, 2.4, 11.5, 39, 3.6, '#e8b87a']] },
     { id: 126, k: 'n_shita', n: '下《した》へ', g: 'chika', nat: 1, hard: 1, pass: 1, s: [[0, 0, 0, 16, 1, 16, '#8a5a30'], [1.5, 1, 1.5, 14.5, 1.3, 14.5, '#1d1830'], [4, 1.3, 2, 5.5, 2.4, 14, '#c98a4b'], [10.5, 1.3, 2, 12, 2.4, 14, '#c98a4b'], [5.5, 1.3, 4, 10.5, 2.2, 5.2, '#e8b87a'], [5.5, 1.3, 7.4, 10.5, 2.2, 8.6, '#e8b87a'], [5.5, 1.3, 10.8, 10.5, 2.2, 12, '#e8b87a']] },
-    { id: 127, k: 'n_akari', n: '明《あ》かり', g: 'chika', nat: 1, hard: 1, pass: 1, lamp: 1, s: [[6.5, 0, 6.5, 9.5, 12, 9.5, '#6b4a2b'], [5, 12, 5, 11, 13, 11, '#4a2f1a'], [5.5, 13, 5.5, 10.5, 18, 10.5, '#ffd86b']] }
+    { id: 127, k: 'n_akari', n: '明《あ》かり', g: 'chika', nat: 1, hard: 1, pass: 1, lamp: 1, s: [[6.5, 0, 6.5, 9.5, 12, 9.5, '#6b4a2b'], [5, 12, 5, 11, 13, 11, '#4a2f1a'], [5.5, 13, 5.5, 10.5, 18, 10.5, '#ffd86b']] },
+    // ---- 旅先の材料（150〜169 は旅のために取ってある）。of＝もとの材料：けずった形も「大谷石を1こ使った」と数え、いつでも四角にもどせる。kaidan＝とばずに のぼれる、hazumu＝はずむ。箱の8つ目＝もようの番号（無ければ 6つ目の色だけ） ----
+    { id: 150, k: 'oya', n: '大谷石《おおやいし》', g: 'ie', zai: 1, t: 24 },
+    { id: 151, k: 'oya_dan', n: 'かいだん', g: 'ie', zai: 1, of: 'oya', kaidan: 1, s: [[0, 0, 0, 16, 5.33, 16, '', 24], [0, 5.33, 0, 16, 10.67, 10.67, '', 24], [0, 10.67, 0, 16, 16, 5.33, '', 24]] },
+    { id: 152, k: 'oya_hashira', n: 'はしら', g: 'ie', zai: 1, of: 'oya', s: [[1, 0, 1, 15, 2.5, 15, '', 24], [3, 2.5, 3, 13, 13.5, 13, '', 24], [1, 13.5, 1, 15, 16, 15, '', 24]] },
+    { id: 153, k: 'oya_arch', n: 'アーチ', g: 'ie', zai: 1, of: 'oya', s: arch() },
+    { id: 154, k: 'gomu', n: 'はねる ゴム', g: 'ie', zai: 1, hazumu: 1, t: 25 }
   ];
+  function of(b) { return b ? b.of || b.k : ''; }                                 // 数える時の名前
   var BY = {}, KEY = {}; LIST.forEach(function (b) { BY[b.id] = b; KEY[b.k] = b; }); var FILL = 1023;   // FILL＝たて2マス・奥へ2マスの物の、もう1つのマス
   var GROUPS = [{ k: 'ie', n: '家《いえ》' }, { k: 'iro', n: '色《いろ》' }, { k: 'yama', n: '自然《しぜん》' }, { k: 'kagu', n: '家具《かぐ》' }, { k: 'zai', n: '特別《とくべつ》' }];
   var DIR = [[0, 0, 1], [1, 0, 0], [0, 0, -1], [-1, 0, 0]];                     // 向き 0〜3＝手前が 南・東・北・西
@@ -101,7 +109,7 @@
     function count() { X.blocks = X.kagu = 0; for (var i = base * W * D; i < a.length; i++) { var b = BY[a[i] >> 2]; if (b && !b.nat) { if (b.g === 'kagu') X.kagu++; else X.blocks++; } } } count();
     X.free = function () { return MAX - X.blocks; };
     // 買った物が、あと いくつ置けるか（rule.have＝{ 名前: 持っている数 }。渡さなければ、いくつでも）。買わない物は Infinity
-    X.left = function (id) { var b = BY[id], n = 0; if (!b || !b.buy && !b.zai || !rule.have) return Infinity; all().forEach(function (w) { for (var i = 0, l = w.a; i < l.length; i++) if (l[i] >> 2 === id) n++; }); return Math.max(0, (rule.have[b.k] || 0) - n); };
+    X.left = function (id) { var b = BY[id], n = 0; if (!b || !b.buy && !b.zai || !rule.have) return Infinity; all().forEach(function (w) { for (var i = 0, l = w.a, k = of(b); i < l.length; i++) if (l[i] && of(BY[l[i] >> 2]) === k) n++; }); return Math.max(0, (rule.have[of(b)] || 0) - n); };
     // 基本のブロック（家具・特別な材料・買った物ではない物）は、どれでも同じ1こ。rule.pool＝持っている全部の数（渡さなければ、いくつでも）。はじめの地面のマス（y が BASE より下）は数えない
     function basic(b) { return !!b && b.g !== 'kagu' && !b.zai && !b.buy && !b.nat; }
     function all() { return rule.all ? rule.all(X) : [X]; }                    // 土地と地下で、持っている数を いっしょに数える
@@ -146,13 +154,20 @@
       if (!b.long) return act([[i0, a[i0], b.id * 4 + (r + 1 & 3)]]);
       var o = other(p[0], p[1], p[2], b, r); for (var i = 1; i < 4; i++) { var q = other(p[0], p[1], p[2], b, r + i & 3); if (room(q[0], q[1], q[2])) return act([[i0, a[i0], b.id * 4 + (r + i & 3)], [at(o[0], o[1], o[2]), FILL * 4, 0], [at(q[0], q[1], q[2]), code(q[0], q[1], q[2]), FILL * 4]]); } return { ok: false, why: 'space' };
     };
+    // けずる：同じ材料の、ほかの形にする（数は変わらない）。向きは、アーチなら となりのアーチの方（いっしょに 1つの門になる）、無ければ いまの向きのまま
+    X.kezu = function (x, y, z, k, r) {
+      var b = X.info(x, y, z), n = KEY[k], i = at(x, y, z), op; if (!b || !n || b === n && r == null || of(b) !== of(n) || !ok(x, y, z)) return { ok: false, why: 'none' }; op = [[i, a[i], n.id * 4 + (n.s ? (r == null ? X.rot(x, y, z) : r) & 3 : 0)]];
+      function open(p, r) { var d = DIR[r + 1 & 3], q = [p[0] + d[0], p[1], p[2] + d[2]], c = X.info(q[0], q[1], q[2]); return c === n ? q : null; }                           // アーチの あいている方の となりが アーチか
+      if (r == null && n.k === 'oya_arch') for (var j = 0; j < 4; j++) { var q = [x + DIR[j][0], y, z + DIR[j][2]], v, m; if (X.info(q[0], q[1], q[2]) !== n) continue; m = open(q, X.rot(q[0], q[1], q[2])); if (m && !(m[0] === x && m[2] === z)) continue; op[0][2] = n.id * 4 + (j + 3 & 3); v = at(q[0], q[1], q[2]); if (a[v] !== n.id * 4 + (j + 1 & 3)) op.push([v, a[v], n.id * 4 + (j + 1 & 3)]); break; }
+      return act(op);
+    };
     // もどす・やりなおす。その間に もう1つの世界（土地と地下）で同じ物を使っていたら、数が足りるか見る（足りなければ 何もしない。両方に同じ物が残ると、問題なしで増えてしまう）
     function others() { return all().reduce(function (n, w) { return w === X ? n : n + w.rev; }, 0); }
-    function lack(op, back) { if (op.o === others()) return null; var n = 0, m = {}, k; op.forEach(function (o) { if (o[0] < base * W * D) return; var f = BY[o[back ? 2 : 1] >> 2], t = BY[o[back ? 1 : 2] >> 2]; if (basic(f)) n--; if (basic(t)) n++; if (f) m[f.id] = (m[f.id] || 0) - 1; if (t) m[t.id] = (m[t.id] || 0) + 1; }); if (n > 0 && X.rest() < n) return 'brick'; for (k in m) if (m[k] > 0 && X.left(+k) < m[k]) return 'have'; return null; }
+    function lack(op, back) { if (op.o === others()) return null; var n = 0, m = {}, k; op.forEach(function (o) { if (o[0] < base * W * D) return; var f = BY[o[back ? 2 : 1] >> 2], t = BY[o[back ? 1 : 2] >> 2]; if (basic(f)) n--; if (basic(t)) n++; if (f) m[KEY[of(f)].id] = (m[KEY[of(f)].id] || 0) - 1; if (t) m[KEY[of(t)].id] = (m[KEY[of(t)].id] || 0) + 1; }); if (n > 0 && X.rest() < n) return 'brick'; for (k in m) if (m[k] > 0 && X.left(+k) < m[k]) return 'have'; return null; }
     function step(from, to, back) { var op = from[from.length - 1], w = op && lack(op, back); if (!op) return { ok: false }; if (w) return { ok: false, why: w }; to.push(from.pop()); return { ok: true, cells: run(op, back) }; }
     X.undo = function () { return step(past, later, true); }; X.redo = function () { return step(later, past); };
     // 土地と地下を合わせて、持っている数より多く置いていないか（しまった家に もどす時に見る）
-    X.over = function () { if (rule.pool != null && X.used() > rule.pool) return true; var m = {}; if (!rule.have) return false; all().forEach(function (w) { for (var i = 0, l = w.a; i < l.length; i++) { var b = BY[l[i] >> 2]; if (b && (b.buy || b.zai)) m[b.k] = (m[b.k] || 0) + 1; } }); return Object.keys(m).some(function (k) { return m[k] > (rule.have[k] || 0); }); }; X.steps = function () { return past.length; }; X.again = function () { return later.length; };
+    X.over = function () { if (rule.pool != null && X.used() > rule.pool) return true; var m = {}; if (!rule.have) return false; all().forEach(function (w) { for (var i = 0, l = w.a; i < l.length; i++) { var b = BY[l[i] >> 2]; if (b && (b.buy || b.zai)) m[of(b)] = (m[of(b)] || 0) + 1; } }); return Object.keys(m).some(function (k) { return m[k] > (rule.have[k] || 0); }); }; X.steps = function () { return past.length; }; X.again = function () { return later.length; };
     // ぬる：置いてあるブロックを、選んだブロックに替える（坂の向きは そのまま）。家具どうしは替えない
     X.dye = function (x, y, z, id) { var b = X.info(x, y, z), n = BY[id], i; if (!b || !n || b.g === 'kagu' || b.hard || b.ore || y < 1 || !ok(x, y, z)) return { ok: false, why: 'dye' }; if (n.g === 'kagu') return { ok: false, why: 'pick' }; if (b.id === id) return { ok: false, why: 'same' }; if (X.left(id) < 1) return { ok: false, why: 'have' }; if (basic(n) && !basic(b) && y >= base && X.rest() < 1) return { ok: false, why: 'brick' }; i = at(x, y, z); return act([[i, a[i], id * 4 + (n.s ? a[i] & 3 : 0)]]); };
     // まとめて置く（見本の家など）。[[x,y,z,id,向き]…]。1回の「もどす」で全部もどる。物がある所はとばす
@@ -182,6 +197,6 @@
     for (x = 11; x < 20; x++) { q(x, 3, 16, 'akayane', 0); q(x, 4, 15, 'akayane', 0); q(x, 3, 12, 'akayane', 2); q(x, 4, 13, 'akayane', 2); q(x, 4, 14, 'akayaneb'); } [12, 18].forEach(function (x) { for (z = 13; z < 16; z++) q(x, 3, z, 'shiro'); });
     q(15, 0, 16, 'door'); q(13, 0, 14, 'bed'); q(17, 0, 13, 'tsukue'); q(16, 0, 13, 'isu', 1); q(15, 0, 13, 'lamp'); q(17, 0, 15, 'ueki'); for (z = 17; z < 23; z++) q(15, -1, z, 'ishidatami'); q(13, 0, 18, 'hana'); q(17, 0, 18, 'hana'); q(12, 0, 20, 'saku'); q(13, 0, 20, 'saku'); q(17, 0, 20, 'saku'); q(18, 0, 20, 'saku'); return l;
   }
-  root.TochiCore = { W: W, H: H, D: D, BASE: BASE, MAX: MAX, KAGU: KAGU, FILL: FILL, LIST: LIST, BY: BY, KEY: KEY, GROUPS: GROUPS, DIR: DIR, make: make, unpack: unpack, start: start, solidCube: solidCube };
+  root.TochiCore = { W: W, H: H, D: D, BASE: BASE, MAX: MAX, KAGU: KAGU, FILL: FILL, LIST: LIST, BY: BY, KEY: KEY, GROUPS: GROUPS, DIR: DIR, make: make, pack: pack, unpack: unpack, start: start, solidCube: solidCube };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.TochiCore;
 })(typeof window !== 'undefined' ? window : globalThis);

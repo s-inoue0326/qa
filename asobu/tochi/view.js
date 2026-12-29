@@ -34,7 +34,10 @@
     20: function (x) { bevel(x, '#ffc629', 0, 0, 64, 64, 1.3); bevel(x, '#ffd658', 14, 14, 36, 36, 1); x.fillStyle = 'rgba(255,255,255,.8)'; x.fillRect(10, 10, 12, 4); x.fillRect(10, 10, 4, 12); },
     21: function (x) { bevel(x, '#4450a8', 0, 0, 64, 64, 0.8); x.fillStyle = '#ffe36e'; x.beginPath(); for (var i = 0; i < 10; i++) { var r = i % 2 ? 9 : 22, a = i * Math.PI / 5 - Math.PI / 2; x.lineTo(32 + Math.cos(a) * r, 33 + Math.sin(a) * r); } x.fill(); },
     22: function (x) { bevel(x, '#a9e4f7', 0, 0, 64, 64, 0.9); x.strokeStyle = '#e9fbff'; x.lineWidth = 4; x.lineCap = 'round'; for (var i = 0; i < 3; i++) { var a = i * Math.PI / 3, c = Math.cos(a) * 19, d = Math.sin(a) * 19; x.beginPath(); x.moveTo(32 - c, 32 - d); x.lineTo(32 + c, 32 + d); x.stroke(); } },
-    23: function (x) { ['#ff6b6b', '#ffa64d', '#ffe066', '#69cf6d', '#5fb4f5', '#a685e8'].forEach(function (c, i) { bevel(x, c, 0, i * 64 / 6, 64, 64 / 6, 0.7); }); }
+    23: function (x) { ['#ff6b6b', '#ffa64d', '#ffe066', '#69cf6d', '#5fb4f5', '#a685e8'].forEach(function (c, i) { bevel(x, c, 0, i * 64 / 6, 64, 64 / 6, 0.7); }); },
+    // 旅先の材料：大谷石＝うすい黄緑に、茶色い あなの はん点（本物の「みそ」）と こまかい つぶ。ゴム＝うすい あめ色の 板に、ななめの みぞ
+    24: function (x, r) { bevel(x, '#d9d6b4', 0, 0, 64, 64, 0.5); specks(x, r, 26, ['#cfd0a6', '#e4e1c6', '#c5cba2'], 2, 5); [[9, 12, 9, 5], [38, 8, 6, 7], [24, 27, 11, 5], [49, 31, 7, 5], [10, 43, 6, 6], [35, 47, 10, 5]].forEach(function (q) { x.fillStyle = '#a98a55'; x.fillRect(q[0], q[1], q[2], q[3]); x.fillStyle = '#8a6c3e'; x.fillRect(q[0], q[1], q[2], 2); x.fillStyle = '#c0a772'; x.fillRect(q[0] + 2, q[1] + q[3] - 2, q[2] - 2, 2); }); },
+    25: function (x) { bevel(x, '#f0cf96', 0, 0, 64, 64, 0.9); x.save(); x.beginPath(); x.rect(7, 7, 50, 50); x.clip(); x.lineWidth = 5; for (var i = -4; i < 9; i++) { x.strokeStyle = '#d9a765'; x.beginPath(); x.moveTo(i * 13, 64); x.lineTo(i * 13 + 32, 32); x.lineTo(i * 13, 0); x.stroke(); } x.restore(); x.fillStyle = 'rgba(255,255,255,.75)'; x.fillRect(10, 10, 16, 4); x.fillRect(10, 10, 4, 10); }
   };
   function atlas(T3) {
     var c = document.createElement('canvas'), t = document.createElement('canvas'), g; c.width = COLS * CELL; c.height = ROWS * CELL; t.width = t.height = IN; g = c.getContext('2d'); var x = t.getContext('2d');
@@ -94,7 +97,7 @@
       var op = b.door && open[x + ',' + y + ',' + z];
       b.s.forEach(function (q, i) {
         var B = q.slice(0, 6).map(function (v) { return v / 16; }), c = rgb(q[6]), on = b.lamp && i === b.s.length - 1; if (op && i > 2) B = [0.1 + B[2] - 0.43, B[1], 0.5 - B[3] + 0.09, 0.1 + B[5] - 0.43, B[4], 0.5 - B[0] + 0.09];   // 開いたドア：ちょうつがいの所から奥へ
-        for (var f = 0; f < 6; f++) { var d = F[f]; if (f === 1 && B[1] <= 0) continue; var p = d.v.map(function (v) { return world([v[0] ? B[3] : B[0], v[1] ? B[4] : B[1], v[2] ? B[5] : B[2]]); }), l = (on ? 1 : light(nor(p))) * Math.max(L0, on ? 0.9 : 0); o.face(p, 0, c, p.map(function (v) { return l * (B[1] < 0.05 && v[1] - y < 0.05 ? 0.82 : 1); }), p.map(function () { return on ? 1.6 : g0; })); }
+        for (var f = 0; f < 6; f++) { var d = F[f]; if (f === 1 && B[1] <= 0) continue; var p = d.v.map(function (v) { return world([v[0] ? B[3] : B[0], v[1] ? B[4] : B[1], v[2] ? B[5] : B[2]]); }), l = (on ? 1 : light(nor(p))) * Math.max(L0, on ? 0.9 : 0); o.face(p, q[7] || 0, c, p.map(function (v) { return l * (B[1] < 0.05 && v[1] - y < 0.05 ? 0.82 : 1); }), p.map(function () { return on ? 1.6 : g0; }), q[7] ? d.v.map(function (v) { var a = v[0] ? B[3] : B[0], h = v[1] ? B[4] : B[1], e = v[2] ? B[5] : B[2]; return f < 2 ? [a, e] : f < 4 ? [a, h] : [e, h]; }) : null); }
       });
     }
     function survey() { lamps = []; for (var z = 0; z < C.D; z++) for (var x = 0; x < C.W; x++) { var y = cap - 1; while (y >= 0 && !S.opaque(x, y, z)) y--; tops[z * C.W + x] = y; } for (var i = 0; i < W.a.length; i++) { var b = C.BY[W.a[i] >> 2]; if (b && b.lamp) lamps.push([i % C.W + 0.5, Math.floor(i / (C.W * C.D)) + 0.7, Math.floor(i / C.W) % C.D + 0.5]); } }
