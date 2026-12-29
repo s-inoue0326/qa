@@ -89,7 +89,7 @@
     W.pos = function () { return [st.x, st.y]; }; W.state = function () { return st; };
 
     // ---- 絵 ----
-    var cam = [0, 0];
+    var cam = [0, 0], side = 0;
     var glow = (function () { var q = document.createElement('canvas'), z = q.getContext('2d'); q.width = q.height = 64; var r = z.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,176,84,.42)'); r.addColorStop(1, 'rgba(255,140,40,0)'); z.fillStyle = r; z.fillRect(0, 0, 64, 64); return q; })();
     // B＝1マスの横、V＝1マスのたて（奥行き）。ゆか → 暗がり → 行ごとに かべ・人 を奥から重ねる
     function draw() {
@@ -104,7 +104,7 @@
         var F = o.foe(u.id), X = (u.x + u.dx + 0.5) * B - cam[0], Y = (u.y + u.dy + 0.7 - u.up) * V - cam[1]; g.globalAlpha = u.a; shade(X, Y, B); root.Walk.sprite(g, F[u.face] || F.img, X, Y + B * 0.06 - (sl || T.still ? 0 : Math.abs(Math.sin(bob * 2.4 + +n)) * B * 0.05), B * 1.45 * (F.wd && u.face !== 'img' ? 1.4 : 1), u.left === false, null, 0, F.wd && u.face !== 'img' ? [0.5, 0.953] : null); g.globalAlpha = 1;
         if (u.hp < 1 && u.a === 1) { g.fillStyle = '#2b1c10'; g.fillRect(X - B * 0.42, Y - B * 1.42, B * 0.84, k * 3); g.fillStyle = u.hp < 0.4 ? '#ff5a3a' : '#7ddc4a'; g.fillRect(X - B * 0.42 + k / 2, Y - B * 1.42 + k / 2, (B * 0.84 - k) * u.hp, k * 2); } if (sl) label(X + B * 0.3, Y - B * 1.15, 'Z', '#cfe6ff', B * 0.42); else if (fo && u.a === 1 && D.asks(st, fo)) label(X + B * 0.42, Y - B * 1.2, '？', '#ffe14d', B * 0.42);
       } }); });
-      if (Math.abs(pal.x - me.x) + Math.abs(pal.y - me.y) > 0.2) L.push({ y: pal.y - 0.01, d: function () { var X = (pal.x + 0.5) * B - cam[0], Y = (pal.y + 0.68) * V - cam[1]; shade(X, Y, B); root.Walk.sprite(g, o.friend.img, X, Y + B * 0.05 - (me.on ? Math.abs(Math.sin(me.walk * 5)) * B * (T.still ? 0.06 : 0.12) : 0), B * 1.35, pal.flip !== !!o.friend.flip); } });
+      if (Math.abs(pal.x - me.x) + Math.abs(pal.y - me.y) > 0.2) L.push({ y: Math.min(pal.y - 0.01, o.friend.st > 1 ? me.y - 0.01 : 1e9), d: function () { var X = (pal.x + 0.5) * B - cam[0], Y = (pal.y + 0.68) * V - cam[1]; var fz = root.Ookisa && root.Ookisa.size(o.friend.img, o.friend.st, 'cave', root.WalkTall(o.hero, B * 1.55)) || B * 1.35; side = root.Ookisa ? root.Ookisa.slide(side, o.friend.st > 1 && Math.abs(pal.x - me.x - me.dx) < 0.5, function (d) { return D.free(st, st.px + d, st.py); }) : 0; X += side * B; shade(X, Y, B); root.Walk.sprite(g, o.friend.img, X, Y + fz * 0.047 - B * 0.013 - (me.on ? Math.abs(Math.sin(me.walk * 5)) * B * (T.still ? 0.06 : 0.12) : 0), fz, pal.flip !== !!o.friend.flip); } });
       L.push({ y: me.y, d: function () { var X = (me.x + me.dx + 0.5) * B - cam[0], Y = (me.y + me.dy + 0.7) * V - cam[1], H = o.hero, im = me.act && H.attack || H.img; shade(X, Y, B); if (me.ko && H.ko) { g.save(); g.translate(X, Y); if (!H.lay) { g.translate(0, -B * 0.3); g.rotate(-Math.PI / 2 * me.ko); g.translate(0, B * 0.6); } root.Walk.sprite(g, H.ko, 0, 0, B * 1.55 * (H.lay && H.body ? H.body[2] : 1), false, null, 0, H.lay ? H.body : null); g.restore(); return; } root.Walk.sprite(g, im, X, Y + B * 0.02, B * 1.55 * (H.body ? H.body[2] : 1), me.flip, me.on ? H.leg : null, me.walk * 9, H.body); } });
       L.sort(function (a, b) { return a.y - b.y; }); var j = 0, W = base.UP + base.CH, x0 = Math.max(0, Math.floor(cam[0] / B)), x1 = Math.min(D.W - 1, Math.floor((cam[0] + w) / B)), y0 = Math.max(0, Math.floor(cam[1] / V)), y1 = Math.min(D.H - 1, Math.ceil((cam[1] + h + base.UP * k) / V));
       for (var y = 0; y < D.H; y++) {

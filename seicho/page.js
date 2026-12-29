@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var $ = function (i) { return document.getElementById(i); }, esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-  var R, C, ART, L = [], sel = '', note = '', busy = false, V = '?v=137';
+  var R, C, ART, L = [], sel = '', note = '', busy = false, V = '?v=145';
   if (window.Ruby) Ruby.on = false;   // ruby.js は壁に貼る紙のふりがなにだけ使う。この画面の字には付けない
   function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function md(d) { return +d.slice(5, 7) + '/' + +d.slice(8, 10); }
@@ -79,7 +79,7 @@
   function map(r) {
     var KJ = r.got.filter(function (g) { return g.b === 'kj'; }), KN = r.got.filter(function (g) { return g.b === 'kn'; });
     return '<section><h2>できるようになった所の地図</h2><p class="sub">緑が増えるほど、一人でできる所が広がっています。</p><div class="key"><span><i style="background:var(--g2)"></i>できるようになった</span><span><i style="background:var(--g2);box-shadow:inset 0 0 0 2px var(--g)"></i>この7日で</span><span><i style="background:var(--b2)"></i>練習中</span><span><i style="border:1px dashed var(--sub)"></i>これから</span>' + (r.dips.length ? '<span><i style="background:var(--y)"></i>見直し中</span>' : '') + '</div>'
-      + r.groups.map(function (g) { return '<h3>' + esc(g.name) + '　<span class="sub num">' + g.l.filter(function (u) { return u.s === 'got'; }).length + '</span></h3>' + tiles(g.l.filter(function (u) { return !u.pre; })) + (g.l.some(function (u) { return u.pre; }) ? '<details><summary class="sub">始めた所より前の復習（' + g.l.filter(function (u) { return u.pre; }).length + '単元）</summary>' + tiles(g.l.filter(function (u) { return u.pre; })) + '</details>' : ''); }).join('') + '<h3>見ないで書ける漢字　<span class="sub num">' + KJ.length + '字（書いたことのある字 ' + r.wrote + '）</span></h3>' + (KJ.length ? chars(KJ) : '<p class="sub">日をあけて2回書けた字が、ここに並びます。</p>') + (r.kana.n ? '<h3>見ないで書けるひらがな　<span class="sub num">' + KN.length + '／' + r.kana.all + '字</span></h3>' + chars(KN) : '') + '</section>';
+      + r.groups.map(function (g) { return '<h3>' + esc(g.name) + '　<span class="sub num">' + g.l.filter(function (u) { return u.s === 'got'; }).length + '</span></h3>' + tiles(g.l.filter(function (u) { return !u.pre; })) + (g.l.some(function (u) { return u.pre; }) ? '<details><summary class="sub">始めた所より前の復習（' + g.l.filter(function (u) { return u.pre; }).length + '単元）</summary>' + tiles(g.l.filter(function (u) { return u.pre; })) + '</details>' : ''); }).join('') + '<h3>別の日に2回書けた漢字　<span class="sub num">' + KJ.length + '字（書いたことのある字 ' + r.wrote + '）</span></h3><p class="sub">3回書けたら「マスター」です。マスターした字は、下の「おぼえた表」で見られます。</p>' + (KJ.length ? chars(KJ) : '<p class="sub">まだありません。</p>') + (r.kana.n ? '<h3>別の日に2回書けたひらがな　<span class="sub num">' + KN.length + '字（基本の' + r.kana.all + '字のうち）</span></h3>' + chars(KN) : '') + '</section>';
   }
   function amount(r) {
     var a = r.week[0].amt, b = r.week[1].amt, n = r.cal.filter(function (d) { return d.n; }).length, f = function (t, x, y, u) { return '<tr><td>' + t + '</td><td>' + y + u + '</td><td><b>' + x + u + '</b></td></tr>'; };
@@ -96,7 +96,7 @@
   }
   function more(r) {
     return '<section><details><summary>くわしい数字</summary><table class="num"><tr><th>単元</th><th>解いた<br>問題</th><th>最近10問で<br>一人で正解</th></tr>' + r.groups.reduce(function (a, g) { return a.concat(g.l.filter(function (u) { return u.n; })); }, []).map(function (u) { return '<tr><td>' + esc(u.name) + '</td><td>' + u.n + '</td><td>' + u.hit + '／' + u.of + '</td></tr>'; }).join('') + '</table></details><details><summary>数え方と、読む時の注意</summary><ul style="padding-left:1.3em;margin:4px 0">'
-      + ['「一人で正解」は、1回目に、ヒントもお手本も見ないで合った物だけです。', '算数とほかの教科は、最近の10問で8問以上合い、別の日にも3問以上合ったら「できるようになった」に入れます。算数は、はじめの10問で9問以上合った時も入れます。', '「3問だけ」は、3問とも一人で正解した単元です。3問しかないので、ほかより目安に近い数字です。', '漢字は、日をあけて2回、お手本を見ないで書けた字です。字の見分けは機械の目安です。', '答えを選ぶ形では、分からずに選んで当たることもあります。', '数えているのはアプリの中でできたことだけです。学校のテストの点を予想する物ではありません。', 'この画面を作る前からできていた物は、できた日が分からないので「前からできている」と出し、この7日の伸びには数えません。', '「前はできなかった」は、まちがえた時、ヒントやお手本を見た時、「3問だけ」で3問そろわなかった時です。'].map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul></details></section>';
+      + ['「一人で正解」は、1回目に、ヒントもお手本も見ないで合った物だけです。', '算数とほかの教科は、最近の10問で8問以上合い、別の日にも3問以上合ったら「できるようになった」に入れます。算数は、はじめの10問で9問以上合った時も入れます。', '「3問だけ」は、3問とも一人で正解した単元です。3問しかないので、ほかより目安に近い数字です。', '漢字は、日をあけて2回、お手本を見ないで書けた字です。3回目も書けると、「おぼえた表」でマスターになります。字の見分けは機械の目安です。', '答えを選ぶ形では、分からずに選んで当たることもあります。', '数えているのはアプリの中でできたことだけです。学校のテストの点を予想する物ではありません。', 'この画面を作る前からできていた物は、できた日が分からないので「前からできている」と出し、この7日の伸びには数えません。', '「前はできなかった」は、まちがえた時、ヒントやお手本を見た時、「3問だけ」で3問そろわなかった時です。'].map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul></details></section>';
   }
   // ---- 壁に貼る紙 ---- 選んだ日に宿題の紙を解いた子の分を、1人1枚ずつ、1回の印刷で全部出す。大人の記録（oya）は入れない
   var kbN = 0;
@@ -145,6 +145,15 @@
       pr.textContent = '印刷する（' + all.length + '枚）'; pr.disabled = pdf.disabled = false; pr.onclick = function () { if (navigator.standalone && A4.out.can(f)) A4.out.share(f); else A4.out.paper(f); }; pdf.onclick = function () { if (A4.out.can(f) && !/Windows/.test(navigator.userAgent)) A4.out.share(f); else A4.out.down(f); };
     } catch (e) { console.error(e); pr.textContent = '作れませんでした'; }
   }
+  // おぼえた表（../asobu/js/oboe.js）。選んでいるお子さんの分。漢字の一覧は、ボタンを押した時だけ読む
+  var KJ = null, KW = null, obNow = '';
+  function oboe(x) {
+    var b = $('ob'), k = x ? x.key + x.at : ''; b.hidden = !x; if (!x || k === obNow) return; obNow = k;
+    Oboe.mount(b, { name: nm(x), ruby: false, get: async function () {
+      if (!KJ) { var r = await fetch('../asobu/data/kanji.json' + V); if (!r.ok) throw new Error('kanji'); var r2 = await fetch('../asobu/data/kana.json' + V); if (!r2.ok) throw new Error('kana'); KW = Kanji.kana(await r2.json()); KJ = Kanji.load(await r.json()); }
+      var s = JSON.parse(JSON.stringify(x.v)); C.upgrade(s); if (s.pack && !s.small && !s.oya) C.fk.seed(s, x.days, Kiroku.sum); return C.fk.sheet(s, KJ, KW, today());
+    } });
+  }
   function draw() {
     if (!C) return; var S = shown(), x = S.filter(function (y) { return y.key === sel; })[0] || S.slice().sort(function (a, b) { return (b.v.quiz.all || 0) - (a.v.quiz.all || 0); })[0], m = $('m'), dup = {}; S.forEach(function (y) { dup[nm(y)] = (dup[nm(y)] || 0) + 1; });
     $('ks').hidden = S.length < 2; $('ks').innerHTML = S.map(function (y) { return '<button data-i="' + esc(y.key) + '" aria-pressed="' + (y === x) + '">' + esc(nm(y)) + (dup[nm(y)] > 1 ? '（' + esc(y.dev) + '）' : '') + '</button>'; }).join('');
@@ -154,6 +163,7 @@
       var r = Seicho.make(JSON.parse(JSON.stringify(x.v)), x.days, { C: C, R: R, K: QuizKyouka, San: San, sum: Kiroku.sum, today: today() }); r.name = nm(x);
       m.innerHTML = r.first ? head(r) + '<div class="g2"><div>' + total(r) + then(r) + '</div><div>' + next(r) + jiji(x.v) + amount(r) + '</div></div>' + map(r) + more(r) : '<section><p>まだ解いた問題がありません。</p></section>';
     } else if (!busy) $('at').textContent = '';
+    oboe(x);
     $('nt').innerHTML = busy ? '' : note === 'ipad' ? '<div class="box"><b>iPadの記録は、まだ届いていません。</b><p>iPadで「あそぶページ」を開き、1分ほどそのままにすると、自動で届きます。それでも届かない時は、<a href="../hikae/">端末の控え</a>の「つなぐリンクを作る」でつなぎます。</p></div>' : note === 'ng' ? '<div class="box">ほかの端末の記録を読めませんでした。電波を確かめて、上の「読み直す」を押してください。</div>' : note === 'link' && !L.length ? '<div class="box">ほかの端末の記録は、勉強アプリをつないだ端末（スマホ・PC）で開くと見られます。</div>' : '';
   }
   $('ks').onclick = function (e) { var b = e.target.closest('[data-i]'); if (!b) return; sel = b.dataset.i; put('qa_seichoSel', sel); draw(); scrollTo(0, 0); };
