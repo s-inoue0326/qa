@@ -78,9 +78,9 @@
     function done() {
       if (t0) return; t0 = Date.now(); var t = w.querySelector('.owt'), p = t.lastChild; p.textContent = R.big; t.classList.add('owz');
       if (R.my) { s.appendChild(el('<img class="owm" src="' + ob('ya') + '" alt="" style="left:' + R.my[0] + '%;bottom:' + R.my[1] + '%">')); }
-      clearInterval(auto); if (o.old) w.classList.add('quiet'); else o.say(R.done + (o.k === 'kaban' ? 'いって らっしゃい。' : '')); at(function () { w.classList.add('quiet'); }, 20000); at(function () { w.classList.add('dim'); }, o.old ? 0 : 5000);   // 「またね！」の後は、ゆっくり暗くして、暗いまま終わる（本人 2026-12-29）。戻すのは、親のリモコンか「おうちの方へ」
+      clearInterval(auto); if (o.old && !o.late) w.classList.add('quiet'); else o.say(R.done + (o.k === 'kaban' ? 'いって らっしゃい。' : '')); at(function () { w.classList.add('quiet'); }, 20000); at(function () { w.classList.add('dim'); }, o.old && !o.late ? 0 : 5000);   // 「またね！」の後は、ゆっくり暗くして、暗いまま終わる（本人 2026-12-29）。戻すのは、親のリモコンか「おうちの方へ」
     }
-    if (o.old) B.forEach(function (b, i) { go(i, true); }); else { next(); at(function () { o.say(o.w + '。' + R.call); }, 300); T.push(auto = setInterval(function () { if (!off && !t0 && left && Date.now() - last > Math.min(left === L.length ? 7000 : 3500, Math.max(400, rest(19000) / left))) go(B.findIndex(function (b) { return !b.dataset.g; })); }, 500)); }
+    if (o.old) B.forEach(function (b, i) { go(i, true); }); else { next(); at(function () { if (!t0 && !sent) o.say(o.w + '。' + R.call); }, 300); T.push(auto = setInterval(function () { if (!off && !t0 && left && Date.now() - last > Math.min(left === L.length ? 7000 : 3500, Math.max(400, rest(19000) / left))) go(B.findIndex(function (b) { return !b.dataset.g; })); }, 500)); }
     return { end: function () { off = true; T.forEach(function (t) { clearTimeout(t); clearInterval(t); }); w.remove(); }, words: function () { return t0 ? R.done : sent ? 'また あそぼうね。' : began ? 'おしまいの、タッチを 3かい！' : o.w + '。' + R.call; } };
   };
   // 呼びに来る。k＝次にする事（部屋の名前。絵は img/shizu/ic_…）、next＝'ごはん'、n＝0 5分前・1 1分前

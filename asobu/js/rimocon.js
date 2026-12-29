@@ -76,7 +76,8 @@
   function art(w) { return '<svg viewBox="0 0 120 120" aria-hidden="true">' + ART[kind(String(w || ''))] + '</svg>'; }
   function mate() { var a = O.pal && O.pal() || null; if (a) return a; try { var m = JSON.parse(localStorage.getItem('kids_neka')) || {}; return m.pal ? { n: m.n || '', idle: m.pal, joy: m.pal, flip: m.flip } : null; } catch (e) { return null; } }
   // おしまいの場面（owari.js）。同じ終わりで開き直した時は、仲間が席に着いた所から
-  function scene(b, w, t0) { var old = G.owDone === t0; b.classList.remove('ki'); b.classList.add('ow1'); heya = root.Owari.lay(b, { k: kind(String(G.say || '')), w: w, pal: mate(), say: say, old: old, until: Date.now() < t0 + LAST ? t0 + LAST : 0, fin: function () { G.owDone = t0; write(); } }); }   // タッチ3回が済んだら、開き直しても もう一度はしない
+  function scene(b, w, t0) { var late = G.owDone !== t0 && Date.now() >= t0 + LAST, old = late || G.owDone === t0; if (late) { G.owDone = t0; write(); }   // late＝3分を過ぎてから初めて開いた：席に着いた所を見せ、声で伝えてから暗くする
+    b.classList.remove('ki'); b.classList.add('ow1'); heya = root.Owari.lay(b, { k: kind(String(G.say || '')), w: w, pal: mate(), say: say, old: old, late: late, until: t0 + LAST, fin: function () { G.owDone = t0; write(); } }); }   // タッチ3回が済んだら、開き直しても もう一度はしない
   // 終わりの前：夕焼けの濃さ（色をぬるのは yoru.js）と、仲間が呼びに来る番
   X.dusk = function () { if (!root.Owari || PIPE || PIANO && free()) return 0; var v = view(G, Date.now()); return v.left ? root.Owari.dusk(v.left, v.all) : 0; };
   function call(v) {   // 「おしまい」を押した時も、先に1回だけ呼びに来る

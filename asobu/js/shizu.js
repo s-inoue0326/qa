@@ -68,11 +68,12 @@
   function kept(o) { var t = o.old && mem().st; return t && t.id === o.id && t.d >= 0 && t.d < NEED + 1 ? t : null; }
   // パワーアップ（本人 2026-12-29）：玉が開いたら1回分だけ持つ。次の戦いの最初の攻撃が少し強くなる（強さは rules.json の shizu）。ためられず、その日だけ。ui.js が戦いの始めに X.power() で受け取る
   function today() { return new Date().toDateString(); }
-  function pw() { var p = mem().pw; return p && p.d === today() ? p : null; }
-  X.power = function () { var p = pw(), m; if (!p) return false; m = mem(); delete m.pw; mem(m); return true; };
+  var took = false; function pw() { var p = mem().pw; return p && !took && p.d === today() ? p : null; }   // took＝保存できない端末でも、同じ玉を2回受け取らない
+  X.power = function () { var p = pw(), m; if (!p) return false; m = mem(); delete m.pw; mem(m); took = !!mem().pw; return true; };
   X.lay = function (box, o) {
     var K = kept(o);
-    style(); var w = wall(el('<div class="szl"></div>')), me = cur = { lost: null }, seen = performance.now(), n = 0, gb = 0; box.appendChild(w);
+    style(); var w = wall(el('<div class="szl"></div>')), me = cur = { lost: null }, seen = performance.now(), n = 0, sq = 0, gb = 0;   // n＝今の画面の番号（玉は0）。sq は使い回さない：前の画面の時計が、次の画面で動かないように
+    box.appendChild(w);
     w.addEventListener('pointerdown', function () { seen = performance.now(); });
     var tm = setInterval(function () { if (!w.isConnected) return end(); if (n && !w.classList.contains('szkl') && performance.now() - seen > GIVE * 1000) tree(); }, 1000);
     function end() { if (n === -1) return; clearInterval(tm); clearTimeout(soon); next = ''; if (root.Yomi && root.Yomi.stop) root.Yomi.stop(); w.remove(); n = -1; if (cur === me) cur = null; }
@@ -90,7 +91,7 @@
       tap(w.querySelector('.szkb'), function () { if (due()) return out(); if (mem().g) SCENE = mem().g; if (b.p === 2) pick(); else if (b.p === 1) body(); else { w.className = 'szl'; ball(b.d); } });
       setTimeout(function () { if (n === me4 && w.isConnected && !due1) w.classList.add('szdim'); }, 60000);
     }
-    function page(h) { n++; me.lost = null; seen = performance.now(); w.className = 'szl'; w.className = 'szl szpg'; w.innerHTML = stage(SCENE) + h; wait(); }
+    function page(h) { n = ++sq; me.lost = null; seen = performance.now(); w.className = 'szl'; w.className = 'szl szpg'; w.innerHTML = stage(SCENE) + h; wait(); }
     if (K && mem().g) GIFT.forEach(function (x) { if (x[0] === mem().g) SCENE = x[0]; }); if (K && K.p === 3 || o.old && !K) tree(K ? { p: K.b || 0, d: K.d, t: K.t || Date.now() } : null); else if (K && K.p === 2) pick(); else if (K && K.p === 1) gift(SCENE); else ball(K ? K.d : 0); return end;
 
     function ball(d0) {
@@ -124,8 +125,8 @@
     }
     // 開いた玉から出る景色。前の回と同じ物は続けて出さない
     function gift(same) {   // same＝読み込み直した時は、同じ景色
-      var m = mem(), l = GIFT.filter(function (x) { return same ? x[0] === same : x[0] !== m.g; }), x = l[Math.floor(Math.random() * l.length)], me2; m.g = x[0]; if (!same) m.pw = { d: today(), s: 0 }; mem(m); SCENE = x[0]; step(1, 0);
-      me2 = ++n; me.lost = null; seen = performance.now(); w.className = 'szl szlt'; [].forEach.call(w.querySelectorAll('.szm'), function (b) { b.remove(); });
+      var m = mem(), l = GIFT.filter(function (x) { return same ? x[0] === same : x[0] !== m.g; }), x = l[Math.floor(Math.random() * l.length)], me2; m.g = x[0]; if (!same) { m.pw = { d: today(), s: 0 }; took = false; } mem(m); SCENE = x[0]; step(1, 0);
+      me2 = n = ++sq; me.lost = null; seen = performance.now(); w.className = 'szl szlt'; [].forEach.call(w.querySelectorAll('.szm'), function (b) { b.remove(); });
       if (same) wait(); w.insertBefore(el('<div class="szgi">' + stage(x[0]) + many(9, function (i) { return '<img class="szs" src="' + pic('hosi') + '" alt="" style="left:' + (4 + rnd(i) * 88).toFixed(1) + '%;top:' + (6 + rnd(i + 50) * 34).toFixed(1) + '%;animation-delay:-' + i * 0.7 + 's">'; }) + hero('joy') + '<div class="szpa">' + pal('joy', '', true) + '</div>' + '</div>'), w.querySelector('canvas')); speak((same ? '' : 'ぱかっ。 ') + x[1] + 'に、ついたよ。もう、ゆびを はなして いいよ。'); setTimeout(function () { if (n === me2 && w.isConnected) body(); }, 7000);
     }
     function body() {
