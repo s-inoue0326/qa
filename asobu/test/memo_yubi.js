@@ -18,7 +18,9 @@ var srv = http.createServer(function (q, r) { var u = decodeURIComponent(q.url.s
     try { await f(T); } catch (e) { bad++; console.log('NG', z, name, e.message.split('\n')[0]); await T.shot('_NG_' + name); } await cx.close();
   }
   var Q1 = '58 − 23 は？', Q2 = '49 − 26 は？', UP = [[[.4, .75], [.5, .75]], [[.4, .3], [.5, .3]]], WIDE = [[[.42, .5], [.52, .5]], [[.25, .5], [.7, .5]]], ONE = [[[.3, .3]], [[.4, .4]]], LOW = [[[.3, .85]], [[.4, .93]]];
-  for (var z of (process.env.SIZES || '768x954,1024x650,412x780').split(',')) await Promise.all([
+  function yoko(z) { return run(z, '横向きのスマホ', {}, async function (T) { await T.p.addStyleTag({ content: '#app{flex-direction:row}.cmd{width:46%;min-height:0;position:static!important}' }); await T.ask(Q1); await T.tap('p'); for (var k of ['d', 'z']) { await T.till(k); await T.p.waitForTimeout(500); await T.shot('8低い_' + k); var r = await T.p.evaluate(function () { var a = document.querySelector('.myb').getBoundingClientRect(), m = document.querySelector('.mm .mp').getBoundingClientRect(); return { a: a.width * a.height / m.width / m.height, i: a.top >= m.top && a.bottom <= m.bottom && a.left >= m.left && a.right <= m.right, b: [].filter.call(document.querySelectorAll('.mm button'), function (b) { var r = b.getBoundingClientRect(); return r.width && r.left < a.right && r.right > a.left && r.top < a.bottom && r.bottom > a.top; }).length }; }); is(z + ' 見本は小さく、すみに。ボタンに かからない ' + k + ' ' + Math.round(r.a * 100) + '%', [r.a < .3, r.i, r.b], [true, true, 0]); if (k === 'd') await T.tap('d'); } }); }
+  function V1(z) { return +z.split('x')[1] < 481; }   // 横向きのスマホの大きさ（780x360 など）では、この1つだけ見る
+  for (var z of (process.env.SIZES || '768x954,1024x650,412x780,780x360,844x390').split(',')) await Promise.all(V1(z) ? [yoko(z)] : [
     run(z, '通し', {}, async function (T) {
       await T.ask(Q1); await T.p.waitForTimeout(900); is(z + ' 閉じている間は出ない', await T.on(), ''); await T.tap('p'); await T.till('d'); is(z + ' 声', await T.p.evaluate(function () { return said.length && /ゆび 2/.test(said[said.length - 1]); }), true);
       for (var i = 0; i < 4; i++) { await T.shot('1下へ' + i); await T.p.waitForTimeout(550); }
