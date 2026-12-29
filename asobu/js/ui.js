@@ -10,6 +10,8 @@
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function show(html) { scene++; Yomi.stop(); Bgm.hush(false); Pad.field = null; Pad.clear(); if (walk) { walk.stop(); walk = null; } if (dun) { dun.stop(); dun = null; } T.clear(); $$('.ov', document.body).forEach(function (o) { o.remove(); }); app.innerHTML = html; app.className = s && s.opt.still ? 'still' : ''; quit = null; var tl = /^<div class="scr title (ttl|fine)/.test(html); if (s && !tl) delete s.live; endBtn(!!(s && s.friend) && !tl); return scene; }
   function on(q, f, p) { $$(q, p).forEach(function (b) { b.addEventListener('click', function (e) { Sound.unlock(); Sound.play('tap'); f(b, e); }); }); }
+  // 数字・かなの入力ボタン（osu.js）。指が重なっても、少しずれても入る。決定だけは離した時
+  function push(q, f, p) { Osu.on($$(q, p), function (b) { Sound.unlock(); Sound.play('tap'); f(b); }, function (b) { return b.dataset.y === '決定' || b.dataset.kn === '決定'; }); }
   // 「もどる」（1つ前の画面へ）。どの画面でも右上の同じ所・同じ見た目。「おわる」はゲームを終わる時だけ
   var BKI = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 3 12l8 8v-5h10V9H11z"/></svg>もどる', BK = '<button id="bk" class="bkb">' + BKI + '</button>';
   // ---- 「ホーム」（家の絵）のボタン ---- どの画面でも（レースとゲームセンターの上でも）左上の同じ所に出し、はじめの画面へもどる。はじめの画面と、終わりの画面では出さない
@@ -1687,7 +1689,7 @@
           if (k === '小') { i = SM.indexOf(c); if (i >= 0) v = v.slice(0, -1) + SM[i % 2 ? i - 1 : i + 1]; return; }
           Object.keys(MK).forEach(function (m) { i = MK[m][1].indexOf(c); if (i >= 0) base = MK[m][0][i]; }); i = SM.indexOf(base); if (i % 2 > 0) base = SM[i - 1]; i = MK[k][0].indexOf(base); if (i >= 0) v = v.slice(0, -1) + (MK[k][1][i] === c ? base : MK[k][1][i]);
         }
-        on('[data-kn]', function (b) {
+        push('[data-kn]', function (b) {
           if (cmd.classList.contains('hold')) return; var k = b.dataset.kn; if (k === '決定') return v && answer(KK.ok(v) ? x.a : v, b);
           if (k === '消す') v = v.slice(0, -1); else if ('゛゜小'.indexOf(k) >= 0) turn(k); else if (v.length < 9) v += k; Sound.play('tap'); draw();
         }, cmd); draw();
@@ -1706,7 +1708,7 @@
           if (k === '消す') V[at] = V[at].slice(0, -1); else if (V[at].length < 9 && !(k === '.' && (!V[at] || V[at].indexOf('.') >= 0))) V[at] = V[at] === '0' && k !== '.' ? k : V[at] + k;
           Sound.play('tap'); draw();
         }
-        on('[data-f]', function (b) { at = +b.dataset.f; draw(); }, cmd); on('[data-y]', function (b) { press(b.dataset.y); }, cmd); draw();
+        on('[data-f]', function (b) { at = +b.dataset.f; draw(); }, cmd); push('[data-y]', function (b) { press(b.dataset.y); }, cmd); draw();
         var box = $('.kyp', cmd);
         document.addEventListener('keydown', function kd(e) {     // キーボードでも入れられる
           if (!box.isConnected) return document.removeEventListener('keydown', kd); if (T.paused || document.querySelector('.ov:not(.qd)')) return;

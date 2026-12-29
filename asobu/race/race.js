@@ -248,8 +248,9 @@
       var f = [].slice.call(box.querySelectorAll('[data-f]')), ok = box.querySelector('[data-y="決定"]');
       function draw() { f.forEach(function (b, i) { b.textContent = V[i] || '　'; b.classList.toggle('on', i === at); }); ok.disabled = !full(V[at]); ok.innerHTML = F(NM[V.some(function (t, i) { return i !== at && !full(t); }) ? '次' : '決定']); }
       f.forEach(function (b, i) { b.onclick = function () { at = i; draw(); }; });
-      box.querySelectorAll('[data-y]').forEach(function (b) { b.onclick = function () { var k = b.dataset.y, n; if (k === '決定') { if (!full(V[at])) return; n = V.findIndex(function (t) { return !full(t); }); if (n >= 0) { at = n; return draw(); } return done(yo('typed', [fm, V], '')); }
-        if (k === '消す') V[at] = V[at].slice(0, -1); else if (V[at].length < 6 && !(k === '.' && (!V[at] || V[at].indexOf('.') >= 0))) V[at] = V[at] === '0' && k !== '.' ? k : V[at] + k; draw(); }; }); draw();
+      var tap1 = function (b) { var k = b.dataset.y, n; if (k === '決定') { if (!full(V[at])) return; n = V.findIndex(function (t) { return !full(t); }); if (n >= 0) { at = n; return draw(); } return done(yo('typed', [fm, V], '')); }
+        if (k === '消す') V[at] = V[at].slice(0, -1); else if (V[at].length < 6 && !(k === '.' && (!V[at] || V[at].indexOf('.') >= 0))) V[at] = V[at] === '0' && k !== '.' ? k : V[at] + k; draw(); }, ks = box.querySelectorAll('[data-y]');
+      if (window.Osu) Osu.on(ks, tap1, function (b) { return b === ok; }); else ks.forEach(function (b) { b.onclick = function () { tap1(b); }; }); draw();   // 指が重なっても、少しずれても入る（../js/osu.js）
     }
     // old：前の snap() の log（ページを読み直したあとの続き）。答えた分は数えたまま、次の問題から始める
     function ask(old, q0) {

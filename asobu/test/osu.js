@@ -1,0 +1,34 @@
+// 数字・かなの入力ボタン（js/osu.js）：指が重なる・手のひらが触れている・少しずれる押し方でも、1回ずつ入るか（README「入力ボタンの押し方」）
+//   PLAYWRIGHT=… node asobu/test/osu.js .
+const { chromium } = require(process.env.PLAYWRIGHT || 'playwright'), fs = require('fs'), path = require('path'), R = path.resolve(process.argv[2] || '.'), rd = f => fs.readFileSync(path.join(R, 'asobu', f), 'utf8');
+let ng = 0; const is = (n, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) ng++; console.log(ok ? 'ok' : 'NG', n, ok ? '' : JSON.stringify(a) + ' ← ' + JSON.stringify(b)); };
+is('冒険の数字・かなは osu.js を通る', [/push\('\[data-y\]'/, /push\('\[data-kn\]'/].map(r => r.test(rd('js/ui.js'))), [true, true]);
+is('レースの数字は osu.js を通る', /Osu\.on\(ks, tap1/.test(rd('race/race.js')), true);
+is('osu.js を読みこむ', [rd('index.html'), rd('race/index.html')].map(t => /js\/osu\.js/.test(t)), [true, true]);
+(async () => {
+  const br = await chromium.launch(), cx = await br.newContext({ viewport: { width: 768, height: 954 }, hasTouch: true, isMobile: true }), p = await cx.newPage(), cd = await cx.newCDPSession(p); p.on('pageerror', e => { ng++; console.log('ERR', e.message); });
+  await p.setContent('<meta name="viewport" content="width=device-width"><style>body{margin:0}button{position:absolute;top:800px;width:110px;height:64px}</style><div id="a"></div>'); await p.addScriptTag({ content: rd('js/osu.js') });
+  // 決定で画面が替わり、同じ所に別のボタン（N）が出る形
+  await p.evaluate(() => { const a = document.querySelector('#a'); window.reset = () => { window.v = ''; window.n = 0; a.innerHTML = ['1', '4', 'X', 'OK'].map((k, i) => `<button data-k="${k}" style="left:${i * 130 + 10}px"${k === 'X' ? ' disabled' : ''}>${k}</button>`).join(''); Osu.on(a.querySelectorAll('button'), b => { v += b.dataset.k; if (b.dataset.k === 'OK') { a.innerHTML = '<button style="left:400px" id="n">N</button>'; document.querySelector('#n').onclick = () => { n++; }; } }, b => b.dataset.k === 'OK'); }; });
+  const at = k => ({ x: { '1': 65, '4': 195, X: 325, OK: 455 }[k], y: 832 }), T = (type, l) => cd.send('Input.dispatchTouchEvent', { type, touchPoints: l }), W = ms => p.waitForTimeout(ms), t = (k, id, dx) => ({ x: at(k).x + (dx || 0), y: at(k).y, id });
+  const tap = async (k, ms) => { await T('touchStart', [t(k, 1)]); await W(ms || 40); await T('touchEnd', []); await W(70); };
+  const go = async (n, f, want) => { await p.evaluate(() => reset()); await f(); await W(120); is(n, await p.evaluate(() => [v, n]), want); };
+  await go('ふつう', async () => { await tap('1'); await tap('4'); await tap('OK'); }, ['14OK', 0]);
+  await go('長く押す', async () => { await tap('1', 700); await tap('4', 700); }, ['14', 0]);
+  await go('同じ数を続けて', async () => { await tap('1'); await tap('1'); }, ['11', 0]);
+  await go('前の指を離す前に次', async () => { await T('touchStart', [t('1', 1)]); await T('touchStart', [t('1', 1), t('4', 2)]); await T('touchEnd', [t('4', 2)]); await T('touchStart', [t('4', 2), t('OK', 3)]); await W(30); await T('touchEnd', [t('4', 2)]); await T('touchEnd', []); }, ['14OK', 0]);
+  /* 指の番号は毎回かえる（CDP の touchEnd は、残す指を渡しても番号が残ることがある） */ const palm = { x: 300, y: 300, id: 9 }; await go('手のひらが触れたまま', async () => { await T('touchStart', [palm]); let i = 0; for (const k of ['1', '4', 'OK']) { await T('touchStart', [palm, t(k, ++i)]); await W(60); await T('touchEnd', [palm]); await W(60); } await T('touchEnd', []); }, ['14OK', 0]);
+  await go('押したまま少しずれる', async () => { for (const k of ['1', '4', 'OK']) { await T('touchStart', [t(k, 1)]); for (let i = 1; i < 5; i++) await T('touchMove', [t(k, 1, i * 6)]); await T('touchEnd', []); await W(70); } }, ['14OK', 0]);
+  await go('決定から大きくずらすと、やめられる', async () => { await tap('1'); await T('touchStart', [t('OK', 1)]); for (let i = 1; i < 8; i++) await T('touchMove', [t('OK', 1, i * 20)]); await T('touchEnd', []); }, ['1', 0]);
+  await go('決定の後、次の画面のボタンはすぐ押せる', async () => { await tap('OK'); await tap('OK'); }, ['OK', 1]);
+  await go('押せないボタンは入らない', async () => { await tap('X'); }, ['', 0]);
+  await go('パッド（b.click()）', async () => { await p.evaluate(() => ['1', '4', 'OK'].forEach(k => document.querySelector(`[data-k="${k}"]`).click())); }, ['14OK', 0]);
+  await go('マウス', async () => { for (const k of ['1', '4', 'OK']) await p.click(`[data-k="${k}"]`); }, ['14OK', 0]);
+  // レースの数字（race.js の keypad をそのまま動かす）
+  const src = rd('race/race.js'), a = src.indexOf('function keypad('), b = src.indexOf('// old：', a);
+  await p.evaluate(src => { const yo = (k, a) => a[0][0] + a[1][0] + a[0][1], F = t => t, esc = t => t, keypad = new Function('yo', 'F', 'esc', src + ';return keypad')(yo, F, esc); window.r = []; const d = document.querySelector('#a'); d.innerHTML = '<style>#a button{position:static;width:100px}</style><div id="k"></div>'; keypad(document.querySelector('#k'), { q: '6まいと 8まいで？', c: ['14まい'] }, ['', 'まい'], v => r.push(v)); }, src.slice(a, b));
+  const c = async k => p.evaluate(k => { const q = document.querySelector(`[data-y="${k}"]`).getBoundingClientRect(); return { x: q.x + q.width / 2, y: q.y + q.height / 2 }; }, k), P = [await c('1'), await c('4'), await c('決定')].map((q, i) => ({ ...q, id: 20 + i }));
+  await T('touchStart', [P[0]]); await W(30); await T('touchStart', [P[0], P[1]]); await W(30); await T('touchEnd', []); await W(80); await T('touchStart', [P[2]]); await W(40); await T('touchEnd', []); await W(120);
+  is('レースの数字：指が重なっても 14', await p.evaluate(() => r), ['14まい']);
+  await br.close(); console.log(ng ? 'NG ' + ng : 'ぜんぶ ok'); process.exit(ng ? 1 : 0);
+})();
