@@ -76,7 +76,8 @@
   function strokes(t, x, y, h) { var l = String(t).split(''), w = h * .62, g = h * .16, x0 = x - (l.length * w + (l.length - 1) * g) / 2, o = []; l.forEach(function (c, i) { D[c].forEach(function (s) { o.push(curve(s).map(function (p) { return [x0 + i * (w + g) + p[0] * h, y + p[1] * h]; })); }); }); return o; }
 
   // H＝ui.js とのつなぎ、cur＝いまの問題、run＝手本の番号（変わったら止まる）、seen＝もう誘った問題（ポーズや解き直しの後に、手本や紙を出し直さない）
-  var H = null, E = null, kt = null, cap = null, cur = null, run = 0, auto = false, shape = '', seen = {};
+  var H = null, E = null, kt = null, cap = null, cur = null, run = 0, auto = false, shape = '', seen = {}, again = {};   // again＝はじめの答えが外れて、これからメモを開く問題
+ 
   function mk(t, a, p) { var e = document.createElementNS(NS, t); Object.keys(a).forEach(function (k) { e.setAttribute(k, a[k]); }); (p || kt).appendChild(e); return e; }
   function word(t, x, y, z, c) { var e = mk('text', { x: x, y: y + z * .36, 'font-size': z }); if (c) e.setAttribute('class', c); e.textContent = t; return e; }
   function dress(el) {
@@ -138,12 +139,25 @@
       if (was && M.o && !M.l.length && st > 0) Memo.open(false);                            // さそいで開いた紙は、要らない問題では閉じる
       if (p && st === 0 && !seen[M.k] && (b.matches('.cmd') || b.closest('.qd')) && z.c < R.shut && !M.l.length) { seen[M.k] = 1; auto = true; if (!M.o) Memo.open(true); if (z.d < R.demo && (z.t || 0) < R.demo * 2 && EX[p.op] && !cur.demo) demo(p); }
       else if (was && M.o) auto = true;
+      if (q && again[M.k]) retry(1200);
     }
     paint();
   }
   // 自分で鉛筆を押した時：紙を閉じる子には、続けて2回で、もう勝手に開かない
   function tap(open) { if (!cur || !cur.p) return; if (open) H.box(cur.p.op).c = 0; else { stop(); if (auto && !Memo.now.l.length) H.box(cur.p.op).c++; } auto = false; H.save(); }
   // ui.js の note1 から：1問の はじめての答え
-  function done(good) { if (!cur || !cur.q || cur.done || !H) return; cur.done = true; stop(); if (good) delete seen[cur.k]; count(H.box(cur.q.op), good, cur.M.l.length > 1, H.R()); }
-  root.Sasoi = { start: function (h) { H = h; if (root.MemoYubi) MemoYubi.start(h); h.box = function (op) { return box(h.s(), op); }; }, look: look, tap: tap, done: done, get now() { return cur; } };
+  function done(good) { if (!cur || !cur.q || cur.done || !H) return; cur.done = true; stop(); if (good) delete seen[cur.k]; count(H.box(cur.q.op), good, cur.M.l.length > 1, H.R()); if (!good) { again[cur.k] = 1; retry(1500); } }
+  // まちがえた後：メモを開いて、筆算のマスを出す（本人 2026-12-29「計算のメモも使えるように促し、また表示する」）。1問に1回だけ。続けて自分で閉じる子には開かず、鉛筆を光らせるだけ
+  function retry(ms) {
+    var c = cur; setTimeout(function () {
+      if (cur !== c || !again[c.k] || Memo.now !== c.M || E.classList.contains('see') || !E.classList.contains('s')) return; delete again[c.k]; seen[c.k] = 1; var z = H.box(c.q.op); if (!c.M.l.length) remark(c, z); if (z.c < H.R().shut) sasou('メモに かいて、もう1回《かい》 かんがえよう。');
+    }, ms);
+  }
+  function remark(c, z) { c.p = c.q; c.st = Math.min(2, show(z, H.R())); shape = ''; E.classList.add('sas'); paint(); }
+  // メモを開いて、言葉と声でさそう（短い授業からも使う）
+  function sasou(t) {
+    if (!cur || !E || cur.demo) return; var c = cur, me = ++run, n = 0; if (!c.M.o) { auto = true; Memo.open(true); } c.ask = true; tell(t);
+    (function go() { if (me !== run) return; if (Memo.busy() && n++ < 40) return void setTimeout(go, 200); if (root.Yomi && Yomi.ok() && H.sound()) Yomi.say(t.replace(/[一-龥]+《([^》]+)》/g, '$1')); })(); setTimeout(function () { if (me === run && c.ask) { c.ask = false; tell(''); } }, 6000);
+  }
+  root.Sasoi = { start: function (h) { H = h; if (root.MemoYubi) MemoYubi.start(h); h.box = function (op) { return box(h.s(), op); }; }, look: look, tap: tap, done: done, sasou: sasou, get now() { return cur; } };
 })(typeof window === 'undefined' ? globalThis : window);
