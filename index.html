@@ -3337,6 +3337,7 @@ header #mateQ{margin:0}   /* 余白のない幅（スマホ）では、いつも
   function tmHoldN(){ return Object.keys(TMH.n).length; }
   function tmHoldApply(){ if (!tmHoldN()) return;   // 止めるべき枠があるのに動いている時計を止める（新しい問題・ずらしの窓が始まったときにも呼ぶ）
     try{ if (TM.phase && TM.phase!=='brk' && !TM.paused){ $('tmPause').click(); TMH.tmP=true; } }catch(e){}
+    if (!Object.keys(TMH.n).some(function(k){ return k!=='away'; })) return;   // 画面を閉じた分のずらし復習は zrAway が止める
     try{ var zz=S.local&&S.local.zr; if (zz && !zz.pausedAt){ zz.pausedAt=Date.now(); TMH.zrP=true; try{ zrTmUI(); }catch(x){} } }catch(e){} }
   window.tmHoldSet=function(name, on){
     if (on){ TMH.n[name]=1; tmHoldApply(); return; }
@@ -3350,11 +3351,15 @@ header #mateQ{margin:0}   /* 余白のない幅（スマホ）では、いつも
   function tmStop(why, rest){ if (!TM.phase || TM.phase==='brk' || TM.paused) return; TM.paused=Math.max(1,rest||TM.end-Date.now()); TM.pauseAt=Date.now(); TM.why=why; tmCls('pause'); tmUI(); tmBeep(2,440,0.3); toast(why+'（▶で再開）'); }
   TM.touchAt=0; TM.hidAt=0;
   ['pointerdown','touchstart','keydown'].forEach(function(ev){ document.addEventListener(ev,function(e){ if (window.__reqHold) return; if (e && e.target && e.target.closest && e.target.closest('#verBanner,#reqBtn,#reqBan,#ideaBtn,#reqSheet,#reqDraw,#ideaSheet,#kzQBtn,#kzSheet,#tolBtn,#tolSheet,#mateQ')) return; TM.touchAt=Date.now(); },{capture:true,passive:true}); });   // v3.84：版の知らせへのタップは問題への操作に数えない
-  document.addEventListener('visibilitychange',function(){ if (document.hidden){ TM.hidAt=Date.now(); return; }
-    var away=TM.hidAt?Date.now()-TM.hidAt:0; TM.hidAt=0; if (away>=120000 && TM.act && tmIdleOn()){ var wasP=TM.paused; tmStop('⏸ 画面を離れていたので止めました'); if (!wasP && TM.paused && TM.phase==='over') TM.overAt+=away; } });   // 時間切れ中に離れた分は「+超過」に入れない
+  // 2026-12-29（全体レビュー3番）：画面を閉じた瞬間に止め、戻ったら続きから（以前は2分未満だと、閉じている間も進んでいた）。止め方は🛠・💡と同じ数え方なので、ほかの枠が開いている間は再開しない。2分以上なら今までどおり ▶ を押すまで止めておく
+  function tmHide(){ if (TM.hidAt) return; TM.hidAt=Date.now(); if (TM.act && tmIdleOn()){ TMH.n.away=1; tmHoldApply(); } }
+  function tmShow(){ if (document.hidden || !TM.hidAt) return; var away=Date.now()-TM.hidAt; TM.hidAt=0; if (!TMH.n.away) return;
+    if (away>=120000 && TMH.tmP && TM.paused && tmHoldN()===1){ delete TMH.n.away; TMH.tmP=false; if (TM.qStart && !(TM.card && TM.card.subj==='構造計算')) TM.qStart+=away; TM.why='⏸ 画面を離れていたので止めました'; tmUI(); tmBeep(2,440,0.3); toast(TM.why+'（▶で再開）'); return; }
+    tmHoldSet('away', false); }
+  document.addEventListener('visibilitychange',function(){ if (document.hidden) tmHide(); else tmShow(); });
+  window.addEventListener('pagehide',tmHide); window.addEventListener('pageshow',tmShow);
   setInterval(function(){ if (TM.wait && !TM.phase && (!TM.act || S.page!=='quiz' || ($('done') && !$('done').classList.contains('hidden')) || Date.now()-TM.wait>15000)) tmCls('');
     if (!TM.act || !TM.phase || TM.paused) return; var left=TM.end-Date.now();
-    if (document.hidden && TM.hidAt && Date.now()-TM.hidAt>=120000 && TM.phase!=='brk' && tmIdleOn()){ tmStop('⏸ 画面を離れていたので止めました'); return; }
     if (TM.phase==='brk'){ $('tmBrkT').textContent=mmss(left); if (left<=0){ if (TM_IV && TM.segI<TM_SEG.length-1) tmSeg(TM.segI+1); else tmBreakEnd(); } return; }
     if (S.page!=='quiz') return;
     if (left<=0){
