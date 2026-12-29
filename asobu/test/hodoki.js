@@ -1,6 +1,6 @@
 // たばほどき（くり下がりの授業）と なかまの木の点検。node asobu/test/hodoki.js <qa の場所>  環境：SIZES・OUT・KIND=ok（1歩ずつ→木→ねる→3日後→2週間後）,ng（1回ずつ まちがえながら、3まい目は「たすけて」）,num（はじめから筆算だけ・1問）,push（同じボタンを押し続ける＝進まない事）
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright'), http = require('http'), fs = require('fs'), path = require('path');
-const ROOT = path.resolve(process.argv[2] || '.'), OUT = process.env.OUT || '/tmp/hd', KINDS = (process.env.KIND || 'ok,ng,num,push,kazu').split(','), SZ = (process.env.SIZES || '810x1010,1080x740,412x770,844x390,360x640').split(',');
+const ROOT = path.resolve(process.argv[2] || '.'), OUT = process.env.OUT || '/tmp/hd', KINDS = (process.env.KIND || 'ok,ng,num,push,kazu,fuku').split(','), SZ = (process.env.SIZES || '810x1010,1080x740,412x770,844x390,360x640').split(',');
 fs.mkdirSync(OUT, { recursive: true }); const T = { html: 'text/html', js: 'text/javascript', json: 'application/json', mp3: 'audio/mpeg', webp: 'image/webp' };
 const sv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': T[f.split('.').pop()] || 'text/plain' }); r.end(d); }); }).listen(0);
 (async () => {
@@ -25,6 +25,8 @@ const sv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComp
     else if (kind === 'push') { // 同じ所を押し続ける。バリアは1まいも割れず、3問で終わる
       await go(1); for (let i = 0; i < 400; i++) { const r = await p.evaluate(i => { if (document.querySelector('#s').style.display !== 'none') return 'end'; const l = [...document.querySelectorAll('.sgk:not(.wt) button')].filter(b => !/[emb]/.test(b.dataset.n || '')); if (l.length) l[i % 2 ? 0 : Math.min(3, l.length - 1)].click(); return HD_.wall(); }, i); if (r === 'end') break; await p.waitForTimeout(100); }
       const r = await p.evaluate(() => [HD_.wall(), HD_.res.at, HD_.res.log.length, HD_.res.help]); console.log(id, 'かべ・回・まちがい・たすけ', r.join()); if (r[1]) ng(id + ' 押すだけで進んだ'); }
+    else if (kind === 'fuku') { // 復習の日に「たすけて」→ もう1問 できれば 生まれる。木の前で読み直しても 木から つづく
+      await p.evaluate(() => localStorage.nk_mihon = JSON.stringify({ at: 1, sub: 0, k: 2, plan: { w: 'pw1', o: 'po3', p: 'ps4' } })); await p.reload(); await go(); await tree('木_うすい'); await see('さくせん_みる'); await now('all'); await p.click('[data-n=m]'); await small(); await whole(); await p.waitForSelector('div.kt'); if (await p.evaluate(() => JSON.parse(localStorage.nk_mihon).at) !== 2) ng(id + ' たすけの後に 進めない'); await p.reload(); await go(); await tree('木3_生まれる'); await title(); }
     else if (kind === 'kazu') { // 2回まちがえて 玉を見た問題では 割れない。べつの数で もう一度
       await go(1); await now('a'); let x = await q(); await p.click('[data-g="0"]'); await put('s', x.t - 1); await put('c', 10 - x.b); await put('one', 10 - x.b + x.o, [0, 1]); await put('ten', x.t - 1); await p.waitForFunction(a => HD_.st() && HD_.st().q.a + '-' + HD_.st().q.b !== a, x.a + '-' + x.b); if (await p.evaluate(() => HD_.wall()) !== 3) ng(id + ' 玉を見て 割れた'); }
     else {
@@ -32,7 +34,7 @@ const sv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComp
       if (!await p.evaluate(() => Memo.now && Memo.now.o && (document.querySelector('.mm .mp').clientHeight < 270 || document.querySelectorAll('.mm .kt rect').length > 3))) ng(id + ' メモかマスが出ない'); else { const b = await p.evaluate(() => { const r = document.querySelector('.mm .mp').getBoundingClientRect(); return [r.x + 60, r.y + 40, r.width, r.height]; }); if (b[2] < 200 || b[3] < 110) ng(id + ' メモがせまい ' + b); await p.mouse.move(b[0], b[1]); await p.mouse.down(); await p.mouse.move(b[0] + 30, b[1] + 40, { steps: 4 }); await p.mouse.move(b[0], b[1] + 60, { steps: 4 }); await p.mouse.up(); if (!await p.evaluate(() => Memo.wrote())) ng(id + ' メモに書けない'); await shot('メモに書く'); }
       if (m) { await whole(x => x.z + 10); await now('all'); await shot('へらし忘れ'); await p.click('[data-n=m]'); n = 40; await small(); await now('all'); if (await p.evaluate(() => HD_.wall()) !== 1) ng(id + ' たすけの後に割れた'); }
       await whole(); if (kind === 'ok') { await p.waitForFunction(() => HD_.wall() === 0); await p.waitForTimeout(80); await shot('われる'); } await tree('木1_なる'); await go(); await plan(kind === 'ok' ? 1 : 2); await tree('木2_色づく'); await go(); await tree('木_うすい'); await see('さくせん_みる');
-      if (m) { await now('all'); await p.click('[data-n=m]'); await small(); await tree('木0_そのまま'); await title(); if (await p.evaluate(() => JSON.parse(localStorage.nk_mihon).at) !== 1) ng(id + ' まちがえて進んだ'); }
+      if (m) { for (const i of [0, 1]) { await now('all'); await p.click('[data-n=m]'); await small(); } await tree('木0_そのまま'); await title(); if (await p.evaluate(() => JSON.parse(localStorage.nk_mihon).at) !== 1) ng(id + ' まちがえて進んだ'); }
       else { await now('all'); await shot('3日後'); await whole(); await tree('木3_生まれる'); await go(); await whole(); await tree('木4_成長'); await title(); if (await p.evaluate(() => JSON.parse(localStorage.nk_mihon).at) !== 3) ng(id + ' おわらない'); } }
     console.log(id, 'おわり'); await p.close();
   })(kind).catch(e => ng(z + '_' + kind + ' ' + String(e.stack).slice(0, 420)))));
