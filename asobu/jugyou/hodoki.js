@@ -6,16 +6,16 @@
 //   同じ歩で3回まちがえたら 答えを見せて いっしょにやる。その問題では バリアは割れず、数をかえて もう一度。3問たすけが要ったら、続きは取っておく＝適当に押しても進まない
 // 使い方：Hodoki.play({ box, dir, v, koe, at, sub, mon（なかまの絵 idle・joy・attack）, kd, fx, bg, sound, au, onAt(at, sub) }) → { at, sub, clear（この回ができた）, solo, help, log }　絵・声・音の出し方は shugyou.js の kit と同じ物
 //         Hodoki.tree({ 同じ物, ki（木の絵）, baby（生まれる仲間の絵 [1の姿, 2の姿]）, stage: 1＝実がなる・2＝ねて色づく・3＝落ちて生まれる・4＝成長・0＝そのまま }) → おわり
-// solo＝助けなしで解いた問題の数、help＝答えを見せた数、log＝[問題, 歩, 入れた数]。計算メモ（../js/memo.js）があれば、問題の間だけ使える
+// solo＝助けなしで解いた問題の数、help＝答えを見せた数、log＝[問題, 歩, 入れた数]、memo＝メモを開いたか。計算メモ（../js/memo.js）があれば、問題の間だけ使える
 (function (root) {
   'use strict';
   var CSS = '.hd{background:#58ad5a center top/132px}.hd .bgi{position:absolute;max-width:none;pointer-events:none;-webkit-mask-image:linear-gradient(#000 90%,transparent);mask-image:linear-gradient(#000 90%,transparent)}.hd .mn{flex:1;min-height:0;position:relative;display:flex}.hd .fd{flex:1;min-width:0;width:100%;height:100%;display:block;overflow:visible;position:relative;pointer-events:none}.hd .top{position:absolute;z-index:2;left:10px;top:10px;display:flex;gap:8px;align-items:center}.hd .top button{min-height:46px;padding:4px 12px;font-size:17px}.hd .wl{display:flex;gap:5px;padding:5px 6px;border-radius:10px;background:#4a3320}.hd .wl i{width:22px;height:20px;border-radius:6px;box-shadow:inset 0 -5px 0 rgba(0,0,0,.18),inset 0 3px 0 rgba(255,255,255,.35)}.hd .wl i.no{background:rgba(255,255,255,.16)!important;box-shadow:none}'
     + '.hd .hs{position:absolute;z-index:2;background:#fffdf6;border:4px solid #4a3a2a;border-radius:18px;box-shadow:0 5px 0 rgba(0,0,0,.35);display:block}.hd .hs g.dim{opacity:.28}.hd .hs .now{animation:hdn .9s ease-in-out infinite alternate}@keyframes hdn{from{fill:#fff3c4;stroke:#ffb52e}to{fill:#ffe07a;stroke:#d9480f}}'
-    + '.hd .cl{position:relative;z-index:1;flex:none;display:flex;flex-direction:column;height:clamp(292px,34vh,360px)}.hd .sgs{flex-wrap:wrap}.hd .sgq{display:none;flex:0 0 100%;text-align:center;font-size:30px;line-height:1.1;color:#1463ad}.mm-on .hd .sgq{display:block}.mm-on .hd .cl{height:auto}.hd .sgp.p1{grid-template-columns:repeat(5,minmax(0,1fr))}.hd .sgk{min-height:0;gap:9px;padding:10px 12px 14px;align-content:flex-start}.hd .sgk .sgp{max-width:560px}.hd .sgp [data-n=b]{grid-column:span 2}.hd .sgk [data-g]{min-height:66px;font-size:23px;min-width:min(230px,44%);padding:4px 10px}.sg.hd .sgk .hp{flex:1 1 0;max-width:260px;font-size:19px;min-height:52px;padding:4px 6px;white-space:nowrap}.hd .sgk.wt{opacity:.45;pointer-events:none}.hd .mv{transition:transform .45s ease-in-out,opacity .3s}.sg.hd .sgk .lit{animation:hdl .8s ease-in-out infinite alternate}@keyframes hdl{to{box-shadow:0 0 0 7px rgba(255,216,77,.8)}}'
+    + '.hd .cl{position:relative;z-index:1;flex:none;display:flex;flex-direction:column;height:clamp(292px,34vh,360px)}.hd .sgs{flex-wrap:wrap}.hd .sgq{display:none;flex:0 0 100%;text-align:center;font-size:30px;line-height:1.1;color:#1463ad}.mm-on .hd .sgq{display:block}.mm-on .hd .cl{height:auto}.hd .sgp.p1{grid-template-columns:repeat(5,minmax(0,1fr))}.hd .sgk{min-height:0;gap:9px;padding:10px 12px 14px;align-content:flex-start}.hd .sgk .sgp{max-width:none;padding:0 max(0px,calc(50% - 280px))}.hd .sgp [data-n=b]{grid-column:span 2}.hd .sgk [data-g]{min-height:66px;font-size:23px;min-width:min(230px,44%);padding:4px 10px}.sg.hd .sgk .hp{flex:1 1 0;max-width:260px;font-size:19px;min-height:52px;padding:4px 6px;white-space:nowrap}.hd .sgk.wt{opacity:.45;pointer-events:none}.hd .mv{transition:transform .45s ease-in-out,opacity .3s}.sg.hd .sgk .lit{animation:hdl .8s ease-in-out infinite alternate}@keyframes hdl{to{box-shadow:0 0 0 7px rgba(255,216,77,.8)}}'
     + '.kt{position:absolute;inset:0;overflow:hidden;background:#58ad5a;touch-action:none;-webkit-user-select:none;user-select:none;font-weight:700}.kt .bgi{position:absolute;max-width:none}.kt svg{position:absolute;inset:0;width:100%;height:100%}.kt .ng{position:absolute;inset:0;background:#0b1440;opacity:0;pointer-events:none}.kt .kb{position:absolute;left:12px;right:12px;bottom:14px;display:flex;flex-direction:column;align-items:center;gap:10px}.kt .kb p{margin:0;box-sizing:border-box;width:min(100%,620px);background:#fff;border:3px solid #4a3a2a;border-radius:16px;padding:10px 14px;font-size:clamp(19px,3.4vmin,28px);line-height:1.4;text-align:center;color:#2b2340;word-break:keep-all}.kt .kb button{font:inherit;font-size:23px;min-height:62px;padding:6px 32px;border:3px solid #7a3600;border-radius:14px;background:#ff8a1f;color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.5)}.kt .mc{display:flex;gap:4px;align-items:center;background:#4a3320;border-radius:14px;padding:5px 8px;color:#ffe9b0}.kt .mc span{overflow:hidden;width:58px;height:54px;border-radius:10px;position:relative;opacity:.5}.kt .mc span.on{opacity:1;background:#ffd84d}.kt .mc span.ok{opacity:1}.kt .mc img{position:absolute;left:9px;top:5px;width:40px;height:40px;object-fit:contain}.kt .mc .mo img{transform:scale(1.75) translateY(-3px)}.kt .mc b{position:absolute;right:1px;bottom:0;font-size:17px;line-height:1.1}'
     + 'body:has(.hd) .mm:not(.op) .mb{display:none}'
     + '@media(max-width:480px){.hd .sgk [data-g]{font-size:18px;min-height:56px}.hd .top button{font-size:16px}.sg.hd .sgk .hp{font-size:17px}}@media(max-width:480px) and (max-height:700px) and (orientation:portrait){.hd .cl{height:266px}.hd .sgs{font-size:18px;padding-top:5px;padding-bottom:5px}.hd .sgk{gap:6px;padding:6px 8px}.hd .sgp{gap:6px}.sg.hd .sgp button,.sg.hd .sgk .hp{min-height:46px}}'
-    + '@media(orientation:landscape){.sg.hd:not(.x){display:flex;flex-direction:row}.hd .cl{width:34%;height:auto;justify-content:center}.hd .sgs{min-height:3.4em}.hd .sgk [data-g]{min-width:90%}.hd .sgp,.hd .sgp.p1{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-height:480px){.sg.hd .sgk .hp{font-size:15px;min-height:44px}.hd .sgk [data-g]{min-height:48px;font-size:18px}.hd .top button{min-height:44px;font-size:15px}.hd .sgq{font-size:22px}}@media(prefers-reduced-motion:reduce){.hd *{animation:none!important}}';
+    + '@media(orientation:landscape){.sg.hd:not(.x){display:flex;flex-direction:row}.hd .cl{width:34%;height:auto;justify-content:center}.hd .sgs{min-height:3.4em}.hd .sgk [data-g]{min-width:90%}.hd .sgp,.hd .sgp.p1{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-height:480px){.sg.hd .sgk .hp{font-size:15px;min-height:44px}.hd .sgk [data-g]{min-height:48px;font-size:18px}.hd .top button{min-height:44px;font-size:15px}.mm-on .hd .sgq{display:none}}@media(prefers-reduced-motion:reduce){.hd *{animation:none!important}}';
   // ばらの数と ひく数。声（a・c・d・f）を この組だけ作ってある。10−8 と はじめの ばらが同じ数になる組は入れない
   var SET = [[3, 8], [2, 7], [1, 6], [4, 9], [2, 5], [1, 8], [3, 9], [4, 8], [3, 5], [1, 4]];
   function rg(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
@@ -29,8 +29,9 @@
     var W = document.createElement('div'); W.className = 'sg hd';
     W.innerHTML = '<img class="bgi" alt=""><div class="mn"><div class="top"><button data-x>🚶 さきへ</button><div class="wl" aria-label="のこりの バリア"><i style="background:#7a55d8"></i><i style="background:#2f8be6"></i><i style="background:#bfe6ff"></i></div></div><svg class="fd" role="img" aria-label="バリアの中の 実"></svg><svg class="hs" viewBox="0 0 210 270" role="img" aria-label="ひっ算"></svg></div><div class="cl"><div class="sgs"><button data-r aria-label="もう1かい きく">🔊</button><span></span></div><div class="sgk"></div></div>'; o.box.innerHTML = ''; o.box.appendChild(W);
     var $ = function (q) { return W.querySelector(q); }, svg = $('.fd'), hs = $('.hs'); hs.style.visibility = 'hidden';
-    var end = new Promise(function (ok) { over = function () { if (dead) return; memo(null); dead = true; au.pause(); K.on(null); root.removeEventListener('resize', fit); if (ro) ro.disconnect(); document.removeEventListener('visibilitychange', vis); W.remove(); ok(res); }; });
+    var end = new Promise(function (ok) { over = function () { if (dead) return; memo(null); if (Memo) Memo.quiet = null; dead = true; au.pause(); K.on(null); root.removeEventListener('resize', fit); if (ro) ro.disconnect(); document.removeEventListener('visibilitychange', vis); W.remove(); ok(res); }; });
     function vis() { if (document.hidden) au.pause(); } document.addEventListener('visibilitychange', vis);
+    if (Memo) Memo.quiet = function () { return !au.paused && !au.ended; };
     K.on(function (n) { if (n === want && !dead) say(n); });
     function say(no) { last = no; $('.sgs span').textContent = K.say[no] || ''; want = no; if (!K.au[no]) return; want = ''; au.src = K.au[no]; var p = au.play(); if (p && p.catch) p.catch(function (e) { if (e.name === 'NotAllowedError') mute = true; }); }
     W.addEventListener('pointerup', function () { if (mute) { mute = false; if (last) say(last); } }); $('[data-r]').addEventListener('click', function () { if (last) say(last); });
@@ -42,10 +43,10 @@
     function ask(l) { var f = K.fresh(); return new Promise(function (ok) { $('.sgk').innerHTML = l.map(function (x) { return '<button class="' + (x[2] || '') + '" data-g="' + x[0] + '">' + x[1] + '</button>'; }).join(''); $('.sgk').querySelectorAll('button').forEach(function (b) { b.addEventListener('click', function () { if (f()) return; none(); S('tap'); ok(b.dataset.g); }); }); }); }
     $('[data-x]').addEventListener('click', function () { if (res.clear || W.out) return; W.out = true; S('tap'); none(); memo(null); leave('ka'); });
 
-    // ---- 計算メモ ---- 問題の文（.sgq）がある間だけ、memo.js が紙を出せる。紙を開くと、場面と筆算の上が白い紙になり、問題は下の箱に出る
-    function memo(q) { if (!Memo) return; if (q) W.memo = 0; Memo.open(false); var e = $('.sgq'); if (e) e.remove(); if (q) { e = document.createElement('div'); e.className = 'sgq'; e.textContent = q.a + '−' + q.b; $('.sgs').insertBefore(e, $('.sgs').firstChild); } }
-    function openMemo() { if (!Memo || !Memo.now) return; var v = !Memo.now.o; Memo.open(v); if (v) W.memo = 1; memoBtn(); }
-    function memoBtn() { var b = $('[data-n=e]'); if (b) b.innerHTML = Memo.now && Memo.now.o ? '✕ メモを とじる' : '✏️ メモ'; }
+    // ---- 計算メモ ---- 問題の間だけ .cl に data-memo（README「ほかの画面でメモを使う」）。紙を開くと、場面と筆算の上が白い紙になり、問題は下の箱に出る
+    function memo(q) { if (!Memo) return; Memo.open(false); $('.cl').dataset.memo = q ? q.a + ' − ' + q.b : ''; var e = $('.sgq'); if (e) e.remove(); if (q) { e = document.createElement('div'); e.className = 'sgq'; e.textContent = q.a + '−' + q.b; $('.sgs').insertBefore(e, $('.sgs').firstChild); } }
+    function openMemo() { if (!Memo || !Memo.now) return; var v = !Memo.now.o; Memo.open(v); if (v) res.memo = 1; memoBtn(); }
+    function memoBtn() { var b = $('[data-n=e]'); if (b) b.innerHTML = Memo.now && Memo.now.o ? '✕ とじる' : '✏️ メモ'; }
 
     // ---- 場面 ---- 幅600以上。上に なかまと番人、下の段の左に筆算（いちばん大きい）、右に玉の台
     var P, A = {}, wall = res.at ? 1 : 3 - res.sub, hibi = 0, me = 'idle', st = null;
@@ -57,7 +58,7 @@
     function build() {
       var fx = A.fx; svg.setAttribute('viewBox', '0 0 ' + P.w + ' ' + P.h); svg.innerHTML = ''; ground();
       var z = P.z = Math.min(430, P.w * .68, (P.g - 4) / .86), f = z / 512, bx = P.bx = P.w - z + 6 - Math.max(0, (P.w - 600) * .3), by = P.g - 4 - z * .86; A.wb = mk('g', {}, svg); A.gb = mk('g', {}, svg); im(K.fx(o, res.at ? 'mino_2' : 'mino_1'), bx + 126 * f, by + 178 * f, 260 * f, A.gb); A.w = mk('g', {}, svg); A.d = K.baria(o, A.wb, A.w, bx, by, z); A.me = mk('g', {}, svg); A.m = {}; each(o.mon, function (k, u) { A.m[k] = im(u, Math.max(6, P.x), P.g - 140, 156, A.me); });
-      A.z = mk('g', {}, svg); im(K.fx(o, 'dai2'), P.x + 266, P.y - 4, 330, svg, 320); A.t = mk('g', {}, svg); A.fx = fx || mk('g', {}); svg.appendChild(A.fx); if (st) board(true); draw();
+      A.z = mk('g', {}, svg); A.dai = im(K.fx(o, 'dai2'), P.x + 266, P.y - 4, 330, svg, 320); A.dai.style.visibility = st ? '' : 'hidden'; A.t = mk('g', {}, svg); A.fx = fx || mk('g', {}); svg.appendChild(A.fx); if (st) board(true); draw();
     }
     function draw() { if (!P) return; function v(m, on) { each(m, function (k, e) { e.style.visibility = k === on ? 'visible' : 'hidden'; }); } v(A.m, me); A.d.set(wall, hibi); W.querySelectorAll('.wl i').forEach(function (e, i) { e.className = i < 3 - wall ? 'no' : ''; }); }
     function text(t, x, y, z) { return mk('text', { x: x, y: y, 'font-size': z, fill: '#ffe14d', stroke: '#3a1d6e', 'stroke-width': z / 6, 'paint-order': 'stroke', 'stroke-linejoin': 'round' }, A.fx, t); }
@@ -73,7 +74,7 @@
       var q = st.q, i, g; A.t.innerHTML = ''; A.T = []; A.o = []; A.x = [];
       for (i = 0; i < q.t; i++) { g = mk('g', { 'class': 'mv' }, A.t); taba(g); A.T.push(g); } for (i = 0; i < q.o; i++) { g = mk('g', { 'class': 'mv' }, A.t); K.ball(g, o, UP - 6); A.o.push(g); } for (i = 0; i < 10; i++) { g = mk('g', { 'class': 'mv' }, A.t); K.ball(g, o, UP - 6); A.x.push(g); }
       A.lid = mk('g', { 'class': 'mv' }, A.t); im(K.fx(o, 'futa'), P.x + 444, P.y + 14, 144, A.lid, 284); A.lid2 = mk('g', { 'class': 'mv' }, A.t); im(K.fx(o, 'futa'), P.x + 274, P.y + 14, 172, A.lid2, 284);
-      place(); if (!still) S('get');
+      A.dai.style.visibility = ''; place(); if (!still) S('get');
     }
     function place() {
       var q = st.q, r = 10 - q.b, op = st.ph >= 1 && (st.open || st.ph >= 2);
@@ -90,7 +91,7 @@
     // ひく数だけ いっぺんに うつ
     async function volley() { await pass(); st.open = true; place(); await wait(420); st.ph = 2; me = 'attack'; draw(); place(); S('put'); await wait(470); hibi = 1; draw(); splash(P.bx + P.z * .48, P.g - P.z * .22, 1.5); S('win'); run(260, A.d.push); await wait(380); st.gone = true; hibi = 2; me = 'idle'; draw(); place(); }
     async function join() { st.ph = 3; place(); S('put'); await wait(500); }
-    function clear() { st = null; A.t.innerHTML = A.z.innerHTML = ''; hs.style.visibility = 'hidden'; memo(null); }
+    function clear() { st = null; A.t.innerHTML = A.z.innerHTML = ''; A.dai.style.visibility = hs.style.visibility = 'hidden'; memo(null); }
     function splash(x, y, z) { var g = mk('g', {}, A.fx), l = [0, 1, 2, 3, 4, 5].map(function (i) { return mk('image', { href: K.fx(o, 'ate_' + o.kd + '_' + i), x: -110, y: -110, width: 220, height: 220 }, g); }); tr(g, x, y, z); run(420, function (k) { var n = Math.min(5, Math.floor(k * 6)); l.forEach(function (e, i) { e.style.visibility = i === n ? 'visible' : 'hidden'; }); }).then(function () { g.remove(); }); }
 
     // ---- 筆算 ---- st.v＝入れた数 { s：十の位の新しい数, one：一の位の答え, ten：十の位の答え }、now＝いま考えるます（s・c・one・ten・all）。考えない位は うすくする
@@ -164,7 +165,7 @@
     function build() { var r = W.getBoundingClientRect(), kb = W.querySelector('.kb').getBoundingClientRect(), H = kb.top - r.top, k = Math.min(r.width / 600, H / 610), w = r.width / k, h = r.height / k, x = w / 2 - 300, y = H / k - 600; P = { x: x, y: y, w: w }; svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h); svg.innerHTML = ''; var g = (y + 545) * k, b = W.querySelector('.bgi'), bh = Math.max(g / .8, r.width / 1.6, 10); b.style.height = bh + 'px'; b.style.width = bh * 1.6 + 'px'; b.style.top = g - bh * .8 + 'px'; b.style.left = (r.width - bh * 1.6) / 2 + 'px'; W.style.background = '#58ad5a url("' + K.fx(o, 'yuka') + '") center/132px';
       mk('image', { href: o.ki, x: x - 20, y: y - 40, width: 640, height: 640 }, svg); A.f = mk('g', {}, svg); A.f1 = im(K.fx(o, 'mino_1'), 150, A.f); A.f2 = im(K.fx(o, 'mino_2'), 190, A.f); A.k = im(o.baby[0], 170, A.f); A.k.style.filter = 'brightness(0)'; A.o = mk('g', {}, svg); im(K.fx(o, 'mino_3'), 230, A.o); A.m1 = mk('g', {}, svg); im(o.baby[0], 330, A.m1); A.m2 = mk('g', {}, svg); im(o.baby[1], 480, A.m2); A.fx = mk('g', {}, svg); show(); }
     function im(u, z, g) { return mk('image', { href: u, x: -z / 2, y: -z / 2, width: z, height: z }, g); }
-    var F = [452, 250], G = [330, 500], cur = n <= 1 ? 0 : n;   // F＝実のなる枝、G＝落ちる所
+    var F = [452, 250], G = [330, 484], cur = n <= 1 ? 0 : n;   // F＝実のなる枝、G＝落ちる所
     // cur：0＝まだ、1＝かたい実、2＝色づいた、3＝1の姿、4＝2の姿
     function show() { function v(e, on, z) { e.style.opacity = on ? z || 1 : 0; } v(A.f, cur === 1 || cur === 2); v(A.f1, cur === 1); v(A.f2, cur === 2); v(A.k, cur === 2, .5); v(A.o, cur === 3 && A.sp); v(A.m1, cur === 3); v(A.m2, cur === 4); at(A.f, F); at(A.o, [G[0], G[1] + 20]); at(A.m1, [G[0], G[1] - 50]); at(A.m2, [G[0], G[1] - 100]); }
     function at(g, p, z) { tr(g, P.x + p[0], P.y + p[1], z || 1); }
