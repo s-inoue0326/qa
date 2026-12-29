@@ -58,15 +58,19 @@
   // E＝{ V, still(), hero() → [x, y], face(モンスターの番号) → 絵, faces() → [{ src, z, flip, ok, rest }], people: [絵…], tree(g, 名前, x, y, B, 大きさ) }
   X.make = function (E) {
     var T = null, KEY = null, L = [], cars = [], last = 0, M = {}; V = E.V || '';
-    (function get(n) { fetch(PIC + 'a.json' + V).then(function (r) { return r.json(); }).then(function (j) { SIZE = j; if (near) M.pre(); }).catch(function () { if (n < 20) setTimeout(function () { get(n + 1); }, 4000); }); })(0);
-    var near = false;   // 街の近くへ来た時に、はじめて絵を読む
+    (function get(n) { fetch(PIC + 'a.json' + V).then(function (r) { return r.json(); }).then(function (j) { SIZE = j; }).catch(function () { if (n < 20) setTimeout(function () { get(n + 1); }, 4000); }); })(0);
+    var PL = {}, tq = 0, seen = -1;
     function kept() { try { return JSON.parse(localStorage.getItem('kids_machi')) || {}; } catch (e) { return {}; } }
     function keep(o) { try { localStorage.setItem('kids_machi', JSON.stringify(Object.assign(kept(), o))); } catch (e) { } }
     // 街が前と変わったか。変わっていたら、マップを作り直す
     M.set = function (v) { var k = v ? JSON.stringify([v.l, v.fam && v.fam.p]) : ''; if (k === KEY) return false; KEY = k; T = town(v); if (T) { var p = +kept().p || 0; if (T.pop < p) T.pop = p; else keep({ p: T.pop }); }   // 親が「できた」を取り消しても、人口はへらさない
-      walkers(); if (near) M.pre(); return true; };
+      walkers(); seen = -1; return true; };
     M.map = function (F) { return extend(F, T); }; M.get = function () { return T; };
-    M.pre = function () { if (!T || !SIZE) return; ['road', 'dashh', 'dashv', 'akari'].forEach(part); T.l.forEach(function (o) { part(name(o)); if (SIZE[name(o)]) img(PIC + name(o) + '-k.webp' + V); }); };
+// 建物の絵の先読み。たて・よことも画面の少し外まで来た物だけを、近い順に0.15秒に1軒ずつ（古い iPad で、まとめて読んで止まらないように）
+    function ahead(h, now) {
+      if (!SIZE || now < tq) return; tq = now + 150; var b = null, bd = 1e9; T.l.forEach(function (o) { var x = Math.abs(o.x + 1.5 - h[0]), y = Math.abs(o.y + 1.5 - h[1]); if (x > 16 || y > 14 || x + y >= bd || PL[name(o)]) return; bd = x + y; b = o; }); if (!b) return;
+      ['road', 'dashh', 'dashv', 'akari'].forEach(part); var k = name(b); PL[k] = 1; if (part(k), SIZE[k]) img(PIC + k + '-k.webp' + V);
+    }
     // 住んでいる人・モンスター・車を決める。人は1軒ごとに階の数だけ（同時に見えるのは画面の中だけなので、絵は出会った時に読む）
     function walkers() {
       L = []; cars = []; if (!T) return; var ok = T.l.filter(function (o) { return o.ok; }), n = 0, P = E.people.length, i;
@@ -78,14 +82,14 @@
     function ring(o, d, ax, up, dn) { var w = 3 + ax * 2, h = 3 + up + dn, c = 2 * (w + h); d = ((d % c) + c) % c; var l = o.x - ax, r = o.x + 3 + ax, t = o.y - up, b = o.y + 3 + dn; return d < h ? [l, t + d, 0, 1] : d < h + w ? [l + d - h, b, 1, 0] : d < 2 * h + w ? [r, b - (d - h - w), 0, -1] : [r - (d - 2 * h - w), t, -1, 0]; }
     // 画面の近くにいる人・車・街灯。walk.js の extras の形で返す
     M.extras = function () {
-      var out = [], now = performance.now(), dt = Math.min(0.1, (now - last) / 1000), h = E.hero(), st = E.still(), i, p; last = now; if (!T || !h || h[0] < 18) return out; if (!near) { near = true; M.pre(); }
+      var out = [], now = performance.now(), dt = Math.min(0.1, (now - last) / 1000), h = E.hero(), st = E.still(), p; last = now; if (!T || !h || h[0] < 18) return out; ahead(h, now);
       function far(x, y) { return Math.abs(x - h[0]) > 12 || Math.abs(y - h[1]) > 12; }
       L.forEach(function (a) {
         if (far(a.o.x + 1.5, a.o.y + 1.5)) return; if (!st) a.p += dt * a.v * a.r; p = ring(a.o, a.p, 0.22, 0.1, 0.18); var f = a.m ? E.face(a.m) : { idle: a.u }, q = f && img(f.idle); if (!q) return; var dx = p[2] * a.r;
         out.push({ img: q, x: p[0] - 0.5, y: p[1] - 0.9, size: a.z, dy: st ? 0 : -Math.abs(Math.sin(a.p * 5)) * 0.05, flip: dx ? f.flip ? dx > 0 : dx < 0 : false });
       });
       cars.forEach(function (c) {
-        if (far(c.x + 1.5, c.y + 1.5)) return; var z = ring(c, c.s + 1.5, 0.55, 0.35, 1.12); if (!st && !(Math.abs(z[0] - h[0] - 0.5) < 1.5 && Math.abs(z[1] - h[1] - 0.8) < 1.3)) c.s += dt * c.v; p = ring(c, c.s, 0.55, 0.35, 1.12);   // 主人公が前にいたら待つ
+        if (far(c.x + 1.5, c.y + 1.5)) return; var p, z = ring(c, c.s + 1.5, 0.55, 0.35, 1.12); if (!st && !(Math.abs(z[0] - h[0] - 0.5) < 1.5 && Math.abs(z[1] - h[1] - 0.8) < 1.3)) c.s += dt * c.v; p = ring(c, c.s, 0.55, 0.35, 1.12);   // 主人公が前にいたら待つ
         out.push({ x: p[0] - 0.5, y: p[1] - 0.92, size: 2, draw: function (g, X1, Y1, B) { var k = p[2] ? 'car' + c.c : (p[3] > 0 ? 'carv' : 'carb') + c.c, q = SIZE && SIZE[k], im = part(k), s = B / 128; if (!im) return true; g.fillStyle = 'rgba(20,30,40,.28)'; g.fillRect(X1 - q[0] * s / 2 + B * 0.05, Y1 - B * 0.12, q[0] * s, B * 0.17); g.save(); g.translate(X1, Y1); if (p[2] > 0) g.scale(-1, 1); g.drawImage(im, -q[0] * s / 2, -q[1] * s, q[0] * s, q[1] * s); g.restore(); return true; } });
       });
       if (T.r > 0) T.l.forEach(function (o) { if (o.ok && !far(o.x, o.y)) out.push({ x: o.x - 0.66, y: o.y + 2.13, size: 1, draw: function (g, X1, Y1, B) { var i = part('akari'), q = SIZE && SIZE.akari, s = B / 128; if (i) g.drawImage(i, X1 - q[0] * s / 2, Y1 - q[1] * s, q[0] * s, q[1] * s); return true; } }); });   // 歩道の角
@@ -112,7 +116,7 @@
     }
     // 街へ入った時、前に見た時から建物がふえていたら1回だけ [絵, 字]。見た数は、この端末だけの kids_machi
     M.news = function () {
-      if (!T) return null; var d = kept(); if (!(d.n >= 0)) d = { n: T.n, r: T.r, a: 1 }; else if (T.n <= d.n) return null; else d = { n: T.n, r: T.r, up: T.r > d.r }; keep({ n: T.n, r: T.r }); if (d.a) return null;
+      if (!T || T.n === seen) return null; seen = T.n; var d = kept(); if (!(d.n >= 0)) d = { n: T.n, r: T.r, a: 1 }; else if (T.n <= d.n) return null; else d = { n: T.n, r: T.r, up: T.r > d.r }; keep({ n: T.n, r: T.r }); if (d.a) return null;
       var o = T.l.filter(function (x) { return x.ok; }).pop(); return [o ? PIC + name(o) + '.webp' + V : '', d.up ? RANK[T.r][1] + 'に なったよ！' : 'たてものが できたよ！'];
     };
     return M;
