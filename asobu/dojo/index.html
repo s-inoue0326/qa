@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>かけ算道場（見本）</title>
+<link rel="icon" href="data:,">
+<style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#c98d52;font:700 18px/1.45 "Hiragino Maru Gothic ProN","Hiragino Sans","BIZ UDPGothic","Noto Sans JP",system-ui,sans-serif;touch-action:manipulation}#b{position:fixed;inset:0}</style>
+<script src="../js/yoru.js?v=164"></script>
+</head>
+<body>
+<div id="b"></div>
+<!-- おうちの人が、道場だけを見るためのページ。ゲームの記録には入らない。#2 で2の段から、#1,check で3日後の確かめ、#1,bara で③から -->
+<script src="dojo.js?v=164"></script>
+<script>
+(function () {
+  var K = 'dojo_mihon', D = { st: {}, at: {} }; try { D = JSON.parse(localStorage.getItem(K)) || D; } catch (e) {}
+  function save() { try { localStorage.setItem(K, JSON.stringify(D)); } catch (e) {} }
+  var h = location.hash, b = document.getElementById('b'), OP = [1, 2];
+  async function one(n, mode) { var a = /bara/.test(h) ? { dan: n, st: 2, k: 0, q: null, n: 0 } : D.at[n]; h = ''; var r = await Dojo.play({ box: b, dir: '', v: '', dan: n, mode: mode, at: a, save: function (x) { if (x) D.at[n] = x; else delete D.at[n]; save(); } }); window.__r = r; if (r.clear) D.st[n] = Math.max(D.st[n] || 0, mode === 'check' ? 2 : 1); save(); }
+  (async function () { var m = /(\d)/.exec(h); if (m) await one(+m[1], /check/.test(h) ? 'check' : 'all'); for (;;) { var n = await Dojo.home({ box: b, dir: '', v: '', st: D.st, open: OP }); if (n) await one(n, 'all'); } })();
+})();
+</script>
+</body>
+</html>
