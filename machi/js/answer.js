@@ -5,7 +5,7 @@ var ANSWER = (function () {
   function grades(o, mid) { return '<div class="gs"><div class="g' + (mid ? '' : ' h') + '"><button data-g="○">○<small>できた</small></button>' + (mid ? '<button data-g="△">△<small>あいまい</small></button>' : '') + '<button data-g="×">×<small>' + (mid ? 'まちがい' : 'ちがった') + '</small></button></div></div>'; }
   function bind(box, o) { box.querySelectorAll('[data-g]').forEach(function (b) { b.addEventListener('click', function () { o.done(b.dataset.g); }); }); }
   return {
-    // 思い出してから答えを見て、自分で付ける（しんいちさん用）
+    // 思い出してから答えを見て、自分で付ける（大人用）
     self: function (box, o) {
       function show() { box.innerHTML = '<div class="w">' + o.head + o.answer + grades(o, true) + '<p class="sub c">' + o.foot + '</p></div>'; box.scrollTop = 0; o.opened(); bind(box, o); o.keys(function (k) { var g = { 1: '○', 2: '△', 3: '×' }[k]; if (g) o.done(g); }); }
       if (o.redo) return show(); box.innerHTML = '<div class="w">' + o.head + '<button class="go" id="see">答えを見る</button><p class="sub c">' + o.wait + '</p></div>'; box.querySelector('#see').addEventListener('click', show); o.keys(function (k) { if (k === ' ' || k === 'Enter') show(); });
