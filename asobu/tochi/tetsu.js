@@ -22,7 +22,7 @@
   // 用意の途中で こわれたら、画面と材料を片づけてから 失敗を返す（白い幕を のこさない）
   function ride(o) { var u = {}; try { return ride0(o, u); } catch (e) { if (u.f) u.f(); return Promise.reject(e); } }
   function ride0(o, U) {
-    css(); var T3 = root.GM_THREE.THREE, K = root.Aruku3D, m = root.NihonMap, F = o.F || function (s) { return s.replace(/([一-龥々0-9]+)《([^》]+)》/g, '<ruby>$1<rt>$2</rt></ruby>'); }, own = [], back = o.to === 'ie', el = document.createElement('div'); el.className = 'tb'; U.f = function () { dead = true; cancelAnimationFrame(raf); if (hen) hen.close(); own.forEach(function (x) { x.dispose(); }); if (V) V.close(); el.remove(); };
+    css(); var T3 = root.GM_THREE.THREE, K = root.Aruku3D, m = root.NihonMap, F = o.F || function (s) { return s.replace(/([一-龥々0-9]+)《([^》]+)》/g, '<ruby>$1<rt>$2</rt></ruby>'); }, own = [], back = o.to === 'ie', el = document.createElement('div'); el.className = 'tb'; U.f = function () { dead = true; ride.now = null; cancelAnimationFrame(raf); if (hen) hen.close(); own.forEach(function (x) { x.dispose(); }); if (V) V.close(); el.remove(); };
     el.innerHTML = (o.ren ? '' : '<canvas class="v"></canvas>') + '<div class="tb-t"></div><div class="tt-q" hidden></div><div class="tb-w"></div>'; o.el.appendChild(el); function keep(x) { own.push(x); return x; } function $(q) { return el.querySelector(q); }
     var cv = o.canvas || $('canvas.v'), V = K.stage(cv, { ren: o.ren, far: 260, fov: 50 }), sc = V.scene, cam = V.cam; sc.background = new T3.Color(o.day === false ? '#1f3f78' : '#4fb7ec'); sc.fog = new T3.Fog(sc.background, 90, 190);
     // 陸：東京・埼玉・栃木は はっきりした色、ほかの県は うすい緑の色ちがい。使うのは 関東のまわりだけ
