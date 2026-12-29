@@ -25,12 +25,14 @@
     + '.mm .myb path{stroke:inherit;stroke-width:inherit}.mm .myb .pg path{stroke:#dbe7f5;stroke-width:2}.mm .myb .pg path+*+*+path{stroke:#1c2f7a;stroke-width:4}.mm .myb .ar{stroke:#d9480f;stroke-width:7}.mm .myb .dt circle{fill:rgba(255,138,31,.45);stroke:#ff8a1f;stroke-width:3}'
     + '@media(max-width:500px){.mm .myb svg{width:124px}.mm .myb{padding:6px 8px;font-size:18px}}'
     + '.mm.zl .myb.on{display:flex;align-items:center;gap:8px;width:min(400px,calc(100% - 20px));padding:6px 8px;font-size:16px;line-height:1.35}.mm.zl .myb svg{width:112px;flex:none;margin:0}.mm .myb.ok svg{opacity:.35}.mm .myb.ok .t{color:#c2410c;font-size:28px}'
+    // 低い紙（横向きのスマホ）：小さくして、鉛筆の列と反対のすみに寄せる。書く所を おおわない
+    + '.mm .myb.sm.on{display:flex;align-items:center;gap:8px;left:8px;top:8px;transform:none;width:auto;max-width:min(250px,calc(100% - 76px));padding:5px 8px;border-width:3px;border-radius:12px;font-size:14px;line-height:1.35;text-align:left}.mm.tl .myb.sm.on{top:auto;bottom:8px}.mm.zl:not(.tl) .myb.sm.on{top:auto;bottom:70px}.mm .myb.sm svg{width:72px;flex:none;margin:0}.mm .myb.sm rt{font-size:8px}.mm .myb.sm.ok .t{font-size:18px}'
     + '.mm .myb .hd{animation:mybh 2.6s ease-in-out infinite}.mm .myb .pg{animation:mybp 2.6s ease-in-out infinite}@keyframes mybh{0%{transform:translateY(34px);opacity:0}14%,24%{transform:translateY(34px);opacity:1}66%,84%{transform:translateY(-36px);opacity:1}100%{transform:translateY(-36px);opacity:0}}@keyframes mybp{0%,24%{transform:none}66%,100%{transform:translateY(-70px)}}'
     + '.mm .myb .f1,.mm .myb .f2{transform-origin:138px 128px;animation:mybl 1.7s ease-in-out infinite alternate}.mm .myb .f2{animation-name:mybr}.mm .myb .bg{transform-origin:56px 76px;animation:mybz 1.7s ease-in-out infinite alternate}@keyframes mybl{0%,15%{transform:rotate(-9deg)}85%,100%{transform:rotate(-38deg)}}@keyframes mybr{0%,15%{transform:rotate(9deg)}85%,100%{transform:rotate(38deg)}}@keyframes mybz{0%,15%{transform:scale(.7)}85%,100%{transform:scale(1.7)}}'
     + '.mm.yd .kt .pt,.mm.yz .kt .pt{visibility:hidden}.mm.yd .mmz [data-m=d],.mm.yz .mmz [data-m=b],.mm.yz .mmz [data-m=s]{background:#ffd84d;animation:mybg .8s ease-in-out infinite alternate}@keyframes mybg{from{box-shadow:0 3px 0 rgba(0,0,0,.4),0 0 0 0 rgba(245,159,0,.9)}to{box-shadow:0 3px 0 rgba(0,0,0,.4),0 0 0 9px rgba(245,159,0,.35)}}'
     + '.mm .myb.st *{animation:none!important}.mm .myb.st .f1{transform:rotate(-26deg)}.mm .myb.st .f2{transform:rotate(26deg)}.mm.yst .mmz button{animation:none!important}';
   // H＝ui.js とのつなぎ（さそいと同じ物）、cur＝いまの問題のメモ、on＝いま見せている物（'d'・'z'）、low＝下の端のお知らせか、run＝番号（変わったら前の待ちは止まる）
-  var H = null, el = null, box = null, cur = null, on = '', low = false, left = [], run = 0, tm = 0;
+  var H = null, el = null, box = null, cur = null, on = '', low = false, sm = false, left = [], run = 0, tm = 0;
   function rec() { var s = H.s(); return s.mg = s.mg || { n: 0, e: 0 }; }
   // 紙がとても低い時（横向きのスマホなど）は、見本が入らないので出さない
   function ready(M) { var c = root.Sasoi && Sasoi.now; return cur === M && M.o && box.parentNode.clientHeight > 200 && !el.classList.contains('see') && !(c && (c.demo || c.ask)); }
@@ -39,7 +41,7 @@
   function kana(t) { return t.split(' ').map(function (w) { return '<span>' + w.replace(/_/g, '&nbsp;') + '</span>'; }).join(' ').replace(/。<\/span> /g, '。</span><br>').replace(/([一-龥]+)《([^》]+)》/g, '<ruby>$1<rt>$2</rt></ruby>'); }
   function talk(t) { t = t.replace(/_/g, ' '); if (root.Yomi && Yomi.ok() && H.sound()) Yomi.say(t); }
   function glow(k) { el.classList.toggle('yd', k === 'd'); el.classList.toggle('yz', k === 'z'); el.classList.toggle('yst', !!H.still()); }
-  function put(k) { on = k; box.className = 'myb on' + (H.still() ? ' st' : ''); box.innerHTML = '<svg viewBox="0 0 200 150" aria-hidden="true">' + PIC[k] + '</svg><div class="t">' + kana(SAY[k]) + '</div>'; glow(k); talk(SAY[k]); rest(low ? 8000 : 15000); }
+  function put(k) { on = k; sm = box.parentNode.clientHeight < 400; box.className = 'myb on' + (sm ? ' sm' : '') + (H.still() ? ' st' : ''); box.innerHTML = '<svg viewBox="0 0 200 150" aria-hidden="true">' + PIC[k] + '</svg><div class="t">' + kana(SAY[k]) + '</div>'; glow(k); talk(SAY[k]); rest(sm ? 6000 : low ? 8000 : 15000); }
   function rest(ms) { clearTimeout(tm); tm = setTimeout(end, ms); }   // さわらない子には、しばらく見せて消える
   function end() { clearTimeout(tm); run++; if (!on) return; on = ''; low = false; left = []; box.className = 'myb'; box.innerHTML = ''; glow(''); }
   function start(M) {                            // 問題の読み上げが終わるのを待ってから
