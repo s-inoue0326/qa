@@ -351,6 +351,17 @@ body:has(>.ov.qd [data-z]) .mi :is(.mi-bk,.mi-ps,.mi-vo,.mi-as){visibility:hidde
 /* 6字より長い言葉の答えは2列に（3列だと3行に割れる。kotae2 の Astra3） */
 .mi-ans.mi-wl{grid-template-columns:1fr 1fr}
 @media (max-width:480px){.mi-ans.mi-wl{grid-template-columns:1fr}}
+.mi-hito{display:flex;justify-content:center;gap:3px;margin:3px 0 1px}.mi-hito u{width:15px;height:15px;border-radius:4px;background:var(--c);border:2px solid #2b2340;box-sizing:border-box;text-decoration:none}
+@media (max-height:480px){.mi-hito{display:none}}
+/* とびらの1枚目（susume.js） */
+.mi-hub [hidden]{display:none!important}.su{max-width:900px;margin:0 auto}.mi .su-n{display:grid;grid-template-columns:46% 1fr;width:100%;padding:0;overflow:hidden;border-width:5px;border-radius:24px;background:#fff8e6;box-shadow:0 6px 0 rgba(20,12,60,.6),0 0 34px 8px #ffd84d;text-align:center}
+.su-n .to-p{height:100%}.su-n img{width:100%;height:100%;min-height:210px;max-height:270px;object-fit:cover;display:block}.su .to-p .to-m{position:absolute;left:8px;bottom:8px}.su-n span{align-self:center;padding:10px 12px;display:grid;gap:4px;justify-items:center}.su-n em{font-style:normal;font-size:17px;background:#5a49b0;color:#fff;border-radius:99px;padding:1px 14px;line-height:1.7}.su-n b{font-size:30px;line-height:1.6}.su-n small{font-size:17px;line-height:1.7}.su-n u{text-decoration:none;background:#ff8a1f;color:#fff;border:3px solid #7a3600;border-radius:14px;padding:5px 30px;font-size:23px;margin-top:4px}
+.su h3{margin:16px 0 6px;font-size:23px;color:#fff;line-height:1.5}.su-t{margin:6px 0;font-size:22px;color:#fff;font-weight:900}.su-r{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:12px}.su h3+.su-r{margin-top:0}.mi .su-r button{padding:0;overflow:hidden;border-width:4px;border-radius:16px;display:grid;grid-template-rows:auto 1fr;min-width:0}.su-r img{width:100%;aspect-ratio:8/5.4;object-fit:cover;display:block}.su-r b{font-size:16px;line-height:1.5;padding:3px 4px 5px;align-self:center}.su-r .to-m{font-size:12px;padding:0 5px 0 3px;border-width:2px}.su-r .to-m svg{height:16px}
+.su-d{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:10px 6px 0;background:#3b2f77;aspect-ratio:8/5.4;box-sizing:border-box}.su-d img{height:100%;aspect-ratio:auto;border-radius:99px 99px 0 0;border:2px solid #ffd84d;box-sizing:border-box;min-width:0}
+.su-k img{width:min(300px,60%);border-radius:14px;border:3px solid #2b2340;display:block;margin:0 auto 10px}.su-f{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.mi .su-f button{display:grid;justify-items:center;gap:4px;padding:10px 4px;font-size:18px}.su-f svg{width:min(104px,80%)}
+@media (max-width:620px){.mi .su-n{grid-template-columns:1fr}.su-n img{min-height:0;height:170px}.su-n b{font-size:24px}.su-r{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.su-r b{font-size:14px}}
+@media (max-height:480px){.su-n img{min-height:120px;max-height:150px}.su-n b{font-size:21px;line-height:1.4}.su-n em,.su-n small{font-size:13px}.su-n u{font-size:17px;padding:2px 20px;margin:0}.su-n span{gap:1px;padding:4px 8px}.su h3{font-size:16px;margin:6px 0 2px}.su-r b{font-size:13px}.su-k img{display:none}.su-f svg{width:64px}}
+
 
 /* 乗り物ロボット（norimono.js）：方角をえらぶ画面・のるボタン */
 .mi .no-b{background:#fff}.mi .no-b b{color:#e0563c;font-size:22px;vertical-align:0}.mi .no-b.on{background:#ffe9a8}

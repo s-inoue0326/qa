@@ -539,6 +539,9 @@
     C.guarded = function (s, dodge) { s.dodged = dodge ? (s.dodged || 0) + 1 : 0; };
     // ---- レース。コインは1回目で合った数で決め、1日の回数をこえたら増えない ----
     C.miniDone = function (s, right, day, V, pre) { var d = s.mini = s.mini && s.mini.d === day ? s.mini : { d: day, n: 0 }, on = pre ? d.n <= V.perDay : d.n < V.perDay, k = on ? Math.min(right, Math.max(0, V.max - (pre || 0))) : 0, c = k * V.coin; if (right) { if (k) C.tane(s, '', day, k); if (!pre) d.n++; } s.coin += c; return { coin: c, left: Math.max(0, V.perDay - d.n) }; };   // ゲームセンター。pre＝同じ回で もう渡した数（途中で もどった続き）。1回と数え直さず、1回の上限（max）は合わせて見る
+    // どの遊びを、何回・何秒 遊んだか（本人 2026-12-29「誰もやっていないゲームが複数あると思います」）。s.aso = { 遊び: { n 回数, s 秒, a はじめて遊んだ日, z さいごの日 } }。端末の控えで大人が見る物で、お子さんの画面には出さない
+    //   on＝いま始めた時だけ true。同じ遊びの最中は false で、時間だけ足す
+    C.asoAdd = function (s, id, day, sec, on) { var m = s.aso = s.aso || {}, a = m[id] = m[id] || { n: 0, s: 0, a: day, z: day }; if (on) a.n++; a.s = Math.round((a.s + sec) * 10) / 10; a.z = day; return a; };
     C.kyoDone = function (s, n, day, g) { if (g && s.kyo && s.kyo.g === g) return 0; var V = R.kyo, d = s.kyo = s.kyo && s.kyo.d === day ? s.kyo : { d: day, n: 0 }, c = n && d.n < V.perDay ? V.coin : 0; if (n) d.n++; if (g) d.g = g; s.coin += c; return c; };   // みんなでバトル（kyo.js）。1問でも解いた子は、全員同じ数のコイン。g＝戦いの番号（同じ戦いで2回もらわない）
     // 続けなかった問題の分のコイン。解いた日の上限（perDay）を通す：その日の分がもう終わっていたら 0、今日の分なら1回と数える。at＝解いた日（2026-1-2 の形）
     C.raceOld = function (s, right, at, day, V) { var p = String(at).split('-'), d = p.length === 3 ? p[0] + '-' + ('0' + p[1]).slice(-2) + '-' + ('0' + p[2]).slice(-2) : ''; if (!right) return 0; if (d === day) return C.raceDone(s, right, day, V).coin; if (s.race && s.race.d === d && s.race.n >= V.perDay) return 0; s.coin += right * V.coin; return right * V.coin; };
