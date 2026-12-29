@@ -5,6 +5,7 @@
 (function (root) {
   'use strict';
   var MIN = 45, MAX = 150;                                                   // これより短いと「ためしていない」（まちがえて開いた・すぐ もどった）。記録の数の上限
+  var SAKI = ['nihon', 'sekai', 'machi', 'kusa', 'hosi', 'kazan'];   // 社会・理科の遊び。まだ遊んでいなければ、ほかより先に すすめる（本人 2026-12-29「歴史や社会や理科みたいな話ってどうなってますか」。先に出すのは調整役の案）
   function tried(a, id) { return !!(a[id] && a[id].s >= MIN); }
   function late(a) { return function (x, y) { var p = a[x], q = a[y]; return p.z === q.z ? q.s - p.s : p.z < q.z ? 1 : -1; }; }   // 新しい日から、同じ日なら 長く遊んだ物から
   // きょうの1つ：{ id, k }。k＝'mada' まだ遊んでいない、'hisashi' ぜんぶ試した後の、しばらく遊んでいない物。その日に もう遊んだら null
@@ -12,6 +13,7 @@
     if (m.d === day && m.ok) return null; var k = function (id) { return tried(a, id) || known && known(id) ? 'hisashi' : 'mada'; };
     if (m.d === day && ids.indexOf(m.id) >= 0) return { id: m.id, k: m.k || k(m.id) };
     var o = m.o = m.o || {}, l = ids.filter(function (id) { return k(id) === 'mada'; }), f = m.f || {}, low;
+    low = l.filter(function (id) { return SAKI.indexOf(id) >= 0 && !(m.f && m.f[id]) && (o[id] || 0) < 2; }); if (low.length && !(low.length === 1 && low[0] === m.id)) l = low;   // 2日すすめて選ばれなかった物は、ほかと同じ順番にもどす（おしつけない）
     if (!l.length) { l = ids.filter(function (id) { return f[id] !== 3; }); if (!l.length) l = ids.slice(); l.sort(function (x, y) { var p = (a[x] || {}).z || '', q = (a[y] || {}).z || ''; return p < q ? -1 : p > q ? 1 : 0; }); l = l.slice(0, Math.max(3, Math.ceil(l.length / 3))); }
     if (l.length > 1) l = l.filter(function (id) { return id !== m.id; });                                                                          // 昨日と同じ物は つづけて出さない
     low = Math.min.apply(null, l.map(function (id) { return o[id] || 0; })); l = l.filter(function (id) { return (o[id] || 0) === low; });          // すすめた日が少ない物から（選ばれなかった物は 後まわし）

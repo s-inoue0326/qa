@@ -8,4 +8,5 @@ var all = {}; ids.forEach(function (id, i) { all[id] = T('2026-12-0' + (i + 1));
 is('ぜんぶ もういい でも止まらない', !!S.pick({ f: { a: 3 } }, { a: T('x') }, ['a'], 'y').id, true);
 m = {}; p = S.pick(m, a, ids, 'x'); is('感想を聞く', S.back(m, p.id, 'x', 60, 60), true); is('遊んだら その日は終わり', S.pick(m, a, ids, 'x'), null); S.kao(m, p.id, 1); is('感想は1回', S.back(m, p.id, 'x', 60, 120), false); is('次の日は また出る', !!S.pick(m, a, ids, 'y'), true);
 is('すぐ もどった時は聞かない', S.back({}, 'a', 'x', 20, 20), false); is('長く遊んだ物を ちらっと見ただけ', S.back({}, 'a', 'x', 3, 500), false); m = {}; for (i = 0; i < 400; i++) S.note(m, { p: i }); is('記録の上限', [m.l.length, m.l[149].p], [150, 399]);
+var sk = ['bowl', 'nihon', 'golf', 'hosi', 'cook'], n = {}, mm = {}; for (i = 0; i < 4; i++) { p = S.pick(mm, {}, sk, 'd' + i); if (['nihon', 'hosi'].indexOf(p.id) < 0) is('社会・理科が先', p, 0); } for (i = 4; i < 7; i++) n[S.pick(mm, {}, sk, 'd' + i).id] = 1; is('2日ずつ すすめても遊ばなければ、ほかの物', Object.keys(n).sort(), ['bowl', 'cook', 'golf']);
 console.log(bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0);
