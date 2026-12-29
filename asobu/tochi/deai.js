@@ -17,13 +17,14 @@
     function msg(s, sec) { if (o.msg) o.msg(s, sec); }
     d.act = function () { if (!d.near || st !== 'wait') return false; st = 'fit'; k = 0; d.ima = true; if (o.snd) o.snd('tap'); if (o.mite) o.mite(); return true; };
     d.tick = function (dt, p) {
-      t += dt; var r = Math.hypot(p.x - o.x, p.z - o.z); d.ima = st === 'fit' || st === 'up'; d.near = r < 4 && st === 'wait'; if (p.cam) { G.getWorldPosition(wp); G.visible = p.cam.position.distanceTo(wp) > 5; }   // カメラの すぐ前に 立っている時は かくす（画面をふさがない）
+      t += dt; var r = Math.hypot(p.x - o.x, p.z - o.z); d.ima = st === 'fit' || st === 'up'; d.near = r < 4 && st === 'wait'; if (p.cam) { G.getWorldPosition(wp); var ka = p.cam.position.distanceTo(wp); G.visible = ka > 4.2; G.scale.setScalar(Math.max(0.01, Math.min(1, (ka - 4.2) / 1.2))); }   // カメラの すぐ前に 立っている時は かくす（画面をふさがない）
       if (st === 'wait') { a.rotation.z = o.still ? 0 : Math.sin(t * 1.3) * 0.015; c.position.set(ASHI[0], ASHI[1] + (o.still ? 0 : Math.abs(Math.sin(t * 2.4)) * 0.16), ASHI[2]); c.rotation.y = o.still ? -0.2 : Math.sin(t * 1.6) * 0.55; if (r < 6.5 && !said) { said = true; msg('ロボットが すわっているよ。むねに 四角《しかく》い あなが あいているね', 5); } if (r > 11) said = false; if (d.near && said !== 2) { said = 2; msg('むねの あなに、ブロックを はめて あげよう！', 4); } }
       else if (st === 'fit') { k += dt; var u = smooth(k / 0.75), v = smooth((k - 0.75) / 0.35), z1 = H[2] + 1.25; c.position.set(ASHI[0] + (H[0] - ASHI[0]) * u, ASHI[1] + (H[1] - ASHI[1]) * u + Math.sin(u * Math.PI) * 0.6, ASHI[2] + (z1 - ASHI[2]) * u - 1.25 * v); c.rotation.y = (1 - u) * -0.4; if (k > 1.1 && k - dt <= 1.1 && o.snd) o.snd('put'); if (k > 1.1) { var s = Math.max(0, k - 1.1); a.position.x = o.still ? 0 : Math.sin(s * 42) * 0.025 * (1 - s / 0.9); c.position.x += a.position.x; if (s > 0.9) { st = 'up'; k = 0; a.position.x = 0; show(); if (o.snd) o.snd('ok'); } } }
       else if (st === 'up') { k += dt; var q = smooth(k / 0.7); b.position.y = (k > 0.9 && k < 1.6 && !o.still ? Math.sin((k - 0.9) / 0.7 * Math.PI) * 0.7 : 0); b.scale.set(1.12 - 0.12 * q, 0.72 + 0.28 * q, 1.12 - 0.12 * q); if (k > 0.8 && k - dt <= 0.8) msg('げんきに なった！ ぼくは レールル。新幹線《しんかんせん》に なって、いっしょに 走《はし》るよ！', 6); if (k > 2.4) { st = 'ok'; d.ok = true; b.position.y = 0; b.scale.set(1, 1, 1); if (o.on) o.on(); } }
       else if (!o.still) b.scale.y = 1 + Math.sin(t * 2) * 0.012;
       if (st !== 'wait' && r > 0.4) { var h = Math.atan2(p.x - o.x, p.z - o.z), e = Math.atan2(Math.sin(h - G.rotation.y), Math.cos(h - G.rotation.y)); if (st !== 'fit') G.rotation.y += e * (1 - Math.exp(-dt * 3)); }
     };
+    d.show = function (v) { G.visible = v; };
     d.close = function () { o.scene.remove(G); own.forEach(function (x) { x.dispose(); }); };
     return d;
   }

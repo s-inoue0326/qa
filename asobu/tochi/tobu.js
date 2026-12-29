@@ -5,17 +5,17 @@
 (function (root) {
   'use strict';
   var S = 4, SEA = 0, HI = [7, 15], V0 = 8.8, IE = [35.55, 139.85], TAI = [9.1, 99.3];   // S＝1ますの大きさ、V0＝速さ、IE・TAI＝出る所・着く所（北緯、東経。タイは ゴムの木が多い南の方）
-  // 通り道＝国や島ごとの 雲の輪。くぐると（または近くを通ると）、その所の声が出る。[キー, 輪の北緯, 東経, その所の まん中の北緯, 東経, 名札, 文]
+  // 通り道＝国や島ごとの 雲の輪。くぐると（または近くを通ると）、その所の声が出る。[キー, 輪の北緯, 東経, その所の まん中の北緯, 東経, 名札, 行きの文, 帰りの文（同じなら 書かない）]
   var KOE = [
     ['fuji', null, null, 35.36, 138.73, 'ふじさん', ''],
-    ['sikoku', 32.9, 134.4, 33.7, 133.5, 'しこく', '右《みぎ》に 見《み》えるのは、四国《しこく》だよ'],
+    ['sikoku', 32.9, 134.4, 33.7, 133.5, 'しこく', '右《みぎ》に 見《み》えるのは、四国《しこく》だよ', '左《ひだり》に 見《み》えるのは、四国《しこく》だよ。もうすぐ 東京《とうきょう》'],
     ['kyusyu', 30.9, 131.4, 32.3, 131, 'きゅうしゅう', '九州《きゅうしゅう》だよ。日本《にほん》で 3番目《ばんめ》に 大《おお》きい 島《しま》'],
     ['okinawa', 26.9, 128.3, 26.5, 127.9, 'おきなわ', '沖縄《おきなわ》だよ。日本《にほん》の 南《みなみ》の、あたたかい 島《しま》'],
     ['taiwan', 23.4, 121.9, 23.7, 121, 'たいわん', '台湾《たいわん》だよ。富士山《ふじさん》より 高《たか》い 山《やま》が あるよ'],
     ['pilipin', 18.6, 118.3, 16.5, 121, 'フィリピン', 'フィリピンの 近《ちか》くだよ。7000より 多《おお》い 島《しま》の 国《くに》'],
-    ['betonamu', 13.4, 109.6, 13.2, 108.6, 'ベトナム', 'ベトナムだよ。ここから ユーラシア大陸《たいりく》。世界一《せかいいち》 大《おお》きい 大陸《たいりく》'],
-    ['kanbojia', 11.9, 104.9, 12.5, 104.9, 'カンボジア', 'カンボジアだよ。もうすぐ タイだよ'],
-    ['tai', null, null, 11.5, 100.4, 'タイ', ''], ['kankoku', null, null, 36.3, 127.8, 'かんこく', '韓国《かんこく》だよ。日本《にほん》の おとなりの 国《くに》'], ['tyugoku', null, null, 24.5, 115.5, 'ちゅうごく', '中国《ちゅうごく》だよ。とても 広《ひろ》い 国《くに》']
+    ['betonamu', 13.4, 109.6, 13.2, 108.6, 'ベトナム', 'ベトナムだよ。ここから ユーラシア大陸《たいりく》。世界一《せかいいち》 大《おお》きい 大陸《たいりく》', 'ベトナムだよ。ここで ユーラシア大陸《たいりく》と おわかれ。海《うみ》へ 出《で》るよ'],
+    ['kanbojia', 11.9, 104.9, 12.5, 104.9, 'カンボジア', '', 'カンボジアだよ。タイの おとなりの 国《くに》'],
+    ['tai', null, null, 9.1, 99.3, 'タイ', ''], ['kankoku', null, null, 36.3, 127.8, 'かんこく', '韓国《かんこく》だよ。日本《にほん》の おとなりの 国《くに》'], ['tyugoku', null, null, 24.5, 115.5, 'ちゅうごく', '中国《ちゅうごく》だよ。とても 広《ひろ》い 国《くに》']
   ], MITI = KOE.filter(function (k) { return k[1]; }).map(function (k) { return [k[1], k[2]]; }).concat([TAI]);
   function M() { return root.TobuMap; }
   function xz(la, lo) { var m = M(); return [(lo - m.lo) / m.deg * S, (m.la - la) / m.deg * S]; }
@@ -45,12 +45,22 @@
     + '.tb-m{position:absolute;left:calc(10px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));width:168px;border:4px solid #fff;border-radius:14px;box-shadow:0 4px 0 rgba(43,35,64,.35);background:#5db8ea;overflow:hidden;pointer-events:none}.tb-m canvas{display:block;width:100%}'
     + '.tb-t{position:absolute;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);width:max-content;max-width:min(560px,calc(100% - 400px));background:#fff;border-radius:18px;padding:10px 20px 11px;box-shadow:0 5px 0 rgba(43,35,64,.3);font-size:22px;line-height:1.75;text-align:center;word-break:keep-all;overflow-wrap:anywhere;opacity:0;transition:opacity .25s;pointer-events:none}.tb-t.on{opacity:1}.tb-t rt{font-size:.52em}'
     + '.tb-b{position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;align-items:flex-end}.tb-b button{font:inherit;font-size:20px;color:#2b2340;background:#fff;border:0;border-radius:18px;min-width:150px;min-height:62px;padding:8px 16px;box-shadow:0 5px 0 rgba(43,35,64,.4);display:flex;gap:9px;align-items:center;justify-content:center;touch-action:none;-webkit-tap-highlight-color:transparent}.tb-b button.on{background:#ffd84d}.tb-b button[hidden]{display:none}.tb-b svg{width:32px;height:32px}'
+    + '.tb-q{position:absolute;inset:0;background:rgba(43,35,64,.45);display:flex;align-items:center;justify-content:center}.tb-q>div{position:relative;width:min(92%,calc((100vh - 230px)*1.27),760px);margin-top:70px;border:6px solid #fff;border-radius:22px;box-shadow:0 7px 0 rgba(43,35,64,.45)}.tb-q canvas{display:block;width:100%;border-radius:16px;image-rendering:pixelated}.tb-q i{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px}.tb-q button{position:absolute;width:72px;height:84px;margin:-78px 0 0 -36px;padding:0 6px;border:0;background:none;box-shadow:none;color:#ff7a2c;touch-action:manipulation;-webkit-tap-highlight-color:transparent}.tb-q button.no{opacity:.3;pointer-events:none}.tb-q button.hi{color:#ffd84d;animation:tb .7s infinite alternate}@keyframes tb{to{transform:scale(1.18)}}@media(max-width:760px){.tb-q button{width:58px;height:70px;margin:-65px 0 0 -29px}.tb-q i{width:34px;height:34px;margin:-17px 0 0 -17px}}.tb.toi .tb-m,.tb.toi .tb-b,.tb.toi .tb-p{visibility:hidden}'
     + '.tb-w{position:absolute;inset:0;background:#fff;opacity:1;transition:opacity .6s;pointer-events:none}.tb-w.off{opacity:0}@media(max-width:760px){.tb-m{width:112px}.tb-t{left:auto;right:10px;transform:none;width:auto;max-width:none;left:136px;font-size:17px;padding:7px 12px 8px}.tb-b button{min-width:118px;min-height:56px;font-size:17px}}'; document.head.appendChild(s); }
   var AUTO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/><path d="M3.500 10.500l6 .8M20.500 10.500l-6 .8M12 14.500V21"/></svg>', FAST = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5l9 7-9 7zM12 5l9 7-9 7z"/></svg>';
 
   // 国や県の名札（まっすぐ こちらを向く）。汽車の地図（tetsu.js）でも使う
   function tag(T3, keep, w, big) { var c = document.createElement('canvas'), x, n; c.height = 88; x = c.getContext('2d'); var fo = '800 48px "Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif'; x.font = fo; n = Math.ceil(x.measureText(w).width) + 48; c.width = n; x.font = fo; x.fillStyle = 'rgba(43,35,64,.9)'; rr(x, 2, 6, n - 4, 74, 24); x.fillStyle = big ? '#ffd84d' : '#fff'; rr(x, 7, 11, n - 14, 64, 20); x.fillStyle = '#2b2340'; x.textBaseline = 'middle'; x.fillText(w, 24, 46); var tx = keep(new T3.CanvasTexture(c)); tx.colorSpace = T3.SRGBColorSpace; var s = new T3.Sprite(keep(new T3.SpriteMaterial({ map: tx, transparent: true, depthWrite: false, fog: false }))); s.userData.r = n / 88; return s; }
   function rr(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.fill(); }
+  // 次の日に もう一度行く時だけの1問「タイは どこ？」（o.toi）：絵の地図の4つの印から えらぶ。名前は 出さない（声と絵だけで答えられる）。まちがえても へらない、2回ちがえば 正しい印が光る
+  var DOKO = [['フィリピン', 15.6, 121], ['タイ', 15.6, 101.4], ['中国《ちゅうごく》', 31, 112], ['韓国《かんこく》', 36.4, 127.9]], PIN = '<svg viewBox="0 0 48 60"><path d="M24 57C12 42 5 33 5 22a19 19 0 0 1 38 0c0 11-7 20-19 35z" fill="currentColor" stroke="#2b2340" stroke-width="4"/><circle cx="24" cy="22" r="8" fill="#fff"/></svg>', OUCHI = '<svg viewBox="0 0 48 48"><path d="M24 5L4 23h6v19h28V23h6z" fill="#fff" stroke="#2b2340" stroke-width="4" stroke-linejoin="round"/><path d="M20 42V30h8v12" fill="#2b2340"/></svg>';
+  function doko(o, el, tell, ok) {
+    var m = M(), d = document.createElement('div'), w = document.createElement('div'), c = document.createElement('canvas'), x = c.getContext('2d'), miss = 0; d.className = 'tb-q'; c.width = m.w * 6; c.height = m.h * 6; x.fillStyle = '#5db8ea'; x.fillRect(0, 0, c.width, c.height);
+    for (var j = 0; j < m.h; j++) for (var i = 0; i < m.w; i++) if (m.c[j][i] !== '.') { x.fillStyle = m.c[j][i] === 'J' ? '#ff9d8f' : (i + j) % 2 ? '#dbe6b8' : '#d3dfae'; x.fillRect(i * 6, j * 6, 6, 6); } w.appendChild(c); d.appendChild(w);
+    function put(e, la, lo) { e.style.left = (lo - m.lo) / m.deg / m.w * 100 + '%'; e.style.top = (m.la - la) / m.deg / m.h * 100 + '%'; w.appendChild(e); } var h = document.createElement('i'); h.innerHTML = OUCHI; put(h, 36, 139);
+    DOKO.forEach(function (k, n) { var b = document.createElement('button'); b.innerHTML = PIN; b.dataset.m = n; b.setAttribute('aria-label', 'しるし ' + (n + 1)); put(b, k[1], k[2]); b.onclick = function () { if (!d.parentNode) return; if (n === 1) { d.remove(); ok(miss); return; } miss++; b.classList.add('no'); if (o.snd) o.snd('ng'); tell('そこは ' + k[0] + 'だよ。もういちど、さがしてみよう'); if (miss > 1) w.querySelector('[data-m="1"]').classList.add('hi'); }; });
+    el.insertBefore(d, el.querySelector('.tb-t')); tell('ゴムの 木《き》が あった タイは、どこかな？ しるしを おしてね');
+  }
   function fly(o) {
     css(); var T3 = root.GM_THREE.THREE, K = root.Aruku3D, m = M(), F = o.F || function (s) { return s.replace(/([一-龥々0-9]+)《([^》]+)》/g, '<ruby>$1<rt>$2</rt></ruby>'); }, kana = function (s) { return s.replace(/[一-龥々]+《([^》]+)》/g, '$1'); }, el = document.createElement('div'), own = []; el.className = 'tb';
     el.innerHTML = (o.ren ? '' : '<canvas class="v"></canvas>') + '<div class="tb-p"></div><div class="tb-m"><canvas></canvas></div><div class="tb-t"></div><div class="tb-b"><button data-b="f">' + FAST + '<span>はやく</span></button><button data-b="a">' + AUTO + '<span>おまかせ</span></button></div><div class="tb-w"></div>'; o.el.appendChild(el);
@@ -90,35 +100,36 @@
     function mini() { var c = mc.getContext('2d'), f = 3 / S; c.drawImage(base, 0, 0); c.lineCap = c.lineJoin = 'round'; [['#2b2340', 11], ['#fff', 5]].forEach(function (a) { c.strokeStyle = a[0]; c.lineWidth = a[1]; c.beginPath(); TR.concat([[q.x, q.z]]).forEach(function (p, i) { c[i ? 'lineTo' : 'moveTo'](p[0] * f, p[1] * f); }); c.stroke(); }); c.fillStyle = '#ffd84d'; c.strokeStyle = '#2b2340'; c.lineWidth = 5; c.beginPath(); c.arc(G1[0] * f, G1[1] * f, 11 + Math.sin(t * 4) * 2, 0, 7); c.fill(); c.stroke(); c.save(); c.translate(q.x * f, q.z * f); c.rotate(-q.h + Math.PI); c.fillStyle = '#ff5a3c'; c.beginPath(); c.moveTo(0, -20); c.lineTo(14, 15); c.lineTo(0, 8); c.lineTo(-14, 15); c.closePath(); c.fill(); c.stroke(); c.restore(); }
     // 声：前の文が終わるまで 次を待たせる
     function tell(s, sec) { wait.push([s, sec || Math.max(4, kana(s).length * 0.17)]); if (wait.length > 3) wait.splice(1, 1); }
-    function now1(s, sec) { wait = []; quiet = 0; tell(s, sec); }   // 前の文は やめて、いま見えている物の話をする（後から出すと、もう うしろに行っている）
-    function near1(k) { if (saw.indexOf(k[0]) >= 0 || !k[6]) return; saw.push(k[0]); now1(C.fast ? k[5] : k[6], C.fast ? 1.6 : 5); }
-    function talk(dt) { quiet -= dt; if (quiet > 0) return; if (wait.length) { var a = wait.shift(); $('.tb-t').innerHTML = F(a[0]); $('.tb-t').classList.add('on'); quiet = a[1]; if (o.say) o.say(a[0]); } else $('.tb-t').classList.remove('on'); }
-    var pad = K.pad($('.tb-p'), { act: false, on: function () { return !end && t > 1.2; } });
+    function now1(s, sec) { wait = []; quiet = Math.min(quiet, Math.max(0, 3.6 - sho)); tell(s, sec); }   // 待っている文は やめて、いま見えている物の話をする（出ている文だけは、読めるように 3.6秒 のこす）
+    function near1(k) { var s = back && k[7] || k[6]; if (saw.indexOf(k[0]) >= 0 || !s) return; saw.push(k[0]); now1(C.fast ? k[5] : s, C.fast ? 1.6 : 5); }
+    function talk(dt) { quiet -= dt; sho += dt; if (quiet > 0) return; if (wait.length) { var a = wait.shift(); sho = 0; $('.tb-t').innerHTML = F(a[0]); $('.tb-t').classList.add('on'); quiet = a[1]; if (o.say) o.say(a[0]); } else $('.tb-t').classList.remove('on'); }
+    var sho = 0, pad = K.pad($('.tb-p'), { act: false, on: function () { return !end && t > 1.2; } });
     var A = $('[data-b=a]'), B = $('[data-b=f]'); B.hidden = !o.again; if (C.auto) A.classList.add('on');
     A.onclick = function () { C.auto = !C.auto; A.classList.toggle('on', C.auto); if (o.snd) o.snd('tap'); wait = []; quiet = 0; tell(C.auto ? 'レールルに おまかせ！' : 'じぶんで うごかそう！', 2); };
     ['pointerdown', 'pointerup', 'pointercancel', 'pointerleave'].forEach(function (k, i) { B.addEventListener(k, function (e) { e.preventDefault(); if (!i) try { B.setPointerCapture(e.pointerId); } catch (x) {} if (i < 3 || e.pointerType === 'mouse' && !e.buttons) { C.fast = !i; B.classList.toggle('on', C.fast); } }); }); B.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     var yaw = q.h, cx = q.x, cy = q.y, cz = q.z;
     function draw(dt) {
-      var tall = cv.clientHeight > cv.clientWidth, f = hen ? hen.near * hen.near * (3 - 2 * hen.near) : 0, D = (tall ? 13 : 10.5) * (1 - f) + (tall ? 8 : 6) * f, k = 1 - Math.exp(-dt * 2.4); yaw += wrap(q.h - yaw) * k; body.position.set(q.x, q.y, q.z); body.rotation.y = q.h; pl.rotation.z += (clamp(q.w * 0.75, -0.6, 0.6) - pl.rotation.z) * (1 - Math.exp(-dt * 5)); pl.rotation.x += (clamp(-(q.up || 0) * 0.09, -0.35, 0.35) - pl.rotation.x) * (1 - Math.exp(-dt * 4)); pl.position.y = o.still ? 0 : Math.sin(t * 1.7) * 0.12;
+      var tall = cv.clientHeight > cv.clientWidth, f = hen ? hen.near * hen.near * (3 - 2 * hen.near) : 0, D = (tall ? 13 : 10.5) * (1 - f) + (tall ? 8 : 6) * f, k = 1 - Math.exp(-dt * 2.4); yaw += wrap(q.h - yaw) * k; body.position.set(q.x, q.y, q.z); body.rotation.y = q.h; pl.rotation.z += (clamp(-q.w * 0.75, -0.6, 0.6) - pl.rotation.z) * (1 - Math.exp(-dt * 5)); pl.rotation.x += (clamp(-(q.up || 0) * 0.09, -0.35, 0.35) - pl.rotation.x) * (1 - Math.exp(-dt * 4)); pl.position.y = o.still ? 0 : Math.sin(t * 1.7) * 0.12;
       cy += (q.y - cy) * k; cam.position.set(q.x - Math.sin(yaw) * D, cy + (tall ? 6.4 : 5.2) * (1 - f) + 2.1 * f, q.z - Math.cos(yaw) * D); cam.lookAt(q.x + Math.sin(yaw) * 9, cy - 1.6 + 1.6 * f, q.z + Math.cos(yaw) * 9);
       sd.m.position.set(q.x, Math.max(0.2, floor(q.x, q.z) + 0.05), q.z); var w = way[Math.min(q.i, way.length - 1)], a = head(q.x, q.z, w[0], w[1]); ar.position.set(q.x + Math.sin(a) * 4.2, q.y + 0.7 + (o.still ? 0 : Math.sin(t * 5) * 0.15), q.z + Math.cos(a) * 4.2); ar.rotation.y = a; ar.visible = !end && !(hen && hen.on); sd.m.visible = q.y - floor(q.x, q.z) < 5 && !(hen && hen.on);
       RG.forEach(function (g) { var u = Math.min(1, g.t * 1.6), s = 1 + u * 0.9; g.g.visible = u < 1; g.g.scale.set(s, s, 1); if (g.t) { g.g.material.color.set('#ffe14d'); g.g.material.transparent = true; g.g.material.opacity = 1 - u; } else if (!o.still) g.g.rotation.z += dt * 0.25; }); po.material.opacity = 0.36 + Math.sin(t * 3) * 0.12;
       TG.forEach(function (g) { var d = Math.hypot(g.x - cam.position.x, g.z - cam.position.z), s = clamp(d * 0.052, 1.5, 5.4); g.s.visible = d < (g.k[0] === (back ? 'fuji' : 'tai') ? 125 : 72) && d > 9 && !(hen && hen.on); g.s.scale.set(s * g.s.userData.r, s, 1); g.s.center.set(0.5, 0); }); drift(); if ((mt -= dt) <= 0) { mt = 0.12; mini(); } V.draw(dt);
     }
     function tick(dt) {
-      t += dt; pad.tick(dt); C.x = pad.x; C.y = pad.y; var r; if (hen && hen.on) { hen.tick(dt, q.x, q.y, q.z, q.h, q.h + Math.PI); talk(dt); if (hen.on) return; }
+      if (toi) { talk(dt); hen && hen.tick(0, q.x, q.y, q.z, q.h, q.h + Math.PI); return; } t += dt; pad.tick(dt); C.x = pad.x; C.y = pad.y; var r; if (hen && hen.on) { hen.tick(dt, q.x, q.y, q.z, q.h, q.h + Math.PI); talk(dt); if (hen.on) return; }
       if (end) { end += dt; q.y += (1.6 + floor(G1[0], G1[1]) - q.y) * (1 - Math.exp(-dt * 1.3)); q.up = -2; var e = wrap(head(q.x, q.z, G1[0], G1[1]) - q.h), d = Math.hypot(G1[0] - q.x, G1[1] - q.z); q.w = clamp(e * 2, -0.8, 0.8) * (d > 2 ? 1 : 0); q.h += q.w * dt; q.x += (G1[0] - q.x) * (1 - Math.exp(-dt * 0.9)); q.z += (G1[1] - q.z) * (1 - Math.exp(-dt * 0.9)); if (end > 3.4) $('.tb-w').classList.remove('off'); if (end > 4.2) return close(); }
       else { r = step(q, dt, C, way); if (r.hand) hand += dt; if (Math.hypot(TR[TR.length - 1][0] - q.x, TR[TR.length - 1][1] - q.z) > 5) { TR.push([q.x, q.z]); if (TR.length > 160) TR.shift(); }
         var p = ll(q.x, q.z), kk = Math.cos(p[0] * 0.01745); RG.forEach(function (g) { var d = Math.hypot(g.x - q.x, g.z - q.z); if (!g.t && d < 3.6 && Math.abs(q.y - 10) < 4) { g.t = 0.001; wa++; if (o.snd) o.snd('coin'); } if (g.t) g.t += dt; if (d < 14) near1(g.k); });
-        KOE.forEach(function (k) { if (k[6] && Math.hypot(p[0] - k[3], (p[1] - k[4]) * kk) < 3.2 && Math.abs(wrap(head(q.x, q.z, xz(k[3], k[4])[0], xz(k[3], k[4])[1]) - q.h)) < 1.1) near1(k); });
+        KOE.forEach(function (k) { if (Math.hypot(p[0] - k[3], (p[1] - k[4]) * kk) < 3.2 && Math.abs(wrap(head(q.x, q.z, xz(k[3], k[4])[0], xz(k[3], k[4])[1]) - q.h)) < 1.1) near1(k); });
         if (!back && !tm && r.left < 62) { tm = 1; now1('タイが 見《み》えてきた！ ゴムの 木《き》が たくさん ある 国《くに》だよ', 5.5); saw.push('tai'); }
         if (r.left < 13) { end = 0.001; wait = []; quiet = 0; if (o.snd) o.snd('ok'); tell(back ? '日本《にほん》に とうちゃく！' : 'タイに とうちゃく！', 5); } }
       talk(dt);
     }
-    function loop(n) { if (dead) return; raf = requestAnimationFrame(loop); if (document.hidden) { last = 0; return; } var dt = last ? Math.min(0.05, (n - last) / 1000) : 0.016; last = n; if (api.hold) return; tick(dt); if (!dead) draw(dt); }
-    function close() { if (dead) return; dead = true; if (hen) hen.close(); cancelAnimationFrame(raf); pad.close(); sd.close(); own.forEach(function (x) { x.dispose(); }); V.close(); el.remove(); done({ sec: Math.round(t), hand: Math.round(hand), saw: saw, wa: wa }); }
+    function loop(n) { if (dead) return; raf = requestAnimationFrame(loop); if (document.hidden) { last = 0; return; } var dt = last ? Math.min(0.05, (n - last) / 1000) : 0.016; last = n; if (api.hold) return; try { tick(dt); if (!dead) draw(dt); } catch (e) { console.error(e); close(); } }   // こわれても 画面に とじこめない＝着いた事にする
+    function close() { if (dead) return; dead = true; fly.now = null; if (hen) hen.close(); cancelAnimationFrame(raf); pad.close(); sd.close(); own.forEach(function (x) { x.dispose(); }); V.close(); el.remove(); done({ sec: Math.round(t), hand: Math.round(hand), saw: saw, wa: wa, toi: !!o.toi, miss: miss }); }
     var api = fly.now = { q: q, C: C, way: way, tick: tick, draw: draw, close: close, end: function () { return end; }, saw: saw, el: el, ren: V.ren };
-    if (hen) tell('へんしん！', 1.7); tell(back ? '日本《にほん》へ しゅっぱつ！ ' + hou(q.h) + 'へ 飛《と》ぶよ' : 'タイへ しゅっぱつ！ ' + hou(q.h) + 'へ 飛《と》ぶよ。富士山《ふじさん》が 見《み》えるね', back ? 3 : 4.4);
+    var toi = !!o.toi && !back, miss = 0; if (toi) { el.classList.add('toi'); doko(o, el, function (s) { wait = []; quiet = 0; tell(s, 90); }, function (n) { miss = n; toi = false; el.classList.remove('toi'); wait = []; quiet = 0; if (o.snd) o.snd('ok'); hajime(); }); } else hajime(); function hajime() {
+    if (hen) tell('へんしん！', 1.7); tell(back ? '日本《にほん》へ しゅっぱつ！ ' + hou(q.h) + 'へ 飛《と》ぶよ' : 'タイへ しゅっぱつ！ ' + hou(q.h) + 'へ 飛《と》ぶよ。富士山《ふじさん》が 見《み》えるね', back ? 3 : 4.4); }
     return new Promise(function (ok) { done = ok; setTimeout(function () { $('.tb-w').classList.add('off'); }, 60); raf = requestAnimationFrame(loop); });
   }
 })(typeof window !== 'undefined' ? window : globalThis);
