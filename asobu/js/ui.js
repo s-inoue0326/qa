@@ -1213,7 +1213,8 @@
     var i = +String(w.x.k).split(':')[1], p = Pack.all().filter(function (v) { return v.id === w.id; })[0], x = easy ? Pack.easy(w.x, Math.random, p) : p && Pack.like(p, i, Math.random), c, k; if (x) return { b: 'pk', id: w.id, x: x, h: easy ? 'やさしい問題' : '数字を変えた問題', ow: false };
     x = JSON.parse(JSON.stringify(w.x)); c = x.c.slice(); if (easy && c.length > 2) { k = c.filter(function (v) { return v !== x.a; }); c = [x.a, k[Math.floor(Math.random() * k.length)]]; } for (i = 0; i < 20; i++) { k = Quiz.shuffle(c, Math.random); if (k.indexOf(x.a) !== w.x.c.indexOf(x.a)) break; } x.c = k; return { b: 'pk', id: w.id, x: x, h: 'もう一度', ow: false };
   }
-  function maeHow(cmd, w) {                       // やり直しの前に、外れた問題の解き方を見せる
+  function maeHow(cmd, w) {                       // やり直しの前に、外れた問題の解き方を見せる（レースも同じ）。学校の宿題で、後から読めた紙と重なる物は見せずに進む（gakkou.js）
+    if (C.gk.ok) { w.x = C.gk.sui(s, w.x); if (!C.gk.ok(s, w.x)) return Promise.resolve(true); }
     return new Promise(function (ok) { cmd.innerHTML = '<div class="hd"><span class="grow">さっきの問題の 考え方</span><button data-z class="zbk">' + BKI + '</button></div><div class="qs col"><div class="qz">' + KY(w.x.q) + '</div>' + see(w.x.see) + '<div>答えは <b>' + KY(w.x.a) + '</b></div></div><div class="row c"><button class="go" data-n>解いてみる</button></div>'; on('[data-n]', function () { Sound.play('tap'); ok(true); }, cmd); on('[data-z]', function () { ok(false); }, cmd); });
   }
   // 小さい子の、遊ぶ前の問題（きょうだいと同じ流れにする。本人 2026-12-29「ゲームの内容は同じ」）：絵と声の問題を同じ数だけ。1回目で合った数が足りなければ、外れた分をもう一度（別の問題）。redo 回やっても足りない時は、それで通す
@@ -1257,17 +1258,17 @@
     for (;;) {
       var last = S.rd > R.owari.redo, len = S.l ? S.l.length : N;
       for (i = S.n; i < len; i++) {
-        var w = S.l && S.l[i], j = w ? w.j : i, old = i === S.n && (w ? v.q : tochuQ(v)); row(); if (w && C.gk.sui) w.x = C.gk.sui(s, w.x); if (w && !old && (!C.gk.ok || C.gk.ok(s, w.x))) { if (!await maeHow(cmd, w)) return end(); if (me !== scene) return end(); }
+        var w = S.l && S.l[i], j = w ? w.j : i, old = i === S.n && (w ? v.q : tochuQ(v)); row(); if (w && !old) { if (!await maeHow(cmd, w)) return end(); if (me !== scene) return end(); }
         z = old || (w ? maeRedo(w, last) : kamiAny(true)); if (!z) break; var tc = tochuBox(tk, i, z, old && v.w, S); v = {};
-        r = await quizBox(cmd, { sub: 'pk', step: z.id, x: z.x, tc: tc, kaku: true, rei: !!w, quit: true, head: z.h || (n ? '宿題の問題' : '紙の問題'), done: maeDone(z, j, i) });
+        r = await quizBox(cmd, { sub: 'pk', step: z.id, x: z.x, tc: tc, kaku: true, rei: !!w, quit: true, head: z.h || (n ? '宿題の問題' : '紙の問題'), done: maeDone(j, i) });
         if (me !== scene || !r) return end();
       }
       if (S.r >= need || last || !S.ng.length) break;
       S = { n: 0, r: S.r, mk: S.mk, ng: [], rd: S.rd + 1, l: S.ng }; Tochu.put(tk, S); v = {}; row(); Sound.play('tap'); if (!await maeAgain()) return end(); if (me !== scene) return end();
     }
     cmd.innerHTML = '<div class="wz st a"><b>スタート！</b><span>' + (S.r ? 'メダルが' + S.r + '枚 そろった！' : 'さいごまで がんばった！') + '</span></div>'; Tochu.del(tk); Sound.play('win'); await T.wait(1000); o.remove(); if (me !== scene) return false; goatPut(true); return true;
-    function maeDone(z, j, i) {
-      return function (r) { var e = C.subDone(s, r, today()); save(); var own = r.right && !r.mite; if (own) S.r++; else S.ng.push({ id: z.id, x: z.x, j: j, mi: r.right ? 1 : 0 }); S.mk[j] = own ? 1 : 2; S.n = i + 1; Tochu.put(tk, S); row(); if (own) T.anim($$('.lk i', o)[j], [{ transform: 'translateY(-26px) scale(1.6)' }, { transform: 'none' }], 450); return { exp: e, say: own ? 'メダルを1枚 ゲット！' : 'できた！', ms: 800 }; };
+    function maeDone(j, i) {   // q＝実際に出した問題（quizBox1 の o）。「後で」や、紙と重なって替わった時も、やり直しには画面に出した方を残す
+      return function (r, q) { var e = C.subDone(s, r, today()); save(); var own = r.right && !r.mite; if (own) S.r++; else S.ng.push({ id: q.step, x: q.x, j: j, mi: r.right ? 1 : 0 }); S.mk[j] = own ? 1 : 2; S.n = i + 1; Tochu.put(tk, S); row(); if (own) T.anim($$('.lk i', o)[j], [{ transform: 'translateY(-26px) scale(1.6)' }, { transform: 'none' }], 450); return { exp: e, say: own ? 'メダルを1枚 ゲット！' : 'できた！', ms: 800 }; };
     }
     function maeAgain() {
       return new Promise(function (ok) { cmd.innerHTML = '<div class="hd"><span class="grow">もう少し！</span><button data-z>もどる</button></div><div class="qz lg">' + KY('1回目で 合ったのは ' + S.r + '問。' + need + '問 合ったら 始まるよ。') + '</div><div class="urg">' + KY((S.l.some(function (q) { return q.mi; }) ? 'のこりの ' : 'まちがえた ') + S.l.length + '問の 考え方《かた》を見て、もう一度 やってみよう。') + '</div><div class="row c"><button class="go" data-n>考え方を 見る</button></div>'; on('[data-n]', function () { ok(true); }, cmd); on('[data-z]', function () { ok(false); }, cmd); });
@@ -1772,11 +1773,11 @@
           if (cmd.classList.contains('hold') || cmd.classList.contains('yom') || waited && T.active - opened < 0.25) return; var quick = fast();   // 開いた瞬間に当たった指は、答えにしない
           if (o.kaku && noMemo()) return urge();
           $$('button', cmd).forEach(function (y) { y.disabled = true; }); if (s.live) delete s.live.q;
-          if (FM ? Quiz.same(v, x.a) : Quiz.pick(v, x.a, x.q)) { if (r.right && quick) r.early = true; if (!r.right && FM && r.blank && hs && hs.x < 2 && agn) r.again = 1; log1(r.right); rec(null); r.sec = Math.min(180, T.active - t0); r.k = x.k; if (x.like) r.like = x.q; if (hs) Hint.log(s, hlog(true)); delete r.hlog; if (H) Hint.after(s, back, lv, x.k, r.right && !r.hint); if (note) $('.qn', cmd).remove(); b.classList.add('hot'); Sound.play('get'); var up = o.done(r); goatPut(); $('.hd', cmd).innerHTML = '<span class="grow' + (up.big ? ' hit' : '') + '">' + up.say + '</span>'; $('.qz', cmd).innerHTML = (r.right ? '正解！' : 'できた！') + (up.exp ? ' <small class="xp">経験値 ＋' + up.exp + '</small>' : ''); await T.wait(up.ms); return ok(r); }
+          if (FM ? Quiz.same(v, x.a) : Quiz.pick(v, x.a, x.q)) { if (r.right && quick) r.early = true; if (!r.right && FM && r.blank && hs && hs.x < 2 && agn) r.again = 1; log1(r.right); rec(null); r.sec = Math.min(180, T.active - t0); r.k = x.k; if (x.like) r.like = x.q; if (hs) Hint.log(s, hlog(true)); delete r.hlog; if (H) Hint.after(s, back, lv, x.k, r.right && !r.hint); if (note) $('.qn', cmd).remove(); b.classList.add('hot'); Sound.play('get'); var up = o.done(r, o); goatPut(); $('.hd', cmd).innerHTML = '<span class="grow' + (up.big ? ' hit' : '') + '">' + up.say + '</span>'; $('.qz', cmd).innerHTML = (r.right ? '正解！' : 'できた！') + (up.exp ? ' <small class="xp">経験値 ＋' + up.exp + '</small>' : ''); await T.wait(up.ms); return ok(r); }
           if (r.right) { if (T.active - one < 2) r.fast = true; if (quick) r.hasty = true; } r.right = false; if (window.Hissan) Hissan.wipe(HV.v); if (o.fight) lock = C.waitSec(s, r); log1(false); rec(v); if (o.test) return ok(r); if (soft2 && H && (!hs || hs.x < 1) || nf.type) FM = form1(); else if (FM && !pk1 && C.ansMode(s) !== 'self') FM = null;   // 「少しずつ」では、まちがえたら選ぶ形で助ける
           r.sec = Math.min(180, T.active - t0); r.k = x.k; if (x.like) r.like = x.q;
           // おまけの問題は、1回外れたら答えと考え方を見せて終わる（宿題の足を止めない）
-          if (o.probe) { delete r.hlog; o.done(r); Sound.play('guard'); cmd.innerHTML = '<div class="hd"><span class="grow">考え方を見てみよう</span></div>' + q0(x) + '<div class="qs">' + see(x.see) + '<div>答えは <b>' + KY(x.a) + '</b></div></div><div class="row c rt"><button class="go" data-n>次へ</button></div>'; on('[data-n]', function () { ok(r); }, cmd); return; }
+          if (o.probe) { delete r.hlog; o.done(r, o); Sound.play('guard'); cmd.innerHTML = '<div class="hd"><span class="grow">考え方を見てみよう</span></div>' + q0(x) + '<div class="qs">' + see(x.see) + '<div>答えは <b>' + KY(x.a) + '</b></div></div><div class="row c rt"><button class="go" data-n>次へ</button></div>'; on('[data-n]', function () { ok(r); }, cmd); return; }
           if (H) { if (!hs) newHs('miss'); hs.x++; }
           // 1回目のまちがい：途中を1つ空欄にした小さい問題をはさんで、もう一度 自分で（naoshi.js）。作れない問題は、見直す所の一言だけ
           if (H && hs.x < 2) { keepMiss(); note = Hint.miss(lv, x, v); Sound.play('guard'); var an = r.help ? null : Naoshi.blank(x, H, note); if (r.help) r.blank = 1; if (an) { note = an.m; await fill(an); if (!cmd.isConnected) return; r.blank = 1; note = an.n; } put(x.c); return; }
@@ -1874,7 +1875,7 @@
     var r = { small: kind, lv: lv, k: kind, right: hit, eased: false, fast: false, hint: 0, sec: Math.min(180, T.active - t0) }; return smallEnd(cmd, o, r);
   }
   async function smallEnd(cmd, o, r) {
-    var up = o.done(r); cmd.innerHTML = '<div class="hd"><span class="grow' + (up.big ? ' hit' : '') + '">' + up.say + '</span></div><div class="qz">' + (r.right ? '⭐' : '👍') + (up.exp ? ' <small class="xp">経験値 ＋' + up.exp + '</small>' : '') + '</div>'; await T.wait(up.ms); return r;
+    var up = o.done(r, o); cmd.innerHTML = '<div class="hd"><span class="grow' + (up.big ? ' hit' : '') + '">' + up.say + '</span></div><div class="qz">' + (r.right ? '⭐' : '👍') + (up.exp ? ' <small class="xp">経験値 ＋' + up.exp + '</small>' : '') + '</div>'; await T.wait(up.ms); return r;
   }
   async function smallBox(cmd, o) {
     // 種類は、毎日の計画（keikaku.js）の割合で混ぜる。撮った紙がある日は、2問に1回、紙と同じ種類。戦いの外のせまい所は、4択の3つだけ
