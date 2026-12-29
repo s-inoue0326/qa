@@ -24,10 +24,10 @@
   function tired(s, B, day, K) { if (!K || B.tired || B.lamp || B.over || (B.saved || 0) < K.saved) return false; var o = of(s, day); if (o.n >= K.day) return false; o.n++; B.tired = 1; B.enemy.hp = Math.max(1, Math.ceil(B.enemy.hp * K.foe)); return true; }
   var api = { log: log, on: on, rei: rei, tired: tired };
   // れいの画面。cmd＝問題の箱、z＝rei の返り値、KY＝ふりがなを付ける
-  api.show = function (cmd, z, KY) {
+  api.show = function (cmd, z, KY, bk) {   // bk＝「もどる」のボタン（HTML）。押すと false
     return new Promise(function (ok) {
-      cmd.innerHTML = '<div class="hd"><span class="grow">れいを 見てみよう</span></div><div class="qz' + (z.q.length > 16 ? ' lg' : '') + '">' + KY(z.q) + '</div><div class="qz" style="color:#ffd84d">' + KY(z.a) + '</div>' + (z.how ? '<div class="sub" style="color:#d9cff2">' + KY(z.how) + '</div>' : '') + '<button class="big" data-krn>つぎは 自分で</button>';
-      cmd.querySelector('[data-krn]').addEventListener('click', function () { ok(); });
+      cmd.innerHTML = '<div class="hd"><span class="grow">れいを 見てみよう</span>' + (bk || '') + '</div><div class="qz' + (z.q.length > 16 ? ' lg' : '') + '">' + KY(z.q) + '</div><div class="qz" style="color:#ffd84d">' + KY(z.a) + '</div>' + (z.how ? '<div class="sub" style="color:#d9cff2">' + KY(z.how) + '</div>' : '') + '<button class="big" data-krn>つぎは 自分で</button>';
+      cmd.querySelector('[data-krn]').addEventListener('click', function () { ok(); }); if (bk) cmd.querySelector('[data-z]').addEventListener('click', function () { ok(false); });
     });
   };
   if (typeof module !== 'undefined') module.exports = api; else root.Karuku = api;
