@@ -1137,7 +1137,7 @@
   function noko(k) { function all() { return Tochu.get(k) || {}; } return { get: function (id) { return all()[id] || null; }, put: function (id, f) { var a = all(); a[id] = f; Tochu.put(k, a); }, del: function (id) { var a = all(); if (!a[id]) return; delete a[id]; Tochu.put(k, a); } }; }
   // 遊びの途中で、紙の問題を1問だけ、画面の上に重ねて出す部品（ミニゲーム・自分の家が使う）。記録・ヤギの数・読み上げ・メモは、ふだんの問題と同じ。返す物 { ok: 1回目で合ったか }、紙が無い子は null
   async function kamiPop(a) {   // a.stop＝「もどる」を付ける。もどったら { quit: true }（問題は tochu.js が残し、次に同じ問題から）
-    var me = scene, st = a && a.stop, v = st && Tochu.get('kami'), z = v && tochuQ(v) || kamiAny(true), o, r, q; if (!z) return null; o = el('<div class="ov mid qd"><div class="panel"><div class="lk"><span>紙の問題</span></div><div class="cmd"></div></div></div>'); document.body.appendChild(o);
+    var me = scene, st = a && a.stop, v = st && Tochu.get('kami'), z = v && tochuQ(v) || kamiAny(true), o, r, q; if (!z) return null; o = el('<div class="ov mid qd"><div class="panel">' + (a && a.hako ? hakoTop() : '<div class="lk"><span>紙の問題</span></div>') + '<div class="cmd"></div></div></div>'); document.body.appendChild(o);
     q = { sub: 'pk', step: z.id, x: z.x, quit: !!st, head: z.h || '考えてみよう', done: function (r) { var e = C.subDone(s, r, today()); save(); return { exp: e, say: r.right ? '正解！' : 'できた！', ms: 600 }; } }; if (st) { q.tc = tochuBox('kami', 0, z, v && z === v.q && v.w); Tochu.mamoru(o, '[data-z]'); }
     r = await quizBox($('.cmd', o), q); o.remove(); if (r && st) Tochu.del('kami'); return me !== scene ? null : r ? { ok: !!r.right } : st ? { quit: true } : null;
   }
@@ -1182,17 +1182,19 @@
     $('.cmd', o).innerHTML = '<div class="wz st a noruby"><b>スタート！</b></div>'; Yomi.say('スタート！'); Tochu.del('maes'); Sound.play('win'); await T.wait(1000); o.remove(); return me === scene;
   }
   // 3Dの歩く遊びの途中で、間があいた時の1問（js/aida.js）。小学生は紙、5・6さい はゲームの問題
-  async function aidaPop() {
-    if (!s.small) return kamiPop({ stop: 'もどる' });
-    var me = scene, o = el('<div class="ov mid qd"><div class="panel"><div class="cmd"></div></div></div>'), r; document.body.appendChild(o); Tochu.mamoru(o, '[data-z]');
+  function hakoTop() { return '<div class="hk-k"><i><img src="' + HAKO + '" alt=""><u>？</u></i><b>' + KY('問題《もんだい》の 答《こた》えが、かぎだよ！') + '</b></div>'; }
+  async function aidaPop(hako) {
+    if (!s.small) return kamiPop({ stop: 'もどる', hako: hako });
+    var me = scene, o = el('<div class="ov mid qd"><div class="panel">' + (hako ? hakoTop() : '') + '<div class="cmd"></div></div></div>'), r; document.body.appendChild(o); Tochu.mamoru(o, '[data-z]');
     try { r = await quizBox($('.cmd', o), { quit: true, done: function (r) { var e = C.quizDone(s, null, 0, r, true, today()); save(); return { exp: e, say: r.right ? '正解！' : 'できた！', ms: 600 }; } }); } finally { o.remove(); }
     return me !== scene ? null : r ? { ok: !!r.right } : { quit: true };
   }
+  var HAKO = 'tochi/kagu/takara.webp';
   // 遊び id の「問題の間」を見る物。s.aida＝{ 日: { id: [遊んだ秒, 答えた数, いちばん長い間] } }、3日分（前と後を比べるため）
   function aida(id) {
-    if (!window.Aida || !R.aida || !s || !s.friend) return null; var F = null;
+    if (!window.Aida || !R.aida || !s || !s.friend) return null;
     return Aida.make({ id: id, K: R.aida, still: T.still, ago: function () { return T.active - askedAt; }, can: function () { return !!s.small || !!kamiAny(true); }, ask: aidaPop, sound: function (k) { Sound.unlock(); Sound.play(k); }, say: function (t) { if (Yomi.ok() && (s.small || Yomi.auto)) Yomi.say(t); },
-      img: function () { F = F && F.length ? F : C.caveFoes(s, Math.random); var a = foeArt(F.pop()); return a.wild || a.idle; },
+      hako: HAKO, aku: HAKO, zai: Pixel.tile('tu'), give: function () { var n = C.hako(s); save(); return n; }, img: function () { return friendArt(s.friend).idle; },
       stat: function (k, t, n, g) {
         var a = s.aida = s.aida || {}, d = today(), x; Object.keys(a).sort().slice(0, -2).forEach(function (z) { if (z !== d) delete a[z]; });
         a[d] = a[d] || {}; x = a[d][k] = a[d][k] || [0, 0, 0]; x[0] += Math.round(t); x[1] += n; x[2] = Math.max(x[2], Math.round(g)); save();

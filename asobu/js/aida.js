@@ -10,29 +10,54 @@
   'use strict';
   // o＝{ id, K: rules.json の aida, ago(): 最後の答えからの秒, can(): 出せる問題があるか, ask(): 問題を出す Promise（{ ok }・もどったら { quit }・出せなければ null）, img(): 持って来る子の絵, still, say(文), sound(音), stat(id, 遊んだ秒, 答えた数, いちばん長い間) }
   function make(o) {
-    var K = o.K, t = 0, sum = 0, n = 0, gap = 0, was = Math.min(o.ago(), 0.01), next = K.grace, calm = 0, on = false, off = false, A;
+    var K = o.K, t = 0, sum = 0, n = 0, gap = 0, was = Math.min(o.ago(), 0.01), next = K.grace, calm = 0, on = false, off = false, A, H = null, fa = '', ft = 0, way = 0, want = false, yo = 0;
     function put() { if (sum >= 1 || n) { o.stat(o.id, sum, n, gap); sum = n = gap = 0; } }
-    async function go() {
-      on = true; var im = '', d = null, r = null, e;
-      try {
-        im = o.img(); d = document.createElement('div'); d.className = 'aid noruby novb' + (o.still ? ' still' : ''); d.innerHTML = '<div><img alt=""><b>もんだいを<br>もってきたよ！</b></div>'; d.querySelector('img').src = im; document.body.appendChild(d); o.sound('charge'); o.say('もんだいを もってきたよ！');
-        await new Promise(function (ok) { setTimeout(ok, 2400); }); d.remove(); d = null; if (off) return; r = await o.ask();
-      } catch (x) { console.error(x); } finally { if (d) d.remove(); on = false; calm = 0; next = t + (r && !r.quit ? 0 : r ? K.again : K.none); put(); } return r;
+    // 仲間が、材料の宝箱を見つけて運んで来る（本人 2026-12-29「数十秒ごとの問題が唐突」「材料の宝箱を開けるために、暗証番号は答えの数字」）
+    //   kuru＝遠くから運んで来る（遊びは止まらない）→ oki＝足もとに置いて待つ。さわると開く。K.oki 秒さわらなければ、手があいた所で仲間が呼んで開く（むしし続けられない）→ 問題＝かぎ → 開いて材料
+    function drop() { if (H) H.remove(); H = null; fa = ''; }
+    function kuru() {
+      var im = o.img(), w = ['migi', 'hidari', 'horu'][way++ % 3]; fa = 'kuru'; ft = 0; want = false;
+      H = document.createElement('div'); H.className = 'hkb noruby novb ' + w + (o.still ? ' still' : ''); H.innerHTML = '<div class="hk-n"><img alt=""></div><button type="button" class="hk-b" aria-label="宝箱を開ける"><img alt=""></button><b class="hk-f" role="status"></b>';
+      H.querySelector('.hk-n img').src = im; H.querySelector('.hk-b img').src = o.hako; H.querySelector('.hk-b').addEventListener('click', function (e) { e.stopPropagation(); if (fa !== 'oki' || on) return; want = true; o.sound('tap'); }); document.body.appendChild(H);
+      say('なにか みつけたよ！'); o.sound('charge');
     }
+    function say(t) { var b = H && H.querySelector('.hk-f'); if (b) { b.textContent = t; b.classList.toggle('on', !!t); } if (t) o.say(t); }
+    async function go() {
+      on = true; var r = null, w;
+      try {
+        say(''); if (H) H.classList.add('aku'); o.sound('charge'); await sleep(500); if (off) return; if (H) H.style.visibility = 'hidden'; r = await o.ask(true); if (off) return;
+        if (r && !r.quit) { w = o.give ? o.give() : 0; if (H) { H.style.visibility = ''; H.classList.add('ake'); H.querySelector('.hk-b img').src = o.aku || o.hako; if (w) { var d = document.createElement('div'); d.className = 'hk-g'; d.innerHTML = '<img alt=""><b></b>'; d.querySelector('img').src = o.zai; d.querySelector('b').textContent = '＋' + w; H.appendChild(d); } } o.sound('get'); say(w ? 'あいた！ ブロックだ！' : 'あいた！'); await sleep(o.still ? 900 : 1700); }
+      } catch (x) { console.error(x); } finally {
+        drop(); on = false; calm = 0; next = t + (r && !r.quit ? 0 : r ? K.again : K.none); put(); } return r;
+    }
+    function sleep(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
     return A = {
       tick: function (dt, free) {
         if (off) return false; if (on) return true; t += dt; sum += dt; var a = o.ago(), g = Math.min(a, t); if (a < was) n++; was = a; gap = Math.max(gap, g); if (sum > 30) put();
-        calm = free ? calm + dt : 0; if (a < K.sec || t < next || calm < K.calm) return false; if (!o.can()) { next = t + K.none; return false; } go(); return true;
+        calm = free ? calm + dt : 0;
+        if (fa) {
+          ft += dt; if (a < K.again) { drop(); return false; }   // ほかの所で答えたばかりなら、箱はかたづける
+          if (fa === 'kuru') { if (ft < K.kuru) return false; fa = 'oki'; ft = 0; H.classList.add('oki'); say('たからばこ！ おして あけよう'); return false; }
+          if (!yo && ft > 5) { yo = 1; say(''); } if (yo === 1 && ft > K.oki * 0.6) { yo = 2; say('はこを あけてみよう！'); H.classList.add('yobu'); }
+          if (calm < (want ? 0.05 : K.calm) || !want && ft < K.oki) return false; go(); return true;
+        }
+        if (a < K.sec || t < next || calm < K.calm) return false; if (!o.can()) { next = t + K.none; return false; } yo = 0; kuru(); return false;
       },
       // 扉・宝箱など、進む所の1問。モンスターは出ず、すぐ問題が出る。返す物は { ok }・もどったら { quit }・出せる問題が無い（や、もう出ている）時は null。null の時は、そのまま通してよい。答えたばかり（again 秒以内）も null（続けて2問にならないように）
       now: async function () {
-        if (off || on || o.ago() < K.again || !o.can()) return null; on = true; var r = null;
+        if (off || on || fa && (drop(), false) || o.ago() < K.again || !o.can()) return null; on = true; var r = null;
         try { r = await o.ask(); } catch (x) { console.error(x); } finally { on = false; calm = 0; if (r && r.quit) next = Math.max(next, t + K.again); put(); } return r || null;
       },
-      end: function () { off = true; put(); }, get on() { return on; }
+      end: function () { off = true; drop(); put(); }, get on() { return on; }
     };
   }
-  var CSS = '.aid{position:fixed;inset:0;z-index:89;display:grid;place-items:center;background:rgba(20,14,40,.35);touch-action:none}.aid>div{display:flex;flex-direction:column-reverse;align-items:center;gap:6px;animation:aid .55s cubic-bezier(.2,1.5,.4,1)}.aid img{width:min(66vmin,400px);height:min(66vmin,400px);margin:-9vmin 0 -6vmin;object-fit:contain;filter:drop-shadow(0 8px 6px rgba(20,14,40,.45))}.aid b{position:relative;z-index:1;padding:10px 22px;text-align:center;font:800 24px/1.45 "Hiragino Maru Gothic ProN","Hiragino Sans","BIZ UDPGothic","Noto Sans JP",system-ui,sans-serif;color:#2b2340;background:#fff8e6;border:4px solid #4a3a2a;border-radius:18px}.aid b:after{content:"";position:absolute;left:50%;bottom:-13px;width:18px;height:18px;margin-left:-11px;background:#fff8e6;border:solid #4a3a2a;border-width:0 4px 4px 0;transform:rotate(45deg)}.aid.still>div{animation:none}@keyframes aid{from{transform:translateY(60vh) scale(.6)}to{transform:none}}';
+  // 仲間と箱は、主人公の左の手前（主人公と、左右の操作のボタンに重ねない）。指のじゃまにならないよう、箱だけがさわれる
+  var CSS = '.hkb{position:fixed;left:36%;bottom:max(5vh,16px);z-index:60;width:0;height:0;pointer-events:none;--h:clamp(76px,15vmin,140px)}@media(orientation:portrait){.hkb{left:35%;bottom:25vh}.hkb .hk-f{max-width:46vw}}.hkb img{display:block;width:100%;height:100%;object-fit:contain}.hk-n{position:absolute;left:calc(var(--h)*-1.75);bottom:0;width:calc(var(--h)*1.6);height:calc(var(--h)*1.6);filter:drop-shadow(0 6px 4px rgba(20,14,40,.35))}.hk-b{position:absolute;left:calc(var(--h)*-.35);bottom:0;width:var(--h);height:var(--h);min-width:0;min-height:0;padding:0;margin:0;border:0;background:none;box-shadow:none;filter:drop-shadow(0 6px 4px rgba(20,14,40,.35))}.hkb.oki .hk-b{pointer-events:auto}'
+    + '.hk-f{position:absolute;left:calc(var(--h)*-.5);bottom:calc(var(--h)*1.68);transform:translateX(-50%);width:max-content;max-width:86vw;padding:8px 16px;text-align:center;font:800 20px/1.35 "Hiragino Maru Gothic ProN","Hiragino Sans","BIZ UDPGothic","Noto Sans JP",system-ui,sans-serif;color:#2b2340;background:#fff8e6;border:3px solid #4a3a2a;border-radius:16px;opacity:0}.hk-f.on{opacity:1}.hk-g{position:absolute;left:calc(var(--h)*-.05);bottom:calc(var(--h)*.8);display:flex;align-items:center;gap:4px;animation:hkg .7s cubic-bezier(.2,1.4,.4,1)}.hk-g img{width:calc(var(--h)*.5);height:calc(var(--h)*.5)}.hk-g b{white-space:nowrap;font:900 30px/1 system-ui,sans-serif;color:#fff;-webkit-text-stroke:6px #2b2340;paint-order:stroke}'
+    + '.migi .hk-n,.migi .hk-b{animation:hkm 3s linear both}.hidari .hk-n,.hidari .hk-b{animation:hkh 3s linear both}.horu .hk-n{animation:hkm 1.6s linear both}.horu .hk-b{animation:hku 1.1s 1.8s cubic-bezier(.2,1.4,.4,1) both}.hk-n img{animation:hkt .42s ease-in-out 7 alternate}.oki .hk-n img{animation:hki 1.6s ease-in-out infinite}.oki .hk-b img{animation:hki 1.6s .2s ease-in-out infinite}.yobu .hk-b img{animation:hky .7s ease-in-out infinite}.ake .hk-b img{animation:hkg .5s cubic-bezier(.2,1.5,.4,1)}'
+    + '@keyframes hkm{0%{transform:translate(46vw,-38vh) scale(.28)}70%{transform:translate(9vw,-7vh) scale(.82)}100%{transform:none}}@keyframes hkh{0%{transform:translate(-46vw,-38vh) scale(.28)}70%{transform:translate(-9vw,-7vh) scale(.82)}100%{transform:none}}@keyframes hku{0%{transform:translateY(70%) scale(.5);opacity:0}30%{opacity:1}100%{transform:none}}@keyframes hkt{0%{transform:translateY(0) rotate(-3deg)}100%{transform:translateY(-7%) rotate(3deg)}}@keyframes hki{50%{transform:scale(1.03,.97)}}@keyframes hky{25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}@keyframes hkg{0%{transform:scale(.4)}100%{transform:none}}.hkb.still *{animation:none!important}'
+    // 問題の箱の上に出す、かぎの付いた宝箱
+    + '.hk-k{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 auto 6px}.hk-k>i{position:relative;display:block;width:112px;height:84px;flex:none}.hk-k>i>img{width:100%;height:100%;object-fit:contain}.hk-k>i>u{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);padding:1px 10px;border-radius:6px;background:#2b2340;color:#ffe14d;font:900 22px/1.3 system-ui,sans-serif;text-decoration:none;letter-spacing:2px}.hk-k b{font-size:19px;text-align:left}@media(max-height:560px){.hk-k{margin-bottom:0}.hk-k>i{width:68px;height:50px}.hk-k>i>u{font-size:14px}.hk-k b{font-size:15px}}';
   if (typeof document !== 'undefined') { var s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); }
   root.Aida = { make: make }; if (typeof module !== 'undefined') module.exports = root.Aida;
 })(typeof window === 'undefined' ? globalThis : window);
