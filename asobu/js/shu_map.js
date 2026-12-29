@@ -37,7 +37,17 @@
 
   // ---- 絵 ---- img/shumap/（作り方は README）。1マス128点。a.json＝名前→[幅, 高さ, 足もとの横, 足もとの縦]
   var IM = {}, SIZE = null, V = '', PIC = 'img/shumap/', tm = 0;
-  function img(u) { var i = IM[u]; if (!i) { i = IM[u] = new Image(); i.onload = function () { (i.decode ? i.decode() : Promise.resolve()).catch(function () { }).then(function () { i.ok = 1; if (/-k\.webp|road|dash/.test(u)) soon(); }); }; i.onerror = function () { setTimeout(function () { delete IM[u]; }, 4000); }; i.src = u; } return i.ok ? i : null; }
+// 絵は列に並べて、1度に1枚ずつ・間を0.03秒あけて読み始める。読んでいる途中の物は2枚まで（街の中で再開した時に、古い iPad でまとめて読んで止まらないように）
+  var Q = [], busy = 0, pt = 0;
+  function pump() { if (pt || busy > 1 || !Q.length) return; pt = setTimeout(function () { pt = 0; var f = Q.shift(); if (f) f(); pump(); }, 30); }
+  function img(u) {
+    var i = IM[u]; if (i) return i.ok ? i : null; i = IM[u] = new Image();
+    Q.push(function () {
+      var open = true, t = setTimeout(end, 8000); busy++; function end() { if (!open) return; open = false; clearTimeout(t); busy--; pump(); }   // 8秒たっても来ない絵は、次の絵をじゃましない
+      i.onload = function () { (i.decode ? i.decode() : Promise.resolve()).catch(function () { }).then(function () { i.ok = 1; end(); if (/-k\.webp|road|dash/.test(u)) soon(); }); };
+      i.onerror = function () { end(); setTimeout(function () { delete IM[u]; if (/-k\.webp|road|dash/.test(u)) soon(); }, 4000); }; i.src = u;
+    }); pump(); return null;
+  }
   function soon() { clearTimeout(tm); tm = setTimeout(function () { X.rev++; }, 250); }   // 影と道が届いたら、まとめて1回だけ描き直す
   function part(k) { return SIZE && SIZE[k] ? img(PIC + k + '.webp' + V) : null; }
   function name(o) { return o.ok ? o.k + (o.f > 1 ? 'u' + o.f : '') : o.k + '_' + o.e; }
@@ -58,8 +68,8 @@
   // E＝{ V, still(), hero() → [x, y], face(モンスターの番号) → 絵, faces() → [{ src, z, flip, ok, rest }], people: [絵…], tree(g, 名前, x, y, B, 大きさ) }
   X.make = function (E) {
     var T = null, KEY = null, L = [], cars = [], last = 0, M = {}; V = E.V || '';
-    (function get(n) { fetch(PIC + 'a.json' + V).then(function (r) { return r.json(); }).then(function (j) { SIZE = j; }).catch(function () { if (n < 20) setTimeout(function () { get(n + 1); }, 4000); }); })(0);
-    var PL = {}, tq = 0, seen = -1;
+    (function get(n) { fetch(PIC + 'a.json' + V).then(function (r) { return r.json(); }).then(function (j) { SIZE = j; soon(); }).catch(function () { if (n < 20) setTimeout(function () { get(n + 1); }, 4000); }); })(0);
+    var tq = 0, seen = -1;
     function kept() { try { return JSON.parse(localStorage.getItem('kids_machi')) || {}; } catch (e) { return {}; } }
     function keep(o) { try { localStorage.setItem('kids_machi', JSON.stringify(Object.assign(kept(), o))); } catch (e) { } }
     // 街が前と変わったか。変わっていたら、マップを作り直す
@@ -68,8 +78,8 @@
     M.map = function (F) { return extend(F, T); }; M.get = function () { return T; };
 // 建物の絵の先読み。たて・よことも画面の少し外まで来た物だけを、近い順に0.15秒に1軒ずつ（古い iPad で、まとめて読んで止まらないように）
     function ahead(h, now) {
-      if (!SIZE || now < tq) return; tq = now + 150; var b = null, bd = 1e9; T.l.forEach(function (o) { var x = Math.abs(o.x + 1.5 - h[0]), y = Math.abs(o.y + 1.5 - h[1]); if (x > 16 || y > 14 || x + y >= bd || PL[name(o)]) return; bd = x + y; b = o; }); if (!b) return;
-      ['road', 'dashh', 'dashv', 'akari'].forEach(part); var k = name(b); PL[k] = 1; if (part(k), SIZE[k]) img(PIC + k + '-k.webp' + V);
+      if (!SIZE || now < tq || Q.length) return; tq = now + 150; var b = null, bd = 1e9; T.l.forEach(function (o) { var x = Math.abs(o.x + 1.5 - h[0]), y = Math.abs(o.y + 1.5 - h[1]); if (x > 16 || y > 14 || x + y >= bd || !SIZE[name(o)] || IM[PIC + name(o) + '.webp' + V]) return; bd = x + y; b = o; }); if (!b) return;
+      ['road', 'dashh', 'dashv', 'akari'].forEach(part); var k = name(b); part(k); img(PIC + k + '-k.webp' + V);
     }
     // 住んでいる人・モンスター・車を決める。人は1軒ごとに階の数だけ（同時に見えるのは画面の中だけなので、絵は出会った時に読む）
     function walkers() {
