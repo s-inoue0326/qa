@@ -17,18 +17,23 @@
   // red＝丸つけの終わった紙（先生の × が付いた問題と同じ種類が、先頭に並んでいる）。前から順に出す
   // 出してよい問題。後から読めたページと重なった物は外す。like＝数を変えて出す所（冒険）なら、数を変えられる計算は残す
   function yoi1(p, i, like) { return !p.fam || !P().hit(p, p.q[i]) || !!like && !!P().like(p, i, Math.random); }
+  // 出す直前の判定（その日の分・途中でやめた物・もう一度出す物・冒険・復習は、全部ここを通る）。今読めている全部のページで見る。丸つけずみの紙と、もう端末に無い紙は、そのまま
+  function dase(s, id, i, like) { var g = of(s, id), p; if (!g || g.R && g.R[id]) return true; p = P().all().filter(function (x) { return x.id === id; })[0]; return !p || !p.q[i] || yoi1(p, i, like); }
+  // 同じ宿題の中で、もう選んだ問題（全ページ）と同じ計算・同じ言葉か。コインが2回付かないように、選ぶ時に外す
+  function kagi(x) { var l = sums(x[0]).concat(quo(x[0])); return l.length ? l : [bare(x[0])]; }
   function yoiN(p, red) { return live(p).filter(function (i) { return red || yoi1(p, i); }); }
   // packs＝端末にある紙。新しいページを足した時、前のページでまだ解いていない問題が重なったら、まだ使っていない問題に替えるか、数を減らす（問題と番号は、いつも1対1。出す時に ほかの問題や数へ替えない）。全部外れて0問になる時だけは、1問残す
   function add(s, p, day, red, packs) {
     var b = box(s), g = of(s, p.id); if (g) return g; g = b.h[b.h.length - 1]; if (!g || g.d !== day || g.e) { g = { d: day, l: [], q: {}, r: [] }; b.h.push(g); }
-    var n = g.l.length ? K.more : K.q; g.q[p.id] = red ? live(p).slice(0, n) : pick(yoiN(p), n); (packs || []).forEach(function (x) { if (g.l.indexOf(x.id) < 0 || g.R && g.R[x.id]) return; var ok = yoiN(x), l = g.q[x.id], o = l.filter(function (i) { return st(s, x.id, i) || ok.indexOf(i) >= 0; }); g.q[x.id] = o.concat(pick(ok.filter(function (i) { return o.indexOf(i) < 0; }), l.length - o.length)); }); if (red) (g.R = g.R || {})[p.id] = 1; g.l.push(p.id); if (!g.l.some(function (id) { return g.q[id].length; })) g.q[p.id] = pick(live(p), 1); b.h = b.h.filter(function (x) { return no(day) - no(x.d) < 90; }); return g;
+    var n = g.l.length ? K.more : K.q; var used = function (me) { var l = []; (packs || []).forEach(function (x) { if (x.id !== me && g.l.indexOf(x.id) >= 0 && g.q[x.id]) g.q[x.id].forEach(function (i) { if (x.q[i]) l = l.concat(kagi(x.q[i])); }); }); return l; }, sara = function (x) { var u = used(x.id); return yoiN(x).filter(function (i) { return !kagi(x.q[i]).some(function (k) { return u.indexOf(k) >= 0; }); }); };
+    g.q[p.id] = red ? live(p).slice(0, n) : pick(sara(p), n); (packs || []).forEach(function (x) { if (g.l.indexOf(x.id) < 0 || g.R && g.R[x.id]) return; var ok = yoiN(x), l = g.q[x.id], o = l.filter(function (i) { return st(s, x.id, i) || ok.indexOf(i) >= 0; }); if (o.length < l.length) { ok = sara(x); g.q[x.id] = o; g.q[x.id] = o.concat(pick(ok.filter(function (i) { return o.indexOf(i) < 0 && !kagi(x.q[i]).some(function (k) { return g.q[p.id].some(function (j) { return kagi(p.q[j]).indexOf(k) >= 0; }); }); }), l.length - o.length)); } }); if (red) (g.R = g.R || {})[p.id] = 1; g.l.push(p.id); if (!g.l.some(function (id) { return g.q[id].length; })) g.q[p.id] = pick(live(p), 1); b.h = b.h.filter(function (x) { return no(day) - no(x.d) < 90; }); return g;
   }
   // まだ解いていない、その日の分
   function mita(z) { return !!z.v && z.v === z.d; }   // いちばん新しい1回が、お手本を見て書いた物
   // day を渡すと、復習でお手本を見て書いた問題（z.v。まだ自分で書けていない）も、次の日に もう一度出す
   function rest(s, g, day) {
-    var o = []; g.l.forEach(function (id) { g.q[id].forEach(function (i) { var z = st(s, id, i); if (!z || z.q && z.r < 1) o.push([id, i]); }); });
-    g.r.forEach(function (x) { var a = x && x.k.split(':'), z = a && st(s, a[0], a[1]); if (z && (z.q && z.r < 1 || mita(z) && z.v < day) && !o.some(function (y) { return y.join(':') === x.k; })) o.push([a[0], +a[1]]); }); return o;   // 途中でやめた復習の1問
+    var o = [], did = 0; g.l.forEach(function (id) { g.q[id].forEach(function (i) { var z = st(s, id, i); if (!z || z.q && z.r < 1) o.push([id, i]); else did = 1; }); }); var ok = o.filter(function (x) { return dase(s, x[0], x[1]); }); o = ok.length || did ? ok : o.slice(0, 1);   // 全部外れて、まだ1問も解いていない時だけは、1問残す（0問で終わらせない）
+    g.r.forEach(function (x) { var a = x && x.k.split(':'), z = a && st(s, a[0], a[1]); if (z && (z.q && z.r < 1 || mita(z) && z.v < day) && dase(s, a[0], +a[1]) && !o.some(function (y) { return y.join(':') === x.k; })) o.push([a[0], +a[1]]); }); return o;   // 途中でやめた復習の1問
   }
   // その日の分を今日解き終わった（g.f）なら、復習は次の日から。
   // 今日が復習の日なら、どちらの復習か（0＝次の日、1＝1週間後）。ちがえば -1。1週間あいたら、2つを1問にまとめる
@@ -111,7 +116,7 @@
   }
   // 見直しの番号：紙の番号の形だけ（中継の欄に、答えや文が入っていても出さない）
   function bango(t, n) { t = String(t || '').trim(); var m = /^[(（]?([①-⑳]|[0-9０-９]{1,2})[)）.．]?$/.exec(t); return m && +m[1].normalize('NFKC') >= 1 && +m[1].normalize('NFKC') <= Math.max(1, n || 20) ? t : ''; }
-  var Gakkou = { K: K, kakusu: kakusu, hit: hit, yoi: yoi1, how: function (x, fam) { return yoi(x, { fam: fam, c: words(fam) }) ? x[4] : kangae(x[0]); }, bango: bango, of: of, red: red, add: add, rest: rest, due: due, mark: mark, count: count, end: end, look: look, first: function (s) { return !(s && s.gk && s.gk.h.length); } };
+  var Gakkou = { K: K, kakusu: kakusu, hit: hit, dase: dase, how: function (x, fam) { return yoi(x, { fam: fam, c: words(fam) }) ? x[4] : kangae(x[0]); }, bango: bango, of: of, red: red, add: add, rest: rest, due: due, mark: mark, count: count, end: end, look: look, first: function (s) { return !(s && s.gk && s.gk.h.length); } };
 
   // ---- 画面の部品 ---- base＝画像の置き場（toru からは '../'）
   if (!node) {
