@@ -113,7 +113,9 @@
   function boxOf(b) { return b.dataset.vb ? b.closest(b.dataset.vb) || document.querySelector(b.dataset.vb) : b.box(b.parentNode); }
   // 🔊 以外をさわったら声を止める。🔊 は、下にある「さわると次へ」に伝えない
   ['pointerdown', 'mousedown', 'touchstart'].forEach(function (k) { document.addEventListener(k, function (e) { if (e.target.closest && e.target.closest('.vb')) e.stopPropagation(); }, { capture: true, passive: true }); });
-  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.vb'); if (!b && e.target.closest && e.target.closest('.cmd.yom,.rc-pn.yom,.mi-pn.yom')) return;   /* 答えの札を伏せて問題を読んでいる間（ui.js の fuse、race.js の veil）は、さわっても止めない */ if (!b) return stop(); e.stopPropagation(); e.preventDefault(); if (root.Sound) Sound.unlock(); var x = boxOf(b); if (x) read(x); }, true);
+  // iPad は、開いてから1度も「押した時の声」が無いと、押さずに出す声（親のリモコンの画面など）が出ないことがある。はじめに押した時に、音の無い声を1回だけ出しておく
+  var woke = false; document.addEventListener('click', function () { if (woke || !ok()) return; woke = true; try { if (speechSynthesis.speaking || speechSynthesis.pending) return; var u = new SpeechSynthesisUtterance('あ'); u.volume = 0; u.rate = 2; u.lang = 'ja-JP'; speechSynthesis.speak(u); } catch (e) {} });
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.vb'); if (!b && e.target.closest && e.target.closest('.cmd.yom,.rc-pn.yom,.mi-pn.yom,.szl')) return;   /* 答えの札を伏せて問題を読んでいる間（ui.js の fuse、race.js の veil）と、気持ちをしずめる画面（shizu.js）は、さわっても止めない */ if (!b) return stop(); e.stopPropagation(); e.preventDefault(); if (root.Sound) Sound.unlock(); var x = boxOf(b); if (x) read(x); }, true);
   // 「出たら すぐ読む」：新しい箱が出て、落ち着いたら読む。同じ文は くり返さない
   var last = '', tm = 0;
   function auto() { tm = 0; if (!Yomi.auto || document.hidden) return; var o = [].slice.call(document.querySelectorAll('.ov>.panel')).pop() || document.querySelector('.cmd:has(>.hd>.vb)'); if (!o || o.closest('.novb') || o.querySelector('.chb')) { last = ''; return; } var l = units(o), k = l.map(function (x) { return x.t; }).join('|'); if (k === last) return; last = k; say(l); }

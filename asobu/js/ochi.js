@@ -29,7 +29,8 @@
   // ---- ここから画面 ----
   var D = document, O = null, box = null, MZ = {}, hear = false, at = 0, hold = 0, shut = null;
   var MOON = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M62 12a40 40 0 1 0 26 56 33 33 0 0 1-26-56z" fill="#cdbf86"/></svg>';
-  var css = '.oc{position:fixed;inset:0;z-index:96;background:#05080f;display:flex;align-items:center;justify-content:center;touch-action:none;animation:oci 1.6s ease-out}@keyframes oci{from{opacity:.35}to{opacity:1}}.oc>svg{width:min(26vmin,190px);opacity:0;transition:opacity 2s}.oc.ok>svg{opacity:.75}.oc.ki>svg{position:absolute;top:7%;right:9%;width:min(17vmin,130px)}@media print{.oc{display:none!important}}';
+  var css = '.oc{position:fixed;inset:0;z-index:96;background:#05080f;display:flex;align-items:center;justify-content:center;touch-action:none;animation:oci 1.6s ease-out}@keyframes oci{from{opacity:.35}to{opacity:1}}.oc>svg{width:min(26vmin,190px);opacity:0;transition:opacity 2s}.oc.ok>svg{opacity:.75}.oc.ki>svg{position:absolute;top:7%;right:9%;width:min(17vmin,130px)}'
+    + '.oc.oy{animation:ocj 2.6s}@keyframes ocj{from{background:transparent}}@media print{.oc{display:none!important}}';
   function el(h) { var d = D.createElement('div'); d.innerHTML = h.trim(); return d.firstChild; }
   function open(why, till, old) {   // till＝親のリモコン（rimocon.js）から止めた時、この時刻までは月を出さない（さわっても開かない）。old＝開き直した後か
     if (till) hold = till; if (box || !O || !till && !O.save()) return; var t0 = Date.now(), last = 0, p = O.place(), m = O.mins(), back = O.stop(), ev = { t: t0, p: p, m: m, w: why, d: 0 }, o = box = el('<div class="ov oc novb noruby" role="button" aria-label="つづける">' + MOON + '</div>'); at = t0; function tree() { if (!root.Ki) return; o.classList.add('ki'); root.Ki.lay(o, function () { return (Date.now() - t0) / Math.max(60000, till - t0); }); } if (till && !root.Shizu) tree(); var tt = t0; if (O.save()) { add(O.save(), ev); O.put(); }
@@ -39,7 +40,7 @@
     var ok = false; o.addEventListener('pointerdown', function () { var n = Date.now(); ok = n >= hold && may(at, last, n); last = n; }); o.addEventListener('click', function (e) { e.stopPropagation(); if (ok) fin(); });
     o.addEventListener('touchmove', function (e) { if (e.cancelable) e.preventDefault(); }, { passive: false }); D.body.appendChild(o);
     // 親のリモコンから：先に「気持ちをしずめる画面」（shizu.js）。開き直した時は、残りの時間だけ木の画面
-    if (till && root.Shizu) { if (old) tree(); else root.Shizu.lay(o, { tree: tree, blue: function () { ev.z = 1; }, go: function () { if (root.Rimocon && root.Rimocon.go) root.Rimocon.go(); fin(); } }); }
+    if (till && root.Shizu) { if (old) tree(); else o.classList.add('oy'), root.Shizu.lay(o, { tree: tree, blue: function () { ev.z = 1; }, go: function () { if (root.Rimocon && root.Rimocon.go) root.Rimocon.go(); fin(); } }); }
   }
   X.open = open; X.close = function () { if (shut) shut(); }; X.on = function () { return !!box; };
   // 大人向け：この14日の一覧
