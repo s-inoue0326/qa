@@ -23,7 +23,7 @@
   // ---- 1 写真を入れる ----
   function blob(c, k) { return new Promise(function (ok, ng) { c.toBlob(function (b) { c.width = c.height = 0; b ? ok(b) : ng(new Error('写真を読めませんでした。')); }, 'image/jpeg', k || 0.82); }); }
   // 撮った大きい絵を、JPEG の <img> に替える。canvas のまま持つと、四隅を合わせている間に、古い iPad がメモリ不足で中身を真っ黒にする（yosumi.js）。<img> は、消えても端末が作り直せる
-  async function photo(c) { var w = c.width, b = await blob(c, 0.92), u = URL.createObjectURL(b), m = new Image(); try { await new Promise(function (ok, ng) { m.onload = ok; m.onerror = ng; m.src = u; }); if (Cam.black(m)) throw new Error('絵が消えた ' + w); } catch (e) { URL.revokeObjectURL(u); throw e; } m.free = function () { URL.revokeObjectURL(u); m.removeAttribute('src'); }; return m; }
+  async function photo(c) { var w = c.width, b = await blob(c, 0.92), u = URL.createObjectURL(b), m = new Image(); try { await new Promise(function (ok, ng) { m.onload = ok; m.onerror = ng; m.src = u; }); if (Cam.black(m)) { try { localStorage.setItem('toru_small', '1'); } catch (e) {} m.removeAttribute('src'); throw new Error('絵が消えた ' + w); } } catch (e) { URL.revokeObjectURL(u); throw e; } m.free = function () { URL.revokeObjectURL(u); m.removeAttribute('src'); }; return m; }
   function pic(b) { return new Promise(function (ok, ng) { var i = new Image(), u = URL.createObjectURL(b); i.onload = function () { ok(i); setTimeout(function () { URL.revokeObjectURL(u); }, 5000); }; i.onerror = function () { URL.revokeObjectURL(u); ng(new Error('この写真は開けませんでした。別の写真を選んでください。')); }; i.src = u; }); }
   // 紙のふちが はっきり見つかれば、切り抜いてまっすぐにする。暗ければ明るくする。見つからなければ、写真のまま使う（問題を切り落とさないため）
   function cut(src, w, h, q) {
@@ -139,7 +139,8 @@
       var bg = Scan.gray(best, best.width, best.height, 200), bf = Scan.live(bg); me.last = look(bg); me.lp = bf && paper(bg, bf.q); var bw = best.width, bh = best.height, q0 = Yosumi.guess(best, bw, bh, me.q), c0 = Yosumi.cut(best, bw, bh, q0, 1400), st = Scan.check(c0, c0.width, c0.height).st, fp = Scan.print(c0); c0.width = 0; if (/shiro|kuro/.test(st) && q0) { q0 = null; st = Yosumi.state(best, bw, bh); }   // 枠の中に何も無ければ、写真ぜんぶで見直す
       if (auto && /shiro|kuro/.test(st)) { best.width = 0; me.last = null; hud(st === 'kuro' ? '暗くて 見えないよ' : '字が 見えないよ。紙を ぜんぶ うつしてね'); me.busy = false; me.n = -8; return; }   // 自動の時は、何も写っていなければ見せずに待つ
       var al = auto && me.fp ? Scan.alike(me.fp, fp) : false; if (al !== false) { best.width = 0; me.dup = al ? true : 'q'; me.busy = false; me.n = 0; return; }   // 前に撮ったのと同じ紙。撮らずに、次のページを待つ。ほとんど同じ別の紙の時のために、丸いボタンでは、いつでも撮れる
-      $('cvf').animate([{ opacity: 0.9 }, { opacity: 0 }], 350); hold(true); mine = true; var ph = await photo(best), o = await shoot(ph, bw, bh, { q: q0, bad: st }); ph.free(); if (o && (CAM === me || !CAM)) { await put(o); me.fp = fp; } else me.last = null; hold(mine = false); if (CAM) count(); else tray();
+      $('cvf').animate([{ opacity: 0.9 }, { opacity: 0 }], 350); hold(true); mine = true; var ph = await photo(best); if (CAM && CAM !== me) { ph.free(); hold(mine = false); me.busy = false; return; }   // 絵を作っている間に もどって、カメラを開き直した
+      var o = null; try { o = await shoot(ph, bw, bh, { q: q0, bad: st }); } finally { ph.free(); } if (o && (CAM === me || !CAM)) { await put(o); me.fp = fp; } else me.last = null; hold(mine = false); if (CAM) count(); else tray();
     } catch (e) { console.error(e); me.last = null; if (mine) { hold(false); if (!CAM) tray(); } hud('もう一度 撮ってね'); } me.busy = false; me.n = 0; me.no = Date.now();
   }
   $('cvs').onclick = function () { snap(CAM); }; $('cvx').onclick = camOff; $('cvn').onclick = camOff; $('cvg').onclick = function () { if (CAM && CAM.busy) return; camOff(); };
