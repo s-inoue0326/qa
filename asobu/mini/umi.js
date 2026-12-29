@@ -216,7 +216,7 @@
     function size() { cam.fov = X.w / X.h < 0.8 ? 68 : 56; cam.updateProjectionMatrix(); } size();
     // 5・6さい の指の手本：泳ぎ方 → 上がり方 → 攻撃
     var walked = 0, rose = 0; function hand() {
-      if (!X.small || mode !== 'play') return null; if (p.speed > 1) walked++; if (pad.jump) rose++; if (walked < 25) { if (pad.dp) return { k: 'walk', el: pad.el.querySelector('.ar-s [data-d=u]'), say: 'やじるしを おしつづけると 泳《およ》ぐよ' }; var r = pad.el.querySelector('.ar-s').getBoundingClientRect(), c = pad.el.getBoundingClientRect(), x = r.left - c.left + r.width / 2, y = r.top - c.top + r.height / 2; return { k: 'walk', path: [[x, y], [x, y - r.height * 0.6]], say: 'ここを 指《ゆび》で うごかすと 泳《およ》ぐよ' }; }
+      if (!X.small || mode !== 'play') return null; if (p.speed > 1) walked++; if (pad.jump) rose++; if (walked < 25) { return { k: 'walk', el: pad.el.querySelector('.ar-s [data-d=u]'), say: 'やじるしを おしつづけると 泳《およ》ぐよ' }; }
       var b = W.boss; if (b && b.st === 'dizzy' && Math.hypot(b.x - p.x, b.z - p.z) < 6) return { k: 'atk', el: pad.el.querySelector('.ar-a'), say: '青《あお》い ボタンで たたこう' }; if (!struck && W.foe.some(function (e) { return Math.hypot(e.x - p.x, e.z - p.z) < 5; })) return { k: 'atk', el: pad.el.querySelector('.ar-a'), say: '青《あお》い ボタンで たたこう' }; if (rose < 8) return { k: 'up', el: pad.el.querySelector('.ar-j'), say: 'オレンジを おすと 上《うえ》へ 泳《およ》ぐよ' }; return null;
     }
     function say() { if (tipT > 0 && tipS) return tipS; if (!W) return 'コースを えらぼう'; var b = W.boss; return W.q.door ? b && b.st !== 'ko' ? 'クラーヴァを たおそう。目《め》を 回《まわ》したら たたこう' : '光《ひか》る 門《もん》まで 泳《およ》ごう' : 'しんじゅを 集《あつ》めよう。あと ' + Math.max(0, W.need - Object.keys(W.q.pearl).length) + 'こ'; }
