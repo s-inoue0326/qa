@@ -1,0 +1,58 @@
+// node asobu/test/oshi.js … 「教えた」の印（oshi.js）：印の付いた1問が、段・連続・マスター・弱点に数えられないか。後から付けても外しても合うか。ごほうびは減らないか
+var fs = require('fs'), path = require('path'), D = path.join(__dirname, '../data/'), J = function (f) { return JSON.parse(fs.readFileSync(D + f, 'utf8')); }, R = J('rules.json'), G = require('../js/engine.js'), K = require('../js/kyouka.js'), Oshi = require('../js/oshi.js');
+var C = require('../js/core.js').make(R, G, J('town.json'), K), O = Oshi.make(C), bad = 0, P = [{ id: 'a', t: '', g: 2, d: '2026-12-01', q: [] }]; for (var n = 0; n < 40; n++) P[0].q.push([(12 + n) + ' ＋ ' + (13 + n) + ' は？', String(25 + 2 * n), []]);
+C.packs = function () { return P; };
+function is(k, a, b) { var ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) bad++; console.log(ok ? 'ok' : 'NG', k, ok ? '' : JSON.stringify(a) + ' ≠ ' + JSON.stringify(b)); }
+function day(n) { return new Date(Date.UTC(2027, 0, 1) + n * 864e5).toISOString().slice(0, 10); }
+var clock = 1e12; Date.now = function () { return clock += 1000; };
+function kid(g) { var s = C.newSave(5); s.friend = 'p1'; s.friends = ['p1']; C.setMath(s, g || 1, 1); return s; }
+function small() { var s = kid(); s.small = { age: 5, adv: 1, lv: { kazu: 1, onaji: 1, kotoba: 1 } }; return s; }
+function paper() { var s = kid(2); s.pack = { g: 2, st: {} }; s.think = 'norm'; return s; }
+function sm(s, ok, d, os, kind) { kind = kind || 'kazu'; O.ask(s, 'q'); if (os) O.tap(s); return C.quizDone(s, null, 0, { small: kind, lv: s.small.lv[kind], k: 'q', right: ok, sec: 9 }, true, day(d || 0)); }
+function pk(s, i, ok, d, os, x) { O.ask(s, 'a:' + i); if (os) O.tap(s); C.askLog(s, 'a:' + i, true, ok); return C.subDone(s, Object.assign({ sub: 'pk', step: 'a', k: 'a:' + i, right: ok, sec: 20 }, x), day(d || 0)); }
+function ma(s, k, ok, d, os) { O.ask(s, k); if (os) O.tap(s); C.askLog(s, s.hero.now, true, ok); return C.quizDone(s, null, 0, { step: s.hero.now, k: k, right: ok, sec: 9 }, true, day(d || 0)); }
+function learn(s) { return Oshi.units(s); } function same(a, b) { var o = {}, p = {}; Object.keys(a).sort().forEach(function (k) { o[k] = a[k]; }); Object.keys(b).sort().forEach(function (k) { p[k] = b[k]; }); return JSON.stringify(o) === JSON.stringify(p); }
+var last = function (s, i) { return O.list(s, day(0))[i || 0]; }, i, s, s2, a, b, e;
+
+// 5さい：5問続けて合うと1つ上がる
+s = small(); for (i = 0; i < 5; i++) sm(s, true); is('印が無ければ 5問で上がる', s.small.lv.kazu, 2);
+s = small(); for (i = 0; i < 9; i++) sm(s, true, 0, true); is('教えた正解は 何問続いても 上がらない', [s.small.lv.kazu, (s.small.last || []).length], [1, 0]);
+s = small(); for (i = 0; i < 4; i++) sm(s, true); sm(s, true, 0, true); is('4問のあとの教えた1問では 上がらない', s.small.lv.kazu, 1); sm(s, true); is('次に1人で合ったら 上がる（続いた数は切れない）', s.small.lv.kazu, 2);
+s = small(); sm(s, false); sm(s, false, 0, true); is('教えた まちがいは、下げる数に入らない', s.small.lv.kazu, 1); sm(s, false); is('1人の2問で 下がる', s.small.lv.kazu, 0);
+s = small(); for (i = 0; i < 5; i++) sm(s, true); O.mark(s, last(s).t, true); is('後から付けると、上がった段が もどる', s.small.lv.kazu, 1); O.mark(s, last(s).t, false); is('外すと、また上がる', s.small.lv.kazu, 2);
+s = small(); for (i = 0; i < 5; i++) sm(s, true); O.mark(s, last(s, 3).t, true); is('途中の1問に付けても、後の問題を数え直す', [s.small.lv.kazu, s.small.fl.kazu.run], [1, 4]);
+s = small(); for (i = 0; i < 5; i++) sm(s, true); s.small.lv.kazu = 0; O.mark(s, last(s).t, true); is('間に外から変えた段は 触らない', s.small.lv.kazu, 0);
+s = small(); s2 = small(); for (i = 0; i < 6; i++) { a = sm(s, true, 0, true); b = sm(s2, true); } is('経験値・コイン・解いた数は 減らない', [s.hero.exp, s.hero.lv, s.coin, s.quiz.all, s.ow.ok], [s2.hero.exp, s2.hero.lv, s2.coin, s2.quiz.all, s2.ow.ok]);
+is('その日の正解の数は 分けて数える', [s.quiz.days[day(0)].ok, s.quiz.days[day(0)].os, s2.quiz.days[day(0)].ok], [0, 6, 6]);
+
+// 紙
+s = paper(); s2 = paper(); C.owDay(s, day(0)); pk(s, 0, true, 0, true); pk(s2, 0, true); is('紙：1回目で合った日に 数えない', [s.pack.st.a[0].r, s2.pack.st.a[0].r], [0, 1]);
+is('紙：今日はもう出ない・次の日に もう一度', [0, 1].map(function (d) { return C.packDue(s, day(d)).some(function (q) { return q.i === 0; }); }), [false, true]); is('紙：コインと経験値は 同じ', [s.coin, s.hero.exp], [s2.coin, s2.hero.exp]);
+a = Object.keys(s.ms); is('種類のマスターは 0のまま・次の日', [s.ms[a[0]].b, s.ms[a[0]].l.length], [0, 0]);
+s = paper(); pk(s, 0, true); pk(s, 1, true); is('1人で2問なら 1回分', s.ms[a[0]].b, 1); O.mark(s, last(s, 1).t, true); is('1問が教えた物なら 1回分にならない', s.ms[a[0]].b, 0); pk(s, 2, true); is('その日は もう上がらず、次の日に', [s.ms[a[0]].b, C.fk.maDue(s, day(1)).length], [0, 1]);
+s = paper(); C.owDay(s, day(0)); pk(s, 0, false); is('紙のまちがいは 出し直しに入る', [s.ow.rt, s.pack.st.a[0].w], [['pk|a:0'], 1]); O.mark(s, last(s).t, true); is('教えた物なら 外れる・まちがいに数えない', [s.ow.rt, s.pack.st.a[0].w], [[], 0]); O.mark(s, last(s).t, false); is('外すと もどる', [s.ow.rt, s.pack.st.a[0].w], [['pk|a:0'], 1]);
+s = paper(); pk(s, 0, true, 0); pk(s, 0, true, 1, true); is('前に1人でできた日は 残る', s.pack.st.a[0].r, 1);
+
+// 算数の段
+s = kid(1); a = s.hero.now; for (i = 0; i < 5; i++) ma(s, (i + 1) + '+1', true); b = s.hero.now; s2 = kid(1); for (i = 0; i < 5; i++) ma(s2, (i + 1) + '+1', true, 0, i === 4); is('算数の段も 教えた1問では上がらない', [b !== a, s2.hero.now], [true, a]);
+is('教えた問題は 次の日の出し直しへ', C.T.nao.due(s2, day(1), 'ma').map(function (x) { return x.k; }), ['5+1']); is('できるようになった物に 入れない', Object.keys(s2.got || {}).length, 0);
+
+// 付けて外すと、もとの記録とぴったり同じ（いろいろな並びで）
+var seed = 7, rnd = function () { seed = seed * 16807 % 2147483647; return seed / 2147483647; }, ng = 0, ng2 = 0; for (var t = 0; t < 120; t++) {
+  var ty = t % 3; s = ty === 0 ? small() : ty === 1 ? paper() : kid(1); for (i = 0; i < 12; i++) { var ok = rnd() < 0.7; if (ty === 0) sm(s, ok, 0, false, ['kazu', 'onaji'][Math.floor(rnd() * 2)]); else if (ty === 1) pk(s, Math.floor(rnd() * 6), ok); else ma(s, Math.ceil(rnd() * 5) + '+' + Math.ceil(rnd() * 4), ok); }
+  a = learn(s); var l = O.list(s, day(0)), seq = [0, 1, 2, 3].map(function () { return l[Math.floor(rnd() * l.length)].t; }).filter(function (x, j, y) { return y.indexOf(x) === j; }); seq.forEach(function (x) { O.mark(s, x, true); }); seq.reverse().forEach(function (x) { O.mark(s, x, false); }); var z = learn(s); Object.keys(z).forEach(function (u) { if (!(u in a) && z[u] === '{}') delete z[u]; }); if (!same(a, z)) { ng++; if (ng < 3) Object.keys(Object.assign({}, a, z)).forEach(function (u) { if (a[u] !== z[u]) console.log(ty, u, a[u], z[u]); }); }
+} is('付けて外すと もとどおり（120通り）', ng, 0);
+// 解いている時に付けたのと、後から付けたのは 同じ
+for (t = 0; t < 60; t++) { var w = Math.floor(rnd() * 5), oks = [0, 1, 2, 3, 4, 5].map(function () { return rnd() < 0.8; }), run = function (now) { var v = small(); oks.forEach(function (o, j) { sm(v, o, 0, now && j === 1 + w); }); if (!now) O.mark(v, last(v, 4 - w).t, true); return learn(v); }; if (!same(run(true), run(false))) ng2++; } is('その時に付けても 後から付けても 同じ（60通り）', ng2, 0);
+
+// 途中でやめた・もどった問題
+s = paper(); O.ask(s, 'a:3'); O.tap(s); C.pend(s, { sub: 'pk', step: 'a', k: 'a:3', sec: 5, right: false }, day(0)); s = JSON.parse(JSON.stringify(s)); C.settle(s); is('教えて途中でやめた問題は まちがいに数えない・一覧に出さない', [s.pack.st.a[3].w, O.list(s, day(0)).length], [0, 0]);
+s = paper(); O.ask(s, 'a:3'); O.tap(s); O.ask(s, 'a:3'); is('同じ問題にもどったら 印は残る', O.now(s), true); O.ask(s, 'a:4'); is('次の問題には 付かない', O.now(s), false);
+s = small(); for (i = 0; i < 12; i++) sm(s, true); is('控えは8問・一覧は5問', [s.osh.length, O.list(s, day(0)).length], [8, 5]); sm(s, true, 1); is('次の日には 前の日の物を出さない', [s.osh.length, O.list(s, day(1)).length], [1, 1]); console.log('   控えの大きさ', JSON.stringify(s.osh).length, 'バイト（1問）');
+s = kid(3); s.pack = { g: 3, st: {} }; O.ask(s, '荷'); C.kanjiDone(s, { g: 'ok', k: '荷', sec: 5 }, day(0)); is('漢字も 後から付けられる', s.hero.kan['荷'].b, 1); O.mark(s, last(s).t, true); is('漢字：0回にもどり 次の日', [s.hero.kan['荷'].b, s.hero.kan['荷'].due - Date.UTC(2027, 0, 1) / 864e5], [0, 1]);
+
+// くわしい記録のまとめ（kiroku.js の sum）と、親の画面
+var Ki = require('../js/kiroku.js'), q = function (k, w, os) { return { t: ++clock, b: 'pk', st: 'a', k: k, q: k, a: '1', w: w, ok: 1, os: os }; }, z1 = Ki.sum([q('1', []), q('2', [], 1), q('3', ['9'], 1), q('4', ['9']), { b: 'sm', st: 'kazu', x: {}, ok: 1, os: 1 }], function () { return 'x'; });
+is('正解率と 見直す問題に入れず、数は分ける', [z1.n, z1.o, z1.d, z1.look.length, z1.sm.length, z1.os.length], [2, 1, 1, 1, 0, 3]);
+var Kb = require('../js/kabe.js'), dd = {}; dd[day(0)] = [q('a:1', ['9'])]; dd[day(1)] = [q('a:1', [], 1)]; is('花は 教えた正解では 咲かない', Kb.make(dd, day(1)).bloom.length, 0); dd[day(1)] = [q('a:1', [])]; is('1人でできたら 咲く', Kb.make(dd, day(1)).bloom.length, 1);
+console.log(bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0);
