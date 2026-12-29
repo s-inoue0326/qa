@@ -1,4 +1,5 @@
 // PLAYWRIGHT=… node asobu/test/shisasa_look.js <qaフォルダ> <出力先> … はじめに選ぶ仲間の4体目「シササ」：選ぶ画面・選び直す画面・町で会って仲間になる・戦い・遠隔で相棒を替える
+require('./wakaru.js');
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/asobu_sisasa', bad = 0; fs.mkdirSync(OUT, { recursive: true });
 var MT = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.mp3': 'audio/mpeg' };
 function is(k, a, b) { var ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) bad++; console.log(ok ? 'ok' : 'NG', k, ok ? '' : JSON.stringify(a) + ' ≠ ' + JSON.stringify(b)); }

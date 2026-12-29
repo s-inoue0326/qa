@@ -1,5 +1,6 @@
 // 姿勢と目の見守り（shisei.js・neka.js・tooku.js）を、画面で動かす。iPad の傾きと許可は、まねた物（本物の iPad では別に確かめる）。
 // PLAYWRIGHT=… node asobu/test/shisei_look.js <qaフォルダ> <出力先> [810x1080 など]
+require('./wakaru.js');
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/asobu_shisei', bad = 0;
 var SIZE = process.argv[4] ? [process.argv[4]] : ['810x1080', '1080x810', '360x640', '667x375'], MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg' };
 fs.mkdirSync(OUT, { recursive: true });

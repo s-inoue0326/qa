@@ -1,5 +1,6 @@
 // 今日のニュース（js/jiji.js）。 PLAYWRIGHT=… node asobu/test/jiji.js <qaフォルダ> [写真の出力先] … 話の形・出す日の計算と、解いて地図へ戻ると旅人が来る→確かめ→1日1回 を本物の画面で確かめる
 // DATA=フォルダ（jiji.json と img/）を渡すと、その話で写真をとる
+require('./wakaru.js');
 process.env.JIJI = '1'; var fs = require('fs'), path = require('path'), http = require('http'), Jiji = require('../js/jiji.js'), pw = require(process.env.PLAYWRIGHT || 'playwright'), R = path.resolve(process.argv[2] || '.'), OUT = process.argv[3], DT = process.env.DATA, bad = 0; if (OUT) fs.mkdirSync(OUT, { recursive: true });
 function is(k, a, b) { var ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) bad++; console.log(ok ? 'ok' : 'NG', k, ok ? '' : JSON.stringify(a) + ' ≠ ' + JSON.stringify(b)); }
 function day(n) { var d = new Date(Date.now() + n * 864e5); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }

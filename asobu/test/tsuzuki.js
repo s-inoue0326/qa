@@ -1,5 +1,6 @@
 // まちがえて更新しても（再読み込み）、していた所の続きから始められるか。画面ごとに途中で読み直して「つづきから」を押す。ガードの円も写す
 // VP=412x780 PLAYWRIGHT=… node asobu/test/tsuzuki.js <qaフォルダ> <出力先> [battle,learn,make,race,mini]
+require('./wakaru.js');
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/asobu_tsuzuki', only = (process.argv[4] || 'battle,learn,make,race,mini').split(','), bad = 0, VP = (process.env.VP || '412x780').split('x').map(Number);
 fs.mkdirSync(OUT, { recursive: true }); var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.css': 'text/css', '.mp3': 'audio/mpeg' };
 var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, function (e, b) { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });

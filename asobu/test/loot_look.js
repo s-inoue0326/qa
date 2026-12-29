@@ -1,5 +1,6 @@
 // もらった物が飛び出す演出（js/loot.js）：戦いに勝った後を、大きさごとに少しずつ写し、終わりの数が本当の数と合うか・箱がはみ出さないか・さわると飛ばせるかを見る
 // [SIZES=412x780,…] [CALM=1 落ち着いた設定] node asobu/test/loot_look.js . <出力先>
+require('./wakaru.js');
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/loot_look', bad = 0; fs.mkdirSync(OUT, { recursive: true });
 var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg' }, V = /V = '(\?v=\d+)'/.exec(fs.readFileSync(ROOT + '/asobu/js/ui.js', 'utf8'))[1];
 var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, function (e, b) { if (e) { console.log('404', q.url); r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });

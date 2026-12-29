@@ -1,5 +1,6 @@
 // 自分の家の外の世界（tochi/soto.js）を、あそぶページから通しで試す：町の外へ出る・地図・宝箱の番・「たたく」で その場の戦い・材料とコインと石・たまご・家へ帰る・夜
 // LV=1（自分で技を選んでいる子が、勝ってレベルが上がる） N=2（勝つ回数） HW=1（宿題がある時） AGE=5（5・6さい、ゲームの問題） SIZES=1080x810 PLAYWRIGHT=… node asobu/test/soto_look.js <qaフォルダ> <出力先>
+require('./wakaru.js');
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/asobu_soto', bad = 0;
 fs.mkdirSync(OUT, { recursive: true }); var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.css': 'text/css', '.mp3': 'audio/mpeg' };
 var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, function (e, b) { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });

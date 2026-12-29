@@ -1,5 +1,6 @@
 // 短い授業とゲームのつなぎ。 PLAYWRIGHT=… node asobu/test/jugyou_game.js <qaフォルダ> [写真の出力先]
 // 計算（くり下がりの見分け・コイン・次に出す日）と、はじめの画面 → 授業 → コイン → もどる を本物の画面で確かめる
+require('./wakaru.js');
 var fs = require('fs'), path = require('path'), http = require('http'), Rules = require('../js/engine.js'), Core = require('../js/core.js'), Ky = require('../js/kyouka.js'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3], bad = 0; if (OUT) fs.mkdirSync(OUT, { recursive: true });
 function is(k, a, b) { if (JSON.stringify(a) !== JSON.stringify(b)) { bad++; console.log('NG', k, JSON.stringify(a) + ' ≠ ' + JSON.stringify(b)); } }
 var J = function (f) { return JSON.parse(fs.readFileSync(ROOT + '/asobu/data/' + f)); }, M = function (s, d) { return C.jgDue(s, d) ? 'check' : 'all'; }, C = Core.make(J('rules.json'), Rules, J('town.json'), Ky), s;
