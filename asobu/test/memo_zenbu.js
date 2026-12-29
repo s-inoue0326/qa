@@ -15,7 +15,7 @@ sv.once('listening', async () => {
       await p.addInitScript(ids => { try { if (!localStorage.getItem('densetsu')) localStorage.setItem('densetsu', JSON.stringify(Object.fromEntries(ids.map(k => [k, 1])))); } catch (e) {} }, Object.keys(require('../js/densetsu.js').all));
       const H = await require('./play.js')(p); await p.route('https://raw.githubusercontent.com/**', r => r.fulfill({ json: { v: 1, packs: [mk(long)] }, headers: { 'Access-Control-Allow-Origin': '*' } }));
       const btn = async i => { await p.waitForSelector('.ov button'); await p.waitForTimeout(300); await p.locator('.ov button').filter({ hasNotText: '🔊' }).nth(i).click(); await p.waitForTimeout(300); };
-      const walkTo = async kind => { await p.evaluate(async k => { const F = await fetch('data/field.json').then(r => r.json()), e = F.ev.find(x => x.kind === k); Walk.now.go(e.at[0], e.at[1] + 1, e); Clock.boost = 6; }, kind); await p.waitForSelector('.ov button, .mi-hub [data-to]').finally(() => p.evaluate(() => { Clock.boost = 1; })); await p.waitForTimeout(300); };
+      const walkTo = async kind => { await p.evaluate(async k => { const F = await fetch('data/field.json').then(r => r.json()), e = F.ev.find(x => x.kind === k); Walk.now.go(e.at[0], e.at[1] + 1, e); Clock.boost = 6; }, kind); await p.waitForSelector('.ov button:visible, .mi-hub button:visible').finally(() => p.evaluate(() => { Clock.boost = 1; })); await p.waitForTimeout(300); };
       const solve = async () => { for (let i = 0; i < 40 && await p.locator('.ov.qd').count(); i++) { if (await p.locator('.qd .cmd [data-q]:not([disabled]),.qd .cmd .kyp').count()) await H.quiz().catch(() => {}); await p.waitForTimeout(500); } };
       // 鉛筆が出る・押せる・紙が問題や答えのボタンと重ならない・書ける
       const memo = async (k) => {

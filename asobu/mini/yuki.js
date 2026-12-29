@@ -85,8 +85,9 @@
       if (b.cm + d > 125) { X.msg('これ以上《いじょう》は くっつかないよ', 'ok dg', 1.2); return; } b.cm += d; W.n++; b.pop = 1; X.noise(0.14, 0.24, 520); X.tone(360 + b.cm * 3, 0.16, 0.12, 'triangle', 480 + b.cm * 3); X.burst(b.x, b.r, b.z, 14, 4, ym.puf);
       if (S.lv === 'k') { var n = (b.cm - Q.st) / d; say3(String(n), b.x, b.r * 2 + 0.6, b.z); X.tell(String(n)); } else say3('+' + C.len(S.lv, d), b.x, b.r * 2 + 0.6, b.z); save();
     }
+    function hotAt() { return mode === 'play' && Math.hypot(b.x - FIRE[0], b.z - FIRE[1]) < (wet ? POND[2] - 0.6 : 2.3 + b.r); }
     function melt(dt) {   // たき火のそば：1だんずつ 小さくなる（作りすぎた時の やり直し）
-      var Q = C.RULE[S.lv], n = Math.hypot(b.x - FIRE[0], b.z - FIRE[1]) < (wet ? POND[2] - 0.6 : 2.3 + b.r); if (!n || b.cm <= Q.st) { b.hot = 0; return; } b.hot += dt; if (Math.random() < dt * 16) X.dot(b.x + (Math.random() - 0.5) * b.r, b.r * 1.6, b.z, 0, 2, 0, 0.18, '#ffffff', 0.7, 0); if (b.hot > 1.1) { b.hot = 0.1; b.cm -= Q.cut; b.pop = 0; W.fire = 0; W.idle = 0; X.noise(0.3, 0.14, 2600); if (S.lv === 'k') { say3(String((b.cm - Q.st) / Q.cut), b.x, b.r * 2 + 0.6, b.z); X.tell(String((b.cm - Q.st) / Q.cut)); } else say3('-' + C.len(S.lv, Q.cut), b.x, b.r * 2 + 0.6, b.z); save(); }
+      var Q = C.RULE[S.lv], n = hotAt(); if (!n || b.cm <= Q.st) { b.hot = 0; return; } b.hot += dt; if (Math.random() < dt * 16) X.dot(b.x + (Math.random() - 0.5) * b.r, b.r * 1.6, b.z, 0, 2, 0, 0.18, '#ffffff', 0.7, 0); if (b.hot > 1.1) { b.hot = 0.1; b.cm -= Q.cut; b.pop = 0; W.fire = 0; W.idle = 0; X.noise(0.3, 0.14, 2600); if (S.lv === 'k') { say3(String((b.cm - Q.st) / Q.cut), b.x, b.r * 2 + 0.6, b.z); X.tell(String((b.cm - Q.st) / Q.cut)); } else say3('-' + C.len(S.lv, Q.cut), b.x, b.r * 2 + 0.6, b.z); save(); }
     }
 
     // ---------------- 注文・ものさし ----------------
@@ -144,8 +145,11 @@
     function noEdges() { Object.keys(marks).forEach(function (k) { marks[k].remove(); delete marks[k]; }); }
     function pic(k) { return '<img alt="" src="' + X.dir + 'img/yuki_' + k + '.webp' + X.ver + '">'; }
     var was = false, rd = false;
+    // 問題の間（js/aida.js）：雪が くっつく途中と、わの中（ボタンを押すところ）・ものさしの門・たき火や池の中では 出さない。そこに 15秒より長く 何もしないで いる時は 出す（ずっと来ない所を 作らない）
+    var AI = X.opt.aida ? X.opt.aida('yuki') : null;
+    function rest() { return (mode === 'play' || mode === 'bonus') && !!W && b.on && !W.fly && !an.length && !X.$('.mi-ov') && (W.idle > 15 || !(hotAt() || ready() || X.$('.yk-r'))); }
     function tick(dt) {
-      t += dt; anims(dt); if (tipT > 0 && (tipT -= dt) <= 0) X.tip(''); if (!W) return; if (mode === 'menu') { pose(dt); camera(dt); return; } pad.tick(dt); var jp = pad.jump, hit = jp && !was; was = jp;
+      if (AI && (mode === 'play' || mode === 'bonus') && AI.tick(dt, rest())) return; t += dt; anims(dt); if (tipT > 0 && (tipT -= dt) <= 0) X.tip(''); if (!W) return; if (mode === 'menu') { pose(dt); camera(dt); return; } pad.tick(dt); var jp = pad.jump, hit = jp && !was; was = jp;
       if (b.on) drive(dt); else { b.sp = 0; }
       if (mode === 'play') {
         W.lumps.slice().forEach(function (o) { if (Math.hypot(o.x - b.x, o.z - b.z) < b.r * 0.75 + o.r) eat(o); }); melt(dt); ruler(); W.idle += dt; var s = spot(), now = ready(); wa.scale.setScalar(X.still ? 1 : 1 + Math.sin(t * 4) * 0.04 + (now ? 0.08 : 0)); if (now !== rd) { rd = now; X.el.classList.toggle('yk-go', now); jb.innerHTML = now ? OK : GO; if (now && !W.q.told) { W.q.told = 1; tip(lead(), 4); } } if (hit && now) put();
@@ -168,6 +172,6 @@
       if (!X.small || mode !== 'play') return null; var c0 = function (id, x, z) { if (marks[id]) { var m = marks[id].getBoundingClientRect(), e = X.el.getBoundingClientRect(); return [m.left - e.left, m.top - e.top]; } return X.px(x, 0.6, z); }; if (W.fire) return { k: 'fire', at: c0('fire', FIRE[0], FIRE[1]), say: Y('たき火《び》の そばへ 行《い》くと 小《ちい》さくなるよ') }; if (ready() && W.n) return { k: 'ok', el: jb, say: 'できたら この ボタン', late: true }; if (Math.abs(pad.x) + Math.abs(pad.y) > 0.2) rolled++; if (rolled < 25) { if (pad.dp) return { k: 'roll', el: pad.el.querySelector('.ar-s [data-d=u]'), say: 'やじるしを おしつづけると ころがるよ' }; var r = pad.el.querySelector('.ar-s').getBoundingClientRect(), c = pad.el.getBoundingClientRect(), x = r.left - c.left + r.width / 2, y = r.top - c.top + r.height / 2; return { k: 'roll', path: [[x, y + r.width * 0.4], [x + r.width * 0.4, y], [x, y - r.width * 0.4]], say: 'ここを 指《ゆび》で うごかすと ころがるよ' }; } if (W.n && W.idle > 7) { var s = spot(); return { k: 'wa', at: c0('wa', s[0], s[1]), say: 'できたら わの 中《なか》へ もっていこう', late: true }; } return null;
     }
     return { men: men, start: start, guide: hand, tick: tick, S: S, size: size, say: lead, btn: function () {}, mode: function () { return mode; }, part: function (l) { return l.filter(function (x) { return x.ok; }).length; }, get b() { return b; }, get W() { return W; }, pad: pad, ready: ready, put: put, big: big, GATE: GATE, get FIRE() { return FIRE; }, SPOT: SPOT,
-      end: function () { sc.fog = null; noEdges(); pad.close(); X.el.classList.remove('mi-sm', 'mi-yk', 'yk-go', 'yk-b'); Object.keys(PB).forEach(function (k) { PB[k].g.dispose(); }); own.forEach(function (o) { o.dispose(); }); } };
+      end: function () { if (AI) AI.end(); sc.fog = null; noEdges(); pad.close(); X.el.classList.remove('mi-sm', 'mi-yk', 'yk-go', 'yk-b'); Object.keys(PB).forEach(function (k) { PB[k].g.dispose(); }); own.forEach(function (o) { o.dispose(); }); } };
   });
 })(window);
