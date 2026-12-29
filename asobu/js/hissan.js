@@ -31,5 +31,7 @@
   }
   function used(v) { return !!v && Object.keys(v).some(function (k) { return k[0] === 'm' && v[k]; }); }
   function wipe(v) { if (v) Object.keys(v).forEach(function (k) { if (k[0] === 'a') delete v[k]; }); }   // まちがえた後：メモは残し、答えだけ空ける
-  root.Hissan = { of: of, html: html, on: on, used: used, wipe: wipe };
+  // くり上がり・くり下がりがあるか。無ければ、上に書く物が無いので、筆算に入れただけで「書いて計算した」と見る（ui.js の noMemo）
+  function kuri(p) { var a = String(p.a).split('').reverse(), b = String(p.b).split('').reverse(); for (var i = 0; i < a.length || i < b.length; i++) { var x = +a[i] || 0, y = +b[i] || 0, v = p.op === '−' ? x - y : p.op === '×' ? x * p.b : x + y; if (v < 0 || v > 9) return true; } return false; }
+  root.Hissan = { kuri: kuri, of: of, html: html, on: on, used: used, wipe: wipe };
 })(window);
