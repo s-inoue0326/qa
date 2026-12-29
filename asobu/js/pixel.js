@@ -61,12 +61,12 @@
   function shade(hex, k) { var n = parseInt(hex.slice(1), 16), f = function (v) { return Math.max(0, Math.min(255, Math.round(v * k))); }; return 'rgb(' + f(n >> 16) + ',' + f(n >> 8 & 255) + ',' + f(n & 255) + ')'; }
   // 見る向き：a＝まわした角度（0〜。ラジアン。途中の角度でも描ける）、tilt＝0 ななめから〜1 まうえから、lift＝下のボタンの分だけ しき地を上げる高さ、left・right＝左のボタンと 右の みほんの分だけ あける幅、hi＝見本の高さ（小さなわくに大きく描く）。cells はいつも もとの向きで持ち、描くときだけ回す
   function geo(w, h, v) {
-    v = v || {}; var L = v.left || 0, T = v.top || 0; w -= (v.right || 0) + L; h -= T + (v.bottom || 0); var m = v.tilt || 0, a = v.a || 0, R = 4.3 + (v.hi || 5.1), u = Math.min(w / 8.6, h / R), k = Math.min(w, h) / 8.8, y0 = h - u * 2.7 - Math.max(0, Math.min(v.lift || 0, h - u * R)) - (v.hi ? (h - u * R) / 2 : 0), mix = function (p, q) { return p + (q - p) * m; };
+    v = v || {}; var L = v.left || 0, T = v.top || 0; w -= (v.right || 0) + L; var m = v.tilt || 0; h -= T + (v.bottom || 0) + (v.low || 0) * Math.min(1, m * 2.5); var a = v.a || 0, R = 4.3 + (v.hi || 5.1), u = Math.min(w / 8.6, h / R), k = Math.min(w, h) / 8.8, y0 = h - u * 2.7 - Math.max(0, Math.min(v.lift || 0, h - u * R)) - (v.hi ? (h - u * R) / 2 : 0), mix = function (p, q) { return p + (q - p) * m; };
     return { u: mix(u, k), ox: L + w / 2, oy: T + mix(y0, h / 2), ch: u * 1.02 * (1 - m), sy: mix(0.5, 1), top: m > 0.6, c: Math.cos(a), s: Math.sin(a) };   // oy＝しき地のまん中
   }
   // みほんの札（smp）と ボタン（tn・tp）の下に しき地が かくれないように、あける はば。上か右の、しき地が大きくなる方をあける
   function room(can, smp, tn, tp, mark) {   // mark＝「まえ・よこ」の字を ボタンの上に出す
-    var o = { left: 0, right: 0, top: 0, bottom: 0 }; if (!smp) return o; var r = can.getBoundingClientRect(), s = smp.getBoundingClientRect(), w = can.clientWidth, h = can.clientHeight, ph = root.matchMedia('(max-height:480px) and (orientation:landscape)').matches; if (mark && !ph) { o.bottom = r.bottom - tn.getBoundingClientRect().top - 8; h -= o.bottom; } if (s.left >= r.right - 8) return o;   // 札が 外の列にある
+    var o = { left: 0, right: 0, top: 0, bottom: 0, low: 0 }; if (!smp) { o.low = can.clientWidth < 480 ? 56 : 0; return o; }   /* low＝細い画面で、かたむけた時だけ 下のボタンの分をあける */ var r = can.getBoundingClientRect(), s = smp.getBoundingClientRect(), w = can.clientWidth, h = can.clientHeight, ph = root.matchMedia('(max-height:480px) and (orientation:landscape)').matches; if (mark && !ph) { o.bottom = r.bottom - tn.getBoundingClientRect().top - 8; h -= o.bottom; } if (s.left >= r.right - 8) return o;   // 札が 外の列にある
     if (ph) { o.right = r.right - s.left; [tn, tp].forEach(function (b) { var q = b.getBoundingClientRect(); if (q.left + q.right < r.left + r.right) o.left = Math.max(o.left, q.right - r.left + 4); else o.right = Math.max(o.right, r.right - q.left); }); o.right += mark ? 18 : 4; return o; }
     var a = r.right - s.left + 8, b = s.bottom - r.top + 8; if (Math.min((w - a) / 8.6, h / 9.4) > Math.min(w / 8.6, (h - b) / 9.4)) o.right = a; else o.top = b; return o;
   }
