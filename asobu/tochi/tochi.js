@@ -373,7 +373,7 @@
     function come(land, o) {
       if (deep) swap(0); if (YK) shut3(); if (NK) NK.leave(A); if (UM) UM.off(); var q = A.player, R3 = { all: function () { return RULE.all(LAND); }, have: RULE.have, get pool() { return RULE.pool; } }, a = land.at;
       YK = root.TochiYuku.make(C, land, opt.tabi.d[land.id], opt.tabi.now, R3); YK.o = o; YK.at = [q.x, q.y, q.z, A.cam.yaw]; YK.g = new T3.Group(); YK.g.position.set(-C.W / 2, -C.BASE, -C.D / 2); swap(3); scene.add(YK.g); YK.ctx = ctx(YK.g); if (!land.cave) { V.ground.visible = true; if (land.sky) { scene.background = new T3.Color(land.sky); scene.fog.color.set(land.sky); } }
-      q.put(a[0] - 16, a[1] - C.BASE + 0.03, a[2] - 16, a[3]); A.cam.snap(a[3]); hold4 = true; pals(); V.flush(); msg(land.n + 'に ついたよ！<br>「たたく」で ほれるよ。<br>光《ひか》る 物《もの》を さがそう！', 5000);
+      q.put(a[0] - 16, a[1] - C.BASE + 0.03, a[2] - 16, a[3]); A.cam.snap(a[3]); hold4 = true; pals(); V.flush(); msg(land.n + 'に ついたよ！<br>光《ひか》る わくを さがして 「たたく」！', 5000);
     }
     function gone() { var t = YK, g = t.gift(); if (g) { opt.tabi.gift(g.k, g.n); store(true); } swap(0); shut3(); A.player.put(t.at[0], t.at[1] + 0.03, t.at[2], t.at[3]); A.cam.snap(t.at[3]); pals(); marks(); if (g) setTimeout(function () { if (!dead && A) mote(g, 0, t.land); }, 400); }
     function goHome() { if (busy || deep !== 3) return; snd('tap'); if (!YK.o.onHome) { tabi(null); return; } ride = busy = true; flush(); try { YK.o.onHome(); } catch (e) { console.error(e); tabi(null); } }
