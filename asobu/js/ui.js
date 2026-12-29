@@ -1194,7 +1194,7 @@
   function aida(id) {
     if (!window.Aida || !R.aida || !s || !s.friend) return null;
     return Aida.make({ id: id, K: R.aida, still: T.still, ago: function () { return T.active - askedAt; }, can: function () { return !!s.small || !!kamiAny(true); }, ask: aidaPop, sound: function (k) { Sound.unlock(); Sound.play(k); }, say: function (t) { if (Yomi.ok() && (s.small || Yomi.auto)) Yomi.say(t); },
-      hako: HAKO, aku: HAKO, zai: Pixel.tile('tu'), give: function () { var n = C.hako(s); save(); return n; }, img: function () { return friendArt(s.friend).idle; },
+      hako: HAKO, aku: HAKO, zai: Pixel.tile('tu'), give: function () { var n = C.hako(s); save(); return n; }, img: function () { var l = id === 'ie' ? s.friends.filter(function (k) { return k !== s.friend; }) : []; return friendArt(l.length ? l[Math.floor(Math.random() * l.length)] : s.friend).idle; },   // 家は、連れている子がすでに となりを歩いているので、ほかの仲間が運んで来る
       stat: function (k, t, n, g) {
         var a = s.aida = s.aida || {}, d = today(), x; Object.keys(a).sort().slice(0, -2).forEach(function (z) { if (z !== d) delete a[z]; });
         a[d] = a[d] || {}; x = a[d][k] = a[d][k] || [0, 0, 0]; x[0] += Math.round(t); x[1] += n; x[2] = Math.max(x[2], Math.round(g)); save();
