@@ -3,7 +3,8 @@
 //  光る石は、問題を1つ解くと 取れる（1日に1回、また出る）。ほった所には、土地と同じように ブロックや家具を置ける（持っている数は 土地と いっしょに数える）
 (function (root) {
   'use strict';
-  var FL = [13, 8, 3], A = 13, B = 17, UP = [15, 13], DN = [17, 15], ORE = 5, HATCH = [9, 21.5], OUT = [6.4, 21.4];   // FL＝階の床の上（マス）、A〜B＝はしごの部屋、ORE＝1つの階に出る光る石、HATCH＝外の入口（道の南の草の上。道の上だと、通るだけで入ってしまう）、OUT＝出てくる所
+  var FL = [13, 8, 3], A = 13, B = 17, UP = [15, 13], DN = [17, 15], ORE = 5, HATCH = [9, 21.5], OUT = [6.4, 21.4], MURA = [13, 13], BY = [13, 15];   // MURA＝村への道の とびら（はしごの部屋の 左奥）、BY＝村から来た時に立つ所
+    // FL＝階の床の上（マス）、A〜B＝はしごの部屋、ORE＝1つの階に出る光る石、HATCH＝外の入口（道の南の草の上。道の上だと、通るだけで入ってしまう）、OUT＝出てくる所
   function rnd(s) { return function () { s = s * 16807 % 2147483647; return s / 2147483647; }; }
   // はじめの形：全部 土と岩。はしごの部屋だけ空いている
   function fill(C, a) {
@@ -21,6 +22,6 @@
     }); return n;
   }
   // はしごで着く所（人の高さ2マス）。ここには 何も置けない＝着いた時に うまらない
-  function way(x, y, z) { return (x === 15 && z === 15 || x === 16 && z === 16) && FL.some(function (f) { return y === f || y === f + 1; }); }
-  root.TochiChika = { OUT: OUT, way: way, FL: FL, A: A, B: B, UP: UP, DN: DN, ORE: ORE, HATCH: HATCH, fill: fill, grow: grow }; if (typeof module !== 'undefined' && module.exports) module.exports = root.TochiChika;
+  function way(x, y, z) { return (x === 15 && z === 15 || x === 16 && z === 16 || x === MURA[0] && z >= MURA[1] && z <= BY[1]) && FL.some(function (f) { return y === f || y === f + 1; }); }
+  root.TochiChika = { OUT: OUT, MURA: MURA, BY: BY, way: way, FL: FL, A: A, B: B, UP: UP, DN: DN, ORE: ORE, HATCH: HATCH, fill: fill, grow: grow }; if (typeof module !== 'undefined' && module.exports) module.exports = root.TochiChika;
 })(typeof window !== 'undefined' ? window : globalThis);

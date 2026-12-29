@@ -124,6 +124,7 @@
   { "id": "mini", "kind": "mini", "at": [25, 32], "coin": 3, "perDay": 3, "max": 10 },
   {"id": "race", "kind": "race", "at": [12, 33], "coin": 6, "perDay": 3},
   {"id": "tochi", "kind": "tochi", "at": [20, 30]},
+  {"id": "michi", "kind": "michi", "at": [16, 34], "out": [16, 35]},
   {"id": "inn", "kind": "rest", "at": [16, 32]},
   {"id": "w1", "kind": "warp", "at": [8, 59], "name": "始まりの原"},
   {"id": "w2", "kind": "warp", "at": [12, 36], "name": "ヒロバノ マチ"},
