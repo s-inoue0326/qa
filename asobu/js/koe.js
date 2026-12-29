@@ -97,7 +97,8 @@
 
     // ---- 自分の画面 ----
     // 1問終えた子が来る所。開くまで返らない
-    B.gate = function () { here = K.o + 1; inAt = Date.now(); if (S && S.i !== K.o) S = null; else if (S && S.w.indexOf(o.id) < 0 && ready().length < 2) S = null; B.sync(); draw(); o.tell(); return new Promise(function (k) { done = k; }); };
+    B.gate = function () { var cs = o.cmd().style; cs.minHeight = cs.maxHeight = '';   // 前の問題が広げた枠を、もとにもどす（戦いの絵が小さいままになる）
+      here = K.o + 1; inAt = Date.now(); if (S && S.i !== K.o) S = null; else if (S && S.w.indexOf(o.id) < 0 && ready().length < 2) S = null; B.sync(); draw(); o.tell(); return new Promise(function (k) { done = k; }); };
     B.close = function () { shut = true; here = 0; if (done) { var f = done; done = null; f(); } };
     function pal(t) { return '<img class="koe-p" src="' + o.pal + '" alt=""><span class="koe-t">' + t + '</span>'; }
     // だれが だれに：相手の主人公と仲間の絵を、その子の色のわくで見せる（本人 12-29）。戦いの絵の中でも、その子が はねる
