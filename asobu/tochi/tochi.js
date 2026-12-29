@@ -186,18 +186,19 @@
     function wheel(e) { if (A) return; e.preventDefault(); K.d = clamp(K.d * (1 + e.deltaY * 0.001), 7, 46); need = 2; }
 
     // 歩いている時も、2本指で 引く・近づける（本人 12-29「上からもっと引いてみたい」）。引くほど 上から見る。選んだ遠さは、歩いても・家の中へ入っても そのまま
-    //  スティックやボタンの指は 数えない。左の輪（十字キーでない方）を 先に倒している時の2本目の指も 数えない。2本の間が 16px 変わったら始まり、土台（pad）の指は いったん はなしたことにする
+    //  スティックやボタンの指は 数えない。左の輪（十字キーでない方）を 先に倒している時の2本目の指も 数えない。2本が はんたいの向きへ動いて 間が 16px 変わったら始まり、土台（pad）の指は いったん はなしたことにする
     function zoomed() { if (!A) return; A.o.dist = 6.5 * zoom; A.o.pitch = clamp(0.42 + (zoom - 1) * 0.22, 0.36, 0.95); A.cam.was = 1; }
-    function zoomTo(z) { z = clamp(z, 0.65, 3.4); root.Tochi.zoom = zoom = z; zoomed(); if (A && !A.cam.mine) A.cam.hold = 0; }
+    function zoomTo(z) { if (!A) return; var p0 = A.o.pitch || 0.42; z = clamp(z, 0.65, 3.4); root.Tochi.zoom = zoom = z; zoomed(); if (A.cam.mine) A.cam.pitch = clamp(A.cam.pitch + A.o.pitch - p0, 0.1, 1.25); else A.cam.hold = 0; }   // 自分で 回した後（mine）も、引いた分だけ 上からになる
     function pinch(d) {
       var F = {}, g = null;
       function ctl(e) { return [].some.call(d.querySelectorAll('.ar-b,.ar-w,.ar-s.dp'), function (b) { if (!b.offsetParent) return false; var r = b.getBoundingClientRect(); return Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2) < r.width / 2 + 26; }); }
-      function pair() { var l = Object.keys(F).map(function (k) { return F[k]; }).filter(function (f) { return !f.c; }); if (l.length !== 2) return null; var a = l[0], b = l[1], r = d.getBoundingClientRect(); if (!A.pad.dp && Math.abs(a.t - b.t) > 350 && Math.min(a.x0, b.x0) - r.left < r.width * 0.45) return null; return l; }
+      function pair() { var l = Object.keys(F).map(function (k) { return F[k]; }).filter(function (f) { return !f.c; }); if (l.length !== 2) return null; var a = l[0], b = l[1], r = d.getBoundingClientRect(); if (!A.pad.dp && Math.abs(a.t - b.t) > 150 && Math.min(a.x0, b.x0) - r.left < r.width * 0.45) return null; return l; }
+      /* 2本とも 6px いじょう、はんたいの向きへ 動いた時だけ（置いたままの親指・歩く指と 見回す指を まちがえない） */ function apart(l) { var a = l[0], b = l[1], ax = a.x - a.bx, ay = a.y - a.by, bx = b.x - b.bx, by = b.y - b.by, m = Math.hypot(ax, ay), n = Math.hypot(bx, by); return m > 6 && n > 6 && (ax * bx + ay * by) / m / n < -0.4; }
       function len(l) { return Math.max(30, Math.hypot(l[0].x - l[1].x, l[0].y - l[1].y)); }
-      d.addEventListener('pointerdown', function (e) { if (e.isPrimary) F = {}; F[e.pointerId] = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: Date.now(), c: ctl(e) }; var l = pair(); g = l && !$('.tc-ov') ? { d: len(l), z: zoom, on: false } : null; }, true);
+      d.addEventListener('pointerdown', function (e) { if (e.isPrimary) F = {}; F[e.pointerId] = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: Date.now(), c: ctl(e) }; var l = pair(); if (l) l.forEach(function (q) { q.bx = q.x; q.by = q.y; }); g = l && !$('.tc-ov') ? { d: len(l), z: zoom, on: false } : null; }, true);
       d.addEventListener('pointermove', function (e) {
         var f = F[e.pointerId], l; if (!f) return; f.x = e.clientX; f.y = e.clientY; if (!g || f.c || !A) return; l = pair(); if (!l && !g.on) return; l = l || []; if (l.length < 2) return; var n = len(l);
-        if (!g.on) { if (Math.abs(n - g.d) < 16) return; g.on = true; g.d = n; l.forEach(function (q) { d.dispatchEvent(new PointerEvent('pointercancel', { pointerId: q.id })); }); A.cam.hold = 0; } e.stopPropagation(); zoomTo(g.z * g.d / n);
+        if (!g.on) { if (Math.abs(n - g.d) < 16 || !apart(l)) return; g.on = true; g.d = n; l.forEach(function (q) { d.dispatchEvent(new PointerEvent('pointercancel', { pointerId: q.id })); }); A.cam.hold = 0; } e.stopPropagation(); zoomTo(g.z * g.d / n);
       }, true);
       ['pointerup', 'pointercancel'].forEach(function (k) { d.addEventListener(k, function (e) { if (!e.isTrusted && k === 'pointercancel') return; delete F[e.pointerId]; g = null; }, true); });
       d.addEventListener('wheel', function (e) { e.preventDefault(); if (!$('.tc-ov')) zoomTo(zoom * (1 + e.deltaY * 0.001)); }, { passive: false });
@@ -313,7 +314,7 @@
     // 地下の段：ほった道は 高さ2マスなので、1段の上へ のぼるには、今いる所と 段の上の天井も 1マスずつ いる。段の前で 跳ぶ・たたく時に、いっしょに ほる（ブロックは ふえない。置いた物と 光る石は こわさない）
     function head(one) {   // one＝たたいた時：まっすぐ前だけ。自然の土の段は、その段を ほる方が先
       var q = A.player, fx = -Math.sin(q.yaw), fz = -Math.cos(q.yaw), X = Math.floor(q.x + 16), Z = Math.floor(q.z + 16), y = Math.floor(q.y + 0.1) + C.BASE, h = Math.abs(fx) > Math.abs(fz), n = 0;
-      [[h ? Math.sign(fx) : 0, h ? 0 : Math.sign(fz)], [h ? 0 : Math.sign(fx), h ? Math.sign(fz) : 0]].slice(0, one ? 1 : 2).some(function (d) { var x = X + d[0], z = Z + d[1], b = W.info(x, y, z); if (one && b && b.nat && !b.hard && !b.ore) return true; if (!W.solidAt(x - 16, y - C.BASE, z - 16) || W.solidAt(x - 16, y + 1 - C.BASE, z - 16)) return false; var l = [[X, y + 2, Z], [x, y + 2, z]]; if (!W.solidAt(x + d[0] - 16, y + 1 - C.BASE, z + d[1] - 16)) l.push([x + d[0], y + 2, z + d[1]]); var r = W.hole(l);   /* 3つめ＝段から 向こうへ おりる所 */ if (r.n) { n = r.n; r.at.forEach(function (c) { V.puff(c[0], c[1], c[2], '#a8713f', 4); }); snd('dig'); done(); } return true; }); return n;
+      [[h ? Math.sign(fx) : 0, h ? 0 : Math.sign(fz)], [h ? 0 : Math.sign(fx), h ? Math.sign(fz) : 0]].slice(0, one ? 1 : 2).some(function (d) { var x = X + d[0], z = Z + d[1], b = W.info(x, y, z); if (one && b && (b.ore || b.nat && !b.hard)) return true; if (!W.solidAt(x - 16, y - C.BASE, z - 16) || W.solidAt(x - 16, y + 1 - C.BASE, z - 16)) return false; var l = [[X, y + 2, Z], [x, y + 2, z]]; if (!W.solidAt(x + d[0] - 16, y + 1 - C.BASE, z + d[1] - 16)) l.push([x + d[0], y + 2, z + d[1]]); var r = W.hole(l);   /* 3つめ＝段から 向こうへ おりる所 */ if (r.n) { n = r.n; r.at.forEach(function (c) { V.puff(c[0], c[1], c[2], '#a8713f', 4); }); snd('dig'); done(); } return true; }); return n;
     }
     function dig1() { swT = 0.3; sw = 0.0001; if (!swM) ring(); scene.add(swR); if (head(1)) return; var c = face(); if (c) dig(c[0], c[1], c[2]); else snd('put'); }
     async function dig(x, y, z) {
