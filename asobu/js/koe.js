@@ -5,7 +5,7 @@
 //  ・20秒たっても1人なら、自分の仲間（モンスター）が相手になる。45秒で仲間が助け舟、90秒で必ず開く。話せない日も、1人でも、止まらない
 //  ・始まる前に「画面は ひみつ、声で 伝えてね」を絵と声で1回（B.himitsu）。バリアの間も小さい絵で出す。のぞいても何も起きない（本人 12-29）
 //  ・正解のボタンは、聞く子みんなの画面にある。後から来た子も同じ
-//  ・声は通信より早く届く。②で「石をさわった」の知らせより先に正しく押した時は、さわった後の分だけ、届いたら開く
+//  ・②で「石をさわった」の知らせより先に押した分は数えない（形が合っていれば「何色？」と案内し、知らせが届いたら、もう1回 押してもらう）
 //  ・押しまちがえても、玉がはね返るだけ。だれがまちがえたかは出さない。声は録らない（マイクは使わない）
 //  ・役は、戦いごと・バリアごとに入れ替わる。5歳も同じ役（絵と声だけで分かる）
 //  ・親の端末は無い：始まりの札（S）は、集まっている中で番号のいちばん小さい端末が出す。開いた数（kyo.js の K.o）は増えるだけなので、知らせが落ちても合う
@@ -38,7 +38,7 @@
   var T = root.Clock, ORB = ['hi', 'mi', 'li'], RING = 7;
   // o：{ K, g, id, ids(), arena(), foe(), cmd(), me()＝自分の番号, unit(番号)→[x, y], pal＝仲間の絵, direct(番号), tell(), settle(), dead(), hex(), base(), face(番号)＝{hero, pal, flip, c, mark, name}, call([番号])＝その子を はねさせる }
   function make(X, o) {
-    var K = o.K, R = {}, S = null, here = 0, inAt = 0, sAt = 0, pend = [], seeAt = 0, who = '', hopAt = 0, told = 0, see = 0, tap = [0, 0], hot = {}, seq = 0, ring = null, busy = false, B = {}, done = null, hinted = 0, shut = false, slow = 1, V = X.V, last = '';
+    var K = o.K, R = {}, S = null, here = 0, inAt = 0, sAt = 0, pend = 0, who = '', hopAt = 0, told = 0, see = 0, tap = [0, 0], hot = {}, seq = 0, ring = null, busy = false, B = {}, done = null, hinted = 0, shut = false, slow = 1, V = X.V, last = '';
     function src(k) { return 'img/koe/' + k + '.webp' + V; }
     X.load('tr tb ty mr mb my sr sb sy tg mg sg hi mi li ng ok'.split(' ').map(src));
     function say(t, hard) { last = t; if (root.Yomi && (Yomi.auto || hard)) Yomi.say(t); }
@@ -65,19 +65,18 @@
 
     // ---- 端末どうし ----
     function open(by) { if (K.o !== (S ? S.i : K.o) && by !== 'end') return; var n = S ? S.w.length : 1; if (!K.open(here - 1, true)) return; if (X.koe) X.koe(n, by || ''); o.tell(); B.sync(); o.settle(); }
-    B.pack = function () { return { r: here, s: S, v: see, vt: see ? Date.now() - seeAt : 0, p: [tap[0], tap[1], hot[o.id] ? Date.now() - hot[o.id] : 0] }; };
+    B.pack = function () { return { r: here, s: S, v: see, p: [tap[0], tap[1], hot[o.id] ? Date.now() - hot[o.id] : 0] }; };
     B.hear = function (id, m) {
       if (!m || typeof m !== 'object') return; var q = R[id] || (R[id] = { r: 0, v: 0, p: 0 }), p = Array.isArray(m.p) ? m.p : [0, 0]; q.r = m.r | 0; q.v = m.v | 0;
             if (good(m.s, o.ids()) && m.s.i === K.o && newer(m.s, S)) take({ i: m.s.i, n: m.s.n, w: m.s.w.slice(), s: m.s.s });
-      if (S && q.v === key() && B.P.tell === id && !B.seen) {   // 石をさわった。声は この知らせより早いので、さわった後に正しく押していたら、それで開く（さわる前の当てずっぽうは数えない）
-        B.seen = 1; var t0 = Date.now() - Math.max(0, Math.min(60000, m.vt | 0)) - (o.direct(id) ? 400 : 3000), id0 = key();
-        if (here && pend.some(function (t) { return t >= t0; })) shoot(true).then(function () { if (!o.dead() && here && key() === id0) open('w'); }); pend = [];
+      if (S && q.v === key() && B.P.tell === id && !B.seen) {   // 石をさわった。この知らせより先に押した分は数えない（当てずっぽうと見分けられないため）。押していた子には、もう1回 選んでもらう
+        B.seen = 1; if (here && Date.now() - pend < 10000) { note('色を 聞いて、もう1回 押そう！'); say(yobi([id]) + 'に、いろを きいて、もういっかい おしてね！'); }
       }
       if (S && p[0] === key() && p[1] > 0 && p[1] > q.p) { q.p = p[1]; hot[id] = Date.now() - Math.max(0, Math.min(60000, p[2] | 0)); together(); }   // ③を押した
     };
     B.left = function (id) { if (R[id]) R[id].r = 0; };
     function key() { return S ? (S.i + 1) * 0x1000000 + parseInt(S.s, 16) : 0; }
-    function take(s) { S = s; B.P = plan(S, o.g); B.seen = 0; see = 0; pend = []; told = 0; hot = {}; tap = [0, tap[1]]; sAt = Date.now(); hinted = 0; if (here) draw(); }
+    function take(s) { S = s; B.P = plan(S, o.g); B.seen = 0; see = 0; pend = 0; told = 0; hot = {}; tap = [0, tap[1]]; sAt = Date.now(); hinted = 0; if (here) draw(); }
     // ③：全員の「押した」が、短い間にそろったか。中継だけの時は遅れて届くので、長めに見る
     function span() { var far = S && S.w.some(function (id) { return id !== o.id && !o.direct(id); }); return (far ? 5000 : 2000) * (hinted ? 2 : 1); }
     function together() { if (!S || S.i !== 2 || K.o !== 2) return; var t = S.w.map(function (id) { return hot[id] || 0; }); if (t.every(Boolean) && Math.max.apply(null, t) - Math.min.apply(null, t) <= span()) shoot(true).then(function () { open('w'); }); }
@@ -131,7 +130,7 @@
       who = them.join(); hopAt = Date.now(); h = w + '<div class="koe-h">' + h + '</div>' + x;
       c.innerHTML = '<div class="koe novb' + (w ? ' ai' : '') + '">' + h + '</div>'; o.call(them); if (v) say(v); var hd = c.querySelector('.koe-h'); if (root.Yomi && Yomi.ok && Yomi.ok()) { var b = document.createElement('button'); b.className = 'koe-v'; b.textContent = '🔊'; b.setAttribute('aria-label', 'もう1回 聞く'); hd.appendChild(b); b.onclick = function () { say(last, 1); }; }
       c.querySelectorAll('[data-koe]').forEach(function (b) { b.onclick = function () { press(b.dataset.koe); }; });
-      var i = c.querySelector('[data-ishi]'); if (i) i.onclick = function () { see = key(); seeAt = Date.now(); root.Sound.play('hit'); draw(); o.tell(); };
+      var i = c.querySelector('[data-ishi]'); if (i) i.onclick = function () { see = key(); root.Sound.play('hit'); draw(); o.tell(); };
       var q = c.querySelector('[data-nani]'); if (q) q.onclick = function () { see = key(); draw(); };
       var s = c.querySelector('[data-seno]'); if (s) s.onpointerdown = s.onclick = function () { if (hot[o.id] || busy) return; hot[o.id] = Date.now(); tap = [key(), Math.max(tap[1] + 1, Date.now() % 1e9)]; s.classList.add('on'); root.Sound.play('tap'); o.tell(); together(); };
     }
@@ -142,8 +141,9 @@
       return T.anim(e, k, 460, { keep: true }).then(function () { if (ok || o.dead()) return; root.Sound.play('hit'); return T.anim(e, [{ transform: p(x, y), opacity: 1 }, { transform: p(x * 0.7, y - 70), opacity: 1 }, { transform: p(x * 0.45, y + 60), opacity: 0 }], 520, { keep: true }); }).then(function () { e.remove(); busy = false; });
     }
     function press(k) {
-      if (busy || !S || K.o !== S.i || !here) return; var P = B.P, id = key(), solo = S.w.length === 1, known = P.k !== 2 || hinted || (solo ? see === id : B.seen), ok = k === P.tg && known; if (solo && S.w[0] !== o.id) return; if (!known && !solo && k === P.tg) pend.push(Date.now());
-      shoot(ok).then(function () { if (o.dead() || key() !== id || !here) return; if (ok) return open('w'); if (B.seen && !known && k === P.tg) return; var iro = !known && k[0] === P.tg[0]; note(iro ? 'この子に、「何色？」と 聞こう！' : solo ? 'もう1回 やってみよう！' : 'この子に、もう1回 聞こう！'); if (!solo) o.call([P.tell]); say(iro ? (solo ? '' : yobi([P.tell]) + 'に、') + 'なにいろか、きいてみよう！' : solo ? 'もういっかい やってみよう！' : yobi([P.tell]) + 'に、もういっかい きいてみよう！'); });
+      if (busy || !S || K.o !== S.i || !here) return; var P = B.P, id = key(), solo = S.w.length === 1, known = P.k !== 2 || hinted || (solo ? see === id : B.seen), ok = k === P.tg && known; if (solo && S.w[0] !== o.id) return; var iro = !known && k[0] === P.tg[0];
+      if (iro) { pend = Date.now(); root.Sound.play('tap'); note('この子に、「何色？」と 聞こう！'); if (!solo) o.call([P.tell]); return say((solo ? '' : yobi([P.tell]) + 'に、') + 'なにいろか、きいてみよう！'); }   // 形は合っている。玉は撃たない（はね返ると、色がちがうと思ってしまう）
+      shoot(ok).then(function () { if (o.dead() || key() !== id || !here) return; if (ok) return open('w'); note(solo ? 'もう1回 やってみよう！' : 'この子に、もう1回 聞こう！'); if (!solo) o.call([P.tell]); say(solo ? 'もういっかい やってみよう！' : yobi([P.tell]) + 'に、もういっかい きいてみよう！'); });
     }
     return B;
   }
