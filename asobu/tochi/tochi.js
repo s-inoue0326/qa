@@ -63,11 +63,11 @@
         + '<div class="tc-bar"><div class="tc-tab">' + C.GROUPS.map(function (g) { return '<button data-g="' + g.k + '"><i></i>' + F(g.n) + '</button>'; }).join('') + (opt.pool ? '<button class="tc-br" data-x="bricks" aria-label="ブロックを集める"></button>' : '') + '</div><div class="tc-pal"></div></div><div class="tc-msg"></div>';
       while (h.firstChild) el.appendChild(h.firstChild);
       $$('[data-g] i').forEach(function (n, i) { var c = document.createElement('canvas'); c.width = c.height = 56; c.getContext('2d').drawImage(pics[[16, 20, 6, 41, 94][i]], 0, 0, 56, 56); n.appendChild(c); });
-      el.addEventListener('click', function () { var a = document.activeElement; if (a && el.contains(a) && a.blur) a.blur(); });   // 跳ぶ（Space・Enter）で、前に押したボタンが もう一度押されないように
+      el.addEventListener('click', function () { handT = 4; var a = document.activeElement; if (a && el.contains(a) && a.blur) a.blur(); });   // 跳ぶ（Space・Enter）で、前に押したボタンが もう一度押されないように
       $$('[data-t]').forEach(function (b) { b.addEventListener('click', function () { tool = b.dataset.t; snd('tap'); if (tool === 'many') return many(); less(); if (tool === 'dye' && grp === 'kagu') { grp = 'iro'; pick = 20; pal(); } marks(); say({ put: 'おく', dye: 'ぬる', cut: 'こわす', turn: 'むきを かえる' }[tool]); }); });
       $$('[data-g]').forEach(function (b) { b.addEventListener('click', function () { grp = b.dataset.g; snd('tap'); pal(); marks(); }); });
       $$('[data-x]').forEach(function (b) { b.addEventListener('click', function () { snd('tap'); DO[b.dataset.x](); }); });
-      $$('[data-c]').forEach(function (b) { b.addEventListener('pointerdown', function (e) { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) {} held = b.dataset.c; if (held === 'home') { goal = Object.assign({}, G0); held = ''; } need = 2; }); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (k) { b.addEventListener(k, function () { held = ''; }); }); b.addEventListener('contextmenu', function (e) { e.preventDefault(); }); });
+      $$('[data-c]').forEach(function (b) { b.addEventListener('pointerdown', function (e) { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) {} held = b.dataset.c; if (held === 'home') { goal = Object.assign({}, G0); held = ''; } need = 2; }); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (k) { b.addEventListener(k, function () { if (held) handT = 4; held = ''; }); }); b.addEventListener('contextmenu', function (e) { e.preventDefault(); }); });
       pal(); marks();
     }
     var held = '', pics = {}, RULE = { have: opt.have };
@@ -155,7 +155,8 @@
     }
     function out() { ask('ブロックを 全部《ぜんぶ》 使《つか》ったよ。<br>問題《もんだい》を 1つ 解《と》くと、' + (opt.per || '') + 'こ ふえるよ。', [['atsu', '集《あつ》める'], ['ok', 'とじる']]).then(function (i) { if (!dead && !i) gather(); }); }
     // 問題を出してよい区切りか。建てている時も出す（本人 12-29 のカード「手が止まった時に1問」。12-28 の「建てる時は出さない」は終わり）：指がはなれていて、最後にさわって4秒（問題の間の calm 秒を ふくむ）
-    var asked = false; function rest1() { if (busy || $('.tc-ov')) return false; return A ? !sw && !handT && A.player.on : handT <= 0.5 && !pts().length && !held; }
+    var toiOn = false; function rest1() { if (busy || going || $('.tc-ov') || document.querySelector('body > .ov')) return false;   /* 「集める」などの画面が 上に出ている間は 出さない */
+      return A ? !sw && !handT && A.player.on : handT <= 0.5 && !pts().length && !held; }
     var AI = opt.aida && opt.aida('ie'), handT = 0;   // 問題の間（js/aida.js）：問題なしが90秒続くと、モンスターが1問を持って来る。handT＝ブロックを置いた・こわした直後は 待つ
     function touch(px, py) {
       handT = 4;
@@ -184,7 +185,7 @@
       var p = P[e.pointerId]; if (!p) return; if (Math.hypot(e.clientX - p.x0, e.clientY - p.y0) >= 12) p.mv = true; if (Math.hypot(e.clientX - p.x0, e.clientY - p.y0) >= 30) p.far = true; if (pts().length > 1 && !pts().some(function (q) { return q.mv; })) return; var dx = e.clientX - p.x, dy = e.clientY - p.y, l; if (!moved && Math.hypot(e.clientX - p.x0, e.clientY - p.y0) < 12) return; if (!moved) { moved = true; dx = dy = 0; } p.x = e.clientX; p.y = e.clientY; l = pts();
       if (l.length === 1) { K.a -= dx * 0.008; K.p = clamp(K.p + dy * 0.006, 0.12, 1.5); } else { var m = mid(l), k = K.d / el.clientHeight * 0.95; pan(-(m.x - two.x) * k, -(m.y - two.y) * k); K.d = clamp(K.d * two.d / Math.max(20, m.d), 7, 46); two = m; } need = 2;
     }
-    function up(e) { var p = P[e.pointerId]; if (!p) return; delete P[e.pointerId]; var l = pts(); if (e.type !== 'pointerup' || p.mv) return; if (!l.length ? !moved || p.still && !p.two : p.still && Date.now() - p.t < 450 && !l[0].far) { if (l.length) l[0].two = true; touch(p.x0, p.y0); } }   // 持つ手の親指が ふれたままでも、もう1本で ちょんとさわれば置ける
+    function up(e) { var p = P[e.pointerId]; if (!p) return; handT = 4; delete P[e.pointerId]; var l = pts(); if (e.type !== 'pointerup' || p.mv) return; if (!l.length ? !moved || p.still && !p.two : p.still && Date.now() - p.t < 450 && !l[0].far) { if (l.length) l[0].two = true; touch(p.x0, p.y0); } }   // 持つ手の親指が ふれたままでも、もう1本で ちょんとさわれば置ける
     function wheel(e) { if (A) return; e.preventDefault(); K.d = clamp(K.d * (1 + e.deltaY * 0.001), 7, 46); need = 2; }
 
     // 歩いている時も、2本指で 引く・近づける（本人 12-29「上からもっと引いてみたい」）。引くほど 上から見る。選んだ遠さは、歩いても・家の中へ入っても そのまま
@@ -548,7 +549,7 @@
     function frame(ms) { if (dead) return; raf = requestAnimationFrame(frame); var dt = last ? Math.min(0.05, (ms - last) / 1000) : 0.016; last = ms; if (!root.Tochi.hold) step(dt); }
     function heavy(dt) { slow = dt > 0.03 ? slow + 1 : Math.max(0, slow - 0.5); if (slow > 45 && lv < 2) { lv++; slow = 0; size(); } }   // 重い時は、細かさを下げる
     function step(dt) {
-      if (document.hidden || root.Clock && root.Clock.paused) return; handT = Math.max(0, handT - dt); if (AI) { if (AI.tick(dt, rest1())) { asked = true; return; } if (asked) { asked = false; if (!dead) { pal(); need = 2; } } } if (mate) follow(dt); V.flush(); if (V.tick(dt)) need = 2; if (deep === 2) { UI.tick(dt, !!A); if (A) need = 2; }
+      if (document.hidden || root.Clock && root.Clock.paused) return; handT = Math.max(0, handT - dt); if (AI) { if (AI.tick(dt, rest1())) { toiOn = true; return; } if (toiOn) { toiOn = false; if (!dead) { pal(); need = 2; } } } if (mate) follow(dt); V.flush(); if (V.tick(dt)) need = 2; if (deep === 2) { UI.tick(dt, !!A); if (A) need = 2; }
       if (A && busy && !sw && document.querySelector('body>.ov') && (rare = (rare + 1) % 6)) return;   // 問題やお知らせが上に出ている間は、うしろを たまにだけ描く（熱と電池のため）
       if (A) { if (!$('.tc-ov') && !busy) { A.pad.slow = deep !== 1 && !el.classList.contains('out'); A.step(dt); if (SO) { var ou = SO.out(A.player); if (ou !== el.classList.contains('out')) { el.classList.toggle('out', ou); A.o.settle = ou ? 0.7 : 0; } if (!deep) { SO.tick(dt, A.player, A.camera.position); if (UM) UM.tick(dt); if (UI) { UI.beam(A.player); var sw1 = !!UM && UM.on; tellT = Math.max(0, tellT - dt); UI.lead(A.player, sw1 ? !(SEA && SEA.blocks + SEA.kagu) : tellT > 0 && !SEA && !(NK && NK.room), dt, A.camera, !sw1); } } } if (deep === 2) { [root.TochiUmiie.OUT, root.TochiUmiie.BACK].forEach(function (d, i) { if (Math.hypot(A.player.x - d[0], A.player.z - d[1]) < 0.95 && A.player.y < 1.2) (i ? ashore : rise)(); }); } else if (deep) { stairs(dt); mdoor(); } else if (NK) enter(dt); strike(dt); } else if (SO && busy) SO.idle(dt, A.player); el.classList.toggle('aim', !!SO && !busy && (deep ? deep === 1 && !!face() : !!SO.hit(A.player))); swing(dt); doors(); indoor(dt); beside(); $('.tc-act').classList.toggle('go', !!spotT && spotT.k === 'umigo'); V.flush(); heavy(dt); A.draw(dt); need = 0; return; }
       if (held) { var v = K.d * dt * 0.7; if (held === 'ccw') K.a -= dt * 1.7; else if (held === 'cw') K.a += dt * 1.7; else if (held === 'plus') K.d = clamp(K.d * (1 - dt * 1.3), 7, 46); else if (held === 'minus') K.d = clamp(K.d * (1 + dt * 1.3), 7, 46); else pan(held === 'l' ? -v : held === 'r' ? v : 0, held === 'u' ? -v : held === 'd' ? v : 0); need = 2; }
