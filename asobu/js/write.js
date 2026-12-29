@@ -60,7 +60,7 @@
       // お手本：1画ずつ順番に動かす。num＝番号も付ける（まちがいを見直すとき）
       var run = 0;
       async function model(ms, num) {
-        var me = ++run; TP.innerHTML = NB.innerHTML = ''; for (var i = 0; i < x.s.length; i++) { var p = svg('path', { d: path(x.s[i]) }); TP.appendChild(p); if (num) number(i); if (T.still) continue; var L = p.getTotalLength(); p.style.strokeDasharray = L + 1; await T.anim(p, [{ strokeDashoffset: L + 1 }, { strokeDashoffset: 0 }], Math.max(90, ms / x.s.length)); if (!d.isConnected || me !== run) return; p.style.strokeDasharray = ''; }
+        seen(); var me = ++run; TP.innerHTML = NB.innerHTML = ''; for (var i = 0; i < x.s.length; i++) { var p = svg('path', { d: path(x.s[i]) }); TP.appendChild(p); if (num) number(i); if (T.still) continue; var L = p.getTotalLength(); p.style.strokeDasharray = L + 1; await T.anim(p, [{ strokeDashoffset: L + 1 }, { strokeDashoffset: 0 }], Math.max(90, ms / x.s.length)); if (!d.isConnected || me !== run) return; p.style.strokeDasharray = ''; }
       }
       // 動きを見せて、終わったら（か、書き始めたら）枠を空にし、小さい止まったお手本を横に残す
       var show = false;
