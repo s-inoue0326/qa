@@ -47,7 +47,9 @@
     function snd(k) { if (SND) { SND.unlock(); SND.play(k); } }
     function say(s) { var Y = root.Yomi; if (Y && Y.ok() && (opt.small || Y.auto)) Y.say(kana(s)); }
     function msg(s, ms) { var m = $('.tc-msg'); m.innerHTML = F(s); m.classList.add('on'); clearTimeout(msgT); msgT = setTimeout(function () { m.classList.remove('on'); }, ms || 2200); if (opt.small) say(s); }
-    function store(now) { clearTimeout(saveT); saveT = 0; if (now && deep === 3) { opt.tabi.d[YK.land.id] = YK.save(); opt.tabi.onSave(opt.tabi.d); } else if (now && deep === 2) opt.umi.ie.onSave(W.pack()); else if (now && deep) opt.chika.onSave(W.pack(), opt.chika.now); else if (now) { if (opt.onSave) opt.onSave(W.pack(), { blocks: W.blocks, kagu: W.kagu }); } else saveT = setTimeout(function () { store(true); }, 400); }
+    // 置いた数を 日ごとに1回分だけ残す（旅の材料を 本当に使っているかを見るため）：[大谷石ぜんぶ, そのうち けずった形, ふつうのブロック]。40日分まで
+    function kazu() { var g = opt.tabi && opt.tabi.d && opt.tabi.d.go, n = 0, k = 0, u, l; if (!g || !g.ok) return; RULE.all(LAND).forEach(function (w) { for (var i = 0, a = w.a; i < a.length; i++) { var b = a[i] >> 2; if (b >= 150 && b < 154) { n++; if (b > 150) k++; } } }); u = [n, k, LAND.used()]; g.u = g.u || {}; if (String(g.u[opt.tabi.now]) === String(u)) return; g.u[opt.tabi.now] = u; l = Object.keys(g.u).sort(); while (l.length > 40) delete g.u[l.shift()]; opt.tabi.onSave(opt.tabi.d); }
+    function store(now) { clearTimeout(saveT); saveT = 0; if (now && deep === 3) { opt.tabi.d[YK.land.id] = YK.save(); opt.tabi.onSave(opt.tabi.d); } else if (now && deep === 2) opt.umi.ie.onSave(W.pack()); else if (now && deep) opt.chika.onSave(W.pack(), opt.chika.now); else if (now) { if (opt.onSave) opt.onSave(W.pack(), { blocks: W.blocks, kagu: W.kagu }); kazu(); } else saveT = setTimeout(function () { store(true); }, 400); }
     function flush() { if (saveT) store(true); }
     function hid() { if (document.hidden && W) flush(); last = 0; P = {}; need = 2; }
 
