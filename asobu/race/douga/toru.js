@@ -8,7 +8,7 @@ const MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'applicati
 // 画面の中で動く腕。1コマごとに yield する。'cut'＝場面の区切り、'skip'＝撮らない
 function arm(small) {
   const DT = 1 / 15, $ = q => document.querySelector(q), h = document.createElement('div'), r = document.createElement('div'), css = document.createElement('style');
-  css.textContent = '.rc .rc-bk,.rc .rc-ps{display:none!important}.dg-h{position:fixed;left:0;top:0;width:84px;height:104px;z-index:999;pointer-events:none;filter:drop-shadow(0 4px 3px rgba(20,12,40,.45))}.dg-r{position:fixed;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;border:7px solid #ff2e88;z-index:998;pointer-events:none;opacity:0}'; document.head.appendChild(css);
+  css.textContent = '.rc .rc-bk,.rc .rc-ps,.rc .rc-fh,.rc .rc-n2{display:none!important}.dg-h{position:fixed;left:0;top:0;width:84px;height:104px;z-index:999;pointer-events:none;filter:drop-shadow(0 4px 3px rgba(20,12,40,.45))}.dg-r{position:fixed;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;border:7px solid #ff2e88;z-index:998;pointer-events:none;opacity:0}'; document.head.appendChild(css);
   h.className = 'dg-h'; r.className = 'dg-r'; h.innerHTML = '<svg viewBox="-3 0 58 66"><path d="M17 34V9a5 5 0 0 1 10 0v17l12 3c4 1 6 4 5 8l-3 13c-1 4-4 6-8 6H22c-3 0-5-1-7-4L5 38c-2-4 3-8 7-5z" fill="#fff" stroke="#2b2340" stroke-width="3.4" stroke-linejoin="round"/></svg>'; h.style.opacity = 0; document.body.append(r, h);
   const F = { x: 0, y: 0, on: false, u: 9, seen: false }, R = Race.now, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
   const ev = t => { if (t === 'pointerdown') F.el = document.elementFromPoint(F.x, F.y) || document.body; F.el.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: 91, pointerType: 'touch', isPrimary: true, clientX: F.x, clientY: F.y, buttons: t === 'pointerup' ? 0 : 1 })); };
@@ -30,15 +30,16 @@ function arm(small) {
   function* play() {
     const step = R.g.T.step; yield* skip(() => $('.rc-ask [data-i]')); yield* wait(small ? 0.8 : 0.6);
     // 1 問題。合っている札をさわる
-    const q = R.snap().q, b = document.querySelectorAll('.rc-ask [data-i]')[q.c.indexOf(q.a)], p = mid(b); yield* move(p[0], p[1], 0.7); down(); yield; b.click(); yield; up(); yield* wait(0.75);
-    // のこりの問題と「3・2・1」は撮らない
-    F.seen = false; while (R.mode !== 'race') { const l = document.querySelectorAll('.rc-ask [data-i]:not([disabled])'); if (l.length) { const z = R.snap().q; z && l[z.c.indexOf(z.a)].click(); } else { const go = $('.rc-ask .rc-c .go'); go && go.click(); } yield 'skip'; }
-    const g = R.g, G = g.gates[1].s; g.lits[0].fill(true); for (let i = 0; i < 12; i++) yield 'skip';
+    const q = R.snap().q, b = document.querySelectorAll('.rc-ask [data-i]')[q.c.indexOf(q.a)], p = mid(b); yield* move(p[0], p[1], 0.7); down(); yield; b.click(); yield; up(); F.seen = false; yield* wait(2.1);   // 問題の箱が消えて、自分の車が前へ進む所まで
+    // のこりの問題と、数える前の手本は撮らない
+    while (R.mode !== 'count') { const l = document.querySelectorAll('.rc-ask [data-i]:not([disabled])'); if (l.length) { const z = R.snap().q; z && l[z.c.indexOf(z.a)].click(); } else { const go = $('.rc-ask .rc-c .go'); go && go.click(); } yield 'skip'; }
+    yield* skip(() => $('.rc-msg').textContent.trim() === '3'); yield 'cut';
+    // 2 「2」が出たら Aを押したまま、スタートダッシュ
+    const a = mid('.rc-bA'); yield* move(a[0], a[1], 0.7); while ($('.rc-msg').textContent.trim() !== '2') yield; yield; down(); while (R.mode === 'count') yield; if (!(R.g.me.boost > 0)) throw new Error('スタートダッシュになっていない'); yield* wait(1.2); up(); F.seen = false;
+    const g = R.g; g.lits[0].fill(true);
     const msgOff = () => { const m = $('.rc-msg'); m && m.classList.remove('show'); };
-    if (small) { put(g.T.len + 100 * step, 17, 3); msgOff(); yield 'skip'; yield 'cut'; yield* wait(1.3); yield* hold(); yield* lean(1.5, -4); yield* lean(1.7, 4); up(); F.seen = false; }
+    if (small) { put(g.T.len + 100 * step, 17, 3); msgOff(); yield 'skip'; yield 'cut'; yield* wait(0.3); yield* hold(); yield* lean(1.2, -4); yield* lean(1.2, 4); up(); F.seen = false; }
     else {
-      // 1の続き 光った門（場面は分けない）
-      put(g.T.len + G - 42, 19, 2); msgOff(); yield 'skip'; yield* hold(); yield* run(2.6, 0);
       // 3 曲がる
       up(); put(g.T.len + 176 * step, 20, 3); msgOff(); yield 'skip'; yield 'cut'; yield* hold(); yield* run(2.7, 0, 2.6);
       // 4 箱をとって、L
@@ -56,7 +57,7 @@ function arm(small) {
   const p = await b.newPage({ viewport: { width: W, height: H }, hasTouch: true }); p.on('pageerror', e => console.log('ERR', e.stack.slice(0, 400))); await p.addInitScript(() => { let r = 11; Math.random = () => (r = (r * 16807) % 2147483647) / 2147483647; Object.defineProperty(window, 'Annai', { get: () => undefined, set() {} }); });   // 撮る時は、始まりの案内を出さない
   await p.clock.install(); await p.goto('http://127.0.0.1:' + s.address().port + '/asobu/race/index.html'); await p.addScriptTag({ url: '/asobu/js/chiisai.js' }); await p.waitForFunction(() => window.Race && Race.now);
   await p.evaluate(small => { Race.now.close(); let i = 0; const Q = [['8 ＋ 5 は？', '13', '12', '14', '3'], ['7 ＋ 6 は？', '13', '12', '14', '11'], ['9 ＋ 4 は？', '13', '12', '14', '15'], ['6 ＋ 5 は？', '11', '12', '10', '13']]; Race.open({ who: 'boy_fudan', course: 'sakura', small, still: false, store: { get: () => null, set() {} }, onAnswer() {}, onResult: () => '', quiz: () => { if (small) { const x = Chiisai.make('kazu', 0, Math.random), c = x.op.map(o => /^<b>(\d+)/.exec(o.h)[1]); return { small: 'kazu', k: x.key, x, say: x.say, q: x.show.join(''), c, a: c[x.op.findIndex(o => o.a)] }; } const q = Q[i++ % 4]; return { q: q[0], a: q[1], c: [q[2], q[1], q[3], q[4]] }; } }); }, small);
-  await p.waitForFunction(() => Race.now.view && Race.now.view.ok && !document.querySelector('.rc-load'), null, { timeout: 90000 }); if (!small) { await p.evaluate(() => { document.querySelector('[data-go]').click(); }); } await p.waitForSelector('.rc-ask [data-i]', { timeout: 60000 }); await p.waitForTimeout(1500);
+  await p.waitForFunction(() => Race.now.view && Race.now.view.ok && !document.querySelector('.rc-load'), null, { timeout: 90000 }); await p.evaluate(() => { document.querySelector('[data-go]').click(); }); await p.waitForSelector('.rc-ask [data-i]', { timeout: 60000 }); await p.waitForTimeout(1500);
   await p.clock.pauseAt(new Date(Date.now() + 600000)); await p.evaluate(`(${arm})(${small})`);
   const out = path.join(__dirname, name + '.mp4'), ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-', '-vf', 'scale=640:400:flags=lanczos,format=yuv420p', '-c:v', 'libx264', '-profile:v', 'main', '-preset', 'slow', '-crf', '31', '-g', '15', '-movflags', '+faststart', '-an', out], { stdio: ['pipe', 'inherit', 'inherit'] });
   const at = [0]; let n = 0, k = 0; for (; n < FPS * 30 && k < 3000; k++) { const r = await p.evaluate(() => DGF()); if (r === 'end') break; if (r === 'cut') at.push(+(n / FPS).toFixed(2)); await p.clock.fastForward(1000 / FPS); if (r === 'skip') { await p.waitForTimeout(3); continue; } const j = await p.screenshot({ type: 'jpeg', quality: 92 }); if (process.env.SHOT && n % +process.env.SHOT === 0) fs.writeFileSync(path.join(process.env.OUT || '/tmp', name + '_' + String(n).padStart(3, '0') + '.jpg'), j); if (!ff.stdin.write(j)) await new Promise(ok => ff.stdin.once('drain', ok)); n++; }

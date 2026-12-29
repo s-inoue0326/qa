@@ -9,8 +9,8 @@
     isisi: { n: 'イシシ', move: 'tosshin', sp: 1.4, tip: 'イシシが 走《はし》ってくる！ よこへ よけてみよう' }, subebe: { n: 'スベベ', move: 'tosshin', sp: 1.5, tip: 'スベベが すべってくる！ よこへ よけてみよう' },
     ameme: { n: 'アメメ' }, motiti: { n: 'モチチ' }
   };
-  // 段ごとの強さ：sp 速さ、beat と pat＝とげの きまり、stun＝目を回している秒、look＝走り出す前の秒
-  var LV = { k: { sp: 0.6, beat: 0.9, pat: [1, 1, 0, 0, 0], stun: 5, look: 1.5 }, a: { sp: 0.8, beat: 0.8, pat: [1, 1, 0, 0], stun: 4, look: 1.2 }, b: { sp: 0.95, beat: 0.75, pat: [1, 0, 1, 0, 0], stun: 3.6, look: 1.05 }, c: { sp: 1.05, beat: 0.72, pat: [1, 1, 0, 1, 0, 0], stun: 3.2, look: 0.95 }, d: { sp: 1.15, beat: 0.7, pat: [1, 0, 1, 1, 0, 1, 0, 0], stun: 3, look: 0.85 } };
+  // 強さは 全員同じ（本人 12-29）。sp 速さ、beat と pat＝とげの きまり、stun＝目を回している秒、look＝走り出す前の秒。何度も ぶつかった時は A.tk で だれでも ゆっくりになる
+  var LV = { sp: 0.9, beat: 0.78, pat: [1, 1, 0, 0], stun: 3.8, look: 1.1 };
   function r(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
   // ならんだ子の札（小さい順の答えは 並べかえ）。k＝大きさだけ、a＝2けたまで、b＝3けた（同じ数字の入れかえ）、c＝小数、d＝小数2けたと 整数
   function nums(lv) {
@@ -23,7 +23,7 @@
     }
   }
   function make(A, I, G) {   // A＝島の道具、G＝teki.glb の部品
-    var RM = I.room, X = A.X, T3 = X.T3, lv = A.S.lv, Q = LV[lv] || LV.b, SZ = lv === 'k' || A.paper, W = A.W, p = A.p, T, row = null, said = {}, all = 0, blink = 0, poke = 0, own = [], q = W.q; q.foe = q.foe || {}; if (I.row && SZ && q.row && Math.max.apply(null, q.row) > 3) q.row = null; if (I.row && !q.row) q.row = nums(SZ ? 'k' : lv); if (q.row && !SZ && q.row.length < 4 && Math.max.apply(null, q.row) < 4) q.row = nums(lv);   // SZ＝数でなく 大きさの順（5・6さいと、紙の問題で遊ぶ時）
+    var RM = I.room, X = A.X, T3 = X.T3, lv = A.S.lv, Q = LV, SZ = lv === 'k' || A.paper, W = A.W, p = A.p, T, row = null, said = {}, all = 0, blink = 0, poke = 0, own = [], q = W.q; q.foe = q.foe || {}; if (I.row && SZ && q.row && Math.max.apply(null, q.row) > 3) q.row = null; if (I.row && !q.row) q.row = nums(SZ ? 'k' : lv); if (q.row && !SZ && q.row.length < 4 && Math.max.apply(null, q.row) < 4) q.row = nums(lv);   // SZ＝数でなく 大きさの順（5・6さいと、紙の問題で遊ぶ時）
     // 行ける所：海・つくった板・石・見えない柱（木や家）には入らない
     function top(x, z) { var a = Math.floor(x), b = Math.floor(z), h = A.top(a, b); if (!h || A.get(a, h, b)) return null; for (var i = 0; i < W.box.length; i++) { var c = W.box[i]; if (x > c.x0 - 0.1 && x < c.x1 + 0.1 && z > c.z0 - 0.1 && z < c.z1 + 0.1 && c.y1 > h + 0.05) return null; } return h; }
     function body(k, size) {
@@ -56,13 +56,13 @@
       onStomp: function (e, p) {
         if (A.mode !== 'play') return; var hi = e.k === 'banene'; p.hop(hi ? RM ? 10 : 17 : 9.5); X.noise(0.06, 0.16, 500); if (e.row) return step(e); if (hi) X.tone(260, 0.4, 0.15, 'triangle', 900); hurt(e, 1);
       },
-      onPoke: function (e, p) { if (A.mode !== 'play') return; T.push(e, p, 5); X.tone(220, 0.16, 0.12, 'triangle', 150); X.burst(e.x, e.y + 1.4, e.z, 8, 3, e.k === 'netutu' ? ['#ff8a2e', '#ffd54d'] : ['#fff6d8', '#ffffff']); blink = 0.55; poke++; if (poke === 2) { A.tip(e.k === 'netutu' ? '火《ひ》が 消《き》えて いる時《とき》に とびのろう' : 'とげが ひっこんで いる時《とき》に とびのろう', 6); if (X.small) X.read(); } },
-      onTouch: function (e, p) { if (A.mode !== 'play') return; T.push(e, p, e.st === 'run' ? 8 : 6); blink = 0.55; X.tone(300, 0.14, 0.12, 'triangle', 190); X.burst(p.x, p.y + 1, p.z, 6, 3, ['#ffffff', '#ffe14d']); if (e.st === 'run') T.dizzy(e, Q.stun * 0.75); },
+      onPoke: function (e, p) { if (A.mode !== 'play') return; A.tk.hit(p.x, p.z); T.push(e, p, 5); X.tone(220, 0.16, 0.12, 'triangle', 150); X.burst(e.x, e.y + 1.4, e.z, 8, 3, e.k === 'netutu' ? ['#ff8a2e', '#ffd54d'] : ['#fff6d8', '#ffffff']); blink = 0.55; poke++; if (poke === 2) { A.tip(e.k === 'netutu' ? '火《ひ》が 消《き》えて いる時《とき》に とびのろう' : 'とげが ひっこんで いる時《とき》に とびのろう', 6); if (X.small) X.read(); } },
+      onTouch: function (e, p) { if (A.mode !== 'play') return; A.tk.hit(p.x, p.z); T.push(e, p, e.st === 'run' ? 8 : 6); blink = 0.55; X.tone(300, 0.14, 0.12, 'triangle', 190); X.burst(p.x, p.y + 1, p.z, 6, 3, ['#ffffff', '#ffe14d']); if (e.st === 'run') T.dizzy(e, Q.stun * 0.75); },
       onDash: function (e) { sayOnce(e.k); X.tone(160, 0.25, 0.1, 'triangle', 240); },
       onHit: function (e) { X.noise(0.12, 0.2, 300); X.burst(e.x + e.dx * 0.6, e.y + 0.8, e.z + e.dz * 0.6, 10, 3, ['#ffffff', '#ffe14d']); }
     });
     (I.foes || []).forEach(function (f) {
-      if (X.small && !f.big) return; all++; if (q.foe[f.id]) return; var c = K[f.k], bs = f.boss, v = body(f.k, bs ? 1.8 : 1), e = T.add({ boss: bs, size: bs ? 1.8 : 1, hp: bs ? (lv === 'k' ? 2 : 3) : 1, mx: lv === 'k' ? 2 : 3, see: bs ? 8 : 6.5, id: f.id, k: f.k, v: v, m: v.g, x: f.x, z: f.z, r: f.r || 2.2, move: c.move, sp: c.sp * Q.sp, beat: Q.beat, pat: Q.pat, stun: Q.stun, wait: Q.look, h: 1.15, spike: v.hari ? function (e, u) { v.hari.scale.y = Math.max(0.02, u * 1.0 + (e.warn && !X.still ? 0.12 + Math.sin(A.t * 45) * 0.05 : 0)); v.hari.visible = u > 0.03 || e.warn; } : null }); if (bs) heart(e);
+      all++; if (q.foe[f.id]) return; var c = K[f.k], bs = f.boss, v = body(f.k, bs ? 1.8 : 1), e = T.add({ boss: bs, size: bs ? 1.8 : 1, hp: bs ? 3 : 1, mx: 3, see: bs ? 8 : 6.5, id: f.id, k: f.k, v: v, m: v.g, x: f.x, z: f.z, r: f.r || 2.2, move: c.move, sp: c.sp * Q.sp, beat: Q.beat, pat: Q.pat, stun: Q.stun, wait: Q.look, h: 1.15, spike: v.hari ? function (e, u) { v.hari.scale.y = Math.max(0.02, u * 1.0 + (e.warn && !X.still ? 0.12 + Math.sin(A.t * 45) * 0.05 : 0)); v.hari.visible = u > 0.03 || e.warn; } : null }); if (bs) heart(e);
     });
     // ---- ならんだ子：小さい順に ふむ。近づくと 止まって待つ ----
     var R = I.row, big = R && R.rev ? '大《おお》きい' : '小《ちい》さい'; if (R) all++; if (R && !q.foe.row) {
@@ -85,7 +85,7 @@
       strike: strike, near: function () { return !!nr && nr.near < 3; },
       T: T, row: row, count: count, get all() { return all; },
       tick: function (dt, dead) {
-        blink = Math.max(0, blink - dt); tickRow(dt); aim(dt); if (!dead) T.tick(dt, p, !!W.zone || !!W.sb);
+        blink = Math.max(0, blink - dt); tickRow(dt); aim(dt); if (!dead) T.tick(dt * A.tk.r(1, 0.65), p, !!W.zone || !!W.sb);
         T.list.forEach(function (e) { var v = e.v; v.sh.visible = v.g.visible && !A.low; if (e.boss && e.tag) { e.tag.visible = v.g.visible && e.st !== 'ko'; e.tag.position.set(e.x, e.y + 3.1, e.z); } if (!v.g.visible) return; v.sh.position.set(e.x, e.gy + 0.04, e.z); if (!e.row && e.st !== 'ko') { var dz = e.st === 'dizzy'; v.hosi.visible = dz; batu(v, dz); if (dz) v.hosi.rotation.y += dt * 4; if (e.near < (e.boss ? 4 : 6.5) && !W.zone && !A.busy) { if (e.boss) { if (!said.boss && A.mode === 'play') { said.boss = 1; A.tip('おおきな ' + name(e.k) + 'だ！ ' + (I.boss ? I.boss + 'の てしたみたい。' : '') + e.mx + '回《かい》 たたこう', 7); } } else sayOnce(e.k); } } });
       },
       hurt: function () { return blink; },
