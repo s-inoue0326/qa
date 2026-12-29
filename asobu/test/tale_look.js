@@ -31,7 +31,7 @@ async function run(br, size) {
       var a = T.asks[i], cl = (await get()).coin; if (i) { await todo('で次の頼みごと', tag); await set({ hero: { lv: (c - 1) * R.learn.lvPerStep + i * A.tale.step } }); } await todo(who + 'の話を聞こう', tag);
       await go('guest'); o = await read(tag + '_' + (i + 1) + '頼み'); if (o.length !== a.say.length + (a.den ? (a.e || a.den).length : 0)) ng(size, tag, '頼みの文', o.length); await todo(a.goal.slice(0, 5), tag); await p.waitForTimeout(200); await p.screenshot({ path: OUT + '/' + size + '_' + tag + '_' + (i + 1) + '行き先.jpg', type: 'jpeg', quality: 80 });
       if (a.kind === 'find') { await go('found'); o = await read(tag + '_' + (i + 1) + '見つけた'); if (o.length !== a.found.length) ng(size, tag, '見つけた時', o.join()); } else await p.evaluate(function (a) { for (var k = 0; k < a.n; k++) __t.core().taleAdd(__t.save(), a.kind); __t.put(); __t.field(); }, a);
-      await todo(who + 'に知らせよう', tag); await set({ pos: [12, 38] }); await go('guest'); o = await read(tag + '_' + (i + 1) + 'お礼'); if (o.length !== a.done.length + (a.hon ? (a.e || a.hon).length : 0) + 1 || (await get()).coin <= cl) ng(size, tag, 'お礼', o.join('｜'));
+      await todo(who + 'に知らせよう', tag); await set({ pos: [12, 38] }); await go('guest'); o = await read(tag + '_' + (i + 1) + 'お礼'); if (o.length !== a.done.length + (a.hon ? (a.eh || a.e || a.hon).length : 0) + 1 || (await get()).coin <= cl) ng(size, tag, 'お礼', o.join('｜'));
     }
     await todo('レベル', tag); await set({ hero: { lv: c * R.learn.lvPerStep } }); o = await read(tag + '_9扉'); if (o.join().indexOf(T.gate[0][0]) < 0) ng(size, tag, '扉の話', o.join('｜')); await todo('ボスにいどもう', tag);
   }
