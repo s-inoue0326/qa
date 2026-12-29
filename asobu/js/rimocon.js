@@ -24,7 +24,7 @@
   root.Rimocon = X;
 
   // ---- ここから画面 ----
-  var D = document, R = D.documentElement, O = null, H = null, me = null, G = read(), busy = false, bad = 0, next = 0, hand = Date.now(), tm = null, box = null, back = null, waits = [], told = '', bell = '', es = null, held = 0;
+  var D = document, R = D.documentElement, O = null, H = null, me = null, G = read(), busy = false, bad = 0, next = 0, hand = Date.now(), tm = null, box = null, heya = null, back = null, waits = [], told = '', bell = '', es = null, held = 0;
   function read() { try { var g = JSON.parse(localStorage.getItem(KEY)); return g && typeof g === 'object' ? g : { n: 0 }; } catch (e) { return { n: 0 }; } }
   function write() { try { localStorage.setItem(KEY, JSON.stringify(G)); } catch (e) {} }
   function el(h) { var d = D.createElement('div'); d.innerHTML = h.trim(); return d.firstChild; }
@@ -33,7 +33,8 @@
   var css = '#rmt{position:fixed;z-index:97;left:0;top:0;width:68px;height:68px;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));transform-origin:50% 0}#rmt.big{animation:rmb 3.4s ease-in-out}@keyframes rmb{0%,70%{left:calc(50vw - 34px);top:30vh;transform:scale(3.4)}100%{transform:none}}#rmt.last{animation:rml 1s ease-in-out infinite alternate}@keyframes rml{to{transform:scale(1.18)}}#rmt svg{display:block;width:100%;height:100%}#rmt b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:900 24px/1 "Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;color:#1c1a17;-webkit-text-stroke:5px #fff;paint-order:stroke fill}#rmt.yn b{flex-direction:column}#rmt.yn b::before,#rmt.yn b::after{font-size:12px;line-height:1.1;-webkit-text-stroke-width:4px}#rmt.yn b::before{content:"あと"}#rmt.yn b::after{content:"分"}#rmt.near circle{fill:#ffe14d;stroke:#b3120b;stroke-width:7}'
     + '.rmp{position:fixed;inset:0;z-index:2147483000;margin:0;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;visibility:visible;background:#fff3d6;color:#3a2a18;text-align:center;touch-action:none;-webkit-user-select:none;user-select:none;font-family:"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;animation:rmi .9s ease-out}@keyframes rmi{from{opacity:0}}.rmw{position:relative;display:flex;flex-direction:column;align-items:center;gap:2vh}.rmw>svg{width:min(44vh,60vw,380px);height:auto}.rmp p{margin:0;font-size:clamp(28px,min(8vw,9vh),68px);font-weight:900;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere}'
     + '.rmp.ki{background:#0b1526;color:#f6ecd2;justify-content:flex-start;padding-top:max(5vh,env(safe-area-inset-top))}.rmp.ki .rmw>svg{width:min(17vh,30vw,170px);background:#f6ecd2;border-radius:24%;padding:10px;box-sizing:border-box}.rmp.ki .rmw>.rmc{background:none;padding:0;width:min(20vh,34vw,200px)}.rmp.ki p{font-size:clamp(24px,min(6.4vw,5.6vh),52px);text-shadow:0 2px 6px #060b16}.rmp.ki button{opacity:.8}'
-    + '.rmp button{font:800 20px/1.2 inherit;font-family:inherit;border:3px solid #3a2a18;border-radius:16px;background:#fff;color:#3a2a18;min-height:52px;min-width:70px;margin:0;padding:4px 16px;box-shadow:none}.rmp .rmv svg{width:34px;height:34px;display:block;margin:auto}.rmp .rma{position:absolute;right:calc(12px + env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));font-size:15px;min-height:46px;border-width:2px;padding:4px 14px}html.rmx body{visibility:hidden}@media(max-height:480px){.rmw{gap:1vh}.rmp.ki .rmw{flex-direction:row;gap:14px}#rmt{width:54px;height:54px}#rmt b{font-size:20px}}@media(prefers-reduced-motion:reduce){#rmt,.rmp{animation:none!important}}@media print{#rmt,.rmp{display:none!important}}';
+    + '.rmp.ow1{padding:0}.rmp.ow1 .rmw>svg,.rmp.ow1 .rmw>p{display:none}.rmp.ow1 .rmw{position:absolute;z-index:8;left:calc(12px + env(safe-area-inset-left));bottom:calc(12px + env(safe-area-inset-bottom))}.rmp.ow1 .rma{z-index:8;opacity:.85}'
+    + '.rmp .rmv,.rmp .rma{font:800 20px/1.2 inherit;font-family:inherit;border:3px solid #3a2a18;border-radius:16px;background:#fff;color:#3a2a18;min-height:52px;min-width:70px;margin:0;padding:4px 16px;box-shadow:none}.rmp .rmv svg{width:34px;height:34px;display:block;margin:auto}.rmp .rma{position:absolute;right:calc(12px + env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));font-size:15px;min-height:46px;border-width:2px;padding:4px 14px}html.rmx body{visibility:hidden}@media(max-height:480px){.rmw{gap:1vh}.rmp.ki .rmw{flex-direction:row;gap:14px}#rmt{width:54px;height:54px}#rmt b{font-size:20px}}@media(prefers-reduced-motion:reduce){#rmt,.rmp{animation:none!important}}@media print{#rmt,.rmp{display:none!important}}';
   var ART = {
     kaban: '<path d="M38 34v-8q0-12 22-12t22 12v8" fill="none" stroke="#3a2a18" stroke-width="7"/><rect x="18" y="32" width="84" height="72" rx="16" fill="#f2b632" stroke="#3a2a18" stroke-width="5"/><path d="M18 58q42 26 84 0" fill="none" stroke="#3a2a18" stroke-width="5"/><rect x="51" y="62" width="18" height="18" rx="4" fill="#fff" stroke="#3a2a18" stroke-width="5"/>',
     gohan: '<path d="M40 18q-7 8 0 15M60 14q-7 8 0 15M80 18q-7 8 0 15" fill="none" stroke="#b08a5a" stroke-width="5" stroke-linecap="round"/><path d="M24 58q4-22 36-22t36 22z" fill="#fff" stroke="#3a2a18" stroke-width="5"/><path d="M14 58h92q-2 34-30 42H44Q16 92 14 58z" fill="#d9534a" stroke="#3a2a18" stroke-width="5" stroke-linejoin="round"/><path d="M42 100h36v8H42z" fill="#a83a33" stroke="#3a2a18" stroke-width="5"/>',
@@ -59,21 +60,31 @@
     if (tm.dataset.k !== id) { tm.dataset.k = id; tm.classList.toggle('yn', yn); if (!yn && G.big !== G.until) { G.big = G.until; write(); tm.classList.remove('big'); void tm.offsetWidth; tm.classList.add('big'); setTimeout(function () { if (tm) tm.classList.remove('big'); }, 3500); } }
     var p = pie(v.left / v.all), a = tm.querySelector('path'), b = tm.querySelector('b'); if (a.getAttribute('d') !== p) a.setAttribute('d', p); if (b.textContent !== String(m)) { b.textContent = m; tm.setAttribute('aria-label', 'あと' + m + 'ぷん'); }
     tm.classList.toggle('near', yn && m <= 10);
-    if (v.left <= MIN) { tm.classList.add('last'); if (told !== id) { told = id; if (!yn && v.left > 5000) say('あと 1ぷんだよ。'); } } else tm.classList.remove('last');
+    if (v.left <= MIN) { tm.classList.add('last'); if (told !== id) { told = id; if (!yn && v.left > 5000 && !root.Owari) say('あと 1ぷんだよ。'); } } else tm.classList.remove('last');
   }
   // 字と絵の1枚。終わりの画面と、遊べる時間の外の画面で同じ形。pic＝絵、h＝字、w＝声
   function page(id, pic, h, w) {
     var b = el('<div id="' + id + '" class="rmp ov novb noruby' + (root.Ki ? ' ki' : '') + '" role="dialog" aria-label="おしまい"><div class="rmw">' + pic + '<p>' + h + '</p><button class="rmv noic" aria-label="声で聞く"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z" fill="#3a2a18"/><path d="M16 8q3 4 0 8M19 5q5 7 0 14" fill="none" stroke="#3a2a18" stroke-width="2" stroke-linecap="round"/></svg></button></div><button class="rma noic">おうちの方へ</button></div>');
     ['pointerdown', 'pointerup', 'touchstart', 'touchmove', 'touchend', 'click'].forEach(function (k) { b.addEventListener(k, function (e) { e.stopPropagation(); if (k === 'touchmove' && e.cancelable) e.preventDefault(); }, { passive: false }); });
-    b.querySelector('.rmv').addEventListener('click', function () { (root.Yoru && Yoru.on() && Yoru.say || say)(w + '。'); }); return b;
+    b.querySelector('.rmv').addEventListener('click', function () { (root.Yoru && Yoru.on() && Yoru.say || say)(heya && b === box ? heya.words() : w + '。'); }); return b;
+  }
+  function art(w) { return '<svg viewBox="0 0 120 120" aria-hidden="true">' + ART[kind(String(w || ''))] + '</svg>'; }
+  function mate() { var a = O.pal && O.pal() || null; if (a) return a; try { var m = JSON.parse(localStorage.getItem('kids_neka')) || {}; return m.pal ? { n: m.n || '', idle: m.pal, joy: m.pal, flip: m.flip } : null; } catch (e) { return null; } }
+  // おしまいの場面（owari.js）。同じ終わりで開き直した時は、仲間が席に着いた所から
+  function scene(b, w, t0) { var old = G.owDone === t0; b.className = b.className.replace(' ki', ' ow1'); heya = root.Owari.lay(b, { k: kind(String(G.say || '')), w: w, pal: mate(), say: say, old: old }); G.owDone = t0; write(); }
+  // 終わりの前：夕焼けの濃さ（色をぬるのは yoru.js）と、仲間が呼びに来る番
+  X.dusk = function () { if (!root.Owari || PIPE || PIANO && free()) return 0; var v = view(G, Date.now()); return v.left ? root.Owari.dusk(v.left, v.all) : 0; };
+  function call(v) {   // 「おしまい」を押した時も、先に1回だけ呼びに来る
+    if (!root.Owari || !v.left && !(G.end && v.over >= 0) || night() || D.querySelector('.kr,.kre,.talk,.szl')) return; var n = v.left ? root.Owari.turn(v.left, v.all) : 1, id = (G.until || G.at) + '_' + n; if (n < 0 || G.owv === id) return; G.owv = id; write();
+    root.Owari.visit(mate(), art(G.say), String(G.say || '').replace(/[<>&"'\n♪]/g, '').trim(), n, say);
   }
   function lock() {
-    if (box) return; var w = words(G), t0 = G.end ? G.at : G.until, b = box = page('rme', '<svg viewBox="0 0 120 120" aria-hidden="true">' + ART[kind(String(G.say || ''))] + '</svg>', w.replace(/ /g, '<wbr>\u3000'), w); if (root.Ki) root.Ki.lay(b, function () { return 0.2 + (Date.now() - t0) / (60 * MIN); });
+    if (box) return; var w = words(G), t0 = G.end ? G.at : G.until, b = box = page('rme', art(G.say), w.replace(/ /g, '<wbr>\u3000'), w); if (root.Owari) scene(b, w, t0); else if (root.Ki) root.Ki.lay(b, function () { return 0.2 + (Date.now() - t0) / (60 * MIN); });
     if (root.Ochi && Ochi.on()) Ochi.close(); if (tm) tm.remove(); tm = null; if (root.Yomi) Yomi.stop(); try { back = O.stop(); } catch (e) { back = null; console.error(e); } O.put();
     b.querySelector('.rma').addEventListener('click', function () { root.Kagi.ask().then(function (ok) { if (ok && box) { G.end = 0; G.until = 0; write(); tick(); } }); });
-    R.appendChild(b); setTimeout(function () { if (box === b) R.classList.add('rmx'); }, 1000); say(w + '。'); report();
+    R.appendChild(b); setTimeout(function () { if (box === b) R.classList.add('rmx'); }, 1500); if (!heya) say(w + '。'); report();
   }
-  function open() { if (!box) return; R.classList.remove('rmx'); box.remove(); box = null; if (root.Yomi) Yomi.stop(); if (back) back(); back = null; var l = waits; waits = []; l.forEach(function (f) { f(); }); report(); }
+  function open() { if (!box) return; if (heya) heya.end(); heya = null; R.classList.remove('rmx'); box.remove(); box = null; if (root.Yomi) Yomi.stop(); if (back) back(); back = null; var l = waits; waits = []; l.forEach(function (f) { f(); }); report(); }
   // ピアノのページ：ほかと同じように終わる。親が「ピアノは開ける」を選んだ時（言葉の最後に ♪ が付く）だけ、終わりの時刻の後も使える（本人 2026-12-28）。外と通信できないページなので、合図は uketori.html（data-m="pipe"）が受け取る
   var self = D.currentScript, MODE = self && self.dataset.m || '', PIANO = MODE === 'piano', PIPE = MODE === 'pipe';
   function free() { return /♪$/.test(G.say || ''); }
@@ -83,7 +94,7 @@
     if (root.Ochi) { if (v.stop && !box && !night()) { if (!Ochi.on()) { held = G.stop; var od = G.sOpen === G.stop; G.sOpen = G.stop; write(); Ochi.open('oya', v.stop, od); report(); } } else if (!G.stop && held) { held = 0; Ochi.close(); report(); } }
     praise();
     if (box) { if (!box.isConnected) R.appendChild(box); if (v.over < 0) open(); else if (night()) { box.style.display = 'none'; } else box.style.display = ''; return; }
-    clock(v); if (v.over >= 0 && !night() && !(root.Ochi && Ochi.on()) && !D.querySelector('.kgi') && calm(v.over)) lock();
+    clock(v); call(v); if (v.over >= 0 && !night() && !(root.Ochi && Ochi.on()) && !D.querySelector('.kgi') && calm(v.over) && (!root.Owari || !G.end || v.over > 5000)) lock();
   }
   // 1回だけ入れる物：音・おやすみの時刻
   function once() {
@@ -137,7 +148,7 @@
   if (MODE === 'solo' || PIANO || PIPE) root.addEventListener('load', function () {
     var v = (/\?.*$/.exec(self.src) || [''])[0], dir = self.src.replace(/js\/rimocon\.js.*$/, ''), nul = function () { return null; }, load = function (u) { return new Promise(function (ok) { var x = D.createElement('script'); x.src = u + v; x.onload = x.onerror = ok; D.head.appendChild(x); }); };
     var stop = function () { var C = root.Clock && root.Clock.pause ? root.Clock : null, was = C && C.paused; if (C && !was) C.pause(true); D.querySelectorAll('audio,video').forEach(function (a) { a.pause(); }); return function () { if (C && !was) C.pause(false); }; };
-    Promise.all([root.Ochi || PIPE || load(dir + 'js/ochi.js'), root.Yasu || PIPE || load(dir + 'js/yasu.js'), root.Ki || PIPE || load(dir + 'js/ki.js'), root.Shizu || PIPE || load(dir + 'js/shizu.js'), PIANO || root.Hikae || load(dir + '../hikae/hikae.js')]).then(function () { if (root.Ochi) Ochi.start({ save: nul, put: nul, stop: stop, move: function () { return false; }, busy: night, mins: function () { return 0; }, place: function () { return 'o'; } }); X.start({ save: nul, put: nul, stop: stop, ready: function (q) { return q > 2000; }, place: function () { return 'o'; }, vol: nul }); if (root.Yoru && Yoru.again) Yoru.again(); });
+    Promise.all([root.Ochi || PIPE || load(dir + 'js/ochi.js'), root.Yasu || PIPE || load(dir + 'js/yasu.js'), root.Ki || PIPE || load(dir + 'js/ki.js'), root.Shizu || PIPE || load(dir + 'js/shizu.js'), root.Owari || PIPE || load(dir + 'js/owari.js'), PIANO || root.Hikae || load(dir + '../hikae/hikae.js')]).then(function () { if (root.Ochi) Ochi.start({ save: nul, put: nul, stop: stop, move: function () { return false; }, busy: night, mins: function () { return 0; }, place: function () { return 'o'; } }); X.start({ save: nul, put: nul, stop: stop, ready: function (q) { return q > 2000; }, place: function () { return 'o'; }, vol: nul }); if (root.Yoru && Yoru.again) Yoru.again(); });
   });
   X.on = function () { return !!box; };
   X.free = free; X.keep = function () { return PIANO && free(); }; X.pic = function (w) { return '<svg viewBox="0 0 120 120" aria-hidden="true">' + ART[kind(w)] + '</svg>'; };   // free＝終わった後もピアノを使ってよいか（親が選んだ時だけ）、pic＝次にする事の絵

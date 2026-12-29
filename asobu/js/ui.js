@@ -2384,6 +2384,7 @@
   // ---- 親のリモコン（js/rimocon.js）---- 止める・終わる時間・音。どの場面でも効く
   function rimocon() {
     Rimocon.start({ save: function () { return s; }, put: keepAll, ready: nightOk, stop: function () { Yomi.stop(); return halt(); }, place: function () { return s ? doko() : 't'; },
+      pal: function () { if (!s || !s.friend) return null; var a = friendArt(s.friend), t = ART.starters[s.friend]; return { n: s.friend, idle: a.idle, joy: a.joy || a.idle, sleep: C.stage(s, s.friend) < 2 && t && (t.sleep || t.nemu) || '', flip: a.flip }; },
       heart: function (d) { var r = s && C.homeru(s, d), a = r && friendArt(s.friend); if (!r) return null; keepAll(); return Object.assign(r, { pic: a.joy || a.idle, flip: a.flip }); },
       vol: function (v) { var o = s.opt; if (v === 'off') { if (o.bgm || o.sound) s.rmv = { b: !!o.bgm, s: !!o.sound }; o.bgm = o.sound = false; } else { if (!o.bgm && !o.sound) { var w = s.rmv || { b: true, s: true }; o.bgm = w.b; o.sound = w.s; } delete s.rmv; o.low = v === 'low'; } apply(); save(); } });
   }
