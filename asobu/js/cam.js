@@ -19,7 +19,7 @@
     function count(g) { if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(function () { if (g !== gen) return; frames++; count(g); }); }
     function shown() { return !!tr && tr.readyState === 'live' && !tr.muted && v.videoWidth > 0 && v.readyState >= 2; }
     async function go() {
-      off(); hide(); var g = gen, s, t0; try { s = await o.get(n); } catch (e) { if (end || g !== gen) return; console.error(e); if (first) { me.close(); return o.fail(e); } if (e && e.name === 'NotAllowedError') { no = true; return stuck(); } return again(); }   // 断られた後は、ボタンを押すまで聞き直さない
+      off(); hide(); var g = gen, s, t0; try { s = await o.get(n); } catch (e) { if (end) return; if (e && e.name === 'NotAllowedError') no = e; if (g !== gen) return; console.error(e); if (first) { me.close(); return o.fail(e); } if (no) return stuck(); return again(); }   // 断られた後は、ボタンを押すまで聞き直さない
       if (end || g !== gen) return cut(s);
       st = s; tr = s.getVideoTracks()[0]; v.srcObject = s; var p = v.play(); if (p && p.catch) p.catch(function () {}); t0 = Date.now();
       while (!shown()) { await new Promise(function (ok) { setTimeout(ok, 100); }); if (end || g !== gen) return; if (Date.now() - t0 > K.first) { note('no-picture', v); return again(); } }
@@ -31,14 +31,15 @@
       btn.addEventListener('click', function () { n = K.tries; no = false; if (o.lost) o.lost('tap'); go(); }); o.box.appendChild(btn); if (o.stuck) o.stuck();
     }
     function lost(why) { note(why, v); if (Date.now() - since > K.calm) n = 0; off(); if (o.lost) o.lost(why); again(); }
+    var sg = ''; function moved() { var s = D.createElement('canvas'), x = s.getContext('2d'), a = sg; s.width = s.height = 24; try { x.drawImage(v, 0, 0, 24, 24); sg = [].join.call(x.getImageData(0, 0, 24, 24).data); } catch (e) { return false; } return !!a && a !== sg; }   // 絵が動いているか。知らせ（requestVideoFrameCallback）だけが止まる事もあるので、絵でも見る
     function look() {
       if (end || D.hidden || !on || !tr) return; var now = Date.now();
       if (tr.readyState === 'ended') return lost('ended');
       if (tr.muted) { muted = muted || now; if (now - muted > K.mute) lost('muted'); return; } muted = 0;   // 一瞬だけ止まって、自分でもどる事もある
       if (v.paused) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
-      if (frames !== seen) { seen = frames; last = now; } else if (v.requestVideoFrameCallback && now - last > K.froze && now - froze > K.again) { froze = now; lost('froze'); }   // 絵が進まない・はじめから来ない時。まちがって切り続けないように、30秒に1回まで
+      if (frames !== seen) { seen = frames; last = now; } else if (now - last > K.froze / 2 && moved()) last = now; else if (v.requestVideoFrameCallback && now - last > K.froze && now - froze > K.again) { froze = now; lost('froze'); }   // 絵が進まない・はじめから来ない時。まちがって切り続けないように、30秒に1回まで
     }
-    function vis() { if (end) return; if (no) return; if (D.hidden) { off(); hide(); if (o.lost) o.lost('hidden'); } else if (!st) { n = 0; go(); } }   // 見えない間は切る。もどったら、つなぎ直す
+    function vis() { if (end) return; if (no) { if (!D.hidden && !btn && !on) { if (first) { var e = no; me.close(); return o.fail(e); } stuck(); } return; } if (D.hidden) { off(); hide(); if (o.lost) o.lost('hidden'); } else if (!st) { n = 0; go(); } }   // 見えない間は切る。もどったら、つなぎ直す
     var tm = setInterval(look, K.tick); D.addEventListener('visibilitychange', vis);
     me.close = function () { if (end) return; end = true; clearInterval(tm); D.removeEventListener('visibilitychange', vis); off(); hide(); v.srcObject = null; };
     go(); return me;
