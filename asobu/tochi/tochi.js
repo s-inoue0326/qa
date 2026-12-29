@@ -188,24 +188,8 @@
     function up(e) { var p = P[e.pointerId]; if (!p) return; handT = 4; delete P[e.pointerId]; var l = pts(); if (e.type !== 'pointerup' || p.mv) return; if (!l.length ? !moved || p.still && !p.two : p.still && Date.now() - p.t < 450 && !l[0].far) { if (l.length) l[0].two = true; touch(p.x0, p.y0); } }   // 持つ手の親指が ふれたままでも、もう1本で ちょんとさわれば置ける
     function wheel(e) { if (A) return; e.preventDefault(); K.d = clamp(K.d * (1 + e.deltaY * 0.001), 7, 46); need = 2; }
 
-    // 歩いている時も、2本指で 引く・近づける（本人 12-29「上からもっと引いてみたい」）。引くほど 上から見る。選んだ遠さは、歩いても・家の中へ入っても そのまま
-    //  スティックやボタンの指は 数えない。左の輪（十字キーでない方）を 先に倒している時の2本目の指も 数えない。2本が はんたいの向きへ動いて 間が 16px 変わったら始まり、土台（pad）の指は いったん はなしたことにする
-    function zoomed() { if (!A) return; A.o.dist = 6.5 * zoom; A.o.pitch = clamp(0.42 + (zoom - 1) * 0.22, 0.36, 0.95); A.cam.was = 1; }
-    function zoomTo(z) { if (!A) return; var p0 = A.o.pitch || 0.42; z = clamp(z, 0.65, 3.4); root.Tochi.zoom = zoom = z; zoomed(); if (A.cam.mine) A.cam.pitch = clamp(A.cam.pitch + A.o.pitch - p0, 0.1, 1.25); else A.cam.hold = 0; }   // 自分で 回した後（mine）も、引いた分だけ 上からになる
-    function pinch(d) {
-      var F = {}, g = null;
-      function ctl(e) { return [].some.call(d.querySelectorAll('.ar-b,.ar-w,.ar-s.dp'), function (b) { if (!b.offsetParent) return false; var r = b.getBoundingClientRect(); return Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2) < r.width / 2 + 26; }); }
-      function pair() { var l = Object.keys(F).map(function (k) { return F[k]; }).filter(function (f) { return !f.c; }); if (l.length !== 2) return null; var a = l[0], b = l[1], r = d.getBoundingClientRect(); if (!A.pad.dp && Math.abs(a.t - b.t) > 150 && Math.min(a.x0, b.x0) - r.left < r.width * 0.45) return null; return l; }
-      /* 2本とも 6px いじょう、はんたいの向きへ 動いた時だけ（置いたままの親指・歩く指と 見回す指を まちがえない） */ function apart(l) { var a = l[0], b = l[1], ax = a.x - a.bx, ay = a.y - a.by, bx = b.x - b.bx, by = b.y - b.by, m = Math.hypot(ax, ay), n = Math.hypot(bx, by); return m > 6 && n > 6 && (ax * bx + ay * by) / m / n < -0.4; }
-      function len(l) { return Math.max(30, Math.hypot(l[0].x - l[1].x, l[0].y - l[1].y)); }
-      d.addEventListener('pointerdown', function (e) { if (e.isPrimary) F = {}; F[e.pointerId] = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: Date.now(), c: ctl(e) }; var l = pair(); if (l) l.forEach(function (q) { q.bx = q.x; q.by = q.y; }); g = l && !$('.tc-ov') ? { d: len(l), z: zoom, on: false } : null; }, true);
-      d.addEventListener('pointermove', function (e) {
-        var f = F[e.pointerId], l; if (!f) return; f.x = e.clientX; f.y = e.clientY; if (!g || f.c || !A) return; l = pair(); if (!l && !g.on) return; l = l || []; if (l.length < 2) return; var n = len(l);
-        if (!g.on) { if (Math.abs(n - g.d) < 16 || !apart(l)) return; g.on = true; g.d = n; l.forEach(function (q) { d.dispatchEvent(new PointerEvent('pointercancel', { pointerId: q.id })); }); A.cam.hold = 0; } e.stopPropagation(); zoomTo(g.z * g.d / n);
-      }, true);
-      ['pointerup', 'pointercancel'].forEach(function (k) { d.addEventListener(k, function (e) { if (!e.isTrusted && k === 'pointercancel') return; delete F[e.pointerId]; g = null; }, true); });
-      d.addEventListener('wheel', function (e) { e.preventDefault(); if (!$('.tc-ov')) zoomTo(zoom * (1 + e.deltaY * 0.001)); }, { passive: false });
-    }
+    // 歩いている時も、2本指で 引く・近づける（本人 12-29「上からもっと引いてみたい」）。引くほど 上から見る。選んだ遠さは、歩いても・家の中へ入っても そのまま。中身は 3Dの遊び共通の js/aruku3d.js（camera の zoom と pad の2本指）
+    var ZM = root.Tochi.ZM = root.Tochi.ZM || { min: 0.65, max: 3.4, aim: 3.4, amin: 0.65, tilt: 0, v: 1 };
 
     // ---- 歩く（../js/aruku3d.js）。建てる所へ もどる時は、立っている所を見る ----
     function door() {                                                          // 帰ってきた時は、家の全体が見えるように、ドアから少しはなれて立つ
@@ -225,7 +209,7 @@
     }
     async function stroll(at) {
       if (cap) { cap = 0; V.cap(0); } var s = at ? at.at : spot(), yaw = at ? at.yaw : K.a; var who = await man(); if (dead || A) return; var bx = document.createElement('div'); bx.className = 'tc-pad'; el.appendChild(bx);
-      var ao; A = root.Aruku3D.make(ao = { canvas: $('canvas'), el: bx, ren: ren, scene: scene, solidAt: function (x, y, z) { return !(eye && y >= 0 && roof < C.H) && ground(x, y, z, eye); }, start: s, yaw: yaw, who: who, still: opt.still, act: true, dist: 6.5, dead: UM ? -16 : -6, onFall: function (p) { p.back(); }, onTap: touch, on: function () { return !$('.tc-ov'); } }); A.box = bx; A.o = ao; if (UM) UM.wear(A); roof = C.H; under = 0; zoomed(); pinch(A.pad.el); var tk = A.cam.tick; A.cam.tick = function (dt, x) { var g = A.cam.aim, g0 = g && g.dist; eye = true; if (g0 && !(UM && UM.under && !deep)) g.dist = g0 * zoom; tk(dt, x); if (g0) g.dist = g0; eye = false; }; lamp(); if (mate) mate.trail = [];
+      var ao; A = root.Aruku3D.make(ao = { canvas: $('canvas'), el: bx, ren: ren, scene: scene, solidAt: function (x, y, z) { return !(eye && y >= 0 && roof < C.H) && ground(x, y, z, eye); }, start: s, yaw: yaw, who: who, still: opt.still, act: true, dist: 6.5, dead: UM ? -16 : -6, onFall: function (p) { p.back(); }, onTap: touch, on: function () { return !$('.tc-ov'); }, zoom: ZM, onHiki: function () { msg('2本《ほん》の 指《ゆび》を 近《ちか》づけると、遠《とお》くまで 見《み》えるよ。', 5000); } }); A.box = bx; A.o = ao; if (UM) UM.wear(A); roof = C.H; under = 0; var tk = A.cam.tick; A.cam.tick = function (dt, x) { eye = true; A.cam.zaim = UM && UM.under && !deep ? 1 : 0; tk(dt, x); eye = false; }; lamp(); if (mate) mate.trail = [];
       body = function (x, y, z) { var q = A.player; x -= C.W / 2; y -= C.BASE; z -= C.D / 2; return q.x + 0.3 > x && q.x - 0.3 < x + 1 && q.z + 0.3 > z && q.z - 0.3 < z + 1 && q.y + 1.7 > y && q.y < y + 1; }; marks(); if (!at && !el.dataset.w) { el.dataset.w = 1; msg('歩《ある》きながら、さわった所《ところ》にも置《お》けるよ。', 3500); }
     }
     // 土地の中は W、外は町。カメラ（see）は、まわりの さくを素通しする
@@ -290,7 +274,7 @@
     var UM = null, NK = null, tw = null, veil = null, near1 = null;
     function fade(f) { if (!veil) { veil = document.createElement('div'); veil.className = 'tc-veil'; el.appendChild(veil); } void veil.offsetWidth; veil.classList.add('on'); setTimeout(function () { try { if (!dead && A) f(); else busy = false;   /* 幕の間に「建てる」へ かわって f を呼ばなかった時も、動けるように */ } finally { setTimeout(function () { if (veil) veil.classList.remove('on'); }, 90); } }, opt.still ? 40 : 240); }
     // ---- 地下（chika.js）：外の道の はしごから入る。土地（W）を 地下の世界に入れかえるので、置く・こわす・ぬる・もどす は そのまま使える ----
-    var CAVE = null, SEA = null, UI = null, tellT = 0, zoom = root.Tochi.zoom || 1, LAND = null, deep = 0, hid1 = [], hold2 = null, dugN = 0;   // hold2＝着いてから、まだ左の輪を はなしていない（たおしたままで 次々に下りてしまわないように）。はしごの上で はなした時は 2＝もう一度 0.4秒 たおし続けたら はしごを使う
+    var CAVE = null, SEA = null, UI = null, tellT = 0, LAND = null, deep = 0, hid1 = [], hold2 = null, dugN = 0;   // hold2＝着いてから、まだ左の輪を はなしていない（たおしたままで 次々に下りてしまわないように）。はしごの上で はなした時は 2＝もう一度 0.4秒 たおし続けたら はしごを使う
     function cave(d) { var o = {}; Object.keys(RULE).forEach(function (k) { o[k] = RULE[k]; }); Object.defineProperty(o, 'pool', { get: function () { return RULE.pool; } }); var K1 = root.TochiChika || { fill: function () {} }; o.cave = K1.fill; o.way = K1.way; return C.make(d || null, o); }
     function hatch() { var H = root.TochiChika && NK && opt.chika && root.TochiChika.HATCH, g, a; if (!H) { if (opt.chika) opt.chika = null; return; } g = V.item(C.KEY.n_shita.id); g.scale.setScalar(1.35); g.position.set(H[0], 0.72, H[1]); scene.add(g); NK.board('ちかへ', 1, H[0], 1.75, H[1], scene); }
     // ---- 海の中の家（umiie.js）：海の底の 小さいドームから入る。地下と同じく W を入れかえる。deep＝0 外、1 地下、2 海の中の家 ----
@@ -561,7 +545,7 @@
     function close() { if (dead) return; flush(); dead = true; if (AI) AI.end(); if (UM) UM.quit(); if (A) A.close(); cancelAnimationFrame(raf); clearTimeout(msgT); root.removeEventListener('resize', size); document.removeEventListener('visibilitychange', hid); root.removeEventListener('pagehide', flush); if (V) V.free(); if (ren) { ren.dispose(); if (ren.forceContextLoss) ren.forceContextLoss(); } el.remove(); if (root.Pad) root.Pad.field = field0; if (BGM && song0) BGM.play(song0); root.Tochi.now = null; finish(result); }
 
     var over = new Promise(function (ok) { finish = ok; });
-    root.Tochi.now = { close: close, flush: flush, el: el, step: step, touch: touch, K: K, walk: function () { return A; }, get W() { return W; }, get V() { return V; }, get cam() { return cam; }, get soto() { return SO; }, get umi() { return UM; }, get ie() { return UI; }, dive: function () { dive2(); }, rise: function () { rise(); }, naka: function () { return NK; }, gates: function () { return gates(); }, get mt() { return MT; }, get deep() { return deep; }, get dan() { return DN; }, get zoom() { return zoom; }, get busy() { return busy; }, inn: function () { inn(); }, dig: function () { return dig1(); }, face: function () { return face(); }, toi: function (f) { opt.toi = f; }, draw: function () { need = 2; step(0.001); } };
+    root.Tochi.now = { close: close, flush: flush, el: el, step: step, touch: touch, K: K, walk: function () { return A; }, get W() { return W; }, get V() { return V; }, get cam() { return cam; }, get soto() { return SO; }, get umi() { return UM; }, get ie() { return UI; }, dive: function () { dive2(); }, rise: function () { rise(); }, naka: function () { return NK; }, gates: function () { return gates(); }, get mt() { return MT; }, get deep() { return deep; }, get dan() { return DN; }, get zoom() { return ZM.v; }, get busy() { return busy; }, inn: function () { inn(); }, dig: function () { return dig1(); }, face: function () { return face(); }, toi: function (f) { opt.toi = f; }, draw: function () { need = 2; step(0.001); } };
     return parts().then(function () {
       if (dead) return over; C = root.TochiCore; T3 = root.GM_THREE.THREE; RULE.all = function (w) { return [w === CAVE || w === SEA ? LAND || w : w].concat(CAVE || [], SEA || []); }; if (opt.chika && opt.chika.d) {   /* chika.js が読めなかった時も、置いてある数だけは数える */  CAVE = cave(opt.chika.d); if (CAVE.broken) { CAVE = null; opt.chika.day = ''; if (opt.chika.onBad && root.TochiChika) opt.chika.onBad(); } } if (opt.umi && opt.umi.ie && opt.umi.ie.d) { SEA = sea1(opt.umi.ie.d); if (SEA.broken) { SEA = null; if (root.TochiUmiie) opt.umi.ie.onBad(); } } W = C.make(opt.data || null, RULE);
       if (W.broken) { var er = new Error('土地の記録が読めない'); er.broken = true; throw er; } if (!opt.data) { var w = W; W = C.make(); W.stamp(C.start()); W = C.make(W.pack(), RULE); w = null; } LAND = W; if (opt.pool) { RULE.pool = opt.pool(W.used()); }   // はじめの土地は「もどす」の対象にしない
