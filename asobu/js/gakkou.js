@@ -20,9 +20,12 @@
   // 出す直前の判定（その日の分・途中でやめた物・もう一度出す物・冒険・復習は、全部ここを通る）。今読めている全部のページで見る。丸つけずみの紙と、もう端末に無い紙は、そのまま
   function fuse(s, id) { var g = of(s, id); return !g || g.R && g.R[id] ? null : P().all().filter(function (x) { return x.id === id && x.fam; })[0] || null; }
   function dase(s, id, i, like) { var p = fuse(s, id); return !p || !p.q[i] || yoi1(p, i, like); }
-  // 画面に出す問題 x（{ k, q, a }。残しておいた物・数を変えた物も）の中身で見る。だめな計算は、数を変えた物に替える（番号は同じ）。替えられなければ x のまま。ok＝出してよいか だけを返す
+  // 画面に出す問題 x（{ k, q, a, see }。残しておいた物・数を変えた物も）を、番号ではなく中身で見る。出す所は ui.js の quizBox1（gkGate）
+  // ok1＝問いと答えが、今読めている紙と重なっていないか。sui＝考え方が重なっていたら、決まった文にした x。kae＝どうしても この番号を出す時（最後に残した1問）に、計算なら数を変える
   function ok1(s, x) { var p = x && x.k && fuse(s, String(x.k).split(':')[0]); return !p || !P().hit(p, [x.q, x.a]); }
+  function sui(s, x) { var p = x && x.k && fuse(s, String(x.k).split(':')[0]), l = p && x.see && x.see.t === 'how' && x.see.lines; return l ? Object.assign({}, x, { see: { t: 'how', lines: [H1([x.q, x.a, '', '', l.join('。')], P().fams(p))] } }) : x; }
   function kae(s, x) { if (ok1(s, x)) return x; var a = String(x.k).split(':'); return P().like(fuse(s, a[0]), +a[1], Math.random) || x; }
+  function H1(x, fam) { return yoi(x, { fam: fam, c: words(fam) }) ? x[4] : kangae(x[0]); }
   // 同じ宿題の中で、もう選んだ問題（全ページ）と同じ計算・同じ言葉か。コインが2回付かないように、選ぶ時に外す
   function kagi(x) { var l = sums(x[0]), q = quo(x[0]); if (!l.length) l = q.length ? q : KQ.test(bare(x[0])) ? kotoba(x[0]) : []; return l.length ? l : [bare(x[0])]; }
   function yoiN(p, red) { return live(p).filter(function (i) { return red || yoi1(p, i); }); }
@@ -121,7 +124,7 @@
   }
   // 見直しの番号：紙の番号の形だけ（中継の欄に、答えや文が入っていても出さない）
   function bango(t, n) { t = String(t || '').trim(); var m = /^[(（]?([①-⑳]|[0-9０-９]{1,2})[)）.．]?$/.exec(t); return m && +m[1].normalize('NFKC') >= 1 && +m[1].normalize('NFKC') <= Math.max(1, n || 20) ? t : ''; }
-  var Gakkou = { K: K, kakusu: kakusu, hit: hit, dase: dase, ok: ok1, kae: kae, how: function (x, fam) { return yoi(x, { fam: fam, c: words(fam) }) ? x[4] : kangae(x[0]); }, bango: bango, of: of, red: red, add: add, rest: rest, due: due, mark: mark, count: count, end: end, look: look, first: function (s) { return !(s && s.gk && s.gk.h.length); } };
+  var Gakkou = { K: K, kakusu: kakusu, hit: hit, dase: dase, ok: ok1, kae: kae, how: H1, sui: sui, bango: bango, of: of, red: red, add: add, rest: rest, due: due, mark: mark, count: count, end: end, look: look, first: function (s) { return !(s && s.gk && s.gk.h.length); } };
 
   // ---- 画面の部品 ---- base＝画像の置き場（toru からは '../'）
   if (!node) {
