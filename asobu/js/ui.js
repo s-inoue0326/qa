@@ -633,7 +633,7 @@
     var r = await Yubi.play({ box: $('.chi'), kind: k, lv: v, speak: Yomi.ok(), sound: function (n) { Sound.unlock(); Sound.play(n); }, pet: fa.joy, me: fa.idle, still: T.still, each: function (x, ok) { note2(k, x, ok); }, eat: ate ? null : { idle: fa.idle, open: fa.attack, flip: fa.flip, wd: fa.wd, mouth: fa.mouth || ART.monster.mouth, still: T.still } }); C.asoAdd(s, k, today(), Math.max(0, s.playSec - t0), true); if (me !== scene) return;
     if (r) { S.lv[k] = Yubi.next(k, v, r.ok); S.n++; log('small', k, r.ok); if (s.small) for (var i = 0; i < 3; i++) C.owAdd(s, 'sm|' + S.n + i, true, today()); await save(); if (me !== scene || await owDone()) return; } if (s.live && s.live.k === 'battle') resume(); else if (C.adv(s)) field(); else title();
   }
-  function intro() { s.den = 1; return Story.play(tell('intro')); }   // den＝新しい始まりの物語（大魔王ワスレギア）を見た印。前から遊んでいる子には無いので、「あそぶ」を押した時に1回だけ見せる
+  function intro() { s.den = 1; var n = C.mon(R.boss.order[9]).name; if (C.adv(s)) n = n.replace('大魔王', 'だいまおう'); return Story.play(tell('intro').map(function (x) { return Object.assign({}, x, { say: x.say.map(function (l) { return l.replace('{maou}', n); }) }); })); }   // den＝新しい始まりの物語（大魔王の登場。名前は rules.json の d10 の1か所。文の {maou} に入る）を見た印。前から遊んでいる子には無いので、「あそぶ」を押した時に1回だけ見せる
   async function opening(kid) {                  // kid＝名前のボタンから来た子。設定は決まっているので聞かない
     if (kid) { C.osusume(s, kid.k, kid.c, Chiisai); apply(); }
     await intro(); s.seen.intro = 1; var at = 0, nm;           // 0 主人公 → 1 だれが遊ぶか → 2 名前 → 3 仲間。「もどる」で1つ前へ
