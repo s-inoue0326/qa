@@ -210,7 +210,7 @@
       else if (q === 'd' || a.saw) { p.b = 0; p.no = t; p.due = t + (p.k < 3 ? 0 : 1); }   // はじめて・お手本を見た・ちがった字は、同じ日のうちに もう一度「思い出して書く」（1日3回まで）。その日に書けても、段は上がらない（no）
       else if (a.aid) F.seen(p, t);
       else if (F.ripe(p, R.kanji.wait, t)) F.up(p, R.kanji.wait, t); else F.keep(p, R.kanji.wait, t);      // 字の きれいさは おぼえた度合いに入れない（雑でも合っていれば すすむ）
-      var e = Math.round(R.kanji.exp[q] * (again ? R.kanji.sameDay : 1)); T.gain(g, e); return e;
+      var e = Math.round(R.kanji.exp[q] * (again ? R.kanji.sameDay : 1)); if (!a.noexp) T.gain(g, e); return e;
     };
     return T;
   }

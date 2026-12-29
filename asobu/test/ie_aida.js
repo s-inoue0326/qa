@@ -1,5 +1,6 @@
 // 問題の間（js/aida.js）が 自分の家で出るか：歩く時も、建てる時も（手が止まって4秒。本人 12-29）。置き続けている間は出ない。答えると同じ画面の続き。5歳（絵と声）と 小2（紙）、外・地下・海の家
 // SIZES=1024x650 PLAYWRIGHT=… node asobu/test/ie_aida.js <qaフォルダ> <出力先>
+require('./wakaru.js');
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/asobu_umiie', bad = 0;
 fs.mkdirSync(OUT, { recursive: true }); var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.css': 'text/css', '.mp3': 'audio/mpeg' };
 var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, function (e, b) { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });

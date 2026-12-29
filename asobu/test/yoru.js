@@ -1,5 +1,6 @@
 // 夜になる見た目と、夜の終わり（js/yoru.js）。 PLAYWRIGHT=… node asobu/test/yoru.js <qaフォルダ> [絵の出力先]
 // 計算だけなら、絵の出力先を付けずに実行する。端末の時計は、ページの中の Date をずらして作る
+require('./wakaru.js');
 var otona = require('./otona.js'), fs = require('fs'), path = require('path'), http = require('http'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3], bad = 0, Y = require('../js/yoru.js');
 function is(k, a, b) { var ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) bad++; console.log(ok ? 'ok' : 'NG', k, ok ? '' : JSON.stringify(a) + ' ≠ ' + JSON.stringify(b)); }
 function at(h, d) { var m = Math.round(h * 60); return Date.parse('2026-12-' + (d || 28) + 'T' + ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + m % 60).slice(-2) + ':00+09:00'); }

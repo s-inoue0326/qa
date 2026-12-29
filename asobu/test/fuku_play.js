@@ -1,5 +1,6 @@
 // 防御の番の復習を、実際の画面で通す：書き出さないと下書きが出る（10秒・20秒）→見た字は数えない→自力で書けたら1回分。2年は なぞりから
 //   node asobu/test/fuku_play.js . [写真の置き場] … README「3回できたらマスター」
+require('./wakaru.js');
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright'), http = require('http'), fs = require('fs'), path = require('path'), R = path.resolve(process.argv[2] || '.'), OUT = process.argv[3]; if (OUT) fs.mkdirSync(OUT, { recursive: true });
 const TY = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' }, D = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10), N = D.slice(2).replace(/-/g, ''), T = Math.floor(Date.parse(D + 'T00:00:00Z') / 864e5);
 let ng = 0; const is = (n, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) ng++; console.log(ok ? 'ok' : 'NG', n, ok ? '' : JSON.stringify(a) + ' ← ' + JSON.stringify(b)); };

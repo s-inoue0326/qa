@@ -1,5 +1,6 @@
 // 数字の入力・ステータス・仲間と家・助けの出し方を、いろいろな大きさで写し、切れ・はみ出しを見る
 // PLAYWRIGHT=… node asobu/test/input_look.js <qaフォルダ> <出力先>
+require('./wakaru.js');
 process.env.IN = '1';
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/asobu_input', bad = 0;
 fs.mkdirSync(OUT, { recursive: true }); var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp' };

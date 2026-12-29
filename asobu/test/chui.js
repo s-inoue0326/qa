@@ -1,5 +1,6 @@
 // 裏のAIの判定（同じ紙・かんたんすぎる紙が続いた）と、遊びの途中の注意、問題集の表紙とページ。中継は作り物
 //   node asobu/test/chui.js . [写真の置き場]
+require('./wakaru.js');
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright'), http = require('http'), fs = require('fs'), path = require('path'), R = path.resolve(process.argv[2] || '.'), OUT = process.argv[3], PIN = '135790', otona = require('./otona.js'), H = require('../js/hantei.js'), P = require('../js/pack.js');
 let ng = 0; const is = (n, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) ng++; console.log(ok ? 'ok' : 'NG', n, ok ? '' : JSON.stringify(a) + ' ← ' + JSON.stringify(b)); };
 is('決まり：同じ紙は1回目から、かんたんすぎる紙は2枚目から', [H.verdict(null, 5), H.verdict({ same: true }, 0), H.verdict({ easy: true }, 0), H.verdict({ easy: true }, 1), H.verdict({ easy: false }, 3)], ['', 'same', '', 'raku', '']);

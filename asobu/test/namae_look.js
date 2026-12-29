@@ -1,4 +1,5 @@
 // 名前のボタンの点検：リンクで作る→今ある記録と結ぶ→押して始める。PLAYWRIGHT=… node asobu/test/namae_look.js <qaフォルダ> <出力先> [360x640 など]　名前は、点検用の作り物だけを使う
+require('./wakaru.js');
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), N = require('../js/namae.js'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/asobu_namae', bad = 0, seen = [];
 var SIZE = process.argv[4] ? [process.argv[4]] : ['360x640', '810x1010', '1080x810', '667x375'], MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg' };
 fs.mkdirSync(OUT, { recursive: true });
