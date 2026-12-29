@@ -1144,7 +1144,7 @@
     var tw = FM.F.ev.filter(function (e) { return e.id === 'w2'; })[0], hm = FM.F.ev.filter(function (e) { return e.kind === 'tochi'; })[0], far = tw && Math.abs(tw.at[0] - s.pos[0]) + Math.abs(tw.at[1] - s.pos[1]) > 3;   // 町へは、石をまだ見つけていなくても、いつでも帰れる（12-27 本人「街に戻りがない」）。先へ進む道は、道をふさぐ敵と建てる所で決まるので、話の順番は変わらない
     var o = el('<div class="ov mid"><div class="panel mp"><div class="mapv"><div class="mapi"><canvas></canvas></div></div><div class="mpb">' + (far ? '<button class="go" data-t><img src="img/machi.webp" alt="">町へ行く</button>' : '') + (hm ? '<button class="go" data-h><img src="img/tochi.webp" alt="">家に帰る</button>' : '') + '<button data-x>もどる</button></div></div></div>'), g = FM.goal(fieldState()), m = homesOn().map(function (x) { return { img: homePic(x.id), x: x.p[0] + 0.5, y: x.p[1] + 1, size: 2.4 }; });
     var W = [], fly = async function (e) { if (!await sureFly(e, tw) || !o.isConnected) return; o.remove(); var me = scene; Sound.play('charge'); if (!T.still) await iris(); if (me !== scene) return; leap(e); Sound.play('dodge'); await save(); if (me === scene) field(); };
-    FM.F.ev.forEach(function (e) { if (e.kind === 'warp') W.push(e); if (g === e) { var a = LOOK[e.kind](e, 0) || { img: propOf('spot'), pixel: true }; m.push({ img: a.img, x: e.at[0], y: e.at[1], size: a.pixel ? 2 : 3.6, goal: true }); } });
+    FM.F.ev.forEach(function (e) { if (e.kind === 'warp') W.push(e); if (g === e || e.kind === 'chu') { var a = LOOK[e.kind](e, 0) || { img: propOf('spot'), pixel: true }; m.push({ img: a.img, x: e.at[0], y: e.at[1], size: a.pixel ? 2 : 3.6, goal: g === e }); } });
     Walk.overview($('canvas', o), FM, FA0, m); $('[data-x]', o).addEventListener('click', function () { Sound.play('tap'); o.remove(); }); if (far) $('[data-t]', o).addEventListener('click', function () { fly(tw); }); if (hm) $('[data-h]', o).addEventListener('click', function () { o.remove(); Sound.play('tap'); EV.tochi(hm, { iri: 1, mi: 1 }); });
     // 見つけたワープ石は、押すとすぐ飛べる。まだの石は影にして、歩いて見つけてもらう
     W.forEach(function (e) {
@@ -1589,7 +1589,7 @@
     if (!C.adv(s)) await once('quiz', A.story.quiz); if (me !== scene) return 'left'; Bgm.play(boss ? 'boss' : 'battle'); var lastKan = '';
     // 宿題がある間の戦い：この戦いの問題は、攻撃も受ける時も紙から出す。途中で全部終わったら、問題を足さず、次の攻撃で必ず倒せる
     function hwq() { return !boss && advOk() && hwOn() && C.owNow(s, today()).length ? packAsk(true) : null; }
-    function hwFin() { if (!hwWas || C.owNow(s, today()).length || Yomu.left() || more1()) return false; B.enemy.hp = Math.min(1, B.enemy.hp); return true; }
+    function hwFin() { if (!hwWas || C.owNow(s, today()).length || Yomu.left() || more1()) return false; B.enemy.hp = Math.min(1, B.enemy.hp); if (B.mid) B.mid.g = 2; return true; }
     async function solve(use) {
       if (hwFin() && use.some(function (m) { return m && m.pow; })) { Sound.play('charge'); T.speed(1); cmd.innerHTML = '<div class="wz st a"><b>とどめだ！</b><span>宿題の問題は、全部できた！</span></div>'; await T.wait(800); return me === scene ? {} : null; }
       if (!C.restQ(s, B, 'atk', rk === 'legend')) return solve1(use); save(); Sound.play('charge'); T.speed(1); cmd.innerHTML = '<div class="wz st a"><b>ひらめいた！</b><span>問題なしで当たる！</span></div>'; await T.wait(800); return me === scene ? {} : null;   // 何回かに1回は 問題なし（数は rules.json の rest）
@@ -1623,7 +1623,7 @@
       var d = C.midHit(B, r.ok); foeHp = B.enemy.hp; keep(); cmd.innerHTML = '<div class="hd"><span class="grow">' + esc(mid.ok[g]) + '</span></div>'; if (s.opt.sound && Yomi.ok()) Yomi.say(mid.ok[g]); Sound.play('big'); shake('enemy', true); num('enemy', d, 'up', r.ok ? 'かんぺき！' : 'きいた！'); bars(B); await T.wait(1100);
     }
     while (!B.over && !B.flee) {                 // B.flee＝早い間違いが続いて、敵が逃げる（core.js の thinkLog）
-      if (me !== scene) return 'left'; if (mid && C.midDue(B)) { await waza(); if (me !== scene) return 'left'; } saying(); if (B.hero.hp > 0) pose(U.hero, 'idle'); busy = false; keep(); var act = {};
+      if (me !== scene) return 'left'; if (mid && C.midDue(B)) { keep(); await waza(); if (me !== scene) return 'left'; } saying(); if (B.hero.hp > 0) pose(U.hero, 'idle'); busy = false; keep(); var act = {};
       if (B.hero.hp > 0) { if (fusing && !au() && C.canFuse(s, B)) { await once('fuse', A.story.fuse); if (me !== scene) return 'left'; } act.hero = au() ? C.autoPick(s, B, 'hero') : await choose('hero', true); if (act.hero === 'gattai') { if (C.fuse(s, B)) { keep(); await gattai(); if (me !== scene) return 'left'; saying(); busy = false; } act.hero = await choose('hero', true); } while (act.hero === 'tame') { await tame(); if (me !== scene) return 'left'; act.hero = await choose('hero', true); if (act.hero === 'gattai') { if (C.fuse(s, B)) { keep(); await gattai(); if (me !== scene) return 'left'; saying(); busy = false; } act.hero = await choose('hero', true); } } if (act.hero === 'run') return leave(); if (act.hero === 'renkei') { act.ren = R.renkei.hit; act.hero = C.renMove(s, B, 'hero'); act.friend = C.renMove(s, B, 'friend'); } } else act.hero = 'tap'; U.hero.classList.toggle('tmd', !!B.tame);
       if (me !== scene) return 'left';
       if (B.friend.hp > 0 && !s.opt.auto && s.clear && !s.seen.type && (R.beats[C.mon(s.friend).type] === type || R.beats[type] === C.mon(s.friend).type)) {   // はじめの1回だけ、属性の相性を 絵で見せる（強い・弱いがある2体の時）

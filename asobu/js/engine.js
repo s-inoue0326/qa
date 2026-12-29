@@ -101,7 +101,8 @@
   function step(R, B, act, rand) {
     var ev = [], foe = B.enemy;
     if (B.fuse && (B.fuse.left <= 0 || B.friend.hp <= 0)) B.fuse = null; if (B.fuse && !act.miss) B.fuse.left--;
-    function hit(d) { foe.hp = Math.max(B.lamp && B.lamp.ok < B.lamp.need ? 1 : 0, foe.hp - d); }                          // ボス：ランプが足りない間は、あと1で とまる
+    function hit(d) { foe.hp = Math.max(B.lamp && B.lamp.ok < B.lamp.need ? 1 : B.mid && B.mid.g < 2 ? Math.min(foe.hp, Math.round(foe.s.hp * R.chu.hold)) : 0, foe.hp - d); }   // 中ボス：わざの遊びが2回すむまで、少し残って止まる
+                                                   // ボス：ランプが足りない間は、あと1で とまる
     function tamer(R, B, act) { var m = find(R.moves, canUse(R, B.hero, act.hero) ? act.hero : 'tap'); return !!(m && m.pow); }   // ためた力は、主人公の攻撃に。主人公が攻撃しない時は、仲間の攻撃に
     function use(u, id, who) {
       if (u.hp <= 0) return;
