@@ -696,11 +696,8 @@
     Sound.play('win'); toast('合言葉が合った！'); return true;
     function again(src) { var e = loreOf(w, 'e', src); return lore(loreOf(w, src || 'den'), src || 'den', e.length ? e : null); }
   }
-  // 合言葉の答えの絵。方角（ew・we・ns・sn）は、矢印でかく
-  function aikPic(p) {
-    var d = { ew: '東西', we: '東西', ns: '北南', sn: '北南' }[p], back = /^(we|sn)$/.test(p); if (!d) return '<img src="img/' + p + '.webp" alt="">';   // 左右の並びは、お話の空（東が左、西が右）と同じ
-    return '<svg viewBox="0 0 150 90" aria-hidden="true"><rect x="3" y="3" width="144" height="84" rx="14" fill="#cfeafa" stroke="#2b2340" stroke-width="3"/><g' + (back ? ' transform="rotate(180 75 47)"' : '') + '><path d="M47 47H92" stroke="#e8661c" stroke-width="11" stroke-linecap="round"/><path d="M88 31 108 47 88 63Z" fill="#e8661c"/></g><g font-size="27" font-weight="800" fill="#2b2340" text-anchor="middle"><text x="24" y="57">' + d[0] + '</text><text x="127" y="57">' + d[1] + '</text></g></svg>';
-  }
+  // 合言葉の答えの絵
+  function aikPic(p) { return '<img src="img/' + p + '.webp" alt="">'; }   // 方角の絵は、いつも地図と同じ向き（北が上、東が右）
   function landOf() { return (s.hero.won ? A.tale.list[s.hero.won - 1] || {} : A.tale.one).land; }
   function loreOf(w, k, src) { return w ? A.tale.list[w - 1].asks.reduce(function (o, a) { return o.concat(k !== 'e' ? a[k] || [] : !a[src || 'den'] ? [] : src === 'hon' && a.eh || a.e || []); }, []) : A.tale.one[k] || []; }   // その章で聞いた話（w＝何番目の大ボスか、0から。k＝den か hon。e＝動く絵のお話、src＝どちらの話の絵か）
   // 話す人ごとに分かれた話（town.json の tale の end・first）。by＝boss・rec 伝説の本・sensei・pal 最初の仲間・空は地の文
