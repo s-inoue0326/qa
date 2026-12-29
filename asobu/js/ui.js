@@ -808,9 +808,9 @@
       if (await battle(n, D.foes, e.i) !== 'win') return; quiet = 0; if (n < s.clear) done(n); else field();
     },
     shu: async function (e) {   // 家族の街。何の建物か・だれが住んでいるか・どうすると育つか
-      var o = e.o, t = FM.F.town, N = ShuMap.NAME, a; if (!o) return talk([['かぞくの まちだよ。', '今は「' + ShuMap.RANK[t.r][1] + '」。'], ['住んでいる 人は ' + t.pop + '人。', '「できた」が 集まると、ふえるよ。']], ART.people.daiku.idle);
+      var o = e.o, t = FM.F.town, N = ShuMap.NAME, a; if (!o) return talk([['かぞくの まちだよ。', '今は「' + ShuMap.RANK[t.r][1] + '」。'], ['すんでいる 人は ' + t.pop + '人。', '「できた」が 集まると、ふえるよ。']], ART.people.daiku.idle);
       if (!o.ok) return talk([[N[o.k] + 'を 建てているよ。', '家族の「できた」が 入ると、高くなるよ。']], ART.people.daiku.joy); if (!o.mon || !C.mon(o.mon)) return talk([['ここは ' + N[o.k] + 'だよ。', o.dad ? 'お父さんの 勉強で できたよ。' : 'みんなの「できた」で できたよ。']], ART.people.daiku.joy);
-      a = friendArt(o.mon, 1); await talk([['ここに 住んでいるよ。', '来てくれて ありがとう！']], a.joy || a.idle, C.nameOf(s, o.mon));
+      a = friendArt(o.mon, 1); await talk([['ここに すんでいるよ。', '来てくれて ありがとう！']], a.joy || a.idle, C.nameOf(s, o.mon));
     },
     dig: async function (e) {
       var n = e.node, k = C.digLeft(s, n), N = R.digNeed; if (n === s.clear) await once('n' + n, tell(n + 1));
@@ -2135,7 +2135,7 @@
   var SMAP = null, F00 = null; function mapW() { return FM.F.w0 || FM.w; }
   function kazokuMachi() {
     if (!window.ShuMap || !window.Shu) return; if (!F00) F00 = Object.assign({}, FM.F, { ev: FM.F.ev.slice() });
-    SMAP = SMAP || ShuMap.make({ V: V, still: function () { return !!T.still; }, hero: function () { return walk && walk.pos(); }, face: function (id) { return C.mon(id) ? friendArt(id, 1) : null; }, faces: function () { return shu().faces(); }, people: Object.keys(ART.people).filter(function (k) { return ART.people[k] && ART.people[k].idle && ['osa', 'sensei', 'yado', 'mise', 'dougu', 'gohan', 'buhin', 'kagu'].indexOf(k) < 0; }).map(function (k) { return ART.people[k].idle; }), tree: function (g, k, x, y, B, z) { FieldArt.put(g, FieldArt.now, k, x, y, B, z); } });
+    SMAP = SMAP || ShuMap.make({ V: V, still: function () { return !!T.still; }, hero: function () { return walk && walk.pos(); }, face: function (id) { return C.mon(id) ? friendArt(id, 1) : null; }, faces: function () { return shu().faces(); }, daiku: ART.people.daiku.idle, people: Object.keys(ART.people).filter(function (k) { return ART.people[k] && ART.people[k].idle && ['osa', 'sensei', 'yado', 'mise', 'dougu', 'gohan', 'buhin', 'kagu'].indexOf(k) < 0; }).map(function (k) { return ART.people[k].idle; }), tree: function (g, k, x, y, B, z) { FieldArt.put(g, FieldArt.now, k, x, y, B, z); } });
     if (!SMAP.set(shuOn() ? shu().data() : null)) return; var F = SMAP.map(Object.assign({}, F00, { ev: F00.ev.slice() })), sk = FA0 && FA0.skin; FM = GameField.make(F); FA0 = FieldArt.build(F); FA0.skin = sk;
   }
   function machiNews() { var n = SMAP.news(); if (!n) return; Sound.play('win'); toast((n[0] ? '<img src="' + n[0] + '" alt="" style="display:block;height:110px;margin:0 auto 4px">' : '') + n[1], 4200); if (Yomi.auto) { HUSH = Date.now() + 4000; Yomi.say('かぞくの まちに、' + n[1]); } }
@@ -2162,7 +2162,7 @@
   var KANBAN = {
     mise: ['武器とよろいの店', '剣やよろい、かぶと、たてが買える', '../game/items/w3_v3.webp', 'ぶきのみせ'], dougu: ['道具屋さん', '薬や、くつ、おまもりが買える', '../game/items/h1_v3.webp', 'どうぐのみせ'], gohan: ['仲間のごはん屋さん', '仲間のごはんが買える', '../game/items/h3_v3.webp', 'ごはんのみせ'],
     buhin: ['カートの部品屋さん', '車の色やタイヤが買える', 'img/cart/aka.webp', 'カートのぶひん'], kagu: ['家具屋さん', '家に置く物が買える', 'tochi/kagu/sofa.webp?t=3', 'かぐのみせ'],
-    mini: ['世界のとびら', 'いろいろな世界で遊べる', '🌀'], race: ['カートのレース', '車で競走できる', '🏁'], rest: ['宿屋さん', '休むと元気になる', '🛏️'], tochi: ['自分の家', '家を作って遊べる', 'img/tochi.webp'], hondana: ['わたしの本だな', '読んだ本をならべて見られる', '📚', '📚 ほんだな'], yasumi: ['休みの木', '休むと育つ、星の実が取れる', '⭐'], michi: ['家への近道', '地下を通って、自分の家に行ける', 'img/michi.webp']
+    mini: ['世界のとびら', 'いろいろな世界で遊べる', '🌀'], race: ['カートのレース', '車で競走できる', '🏁'], rest: ['宿屋さん', '休むと元気になる', '🛏️'], tochi: ['自分の家', '家を作って遊べる', 'img/tochi.webp'], hondana: ['わたしの本だな', '読んだ本をならべて見られる', '📚', '📚 ほんだな'], yasumi: ['休みの木', '休むと育つ、星の実が取れる', '⭐'], michi: ['家への近道', '地下を通って、自分の家に行ける', 'img/michi.webp'], shu: ['家族の街', '「できた」が集まると、人がふえる', '🏙️']
   }, SAID = {}, nowAt = '', GOALAT = 0;
   function kanban(me) {
     var b = $('.kan'), e = walk && walk.near(), k = e ? e.kind === 'shop' ? e.who : e.kind : '', K = KANBAN[k]; if (!K) k = ''; if (!b || k === nowAt) return;
@@ -2349,7 +2349,7 @@
   var KWT = null;
   function kwt() { return KWT = KWT || Kawatta.make({ s: function () { return s; }, el: el, esc: esc, kana: KY, save: save, today: today, play: Sound.play, on: function () { return Yomi.ok(); }, auto: function () { return s.opt.sound && Yomi.ok(); }, say: function (l) { return Yomi.say(l, true); }, hush: function () { Yomi.stop(); }, still: function () { return !!s.opt.still; }, pal: function () { var a = s.friend ? friendArt(s.friend) : null; return a && { src: a.joy || a.idle, flip: a.flip }; } }); }
   var KWS = true;                                // 遊び始めか。はじめの画面を出した時に真、遊び始めたら偽（おしまいの画面から戻った時・遊んでいる間に宿題が届いた時には、お知らせを出さない）
-  async function kawatta() { var st = KWS; KWS = false; if (!st || !window.Kawatta || !s.friend || s.oya || s.playSec < 600 || Yoru.late()) return false; var me = scene; Sound.unlock(); try { var hc = window.Houkoku && window.Hikae && Hikae.cred ? await Promise.race([Hikae.cred(), new Promise(function (ok) { setTimeout(ok, 800); })]) : null; Kawatta.can.houkoku = function () { return !!hc; }; Kawatta.can.kyo = function () { return !!hc; }; Kawatta.can.toshi = function () { return !!(window.ShuMap && shuOn() && ShuMap.town(shu().data())); }; Kawatta.can.fam = function () { return !!SH && SH.has(); };   // 声で知らせるボタンは、つないだ端末にだけ出る
+  async function kawatta() { var st = KWS; KWS = false; if (!st || !window.Kawatta || !s.friend || s.oya || s.playSec < 600 || Yoru.late()) return false; var me = scene; Sound.unlock(); try { var hc = window.Houkoku && window.Hikae && Hikae.cred ? await Promise.race([Hikae.cred(), new Promise(function (ok) { setTimeout(ok, 800); })]) : null; Kawatta.can.houkoku = function () { return !!hc; }; Kawatta.can.kyo = function () { return !!hc; }; Kawatta.can.toshi = function () { return !!(s.clear > 3 && window.ShuMap && shuOn() && ShuMap.town(shu().data())); }; Kawatta.can.fam = function () { return !!SH && SH.has(); };   // 声で知らせるボタンは、つないだ端末にだけ出る
     if (me !== scene) return true; await kwt().run(); } catch (e) { console.error(e); } return me !== scene; }   // お知らせで失敗しても、遊びは始める
   async function news(min) {
     if (!window.Jiji || !s || !s.friend || s.oya || s.opt.nojiji) return; jijiGet();   // nojiji＝親が「出さない」にした（enkaku/）
