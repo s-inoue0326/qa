@@ -53,7 +53,7 @@
     // ---- 計算メモ ---- 問題の間だけ .cl に data-memo（README「ほかの画面でメモを使う」）。紙を開くと、場面と筆算の上が白い紙になり、問題は下の箱に出る
     function memo(q) { if (!Memo) return; Memo.open(false); $('.cl').dataset.memo = q ? q.a + ' − ' + q.b : ''; var e = $('.sgq'); if (e) e.remove(); if (q) { e = document.createElement('div'); e.className = 'sgq'; e.textContent = q.a + '−' + q.b; $('.sgs').insertBefore(e, $('.sgs').firstChild); } }
     function shiki() { $('.sgt span').innerHTML = st.q.a + '−' + st.q.b + ' ＝ ' + ['ten', 'one'].map(function (c) { return '<b data-c="' + c + '"' + (st.sel === c ? ' class="on"' : '') + '>' + (st.v[c] || '□') + '</b>'; }).join(''); }   // 紙が筆算をかくしている間も、入れた数が見えるように
-    function openMemo() { if (!Memo || !Memo.now) return; var v = !Memo.now.o; Memo.open(v); if (v) res.memo = 1; if (v && st && st.now === 'all' && st.sel !== 'one' && st.sel !== 'ten') { st.sel = st.v.one && !st.v.ten ? 'ten' : 'one'; st.was = ''; card(); shiki(); } memoBtn(); }   // 紙が赤いますを かくすので、入れる先を 答えのますへ
+    function openMemo() { if (!Memo || !Memo.now) return; var v = !Memo.now.o; Memo.open(v); if (v) res.memo = 1; if (v && st && st.now === 'all') { if (st.sel !== 'one' && st.sel !== 'ten') st.sel = st.v.one && !st.v.ten ? 'ten' : 'one'; st.was = ''; card(); shiki(); } memoBtn(); }   // 紙が赤いますを かくすので、入れる先も ⌫ の戻り先も 答えのますだけに（st.was を必ず消す）
     function memoBtn() { var b = $('[data-n=e]'); var t = Memo.now && Memo.now.o ? '✕ とじる' : '✏️ メモ'; if (b && b.textContent !== t) b.textContent = t; }
 
     // ---- 場面 ---- 幅600以上。上に なかまと番人、下の段の左に筆算（いちばん大きい）、右に玉の台
@@ -166,9 +166,10 @@
     async function crack() { W.ck = true; me = 'attack'; S('win'); splash(P.bx + P.z * .45, P.g - P.z * .3, 2); wall--; hibi = 0; clear(); draw(); var h = text(res.at ? '' : 'バリバリッ！', P.bx + P.z * .44, P.g - P.z * .3, 54); await run(950, function (k) { A.d.ware(k); svg.style.transform = k < .3 ? 'translate(' + Math.sin(k * 90) * 6 * (1 - k * 3) + 'px,0)' : ''; }); h.remove(); me = 'idle'; draw(); if (!res.at && res.sub < 3) W.ck = false; }
     // ---- 出会い ---- 本人 2026-12-29「空が暗くなって、曇って稲妻がピカピカ。大魔王の影がヒュッと通る。体の一部のような物を落として、それが楕円の黒い卵」。約6秒、さわれば先へ
     // こわがらせない：影だけ・ほえない・ねらって来ない。光は2回だけで、1秒以上あける（強い点滅にしない。端末の「動きを減らす」では光らせない）
-    var upY = 0; function up(y) { upY = y; [A.wb, A.gb, A.w].forEach(function (e) { tr(e, 0, y); }); }
+    // k＝1で 画面の上の外、0で 地面。高さは毎回 今の画面から出す（途中で画面を回しても ずれない）
+    var upY = 0; function up(k) { upY = k; var y = -(P.h + 60) * k; [A.wb, A.gb, A.w].forEach(function (e) { tr(e, 0, y); }); }
     async function deai() {
-      var d = document.createElement('div'), cut = false, H = P.h + 60, calm = root.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches; d.className = 'dk'; d.innerHTML = '<img class="k1" alt=""><img class="k2" alt=""><img class="bz" alt=""><img class="kg" alt=""><i></i>'; var e = function (c) { return d.querySelector(c); }; [['.k1', 'kumo1'], ['.k2', 'kumo2'], ['.bz', 'inazuma'], ['.kg', 'kage']].forEach(function (x) { e(x[0]).src = K.fx(o, x[1]); }); W.insertBefore(d, $('.cl')); up(-H);
+      var d = document.createElement('div'), cut = false, calm = root.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches; d.className = 'dk'; d.innerHTML = '<img class="k1" alt=""><img class="k2" alt=""><img class="bz" alt=""><img class="kg" alt=""><i></i>'; var e = function (c) { return d.querySelector(c); }; [['.k1', 'kumo1'], ['.k2', 'kumo2'], ['.bz', 'inazuma'], ['.kg', 'kage']].forEach(function (x) { e(x[0]).src = K.fx(o, x[1]); }); W.insertBefore(d, $('.cl')); up(1);
       function skip(e) { if (!e.target.closest('button')) cut = true; } W.addEventListener('pointerup', skip);
       function go(ms, f) { if (root.SGT) ms = Math.min(ms, root.SGT); return new Promise(function (ok) { var t0 = 0; (function g(t) { if (dead) return; if (t) { t0 = t0 || t; var k = cut || W.out ? 1 : Math.min(1, (t - t0) / ms); f(k); if (k >= 1) return ok(); } requestAnimationFrame(g); })(0); }); }
       function tell(x) { if (!cut && !W.out) say(x); }
@@ -177,7 +178,7 @@
       kumo(0); await go(700, function (k) { tr(A.me, -300 * (1 - k), -16 * Math.abs(Math.sin(k * 12))); }); tell('h8'); await go(1300, kumo);
       if (!cut && !W.out) S('kami'); await go(650, function (k) { pika(k, '12%'); }); await go(900, function () {});
       // 2回目の光の中を、影が ヒュッと通る
-      if (!cut && !W.out) S('kami'); tell('h9'); var g = e('.kg'), w = d.clientWidth, z = g.clientWidth; g.style.visibility = 'visible'; await go(1150, function (k) { var q = Math.min(1, k * 1.45), y = Math.max(0, (k - .34) / .66); pika(Math.min(1, k * 1.7), '66%'); g.style.transform = 'translate(' + (w - (w + z) * q) + 'px,' + 30 * Math.sin(q * 3.1) + 'px) skewX(10deg)'; up(-H * (1 - y * y)); }); g.style.visibility = 'hidden';   /* たまごは、影が真上を通る時に はなれて落ちる */
+      if (!cut && !W.out) S('kami'); tell('h9'); var g = e('.kg'); g.style.visibility = 'visible'; await go(1150, function (k) { var w = d.clientWidth, z = g.clientWidth, q = Math.min(1, k * 1.45), y = Math.max(0, (k - .34) / .66); pika(Math.min(1, k * 1.7), '66%'); g.style.transform = 'translate(' + (w - (w + z) * q) + 'px,' + 30 * Math.sin(q * 3.1) + 'px) skewX(10deg)'; up(1 - y * y); }); g.style.visibility = 'hidden';   /* たまごは、影が真上を通る時に はなれて落ちる */
       up(0); if (!cut && !W.out) S('put'); await go(500, function (k) { A.d.push(k); svg.style.transform = k < 1 ? 'translateY(' + 7 * Math.sin(k * 25) * (1 - k) + 'px)' : ''; });
       A.d.push(1); await go(700, function (k) { kumo(1 - k); }); d.remove(); W.removeEventListener('pointerup', skip); if (!cut && !W.out) await heard();
     }
@@ -238,7 +239,10 @@
   // 本人 2026-12-29「これが何の目的かよくわかんないです」（前は「どう なれたら うれしい？」から3つ選ばせていた）→ 何のための場面かを始めに言い、1枚の画面だけ見ても分かる文にする
   var PL = [['ps4', '✋'], ['ps5', '📝']];
   // show＝前に決めた さくせん { p } を見せるだけ（復習の日の はじめ）
+  // 今は無い さくせん（前の版で選んだ物）は 見せない。選んでいない物を「きめた」と言わないため
+  function planOk(p) { return !!p && PL.some(function (x) { return x[0] === p.p; }); }
   function plan(o) {
+    if (o.show && !planOk(o.show)) return Promise.resolve(null);
     var K = root.Shugyou.kit, mk = K.mk, au = o.au || new Audio(), W = document.createElement('div'), S = function (x) { if (o.sound) o.sound(x); }, dead = false, want = '', cut = null, v = o.show ? o.show.p : ''; W.className = 'kt pl'; css();
     W.innerHTML = '<img class="bgi" alt="" src="' + o.bg + '"><svg viewBox="0 0 600 600" preserveAspectRatio="xMidYMax meet" role="img" aria-label="なかまの木と なかま"></svg><div class="pb"><h3>🥚 なかまが うまれる さくせん</h3><p></p><div class="pq"></div></div>'; o.box.innerHTML = ''; o.box.appendChild(W);
     var q = function (x) { return W.querySelector(x); }, svg = q('svg'), im = function (u, x, y, w) { return mk('image', { href: u, x: x, y: y, width: w, height: w }, svg); };
@@ -256,12 +260,12 @@
     function tap(go) { var f = K.fresh(), B = q('.pq'); return new Promise(function (ok) { B.onclick = function (e) { var b = e.target.closest('button'); if (!b || f()) return; go(b, function () { B.onclick = null; ok(); }); }; }); }
     function end() { dead = true; K.on(null); au.pause(); if (ro) ro.disconnect(); root.removeEventListener('resize', fit); W.remove(); }
     return root.Shugyou.load(o).then(async function () {
-      if (!o.show) { q('.pq').innerHTML = '<button class="ok">▶ つぎへ</button>'; say('q1'); await heard(); say('q2'); await heard(); say('q3');   /* つぎへ＝画面のどこをさわっても進む */ await pick(); S('win'); }
+      if (!o.show) { q('.pq').innerHTML = '<button class="ok">▶ つぎへ</button>'; say('pl1'); await heard(); say('pl2'); await heard(); say('pl3');   /* つぎへ＝画面のどこをさわっても進む */ await pick(); S('win'); }
       var c = PL.filter(function (x) { return x[0] === v; })[0] || PL[0]; v = c[0];
       q('.pq').innerHTML = '<div class="sk"><span>' + K.say.qf + '</span><b>▼</b><span><i>' + c[1] + '</i>' + K.say[v] + '</span></div><button class="ok">🚶 すすむ</button>'; var t = tap(function (b, ok) { S('tap'); ok(); });
       if (o.show) (async function () { say('pr'); await heard(); if (!dead) voice('qf'); await heard(); if (!dead) voice(v); })(); else say('qz'); await t; end(); return { p: v };
     }).catch(function (e) { console.error(e); end(); return null; });
   }
   function css() { if (!document.getElementById('hdcss')) { var c = document.createElement('style'); c.id = 'hdcss'; c.textContent = CSS; document.head.appendChild(c); } }
-  root.Hodoki = { play: play, tree: tree, plan: plan, kind: kind, SET: SET };
+  root.Hodoki = { play: play, tree: tree, plan: plan, planOk: planOk, kind: kind, SET: SET };
 })(window);

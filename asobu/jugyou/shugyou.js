@@ -65,7 +65,7 @@
   // 文（すぐ）と声（後から）。声が全部とどくのを待たずに始める。字はいつも出ているので、声が無くても進める
   function load(o) {
     if (GO) return GO; var u = function (n) { return fetch(o.dir + n + (o.v || '')).then(function (r) { if (!r.ok) throw new Error(n + ' ' + r.status); return r; }); }, in1 = function (n) { return new Blob([Uint8Array.from(atob(n), function (c) { return c.charCodeAt(0); })], { type: 'audio/mpeg' }); };
-    var p = (o.koe ? Promise.resolve(o.koe) : u('shu.json').then(function (r) { return r.json(); })).then(function (a) {
+    var p = (o.koe ? Promise.resolve(o.koe) : Promise.race([u('shu.json').then(function (r) { return r.json(); }), new Promise(function (_, ng) { setTimeout(function () { ng(new Error('shu.json おそい')); }, 10000); })]))   /* 10秒 届かなければ やめて もどる（始まる前で止まらない） */.then(function (a) {
       a.say.forEach(function (x) { SAY[x[0]] = x[1].replace('{maou}', a.maou ? a.maou[0] : ''); }); var l = a.say.map(function (x) { return ['shu/' + x[0], x[0]]; }); for (var i = 1; i < 10; i++) l.push(['n' + i, 'n' + i]);
       l.forEach(function (x) { (a.mp3 ? Promise.resolve(in1(a.mp3[x[1]])) : u('koe/' + x[0] + '.mp3').then(function (r) { return r.blob(); }).then(function (b) { return new Blob([b], { type: 'audio/mpeg' }); })).then(function (b) { AU[x[1]] = URL.createObjectURL(b); if (ON) ON(x[1]); }).catch(function (e) { console.error(e); }); });
     }); GO = p; p.catch(function () { GO = null; }); return p;

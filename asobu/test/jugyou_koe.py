@@ -24,6 +24,7 @@ ID, out = 16, J + ('/koe_%s.json' % T if T else '/koe.json')
 os.makedirs(J + '/koe/' + T, exist_ok=True)
 mouth = json.load(open(out)) if os.path.exists(out) else {}
 say = json.load(open(J + '/%s.json' % (T or 'kuri')))['say']
+assert len({x[0] for x in say}) == len(say), '同じ番号の文が2つある'   # 後の文が前の授業の声を上書きするため
 MAOU = json.load(open(J + '/%s.json' % (T or 'kuri'))).get('maou', ['', ''])[1]   # 大魔王の名前の読み（文の {maou}）
 for no, text, yomi in say:
     yomi = yomi.replace('{maou}', MAOU)
