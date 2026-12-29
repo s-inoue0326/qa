@@ -35,9 +35,9 @@
   // こまの絵。show(-1) で全部かくす。はじめに全部置くので、iPad でも とちゅうで消えない
   function reel(o, n, len, x, y, z, p) { var g = mk('g', {}, p), l = []; for (var i = 0; i < len; i++) l.push(mk('image', { href: fx(o, n + (len > 9 && i < 10 ? '0' : '') + i), x: x, y: y, width: z, height: z, style: 'visibility:hidden' }, g)); return { g: g, len: len, show: function (k) { l.forEach(function (e, i) { e.style.visibility = i === k ? 'visible' : 'hidden'; }); } }; }
   // バリア。back＝番人の後ろ、front＝番人の前。set(のこり0〜3, ひび0〜2)、ware(k 0〜1)＝いちばん外の1まいが飛び散る、push(0〜1)＝当たった所から へこんで もどる
-  function baria(o, back, front, x, y, z) {
-    var b = {}, f = {}; [3, 2, 1].forEach(function (n) { b[n] = mk('image', { href: fx(o, 'baria_' + n + '_ushiro'), x: x, y: y, width: z, height: z }, back); f[n] = ['baria_' + n + '_mae', 'hibi_' + n + '_a', 'hibi_' + n + '_b'].map(function (u) { return mk('image', { href: fx(o, u), x: x, y: y, width: z, height: z }, front); }); });
-    var w = {}, cur = 3; [3, 2, 1].forEach(function (n) { w[n] = reel(o, 'ware_' + n + '_', WARE, x, y, z, front); }); front.style.transformOrigin = (x + z / 2) + 'px ' + (y + z * .86) + 'px';
+  function baria(o, back, front, x, y, z, kara) {   // kara＝バリアの かわりに 大魔王の黒い たまご（から3まい。うしろの絵は無い）
+    var b = {}, f = {}; [3, 2, 1].forEach(function (n) { b[n] = kara ? mk('g', {}, back) : mk('image', { href: fx(o, 'baria_' + n + '_ushiro'), x: x, y: y, width: z, height: z }, back); f[n] = (kara ? ['kara_' + n, 'kara_' + n + '_a', 'kara_' + n + '_b'] : ['baria_' + n + '_mae', 'hibi_' + n + '_a', 'hibi_' + n + '_b']).map(function (u) { return mk('image', { href: fx(o, u), x: x, y: y, width: z, height: z }, front); }); });
+    var w = {}, cur = 3; [3, 2, 1].forEach(function (n) { w[n] = reel(o, (kara ? 'karaware_' : 'ware_') + n + '_', WARE, x, y, z, front); }); front.style.transformOrigin = (x + z / 2) + 'px ' + (y + z * .86) + 'px';
     return { set: function (n, h) { cur = n; [3, 2, 1].forEach(function (i) { b[i].style.visibility = i === n ? 'visible' : 'hidden'; f[i].forEach(function (e, j) { e.style.visibility = i === n && j === (h || 0) ? 'visible' : 'hidden'; }); }); }, ware: function (k) { w[Math.min(3, cur + 1)].show(k >= 1 || k < 0 ? -1 : Math.floor(k * WARE)); }, push: function (k) { var q = Math.sin(k * Math.PI * 3) * (1 - k); front.style.transform = k >= 1 ? '' : 'translateX(' + 9 * q + 'px) scale(' + (1 - .035 * q) + ',' + (1 + .025 * q) + ')'; } };
   }
   // もらえる物の しるし。on＝光っている（もらった）、ちがえば影
@@ -66,7 +66,7 @@
   function load(o) {
     if (GO) return GO; var u = function (n) { return fetch(o.dir + n + (o.v || '')).then(function (r) { if (!r.ok) throw new Error(n + ' ' + r.status); return r; }); }, in1 = function (n) { return new Blob([Uint8Array.from(atob(n), function (c) { return c.charCodeAt(0); })], { type: 'audio/mpeg' }); };
     var p = (o.koe ? Promise.resolve(o.koe) : u('shu.json').then(function (r) { return r.json(); })).then(function (a) {
-      a.say.forEach(function (x) { SAY[x[0]] = x[1]; }); var l = a.say.map(function (x) { return ['shu/' + x[0], x[0]]; }); for (var i = 1; i < 10; i++) l.push(['n' + i, 'n' + i]);
+      a.say.forEach(function (x) { SAY[x[0]] = x[1].replace('{maou}', a.maou ? a.maou[0] : ''); }); var l = a.say.map(function (x) { return ['shu/' + x[0], x[0]]; }); for (var i = 1; i < 10; i++) l.push(['n' + i, 'n' + i]);
       l.forEach(function (x) { (a.mp3 ? Promise.resolve(in1(a.mp3[x[1]])) : u('koe/' + x[0] + '.mp3').then(function (r) { return r.blob(); }).then(function (b) { return new Blob([b], { type: 'audio/mpeg' }); })).then(function (b) { AU[x[1]] = URL.createObjectURL(b); if (ON) ON(x[1]); }).catch(function (e) { console.error(e); }); });
     }); GO = p; p.catch(function () { GO = null; }); return p;
   }

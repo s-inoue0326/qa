@@ -19,11 +19,14 @@ if T == 'kake': FIX = [(r"チイサイマ'_スワ", "チイサ'イ/マス'ワ"),
 if T: FIX = [(r"ヒャクノク'ライ(ノ|ニワ)", r"ヒャク'ノ/クライ\1'"), (r"ロクジュ'ウニ/コワ'", "ロクジュウニ'コワ"), (r"ワタ'/_スカ'ズ", "ワタスカ'ズ"), (r"センオ'", "セ'ンオ"), (r"ワ'/コワ'|ハコ'ワ", "ハコワ'"), (r"ワ'/コノ'", "ハコノ'"), (r"ナ'/ナ'ツ", "ナナ'ツ"), (r"ヒャッ'/コ'イリノ", "ヒャッコイリノ'"), (r"ヒャ_?クサ'ンジュ/ウゴコ'", "ヒャクサンジュウゴ'コ"), (r"ヒャクヨンジュウ'/ナ'ナコ", "ヒャクヨンジュウナナ'コ"), (r"ヒャク'サン/ジュ'ウゴ", "ヒャクサンジュウ'ゴ"),
        (r"ロクジュ'ウ/ニ'コ", "ロクジュウニ'コ"), (r"ハチジュウ'/サ'ンコ", "ハチジュウサ'ンコ"), (r"ナナ'ジュウサンデ_ス", "ナナジュウサンデ_ス'"), (r"ロクジュ'ウ/ヨンデ_ス'", "ロクジュウヨ'ンデ_ス"), (r"ジュ'ウ/ヨンデ_ス'", "ジュウヨ'ンデ_ス"), (r"(?<![ュウ])ヨンデ_ス'", "ヨ'ンデ_ス"),
        (r"イチノク'ライ(ニ|カラ)", r"イ'チノ/クライ\1'"), (r"ロクジュ'ウ/ヨンコデ_ス'", "ロクジュウヨ'ンコデ_ス")] + FIX
+FIX = [(r"ダイマオオ'ゼロ", "ダイマ'オオ/ゼ'ロ")] + FIX
 ID, out = 16, J + ('/koe_%s.json' % T if T else '/koe.json')
 os.makedirs(J + '/koe/' + T, exist_ok=True)
 mouth = json.load(open(out)) if os.path.exists(out) else {}
 say = json.load(open(J + '/%s.json' % (T or 'kuri')))['say']
+MAOU = json.load(open(J + '/%s.json' % (T or 'kuri'))).get('maou', ['', ''])[1]   # 大魔王の名前の読み（文の {maou}）
 for no, text, yomi in say:
+    yomi = yomi.replace('{maou}', MAOU)
     if only and no not in only: continue
     kana = syn.create_audio_query(yomi, ID).kana
     for a, b in FIX: kana = re.sub(a, b, kana)
