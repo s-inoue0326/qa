@@ -128,18 +128,19 @@
     return k.replace(/^w\d+/, function (w) { return w.replace(/\d/g, function (d) { return 'abcdefghij'[d]; }); }).replace(/^w(.*),.*/, 'w$1').replace(/\d/g, '#') + c;
   }
   // 数字を入力して答える形にできるか。選択肢の「数字ではない所」が同じなら [前の字, 間の字…, 後の字] を返す（21こ・24こ → ['', 'こ']）。だめなら null（選ぶ形のまま）
-  // 1,200 のように3けたごとに点を打った数は、1つの数とみる
-  var NUM = /\d{1,3}(?:,\d{3})+(?!\d)(?:\.\d+)?|\d+(?:\.\d+)?/g;
+  var NUM = /\d+(?:\.\d+)?/g;
   function bare(t) { return String(t).replace(/《[^》]*》/g, ''); }
   // 紙から読んだ全角の数（１４・３．０・１，２００・１／２）を、半角にそろえる。ほかの字は変えない
-  function han(t) { return String(t).replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 65248); }).replace(/(\d)[．，／](?=\d)/g, function (m, d) { return d + String.fromCharCode(m.charCodeAt(1) - 65248); }); }
+  function han(t) { return String(t).replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 65248); }).replace(/(\d)[．，](?=\d)/g, function (m, d) { return d + String.fromCharCode(m.charCodeAt(1) - 65248); }).replace(/(\d\s*)／(?=\s*\d)/g, '$1/'); }
   function flat(t) { return han(bare(t)); }
   // 答えが1つに決まらない問い（「□＋○＝10に あてはまる くみは？」は、3と7でも 4と6でも正しい）。数を入れる形にすると、正しい答えを まちがいにしてしまうので、選ぶ形で出す
   function many(q) {
     q = bare(q).replace(/\s/g, ''); var k = { '▢': '□', '◯': '○' }, o = {}; (q.match(/[□▢○◯△☆◇]/g) || []).forEach(function (c) { o[k[c] || c] = 1; }); if (Object.keys(o).length > 1) return true;
     return /(?:くみ|[^\d]組)[はを](どれ|なに|何|[？?]|えら|選|こた|答)|(れい|例)を|[＞＜><≧≦≠]|\d[^、。]{0,4}より(大きい|おおきい|小さい|ちいさい|多い|おおい|少ない|すくない)(数|かず)[はを]|\d[^、。]{0,3}(以上|以下|未満)の(数|かず|整数)[はを]|の(約数|倍数)[はを]|^(ぐう数|き数|偶数|奇数)[はを]/.test(q) && !/いくつ(ある|あり)|何(こ|個)/.test(q);
   }
-  function form(x) { if (many(x.q)) return null; var f = function (t) { return flat(t).split(NUM); }, a = f(x.a), k = a.join('#'); if (a.length < 2 || a.length > 3 || !x.c.every(function (c) { return f(c).join('#') === k; }) || /^[\-−]/.test(k)) return null; return a; }
+  // 数を入れる形にしない答え：1,200 のように点を打った数（数の並び 100,200 と見分けられない）、6文字より長い数（レースの欄に入りきらない）、選ぶ物の中に、書き方だけがちがう同じ数がある物（1.20 と 1.2。書き方を聞いている）
+  function hard(x) { return /\d,\d/.test(bare(x.a)) || (bare(x.a).match(NUM) || []).some(function (n) { return n.length > 6; }) || x.c.some(function (c) { return c !== x.a && same(c, x.a); }); }
+  function form(x) { if (many(x.q) || hard(x)) return null; var f = function (t) { return bare(t).split(NUM); }, a = f(x.a), k = a.join('#'); if (a.length < 2 || a.length > 3 || !x.c.every(function (c) { return f(c).join('#') === k; }) || /^[\-−]/.test(k)) return null; return a; }
   // 紙の問題用。選ぶ物の単位の書き方がちがう時（11ぴき・12ひき）も、答えが「数＋単位」なら数字で答えられる
   // 選ぶ物を見ないと答えられない問い（「いちばん大きい数はどれ？」で、数が問いの中に無い）は、選ぶ形のまま
   // 「男の子が 12人、女の子が 9人。どちらが なん人 おおい？」（答え「男の子が 3人」）は、どちらかをさわって、数を入れる（本人 2026-12-29「なぜ三択に」）。who＝選ぶ名前（答えの、数より前の字）、nm＝札の字、at＝さわった札（無ければ -1）
@@ -149,7 +150,7 @@
     if (!ok || nm.length < 2 || nm.length > 3) return null; ok = nm.map(function (n, i) { return [q.indexOf(bare(n).replace(/\s/g, '')), who[i], n]; }).sort(function (y, z) { return y[0] - z[0]; });   // 札は、問題に出てくる順（正解がいつも左、にしない）
     var f = ['', a[3]]; f.who = ok.map(function (o) { return o[1]; }); f.nm = ok.map(function (o) { return o[2]; }); f.mid = /は\s*$/.test(a[1]) ? 'は' : /の\s*(ほう|方)/.test(bare(a[1])) ? 'の ほうが' : /が\s*$/.test(a[1]) ? 'が' : ''; f.at = -1; return f;
   }
-  function formK(x) { var W = dochi(x); if (W) return W; var q = flat(x.q).replace(/\s/g, ''), a, b; if (/どれ(?!だけ|くらい|ぐらい|ほど)|どっち|どちら|えら|選|正しい|ただしい|あう|合う/.test(q) && (flat(x.a).match(NUM) || []).some(function (n) { return (q.match(NUM) || []).indexOf(n) < 0; })) return null; if (many(x.q)) return null; a = form(x); if (a) return a; b = flat(x.a).split(NUM); return b.length === 2 && !b[0].trim() && x.c.every(function (c) { c = flat(c).split(NUM); return c.length === 2 && !c[0].trim(); }) ? b : null; }
+  function formK(x) { var W = dochi(x); if (W) return W; var q = bare(x.q).replace(/\s/g, ''), a, b; if ((/どれ(?!だけ|くらい|ぐらい|ほど)|どっち|どちら|えら|選|正しい|ただしい|あう|合う/.test(q) || /(いちばん|一番|もっとも|最も)(大き|おおき|小さ|ちいさ|多|おお|少|すくな|長|なが|短|みじか|重|おも|軽|かる)/.test(q) && !/けた|カード|作|つく/.test(q)) && (bare(x.a).match(NUM) || []).some(function (n) { return (q.match(NUM) || []).indexOf(n) < 0; })) return null; if (many(x.q) || hard(x)) return null; a = form(x); if (a) return a; b = bare(x.a).split(NUM); return b.length === 2 && !b[0].trim() && x.c.every(function (c) { c = bare(c).split(NUM); return c.length === 2 && !c[0].trim(); }) ? b : null; }
   // 紙の漢字の問題を、プリントと同じ形で答えるための形（本人 2026-12-28）。ほかの形は null（選ぶ形のまま）
   // 「…」の「せん」の 漢字は？ → { t: 'ji', ks: 書く漢字, pre・yomi・post: 文の中の書く所 }／「…」の「船」の よみは？ → { t: 'yomi', a: ひらがな, ok(入れた読み) }
   function hira(t) { return bare(t).replace(/[ァ-ヶ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 96); }).replace(/\s/g, ''); }
@@ -168,12 +169,12 @@
   }
   // 入力した数を、選択肢と同じ書き方にする。合っているかは same
   function typed(fm, v) { return (fm.who ? fm.who[fm.at] || '' : '') + fm.reduce(function (o, t, i) { return o + t + (i < v.length ? num(v[i]) : ''); }, ''); }
-  // 数の書き方をそろえる：05 → 5、3.0 → 3、1,200 → 1200
-  function num(n) { n = String(n).replace(/,/g, '').replace(/^0+(?=\d)/, ''); return n.indexOf('.') < 0 ? n : n.replace(/\.?0+$/, ''); }
-  // 同じ答えか。数は値でくらべ、数でない所（単位・「あまり」・「時」）は、すき間のほかは同じ字かをみる（3.0 と 3、3時05分 と 3時5分、１４まい と 14まい、2/8 と 1/4 は同じ。14まい と 14こ はちがう）。答え方を足す時も、必ずここでくらべる
-  function same(a, b) {
+  // 数の書き方をそろえる：05 → 5、3.0 → 3
+  function num(n) { n = String(n).replace(/^0+(?=\d)/, ''); return n.indexOf('.') < 0 ? n : n.replace(/\.?0+$/, ''); }
+  // 入れた数が、正しい答えと同じか。数を入れる形の時だけ使う（選ぶ形は、書き方を聞く問題があるので、選んだ物そのものでくらべる）。q＝問い（日付の 1/2 は、2/4 と同じにしない）。数は値でくらべ、数でない所（単位・「あまり」・「時」）は、すき間のほかは同じ字かをみる（3.0 と 3、3時05分 と 3時5分、１４まい と 14まい、2/8 と 1/4 は同じ。14まい と 14こ はちがう）。数を入れる答え方を足す時も、必ずここでくらべる
+  function same(a, b, q) {
     var k = function (t) { return flat(t).replace(NUM, function (n) { return '<' + num(n) + '>'; }).replace(/\s/g, ''); }, f = function (t) { return /^\s*(\d+)\s*\/\s*(\d+)\s*(\D*?)\s*$/.exec(flat(t)); }, x, y;
-    if (bare(a) === bare(b) || k(a) === k(b)) return true; x = f(a); y = f(b); return !!(x && y && +x[2] && +y[2] && x[3] === y[3] && x[1] * y[2] === y[1] * x[2]);
+    if (bare(a) === bare(b) || k(a) === k(b)) return true; if (q && /何月|なん月|何日|なん日|日づけ|日付|いつ/.test(bare(q))) return false; x = f(a); y = f(b); return !!(x && y && +x[2] && +y[2] && x[3] === y[3] && x[1] * y[2] === y[1] * x[2]);
   }
   function similar(step, k, r) { var g = kind(k), f = function (v) { return v.replace(/\d+/g, '#'); }, x, y = null, z = null; for (var i = 0; i < 1500; i++) { x = SETS[step - 1](r); if (x.k === k) continue; if (kind(x.k) === g) { y = x; break; } if (!z && f(x.k) === f(k)) z = x; y = y || x; } if (y && kind(y.k) !== g && z) y = z; if (y) y.c = shuffle(y.c, r); return y; }
   // ---- 聞き方を変える ----

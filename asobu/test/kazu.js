@@ -1,4 +1,4 @@
-// 正しい答えを入れたのに不正解になる書き方が無いか（3.0・3時05分・全角・1,200・単位・あまり・分数）と、ちがう答えが通らないか（2026-12-29）
+// 正しい答えを入れたのに不正解になる書き方が無いか（3.0・3時05分・全角・単位・あまり・分数）と、ちがう答えが通らないか（2026-12-29）
 //   node asobu/test/kazu.js .            NOVIEW=1 で画面を省く
 const http = require('http'), fs = require('fs'), path = require('path'), R = path.resolve(process.argv[2] || '.'), OUT = process.argv[3], Q = require('../js/quiz.js'), P = require('../js/pack.js');
 let ng = 0; const is = (n, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) ng++; console.log(ok ? 'ok' : 'NG', n, ok ? '' : JSON.stringify(a) + ' ← ' + JSON.stringify(b)); };
@@ -8,14 +8,20 @@ const T = [
   ['3.0', '3.2', '2.8', ['3'], ['30']], ['3.0', '3.2', '2.8', ['3.0'], ['0.3']], ['3', '4', '5', ['3.0'], ['3.1']], ['0.50L', '0.6L', '0.4L', ['0.5'], ['5']], ['12.05m', '12.5m', '1.25m', ['12.05'], ['12.5']],
   ['3時05分', '3時15分', '4時05分', ['3', '05'], ['3', '50']], ['3時05分', '3時15分', '4時05分', ['3', '5'], ['5', '3']], ['3時《じ》5分《ふん》', '3時《じ》15分《ふん》', '4時《じ》5分《ふん》', ['3', '05'], ['3', '15']], ['午後3時00分', '午後4時00分', '午後2時00分', ['3', '0'], ['3', '10']],
   ['14まい', '15まい', '13まい', ['14'], ['4']], ['１４まい', '１５まい', '１３まい', ['14'], ['41']], ['14 まい', '15 まい', '13 まい', ['14'], ['1']], ['３．５cm', '４．５cm', '２．５cm', ['3.5'], ['35']], ['３時０５分', '３時１５分', '４時０５分', ['3', '5'], ['3', '50']], ['11ぴき', '12ひき', '13びき', ['11'], ['12']],
-  ['1,200円', '1,300円', '1,100円', ['1200'], ['200']], ['１，０５０円', '１，１５０円', '９５０円', ['1050'], ['150']],
-  ['5あまり2', '5あまり3', '4あまり2', ['5', '2'], ['2', '5']], ['5 あまり 2', '5 あまり 3', '4 あまり 2', ['5', '2'], ['52', '0']], ['１／４', '２／４', '３／４', ['2', '8'], ['4', '1']], ['1/2L', '1/3L', '1/4L', ['2', '4'], ['2', '3']],
+  ['5あまり2', '5あまり3', '4あまり2', ['5', '2'], ['2', '5']], ['5 あまり 2', '5 あまり 3', '4 あまり 2', ['5', '2'], ['52', '0']], ['１ ／ ４', '２ ／ ４', '３ ／ ４', ['1', '4'], ['4', '1']], ['１／４', '２／４', '３／４', ['2', '8'], ['4', '1']], ['1/2L', '1/3L', '1/4L', ['2', '4'], ['2', '3']],
   ['100', '10', '1000', ['100'], ['10']], ['0', '1', '2', ['0'], ['10']]
 ];
 T.forEach(([a, b, c, v, w]) => {
   P.set({ v: 1, packs: [{ id: ID, d: D, g: 3, t: 'x', q: [['いくつに なりますか？', a, b, c, 'h']] }] }); const x = P.make(P.all()[0], 0, Math.random), raw = { q: 'いくつに なりますか？', a: a, c: [a, b, c] };
-  [['紙', x], ['そのまま', raw]].forEach(([n, x]) => { const f = Q.formK(x); is(n + ' ' + a + ' ← ' + v.join('・'), !!f && [Q.same(Q.typed(f, v), x.a), Q.same(Q.typed(f, w), x.a), x.c.filter(t => Q.same(t, x.a)).length], [true, false, 1]); });
+  [['紙', x]].concat(/[０-９]/.test(a) ? [] : [['そのまま', raw]]).forEach(([n, x]) => { const f = Q.formK(x); is(n + ' ' + a + ' ← ' + v.join('・'), !!f && [Q.same(Q.typed(f, v), x.a), Q.same(Q.typed(f, w), x.a), x.c.filter(t => t === x.a).length], [true, false, 1]); });
 });
+// 数を入れる形にせず、選ぶ形で出す物。4つめの札が、もう1つの正解にならない
+[['100万を 数字で 書くと？', '1,000,000', '100,000', '10,000,000'], ['100万を 数字で 書くと？', '1000000', '100000', '10000000'], ['□に あてはまる 数を 左から 書きましょう。', '100,200', '100,300', '200,100'], ['いくらですか？', '１，０５０円', '１，１５０円', '９５０円'], ['1.20の 右はしの 0を 取った 書き方は？', '1.2', '1.20', '12'], ['次の 中で 一番 大きい数は？', '７３', '３７', '６９'], ['つぎの うち いちばん ちいさい かずは？', '1,200', '1,300', '1,250'], ['一番 長い ものは 何cm？', '3.5cm', '3.2cm', '2.9cm']].forEach(([q, a, b, c]) => {
+  P.set({ v: 1, packs: [{ id: ID, d: D, g: 3, t: 'x', q: [[q, a, b, c, 'h']] }] }); const x = P.make(P.all()[0], 0, Math.random), N = t => +(t.replace(/,/g, '').match(/\d+(\.\d+)?/) || [0])[0], A = N(x.a);
+  is('選ぶ形 ' + q + a, [Q.formK(x), x.c.filter(t => t === x.a).length, /大きい|長い/.test(q) ? x.c.every(t => N(t) <= A) : /ちいさい/.test(q) ? x.c.every(t => N(t) >= A) : true], [null, 1, true]);
+});
+is('一番大きい3けたの数は、入れる形のまま', !!Q.formK({ q: '一番 大きい 3けたの 数は？', a: '999', c: ['999', '100', '990'] }), true);
+is('日付は約分しない', [Q.same('2/4', '1/2', 'お正月の 次の日は 何月何日？'), Q.same('1/2', '1/2', '何月何日？'), Q.same('2/4', '1/2', 'いくつ？')], [false, true, true]);
 // 単位や言葉がちがう・数の切れ目がちがう物は、同じにしない
 [['14まい', '14こ'], ['1 23', '12 3'], ['3時5分', '35分'], ['1.5', '15'], ['0.05', '0.5'], ['10', '1'], ['100', '1.00'], ['1/2L', '1/2m'], ['1/0', '2/0'], ['やま', 'かわ'], ['1と23', '12と3']].forEach(([a, b]) => is(a + ' と ' + b, [Q.same(a, b), Q.same(b, a)], [false, false]));
 is('小さい数も、そのままの形', Q.typed(['', ''], ['0.0000001']), '0.0000001'); is('漢字の答え', [Q.same('待《》', '待'), Q.same('待', '持')], [true, false]);
@@ -24,7 +30,7 @@ is('小さい数も、そのままの形', Q.typed(['', ''], ['0.0000001']), '0.
 if (process.env.NOVIEW) { console.log(ng ? 'NG ' + ng : 'OK'); process.exit(ng ? 1 : 0); }
 // ---- 画面：本物の数字のボタンで入れて、「正解」になる ----
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright'), TY = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' };
-const V = [['水が 1.2Lと 1.8L。あわせて なんL？', '３．０L', '３．２L', '２．８L', ['3']], ['2時50分の 15分あとは？', '3時05分', '3時15分', '4時05分', ['3', '05']], ['シールを 6まいと 8まい。あわせて なんまい？', '１４まい', '１５まい', '１３まい', ['14']], ['500円と 700円。あわせて なん円？', '1,200円', '1,300円', '1,100円', ['1200']]];
+const V = [['水が 1.2Lと 1.8L。あわせて なんL？', '３．０L', '３．２L', '２．８L', ['3']], ['2時50分の 15分あとは？', '3時05分', '3時15分', '4時05分', ['3', '05']], ['シールを 6まいと 8まい。あわせて なんまい？', '１４まい', '１５まい', '１３まい', ['14']], ['1.20の 右はしの 0を 取った 書き方は？', '1.2', '1.20', '12', '1.20']];
 const sv = http.createServer((q, r) => { let g = path.join(R, decodeURIComponent(q.url.split('?')[0])); if (g.endsWith('/')) g += 'index.html'; fs.readFile(g, (e, b) => { r.writeHead(e ? 404 : 200, { 'Content-Type': TY[path.extname(g)] || 'application/octet-stream' }); r.end(b); }); }).listen(0);
 sv.once('listening', async () => {
   const br = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }), PK = { id: ID, d: D, g: 3, t: 'さんすう', q: V.map(v => v.slice(0, 4).concat('かんがえかた')) };
@@ -37,7 +43,8 @@ sv.once('listening', async () => {
     await p.reload(); await p.waitForTimeout(1500); await p.evaluate(() => document.querySelector('#go').click()); await p.waitForTimeout(900); if (await p.locator('#ag').count()) await p.click('#ag'); await p.waitForFunction(() => window.Walk && Walk.now && document.querySelector('#fd')); await p.waitForTimeout(500);
     await p.evaluate(async () => { const F = await fetch('data/field.json').then(r => r.json()), e = F.ev.find(x => x.kind === 'mini'); Walk.now.go(e.at[0], e.at[1] + 1, e); Clock.boost = 6; }); await p.waitForSelector('.mi-hub', { timeout: 40000 }); await p.evaluate(() => { Clock.boost = 1; Mini.now.tobira('shima'); }); await p.click('[data-g=shima]'); await p.waitForTimeout(700); await p.evaluate(() => { const b = document.querySelector('.mi-ov .an .go'); if (b) b.click(); });
     for (const v of V) {
-      const k = v[0].replace(/\s/g, '').slice(0, 5); await p.waitForFunction(k => { const z = document.querySelector('.qd .qz'), e = z && z.cloneNode(true); if (e) e.querySelectorAll('rt').forEach(x => x.remove()); return e && e.textContent.replace(/\s/g, '').indexOf(k) >= 0 && document.querySelector('.qd [data-y]'); }, k); await p.waitForTimeout(700);
+      const k = v[0].replace(/\s/g, '').slice(0, 5); await p.waitForFunction(k => { const z = document.querySelector('.qd .qz'), e = z && z.cloneNode(true); if (e) e.querySelectorAll('rt').forEach(x => x.remove()); return e && e.textContent.replace(/\s/g, '').indexOf(k) >= 0 && document.querySelector('.qd [data-y],.qd [data-q]'); }, k); await p.waitForTimeout(700);
+      if (typeof v[4] === 'string') { await p.waitForFunction(() => !document.querySelector('.qd .hold')); await p.waitForTimeout(400); await p.locator('.qd [data-q="' + v[4] + '"]').click(); await p.waitForTimeout(1200); is('画面 選ぶ形で、書き方のちがう物は正解にしない', /^正/.test(await p.locator('.qd .qz').first().textContent()), false); break; }
       for (let i = 0; i < v[4].length; i++) { for (const d of v[4][i]) await p.locator('.qd [data-y="' + d + '"]').click(); await p.waitForTimeout(80); if (OUT && i === v[4].length - 1) await p.screenshot({ path: path.join(OUT, 'kazu_' + V.indexOf(v) + '.png') }); await p.locator('.qd [data-y="決定"]').click(); await p.waitForTimeout(80); }
       const r = await p.waitForFunction(() => { const z = document.querySelector('.qd .qz'), n = document.querySelector('.qd .qn'); return /^正/.test(z && z.textContent) ? 'ok' : n && n.textContent ? 'ng:' + n.textContent : 0; }).then(h => h.jsonValue()); is('画面 ' + v[1] + ' ← ' + v[4].join('・'), r, 'ok'); if (r !== 'ok') break;
     }
