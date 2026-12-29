@@ -131,6 +131,7 @@
       var W8 = S.write.filter(function (w) { return D.ink(w.k); }), wr = W8.slice(0, 8);
       if (wr.length) { await P.put(54, function (y) { P.text('形や書き順を、もう一度練習する字です。うすい字をなぞってから、となりに書こう。' + (W8.length > wr.length ? '（ほかの字：' + W8.slice(8).map(function (w) { return w.k; }).join('・') + '）' : ''), L, y, IW, 26, { c: SUB }); }, 170); for (i = 0; i < wr.length; i += 2) { var two = wr.slice(i, i + 2); await P.put(166, function (y) { two.forEach(function (w, c) { for (var k = 0; k < 6; k++) { var x = L + c * (half + 24) + k * 119, z = 112; P.cell(x, y + 34, z); if (k < 2) P.glyph(D.ink(w.k), x, y + 34, z, k ? '#d3cabb' : INK); } if (w.yomi) P.text(w.yomi, L + c * (half + 24), y, 112, 22, { al: 'c', c: SUB }); }); }); } }
     }
+    if (D.oboe && root.Oboe) await root.Oboe.draw(P, D.oboe);   // おぼえた表（oboe.js）
     if (S.n) {
       await P.head('解いた問題 全部', '');
       for (i = 0; i < S.qs.length; i += 2) {
@@ -175,7 +176,7 @@
       b.addEventListener('click', async function () {
         b.disabled = sel.disabled = true; b.textContent = '作っています…'; out.innerHTML = '';
         try {
-          var day = sel.value, s = Kiroku.sum(await Kiroku.day(o.kid, day), o.unit), R = await make({ s: s, day: day, name: o.name, ruby: o.ruby, ink: o.ink, more: more(s, o.Quiz, Math.random) }); if (!out.isConnected) return;
+          var day = sel.value, s = Kiroku.sum(await Kiroku.day(o.kid, day), o.unit), R = await make({ s: s, day: day, name: o.name, ruby: o.ruby, ink: o.ink, oboe: o.oboe && day === new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10) ? await o.oboe() : null, more: more(s, o.Quiz, Math.random) }); if (!out.isConnected) return;
           var name = 'ふりかえり_' + day + '.pdf', f = new File([R.blob], name, { type: 'application/pdf' }), u = URL.createObjectURL(R.blob), can = false; urls.push(u); try { can = !!(navigator.canShare && navigator.canShare({ files: [f] })); } catch (e) {}
           out.innerHTML = '<div class="row" style="margin:8px 0;flex-wrap:wrap">' + (can ? '<button data-sh>印刷・保存する</button>' : '') + '<a class="a4l" download="' + name + '" href="' + u + '">PDFをダウンロード</a></div><div class="a4p"></div>';
           if (can) out.querySelector('[data-sh]').addEventListener('click', function () { navigator.share({ files: [f] }).catch(function (e) { if (e.name !== 'AbortError') console.error(e); }); });
