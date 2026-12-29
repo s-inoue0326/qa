@@ -71,7 +71,7 @@
   function art(w) { return '<svg viewBox="0 0 120 120" aria-hidden="true">' + ART[kind(String(w || ''))] + '</svg>'; }
   function mate() { var a = O.pal && O.pal() || null; if (a) return a; try { var m = JSON.parse(localStorage.getItem('kids_neka')) || {}; return m.pal ? { n: m.n || '', idle: m.pal, joy: m.pal, flip: m.flip } : null; } catch (e) { return null; } }
   // おしまいの場面（owari.js）。同じ終わりで開き直した時は、仲間が席に着いた所から
-  function scene(b, w, t0) { var old = G.owDone === t0; b.className = b.className.replace(' ki', ' ow1'); heya = root.Owari.lay(b, { k: kind(String(G.say || '')), w: w, pal: mate(), say: say, old: old, fin: function () { G.owDone = t0; write(); } }); }   // タッチ3回が済んだら、開き直しても もう一度はしない
+  function scene(b, w, t0) { var old = G.owDone === t0; b.classList.remove('ki'); b.classList.add('ow1'); heya = root.Owari.lay(b, { k: kind(String(G.say || '')), w: w, pal: mate(), say: say, old: old, fin: function () { G.owDone = t0; write(); } }); }   // タッチ3回が済んだら、開き直しても もう一度はしない
   // 終わりの前：夕焼けの濃さ（色をぬるのは yoru.js）と、仲間が呼びに来る番
   X.dusk = function () { if (!root.Owari || PIPE || PIANO && free()) return 0; var v = view(G, Date.now()); return v.left ? root.Owari.dusk(v.left, v.all) : 0; };
   function call(v) {   // 「おしまい」を押した時も、先に1回だけ呼びに来る
@@ -91,7 +91,7 @@
   function calm(over) { return over >= (/[bqrmkd]/.test(O.place()) ? HARD : SOFT) || O.ready(Date.now() - hand); }
   function tick() {
     if (D.hidden || !O || PIPE) return; var t = Date.now(), v = view(G, t); if (PIANO && free()) { v.over = -1; v.left = 0; } once(); once2();
-    if (root.Ochi) { if (v.stop && !box && !night()) { if (!Ochi.on()) { held = G.stop; var od = G.sOpen === G.stop; G.sOpen = G.stop; write(); Ochi.open('oya', v.stop, od); report(); } } else if (!G.stop && held) { held = 0; Ochi.close(); report(); } }
+    if (root.Ochi) { if (v.stop && !box && !night()) { if (held && held !== G.stop && Ochi.on()) { held = 0; Ochi.close(); } if (!Ochi.on()) { held = G.stop; var od = G.sOpen === G.stop; G.sOpen = G.stop; write(); Ochi.open('oya', v.stop, od); report(); } } else if (!G.stop && held) { held = 0; Ochi.close(); report(); } }
     praise();
     if (box) { if (!box.isConnected) R.appendChild(box); if (v.over < 0) open(); else if (night()) { box.style.display = 'none'; } else box.style.display = ''; return; }
     clock(v); call(v); if (v.over >= 0 && !night() && !(root.Ochi && Ochi.on()) && !D.querySelector('.kgi') && calm(v.over) && (!root.Owari || !G.end || v.over > 5000)) lock();
@@ -116,7 +116,7 @@
   }
   function pal() { try { var m = JSON.parse(localStorage.getItem('kids_neka')) || {}; return { pic: m.pal, flip: m.flip }; } catch (e) { return {}; } }
   // 子どもが「つづきから」を選んだ。中継に残っている同じ合図では、もう止めない
-  X.go = function () { G.skip = G.stop; G.stop = 0; held = 0; write(); if (tm) tm.remove(); tm = null; report(); };
+  X.go = function () { G.skip = held || G.stop; if (!held || held === G.stop) G.stop = 0; held = 0; write(); if (tm) tm.remove(); tm = null; report(); };
   X.say = say;
   // 遊べる時間の外の画面。yoru.js が、切れ目で保存して止めた後に呼ぶ。next＝次に遊べる時刻（ms）。返すのは、閉じる関数
   X.out = function (next) {

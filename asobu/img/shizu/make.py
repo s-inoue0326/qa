@@ -85,6 +85,15 @@ elif K in('maru0','maru1'):   # 指を置く丸いボタン。0＝まだ、1＝�
             a=2*math.pi*(i+j*.5)/n;box(r*math.cos(a),r*math.sin(a),.14+dz,.31,w,.16,pal[(i+j)%3],em,.05,rz=a)
     box(0,0,.15+dz,.32,.32,.18,pal[1],em,.05)
 elif K=='wa':ring(-.1,1.12,20,.3,.17,.17,'#ffb02e',.35);ring(-.02,1.12,20,.12,.2,.1,'#fff3c4',.5,.5)   # 足もとの輪
+elif K=='ki':
+    box(0,0,-1.12,1.7,1.1,.18,'#7cc35a',bv=.06)
+    for z,x in((-.85,0),(-.5,0),(-.15,.05)):box(x,0,z,.36,.36,.38,'#a5673a',bv=.05)
+    import random;random.seed(4);g=['#4fae4a','#6cc858','#3f9a48']
+    for z,r in((.12,.86),(.48,.95),(.84,.7),(1.14,.34)):
+        for x in range(-2,3):
+            for y in range(-2,3):
+                px,py=x*.4,y*.4
+                if math.hypot(px,py)<=r:box(px,py*.8,z,.39,.35,.37,random.choice(g),bv=.05)
 elif K=='zz':vox(['zzzzz','...zz','..zz.','.zz..','zzzzz'],{'z':('#cfe0ff',1)},.4,.6,.35)
 elif K=='ya':vox(['...rrr...','...rrr...','...rrr...','...rrr...','.rrrrrrr.','..rrrrr..','...rrr...','....r....'],{'r':('#ff4a3a',1)},.27,.55,.2)
 elif K=='ic_gohan':
