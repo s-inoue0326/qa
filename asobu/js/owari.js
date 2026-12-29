@@ -61,7 +61,7 @@
     function next() { var i = B.findIndex(function (b) { return !b.dataset.g; }); B.forEach(function (b, j) { b.classList.toggle('now', j === i); }); if (i < 0) f.remove(); else { f.style.left = parseFloat(B[i].style.left) + 6 + '%'; f.style.bottom = '-3%'; } return i; }
     // 締め切り（決めた時刻＋3分、本人の決まり）。近づいたら待ちを短くし、来たら残りを飛ばして最後の画面へ
     var LIM = o.old || !o.until ? Infinity : o.until, rest = function (z) { return LIM - Date.now() - z; };
-    if (LIM < Infinity) at(function () { if (t0) return; if (!sent) { sent = true; if (o.fin) o.fin(); } B.forEach(function (b, i) { go(i, true); }); w.querySelectorAll('.owh,.ows3').forEach(function (x) { x.remove(); }); done(); }, Math.max(0, rest(0)));
+    if (LIM < Infinity) at(function () { if (t0) return; if (!sent) { sent = true; if (o.fin) o.fin(); } B.forEach(function (b, i) { go(i, true); }); w.querySelectorAll('.owh,.ows3,.owu').forEach(function (x) { x.remove(); }); done(); }, Math.max(0, rest(0)));
     function go(i, still) {
       var b = B[i]; if (off || b.dataset.g) return; b.dataset.g = 1; last = Date.now(); left--; next(); face(b, 'joy'); b.classList.add('up');
       var seat = function () { b.classList.add('sit'); b.classList.remove('up'); b.style.bottom = R.y + (R.end === 'sleep' && /sleep/.test(L[i].sleep || '') ? 9 : 0) + '%'; face(b, R.end);   /* 伏せて眠る絵は低いので、ふとんから顔が出る高さに */ if (R.end === 'sleep') { b.classList.add('slp'); s.appendChild(el('<div class="oww" style="left:' + (R.x[i] + 5) + '%;bottom:' + (R.y + 22) + '%;animation-delay:-' + i * 0.7 + 's"><img src="' + ob('zz') + '" alt=""></div>')); } if (!left) at(still ? done : touch, still ? 0 : 900); };

@@ -166,7 +166,7 @@
     var v = b.querySelector('.yrv'); if (v) v.addEventListener('click', function () { say(heya ? heya.words() : bye()); }); b.querySelector('.yra').addEventListener('click', function () { X.adult(); }); return b;
   }
   function tip() { return !!(O && O.tip && O.tip()); }   // 早く寝た次の日は少し強い（neru.js）。寝る前のここで伝える
-  function bye() { if (kind === 'waku') return 'おやすみの じかんだよ。つぎは、' + clk(shown) + 'から、あそべるよ。'; return 'よるに なったよ。きょうは おしまい。また あした、あそぼうね。' + (tsu() ? 'おうちの つづきは、あした つくろうね。' : '') + (tip() ? 'はやく ねると、あしたは すこし つよく なれるよ。' : '') + (O && O.tree && O.tree() ? 'ねている あいだに、ほしの みが そだつよ。' : ''); }
+  function bye() { if (kind === 'waku') return 'おやすみの じかんだよ。つぎは、' + clk(shown) + 'から、あそべるよ。' + (tsu() ? 'おうちの つづきは、' + (/あした/.test(clk(shown)) ? 'あした' : 'あとで') + ' つくろうね。' : ''); return 'よるに なったよ。きょうは おしまい。また あした、あそぼうね。' + (tsu() ? 'おうちの つづきは、あした つくろうね。' : '') + (tip() ? 'はやく ねると、あしたは すこし つよく なれるよ。' : '') + (O && O.tree && O.tree() ? 'ねている あいだに、ほしの みが そだつよ。' : ''); }
   function close() { part(); if (box) box.remove(); box = null; var f = shut; shut = null; if (f) try { f(); } catch (e) { console.error(e); } }
   function show(anim) {
     var s = st(); close(); kind = s.why || 'yoru'; shown = s.next; if (!on) day = Math.floor((now() + JST) / DAY); on = true;
@@ -266,6 +266,7 @@
   X.again = function () { if (on && kind === 'waku') show(false); };           // 昼間の枠の外の画面を、後から読みこんだ部品（rimocon.js・ki.js）の絵に替える
   X.say = say;                                                                // out の画面から声を出す時は、これを使う（夜の画面の間、yomi.js はほかの声を止めている）
   X.nokori = function () { var l = st().left; return on || free() || l > 60 * MIN ? 0 : l > 0 ? l : -1; };   // 終わりの1時間前から、残り（ms）。上の赤い時計（rimocon.js）が使う。それより前・夜・止めない時は 0。過ぎて、切れ目を待つ間は -1
+  X.then = function () { var s = st(); return s.why || s.then; };                 // 今度（か今）止まるのは、夜（'yoru'）か昼の枠の終わり（'waku'）か
   X.heya = function () { return !!heya; };                                    // おしまいの部屋が出ているか（on も true）
   X.on = function () { return on; };                                          // 夜の画面が出ているか（clock.js が音を止めるのにも使う）
   X.late = function () { return !free() && st().left <= K.soon[1] * MIN; };    // 新しい遊びを始めない時間か
