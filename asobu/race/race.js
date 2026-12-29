@@ -249,11 +249,11 @@
     // やり直しの問題は again が 2（1回目）・3（2回目）・4（最後のやさしい問題）。何回目かは log から分かるので、途中で閉じても続く。コインは、これまでどおり1回目の正解だけ
     var PASS = opt.pass == null ? 2 : +opt.pass, REDO = opt.redo == null ? 2 : +opt.redo;
     function redo(l, solo) {
-      var by = [], m = 0, top = REDO + (solo && opt.box && !small ? 1 : 0), q0, q; l.forEach(function (x) { (by[x.at] = by[x.at] || []).push(x); if (+x.again > 1) m = Math.max(m, +x.again - 1); });
+      var by = [], m = 0, top = REDO + (solo && opt.box && !small && l.some(function (x) { return x.q.sub === 'pk'; }) ? 1 : 0), q0, q; l.forEach(function (x) { (by[x.at] = by[x.at] || []).push(x); if (+x.again > 1) m = Math.max(m, +x.again - 1); });
       by = by.filter(Boolean); var ng = by.filter(function (b) { return !b.some(function (x) { return x.ok; }); }), ok = by.length - ng.length, left = m ? ng.filter(function (b) { return !b.some(function (x) { return +x.again === m + 1; }); }) : [], first = !left.length;
       if (first) { if (!ng.length || ok >= PASS || m >= top) return null; m++; left = ng; } q0 = left[0][0].q; try { q = solo && opt.again ? opt.again(q0, m, m > REDO) : null; } catch (e) {} return { q: q && q.c && q.c.length > 1 ? q : turn(q0), from: q0, last: m > REDO, at: left[0][0].at, again: m + 1, first: first, need: PASS - ok };
     }
-    function turn(q) { var o = Object.assign({}, q), k = q.c.map(function (c, i) { return i; }), i, j, t; for (i = k.length - 1; i > 0; i--) { j = Math.floor(Math.random() * (i + 1)); t = k[i]; k[i] = k[j]; k[j] = t; } ['c', 'cf', 'hows'].forEach(function (n) { if (Array.isArray(q[n]) && q[n].length === k.length) o[n] = k.map(function (z) { return q[n][z]; }); }); return o; }
+    function turn(q) { var o = Object.assign({}, q), k = q.c.map(function (c, i) { return i; }), i, j, t; for (i = k.length - 1; i > 0; i--) { j = Math.floor(Math.random() * (i + 1)); t = k[i]; k[i] = k[j]; k[j] = t; } ['c', 'cf', 'hows'].forEach(function (n) { if (Array.isArray(q[n]) && q[n].length === k.length) o[n] = k.map(function (z) { return q[n][z]; }); }); if (q.x && Array.isArray(q.x.op) && q.x.op.length === k.length) o.x = Object.assign({}, q.x, { op: k.map(function (z) { return q.x.op[z]; }) }); return o; }   // 絵の札（x.op）も、答え（c）と同じ順に
     // 手書きの計算が要るのに、まだ書いていない（本人 2026-12-28「手書きしていない場合は無効に」）。見分けとメモは呼ぶ側（opt.kaku）。まちがいには数えない。1台を分ける対戦は、メモを出す所が無いので使わない
     function wants(q) { try { return !small && !!(opt.kaku && opt.kaku(q)); } catch (e) { return false; } }
     // ---- 読んでから答える（12-28 のお子さんの記録：走る前の問題を、読まずに約1秒で押して通りぬけていた）----
@@ -280,8 +280,10 @@
     function away(o, stay) { o.remove(); sure(function () { hold(); now = null; back = false; gen++; home(); }, function () { off(); el.appendChild(o); stay(); }, true); }
     // old：前の snap() の log（ページを読み直したあとの続き）。答えた分は数えたまま、次の問題から始める
     function ask(old, q0) {
+      if (!old && opt.old) try { opt.old(); } catch (e) {}   // 前の日に続けなかった分は、上書きする前に渡す（日をまたいで開いたままだった時）
       var my = gen, n = 0, re = [], used = {}, K = old ? null : kept(); if (K) { old = K.log; q0 = K.now; } log = []; lit = []; now = null; paid = false; mode = 'ask'; want1 = share(Array.isArray(old) ? old : []);
       (Array.isArray(old) ? old : []).forEach(function (x) { log.push(x); lit[x.at] = x.ok; used[qid(x.q)] = 1; if (!x.again) { n = x.at + 1; if (!x.ok) re.push({ q: x.q, at: x.at }); } else re = re.filter(function (r) { return r.at !== x.at; }); });
+      if (q0 && q0.again === true) q0 = null;   // ?r=42 までの、3問のころの出し直しの続き
       if (q0 && q0.again) { re = re.filter(function (r) { return r.at !== q0.at; }); show(q0.q, q0.at, q0.again, q0.w); } else if (q0) { used[qid(q0.q)] = 1; n = q0.at + 1; show(q0.q, q0.at, false, q0.w); } else next();
       function next() { var q = null, at = n, i; if (n < ASKS) { for (i = 0; i < 12 && (!q || used[qid(q)]); i++) q = kind(at) === 'kata' && shape() || quiz(kind(at)) || q; if (!q) { lit = null; return go(); } used[qid(q)] = 1; n++; return show(q, at, false); } if (re.length && log.length < MOST) { i = re.shift(); return show(i.q, i.at, true); } var r = redo(log, true); if (r) return r.first ? more(r) : show(r.q, r.at, r.again, 0, r.from); all(); }
       // 問題のあいだの画面には、どれにも出口を付ける。1人の時は「もどる」（答えた分は残る）、2台の対戦は「対戦をやめる」
@@ -292,13 +294,15 @@
       // 紙の問題は、冒険と同じ問題の画面で解く（opt.box。数字を入れる・漢字を書く・ヒント・メモ・後回し は 全部そちらの決まり）。ここは、何問目か・合ったか・もどった時の続き だけを持つ
       // w＝もう1回まちがえた後（続きで合っても 1回目の正解にはしない）、from＝やり直しの時の もとの問題（先に考え方を見せる）
       function box(q, at, again, w, from) {
-        var t0 = Date.now(), mine; off(); mine = bx = opt.box({ q: q, again: +again || 0, w: !!w, from: from, duo: !!(vs && vs.on), at: at, need: PASS, marks: [0, 1, 2, 3].map(function (i) { return lit[i] === true ? 1 : lit[i] === false ? 2 : 0; }),
-          miss: function () { if (now) { now.w = 1; hold(); } }, swap: function (q2) { q = q2; now = { q: q, at: at, again: again }; hold(); } });
+        var t0 = Date.now(), mine, ok = null; off();
+        // 答えが決まった その時に残す（「正解！」を見せている間に更新しても、同じ問題をもう一度数えないように）
+        function commit(v) { if (ok != null || bx !== mine || dead || my !== gen) return; ok = !!v; lit[at] = ok; now = null; log.push({ at: at, q: q, ok: ok, pick: null, again: again }); hold(); if (opt.onAnswer) try { opt.onAnswer(q, ok && !again, { again: again, ok: ok, box: true, sec: Math.round((Date.now() - t0) / 1000) }); } catch (e) {} }
+        mine = bx = opt.box({ q: q, again: +again || 0, w: !!w, from: from, duo: !!(vs && vs.on), at: at, need: PASS, marks: [0, 1, 2, 3].map(function (i) { return lit[i] === true ? 1 : lit[i] === false ? 2 : 0; }),
+          done: commit, miss: function () { if (now) { now.w = 1; hold(); } }, swap: function (q2) { q = q2; now = { q: q, at: at, again: again }; hold(); } });
         mine.then(function (x) {
-          if (bx !== mine || dead || my !== gen || mode !== 'ask') return; bx = null;
+          if (bx !== mine || dead || my !== gen || mode !== 'ask') return; if (x) commit(x.ok); bx = null;
           if (!x) { if (!(vs && vs.on)) { now = null; gen++; return home(); } var o = ov('<div class="rc-pn rc-ask"><h2>対戦《たいせん》をやめる？</h2><p class="rc-hint">やめると、相手《あいて》とのつながりが切《き》れるよ</p><div class="rc-c"><button data-yes>やめる</button><button class="go">つづける</button></div></div>', 'mid ask'); mark(o.querySelector('.go')); o.querySelector('[data-yes]').onclick = function () { vs.quit(); }; o.querySelector('.go').onclick = function () { show(q, at, again, now && now.w); }; return; }
-          var ok = !!x.ok, p; lit[at] = ok; now = null; log.push({ at: at, q: q, ok: ok, pick: null, again: again }); hold();
-          if (opt.onAnswer) try { opt.onAnswer(q, ok && !again, { again: again, ok: ok, box: true, sec: Math.round((Date.now() - t0) / 1000) }); } catch (e) {}
+          var p;
           if (!ok) return next(); p = ov('<div class="rc-pn rc-ask">' + lamps(at) + '</div>', 'mid ask'); forward(p, log, function () { if (my === gen && mode === 'ask') next(); });
         }, function (e) { if (root.console) console.error(e); if (bx !== mine || dead || my !== gen) return; bx.close(); bx = null; opt.box = null; show(q, at, again, 0); });   // 箱が出せない時は、レースの画面で出す
       }
@@ -329,7 +333,7 @@
     // from から始める。走っていた途中なら、同じ門の光で スタート地点から（いきなり始まらないように、ボタンを1つはさむ）
     function resumeFrom(f) {
       var F0 = f.S || {}; if (COURSES.some(function (c) { return c[0] === F0.course; })) S.course = F0.course; if (LEVELS[F0.level]) S.level = F0.level; if (F0.assist in [0, 1, 2]) S.assist = +F0.assist; if (F0.auto != null) S.auto = +F0.auto; want = f.want && cupOf(f.want) ? f.want : null; if (f.cup && want === f.cup.id && Array.isArray(f.cup.ids) && f.cup.pts && f.cup.log) { cup = f.cup; if (okWho(cup.ids[0])) S.who = cup.ids[0]; } if (FORM.some(function (x) { return x[0] === F0.form; })) S.form = F0.form; var l = (f.log || []).filter(function (x) { return x && x.q && x.q.c && x.at >= 0 && x.at < ASKS; });
-      if (cup && !f.ask && !f.go) return cupNext(); if (!f.ask && !f.go) return menu(); engine(false); hud(false); prepare(); if (!f.go) return ask(l, f.q && f.q.c && f.at < ASKS ? { q: f.q, at: f.at, again: f.again || false, w: f.w } : null);
+      if (cup && !f.ask && !f.go) return cupNext(); if (!f.ask && !f.go) return menu(); engine(false); hud(false); prepare(); if (!f.go) { var K1 = kept(); if (K1) return ask(K1.log, K1.now); return ask(l, f.q && f.q.c && f.at < ASKS ? { q: f.q, at: f.at, again: f.again || false, w: f.w } : null); }   // store のほうが新しい（snap は2秒おきに取る物なので、最後の答えが入っていないことがある）
       mode = 'ask'; now = null; log = l; lit = l.length ? [] : null; l.forEach(function (x) { lit[x.at] = x.ok; }); want1 = share(l); var o = ov('<div class="rc-pn rc-ask"><h2>続《つづ》きから</h2><p class="rc-hint">スタートから走《はし》るよ</p><div class="rc-c"><button class="go">レースへ</button></div></div>', 'mid ask', function () { away(o, function () {}); }); back = true; o.querySelector('.go').onclick = function () { back = false; start(); };
     }
     var back = false;

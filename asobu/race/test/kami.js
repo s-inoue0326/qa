@@ -1,5 +1,5 @@
 // レースの前の紙の問題（race.js の opt.box）：冒険と同じ箱で、はじめから数字を入れる・メモの確認・2問合うまで・もどっても続き・外し続けても最後は通す
-//   node asobu/race/test/kami.js . [写真の置き場]    PART=1〜4 で1つだけ
+//   node asobu/race/test/kami.js . [写真の置き場]    PART=1〜5 で1つだけ
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright'), http = require('http'), fs = require('fs'), path = require('path'), R = path.resolve(process.argv[2] || '.'), OUT = process.argv[3];
 const TY = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' }, D = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10), N = D.slice(2).replace(/-/g, '');
 let ng = 0; const is = (n, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) ng++; console.log(ok ? 'ok' : 'NG', n, ok ? '' : JSON.stringify(a) + ' ← ' + JSON.stringify(b)); };
@@ -25,7 +25,7 @@ sv.once('listening', async () => {
         for (let i = 0; i < 80 && !await at(); i++) { await p.waitForTimeout(300); await p.evaluate(() => { if (document.querySelector('.rc')) return; const b = document.querySelector('.ov button') || document.querySelector('.talk'); if (b) b.click(); }); } await p.waitForTimeout(400);
       },
       go: async () => { await p.waitForSelector('.rc [data-go]'); await p.waitForTimeout(300); await p.evaluate(() => document.querySelector('.rc [data-go]').click()); },
-      q: async () => { await p.waitForSelector('.ov.qd [data-q],.ov.qd .kyp', { state: 'attached' }); await p.waitForTimeout(350); return X.tx('.ov.qd .qz'); },
+      q: async () => { await p.waitForFunction(() => { const z = document.querySelector('.ov.qd .qz'); return z && !/^(正解|できた)！/.test(z.textContent) && document.querySelector('.ov.qd [data-q],.ov.qd .kyp'); }); await p.waitForTimeout(350); return X.tx('.ov.qd .qz'); },
       ans: q => { const m = q.match(/(\d+) ＋ (\d+)/); return m ? String(+m[1] + +m[2]) : 'ほ' + KA[parseInt(q) - 1]; },
       put: async a => { if (!await p.locator('.ov.qd .kyp').count()) return p.locator('.ov.qd [data-q="' + a + '"]').click({ timeout: 3000 }); for (let i = 0; i < 5 && await p.evaluate(() => /\d/.test(document.querySelector('.ov.qd [data-f]').textContent)); i++) await p.locator('.ov.qd [data-y="消す"]').click(); for (const d of a.split('').concat('決定')) await p.locator('.ov.qd [data-y="' + d + '"]').click({ timeout: 3000 }); },
       one: async ok => {
@@ -53,6 +53,12 @@ sv.once('listening', async () => {
     }),
     () => part('ずっと外す', 390, 760, EH, '', async (p, X) => { await X.go(); for (let i = 0; i < 4; i++) await X.one(false); for (let r = 0; r < 3; r++) { await p.waitForSelector('.rc-ask h2'); if (r === 2) { is('最後はやさしい問題と言う', /やさしい/.test(await X.tx('.rc-ask .rc-hint')), true); await X.snap('最後'); } for (let i = 0; i < 4; i++) { if (!i) await X.again(); else await X.how(); await X.q(); if (r === 2 && !i) { is('2つから選ぶ', await p.locator('.ov.qd [data-q]').count(), 2); is('全部見える', await X.out(), []); await X.snap('やさしい'); } await X.one(false); } } is('いつまでも遊べない形にはしない', await X.race(), ['0000', true]); }),
     () => part('メモ・横向き', 915, 412, PK, '', async (p, X) => { await X.go(); const q = await X.q(); is('全部見える', await X.out(), []); await X.put(X.ans(q)); await p.waitForTimeout(500); is('丸が4つ見える', await p.evaluate(() => [].filter.call(document.querySelectorAll('.lk.mdlr i'), e => e.offsetWidth > 20).length), 4); is('書かずに答えても受け付けない', [await X.log(), /メモに/.test(await X.tx('.ov.qd .urg')), await p.locator('.mm.op').count()], [0, true, 1]); await X.snap('メモ'); }),
+    () => part('更新', 1080, 704, PK, 'v.opt.nokaku=true;', async (p, X) => {   // 「正解！」を見せている間・まちがえた直後に更新しても、記録は1回だけ
+      await X.go(); const q = await X.q(), a = X.ans(q); await X.put(a); await p.waitForFunction(() => Race.now.snap().log.length === 1, null, { polling: 30 }); await p.waitForTimeout(60); await X.enter(true); if (await p.locator('.rc [data-go]').count()) await X.go(); const q2 = await X.q(); is('正解の後に更新：次の問題へ', [q2 !== q, await X.md()], [true, 'on - - -']);
+      const st = () => p.evaluate(() => GameSave.load().then(s => Object.values(s.pack.st)[0])); is('記録は1回だけ', Object.values(await st()).filter(z => z.n).map(z => z.n), [1]);
+      await X.put('1'); await p.waitForTimeout(400); await X.enter(true); if (await p.locator('.rc [data-go]').count()) await X.go(); is('まちがえた後に更新：同じ問題', await X.q(), q2); await X.one(true); is('1回目の正解にしない', await p.evaluate(() => Race.now.snap().log.map(x => x.ok)), [true, false]);
+      await X.q(); await X.one(true); await X.one(true); await X.race(); const c = await X.coin(); await p.evaluate(() => { const b = [].find.call(document.querySelectorAll('button'), b => /ホーム/.test(b.textContent)); b.click(); }); await p.waitForTimeout(1500); console.log('走る途中でホーム：コイン', await X.coin() - c);
+    }),
     () => part('カップ', 810, 1010, PK, 'v.opt.nokaku=true;', async (p, X) => { await p.click('.rc [data-cs]'); await p.waitForTimeout(300); await p.click('.rc [data-u=hana]'); await p.waitForTimeout(300); await X.go(); await X.one(true); await X.one(true); await X.one(false); await X.one(true); const r = await X.race(); is('カップも4問', r, ['1101', true]); is('カップ戦', await p.evaluate(() => !!Race.now.snap().cup), true); })
   ];
   await Promise.all(L.filter((_, i) => !P || +P === i + 1).map(f => f())); await br.close(); sv.close(); console.log(ng ? 'NG ' + ng : 'OK'); process.exit(ng ? 1 : 0);
