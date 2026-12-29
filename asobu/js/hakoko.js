@@ -21,7 +21,7 @@
     // 主人公の前の 立てる所をさがし、そこへ まっすぐ走れる いちばん遠い所から始める
     function plan() {
       var f = look(), d0 = p.under(p.x, p.y + 0.1, p.z, 24), best = null; fly = d0 == null || p.y - d0 > 1.6;
-      (B.cam.aspect < 0.8 ? [0.42, -0.42, 0.3, -0.3] : [0.72, -0.72, 0.5, -0.5]).concat([0.95, -0.95, 1.25, -1.25, 1.7, -1.7]).forEach(function (a) {
+      (B.cam.aspect < 0.8 ? [0.68, -0.68, 0.5, -0.5] : [0.72, -0.72, 0.5, -0.5]).concat([0.95, -0.95, 1.25, -1.25, 1.7, -1.7]).forEach(function (a) {
         if (best && best.v > 3.5) return; var tx = p.x + Math.sin(f + a) * NEAR, tz = p.z + Math.cos(f + a) * NEAR, ty = floor(tx, tz, p.y); if (ty == null) return; v.set(tx, ty + 0.5, tz).project(B.cam); var pen = Math.abs(v.x) > 0.72 || v.z > 1 || hid(tx, ty + 0.6, tz) ? 7 : 0;   // 止まる所が 画面のはしに かくれない方を選ぶ
         var sg = a < 0 ? -1 : 1; [a * 0.6, a * 1.4, a, sg * 1.2, sg * 1.57, sg * 2].forEach(function (b) { var x = tx, z = tz, y = ty, n = 0, u; while (n < 9) { var nx = x + Math.sin(f + b) * 0.17, nz = z + Math.cos(f + b) * 0.17; u = floor(nx, nz, y); if (u == null || Math.hypot(nx - p.x, nz - p.z) < 1.2) break; x = nx; z = nz; y = u; n += 0.17; } if (!best || n - pen > best.v + 0.5) best = { v: n - pen, n: n, x: x, y: y, z: z, to: [tx, tz] }; });
       }); return best;
