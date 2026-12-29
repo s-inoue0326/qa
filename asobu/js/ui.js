@@ -1,7 +1,7 @@
 // 画面。ルールの計算は engine.js / core.js、絵の場所は data/art.json、話は data/town.json。ここには数字を書かない。
 (function () {
   'use strict';
-  var app = document.getElementById('app'), R, A, ART, DEX, KAN, WORDS, ALLK, KW, ALLW, C, s, T = Clock, V = '?v=141', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false, NM = [], OWN = '';   // NM＝名前の一覧、OWN＝この端末を使う子の記録（namae.js の own）
+  var app = document.getElementById('app'), R, A, ART, DEX, KAN, WORDS, ALLK, KW, ALLW, C, s, T = Clock, V = '?v=142', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false, NM = [], OWN = '';   // NM＝名前の一覧、OWN＝この端末を使う子の記録（namae.js の own）
   // 夜の終わり（yoru.js）。古い index.html のままで読まれていない時は、何もしない代わりを使う
   var Yoru = window.Yoru || { on: function () { return false; }, late: function () { return false; }, turn: function () { return null; }, start: function () {}, adult: function () {} };
   function el(html) { var d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
@@ -10,6 +10,8 @@
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function show(html) { scene++; Yomi.stop(); Bgm.hush(false); Pad.field = null; Pad.clear(); if (walk) { walk.stop(); walk = null; } if (dun) { dun.stop(); dun = null; } T.clear(); $$('.ov', document.body).forEach(function (o) { o.remove(); }); app.innerHTML = html; app.className = s && s.opt.still ? 'still' : ''; quit = null; var tl = /^<div class="scr title (ttl|fine)/.test(html); if (s && !tl) delete s.live; endBtn(!!(s && s.friend) && !tl); return scene; }
   function on(q, f, p) { $$(q, p).forEach(function (b) { b.addEventListener('click', function (e) { Sound.unlock(); Sound.play('tap'); f(b, e); }); }); }
+  // 数字・かなの入力ボタン（osu.js）。指が重なっても、少しずれても入る。決定だけは離した時
+  function push(q, f, p) { if (!window.Osu) return on(q, f, p); Osu.on($$(q, p), function (b) { Sound.unlock(); Sound.play('tap'); f(b); }, function (b) { return b.dataset.y === '決定' && !b.dataset.nx || b.dataset.kn === '決定'; }); }
   // 「もどる」（1つ前の画面へ）。どの画面でも右上の同じ所・同じ見た目。「おわる」はゲームを終わる時だけ
   var BKI = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 3 12l8 8v-5h10V9H11z"/></svg>もどる', BK = '<button id="bk" class="bkb">' + BKI + '</button>';
   // ---- 「ホーム」（家の絵）のボタン ---- どの画面でも（レースとゲームセンターの上でも）左上の同じ所に出し、はじめの画面へもどる。はじめの画面と、終わりの画面では出さない
@@ -782,7 +784,7 @@
     },
     race: async function (e, L, back) { if (!L && !await maeKami()) return;              // レース（race/ の部品）。問題に1回目で合った数だけコイン。back＝ゲームセンターの一覧から来た時、終わったら戻る所
       var d = s.race && s.race.d === today() ? s.race.n : 0, left = Math.max(0, e.perDay - d), lv0 = s.hero.lv; if (L) { if (!L.sn) L.got = Math.max(0, (L.got || 0) - raceSlot(function () { return true; })); payOld(e, L); } if (!L || !L.sn) raceOld(e); if (!L && !back && await ask('レースに出る？<div class="sub">走る前に' + (hwOn() && kamiAny(true) ? '宿題を' : '') + (s.small ? 3 : 4) + '問。1回目で正解すると、1問 ' + coins(e.coin) + '<br>' + (left ? 'コインは今日あと' + left + '回' : '今日のコインは終わり（練習はできる）') + '</div>', ['出る', 'やめる'])) return;
-      if (!window.Race) { toast('準備中…'); await new Promise(function (ok, ng) { var x = document.createElement('script'); x.src = 'race/race.js?r=37'; x.onload = ok; x.onerror = function () { x.remove(); ng(new Error('race')); }; document.head.appendChild(x); }).catch(function () {}); if (!window.Race) return ask('レースを読みこめませんでした。<br>もう一度試してください。', ['わかった']); }
+      if (!window.Race) { toast('準備中…'); await new Promise(function (ok, ng) { var x = document.createElement('script'); x.src = 'race/race.js?r=38'; x.onload = ok; x.onerror = function () { x.remove(); ng(new Error('race')); }; document.head.appendChild(x); }).catch(function () {}); if (!window.Race) return ask('レースを読みこめませんでした。<br>もう一度試してください。', ['わかった']); }
       if (!L && kamiAny(true) && !kamiAny(false) && !await mae('レースが始まる')) return back ? field() : undefined;   // 紙が長い文ばかりで、レースの箱に入らない時
       function quiz(kind) { var hz = kamiAny(false, HR) || kamiAny(false); if (hz) { HR.push(hz.x.k); if (HR.length > 4) HR.shift(); hz.x.sub = 'pk'; hz.x.step = hz.id; return hz.x; } if (C.kamiOn(s)) return null; if (s.small) return rcSmall();    // 小さい子は、計算も字を読む問題も出さない
         if (kind === 'sub') { var bs = C.subOn(s), b = bs.length && bs[s.raceSub = ((s.raceSub || 0) + 1) % bs.length], y = b && C.subMake(s, b, Math.random, today(), function (x) { return QuizKyouka.plain(x.q).length <= 30 && x.c.every(function (c) { return QuizKyouka.plain(c).length <= 9; }); }); if (y) { y.x.sub = b; y.x.step = y.id; return y.x; } }   // ほかの教科を1問（出すことにした教科を順番に）
@@ -1698,7 +1700,7 @@
           if (k === '小') { i = SM.indexOf(c); if (i >= 0) v = v.slice(0, -1) + SM[i % 2 ? i - 1 : i + 1]; return; }
           Object.keys(MK).forEach(function (m) { i = MK[m][1].indexOf(c); if (i >= 0) base = MK[m][0][i]; }); i = SM.indexOf(base); if (i % 2 > 0) base = SM[i - 1]; i = MK[k][0].indexOf(base); if (i >= 0) v = v.slice(0, -1) + (MK[k][1][i] === c ? base : MK[k][1][i]);
         }
-        on('[data-kn]', function (b) {
+        push('[data-kn]', function (b) {
           if (cmd.classList.contains('hold')) return; var k = b.dataset.kn; if (k === '決定') return v && answer(KK.ok(v) ? x.a : v, b);
           if (k === '消す') v = v.slice(0, -1); else if ('゛゜小'.indexOf(k) >= 0) turn(k); else if (v.length < 9) v += k; Sound.play('tap'); draw();
         }, cmd); draw();
@@ -1710,14 +1712,14 @@
       }
       function keysOn() {
         var V = FM.slice(1).map(function () { return ''; }), at = 0, full = function (t) { return /^\d+(\.\d+)?$/.test(t); }, okb = function () { return $('[data-y="決定"]', cmd); };
-        function draw() { $$('[data-f]', cmd).forEach(function (b, i) { b.textContent = V[i] || '　'; b.classList.toggle('on', i === at); }); var g = okb(); g.disabled = !full(V[at]); g.textContent = V.some(function (t, i) { return i !== at && !full(t); }) ? '次' : '決定'; }
+        function draw() { $$('[data-f]', cmd).forEach(function (b, i) { b.textContent = V[i] || '　'; b.classList.toggle('on', i === at); }); var g = okb(); g.disabled = !full(V[at]); var nx = V.some(function (t, i) { return i !== at && !full(t); }); g.dataset.nx = nx ? '1' : ''; g.textContent = nx ? '次' : '決定'; }
         function press(k) {
           if (cmd.classList.contains('hold')) return;
           if (k === '決定') { if (!full(V[at])) return; var n = V.findIndex(function (t) { return !full(t); }); if (n >= 0) { at = n; return draw(); } return answer(Quiz.typed(FM, V), okb()); }
           if (k === '消す') V[at] = V[at].slice(0, -1); else if (V[at].length < 9 && !(k === '.' && (!V[at] || V[at].indexOf('.') >= 0))) V[at] = V[at] === '0' && k !== '.' ? k : V[at] + k;
           Sound.play('tap'); draw();
         }
-        on('[data-f]', function (b) { at = +b.dataset.f; draw(); }, cmd); on('[data-y]', function (b) { press(b.dataset.y); }, cmd); draw();
+        on('[data-f]', function (b) { at = +b.dataset.f; draw(); }, cmd); push('[data-y]', function (b) { press(b.dataset.y); }, cmd); draw();
         var box = $('.kyp', cmd);
         document.addEventListener('keydown', function kd(e) {     // キーボードでも入れられる
           if (!box.isConnected) return document.removeEventListener('keydown', kd); if (T.paused || document.querySelector('.ov:not(.qd)')) return;
