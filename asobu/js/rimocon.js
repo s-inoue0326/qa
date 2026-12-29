@@ -14,8 +14,8 @@
     var o = { stop: g.stop > t ? g.stop : 0, over: -1, left: 0, all: 0 }, e = g.end ? g.at || t : g.until || 0; if (!e || t >= morning(e)) return o;
     if (t >= e) o.over = t - e; else if (g.until) { o.left = e - t; o.all = Math.max(MIN, e - (g.from || t)); } return o;
   }
-  // 終わりに出す言葉。「ほいくえんの じゅんび」→「これから ほいくえんの じゅんびだよ」
-  function words(g) { var w = String(g.say || '').replace(/[<>&"'\n♪]/g, '').trim().slice(0, 20); return w ? 'これから ' + w + (/[だよねう！]$/.test(w) ? '' : 'だよ') : 'きょうは おしまいだよ'; }
+  // 終わりに出す言葉。「ほいくえんの じゅんび」→「これから ほいくえんの じゅんびだよ」。空欄は「おしまいだよ」だけ（昼に1回 終わるだけの時もあるので、「きょうは」は付けない）
+  function words(g) { var w = String(g.say || '').replace(/[<>&"'\n♪]/g, '').trim().slice(0, 20); return w ? 'これから ' + w + (/[だよねう！]$/.test(w) ? '' : 'だよ') : 'おしまいだよ'; }
   function kind(w) { return /ごはん|ご飯|おやつ|ひるめし|夕食|朝食/.test(w) ? 'gohan' : /ふろ|風呂/.test(w) ? 'furo' : /ねる|寝|ふとん/.test(w) ? 'neru' : /じゅんび|準備|えん|園|がっこう|学校|でかけ|出かけ/.test(w) ? 'kaban' : 'ie'; }
   // 赤い所の形（12時の所から、時計回りに減る）。p＝残りの割合
   function pie(p) { if (p >= 0.999) return 'M50 10a40 40 0 1 1-.01 0z'; if (p <= 0) return ''; var a = 2 * Math.PI * p; return 'M50 50V10A40 40 0 ' + (p > 0.5 ? 1 : 0) + ' 0 ' + (50 - 40 * Math.sin(a)).toFixed(2) + ' ' + (50 - 40 * Math.cos(a)).toFixed(2) + 'z'; }

@@ -37,7 +37,7 @@
   function kids() { var t = NOW(); return O.kids().map(function (k) { return fresh(k, t); }); }
   function pick() { var l = kids(); return sel === 'all' ? l : l.filter(function (k) { return k.key === sel; }); }
   function same(l, f) { var v = l.length ? f(l[0].sig || {}) : undefined; return l.every(function (k) { return f(k.sig || {}) === v; }) ? v : undefined; }
-  // お子さんごとの覚え書き（この端末の中だけ）：m＝終わる時間のボタンの分数、w＝終わったら出す言葉、p＝終わった後もピアノは開ける。みんなで決めた物は all、1人だけ変えた物はその端末の番号の所
+  // お子さんごとの覚え書き（この端末の中だけ）：m＝終わる時間のボタンの分数、w＝終わったら出す言葉（''＝空欄。「おしまいだよ」だけになる）、p＝終わった後もピアノは開ける。みんなで決めた物は all、1人だけ変えた物はその端末の番号の所
   function cfg() { try { var o = JSON.parse(localStorage.getItem(CF)); return o && o.all ? o : { all: {} }; } catch (e) { return { all: {} }; } }
   function val(k, f) { var c = cfg(), x = c[k] && f in c[k] ? c[k][f] : c.all[f]; return x !== undefined ? x : f === 'm' ? MIN : f === 'w' ? mem().w : 0; }
   function keep(f, v) { var c = cfg(); if (sel === 'all') { Object.keys(c).forEach(function (k) { delete c[k][f]; }); c.all[f] = v; } else { c[sel] = c[sel] || {}; c[sel][f] = v; } try { localStorage.setItem(CF, JSON.stringify(c)); } catch (e) { } if (O.keep) { var x = {}; x[f] = v; O.keep(pick().map(function (k) { return k.key; }), x); } }
@@ -80,10 +80,10 @@
       + (!O.shi || !O.shi() ? '' : '<div class="r3 sh">' + SHI.map(function (s) { return tile('', 'data-h="' + s[0] + '"', I[s[0]], s[1], 'h' + s[0]); }).join('') + '</div>')
       + (end ? tile('wide go', 'data-x="back"', I.go, 'やっぱり続ける', 'xback', to) : tile('wide end', 'data-x="end"', I.end, 'おしまい', 'xend', to))
       + '<ul class="rs" role="status">' + l.map(function (k) { var z = state(k, t); return '<li class="' + z.c + '"><b>' + esc(k.label) + '</b><span>' + z.s + '</span></li>'; }).join('') + '</ul>');
-    put(1, '<div class="mn" role="group" aria-label="設定">' + [['w', I.waku, '時間帯'], ['t', I.word, '言葉'], ['v', vol === 'off' ? I.v0 : vol === 'low' ? I.v1 : I.v2, '音'], ['km', I.kami, '宿題'], ['sh', I.machi, '街']].filter(function (m) { return m[0] !== 'sh' || !O.town || O.town(); }).concat(O.fix && O.fix() ? [['na', I.na, '名前']] : []).map(function (m) { return '<button data-o="' + m[0] + '" aria-expanded="' + (menu === m[0]) + '">' + m[1] + '<small>' + m[2] + '</small></button>'; }).join('') + '</div>');
+    put(1, '<div class="mn" role="group" aria-label="設定">' + [['w', I.waku, '時間帯'], ['t', I.word, '言葉'], ['v', vol === 'off' ? I.v0 : vol === 'low' ? I.v1 : I.v2, '音'], ['km', I.kami, '宿題'], ['sh', I.machi, '習慣']].filter(function (m) { return m[0] !== 'sh' || !O.town || O.town(); }).concat(O.fix && O.fix() ? [['na', I.na, '名前']] : []).map(function (m) { return '<button data-o="' + m[0] + '" aria-expanded="' + (menu === m[0]) + '">' + m[1] + '<small>' + m[2] + '</small></button>'; }).join('') + '</div>');
     var W = wk === undefined ? null : JSON.parse(wk), tds = '<select data-y="ytoday" aria-label="今日だけの終わりの時刻">' + (yt === undefined ? '<option value="">ばらばら</option>' : '') + opt(0, '今日も同じ', yt) + END.map(function (m) { return opt(m, '今日だけ ' + mm(m) + 'まで', yt); }).join('') + '</select>', h = '';
     if (menu === 'v') h = '<div class="r3">' + [['off', 'v0', '消す'], ['low', 'v1', '小さい'], ['norm', 'v2', 'ふつう']].map(function (v) { return tile('', 'data-v="' + v[0] + '" aria-pressed="' + (vol === v[0]) + '"', I[v[1]], v[2], 'v' + v[0]); }).join('') + '</div>';
-    if (menu === 't') h = '<label class="wd"><span>終わったら出す言葉</span><select data-w aria-label="終わったら出す言葉">' + (w === undefined ? '<option value="">それぞれの言葉</option>' : '') + L.map(function (x) { return '<option' + (x === w ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '<option value="+">＋ 言葉を打つ</option></select></label>' + preview(l)
+    if (menu === 't') h = '<label class="wd"><span>終わったら出す言葉</span><select data-w aria-label="終わったら出す言葉">' + (w === undefined ? '<option value="">それぞれの言葉</option>' : '') + L.map(function (x) { return '<option' + (x === w ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '<option value="-"' + (w === '' ? ' selected' : '') + '>（空欄）</option><option value="+">＋ 言葉を打つ</option></select></label>' + preview(l)
       + '<button class="tg" data-t="p" role="switch" aria-checked="' + (p === undefined ? 'mixed' : !!p) + '"><i></i><span>終わった後も、ピアノは開ける</span></button>';
     if (menu === 'w') h = '<div class="rh"><b>遊べる時間</b><button data-e="w" aria-expanded="' + (edit === 'w') + '">' + (W === 0 ? '朝・昼・夕方に分ける' : '時刻を変える') + '</button></div>'
       + (W === null ? '<p class="fr"><span>お子さんごとに違います。名前を押すと見られます。</span></p>' : W ? '<p class="fr">' + frames(W) + '</p>' : '')
@@ -117,13 +117,13 @@
   }
   function pickd(e) {
     var x = e.target, v = x.value; if (x.dataset.y) { x.blur(); if (v !== '') go({ y: x.dataset.y, val: v }); return; } if (!('w' in x.dataset)) return;
-    x.blur(); if (v === '+') v = prompt('終わったら出す言葉（19字まで。名前は書かないでください）', ''); v = clean(v).slice(0, 19); if (v) { word(v); keep('w', v); } old = []; draw(); if (v && pick().some(function (k) { return k.sig && (k.sig.until || k.sig.end); })) go({ s: 1 });   // 時計が出た後に変えても、その言葉にする
+    x.blur(); if (v === '+') v = prompt('終わったら出す言葉（19字まで。名前は書かないでください）', ''); var no = v === '-'; v = no ? '' : clean(v).slice(0, 19); if (v) word(v); if (v || no) keep('w', v); old = []; draw(); if ((v || no) && pick().some(function (k) { return k.sig && (k.sig.until || k.sig.end); })) go({ s: 1 });   // 時計が出た後に変えても、その言葉にする
   }
   // 時刻は、決め終わって欄を離れた時に送る（回している途中では送らない）
   function left(e) { var x = e.target, v = x.type === 'time' && x.closest('.tm') && x.value, a; if (!v) return; a = clock(v, NOW()); x.value = ''; old = []; if (a) go({ at: a }); else if (O.say) O.say(v + ' は、もう過ぎています。'); setTimeout(draw, 0); }
   // 家族のスマホへ渡す・受け取る覚え書き
   function out(k) { return { m: val(k, 'm'), w: val(k, 'w'), p: val(k, 'p') }; }
-  function take(o) { var c = { all: {} }; Object.keys(o).forEach(function (k) { var x = o[k] || {}, r = c[k] = {}; if (Array.isArray(x.m) && x.m.length === 4 && x.m.every(function (m) { return m >= 1 && m <= 180; })) r.m = x.m; if (clean(x.w)) r.w = clean(x.w).slice(0, 19); r.p = x.p ? 1 : 0; }); try { localStorage.setItem(CF, JSON.stringify(c)); } catch (e) { } }
+  function take(o) { var c = { all: {} }; Object.keys(o).forEach(function (k) { var x = o[k] || {}, r = c[k] = {}; if (Array.isArray(x.m) && x.m.length === 4 && x.m.every(function (m) { return m >= 1 && m <= 180; })) r.m = x.m; if (typeof x.w === 'string') r.w = clean(x.w).slice(0, 19); r.p = x.p ? 1 : 0; }); try { localStorage.setItem(CF, JSON.stringify(c)); } catch (e) { } }
   // 家族のスマホとそろえる（onaji.js）。mine＝この端末で親が決めてある物だけ（初めの値は入れない）、put＝届いた物を入れる
   function mine(k) { var c = cfg(), o = {}; ['m', 'w', 'p'].forEach(function (f) { var x = c[k] && f in c[k] ? c[k][f] : c.all[f]; if (x !== undefined) o[f] = x; }); return o; }
   function put1(k, o) { var c = cfg(), x = c[k] = c[k] || {}, n = false; ['m', 'w', 'p'].forEach(function (f) { if (f in o && JSON.stringify(x[f]) !== JSON.stringify(o[f])) { x[f] = o[f]; n = true; } }); if (n) try { localStorage.setItem(CF, JSON.stringify(c)); } catch (e) { } }

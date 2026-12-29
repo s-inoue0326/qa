@@ -6,7 +6,7 @@ is('止める', R.view({ stop: t + M }, t).stop, t + M); is('止める時間が�
 is('残り', R.view({ until: t + 10 * M, from: t }, t + 4 * M), { stop: 0, over: -1, left: 6 * M, all: 10 * M });
 is('時間が来た', R.view({ until: t, from: t - M }, t + 5).over, 5); is('おしまい', R.view({ end: 1, at: t }, t + 7).over, 7);
 is('次の朝は消える', R.view({ until: t }, new Date(2026, 11, 29, 4, 0).getTime()).over, -1); is('夜中は残る', R.view({ until: t }, new Date(2026, 11, 29, 3, 59).getTime()).over > 0, true);
-is('言葉', R.words({ say: 'ほいくえんの じゅんび' }), 'これから ほいくえんの じゅんびだよ'); is('言葉なし', R.words({}), 'きょうは おしまいだよ'); is('だよ付き', R.words({ say: 'おふろだよ' }), 'これから おふろだよ'); is('印は消す', R.words({ say: '<b>ごはん' }), 'これから bごはんだよ');
+is('言葉', R.words({ say: 'ほいくえんの じゅんび' }), 'これから ほいくえんの じゅんびだよ'); is('言葉なし', R.words({}), 'おしまいだよ'); is('だよ付き', R.words({ say: 'おふろだよ' }), 'これから おふろだよ'); is('印は消す', R.words({ say: '<b>ごはん' }), 'これから bごはんだよ');
 is('絵', ['ほいくえんの じゅんび', 'ごはん', 'おふろ', 'ねる じかん', 'そうじ'].map(R.kind), ['kaban', 'gohan', 'furo', 'neru', 'ie']);
 is('半分', R.pie(0.5), 'M50 50V10A40 40 0 0 0 50.00 90.00z'); is('0', R.pie(0), '');
 // 親の側
