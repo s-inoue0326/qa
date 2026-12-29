@@ -68,7 +68,7 @@
     return {
       T: T,
       put: function (w) {
-        W = w; L = []; close(); shut = 0; w.q.hi = w.q.hi || {};
+        W = w; L = []; A.yoke = function () { return L; }; close(); shut = 0; w.q.hi = w.q.hi || {};
         Object.keys(T).forEach(function (k) {
           k = +k; var a = o.at(k), y = o.hy(a[0], a[1]), c = [[1, 0, 0.65, 0.6], [1, 1, 0.65, 0.5], [-1, 1, 0.35, 0.5], [-1, 0, 0.35, 0.6], [2, 0, 0.5, 0.5], [0, 2, 0.5, 0.5], [2, 1, 0.5, 0.5], [-2, 1, 0.5, 0.5]].filter(function (d) { var g = o.get(a[0] + d[0], a[1] + d[1]); return g && g !== o.C.BR && Math.abs(o.hy(a[0] + d[0], a[1] + d[1]) - y) < 2; })[0]; if (!c) return;
           var m = new T3.Mesh(o.geo(body(k)), X.mat), x = a[0] + c[0] + c[2], z = a[1] + c[1] + c[3], h = o.hy(a[0] + c[0], a[1] + c[1]); m.scale.setScalar(0.075); m.position.set(x, h, z); w.g.add(m); L[k] = { m: m, x: x, y: h, z: z, a: 0 };
