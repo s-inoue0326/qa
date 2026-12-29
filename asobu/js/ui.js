@@ -946,7 +946,6 @@
         },
         onLook: function () { kanban(me); },
         onEvent: function (e) { Sound.unlock(); Sound.play('tap'); act(function () { return Yoru.late() && /^(race|mini|tochi|cave|kaiwa)$/.test(e.kind) ? talk(Yoru.then() === 'waku' ? [['もうすぐ おやすみの 時間だよ。', 'また あとで あそぼうね。']] : s.small ? [['もう よるに なるよ。', 'また あした あそぼうね。']] : [['もうすぐ 夜だ。', 'また明日、遊ぼう。']]) : EV[e.kind](e); }); } });   // 夜の終わりの3分前からは、長い遊びを始めない
-      if (window.Mon && !s.seen.mon && town && FM.F.ev.some(function (e) { return e.kind === 'mini'; }) && s.seen.adv && !Yoru.late()) Mon.load(V).then(function (ok) { if (ok && me === scene && !run && !document.querySelector('.ov,.talk')) act(function () { return talk([[s.small ? 'あっ！ まちに おおきな' : 'あっ！ 町に 大きな', 'とびらが できたよ。'], ['きいろい やじるしの とびらに', 'ちかづいてみよう！']]); }); });   // はじめて見る時に1回だけ。中へ入ったら s.seen.mon
       nowAt = ''; kanban(me); naka().sign(walk, function () { return me === scene && walk; });
       var go = function (q) { return function () { if (!run && !T.paused) $(q).click(); }; };
       sticks(walk, { a: function () { if (!run && !walk.act()) toast('ここには何もない。'); }, b: function (v) { if (walk) walk.run(v || !!AU); }, x: go('#ov'), y: canEat() ? function () { if (!run && !T.paused) gohan(); } : go('#isl'), plus: go('#set') });
