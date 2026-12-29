@@ -17,7 +17,7 @@
   var CSS = '.tcq{position:fixed;inset:0;z-index:96;display:grid;place-items:center;padding:16px;background:rgba(20,14,40,.6);color:#2b2340;font:700 20px/1.6 "Hiragino Maru Gothic ProN","Hiragino Sans","BIZ UDPGothic","Noto Sans JP",system-ui,sans-serif;touch-action:manipulation}.tcq>div{width:100%;max-width:440px;box-sizing:border-box;padding:20px 18px;text-align:center;background:#fff8e6;border:4px solid #4a3a2a;border-radius:18px;box-shadow:0 8px 0 rgba(43,28,12,.35)}.tcq b{display:block;font-size:28px;line-height:1.3}.tcq p{margin:6px 0 16px}'
     + '.tcq span{display:flex;gap:12px;justify-content:center;align-items:center;flex-wrap:wrap}.tcq button{font:inherit;color:#12406b;background:#d7ecff;border:3px solid #12406b;border-radius:12px;min-height:52px;padding:4px 18px;box-shadow:0 4px 0 rgba(43,28,12,.5)}.tcq button.go{flex:1;min-width:170px;min-height:66px;font-size:26px;color:#fff;background:#ff8a1f;border-color:#7a3600;text-shadow:0 2px 0 #b85400}';
   function kiku() {
-    if (open) return open; if (!document.getElementById('tc-css')) { var s = document.createElement('style'); s.id = 'tc-css'; s.textContent = CSS; document.head.appendChild(s); }
+    if (open) return open; if (!document.getElementById('tcq-css')) { var s = document.createElement('style'); s.id = 'tcq-css'; s.textContent = CSS; document.head.appendChild(s); }
     var o = document.createElement('div'); o.className = 'tcq noruby novb'; o.setAttribute('role', 'dialog'); o.innerHTML = '<div><b>もどる？</b><p>つづきは のこるよ。</p><span><button data-tb>もどる</button><button class="go" data-tg>つづける</button></span></div>'; document.body.appendChild(o);
     if (root.Yomi && Yomi.ok() && Yomi.auto) Yomi.say('もどる？ つづきは のこるよ。');
     return open = new Promise(function (ok) {

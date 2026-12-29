@@ -28,7 +28,7 @@
   root.addEventListener('unhandledrejection', function (e) { err('Promise ' + (e.reason && (e.reason.stack || e.reason.message) || e.reason)); });
   var ce = console.error; console.error = function () { try { err([].map.call(arguments, function (a) { return a && a.message || a; }).join(' ')); } catch (e) {} return ce.apply(console, arguments); };
   D.addEventListener('pointerdown', function (e) {
-    var t = e.target, b = t && t.closest && t.closest('button,[role=button],canvas') || t; if (!t || t.closest && t.closest('.hkb,.hko')) return;
+    var t = e.target, b = t && t.closest && t.closest('button,[role=button],canvas') || t; if (!t || t.closest && t.closest('.hkn,.hko')) return;
     taps.push([Date.now(), Math.round(e.clientX), Math.round(e.clientY), b.tagName === 'CANVAS' ? 'canvas' : (b.id ? '#' + b.id + ' ' : '') + String(b.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 14)]); if (taps.length > 15) taps.shift();
   }, true);
 
@@ -48,7 +48,7 @@
     for (i = 0; i < a.length; i++) for (j = 0; j < a[i].children.length; j++) { a.push(a[i].children[j]); c.push(c[i].children[j]); }
     var off = [];
     for (i = 1; i < a.length; i++) {
-      e = a[i]; f = c[i]; if (/^(SCRIPT|VIDEO|AUDIO|IFRAME)$/.test(e.tagName) || e.matches('.hkb,.hko')) { off.push(f); continue; }
+      e = a[i]; f = c[i]; if (/^(SCRIPT|VIDEO|AUDIO|IFRAME)$/.test(e.tagName) || e.matches('.hkn,.hko')) { off.push(f); continue; }
       if (mv.has(e)) f.setAttribute('style', (e.getAttribute('style') || '') + ';' + mv.get(e)); if (e.scrollTop || e.scrollLeft) f.setAttribute('data-hk-s', e.scrollLeft + ',' + e.scrollTop);
       if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName)) f.setAttribute('value', e.type === 'password' ? '' : e.value);
       if (e.tagName === 'IMG' && /^blob:/.test(e.src)) { f.removeAttribute('src'); f.setAttribute('data-hk', 'photo'); }
@@ -97,7 +97,7 @@
   // ---- 画面 ----
   var FACE = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 6h32a5 5 0 0 1 5 5v19a5 5 0 0 1-5 5H25l-10 9v-9H8a5 5 0 0 1-5-5V11a5 5 0 0 1 5-5z" fill="#fff8e6" stroke="#4a3a2a" stroke-width="3" stroke-linejoin="round"/><path d="M24 12v11" stroke="#d6402b" stroke-width="5" stroke-linecap="round"/><circle cx="24" cy="29.500" r="2.900" fill="#d6402b"/></svg>';
   var MIC = '<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="23" y="7" width="18" height="32" rx="9" fill="#fff"/><path d="M14 30a18 18 0 0 0 36 0M32 48v9M22 57h20" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>', STOP = '<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="17" y="17" width="30" height="30" rx="5" fill="#fff"/></svg>', OK = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M14 34l13 13 24-29" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>', SEND = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 30 56 9 43 55 30 39z" fill="#fff"/></svg>';
-  var CSS = '.hkb{position:fixed;z-index:69;width:48px;height:48px;min-height:0;padding:5px;border:0;background:none;box-shadow:none;opacity:.95;touch-action:manipulation}.hkb:active{transform:none;box-shadow:none;opacity:1}.hkb svg{width:38px;height:38px;display:block}@media print{.hkb,.hko{display:none!important}}'
+  var CSS = '.hkn{position:fixed;z-index:69;width:48px;height:48px;min-height:0;padding:5px;border:0;background:none;box-shadow:none;opacity:.95;touch-action:manipulation}.hkn:active{transform:none;box-shadow:none;opacity:1}.hkn svg{width:38px;height:38px;display:block}@media print{.hkn,.hko{display:none!important}}'
     + '.hko.ov{position:fixed;inset:0;z-index:94;background:rgba(20,16,40,.86);display:flex;align-items:center;justify-content:center;padding:14px}.hkp{position:relative;width:min(440px,100%);max-height:100%;background:#fff8e6;border:4px solid #4a3a2a;border-radius:22px;padding:22px 18px 20px;text-align:center;color:#2b2340}.hkp p{margin:0;padding:0 44px;font-size:23px;line-height:1.5;font-weight:800}.hkp small{display:block;font-size:17px;line-height:1.5;margin-top:10px;min-height:1.5em}'
     + '.hkc{position:relative;width:164px;height:164px;margin:16px auto 0}.hkc>svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);pointer-events:none}.hkc button,.hkc .hkm{position:absolute;inset:14px;width:auto;min-height:0;padding:0;border-radius:50%;border:4px solid #4a3a2a;background:#ff8a1f;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 0 rgba(43,28,12,.55)}.hkc button svg,.hkc .hkm svg{width:74px;height:74px}.hkc.rec button{background:#d6402b}.hkc .hkm{background:#2f9e57;box-shadow:none}.hkc .hkm.w{background:#7c8aa0}.hkx{position:absolute;right:10px;top:10px;width:52px;height:52px;min-height:0;padding:0;border-radius:50%;font-size:24px;line-height:1}'
     + '.hkc.rec:before{content:"";position:absolute;inset:14px;border-radius:50%;background:#d6402b;opacity:.35;animation:hkr 1.3s ease-out infinite}@keyframes hkr{to{transform:scale(1.32);opacity:0}}.still .hkc.rec:before{animation:none}@media(prefers-reduced-motion:reduce){.hkc.rec:before{animation:none}}@media(max-height:480px){.hkp{padding:12px 18px;display:grid;grid-template-columns:auto 1fr;column-gap:20px;align-items:center;width:min(600px,100%)}.hkp .hkc{grid-row:1/3;margin:0}.hkp p{align-self:end;padding:0 54px 0 0}.hkp small{align-self:start}}';
@@ -132,7 +132,7 @@
   function boxes() { var W0 = root.innerWidth, H0 = root.innerHeight, l = []; D.querySelectorAll(HIT).forEach(function (e) { if (e === btn || e.closest('.hko')) return; var r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.right < 0 || r.bottom < 0 || r.left > W0 || r.top > H0) return; var c = getComputedStyle(e); if (c.visibility === 'hidden' || c.display === 'none') return; l.push([r.left, r.top, r.right, r.bottom]); }); return l; }
   // その場所の下に、字が無いか（いちばん上に見えている物だけを見る）
   function clean(c) {
-    for (var i = 0; i < 9; i++) { var x = c[0] + 6 + (i % 3) * 18, y = c[1] + 6 + Math.floor(i / 3) * 18, l = D.elementsFromPoint(x, y).filter(function (e) { return e !== btn && !e.closest('.hkb'); }), e = l[0]; if (!e || e.tagName === 'CANVAS') continue;
+    for (var i = 0; i < 9; i++) { var x = c[0] + 6 + (i % 3) * 18, y = c[1] + 6 + Math.floor(i / 3) * 18, l = D.elementsFromPoint(x, y).filter(function (e) { return e !== btn && !e.closest('.hkn'); }), e = l[0]; if (!e || e.tagName === 'CANVAS') continue;
       for (var n = e.firstChild; n; n = n.nextSibling) if (n.nodeType === 3 && n.nodeValue.trim()) { var g = D.createRange(); g.selectNodeContents(n); if ([].some.call(g.getClientRects(), function (q) { return q.left < c[0] + 48 && q.right > c[0] && q.top < c[1] + 48 && q.bottom > c[1]; })) return false; } } return true;
   }
   var was = '';
@@ -149,10 +149,10 @@
     O = o; (async function look(n) {
       H = root.Hikae || null; var c = null; try { c = H && await H.cred(); } catch (e) {} if (!c) { if (n) setTimeout(function () { look(n - 1); }, 2000); return; }   // つないだ端末だけ
       try { NM = await o.names(); if (!Array.isArray(NM)) NM = null; } catch (e) { NM = null; } if (!NM) return;   // 名前を伏せられない時は、送らない
-      D.head.appendChild(el('<style>' + CSS + '</style>')); btn = el('<button type="button" class="hkb noic novb" aria-label="こまった ことを しらせる" hidden>' + FACE + '</button>'); D.body.appendChild(btn);
+      D.head.appendChild(el('<style>' + CSS + '</style>')); btn = el('<button type="button" class="hkn noic novb" aria-label="こまった ことを しらせる" hidden>' + FACE + '</button>'); D.body.appendChild(btn);
       // うっかり防止：小さいボタンの上で押して、ほとんど動かさずに離した時だけ。直前に書いていた・別の指がのっている時は開かない
-      var d = null, last = 0, on = {}; D.addEventListener('pointerdown', function (e) { on[e.pointerId] = 1; if (e.target.closest && e.target.closest('.hkb')) d = { x: e.clientX, y: e.clientY, ok: Object.keys(on).length === 1 && Date.now() - last > 350 }; else d = null; }, true);
-      ['pointerup', 'pointercancel'].forEach(function (k) { D.addEventListener(k, function (e) { delete on[e.pointerId]; if (!(e.target.closest && e.target.closest('.hkb'))) last = Date.now(); }, true); });
+      var d = null, last = 0, on = {}; D.addEventListener('pointerdown', function (e) { on[e.pointerId] = 1; if (e.target.closest && e.target.closest('.hkn')) d = { x: e.clientX, y: e.clientY, ok: Object.keys(on).length === 1 && Date.now() - last > 350 }; else d = null; }, true);
+      ['pointerup', 'pointercancel'].forEach(function (k) { D.addEventListener(k, function (e) { delete on[e.pointerId]; if (!(e.target.closest && e.target.closest('.hkn'))) last = Date.now(); }, true); });
       btn.addEventListener('click', function (e) { e.stopPropagation(); var z = d; d = null; if (z && z.ok && Math.hypot(e.clientX - z.x, e.clientY - z.y) < 14) open(); });
       place(); setInterval(place, 500); root.addEventListener('resize', place); setTimeout(flush, 5000); setInterval(flush, 60000); root.addEventListener('online', flush);
     })(30);
