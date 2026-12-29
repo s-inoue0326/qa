@@ -37,7 +37,7 @@
     23: function (x) { ['#ff6b6b', '#ffa64d', '#ffe066', '#69cf6d', '#5fb4f5', '#a685e8'].forEach(function (c, i) { bevel(x, c, 0, i * 64 / 6, 64, 64 / 6, 0.7); }); },
     // 旅先の材料：大谷石＝うすい黄緑に、茶色い あなの はん点（本物の「みそ」）と こまかい つぶ。ゴム＝うすい あめ色の 板に、ななめの みぞ
     24: function (x, r) { bevel(x, '#d3d5b2', 0, 0, 64, 64, 0.38); specks(x, r, 34, ['#c9cca4', '#dee0c4', '#bfc49a', '#d9d9ba'], 2, 6); [[12, 14, 7, 4], [41, 25, 5, 5], [21, 44, 8, 4]].forEach(function (q) { x.fillStyle = '#b39c6a'; x.fillRect(q[0], q[1], q[2], q[3]); x.fillStyle = '#9a8152'; x.fillRect(q[0], q[1], q[2], 1.5); }); x.fillStyle = '#c2ae7e'; [[50, 11], [31, 9], [9, 33], [52, 47], [34, 34]].forEach(function (q) { x.fillRect(q[0], q[1], 3, 2.500); }); },
-    25: function (x) { bevel(x, '#f0cf96', 0, 0, 64, 64, 0.9); x.save(); x.beginPath(); x.rect(7, 7, 50, 50); x.clip(); x.lineWidth = 5; for (var i = -4; i < 9; i++) { x.strokeStyle = '#d9a765'; x.beginPath(); x.moveTo(i * 13, 64); x.lineTo(i * 13 + 32, 32); x.lineTo(i * 13, 0); x.stroke(); } x.restore(); x.fillStyle = 'rgba(255,255,255,.75)'; x.fillRect(10, 10, 16, 4); x.fillRect(10, 10, 4, 10); }
+    25: function (x) { bevel(x, '#f3d7a4', 0, 0, 64, 64, 0.9); x.lineJoin = 'round'; [['#a8452c', 13], ['#ff7d4d', 8]].forEach(function (q) { x.strokeStyle = q[0]; x.lineWidth = q[1]; [30, 48].forEach(function (y) { x.beginPath(); x.moveTo(15, y); x.lineTo(32, y - 15); x.lineTo(49, y); x.stroke(); }); }); x.fillStyle = 'rgba(255,255,255,.75)'; x.fillRect(8, 6, 14, 4); x.fillRect(6, 8, 4, 12); }
   };
   function atlas(T3) {
     var c = document.createElement('canvas'), t = document.createElement('canvas'), g; c.width = COLS * CELL; c.height = ROWS * CELL; t.width = t.height = IN; g = c.getContext('2d'); var x = t.getContext('2d');

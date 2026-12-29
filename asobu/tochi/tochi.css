@@ -110,7 +110,9 @@
 /* けずる（大谷石の形） */
 .tc-kz{position:absolute;left:50%;bottom:calc(156px + var(--d));transform:translateX(-50%);display:flex;gap:7px;padding:8px;background:rgba(43,35,64,.86);border-radius:18px;z-index:3}.tc.town .tc-kz{display:none}
 .tc .tc-kz button{width:74px;height:80px;display:grid;justify-items:center;align-content:center;font-size:14px;line-height:1.2;white-space:nowrap}.tc-kz canvas{width:52px;height:52px;pointer-events:none}.tc-kz svg{width:40px;height:40px;margin:6px 0}
+@media(max-width:1000px) and (min-width:701px){.tc .tc-kz button{width:68px}}
 @media(max-width:700px){.tc-kz{left:auto;right:calc(6px + var(--r));transform:none;bottom:calc(150px + var(--d));gap:3px;padding:5px}.tc .tc-kz button{width:53px;height:68px;font-size:11.5px;letter-spacing:-.05em}.tc-kz canvas{width:40px;height:40px}.tc-kz svg{width:32px;height:32px}.tc:has(.tc-kz) .tc-cam{display:none}}
+@media(max-width:1000px) and (orientation:portrait){.tc.walk .tc-kz{left:50%;right:auto;transform:translateX(-50%);bottom:calc(334px + var(--d))}}   /* たて向きで歩く時は、左の輪・たたく・とぶの上に出す */
 /* 横の低い画面：数の答えが2行に割れないように（4つ以上は折り返して並べる） */
 @media (max-height:480px){.tc-ov .c:has(>:nth-child(4)):not(:has(.big)){flex-wrap:wrap}.tc-ov .c:has(>:nth-child(4)):not(:has(.big)) button{white-space:nowrap}}
 /* 棚のタブに「たたく」の下が重ならないように、少し上げる。どの場所でも同じ高さ */

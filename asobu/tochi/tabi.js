@@ -14,7 +14,7 @@
     var e = Math.min(x, 31 - x, 31 - z), n = z; if (e < 1 || n < 1) return 12; if (n < 3) return 11; if (e < 2) return 10; if (n < 5 && (x < 12 || x > 19)) return x < 6 || x > 25 ? 9 : 5 + (x + 1 >> 2) % 3; if (e < 3 && z < 26) return (z >> 2) % 2 ? 6 : 3; return 0;
   }
   LAND.tochigi = {
-    id: 'tochigi', n: '栃木県《とちぎけん》・大谷《おおや》', at: [15.5, B, 25.5, 0], back: [12.4, 24.6, 2.1], iro: '#e6dfb8', ore: 'oya', per: 20, n1: 6, gift: { k: 'oya', n: 10 }, cave: true, keep: true,
+    id: 'tochigi', n: '栃木県《とちぎけん》・大谷《おおや》', at: [15.5, B, 25.5, 0], back: [12.4, 24.6, 2.1], iro: '#e6dfb8', ore: 'oya', per: 8, n1: 6, gift: { k: 'oya', n: 4 }, cave: true, keep: true,
     HANASI: ['ここは 栃木県《とちぎけん》の 大谷《おおや》。<br>人《ひと》が 石《いし》を 切《き》って できた、<br>大《おお》きな 地下《ちか》の 部屋《へや》だよ。', '大谷石《おおやいし》は やわらかくて、<br>けずりやすい 石《いし》だよ。', '大谷石《おおやいし》は、石《いし》の くらや<br>へいに つかわれて きたよ。'],
     kaeru: true, oreAt: [[17, B + 1, 21], [10, B + 1, 21], [18, B + 1, 4], [20, B + 1, 9], [9, B + 1, 26], [1, B + 1, 10]],   // 石切り場の面。はじめの4つは 見えている。あとの2つは 色のちがう石の おくに かくれていて、ほると 光が出る
     KAKUSI: [[10, B + 1, 26], [2, B + 1, 10]],
@@ -40,7 +40,7 @@
   var TREE = []; for (var tz = 3; tz <= 19; tz += 4) for (var tx = 3; tx <= 28; tx += 5) if (!(tx > 12 && tx < 19 && (tz > 14 || tz > 6 && tz < 15))) TREE.push([tx, tz]); TREE.push([18, 22]);   // 家の所は 植えない。最後の1本は 着いた所の すぐ前
   function river(z) { return 24 + Math.round(Math.sin(z * 0.35) * 1.4); }
   LAND.tai = {
-    id: 'tai', n: 'タイ', at: [15.5, B, 26.5, 0], back: [12.4, 24.6, 2.1], iro: '#fffdf4', ore: 'gomu', per: 10, n1: 6, gift: { k: 'gomu', n: 5 }, cave: false, keep: true, HANASI: ['ゴムの 木《き》の みきに きずを つけると、<br>白《しろ》い しるが 出《で》るよ。', '白《しろ》い しるを かためると、<br>のびて はねる ゴムに なるよ。', 'タイは、ゴムの 木《き》から とれる ゴムを<br>世界《せかい》で いちばん 多《おお》く 作《つく》る 国《くに》だよ。'], sky: '#8fdcff', TREE: TREE,
+    id: 'tai', n: 'タイ', at: [15.5, B, 26.5, 0], back: [12.4, 24.6, 2.1], iro: '#fffdf4', ore: 'gomu', per: 4, n1: 6, gift: { k: 'gomu', n: 2 }, cave: false, keep: true, HANASI: ['ゴムの 木《き》の みきに きずを つけると、<br>白《しろ》い しるが 出《で》るよ。', '白《しろ》い しるを かためると、<br>のびて はねる ゴムに なるよ。', 'タイは、ゴムの 木《き》から とれる ゴムを<br>世界《せかい》で いちばん 多《おお》く 作《つく》る 国《くに》だよ。'], sky: '#8fdcff', TREE: TREE,
     kaeru: true, oreAt: [[18, 22], [8, 19], [23, 19], [3, 15], [28, 15], [8, 11]].map(function (p) { return [p[0], B + 1, p[1]]; }),   // ゴムの木のみき（手のとどく高さ。手前の2本は 着いた所から見える）
     tick: function (dt, ctx) { siru(this, dt, ctx); }, onOre: function (ctx, p) { this.go = { p: p, t: 0 }; if (this.o) this.o.got = this.o.got || 0.001; if (ctx.snd) ctx.snd('put'); }, close: function () { end(this); },
     fill: function (W, C) {
