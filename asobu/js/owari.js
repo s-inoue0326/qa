@@ -1,7 +1,7 @@
 // 終わり方（2026-12-29、本人依頼「急に終わらせると反発がある。徐々に終わるように、心の準備ができるように」「目で見て分かる方がいい」）。親のリモコン（rimocon.js）の終わりで使う
 // 1 夕焼け：終わりの10分前から、画面が少しずつ夕焼けの色になる（dusk。色をぬるのは yoru.js）
 // 2 呼びに来る：5分前と1分前に、仲間が下から顔を出して、次にする事を絵と声で言う（visit）。遊びは止めない。さわる所のじゃまもしない
-// 3 おしまいの場面：次にする事の部屋（ごはん・かばん・おふろ・ねる・おうち）で、仲間をさわって席に着かせる（lay）。自分の手で終わりにするため。さわらなくても、5秒ごとに1人ずつ自分で動く
+// 3 おしまいの場面：次にする事の部屋（ごはん・かばん・おふろ・ねる・おうち）で、仲間をさわって席に着かせる（lay）。自分の手で終わりにするため。さわらなくても、数秒ごとに1人ずつ自分で動く
 // 4 席が1つ空いていて「きみの ばん！」。動きは20秒で止まり、1分で暗くなる（見続けたくなる画面にしない）。強さ・コイン・「早く遊ばないと損」は付けない
 // 部屋の絵（img/owari/{部屋}_back.webp・_front.webp）は Blender。間に仲間の絵をはさむ。作り直しは img/owari/make.py
 (function (root) {
@@ -10,7 +10,7 @@
   // 残り left と、入れた長さ all（ms）から、夕焼けの濃さ 0〜0.45。5分だけ入れた時は、5分かけて濃くなる
   function dusk(left, all) { var d = Math.min(DUSK * MIN, all || DUSK * MIN); return left <= 0 ? 0.45 : left >= d ? 0 : +(0.45 * (1 - left / d)).toFixed(3); }
   // 呼びに来る番。入れてすぐ（はじめの1分）は、時計が大きく出ているので来ない。-1＝まだ
-  function turn(left, all) { for (var i = CALL.length - 1; i >= 0; i--) if (left > 0 && left <= CALL[i] * MIN && left > (CALL[i] - 1) * MIN + (i === CALL.length - 1 ? 15000 : 0)) return all - left >= (CALL[i] > 1 ? MIN : 30000) ? i : -1; return -1; }
+  function turn(left, all) { for (var i = CALL.length - 1; i >= 0; i--) if (left > (i ? 8000 : 2 * MIN) && left <= CALL[i] * MIN) return all - left >= (i ? 30000 : MIN) ? i : -1; return -1; }   // ほかのお知らせが出ている間は待って、閉じてから来る（rimocon.js の call）
   var X = { dusk: dusk, turn: turn };
   if (typeof module !== 'undefined') { module.exports = X; return; }
   root.Owari = X;
@@ -22,7 +22,7 @@
     gohan: { wall: '#fedfac', x: [12.5, 30.6, 69.4, 87.5], y: 32, my: [50, 57], end: 'joy', call: 'なかまを さわって、せきに よんであげて。', done: 'みんな、すわったよ。つぎは、きみの せきだよ。', big: 'きみの せき！' },
     kaban: { wall: '#daeaea', x: [12.5, 30.6, 69.4, 87.5], y: 20, my: [50, 40], end: 'joy', call: 'なかまを さわって、でかける じゅんびを させてあげて。', done: 'みんな、じゅんび できたよ。つぎは、きみの かばんだよ。', big: 'きみの かばん！' },
     furo: { wall: '#caece7', x: [12.5, 30.6, 69.4, 87.5], y: 33, my: [50, 55], end: 'joy', call: 'なかまを さわって、おふろに いれてあげて。', done: 'みんな、はいったよ。つぎは、きみの ばんだよ。', big: 'きみの ばん！' },
-    neru: { wall: '#3d4186', ink: '#fff', x: [12.5, 30.6, 69.4, 87.5], y: 30, my: [50, 48], end: 'sleep', call: 'なかまを さわって、ねかせてあげて。', done: 'みんな、ねたよ。つぎは、きみの おふとんだよ。', big: 'きみの おふとん！' },
+    neru: { wall: '#3d4186', ink: '#fff', x: [12.5, 30.6, 69.4, 87.5], y: 25, my: [50, 48], end: 'sleep', call: 'なかまを さわって、ねかせてあげて。', done: 'みんな、ねたよ。つぎは、きみの おふとんだよ。', big: 'きみの おふとん！' },
     ie: { wall: '#ffd692', x: [9, 23, 79, 92], y: 10, my: null, end: 'joy', call: 'なかまを さわって、ばいばい しよう。', done: 'みんな、またね。いっぱい あそんだね。', big: 'またね！' }
   };
   var FING = '<svg class="owf" viewBox="0 0 60 80" aria-hidden="true"><path d="M18 8a7 7 0 0 1 14 0v26l14 4q9 3 8 12l-3 16q-2 12-14 12H28q-8 0-12-7L5 52q-3-7 3-9 5-1 10 6z" fill="#f4c49a" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>';
@@ -33,7 +33,7 @@
     + '.owp.now::after{content:"";position:absolute;left:8%;right:8%;bottom:0;height:24%;border-radius:50%;border:5px solid #fff;box-shadow:0 0 0 4px #ff9d00,inset 0 0 0 3px #ff9d00;animation:owg 1.1s ease-in-out infinite}@keyframes owg{50%{transform:scale(1.14);opacity:.55}}.ow .owf{position:absolute;z-index:5;width:9%;margin-left:-2.500%;pointer-events:none;animation:owfi 1.1s ease-in-out infinite;filter:drop-shadow(0 3px 3px rgba(0,0,0,.35));transition:left .3s}@keyframes owfi{0%,100%{transform:translateY(26%)}50%{transform:none}}'
     + '.ow .owm{position:absolute;z-index:5;width:16%;margin-left:-8%;pointer-events:none;animation:owfi 1s ease-in-out infinite;filter:drop-shadow(0 3px 0 rgba(0,0,0,.3))}.ow .owy{position:absolute;z-index:4;width:30%;margin-left:-15%;pointer-events:none;animation:owg 1.6s ease-in-out infinite}.ow .oww{position:absolute;z-index:4;width:3%;color:#fff;font-weight:900;font-size:clamp(20px,4vw,44px);animation:owzz 3s ease-in-out infinite;pointer-events:none;text-shadow:0 2px 4px #1c2a6e}@keyframes owzz{0%{opacity:0;transform:none}40%{opacity:1}100%{opacity:0;transform:translate(60%,-120%)}}.ow.quiet *{animation:none!important}.ow.quiet .oww{opacity:1}.ow .owk{position:absolute;inset:0;z-index:7;background:#0b1526;opacity:0;pointer-events:none;transition:opacity 8s}.ow.dim .owk{opacity:.55}.ow.in{animation:owin 1.4s ease-out}@keyframes owin{from{opacity:0}}'
     // 呼びに来る仲間
-    + '#owv{position:fixed;z-index:97;left:50%;translate:-50% 0;bottom:0;width:max-content;max-width:96vw;display:flex;align-items:flex-end;pointer-events:none;animation:owvi 9s ease-in-out both}@keyframes owvi{0%,100%{transform:translateY(105%)}9%,91%{transform:none}}#owv>img{width:min(24vmin,200px);height:min(24vmin,200px);margin-bottom:-2vmin}#owv>div{display:flex;align-items:center;gap:12px;margin:0 0 min(9vmin,70px) -2vmin;padding:8px 20px 8px 12px;border-radius:26px;background:#fffdf5;border:4px solid #3a2a18;color:#3a2a18;font:900 clamp(20px,3.6vmin,32px)/1.35 "Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif}#owv svg{width:min(11vmin,84px);height:min(11vmin,84px);flex:none}@media print{.ow,#owv{display:none!important}}@media(prefers-reduced-motion:reduce){.ow *{animation:none!important}#owv{animation-timing-function:step-end}}';
+    + '#owv{position:fixed;z-index:97;left:50%;translate:-50% 0;bottom:0;width:max-content;max-width:96vw;display:flex;align-items:flex-end;pointer-events:none;animation:owvi 9s ease-in-out both}@keyframes owvi{0%,100%{transform:translateY(105%)}9%,91%{transform:none}}#owv>img{width:min(24vmin,200px);height:min(24vmin,200px);margin-bottom:-2vmin}#owv>div{display:flex;align-items:center;gap:12px;margin:0 0 min(9vmin,70px) -2vmin;padding:8px 20px 8px 12px;border-radius:26px;background:#fffdf5;border:4px solid #3a2a18;color:#3a2a18;font:900 clamp(20px,3.6vmin,32px)/1.35 "Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif}#owv.last>div{background:#ffd84d;font-size:clamp(23px,4.4vmin,40px)}#owv.last>img{animation:owj .7s ease-in-out infinite}@media(orientation:portrait){#owv{bottom:auto;top:max(9vh,96px);align-items:center;animation-name:owvt}#owv>div{margin-bottom:0}@keyframes owvt{0%,100%{transform:translateY(-150%);opacity:0}9%,91%{transform:none;opacity:1}}}#owv svg{width:min(11vmin,84px);height:min(11vmin,84px);flex:none}@media print{.ow,#owv{display:none!important}}@media(prefers-reduced-motion:reduce){.ow *{animation:none!important}#owv{animation-timing-function:step-end}}';
   function el(h) { var d = D.createElement('div'); d.innerHTML = h.trim(); return d.firstChild; }
   function style() { if (!D.getElementById('owcss')) { var c = D.createElement('style'); c.id = 'owcss'; c.textContent = css; D.head.appendChild(c); } }
   var P = function (n, a, b, c) { return { idle: a, joy: b, sleep: c, n: n }; }, G = '../game/b_pet_';
@@ -46,26 +46,27 @@
   X.lay = function (box, o) {
     style(); var R = ROOM[o.k] || ROOM.ie, L = X.pals(o.pal), left = L.length, busy = false, off = false, last = Date.now(), t0 = 0, T = [], at = function (f, ms) { T.push(setTimeout(function () { if (!off) f(); }, ms)); };
     var w = el('<div class="ow in" style="background:' + R.wall + '"><div class="owt"><p>' + o.w.replace(/[<>&]/g, '') + '</p></div><div class="ows"><img class="owb" src="' + X.pic(o.k, 'back') + '" alt=""><img class="owr" src="' + X.pic(o.k, 'front') + '" alt=""></div><div class="owk"></div></div>'), s = w.querySelector('.ows'); box.insertBefore(w, box.firstChild);
-    var B = L.map(function (p, i) { var b = el('<button class="owp noic' + (!!p.flip !== i > 1 ? ' fl' : '') + '" aria-label="なかま" style="left:' + [18, 38, 58, 77][i] + '%;bottom:1%">' + ['idle', 'joy', 'sleep'].map(function (k) { return p[k] ? '<img data-k="' + k + '" class="' + (k === 'idle' ? 'on' : '') + '" src="' + p[k] + '" alt="">' : ''; }).join('') + '</button>'); s.appendChild(b); b.addEventListener('pointerdown', function () { go(i); }); b.addEventListener('click', function () { go(i); }); return b; });
+    var auto = 0, said = 0; w.addEventListener('pointerdown', function () { var n = Date.now(); if (t0 && n - t0 > 4000 && n - said > 5000) { said = n; o.say(R.done); } });   // 着いた後にさわったら、声だけ（絵は変えない）
+    var B = L.map(function (p, i) { var b = el('<button class="owp noic' + (!!p.flip !== i > 1 ? ' fl' : '') + '" aria-label="なかま" style="left:' + [23, 42, 60, 78][i] + '%;bottom:1%">' + ['idle', 'joy', 'sleep'].map(function (k) { return p[k] ? '<img data-k="' + k + '" class="' + (k === 'idle' ? 'on' : '') + '" src="' + p[k] + '" alt="">' : ''; }).join('') + '</button>'); s.appendChild(b); b.addEventListener('pointerdown', function () { go(i); }); b.addEventListener('click', function () { go(i); }); return b; });
     function face(b, k) { var i = b.querySelector('[data-k=' + k + ']'); if (i) b.querySelectorAll('img').forEach(function (x) { x.classList.toggle('on', x === i); }); }
     var f = el(FING); s.appendChild(f);
-    function next() { var i = B.findIndex(function (b) { return !b.dataset.g; }); B.forEach(function (b, j) { b.classList.toggle('now', j === i); }); if (i < 0) f.remove(); else { f.style.left = parseFloat(B[i].style.left) + '%'; f.style.bottom = '-3%'; } return i; }
+    function next() { var i = B.findIndex(function (b) { return !b.dataset.g; }); B.forEach(function (b, j) { b.classList.toggle('now', j === i); }); if (i < 0) f.remove(); else { f.style.left = parseFloat(B[i].style.left) + 6 + '%'; f.style.bottom = '-3%'; } return i; }
     function go(i, still) {
       var b = B[i]; if (off || b.dataset.g) return; b.dataset.g = 1; last = Date.now(); left--; next(); face(b, 'joy'); b.classList.add('up');
-      var seat = function () { b.classList.add('sit'); b.classList.remove('up'); b.style.bottom = R.y + (R.end === 'sleep' && /sleep/.test(L[i].sleep || '') ? 8 : 0) + '%'; face(b, R.end);   /* 伏せて眠る絵は低いので、ふとんから顔が出る高さに */ if (R.end === 'sleep') { b.classList.add('slp'); s.appendChild(el('<div class="oww" style="left:' + (R.x[i] + 5) + '%;bottom:' + (R.y + 20) + '%;animation-delay:-' + i * 0.7 + 's">z</div>')); } if (!left) at(done, still ? 0 : 900); };
+      var seat = function () { b.classList.add('sit'); b.classList.remove('up'); b.style.bottom = R.y + (R.end === 'sleep' && /sleep/.test(L[i].sleep || '') ? 5 : 0) + '%'; face(b, R.end);   /* 伏せて眠る絵は低いので、ふとんから顔が出る高さに */ if (R.end === 'sleep') { b.classList.add('slp'); s.appendChild(el('<div class="oww" style="left:' + (R.x[i] + 5) + '%;bottom:' + (R.y + 20) + '%;animation-delay:-' + i * 0.7 + 's">z</div>')); } if (!left) at(done, still ? 0 : 900); };
       b.style.left = R.x[i] + '%'; if (still) return seat(); b.style.bottom = Math.max(R.y + 20, 34) + '%'; at(seat, 520); if (root.Sound && root.Sound.play) root.Sound.play('get');
     }
     function done() {
       if (t0) return; t0 = Date.now(); var t = w.querySelector('.owt'), p = t.firstChild; p.textContent = R.big; t.classList.add('owz');
       if (R.my) { s.appendChild(el('<svg class="owm" viewBox="0 0 100 90" style="left:' + R.my[0] + '%;bottom:' + R.my[1] + '%" aria-hidden="true"><path d="M32 6h36v34h22L50 84 10 40h22z" fill="#ff4d3d" stroke="#fff" stroke-width="8" stroke-linejoin="round"/></svg>')); }
-      if (!o.old) o.say(R.done + (o.k === 'kaban' ? 'いって らっしゃい。' : '')); at(function () { w.classList.add('quiet'); }, 20000); at(function () { w.classList.add('dim'); }, 60000);
+      clearInterval(auto); if (o.old) w.classList.add('quiet'); else o.say(R.done + (o.k === 'kaban' ? 'いって らっしゃい。' : '')); at(function () { w.classList.add('quiet'); }, 20000); at(function () { w.classList.add('dim'); }, 60000);
     }
-    if (o.old) B.forEach(function (b, i) { go(i, true); }); else { next(); at(function () { o.say(o.w + '。' + R.call); }, 300); T.push(setInterval(function () { if (!off && left && Date.now() - last > (left === L.length ? 9000 : 5000)) go(B.findIndex(function (b) { return !b.dataset.g; })); }, 500)); }
+    if (o.old) B.forEach(function (b, i) { go(i, true); }); else { next(); at(function () { o.say(o.w + '。' + R.call); }, 300); T.push(auto = setInterval(function () { if (!off && left && Date.now() - last > (left === L.length ? 7000 : 3500)) go(B.findIndex(function (b) { return !b.dataset.g; })); }, 500)); }
     return { end: function () { off = true; T.forEach(function (t) { clearTimeout(t); clearInterval(t); }); w.remove(); }, words: function () { return t0 ? R.done : o.w + '。' + R.call; } };
   };
   // 呼びに来る。pic＝次にする事の絵（SVG）、next＝'ごはん'、n＝0 5分前・1 1分前
   X.visit = function (pal, pic, next, n, say) {
-    style(); var o = D.getElementById('owv'); if (o) o.remove(); var p = X.pals(pal)[0]; o = el('<div id="owv" role="status"><img src="' + (n ? p.joy : p.idle) + '" alt=""' + (p.flip ? ' style="transform:scaleX(-1)"' : '') + '><div>' + pic + '<span>' + (n ? 'いまの ぶんで<br>おしまい！' : (next ? 'もうすぐ<br>' + next.replace(/[<>&]/g, '') : 'もうすぐ<br>おしまい')) + '</span></div></div>');
+    style(); var o = D.getElementById('owv'); if (o) o.remove(); var p = X.pals(pal)[0]; o = el('<div id="owv" class="' + (n ? 'last' : '') + '" role="status"><img src="' + (n ? p.joy : p.idle) + '" alt=""' + (p.flip ? ' style="transform:scaleX(-1)"' : '') + '><div>' + pic + '<span>' + (n ? 'いまの ぶんで<br>おしまい！' : (next ? 'もうすぐ<br>' + next.replace(/[<>&]/g, '') : 'もうすぐ<br>おしまい')) + '</span></div></div>');
     D.body.appendChild(o); setTimeout(function () { o.remove(); }, 9000); say(n ? 'いまの ぶんで、おしまいだよ。' : 'もうすぐ、' + (next || 'おしまい') + 'だよ。いまのが おわったら、さいごの 1かいに しようね。');
   };
 })(typeof window === 'undefined' ? globalThis : window);

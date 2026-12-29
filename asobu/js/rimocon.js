@@ -74,8 +74,8 @@
   function scene(b, w, t0) { var old = G.owDone === t0; b.className = b.className.replace(' ki', ' ow1'); heya = root.Owari.lay(b, { k: kind(String(G.say || '')), w: w, pal: mate(), say: say, old: old }); G.owDone = t0; write(); }
   // 終わりの前：夕焼けの濃さ（色をぬるのは yoru.js）と、仲間が呼びに来る番
   X.dusk = function () { if (!root.Owari || PIPE || PIANO && free()) return 0; var v = view(G, Date.now()); return v.left ? root.Owari.dusk(v.left, v.all) : 0; };
-  function call(v) {
-    if (!root.Owari || !v.left || night() || D.querySelector('.kr,.kre,.talk,.szl')) return; var n = root.Owari.turn(v.left, v.all), id = G.until + '_' + n; if (n < 0 || G.owv === id) return; G.owv = id; write();
+  function call(v) {   // 「おしまい」を押した時も、先に1回だけ呼びに来る
+    if (!root.Owari || !v.left && !(G.end && v.over >= 0) || night() || D.querySelector('.kr,.kre,.talk,.szl')) return; var n = v.left ? root.Owari.turn(v.left, v.all) : 1, id = (G.until || G.at) + '_' + n; if (n < 0 || G.owv === id) return; G.owv = id; write();
     root.Owari.visit(mate(), art(G.say), String(G.say || '').replace(/[<>&"'\n♪]/g, '').trim(), n, say);
   }
   function lock() {
@@ -94,7 +94,7 @@
     if (root.Ochi) { if (v.stop && !box && !night()) { if (!Ochi.on()) { held = G.stop; var od = G.sOpen === G.stop; G.sOpen = G.stop; write(); Ochi.open('oya', v.stop, od); report(); } } else if (!G.stop && held) { held = 0; Ochi.close(); report(); } }
     praise();
     if (box) { if (!box.isConnected) R.appendChild(box); if (v.over < 0) open(); else if (night()) { box.style.display = 'none'; } else box.style.display = ''; return; }
-    clock(v); call(v); if (v.over >= 0 && !night() && !(root.Ochi && Ochi.on()) && !D.querySelector('.kgi') && calm(v.over)) lock();
+    clock(v); call(v); if (v.over >= 0 && !night() && !(root.Ochi && Ochi.on()) && !D.querySelector('.kgi') && calm(v.over) && (!root.Owari || !G.end || v.over > 5000)) lock();
   }
   // 1回だけ入れる物：音・おやすみの時刻
   function once() {
