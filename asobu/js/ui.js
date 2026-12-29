@@ -718,7 +718,9 @@
   // レースとゲームセンターの途中を、2秒ごとと、画面が隠れる時に書きとめる。部品に snap（途中の形）が無い間は、当たった数だけを残す
   // いま遊んでいる物の名前（ミニゲームの一覧にいる時は 空）。1秒ごとに C.asoAdd へ足す。1つを始めてから離れるまでが1回
   var ASO = '', ASOS = null; function asoNow() { return window.Mini && Mini.now ? Mini.now.id || '' : window.Race && Race.now && document.querySelector('.rc') ? 'race' : window.Tochi && Tochi.now ? 'tochi' : ''; }
-  function asoTick(p) { var k = asoNow(); if (k) C.asoAdd(s, k, today(), p, k !== ASO || ASOS !== s); ASO = k; ASOS = s; }
+  //  人数や場所をえらぶ間・始める前の問題・ひと休み・おわった後の画面は、遊んだ時間に入れない（同じ遊びの中なら 回数も増やさない）
+  function asoYaru(k) { return k === 'race' ? /^(count|race|goal)$/.test(Race.now.mode) : k === 'tochi' || !!(Mini.now.yaru && Mini.now.yaru()); }
+  function asoTick(p) { var k = asoNow(); if (k && !asoYaru(k)) { if (ASO !== k) ASO = ''; return; } if (k) C.asoAdd(s, k, today(), p, k !== ASO || ASOS !== s); ASO = k; ASOS = s; }
   var peek = null; document.addEventListener('visibilitychange', function () { if (document.hidden && peek) peek(); }); window.addEventListener('pagehide', function () { if (peek) peek(); });
   function watch(k, now, got) {
     var me = scene, was = '', my = peek = function () { if (me !== scene || peek !== my) { if (peek === my) peek = null; clearInterval(t); return; } var X = now(), o, j; if (X && X.snap && !X.snap()) { if (s.live && s.live.sn) { delete s.live.sn; s.live.got = 0; was = ''; save(); } return; } o = { k: k, got: got(), sn: X && X.snap ? X.snap() : null }, j = JSON.stringify(o); if (j !== was) { was = j; live(o); } };

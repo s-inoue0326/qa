@@ -43,7 +43,8 @@
       if (want) { var w = want; want = null; var near = M.blocksOf(w, st).filter(function (p) { return Math.abs(p[0] - x) + Math.abs(p[1] - y) <= 1; })[0] || M.touch(w, x, y, st) && w.at; if (near) { if (near[0] !== x) face = near[0] < x; fire(w); } }
       return false;
     }
-    function go(tx, ty, e) { var b = e ? M.blocksOf(e, st)[0] : [tx, ty]; if (e && e.block && !st.done(e)) b = e.block.reduce(function (m, p) { return Math.abs(p[0] - x) + Math.abs(p[1] - y) < Math.abs(m[0] - x) + Math.abs(m[1] - y) ? p : m; }, b); route = M.path([x, y], b, sol); if (e && route.length && route[route.length - 1][0] === b[0] && route[route.length - 1][1] === b[1]) route.pop(); want = e || null;
+    function go(tx, ty, e) { var b = e ? M.blocksOf(e, st)[0] : [tx, ty], bn = 1e9; if (e && e.block && !st.done(e)) M.blocksOf(e, st).forEach(function (p) { var r = M.path([x, y], p, sol), z = r.length ? r[r.length - 1] : [x, y]; if (Math.abs(z[0] - p[0]) + Math.abs(z[1] - p[1]) <= 1 && r.length < bn) { b = p; bn = r.length; } });   // 何マスもある相手は、本当に となりまで行けるマスのうち いちばん近い所へ（まっすぐ近くても、店や木の向こうなら行けない）
+      route = M.path([x, y], b, sol); if (e && route.length && route[route.length - 1][0] === b[0] && route[route.length - 1][1] === b[1]) route.pop(); want = e || null;
       if (e && e.over) { var q = route.length ? route[route.length - 1] : [x, y], ok = M.touch(e, q[0], q[1], st), best = ok ? route : null; e.over.forEach(function (p) { var r = p[0] === x && p[1] === y ? [] : M.path([x, y], p, sol), z = r.length ? r[r.length - 1] : [x, y]; if (z[0] === p[0] && z[1] === p[1] && (!best || r.length < best.length)) best = r; }); if (best) route = best; }   // 植えこみごしの方が近ければ、そこへ
     }
     W.go = go; W.pos = function () { return [x, y]; }; W.idle = function () { return t >= 1 && !held && !route.length && !want; };
