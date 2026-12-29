@@ -25,7 +25,7 @@
 
   // o＝{ T3, scene, V, C, still, snd, day(), tall(), fade(f), out(目じるしの番号のない k → 出る場所), top＝灯台の上 { at:[x,y,z], yaw, hatch:[x,z], c:[x,z], y }, msg }
   function make(o) {
-    var T3 = o.T3, K = o.V.kit, C = o.C, N = { room: null, at: null }, g = null, zones = [], armed = null, busy = false, hold = false, push = 0, ray = null, spin = 0, turn = 0, WHITE = [1, 1, 1], L1 = [1, 1, 1, 1], L0 = [0, 0, 0, 0], signs = {};
+    var T3 = o.T3, K = o.V.kit, C = o.C, N = { room: null, at: null }, g = null, zones = [], armed = null, busy = false, push = 0, ray = null, spin = 0, turn = 0, WHITE = [1, 1, 1], L1 = [1, 1, 1, 1], L0 = [0, 0, 0, 0], signs = {};
     function sign(t, a) {                                                          // やじるしと ひらがな。a＝向き（上 0、下 1）
       if (signs[t]) return signs[t]; var c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 256; c.height = 112; x.fillStyle = '#ffe27a'; x.strokeStyle = '#4a2f1a'; x.lineWidth = 8; x.beginPath(); x.rect(6, 6, 244, 100); x.fill(); x.stroke(); x.fillStyle = '#4a2f1a'; x.save(); x.translate(54, 56); if (a) x.rotate(Math.PI); x.beginPath(); [[0, -34], [30, 0], [12, 0], [12, 32], [-12, 32], [-12, 0], [-30, 0]].forEach(function (p) { x.lineTo(p[0], p[1]); }); x.fill(); x.restore(); x.font = '900 50px sans-serif'; x.textBaseline = 'middle'; x.fillText(t, 94, 59, 146); var m = new T3.CanvasTexture(c); m.colorSpace = T3.SRGBColorSpace; return signs[t] = m;
     }
@@ -69,7 +69,7 @@
       g.add(new T3.Mesh(K.geo(u), K.M)); g.position.set(X, 0, 0); o.scene.add(g); N.picture(back ? 'machi.webp' : 'tochi.webp', w / 2 + h * 2, o.tall() ? 0.95 : 1.2, e + h * (o.tall() ? 0.9 : 0.6), 1.35, g); N.picture(back ? 'tochi.webp' : 'machi.webp', w / 2 - h * 2, 0.8, back ? 1.6 : d - 1.6, 0.95, g); N.yaw = back ? Math.PI : 0; N.room = r; N.look(); return X;
     }
     function michi(A, from) { untop(); drop(); N.door = { x: 9, z: 21.5 }; var up = from === 'mura', X = buildMichi(!up); place(A, X + MICHI.w / 2, 0, up ? MICHI.d - 2.2 : 2.4, up ? 0 : Math.PI, {}); N.size(A); }
-    N.start = function (A, from) { turn++; michi(A, from); armed = false; hold = from === 'ie'; };           // from＝来た方（mura 村・ie 家の地下）。幕は 呼ぶ側
+    N.start = function (A, from) { turn++; michi(A, from); armed = false; };           // from＝来た方（mura 村・ie 家の地下）。幕は 呼ぶ側
     function drop() { if (!g) return; o.scene.remove(g); g.traverse(function (m) { if (m.geometry && !m.isSprite) m.geometry.dispose(); if (m.isSprite) { if (m.userData.free) m.userData.free.dispose(); m.material.dispose(); } }); g = null; N.room = null; zones = []; }
     // へやの中は いつも明るい。まわりは 暗い色
     N.look = function () { if (!N.room) return; o.V.day(true); o.lamp(); o.scene.background = new T3.Color('#2a2438'); };
@@ -93,9 +93,9 @@
     };
     N.tick = function (dt, A) {
       if (ray && ray.visible) { if (!o.still) ray.rotation.y += dt * 0.7; if ((spin -= dt) < 0) ray.visible = false; }
-      var q = A.player, on = Math.hypot(A.pad.x, A.pad.y) > 0.2; if (!on && hold) hold = false; if (busy) return;   /* hold＝家の地下から道へ来て、まだ左の輪を はなしていない（たおしたままで 村まで出てしまわないように） */
+      var q = A.player, on = Math.hypot(A.pad.x, A.pad.y) > 0.2; if (busy) return;
       if (N.room && q.x < IN - 100 || N.at === 'top' && (q.x > IN - 100 || q.y < o.top.at[1] - 3)) { N.leave(A); return; }                    // 「家へ」を押した・上から とびおりた
-      var z = null; zones.forEach(function (t) { if (Math.hypot(q.x - t.x, q.z - t.z) < t.r) z = t; }); if (!z) { armed = true; return; } if (!armed) return; if (z.m) { push = !hold && on && Math.cos(q.yaw) * (z.t === 'ie' ? 1 : -1) > 0.5 ? push + 1 : 0; if (push > 4) { push = 0; o.michi(z.t); } return; }
+      var z = null; zones.forEach(function (t) { if (Math.hypot(q.x - t.x, q.z - t.z) < t.r) z = t; }); if (!z) { armed = true; return; } if (!armed) return; if (z.m) { push = on && Math.cos(q.yaw) * (z.t === 'ie' ? 1 : -1) > 0.5 ? push + 1 : 0; if (push > 4) { push = 0; o.michi(z.t); } return; }
       go(A, function () { if (z.t === 'out') { var d = N.door; N.leave(A); place(A, d.x + d.dx * 1.9, d.y || 0, d.z + d.dz * 1.9, Math.atan2(d.dx, d.dz)); } else if (z.t === 'top') top(A); else { untop(); room(A, z.t, z.back || z.from ? 'down' : ''); } });
     };
     return N;
