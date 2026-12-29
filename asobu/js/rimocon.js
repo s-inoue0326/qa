@@ -6,7 +6,7 @@
 // ・受け口は、中継の リモコン.gs の enSig。鍵は ../hikae/ と同じ。b＝呼び鈴（ある時だけ）：親が押した時に鳴るだけの、中身の無い合図。鳴ったら、すぐ中継へ見に行く
 (function (root) {
   'use strict';
-  var KEY = 'kids_rimo', MIN = 60000, HARD = 2.5 * MIN, LAST = 3 * MIN, SOFT = 20000, DAY = 4;   // HARD＝戦い・問題・レース・ゲームセンターで、区切りが来なくても終わる長さ（この後の、終わりの部屋の約30秒を入れて3分）。LAST＝最後の画面までの締め切り。SOFT＝そのほか（地図・家など、いつ止めても困らない所）。DAY＝終わりの画面が自動で消える、次の朝の時
+  var KEY = 'kids_rimo', MIN = 60000, HARD = 2.5 * MIN, LAST = 3 * MIN, SOFT = 20000, DAY = 4;   // HARD＝戦い・問題・レース・ゲームセンター・モンスターの家作りで、区切りが来なくても終わる長さ（この後の、終わりの部屋の約30秒を入れて3分）。LAST＝最後の画面までの締め切り。SOFT＝そのほか（地図・家など、いつ止めても困らない所）。DAY＝終わりの画面が自動で消える、次の朝の時
   // 終わりの画面が消える時刻：その日の次の朝4時（つづけるを押し忘れても、次の日は遊べる）
   function morning(t) { var d = new Date(t); if (d.getHours() >= DAY) d.setDate(d.getDate() + 1); d.setHours(DAY, 0, 0, 0); return d.getTime(); }
   // いまの合図 g と時刻 t から、何をするか。{ stop: 止める時刻まで, over: 終わりの時刻を過ぎた時間（まだなら -1）, left: 残り, all: 全体 }
@@ -77,7 +77,10 @@
   function mate() { var a = O.pal && O.pal() || null; if (a) return a; try { var m = JSON.parse(localStorage.getItem('kids_neka')) || {}; return m.pal ? { n: m.n || '', idle: m.pal, joy: m.pal, flip: m.flip } : null; } catch (e) { return null; } }
   // おしまいの場面（owari.js）。同じ終わりで開き直した時は、仲間が席に着いた所から
   function scene(b, w, t0) { var late = G.owDone !== t0 && Date.now() >= t0 + LAST, old = late || G.owDone === t0; if (late) { G.owDone = t0; write(); }   // late＝3分を過ぎてから初めて開いた：席に着いた所を見せ、声で伝えてから暗くする
-    b.classList.remove('ki'); b.classList.add('ow1'); heya = root.Owari.lay(b, { k: kind(String(G.say || '')), w: w, pal: mate(), say: say, old: old, late: late, until: t0 + LAST, fin: function () { G.owDone = t0; write(); } }); }   // タッチ3回が済んだら、開き直しても もう一度はしない
+    b.classList.remove('ki'); b.classList.add('ow1'); heya = root.Owari.lay(b, { k: kind(String(G.say || '')), w: w, pal: mate(), say: say, old: old, late: late, tsu: old ? null : tsu(), until: t0 + LAST, fin: function () { G.owDone = t0; write(); } }); }   // タッチ3回が済んだら、開き直しても もう一度はしない
+  // 途中の家がある時（ui.js の tsuzuki）
+  function tsu() { try { var t = O.tsu && O.tsu(); return t ? { pic: t.pic, w: 'つづきは あとで！', say: 'おうちは、ちゃんと とってあるよ。つづきは、あとで つくろうね。' } : null; } catch (e) { console.error(e); return null; } }
+  X.nokori = function () { var v = view(G, Date.now()); return PIPE || PIANO && free() ? 0 : v.left ? v.left : v.over >= 0 ? -1 : 0; };   // 親が入れた終わりまで（ms）。0＝入れていない、-1＝過ぎた
   // 終わりの前：夕焼けの濃さ（色をぬるのは yoru.js）と、仲間が呼びに来る番
   X.dusk = function () { if (!root.Owari || PIPE || PIANO && free()) return 0; var v = view(G, Date.now()); return v.left ? root.Owari.dusk(v.left, v.all) : 0; };
   function call(v) {   // 「おしまい」を押した時も、先に1回だけ呼びに来る
@@ -94,13 +97,15 @@
   // ピアノのページ：ほかと同じように終わる。親が「ピアノは開ける」を選んだ時（言葉の最後に ♪ が付く）だけ、終わりの時刻の後も使える（本人 2026-12-28）。外と通信できないページなので、合図は uketori.html（data-m="pipe"）が受け取る
   var self = D.currentScript, MODE = self && self.dataset.m || '', PIANO = MODE === 'piano', PIPE = MODE === 'pipe';
   function free() { return /♪$/.test(G.say || ''); }
-  function calm(over) { return over >= (/[bqrmkd]/.test(O.place()) ? HARD : SOFT) || O.ready(Date.now() - hand); }
+  // まだ待っている時に、「これが できたら おしまい」を1回だけ伝える（ui.js の machi）。いつも false
+  function machi() { var k = G.until || G.at; if (O.machi && G.mcv !== k && O.machi()) { G.mcv = k; write(); } return false; }
+  function calm(over) { return over >= (/[bqrmkd]/.test(O.place()) || O.mid && O.mid() ? HARD : SOFT) || O.ready(Date.now() - hand); }
   function tick() {
     if (D.hidden || !O || PIPE) return; var t = Date.now(), v = view(G, t); if (PIANO && free()) { v.over = -1; v.left = 0; } once(); once2();
     if (root.Ochi) { if (v.stop && !box && !night()) { if (held && held !== G.stop && Ochi.on()) { held = 0; Ochi.close(); } if (!Ochi.on()) { held = G.stop; var od = G.sOpen === G.stop; G.sOpen = G.stop; write(); Ochi.open('oya', v.stop, od); report(); } } else if (!G.stop && held) { held = 0; Ochi.close(); report(); } }
     praise();
     if (box) { if (!box.isConnected) R.appendChild(box); if (v.over < 0) open(); else if (night()) { box.style.display = 'none'; } else box.style.display = ''; return; }
-    clock(v); call(v); if (v.over >= 0 && !night() && !(root.Ochi && Ochi.on()) && !D.querySelector('.kgi') && calm(v.over) && (!root.Owari || !G.end || v.over > 5000)) lock();
+    clock(v); call(v); if (v.over >= 0 && !night() && !(root.Ochi && Ochi.on()) && !D.querySelector('.kgi') && (calm(v.over) || machi()) && (!root.Owari || !G.end || v.over > 5000)) lock();
   }
   // 1回だけ入れる物：音・おやすみの時刻
   function once() {
