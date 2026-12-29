@@ -68,10 +68,10 @@
     return '';
   }
   // only3＝もとの3つだけで作る（中継の toCheck は、選択肢が3つの問題だけを受け取る）
-  // 学校の宿題で、後から読めた別のページと同じ問題になっていたら、数を変えて出す。変えられない問題（漢字など）は、選ぶ時（gakkou.js の add・target）に外す。考え方も、ほかのページの分まで合わせて見る
+  // 学校の宿題で、後から読めた別のページと重なった問題は、選ぶ時（gakkou.js の yoi1）に外す。ここでは問題を替えず、考え方だけ、ほかのページの分まで合わせて見る
   function make(p, i, r, only3) {
-    var x = p && p.q[i], y, K; if (!x) return null;
-    if (!only3 && p.fam && (K = Gk())) { if (hit(p, x) && (y = like(p, i, r))) { delete y.like; return y; } x = x.slice(); x[4] = K.how(x, fams(p)); }
+    var x = p && p.q[i], K; if (!x) return null;
+    if (!only3 && p.fam && (K = Gk())) { x = x.slice(); x[4] = K.how(x, fams(p)); }
     var e = only3 ? '' : four(p, i); x = hide(e ? x.concat(e) : x); var c = x.slice(1, 4); if (e) c.push(x[5]); for (var n = c.length - 1; n > 0; n--) { var j = Math.floor(r() * (n + 1)), t = c[n]; c[n] = c[j]; c[j] = t; } return { k: p.id + ':' + i, q: x[0], a: x[1], c: c, see: { t: 'how', lines: [x[4]] } }; }
 
   // 類題：「37 ＋ 48 は？」の形なら、けた数・くり上がりやくり下がり・あまりの有る無しをそろえて、数だけ変える。作れない形は null（同じ問題をもう一度出す）。記録は、もとの問題の番号に付く
@@ -85,9 +85,10 @@
   function like(p, i, r) {
     var x = p && p.q[i], m = x && calc(x) === true && x[0].match(/^(\d+)(\s*)([＋−×÷])(\s*)(\d+)(\s*(?:は？|＝\s*[□？]))$/); if (!m) return null;
     var A = +m[1], B = +m[5], op = m[3], am = x[1].match(/^(\d+)(\s*あまり\s*)(\d+)$/), a, b, v, w, t, l = function (n) { return String(n).length; }, any = function (n) { var lo = l(n) < 2 ? 2 : Math.pow(10, l(n) - 1); return lo + Math.floor(r() * (Math.pow(10, l(n)) - lo)); }, up = function (c, d) { for (var o = '', k = 0; c || d || k; c = Math.floor(c / 10), d = Math.floor(d / 10)) { k = op === '＋' ? c % 10 + d % 10 + k > 9 ? 1 : 0 : c % 10 - d % 10 - k < 0 ? 1 : 0; o += k; } return o; };
-    var F = p.fam && fams(p), zero = F && op === '÷' && A < B && B < 10; if (l(A) > 4 || l(B) > 4 || op === '÷' && (!B || A < B && !zero)) return null; var n9 = function () { return 2 + Math.floor(r() * 8); }, n12 = function () { return 10 + Math.floor(r() * 3); }, on = function (n) { return n > 9 && n < 13; }, C1 = Math.floor(A / B), saki = F && (op === '×' ? A < 10 && on(B) || B < 10 && on(A) : op === '÷' && B < 10 && on(C1)), z;
+    var F = p.fam && fams(p), zero = F && op === '÷' && A < B && B < 10 && (am || !A);   // 0÷5 は 0÷ほかの数、8÷9（商が0）は 商が0の形のまま
+    if (l(A) > 4 || l(B) > 4 || op === '÷' && (!B || A < B && !zero)) return null; var n9 = function () { return 2 + Math.floor(r() * 8); }, n12 = function () { return 10 + Math.floor(r() * 3); }, on = function (n) { return n > 9 && n < 13; }, C1 = Math.floor(A / B), saki = F && (op === '×' ? A < 10 && on(B) || B < 10 && on(A) : op === '÷' && B < 10 && on(C1)), z;
     for (t = 0; t < (F ? 600 : 400); t++) {
-      b = any(B); a = op === '÷' ? any(Math.floor(A / B)) * b + (am && +am[3] ? 1 + Math.floor(r() * (b - 1)) : 0) : any(A); z = saki || t >= 400; if (zero) { b = n9(); a = 1 + Math.floor(r() * (b - 1)); } else if (z && op === '×') { a = n9(); b = n12(); if (A > 9 && B < 10) { var sw = a; a = b; b = sw; } } else if (z && op === '÷') { b = saki ? n9() : B; a = b * n12() + (am && +am[3] ? 1 + Math.floor(r() * (b - 1)) : 0); } else if (z) { b = B; a = A + 10 * (1 + Math.floor(r() * 2)); }
+      b = any(B); a = op === '÷' ? any(Math.floor(A / B)) * b + (am && +am[3] ? 1 + Math.floor(r() * (b - 1)) : 0) : any(A); z = saki || t >= 400; if (zero) { b = n9(); a = A ? 1 + Math.floor(r() * (b - 1)) : 0; } else if (z && op === '×') { a = n9(); b = n12(); if (A > 9 && B < 10) { var sw = a; a = b; b = sw; } } else if (z && op === '÷') { b = saki ? n9() : B; a = b * n12() + (am && +am[3] ? 1 + Math.floor(r() * (b - 1)) : 0); } else if (z) { b = B; a = A + 10 * (1 + Math.floor(r() * 2)); }
       if (op === '−' && a <= b || !z && (l(a) !== l(A) || (op === '＋' || op === '−') && up(a, b) !== up(A, B) || F && op === '−' && A < 20 && B < 10 && a > 19) || a === A && b === B || F && F.indexOf(kumi(a, op, b)) >= 0) continue;
       v = op === '＋' ? a + b : op === '−' ? a - b : op === '×' ? a * b : Math.floor(a / b); w = a % b; break;
     }

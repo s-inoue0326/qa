@@ -541,14 +541,18 @@ async function backView(){if(busy)return;busy=true;try{if(curStroke)finishStroke
 
 /* ---------- ×△の復習（いつもの問題とは別） ----------
    対象：採点済みの回で×か△だった問題。結果画面から開いたときはその回だけ、一覧から開いたときは各問題の最新の回。
-   復習では最初に選んだ答えで判定し、正解して「できた」を押すと1回。2回続けば克服。 */
+   復習では最初に選んだ答えで判定し、正解して「できた」を押すと1回。別の日に2回続けば克服（同じ日の2回目は数えない。2026-12-29 全体レビュー6番）。 */
+// 連続の回数は記録（log＝[時刻,答え,できた]）から数え直す。前の版で同じ日に2回合って「克服」になった分も、まだに戻る。記録が欠けている古い分だけ st.streak を使う
+function rvDay(t){const d=new Date(t);return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate();}
+function rvStreak(st){const L=st&&st.log;if(!Array.isArray(L)||!L.length||L.length<(st.n||0))return st&&st.streak||0;let n=0,day='';for(const x of L){if(!x[2]){n=0;day='';}else{const d=rvDay(x[0]);if(d!==day){n++;day=d;}}}return n;}
+function rvToday(st){const L=st&&st.log||[],x=L[L.length-1];return !!(x&&x[2]&&rvDay(x[0])===rvDay(Date.now()));}   // 今日はもう「できた」
 function reviewItems(m,atts,onlyKey){
   const m2=new Map();
   const list=(atts||[]).filter(x=>x.graded&&(!onlyKey||x.key===onlyKey)).sort((x,y)=>(x.gradedAt||0)-(y.gradedAt||0)||(x.saved||0)-(y.saved||0));   // 採点した日時の順（別の端末から読み込んだ回でも新しい方が勝つ）
   for(const a of list){
     for(const q of m.Q){const id=qid(q),c=corr(m,q),ok=!!c&&a.ans[id]===c,li=liRes(m,q,a).some(r=>r.hi);
       if(!ok||a.skip[id]||li) m2.set(id,{q,a,x:!ok,sk:!!a.skip[id],li}); else m2.delete(id);}}
-  return [...m2.values()].map(r=>{const st=(r.a.rv||{})[qid(r.q)]||{};return Object.assign(r,{st,done:(st.streak||0)>=2});});
+  return [...m2.values()].map(r=>{const st=(r.a.rv||{})[qid(r.q)]||{};return Object.assign(r,{st,done:rvStreak(st)>=2});});
 }
 let RVF='left',RVK=null,RVM=null,rvGen=0,RVITEMS=[];
 const PIC=new Map();
@@ -575,7 +579,7 @@ async function showReview(m,onlyKey,keep){
   const cnt=rvCnt(items);
   const show=items.filter(r=>RVF==='all'||(RVF==='left'&&!r.done)||(RVF==='x'&&r.x&&!r.done)||(RVF==='s'&&r.sk&&!r.done)||(RVF==='l'&&r.li&&!r.done));
   const ak=onlyKey&&atts.find(a=>a.key===onlyKey);
-  let h='<div class="row" style="justify-content:space-between"><button id="vHome">← 一覧へ</button>'+(ak?'<button id="vRes">← '+ak.no+'回目の結果へ</button>':'')+'</div><h1>🔁 ×・△・肢の復習</h1><div class="muted">'+esc(m.title)+(ak?'・'+ak.no+'回目の×と△':'・各問題の最新の回の×と△')+'と、肢の判断が逆だった・△だった問題（いつもの問題とは別）。最初に選んだ答えで正誤を出し、解説を表示します。正解して「できた」が2回続くと克服です。紙面は2本指で拡大できます。</div>';
+  let h='<div class="row" style="justify-content:space-between"><button id="vHome">← 一覧へ</button>'+(ak?'<button id="vRes">← '+ak.no+'回目の結果へ</button>':'')+'</div><h1>🔁 ×・△・肢の復習</h1><div class="muted">'+esc(m.title)+(ak?'・'+ak.no+'回目の×と△':'・各問題の最新の回の×と△')+'と、肢の判断が逆だった・△だった問題（いつもの問題とは別）。最初に選んだ答えで正誤を出し、解説を表示します。正解して「できた」が、別の日に2回続くと克服です（同じ日にもう一度合っても1回と数えます）。紙面は2本指で拡大できます。</div>';
   h+='<div class="row" style="margin:10px 0">';for(const [k,t] of [['left','まだ（'+cnt.left+'）'],['x','×（'+cnt.x+'）'],['s','△（'+cnt.s+'）'],['l','肢（'+cnt.l+'）'],['all','全部（'+cnt.all+'）']])h+='<button data-f="'+k+'" class="'+(RVF===k?'pri':'')+'">'+t+'</button>';h+='</div>';
   if(!show.length)h+='<div class="card">'+(items.length?'ここに出す問題はありません。🎉':'採点した回に×・△・肢の逆と△がありません。')+'</div>';
   h+='<div id="rvl"></div>';V.innerHTML=h;window.scrollTo(0,0);
@@ -587,14 +591,15 @@ async function showReview(m,onlyKey,keep){
 function rvCard(m,r,d){
   const id=qid(r.q),my=r.a.ans[id],A=m.A.find(y=>y.s===r.q.s&&y.n===r.q.n)||{},c=A.a,pack=RVM;
   d.querySelectorAll('canvas').forEach(x=>{rvIO.unobserve(x);x.width=0;x.height=0;});
-  d.innerHTML='<div class="row" style="justify-content:space-between"><b>'+esc(r.q.s)+' 〔問題'+r.q.n+'〕</b><span>'+(r.x?'<span class="tag x">×</span> ':'')+(r.sk?'<span class="tag s">△</span> ':'')+(r.li?'<span class="tag l">肢</span> ':'')+(r.done?'<span class="tag d">克服</span> ':'')+'<span class="muted">'+r.a.no+'回目の答え '+(my||'—')+'・復習 '+(r.st.n||0)+'回'+((r.st.streak||0)?'・連続 '+r.st.streak:'')+'</span></span></div>'+
-    ((r.a.qm||{})[id]?'<div style="margin-top:6px;padding:6px 8px;background:#f1ecfa;border-radius:8px"><b style="color:#6b4bb0">？ 質問メモ</b> '+esc(r.a.qm[id])+'</div>':'')+'<div class="pqw" style="margin-top:8px"></div><div class="muted" style="margin:4px 0">紙面の書き込みも一緒に出しています</div>'+
+  d.innerHTML='<div class="row" style="justify-content:space-between"><b>'+esc(r.q.s)+' 〔問題'+r.q.n+'〕</b><span>'+(r.x?'<span class="tag x">×</span> ':'')+(r.sk?'<span class="tag s">△</span> ':'')+(r.li?'<span class="tag l">肢</span> ':'')+(r.done?'<span class="tag d">克服</span> ':'')+'<span class="muted"><span class="aft hide">'+r.a.no+'回目の答え '+(my||'—')+'・</span>復習 '+(r.st.n||0)+'回'+(rvStreak(r.st)?'・連続 '+rvStreak(r.st)+'日':'')+(!r.done&&rvToday(r.st)?'（今日はできた。次は明日から）':'')+'</span></span></div>'+
+    ((r.a.qm||{})[id]?'<div class="aft hide" style="margin-top:6px;padding:6px 8px;background:#f1ecfa;border-radius:8px"><b style="color:#6b4bb0">？ 質問メモ</b> '+esc(r.a.qm[id])+'</div>':'')+'<div class="pqw" style="margin-top:8px"></div><div class="muted pqn" style="margin:4px 0">'+((r.a.ink[r.q.p]||[]).length?'前の答えと書き込みは、答えたあとに出ます':'')+'</div>'+
     '<div class="row"><span>答え：</span>'+[1,2,3,4].map(i=>'<button class="ch" data-a="'+i+'" style="width:52px;border-radius:50%;font-weight:700">'+i+'</button>').join('')+'<button data-peek="1">答えを見る</button></div>'+
     '<div class="ansBox hide" style="margin-top:10px"></div>';
-  d.querySelector('.pqw').appendChild(cropCanvas(pack,r.q.p,r.q.y0,r.q.y1,[0,1],r.a.ink[r.q.p]));
+  const pqw=d.querySelector('.pqw');pqw.appendChild(cropCanvas(pack,r.q.p,r.q.y0,r.q.y1,[0,1],null));   // 思い出す前に答えが見えないように、書き込みは答えたあとで重ねる
+  const after=()=>{d.querySelectorAll('.aft').forEach(x=>x.classList.remove('hide'));if(!(r.a.ink[r.q.p]||[]).length)return;const o=pqw.firstChild,n=cropCanvas(pack,r.q.p,r.q.y0,r.q.y1,[0,1],r.a.ink[r.q.p]);if(o){rvIO.unobserve(o);o.replaceWith(n);o.width=0;o.height=0;}d.querySelector('.pqn').textContent='紙面の書き込みも一緒に出しています';};
   const box=d.querySelector('.ansBox');let first=null;   // 最初の答え（押し直しても変わらない）
-  const record=ok=>patchAtt(r.a.key,cur=>{cur.rv=cur.rv||{};const st=cur.rv[id]||{n:0,streak:0,log:[]};st.n=(st.n||0)+1;st.streak=ok?(st.streak||0)+1:0;(st.log=st.log||[]).push([Date.now(),first||0,ok?1:0]);cur.rv[id]=st;});
-  const reveal=pick=>{if(first!==null)return;first=pick;
+  const record=ok=>patchAtt(r.a.key,cur=>{cur.rv=cur.rv||{};const st=cur.rv[id]||{n:0,streak:0,log:[]};st.n=(st.n||0)+1;const s0=rvStreak(st),td=rvToday(st);(st.log=st.log||[]).push([Date.now(),first||0,ok?1:0]);st.streak=ok?(td?Math.max(1,s0):s0+1):0;cur.rv[id]=st;});
+  const reveal=pick=>{if(first!==null)return;first=pick;after();
     d.querySelectorAll('.ch,[data-peek]').forEach(x=>x.disabled=true);d.querySelectorAll('.ch').forEach(x=>x.classList.toggle('on',+x.dataset.a===pick));
     const good=pick===c;box.classList.remove('hide');
     box.innerHTML=(pick?'<div class="'+(good?'ok':'ng')+'" style="font-size:20px">'+(good?'○ 正解':'× ちがいます')+'（正答 '+c+'）</div>':'<div style="font-size:20px"><b>正答 '+c+'</b>（答えを選ばずに見たので、今回は「まだ」になります）</div>')+liBox(m,r)+'<div class="sol"></div>'+
@@ -607,8 +612,8 @@ function rvCard(m,r,d){
     S.dataset.kp=m.id;S.dataset.kq=id;if(kaiGet(m.id,id))S.insertAdjacentHTML('beforeend',kaiHtml(m.id,id));
     box.querySelectorAll('[data-m]').forEach(b=>b.onclick=async()=>{box.querySelectorAll('[data-m]').forEach(x=>x.disabled=true);
       try{const ok=good&&b.dataset.m==='ok';const a=await record(ok);const st=a.rv[id];
-        r.a.rv=a.rv;r.st=st;r.done=st.streak>=2;
-        toast(ok?(r.done?'克服！':'できた（あと1回で克服）'):'また出します');
+        r.a.rv=a.rv;r.st=st;r.done=rvStreak(st)>=2;
+        toast(ok?(r.done?'克服！':'できた（明日からの別の日に、もう1回合えば克服）'):'また出します');
         if(r.done&&RVF!=='all'){d.querySelectorAll('canvas').forEach(x=>{rvIO.unobserve(x);x.width=0;x.height=0;});d.remove();}else{rvCard(m,r,d);}
         cntRefresh(m);
       }catch(e){toast('保存できませんでした：'+(e.message||e),5000);box.querySelectorAll('[data-m]').forEach(x=>x.disabled=false);}});};

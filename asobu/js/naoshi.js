@@ -45,15 +45,22 @@
   // ---- 途中を1つ空欄にした、小さい問題 ----
   function near(a) { var c = [a]; [1, -1, 2, 10, 3].forEach(function (d) { if (c.length < 4 && a + d > 0) c.push(a + d); }); return c.map(String); }
   // 算数。{ q: □のある式か文, a, c, n: うまった式 }。h＝Hint.make の返した物（③の小さな問題を使う）。作れない問題は null
-  function blank(x, h) {
+  // mi＝まちがえた直後の一言（Hint.miss）。小問題と一言が ちがう所を指すと、何をするのか分からなくなるので、「十の位の…を、見直そう」なら その位の小問題を選ぶ。合う物が無ければ、一言の方を小問題に合わせる。返す物の m＝画面に出す一言
+  function blank(x, h, mi) {
+    var p = /^(?:答えの )?(.+?の位)[のを]/.exec(mi || ''), i, b, S = h && h.steps || [];
+    if (p) for (i = 0; i < S.length - 1; i++) if (S[i].q.indexOf(p[1] + '：') === 0 && S[i].a !== x.a) { b = ofStep(x, S[i]); b.m = mi; return b; }
+    b = blank1(x, h); if (b) b.m = /^どの式/.test(b.q) ? 'まず、式を考えよう。' : p || /^答えを たしかめよう/.test(mi || '') ? 'まず、とちゅうの計算を してみよう。' : mi || ''; return b;
+  }
+  function ofStep(x, s) { return { q: s.q.replace(/^([\d ＋−×÷]+) は？$/, '$1 ＝ □'), a: s.a, c: s.c.slice(), n: s.q.replace(/ は？$/, ' ＝ ' + s.a).replace(/？$/, '？ → ' + s.a) + (s.n && s.n.indexOf(String(x.a)) < 0 ? '。' + s.n : '') }; }
+  function blank1(x, h) {
     var m = /^(\d+)([-+])(\d+)$/.exec(x.k), z = function (q, a) { return { q: q, a: String(a), c: near(a), n: q.replace('□', a) }; };
     if (m) {
       var a = +m[1], b = +m[3], f = Math.max(a, b), l = Math.min(a, b), t;
-      if (m[2] === '+') { if (f < 10 && a + b > 10) return z(a + ' ＋ ' + b + ' ＝ ' + f + ' ＋ □ ＋ ' + (l - 10 + f), 10 - f); if (b > 9 && a > 9 && a < 100 && b < 100 && (a % 10) + (b % 10)) { t = a - a % 10 + b - b % 10; return z(a + ' ＋ ' + b + ' ＝ ' + t + ' ＋ □', a % 10 + b % 10); } }
-      else if (a > 10 && a < 20 && b < 10 && a % 10 < b) return z(a + ' − ' + b + ' ＝ 10 − ' + b + ' ＋ □', a - 10); else if (a < 100 && b > 10 && b % 10) return z(a + ' − ' + b + ' ＝ ' + (a - b + b % 10) + ' − □', b % 10);
+      if (m[2] === '+') { if (f < 10 && a + b > 10) return z('先に 10を作ろう。' + f + ' ＋ □ ＝ 10', 10 - f); if (b > 9 && a > 9 && a < 100 && b < 100 && (a % 10) + (b % 10)) { t = a - a % 10 + b - b % 10; return z('十の位は 合わせて ' + t + '。一の位は ' + a % 10 + ' ＋ ' + b % 10 + ' ＝ □', a % 10 + b % 10); } }
+      else if (a > 10 && a < 20 && b < 10 && a % 10 < b) return z(a + 'を 10と いくつに分ける？ ' + a + ' ＝ 10 ＋ □', a - 10); else if (a < 100 && b > 10 && b % 10) return z(a + ' − ' + (b - b % 10) + ' ＝ ' + (a - b + b % 10) + '。' + b + 'を引くには、あと □を引く', b % 10);
     }
-    m = /^(\d+)x(\d+)$/.exec(x.k); if (m && +m[2] > 2) return z(m[1] + ' × ' + m[2] + ' ＝ ' + m[1] * (m[2] - 1) + ' ＋ □', +m[1]);
-    var s = h && h.steps && h.steps.length > 1 ? h.steps[h.steps.length - 2] : null; if (s && s.a !== x.a) return { q: s.q.replace(/^([\d ＋−×÷]+) は？$/, '$1 ＝ □'), a: s.a, c: s.c.slice(), n: s.q.replace(/ は？$/, ' ＝ ' + s.a).replace(/？$/, '？ → ' + s.a) + (s.n && s.n.indexOf(String(x.a)) < 0 ? ' ' + s.n : '') };
+    m = /^(\d+)x(\d+)$/.exec(x.k); if (m && +m[2] > 2) return z(m[1] + ' × ' + (m[2] - 1) + ' ＝ ' + m[1] * (m[2] - 1) + '。' + m[1] + ' × ' + m[2] + ' ＝ ' + m[1] * (m[2] - 1) + ' ＋ □', +m[1]);
+    var s = h && h.steps && h.steps.length > 1 ? h.steps[h.steps.length - 2] : null; if (s && s.a !== x.a) return ofStep(x, s);
     // 小さすぎて途中が無い物（5 ＋ 1、10 − 9、6 × 2、25 ÷ 5 など）：入れかえた式・逆の式で考える。引き算・わり算は □ が答えと同じになる
     m = /^(\d+)([-+x])(\d+)$/.exec(x.k); if (m) return m[2] === '+' ? z(m[1] + ' ＋ ' + m[3] + ' ＝ ' + m[3] + ' ＋ □', +m[1]) : m[2] === '-' ? z(m[3] + ' ＋ □ ＝ ' + m[1], m[1] - m[3]) : +m[3] === 2 ? z(m[1] + ' × 2 ＝ ' + m[1] + ' ＋ □', +m[1]) : null;
     m = /^d?(\d+)[/÷](\d+)$/.exec(x.k); return m && m[1] % m[2] === 0 ? z(m[2] + ' × □ ＝ ' + m[1], m[1] / m[2]) : null;

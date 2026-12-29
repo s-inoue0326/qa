@@ -91,7 +91,7 @@
   }
   // 答えを見せずに、別の回の Claude に解かせる。計算はここでも計算する。合わない問題は外し、外した物は記録に残す
   async function make(p, J) {
-    var R = p.sk && root.Gakkou ? Gakkou.kakusu(p.raw, !!p.tb) : p.raw, Q = R.q || [], seen = {}, cut = [], l = [], off = function (x, w) { cut.push({ q: x.slice(0, 4).map(function (t) { return QuizKyouka.plain(String(t)).slice(0, 80); }), w: w }); };
+    var R = p.sk && root.Gakkou ? Gakkou.kakusu(p.raw, !!p.tb, J.p.reduce(function (a, x) { return x !== p && x.sk && x.raw && !x.raw.red && x.st !== 'off' ? a.concat(x.raw.src || []) : a; }, [])) : p.raw, Q = R.q || [], seen = {}, cut = [], l = [], off = function (x, w) { cut.push({ q: x.slice(0, 4).map(function (t) { return QuizKyouka.plain(String(t)).slice(0, 80); }), w: w }); };
     // 紙の問題数（n）にそろえる。計算はここで確かめ、ほかは別の回の Claude に解かせる。外れた分は、予備（extra）で埋める
     var N = R.n || Q.length, a, jobs = [], bad = null, res, ok, E4 = {}, e4 = function (t) { return typeof t === 'string' && !/[<>]/.test(t) && Pack.len(t) <= Pack.LONG.a ? t.trim() : ''; }; Q.concat(R.extra || []).forEach(function (x, i) { if (!Array.isArray(x)) return; if (Pack.why(x)) return off(x, '形が合わない'); if (seen[x[0]]) return off(x, '同じ問題がある'); if (Pack.calc(x) === false) return off(x, '計算が合わない'); seen[x[0]] = 1; l.push(x); E4[x[0]] = Array.isArray(R.e) ? e4(R.e[i]) : ''; });   // E4＝使う事にした問題の、4つめの選択肢（同じ問いの、外した方の物は使わない）
     if (!l.length) throw new Error((p.raw.q || []).length ? '答えがはっきりする問題を作れませんでした。別の紙を撮ってください。' : (R.note || '').slice(0, 60) || '紙の文字を読めませんでした。明るい所で、紙をまっすぐ撮ってください。');

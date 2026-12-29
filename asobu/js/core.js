@@ -399,8 +399,8 @@
     // 宿題を解き終わった後に出す順：まちがえた問題（まだ別の日に合っていない物）→ 類題（今日の紙から。like＝数を変えられる物は変える）。少なく出した物が先、直前と同じ物は最後
     C.kamiMore = function (s, day, rand) {
       var K = kq(s, day), o = s.ow || {}, l = C.packOf(s), miss = [], more = [], eat = l.filter(function (p) { return o.d === day && (o.p === p.id || (o.b || []).indexOf(p.id) >= 0); }), top = l.reduce(function (a, p) { return p.d > a ? p.d : a; }, ''); if (!eat.length) eat = l.filter(function (p) { return p.d === top; });
-      function sel(p, i) { var g = GK.of(s, p.id); return !g || !!g.q[p.id] && g.q[p.id].indexOf(i) >= 0 || !!(s.pack.st[p.id] || {})[i]; }   // 学校の宿題は、選んだ にた問題（と、出し終えた復習）だけ
-      function put(to, p, i, like) { if (!sel(p, i)) return; var k = p.id + ':' + i; to.push({ p: p, i: i, like: like, v: (K.n[k] || 0) + (K.last === k ? 1000 : 0) + rand() * 0.9 }); }
+      function sel(p, i, like) { var g = GK.of(s, p.id); return !g || (GK.red(s, p.id) || GK.yoi(p, i, like)) && (!!g.q[p.id] && g.q[p.id].indexOf(i) >= 0 || !!(s.pack.st[p.id] || {})[i]); }   // 学校の宿題は、選んだ にた問題（と、出し終えた復習）だけ
+      function put(to, p, i, like) { if (!sel(p, i, like)) return; var k = p.id + ':' + i; to.push({ p: p, i: i, like: like, v: (K.n[k] || 0) + (K.last === k ? 1000 : 0) + rand() * 0.9 }); }
       l.forEach(function (p) { var S = s.pack.st[p.id] || {}; p.q.forEach(function (x, i) { if (x && S[i] && S[i].w && S[i].r < 1 && (K.n[p.id + ':' + i] || 0) < R.pack.again) put(miss, p, i, false); }); });
       eat.forEach(function (p) { p.q.forEach(function (x, i) { if (x) put(more, p, i, true); }); });
       var by = function (a, b) { return a.v - b.v; }; miss.sort(by); more.sort(by); return miss.length === 1 && miss[0].v >= 1000 ? more.concat(miss) : miss.concat(more);
