@@ -254,12 +254,12 @@
       if (B.over !== 'win' || !(B.ask > B.turn) || (B.lamp && B.lamp.ok < B.lamp.need)) throw new Error('かっていない'); hara(s, BL.battle);
       var m = mon(id), K = R.tiers[m.tier], boss = C.isBoss(id), md = C.mode(s), coin = Math.round(K.coin * C.coinMul(C.foeLv(s, n, boss)) * md.coin * (boss ? 1 : W.rate(C.chap(s), id).coin)), pot = s.pot < R.heal.max && G.rng(nextSeed(s))() < R.heal.drop * md.drop;
       s.bag[m.type] += K.mat; s.coin += coin; if (pot) s.pot++; var first = !s.beaten[id]; s.beaten[id] = (s.beaten[id] || 0) + 1; if (!wild) delete s.tries[n];
-      if (wild && !boss) C.taleAdd(s, 'calm');
+      if (wild && !boss) C.taleAdd(s, 'calm'); var mc = 0; if (B.mid && !(s.chu || {})[B.mid.w]) { (s.chu = s.chu || {})[B.mid.w] = 1; mc = Math.round(A.tale.coin * R.tiers.s.coin * C.coinMul(s.hero.lv) * md.coin * R.chu.coin); s.coin += mc; }
       if (boss) { T.bossWon(s.hero); if (T.eggGet(s.hero, s.friends)) news(s, 'egg'); }
       if (W.kind(id) === 'legend') { W.legendWon(s); if (s.friends.indexOf(id) < 0) { s.friends.push(id); news(s, 'legend', id); } }   // 伝説の子は 勝つと仲間になる（1回だけ）
       // つぎの章へ。経験値は もんだいから入る（C.quizDone）
       [B.hero, B.friend].forEach(function (u) { if (u.hp > 0) G.mpAdd(u, Math.round(u.s.mp * R.mp.win)); }); C.keepHp(s, B);   // 勝って回復したMPも、次の戦いへ持ちこす
-      return { coin: coin, pot: pot, type: m.type, mat: K.mat, lv0: B.lv0, lv: s.hero.lv, first: first };
+      return { coin: coin + mc, pot: pot, type: m.type, mat: K.mat, lv0: B.lv0, lv: s.hero.lv, first: first };
     };
     C.lose = function (s, n, wild, B, id) { hara(s, BL.battle); var c = (B && B.lamp) || W.kind(id) === 'legend' ? 0 : Math.floor(s.coin * C.mode(s).lose); s.coin -= c; if (!wild && !(B && B.lamp)) s.tries[n] = (s.tries[n] || 0) + 1; return c; };   // へるのは コインだけ。へった数を返す。ボス（テスト）と伝説に負けたときは へらない
     // ---- できるようになった日 ---- s.got = { 'ma|段'・'kk|kk01'（教科）・'sn|a03'（3問だけ）・'kj|字'・'kn|字' : 日 }。一度入れたら消さない（子どもの「できたブロック」と、親の成長の画面 seicho.js が使う）
@@ -540,6 +540,14 @@
       var w = s.hero.won, c = A.tale.list[w - 1]; if (!c || w >= ORDER.length) return null; if (!s.tale || s.tale.w !== w) s.tale = { w: w, i: 0, on: false, n: 0 };
       var q = s.tale, a = c.asks[q.i], lv = 0; if (a && a.small && C.adv(s)) a = a.small; lv = T.cap(s.hero) - R.learn.lvPerStep + q.i * A.tale.step; return { chap: c, ask: a, lv: lv, n: q.n, phase: !a ? 'over' : !q.on ? (T.eff(s.hero) < lv ? 'wait' : 'hear') : q.n < a.n ? 'do' : 'report' };
     };
+    // ---- 中ボス（town.json の tale の mid、数字は rules.json の chu） ---- 章に1体。大ボスの扉は止めない（戦わなくても先へ進める）。s.chu＝{ 章: 1 }（勝った章。章は倒した大ボスの数で数える）
+    C.mid = function (s) {                                          // いま会える中ボス。まだ・もう勝った・無い章は null。after＝1章は進んだマスの数、2章からは終わった頼みごとの数
+      var w = s.hero.won, c = w ? A.tale.list[w - 1] : A.tale.one, m = c && c.mid; if (!m || w >= ORDER.length || (s.chu || {})[w]) return null; if (w) C.tale(s); return (w ? s.tale.i : s.clear) >= m.after ? m : null;
+    };
+    C.midBattle = function (s) { var m = C.mid(s), B = m && C.startBattle(s, C.sotoNode(s), m.id, true); if (!B) return null; B.enemy.s.hp = B.enemy.hp = Math.round(B.enemy.s.hp * R.chu.hp * (m.hp || 1)); ['atk', 'mag'].forEach(function (k) { B.enemy.s[k] = Math.round(B.enemy.s[k] * R.chu.atk * (m.atk || 1)); }); B.mid = { w: s.hero.won, g: 0 }; return B; };   // g＝終わった遊びの数
+    C.midDue = function (B) { return !!B.mid && !B.over && (B.mid.g === 0 || B.mid.g === 1 && B.enemy.hp <= B.enemy.s.hp * R.chu.at); };
+    C.midHit = function (B, ok) { var d = Math.min(B.enemy.hp - 1, Math.round(B.enemy.s.hp * R.chu.hit[ok ? 0 : 1])); B.enemy.hp -= d; B.mid.g++; return d; };   // 遊びだけでは たおせない（1は残す）
+    C.midOf = function (B) { var w = B.mid.w; return (w ? A.tale.list[w - 1] : A.tale.one).mid; };
     C.taleHear = function (s) { s.tale.on = true; s.tale.n = 0; };
     C.taleAdd = function (s, kind) { var t = C.tale(s); if (t && t.phase === 'do' && t.ask.kind === kind) s.tale.n++; };      // 進んだ。ちがう種類の頼みなら何もしない
     C.taleReport = function (s) { if (C.tale(s).phase !== 'report') return 0; var c = Math.round(A.tale.coin * R.tiers.s.coin * C.coinMul(s.hero.lv) * C.mode(s).coin); s.tale.i++; s.tale.on = false; s.tale.n = 0; s.coin += c; return c; };
