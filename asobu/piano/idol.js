@@ -1,9 +1,11 @@
 // ピアノで育てるアイドル（モンタマ・ライブ！）。育ちの計算（画面に触らない）と、画面の部品。決まりは asobu/README.md「ピアノのアイドル」
-// 残す物は D.idol だけ：now 今いっしょの子／sec 1人ずつの弾いた秒／all ぜんぶの秒／team 席の順の id（空きは null）／fushi 前に弾いた ふし／wear スーツを着ている子／day きょうの子を選んだ日／live 見た回数
+// 残す物は D.idol だけ：now 今いっしょの子／sec 1人ずつの弾いた秒／all ぜんぶの秒／team 席の順の id（空きは null）／fushi 前に弾いた ふし／wear スーツを着ている子／day きょうの子を選んだ日／live 見た回数／debut デビューライブを見た
 (function (g) {
   'use strict';
   // 育つ段（その子と弾いた秒）と、分かる・できるようになる事。上手さは見ない・減らない・期限も連続日数も無い
   var LV = [0, 30, 90, 180, 300, 450, 630], NEW = ['', 'すきな たべもの', 'ステージ', 'とくいな こと', 'なかよしの 友だち', 'ライブの スーツ', 'ひみつ'];
+  // つぎの 目あて。はじめの画面・弾く画面・弾いた後に、いつも1つだけ出す
+  var AIM = ['', 'すきな たべものが わかるよ', 'ステージで おどれるよ', 'とくいな ことが わかるよ', 'なかよしの 友だちが わかるよ', 'ライブの スーツが もらえるよ', 'ひみつが わかるよ'];
   // はじめからグループにいる9人（お子さんが 2026-12-30 に選んだ）。あとの3人は、ぜんぶで約3分・8分・15分ひいた所で、1人ずつ選べる
   var HAJI = ['yura', 'sena', 'hibari', 'fuka', 'ruru', 'suzu', 'beni', 'kotori', 'kurea'], NAKA = HAJI.map(function () { return 0; }).concat([180, 480, 900]), SEAT = [0, 2, 4, 5, 7, 9, 11, 1, 3, 6, 8, 10];   // 席の順：白いけんばん（ド〜シ）→ 黒いけんばん
   function lv(sec) { var n = 0; while (n + 1 < LV.length && sec >= LV[n + 1]) n++; return n; }
@@ -27,7 +29,12 @@
     bars.forEach(function (w) { var top = -1, h = null; [[0, 4], [5, 4], [7, 4], [9, 3], [2, 3], [4, 3]].forEach(function (q, j) { var r = (key + q[0]) % 12, s = w[r] + w[(r + q[1]) % 12] + w[(r + 7) % 12] - j * 0.01; if (s > top) { top = s; h = [48 + r, 48 + r + q[1], 48 + r + 7]; } }); c.push(h); });
     return { id: 'jibun', name: 'きみが ひいた 曲', bpm: 120, n: n, c: c };
   }
-  var Core = { HAJI: HAJI, LV: LV, NAKA: NAKA, SEAT: SEAT, lv: lv, seats: seats, count: count, start: start, add: add, join: join, at: at, bar: bar, song: song };
+  // 目あて：今の子の次の段と、次の仲間のうち、早く届く方を1つ。返す物＝{ lv か naka, from, need（あと何秒）, v（0〜1） }。どちらも終わっていれば null
+  function aim(o) {
+    var s = o.sec[o.now] || 0, n = lv(s), k = seats(o.all), a = n + 1 < LV.length ? { lv: n + 1, need: LV[n + 1] - s, all: LV[n + 1] - LV[n] } : null, b = k < 12 && count(o) >= k ? { naka: 1, need: NAKA[k] - o.all, all: NAKA[k] - NAKA[k - 1] } : null, r = !a || b && b.need < a.need ? b : a;
+    if (r) r.v = Math.max(0, Math.min(1, 1 - r.need / r.all)); return r;
+  }
+  var Core = { aim: aim, HINT: 'ピアノを ひいて みて！', HAJI: HAJI, LV: LV, NAKA: NAKA, SEAT: SEAT, lv: lv, seats: seats, count: count, start: start, add: add, join: join, at: at, bar: bar, song: song };
 
   // ---- 画面 ---- c＝{ V, show, D, save, top, live, max（席に入れられる最大） }
   function ui(c) {
@@ -49,6 +56,12 @@
         hit: function (t) { if (b || t - last < 0.45) return; last = t; side = -side; e.style.transform = 'translateX(-50%) scaleX(' + side + ')'; }
       };
     }
+    function say(t) { if (g.Yomi && g.Yomi.ok() && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) g.Yomi.say(t); }   // 声は、1回さわった後だけ（さわる前は端末が鳴らさない）
+    function aimText(r) { return r ? r.naka ? 'あたらしい なかまが くるよ' : AIM[r.lv] : ''; }
+    function goal(r) { return r ? '<div class="aim"><p>もう すこしで、<b>' + aimText(r) + '</b></p><div class="gb" aria-hidden="true"><i id="gi" style="width:' + Math.round(4 + r.v * 96) + '%;background:' + me().c + '"></i></div></div>' : ''; }
+    // 弾いている間に、目あての棒をのばす。いっぱいになったら true
+    function grow(r, sec) { var e = q('#gi'); if (!r || !e) return false; var v = Math.min(1, r.v + sec / r.all); e.style.width = Math.round(4 + v * 96) + '%'; return v >= 1; }
+    function free() { var o = O(), i, n = seats(o.all); for (i = 0; i < n; i++) if (!o.team[i]) return i; return -1; }
     // 12の音の席（けんばんの形）。弾いた音の所が光り、そこに仲間がいれば笑う
     function keys(btn) {
       var o = O(), W = [0, 2, 4, 5, 7, 9, 11], N = ['ド', '', 'レ', '', 'ミ', 'ファ', '', 'ソ', '', 'ラ', '', 'シ'], n = seats(o.all), T = btn ? 'button' : 'div';
@@ -61,25 +74,27 @@
     // 36人を一度に見せると迷うので、6人ずつ、全身の絵で見せる。「ぜんぶの 顔」でまとめても見られる
     function choose(i, back) {
       var o = O(), change = o.team[i], pg = 0, A = g.IdolList.filter(function (x) { return o.team.indexOf(x.id) < 0; }), n = Math.ceil(A.length / 6), from = list;
-      function head() { return '<h1>' + (change ? 'かわりの 子を えらぼう' : 'つぎの なかまを えらぼう') + '</h1><p class="nt2">' + (change ? L[o.team[i]].n + 'は、れんしゅうせいに なるよ。いっしょに ひいた ぶんは、なくならないよ。' : 'あとで いつでも かえられるよ。') + '</p>'; }
+      function head() { return '<h1>' + (change ? 'かわりの 子を えらぼう' : 'あたらしい なかまを、ひとり えらぼう') + '</h1><p class="nt2">' + (change ? L[o.team[i]].n + 'は、れんしゅうせいに なるよ。いっしょに ひいた ぶんは、なくならないよ。' : 'すきな 子を おしてね。あとで かえられるよ。') + '</p>'; }
       function wire(b) { q('#b').onclick = back; all('[data-id]', function (e) { e.onclick = function () { from = b; one(e.dataset.id); }; }); }
       function list() {
-        c.show(head() + '<div class="six">' + A.slice(pg * 6, pg * 6 + 6).map(function (x) { return '<button data-id="' + x.id + '" style="border-color:' + x.c + '"><img src="' + P + 'k_' + x.id + '.webp" alt=""><span>' + x.n + '</span></button>'; }).join('') + '</div><div class="tw"><button id="p">◀ まえの 6人</button><button id="x">つぎの 6人 ▶</button></div><p class="nt2">' + (pg + 1) + ' / ' + n + '</p><div class="foot"><button class="sub" id="f">ぜんぶの 顔を 見る</button><button class="sub" id="b">もどる</button></div>', 'wide');
-        wire(list); q('#p').onclick = function () { pg = (pg + n - 1) % n; list(); }; q('#x').onclick = function () { pg = (pg + 1) % n; list(); }; q('#f').onclick = faces;
+        c.show(head() + '<div class="six">' + A.slice(pg * 6, pg * 6 + 6).map(function (x) { return '<button data-id="' + x.id + '" style="border-color:' + x.c + '"><img src="' + P + 'k_' + x.id + '.webp" alt=""><span>' + x.n + '</span></button>'; }).join('') + '</div><div class="tw"><button id="p"' + (pg ? '' : ' style="visibility:hidden"') + '>◀ まえの 6人</button><button id="x"' + (pg + 1 < n ? '' : ' style="visibility:hidden"') + '>つぎの 6人 ▶</button></div><div class="foot"><button class="sub" id="f">ぜんぶの 顔を 見る</button><button class="sub" id="b">もどる</button></div>', 'wide');
+        wire(list); q('#p').onclick = function () { pg--; list(); }; q('#x').onclick = function () { pg++; list(); }; q('#f').onclick = faces;
       }
       function faces() { c.show(head() + '<div class="gr">' + A.map(function (x) { return '<button data-id="' + x.id + '" style="border-color:' + x.c + '">' + round(x.id) + '<span>' + x.n + '</span></button>'; }).join('') + '</div><button class="sub" id="b">もどる</button>', 'wide'); wire(faces); q('#b').onclick = list; }
-      function one(id) { var x = L[id]; c.show('<div class="two2"><div class="ids tall" style="background-image:url(' + P + 'bg_kyositu.webp)"><img class="ful" src="' + P + 'k_' + id + '.webp" alt=""></div><div class="col"><h1 style="border-bottom:6px solid ' + x.c + '">' + x.n + '</h1><div class="say">' + x.kuse + '</div><button class="go" id="g">この子に する</button><button id="b">ほかの 子も 見る</button></div></div>', 'wide'); q('#b').onclick = from; q('#g').onclick = function () { join(o, i, id); c.save(); team(); }; }
+      function one(id) { var x = L[id]; c.show('<div class="two2"><div class="ids tall" style="background-image:url(' + P + 'bg_kyositu.webp)"><img class="ful" src="' + P + 'k_' + id + '.webp" alt=""></div><div class="col"><h1 style="border-bottom:6px solid ' + x.c + '">' + x.n + '</h1><div class="say">' + x.kuse + '</div><button class="go" id="g">この子に する</button><button id="b">ほかの 子も 見る</button></div></div>', 'wide'); q('#b').onclick = from; q('#g').onclick = function () { join(o, i, id); c.save(); hello(id, i, change ? team : c.top); }; }
       list();
     }
+    // 新しい仲間が入った所
+    function hello(id, i, next) { var x = L[id], t = x.n + 'が なかまに なったよ！'; c.show('<div class="two2"><div class="ids tall" style="background-image:url(' + P + 'bg_stage.webp)"><img class="ful" src="' + full(id) + '" alt=""></div><div class="col"><h1>' + t + '</h1><div class="say">' + x.n + '「' + x.kuse + '」</div><button class="go hot" id="g">つぎへ</button></div></div>', 'wide'); say(t); q('#g').onclick = next; }
     // きょう いっしょに おどる子。グループの中から1人。はじめて開いた日と、日が変わった時に聞く（いつでも変えられる。前の子が先に光っている）
     function ymd() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
     function today(back) {
-      var o = O(), T = o ? o.team.filter(Boolean) : HAJI; c.show('<h1>' + (o ? 'きょうは だれと おどる？' : 'きみが えらんだ 9人だよ！') + '</h1><p class="nt2">' + (o ? 'ひとり えらんでね。' : 'きょう いっしょに おどる 子を、ひとり えらんでね。') + 'また いつでも かえられるよ。</p><div class="six nine">' + T.map(function (id) { var x = L[id]; return '<button data-id="' + id + '"' + (o && o.now === id ? ' class="on"' : '') + ' style="border-color:' + x.c + '"><img src="' + (o ? full(id) : P + 'k_' + id + '.webp') + '" alt=""><span>' + x.n + '</span></button>'; }).join('') + '</div>' + (back ? '<button class="sub" id="b">もどる</button>' : ''), 'wide');
+      var o = O(), T = o ? o.team.filter(Boolean) : HAJI, h = o ? 'きょうは だれと おどる？' : 'だれと おどる？'; c.show('<h1>' + h + '</h1><p class="nt2">' + (o ? '' : '9人の 中から、') + 'ひとり おしてね。</p><div class="six nine' + (T.length > 9 ? ' ten' : '') + '">' + T.map(function (id) { var x = L[id]; return '<button data-id="' + id + '"' + (o && o.now === id ? ' class="on"' : '') + ' style="border-color:' + x.c + '"><img src="' + (o ? full(id) : P + 'k_' + id + '.webp') + '" alt=""><span>' + x.n + '</span></button>'; }).join('') + '</div>' + (back ? '<button class="sub" id="b">もどる</button>' : ''), 'wide'); say(h);
       if (back) q('#b').onclick = back; all('[data-id]', function (e) { e.onclick = function () { D.idol = start(o, e.dataset.id, c.before()); D.idol.day = ymd(); if (!D.set) D.set = { p: 3, k: 1, d: 0 }; c.save(); c.top(); }; });
     }
     // なかま（12の席）
     function team() {
-      var o = O(), n = count(o), op = seats(o.all) - n; c.show('<h1>わたしの グループ　' + n + '人</h1>' + keys(true) + '<div class="say">' + (op > 0 ? '＋の ところに、なかまを よべるよ！' : n < 12 ? 'ピアノを ひくと、また なかまを よべるよ。' : '12人 そろったよ！ デビューライブが できるよ！<br>「？」は、さいごに くる ひみつの メンバーの せきだよ。') + '</div><p class="nt2">じぶんの けんばんの 音が なると、その子が わらうよ。</p><button class="go" id="b">もどる</button>', 'wide');
+      var o = O(), n = count(o), op = seats(o.all) - n; c.show('<h1>わたしの グループ　' + n + '人</h1>' + keys(true) + '<div class="say">' + (op > 0 ? '＋の ところを おして、なかまを よぼう！' : n < 12 ? 'ピアノを ひくと、また なかまを よべるよ。' : '12人 そろったよ！ デビューライブが できるよ！<br>「？」は、さいごに くる ひみつの メンバーの せきだよ。') + '</div><p class="nt2">ドを ひくと、' + L[o.team[0]].n + 'が わらうよ。</p><button class="go" id="b">もどる</button>', 'wide');
       q('#b').onclick = c.top; all('.ky[data-i]', function (e) { e.onclick = function () { var i = +e.dataset.i, id = o.team[i]; if (id) card(id, i); else choose(i, team); }; });
     }
     // 1人の紙。分かった事だけ出る
@@ -88,13 +103,14 @@
       c.show('<div class="two2"><div class="ids tall" style="background-image:url(' + P + 'bg_' + bg(id) + '.webp)"><img class="ful" src="' + full(id) + '" alt=""></div><div class="col"><h1 style="border-bottom:6px solid ' + x.c + '">' + x.n + '</h1><dl>' + w.map(function (r) { return '<dt>' + r[1] + '</dt><dd>' + (n >= r[0] ? r[2] : '<span class="un">いっしょに ひくと わかるよ</span>') + '</dd>'; }).join('') + '</dl>' + (id === o.now ? '<p class="nt2">いま、いっしょに ひいている 子だよ。</p>' : '<button class="go" id="g">この子と ひく</button>') + (n >= 5 ? '<button id="w">' + (o.wear[id] ? 'いつもの ふくに する' : 'スーツに きがえる') + '</button>' : '') + '<button class="sub" id="c">ほかの 子と かわる</button>' + '<button class="sub" id="b">もどる</button></div></div>', 'wide');
       q('#b').onclick = team; if (q('#g')) q('#g').onclick = function () { o.now = id; c.save(); c.top(); }; if (q('#w')) q('#w').onclick = function () { o.wear[id] = !o.wear[id]; c.save(); card(id, i); }; q('#c').onclick = function () { choose(i, function () { card(id, i); }); };
     }
-    // 弾いた後：育った所を見せる。r＝add の返す物
-    function grown(r, next) {
-      var o = O(), x = me(), i, l = [], s = o.sec[x.id], go = '<button class="go" id="g">' + (r[3] > r[2] ? 'なかまを よぶ' : 'おしまい') + '</button>'; for (i = r[0] + 1; i <= r[1]; i++) l.push(i);
+    // 弾いた後：育った所を見せる。r＝add の返す物。大きいボタンは1つだけ。mood＝気もちの顔（おしても おさなくてもよい）を受け取る所
+    function grown(r, next, mood) {
+      var o = O(), x = me(), i, l = [], nk = free(); for (i = r[0] + 1; i <= r[1]; i++) l.push(i);
       var line = { 1: x.n + 'の すきな たべものは、<br>' + x.tabe + '！', 2: 'ステージで おどれるように なったよ！', 3: 'とくいな ことは、<br>' + x.toku + '！', 4: x.ai + 'と なかよしだよ！', 5: 'ライブの スーツを もらったよ！', 6: x.n + 'の ひみつ：<br>' + x.sei };
-      if (r[1] >= 5 && r[0] < 5) o.wear[x.id] = true; c.save();
-      c.show('<div class="two2"><div class="ids tall" style="background-image:url(' + P + 'bg_' + bg(x.id) + '.webp)"><img class="ful" src="' + full(x.id) + '" alt=""></div><div class="col"><div class="say">' + (l.length ? l.map(function (k) { return line[k]; }).join('<br>') : 'きょうも ひいて くれて<br>ありがとう！') + '</div><p class="nt2">' + x.n + 'と いっしょに ひいた ぶん</p><div class="gb" role="img" aria-label="そだったところ"><i style="width:' + Math.round(bar(s) * 100) + '%;background:' + x.c + '"></i></div><p class="nt2">' + (r[1] + 1 < LV.length ? 'つぎに わかる こと：' + NEW[r[1] + 1] : x.n + 'の ことが、ぜんぶ わかったよ！') + '</p>' + (r[3] > r[2] ? '<div class="say">あたらしい なかまを よべるよ！</div>' : '') + go + (r[3] > r[2] ? '<button class="sub" id="e">あとで</button>' : '') + '</div></div>', 'wide');
-      q('#g').onclick = r[3] > r[2] ? team : next; if (q('#e')) q('#e').onclick = next;
+      if (r[1] >= 5 && r[0] < 5) o.wear[x.id] = true; c.save(); nk = r[3] > r[2] ? nk : -1;
+      var t = l.length ? l.map(function (k) { return line[k]; }).join('<br>') : 'ひいて くれて ありがとう！';
+      c.show('<div class="two2"><div class="ids tall" style="background-image:url(' + P + 'bg_' + bg(x.id) + '.webp)"><img class="ful" src="' + full(x.id) + '" alt=""></div><div class="col">' + (l.length ? '<h1>わかったよ！</h1>' : '') + '<div class="say">' + t + '</div>' + (nk < 0 ? goal(aim(o)) : '<div class="say">あたらしい なかまが きたよ！</div>') + '<button class="go hot" id="g">' + (nk < 0 ? 'つぎへ' : '🌟 なかまを えらぶ') + '</button>' + (mood ? '<div class="md"><span>どうだった？</span><button data-m="2" aria-label="たのしい">😊</button><button data-m="1" aria-label="ふつう">😐</button><button data-m="0" aria-label="いやだった">😞</button></div>' : '') + '</div></div>', 'wide'); say(t.replace(/<br>/g, ' '));
+      q('#g').onclick = nk < 0 ? next : function () { choose(nk, next); }; all('[data-m]', function (e) { e.onclick = function () { all('[data-m]', function (b) { b.classList.toggle('on', b === e); }); mood(+e.dataset.m); }; });
     }
     // ライブの舞台。人は絵のまま、自分の音が鳴ったら1歩前へ出る
     function hall(k) {
@@ -104,9 +120,15 @@
     }
     function sing(m) { var o = O(), pc = m % 12, e = q('.mb[data-pc="' + pc + '"]') || q('.mb[data-id="' + o.now + '"]'); if (!e) return; e.classList.add('go1'); clearTimeout(e._t); e._t = setTimeout(function () { e.classList.remove('go1'); }, 380); }
     function fin() { var e = q('#lg'); if (e) e.hidden = false; }
-    function home() { var o = O(), x = me(), op = seats(o.all) - count(o); return fig() + '<div class="say"><b>' + x.n + '</b>「' + x.kuse + '」</div><button id="td">ほかの 子と おどる</button>'; }
-    function more() { var o = O(), op = seats(o.all) - count(o); return '<div class="tw"><button id="tm">👥 グループ' + (op > 0 ? '<em>＋' + op + '</em>' : '') + '</button><button id="lv2">🎤 ' + (count(o) > 11 ? 'デビューライブ' : 'ライブ') + '</button></div>'; }
-    return { on: function () { return !!(D.idol && L[D.idol.now]); }, me: me, fig: fig, face: face, dancer: dancer, keys: keys, press: press, today: today, asa: function () { return O().day !== ymd(); }, team: team, grown: grown, hall: hall, sing: sing, fin: fin, home: home, more: more, song: function () { return song(O().fushi) || Kyoku.list[0]; } };
+    // はじめの画面。大きいボタンは、いつも1つ（ひく／なかまを えらぶ／デビューライブ）。ほかは、使えるようになってから小さく出す
+    function home(b) {
+      var o = O(), x = me(), n = count(o), f = free(), deb = n > 11 && !o.debut, S = song(o.fushi), t = f >= 0 ? 'あたらしい なかまが きたよ！ だれに する？' : deb ? '12人 そろったよ！ デビューライブだ！' : !o.sec[x.id] ? 'ピアノを ひいて！ いっしょに おどろう！' : x.kuse, r = f < 0 && !deb ? aim(o) : null, m = [];
+      if (o.all) m.push(['n', '🎵', 'おんぷ']); if (n > 9) m.push(['tm', '👥', 'グループ']); if ((S || n > 11) && !deb) m.push(['lv2', '🎤', 'ライブ']);
+      c.show('<div class="hd1">' + b.back + '<button class="oy" id="o">おうちの方へ</button></div>' + fig().replace(/<\/div>$/, '<button class="kae" id="td">🔄 ほかの 子</button></div>') + '<div class="say hs"><span><b>' + x.n + '</b>「' + t + '」</span><button class="vo" id="vo" aria-label="こえで きく">🔊</button></div>' + goal(r) + '<button class="go hot" id="' + (f >= 0 ? 'nk' : deb ? 'lv2' : 'g') + '">' + (f >= 0 ? '🌟 なかまを えらぶ' : deb ? '🎤 デビューライブ' : '🎹 ひく') + '</button>' + (f >= 0 || deb ? '<button id="g">🎹 ひく</button>' : '') + (m.length ? '<div class="mn">' + m.map(function (k) { return '<button id="' + k[0] + '"><i>' + k[1] + '</i>' + k[2] + '</button>'; }).join('') + '</div>' : '') + '<div class="card er" id="er" role="alert" hidden></div>', 'home');
+      var on = function (k, f) { if (q(k)) q(k).onclick = f; }, all1 = t + (r ? '。もう すこし ひくと ' + aimText(r) : ''); on('#vo', function () { say(all1); }); if (t !== x.kuse) say(t);
+      on('#td', function () { today(c.top); }); on('#tm', team); on('#nk', function () { choose(f, c.top); }); on('#lv2', function () { if (n > 11) { o.debut = 1; c.save(); } b.live(S || Kyoku.list[0]); }); on('#g', function () { b.begin(this); }); on('#n', function () { b.begin(this, 1); }); on('#o', b.oya);
+    }
+    return { on: function () { return !!(D.idol && L[D.idol.now]); }, me: me, fig: fig, face: face, dancer: dancer, keys: keys, press: press, today: today, asa: function () { return O().day !== ymd(); }, team: team, grown: grown, hall: hall, sing: sing, fin: fin, home: home, aim: function () { return aim(O()); }, goal: goal, grow: grow };
   }
   Core.ui = ui; g.Idol = Core;
 })(typeof module !== 'undefined' ? module.exports : window);
