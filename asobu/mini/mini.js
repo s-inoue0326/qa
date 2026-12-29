@@ -140,13 +140,13 @@
     // ---- 人数（1〜4人）と、1人ずつの学年。S.n＝人数、S.lv・S.l1〜l3＝学年。前の人数と2人目からの学年は この端末がおぼえる ----
     X.NIN = ['1人《ひとり》目《め》', '2人《ふたり》目《め》', '3人《さんにん》目《め》', '4人《よにん》目《め》']; X.COL = ['#ff7a1a', '#2f7dff', '#16a05a', '#b04fd8']; X.LV = [['k', 'はじめて'], ['a', '1年《ねん》'], ['b', '2年《ねん》'], ['c', '3年《ねん》'], ['d', '4年《ねん》']];
     var TEAM = 'mini-team', S0 = null; function memo(v) { try { if (v) localStorage.setItem(TEAM, JSON.stringify(v)); else return JSON.parse(localStorage.getItem(TEAM)) || {}; } catch (e) { return {}; } }
-    X.small = !!opt.small;   // 5・6さい（計算を出さない）：段も人数も選ばせず、すぐ始める。問題は読み上げる
+    X.small = !!opt.small;   // 5・6さい（計算を出さない）：問題だけが ちがう。人数・場所・遊び方・つづきからは 小学生と同じ（本人 2026-12-29）。画面は読み上げる
     // 学年は 選ばせない（本人の依頼 2026-12-28）。1人目＝あそぶページの設定の学年（opt.grade／gradeNow）から始めて、遊びごとに 正誤で上げ下げした段（opt.me のお子さんごとに おぼえる。上は 設定の学年+1まで）。2人目から＝前の時の段、はじめてなら 1人目の設定と同じ
     var LVK = 'mini-lv', HOUR = 36e5; function lvm(v) { var a = {}, k = opt.me || '-'; try { a = JSON.parse(localStorage.getItem(LVK)) || {}; } catch (e) {} if (v) { a[k] = v; try { localStorage.setItem(LVK, JSON.stringify(a)); } catch (e) {} } v = a[k]; return v && v.g === X.grade && v.l ? v : { g: X.grade, l: {} }; }
-    X.team = function (S) { S.men = 0; if (X.small) { S.lv = S.l1 = S.l2 = S.l3 = 'k'; S.n = '1'; return S; } var g = opt.grade === 0 ? 'k' : 'abcd'.charAt(clamp(X.grade, 1, 4) - 1), m = memo(), l = m.l || [], w = lvm().l[X.pid]; S.lv = g !== 'k' && w && /^[abcd]$/.test(w.lv) ? w.lv : g; S.n = X.n0 = X.n0 || kept(m) || '1'; for (var i = 1; i < 4; i++) S['l' + i] = /^[kabcd]$/.test(l[i]) ? l[i] : g; return S; };
+    X.team = function (S) { S.men = 0; var g = X.small || opt.grade === 0 ? 'k' : 'abcd'.charAt(clamp(X.grade, 1, 4) - 1), m = memo(), l = m.l || [], w = lvm().l[X.pid]; S.lv = g !== 'k' && w && /^[abcd]$/.test(w.lv) ? w.lv : g; S.n = X.n0 = X.n0 || kept(m) || '1'; for (var i = 1; i < 4; i++) S['l' + i] = !X.small && /^[kabcd]$/.test(l[i]) ? l[i] : g; return S; };   // 5・6さいの端末では、何人目でも 計算の無い段（前の人の段は 引きつがない）
     // 人数：1回 選んだら おぼえて、もう聞かない（場所を選ぶ画面の「かえる」で変えられる）。端末には1時間だけ（次の日に、前の日の人数で始まらないように）
     function kept(m) { return /^[1-4]$/.test(m.n) && Math.abs(Date.now() - m.t) < HOUR ? String(m.n) : ''; } X.nOk = !!kept(memo()); function putN(n) { X.n0 = String(n); X.nOk = true; var m = memo(); m.n = +n; m.t = Date.now(); memo(m); }
-    X.rows = function () { return [['人数《にんずう》', 'n', [1, 2, 3, 4].map(function (i) { return [String(i), i + ['', '人《ひとり》', '人《ふたり》', '人《さんにん》', '人《よにん》'][i]]; })]]; };
+    X.rows = function () { return [['人数《にんずう》', 'n', [1, 2, 3, 4].map(function (i) { return [String(i), i + ['', '人《ひとり》', '人《ふたり》', '人《さんにん》', '人《よにん》'][i], '<i class="mi-hito">' + X.COL.slice(0, i).map(function (c) { return '<u style="--c:' + c + '"></u>'; }).join('') + '</i>']; })]]; };   // 3つ目＝絵（字が読めなくても 人数が分かる）
     X.lv = function (S, i) { return i ? S['l' + i] : S.lv; };
     // 1回遊ぶごとに、その人の正誤のならびで 次の段を決める：5問つづけて合えば1つ上、2問つづけて外れて 半分も合わなければ1つ下
     X.next = function (lv, l) { var o = 'abcd', i = o.indexOf(lv), n = l.length, up = n > 4 && l.slice(-5).every(Boolean), dn = n > 3 && !l[n - 1] && !l[n - 2] && l.filter(Boolean).length * 2 < n; return i < 0 ? lv : o.charAt(clamp(i + (up ? 1 : dn ? -1 : 0), 0, 3)); };
@@ -187,10 +187,10 @@
 
     // 途中で「もどる」「ホーム」を押した時の続き（本人の依頼 2026-12-28）：遊びごとに opt.noko（get(id)・put(id, f)・del(id)。その日だけ）へ置き、次に同じ遊びを押すと「つづきから」。
     //  そこまでの分のコインは もどる時に渡すので、渡した数を paid に書き、続きでは その分を引く（X.base がマイナス）。
-    //  n＝前の「つづきから」から 区切りが1つも進まないまま もどった回数。1回以上なら、つづきからでも 問題を解いてから始める（同じ所を ただで何度も遊べないように）。小さい子（small）と、1人1台で つながっている時は 残さない
-    function nokoOk() { try { var f; if (!opt.noko || X.small || G && G.net) return null; f = X.kept || X.from || X.snap(); return f && f.id && f.st ? f : null; } catch (e) { console.error(e); return null; } }   // ここで失敗しても、もどるは止めない
+    //  n＝前の「つづきから」から 区切りが1つも進まないまま もどった回数。1回以上なら、つづきからでも 問題を解いてから始める（同じ所を ただで何度も遊べないように）。1人1台で つながっている時は 残さない
+    function nokoOk() { try { var f; if (!opt.noko || G && G.net) return null; f = X.kept || X.from || X.snap(); return f && f.id && f.st ? f : null; } catch (e) { console.error(e); return null; } }   // ここで失敗しても、もどるは止めない
     X.noko = function () { var k = X.kept || X.from, f = nokoOk(); if (!f) return false; if (!k) f = Object.assign({}, f, { paid: (f.paid || 0) + f.right - Math.max(0, X.base || 0), right: 0, n: JSON.stringify(f.st) === X.res0 ? (f.n || 0) + 1 : 0 }); try { opt.noko.put(f.id, f); } catch (e) { return false; } return true; };
-    function nokoGet(id) { try { return !X.small && opt.noko && opt.noko.get(id) || null; } catch (e) { return null; } }
+    function nokoGet(id) { try { return opt.noko && opt.noko.get(id) || null; } catch (e) { return null; } }
     function nokoDel(id) { try { if (opt.noko) opt.noko.del(id); } catch (e) {} }
 
     // ---- 選ぶ画面・知らせ ----
@@ -198,12 +198,13 @@
     var woken = false; function wake() { if (woken || !VOICE.ok()) return; woken = true; try { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = 'ja-JP'; speechSynthesis.speak(u); } catch (e) {} }
     X.off = function () { var o = $('.mi-ov'); if (o) o.remove(); };
     X.ov = function (html, cls) { X.off(); quiet(); key = {}; var o = document.createElement('div'); o.className = 'mi-ov ' + (cls || ''); o.innerHTML = F(html); o.made = Date.now(); el.appendChild(o); if (X.small && !o.querySelector('.mi-hub,.an')) X.later(function () { if (o.isConnected && !stop) X.read(); }, 500); o.addEventListener('click', function (e) { if (Date.now() - o.made < 300 && e.isTrusted) { e.stopPropagation(); return; } if (e.target.closest('button')) { if (SND) SND.unlock(); wake(); X.snd('tap'); } }, true); return o; };   // 出てすぐは受けない（前の画面の連打で 押してしまわないように）
-    X.row = function (n, k, l, v) { return '<div class="mi-row" data-r="' + k + '"><span>' + n + '</span><div' + (l.length > 5 ? ' class="w"' : '') + '>' + l.map(function (x) { var on = String(x[0]) === String(v); return '<button data-k="' + k + '" data-v="' + x[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">' + x[1] + '</button>'; }).join('') + '</div></div>'; };
+    X.row = function (n, k, l, v) { return '<div class="mi-row" data-r="' + k + '"><span>' + n + '</span><div' + (l.length > 5 ? ' class="w"' : '') + '>' + l.map(function (x) { var on = String(x[0]) === String(v); return '<button data-k="' + k + '" data-v="' + x[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">' + (x[2] || '') + x[1] + '</button>'; }).join('') + '</div></div>'; };
     // 遊びの最初の画面：rows＝[[見出し, 名前, [[値, 文字]…]]…]、S＝選んだ値を入れる所
     //  順番（本人の決定 2026-12-28）：説明（setsumei。一覧で押した時）→ 人数など → 場所 → 問題（opt.pay）→ 遊び。学年の行は出さない。人数は おぼえていれば聞かないので、選ぶ物が無い遊びは この画面ごと出ない
     X.menu = function (t, lead, rows, S, more) {   // more＝[[名前, 言葉, 押した時, 問題の前に聞く事（Promise。false＝もどる）]]：もう1つの遊び方のボタン（隠して出る。使えると分かった時に 遊びの側が hidden を外す）
       X.lead = F(lead).replace(/<rt>.*?<\/rt>/g, '').replace(/<br>/g, '。').replace(/<[^>]*>/g, ''); more = more || []; S0 = S;
-      rows = X.small ? [] : rows.filter(function (r) { return !/^l[v1-3]$/.test(r[1]); }); var nin = rows.some(function (r) { return r[1] === 'n'; }), re = function (S1) { Object.keys(S).forEach(function (k) { if (S1 && S1[k] != null) S[k] = S1[k]; }); if (G && G.pick) G.pick(S); };
+      rows = rows.filter(function (r) { return !/^l[v1-3]$/.test(r[1]) && !(X.small && r[3] === 'toi'); });   // r[3]＝'toi' は 問題の中身を選ぶ行（いくつとび）。5・6さいには出さない
+       var nin = rows.some(function (r) { return r[1] === 'n'; }), re = function (S1) { Object.keys(S).forEach(function (k) { if (S1 && S1[k] != null) S[k] = S1[k]; }); if (G && G.pick) G.pick(S); };
       if (nin && X.nOk) S.n = X.n0;
       function go() { return new Promise(function (ok) { X.hud.innerHTML = ''; X.off(); if (nin) putN(S.n); pay(function () { psb(); ok(); }, function () { (opt.only ? close : hub)(); }); }); }
       function basho(top, all) { return where(S, top, nin && function () { menu(true).then(top.ok); }).then(function (y) { return !y ? all() : naka(S).then(go); }); }
@@ -212,11 +213,10 @@
         return new Promise(function (ok) {
           top.ok = ok; top.back = true; X.hud.innerHTML = ''; var o = X.ov('<div class="mi-pn"><h2>' + t + '</h2>' + l.map(function (r) { return X.row(r[0], r[1], r[2], S[r[1]]); }).join('') + '<p>' + lead + '</p><div class="mi-c"><button data-back data-bk>もどる</button>' + more.map(function (m) { return '<button' + (m.on ? '' : ' hidden') + ' data-m="' + m[0] + '">' + m[1] + '</button>'; }).join('') + '<button class="go">スタート</button></div></div>');
           more.forEach(function (m) { o.querySelector('[data-m="' + m[0] + '"]').onclick = function (e) { e.stopPropagation(); X.off(); (m[3] ? m[3]() : Promise.resolve(true)).then(function (y) { if (!y) return menu(force).then(ok); pay(m[2], function () { menu(force).then(ok); }); }); }; });
-          o.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b || e.isTrusted && Date.now() - o.made < 300) return; if (b.dataset.k) { S[b.dataset.k] = b.dataset.v; [].forEach.call(b.parentNode.children, function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); if (G && G.pick) G.pick(S); } else if (b.dataset.back != null) (opt.only ? close : hub)(); else if (b.classList.contains('go')) { X.off(); if (nin) putN(S.n); basho(top, function () { return menu(force); }).then(ok); } });
+          o.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b || e.isTrusted && Date.now() - o.made < 300) return; if (b.dataset.k) { S[b.dataset.k] = b.dataset.v; if (X.small) X.tell(b.innerHTML); [].forEach.call(b.parentNode.children, function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); if (G && G.pick) G.pick(S); } else if (b.dataset.back != null) (opt.only ? close : hub)(); else if (b.classList.contains('go')) { X.off(); if (nin) putN(S.n); basho(top, function () { return menu(force); }).then(ok); } });
         });
       }
-      var f = X.from; X.from = null; if (!f || !f.st || X.small && !(f.small && f.S && f.S.lv === 'k' && +f.S.n === 1)) return menu();
-      if (X.small) { re(f.S); X.re = JSON.parse(JSON.stringify(f.st)); X.st = f.st; X.base = 0; X.hud.innerHTML = ''; X.off(); return men(S).then(psb); }
+      var f = X.from; X.from = null; if (!f || !f.st || X.small && !(f.small && f.S && f.S.lv === 'k')) return menu();
       X.kept = f; return new Promise(function (ok) {   // つづきから（問題は 前に解いてあるので 出さない）
         X.hud.innerHTML = ''; var S1 = Object.assign({}, S), o = X.ov('<div class="mi-pn"><h2>' + t + '</h2><p>前《まえ》の つづきから できるよ</p><div class="mi-c"><button data-back data-bk>もどる</button><button data-new>はじめから</button><button class="go">つづきから</button></div></div>');
         o.querySelector('.go').onclick = function () { (f.n > 0 ? pay : function (go) { go(); })(function () { X.kept = null; nokoDel(f.id); re(f.S); X.re = JSON.parse(JSON.stringify(f.st)); X.st = f.st; X.res0 = JSON.stringify(f.st); X.resN = 0; X.base = -(f.paid || 0); X.off(); men(S).then(function () { psb(); ok(); }); }, function () { (opt.only ? close : hub)(); }); };

@@ -137,7 +137,7 @@
     }
     async function start() {
       mode = 'menu'; G = null; team = null; round = 0; open = {}; px = W; T = 0; cam.x0 = null; var n = function (x) { return [String(x), String(x)]; }; X.bgm('town');
-      await X.menu('とびとび太鼓《だいこ》', 'リズムに あわせて たたこう。<br>太鼓《たいこ》は だんだん かくれるよ。', [['いくつとび', 'k', [2, 3, 4, 5, 6, 7, 8, 9].map(n)]].concat(X.rows()), S); game();
+      await X.menu('とびとび太鼓《だいこ》', 'リズムに あわせて たたこう。<br>太鼓《たいこ》は だんだん かくれるよ。', [['いくつとび', 'k', [2, 3, 4, 5, 6, 7, 8, 9].map(n), 'toi']].concat(X.rows()), S); game();
     }
     return { men: men, start: start, guide: function () { var g = mode === 'play' && G && !round ? G.at(T) : 0; return !(g > 0) || (G.n - g % G.n) % G.n > 1.1 ? null : { k: 'tap', at: [X.w * 0.5, X.h * 0.72], say: '太鼓《たいこ》に のったら タッチ！' }; }, tick: tick, S: S, hit: hit, mode: function () { return mode; }, get core() { return G; }, get T() { return T; }, free: true, btn: function (k, on, no) {
         if (!on || !team) return; var n = team.n; if (n < 2) { if (/^[ABd]$/.test(k)) hit(0); return; }                                                              // 人数分のコントローラーがあれば 1人1台。2人で1台なら 左と右。ほかは、次にたたく人が たたいたことにする

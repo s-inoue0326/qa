@@ -351,3 +351,5 @@ body:has(>.ov.qd [data-z]) .mi :is(.mi-bk,.mi-ps,.mi-vo,.mi-as){visibility:hidde
 /* 6字より長い言葉の答えは2列に（3列だと3行に割れる。kotae2 の Astra3） */
 .mi-ans.mi-wl{grid-template-columns:1fr 1fr}
 @media (max-width:480px){.mi-ans.mi-wl{grid-template-columns:1fr}}
+.mi-hito{display:flex;justify-content:center;gap:3px;margin:3px 0 1px}.mi-hito u{width:15px;height:15px;border-radius:4px;background:var(--c);border:2px solid #2b2340;box-sizing:border-box;text-decoration:none}
+@media (max-height:480px){.mi-hito{display:none}}
