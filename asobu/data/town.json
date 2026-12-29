@@ -13,21 +13,21 @@
   },
   {
    "kind": "battle",
-   "foes": ["k109", "e18", "k001"]
+   "foes": ["k109", "k185", "k001"]
   },
   {
    "kind": "build"
   },
   {
    "kind": "battle",
-   "foes": ["k011", "k096", "e02"]
+   "foes": ["k011", "k096", "k179"]
   },
   {
    "kind": "dig"
   },
   {
    "kind": "battle",
-   "foes": ["k137", "k011", "e25"]
+   "foes": ["k137", "k011", "k112"]
   },
   {
    "kind": "boss",

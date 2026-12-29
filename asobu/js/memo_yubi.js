@@ -12,7 +12,7 @@
   function did(a, b) { var r = b.z / a.z; return r > 1.15 || r < 0.87 ? 'z' : b.y - a.y > 30 / b.z ? 'd' : ''; }
   if (typeof module !== 'undefined') { module.exports = { plan: plan, did: did }; return; }
 
-  var SAY = { d: '下《した》にも_かけるよ。ゆび_2本《ほん》で、 上《うえ》へ_すーっと。', z: 'ゆび_2本《ほん》を ひろげると 大《おお》きく、 とじると 小《ちい》さく。', miss: '2本《ほん》 いっしょに おいてね。', ok: 'できた！' };
+  var SAY = { d: '下《した》にも_かけるよ。 ゆび_2本《ほん》で、 上《うえ》へ_すーっと。', z: 'ゆび_2本《ほん》を ひろげると 大《おお》きく、 とじると 小《ちい》さく。', miss: '2本《ほん》 いっしょに おいてね。', ok: 'できた！' };
   // 手：同じ形を、太い線 → 色 の順に2回かいて、つなぎ目の線を消す
   function hand(f, palm) { var l = f + palm; return '<g fill="#2b2440" stroke="#2b2440" stroke-width="6" stroke-linejoin="round">' + l + '</g><g fill="#ffd9b5">' + l + '</g>'; }
   var PAPER = '<rect x="6" y="6" width="188" height="138" rx="10" fill="#fffdf4" stroke="#2b2440" stroke-width="4"/><clipPath id="mybc"><rect x="8" y="8" width="184" height="134" rx="8"/></clipPath>', NUM = 'font-size="34" font-weight="800" text-anchor="middle" fill="#1c2f7a"';
@@ -21,7 +21,7 @@
       + '<path class="ar" d="M172 116V44M160 58l12-15 12 15" fill="none" stroke="#d9480f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><g class="hd"><g class="dt"><circle cx="112" cy="66" r="15"/><circle cx="136" cy="66" r="15"/></g>' + hand('<rect x="103" y="60" width="18" height="66" rx="9"/><rect x="127" y="60" width="18" height="66" rx="9"/>', '<rect x="96" y="104" width="62" height="56" rx="20"/><rect x="82" y="112" width="34" height="18" rx="9" transform="rotate(28 99 121)"/>') + '</g>',
     z: PAPER + '<g clip-path="url(#mybc)"><g class="bg"><text x="56" y="88" ' + NUM + '>23</text></g></g><g class="hz">' + ['<g class="f1"><g class="dt"><circle cx="138" cy="50" r="15"/></g>', '<g class="f2"><g class="dt"><circle cx="138" cy="50" r="15"/></g>'].map(function (o) { return o + hand('<rect x="129" y="44" width="18" height="84" rx="9"/>', '') + '</g>'; }).join('') + hand('', '<rect x="112" y="104" width="52" height="56" rx="20"/>') + '</g>'
   };
-  var CSS = '.mm .myb{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;display:none;box-sizing:border-box;width:min(300px,calc(100% - 132px));padding:10px 12px;border:4px solid #f59f00;border-radius:18px;background:rgba(255,248,230,.95);color:#2b2440;font-weight:800;font-size:20px;line-height:1.5;text-align:center;pointer-events:none}.mm.op .myb.on{display:block}.mm.see .myb{display:none!important}.mm .myb svg{display:block;width:min(200px,100%);height:auto;margin:0 auto 4px;overflow:hidden}.mm .myb .t span{display:inline-block}.mm .myb rt{font-size:10px}'
+  var CSS = '.mm .myb{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;display:none;box-sizing:border-box;width:min(300px,calc(100% - 132px));padding:10px 12px;border:4px solid #f59f00;border-radius:18px;background:rgba(255,248,230,.95);color:#2b2440;font-weight:800;font-size:20px;line-height:1.5;text-align:center;pointer-events:none}.mm.op .myb.on{display:block}.mm.see .myb{display:none!important}.mm .myb svg{display:block;width:min(200px,100%);height:auto;margin:0 auto 4px;overflow:hidden}.mm .myb .t span{display:inline-block;white-space:nowrap}.mm .myb.lo{opacity:.12}.mm .myb rt{font-size:10px}'
     + '.mm .myb path{stroke:inherit;stroke-width:inherit}.mm .myb .pg path{stroke:#dbe7f5;stroke-width:2}.mm .myb .pg path+*+*+path{stroke:#1c2f7a;stroke-width:4}.mm .myb .ar{stroke:#d9480f;stroke-width:7}.mm .myb .dt circle{fill:rgba(255,138,31,.45);stroke:#ff8a1f;stroke-width:3}'
     + '@media(max-width:500px){.mm .myb svg{width:124px}.mm .myb{padding:6px 8px;font-size:18px}}'
     + '.mm.zl .myb.on{display:flex;align-items:center;gap:8px;width:min(400px,calc(100% - 20px));padding:6px 8px;font-size:16px;line-height:1.35}.mm.zl .myb svg{width:112px;flex:none;margin:0}.mm .myb.ok svg{opacity:.35}.mm .myb.ok .t{color:#c2410c;font-size:28px}'
@@ -36,7 +36,7 @@
   function ready(M) { var c = root.Sasoi && Sasoi.now; return cur === M && M.o && box.parentNode.clientHeight > 200 && !el.classList.contains('see') && !(c && (c.demo || c.ask)); }
   function dress(e) { if (el === e) return; el = e; var c = document.createElement('style'); c.textContent = CSS; document.head.appendChild(c); box = document.createElement('div'); box.className = 'myb'; box.setAttribute('role', 'status'); el.querySelector('.mp').appendChild(box); }
   // 言葉の途中で行を分けない（空白で区切ったまとまりごと。_ は、分けない空白）
-  function kana(t) { return t.split(' ').map(function (w) { return '<span>' + w.replace(/_/g, '&nbsp;') + '</span>'; }).join(' ').replace(/([一-龥]+)《([^》]+)》/g, '<ruby>$1<rt>$2</rt></ruby>'); }
+  function kana(t) { return t.split(' ').map(function (w) { return '<span>' + w.replace(/_/g, '&nbsp;') + '</span>'; }).join(' ').replace(/。<\/span> /g, '。</span><br>').replace(/([一-龥]+)《([^》]+)》/g, '<ruby>$1<rt>$2</rt></ruby>'); }
   function talk(t) { t = t.replace(/_/g, ' '); if (root.Yomi && Yomi.ok() && H.sound()) Yomi.say(t); }
   function glow(k) { el.classList.toggle('yd', k === 'd'); el.classList.toggle('yz', k === 'z'); el.classList.toggle('yst', !!H.still()); }
   function put(k) { on = k; box.className = 'myb on' + (H.still() ? ' st' : ''); box.innerHTML = '<svg viewBox="0 0 200 150" aria-hidden="true">' + PIC[k] + '</svg><div class="t">' + kana(SAY[k]) + '</div>'; glow(k); talk(SAY[k]); rest(low ? 8000 : 15000); }
@@ -58,12 +58,14 @@
     setTimeout(function () { if (me !== run || !ready(M) || !el.classList.contains('ze')) return; g = rec(); if (g.e >= H.R().low) return; g.e++; M.yl = 1; H.save(); low = true; put('d'); }, 1600);
   }
   function down() { if (low) end(); else if (!on) run++; else rest(15000); }   // 紙にさわった。下の端のお知らせは、すぐどく
+  function fade(v) { if (on && !box.classList.contains('ok')) box.classList.toggle('lo', v); }   // 1本指で書いている間は、下の線が見えるように、ほぼ透明にする（書き終わると消える）
   function moved(a, b) {
+    fade(false);
     if (!H || !cur || !H.s()) return; var k = did(a, b), g = rec(), M = cur; if (!k) return;
     if (!g[k]) { g[k] = 1; H.save(); } left = left.filter(function (x) { return x !== k; }); if (on !== k || low) { if (low) end(); return; }
     if (box.classList.contains('ok')) return; box.classList.add('ok'); box.querySelector('.t').textContent = '⭐ ' + SAY.ok; if (root.Sound) Sound.play('get'); talk(SAY.ok); clearTimeout(tm); var me = ++run;
     setTimeout(function () { if (me !== run) return; if (left.length && ready(M)) return put(left.shift()); end(); if (!M.l.length && Memo.now === M) Memo.home(); }, 1300);   // 終わったら、はじめの見え方にもどす
   }
-  function miss() { if (!on || low || box.classList.contains('ok')) return; box.querySelector('.t').innerHTML = kana(SAY.miss); talk(SAY.miss); rest(15000); }
-  root.MemoYubi = { start: function (h) { H = h; }, look: look, wrote: wrote, down: down, moved: moved, miss: miss, get on() { return on; } };
+  function miss() { fade(false); if (!on || low || box.classList.contains('ok')) return; box.querySelector('.t').innerHTML = kana(SAY.miss); talk(SAY.miss); rest(15000); }
+  root.MemoYubi = { start: function (h) { H = h; }, look: look, wrote: wrote, down: down, fade: fade, moved: moved, miss: miss, get on() { return on; } };
 })(typeof window === 'undefined' ? globalThis : window);
