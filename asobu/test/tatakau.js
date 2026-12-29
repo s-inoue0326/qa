@@ -10,6 +10,10 @@ module.exports = function (p, ans) {
   L.key = async function (a) { for (var n of String(a).match(/\d+(\.\d+)?/g) || []) { for (var d of n.split('').concat('決定')) await p.locator('.cmd [data-y="' + d + '"]').click({ timeout: 900 }).catch(function () {}); } };
   // 漢字を書く画面：選ぶ答え（ans）の漢字のうち、今の□の字を、お手本の線の通りに書いて「できた」を押す
   L.write1 = async function (c) {
+    if (!c.qz) {   // 受ける番の復習（fuku.js）：問いが無いので、画面が持つお手本（.mhn）の線の通りに書く
+      var v = await p.locator('.wr .wb svg').boundingBox({ timeout: 900 }), S = await p.evaluate(function () { return [].map.call(document.querySelectorAll('.wr .mhn path'), function (e) { var n = e.getTotalLength(), o = []; for (var i = 0; i <= 12; i++) { var q = e.getPointAtLength(n * i / 12); o.push([q.x, q.y]); } return o; }); });
+      for (var w of S) { for (var j = 0; j < w.length; j++) { await p.mouse.move(v.x + w[j][0] / 109 * v.width, v.y + w[j][1] / 109 * v.height); if (!j) await p.mouse.down(); } await p.mouse.up(); } await p.locator('.wr [data-w=ok]').click({ timeout: 900 }); return p.waitForTimeout(700);
+    }
     if (L.wq !== c.qz) { L.wq = c.qz; L.q.push(c.qz); } var ks = String(ans(c.qz, c.l, c)).replace(/《.*?》/g, '').match(/[一-龠々]/g) || [], b = await p.locator('.wr .wb svg').boundingBox({ timeout: 900 });
     var l = await p.evaluate(async function (ks) { var b = [].slice.call(document.querySelectorAll('.wr .bx b')), i = Math.max(0, b.findIndex(function (e) { return e.classList.contains('on'); })), K = window.__K = window.__K || Kanji.load(await fetch('data/kanji.json').then(function (r) { return r.json(); })); return (K[ks[i]] || K[ks[0]]).s; }, ks);
     for (var s of l) { for (var i = 0; i < s.length; i++) { await p.mouse.move(b.x + s[i][0] / 109 * b.width, b.y + s[i][1] / 109 * b.height, { steps: i ? 3 : 1 }); if (!i) await p.mouse.down(); } await p.mouse.up(); } await p.locator('.wr [data-w=ok]').click({ timeout: 900 });
