@@ -92,6 +92,14 @@ async function run(br, size, part) {   // part＝5つに分けて同時に回す
   // 進まないまま、くり返し開き直す → 5回目までは出る。6回目は外れる
   var e = await KI(); await p.evaluate(function (e) { var o = JSON.parse(localStorage.getItem('kids_tsuzuki')), k = Object.keys(o)[0]; o[k].q = o[k].p = 999; o[k].n = 4; o[k].v.at = 'see'; localStorage.setItem('kids_tsuzuki', JSON.stringify(o)); Tsuzuki.put = function () {}; }, e); await p.goto(url); await p.evaluate(function () { return 0; }); await go(); await p.waitForSelector('.kre', { timeout: 5000 });
   await p.evaluate(function () { var o = JSON.parse(localStorage.getItem('kids_tsuzuki')), k = Object.keys(o)[0]; o[k].q = o[k].p = 999; o[k].n = 5; o[k].t = Date.now(); localStorage.setItem('kids_tsuzuki', JSON.stringify(o)); Tsuzuki.put = function () {}; }); await p.reload(); await go(); await p.waitForTimeout(4000); is('固まったとみなして外す', [await p.locator('.kre').count(), await KI(), await p.evaluate(function () { return Tsuzuki.gave('me'); })], [0, null, true]);
+  // すぐ何度も開き直しても外れない
+  await start(0); await p.waitForTimeout(1500); for (var q = 0; q < 7; q++) { await p.reload(); await go(); await p.waitForSelector('.kre', { timeout: 5000 }); await p.waitForTimeout(1600); } is('前置きで7回開き直しても続く', await p.locator('.kre').count(), 1);
+  // 暗証番号の窓が開いている間は、暗くしない・進めない
+  await p.evaluate(function () { Kagi.ask = function () { var d = document.createElement('div'); d.className = 'kgi'; document.body.appendChild(d); return new Promise(function () {}); }; document.querySelector('.kro').click(); }); await p.waitForTimeout(5000); is('窓の間は暗くしない', await p.locator('.kre.dk').count(), 0); await p.evaluate(function () { document.querySelector('.kgi').remove(); }); await p.waitForSelector('.kre.dk');
+  // こわれた途中は捨てて、はじめから
+  await p.evaluate(function () { var o = JSON.parse(localStorage.getItem('kids_tsuzuki')), k = Object.keys(o)[0]; Tsuzuki.put = function () {}; o[k].v.Q = [{ from: 'x', m: 'u', a: 'y', o: [] }]; o[k].t = Date.now(); localStorage.setItem('kids_tsuzuki', JSON.stringify(o)); }); await p.reload(); await go(); await p.waitForSelector('.kre.dk', { timeout: 15000 }); is('こわれた途中でも休憩になる', await p.locator('.kre').count(), 1);
+  // ピアノへ行く前にも
+  await p.waitForTimeout(1200); await p.reload(); await p.waitForSelector('.title #go'); await p.waitForTimeout(600); p.evaluate(function () { return Shisei.tsuzuke(); }).catch(function () {}); await p.waitForSelector('.kre'); is('別のページへ行く前に続きが出る', true, true); await p.waitForSelector('.kre .go', { timeout: 20000 }); await p.click('.kre .go'); await gone(); await p.waitForTimeout(300); is('終わったら時計も戻る', [await KI(), await paused()], [null, false]);
   // 切っている子には出さない
   await start(0); await p.waitForSelector('.kre.dk'); await p.waitForTimeout(1300); await seed({ opt: { nome: true }, karada: { told: 1 } }); await p.reload(); await go(); await p.waitForTimeout(3500); is('切ったら出ない', [await p.locator('.kre').count(), await KI()], [0, null]);
   }

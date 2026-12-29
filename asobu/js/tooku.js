@@ -74,23 +74,32 @@
   // snd＝音が出る設定か
   function step(snd) { return '<div class="krs3">' + pad('#05070f', '') + YA + (snd ? BELL + YA : '') + pad('#fff3c4', '<path d="M31 35V37M49 35V37M30 45Q40 55 50 45" fill="none" stroke="#2b2340" stroke-width="5" stroke-linecap="round"/>') + '</div><p class="kr3">' + word(snd) + '</p>'; }
   function word(snd) { return snd ? 'おとが なったら <span>もどってきてね</span>' : 'あかるく なったら <span>もどってきてね</span>'; }
+  // 残してあった途中の形を確かめる。絵の名前が変わった後の古い物などは使わない（はじめから）
+  function good(b) {
+    var num = function (v) { return typeof v === 'number' && isFinite(v) && v >= 0; }; if (!b || typeof b !== 'object' || !/^(see|ask)$/.test(b.at) || ![b.turn, b.i, b.n, b.left, b.up].every(num) || b.turn > 1) return null;
+    if (!b.Q) return FIND[b.F] ? b : null; return Array.isArray(b.Q) && b.Q.length && b.Q.length < 3 && b.i <= b.Q.length && b.Q.every(function (q) { return q && ART[q.from] && ART[q.a] && typeof q.m === 'string' && /^[udlr]{1,2}$/.test(q.m) && Array.isArray(q.o) && q.o.length === 4 && q.o.every(function (k) { return ART[k]; }); }) ? b : null;
+  }
+  X.good = good;
   // c＝{ n: 紙の番号（0＝無い）, small, rest: 秒, last: 前に出した問題, voice(): 声が出るか, say(文), sound(音), pal(喜ぶか): 仲間の絵のHTML, from: 続きから出す時の途中, keep(途中, 進みぐあい): 途中を残す, fin(): 休み終わった, adult(): 大人が外すか（Promise） }。返す物：'done' か ''（ほかの画面に消された）
   X.rest = async function (c) {
     if (!document.getElementById('krcs')) { var st = el('<style id="krcs">' + css + '</style>'); document.head.appendChild(st); }
-    var v = c.voice(), snd = !root.Sound || !!root.Sound.on, B = c.from && typeof c.from === 'object' && (c.from.Q || FIND[c.from.F]) ? c.from : null, Q = B ? B.Q || null : c.n ? make(c.n, c.small, c.last) : null, fi = B ? B.F : Math.floor(Math.random() * FIND.length), F = Q ? null : FIND[fi], o = el('<div class="ov kre novb noruby"><div class="krx"></div><div class="krd"><i></i><i></i><i></i><i></i><br>' + word(snd) + '</div></div>'), x = o.querySelector('.krx'), cue = '', said = 0, S = B || { Q: Q, F: Q ? null : fi, turn: 0, i: 0, n: 0, at: 'see', left: c.rest, done: 0 }; if (!B && Q && c.small && !v) Q.pop();   // 声が出ない小さい子は、おぼえるのを1つに
+    var v = c.voice(), snd = !root.Sound || !!root.Sound.on, B = good(c.from), Q = B ? B.Q || null : c.n ? make(c.n, c.small, c.last) : null, fi = B ? B.F : Math.floor(Math.random() * FIND.length), F = Q ? null : FIND[fi], o = el('<div class="ov kre novb noruby"><div class="krx"></div><div class="krd"><i></i><i></i><i></i><i></i><br>' + word(snd) + '</div></div>'), x = o.querySelector('.krx'), cue = '', said = 0, S = B || { Q: Q, F: Q ? null : fi, turn: 0, i: 0, n: 0, at: 'see', left: c.rest, up: 0 }; if (!B && Q && c.small && !v) Q.pop();   // 声が出ない小さい子は、おぼえるのを1つに
     ['pointerdown', 'touchstart', 'click'].forEach(function (k) { o.addEventListener(k, function (e) { e.stopPropagation(); }); });
     o.addEventListener('click', function () { if (!o.classList.contains('dk') || !cue || Date.now() - said < 4000) return; said = Date.now(); c.say(cue); });   // 暗い間にさわると、問題をもう1回言う
-    // 途中を残す（tsuzuki.js）。進みぐあい＝見た秒と、答えた数。続きから出した画面にだけ、大人が外す入口を付ける
-    function note(k) { Object.assign(S, k); if (c.keep) c.keep(S, S.done + S.turn * 100 + S.i * 20 + (S.at === 'ask' ? 10 : 0)); }
+    // 途中を残す（tsuzuki.js）。進みぐあい＝休憩の画面が動いていた秒と、答えた数（選ぶ所・ボタンの所では秒を数えない＝押せない不具合なら、開き直すと外れる）。続きから出した画面にだけ、大人が外す入口を付ける
+    function note(k) { Object.assign(S, k); if (c.keep) c.keep(S, S.up + S.turn * 100 + S.i * 20 + (S.at === 'ask' ? 10 : 0)); }
+    var pm = setInterval(function () { if (!o.isConnected) return clearInterval(pm); if (S.at === 'see' && !document.hidden && !S.end) note({ up: S.up + 1 }); }, 1000);
+    function kagi() { return !!document.querySelector('.kgi'); }   // 大人の暗証番号の窓が開いている間は、秒を進めない・暗くしない
     if (B && c.adult) { var ab = el('<button class="kro noic">おうちの方へ</button>'); o.appendChild(ab); ab.addEventListener('click', function () { c.adult().then(function (ok) { if (ok && o.isConnected) { S.adult = 1; o.remove(); } }); }); }
     // 読みこみ直した直後は、1回さわるまで音も声も出せない（Safari の決まり）。その時だけ、ボタンから
-    function tapped() { var a = root.navigator && navigator.userActivation; if (!a || a.hasBeenActive) return Promise.resolve(o.isConnected); return new Promise(function (ok) { var b = el('<button class="go noic po krg">つづき</button>'), tm = setInterval(function () { if (!o.isConnected) { clearInterval(tm); ok(false); } }, 300); x.appendChild(b); b.addEventListener('click', function () { clearInterval(tm); b.remove(); ok(true); }); }); }
+    function tapped() { var a = root.navigator && navigator.userActivation; if (!a || a.hasBeenActive) return Promise.resolve(o.isConnected); return new Promise(function (ok) { var b = el('<button class="go noic po krg">' + (Q ? 'みに いく' : 'さがしに いく') + '</button>'), tm = setInterval(function () { if (!o.isConnected) { clearInterval(tm); ok(false); } }, 300); x.appendChild(b); b.addEventListener('click', function () { clearInterval(tm); b.remove(); ok(true); }); }); }
     async function talk(t, min, max) { said = Date.now(); await Promise.race([Promise.all([v ? c.say(t) : 0, sleep(min)]), sleep(max)]); return o.isConnected; }
     async function bell() { c.sound('friend'); await sleep(1400); return o.isConnected; }   // 「この音が鳴ったら終わり」を、先に聞かせる
     async function look(sec) {                   // 暗くして sec 秒。半分で2問目
-      var ds = o.querySelectorAll('.krd i'), t0 = performance.now(), t = 0, sn = 0, d0 = S.done, half = false, last = sec < 15; ds.forEach(function (d) { d.className = ''; }); o.classList.remove('dn'); o.classList.add('dk');   // 時計が直されても延びないように、performance で数える
+      while (kagi()) { await sleep(300); if (!o.isConnected) return false; }
+      var ds = o.querySelectorAll('.krd i'), t0 = performance.now(), t = 0, sn = 0, half = false, last = sec < 15; ds.forEach(function (d) { d.className = ''; }); o.classList.remove('dn'); o.classList.add('dk');   // 時計が直されても延びないように、performance で数える
       while (t < sec) {
-        await sleep(200); if (!o.isConnected) return false; t = (performance.now() - t0) / 1000; if (Math.floor(t) > sn) { sn = Math.floor(t); note({ left: sec - sn, done: d0 + sn }); } ds.forEach(function (d, i) { if (t >= sec * i / 4) d.className = 'on'; });
+        await sleep(200); if (!o.isConnected) return false; t = (performance.now() - t0) / 1000; if (Math.floor(t) > sn) { sn = Math.floor(t); note({ left: sec - sn }); } ds.forEach(function (d, i) { if (t >= sec * i / 4) d.className = 'on'; });
         if (!half && t > sec / 2) { half = true; if (Q && Q[1] && v) { cue = 'つぎは、' + words(Q[1]); said = Date.now(); c.say(cue); } else if (!Q) c.say('あと はんぶん。まだ あるかな？'); }
         if (!last && t > sec - 4) { last = true; if (Date.now() - said > 5000) c.say('もうすぐ おしまい。'); }
       }
@@ -105,14 +114,14 @@
       for (var turn = S.turn; turn < 2; turn++) {
         if (S.at === 'see') {
         x.innerHTML = '<h2>' + (turn ? 'もう1かい、<span>かべの かみを</span> <span>みてみよう</span>' : 'かべの かみを <span>みてね</span>') + '</h2>' + (Q[1] && !v ? '<div class="kr2">' + row(Q[0]) + row(Q[1]) + '</div>' : row(Q[0])) + (v ? '' : '<p>おぼえて、かみを <span>みに いこう</span></p>') + (turn ? '' : step(snd)); o.classList.remove('dn'); if (B && !await tapped()) return '';
-        cue = words(Q[0]); if (!turn && v && !(await talk(L0 + 'くらく なるよ。この おとが なったら、もどってきてね。', 2500, 11000) && await bell())) return '';
-        if (!await talk((turn ? 'もう1かい、かべの かみを みてみよう。' : 'かべの かみを みてね。') + cue, v ? 3500 : 7000, 14000) || !await look(Math.min(turn ? c.rest / 2 : c.rest, Math.max(S.left, c.rest / 2)))) return ''; c.sound('friend'); note({ at: 'ask', i: 0, n: 0 });
+        cue = words(Q[0]); if (!turn && v && !B && !(await talk(L0 + 'くらく なるよ。この おとが なったら、もどってきてね。', 2500, 11000) && await bell())) return '';
+        if (!await talk((turn ? 'もう1かい、かべの かみを みてみよう。' : (B ? L0 : '') + 'かべの かみを みてね。') + cue, v || B && !turn ? 3500 : 7000, 14000) || !await look(Math.min(turn ? c.rest / 2 : c.rest, Math.max(S.left, c.rest / 2)))) return ''; c.sound('friend'); note({ at: 'ask', i: 0, n: 0 });
         } else o.classList.add('dn');
         for (var i = S.i; i < Q.length; i++) { var r = await choose(Q[i]); if (r === null) return ''; note({ i: i + 1, n: S.n + (r ? 1 : 0) }); } if (S.n) break; note({ turn: turn + 1, at: 'see', i: 0, left: c.rest / 2 });
       }
     } else {
       if (S.at === 'see') {
-      x.innerHTML = '<h2>へやの なかで <span>さがそう</span></h2><div class="krq">' + [0, 1, 2].map(function () { return '<svg viewBox="0 0 100 100" aria-hidden="true">' + F[1] + '</svg>'; }).join('') + '</div><p>' + F[0].replace(' ', '&nbsp;') + 'を <span>3つ みつけよう</span></p>' + step(snd); if (B && !await tapped()) return ''; cue = 'へやの なかで、' + F[0] + 'を、3つ みつけよう。'; if (!await talk(L0 + cue + 'くらく なるよ。この おとが なったら、もどってきてね。', v ? 3500 : 6000, 17000) || v && !await bell() || !await look(Math.min(c.rest, Math.max(S.left, 5)))) return ''; c.sound('friend'); note({ at: 'ask' });
+      x.innerHTML = '<h2>へやの なかで <span>さがそう</span></h2><div class="krq">' + [0, 1, 2].map(function () { return '<svg viewBox="0 0 100 100" aria-hidden="true">' + F[1] + '</svg>'; }).join('') + '</div><p>' + F[0].replace(' ', '&nbsp;') + 'を <span>3つ みつけよう</span></p>' + step(snd); if (B && !await tapped()) return ''; cue = 'へやの なかで、' + F[0] + 'を、3つ みつけよう。'; if (!await talk(L0 + cue + (B ? '' : 'くらく なるよ。この おとが なったら、もどってきてね。'), B ? 2500 : v ? 3500 : 6000, 17000) || v && !B && !await bell() || !await look(Math.min(c.rest, Math.max(S.left, 5)))) return ''; c.sound('friend'); note({ at: 'ask' });
       } else o.classList.add('dn');
       x.innerHTML = '<h2>3つ <span>みつかった？</span></h2><button class="go noic po"><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M14 42 32 60 66 20" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/></svg>みつけた！</button><p>みつからなくても、<span>おせば つづきが</span> <span>できるよ</span></p>';
       var ask = '3つ みつかった？ ボタンを おすと、つづきが できるよ。', n0 = 0; setTimeout(function () { if (x.querySelector('.go')) c.say(ask); }, 1200); if (!await new Promise(function (ok) { var tm = setInterval(function () { if (!o.isConnected) fin(false); else if (++n0 % 34 === 0 && n0 < 210) c.say(ask); }, 300); function fin(z) { clearInterval(tm); ok(z); } x.querySelector('.go').addEventListener('click', function () { fin(true); }); })) return '';

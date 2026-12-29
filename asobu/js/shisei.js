@@ -85,9 +85,14 @@
   async function rest(from) {
     var z = fresh(O.save(), O.day()), c = { n: X.kami(), small: O.small(), rest: K.rest, last: z.q || [], voice: O.voice, say: say, sound: O.sound, pal: pal }, T = root.Tsuzuki, b = from && T && T.back('me'), done = false, st = null; if (from && !b) return late(z);
     if (b) c.from = b.v; if (T) { c.keep = function (v, p) { st = v; T.put('me', v, p, K.away); }; c.fin = function () { done = true; T.del('me'); rested(z, Date.now()); z.q = c.last; O.put(); }; } if (root.Kagi) c.adult = function () { return root.Kagi.ask(); };
-    if (from && O.hush) O.hush(); var r = await root.Tooku.rest(c); if (r === 'done') { if (!done) { rested(z, Date.now()); z.q = c.last; } } else if (st && st.adult) { T.del('me'); rested(z, Date.now()); } return r;
+    if (from && O.hush) O.hush(); var r; try { r = await root.Tooku.rest(c); } catch (e) { if (T) T.del('me'); late(z); throw e; } if (r === 'done') { if (!done) { rested(z, Date.now()); z.q = c.last; } } else if (st && st.adult) { T.del('me'); z.eu = 0; z.el = 0; } return r;
   }
 
+  // 休憩の途中で、この見守りが無い別のページ（ピアノなど）へ行く前に呼ぶ。続きがあれば出して、終わるまで待つ
+  X.tsuzuke = async function () {
+    if (busy || !O || !O.save() || off('nome') || !root.Tsuzuki || !root.Tsuzuki.has('me')) return; busy = true; var un = O.stop();
+    try { await rest(true); } catch (e) { console.error(e); } finally { document.querySelectorAll('.kre').forEach(function (x) { x.remove(); }); un(); busy = false; O.put(); }
+  };
   async function step() {
     if (busy || !O) return; var s = O.save(); if (!s || !s.friend || document.hidden) return; var t = Date.now(), z = fresh(s, O.day()), key = O.id(); if (key !== KEY) { KEY = key; R = {}; }
     listen(state === 'on' && !off('noshi')); look(z, t, K);
