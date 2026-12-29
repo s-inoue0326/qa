@@ -5,7 +5,7 @@
 //   at 1＝3日後の1問 → 実が落ちて仲間が生まれる、at 2＝2週間後の1問 → 成長。日にちは「3回できたらマスター」（js/fuku.js）の数え方と同じ。まちがえても実は落ちない・かれない
 //   同じ歩で3回まちがえたら 答えを見せて いっしょにやる。その問題では バリアは割れず、数をかえて もう一度。3問たすけが要ったら、続きは取っておく＝適当に押しても進まない
 // 使い方：Hodoki.play({ box, dir, v, koe, at, sub, mon（なかまの絵 idle・joy・attack）, kd, fx, bg, sound, au, onAt(at, sub) }) → { at, sub, clear（この回ができた）, solo, help, log }　絵・声・音の出し方は shugyou.js の kit と同じ物
-//         Hodoki.tree({ 同じ物, ki（木の絵）, baby（生まれる仲間の絵 [1の姿, 2の姿]）, stage: 1＝実がなる・2＝ねて色づく・3＝落ちて生まれる・4＝成長・0＝そのまま（cur：今の形 1〜4）・5＝はじめに見せる・6＝復習の日（色がうすくなった）, moto: まえから できる物の数（初めから付いている実）, plan: さくせん }) → おわり
+//         Hodoki.tree({ 同じ物, ki（木の絵）, baby（生まれる仲間の絵 [1の姿, 2の姿]）, stage: 1＝実がなる・2＝ねて色づく・3＝落ちて生まれる・4＝成長・0＝そのまま（cur：今の形 1〜4）・5＝はじめに見せる・6＝復習の日（色がうすくなった）, moto: まえから できる物の数（初めから付いている実）, usui: もう うすくなっている（2回目からは、うすくなる所を見せない） }) → おわり
 //         Hodoki.plan({ 同じ物 }) → 'めんどう' などの さくせん { w, o, p }（やめたら null）。週に1回、「どう なれたら うれしい→なにが じゃまする→もし〜なら〜する」を絵と声で選ぶ
 // solo＝助けなしで解いた問題の数、help＝答えを見せた数、log＝[問題, 歩, 入れた数]、memo＝メモを開いたか。計算メモ（../js/memo.js）があれば、問題の間だけ使える
 (function (root) {
@@ -140,7 +140,7 @@
     // 3まい目：筆算だけ。1回まちがえたら どこかを言葉で。2回目か「たすけて」で いっしょに（その後、別の問題）
     async function whole(q) {
       for (var n = 1; ; n++) { st.now = 'all'; st.v = {}; card(); shiki(''); if (n === 1) say(res.at ? 'kr' : quick ? 'h6' : 'i3'); var p = pad(true); if (n === 1 && Memo && !res.at && !quick) wait(60).then(function () { if (st && Memo.now && !Memo.now.o) openMemo(); }); else if (n === 1 && Memo) $('[data-n=e]').classList.add('lit'); var v = await p; if (W.out) return; if (v === q.z) { if (Memo) Memo.open(false); break; }
-        res.log.push([q.a + '-' + q.b, 'all', v]); st.miss = 1; if (v !== 'm') S('no'); if (v === 'm' || n > 1) { st.help = true; if (Memo) Memo.open(false); st.v = {}; st.lid = 0; place(); say('hz'); card(); await heard(); if (!W.out) await small(q); return; } say(kind(q, v)); $('.sgk').classList.add('wt'); await wait(900); $('.sgk').classList.remove('wt'); }
+        res.log.push([q.a + '-' + q.b, 'all', v]); st.miss = 1; if (v !== 'm') S('no'); if (v === 'm' || n > 1) { st.help = true; if (Memo) Memo.open(false); st.v = {}; st.lid = 0; place(); say('hz'); card(); shiki(''); await heard(); if (!W.out) await small(q); return; } say(kind(q, v)); $('.sgk').classList.add('wt'); await wait(900); $('.sgk').classList.remove('wt'); }
       st.v = { s: q.t - 1, one: q.z % 10, ten: q.t - 1 }; st.now = ''; card(); S('get'); lift(); await wait(350); if (W.out) return; await volley(); await join();
     }
     async function one() { var q = make(), k = quick || res.at ? 3 : res.sub + 1; hibi = 0; me = 'idle'; draw(); st = { q: q, v: {}, ph: 0, lid: k - 1, now: '' }; board(); memo(q); card(); await wait(350); if (W.out) return; await (k === 1 ? small : k === 2 ? half : whole)(q); if (W.out) return; res.n++; st.now = ''; card(); if (st.help) res.help++; else { if (!st.miss) res.solo++; say(st.miss ? 'y1' : 'y2'); await wait(900); } return !st.help; }
@@ -189,7 +189,8 @@
         cur = n === 5 ? 0 : n === 6 ? 2 : n === 1 ? 1 : n - 1; if (!n) cur = o.cur || 1; pale = n === 3 || !n && cur === 2; build();
         // 初めから2つ：もう できる物の実（おまけではなく、本当に できた物を数える）。のこりは白い かげ
         if (n === 5) { say('y5'); await heard(); await heard(); say('y5b'); }
-        if (n === 6) { W.querySelector('.mc .on img').style.filter = 'saturate(.2) brightness(1.35)'; await run(500, function () {}); await run(1100, function (k) { A.f2.style.filter = 'saturate(' + (1 - .8 * k) + ') brightness(' + (1 + .35 * k) + ')'; }); pale = true; show(); say('y6'); }
+        if (n === 6 && o.usui) { pale = true; show(); W.querySelector('.mc .on img').style.filter = 'saturate(.2) brightness(1.35)'; say('y6'); }
+        else if (n === 6) { W.querySelector('.mc .on img').style.filter = 'saturate(.2) brightness(1.35)'; await run(500, function () {}); await run(1100, function (k) { A.f2.style.filter = 'saturate(' + (1 - .8 * k) + ') brightness(' + (1 + .35 * k) + ')'; }); pale = true; show(); say('y6'); }
         if (n === 1) { say('x1'); S('put'); await run(900, function (k) { var e = 1 - Math.pow(1 - k, 3); at(A.f, [150 + (F[0] - 150) * e, 640 + (F[1] - 640) * e - 90 * Math.sin(k * 3.14)], .5 + .5 * k); }); S('get'); await run(700, function (k) { at(A.f, [F[0], F[1] + 9 * sw(k)]); }); await heard(); say('x1b'); }
         if (n === 2) { say('x2'); await run(900, function (k) { ng.style.opacity = .72 * k; }); cur = 2; show(); at(A.f, F, .8); await run(700, function () {}); S('get'); await run(900, function (k) { ng.style.opacity = .72 * (1 - k); at(A.f, F, .8 + .2 * k + .06 * sw(k)); }); await heard(); say('x2b'); }
         if (n === 3) { say('y7'); await run(900, function (k) { A.f2.style.filter = 'saturate(' + (.2 + .8 * k) + ') brightness(' + (1.35 - .35 * k) + ')'; at(A.f, F, 1 + .12 * Math.sin(k * 3.14)); }); pale = false; S('get'); await heard(); say('x3'); await run(900, function (k) { at(A.f, [F[0] + 9 * Math.sin(k * 40), F[1]]); }); await run(520, function (k) { at(A.f, [F[0] + (G[0] - F[0]) * k, F[1] + (G[1] - F[1]) * k * k]); }); S('win'); A.sp = 1; cur = 3; show(); splash([G[0], G[1] - 20], 2); await run(800, function (k) { at(A.m1, [G[0], G[1] - 78 - 120 * Math.sin(k * 3.14)], .6 + .4 * k); }); await run(700, function (k) { at(A.m1, [G[0], G[1] - 78 - 16 * Math.abs(Math.sin(k * 9))]); }); }
