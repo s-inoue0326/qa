@@ -15,7 +15,8 @@
   function veil(t, names) { var N = (names || []).filter(Boolean).sort(function (a, b) { return b.length - a.length; }); return t.split(/(data:image\/[a-z]+;base64,[A-Za-z0-9+\/=]+)/).map(function (p, i) { if (i % 2) return p; N.forEach(function (n) { p = p.split(n).join('○○'); }); return p; }).join(''); }   // 絵のデータの中は触らない（こわれるため）
   function count(t, n) { return t.split(n).length - 1; }
   // ボタンの場所を選ぶ。C＝[左, 上] の候補、B＝よける四角 [左, 上, 右, 下]、z＝ボタンの大きさ。ぶつからない初めの候補。無ければ null（出さない）
-  function spot(C, B, z) { return C.filter(function (c) { return !B.some(function (b) { return c[0] < b[2] + 3 && c[0] + z > b[0] - 3 && c[1] < b[3] + 3 && c[1] + z > b[1] - 3; }); })[0] || null; }
+  function spot(C, B, z) { return spot.all(C, B, z)[0] || null; }
+  spot.all = function (C, B, z) { return C.filter(function (c) { return !B.some(function (b) { return c[0] < b[2] + 3 && c[0] + z > b[0] - 3 && c[1] < b[3] + 3 && c[1] + z > b[1] - 3; }); }); };
   var X = { may: may, veil: veil, spot: spot, SEC: SEC, REST: REST, DAY: DAY };
   if (typeof module !== 'undefined') { module.exports = X; return; }
   root.Houkoku = X;
@@ -96,8 +97,8 @@
   // ---- 画面 ----
   var FACE = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 6h32a5 5 0 0 1 5 5v19a5 5 0 0 1-5 5H25l-10 9v-9H8a5 5 0 0 1-5-5V11a5 5 0 0 1 5-5z" fill="#fff8e6" stroke="#4a3a2a" stroke-width="3" stroke-linejoin="round"/><path d="M24 12v11" stroke="#d6402b" stroke-width="5" stroke-linecap="round"/><circle cx="24" cy="29.500" r="2.900" fill="#d6402b"/></svg>';
   var MIC = '<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="23" y="7" width="18" height="32" rx="9" fill="#fff"/><path d="M14 30a18 18 0 0 0 36 0M32 48v9M22 57h20" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>', STOP = '<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="17" y="17" width="30" height="30" rx="5" fill="#fff"/></svg>', OK = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M14 34l13 13 24-29" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>', SEND = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 30 56 9 43 55 30 39z" fill="#fff"/></svg>';
-  var CSS = '.hkb{position:fixed;z-index:39;width:44px;height:44px;min-height:0;padding:6px;border:0;background:none;box-shadow:none;opacity:.85;touch-action:manipulation}.hkb:active{transform:none;box-shadow:none;opacity:1}.hkb svg{width:32px;height:32px;display:block}html.hktop .hkb{z-index:69}@media print{.hkb,.hko{display:none!important}}'
-    + '.hko.ov{position:fixed;inset:0;z-index:94;background:rgba(20,16,40,.66);display:flex;align-items:center;justify-content:center;padding:14px}.hkp{position:relative;width:min(440px,100%);max-height:100%;background:#fff8e6;border:4px solid #4a3a2a;border-radius:22px;padding:22px 18px 20px;text-align:center;color:#2b2340}.hkp p{margin:0;padding:0 44px;font-size:23px;line-height:1.5;font-weight:800}.hkp small{display:block;font-size:17px;line-height:1.5;margin-top:10px;min-height:1.5em}'
+  var CSS = '.hkb{position:fixed;z-index:69;width:48px;height:48px;min-height:0;padding:5px;border:0;background:none;box-shadow:none;opacity:.95;touch-action:manipulation}.hkb:active{transform:none;box-shadow:none;opacity:1}.hkb svg{width:38px;height:38px;display:block}@media print{.hkb,.hko{display:none!important}}'
+    + '.hko.ov{position:fixed;inset:0;z-index:94;background:rgba(20,16,40,.86);display:flex;align-items:center;justify-content:center;padding:14px}.hkp{position:relative;width:min(440px,100%);max-height:100%;background:#fff8e6;border:4px solid #4a3a2a;border-radius:22px;padding:22px 18px 20px;text-align:center;color:#2b2340}.hkp p{margin:0;padding:0 44px;font-size:23px;line-height:1.5;font-weight:800}.hkp small{display:block;font-size:17px;line-height:1.5;margin-top:10px;min-height:1.5em}'
     + '.hkc{position:relative;width:164px;height:164px;margin:16px auto 0}.hkc>svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);pointer-events:none}.hkc button,.hkc .hkm{position:absolute;inset:14px;width:auto;min-height:0;padding:0;border-radius:50%;border:4px solid #4a3a2a;background:#ff8a1f;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 0 rgba(43,28,12,.55)}.hkc button svg,.hkc .hkm svg{width:74px;height:74px}.hkc.rec button{background:#d6402b}.hkc .hkm{background:#2f9e57;box-shadow:none}.hkc .hkm.w{background:#7c8aa0}.hkx{position:absolute;right:10px;top:10px;width:52px;height:52px;min-height:0;padding:0;border-radius:50%;font-size:24px;line-height:1}'
     + '.hkc.rec:before{content:"";position:absolute;inset:14px;border-radius:50%;background:#d6402b;opacity:.35;animation:hkr 1.3s ease-out infinite}@keyframes hkr{to{transform:scale(1.32);opacity:0}}.still .hkc.rec:before{animation:none}@media(prefers-reduced-motion:reduce){.hkc.rec:before{animation:none}}@media(max-height:480px){.hkp{padding:12px 18px;display:grid;grid-template-columns:auto 1fr;column-gap:20px;align-items:center;width:min(600px,100%)}.hkp .hkc{grid-row:1/3;margin:0}.hkp p{align-self:end;padding:0 54px 0 0}.hkp small{align-self:start}}';
   function el(h) { var d = D.createElement('div'); d.innerHTML = h.trim(); return d.firstChild; }
@@ -127,14 +128,19 @@
     if (w === 'day') end('きょうは たくさん', 'おしえてくれて、ありがとう。'); else if (w) end('さっきの おはなし', 'ちゃんと あずかっているよ。'); else ask();
   }
   // ---- 小さいボタン ---- 右の真ん中。ほかのボタンや、字を書く所に当たる時だけ、よける。どこにも置けない時は出さない
-  var HIT = 'button,a,input,select,textarea,.pad,#bg,#hpx,.obi,.kan.on,.toast,.wr canvas,.wb,.wb canvas,.wp canvas,.mmx,.mmp,.yov,.kyp,.tim,.plate,.qz,.qs,.talk,.say';
+  var HIT = 'button,a,input,select,textarea,.pad,.ygi,#bg,#hpx,.obi,.kan.on,.toast,.wr canvas,.wb,.wb canvas,.wp canvas,.mmx,.mmp,.yov,.kyp,.tim,.plate,.qz,.qs,.talk,.say';
   function boxes() { var W0 = root.innerWidth, H0 = root.innerHeight, l = []; D.querySelectorAll(HIT).forEach(function (e) { if (e === btn || e.closest('.hko')) return; var r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.right < 0 || r.bottom < 0 || r.left > W0 || r.top > H0) return; var c = getComputedStyle(e); if (c.visibility === 'hidden' || c.display === 'none') return; l.push([r.left, r.top, r.right, r.bottom]); }); return l; }
+  // その場所の下に、字が無いか（いちばん上に見えている物だけを見る）
+  function clean(c) {
+    for (var i = 0; i < 9; i++) { var x = c[0] + 6 + (i % 3) * 18, y = c[1] + 6 + Math.floor(i / 3) * 18, l = D.elementsFromPoint(x, y).filter(function (e) { return e !== btn && !e.closest('.hkb'); }), e = l[0]; if (!e || e.tagName === 'CANVAS') continue;
+      for (var n = e.firstChild; n; n = n.nextSibling) if (n.nodeType === 3 && n.nodeValue.trim()) { var g = D.createRange(); g.selectNodeContents(n); if ([].some.call(g.getClientRects(), function (q) { return q.left < c[0] + 48 && q.right > c[0] && q.top < c[1] + 48 && q.bottom > c[1]; })) return false; } } return true;
+  }
   var was = '';
   function place() {
-    if (!btn) return; var W0 = root.innerWidth, H0 = root.innerHeight, hide = !!box || off(), B = hide ? [] : boxes(), C = []; [0.5, 0.42, 0.58, 0.35, 0.66, 0.28, 0.74, 0.2, 0.82, 0.12, 0.9].forEach(function (k) { C.push([W0 - 46, Math.round(H0 * k - 22)]); }); [0.5, 0.42, 0.58, 0.35, 0.66, 0.28, 0.74, 0.2, 0.82].forEach(function (k) { C.push([2, Math.round(H0 * k - 22)]); });
+    if (!btn) return; var W0 = root.innerWidth, H0 = root.innerHeight, hide = !!box || off(), B = hide ? [] : boxes(), C = []; [0.5, 0.42, 0.58, 0.35, 0.66, 0.28, 0.74, 0.2, 0.82, 0.12, 0.9].forEach(function (k) { C.push([W0 - 50, Math.round(H0 * k - 24)]); }); [0.5, 0.42, 0.58, 0.35, 0.66, 0.28, 0.74, 0.2, 0.82].forEach(function (k) { C.push([2, Math.round(H0 * k - 24)]); });
     if (!hide && was) { var o = was.split(',').map(Number); if (o[0] < W0 && C.some(function (c) { return c[0] === o[0] && c[1] === o[1]; }) && C[0].join() !== was && Date.now() - moved < 4000) C.unshift(o); }   // 行ったり来たりしないように、動いた後の4秒は、置ける限り同じ所
-    var p = hide ? null : spot(C, B, 44); btn.hidden = !p; if (p && p.join() !== was) { was = p.join(); moved = Date.now(); btn.style.left = p[0] + 'px'; btn.style.top = p[1] + 'px'; }
-    D.documentElement.classList.toggle('hktop', !!D.querySelector('.mi,.rc,.tc,.ov'));
+    // まず字の上もよける。だめなら、ボタンなどだけをよける。それでもだめなら、画面の全部から空いた所をさがす（右から・下から）
+    var F = spot.all(C, B, 48), p = hide ? null : F.filter(clean)[0] || F[0] || null; if (!hide && !p) { C = []; for (var gx = W0 - 50; gx > 0; gx -= 26) for (var gy = H0 - 52; gy > 0; gy -= 26) C.push([gx, gy]); F = spot.all(C, B, 48); p = F.filter(clean)[0] || F[0] || null; } btn.hidden = !p; if (p && p.join() !== was) { was = p.join(); moved = Date.now(); btn.style.left = p[0] + 'px'; btn.style.top = p[1] + 'px'; }
   }
   var moved = 0;
   X.open = open; X.close = function () { if (shut) shut(); }; X.on = function () { return !!box; }; X.flush = flush; X.snap = frame; X.place = place;
