@@ -115,6 +115,10 @@
   function boxOf(b) { return b.dataset.vb ? b.closest(b.dataset.vb) || document.querySelector(b.dataset.vb) : b.box(b.parentNode); }
   // 🔊 以外をさわったら声を止める。🔊 は、下にある「さわると次へ」に伝えない
   ['pointerdown', 'mousedown', 'touchstart'].forEach(function (k) { document.addEventListener(k, function (e) { if (e.target.closest && e.target.closest('.vb')) e.stopPropagation(); }, { capture: true, passive: true }); });
+  // iPad は、開いてから1度も「さわった時の声」が無いと、さわらずに出す声（「もうすぐ おしまい」など）が出ないことがある。はじめにさわった時に、音の無い声を1回だけ出しておく
+  // 十字キーやレースのように click が出ない遊びもあるので、指を離した時（touchend）にも試す
+  var woke = false; function wake() { if (woke || !ok()) return; try { if (speechSynthesis.speaking || speechSynthesis.pending) return; woke = true; var u = new SpeechSynthesisUtterance('あ'); u.volume = 0; u.rate = 2; u.lang = 'ja-JP'; speechSynthesis.speak(u); } catch (e) {} }
+  ['click', 'touchend'].forEach(function (k) { root.addEventListener(k, wake, { capture: true, passive: true }); });
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.vb'); if (!b && e.target.closest && e.target.closest('.cmd.yom,.rc-pn.yom,.mi-pn.yom')) return;   /* 答えの札を伏せて問題を読んでいる間（ui.js の fuse、race.js の veil）は、さわっても止めない */ if (!b) return firm && firm === no ? undefined : stop(); e.stopPropagation(); e.preventDefault(); if (root.Sound) Sound.unlock(); var x = boxOf(b); if (x) read(x); }, true);
   // 「出たら すぐ読む」：新しい箱が出て、落ち着いたら読む。同じ文は くり返さない
   var last = '', tm = 0;
