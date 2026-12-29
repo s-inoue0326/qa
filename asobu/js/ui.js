@@ -785,7 +785,7 @@
     },
     race: async function (e, L, back) { if (!L && !await maeKami()) return;              // レース（race/ の部品）。問題に1回目で合った数だけコイン。back＝ゲームセンターの一覧から来た時、終わったら戻る所
       var d = s.race && s.race.d === today() ? s.race.n : 0, left = Math.max(0, e.perDay - d), lv0 = s.hero.lv; if (L) { if (!L.sn) L.got = Math.max(0, (L.got || 0) - raceSlot(function () { return true; })); payOld(e, L); } if (!L || !L.sn) raceOld(e); if (!L && !back && await ask('レースに出る？<div class="sub">走る前に' + (hwOn() && kamiAny(true) ? '宿題を' : '') + '4問。1回目で正解すると、1問 ' + coins(e.coin) + '<br>' + (left ? 'コインは今日あと' + left + '回' : '今日のコインは終わり（練習はできる）') + '</div>', ['出る', 'やめる'])) return;
-      if (!window.Race) { toast('準備中…'); await new Promise(function (ok, ng) { var x = document.createElement('script'); x.src = 'race/race.js?r=40'; x.onload = ok; x.onerror = function () { x.remove(); ng(new Error('race')); }; document.head.appendChild(x); }).catch(function () {}); if (!window.Race) return ask('レースを読みこめませんでした。<br>もう一度試してください。', ['わかった']); }
+      if (!window.Race) { toast('準備中…'); await new Promise(function (ok, ng) { var x = document.createElement('script'); x.src = 'race/race.js?r=41'; x.onload = ok; x.onerror = function () { x.remove(); ng(new Error('race')); }; document.head.appendChild(x); }).catch(function () {}); if (!window.Race) return ask('レースを読みこめませんでした。<br>もう一度試してください。', ['わかった']); }
       if (!L && kamiAny(true) && !kamiAny(false) && !await mae('レースが始まる')) return back ? field() : undefined;   // 紙が長い文ばかりで、レースの箱に入らない時
       function quiz(kind) { var hz = kamiAny(false, HR) || kamiAny(false); if (hz) { HR.push(hz.x.k); if (HR.length > 4) HR.shift(); hz.x.sub = 'pk'; hz.x.step = hz.id; return hz.x; } if (C.kamiOn(s)) return null; if (s.small) return rcSmall();    // 小さい子は、計算も字を読む問題も出さない
         if (kind === 'sub') { var bs = C.subOn(s), b = bs.length && bs[s.raceSub = ((s.raceSub || 0) + 1) % bs.length], y = b && C.subMake(s, b, Math.random, today(), function (x) { return QuizKyouka.plain(x.q).length <= 30 && x.c.every(function (c) { return QuizKyouka.plain(c).length <= 9; }); }); if (y) { y.x.sub = b; y.x.step = y.id; return y.x; } }   // ほかの教科を1問（出すことにした教科を順番に）
@@ -1100,7 +1100,7 @@
   // long＝宿題がある間の戦い。長い問題も、先頭から順に出す
   // long＝長い文も出せる画面。skip＝さっき出したばかりで、続けて出さない問題の番号
   // 短い箱（レースなど）に入る問題か。読みが答えになる字の印《》は、レースの箱では出せない
-  function packFit(x) { return !/《》/.test(x.q + x.c.join('')) && QuizKyouka.plain(x.q).length <= 26 && x.c.every(function (c) { return QuizKyouka.plain(c).length <= 9; }); }
+  function packFit(x) { return !!Quiz.formK(x) && !/《》/.test(x.q + x.c.join('')) && QuizKyouka.plain(x.q).length <= 26 && x.c.every(function (c) { return QuizKyouka.plain(c).length <= 9; }); }
   function packAsk(long, skip) {
     for (var l = C.owNow(s, today()), i = 0, x; i < l.length; i++) { x = Pack.make(l[i].p, l[i].i, Math.random); if (x && !(skip && skip.indexOf(x.k) >= 0) && (long || packFit(x))) return { b: 'pk', id: l[i].p.id, x: x, h: s.ow.at === C.owKey(l[i]) ? '後回しにした問題' : s.ow.rt.indexOf(C.owKey(l[i])) >= 0 ? 'もう一度、この問題！' : l[i].re ? '前にまちがえた問題' : '' }; }
     return null;
@@ -1117,7 +1117,7 @@
       wait: function (q, n) { return C.readWait(s, key(q, n), len(q), today()); }, pace: function (q) { return C.readPace(s, len(q)); },
       log: function (q, right, sec, waited, n) { C.readLog(s, key(q, n), len(q), right, sec, waited, today()); save(); },
       say: function (q, box) { return !s.opt.sound || !Yomi.ok() ? null : Yomi.say([{ t: Yomi.guard(q.q, q.c).q, el: box }]); },
-      form: function (q) { return !q.cf && C.ansMode(s) !== 'pick' && C.readType(s, today()) ? Quiz.formK(q) : null; }, typed: Quiz.typed, same: Quiz.same };
+      form: function (q) { return !q.cf && C.ansMode(s) !== 'pick' && (q.sub === 'pk' || C.readType(s, today())) ? Quiz.formK(q) : null; }, typed: Quiz.typed, same: Quiz.same };
   }
   // 途中で もどった時の続き（tochu.js）。残した問題 q が、まだ解く物なら それを、解き終わっていれば 次の問題を返す。ow＝宿題の残りから出した問題
   function owHas(x) { return C.owNow(s, today()).some(function (w) { return x.k === w.p.id + ':' + w.i; }); }
@@ -1755,17 +1755,18 @@
       // 数字のボタン。答えの形（「あまり」「cm」など）は先に出しておき、数字だけ入れる
       function keys() {
         var dot = /\d\.\d/.test(x.q + x.c.join()), K = dot ? ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '.', '消す', '決定'] : ['1', '2', '3', '4', '5', '消す', '6', '7', '8', '9', '0', '決定'];
-        return '<div class="kyp"><div class="kyd">' + FM.map(function (t, i) { return (t.trim() ? '<span>' + KY(esc(t.trim()).replace(/^時$/, '時《じ》').replace(/^分$/, '分《ふん》')) + '</span>' : '') + (i < FM.length - 1 ? '<button data-f="' + i + '" aria-label="答えの数"></button>' : ''); }).join('') + '</div><div class="kyg' + (dot ? ' dot' : '') + '">' + K.map(function (k) { return '<button data-y="' + k + '"' + (k === '決定' ? ' class="go"' : k === '消す' ? ' class="er"' : '') + '>' + k + '</button>'; }).join('') + '</div></div>';
+        return '<div class="kyp"><div class="kyd' + (FM.who ? ' kyw' : '') + '">' + (FM.who ? '<div class="kyn">' + FM.nm.map(function (t, i) { return '<button data-w="' + i + '">' + KY(esc(t)) + '</button>'; }).join('') + '</div>' + (FM.mid ? '<span>' + KY(FM.mid) + '</span>' : '') : '') + FM.map(function (t, i) { return (t.trim() ? '<span>' + KY(esc(t.trim()).replace(/^時$/, '時《じ》').replace(/^分$/, '分《ふん》')) + '</span>' : '') + (i < FM.length - 1 ? '<button data-f="' + i + '" aria-label="答えの数"></button>' : ''); }).join('') + '</div><div class="kyg' + (dot ? ' dot' : '') + '">' + K.map(function (k) { return '<button data-y="' + k + '"' + (k === '決定' ? ' class="go"' : k === '消す' ? ' class="er"' : '') + '>' + k + '</button>'; }).join('') + '</div></div>';
       }
       function keysOn() {
         var V = FM.slice(1).map(function () { return ''; }), at = 0, full = function (t) { return /^\d+(\.\d+)?$/.test(t); }, okb = function () { return $('[data-y="決定"]', cmd); };
-        function draw() { $$('[data-f]', cmd).forEach(function (b, i) { b.textContent = V[i] || '　'; b.classList.toggle('on', i === at); }); var g = okb(); g.disabled = !full(V[at]); var nx = V.some(function (t, i) { return i !== at && !full(t); }); g.dataset.nx = nx ? '1' : ''; g.textContent = nx ? '次' : '決定'; }
+        function draw() { $$('[data-f]', cmd).forEach(function (b, i) { b.textContent = V[i] || '　'; b.classList.toggle('on', i === at); }); var g = okb(); $$('[data-w]', cmd).forEach(function (b, i) { b.classList.toggle('on', i === FM.at); }); g.disabled = !full(V[at]) || !!FM.who && FM.at < 0; var nx = V.some(function (t, i) { return i !== at && !full(t); }); g.dataset.nx = nx ? '1' : ''; g.textContent = nx ? '次' : '決定'; }
         function press(k) {
           if (cmd.classList.contains('hold')) return;
-          if (k === '決定') { if (!full(V[at])) return; var n = V.findIndex(function (t) { return !full(t); }); if (n >= 0) { at = n; return draw(); } return answer(Quiz.typed(FM, V), okb()); }
+          if (k === '決定') { if (!full(V[at]) || FM.who && FM.at < 0) return; var n = V.findIndex(function (t) { return !full(t); }); if (n >= 0) { at = n; return draw(); } return answer(Quiz.typed(FM, V), okb()); }
           if (k === '消す') V[at] = V[at].slice(0, -1); else if (V[at].length < 9 && !(k === '.' && (!V[at] || V[at].indexOf('.') >= 0))) V[at] = V[at] === '0' && k !== '.' ? k : V[at] + k;
           Sound.play('tap'); draw();
         }
+        if (FM.who) { FM.at = -1; on('[data-w]', function (b) { if (cmd.classList.contains('hold')) return; FM.at = +b.dataset.w; Sound.play('tap'); draw(); }, cmd); }
         on('[data-f]', function (b) { at = +b.dataset.f; draw(); }, cmd); push('[data-y]', function (b) { press(b.dataset.y); }, cmd); draw();
         var box = $('.kyp', cmd);
         document.addEventListener('keydown', function kd(e) {     // キーボードでも入れられる
