@@ -136,7 +136,7 @@
     }
     function ju(k, i) {
       var Q = W.q.ju; if (k < Q.n || Q.n > 3) return; if (k > Q.n) return no('junban', 'これは もっと 後《あと》。' + (Q.n ? '「' + C.JU[Q.n - 1][0] + '」の すぐ 次《つぎ》は どれかな' : 'はじめは、マグマが まだ 地面《じめん》の 下《した》に いる 絵《え》だよ'), 'これは もっと あと。ひかる はしらの えだよ', 'j' + Q.n + k);
-      num(W, k, i); Q.n++; W.tm = 0; W.q.miss.junban = 0; X.tone([523, 587, 659, 784][k], 0.3, 0.14, 'triangle'); X.burst(XS[i], 14, -25.4, 18, 4); A.save(); if (Q.n < 4) { if (X.small) X.later(function () { X.quiet(); X.read(); }, 350); else tell((k + 1) + 'ばんめ、' + C.JU[k][0], 4); return; } yes('junban', C.GOT.junban, C.GOTK.junban); akeru(W.dr[1]); seed('junban', true); A.save();
+      num(W, k, i); Q.n++; W.tm = 0; W.q.miss.junban = 0; X.tone([523, 587, 659, 784][k], 0.3, 0.14, 'triangle'); X.burst(XS[i], 14, -25.4, 18, 4); A.save(); if (Q.n < 4) { if (X.small) X.later(function () { wa.read(); }, 350); else tell((k + 1) + 'ばんめ、' + C.JU[k][0], 4); return; } yes('junban', C.GOT.junban, C.GOTK.junban); akeru(W.dr[1]); seed('junban', true); A.save();
     }
     // 4 水を かける
     var MI = [[10, 8.5], [8.5, 5.25], [5.25, 2]];   // 1回目を短く：残りを とびこえられないように
@@ -163,15 +163,14 @@
       W.st4.forEach(function (o) { var on = p.ride === o.b && p.on; if (on && !o.go) { o.go = 1; o.t = 0; tell(kid() ? 'あかい いわは しずむよ。くろい いわへ！' : '赤《あか》い 岩《いわ》は、まだ 冷《ひ》えて いないから しずむよ', 5); X.tone(300, 0.4, 0.12, 'triangle', 160); } if (!o.go) { o.b.dy = 0; return; } o.t += dt; var y = 3 - Math.max(0, Math.min(1, (o.t - 0.15) / 0.4)) * 0.9; if (o.t > 3) { y = 2.1 + Math.min(1, (o.t - 3) / 0.6) * 0.9; if (o.t > 3.6) { o.go = 0; y = 3; } } o.b.dy = y - o.y; o.y = y; o.b.y1 = y; o.b.y0 = y - 1; o.m.position.y = y; });
     }
     // ---- 7 噴石：かげで 落ちる所を知らせる。ときどき まとめて ふる（屋根の下は 安全） ----
-    var RT = { k: 3, a: 2.5, b: 1.9, c: 1.5, d: 1.25 };
     function safe(x, z) { return ROOF.some(function (r) { return Math.abs(x - r[0]) < 2.4 && Math.abs(z - r[2]) < 1.7; }); }
     function rock(x, z) { x = Math.max(-8, Math.min(8, x)); z = Math.max(ZF[0], Math.min(ZF[1] - 0.6, z)); var y = A.top(Math.floor(x), Math.floor(z)), r = safe(x, z), m = put(W, IWA, x, y + 24, z, Math.random() * 6), s = new T3.Mesh(SG, SM); if (r) y = ROOF.filter(function (q) { return Math.abs(z - q[2]) < 1.8; })[0][1] + 4.2; s.position.set(x, y + 0.05, z); s.scale.setScalar(0.1); W.g.add(s); W.rk.push({ m: m, s: s, x: x, y: y, z: z, t: 0, r: r }); }
     function funseki(dt) {
       var inn = p.z < ZF[1] && p.z > ZF[0] && !W.found.funseki; if (inn && A.mode === 'play') {
-        W.rt -= dt; var big = S.lv !== 'k'; W.fz += dt; var c = W.fz % 11;
+        W.rt -= dt; var big = A.tk.v < 0.5; W.fz += dt; var c = W.fz % 11;
         if (big && c > 6 && c < 8.4) { if (!W.wn) { W.wn = 1; X.noise(1.8, 0.24, 160); X.msg(X.small ? 'みどりの しるしへ！' : 'シェルターの 中《なか》へ！', 'ok dg', 1.7); if (X.small) X.tell('みどりの しるしの なかへ'); } W.rt = Math.max(W.rt, 0.2); }
         else if (big && c >= 8.4) { W.wn = 0; if (W.rt <= 0) { W.rt = 0.16; rock(p.x + (Math.random() - 0.5) * 11, p.z + (Math.random() - 0.5) * 9); if (Math.random() < 0.3) rock(p.x, p.z); } }
-        else if (W.rt <= 0) { W.rt = RT[S.lv] || 2; rock(p.x + p.vx * 0.9 + (Math.random() - 0.5) * 2, p.z + p.vz * 0.9 + (Math.random() - 0.5) * 2); }
+        else if (W.rt <= 0) { W.rt = A.tk.r(1.9, 3); rock(p.x + p.vx * 0.9 + (Math.random() - 0.5) * 2, p.z + p.vz * 0.9 + (Math.random() - 0.5) * 2); }
       }
       var T = A.tk.r(1.6, 2.2); W.rk = W.rk.filter(function (o) {
         o.t += dt; var u = o.t / T; o.s.scale.setScalar(0.3 + 0.9 * Math.min(1, u)); if (u > 0.55) { o.m.position.y = o.y + 0.7 + 22 * (1 - (u - 0.55) / 0.45); o.m.rotation.x += dt * 6; } if (u < 1) return true;
@@ -198,7 +197,7 @@
       if (W.last !== o) { var f = W.last; W.tm = 0; W.last = o; if (f && W.found[f.k] && C.GOT[f.k] && ['kuro', 'funseki'].indexOf(f.k) >= 0) tell(kid() ? C.GOTK[f.k] : C.GOT[f.k], 9); else if (X.small) say1(o, 2600); box.classList.remove('nw'); void box.offsetWidth; box.classList.add('nw'); }
       W.tm += dt; look(o); sink(dt); funseki(dt); if (touch(dt)) return true; wa.tick(dt, p, pad, function (b) { return b.of === o.k && !done(o.k) && !(b.of === 'karui' && W.q.ka.d[b.id]) && !(b.of === 'junban' && b.id < W.q.ju.n); }); return false;
     }
-    function say1(o, ms) { var w = W; X.later(function () { if (W === w && cur() === o && A.mode === 'play') { X.quiet(); X.read(); } }, ms); }
+    function say1(o, ms) { var w = W; X.later(function () { if (W === w && cur() === o && A.mode === 'play') { wa.read(); } }, ms); }
     function spin(dt, t) {
       var on = A.mode === 'play', o = on ? cur() : null, b = o && hlp(o), at = A.cm && A.cm.at; if (A.mode === 'menu' && at) { at.y = 22; at.z = -14; }   // 山の中が うつらないように、上から見る
       box.hidden = !on || !o; yane(); mg.tick(dt, A.low > 1 ? null : X.dot, on ? p : null); W.beam.visible = cone.visible = !!b; W.fd.forEach(function (f) { f.s.visible = f.k === 'namae' ? W.zone === 'namae' || W.kt && W.last && W.last.k === 'namae' && p.z > 15 : p && p.z < 0.5 && p.z > -20 && !!(W.q.ka.d[f.k] || W.q.ka.ok); });
@@ -206,13 +205,13 @@
       if (!X.still && !A.low && Math.random() < dt * 5) X.dot((Math.random() - 0.5) * 10, 22, -70 + Math.random() * 3, 0.5, 2.4, 0, 0.9, Math.random() < 0.5 ? '#a89ca6' : '#c9bfc6', 3.5, -0.1);
     }
     function yane() { W.yn.forEach(function (o) { var a = p && Math.abs(p.x - o.r[0]) < 3.6 && p.z < o.r[2] + 2 && p.z > o.r[2] - 6; o.m.material = a ? YM : X.mat; }); }
-    function free() { return !!(W && !A.busy && !wa.yomu() && !(p.ride && p.ride.f) && !p.ride && !burn && !(W.zone === 'funseki' && !W.found.funseki && !safe(p.x, p.z)) && !(W.rk && W.rk.length)); }   // 「問題の間」（js/aida.js）が問題を出してよい時か。説明を読んでいる間・答えの台の上・たねが出る前は 出さない。マグマの上の岩・ふん石の中も 出さない
+    function free() { return !!(W && cur() && !A.busy && !wa.yomu() && !(p.ride && p.ride.f) && !p.ride && !burn && !(W.zone === 'funseki' && !W.found.funseki && !safe(p.x, p.z)) && !(W.rk && W.rk.length)); }   // 「問題の間」（js/aida.js）が問題を出してよい時か。説明を読んでいる間・答えの台の上・たねが出る前は 出さない。マグマの上の岩・ふん石の中も 出さない
     function hand() { if (W.zone === 'hiyasu' && !done('hiyasu') && Math.hypot(p.x - TK[0], p.z - TK[2]) < 3.2) { var e = X.el.querySelector('.ar-a'); return e ? { k: 'atk', el: e, say: '青《あお》い ボタンで たたこう' } : null; } return W.zone === 'kakou' ? undefined : null; }
     function say() { var o = cur(); if (!o) return 'ぜんぶ みつけた！'; var l = lead(o); return (l[0] + '。' + l[1] + '。').replace(/<[^>]*>/g, '').replace('？。', '？ '); }
     function Z(z0, z1, pitch, dist, x) { return { in: function () { return p.z < z1 && p.z > z0; }, aim: Object.assign({ yaw: 0, pitch: pitch, dist: dist }, x || {}) }; }
     var zones = { kuro: Z(25.6, 38.5, 0.72, 9.5), namae: Z(15, 21.8, 0.42, 9.5, { nar: 2 }), hiyasu: Z(1.6, 12.9, 0.55, 10), karui: Z(-16, 0, 0.42, 9.5, { nar: 2 }), junban: Z(-27, -20.2, 0.42, 9.5, { nar: 2 }), funseki: Z(ZF[0], ZF[1], 0.62, 10.5), kakou: Z(-63, -49, 0.62, 10.5) };
     // 宝箱を置かない所：溶岩や とびらの 向こう・答える台の まわり・噴石の道・道の まん中
     function off(x, z) { return sect(z) !== sect(p.z) || Math.abs(x) > 6.8 || z > 14 && z < 19.5 || z < -2.6 && z > -9 || z < -22 && z > ZF[0] || Math.abs(x) < 2.2; }
-    return { ids: C.ID, puz: C.PUZ, gen: C.make, build: build, setup: setup, zones: zones, guide: function () { return ''; }, go: {}, tick: tick, spin: spin, free: free, hand: hand, say: say, cur: cur, goal: goal, done: done, off: off, spot: function () { return p.z < ZF[0] - 0.6 && p.z > -50 && p.on && W.found.funseki ? [-4.8, -46] : null; }, foes: [{ id: 'n1', k: 'netutu', x: -4, z: 43, r: 2.5, big: 1 }, { id: 'n2', k: 'netutu', x: -5, z: -18, r: 1.6 }, { id: 'n3', k: 'netutu', x: 5, z: -48, r: 2 }], C: C, XS: XS, mg: mg, end: function () { mg.free(); X.el.classList.remove('mi-nh', 'mi-ks', 'mi-kz'); X.el.style.removeProperty('--qb'); } };
+    return { ids: C.ID, puz: C.PUZ, gen: C.make, build: build, setup: setup, zones: zones, guide: function () { return ''; }, go: {}, tick: tick, spin: spin, free: free, hand: hand, say: say, cur: cur, goal: goal, done: done, off: off, spot: function () { return p.z < ZF[0] - 0.6 && p.z > -50 && p.on && W.found.funseki ? [-4.8, -46] : null; }, foes: [{ id: 'n1', k: 'netutu', x: -4, z: 43, r: 2.5, big: 1 }, { id: 'n2', k: 'netutu', x: -5, z: -18, r: 1.6 }, { id: 'n3', k: 'netutu', x: 5, z: -48, r: 2 }], C: C, XS: XS, mg: mg, end: function () { wa.end(); mg.free(); X.el.classList.remove('mi-nh', 'mi-ks', 'mi-kz'); X.el.style.removeProperty('--qb'); } };
   }
 })(window);

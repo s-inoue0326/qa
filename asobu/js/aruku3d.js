@@ -235,14 +235,14 @@
     return { scene: V.scene, camera: V.cam, ren: V.ren, stage: V, player: p, cam: c, pad: P, hito: h, step: function (dt) { P.tick(dt); p.dash = P.slow ? 0 : P.dash; var d = c.dir(P.x, P.y); p.step(dt, d.x, d.z, P.jump); c.tick(dt, P.x); if (h) h.tick(p, dt, o.still); sh.tick(); return P; }, draw: V.draw, ray: function (x, y, max) { var r = V.ray(x, y); return o.solidAt ? cast(o.solidAt, r.from, r.dir, max) : r; }, close: function () { P.close(); if (h) V.scene.remove(h.root); if (sh) { V.scene.remove(sh.m); sh.close(); } V.close(); } };
   }
 
-  // ---- だれにでも 同じ助け（本人 12-29「ゲームの中身は 全員同じ。変えるのは 問題だけ」）。年齢では 分けず、近い所で 2回つづけて 落ちた・ぶつかった時と、長く進めない時だけ、やさしい形に ゆっくり変わる ----
-  // hit(x,z)＝落ちた・ぶつかった、ok()＝先へ進んだ（もとの形へ もどす。1度 助けた子には、つぎは 1回で出す）、tick(dt, 進んでいない秒)、r(ふつうの値, 助けの値)＝いまの値、v＝助けの強さ 0〜1
+  // ---- だれにでも 同じ助け（本人 12-29「ゲームの中身は 全員同じ。変えるのは 問題だけ」）。年齢では 分けず、近い所で 2回つづけて 落ちた・ぶつかった時と、長く（2分）進めない時だけ、やさしい形に ゆっくり変わる ----
+  // hit(x,z)＝落ちた・ぶつかった、ok()＝先へ進んだ（もとの形へ もどす。落ちずに 90秒たっても もどる。1度 助けた子には、つぎは 1回で出す）、tick(dt, 進んでいない秒)、r(ふつうの値, 助けの値)＝いまの値、v＝助けの強さ 0〜1
   function tasuke() {
-    var l = [], t = 0, n = 2, T = { v: 0, on: false };
-    function go() { T.on = true; n = 1; l = []; }
+    var l = [], t = 0, n = 2, up = 0, T = { v: 0, on: false };
+    function go() { T.on = true; up = t + 90; n = 1; l = []; }
     T.hit = function (x, z) { l = l.filter(function (q) { return t - q[2] < 90 && Math.hypot(q[0] - x, q[1] - z) < 14; }); l.push([x, z, t]); if (l.length >= n) go(); };
     T.ok = function () { l = []; T.on = false; };
-    T.tick = function (dt, idle) { t += dt; if (!T.on && idle > 60) go(); T.v = T.on ? Math.min(1, T.v + dt / 1.2) : Math.max(0, T.v - dt / 1.2); return T.v; };
+    T.tick = function (dt, idle) { t += dt; if (idle > 120) { if (!T.on) go(); } else if (T.on && t > up) T.on = false; T.v = T.on ? Math.min(1, T.v + dt / 1.2) : Math.max(0, T.v - dt / 1.2); return T.v; };
     T.r = function (a, b) { return a + (b - a) * T.v; };
     return T;
   }

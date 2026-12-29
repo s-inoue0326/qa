@@ -156,7 +156,7 @@
     // ---------------- お題 ----------------
     function cur() { return W.q.l.filter(function (o) { return !W.found[o.r]; })[0] || null; }
     function kn(s) { return X.small ? C.kana(s) : s; }
-    function read() { if (X.small) { var w = W; X.later(function () { if (W === w && A.mode === 'play') { X.quiet(); X.read(); } }, 500); } }
+    function read() { if (X.small) { var w = W; X.later(function () { if (W === w && A.mode === 'play') { wa.read(); } }, 500); } }
     // 星の台に とびのった時（なぞるお題は、歩いて ふむだけで trace）
     function step(s) {
       ST.forEach(function (t) { if (t.a === s.a && t.m < s.m && Math.hypot(p.x - t.x, p.z - t.z) < t.w * 0.9) s = t; });   // 台が かさなる所は、明るい方の星（ベガの すぐ下の 小さい星で まちがいに しない）
@@ -205,7 +205,7 @@
       if (!V && k && vu === 0) { var l = C.lst(o && C.Q[o.k].a === k ? C.when(o.k) : C.A[k].t), e = ((l - sky.l + 540) % 360 + 360) % 360 - 180; if (Math.abs(e) > 0.05) sky.set(sky.l + e * (1 - Math.exp(-dt * 1.2))); }
       if (!o) { box.hidden = true; return !!V; } if (W.on !== o) { if (W.last !== o) { if (W.last) A.tip(X.small ? '' : C.Q[W.last.k].f || C.N[W.last.k][1], 7); W.tm = 0; tell(o); } W.last = W.on = o; } if (A.mode === 'play' && !V && !far(o)) W.tm += dt; wa.tick(dt, p, pad, function (b) { return !V && !o.ok && (!b.st || !(C.Q[o.k].w && C.Q[o.k].w.indexOf(b.st.id) >= 0)); }); show(o); if (V || vu > 0.5) { p.vx = p.vz = 0; p.speed = 0; return p.on; } return false;
     }
-    function tell(o) { var w = W; X.later(function () { if (W === w && cur() === o && !o.ok && A.mode === 'play') { if (X.small) { X.quiet(); X.read(); } box.classList.remove('nw'); void box.offsetWidth; box.classList.add('nw'); } }, W.last ? 2400 : 3200); }
+    function tell(o) { var w = W; X.later(function () { if (W === w && cur() === o && !o.ok && A.mode === 'play') { if (X.small) { wa.read(); } box.classList.remove('nw'); void box.offsetWidth; box.classList.add('nw'); } }, W.last ? 2400 : 3200); }
     function spin(dt, t) {
       var on = A.mode === 'play', o = on ? cur() : null; box.hidden = !on || !o; here.hidden = !on || HK.on; if (!on || !o) fb.hidden = true; if (HK.on) o = null; if (!on && A.mode === 'menu') { A.cm.at = { x: 0, y: 4, z: -6, d: X.w / X.h < 1 ? 100 : 74 }; sky.g.position.set(0, 0, 0); } if (!on && V) { V = null; X.el.classList.remove('hz-v'); }
       var fr = o && !o.ok && !V && vu < 0.3 && far(o), b = fr || o && !o.ok && !V && vu < 0.3 && help(o) > 1; W.beam.visible = cone.visible = !!b; if (b) { var a = fr ? hub(o) : goal(o), h = fr ? 5 : 1; W.beam.scale.set(fr ? 1.8 : 1, h, fr ? 1.8 : 1); W.beam.position.set(a[0], a[1] + 3.500 * h, a[2]); BM.opacity = 0.32 + (X.still ? 0 : Math.sin(t * 3) * 0.1); cone.position.set(a[0], a[1] + 3 + (X.still ? 0 : Math.sin(t * 4) * 0.3), a[2]); cone.rotation.y = t * 2; } ways(dt, t, fr ? o : null);
@@ -214,9 +214,9 @@
       var tk = W.q.l.filter(function (o) { return o.k === 'toki'; })[0], up = !!(tk && (tk.saw || tk.ok)); W.pic.forEach(function (m) { m.visible = up; m.userData.b.off = !up; });
       if (p) W.bt.visible = !V && !!o && o.k === 'toki' && vu < 0.3 && Math.hypot(BTN[0] - p.x, BTN[2] - p.z) > 2.4; if (p) Object.keys(W.tg).forEach(function (k) { var s = BY[k]; W.tg[k].visible = on && vu < 0.3 && Math.hypot(s.x - p.x, s.z - p.z) < 16 && W.tg[k].position.distanceTo(X.cam.position) > 4; });
     }
-    function free() { var o = cur(); return !!(W && !A.busy && !wa.yomu() && !(p.ride && p.ride.f) && !(o && o.ok && !W.seeds[o.r]) && !HK.on && !V && vu === 0); }   // 「問題の間」（js/aida.js）が問題を出してよい時か。説明を読んでいる間・答えの台の上・たねが出る前は 出さない
+    function free() { var o = cur(); return !!(W && o && !A.busy && !wa.yomu() && !(p.ride && p.ride.f) && !(o.ok && !W.seeds[o.r]) && !HK.on && !V && vu === 0); }   // 「問題の間」（js/aida.js）が問題を出してよい時か。説明を読んでいる間・答えの台の上・たねが出る前は 出さない
     function hand() { return null; }   // 止まれば 決まるので、ジャンプの手本は いらない
     function say() { if (HK.on) return (HK.t1 + '。' + HK.t2 + '。').replace(/<[^>]*>/g, '').replace(/([？！])。/g, '$1'); var o = cur(); if (!o) return 'ぜんぶ みつけた！'; var l = lead(o).map(function (t) { return t.replace('✈', 'ひこうき'); }); return (l[0] + '。' + l[1] + '。').replace(/<[^>]*>/g, '').replace(/？。/g, '？'); }
-    return { ids: ID, puz: PUZ, gen: C.make, build: build, setup: setup, zones: {}, guide: function () { return ''; }, go: {}, tick: tick, spin: spin, free: free, hand: hand, say: say, cur: cur, goal: goal, area: area, BTN: BTN, PL: PL, BY: BY, look: look, get view() { return V; }, hiko: HK, fly: fly, end: function () { wipe(); fb.remove(); HK.stop(); X.el.classList.remove('hz-f'); X.el.classList.remove('mi-nh', 'mi-ks', 'hz-b', 'hz-v'); X.el.style.removeProperty('--qb'); } };
+    return { ids: ID, puz: PUZ, gen: C.make, build: build, setup: setup, zones: {}, guide: function () { return ''; }, go: {}, tick: tick, spin: spin, free: free, hand: hand, say: say, cur: cur, goal: goal, area: area, BTN: BTN, PL: PL, BY: BY, look: look, get view() { return V; }, hiko: HK, fly: fly, end: function () { wa.end(); wipe(); fb.remove(); HK.stop(); X.el.classList.remove('hz-f'); X.el.classList.remove('mi-nh', 'mi-ks', 'hz-b', 'hz-v'); X.el.style.removeProperty('--qb'); } };
   }
 })(window);

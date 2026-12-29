@@ -68,7 +68,7 @@
     // 名物を たたくと はねて、そこの話が 読める（あそび。答えには しない。行ったことのある所だけ＝まだの所で 答えを 教えない）
     function mei(k) { var a = at(k); W.lm[k].a = 1; X.tone(520, 0.14, 0.1, 'triangle', 900); X.burst(a[0] + 0.5, W.lm[k].y + 1.6, a[1] - 0.9, 12, 4); var o = cur(); if (!(o && o.ok) && W.q.seen[k]) { A.tip(C.P[k - 1][2], 6, true); read(); } }
     function pop(o, y) { var a = at(o.k); A.seed(o.r, a[0] + 0.5, hy(a[0], a[1]) + 0.2, a[1] + 0.55, y); }
-    function read() { if (X.small) { var w = W; X.later(function () { if (W === w && A.mode === 'play') { X.quiet(); X.read(); } }, 500); } }
+    function read() { if (X.small) { var w = W; X.later(function () { if (W === w && A.mode === 'play') { wa.read(); } }, 500); } }
 
     // 手がかり：だんだん増える（0 はじめ、1 方角、2 光の柱）。学年で始まりがちがう
     var LEV = { k: [2, 0, 0], a: [2, 0, 0], b: [1, 0, 35], c: [1, 0, 50], d: [0, 25, 70] }, wa = root.ShimaWa(A, free);
@@ -153,17 +153,17 @@
       if (!W.fuji && p.on && p.y > hy(D.top[0], D.top[1]) - 0.2 && Math.hypot(p.x - D.top[0] - 0.5, p.z - D.top[1] - 0.5) < 1.5) { W.fuji = true; X.msg(D.topSay, 'ok dg', 3); X.burst(p.x, p.y + 1, p.z, 40, 6); X.snd('friend'); }
       return false;
     }
-    function tell(o) { var w = W; X.later(function () { if (W === w && cur() === o && !o.ok && A.mode === 'play') { if (X.small) { X.quiet(); X.read(); } var f = at(from()), b = at(o.k); if ((!D.fly || !S.kana()) && !(HT && HT.on) && Math.hypot(f[0] - b[0], f[1] - b[1]) > (D.far2 || 60)) A.tip('とおいね。右《みぎ》の 地図《ちず》の ボタンから、飛行機《ひこうき》で とべるよ', 8, true); box.classList.remove('nw'); void box.offsetWidth; box.classList.add('nw'); } }, W.last ? 2400 : 3200); }
+    function tell(o) { var w = W; X.later(function () { if (W === w && cur() === o && !o.ok && A.mode === 'play') { if (X.small) { wa.read(); } var f = at(from()), b = at(o.k); if ((!D.fly || !S.kana()) && !(HT && HT.on) && Math.hypot(f[0] - b[0], f[1] - b[1]) > (D.far2 || 60)) A.tip('とおいね。右《みぎ》の 地図《ちず》の ボタンから、飛行機《ひこうき》で とべるよ', 8, true); box.classList.remove('nw'); void box.offsetWidth; box.classList.add('nw'); } }, W.last ? 2400 : 3200); }
     function spin(dt, t) {
       if (HT) HT.tick(dt, t); if (NR) { if (A.cm) eye(A.cm); NR.spin(dt, t); } show(); var o = A.mode === 'play' ? cur() : null, on = o && !o.ok && help(o) > 1; W.beam.visible = bm2.visible = !!on; if (on) { var a = at(o.k), y = hy(a[0], a[1]); W.beam.position.set(a[0] + 0.5, y + 17, a[1] - 0.4); BM.opacity = 0.32 + (X.still ? 0 : Math.sin(t * 3) * 0.1); bm2.position.set(a[0] + 0.5, y + 4.9 + (X.still ? 0 : Math.sin(t * 4) * 0.3), a[1] - 1.05); bm2.rotation.y = t * 2; }
       Object.keys(W.lm).forEach(function (k) { var m = W.lm[k]; if (m.a > 0) { m.a = Math.max(0, m.a - dt * 0.8); m.g.position.y = m.y + (X.still ? 0 : Math.abs(Math.sin(m.a * 9)) * m.a * 1.3); m.g.rotation.y = X.still ? 0 : (1 - m.a) * Math.PI * 2; } });
       if (p) Object.keys(W.tg).forEach(function (k) { var a = at(+k); var d = Math.hypot(a[0] - p.x, a[1] - p.z); W.tg[k].visible = d > 8 && d < 22; });
       if (p && W.fg) W.fg.forEach(function (f) { f[1].visible = f[2].visible = Math.hypot(f[0][0] - p.x, f[0][1] - p.z) < 40; });
     }
-    function free() { var o = cur(); return !!(W && !A.busy && !wa.yomu() && !(p.ride && p.ride.f) && !(o && o.ok && !W.seeds[o.r]) && !(NR && NR.on) && !(HT && HT.on)); }   // 「問題の間」（js/aida.js）が問題を出してよい時か。説明を読んでいる間・答えの台の上・たねが出る前は 出さない
+    function free() { var o = cur(); return !!(W && o && !A.busy && !wa.yomu() && !(p.ride && p.ride.f) && !(o.ok && !W.seeds[o.r]) && !(NR && NR.on) && !(HT && HT.on)); }   // 「問題の間」（js/aida.js）が問題を出してよい時か。説明を読んでいる間・答えの台の上・たねが出る前は 出さない
     function hand() { return null; }   // 止まれば 決まるので、ジャンプの手本は いらない
     function say() { var o = cur(), nr = NR && NR.on ? NR.say() : ''; if (nr) return nr; if (!o) return 'ぜんぶ みつけた！'; var l = lead(o); return (l[0] + '。' + l[1] + '。').replace(/<[^>]*>/g, ''); }
     return { GR: GR, at: at, wide: M.w, off: function (x, z) { var d = D.deck; return x > d[0] - 2.5 && x < d[1] + 3.5 && z > d[2] - 2 && z < d[3] + 4 || (W.fg || []).some(function (f) { return Math.hypot(f[0][0] - x, f[0][1] - z) < 4; }); },   // off＝宝箱を置かない所（始まりの木の床・国旗）
-      ids: ID, puz: PUZ, gen: function (lv) { return { l: C.make(lv), seen: first(), at: C.START }; }, build: build, setup: setup, zones: {}, guide: function () { return ''; }, go: {}, tick: tick, spin: spin, free: free, hand: hand, say: say, cur: cur, map: map, help: help, hito: HT, nori: NR, end: function () { if (NR) NR.stop(); if (HT) HT.end(); btn.remove(); if (box.nhF) box.nhF.remove(); X.el.classList.remove('mi-nh'); } };
+      ids: ID, puz: PUZ, gen: function (lv) { return { l: C.make(lv), seen: first(), at: C.START }; }, build: build, setup: setup, zones: {}, guide: function () { return ''; }, go: {}, tick: tick, spin: spin, free: free, hand: hand, say: say, cur: cur, map: map, help: help, hito: HT, nori: NR, end: function () { wa.end(); if (NR) NR.stop(); if (HT) HT.end(); btn.remove(); if (box.nhF) box.nhF.remove(); X.el.classList.remove('mi-nh'); } };
   };
 })(window);

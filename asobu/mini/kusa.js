@@ -96,7 +96,7 @@
     // ---------------- お題 ----------------
     var wa = root.ShimaWa(A, free); function help(o) { return o === W.q.l[0] ? 2 : C.help(S.lv, W.tm, o.n || 0); }   // さいしょの1問は 手本：どの学年も 光の柱
     function cur() { return W.q.l.filter(function (o) { return !W.found[o.r]; })[0] || null; }
-    function read() { if (X.small) { var w = W; X.later(function () { if (W === w && A.mode === 'play') { X.quiet(); X.read(); } }, 500); } }
+    function read() { if (X.small) { var w = W; X.later(function () { if (W === w && A.mode === 'play') { wa.read(); } }, 500); } }
     function step(k) {
       var o = cur(); if (!o || A.mode !== 'play') return; var first = !W.q.seen[k], N = C.P[k]; W.q.seen[k] = 1; label(k); if (W.lm[k]) W.lm[k].a = 1; W.idle = 0; if (k === 'mi') pon(); if (o.ok) return;
       if (k !== o.k) { X.tone(330, 0.16, 0.1, 'triangle', 280); A.tip(kn('ここは <b>' + N[0] + '</b>。' + N[2]), 9, true); if (first) { o.n = (o.n || 0) + 1; if (o.n > 1) A.wrong(o.r); } W.on = null; read(); A.save(); return; }
@@ -127,7 +127,7 @@
       var gt = p.on && p.ride && p.ride.gate; W.gt = gt && p.speed < 1.5 && A.mode === 'play' ? (W.gt || 0) + dt : 0; if (W.gt > 0.7) { W.gt = 0; gt(); }   // 入口・出口は、止まるだけでも 入れる
       var o = cur(); if (!o) { box.hidden = true; return false; } if (W.on !== o) { if (W.last !== o) { if (W.last) A.tip(X.small ? '' : C.P[W.last.k][2], 7, true); W.tm = 0; tell(o); }   // たねを取ると帯が消えるので、教える文を もう一度（5・6さいは もう声で聞いたので消し、つぎの行き先を読む）
       W.last = W.on = o; } if (A.mode === 'play') W.tm += dt; wa.tick(dt, p, pad, function () { return !o.ok; }); look(o); return false; }
-    function tell(o) { var w = W; X.later(function () { if (W === w && cur() === o && !o.ok && A.mode === 'play') { if (X.small) { X.quiet(); X.read(); } box.classList.remove('nw'); void box.offsetWidth; box.classList.add('nw'); } }, W.last ? 2400 : 3200); }
+    function tell(o) { var w = W; X.later(function () { if (W === w && cur() === o && !o.ok && A.mode === 'play') { if (X.small) { wa.read(); } box.classList.remove('nw'); void box.offsetWidth; box.classList.add('nw'); } }, W.last ? 2400 : 3200); }
     function spin(dt, t) {
       var on = A.mode === 'play', o = on ? cur() : null; box.hidden = !on || !o; here.hidden = !on; if (!on && A.mode === 'menu') A.cm.at = { x: 0, y: 15, z: -4, d: X.w / X.h < 1 ? 62 : 44 }; drops(t);
       var b = o && !o.ok && help(o) > 1; W.beam.visible = cone.visible = !!b; if (b) { var a = via(o.k); W.beam.position.set(a[0], a[1] + 3.500, a[2]); BM.opacity = 0.32 + (X.still ? 0 : Math.sin(t * 3) * 0.1); cone.position.set(a[0], a[1] + 3.400 + (X.still ? 0 : Math.sin(t * 4) * 0.3), a[2]); cone.rotation.y = t * 2; }
@@ -135,10 +135,10 @@
       W.ts.forEach(function (s) { if (s.a > 0.5 && !s.z) { s.z = 1; for (var i = 0; i < 8; i++) X.dot(s.m.position.x, 4.2, s.m.position.z, Math.cos(i) * 3, 3 + i % 3, Math.sin(i) * 3, 0.2, i % 2 ? '#fff3a0' : '#ffffff', 0.8); } if (s.a < 0.3) s.z = 0; });
       if (p) { var lv = level(); Object.keys(W.tg).forEach(function (k) { var a = pos(k); W.tg[k].visible = on && C.P[k][3] === lv && Math.hypot(a[0] - p.x, a[2] - p.z) < 13 && W.tg[k].position.distanceTo(X.cam.position) > 4; }); }
     }
-    function free() { var o = cur(); return !!(W && !A.busy && !wa.yomu() && !(p.ride && p.ride.f) && !(o && o.ok && !W.seeds[o.r])); }   // 「問題の間」（js/aida.js）が問題を出してよい時か。説明を読んでいる間・答えの台の上・たねが出る前は 出さない
+    function free() { var o = cur(); return !!(W && o && !A.busy && !wa.yomu() && !(p.ride && p.ride.f) && !(o.ok && !W.seeds[o.r])); }   // 「問題の間」（js/aida.js）が問題を出してよい時か。説明を読んでいる間・答えの台の上・たねが出る前は 出さない
     function hand() { return null; }   // 止まれば 決まるので、ジャンプの手本は いらない
     function say() { var o = cur(); if (!o) return 'ぜんぶ みつけた！'; var l = lead(o); return (l[0] + '。' + l[1] + '。').replace(/<[^>]*>/g, '').replace(/？。/g, '？'); }
     function kn(s) { return X.small ? C.kana(s) : s; }
-    return { ids: ID, puz: PUZ, gen: C.make, build: build, setup: setup, zones: {}, guide: function () { return ''; }, go: {}, tick: tick, spin: spin, free: free, hand: hand, say: say, cur: cur, pos: pos, via: via, level: level, SP: SP, IN: IN, OUT: OUT, end: function () { X.el.classList.remove('mi-nh', 'mi-ks'); X.el.style.removeProperty('--qb'); } };
+    return { ids: ID, puz: PUZ, gen: C.make, build: build, setup: setup, zones: {}, guide: function () { return ''; }, go: {}, tick: tick, spin: spin, free: free, hand: hand, say: say, cur: cur, pos: pos, via: via, level: level, SP: SP, IN: IN, OUT: OUT, end: function () { wa.end(); X.el.classList.remove('mi-nh', 'mi-ks'); X.el.style.removeProperty('--qb'); } };
   }
 })(window);

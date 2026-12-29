@@ -122,7 +122,7 @@
     // かなの長い名前は 2行に
     function two(n) { if (S.lv !== 'k' && S.lv !== 'a' || n.length < 7) return [n]; var i = ['・', ' '].map(function (c) { return n.lastIndexOf(c) + 1; }).concat(n.indexOf('がっこう'), n.indexOf('じゅりん')).filter(function (v) { return v > 0; })[0]; return i ? [n.slice(0, i).trim(), n.slice(i).trim()] : [n]; }
     function cur() { return W.q.l.filter(function (o) { return !W.found[o.r]; })[0] || null; }
-    function read() { if (X.small) { var w = W; X.later(function () { if (W === w && A.mode === 'play') { X.quiet(); X.read(); } }, 500); } }
+    function read() { if (X.small) { var w = W; X.later(function () { if (W === w && A.mode === 'play') { wa.read(); } }, 500); } }
     function kn(s) { return X.small ? C.kana(s) : s; }
     function teach(k) { return C.teach(k, S.lv === 'k' || S.lv === 'a'); }
     function step(k) {
@@ -161,7 +161,7 @@
       if (W.on !== o) { if (W.last !== o) { if (W.last) A.tip(X.small ? '' : kn(teach(W.last.k)), 7, true); W.tm = 0; W.way = null; tell(o); } W.last = W.on = o; }   // たねを取ると帯が消えるので、教える文を もう一度
       if (A.mode === 'play') W.tm += dt; wa.tick(dt, p, pad, function () { return !o.ok; }); look(o); return false;
     }
-    function tell(o) { var w = W; X.later(function () { if (W === w && cur() === o && !o.ok && A.mode === 'play') { if (X.small) { X.quiet(); X.read(); } box.classList.remove('nw'); void box.offsetWidth; box.classList.add('nw'); } }, W.last ? 2400 : 3200); }
+    function tell(o) { var w = W; X.later(function () { if (W === w && cur() === o && !o.ok && A.mode === 'play') { if (X.small) { wa.read(); } box.classList.remove('nw'); void box.offsetWidth; box.classList.add('nw'); } }, W.last ? 2400 : 3200); }
     function spin(dt, t) {
       var on = A.mode === 'play', o = on ? cur() : null; box.hidden = !on || !o; btn.hidden = !on; if (!X.still) W.fan.rotation.z = -t * 0.9;
       var b = o && hlp(o) > 1; W.beam.visible = cone.visible = !!b; if (b) { var a = goal(o); W.beam.position.set(a[0], a[1] + 15, a[2]); BM.opacity = 0.32 + (X.still ? 0 : Math.sin(t * 3) * 0.1); cone.position.set(a[0], a[1] + 3.4 + (X.still ? 0 : Math.sin(t * 4) * 0.3), a[2]); cone.rotation.y = t * 2; }
@@ -169,11 +169,11 @@
       if (p) Object.keys(W.tg).forEach(function (k) { var a = pos(k), d = Math.hypot(a[0] - p.x, a[2] - p.z), c = W.tg[k]; c.visible = on && d < 20 && c.position.distanceTo(X.cam.position) > 4; });
       if (on && !X.still && Math.random() < dt * 5) { var q = AT.onsen; if (Math.hypot(q[0] - p.x, q[1] - p.z) < 24) X.dot(q[0] + (Math.random() < 0.5 ? -1.9 : 1.9), 4.7, q[1] + 0.5, 0, 1.1, 0, 0.3, '#ffffff', 1.4, 0); }
     }
-    function free() { var o = cur(); return !!(W && !A.busy && !wa.yomu() && !(p.ride && p.ride.f) && !(o && o.ok && !W.seeds[o.r])); }   // 「問題の間」（js/aida.js）が問題を出してよい時か。説明を読んでいる間・答えの台の上・たねが出る前は 出さない
+    function free() { var o = cur(); return !!(W && o && !A.busy && !wa.yomu() && !(p.ride && p.ride.f) && !(o.ok && !W.seeds[o.r])); }   // 「問題の間」（js/aida.js）が問題を出してよい時か。説明を読んでいる間・答えの台の上・たねが出る前は 出さない
     function hand() { return null; }   // 止まれば 決まるので、ジャンプの手本は いらない
     function say() { var o = cur(); if (!o) return 'ぜんぶ みつけた！'; var l = lead(o); return (l[0] + '。' + l[1] + '。').replace(/<[^>]*>/g, '').replace('？。', '？ '); }
     // 宝箱を置かない所：道の まん中は よい。田畑・台の前・広場の床の絵の上は だめ
     function off(x, z) { return KS.some(function (k) { var q = AT[k]; return Math.abs(x - q[0]) < 3.6 && z > q[1] - 3.2 && z < q[1] + 4.6; }) || Math.abs(x) < 4 && z > 15; }
-    return { ids: ID, puz: PUZ, gen: C.make, build: build, setup: setup, zones: {}, guide: function () { return ''; }, go: {}, tick: tick, spin: spin, free: free, hand: hand, say: say, cur: cur, pos: pos, map: map, off: off, AT: AT, end: function () { btn.remove(); X.el.classList.remove('mi-nh', 'mi-ks', 'mi-mc'); X.el.style.removeProperty('--qb'); } };
+    return { ids: ID, puz: PUZ, gen: C.make, build: build, setup: setup, zones: {}, guide: function () { return ''; }, go: {}, tick: tick, spin: spin, free: free, hand: hand, say: say, cur: cur, pos: pos, map: map, off: off, AT: AT, end: function () { wa.end(); btn.remove(); X.el.classList.remove('mi-nh', 'mi-ks', 'mi-mc'); X.el.style.removeProperty('--qb'); } };
   }
 })(window);
