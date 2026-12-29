@@ -174,7 +174,7 @@
 
   // ---- 食べさせる・届ける ----
   var G3 = 0; async function send() {
-    if (busy) return; if (!Yomu.list().length) return tray(); if (ALL) return run(); if (SK === 1 && Gakkou.first(KID.s) && !G3) { G3 = 1; var g = $('s2'); show('ty', false); g.dataset.k = ''; g.textContent = ''; g.append(Gakkou.annai(2, { base: '../', auto: loud(), ok: send })); g.hidden = false; return; } busy = true; await Yomu.keep(); location.href = '../#yomu=1&w=' + WHO;   // 読み終わるのを待たない。続きは、あそぶページで読む
+    if (busy) return; if (!Yomu.list().length) return tray(); if (ALL) return run(); if (SK === 1 && window.Gakkou && Gakkou.first(KID.s) && !G3) { G3 = 1; var g = $('s2'); show('ty', false); g.dataset.k = ''; g.textContent = ''; g.append(Gakkou.annai(2, { base: '../', auto: loud(), ok: send })); g.hidden = false; return; } busy = true; await Yomu.keep(); location.href = '../#yomu=1&w=' + WHO;   // 読み終わるのを待たない。続きは、あそぶページで読む
   }
   var TB = null, PET = { idle: '../../game/b_pet_phoenix_1_idle.webp', open: '../../game/b_pet_phoenix_1_attack.webp', mouth: [0.66, 0.69] };
   function pet(u) { if (TB) { TB.off(); TB = null; } if (u) TB = Taberu.put($('tb'), Object.assign({ img: u, still: matchMedia('(prefers-reduced-motion:reduce)').matches }, PET)); }

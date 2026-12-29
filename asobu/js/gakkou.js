@@ -42,29 +42,53 @@
   function end(s, day) { var b = box(s), l = b.h.filter(function (g) { return !g.e && !rest(s, g).length; }), a, rd; if (!l.length) return null; rd = l.every(function (g) { return g.l.every(function (id) { return g.R && g.R[id]; }); }); l.forEach(function (g) { g.e = 1; }); a = b.d !== day; if (a) { b.n++; b.d = day; } a = { n: b.n, add: a, up: a && K.grow.indexOf(b.n) >= 0 }; if (rd) a.red = true; return a; }
   // 育ち：f 今の姿 1〜3、at・of いくつ中いくつ、left あと何回（最後の姿は 0）
   function look(n) { var f = 1 + K.grow.filter(function (x) { return n >= x; }).length, a = f > 1 ? K.grow[f - 2] : 0, z = K.grow[f - 1]; return z == null ? { f: 3, at: 1, of: 1, left: 0 } : { f: f, at: n - a, of: z - a, left: z - n }; }
-  // ---- 宿題の答えを見せない ---- 出す前の紙（丸つけずみでない紙）では、紙と同じ問題を外し、紙の式が入った考え方を、決まった文に替える。中継（toHide_）と頼み文だけにまかせず、端末でも確かめる
-  function nz(t) { return String(t == null ? '' : t).replace(/《[^》]*》/g, '').replace(/^\s*(?:[(（]\s*[0-9０-９]{1,2}\s*[)）]|[0-9０-９]{1,2}\s*(?:[)）、:：]|[.．]\s))/, '|').replace(/[①-⑳㉑-㉟❶-❿⓪]/g, '|').normalize('NFKC').replace(/\s/g, '').replace(/[−–‐]/g, '-').replace(/[x✕*]/gi, '×').replace(/\//g, '÷'); }
-  var EQ = /\d+(?:\.\d+)?(?:[+\-×÷]\d+(?:\.\d+)?)+/g, ANA = /(\d+|[□○])([+\-×÷])(\d+|[□○])=(\d+)/;
-  function calc(a, op, b) { return op === '+' ? a + b : op === '-' ? a - b : op === '×' ? a * b : b ? a / b : NaN; }
-  function keys(src) {
-    var o = [], w = [], n = []; src.forEach(function (x) {
-      var t = nz(x), m = t.match(EQ) || [], a = ANA.exec(t), d; m.forEach(function (k) { var y = /^([\d.]+)([+×])([\d.]+)$/.exec(k); o.push(k); if (y) o.push(y[3] + y[2] + y[1]); });
-      if (a && /[□○]/.test(a[1] + a[3])) { for (d = 0; d < 1000; d++) { var p = /\d/.test(a[1]) ? +a[1] : d, q = /\d/.test(a[3]) ? +a[3] : d; if (calc(p, a[2], q) === +a[4]) { o.push(p + a[2] + q); if (/[+×]/.test(a[2])) o.push(q + a[2] + p); break; } } }
-      if (!m.length) { (t.match(/「[^」]{2,}」/g) || []).forEach(function (y) { w.push(y.slice(1, -1)); }); t = t.replace(/[|。、？?「」『』]/g, ''); if (t.length > 1) w.push(t); d = t.match(/\d+(?:\.\d+)?/g) || []; if (d.length > 1) n.push(d.sort().join()); }
-    }); return { eq: o, w: w, n: n };
+  // ---- 宿題の答えを見せない ---- 出す前の紙（丸つけずみでない紙）だけ。中継（toHide_）と頼み文だけにまかせず、端末でも確かめる
+  // 計算の紙（6割以上が「6×7」の形）は、AIの問題を使わず、けたや くり上がりをそろえて端末で作る。紙に出た数の組（kumi。6×7 なら 7×6・42÷7・42÷6 も同じ組）は使わない
+  // ほかの紙は、AIの問題から、紙と同じ組・同じ文・同じ数の文章題・同じ言葉の問題を外す。まとまりには組（fam）を残し、後で数を変えて出す時（pack.js の like）も使わない
+  function P() { return node ? require('./pack.js') : root.Pack; } function H() { return node ? require('./hantei.js') : root.Hantei; }
+  function nz(t) { return String(t == null ? '' : t).replace(/《[^》]*》/g, '').replace(/^\s*(?:[(（]\s*[0-9０-９]{1,2}\s*[)）]|[0-9０-９]{1,2}\s*(?:[)）、:：]|[.．]\s))/, '|').replace(/[①-⑳㉑-㉟❶-❿⓪]/g, '|').normalize('NFKC').replace(/\s/g, '').replace(/[−–‐]/g, '-').replace(/[x✕*]/gi, '×').replace(/\//g, '÷').replace(/[○◯▢_]/g, '□'); }
+  var EQ = /\d+(?:\.\d+)?(?:[+\-×÷]\d+(?:\.\d+)?)+/g, ANA = /(\d+|□)([+\-×÷])(\d+|□)=(\d+)/g;
+  // 文の中にある計算を、組にして全部拾う。「3＋□＝10」は □ を解いてから。3つ以上の計算は、式の字のまま
+  function sums(t) {
+    t = nz(t); var o = (t.match(EQ) || []).map(function (k) { var y = /^(\d+)([+\-×÷])(\d+)$/.exec(k); return y ? P().kumi(+y[1], y[2], +y[3]) : k; }), a; ANA.lastIndex = 0;
+    while (a = ANA.exec(t)) if (/□/.test(a[1] + a[3])) { var c = +a[4], b = a[1] === '□' ? +a[3] : +a[1], x = a[2] === '+' ? c - b : a[2] === '×' ? c / b : a[1] === '□' ? a[2] === '-' ? c + b : c * b : a[2] === '-' ? b - c : b / c; if (/^□.□$/.test(a[1] + a[2] + a[3]) || !isFinite(x)) continue; o.push(a[1] === '□' ? P().kumi(x, a[2], b) : P().kumi(b, a[2], x)); }
+    return o;
   }
-  function hasEq(t, l) { t = nz(t); return l.some(function (k) { var i = -1; while ((i = t.indexOf(k, i + 1)) >= 0) if (!/[\d.]/.test(t[i - 1] || '') && !/^(?:\d|\.\d)/.test(t.slice(i + k.length))) return true; return false; }); }
-  // 紙と同じ問題か：同じ式（入れかえた式も）・同じ文・同じ数の文章題・「」の中が紙の言葉と同じ
-  function onaji(q, k) {
-    var t = nz(q), u = t.replace(/[|。、？?「」『』]/g, ''), d = (t.match(/\d+(?:\.\d+)?/g) || []).sort().join(), c = (t.match(/「[^」]+」/g) || []).map(function (x) { return x.slice(1, -1); });
-    return hasEq(q, k.eq) || (function () { var a = ANA.exec(t); return !!a && keys([t]).eq.some(function (x) { return k.eq.indexOf(x) >= 0; }); })() || k.w.some(function (w) { return w === u || w.length >= 8 && u.indexOf(w) >= 0 || c.indexOf(w) >= 0; }) || !/^[\d.+\-×÷=は□○?|]+$/.test(t) && k.n.indexOf(d) >= 0;
+  function bare(t) { return nz(t).replace(/[|。、？?「」『』]/g, ''); } function nums(t) { return (nz(t).match(/\d+(?:\.\d+)?/g) || []).sort().join(); } function quo(t) { return (nz(t).match(/「[^」]+」/g) || []).map(function (x) { return x.slice(1, -1); }); }
+  var KJ = /[一-龥々]/, KQ = /読|よみ|漢字|かん字|書|ひらがな|送り/;
+  function kami(src) {
+    var k = { fam: [], w: [], n: [], c: [] }; src.forEach(function (x) { var l = sums(x), t = bare(x), q = quo(x); l.forEach(function (f) { if (k.fam.indexOf(f) < 0) k.fam.push(f); }); k.c = k.c.concat(q); if (l.length) return; if (t) k.w.push(t); if (!q.length && t.length <= 6 && !/\d/.test(t)) k.c.push(t); t = nums(x); if (/,/.test(t)) k.n.push(t); }); return k;
   }
-  // 式が使えない時の考え方。答えの数は書かない
-  function kangae(q) { var m = /^\|?(\d+)([+\-×÷])(\d+)(?:は|=)/.exec(nz(q)); return !m ? '問題《もんだい》の 文《ぶん》を、もう一度《いちど》 ゆっくり 読《よ》んでみよう。' : m[2] === '×' ? m[1] + 'を ' + m[3] + '回《かい》 たした 数《かず》と 同《おな》じだよ。' : m[2] === '÷' ? '答《こた》えに ' + m[3] + 'を かけると、' + m[1] + 'に なるよ。' : m[2] === '-' ? '答《こた》えに ' + m[3] + 'を たすと、' + m[1] + 'に なるよ。' : '答《こた》えから ' + m[3] + 'を ひくと、' + m[1] + 'に なるよ。'; }
-  // 中継の返事 r → 出してよい問題だけの返事。並びのそろった e・m も合わせる（q の後に extra）
-  function kakusu(r) {
-    if (r.red) return r; var k = keys(Array.isArray(r.src) ? r.src : []), Q = Array.isArray(r.q) ? r.q : [], X = Array.isArray(r.extra) ? r.extra : [], e = [], m = [], o = Object.assign({}, r, { q: [], extra: [] });
-    Q.concat(X).forEach(function (x, i) { if (!Array.isArray(x) || onaji(x[0], k)) return; x = x.slice(); if (!String(x[4] || '').trim() || hasEq(x[4], k.eq)) x[4] = kangae(x[0]); (i < Q.length ? o.q : o.extra).push(x); e.push((r.e || [])[i] || ''); m.push((r.m || [])[i] || ''); });
+  // 紙と同じ問題か。x＝[問い, 答え, …]。漢字の問題は、聞く字も答えの字も、紙の言葉と くらべる
+  function onaji(x, k) {
+    var t = bare(x[0]), q = quo(x[0]), l = sums(x[0]), a = bare(x[1]); if (l.some(function (f) { return k.fam.indexOf(f) >= 0; })) return true;
+    if (k.w.some(function (w) { return w === t || w.length >= 8 && t.indexOf(w) >= 0; }) || !l.length && k.n.indexOf(nums(x[0])) >= 0) return true;
+    return KQ.test(t) && k.c.some(function (w) { return q.indexOf(w) >= 0 || w === a || !q.length && KJ.test(w) && t.indexOf(w) >= 0; });
+  }
+  // 考え方の決まった文（紙の式も、答えの数も書かない）。m＝[a, 記号, b]
+  function kangae(q) {
+    var m = /^\|?(\d+)([+\-×÷])(\d+)(?:は|=)/.exec(nz(q)); if (!m) return '問題《もんだい》の 文《ぶん》を、もう一度《いちど》 ゆっくり 読《よ》んでみよう。'; var a = +m[1], b = +m[3], up = m[2] === '+' ? a % 10 + b % 10 > 9 : a % 10 < b % 10;
+    if (m[2] === '×') return b > 9 && a > 9 ? b + 'を、' + (b - b % 10) + (b % 10 ? 'と ' + b % 10 + 'に 分《わ》けて かけて、たすよ。' : 'の まとまりで かけるよ。') : a + 'を ' + b + '回《かい》 たした 数《かず》と 同《おな》じだよ。';
+    if (m[2] === '÷') return a % b ? b + 'の だんで、' + a + 'に いちばん 近《ちか》くて、' + a + 'より 小《ちい》さい 数《かず》を さがすよ。のこりが あまり。' : b + 'の だんで、' + a + 'に なる 数《かず》を さがすよ。';
+    if (a < 20 && b < 10 && (m[2] === '-' || a < 10)) return m[2] === '+' ? up ? '大《おお》きい 数《かず》を 先《さき》に 10に して、のこりを たすよ。' : a + 'から ' + b + 'つ 先《さき》へ 数《かぞ》えるよ。' : a === 10 ? b + 'と いくつで 10に なるかな？' : up ? a + 'を 10と ' + a % 10 + 'に 分《わ》けて、10から ' + b + 'を ひくよ。のこりと ' + a % 10 + 'を たすよ。' : a + 'から ' + b + 'つ もどって 数《かぞ》えるよ。';
+    return m[2] === '+' ? '一《いち》の 位《くらい》から じゅんに たすよ。' + (up ? '10に なったら、となりの 位《くらい》へ 1 くり上《あ》げるよ。' : '') : '一《いち》の 位《くらい》から じゅんに ひくよ。' + (up ? 'ひけない 時《とき》は、となりの 位《くらい》から 10 もらうよ。' : '');
+  }
+  // 計算の紙の にた問題を作る。紙に いろいろな組が出ていて、同じ大きさでは作れない時（九九の全部など）は、少しだけ先の数（10〜12 をかける・十の位を足す）で作る
+  function tsukuru(eqs, fam, n) {
+    var l = [], had = {}, r = Math.random, W = { '＋': 1, '−': 1, '×': 1, '÷': 1 }; pick(eqs, Math.min(n, 12)).forEach(function (e) {
+      var m = /^(\d+)([＋−×÷])(\d+)$/.exec(e), a = +m[1], op = m[2], b = +m[3], v = op === '＋' ? a + b : op === '−' ? a - b : op === '×' ? a * b : Math.floor(a / b), w = op === '÷' && a % b, x, y, i, k; if (!W[op] || v < 0 || !b) return;
+      var one = function (a, b) { return [a + ' ' + op + ' ' + b + ' は？', op === '÷' ? String(Math.floor(a / b)) + (a % b ? ' あまり ' + a % b : '') : String(op === '＋' ? a + b : op === '−' ? a - b : a * b), '', '', '']; }, seed = { id: 'x', fam: fam, q: [one(a, b)] };
+      for (i = 0; i < 40 && !y; i++) { x = P().like(seed, 0, r); if (!x) break; if (!had[x.q] && !(op === '−' && a < 20 && parseInt(x.q, 10) > 19)) y = x; }   // 十いくつ − 1けた は、十いくつ のまま
+      for (i = 0; i < 40 && !y; i++) { var A = a, B = b; if (op === '×') { A = 2 + Math.floor(r() * 8); B = 10 + Math.floor(r() * 3); } else if (op === '÷') { A = b * (10 + Math.floor(r() * 3)) + (w || 0); } else { A = a + 10 * (1 + Math.floor(r() * 2)); } if (fam.indexOf(P().kumi(A, op, B)) >= 0) continue; seed.q = [one(A, B)]; x = P().yon(seed.q[0], r); if (x && !had[x.q]) y = x; }
+      if (y) { had[y.q] = 1; k = y.c.filter(function (t) { return t !== y.a; }); l.push([y.q, y.a, k[0], k[1], kangae(y.q), k[2] || '']); }
+    }); return l;
+  }
+  // 中継の返事 r → 出してよい問題だけの返事。並びのそろった e・m も合わせる（q の後に extra）。紙の問題が1つも読めなかった時は、くらべられないので空で返し、読み直させる（loose＝読み直した後。日記や作文のように、問題の無い宿題もある）
+  function kakusu(r, loose) {
+    if (r.red) return r; var src = (Array.isArray(r.src) ? r.src : []).filter(function (x) { return bare(x); }), Q = Array.isArray(r.q) ? r.q : [], X = Array.isArray(r.extra) ? r.extra : [], e = [], m = [], o = Object.assign({}, r, { q: [], extra: [] }), k = kami(src), eqs = src.map(function (x) { return H().eq(x); }).filter(Boolean), l;
+    if (!src.length && !loose) { o.e = []; o.m = []; return o; } o.fam = k.fam.slice(0, 80);
+    if (eqs.length && eqs.length >= src.length * 0.6 && (l = tsukuru(eqs, k.fam, r.n || eqs.length)).length >= Math.min(3, eqs.length)) { o.q = l.map(function (x) { return x.slice(0, 5); }); o.e = l.map(function (x) { return x[5]; }); o.m = l.map(function () { return (r.m || [])[0] || ''; }); o.n = l.length; o.skip = 0; return o; }
+    Q.concat(X).forEach(function (x, i) { if (!Array.isArray(x) || onaji(x, k)) return; x = x.slice(); if (!String(x[4] || '').trim() || /□[はが=]/.test(nz(x[4])) || sums(x[4]).some(function (f) { return k.fam.indexOf(f) >= 0; })) x[4] = kangae(x[0]); (i < Q.length ? o.q : o.extra).push(x); e.push((r.e || [])[i] || ''); m.push((r.m || [])[i] || ''); });
     if (Array.isArray(r.e)) o.e = e; if (Array.isArray(r.m)) o.m = m; o.n = Math.min(r.n || Q.length, o.q.length + o.extra.length); return o;
   }
   // 見直しの番号：紙の番号の形だけ（中継の欄に、答えや文が入っていても出さない）
