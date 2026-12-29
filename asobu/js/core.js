@@ -69,6 +69,11 @@
     C.friendStats = function (s, id) { return G.stats(R, 'friend', T.eff(s.hero), { role: mon(id).role, stage: C.evolves(id) ? T.evoStat(s.hero, id) : 0, st: mon(id).st }); };   // 仲間は主人公と同じLv（経験値がいつも同じだけ入るため）
     C.wilds = function (s) { return W.locals(C.chap(s), C.foeIdx(s, 0)).map(mon); };   // いまの島の ふつうの子（画面の飾りなどに使う）
     // 宿題の戦いの相手・ダンジョンの顔ぶれ。くじで選ばず、外の出会いと同じ決まり（同じ子を続けない・旅の子も来る）
+    // 道に立っている子（たおした後も、その場に残って話す）。1章目は town.json の決まった順、2章からは その章の子に入れかわる。道の手前から弱い順で、同じ子は2か所に立たない
+    C.stand = function (s, n, i) {
+      var f = A.nodes[n].foes; if (!s.hero.won || n >= s.clear || f.length < 2) return f[i];
+      var l = W.locals(C.chap(s), 3), k = i, all = 0; A.nodes.forEach(function (x, j) { if (x.kind !== 'battle') return; if (j < n) k += x.foes.length; all += x.foes.length; }); return l[Math.floor(k * l.length / all)] || f[i];
+    };
     C.huntFoe = function (s, rand) { var id, i = 0; do id = W.usual(s, { c: C.chap(s), i: C.foeIdx(s, 0) }, rand); while (id === s.friend && ++i < 9); return id; };
     C.caveFoes = function (s, rand) { var q = JSON.parse(JSON.stringify(s)), l = [], i, id; for (i = 0; i < 40 && l.length < 12; i++) { id = W.usual(q, { c: C.chap(q), i: C.foeIdx(q, 0) }, rand); if (l.indexOf(id) < 0 && 'BX'.indexOf(mon(id).tier) < 0) l.push(id); } return l; };
     C.legend = function (s) { return W.legend(s); };                 // いまの伝説の子 {id,won,have,need,unlocked,open}。open のとき C.startBattle(s, 0, id, true) で いどめる（その前に C.heal(s)）
