@@ -200,7 +200,7 @@
       o.querySelectorAll('[data-c]').forEach(function (b) { b.onclick = function () { X.off(); go(+b.dataset.c, null); }; }); o.querySelector('[data-bk]').onclick = function () { X.hub(); }; o.querySelector('[data-ka]').onclick = function () { HY.shop(); }; var ie = o.querySelector('[data-ie]'); if (ie) ie.onclick = function () { ie.disabled = true; HY.save(); X.opt.onMore('umiie'); X.close(); }; /* 家を建てられる海（自分の家の側）。あそぶページが opt.umiIe を渡した時だけ */ o.querySelector('[data-zu]').onclick = function () { HY.book(); };
     }
     var going = false; async function go(i, re) {
-      if (going) return; going = true; mode = 'load'; var P4 = i === 0 ? await X.load('shima4').catch(function () { return null; }) : null; going = false; if (ended) return;
+      if (going) return; going = true; mode = 'load'; X.erabi(); var P4 = i === 0 ? await X.load('shima4').catch(function () { return null; }) : null; going = false; if (ended) return;
       X.begin(S, 0); log = X.log = re && re.log || []; inv = 0; atU = 0; struck = 0; walked = 0; build(i, re, P4); X.play0(); mode = 'play'; tipT = 0; pad.show(true); X.bgm(SONG); hud(); save(); var w = W, c = w.c;
       X.msg(re ? 'つづきから！' : c.n + '<small>' + F('深《ふか》さ ') + c.m + 'm</small>', 'ok dg', 1.8); X.later(function () { if (W !== w || mode !== 'play' || tipT > 0) return; tip(w.q.door ? '光《ひか》る 門《もん》まで 泳《およ》ごう' : c.dark && !HY.d.tool.lamp && !re ? 'まっくらだ…。光《ひか》る しんじゅを ' + w.need + 'こ さがそう。かじ屋《や》さんの ランプが あると 明《あか》るいよ' : 'しんじゅを ' + w.need + 'こ 集《あつ》めよう。オレンジを おすと 上《うえ》へ 泳《およ》ぐよ', 8, i === 0 || c.dark ? 'yomu' : undefined); }, 1900);
     }
