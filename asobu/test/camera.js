@@ -45,7 +45,11 @@ const fake = () => {
       for (const [few, l] of [[0, [6, 10, 14, 12, 0]], [3, [2, 0]]]) {
         await p.evaluate(f => { __S.turn = true; setTimeout(() => { __S.yoko = 3 + f; __S.few = f; __S.turn = false; }, 450); }, few); await p.waitForSelector('#rv:not([hidden])'); await p.click('#rvy'); await p.waitForSelector('#rv', { state: 'hidden' }); await p.waitForTimeout(1200); const c = await num();
         for (const d of l) { await p.evaluate(d => { __S.rot = d; }, d); await p.waitForTimeout(1500); } if (few) for (const d of [0.05, 0]) { await p.evaluate(d => { __S.dx = d * 1280; }, d); await p.waitForTimeout(1500); } is(t + (few ? '字の少ない紙が ゆれても、撮り直さない' : '横長の紙を大きくかたむけても、撮り直さない'), [await num(), await p.locator('#rv').isVisible()], [c, false]);
-      } await p.waitForSelector('#rv', { state: 'hidden' }); await p.click('#cvw'); await p.waitForTimeout(300); const nx = await num();
+      }
+      // 字の少ない紙どうしは、自動では決めない。言葉で知らせて、丸いボタンなら撮れる
+      { const c = await num(); await p.evaluate(() => { __S.turn = true; setTimeout(() => { __S.yoko = 91; __S.few = 2; __S.turn = false; }, 450); }); await p.waitForFunction(() => /かな？/.test(document.getElementById('cvt').textContent)); is(t + '字の少ない別の紙は、丸いボタンに任せる', [await num(), await p.locator('#rv').isVisible(), await p.locator('#cvs.osu').count()], [c, false, 1]); await snap('少ない紙'); await p.evaluate(() => document.getElementById('cvs').click()); await p.waitForSelector('#rv:not([hidden])'); await p.click('#rvn'); await p.waitForSelector('#rv', { state: 'hidden' });
+        await p.evaluate(() => { __S.turn = true; setTimeout(() => { __S.yoko = 5; __S.few = 0; __S.turn = false; }, 450); }); is(t + '字の少ない紙の次に、字の多い紙なら自動で撮る', await p.waitForSelector('#rv:not([hidden])', { timeout: 8000 }).then(() => true, () => false), true); await p.click('#rvn'); await p.waitForSelector('#rv', { state: 'hidden' }); }
+      await p.waitForSelector('#rv', { state: 'hidden' }); await p.click('#cvw'); await p.waitForTimeout(300); const nx = await num();
       // 画面を離れて、もどる
       await p.evaluate(() => __hide(true)); is(t + '見えない間は切る', (await S())[1], 0); await p.evaluate(() => __hide(false)); await ready(); is(t + 'もどったら映る', [(await S())[1], await p.locator('#cv').isVisible(), await num()], [1, true, nx]);
       // 真っ黒な絵は写真にしない

@@ -116,7 +116,7 @@
     if (f) { me.n = calm && near ? me.n + 1 : 0; me.q = near ? me.q.map(function (p, i) { return [(p[0] + f.q[i][0]) / 2, (p[1] + f.q[i][1]) / 2]; }) : f.q; me.at = now; } else if (!calm || now - me.at > 900) { me.q = null; me.n = 0; } f = me.q && { q: me.q };
     if (f || me.last) me.no = now; $('cvs').classList.toggle('osu', !!me.last && !!me.dup || now - me.no > 2000);
     $('cvo').setAttribute('viewBox', '0 0 ' + w + ' ' + h); $('cvp').setAttribute('points', f ? f.q.map(function (p) { return Math.round(p[0] * w) + ',' + Math.round(p[1] * h); }).join(' ') : ''); $('cvp').setAttribute('stroke-width', Math.max(w, h) / 160);
-    if (me.last) return hud(me.dup ? 'さっきと おなじ 紙だよ。ちがう 紙なら まるいボタンを おしてね' : SEL === 'new' && shot() === 1 ? '表紙が とれた！ つぎは 中のページだよ' : 'とれた！ つぎの ページを うつしてね'); hud(f ? 'そのまま 動かさないでね' : now - me.no > 2000 ? '下の まるいボタンで 撮れるよ' : ask1()); if (me.n >= 4) snap(me, true);
+    if (me.last) return hud(me.dup ? me.dup === 'q' ? 'さっきと おなじ 紙かな？ ちがう 紙なら まるいボタンを おしてね' : 'さっきと おなじ 紙だよ。ちがう 紙なら まるいボタンを おしてね' : SEL === 'new' && shot() === 1 ? '表紙が とれた！ つぎは 中のページだよ' : 'とれた！ つぎの ページを うつしてね'); hud(f ? 'そのまま 動かさないでね' : now - me.no > 2000 ? '下の まるいボタンで 撮れるよ' : ask1()); if (me.n >= 4) snap(me, true);
   }
   function sharp(c) { var g = Scan.gray(c, c.width, c.height, 700), s = 0, w = g.w; for (var i = w + 1; i < g.g.length - w - 1; i += 2) { var d = 4 * g.g[i] - g.g[i - 1] - g.g[i + 1] - g.g[i - w] - g.g[i + w]; s += d * d; } return s; }
   async function snap(me, auto) {                       // 続けて3枚写し、いちばんぶれていない物を使う
@@ -127,7 +127,7 @@
       if (!me.eye.live || Cam.black(best)) { best.width = 0; me.busy = false; me.n = -8; me.hush = Date.now() + 1600; return hud(me.eye.live ? '暗くて 見えないよ' : 'カメラを つなぎなおしているよ。まってね'); }   // 止まったカメラの真っ黒な絵は、写真にしない
       var bg = Scan.gray(best, best.width, best.height, 200), bf = Scan.live(bg); me.last = look(bg); me.lp = bf && paper(bg, bf.q); var bw = best.width, bh = best.height, q0 = Yosumi.guess(best, bw, bh, me.q), c0 = Yosumi.cut(best, bw, bh, q0, 1400), st = Scan.check(c0, c0.width, c0.height).st, fp = Scan.print(c0); c0.width = 0; if (/shiro|kuro/.test(st) && q0) { q0 = null; st = Yosumi.state(best, bw, bh); }   // 枠の中に何も無ければ、写真ぜんぶで見直す
       if (auto && /shiro|kuro/.test(st)) { best.width = 0; me.last = null; hud(st === 'kuro' ? '暗くて 見えないよ' : '字が 見えないよ。紙を ぜんぶ うつしてね'); me.busy = false; me.n = -8; return; }   // 自動の時は、何も写っていなければ見せずに待つ
-      if (auto && me.fp && Scan.alike(me.fp, fp)) { best.width = 0; me.dup = true; me.busy = false; me.n = 0; return; }   // 前に撮ったのと同じ紙。撮らずに、次のページを待つ。ほとんど同じ別の紙の時のために、丸いボタンでは、いつでも撮れる
+      var al = auto && me.fp ? Scan.alike(me.fp, fp) : false; if (al !== false) { best.width = 0; me.dup = al ? true : 'q'; me.busy = false; me.n = 0; return; }   // 前に撮ったのと同じ紙。撮らずに、次のページを待つ。ほとんど同じ別の紙の時のために、丸いボタンでは、いつでも撮れる
       $('cvf').animate([{ opacity: 0.9 }, { opacity: 0 }], 350); hold(true); mine = true; var o = await shoot(best, bw, bh, { q: q0, bad: st }); best.width = 0; if (o && (CAM === me || !CAM)) { await put(o); me.fp = fp; } else me.last = null; hold(mine = false); if (CAM) count(); else tray();
     } catch (e) { console.error(e); if (mine) { hold(false); if (!CAM) tray(); } hud('もう一度 撮ってね'); } me.busy = false; me.n = 0; me.no = Date.now();
   }
