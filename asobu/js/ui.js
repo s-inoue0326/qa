@@ -240,7 +240,7 @@
   // 宿題が無い日に、記録から作った紙を子どもが自分で出す（dasu.js）。小学1〜3年だけ。宿題が残っている間と、夜は出さない
   function dasuBtn() {
     var g = $('.title:not(.nmt) .gos'), b = $('#ds'), can = !!(g && s && s.friend && !s.small && !s.oya && s.pack && s.pack.g >= 1 && s.pack.g <= 3 && !hwLeft() && needPaper()); if (b && !can) b.remove(); if (!can || b) return;
-    b = el('<button id="ds">問題を出す</button>'); $('.sb1', g).prepend(b); b.addEventListener('click', async function () { if (await neru()) return; Sound.unlock(); Sound.play('tap'); Dasu.open({ s: s, kid: GameSave.id(), day: today(), save: save, tap: function () { Sound.play('tap'); }, close: function () { if ($('.ttl')) title(); } }); });
+    b = el('<button id="ds" data-ic="🖨️">問題を出す<small>紙が無い時</small></button>'); $('.sb1', g).prepend(b); b.addEventListener('click', async function () { if (await neru()) return; Sound.unlock(); Sound.play('tap'); Dasu.open({ s: s, kid: GameSave.id(), day: today(), save: save, tap: function () { Sound.play('tap'); }, close: function () { if ($('.ttl')) title(); } }); });
   }
   var HELD = null;                               // 読み直す前に出ていた、まだ答えていない問題。続きの1問目で同じ問題を出す（メモもそのまま残る）
   Sasoi.start({ s: function () { return s; }, R: function () { return R.memo; }, save: function () { save(); }, still: function () { return !!s.opt.still; }, sound: function () { return s.opt.sound !== false; }, on: function () { return !s.small && s.hero.grade >= R.memo.grade; } });   // 計算メモの使い方のさそい（memo_sasoi.js）
@@ -1863,7 +1863,7 @@
   function note3(kind, lv, sec) { Kiroku.small(GameSave.id(), today(), kind, {}, 0, { lv: lv, sc: sec, sk: 1 }); }   // 「べつの もんだい」で飛ばした物（毎日の計画だけに使う。ふりかえりや印刷には出さない）
   // 今日の問題を子どもが自分で印刷するボタン（insatsu.js）。今日1問も解いていなければ何も出ない
   // 宿題が残っている間は出さない（1日1枚にまとめるため）。紙の問題を解いた日は「壁に貼る紙」（kabe.js）、ほかの日は「今日の問題」（insatsu.js）
-  function printOn(box) { return A4.printBtn(box, { kid: GameSave.id(), day: today(), pics: Kabe.pics(s, ART, C, ''), name: s.hero.name, small: !!s.small, unit: function () { return ''; }, subs: C.SUBS, Quiz: Quiz }); }
+  function printOn(box) { if (!box && (hwLeft() || s.pack && nextN())) return; return A4.printBtn(box || $('.prt'), { kid: GameSave.id(), day: today(), pics: Kabe.pics(s, ART, C, ''), name: s.hero.name, small: !!s.small, unit: function () { return ''; }, subs: C.SUBS, Quiz: Quiz }); }
   // □と○が いっしょに出る時は、同じ大きさの絵にする（字のままだと、端末によって○が小さい）。字は残すので、読み上げは変わらない
   function KATA(h) { var a = /[□▢]/.test(h), b = /[○◯]/.test(h), c = /△/.test(h); return a + b + c < 2 ? h : h.replace(/[□▢○◯△]/g, function (k) { return '<span class="zk ' + (/[□▢]/.test(k) ? 's' : k === '△' ? 't' : 'c') + '">' + k + '</span>'; }); }
   function q0(x) { return '<div class="q0 qk">' + KY(x.q) + '</div>'; }   // 考え方の画面にも、もとの問題を出す（本人 2026-12-29「少し理解できない問題です」）
@@ -2100,7 +2100,7 @@
   var KANBAN = {
     mise: ['武器とよろいの店', '剣やよろい、かぶと、たてが買える', '../game/items/w3_v3.webp', 'ぶきのみせ'], dougu: ['道具屋さん', '薬や、くつ、おまもりが買える', '../game/items/h1_v3.webp', 'どうぐのみせ'], gohan: ['仲間のごはん屋さん', '仲間のごはんが買える', '../game/items/h3_v3.webp', 'ごはんのみせ'],
     buhin: ['カートの部品屋さん', '車の色やタイヤが買える', 'img/cart/aka.webp', 'カートのぶひん'], kagu: ['家具屋さん', '家に置く物が買える', 'tochi/kagu/sofa.webp?t=3', 'かぐのみせ'],
-    mini: ['世界のとびら', 'いろいろな世界で遊べる', '🌀'], race: ['カートのレース', '車で競走できる', '🏁'], rest: ['宿屋さん', '休むと元気になる', '🛏️'], tochi: ['自分の家', '家を作って遊べる', 'img/tochi.webp'], hondana: ['わたしの本だな', '読んだ本をならべて見られる', '📚', 'ほんだな'], yasumi: ['休みの木', '休むと育つ、星の実が取れる', '⭐'], michi: ['家への近道', '地下を通って、自分の家に行ける', 'img/michi.webp']
+    mini: ['世界のとびら', 'いろいろな世界で遊べる', '🌀'], race: ['カートのレース', '車で競走できる', '🏁'], rest: ['宿屋さん', '休むと元気になる', '🛏️'], tochi: ['自分の家', '家を作って遊べる', 'img/tochi.webp'], hondana: ['わたしの本だな', '読んだ本をならべて見られる', '📚', '📚 ほんだな'], yasumi: ['休みの木', '休むと育つ、星の実が取れる', '⭐'], michi: ['家への近道', '地下を通って、自分の家に行ける', 'img/michi.webp']
   }, SAID = {}, nowAt = '', GOALAT = 0;
   function kanban(me) {
     var b = $('.kan'), e = walk && walk.near(), k = e ? e.kind === 'shop' ? e.who : e.kind : '', K = KANBAN[k]; if (!K) k = ''; if (!b || k === nowAt) return;
