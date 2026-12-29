@@ -369,7 +369,7 @@
   async function soak1() {
     var J = mine(), D = today(), n0, got, n, l = Yomu.of('ok').filter(function (p) { return !p.in; }), has = function (p) { return Pack.all().some(function (k) { return k.id === p.id; }); }; if (!l.every(has)) { await Pack.own(); if (mine() !== J || solving()) return; }
     claim(); n0 = eaten(J) ? C.owNow(s, D).length : 0; n = 0;
-    l.forEach(function (p) { if (p.in || p.st !== 'ok') return; if (!p.own || !has(p)) { p.own = 0; return Yomu.redo(p); } got = eaten(J); if (p.sk && !s.small) C.gk.add(s, Pack.all().filter(function (k) { return k.id === p.id; })[0], D, p.raw && p.raw.red); if (s.small) ; else if (got) C.owJoin(s, D, p.id); else C.owEat(s, D, p.id); p.in = 1; n++; (s.ate = s.ate || []).push(p.id); }); s.ate = (s.ate || []).slice(-60);
+    l.forEach(function (p) { if (p.in || p.st !== 'ok' || p.sk && !window.Gakkou) return; if (!p.own || !has(p)) { p.own = 0; return Yomu.redo(p); } got = eaten(J); if (p.sk && !s.small) C.gk.add(s, Pack.all().filter(function (k) { return k.id === p.id; })[0], D, p.raw && p.raw.red); if (s.small) ; else if (got) C.owJoin(s, D, p.id); else C.owEat(s, D, p.id); p.in = 1; n++; (s.ate = s.ate || []).push(p.id); }); s.ate = (s.ate || []).slice(-60);
     save(); Yomu.keep(); goatPut(true); if (n && $('#fd')) { Sound.play('get'); if (s.small) toast('かみを たべたよ！ ごちそうさま！'); else toast('紙が 読めたよ！ ' + (C.gk.of(s, s.ow.p) ? 'にた問題が ' : '宿題の問題が ') + Math.max(0, C.owNow(s, D).length - n0) + '問！'); var g = $('.todo'); if (g) g.innerHTML = hwGoal(); if (!s.small) setTimeout(function () { if ($('#fd') && !$('.ov')) miru(); }, 700); }
   }
   // 本の絵。表紙の色と、題名だけで描く（表紙の写真は使わない）
@@ -477,7 +477,7 @@
   // 出す前の見直し：中継が「もう一度見た方がよい所」を付けた紙（p.raw.me）だけ、1か所ずつ、2か所まで。答えは見せない。1枚につき1回
   var MIRU = false;
   async function miru() {
-    var J = mine() || Yomu.job(), me = scene, l, i, k, p, u; if (MIRU || !J || J.all || J.w !== GameSave.id() || solving()) return; l = Yomu.list().filter(function (p) { return p.sk && p.in && p.raw && Array.isArray(p.raw.me) && (p.mi || 0) < Math.min(2, p.raw.me.length); }); if (!l.length) return; MIRU = true;
+    var J = mine() || Yomu.job(), me = scene, l, i, k, p, u; if (MIRU || !window.Gakkou || !J || J.all || J.w !== GameSave.id() || solving()) return; l = Yomu.list().filter(function (p) { return p.sk && p.in && p.raw && Array.isArray(p.raw.me) && (p.mi || 0) < Math.min(2, p.raw.me.length); }); if (!l.length) return; MIRU = true;
     try { for (i = 0; i < l.length; i++) { p = l[i]; u = await Yomu.img(p).catch(function () { return ''; }); for (k = p.mi || 0; k < Math.min(2, p.raw.me.length) && me === scene; k++) await new Promise(function (ok) { var o = el('<div class="ov mid" style="overflow:auto;background:rgba(30,24,50,.72)"></div>'), t = setInterval(function () { if (!o.isConnected) fin(); }, 300), fin = function () { clearInterval(t); o.remove(); ok(); }; o.appendChild(Gakkou.minaosu(p.raw.me[k], u, { auto: Yomi.ok() && s.opt.sound, n: p.raw.n, ok: function () { Sound.play('tap'); p.mi = k + 1; Yomu.keep(); fin(); } })); document.body.appendChild(o); }); if (u) URL.revokeObjectURL(u); } } finally { MIRU = false; }
   }
   async function owAgain() { if (!s.small && !C.owPaper(s, today())) { C.owDay(s, today()).go = 1; await save(); return resume(); } C.owMore(s, today()); await save(); if (s.ow.k === 'pk') return homework(); resume(); }
@@ -1174,7 +1174,7 @@
   // 途中の形 S＝{ n: この回で終わった数, r: 1回目で合った数, mk: メダル4つの印（1＝合った・2＝外れた）, ng: 外れた問題, rd: やり直しの回, l: やり直す問題 }。もどっても続きから（tochu.js）
   // owari.redo 回やり直しても足りない時は、最後にやさしい問題を出して、それで通す（いつまでも遊べない子を作らない）
   function maeRedo(w, easy) {                     // もう一度出す問題：計算は同じ形で数字を変える。ほかは、選ぶ物の並びを変える（正解の場所は必ず動く）
-    var i = +String(w.x.k).split(':')[1], p = Pack.all().filter(function (v) { return v.id === w.id; })[0], x = easy ? Pack.easy(w.x, Math.random) : p && Pack.like(p, i, Math.random), c, k; if (x) return { b: 'pk', id: w.id, x: x, h: easy ? 'やさしい問題' : '数字を変えた問題', ow: false };
+    var i = +String(w.x.k).split(':')[1], p = Pack.all().filter(function (v) { return v.id === w.id; })[0], x = easy ? Pack.easy(w.x, Math.random, p) : p && Pack.like(p, i, Math.random), c, k; if (x) return { b: 'pk', id: w.id, x: x, h: easy ? 'やさしい問題' : '数字を変えた問題', ow: false };
     x = JSON.parse(JSON.stringify(w.x)); c = x.c.slice(); if (easy && c.length > 2) { k = c.filter(function (v) { return v !== x.a; }); c = [x.a, k[Math.floor(Math.random() * k.length)]]; } for (i = 0; i < 20; i++) { k = Quiz.shuffle(c, Math.random); if (k.indexOf(x.a) !== w.x.c.indexOf(x.a)) break; } x.c = k; return { b: 'pk', id: w.id, x: x, h: 'もう一度', ow: false };
   }
   function maeHow(cmd, w) {                       // やり直しの前に、外れた問題の解き方を見せる
