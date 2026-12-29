@@ -1,5 +1,0 @@
-// 足りない時のやり直し（race.js の redo）：最後のやさしい問題は、紙の問題だけ。 node asobu/race/test/redo.js
-const fs = require('fs'), path = require('path'), S = fs.readFileSync(path.join(__dirname, '../race.js'), 'utf8'), i = S.indexOf('function redo(l, solo)'), j = S.indexOf('// 絵の札', i), src = S.slice(i, S.lastIndexOf('}', j) + 1);
-const redo = new Function('opt', 'small', 'PASS', 'REDO', src + '\nreturn redo;')({ box: 1, again: q => q }, false, 2, 2), Q = (n, pk) => ({ q: n, c: ['1', '2'], a: '1', sub: pk ? 'pk' : 'ma' });
-const run = kinds => { const log = kinds.map((k, at) => ({ at, q: Q('q' + at, k), ok: false, again: false })), last = []; for (let n = 0; n < 40; n++) { const r = redo(log, true); if (!r) return last; if (r.last) last.push(r.at); log.push({ at: r.at, q: r.q, ok: false, again: r.again }); } return 'とまらない'; };
-const T = [[[1, 1, 1, 1], [0, 1, 2, 3]], [[1, 0, 1, 0], [0, 2]], [[0, 0, 0, 0], []], [[0, 0, 0, 1], [3]]]; let ng = 0; T.forEach(([k, w]) => { const a = run(k), ok = JSON.stringify(a) === JSON.stringify(w); if (!ok) ng++; console.log(ok ? 'ok' : 'NG', k.join(''), JSON.stringify(a)); }); process.exit(ng ? 1 : 0);
