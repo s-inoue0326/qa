@@ -60,7 +60,8 @@
   function mem(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch (e) {} return null; }   // 開き直しても、このタブの間だけ覚えておく物
   // v＝2：終わりの初めの値が18時になってからの設定。それより前に端末で決めた「毎日の終わり」「止めない」は、本人の「18時に」の方を優先して使わない
   function read() { try { var c = JSON.parse(localStorage.getItem(KEY)) || {}; if (c.v !== 2) { delete c.end; delete c.off; } return c; } catch (e) { return {}; } }
-  function write(o) { var c = Object.assign(read(), o, { v: 2 }); try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) { console.error(e); } chg = Date.now(); tick(); }
+  function write(o) { var a = end1(), c = Object.assign(read(), o, { v: 2 }); try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) { console.error(e); } if (end1() !== a) chg = Date.now(); tick(); }
+  function end1() { var s = state(now(), read()); return s.stop + '/' + (s.left === Infinity); }   // 終わりの時刻が変わった時だけ、待つ5分を数え直す（朝の時刻だけを変えても延びない）
   var LOCAL = /^(127\.0\.0\.1|localhost)$/.test(root.location.hostname);
   function live() { return !LOCAL || !!read().test; }
   function now() { return Date.now() + off; }

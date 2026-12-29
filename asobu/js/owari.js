@@ -78,7 +78,7 @@
       function wait(ms) { T.push(tm = setTimeout(function () { hit(); }, Math.min(ms, Math.max(300, rest(4600) / (3 - c))))); } var last = 0, tap = function () { var n = Date.now(); if (n - last < 220) return; last = n; hit(true); }; h.addEventListener('pointerdown', tap); wait(6500);
     }
     function done() {
-      if (t0) return; t0 = Date.now(); var t = w.querySelector('.owt'), p = t.lastChild; p.textContent = R.big; t.classList.add('owz');
+      if (t0) return; t0 = Date.now(); var t = w.querySelector('.owt'), ux = w.querySelector('.owu'); if (ux) ux.remove(); var p = t.lastChild; p.textContent = R.big; t.classList.add('owz');
       if (R.my) { s.appendChild(el('<img class="owm" src="' + ob('ya') + '" alt="" style="left:' + R.my[0] + '%;bottom:' + R.my[1] + '%">')); }
       clearInterval(auto); if (o.old && !o.late) w.classList.add('quiet'); else o.say(R.done + (o.k === 'kaban' ? 'いって らっしゃい。' : '')); at(function () { w.classList.add('quiet'); }, 20000); at(function () { w.classList.add('dim'); }, o.old && !o.late ? 0 : 5000);   // 「またね！」の後は、ゆっくり暗くして、暗いまま終わる（本人 2026-12-29）。戻すのは、親のリモコンか「おうちの方へ」
     }
