@@ -11,7 +11,7 @@
     [['sgcss', K.css], ['bncss', CSS]].forEach(function (x) { if (document.getElementById(x[0])) return; var c = document.createElement('style'); c.id = x[0]; c.textContent = x[1]; document.head.appendChild(c); });
     if (!o.au) root.Shugyou.unlock(au); var ld = root.Shugyou.load(o); ld.catch(function () {});
     var W = document.createElement('div'); W.className = 'sg bn st noruby novb noic'; W.innerHTML = '<svg class="fd" role="img" aria-label="宝の番人"></svg><div class="sgs"><button data-r aria-label="もう1かい きく">🔊</button><span></span></div><div class="sgk"></div>'; o.box.innerHTML = ''; o.box.appendChild(W);
-    var $ = function (q) { return W.querySelector(q); }, svg = $('.fd'), end = new Promise(function (ok) { over = function () { if (dead) return; dead = true; au.pause(); K.on(null); root.removeEventListener('resize', fit); document.removeEventListener('visibilitychange', vis); W.remove(); ok(res); }; });
+    var $ = function (q) { return W.querySelector(q); }, svg = $('.fd'), end = new Promise(function (ok) { over = function () { if (dead) return; dead = true; au.pause(); K.on(null); root.removeEventListener('resize', fit); if (ro) ro.disconnect(); document.removeEventListener('visibilitychange', vis); W.remove(); ok(res); }; });
     function vis() { if (document.hidden) au.pause(); } document.addEventListener('visibilitychange', vis);
     function hear() { K.on(function (n) { if (n === want && !dead) say(n); }); } hear();
     var mute = false; function say(no) { want = last = no; $('.sgs span').textContent = K.say[no] || ''; if (!K.au[no]) return; want = ''; au.src = K.au[no]; var p = au.play(); if (p && p.catch) p.catch(function (e) { if (e.name === 'NotAllowedError') mute = true; }); }
@@ -26,8 +26,8 @@
 
     // ---- 場面 ---- 横幅 760 以上、下から 16% を地面に。左に なかま、右に 番人と宝箱、その外に バリア（3まい。外から われて、小さくなる）
     // 絵は初めに全部置いて、出す・隠すだけを切りかえる（作り直すと、iPad で一瞬 消えることがある）。向きが変わった時だけ置き直す
-    var P, A = {}, wall = 3 - shot, px = 0, mood = 'idle', me = 'idle', box = 'shut', note = '';
-    function fit() { var r = svg.getBoundingClientRect(); if (!r.width || !r.height) return; var a = r.width / r.height, w = Math.max(760, 500 * a), h = w / a; if (P && Math.abs(P.w - w) < 90 && Math.abs(P.h - h) < 90) return; P = { w: w, h: h, g: h - 78, c: w / 2 }; build(); }
+    var P, A = {}, wall = 3 - shot, px = 0, mood = 'idle', me = 'idle', box = 'shut', note = '', busy = false;
+    function fit() { var r = svg.getBoundingClientRect(); if (!r.width || !r.height) return; var a = r.width / r.height, w = Math.max(760, 500 * a), h = w / a; if (P && Math.abs(P.w - w) < 12 && Math.abs(P.h - h) < 12) return; P = { w: w, h: h, g: h - 78, c: w / 2 }; build(); }
     function im(u, x, y, w, g) { return mk('image', { href: u, x: x, y: y, width: w, height: w }, g); }
     function each(m, f) { for (var k in m) f(k, m[k]); }
     function build() {
@@ -41,16 +41,17 @@
       vis(A.box, box); vis(A.b, mood); vis(A.m, me); A.d.forEach(function (e, i) { e.style.visibility = i >= 3 - wall ? 'visible' : 'hidden'; }); A.pip.textContent = ['', '🛡️', '🛡️🛡️', '🛡️🛡️🛡️'][wall]; if (A.note) A.note.remove(); A.note = note ? text(note, P.c, Math.max(66, P.g - 345), Math.min(62, P.w / 12)) : null;
     }
     function dome(k) { var x = P.c + 140, rx = 215 * k, ry = 320 * k; return 'M' + (x - rx) + ' ' + (P.g + 22) + 'A' + rx + ' ' + ry + ' 0 0 1 ' + (x + rx) + ' ' + (P.g + 22) + 'Z'; }
-    root.addEventListener('resize', fit); fit();
+    root.addEventListener('resize', fit); var ro = root.ResizeObserver ? new ResizeObserver(function () { if (!busy) fit(); }) : null; if (ro) ro.observe(svg); fit();   // 言葉の行の数で場面の高さが変わった時も。わざの動きの間は置き直さない
     function text(t, x, y, z) { return mk('text', { x: x, y: y, 'font-size': z, fill: '#e0195a', stroke: '#fff', 'stroke-width': z / 7, 'paint-order': 'stroke' }, A.fx, t); }
     // なかまの体当たり。バリアに はね返される
     async function bump() { me = 'attack'; draw(); await run(320, function (k) { tr(A.me, 90 * k * k, 0); }); S('no'); var t = text('カキーン！', P.c - 60, P.g - 235, 62); await run(420, function (k) { tr(A.me, 90 - 130 * k, -60 * Math.sin(Math.PI * k)); A.w.style.opacity = k * 12 % 2 < 1 ? 1 : .35; }); A.w.style.opacity = 1; await wait(500); t.remove(); me = 'idle'; draw(); }
     // わざ：n れんぱつ。さいごの1つで バリアが1まい われる
     async function fire(n) {
+      fit(); busy = true;
       var b = K.bag(A.fx), x0 = P.c - 300, y0 = Math.max(14, P.g - 350), tx = P.c - 68, ty = P.g - 130; await run(700, function (k) { tr(b, x0, y0 + (1 - Math.min(1, k * 3)) * -60, 1); b.h.style.transformOrigin = '62px 64px'; b.h.style.transform = 'rotate(' + Math.sin(k * 30) * 6 * k + 'deg)'; });
       b.remove(); me = 'attack'; draw(); S('get'); var cs = [], i, t; for (i = 0; i < n; i++) { cs.push(K.candy(A.fx)); tr(cs[i], x0 + 12 + i % 5 * 42, y0 + 40 + Math.floor(i / 5) * 46); } await wait(250);
       for (i = 0; i < n; i++) { var c = cs[i], ax = x0 + 12 + i % 5 * 42, ay = y0 + 40 + Math.floor(i / 5) * 46; await run(170, function (k) { tr(c, ax + (tx - ax) * k, ay + (ty - ay) * k - 40 * Math.sin(Math.PI * k), 1.15); }); c.remove(); if (t) t.remove(); t = text(i + 1, tx - 20, ty - 90, i === n - 1 ? 130 : 84); if (i < n - 1) S('put'); A.w.style.transform = 'translateX(' + (i % 2 ? 6 : -6) + 'px)'; }
-      A.w.style.transform = ''; await crack(); t.remove(); me = 'idle'; draw();
+      A.w.style.transform = ''; await crack(); t.remove(); me = 'idle'; busy = false; draw(); fit();
     }
     async function crack() {
       S('win'); wall--; A.pip.textContent = A.pip.textContent.slice(0, wall * 3); var w = A.d[2 - wall], q = [], x = P.c + 140; for (var i = 0; i < 22; i++) { var a = Math.PI * (1 + i / 21); q.push([mk('path', { d: 'M0-26L22 14-20 18z', fill: '#c9f8ff', stroke: '#fff', 'stroke-width': 3 }, A.fx), x + 205 * Math.cos(a), P.g + 305 * Math.sin(a), Math.cos(a) * 190, Math.sin(a) * 90]); }
