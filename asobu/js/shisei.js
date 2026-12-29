@@ -78,21 +78,34 @@
 
   // 目の休憩（画面と問題は tooku.js）。kami＝壁に貼った紙の番号（0＝まだ無い）
   X.kami = function (v) { var k = 'kids_tooku', o = {}; try { o = JSON.parse(localStorage.getItem(k)) || {}; if (v !== undefined) { o.n = v; localStorage.setItem(k, JSON.stringify(o)); } } catch (e) {} var n = o.n === undefined ? K && K.kami || 0 : o.n; return n >= 0 && n <= root.Tooku.SHEET.length ? n | 0 : 0; };
-  async function rest() {
-    var z = fresh(O.save(), O.day()), c = { n: X.kami(), small: O.small(), rest: K.rest, last: z.q || [], voice: O.voice, say: say, sound: O.sound, pal: pal }, r = await root.Tooku.rest(c); if (r === 'done') { rested(z, Date.now()); z.q = c.last; } return r;
+  // 進まないまま何度も開き直した時：固まったとみなして外す。休んだ事にはせず、LATE 分たったら、また出す
+  var LATE = 5;
+  function late(z) { z.eu = Math.max(z.eu || 0, K.eye * 60); z.el = z.eu + LATE * 60 - K.eye * 60; return ''; }
+  // from＝開き直した後の続きか
+  async function rest(from) {
+    var z = fresh(O.save(), O.day()), c = { n: X.kami(), small: O.small(), rest: K.rest, last: z.q || [], voice: O.voice, say: say, sound: O.sound, pal: pal }, T = root.Tsuzuki, b = from && T && T.back('me'), done = false, st = null; if (from && !b) return late(z);
+    if (b) c.from = b.v; if (T) { c.keep = function (v, p) { st = v; T.put('me', v, p, K.away); }; c.fin = function () { done = true; T.del('me'); rested(z, Date.now()); z.q = c.last; O.put(); }; } if (root.Kagi) c.adult = function () { return root.Kagi.ask(); };
+    if (from && O.hush) O.hush(); var r; try { r = await root.Tooku.rest(c); } catch (e) { if (T) T.del('me'); late(z); throw e; } if (r === 'done') { if (!done) { rested(z, Date.now()); z.q = c.last; } } else if (st && st.adult) { T.del('me'); z.eu = 0; z.el = 0; } return r;
   }
 
+  // 休憩の途中で、この見守りが無い別のページ（ピアノなど）へ行く前に呼ぶ。続きがあれば出して、終わるまで待つ
+  X.tsuzuke = async function () {
+    if (busy || !O || !O.save() || off('nome') || !root.Tsuzuki || !root.Tsuzuki.has('me')) return; busy = true; var un = O.stop();
+    try { await rest(true); } catch (e) { console.error(e); } finally { document.querySelectorAll('.kre').forEach(function (x) { x.remove(); }); un(); busy = false; O.put(); }
+  };
   async function step() {
     if (busy || !O) return; var s = O.save(); if (!s || !s.friend || document.hidden) return; var t = Date.now(), z = fresh(s, O.day()), key = O.id(); if (key !== KEY) { KEY = key; R = {}; }
     listen(state === 'on' && !off('noshi')); look(z, t, K);
     if (hear) { var k = read(); if (k) count(z, k, 1); run(R, k, 1, K); }
-    var what = !off('nome') && eyeDue(z, K) ? 'eye' : hear ? due(z, R, now, t, K) : ''; if (!what) return;
-    if (!O.ready(what === 'eye' && z.eu >= (K.eye + K.wait) * 60 + (z.el || 0))) return;   // wait 分すぎても区切りが来ない時は、家やダンジョンで手が止まった所でもよい
+    // 休憩の途中で開き直していたら、遊び始めた所で、残りから出す（区切りを待たない。物語の話や問題の窓が出ていたら、その上に出す）
+    var T = root.Tsuzuki, from = !!T && T.has('me'); if (from && off('nome')) { T.del('me'); from = false; } if (from && !(O.play ? O.play() : O.ready(true))) return;
+    var what = from || !off('nome') && eyeDue(z, K) ? 'eye' : hear ? due(z, R, now, t, K) : ''; if (!what) return;
+    if (!from && !O.ready(what === 'eye' && z.eu >= (K.eye + K.wait) * 60 + (z.el || 0))) return;   // wait 分すぎても区切りが来ない時は、家やダンジョンで手が止まった所でもよい
     busy = true; var un = O.stop(); try {
-      if (what === 'eye') await rest(); else { var ok = await notice(); shown(z, Date.now(), ok); R = {}; } z.ea = Date.now();
+      if (what === 'eye') await rest(from); else { var ok = await notice(); shown(z, Date.now(), ok); R = {}; } z.ea = Date.now();
     } catch (e) { console.error(e); } finally { document.querySelectorAll('.kr,.kre').forEach(function (x) { x.remove(); }); un(); busy = false; O.put(); }
   }
-  // o＝{ K: rules.json の karada, save(): 今の記録, id(), day(), put(): 保存, ready(急ぎか): 出してよいか, stop(): 止めて、元へ戻す関数を返す, small(), pal(), voice(), say(文), hush(), sound(音) }
+  // o＝{ K: rules.json の karada, save(): 今の記録, id(), day(), put(): 保存, ready(急ぎか): 出してよいか, play(): 遊び始めているか（続きを出してよいか。省くと ready(true)）, stop(): 止めて、元へ戻す関数を返す, small(), pal(), voice(), say(文), hush(), sound(音) }
   X.start = function (o) {
     O = o; K = o.K; document.head.appendChild(el('<style>' + css + '</style>')); silent(); setInterval(step, 1000);
     // Safari を閉じた後など、許可が切れている時：「あそぶ」などを押した時に聞く（はじめの1回は、neka.js が説明してから）
