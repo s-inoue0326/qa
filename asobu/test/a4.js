@@ -1,4 +1,5 @@
 // node asobu/test/a4.js <qaフォルダ> <出力先> … その日の問題のA4（PDF）。まとめ方の決まりと、実際の画面で「答える→おうちの方へ→PDF」を試す
+require('./wakaru.js');
 var fs = require('fs'), path = require('path'), http = require('http'), K = require('../js/kiroku.js'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/asobu_a4', bad = 0; fs.mkdirSync(OUT, { recursive: true });
 function is(k, a, b) { var ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) bad++; console.log(ok ? 'ok' : 'NG', k, ok ? '' : JSON.stringify(a) + ' ≠ ' + JSON.stringify(b)); }
 var q = function (k, w, ok, h, b) { return { b: b || 'ma', st: 3, k: k, q: k, a: '1', c: ['1'], see: { t: 'how', lines: [] }, w: w, ok: ok, h: h }; }, nm = function (b, s) { return b + s; };

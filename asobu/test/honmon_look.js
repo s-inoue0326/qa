@@ -1,5 +1,6 @@
 // 本スターファームの通し。 PLAYWRIGHT=… [SIZES=810x1010] [OFF=1] node asobu/test/honmon_look.js <qaフォルダ> [写真の出力先]
 // 本をしまう→本の中の声と話す（中継はまねの返事。単語で答える・直す・ふしぎな所）→生まれる→特訓→本に帰す・戻す→勝ち抜き戦→閉じて続きから。OFF=1 中継が無い時（おうちの人に話す）、PARENT=1 おうちの人が出す、OLD=1 中継が前の版（空きの文が無い）、KOE=1 声（まねの聞き取り）、SMALL=1 小さい子の読み聞かせ
+require('./wakaru.js');
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3], OFF = !!process.env.OFF, bad = 0, asked = []; if (OUT) fs.mkdirSync(OUT, { recursive: true });
 function is(k, a, b) { if (JSON.stringify(a) !== JSON.stringify(b)) { bad++; console.log('NG', k, JSON.stringify(a) + ' ≠ ' + JSON.stringify(b)); } }
 var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png' };

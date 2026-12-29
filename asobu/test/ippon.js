@@ -1,5 +1,6 @@
 // 撮る → 食べる（1回だけ）→ 遊ぶ → 読み終わる → 途中で開き直す → 2枚目、の通し（本人 12-28「撮影の戻り物やめてください」）。遊びの途中で「食べる」・確認・撮影の画面が出たら だめ
 //   node asobu/test/ippon.js . [写真の置き場]　　中継は作り物。電波が切れる・読めない紙も見る
+require('./wakaru.js');
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright'), http = require('http'), fs = require('fs'), path = require('path'), R = path.resolve(process.argv[2] || '.'), OUT = process.argv[3];
 let ng = 0; const is = (n, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) ng++; console.log(ok ? 'ok' : 'NG', n, ok ? '' : JSON.stringify(a) + ' ← ' + JSON.stringify(b)); };
 const TY = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' }, day = t => new Date(t + 9 * 36e5).toISOString().slice(0, 10), YD = day(Date.now() - 864e5);

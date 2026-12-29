@@ -36,6 +36,20 @@ s = kid(3); C.fk.saw(s, k, day(0)); wr(s, k, 0); is('はじめての字を見て
 s = kid(2); s.hero.kana = { い: { b: 2, a: due0(-14), due: due0(0), n: 5, day: day(-14), k: 1 } }; var kd = function (o) { C.kanaDone(s, { g: 'ok', sec: 5, list: [Object.assign({ k: 'い', g: 'ok', order: true }, o)] }, day(0)); return s.hero.kana['い'].b; }; is('ひらがなも なぞった日・下書きの日は 上がらない', [kd({ trace: true, peek: true }), kd({}), kd({ aid: 1 }), kd({})], [2, 2, 2, 2]);
 s = kid(2); s.hero.kan = { 学: { b: 1, due: due0(0), n: 1, k: 1 } }; s.hero.kana = { ぶ: { b: 3, due: due0(50), n: 3 } }; kw = C.wordFor(s, [{ w: '学ぶ', g: 1, h: ['学'], x: [KAN['学'], { k: 'ぶ', kn: 1, s: KW.ch['ぶ'].s }] }], KAN, '学', day(0)); is('漢字の言葉の中の マスターしたひらがな', kw.list.map(function (v) { return !!v.given; }), [false, true]);
 s = kid(3); s.ver = 34; s.hero.won = 0; s.hero.kan = { 一: { b: 4, due: 20900, n: 9, t: 3, o: 3, ct: 2, co: 2, day: day(0) }, 二: { b: 5, due: due0(20), n: 9, t: 5, o: 5 } }; delete s.got; is('古い記録の日付', C.gotInit(JSON.parse(JSON.stringify(s)))['kj|二'], day(-40)); C.upgrade(s); is('手がかりを見ていた段4', b(s, '一'), 2);
+// 紙の宿題で書いた漢字
+s = kid(3); C.kanjiPaper(s, [{ g: 'good', k: k }], day(0)); is('宿題：はじめての字は 次の日の復習へ', [b(s, k), due(s, k), C.fk.kanji(s, KAN, day(1), '').k], [0, 1, k]); wr(s, k, 0); is('宿題：その日は 数えない', b(s, k), 0); C.kanjiPaper(s, [{ g: 'good', k: k }], day(1)); is('宿題：次の日に書けたら1回分', [b(s, k), due(s, k)], [1, 4]); C.kanjiPaper(s, [{ g: 'good', k: k }], day(2)); is('宿題：間があく前は 進まない', [b(s, k), due(s, k)], [1, 4]);
+s = two(); C.kanjiPaper(s, [{ g: 'rough', k: k, peek: true }], day(0)); is('宿題：お手本を見たら もどる・次の日', [b(s, k), due(s, k)], [1, 1]); s = kid(3); C.kanjiPaper(s, [{ g: 'miss', k: k, peek: true }], day(0)); is('宿題：書けなかった字も 次の日', [b(s, k), due(s, k)], [0, 1]);
+s = kid(3); var x0 = s.hero.exp || 0, d0 = JSON.stringify(s.quiz.days || {}); C.kanjiPaper(s, [{ g: 'good', k: k }], day(0)); is('宿題：経験値と問題の数を 二重に足さない', [s.hero.exp || 0, JSON.stringify(s.quiz.days || {})], [x0, d0]);
+// お手本を見た問題：その日の宿題は終わる・1回目の正解に数えない・次の日にまた出る
+(function () {
+  var P = { id: 't2612010000aa', d: day(0), g: 3, t: 'x', q: [['1＋1', '2', '3', '4', ''], ['1＋2', '3', '4', '5', '']] }, o0 = C.packs, z; C.packs = function () { return [P]; };
+  s = kid(3); s.pack = { g: 3, st: {} }; var n0 = C.owNow(s, day(0)).length, c0 = s.coin; C.mitaSet(s, P.id + ':0', day(0), 1);
+  C.packDone(s, { sub: 'pk', k: P.id + ':0', right: true, sec: 5, hint: 1 }, day(0)); z = s.pack.st[P.id][0]; is('見た問題：宿題は1問へる・コインと正解に入らない', [n0, C.owNow(s, day(0)).length, s.ow.N, s.ow.ok, z.r, z.w, s.coin - c0, C.quizDay(s, day(0)).sok], [2, 1, 2, 1, 0, 0, 0, 0]);
+  C.packDone(s, { sub: 'pk', k: P.id + ':0', right: true, sec: 5, hint: 0 }, day(0)); is('見た問題：同じ日に書き直しても 1回目の正解にしない', z.r, 0);
+  var k0 = C.quizDay(s, day(0)).sok; C.packDone(s, { sub: 'pk', k: P.id + ':0', right: false, sec: 5, hint: 0 }, day(0)); var r2 = { sub: 'pk', k: P.id + ':0', right: true, sec: 5, hint: 0 }; C.packDone(s, r2, day(0)); is('見た問題：後で まちがえても、見た印は消えない（メダルは付く）', [C.quizDay(s, day(0)).sok - k0, r2.mita, r2.mite, z.r], [0, 1, false, 0]);
+  C.mitaSet(s, P.id + ':1', day(0), 1); r2 = { sub: 'pk', k: P.id + ':1', right: true, sec: 5, hint: 0 }; C.packDone(s, r2, day(0)); is('見た問題：どの答え方で解いても、見た後の1回目はメダルなし', r2.mite, true);
+  is('見た問題：次の日に また出る', C.owNow(s, day(1)).map(function (q) { return q.i; }).sort(), [0, 1]); C.packDone(s, { sub: 'pk', k: P.id + ':0', right: true, sec: 5, hint: 0 }, day(1)); is('見た問題：次の日に 見ずに書けたら正解', z.r, 1); C.packs = o0;
+})();
 var R2 = J('rules.json'); delete R2.fuku; R2.kanji.wait = [0, 1, 3, 7, 14, 30]; delete R2.kanji.hint; var C2 = require('../js/core.js').make(R2, G, J('town.json'), K); s = kid(3); [0, 1, 2, 3, 5].forEach(function (d) { C2.kanjiDone(s, { g: 'ok', k: k, sec: 5 }, day(d)); }); is('古い rules.json でも 間は同じ', [b(s, k), R2.kanji.hint.one], [2, 10]);
 // 計算
 var q = function (a, b1, c) { return [a + ' − ' + b1 + ' は？', String(a - b1), String(a - b1 + 10), String(a - b1 + 1), 'x']; }, P = Pack.clean({ v: 1, packs: [{ id: 'p270101a', d: '2027-01-01', g: 2, t: 'けいさん', q: [q(52, 17), q(61, 24), q(73, 35), q(84, 58), q(45, 28)] }] }); is('紙', P.length, 1); C.packs = function () { return P; };

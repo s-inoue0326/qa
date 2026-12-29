@@ -208,7 +208,7 @@
     function spot(h) { var p = fr.goal, f = fr.track; if (h.k === 'uti') p = [f[0] + (f[1] - f[0]) * h.x / 3, f[2], f[3]]; return X.px(p[0], p[1], p[2]); }
     async function start() {
       mode = 'menu'; G = null; team = null; yuOn = false; clean(); X.bgm('town');
-      await X.menu('伝説《でんせつ》の ビート', '静寂《せいじゃく》の魔王《まおう》シズマールの 黒《くろ》い雲《くも》が、王国中《おうこくじゅう》の音《おと》を のみこんだ。<br>5つの 鼓動《こどう》を ならして、伝説《でんせつ》の 音《おと》を とりもどせ！', [['はやさ', 'k', [['a', 'ゆっくり'], ['b', 'ふつう'], ['c', 'はやい']]]].concat(X.rows().slice(0, 1)), S); game();
+      await X.menu('伝説《でんせつ》の ビート', '静寂《せいじゃく》の魔王《まおう》シズマールの 黒《くろ》い雲《くも》が、王国中《おうこくじゅう》の音《おと》を のみこんだ。<br>5つの 鼓動《こどう》を ならして、伝説《でんせつ》の 音《おと》を とりもどせ！', [['はやさ', 'k', [['k', 'とても ゆっくり'], ['a', 'ゆっくり'], ['b', 'ふつう'], ['c', 'はやい']]]].concat(X.rows().slice(0, 1)), S); game();
     }
     return {
       men: men, start: start, tick: tick, S: S, hit: hit, mode: function () { return mode; }, get core() { return G; }, get T() { return T; }, set T(v) { T = v; }, free: true, size: function () { camera(); },

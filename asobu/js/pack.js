@@ -21,15 +21,16 @@
     var o = { id: b.id, t: t, c: c(b.c, '#4a90d9'), c2: c(b.c2, '#ffd84d'), s: SORT.indexOf(b.s) < 0 ? 'なし' : b.s }; if (b.p >= 1 && b.p <= 999 && b.p % 1 === 0) o.p = b.p; return o;
   }
   function page(t) { var m = String(t == null ? '' : t).normalize('NFKC').replace(/[〜~–—ー−・,]/g, '-').match(/^\s*[pP]?\.?\s*(\d{1,3})(?:\s*-\s*(\d{1,3}))?\s*$/); return m ? m[1] + (m[2] ? '-' + m[2] : '') : ''; }
-  // 問いの文の直し。答えがいくつもある問いは「どれ？」と聞く（選ぶ物の中では1つ。quiz.js の many）。日本の字でない「计」が混じる事がある
-  function naosu(x) { x = x.map(function (t) { return t.replace(/计/g, '計'); }); var Q = Qz(); if (Q && Q.many && Q.many(x[0]) && !/どれ|どっち|どちら|えら|選/.test(x[0])) x[0] = x[0].replace(/([はを])\s*[？?]\s*$/, '$1 どれ？'); return x; }
+  // 問いの文の直し。答えがいくつもある問いは「どれ？」と聞く（選ぶ物の中では1つ。quiz.js の many）。日本の字でない「计」が混じる事がある。全角の数（１４・３．０）は半角にそろえる（数を入れるボタンの「.」・答えの形・計算の確かめが、半角の数を見て決まるため）
+  function han(t) { var Q = Qz(); return Q && Q.han ? Q.han(t) : t; }
+  function naosu(x) { x = x.map(function (t) { return han(t.replace(/计/g, '計')); }); var Q = Qz(); if (Q && Q.many && Q.many(x[0]) && !/どれ|どっち|どちら|えら|選/.test(x[0])) x[0] = x[0].replace(/([はを])\s*[？?]\s*$/, '$1 どれ？'); return x; }
   // 教科 ka と話題 tan（中継が付ける。前の紙・古い中継には無い）。似た内容の島への案内に使う
   var KA = ['kokugo', 'sansu', 'rika', 'shakai', 'seikatsu', 'eigo'], TAN = ['kigou', 'todofuken', 'sekai', 'shokubutsu', 'hoshi', 'kazan'];
   // 読んだ物から、使える問題だけを残す。問題の番号 i は、もとの並びのまま（記録とずれないように）
   function clean(j) {
     var seen = {}; if (!j || j.v !== 1 || !Array.isArray(j.packs)) return null;
     return j.packs.filter(function (p) { var ok = p && OUT.indexOf(p.id) < 0 && /^(p\d{6}[a-z]|t\d{6}[0-9a-f]{6})$/.test(p.id) && !seen[p.id] && /^\d{4}-\d\d-\d\d$/.test(p.d) && p.g >= 1 && p.g <= 6 && typeof p.t === 'string' && p.t && !/[<>]/.test(p.t) && Array.isArray(p.q); if (ok) seen[p.id] = 1; return ok; })
-      .map(function (p) { var o = { id: p.id, d: p.d, g: p.g, t: p.t, w: !!p.w, n: +p.n || 0, q: p.q.map(function (x) { return why(x) ? null : naosu(x); }) }, b = book(p.bk), g = page(p.pg); if (Array.isArray(p.e) && p.e.length === p.q.length) o.e = p.e.map(function (t) { return typeof t === 'string' && !/[<>]/.test(t) && len(t) <= LONG.a ? t.trim() : ''; }); if (b) o.bk = b; if (g) o.pg = g; if (KA.indexOf(p.ka) >= 0) o.ka = p.ka; if (TAN.indexOf(p.tan) >= 0) o.tan = p.tan; if (Array.isArray(p.m) && p.m.length === p.q.length) o.m = p.m.map(function (t) { return typeof t === 'string' ? t.replace(/[<>]/g, '').slice(0, 12) : ''; }); return o; }).filter(function (p) { return p.q.some(Boolean); });
+      .map(function (p) { var o = { id: p.id, d: p.d, g: p.g, t: p.t, w: !!p.w, n: +p.n || 0, q: p.q.map(function (x) { if (why(x)) return null; x = naosu(x); return why(x) ? null : x; }) }, b = book(p.bk), g = page(p.pg); if (Array.isArray(p.e) && p.e.length === p.q.length) o.e = p.e.map(function (t) { return typeof t === 'string' && !/[<>]/.test(t) && len(t) <= LONG.a ? han(t.trim()) : ''; }); if (b) o.bk = b; if (g) o.pg = g; if (KA.indexOf(p.ka) >= 0) o.ka = p.ka; if (TAN.indexOf(p.tan) >= 0) o.tan = p.tan; if (Array.isArray(p.m) && p.m.length === p.q.length) o.m = p.m.map(function (t) { return typeof t === 'string' ? t.replace(/[<>]/g, '').slice(0, 12) : ''; }); return o; }).filter(function (p) { return p.q.some(Boolean); });
   }
   // 「37 ＋ 48 は？」の形なら、計算して答えを確かめる。確かめられない形は null
   function calc(x) {
@@ -48,15 +49,18 @@
   }
   // 4つめの選択肢。まとまりの e → 数の答えなら近い数 → ことばの答えなら、同じ聞き方のほかの問題の答え。もう1つの正解になるおそれがある物は足さない（'' ＝3つのまま）
   function four(p, i) {
-    var x = p.q[i], Q = Qz(), c = x.slice(1, 4), a = x[1], ok = function (t) { return t && !c.some(function (y) { return y === t || len(y) === len(t) && y.replace(/《[^》]*》/g, '') === t.replace(/《[^》]*》/g, '') || Q && Q.same(y, t); }); }, e = p.e && p.e[i]; if (ok(e)) return e; if (!Q) return '';
+    var x = p.q[i], Q = Qz(), c = x.slice(1, 4), a = x[1], ok = function (t) { return t && !c.some(function (y) { return y === t || len(y) === len(t) && y.replace(/《[^》]*》/g, '') === t.replace(/《[^》]*》/g, '') || Q && Q.pick(y, t, x[0]); }); }, e = p.e && p.e[i]; if (ok(e)) return e; if (!Q) return '';
     var bare = function (t) { return t.replace(/《[^》]*》/g, ''); }, q = bare(x[0]);
     if (/\d/.test(a)) {
       var N = function (t) { return +(t.match(/\d+(?:\.\d+)?/) || [0])[0]; }, w = Q.dochi && Q.dochi({ q: x[0], a: a, c: c }), m, v, big;
       if (w) { v = w.who.filter(function (t) { return t !== w.who.filter(function (z) { return a.indexOf(z) === 0; })[0]; })[0] || ''; return c.map(function (t) { return v + a.slice(a.search(/\d/)).replace(/\d+(\.\d+)?/, N(t)); }).filter(ok)[0] || ''; }   // どちらが いくつ：ちがう方の名前と、まちがいの数
-      if (c.every(function (t) { return /^\d+$/.test(t); }) && (m = /(?:いちばん|一番|もっとも|最も)\s*(大きい|おおきい|小さい|ちいさい)/.exec(q))) { big = /大|お/.test(m[1]); if (c.every(function (t) { return big ? N(t) <= N(a) : N(t) >= N(a); })) return [10, 2, 1, 3, 20].map(function (d) { return String(+a + (big ? -d : d)); }).filter(function (t) { return +t > 0 && t.length === a.length && ok(t); })[0] || ''; return ''; }
+      if (c.every(function (t) { return /^\d+$/.test(t); }) && (m = /(?:いちばん|いち番|一番|一ばん|1番|1ばん|もっとも|最も)\s*(大きい|おおきい|小さい|ちいさい)/.exec(q))) { big = /大|お/.test(m[1]); if (c.every(function (t) { return big ? N(t) <= N(a) : N(t) >= N(a); })) return [10, 2, 1, 3, 20].map(function (d) { return String(+a + (big ? -d : d)); }).filter(function (t) { return +t > 0 && t.length === a.length && ok(t); })[0] || ''; return ''; }
       if ((m = /^[□▢]\s*([＋−×])\s*[○◯]\s*＝\s*(\d+)/.exec(q)) && (v = a.match(/\d+/g) || []).length === 2) return [[1, 1], [1, 0], [0, 1], [2, 0]].map(function (d) { return [+v[0] + d[0], +v[1] + d[1]]; }).filter(function (p2) { return (m[1] === '＋' ? p2[0] + p2[1] : m[1] === '−' ? p2[0] - p2[1] : p2[0] * p2[1]) !== +m[2]; }).map(function (p2) { var k = 0; return a.replace(/\d+/g, function () { return p2[k++]; }); }).filter(ok)[0] || '';
+      if (Q.ichi(q)) return '';   // 点や小数・単位の付いた数の大小：近い数が、本当の正解になってしまう
       if (/[どいず]れ(?!だけ|くらい|ぐらい|ほど)|どちら|どっち|正しい|ただしい|まちがっ|約数|倍数|ぐう数|き数|偶数|奇数|より\s*(大き|おおき|小さ|ちいさ)|以上|以下|未満/.test(q)) return '';
+      var cm = /\d,\d{3}/.test(a); if (cm) a = a.replace(/(\d),(?=\d{3})/g, '$1');   // 1,050 は1つの数として近い数を作り、点を付け直す
       var n = a.match(/\d+(?:\.\d+)?/g), l = Q.many(x[0]) ? [] : Q.more(a), hi = /^(1[3-9]|[2-9]\d)(時|じ|月|がつ)/; if (n.length === 1 && /^\d{2,}$/.test(n[0]) && +n[0] > 19) l = [-10, 10].map(function (d) { return +n[0] + d; }).filter(function (v) { return v > 0; }).map(function (v) { return a.replace(n[0], v); }).concat(l);
+      if (cm) l = l.map(function (t) { return t.replace(/\d{4,}/g, function (m) { return m.replace(/\B(?=(\d{3})+$)/g, ','); }); });
       return l.filter(function (t) { return ok(t) && !(hi.test(t) && !hi.test(a)) && !(/^[6-9]\d(分|ふん|ぷん|秒|びょう)/.test(t) && /^[1-5]?\d\D/.test(a)); })[0] || '';
     }
     var ask = function (t) { return bare(t).replace(/「[^」]*」/g, '「」').replace(/\s/g, ''); }, aim = function (t) { return (bare(t).match(/「[^」]*」/g) || []).join(); }, kana = function (t) { return /^[ぁ-んァ-ヶー]+$/.test(bare(t)); }, end = function (t) { var m = /[一-龥々]([ぁ-ん]+)$/.exec(bare(t)); return m ? m[1] : ''; }, me = ask(x[0]);

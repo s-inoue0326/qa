@@ -7,12 +7,15 @@ module.exports = function (p, ans) {
     return { ov: v('.ov button'), talk: !!document.querySelector('.talk'), ot: tx('.ov').replace(/\s/g, ''), end: !!document.querySelector('.yge'), ar: !!document.querySelector('.arena'), m: v('.cmd .g4 [data-m]:not([disabled])'), q: v('.cmd [data-q]:not([disabled])') || v('.cmd .kyp [data-y]:not([disabled])'), ky: v('.cmd .kyp [data-y]:not([disabled])'), h: v('.cmd [data-h]:not([disabled])'), b: v('.cmd [data-b]:not([disabled])'), n: v('.cmd [data-n]'), nx: v('#nx'), hold: !!document.querySelector('.cmd.hold'), wr: !!document.querySelector('.wr'), fd: !!document.querySelector('#fd'), bt: v('#bt'), hd: tx('.cmd .hd .grow'), qz: tx('.cmd .qz'), l: [].map.call(document.querySelectorAll('.cmd [data-q]:not([disabled])'), function (b) { return b.dataset.q; }), wide: document.documentElement.scrollWidth > innerWidth };
   }).catch(function () { return {}; }); };
   // 数字のボタンで答える（a＝答えの字。中の数を順に入れる）
-  L.key = async function (a) { for (var n of String(a).match(/\d+(\.\d+)?/g) || []) { for (var d of n.split('').concat('決定')) await p.locator('.cmd [data-y="' + d + '"]').click({ timeout: 900 }).catch(function () {}); } };
+  L.key = async function (a) { for (var n of String(a).match(/\d+(\.\d+)?/g) || []) { for (var d of n.split('').concat('決定')) { await p.locator('.cmd [data-y="' + d + '"]').click({ timeout: 900 }).catch(function () {}); await p.waitForTimeout(80); } } };   // 間をあける：osu.js は、離れて0.05秒より前に同じボタンに触れ直した物を1回と見る（「66」が「6」になる）
   // 漢字を書く画面：選ぶ答え（ans）の漢字のうち、今の□の字を、お手本の線の通りに書いて「できた」を押す
   L.write1 = async function (c) {
     var nx = p.locator('.wr button:visible').filter({ hasText: 'つぎへ' }); if (await nx.count()) return nx.first().click({ timeout: 900 });   // 書いた後の結果
-    var ks = String(c.qz ? ans(c.qz, c.l, c) : '').replace(/《.*?》/g, '').match(/[一-龠々]/g) || [], b; if (!ks.length) return p.locator('.wr button').filter({ hasText: 'よける' }).click({ timeout: 900 }); if (L.wq !== c.qz) { L.wq = c.qz; L.q.push(c.qz); }   // 受ける番の復習（自分で書いてガード）は、答えの字がここからは分からないので、よける
-    b = await p.locator('.wr .wb svg').boundingBox({ timeout: 900 });
+    if (!c.qz) {   // 受ける番の復習（fuku.js）：問いが無いので、画面が持つお手本（.mhn）の線の通りに書く
+      var v = await p.locator('.wr .wb svg').boundingBox({ timeout: 900 }), S = await p.evaluate(function () { return [].map.call(document.querySelectorAll('.wr .mhn path'), function (e) { var n = e.getTotalLength(), o = []; for (var i = 0; i <= 12; i++) { var q = e.getPointAtLength(n * i / 12); o.push([q.x, q.y]); } return o; }); });
+      for (var w of S) { for (var j = 0; j < w.length; j++) { await p.mouse.move(v.x + w[j][0] / 109 * v.width, v.y + w[j][1] / 109 * v.height); if (!j) await p.mouse.down(); } await p.mouse.up(); } await p.locator('.wr [data-w=ok]').click({ timeout: 900 }); return p.waitForTimeout(700);
+    }
+    if (L.wq !== c.qz) { L.wq = c.qz; L.q.push(c.qz); } var ks = String(ans(c.qz, c.l, c)).replace(/《.*?》/g, '').match(/[一-龠々]/g) || [], b = await p.locator('.wr .wb svg').boundingBox({ timeout: 900 });
     var l = await p.evaluate(async function (ks) { var b = [].slice.call(document.querySelectorAll('.wr .bx b')), i = Math.max(0, b.findIndex(function (e) { return e.classList.contains('on'); })), K = window.__K = window.__K || Kanji.load(await fetch('data/kanji.json').then(function (r) { return r.json(); })); return (K[ks[i]] || K[ks[0]]).s; }, ks);
     for (var s of l) { for (var i = 0; i < s.length; i++) { await p.mouse.move(b.x + s[i][0] / 109 * b.width, b.y + s[i][1] / 109 * b.height, { steps: i ? 3 : 1 }); if (!i) await p.mouse.down(); } await p.mouse.up(); } await p.locator('.wr [data-w=ok]').click({ timeout: 900 });
   };
@@ -34,7 +37,7 @@ module.exports = function (p, ans) {
       else if (c.fd) { var k = K[i++ % 4]; await p.keyboard.down(k); await p.waitForTimeout(400); await p.keyboard.up(k); }
       await p.waitForTimeout(60);
     }
-    throw new Error('自動の戦いが終わらない ' + JSON.stringify(await see()));
+    throw new Error('自動の戦いが終わらない（最後の問題：' + L.q.slice(-3).join('／') + '） ' + JSON.stringify(await see()));
   };
   return L;
 };

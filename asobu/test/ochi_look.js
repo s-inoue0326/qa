@@ -1,5 +1,6 @@
 // しずかに止める（js/ochi.js）：強く振ると、どの場面でも止まって暗くなり、月が出てから1回さわると、していた所の続きへ戻るか。写真も残す
 // PART=a（地図・戦い・問題・ダンジョン）か b（ゲームセンター・レース）か c（自分の家）か s（戦いの間、何度も止める）で、分けて同時に動かせる。SIZES=810x1080,1080x810 PLAYWRIGHT=… node asobu/test/ochi_look.js <qaフォルダ> <出力先>
+require('./wakaru.js');
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/asobu_ochi', PART = process.env.PART || 'abc', bad = 0;
 fs.mkdirSync(OUT, { recursive: true }); var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.css': 'text/css', '.mp3': 'audio/mpeg' };
 var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, function (e, b) { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });

@@ -1,4 +1,5 @@
 // 🔊 が、字の出る画面の全部にあり、押すと正しい文を読み、重ならないかの点検。PLAYWRIGHT=… node asobu/test/yomi_look.js <qaフォルダ> <出力先> [360x640 など]
+require('./wakaru.js');
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/asobu_yomi', bad = 0;
 var SIZE = process.argv[4] ? [process.argv[4]] : ['360x640', '810x1010', '1080x810', '667x375'], MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg' };
 fs.mkdirSync(OUT, { recursive: true });
