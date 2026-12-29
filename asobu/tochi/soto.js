@@ -46,7 +46,7 @@
   var T0 = {};
   function thing(i, j) {
     var k = i + ',' + j; if (k in T0) return T0[k]; var x = i * 5 + Math.floor(hash(i, j, 11) * 4), z = j * 5 + Math.floor(hash(i, j, 12) * 4), t = Math.max(Math.abs(x), Math.abs(z)), h = top(x, z), v = hash(i, j, 13), w = hash(i, j, 14), b = biome(x, z), o = null;
-    if (t > TOWN + 3 && t < R - 4 && h >= 0 && !road(x, z) && !road(x + 1, z) && !road(x - 1, z) && !road(x, z + 1) && !road(x, z - 1) && !MINI.concat(MARK).some(function (m) { return Math.hypot(x - m.x, z - m.z) < m.r + 1.5; })) {
+    if (t > TOWN + 3 && t < R - 4 && h >= 0 && !(root.TochiNoriba && root.TochiNoriba.inside(x, z)) && !road(x, z) && !road(x + 1, z) && !road(x - 1, z) && !road(x, z + 1) && !road(x, z - 1) && !MINI.concat(MARK).some(function (m) { return Math.hypot(x - m.x, z - m.z) < m.r + 1.5; })) {
       var K = b === 'mori' ? (v < 0.56 ? 'ki' : v < 0.66 ? 'iwa' : v < 0.95 ? 'kusa' : '') : b === 'yama' ? (v < (h > 12 ? 0.12 : 0.42) ? 'matsu' : v < 0.56 ? 'iwa' : '') : b === 'umi' ? (v < 0.16 ? 'yashi' : v < 0.24 ? 'iwa' : '') : v < 0.12 ? 'ki' : v < 0.8 ? 'hana' : ''; if (K === 'iwa' && [top(x + 1, z), top(x - 1, z), top(x, z + 1), top(x, z - 1)].some(function (q) { return q > h; })) K = ''; if (K) o = { x: x, z: z, y: h, t: K, s: 0.85 + w * 0.5, w: w };
     }
     return T0[k] = o;
@@ -204,7 +204,7 @@
     S.tick = function (dt, q, cam) { EYE = cam || null; if (cam && q) hide(cam, q);                                                   
       var px = q ? q.x : 0, pz = q ? q.z : 0, best = null, bd = 1e9, cx, cz, k, t = Math.max(Math.abs(px), Math.abs(pz)); S.t = (S.t || 0) + dt; items.forEach(function (i) { if (i.sign) return; var on = !!(opt.open && opt.has(i.k)); i.s.visible = i.g.visible = i.p.visible = on; i.e.visible = !on; i.s.material.rotation = o.still ? 0 : Math.sin(S.t * 2) * 0.3; }); if (!q) return null; o.V.eye.value.set(q.x, q.y, q.z);
       var room = px > IN - 100; if (!room && (WAIT -= dt) <= 0) { for (cz = -9; cz < 9; cz++) for (cx = -9; cx < 9; cx++) { var d = Math.hypot(cx * N + 8 - px, cz * N + 8 - pz); k = cx + ',' + cz; if (chunk[k]) { if (d > 78) { free(chunk[k]); delete chunk[k]; } } else if (d < 58 && d < bd && (Math.abs(cx * N + 8) > 26 || Math.abs(cz * N + 8) > 26)) { bd = d; best = [cx, cz, k]; } } if (best) chunk[best[2]] = make(best[0], best[1]); else WAIT = 0.3; }   // 1コマに1つだけ作る
-      var out = t > TOWN + 3, b = out ? room ? here : biome(px, pz) : ''; if (b && b !== here && t > TOWN + 8) { here = b; if (!(S.t < (seen[b] || 0))) o.msg(BY[b].n + 'に 来《き》たよ。', 2600); seen[b] = S.t + 60; } if (!out) here = '';
+      var out = t > TOWN + 3, b = out ? room ? here : biome(px, pz) : ''; if (b && b !== here && t > TOWN + 8 && !(root.TochiNoriba && (root.TochiNoriba.near({ x: px, z: pz, y: 0 }) || root.TochiNoriba.inside(px, pz)))) { here = b; if (!(S.t < (seen[b] || 0))) o.msg(BY[b].n + 'に 来《き》たよ。', 2600); seen[b] = S.t + 60; } if (!out) here = '';
       foes = foes.filter(function (f) { if (Math.hypot(f.p.x - px, f.p.z - pz) < SEE + 6 && out && !live(f, q, dt)) return true; gone(f); return false; });
       SPOT.forEach(function (p) { if (p.wait > 0) p.wait -= dt; else if (!p.f && out && Math.hypot(p.x - px, p.z - pz) < SEE && (!p.chest || opt.has(p.chest))) birth(p); });
       if (!(S.t < tipT)) { var nf = foes.filter(function (f) { return f.s && !f.die && Math.hypot(f.x - px, f.z - pz) < 6.5; })[0]; if (nf) { tipT = S.t + 75; o.msg((nf.chest ? 'モンスターが 宝箱《たからばこ》を' : 'モンスターが 材料《ざいりょう》を') + ' まもっているよ。<br>「たたく」で たたこう！', 4200); } }
