@@ -1870,6 +1870,18 @@
     r.right = hit; r.sec = Math.min(180, T.active - t0); return smallEnd(cmd, o, r);
   }
   var askedAt = 0;   // 最後に問題に答えた時（遊んでいる秒）。冒険・レース・洞窟・ミニゲームの、どこの答えもここを通る
+  // 問題の無い間に、どこで遊んでいたか（夕方の比べで「どこに居たか分からない」が残ったため、2026-12-29）。60秒以上あいたら log に { k: 'aki', n: '場所と秒', x: 秒 } を1行。180秒ごとに区切る（とちゅうで閉じても残る）。画面には出さない
+  //   場所＝もんだい・じゅぎょう・レース・ミニゲーム（mi:名前）・自分の家（ie）・上に出ている画面（ov:名前）・いまの場面（地図・戦い・洞窟など）
+  var dokoS = {}, dokoN = 0, dokoA = 0;
+  function dokoAsobi() {
+    var q = document.querySelector('.jgo'), l, p; if (q) return 'jugyou'; if (document.querySelector('.ov.qd')) return 'toi'; if (document.querySelector('.rc')) return 'race'; if (window.Mini && Mini.now) return 'mi:' + (Mini.now.id || 'erabu'); if (window.Tochi && Tochi.now) return 'ie';
+    l = document.querySelectorAll('body > .ov'); if (l.length) { l = l[l.length - 1]; p = l.querySelector('.panel'); return 'ov:' + ((p && p.className.replace(/\b(panel|noruby|novb)\b/g, '').trim() || l.className.replace(/\b(ov|mid)\b/g, '').trim()).split(/\s+/)[0] || '?'); }
+    return (scene && scene.className || app.firstElementChild && app.firstElementChild.className || '?').split(/\s+/)[0] || '?';
+  }
+  function dokoTick(d) {
+    var end = dokoA !== askedAt; if (end || dokoN >= 180) { if (dokoN >= 60) log('aki', Object.keys(dokoS).sort(function (a, b) { return dokoS[b] - dokoS[a]; }).slice(0, 4).map(function (k) { return k + ' ' + Math.round(dokoS[k]); }).join('、'), Math.round(dokoN)); dokoS = {}; dokoN = 0; dokoA = askedAt; }
+    var k = dokoAsobi(); dokoS[k] = (dokoS[k] || 0) + d; dokoN += d;
+  }
   function note1(e, o, miss) { askedAt = T.active; if (miss != null && o.x) C.jgMiss(s, o.x.q, today(), o.x.a); if (!e && (!o.b || o.b === 'ma' || o.b === 'pk')) Sasoi.done(miss == null); if (!e && o.b === 'pk' && !o.pt) { var k = String(o.x.k).split(':'), p = Pack.all().filter(function (q) { return q.id === k[0]; })[0]; if (p) o = Object.assign({ pt: p.t, m: p.m && p.m[k[1]] || '', bk: p.bk, pg: p.pg }, o); } try { return Kiroku.ans(e, GameSave.id(), today(), o, miss); } catch (x) { console.error(x); return e; } }
   function note2(kind, x, ok, m) { askedAt = T.active; Kiroku.small(GameSave.id(), today(), kind, x, ok, m); }   // 小さい子の問題。m＝段と秒
   function note4(f) { askedAt = T.active; Kiroku[f].apply(Kiroku, [].slice.call(arguments, 1)); }   // 漢字（kanji）・ひらがな（kana）を書いた時
@@ -2563,7 +2575,7 @@
     fix(s); apply(); Yomu.kid = async function (w) { return w === GameSave.id() && !HOLD ? s : ((await GameSave.all()).filter(function (x) { return x.id === w; })[0] || {}).v; }; Yomu.on(function () { soak(); var g = $('.fld') && $('.todo'); if (g && hwOn()) g.innerHTML = hwGoal(); goatPut(true); }); setInterval(function () { soak(); chui(); }, 1000);
     if (/^#yomu=/.test(location.hash)) { EAT = 'yomu' + location.hash.slice(7); history.replaceState(null, '', location.pathname + location.search); } else if (/^#taberu/.test(location.hash)) { EAT = location.hash.slice(8) || 'new'; history.replaceState(null, '', location.pathname + location.search); }   // 記録が無いときだけ新しく始める。読めないときは下の catch へ（上書きしない）
     var as = /^#asobi=(\w+)(?:&lv=(\d))?/.exec(location.hash); if (as && Yubi.KINDS.indexOf(as[1]) >= 0) ASOBI = { k: as[1], lv: as[2] == null ? null : Math.min(Yubi.LV[as[1]] - 1, +as[2]) }; if (as) history.replaceState(null, '', location.pathname + location.search);
-    var last = 0; setInterval(function () { var n = T.active; if (n > last && s.friend) { var p = Math.min(3, n - last); s.playSec += p; C.quizDay(s, today()).play += p; C.paceSec(s, today(), !!AU, p); leftPut(); try { asoTick(p); } catch (x) { console.error(x); } } last = n; awayAsk(); }, 1000);
+    var last = 0; setInterval(function () { var n = T.active; if (n > last && s.friend) { var p = Math.min(3, n - last); s.playSec += p; C.quizDay(s, today()).play += p; C.paceSec(s, today(), !!AU, p); leftPut(); try { asoTick(p); } catch (x) { console.error(x); } try { dokoTick(p); } catch (x) { console.error(x); } } last = n; awayAsk(); }, 1000);
     Kiroku.trim(GameSave.id()); return dressUp();
   }).then(async function () {
     night(); refresh(); remote(); mimamoru(); nekasu(); ochitsuku(); rimocon(); shiraseru(); takibi(); if (!EAT) Yomu.load().then(soak).catch(function (e) { console.error(e); }); var KS = Object.keys(R.osusume), l = Namae.parse(location.hash, KS); window.addEventListener('hashchange', function () { if (/namae=/.test(location.hash)) location.reload(); });   // 開いているページに、リンクが来たとき
