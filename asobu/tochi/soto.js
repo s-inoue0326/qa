@@ -70,6 +70,8 @@
       for (x = -1; x < 2; x++) for (z = -3; z < 0; z++) { a = Math.abs(x) + Math.abs(z + 2); p(x, 11, z, 'c_aka'); if (a === 2) p(x, 12, z, 'c_aka'); else p(x, 12, z, a ? 'glass' : 'hikaru'); if (a === 2) p(x, 13, z, 'c_aka'); else p(x, 13, z, a ? 'glass' : 'hikaru'); p(x, 14, z, 'c_aka'); } p(0, 15, -2, 'c_aka');
       p(-5, 0, 2, 'yashi'); p(5, 0, -1, 'yashi'); p(3, 0, 4, 'kai'); }
   };
+  // 世界のつながり（../js/tsunagari.js、見本）：東の道の わきに 若い世界樹
+  var KI = { k: 'umi', b: 'sekaiju', x: 48, z: -14, h: 0, r: 4 }; BUILD.sekaiju = function (p) { root.Tsuna.tree(p); };
   var ALL = MARK.concat(MINI), SPIN = { yama: 0, mori: 1, hana: 2, umi: 3 }, CM = {};                       // 町のほうを向ける
   function spin(k, x, z) { for (var i = 0; i < SPIN[k]; i++) { var t = x; x = z; z = -t; } return [x, z]; }
   function cells(C, k, b0) {
@@ -151,6 +153,11 @@
       if (m.k === 'umi') { var all = cells(C, 'umi'), a = {}, b = {}, c = tower().top.c, r = [[0, 9, 2.7], [11, 16, 1.7]]; Object.keys(all).forEach(function (k) { var p = k.split(',').map(Number); (p[1] > 10 && Math.abs(p[0] + m.x + 0.5 - c[0]) < 2 && Math.abs(p[2] + m.z + 0.5 - c[1]) < 2 ? b : a)[k] = all[k]; }); [a, b].forEach(function (l, i) { var g = o.V.lot(l), w = r[i][2]; g.position.set(m.x, m.h, m.z); o.scene.add(g); TW.push({ g: g, on: false, lo: [c[0] - w, m.h + r[i][0], c[1] - w], hi: [c[0] + w, m.h + r[i][1], c[1] + w] }); }); chest(m); return sign(m); }
       var g = o.V.lot(cells(C, m.k)); g.position.set(m.x, m.h, m.z); o.scene.add(g); chest(m); sign(m); });
     MINI.forEach(function (m) { var g = o.V.lot(cells(C, m.k, m.b)); g.position.set(m.x, m.h, m.z); o.scene.add(g); });
+    var TS = null; if (root.Tsuna && root.Tsuna.on && root.Tsuna.s) (function (Z) {
+      TS = {}; if (Z.has('ki')) { KI.h = top(KI.x, KI.z); if (ALL.indexOf(KI) < 0) ALL.push(KI); var g = o.V.lot(cells(C, 'umi', 'sekaiju')); g.position.set(KI.x, KI.h, KI.z); o.scene.add(g); }
+      if (Z.niji()) { TS.n = Z.rainbow(T3, Z.niji(), 5.4); TS.n.position.set(44, top(44, 0), 0); TS.n.rotation.y = -Math.PI / 2; o.scene.add(TS.n); } TS.h = Z.hito(T3, 'ie', 2.5); TS.x = 40.5; TS.z = 5.5; TS.h.position.set(TS.x, top(40, 5), TS.z); o.scene.add(TS.h);
+    })(root.Tsuna);
+    S.tabi = function (q) { return !!TS && Math.hypot(q.x - TS.x, q.z - TS.z) < 2.6; };
     // ---- 宝箱：近づくと まん中にボタンが出る（tochi.js の beside が S.near を見る） ----
     function chest(m) { var c = chestAt(m.k), g = o.V.item(C.KEY.takara.id), s = new T3.Sprite(new T3.SpriteMaterial({ map: spark(), transparent: true, depthWrite: false })); g.scale.setScalar(1.25); g.position.set(c.x + 0.5, c.y + 0.62, c.z + 0.5); g.rotation.y = BOX[m.k] ? 0 : SPIN[m.k] * Math.PI / 2; o.scene.add(g); s.scale.set(1.6, 1.6, 1); s.position.set(c.x + 0.5, c.y + 2.6, c.z + 0.5); o.scene.add(s); var e = new T3.Group(), bx = function (w, h, d, x, y, z, k, r) { var a = new T3.Mesh(new T3.BoxGeometry(w, h, d), new T3.MeshBasicMaterial({ color: k })); a.position.set(x, y, z); a.rotation.x = r || 0; e.add(a); }; bx(1, 0.55, 0.8, 0, 0.28, 0, '#a5642c'); bx(1.04, 0.1, 0.84, 0, 0.5, 0, '#e0a63a'); bx(0.84, 0.02, 0.64, 0, 0.56, 0, '#3a2413'); bx(1, 0.14, 0.8, 0, 0.92, -0.52, '#b87235', 1.35); e.position.set(c.x + 0.5, c.y, c.z + 0.5); e.rotation.y = g.rotation.y; o.scene.add(e);
       var p = new T3.Mesh(new T3.CylinderGeometry(0.7, 0.7, 60, 10, 1, true), new T3.MeshBasicMaterial({ color: '#ffe98a', transparent: true, opacity: 0.32, depthWrite: false, side: T3.DoubleSide })); if (BOX[m.k]) { var tw = tower().top.c; p.position.set(tw[0], m.h + 46, tw[1]); } else p.position.set(c.x + 0.5, c.y + 31, c.z + 0.5); o.scene.add(p); items.push({ k: m.k, c: c, s: s, g: g, e: e, p: p }); }

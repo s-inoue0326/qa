@@ -57,8 +57,11 @@
     var J = opt.course, T = track(J), rnd = opt.rand || Math.random, L = R.level[opt.level == null ? 1 : opt.level], n = opt.racers.length, H = opt.net ? 1 : clamp(opt.humans || 1, 1, n);   // H＝この端末で走る人の数（1台で2〜4人。先頭の H 台が人の車）
     var g = { T: T, karts: [], things: [], boxes: [], stars: [], gates: [], lit: [], events: [], time: 0, laps: opt.laps || R.laps, state: 'wait', assist: opt.assist === true || opt.assist == null ? 1 : +opt.assist, auto: opt.auto !== false, over: false, me: null };
     function say(t, d) { d = d || {}; d.t = t; g.events.push(d); }
+    // スタートの列：人は、自分の列をまっすぐ前へ進む。grid＝人ごとの 0（いちばん後ろ）〜1（いちばん前）。問題に正解した分で決まる。コンピューターは、となりの列に散らばって待つ
+    var P2 = opt.net ? 2 : H, LANE = [[0], [-2.6, 2.6], [-5.2, 0, 5.2], [-5.2, -2.6, 2.6, 5.2]][P2 - 1], CPU = [[-2.6, 2.6, -2.6, 2.6, -2.6], [0, 5.2, -5.2, 0], [2.6, -2.6, 2.6], [0, 0]][P2 - 1], ROW = [[-6.6, -9.5, -11, -13.8, -17.2], [-6.6, -9.5, -13.8, -17.2], [-6.6, -11.5, -17.2], [-7.5, -15]][P2 - 1];
+    function spot(k, f) { if (k >= P2) { k -= P2; return [ROW[k] == null ? -20 - k : ROW[k], CPU[k] || 0]; } return [-19 + 14 * clamp(f || 0, 0, 1), LANE[opt.net && !opt.net.host ? 1 - k : k]]; }
     opt.racers.forEach(function (id, k) {
-      var me = k < H, net = opt.net, slot = net ? k - 2 : me ? n - H + k : k - H, row = Math.floor(slot / 2), s = -5 - row * 5.6 - (slot % 2) * 2.8, o = slot % 2 ? 3 : -3, q; if (net && k < 2) { s = -5 - Math.ceil((n - 2) / 2) * 5.6; o = me === !!net.host ? -3 : 3; } q = T.pos(s, o);   // 自分は いちばん後ろから。対戦では2人が 横に並ぶ
+      var me = k < H, net = opt.net, p = spot(k, opt.grid && opt.grid[k]), s = p[0], o = p[1], q = T.pos(s, o);
       g.karts.push({ k: k, id: id, me: me, x: q.x, y: q.y, z: q.z, h: q.h, i: q.i, s: s, o: o, v: 0, vy: 0, air: false, boost: 0, spin: 0, safe: 0, shield: 0, drift: 0, charge: 0, lv: 0, slide: 0, hop: 0, hy: 0, fly: 0, r: 9, trick: 0, draft: 0, stall: 0, item: null, roll: 0, item2: null, roll2: 0, trail: false, stars: 0, rank: k + 1, done: 0, lane: o, laneT: 0, use: 0, skill: L.k - 0.022 * (net ? Math.max(0, k - 2) : k - H), warn: 0, lap0: 0, lean: 0, off: false, human: me || !!net && k === 1, net: !!net && !me && (k === 1 || !net.host), to: null });
     });
     var me = g.me = g.karts[0], men = g.men = g.karts.slice(0, H), live = !!opt.net, host = live && opt.net.host, made = 0; g.out = [];
@@ -228,6 +231,8 @@
     }
     // dash：0＝なし、1＝ふつう、2＝ぴったり、-1＝早すぎて 止まる
     g.go = function (dash) { g.state = 'run'; men.forEach(function (m, i) { var d = Array.isArray(dash) ? dash[i] : i ? 0 : dash; if (d > 0) { boost(m, R.start[d - 1], 'start'); m.v = 6 * d; } else if (d < 0) m.stall = R.stall; say('go', { k: i, dash: d || 0 }); }); };
+    // 走る前：k 番目の人の車を、f（0〜1）の場所まで前へ動かす。動いている間は true
+    g.slide = function (k, f, dt) { var m = g.karts[k], to = spot(k, f)[0], d = to - m.s, q; if (d < 0.02) { if (d > -1) m.v = 0; return false; } m.v = clamp(d * 4, 0.8, 5); m.s = Math.min(to, m.s + m.v * dt); q = T.pos(m.s, m.o); m.x = q.x; m.y = q.y; m.z = q.z; m.h = q.h; m.i = q.i; ranks(); return true; };
     g.step = function (dt, inp) {
       if (g.state !== 'run') return; g.time += dt; men.forEach(function (m) { m.lap0 = Math.max(m.lap0, Math.floor(m.s / T.len)); }); moves.forEach(function (m) { m.o = where(m, now()); });
       var came = [];

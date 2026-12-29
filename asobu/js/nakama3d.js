@@ -34,8 +34,8 @@
   // 絵を立てた仲間（立体が無い子）
   function card(T3, tx, tall) { var mt = new T3.SpriteMaterial({ map: tx.idle, transparent: true, alphaTest: 0.3 }), m = new T3.Sprite(mt); m.center.set(0.5, 0.04); return { m: m, mt: mt, h: tall || 1.35 }; }
 
-  // o＝{ T3, data（load の答え。null なら絵）, tx: { idle, joy }（絵。w＝横／縦の割合）, still: 落ち着いた動き, tall: 高さ（無ければ 立体は 1.3、絵は 1.35） }
-  // 返す物：o＝場面に足す物、tick(dt, { x, y, z, floor, look: [x, z] 見る相手, joy: 喜ぶ残り秒 }) → まだ動いているか、tint(色)、h＝背の高さ、close()
+  // o＝{ T3, data（load の答え。null なら絵）, tx: { idle, joy }（絵。w＝横／縦の割合）, still: 落ち着いた動き, tall: 高さ（無ければ 立体は 1.3、絵は 1.35。連れて歩く仲間は ookisa.js の姿ごとの高さ） }
+  // 返す物：o＝場面に足す物、tick(dt, { x, y, z, floor, look: [x, z] 見る相手, joy: 喜ぶ残り秒, k: 大きさの倍率（家の中で小さくする時） }) → まだ動いているか、tint(色)、h＝背の高さ、close()
   function make(o) {
     var T3 = o.T3, g = new T3.Group(), B = o.data ? body(T3, o.data, o.tall) : card(T3, o.tx, o.tall), by = B.by || {}, soft = o.still ? 0.45 : 1, t = Math.random() * 9, ph = 0, yaw = 0, go = 0, was = null, stop = 0, nod = 0, blink = 2;
     var c = document.createElement('canvas'); c.width = c.height = 32; var x = c.getContext('2d'), gr = x.createRadialGradient(16, 16, 3, 16, 16, 15); gr.addColorStop(0, 'rgba(25,18,50,.5)'); gr.addColorStop(0.7, 'rgba(25,18,50,.34)'); gr.addColorStop(1, 'rgba(25,18,50,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32);
@@ -43,7 +43,7 @@
     function rot(n, x, y, z) { var b = by[n]; if (b) b.rotation.set(x || 0, y || 0, z || 0); }
     function show(n, on, sy) { var b = by[n]; if (b) b.scale.set(on ? 1 : 0.001, on ? sy == null ? 1 : sy : 0.001, on ? 1 : 0.001); }
     function tick(dt, p) {
-      var dx = was ? p.x - was[0] : 0, dz = was ? p.z - was[1] : 0, v = dt > 0 ? Math.min(9, Math.hypot(dx, dz) / dt) : 0; if (!was || Math.hypot(dx, dz) > 2) v = 0; was = [p.x, p.z]; t += dt; go += (Math.min(1, v / 3.2) - go) * Math.min(1, dt * 10); if (go < 0.02) go = 0;
+      var dx = was ? p.x - was[0] : 0, dz = was ? p.z - was[1] : 0, K = p.k || 1, v = dt > 0 ? Math.min(9, Math.hypot(dx, dz) / dt) : 0; if (!was || Math.hypot(dx, dz) > 2) v = 0; was = [p.x, p.z]; t += dt; go += (Math.min(1, v / 3.2) - go) * Math.min(1, dt * 10); if (go < 0.02) go = 0;
       if (v > 0.4) { stop = 0; var w = Math.atan2(-dx, -dz); yaw = wrap(yaw + wrap(w - yaw) * Math.min(1, dt * 9)); } else stop += dt;
       var see = 0; if (p.look && stop > 0.35) { var a = Math.atan2(-(p.look[0] - p.x), -(p.look[1] - p.z)), df = wrap(a - yaw); if (Math.abs(df) > 0.75) yaw = wrap(yaw + df * Math.min(1, dt * 3.5)); see = clamp(df, -0.75, 0.75); } nod += (see - nod) * Math.min(1, dt * 6);
       ph += dt * (4 + v * 2.1); var S = Math.sin(ph), joy = p.joy > 0 ? Math.min(1, p.joy * 2) : 0, br = Math.sin(t * 2.4), hop = joy * Math.abs(Math.sin(t * 8)) * 0.24 * soft, L = go * 0.62, up = 0, sq = 0;
@@ -57,11 +57,11 @@
       }
       if (B.by) {
         blink -= dt; if (blink < -0.13) blink = 2 + Math.random() * 3; show('e_normal', !joy || !by.e_happy, blink < 0 ? 0.12 : joy && !by.e_happy ? 0.3 : 1); show('e_happy', !!joy); show('m_smile', !joy || !by.m_open); show('m_open', !!joy); ['e_ko', 'e_hurt', 'm_o', 'm_wavy'].forEach(function (n) { show(n, false); });
-        B.m.rotation.y = yaw; B.m.scale.set(B.s * (1 - sq * 0.5), B.s * (1 + sq), B.s * (1 - sq * 0.5));
+        B.m.rotation.y = yaw; B.m.scale.set(B.s * K * (1 - sq * 0.5), B.s * K * (1 + sq), B.s * K * (1 - sq * 0.5));
       } else {                                                                   // 絵：歩くと跳ねて左右に傾く、止まると息をする
-        var tx = joy ? o.tx.joy : o.tx.idle; B.mt.map = tx; up = go * Math.abs(S) * 0.15 * soft + hop; sq = go * (Math.abs(S) - 0.5) * 0.12 * soft + br * 0.022 * (1 - go); B.mt.rotation = S * go * 0.09 * soft; B.m.scale.set(B.h * tx.w * (1 - sq * 0.7), B.h * (1 + sq), 1);
+        var tx = joy ? o.tx.joy : o.tx.idle; B.mt.map = tx; up = go * Math.abs(S) * 0.15 * soft + hop; sq = go * (Math.abs(S) - 0.5) * 0.12 * soft + br * 0.022 * (1 - go); B.mt.rotation = S * go * 0.09 * soft; B.m.scale.set(B.h * K * tx.w * (1 - sq * 0.7), B.h * K * (1 + sq), 1);
       }
-      B.m.position.set(p.x, p.y + up, p.z); var f = p.floor == null ? p.y : p.floor, hgt = p.y + up - f; sh.position.set(p.x, f + 0.025, p.z); sh.scale.setScalar(Math.max(0.5, (B.one ? 1.15 : B.by ? 1.35 : Math.max(1.35, B.h * 0.72)) - hgt * 0.5)); return go > 0 || joy > 0;
+      B.m.position.set(p.x, p.y + up, p.z); var f = p.floor == null ? p.y : p.floor, hgt = p.y + up - f; sh.position.set(p.x, f + 0.025, p.z); sh.scale.setScalar(Math.max(0.5, (B.one ? 1.15 : B.by ? Math.max(1.35, B.h * K * 0.85) : Math.max(1.35, B.h * K * 0.72)) - hgt * 0.5)); return go > 0 || joy > 0;
     }
     return { o: g, tick: tick, h: B.h, tint: function (c) { B.mt.color.set(c); }, fade: function (v) { var tr = !B.by || v < 1; if (B.mt.transparent !== tr) { B.mt.transparent = tr; B.mt.needsUpdate = true; } B.mt.alphaTest = v < 1 || B.by ? 0 : 0.3; B.mt.opacity = v; sm.opacity = v; }, tris: o.data ? o.data.i.length / 3 : 2, close: function () { if (B.m.geometry && o.data) B.m.geometry.dispose(); if (B.m.skeleton) B.m.skeleton.dispose(); B.mt.dispose(); sm.dispose(); sg.dispose(); st.dispose(); } };
   }

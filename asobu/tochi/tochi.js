@@ -140,7 +140,7 @@
     }
     // ブロックの残りと、ふやし方
     // 紙（宿題）の問題を1問（ui.js の kamiPop）。記録とブロックは向こうで付くので、ここでは増えた分を読み直すだけ（二重に足さない）。紙が無い時は null
-    async function kami() { var b = W.rest(), r = await opt.kami(); if (dead || !r) return null; if (opt.pool) RULE.pool = opt.pool(W.used()); marks(); return { ok: r.ok, n: Math.max(0, W.rest() - b) }; }
+    async function kami() { var b = W.rest(), r = await opt.kami({ stop: 'もどる' }); if (dead || !r) return null; if (r.quit) return r; if (opt.pool) RULE.pool = opt.pool(W.used()); marks(); return { ok: r.ok, n: Math.max(0, W.rest() - b) }; }
     // 材料を集める：問題を1つ解くごとに ブロックが per こ ふえる（1回目で合った時）。出す問題は ui.js の zaiPop（小学生は紙、5歳はゲームの問題）
     // 返す物＝{ ok, n: ふえた数 }。やめた・紙が無い時は null（紙が無い時は、撮る所へ案内する）
     async function toi(B) {                                                     // B＝戦いの記録（たまごの出やすさに使う。ui.js が書きこむ）
@@ -246,17 +246,24 @@
       if (!opt.pal) return; var im = {}, n = 0; ['idle', 'joy'].forEach(function (k) { var i = new Image(); i.onload = function () { im[k] = i; if (++n === 2 && !dead) root.Nakama3d.load(opt.pal.d3).then(function (d) { if (!dead) born(d); }); }; i.src = opt.pal[k]; });
       function born(d) {
         var tx = {}; ['idle', 'joy'].forEach(function (k) { var c = document.createElement('canvas'), i = im[k], m = Math.min(1, 320 / i.height); c.width = i.width * m; c.height = i.height * m; var g = c.getContext('2d'); if (opt.pal.flip) { g.translate(c.width, 0); g.scale(-1, 1); } g.drawImage(i, 0, 0, c.width, c.height); tx[k] = new T3.CanvasTexture(c); tx[k].colorSpace = T3.SRGBColorSpace; tx[k].w = c.width / c.height; });
-        var b = root.Nakama3d.make({ T3: T3, data: d, tx: tx, still: opt.still }); scene.add(b.o); var h = home(); mate = { b: b, x: h[0], y: h[1], z: h[2], joy: 2.5, t: 0, trail: [] }; need = 2;
+        var b = root.Nakama3d.make({ T3: T3, data: d, tx: tx, still: opt.still, tall: palTall(d, im.idle) }); scene.add(b.o); var h = home(); mate = { b: b, k: 1, see: 1, rx: 0, rz: 0, x: h[0], y: h[1], z: h[2], joy: 2.5, t: 0, trail: [] }; need = 2;
       }
     }
+    // 進化した子ほど大きい（ookisa.js）。家・建物・地下の中では、天井と通り道に合わせて 小さくなる。主人公とカメラの間に来た時は すけさせる
+    function palTall(d, im) { var O = root.Ookisa; return !O ? undefined : d ? O.tall(opt.pal.st) : O.size(im, opt.pal.st, 'sen', 1.7); }
+    function inside() { return deep || roof < C.H && roof > 0 && roof !== 99 || !!(NK && NK.room); }
+    function hides(p, c, q) { if (p.b.h * p.k < 1.5) return false; var ax = q.x - c.x, az = q.z - c.z, u = ((p.x - c.x) * ax + (p.z - c.z) * az) / (ax * ax + az * az || 1); return u > 0.05 && u < 0.97 && Math.hypot(c.x + ax * u - p.x, c.z + az * u - p.z) < 0.5 + p.b.h * 0.35; }
     function home() { for (var i = 0, l = [[17.4, 21.7], [13.5, 21.7], [20.5, 18.5], [10.5, 18.5]]; i < l.length; i++) { var y = floorAt(l[i][0] - 16, l[i][1] - 16); if (y < 2) return [l[i][0] - 16, y, l[i][1] - 16]; } return [-2.5, floorAt(-2.5, 2.5), 2.5]; }
     function floorAt(x, z) { for (var y = C.H - C.BASE; y > -C.BASE; y--) if (W.solidAt(Math.floor(x), y - 1, Math.floor(z))) return y; return 0; }
     function follow(dt) {
-      var p = mate, mv = p.joy > 0, y, dx = 0, dz = 0, u; p.t += dt; p.joy = Math.max(0, p.joy - dt); p.b.tint(bright() ? '#ffffff' : '#8f96c8');
-      if (A) { var q = A.player, l = p.trail, e = l[l.length - 1]; if (!e || Math.hypot(e[0] - q.x, e[2] - q.z) > 0.25 || UM && UM.on && Math.abs(e[1] - q.y) > 0.3) l.push([q.x, q.y, q.z]); if (!e && Math.hypot(p.x - q.x, p.z - q.z) > 5) { p.x = q.x; p.y = q.y; p.z = q.z; } if (l.length > 6) { var g = l[0], d = Math.hypot(g[0] - p.x, g[2] - p.z), v = (4 + l.length * 0.35) * dt; p.y += (g[1] - p.y) * Math.min(1, dt * 12); if (d <= v) { p.x = g[0]; p.z = g[2]; l.shift(); } else { p.x += (g[0] - p.x) / d * v; p.z += (g[2] - p.z) / d * v; } } mv = true; }
+      var p = mate, mv = p.joy > 0, y, dx = 0, dz = 0, u, k1 = A && inside() ? Math.min(1, 1.35 / p.b.h) : 1, s1 = A && hides({ b: p.b, k: p.k, x: p.x + p.rx, z: p.z + p.rz }, A.camera.position, A.player) ? 0.35 : 1; p.k += (k1 - p.k) * Math.min(1, dt * 6); if (Math.abs(s1 - p.see) > 0.01) { p.see += (s1 - p.see) * Math.min(1, dt * 8); if (Math.abs(s1 - p.see) < 0.02) p.see = s1; p.b.fade(p.see); mv = true; } p.t += dt; p.joy = Math.max(0, p.joy - dt); p.b.tint(bright() ? '#ffffff' : '#8f96c8');
+      if (A) { var q = A.player, l = p.trail, e = l[l.length - 1]; if (!e || Math.hypot(e[0] - q.x, e[2] - q.z) > 0.25 || UM && UM.on && Math.abs(e[1] - q.y) > 0.3) l.push([q.x, q.y, q.z]); if (!e && Math.hypot(p.x - q.x, p.z - q.z) > 5) { p.x = q.x; p.y = q.y; p.z = q.z; } var far = p.k > 0.9 && p.b.h > 1.7 ? 7 : 6; if (l.length > far) { var g = l[0], d = Math.hypot(g[0] - p.x, g[2] - p.z), v = (4 + (l.length - far + 6) * 0.35) * dt; p.y += (g[1] - p.y) * Math.min(1, dt * 12); if (d <= v) { p.x = g[0]; p.z = g[2]; l.shift(); } else { p.x += (g[0] - p.x) / d * v; p.z += (g[2] - p.z) / d * v; } } mv = true; }
       else { y = floorAt(p.x, p.z); if (Math.abs(y - p.y) > 0.01) { p.y = y; need = 2; } }
       if (p.dash) { u = p.dash[2] += dt / 0.55; if (u >= 1 || opt.still) p.dash = null; else { u = Math.sin(u * Math.PI) * 0.8; dx = (p.dash[0] - p.x) * u; dz = (p.dash[1] - p.z) * u; } }   // 主人公が たたいた相手へ、いっしょに とびかかる
-      if (p.b.tick(dt, { x: p.x + dx, y: p.y, z: p.z + dz, look: A ? [A.player.x, A.player.z] : null, joy: p.joy }) || mv) need = 2;
+      // 大きい仲間は、外では主人公のななめ後ろ（画面の右。通れない時は左）を歩く。まうしろだと、主人公をかくすか、画面の外へ出てしまうため
+      var rx = 0, rz = 0; if (A && opt.pal.st > 1 && k1 === 1) { var cy = A.cam.yaw, R1 = 0.9 + p.b.h * 0.28, ok = [1, -1].filter(function (g) { var X = p.x + Math.cos(cy) * R1 * g, Z = p.z - Math.sin(cy) * R1 * g; return !ground(Math.floor(X), Math.floor(p.y + 0.3), Math.floor(Z)) && !ground(Math.floor(X), Math.floor(p.y + 1.3), Math.floor(Z)) && ground(Math.floor(X), Math.floor(p.y - 0.4), Math.floor(Z)); })[0] || 0; rx = Math.cos(cy) * R1 * ok; rz = -Math.sin(cy) * R1 * ok; }
+      p.rx += (rx - p.rx) * Math.min(1, dt * 4); p.rz += (rz - p.rz) * Math.min(1, dt * 4); dx += p.rx; dz += p.rz;
+      if (p.b.tick(dt, { x: p.x + dx, y: p.y, z: p.z + dz, look: A ? [A.player.x, A.player.z] : null, joy: p.joy, k: p.k }) || mv) need = 2;
     }
     var men = null; function man() { return men = men || [opt.who, /girl/.test(opt.who || '') ? 'girl_fudan_bob' : 'boy_fudan'].filter(Boolean).reduce(function (p, n) { return p.then(function (r) { return r || glb(BASE + '../aruku/w_' + n + '.glb'); }); }, Promise.resolve(null)).then(function (r) { if (!r) men = null; return r; }); }
     function glb(u) { return new Promise(function (ok) { new root.GM_THREE.GLTFLoader().load(u, function (g) { var r = {}; g.scene.updateMatrixWorld(true); g.scene.traverse(function (m) { if (m.isMesh) r[m.name] = { g: m.geometry, m: m.matrixWorld.clone() }; }); ok(r); }, null, function () { ok(null); }); }); }
@@ -344,9 +351,16 @@
     }
     // ---- その場の戦い（本人 12-28「そのままだと戦わずに逃げて勉強にならない」）：選ぶ画面は出さない。「たたく」で まわりをたたき、番をしているモンスターに当たると 問題が1つ。答えるたびに体力がへる ----
     //  問題は材料集めと同じ物（opt.toi）。1回目で合うと2、後で合っても1へる。やめたら 何もへらず、相手もそのまま
+    // 地下の段を、押す順番や場所が ずれていても 越えられるように（先に とんで 後から倒す・少し手前で とぶ）：jw＝とぶを押してからの残り時間、ps＝段に当たったまま 押し続けた時間、hp＝天井をほった後、着地したら もう1回とぶ残り時間
+    var jw = 0, ps = 0, hp = 0, lx = 0, lz = 0;
+    function dan(dt) {
+      var q = A.player, go = Math.hypot(A.pad.x, A.pad.y) > 0.15, new1 = A.pad.jump && !jp, still = Math.hypot(q.x - lx, q.z - lz) < 0.6 * dt; lx = q.x; lz = q.z; jw = new1 ? 0.8 : Math.max(0, jw - dt); hp = Math.max(0, hp - dt);
+      if (deep !== 1 || $('.tc-ov')) { jw = ps = hp = 0; return; } if (!go) { ps = 0; return; } if (hp > 0 && q.on) { hp = 0; q.hop(11.2); return; } ps = still && q.on ? ps + dt : 0;
+      if ((jw > 0 || ps > 0.35) && head()) { if (jw > 0 && !new1) hp = 0.8; jw = ps = 0; }
+    }
     var jp = false, rare = 0, sw = 0, swT = 0, swR = null, swM = null, down1 = false, tapped = false;
     function strike(dt) {
-      swT = Math.max(0, swT - dt); var p = A.pad.act, on = p && !down1 || tapped; down1 = p; tapped = false; if (on && deep === 1 && !swT && !$('.tc-ov')) return dig1(); if (deep === 1 && A.pad.jump && !jp && !$('.tc-ov') && Math.hypot(A.pad.x, A.pad.y) > 0.15) head(); jp = A.pad.jump; if (!on || swT > 0 || NK && NK.busy || $('.tc-ov')) return; swT = 0.45; sw = 0.0001; snd('put');
+      swT = Math.max(0, swT - dt); var p = A.pad.act, on = p && !down1 || tapped; down1 = p; tapped = false; if (on && deep === 1 && !swT && !$('.tc-ov')) return dig1(); dan(dt); jp = A.pad.jump; if (!on || swT > 0 || NK && NK.busy || $('.tc-ov')) return; swT = 0.45; sw = 0.0001; snd('put');
       if (!swM) ring(); scene.add(swR);
       var f = !deep && SO && SO.out(A.player) && opt.soto.fight && !(UM && UM.on) ? SO.hit(A.player) : null; if (f) fight(f); else rustle();
     }
@@ -421,11 +435,13 @@
       var ld = NK && NK.near(q); if (ld) { if (!spotT || spotT.k !== 'light') { spotT = { k: 'light', t: '明《あ》かりを つける', i: 'moon', f: function () { NK.shine(); } }; $('.tc-act').innerHTML = I.light + '<span>' + F(spotT.t) + '</span>'; } $('.tc-act').hidden = !!$('.tc-ov'); return; }
       if (UI && out && UI.near(q)) { if (!spotT || spotT.k !== 'umie') { spotT = { k: 'umie', t: '入《はい》る', i: 'home', f: dive2 }; $('.tc-act').innerHTML = I.dome + '<span>' + F(spotT.t) + '</span>'; } $('.tc-act').hidden = !!$('.tc-ov'); return; }
       var um = UM && out && UM.near(q); if (um) { if (!spotT || spotT.k !== um.k) { spotT = { k: um.k, t: '開《あ》ける', i: 'chest', f: function () { shell(um); } }; $('.tc-act').innerHTML = (um.s ? I.kai : I.chest) + '<span>' + F(spotT.t) + '</span>'; } $('.tc-act').hidden = !!$('.tc-ov'); return; }
+      if (SO && out && SO.tabi && SO.tabi(q)) { if (!spotT || spotT.k !== 'tabi') { spotT = { k: 'tabi', t: '話《はな》す', i: 'yomi', f: async function () { var Z = root.Tsuna; if (await ask(Z.says('ie'), [['ok', '思《おも》い出《で》の絵《え》を 見《み》る'], ['l', 'またね']], tabiPic()) === 0 && !dead) Z.picture({ el: el, still: opt.still, say: opt.small }); } }; $('.tc-act').innerHTML = I.yomi + '<span>' + F(spotT.t) + '</span>'; } $('.tc-act').hidden = !!$('.tc-ov'); return; }
       var bx = SO && out && SO.near(q); if (bx) { if (!spotT || spotT.k !== 'x' + bx.k) { spotT = { k: 'x' + bx.k, t: '開《あ》ける', i: 'chest', f: function () { box(bx); } }; $('.tc-act').innerHTML = I.chest + '<span>' + F(spotT.t) + '</span>'; } $('.tc-act').hidden = !!$('.tc-ov'); return; }
       if (UI && UM && UM.on && !UM.close(q)) { if (!spotT || spotT.k !== 'umigo') { spotT = { k: 'umigo', t: '海《うみ》の 家《いえ》へ', i: 'home', f: dive2 }; $('.tc-act').innerHTML = I.dome + '<span>' + F(spotT.t) + '</span>'; } $('.tc-act').hidden = !!$('.tc-ov'); return; }   // 泳いでいる間は いつでも、押せば 海の中の家へ
       var key = best == null ? '' : best + (TM.at(best) ? 'b' : TM.stock() ? 's' : 'n'); if (key === (spotT ? spotT.k : '')) { $('.tc-act').hidden = !spotT || !!$('.tc-ov'); return; }
       spotT = best == null ? null : TM.at(best) ? { t: '話《はな》す', i: 'yomi', f: function () { talk(best); } } : TM.stock() ? { t: 'ここに建《た》てる', i: 'town', f: function () { raise(best); } } : { t: '町《まち》の しるし', i: 'town', f: function () { grown(); } }; if (spotT) spotT.k = key; var a = $('.tc-act'); a.hidden = !spotT; if (spotT) a.innerHTML = I[spotT.i] + '<span>' + F(spotT.t) + '</span>';
     }
+    function tabiPic() { var i = new Image(); i.className = 'tc-face'; i.alt = ''; i.src = new URL('img/tsuna/tabi_ie.webp', document.baseURI).href; return i; }   // 世界のつながりの旅人（見本）
     function dots(n, on, c) { var d = document.createElement('div'); d.className = 'tc-dots'; for (var i = 0; i < n; i++) { var x = document.createElement('i'); if (i < on) x.className = 'on'; if (c) x.style.background = c; d.appendChild(x); } return d; }
     function grown() { var k = TM.step(); return k == null ? ask('町《まち》が いっぱいになった！<br>みんな よろこんでいるよ。', [['ok', 'やった！']]) : ask('問題《もんだい》に正解《せいかい》すると、しるしが たまるよ。<br>あと' + (root.TochiMachi.STEP - k) + 'こで、建物《たてもの》が ふえる！', [['ok', 'わかった']], chain(k)); }
     function chain(k) { var d = document.createElement('div'); d.className = 'tc-two tc-chain'; d.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="#ea4b45" stroke-width="3.500"/></svg>' + I.l; d.appendChild(dots(root.TochiMachi.STEP, k)); d.insertAdjacentHTML('beforeend', I.l + '<b>' + I.town + '</b>'); return d; }
@@ -471,7 +487,7 @@
     async function order(i) {
       var b = TM.at(i), w = b.kind.who, r, l; TM._w = W; var a = TM.ask(i, opt.town.day); if (!a) return msg('今日《きょう》の 注文《ちゅうもん》は おしまい。<br>また 明日《あした》ね。'); a.k = b.kind.k; var gf = opt.town.gift && opt.town.gift(), pic = both(w, a.tot ? plan(a) : fig(a)); if (gf) { var p = prize(gf); p.insertAdjacentHTML('afterbegin', '<span>' + F('お礼《れい》') + '</span>'); pic.appendChild(p); }
       r = await ask(word(a), [['ok', 'いいよ！'], ['l', '今《いま》は やめておく']], pic); if (dead || r) return;
-      if (a.tot && opt.kami) { r = await kami(); if (dead) return; if (r) { a.tot = null; if (r.ok) snd('get'); } }
+      if (a.tot && opt.kami) { r = await kami(); if (dead || r && r.quit) return; if (r) { a.tot = null; if (r.ok) snd('get'); } }
       if (a.tot) { l = a.tot.slice().sort(function (x, y) { return x - y; }); for (var n = 0; ; n++) { r = await ask((n ? '図《ず》を 見《み》て、もう一度《いちど》。<br>' : '') + '材料《ざいりょう》は、<br>全部《ぜんぶ》で 何《なん》こ いるかな？', l.map(function (x) { return ['', x + 'こ', null, 2]; }), n ? big(fig(a)) : plan(a)); if (dead) return; if (l[r] === a.tot[0]) break; snd('tap'); } snd('get'); }
       TM.d.q = a; keepTown(); grp = 'iro'; pick = a.h; tool = 'put'; pal(); marks(); if (A && !inland(A.player.x, A.player.z)) homeward(); msg((a.tot ? 'そのとおり！ ' + a.tot[0] + 'こだね。<br>' : 'ここに 置《お》いてね。<br>') + 'できたら 左《ひだり》の顔《かお》を おそう。', 6000);
     }
