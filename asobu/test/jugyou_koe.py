@@ -7,9 +7,9 @@ D, J, only = sys.argv[1], sys.argv[2], sys.argv[3:]
 T = only.pop(0)[1:] if only and only[0][0] == '@' else ''   # 2本目からは、番号の前に @<授業の番号>（例 @hako）
 ort = Onnxruntime.load_once(filename=glob.glob(D + '/**/libvoicevox_onnxruntime.so*', recursive=True)[0])
 syn = Synthesizer(ort, OpenJtalk(glob.glob(D + '/**/open_jtalk_dic*', recursive=True)[0]))
-# @ido（アイドルの授業）だけ、話す人ごとに声を変える：タイチ＝玄野武宏(11、4.vvm)、アヤメ＝春日部つむぎ(8、0.vvm)、ムギ＝九州そら(16)。どれも「VOICEVOX:名前」の表記が要る
-KOE = {'t': 11, 'a': 8, 'm': 16}
-for f in ['2'] + (['0', '4'] if T == 'ido' else []):
+# @ido（アイドルの授業）だけ、話す人ごとに声を変える：タイチ＝玄野武宏(11、4.vvm)、アヤメ＝中部つるぎ(94、18.vvm)、ムギ＝小夜/SAYO(46、15.vvm)。アイドルの物語（ピアノ）と同じ声にそろえる。どれも「VOICEVOX:名前」の表記が要る
+KOE = {'t': 11, 'a': 94, 'm': 46}; HAYA = {'t': (1.08, 1.05), 'a': (1.08, 1.2), 'm': (.98, 1.15)}   # 速さ・調子
+for f in ['2'] + (['4', '15', '18'] if T == 'ido' else []):
     with VoiceModelFile.open(D + '/%s.vvm' % f) as m: syn.load_voice_model(m)
 # 数と「棒」の調子（アクセント）を、ふつうの話し方に直す。声の部品がまちがえて読む所（はち→わち、へって→えって）も直す
 FIX = [(r"バラ((?:ダケデ|カラ|デ|[ガワノト])?)'(ワ?)(_ス)?", r"バ'ラ\1\2\3"), (r"バラデ'_ス", "バ'ラデ_ス"), (r"(ニ'?)?/?ジュ'ウ([ニゴ])/コ'", lambda m: ('ニ' if m.group(1) else '') + 'ジュウ' + m.group(2) + "'コ"), (r"ニ'ジュ/ウゴコデ_ス'", "ニジュウゴ'コデ_ス"), (r"サンジュウ'/ニ'コ", "サンジュウニ'コ"),
@@ -42,7 +42,7 @@ for no, text, yomi, *who in say:
     q = syn.create_audio_query_from_kana(kana, ID)
     for p in q.accent_phrases:
         if p.pause_mora: p.pause_mora['vowel_length'] = 0.26
-    q.speed_scale = 1.08 if who else 1.0; q.intonation_scale = 1.05; q.volume_scale = 1.35; q.pre_phoneme_length = 0.05; q.post_phoneme_length = 0.12
+    q.speed_scale, q.intonation_scale = HAYA[who[0]] if who else (1.0, 1.05); q.volume_scale = 1.35; q.pre_phoneme_length = 0.05; q.post_phoneme_length = 0.12
     wav = syn.synthesis(q, ID); w = wave.open(io.BytesIO(wav)); a = array.array('h', w.readframes(w.getnframes())); n = w.getframerate() // 10
     lv = [max(map(abs, a[i:i + n])) for i in range(0, len(a), n)]; top = max(lv)
     mouth[no] = {'s': round(len(a) / w.getframerate(), 2), 'm': ''.join('1' if v > top * .3 and (i % 3 != 2) else '0' for i, v in enumerate(lv))}
