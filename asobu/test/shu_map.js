@@ -15,11 +15,31 @@ for (var n = 1; n <= 60; n++) for (var e = 0; e < 7; e += 3) {
   if (n % 6 === 1) t.l.forEach(function (o) { var b = [o.x + 1, o.y + 3], p = G.path([29, 35], b, sol), z = p[p.length - 1]; if (!z || z[0] !== b[0] || z[1] !== b[1] || !G.safe(b[0], b[1])) okn = false; });
 }
 ck('人口は へらない', okp, pop); ck('前に建った建物は 動かない・低くならない', okm); ck('もとのマップ（左31列）は そのまま', okw); ck('街の入口は1か所だけ', oke); ck('街がマップの中に収まる', okr); ck('どの建物の前へも歩いて行けて、敵が出ない', okn); ck('街が無い時は、もとの表のまま', M.extend(F0, M.town(null)) === F0 && M.town({ l: [] }) === null);
-if (!process.argv[2]) { console.log(bad ? 'NG ' + bad : '全部 ok'); process.exit(bad ? 1 : 0); }
+// 車の向き：描く時に、車ごとの向きになっているか（2026-12-30 Astra3：全部の車が最後の車の向きになっていた）。絵の先読み：遠い建物・たてに離れた建物は読まない、まとめて読まない
+async function kuruma() {
+  var keepP = global.performance, got = [], now = 1000, pos = [40, 36], LS = {}; global.localStorage = { getItem: function (k) { return LS[k] || null; }, setItem: function (k, v) { LS[k] = v; } };
+  Object.defineProperty(global, 'performance', { configurable: true, value: { now: function () { return now; } } }); global.fetch = function () { return Promise.resolve({ json: function () { return JSON.parse(fs.readFileSync(__dirname + '/../img/shumap/a.json')); } }); };
+  global.Image = function () { var t = this; Object.defineProperty(t, 'src', { set: function (u) { t.u = u; got.push(u); setTimeout(function () { t.onload(); }, 0); } }); }; var wait = function () { return new Promise(function (ok) { setTimeout(ok, 5); }); };
+  new Function('window', 'module', fs.readFileSync(__dirname + '/../js/shu_map.js', 'utf8'))(global, undefined);   // 画面用として読む
+  var S = global.ShuMap.make({ hero: function () { return pos; }, still: function () { return false; }, face: function () { return null; }, faces: function () { return []; }, people: ['a.webp'], daiku: 'a.webp', tree: function () { } }), big = 0, far = 0, ng = 0, all = 0, two = 0, i; await wait(); S.set(reply(49, 3));
+  var town = function () { return got.filter(function (u) { return /shumap/.test(u) && !/car|road|dash|akari/.test(u); }); };
+  pos = [22, 8]; for (i = 0; i < 20; i++) { now += 200; S.extras(); } far = town().length; pos = [30, 35]; for (i = 0; i < 40; i++) { var g0 = town().length; now += 200; S.extras(); big = Math.max(big, town().length - g0); }
+  ck('絵の先読みは1軒ずつ、たてに遠い時は読まない', far === 0 && big === 2, [far, big, town().length]);
+  pos = [40, 36]; for (i = 0; i < 6; i++) { now += 90; S.extras(); await wait(); }
+  for (i = 0; i < 400; i++) {
+    if (i < 200) await wait();   // 車の絵が届くのを待つ
+    now += 90; var A = S.extras().filter(function (o) { return o.size === 2 && o.draw; }); now += 20; var B = S.extras().filter(function (o) { return o.size === 2 && o.draw; }), kinds = {};
+    A.forEach(function (o, j) { var q = B[j], dx = q.x - o.x, dy = q.y - o.y, im = null, fl = false; if (Math.abs(dx) + Math.abs(dy) < 1e-6 || Math.abs(dx) > 1e-6 && Math.abs(dy) > 1e-6) return; o.draw({ save: function () { }, restore: function () { }, translate: function () { }, fillRect: function () { }, scale: function () { fl = true; }, drawImage: function (m) { im = m.u; } }, 0, 0, 40); if (!im) return;
+      var w = Math.abs(dx) > 1e-6 ? (dx > 0 ? 'R' : 'L') : dy > 0 ? 'D' : 'U', v = /carv/.test(im) ? 'D' : /carb/.test(im) ? 'U' : fl ? 'R' : 'L'; kinds[w] = 1; all++; if (w !== v) ng++; }); if (Object.keys(kinds).length > 1) two++;
+  }
+  ck('車は 1台ずつ、進む向きを向く', !ng && all > 500 && two > 50, [ng, all, two]); Object.defineProperty(global, 'performance', { configurable: true, value: keepP }); delete global.Image; delete global.localStorage;
+}
+var K = kuruma();
+if (!process.argv[2]) return K.then(function () { console.log(bad ? 'NG ' + bad : '全部 ok'); process.exit(bad ? 1 : 0); });
 var pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2]), OUT = process.argv[3] || '/tmp/shu_map', MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.css': 'text/css', '.mp3': 'audio/mpeg' }; fs.mkdirSync(OUT, { recursive: true });
 var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, function (e, b) { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });
 (async function () {
-  await new Promise(function (ok) { srv.listen(0, ok); }); var url = 'http://127.0.0.1:' + srv.address().port + '/asobu/', br = await pw.chromium.launch();
+  await K; await new Promise(function (ok) { srv.listen(0, ok); }); var url = 'http://127.0.0.1:' + srv.address().port + '/asobu/', br = await pw.chromium.launch();
   async function one(z, n) {
     var w = +z.split('x')[0], h = +z.split('x')[1], cx = await br.newContext({ viewport: { width: w, height: h }, hasTouch: true }), p = await cx.newPage(), id = z + '_' + n + '軒', T = function (f, a) { return p.evaluate(f, a); }, no = 0; p.setDefaultTimeout(20000); await require('./plan.js')(p).catch(function () { }); await require('./play.js')(p, null);
     p.on('pageerror', function (e) { bad++; console.log('ERR', id, e.message); }); p.on('response', function (r) { if (r.status() >= 400 && /shumap/.test(r.url())) { bad++; console.log('NG 絵が無い', r.url()); } });
