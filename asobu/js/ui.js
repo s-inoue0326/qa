@@ -105,7 +105,7 @@
   function kidArt(id, st, foe) { var k = function (p) { return kidPic(id, st, p); }; return { wild: k(foe ? 'foe' : 'idle'), smile: k('idle'), attack: k('attack'), joy: k('joy'), hit: k('hit'), ko: k('ko'), lay: 1, wd: 1, st: st }; }
   function scenery(k) { return 'img/bg/' + (k || ART.bg.title) + '.webp'; }   // 背景の絵。どのマスでどれを使うかは art.json の bg
   function load(list) { return Promise.all(list.map(function (u) { return shots[u] || (shots[u] = new Promise(function (ok) { var i = new Image(); i.onload = i.onerror = function () { (i.decode ? i.decode() : Promise.resolve()).then(ok, ok); }; i.src = u; shots[u + '#'] = i; })); })); }
-  function unit(cls, a, style) { return '<div class="u idle ' + cls + (a.flip ? ' flip' : '') + (a.lay ? ' lay' : '') + (a.wd ? ' wd' : '') + '" style="' + style + '"><div class="in' + (a.body ? ' bd" style="--ox:' + (3.1 + a.body[0] * 93.8) + '%;--oy:' + a.body[1] * 100 + '%;--tx:' + (46.9 - a.body[0] * 93.8) + '%;--z:' + a.body[3] : '') + '">' + (cls === 'friend' && window.Nobi ? Nobi.back(s.hero.lv) : '') + ['idle', 'attack', 'hit', 'joy', 'out', 'guard', 'dodge'].filter(function (k) { return a[k]; }).map(function (k) { return '<img data-p="' + k + '" class="' + (k === 'idle' ? 'on' : '') + '" src="' + a[k] + '" alt="">'; }).join('') + (a.hk && window.Yasu ? Yasu.glow(a.hk) : '') + (cls === 'friend' && window.Nobi ? Nobi.front(s.hero.lv) : '') + '</div></div>'; }
+  function unit(cls, a, style) { return '<div class="u idle ' + cls + (a.flip ? ' flip' : '') + (a.lay ? ' lay' : '') + (a.wd ? ' wd' : '') + '" style="' + style + '"><div class="in' + (a.body ? ' bd" style="--ox:' + (3.1 + a.body[0] * 93.8) + '%;--oy:' + a.body[1] * 100 + '%;--tx:' + (46.9 - a.body[0] * 93.8) + '%;--z:' + a.body[3] : '') + '">' + (cls === 'friend' && window.Nobi ? Nobi.back(s.hero.lv, C.mon(s.friend).type) : '') + ['idle', 'attack', 'hit', 'joy', 'out', 'guard', 'dodge'].filter(function (k) { return a[k]; }).map(function (k) { return '<img data-p="' + k + '" class="' + (k === 'idle' ? 'on' : '') + '" src="' + a[k] + '" alt="">'; }).join('') + (a.hk && window.Yasu ? Yasu.glow(a.hk) : '') + (cls === 'friend' && window.Nobi ? Nobi.front(s.hero.lv, C.mon(s.friend).type, a.idle, a.flip) : '') + '</div></div>'; }
   function pose(u, p) { var im = $$('img', u), h = im.filter(function (i) { return i.dataset.p === p; })[0]; if (h) im.forEach(function (i) { i.classList.toggle('on', i === h); }); return !!h; }   // その動きの絵が無ければ何もしない
 
   // ---- 話・たずねる箱 ----
@@ -1367,7 +1367,7 @@
         else if (m.kind === 'magic') await magic(who, 'li', tier(m));
         else { await lunge(u, dx, 260); slash('enemy', big); for (var z = 1; z < hits; z++) { await T.wait(110); slash('enemy', z % 2); Sound.play('hit'); } }
         var tmh = e[3] === 'tame'; if (tmh) { U.hero.classList.remove('tmd'); big = true; T.anim(ar, [{ filter: 'brightness(1)' }, { filter: 'brightness(1.5)', offset: 0.25 }, { filter: 'brightness(1)' }], 450); }   // ためた力が当たった手ごたえ
-        var rt = rate(m.type, type); if (rt === 1 && !m.type && m.kind !== 'magic' && who === 'hero' && B.hero.s.wt && R.beats[B.hero.s.wt] === type) rt = 2; Sound.play(big ? 'big' : 'hit'); shake('enemy', big); if (who === 'friend' && window.Nobi) Nobi.burst(ar, f, s.hero.lv); num('enemy', e[2], (rt > 1 ? 'up' : rt < 1 ? 'dn' : '') + (tmh ? ' tmn' : ''), tmh ? 'ためた力！' : rt > 1 ? '効果ばつぐん！' : rt < 1 ? '効果いまひとつ' : ''); foeHp = Math.max(B.lamp && B.lamp.ok < B.lamp.need ? 1 : 0, foeHp - e[2]); $('.bar i', P.enemy).style.width = Math.max(0, foeHp / B.enemy.s.hp * 100) + '%';
+        var rt = rate(m.type, type); if (rt === 1 && !m.type && m.kind !== 'magic' && who === 'hero' && B.hero.s.wt && R.beats[B.hero.s.wt] === type) rt = 2; Sound.play(big ? 'big' : 'hit'); shake('enemy', big); num('enemy', e[2], (rt > 1 ? 'up' : rt < 1 ? 'dn' : '') + (tmh ? ' tmn' : ''), tmh ? 'ためた力！' : rt > 1 ? '効果ばつぐん！' : rt < 1 ? '効果いまひとつ' : ''); foeHp = Math.max(B.lamp && B.lamp.ok < B.lamp.need ? 1 : 0, foeHp - e[2]); $('.bar i', P.enemy).style.width = Math.max(0, foeHp / B.enemy.s.hp * 100) + '%';
         await T.wait(170); if (!m.type && m.kind !== 'magic') home(u, dx); await T.wait(170); pose(u, 'idle');
       }
     }
@@ -1878,15 +1878,15 @@
   }
   // レベルが上がった時の絵（js/nobi.js）。10ごとは仲間のかざりが増え、ほかは「前は4回→今は3回」。ボタンは始めから出ているので、すぐ閉じられる
   async function nobi(lv0) {
-    var lv = s.hero.lv, N = window.Nobi, v = s.nobi = s.nobi || { t: 0, g: 0 }, w = N.part(N.ten(lv)), big = w && N.ten(lv) > v.t, F = friendArt(s.friend), fl = F.flip, snd = function (k) { Sound.play(k); }, h, d, o, p, say = 'レベル' + lv + 'に なったよ！', q;
+    var lv = s.hero.lv, N = window.Nobi, v = s.nobi = s.nobi || { t: 0, g: 0 }, i = N.at(lv), big = i > v.t, F = friendArt(s.friend), t = C.mon(s.friend).type, snd = function (k) { Sound.play(k); }, bg = scenery(bgOf(Math.min(s.clear, A.nodes.length - 1))), h, d, o, b, p, q, say = 'レベル' + lv + 'に なったよ！';
     if (big) {
-      var g = Object.keys(C.gotInit(s)).length, n = v.t ? g - v.g : g, pn = C.nameOf(s, s.friend), al = w.p === 9; v.t = N.ten(lv); v.g = g; save(); say += pn + (w.k ? 'の かざりが、' + w.full + 'に かわったよ！' : 'に、' + w.full + 'が ついたよ！') + (al ? '9つ ぜんぶ そろった！' + N.say(lv) : '');
-      h = N.show(lv, '<img class="' + (fl ? 'flip' : '') + '" src="' + F.joy + '" alt="">', '<div class="nbk">' + (al ? '<div class="nbc">9つ そろった！</div>' : esc(pn) + (w.k ? 'のかざりが「<b>' + w.full + '</b>」にかわった！' : 'に「<b>' + w.full + '</b>」がついた！')) + '</div>' + (al ? N.ahead(lv) : n > 0 ? '<div class="sub">できるようになったことが、' + n + '個ふえたよ。</div>' : ''));
+      var g = Object.keys(C.gotInit(s)).length, n = v.t ? g - v.g : g, w = N.word(N.part(i), t); v.t = i; v.g = g; save(); say += w;
+      b = { lv: lv, t: t, a: F.idle, joy: F.joy || F.idle, flip: F.flip, bg: bg, rest: '<div class="nbk">' + w + '</div>' + (n > 0 ? '<div class="sub">できるようになったことが、' + n + '個ふえたよ。</div>' : '') + N.ahead(lv, t) }; h = N.show(b);
     } else {
-      d = N.diff(C, GameRules, R, s, lv0); if (d) { var fa = foeArt(d.id), me = d.who === 'hero' ? heroArt() : F; o = { d: d, lv: lv, a: me.idle, at: me.attack, flip: d.who !== 'hero' && fl, f: fa.wild || fa.idle, fk: fa.ko, bg: scenery(bgOf(Math.min(s.clear, A.nodes.length - 1))), fn: esc(C.nameOf(s, d.id)) }; say += 'まえは' + d.a + 'かい。いまは' + d.b + 'かいで たおせるよ！'; }
-      say += N.say(lv); h = (o ? N.vs(o) : '<div class="nbs few">' + N.wrap(lv, '<img class="' + (fl ? 'flip' : '') + '" src="' + F.joy + '" alt="">') + '</div>') + N.ahead(lv);
+      d = N.diff(C, GameRules, R, s, lv0); if (d) { var fa = foeArt(d.id), me = d.who === 'hero' ? heroArt() : F; o = { d: d, lv: lv, t: t, a: me.idle, at: me.attack, flip: d.who !== 'hero' && F.flip, f: fa.wild || fa.idle, fk: fa.ko, bg: bg, fn: esc(C.nameOf(s, d.id)) }; say += 'まえは' + d.a + 'かい。いまは' + d.b + 'かいで たおせるよ！'; }
+      say += N.say(lv, t); h = (o ? N.vs(o) : '<div class="nbs" style="background-image:url(' + bg + ')">' + N.wrap(lv, t, F.idle, F.flip) + '</div>') + N.ahead(lv, t);
     }
-    await load([F.idle, F.attack, F.joy].concat(o ? [o.a, o.at, o.f, o.fk] : []).filter(Boolean)); p = ask('<b>レベル ' + lv + 'になった！</b>' + h, ['やったー！'], 'nbo'); q = $('.nbo', document); if (Yomi.ok() && (s.small || Yomi.auto)) Yomi.say(say); if (big) N.come(q, lv, snd, F.attack); else if (o) N.play(q, o, snd); await p;
+    await load([F.idle, F.attack, F.joy, N.src(t)].concat(o ? [o.a, o.at, o.f, o.fk] : []).filter(Boolean)); p = ask('<b>レベル ' + lv + 'になった！</b>' + h, ['やったー！'], 'nbo'); q = $('.nbo', document); if (Yomi.ok() && (s.small || Yomi.auto)) Yomi.say(say); if (big) N.come(q, b, snd); else if (o) N.play(q, o, snd); await p;
   }
   // もっていく わざを えらぶ（4つまで）。きほんの技は いつも使える
   function moves(who, back, od, nw) {   // nw＝今おぼえた技のid。上に出して NEW を付ける。主人公の技は「ステータス」、仲間の技は「仲間」から開く。2人の切りかえは、技をおぼえた時だけ出す
