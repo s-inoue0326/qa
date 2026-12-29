@@ -1,5 +1,6 @@
 // PLAYWRIGHT=… node asobu/test/cave_atk.js <qaフォルダ> <写真の出力先> … ダンジョンで、となりの敵への攻撃が、どの向き・どの押し方でも当たるか（2026-12-28「モンスターに攻撃できない」の点検）。
 // 5歳の設定とふつうの設定で、攻撃ボタン・敵をさわる・スティックを敵の方へ倒したまま・ひとやすみの後・開き直した後を試す。「当たる」＝敵のHPが減る・倒れる・問題が出る、のどれか
+require('./wakaru.js');
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/asobu_atk', bad = 0; fs.mkdirSync(OUT, { recursive: true });
 var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg', '.css': 'text/css' };
 var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, function (e, b) { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });

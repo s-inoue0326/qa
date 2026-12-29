@@ -1,5 +1,6 @@
 // 答えを選ぶボタンが出る所を ぜんぶ並べて、字がボタンからはみ出さないかを測る（4けた・5けた・長い言葉 × 画面の大きさ × 字の幅が広い端末）。test/kotae.js の広い版
 //   PLAYWRIGHT=… node asobu/test/kotae_zenbu.js <qaフォルダ> <出力先>   SIZES=1080x810,… SHOT=1 で全部の写真
+require('./wakaru.js');
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright'), http = require('http'), fs = require('fs'), path = require('path'), R = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/kotae_zenbu'; fs.mkdirSync(OUT, { recursive: true });
 const sv = http.createServer((q, r) => { r.writeHead(200, { 'Content-Type': 'text/html' }); r.end(''); }).listen(0);
 const A = { 'ことば6': ['4つの辺が 同じで 角が直角の 四角形は？', ['せいほうけい', 'ちょっかくだ', 'さんかっけい', 'へいこうしへ']], '4けた': ['497 × 7 は？', ['3479', '3437', '3467', '2879']], '5けた': ['4978 × 7 は？', ['34846', '34146', '34816', '28846']], '3択4けた': ['497 × 7 は？', ['3479', '3437', '3467']], '3択5けた': ['4978 × 7 は？', ['34846', '34146', '34816']], 'ことば7': ['4つの角が みんな直角の 四角形は？', ['ちょうほうけい', 'せいさんかくけい', 'へいこうしへん', 'だいけい']], 'ことば8': ['向かい合う辺が 平行な 四角形は？', ['へいこうしへんけい', 'にとうへんさんかく', 'ちょうほうけい', 'ひしがた']] };

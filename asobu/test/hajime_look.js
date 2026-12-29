@@ -1,5 +1,6 @@
 // はじめの画面の大きいボタン（lead()）。 node asobu/test/hajime_look.js ルート [絵の出力先]
 // はじめて＝あそぶ、宿題なし＝宿題を食べさせる、届いた日＝宿題を始める、やりかけ＝宿題の続き、小さい子＝あそぶ
+require('./wakaru.js');
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), R = path.resolve(process.argv[2] || '.'), OUT = process.argv[3], bad = 0;
 var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp' }, d = new Date(), D = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2), ID = 'p' + D.slice(2).replace(/-/g, '') + 'k';
 var PK = { v: 1, packs: [{ id: ID, d: D, g: 2, t: 'たし算', q: Array.from({ length: 9 }, function (_, i) { return [(i + 1) + ' ＋ 1 は？', String(i + 2), String(i + 4), String(i + 5), (i + 1) + ' ＋ 1 ＝ ' + (i + 2)]; }) }] };

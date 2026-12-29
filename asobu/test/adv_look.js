@@ -1,4 +1,5 @@
 // 5・6さい の冒険の点検：はじめて／小さい子の入口からの引っこし→戦い（数える・かたち・ことば だけが出る）→勝つ。PLAYWRIGHT=… node asobu/test/adv_look.js <qaフォルダ> <出力先> [360x640 など]
+require('./wakaru.js');
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/asobu_adv', bad = 0;
 var SIZE = process.argv[4] ? [process.argv[4]] : ['360x640', '810x1010', '1080x810', '1080x650', '1080x560', '667x375'], MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg' };
 fs.mkdirSync(OUT, { recursive: true });

@@ -1,5 +1,6 @@
 // 撮ったらすぐ遊べるか：カメラの自動撮影（作り物の映像）→ 何ページも → 読み終わる前にゲーム → 読めた紙から順に出る → おしまい。だめな紙・通信切れ・開き直し・小さい子も。
 // PLAYWRIGHT=… node asobu/test/yomu_play.js <qaフォルダ> [写真の出力先]　（中継は作り物。本物の中継との通しは、手元の t.js）
+require('./wakaru.js');
 var fs = require('fs'), path = require('path'), http = require('http'), cp = require('child_process'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3], bad = 0, TMP = fs.mkdtempSync('/tmp/yomu'); if (OUT) fs.mkdirSync(OUT, { recursive: true });
 var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg' }, WS = [];
 function is(k, a, b) { var ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) bad++; console.log(ok ? 'ok' : 'NG', k, ok ? '' : JSON.stringify(a) + ' ≠ ' + JSON.stringify(b)); }

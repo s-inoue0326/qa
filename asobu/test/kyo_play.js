@@ -1,5 +1,6 @@
 // みんなでバトルの通し：iPad を N台ならべて、地図の「みんなで」から勝つまで。中継は 遊び部屋.gs をそのまま動かす
 // GS=遊び部屋.gs の場所 PLAYWRIGHT=… node asobu/test/kyo_play.js <qaフォルダ> <出力先> <台数> <rtc|relay> [leave|reload|both|small|wrong|old|again|pack|night|nightl|kami|solo|wait]  SIZES=820x1180,1180x820,390x844
+require('./wakaru.js');
 var fs = require('fs'), path = require('path'), http = require('http'), vm = require('vm'), pw = require(process.env.PLAYWRIGHT || 'playwright'), A = process.argv, ROOT = path.resolve(A[2] || '.'), OUT = A[3] || '/tmp/asobu_kyo', N = +A[4] || 2, MODE = A[5] || 'rtc', DO = A[6] || '', bad = 0, NEW = false, SZ = (process.env.SIZES || '1080x810').split(',');
 fs.mkdirSync(OUT, { recursive: true }); var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.css': 'text/css', '.mp3': 'audio/mpeg' };
 var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, function (e, b) { if (e) { r.writeHead(404); return r.end(); } if (/OLDV/.test(q.headers['user-agent']) && !NEW && /asobu\/(index\.html|js\/ui\.js)$/.test(f)) b = String(b).replace(/\?v=(\d+)/g, function (_, n) { return '?v=' + (n - 1); });   // old：この端末だけ、1つ前の版

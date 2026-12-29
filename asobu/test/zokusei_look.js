@@ -1,5 +1,6 @@
 // 属性の画面の点検：相性の図・技のボタン・持ち物・技の見た目を写す。PLAYWRIGHT=… node asobu/test/zokusei_look.js <qaフォルダ> <出力先>。SIZES=412x780,… で大きさを選べる
 // 足した属性の子の絵がまだ無くても見られるように、点検の間だけ、前からいる子の属性を替えて出す
+require('./wakaru.js');
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/asobu_zokusei', bad = 0;
 fs.mkdirSync(OUT, { recursive: true }); var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp' };
 var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, function (e, b) { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });

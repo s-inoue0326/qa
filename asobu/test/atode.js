@@ -1,5 +1,6 @@
 // 後回し（先生に きく）。 PLAYWRIGHT=… node asobu/test/atode.js <qaフォルダ> [写真の出力先]
 // 紙の問題を2回まちがえる → 後回し → 次の問題 → 戦いの後か、町の知恵の先生の授業 → その問題をもう一度。1まとまりに1回だけ・残りの数は減らない・出す順は最後、も見る
+require('./wakaru.js');
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), Rules = require('../js/engine.js'), Core = require('../js/core.js'), Ky = require('../js/kyouka.js'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3], bad = 0; if (OUT) fs.mkdirSync(OUT, { recursive: true });
 function is(k, a, b) { if (JSON.stringify(a) !== JSON.stringify(b)) { bad++; console.log('NG', k, JSON.stringify(a) + ' ≠ ' + JSON.stringify(b)); } else console.log('ok', k); }
 var day = function (t) { return new Date(t + 9 * 36e5).toISOString().slice(0, 10); }, D = day(Date.now()), D2 = day(Date.now() + 864e5), N = [[147, 83], [126, 64], [158, 72], [139, 57]];

@@ -1,4 +1,5 @@
 // ごはん・おなか・なかよしのハート・連携わざを、本物の画面で通して写真に撮る。PLAYWRIGHT=… node asobu/test/gohan_look.js <qaフォルダ> <出力先> [810x1010 など]
+require('./wakaru.js');
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/asobu_gohan', bad = 0;
 var SIZE = process.argv[4] ? process.argv[4].split(',') : ['360x640', '667x375', '810x1010', '1080x750'], MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png' };
 fs.mkdirSync(OUT, { recursive: true });
