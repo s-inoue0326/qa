@@ -40,7 +40,7 @@
     });
     pad.addEventListener('pointermove', function (e) {
       if (G) return pinch(e); var u = cur[e.pointerId]; if (!u) return; e.preventDefault(); u.at = [e.clientX, e.clientY]; if (two(u)) return; if (u.k === 'pen') pen = Date.now(); var c = e.getCoalescedEvents ? e.getCoalescedEvents() : []; (c.length ? c : [e]).forEach(function (v) { var p = at(v), z = u.l[u.l.length - 1]; if (Math.hypot(p[0] - z[0], p[1] - z[1]) > 2 / eye().z) u.l.push(p); }); if (u.e) { move(u); if (!u.palm && span(u) > 6) wipe(u); } else u.p.setAttribute('d', path(u.l));
-      if (span(u) <= 16) return; if (u.palm && !u.wide) { u.palm = 0; u.p.style.display = ''; } if (!u.palm) Object.keys(cur).forEach(function (k) { if (cur[k] !== u && span(cur[k]) < 12) palm(cur[k]); });   // 1本が動いている間、じっとしている物は手のひら。動き出したら、書いている指にもどす
+      if (span(u) > 12 && !(u.mate && far(u.mate) > 5) && root.MemoYubi) MemoYubi.fade(true); if (span(u) <= 16) return; if (u.palm && !u.wide) { u.palm = 0; u.p.style.display = ''; } if (!u.palm) Object.keys(cur).forEach(function (k) { if (cur[k] !== u && span(cur[k]) < 12) palm(cur[k]); });   // 1本が動いている間、じっとしている物は手のひら。動き出したら、書いている指にもどす
     });
     // 「はなした」は、紙の外や システムの操作で届かないことがあるので、画面全体と いくつもの合図で聞く
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (k) { root.addEventListener(k, function (e) { stop(e.pointerId, null, k !== 'pointerup'); }, true); });

@@ -45,7 +45,7 @@
     // ---- 漢字 ---- 復習の日が来た字 → 今日の新しい字（1日 V.fresh 字まで）の順。無ければ null。前の学年の字は、書いたことのある物だけ
     F.kanji = function (s, J, day, last) {
       var K = s.hero.kan = s.hero.kan || {}, t = no(day), o = F.box(s, day), g = C.kGrade(s), l = Object.keys(J), due = l.filter(function (k) { return K[k] && K[k].b < W.length - 1 && K[k].due <= t && (K[k].day !== day || (K[k].k || 0) < V.same); }).sort(function (a, b) { return K[a].b - K[b].b || K[a].due - K[b].due; }), near = due.filter(function (k) { return k !== last; });
-      if (near.length) return J[near[0]]; if (o.nw < V.fresh) { var nw = l.filter(function (k) { return J[k].g === g; }).slice(s.grade.from || 0).concat(l.filter(function (k) { return J[k].g === g; })).filter(function (k) { return !K[k]; })[0] || V.next && l.filter(function (k) { return J[k].g > g && !K[k]; }).sort(function (a, b) { return J[a].g - J[b].g; })[0]; if (nw) return J[nw]; }
+      if (near.length) return J[near[0]]; if (o.nw < V.fresh) { var nw = l.filter(function (k) { return J[k].g === g; }).slice(s.grade.from || 0).concat(l.filter(function (k) { return J[k].g === g; })).filter(function (k) { return !K[k]; })[0] || l.filter(function (k) { return J[k].g > g && (V.next || J[k].g <= (s.pack && s.pack.g || 0)) && !K[k]; }).sort(function (a, b) { return J[a].g - J[b].g; })[0]; if (nw) return J[nw]; }
       return due.length ? J[due[0]] : null;
     };
     // 出すことのある ひらがな。基本の45字＋単語に出る字（ぎ・ぶ・っ・ゃ など）

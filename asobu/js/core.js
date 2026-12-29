@@ -54,6 +54,8 @@
     // たまごから生まれる子（rules.json の egg.list）。しんかすると つよくなり、合体できる
     C.isKid = function (id) { return !!G.find(R.egg.list, id); };
     C.isPet = function (id) { return !!G.find(A.starters, id); };                                     // はじめの仲間（town.json の starters）
+    // もらえる子（rules.json の egg.list の gift）：たまごからも草むらからも出ない。その事をした時（gift の言葉。'shin'＝新幹線に乗った）に、1回だけ仲間になる。仲間になった子の id か ''
+    C.morau = function (s, k) { var x = R.egg.list.filter(function (e) { return e.gift === k; })[0]; if (!x || s.friends.indexOf(x.id) >= 0) return ''; s.friends.push(x.id); s.met[x.id] = 1; news(s, 'gift', x.id); return x.id; };
     C.evolves = function (id) { return C.isKid(id) || C.isPet(id); };                                 // 2回進化する子。決まり（問題数・日数・強さ）は、たまごの子と同じ
     C.stage = function (s, id) { return C.evolves(id) ? T.stage(s.hero, id) : 0; };                  // 姿 1〜3。進化しない子は 0
     C.fuseKid = function (s, id) { return C.isKid(id) && !!G.find(R.fuse.list, id) && T.fuseKid(s.hero, id); };                   // 合体できる姿か
@@ -69,6 +71,12 @@
     C.friendStats = function (s, id) { return G.stats(R, 'friend', T.eff(s.hero), { role: mon(id).role, stage: C.evolves(id) ? T.evoStat(s.hero, id) : 0, st: mon(id).st }); };   // 仲間は主人公と同じLv（経験値がいつも同じだけ入るため）
     C.wilds = function (s) { return W.locals(C.chap(s), C.foeIdx(s, 0)).map(mon); };   // いまの島の ふつうの子（画面の飾りなどに使う）
     // 宿題の戦いの相手・ダンジョンの顔ぶれ。くじで選ばず、外の出会いと同じ決まり（同じ子を続けない・旅の子も来る）
+    // 道に立っている子（たおした後も、その場に残って話す）。1章目は town.json の決まった順、2章からは その章の子に入れかわる。道の手前から弱い順で、同じ子は2か所に立たない
+    C.stand = function (s, n, i) {
+      var f = A.nodes[n].foes, d = n >= s.clear && s.run && s.run[n]; if (d && d.foes && d.foes[i]) return d.foes[i];   // 連戦の途中は、書きとめた並び（前の版で始めた時も、見える相手と戦う相手が同じ）
+      if (!s.hero.won || n >= s.clear || f.length < 2) return f[i];
+      var l = W.locals(C.chap(s), 3), k = i, all = 0; A.nodes.forEach(function (x, j) { if (x.kind !== 'battle') return; if (j < n) k += x.foes.length; all += x.foes.length; }); return l[Math.floor(k * l.length / all)] || f[i];
+    };
     C.huntFoe = function (s, rand) { var id, i = 0; do id = W.usual(s, { c: C.chap(s), i: C.foeIdx(s, 0) }, rand); while (id === s.friend && ++i < 9); return id; };
     C.caveFoes = function (s, rand) { var q = JSON.parse(JSON.stringify(s)), l = [], i, id; for (i = 0; i < 40 && l.length < 12; i++) { id = W.usual(q, { c: C.chap(q), i: C.foeIdx(q, 0) }, rand); if (l.indexOf(id) < 0 && 'BX'.indexOf(mon(id).tier) < 0) l.push(id); } return l; };
     C.legend = function (s) { return W.legend(s); };                 // いまの伝説の子 {id,won,have,need,unlocked,open}。open のとき C.startBattle(s, 0, id, true) で いどめる（その前に C.heal(s)）

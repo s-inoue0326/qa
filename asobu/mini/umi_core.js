@@ -34,7 +34,7 @@
       pal: ['', '#8fb0cf', '#a5c4de', '#94b5d2', '#6e8db0', '#40588a', '#384f7e', '#6f8fc0'], sea: ['#1c3f7a', '#0b1c46'], fog: [14, 46], light: 2.3 }
   ];
   var X0 = -26, X1 = 26, Y1 = 13, Z1 = 12, TOP = 8.4;   // TOP＝足もとが 上がれる高さ（天井の見えない所）
-  function need(small) { return small ? 3 : 5; }
+  function need() { return 5; }
 
   function geo(c) {
     var P = c.path, S = [], L = 0, i; for (i = 0; i < P.length - 1; i++) { var dx = P[i + 1][0] - P[i][0], dz = P[i + 1][1] - P[i][1], l = Math.hypot(dx, dz); S.push({ x: P[i][0], z: P[i][1], dx: dx / l, dz: dz / l, l: l, u: L }); L += l; }
