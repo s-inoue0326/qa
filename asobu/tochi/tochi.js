@@ -159,8 +159,8 @@
     async function kami() { var b = W.rest(), r = await opt.kami({ stop: 'もどる' }); if (dead || !r) return null; if (r.quit) return r; if (opt.pool) RULE.pool = opt.pool(W.used()); marks(); return { ok: r.ok, n: Math.max(0, W.rest() - b) }; }
     // 材料を集める：問題を1つ解くごとに ブロックが per こ ふえる（1回目で合った時）。出す問題は ui.js の zaiPop（小学生は紙、5歳はゲームの問題）
     // 返す物＝{ ok, n: ふえた数 }。やめた・紙が無い時は null（紙が無い時は、撮る所へ案内する）
-    async function toi(B) {                                                     // B＝戦いの記録（たまごの出やすさに使う。ui.js が書きこむ）
-      var b = W.rest(), r = await opt.toi(B); if (dead || !r) return null;
+    async function toi(B, f) {                                                     // B＝戦いの記録（たまごの出やすさに使う。ui.js が書きこむ）
+      var b = W.rest(), r = await (f || opt.toi)(B); if (dead || !r) return null;
       if (r.photo) { if (!await ask('問題《もんだい》の 紙《かみ》が 無《な》いよ。<br>宿題《しゅくだい》の 紙《かみ》を 撮《と》ると、<br>材料《ざいりょう》を 集《あつ》められるよ。', [['cam', '紙《かみ》を 撮《と》る'], ['l', 'あとで']]) && !dead) { flush(); opt.toru(); } return null; }
       if (opt.pool) RULE.pool = opt.pool(W.used()); marks(); return { ok: r.ok, n: Math.max(0, W.rest() - b) };
     }
@@ -389,7 +389,7 @@
     var gem3s = {};
     async function gem3(g) {                                                      // 光る物：問題を1つ解くと 取れる。やめたら そのまま（途中から続けられる）
       if (busy) return; busy = true; var t = YK, key = t.land.id + g.i, p = g.at; try {
-        V.flash(p[0], p[1], p[2], '#ffe46b'); snd('hit'); await wait(opt.still ? 60 : 300); if (dead) return; var B = gem3s[key] = gem3s[key] || {}, r = await (opt.chiri && root.TochiChiri && root.TochiChiri.L[t.land.id] ? opt.chiri(B, t.land.id) : toi(B)); if (dead || !A || !r || YK !== t) return; if (t.ore.indexOf(g) < 0) return; var fin = function () { t.take(g); opt.tabi.d[t.land.id] = t.save(); return opt.tabi.d; }, m = opt.tabi.take(B, t.land.ore, t.land.per, fin) || { k: t.land.ore, n: t.land.per }; if (t.ore.indexOf(g) >= 0) fin();   /* 材料と「取った」を 1回の保存に まとめる（片方だけ残ると、同じ物が もう一度出る）。fin は、材料が入った後に呼ばれる */
+        V.flash(p[0], p[1], p[2], '#ffe46b'); snd('hit'); await wait(opt.still ? 60 : 300); if (dead) return; var B = gem3s[key] = gem3s[key] || {}, r = await toi(B, opt.chiri && root.TochiChiri && root.TochiChiri.L[t.land.id] ? function (b) { return opt.chiri(b, t.land.id); } : null); if (dead || !A || !r || YK !== t) return; if (t.ore.indexOf(g) < 0) return; var fin = function () { t.take(g); opt.tabi.d[t.land.id] = t.save(); return opt.tabi.d; }, m = opt.tabi.take(B, t.land.ore, t.land.per, fin) || { k: t.land.ore, n: t.land.per }; if (t.ore.indexOf(g) >= 0) fin();   /* 材料と「取った」を 1回の保存に まとめる（片方だけ残ると、同じ物が もう一度出る）。fin は、材料が入った後に呼ばれる */
          store(true); delete gem3s[key]; V.puff(p[0], p[1], p[2], t.land.iro || '#7fe9ff', 14); snd('win');
         if (t.land.onOre) try { t.land.onOre(t.ctx, p); } catch (e) { console.error(e); } if (mate) mate.joy = 2; await mote(m, r.n, t.land, seen3(p[0] - 15.5, p[1] - C.BASE + 1, p[2] - 15.5));
       } finally { busy = false; }
