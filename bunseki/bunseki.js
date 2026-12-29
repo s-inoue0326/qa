@@ -65,7 +65,7 @@
     if (!R.moshi.length) return '<section><h2>模試</h2><p>採点した模試が、ここに並びます。</p></section>';
     return '<section><h2>模試</h2><p class="sub">模試の1問は4つの肢から選ぶので、章の計算では一問一答' + Keisan.MW + '問分として数えています。</p>' + R.moshi.map(function (m) { return '<p><b>' + esc(m.t) + '</b>' + (m.no > 1 ? '（' + m.no + '回目）' : '') + '　' + m.score + '／' + m.n + '点</p><table><tr><th>科目</th><th>正解</th><th>△</th></tr>' + Object.keys(m.sub).map(function (s) { var y = m.sub[s]; return '<tr><td>' + s + '</td><td class="num">' + y.ok + '／' + y.n + '</td><td class="num">' + y.t + '</td></tr>'; }).join('') + '</table>' + (m.bad.length ? '<p class="sub">×か△の問題：' + m.bad.map(function (b) { return esc(b.k.replace('-', ' 問')) + (b.ok ? '△' : '×') + (b.ch ? '（' + esc(nk(b.ch).replace(/^\S+ /, '')) + '）' : ''); }).join('、') + '</p>' : ''); }).join('') + '<a class="b" href="../moshi/">模試のページへ</a></section>';
   }
-  function note() { return '<section><h2>この画面の読み方と弱い所</h2><ul class="sub" style="padding-left:1.2em;margin:6px 0"><li>一問一答の割合なので、4択の本番の点数の予想ではありません。</li><li>解いた数が少ない章は、割合が大きくぶれます。順位では全体の割合へ少し寄せ、' + Keisan.FEW + '問より少ない章は順位に入れていません。</li><li>1年の出題数は、問題バンクの令和1〜7年の7回分の平均です。</li><li>間違えた原因と自信の欄は書いてある物が少ないので、使っていません。</li>' + (D.lost ? '<li>どの問題か分からない古い記録が' + D.lost + '件あり、除いています。</li>' : '') + '</ul><p class="sub">新しく残し始めた記録（ずらしの2・3回目、練習、×△のやり直し、1問ごとの秒数）：' + (D.rec || 0) + '件</p></section>'; }
+  function note() { return '<section><h2>この画面の数字の読み方と、当てにならない所</h2><ul class="sub" style="padding-left:1.2em;margin:6px 0"><li>一問一答の割合なので、4択の本番の点数の予想ではありません。</li><li>解いた数が少ない章は、割合が大きくぶれます。順位では全体の割合へ少し寄せ、' + Keisan.FEW + '問より少ない章は順位に入れていません。</li><li>1年の出題数は、問題バンクの令和1〜7年の7回分の平均です。</li><li>間違えた原因と自信の欄は書いてある物が少ないので、使っていません。</li>' + (D.lost ? '<li>どの問題か分からない古い記録が' + D.lost + '件あり、除いています。</li>' : '') + '</ul><p class="sub">新しく残し始めた記録（ずらしの2・3回目、練習、×△のやり直し、1問ごとの秒数）：' + (D.rec || 0) + '件</p></section>'; }
 
   // 伸び（いちばん上）。色は○の青
   function dm(n) { var d = new Date(n * 864e5); return (d.getUTCMonth() + 1) + '/' + d.getUTCDate(); }
@@ -81,7 +81,7 @@
   function draw() {
     if (!D) return; R = Keisan.make(D, O, MO); var y = scrollY; $('msg').hidden = true; $('m').hidden = false;
     if (!D.log.length) { $('m').innerHTML = '<section>問題を解くと、ここに弱点が出ます。</section>'; return; }
-    $('m').innerHTML = grow() + first() + '<details id="dp"' + (more.deep ? ' open' : '') + '><summary class="b">弱点のくわしい分析（設定・科目・章の地図・順位・模試）</summary>' + tiles() + sett() + '<div class="g2">' + subs() + weeks() + '</div>' + heat() + rank() + '<div class="g2">' + again() + '<div>' + words() + moshi() + '</div></div>' + note() + '</details>'; $('dp').ontoggle = function () { more.deep = this.open; }; scrollTo(0, y); $('ft').textContent = '記録：' + D.at + ' の時点　数えている物：' + what();
+    $('m').innerHTML = grow() + first() + '<details id="dp"' + (more.deep ? ' open' : '') + '><summary class="b">弱点のくわしい分析（設定・科目・章の地図・章ごとの表・模試）</summary>' + tiles() + sett() + '<div class="g2">' + subs() + weeks() + '</div>' + heat() + rank() + '<div class="g2">' + again() + '<div>' + words() + moshi() + '</div></div>' + note() + '</details>'; $('dp').ontoggle = function () { more.deep = this.open; }; scrollTo(0, y); $('ft').textContent = '記録：' + D.at + ' の時点　数えている物：' + what();
   }
   function open(h) { var d = $('d'); d.innerHTML = h; if (!d.open) d.showModal(); d.querySelector('.db').scrollTop = 0; }
   function chap(k) {
