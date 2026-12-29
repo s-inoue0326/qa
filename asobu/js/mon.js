@@ -18,7 +18,7 @@
     g.strokeStyle = 'rgba(30,20,80,.16)'; for (var i = 1; i < 4; i++) { g.lineWidth = B * 0.13 * i; g.beginPath(); g.moveTo(X - w, y0); g.lineTo(X - w, y1); g.ellipse(X, y1, w, h, 0, Math.PI, 0); g.lineTo(X + w, y0); g.stroke(); } g.restore();   // わくの内がわの影
     put(g, 'mon', X, Y, B); put(g, 'monto' + n, X, Y, B);
     [['mon_mori', 1.72, -2.1, 0]].forEach(function (q) { put(g, q[0], X + q[1] * B, Y + q[2] * B, B, 0.45 + (o.still ? 0 : Math.sin(t * 1.5 + q[3]) * 0.12)); });
-    if (o.yaji && open < 0.3) return function () { var B = B0, X1 = Math.max(B * 0.5, Math.min(g.canvas.width - B * 1.5, X)), yy = Math.max(B * 0.6, Y - B * 2.4) +   /* 門が画面の外でも、いちばん近い はしに出す */ B * (o.still ? 0 : Math.abs(Math.sin(t * 3.2)) * 0.2), q = B * 0.3; g.fillStyle = '#ff6fae'; g.strokeStyle = '#6b1442'; g.lineWidth = B * 0.06; g.lineJoin = 'round'; g.beginPath(); g.moveTo(X1 - q, yy - q * 1.3); g.lineTo(X1 + q, yy - q * 1.3); g.lineTo(X1, yy); g.closePath(); g.stroke(); g.fill(); };
+    if (o.yaji && open < 0.3) return function () { var B = B0, X1 = Math.max(B * 0.5, Math.min(g.canvas.width - B * 1.5, X)), yy = Math.max(B * 0.6, Y - B * 2.4) +   /* 門が画面の外でも、いちばん近い はしに出す（上に外れている時は 上向き） */ B * (o.still ? 0 : Math.abs(Math.sin(t * 3.2)) * 0.2), q = B * 0.3, u = Y - B * 2.4 < B * 0.6; if (u) yy -= q * 0.65; g.fillStyle = '#ff6fae'; g.strokeStyle = '#6b1442'; g.lineWidth = B * 0.06; g.lineJoin = 'round'; g.beginPath(); if (u) { g.moveTo(X1 - q, yy + q * 0.65); g.lineTo(X1 + q, yy + q * 0.65); g.lineTo(X1, yy - q * 0.65); } else { g.moveTo(X1 - q, yy - q * 1.3); g.lineTo(X1 + q, yy - q * 1.3); g.lineTo(X1, yy); } g.closePath(); g.stroke(); g.fill(); };
     return true;
   }
   // きょうの世界（一覧の いちばん上の とびらと同じ物。選ぶのは mini/susume.js の kyou だけ）

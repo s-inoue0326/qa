@@ -746,7 +746,7 @@
     shop: function (e) { if (e.who === 'mise') return { img: propOf('shop'), pixel: true, tag: KANBAN.mise[3], tagY: 0.62 }; var q = img(YATAI + e.who + '.webp'); q.u = 128; q.dn = 36; return { img: q, pixel: true, tag: KANBAN[e.who][3], tagY: 0.95 }; },   // 市場の屋台は、1枚の絵（作り方は README「町の店」）
     cave: function () { return { img: propOf('cave'), pixel: true }; },
     race: function () { return { img: propOf('race'), pixel: true }; },
-    mini: function () { if (!window.Mon) return { img: propOf('mini'), pixel: true }; Mon.load(V); var id = Mon.kyou(s, today()); return { img: propOf('mini'), pixel: true, size: 3, draw: function (g, x, y, B, time, still, far) { return Mon.draw(g, x, y, B, { time: time, still: still, far: far, id: id, v: V, yaji: !s.seen.mon }); } }; },   // 大きい門（mon.js）。読めるまでは前の門
+    mini: function () { if (!window.Mon) return { img: propOf('mini'), pixel: true }; Mon.load(V); return { img: propOf('mini'), pixel: true, size: 3, draw: function (g, x, y, B, time, still, far) { return Mon.draw(g, x, y, B, { time: time, still: still, far: far, id: Mon.kyou(s, today()), v: V, yaji: !s.seen.mon }); } }; },   // 大きい門（mon.js）。読めるまでは前の門
     tochi: function () { return { img: img('img/tochi.webp'), size: 2.6 }; },
     warp: function (e) { return { img: propOf(s.warp[e.id] ? 'warp' : 'warpoff'), pixel: true }; },
     person: function (e, hx) { return { img: img(ART.people[e.who].idle), size: 2.2, live: true, flip: hx < e.at[0] + 0.5 }; },
