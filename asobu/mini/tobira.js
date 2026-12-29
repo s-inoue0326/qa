@@ -16,7 +16,7 @@
   var JUN = { m: 'jun', u: [['one', '1〜4人《にん》で 順番《じゅんばん》に']] };
   var ASOBI = {
     picnic: { m: 'co', u: [['one', '1台《だい》を 2〜4人《にん》で'], ['each', '1人《ひとり》 1台《だい》ずつ']] },
-    race: { m: 'vs', u: [['pad', 'コントローラーで 2〜4人《にん》'], ['each', '1人《ひとり》 1台《だい》ずつで 2人《ふたり》']] },
+    race: { m: 'vs', big: 1, u: [['pad', 'コントローラーで 2〜4人《にん》'], ['each', '1人《ひとり》 1台《だい》ずつで 2人《ふたり》']] },
     rhythm: { m: 'vs', u: [['one', '1台《だい》を 2〜4人《にん》で']] },
     bowl: JUN, golf: JUN, beat: JUN, dash: JUN, cook: JUN, rail: JUN, koro: JUN, paint: JUN, dig: JUN
   };
@@ -33,8 +33,8 @@
   };
   function svg(k) { return '<svg viewBox="' + E[k][0] + '" aria-hidden="true">' + E[k][1] + '</svg>'; }
   var NA = { vs: '同時《どうじ》に 対戦《たいせん》', co: '同時《どうじ》に 協力《きょうりょく》' }, MI = { vs: '対戦《たいせん》', co: '協力《きょうりょく》' };
-  // 印は だれでも同じ（本人 2026-12-29「ゲームの内容は同じ」）
-  function of(id) { var a = ASOBI[id]; return a ? { m: a.m, u: a.u } : null; }
+  // 印は だれでも同じ（本人 2026-12-29「ゲームの内容は同じ」）。big＝5・6さいでは まだ1人だけで始まる遊び（レース。レースの側が そろったら消す）
+  function of(id, small) { var a = ASOBI[id]; return a && !(small && a.big) ? { m: a.m, u: a.u } : null; }
   function mark(id, small) { var a = of(id, small); return a && MI[a.m] ? '<i class="to-m ' + a.m + '">' + svg(a.m) + '<em>' + MI[a.m] + '</em></i>' : ''; }
   // 説明の札に出す行。1人用は 空
   function row(id, small) { var a = of(id, small); return a ? '<div class="to-a">' + (NA[a.m] ? '<i class="to-m ' + a.m + '">' + svg(a.m) + '<em>' + NA[a.m] + '</em></i>' : '') + a.u.map(function (x) { return '<i class="to-u">' + svg(x[0]) + '<em>' + x[1] + '</em></i>'; }).join('') + '</div>' : ''; }

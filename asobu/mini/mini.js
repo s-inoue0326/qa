@@ -143,7 +143,7 @@
     X.small = !!opt.small;   // 5・6さい（計算を出さない）：問題だけが ちがう。人数・場所・遊び方・つづきからは 小学生と同じ（本人 2026-12-29）。画面は読み上げる
     // 学年は 選ばせない（本人の依頼 2026-12-28）。1人目＝あそぶページの設定の学年（opt.grade／gradeNow）から始めて、遊びごとに 正誤で上げ下げした段（opt.me のお子さんごとに おぼえる。上は 設定の学年+1まで）。2人目から＝前の時の段、はじめてなら 1人目の設定と同じ
     var LVK = 'mini-lv', HOUR = 36e5; function lvm(v) { var a = {}, k = opt.me || '-'; try { a = JSON.parse(localStorage.getItem(LVK)) || {}; } catch (e) {} if (v) { a[k] = v; try { localStorage.setItem(LVK, JSON.stringify(a)); } catch (e) {} } v = a[k]; return v && v.g === X.grade && v.l ? v : { g: X.grade, l: {} }; }
-    X.team = function (S) { S.men = 0; var g = X.small || opt.grade === 0 ? 'k' : 'abcd'.charAt(clamp(X.grade, 1, 4) - 1), m = memo(), l = m.l || [], w = lvm().l[X.pid]; S.lv = g !== 'k' && w && /^[abcd]$/.test(w.lv) ? w.lv : g; S.n = X.n0 = X.n0 || kept(m) || '1'; for (var i = 1; i < 4; i++) S['l' + i] = !X.small && /^[kabcd]$/.test(l[i]) ? l[i] : g; return S; };   // 5・6さいの端末では、何人目でも 計算の無い段（前の人の段は 引きつがない）
+    X.team = function (S) { S.men = 0; var g = X.small || opt.grade === 0 ? 'k' : 'abcd'.charAt(clamp(X.grade, 1, 4) - 1), m = memo(), l = m.l || [], w = lvm().l[X.pid]; S.lv = g !== 'k' && w && /^[abcd]$/.test(w.lv) ? w.lv : g; S.n = X.n0 = (X.small ? '' : X.n0 || kept(m)) || '1'; for (var i = 1; i < 4; i++) S['l' + i] = !X.small && /^[kabcd]$/.test(l[i]) ? l[i] : g; return S; };   // 5・6さいの端末では、何人目でも 計算の無い段（前の人の段は 引きつがない）
     // 人数：1回 選んだら おぼえて、もう聞かない（場所を選ぶ画面の「かえる」で変えられる）。端末には1時間だけ（次の日に、前の日の人数で始まらないように）
     function kept(m) { return /^[1-4]$/.test(m.n) && Math.abs(Date.now() - m.t) < HOUR ? String(m.n) : ''; } X.nOk = !!kept(memo()); function putN(n) { X.n0 = String(n); X.nOk = true; var m = memo(); m.n = +n; m.t = Date.now(); memo(m); }
     X.rows = function () { return [['人数《にんずう》', 'n', [1, 2, 3, 4].map(function (i) { return [String(i), i + ['', '人《ひとり》', '人《ふたり》', '人《さんにん》', '人《よにん》'][i], '<i class="mi-hito">' + X.COL.slice(0, i).map(function (c) { return '<u style="--c:' + c + '"></u>'; }).join('') + '</i>']; })]]; };   // 3つ目＝絵（字が読めなくても 人数が分かる）
@@ -204,8 +204,8 @@
     X.menu = function (t, lead, rows, S, more) {   // more＝[[名前, 言葉, 押した時, 問題の前に聞く事（Promise。false＝もどる）]]：もう1つの遊び方のボタン（隠して出る。使えると分かった時に 遊びの側が hidden を外す）
       X.lead = F(lead).replace(/<rt>.*?<\/rt>/g, '').replace(/<br>/g, '。').replace(/<[^>]*>/g, ''); more = more || []; S0 = S;
       rows = rows.filter(function (r) { return !/^l[v1-3]$/.test(r[1]) && !(X.small && r[3] === 'toi'); });   // r[3]＝'toi' は 問題の中身を選ぶ行（いくつとび）。5・6さいには出さない
-       var nin = rows.some(function (r) { return r[1] === 'n'; }), re = function (S1) { Object.keys(S).forEach(function (k) { if (S1 && S1[k] != null) S[k] = S1[k]; }); if (G && G.pick) G.pick(S); };
-      if (nin && X.nOk) S.n = X.n0;
+       var nin = rows.some(function (r) { return r[1] === 'n'; }), re = function (S1) { Object.keys(S).forEach(function (k) { if (S1 && S1[k] != null) S[k] = S1[k]; }); if (X.small) S.lv = S.l1 = S.l2 = S.l3 = 'k'; if (G && G.pick) G.pick(S); };
+      if (X.small) X.nOk = false; if (nin && X.nOk) S.n = X.n0;   // 5・6さいは、前の人数のまま始めず 毎回たしかめる（字で「かえる」に気づけないので）
       function go() { return new Promise(function (ok) { X.hud.innerHTML = ''; X.off(); if (nin) putN(S.n); pay(function () { psb(); ok(); }, function () { (opt.only ? close : hub)(); }); }); }
       function basho(top, all) { return where(S, top, nin && function () { menu(true).then(top.ok); }).then(function (y) { return !y ? all() : naka(S).then(go); }); }
       function menu(force) {
@@ -237,7 +237,7 @@
     function where(S, top, nin) {   // top.back＝もどるで 1つ前の画面へ（false を返す）。無ければ 一覧へ。nin＝人数を変える時（小さいボタンを出す）
       var l = menL(); if (!l) return Promise.resolve(true); var d = got()[X.id] || [], nx = l.findIndex(function (_, i) { return !d[i]; }); if (nx < 0) nx = (+S.men + 1) % l.length;
       return new Promise(function (ok) {
-        X.hud.innerHTML = ''; var o = X.ov('<div class="mi-pn mi-men"><h2>どこで あそぶ？</h2><div class="mi-ml noic">' + l.map(function (m, i) { return '<button data-m="' + i + '" class="' + (i === nx ? 'nx' : '') + '"><img src="' + BASE + 'img/men/' + X.id + '_' + m.id + '.webp' + VER + '" alt=""><span>' + m.n + '</span>' + (d[i] ? HANA : '') + '</button>'; }).join('') + '</div><div class="mi-c"><button data-back data-bk>もどる</button>' + (nin ? '<button class="mi-nin" data-nin>' + X.rows()[0][2][+S.n - 1][1] + 'で あそぶ<b>かえる</b></button>' : '') + '</div></div>'); if (nin) o.querySelector('[data-nin]').onclick = function () { X.off(); nin(); };
+        X.hud.innerHTML = ''; var o = X.ov('<div class="mi-pn mi-men"><h2>どこで あそぶ？</h2><div class="mi-ml noic">' + l.map(function (m, i) { return '<button data-m="' + i + '" class="' + (i === nx ? 'nx' : '') + '"><img src="' + BASE + 'img/men/' + X.id + '_' + m.id + '.webp' + VER + '" alt=""><span>' + m.n + '</span>' + (d[i] ? HANA : '') + '</button>'; }).join('') + '</div><div class="mi-c"><button data-back data-bk>もどる</button>' + (nin ? '<button class="mi-nin" data-nin>' + X.rows()[0][2][+S.n - 1][2] + X.rows()[0][2][+S.n - 1][1] + 'で あそぶ<b>かえる</b></button>' : '') + '</div></div>'); if (nin) o.querySelector('[data-nin]').onclick = function () { X.off(); nin(); };
         o.querySelectorAll('[data-m]').forEach(function (b) { b.onclick = function () { S.men = +b.dataset.m; X.off(); men(S).then(function () { ok(true); }); }; });
         o.querySelector('[data-bk]').onclick = function () { if (top.back && !X.kept) { X.off(); return ok(false); } (opt.only ? close : hub)(); };
       });
@@ -268,7 +268,7 @@
     function mid(e) { var r = e.getBoundingClientRect(), q = el.getBoundingClientRect(); return [r.left + r.width / 2 - q.left, r.top + r.height * 0.45 - q.top]; }
     function unhand() { if (hd) hd.e.remove(); hd = null; }
     function goal() {
-      var o = $('.mi-ov'), b; if (!o) return G && G.guide ? G.guide() : null; if (o.querySelector('[data-end],.mi-hub')) return null; if (o.querySelector('.mi-men')) return { k: 'men', el: o.querySelector('.nx'), late: true, say: 'あそびたい ところを おしてね' }; if (o.querySelector('[data-bk]')) return X.st ? null : G && G.mode && G.mode() === 'menu' && o.querySelector('.mi-c [data-m]') ? { k: 'start', el: o.querySelector('.go'), late: true, say: 'スタートを おしてね' } : null;
+      var o = $('.mi-ov'), b; if (!o) return G && G.guide ? G.guide() : null; if (o.querySelector('[data-end],.mi-hub')) return null; if (o.querySelector('.mi-men')) return { k: 'men', el: o.querySelector('.nx'), late: true, say: 'あそびたい ところを おしてね' }; if (o.querySelector('[data-new]')) return { k: 'tsuzuki', el: o.querySelector('.go'), late: true, say: 'つづきから できるよ' }; if (o.querySelector('[data-bk]')) return X.st ? null : G && G.mode && G.mode() === 'menu' && o.querySelector('.go') ? { k: 'start', el: o.querySelector('.go'), late: true, say: o.querySelector('[data-k=n]') ? 'なんにんで あそぶ？ えらんだら、スタートを おしてね' : 'スタートを おしてね' } : null;
       b = o.querySelector('.rl-coins button:not([disabled])'); if (b) return { k: 'pay', path: [mid(b), mid(o.querySelector('.go'))], late: true };
       b = [].slice.call(o.querySelectorAll('[data-i]:not([disabled])')); if (b.length) return X.still ? null : { k: 'ask', path: b.map(mid), late: true };   // 答えは教えない：3つを 順になでるだけ
       b = o.querySelector('.go:not([disabled])'); return b ? { k: 'go', el: b, late: true } : null;
