@@ -1,5 +1,6 @@
 // 落ち着いて遊べる設定の点検：時間で終わらないこと、敵の出方「聞いてから」、よけ方「場所を選ぶ」、音の大きさ。
 // PLAYWRIGHT=… node asobu/test/ochitsuki.js <qaフォルダ> <出力先> [360x640 など]
+require('./wakaru.js');
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/asobu_ochitsuki', bad = 0;
 var SIZE = process.argv[4] ? [process.argv[4]] : ['360x640', '810x1010', '1080x810', '667x375'], MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg' };
 fs.mkdirSync(OUT, { recursive: true });

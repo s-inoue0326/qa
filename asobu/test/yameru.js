@@ -1,6 +1,7 @@
 // 遊びの途中・問題の途中でも、いつでも「もどる」で やめられること。やめた後は、同じ問題と 遊びの続きから（本人 2026-12-28「ゲームが戻れない、やめれない」。同じ不具合の2回目以降なので、問題の箱や ミニゲームの上の段を触ったら必ず通す）
 //   node asobu/test/yameru.js . [写真の置き場]    … 紙の問題が出る4つ（まちがえた後の画面・続き・ホームの後も）。G=bowl、FM=1 で数字を入れる形、VP=844x390 で大きさ
 //   PART=0/6 node asobu/test/yameru.js .          … 全部の遊びを 6つに分けた1つ目。SM=1 で 5・6さい用の画面
+require('./wakaru.js');
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright'), http = require('http'), fs = require('fs'), path = require('path'), R = path.resolve(process.argv[2] || '.'), OUT = process.argv[3];
 const TY = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' }, day = t => new Date(t + 9 * 36e5).toISOString().slice(0, 10), D = day(Date.now()), N = D.slice(2).replace(/-/g, '');
 const PK = { id: 't' + N + '0000aa', d: D, g: 2, t: 'たし算', q: [11, 12, 13].map(i => [i + ' ＋ 4 は？', String(i + 4), String(i + 3), String(i + 14), 'たす。']) };

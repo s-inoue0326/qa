@@ -1,5 +1,6 @@
 // 小学生には食べさせた紙の問題だけを出すこと。解き終わった後は復習→類題。レース・家・ゲームセンターの前（README「小学生には、食べさせた紙の問題だけを出す」）
 //   node asobu/test/mae.js . [写真の置き場]
+require('./wakaru.js');
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright'), http = require('http'), fs = require('fs'), path = require('path'), R = path.resolve(process.argv[2] || '.'), OUT = process.argv[3];
 const TY = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' }, day = t => new Date(t + 9 * 36e5).toISOString().slice(0, 10), D = day(Date.now()), N = D.slice(2).replace(/-/g, '');
 const PK = { id: 't' + N + '0000aa', d: D, g: 2, t: 'たし算', q: [11, 12, 13].map(i => [i + ' ＋ 4 は？', String(i + 4), String(i + 3), String(i + 14), 'たす。']) };

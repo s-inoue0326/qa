@@ -1,5 +1,6 @@
 // 横向きの iPad で計算メモを開いた時の見た目：数字を入れる形・長い文章題・外した後（一言つき）・3問だけ。紙の広さと、問題・答えが全部見えて押せるか
 // PLAYWRIGHT=… node asobu/test/yoko_look.js <qaフォルダ> <出力先> [1024x650]
+require('./wakaru.js');
 var path = require('path'), http = require('http'), fs = require('fs'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/yoko', bad = 0; fs.mkdirSync(OUT, { recursive: true });
 var html = fs.readFileSync(ROOT + '/asobu/index.html', 'utf8'), css = (html.match(/<style>[\s\S]*?<\/style>/g) || []).join('\n');
 var B = function (l, c) { return '<div class="g4 g3' + (c || '') + '">' + l.map(function (x) { return '<button data-q="' + x + '"><span>' + x + '</span></button>'; }).join('') + '</div>'; }, HD = '<div class="hd"><span class="grow">こうげき＋ヒノコ</span><button data-i>ヒント</button><div class="flw"><span class="y"><i>○</i><b>当たる！</b></span><span class="n"><i>×</i><b>はずれ</b></span></div><button class="vb">🔊</button></div>';

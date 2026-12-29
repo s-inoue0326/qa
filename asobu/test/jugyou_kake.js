@@ -1,5 +1,6 @@
 // PLAYWRIGHT=… node asobu/test/jugyou_kake.js <qaフォルダ> [写真の出力先] … 3本目の授業（かけ算の ひっ算）を、本物の画面で最初から最後まで通す（SIZES=810x1010,… KIND=ok,ng,fast,check,mute で選ぶ）
 // 見る物：最後まで行く／筆算が絵と同じに進む／たずねている数が先に見えない／「わからない」とまちがい・2もん目／たし忘れの見せ直し／切れ・はみ出し
+require('./wakaru.js');
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3], bad = 0; if (OUT) fs.mkdirSync(OUT, { recursive: true });
 var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.mp3': 'audio/mpeg' };
 var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, function (e, b) { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': MT[path.extname(f)] || 'text/plain' }); r.end(b); }); });

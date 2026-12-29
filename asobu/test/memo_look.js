@@ -1,5 +1,6 @@
 // 計算の手書きメモ：どの問題の画面でも鉛筆のボタンが出るか。開いても問題と答えが隠れないか。書く・1つ戻す・全部消す・次の問題で白紙・読み直しても残る
 // SIZES=412x780,1080x810 PLAYWRIGHT=… node asobu/test/memo_look.js <qaフォルダ> <出力先> [battle,san,cave,mini,race]
+require('./wakaru.js');
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/asobu_memo', only = (process.argv[4] || 'battle,san,cave,mini,race').split(','), bad = 0, SIZES = (process.env.SIZES || '412x780,1080x810').split(','), VP = null;
 fs.mkdirSync(OUT, { recursive: true }); var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.css': 'text/css', '.mp3': 'audio/mpeg' };
 var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, function (e, b) { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });

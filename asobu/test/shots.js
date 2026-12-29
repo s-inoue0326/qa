@@ -1,4 +1,5 @@
 // node asobu/test/shots.js <qaフォルダ> <出力先> … 実際のブラウザで最初からボスまで遊び、iPad縦・横・スマホの写真を撮る。画面の崩れも調べる
+require('./wakaru.js');
 var fs = require('fs'), path = require('path'), http = require('http');
 var pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/asobu_shots'; fs.mkdirSync(OUT, { recursive: true });
 var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg' };

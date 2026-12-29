@@ -1,5 +1,6 @@
 // 答えの字が、選ぶボタンからはみ出さないか（4けた・5けた・分数・単位つき。戦い・遊ぶ前の問題・ゲームセンター・レース × メモを閉じる・開く × 画面の大きさ）。本人の写真 2026-12-28（497×7）から
 //   PLAYWRIGHT=… node asobu/test/kotae.js <qaフォルダ> <出力先>   KOTAE=0 で、直す前の形（はみ出すはず）
+require('./wakaru.js');
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright'), http = require('http'), fs = require('fs'), path = require('path'), R = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/kotae'; fs.mkdirSync(OUT, { recursive: true });
 const TY = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' }, sv = http.createServer((q, r) => { let f = path.join(R, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'Content-Type': TY[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); }).listen(0);
 const A = { '4けた': ['497 × 7 は？', ['3479', '3437', '3467', '2879']], '5けた': ['4978 × 7 は？', ['34846', '34146', '34816', '28846']], '3択4けた': ['497 × 7 は？', ['3479', '3437', '3467']], '分数': ['3/12 ＋ 4/12 は？', ['7/12', '7/24', '11/12', '12/12']], 'あまり': ['3479 ÷ 8 は？', ['434あまり7', '433あまり7', '434あまり1', '43あまり47']], '単位': ['1200 cm² の 3つ分は？', ['3600 cm²', '3200 cm²', '1203 cm²', '36000 cm²']], '兆': ['10倍すると いくつ？ 1250億', ['1兆2500億', '1250兆', '12兆5000億', '125億']] };
