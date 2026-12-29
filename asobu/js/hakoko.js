@@ -9,7 +9,7 @@
   function load(u) { return memo[u] || (memo[u] = new Promise(function (ok) { new root.GM_THREE.GLTFLoader().load(u, ok, null, function (e) { console.error(e); delete memo[u]; ok(null); }); })); }
   function make(B, g, still) {
     var T3 = B.T3, p = B.p, v = new T3.Vector3(), o = new T3.Group(), body = g.scene.clone(true), mx = new T3.AnimationMixer(body), cl = {}, now = null, own = [], k = { st: '', x: 0, y: 0, z: 0, yaw: 0 }, to = null, t = 0, pop = 1, lost = 0;
-    body.traverse(function (m) { if (m.isMesh) { var c = m.material.color; m.material = new T3.MeshLambertMaterial({ color: c }); own.push(m.material); m.frustumCulled = false; } }); o.add(body); B.scene.add(o);
+    body.traverse(function (m) { if (m.isMesh) { var q = m.material; m.material = new T3.MeshLambertMaterial({ color: q.color, vertexColors: !!q.vertexColors, side: q.side }); own.push(m.material); m.frustumCulled = false; } }); o.add(body); B.scene.add(o);
     g.animations.forEach(function (a) { cl[a.name] = mx.clipAction(a); });
     var sh = root.Aruku3D.shade(T3, { get x() { return k.x; }, get y() { return k.y; }, get z() { return k.z; }, under: function () { return k.y; } }); B.scene.add(sh.m);
     function act(n, once) { k.st = n; t = 0; var a = cl[n]; if (!a) return; a.reset(); a.setLoop(once ? T3.LoopOnce : T3.LoopRepeat, once ? 1 : Infinity); a.clampWhenFinished = true; a.play(); if (now && now !== a) now.crossFadeTo(a, 0.12, false); now = a; }
