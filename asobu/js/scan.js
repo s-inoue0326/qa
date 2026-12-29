@@ -148,8 +148,9 @@
     }); var x0 = at, n = l.length * 3 + 3; add('xref\n0 ' + n + '\n0000000000 65535 f \n'); for (var i = 1; i < n; i++) add(('000000000' + off[i]).slice(-10) + ' 00000 n \n'); add('trailer<</Size ' + n + '/Root 1 0 R>>\nstartxref\n' + x0 + '\n%%EOF\n'); return new Blob(parts, { type: 'application/pdf' });
   }
   // 同じ紙か（続けて撮る時に、同じページを2回撮らないため）。print(切り取った紙の canvas)＝字の濃い所だけの絵、alike(a, b)＝同じ紙なら true
-  // 紙を8×12のます目に分け、字のあるますごとに、少しずつずらして重なる所を探す。そのますを3×3に細かく分けて、字の形がどれだけ合うかを見る（印刷された同じ番号や「＝」に引っぱられず、数字だけのちがいも見分けるため）。合わない小さいます（0.6未満）が5％をこえたら、別の紙
-  // 作り物の計算・漢字・文の紙で測った「下から5％の値」：同じ紙は、かたむき・ずれ・ぼけ・影があっても 0.70 以上、同じ書式で中身だけちがうページは 0.50 以下。字の少ない紙（小さいます12こ未満）は、決めずに false
+  // 紙を8×12のます目に分け、字のあるますごとに、少しずつずらして重なる所を探す。そのますを3×3に細かく分けて、字の形がどれだけ合うかを見る（印刷された同じ番号や「＝」に引っぱられず、数字だけのちがいも見分けるため）。0.6 未満の小さいますが5％をこえたら、別の紙
+  // 九九の段ちがいのように、1問に数字1つだけちがう紙もある。だから、3番目に合わないますが 0.8 未満で、紙全体の合いぐあい（まん中の値 m）からも大きく外れて（m−5×(1−m) 未満）いれば、別の紙。写真がぼけて全体が合いにくい時は、m も下がるので、同じ紙のまま
+  // 作り物の紙で測った（数字は README「撮る → 食べる → 遊ぶ の一本道」）。3と8のように形の近い数字1つだけのちがいは、見のがす事がある。その時は、画面の言葉で丸いボタンへ案内する。字の少ない紙（小さいます12こ未満）は、決めずに false
   function print(c) {
     var o = gray(c, c.width, c.height, 700), w = o.w, h = o.h, g = o.g, W = w + 1, S = new Float64Array(W * (h + 1)), v = new Float32Array(w * h), z = new Float32Array(w * h), k = 12, x, y, i;
     for (y = 0; y < h; y++) for (x = 0; x < w; x++) S[(y + 1) * W + x + 1] = g[y * w + x] + S[y * W + x + 1] + S[(y + 1) * W + x] - S[y * W + x];
@@ -157,16 +158,18 @@
     for (y = 1; y < h - 1; y++) for (x = 1; x < w - 1; x++) { i = y * w + x; z[i] = (v[i] * 4 + 2 * (v[i - 1] + v[i + 1] + v[i - w] + v[i + w]) + v[i - w - 1] + v[i - w + 1] + v[i + w - 1] + v[i + w + 1]) / 16; } return { w: w, h: h, v: z };
   }
   function alike(a, b) {
-    if (Math.abs(a.w / a.h - b.w / b.h) > 0.12) return false; var X = 8, Y = 12, R = 16, W = Math.floor(a.w * 0.9 / X), H = Math.floor(a.h * 0.9 / Y), w = Math.floor(W / 3), h = Math.floor(H / 3), kx = b.w / a.w, ky = b.h / a.h, l = [], x, y, i, j, dx, dy, r, all = 0, ng = 0;
+    if (Math.abs(a.w / a.h - b.w / b.h) > 0.12) return false; var X = 8, Y = 12, R = 16, W = Math.floor(a.w * 0.9 / X), H = Math.floor(a.h * 0.9 / Y), w = Math.floor(W / 3), h = Math.floor(H / 3), kx = b.w / a.w, ky = b.h / a.h, l = [], all = [], low = [], x, y, i, j, dx, dy, r, ng = 0, m;
     function ink(x0, y0, w, h, st) { var s = 0, m = 0; for (var y = 0; y < h; y += st) for (var x = 0; x < w; x += st) { m++; if (a.v[(y0 + y) * a.w + x0 + x] > 10) s++; } return s / m; }
     function fit(x0, y0, w, h, dx, dy, st) { var sa = 0, sb = 0, aa = 0, bb = 0, ab = 0, m = 0, u, v, q, t; for (var y = 0; y < h; y += st) for (var x = 0; x < w; x += st) { u = Math.round((x0 + x) * kx) + dx; v = Math.round((y0 + y) * ky) + dy; if (u < 0 || v < 0 || u >= b.w || v >= b.h) continue; q = a.v[(y0 + y) * a.w + x0 + x]; t = b.v[v * b.w + u]; sa += q; sb += t; aa += q * q; bb += t * t; ab += q * t; m++; } return m ? (ab - sa * sb / m) / (Math.sqrt((aa - sa * sa / m) * (bb - sb * sb / m)) || 1) : 0; }
     for (y = 0; y < Y; y++) for (x = 0; x < X; x++) { var x0 = Math.floor(a.w * 0.05 + x * W), y0 = Math.floor(a.h * 0.05 + y * H); if (ink(x0, y0, W, H, 2) >= 0.04) l.push([x0, y0]); }
     if (l.length > 60) l = l.filter(function (_, n) { return Math.floor(n * 60 / l.length) !== Math.floor((n - 1) * 60 / l.length); });
     for (var n = 0; n < l.length; n++) {
       var top = -1, at = [0, 0]; for (dy = -R; dy <= R; dy += 2) for (dx = -R; dx <= R; dx += 2) { r = fit(l[n][0], l[n][1], W, H, dx, dy, 2); if (r > top) { top = r; at = [dx, dy]; } }
-      for (j = 0; j < 3; j++) for (i = 0; i < 3; i++) { x = l[n][0] + i * w; y = l[n][1] + j * h; if (ink(x, y, w, h, 1) < 0.1) continue; all++; r = -1; for (dy = -2; dy < 3 && r < 0.6; dy++) for (dx = -2; dx < 3 && r < 0.6; dx++) r = Math.max(r, fit(x, y, w, h, at[0] + dx, at[1] + dy, 1)); if (r < 0.6) ng++; }
+      var min = 1; for (j = 0; j < 3; j++) for (i = 0; i < 3; i++) { x = l[n][0] + i * w; y = l[n][1] + j * h; if (ink(x, y, w, h, 1) < 0.1) continue; r = -1; for (dy = -2; dy < 3; dy++) for (dx = -2; dx < 3; dx++) r = Math.max(r, fit(x, y, w, h, at[0] + dx, at[1] + dy, 1)); if (r < 0.6) ng++; if (r < min) min = r; all.push(r); }
+      low.push(min);
     }
-    return all >= 12 && ng <= all * 0.05;
+    if (all.length < 12 || ng > all.length * 0.05) return false;
+    function up(p, q) { return p - q; } m = all.sort(up)[all.length >> 1]; r = low.sort(up)[2]; return !(r < 0.8 && r < m - 5 * (1 - m));
   }
   var Scan = { print: print, alike: alike, check: check, best: best, live: live, cover: cover, light: light, find: find, gray: gray, warp: warp, move: move, pdf: pdf, wide: wide, ink: ink, rest: rest };
   if (typeof module !== 'undefined') module.exports = Scan; else root.Scan = Scan;
