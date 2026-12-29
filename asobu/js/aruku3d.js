@@ -187,7 +187,7 @@
     function z1(e) { if (!o.zoom) return; if (e.isPrimary) F = {}; F[e.pointerId] = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: Date.now(), c: ctl(e) }; arm(); }
     function z2(e) {
       var q = F[e.pointerId], l, c, n; if (!q) return false; q.x = e.clientX; q.y = e.clientY; if (q.c) return false; if (!g2 || !(l = pair()) || !on() || !(c = cam2())) return !!(g2 && g2.on); n = wide(l);
-      if (!g2.on) { if (Math.abs(n - g2.d) < 16 || !apart(l)) return false; g2.on = true; g2.d = n; if (Date.now() - g2.t < 700 && Math.abs(c.yaw - g2.yaw) < 0.6) { c.yaw = g2.yaw; c.pitch = g2.pitch; c.mine = g2.mine; } l.forEach(function (q) { up({ pointerId: q.id, type: 'cut' }); }); } c.zoomTo(g2.z * g2.d / n); hiked(); return true;
+      if (!g2.on) { if (!c.hold) { g2.yaw = c.yaw; g2.pitch = c.pitch; g2.mine = c.mine; } if (Math.abs(n - g2.d) < 16 || !apart(l)) return false; g2.on = true; g2.d = n; if (Date.now() - g2.t < 700 && Math.abs(c.yaw - g2.yaw) < 0.6) { c.yaw = g2.yaw; c.pitch = g2.pitch; c.mine = g2.mine; } l.forEach(function (q) { up({ pointerId: q.id, type: 'cut' }); }); } c.zoomTo(g2.z * g2.d / n); hiked(); return true;
     }
     function z3(e) { if (e.type === 'cut') return; var had = F[e.pointerId]; delete F[e.pointerId]; if (had && !had.c) { g2 = null; if (o.zoom && Object.keys(F).length > 1) arm(); } }
     function wheel(e) { var c = cam2(); if (!c) return; e.preventDefault(); if (on()) c.zoomTo(c.zoom() * (1 + e.deltaY * 0.001)); }
