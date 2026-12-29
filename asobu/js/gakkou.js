@@ -8,14 +8,16 @@
   function no(d) { return Math.floor(Date.parse(d + 'T00:00:00Z') / 864e5); }
   function box(s) { return s.gk = s.gk || { n: 0, d: '', h: [] }; }
   function of(s, id) { return ((s.gk || {}).h || []).filter(function (g) { return g.l.indexOf(id) >= 0; })[0] || null; }   // この紙が入っている宿題。学校の宿題でなければ null
+  function red(s, id) { var g = of(s, id); return !!(g && g.R && g.R[id]); }
   function st(s, id, i) { return ((s.pack && s.pack.st || {})[id] || {})[i]; }
   function live(p) { return p.q.map(function (x, i) { return x ? i : -1; }).filter(function (i) { return i >= 0; }); }
   // 紙の始め・まん中・終わりから、散らして選ぶ（宿題は、後ろほど むずかしい事が多い）
   function pick(l, n) { if (l.length <= n) return l.slice(); if (n === 1) return [l[Math.floor(l.length / 2)]]; return Array.from({ length: n }, function (_, i) { return l[Math.round(i * (l.length - 1) / (n - 1))]; }); }
   // 紙 p を、今日の学校の宿題に入れる。何ページもある時は、2枚目から more 問ずつ
-  function add(s, p, day) {
+  // red＝丸つけの終わった紙（先生の × が付いた問題と同じ種類が、先頭に並んでいる）。前から順に出す
+  function add(s, p, day, red) {
     var b = box(s), g = of(s, p.id); if (g) return g; g = b.h[b.h.length - 1]; if (!g || g.d !== day || g.e) { g = { d: day, l: [], q: {}, r: [] }; b.h.push(g); }
-    g.q[p.id] = pick(live(p), g.l.length ? K.more : K.q); g.l.push(p.id); b.h = b.h.filter(function (x) { return no(day) - no(x.d) < 90; }); return g;
+    var n = g.l.length ? K.more : K.q; g.q[p.id] = red ? live(p).slice(0, n) : pick(live(p), n); if (red) (g.R = g.R || {})[p.id] = 1; g.l.push(p.id); b.h = b.h.filter(function (x) { return no(day) - no(x.d) < 90; }); return g;
   }
   // まだ解いていない、その日の分
   function rest(s, g) { var o = []; g.l.forEach(function (id) { g.q[id].forEach(function (i) { var z = st(s, id, i); if (!z || z.q && z.r < 1) o.push([id, i]); }); }); return o; }
@@ -33,10 +35,10 @@
   // 今日の宿題の「にた問題」が、いくつ中いくつ目か。{ at, n }
   function count(s, id) { var g = of(s, id), n = 0; if (!g) return null; g.l.forEach(function (k) { n += g.q[k].length; }); return { at: Math.min(n, n - rest(s, g).length + 1), n: n }; }
   // 解き終わった。育つのは1日1回。{ n 今の数, up 姿が変わった, add 今日の分で育った }。解き終わった宿題が無ければ null。前の日の残りを解き終わった時も育つ
-  function end(s, day) { var b = box(s), l = b.h.filter(function (g) { return !g.e && !rest(s, g).length; }), a; if (!l.length) return null; l.forEach(function (g) { g.e = 1; }); a = b.d !== day; if (a) { b.n++; b.d = day; } return { n: b.n, add: a, up: a && K.grow.indexOf(b.n) >= 0 }; }
+  function end(s, day) { var b = box(s), l = b.h.filter(function (g) { return !g.e && !rest(s, g).length; }), a, rd; if (!l.length) return null; rd = l.every(function (g) { return g.l.every(function (id) { return g.R && g.R[id]; }); }); l.forEach(function (g) { g.e = 1; }); a = b.d !== day; if (a) { b.n++; b.d = day; } a = { n: b.n, add: a, up: a && K.grow.indexOf(b.n) >= 0 }; if (rd) a.red = true; return a; }
   // 育ち：f 今の姿 1〜3、at・of いくつ中いくつ、left あと何回（最後の姿は 0）
   function look(n) { var f = 1 + K.grow.filter(function (x) { return n >= x; }).length, a = f > 1 ? K.grow[f - 2] : 0, z = K.grow[f - 1]; return z == null ? { f: 3, at: 1, of: 1, left: 0 } : { f: f, at: n - a, of: z - a, left: z - n }; }
-  var Gakkou = { K: K, of: of, add: add, rest: rest, due: due, mark: mark, count: count, end: end, look: look, first: function (s) { return !(s && s.gk && s.gk.h.length); } };
+  var Gakkou = { K: K, of: of, red: red, add: add, rest: rest, due: due, mark: mark, count: count, end: end, look: look, first: function (s) { return !(s && s.gk && s.gk.h.length); } };
 
   // ---- 画面の部品 ---- base＝画像の置き場（toru からは '../'）
   if (!node) {
@@ -46,12 +48,12 @@
       + '.gkc{display:grid;grid-template-columns:1fr 1fr;gap:18px}.gkp .gkw{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;font:inherit;color:inherit;background:#fff;border:5px solid #4a3a2a;border-radius:18px;box-shadow:0 6px 0 rgba(40,30,20,.45);padding:0;overflow:hidden;text-shadow:none}'
       + '.gkw i{display:flex;align-items:flex-end;justify-content:center;height:190px;background:#ffe9cf}.gkw i img{height:164px;width:auto;margin:0 0 8px;object-fit:contain}.gkw b{display:block;font-size:30px;line-height:1.55;padding:6px 4px 4px;color:#fff;background:#d96a00}.gkw+.gkw i{background:#d8eefb}.gkw+.gkw b{background:#1f77b4}.gkw span{display:block;font-size:19px;line-height:1.7;padding:6px 6px 8px}'
       + '.gkp .gkb{display:block;margin:16px auto 0;width:auto;max-width:100%;background:#d96a00;color:#fff;border:5px solid #4a3a2a;border-radius:16px;font:inherit;font-size:28px;line-height:1.5;padding:8px 34px 6px;box-shadow:0 6px 0 rgba(40,30,20,.45);text-shadow:none}'
-      + '.gks{position:relative;width:min(100%,440px);margin:0 auto;background:#fdfdf8;border:3px solid #9aa3b5;box-shadow:0 6px 14px rgba(0,0,0,.25)}.gks svg,.gks img{display:block;width:100%;height:auto}.gks>b{position:absolute;right:8px;top:4px;background:#d96a00;color:#fff;border:3px solid #4a3a2a;border-radius:10px;padding:0 12px;font-size:19px}.gks.sha{width:max-content;max-width:100%}.gks.sha img{width:auto;max-width:100%;max-height:calc(100vh - 330px);min-height:120px}.gkq{width:min(86%,230px);align-self:center}.ov>.gkp{margin:auto}.gks>u{position:absolute;border:6px solid #ff9d1f;border-radius:18px;background:rgba(255,216,74,.2)}'
+      + '.gks{position:relative;width:min(100%,440px);margin:0 auto;background:#fdfdf8;border:3px solid #9aa3b5;box-shadow:0 6px 14px rgba(0,0,0,.25)}.gks svg,.gks img{display:block;width:100%;height:auto}.gks>b{position:absolute;left:50%;top:0;transform:translate(-50%,-50%);background:#d96a00;color:#fff;border:3px solid #4a3a2a;border-radius:10px;padding:0 12px;font-size:19px}.gks.sha{width:max-content;max-width:100%}.gks.sha img{width:auto;max-width:100%;max-height:calc(100vh - 390px);min-height:120px}.gkq{width:min(86%,230px);align-self:center}.ov>.gkp{margin:64px auto auto}.gki{position:relative}.gki>u{position:absolute;border:6px solid #ff9d1f;border-radius:18px;background:rgba(255,216,74,.2)}'
       + '.gkd{display:flex;justify-content:center;gap:12px;margin-top:12px}.gkd u{width:18px;height:18px;border-radius:50%;background:#d9cdb4;border:3px solid #4a3a2a}.gkd .on{background:#d96a00}'
       + '.gkg{background:#eaf5dc;border:4px solid #4a3a2a;border-radius:16px;padding:10px 14px 8px}.gkg>div{display:grid;grid-template-columns:1fr 1.15fr 1.4fr;align-items:end}.gkg>div img{object-fit:contain;max-width:100%;margin:0}.gkg>div span{display:block;font-size:20px;line-height:1.7}.gkg .kage{filter:brightness(0);opacity:.55}.gkg p{margin:4px 0 0;font-size:21px;line-height:1.8}'
-      + '.gkh{display:flex;gap:5px;margin-top:8px}.gkh u{flex:1;height:24px;border:3px solid #4a3a2a;border-radius:6px;background:#fff}.gkh .on{background:#ffb52e}.gkh .new{background:#ff6a2b}.gkz{display:flex;flex-wrap:wrap;gap:2px 16px;justify-content:center;margin-top:8px;font-size:20px;line-height:1.7}.gkz b{border-bottom:5px solid #ffb52e;padding:0 6px}'
-      + '@media(max-width:560px){.gks.sha img{max-height:calc(100vh - 400px)}.ov>.gkp{margin-top:56px}.gks>b{font-size:15px;padding:0 8px;border-width:2px}.gkp{padding:10px 10px 14px;border-width:4px}.gkt{gap:8px;margin-bottom:10px}.gkt>img{width:58px;height:58px}.gkt>div{font-size:19px;padding:8px 10px 6px;border-width:3px}.gkp .gkv{width:48px;height:48px;font-size:22px}.gkc{gap:10px}.gkw i{height:128px}.gkw i img{height:112px}.gkw b{font-size:20px}.gkw span{font-size:15px;line-height:1.75}.gkp .gkb{font-size:22px;padding:8px 18px 6px}.gkg{padding:8px}.gkg>div span,.gkg p{font-size:16px}.gkg>div>span>img{zoom:.72}.gkh{gap:3px}.gkh u{height:20px;border-width:2px;border-radius:4px}.gkz{font-size:16px}}'
-      + '@media(max-height:480px){.gkq{width:72px}.gkg img[src*=yagi]{height:150px!important}.ov>.gkp{width:calc(100% - 190px)}.gks>b{font-size:10px;padding:0 5px;border-width:2px;border-radius:6px;right:3px;top:2px}.gks.sha img{max-height:calc(100vh - 200px)}.gkp{padding:8px 12px 10px;border-width:4px}.gkt{margin-bottom:6px}.gkt>img{width:46px;height:46px}.gkt>div{font-size:18px;line-height:1.6;padding:4px 12px 2px;border-width:3px}.gkp .gkv{width:44px;height:44px;font-size:20px}.gkw i{height:92px}.gkw i img{height:82px}.gkw b{font-size:20px;padding:2px}.gkw span{font-size:14px;line-height:1.7;padding:2px 4px 4px}.gkp .gkb{font-size:19px;margin-top:8px;padding:4px 22px 3px}.gks{width:min(100%,30vh + 60px)}.gkd{margin-top:6px}.gkg{padding:4px 10px}.gkg>div>span>img{zoom:.45}.gkg>div span,.gkg p{font-size:14px;line-height:1.6;margin:0}.gkh{margin-top:2px}.gkh u{height:14px;border-width:2px}.gkz{font-size:14px;margin-top:2px}}';
+      + '.gkh{display:flex;gap:5px;margin-top:8px}.gkh u{flex:1;height:24px;border:3px solid #4a3a2a;border-radius:6px;background:#fff}.gkh .on{background:#ffb52e}.gkh .new{background:#ff6a2b}.gkz{display:flex;flex-wrap:wrap;gap:2px 16px;justify-content:center;margin-top:8px;font-size:20px;line-height:1.7}.gkz b{background:#ffe08a;border-radius:12px;padding:0 12px}'
+      + '@media(max-width:560px){.gks.sha img{max-height:calc(100vh - 440px)}.ov>.gkp{margin-top:56px}.gks>b{font-size:15px;padding:0 8px;border-width:2px}.gkp{padding:10px 10px 14px;border-width:4px}.gkt{gap:8px;margin-bottom:10px}.gkt>img{width:58px;height:58px}.gkt>div{font-size:19px;padding:8px 10px 6px;border-width:3px}.gkp .gkv{width:48px;height:48px;font-size:22px}.gkc{gap:10px}.gkw i{height:128px}.gkw i img{height:112px}.gkw b{font-size:20px}.gkw span{font-size:15px;line-height:1.75}.gkp .gkb{font-size:22px;padding:8px 18px 6px}.gkg{padding:8px}.gkg>div span,.gkg p{font-size:16px}.gkg>div>span>img{zoom:.72}.gkh{gap:3px}.gkh u{height:20px;border-width:2px;border-radius:4px}.gkz{font-size:16px}}'
+      + '@media(max-height:480px){.gkq{width:56px}.gkg p{line-height:1.45}.gkp .gkd{margin-top:3px}.gkd u{width:12px;height:12px}.gkg img[src*=yagi]{height:150px!important}.ov>.gkp{width:calc(100% - 190px)}.gks>b{font-size:10px;padding:0 5px;border-width:2px;border-radius:6px}.ov>.gkp{margin-top:auto}.gks.sha{width:100%;max-width:560px;height:calc(100vh - 170px);min-height:110px;overflow:hidden}.gks.sha img{width:100%;max-height:none}.gkp{padding:8px 12px 10px;border-width:4px}.gkt{margin-bottom:6px}.gkt>img{width:46px;height:46px}.gkt>div{font-size:18px;line-height:1.6;padding:4px 12px 2px;border-width:3px}.gkp .gkv{width:44px;height:44px;font-size:20px}.gkw i{height:92px}.gkw i img{height:82px}.gkw b{font-size:20px;padding:2px}.gkw span{font-size:14px;line-height:1.7;padding:2px 4px 4px}.gkp .gkb{font-size:19px;margin-top:8px;padding:4px 22px 3px}.gks{width:min(100%,30vh + 60px)}.gkd{margin-top:6px}.gkg{padding:4px 10px}.gkg>div>span>img{zoom:.45}.gkg>div span,.gkg p{font-size:14px;line-height:1.6;margin:0}.gkh{margin-top:2px}.gkh u{height:14px;border-width:2px}.gkz{font-size:14px;margin-top:2px}}';
     var R = function (t) { return t.replace(/([一-龥々]+)《([^》]+)》/g, '<ruby>$1<rt>$2</rt></ruby>'); }, YO = function (t) { return t.replace(/([一-龥々]+)《([^》]+)》/g, '$2'); };
     var kid = function (f, b) { return (b || '') + 'img/kid/' + K.kid + '_' + f + '.webp'; };
     // 絵のまわりの、すき間を切り落とす（絵ごとに すき間がちがい、大きさがそろわないため）
@@ -80,20 +82,21 @@
     Object.assign(Gakkou, { kid: kid, trim: trim, page: page, ruby: R,
       // 入口：どっちの紙か。go(1 学校の宿題／0 ほかの勉強)
       iri: function (o) {
-        var e = page(Object.assign({ say: '今日《きょう》は どっちの 紙《かみ》を ヤギに 食《た》べさせる？', voice: 'きょうは どっちの かみを、ヤギに たべさせる？ がっこうの しゅくだい。それとも、ほかの べんきょう。', face: 'joy', html: '<div class="gkc"><button class="gkw novb" data-k="1"><i><img data-tr alt="" src="' + kid(look(o.n || 0).f + '_idle', o.base) + '"></i><b>' + R('学校《がっこう》の 宿題《しゅくだい》') + '</b><span>' + K.name + R('が 大《おお》きく 育《そだ》つ') + '</span></button><button class="gkw novb" data-k="0"><i><img data-tr alt="" src="' + (o.base || '') + 'img/egg/hi_1.webp"></i><b>' + R('ほかの 勉強《べんきょう》') + '</b><span>' + R('たまごが かえる') + '<br>' + R('ドリルや 問題集《もんだいしゅう》は こっち') + '</span></button></div>' }, o));
+        var e = page(Object.assign({ say: '今日《きょう》は どっちの 紙《かみ》を ヤギに 食《た》べさせる？', voice: 'きょうは どっちの かみを、ヤギに たべさせる？ がっこうの しゅくだい。それとも、ほかの べんきょう。', face: 'joy', html: '<div class="gkc"><button class="gkw novb" data-k="1"><i><img data-tr alt="" src="' + kid(look(o.n || 0).f + '_idle', o.base) + '"></i><b>' + R('学校《がっこう》の 宿題《しゅくだい》') + '</b><span>' + K.name + R('が 大《おお》きく 育《そだ》つ') + '<br>' + R('丸《まる》つけずみの 紙《かみ》も こっち') + '</span></button><button class="gkw novb" data-k="0"><i><img data-tr alt="" src="' + (o.base || '') + 'img/egg/hi_1.webp"></i><b>' + R('ほかの 勉強《べんきょう》') + '</b><span>' + R('たまごが かえる') + '<br>' + R('ドリルや 問題集《もんだいしゅう》は こっち') + '</span></button></div>' }, o));
         e.querySelectorAll('.gkw').forEach(function (b) { b.onclick = function () { o.go(+b.dataset.k); }; }); return e;
       },
       // はじめの日だけの案内。k＝0 書く・1 撮る・2 食べさせる
       annai: function (k, o) {
         return page(Object.assign([
           { say: 'まず、宿題《しゅくだい》を 紙《かみ》に ぜんぶ 書《か》こう。', html: '<div class="gks">' + sheet(3, '<rect x="280" y="262" width="66" height="44" rx="8" fill="#ffd84a" fill-opacity=".35" stroke="#ff9d1f" stroke-width="4" stroke-dasharray="8 6"/>') + REI + '</div>', b: '書《か》けたよ。写真《しゃしん》を とる' },
-          { say: '書《か》いた 紙《かみ》を、上《うえ》から ぜんぶ うつしてね。', html: '<div class="gks">' + sheet(4, '<path d="M8 40V8H48M392 8H432V40M432 290V322H392M48 322H8V290" fill="none" stroke="#ff9d1f" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>') + REI + '</div>', b: 'カメラを ひらく' },
+          { say: '紙《かみ》が ぜんぶ 入《はい》るように、写真《しゃしん》を とってね。', html: '<div class="gks">' + sheet(4, '<path d="M8 40V8H48M392 8H432V40M432 290V322H392M48 322H8V290" fill="none" stroke="#ff9d1f" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>') + REI + '</div>', b: 'カメラを ひらく' },
           { say: 'ヤギが 食《た》べたら、にた 問題《もんだい》が 少《すこ》しだけ 出《で》るよ。', html: '<div class="gkg"><div style="grid-template-columns:1fr 1fr"><span><img data-tr alt="" src="' + (o.base || '') + 'img/yagi/yagi_4.webp" style="height:150px"></span><div class="gks gkq">' + sheet(4) + '</div></div><p>' + R('本物《ほんもの》の 紙《かみ》は なくならないよ') + '</p></div>', b: 'ヤギに 食《た》べさせる' }][k], { dot: k }, o));
       },
       // 出す前の見直し。at＝{ n: 紙の問題番号, b: [左, 上, 幅, 高さ]（0〜1）}、img＝撮った紙。答えは見せず、まちがいとも言い切らない
       minaosu: function (at, img, o) {
-        var n = String(at.n || '').replace(/[<>&"《》]/g, '').slice(0, 6), q = at.b, h = '<div class="gks sha">' + (img ? '<img src="' + img + '" alt="">' : '') + (q ? '<u style="left:' + q[0] * 100 + '%;top:' + q[1] * 100 + '%;width:' + q[2] * 100 + '%;height:' + q[3] * 100 + '%"></u>' : '') + '</div>';
-        return page(Object.assign({ say: (n ? n + 'を' : 'ここを') + ' もう一度《いちど》 見《み》てみよう。合《あ》っていたら、そのままで いいよ。', html: h, b: '見《み》たよ' }, o));
+        var n = String(at.n || '').replace(/[<>&"《》]/g, '').slice(0, 6), q = at.b, h = '<div class="gks sha"><div class="gki">' + (img ? '<img src="' + img + '" alt="">' : '') + (q ? '<u style="left:' + q[0] * 100 + '%;top:' + q[1] * 100 + '%;width:' + q[2] * 100 + '%;height:' + q[3] * 100 + '%"></u>' : '') + '</div></div>';
+        var e = page(Object.assign({ say: (n ? n + 'を' : 'ここを') + ' もう一度《いちど》 見《み》てみよう。合《あ》っていたら、そのままで いいよ。かえる 時《とき》は、紙《かみ》に 書《か》いてね。', html: h, b: '見《み》たよ' }, o)); // 横長の画面では、紙を大きくして、囲んだ所を まん中に出す
+        var m = e.querySelector('.gki img'), mid = function () { var c = m.closest('.gks'), n = m.parentNode, H = m.clientHeight, h = c.clientHeight; if (q && H > h + 2) n.style.transform = 'translateY(' + -Math.max(0, Math.min(H - h, (q[1] + q[3] / 2) * H - h / 2)) + 'px)'; }; if (m) { m.onload = mid; setTimeout(mid, 60); } return e;
       },
       // 育つ子。w＝end() の返事（無ければ、今の様子だけ）
       sodatsu: function (n, w, base) {
@@ -102,7 +105,7 @@
           + '<div class="gkh" style="display:flex">' + Array.from({ length: L.of }, function (_, i) { return '<u class="' + (i < L.at ? w && w.add && i === L.at - 1 ? 'new' : 'on' : '') + '"></u>'; }).join('') + '</div><p>' + R(up ? K.name + 'が 大《おお》きくなった！' : v.left ? '宿題《しゅくだい》 あと ' + v.left + '回《かい》で 大《おお》きくなる' : '宿題《しゅくだい》を した日《ひ》 ' + n + '日《にち》！') + '</p></div>';
       },
       owari: function (w, o) {
-        return page(Object.assign({ n: w.n, say: 'できた！ 紙《かみ》は ランドセルに 入《い》れてね。', voice: 'できた！ かみは、ランドセルに いれてね。', face: 'joy', html: Gakkou.sodatsu(w.n, w, o && o.base) + '<div class="gkz"><span>' + R('にた 問題《もんだい》が また 出《で》るよ') + '</span><b>' + R('明日《あした》 1問《もん》') + '</b><b>' + R('1週間後《しゅうかんご》 1問《もん》') + '</b></div>' }, o));
+        return page(Object.assign({ n: w.n, say: w.red ? 'できた！ 返《かえ》ってきた 紙《かみ》で 練習《れんしゅう》 できたね。' : 'できた！ 紙《かみ》は ランドセルに 入《い》れてね。', face: 'joy', html: Gakkou.sodatsu(w.n, w, o && o.base) + '<div class="gkz"><span>' + R('にた 問題《もんだい》が また 出《で》るよ') + '</span><b>' + R('明日《あした》 1問《もん》') + '</b><b>' + R('1週間後《しゅうかんご》 1問《もん》') + '</b></div>' }, o));
       }
     });
   }

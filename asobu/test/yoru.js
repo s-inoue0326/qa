@@ -41,7 +41,7 @@ var srv = serve(), srv2 = serve(at(21));   // srv2＝いつも21時と答える�
 srv2.listen(0); srv.listen(0, async function () {
   var br = await pw.chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }), host = 'http://127.0.0.1:' + srv.address().port;
   async function open(size, t, cfg) {
-    var z = size.split('x'), cx = await br.newContext({ viewport: { width: +z[0], height: +z[1] }, hasTouch: true, timezoneId: 'Asia/Tokyo' }), p = await cx.newPage(); p.setDefaultTimeout(15000); p.on('pageerror', function (e) { bad++; console.log('ERR', e.message); });
+    var z = size.split('x'), cx = await br.newContext({ viewport: { width: +z[0], height: +z[1] }, hasTouch: true, timezoneId: 'Asia/Tokyo' }), p = await cx.newPage(); await require('./_iri.js')(p); p.setDefaultTimeout(15000); p.on('pageerror', function (e) { bad++; console.log('ERR', e.message); });
     await cx.addInitScript(function (a) { var D0 = Date, k = '__t', v = sessionStorage.getItem(k); window.OFF = v == null ? a.t - D0.now() : +v; sessionStorage.setItem(k, window.OFF); window.goTo = function (t) { window.OFF = t - D0.now(); sessionStorage.setItem(k, window.OFF); }; window.Date = class extends D0 { constructor() { if (arguments.length) super(...arguments); else super(D0.now() + window.OFF); } static now() { return D0.now() + window.OFF; } }; if (!localStorage.kids_yoru) localStorage.kids_yoru = JSON.stringify(Object.assign({ test: 1, v: 2, end: 1200 }, a.c)); }, { t: t, c: cfg || {} });
     p.loads = 0; p.on('load', function () { p.loads++; }); return p;
   }

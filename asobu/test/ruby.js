@@ -3,9 +3,10 @@ var fs = require('fs'), path = require('path'), D = path.join(__dirname, '..'), 
 var add = function (s) { if (Ruby.HAN.test(s)) s.replace(/<[^>]+>/g, '\n').split('\n').forEach(function (x) { if (Ruby.HAN.test(x)) L.add(x); }); };
 function walk(o) { if (typeof o === 'string') add(o); else if (o && typeof o === 'object') Object.keys(o).forEach(function (k) { if (k[0] !== '_') walk(o[k]); }); }
 ['town', 'rules', 'dex', 'field', 'kaiwa'].forEach(function (f) { var j = JSON.parse(fs.readFileSync(D + '/data/' + f + '.json', 'utf8')); if (f === 'rules') delete j.learn; walk(j); });
-fs.readdirSync(D + '/js').filter(function (f) { return ['ruby.js', 'quiz.js', 'kyouka.js', 'pack.js', 'eoto.js', 'densetsu.js', 'jiji.js'].indexOf(f) < 0; }).forEach(function (f) {
+fs.readdirSync(D + '/js').filter(function (f) { return ['ruby.js', 'quiz.js', 'kyouka.js', 'pack.js', 'eoto.js', 'densetsu.js', 'jiji.js', 'gakkou.js'].indexOf(f) < 0; }).forEach(function (f) {
   var t = fs.readFileSync(D + '/js/' + f, 'utf8').replace(/\/\*ADULT\*\/[\s\S]*?\/\*END\*\//, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, ''); (t.match(/'(?:[^'\\\n]|\\.)*'/g) || []).forEach(function (s) { add(s.slice(1, -1)); });
 });
+(fs.readFileSync(D + '/js/gakkou.js', 'utf8').replace(/(^|\s)\/\/.*$/gm, '').match(/'(?:[^'\\\n]|\\.)*'/g) || []).forEach(function (s) { add(s.slice(1, -1).replace(/[一-龥々]+《[^》]*》/g, '・')); });   // 学校の宿題の画面は、《》で ふりがなを付けてある
 add(fs.readFileSync(D + '/toru/index.html', 'utf8').replace(/<style>[\s\S]*?<\/style>|<details[\s\S]*?<\/details>/g, '')); (fs.readFileSync(D + '/toru/toru.js', 'utf8').replace(/(^|\s)\/\/.*$/gm, '').match(/'(?:[^'\\\n]|\\.)*'/g) || []).forEach(function (s) { add(s.slice(1, -1)); });   // 問題集の取り込みのページ
 if (Ruby.dup.length) console.log('同じ書き方が2つ:', Ruby.dup.join(' ')); for (var st = 1; st <= Quiz.MAX; st++) for (var n = 0; n < 300; n++) walk(Quiz.vary(st, Quiz.make(st, Math.random), Math.random));
 require('./hint.js').forEach(add);   // 3段階ヒントの文

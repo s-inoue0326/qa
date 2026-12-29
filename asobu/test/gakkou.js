@@ -16,6 +16,8 @@ for (const i of [3, 4, 5, 6]) is(i + '日後は、きのうの宿題の分だけ
 is('1週間後の1問（まだの にた問題）', C.packDue(s, D(7)).map(x => x.p.id[7] + x.i), ['c1', 'a1']); ans('a1', true, D(7)); ans('c1', true, D(7)); is('その日はもう出ない', C.packDue(s, D(7)).length, 0); is('8日後は c の1週間後', C.packDue(s, D(8)).map(x => x.p.id[7]), ['c']); ans('c2', true, D(8)); is('全部すんだら出ない', [C.packDue(s, D(9)).length, C.packDue(s, D(60)).length], [0, 0]);
 // 間があいた時は、次の日の分と1週間後の分を1問にまとめる
 { const t = C.newSave(6); t.pack = { g: 3, st: {}, own: { [Aa]: 1 } }; C.gk.add(t, p(Aa), D(0)); C.gk.of(t, Aa).q[Aa].forEach(i => { t.pack.st[Aa] = Object.assign(t.pack.st[Aa] || {}, { [i]: { r: 1, d: D(0), n: 1, w: 0 } }); }); is('10日あいたら1問', C.packDue(t, D(10)).length, 1); C.packDone(t, { sub: 'pk', k: Aa + ':' + C.packDue(t, D(10))[0].i, right: true, sec: 9 }, D(10)); is('すんだら出ない', C.packDue(t, D(11)).length, 0); }
+// 丸つけの終わった紙：× の種類が先頭に来るので、前から3問
+{ const t = C.newSave(8); t.pack = { g: 3, st: {}, own: { [Aa]: 1 } }; const g = C.gk.add(t, p(Aa), D(0), true); is('返ってきた紙は、前から3問', [g.q[Aa], C.gk.red(t, Aa), C.gk.red(s, Aa)], [[0, 1, 2], true, false]); }
 // 途中でやめた問題は残る。ほかの紙は、全部の問題が出る
 { const t = C.newSave(7); t.pack = { g: 3, st: {}, own: { [Aa]: 1, [Bb]: 1 } }; C.gk.add(t, p(Aa), D(0)); C.packDone(t, { sub: 'pk', k: Aa + ':0', right: false, quit: true, sec: 3 }, D(0)); is('やめた問題は残る', C.gk.rest(t, C.gk.of(t, Aa)).length, 3); C.owEat(t, D(0), Bb); is('ほかの紙は、今までどおり全部', C.owNow(t, D(0)).length, 6); is('解いた数の表', [C.packCount(t, p(Aa)).n, C.packCount(t, p(Bb)).n], [3, 6]); }
 is('育ちの段', [0, 4, 5, 24, 25, 40].map(n => { const v = C.gk.look(n); return [v.f, v.at, v.of, v.left]; }), [[1, 0, 5, 5], [1, 4, 5, 1], [2, 0, 20, 20], [2, 19, 20, 1], [3, 1, 1, 0], [3, 1, 1, 0]]);
