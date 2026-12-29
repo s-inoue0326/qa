@@ -719,7 +719,7 @@
   // いま遊んでいる物の名前（ミニゲームの一覧にいる時は 空）。1秒ごとに C.asoAdd へ足す。1つを始めてから離れるまでが1回
   var ASO = '', ASOS = null; function asoNow() { return window.Mini && Mini.now ? Mini.now.id || '' : window.Race && Race.now && document.querySelector('.rc') ? 'race' : window.Tochi && Tochi.now ? 'tochi' : ''; }
   //  人数や場所をえらぶ間・始める前の問題・ひと休み・おわった後の画面は、遊んだ時間に入れない（同じ遊びの中なら 回数も増やさない）
-  function asoYaru(k) { return k === 'race' ? /^(count|race|goal)$/.test(Race.now.mode) : k === 'tochi' || !!(Mini.now.yaru && Mini.now.yaru()); }
+  function asoYaru(k) { return k === 'race' ? /^(count|race)$/.test(Race.now.mode) : k === 'tochi' || !!(Mini.now.yaru && Mini.now.yaru()); }
   function asoTick(p) { var k = asoNow(); if (k && !asoYaru(k)) { if (ASO !== k) ASO = ''; return; } if (k) C.asoAdd(s, k, today(), p, k !== ASO || ASOS !== s); ASO = k; ASOS = s; }
   var peek = null; document.addEventListener('visibilitychange', function () { if (document.hidden && peek) peek(); }); window.addEventListener('pagehide', function () { if (peek) peek(); });
   function watch(k, now, got) {
