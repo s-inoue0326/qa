@@ -104,11 +104,12 @@
   //  ・c.behind()＝すぐ うしろへ（コントローラーの L・R、キーの C）。aim がある間は 効かない
   function camera(cam, p, o) {
     o = o || {}; var c = { yaw: p.yaw, pitch: o.pitch || 0.42, dist: o.dist || 7.5, hold: 0, aim: null, auto: o.auto !== false, y: p.y, d: o.dist || 7.5, at: null, off: 0, mine: 0 }, mt = 0, tx = p.x, tz = p.z, ox = 0, oz = 0, ax = 0, az = 0, back = 0, up = 0, trip = 0, gy = null, sa = null, loose = 0, idle = 0, bh = 0, go = 0, rate = 0, bt = 0, sh = 0, gd = 0, fd = 3;
-    // 2本指で 引く・近づける（本人 2026-12-29「もうちょっと引いてみる」）。o.zoom＝{ min, max, aim なぞの場所などで引ける上限, v いまの倍率 } を渡した遊びだけ。引くほど 上から見る。v は この入れ物に おぼえる（世界を作り直しても そのまま）。aim.force・at の時は 引かない。c.zaim＝その時だけの aim の上限
+    // 2本指で 引く・近づける（本人 2026-12-29「もうちょっと引いてみる」）。o.zoom＝{ min, max, aim なぞの場所などで引ける上限, amin 同じく下限（無ければ 1＝寄らない）, tilt なぞの場所で 引いた分だけ上から見る割合（無ければ 0.2）, v いまの倍率 } を渡した遊びだけ。引くほど 上から見る。v は この入れ物に おぼえる（世界を作り直しても そのまま）。aim.force・at の時は 引かない。c.zaim＝その時だけの aim の上限
     var Z = o.zoom || null; if (Z && !Z.v) Z.v = 1; function pit() { var b = o.pitch || 0.42; return Z ? clamp(b + (Z.v - 1) * 0.22, Math.min(b, 0.36), Math.max(b, 0.95)) : b; }
-    function near(g) { return !Z || g.force ? 1 : Math.min(Z.v, c.zaim || Z.aim || Z.max); }
+    function near(g) { return !Z || g.force || c.zaim === 1 ? 1 : clamp(Z.v, Z.amin || 1, c.zaim || Z.aim || Z.max); }
     c.zoom = function () { return Z ? c.aim ? near(c.aim) : Z.v : 1; }; c.can = function () { return !!Z && !c.at && !(c.aim && c.aim.force) && !(c.aim && c.zaim === 1); };   // なぞの場所で 上限に止まっている時も、広げればすぐ 近づく
-    c.zoomTo = function (v) { if (!Z) return; var b = pit(); Z.v = clamp(v, Z.min, Z.max); c.was = 1; if (c.mine) c.pitch = clamp(c.pitch + pit() - b, 0.1, 1.25); else c.hold = 0; };   // 自分で 回した後（mine）も、引いた分だけ 上からになる
+    c.zoomTo = function (v) { if (!Z) return; var b = pit(); Z.v = clamp(v, Z.min, Z.max); c.was = 1; if (c.mine) c.pitch = clamp(c.pitch + pit() - b, 0.1, 1.25); c.hold = 0; };   // 自分で 回した後（mine）も、引いた分だけ 上からになる
+    c.base = function () { c.pitch = pit(); c.dist = (o.dist || 7.5) * (Z ? Z.v : 1); };   // いまの倍率の いつもの遠さから始める（へやを出た時など。ゆっくり引き直さない）
     if (Z && Z.v !== 1) { c.was = 1; c.pitch = pit(); c.dist = c.d = (o.dist || 7.5) * Z.v; }
     c.snap = function (yaw) { if (yaw != null) c.yaw = yaw; c.y = p.y; tx = p.x; tz = p.z; c.d = c.dist; ax = az = back = up = c.off = rate = bh = c.mine = 0; sa = null; };
     c.turn = function (dx, dy) { c.yaw = wrap(c.yaw - dx * 0.0055); c.pitch = clamp(c.pitch + dy * 0.004, -0.05, 1.25); c.hold = 2.5; bh = 0; rate = 0; mt += Math.abs(dx) + Math.abs(dy); if (mt > 24) c.mine = o.keep || 12; };   // 自分で回した向きは 保つ（本人の依頼 2026-12-28「向きが自動で戻ってしまう」）。止まっている間は 戻さず、o.keep マス歩いたら 自動にもどす
@@ -135,7 +136,7 @@
       } else { c.off *= Math.exp(-dt * 8); rate = 0; }
       // 手前へ歩く時は 上から広く。横と前は 少し先を見る
       var kb = 1 - Math.exp(-dt * 4), fa = free || (c.aim || c.mine) && !c.hold && !c.at, bk = fa && mv_ && !bh ? clamp((ah - 1.3) / 0.8, 0, 1) : 0, sp = fa && mv_ ? Math.min(1, p.speed / B.run) : 0, ld = sp * (1.2 + bk * 2) * (c.aim ? 0.8 : 1); back += (bk - back) * (bk > back ? kb : 1 - Math.exp(-dt * 1.3)); ax += ((mv_ ? p.vx / p.speed : 0) * ld - ax) * kb; az += ((mv_ ? p.vz / p.speed : 0) * ld - az) * kb;
-      if (!c.hold) { var kp = 1 - Math.exp(-dt * 2.6), g = c.aim || {}; c.dist += ((g.dist ? g.dist * near(g) : (o.dist || 7.5) * (Z ? Z.v : 1)) - c.dist) * kp; if (aim || !c.mine && c.was) c.pitch += ((g.pitch ? Math.max(g.pitch, Math.min(1.15, g.pitch + Math.max(0, near(g) - 1) * 0.2)) : pit()) - c.pitch) * kp; if (c.aim) c.was = 1; else if (Math.abs(c.pitch - pit()) < 0.02) c.was = 0; }   // aim＝{ yaw, pitch, dist, x, z }：なぞの場所などで 見やすい向きへ ゆっくり寄せる
+      if (!c.hold) { var kp = 1 - Math.exp(-dt * 2.6), g = c.aim || {}; c.dist += ((g.dist ? g.dist * near(g) : (o.dist || 7.5) * (Z ? Z.v : 1)) - c.dist) * kp; if (aim || !c.mine && c.was) c.pitch += ((g.pitch ? Math.max(g.pitch, Math.min(1.15, g.pitch + Math.max(0, near(g) - 1) * (Z && Z.tilt != null ? Z.tilt : 0.2))) : pit()) - c.pitch) * kp; if (c.aim) c.was = 1; else if (Math.abs(c.pitch - pit()) < 0.02) c.was = 0; }   // aim＝{ yaw, pitch, dist, x, z }：なぞの場所などで 見やすい向きへ ゆっくり寄せる
       var ky = 1 - Math.exp(-dt * (p.on || p.y < c.y ? 9 : 1.2)), kx = 1 - Math.exp(-dt * 16); c.y += (p.y - c.y) * ky; if (p.y - c.y > 2.6) c.y = p.y - 2.6; tx += (p.x - tx) * kx; tz += (p.z - tz) * kx;
       var gm = c.aim && c.aim.x != null, kf = 1 - Math.exp(-dt * 2.6); ox += ((gm ? (c.aim.x - tx) * 0.55 : 0) - ox) * kf; oz += ((gm ? (c.aim.z - tz) * 0.55 : 0) - oz) * kf;   // aim に x, z もあれば、主人公と そこの まん中あたりを見る
       var a = c.at || { x: tx + ox + ax, y: c.y + (o.up || 1.35), z: tz + oz + az }, D = c.at && c.at.d || c.dist * (tall && !c.aim ? 1.14 : 1) + back * (c.aim ? 1.6 : 2.6), pi = clamp(c.pitch + (c.at ? 0 : back * (c.aim ? 0.15 : 0.46)), -0.05, 1.3), d = D, lift = 0;
@@ -147,7 +148,7 @@
     return c;
   }
 
-  // ---- 画面のスティックとボタン・キーボード・コントローラー。el＝入れ物、o＝{ on() 受けてよい時か, turn(dx,dy) 右側をなでた時, tap(x,y,e) 軽くさわった時（左側でも。スティックの丸の上は除く）, act＝「たたく」のボタンを出すか（絵を渡せば その絵。無ければ HIT）, run＝走りを使うか（p.dash = P.dash を入れる遊び）, eye＝前を見る（画面のボタンは無い。コントローラーの L・R、キーの C）, onLook() 視点の手本が出た時（声を出すなら ここで）, zoom() カメラを返す＝2本指とホイールで 引く・近づける, onHiki() 引く手本が出た時 } ----
+  // ---- 画面のスティックとボタン・キーボード・コントローラー。el＝入れ物、o＝{ on() 受けてよい時か, turn(dx,dy) 右側をなでた時, tap(x,y,e) 軽くさわった時（左側でも。スティックの丸の上は除く）, act＝「たたく」のボタンを出すか（絵を渡せば その絵。無ければ HIT）, run＝走りを使うか（p.dash = P.dash を入れる遊び）, eye＝前を見る（画面のボタンは無い。コントローラーの L・R、キーの C）, onLook() 視点の手本が出た時（声を出すなら ここで）, zoom() カメラを返す＝2本指とホイールで 引く・近づける, onHiki() 引く手本を出す時（false を返すと 後で出す） } ----
   //  視点を回せることに気づいていない子へ（本人の依頼 2026-12-28）：まだ1回も回していない端末では、歩き始めて少しすると 右側に 指の手本が出る。文字は無い。自分で回したら消えて、もう出ない（端末がおぼえる ar-look）
   //  画面のボタンは「とぶ」と「たたく」の2つまで（本人 2026-12-28。前にあった目のボタンは、分かりにくいのでなくした）
   //  走る：スティックを大きく倒したまま 0.5秒たつと P.dash が 0→1。丸が 緑になる。向きを大きく変えるか ゆるめると 歩きに もどる
@@ -181,12 +182,14 @@
     function pair() { var l = Object.keys(F).map(function (k) { return F[k]; }).filter(function (q) { return !q.c; }); if (l.length !== 2) return null; var a = l[0], b = l[1], r = d.getBoundingClientRect(); return !P.dp && Math.abs(a.t - b.t) > 150 && Math.min(a.x0, b.x0) - r.left < r.width * 0.45 ? null : l; }
     function apart(l) { var a = l[0], b = l[1], ax = a.x - a.bx, ay = a.y - a.by, bx = b.x - b.bx, by = b.y - b.by, m = Math.hypot(ax, ay), n = Math.hypot(bx, by); return m > 6 && n > 6 && (ax * bx + ay * by) / m / n < -0.4; }
     function wide(l) { return Math.max(30, Math.hypot(l[0].x - l[1].x, l[0].y - l[1].y)); }
-    function z1(e) { if (!o.zoom) return; if (e.isPrimary) F = {}; F[e.pointerId] = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: Date.now(), c: ctl(e) }; var l = pair(), c = cam2(); if (l) l.forEach(function (q) { q.bx = q.x; q.by = q.y; }); g2 = l && c ? { d: wide(l), z: c.zoom(), on: false } : null; }
+    // 2本そろった時：始まりの間と、その時の視点（引く前に 先の指で 少し回った分は、始まった時に もどす）
+    function arm() { var l = pair(), c = cam2(); if (l) l.forEach(function (q) { q.bx = q.x; q.by = q.y; }); g2 = l && c ? { d: wide(l), z: c.zoom(), on: false, t: Date.now(), yaw: c.yaw, pitch: c.pitch, mine: c.mine } : null; }
+    function z1(e) { if (!o.zoom) return; if (e.isPrimary) F = {}; F[e.pointerId] = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: Date.now(), c: ctl(e) }; arm(); }
     function z2(e) {
-      var q = F[e.pointerId], l, c, n; if (!q) return false; q.x = e.clientX; q.y = e.clientY; if (!g2 || q.c || !(l = pair()) || !on() || !(c = cam2())) return !!(g2 && g2.on); n = wide(l);
-      if (!g2.on) { if (Math.abs(n - g2.d) < 16 || !apart(l)) return false; g2.on = true; g2.d = n; l.forEach(function (q) { up({ pointerId: q.id, type: 'cut' }); }); } c.zoomTo(g2.z * g2.d / n); hiked(); return true;
+      var q = F[e.pointerId], l, c, n; if (!q) return false; q.x = e.clientX; q.y = e.clientY; if (q.c) return false; if (!g2 || !(l = pair()) || !on() || !(c = cam2())) return !!(g2 && g2.on); n = wide(l);
+      if (!g2.on) { if (Math.abs(n - g2.d) < 16 || !apart(l)) return false; g2.on = true; g2.d = n; if (Date.now() - g2.t < 700 && Math.abs(c.yaw - g2.yaw) < 0.6) { c.yaw = g2.yaw; c.pitch = g2.pitch; c.mine = g2.mine; } l.forEach(function (q) { up({ pointerId: q.id, type: 'cut' }); }); } c.zoomTo(g2.z * g2.d / n); hiked(); return true;
     }
-    function z3(e) { if (e.type === 'cut') return; delete F[e.pointerId]; g2 = null; }
+    function z3(e) { if (e.type === 'cut') return; var had = F[e.pointerId]; delete F[e.pointerId]; if (had && !had.c) { g2 = null; if (o.zoom && Object.keys(F).length > 1) arm(); } }
     function wheel(e) { var c = cam2(); if (!c) return; e.preventDefault(); if (on()) c.zoomTo(c.zoom() * (1 + e.deltaY * 0.001)); }
     function down(e) {
       if (!on()) return; e.preventDefault(); z1(e); if (root.Sound && root.Sound.unlock) root.Sound.unlock(); P.used = true; var r = d.getBoundingClientRect(); var cr = P.dp && over(S, e, 26), k = over(W, e, 5) ? 'w' : over(C, e, J.offsetWidth ? 8 : 26) ? 'a' : over(J, e, 26) ? 'j' : P.dp ? cr ? 's' : 'c' : e.clientX - r.left < r.width * 0.45 && sid == null ? 's' : 'c'; f[e.pointerId] = { k: k, hub: cr || over(S, e, 0), x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: Date.now() };
@@ -206,8 +209,8 @@
     var HK = 'ar-hiki', hk = { on: !!o.zoom, t: 0, el: null }; try { if (localStorage.getItem(HK)) hk.on = false; } catch (e) {}
     function hiked() { if (!hk.on) return; hk.on = false; try { localStorage.setItem(HK, '1'); } catch (e) {} var e = hk.el; hk.el = null; if (e) { e.classList.remove('on'); setTimeout(function () { e.remove(); }, 500); } }
     function hiki(dt, go) {
-      if (!hk.on || lk.on) return; if (hk.el) { hk.t += dt; if (hk.t > 6) hiked(); return; } if (!cam2()) return; if (go) hk.t += dt; if (hk.t < 12 || d.parentNode && d.parentNode.querySelector('.mi-hand')) return; hk.t = 0;
-      var e = hk.el = document.createElement('div'), h = '<path d="M-9 60V-4a11 11 0 0 1 22 0v28l27 7c9 2 13 9 11 18l-6 25c-2 9-9 14-18 14H3c-7 0-12-3-16-9l-24-32c-5-8 6-17 14-10z" fill="#fff" stroke="#2b2340" stroke-width="6" stroke-linejoin="round"/>', w = 'M-128-20h62M-84-40l22 20-22 20M128-20h-62M84-40l-22 20 22 20'; e.className = 'ar-l ar-l2'; e.innerHTML = '<svg viewBox="-190 -62 380 150"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="' + w + '" stroke="#2b2340" stroke-width="20"/><path d="' + w + '" stroke="#ffe14d" stroke-width="11"/></g><g class="y1">' + h + '</g><g class="y2"><g transform="scale(-1 1)">' + h + '</g></g></svg>'; d.appendChild(e); setTimeout(function () { e.classList.add('on'); }, 30); if (o.onHiki) o.onHiki();
+      if (!hk.on || lk.on) return; if (hk.el) { hk.t += dt; if (hk.t > 6) hiked(); return; } if (!cam2()) return; if (go) hk.t += dt; if (hk.t < 12 || d.parentNode && d.parentNode.querySelector('.mi-hand')) return; if (o.onHiki && o.onHiki() === false) return; hk.t = 0;
+      var e = hk.el = document.createElement('div'), h = '<path d="M-9 60V-4a11 11 0 0 1 22 0v28l27 7c9 2 13 9 11 18l-6 25c-2 9-9 14-18 14H3c-7 0-12-3-16-9l-24-32c-5-8 6-17 14-10z" fill="#fff" stroke="#2b2340" stroke-width="6" stroke-linejoin="round"/>', w = 'M-128-20h62M-84-40l22 20-22 20M128-20h-62M84-40l-22 20 22 20'; e.className = 'ar-l ar-l2'; e.innerHTML = '<svg viewBox="-190 -62 380 150"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="' + w + '" stroke="#2b2340" stroke-width="20"/><path d="' + w + '" stroke="#ffe14d" stroke-width="11"/></g><g class="y1">' + h + '</g><g class="y2"><g transform="scale(-1 1)">' + h + '</g></g></svg>'; d.appendChild(e); setTimeout(function () { e.classList.add('on'); }, 30);
     }
     var K = { ArrowLeft: 'l', a: 'l', ArrowRight: 'r', d: 'r', ArrowUp: 'u', w: 'u', ArrowDown: 'd', s: 'd', ' ': 'j', z: 'j', Enter: 'j', x: 'a', q: 'cl', e: 'cr', c: 'c' };
     function kb(e) { var k = K[e.key]; if (!k || e.ctrlKey || e.metaKey || e.altKey) return; if (e.type === 'keyup') { key[k] = false; return; } if (!on() || e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return; key[k] = true; e.preventDefault(); }

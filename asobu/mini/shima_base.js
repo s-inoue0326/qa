@@ -85,7 +85,7 @@
     }
     function outof() { if (!HOME) return; var h = HOME; HOME = null; wipe(W); W = h.W; vox = h.v; X0 = h.b[0]; X1 = h.b[1]; Y1 = h.b[2]; Z0 = h.b[3]; Z1 = h.b[4]; WX = X1 - X0; WZ = Z1 - Z0; PAL = h.pal; W.g.visible = true; W.tr.forEach(function (q) { if (q.sk) { q.sk = 0; q.m.rotation.z = q.ki; } }); W.idle = 0; X.tip(''); tipS = ''; an = []; p.put(h.door[0], h.door[1], h.door[2], h.door[3]); p.safe = null; dead = 0; dim(); }
     function light(k) { var l = LIGHT[k]; X.hemi.intensity = l ? l[0] : 2.7; X.sun.intensity = l ? l[0] * 0.75 : 2.4; if (l) X.sky(l[1], l[1], l[1]); else X.sky(D.sky[0], D.sky[1], D.sky[1]); sc.fog = l ? new T3.Fog(l[1], l[2], l[3]) : new T3.Fog(D.sky[1], 45, 230); water.material.color.set(l ? k === 'ie' ? l[1] : k === 'dark' || k === 'lamp' ? '#1d2550' : '#2a6fa8' : D.sea[0]); deep.visible = !l; dim(); }
-    function started(aim) { cm.aim = aim; cm.dist = aim ? aim.dist : 7.8; cm.pitch = aim ? aim.pitch : 0.46; cm.snap(0); save(); }
+    function started(aim) { cm.aim = aim; if (aim) { cm.dist = aim.dist; cm.pitch = aim.pitch; } else cm.base(); cm.snap(0); save(); }
     function world(re) {
       if (HY) HY.drop(); if (W) wipe(W);
       var w = W = { g: new T3.Group(), tx: [], yuk: [], dk0: [], found: {}, miss: {}, q: re ? re.q : I.gen(S.lv), box: [], tr: [], seeds: {}, clouds: [], fl: [], sp: [], dim: [], hits: [], zone: null, idle: 0 }; if (re) { w.found = re.found; w.miss = re.miss || {}; }
@@ -235,7 +235,7 @@
     function save() { if (mode === 'play' && W && p) { var s = p.safe || p; X.mark({ q: W.q, found: W.found, miss: W.miss, at: W.room ? W.door : [s.x, s.y + 0.05, s.z, p.yaw] }); } }   // 家の中で閉じたら、つづきは ドアの前から
     var tipS = ''; function say() { if (tipT > 0 && tipS) return tipS; if (W && W.room && HY) return HY.say(); if (I.say && W) return I.say(); return W && W.zone ? guide(W.zone) : 'ひかる たねを 8つ さがそう。いま ' + (W ? count() : 0) + 'こ。'; }
     function play() {
-      var re = X.re; X.re = null; X.begin(S, 0); log = X.log = re ? re.log : []; told = {}; an = []; busy = false; dead = 0; world(re); mode = 'play'; tipS = ''; tipT = 1.7; cm.at = null; cm.pitch = 0.44; cm.snap(0); H.root.visible = true; pad.show(true); X.bgm(root.Bgm && root.Bgm.LOOP && root.Bgm.LOOP.mini ? 'mini' : 'field'); hud(); save();
+      var re = X.re; X.re = null; X.begin(S, 0); log = X.log = re ? re.log : []; told = {}; an = []; busy = false; dead = 0; world(re); mode = 'play'; tipS = ''; tipT = 1.7; cm.at = null; cm.pitch = 0.44; if (cm.zoom() !== 1) cm.base(); cm.snap(0); H.root.visible = true; pad.show(true); X.bgm(root.Bgm && root.Bgm.LOOP && root.Bgm.LOOP.mini ? 'mini' : 'field'); hud(); save();
       if (count() >= I.ids.length) { X.later(finish, 1200); return; }   // 8つ目を取った すぐ後に閉じた時
       X.msg(re ? 'つづきから！' : D.go, 'ok dg', 1.4); X.later(function () { if (mode === 'play' && !W.zone) { A.tip(D.intro || '左《ひだり》で 歩《ある》く。右《みぎ》の オレンジで ジャンプ。光《ひか》る たねを 8つ さがそう', 8, X.small); } }, 1500);
     }
@@ -245,7 +245,7 @@
       if (await X.result(D.good, h, { game: D.id, lv: S.lv, score: ok, right: ok + om.ok, total: 8 + om.n, log: log })) start();
     }
     async function start() { mode = 'menu'; if (pad) pad.show(false); an = []; busy = false; dead = 0; X.sky(D.sky[0], D.sky[1], D.sky[1]); sc.fog = new T3.Fog(D.sky[1], 45, 230); world(null); H.joy = 0; X.bgm('town'); await X.menu(D.name, D.lead || '歩《ある》いて、とんで、光《ひか》る たねを 8つ さがそう。<br>落《お》ちても だいじょうぶ。時間《じかん》も 気《き》にしなくて いいよ。', [], S); play(); }
-    X.el.classList.add('mi-sm'); var ob = X.opt.status ? X.opt.status(X.el, { mini: 1 }) : null; pad = K.pad(X.el, { on: function () { return mode === 'play' && !asking && !(AI && AI.on) && !(HY && HY.open) && !X.$('.mi-ov'); }, act: true, run: true, eye: function () { cm.behind(); X.tone(520, 0.07, 0.06, 'sine', 700); }, turn: function (x, y) { cm.turn(x, y); }, zoom: function () { return cm; }, onHiki: function () { if (mode === 'play' && tipT <= 0) A.tip('2本《ほん》の 指《ゆび》を 近《ちか》づけると、遠《とお》くまで 見《み》えるよ', 6, 'yomu'); }, onLook: function () { if (mode === 'play' && !W.zone) A.tip('右《みぎ》がわを 指《ゆび》で なでると、まわりが 見《み》えるよ', 6, 'yomu'); } }); pad.el.style.zIndex = 0; pad.show(false);
+    X.el.classList.add('mi-sm'); var ob = X.opt.status ? X.opt.status(X.el, { mini: 1 }) : null; pad = K.pad(X.el, { on: function () { return mode === 'play' && !asking && !(AI && AI.on) && !(HY && HY.open) && !X.$('.mi-ov'); }, act: true, run: true, eye: function () { cm.behind(); X.tone(520, 0.07, 0.06, 'sine', 700); }, turn: function (x, y) { cm.turn(x, y); }, zoom: function () { return cm; }, onHiki: function () { if (mode !== 'play' || W.zone || tipT > 0) return false; A.tip('2本《ほん》の 指《ゆび》を 近《ちか》づけると、遠《とお》くまで 見《み》えるよ', 6, 'yomu'); }, onLook: function () { if (mode === 'play' && !W.zone) A.tip('右《みぎ》がわを 指《ゆび》で なでると、まわりが 見《み》えるよ', 6, 'yomu'); } }); pad.el.style.zIndex = 0; pad.show(false);
     function size() { cam.fov = X.w / X.h < 0.8 ? 68 : 54; cam.updateProjectionMatrix(); } size();
     // 5・6さい の指の手本：はじめに 歩き方、つぎに 跳び方。なぞの板の上で 手が止まったら もう一度 跳び方
     var walked = 0, leapt = false;
