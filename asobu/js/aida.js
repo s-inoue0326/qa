@@ -28,7 +28,8 @@
       say('まって まってー！'); o.sound('charge'); place();
     }
     // 待っている間に 場面が変わった（次のコース・始め直し・家で「建てる」にした）：前の場面の箱を 残さない。新しい場面で もういちど走って来る
-    function kawari() { var B = basho(); if (B && B.p === B0.p && B.cam === B0.cam && B.scene === B0.scene && B.w === B0.w) return false; drop(); next = t + 3; return true; }
+    function onaji(B) { return !!B && !!B0 && B.p === B0.p && B.cam === B0.cam && B.scene === B0.scene && B.w === B0.w; }
+    function kawari() { if (onaji(basho())) return false; drop(); next = t + 3; return true; }
     // 自分からは もう用が無い時（ほかの所で答えた など）：ぱっと消えず、ひとこと言って 小さくなって帰る
     function saru() { fa = 'saru'; ft = 0; want = false; H.classList.remove('oki', 'yobu'); H.classList.add('aku'); say('また あとで くるね'); }
     // 押す所が スティックやボタンに 重なっている間は、さわれなくする（とぼうとして 問題が始まらないように）
@@ -40,7 +41,7 @@
     }
     function say(t) { var b = H && H.querySelector('.hk-f'); if (b) { b.textContent = t; b.classList.toggle('on', !!t); } if (t) o.say(t); }
     // 問題の前後（遊びが止まっている間）も、宝箱の子だけは動かす
-    function live(ms) { if (!ko || typeof requestAnimationFrame === 'undefined') return sleep(ms); return new Promise(function (ok) { var t0 = now(), l = t0; (function f() { var n = now(), B; if (off || !ko) return ok(); ko.tick((n - l) / 1000); l = n; place(); B = basho(); if (B && B.draw) B.draw(0.016); if (n - t0 >= ms) ok(); else requestAnimationFrame(f); })(); }); }
+    function live(ms) { if (!ko || typeof requestAnimationFrame === 'undefined') return sleep(ms); return new Promise(function (ok) { var t0 = now(), l = t0; (function f() { var n = now(), B; if (off || !ko) return ok(); B = basho(); if (!onaji(B)) { ko.close(); ko = null; H.style.display = 'none'; return ok(); }   /* 喜んでいる間に「建てる」にした など：前の場面の箱を 残さない */ ko.tick((n - l) / 1000); l = n; place(); if (B.draw) B.draw(0.016); if (n - t0 >= ms) ok(); else requestAnimationFrame(f); })(); }); }
     async function go() {
       on = true; var r = null, w;
       try {

@@ -154,6 +154,9 @@
     C.chikaGem = function (s, B) { if (!B || !(B.n > 0) || B.over) throw new Error('といていない'); var l = R.soto.chika, t = s.tochi = s.tochi || {}, z = l[(t.gn || 0) % l.length]; B.over = 'win'; t.gn = (t.gn || 0) + 1; return sotoPut(s, z, z.n); };
     // 海の底の貝（tochi/umi.js）。B＝その貝に出した問題の記録。同じ貝は 1日1回
     C.umiGem = function (s, B, i, day) { if (!B || !(B.n > 0) || B.over) throw new Error('といていない'); var t = s.tochi = s.tochi || {}, k = t.k && t.k.d === day ? t.k : { d: day, l: [] }, l = R.soto.umi, z = l[(t.kn || 0) % l.length]; if (k.l.indexOf(i) >= 0) return null; B.over = 'win'; k.l.push(i); t.k = k; t.kn = (t.kn || 0) + 1; return sotoPut(s, z, z.n); };
+    // 旅先の土地（tochi/yuku.js）の材料。B＝その光る物に出した問題の記録。k・n は土地の決まりから（多すぎる数は 止める）。gift＝その日に1問でも解いて帰った時の おみやげ（1日1回は yuku.js が見る）
+    C.tabiGem = function (s, B, k, n) { if (!B || !(B.n > 0) || B.over) throw new Error('といていない'); B.over = 'win'; return C.tabiGift(s, k, n); };
+    C.tabiGift = function (s, k, n) { s.zai = s.zai || {}; n = Math.max(0, Math.min(30, n | 0)); s.zai[k] = (s.zai[k] || 0) + n; return { k: k, n: n }; };
     C.sotoWin = function (s, b) { return sotoPut(s, R.soto.gift[b], R.soto.win); };
     // 外の世界で その場の戦いに勝った（tochi.js の fight）。B＝その相手に出した問題の記録（eg は eggMark、n は解いた数）。1問も解いていなければ 何も渡さない。冒険の戦いより短いので、コインと石は R.soto.ko 倍
     C.sotoKo = function (s, b, id, B, day) {
