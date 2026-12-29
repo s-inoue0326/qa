@@ -19,7 +19,7 @@ var srv = http.createServer(function (q, r) { var f = path.join(R, decodeURIComp
 srv.listen(0, async function () {
   br = await pw.chromium.launch(), url = 'http://127.0.0.1:' + srv.address().port + '/asobu/', last = L.reduce(function (m, x) { return x.d > m ? x.d : m; }, ''), at = function (n) { return new Date(Date.parse(last + 'T10:00:00+09:00') + n * 864e5); };
   async function run(z, sm) {
-    var v = z.split('x'), cx = await br.newContext({ viewport: { width: +v[0], height: +v[1] }, hasTouch: true, timezoneId: 'Asia/Tokyo' }), p = await cx.newPage(), k = z + (sm ? ' 小さい子' : ''), n = 0, want = K.due(L, sm ? { small: {} } : {}, last).length;
+    var v = z.split('x'), cx = await br.newContext({ viewport: { width: +v[0], height: +v[1] }, hasTouch: true, timezoneId: 'Asia/Tokyo' }), p = await cx.newPage(), k = z + (sm ? ' 小さい子' : ''), n = 0 ; if (process.env.HOU) K.can.houkoku = function () { return true; }; var want = K.due(L, sm ? { small: {} } : {}, last).length;
     p.setDefaultTimeout(15000); p.on('pageerror', function (e) { ng('ERR ' + k + ' ' + e.message); });
     var go = async function () { await p.reload(); await p.waitForSelector('#go'); await p.click('#go'); }, map = function () { return p.waitForSelector('#fd'); }, load = function () { return p.evaluate(function () { return GameSave.load(); }); };
     var look = async function (nm) {
@@ -28,6 +28,8 @@ srv.listen(0, async function () {
     };
     var see = async function (nm, m) { for (var i = 0; i < m; i++) { await p.waitForSelector('.kw'); await look(nm + (i + 1)); await p.click('.kw [data-nx]'); await p.waitForTimeout(150); } await map(); is(k + ' ' + nm + 'の後は、すぐ地図', await p.locator('.kw').count(), 0); };
     try {
+      // HOU=1 … つないだ端末のまね（声で知らせるボタンのお知らせも出る）
+      if (process.env.HOU) { K.can.houkoku = function () { return true; }; await p.addInitScript(function () { setInterval(function () { window.Houkoku = window.Houkoku || { start: function () {} }; window.Hikae = window.Hikae || {}; Hikae.cred = async function () { return { id: 'x' }; }; }, 20); }); }
       await p.addInitScript(function () { window.__say = []; if (window.speechSynthesis) speechSynthesis.speak = function (u) { __say.push(u.text); setTimeout(function () { if (u.onend) u.onend(); }, 60); }; });
       await require('./play.js')(p); await p.clock.install({ time: at(0) }); await p.clock.resume(); await p.goto(url); await p.waitForSelector('#go');
       var put = function (sec) { return p.evaluate(async function (a) {
