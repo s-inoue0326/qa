@@ -1865,7 +1865,7 @@
     var lv = Math.max(0, Math.min(Chiisai.max(S, kind), S.lv[kind] || 0)), x = Chiisai.make(kind, lv, Math.random, S.was), r = { small: kind, lv: lv, k: x.key, right: true, eased: false, fast: false, hint: 0 }, t0 = T.active, talk = Yomi.ok(), stop, quit = new Promise(function (ok) { stop = function () { Yomi.stop(); ok(-1); }; });
     S.was = x.key; Bgm.hush(true); T.speed(1); var say = function (t) { if (talk) Yomi.say(t); };
     cmd.innerHTML = '<div class="chb noruby novb k' + kind + '"><div class="chx">' + (o.quit ? '<button data-z class="zbk">' + BKI + '</button>' : '') + (talk ? '<button data-s aria-label="もう一度読む">🔊</button>' : '') + '</div><div class="chc">' + Chiisai.face(x) + '</div></div>'; var box = $('.chb', cmd);
-    on('[data-z]', stop, cmd); on('[data-s]', function () { say(x.say); }, cmd); say(x.say);
+    on('[data-z]', stop, cmd); on('[data-s]', function () { say(x.yo || x.say); }, cmd); say(x.yo || x.say);
     var hit = await Chiisai.solve(box, x, { say: say, sound: function (n) { Sound.play(n); }, quit: quit, wait: function (ms) { return Promise.race([quit, T.wait(ms)]); } }); Bgm.hush(false); if (hit === null) return null; note2(kind, x, hit, { lv: lv, sc: Math.round(T.active - t0) });
     r.right = hit; r.sec = Math.min(180, T.active - t0); return smallEnd(cmd, o, r);
   }

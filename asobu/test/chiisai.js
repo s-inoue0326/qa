@@ -4,6 +4,7 @@ Ch.KINDS.forEach(function (k) { for (var lv = 0; lv < Ch.LV[k]; lv++) for (var i
   var x = Ch.make(k, lv, Math.random, ''), h = x.op.map(function (o) { return o.h; }), a = x.op.filter(function (o) { return o.a; });
   if (h.length !== 4 || new Set(h).size !== 4 || a.length !== 1) ng(k, lv, JSON.stringify(x));
   if (k === 'kazu' && (x.show.length !== x.n || a[0].h.indexOf('<b>' + x.n + '</b>') || x.n > [3, 5, 10, 5, 10][lv])) ng('数', lv, JSON.stringify(x));
+  if (k === 'kotoba' && lv === 2 && x.show[0] !== 'ぞ' && (!/^(.).+ の、\1。/.test(x.yo || '') || x.yo.indexOf('undefined') >= 0 || x.op.some(function (o) { return x.yo.indexOf(o.say) >= 0; }))) ng('声の見本', x.yo);
   if (k === 'onaji' && lv < 2 && a[0].h !== x.show[0]) ng('同じ', JSON.stringify(x));
   if (k === 'onaji' && lv >= 2) { var t = x.show.slice(0, -1).concat(a[0].h), n = lv === 2 ? 2 : 3; t.forEach(function (v, j) { if (v !== t[j % n]) ng('並び', t.join('')); }); }
 } });
