@@ -103,10 +103,10 @@
   function look(g) { var o = [], n = 12, x, y, i, j, s, k; for (y = 0; y < n; y++) for (x = 0; x < n; x++) { s = k = 0; for (j = Math.floor(y * g.h / n); j < Math.floor((y + 1) * g.h / n); j += 2) for (i = Math.floor(x * g.w / n); i < Math.floor((x + 1) * g.w / n); i += 2) { s += g.g[j * g.w + i]; k++; } o.push(s / k); } return o; }
   function gap(a, b) { return a.reduce(function (s, v, i) { return s + Math.abs(v - b[i]); }, 0) / a.length; }
   function watch(me) {
-    var v = $('cvv'), w = v.videoWidth, h = v.videoHeight; if (CAM !== me || me.busy || Date.now() < me.hush || !me.eye.live || !w || v.readyState < 2) return; if (room() <= 0) return hud('いちどに 撮れるのは ' + MAX + 'まいまで');
+    var v = $('cvv'), w = v.videoWidth, h = v.videoHeight; if (CAM === me && !me.eye.live) { me.out = Date.now(); me.off = 0; } if (CAM !== me || me.busy || Date.now() < me.hush || !me.eye.live || !w || v.readyState < 2) return; if (room() <= 0) return hud('いちどに 撮れるのは ' + MAX + 'まいまで');
     // 枠は目安。見つかったり見えなくなったりしても、0.9秒は前の枠を残し、少しずつ動かす（ちらつかせない）。紙が止まっていれば、1〜2回見失っても数え直さない
     var g = Scan.gray(v, w, h, 200), f = WAKU && Scan.live(g), l = look(g), now = Date.now(), calm = me.l && gap(l, me.l) < 7, near = f && me.q && Scan.move(f.q, me.q) < 0.03; if (Math.max.apply(null, l) < 8) { me.q = null; me.n = 0; $('cvp').setAttribute('points', ''); return hud('暗くて 見えないよ'); } me.l = l;   // 真っ黒な絵を「ページをめくった」と見ない（つながった後に、同じ紙をもう一度撮らないように）
-    if (!me.last || gap(l, me.last) <= 9) me.off = 0; else if (!me.off) me.off = now; else if (now - me.off > 700) me.last = null;   // ページをめくった・紙を動かした。カメラが戻った時に明るさが一瞬変わるだけの事もあるので、0.7秒続いた時だけ
+    if (!me.last || gap(l, me.last) <= 9) me.off = 0; else if (now - (me.out || 0) > 2500) me.last = null; else if (!me.off) me.off = now; else if (now - me.off > 700) me.last = null;   // ページをめくった・紙を動かした。すばやくめくる事もあるので、すぐ外す。カメラが切れてもどった後の2.5秒だけは、明るさが一瞬変わる事があるので、0.7秒続いた時だけ
     if (!WAKU) { $('cvs').classList.add('osu'); return hud(me.last ? 'とれた！ つぎの ページを うつしてね' : ask1().replace('うつしてね', 'うつして、まるいボタンを おしてね')); }
     if (f) { me.n = calm && near ? me.n + 1 : 0; me.q = near ? me.q.map(function (p, i) { return [(p[0] + f.q[i][0]) / 2, (p[1] + f.q[i][1]) / 2]; }) : f.q; me.at = now; } else if (!calm || now - me.at > 900) { me.q = null; me.n = 0; } f = me.q && { q: me.q };
     if (f || me.last) me.no = now; $('cvs').classList.toggle('osu', now - me.no > 2000);

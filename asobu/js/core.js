@@ -425,7 +425,7 @@
     C.owPaper = function (s, day) { var q = C.packDue(s, day).filter(function (q) { return q.o === 0; })[0]; return q ? q.p.id : ''; };
     // 今日の分を用意して返す。日が変わったら作り直し、紙の無い日の途中で紙が届いたら、紙の分に替える
     C.owDay = function (s, day) {
-      var o = s.ow, p; if (o && o.pk && o.d === day && !s.small) o = s.ow = o.pk; if (!o || o.d !== day || o.N == null) o = owRound(s, day, '', C.owQuota(s)); if (s.small && o.k === 'free' && !o.end) o.N = Math.min(o.N, C.owQuota(s)); if (s.small && o.k === 'pk' && !o.end) o = owRound(s, day, '', C.owQuota(s));   // 小学生の設定から変わった日も、紙の分は持ちこまない
+      var o = s.ow, p; if (o && o.pk && o.d === day && !s.small) { var go = o.go; o = s.ow = o.pk; if (go) o.go = go; else delete o.go; } if (!o || o.d !== day || o.N == null) o = owRound(s, day, '', C.owQuota(s)); if (s.small && o.k === 'free' && !o.end) o.N = Math.min(o.N, C.owQuota(s)); if (s.small && o.k === 'pk' && !o.end) o = owRound(s, day, '', C.owQuota(s));   // 小学生の設定から変わった日も、紙の分は持ちこまない
       // 食べている紙が、この子の紙でなくなった時（学校の学年を変えた・もう出さない紙になった）も、次の紙に替える。替えないと、届いた宿題が出ない（t＝端末の中の紙。p は後から通信で届くので、まだ見えないだけの時は待ち、届いていて学年がちがう時だけ替える）
       if ((o.k === 'free' || !C.packOf(s).some(function (q) { return q.id === o.p; }) && (/^t/.test(o.p) || C.packs().some(function (q) { return q.id === o.p; }))) && !o.end && (p = C.owPaper(s, day))) { o = owRound(s, day, p, 0); }
       if (o.k === 'pk') { var l = owList(s, day, o.p).length; o.N = Math.max(o.N, o.ok + o.dr + l); o.left = l; if (!l && !o.N) return owRound(s, day, '', C.owQuota(s)); } else o.left = o.n >= o.N * 2 ? 0 : Math.max(0, o.N - o.ok - o.dr);

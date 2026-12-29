@@ -108,7 +108,7 @@
         }; });
       });
     }
-    // 小さい子は、字を読んで選ばない。記号と国旗は「○○の きごうは どれ？」と声で聞いて、絵で選ぶ。ほかの島は、絵と声の1問（X.toi）
+    // 小さい子は、字を読んで選ばない。記号と国旗は「○○の きごうは どれ？」と声で聞いて、絵で選ぶ。ほかの島と、声が出ない端末は、絵と声の1問（X.toi）
     function kid(n) {
       var l = A.W.q.l.filter(function (o) { return A.W.found[o.r]; }).map(function (o) { return o.k; }), P;
       if (id === 'machi') { P = root.MachiCore.P; return mix(pics(l, Object.keys(P), function (k) { return pic(root.MachiCore.svg(k)); }, function (k) { return kana(P[k][3]); })).slice(0, n).map(function (o) { return { k: 'e' + o.k, q: '「' + o.n + '」の きごうは どれ？', a: o.a, w: o.w, full: '「' + o.n + '」の きごうは これ' }; }); }
@@ -116,7 +116,7 @@
       return [];
     }
     async function quizKid() {
-      var l = kid(2), n = 0, ok = 0, i, r; for (i = 0; i < l.length; i++) { n++; if (await ask(l[i], i + 1, l.length)) ok++; } if (n) return { ok: ok, n: n };
+      var l = root.Yomi && root.Yomi.ok() ? kid(2) : [], n = 0, ok = 0, i, r; for (i = 0; i < l.length; i++) { n++; if (await ask(l[i], i + 1, l.length)) ok++; } if (n) return { ok: ok, n: n };
       for (i = 0; i < 2; i++) { r = await X.toi(); if (!r) break; n++; if (r.ok) ok++; } return { ok: ok, n: n };
     }
     async function quiz() {
