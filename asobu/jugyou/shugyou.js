@@ -4,7 +4,7 @@
 // 保存・通信・コインのことは何も知らない。声は koe/shu/（VOICEVOX:九州そら。表記を消さない）
 (function (root) {
   'use strict';
-  var NS = 'http://www.w3.org/2000/svg', AU = {}, SAY = {}, GO = null, ON = null;
+  var NS = 'http://www.w3.org/2000/svg', AU = {}, SAY = {}, WHO = {}, KUCHI = {}, GO = {}, ON = null;
   var CSS = '.sg{position:absolute;inset:0;display:flex;flex-direction:column;background:#23304d;color:#2b2340;font-weight:700;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow:hidden;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.sg img{pointer-events:none}'
     + '.sg button{font:inherit;min-height:60px;padding:6px 22px;border:3px solid #4a3a2a;border-radius:14px;background:#fff8e6;color:#2b2340;box-shadow:0 4px 0 rgba(0,0,0,.45);font-size:22px;touch-action:manipulation}.sg button:active{transform:translateY(3px);box-shadow:none}.sg button.go{background:#ff8a1f;border-color:#7a3600;color:#fff;text-shadow:0 2px 0 #b85400}.sg[hidden],.sg [hidden]{display:none!important}.sge.hid{visibility:hidden}.sgr .gl{display:flex;align-items:center;gap:8px;font-size:clamp(17px,3vmin,24px);color:#ffe9a3;white-space:nowrap}.sgr .gl img{width:50px;height:50px;object-fit:contain}'
     // 上の道：石①②③と、右はしに もらえる物
@@ -64,11 +64,15 @@
 
   // 文（すぐ）と声（後から）。声が全部とどくのを待たずに始める。字はいつも出ているので、声が無くても進める
   function load(o) {
-    if (GO) return GO; var u = function (n) { return fetch(o.dir + n + (o.v || '')).then(function (r) { if (!r.ok) throw new Error(n + ' ' + r.status); return r; }); }, in1 = function (n) { return new Blob([Uint8Array.from(atob(n), function (c) { return c.charCodeAt(0); })], { type: 'audio/mpeg' }); };
-    var p = (o.koe ? Promise.resolve(o.koe) : Promise.race([u('shu.json').then(function (r) { return r.json(); }), new Promise(function (_, ng) { setTimeout(function () { ng(new Error('shu.json おそい')); }, 10000); })]))   /* 10秒 届かなければ やめて もどる（始まる前で止まらない） */.then(function (a) {
-      a.say.forEach(function (x) { SAY[x[0]] = x[1].replace('{maou}', a.maou ? a.maou[0] : ''); }); var l = a.say.map(function (x) { return ['shu/' + x[0], x[0]]; }); for (var i = 1; i < 10; i++) l.push(['n' + i, 'n' + i]);
+    // ido＝アイドルの授業の文と声（ido.json・koe/ido/・口の形 koe_ido.json）も読む。文の4つ目＝話す人（WHO）
+    if (o.ido) { var q = Object.assign({}, o); delete q.ido; return Promise.all([load(q), o.koe ? 0 : load(Object.assign({}, q, { set: 'ido' }))]); }
+    var set = o.set || 'shu'; if (GO[set]) return GO[set]; var u = function (n) { return fetch(o.dir + n + (o.v || '')).then(function (r) { if (!r.ok) throw new Error(n + ' ' + r.status); return r; }); }, in1 = function (n) { return new Blob([Uint8Array.from(atob(n), function (c) { return c.charCodeAt(0); })], { type: 'audio/mpeg' }); };
+    var p = (o.koe ? Promise.resolve(o.koe) : Promise.race([u(set + '.json').then(function (r) { return r.json(); }), new Promise(function (_, ng) { setTimeout(function () { ng(new Error(set + '.json おそい')); }, 10000); })]))   /* 10秒 届かなければ やめて もどる（始まる前で止まらない） */.then(function (a) {
+      a.say.forEach(function (x) { SAY[x[0]] = x[1].replace('{maou}', a.maou ? a.maou[0] : '').replace(/ ([×＋＝]) /g, '\u00a0$1\u00a0');   /* 式は 行の途中で切らない */
+        if (x[3]) WHO[x[0]] = x[3]; }); var l = a.say.map(function (x) { return [set + '/' + x[0], x[0]]; }); if (set === 'shu') for (var i = 1; i < 10; i++) l.push(['n' + i, 'n' + i]);
+      if (a.kuchi || set === 'ido') Promise.resolve(a.kuchi || u('koe_ido.json').then(function (r) { return r.json(); })).then(function (k) { for (var i in k) KUCHI[i] = k[i].m; }).catch(function (e) { console.error(e); });
       l.forEach(function (x) { (a.mp3 ? Promise.resolve(in1(a.mp3[x[1]])) : u('koe/' + x[0] + '.mp3').then(function (r) { return r.blob(); }).then(function (b) { return new Blob([b], { type: 'audio/mpeg' }); })).then(function (b) { AU[x[1]] = URL.createObjectURL(b); if (ON) ON(x[1]); }).catch(function (e) { console.error(e); }); });
-    }); GO = p; p.catch(function () { GO = null; }); return p;
+    }); GO[set] = p; p.catch(function () { delete GO[set]; }); return p;
   }
   // ボタンを出してすぐ（0.5秒）の さわりは受けない。前の画面の連打が、次の画面に届かないように（見た目は灰色にしない）
   function fresh() { var t = Date.now(); return function () { return Date.now() - t < (root.SGG == null ? 500 : root.SGG); }; }
@@ -190,5 +194,5 @@
     run().catch(function (e) { console.error(e); over(); });
     return ends;
   }
-  root.Shugyou = { play: play, load: load, mark: mark, waza: waza, unlock: unlock, kit: { mk: mk, tr: tr, candy: candy, bag: bag, say: SAY, au: AU, css: CSS, fresh: fresh, fx: fx, tama: tama, ball: ball, reel: reel, baria: baria, on: function (f) { ON = f; } } };
+  root.Shugyou = { play: play, load: load, mark: mark, waza: waza, unlock: unlock, kit: { who: WHO, kuchi: KUCHI, mk: mk, tr: tr, candy: candy, bag: bag, say: SAY, au: AU, css: CSS, fresh: fresh, fx: fx, tama: tama, ball: ball, reel: reel, baria: baria, on: function (f) { ON = f; } } };
 })(window);
