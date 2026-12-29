@@ -3,10 +3,10 @@
 (function (root) {
   'use strict';
   // AT＝ボタンが出る まん中 [x, z, 近さ]、ROBO＝駅で すわっているロボットの場所 [x, y, z, 向き]、OK＝帰ってきて立つ所
-  var EKI = [5, -37], KUKO = [52, -36], AT = { eki: [24.5, -33.5, 3.2], kuko: [57, -30, 3.6] }, ROBO = [24.5, 1, -34.2, 0], AREA = [37, -45, 86, -29];
+  var EKI = [5, -37], KUKO = [52, -36], AT = { eki: [24.5, -33.5, 3.2], kuko: [57, -30, 3.6] }, ROBO = [24.5, 1, -34.2, 0], AREA = [37, -45, 86, -29], KROBO = [60, 0, -30.6, 0];
   function eki(p) {                                                              // x 0〜27・z 0〜5。z 0〜1＝線路、2〜4＝ホーム（1段。歩いて上がれる）
     var x, y, z; for (x = 0; x < 28; x++) for (z = 2; z < 5; z++) p(x, 0, z, z === 2 ? 'c_ki' : 'ishidatami'); for (x = 1; x < 16; x += 7) for (y = 1; y < 5; y++) { p(x, y, 4, 'shiro'); p(x, y, 2, 'shiro'); }
-    for (x = 0; x < 17; x++) for (z = 1; z < 6; z++) p(x, 5, z, z === 1 || z === 5 || x === 0 || x === 16 ? 'shiro' : 'kawarab'); [[4, 'isu'], [5, 'isu'], [11, 'isu'], [12, 'isu']].forEach(function (q) { p(q[0], 1, 3, q[1]); }); p(3, 1, 3, 'ueki'); p(13, 1, 3, 'ueki'); p(18, 1, 2, 'gaitou'); p(26, 1, 2, 'gaitou');
+    for (x = 0; x < 17; x++) for (z = 1; z < 6; z++) p(x, 5, z, z === 1 || z === 5 || x === 0 || x === 16 ? 'shiro' : 'kawarab'); [[4, 'isu'], [5, 'isu'], [11, 'isu'], [12, 'isu']].forEach(function (q) { p(q[0], 1, 3, q[1]); }); p(3, 1, 3, 'ueki'); p(13, 1, 3, 'ueki'); p(17, 1, 2, 'gaitou'); p(23, 1, 2, 'gaitou');
   }
   function kuko(p) {                                                             // x 0〜13・z 0〜4。左＝ガラスの待合室、右＝見はりの とう
     var x, y, z; for (x = 0; x < 10; x++) for (z = 0; z < 4; z++) { p(x, 3, z, x === 0 || x === 9 || z === 0 || z === 3 ? 'c_ao' : 'shiro'); var side = x === 0 || x === 9, face = z === 0 || z === 3; if (!side && !face) continue; for (y = 0; y < 3; y++) p(x, y, z, side || x === 3 || x === 6 ? 'shiro' : y ? 'glass' : 'shiro'); }
@@ -36,5 +36,5 @@
     [['eki', 13.5, 6.9, -31.9, 0], ['kuko', 57, 5, -32.1, 0], ['kuko', 57, 5, -36.1, Math.PI]].forEach(function (q) { var t = new T3.CanvasTexture(pic(q[0])); t.colorSpace = T3.SRGBColorSpace; var s = new T3.Mesh(new T3.PlaneGeometry(4.8, 2), new T3.MeshBasicMaterial({ map: t })), b; s.position.set(q[1], q[2], q[3]); s.rotation.y = q[4]; o.scene.add(s); signs.push(s); if (q[4]) return; b = new T3.Mesh(new T3.BoxGeometry(5.1, 2.3, 0.22), new T3.MeshBasicMaterial({ color: '#6b4322' })); b.position.set(q[1], q[2], q[3] - 0.14); o.scene.add(b); signs.push(b); });
     return { day: function (d) { signs.forEach(function (s) { s.material.color.set(s.material.map ? d ? '#ffffff' : '#c3c9e6' : d ? '#6b4322' : '#352a4a'); }); } };
   }
-  root.TochiNoriba = { AT: AT, ROBO: ROBO, EKI: EKI, KUKO: KUKO, cells: cells, solid: solid, inside: inside, near: near, make: make }; if (typeof module !== 'undefined' && module.exports) module.exports = root.TochiNoriba;
+  root.TochiNoriba = { AT: AT, ROBO: ROBO, KROBO: KROBO, EKI: EKI, KUKO: KUKO, cells: cells, solid: solid, inside: inside, near: near, make: make }; if (typeof module !== 'undefined' && module.exports) module.exports = root.TochiNoriba;
 })(typeof window !== 'undefined' ? window : globalThis);
