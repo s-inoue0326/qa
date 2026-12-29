@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>なかまの木（見本）</title>
 <link rel="icon" href="data:,">
-<style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#2f5d3a;font:700 18px/1.45 "Hiragino Maru Gothic ProN","Hiragino Sans","BIZ UDPGothic","Noto Sans JP",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation}#b{position:fixed;inset:0}#s{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#fff;text-align:center;padding:20px}#s button{font:inherit;font-size:26px;min-height:76px;padding:8px 34px;border:3px solid #7a3600;border-radius:14px;background:#ff8a1f;color:#fff;box-shadow:0 4px 0 #000}#s button.w{background:#fff8e6;color:#2b2340;font-size:19px;min-height:54px}</style>
+<style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#2f5d3a;font:700 18px/1.45 "Hiragino Maru Gothic ProN","Hiragino Sans","BIZ UDPGothic","Noto Sans JP",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation}#b{position:fixed;inset:0}#s{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#fff;text-align:center;padding:20px}#s p{word-break:keep-all;max-width:620px}#s button{font:inherit;font-size:26px;min-height:76px;padding:8px 34px;border:3px solid #7a3600;border-radius:14px;background:#ff8a1f;color:#fff;box-shadow:0 4px 0 #000}#s button.w{background:#fff8e6;color:#2b2340;font-size:19px;min-height:54px}</style>
 </head>
 <body>
 <div id="b"></div>
@@ -15,22 +15,22 @@
 <script src="../js/memo_sasoi.js"></script>
 <script src="../js/memo.js"></script>
 <script src="shugyou.js?v=3"></script>
-<script src="hodoki.js?v=6"></script>
+<script src="hodoki.js?v=7"></script>
 <script>
 (function () {
   var I = window.SGIMG || function (n) { return '../img/' + n + '.webp'; }, $ = function (i) { return document.getElementById(i); }, st = { at: 0, sub: 0, k: 0 }, ac = null, KEY = 'nk_mihon3', au = new Audio(), yu = new Audio();
   try { st = JSON.parse(localStorage.getItem(KEY)) || st; } catch (e) {}
   function keep() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
   // k：0＝授業、1＝実を見て ねる、2＝3日後の1問、3＝2週間後の1問、4＝おわり
-  var T = [['冒険で、くり下がりの ひき算が はじめて 出る所の 見本です。歩いていると、とつぜん 空が 暗くなります', '▶ はじめる'], ['ここは 週に1回だけ。そのあと、ゲームを やすんで ねます', '🌙 さくせんを きめて ねる'], ['3日 たった ことに します', '✏️ 3日ごの 1もん'], ['2しゅうかん たった ことに します', '✏️ 2しゅうかんごの 1もん'], ['見本は ここまでです', '▶ もういちど はじめから']];
-  function show() { $('s').style.display = ''; $('m').textContent = !st.k && st.skip ? '「さきへ」は 1回だけ。つぎの 冒険で、また 会います（こんどは 1まい われるまで「さきへ」が 出ません）' : T[st.k][0]; $('g').textContent = T[st.k][1]; $('r').style.display = st.k || st.sub ? '' : 'none'; }
+  var T = [['くり下がりの ひき算が はじめて 出るところの 見本です。あるいていると、とつぜん そらが くらくなります', '▶ はじめる'], ['ここは 週に1回だけ。そのあと、ゲームを やすんで ねます', '🌙 さくせんを きめて ねる'], ['3日 たった ことに します', '✏️ 3日ごの 1もん'], ['2しゅうかん たった ことに します', '✏️ 2しゅうかんごの 1もん'], ['見本は ここまでです', '▶ もういちど はじめから']];
+  function show() { $('s').style.display = ''; $('m').textContent = !st.k && st.skip ? '「さきへ」は 1回だけ。つぎの ぼうけんで、また あいます。こんどは バリアが 1まい われるまで、すすめません' : T[st.k][0]; $('g').textContent = T[st.k][1]; $('r').style.display = st.k || st.sub ? '' : 'none'; }
   function beep(l) { if (!ac) return; var t = ac.currentTime; l.forEach(function (x) { var o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = x[0]; g.gain.setValueAtTime(.0001, t + x[1]); g.gain.linearRampToValueAtTime(.09, t + x[1] + .01); g.gain.exponentialRampToValueAtTime(.0001, t + x[1] + .16); o.connect(g); g.connect(ac.destination); o.start(t + x[1]); o.stop(t + x[1] + .18); }); }
   var SE = { tap: [[520, 0]], put: [[660, 0], [880, .06]], get: [[660, 0], [830, .09], [990, .18]], win: [[523, 0], [659, .1], [784, .2], [1047, .3]], no: [[330, 0], [290, .1]] };
   // 計算メモの「2本指」の見本（memo_yubi.js）につなぐ。声は、この見本の声で言う
   var yw = 0, rec = { opt: {}, hero: { grade: 2 } }, YK = { '下': 'myd', 'ゆ': 'myz', '2': 'mym', 'で': 'myo' };
   window.Yomi = { ok: function () { return true; }, stop: function () { clearInterval(yw); yu.pause(); }, busy: function () { return !au.paused && !au.ended || !yu.paused && !yu.ended; }, say: function (t) { var u = Shugyou.kit.au[YK[t[0]]]; clearInterval(yw); if (u) { var n = 0; yw = setInterval(function () { if (!au.paused && !au.ended && n++ < 75) return; clearInterval(yw); yu.src = u; var p = yu.play(); if (p && p.catch) p.catch(function () {}); }, 200); } } };
   Sasoi.start({ s: function () { return rec; }, R: function () { return {"grade": 2, "per": 2, "free": 5, "back": 2, "mid": 2, "demo": 2, "shut": 2, "yubi": 4, "low": 2}; }, save: function () {}, still: function () { return false; }, sound: function () { return true; }, on: function () { return true; } });
-  function base() { return { box: $('b'), dir: '', v: '?v=5', koe: window.SGKOE, at: st.at, sub: st.sub, must: st.skip, mon: { idle: I('p3_1_idle'), joy: I('p3_1_joy'), attack: I('p3_1_attack') }, ki: I('ki/ki5'), baby: [I('kid/k226_1_idle'), I('kid/k226_2_joy')], bg: I('bg/mori'), kd: 'mi', au: au, fx: function (n) { return I('bannin/' + n); }, sound: function (n) { beep(SE[n] || SE.tap); }, onAt: function (a, s) { st.at = a; st.sub = s; keep(); } }; }
+  function base() { return { box: $('b'), dir: '', v: '?v=6', koe: window.SGKOE, at: st.at, sub: st.sub, must: st.skip, mon: { idle: I('p3_1_idle'), joy: I('p3_1_joy'), attack: I('p3_1_attack') }, ki: I('ki/ki5'), baby: [I('kid/k226_1_idle'), I('kid/k226_2_joy')], bg: I('bg/mori'), kd: 'mi', au: au, fx: function (n) { return I('bannin/' + n); }, sound: function (n) { beep(SE[n] || SE.tap); }, onAt: function (a, s) { st.at = a; st.sub = s; keep(); } }; }
   // moto：前から できる物の数。本番では「おぼえた表」のマスターの数から決める
   function tree(n, c) { var o = base(); o.stage = n; o.moto = 2; o.cur = c; o.usui = st.us; if (n === 6) { st.us = 1; keep(); } return Hodoki.tree(o); }
   $('g').onclick = async function () {
