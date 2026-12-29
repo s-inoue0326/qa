@@ -93,18 +93,18 @@
   function minna(id, lv, np, lags, ez) {
     var G = make(id, lv, 1, 0, [Lag(0)]), h = G.hits, beat = G.beat, tap = h.filter(function (x) { return x.k !== 'tomaru'; }), l = -9, wez = Math.min(B.ok.k, beat * 2 * 0.42), P = [], i;
     tap.forEach(function (x) { x.ez = x.b - l >= 2; if (x.ez) l = x.b; x.wz = x.ez ? Math.max(x.win, wez) : x.win; }); h.forEach(function (x) { x.by = []; for (i = 0; i < np; i++) x.by.push(0); if (x.k === 'tomaru') x.ez = true; });
-    for (i = 0; i < np; i++) P.push({ ez: !!(ez && ez[i]), up: 8, ms: 0, hs: 0, quiet: 0, off: false, from: -9, near: 0, extra: 0, lag: lags[i] });
+    for (i = 0; i < np; i++) P.push({ ez: !!(ez && ez[i]), up: 8, ms: 0, hs: 0, quiet: 0, off: false, from: -9, near: 0, extra: 0, slip: 0, lag: lags[i] });
     G.minna = true; G.P = P; G.soro = 0;
     G.need = function (x, i) { var p = P[i]; return !p.off && (x.ez || !p.ez && x.t > p.from); };
     G.show = function (x, i) { return G.need(x, i) || P[i].off && x.ez; };   // 輪を出すか。様子を見ている人にも 出しておく（いつでも入れるように）
     G.tap = function (t, i) {
       var p = P[i], u = t - p.lag.v, best = null, bd = 9; G.hint = ''; if (!p) return null; p.quiet = 0; if (p.off) { p.off = false; p.ez = true; }
-      var s = h.filter(function (x) { return x.k === 'tomaru' && u > x.t + Math.min(0.22, beat * 0.4) && u < x.t1 - beat; })[0]; if (s) { s.by[i] = -1; s.slip = true; G.hint = 'stop'; return null; }
+      var s = h.filter(function (x) { return x.k === 'tomaru' && u > x.t + Math.min(0.22, beat * 0.4) && u < x.t1 - beat; })[0]; if (s) { if (s.by[i] !== -1 && !p.ez && !s.pre) p.slip++; s.by[i] = -1; s.slip = true; G.hint = 'stop'; return null; }
       tap.forEach(function (x) { var d = u - x.t; if (Math.abs(d) < Math.abs(bd)) { bd = d; best = x; } }); if (!best) return null;
       if (p.ez && !(Math.abs(bd) < best.win && !best.by[i])) tap.forEach(function (x) { var d = u - x.t; if (x.ez && !x.by[i] && Math.abs(d) < x.wz && (best.by[i] || !best.ez)) { best = x; bd = d; } });
       var w = p.ez ? best.wz : best.win, raw = bd + p.lag.v; best.seen = best.seen || []; if (Math.abs(raw) < Math.min(B.far, best.win * 2.2) && !best.seen[i]) { best.seen[i] = true; p.lag.add(raw); }
       if (best.by[i] || Math.abs(bd) >= w) {
-        if (G.cues.some(function (x) { return x.k === 'mihon' && u > x.t - best.win && u < x.t + 4 * beat; })) { G.hint = 'mada'; return null; }   // 見本に つられて たたいた分は 数えない
+        if ((p.ez || lv === 'k') && G.cues.some(function (x) { return x.k === 'mihon' && u > x.t - best.win && u < x.t + 4 * beat; })) { G.hint = 'mada'; return null; }   // たたく所を 少なくしている人・とてもゆっくり：見本に つられて たたいた分は 数えない
         if (Math.abs(bd) > w * 1.15) { p.near++; if (!best.pre) p.extra++; } return null;
       }
       best.by[i] = p.near >= B.mash ? 3 : Math.abs(bd) <= Math.min(B.just[lv], w) ? 2 : 1; p.near = 0; if (best.by[i] === 3) return null; p.ms = 0; if (p.ez && ++p.hs >= p.up) { p.ez = false; p.hs = 0; p.up = 16; p.from = t + 2 * beat; }
@@ -123,11 +123,12 @@
         x.out = true; if (!(x.got > 0)) { x.got = -1; r.push(x); }
       }); return r;
     };
-    // fin＝終わりの点。銀の割合に とどかない人（でたらめに たたく 小さい子など）は、当たった分だけ足して、のがした分と 関係のない所は数えない。その子のせいで メダルが下がらないように。全員が とどかない時は そのまま数える
+    // fin＝終わりの点。割合は「全員の割合」と「銀に とどいた人だけの割合」の 大きい方。でたらめに たたく小さい子が いても、その子のせいで メダルが下がらないように（全員が でたらめなら、全員の割合のまま）
     G.sum = function (fin) {
-      var r = { n: 0, just: 0, ok: 0, soro: G.soro }, over = 0, l = P.map(function (p, i) { var q = { n: 0, just: 0, ok: 0 }; h.forEach(function (x) { if (x.pre) return; var v = x.by[i]; if (v === 9 || !v && !G.need(x, i)) return; q.n++; if (v === 2) q.just++; else if (v === 1) q.ok++; }); q.over = Math.max(0, p.extra - q.n * B.free); q.low = (q.just + q.ok) / Math.max(1, q.n + q.over) < B.medal[1]; return q; }), low = fin && !l.every(function (q) { return q.low; });
-      l.forEach(function (q) { r.just += q.just; r.ok += q.ok; if (low && q.low) r.n += q.just + q.ok; else { r.n += q.n; over += q.over; } });
-      r.hit = r.just + r.ok; r.rate = r.n ? r.hit / (r.n + over) : 0; r.medal = medal(r.rate); return r;
+      var r = { n: 0, just: 0, ok: 0, soro: G.soro }, over = 0, l = P.map(function (p, i) { var q = { n: 0, just: 0, ok: 0 }; h.forEach(function (x) { if (x.pre) return; var v = x.by[i]; if (v === 9 || !v && !G.need(x, i)) return; q.n++; if (v === 2) q.just++; else if (v === 1) q.ok++; }); q.hit = q.just + q.ok; q.over = p.slip * 2 + Math.max(0, p.extra - q.n * B.free); return q; });
+      function add(k, f) { return l.filter(f || Boolean).reduce(function (a, q) { return a + q[k]; }, 0); } function good(q) { return q.hit / Math.max(1, q.n + q.over) >= B.medal[1]; }
+      r.just = add('just'); r.ok = add('ok'); r.hit = r.just + r.ok; r.n = add('n'); over = add('over'); r.rate = r.n ? r.hit / (r.n + over) : 0;
+      if (fin && l.some(good)) { var g = add('hit', good) / (add('n', good) + add('over', good)); if (g > r.rate) { r.rate = g; r.n = add('n', good) + add('hit', function (q) { return !good(q); }); } } r.medal = medal(r.rate); return r;
     };
     return G;
   }

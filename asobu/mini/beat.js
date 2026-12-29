@@ -246,9 +246,9 @@
       men: men, start: start, tick: tick, S: S, hit: hit, get mi() { return mi; }, padPx: function (i) { var p = padAt(i); return X.px(p.x, p.y, p.z); }, mode: function () { return mode; }, get core() { return G; }, get T() { return T; }, set T(v) { T = v; }, free: true, size: function () { camera(); },
       say: function () { return mode === 'play' ? [mi ? MT : TIP[id]].concat(phase ? [phase] : []) : null; },
       guide: function () { if (mode !== 'play' || !G || mi || G.at(T) < 0) return null; var h = G.hits.filter(function (x) { return !x.got; })[0]; return !h || !h.pre || h.k === 'tomaru' || h.t - T > G.beat * 1.2 ? null : { k: 'beat-' + id, at: spot(h), say: TIP[id] }; },
-      half: function (side, no) { var l = X.pads.length; if (mi && team && l < team.n && l * 2 >= team.n) hitM(no * 2 + side); },   // 1台を 左右で2人が持つ時（mini.js の pad）
+      half: function (side, no) { var l = X.pads.length, k; if (!mi || !team || l >= team.n) return; k = Math.min(l, team.n - l); hitM(no < k ? no * 2 + side : k + no); },   // コントローラーが 人数より少ない時：はじめの台から、左右を2人で持つ（mini.js の pad）
       btn: function (k, on, no) { if (!on || !team || !/^[ABudlr]$/.test(k)) return;
-        if (mi) { var n = team.n, l = X.pads ? X.pads.length : 0; if (no != null && l >= n) return hitM(no); if (no != null && l * 2 >= n) return; return hitM(no != null ? no : /^[lud]$/.test(k) ? 0 : 1); }   // 人数分のコントローラーなら 1人1台。足りなければ 左右を2人で分ける。のこりの人は 指で
+        if (mi) { var n = team.n, l = X.pads ? X.pads.length : 0; if (no != null && l >= n) return hitM(no); if (no != null) return; return hitM( /^[lud]$/.test(k) ? 0 : 1); }   // 人数分のコントローラーなら 1人1台。足りなければ 左右を2人で分ける。のこりの人は 指で
         if (team.n > 1 && X.pads && X.pads.length >= team.n && no != null) return no < team.n ? hit(no) : null; hit(null); },
       // もどってきたら、4拍 もどって 音と合図を聞きなおす（取った当たりは そのまま。止めた所までは たたいても 数えない）
       pause: function (on) {

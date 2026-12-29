@@ -30,5 +30,6 @@ for (const id of C.IDS) for (const lv of 'kabc') for (const z of [1.2, 4]) { con
 { const G = runM('kaji', 'b', [play(0, 0.03), null]); is('さわらない人は 数から外れる', G.P[1].off && G.hits.every(h => h.by[1] !== -1)); is('終わったら 全部に結果がある', G.hits.every(h => h.by.every(v => v)));  }
 { const G = C.minna('kaji', 'b', 2, [C.Lag(0), C.Lag(0)]), h = G.hits.find(x => !x.pre), a = G.tap(h.t, 0), b = G.tap(h.t + 0.02, 1); is('1人目で 当たり、2人目で そろう', a.first && !a.all && !b.first && b.all); is('同じ人が 2回たたいても 1つ', G.tap(h.t + 0.03, 1) === null); }
 { const g = play(0, 0.02), st = G => G.hits.find(h => h.k === 'tomaru' && !h.pre), G = runM('hitomi', 'b', [g, G => g(G).concat((st(G).t + st(G).t1) / 2)]), s = st(G); is('1人が ふんでも、止まれた人の分は 数える', s.by[0] === 2 && s.by[1] === -1); }
+for (const id of C.IDS) for (const lv of 'kabc') { const N = 20, a = av(N, () => runM(id, lv, [mash(1.2), mash(2), mash(3), mash(4)]).sum(true).medal === 3), b = av(N, () => runM(id, lv, [beatOnly(1), beatOnly(1)]).sum(true).medal === 3), c = av(N, () => runM(id, lv, [beatOnly(2), beatOnly(2)]).sum(true).medal === 3); is(id + lv + ' 全員が でたらめ・拍だけなら 金にならない', a < 0.15 && b < 0.1 && c < 0.1, [a, b, c].join(' ')); }
 { const r = run('kaji', 'b', play(0, 0.03)).sum(true); is('1人用の 終わりの点（協力と同じ呼び方でも 出る）', r.n > 20 && r.medal === 3); }
 console.log(ng ? 'NG ' + ng : 'OK'); process.exit(ng ? 1 : 0);
