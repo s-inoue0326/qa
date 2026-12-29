@@ -1,4 +1,5 @@
 // 本だな。 PLAYWRIGHT=… node asobu/test/hon.js <qaフォルダ> [写真の出力先] … 計算と、撮る→角を確かめる→しまう→気持ち→言葉→ページ数→出す、何冊かを1枚で、しまえない本、小さい子 を本物の画面で確かめる。中継はまねの返事
+require('./wakaru.js');
 var fs = require('fs'), path = require('path'), http = require('http'), Hon = require('../js/hon.js'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3], bad = 0; if (OUT) fs.mkdirSync(OUT, { recursive: true });
 function is(k, a, b) { var ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) { bad++; console.log('NG', k, JSON.stringify(a) + ' ≠ ' + JSON.stringify(b)); } }
 function px(f) { var d = []; for (var i = 0; i < 400; i++) d.push.apply(d, f(i).concat(255)); return d; }

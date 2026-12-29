@@ -1111,11 +1111,18 @@
     for (l = C.kamiMore(s, today(), Math.random), i = 0; i < l.length; i++) { q = l[i]; x = q.like && Pack.like(q.p, q.i, Math.random) || Pack.make(q.p, q.i, Math.random); if (x && !(skip && skip.indexOf(x.k) >= 0) && (long || packFit(x))) return { b: 'pk', id: q.p.id, x: x, h: !q.like ? '前にまちがえた問題' : x.like ? '数字を変えた問題' : '紙の問題を もう一度' }; }
     return null;
   }
-  // 読んでから答える（冒険の fuse と同じ決まり。C.readWait・C.readLog）。レース・ミニゲームの opt.yomu に渡す。again＝やり直しの何回目か（2・3 は、もう一度読んでもらうので、別の問題として数える）
+  // 選ぶ札の場所 ans に「わかった！」だけを出す。押すか cap 秒たつと open()。札は open() の後に、その場でめくれて出る。十字キーなどで、かくれた札が押された時も「わかった！」と同じ
+  function waku(ans, cap, open) {
+    var b = el('<button type="button" class="wkr novb"><i>💡</i>わかった！</button>'), end = false, fit = function () { if (!b.isConnected) return window.removeEventListener('resize', fit); var h = Math.max(56, Math.min(92, ans.offsetHeight)), w = Math.min(340, ans.offsetWidth * 0.86); b.style.cssText = 'left:' + (ans.offsetLeft + (ans.offsetWidth - w) / 2) + 'px;top:' + (ans.offsetTop + Math.max(0, (ans.offsetHeight - h) / 2)) + 'px;width:' + w + 'px;height:' + h + 'px'; }, off = function (e) { e.stopPropagation(); e.preventDefault(); go(); };
+    function go() { if (end) return; end = true; b.remove(); ans.removeEventListener('click', off, true); if (ans.isConnected) { Sound.play('tap'); [].forEach.call(ans.querySelectorAll('button'), function (x, i) { T.anim(x, [{ transform: 'rotateX(90deg)' }, { transform: 'none' }], 160 + i * 60); }); } open(); }
+    ans.after(b); b.addEventListener('click', off); fit(); requestAnimationFrame(fit); window.addEventListener('resize', fit); ans.addEventListener('click', off, true);   // 札の大きさは「何枚目か」の決まり（nth-child）で決まるので、札の並びの中には入れない
+    T.wait(cap * 1000).then(go); return go;
+  }
+  // 冒険の fuse と同じ決まり（C.readWait・C.readLog）。レース・ミニゲームの opt.yomu に渡す。again＝やり直しの何回目か（2・3 は、もう一度読んでもらうので、別の問題として数える）
   function yomuKit() {
-    if (s.small) return null; var len = function (q) { return QuizKyouka.plain(q.q).length; }, key = function (q, n) { return (q.sub || 'ma') + '|' + (q.k || q.q) + (n > 1 ? '|' + n : ''); }; return {
-      wait: function (q, n) { return C.readWait(s, key(q, n), len(q), today()); }, pace: function (q) { return C.readPace(s, len(q)); },
-      log: function (q, right, sec, waited, n) { C.readLog(s, key(q, n), len(q), right, sec, waited, today()); save(); },
+    if (s.small) return null; var text = function (q) { return QuizKyouka.plain(q.q); }, len = function (q) { return text(q).length; }, key = function (q, n) { return (q.sub || 'ma') + '|' + (q.k || q.q) + (n > 1 ? '|' + n : ''); }; return {
+      wait: function (q, n) { return n > 1 || q.cf ? null : C.readWait(s, key(q, n), text(q), today()); }, pace: function (q) { return C.readPace(s, len(q)); }, look: function (q) { return C.thinkMode(s) === 'off' || !!q.cf || C.readLook(text(q)); }, waku: waku,
+      log: function (q, right, sec, n) { C.readLog(s, key(q, n), len(q), right, sec, today()); save(); },
       say: function (q, box) { return !s.opt.sound || !Yomi.ok() ? null : Yomi.say([{ t: Yomi.guard(q.q, q.c).q, el: box }]); },
       form: function (q) { return !q.cf && C.ansMode(s) !== 'pick' && C.readType(s, today()) ? Quiz.formK(q) : null; }, typed: Quiz.typed, same: Quiz.same };
   }
@@ -1657,17 +1664,17 @@
       function hlog(done) { if (!hs) return null; var h = { t: hs.t, st: hs.st, k: hs.k, lv: hs.lv, how: hs.how, x: hs.x, m: hs.m, g: hs.g, ok: done ? 1 : 0 }; return h; }
       function keepMiss() { if (o.keep) delete o.keep.hs; if (o.tc) o.tc.miss(); r.hlog = hlog(false); if (!r.cnt) C.pend(s, r, today()); save(); }
       // 答え方：数字を入力する（FM）か、選ぶか。できた問題の言葉の答えは、思いうかべてから選択肢を開く（HID）
-      var FM = null, HID = false, key = null, first1 = true, rdy = false, waited = false, opened = 0;   // rdy・waited・opened＝答えの札を伏せたか、開いた時こく（fuse）
+      var FM = null, HID = false, key = null, first1 = true, rdy = false, waited = false, opened = 0;   // rdy・waited・opened＝「わかった！」で答えの札を出したか、出した時こく（fuse）
       // 紙の問題（pk）は、紙と同じように、はじめから数字を自分で入れる（本人 2026-12-28「紙の問題を4択にする必要はない」）。まちがえても選ぶ形にしない。数で答えられない問題だけ、選ぶ形で出す
       // 紙の漢字の問題（本人 12-28）：「漢字は？」は指で書く、「よみは？」は ひらがなを入れる。KK＝その形（quiz.js の kaku）。お手本の線が無い字と、ほかの聞き方は、選ぶ形のまま
       var KK = null, wrt = false, trc = false;   // wrt＝書く画面を1回は自分から開いた、trc＝次は うすい線をなぞる
       function kaku1() { var k = pk1 && C.ansMode(s) !== 'pick' ? Quiz.kaku(x) : null; return k && k.t === 'ji' && !k.ks.every(function (c) { return KAN[c]; }) ? null : k; }
       var pk1 = o.sub === 'pk'; function form1() { return pk1 ? Quiz.formK(x) : Quiz.form(x); }
       function how() { key = o.sub === 'pk' ? x.k : o.sub ? o.sub + lv : lv; var on1 = o.test ? C.ansMode(s) === 'self' : nf.type || C.askIn(s, key, o.sub === 'pk'); FM = on1 || pk1 && C.ansMode(s) !== 'pick' ? form1() : null; KK = FM ? null : kaku1(); wrt = trc = false; HID = on1 && !FM && !KK && !!o.sub && !x.only; first1 = true; }
-      function log1(right) { if (!first1) return; first1 = false; if (!o.test && !FM && !KK && !HID) C.readLog(s, rk(), QuizKyouka.plain(x.q).length, right && !r.hint, T.active - (waited ? opened : q1), waited, today()); if (!o.test) C.askLog(s, key, !!(FM || KK), right && !r.hint && !r.eased); }
-      function rec(miss, e) { kr = note1(kr, { b: o.sub, st: lv, x: x, h: r.hint, r: !!back || !!o.re, sec: Math.min(180, T.active - t1), y: waited ? opened - q1 : 0, ts: o.test, e: e }, miss); }   // A4のふりかえり用に、1問ずつ残す（kiroku.js）
+      function log1(right) { if (!first1) return; first1 = false; if (!o.test && !FM && !KK && !HID) C.readLog(s, rk(), QuizKyouka.plain(x.q).length, right && !r.hint, T.active - q1, today()); if (!o.test) C.askLog(s, key, !!(FM || KK), right && !r.hint && !r.eased); }
+      function rec(miss, e) { kr = note1(kr, { b: o.sub, st: lv, x: x, h: r.hint, r: !!back || !!o.re, sec: Math.min(180, T.active - t1), y: 0, ts: o.test, e: e }, miss); }   // A4のふりかえり用に、1問ずつ残す（kiroku.js）
       // 早さを見る：問題が出てから答えるまでが C.fastSec より短いか（ヒントを見ていた間も数えるので、読んだ子は早いことにならない）。空欄つきの問題は、空欄で一度読んでいるので短くする
-      function fast() { if (KK && KK.t === 'ji') return false; if (waited && !FM) return T.active - opened < R.think.read.guess; return !o.test && T.active - q1 < C.fastSec(s, QuizKyouka.plain(x.q).length, !!(FM || KK)) * (r.help ? 0.6 : 1); }
+      function fast() { if (KK && KK.t === 'ji') return false; return !o.test && T.active - q1 < C.fastSec(s, QuizKyouka.plain(x.q).length, !!(FM || KK)) * (r.help ? 0.6 : 1); }
       // まちがえた後の数秒は、答えのボタンを押せない（問題と考え方を見る時間）。下の線が短くなる
       function hold() { if (!lock) return; var n = lock * 1000, b = el('<div class="hld"><i></i></div>'); lock = 0; cmd.classList.add('hold'); cmd.appendChild(b); T.anim(b.firstChild, [{ transform: 'none' }, { transform: 'scaleX(0)' }], n); T.wait(n).then(function () { b.remove(); cmd.classList.remove('hold'); }); }
       // 問題の箱の「もどる」：どの場面（問題・もう一度・考え方・空いている所）にも いつも同じ右上に出す（本人の依頼 2026-12-28「戻れない、やめれない」）
@@ -1680,20 +1687,19 @@
         on('[data-q]', function (b) { answer(b.dataset.q, b); }, cmd); hold(); fuse(); if (KK && KK.t === 'ji' && !wrt) { wrt = true; wr1($('[data-wr]', cmd)); }
       }
       function rk() { return (o.sub || 'ma') + '|' + x.k; }
-      // 問題を読み上げる間、答えの札を伏せておく（C.readWait）。1問に1回だけ。声が出ない・途中で止まった・終わりの知らせが来ない時も、時間で必ず開く
+      // はじめは問題だけ。「わかった！」を押すと答えの札が出る（C.readWait）。1問に1回だけ
       function fuse() {
         if (rdy || o.test || FM || KK || HID || !r.right || cmd.classList.contains('hold')) return; rdy = true;
-        var W = C.readWait(s, rk(), QuizKyouka.plain(x.q).length, today()), g = $('.g4', cmd), me = T.active, end = false; if (!W || !g) return;
-        function open() { if (end) return; end = true; if (!cmd.isConnected || !g.isConnected) return cmd.classList.remove('hold', 'yom'); waited = true; opened = T.active; cmd.classList.remove('hold', 'yom'); $('.qz', cmd).classList.remove('von'); $$('button', g).forEach(function (b, i) { T.anim(b, [{ transform: 'rotateX(90deg)' }, { transform: 'none' }], 160 + i * 60); }); Sound.play('tap'); }
-        function after(sec) { T.wait(Math.max(0, sec - (T.active - me)) * 1000).then(open); }
-        cmd.classList.add('hold', 'yom'); after(W.cap); if (Yomi.auto) return; if (!W.voice || !s.opt.sound || !Yomi.ok()) { $('.qz', cmd).classList.add('von'); return after(W.sec); }   // 声が無い時も、問題を枠で囲んで「ここを読む」と分かるように
-        T.wait(120).then(function () { if (end || !g.isConnected) return; var q = Yomi.units(cmd).filter(function (z) { return z.el && z.el.classList && z.el.classList.contains('qz'); }); if (!q.length) return after(W.sec); Yomi.say(q).then(function () { after(W.sec); }); });
+        var t = QuizKyouka.plain(x.q), W = Yomi.guard(t, x.c).mute ? null : C.readWait(s, rk(), t, today()), g = $('.g4', cmd), end = false; if (!W || !g) return;
+        cmd.classList.add('yom'); waku(g, W.cap, function () { end = true; cmd.classList.remove('yom'); if (!cmd.isConnected || !g.isConnected) return; waited = true; opened = T.active; Yomi.stop(); });
+        if (Yomi.auto || !W.voice || !s.opt.sound || !Yomi.ok()) return;
+        T.wait(120).then(function () { if (end || !g.isConnected) return; var q = Yomi.units(cmd).filter(function (z) { return z.el && z.el.classList && z.el.classList.contains('qz'); }); if (q.length) Yomi.say(q); });
       }
       // 2けたどうし・3けたと1けた からの計算は、計算メモに書くまで答えを受け付けない（本人 2026-12-28 17:49）。まちがいには数えず、入れた答えも残す。書いた物が正しいかは見ない。大人が切れる（s.opt.nokaku）
       function noMemo() { return !!R.owari.kaku && !s.opt.nokaku && Pack.hissan(x) && !!window.Memo && !!Memo.wrote && !!Memo.now && !Memo.wrote(); }
       function urge() { var q = $('.urg', cmd); if (!q) { q = el('<div class="urg" role="status"></div>'); $('.qz', cmd).after(q); } q.innerHTML = KY('メモに 書《か》いて 計算《けいさん》してから、答《こた》えよう。'); Sound.play('guard'); Memo.open(true); T.anim(q, [{ transform: 'scale(1.12)' }, { transform: 'none' }], 300); if (Yomi.ok()) Yomi.say('メモに 書いて 計算してから、答えよう。'); }
       async function answer(v, b) {
-          if (cmd.classList.contains('hold') || waited && T.active - opened < 0.25) return; var quick = fast();   // 開いた瞬間に当たった指は、答えにしない
+          if (cmd.classList.contains('hold') || cmd.classList.contains('yom') || waited && T.active - opened < 0.25) return; var quick = fast();   // 開いた瞬間に当たった指は、答えにしない
           if (o.kaku && noMemo()) return urge();
           $$('button', cmd).forEach(function (y) { y.disabled = true; }); if (s.live) delete s.live.q;
           if (Quiz.same(v, x.a)) { if (r.right && quick) r.early = true; if (!r.right && FM && r.blank && hs && hs.x < 2 && agn) r.again = 1; log1(r.right); rec(null); r.sec = Math.min(180, T.active - t0); r.k = x.k; if (x.like) r.like = x.q; if (hs) Hint.log(s, hlog(true)); delete r.hlog; if (H) Hint.after(s, back, lv, x.k, r.right && !r.hint); if (note) $('.qn', cmd).remove(); b.classList.add('hot'); Sound.play('get'); var up = o.done(r); goatPut(); $('.hd', cmd).innerHTML = '<span class="grow' + (up.big ? ' hit' : '') + '">' + up.say + '</span>'; $('.qz', cmd).innerHTML = (r.right ? '正解！' : 'できた！') + (up.exp ? ' <small class="xp">経験値 ＋' + up.exp + '</small>' : ''); await T.wait(up.ms); return ok(r); }

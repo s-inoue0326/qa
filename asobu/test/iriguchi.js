@@ -1,4 +1,5 @@
 // 小さい子の別の入口（「なにして あそぶ？」。12-27 本人の指示でやめた）が、どこからも出ないことの点検：前の記録の引っこし・今日の分が終わった後・おはなし・ゲームセンター・自動の更新。PLAYWRIGHT=… node asobu/test/iriguchi.js <qaフォルダ> <出力先> [360x640 など]
+require('./wakaru.js');
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/asobu_iriguchi', bad = 0;
 var SIZE = process.argv[4] ? [process.argv[4]] : ['360x640', '810x1010'], MT = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg' };
 fs.mkdirSync(OUT, { recursive: true });

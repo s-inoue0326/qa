@@ -1,5 +1,5 @@
-// 「読んでから答える」（答えの札を伏せておく）の画面の点検。node asobu/test/yonde_look.js <qaフォルダ> <出力先>。SIZES=412x780,… で大きさを選べる
-// 声：owaru＝読み終わりの知らせが来る、konai＝知らせが来ない（時間で開くはず）、oto0＝効果音を切っている、sawaru＝読んでいる途中でさわる、dame＝声が失敗する
+// 「問題だけを先に見せる」（「わかった！」を押すと答えの札が出る）の画面の点検。node asobu/test/yonde_look.js <qaフォルダ> <出力先>。SIZES=412x780,… で大きさを選べる
+// 種類：osu＝「わかった！」を押す、sugu＝出てすぐ押す、oto0＝効果音を切っている、kage＝かくれた札が十字キーなどで押された、matsu＝押さずに待つ（30秒で出る）
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/asobu_yonde', bad = 0;
 fs.mkdirSync(OUT, { recursive: true }); var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp' };
 var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, function (e, b) { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });
@@ -21,15 +21,13 @@ function ng() { bad++; console.log.apply(console, ['NG'].concat([].slice.call(ar
     }
     await p.evaluate(function () { Clock.boost = 1; });
     for (i = 0; i < 100 && !await p.locator('.cmd .g4 [data-q]').count(); i++) { if (await p.locator(".cmd [data-m]:not([disabled])").count()) await p.locator(".cmd [data-m]:not([disabled])").first().click({ timeout: 500 }).catch(function () {}); else if (await p.locator(".wr").count()) await H.write(); else if (await p.locator(".talk").count()) await p.locator(".talk").click({ timeout: 500 }).catch(function () {}); await p.waitForTimeout(200); }
-    if (!await p.locator('.cmd.yom').count()) { ng(nm, '札が伏せられていない'); await p.screenshot({ path: OUT + '/' + nm + '_1.png' }); return cx.close(); }
-    var t0 = Date.now(); await p.waitForTimeout(500); await p.screenshot({ path: OUT + '/' + nm + '_1.png' });
-    var bt = await p.locator('.cmd .g4 button').first().boundingBox(); await p.mouse.click(bt.x + bt.width / 2, bt.y + bt.height / 2);   // 伏せている間に押しても、答えにならない（どの種類でも）
-    if (kind === 'sawaru') for (i = 0; i < 6; i++) await p.mouse.click(bt.x + 8, bt.y + 8);
-    if (!await p.locator('.cmd .g4 [data-q]').count() || await p.locator('.cmd .qn').count()) ng(nm, '伏せている間に答えになった');
-    await p.waitForFunction(function () { return !document.querySelector('.cmd.yom'); }, null, { timeout: 12000 }).catch(function () { ng(nm, '開かない'); }); var sec = (Date.now() - t0) / 1000; await p.waitForTimeout(600); await p.screenshot({ path: OUT + '/' + nm + '_2.png' });
-    var said = await p.evaluate(function () { return __said; }), q = await H.text('.cmd .qz'); console.log(nm, sec.toFixed(1) + '秒で開いた', '問題「' + q + '」', '声「' + said.join('／') + '」'); if (kind === 'oto0' && said.length) ng(nm, '音を切っているのに声'); if (sec < 1) ng(nm, '早すぎる'); if (sec > 9.6) ng(nm, '長すぎる');
+    if (!await p.locator('.cmd.yom .wkr').count()) { if (/どれ|どっち|どの|正し|次の中|つぎの中/.test(await H.text('.cmd .qz'))) { console.log(nm, '札を見て考える問題'); return cx.close(); } ng(nm, '「わかった！」が無い', await H.text('.cmd .qz')); await p.screenshot({ path: OUT + '/' + nm + '_1.png' }); return cx.close(); }
+    var t0 = Date.now(), vis = function () { return p.evaluate(function () { return [].map.call(document.querySelectorAll('.cmd .g4 [data-q]'), function (b) { return getComputedStyle(b).visibility; }).join(); }); }; if (kind !== 'sugu') await p.waitForTimeout(500); if (/visible/.test(await vis())) ng(nm, '札が見えている'); if (kind !== 'sugu') await p.screenshot({ path: OUT + '/' + nm + '_1.png' });
+    if (kind === 'kage') await p.evaluate(function () { document.querySelector('.cmd .g4 [data-q]').click(); }); else if (kind === 'matsu') await p.evaluate(function () { Clock.boost = 6; }); else await p.click('.wkr');
+    await p.waitForFunction(function () { return !document.querySelector('.cmd.yom'); }, null, { timeout: 12000 }).catch(function () { ng(nm, '札が出ない'); }); await p.evaluate(function () { Clock.boost = 1; }); await p.waitForTimeout(600); await p.screenshot({ path: OUT + '/' + nm + '_2.png' }); if (/hidden/.test(await vis()) || await p.locator('.wkr').count()) ng(nm, '札が出そろわない'); if (await p.locator('.cmd .qn').count() || !await p.locator('.cmd .g4 [data-q]').count()) ng(nm, '押しただけで答えになった');
+    var said = await p.evaluate(function () { return __said.filter(function (x) { return x !== 'あ'; }); }), q = await H.text('.cmd .qz'); console.log(nm, ((Date.now() - t0) / 1000).toFixed(1) + '秒', '問題「' + q + '」', '声「' + said.join('／') + '」'); if (kind === 'oto0' && said.length) ng(nm, '音を切っているのに声');
     await H.quiz(); await p.waitForTimeout(300); if (!await p.locator('.cmd .hd').count()) ng(nm, '答えられない'); await cx.close();
   }
-  for (var z of SIZE) for (var k of (process.env.KIND || 'owaru,konai,oto0,sawaru,dame').split(',')) await one(z, k).catch(function (e) { ng(z, k, e.message); });
+  for (var z of SIZE) for (var k of (process.env.KIND || 'osu,sugu,oto0,kage,matsu').split(',')) await one(z, k).catch(function (e) { ng(z, k, e.message); });
   await br.close(); srv.close(); console.log(bad ? 'NG ' + bad : 'yonde_look: OK'); process.exit(bad ? 1 : 0);
 })();

@@ -1,5 +1,6 @@
 // 宿題がある間も、ふだんの冒険の戦いのまま、出る問題だけが紙の問題になること（?v=85）
 //   node asobu/test/bouken.js . [写真の出力先]
+require('./wakaru.js');
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright'), http = require('http'), fs = require('fs'), path = require('path'), R = path.resolve(process.argv[2] || '.'), OUT = process.argv[3];
 const TY = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' }, D = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10), ID = 't' + D.slice(2).replace(/-/g, '') + '00000a';
 const LONG = '公園に 子どもが 12人 いました。あとから 5人 来て、そのあと 3人 帰りました。いま 公園には 何人 いますか？', Q = [[LONG, '14人', '15人', '20人', '12＋5＝17、17−3＝14'], ['「はしる」の 漢字は？', '走る', '歩く', '起きる', '走'], ['1Lは 何dL？', '10dL', '100dL', '1dL', '1L＝10dL'], ['「うみ」の 漢字は？', '海', '池', '湖', '海'], ['「そら」の 漢字は？', '空', '雲', '星', '空']], A = {}; Q.forEach(q => { A[q[0]] = q[1]; });

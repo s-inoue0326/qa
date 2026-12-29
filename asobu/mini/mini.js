@@ -98,7 +98,7 @@
     function parts() {
       var o = $('.mi-ov'), l = [], add = function (e, pre) { if (!seen(e)) return; var s = clean((pre || '') + words(e)); if (/[^。、\s]/.test(s)) l.push({ s: s, e: e }); };
       if (o) { var p = o.querySelector('.mi-pn') || o; if (o.querySelector('.mi-games')) { o.querySelectorAll('.to-d .on,.mi-games [data-g],.mi-games [data-x]').forEach(function (b) { add(b); }); return l; }
-        [].slice.call(p.children).sort(function (a, b) { return (a.matches('.mi-row') ? 1 : 0) - (b.matches('.mi-row') ? 1 : 0); }).forEach(function (c) { if (c.matches('.mi-c')) return; if (c.matches('.mi-row')) { var n = c.querySelector('.on'); add(c.firstElementChild); if (n) add(n, 'いまは、'); return; } var b = c.querySelectorAll('button'); if (!b.length) return add(c); b.forEach(function (x) { if (!x.disabled && !p.classList.contains('yom')) add(x); }); }); return l; }   // 伏せている間は、答えの札を読まない
+        [].slice.call(p.children).sort(function (a, b) { return (a.matches('.mi-row') ? 1 : 0) - (b.matches('.mi-row') ? 1 : 0); }).forEach(function (c) { if (c.matches('.mi-c')) return; if (c.matches('.mi-row')) { var n = c.querySelector('.on'); add(c.firstElementChild); if (n) add(n, 'いまは、'); return; } var b = c.querySelectorAll('button'); if (!b.length) return add(c); b.forEach(function (x) { if (!x.disabled && !p.classList.contains('yom')) add(x); }); }); return l; }   // 札を出す前は、答えの札を読まない
 
       if (S0 && +S0.n > 1 && X.who >= 0 && G && !G.free) l.push({ s: (X.who + 1) + '人目の番。', e: $('.pt-s>div.on') || X.hud });
       if (G && G.say) { var g = G.say(); if (g) return l.concat([].concat(g).map(function (x) { return typeof x === 'string' ? { s: clean(F(x).replace(/<rt>.*?<\/rt>/g, '').replace(/<br>/g, '。').replace(/<[^>]*>/g, '')), e: X.hud } : { s: clean(words(x)), e: x }; })); }
@@ -292,16 +292,14 @@
       return Promise.resolve().then(function () { return opt.kami({ id: X.id, stop: 'もどる' }); }).catch(function (e) { console.error(e); return null; }).then(function (r) { kamiW = false; if (dead || my !== gen) return new Promise(function () {}); if (r && r.quit) { leave(); return new Promise(function () {}); }   // 問題の「もどる」：一覧へ。問題は tochu.js が、遊びは noko が残す
         if (!r) return X.ask0(q, log); if (log) log.push({ q: { k: 'kami', step: null, w: q.w, kami: true }, ok: !!r.ok }); return !!r.ok; });
     };
-    // 読んでから答える（冒険・レースと同じ決まり。opt.yomu＝{ wait, pace, log, say }、無ければ何もしない）：早いまちがいが続いた子は、問題を読む間 答えの札を伏せる。罰や時計は見せない
-    // o＝問題の箱、box＝問題の文、w＝何人目（0 から）、n＝同じ問題の何回目の答えか（1 から）。返す物の shut＝まだ押せない、done(合ったか)＝答えを数える。2人目からは ここだけで人ごとに数え、声を使わず 秒だけ伏せる
-    var hy = {}; X.yomu = function (q, o, box, w, n) {
-      var lead = o.querySelector('.mi-lead'), Y0 = !X.small && !(w && S0 && X.lv(S0, w) === 'k') && opt.yomu, t = Date.now(), r = { shut: false, done: function () {} }, W = null, pc, veiled = false, z = { q: clean((lead ? words(lead) + '。' : '') + words(box)), c: (q.c || []).map(function (c) { return String(c).replace(/《[^》]*》/g, ''); }), k: q.k || clean((lead ? words(lead) + '。' : '') + q.q) + '|' + (q.a || ''), sub: 'mini' }; if (!Y0) return r;
-      try { pc = Y0.pace(z); W = w ? (hy[w] || 0) >= pc.needs ? { sec: pc.sec, cap: pc.sec } : null : Y0.wait(z, n || 1); } catch (e) { console.error(e); return r; }
-      r.done = function (ok) { var sec = (Date.now() - t) / 1000, fast; try { if (!w) return Y0.log(z, ok, sec, veiled, n || 1); fast = sec < (veiled ? pc.guess : pc.fast); hy[w] = ok ? fast ? hy[w] || 0 : Math.max(0, (hy[w] || 0) - 1) : fast ? Math.min(3, (hy[w] || 0) + 1) : hy[w] || 0; } catch (e) { console.error(e); } };
-      if (!W) return r; r.shut = veiled = true; var pn = o.querySelector('.mi-pn'), say = o.querySelector('.mi-say'), h0 = say && say.innerHTML, end = false, my = gen, v = null; pn.classList.add('yom'); if (say) say.innerHTML = F('まず、問題《もんだい》を 読《よ》もう');
-      function open() { if (end || dead || my !== gen) return; end = true; r.shut = false; t = Date.now(); pn.classList.remove('yom'); box.classList.remove('mi-lit'); if (say) say.innerHTML = h0; if (o.isConnected) X.snd('tap'); }
-      function after(sec) { setTimeout(open, Math.max(0, sec * 1000 - (Date.now() - t))); }   // 声が出ない・途中で止まった時も sec 秒、終わりの知らせが来ない時も cap 秒で 必ず開く
-      after(W.cap); if (W.voice) { quiet(); try { v = Y0.say(z, box); } catch (e) {} } if (v && v.then) v.then(function () { after(W.sec); }, function () { after(W.sec); }); else { box.classList.add('mi-lit'); after(W.sec); } return r;
+    // 問題だけを先に見せる（冒険・レースと同じ決まり。opt.yomu＝{ wait, pace, look, waku, log, say }、無ければ何もしない）：はじめは「わかった！」だけを出し、押すと答えの札が出る。罰や時計は見せない
+    // o＝問題の箱、box＝問題の文、w＝何人目（0 から）、n＝同じ問題の何回目の答えか（1 から）、q.mieru＝札を見ないと考えられない（はじめから出す）。返す物の shut＝まだ押せない、done(合ったか)＝答えを数える（問題が出てからの秒で、読まずに押したかを見る）。2人目からの答えは 記録に入れない
+    X.yomu = function (q, o, box, w, n) {
+      var lead = o.querySelector('.mi-lead'), Y0 = !X.small && !(w && S0 && X.lv(S0, w) === 'k') && opt.yomu, t = Date.now(), r = { shut: false, done: function () {} }, W = null, z = { q: clean((lead ? words(lead) + '。' : '') + words(box)), c: (q.c || []).map(function (c) { return String(c).replace(/《[^》]*》/g, ''); }), k: q.k || clean((lead ? words(lead) + '。' : '') + q.q) + '|' + (q.a || ''), sub: 'mini' }, ans = o.querySelector('.mi-ans'); if (!Y0) return r;
+      r.done = function (ok) { if (!w) try { Y0.log(z, ok, (Date.now() - t) / 1000, n || 1); } catch (e) { console.error(e); } };
+      try { W = q.mieru || !ans || n > 1 ? null : w ? Y0.look(z) ? null : { cap: 30 } : Y0.wait(z, 1); } catch (e) { console.error(e); } if (!W) return r;
+      r.shut = true; var pn = o.querySelector('.mi-pn'), my = gen; pn.classList.add('yom'); if (W.voice) { quiet(); try { Y0.say(z, box); } catch (e) {} }
+      Y0.waku(ans, W.cap, function () { r.shut = false; pn.classList.remove('yom'); if (!dead && my === gen) quiet(); }); return r;
     };
     X.ask0 = function (q, log) {
       return new Promise(function (ok) {

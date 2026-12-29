@@ -297,21 +297,24 @@
     };
     // つぎの問題の形。type＝選ぶ形をやめて数字を入れる、help＝途中を空欄にした考え方つきで出す（段は続けて外れた時に naoshi.js が下げるので、ここでは下げない）（続けてまちがえた子を助け、ゆっくり当てずっぽうの子も勝てなくする）。ボスでは help なし
     C.nextForm = function (s, B, day) { var K = R.think, u = s.rush && !(day && s.rush.d !== day) ? s.rush : {}, young = C.thinkMode(s) !== 'norm', h = !young && !(B && B.lamp) && (u.m || 0) >= K.help; return { type: !young && (u.n || 0) >= K.type || h, help: h }; };
-    // 読んでから答える。C.readWait＝答えの札を伏せておく秒（要らない時は null）。voice＝声で読むか、sec＝声が無い時の秒、cap＝声が終わらなくても必ず開く秒。C.readLog＝1回目の答えを数える（sec＝札が開いてからの秒、伏せなかった時は問題が出てからの秒）
+    // 問題だけを先に見せる（本人 2026-12-29「短い間 伏せても、待っているだけで考えない。逆に出さない方がいい」）。C.readWait＝選ぶ札をまだ出さず、子どもが「わかった！」を押したら出す（はじめから出す時は null）。voice＝問題を声で読むか、cap＝押さなくても出す秒（止まってしまわないように）
+    // C.readLog＝1回目の答えを数える（sec＝問題が出てから答えるまでの秒。「わかった！」をすぐ押して適当に選んでも、早いまちがいに数える）
     function readLow(s) { return !!(s.pack && s.pack.g && s.pack.g <= R.think.read.school); }
     function readDay(s, day) { if (!s.rd || s.rd.d !== day) s.rd = { d: day, n: readLow(s) ? 1 : 0, ok: 0, k: [], h: 0 }; return s.rd; }
-    C.readWait = function (s, key, len, day) {
-      var K = R.think.read, D; if (s.small || C.thinkMode(s) === 'off') return null; D = readDay(s, day); if (D.n < (readLow(s) ? 1 : K.needs)) return null; if (D.k.indexOf(key) >= 0) return { voice: false, sec: K.again, cap: K.again };
-      return { voice: true, sec: Math.max(K.min, Math.min(K.max, K.base + K.per * len)), cap: Math.min(K.capMax, K.cap + K.capPer * len) };
+    C.readWait = function (s, key, text, day) {
+      var K = R.think.read, D; if (s.small || C.thinkMode(s) === 'off') return null; D = readDay(s, day); if (D.k.indexOf(key) >= 0 || C.readLook(text)) return null;   // 一度見た問題は、もう考えたので、はじめから出す
+      return { voice: D.n >= (readLow(s) ? 1 : K.needs), cap: K.cap };
     };
-    C.readLog = function (s, key, len, right, sec, waited, day) {
+    // 選ぶ物を見ないと考えられない問題か（「正しいのは どれ？」など）
+    C.readLook = function (t) { return /どれ|どっち|どの(?!くら|ぐら)|(つぎ|次)の(中|なか)|正し|ただし|えら[ぶびん]|選[ぶびん]|あてはま|[合あ]う *(もの|物)/.test(String(t || '')); };
+    C.readLog = function (s, key, len, right, sec, day) {
       var K = R.think.read, D; if (s.small) return; D = readDay(s, day); if (D.k.indexOf(key) < 0) D.k = D.k.concat(key).slice(-40);
-      var fast = sec < (waited ? K.guess : C.fastSec(s, len, false)); if (right) { if (++D.ok >= K.clear) D.n = D.ok = 0; if (!fast) D.h = Math.max(0, (D.h || 0) - 1); } else { D.ok = 0; if (fast) { D.n = Math.min(3, D.n + 1); D.h = Math.min(R.think.type, (D.h || 0) + 1); } }
+      var fast = sec < C.fastSec(s, len, false); if (right) { if (++D.ok >= K.clear) D.n = D.ok = 0; if (!fast) D.h = Math.max(0, (D.h || 0) - 1); } else { D.ok = 0; if (fast) { D.n = Math.min(3, D.n + 1); D.h = Math.min(R.think.type, (D.h || 0) + 1); } }
     };
     // 読まずに押したまちがいが R.think.type 回たまった（D.h）。レースの前の問題は、数で答えられる物なら、選ぶ形をやめて数字を入れる形にする。よく見て合うと1つ減る（早い正解は、まぐれかもしれないので減らさない）
     C.readType = function (s, day) { return !s.small && C.thinkMode(s) === 'norm' && !!s.rd && s.rd.d === day && (s.rd.h || 0) >= R.think.type; };
-    // 答えの札を伏せる秒の元。1台を分けるレースのように、人ごとに自分で数える所で使う
-    C.readPace = function (s, len) { var K = R.think.read; return { sec: Math.max(K.min, Math.min(K.max, K.base + K.per * len)), fast: C.fastSec(s, len, false), guess: K.guess, needs: K.needs }; };
+    // 早い答えと見る秒。1台を分けるレースのように、人ごとに自分で数える所で使う
+    C.readPace = function (s, len) { return { fast: C.fastSec(s, len, false), needs: R.think.read.needs }; };
     C.waitSec = function (s, r) { return C.thinkMode(s) !== 'norm' ? 0 : r.hasty ? R.think.wait.fast : R.think.wait.slow; };   // まちがえた後、考え方を見せて 次を押せない秒数
     // 攻撃の当たり方。r.again＝1回目はまちがえ、空欄つきの2回目に「数字を入れて」合った。返す物はそのまま act に足す
     C.hitOf = function (s, B, r) {
