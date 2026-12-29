@@ -72,7 +72,7 @@
   }
   function el(h) { var d = D.createElement('div'); d.innerHTML = h.trim(); return d.firstChild; }
   function say(t) {
-    if (O && O.voice && !O.voice()) return Promise.resolve(); if (root.Yomi && Yomi.say) { X.talk = true; try { return Yomi.say(t); } finally { X.talk = false; } }   // 夜の画面の間は、ここからの声だけを通す（yomi.js）
+    if (O && O.voice && !O.voice()) return Promise.resolve(); if (root.Yomi && Yomi.say) { X.talk = true; try { return Yomi.say(t, true); } finally { X.talk = false; } }   // 夜の画面の間は、ここからの声だけを通す（yomi.js）
     if (!root.speechSynthesis || !root.SpeechSynthesisUtterance) return Promise.resolve();
     return new Promise(function (ok) { try { var u = new SpeechSynthesisUtterance(t); u.lang = 'ja-JP'; u.rate = 0.9; if (!root.Sound) u.volume = 0.5; u.onend = u.onerror = ok; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { ok(); } });
   }
