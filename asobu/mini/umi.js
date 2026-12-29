@@ -20,6 +20,7 @@
     var tipT = 0, tipS = '', an = [];
     function tip(s, sec, q) { X.tip(s); tipT = sec || 6; tipS = s; if (q === true || !X.small && q !== 'yomu') return; var w = W; X.later(function () { if (W === w && tipS === s) X.read(); }, 250); }
     function anim(sec, f, end) { an.push({ u: 0, s: X.still ? Math.min(sec, 0.2) : sec, f: f, end: end, w: W }); }
+    var ZM = { min: 0.8, max: 1.6, aim: 1.6, v: 1 };   // 2本指で 引ける遠さ。海の中は もやが近く、かべにも はさまれるので 1.6倍まで
     var H = K.hito(T3, a[0], X.mat), hat = new T3.Mesh(keep(new T3.SphereGeometry(0.27, 14, 10)), keep(new T3.MeshBasicMaterial({ color: '#d8f6ff', transparent: true, opacity: 0.24, depthWrite: false }))); hat.position.set(0, 0.66, 0.01); H.n.add(hat); H.n.rotation.order = 'YXZ'; sc.add(H.root); H.root.visible = false;
     var A = { X: X, S: S, keep: keep, tip: tip, anim: anim, get W() { return W; }, get p() { return p; }, get mode() { return mode; }, get low() { return low; }, get tipOn() { return tipT > 0; }, save: function () { save(); } };
     var HY = root.ShimaHeya.make(A, { town: {} }, HE, H, { id: 'umi', closed: function () { if (mode === 'map') map(); } });
@@ -61,7 +62,7 @@
       c.foe.forEach(function (o, n) { if (!q.foe[n]) foe(o, n); }); if (c.boss && !q.boss) boss();
       var y = root.Yuka && root.MiniBun && MiniBun.yuka('umi', X.small, 's'); if (y && !re) { var ym = root.Yuka.make(T3, y, 5, { deep: 1.4 }), y0 = pos(10.6, 0); at(ym, y0[0], 2.06, y0[2]); w.g.add(ym); w.yuk.push(ym); }
       sc.add(w.g); var mv = K.mover({ solidAt: wall, boxes: function () { return w.box; }, x: 0, y: 3, z: 0 }), s0 = re && re.at || (function () { var o = G.at(2.6); return [o.x, 3.4, o.z, 0]; })(); p = { x: s0[0], y: s0[1], z: s0[2], yaw: s0[3], vx: 0, vy: 0, vz: 0, speed: 0, on: true, airT: 0, land: 0, free: mv.free, under: mv.under }; if (!p.free(p.x, p.y, p.z)) { var o = G.at(2.6); p.x = o.x; p.y = 3.4; p.z = o.z; p.yaw = 0; }
-      cm = K.camera(cam, p, { keep: 6, solidAt: function (x, y, z) { return gr.get(x, y, z) > 0; }, dist: 7.4, pitch: 0.36, up: 1.1, settle: 0 }); w.sh = K.shade(T3, p); sc.add(w.sh.m); H.root.visible = true; aim(0, true); light(); dim();
+      cm = K.camera(cam, p, { keep: 6, solidAt: function (x, y, z) { return gr.get(x, y, z) > 0; }, dist: 7.4, pitch: 0.36, up: 1.1, settle: 0, zoom: ZM }); w.sh = K.shade(T3, p); sc.add(w.sh.m); H.root.visible = true; aim(0, true); light(); dim();
     }
     function bx(x, z, r, y0, y1) { return { x0: x - r, x1: x + r, z0: z - r, z1: z + r, y0: y0, y1: y1, dx: 0, dy: 0, dz: 0, still: true }; }
     function gate(x, z, open) { var o = { x: x, z: z, open: open, m: new T3.Group(), b: { x0: x - 2, x1: x + 2, y0: 2, y1: 6, z0: z + 0.2, z1: z + 0.8, dx: 0, dy: 0, dz: 0, still: true } }; if (open) return o; for (var i = 0; i < 4; i++) o.m.add(at(X.mesh(P.ita), i - 1.5, 0, 0)); at(o.m, x, 2, z + 0.5); W.g.add(o.m); W.box.push(o.b); return o; }
@@ -211,7 +212,7 @@
       if (await X.result(c.n + ' クリア！', h, { game: 'umi', lv: S.lv, score: n, right: n, total: log.length, log: log, again: nx >= 0 ? 'つぎの コースへ' : 'コースを えらぶ', zw: last ? undefined : '' })) map();
     }
     async function start() { mode = 'menu'; X.sky('#8fe3f5', '#2fb4d8', '#175f93'); X.bgm('town'); await X.menu('うみの なかの ぼうけん', '海《うみ》に もぐって、しんじゅを 集《あつ》めて とびらを あけよう。<br>負《ま》けは ないよ。時間《じかん》も 気《き》にしなくて いいよ。', [], S); var re = X.re; X.re = null; if (re && L[re.c]) go(re.c, re); else map(); }
-    X.el.classList.add('mi-sm', 'mi-um'); var ob = X.opt.status ? X.opt.status(X.el, { mini: 1 }) : null; pad = K.pad(X.el, { on: function () { return mode === 'play' && !asking && !(AI && AI.on) && !HY.open && !X.$('.mi-ov'); }, act: true, eye: function () { if (cm) cm.behind(); }, turn: function (x, y) { if (cm) cm.turn(x, y); } }); pad.el.querySelector('.ar-j b').textContent = 'うえへ'; pad.el.style.zIndex = 0; pad.show(false);
+    X.el.classList.add('mi-sm', 'mi-um'); var ob = X.opt.status ? X.opt.status(X.el, { mini: 1 }) : null; pad = K.pad(X.el, { on: function () { return mode === 'play' && !asking && !(AI && AI.on) && !HY.open && !X.$('.mi-ov'); }, act: true, eye: function () { if (cm) cm.behind(); }, turn: function (x, y) { if (cm) cm.turn(x, y); }, zoom: function () { return cm; }, onHiki: function () { if (mode === 'play' && tipT <= 0) tip('2本《ほん》の 指《ゆび》を 近《ちか》づけると、遠《とお》くまで 見《み》えるよ', 6, 'yomu'); } }); pad.el.querySelector('.ar-j b').textContent = 'うえへ'; pad.el.style.zIndex = 0; pad.show(false);
     function size() { cam.fov = X.w / X.h < 0.8 ? 68 : 56; cam.updateProjectionMatrix(); } size();
     // 5・6さい の指の手本：泳ぎ方 → 上がり方 → 攻撃
     var walked = 0, rose = 0; function hand() {
