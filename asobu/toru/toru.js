@@ -21,7 +21,9 @@
   // 写真を作っている間は、一覧を押せなくする（古い写真のまま・撮った1枚が抜けたまま、先へ進ませない）
   function hold(v) { busy = v; $('ty').inert = v; $('ty').classList.toggle('hold', v); if (v) $('tyh').textContent = 'まってね。写真を 作っているよ…'; }
   // ---- 1 写真を入れる ----
-  function blob(c) { return new Promise(function (ok, ng) { c.toBlob(function (b) { c.width = c.height = 0; b ? ok(b) : ng(new Error('写真を読めませんでした。')); }, 'image/jpeg', 0.82); }); }
+  function blob(c, k) { return new Promise(function (ok, ng) { c.toBlob(function (b) { c.width = c.height = 0; b ? ok(b) : ng(new Error('写真を読めませんでした。')); }, 'image/jpeg', k || 0.82); }); }
+  // 撮った大きい絵を、JPEG の <img> に替える。canvas のまま持つと、四隅を合わせている間に、古い iPad がメモリ不足で中身を真っ黒にする（yosumi.js）。<img> は、消えても端末が作り直せる
+  async function photo(c) { var w = c.width, b = await blob(c, 0.92), u = URL.createObjectURL(b), m = new Image(); try { await new Promise(function (ok, ng) { m.onload = ok; m.onerror = ng; m.src = u; }); if (Cam.black(m)) throw new Error('絵が消えた ' + w); } catch (e) { URL.revokeObjectURL(u); throw e; } m.free = function () { URL.revokeObjectURL(u); m.removeAttribute('src'); }; return m; }
   function pic(b) { return new Promise(function (ok, ng) { var i = new Image(), u = URL.createObjectURL(b); i.onload = function () { ok(i); setTimeout(function () { URL.revokeObjectURL(u); }, 5000); }; i.onerror = function () { URL.revokeObjectURL(u); ng(new Error('この写真は開けませんでした。別の写真を選んでください。')); }; i.src = u; }); }
   // 紙のふちが はっきり見つかれば、切り抜いてまっすぐにする。暗ければ明るくする。見つからなければ、写真のまま使う（問題を切り落とさないため）
   function cut(src, w, h, q) {
@@ -94,12 +96,13 @@
   function camera() {
     if (CAM) return; var v = $('cvv'), me = CAM = { q: null, n: 0, at: 0, no: Date.now(), last: null }; show('cv', true); show('cvk', /^b/.test(SEL)); if (/^b/.test(SEL)) $('cvk').src = COV[SEL]; hud('カメラを 開いているよ'); count();
     me.eye = Cam.hold({ video: v, box: $('cv'),   // 止まったら、自分でつなぎ直す（cam.js）。2回目からは、小さめの映像で頼む（古い iPad のため）
-      get: function (n) { return navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: n > 1 ? 1920 : 3840 }, height: { ideal: n > 1 ? 1080 : 2160 } } }); },
+      get: function (n) { return navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: n > 1 || small() ? 1920 : 3840 }, height: { ideal: n > 1 || small() ? 1080 : 2160 } } }); },
       ok: function () { if (CAM !== me) return; me.q = null; me.n = 0; me.l = null; me.no = Date.now(); hud(ask1()); count(); if (!me.tm) me.tm = setInterval(function () { try { watch(me); } catch (e) { console.error(e); } }, 220); },
       lost: function () { if (CAM !== me) return; me.q = null; me.n = 0; $('cvp').setAttribute('points', ''); $('cvs').classList.remove('osu'); hud('カメラを つなぎなおしているよ。まってね'); count(); },
       stuck: function () { if (CAM !== me) return; hud('カメラが とまったよ。まんなかの ボタンを おしてね'); },
       fail: function () { if (CAM !== me) return; LIVE = false; camOff(); say('この画面では、カメラを使えませんでした。もう一度押すと、いつものカメラで撮れます。'); } });
   }
+  function small() { try { return localStorage.getItem('toru_small') === '1'; } catch (e) { return false; } }   // 絵が消えた事のある端末（yosumi.js の kieta）
   function camOff() { var hot = busy, me = CAM; CAM = null; if (me) { clearInterval(me.tm); if (me.eye) me.eye.close(); } show('cv', false); tray(); if (hot) hold(true); }
   // 四角の枠：出す・出さないを、この端末で覚える。出さない時は、自動では撮らない（丸いボタンで撮る）
   var WAKU = true; try { WAKU = localStorage.getItem('toru_waku') !== '0'; } catch (e) {}
@@ -136,8 +139,8 @@
       var bg = Scan.gray(best, best.width, best.height, 200), bf = Scan.live(bg); me.last = look(bg); me.lp = bf && paper(bg, bf.q); var bw = best.width, bh = best.height, q0 = Yosumi.guess(best, bw, bh, me.q), c0 = Yosumi.cut(best, bw, bh, q0, 1400), st = Scan.check(c0, c0.width, c0.height).st, fp = Scan.print(c0); c0.width = 0; if (/shiro|kuro/.test(st) && q0) { q0 = null; st = Yosumi.state(best, bw, bh); }   // 枠の中に何も無ければ、写真ぜんぶで見直す
       if (auto && /shiro|kuro/.test(st)) { best.width = 0; me.last = null; hud(st === 'kuro' ? '暗くて 見えないよ' : '字が 見えないよ。紙を ぜんぶ うつしてね'); me.busy = false; me.n = -8; return; }   // 自動の時は、何も写っていなければ見せずに待つ
       var al = auto && me.fp ? Scan.alike(me.fp, fp) : false; if (al !== false) { best.width = 0; me.dup = al ? true : 'q'; me.busy = false; me.n = 0; return; }   // 前に撮ったのと同じ紙。撮らずに、次のページを待つ。ほとんど同じ別の紙の時のために、丸いボタンでは、いつでも撮れる
-      $('cvf').animate([{ opacity: 0.9 }, { opacity: 0 }], 350); hold(true); mine = true; var o = await shoot(best, bw, bh, { q: q0, bad: st }); best.width = 0; if (o && (CAM === me || !CAM)) { await put(o); me.fp = fp; } else me.last = null; hold(mine = false); if (CAM) count(); else tray();
-    } catch (e) { console.error(e); if (mine) { hold(false); if (!CAM) tray(); } hud('もう一度 撮ってね'); } me.busy = false; me.n = 0; me.no = Date.now();
+      $('cvf').animate([{ opacity: 0.9 }, { opacity: 0 }], 350); hold(true); mine = true; var ph = await photo(best), o = await shoot(ph, bw, bh, { q: q0, bad: st }); ph.free(); if (o && (CAM === me || !CAM)) { await put(o); me.fp = fp; } else me.last = null; hold(mine = false); if (CAM) count(); else tray();
+    } catch (e) { console.error(e); me.last = null; if (mine) { hold(false); if (!CAM) tray(); } hud('もう一度 撮ってね'); } me.busy = false; me.n = 0; me.no = Date.now();
   }
   $('cvs').onclick = function () { snap(CAM); }; $('cvx').onclick = camOff; $('cvn').onclick = camOff; $('cvg').onclick = function () { if (CAM && CAM.busy) return; camOff(); };
 
