@@ -18,7 +18,7 @@
 <script src="hodoki.js?v=4"></script>
 <script>
 (function () {
-  var I = window.SGIMG || function (n) { return '../img/' + n + '.webp'; }, $ = function (i) { return document.getElementById(i); }, st = { at: 0, sub: 0, k: 0 }, ac = null, KEY = 'nk_mihon', au = new Audio(), yu = new Audio();
+  var I = window.SGIMG || function (n) { return '../img/' + n + '.webp'; }, $ = function (i) { return document.getElementById(i); }, st = { at: 0, sub: 0, k: 0 }, ac = null, KEY = 'nk_mihon2', au = new Audio(), yu = new Audio();
   try { st = JSON.parse(localStorage.getItem(KEY)) || st; } catch (e) {}
   function keep() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
   // k：0＝授業、1＝実を見て ねる、2＝3日後の1問、3＝2週間後の1問、4＝おわり
