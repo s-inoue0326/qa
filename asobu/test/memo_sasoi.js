@@ -12,7 +12,7 @@ function op(t) { var r = S.read(t); return r ? r.op : null; }
   var o = {}; S.lesson(e[0], '×', e[1]).forEach(function (l) { l.put.forEach(function (p) { o[p.y + p.c + (p.r ? 'b' : '')] = p.t; }); }); var g = [3, 2, 1, 0].map(function (c) { return o['ans' + c] || 0; }).join(''), x = Math.floor(e[0] % 10 * e[1] / 10), u = Math.floor(e[0] / 10) % 10 * e[1];
   is('手本 ' + e.join('×'), [+g, o.up1, o.up1b, o.up2, o.up2b || 0], [e[0] * e[1], x, u % 10, Math.floor(u / 10), Math.floor((u % 10 + x) / 10)]);
 });
-is('上の枠の段', [['×', 467, 9], ['×', 46, 9], ['×', 46, 23], ['−', 423, 187], ['−', 62, 35], ['＋', 346, 278]].map(function (q) { return S.tiers({ op: q[0], a: q[1], b: q[2] }); }), [2, 1, 1, 2, 1, 1]); is('1けた×2けたは ひっくり返す', S.norm({ op: '×', a: 4, b: 23 }).a, 23);
+is('上の枠の段', [['×', 467, 9], ['×', 46, 9], ['×', 46, 23], ['−', 423, 187], ['−', 62, 35], ['＋', 346, 278]].map(function (q) { return S.tiers({ op: q[0], a: q[1], b: q[2] }); }), [2, 1, 1, 2, 2, 1]); is('上のますの数（右から）', [['−', 62, 35], ['−', 423, 187], ['＋', 38, 25], ['×', 467, 9]].map(function (q) { return [0, 1, 2, 3].map(function (i) { return S.ups({ op: q[0], a: q[1], b: q[2] }, i); }).join(''); }), ['2100', '2210', '0100', '0220']); is('1けた×2けたは ひっくり返す', S.norm({ op: '×', a: 4, b: 23 }).a, 23);
 (function () { var z = S.box({}, '×'); z.n = 6; z.off = 1; S.count(z, false, false, R); var a = [S.step(z, R), S.show(z, R)]; S.count(z, true, true, R); S.count(z, true, true, R); is('慣れた子も、1問外れたら枠が戻り、2問合うと消える', a.concat(S.show(z, R)), [3, 1, 3]); })();
 // 足場：書いて合うと 2問ごとに1段減り、6問で消える。書かずに5問続けて合っても消える。続けて2問外れたら戻る
 function run(l) { var s = {}, z = S.box(s, '−'); z.d = 2; return l.split('').map(function (c) { S.count(z, c !== 'x', c === 'w', R); return S.step(z, R); }).join(''); }
