@@ -828,7 +828,7 @@
     function row(m) { var left = a.need - m.filter(function (v) { return v === 1; }).length; $('.lk', o).innerHTML = '<span>' + (left <= 0 || a.again > R.owari.redo + 1 ? 'あと少しで、レースが 始まる' : 'メダル ' + (left < a.need ? 'あと' : '') + left + '枚で、レースが 始まる') + '！</span>' + m.map(function (v) { return '<i class="' + ['', 'on', 'ng'][v] + '"></i>'; }).join(''); }
     function tc(w) { return { wr: w, miss: a.miss, next: function (z) { z.x.sub = 'pk'; z.x.step = z.id; a.swap(z.x); return tc(false); } }; }
     async function run() {
-      if (a.from && !a.w && !await maeHow(cmd, { x: a.from })) return null; if (me !== scene) return null;
+      if (a.from && !a.w && !await maeHow(cmd, { x: a.from })) return null; if (me !== scene) return null; if (a.from && !a.w) await kazukae(cmd, a.from, q); if (me !== scene) return null;
       var r = await quizBox(cmd, { sub: 'pk', step: q.step, x: q, tc: tc(a.w || !a.again && raceMiss(q)), kaku: true, rei: a.again > 1, quit: !a.duo, alt: a.duo ? 'やめる' : '', head: a.again ? 'もう一度' : hwOn() ? '宿題の問題' : '紙の問題', done: function (r) { var e = C.subDone(s, r, today()), m = a.marks.slice(), own = r.right && !r.mite; a.done(own); save(); m[a.at] = own ? 1 : 2; row(m); if (own) T.anim($$('.lk i', o)[a.at], [{ transform: 'translateY(-26px) scale(1.6)' }, { transform: 'none' }], 450); return { exp: e, say: own ? '正解！ 前へ 進むよ' : r.right ? 'できた！' : NAOTA, ms: own || r.right ? 800 : 2000 }; } });
       return r ? { ok: !!r.right && !r.mite } : null;   // r.mite＝お手本を見て書いた漢字（冒険の遊ぶ前のメダルと同じ数え方）
     }
@@ -1334,6 +1334,7 @@
     var i = +String(w.x.k).split(':')[1], p = Pack.all().filter(function (v) { return v.id === w.id; })[0], x = easy ? Pack.easy(w.x, Math.random, p) : p && Pack.like(p, i, Math.random), c, k; if (x) return { b: 'pk', id: w.id, x: x, h: easy ? 'やさしい問題' : '数字を変えた問題', ow: false };
     x = JSON.parse(JSON.stringify(w.x)); c = x.c.slice(); if (easy && c.length > 2) { k = c.filter(function (v) { return v !== x.a; }); c = [x.a, k[Math.floor(Math.random() * k.length)]]; } for (i = 0; i < 20; i++) { k = Quiz.shuffle(c, Math.random); if (k.indexOf(x.a) !== w.x.c.indexOf(x.a)) break; } x.c = k; return { b: 'pk', id: w.id, x: x, h: 'もう一度', ow: false };
   }
+  function kazukae(cmd, a, b) { return window.Kazukae ? Kazukae.play(cmd, a, b, { T: T, KY: KY, snd: function () { Sound.play('tap'); } }) : null; }   // 考え方の後、前の数が次の問題の数へ入れかわる所（kazukae.js）
   function maeHow(cmd, w) {                       // やり直しの前に、外れた問題の解き方を見せる（レースも同じ）。学校の宿題で、後から読めた紙と重なる物は見せずに進む（gakkou.js）
     if (C.gk.ok) { w.x = C.gk.sui(s, w.x); if (!C.gk.ok(s, w.x)) return Promise.resolve(true); }
     return new Promise(function (ok) { cmd.innerHTML = '<div class="hd"><span class="grow">さっきの問題の 考え方</span><button data-z class="zbk">' + BKI + '</button></div><div class="qs col"><div class="qz">' + KY(w.x.q) + '</div>' + see(w.x.see) + '<div>答えは <b>' + KY(w.x.a) + '</b></div></div><div class="row c"><button class="go" data-n>解いてみる</button></div>'; on('[data-n]', function () { Sound.play('tap'); ok(true); }, cmd); on('[data-z]', function () { ok(false); }, cmd); });
@@ -1380,7 +1381,7 @@
       var last = S.rd > R.owari.redo, len = S.l ? S.l.length : N;
       for (i = S.n; i < len; i++) {
         var w = S.l && S.l[i], j = w ? w.j : i, old = i === S.n && (w ? v.q : tochuQ(v)); row(); if (w && !old) { if (!await maeHow(cmd, w)) return end(); if (me !== scene) return end(); }
-        z = old || (w ? maeRedo(w, last) : kamiAny(true)); if (!z) break; var tc = tochuBox(tk, i, z, old && v.w, S); v = {};
+        z = old || (w ? maeRedo(w, last) : kamiAny(true)); if (!z) break; if (w && !old) { await kazukae(cmd, w.x, z.x); if (me !== scene) return end(); } var tc = tochuBox(tk, i, z, old && v.w, S); v = {};
         r = await quizBox(cmd, { sub: 'pk', step: z.id, x: z.x, tc: tc, kaku: true, rei: !!w, quit: true, head: z.h || (n ? '宿題の問題' : '紙の問題'), done: maeDone(j, i) });
         if (me !== scene || !r) return end();
       }
