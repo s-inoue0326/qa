@@ -12,4 +12,6 @@ Object.keys(big).forEach(function (c) {
 // ① 画面に固定する（position:fixed）同じ名前を、2つのファイルが別々に決めていないか  ② 見た目（style・link）の同じ id を、2つのファイルが使っていないか
 function two(re, w) { var h = {}; T.forEach(function (t, i) { var m, r = new RegExp(re, 'g'); while ((m = r.exec(t))) { h[m[1]] = h[m[1]] || []; if (h[m[1]].indexOf(F[i]) < 0) h[m[1]].push(F[i]); } }); Object.keys(h).forEach(function (c) { if (h[c].length > 1 && c !== 'ov' && c !== 'yrd') { bad++; console.log('NG', w, c, h[c].join()); } }); }
 two(/(?:^|[}'"\n,])\s*\.([a-zA-Z][\w-]*)\{[^}]*?position:fixed/.source, '固定'); two(/\.id = ['"]([\w-]*css)['"]/.source, 'id');
+// ③ 枝を合わせた時の印（<<<<<<< など）の消しわすれ。見た目の決まりが、そこから先 効かなくなる
+['index.html'].concat(require('fs').readdirSync(require('path').join(process.argv[2] || '.', 'asobu/js')).map(function (f) { return 'js/' + f; })).forEach(function (f) { if (/\.(js|html)$/.test(f) && /^(<{7}|>{7}|\|{7}|={7}$)/m.test(require('fs').readFileSync(require('path').join(process.argv[2] || '.', 'asobu', f), 'utf8'))) { bad++; console.log('NG 合流の印', f); } });
 console.log(Object.keys(big).length + '個', bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0);

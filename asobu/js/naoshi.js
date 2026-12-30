@@ -70,7 +70,7 @@
     var q = String(b.q).replace(/《[^》]*》/g, ''), a = /^\d+$/.test(b.a) ? +b.a : null, t = q.replace(/□/g, a), m, l = [], re = /(\d+) ([＋−×]) (?=(\d+))/g, p, s = h && [h.show, h.show1].filter(function (v) { return v && v.t !== 'lines' && v.t !== 'yomu'; }) || [];
     if (a !== null) {
       if ((m = /^(\d+)を 10と いくつに/.exec(q))) return { t: 'frame', n: [10, +m[1] - 10] };
-      if ((m = /^(1|10|100)が (\d+)[^\d、。]{1,3}で いくつ/.exec(q)) && +m[2] > 0 && +m[2] < 11) return { t: 'blk', l: [{ n: m[1] === '1' ? [+m[2], 0, 0] : m[1] === '10' ? [0, +m[2], 0] : [0, 0, +m[2]] }] };   // 聞いている位だけを出す（ばらも出すと、数がちがう）
+      if ((m = /^(1|10|100)が (\d+)[^\d、。]{1,3}で いくつ/.exec(q)) && +m[2] < 13) return { t: 'blk', l: [{ n: m[1] === '1' ? [+m[2], 0, 0] : m[1] === '10' ? [0, +m[2], 0] : [0, 0, +m[2]] }] };   // 聞いている位だけを出す（ばらも出すと、数がちがう）
       if ((m = /^(\d+)に いくつ たすと 10/.exec(q))) return { t: 'frame', n: [+m[1]] };
       if ((m = /^(\d+)は、10と いくつを/.exec(q))) return { t: 'frame', n: [10, +m[1] - 10] };
       if ((m = /(\d+)の1つ前の数/.exec(q)) && +m[1] < 21) return { t: 'frame', n: [Math.min(10, +m[1])].concat(+m[1] > 10 ? [+m[1] - 10] : []), cut: 1 };
