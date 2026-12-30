@@ -31,7 +31,7 @@
     function get(id) { return U[id] || (U[id] = fetch('koe/' + id + '.mp3').then(function (r) { if (!r.ok) throw id; return r.blob(); }).then(function (b) { return URL.createObjectURL(b); }).catch(function (e) { delete U[id]; throw e; })); }
     function pre(l) { l.forEach(function (id) { get(id).catch(function () {}); }); }
     var AC = null, woke = false;
-    // 歌なしの曲。hajimari＝題・えらぶ・育つ・一覧、gemuchuu＝話を聞く間。[くり返しの始め, 終わり, 大きさ]。声が出ている間はもっと小さく、題の画面だけ少し大きく（vol）。iPad は <audio> の音量を変えられないので WebAudio で鳴らす。弾く画面・ライブの前に、hush で必ず止まる
+    // 歌なしの曲。hajimari＝題だけ、gemuchuu＝題から先の全部（本人 12-30）。[くり返しの始め, 終わり, 大きさ]。声が出ている間はもっと小さく、題の画面だけ少し大きく（vol）。iPad は <audio> の音量を変えられないので WebAudio で鳴らす。弾く画面・ライブの前に、hush で必ず止まる
     var M = null, mbuf = null, mname = '', TU = { hajimari: [1.90476, 55.2381, 0.11], gemuchuu: [1.93549, 56.12902, 0.11] };
     function vol() { return !A.paused ? 0.042 : q('.ttl') ? 0.2 : TU[M.n][2]; }
     function lev() { if (M && M.g) M.g.gain.setTargetAtTime(vol(), AC.currentTime, 0.15); }
@@ -69,7 +69,7 @@
     function draw(cls, h, no, kyoku) {
       clear(1); c.show('<div id="ma" class="' + cls + '"><div class="w">' + (no ? '<div id="ms" aria-hidden="true">' + ['えらぶ', 'ひく', 'そだつ', 'おはなし'].map(function (t, i) { return '<i class="' + (i + 1 < no ? 'd' : i + 1 === no ? 'n' : '') + '">' + t + '</i>'; }).join('') + '</div>' : '') + h + '</div></div>', 'idol'); fit();
       T.push(setInterval(function () { if (c.stop()) hush(); }, 500));   // 夜・親のリモコンが出たら、声も止める
-      if (woke) tune(kyoku || 'hajimari');
+      if (woke) tune(kyoku || 'gemuchuu');
     }
     function fit() { var b = q('.bx'), a = q('#ma'); if (b && a) a.style.setProperty('--bx', b.offsetHeight + 14 + 'px'); }
     addEventListener('resize', fit);
@@ -79,7 +79,7 @@
     // 題。何のゲームかを1枚で。前と同じ仲間（ユニコたち）で弾く方へ、いつでもかわれる
     function home() {
       var o = O(), first = !woke && !O().mute && !(navigator.userActivation && navigator.userActivation.hasBeenActive);   // まだ1回もさわっていない時だけ、先に1回さわってもらう（さわるまで音が鳴らないため）
-      draw('stg', '<div class="ttl"><img class="lg" src="' + P + 'logo.webp" alt="モンタマ・ライブ！"><p class="tag"><em>きみの ピアノ</em>で、<br><b>アイドルを</b> <b>デビューさせよう！</b></p><div class="trio">' + CO.map(function (x, i) { return bl(x, ['dance_B', 'dance_D', 'dance_A'][i]); }).join('') + '</div><button class="go p" id="g">' + (first ? '👆 おして スタート' : o.intro ? '🎹 きょうの れんしゅう' : '▶ はじめる') + '</button><div class="ft"' + (first ? ' style="visibility:hidden"' : '') + '>' + (o.intro ? '<button id="rd">📖 おはなし</button>' : '') + '<button id="lv">🦄 ユニコたちと ひく</button><button id="oy">おうちの方へ</button></div>' + '</div>' + ('<button class="mu" id="bg" aria-label="' + (o.mute ? '曲を ならす' : '曲を けす') + '">' + (o.mute ? '🔇' : '🔊') + '</button>'));
+      draw('stg', '<div class="ttl"><img class="lg" src="' + P + 'logo.webp" alt="モンタマ・ライブ！"><p class="tag"><em>きみの ピアノ</em>で、<br><b>アイドルを</b> <b>デビューさせよう！</b></p><div class="trio">' + CO.map(function (x, i) { return bl(x, ['dance_B', 'dance_D', 'dance_A'][i]); }).join('') + '</div><button class="go p" id="g">' + (first ? '👆 おして スタート' : o.intro ? '🎹 きょうの れんしゅう' : '▶ はじめる') + '</button><div class="ft"' + (first ? ' style="visibility:hidden"' : '') + '>' + (o.intro ? '<button id="rd">📖 おはなし</button>' : '') + '<button id="lv">🦄 ユニコたちと ひく</button><button id="oy">おうちの方へ</button></div>' + '</div>' + ('<button class="mu" id="bg" aria-label="' + (o.mute ? '曲を ならす' : '曲を けす') + '">' + (o.mute ? '🔇' : '🔊') + '</button>'), 0, 'hajimari');
       dance(function () { return !first; }); if (first) { on('#g', function () { wake(); home(); }); on('#bg', function () { O().mute = 1; c.save(); wake(); home(); }); return; }
       if (!woke && !O().mute) { wake(); tune('hajimari'); } on('#bg', function () { wake(); o.mute = o.mute ? 0 : 1; c.save(); if (o.mute) untune(); else tune('hajimari'); this.textContent = o.mute ? '🔇' : '🔊'; this.setAttribute('aria-label', o.mute ? '曲を ならす' : '曲を けす'); });
       on('#g', function () { wake(); O().intro ? pick() : talk(0); }); on('#rd', function () { wake(); road(); }); on('#lv', function () { clear(); O().on = 0; c.save(); c.leave(); }); on('#oy', function () { clear(); c.oya(); });
@@ -134,13 +134,13 @@
     // 物語。声と いっしょに せりふが進む。おしても進める
     function story(id, no, back) {
       var S = H.STORY[id][no], L = S.l, k = -1, w = [id].concat(L.map(function (l) { return l[1]; }).filter(function (x, i, a) { return x && x !== id && a.indexOf(x) === i; }));
-      draw(no > 3 ? 'stg' : 'kyo', '<div class="pp two3">' + w.map(function (x) { return '<img data-p="' + x + '" src="' + (x === id && no === 4 ? fig(x) : P + 'k_' + x + '.webp') + '" alt="">'; }).join('') + '</div><div class="bx"><div class="ln"></div><button class="go" id="g">つぎ ▶</button></div><h3 class="tt">' + (no + 1) + '話　' + S.t + '</h3>', 0, 'gemuchuu');
+      draw(no > 3 ? 'stg' : 'kyo', '<div class="pp two3">' + w.map(function (x) { return '<img data-p="' + x + '" src="' + (x === id && no === 4 ? fig(x) : P + 'k_' + x + '.webp') + '" alt="">'; }).join('') + '</div><div class="bx"><div class="ln"></div><button class="go" id="g">つぎ ▶</button></div><h3 class="tt">' + (no + 1) + '話　' + S.t + '</h3>', 0);
       function show(i) { if (i === k || !L[i]) return; k = i; var l = L[i], x = l[1]; q('.ln').innerHTML = x ? face(x, l[2]) + '<p><small>' + N[x] + '</small>' + br(l[3]) + '</p>' : '<p style="width:100%;text-align:center">' + br(l[3]) + '</p>'; all('.pp img', function (e) { e.className = !x || e.dataset.p === x ? 's' : ''; }); fit(); }
       show(0); say(id + '_' + (no + 1), function () { A.ontimeupdate = function () { var i = k; while (L[i + 1] && L[i + 1][0] <= A.currentTime + 0.05) i++; show(i); }; A.onended = function () { show(L.length - 1); q('#g').textContent = 'おしまい ▶'; q('#g').className = 'go p'; }; });
       on('#g', function () { var i = k + 1; if (!L[i]) return back(); if (A.ontimeupdate) { A.currentTime = L[i][0] + 0.01; if (A.paused) A.play().catch(function () {}); } show(i); });
     }
     function next(id, n) {   // 次の話の予告で終わる
-      var S = H.STORY[id][n]; draw(n > 1 ? 'stg' : 'kyo', '<div class="pp one"><img src="' + fig(id) + '" alt=""></div>' + box(id, 2, n === 1 ? H.DAI['m_' + id][2] : S ? 'またね！ つぎの おはなしは、「' + S.t + '」だよ。' : 'おはなし、ぜんぶ 見て くれて ありがとう！ これからも いっしょに おどろう。', 'つぎへ ▶'), 4, 'gemuchuu'); if (n === 1) say('m_' + id); on('#g', road);
+      var S = H.STORY[id][n]; draw(n > 1 ? 'stg' : 'kyo', '<div class="pp one"><img src="' + fig(id) + '" alt=""></div>' + box(id, 2, n === 1 ? H.DAI['m_' + id][2] : S ? 'またね！ つぎの おはなしは、「' + S.t + '」だよ。' : 'おはなし、ぜんぶ 見て くれて ありがとう！ これからも いっしょに おどろう。', 'つぎへ ▶'), 4); if (n === 1) say('m_' + id); on('#g', road);
     }
     // ひらいた話と、これから。聞き直せる
     function road() {
