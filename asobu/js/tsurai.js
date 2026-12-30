@@ -2,9 +2,9 @@
 // ・合図は3つ：でたらめな数字の入力（typed）、強くふった・大人が「しずめる」を押した（hot。記録は ochi.js の s.kimo）、続けて足止めされた（tome。敵の側が呼ぶ）
 // ・選ぶ問題の連打は合図にしない。つらいのか、読まずに押したのかを分けられないため
 // ・助け手は「すすむ」「たすけて」「やすむ」を絵で並べるだけ。叱らない・決めつけない・終わらせない。どれを選んでも損をしない。ごほうび（コイン・物）も付けない（わざと出す物にしない）
-// ・でたらめな数字は、まちがいに数えない（w でなく z に残す）。その問題は今日は出さず、別の日に「絵」か「選ぶ形」で、1日1問だけもどす（押せば消える、と覚えないため）
-// ・助け手が出た日は、その日ずっと soft：前に自分で解けた問題を、選ぶ形で出す。問題が無くなるわけではない
-// 数は rules.json の tsurai。記録は s.tsu ＝ { d 日, l [[時刻, 点]], t [足止めの時刻], n 出た回数, soft, sk {今日は出さない問題}, u {出した回数}, at 出た時刻, g {選んだ回数} }、s.tsuE ＝ { 問題: 外した日 }
+// ・でたらめな数字は、まちがいに数えない（w でなく z に残す）。その問題は消さずに、今日の宿題の最後へ回す（押せば消える、と覚えないため）。もどってきた時は、はじめから絵か、選ぶ形で
+// ・助け手が出た日は、先に おまけの1問（前に自分で解けた問題。宿題には数えない）。その日の残りの宿題は soft：同じ問題を、選ぶ形で出す
+// 数は rules.json の tsurai。記録は s.tsu ＝ { d 日, l [[時刻, 点]], t [足止めの時刻], n 出た回数, soft, nx おまけの1問の番, k 呼んだ問題, u {出した回数}, at 出た時刻, g {選んだ回数} }
 (function (root) {
   'use strict';
   var DEF = { need: 3, min: 15, hot: 30, hotNeed: 2, now: 10, tome: 3, tomeMin: 10, show: 10 }, X = {};
@@ -17,7 +17,7 @@
     V.forEach(function (w, i) { var n = +w, p, d = w.replace(/\..*/, ''); p = d.length >= String(Math.floor(big)).length + 2 || n >= big * 20 ? 2 : n > big * 5 || /^(\d)\1\1+$/.test(d) && w !== A[i] || n === 0 && +A[i] > 0 ? 1 : 0; if (p > top) top = p; });
     return top;
   }
-  function day(s, d) { return s.tsu && s.tsu.d === d ? s.tsu : (s.tsu = { d: d, l: [], t: [], n: 0, sk: {}, u: {}, g: {} }); }
+  function day(s, d) { return s.tsu && s.tsu.d === d ? s.tsu : (s.tsu = { d: d, l: [], t: [], n: 0, u: {}, g: {} }); }
   // 直前に強くふった・落とした・大人が「しずめる」を押した。hot＝まず休む時間（now 分）。long＝合図を早めに受ける長さ
   function hot(s, now, min) { return (Array.isArray(s.kimo) ? s.kimo : []).slice(-6).some(function (e) { return e && e.w && now - e.t >= 0 && now - e.t < (min || K().now) * 60000; }); }
   function soft(s, d) { return !!(s.tsu && s.tsu.d === d && s.tsu.soft); }
@@ -28,29 +28,23 @@
   }
   // 敵や問題で足止めされるたびに呼ぶ。続いたら true
   function tome(s, now, d) { var o = day(s, d), k = K(); o.t = (o.t || []).filter(function (t) { return now - t < k.tomeMin * 60000; }); o.t.push(now); if (o.t.length < k.tome) return false; o.t = []; return true; }
-  // 助け手が出た。key＝いまの問題（今日はもう出さず、別の日に絵で）
-  function came(s, key, now, d, why) { var o = day(s, d); o.l = []; o.t = []; o.n++; o.at = now; if (why === 'tome') return; o.soft = 1; delete s.rush; if (key) { o.sk[key] = 1; s.tsuE = s.tsuE || {}; s.tsuE[key] = d; } }
-  function skip(s, key, d) {                      // 今日の分から外すか
-    var o = s.tsu, e = s.tsuE && s.tsuE[key], g = s.tsuG; if (o && o.d === d && o.sk[key]) return true;
-    return !!e && !!g && g.d === d && g.k !== key;   // もどすのは 1日1問
-  }
-  // 別の日に もどってきた問題か。もどしたら、その日の1問に決める
-  function back(s, key, d) { if (!s.tsuE || !s.tsuE[key] || s.tsuE[key] === d || skip(s, key, d)) return false; s.tsuG = { d: d, k: key }; return true; }
-  function done(s, key) { if (s.tsuE) { delete s.tsuE[key]; if (!Object.keys(s.tsuE).length) delete s.tsuE; } }
-  // やさしい問題に替えた、元の問題。今日の分から外し、次の日に ふつうに出す（宿題の残りが1問ずつ減る。core.js の packDone）
-  function put(s, key, d) { if (key && soft(s, d)) s.tsu.sk[key] = 1; }
-  // 前に解けた問題が1つも無く、紙にほかの問題も無い時の、小さい足し算（元の問題には戻さない）
-  function mini(id, key, make, rand) { var a = 2 + Math.floor(rand() * 4), b = 1 + Math.floor(rand() * 3), n = a + b, x = make({ id: id, g: 1, q: [[a + '＋' + b + 'は？', String(n), String(n + 1), String(n - 1), a + 'と ' + b + 'で ' + n]] }, 0, rand); if (x) x.k = key; return x && { id: id, x: x }; }
+  // 助け手が出た。key＝いまの問題。nx＝次に「おまけの やさしい1問」を出す印。宿題の数（s.ow・s.pack）には、いっさい さわらない（何度も数が合わなくなったため、単純にした）
+  function came(s, key, now, d, why) { var o = day(s, d); o.l = []; o.t = []; o.n++; o.at = now; if (why === 'tome') return; o.soft = 1; o.nx = 1; if (key) o.k = key; delete s.rush; }
+  function next(s, d) { return soft(s, d) && !!s.tsu.nx; }          // おまけの1問の番か
+  function did(s) { if (s.tsu) delete s.tsu.nx; }                   // おまけの1問に答えた（合っていても、まちがいでも、1回で終わり）
+  function hard(s, key, d) { return soft(s, d) && s.tsu.k === key; }   // 助け手を呼んだ問題か。もどってきた時は、はじめから絵を出す
+  // 前に解けた問題が1つも無く、紙にほかの問題も無い時の、小さい足し算（元の問題と同じ式にはしない。q＝元の問題）
+  function mini(id, key, make, rand, q) { var ng = nums(q).join('+'), a, b, n, x; do { a = 2 + Math.floor(rand() * 4); b = 1 + Math.floor(rand() * 3); n = a + b; } while (a + '+' + b === ng || b + '+' + a === ng); x = make({ id: id, g: 1, q: [[a + '＋' + b + 'は？', String(n), String(n + 1), String(n - 1), a + 'と ' + b + 'で ' + n]] }, 0, rand); if (x) x.k = key; return x && { id: id, x: x }; }
   // 確実にできる1問：前に自分で解けて、一度も まちがえていない問題。無ければ、今は解けている問題。少なく出した物から
   function sure(s, packs, make, rand, d, not) {
-    var o = day(s, d), a = [], b = [], l; packs.forEach(function (p) { var S = s.pack && s.pack.st[p.id] || {}; p.q.forEach(function (q, i) { var z = S[i], k = p.id + ':' + i; if (!q || !z || !(z.r > 0) || k === not || o.sk[k]) return; (z.w ? b : a).push({ p: p, i: i, k: k, v: (o.u[k] || 0) + rand() * 0.9 }); }); });
+    var o = day(s, d), a = [], b = [], l; packs.forEach(function (p) { var S = s.pack && s.pack.st[p.id] || {}; p.q.forEach(function (q, i) { var z = S[i], k = p.id + ':' + i; if (!q || !z || !(z.r > 0) || k === not) return; (z.w ? b : a).push({ p: p, i: i, k: k, v: (o.u[k] || 0) + rand() * 0.9 }); }); });
     l = (a.length > 2 ? a : a.concat(b)).sort(function (x, y) { return x.v - y.v; }); for (var i = 0; i < l.length; i++) { var x = make(l[i].p, l[i].i, rand); if (x && x.c && x.c.length > 1) { o.u[l[i].k] = (o.u[l[i].k] || 0) + 1; return { id: l[i].p.id, x: x }; } } return null;
   }
   // 大人のリモコンに「見に行ってあげてください」を出す間
   function near(s, now) { return !!(s && s.tsu && s.tsu.at && now - s.tsu.at >= 0 && now - s.tsu.at < K().show * 60000); }
   // 前の記録（z の印が無い頃）の、でたらめな数字を まちがいから除く
   function clean(e) { return (e.w || []).filter(function (v) { return !(/^\s*\d+\D*$/.test(String(v)) && !(e.c || []).some(function (c) { return String(c) === String(v); }) && wild(v, e.a, e.q) > 1); }); }
-  Object.assign(X, { wild: wild, typed: typed, tome: tome, hot: hot, soft: soft, came: came, skip: skip, back: back, done: done, put: put, mini: mini, sure: sure, near: near, clean: clean });
+  Object.assign(X, { wild: wild, typed: typed, tome: tome, hot: hot, soft: soft, came: came, next: next, did: did, hard: hard, mini: mini, sure: sure, near: near, clean: clean });
   if (typeof module !== 'undefined') { module.exports = X; return; }
   root.Tsurai = X;
 

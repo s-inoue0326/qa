@@ -425,9 +425,9 @@
     };
     // r.mita＝漢字を、お手本を見て書いた：まちがいにはしないが、「1回目で正解」（z.r・コイン・ボスの扉・正解の数）には数えない。z.v＝見て終えた日。今日の宿題からは外れ、次の日にもう一度出る
     // z.c＝そのまちがいを「今日の分」（s.ow）に入れた日。印は問題ごとに1つ。同じまちがいの続きを、レースの1人用・1台の対戦・冒険の どこで何度解き直しても、2回は入れない（新しく まちがえて もどった時に消える）
-    // r.ez＝つらい合図の後に出した、やさしい1問：少しの経験値だけ。まちがい・段・コイン・苦手には数えない。替える前の問題（r.ezk）は次の日へ回し、今日の残りを1問へらす（tsurai.js）
+    // r.ez＝つらい合図の後に出した、やさしい1問：少しの経験値だけ。宿題の残り・まちがい・段・コイン・苦手には数えない（tsurai.js）
     C.packDone = function (s, r, day) {
-      if (r.ez) { delete s.pend; var d0 = C.quizDay(s, day), e0 = Math.round(R.learn.exp * (r.right ? 1 : R.learn.fixed) * R.learn.easy); d0.sn = (d0.sn || 0) + 1; if (r.right) d0.sok = (d0.sok || 0) + 1; d0.sec += r.sec || 0; if (TS) TS.put(s, r.ezk, day); C.owDay(s, day); C.solved(s, r, day); T.gain(s.hero, e0); return e0; }
+      if (r.ez) { delete s.pend; var d0 = C.quizDay(s, day), e0 = Math.round(R.learn.exp * (r.right ? 1 : R.learn.fixed) * R.learn.easy); d0.sn = (d0.sn || 0) + 1; if (r.right) d0.sok = (d0.sok || 0) + 1; d0.sec += r.sec || 0; if (TS) TS.did(s); C.solved(s, r, day); T.gain(s.hero, e0); return e0; }
       var mi = r.quit ? 0 : C.mitaOf(s, r.k, day); if (mi) { C.mitaSet(s, r.k, day, 2); if (r.right) { r.mita = 1; r.mite = mi === 1; } }   // mite＝見てから、初めて解いた（遊ぶ前のメダルを付けない。やり直しで見ずに書けたら付く）
       var now = C.owNow(s, day).some(function (q) { return 'pk|' + r.k === C.owKey(q); }), P = s.pack = s.pack || { g: 0, st: {} }, a = r.k.split(':'), S = P.st[a[0]] = P.st[a[0]] || {}, gm = GK.mark(s, a[0], a[1], day, C.packOf(s)), z = S[a[1]] = S[a[1]] || { r: 0, d: '', n: 0, w: 0 }, again = z.d === day, old = !!z.d && !again, d = C.quizDay(s, day), e = Math.round(R.learn.exp * (r.right ? 1 : R.learn.fixed) * (again ? R.learn.easy : 1));
       if (r.cnt) { delete s.pend; z.q = 0; z.d = day; if (z.c !== day && (now || s.ow.k !== 'pk')) C.owAdd(s, 'pk|' + r.k, false, day); z.c = day; T.gain(s.hero, e); return e; }   // まちがいは もう数えてある（途中で もどった問題の続き。ui.js）
@@ -447,7 +447,6 @@
       var D = C.packDue(s, day), o = s.ow, re = {}, eat = function (id) { return id === p || !!(o && o.d === day && o.p === p && o.b && o.b.indexOf(id) >= 0); }, back = function (q) { var z = (s.pack.st[q.p.id] || {})[q.i] || {}, g = GK.of(s, q.p.id); return q.o > 0 && (z.d !== day || !!z.q && !!g && g.r.some(function (x) { return x && x.k === q.p.id + ':' + q.i; })); }, pk = function (q, r) { return { b: 'pk', p: q.p, i: q.i, re: r }; }; (o && o.d === day ? o.rt : []).forEach(function (k) { re[k] = 1; });
       var due = D.filter(function (q) { return !re[C.owKey(q)]; }), ps = {}; C.packOf(s).forEach(function (q) { ps[q.id] = q; });
       var out = due.filter(function (q) { return !back(q) && eat(q.p.id); }).map(function (q) { return pk(q, false); }).concat(due.filter(function (q) { return back(q) && (!p || q.o === 1); }).slice(0, R.owari.back).map(function (q) { return pk(q, true); }), Object.keys(re).map(function (k) { var a = k.slice(3).split(':'), q = ps[a[0]]; return q && q.q[a[1]] && (!GK.of(s, a[0]) || GK.dase(s, a[0], +a[1])) ? { b: 'pk', p: q, i: +a[1], re: true } : null; }).filter(Boolean));
-      if (TS) out = out.filter(function (q) { return !TS.skip(s, q.p.id + ':' + q.i, day); });   // つらくて外した問題は、別の日に1問だけ（tsurai.js）
       return o && o.d === day && o.at ? out.filter(function (q) { return C.owKey(q) !== o.at; }).concat(out.filter(function (q) { return C.owKey(q) === o.at; })) : out;   // 後回しにした問題は最後
     }
     // 次に食べる紙（まだ解いていない問題がある、いちばん先の1枚）。無ければ ''
@@ -597,7 +596,8 @@
     // ---- 後回し（先生に きく） ---- 紙の問題を2回まちがえて、合う授業がある時だけ、1まとまりに1回。s.ow.at＝その問題の印、ati＝授業の番号、ata＝戦いの後に誘った。問題は残りに数えたまま、出す順だけ最後（owList）。まとまりが変わったら（次の紙・次の日）消えて、ふつうの残りにもどる
     C.atAble = function (s, x, day) { var o = s.ow, l; if (!C.kamiOn(s) || !o || o.d !== day || o.k !== 'pk' || o.end || o.at || x.like) return ''; l = C.owNow(s, day); return l.length > 1 && l.some(function (q) { return C.owKey(q) === 'pk|' + x.k; }) ? C.jgKind(s, x.q, x.a) || '' : ''; };
     C.atSet = function (s, x, id) { s.ow.at = 'pk|' + x.k; s.ow.ati = id; delete s.pend; };   // まだ解いていない問題のまま。まちがいにも数えない（くわしい記録には残る）
-    C.atDue = function (s, day) { var o = s.ow; if (!o || !o.at || o.d !== day || o.end) return null; var q = C.owNow(s, day).filter(function (q) { return C.owKey(q) === o.at; })[0]; return q ? { q: q, id: o.ati } : null; };
+    C.atLast = function (s, k, day) { var q = 'pk|' + k, o = s.ow; if (o && o.d === day && o.k === 'pk' && !(o.at === q && o.ati)) { o.at = q; delete o.ati; } };   // 助け手を呼んだ問題を、最後へ回す（授業には さそわない）。残りの数は変わらない
+    C.atDue = function (s, day) { var o = s.ow; if (!o || !o.at || !o.ati || o.d !== day || o.end) return null; var q = C.owNow(s, day).filter(function (q) { return C.owKey(q) === o.at; })[0]; return q ? { q: q, id: o.ati } : null; };
     C.jgDue = function (s, day) { return R.jugyou.list.filter(function (k) { var x = C.jgOf(s, k); return x && x.nx && day >= x.nx; })[0] || ''; };   // 「おぼえているかな」の1問を出す授業
     C.jgNext = function (s) { var f = function (t) { return R.jugyou.list.filter(function (k) { return t(C.jgOf(s, k) || {}); })[0]; }; var g = s.pack && s.pack.g || 0, G = R.jugyou.grade; return f(function (x) { return x.w; }) || R.jugyou.list.filter(function (k) { return G[k] && g >= G[k] && !(C.jgOf(s, k) || {}).b; })[0] || R.jugyou.list.filter(function (k) { return !(G[k] > g) && !(C.jgOf(s, k) || {}).b; })[0] || ''; };   // 次のおすすめ。まちがえた型 → その学年で習う授業（rules.json の grade）→ まだの授業。上の学年の授業は すすめない
     // 終わった時。返す物＝コイン。見ただけでは0。1回目に合った問題だけ数える。コインは1日1回、「数字だけ」がはじめてできた時の上のせは1度だけ
