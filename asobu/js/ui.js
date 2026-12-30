@@ -1274,6 +1274,8 @@
     var i = await ask('<img src="' + img + '" alt="">' + KY(L[0]) + '<br>' + KY(L[1]) + '<div class="sub">' + KY(sub) + '</div>', ['あける', 'またね'], 'mzp'); if (window.Yomi) Yomi.stop(); if (me !== scene) return null; if (i) return { quit: true };
     var mz = { m: 0 }, r = await aidaPop(true, mz, img); if (me !== scene || !r) return null; return r.quit ? { quit: true, fast: mz.lose === 2 } : { ok: true, half: !!mz.q2 };
   }
+  // 答えを見せる時の式（分かる時だけ）。「4こが 3つ分　4 × 3 ＝ 12」
+  function mezuShiki(x, kz) { var m = String(x.q).match(/^\s*(\d+)\s*([＋−×÷])\s*(\d+)\s*(?:は？|＝\s*[□？])$/); var b = function (h) { return '<span class="mzs">' + h + '</span>'; }; return kz && kz.kiku === 'zenbu' ? b(KY(kz.hitotsu + (kz.tani || 'こ') + 'が ' + kz.ikutsu + 'つ分《ぶん》')) + b(kz.hitotsu + ' × ' + kz.ikutsu + ' ＝ ' + kz.hitotsu * kz.ikutsu) : m && !(x.see && x.see.t === 'how' && x.see.lines.join('').indexOf(m[1] + ' ' + m[2]) >= 0) ? b(m[1] + ' ' + m[2] + ' ' + m[3] + ' ＝ ' + KY(x.a)) : ''; }
   // 2問目：同じ計算の 数を変えた物。作れない問題（文章題・漢字など）は、同じ紙の中の 答え方が同じで近い問題 → ほかの紙の問題。{ id, x } か null
   function mezu2(x) {
     var a = String(x.k).split(':'), p = Pack.all().filter(function (q) { return q.id === a[0]; })[0], i, y, l = [], kt = function (z) { var k = Quiz.kaku(z); return (window.Kakezu && Kakezu.of(z) ? 'e' : '') + (k ? k.t : Quiz.formK(z) ? 'n' : 'c'); }, t = kt(x), G = C.gk, yoi = function (z) { return z && z.q !== x.q && z.a !== x.a && (!G.ok || G.ok(s, z)); };
@@ -1850,7 +1852,7 @@
             var mz = o.mz, mn = ++mz.m, x2 = null; if (!FM && !KK && T.active - Math.max(one, opened) < 1) { mz.lose = 2; keepMiss(); Sound.play('guard'); return ok(null); }
             if (mn > 1) {
               if (!mz.q2) x2 = mezu2(x); if (!x2) mz.lose = 1; note = ''; keepMiss(); Sound.play('guard');
-              cmd.innerHTML = '<div class="hd"><span class="grow">' + (x2 ? '見てみよう' : 'いっしょに見てみよう') + '</span>' + (x2 && o.quit ? zb() : '') + '</div>' + q0(x) + '<div class="qs' + (KZ ? ' col' : '') + '">' + (KZ ? Kakezu.html(KZ, { max: 74 }) : '') + see(x.see) + '<div>答えは <b>' + KY(x.a) + '</b></div></div><div class="row c rt"><button class="go" data-n>' + (x2 ? KY('2問目《もんめ》へ') : 'わかった') + '</button></div>'; if (x2) zOn();
+              cmd.innerHTML = '<div class="hd"><span class="grow">' + (x2 ? '見てみよう' : 'いっしょに見てみよう') + '</span>' + (x2 && o.quit ? zb() : '') + '</div>' + q0(x) + '<div class="qs' + (KZ ? ' col' : '') + '">' + (KZ ? Kakezu.html(KZ, { max: 74 }) : '') + see(x.see) + '<div>' + mezuShiki(x, KZ) + '答えは <b>' + KY(x.a) + '</b></div></div><div class="row c rt"><button class="go" data-n>' + (x2 ? KY('2問目《もんめ》へ') : 'わかった') + '</button></div>'; if (x2) zOn();
               on('[data-n]', function () {
                 if (cmd.classList.contains('hold')) return; if (!x2) return ok(null); Sound.play('tap'); mz.q2 = 1; mz.m = 0; if (x2.x.k === x.k) { if (o.tc) o.tc.wr = 1; }   // 数を変えた物は、同じ問題の続き＝「まちがえた後に できた」と1回だけ数える
                 ok(quizBox1(cmd, Object.assign({}, o, { tc: !o.tc || x2.x.k === x.k ? o.tc : o.tc.next(x2), step: x2.id, x: x2.x, re: false, rei: 1, head: '2問目《もんめ》', lost: undefined })));
@@ -1939,7 +1941,7 @@
           var k = /^[0-9.]$/.test(e.key) ? e.key : e.key === 'Backspace' ? '消す' : '', b = k && $('[data-y="' + k + '"]', cmd); if (b && !b.disabled) { e.preventDefault(); press(k); }
         });
       }
-      function start() { if (s.live && !o.test && !o.probe) { s.live.q = JSON.parse(JSON.stringify({ sub: o.sub, step: lv, x: x })); save(); } kr = null; t1 = T.active; H = o.sub || o.test || o.boss ? null : Hint.make(lv, x); KZ = !H && !o.test && !o.boss && !o.probe && window.Kakezu ? Kakezu.of(x) : null; if (KZ && o.mz && o.mz.q2 && !o.mz.m) note = '「絵《え》で ヒント」を 見《み》ても いいよ。'; clearTimeout(cmd.kzT); if (cmd.kzf) cmd.kzf = null; if (s.kzs && s.kzs.d === today() && s.kzs.k.indexOf(x.k) >= 0) r.ezu = 1; hs = H && o.keep && o.keep.hs || null; how(); q1 = T.active;
+      function start() { if (s.live && !o.test && !o.probe) { s.live.q = JSON.parse(JSON.stringify({ sub: o.sub, step: lv, x: x })); save(); } kr = null; t1 = T.active; H = o.sub || o.test || o.boss ? null : Hint.make(lv, x); KZ = !H && !o.test && !o.boss && !o.probe && window.Kakezu ? Kakezu.of(x) : null; if (o.mz && o.mz.q2 && !o.mz.m) note = '2問目《もんめ》が 合《あ》えば、宝箱《たからばこ》が 開《あ》くよ。' + (KZ ? '「絵《え》で ヒント」を 見《み》ても いいよ。' : ''); clearTimeout(cmd.kzT); if (cmd.kzf) cmd.kzf = null; if (s.kzs && s.kzs.d === today() && s.kzs.k.indexOf(x.k) >= 0) r.ezu = 1; hs = H && o.keep && o.keep.hs || null; how(); q1 = T.active;
         if (!nf.help || !H) return put(x.c); var an = Naoshi.blank(x, H);   // 続けてまちがえた子には、答える前に途中を1つうめる
         r.help = 1; r.hint = Math.max(1, r.hint); note = H.look; if (!an) return put(x.c); fill(an).then(function () { if (!cmd.isConnected) return; note = an.n; q1 = T.active; put(x.c); }); }
       function make() {

@@ -84,7 +84,8 @@
     }
     function place() {
       var v = k.b.at(), h = o.host().getBoundingClientRect(), w = h.width, H = h.height, x = v.x - h.left, y = v.y - h.top, out = v.out || x < -20 || x > w + 20 || y < 0 || y > H + 40, m;
-      F.hidden = !(ft > 0) || out; if (!F.hidden) { m = F.offsetWidth / 2 + 8; F.style.left = Math.max(m, Math.min(w - m, x)) + 'px'; F.style.top = Math.max(F.offsetHeight + 60, y) + 'px'; }
+      F.hidden = !(ft > 0) || out; if (!F.hidden) { m = F.offsetWidth / 2 + 8; F.style.left = Math.max(m, Math.min(w - m, x)) + 'px'; var fh = F.offsetHeight, fx = Math.max(m, Math.min(w - m, x)), y2 = v.y2 - h.top, me = v.me, ue = y - fh, warui = ue < 60 || me && Math.abs(fx - (me[0] - h.left)) < F.offsetWidth / 2 + 16 && ue < me[2] - h.top - 6 && y > me[1] - h.top + 10;
+        F.style.top = (warui && y2 + fh + 12 < H - 8 ? y2 + fh + 12 : Math.max(fh + 60, y)) + 'px'; }   // 上がせまい・主人公にかぶる時は、足もとの下に出す（宝箱と主人公の顔をかくさない）
       W.hidden = !(out && /aruku|nige|yasumu|tukare/.test(k.st)); if (W.hidden) return;
       var dx = x - w / 2, dy = y - H / 2; if (v.out) { dx = -dx; dy = Math.abs(dy) + H * 0.3; } var a = Math.atan2(dy, dx), q = Math.min((w / 2 - 54) / Math.max(0.01, Math.abs(Math.cos(a))), (H / 2 - 100) / Math.max(0.01, Math.abs(Math.sin(a))));
       W.style.left = w / 2 + Math.cos(a) * q + 'px'; W.style.top = Math.max(110, Math.min(H - 230, H / 2 + Math.sin(a) * q)) + 'px'; W.style.setProperty('--a', a + 'rad');
@@ -128,12 +129,12 @@
       b.nige = function () { var p = me(), h = hero(), best = null; flood(p[0], p[1], 9, function (x, y) { return Math.hypot(x - h[0], y - h[1]) < 1.1; }).forEach(function (c) { var v = Math.hypot(c[0] - h[0], c[1] - h[1]) * 2 - Math.abs(c[3] - 7) * 0.6 + Math.random(); if (c[2] && (!best || v > best.v)) best = { v: v, c: c }; }); way = best ? trace(best.c) : []; };
       b.mv = function (dt, v) { v *= 0.8; var left = dt * v; while (left > 0) { if (!way.length) return true; var t = way[0], dx = t[0] - b.x, dy = t[1] - b.y, d = Math.hypot(dx, dy); if (d < 0.001) { way.shift(); continue; } dir = [dx || dir[0] * 0.01, dy]; var a = Math.min(left, d); b.x += dx / d * a; b.y += dy / d * a; left -= a; if (a === d) { b.x = t[0]; b.y = t[1]; way.shift(); } } return false; };
       b.act = function (n) { if (cur !== n) { cur = n; ct = 0; } };
-      // 捕まえたら、主人公と仲間に重ならない となりのマスへ
+      // 捕まえたら、主人公と仲間に重ならない となりのマスへ（主人公が 歩き終わって同じマスに来た時も）
       b.soba = function () { var h = hero(), n = m.tomo ? m.tomo() : null, l = [[1, 0], [-1, 0], [1, 1], [-1, 1], [0, 1]].map(function (d) { return [h[0] + d[0], h[1] + d[1]]; }).filter(function (c) { return m.M.free(c[0], c[1], sol) && !(n && n[0] === c[0] && n[1] === c[1]); }); way = l.length ? [l[0]] : []; };
-      b.tsuku = function (dt) { b.mv(dt, 9); }; b.muku = function () {}; b.naka = function (n) { n0 = n; };
+      b.tsuku = function (dt) { var h = hero(); if (!way.length && m.W.idle() && Math.hypot(h[0] - b.x, h[1] - b.y) < 0.8) b.soba(); b.mv(dt, 9); }; b.muku = function () {}; b.naka = function (n) { n0 = n; };
       b.tick = function (dt, k) {
         ct += dt; tm += dt; pop = Math.min(1, pop + dt * 5); var hs = /yoko|nige|kaeru/.test(k.st), R = Math.random; acc += dt * KI[kind] * (hs ? 1.2 : k.st === 'aita' && k.t > 0.3 && k.t < 1.4 ? 2 : 0.45);
-        while (acc > 1) { acc--; var u = k.st === 'aita', a = R() * 6.28; P.push({ x: b.x + (R() - 0.5) * 0.9, y: b.y, z: u ? 0.8 : 0.15 + R() * 1.05, vx: u ? Math.sin(a) * 0.8 : 0, vz: u ? 2.2 + R() * 1.2 : 0.35 + R() * 0.3, g: u ? 4 : 0, s: (0.3 + R() * 0.28) * (kind === 'kin' ? 1.15 : 1), l: 0.7 + R() * 0.5, t: 0, i: Math.floor(R() * 4) }); }
+        while (acc > 1) { acc--; var u = k.st === 'aita', a = R() * 6.28; P.push({ x: b.x + (R() - 0.5) * 0.9, y: b.y, z: u ? 0.8 : 0.15 + R() * 1.05, vx: u ? Math.sin(a) * 0.8 : 0, vz: u ? 2.2 + R() * 1.2 : 0.35 + R() * 0.3, g: u ? 4 : 0, s: (0.44 + R() * 0.36) * (kind === 'kin' ? 1.15 : 1), l: 0.7 + R() * 0.5, t: 0, i: Math.floor(R() * 4) }); }
         P = P.filter(function (p) { p.t += dt; p.vz -= p.g * dt; p.x += p.vx * dt; p.z += p.vz * dt; return p.t < p.l; });
       };
       b.ex = function (k) { return [{ x: b.x, y: b.y, draw: function (g, X0, Y0, B) {
@@ -142,7 +143,7 @@
         P.forEach(function (p) { var z = p.s * B * Math.sin(Math.PI * p.t / p.l), px = X0 + (p.x - b.x) * B, py = Y0 + (p.y - b.y) * B - p.z * B; g.drawImage(im, 1000 + p.i % 2 * 100, 600 + (p.i >> 1) * 100, 100, 100, px - z / 2, py - z / 2, z, z); });
         return 1;
       } }]; };
-      b.at = function () { var q = m.W.screen(b.x, b.y), u = m.W.screen(b.x, b.y - 1.55); return { x: u[0], y: u[1], out: false }; };
+      b.at = function () { var q = m.W.screen(b.x, b.y), u = m.W.screen(b.x, b.y - 1.55); var h = hero(), f = m.W.screen(b.x, b.y), t = m.W.screen(h[0], h[1] - 1.6), e = m.W.screen(h[0], h[1]); return { x: u[0], y: u[1], y2: f[1], me: [t[0], t[1], e[1]], out: false }; };
       b.close = function () { P = []; };
       return b;
     });
@@ -214,14 +215,14 @@
       if (s > 0.5) { acc += dt * KI[kind] * (hs ? 1.5 : 0.8); while (acc > 1) { acc--; var a = R() * 6.28, q = 0.52 * s, cc = co[Math.floor(R() * co.length)]; if (k.st === 'aita') { if (k.t > 0.35 && k.t < 1.5) for (i = 0; i < 3; i++) { a = R() * 6.28; KR.add(b.x, b.y + 0.6, b.z, Math.sin(a) * (0.6 + R()), 2.6 + R() * 1.5, Math.cos(a) * (0.6 + R()), 0.07 + R() * 0.07, 1.1, cc, 4.5); } } else KR.add(b.x + Math.sin(a) * q, b.y + (0.2 + R() * 0.95) * s, b.z + Math.cos(a) * q, (R() - 0.5) * 0.5, 0.35 + R() * 0.5, (R() - 0.5) * 0.5, (0.1 + R() * 0.1) * (kind === 'kin' ? 1.15 : 1.05), 0.8 + R() * 0.6, cc); } }
       KR.tick(dt);
     };
-    b.at = function () { v.set(b.x, b.y + (naka ? 2 : 1.35 * big), b.z).project(B.cam); var u = v.z > 1; return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight, out: u }; };
+    b.at = function () { v.set(b.x, b.y + (naka ? 2 : 1.35 * big), b.z).project(B.cam); var u = v.z > 1; var x = (v.x + 1) / 2 * innerWidth, y = (1 - v.y) / 2 * innerHeight; v.set(b.x, b.y, b.z).project(B.cam); return { x: x, y: y, y2: (1 - v.y) / 2 * innerHeight, out: u }; };
     b.close = function () { mx.stopAllAction(); B.scene.remove(o, sh.m, KR.me); KR.me.dispose(); sh.close(); own.forEach(function (m) { m.dispose(); }); };
     // 出る前に、見えない大きさで1回描かせておく（うつりこみの用意と、色の計算の用意で、出た瞬間に止まらないように）
     return new Promise(function (ok) { var n = 0; (function f() { if (b.kawari() || ++n > 90) { b.close(); return ok(null); } if (!ren) return setTimeout(f, 60); try { var e = env(T3, ren); MT.forEach(function (m) { m.envMap = e; m.needsUpdate = true; }); } catch (x) { console.error(x); } setTimeout(function () { ok(b); }, 500); })(); });
   };
 
   if (typeof module !== 'undefined') { module.exports = X; return; }
-  var CSS = '@media(max-height:560px){.qd .panel:has(.kzbt) .hk-k b{display:none}}.mz-f{position:absolute;z-index:6;transform:translate(-50%,-100%);background:#fff8e6;color:#2b2340;border:4px solid #4a3a2a;border-radius:14px;padding:5px 14px;font:800 clamp(17px,2.4vw,22px)/1.45 "Hiragino Maru Gothic ProN","Hiragino Sans","BIZ UDPGothic","Noto Sans JP",system-ui,sans-serif;text-align:center;white-space:nowrap;pointer-events:none}.mz-f img{width:32px;vertical-align:middle;margin-right:6px}.mz-f[hidden],.mz-w[hidden]{display:none}body>.mz-f,body>.mz-w{position:fixed;z-index:60}'
+  var CSS = '@media(max-height:560px){.qd .panel:has(.kzbt) .hk-k b{display:none}}.mzs{display:block}@media(max-height:560px){.mzs{display:inline-block;margin-right:18px}}.mz-f{position:absolute;z-index:6;transform:translate(-50%,-100%);background:#fff8e6;color:#2b2340;border:4px solid #4a3a2a;border-radius:14px;padding:5px 14px;font:800 clamp(17px,2.4vw,22px)/1.45 "Hiragino Maru Gothic ProN","Hiragino Sans","BIZ UDPGothic","Noto Sans JP",system-ui,sans-serif;text-align:center;white-space:nowrap;pointer-events:none}.mz-f img{width:32px;vertical-align:middle;margin-right:6px}.mz-f[hidden],.mz-w[hidden]{display:none}body>.mz-f,body>.mz-w{position:fixed;z-index:60}'
     + '.mz-w{position:absolute;z-index:6;width:62px;height:62px;margin:-31px;border-radius:50%;background:#fff8e6;border:4px solid #4a3a2a;display:grid;place-items:center;pointer-events:none}.mz-w img{width:44px}.mz-w i{position:absolute;inset:-22px;transform:rotate(var(--a))}.mz-w i::before{content:"";position:absolute;right:0;top:50%;margin-top:-10px;border:10px solid transparent;border-left:14px solid #4a3a2a;border-right:0}'
     + '.mzp img{height:min(150px,24vh);display:block;margin:0 auto 6px}.ov .mzp{animation:mzp .7s steps(1)}@keyframes mzp{0%,99%{pointer-events:none}}';
   var e = document.createElement('style'); e.textContent = CSS; document.head.appendChild(e);
