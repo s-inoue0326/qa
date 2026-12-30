@@ -7,7 +7,7 @@
   function pt(cx, cy, r, deg) { var a = (deg - 90) * Math.PI / 180; return (cx + r * Math.cos(a)).toFixed(1) + ' ' + (cy + r * Math.sin(a)).toFixed(1); }
   function pie(cx, cy, r, a, b, cls) { return '<path class="' + cls + '" d="M' + cx + ' ' + cy + 'L' + pt(cx, cy, r, a) + 'A' + r + ' ' + r + ' 0 ' + (b - a > 180 ? 1 : 0) + ' 1 ' + pt(cx, cy, r, b) + 'Z"/>'; }
   function cell(c) { return '<i class="' + c + '"></i>'; }
-  function eimg(e, c) { return '<img class="' + c + '" src="' + root.Kakezu.src(e) + '" alt="" draggable="false">'; }   // 物の絵（kakezu.js）
+  function eimg(e, c) { return '<img class="' + c + (/_shiro$/.test(e) ? ' sir' : '') + '" src="' + root.Kakezu.src(e) + '" alt="" draggable="false">'; }   // 物の絵（kakezu.js）
   function group(n, f) { return '<span class="tf" style="--n:5">' + rep(n, f) + '</span>'; }
   var PIC = {
     frame: function (v) {                          // 10のわく。青・オレンジ・とった分（点線）・空き
@@ -28,9 +28,9 @@
     mo: function (v, KY) {
       var L = v.l, one = function (r, f, a) { return rep(r.n, function (i) { var c = f(i); return '<span class="' + c + (((a || 0) + i) % 10 === 5 ? ' g5' : '') + '">' + eimg(r.e, '') + '</span>'; }); }, na = function (r) { return '<b>' + (v.k === 'awase' ? eimg(r.e, 'tpi') : '') + KY(r.w) + ' <i class="zu' + r.c + '">' + r.n + '</i></b>'; }, m, M;
       if (v.k === 'nokori') return '<div class="moe">' + na(L[0]) + '<div class="mor">' + one(L[0], function (i) { return i < L[0].n - L[0].x ? 'mq' : 'x'; }) + '</div><div class="mot2"><u class="q">？ のこり</u><u class="x">へった <i class="zu2">' + L[0].x + '</i></u></div></div>';
-      if (v.k === 'awase') return '<div class="moe"><div class="mot2">' + L.map(na).join('') + '</div><div class="tpe"><div class="al"><span>？ ぜんぶ</span></div></div><div class="mor">' + one(L[0], function () { return 'z' + L[0].c; }) + one(L[1], function () { return 'z' + L[1].c; }, L[0].n) + '</div></div>';
+      if (v.k === 'awase') return '<div class="moe"><div class="mot2">' + L.map(na).join('') + '</div><div class="mor waku"><u class="q">？ ぜんぶ</u>' + one(L[0], function () { return 'z' + L[0].c; }) + one(L[1], function () { return 'z' + L[1].c; }, L[0].n) + '</div></div>';
       m = Math.min(L[0].n, L[1].n); M = Math.max(L[0].n, L[1].n);
-      return '<div class="moe kura">' + L.map(function (r) { return na(r) + '<div class="mor">' + one(r, function (i) { return i < m ? '' : 'mq'; }) + (r.n < M ? '<u class="q" style="grid-column:' + (m + 1) + '/' + (M + 1) + '">？ ちがい</u>' : '') + '</div>'; }).join('') + '</div>';
+      return '<div class="moe kura">' + L.map(function (r) { return na(r) + '<div class="mor">' + one(r, function (i) { return i < m ? 'z' + r.c : 'mq'; }) + rep(M - r.n, function (i) { return '<span class="ak' + ((r.n + i) % 10 === 5 ? ' g5' : '') + '"></span>'; }) + '</div>'; }).join('') + '<div class="mot2"><u class="q">？ ちがい</u></div></div>';
     },
     tape: function (v) { return '<div class="tpe"><div class="al"><span>' + (v.e && v.e.length < 2 ? eimg(v.e[0], 'tpi') : '') + (v.c1 ? esc(v.all).replace(/\d+/, '<i class="zu1">$&</i>') : esc(v.all)) + '</span></div><div class="br">' + v.p.map(function (p, i) { return '<span class="' + (p[2] ? p[2] : /[□？]/.test(p[1]) ? 'q' : i % 2 ? 'b' : '') + (String(p[1]).length > 4 ? ' wd' : '') + '" style="flex:' + p[0] + ' 1 0">' + (v.e && v.e.length > 1 ? '<em>' + eimg(v.e[i], 'tpi') + esc(p[1]) + '</em>' : esc(p[1])) + '</span>'; }).join('') + '</div></div>'; },
     // 百の板・十のぼう・一のつぶ。x＝とる分（点線）、k＝上の位から かえた分（つぶ・ぼう。黄色いわくで囲む）、b＝2つ目の数の色

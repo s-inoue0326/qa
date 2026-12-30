@@ -99,6 +99,7 @@
       if (k && !DARE.test(k[1])) { c = k[1]; if (!e1(c)) c = c.replace(/^(.{1,6}?)[はがも](?=.{2})/, function (v, n) { return DARE.test(n) ? '' : v; }); if (!e1(c)) c = c.replace(/^.*[でに](?=.)/, ''); c = e1(c); if (!c) return null; }
       else if (/^人/.test(u)) c = ['人', 'hito']; else if (i) { if (/[を]/.test(w) || !k && w && !/(?:に|そのうち|その中で)$/.test(w)) return null; c = z; } if (!c) return null; if (!i) z = c; l[i].e = c;
     }
+    if (l[0].e[0] !== l[1].e[0] && l[0].e[1] === l[1].e[1] && /^hito$/.test(l[0].e[1])) return null;   // 男の子と女の子が 同じ絵になる
     if (/^人/.test(l[0][2]) !== /^人/.test(l[1][2])) return null; return [l[0], l[1]].map(function (v) { return { n: v[0], w: v.e[0], e: v.e[1] }; });
   }
   // 物の絵が分かる文章題の、①の絵を作り直す。少ない数（合わせて20まで）は 物を その数だけ、大きい数は 帯の頭に 物の絵と名前。ならべる順は、文に出てくる順
