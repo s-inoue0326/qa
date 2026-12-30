@@ -6,7 +6,7 @@
   var DIR = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
   // R＝rules.json、G＝engine.js、of(id)＝{ tier, type }
   function make(R, G, of) {
-    var V = R.dungeon, D = { W: 26, H: 20, DIR: DIR };
+    var V = Object.assign({ calm: { ask: 12, slip: 6, tome: 2 } }, R.dungeon), D = { W: 26, H: 20, DIR: DIR };
     function rnd(st) { st.seed = (Math.imul(st.seed, 1664525) + 1013904223) >>> 0; return G.rng(st.seed)(); }
     function int(st, a, b) { return a + Math.floor(rnd(st) * (b - a + 1)); }
     function pick(st, l) { return l[Math.floor(rnd(st) * l.length)]; }
@@ -35,7 +35,7 @@
       for (i = 0; i < 6 && !d0; i++) { var r0 = rooms[(far + i) % 6]; if (r0 === rooms[from]) continue; var l = []; for (x = r0.x; x < r0.x + r0.w; x++) if (st.map[r0.y - 1][x] === '#') l.push(x); if (l.length) d0 = { x: pick(st, l), y: r0.y - 1 }; }
       if (!d0) { st.f--; return D.next(st); } st.door = d0; used[d0.x + ',' + (d0.y + 1)] = 1; put(st, d0.x, d0.y, 'D');
       var bag = tiers(st.f), pool = st.pool.slice();
-      st.next = V.spawn.first; st.sign = null; st.came = 0; for (i = 0; i < V.foes; i++) { var r = rooms[(from + 1 + i % 5) % 6], p = spot(r), T = pick(st, bag), c = pool.filter(function (id) { return of(id).tier === T; }), id = pick(st, c.length ? c : pool), hp = V.hits[of(id).tier] || V.hits.m; if (p) st.foes.push({ i: st.n++, id: id, x: p.x, y: p.y, hp: hp, max: hp, on: false }); }
+      st.next = V.spawn.first; st.sign = null; st.came = 0; st.calm = 0; st.tome = 0; for (i = 0; i < V.foes; i++) { var r = rooms[(from + 1 + i % 5) % 6], p = spot(r), T = pick(st, bag), c = pool.filter(function (id) { return of(id).tier === T; }), id = pick(st, c.length ? c : pool), hp = V.hits[of(id).tier] || V.hits.m; if (p) st.foes.push({ i: st.n++, id: id, x: p.x, y: p.y, hp: hp, max: hp, on: false }); }
       [['coin'], ['coin'], [rnd(st) < 0.35 ? 'pot' : 'mat'], ['mat']].forEach(function (k, n) { var p = spot(rooms[(from + 1 + (n * 2 + st.f) % 5) % 6]); if (p) st.items.push({ k: k[0], x: p.x, y: p.y, t: pick(st, Object.keys(R.types).filter(function (t) { return !R.typesNew || R.typesNew.list.indexOf(t) < 0; })) }); });
       st.box = 1; chests(st); look(st); return st;
     };
@@ -77,15 +77,24 @@
         if (f) { var pal = V.friendHit + (R.beats[st.type] === of(f.id).type || G.typeRate(R, st.type, of(f.id).type) > 1 ? V.weak : 0); f.hp -= 1 + pal; f.on = true; ev.push({ t: 'hurt', foe: f.i, left: Math.max(0, f.hp / f.max), good: pal > V.friendHit }); if (f.hp <= 0) { f.hp = 0; ev.push({ t: 'down', foe: f.i, id: f.id, coin: D.pay(st, f) }); } }
       } else if (a.t === 'pot') { st.hp = Math.min(1, st.hp + R.heal.rate); ev.push({ t: 'heal' }); }
       else if (a.t === 'miss') ev.push({ t: 'hit', d: st.d, foe: null }); else ev.push({ t: 'wait' });
-      foes(st, ev); st.foes = st.foes.filter(function (x) { return x.hp > 0; }); if (a.t !== 'pot') spawn(st, ev); if (st.hp <= 0 && st.kabau) { st.hp = R.kabau.hp; ev.push({ t: 'kabau' }); } else if (st.hp <= 0) { st.hp = 0; st.over = 'lose'; ev.push({ t: 'lose' }); } return ev;
+      if (st.calm > 0) st.calm--; else foes(st, ev); st.foes = st.foes.filter(function (x) { return x.hp > 0; }); if (a.t !== 'pot' && !(st.calm > 0)) spawn(st, ev); if (st.hp <= 0 && st.kabau) { st.hp = R.kabau.hp; ev.push({ t: 'kabau' }); } else if (st.hp <= 0) { st.hp = 0; st.over = 'lose'; ev.push({ t: 'lose' }); } return ev;
     };
+    // ---- 足止めをしない決まり（本人 2026-12-30「何回も敵に進行を阻まれた」）。敵は、解かなくても通れる ----
+    // すりぬける：目の前の敵と場所を入れかわって進む。敵は少しの間（calm.slip 回）動かない。何も減らず、何ももらえない
+    D.slip = function (st, d) {
+      st.d = d; var p = D.front(st), f = D.foeAt(st, p.x, p.y), ev; if (st.over || !f) return []; ev = [{ t: 'move', from: [st.x, st.y], pal: [st.px, st.py] }, { t: 'walk', foe: f.i, from: [f.x, f.y] }];
+      f.x = st.x; f.y = st.y; f.on = false; if (st.px === p.x && st.py === p.y) { st.px = st.x; st.py = st.y; } st.x = p.x; st.y = p.y; st.calm = Math.max(st.calm || 0, V.calm.slip); look(st); return ev;
+    };
+    // 問題で「あとで」を押した：仲間が敵を追いはらう。何も減らず、何ももらえない（扉の数も進まない）
+    D.chase = function (st, n) { var f = st.foes.filter(function (x) { return x.i === n; })[0]; if (!f) return []; st.foes = st.foes.filter(function (x) { return x !== f; }); st.calm = V.calm.ask; st.tome = (st.tome || 0) + 1; return [{ t: 'flee', foe: n, id: f.id }]; };
+    D.easy = function (st) { return (st.tome || 0) >= V.calm.tome; };       // 「あとで」とまちがいが、この階でたまった：もう後からは出さない
     // ---- 敵と宝箱の問題。扉が開くまでは、敵1体・宝箱1つにつき1問。解いた数は扉の数に入る ----
     D.asks = function (st, f) { return f ? !f.ok && (!st.open || !!f.sp) : !st.open; };   // この敵（f 無しは宝箱）は、問題を出すか。後から出てきた敵（sp）は、扉が開いた後も出す＝解かずにかせぐ道を作らない
     // 敵の問題を解いた。how＝'good' 1回目で合った（1回で倒す）・'fix' 解き直し（ふつうの攻撃1回分。もう問題は出さず、倒したコインは半分）・'miss' 早いまちがい（外れる。次の攻撃でまた1問）・'flee' 早いまちがいが続いた（敵がにげる。もらえる物なし）
     D.strike = function (st, n, how) {
-      var f = st.foes.filter(function (x) { return x.i === n; })[0], ev, right = how === 'good'; if (!f) return [];
+      var f = st.foes.filter(function (x) { return x.i === n; })[0], ev, right = how === 'good'; if (!f) return []; Object.keys(DIR).forEach(function (k) { if (st.x + DIR[k][0] === f.x && st.y + DIR[k][1] === f.y) st.d = k; });   // 問題を解いた敵の方を必ず向く（向きが変わっていても、攻撃が別の敵や空へ行かない）
       if (how === 'flee') { D.asked(st, false); st.foes = st.foes.filter(function (x) { return x !== f; }); return [{ t: 'flee', foe: n, id: f.id }]; }
-      if (!right) { D.asked(st, false); if (how === 'miss') return D.act(st, { t: 'miss' }); f.ok = f.half = 1; return D.act(st, { t: 'hit' }); }
+      if (!right) { D.asked(st, false); if (how !== 'miss') f.ok = f.half = 1; ev = D.act(st, { t: how === 'miss' ? 'miss' : 'hit' }); st.calm = V.calm.ask; return ev; }
       ev = [{ t: 'hit', d: st.d, foe: n }, { t: 'hurt', foe: n, left: 0, good: true }, { t: 'down', foe: n, id: f.id, coin: D.pay(st, f) }]; st.foes = st.foes.filter(function (x) { return x !== f; }); D.asked(st, right); return ev;
     };
     // 向いている先の宝箱を開ける。right＝問題を解いたとき（1回目で合ったか）、扉が開いた後は渡さない
@@ -106,33 +115,35 @@
     // ---- 後から出てくる敵（rules.json の dungeon.spawn）。先に印（sign）が出て、sign 回動くと そこに現れる。同じ階に max 体まで。目の前（near 歩より近く）には出ない ----
     function spawn(st, ev) {
       var S = V.spawn, F = S, g, l, p, T, c, id, hp, f; if (st.next == null) st.next = S.first;
+      if (st.sign && (st.came >= F.total || D.easy(st))) { st.sign = null; return; }   // 印が出た後で、数がいっぱいになった・この階で2回つまずいた：出さない
       if (st.sign) {
         if (--st.sign.t > 0) return; p = st.sign; st.sign = null; st.next = int(st, F.every[0], F.every[1]) * (st.open ? S.open : 1); if (!D.go(st, p.x, p.y) || D.foeAt(st, p.x, p.y) || dist(p, st) < 2 || p.x === st.px && p.y === st.py) { st.next = 3; return; }
         T = pick(st, tiers(st.f)); c = st.pool.filter(function (x) { return of(x).tier === T; }); id = pick(st, c.length ? c : st.pool); hp = V.hits[of(id).tier] || V.hits.m; f = { i: st.n++, id: id, x: p.x, y: p.y, hp: hp, max: hp, on: true, sp: 1 }; st.foes.push(f); st.came = (st.came || 0) + 1; ev.push({ t: 'spawn', foe: f.i, id: id }); return;
       }
-      if (--st.next > 0) return; if (st.came >= F.total) return; if (st.foes.length >= F.max) { st.next = 4; return; }
+      if (--st.next > 0) return; if (st.came >= F.total || D.easy(st)) return; if (st.foes.length >= F.max) { st.next = 4; return; }
       g = road2(st); l = Object.keys(g).filter(function (k) { return g[k] >= S.near && g[k] <= S.far; }).map(function (k) { k = k.split(','); return { x: +k[0], y: +k[1] }; }).filter(function (q) { return D.tile(st, q.x, q.y) === '.' && !D.foeAt(st, q.x, q.y) && dist(q, st.door) > 2 && !st.items.some(function (i) { return dist(q, i) < 2; }) && Object.keys(DIR).filter(function (k) { return D.go(st, q.x + DIR[k][0], q.y + DIR[k][1]); }).length > 1; });   // 扉の前・宝箱のとなり・行き止まりには出さない
       if (!l.length) { st.next = 3; return; } p = pick(st, l); st.sign = { x: p.x, y: p.y, t: S.sign }; ev.push({ t: 'sign', x: p.x, y: p.y });
     }
     // 問題の無い時間が続いた時に、敵が主人公のとなりへ来る（時間を数えるのは使う側）。返すのは { foe, ev }。もう となりに問題を出す敵がいれば、その敵。空いたマスが無ければ null（次の1歩でもう一度）
     D.visit = function (st) {
-      if (st.over) return null; var ks = [st.d].concat(Object.keys(DIR).filter(function (k) { return k !== st.d; })), at = function (k) { return { x: st.x + DIR[k][0], y: st.y + DIR[k][1] }; }, i, p, f, T, c, id, hp;
+      if (st.over || st.calm > 0 || D.easy(st)) return null; var ks = [st.d].concat(Object.keys(DIR).filter(function (k) { return k !== st.d; })), at = function (k) { return { x: st.x + DIR[k][0], y: st.y + DIR[k][1] }; }, i, p, f, T, c, id, hp;
       for (i = 0; i < 4; i++) { p = at(ks[i]); f = D.foeAt(st, p.x, p.y); if (f && D.asks(st, f)) { st.d = ks[i]; f.on = true; return { foe: f.i, ev: [] }; } }
+      if (st.came >= V.spawn.total) return null;                         // 後から来る敵は、後から出る敵と合わせて total 体まで
       ks = ks.filter(function (k) { var q = at(k); return D.go(st, q.x, q.y) && !D.foeAt(st, q.x, q.y); }); if (!ks.length) return null;
       ks.sort(function (a, b) { var A = at(a), B = at(b); return (A.x === st.px && A.y === st.py ? 1 : 0) - (B.x === st.px && B.y === st.py ? 1 : 0); }); st.d = ks[0]; p = at(ks[0]);   // 仲間のいるマスは後まわし
-      T = pick(st, tiers(st.f)); c = st.pool.filter(function (x) { return of(x).tier === T; }); id = pick(st, c.length ? c : st.pool); hp = V.hits[of(id).tier] || V.hits.m; f = { i: st.n++, id: id, x: p.x, y: p.y, hp: hp, max: hp, on: true, sp: 1 }; st.foes.push(f); return { foe: f.i, ev: [{ t: 'spawn', foe: f.i, id: id }] };
+      T = pick(st, tiers(st.f)); c = st.pool.filter(function (x) { return of(x).tier === T; }); id = pick(st, c.length ? c : st.pool); hp = V.hits[of(id).tier] || V.hits.m; f = { i: st.n++, id: id, x: p.x, y: p.y, hp: hp, max: hp, on: true, sp: 1 }; st.foes.push(f); st.came = (st.came || 0) + 1; return { foe: f.i, ev: [{ t: 'spawn', foe: f.i, id: id }] };
     };
     // ---- 扉の問題。どこで解いてもよい（敵・宝箱の問題も入る）。5問で開き、この階で拾った物が自分の物になる ----
     D.need = function (st) { return Math.max(0, D.keys(st) - st.q); };
     D.keys = function (st) { return st.qfew || st.few ? V.doorFew : V.door; };   // st.few＝?v=136 までに入った、途中のダンジョンの印             // 扉の問題数（小さい子は少なめ）
-    D.asked = function (st, right) { st.hp = Math.min(1, st.hp + (right ? V.doorHeal : V.fixed)); if (st.open) return false; st.q++; if (st.q >= D.keys(st)) { st.open = true; put(st, st.door.x, st.door.y, 'O'); keep(st); } return st.open; };
+    D.asked = function (st, right) { st.calm = V.calm.ask; if (!right) st.tome = (st.tome || 0) + 1; st.hp = Math.min(1, st.hp + (right ? V.doorHeal : V.fixed)); if (st.open) return false; st.q++; if (st.q >= D.keys(st)) { st.open = true; put(st, st.door.x, st.door.y, 'O'); keep(st); } return st.open; };
     function keep(st) { st.coin += st.now.coin; st.pot += st.now.pot; Object.keys(st.now.bag).forEach(function (t) { st.bag[t] = (st.bag[t] || 0) + st.now.bag[t]; }); st.now = { coin: 0, bag: {}, pot: 0 }; }
     D.keep = keep;
     D.atDoor = function (st) { var p = D.front(st), t = D.tile(st, p.x, p.y); return t === 'D' || t === 'O' ? t : ''; };
     // 扉の先へ。最後の階なら 'clear'
     D.down = function (st) { if (!st.open) return ''; keep(st); if (st.f >= V.floors) { st.over = 'clear'; return 'clear'; } D.next(st); return 'next'; };
-    // 帰る・負けたときに持って帰る物。扉を開ける前の階で拾った物は置いていく。負けたらコインは半分
-    D.end = function (st) { if (st.open) keep(st); var c = st.over === 'lose' ? Math.floor(st.coin * V.lose) : st.coin; return { coin: c, bag: st.bag, pot: st.pot, floor: st.f, lost: st.coin - c + st.now.coin }; };
+    // 帰る・負けたときに持って帰る物。自分で帰る時は、拾った物を全部（問題を解いてもらった物なので、とちゅうでやめても損をしない。12-30）。負けたらコインは半分で、扉を開ける前の階の物は置いていく
+    D.end = function (st) { if (st.open || st.over !== 'lose') keep(st); var c = st.over === 'lose' ? Math.floor(st.coin * V.lose) : st.coin; return { coin: c, bag: st.bag, pot: st.pot, floor: st.f, lost: st.coin - c + st.now.coin }; };
     return D;
   }
   if (typeof module !== 'undefined') module.exports = { make: make }; else root.GameDungeon = { make: make };

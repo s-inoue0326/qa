@@ -1,6 +1,6 @@
 // 中ボス（town.json の tale の mid、js/chuboss.js）を、町を歩いて会う所から、勝って次へ進む所まで画面で通す
 //   わざの遊びは、1回目に わざと2回まちがえて（ヒント・光る所を見る）、2回目は全部合わせる。戦いの途中で開き直しても、わざがくり返されないこと・画面から出ないこと・ボタンの大きさも見る
-// [CH=1,2,3] [SMALL=1] node asobu/test/chu_play.js <qaフォルダ> <写真の出力先> [810x1010,390x844 など]
+// [CH=1,2,3] [SMALL=1] [CAP=1 決めた数の問題（meet.most ＋ chu.more）で必ず終わるか] node asobu/test/chu_play.js <qaフォルダ> <写真の出力先> [810x1010,390x844 など]
 require('./wakaru.js');
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/chu_play', bad = 0; fs.mkdirSync(OUT, { recursive: true });
 var rd = function (f) { return JSON.parse(fs.readFileSync(ROOT + '/asobu/data/' + f, 'utf8')); }, MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg' }, R = rd('rules.json'), A = rd('town.json'), CH = (process.env.CH || '1,2,3,4,5,6,7,8,9,10').split(',').map(Number), SIZE = (process.argv[4] || '810x1010').split(','), SM = process.env.SMALL === '1';
@@ -10,7 +10,7 @@ async function one(br, c, size) {
   var M = (c === 1 ? A.tale.one : A.tale.list[c - 2]).mid, T = size + (SM ? '_小' : '') + '_' + c + '章', cx = await br.newContext({ viewport: { width: +size.split('x')[0], height: +size.split('x')[1] }, hasTouch: true, recordVideo: process.env.REC ? { dir: OUT + '/' + T, size: { width: +size.split('x')[0], height: +size.split('x')[1] } } : undefined }), p = await cx.newPage(), t0 = Date.now(), n = 0; p.setDefaultTimeout(15000); p.on('pageerror', function (e) { ng(T, e.message); }); p.on('console', function (m) { if (m.type() === 'error' && !/Failed to load|net::/.test(m.text())) ng(T, m.text().slice(0, 300)); });
   var shot = async function (k) { await p.screenshot({ path: OUT + '/' + T + '_' + String(++n).padStart(2, '0') + k + '.jpg', type: 'jpeg', quality: 80 }); };
   try {
-    var H = await require('./play.js')(p), L = require('./tatakau.js')(p, function () { return ''; }); await p.route('**/rules.json*', function (r) { var j = JSON.parse(JSON.stringify(R)); Object.keys(j.meet.rate).forEach(function (k) { j.meet.rate[k] = 0; }); return r.fulfill({ json: j }); });
+    var H = await require('./play.js')(p), L = require('./tatakau.js')(p, function () { return ''; }); await p.route('**/rules.json*', function (r) { var j = JSON.parse(JSON.stringify(R)); Object.keys(j.meet.rate).forEach(function (k) { j.meet.rate[k] = 0; }); if (process.env.CAP) { j.meet.most = 2; j.chu.more = 1; j.chu.hp = 60; } return r.fulfill({ json: j }); });
     if (SM) await p.addInitScript(function () { document.addEventListener('DOMContentLoaded', function () { Yubi.KINDS.length = 0; Chiisai.solve = async function (box, x, o) { await o.wait(600); return window.__sq = (window.__sq || 0) + 1, true; }; }); });   // 5歳の問題そのものは yomanai.js が見る。ここは正解した事にして進める
     await p.goto('http://127.0.0.1:' + srv.address().port + '/asobu/'); await p.waitForSelector('#go');
     await p.evaluate(async function (a) {
@@ -44,7 +44,7 @@ async function one(br, c, size) {
       if (x.wr) await H.write(); else { q++; await H.quiz(); if (q === 1) await shot('問題'); } await p.waitForTimeout(150);
       if (q === 1 && !re && !process.env.REC) { re = 1; await p.waitForTimeout(600); await p.reload(); await p.click('#go'); await p.waitForSelector('.arena'); await p.waitForTimeout(1500); if (seen2 === 0 && (await st() || {}).g === 0) ng(T, '開き直すと わざが初めから'); await shot('開き直し'); }
     }
-    var s = await p.evaluate(async function () { return GameSave.load(); }); if (!(s.chu || {})[c - 1]) ng(T, '勝った印が無い'); if (!seen2) ng(T, '2回目のわざが出ない'); await p.waitForTimeout(600); await shot('その後'); if ((await H.text('.todo')).indexOf(M.n) >= 0) ng(T, '勝っても「次は」に残る'); console.log(T, '問題', SM ? await p.evaluate(function () { return window.__sq; }) : q, 'コイン', s.coin, 'レベル', s.hero.lv, Math.round((Date.now() - t0) / 1000) + '秒');
+    var s = await p.evaluate(async function () { return GameSave.load(); }); if (!(s.chu || {})[c - 1]) ng(T, '勝った印が無い'); if (process.env.CAP ? q > 5 : !seen2) ng(T, process.env.CAP ? '決めた数の問題で終わらない ' + q : '2回目のわざが出ない'); await p.waitForTimeout(600); await shot('その後'); if ((await H.text('.todo')).indexOf(M.n) >= 0) ng(T, '勝っても「次は」に残る'); console.log(T, '問題', SM ? await p.evaluate(function () { return window.__sq; }) : q, 'コイン', s.coin, 'レベル', s.hero.lv, Math.round((Date.now() - t0) / 1000) + '秒');
   } catch (e) { ng(T, String(e.stack).slice(0, 700)); await shot('NG').catch(function () {}); } await cx.close();
 }
 srv.listen(0, async function () { var br = await pw.chromium.launch(), l = []; SIZE.forEach(function (z) { CH.forEach(function (c) { l.push([c, z]); }); }); await Promise.all([1, 2, 3].map(async function () { while (l.length) { var x = l.shift(); await one(br, x[0], x[1]); } })); await br.close(); console.log(bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0); });
