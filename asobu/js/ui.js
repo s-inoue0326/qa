@@ -2059,7 +2059,7 @@
   }
   // 洞窟で敵が たまごを落とした時に、その場で見せる：ひろった知らせと、あたためる たまご。ほかの知らせ（かえった・進化）は、今までどおり地図にもどってから
   async function eggCave(me) {
-    s.news = (s.news || []).filter(function (x) { return !(x.k === 'egg' && x.id === 'drop'); }); await found('drop'); if (me !== scene) return;
+    await found('drop'); if (me !== scene) return; var i0 = (s.news || []).findIndex(function (x) { return x.k === 'egg' && x.id === 'drop'; }); if (i0 >= 0) s.news.splice(i0, 1); save();   // 見せ終わってから1つだけ消す（見ている途中で閉じても、地図にもどった時にもう一度知らせる）
     var l = C.T.eggChoice(s.hero, s.friends); if (!l.length) return save(); var i = await ask((l.length > 1 ? 'どちらのたまごを<br>あたためる？' : 'このたまごを<br>あたためよう！'), l.map(function (e) { return '<img src="' + eggPic(e.type, 0) + '" alt=""><span>' + blk(e.type) + ' ' + R.types[e.type] + '</span>'; }), 'nw egs');
     if (me !== scene) return; C.T.eggWarm(s.hero, l[i].id); Sound.play('get'); return save();
   }
