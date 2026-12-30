@@ -32,6 +32,7 @@ CH.forEach(function (c, w) {
   [[19, 200], [w * 10 + 10, 999]].forEach(function (z) {   // 強すぎる時も、一撃で終わらず、わざが2回出る
     var s = C.newSave(5), h; s.friend = 'p1'; s.friends = ['p1']; C.setMath(s, 2, 1); Object.assign(s.hero, { lv: z[1], won: w }); s.clear = w ? 8 : m.after; if (w) s.tale = { w: w, i: m.after, on: false, n: 0 }; var B = C.midBattle(s); B.hero.s.atk = B.hero.s.mag = 9999; C.midHit(B, true); C.quizDone(s, B, 0, { step: 1, k: 'x', right: true, sec: 5 }, true, 'd1'); C.step(B, { hero: 'tap', friend: 'tap', guard: 'b' }, 3); if (B.over || !C.midDue(B)) ng(T, '一撃で終わる', B.enemy.hp); h = B.enemy.hp; if (!C.midHit(B, false) || B.enemy.hp >= h) ng(T, '2回目で へらない');
   });
+  (function () { var s = C.newSave(5); s.friend = 'p1'; s.friends = ['p1']; Object.assign(s.hero, { lv: w * 10 + 10, won: w }); s.clear = w ? 8 : m.after; if (w) s.tale = { w: w, i: m.after, on: false, n: 0 }; var B = C.midBattle(s), h = Math.round(B.enemy.s.hp * R.chu.hold); if (G.foeLeft(R, B, B.enemy.hp, 99999) !== h || G.foeLeft(R, B, h - 1, 5) !== h - 1) ng(T, '止まるHP'); B.mid.g = 2; if (G.foeLeft(R, B, h, 99999) !== 0) ng(T, '2回すんだ後は倒せる'); })();
   console.log(T, m.n, out.map(function (o) { return '正解' + o[0] * 100 + '%→勝ち' + Math.round(o[1] * 100) + '%・' + o[2].toFixed(1) + '手番'; }).join('　')); if (out[2][1] < 0.95 || out[1][1] < 0.8) ng(T, '勝ちにくい');
 });
 var s = C.newSave(1); s.hero.won = 10; s.clear = 8; if (C.mid(s)) ng('最後の章の後に出る'); console.log('中ボス', n, bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0);
