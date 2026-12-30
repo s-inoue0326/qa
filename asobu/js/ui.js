@@ -1,7 +1,7 @@
 // 画面。ルールの計算は engine.js / core.js、絵の場所は data/art.json、話は data/town.json。ここには数字を書かない。
 (function () {
   'use strict';
-  var app = document.getElementById('app'), R, A, ART, DEX, KAN, WORDS, ALLK, KW, ALLW, C, s, T = Clock, V = '?v=200', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false, NM = [], OWN = '';   // NM＝名前の一覧、OWN＝この端末を使う子の記録（namae.js の own）
+  var app = document.getElementById('app'), R, A, ART, DEX, KAN, WORDS, ALLK, KW, ALLW, C, s, T = Clock, V = '?v=201', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false, NM = [], OWN = '';   // NM＝名前の一覧、OWN＝この端末を使う子の記録（namae.js の own）
   // 夜の終わり（yoru.js）。古い index.html のままで読まれていない時は、何もしない代わりを使う
   var Yoru = window.Yoru || { on: function () { return false; }, late: function () { return false; }, turn: function () { return null; }, start: function () {}, adult: function () {} };
   function el(html) { var d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
@@ -343,7 +343,7 @@
       C.osusume(s, 'g' + kg, !!kid.c, Chiisai); s.friend = A.starters[0].id; s.friends = [s.friend]; s.seen.fast = 1; log('start', 0); apply(); gradeSet(); await dressUp(); await save(); if (me === scene) homework();
     });
   }
-  // 前の版（?v=200 まで）で作って、届け忘れた問題（draft）。ここから食べられるようにする
+  // 前の版（?v=201 まで）で作って、届け忘れた問題（draft）。ここから食べられるようにする
   function late() { var here = '.title:not(.nmt) .gos', g = $(here); if (g && !$('#lt')) Pack.get('draft').then(function (d) { if (!d || !d.q || !d.q.length || g !== $(here) || $('#lt')) return; var b = el('<button id="lt">作った問題が 残っています<small>押すと、食べて始まる（' + d.q.length + '問）</small></button>'); b.addEventListener('click', async function () { b.disabled = true; var D = today(), id = 't' + D.slice(2).replace(/-/g, '') + ('00000' + Math.floor(Math.random() * 16777216).toString(16)).slice(-6); await Pack.add({ id: id, d: D, g: d.g, t: QuizKyouka.plain(d.t || '').slice(0, 24) || '宿題', q: d.q }); await Pack.put('draft', null); EAT = id; feed(); }); g.insertBefore(b, g.firstChild); }).catch(function () {}); }
   // 宿題を撮るページへ。だれの宿題か（記録の番号）を渡す。学校の学年は、紙の判定に使うので、まだなら先に聞く
   async function toToru() {
@@ -545,6 +545,7 @@
   // 遊んだ秒だけ減らす（1秒ごと）。はじめの画面・丸つけ・問題を解いている間・もともと問題をする所では減らさない
   var MTE = false;
   function mtKae() { if (!s || !s.mt || s.mt.v || HOLD || s.small) return; var a = Matomete.kae(s, today().slice(2).replace(/-/g, ''), function (id) { var p = (mine() ? Yomu.list() : []).concat(Yomu.nokoL(GameSave.id())).filter(function (x) { return x.id === id && x.mt; })[0]; return p && p.mt; }); if (a && s.mt.d === today()) { toast('紙の 時間が ふえたよ！'); mtSay('かみの じかんが ふえたよ。'); goatPut(true); } save(); }   // 1面10分への切りかえ（1回だけ）
+  function mtFuru() { if (s.mt && s.mt.end && (s.small || s.mt.d !== today())) { delete s.mt.end; save(); } }   // 前の日の「時間が終わった」は、次の日・小さい子には持ちこさない
   function mtTick(d) {
     if (!window.Matomete || !s) return; mtKae(); if (hima()) {
       KT = 0; askedAt = T.active; var a = s.mt.left; if (!(s.mt.mx >= a)) s.mt.mx = a; if ($('.title,.mt-s,.mtf,.tbd') || document.querySelector('.jgo,.ov.qd,.kgi') || s.live && /^(kyo|san|train)$/.test(s.live.k)) return;
@@ -552,7 +553,7 @@
       if (Matomete.ato1(a) !== Matomete.ato1(s.mt.left)) { goatPut(true); save(); } return;
     }
     if (KT > 0) { KT = Math.max(0, KT - d); askedAt = T.active; if (KT) return; }
-    if (s.mt && s.mt.end && !MTE && $('#fd') && gapOk(true)) { MTE = true; owDone().catch(function (e) { console.error(e); }).then(function () { MTE = false; }); }
+    mtFuru(); if (s.mt && s.mt.end && !MTE && $('#fd') && gapOk(true)) { MTE = true; owDone().catch(function (e) { console.error(e); }).then(function () { MTE = false; }); }
   }
   // 時間が終わった後の区切り。まだ直していない問題があれば、直してまた遊べる。無ければ、いつもの「おしまい」（owDone の続き）へ
   async function mtOwatta() {
@@ -565,7 +566,7 @@
     me = show(mtBox('紙が なくなったよ', '<div class="mt-c one"><div class="mt-ko"><i>' + Matomete.kami() + '</i>' + Matomete.kami() + '</div><p>どうする？</p><div class="mt-2"><button class="mt-b" data-mt="1"><i>' + Matomete.toi() + '</i><span>問題を 解いて つづける</span></button><button class="mt-b" data-mt="2"><i>' + Matomete.kami(1) + '</i><span>紙を もっと 解く</span></button></div></div>')); if (lv) s.live = lv; await save(); if (me !== scene) return true;
     if (!T.still) T.anim($('.mt-ko>svg'), [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(.35)', opacity: 1, offset: .75 }, { transform: 'scale(0)', opacity: 0 }], 1600, { fill: 'forwards' }); else $('.mt-ko>svg').style.visibility = 'hidden';
     mtSay('かみが なくなったよ。もんだいを といて、つづける？ かみを もっと とくと、また もんだいなしで あそべるよ。'); r = await mtPush(); if (me !== scene) return true;
-    if (r === 2) { await save(); location.href = 'toru/#w=' + GameSave.id(); return true; } delete s.mt.end; await save(); resume(); return true;
+    if (r === 2) { await save(); window.addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); }); location.href = 'toru/#w=' + GameSave.id(); return true; } delete s.mt.end; await save(); resume(); return true;
   }
   // 撮った紙が、点つなぎ・めいろだった時。宿題が無くなった切れ目に、同じ種類の遊びを始める（宿題を解いた子には、遊ぶかを聞く）。始めたら true。途中だった戦いは消さずに残し、終わったら続きから
   // 知らせ済みの紙（told。電波を待っている）は残して、つながったら読む
@@ -623,7 +624,7 @@
     });
   }
   // 今日の分が終わっていれば、ヤギが飛んでいく終わりの画面を出して true。戦いの途中では呼ばない（勝ってから）
-  async function owDone() { if (!s || !s.friend) return false; if (mtNext() && !KORA) { await matomeru(); return true; } if (hima()) return false; if (s.mt && s.mt.end && await mtOwatta()) return true; if (mine()) {
+  async function owDone() { if (!s || !s.friend) return false; if (mtNext() && !KORA) { await matomeru(); return true; } if (hima()) return false; mtFuru(); if (s.mt && s.mt.end && await mtOwatta()) return true; if (mine()) {
       if (!advOk() || KORA) return false; var me = scene; await soak(); if (me !== scene) return true;
       while (mine()) {                           // 宿題の残りが無くなってから、食べられなかった紙の知らせ・点つなぎの紙・おしまい の順
         if (Yomu.left() || Yomu.of('ok').some(function (p) { return !p.in; }) || C.owNow(s, today()).length && !needPaper()) return false;   // 今日の紙がまだ1枚も入っていない日は、前の日の復習が残っていても、先に知らせる
