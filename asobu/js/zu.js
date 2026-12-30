@@ -65,11 +65,13 @@
   // 端末だけで式を決めてよい文章題は、次の全部に合う たし算・ひき算だけ：①文の数は2つだけで、同じ単位（12まい と 5まい） ②「のこり・ちがい・ぜんぶ」の1つだけを はっきり聞く（KATA の q・hitotsu） ③かくれた計算（半分・ずつ・ふたり・同じ数・より4本少ない など）が無い ④答えが合う
   // ほかの文章題は、材料 zu（撮った時に AI が書いた式）がある時だけ。かけ算の1けたは kakezu.js。わり算の文章題は、いくつ分と1つ分の絵を取りちがえるので、材料があっても まだ絵を出さない
   var KAKURE = /半分|はんぶん|ダース|倍|ばい|より\d.*(?:同|おな)じ|(?:同|おな)じ.*より\d/, KAZU = /同じ|おなじ|より\d|ずつ|それぞれ|毎|まい日|まいにち|全員|ぜんいん|(?:^|[^\d])[一二三四五六七八九十](?:つ|人|こ|個|本|まい|枚|回|日)|ひと[つり]|ふた[つり]|みっつ|よっつ|いつつ/;
-  // 聞く言葉は「のこり・ちがい・ぜんぶ」の どれか1種類だけ。2種類ある文（残りの数の ちがい など）は、端末では決めず、材料があっても どの文にも合う言い方にする
-  var KOTOBA = [/のこ[りっる]|残/, /ちが[いう]|違|どちら|どっち|(?:何|なん|いくつ|どれだけ|どれくらい)[^\d]{0,6}(?:多|少|長|短|高|低|重|軽|大き|小さ|(?:おお|すくな|なが|みじか|たか|ひく|おも|かる)[いく])/, /ぜんぶ|全部|あわせ|合わせ|みんな|合計/];
+  // 聞く言葉は「のこり・ちがい・ぜんぶ」の どれか1種類だけ。2種類ある文（残りの数の ちがい など。くらべる言葉は、多かった・多ければ など 後ろの形を問わず、文のどこに出ても数える）は、端末では決めず、材料があっても どの文にも合う言い方にする
+  var KOTOBA = [/のこ[りっる]|残/, /ちが[いう]|違|どちら|どっち|多|少|長|短|高|低|重|軽|大き|小さ|おおき|ちいさ|すくな|みじか|(?:おお|なが|たか|ひく|おも|かる)[いくかけさ]/, /ぜんぶ|全部|あわせ|合わせ|みんな|合計/];
+  // 「赤が 12本、白が 5本 残りました」は、5が へった話でない。「のこり」の言葉は、聞いている文の中に1回だけ出る時に使う
+  function nokoru(t) { return (t.match(/のこ|残/g) || []).length > 1 || KOTOBA[0].test(t.replace(kiku(t), '')); }
   function hitotsu(t) { return KOTOBA.filter(function (r) { return r.test(t); }).length < 2; }
   function tani(t) { var l = [], re = /\d+(cm|mm|km|kg|dL|mL|[a-zA-Zぁ-んァ-ヶ一-龥])/g, m; while ((m = re.exec(t))) l.push(/[ひびぴ]/.test(m[1]) ? 'ひ' : m[1]); return l; }
-  function kimaru(t) { var u = tani(t); return nums(t).length === 2 && u.length === 2 && u[0] === u[1] && hitotsu(t) && !KAZU.test(t); }
+  function kimaru(t) { var u = tani(t); return nums(t).length === 2 && u.length === 2 && u[0] === u[1] && hitotsu(t) && !nokoru(t) && !KAZU.test(t); }
   // 学校の宿題から作った問題：子どもに見せる文（l）の中に、紙に出た式（と、その答え）が出てしまうなら true。F＝紙に出た数の組、kumi＝pack.js の組の書き方。□ は、うめた形でも見る（a＝□ に入る物）
   function deru(l, F, kumi) {
     return l.some(function (v) { var q = v && v.q !== undefined ? v.q : v, a = v && v.a, t, m, re = /(\d+)\s*([＋−×÷])\s*(?=(\d+))/g; if (!q) return false; t = String(q); if (a !== undefined) t = t.replace(/□/g, a) + '。' + a + '。' + (v.n || '') + '。' + (v.m || ''); t = t.replace(/《[^》]*》/g, ''); while ((m = re.exec(t))) if (F.indexOf(kumi(+m[1], m[2], +m[3])) >= 0) return true; return false; });
@@ -110,7 +112,7 @@
     // 言葉の問題の中に、数え方の注意がいる物（番目・間の数・時こく）は、帯の絵と合わない
     if (/番目|ばんめ|番め|ばん目|目に|あいだ|間に|かん[にを]|両はし|りょうはし|午前|午後|ごぜん|ごご|\d+時(?!間)|\d+じ(?!か)|平均|へいきん|倍|ばい/.test(t)) return null;
     if (o === '*') { var zu = function (n) { return new RegExp('(?:^|\\D)' + n + '(?:円|えん|[^\\d。、]{1,3}ずつ)').test(t); }; if (a !== b && zu(a) === zu(b)) return null; if (zu(b) && !zu(a)) { i = a; a = b; b = i; } if (b > 12) return null; }
-    k = KATA[o].filter(function (r) { return !r.q || r.q.test(W) && (o === '*' || hitotsu(t)); })[0];
+    k = KATA[o].filter(function (r) { return !r.q || r.q.test(W) && (o === '*' || hitotsu(t) && !(r.id === 'nokori' && nokoru(t))); })[0];
     var d = dai(a, o, b, x); if (!d) return null; big = d.steps.slice(); var end = big.pop().q, S = a + ' ' + OP[o] + ' ' + b, ng = o === '+' ? [Math.max(a, b) + ' − ' + Math.min(a, b)] : o === '-' ? [a + ' ＋ ' + b] : [a + ' ＋ ' + b]; if (o === '+' && a === b) ng = [a + ' ＋ ' + (a === 1 ? 2 : 1)];
     var s1 = k.kura ? { t: 'tape2', p: [[a, String(a)], [b, String(b)]], q: '？ ちがい' } : o === '*' ? { t: 'tape', all: '？ ぜんぶ', p: Array.apply(null, Array(b)).map(function () { return [1, String(a), 'a']; }) } : { t: 'tape', all: put(k.al, a, b), p: o === '-' ? [[b, put(k.l1, a, b), 'b'], [a - b, k.l2]] : [[a, String(a)], [b, String(b)]] };
     var y = d.y, M = function (v) { var n = nums(plain(v)); if (n[0] === z) return k.kura ? '数《かず》は 合《あ》っているよ。どちらなのかを、もう一度《いちど》 くらべよう。' : '数《かず》の ほかの 所《ところ》を、見直《みなお》そう。'; return chigau(n[0]) ? '何《なに》を 聞《き》かれているか、絵《え》を 見《み》て たしかめよう。' : Hint.miss(d.st, y, String(n[0])); };
