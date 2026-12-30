@@ -1,7 +1,7 @@
 // 画面。ルールの計算は engine.js / core.js、絵の場所は data/art.json、話は data/town.json。ここには数字を書かない。
 (function () {
   'use strict';
-  var app = document.getElementById('app'), R, A, ART, DEX, KAN, WORDS, ALLK, KW, ALLW, C, s, T = Clock, V = '?v=190', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false, NM = [], OWN = '';   // NM＝名前の一覧、OWN＝この端末を使う子の記録（namae.js の own）
+  var app = document.getElementById('app'), R, A, ART, DEX, KAN, WORDS, ALLK, KW, ALLW, C, s, T = Clock, V = '?v=191', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false, NM = [], OWN = '';   // NM＝名前の一覧、OWN＝この端末を使う子の記録（namae.js の own）
   // 夜の終わり（yoru.js）。古い index.html のままで読まれていない時は、何もしない代わりを使う
   var Yoru = window.Yoru || { on: function () { return false; }, late: function () { return false; }, turn: function () { return null; }, start: function () {}, adult: function () {} };
   function el(html) { var d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
@@ -343,7 +343,7 @@
       C.osusume(s, 'g' + kg, !!kid.c, Chiisai); s.friend = A.starters[0].id; s.friends = [s.friend]; s.seen.fast = 1; log('start', 0); apply(); gradeSet(); await dressUp(); await save(); if (me === scene) homework();
     });
   }
-  // 前の版（?v=190 まで）で作って、届け忘れた問題（draft）。ここから食べられるようにする
+  // 前の版（?v=191 まで）で作って、届け忘れた問題（draft）。ここから食べられるようにする
   function late() { var here = '.title:not(.nmt) .gos', g = $(here); if (g && !$('#lt')) Pack.get('draft').then(function (d) { if (!d || !d.q || !d.q.length || g !== $(here) || $('#lt')) return; var b = el('<button id="lt">作った問題が 残っています<small>押すと、食べて始まる（' + d.q.length + '問）</small></button>'); b.addEventListener('click', async function () { b.disabled = true; var D = today(), id = 't' + D.slice(2).replace(/-/g, '') + ('00000' + Math.floor(Math.random() * 16777216).toString(16)).slice(-6); await Pack.add({ id: id, d: D, g: d.g, t: QuizKyouka.plain(d.t || '').slice(0, 24) || '宿題', q: d.q }); await Pack.put('draft', null); EAT = id; feed(); }); g.insertBefore(b, g.firstChild); }).catch(function () {}); }
   // 宿題を撮るページへ。だれの宿題か（記録の番号）を渡す。学校の学年は、紙の判定に使うので、まだなら先に聞く
   async function toToru() {
@@ -1447,8 +1447,8 @@
     var lv0 = s.hero.lv, l = C.jiWeak(s, KAN).slice(0, 3), a = ART.people.sensei, up = 0, me = show('<div class="top"><div class="me" style="font-size:22px">字の練習</div><button id="bk">やめる</button></div><div class="dojo" style="background-image:url(' + scenery() + ')"><img src="' + a.idle + '" alt=""><div class="plate dj"></div></div><div class="cmd"></div>'); on('#bk', function () { field(); }); Bgm.play('study');
     var o = function (x) { return Object.assign({ saw: sawJi, all: ALLK, T: T, play: Sound.play, unlock: Sound.unlock, tell: teller(), head: 'じの れんしゅう', aim: 'ゆっくりで いいよ' }, x); };
     for (var i = 0; i < l.length; i++) {
-      $('.dj').textContent = (i + 1) + 'つ目／' + l.length; var x = KAN[l[i].k], r = await Write.ask(o({ x: x, first: true, again: true })); if (me !== scene) return;
-      note4('kanji', GameSave.id(), today(), x, r, false); C.kanjiDone(s, r, today()); await save(); if (r.g !== 'miss' && !r.miss) up++; if (r.g === 'miss') continue;
+      $('.dj').textContent = (i + 1) + 'つ目／' + l.length; var x = KAN[l[i].k], jo = l[i].f === 'order', r = await Write.ask(o({ x: x, first: true, again: true, saw: jo ? function (k) { C.junSaw(s, k, today()); save(); } : sawJi })); if (me !== scene) return;
+      note4('kanji', GameSave.id(), today(), x, r, false); if (jo) C.junRen(s, r, today()); else C.kanjiDone(s, r, today()); await save(); if (r.g !== 'miss' && !r.miss) up++; if (r.g === 'miss') continue;
       var w = C.wordFor(s, WORDS, KAN, x.k, today()); if (!w) continue; r = await Write.ask(o({ list: w.list, word: w.w })); if (me !== scene) return; logWord(r); C.kanjiWordDone(s, r, today()); await save();
     }
     log('ji', l.length); await save(); $('.dojo img').src = a.joy; Sound.play('win'); if (me !== scene) return; await ask('練習終わり！' + (up ? '<br>' + up + 'つ、うまく書けた。' : '<br>また明日、書いてみよう。'), ['やったー！']); if (me !== scene) return; await grew(lv0); field();
@@ -2014,7 +2014,8 @@
       async function wr1(b) {
         var l = KK.ks.map(function (c) { return KAN[c]; }), one1 = l.length < 2, w = { pre: KK.pre, yomi: KK.yomi, post: KK.post };
         var g = await Write.ask({ saw: function (k) { if (!trc && r.right) C.mitaSet(s, x.k, today(), 1); sawJi(k); }, x: one1 ? Object.assign({}, l[0], w) : null, list: one1 ? null : l.map(function (v) { return { x: v, cue: 0 }; }), word: w, trace: trc, all: ALLK, tell: teller(), T: T, play: Sound.play, unlock: Sound.unlock, head: 'かみの もんだい', aim: trc ? 'なぞって おぼえよう' : 'かんじで かこう', alt: 'もどる' });
-        if (g.g === 'alt' || !cmd.isConnected || !b.isConnected) return; var ls = g.list || [g], bad = g.g === 'miss' || ls.some(function (v) { return v.miss; });
+        if (g.g === 'alt' || !cmd.isConnected || !b.isConnected) return; if (g.ex) { one += g.ex; t0 += g.ex; t1 += g.ex; q1 += g.ex; }   // 書き順を見ていた間は、問題を解く時間に入れない
+        var ls = g.list || [g], bad = g.g === 'miss' || ls.some(function (v) { return v.miss; });
         if (!trc) { C.kanjiPaper(s, ls, today()); save(); }   // 書けた字も、書けなかった字も、次の日からの復習に入れる
         if (!bad && !trc && r.right && C.mitaOf(s, x.k, today())) r.hint = Math.max(1, r.hint);   // 1回目の正解に数えるかは packDone が決める
         if (bad && r.right) { r.right = false; r.sec = Math.min(180, T.active - t0); r.k = x.k; log1(false); rec('（書けなかった）'); keepMiss(); }
@@ -2758,11 +2759,11 @@
   }
   function kanaHtml() {
     var c = C.kanaStat(s); if (!c.n) return '';
-    return '<b>ひらがな</b><p>書いた字 ' + c.n + '／' + c.all + '字、うち別の日にも書けた字 ' + c.good + '字</p><p>' + (c.t ? 'お手本を見ないで、書き順も合っていた割合：' + Math.round(c.o / c.t * 100) + '%（' + c.o + '／' + c.t + '字）<br>' : '') + (c.ot ? '書き順が合っていた割合：' + Math.round(c.oo / c.ot * 100) + '%（' + c.oo + '／' + c.ot + '字）' : '') + '</p>' + (c.weak.length ? '<p>書き順をまちがえた字：<span class="kw">' + c.weak.slice(0, 20).join(' ') + '</span></p>' : '') + '<p class="sub">絵を見て、2〜4文字の単語を書いて受けます。' + c.all + '字が全部、別の日にも書けるようになると、復習だけになります。</p>';
+    return '<b>ひらがな</b><p>書いた字 ' + c.n + '／' + c.all + '字、うち別の日にも書けた字 ' + c.good + '字</p><p>' + (c.t ? 'お手本を見ないで書けた割合：' + Math.round(c.o / c.t * 100) + '%（' + c.o + '／' + c.t + '字）<br>' : '') + (c.ot ? '書き順が合っていた割合：' + Math.round(c.oo / c.ot * 100) + '%（' + c.oo + '／' + c.ot + '字）' : '') + '</p>' + (c.weak.length ? '<p>書き順をまちがえた字：<span class="kw">' + c.weak.slice(0, 20).join(' ') + '</span></p>' : '') + '<p class="sub">絵を見て、2〜4文字の単語を書いて受けます。' + c.all + '字が全部、別の日にも書けるようになると、復習だけになります。</p>';
   }
   function kanjiHtml() {
     var c = C.kanjiStat(s, KAN); if (!c.n) return '<p>漢字の記録は、まだありません。</p>';
-    return '<b>漢字</b><p>書いた漢字 ' + c.n + '字、うち何日かあけても書けた字 ' + c.good + '字</p>' + (c.t + c.ct ? '<p>穴埋めで、お手本を見ないで書けた割合：' + (c.t ? Math.round(c.o / c.t * 100) + '%（' + c.o + '／' + c.t + '回）' : 'まだ') + (c.ct ? '、はじめの数画を手がかりに出した時は ' + Math.round(c.co / c.ct * 100) + '%（' + c.co + '／' + c.ct + '回）' : '') + '</p>' : '') + (c.weak.length ? '<p>もう一度練習する字：<span class="kw">' + c.weak.slice(0, 20).join(' ') + '</span></p>' : '') + jiHtml() + '<p class="sub">はじめての字は動く書き順をまねて書き、次からは文の□を読みだけで思い出して書きます。1文字で書けるようになった字は、2〜3文字の言葉で出ます。読めない字になったときは、直す所を1つだけ伝えて、うすい線をなぞってもう1回書きます。形がくずれやすい字は、多めに出ます。攻撃を受ける番に、1日' + R.fuku.day + '回まで出ます。お手本もヒントも見ずに書けたら、3日後、2週間後にまた出て、3回できたらマスターです（2か月後に1回だけ確かめます）。まちがえた時は1回分もどって、次の日に出ます。10秒書き出せない時は1画目、20秒で全部の線をうすく見せます。見せた字は受けるダメージが増え、マスターの回数には入りません。75〜90%書けるくらいが、ちょうどよい難しさの目安です。<br>字の見分けは機械の目安です。まちがいの判定は甘めにしてあり、きれいさはゲームのダメージだけに使います。</p>';
+    return '<b>漢字</b><p>書いた漢字 ' + c.n + '字、うち何日かあけても書けた字 ' + c.good + '字</p>' + (c.t + c.ct ? '<p>穴埋めで、お手本を見ないで書けた割合：' + (c.t ? Math.round(c.o / c.t * 100) + '%（' + c.o + '／' + c.t + '回）' : 'まだ') + (c.ct ? '、はじめの数画を手がかりに出した時は ' + Math.round(c.co / c.ct * 100) + '%（' + c.co + '／' + c.ct + '回）' : '') + '</p>' : '') + (c.ot ? '<p>書き順が合っていた割合：' + Math.round(c.oo / c.ot * 100) + '%（' + c.oo + '／' + c.ot + '回）' + (c.jun.length ? '<br>書き順をくり返しちがえた字：<span class="kw">' + c.jun.slice(0, 20).join(' ') + '</span>' : '') + '</p>' : '') + (c.weak.length ? '<p>もう一度練習する字：<span class="kw">' + c.weak.slice(0, 20).join(' ') + '</span></p>' : '') + jiHtml() + '<p class="sub">はじめての字は動く書き順をまねて書き、次からは文の□を読みだけで思い出して書きます。1文字で書けるようになった字は、2〜3文字の言葉で出ます。読めない字になったときは、直す所を1つだけ伝えて、うすい線をなぞってもう1回書きます。形がくずれやすい字は、多めに出ます。攻撃を受ける番に、1日' + R.fuku.day + '回まで出ます。お手本もヒントも見ずに書けたら、3日後、2週間後にまた出て、3回できたらマスターです（2か月後に1回だけ確かめます）。まちがえた時は1回分もどって、次の日に出ます。10秒書き出せない時は1画目、20秒で全部の線をうすく見せます。見せた字は受けるダメージが増え、マスターの回数には入りません。75〜90%書けるくらいが、ちょうどよい難しさの目安です。<br>書き順がちがっても、読める字なら合格です。合格の後に、ちがう所を1つだけ動く線で見せます。くり返しちがう字は、次の日や「字の練習」に出ます。続けて書いた字や、人によって順番が分かれる字では、何も言いません。<br>字の見分けは機械の目安です。まちがいの判定は甘めにしてあり、きれいさはゲームのダメージだけに使います。</p>';
   }
   function backup() {                            // 端末の控え（../hikae/）の状態を出す
     var H = window.Hikae, put = function (t) { var e = $('#hk'); if (e) e.textContent = t; };

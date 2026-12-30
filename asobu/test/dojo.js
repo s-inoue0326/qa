@@ -41,7 +41,7 @@ var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIC
     }
     await cx.close();
   }
-  var Z = (process.env.SIZES || '810x1010,1080x740,1080x810,390x760,844x340,667x375').split(','), Kd = (process.env.KIND || 'ok,ng,cap,check,time,hajime').split(','), Dn = (process.env.DAN || '1,2,3,4,5,6,7,8,9').split(','), job = []; Z.forEach(function (z) { Kd.forEach(function (d) { Dn.forEach(function (n) { job.push([z, d, +n]); }); }); });
+  var Z = (process.env.SIZES || '810x1010,1080x740,1080x810,1024x698,390x760,844x340,667x375').split(','), Kd = (process.env.KIND || 'ok,ng,cap,check,time,hajime').split(','), Dn = (process.env.DAN || '1,2,3,4,5,6,7,8,9').split(','), job = []; Z.forEach(function (z) { Kd.forEach(function (d) { Dn.forEach(function (n) { job.push([z, d, +n]); }); }); });
   await Promise.all([0, 1, 2, 3].map(async function () { for (var j; (j = job.shift());) await one.apply(null, j).catch(function (e) { bad++; console.log('NG 止まった', j.join(' '), e.message.split('\n')[0]); }); }));
   await br.close(); srv.close(); console.log(bad ? 'NG ' + bad : 'かけ算道場 OK'); process.exit(bad ? 1 : 0);
 })();
