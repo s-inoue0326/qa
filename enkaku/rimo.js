@@ -16,7 +16,7 @@
   function clock(v, t) { var m = /^(\d{1,2}):(\d\d)$/.exec(v || ''), d = new Date(t); if (!m) return null; d.setHours(+m[1], +m[2], 0, 0); return d.getTime() > t ? d.getTime() : null; }
   // 1人の様子を1行で。c＝色（ok・wait・ng・off）
   function state(k, t) {
-    if (k.seq > k.ack && t - k.at < LATE) return { c: 'wait', s: '送っています…（10秒ほどかかります）' };
+    if (k.seq > k.ack && t - (k.sent || k.at) < LATE) return { c: 'wait', s: '送っています…（10秒ほどかかります）' };
     if (k.seq > k.ack && k.on) return { c: 'ng', s: 'まだ届いていません。iPadの画面を見てください' };
     var g = k.sig || {}, m = g.until ? Math.ceil((g.until - t) / 60000) : 0; if (!k.on) return { c: 'off', s: live(g, t) || g.end || m > 0 ? '閉じています。次に開いた時に効きます' : '今は遊んでいません' };
     return { c: 'ok', s: rest(k, t) ? 'しずめる画面です（' + hm(g.stop) + 'まで）' : k.st === 'end' ? 'おしまいの画面です' : g.end ? '区切りで終わります' : (k.place || '遊んでいます') + (g.until ? m > 0 ? '・' + hm(g.until) + 'まで（あと' + m + '分）' : '・区切りで終わります' : '') };
@@ -67,13 +67,13 @@
   }
   // ---- いっしょに解いた（「教えた」の印。iPad の側は ../asobu/js/oshi.js）---- 下から出る一覧。押した印は、番号ごとに「押した時こく」（外す時はマイナス）で送る
   var osd = null, osk = '', osh = '', ost = 0;
-  function osl(k, t) { var m = k.sig && k.sig.os || {}; return (k.os || []).filter(function (e) { return day(e[0]) === day(t); }).map(function (e) { var v = m[e[0]]; if (v === e[4]) v = 0; return { p: v ? Math.abs(v) : 0, t: e[0], n: e[1], s: e[2], on: v ? v > 0 : !!(e[3] & 1), r: !!(e[3] & 2), now: !!(e[3] & 4) }; }); }
+  function osl(k, t) { var m = k.sig && k.sig.os || {}; return (k.os || []).filter(function (e) { return day(e[1]) === day(t); }).map(function (e) { var v = m[e[0]]; if (v === e[5]) v = 0; return { p: v ? Math.abs(v) : 0, t: e[0], n: e[2], s: e[3], on: v ? v > 0 : !!(e[4] & 1), r: !!(e[4] & 2), now: !!(e[4] & 4), b: e[6] }; }); }   // e＝[だれの:番号, 番号, 言葉, 秒, 印など, 当て終わった合図, 何問前か]
   function sec(s) { return s < 60 ? s + '秒' : Math.floor(s / 60) + '分' + (s % 60 ? s % 60 + '秒' : ''); }
   function wait(L) { return Math.max.apply(null, [0].concat(L.map(function (e) { return e.p; }))); }   // まだ iPad が当てていない印の、いちばん新しい時こく
   // 札の印。一覧の下の文と、同じ物で決める
   function qmark(k, t) { var w = wait(osl(k, t)), z = !w ? '' : !k.on ? 'later' : t - w > LATE ? 'ng' : 'wait'; return z ? '<i class="mk ' + z + '">' + I[z] + '</i>' : mark('q' + k.key); }
   function odraw() {
-    if (!osd || !osd.open) return; var t = NOW(), k = kids().filter(function (k) { return k.key === osk; })[0]; if (!k) return osd.close(); var i = 0, L = osl(k, t), late = wait(L), h = '<h2>' + esc(k.label) + '：いっしょに解いた問題</h2><p>教えた問題を押すと印が付き、次の日にまた出ます。もう一度押すと外せます。</p><div>' + L.map(function (e) { if (!e.now) i++; return '<button data-t="' + e.t + '" aria-pressed="' + e.on + '"><i>' + I.issho + '</i><b>' + esc(e.n || (e.now ? 'いまの問題' : '問題')) + '</b><small>' + (e.now ? (e.n ? 'いまの問題<br> ' : '') + (k.on ? '考え中' : 'とちゅう') : i + 'つ前' + (e.s ? '<br> ' + sec(e.s) + (e.r ? 'で正解' : 'で答えた') : '')) + '</small></button>'; }).join('') + '</div><div class="osf"><p class="st" role="status">' + (late ? !k.on ? 'iPadは閉じています。開いた時に届きます。' : t - late > LATE ? 'まだ届いていません。' : '送っています…' : '&nbsp;') + '</p><button class="cl">とじる</button></div>';
+    if (!osd || !osd.open) return; var t = NOW(), k = kids().filter(function (k) { return k.key === osk; })[0]; if (!k) return osd.close(); var L = osl(k, t), late = wait(L), h = '<h2>' + esc(k.label) + '：いっしょに解いた問題</h2><p>教えた問題を押すと印が付き、次の日にまた出ます。もう一度押すと外せます。</p><div>' + L.map(function (e) { return '<button data-t="' + e.t + '" aria-pressed="' + e.on + '"><i>' + I.issho + '</i><b>' + esc(e.n || (e.now ? 'いまの問題' : '問題')) + '</b><small>' + (e.now ? (e.n ? 'いまの問題<br> ' : '') + (k.on ? '考え中' : 'とちゅう') : e.b + 'つ前' + (e.s ? '<br> ' + sec(e.s) + (e.r ? 'で正解' : 'で答えた') : '')) + '</small></button>'; }).join('') + (L.length ? '' : '<p>今日の問題は、まだ届いていません。</p>') + '</div><div class="osf"><p class="st" role="status">' + (late ? !k.on ? 'iPadは閉じています。開いた時に届きます。' : t - late > LATE ? 'まだ届いていません。' : '送っています…' : '&nbsp;') + '</p><button class="cl">とじる</button></div>';
     if (h !== osh) { var a = document.activeElement, f = a && osd.contains(a) && a.dataset.t; osd.innerHTML = osh = h; if (f && (a = osd.querySelector('[data-t="' + f + '"]'))) a.focus(); }
   }
   function oshow(k) { if (!osd) { osd = document.createElement('dialog'); osd.id = 'osd'; osd.setAttribute('aria-label', 'いっしょに解いた問題'); osd.addEventListener('click', otap); document.body.appendChild(osd); } osk = k; osh = ''; ost = NOW(); osd.showModal(); odraw(); }

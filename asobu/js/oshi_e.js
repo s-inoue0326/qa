@@ -33,7 +33,7 @@
   function list() {
     var s = H.s(), o = el('<div class="ov mid"><div class="panel osl noruby novb" role="dialog" aria-label="いっしょに といた もんだい"><h2>いっしょに といた もんだい</h2><p>おうちの人が 教えた問題を 押すと、しるしが つきます。次の日に、もう一度 出ます。</p><div class="osr"></div><div class="row c"><button class="go" data-x>とじる</button></div></div></div>'), box = o.querySelector('.osr');
     function rows() {
-      var l = H.O.list(s, H.day()).map(function (e, i) { return { t: e.t, n: e.n, on: e.on, m: (i + 1) + 'つ 前' + (e.s ? '<br>' + e.s + '秒で 答え' : '') }; }); if (s.osn) l.unshift({ t: 0, n: 'いまの もんだい', on: H.O.now(s), m: '' });
+      var l = H.O.list(s, H.day()).map(function (e) { return { t: e.t, n: e.n, on: e.on, m: e.b + 'つ 前' + (e.s ? '<br>' + e.s + '秒で 答え' : '') }; }); if (s.osn) l.unshift({ t: 0, n: 'いまの もんだい', on: H.O.now(s), m: '' });
       box.innerHTML = l.length ? l.map(function (e) { return '<button class="noic' + (e.on ? ' on' : '') + '" data-t="' + e.t + '" aria-pressed="' + e.on + '"><i>' + PIC + '</i><b>' + esc(e.n) + '</b><small>' + e.m + '</small></button>'; }).join('') : '<p>今日は、まだ 問題を といていません。</p>';
     }
     rows(); o.addEventListener('click', function (e) {

@@ -35,7 +35,7 @@
   function keyOf(r) { return String(r.k != null ? r.k : (r.list || []).map(function (a) { return a.k; }).join('')); }
 
   function make(C) {
-    var O = { on: null }, cur = null, deep = 0, note = null, chain = {};
+    var O = { on: null }, cur = null, nm = null, deep = 0, note = null, chain = {};
     function open(s, k) { if (!cur || cur.s !== s || cur.k !== k) { cur = { s: s, k: k, u: units(s, k) }; chain = {}; } }
     function wrap(f) {
       var f0 = C[f], at = END[f]; if (!f0) return; C[f] = function (s) {
@@ -101,23 +101,23 @@
     // ---- 画面から使う物 ----
     // 問題を出した時。同じ問題にもどった時だけ、印を残す
     // t＝番号（出した時こく。答えた後も、控えの t にそのまま使う）、n＝親のリモコンに出す言葉
-    O.ask = function (s, k, n) { k = String(k); if (!s.osn || s.osn.k !== k) s.osn = { k: k }; if (!s.osn.t) { s.osn.t = Date.now(); while ((s.osh || []).some(function (x) { return x.t === s.osn.t; })) s.osn.t++; } if (n) s.osn.n = cut(n); note = null; };
+    O.ask = function (s, k, n) { k = String(k); if (!s.osn || s.osn.k !== k) s.osn = { k: k }; if (!s.osn.t) { s.osn.t = Date.now(); while ((s.osh || []).some(function (x) { return x.t === s.osn.t; })) s.osn.t++; } nm = n ? { t: s.osn.t, n: cut(n) } : nm; note = null; };
     O.now = function (s) { return !!(s.osn && s.osn.on); };
     O.tap = function (s) { if (!s.osn) return false; if (s.osn.on) delete s.osn.on; else s.osn.on = 1; return O.now(s); };
     O.done = function (s) { delete s.osn; note = null; };
     // くわしい記録（kiroku.js）の鍵と、一覧に出す言葉。ks＝どの問題か（ちがう問題の結果には、使わない）
     O.note = function (e, ks, n, sec) { if (!e || !e.id) return; ks = [].concat(ks).map(String); if (!note || !ks.some(function (k) { return note.k.indexOf(k) >= 0; })) note = { k: ks, ids: [] }; if (note.ids.indexOf(e.id) < 0) note.ids.push(e.id); if (n) note.n = n; if (sec) note.s = sec; };
-    O.list = function (s, day) { return (s.osh || []).map(function (e, i) { return { i: i, t: e.t, k: e.k, n: e.n || e.k, s: e.s, r: e.r, on: !!e.os, d: e.d, q: e.q }; }).filter(function (e) { return e.d === day && !e.q; }).slice(-SHOW).reverse(); };
+    O.list = function (s, day) { return (s.osh || []).map(function (e, i) { return { i: i, t: e.t, k: e.k, n: e.n || e.k, s: e.s, r: e.r, on: !!e.os, d: e.d, q: e.q, far: e.far }; }).filter(function (e) { return e.d === day && !e.q; }).reverse().filter(function (e, i) { e.b = i + 1; return i < SHOW || e.far; }); };   // b＝何問前か。far＝リモコンの印が届いた時に、もう SHOW 問より前だった物（外せるように、出しておく）
     // t＝控えの時こく（番号は、新しい問題が入ると ずれるため）
     O.mark = function (s, t, on) { return mark(s, (s.osh || []).filter(function (e) { return e.t === t; })[0], on); };
     // ---- 親のリモコン（rimocon.js）----
-    // 見せる物：いまの問題と、直前の SHOW 問。[番号, 言葉, 秒, 1＝印 ＋ 2＝1回目で正解 ＋ 4＝いまの問題, 当て終わった合図（far の v。無ければ0）。リモコンは、これと送った物が違う間だけ「まだ」と見る]
-    O.board = function (s, day) { var R = s.osr || {}, l = O.list(s, day).map(function (e) { return [e.t, cut(e.n), Math.min(9999, e.s || 0), (e.on ? 1 : 0) + (e.r ? 2 : 0), R[e.t] || 0]; }), n = s.osn; if (n && n.t) l.unshift([n.t, n.n || '', 0, 4 + (n.on ? 1 : 0), R[n.t] || 0]); return l; };
+    // 見せる物：いまの問題と、直前の SHOW 問。[番号, 言葉, 秒, 1＝印 ＋ 2＝1回目で正解 ＋ 4＝いまの問題, 当て終わった合図（far の v。無ければ0）。リモコンは、これと送った物が違う間だけ「まだ」と見る, 何問前か]
+    O.board = function (s, day) { var R = s.osr || {}, l = O.list(s, day).map(function (e) { return [e.t, cut(e.n), Math.min(9999, e.s || 0), (e.on ? 1 : 0) + (e.r ? 2 : 0), R[e.t] || 0, e.b]; }), n = s.osn; if (n && n.t) l.unshift([n.t, nm && nm.t === n.t ? nm.n : '', 0, 4 + (n.on ? 1 : 0), R[n.t] || 0, 0]); return l; };
     // 届いた印を当てる。m＝{ 番号: 押した時こく（外す時は、マイナス） }。同じ物が何度届いても1回だけ（s.osr に残す）。後から iPad で直した分は、そのまま残る。当てた数を返す
     O.far = function (s, m) {
       var was = s.osr || {}, now = {}, c = 0; Object.keys(m || {}).forEach(function (k) {
         var v = m[k], t = +k, e; if (was[k] === v) { now[k] = v; return; } e = (s.osh || []).filter(function (x) { return x.t === t; })[0];
-        if (e) mark(s, e, v > 0); else if (s.osn && s.osn.t === t) { if (v > 0) s.osn.on = 1; else delete s.osn.on; } else return; now[k] = v; c++;
+        if (e) { mark(s, e, v > 0); if ((s.osh || []).filter(function (x) { return !x.q && x.d === e.d; }).slice(-SHOW).indexOf(e) < 0) e.far = 1; } else if (s.osn && s.osn.t === t) { if (v > 0) s.osn.on = 1; else delete s.osn.on; } else return; now[k] = v; c++;
       }); if (c) s.osr = now; return c;
     };
     return O;
