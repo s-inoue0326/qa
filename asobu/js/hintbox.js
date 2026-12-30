@@ -7,14 +7,15 @@
   function pt(cx, cy, r, deg) { var a = (deg - 90) * Math.PI / 180; return (cx + r * Math.cos(a)).toFixed(1) + ' ' + (cy + r * Math.sin(a)).toFixed(1); }
   function pie(cx, cy, r, a, b, cls) { return '<path class="' + cls + '" d="M' + cx + ' ' + cy + 'L' + pt(cx, cy, r, a) + 'A' + r + ' ' + r + ' 0 ' + (b - a > 180 ? 1 : 0) + ' 1 ' + pt(cx, cy, r, b) + 'Z"/>'; }
   function cell(c) { return '<i class="' + c + '"></i>'; }
+  function eimg(e, c) { return '<img class="' + c + (/_shiro$/.test(e) ? ' sir' : '') + '" src="' + root.Kakezu.src(e) + '" alt="" draggable="false">'; }   // 物の絵（kakezu.js）
   function group(n, f) { return '<span class="tf" style="--n:5">' + rep(n, f) + '</span>'; }
   var PIC = {
     frame: function (v) {                          // 10のわく。青・オレンジ・とった分（点線）・空き
-      var a = v.n[0], b = v.n[1] || 0, o;
-      if (v.cut) o = group(a, function (i) { return cell(i >= a - v.cut ? 'x' : ''); }) + (b ? group(b, function () { return cell(''); }) : '');
-      else if (a + b <= 10) o = group(10, function (i) { return cell(i < a ? '' : i < a + b ? 'b' : 'e'); });
-      else o = group(10, function (i) { return cell(i < a ? '' : 'e'); }) + group(b, function () { return cell('b'); });
-      return '<div class="dt hdt">' + o + '</div>';
+      var a = v.n[0], b = v.n[1] || 0, o, ce = v.e ? function (c) { return '<i class="' + c + '">' + (c === 'e' ? '' : eimg(v.e[c === 'b' ? 1 : 0], '')) + '</i>'; } : cell;
+      if (v.cut) o = group(a, function (i) { return ce(i >= a - v.cut ? 'x' : ''); }) + (b ? group(b, function () { return ce(''); }) : '');
+      else if (a + b <= 10) o = group(10, function (i) { return ce(i < a ? '' : i < a + b ? 'b' : 'e'); });
+      else o = group(10, function (i) { return ce(i < a ? '' : 'e'); }) + group(b, function () { return ce('b'); });
+      return '<div class="dt hdt' + (v.e ? ' mof' + (v.sw ? ' sw' : '') : '') + '">' + o + '</div>';
     },
     rods: function (v) {
       if (v.b) {                                   // ひき算：とる分を点線にする。つぶが足りなければ、棒を1本 つぶ10個にしておく
@@ -23,7 +24,15 @@
       }
       return '<div class="rds">' + v.n.map(function (n, k) { return '<span class="rg2' + (k ? ' b' : '') + '">' + rep(Math.floor(n / 10), function () { return '<u></u>'; }) + (n % 10 ? '<span class="un">' + rep(n % 10, function () { return '<i></i>'; }) + '</span>' : '') + '</span>'; }).join('<b>＋</b>') + '</div>'; },
     rows: function (v) { var r = Math.ceil(v.n / v.w); return '<div class="rws" style="--w:' + v.w + ';--r:' + r + '">' + rep(r * v.w, function (i) { return cell(i >= v.n ? 'e' : Math.floor(i / v.w) % 2 ? 'b' : ''); }) + '</div>'; },
-    tape: function (v) { return '<div class="tpe"><div class="al"><span>' + esc(v.all) + '</span></div><div class="br">' + v.p.map(function (p, i) { return '<span class="' + (p[2] ? p[2] : /[□？]/.test(p[1]) ? 'q' : i % 2 ? 'b' : '') + (String(p[1]).length > 4 ? ' wd' : '') + '" style="flex:' + p[0] + ' 1 0">' + esc(p[1]) + '</span>'; }).join('') + '</div></div>'; },
+    // 文章題の物を、その数だけ（10こで1だん）。帯と同じ言葉の「？」を必ず付ける：k＝ nokori（うしろの x こが へった分）・awase（つなげて1つに）・chigai（1だんずつ そろえて、多い分を光らせる）
+    mo: function (v, KY) {
+      var L = v.l, one = function (r, f, a) { return rep(r.n, function (i) { var c = f(i); return '<span class="' + c + (((a || 0) + i) % 10 === 5 ? ' g5' : '') + '">' + eimg(r.e, '') + '</span>'; }); }, na = function (r) { return '<b>' + (v.k === 'awase' ? eimg(r.e, 'tpi') : '') + KY(r.w) + ' <i class="zu' + r.c + '">' + r.n + '</i></b>'; }, m, M;
+      if (v.k === 'nokori') return '<div class="moe">' + na(L[0]) + '<div class="mor">' + one(L[0], function (i) { return i < L[0].n - L[0].x ? 'mq' : 'x'; }) + '</div><div class="mot2"><u class="q">？ のこり</u><u class="x">へった <i class="zu2">' + L[0].x + '</i></u></div></div>';
+      if (v.k === 'awase') return '<div class="moe"><div class="mot2">' + L.map(na).join('') + '</div><div class="mor waku"><u class="q">？ ぜんぶ</u>' + one(L[0], function () { return 'z' + L[0].c; }) + one(L[1], function () { return 'z' + L[1].c; }, L[0].n) + '</div></div>';
+      m = Math.min(L[0].n, L[1].n); M = Math.max(L[0].n, L[1].n);
+      return '<div class="moe kura">' + L.map(function (r) { return na(r) + '<div class="mor">' + one(r, function (i) { return i < m ? 'z' + r.c : 'mq'; }) + rep(M - r.n, function (i) { return '<span class="ak' + ((r.n + i) % 10 === 5 ? ' g5' : '') + '"></span>'; }) + '</div>'; }).join('') + '<div class="mot2"><u class="q">？ ちがい</u></div></div>';
+    },
+    tape: function (v) { return '<div class="tpe"><div class="al"><span>' + (v.e && v.e.length < 2 ? eimg(v.e[0], 'tpi') : '') + (v.c1 ? esc(v.all).replace(/\d+/, '<i class="zu1">$&</i>') : esc(v.all)) + '</span></div><div class="br">' + v.p.map(function (p, i) { return '<span class="' + (p[2] ? p[2] : /[□？]/.test(p[1]) ? 'q' : i % 2 ? 'b' : '') + (String(p[1]).length > 4 ? ' wd' : '') + '" style="flex:' + p[0] + ' 1 0">' + (v.e && v.e.length > 1 ? '<em>' + eimg(v.e[i], 'tpi') + esc(p[1]) + '</em>' : esc(p[1])) + '</span>'; }).join('') + '</div></div>'; },
     // 百の板・十のぼう・一のつぶ。x＝とる分（点線）、k＝上の位から かえた分（つぶ・ぼう。黄色いわくで囲む）、b＝2つ目の数の色
     blk: function (v) {
       var step = function (n) { return n < 4 ? 10.6 : n < 6 ? 6 : 3.6; }, ita = function (o) { return o.n[2] ? 10 + (o.n[2] - 1) * step(o.n[2]) + 1 : 0; }, ato = function (o) { return o.n[1] * 1.45 + (o.n[0] ? 3.6 : 0) + (o.k ? 2.6 : 0) + (o.b ? 3 : 0); }, w = Math.max.apply(null, v.l.map(function (o) { return ita(o) + ato(o); })), w2 = v.l.length < 2 && w > 32 && ita(v.l[0]) ? Math.max(ita(v.l[0]), ato(v.l[0])) : 0;   // w2＝細い画面で、板を1だん目、ぼうと つぶを2だん目にする時の幅
@@ -45,7 +54,7 @@
     // しるしを数える：数える物だけ色を付け、5こごとに改行
     ten: function (v) { var k = 0; return '<div class="ten">' + v.s.split('').map(function (c) { var on = c === v.c; if (on) k++; return '<i class="' + (on ? 'on' : '') + '">' + c + '</i>' + (on && k % 5 === 0 ? '<br>' : ''); }).join('') + '</div>'; },
     narabi: function (v, KY) { return '<div class="nrb">' + v.l.map(function (z) { return PIC[z.t](z, KY); }).join('') + '</div>'; },
-    tape2: function (v) { if (v.q) return '<div class="tpe">' + v.p.map(function (p, i) { return '<div class="br"><span class="' + (i ? 'b' : '') + '" style="flex:' + p[0] + ' 1 0">' + esc(p[1]) + '</span>' + (i ? '<span class="q" style="flex:' + (v.p[0][0] - p[0]) + ' 1 0">' + esc(v.q) + '</span>' : '') + '</div>'; }).join('') + '</div>'; var m = Math.max(v.p[0][0], v.p[1][0]); return '<div class="tpe">' + v.p.map(function (p, i) { return '<div class="br" style="width:' + p[0] / m * 100 + '%"><span class="' + (i ? 'b' : '') + '" style="flex:1">' + esc(p[1]) + '</span></div>'; }).join('') + '</div>'; },
+    tape2: function (v, KY) { if (v.q && v.p[0][2]) { var L = Math.max(v.p[0][0], v.p[1][0]); return '<div class="tpe mot">' + v.p.map(function (p, i) { return '<div class="mon">' + eimg(p[2], 'tpi') + KY(p[3]) + '</div><div class="br"><span class="' + (p[0] < L ? 'b' : '') + '" style="flex:' + p[0] + ' 1 0">' + p[0] + '</span>' + (p[0] < L ? '<span class="q" style="flex:' + (L - p[0]) + ' 1 0">' + esc(v.q) + '</span>' : '') + '</div>'; }).join('') + '</div>'; } if (v.q) return '<div class="tpe">' + v.p.map(function (p, i) { return '<div class="br"><span class="' + (i ? 'b' : '') + '" style="flex:' + p[0] + ' 1 0">' + esc(p[1]) + '</span>' + (i ? '<span class="q" style="flex:' + (v.p[0][0] - p[0]) + ' 1 0">' + esc(v.q) + '</span>' : '') + '</div>'; }).join('') + '</div>'; var m = Math.max(v.p[0][0], v.p[1][0]); return '<div class="tpe">' + v.p.map(function (p, i) { return '<div class="br" style="width:' + p[0] / m * 100 + '%"><span class="' + (i ? 'b' : '') + '" style="flex:1">' + esc(p[1]) + '</span></div>'; }).join('') + '</div>'; },
     calc: function (v) { var n = Math.max(v.a.length, v.b.length), row = function (t, s) { t = ('      ' + t).slice(-n); return '<tr><th>' + s + '</th>' + t.split('').map(function (c, i) { return '<td class="' + (v.hot && i === n - 1 ? 'hot' : '') + '">' + (c === ' ' ? '' : c) + '</td>'; }).join('') + '</tr>'; }; return '<table class="hcl">' + row(v.a, '') + row(v.b, v.s) + '</table>'; },
     mark: function (v) { return '<div class="mrk">' + esc(v.pre || '') + '<b>' + esc(v.hot) + '</b>' + esc(v.post || '') + '</div>'; },
     digits: function (v) { return '<div class="dgs">' + v.d.map(function (d, i) { return '<b class="' + (v.hot[i] ? 'hot' : '') + '">' + d + '</b>'; }).join('') + '</div>'; },
