@@ -69,7 +69,7 @@
   function home(o) {
     return load(o).then(function () {
       var st = o.st || {}, op = o.open || [1, 2, 3, 4, 5, 6, 7, 8, 9], nx = op.filter(function (n) { return !st[n]; })[0], h = '', n;
-      for (n = 1; n < 10; n++) h += '<button data-d="' + n + '"' + (op.indexOf(n) < 0 ? ' disabled' : '') + (n === nx ? ' class="on"' : '') + '><img alt="" src="' + url(o, 'img/' + (st[n] ? 'maki' : 'maki0') + '.webp') + '">' + n + 'のだん<small>' + (op.indexOf(n) < 0 ? 'じゅんび中' : st[n] ? '「' + KU.waza[n - 1] + '」' : (o.half || {})[n] ? 'つづきから' : 'ねむっている') + '</small>' + ((o.obi || {})[n] ? '<img class="oi" alt="おび" src="' + url(o, 'img/obi.webp') + '">' : '') + '</button>';
+      for (n = 1; n < 10; n++) h += '<button data-d="' + n + '"' + (op.indexOf(n) < 0 ? ' disabled' : '') + (n === nx ? ' class="on"' : '') + '><img alt="" src="' + url(o, 'img/' + (st[n] ? 'maki' : 'maki0') + '.webp') + '">' + n + 'のだん<small>' + (op.indexOf(n) < 0 ? 'じゅんび中' : st[n] ? KU.waza[n - 1] : (o.half || {})[n] ? 'つづきから' : 'ねむっている') + '</small>' + ((o.obi || {})[n] ? '<img class="oi" alt="おび" src="' + url(o, 'img/obi.webp') + '">' : '') + '</button>';
       var W = frame(o, '<div class="djtp"><button data-x>🚪 もどる</button><button data-a class="dn' + (o.setu ? '' : ' djlit') + '"><i>？</i>どんな どうじょう？</button></div><div class="hm0"><h1>九つの まきもの</h1><p>' + text('home') + '</p><div class="sh">' + h + '</div></div>'), V = voice(o); V.say('home');
       return new Promise(function (ok) { W.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b || b.disabled) return; V.end(); if (o.sound) o.sound('tap'); W.remove(); ok('a' in b.dataset ? 'a' : +b.dataset.d || 0); }); });
     });
