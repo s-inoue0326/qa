@@ -2001,7 +2001,7 @@
         if (!KZ || KZ.kiku !== 'zenbu' || o.sub !== 'pk') return; var b = kzHi(); b.o = right ? 1 : 0; if (b.k.indexOf(x.k) >= 0) return save();
         b.k.push(x.k); if (!right || !(r.ezu || r.hint || b.m.indexOf(x.k) >= 0 || r.help)) b.n = Kakezu.susumu(b.n, right); save();
       }
-      function soroe() { var b = KZ && o.sub === 'pk' && !C.gk.of(s, x.k.split(':')[0]) && Kakezu.bun(x, KZ, Kakezu.dan(kzN())); if (b) { x = Object.assign({}, x, { q: b }); KZ = Kakezu.of(x); } KME = !KZ || o.sub !== 'pk' || C.gk.of(s, x.k.split(':')[0]) || Kakezu.dan(kzN()) > 1 ? 0 : b && KZ.kiku === 'zenbu' && KZ.mono && Kakezu.dan(kzN()) === 0 ? 1 : 2; }
+      function soroe() { var b = KZ && o.sub === 'pk' && !C.gk.of(s, x.k.split(':')[0]) && Kakezu.bun(x, KZ, Kakezu.dan(kzN())); if (b) { x = Object.assign({}, x, { q: b }); KZ = Kakezu.of(x); } KME = !KZ || o.sub !== 'pk' || C.gk.of(s, x.k.split(':')[0]) || Kakezu.dan(kzN()) > 1 ? 0 : b && KZ.kiku === 'zenbu' && KZ.mono && Kakezu.dan(kzN()) === 0 ? 1 : Kakezu.miseruka(x, KZ) ? 2 : 0; }
       // 文を そろえた問題は、紙のプリントと同じ形で始める（kakekami.js）。KME：1＝絵が全部見えていて、□を3つ上から／2＝答えだけ入れる。絵は、数えられる大きさで はじめから全部見える（紙の形に できない文・「いくつ分」を聞く文も、ここ）／0＝もとの文だけ（絵はボタンの中）
       // 3つ目の□が はじめから合えば、その答えで正解。外れてから合った時は、まちがいを1回残してから正解。1・2つ目で外れた時は、正解でも次の段へ数えない（絵を見た時と同じ）
       async function kzKami() {

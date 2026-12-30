@@ -103,10 +103,17 @@
   // dan 0＝1つ分が先・いちご、1＝いくつ分が先・もとの物、2＝もとの文。数・式・答えは同じ。作った文を もう一度読んで、同じ数にならなければ もとのまま
   function dan(n) { return n >= 8 ? 2 : n >= 4 ? 1 : 0; }
   function susumu(n, good) { n = Math.min(n || 0, 8); return good ? Math.min(n + 1, 8) : Math.max(0, n - 2); }   // ヒント無しで合えば1つ進み、まちがえたら2つもどる
-  // 「ふくろが 2つ」「2つの ふくろ」のように、入れ物の数が 文にあって、まとまりの数と同じ時だけ（「1つの はこに 2人が 6こと 6こ」は、箱の数が まとまりの数でない）
-  function kazuAru(q, kz) {
+  // 文に書いてある、入れ物の数（「ふくろが 2つ」「2つの ふくろ」）
+  function irekazu(q, kz) {
     var w = ire(kz)[2].replace(/^お/, ''), s = q.replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 65248); }).replace(/\s/g, '').replace(/箱/g, 'はこ').replace(/皿/g, 'さら').replace(/袋/g, 'ふくろ'), C = '(?:つ|まい|枚|はこ|さら|ふくろ)', l = [], m, r = new RegExp(w + '(?:が|は)?(\\d+)' + C + '|(\\d+)' + C + '(?:の)?お?' + w, 'g');
-    while ((m = r.exec(s))) l.push(+(m[1] || m[2])); return l.length > 0 && l.every(function (n) { return n === kz.ikutsu; });
+    while ((m = r.exec(s))) l.push(+(m[1] || m[2])); return { s: s, l: l, aru: new RegExp('(^|\\D)' + kz.ikutsu + C).test(s) };
+  }
+  // 言葉を書き足すのは、入れ物の数が 文にあって、まとまりの数と同じ時だけ（「1つの はこに 2人が 6こと 6こ」は、箱の数が まとまりの数でない）
+  function kazuAru(q, kz) { var k = irekazu(q, kz); return k.l.length > 0 && k.l.every(function (n) { return n === kz.ikutsu; }); }
+  // はじめから絵を見せてよいか：入れ物の数が 文にあって、まとまりの数と同じ時。入れ物の数を聞く問題だけは、数が書いてなくてもよい（人が出てくる文・「1つの はこ」だけの文は出さない）
+  function miseruka(q, kz) {
+    var k = irekazu(q, kz); if (k.l.some(function (n) { return n !== 1 && n !== kz.ikutsu; })) return false; if (k.l.indexOf(kz.ikutsu) >= 0 || k.aru) return true;
+    return kz.kiku === 'ikutsu' && !/人|ひとり|ふたり/.test(k.s) && (k.l.indexOf(1) < 0 || /ずつ/.test(k.s));
   }
   function bun(x, kz, d) {
     var i = ire(kz), u = kz.tani, sr = i[1] === 'sara', M = kz.mono, q, z; if (d < 2 && kz.kiku !== 'zenbu' && kazuAru(plain(x.q || ''), kz) && /[つい枚]分/.test(plain(x.q || ''))) {   // 「いくつ分」「1つ分」を聞く文は、物の言い方をそばに足す
@@ -255,6 +262,6 @@
     document.head.appendChild(s);
   }
   var K = { e: true,   // e＝文から読んだ物の絵（いちご など）を使うか。はっきり1つに決まる文（pick）だけ。ほかはブロック
-    of: of, html: html, fig: fig, miss: miss, open: open, color: color, css: css, katachi: e1, src: src, na: mn, bun: bun, dan: dan, susumu: susumu };
+    of: of, html: html, fig: fig, miss: miss, open: open, color: color, css: css, katachi: e1, src: src, na: mn, miseruka: function (x, kz) { return miseruka(plain(x.q || ''), kz); }, bun: bun, dan: dan, susumu: susumu };
   if (typeof module !== 'undefined' && module.exports) module.exports = K; else root.Kakezu = K;
 })(typeof window !== 'undefined' ? window : this);
