@@ -205,7 +205,7 @@
       map: function (c) { mx = c.getContext('2d'); }, pause: function () { pause(); }, menu: function () { clear(); menu(); }, quiet: function () { hud(false); engine(false); bgm('town'); el.classList.add('rc-gp'); },
       note: function (x, sec) { if (paid) { paid = false; log = []; } U.ans++; since = 0; if (missed(x.q, x.again)) x.w = 1; log.push(x); if (opt.onAnswer) try { opt.onAnswer(x.q, x.ok && !x.again && !x.w, { again: x.again, ok: x.ok, w: x.w, pick: x.pick, sec: sec }); } catch (e) {} },
       // 記録とコインは、1人目が「いつもの」問題で答えた分だけ（l が無ければ何もしない）
-      paid: function (l) { kiroku('goal'); mode = 'end'; release(); engine(false); bgm('win'); if (!l) return ''; var r = tally(g.result(), l), t = ''; if (opt.onResult) try { t = opt.onResult(r); } catch (e) {} return t; } };
+      paid: function (l, muryo) { kiroku('goal'); mode = 'end'; release(); engine(false); bgm('win'); if (!l) return ''; var r = tally(g.result(), l), t = ''; r.free = !!muryo; if (opt.onResult) try { t = opt.onResult(r); } catch (e) {} return t; } };
     function versus(b) { b.disabled = true; vsParts().then(function () { if (dead || mode !== 'menu') return; intro('vs', function () { vs = vs || root.RaceVs.make(api2); vs.open(); }, many); }).catch(function (e) { if (root.console) console.error(e); b.disabled = false; b.textContent = '読みこめなかった'; }); }
     function go() { if (vs && vs.on) vs.ready(); else start(); }
     function cast() { if (cup) return cup.ids; var l = ['unicorn', 'phoenix', 'ghost', 'grass', 'ice', 'metal', 'water'], i, j, x; for (i = l.length - 1; i > 0; i--) { j = Math.floor(Math.random() * (i + 1)); x = l[i]; l[i] = l[j]; l[j] = x; } l = l.filter(function (n) { return n !== S.who && !(vs && vs.on && n === vs.peer); }); return [S.who].concat(l.slice(0, 5)); }
@@ -335,13 +335,13 @@
     // 続きが無いとき（結果が出たあと、2台の対戦）は null
     function snap() {
       if (dead || paid && !(cup && cup.i < 2) || vs && vs.on || pt && pt.on || mode === 'link') return null; if (from) return JSON.parse(JSON.stringify(from)); var m = mode === 'pause' || back ? 'race' : mode, go = m === 'count' || m === 'race' || m === 'goal', a = m === 'ask' || go;
-      return JSON.parse(JSON.stringify({ S: S, want: want, cup: cup, at: now ? now.at : log.filter(function (x) { return !x.again; }).length, log: a ? log : [], q: m === 'ask' && now ? now.q : null, again: m === 'ask' && now && now.again || false, w: m === 'ask' && now && now.w ? 1 : 0, ask: m === 'ask', go: go }));
+      return JSON.parse(JSON.stringify({ S: S, want: want, cup: cup, at: now ? now.at : log.filter(function (x) { return !x.again; }).length, log: a ? log : [], q: m === 'ask' && now ? now.q : null, again: m === 'ask' && now && now.again || false, w: m === 'ask' && now && now.w ? 1 : 0, ask: m === 'ask', go: go, free: freeOn }));
     }
     // from から始める。走っていた途中なら、同じ門の光で スタート地点から（いきなり始まらないように、ボタンを1つはさむ）
     function resumeFrom(f) {
       var F0 = f.S || {}; if (COURSES.some(function (c) { return c[0] === F0.course; })) S.course = F0.course; if (LEVELS[F0.level]) S.level = F0.level; if (F0.assist in [0, 1, 2]) S.assist = +F0.assist; if (F0.auto != null) S.auto = +F0.auto; want = f.want && cupOf(f.want) ? f.want : null; if (f.cup && want === f.cup.id && Array.isArray(f.cup.ids) && f.cup.pts && f.cup.log) { cup = f.cup; if (okWho(cup.ids[0])) S.who = cup.ids[0]; } if (FORM.some(function (x) { return x[0] === F0.form; })) S.form = F0.form; var l = (f.log || []).filter(function (x) { return x && x.q && x.q.c && x.at >= 0 && x.at < ASKS; });
       if (cup && !f.ask && !f.go) return cupNext(); if (!f.ask && !f.go) return menu(); engine(false); hud(false); prepare(); if (!f.go) { var K1 = kept(); if (K1) return ask(K1.log, K1.now); return ask(l, f.q && f.q.c && f.at < ASKS ? { q: f.q, at: f.at, again: f.again || false, w: f.w } : null); }   // store のほうが新しい（snap は2秒おきに取る物なので、最後の答えが入っていないことがある）
-      mode = 'ask'; now = null; log = l; lit = l.length ? [] : null; l.forEach(function (x) { lit[x.at] = x.ok; }); want1 = share(l); var o = ov('<div class="rc-pn rc-ask"><h2>続《つづ》きから</h2><p class="rc-hint">スタートから走《はし》るよ</p><div class="rc-c"><button class="go">レースへ</button></div></div>', 'mid ask', function () { away(o, function () {}); }); back = true; o.querySelector('.go').onclick = function () { back = false; start(); };
+      mode = 'ask'; now = null; log = l; lit = l.length ? [] : null; l.forEach(function (x) { lit[x.at] = x.ok; }); if (f.free) { freeOn = true; lit = [true, true, true, true]; } want1 = share(l); var o = ov('<div class="rc-pn rc-ask"><h2>続《つづ》きから</h2><p class="rc-hint">スタートから走《はし》るよ</p><div class="rc-c"><button class="go">レースへ</button></div></div>', 'mid ask', function () { away(o, function () {}); }); back = true; o.querySelector('.go').onclick = function () { back = false; start(); };
     }
     var back = false;
     var ready = null, seen = '';
@@ -441,7 +441,7 @@
     function place() { draw(); msg(g.me.rank + '位《い》でゴール！', 'ok top', 2); }
     // 対戦：相手がゴールするまで待つ（長くても40秒）
     function waitPeer() { var o = null, n = 0; (function see() { var on = vs.on; if (!on || g.karts[1].done || ++n > 80) return result(); if (!o) { o = ov('<div class="rc-pn rc-ask"><h2>' + g.me.rank + '位《い》でゴール！</h2><p class="rc-hint">相手《あいて》がゴールするのを待《ま》っているところ…</p><div class="rc-c"><button data-no>対戦《たいせん》をやめる</button></div></div>'); vs.stop(o.querySelector('[data-no]')); } o.querySelector('h2').innerHTML = F(g.me.rank + '位《い》でゴール！'); later(see, 500); })(); }
-    function tally(r, l) { r.log = l; r.right = l.filter(function (x) { return x.ok && !x.again && !x.w; }).length; r.total = l.filter(function (x) { return !x.again; }).length; r.course = S.course; r.level = S.level; paid = true; done.push(r); return r; }
+    function tally(r, l) { r.log = l; r.right = l.filter(function (x) { return x.ok && !x.again && !x.w; }).length; r.total = l.filter(function (x) { return !x.again; }).length; r.course = S.course; r.level = S.level; r.free = freeOn; paid = true; done.push(r); return r; }
     // ---- 自分の記録とゴースト：1人のレースだけ。前の自分が、すけた車で いっしょに走る ----
     // 覚えるのは呼ぶ側： opt.store = { get: function (コース) { return 前に set した物 }, set: function (コース, { t: 秒, w: キャラ, p: 走った道 }) {} }。無ければ このページを開いている間だけ
     // p：0.25秒ごとに 進んだ長さと 横の位置（どちらも 0.1m 単位）を、36進数2文字ずつ

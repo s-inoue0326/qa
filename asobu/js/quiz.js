@@ -274,6 +274,6 @@
   }
   // 絵を作った後と、まちがえた時の一言。「1つ分」「いくつ分」とは言わず、物で言う
   function kzNote(z, miss) { var P = z.hitotsu, G = z.ikutsu, k = P + z.tani + 'ずつ、' + (z.ireru === 'さら' ? 'おさら' : z.ireru || 'まとまり') + 'が ' + G + (z.kazoe || 'つ') + '。'; return k + (miss ? P + 'を ' + G + '回《かい》 たすよ。' : 'ぜんぶで いくつかな？'); }
-  var Q = { kaite: kaite, kzNote: kzNote, vary: vary, form: form, many: many, dochi: dochi, formK: formK, kaku: kaku, typed: typed, same: same, pick: pick, kura: kura, ichi: ichi, han: han, MAX: SETS.length, more: more, similar: similar, kind: kind, shuffle: shuffle, again: again, make: function (lv, r) { var x = SETS[Math.max(1, Math.min(SETS.length, lv)) - 1](r); x.c = shuffle(x.c, r); return x; } };
+  var Q = { hizuke: hizuke, kaite: kaite, kzNote: kzNote, vary: vary, form: form, many: many, dochi: dochi, formK: formK, kaku: kaku, typed: typed, same: same, pick: pick, kura: kura, ichi: ichi, han: han, MAX: SETS.length, more: more, similar: similar, kind: kind, shuffle: shuffle, again: again, make: function (lv, r) { var x = SETS[Math.max(1, Math.min(SETS.length, lv)) - 1](r); x.c = shuffle(x.c, r); return x; } };
   if (typeof module !== 'undefined') module.exports = Q; else root.Quiz = Q;
 })(this);
