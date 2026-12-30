@@ -13,8 +13,8 @@
   var Tsukau = { GAP: 5, SEC: 10, REST: 3 };
   // t＝小学生の文、k＝小さい子の文（かな）、y＝声、ok＝できた時の文（[文, かな]。無ければ出さない）、hold＝押したままの指
   Tsukau.WHAT = {
-    run: { t: '押したまま 歩くと 速い！', k: 'おしたまま あるくと はやい！', y: 'ここを おしたまま あるくと、はやく はしれるよ。', ok: ['速い！', 'はやい！'], hold: 1 },
-    eat: { t: 'おなかが すいた！ ごはんを あげよう', k: 'おなかが すいた！ ごはんを あげよう', y: 'おなかが すいたみたい。ここを おして、ごはんを あげよう。', y1: 'おなかが すいたみたい。おにぎりを 1つ もらったよ。ここを おして、あげてみよう。' },
+    run: { t: '押したまま/歩くと 速い！', k: 'おしたまま/あるくと はやい！', y: 'ここを おしたまま あるくと、はやく はしれるよ。', ok: ['速い！', 'はやい！'], hold: 1 },
+    eat: { t: 'おなかが すいた！/ごはんを あげよう', k: 'おなかが すいた！/ごはんを あげよう', y: 'おなかが すいたみたい。ここを おして、ごはんを あげよう。', y1: 'おなかが すいたみたい。おにぎりを 1つ もらったよ。ここを おして、あげてみよう。' },
     eat2: { y: 'これを おすと、たべるよ。' }
   };
   function plus(day, n) { return new Date(Date.parse(day + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10); }
@@ -25,18 +25,19 @@
   root.Tsukau = Tsukau; if (typeof module !== 'undefined') module.exports = Tsukau; if (!root.document) return;
 
   var css = document.createElement('style'); css.textContent = '.tk-on{box-shadow:0 0 0 4px #fff,0 0 0 9px #ff5b86!important;animation:tk-p .8s ease-in-out infinite alternate;z-index:6}@keyframes tk-p{to{box-shadow:0 0 0 4px #fff,0 0 0 17px rgba(255,91,134,.55)}}'
-    + '.tk-h{position:absolute;left:50%;top:58%;font-size:44px!important;line-height:1;font-style:normal!important;pointer-events:none;z-index:7;filter:drop-shadow(0 2px 2px rgba(0,0,0,.45));animation:tk-t 1s ease-in-out infinite}.tk-h.hold{animation-name:tk-o;animation-duration:2.4s}@keyframes tk-t{0%,100%{transform:translate(8px,14px)}45%,60%{transform:none}}@keyframes tk-o{0%,100%{transform:translate(8px,16px)}18%,82%{transform:scale(.92)}}'
+    + '.tk-h{position:absolute;left:66%;top:76%;width:46px;line-height:0;pointer-events:none;z-index:7;filter:drop-shadow(0 2px 2px rgba(0,0,0,.45));animation:tk-t 1s ease-in-out infinite}.tk-h svg{width:100%;height:auto;display:block}.abxy .tk-h{left:-42px;top:16%;animation-name:tk-l}.abxy .tk-h svg{transform:rotate(90deg)}@keyframes tk-l{0%,100%{transform:translate(-14px,0)}45%,60%{transform:none}}.abxy .tk-h.hold{animation-name:tk-o;animation-duration:2.4s}.tk-pd:not(.on) span{color:#ff5b86!important;animation:tk-a .5s ease-in-out infinite alternate}.tk-pd:not(.on) .knob{animation:tk-k 2.4s ease-in-out infinite}@keyframes tk-a{to{opacity:.45}}@keyframes tk-k{0%,12%,100%{transform:none}30%,88%{transform:translate(38%,0)}}.tk-b s{text-decoration:none;display:inline-block}@keyframes tk-t{0%,100%{transform:translate(8px,14px)}45%,60%{transform:none}}@keyframes tk-o{0%,100%{transform:translate(-16px,0)}18%,82%{transform:scale(.94)}}'
     + '.tk-b{position:absolute;right:12px;z-index:5;max-width:min(300px,62vw);background:#fffaf0;color:#2b2340;border:3px solid #ff5b86;border-radius:16px;padding:8px 14px;font-size:20px;font-weight:800;line-height:1.5;word-break:keep-all;pointer-events:none;display:flex;align-items:center;gap:8px}.tk-b img{width:46px;height:46px;object-fit:contain;flex:none}.tk-b img.fl{transform:scaleX(-1)}.tk-b.ok{border-color:#2fae5a;font-size:26px}'
-    + '.msi .tk-h{left:66%;top:74%}@media(max-width:480px){.tk-b{font-size:17px;padding:5px 10px;max-width:58vw}.tk-b img{width:36px;height:36px}}@media(max-height:480px){.tk-b{font-size:16px;padding:4px 10px;max-width:46vw}.tk-b img{width:34px;height:34px}}.tk-s .tk-on,.tk-s .tk-h{animation:none}.tk-s .tk-h{transform:none}';
+    + '.msi .tk-h{left:78%;top:84%}@media(max-width:480px){.tk-b{font-size:17px;padding:5px 10px;max-width:58vw}.tk-b img{width:36px;height:36px}}@media(max-height:480px){.tk-b{font-size:16px;padding:4px 10px;max-width:46vw}.tk-b img{width:34px;height:34px}}.tk-s .tk-on,.tk-s .tk-h,.tk-s .tk-pd span,.tk-s .tk-pd .knob{animation:none!important}.tk-s .tk-h{transform:none}';
   document.head.appendChild(css);
 
   // E＝{ s(), day(), save(), el, box() ふきだしを置く箱, pal() 仲間の絵 { src, flip }, still() 動きを止める設定か, free(出している間か) ほかの話や問題が出ていないか, play(音) }
+  var HAND = '<svg viewBox="0 0 52 66"><path d="M17 34V9a5 5 0 0 1 10 0v17l12 3c4 1 6 4 5 8l-3 13c-1 4-4 6-8 6H22c-3 0-5-1-7-4L5 38c-2-4 3-8 7-5z" fill="#fff" stroke="#2b2340" stroke-width="3.4" stroke-linejoin="round"/></svg>';   // 指の絵はレース（race.js の FG）と同じ形
   Tsukau.make = function (E) {
     var M = {}, now = null, last = -1e12, held = false, run = 0, walk = 0, stepAt = 0;
     function say(t) { var Y = root.Yomi; if (Y && Y.auto) Y.say(t); }
-    function off() { if (!now) return; clearTimeout(now.t); now.b.classList.remove('tk-on'); now.h.remove(); if (now.p) now.p.remove(); now = null; document.documentElement.classList.remove('tk-s'); }
-    function lit(id, b, w) { now = { id: id, b: b, h: E.el('<i class="tk-h noruby' + (w.hold ? ' hold' : '') + '" aria-hidden="true">👆</i>') }; if (getComputedStyle(b).position === 'static') b.style.position = 'relative'; b.classList.add('tk-on'); b.appendChild(now.h); document.documentElement.classList.toggle('tk-s', !!E.still()); }
-    function bub(t, ok) { var a = E.pal(), p = E.el('<div class="tk-b novb' + (ok ? ' ok' : '') + '">' + (a ? '<img src="' + a.src + '" alt=""' + (a.flip ? ' class="fl"' : '') + '>' : '') + '<span>' + t + '</span></div>'), x = E.box(), q = document.querySelector('.abxy'); x.appendChild(p); var X0 = x.getBoundingClientRect(), Q = q && q.getBoundingClientRect(), low = innerHeight <= 480; p.style.bottom = (Q && !low ? X0.bottom - Q.top + 14 : 12) + 'px'; if (Q && low) p.style.right = X0.right - Q.left + 10 + 'px'; /* 低い横向きの画面では、主人公にかからないように、ボタンの左の下へ */ return p; }
+    function off() { if (!now) return; clearTimeout(now.t); now.b.classList.remove('tk-on'); now.h.remove(); if (now.d) now.d.classList.remove('tk-pd'); if (now.p) now.p.remove(); now = null; document.documentElement.classList.remove('tk-s'); }
+    function lit(id, b, w) { now = { id: id, b: b, h: E.el('<i class="tk-h noruby' + (w.hold ? ' hold' : '') + '" aria-hidden="true">' + HAND + '</i>') }; if (getComputedStyle(b).position === 'static') b.style.position = 'relative'; b.classList.add('tk-on'); b.appendChild(now.h); if (w.hold && (now.d = document.querySelector('.pad'))) now.d.classList.add('tk-pd'); document.documentElement.classList.toggle('tk-s', !!E.still()); }
+    function bub(t, ok) { var a = E.pal(), p = E.el('<div class="tk-b novb' + (ok ? ' ok' : '') + '">' + (a ? '<img src="' + a.src + '" alt=""' + (a.flip ? ' class="fl"' : '') + '>' : '') + '<span>' + t.split('/').map(function (q) { return '<s>' + q + '</s>'; }).join(' ') + '</span></div>'), x = E.box(), q = document.querySelector('.abxy'); x.appendChild(p); var X0 = x.getBoundingClientRect(), Q = q && q.getBoundingClientRect(), low = innerHeight <= 480; p.style.bottom = (Q && !low ? X0.bottom - Q.top + 14 : 12) + 'px'; if (Q && low) p.style.right = X0.right - Q.left + 48 + 'px'; /* 低い横向きの画面では、主人公にかからないように、ボタンの左の下へ */ return p; }
     M.on = function (id) { return !!now && (!id || now.id === id); };
     M.off = off;
     M.due = function (id) { return Tsukau.due(E.s(), id, E.day()); };
@@ -50,7 +51,7 @@
     M.point = function (id, b) { var w = Tsukau.WHAT[id]; if (!b) return; off(); lit(id, b, w); setTimeout(function () { if (now && now.b === b) say(w.y); }, 700); };
     // 使えた。教えている最中なら、できたことを短く知らせる
     M.use = function (id) {
-      var by = M.on(id), w = Tsukau.WHAT[id], first = Tsukau.used(E.s(), id, E.day(), by || (E.s().tk[id] || {}).d === E.day()) === 1; if (by) { off(); if (w.ok) { var p = bub(w.ok[E.s().small ? 1 : 0], true); setTimeout(function () { p.remove(); }, 1600); E.play('get'); say(w.ok[1]); } } if (first) E.save(); return first;
+      var by = M.on(id), w = Tsukau.WHAT[id], first = Tsukau.used(E.s(), id, E.day(), by || (E.s().tk[id] || {}).d === E.day()) === 1; if (by) { off(); if (w.ok) { var p = bub(w.ok[E.s().small ? 1 : 0], true); setTimeout(function () { p.remove(); }, 1600); E.play('get'); say(w.ok[1]); } } if (id === 'eat' && M.on('eat2')) off(); if (first) E.save(); return first;
     };
     // ---- 走る：10歩つづけて ふつうに歩いた時に教える。押したまま4歩で「使えた」
     M.held = function (v) { held = v; run = 0; };

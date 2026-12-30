@@ -15,8 +15,8 @@
     var M = {}, m = Object.assign({}, E.get()), on = false, st = '', shown = 0, dir = 0, t = 0, rest = 3, tried = false, told = {};
     function keep() { E.set(Object.assign({}, m)); }
     function put(k, h, say) {
-      var H = E.hud(); if (!H) return; var p = H.querySelector('.rc-dl'); if (st === k) return; st = k; H.classList.remove('dl1', 'dl2', 'dl3', 'dl9', 'dll', 'dlr'); if (k) H.classList.add(k, dir > 0 ? 'dll' : 'dlr');
-      if (!h) { if (p) p.remove(); return; } if (!p) { p = document.createElement('div'); p.className = 'rc-dl rc-out'; p.setAttribute('role', 'status'); H.appendChild(p); } p.innerHTML = E.F(h); if (say && (told[k] = (told[k] || 0) + 1) <= 2) E.voice(say);
+      var H = E.hud(); if (!H) return; var p = H.querySelector('.rc-drt'); if (st === k) return; st = k; H.classList.remove('dl1', 'dl2', 'dl3', 'dl9', 'dll', 'dlr'); if (k) H.classList.add(k, dir > 0 ? 'dll' : 'dlr');
+      if (!h) { if (p) p.remove(); return; } if (!p) { p = document.createElement('div'); p.className = 'rc-drt rc-out'; p.setAttribute('role', 'status'); H.appendChild(p); } p.innerHTML = E.F(h); if (say && (told[k] = (told[k] || 0) + 1) <= 2) E.voice(say);
     }
     M.start = function () { on = D.due(m, day()); st = ''; shown = 0; rest = 3; tried = false; m.r = (m.r || 0) + 1; keep(); };
     M.end = function () { if (on && shown && !tried) { m.ig = (m.ig || 0) + 1; if (m.ig % 2 === 0) m.nx = day(D.REST); } keep(); on = false; put('', ''); };
