@@ -153,7 +153,8 @@
     if (!now) return; var B = document.documentElement.classList.contains('kkd') ? document.body.getBoundingClientRect() : { left: 0, top: 0, right: innerWidth, bottom: innerHeight }, sc = B.width ? B.width / document.body.offsetWidth : 1, b = box.getBoundingClientRect(), W = B.right, H = B.bottom, bar = [].reduce.call(document.querySelectorAll('.top,#end'), function (m, e) { var r = e.getBoundingClientRect(); return r.height && r.top - B.top < 40 ? Math.max(m, r.bottom) : m; }, B.top) + 6, g = 6, x0 = B.left + g;   // B＝見えている画面。kakudai.js が体ごと ずらしたり縮めたりしている時（kkd）は、その分をもどして置く
     var tl = !!document.querySelector('.arena') && !document.querySelector('.mi,.rc'), k = null;
     if (!M.o && (k = box.querySelector('.hd'))) { var h = k; if (!(k = h.querySelector('.mmk'))) { k = document.createElement('span'); k.className = 'mmk'; h.appendChild(k); } k = k.getBoundingClientRect(); if (!k.width) k = null; }
-    el.classList.toggle('mbar', !!k); if (k) { kotae(); fit(); kotae(); k = box.querySelector('.hd .mmk').getBoundingClientRect(); return seat([k.left, k.top, k.right, k.bottom], true); }
+    el.classList.toggle('mbar', !!k); if (k) { kotae(); fit(); kotae(); k = box.querySelector('.hd .mmk').getBoundingClientRect(); seat([k.left, k.top, k.right, k.bottom], true); return ride(); }
+    el.style.visibility = '';
     var L = [[x0, bar, W - g, b.top - g], [x0, bar, b.left - g, H - g], [b.right + g, bar, W - g, H - g], [x0, Math.max(bar, b.bottom + g), W - g, box.closest('.qd') && b.top - bar > 60 ? 0 : H - g]].map(function (r) { return { r: r, v: Math.max(0, r[2] - r[0]) * Math.max(0, r[3] - r[1]) * (r[2] - r[0] < 180 || r[3] - r[1] < 90 ? 0.01 : 1) }; }).sort(function (x, y) { return y.v - x.v; })[0].r;
     if (!M.o && !tl) { if (L[1] >= b.bottom) { L[3] = Math.min(L[3], b.bottom + g + 68 * sc); L[2] = Math.min(L[2], b.right); } else if (L[3] <= b.top) L[2] = Math.min(L[2], b.right); else { L[3] = Math.min(L[3], b.bottom); if (L[0] >= b.right) L[2] = Math.min(L[2], b.right + g + 130 * sc); } }   // 閉じている時の鉛筆は、問題の箱のすぐそばに（画面のすみでは気づかない）
     document.documentElement.classList.toggle('mm-2', [].every.call(box.querySelectorAll('.g4.g3 button'), function (x) { return text(x).length < 7; }));   // 短い答えは、横向きの帯の中で2つずつ並べる（4択でも下が切れない）
@@ -162,6 +163,12 @@
     function seat(L, k) {
       el.style.left = (L[0] - B.left) / sc + 'px'; el.style.top = (L[1] - B.top) / sc + 'px'; el.style.width = (L[2] - L[0]) / sc + 'px'; el.style.height = Math.max(k ? 0 : 62, (L[3] - L[1]) / sc) + 'px'; el.classList.toggle('tl', tl); el.classList.toggle('nr', L[2] - L[0] < 290); el.classList.toggle('see', !!document.querySelector('.snf:not(.no)')); size(); if (root.Sasoi) Sasoi.look(el, M, box); if (root.MemoYubi) MemoYubi.look(el, M);   // 使い方のさそい（memo_sasoi.js）と、2本指の見本（memo_yubi.js）
     }
+  }
+  // 問題の箱が中で動いた時（小さい画面の扉など）：閉じたボタンも、1行目といっしょに動く。1行目が箱の外へ出たら見せない
+  function ride() {
+    var k = now && !M.o && el.classList.contains('mbar') && box.querySelector('.hd .mmk'), b, c, p, sc; if (!k) { if (el) el.style.visibility = ''; return; }
+    b = k.getBoundingClientRect(); c = el.getBoundingClientRect(); sc = document.documentElement.classList.contains('kkd') ? document.body.getBoundingClientRect().width / document.body.offsetWidth || 1 : 1; el.style.left = parseFloat(el.style.left) + (b.left - c.left) / sc + 'px'; el.style.top = parseFloat(el.style.top) + (b.top - c.top) / sc + 'px';
+    for (p = k.parentNode; p && p !== document.body && !(p.scrollHeight - p.clientHeight > 1 && /auto|scroll|hidden/.test(getComputedStyle(p).overflowY)); p = p.parentNode); c = p && p !== document.body && p.getBoundingClientRect(); el.style.visibility = c && (b.top < c.top - b.height / 3 || b.bottom > c.bottom + b.height / 3) ? 'hidden' : '';
   }
   function text(e) { var c = e.cloneNode(true); [].forEach.call(c.querySelectorAll('rt,rp'), function (r) { r.remove(); }); return c.textContent.trim(); }
   function find() {
@@ -182,5 +189,5 @@
   }
   function soon() { if (!wait) { wait = true; requestAnimationFrame(look); } }
   var API = root.Memo = { keep: null, tint: function () { if (M) draw(); }, wrote: wrote, home: function () { go('h'); }, busy: function () { return !!(root.Yomi && Yomi.busy() || API.quiet && API.quiet()); }, sasou: function (t) { if (root.Sasoi && M) Sasoi.sasou(t); }, back: function (m) { held = m && m.k && m.l ? m : null; M = null; if (held) soon(); }, clear: function () { held = M = null; }, open: function (v) { if (!M || M.o === v) return; M.o = v; tool(false); open(); save(); }, get now() { return M; } };
-  document.addEventListener('DOMContentLoaded', function () { new MutationObserver(function (l) { if (!el || l.some(function (r) { return !el.contains(r.target); })) soon(); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-memo'] }); addEventListener('resize', function () { if (now) place(); else kotae(); }); new MutationObserver(function () { if (now) place(); }).observe(document.body, { attributes: true, attributeFilter: ['style'] }); });   // 体のずれ（kakudai.js）が変わった時も、置き直す
+  document.addEventListener('DOMContentLoaded', function () { new MutationObserver(function (l) { if (!el || l.some(function (r) { return !el.contains(r.target); })) soon(); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-memo'] }); document.addEventListener('scroll', function (e) { if (now && e.target.contains && e.target.contains(box)) ride(); }, true); addEventListener('resize', function () { if (now) place(); else kotae(); }); new MutationObserver(function () { if (now) place(); }).observe(document.body, { attributes: true, attributeFilter: ['style'] }); });   // 体のずれ（kakudai.js）が変わった時も、置き直す
 })(window);
