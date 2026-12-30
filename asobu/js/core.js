@@ -624,26 +624,27 @@
       if ((r.log || []).length || r.clear) { (j.l = j.l || []).unshift([day, n, mode, r.solo, r.help, r.clear ? 1 : 0]); j.l = j.l.slice(0, 40); }
       return o;
     };
-    // ---- 10の どうじょう（dojo/ju.js） ---- s.ju＝{ kai: 別の日に合格した数（2で のぼった）, d: 最後に合格した日, at: 途中の見え方, n: { d, c } その日の問題数, nx: 次に確かめる日, ck: 確かめに合格した数, g: { d, k } その日に経験値が付いた計算, ms: { d, a, b } くり下がりでまちがえた引き算, ask: 案内した日, mai: 'mai'|'miss'|'off'（おうちの方が選ぶ）, l: 記録, t: 筆算の助けの記録 }
+    // ---- 10の どうじょう（dojo/ju.js） ---- s.ju＝{ kai: 別の日に合格した数（2で のぼった）, d: 最後に合格した日, at: 途中の見え方, n: { d, c, ok } その日の問題数と「数だけ」でできた数, nx: 次に確かめる日, ck: 確かめに合格した数, g: { d, k } その日に経験値が付いた計算, ms: { d, a, b } くり下がりでまちがえた引き算, ask: 案内した日, mai: 'mai'|'miss'|'off'（おうちの方が選ぶ）, l: 記録, t: 筆算の助けの記録 }
     C.juOf = function (s) { return s.ju = s.ju || {}; };
     C.juMai = function (s) { return s.ju && s.ju.mai || (s.pack && R.ju.mai.indexOf(s.pack.g) >= 0 ? 'mai' : 'miss'); };
     // いま できる事。mode＝'check'（3問の確かめ）・'all'（いつもの分）・''（きょうは無い）、max＝きょう あと何問
-    C.juNow = function (s, day) { var j = s.ju || {}, left = R.ju.max - (j.n && j.n.d === day ? j.n.c : 0), kai = j.kai || 0; return { kai: kai, max: left, mode: left < 3 ? '' : j.nx && day >= j.nx ? 'check' : kai < 2 && j.d !== day ? 'all' : '' }; };
+    C.juNow = function (s, day) { var j = s.ju || {}, left = R.ju.max - (j.n && j.n.d === day ? j.n.c : 0), kai = j.kai || 0, ok = j.n && j.n.d === day && j.n.ok || []; return { kai: kai, max: left, dekita: ok, mode: j.nx && day >= j.nx ? left < 3 ? '' : 'check' : kai < 2 && j.d !== day && left >= Math.min(3, 5 - ok.length) ? 'all' : '' }; };
     // 引き算の式で、一の位をまちがえた時に覚えておく（くり下がりのある物だけ）。v＝入れた答え、a＝正しい答え。返すのは [上の数, 下の数] か null
     C.juMiss = function (s, q, v, a, day) { if (s.small) return null; var z = function (t) { return String(t == null ? '' : t).replace(/《[^》]*》/g, '').replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 65248); }).replace(/\s/g, ''); }, w = z(q), m = /^[^0-9]*(\d{2,3})[−－-](\d{1,3})(?:は|＝|=)?[□？?]?$/.exec(w) || /^(\d{2,3})から(\d{1,3})を(?:引|ひ)くと(?:いくつ|何)/.exec(w), x, y; if (!m || !/^\d+$/.test(z(v)) || +z(a) !== m[1] - m[2] || z(v) % 10 === z(a) % 10) return null; x = +m[1]; y = +m[2]; if (y > x || x % 10 >= y % 10) return null; C.juOf(s).ms = { d: day, a: x, b: y }; return [x, y]; };
-    // 戦いの後の案内。1日1回。きょうもう やった日・授業に誘った日は出さない（授業の案内も、これを出した日は出さない）
-    C.juAsk = function (s, day) { var j = s.ju || {}, M = C.juMai(s), n, k; if (s.small || M === 'off' || j.ask === day || j.n && j.n.d === day) return null; if (s.jg && s.jg.ask === day) return null; n = C.juNow(s, day); k = n.mode === 'check' ? 'due' : n.mode !== 'all' ? '' : M === 'mai' ? 'mai' : j.ms && j.ms.d === day ? 'miss' : ''; if (k) C.juOf(s).ask = day; return k || null; };
-    // 1回答えるごと。「数だけ」で、1人で、1回目にできた計算だけ。同じ計算は1日1回
-    C.juPay = function (s, e, day) { var j = C.juOf(s), o = { exp: 0, coin: 0 }; if (e.t !== 'ju' || e.lv !== 4 || !e.solo) return o; if (!j.g || j.g.d !== day) j.g = { d: day, k: {} }; if (j.g.k[e.n]) return o; j.g.k[e.n] = 1; o.exp = R.learn.exp; o.coin = R.ju.coin; T.gain(s.hero, o.exp); s.coin += o.coin; return o; };
-    // 1問終わるごと（きょうの問題数と、途中の見え方）
-    C.juSave = function (s, at, mode, day) { var j = C.juOf(s); if (!j.n || j.n.d !== day) j.n = { d: day, c: 0 }; j.n.c++; if (mode !== 'check') j.at = at; };
-    // 終わった時（やめた時も）。返すのは、いま のぼったか
+    // 戦いの後の案内。1日1回。きょうもう やった日・授業に誘った日は出さない（授業の案内も、これを出した日は出さない）。子どもが自分で「先生に きく」を選んだ日も出さない（その約束の案内だけが出る）
+    C.juAsk = function (s, day) { var j = s.ju || {}, M = C.juMai(s), n, k; if (s.small || M === 'off' || j.ask === day || j.n && j.n.d === day) return null; if (s.jg && s.jg.ask === day || s.ow && s.ow.d === day && s.ow.at) return null; n = C.juNow(s, day); k = n.mode === 'check' ? 'due' : n.mode !== 'all' ? '' : M === 'mai' ? 'mai' : j.ms && j.ms.d === day ? 'miss' : ''; if (k) C.juOf(s).ask = day; return k || null; };
+    // 1問が合った瞬間に1回だけ：問題の数・できた数・合格・ごほうびを、ここ1か所でまとめて書く（途中で閉じても、ずれない）。q＝{ n, lv, solo }。返すのは、今回ふえた経験値とコイン
+    // ごほうびは「数だけ」で、1人で、1回目にできた計算だけ。同じ計算は1日1回
+    C.juSave = function (s, at, mode, q, day) {
+      var j = C.juOf(s), o = { exp: 0, coin: 0 }, d; if (!j.n || j.n.d !== day) j.n = { d: day, c: 0, ok: [] }; j.n.c++; if (mode !== 'check') j.at = at; if (q.lv !== 4 || !q.solo) return o;
+      if (mode !== 'check' && j.n.ok.indexOf(q.n) < 0 && j.n.ok.push(q.n) >= 5 && j.d !== day) { j.d = day; j.kai = (j.kai || 0) + 1; if (j.kai === 2) { j.ck = 0; d = new Date(day + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + R.ju.wait[0]); j.nx = d.toISOString().slice(0, 10); } }
+      if (!j.g || j.g.d !== day) j.g = { d: day, k: {} }; if (j.g.k[q.n]) return o; j.g.k[q.n] = 1; o.exp = R.learn.exp; o.coin = R.ju.coin; T.gain(s.hero, o.exp); s.coin += o.coin; return o;
+    };
+    // 終わった時（やめた時も）。確かめの次の日にちと、記録の1行（いつもの分の合格は juSave が書いた後）
     C.juDone = function (s, r, mode, day) {
-      var j = C.juOf(s), up = false, d = function (k) { var t = new Date(day + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + k); return t.toISOString().slice(0, 10); };
+      var j = C.juOf(s), d = function (k) { var t = new Date(day + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + k); return t.toISOString().slice(0, 10); };
       if (mode === 'check') { if (r.clear) { j.ck = (j.ck || 0) + 1; if (j.ck < R.ju.wait.length) j.nx = d(R.ju.wait[j.ck]); else delete j.nx; } else if (!r.stop) j.nx = d(1); }
-      else if (r.clear && j.d !== day) { j.d = day; j.kai = (j.kai || 0) + 1; if (j.kai === 2) { up = true; j.ck = 0; j.nx = d(R.ju.wait[0]); } }
       if ((r.log || []).length) { (j.l = j.l || []).unshift([day, mode, r.solo, r.help, r.clear ? 1 : 0, r.log.length ? Math.round(r.log.reduce(function (a, e) { return a + e.ms; }, 0) / r.log.length / 1000) : 0]); j.l = j.l.slice(0, 40); }
-      return up;
     };
     // 筆算の助けを使った時。1人で1回目にできた数／答えた計算の数（2つ）を残す
     C.juTasu = function (s, a, b, r, day) { var j = C.juOf(s); (j.t = j.t || []).unshift([day, a, b, (r.log || []).filter(function (e) { return e.solo; }).length, r.ok ? 1 : 0]); j.t = j.t.slice(0, 20); };

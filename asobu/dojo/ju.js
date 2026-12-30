@@ -5,7 +5,7 @@
 //  ・1日10問まで（はじめの「8と いくつで 10？」も入れて）。数だけの5問が1人でできたら その日は合格、別の日にもう1回で 次の かいだん
 //  ・合格2回の後は、3日後と2週間後に「数だけ」を3問（mode:'check'）
 //  ・箱は木の色で、いつも「10」の札（青い箱は かけ算の「1つ分」）。名前は全部 juj- で始める（ゲームのCSSとぶつからないように）
-// Ju.play({ box, dir, v, mode（'all'｜'check'）, at（途中の形）, max（きょう あと何問）, kai（前に合格した日の数）, me, sound(名前), save(途中の形)＝1問終わるごと, kotae(1回答えるごとの記録), out(f)＝外から終わる時の「ここまで」を返す関数 }) → { clear, solo, help, log, stop }
+// Ju.play({ box, dir, v, mode（'all'｜'check'）, at（途中の形）, max（きょう あと何問）, kai（前に合格した日の数）, me, sound(名前), dekita（きょう「数だけ」で もうできた数）, save(途中の形, { n, lv, solo })＝1問が合った瞬間に1回だけ, kotae(1回答えるごとの記録), out(f)＝外から終わる時の「ここまで」を返す関数 }) → { clear, solo, help, log, stop }
 // Ju.tasuke({ …, a, b }) → 筆算の一の位（くり下がり）で止まった時の小さい部品。{ ok, log, stop }。使えるのは Ju.can(a, b) の時だけ
 // Ju.home({ …, kai, kyou（きょうの分は終わり）, due（確かめの日）, ta:[a, b]（前に止まった式）}) → 'ju' | 'ch' | 'ta' | 0
 // Ju.open()＝入る時に1回、Ju.close()＝急に閉じる時の後始末、Ju.pause(理由の名前, 止めるか)＝声・手助けの待ちを止める（全部の理由がはずれたら動く）。形は dojo.js と同じ
@@ -13,10 +13,11 @@
   'use strict';
   var C = { MAX: 10, WAIT: 15000, AUTO: 45000, KAZU: 5, CHECK: 3 };
   // その日の問題。lv＝見え方（1さわる 2見る 3ふた 4数だけ、0＝「8と いくつで 10」）。となりに同じ数・同じ答えを置かない
-  C.list = function (at, rnd) {
-    rnd = rnd || Math.random; var mix = function (a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
-    var k = mix([8, 7, 6, 4, 3, 9, 2]).slice(0, C.KAZU); if (k.indexOf(8) < 0) k[2] = 8;
-    if (at && at.lv === 4) return [[k[1], 0]].concat(k.map(function (n) { return [n, 4]; }));
+  // done＝きょう「数だけ」で もう1人でできた数（やめて入り直しても引きつぐ）。残りの分だけ出す
+  C.list = function (at, rnd, done) {
+    rnd = rnd || Math.random; done = done || []; var mix = function (a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+    var k = mix([8, 7, 6, 4, 3, 9, 2].filter(function (n) { return done.indexOf(n) < 0; })).slice(0, Math.max(1, C.KAZU - done.length)); if (k.indexOf(8) < 0 && done.indexOf(8) < 0) k[Math.min(2, k.length - 1)] = 8;
+    if (at && at.lv === 4) return [[k[1] || (k[0] === 7 ? 3 : 7), 0]].concat(k.map(function (n) { return [n, 4]; }));
     if (at && at.lv === 3) return [[8, 0], [8, 3], [6, 3]].concat(k.map(function (n) { return [n, 4]; }));
     var m = mix([9, 6]); return [[8, 0], [8, 1], [7, 1], [m[0], 2], [m[1], 3]].concat(k.map(function (n) { return [n, 4]; }));
   };
@@ -144,12 +145,12 @@
         if (v === z) break; miss++; R.snd('put'); if (v !== 'e') { R.turn(q); if (v >= 10) await R.tell('ookii'); else if (v === 0) await R.tell('zero'); }
         var nx = Math.max(0, lv - 1); if (nx === 0 && !out) nx = 1; lv = nx; if (!src) R.prog(Math.max(0, lv - 1)); R.form(10, '−', n, '？', true); if (lv === 3) { R.draw({ v: 'futa', fu: ['中に 10こ'] }); await R.tell('futa'); } else if (lv === 2) { R.draw({ v: 'hako', usu: usu, bara: bx, ato: 1 }); await R.tell('miru'); } else if (lv === 1) { R.draw({ v: 'hako', bara: bx, ato: 1 }); await R.tell('ake'); }
       }
-      R.snd('ok'); R.joy(true); if (!out) { out = []; for (var i = 0; i < n; i++) out.push(i); } R.form(10, '−', n, z); R.draw({ v: 'hako', out: out, bara: bx, ato: 1, fu: ['のこり ' + z + 'こ', '外に ' + n + 'こ'] }); R.turn('<i>' + n + '</i>と <i>' + z + '</i>で 10。<br>だから <i>10 − ' + n + ' ＝ ' + z + '</i>'); R.hint('⭕ せいかい'); await R.say('d' + n); await R.wait(500); R.joy(false); return !miss;
+      if (R.fin) R.fin(n, lv0, !miss); R.snd('ok'); R.joy(true); if (!out) { out = []; for (var i = 0; i < n; i++) out.push(i); } R.form(10, '−', n, z); R.draw({ v: 'hako', out: out, bara: bx, ato: 1, fu: ['のこり ' + z + 'こ', '外に ' + n + 'こ'] }); R.turn('<i>' + n + '</i>と <i>' + z + '</i>で 10。<br>だから <i>10 − ' + n + ' ＝ ' + z + '</i>'); R.hint('⭕ せいかい'); await R.say('d' + n); await R.wait(500); R.joy(false); return !miss;
     };
     // 「8と いくつで 10？」。できている事から始める
     R.awase = async function (n) { var z = 10 - n, miss = 0, v, t0; $('.juj-fm').dataset.q = n + 'と'; $('.juj-fm').innerHTML = '<span class="juj-n">' + n + '</span><span>と</span><span class="juj-z juj-q">？</span><span>で 10</span>'; R.hint(''); R.draw({ v: 'suji', html: n + 'と ？で 10' });
       for (;;) { R.turn('<i>' + n + '</i>と いくつで <i>10</i>？'); R.say('l' + n); t0 = Date.now(); v = await R.keys(true); var e = { t: 'awase', n: n, lv: miss, v: v === 'e' ? null : v, ms: Date.now() - t0, ok: v === z, solo: v === z && !miss }; R.log.push(e); if (o.kotae) o.kotae(e); if (v === z) break; miss++; R.snd('put'); R.draw({ v: 'hako', usu: function (i) { return i >= n; }, kara: 1, fu: ['10こ 入る はこ'] }); R.hint('いま ' + n + 'こ。あいている 所は いくつ？'); }
-      R.snd('ok'); R.joy(true); $('.juj-z').className = 'juj-z'; $('.juj-z').textContent = z; R.hint('⭕ せいかい'); await R.wait(900); R.joy(false); return !miss; };
+      if (R.fin) R.fin(n, 0, !miss); R.snd('ok'); R.joy(true); $('.juj-z').className = 'juj-z'; $('.juj-z').textContent = z; R.hint('⭕ せいかい'); await R.wait(900); R.joy(false); return !miss; };
     R.close = function (r) { if (R.dead) return; R.dead = true; now = null; clearTimeout(idle); clearInterval(fl); V0.end(); removeEventListener('resize', fit); document.removeEventListener('visibilitychange', vis); W.remove(); done(r); };
     $('.juj-x').onclick = function () { if ($('.juj-pn')) return; R.snd('tap'); R.stop(); };
     now = { close: function () { R.stop(); } };
@@ -158,20 +159,21 @@
 
   function play(o) {
     return ready(o).then(function () { return new Promise(function (done) {
-      var ck = o.mode === 'check', at = o.at || { lv: 1 }, max = Math.min(C.MAX, o.max || C.MAX), L = C.list(ck ? { lv: 4 } : at), res = { clear: false, solo: 0, help: 0 }, R = room(o, ck ? ['1問め', '2問め', '3問め'] : ['さわる', '見る', 'ふた', '数だけ'], done), saw = 0, pg = R.prog;
+      var ck = o.mode === 'check', at = o.at || { lv: 1 }, max = Math.min(C.MAX, o.max || C.MAX), ki = ck ? [] : o.dekita || [], L = C.list(ck ? { lv: 4 } : at, null, ki), res = { clear: false, solo: 0, help: 0 }, R = room(o, ck ? ['1問め', '2問め', '3問め'] : ['さわる', '見る', 'ふた', '数だけ'], done), saw = 0, pg = R.prog;
       if (ck) L = [[8, 4]].concat(L.filter(function (x) { return x[1] === 4 && x[0] !== 8; }).slice(0, C.CHECK - 1)); else if (at.lv === 4 && max < L.length) L = L.slice(1);   // きょうの残りが少ない日は、はじめの1問をとばす
       var out = function () { res.log = R.log; return res; }; if (o.out) o.out(out); R.stop = function () { res.stop = true; R.close(out()); };
+      // 1問が合った瞬間（声の前）に1回だけ書く。この後すぐ閉じても、問題の数・できた数・合格がずれない
+      R.fin = function (n, lv, ok) { if (lv === 4) { if (ok) res.solo++; else res.help++; } if (lv === 3 && ok && at.lv < 4 || lv === 2 && ok && at.lv < 3) at = { lv: lv + 1 }; res.clear = ck ? res.solo >= C.CHECK : ki.length + res.solo >= C.KAZU; if (res.clear && !ck) at = { lv: 4 }; if (o.save) o.save(at, { n: n, lv: lv, solo: ok }); };
       (async function () {
-        for (var i = 0; i < L.length && i < max; i++) {
+        for (var i = 0; i < L.length && i < max && (ck || !res.clear); i++) {
           var n = L[i][0], lv = L[i][1], ok; if (ck) { R.prog = function () {}; pg(i); } else R.prog(lv - 1);   // はじめの「8と いくつで 10」は、4つの段のどれでもない
           if (lv > 2 && lv !== saw) { var no = ck ? 'kakunin' : lv === 3 ? 'futa' : 'kazu'; R.form(10, '−', n, '？', true); R.turn(text(no)); R.draw(lv === 3 ? { v: 'futa', fu: ['中に 10こ'] } : { v: 'suji', html: '数だけ' }); R.$('.juj-fm').innerHTML = ''; $('ct', R).innerHTML = ''; R.hint(''); R.$('.juj-h').style.visibility = 'hidden'; await R.say(no); } saw = lv;
-          ok = lv ? await R.toku(n, lv) : await R.awase(n); if (lv === 4) { if (ok) res.solo++; else res.help++; }
-          if (lv === 3 && ok && at.lv < 4 || lv === 2 && ok && at.lv < 3) at = { lv: lv + 1 }; if (o.save) o.save(at);
-          if (ck) continue;
+          ok = lv ? await R.toku(n, lv) : await R.awase(n);
+          if (ck || res.clear) continue;
           if (!ok && lv === 4 && i + 1 < max && L.length < max) L.push([n, 4]);
           if (!ok && L.slice(i + 1, max).some(function (x) { return x[0] === n; })) await R.tell('ato');
         }
-        res.clear = res.solo >= (ck ? C.CHECK : C.KAZU); pg(ck ? 3 : res.clear ? 4 : 3); R.snd(res.clear ? 'win' : 'ok'); R.joy(true);
+        pg(ck ? 3 : res.clear ? 4 : 3); R.snd(res.clear ? 'win' : 'ok'); R.joy(true);
         var ow = !res.clear ? 'kyou' : ck ? 'oboe' : o.kai ? 'owari2' : 'owari', H = { kyou: '<h2>よく がんばったね</h2>きょうは ここまで。<br>できた ところは のこって いるよ。', oboe: '<h2>おぼえて いたね！</h2>10から ひくのが、<br>じぶんの ものに なったね。', owari: '<h2>10から ひく、できた！</h2>べつの 日に もう1回 できたら、<br>つぎの かいだんへ。', owari2: '<h2>3の かいだん、のぼったよ！</h2>すこし たった 日に、<br>3問だけ きくね。' };
         await R.panel((res.clear ? '<img alt="" src="' + url(o, 'img/maki.webp') + '">' : '') + H[ow], [['o', 'おわり']], ow); R.close(out());
       })();
