@@ -1061,9 +1061,9 @@
     if (!re) { await densetsu('kyo', scenery('shiro')); if (me !== scene) return; }
     AU = null; var lv0 = s.hero.lv, c = C.chap(s);
     Kyo.open({ V: V, el: el, on: on, ask: ask, show: show, load: load, unit: unit, pose: pose, blk: blk, coins: coins, BK: BK, BKI: BKI, mouth: ART.monster.mouth, bg: scenery(c ? skin() + '_n' : 'kusa'), scene: function () { return scene; }, live: live, quit: function (q) { quit = q; }, back: function () { delete s.live; field(); }, unlive: function () { delete s.live; save(); }, boken: boken, again: async function () { delete s.live; if (await owDone()) return; show('<div class="scr"></div>'); kyo(true); }, fresh: async function () { if (Fresh.look) Fresh.look(); live({ k: 'kyo', t: Date.now() }); if (!await gate('l') && s.live && s.live.k === 'kyo') delete s.live; }, grew: function () { var a = lv0; lv0 = s.hero.lv; return save().then(function () { return grew(a); }); },
-      log: function (n) { log('kyo', n); }, fr: fr, koe: function (n, by) { log('koe', n, by); }, kind: function (id) { return C.mon(fr({ f: id })).type; }, name: function (id) { return esc(C.nameOf(s, C.mon(id) ? id : 'e01')); }, met: function (id) { if (C.mon(id)) s.met[id] = 1; }, done: function (n, k) { var g = C.kyoDone(s, n, today(), k); save(); return g; },
+      log: function (n) { log('kyo', n); }, fr: fr, koe: function (n, by) { log('koe', n, by); }, kind: function (id) { return C.mon(fr({ f: id })).type; }, name: function (id) { return esc(C.nameOf(s, C.mon(id) ? id : 'k152')); }, met: function (id) { if (C.mon(id)) s.met[id] = 1; }, done: function (n, k) { var g = C.kyoDone(s, n, today(), k); save(); return g; },
       me: mePic, myHero: heroArt, heroPic: heroPic, palPic: palPic,
-      foePic: function (f) { return C.isKid(f.id) ? kidArt(f.id, stOf(f.s), true) : foeArt(C.mon(f.id) ? f.id : 'e01'); },
+      foePic: function (f) { return C.isKid(f.id) ? kidArt(f.id, stOf(f.s), true) : foeArt(C.mon(f.id) ? f.id : 'k152'); },
       foes: function (n) { var l = Quiz.shuffle(C.wilds(s).map(function (m) { return m.id; }).filter(function (id) { return id !== s.friend; }), Math.random); return Array.from({ length: n }, function (_, i) { var id = l[i % l.length]; return { id: id, s: C.isKid(id) ? C.W.stage(c, id) : 1 }; }); },
       quiz: quiz1 });
   }
@@ -2375,6 +2375,7 @@
     if ((R.egg.list.filter(function (e) { return e.id === d.id; })[0] || {}).gift === 'shin') return 'にっぽん アイランドで<br>新幹線に乗ると会える。';
     if (k === 'legend') return L && L.id === d.id && L.unlocked ? 'おさらいを続けると<br>姿を現す。' : 'ボスに勝ち続けると<br>うわさが聞けるらしい。';
     if (x) return x.by === 'place' ? x.v === 'cave' ? 'ダンジョンの奥で<br>会えるかもしれない。' : '花の上を歩くと<br>会えるかもしれない。' : x.by === 'fix' ? '前に間違えた問題を<br>解き直すと会える。' : x.by === 'kanji' ? '漢字をたくさん書くと<br>会える。' : '勉強した日が増えると<br>会える。';
+    if (C.isSumu(d.id)) return (d.here ? '町の住人。' : '先の島の、町の住人。') + '<br>家を建てると、仲間になる。';   // 建築系は 歩いていても会えない
     var saki = C.W.ahead(s, C.chap(s)).indexOf(d.id) >= 0; return saki || C.W.guests(s, C.chap(s)).indexOf(d.id) >= 0 ? (saki ? '先' : '前') + 'の島の子。<br>ときどき、この島にも来る。' + (d.egg ? '<br>たまごからも生まれる。' : '') : !d.here ? 'この島にはいない。<br>どこにいるのだろう？' + (d.egg ? '<br>たまごからも生まれる。' : '') : k === 'rare' ? 'めったに会えない。<br>この島のどこかにいる。' : 'まだ会っていない。<br>この島を歩いて探そう。' + (d.egg ? '<br>たまごからも生まれる。' : '');
   }
   // 伝説の子：ボスに勝つと影が出て、おさらいがそろうと いつでも いどめる
@@ -2384,7 +2385,7 @@
   }
   async function legendGo() { var L = C.legend(s); if (!L || !L.open || await ask('伝説のモンスターに<br>いどむ？<div class="sub">HPとMPを全回復してから始まる。</div>', ['いどむ', 'やめる'])) return; C.heal(s); if (await battle(0, [L.id], 0, true) === 'win') { await save(); field(); } }
   function dexPic(d) {                           // 会っていない子は影だけ。絵がまだ無い子は「？」
-    if (!d.art) return '<i class="q">？</i>'; var up = d.pet && C.stage(s, d.id) > 1, a = up ? { smile: friendArt(d.id).idle } : d.pet ? { smile: ART.starters[d.id].joy } : monArt(d.id);
+    if (!d.art) return '<i class="q">？</i>'; var up = d.pet && C.stage(s, d.id) > 1, a = up ? { smile: friendArt(d.id).idle } : d.pet ? { smile: ART.starters[d.id].joy } : monArt(d.id, d.egg && s.friends.indexOf(d.id) < 0);   // 仲間でない子は、いま会う時の姿で見せる
     return '<i class="pw2"><img loading="lazy" class="' + (d.st ? '' : 'hid') + (d.pet && !up ? ' pet' : '') + '" src="' + (d.st === 1 ? a.wild : a.smile) + '" alt=""></i>';
   }
   // 1ぴきずつの ページ。まえ・つぎで めくれる（さがしているときは、見つかった子の中で）
