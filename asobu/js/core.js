@@ -205,7 +205,7 @@
     };
     // かけ算道場の技（主人公、段ごとに1つ）。強さは9つとも同じ＝その時のレベルで使える剣の技の いちばん強い物。レベルでは覚えない（lv を大きくしておく）
     if (R.dojo) R.dojo.waza.forEach(function (n, i) { var id = 'dj' + (i + 1); if (!G.find(R.moves, id)) R.moves.push({ id: id, who: 'hero', kind: 'sword', dojo: i + 1, name: n, lv: 99999, pow: 0, mp: 1, txt: 'かけ算道場、' + (i + 1) + 'の段の技' }); });
-    C.djMoves = function (s) { var t = R.moves.reduce(function (a, m) { return m.who === 'hero' && m.kind === 'sword' && !m.dojo && m.mp && m.pow && (m.lv || 1) <= s.hero.lv && (!a || m.pow > a.pow) ? m : a; }, null); return R.moves.filter(function (m) { if (!m.dojo) return false; m.pow = t ? t.pow : 12; m.mp = t ? t.mp : 1; return !!(s.dj && s.dj.st && s.dj.st[m.dojo]); }); };
+    C.djMoves = function (s) { var t = R.moves.reduce(function (a, m) { return m.who === 'hero' && m.kind === 'sword' && !m.dojo && m.mp && m.pow && ((m.lv || 1) <= s.hero.lv || (s.hero.know || []).indexOf(m.id) >= 0) && (!a || m.pow > a.pow) ? m : a; }, null); return R.moves.filter(function (m) { if (!m.dojo) return false; m.pow = t ? t.pow : 12; m.mp = t ? t.mp : 1; return !!(!s.small && s.dj && s.dj.st && s.dj.st[m.dojo]); }); };
     C.basic = function (s, who) { return G.find(R.moves, who === 'hero' ? 'tap' : mon(s.friend).type + '1'); };
     C.known = function (s, who) { var k = C.kin(s, who), o = T.known(s.hero.lv, k); (s.hero.know || []).forEach(function (id) { var m = G.find(R.moves, id); if (m && k.indexOf(m.who) >= 0 && o.indexOf(m) < 0) o.push(m); }); if (who === 'hero' && R.dojo) o = o.concat(C.djMoves(s)); var w = who !== 'hero' && C.ownMove(s, s.friend); if (w) o.push(w); return o.filter(costs).sort(function (a, b) { return (a.lv || 1) - (b.lv || 1); }); };
     C.setKey = function (s, who) { return who === 'hero' ? 'hero' : s.friend; };
@@ -613,11 +613,11 @@
     C.djMiss = function (s, q, day) { var m = /^([1-9])×([1-9])=?(?:は)?[？?。]?$/.exec(String(q || '').replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 65248); }).replace(/＝/g, '=').replace(/\s/g, '')); if (!m || s.small) return 0; C.djOf(s).ms = { d: day, n: +m[1] }; return +m[1]; };
     // 戦いの後の案内。1日1回。まちがえた九九の段か、おぼえているかを確かめる日の段
     C.djAsk = function (s, day) { var j = s.dj, n; if (!j || s.small || j.ask === day) return null; if (j.ms && j.ms.d === day && !(j.l || []).some(function (x) { return x[0] === day && x[1] === j.ms.n; })) n = { n: j.ms.n, k: 'miss' }; else if (n = C.djDue(s, day)) n = { n: n, k: 'due' }; if (n) j.ask = day; return n || null; };
-    // 1人で答えられた計算の分を付ける。1問ごとに呼ぶ（途中で開き直しても、できた分が消えないように）。返すのは、今回ふえた分
+    // 1人で答えられた計算の分を、答えた瞬間に付ける（③と確かめだけ。④では呼ばない）。同じ計算は1日1回。返すのは、今回ふえた分
     C.djPay = function (s, n, won, day) { var j = C.djOf(s), o = { exp: 0, coin: 0 }; if (!j.g || j.g.d !== day) j.g = { d: day, k: {} }; (won || []).forEach(function (k) { var x = n + '×' + k; if (j.g.k[x]) return; j.g.k[x] = 1; o.exp += R.learn.exp; o.coin += R.dojo.coin; }); if (o.exp) { T.gain(s.hero, o.exp); s.coin += o.coin; } return o; };
-    // 終わった時（やめた時も）。r＝Dojo.play の答え、mode＝'all'・'check'・'time'。経験値とコインは、ふた・絵なしで1人で答えられた計算だけ、同じ計算は1日1回
+    // 終わった時（やめた時も）。r＝Dojo.play の答え、mode＝'all'・'check'・'time'。経験値とコインは djPay が付けた後なので、ここでは付けない
     C.djDone = function (s, r, mode, day) {
-      var j = C.djOf(s), n = r.dan, D = R.dojo, o = Object.assign({ waza: 0 }, C.djPay(s, n, r.won, day)), d = function (k) { var t = new Date(day + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + k); return t.toISOString().slice(0, 10); };
+      var j = C.djOf(s), n = r.dan, D = R.dojo, o = { waza: 0 }, d = function (k) { var t = new Date(day + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + k); return t.toISOString().slice(0, 10); };
       if (mode === 'time') { if (r.clear && (!j.tm[n] || r.ms < j.tm[n].ms)) j.tm[n] = { ms: r.ms, one: r.one }; }
       else if (mode === 'check') { if (r.clear) { j.st[n] = Math.min(3, (j.st[n] || 1) + 1); if (j.st[n] < 3) j.nx[n] = d(D.wait[1]); else delete j.nx[n]; } else if (!r.stop) j.nx[n] = d(1); }
       else if (r.clear) { if (!j.st[n]) { j.st[n] = 1; j.w = n; j.nx[n] = d(D.wait[0]); o.waza = n; } if (j.ms && j.ms.n === n) delete j.ms; }
