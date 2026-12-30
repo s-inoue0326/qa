@@ -12,9 +12,10 @@
   // 書いた答えと正しい答えが同じか。言いかえを認めるのは「数（と、数のすぐ後ろの単位）」だけの答え。字・漢字・記号の入る答えは、書いた形がそのまま同じ時だけ
   //   同じにする物：3時05分 と 3時5分・3:05・3じ5ふん／1.50 と 1.5／12個 と 12こ／2/4 と 1/2（日付を聞く問いでは しない）。数が1つだけの答えは、単位が書いてなくてもよい（12こ と 12）
   //   しない物：ほん と 本（漢字を書く問題）、3倍 と 3杯、2-3 と 23、1m2cm と 12
-  var YOMI = { '個': 'こ', '箇': 'こ', 'コ': 'こ', 'ケ': 'こ', '枚': 'まい', '匹': 'ひき びき ぴき', '本': 'ほん ぼん ぽん', '台': 'だい', '円': 'えん', '人': 'にん', '回': 'かい', '冊': 'さつ', '羽': 'わ ば ぱ', '頭': 'とう', '杯': 'はい ばい ぱい', '倍': 'ばい', '番': 'ばん', '年': 'ねん', '組': 'くみ', '問': 'もん', '時': 'じ', '分': 'ふん ぷん', '秒': 'びょう', '月': 'がつ', '日': 'にち か', '時間': 'じかん' };
-  function yomi(u) { return YOMI[u] ? YOMI[u].split(' ') : [u]; }
-  function tani(u, v) { return u === v || (!YOMI[u] || !YOMI[v]) && yomi(u).some(function (x) { return yomi(v).indexOf(x) >= 0; }); }   // 漢字どうし（倍 と 杯）は、同じ字の時だけ
+  // 単位の表：1行＝同じ物の書き方。この表にある単位だけ、書き方のちがいを認め、書いてなくてもよい（12 と 12こ）。表に無い物（3時半・3千 など）は、同じ字の時だけ
+  var TANI = '個 箇 コ ケ ヶ こ;つ;枚 まい;匹 ひき びき ぴき;本 ほん ぼん ぽん;台 だい;円 えん;人 にん;回 かい;冊 さつ;羽 わ ば ぱ;頭 とう;杯 はい ばい ぱい;倍 ばい;番 ばん;年 ねん;組 くみ;問 もん;点 てん;才 歳 さい;皿 さら;箱 はこ;袋 ふくろ;列 れつ;段 だん;ページ;時 じ;分 ふん ぷん;秒 びょう;時間 じかん;分間 ふんかん ぷんかん;月 がつ;日 にち;度 ど;mm ミリメートル;cm センチメートル センチ;m メートル;km キロメートル;g グラム;kg キログラム;mL ml ミリリットル;dL dl デシリットル;L l リットル'.split(';').map(function (r) { return r.split(' '); });
+  function tani(u, v) { return u === v || TANI.some(function (r) { return r.indexOf(u) >= 0 && r.indexOf(v) >= 0; }); }
+  function nashi(u, v) { var w = u || v; return !(u && v) && TANI.some(function (r) { return r.indexOf(w) >= 0; }); }   // 片方に単位が無い
   function kata(t) { return amari(String(t == null ? '' : t).normalize('NFKC').replace(/[−–‐]/g, '-').replace(/^\s*(?:答え|こたえ|=)\s*[:：]?/, '')).replace(/(\d)[、,](?=\d)/g, '$1|').replace(/^(\d+):(\d\d)$/, '$1時$2分'); }
   function kazu(v) { return v.split('/').map(Number); }
   // 1つの答えを [数, 単位, 数, 単位 …] に分ける。数で始まらない物・単位の所に記号がある物は null
@@ -24,7 +25,7 @@
     return x.length === y.length && x.every(function (t, i) {
       if (t === y[i]) return true; var p = wake(t), r = wake(y[i]); if (!p || !r || p.length !== r.length) return false;
       return p.every(function (u, k) {
-        var v = r[k], m = u[0], n = v[0]; if (!tani(u[1], v[1]) && !(p.length === 1 && (!u[1] || !v[1]))) return false; if (m.length !== n.length) return false;
+        var v = r[k], m = u[0], n = v[0]; if (!tani(u[1], v[1]) && !(p.length === 1 && nashi(u[1], v[1]))) return false; if (m.length !== n.length) return false;
         return m.length === 1 ? m[0] === n[0] : m[0] === n[0] && m[1] === n[1] || !hi && m[1] > 0 && n[1] > 0 && m[0] * n[1] === n[0] * m[1];
       });
     });
