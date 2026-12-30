@@ -1,4 +1,4 @@
-// 家を建てる画面：右のボタン（できた・1つ戻す・消す・見本を回す）が、動かさなくても全部見えるか（お子さんの報告 2026-12-30「文字が見切れてます」、iPad 横 1024x605）
+// 家を建てる画面：右のボタン（できた・次はどこ？）が、動かさなくても全部見えるか（お子さんの報告 2026-12-30「文字が見切れてます」、iPad 横 1024x605）
 // SIZES=1024x605 PLAYWRIGHT=… node asobu/test/build_button.js <qaフォルダ> <出力先>
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/build_button', bad = 0;
 fs.mkdirSync(OUT, { recursive: true }); var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.css': 'text/css', '.mp3': 'audio/mpeg' };
@@ -10,13 +10,13 @@ var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIC
   try {
       await p.goto(url); await p.waitForSelector('#go');
       await T(async function () { var g = async function (f) { return (await fetch('data/' + f)).json(); }, C = GameCore.make(await g('rules.json'), GameRules, await g('town.json'), QuizKyouka), s = C.newSave(5); s.hero.name = 'アオ'; s.hero.lv = 14; s.hero.pv = 2; s.small = { age: 5, adv: 1, lv: { kazu: 2, onaji: 2, kotoba: 1 }, n: 7 }; s.hero.grade = 2; s.friend = 'p1'; s.friends = ['p1']; C.setMath(s, 2, 1); C.setKanji(s, 2, 0); C.initSub(s, 2); s.clear = 8; s.warp = { w1: 1, w2: 1 }; s.pos = [20, 35]; s.ended = true; s.told = s.gate = s.hero.won = 1; ['intro', 'cave', 'mate'].forEach(function (k) { s.seen[k] = 1; }); for (var i = 0; i < 20; i++) s.seen['n' + i] = 1; s.tane = 60; s.seen.walk = s.seen.adv = s.seen.craft = 1; s.clear=8;s.ended=true;s.run={};s.pos=[21,45];s.homes={};s.friends=["p1"];s.friend="p1";s.beaten={e11:1,e25:1};s.bag={hi:40,ku:40,tu:40,ka:40,mi:40};s.coin=0;s.seen={intro:1,walk:1,adv:1,def:1,quiz:1,type:1,craft:1,home:1,shop:1,plan_see:1,plan_turn:1,plan_view:1};; await GameSave.put(s); });
-      var open = async function (k) {   // k＝see・turn・view か free（自分で考える）
+      var open = async function (k) {   // 建て方は「見本をまねる」だけ（12-30）
         await T(async function (l) { var s = await GameSave.load(); delete s.live; delete s.half; s.homes = {}; s.friends = ['p1']; s.bag = { hi: 40, ku: 40, tu: 40, ka: 40, mi: 40 }; s.plan = { lv: l, run: 1, all: 0, ok: 0, days: {} }; await GameSave.put(s); }, { see: 1, turn: 9, view: 10, free: 1 }[k]);
         await p.reload(); await p.waitForSelector('#go'); await p.click('#go'); await p.waitForFunction(function () { return window.Walk && Walk.now && document.querySelector('#fd') === Walk.now.canvas; }, null, { timeout: 40000 }); await p.waitForTimeout(300);
         for (var i = 0; i < 12; i++) { if (await p.locator('.talk').count()) await p.locator('.talk').click({ timeout: 900 }).catch(function () {}); else if (await p.locator('.ov .row button').count()) await p.locator('.ov .row button').last().click({ timeout: 900 }).catch(function () {}); else break; await p.waitForTimeout(250); }
-        await p.click('#isl'); await p.click('[data-tb=b]'); await p.click('[data-b=e11]'); await p.locator('.ov button').nth(k === 'free' ? 1 : 0).click(); await p.waitForSelector('.plot'); await p.waitForTimeout(250);
+        await p.click('#isl'); await p.click('[data-tb=b]'); await p.click('[data-b=e11]'); await p.waitForSelector('.plot'); await p.waitForTimeout(250);
       };
-      for (var k of (process.env.K || 'see,turn,view,free').split(',')) {
+      for (var k of (process.env.K || 'see').split(',')) {
         await p.setViewportSize({ width: +z0[0], height: +z0[1] }); await open(k);
         for (var z of Z) {
           await p.setViewportSize({ width: +z.split('x')[0], height: +z.split('x')[1] }); await p.waitForTimeout(500);
