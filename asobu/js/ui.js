@@ -1264,11 +1264,14 @@
     return null;
   }
   // 遊びの合間の1問（aida）：1人で解ける短い問題だけ。前に自分で解けた物と、宿題の残りの軽い物を、かわりばんこに（はじめの1問と、「もどる」で抜けた後は、前に解けた物から）。抜けた問題は その日は持って来ない・抜けるほど軽くする（本人 12-30「もどります」）。3けた×2けたのような重い筆算や、まちがえたままの問題は出さない（本人 12-30。飛ぶ遊びの途中で 543×58 が出ていた）
+  var AIZ = null;   // 箱が来る時に見つけてあった1問。開ける時に ほかが見つからなければ これを出す
   function kamiKaru() {
     if (!s || !C.kamiOn(s)) return null; var A = aiN(), K = Math.max(1.5, R.karumi.max - A.n * 1.5), last = s.kq && s.kq.last;
     function st(p, i) { return (s.pack.st[p.id] || {})[i]; }
-    function ok(x, S) { var q = x && QuizKyouka.plain(x.q), w; if (!x || S && S.w && S.r < 1 || q.length > 40 || /[×÷]\s*[0-9０-９]{2}/.test(q) || A.k.indexOf(x.k) >= 0 || C.gk.ok && !C.gk.ok(s, x)) return false; w = Karuku.omosa(x.q, x.a); return w != null ? w <= K : !!(S && S.r > 0); }
-    function hiku(l, h) { for (var i = 0, q, x; i < l.length; i++) { q = l[i]; x = q.like && Pack.like(q.p, q.i, Math.random) || Pack.make(q.p, q.i, Math.random); if (ok(x, st(q.p, q.i)) && x.k !== last) return { b: 'pk', id: q.p.id, x: x, h: h(q, x) }; } return null; }
+    function ok(x, S) { var q = x && QuizKyouka.plain(x.q), w; if (!x || S && S.w && S.r < 1 || q.length > 40 || /[×÷]\s*[0-9０-９]{2}/.test(q) || A.k.indexOf(x.k) >= 0 || C.gk.ok && !C.gk.ok(s, x)) return false; w = Karuku.omosa(x.q, x.a); if (w != null && w > K) return false; if (w != null && /[＋−×÷]/.test(q)) return true; if (!S || !(S.r > 0)) return false; if (w != null) return true;   // 計算の形でない物は、前に自分で解けた物だけ
+      var n = (q.normalize('NFKC').match(/\d+(\.\d+)?/g) || []); return !A.n && !/\d\.\d/.test(n.join(' ')) && !(n.some(function (v) { return +v > 99; }) && n.filter(function (v) { return +v > 9; }).length > 1) && !/\d{3}\s*÷/.test(q.normalize('NFKC')); }
+    function hiku(l, h) { return hiku1(l, h, last) || last && hiku1(l, h, ''); }   // 直前と同じ物は最後に回す
+    function hiku1(l, h, last) { for (var i = 0, q, x; i < l.length; i++) { q = l[i]; x = q.like && Pack.like(q.p, q.i, Math.random) || Pack.make(q.p, q.i, Math.random); if (ok(x, st(q.p, q.i)) && x.k !== last) return { b: 'pk', id: q.p.id, x: x, h: h(q, x) }; } return null; }
     function shuku() { return hiku(C.owNow(s, today()), function (q) { return C.gk.of(s, q.p.id) ? skHead(q) : ''; }) || hiku(C.kamiMore(s, today(), Math.random), function (q, x) { return x.like ? '数字を変えた問題' : '紙の問題を もう一度'; }); }
     var l = []; C.packOf(s).forEach(function (p) { if (!C.gk.of(s, p.id)) p.q.forEach(function (x, i) { var S = st(p, i); if (x && S && S.r > 0) l.push({ p: p, i: i, v: Math.random() }); }); }); l.sort(function (a, b) { return a.v - b.v; });
     function mae() { return hiku(l, function () { return '紙の問題を もう一度'; }); }
@@ -1300,7 +1303,7 @@
   function noko(k) { function all() { return Tochu.get(k) || {}; } return { get: function (id) { return all()[id] || null; }, put: function (id, f) { var a = all(); a[id] = f; Tochu.put(k, a); }, del: function (id) { var a = all(); if (!a[id]) return; delete a[id]; Tochu.put(k, a); } }; }
   // 遊びの途中で、紙の問題を1問だけ、画面の上に重ねて出す部品（ミニゲーム・自分の家が使う）。記録・ヤギの数・読み上げ・メモは、ふだんの問題と同じ。返す物 { ok: 1回目で合ったか }、紙が無い子は null
   async function kamiPop(a) {   // a.stop＝「もどる」を付ける。もどったら { quit: true }（問題は tochu.js が残し、次に同じ問題から）
-    var me = scene, st = a && a.stop, nm = a && a.karu ? 'aida' : 'kami', v = st && Tochu.get(nm), z = v && tochuQ(v) || (a && a.karu ? kamiKaru() : kamiAny(true)), o, r, q; if (!z) return null; o = el('<div class="ov mid qd"><div class="panel">' + (a && a.hako ? hakoTop() : '<div class="lk"><span>紙の問題</span></div>') + '<div class="cmd"></div></div></div>'); document.body.appendChild(o);
+    var me = scene, st = a && a.stop, nm = a && a.karu ? 'aida' : 'kami', v = st && Tochu.get(nm), z = v && tochuQ(v) || (a && a.karu ? kamiKaru() || AIZ : kamiAny(true)), o, r, q; if (!z) return null; o = el('<div class="ov mid qd"><div class="panel">' + (a && a.hako ? hakoTop() : '<div class="lk"><span>紙の問題</span></div>') + '<div class="cmd"></div></div></div>'); document.body.appendChild(o);
     q = { sub: 'pk', step: z.id, x: z.x, quit: !!st, head: z.h || '考えてみよう', done: function (r) { var e = C.subDone(s, r, today()); save(); return { exp: e, say: r.right ? '正解！' : 'できた！', ms: 600 }; } }; if (st) { q.tc = tochuBox(nm, 0, z, v && z === v.q && v.w); Tochu.mamoru(o, '[data-z]'); }
     r = await quizBox($('.cmd', o), q); o.remove(); if (r && st) Tochu.del(nm); return me !== scene ? null : r ? { ok: !!r.right } : st ? { quit: true } : null;
   }
@@ -1376,7 +1379,7 @@
   // 遊び id の「問題の間」を見る物。s.aida＝{ 日: { id: [遊んだ秒, 答えた数, いちばん長い間] } }、3日分（前と後を比べるため）
   function aida(id) {
     if (!window.Aida || !R.aida || !s || !s.friend) return null;
-    return Aida.make({ id: id, K: R.aida, still: T.still, ago: function () { return T.active - askedAt; }, can: function () { return !!s.small || !!kamiKaru(); }, nige: function () { log('nige', 'hako'); save(); },   /* 箱にさわらなかった */ ask: aidaPop, sound: function (k) { Sound.unlock(); Sound.play(k); }, say: function (t) { if (Yomi.ok() && (s.small || Yomi.auto)) Yomi.say(t); },
+    return Aida.make({ id: id, K: R.aida, still: T.still, ago: function () { return T.active - askedAt; }, can: function () { return !!s.small || !!(AIZ = kamiKaru()); }, nige: function () { var e = s.log.filter(function (x) { return x.k === 'nige' && x.n === 'hako' && Date.now() - x.t < 36e5; }).pop(); if (e) e.x = (e.x || 1) + 1; else log('nige', 'hako', 1); save(); },   /* 箱にさわらなかった */ ask: aidaPop, sound: function (k) { Sound.unlock(); Sound.play(k); }, say: function (t) { if (Yomi.ok() && (s.small || Yomi.auto)) Yomi.say(t); },
       hako: HAKO, yubi: 'img/shizu/yubi.webp', aku: 'img/hako/aku.webp', zai: 'img/hako/buro.webp', give: function () { var n = C.hako(s); save(); return n; }, dasu: function (from, n) { setTimeout(function () { if (!from.isConnected) return; Loot.play([{ img: 'img/hako/buro.webp', n: n, name: 'ブロック', use: KY('家《いえ》を 建《た》てる'), snd: 'item' }], { from: from.offsetWidth ? from : null, box: window.Tochi && Tochi.now && Tochi.now.el || null, still: T.still }); }, T.still ? 0 : 250); }   /* ふたが開いてから */, glb: 'img/hako/ko.glb',
       stat: function (k, t, n, g) {
         var a = s.aida = s.aida || {}, d = today(), x; Object.keys(a).sort().slice(0, -2).forEach(function (z) { if (z !== d) delete a[z]; });

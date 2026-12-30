@@ -14,7 +14,7 @@
     var sh = root.Aruku3D.shade(T3, { get x() { return k.x; }, get y() { return k.y; }, get z() { return k.z; }, under: function () { return k.y; } }); B.scene.add(sh.m);
     function act(n, once) { k.st = n; t = 0; var a = cl[n]; if (!a) return; a.reset(); a.setLoop(once ? T3.LoopOnce : T3.LoopRepeat, once ? 1 : Infinity); a.clampWhenFinished = true; a.play(); if (now && now !== a) now.crossFadeTo(a, 0.12, false); now = a; }
     // 立てる高さ。床が無い・段が高い所は null。泳いでいる時など 床が遠い所は、主人公と同じ高さに うかぶ
-    var fly = false, ura = 0;
+    var fly = false, ura = 0, mawa = 0;
     function hito(x, z) { return !!B.yoke && B.yoke().some(function (h) { return Math.hypot(h.x - x, h.z - z) < 1.1; }); }   // 立っている人や仲間（B.yoke が返す {x, z}）とは 重ならない
     function floor(x, z, y) { if (hito(x, z)) return null; if (fly) return p.free(x, p.y, z) ? p.y : null; var u = p.under(x, y + 1.15, z, 3); return u == null || Math.abs(u - y) > 1.1 || !p.free(x, u + 0.02, z) ? null : u; }
     function look() { var a = B.cam.position; return Math.atan2(p.x - a.x, p.z - a.z); }   // カメラから主人公への向き
@@ -47,7 +47,7 @@
           if (u == null || Math.hypot(nx - p.x, nz - p.z) < 1.1) { lost += dt; act_stop(); } else { k.x = nx; k.z = nz; k.y += (u - k.y) * (1 - Math.exp(-dt * 16)); } } else act_stop();
       } else {
         turn(Math.atan2(p.x - k.x, p.z - k.z), dt, 9); if (k.st === 'tomaru' && t > 0.5) act('tanomu');
-        var far = Math.hypot(p.x - k.x, p.z - k.z); if (k.st === 'tanomu' && t > 0.6 && far < 5 && (ura = kage() ? ura + dt : 0) > 1.2 && p.on !== false) { ura = -3; chase(far); }   // 主人公が歩いて行っても、追いかけない（本人 12-30「宝箱から逃げます」）。ボタンや主人公の かげに 入った時だけ、よける
+        var far = Math.hypot(p.x - k.x, p.z - k.z); if (k.st === 'tanomu' && t > 0.6 && !mawa && far < 5 && (ura = kage() ? ura + dt : 0) > 1.2 && p.on !== false) { ura = -3; mawa = 1; chase(far); }   // 主人公が歩いて行っても、追いかけない（本人 12-30「宝箱から逃げます」）。ボタンや主人公の かげに 入った時だけ、よける（1回だけ。ゆっくり通りすぎる時に、何度も前へ回り込まない）
         k.tooi = far > 14 || Math.abs(p.y - k.y) > 6;   // はなれたら aida.js が帰す
       }
       mx.update(still ? dt * 0.6 : dt); put(); sh.tick();
@@ -62,7 +62,7 @@
     var kie = false; k.chijimu = function () { kie = true; };   // 小さくなって 帰る
     k.see = function (v) { o.visible = sh.m.visible = v; if (fly) sh.m.visible = false; };
     function scr(y) { v.set(k.x, k.y + y, k.z).project(B.cam); return [(v.x + 1) / 2, (1 - v.y) / 2, v.z]; }
-    k.at = function () { var a = scr(TALL), b = scr(0), h = v.set(p.x, p.y, p.z).project(B.cam).x; return { left: a[0] < (h + 1) / 2, x: a[0], y: a[1], y0: b[1], out: a[2] > 1 }; };
+    k.at = function () { var a = scr(TALL), b = scr(0), h = v.set(p.x, p.y, p.z).project(B.cam).x; return { left: a[0] < (h + 1) / 2, x: a[0], y: a[1], y0: b[1], out: a[2] > 1 || a[0] < 0 || a[0] > 1 || b[1] > 1.12 || b[1] < 0 }; };
     k.close = function () { mx.stopAllAction(); B.scene.remove(o, sh.m); sh.close(); own.forEach(function (m) { m.dispose(); }); };
     return start() ? k : (k.close(), null);
   }

@@ -57,13 +57,14 @@
     var H = K.hito(T3, a[2], X.mat), B = new T3.Group(), roll = new T3.Group(), wing = X.mesh(P.wing), p = { x: 0, y: 8, z: 6, yaw: 0, v: 0, w: 0, vy: 0, fly: false }, doll = { x: 0, y: -1.95, z: 0.35, yaw: 0, speed: 0, on: false, airT: 1, vy: 1, lift: 0, land: 0 }, pad = null, sh = null, cy = 0, cx = new T3.Vector3(), look = new T3.Vector3();
     wing.rotation.y = Math.PI; wing.scale.setScalar(0.95); roll.add(wing, H.root); B.add(roll); sc.add(B); sh = X.shadow(4, 4); keep(sh.geometry); sc.add(sh);
     function put(x, y, z, yaw) { p.x = x; p.y = y; p.z = z; p.yaw = cy = yaw; p.v = p.w = p.vy = 0; p.fly = false; cx.set(x + Math.sin(yaw) * 10, y + 3.2, z + Math.cos(yaw) * 10); look.set(x, y, z); }
+    function yasu() { return W && PLAN[W.i] === 'tegami' ? 15 : 5; }
     function move(dt) {
       var ix = pad.x, iy = pad.y, on = mode === 'play' || mode === 'bonus'; if (!on) ix = iy = 0; if (Math.abs(ix) + Math.abs(iy) > 0.2 || pad.jump) { p.fly = true; p.te = 0; } else p.te = (p.te || 0) + dt;
       // 大きく曲がる間は 少しゆっくり＝小回りがきく
-      var fast = on && pad.jump, V = tk.r(8.6, 7.2) * (fast ? 1.75 : 1) * (1 - 0.38 * Math.abs(ix)); if (!p.fly || p.te > 5) V = 0;   // 5秒 さわらなければ、その場に うかんで待つ（何もしていないのに 進んで終わらない。お子さんの声 12-30）
+      var fast = on && pad.jump, V = tk.r(8.6, 7.2) * (fast ? 1.75 : 1) * (1 - 0.38 * Math.abs(ix)); if (!p.fly || p.te > yasu()) V = 0;   // 5秒（遠い島へ まっすぐ飛ぶ 手紙の時は 15秒）さわらなければ、その場に うかんで待つ（何もしていないのに 進んで終わらない。お子さんの声 12-30）
       p.v += (V - p.v) * (1 - Math.exp(-dt * 2.2)); var k = 1 - Math.exp(-dt * 6); p.w += (-ix * 1.55 - p.w) * k; p.vy += (-iy * 7.5 - p.vy) * k;
       var d = Math.hypot(p.x, p.z); if (d > RIM) { var back = K.wrap(Math.atan2(p.x, p.z) - p.yaw); p.w += clamp(back, -1, 1) * Math.min(3, (d - RIM) * 0.5) * dt * 8; }   // 遠くへ行くと 風が ゆっくり もどしてくれる
-      if (on && W.muki != null) { var mk = K.wrap(W.muki - p.yaw); if (Math.abs(mk) < 0.12) W.muki = null; else if (p.te < 4) p.yaw += clamp(mk * 2.5, -1.9, 1.9) * dt; }
+      if (on && W.muki != null) { var mk = K.wrap(W.muki - p.yaw); if (Math.abs(mk) < 0.12) W.muki = null; else p.yaw += clamp(mk * 2, -1.1, 1.1) * dt; }
       p.yaw = K.wrap(p.yaw + p.w * dt); p.x -= Math.sin(p.yaw) * p.v * dt; p.z -= Math.cos(p.yaw) * p.v * dt; p.wind = 0; if (MI === 1 && !X.still) WIND.forEach(function (q) { if (Math.hypot(p.x - q[0], p.z - q[1]) < 5) p.wind = 6; }); if (p.wind && !p.was2) X.tone(420, 0.7, 0.08, 'sine', 900); p.was2 = p.wind; if (MI === 2 && p.y < 4 && p.v > 4 && Math.hypot(p.x - Math.round(p.x / GAP) * GAP, p.z - Math.round(p.z / GAP) * GAP) > 9) p.v += (13.5 - p.v) * Math.min(1, dt * 2.6);      // こおりの海の すぐ上は すべって はやい
       p.y = clamp(p.y + (p.vy + p.wind) * dt, 2.7, HIGH); if (d > RIM + 14) { p.x *= (RIM + 14) / d; p.z *= (RIM + 14) / d; }
       // 島や たてものには ぶつからず、すべるように よける
@@ -128,18 +129,19 @@
     var keepT = 0;
 
     // ---- 画面の札：いまの きまり・のこり ----
+    function inji() { return '<div class="so-n" role="img" aria-label="お仕事 ' + (W.i + 1) + 'つ目">' + PLAN.map(function (x, i) { return '<s class="' + x + (i < W.i ? ' on' : i === W.i ? ' at' : '') + '"></s>'; }).join('') + '</div>'; }   // いま 5つの お仕事の どこか
     function chips() {
       var e = X.$('.so-q'); if (!e) { e = document.createElement('div'); e.className = 'so-q'; X.hud.appendChild(e); } var q = W && W.q, k = W && PLAN[W.i], h = ''; if (mode === 'rest' || mode === 'end' || !k) { e.innerHTML = ''; return; }
       if (k === 'wa' && q) { var n = q.show + W.got; h = q.seq.map(function (v, i) { return '<i class="' + (i < n ? 'on' : i === n ? 'at' : '') + '">' + (i < n || S.lv === 'k' ? fmt(v) : i === n ? '？' : '') + '</i>'; }).join('<b>›</b>'); }
-      if (k === 'fusen') h = '<i class="on">あと ' + W.bl.length + 'こ</i>'; e.innerHTML = h + '<em></em><u class="so-n" role="img" aria-label="お仕事 ' + (W.i + 1) + 'つ目">' + PLAN.map(function (x, i) { return '<s class="' + x + (i < W.i ? ' on' : i === W.i ? ' at' : '') + '"></s>'; }).join('') + '</u>';
+      if (k === 'fusen') h = '<i class="on">あと ' + W.bl.length + 'こ</i>'; e.innerHTML = h + (k === 'tegami' ? '' : '<em></em>' + inji());
     }
     // ---- 手紙の札：絵・地図・方角 ----
     function img(k) { return '<img alt="" src="' + X.dir + 'img/sora_' + k + '.webp' + X.ver + '">'; }
     function card() {
       var e = X.$('.so-m'), q = W && W.q; if (mode !== 'play' || !q || q.k !== 'tegami') { if (e) e.remove(); return; } if (!e) { e = document.createElement('div'); e.className = 'so-m'; X.hud.appendChild(e); }
-      if (q.how === 'pic') { e.innerHTML = '<div class="pic">' + img(q.mark) + '</div>'; return; }
-      if (q.how === 'map') { e.innerHTML = '<div class="map"><u>' + F('北《きた》') + '</u>' + W.land.map(function (k, i) { return '<span class="' + (i === q.to ? 'to' : '') + '">' + (i === 4 ? img('office') : k ? img(k) : '') + '</span>'; }).join('') + '<em></em></div>'; return; }
-      e.innerHTML = '<div class="dir"><p>' + F(q.text) + '</p><div class="com"><i></i><s>北</s><s>東</s><s>南</s><s>西</s></div></div>';
+      if (q.how === 'pic') { e.innerHTML = '<div class="pic">' + img(q.mark) + '</div>' + inji(); return; }
+      if (q.how === 'map') { e.innerHTML = '<div class="map"><u>' + F('北《きた》') + '</u>' + W.land.map(function (k, i) { return '<span class="' + (i === q.to ? 'to' : '') + '">' + (i === 4 ? img('office') : k ? img(k) : '') + '</span>'; }).join('') + '<em></em></div>' + inji(); return; }
+      e.innerHTML = '<div class="dir"><p>' + F(q.text) + '</p><div class="com"><i></i><s>北</s><s>東</s><s>南</s><s>西</s></div></div>' + inji();
     }
     function here() { var e = X.$('.map em'); if (!e) return; var on = S.lv === 'a' || W.idle > 20; e.style.display = on ? '' : 'none'; if (!on) return; var s = e.parentNode.children, a = s[5], g = s[6].offsetLeft - a.offsetLeft; e.style.transform = 'translate(' + (a.offsetLeft + a.offsetWidth / 2 + clamp(p.x / GAP, -1.4, 1.4) * g) + 'px,' + (a.offsetTop + a.offsetHeight / 2 + clamp(p.z / GAP, -1.4, 1.4) * g) + 'px) rotate(' + -p.yaw + 'rad)'; }   // 地図の「いまここ」：1年は いつも、2年は 20秒 進まない時だけ
     function compass() { var e = X.$('.com'); if (!e) return; var d = p.yaw; e.querySelector('i').style.transform = 'rotate(' + d + 'rad)'; [].forEach.call(e.querySelectorAll('s'), function (s, i) { var u = d + i * Math.PI / 2; s.style.transform = 'translate(' + Math.sin(u) * 27 + 'px,' + -Math.cos(u) * 27 + 'px)'; }); }   // 上＝いま 向いている方
@@ -168,7 +170,7 @@
     function free() { return (mode === 'play' || mode === 'bonus') && !!W && !an.length && !X.$('.mi-ov') && (!p.fly || W.idle > 15 || !W.rings.concat(W.hoops).some(function (r) { return r.on && near(r, 7); })); }
     function tick(dt) {
       if (AI && mode !== 'menu' && mode !== 'end' && AI.tick(dt, free(), !!X.$('.mi-ov'))) return; t += dt; anims(dt); if (tipT > 0 && (tipT -= dt) <= 0) X.tip(''); if (!W) return; W.clouds.forEach(function (c, i) { c.position.x += dt * (0.3 + i % 4 * 0.1); if (c.position.x > 130) c.position.x = -130; c.visible = c.position.distanceTo(cam.position) > 15; }); if (W.blade && !X.still) W.blade.rotation.z += dt * 0.8;
-      if (mode !== 'menu') { pad.tick(dt); move(dt); if (p.fly) W.idle += dt; tk.tick(dt, W.idle); rings(dt); compass(); here(); keepT += dt; if (keepT > 4) { keepT = 0; save(); } if (mode === 'end' && !X.still && Math.random() < dt * 5) X.burst(p.x + (Math.random() - 0.5) * 10, p.y + 2, p.z + (Math.random() - 0.5) * 10, 6, 5); } pose(dt); camera(dt);
+      if (mode !== 'menu') { pad.tick(dt); move(dt); if (p.fly && !(p.te > yasu())) W.idle += dt; tk.tick(dt, W.idle); rings(dt); compass(); here(); keepT += dt; if (keepT > 4) { keepT = 0; save(); } if (mode === 'end' && !X.still && Math.random() < dt * 5) X.burst(p.x + (Math.random() - 0.5) * 10, p.y + 2, p.z + (Math.random() - 0.5) * 10, 6, 5); } pose(dt); camera(dt);
     }
     function play() {
       var re = X.re; X.re = null; X.begin(S, 0); log = X.log = re ? re.log : []; an = []; world(re); put(4, 9, 5, 0); if (re && re.at) put(re.at[0], re.at[1], re.at[2], re.at[3]); pad.show(true); X.bgm(root.Bgm && root.Bgm.LOOP && root.Bgm.LOOP.mini2 ? 'mini2' : 'field'); X.msg(re ? 'つづきから！' : 'しゅっぱつ！', 'ok dg', 1.4); mode = 'rest'; W.help = !!(re && re.help); next(!!(re && re.q));
