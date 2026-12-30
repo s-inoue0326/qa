@@ -159,7 +159,7 @@
 
   function play(o) {
     return ready(o).then(function () { return new Promise(function (done) {
-      var ck = o.mode === 'check', at = o.at || { lv: 1 }, max = Math.min(C.MAX, o.max || C.MAX), ki = ck ? [] : o.dekita || [], L = C.list(ck ? { lv: 4 } : at, null, ki), res = { clear: false, solo: 0, help: 0 }, R = room(o, ck ? ['1問め', '2問め', '3問め'] : ['さわる', '見る', 'ふた', '数だけ'], done), saw = 0, pg = R.prog;
+      var ck = o.mode === 'check', at = o.at || { lv: 1 }, max = Math.min(C.MAX, o.max || C.MAX), ki = ck ? [] : o.dekita || [], L = C.list(ck || ki.length ? { lv: 4 } : at, null, ki), res = { clear: false, solo: 0, help: 0 }, R = room(o, ck ? ['1問め', '2問め', '3問め'] : ['さわる', '見る', 'ふた', '数だけ'], done), saw = 0, pg = R.prog;
       if (ck) L = [[8, 4]].concat(L.filter(function (x) { return x[1] === 4 && x[0] !== 8; }).slice(0, C.CHECK - 1)); else if (at.lv === 4 && max < L.length) L = L.slice(1);   // きょうの残りが少ない日は、はじめの1問をとばす
       var out = function () { res.log = R.log; return res; }; if (o.out) o.out(out); R.stop = function () { res.stop = true; R.close(out()); };
       // 1問が合った瞬間（声の前）に1回だけ書く。この後すぐ閉じても、問題の数・できた数・合格がずれない

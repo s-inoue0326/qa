@@ -249,14 +249,15 @@
   }
   // 筆算の助け：くり下がりの一の位を、10の箱で1つずつ。終わったら true（最後まで やった）
   function juTasuke(a, b) { return juRoom(async function (X) { var st = null, fin = function (r) { if (r && (r.log || []).length) { C.juTasu(s, a, b, r, today()); log('ju', 'tasuke ' + a + '-' + b, r.ok ? 'ok' : 'stop'); save(); } }, L = []; X.out = function () { fin({ ok: false, log: L }); }; st = await Ju.tasuke(Object.assign({ a: a, b: b, kotae: function (e) { L.push(e); } }, X.B)); if (X.gone()) return false; X.out = null; fin(st); return st.ok; }); }
+  // dy＝始めた日。とちゅうで日付がかわっても、始めた日の分として最後まで数える
   function juDojo(go) { return juRoom(async function (X) {
     for (;;) {
       var j = C.juOf(s), n = C.juNow(s, today()), ta = j.ms && [j.ms.a, j.ms.b], v = go ? n.mode && (n.mode === 'check' ? 'ch' : 'ju') : ''; go = 0;
       if (!v) v = await Ju.home(Object.assign({ kai: n.kai, kyou: !n.mode && (n.max < 3 || j.d === today()), due: n.mode === 'check', ta: ta && Ju.can(ta[0], ta[1]) ? ta : null }, X.B)); if (X.gone() || !v) return;
       if (v === 'ta') { var L = []; X.out = function () { if (L.length) C.juTasu(s, ta[0], ta[1], { ok: false, log: L }, today()); }; var h = await Ju.tasuke(Object.assign({ a: ta[0], b: ta[1], kotae: function (e) { L.push(e); } }, X.B)); if (X.gone()) return; X.out = null; if (h.log.length) C.juTasu(s, ta[0], ta[1], h, today()); if (h.ok) delete j.ms; await save(); continue; }
-      var mode = v === 'ch' ? 'check' : 'all', P = { exp: 0, coin: 0 }, lv = s.hero.lv, now = null, end = function (r) { C.juDone(s, r, mode, today()); log('ju', mode + (r.clear ? ' ok' : ''), r.solo + '/' + (r.solo + r.help)); };
+      var dy = today(), mode = v === 'ch' ? 'check' : 'all', P = { exp: 0, coin: 0 }, lv = s.hero.lv, now = null, end = function (r) { C.juDone(s, r, mode, dy); log('ju', mode + (r.clear ? ' ok' : ''), r.solo + '/' + (r.solo + r.help)); };
       X.out = function () { var r = now && now(); if (r) { r.stop = true; end(r); } };
-      var r = await Ju.play(Object.assign({ mode: mode, at: j.at, max: n.max, kai: n.kai, out: function (f) { now = f; }, dekita: n.dekita.slice(), save: function (at, q) { var g = C.juSave(s, at, mode, q, today()); P.exp += g.exp; P.coin += g.coin; save(); } }, X.B)); if (X.gone()) return; X.out = null; end(r); await save();
+      var r = await Ju.play(Object.assign({ mode: mode, at: j.at, max: n.max, kai: n.kai, out: function (f) { now = f; }, dekita: n.dekita.slice(), save: function (at, q) { var g = C.juSave(s, at, mode, q, dy); P.exp += g.exp; P.coin += g.coin; save(); } }, X.B)); if (X.gone()) return; X.out = null; end(r); await save();
       if (P.exp) await ask('経験値 ＋' + P.exp + '　' + coins('＋' + P.coin) + '<div class="sub">1人で できた<br>計算の 分だよ</div>', ['わかった']); if (X.gone()) return;
       if (s.hero.lv > lv) await grew(lv, true); if (X.gone()) return; var nt = window.Yoru && Yoru.turn && Yoru.turn(); if (nt) await nt; if (X.gone()) return;
     }

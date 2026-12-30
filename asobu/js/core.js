@@ -592,10 +592,10 @@
       o1 = x % 10 < y % 10; t1 = Math.floor(x / 10) % 10 - o1 < Math.floor(y / 10) % 10; if (!o1 && !t1) { for (; y; x = Math.floor(x / 10), y = Math.floor(y / 10)) if (x % 10 < y % 10) o1 = true; if (!o1) return false; }
       id = x < 100 || !t1 || o1 && !(C.jgOf(s, 'kuri') || {}).b ? 'kuri' : 'hako'; return id;   // 一のくらいも くり下がる時は、1本目がまだなら1本目から
     };
-    C.jgAsk = function (s, day) { var j = s.jg, t = C.atDue(s, day); if (t && !s.ow.ata) { s.ow.ata = 1; return t.id; } if (!j || s.small || j.ask === day || s.ju && s.ju.ask === day) return ''; var id = R.jugyou.list.filter(function (k) { var x = C.jgOf(s, k); return x && x.w === day && !(x.l && x.l[0][0] === day); })[0]; if (id) j.ask = day; return id || ''; };   // 案内は1日1回。その日に受けていたら出さない
+    C.jgAsk = function (s, day) { var j = s.jg, t = C.atDue(s, day); if (t && !s.ow.ata) { s.ow.ata = 1; C.juOf(s).yo = day; return t.id; } if (!j || s.small || j.ask === day || s.ju && s.ju.ask === day) return ''; var id = R.jugyou.list.filter(function (k) { var x = C.jgOf(s, k); return x && x.w === day && !(x.l && x.l[0][0] === day); })[0]; if (id) j.ask = day; return id || ''; };   // 案内は1日1回。その日に受けていたら出さない
     // ---- 後回し（先生に きく） ---- 紙の問題を2回まちがえて、合う授業がある時だけ、1まとまりに1回。s.ow.at＝その問題の印、ati＝授業の番号、ata＝戦いの後に誘った。問題は残りに数えたまま、出す順だけ最後（owList）。まとまりが変わったら（次の紙・次の日）消えて、ふつうの残りにもどる
     C.atAble = function (s, x, day) { var o = s.ow, l; if (!C.kamiOn(s) || !o || o.d !== day || o.k !== 'pk' || o.end || o.at || x.like) return ''; l = C.owNow(s, day); return l.length > 1 && l.some(function (q) { return C.owKey(q) === 'pk|' + x.k; }) ? C.jgKind(s, x.q, x.a) || '' : ''; };
-    C.atSet = function (s, x, id) { s.ow.at = 'pk|' + x.k; s.ow.ati = id; delete s.pend; };   // まだ解いていない問題のまま。まちがいにも数えない（くわしい記録には残る）
+    C.atSet = function (s, x, id) { C.juOf(s).yo = s.ow.d; s.ow.at = 'pk|' + x.k; s.ow.ati = id; delete s.pend; };   // まだ解いていない問題のまま。まちがいにも数えない（くわしい記録には残る）
     C.atDue = function (s, day) { var o = s.ow; if (!o || !o.at || o.d !== day || o.end) return null; var q = C.owNow(s, day).filter(function (q) { return C.owKey(q) === o.at; })[0]; return q ? { q: q, id: o.ati } : null; };
     C.jgDue = function (s, day) { return R.jugyou.list.filter(function (k) { var x = C.jgOf(s, k); return x && x.nx && day >= x.nx; })[0] || ''; };   // 「おぼえているかな」の1問を出す授業
     C.jgNext = function (s) { var f = function (t) { return R.jugyou.list.filter(function (k) { return t(C.jgOf(s, k) || {}); })[0]; }; var g = s.pack && s.pack.g || 0, G = R.jugyou.grade; return f(function (x) { return x.w; }) || R.jugyou.list.filter(function (k) { return G[k] && g >= G[k] && !(C.jgOf(s, k) || {}).b; })[0] || R.jugyou.list.filter(function (k) { return !(G[k] > g) && !(C.jgOf(s, k) || {}).b; })[0] || ''; };   // 次のおすすめ。まちがえた型 → その学年で習う授業（rules.json の grade）→ まだの授業。上の学年の授業は すすめない
@@ -624,7 +624,7 @@
       if ((r.log || []).length || r.clear) { (j.l = j.l || []).unshift([day, n, mode, r.solo, r.help, r.clear ? 1 : 0]); j.l = j.l.slice(0, 40); }
       return o;
     };
-    // ---- 10の どうじょう（dojo/ju.js） ---- s.ju＝{ kai: 別の日に合格した数（2で のぼった）, d: 最後に合格した日, at: 途中の見え方, n: { d, c, ok } その日の問題数と「数だけ」でできた数, nx: 次に確かめる日, ck: 確かめに合格した数, g: { d, k } その日に経験値が付いた計算, ms: { d, a, b } くり下がりでまちがえた引き算, ask: 案内した日, mai: 'mai'|'miss'|'off'（おうちの方が選ぶ）, l: 記録, t: 筆算の助けの記録 }
+    // ---- 10の どうじょう（dojo/ju.js） ---- s.ju＝{ kai: 別の日に合格した数（2で のぼった）, d: 最後に合格した日, at: 途中の見え方, n: { d, c, ok } その日の問題数と「数だけ」でできた数, nx: 次に確かめる日, ck: 確かめに合格した数, g: { d, k } その日に経験値が付いた計算, ms: { d, a, b } くり下がりでまちがえた引き算, ask: 案内した日, yo: 「先生に きく」を選んだ・その案内を出した日（次の紙へ進んでも残る）, mai: 'mai'|'miss'|'off'（おうちの方が選ぶ）, l: 記録, t: 筆算の助けの記録 }
     C.juOf = function (s) { return s.ju = s.ju || {}; };
     C.juMai = function (s) { return s.ju && s.ju.mai || (s.pack && R.ju.mai.indexOf(s.pack.g) >= 0 ? 'mai' : 'miss'); };
     // いま できる事。mode＝'check'（3問の確かめ）・'all'（いつもの分）・''（きょうは無い）、max＝きょう あと何問
@@ -632,7 +632,7 @@
     // 引き算の式で、一の位をまちがえた時に覚えておく（くり下がりのある物だけ）。v＝入れた答え、a＝正しい答え。返すのは [上の数, 下の数] か null
     C.juMiss = function (s, q, v, a, day) { if (s.small) return null; var z = function (t) { return String(t == null ? '' : t).replace(/《[^》]*》/g, '').replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 65248); }).replace(/\s/g, ''); }, w = z(q), m = /^[^0-9]*(\d{2,3})[−－-](\d{1,3})(?:は|＝|=)?[□？?]?$/.exec(w) || /^(\d{2,3})から(\d{1,3})を(?:引|ひ)くと(?:いくつ|何)/.exec(w), x, y; if (!m || !/^\d+$/.test(z(v)) || +z(a) !== m[1] - m[2] || z(v) % 10 === z(a) % 10) return null; x = +m[1]; y = +m[2]; if (y > x || x % 10 >= y % 10) return null; C.juOf(s).ms = { d: day, a: x, b: y }; return [x, y]; };
     // 戦いの後の案内。1日1回。きょうもう やった日・授業に誘った日は出さない（授業の案内も、これを出した日は出さない）。子どもが自分で「先生に きく」を選んだ日も出さない（その約束の案内だけが出る）
-    C.juAsk = function (s, day) { var j = s.ju || {}, M = C.juMai(s), n, k; if (s.small || M === 'off' || j.ask === day || j.n && j.n.d === day) return null; if (s.jg && s.jg.ask === day || s.ow && s.ow.d === day && s.ow.at) return null; n = C.juNow(s, day); k = n.mode === 'check' ? 'due' : n.mode !== 'all' ? '' : M === 'mai' ? 'mai' : j.ms && j.ms.d === day ? 'miss' : ''; if (k) C.juOf(s).ask = day; return k || null; };
+    C.juAsk = function (s, day) { var j = s.ju || {}, M = C.juMai(s), n, k; if (s.small || M === 'off' || j.ask === day || j.n && j.n.d === day) return null; if (s.jg && s.jg.ask === day || j.yo === day) return null; n = C.juNow(s, day); k = n.mode === 'check' ? 'due' : n.mode !== 'all' ? '' : M === 'mai' ? 'mai' : j.ms && j.ms.d === day ? 'miss' : ''; if (k) C.juOf(s).ask = day; return k || null; };
     // 1問が合った瞬間に1回だけ：問題の数・できた数・合格・ごほうびを、ここ1か所でまとめて書く（途中で閉じても、ずれない）。q＝{ n, lv, solo }。返すのは、今回ふえた経験値とコイン
     // ごほうびは「数だけ」で、1人で、1回目にできた計算だけ。同じ計算は1日1回
     C.juSave = function (s, at, mode, q, day) {
