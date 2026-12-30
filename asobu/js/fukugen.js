@@ -58,8 +58,10 @@
   X.osi = function (who) { try { return JSON.parse(localStorage.getItem('kids_osi_' + who)); } catch (e) { return null; } };
   // 端末に書いてから、くわしい記録に印を付ける。途中で閉じても、同じ依頼がもう一度届いて、同じ結果になる（何度付けても同じ）
   async function osi(id, o) {
-    var was = X.osi(o.who) || {}, l = (was.l || []).filter(function (x) { return x.id !== id; }).concat({ id: id, keys: o.keys || [], on: o.on ? 1 : 0 }).slice(-5);
-    localStorage.setItem('kids_osi_' + o.who, JSON.stringify({ u: o.u || was.u || {}, l: l })); if (o.keys && o.keys.length) await root.Kiroku.marks(o.keys, o.on);
+    var was = X.osi(o.who) || {}, l = was.l || [], i = l.map(function (x) { return x.id; }).indexOf(id), ks = o.keys || [];
+    if (i < 0) localStorage.setItem('kids_osi_' + o.who, JSON.stringify({ u: o.u || was.u || {}, l: l.concat({ id: id, keys: ks, on: o.on ? 1 : 0 }).slice(-5) }));
+    else ks = ks.filter(function (k) { return !l.slice(i + 1).some(function (x) { return x.keys.indexOf(k) >= 0; }); });   // 前に受け取った物の送り直し：設定も順番も変えない。後の依頼が決めた印にも触らない
+    if (ks.length) await root.Kiroku.marks(ks, o.on);
   }
   X.got = async function (b, h, rest, osiNow) {
     if (going || !b || !b.z || X.done && X.done.id === b.id) return; going = true; H = h;

@@ -28,6 +28,10 @@ sv.once('listening', async () => {
     is('問題のボタンは、光っていない', await solve(), 'false'); r = await rec(); is('押さなくても印が付く', [r.osh, r.log[3], r.day, r.r], [[[1, 1]], [1, 1], 1, [0]]); is('コインは入る', r.coin > 0, true);
     is('単元を外す', (await send('aaaaaa4', { who, u: {} })).ok, 1); await p.waitForTimeout(800); await solve(); r = await rec(); is('外した後は、1人でできた になる', [r.osu, r.osh[1], r.log[4], r.day], [null, [0, 0], [0, 0], 1]);
     is('外す印', (await send('aaaaaa5', { who, keys: keys.slice(0, 1), on: 0 })).ok, 1); await p.waitForTimeout(800); r = await rec(); is('付けた印を外せる', [r.log[0], r.log[1], r.day], [[0, 0], [1, 0], 1]);
+    // 印の付いた記録を、もう一度書いても（レースの解き直しなど）印は残る。古い依頼の送り直しで、設定は戻らない。開き直した時にも設定が写る
+    is('書き直しても印が残る', await p.evaluate(async D => { const x = { k: 'r:1', q: '43 × 26 は？', a: '1' }, e = Kiroku.ans(null, GameSave.id(), D, { b: 'ma', st: 1, x }, '2'); Kiroku.mark(e.id, true, 1); Kiroku.ans(e, GameSave.id(), D, { b: 'ma', st: 1, x }, null); const l = await Kiroku.day(GameSave.id(), D), v = l[l.length - 1]; return [v.ok, v.os, v.au]; }, D), [1, 1, 1]);
+    is('送り直し', (await send('aaaaaa3', { who, u: { m22: 1 }, keys: keys.slice(0, 2), on: 1 })).ok, 1); await p.waitForTimeout(500); r = await rec(); is('設定も、後から外した印も 戻らない', [r.osu, r.log[0], r.log[1]], [null, [0, 0], [1, 0]]);
+    await p.evaluate(w => { const c = Fukugen.osi(w); c.u = { m22: 1 }; c.l.push({ id: 'zzzzzz', keys: [], on: 0 }); localStorage.setItem('kids_osi_' + w, JSON.stringify(c)); }, who); await p.reload(); await p.waitForTimeout(1200); await p.evaluate(() => document.querySelector('#go').click()); await p.waitForFunction(async () => ((await GameSave.all())[0].v.osu || {}).m22 === 1, null, { timeout: 30000 }).then(() => is('問題を出す前に、開いた時点で写る', 1, 1), () => is('問題を出す前に、開いた時点で写る', 0, 1));
   } catch (e) { ng++; console.log('NG', String(e).slice(0, 500)); if (OUT) await p.screenshot({ path: path.join(OUT, 'tomatta.png') }); }
   await br.close(); sv.close(); console.log(ng ? 'NG ' + ng : 'OK'); process.exit(ng ? 1 : 0);
 });

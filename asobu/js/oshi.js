@@ -94,7 +94,7 @@
     // 印の付いた1問の後の値：前の値 t のまま。ただし「出た」ことだけは残し、次の日にもう一度出す
     function taught(e, u, t, z0) {
       var n = no(e.d), p = u.split(SEP), v = JSON.parse(t), x = JSON.parse(z0);
-      if (p[0] === 'pack') { v = v || { r: 0, d: '', n: 0, w: 0 }; v.n++; v.d = v.v = e.d; v.q = 0; if (x && x.c) v.c = x.c; return str(v); }
+      if (p[0] === 'pack') { v = v || { r: 0, d: '', n: 0, w: 0 }; if (!e.cnt) v.n++; v.d = v.v = e.d; v.q = 0; if (x && x.c) v.c = x.c; return str(v); }
       if (p[0] === 'ms') { v = v || { b: 0, due: n + 1, l: [], f: e.d }; v.no = n; if (v.due <= n) v.due = n + 1; return str(v); }
       if (p[0] === 'hero' && (p[1] === 'kan' || p[1] === 'kana') && x) { v = v || { b: 0, due: n + 1, n: 0 }; v.no = n; v.day = x.day; v.k = x.k; if (v.due <= n) v.due = n + 1; return str(v); }
       if (u === e.nk) { v = v || { i: 0, w: 0 }; v.d = n + 1; return str(v); } return t;

@@ -22,7 +22,8 @@
   }
   function tx(mode, f) { return open().then(function (db) { return new Promise(function (ok, ng) { var t = db.transaction(ST, mode), r = f(t.objectStore(ST)); t.oncomplete = function () { ok(r && r.result); }; t.onerror = t.onabort = function () { ng(t.error); }; }); }); }
   function span(a) { return IDBKeyRange.bound(a + '|', a + '|\uffff'); }
-  function put(e) { var key = e.id, v = JSON.parse(JSON.stringify(e)); delete v.id; return tx('readwrite', function (s) { return s.put(v, key); }).catch(function (x) { console.error(x); }); }
+  // 同じ問題をもう一度書く時（2回目の答えなど）は、付いている印（os・au）を引きつぐ。印を変えるのは mark・marks だけ
+  function put(e) { var key = e.id, v = JSON.parse(JSON.stringify(e)); delete v.id; return tx('readwrite', function (s) { var q = s.get(key); q.onsuccess = function () { var o = q.result; if (o && o.os) v.os = 1; if (o && o.au) v.au = 1; s.put(v, key); }; }).catch(function (x) { console.error(x); }); }
   function stamp(kid, day, e) { e.t = last = Math.max(Date.now(), last + 1); Object.defineProperty(e, 'id', { value: kid + '|' + day + '|' + e.t, enumerable: true, configurable: true }); return e; }
 
   function keep(e) { put(e); return e; }
@@ -45,7 +46,7 @@
     teach: function (days, u, kata) {
       var OK = 5, DAY = 2; return Object.keys(u || {}).map(function (k) {
         var n = 0, run = [], day = '', open = {}; Object.keys(days).sort().forEach(function (d) { days[d].slice().sort(function (a, b) { return a.t - b.t; }).forEach(function (e) {
-          if (e.ts || e.e || e.sk || !(e.b + ':' + e.st === k || e.q && kata(e.q) === k)) return; if (e.os) n++; var id = [e.b, e.st, e.k].join('|'), back = open[id]; if (e.ok) delete open[id]; else open[id] = 1;
+          if (e.ts || e.e || e.sk || !(e.b + ':' + e.st === k || e.q && kata(e.q) === k)) return; if (e.os) n++; var id = [e.b, e.st, e.k, e.q].join('|'), back = open[id]; if (e.ok) delete open[id]; else open[id] = 1;
           if (e.ok && !back && !(e.w || []).length && !e.h && !e.tk && (e.au || !e.os)) run.push(d); else { run = []; day = ''; } if (!day && run.length >= OK && run.filter(function (x, i) { return run.indexOf(x) === i; }).length >= DAY) day = d;
         }); }); return { k: k, n: n, run: run.length, may: !!day, day: day };
       });
