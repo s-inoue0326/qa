@@ -67,6 +67,7 @@
     { id: 'modoru_s', d: '2026-12-29', fin: 1, ima: 'modoru_s.webp', who: 'small', te: [92, 11], t: '「せかいの とびら」の 遊《あそ》びは、問題《もんだい》の 時《とき》も「もどる」で やめられるよ。', s: 'もんだいの ときも 「もどる」で やめられるよ。' },
     { id: 'chika', d: '2026-12-28', fin: 1, mae: 'chika_mae.webp', ima: 'chika.webp', la: ['ここから', 'ちか'], t: '自分《じぶん》の 家《いえ》の 前《まえ》から、地下《ちか》へ 行《い》けるよ。「たたく」で ほれるよ。', s: '「ちかへ」から したへ いけるよ。「たたく」で ほれるよ。' },
     { id: 'hachimaki', d: '2026-12-30', mae: 'hachimaki_mae.webp', ima: 'hachimaki.webp', t: '男《おとこ》の子《こ》の 主人公《しゅじんこう》が、赤《あか》い はちまきと、赤《あか》い 上着《うわぎ》の 姿《すがた》に なったよ。', s: 'おとこのこの しゅじんこうが、あかい はちまきに なったよ。' },
+    { id: 'tamagokachi', d: '2026-12-31', mae: 'tamagokachi_mae.webp', ima: 'tamagokachi.webp', t: '紙《かみ》を 先《さき》に 解《と》いた 後《あと》の 戦《たたか》いでも、勝《か》つと たまに たまごが 出《で》るよ。', s: 'かみの あとの たたかいでも、たまごが でるよ。' },
   ];
   if (typeof module !== 'undefined' && module.exports) module.exports = L; else root.Kawatta.list = L;
 })(this);
