@@ -74,8 +74,10 @@
       if ((m = /^(\d+)は、10と いくつを/.exec(q))) return { t: 'frame', n: [10, +m[1] - 10] };
       if ((m = /(\d+)の1つ前の数/.exec(q)) && +m[1] < 21) return { t: 'frame', n: [Math.min(10, +m[1])].concat(+m[1] > 10 ? [+m[1] - 10] : []), cut: 1 };
       if ((m = /(\d+)の次の数/.exec(q)) && +m[1] < 10) return { t: 'frame', n: [+m[1], 1] };
+      if ((m = /^(\d+)の中に、(\d+)は/.exec(q)) && m[2] < 11 && m[1] / m[2] <= 10) return { t: 'rows', n: +m[1], w: +m[2] };
+      if ((m = /^\d\d+ × \d+ ＝ (\d+)。(\d+)まで/.exec(q))) return { t: 'tape', all: m[2], p: [[+m[1], m[1]], [Math.max(+m[2] - m[1], m[2] / 5), '？']] };
       m = /^(\d+)[x×](\d+)$/.exec(x && x.k || ''); if (m && m[1] < 10 && m[2] < 10) return { t: 'rows', n: m[1] * m[2], w: +m[1] };
-      m = /^d?(\d+)[/÷](\d+)$/.exec(x && x.k || ''); if (m && m[1] < 82 && m[2] < 10) return { t: 'rows', n: +m[1], w: +m[2] };
+      m = /^d?(\d+)[/÷](\d+)$/.exec(x && x.k || ''); if (m && m[1] < 82 && m[2] < 10 && m[1] / m[2] <= 10) return { t: 'rows', n: +m[1], w: +m[2] };
       while ((p = re.exec(t))) l.push(p); p = l[l.length - 1];
       if (p) { var u = +p[1], v = +p[3]; if (p[2] === '＋' && u + v < 21) return { t: 'frame', n: u >= v || u + v <= 10 && q.indexOf('□ ＝ 10') >= 0 ? [u, v] : [u, v] }; if (p[2] === '−' && u < 21 && u > v) return { t: 'frame', n: [Math.min(10, u)].concat(u > 10 ? [u - 10] : []), cut: Math.min(v, 10) }; if (p[2] === '×' && u < 10 && v < 10 && u && v) return { t: 'rows', n: u * v, w: u }; }
     }

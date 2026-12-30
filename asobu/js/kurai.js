@@ -1,12 +1,13 @@
 // 2けた・3けたの たし算・ひき算を、位の部屋（100の板・10の棒・1の玉）で、1手ずつ進める全画面の絵。絵と短い文だけで分かるように作る（声は無くてよい）
 // Kurai.plan(a, '+' か '-', b) → 手の列。位ごとに ①ask＝引ける？／10こ できる？ ②kari＝となりから1つ借りる（足りない時だけ）／age＝10こを となりへ ③toru＝とる ④kazu＝のこりを数える
-// Kurai.open({ a, o, b, only: 1つの位だけ（0＝一の位）, KY, tap, ok, ng, mae: 前の絵へもどる時だけ関数 }) → { done, mae, m: まちがえた回数 }
+// Kurai.open({ a, o, b, only: 1つの位だけ（0＝一の位）, KY, tap, ok, ng, kura: くらべる問題（「のこり」と言わない）, mae: 前の絵へもどるボタンを出す }) → { done, mae, m: まちがえた回数 }
 // 答えの数は、こちらからは書かない。子どもが数えて選んだ数だけを、その位の下に書く。大きさは 棒の太さ --u の1つで決まり、板1まい＝棒10本になる
 (function (root) {
   'use strict';
   var NA = ['1', '10', '100'];
   function keta(n, l) { var o = []; for (var i = 0; i < l; i++) { o.push(n % 10); n = Math.floor(n / 10); } return o; }
-  function can(a, o, b) { return (o === '+' || o === '-') && a > 0 && b > 0 && a < 1000 && b < 1000 && Math.max(a, b) > 20 && (o === '+' || a >= b); }
+  function can(a, o, b) { return (o === '+' || o === '-') && a > 0 && b > 0 && a < 1000 && b < 1000 && Math.max(a, b) > 10 && (o === '+' || a >= b && !(a < 20 && a % 10 < b && b < 10)); }
+  // 13 − 5 のような「10から引く」は、10のわくの絵（hint.js の frame）の方で見せるので、ここでは作らない
   function near(a) { var f = a - Math.min(a, Math.floor(Math.random() * 4)); return [f, f + 1, f + 2, f + 3]; }   // 答えの場所が いつも同じにならないように
   function plan(a, o, b) {
     if (!can(a, o, b)) return null; var L = String(Math.max(a, b)).length, A = keta(a, L), B = keta(b, L), C = keta(0, L), S = [], i, j;   // C＝たし算で、下の位から来た1つ
@@ -73,7 +74,7 @@
         if (p.t === 'kari') return q(p.from - p.i > 1 ? 'となりは 0。もう1つ となりから 借《か》りよう' : 'たりない！ となりから 1つ 借《か》りよう', bt('', NA[p.from] + 'を ' + KY('1つ 借《か》りる') + ' <i class="ya">➜</i>', 'go'));
         if (p.t === 'age') return q('10こ できた！ となりへ おくろう', bt('', '<i class="ya r">➜</i> ' + KY('10こを となりへ'), 'go'));
         if (p.t === 'toru') return q('引《ひ》けるね。[' + p.v + '] とろう', bt('', '<b>' + p.v + '</b> とる', 'go'));
-        return q(hiku ? 'のこりは いくつ？' : 'いくつ ある？', p.c.map(function (n) { return bt(n, n, 'nu'); }).join(''));
+        return q(hiku && !o.kura ? 'のこりは いくつ？' : 'いくつ ある？', p.c.map(function (n) { return bt(n, n, 'nu'); }).join(''));
       }
       function fly(a, c, ms) { if (!a || !c || !a.animate) return yasumi(200); var p = a.getBoundingClientRect(), q = c.getBoundingClientRect(), g = a.cloneNode(true); g.className = 'tobu ' + a.tagName; g.style.cssText = 'left:' + p.left + 'px;top:' + p.top + 'px;width:' + p.width + 'px;height:' + p.height + 'px'; d.appendChild(g); a.style.visibility = 'hidden'; g.animate([{ transform: 'none' }, { transform: 'translate(0,-14px) scale(1.12)', offset: .25 }, { transform: 'translate(' + (q.left + q.width / 2 - p.left - p.width / 2) + 'px,' + (q.top + q.height / 2 - p.top - p.height / 2) + 'px)' }], { duration: ms, easing: 'ease-in-out', fill: 'forwards' }); return yasumi(ms).then(function () { g.remove(); }); }
       async function osu(p, v, b) {
