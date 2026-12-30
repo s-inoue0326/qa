@@ -613,11 +613,11 @@
     C.djMiss = function (s, q, day) { var m = /^([1-9])×([1-9])=?(?:は)?[？?。]?$/.exec(String(q || '').replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 65248); }).replace(/＝/g, '=').replace(/\s/g, '')); if (!m || s.small) return 0; C.djOf(s).ms = { d: day, n: +m[1] }; return +m[1]; };
     // 戦いの後の案内。1日1回。まちがえた九九の段か、おぼえているかを確かめる日の段
     C.djAsk = function (s, day) { var j = s.dj, n; if (!j || s.small || j.ask === day) return null; if (j.ms && j.ms.d === day && !(j.l || []).some(function (x) { return x[0] === day && x[1] === j.ms.n; })) n = { n: j.ms.n, k: 'miss' }; else if (n = C.djDue(s, day)) n = { n: n, k: 'due' }; if (n) j.ask = day; return n || null; };
+    // 1人で答えられた計算の分を付ける。1問ごとに呼ぶ（途中で開き直しても、できた分が消えないように）。返すのは、今回ふえた分
+    C.djPay = function (s, n, won, day) { var j = C.djOf(s), o = { exp: 0, coin: 0 }; if (!j.g || j.g.d !== day) j.g = { d: day, k: {} }; (won || []).forEach(function (k) { var x = n + '×' + k; if (j.g.k[x]) return; j.g.k[x] = 1; o.exp += R.learn.exp; o.coin += R.dojo.coin; }); if (o.exp) { T.gain(s.hero, o.exp); s.coin += o.coin; } return o; };
     // 終わった時（やめた時も）。r＝Dojo.play の答え、mode＝'all'・'check'・'time'。経験値とコインは、ふた・絵なしで1人で答えられた計算だけ、同じ計算は1日1回
     C.djDone = function (s, r, mode, day) {
-      var j = C.djOf(s), n = r.dan, D = R.dojo, o = { exp: 0, coin: 0, waza: 0 }, d = function (k) { var t = new Date(day + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + k); return t.toISOString().slice(0, 10); };
-      if (!j.g || j.g.d !== day) j.g = { d: day, k: {} };
-      (r.won || []).forEach(function (k) { var x = n + '×' + k; if (j.g.k[x]) return; j.g.k[x] = 1; o.exp += R.learn.exp; o.coin += D.coin; }); if (o.exp) { T.gain(s.hero, o.exp); s.coin += o.coin; }
+      var j = C.djOf(s), n = r.dan, D = R.dojo, o = Object.assign({ waza: 0 }, C.djPay(s, n, r.won, day)), d = function (k) { var t = new Date(day + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + k); return t.toISOString().slice(0, 10); };
       if (mode === 'time') { if (r.clear && (!j.tm[n] || r.ms < j.tm[n].ms)) j.tm[n] = { ms: r.ms, one: r.one }; }
       else if (mode === 'check') { if (r.clear) { j.st[n] = Math.min(3, (j.st[n] || 1) + 1); if (j.st[n] < 3) j.nx[n] = d(D.wait[1]); else delete j.nx[n]; } else if (!r.stop) j.nx[n] = d(1); }
       else if (r.clear) { if (!j.st[n]) { j.st[n] = 1; j.w = n; j.nx[n] = d(D.wait[0]); o.waza = n; } if (j.ms && j.ms.n === n) delete j.ms; }

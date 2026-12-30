@@ -219,8 +219,8 @@
     var Q = { say: 'できた ところは、残るよ。', f: function () { Yomi.auto = yo; if (window.Dojo) Dojo.stop(); } }; quit = Q;   // 「ホーム」でやめた時
     var one = async function (n, mode) {
       var lv = s.hero.lv, me = scene; quit = { say: 'できた ところは、残るよ。', f: function () { var r = out && out(); Q.f(); if (r) { C.djDone(s, r, mode, today()); log('dojo', n + ' ' + mode, r.solo + '/' + (r.solo + r.help)); } } };
-      var out = null, r = await Dojo.play(Object.assign({ out: function (f) { out = f; }, dan: n, mode: mode, at: j.at[n], done: !!j.st[n], best: j.tm[n], times: j.st[n] || 1, save: function (x) { if (x) j.at[n] = x; else delete j.at[n]; save(); } }, B)), g; if (me !== scene) return; quit = Q; g = C.djDone(s, r, mode, today()); askedAt = T.active; log('dojo', n + ' ' + mode + (r.clear ? ' ok' : ''), r.solo + '/' + (r.solo + r.help)); await save();
-      if (g.exp) await ask('経験値 ＋' + g.exp + '　' + coins('＋' + g.coin) + '<div class="sub">1人で 答えられた<br>計算の 分だよ</div>', ['わかった']);
+      var out = null, P = { exp: 0, coin: 0 }, pay = function (g) { P.exp += g.exp; P.coin += g.coin; }, r = await Dojo.play(Object.assign({ out: function (f) { out = f; }, dan: n, mode: mode, at: j.at[n], done: !!j.st[n], best: j.tm[n], times: j.st[n] || 1, save: function (x, won) { pay(C.djPay(s, n, won, today())); if (x) j.at[n] = x; else delete j.at[n]; save(); } }, B)), g; if (me !== scene) return; quit = Q; g = C.djDone(s, r, mode, today()); pay(g); askedAt = T.active; log('dojo', n + ' ' + mode + (r.clear ? ' ok' : ''), r.solo + '/' + (r.solo + r.help)); await save();
+      if (P.exp) await ask('経験値 ＋' + P.exp + '　' + coins('＋' + P.coin) + '<div class="sub">1人で 答えられた<br>計算の 分だよ</div>', ['わかった']);
       if (g.waza) await ask('戦いで「' + R.dojo.waza[n - 1] + '」が 使えるよ！' + (s.set.hero && s.set.hero.indexOf('dj' + n) < 0 ? '<div class="sub">「ステータス」の「技を選ぶ」で 入れてね</div>' : ''), ['やったー！']);
       if (s.hero.lv > lv) await grew(lv, true); if (r.next) { nt = window.Yoru && Yoru.turn && Yoru.turn(); if (nt) await nt; await one(n, r.next); }
     };

@@ -100,7 +100,7 @@
       function face(joy) { DU.joy(joy); }
       function fin() { if (dead) return; dead = true; clearTimeout(idle); V.end(); if (res.clear) keep(); removeEventListener('resize', fit); document.removeEventListener('visibilitychange', vis); W.remove(); done(res); }
       function vis() { if (document.hidden) AU.pause(); } document.addEventListener('visibilitychange', vis);
-      function keep() { if (!ck && !tm && o.save) o.save(res.clear ? null : JSON.parse(JSON.stringify(S))); }
+      function keep() { if (!ck && !tm && o.save) o.save(res.clear ? null : JSON.parse(JSON.stringify(S)), res.won.slice()); }
       function wait(ms) { return new Promise(function (ok) { setTimeout(function () { if (!dead) ok(); }, root.DJT ? Math.min(ms, root.DJT) : ms); }); }
       function say(no) { last = no; return V.say(no).then(function () { return dead ? new Promise(function () {}) : 0; }); }
       // だれの番か：話す人だけ大きく・明るく。ふきだしの しっぽも その人へ
