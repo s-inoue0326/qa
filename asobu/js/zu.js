@@ -66,14 +66,16 @@
     return say.replace(TOTTA(b), s).replace(/点線は、とった分。(.*)$/, '$1' + s).replace(/^10のわくから .*$/, s);
   }
 
-  // わり算の絵は2つ：Bずつ 分ける（いくつ分）と、Bつに 同じに 分ける（1つ分）。ちがう方を出すと、ちがう考え方を教えてしまうので、決まった言い方の時だけ選び、どちらとも決まらない文は '' （絵なし）
-  var TANI = '[^\\d。、？?]{1,4}?', WAKE = '(?:人|にん|等分|とう分|つ|こ|個|はこ|箱|ふくろ|袋|さら|皿|まい|枚|本|ほん|れつ|列|日|くみ|組|チーム|グループ|はん|だい|台|ひき|けん)';
+  // わり算の絵は2つ：Bずつ 分ける（いくつ分）と、Bつに 同じに 分ける（1つ分）。ちがう方を出すと、ちがう考え方を教えてしまう。
+  // 言葉を拾って当てるのでなく、下の「決まった文の形」に合う時だけ選ぶ。合わない・両方に合う文は ''（絵なし）。絵を出したい文が出たら、形を1行足す（語をゆるめない）
+  var KO = '(?:人|つ|こ|個|まい|枚|本|さつ|冊|ひき|わ|だい|台|円|cm|mm|m|km|L|dL|kg|g|ページ|分|日|時間)', IRE = '(?:人|つ|はこ|箱|ふくろ|袋|さら|皿|本|まい|枚|日|れつ|列|くみ|組|班|はん|チーム|グループ|だい|台)', HAN = '(?:グループ|チーム|班|はん|組|くみ)', KIKU = '(?:何|なん|いくつ)';
+  var ITSU = ['B' + KO + '(?:ずつ|の長さに|のながさに)[^\\d]{0,24}?' + KIKU + '[^\\d]{0,14}$', '(?:^|\\D)1' + IRE + 'に(?:つき)?B' + KO + '[^\\d]{0,20}?' + KIKU + '[^\\d]{0,14}$', 'B人の' + HAN + '(?:に(?:分け|わけ)|を(?:作|つく))[^\\d]{0,12}?(?:何' + HAN + '|' + HAN + 'は' + KIKU + ')[^\\d]{0,14}$'];
+  var TOU = ['B' + IRE + '(?:で|に|の[^\\d]{1,6}に)[^\\d]{0,24}?1' + IRE + '(?:分|ぶん|の長さ|のながさ)?(?:は|に)?' + KIKU + '[^\\d]{0,14}$', 'B' + IRE + '(?:で|に|の[^\\d]{1,6}に)[^\\d]{0,24}?' + KIKU + '[^\\d]{0,4}ずつ[^\\d]{0,14}$'];
   function warikata(t, b) {
+    t = t.replace(/、/g, '').replace(/ひとり|一人/g, '1人').replace(/ひとつ|一つ/g, '1つ').replace(/にん/g, '人'); if (/全員|ぜんいん|みんな|あま|\d人(?:乗|の)り|まで/.test(t)) return '';
     var R = function (s) { return new RegExp(s.replace(/B/g, '(?:^|\\D)' + b)).test(t); };
-    var itsu = R('B' + TANI + '(?:ずつ|(?:の長さ|のながさ)(?:に|で)|のまとまり|入り|いり)') || R('(?:^|\\D)1(?:人|つ|はこ|箱|ふくろ|袋|さら|皿|まい|枚|本|日|組|くみ|れつ|列|だい|台)[^\\d。、？?]{0,6}(?:に|は|で)つ?き?' + b + '(?!\\d)') || R('B(?:人|にん|こ|個|まい|枚|本|ひき|さつ)の(?:グループ|チーム|はん|くみ|組)');
-    // 1つ分を聞いている文（1人分は何こ・ひとり何まい・何こずつ）。いくつ分の言い方と重なったら、どちらとも決めない
-    var one = /(?:(?:^|\D)1(?:人|つ|こ|個|はこ|箱|ふくろ|袋|さら|皿|まい|枚|本|日|組|くみ|れつ|列|だい|台|グループ|チーム|はん|けん|ぴき|わ|さつ|cm|m|L)|ひとり|一人|ひとつ|一つ|それぞれ)[^\d。、？?]{0,14}(?:何|なん|いくつ|どれだけ|どれくらい)/.test(t) || /(?:何|なん|いくつ)[^\d。、？?]{0,4}ずつ/.test(t);
-    if (one) return !itsu && R('B' + WAKE + '(?:の[^\\d。、？?]{1,8})?(?:で|に|へ)') ? 'tou' : ''; return itsu ? 'itsu' : '';
+    var tou = TOU.some(R) && !R('B' + KO + '(?:ずつ|の長さ|のながさ)') && !R('B人の' + HAN), itsu = ITSU.some(function (s) { return new RegExp(s.replace(/^B/, '(?:^|\\D)' + b).replace(/B/, b)).test(t); }) && !new RegExp('1' + IRE + '(?:分|ぶん|の長さ|のながさ)?(?:は|に)?' + KIKU + '|' + KIKU + '[^\\d]{0,4}ずつ').test(t);
+    return itsu === tou ? '' : itsu ? 'itsu' : 'tou';
   }
   // 学校の宿題から作った問題：子どもに見せる文（l）の中に、紙に出た式（と、その答え）が出てしまうなら true。F＝紙に出た数の組、kumi＝pack.js の組の書き方。□ は、うめた形でも見る（a＝□ に入る物）
   function deru(l, F, kumi) {
@@ -104,7 +106,7 @@
   }
   // 計算が1回の文章題。o＝計算（分かっている時だけ）
   function bun(x, t, o, a, b) {
-    var z = kotae(x), l, i, W = kiku(t), k, c, big, hako; if (z === null || !/[ぁ-んァ-ヶ一-龥]/.test(t.replace(/は[？?]?$/, ''))) return null;
+    var z = kotae(x), l, i, W = kiku(t), k, c, big, hako, jibun = !o; if (z === null || !/[ぁ-んァ-ヶ一-龥]/.test(t.replace(/は[？?]?$/, ''))) return null;
     if (!o) {
       l = nums(t); if (l.length > 2) l = l.filter(function (n) { return n !== 1; }); if (l.length !== 2) return null; a = l[0]; b = l[1]; var p = Math.max(a, b), q = Math.min(a, b); c = ['+', '-', '*', '/'].filter(function (v) { return (v === '-' || v === '/' ? calc(v, p, q) : calc(v, a, b)) === z; });
       if (nums(t).length > 2) c = c.filter(function (v) { return v === '*' || v === '/'; });   // 「1まいに」の 1 を外してよいのは、かけ算・わり算だけ
@@ -114,6 +116,7 @@
     // 言葉の問題の中に、数え方の注意がいる物（番目・間の数・時こく）は、帯の絵と合わない
     if (/番目|ばんめ|番め|ばん目|目に|あいだ|間に|かん[にを]|両はし|りょうはし|午前|午後|ごぜん|ごご|\d+時(?!間)|\d+じ(?!か)|平均|へいきん|倍|ばい/.test(t)) return null;
     if (o === '*') { var zu = function (n) { return new RegExp('(?:^|\\D)' + n + '(?:円|えん|[^\\d。、]{1,3}ずつ)').test(t); }; if (a !== b && zu(a) === zu(b)) return null; if (zu(b) && !zu(a)) { i = a; a = b; b = i; } if (b > 12) return null; }
+    if (jibun && o === '-' && (Math.ceil(a / b) === z || Math.floor(a / b) === z) && !KATA['-'].some(function (r) { return r.q && r.q.test(W); })) return null;   // 「6人が 4人乗りに 乗ると 何そう」（2そう）は、6−4 と たまたま同じ
     var wk = o === '/' ? warikata(t, b) : ''; if (o === '/' && !wk) return null;
     k = KATA[o].filter(function (r) { return o === '/' ? !!r.ko === (wk === 'itsu') : !r.q || r.q.test(W); })[0]; if (o === '/' && !k.ko && b > 12) return null; if (o === '/' && (a > 999 || b > 99)) return null;
     var d = dai(a, o, b, x); if (!d) return null; big = d.steps.slice(); var end = big.pop().q, S = a + ' ' + OP[o] + ' ' + b, ng = o === '+' ? [Math.max(a, b) + ' − ' + Math.min(a, b)] : o === '-' ? [a + ' ＋ ' + b] : o === '*' ? [a + ' ＋ ' + b] : [a + ' − ' + b, a + ' × ' + b]; if (o === '+' && a === b) ng = [a + ' ＋ ' + (a === 1 ? 2 : 1)];
