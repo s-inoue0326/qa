@@ -103,17 +103,17 @@
   // dan 0＝1つ分が先・いちご、1＝いくつ分が先・もとの物、2＝もとの文。数・式・答えは同じ。作った文を もう一度読んで、同じ数にならなければ もとのまま
   function dan(n) { return n >= 8 ? 2 : n >= 4 ? 1 : 0; }
   function susumu(n, good) { n = Math.min(n || 0, 8); return good ? Math.min(n + 1, 8) : Math.max(0, n - 2); }   // ヒント無しで合えば1つ進み、まちがえたら2つもどる
-  // 文に書いてある、入れ物の数（「ふくろが 2つ」「2つの ふくろ」）
+  // 文に書いてある、入れ物の数。決まった形だけから取る：「おさらは 3まい」「3まいの おさら」「4はこ」（入れ物の言葉と、その入れ物の数え方が そろった所だけ。カードの「2まい」などは取らない）
   function irekazu(q, kz) {
-    var w = ire(kz)[2].replace(/^お/, ''), s = q.replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 65248); }).replace(/\s/g, '').replace(/箱/g, 'はこ').replace(/皿/g, 'さら').replace(/袋/g, 'ふくろ'), C = '(?:つ|まい|枚|はこ|さら|ふくろ)', l = [], m, r = new RegExp(w + '(?:が|は)?(\\d+)' + C + '|(\\d+)' + C + '(?:の)?お?' + w, 'g');
-    while ((m = r.exec(s))) l.push(+(m[1] || m[2])); return { s: s, l: l, aru: new RegExp('(^|\\D)' + kz.ikutsu + C).test(s) };
+    var t = ire(kz)[1], w = { sara: 'さら', hako: 'はこ', fukuro: 'ふくろ' }[t], s = q.replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 65248); }).replace(/\s/g, '').replace(/箱/g, 'はこ').replace(/皿/g, 'さら').replace(/袋/g, 'ふくろ'), l = [], m, r; if (!w) return { s: s, w: '', l: l };
+    var C = t === 'sara' ? '(?:まい|枚)' : '(?:つ|こ|個)'; r = new RegExp(w + '(?:が|は)(\\d+)' + C + '|(\\d+)' + C + 'の(?:同じ|おなじ)?お?' + w + '|(\\d+)' + w, 'g');
+    while ((m = r.exec(s))) l.push(+(m[1] || m[2] || m[3])); return { s: s, w: w, l: l };
   }
   // 言葉を書き足すのは、入れ物の数が 文にあって、まとまりの数と同じ時だけ（「1つの はこに 2人が 6こと 6こ」は、箱の数が まとまりの数でない）
-  function kazuAru(q, kz) { var k = irekazu(q, kz); return k.l.length > 0 && k.l.every(function (n) { return n === kz.ikutsu; }); }
-  // はじめから絵を見せてよいか：入れ物の数が 文にあって、まとまりの数と同じ時。入れ物の数を聞く問題だけは、数が書いてなくてもよい（人が出てくる文・「1つの はこ」だけの文は出さない）
+  function kazuAru(q, kz) { var l = irekazu(q, kz).l; return l.indexOf(kz.ikutsu) >= 0 && l.every(function (n) { return n === 1 || n === kz.ikutsu; }); }
+  // はじめから絵を見せてよい決まった形：①入れ物の数が書いてあって、まとまりの数と同じ ②「おさらは 何まい？」のように、入れ物の数を聞く（「〜ずつ」があり、人は出てこない）。ほかは全部、絵はボタンの中
   function miseruka(q, kz) {
-    var k = irekazu(q, kz); if (k.l.some(function (n) { return n !== 1 && n !== kz.ikutsu; })) return false; if (k.l.indexOf(kz.ikutsu) >= 0 || k.aru) return true;
-    return kz.kiku === 'ikutsu' && !/人|ひとり|ふたり/.test(k.s) && (k.l.indexOf(1) < 0 || /ずつ/.test(k.s));
+    if (kazuAru(q, kz)) return true; var k = irekazu(q, kz); return kz.kiku === 'ikutsu' && !!k.w && k.l.every(function (n) { return n === 1; }) && /ずつ/.test(k.s) && !/人|ひとり|ふたり/.test(k.s) && new RegExp(k.w + '(?:は|が)(?:何|なん|いくつ)').test(k.s);
   }
   function bun(x, kz, d) {
     var i = ire(kz), u = kz.tani, sr = i[1] === 'sara', M = kz.mono, q, z; if (d < 2 && kz.kiku !== 'zenbu' && kazuAru(plain(x.q || ''), kz) && /[つい枚]分/.test(plain(x.q || ''))) {   // 「いくつ分」「1つ分」を聞く文は、物の言い方をそばに足す
