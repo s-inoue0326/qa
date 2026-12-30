@@ -93,13 +93,13 @@
     var NOTE = [523, 587, 659, 784, 880, 1047];
     function pass(r) {
       var q = W.q, need = q.seq[q.show + W.got]; W.idle = 0;
-      if (r.v !== need) { W.miss++; tk.hit(0, 0); r.w = 1; X.tone(240, 0.35, 0.13, 'triangle', 150); X.msg(S.lv === 'k' ? 'つぎは ' + fmt(need) + '！' : 'つぎの 数《かず》は？', 'ok dg', 1.2); if (S.lv === 'k') X.tell('つぎは ' + fmt(need)); chips(); return save(); }
+      if (r.v !== need) { W.miss++; tk.hit(0, 0); r.w = 1; X.snd('put'); X.msg(S.lv === 'k' ? 'つぎは ' + fmt(need) + '！' : 'つぎの 数《かず》は？', 'ok dg', 1.2); if (S.lv === 'k') X.tell('つぎは ' + fmt(need)); chips(); return save(); }
       W.got++; X.tone(NOTE[Math.min(5, W.got - 1)], 0.35, 0.16, 'triangle'); X.snd('get'); X.burst(r.x, r.y, r.z, 26, 6); p.v = Math.max(p.v, 13); paint(r.m, '#ffffff'); drop(r); H.joy = 0.8; if (X.small) X.tell(fmt(r.v)); chips();
       if (W.got >= q.seq.length - q.show) { W.rings.slice().forEach(drop); clear('じゅんばん ばっちり！', W.miss < 1 && !W.help); } else save();
     }
     // ---------------- 手紙をとどける ----------------
     function deliver(h) {
-      var q = W.q; W.idle = 0; if (h.i !== q.to) { W.miss++; tk.hit(0, 0); h.w = 1; X.tone(240, 0.35, 0.13, 'triangle', 150); X.msg('この 島《しま》じゃ ないみたい', 'ok dg', 1.4); if (X.small) X.tell('この しまじゃ ないみたい'); card(); return save(); }
+      var q = W.q; W.idle = 0; if (h.i !== q.to) { W.miss++; tk.hit(0, 0); h.w = 1; X.snd('put'); X.msg('この 島《しま》じゃ ないみたい', 'ok dg', 1.4); if (X.small) X.tell('この しまじゃ ないみたい'); card(); return save(); }
       var m = X.mesh(P.mail), x0 = p.x, y0 = p.y - 1, z0 = p.z; W.g.add(m); hoops(false); X.tone(500, 0.4, 0.12, 'triangle', 900); anim(0.8, function (u) { m.position.set(x0 + (h.x - x0) * u, y0 + (TOP + 1.3 - y0) * u + Math.sin(u * Math.PI) * 2.5, z0 + (h.z - z0) * u); m.rotation.y = u * 9; m.scale.setScalar(1 - u * 0.4); }, function () { W.g.remove(m); X.burst(h.x, TOP + 2.4, h.z, 30, 6); X.snd('get'); }); W.used.push(h.i); W.here = h.i; H.joy = 1.2; clear('とどいたよ！ ありがとう', W.miss < 1 && !W.help);
     }
     // ---------------- おまけ：ふうせん（数えるだけ。問題は無い） ----------------
