@@ -1,5 +1,6 @@
 // 撮る → 食べる（1回だけ）→ 遊ぶ → 読み終わる → 途中で開き直す → 2枚目、の通し（本人 12-28「撮影の戻り物やめてください」）。遊びの途中で「食べる」・確認・撮影の画面が出たら だめ
 //   node asobu/test/ippon.js . [写真の置き場]　　中継は作り物。電波が切れる・読めない紙も見る
+require('./wakaru.js');
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright'), http = require('http'), fs = require('fs'), path = require('path'), R = path.resolve(process.argv[2] || '.'), OUT = process.argv[3];
 let ng = 0; const is = (n, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) ng++; console.log(ok ? 'ok' : 'NG', n, ok ? '' : JSON.stringify(a) + ' ← ' + JSON.stringify(b)); };
 const TY = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' }, day = t => new Date(t + 9 * 36e5).toISOString().slice(0, 10), YD = day(Date.now() - 864e5);
@@ -12,7 +13,7 @@ async function relay(m) {
 }
 const sv = http.createServer((q, r) => { if (q.url === '/api') { let b = ''; q.on('data', c => b += c).on('end', async () => { const x = await relay(JSON.parse(b)); x ? r.end(JSON.stringify(x)) : r.destroy(); }); return; } let f = path.join(R, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'Content-Type': TY[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); }).listen(0);
 sv.once('listening', async () => {
-  const base = 'http://127.0.0.1:' + sv.address().port, br = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }), cx = await br.newContext({ viewport: { width: 1080, height: 810 }, hasTouch: true, timezoneId: 'Asia/Tokyo' }), p = await cx.newPage(); p.setDefaultTimeout(12000); p.on('pageerror', e => { ng++; console.log('ERR', e.message); });
+  const base = 'http://127.0.0.1:' + sv.address().port, br = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }), cx = await br.newContext({ viewport: { width: 1080, height: 810 }, hasTouch: true, timezoneId: 'Asia/Tokyo' }), p = await cx.newPage(); await require('./_iri.js')(p); p.setDefaultTimeout(12000); p.on('pageerror', e => { ng++; console.log('ERR', e.message); });
   await cx.route('https://raw.githubusercontent.com/**', r => r.fulfill({ json: { v: 1, packs: [OLD] }, headers: { 'Access-Control-Allow-Origin': '*' } }));
   // 画面が替わった順を残す：食べる（.tbp）・窓（.ov）・撮影のページ
   await cx.addInitScript(() => { const t = () => { const o = document.querySelector('.ov:not(.qd):not(.nwv)'), w = o && o.querySelector('[data-i]') ? o.textContent.replace(/\s/g, '').slice(0, 40) : '', k = w && !/^属性/.test(w) ? '窓：' + w : document.querySelector('.tbp') ? 'eat' : document.getElementById('cam') ? 'cam' : '';/* 属性の窓は、初めての戦いの説明 */ const e = k === 'eat' && document.querySelector('.tbp'), old = e && e === window.__e; if (e) window.__e = e; if (k && k !== window.__k && !old) { const l = JSON.parse(sessionStorage.getItem('see') || '[]'); l.push(k); sessionStorage.setItem('see', JSON.stringify(l)); } window.__k = k; }; setInterval(t, 60); });
@@ -59,8 +60,8 @@ sv.once('listening', async () => {
     const maze = async (n, pl, hit) => {
       await day1(); W.by = {}; W.plan = pl.slice(); gate(); const go = W.go; await p.click('#tr'); await p.waitForSelector('#s1:not([hidden])'); for (let i = 0; i < pl.length; i++) { await p.setInputFiles(i ? '#cam3' : '#cam', png); await p.waitForSelector('#rv:not([hidden])'); await p.click('#rvy'); await p.waitForTimeout(700); }
       await p.click('#tyg'); await F.run(c => c.m, 60000); const en = await live(); await p.evaluate(() => { Yubi.play = () => new Promise(ok => { window.__fin = ok; }); }); await hit(go);
-      await p.waitForSelector('.chi', { timeout: 30000 }); is(n + '：めいろの間も、戦いが残る', [en !== '', await live()], [true, en]); await p.evaluate(() => __fin({ ok: true })); await p.waitForSelector('#go', { timeout: 20000 }); is(n + '：めいろの後も残る', await live(), en); await shot(n); await p.waitForTimeout(600);
-      const left = await p.evaluate(() => Yomu.list().map(x => x.st + (x.told || 0))); await p.click('#go'); await p.waitForSelector('.arena', { timeout: 20000 }); is(n + '：同じ相手との続きから', await live(), en); return left; };
+      await p.waitForSelector('.chi', { timeout: 30000 }); is(n + '：めいろの間も、戦いが残る', [en !== '', await live()], [true, en]); await p.evaluate(() => __fin({ ok: true })); await p.waitForSelector('.arena', { timeout: 20000 }); is(n + '：めいろの後は、はじめの画面を通らず、同じ相手との続きから', await live(), en); await shot(n); await p.waitForTimeout(600);
+      const left = await p.evaluate(() => Yomu.list().map(x => x.st + (x.told || 0))); return left; };
     const st = f => p.evaluate(f);
     await maze('めいろと読めない紙', ['meiro', 'blur'], async go => { W.plan.push('blur'); go(); await ov('うまく読めなかった'); await p.locator('.ov [data-i="1"]').click(); });
     const l = await maze('めいろと電波の失敗', ['meiro', 'blur'], async go => { await st(() => { window.__w = setInterval(() => { const l = Yomu.list(); if (l[1].st === 'wait') return; clearInterval(window.__w); l[1].st = 'ng'; l[1].re = 1; l[1].why = '通信'; }, 5); Yomu.list()[1].tb = 9; }); go(); await ov('まだ紙を読めていない'); await p.waitForTimeout(300); await seen(); await p.locator('.ov [data-i="1"]').click(); await p.waitForTimeout(1500); is('同じ知らせを、もう一度出さない', await seen(), []); });

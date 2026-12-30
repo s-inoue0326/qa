@@ -27,7 +27,7 @@
   // 国ごとの モンスター（m/kuni.glb・kuni.json、8か国）：倒す相手でなく、会うと 昔話を聞かせてくれる。L の番号は 100＋国の番号
   root.SekaiHito = function (A, o) {
     var MO = {}, MM = 100; fetch(A.X.dir + 'kuni.json' + A.X.ver).then(function (r) { return r.json(); }).then(function (j) { j.list.forEach(function (m) { MO[m.id] = m; }); }).catch(function () {});
-    var X = A.X, T3 = X.T3, L = [], cur = 0, page = 0, shut = 0, W = null, el = document.createElement('div'); el.className = 'nh-v'; el.hidden = true; ['pointerdown', 'touchstart', 'mousedown'].forEach(function (k) { el.addEventListener(k, function (e) { e.stopPropagation(); }); }); X.el.appendChild(el);
+    var X = A.X, T3 = X.T3, L = [], cur = 0, page = 0, shut = 0, mute = 0, W = null, el = document.createElement('div'); el.className = 'nh-v'; el.hidden = true; ['pointerdown', 'touchstart', 'mousedown'].forEach(function (k) { el.addEventListener(k, function (e) { e.stopPropagation(); }); }); X.el.appendChild(el);
     function esc(s) { return s.replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); }
     // その国の声が 端末にあれば その声、無ければ カタカナの読みを 日本語の声で
     function voice(t, i) {
@@ -68,7 +68,7 @@
     return {
       T: T,
       put: function (w) {
-        W = w; L = []; close(); shut = 0; w.q.hi = w.q.hi || {};
+        W = w; L = []; A.yoke = function () { return L; }; close(); shut = 0; w.q.hi = w.q.hi || {};
         Object.keys(T).forEach(function (k) {
           k = +k; var a = o.at(k), y = o.hy(a[0], a[1]), c = [[1, 0, 0.65, 0.6], [1, 1, 0.65, 0.5], [-1, 1, 0.35, 0.5], [-1, 0, 0.35, 0.6], [2, 0, 0.5, 0.5], [0, 2, 0.5, 0.5], [2, 1, 0.5, 0.5], [-2, 1, 0.5, 0.5]].filter(function (d) { var g = o.get(a[0] + d[0], a[1] + d[1]); return g && g !== o.C.BR && Math.abs(o.hy(a[0] + d[0], a[1] + d[1]) - y) < 2; })[0]; if (!c) return;
           var m = new T3.Mesh(o.geo(body(k)), X.mat), x = a[0] + c[0] + c[2], z = a[1] + c[1] + c[3], h = o.hy(a[0] + c[0], a[1] + c[1]); m.scale.setScalar(0.075); m.position.set(x, h, z); w.g.add(m); L[k] = { m: m, x: x, y: h, z: z, a: 0 };
@@ -79,10 +79,12 @@
         var p = A.p; if (!p || !W) return; var b = 0, d = 9;
         L.forEach(function (q, k) { var e = Math.hypot(q.x - p.x, q.z - p.z); q.m.visible = e < 32; if (e > 32) return; if (k !== shut && (k < MM || MO[k - MM]) && e < (q.r || 1.9) && e < d && Math.abs(q.y - p.y) < 1.8) { d = e; b = k; } if (e < 7) q.m.rotation.y = Math.atan2(p.x - q.x, p.z - q.z); else q.m.rotation.y = 0; q.a = Math.max(0, q.a - dt * 0.9); q.m.position.y = q.y + (X.still ? 0 : Math.abs(Math.sin(q.a * 8)) * q.a * 0.5); q.m.rotation.z = X.still || e > 7 ? 0 : Math.sin(t * 5 + k) * 0.05; });
         if (A.mode !== 'play') { if (cur) close(); return; }
-        if (cur) { var c = L[cur]; if (Math.hypot(c.x - p.x, c.z - p.z) > (c.r || 1.9) + 0.7 || p.ride) close(); } else if (b && b !== shut && !A.busy && !p.ride && p.speed < 2) open(b);   // 台に のっている時・走りぬける時は じゃましない
+        if (cur) { var c = L[cur]; if (Math.hypot(c.x - p.x, c.z - p.z) > (c.r || 1.9) + 0.7 || p.ride) close(); } else if (b && b !== shut && !A.busy && !p.ride && p.speed < 2 && mute <= 0) open(b);   // 台に のっている時・走りぬける時は じゃましない
+        mute -= dt;   // 「とおれないよ」を出した後は、となりの人の札も 少し待つ（札が 上から消さないように）
         if (shut && L[shut] && Math.hypot(L[shut].x - p.x, L[shut].z - p.z) > (L[shut].r || 1.9) + 1.1) shut = 0;
       },
-      get on() { return cur; }, L: function () { return L; }, close: close, end: function () { el.remove(); }
+      get on() { return cur; }, sumu: function () { shut = cur; mute = 6.5; close(); },   // 札を しまって、はなれるまで 出さない
+      L: function () { return L; }, close: close, end: function () { el.remove(); }
     };
   };
   root.SekaiHito.T = T; if (typeof module !== 'undefined') module.exports = root.SekaiHito;

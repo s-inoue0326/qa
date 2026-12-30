@@ -43,7 +43,8 @@
       if (want) { var w = want; want = null; var near = M.blocksOf(w, st).filter(function (p) { return Math.abs(p[0] - x) + Math.abs(p[1] - y) <= 1; })[0] || M.touch(w, x, y, st) && w.at; if (near) { if (near[0] !== x) face = near[0] < x; fire(w); } }
       return false;
     }
-    function go(tx, ty, e) { var b = e ? M.blocksOf(e, st)[0] : [tx, ty]; if (e && e.block && !st.done(e)) b = e.block.reduce(function (m, p) { return Math.abs(p[0] - x) + Math.abs(p[1] - y) < Math.abs(m[0] - x) + Math.abs(m[1] - y) ? p : m; }, b); route = M.path([x, y], b, sol); if (e && route.length && route[route.length - 1][0] === b[0] && route[route.length - 1][1] === b[1]) route.pop(); want = e || null;
+    function go(tx, ty, e) { var b = e ? M.blocksOf(e, st)[0] : [tx, ty], bn = 1e9; if (e && e.block && !st.done(e)) M.blocksOf(e, st).forEach(function (p) { var r = M.path([x, y], p, sol), z = r.length ? r[r.length - 1] : [x, y]; if (Math.abs(z[0] - p[0]) + Math.abs(z[1] - p[1]) <= 1 && r.length < bn) { b = p; bn = r.length; } });   // 何マスもある相手は、本当に となりまで行けるマスのうち いちばん近い所へ（まっすぐ近くても、店や木の向こうなら行けない）
+      route = M.path([x, y], b, sol); if (e && route.length && route[route.length - 1][0] === b[0] && route[route.length - 1][1] === b[1]) route.pop(); want = e || null;
       if (e && e.over) { var q = route.length ? route[route.length - 1] : [x, y], ok = M.touch(e, q[0], q[1], st), best = ok ? route : null; e.over.forEach(function (p) { var r = p[0] === x && p[1] === y ? [] : M.path([x, y], p, sol), z = r.length ? r[r.length - 1] : [x, y]; if (z[0] === p[0] && z[1] === p[1] && (!best || r.length < best.length)) best = r; }); if (best) route = best; }   // 植えこみごしの方が近ければ、そこへ
     }
     W.go = go; W.pos = function () { return [x, y]; }; W.idle = function () { return t >= 1 && !held && !route.length && !want; };
@@ -79,7 +80,7 @@
     // 地面は bed に描いておく。1マス動いたら、前の絵をずらして写し、新しく見えた所だけを描き足す（古い iPad でも歩きが引っかからないように）
     var bed = document.createElement('canvas'), old = document.createElement('canvas'), bk = null;
     function floor(B, x0, y0, nx, ny) {
-      var a = o.art, b = bk, key = [B, nx, ny, a.skin].join(), dx, dy, t; if (b && b.a === a && b.key === key && b.x === x0 && b.y === y0) return;
+      var a = o.art, b = bk, key = [B, nx, ny, a.skin, a.rev || 0].join(), dx, dy, t; if (b && b.a === a && b.key === key && b.x === x0 && b.y === y0) return;
       bk = { a: a, key: key, x: x0, y: y0 }; dx = b ? x0 - b.x : 0; dy = b ? y0 - b.y : 0;
       if (!b || b.a !== a || b.key !== key || Math.abs(dx) >= nx || Math.abs(dy) >= ny) { [bed, old].forEach(function (c) { if (c.width !== nx * B || c.height !== ny * B) { c.width = nx * B; c.height = ny * B; } }); a.floor(bed.getContext('2d'), B, x0, y0, x0 + nx - 1, y0 + ny - 1); return; }
       t = bed; bed = old; old = t; var c = bed.getContext('2d'); c.drawImage(old, -dx * B, -dy * B);
@@ -105,7 +106,7 @@
       var still = T && T.still, /* 動きを止める設定。歩く足は止めない（棒立ちで滑って見えるため。本人の指摘 2026-12-27 が2回） */ cx0 = Math.floor(cam[0] / B), cy0 = Math.floor(cam[1] / B), cx1 = Math.floor((cam[0] + w) / B), cy1 = Math.floor((cam[1] + h) / B);
       floor(B, cx0, cy0, Math.ceil(w / B) + 1, Math.ceil(h / B) + 1); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(bed, cx0 * B - cam[0], cy0 * B - cam[1]); g.imageSmoothingEnabled = true;
       hint.forEach(function (p, i) { if (i > 7) return; var z = k * (still ? 5 : 4.5 + 1.2 * Math.sin(time * 5 - i * 0.9)), px = (p[0] + 0.5) * B - cam[0], py = (p[1] + 0.5) * B - cam[1]; g.fillStyle = 'rgba(122,82,0,.55)'; g.fillRect(px - z / 2 - k, py - z / 2 - k, z + 2 * k, z + 2 * k); g.fillStyle = '#ffe14d'; g.fillRect(px - z / 2, py - z / 2, z, z); });
-      var L = [], near = [], me0 = W.near(); boxes = [];
+      var L = [], near = [], top = [] /* ほかの物の上に描く印 */, me0 = W.near(); boxes = [];
       M.F.ev.forEach(function (ev, i) { var a = o.actor(ev, hx / B); if (!a) return; var p = M.where(ev, st); L.push({ y: p[1], x: p[0], a: a, e: ev, n: i }); if (a.gate && !st.done(ev)) (ev.block || []).forEach(function (q) { L.push({ y: q[1], x: q[0], a: a.gate, e: ev, n: i }); }); });
       (o.extras ? o.extras() : []).forEach(function (a) { L.push({ y: a.y, x: a.x, a: a, n: 0 }); });
       var fr = o.friend, te = e; if (fr) L.push({ me: 2, y: Math.min(tf[1] + (tail[1] - tf[1]) * te, fr.st > 1 ? fy + (y - fy) * e - 0.01 : 1e9), at: tf[1] + (tail[1] - tf[1]) * te }); L.push({ me: 1, y: fy + (y - fy) * e });
@@ -114,7 +115,8 @@
         g.imageSmoothingEnabled = true;
         if (m.me === 1) { var mv = t < 1; shadow(hx - cam[0], hy - cam[1], B * 1.1); sprite(g, o.hero.img, hx - cam[0], hy - cam[1] + B * (o.hero.body ? 0.02 : 0.06), B * 2 * (o.hero.body ? o.hero.body[2] : 1), face, mv ? o.hero.leg : null, walked * 5.2, o.hero.body); return; }
         if (m.me === 2) { var ax = (tf[0] + (tail[0] - tf[0]) * te + 0.5) * B - cam[0], ay = (m.at + 0.8) * B - cam[1], go = t < 1 ? Math.abs(Math.sin(walked * 4)) * B * (still ? 0.08 : 0.16) : 0; if (tail[0] === x && tail[1] === y) return; var fz = root.Ookisa && root.Ookisa.size(fr.img, fr.st, 'map', tallOf(o.hero, B * 2)) || B * 1.55; side = root.Ookisa ? root.Ookisa.slide(side, fr.st > 1 && Math.abs(ax - (hx - cam[0])) < B * 0.5, function (d) { return M.free ? M.free(tail[0] + d, tail[1], sol) : true; }) : 0; ax += side * B; shadow(ax, ay, Math.max(B * 0.9, fz * 0.6)); sprite(g, fr.img, ax, ay - go + fz * 0.047 - B * 0.03, fz, tface !== !!fr.flip); return; }   // 大きい仲間は、たてに歩く時も主人公にかくれないよう、横へ少しずれて付いてくる
-        var a = m.a, s = (a.size || 1) * B, X = (m.x + (a.dx || 0) + 0.5) * B - cam[0], Y = (m.y + (a.dy || 0) + 0.9) * B - cam[1]; if (X < -s || X > w + s || Y < -B || Y > h + 2 * s) return;
+        var a = m.a, s = (a.size || 1) * B, X = (m.x + (a.dx || 0) + 0.5) * B - cam[0], Y = (m.y + (a.dy || 0) + 0.9) * B - cam[1]; if (X < -s || X > w + s || Y < (a.draw ? -8 * B : -B) || Y > h + 2 * s) return;
+        var ue = a.draw && a.draw(g, X, (m.y + 0.92) * B - cam[1], B, time, still, Math.hypot(m.x - x, m.y - y)); if (ue) { if (ue.call) top.push(ue); s = 2.8 * B; if (m.e) boxes.push([X + cam[0] - s / 2, Y + cam[1] - 2.9 * B, X + cam[0] + s / 2, Y + cam[1], m.e]); return; }   // 近づくと とびらが開くので、頭の上の印は出さない（中の世界が かくれる）
         if (a.pixel) { var z0 = B / a.img.u; Y = (m.y + 0.92) * B - cam[1]; g.drawImage(a.img, X - a.img.width * z0 / 2, Y - (a.img.height - (a.img.dn || 0)) * z0, a.img.width * z0, a.img.height * z0); if (a.tag && m.e !== me0) /* 目の前の店は、下の札が出るので、屋根の札は出さない */ tagOn(a.tag, X, Y - (a.img.height - (a.img.dn || 0) - a.tagY * a.img.u) * z0, B); s = B; }
         else { if (!a.flat) shadow(X, Y, s * 0.8); sprite(g, a.img, X, Y + s * 0.03 + (still || !a.live ? 0 : -Math.abs(Math.sin(time * 2.4 + m.n)) * B * 0.06), s, a.flip); }
         if (m.e) boxes.push([X + cam[0] - s * (a.pixel ? 0.5 : 0.36), Y + cam[1] - s * (a.pixel ? 1 : 0.8), X + cam[0] + s * (a.pixel ? 0.5 : 0.36), Y + cam[1], m.e]);
@@ -125,9 +127,9 @@
       if (o.onHero) o.onHero((hx - cam[0]) / dpr, (hy - cam[1]) / dpr);
       for (var ry = r0; ry <= r1; ry++) {
         o.art.row(g, B, ry, cx0, cx1, -cam[0], -cam[1]);
-        while (j < L.length && L[j].y < ry + 0.999) { if (L[j].y >= r0 - 2) put(L[j]); j++; }
+        while (j < L.length && L[j].y < ry + 0.999) { if (L[j].y >= r0 - 2 || L[j].a && L[j].a.draw) put(L[j]); j++; }
       }
-      near.forEach(function (n) { bubble(n[0], n[1] - (still ? 0 : Math.abs(Math.sin(time * 3)) * B * 0.07), B, n[2]); });
+      top.forEach(function (f) { f(); }); near.forEach(function (n) { bubble(n[0], n[1] - (still ? 0 : Math.abs(Math.sin(time * 3)) * B * 0.07), B, n[2]); });
     }
     function frame(ms) {
       if (!on) return; requestAnimationFrame(frame); var dt = Math.min(0.05, (ms - last) / 1000 || 0); last = ms; time += dt; if (o.busy()) { held = tap = null; pid = null; route = []; if (dirty) { dirty = false; draw(); } return; } dirty = true;
@@ -140,7 +142,7 @@
   }
   // 全体図（ちず）。1マス B 点で描く
   function overview(can, M, art, marks) {
-    var B = 24, y; can.width = M.w * B; can.height = M.h * B; var g = can.getContext('2d'); art.floor(g, B, 0, 0, M.w - 1, M.h - 1); for (y = 0; y < M.h; y++) art.row(g, B, y, 0, M.w - 1, 0, 0);
+    var B = 24, y, w = M.F.w0 || M.w; can.width = w * B; can.height = M.h * B; var g = can.getContext('2d'); art.floor(g, B, 0, 0, w - 1, M.h - 1); for (y = 0; y < M.h; y++) art.row(g, B, y, 0, w - 1, 0, 0);   // w0＝地図に出す幅（家族の街は、右へ足した分なので出さない）
     marks.forEach(function (m) { var z = m.size * B; g.drawImage(m.img, (m.x + 0.5) * B - z * (m.at ? m.at[0] : 0.5), (m.y + 1) * B - z, z, z * (m.img.naturalHeight || m.img.height) / (m.img.naturalWidth || m.img.width)); });
   }
   root.Walk = { start: start, sprite: sprite, overview: overview, now: null };

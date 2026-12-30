@@ -1,5 +1,6 @@
 // 裏のAIの判定（同じ紙・かんたんすぎる紙が続いた）と、遊びの途中の注意、問題集の表紙とページ。中継は作り物
 //   node asobu/test/chui.js . [写真の置き場]
+require('./wakaru.js');
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright'), http = require('http'), fs = require('fs'), path = require('path'), R = path.resolve(process.argv[2] || '.'), OUT = process.argv[3], PIN = '135790', otona = require('./otona.js'), H = require('../js/hantei.js'), P = require('../js/pack.js');
 let ng = 0; const is = (n, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) ng++; console.log(ok ? 'ok' : 'NG', n, ok ? '' : JSON.stringify(a) + ' ← ' + JSON.stringify(b)); };
 is('決まり：同じ紙は1回目から、かんたんすぎる紙は2枚目から', [H.verdict(null, 5), H.verdict({ same: true }, 0), H.verdict({ easy: true }, 0), H.verdict({ easy: true }, 1), H.verdict({ easy: false }, 3)], ['', 'same', '', 'raku', '']);
@@ -15,7 +16,7 @@ function relay(m) {
 }
 const sv = http.createServer((q, r) => { if (q.url === '/api') { let b = ''; q.on('data', c => b += c).on('end', () => r.end(JSON.stringify(relay(JSON.parse(b))))); return; } let f = path.join(R, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'Content-Type': TY[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); }).listen(0);
 sv.once('listening', async () => {
-  const base = 'http://127.0.0.1:' + sv.address().port, br = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }), cx = await br.newContext({ viewport: { width: 1080, height: 810 }, hasTouch: true, timezoneId: 'Asia/Tokyo' }), p = await cx.newPage(); p.setDefaultTimeout(9000); p.on('pageerror', e => { ng++; console.log('ERR', e.message); });
+  const base = 'http://127.0.0.1:' + sv.address().port, br = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }), cx = await br.newContext({ viewport: { width: 1080, height: 810 }, hasTouch: true, timezoneId: 'Asia/Tokyo' }), p = await cx.newPage(); await require('./_iri.js')(p); p.setDefaultTimeout(9000); p.on('pageerror', e => { ng++; console.log('ERR', e.message); });
   await cx.route('https://raw.githubusercontent.com/**', r => r.fulfill({ json: { v: 1, packs: [] }, headers: { 'Access-Control-Allow-Origin': '*' } }));
   let sn = 0; const shot = async n => { if (OUT) await p.screenshot({ path: path.join(OUT, ('0' + ++sn).slice(-2) + n + '.png') }); }, tx = q => p.evaluate(q => { const e = document.querySelector(q); if (!e) return ''; const c = e.cloneNode(true); c.querySelectorAll('rt').forEach(x => x.remove()); return c.textContent.replace(/\s/g, ''); }, q);
   const sees = t => p.waitForFunction(t => { const e = [...document.querySelectorAll('.ov')].pop(); if (!e) return false; const c = e.cloneNode(true); c.querySelectorAll('rt').forEach(x => x.remove()); return c.textContent.replace(/\s/g, '').includes(t); }, t), hit = i => p.locator('.ov [data-i="' + i + '"]').last().click();

@@ -3,7 +3,7 @@
 //  溶岩に さわっても 負けは無い。あわに つつまれて、少し手前へ もどるだけ。問いと 教える文は kazan_core.js、溶岩の面は magma.js、共通の部分は shima_base.js
 (function (root) {
   'use strict';
-  var D = { id: 'kazan', name: 'かざん アイランド', go: '火山《かざん》へ しゅっぱつ！', good: '火山《かざん》の たんけん 大《だい》せいこう！', lead: 'ふもとから、赤《あか》く 光《ひか》る 火口《かこう》まで のぼろう。<b>たねを 8つ 見《み》つけたら クリア！</b><br>溶岩《ようがん》に さわっても、少《すこ》し もどるだけ。時間《じかん》も 気《き》にしなくて いいよ。', intro: '左《ひだり》で 歩《ある》く。光《ひか》る 柱《はしら》の ほうへ のぼろう',
+  var D = { id: 'kazan', brim: 'この さきは いけないよ', name: 'かざん アイランド', go: '火山《かざん》へ しゅっぱつ！', good: '火山《かざん》の たんけん 大《だい》せいこう！', lead: 'ふもとから、赤《あか》く 光《ひか》る 火口《かこう》まで のぼろう。<b>たねを 8つ 見《み》つけたら クリア！</b><br>溶岩《ようがん》に さわっても、少《すこ》し もどるだけ。時間《じかん》も 気《き》にしなくて いいよ。', intro: '左《ひだり》で 歩《ある》く。光《ひか》る 柱《はしら》の ほうへ のぼろう',
     load: ['shima'], size: [-22, 22, 27, -74, 56], start: [0, 2, 49.5], far: 62, sky: ['#ff9d6b', '#ffe6cf'], sea: ['#4aa6d8', '#2f7fb8'], isle: isle, leaf: '#8a7f8c',
     //    1 黒い砂 2・3 灰の地面 4・5・6 岩 7・8 草 9・10 石だたみ 11・12 とびらの かべ 13・14 火口の 赤い岩
     pal: ['', '#6b6270', '#8d7f8a', '#968893', '#6d5a62', '#5a4a53', '#4a3d47', '#86c06a', '#93cc77', '#b5a6a4', '#a99a99', '#584a5c', '#64556a', '#7a4040', '#6a3638'] };
@@ -127,7 +127,7 @@
     function keep(dt) { var k = W.kt; if (!k) return; k[1] -= dt; if (k[1] < 0.6) W.kt = null; else if (!X.$('.mi-tip')) A.tip(k[0], k[1], true); }
     // ---- 答える ----
     function yes(k, t, sm) { var w = W; W.tm = 0; X.snd('get'); [523, 659, 784].forEach(function (f, i) { X.later(function () { X.tone(f, 0.3, 0.12, 'triangle'); }, i * 110); }); X.burst(p.x, p.y + 2, p.z, 34, 6); tell(kid() ? sm : t, 9); return w; }
-    function no(k, t, sm, id) { var n = W.no = W.no || {}, f = !n[id]; n[id] = 1; X.tone(330, 0.16, 0.1, 'triangle', 280); if (f) { W.q.miss[k] = (W.q.miss[k] || 0) + 1; A.wrong(k); } W.tm = 0; tell(kid() ? sm : t, 9); }
+    function no(k, t, sm, id) { var n = W.no = W.no || {}, f = !n[id]; n[id] = 1; X.snd('put'); if (f) { W.q.miss[k] = (W.q.miss[k] || 0) + 1; A.wrong(k); } W.tm = 0; tell(kid() ? sm : t, 9); }
     function na(k) { var Q = W.q, n = C.NA[k]; if (Q.na.ok) return; Q.seen[k] = 1; if (k !== Q.na.k) return no('namae', 'ここは <b>' + n[0] + '</b>。' + n[2], '<b>' + C.kana(n[0]) + '</b>。' + n[3], 'n' + k); Q.na.ok = 1; X.msg((kid() ? C.kana(n[0]) : n[0]) + '！', 'ok dg', 1.6); yes('namae', n[2], n[3]); akeru(W.dr[0]); seed('namae', true); A.save(); }
     function ka(k) {
       var Q = W.q, n = C.RO[k], m = W.isi[k], w = W, g = [m.position.x, 9.62, -5.8]; if (Q.ka.ok || Q.ka.d[k]) return; Q.ka.d[k] = Q.seen[k] = 1;

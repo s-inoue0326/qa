@@ -1,5 +1,6 @@
 // PLAYWRIGHT=… node asobu/test/tegaki.js <qaフォルダ> … 手をついたまま書く形。計算メモ（memo.js）と漢字の手書き（write.js）で、手のひら・離した合図が届かない・途中で画面が変わる・ペンの後に指、でも書き続けられるか
 // 2026-12-27 本人の指摘「手書きができなくなりました」（宿題の途中、iPad縦、鉛筆は選ばれたまま）から
+require('./wakaru.js');
 var path = require('path'), http = require('http'), fs = require('fs'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), bad = 0;
 function is(k, a, b) { var ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) bad++; console.log(ok ? 'ok' : 'NG', k, ok ? '' : JSON.stringify(a) + ' ≠ ' + JSON.stringify(b)); }
 // 指の動きを作る。i＝指の番号、first＝1本目の指か

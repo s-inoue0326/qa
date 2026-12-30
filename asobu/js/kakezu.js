@@ -14,14 +14,27 @@
   // 入れ物 → [絵, 縦横の比（高さ÷幅）, 中の物を置く所 左・上・幅・高さ（1ますの %）, 数え方]
   var BOX = { sara: [0.63, 15, 26, 70, 56], hako: [0.74, 11, 32, 78, 54], fukuro: [1.05, 17, 39, 66, 54], kumi: [0.73, 14, 24, 72, 60] };
   var IRE = [[/ふくろ|袋/, 'fukuro', 'ふくろ', 'つ'], [/さら|皿/, 'sara', 'おさら', 'まい'], [/はこ|箱|ケース/, 'hako', 'はこ', 'つ']];
-  var MONO = [[/あめ|飴|キャンディ/, 'ame'], [/いちご|苺/, 'ichigo'], [/みかん/, 'mikan'], [/りんご/, 'ringo'], [/ケーキ/, 'cake'], [/クッキー|ビスケット/, 'cookie'], [/どんぐり/, 'donguri'], [/おにぎり/, 'onigiri'], [/チョコ/, 'choco'], [/花|はな/, 'hana'], [/えんぴつ|鉛筆/, 'enpitsu'], [/ボール|玉/, 'ball'], [/子ども|こども|人|ひと/, 'hito']];
+  var MONO = [[/あめ|飴|キャンディ/, 'ame'], [/いちご|苺/, 'ichigo'], [/みかん/, 'mikan'], [/りんご/, 'ringo'], [/ケーキ/, 'cake'], [/クッキー|ビスケット/, 'cookie'], [/どんぐり/, 'donguri'], [/おにぎり/, 'onigiri'], [/チョコ/, 'choco'], [/花|^お?はな$/, 'hana'], [/えんぴつ|鉛筆/, 'enpitsu'], [/ボール|玉/, 'ball'], [/子ども|こども|人|ひと/, 'hito']];
+  // 文の中の、数える物の名前。「りんごが 4こずつ」「あめを 1ふくろに 6こずつ」のように、1つ分の数のすぐ前にある物だけを拾う。
+  // 物が2種類（みかんと りんご）・「だけ」「それぞれ」の文・名前がはっきりしない時は ''（ブロックの絵で見せる。ちがう物の絵を出さない）
+  var MEI = [/((?:わた|水)?あめ玉?|飴|キャンディ)/, /(いちご|苺)/, /(みかん)/, /(りんご)/, /(ケーキ)/, /(クッキー|ビスケット)/, /(どんぐり)/, /(おにぎり)/, /(チョコ(?:レート)?)/, /(お?花)/, /(えんぴつ|鉛筆)/, /(ビー玉|ボール)/];
+  function pick(t, h, n) {
+    if (/だけ|それぞれ/.test(t) || MONO.filter(function (r) { return r[1] !== 'hito' && r[0].test(t.replace(/あめ玉|ビー玉/g, function (w) { return w === 'ビー玉' ? 'ボール' : 'あめ'; })); }).length > 1) return '';
+    var g = []; MEI.forEach(function (r) { var m = new RegExp('(^|.)' + r.source + '[がをはも、]{1,2}(?:(?:1|どの)(?:まいの|つの)?(?:お?さら|ふくろ|はこ|箱|れつ|列|まい|つ)(?:に|にも)、?)?(?:' + h + '(?!\\d)|' + n + '(?:まい|つ|こ)の(?:お?さら|ふくろ|はこ|箱)に)').exec(t); if (m && !/^(わた|水)/.test(m[2]) && !/[とや]/.test(m[1]) && !(/^[ァ-ヶ]/.test(m[2]) && /[ァ-ヶー]$/.test(m[1]))) g.push(m[2]); });
+    if (g.length !== 1) return '';
+    // 1つ分の数は1回だけ（「2こと ガムが 2こ」「トマトも 2こずつ」は、物が2種類。「6こと6こです」のような くり返しは1回と見る）
+    var U = '(?:こ|個|本|ほん|まい|枚|つぶ)', s = t.replace(new RegExp('(' + h + U + ')(?:と\\1)+(?!ずつ)', 'g'), '$1'); if ((s.match(new RegExp('(?:^|\\D)' + h + U + '(?!の)', 'g')) || []).length > (h === n ? 2 : 1) || new RegExp('(?:^|\\D)' + h + U + '(?:ずつ)?[とや]').test(s)) return '';
+    // 聞いている文に、この物と入れ物のほかの物（「ガムは ぜんぶで」）があれば、決めない
+    var q = t.split('。').filter(function (z) { return /何|なん|いくつ/.test(z); }).pop() || ''; q = q.replace(new RegExp('(?:' + g[0] + '|「[^」]*」|お?さら|ふくろ|はこ|箱|れつ|列|1つ分の数|いくつ分)(?:の数)?[はがをも]?', 'g'), '/');
+    return /[ぁ-んァ-ヶー\u4e00-\u9fff](?:の数|[はがをも])/.test(q) ? '' : g[0];
+  }
   function find(L, t) { return L.filter(function (r) { return r[0].test(t || ''); })[0]; }
   function ire(kz) { return find(IRE, kz.ireru) || [0, 'kumi', kz.ireru || '1つ分', '']; }
   function mono(kz) { var m = find(MONO, kz.mono); return m ? m[1] : 'blk'; }
   function nm(kz) { return ire(kz)[1] === 'kumi' ? 'わ' : ire(kz)[2]; }                       // 声と文に使う、入れ物の名前。決まった絵が無い時は「わ」
   function mn(kz) { return find(MONO, kz.mono) ? kz.mono : 'ブロック'; }
   function per(kz) { return nm(kz) + (ire(kz)[1] === 'sara' ? ' 1まい' : ' 1つ'); }
-  function naka(kz) { return per(kz) + (ire(kz)[1] === 'sara' ? 'に のっている ' : 'に 入《はい》っている ') + mn(kz); }   // 「1つ分」の言いかえ
+  function naka(kz) { return per(kz) + (ire(kz)[1] === 'sara' ? 'に のっている ' : 'に 入《はい》っている ') + (find(MONO, kz.mono) ? mn(kz) : '物《もの》'); }   // 「1つ分」の言いかえ
   function cnt(kz, n) { return ire(kz)[1] === 'sara' ? n + 'まい' : n + 'つ'; }
   function src(n) { return BASE + n + '.webp' + VER; }
   function img(n, c, st) { return '<img class="' + c + '" src="' + src(n) + '" alt="" draggable="false"' + (st ? ' style="' + st + '"' : '') + '>'; }
@@ -40,15 +53,26 @@
     else if ((a = /(\d+)(?:＋\1)+(?!\d)/.exec(t))) { h = +a[1]; n = a[0].split('＋').length; }
     else if ((a = new RegExp('(\\d+)' + U + '(?:と\\1\\2)+').exec(t))) { h = +a[1]; u = a[2]; n = a[0].split('と').length; }
     else if ((a = new RegExp('(?:どの|1(?:' + C + '|まい|つ))[^。]*?に[はも]?[^。0-9]*?(\\d+)' + U).exec(t))) { h = +a[1]; u = a[2]; }
-    var b = new RegExp('(?:' + C + ')[がをは]?([2-9])(?!\\d)(?:まい|枚|つ|こ|はこ|組)').exec(t) || new RegExp('(\\d+)(?:まい|枚|つ|こ)の(?:' + C + ')').exec(t), l = t.match(new RegExp('(\\d+)(?:' + C + ')', 'g')) || [], c = new RegExp(C).exec(t);
+    var b = new RegExp('(?:' + C + ')[がをは]?([2-9])(?!\\d)(?:まい|枚|つ|こ|はこ|組)').exec(t) || new RegExp('(?:^|\\D)([2-9])(?:まい|枚|つ|こ)の(?:' + C + ')').exec(t), l = t.match(new RegExp('(\\d+)(?:' + C + ')', 'g')) || [], c = new RegExp(C).exec(t);
     if (b) { if (n && n !== +b[1]) return null; n = +b[1]; } else l.forEach(function (s) { if (parseInt(s, 10) !== 1) n = n || parseInt(s, 10); });
     if (!h || !n || !c) return null;
     // うその絵を出さない：順番の言葉（1まい目・2まい目）、ほかの数、入れ物が2種類（1はこに 2れつ）がある文は、読めない事にする
     if (/(?:まい|枚|つ|こ|個|はこ|箱|番|さら|ふくろ)[目め]/.test(t) || (t.match(/\d+/g) || []).some(function (s) { return +s !== 1 && +s !== h && +s !== n; }) || h !== 1 && new RegExp('(?:^|[^\\d])1' + U + '(?![にの]|あた)').test(t)) return null;
     if ([/さら|\u76bf/, /ふくろ|\u888b/, /はこ|箱/, /ケース/, /れつ|列/, /組/, /かご/, /たば/].filter(function (e) { return e.test(t); }).length > 1) return null;
-    var q = t.split(/[。]/).filter(function (s) { return /何|なん|いくつ/.test(s); }).pop() || '', kk = /ぜんぶ|全部|みんな|あわせて/.test(q) ? 'zenbu' : /1つ分|1まい分/.test(q) ? 'hitotsu' : /いくつ分/.test(q) ? 'ikutsu' : /ずつ/.test(q) ? 'hitotsu' : new RegExp('(?:何|なん)(?:' + C + '|つ分)|(?:' + C + ')[はが](?:何|なん|いくつ)').test(q) ? 'ikutsu' : '', o = find(MONO, t.replace(/人/g, ''));
-    return done({ ireru: c[0], mono: o ? o[0].exec(t)[0] : u === '人' ? '人' : '', hitotsu: h, ikutsu: n, tani: u, kazoe: '', kiku: kk });
+    if (!katachi(t, h, U, C)) return null;
+    var q = t.split(/[。]/).filter(function (s) { return /何|なん|いくつ/.test(s); }).pop() || '', kk = /ぜんぶ|全部|みんな|あわせて/.test(q) ? 'zenbu' : /1つ分|1まい分/.test(q) ? 'hitotsu' : /いくつ分/.test(q) ? 'ikutsu' : /ずつ/.test(q) ? 'hitotsu' : new RegExp('(?:何|なん)(?:' + C + '|つ分)|(?:' + C + ')[はが](?:何|なん|いくつ)').test(q) ? 'ikutsu' : '';
+    return done({ ireru: c[0], mono: !K.e ? '' : u === '人' ? '人' : pick(t, h, n), hitotsu: h, ikutsu: n, tani: u, kazoe: '', kiku: kk });
     function done(z) { return good(z) && num(x.a) === want(z) ? z : null; }   // 答えと合わない時は、読みちがいなので出さない
+  }
+  // 決まった形の文だけ通す（Astra3 の指摘が続いたので、だめな文を足していく形をやめた）：入れ物1種類・物1種類・数2つ（1つ分と いくつ分が1回ずつ）
+  // 数えない物：聞いている「2この いくつ分」（1つ分と同じ時だけ）、「1まいに」「1つ分」「1まいの おさらに」の1（後に「に・分・あたり」が続く時だけ）。「6こと 6こ」「3＋3＋3」は1回と数える。言い直しも、色ちがいの入れ物も、ほかの物も、数が3つになるので通らない
+  function katachi(t, h, U, C) {
+    var v = /(\d+)[^\d。、]{0,3}[のが]「?いくつ分/.exec(t); if (v && +v[1] !== h || /それぞれ|倍|ばい|半分|はんぶん|[二三四五六七八九十][つこ個枚本人]/.test(t)) return false;
+    if ((t.match(new RegExp('(?:赤|青|黄|白|黒|緑|茶|あか|あお|きいろ|しろ|くろ|みどり|大き|小さ|おおき|ちいさ)[いなの色]{0,2}(?:' + C + ')', 'g')) || []).length > 1) return false;   // 「赤い おさら 2まいと 白い おさら 1まいに」＝入れ物が2種類
+    var s = t.replace(/\d+[^\d。、]{0,3}[のが](?=「?いくつ分)/g, '').replace(new RegExp('(\\d+' + U + ')(?:と\\1)+', 'g'), '$1').replace(/(\d+)(?:＋\1)+/g, '$1')
+      .replace(new RegExp('(^|\\D)1(?=(?:' + C + '|まい|枚|つ|組)(?:に|分|ぶん|あた|\\d))', 'g'), '$1').replace(new RegExp('(^|[^\\dをがはも])1(?=(?:まい|枚|つ)の(?:' + C + ')に)', 'g'), '$1'),
+      T = '[^ひおるくすつうむにのはがをも。、\\d]と[^。、\\d]{1,8}[をが]', N = h + U;
+    return (s.match(/\d+/g) || []).length === 2 && !new RegExp(T + '[^。、\\d]{0,8}' + N).test(s) && !new RegExp(N + '(?:ずつ)?[^。、\\d]{0,6}' + T).test(s);
   }
   // 問題の文の数に色を付ける。KY（ふりがな）の前に印を入れ、後で色に替える
   function color(q, kz, KY) {
@@ -92,7 +116,7 @@
     var n = num(v), h = kz.hitotsu, i = kz.ikutsu, all = h * i, I = nm(kz), M = mn(kz), go = kz.kiku === 'hitotsu' ? naka(kz) + 'を、指《ゆび》で かぞえよう。' : kz.kiku === 'ikutsu' ? I + 'を、指《ゆび》で 1つずつ かぞえよう。' : I + 'に ' + M + 'を 入《い》れて、同《おな》じ ' + I + 'を ならべよう。';
     if (h !== i && kz.kiku === 'hitotsu' && n === i) return n + 'は、' + I + 'の 数《かず》だよ。' + go;
     if (h !== i && kz.kiku === 'ikutsu' && n === h) return n + 'は、' + naka(kz) + 'の 数《かず》だよ。' + go;
-    if (kz.kiku !== 'zenbu' && n === all) return n + 'は、' + M + ' ぜんぶの 数《かず》だよ。' + go;
+    if (kz.kiku !== 'zenbu' && n === all) return n + 'は、' + (find(MONO, kz.mono) ? M + ' ' : '') + 'ぜんぶの 数《かず》だよ。' + go;
     if (kz.kiku === 'zenbu' && n === h + i && n !== all) return h + 'と ' + i + 'を たすと、' + I + 'の 数《かず》も まざるよ。' + go;
     return go;
   }
@@ -175,9 +199,11 @@
       + '.kzg{flex:1 1 0;min-height:110px;position:relative;background:#e9f0d6;border-radius:12px}.kzk{position:absolute;left:10px;top:6px;z-index:3;font-size:clamp(34px,6vw,58px);font-weight:800;line-height:1;pointer-events:none}.kzk.c1{color:#c2410c}.kzk.c2{color:#0b57b0}.kzw{min-height:2.9em;display:grid;place-items:center;text-align:center;font-size:clamp(19px,2.8vw,26px);font-weight:700;line-height:1.45}.kzw.soft{color:#7a3a00}.kzd{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}.kzd button{min-height:56px;font-size:clamp(18px,2.6vw,24px);padding:4px 22px}.kzd .kzx{flex:1;max-width:240px;font-size:clamp(26px,4.4vw,38px)}.kze{flex-basis:100%;display:flex;flex-wrap:wrap;justify-content:center;gap:0 10px;font-size:clamp(20px,3.4vw,30px);font-weight:800;line-height:1.3;min-height:1.3em}.kze .nw{white-space:nowrap}'
       + '.kzl{flex-basis:100%;display:grid;grid-template-columns:repeat(10,minmax(0,64px));justify-content:center;gap:2px}.kzd .kzy{min-width:0;min-height:44px;padding:0;border:0;background:none;box-shadow:none;touch-action:none;aspect-ratio:1}.kzy img{width:100%;display:block;pointer-events:none}.kzy.up img{opacity:.25}.kzgo{position:fixed;z-index:200;transform:translate(-50%,-60%);pointer-events:none}.kzm.tch{pointer-events:auto;cursor:pointer}.kzm.hit{filter:brightness(.82)}'
       + '@media(max-width:560px){.kzl{grid-template-columns:repeat(5,minmax(0,58px))}.kzo{padding:6px}.kzo .kzp{padding:10px 8px}}'
+      + '@media(max-width:560px) and (max-height:720px) and (orientation:portrait){.kzo .kzp{height:97vh;max-height:97vh;gap:5px;padding:6px 8px}.kzq{font-size:17px;line-height:1.55}.kzg{min-height:80px}.kzw{font-size:18px;line-height:1.4;min-height:0}.kzd{gap:5px}.kzd button{min-height:46px}.kzl{grid-template-columns:repeat(5,minmax(0,46px))}}'
       + '@media(max-height:480px) and (orientation:landscape){.kzo{padding:4px}.kzo .kzp{max-width:none;height:96vh;max-height:96vh;padding:6px 10px;display:grid;grid-template-columns:46% minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:4px 10px}.kzt{grid-column:2;grid-row:1;font-size:15px;min-height:46px}.kzt button{min-height:36px}.kzq{grid-column:2;grid-row:2;font-size:15px;line-height:1.5}.kzs{grid-column:2;grid-row:3}.kzs span{font-size:13px;border-width:2px;padding:1px 2px}.kzg{grid-column:1;grid-row:1/6;min-height:0}.kzw{grid-column:2;grid-row:4;font-size:17px;min-height:0}.kzd{grid-column:2;grid-row:5;gap:4px}.kzd button{min-height:44px;font-size:17px;padding:2px 14px}.kzl{grid-template-columns:repeat(10,minmax(0,38px))}.kzd .kzy{min-height:34px}.kze{font-size:18px}.kzd .kzx{font-size:24px}}';
     document.head.appendChild(s);
   }
-  var K = { of: of, html: html, fig: fig, miss: miss, open: open, color: color, css: css };
+  var K = { e: false,   // e＝文から読んだ物の絵（りんご など）を使うか。今は使わず、中の物は いつもブロックで見せる（ちがう物の絵を出さないため。kz に mono を書いた問題は、その絵）
+    of: of, html: html, fig: fig, miss: miss, open: open, color: color, css: css };
   if (typeof module !== 'undefined' && module.exports) module.exports = K; else root.Kakezu = K;
 })(typeof window !== 'undefined' ? window : this);

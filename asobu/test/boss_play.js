@@ -1,5 +1,6 @@
 // 大ボス10体と、実際の画面で最後まで戦う。途中で勝手に読み直しにならないか・開き直しても続きから戦えるか・勝って先へ進むか・章が1つ進むかを見る
 // [CH=1,10] [VP=810x1010] node asobu/test/boss_play.js <qaフォルダ> [写真の出力先]
+require('./wakaru.js');
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/boss_play', bad = 0; fs.mkdirSync(OUT, { recursive: true });
 var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg' }, R = JSON.parse(fs.readFileSync(ROOT + '/asobu/data/rules.json', 'utf8')), V = /V = '(\?v=\d+)'/.exec(fs.readFileSync(ROOT + '/asobu/js/ui.js', 'utf8'))[1];
 var CH = (process.env.CH || '1,2,3,4,5,6,7,8,9,10').split(',').map(Number), VP = (process.env.VP || '810x1010').split('x').map(Number);

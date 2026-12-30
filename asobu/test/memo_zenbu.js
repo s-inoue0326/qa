@@ -1,5 +1,6 @@
 // 計算の問題が画面の上に重なって出る所すべてで、計算メモが使えるか（ゲームセンターの前・遊びの途中、レースの前、家の前・家の中）。ふだんの戦い・扉・3問だけは memo_look.js
 //   SIZES=1024x650,768x954 PLAYWRIGHT=… node asobu/test/memo_zenbu.js <qaフォルダ> <出力先> [mini,race,race2,tochi]
+require('./wakaru.js');
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright'), http = require('http'), fs = require('fs'), path = require('path'), R = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/memo_zenbu', ONLY = (process.argv[4] || 'mini,race,race2,tochi').split(',');
 fs.mkdirSync(OUT, { recursive: true }); const TY = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' }, D = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10), N = D.slice(2).replace(/-/g, '');
 const LONG = 'ひっ算で計算しましょう。答えを書く前に、くり上がりをたしかめましょう。' + 'あめが たくさん入った ふくろを、友だちと 分ける', mk = (long) => ({ id: 't' + N + '0000aa', d: D, g: 3, t: 'かけ算', q: Array.from({ length: 14 }, (_, i) => { const k = long === 4 ? 7 : 4, a = (k === 7 ? 497 : 213) + i, v = a * k; return [(long === true ? LONG : '') + a + ' × ' + k + ' は？', String(v), String(v + 10), String(v - 8), 'かける。']; }) });
@@ -14,7 +15,7 @@ sv.once('listening', async () => {
       await p.addInitScript(ids => { try { if (!localStorage.getItem('densetsu')) localStorage.setItem('densetsu', JSON.stringify(Object.fromEntries(ids.map(k => [k, 1])))); } catch (e) {} }, Object.keys(require('../js/densetsu.js').all));
       const H = await require('./play.js')(p); await p.route('https://raw.githubusercontent.com/**', r => r.fulfill({ json: { v: 1, packs: [mk(long)] }, headers: { 'Access-Control-Allow-Origin': '*' } }));
       const btn = async i => { await p.waitForSelector('.ov button'); await p.waitForTimeout(300); await p.locator('.ov button').filter({ hasNotText: '🔊' }).nth(i).click(); await p.waitForTimeout(300); };
-      const walkTo = async kind => { await p.evaluate(async k => { const F = await fetch('data/field.json').then(r => r.json()), e = F.ev.find(x => x.kind === k); Walk.now.go(e.at[0], e.at[1] + 1, e); Clock.boost = 6; }, kind); await p.waitForSelector('.ov button, .mi-hub [data-to]').finally(() => p.evaluate(() => { Clock.boost = 1; })); await p.waitForTimeout(300); };
+      const walkTo = async kind => { await p.evaluate(async k => { const F = await fetch('data/field.json').then(r => r.json()), e = F.ev.find(x => x.kind === k); Walk.now.go(e.at[0], e.at[1] + 1, e); Clock.boost = 6; }, kind); await p.waitForSelector('.ov button:visible, .mi-hub button:visible').finally(() => p.evaluate(() => { Clock.boost = 1; })); await p.waitForTimeout(300); };
       const solve = async () => { for (let i = 0; i < 40 && await p.locator('.ov.qd').count(); i++) { if (await p.locator('.qd .cmd [data-q]:not([disabled]),.qd .cmd .kyp').count()) await H.quiz().catch(() => {}); await p.waitForTimeout(500); } };
       // 鉛筆が出る・押せる・紙が問題や答えのボタンと重ならない・書ける
       const memo = async (k) => {

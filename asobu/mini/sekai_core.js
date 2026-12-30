@@ -60,5 +60,6 @@
   // 本物の きょり（丸い地球の上で いちばん近い道、km）。地図の上の長さは ところで のび縮みするので使わない
   function km(a, b) { var p = P[a - 1], q = P[b - 1], g = Math.PI / 180, u = Math.sin((q[4] - p[4]) * g / 2), v = Math.sin((q[5] - p[5]) * g / 2), d = 2 * 6371 * Math.asin(Math.sqrt(u * u + Math.cos(p[4] * g) * Math.cos(q[4] * g) * v * v)); return d < 950 ? Math.round(d / 100) * 100 : Math.round(d / 500) * 500; }
   function boxes(k) { return P[k - 1][3].split(';').map(function (s) { var q = s.split(' '); return [q[0]].concat(q.slice(1).map(Number)); }); }
-  root.SekaiCore = { P: P, R: R, TOUR: TOUR, START: START, AIR: AIR, LAND: LAND, get D8() { return N().D8; }, BR: 48, FLAGS: 36, region: region, name: name, kana: kana, kanji: kanji, make: make, dir: function (a, b, c, d, f) { return N().dir(a, b, c, d, f); }, km: km, grid: function (m) { return N().grid(m); }, boxes: boxes }; if (typeof module !== 'undefined') module.exports = root.SekaiCore;
+  var TASU = [[-10, -2, 3, 2], [-10, -1, 3, 2], [-9, -1, 3, 2]];   // 地図に足す ます [x, z, 国, 高さ]：韓国の台の よこ。名物が 北への 道を ふさいでいて、中国や モンゴルへ 行けなかった（お子さんの報告 2026-12-29）
+  root.SekaiCore = { P: P, R: R, TOUR: TOUR, START: START, AIR: AIR, LAND: LAND, get D8() { return N().D8; }, BR: 48, FLAGS: 36, region: region, name: name, kana: kana, kanji: kanji, make: make, dir: function (a, b, c, d, f) { return N().dir(a, b, c, d, f); }, km: km, grid: function (m) { return N().grid(m, TASU); }, boxes: boxes }; if (typeof module !== 'undefined') module.exports = root.SekaiCore;
 })(typeof window === 'undefined' ? globalThis : window);

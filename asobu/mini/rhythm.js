@@ -137,9 +137,9 @@
     }
     async function start() {
       mode = 'menu'; G = null; team = null; round = 0; open = {}; px = W; T = 0; cam.x0 = null; var n = function (x) { return [String(x), String(x)]; }; X.bgm('town');
-      await X.menu('とびとび太鼓《だいこ》', 'リズムに あわせて たたこう。<br>太鼓《たいこ》は だんだん かくれるよ。', [['いくつとび', 'k', [2, 3, 4, 5, 6, 7, 8, 9].map(n)]].concat(X.rows()), S); game();
+      await X.menu('とびとび太鼓《だいこ》', 'リズムに あわせて たたこう。<br>太鼓《たいこ》は だんだん かくれるよ。', [['いくつとび', 'k', [2, 3, 4, 5, 6, 7, 8, 9].map(n), 'toi']].concat(X.rows()), S); game();
     }
-    return { men: men, start: start, guide: function () { var g = mode === 'play' && G && !round ? G.at(T) : 0; return !(g > 0) || (G.n - g % G.n) % G.n > 1.1 ? null : { k: 'tap', at: [X.w * 0.5, X.h * 0.72], say: '太鼓《たいこ》に のったら タッチ！' }; }, tick: tick, S: S, hit: hit, mode: function () { return mode; }, get core() { return G; }, get T() { return T; }, free: true, btn: function (k, on, no) {
+    return { men: men, start: start, guide: function () { var g = mode === 'play' && G && !round ? G.at(T) : 0; return !(g > 0) || (G.n - g % G.n) % G.n > 1.1 ? null : { k: 'tap', at: [X.w * (team && team.n > 1 ? ((G.hits.filter(function (h) { return !h.got; })[0] || { who: 0 }).who + 0.5) / team.n : 0.5), X.h * 0.72], say: '太鼓《たいこ》に のったら タッチ！' }; }, tick: tick, S: S, hit: hit, mode: function () { return mode; }, get core() { return G; }, get T() { return T; }, free: true, btn: function (k, on, no) {
         if (!on || !team) return; var n = team.n; if (n < 2) { if (/^[ABd]$/.test(k)) hit(0); return; }                                                              // 人数分のコントローラーがあれば 1人1台。2人で1台なら 左と右。ほかは、次にたたく人が たたいたことにする
         if (X.pads && X.pads.length >= n && no != null) return no < n ? hit(no) : null; if (n === 2) return hit(/^[lud]$/.test(k) ? 0 : 1); if (/^[ABd]$/.test(k)) { var h = G && G.hits.filter(function (h) { return !h.got; })[0]; if (h) hit(h.who); } }, pause: function (on) { a0 = null; if (!on && G && mode === 'play') { T = Math.max(-0.5, T - 2 / G.rate); next = Math.max(0, Math.ceil(T * G.rate)); } }, end: function () { cv.removeEventListener('pointerdown', pd); sc.fog = null; X.hemi.color.set('#ffffff'); X.hemi.groundColor.set('#c9c0b0'); tex.dispose(); lm.dispose(); } };
   });

@@ -3,6 +3,8 @@ module.exports = async function (p, packs) {
   if (packs !== false) await p.route('**/packs.json', function (r) { return r.fulfill({ json: packs || { v: 1, packs: [] }, headers: { 'Access-Control-Allow-Origin': '*' } }); });   // 写真の問題は、点検では空にする（false＝点検の側で返す）
   // 今日のニュースは、点検では空にする（出る所は jiji.js が見る。JIJI=1 で、点検の側で返す）
   if (!process.env.JIJI) await p.route('**/jiji.json', function (r) { return r.fulfill({ json: { v: 1, l: [] }, headers: { 'Access-Control-Allow-Origin': '*' } }); });
+  // 変わった所のお知らせも、点検では空にする（kawatta.js が見る）
+  if (!process.env.KAWATTA) await p.route('**/data/kawatta.js*', function (r) { return r.fulfill({ body: '', contentType: 'text/javascript' }); });
   // 点検では、答え方をいつも「選ぶ」にする（IN=1 で、本当の決まりのまま）
   if (!process.env.IN) await p.addInitScript(function () { document.addEventListener('DOMContentLoaded', function () { if (!window.GameCore) return; var m = GameCore.make; GameCore.make = function () { var C = m.apply(this, arguments); C.askIn = function () { return false; }; return C; }; }); });
   // 指で線を引く遊びの始まりの案内は、見た後にしておく（案内そのものは yubi_look.js が見る）
@@ -21,7 +23,7 @@ module.exports = async function (p, packs) {
     text: function (sel) { return p.evaluate(function (q) { var e = Array.prototype.slice.call(document.querySelectorAll(q)).pop(); if (!e) return ''; e = e.cloneNode(true); e.querySelectorAll('rt').forEach(function (x) { x.remove(); }); return e.textContent; }, sel); },
     // 問題に答える。miss＝1回まちがえてから解き直す
     quiz: async function (miss) {
-      await p.waitForSelector('.cmd [data-h],.cmd [data-b],.cmd [data-q]:not([disabled]),.cmd [data-y]:not([disabled])'); await H.fill(); if (await p.locator('.cmd [data-h]').count()) await p.click('.cmd [data-h]');   // 「答えを思いうかべたら、ここを押す」
+      await p.waitForSelector('.cmd [data-h],.cmd [data-b],.cmd [data-q]:not([disabled]),.cmd [data-y]:not([disabled])'); await H.fill(); if (await p.locator('.cmd .wkr').count()) await p.click('.cmd .wkr').catch(function () {}); if (await p.locator('.cmd [data-h]').count()) await p.click('.cmd [data-h]');   // 「答えを思いうかべたら、ここを押す」
       await p.waitForSelector('.cmd [data-q]:not([disabled]),.cmd [data-y]:not([disabled])'); if (await p.locator('.cmd .kyp').count()) return H.type(await now(), miss); var a = await now();
       if (miss) { await H.tap('.cmd [data-q]:not([data-q="' + a + '"])'); await p.waitForSelector('.cmd .qn,.cmd [data-n]'); await H.fill(); if (await p.locator('.cmd [data-n]').count()) { await H.ready(); await p.click('.cmd [data-n]'); } await p.waitForSelector('.cmd [data-q]:not([disabled])', { state: 'attached' }); await H.ready(); if (await p.locator('.cmd .kyp').count()) return H.type(a); }
       await H.tap('.cmd [data-q="' + a + '"]');
@@ -32,7 +34,7 @@ module.exports = async function (p, packs) {
     ready: function () { return p.waitForFunction(function () { return !document.querySelector('.cmd.hold'); }); },   // まちがえた後の、押せない数秒を待つ
     fill: async function () { await H.ready(); while (await p.locator('.cmd [data-b]:not([disabled])').count()) await p.locator('.cmd [data-b]:not([disabled])').first().click(); if (await p.locator('.cmd [data-b]').count()) await p.waitForSelector('.cmd [data-b]', { state: 'detached' }); },
     // 数字のボタンで答える。miss＝まちがった数を入れる
-    type: async function (a, miss) { await H.ready(); var n = a.replace(/《[^》]*》/g, '').match(/\d+(\.\d+)?/g); if (miss) n[0] = n[0] === '1' ? '2' : '1'; for (var v of n) { for (var c of v) await p.click('.cmd [data-y="' + c + '"]'); await p.click('.cmd [data-y="決定"]'); } },
+    type: async function (a, miss) { await H.ready(); var n = a.replace(/《[^》]*》/g, '').match(/\d+(\.\d+)?/g); if (miss) n[0] = n[0] === '1' ? '2' : '1'; if (await p.locator('.cmd .hsn').count()) n[0] = n[0].split('').reverse().join(''); for (var v of n) { for (var c of v) await p.click('.cmd [data-y="' + c + '"]'); await p.click('.cmd [data-y="決定"]'); } },
     // 漢字を書く。mess＝でたらめに書く（ちがう と判定される）
     draw: async function (mess) {
       var S = mess ? [[[10, 10], [100, 12]], [[12, 100], [98, 96]], [[10, 20], [14, 90]]] : await p.evaluate(function () { return window.__kan.x.s; }), b = await p.locator('.wb').boundingBox();

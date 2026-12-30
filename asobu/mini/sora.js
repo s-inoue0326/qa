@@ -93,13 +93,13 @@
     var NOTE = [523, 587, 659, 784, 880, 1047];
     function pass(r) {
       var q = W.q, need = q.seq[q.show + W.got]; W.idle = 0;
-      if (r.v !== need) { W.miss++; tk.hit(0, 0); r.w = 1; X.tone(240, 0.35, 0.13, 'triangle', 150); X.msg(S.lv === 'k' ? 'つぎは ' + fmt(need) + '！' : 'つぎの 数《かず》は？', 'ok dg', 1.2); if (S.lv === 'k') X.tell('つぎは ' + fmt(need)); chips(); return save(); }
+      if (r.v !== need) { W.miss++; tk.hit(0, 0); r.w = 1; X.snd('put'); X.msg(S.lv === 'k' ? 'つぎは ' + fmt(need) + '！' : 'つぎの 数《かず》は？', 'ok dg', 1.2); if (S.lv === 'k') X.tell('つぎは ' + fmt(need)); chips(); return save(); }
       W.got++; X.tone(NOTE[Math.min(5, W.got - 1)], 0.35, 0.16, 'triangle'); X.snd('get'); X.burst(r.x, r.y, r.z, 26, 6); p.v = Math.max(p.v, 13); paint(r.m, '#ffffff'); drop(r); H.joy = 0.8; if (X.small) X.tell(fmt(r.v)); chips();
       if (W.got >= q.seq.length - q.show) { W.rings.slice().forEach(drop); clear('じゅんばん ばっちり！', W.miss < 1 && !W.help); } else save();
     }
     // ---------------- 手紙をとどける ----------------
     function deliver(h) {
-      var q = W.q; W.idle = 0; if (h.i !== q.to) { W.miss++; tk.hit(0, 0); h.w = 1; X.tone(240, 0.35, 0.13, 'triangle', 150); X.msg('この 島《しま》じゃ ないみたい', 'ok dg', 1.4); if (X.small) X.tell('この しまじゃ ないみたい'); card(); return save(); }
+      var q = W.q; W.idle = 0; if (h.i !== q.to) { W.miss++; tk.hit(0, 0); h.w = 1; X.snd('put'); X.msg('この 島《しま》じゃ ないみたい', 'ok dg', 1.4); if (X.small) X.tell('この しまじゃ ないみたい'); card(); return save(); }
       var m = X.mesh(P.mail), x0 = p.x, y0 = p.y - 1, z0 = p.z; W.g.add(m); hoops(false); X.tone(500, 0.4, 0.12, 'triangle', 900); anim(0.8, function (u) { m.position.set(x0 + (h.x - x0) * u, y0 + (TOP + 1.3 - y0) * u + Math.sin(u * Math.PI) * 2.5, z0 + (h.z - z0) * u); m.rotation.y = u * 9; m.scale.setScalar(1 - u * 0.4); }, function () { W.g.remove(m); X.burst(h.x, TOP + 2.4, h.z, 30, 6); X.snd('get'); }); W.used.push(h.i); W.here = h.i; H.joy = 1.2; clear('とどいたよ！ ありがとう', W.miss < 1 && !W.help);
     }
     // ---------------- おまけ：ふうせん（数えるだけ。問題は無い） ----------------
@@ -153,8 +153,11 @@
       W.bl.slice().forEach(function (o) { o.m.position.y = o.y + (X.still ? 0 : Math.sin(t * 1.6 + o.a) * 0.4); o.m.rotation.y = t * 0.5 + o.a; seen['b' + o.a] = 1; edge('b' + o.a, o.x, o.y, o.z, '●', mode === 'bonus' && (W.bl.length < 5 || o === nb)); if (mode === 'bonus' && near(o, 3)) pop(o); });
       Object.keys(marks).forEach(function (m) { if (!seen[m]) { marks[m].remove(); delete marks[m]; } });
     }
+    // 問題の間（js/aida.js）：いま くぐれる輪の すぐそばや、とどけている途中では 出さない。輪のまわりを 15秒より長く まわっている時と、まだ 飛び出していない時は 出す（ずっと来ない所を 作らない）
+    var AI = X.opt.aida ? X.opt.aida('sora') : null;
+    function free() { return (mode === 'play' || mode === 'bonus') && !!W && !an.length && !X.$('.mi-ov') && (!p.fly || W.idle > 15 || !W.rings.concat(W.hoops).some(function (r) { return r.on && near(r, 7); })); }
     function tick(dt) {
-      t += dt; anims(dt); if (tipT > 0 && (tipT -= dt) <= 0) X.tip(''); if (!W) return; W.clouds.forEach(function (c, i) { c.position.x += dt * (0.3 + i % 4 * 0.1); if (c.position.x > 130) c.position.x = -130; c.visible = c.position.distanceTo(cam.position) > 15; }); if (W.blade && !X.still) W.blade.rotation.z += dt * 0.8;
+      if (AI && (mode === 'play' || mode === 'bonus') && AI.tick(dt, free())) return; t += dt; anims(dt); if (tipT > 0 && (tipT -= dt) <= 0) X.tip(''); if (!W) return; W.clouds.forEach(function (c, i) { c.position.x += dt * (0.3 + i % 4 * 0.1); if (c.position.x > 130) c.position.x = -130; c.visible = c.position.distanceTo(cam.position) > 15; }); if (W.blade && !X.still) W.blade.rotation.z += dt * 0.8;
       if (mode !== 'menu') { pad.tick(dt); move(dt); if (p.fly) W.idle += dt; tk.tick(dt, W.idle); rings(dt); compass(); here(); keepT += dt; if (keepT > 4) { keepT = 0; save(); } if (mode === 'end' && !X.still && Math.random() < dt * 5) X.burst(p.x + (Math.random() - 0.5) * 10, p.y + 2, p.z + (Math.random() - 0.5) * 10, 6, 5); } pose(dt); camera(dt);
     }
     function play() {
@@ -169,9 +172,9 @@
     X.el.classList.add('mi-sm', 'mi-so'); pad = K.pad(X.el, { on: function () { return mode !== 'menu' && mode !== 'end' && !X.$('.mi-ov'); }, act: false }); pad.el.style.zIndex = 0; pad.show(false); var jb = pad.el.querySelector('.ar-j'); jb.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l7 7-7 7M12 5l7 7-7 7"/></svg><b>はやく</b>';
     function size() { if (X.w / X.h < 1) yu.put(X.w < 620 ? 9 : 13.2, 0.3, -20, X.w < 620 ? 0.5 : 0.62); else yu.put(12, 0.3, -15); cam.fov = X.w / X.h < 0.8 ? 72 : 58; cam.updateProjectionMatrix(); } size();
     var steered = 0; function hand() {   // 5・6さい の指の手本：はじめに 動かし方
-      if (!X.small || mode !== 'play') return null; if (Math.abs(pad.x) + Math.abs(pad.y) > 0.2) steered++; if (steered < 25) { if (pad.dp) return { k: 'fly', el: pad.el.querySelector('.ar-s [data-d=r]'), say: 'やじるしを おすと まがるよ' }; var r = pad.el.querySelector('.ar-s').getBoundingClientRect(), c = pad.el.getBoundingClientRect(), x = r.left - c.left + r.width / 2, y = r.top - c.top + r.height / 2; return { k: 'fly', path: [[x - r.width * 0.45, y], [x + r.width * 0.45, y]], say: 'ここを 指《ゆび》で うごかすと とぶよ' }; } return null;
+      if (!X.small || mode !== 'play') return null; if (Math.abs(pad.x) + Math.abs(pad.y) > 0.2) steered++; if (steered < 25) { return { k: 'fly', el: pad.el.querySelector('.ar-s [data-d=r]'), say: 'やじるしを おすと まがるよ' }; } return null;
     }
     return { men: men, start: start, guide: hand, tick: tick, S: S, size: size, say: function () { return W ? lead() : ''; }, btn: function () {}, mode: function () { return mode; }, part: part, get p() { return p; }, get W() { return W; }, pad: pad, put: put,
-      end: function () { sc.fog = null; noEdges(); pad.close(); X.el.classList.remove('mi-sm', 'mi-so'); if (W) W.g.traverse(function (m) { if (m.userData.g) m.geometry.dispose(); }); own.forEach(function (o) { o.dispose(); }); } };
+      end: function () { if (AI) AI.end(); sc.fog = null; noEdges(); pad.close(); X.el.classList.remove('mi-sm', 'mi-so'); if (W) W.g.traverse(function (m) { if (m.userData.g) m.geometry.dispose(); }); own.forEach(function (o) { o.dispose(); }); } };
   });
 })(window);

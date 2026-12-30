@@ -123,7 +123,7 @@
     me.ask = function (k, name, ok) {
       var p = A.p, a = H.at(k), i = ((Math.round(Math.atan2(a[0] + 0.5 - p.x, -(a[1] + 0.5 - p.z)) / Math.PI * 4) % 8) + 8) % 8, l = [i], q = [(i + 4) % 8, (i + 2) % 8, (i + 6) % 8, (i + 1) % 8, (i + 7) % 8], n; q = [q[0], q[1 + Math.floor(Math.random() * 2)], q[3 + Math.floor(Math.random() * 2)]]; l = l.concat(q).sort(function (x, y) { return x - y; });
       var ov = X.ov('<div class="mi-pn no-p"><h2>どっちへ とぶ？</h2><p class="no-q"><span><b>' + name + '</b>は、いまの 所《ところ》から 地図《ちず》で どっち？</span></p><div class="no-r no-4">' + l.map(function (d) { return '<button data-d="' + d + '">' + turn(d * 45) + '<b>' + C.D8[d] + '</b></button>'; }).join('') + '</div><p class="no-n" hidden></p><div class="mi-c"><button data-off>やめる</button></div></div>', 'no-ov');
-      ov.querySelectorAll('[data-d]').forEach(function (b) { b.onclick = function () { if (+b.dataset.d === i) { X.off(); X.snd('get'); ok(); } else { b.disabled = true; X.tone(330, 0.16, 0.1, 'triangle', 280); n = ov.querySelector('.no-n'); n.hidden = false; n.innerHTML = X.F('そっちは ' + C.D8[+b.dataset.d] + '。地図《ちず》の 上《うえ》が 北《きた》だよ'); } }; }); ov.querySelector('[data-off]').onclick = function () { X.off(); };
+      ov.querySelectorAll('[data-d]').forEach(function (b) { b.onclick = function () { if (+b.dataset.d === i) { X.off(); X.snd('get'); ok(); } else { b.disabled = true; X.snd('put'); n = ov.querySelector('.no-n'); n.hidden = false; n.innerHTML = X.F('そっちは ' + C.D8[+b.dataset.d] + '。地図《ちず》の 上《うえ》が 北《きた》だよ'); } }; }); ov.querySelector('[data-off]').onclick = function () { X.off(); };
     };
     function flying(dt) {
       R.u = Math.min(1, R.u + dt / R.sec); var e = R.u * R.u * (3 - 2 * R.u), h = Math.min(1, Math.sin(R.u * Math.PI) * 1.5) * 15, x = R.a[0] + (R.b[0] - R.a[0]) * e, z = R.a[2] + (R.b[2] - R.a[2]) * e, y = R.a[1] + (R.b[1] - R.a[1]) * e + h; jet.visible = true; jet.position.set(x, y, z); jet.rotation.order = 'YXZ'; jet.rotation.set(-Math.cos(R.u * Math.PI) * 0.35 * (h < 14.9 ? 1 : 0), R.yaw + Math.PI, X.still ? 0 : Math.sin(R.u * 9) * 0.06); A.p.x = x; A.p.z = z; A.p.y = -3; A.p.on = false;
@@ -138,7 +138,7 @@
       R.t += dt;
       if (R.f === 'hen') { if (R.t > 0.8) { R.f = 'go'; robo.visible = false; place(); X.burst(at(0)[0], at(0)[1] + 0.8, at(0)[2], 26, 5, ['#fff3a0', '#ffffff', '#ff9a3c']); face(); } return true; }
       if (R.f === 'go') { go(dt); if (R && R.f !== 'ask' && R.l) place(); return true; }
-      if (R.f === 'off') { if (R.t > 0.35) { var k = R.k; end(); H.arrive(k, true); stand = k; if (X.opt.onRide) X.opt.onRide('shin'); /* はじめて乗った子に レールルが 仲間になる（あそぶページの C.morau。1回だけ） */ stT = 0; X.burst(ST[k][0], ST[k][1] + 1, ST[k][2], 26, 5, ['#fff3a0', '#ffffff', '#ff9a3c']); } return true; }
+      if (R.f === 'off') { if (R.t > 0.35) { var k = R.k; end(); H.arrive(k, true); stand = k; W.q.rs = k; if (X.opt.onRide) X.opt.onRide('shin'); /* はじめて乗った子に レールルが 仲間になる（あそぶページの C.morau。1回だけ） */ stT = 0; X.burst(ST[k][0], ST[k][1] + 1, ST[k][2], 26, 5, ['#fff3a0', '#ffffff', '#ff9a3c']); } return true; }
       return true;
     };
     // ロボットの立つ所：ふつうは線路の駅。手前（南）や そばに 名物があって かくれる駅・主人公を かくす駅は、台の まわりの 見える所へ
@@ -150,11 +150,12 @@
       return SP[k] = b;
     }
     me.spot = spot; me.jet = !!(H.part && H.part.hikouki);
-    // 駅で待つロボット：近くの駅に 1体だけ 立つ
+    // 駅で待つロボット：1体だけ
     me.spin = function (dt, t) {
       var play = A.mode === 'play'; if (!G) return; if (!play) { if (robo) robo.visible = false; if (btn) btn.hidden = true; return; } if (!H.sen) return; walk(); see(); var hen = R && R.f === 'hen';
       if (!me.on || hen || R && R.f === 'ask' && !R.l) {
-        if (!me.on) { var b = 0, bd = 26; Object.keys(ST).forEach(function (k) { var d = Math.hypot(ST[k][0] - A.p.x, ST[k][2] - A.p.z); if (d < bd) { bd = d; b = +k; } }); if (b !== stand) { stand = b; stT = 0; } }
+        // 立っているのは、はじめは出発の駅、乗った後は 降りた駅の 1か所だけ。歩いても 付いて来ない（本人 2026-12-29「動くたびに ぴょこって出てきて 変な感じ」。前は 近い駅へ 次々に 出直していた）。ほかの駅では「のる」を押した時に来る
+        if (!me.on) { var b = W.q.rs && ST[W.q.rs] ? W.q.rs : ST[C.START] ? C.START : close(C.START); if (Math.hypot(ST[b][0] - A.p.x, ST[b][2] - A.p.z) > 40) b = 0; if (b !== stand) { stand = b; stT = 1.6; } }
         robo.visible = !!stand; if (!stand) { if (!me.on) face_(0); return; } var s = spot(stand), a = Math.atan2(A.p.x - s[0], A.p.z - s[2]), nearBy = Math.hypot(A.p.x - s[0], A.p.z - s[2]) < 6; stT += dt; var go_ = hen ? Math.min(1, R.t / 0.6) : 0, t0 = ST[stand]; robo.position.set(s[0] + (t0[0] - s[0]) * go_, s[1] + (t0[1] - s[1]) * go_, s[2] + (t0[2] - s[2]) * go_); robo.rotation.y = hen ? R.t * 9 : a; body.position.y = X.still ? 0 : hen ? Math.sin(Math.min(1, R.t / 0.8) * Math.PI) * 1.2 : Math.abs(Math.sin(t * 2)) * 0.06; body.scale.setScalar(hen ? 1 - Math.max(0, R.t - 0.55) * 2 : Math.min(1, stT * 4)); var hi = stT < 1.6 && !X.still; arms.forEach(function (g) { var s = g.userData.s; g.rotation.z = hi ? s * (2.5 + Math.sin(t * 10) * 0.25) : nearBy && s > 0 && !X.still ? s * (2.3 + Math.sin(t * 7) * 0.4) : s * 0.12; });
         if (!me.on) face_(near());
       } else robo.visible = false;

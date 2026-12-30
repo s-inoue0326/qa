@@ -23,8 +23,29 @@
       }
       return '<div class="rds">' + v.n.map(function (n, k) { return '<span class="rg2' + (k ? ' b' : '') + '">' + rep(Math.floor(n / 10), function () { return '<u></u>'; }) + (n % 10 ? '<span class="un">' + rep(n % 10, function () { return '<i></i>'; }) + '</span>' : '') + '</span>'; }).join('<b>＋</b>') + '</div>'; },
     rows: function (v) { var r = Math.ceil(v.n / v.w); return '<div class="rws" style="--w:' + v.w + ';--r:' + r + '">' + rep(r * v.w, function (i) { return cell(i >= v.n ? 'e' : Math.floor(i / v.w) % 2 ? 'b' : ''); }) + '</div>'; },
-    tape: function (v) { return '<div class="tpe"><div class="al"><span>' + esc(v.all) + '</span></div><div class="br">' + v.p.map(function (p, i) { return '<span class="' + (/[□？]/.test(p[1]) ? 'q' : i % 2 ? 'b' : '') + (String(p[1]).length > 4 ? ' wd' : '') + '" style="flex:' + p[0] + ' 1 0">' + esc(p[1]) + '</span>'; }).join('') + '</div></div>'; },
-    tape2: function (v) { var m = Math.max(v.p[0][0], v.p[1][0]); return '<div class="tpe">' + v.p.map(function (p, i) { return '<div class="br" style="width:' + p[0] / m * 100 + '%"><span class="' + (i ? 'b' : '') + '" style="flex:1">' + esc(p[1]) + '</span></div>'; }).join('') + '</div>'; },
+    tape: function (v) { return '<div class="tpe"><div class="al"><span>' + esc(v.all) + '</span></div><div class="br">' + v.p.map(function (p, i) { return '<span class="' + (p[2] ? p[2] : /[□？]/.test(p[1]) ? 'q' : i % 2 ? 'b' : '') + (String(p[1]).length > 4 ? ' wd' : '') + '" style="flex:' + p[0] + ' 1 0">' + esc(p[1]) + '</span>'; }).join('') + '</div></div>'; },
+    // 百の板・十のぼう・一のつぶ。x＝とる分（点線）、k＝上の位から かえた分（つぶ・ぼう。黄色いわくで囲む）、b＝2つ目の数の色
+    blk: function (v) {
+      var step = function (n) { return n < 4 ? 10.6 : n < 6 ? 6 : 3.6; }, ita = function (o) { return o.n[2] ? 10 + (o.n[2] - 1) * step(o.n[2]) + 1 : 0; }, ato = function (o) { return o.n[1] * 1.45 + (o.n[0] ? 3.6 : 0) + (o.k ? 2.6 : 0) + (o.b ? 3 : 0); }, w = Math.max.apply(null, v.l.map(function (o) { return ita(o) + ato(o); })), w2 = v.l.length < 2 && w > 32 && ita(v.l[0]) ? Math.max(ita(v.l[0]), ato(v.l[0])) : 0;   // w2＝細い画面で、板を1だん目、ぼうと つぶを2だん目にする時の幅
+     
+      return '<div class="zuz' + (v.l.length > 1 ? ' zni' : w2 ? ' zdn' : '') + '" style="--w:' + (w + 1).toFixed(1) + (w2 ? ';--v:' + (w2 + 1).toFixed(1) : '') + '">' + v.l.map(function (o) {
+        var X = o.x || [0, 0, 0], K = o.k || [0, 0], g = function (n, x, k, t) { var one = function (c) { return '<' + t + (c ? ' class="x"' : '') + '></' + t + '>'; }; return k ? '<span class="zka">' + rep(k, function (i) { return one(i >= k - x); }) + '</span>' + (n > k ? '<span class="zgp">' + rep(n - k, function () { return one(0); }) + '</span>' : '') : '<span class="zgp">' + rep(n, function (i) { return one(i >= n - x); }) + '</span>'; };
+        return '<span class="zbn' + (o.b ? ' b' : '') + '">' + (o.b ? '<b>＋</b>' : '') + (o.n[2] ? '<span class="zit" style="--o:' + (step(o.n[2]) - 10) + '">' + rep(o.n[2], function (i) { return '<em' + (i >= o.n[2] - X[2] ? ' class="x"' : '') + ' style="z-index:' + (9 - i) + '"></em>'; }) + '</span>' : '') + (o.n[1] ? '<span class="zbo">' + g(o.n[1], X[1], K[1], 'u') + '</span>' : '') + (o.n[0] ? '<span class="ztu">' + g(o.n[0], X[0], K[0], 'i') + '</span>' : '') + '</span>';
+      }).join('') + '</div>'; },
+    // かけ算の四角：よこ＝かけられる数を位ごとに、たて＝かける数を位ごとに。中の答えは書かない
+    shikaku: function (v) { var f = function (n) { return Math.max(2.4, Math.pow(n, 0.36) * 1.5).toFixed(2) + 'fr'; }; return '<div class="skk" style="grid-template-columns:auto ' + v.a.map(f).join(' ') + '"><i></i>' + v.a.map(function (a) { return '<i>' + a + '</i>'; }).join('') + v.b.map(function (b, j) { return '<i>' + b + '</i>' + v.a.map(function (a, i) { return '<span class="c' + j % 2 + '" style="--h:' + (b > 9 ? 3.4 : 2.3) + '">' + a + ' × ' + b + '</span>'; }).join(''); }).join('') + '</div>'; },
+    // 1つずつ線でつなぐ。上の段と下の段。つながらない物を光らせる
+    kumi: function (v, KY) { var m = Math.min(v.l[0][0], v.l[1][0]), M = Math.max(v.l[0][0], v.l[1][0]); return '<div class="kmi" style="--n:' + M + '">' + v.l.map(function (r, j) { return '<b>' + KY(r[1]) + '</b><span class="kmr k' + j + '">' + rep(r[0], function (i) { return '<i class="' + (i < m ? 'ok' : 'am') + '"></i>'; }) + '</span>'; }).join('') + '</div>'; },
+    // 問題文を分けて見せる
+    yomu: function (v, KY) { return '<div class="ymu">' + (v.m ? PIC.mono({ l: v.m }, KY) : '') + (v.w.length ? '<div><small>' + KY('わかっている こと') + '</small>' + v.w.map(function (t) { return '<p>' + KY(t) + '</p>'; }).join('') + '</div>' : '') + '<div class="k"><small>' + KY('聞《き》かれている こと') + '</small><p>' + KY(v.k) + '</p></div></div>'; },
+    // 物の数だけ、そのまま ならべる（5こごとに すき間）
+    mono: function (v, KY) { var M = Math.max.apply(null, v.l.map(function (r) { return r[0]; })); return '<div class="kmi mno" style="--n:' + (M + Math.floor((M - 1) / 5) * .4) + '">' + v.l.map(function (r, j) { return '<b>' + KY(r[1]) + '</b><span class="kmr k' + j % 2 + '">' + rep(r[0], function (i) { return '<i' + (i && i % 5 === 0 ? ' class="g5"' : '') + '></i>'; }) + '</span>'; }).join('') + '</div>'; },
+    // 数を棒の長さで くらべる。10ごとに しるし
+    bou: function (v) { var M = Math.max.apply(null, v.l); return '<div class="bou">' + v.l.map(function (n) { return '<b>' + n + '</b><span><i style="width:' + n / M * 100 + '%;--t:' + (n > 9 ? 1000 / n : 100) + '%"></i></span>'; }).join('') + '</div>'; },
+    // しるしを数える：数える物だけ色を付け、5こごとに改行
+    ten: function (v) { var k = 0; return '<div class="ten">' + v.s.split('').map(function (c) { var on = c === v.c; if (on) k++; return '<i class="' + (on ? 'on' : '') + '">' + c + '</i>' + (on && k % 5 === 0 ? '<br>' : ''); }).join('') + '</div>'; },
+    narabi: function (v, KY) { return '<div class="nrb">' + v.l.map(function (z) { return PIC[z.t](z, KY); }).join('') + '</div>'; },
+    tape2: function (v) { if (v.q) return '<div class="tpe">' + v.p.map(function (p, i) { return '<div class="br"><span class="' + (i ? 'b' : '') + '" style="flex:' + p[0] + ' 1 0">' + esc(p[1]) + '</span>' + (i ? '<span class="q" style="flex:' + (v.p[0][0] - p[0]) + ' 1 0">' + esc(v.q) + '</span>' : '') + '</div>'; }).join('') + '</div>'; var m = Math.max(v.p[0][0], v.p[1][0]); return '<div class="tpe">' + v.p.map(function (p, i) { return '<div class="br" style="width:' + p[0] / m * 100 + '%"><span class="' + (i ? 'b' : '') + '" style="flex:1">' + esc(p[1]) + '</span></div>'; }).join('') + '</div>'; },
     calc: function (v) { var n = Math.max(v.a.length, v.b.length), row = function (t, s) { t = ('      ' + t).slice(-n); return '<tr><th>' + s + '</th>' + t.split('').map(function (c, i) { return '<td class="' + (v.hot && i === n - 1 ? 'hot' : '') + '">' + (c === ' ' ? '' : c) + '</td>'; }).join('') + '</tr>'; }; return '<table class="hcl">' + row(v.a, '') + row(v.b, v.s) + '</table>'; },
     mark: function (v) { return '<div class="mrk">' + esc(v.pre || '') + '<b>' + esc(v.hot) + '</b>' + esc(v.post || '') + '</div>'; },
     digits: function (v) { return '<div class="dgs">' + v.d.map(function (d, i) { return '<b class="' + (v.hot[i] ? 'hot' : '') + '">' + d + '</b>'; }).join('') + '</div>'; },
@@ -41,19 +62,21 @@
     pic: function (v, KY) { return PIC[v.t](v, KY); },
     open: function (o) {
       return new Promise(function (ok) {
-        var d = document.createElement('div'), h = o.h, KY = o.KY, R = { lv: o.lv || 0, m: o.m || 0, done: !!o.done }, at = o.at, max = o.max || 3, k = 0, N = h.steps.length - 1, t1 = 0, lost = o.lost; d.className = 'ov mid hbx'; document.body.appendChild(d);
+        var d = document.createElement('div'), h = o.h, KY = function (t) { return o.KY(t).replace(/[\d.]+ [＋−×÷] [\d.]+(?: [＋−×÷] [\d.]+)*(?: は？)?/g, '<span class="nw">$&</span>'); },   // 式は、行の途中で切らない
+          R = { lv: o.lv || 0, m: o.m || 0, done: !!o.done }, at = o.at, max = o.max || 3, k = 0, said = 0, N = h.steps.length - 1, t1 = 0, lost = o.lost; d.className = 'ov mid hbx'; document.body.appendChild(d);
         function on(q, f) { Array.prototype.slice.call(d.querySelectorAll(q)).forEach(function (b) { b.addEventListener('click', function () { f(b); }); }); }
+        function koe() { if (o.say && at < 3 && at !== said) o.say(at === 1 ? h.look : h.say); said = at; }
         function close() { o.tap(); d.remove(); ok(R); }
         function draw() {
           R.lv = Math.max(R.lv, at); if (at === 3 && (R.done || !N)) { k = N; R.done = true; } t1 = Date.now();
-          var body = at === 1 ? '<div class="hlk">' + KY(h.look) + '</div>' : at === 2 ? '<div class="hpc">' + PIC[h.show.t](h.show, KY) + '</div><div class="hsy">' + KY(h.say) + '</div>' : steps(), last = at === 3 && k >= N;
-          d.innerHTML = '<div class="panel hp"><div class="hh"><b class="grow">' + (lost ? '<small>' + KY(lost) + '</small>' : '') + 'ヒント ' + at + '：' + (at === 2 && h.show.t === 'lines' ? '式で見てみよう' : Hint.NAME[at - 1]) + '</b>' + [1, 2, 3].map(function (n) { return '<i class="' + (n === at ? 'on' : n <= R.lv ? 'ok' : '') + '">' + n + '</i>'; }).join('') + '</div><div class="hq' + (o.x.q.length > 16 ? ' lg' : '') + '">' + KY(o.x.q) + '</div><div class="hb">' + body + '</div><div class="row c hf2">'
-            + (at > 1 ? '<button data-p>前へ</button>' : '') + '<button data-n' + (last || at >= max ? ' class="go"' : '') + '>' + (last ? '自分で答える' : '問題へもどる') + '</button>' + (at < max ? '<button class="go" data-h>' + (at === 1 ? '図を見る' : 'いっしょに解く') + '</button>' : '') + '</div></div>';
-          on('[data-n]', close); on('[data-p]', function () { o.tap(); lost = ''; at--; draw(); }); on('[data-h]', function () { o.tap(); lost = ''; at++; draw(); });
+          var body = at === 1 ? (h.show1 ? '<div class="hpc h1">' + PIC[h.show1.t](h.show1, h.zu === 'yomu' ? function (t) { return Zu.color(t, h, KY); } : KY) + '</div>' : '') + '<div class="hlk">' + KY(h.look) + '</div>' : at === 2 ? '<div class="hpc">' + PIC[h.show.t](h.show, KY) + '</div><div class="hsy">' + KY(h.say) + '</div>' : steps(), last = at === 3 && k >= N;
+          d.innerHTML = '<div class="panel hp"><div class="hh"><b class="grow">' + (lost ? '<small>' + KY(lost) + '</small>' : '') + 'ヒント ' + at + '：' + (h.zu === 'yomu' ? at === 1 ? '問題を 分けて 読もう' : '考え方' : at === 2 && h.show.t === 'lines' ? '式で見てみよう' : Hint.NAME[at - 1]) + '</b>' + (h.max === 1 ? [] : h.max ? [1, 2] : [1, 2, 3]).map(function (n) { return '<i class="' + (n === at ? 'on' : n <= R.lv ? 'ok' : '') + '">' + n + '</i>'; }).join('') + '</div><div class="hq' + (o.x.q.length > 16 ? ' lg' : '') + '">' + (h.iro ? Zu.color(o.x.q, h, KY) : KY(o.x.q)) + '</div><div class="hb">' + body + '</div><div class="row c hf2">'
+            + (at > 1 ? '<button data-p>前へ</button>' : '') + '<button data-n' + (last || at >= max ? ' class="go"' : '') + '>' + (last ? '自分で答える' : '問題へもどる') + '</button>' + (at < max ? '<button class="go" data-h>' + (at === 1 ? h.zu === 'yomu' ? '考え方を見る' : o.kurai ? KY('絵《え》で 計算《けいさん》する') : '図を見る' : 'いっしょに解く') + '</button>' : '') + '</div></div>';
+          on('[data-n]', close); on('[data-p]', function () { o.tap(); lost = ''; at--; draw(); koe(); }); on('[data-h]', function () { o.tap(); lost = ''; at++; if (o.kurai && at === 2) { R.lv = 2; d.remove(); return ok(Object.assign(R, { kurai: 1 })); } draw(); koe(); });
           on('[data-s]', function (b) {
             if (Date.now() - t1 < 300) return;   // 二度押しで、次の問いを押してしまわないように
             var q = h.steps[k]; if (b.dataset.s !== q.a) { R.m++; o.ng(); b.disabled = true; d.querySelector('.hno').textContent = 'おしい！ もう一度考えよう。'; return; }
-            o.ok(); k++; if (k >= N) R.done = true; draw(); var b2 = d.querySelector('.hb'); b2.scrollTop = b2.scrollHeight;
+            o.ok(); k++; if (k >= N) R.done = true; draw(); var b2 = d.querySelector('.hb'); b2.scrollTop = b2.scrollHeight; setTimeout(function () { b2.scrollTop = b2.scrollHeight; }, 60);   // ふりがなが付いて高さが変わった後に、もう一度
           });
         }
         function steps() {                         // ③：できた所を上に残し、今の1つだけを聞く
@@ -61,7 +84,7 @@
           if (k >= N) return o2 + '<div class="snw"><div class="sq">' + KY(h.steps[N].q) + '</div></div><div class="hlk sm2">あと少し！ もとの問題に答えよう。</div>';
           return o2 + '<div class="snw"><div class="sq">' + KY(q.q) + '</div><div class="sc">' + Quiz.shuffle(q.c, Math.random).map(function (c) { return '<button data-s="' + esc(c) + '">' + KY(c) + '</button>'; }).join('') + '</div><div class="hno"></div></div>';
         }
-        draw();
+        draw(); koe();
       });
     }
   };

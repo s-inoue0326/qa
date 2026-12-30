@@ -1,5 +1,6 @@
 // 世界のつながり（js/tsunagari.js、見本）を通しで試す：地図→旅人→家→灯台をつける→地図に灯台→島の海に灯台→種を8つ→地図に世界樹→家の道に世界樹。?tsuna=1 が無い時は何も出ず、記録も増えないか。値段・強さ・コイン・正解の数は変わらないか
 // SIZES=1080x810 PLAYWRIGHT=… node asobu/test/tsuna_look.js <qaフォルダ> <出力先>（VIDEO=1 で動画、AGE=8 で小学生）
+require('./wakaru.js');
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/asobu_tsuna', bad = 0;
 fs.mkdirSync(OUT, { recursive: true }); var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.css': 'text/css', '.mp3': 'audio/mpeg' };
 var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, function (e, b) { if (e) { r.writeHead(404); return r.end(); } if (/js\/ui\.js$/.test(f)) b = String(b).replace('/*END*/', 'window.__t = { map: function () { return FM; }, ev: function (k) { return EV[k](FM.F.ev.filter(function (e) { return e.kind === k; })[0]); } };/*END*/'); r.writeHead(200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });

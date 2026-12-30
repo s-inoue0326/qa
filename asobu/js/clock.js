@@ -29,7 +29,7 @@
   S.ctx = function () { return GA; };
   // iPad・iPhone が消音（コントロールセンターの消音・横のスイッチ）だと、Safari は、ゲームの音（Web Audio）だけを鳴らさない。動画の音は出るので、こわれたように見える。
   // 音の種類を「再生」（playback）にすると、消音でも鳴る（WebKit bug 237322、iOS 17 から）。鳴らしたくない時は、ゲームの設定の「音楽」「効果音」で切る
-  function session() { try { var a = root.navigator && root.navigator.audioSession, w = on() ? 'playback' : 'auto'; if (a && a.type !== w) a.type = w; } catch (e) {} }
+  function session() { try { var a = root.navigator && root.navigator.audioSession, w = S.rec ? 'play-and-record' : on() ? 'playback' : 'auto'; if (a && a.type !== w) a.type = w; } catch (e) {} }
   S.session = session;                           // 設定が変わった時（ui.js の apply）にも呼ぶ。遠くから変えた時・ほかの子に替えた時も、音の種類がずれないように
   S.unlock = function () { if (hidden()) return; session(); if (!S.on && !(root.Bgm && root.Bgm.on)) return; try { if (!GA) { var A = window.AudioContext || window.webkitAudioContext; if (A) { GA = new A(); gate(GA); watch(GA); } } if (GA && GA.state !== 'running') { var p = GA.resume(); if (p && p.catch) p.catch(function () {}); } } catch (e) {} };
   // ---- 音が止まったままにならないように ----
@@ -41,11 +41,13 @@
   var fails = 0, madeAt = 0, cnt = null;       // fails＝続けて何回、起きなかったか。madeAt＝いまの口を作った時。cnt＝もう数えた口
   var redo = false, renewed = 0, played = 0, hidAt = 0, seenT = -1, seenAt = 0;
   function on() { return S.on || !!(root.Bgm && root.Bgm.on); }
-  function hidden() { return !!document.hidden || gone || !!(root.Yoru && root.Yoru.on()); }   // 夜の画面（yoru.js）の間も、音楽と効果音を止める
+  function hidden() { return !!document.hidden || gone || !!S.rec || !!(root.Yoru && root.Yoru.on() && !(root.Yoru.heya && root.Yoru.heya())); }   // 夜の画面（yoru.js）の間も、音楽と効果音を止める。その前の「おしまいの部屋」では、さわった時の音だけ出す
   // 何回作り直しても起きない（本人 12-28「1台だけ、読み上げは出るが音楽が流れない」。口を64回作り直しても suspended のままだった）。この間は、音楽だけを、口を通らない別の鳴らし方（music.js の el）で鳴らす
   // 作り直しは、さわるたびでなく20秒に1回に減らす。作ったばかりの口を閉じ続けると、起きるのがおそい端末では、いつまでも起きられないため。起きたら、いつもの鳴らし方にもどる
   S.stuck = function () { return fails >= 3 && !hidden() && !(GA && GA.state === 'running'); };
   S.hidden = hidden;
+  // 声を録る間（houkoku.js）。音の種類が「再生」のままだと、iPad ではマイクが使えない。録る間は音を止め、終わったら、次にさわった時に音の口を作り直す
+  S.mic = function (v) { S.rec = !!v; session(); if (v) sleep(); else { redo = !!GA; hidAt = 0; S.unlock(); } };
   S.renew = function () { if (hidden()) { redo = true; return; } var o = GA; renewed++; GA = null; redo = false; seenT = -1; madeAt = Date.now(); if (root.Bgm && root.Bgm.renew) root.Bgm.renew(); S.unlock(); if (o) try { var p = o.close(); if (p && p.catch) p.catch(function () {}); } catch (e) {} };   // 新しい口に替える。曲は、続きから鳴らし直す（music.js）
   function wake(e) { if (!document.hidden) gone = false;                            // 指を離した時・押した時・キー（音を始めてよいのは、この時だけ）
     if (!on() || hidden()) return;

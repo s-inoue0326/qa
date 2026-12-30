@@ -41,6 +41,7 @@
     if (!root.speechSynthesis || !root.SpeechSynthesisUtterance) return false;
     try { var v = speechSynthesis.getVoices(); return !v.length || v.some(function (x) { return /^ja/i.test(x.lang); }); } catch (e) { return false; }   // 空＝まだ読みこみ中かもしれないので、出せるとみなす
   }
+  function sure() { try { return ok() && speechSynthesis.getVoices().some(function (x) { return /^ja/i.test(x.lang); }); } catch (e) { return false; } }   // 日本語の声が、確かにある。声が無いと答えられない問題を、小さい子に出してよいか
   var no = 0, lit = null, keep = null;
   function light(e) { if (lit) lit.classList.remove('von'); lit = e || null; if (lit) lit.classList.add('von'); }
   var low = false; function duck(v) { if (low === v) return; low = v; if (root.Bgm && Bgm.talk) Bgm.talk(v); if (!v && root.Sound && Sound.ctx && Sound.ctx() && Sound.unlock) Sound.unlock(); }   // 読み終わったら音楽をもどす。iPad では、声の後に音の口が止まることがあるので、起こす
@@ -86,7 +87,8 @@
       if (!n.querySelector('button,a,[role=button]') && !Array.prototype.some.call(n.children, function (c) { return BLOCK.test(c.tagName) && c.textContent.length > 40; }) || n.dataset.yo != null) { var t = tidy(plain(n)); if (t) L.push({ t: t, el: n }); return; }
       n.childNodes.forEach(function (c) { if (c.nodeType === 1) walk(c); else if (c.nodeType === 3 && c.nodeValue.trim()) L.push({ t: c.nodeValue }); });
     })(box);
-    var q = box.querySelector('.qz'); if (q) { L = L.filter(function (x) { return x.b || !x.el || !x.el.closest('.hd'); }); var g = guard(tidy(plain(q)), [].map.call(box.querySelectorAll('.g4 [data-q]'), function (b) { var d = b.cloneNode(true); d.querySelectorAll('rt').forEach(function (r) { r.remove(); }); return d.textContent; })); L.forEach(function (x) { if (x.el === q) x.t = g.q; else if (g.mute && x.b && x.el.closest('.g4')) x.t = ''; }); if (g.mute) { for (var i = L.length - 1; i >= 0; i--) if (L[i].b && L[i].el.closest('.g4')) L.splice(i, 1); L.push({ t: LOOK }); } }
+    var q = box.querySelector('.qz'); if (q) { var hq = L.filter(function (x) { return !x.b && x.el && x.el.closest('.hd .qn'); }); L = L.filter(function (x) { return x.b || !x.el || !x.el.closest('.hd'); }); if (hq.length) L.splice.apply(L, [L.map(function (x) { return x.el === q || x.el && q.contains(x.el); }).lastIndexOf(true) + 1, 0].concat(hq));   // 横向きの一言は上の段（.hd）の中にある（ui.js の narabe）。縦向きと同じく、問題の次に読む
+    var g = guard(tidy(plain(q)), [].map.call(box.querySelectorAll('.g4 [data-q]'), function (b) { var d = b.cloneNode(true); d.querySelectorAll('rt').forEach(function (r) { r.remove(); }); return d.textContent; })); L.forEach(function (x) { if (x.el === q) x.t = g.q; else if (g.mute && x.b && x.el.closest('.g4')) x.t = ''; }); if (g.mute) { for (var i = L.length - 1; i >= 0; i--) if (L[i].b && L[i].el.closest('.g4')) L.splice(i, 1); L.push({ t: LOOK }); } }
     if (box.querySelector('.kyp')) L.push({ t: 'すうじを おして、こたえてね。', el: box.querySelector('.kyd') });
     if (box.matches('.wp')) L.push({ t: 'ゆびで かいて、できた を おしてね。', el: box.querySelector('.wb') });
     return L.concat(B).filter(function (x) { return x.t || x.b; });
@@ -109,7 +111,7 @@
       var b = document.createElement('button'); b.className = 'vb'; b.type = 'button'; b.textContent = '🔊'; b.setAttribute('aria-label', '読み上げる'); b.box = S[1]; e.appendChild(b);
     }); });
   }
-  var Yomi = { on: true, auto: false, rate: 0.9, ok: ok, text: text, guard: guard, same: same, say: say, read: read, stop: stop, busy: function () { return low; }, units: units, put: put };
+  var Yomi = { on: true, auto: false, rate: 0.9, ok: ok, sure: sure, text: text, guard: guard, same: same, say: say, read: read, stop: stop, busy: function () { return low; }, units: units, put: put };
   if (typeof module !== 'undefined') { module.exports = Yomi; return; }
   root.Yomi = Yomi; if (!root.document) return;
   function boxOf(b) { return b.dataset.vb ? b.closest(b.dataset.vb) || document.querySelector(b.dataset.vb) : b.box(b.parentNode); }
@@ -119,7 +121,7 @@
   // 十字キーやレースのように click が出ない遊びもあるので、指を離した時（touchend）にも試す
   var woke = false; function wake() { if (woke || !ok()) return; try { if (speechSynthesis.speaking || speechSynthesis.pending) return; woke = true; var u = new SpeechSynthesisUtterance('あ'); u.volume = 0; u.rate = 2; u.lang = 'ja-JP'; speechSynthesis.speak(u); } catch (e) {} }
   ['click', 'touchend'].forEach(function (k) { root.addEventListener(k, wake, { capture: true, passive: true }); });
-  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.vb'); if (!b && e.target.closest && e.target.closest('.cmd.yom,.rc-pn.yom,.mi-pn.yom')) return;   /* 答えの札を伏せて問題を読んでいる間（ui.js の fuse、race.js の veil）は、さわっても止めない */ if (!b) return firm && firm === no ? undefined : stop(); e.stopPropagation(); e.preventDefault(); if (root.Sound) Sound.unlock(); var x = boxOf(b); if (x) read(x); }, true);
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.vb'); if (!b && e.target.closest && e.target.closest('.cmd.yom,.rc-pn.yom,.mi-pn.yom,.szl')) return;   /* 答えの札を出す前に問題を読んでいる間（ui.js の fuse、race.js の veil。「わかった！」で止まる）と、気持ちをしずめる画面（shizu.js）は、さわっても止めない */ if (!b) return firm && firm === no ? undefined : stop(); e.stopPropagation(); e.preventDefault(); if (root.Sound) Sound.unlock(); var x = boxOf(b); if (x) read(x); }, true);
   // 「出たら すぐ読む」：新しい箱が出て、落ち着いたら読む。同じ文は くり返さない
   var last = '', tm = 0;
   function auto() { tm = 0; if (!Yomi.auto || document.hidden) return; var o = [].slice.call(document.querySelectorAll('.ov>.panel')).pop() || document.querySelector('.cmd:has(>.hd>.vb)'); if (!o || o.closest('.novb') || o.querySelector('.chb')) { last = ''; return; } var l = units(o), k = l.map(function (x) { return x.t; }).join('|'); if (k === last) return; last = k; say(l); }

@@ -5,20 +5,20 @@
 //   印が付くのは「いっしょに 同時に 遊べる物」だけ。順番に遊ぶ物は、説明の札にだけ書く
 (function (root) {
   'use strict';
+  // 「ゆびで なぞる」（てんつなぎ・かずつなぎ・めいろ）は 出さない（本人 2026-12-30「いらない」）。遊びは js/yubi.js に残り、5・6さいの 戦いの1問と、撮った紙からだけ始まる
   var WAKE = [
     { k: 'minna', n: 'みんなで', e: 'nin', c: '#ff7fb0', d: '#8c1d4f', ids: ['picnic', 'race', 'rhythm'] },
     { k: 'sekai', n: '世界《せかい》りょこう', c: '#57c4ff', d: '#0f4c81', ids: ['nihon', 'sekai', 'umi', 'kusa', 'hosi', 'kazan'] },
     { k: 'shima', n: '島《しま》と 空《そら》', c: '#6fd06a', d: '#1f5f2a', ids: ['shima', 'shima2', 'shima3', 'shima4', 'sora', 'yuki'] },
     { k: 'waza', n: 'ねらって リズム', c: '#ffb13d', d: '#7a3d00', ids: ['bowl', 'golf', 'beat', 'dash'] },
-    { k: 'machi', n: '町《まち》と パズル', c: '#b79bff', d: '#46268f', ids: ['cook', 'rail', 'koro', 'paint', 'dig', 'machi'] },
-    { k: 'yubi', n: 'ゆびで なぞる', c: '#ffe066', d: '#6b5200', ids: ['ten', 'musubi', 'meiro'] }   // 5・6さいだけ（あそぶページの opt.more で来る）
+    { k: 'machi', n: '町《まち》と パズル', c: '#b79bff', d: '#46268f', ids: ['cook', 'rail', 'koro', 'paint', 'dig', 'machi'] }
   ];
   var JUN = { m: 'jun', u: [['one', '1〜4人《にん》で 順番《じゅんばん》に']] };
   var ASOBI = {
     picnic: { m: 'co', u: [['one', '1台《だい》を 2〜4人《にん》で'], ['each', '1人《ひとり》 1台《だい》ずつ']] },
     race: { m: 'vs', big: 1, u: [['pad', 'コントローラーで 2〜4人《にん》'], ['each', '1人《ひとり》 1台《だい》ずつで 2人《ふたり》']] },
     rhythm: { m: 'vs', u: [['one', '1台《だい》を 2〜4人《にん》で']] },
-    bowl: JUN, golf: JUN, beat: JUN, dash: JUN, cook: JUN, rail: JUN, koro: JUN, paint: JUN, dig: JUN
+    bowl: JUN, golf: JUN, beat: { m: 'co', u: [['one', '1台《だい》を 2〜4人《にん》で']] }, dash: JUN, cook: JUN, rail: JUN, koro: JUN, paint: JUN, dig: JUN
   };
   // ---- 印の絵 ----
   function kao(x, y, c) { return '<g transform="translate(' + x + ' ' + y + ')"><rect width="17" height="17" rx="4" fill="' + c + '" stroke="#2b2340" stroke-width="2.4"/><rect x="4" y="6" width="2.8" height="4.6" rx="1.2" fill="#2b2340"/><rect x="10.2" y="6" width="2.8" height="4.6" rx="1.2" fill="#2b2340"/></g>'; }
@@ -33,8 +33,8 @@
   };
   function svg(k) { return '<svg viewBox="' + E[k][0] + '" aria-hidden="true">' + E[k][1] + '</svg>'; }
   var NA = { vs: '同時《どうじ》に 対戦《たいせん》', co: '同時《どうじ》に 協力《きょうりょく》' }, MI = { vs: '対戦《たいせん》', co: '協力《きょうりょく》' };
-  // 5・6さいは、人数を選ぶ遊び（1台を みんなで）が出ない。big＝5・6さいでは 1人だけで始まる遊び（レース）
-  function of(id, small) { var a = ASOBI[id]; if (!a || small && a.big) return null; var u = small ? a.u.filter(function (x) { return x[0] !== 'one'; }) : a.u; return u.length ? { m: a.m, u: u } : null; }
+  // 印は だれでも同じ（本人 2026-12-29「ゲームの内容は同じ」）。big＝5・6さいでは まだ1人だけで始まる遊び（レース。レースの側が そろったら消す）
+  function of(id, small) { var a = ASOBI[id]; return a && !(small && a.big) ? { m: a.m, u: a.u } : null; }
   function mark(id, small) { var a = of(id, small); return a && MI[a.m] ? '<i class="to-m ' + a.m + '">' + svg(a.m) + '<em>' + MI[a.m] + '</em></i>' : ''; }
   // 説明の札に出す行。1人用は 空
   function row(id, small) { var a = of(id, small); return a ? '<div class="to-a">' + (NA[a.m] ? '<i class="to-m ' + a.m + '">' + svg(a.m) + '<em>' + NA[a.m] + '</em></i>' : '') + a.u.map(function (x) { return '<i class="to-u">' + svg(x[0]) + '<em>' + x[1] + '</em></i>'; }).join('') + '</div>' : ''; }

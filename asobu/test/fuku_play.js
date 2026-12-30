@@ -1,5 +1,6 @@
 // 防御の番の復習を、実際の画面で通す：書き出さないと下書きが出る（10秒・20秒）→見た字は数えない→自力で書けたら1回分。2年は なぞりから
 //   node asobu/test/fuku_play.js . [写真の置き場] … README「3回できたらマスター」
+require('./wakaru.js');
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright'), http = require('http'), fs = require('fs'), path = require('path'), R = path.resolve(process.argv[2] || '.'), OUT = process.argv[3]; if (OUT) fs.mkdirSync(OUT, { recursive: true });
 const TY = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' }, D = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10), N = D.slice(2).replace(/-/g, ''), T = Math.floor(Date.parse(D + 'T00:00:00Z') / 864e5);
 let ng = 0; const is = (n, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) ng++; console.log(ok ? 'ok' : 'NG', n, ok ? '' : JSON.stringify(a) + ' ← ' + JSON.stringify(b)); };
@@ -20,7 +21,7 @@ sv.once('listening', async () => {
     try {
       await p.goto(u); await p.waitForSelector('#go', { state: 'attached' }); await p.evaluate(async ([set, D, id, g, T]) => { const j = f => fetch(f).then(r => r.json()), C = GameCore.make(await j('data/rules.json'), GameRules, await j('data/town.json'), QuizKyouka), v = C.newSave(5); v.hero.name = 'アオ'; v.hero.grade = g; v.hero.lv = 9; v.friend = 'p1'; v.friends = ['p1']; v.seen = { intro: 1, walk: 1, adv: 1, craft: 1, quiz: 1, def: 1 }; v.grade = { kanji: g, from: 0 }; if (g === 2) { v.grade.nazo = 1; v.grade.kana = 1; } else C.setAns(v, 'self'); v.pack = { g: g, st: {} }; v.pos = [21, 47]; v.told = 1; v.gate = 1; v.clear = 9; v.hero.won = 1; v.ended = 1; v.opt.sound = false; v.opt.nokaku = true; v.km = { d: D }; v.pack.own = { [id]: 5 }; v.fk = null; v.hero.kan = {}; new Function('v', 'T', set)(v, T); await GameSave.put(v); }, [set, D, PK.id, g, T]);
       await p.reload(); await p.waitForSelector('#go', { state: 'attached' }); await p.waitForTimeout(1200); await p.evaluate(() => document.querySelector('#go').click()); await p.click('#ag', { timeout: 2500 }).catch(() => {});
-      const L = require('./tatakau.js')(p, q => { const m = q.match(/(\d+) ＋ (\d+)/); return m ? String(+m[1] + +m[2]) : '1'; }); X.wait = () => L.run(c => c.wr, 45000); await f(p, X);
+      const L = require('./tatakau.js')(p, q => { const m = q.match(/(\d+)\s*＋\s*(\d+)/); return m ? String(+m[1] + +m[2]) : '1'; }); X.wait = () => L.run(c => c.wr, 45000); await f(p, X);
     } catch (e) { ng++; console.log('NG', n, (e.stack || '').split('\n').slice(0, 4).join(' ')); await X.snap('_NG'); } await cx.close();
   };
   const g3 = (n, w, h) => part(n, w, h, 3, "['安','意','員'].forEach(function (k, i) { v.hero.kan[k] = { b: 1, due: T, day: '2026-12-01', n: 2, k: 2, t: 2, o: 2 }; });", async (p, X) => {
