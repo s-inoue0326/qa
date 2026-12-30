@@ -45,7 +45,7 @@
 
   async function keepOrg(o, src, w, h, q) { try { var k = Math.min(1, 2600 / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k); c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); o.org = { b: await blob(c), q: q }; } catch (e) { console.error(e); } return o; }
   // 1枚入れる。入れた時から、裏で読み始める
-  async function put(o) { var w = o.w, h = o.h, b = o.b; if (!Yomu.job()) { await Yomu.start({ w: ALL ? '' : WHO, g: KID.g, same: same, all: ALL }); HAD = 0; LOST = []; if (TO) Yomu.job().nm = TO; } var p = await Yomu.add(b, w, h, ALL ? '' : key(), two() && SK === 1); URLS[p.rid0] = o.u; if (o.org) ORG[p.rid0] = o.org; return p; }
+  async function put(o) { var w = o.w, h = o.h, b = o.b; if (!Yomu.job()) { await Yomu.start({ w: ALL ? '' : WHO, g: KID.g, same: same, all: ALL }); HAD = 0; LOST = []; if (TO) Yomu.job().nm = TO; if (KID.y) Yomu.job().chi = 1; } var p = await Yomu.add(b, w, h, ALL ? '' : key(), two() && SK === 1); URLS[p.rid0] = o.u; if (o.org) ORG[p.rid0] = o.org; return p; }
   var URLS = {}, ORG = {}; // 大人が学年・お子さんを選んで届ける時は、まとめたPDFを1回で入れられるように、1日の残り（多くて40）まで
   function room() { return (ALL ? Math.min(BIG, info && info.ready ? info.left + HAD : BIG) : MAX) - Yomu.list().length; }
   async function files(l, cam) {                    // cam＝カメラで撮った（大きく見せて、選んでから入れる）。選んだ写真・PDFは、並べて見せる。どちらも、押すまで先へ進まない
@@ -195,8 +195,9 @@
   // 家族の端末へ。届かなければ、その場で送り直せる
   async function sent() {
     show('ok', false); say('iPadへ届けています…'); var ok = await Pack.sync().then(function (r) { return !!r; }, function (e) { console.error(e); return false; }); say(''); if (!ok) return fail('問題はできました。まだiPadへ届いていません。', sent);
-    var l = Yomu.of('ok'), bad = Yomu.bad(), n = l.reduce(function (a, p) { return a + p.n; }, 0); two2($('okt'), (TO || KID.g + '年生') + 'の宿題を、', 'iPadへ届けました。'); $('oks').textContent = '問題は' + n + '問です。iPadで「モンタマ」を開くと出てきます。' + (bad.length ? '入れなかった紙が' + bad.length + '枚あります（' + bad.map(function (p) { return p.st === 'had' ? 'もう入れてある紙' : p.st === 'low' ? 'かなりやさしい紙' : p.why.replace(/。.*/, ''); }).filter(function (t, i, a) { return a.indexOf(t) === i; }).join('、') + '）' + (bad.some(function (p) { return p.pp; }) ? '：PDFの ' + bad.filter(function (p) { return p.pp; }).map(function (p) { return p.pp; }).join('・') + 'ページ' : '') + '。' : '') + (LOST.length ? 'PDFの ' + LOST.join('・') + 'ページは、開けなかったので入れていません。' : ''); show('s1', false); show('ty', false); show('ok', true); scrollTo(0, 0); await Yomu.end(); if (OY) todoke(OY.g, OY.n); fresh(true);   // 前の続き（ほかの子の分）を届けた後は、いま選んだ子にもどす
+    var l = Yomu.of('ok'), bad = Yomu.bad(), n = l.reduce(function (a, p) { return a + p.n; }, 0); two2($('okt'), (TO || KID.g + '年生') + 'の宿題を、', 'iPadへ届けました。'); $('oks').textContent = (KID.y ? kinds(l) + '。iPadで「モンタマ」を遊ぶと、戦いの問題の2回に1回が、この紙と同じ種類の、絵と声の問題になります（1ページで3問）。' : '問題は' + n + '問です。iPadで「モンタマ」を開くと出てきます。') + (bad.length ? '入れなかった紙が' + bad.length + '枚あります（' + bad.map(function (p) { return p.st === 'had' ? 'もう入れてある紙' : p.st === 'low' ? 'かなりやさしい紙' : p.why.replace(/。.*/, ''); }).filter(function (t, i, a) { return a.indexOf(t) === i; }).join('、') + '）' + (bad.some(function (p) { return p.pp; }) ? '：PDFの ' + bad.filter(function (p) { return p.pp; }).map(function (p) { return p.pp; }).join('・') + 'ページ' : '') + '。' : '') + (LOST.length ? 'PDFの ' + LOST.join('・') + 'ページは、開けなかったので入れていません。' : ''); show('s1', false); show('ty', false); show('ok', true); scrollTo(0, 0); await Yomu.end(); if (OY) todoke(OY.g, OY.n, OY.y); fresh(true);   // 前の続き（ほかの子の分）を届けた後は、いま選んだ子にもどす
   }
+  function kinds(l) { var T = { ten: '点つなぎ', musubi: '数の線むすび', meiro: 'めいろ', kazu: '数える', onaji: '仲間さがし', kotoba: 'ことば' }; return Object.keys(T).map(function (k) { var n = l.filter(function (p) { return p.kind === k; }).length; return n ? T[k] + n + 'ページ' : ''; }).filter(Boolean).join('、'); }   // 小さい子へ届けた紙の種類
   $('okb').onclick = function () { show('ok', false); show('s1', true); };
   function plain(e) { var c = e.cloneNode(true); c.querySelectorAll('rt').forEach(function (x) { x.remove(); }); return c.textContent; }
   // ---- 紙の判定で止まった画面 ----
@@ -265,20 +266,20 @@
   // 学年を選んで入れる（大人のスマホ）。名前は使わない。できた問題は、学校の学年が同じ子のiPadに出る
   var ALL = false; [1, 2, 3, 4, 5, 6].forEach(function (g) { var b = el('button', g + '年生'); b.onclick = function () { todoke(g, ''); fresh(true); scrollTo(0, 0); }; $('gr').append(b); });
   function two2(e, a, b) { var t = el('span', b); t.style.display = 'inline-block'; e.textContent = a; e.append(t); }   // 言葉の途中で折れないように
-  function todoke(g, n) { ALL = true; TO = n; KID = { s: {}, n: '', g: g }; show('wk', false); two2($('wg'), (n || g + '年生') + 'の宿題を、', 'iPadへ届けます'); document.body.classList.add('adl'); $('pgx').textContent = 'PDFを選び直す'; $('mo').open = true; show('ch', false); }
+  function todoke(g, n, y) { ALL = true; TO = n; KID = { s: {}, n: '', g: g, y: y ? 1 : 0 }; show('wk', false); two2($('wg'), (n || g + '年生') + 'の宿題を、', 'iPadへ届けます'); document.body.classList.add('adl'); $('pgx').textContent = 'PDFを選び直す'; $('mo').open = true; show('ch', false); }
   // 親のリモコン（enkaku/pdf.js）で お子さんを選んで来た時。名前はアドレスに入れず、同じタブの中だけ（sessionStorage）で受け取る
-  function oya() { if (location.hash !== '#oya') return null; try { var x = JSON.parse(sessionStorage.getItem('toru_oya')); return x && x.g >= 1 && x.g <= 6 && Date.now() - x.at < 864e5 ? { g: x.g, n: String(x.n || '').slice(0, 12) } : null; } catch (e) { return null; } }
+  function oya() { if (location.hash !== '#oya') return null; try { var x = JSON.parse(sessionStorage.getItem('toru_oya')); return x && (x.y ? x.g === 1 : x.g >= 1 && x.g <= 6) && Date.now() - x.at < 864e5 ? { g: x.g, y: x.y ? 1 : 0, n: String(x.n || '').slice(0, 12) } : null; } catch (e) { return null; } }
   $('gb').onclick = function () { show('s0k', false); show('s0g', true); };
   (async function () {
     var kids = await GameSave.all().then(function (l) { return l.some(function (x) { return x.v.friend; }); }, function () { return true; }); show('s0k', kids); show('s0g', !kids);
-    OY = oya(); if (OY) { WHO = ''; OYA = true; $('bk').href = '../../enkaku/'; todoke(OY.g, OY.n); document.body.classList.add('oya'); $('in').prepend($('pdf').parentNode); var RB = el('button', 'リモコンへもどる'); RB.style.cssText = 'width:100%;margin-top:10px'; RB.onclick = function () { location.href = '../../enkaku/'; }; $('ok').append(RB); }
+    OY = oya(); if (OY) { WHO = ''; OYA = true; $('bk').href = '../../enkaku/'; todoke(OY.g, OY.n, OY.y); document.body.classList.add('oya'); $('in').prepend($('pdf').parentNode); var RB = el('button', 'リモコンへもどる'); RB.style.cssText = 'width:100%;margin-top:10px'; RB.onclick = function () { location.href = '../../enkaku/'; }; $('ok').append(RB); }
     if (location.hash && !WHO && !OYA) { var h = location.hash; history.replaceState(null, '', location.pathname); await H.link(h); }
     if (WHO) try {
       GameSave.use(WHO); var s = await GameSave.load(), nm = (await Namae.load(['g1', 'g2', 'g3', 'g4', 'y5', 'y3']).catch(function () { return []; })).filter(function (x) { return x.id === WHO; })[0], G = nm && +(/^g(\d)$/.exec(nm.k) || [])[1] || 0;
       if (s && s.friend) { KID = { s: s, n: nm ? nm.n : s.hero.name, g: s.small ? 0 : G || s.pack && s.pack.g || 0 }; $('wn').textContent = KID.n; }
     } catch (e) { console.error(e); say('遊ぶ人の記録を読めませんでした。もう一度開いてください。'); }
     try { var o = await Pack.get('set'); if (o) same = +o.same || 0; } catch (e) {} mode();
-    Yomu.kid = function () { return KID && KID.s; }; var J = await Yomu.load(); if (J && J.all && J.g && (Yomu.left() || Yomu.of('ok').length)) { todoke(J.g, J.nm || ''); fresh(true); return run(); }   // 届ける途中で閉じた時：残りを読んで、届ける
+    Yomu.kid = function () { return KID && KID.s; }; var J = await Yomu.load(); if (J && J.all && J.g && (Yomu.left() || Yomu.of('ok').length)) { todoke(J.g, J.nm || '', J.chi); fresh(true); return run(); }   // 届ける途中で閉じた時：残りを読んで、届ける
     if (J && !(KID && J.w === WHO && (Yomu.left() || Yomu.of('ok').some(function (p) { return !p.own; })))) await Yomu.end();   // 撮りかけの続き。終わった物は閉じる
     var la = Yomu.list().pop(), ls = la && la.sel || ''; if (/^new/.test(ls)) { SEL = 'new'; NG = ls.slice(3); } else SEL = ls; if (la) SK = la.sk ? 1 : 0;   // 撮っている途中で開き直しても、選んでいた本のまま
     if (KID && Yomu.list().length) tray(); fresh();
