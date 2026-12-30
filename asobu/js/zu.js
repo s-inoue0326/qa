@@ -99,7 +99,8 @@
     USHIRO = /^[がを]?(?:食べ|たべ|あげ|くばり|配り|つか[いう]|使[いう]|もら[いう]|か[いう]|買[いう]|かえ[りる]|帰[りる]|へ[りる]|おち|落ち|なくし|わたし|渡し|うり|売り|うれ|売れ|とんで|出|おり|降り|の[りる]|乗[りる]|来|きま|くると|ふえ|くれ|すて|ひろ[いう]|拾[いう]|と[りる]|取[りる]|いれ|入れ|われ|割れ|しぼ|かり|借り|おくり|送り|つく[りる]|作[りる])[ぁ-ん]{0,7}(?:。|、|$)/;   // 1つ目と同じ物とする時の、2つ目の数の後ろ。ここに名前が出る文は 帯のまま
   function dare(v) { return !v || DARE.test(v.replace(/[はが]、?$/, '')); }
   function mono2(t, a, b) {
-    var m = /^(\D*)(\d+)(こ|個|つ|本|ほん|ぽん|ぼん|まい|枚|人|さつ|冊)(\D*?)(\d+)(こ|個|つ|本|ほん|ぽん|ぼん|まい|枚|人|さつ|冊)(\D*)$/.exec(t), x, y, p, q, hi, na, tn = function (v) { return v.replace(/^[ほぽぼ]ん$/, '本'); }; if (!m || tn(m[3]) !== tn(m[6]) || /^の/.test(m[7])) return null;   // 「3この 青い おはじき」は、名前が数の後ろ if (!(+m[2] === a && +m[5] === b || +m[2] === b && +m[5] === a)) return null; hi = m[3] === '人';
+    var m = /^(\D*)(\d+)(こ|個|つ|本|ほん|ぽん|ぼん|まい|枚|人|さつ|冊)(\D*?)(\d+)(こ|個|つ|本|ほん|ぽん|ぼん|まい|枚|人|さつ|冊)(\D*)$/.exec(t), x, y, p, q, hi, na, tn = function (v) { return v.replace(/^[ほぽぼ]ん$/, '本'); }; if (!m || tn(m[3]) !== tn(m[6]) || /^の/.test(m[7])) return null;   // 「3この 青い おはじき」は、名前が数の後ろ
+    if (!(+m[2] === a && +m[5] === b || +m[2] === b && +m[5] === a)) return null; hi = m[3] === '人';
     na = function (M, v) { return M.map(function (r) { var g = r.exec(v), e = g && dare(g[1]) && e1(g[2]); return e && (e[1] === 'hito') === hi ? e : null; }).filter(Boolean)[0]; };
     p = na(M1, m[1]); if (!p && hi && H1.test(m[1])) p = ['人', 'hito']; if (!p) return null;
     x = m[4]; y = M0.exec(x); if (y) { if (y[1] && !dare(y[1]) || !USHIRO.test(m[7])) return null; q = p; } else q = na(M2, x); if (!q) return null;

@@ -51,7 +51,7 @@
   function look(e, M) {
     if (!H || !H.s() || H.s().small) return; if (!M) { if (el) end(); cur = null; return; } dress(e);
     if (cur !== M) { end(); cur = M; M.yb = 0; } if (!M.o) { if (on) end(); return; } if (on && el.classList.contains('see')) return end();
-    if (M.yb) return; M.yb = 1; var c = root.Sasoi && Sasoi.now; if (c && c.demo || M.l.length || !plan(rec(), H.R()).length) return;   // 手本が出た問題では、つづけて出さない（次に開いた時に）
+    if (M.yb) return; M.yb = 1; var c = root.Sasoi && Sasoi.now; if (c && (c.demo || c.e || c.G && c.G.two) || M.l.length || !plan(rec(), H.R()).length) return;   // 手本や「丸や絵をかいて」のさそいが出た問題では、つづけて出さない（次に開いた時に）。2けた×2けたの4段のますは1画面に全部入るので、ますをかくして「下へ」とは言わない
     var me = ++run; setTimeout(function () { if (me === run) start(M); }, 700);
   }
   // 1本書き終えた：見せている物は消す。下の端まで書いたら、手が止まってから「下にも」
