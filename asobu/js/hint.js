@@ -83,7 +83,7 @@
   function two(x) {
     var m = /^(\d+)×(\d+)$/.exec(x.k), a = +m[1], b = +m[2], o = b % 10, t = b - o;
     return { look: 'かける数の ' + b + 'を、' + (o ? t + 'と ' + o + 'に分けて考えよう。' : '10の ' + t / 10 + 'つ分と考えよう。'), show: { t: 'lines', l: (o ? [a + ' × ' + o + ' ＝ □'] : []).concat([a + ' × ' + t + ' ＝ □' + (t > 10 ? '（' + a + ' × ' + t / 10 + ' の10倍）' : '')]) }, say: o ? '2つに分けてかけて、最後にたすよ。' : '10倍は、最後に0を1つつけるよ。',
-      steps: (o ? partSteps(a, o).concat(parts(a).length > 1 && o ? [st(parts(a).map(function (v) { return v * o; }).join(' ＋ ') + ' は？', a * o, [10, -10, 1], a + ' × ' + o + ' ＝ ' + a * o)] : []) : []).concat([st(a + ' × ' + t / 10 + ' は？', a * t / 10, [10, -10, 1], '10倍して、' + a + ' × ' + t + ' ＝ ' + a * t), fin(x, o ? a * o + ' ＋ ' + a * t + ' は？' : '0を1つつけると？')]) };
+      steps: (o ? partSteps(a, o).concat(parts(a).length > 1 && o ? [st(parts(a).map(function (v) { return v * o; }).join(' ＋ ') + ' は？', a * o, [10, -10, 1], a + ' × ' + o + ' ＝ ' + a * o)] : []) : []).concat([st(a + ' × ' + t / 10 + ' は？', a * t / 10, [10, -10, 1], o ? '10倍して、' + a + ' × ' + t + ' ＝ ' + a * t : ''), fin(x, o ? a * o + ' ＋ ' + a * t + ' は？' : '0を1つつけると？')]) };
   }
   function longdiv(x) {
     var m = /^(\d+)÷(\d+)$/.exec(x.k), n = +m[1], b = +m[2], ds = String(n).split(''), c = 0, o = [], first = 0, h = '';
