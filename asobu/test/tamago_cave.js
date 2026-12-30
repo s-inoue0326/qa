@@ -9,8 +9,18 @@ var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application
   function run(l) { l.forEach(function (r) { C.caveMark(s, r); }); return kill(); }
   for (i = 0; i < 4; i++) run([ok]); is('4問までは くじを引かない', [got, (s.hero.egg || {}).dw || 0], [0, 0]); run([ok]); is('5問目で1回', got + s.hero.egg.dw, 1);
   for (i = 0; i < 24; i++) run([ok]); is('25問あれば必ず1つ', got >= 1, true); for (i = 0; i < 300; i++) run([ok]); is('1日3つまで', got, 3);
-  day = '2026-12-31'; got = 0; s.cq = null; s.hero.egg.dw = 0; for (i = 0; i < 20; i++) run([hint, hint, hint, hint, hint]); is('ヒントだけでは引かない', [got, s.hero.egg.dw], [0, 0]); for (i = 0; i < 40; i++) run([bad1]); is('早押しのまちがいは数えない', [got, s.cq.n], [0, 0]);
+  day = '2026-12-31'; got = 0; s.cq = null; s.hero.egg.dw = 0; for (i = 0; i < 20; i++) run([hint, hint, hint, hint, hint]); is('ヒントだけでは引かない', [got, s.hero.egg.dw], [0, 0]); for (i = 0; i < 40; i++) run([bad1]); is('早押しのまちがいは数えない', [got, s.cq.n], [0, 0]); s.cq = null;
   for (i = 0; i < 5; i++) run([ok, fix, fix, hint, fix]); is('解き直し・ヒントも1問に数える', got >= 1, true);
+  // 引きつぎ（本人 12-30「前回の記録もちゃんと引き継いだ上でか」）
+  var again = function () { s = JSON.parse(JSON.stringify(s)); C.upgrade(s); C.settle(s); }, ck = function () { return [s.cq && s.cq.n || 0, s.hero.egg.dw]; }, war = function () { var B = C.startBattle(s, 2, 'k001', true); B.ask = 0; return B; }, ans = function (B, r) { C.thinkLog(s, B, Object.assign({ sec: 5 }, r), day); };
+  day = '2027-01-05'; s.cq = null; s.hero.egg = { all: 20, wait: 0, rev: 0, day: '', id: '', n: 0, dw: 3, dd: '2027-01-04', dn: 2 }; s.pend = null;
+  for (i = 0; i < 3; i++) { C.caveMark(s, ok); again(); } is('閉じて開き直す・版が替わる：両方残る', ck(), [3, 3]); day = '2027-01-06'; again(); C.caveMark(s, ok); is('次の日：両方残る', ck(), [4, 3]);
+  s.cq = null; var B1 = war(); ans(B1, ok); again(); B1 = JSON.parse(JSON.stringify(B1)); ans(B1, ok); again(); is('戦いを途中でやめた（ホーム・閉じる）：2問残る', ck(), [2, 3]);
+  var B2 = war(); ans(B2, ok); ans(B2, ok); C.flee(s, B2); again(); is('にげる：もう2問残る', ck(), [4, 3]);
+  s.hero.egg.wait = 2; var B3 = war(); ans(B3, ok); ans(B3, ok); B3.over = 'win'; C.eggWin(s, B3, 'k001', day); is('勝った戦いの分は引く・その1勝を数える', ck(), [4, 4]); C.caveMark(s, ok); var B4 = war(); ans(B4, ok); B4.over = 'win'; C.eggWin(s, B4, 'k001', day); is('残りが5問あれば、もう1回分', ck(), [0, 5]); s.hero.egg.wait = 0; var B5 = war(); ans(B5, ok); is('5回分たまれば次の1勝で必ず落ちる', C.eggWin(s, B5, 'k001', day), true);
+  s.cq = { n: 7, eg: { g: 7, f: 0, h: 0 } }; s.hero.egg.dn = 3; s.hero.egg.dd = day; s.hero.egg.dw = 0; var B6 = war(); ans(B6, ok); C.eggWin(s, B6, 'k001', day); is('今日の3つが出た後：使わずに次の日へ', ck(), [7, 1]); s.cq = null; for (i = 0; i < 100; i++) C.caveMark(s, ok); is('ためすぎない（15問まで）', s.cq.n, 15);
+  var s0 = C.newSave(2); s0.friend = 'p1'; s0.friends = ['p1']; delete s0.cq; C.caveMark(s0, ok); is('古い記録でも動く', s0.cq.n, 1);
+  s.hero.egg.dw = 0; s.hero.egg.dn = 0;
   // 平均：外（約4.6問×3.4勝＝15問）とそろうか
   var q = 0, e = 0; s.cq = null; for (i = 0; i < 40000; i++) { day = 'd' + (i >> 5); q++; if (run([ok])) e++; } console.log('洞窟：たまご1個あたり ' + (q / e).toFixed(1) + '問'); is('14〜19問で1個', q / e > 14 && q / e < 19, true);
 })();
