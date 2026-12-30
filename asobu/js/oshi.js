@@ -84,7 +84,7 @@
       if (!r.small && !r.probe && !r.same && r.sub !== 'pk' && r.sub !== 'q3' && r.step != null) { var nu = ['nao', 'l', (r.sub || 'ma') + '|' + r.step + '|' + r.k].join(SEP), nv = get(s, nu), nl = s.nao && s.nao.l || {}, full = Object.keys(e.ch).some(function (u) { return u !== nu && !u.indexOf('nao' + SEP) && e.ch[u][1] === null; }); if (!e.ch[nu]) e.ch[nu] = [nv, nv]; if (e.ch[nu][0] !== null || !full && Object.keys(nl).length < 40) e.nk = nu; }   // 印を付けた時、次の日の出し直しに入れるため（いっぱいなら入れない）
       if (r.quit) e.q = 1; Object.keys(c).forEach(function (x) { if (c[x] > c0[x]) e.dd[x] = c[x] - c0[x]; }); s.osh = trim(L.concat(e)); if (n && n.k === k) delete s.osn; if (hit) mark(s, e, true);
     }
-    function trim(L) { var i = L.map(function (x) { return x.mk; }).indexOf(1), n = Math.max(0, L.length - KEEP); return L.slice(Math.max(L.length - MAX, i < 0 ? n : Math.min(i, n))); }
+    function trim(L) { var i = L.map(function (x) { return x.mk || x.os; }).indexOf(1), n = Math.max(0, L.length - KEEP); return L.slice(Math.max(L.length - MAX, i < 0 ? n : Math.min(i, n))); }
     // 印の付いた1問の後の値：前の値 t のまま。ただし「出た」ことだけは残し、次の日にもう一度出す
     function taught(e, u, t, z0) {
       var n = no(e.d), p = u.split(SEP), v = JSON.parse(t), x = JSON.parse(z0);
@@ -109,7 +109,7 @@
     O.done = function (s) { delete s.osn; note = null; };
     // くわしい記録（kiroku.js）の鍵と、一覧に出す言葉。ks＝どの問題か（ちがう問題の結果には、使わない）
     O.note = function (e, ks, n, sec) { if (!e || !e.id) return; ks = [].concat(ks).map(String); if (!note || !ks.some(function (k) { return note.k.indexOf(k) >= 0; })) note = { k: ks, ids: [] }; if (note.ids.indexOf(e.id) < 0) note.ids.push(e.id); if (n) note.n = n; if (sec) note.s = sec; };
-    O.list = function (s, day) { return (s.osh || []).map(function (e, i) { return { i: i, t: e.t, k: e.k, n: e.n || e.k, s: e.s, r: e.r, on: !!e.os, d: e.d, q: e.q, mk: e.mk }; }).filter(function (e) { return e.d === day && !e.q; }).reverse().filter(function (e, i) { e.b = i + 1; return i < SHOW || e.mk; }); };   // b＝何問前か。mk＝印を付けた事がある物（外せるように、出しておく）
+    O.list = function (s, day) { return (s.osh || []).map(function (e, i) { return { i: i, t: e.t, k: e.k, n: e.n || e.k, s: e.s, r: e.r, on: !!e.os, d: e.d, q: e.q, mk: e.mk || e.os }; }).filter(function (e) { return e.d === day && !e.q; }).reverse().filter(function (e, i) { e.b = i + 1; return i < SHOW || e.mk; }); };   // b＝何問前か。mk＝印を付けた事がある物（外せるように、出しておく）
     // t＝控えの時こく（番号は、新しい問題が入ると ずれるため）
     O.mark = function (s, t, on) { return mark(s, (s.osh || []).filter(function (e) { return e.t === t; })[0], on); };
     // ---- 親のリモコン（rimocon.js）----
