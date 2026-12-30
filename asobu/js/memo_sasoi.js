@@ -75,17 +75,26 @@
   function calc(e, op) { return op === '＋' ? e[0] + e[1] : op === '−' ? e[0] - e[1] : e[0] * e[1]; }
   function example(p, low) { p = norm(p); var l = EX[p.op === '×' && tiers(p) > 1 && !low ? '×3' : p.op]; return l.filter(function (e) { return calc(e, p.op) !== calc([p.a, p.b], p.op) && e[0] !== p.a; })[0] || l[0]; }   // いまの問題と 同じ数・同じ答えの例は使わない。low＝上の枠が2段入らない せまい紙では、2けたの例
   // マスの置き場所。w・h＝紙の大きさ、tl＝鉛筆の列が左上（ちがえば右下）。広げる・下への丸いボタン（右の端。低い紙では横ならび）と、手本の文の所（cap）をよけた2通りのうち、大きく置ける方
-  function grid(w, h, tl, p, n) {
-    n = n || tiers(p); var ub = .02 + .58 * n, two = p.op === '×' && Math.min(p.a, p.b) > 9, cols = two ? len(p.a) + len(p.b) : Math.max(len(p.a), len(p.b)) + 1, rows = (two ? 5 : 3) + ub, lo = h < 300, cap = lo ? 0 : 56, bw = 272, bh = 74;
-    var l = tl ? [[bw, 6, w - (lo ? 236 : 62), h - 6 - cap], lo ? [6, bh, w - 6, h - 62] : [6, bh, w - 62, h - 6 - cap]] : [[6, 6 + cap, w - bw, h - 6], lo ? [6, 62, w - 6, h - bh] : [6, 6 + cap, w - 62, h - bh]];
-    var g = l.map(function (r) { return { r: r, c: Math.min(110, (r[2] - r[0]) / cols, (r[3] - r[1]) / rows) }; }).sort(function (x, y) { return y.c - x.c; })[0]; if (g.c < 34) return n > 1 ? grid(w, h, tl, p, 1) : null;
-    var c = Math.floor(g.c), r = g.r, x = Math.round((r[0] + r[2] - c * cols) / 2), y = Math.round((r[1] + r[3] - c * rows) / 2), Y = { up: y, a: y + c * ub, b: y + c * (ub + 1), line: y + c * (ub + 2) }; Y.ans = Y.line + (two ? c * 2 : 0); return { c: c, n: n, cols: cols, two: two, x: x, y: y, Y: Y, h: c * rows, at: function (i) { return x + c * (cols - 1 - i); } };
+  // 2けた×2けたより大きいかけ算は、途中の段が2通り（本人 2026-12-30「2桁同士だとマスが足りない」。53×84 を 12・20・24・40 と4段で書いていた）：
+  //   k＝1（はじめの形）かけ算を1つずつ書く。段の数＝けた×けた（2けた同士なら4段）／k＝2 学校の形。段の数＝下の数のけた数
+  // どちらの形でも ますの大きさと場所は同じなので、書いた後に切りかえても 字がずれない。段が全部入らない せまい紙では、足りない ますを出さずに白い紙のまま（null）
+  function grid(w, h, tl, p, n, k) {
+    n = n || tiers(p); var two = p.op === '×' && Math.min(p.a, p.b) > 9, dan = two ? k === 2 ? len(p.b) : len(p.a) * len(p.b) : 0, big = two ? len(p.a) * len(p.b) : 0, ub = two ? .1 : .02 + .58 * n, cols = two ? len(p.a) + len(p.b) : Math.max(len(p.a), len(p.b)) + 1, rows = 3 + big + ub + (two ? .12 : 0), lo = h < 300, bw = 272, bh = 74, low = two ? 30 : 34;
+    var fit = function (cap) { var l = tl ? [[bw, 6, w - (lo ? 236 : 62), h - 6 - cap], lo ? [6, bh, w - 6, h - 62] : [6, bh, w - 62, h - 6 - cap]] : [[6, 6 + cap, w - bw, h - 6], lo ? [6, 62, w - 6, h - bh] : [6, 6 + cap, w - 62, h - bh]]; return l.map(function (r) { return { r: r, c: Math.min(110, (r[2] - r[0]) / cols, (r[3] - r[1]) / rows) }; }).sort(function (x, y) { return y.c - x.c; })[0]; };
+    var g = fit(lo ? 0 : 56); if (two && g.c < 48) g = fit(0); if (g.c < low) { if (two && k === 2 && big > dan) { big = dan; rows = 3.22 + big; g = fit(0); } if (g.c < low) return n > 1 && !two ? grid(w, h, tl, p, 1) : null; }   // 段が多い時は、言葉の場所（cap）も ますに使う
+    var c = Math.floor(g.c), r = g.r, x = Math.round((r[0] + r[2] - c * cols) / 2), y = Math.round((r[1] + r[3] - c * rows) / 2), Y = { up: y, a: y + c * ub, b: y + c * (ub + 1), line: y + c * (ub + 2) }; Y.ans = Y.line + (two ? c * (dan + .12) : 0); return { c: c, n: n, k: k === 2 ? 2 : 1, dan: dan, both: big > len(p.b), cols: cols, two: two, x: x, y: y, Y: Y, h: c * rows, at: function (i) { return x + c * (cols - 1 - i); } };
   }
-  var X = { bun: bun, tiers: tiers, norm: norm, show: show, need: need, read: read, step: step, count: count, lesson: lesson, example: example, grid: grid, box: box, lit: lit, ups: ups };
+  // 書いた字の場所から、どちらの書き方の子かを見る（2＝1段目に3けた以上をまとめて書いた、1＝1段目は2けたまでで3段以上に書いた、0＝分からない）。正しいかどうかは見ない
+  function kaki(l, G, p) {
+    var R = {}; if (!G || !G.two || p.a * (p.b % 10) < 100) return 0;   // 1段目が2けたで終わる計算では、どちらか見分けられない
+    l.forEach(function (s) { var X = s.map(function (q) { return q[0]; }), Z = s.map(function (q) { return q[1]; }), x0 = Math.min.apply(null, X), x1 = Math.max.apply(null, X), y0 = Math.min.apply(null, Z), y1 = Math.max.apply(null, Z); if (x1 - x0 > G.c * 1.4 || Math.max(x1 - x0, y1 - y0) < G.c * .2) return; var i = Math.floor((G.x + G.c * G.cols - (x0 + x1) / 2) / G.c), j = Math.floor(((y0 + y1) / 2 - G.Y.line) / G.c); if (i >= 0 && i < G.cols && j >= 0) (R[j] = R[j] || {})[i] = 1; });
+    var one = R[0] ? Object.keys(R[0]).length : 0; return R[0] && R[0][2] && one > 2 ? 2 : one && !R[0][2] && R[1] && R[2] ? 1 : 0;
+  }
+  var X = { bun: bun, tiers: tiers, norm: norm, show: show, need: need, read: read, step: step, count: count, lesson: lesson, example: example, grid: grid, kaki: kaki, box: box, lit: lit, ups: ups };
   if (typeof module !== 'undefined') { module.exports = X; return; }
 
   // ---- 画面 ----
-  var NS = 'http://www.w3.org/2000/svg', CSS = '.mm .kt text{font-weight:800;text-anchor:middle;fill:#7f8fb8;font-family:inherit}.mm .kt rect{fill:rgba(255,255,255,.75);stroke:#a9bbdc;stroke-width:2;stroke-dasharray:5 5;rx:8}.mm .kt .up{stroke-dasharray:3 4}.mm .kt .cy{fill:#ffe3bf;stroke:#e8901a}.mm .kt line{stroke:#5b6a94;stroke-width:4;stroke-linecap:round}.mm .kt.ex text{fill:#5b6a94}.mm .kt.ex .tag{fill:#d9480f}.mm .kt.ex .bg{fill:#fff3dc;stroke:#f59f00;stroke-width:3;stroke-dasharray:none}.mm .kt polyline{fill:none;stroke:#d9480f;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}.mm.see .kt,.mm.see .sasc{display:none}.mm .kt .here{fill:#fff0b8;stroke:#ff8a1f;stroke-width:4;stroke-dasharray:none;animation:sash .7s ease-in-out infinite alternate}@keyframes sash{to{fill:#ffd84d}}.mm .kt .pt{animation:sasf .7s ease-in-out infinite alternate}@keyframes sasf{to{transform:translateY(8px)}}'
+  var NS = 'http://www.w3.org/2000/svg', CSS = '.mm .kt text{font-weight:800;text-anchor:middle;fill:#7f8fb8;font-family:inherit}.mm .kt rect{fill:rgba(255,255,255,.75);stroke:#a9bbdc;stroke-width:2;stroke-dasharray:5 5;rx:8}.mm .kt .up{stroke-dasharray:3 4}.mm .kt .cy{fill:#ffe3bf;stroke:#e8901a}.mm .kt line{stroke:#5b6a94;stroke-width:4;stroke-linecap:round}.mm .kt.ex text{fill:#5b6a94}.mm .kt .ko{fill:#fff3c4;stroke:#d98a00;stroke-width:3;stroke-dasharray:none}.mm .kt .kot{fill:#9a5b00}.mm .kt line.sum{stroke-width:7}.mm .kt.ex .tag{fill:#d9480f}.mm .kt.ex .bg{fill:#fff3dc;stroke:#f59f00;stroke-width:3;stroke-dasharray:none}.mm .kt polyline{fill:none;stroke:#d9480f;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}.mm.see .kt,.mm.see .sasc{display:none}.mm .kt .here{fill:#fff0b8;stroke:#ff8a1f;stroke-width:4;stroke-dasharray:none;animation:sash .7s ease-in-out infinite alternate}@keyframes sash{to{fill:#ffd84d}}.mm .kt .pt{animation:sasf .7s ease-in-out infinite alternate}@keyframes sasf{to{transform:translateY(8px)}}'
     + '.mm .sasc{position:absolute;left:10px;right:66px;bottom:4px;text-align:center;font-weight:800;font-size:20px;line-height:1.25;color:#2b2440;pointer-events:none}.mm:not(.tl) .sasc{bottom:auto;top:4px}.mm.zl .sasc,.mm:not(.op) .sasc{display:none}.mm.zl.op.eka .sasc{display:block;bottom:auto;left:10px;right:10px;top:68px;font-size:18px}@media(max-height:480px) and (orientation:landscape){.mm.zl.op.eka .sasc{left:264px;right:176px;top:10px;font-size:17px}}.mm .sasc rt{font-size:10px}'
     + '.mm.sas:not(.op) [data-m=p]{background:#ffd84d;animation:sasg 1.1s ease-in-out infinite alternate}@keyframes sasg{from{box-shadow:0 3px 0 rgba(0,0,0,.4),0 0 0 0 rgba(255,216,77,.9)}to{box-shadow:0 3px 0 rgba(0,0,0,.4),0 0 0 12px rgba(255,216,77,.35)}}.mm .yb{display:none;order:-1;align-self:center;font-size:40px;line-height:1;pointer-events:none;animation:sasy .7s ease-in-out infinite alternate}.mm.sas:not(.op) .yb{display:block}@keyframes sasy{from{transform:translateX(0)}to{transform:translateX(var(--sx))}}.mm.mbar .yb{position:absolute;left:50%;bottom:100%;margin-left:-20px;animation-name:sasu}@keyframes sasu{from{transform:none}to{transform:translateY(-8px)}}.mm.sst [data-m=p],.mm.sst .yb,.mm.sst .kt *{animation:none!important}';
   // 数字の書き方（たて1・よこ0.62の箱）。s＝かどのある線
@@ -108,11 +117,12 @@
   function size() { var m = Memo.now; return m && m.w ? { w: m.w, h: m.h, tl: E.classList.contains('tl') } : null; }
   // マスを描く。full＝数字も入れる
   function cells(p, full, ex) {
-    p = norm(p); var z = size(), G = z && grid(z.w, z.h, z.tl, p), i, u; kt.textContent = ''; kt.setAttribute('class', 'kt' + (ex ? ' ex' : '')); if (!G) return null; var c = G.c, rows = [['a', p.a], ['b', p.b]];
+    p = norm(p); var z = size(), G = z && grid(z.w, z.h, z.tl, p, 0, ex ? 1 : kata()), i, u, d; kt.textContent = ''; kt.setAttribute('class', 'kt' + (ex ? ' ex' : '')); if (!G) return null; var c = G.c, rows = [['a', p.a], ['b', p.b]];
     if (ex) { mk('rect', { 'class': 'bg', x: G.x - 5, y: G.y - 5, width: c * G.cols + 10, height: G.h + 10 }); word('れい', G.x + c * .5, G.Y.a + c * .5, c * .36, 'tag'); }
-    for (i = 0; i < G.cols; i++) { if ((i || p.op === '−') && i < G.cols - 1 && !G.two && (!ex || G.n > 1)) for (u = 0; u < Math.min(G.n, ups(p, i)); u++) mk('rect', { 'class': p.op === '×' ? 'up cy' : 'up', x: G.at(i) + c * .15, y: G.Y.a - c * .58 * (u + 1), width: c * .7, height: c * .54 }); (G.two ? [G.Y.line, G.Y.line + c, G.Y.ans] : [G.Y.ans]).forEach(function (y, n) { mk('rect', { 'class': i || n ? 'an' : 'an one', x: G.at(i) + 3, y: y + 5, width: c - 6, height: c - 8 }); }); }
-    rows.forEach(function (r) { var t = String(r[1]).split('').reverse(); for (var i = 0; i < G.cols - 1; i++) { if (full) { if (t[i]) word(t[i], G.at(i) + c / 2, G.Y[r[0]] + c / 2, c * .72); } else mk('rect', { x: G.at(i) + 3, y: G.Y[r[0]] + 3, width: c - 6, height: c - 6 }); } });
-    word(p.op, G.x + c / 2, G.Y.b + c / 2, c * .6); [G.Y.line].concat(G.two ? [G.Y.ans] : []).forEach(function (y) { mk('line', { x1: G.x, y1: y, x2: G.x + c * G.cols, y2: y }); }); return G;
+    for (i = 0; i < G.cols; i++) { if ((i || p.op === '−') && i < G.cols - 1 && !G.two && (!ex || G.n > 1)) for (u = 0; u < Math.min(G.n, ups(p, i)); u++) mk('rect', { 'class': p.op === '×' ? 'up cy' : 'up', x: G.at(i) + c * .15, y: G.Y.a - c * .58 * (u + 1), width: c * .7, height: c * .54 }); for (d = 0; d <= G.dan; d++) mk('rect', { 'class': (d === G.dan && G.two ? 'an ko' : 'an') + (i || d ? '' : ' one'), x: G.at(i) + 3, y: (d === G.dan ? G.Y.ans : G.Y.line + c * d) + 5, width: c - 6, height: c - 8 }); }
+    if (G.two && G.x > 62) word('答え', G.x - 30, G.Y.ans + c / 2, 20, 'kot');
+    rows.forEach(function (r) { var t = String(r[1]).split('').reverse(); for (var i = 0; i < G.cols - 1; i++) { if (full) { if (t[i]) word(t[i], G.at(i) + c / 2, G.Y[r[0]] + c / 2, c * .72); } else if (!G.two || i < t.length) mk('rect', { x: G.at(i) + 3, y: G.Y[r[0]] + 3, width: c - 6, height: c - 6 }); } });
+    word(p.op, G.x + c / 2, G.Y.b + c / 2, c * .6); [G.Y.line].concat(G.two ? [G.Y.ans] : []).forEach(function (y) { mk('line', { x1: G.x, y1: y, x2: G.x + c * G.cols, y2: y, 'class': G.two && y === G.Y.ans ? 'sum' : '' }); }); return G;
   }
   // 「ここから書く」：一の位の答えのマスを光らせ、指でさす。1画目で消える
   function here(on) { if (on && root.MemoYubi && MemoYubi.on) return; var f = kt.querySelector('.one'), o = kt.querySelector('.pt'), w; if (o) o.remove(); if (!f) return; f.classList.toggle('here', on); if (on) { w = +f.getAttribute('width'); word('👆', +f.getAttribute('x') + w * .6, +f.getAttribute('y') + w * .7, w * .5, 'pt'); } }
@@ -131,7 +141,7 @@
     return Promise.race([dumb, Yomi.say(t.replace(/[一-龥]+《([^》]+)》/g, '$1')).then(function (r) { off = true; return r ? 'ok' : 'cut'; })]);
   }
   async function demo(p) {
-    var me = ++run, c = cur, z = H.box(p.op), e = example(p), ls = lesson(e[0], p.op, e[1]), mute = !root.Yomi || !Yomi.ok() || !H.sound(), G, f, i, j, q, k, w, r, t0, vo; c.demo = true; kt.textContent = '';
+    var me = ++run, c = cur, z = H.box(p.op), e = example(p), ls = lesson(e[0], p.op, e[1]), mute = !root.Yomi || !Yomi.ok() || !H.sound(), G, f, i, j, q, k, w, r, t0, vo; c.demo = true; if (Memo.dan) Memo.dan(0); kt.textContent = '';
     await wait(700); for (i = 0; i < 100 && me === run && root.Yomi && Yomi.busy(); i++) await wait(200);   // 問題の読み上げが終わるのを待つ
     if (me !== run) return; G = cells({ op: p.op, a: e[0], b: e[1] }, true, true); if (G && p.op === '×' && e[0] > 99 && G.n < 2) { e = example(p, true); ls = lesson(e[0], p.op, e[1]); G = cells({ op: p.op, a: e[0], b: e[1] }, true, true); } if (!G) return endDemo(); f = word('👆', 0, 0, Math.round(Math.min(56, G.c * .6))); f.setAttribute('visibility', 'hidden'); z.t = (z.t || 0) + 1; H.save();
     for (i = 0; i < ls.length; i++) {
@@ -145,9 +155,13 @@
   }
   // keep＝ほかの声が読み始めた時。その声は止めない
   function endDemo(keep) { run++; cur.demo = false; tell(''); if (root.Yomi && !keep) Yomi.stop(); shape = ''; paint(); H.save(); }
+  // 途中の段の形（お子さんごと）。s.mdan＝1（1つずつ）か 2（学校の2段）。自分で切りかえた物が先。そうでなければ、前に書いた形から決める
+  function kata() { var v = H.s().mdan; return v && v.k === 2 ? 2 : 1; }
+  function kae() { if (!cur || cur.demo || !cur.G || !cur.G.both) return; H.s().mdan = { k: kata() === 2 ? 1 : 2, me: 1 }; H.save(); shape = ''; paint(); }
   function paint() {                             // いまの問題のマス
-    if (!cur || cur.demo) return; var z = size(), p = cur.p, k = p && E.classList.contains('op') && z ? [cur.k, cur.st, z.w, z.h, z.tl].join() : 'no'; if (k === shape) return; shape = k; kt.textContent = '';
-    if (k !== 'no' && cur.st < 2 && '＋−×'.indexOf(p.op) >= 0) { cells(p, cur.st === 0); if (!cur.st && !cur.M.l.length) here(true); }
+    if (!cur || cur.demo) return; var z = size(), p = cur.p, k = p && E.classList.contains('op') && z ? [cur.k, cur.st, z.w, z.h, z.tl, kata()].join() : 'no'; if (k === shape) return; shape = k; kt.textContent = ''; cur.G = null;
+    if (k !== 'no' && cur.st < 2 && '＋−×'.indexOf(p.op) >= 0) { cur.G = cells(p, cur.st === 0); if (!cur.st && !cur.M.l.length) here(true); }
+    if (Memo.dan) Memo.dan(cur.G && cur.G.two && cur.G.both ? cur.G.k : 0);
     if (cur.M.l.length && Memo.tint) Memo.tint();
   }
   function stop() { if (!cur) return; if (cur.demo) endDemo(); else if (cur.ask) { cur.ask = false; run++; if (root.Yomi) Yomi.stop(); tell(''); } }
@@ -174,7 +188,7 @@
   function ezu() { return !!document.querySelector('.cmd .kzbt,.cmd .kzin'); }
   function done(good, a) {   // a＝正しい答え（文章題かを見分けるためだけに使う）
     var w = cur && !cur.q && !cur.done && H && H.on() && bun(cur.k, a); if (w) { cur.done = true; if (good) { stop(); delete again[cur.k]; } else if (!seen[cur.k] && !ezu()) { again[cur.k] = w; retry(1500); } return; }
-    if (!cur || !cur.q || cur.done || !H) return; cur.done = true; stop(); if (good) delete seen[cur.k]; count(H.box(cur.q.op), good, cur.M.l.length > 1, H.R()); if (!good) { again[cur.k] = 1; retry(1500); } }
+    if (!cur || !cur.q || cur.done || !H) return; cur.done = true; stop(); var kk = !(H.s().mdan || {}).me && cur.G && kaki(cur.M.l, cur.G, norm(cur.q)); if (kk) { H.s().mdan = { k: kk }; H.save(); } if (good) delete seen[cur.k]; count(H.box(cur.q.op), good, cur.M.l.length > 1, H.R()); if (!good) { again[cur.k] = 1; retry(1500); } }
   // まちがえた後：メモを開いて、筆算のマスを出す（本人 2026-12-29「計算のメモも使えるように促し、また表示する」）。1問に1回だけ。続けて自分で閉じる子には開かず、鉛筆を光らせるだけ
   function retry(ms) {
     var c = cur; setTimeout(function () {
@@ -187,5 +201,5 @@
     if (!cur || !E || cur.demo) return; var c = cur, me = ++run, n = 0; if (!c.M.o) { auto = true; Memo.open(true); } c.ask = true; tell(t);
     (function go() { if (me !== run) return; if (Memo.busy() && n++ < 40) return void setTimeout(go, 200); if (root.Yomi && Yomi.ok() && H.sound()) Yomi.say(t.replace(/[一-龥]+《([^》]+)》/g, '$1')); })(); setTimeout(function () { if (me === run && c.ask) { c.ask = false; tell(''); } }, 6000);
   }
-  root.Sasoi = { start: function (h) { H = h; if (root.MemoYubi) MemoYubi.start(h); h.box = function (op) { return box(h.s(), op); }; }, look: look, tap: tap, done: done, sasou: sasou, lit: lit, ups: ups, norm: norm, red: red, get now() { return cur; } };
+  root.Sasoi = { start: function (h) { H = h; if (root.MemoYubi) MemoYubi.start(h); h.box = function (op) { return box(h.s(), op); }; }, look: look, tap: tap, done: done, sasou: sasou, lit: lit, ups: ups, norm: norm, red: red, kae: kae, get now() { return cur; } };
 })(typeof window === 'undefined' ? globalThis : window);
