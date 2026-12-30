@@ -389,3 +389,7 @@ body:has(>.ov.qd [data-z]) .mi :is(.mi-bk,.mi-ps,.mi-vo,.mi-as){visibility:hidde
 .bt-j.ry-j.so{top:25%}
 .bt-mo{width:56px;height:34px;display:block;margin:0 auto 2px}
 /* 海の いきの目盛り（js/hokyu.js）がある時は、説明の札を その下へ */.mi-um:has(.hy:not([hidden])) .mi-tip{top:calc(128px + var(--t))}@media(max-width:860px) and (orientation:portrait){.mi-um:has(.hy:not([hidden])) .mi-tip{top:calc(186px + var(--t))}}@media(max-width:620px) and (orientation:portrait){.mi-um:has(.hy:not([hidden])) .mi-tip{top:calc(198px + var(--t))}}@media(max-height:480px){.mi-um:has(.hy:not([hidden])) .mi-tip{top:calc(98px + var(--t))}}
+
+/* グライダーの 燃料（js/hokyu.js）：右の はしに たてのタンク。輪の数・手紙の札・説明の札と 重ならない */.hy.hy-sora{--iro:#ff8a3d;left:auto;right:calc(12px + var(--r));top:calc(124px + var(--t));grid-template-columns:repeat(2,var(--c));transform:none;transform-origin:100% 0;padding:8px}.hy.hy-sora.k9{grid-template-columns:repeat(3,var(--c))}.hy.hy-sora.k5{grid-template-columns:var(--c)}.hy.hy-sora.dasu,.hy.hy-sora.hai{transform:scale(1.35)}.hy.hy-sora i:not(.no)::before{border-color:#ffe0c2}@media(max-height:480px){.hy.hy-sora{--c:20px;top:calc(64px + var(--t))}}
+@media(max-width:820px) and (min-width:621px){.eb .so-q{gap:2px}.eb .so-q i{min-width:36px;height:42px;padding:0 5px;font-size:22px}.eb .so-q b{font-size:18px}}
+/* 燃料の缶が来ている間は、輪の数の列を うすく（どちらの数か 迷わない） */.so-q{transition:opacity .3s}.so-kan .so-q{opacity:.22}
