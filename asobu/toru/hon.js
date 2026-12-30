@@ -48,30 +48,31 @@
   // 送って、届いた物を片づける。返事：送れなかった時の error（送れたら null）
   async function okuru(id) {
     var er = null, own, l = []; try { await Pack.sync(); } catch (e) { console.error(e); er = e; } own = await Pack.own();
-    await up(id, function (h) { l = []; h.wa = h.wa.filter(function (w) { if (own.sent[w[1]]) { l.push(w[0]); return false; } if (own.packs.some(function (p) { return p.id === w[1]; })) return true; if (!h.stop) h.todo.unshift(w[0]); h.ok--; return false; }); if (h.k !== 'img') l = []; }); for (var i = 0; i < l.length; i++) await img(id, l[i]); return er;
+    await up(id, function (h) { l = []; h.wa = h.wa.filter(function (w) { if (own.sent[w[1]]) { l.push(w[0]); return false; } if (own.packs.some(function (p) { return p.id === w[1]; })) return true; if (h.stop) h.skip.push([w[0], '送る前に消えていました']); else h.todo.unshift(w[0]); h.ok--; return false; }); if (h.k !== 'img') l = []; }); for (var i = 0; i < l.length; i++) await img(id, l[i]); return er;
   }
   // 1冊を、今日の分まで進める。返事：'end' 終わり・'wait' お子さんに出す分は足りている・'day' 今日はここまで・'net' 電波・'busy' ほかの紙を読んでいる。やめた本（stop）は todo が空なので、残りを送るだけで終わる
   async function one(id, tell) {
     var doc = null; now = id; function whyto(t) { return up(id, function (h) { h.why = t; }); } try { for (;;) {
-      var er = await okuru(id), h = await get(id), J, i, x, p, k, info, f, was = '', dead = '', net = false, own, del = []; if (!h) return 'end'; if (er && !NET(er)) await whyto(Yomu.why(er)); if (er) return 'net'; if (!h.todo.length) return h.wa.length ? 'net' : 'end'; J = await Yomu.load(id);
+      var er = await okuru(id), h = await get(id), J, i, x, p, k, info, f, was = '', dead = '', net = false, own, del = [], sent = 0, susu = 0; if (!h) return 'end'; if (er && !NET(er)) await whyto(Yomu.why(er)); if (er) return 'net'; if (!h.todo.length) return h.wa.length ? 'net' : 'end'; J = await Yomu.load(id);
       if (J && J.hon && J.hon !== id) { await Yomu.end(); J = null; } if (J && !J.hon) { if (J.hold && J.p.some(function (x) { return x.st !== 'off'; }) || Yomu.left()) return 'busy'; await Yomu.end(); J = null; }
       if (!J) {                                      // 途中で閉じた続き（J）が無ければ、次の何ページかを始める
         k = AHEAD + left(h) * (day0() - h.at + 1) - h.ok; if (k <= 0) return 'wait'; info = await Hikae.call('toInfo', []); if (!info.ready) { await whyto(Yomu.why('NOKEY')); return 'day'; } k = Math.min(k, info.left - KEEP, STEP, h.todo.length); if (k <= 0) return 'day';
         if (h.k === 'pdf' && !doc) { f = await Pack.get('honf:' + id); if (!f) { await whyto('本のPDFが、この端末から消えていました。もう一度入れてください。'); return 'lost'; } doc = await open(f); }
-        var ps = h.todo.slice(0, k), no = [], hi = new Date(); hi = 't' + z(hi.getFullYear() % 100) + z(hi.getMonth() + 1) + z(hi.getDate()); h = await up(id, function (h) { ps.forEach(function (n) { if (h.todo.indexOf(n) >= 0 && !h.p[n]) h.p[n] = { id: hi + hex(3), rid: 'to' + hex(8) }; }); }); J = await Yomu.start({ all: 1, g: h.g, hon: id }); if (h.y) J.chi = 1;
+        var ps = h.todo.slice(0, k), no = [], hi = new Date(); hi = 't' + z(hi.getFullYear() % 100) + z(hi.getMonth() + 1) + z(hi.getDate()); h = await up(id, function (h) { ps.forEach(function (n) { if (h.todo.indexOf(n) >= 0 && !h.p[n]) h.p[n] = { id: hi + hex(3), rid: 'to' + hex(8) }; }); }); if (h.stop) continue; J = await Yomu.start({ all: 1, g: h.g, hon: id }); if (h.y) J.chi = 1;
         for (i = 0; i < ps.length; i++) { p = null; try { p = doc ? await sheet(doc, ps[i]) : await Pack.get('honi:' + id + ':' + ps[i]); } catch (e) { console.error(e); } if (!p) { no.push(ps[i]); continue; } if (Yomu.job() !== J) break; await Yomu.add(p.b.arrayBuffer ? p.b : new Blob([p.b], { type: 'image/jpeg' }), p.w, p.h, '', 0, Object.assign({ pp: ps[i], hd: '9' + h.n + h.b + '-' + z(Math.floor(ps[i] / 100)) + '-' + z(ps[i] % 100) }, h.p[ps[i]])); was = await snap(id, J, was); }
         if (no.length) await up(id, function (h) { no.forEach(function (n) { var at = h.todo.indexOf(n); if (at >= 0) { h.todo.splice(at, 1); h.skip.push([n, '開けませんでした']); } }); });
       }
       h = await up(id, function (h) { h.st = 'run'; h.why = ''; }); tell(h, J.p.length, 0);
-      while (Yomu.job() === J && Yomu.left()) { await Yomu.next(); was = await snap(id, J, was); h = await get(id); if (h.stop) await tome(); tell(h, J.p.length, J.p.filter(function (x) { return x.st !== 'wait'; }).length); }
+      while (Yomu.job() === J && Yomu.left()) { await Yomu.next(); was = await snap(id, J, was); k = J.p.filter(function (x) { return x.st === 'ok'; }).length; h = await get(id); if (h.stop) await tome(); if (k > sent) { sent = k; await Pack.sync().catch(function (e) { console.error(e); }); } h = await get(id); if (h.stop) await tome(); tell(h, J.p.length, J.p.filter(function (x) { return x.st !== 'wait'; }).length); }
       await snap(id, J, was); own = await Pack.own(); h = await up(id, function (h) {
         del = []; J.p.forEach(function (x) {
-          var at = h.todo.indexOf(x.pp), ari = own.packs.some(function (p) { return p.id === x.id; }); if (at < 0) { if (h.stop && ari && !own.sent[x.id] && !h.wa.some(function (w) { return w[1] === x.id; })) { h.ok++; h.wa.push([x.pp, x.id]); delete h.end; } return; } if (!ari && x.st === 'ng' && x.dead) { dead = x.why; return; } if (!ari && x.st === 'ng' && x.re) { net = true; return; } if (!ari && x.st === 'wait') return;
+          var at = h.todo.indexOf(x.pp), ari = own.packs.some(function (p) { return p.id === x.id; }); if (at < 0) { if (h.stop && ari && !own.sent[x.id] && !h.wa.some(function (w) { return w[1] === x.id; })) { h.ok++; h.wa.push([x.pp, x.id]); delete h.end; } return; } if (!ari && x.st === 'ng' && x.dead) { dead = x.why; return; } if (!ari && x.st === 'ng' && x.re) { net = true; return; } susu++; if (!ari && x.st === 'ng' && x.tb && /返事|JSON|Unexpected/.test(x.why) && !(h.re = h.re || {})[x.pp]) { h.re[x.pp] = 1; h.todo.splice(at, 1); h.todo.push(x.pp); delete h.p[x.pp]; return; }
+          if (!ari && x.st === 'wait') return;
           h.todo.splice(at, 1); delete h.p[x.pp]; if (ari) { h.ok++; h.wa.push([x.pp, x.id]); return; }   // ari＝問題は端末に入っている（入れた直後に閉じた物も、ここで拾う）
           del.push(x.pp); h.skip.push([x.pp, x.st === 'had' || x.st === 'off' ? 'もう入れてある紙' : x.st === 'book' ? '表紙のページ' : x.st === 'ng' && x.why ? x.why.replace(/。.*/, '') : '問題のないページ']);
         });
       }); var kae = Yomu.job() !== J && !h.stop; if (!kae) await Yomu.end(); if (h.k === 'img') for (i = 0; i < del.length; i++) await img(id, del[i]); if (kae) return 'busy';
-      if (dead || net) { er = await okuru(id); if (dead) { await whyto(dead); return 'day'; } return 'net'; }
+      if (dead) { await okuru(id); await whyto(dead); return 'day'; } if (net && !susu) { await okuru(id); return 'net'; }   // 電波・混み合いで読めなかったページは todo に残る。1枚でも進んでいれば、そのまま続ける（だめだったページだけ、同じ番号でやり直す）
     } } finally { if (doc) doc.destroy(); now = null; }
   }
   function NET(e) { return e instanceof TypeError || e instanceof SyntaxError || e.name === 'AbortError' || /BUSY|fetch|network|load failed/i.test(e.message); }
