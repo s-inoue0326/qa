@@ -1873,7 +1873,7 @@
         var q = $('.qn:not(.sim)', cmd), h = $('.hd', cmd), z = $('.qz', cmd); if (!q || !h || !z || !cmd.isConnected) return; var yoko = innerWidth > innerHeight;
         if (yoko && q.parentNode !== h) h.insertBefore(q, h.firstChild); else if (!yoko && q.parentNode === h) z.after(q);
       }
-      function mijika(t) { var l = String(t).split('。').filter(Boolean); return t.replace(/《[^》]*》/g, '').length > 18 && l.length > 1 ? (/^(.{1,3}?(?:《[^》]*》)?の.{1,8}?)：/.test(t) ? RegExp.$1 + '：' : '') + l[l.length - 1] : t; }   // 小さい問いの後に残す一言は、最後の式だけ（長い説明は もう読んだ物）
+      function mijika(t) { var l = String(t).split('。').filter(Boolean), k = l.filter(function (v) { return /[＝→]/.test(v); }).pop(), p = /^(.{1,3}?(?:《[^》]*》)?の.{1,8}?)：/.exec(t); return k && l.length > 1 && t.replace(/《[^》]*》/g, '').length > 18 ? (p && k.indexOf(p[0]) < 0 ? p[0] : '') + k : t; }   // 小さい問いの後に残す一言：式（＝・→）のある文だけにする。式が無ければ、そのまま
       if (window.ResizeObserver) new ResizeObserver(function () { narabe(); }).observe(cmd);
       // はじめは問題だけ。「わかった！」を押すと答えの札が出る（C.readWait）。1問に1回だけ
       function fuse() {
