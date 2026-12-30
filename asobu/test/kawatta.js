@@ -5,14 +5,24 @@ function is(k, a, b) { var ok = JSON.stringify(a) === JSON.stringify(b); if (!ok
 function ng(s) { bad++; console.log('NG', s); }
 function sec(s) { s = s.replace(/[一-龥々]+《([^》]+)》/g, '$1'); return s.replace(/[^ぁ-んァ-ヶー0-9]/g, '').replace(/[ゃゅょャュョ]/g, '').length / 6.5 + (s.match(/、/g) || []).length * 0.25 + (s.match(/[。！]/g) || []).length * 0.5; }   // densetsu.js と同じ見積もり
 L.forEach(function (x) {
-  if (!/^[a-z0-9_]+$/.test(x.id) || ids[x.id]) ng('id ' + x.id); ids[x.id] = 1; if (!/^\d{4}-\d\d-\d\d$/.test(x.d)) ng(x.id + ' 日付'); if (x.who && !/^(big|small)$/.test(x.who)) ng(x.id + ' who');
+  if (!/^[a-z0-9_]+$/.test(x.id) || ids[x.id]) ng('id ' + x.id); ids[x.id] = 1; if (!/^\d{4}-\d\d-\d\d$/.test(x.d)) ng(x.id + ' 日付'); if (x.d > new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10)) ng(x.id + ' 先の日付（公開した日にする）'); if (x.who && !/^(big|small)$/.test(x.who)) ng(x.id + ' who');
   var t = x.t.replace(/[一-龥々]+《[ぁ-ん]+》/g, ''); if (/[一-龥々《》<>]/.test(t)) ng(x.id + ' ふりがな ' + t); if (/[一-龥々《》<>]/.test(x.s)) ng(x.id + ' 小さい子の文に漢字'); if (x.t.replace(/《[^》]*》|\s/g, '').length > 50) ng(x.id + ' 文が長い'); if (x.s.replace(/\s/g, '').length > 36) ng(x.id + ' 小さい子の文が長い');
   [x.t, x.s].forEach(function (s) { if (sec(s) > 9.5) ng(x.id + ' 声が長い ' + sec(s).toFixed(1) + '秒'); }); [x.ima].concat(x.mae || []).forEach(function (f) { var p = path.join(__dirname, '../img/kawatta', f); if (!fs.existsSync(p)) ng(x.id + ' 絵が無い ' + f); else if (fs.statSync(p).size > 61440) ng(x.id + ' 絵が重い ' + f); });
 });
 var A = ['a', 'b', 'c', 'd'].map(function (i) { return { id: i, d: '2026-12-29' }; }), s = {}, g = function (d) { var l = K.due(A, s, d); l.forEach(function (x) { K.saw(s, x, d); }); return l.map(function (x) { return x.id; }).join(''); };
 is('1日目3つ・同じ日は1回・間があいても2日目は同じ3つ・残りは次の日・終わり', [g('2026-12-29'), g('2026-12-29'), g('2027-01-02'), g('2027-01-03'), g('2027-01-04'), g('2027-01-05')], ['abc', '', 'abc', 'd', 'd', '']);
-is('公開の日の前・14日たった後・小学生だけ', [K.due(A, {}, '2026-12-28').length, K.due(A, {}, '2027-01-12').length, K.due([{ id: 'x', d: '2026-12-29', who: 'big' }], { small: {} }, '2026-12-29').length], [0, 0, 0]);
+is('公開の日の前・21日たった後・小学生だけ', [K.due(A, {}, '2026-12-28').length, K.due(A, {}, '2027-01-19').length, K.due([{ id: 'x', d: '2026-12-29', who: 'big' }], { small: {} }, '2026-12-29').length], [0, 0, 0]);
 var u = {}; K.saw(u, A[0], '2026-12-29'); is('途中で閉じた日は、まだの物が次の日に出る', K.due(A, u, '2026-12-30').map(function (x) { return x.id; }), ['a', 'b', 'c']);
+is('取り下げた物（fin）は、1日目を見た子の2日目だけ', [K.due([{ id: 'a', d: '2026-12-29', fin: 1 }], {}, '2026-12-30').length, K.due([{ id: 'a', d: '2026-12-29', fin: 1 }], u, '2026-12-30').length], [0, 1]);
+// 本物の一覧で、いちばん新しい公開の日から毎日遊んだら、消える前に全部2日ずつ出るか。出し切る日数も書く（全部の端末の条件がそろった、いちばん多い子で見る）
+(function () {
+  var c0 = K.can, now = L.reduce(function (m, x) { return x.d > m ? x.d : m; }, ''); K.can = {}; L.forEach(function (x) { if (x.need) K.can[x.need] = function () { return true; }; });
+  [false, true].forEach(function (sm) {
+    var v = { small: sm }, n = 0, w = L.filter(function (x) { return !x.fin && x.who !== (sm ? 'big' : 'small'); }), first = {};
+    for (var i = 0; i < 40; i++) { var day = new Date(Date.parse(now) + i * 864e5).toISOString().slice(0, 10), l = K.due(L, v, day); if (l.length) n = i + 1; l.forEach(function (x) { if (!first[x.id]) first[x.id] = i + 1; K.saw(v, x, day); }); }
+    is((sm ? '小さい子' : '小学生') + '：消える前に全部2日ずつ出る（' + w.length + 'つ、' + n + '日で出し切る）', w.filter(function (x) { return (v.kw.m[x.id] || 0) !== K.DAYS; }).map(function (x) { return x.id; }), []); if (process.env.JUN) console.log(first);
+  }); K.can = c0;
+})();
 if (process.env.ONLY) { console.log(bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0); }
 var pw = require(process.env.PLAYWRIGHT || 'playwright'), MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp' };
 var srv = http.createServer(function (q, r) { var f = path.join(R, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, function (e, b) { r.writeHead(e ? 404 : 200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });
