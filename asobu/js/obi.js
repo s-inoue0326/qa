@@ -17,11 +17,11 @@
     var on = [];
     function draw(o) {
       var d = E.read(), g = d.goat, h;
-      if (o.mini) h = (g ? '<img class="gt" src="' + g.img + '" alt=""><span class="gn">' + (g.n || '✓') + '</span>' : '') + '<span class="fc he"><img src="' + d.who[0].img + '" alt=""></span><span class="lv">' + d.lv + '</span>';
+      if (o.mini) h = (g ? '<img class="gt" src="' + g.img + '" alt=""' + (g.z ? ' style="transform:scale(' + g.z * 1.25 + ')">' : '><span class="gn">' + (g.n || '✓') + '</span>') : '') + '<span class="fc he"><img src="' + d.who[0].img + '" alt=""></span><span class="lv">' + d.lv + '</span>';
       else h = '<span class="lv">レベル<b>' + d.lv + '</b></span>' + (o.hp === 0 ? '' : bars(d.who)) + '<div class="mo"><span class="cnt">' + d.coin + '</span></div>' + (d.more || []).join('');
       if (h !== o.h) { o.h = h; o.box.innerHTML = h; }
       if (o.mini) return o.box.classList.toggle('soon', !!(g && g.soon));
-      var t = g ? g.img + g.t : ''; if (t === o.t) return; o.t = t; o.goat.hidden = !g; if (g) { o.goat.innerHTML = '<img src="' + g.img + '" alt=""><b>' + g.t + '</b>'; o.goat.classList.toggle('soon', !!g.soon); }
+      var t = g ? g.img + g.t + (g.z || '') : ''; if (t === o.t) return; o.t = t; o.goat.hidden = !g; if (g) { o.goat.innerHTML = '<img src="' + g.img + '" alt=""' + (g.z ? ' style="transform:scale(' + g.z + ')">' : '><b>' + g.t + '</b>'); o.goat.classList.toggle('soon', !!g.soon); }
     }
     function put(el, p) {
       p = p || {}; var o = { mini: p.mini, hp: p.hp, box: document.createElement('div') }; o.box.className = 'obi ' + (p.mini ? 'sm' : 'lg'); el.appendChild(o.box);
