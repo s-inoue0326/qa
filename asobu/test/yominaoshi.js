@@ -31,6 +31,9 @@ setTimeout(() => { console.log('時間切れ'); process.exit(2); }, 110000);
   await shot('#cam3', F.naka); await idle(2); is('中のページは、その本に付く', await p.evaluate(() => Yomu.list()[1].bk && Yomu.list()[1].bk.t), 'かけ算 2年'); await re(); is('2まいとも残る', await p.evaluate(() => Yomu.list().map(x => x.st)), ['book', 'ok']); is('「できた紙」のまま', await txt('#wt'), wt);
   // 撮り直しを押した写真は、後から出てこない
   await shot('#cam3', F.naka, false); await p.waitForTimeout(600); await p.click('#rvn'); await p.waitForTimeout(300); await re(); is('撮り直した写真は出さない', await step(), 'ty');
+  // 同じ子の、別の撮影で合わせていた写真は出さない（撮影を始めた時の番号で見分ける。まだ1枚も決めていない間も）
+  await shot('#cam3', F.naka, false); await p.waitForTimeout(700); is('撮影の番号が付く', await p.evaluate(async () => { const a = JSON.parse(localStorage.getItem('toru_ima')).n, b = (await Pack.get('toru:kari')).n; return [a.length > 8, a === b]; }), [true, true]);
+  await p.evaluate(() => { const o = JSON.parse(localStorage.getItem('toru_ima')); o.n = 'betsu'; localStorage.setItem('toru_ima', JSON.stringify(o)); }); await re(); is('別の撮影の写真は出さない', await step(), 'ty');
   // 「もどる」で出たら、次は初めから。別の子には出さない
   await p.evaluate(() => Yomu.end()); await p.evaluate(() => localStorage.removeItem('toru_ima')); await open(); is('終わった後は、入口から', [await step(), await p.$$eval('#s2 .gkw', l => l.length)], ['s2', 2]);
   W.make = [{ cover: 'x' }]; await kind(0); await p.evaluate(() => { const l = [...document.querySelectorAll('#s2 button')]; (l.find(x => x.dataset.k === '1') || l[1]).click(); }); await p.waitForSelector('#s1:not([hidden])'); await shot('#bkl [data-b="new"]', F.hyo); await idle(1); await Promise.all([p.waitForNavigation(), p.click('#bk')]); await open(); is('「もどる」で出た後は、入口から', [await step(), await p.$$eval('#s2 .gkw', l => l.length)], ['s2', 2]);
