@@ -27,7 +27,7 @@ setTimeout(function () { console.log('時間切れ'); process.exit(2); }, 100000
         var em = c.querySelector('em'), u = c.querySelector('u'); if (em && u && Math.abs(em.offsetWidth - u.offsetWidth * 10) > 12) B.push('板が 棒10本で ない ' + em.offsetWidth + '/' + u.offsetWidth); return B;
       }), []); is(z + ' ' + k + ' さわれる', await require('./ataru.js')(p, '.kri'), []);
     }, susumu = async function (S) {
-      for (var i = 0; i < S.length; i++) { var s = S[i], v = s.t === 'ask' ? (s.a ? 1 : 0) : s.t === 'kazu' ? s.a : ''; await look(NM[s.i] + s.t); if (s.t === 'ask' && !i) { await p.locator('.kri [data-v="' + (1 - v) + '"]').tap(); await look('まちがえた'); } await p.locator('.krc [data-v="' + v + '"]').tap(); await p.waitForTimeout(1250); }
+      for (var i = 0; i < S.length; i++) { var s = S[i], v = s.t === 'ask' ? (s.a ? 1 : 0) : s.t === 'kazu' ? s.a : ''; await look(NM[s.i] + s.t); if (s.t === 'ask' && !i) { await p.locator('.kri [data-v="' + (1 - v) + '"]').tap(); await look('まちがえた'); } await p.locator('.krc [data-v="' + v + '"]').tap(); await p.waitForTimeout(1500); }
     }, NM = ['一', '十', '百'], free = function () { return p.waitForFunction(function () { return !document.querySelector('.cmd.hold,.cmd.yom'); }); };
     await L.run(function (c) { return c.q && c.ky; }); await free(); await L.key(String(Z % 10 === 9 ? Z - 1 : Z + 1)); await p.waitForSelector('.kri', { timeout: 4000 }); var S = K.plan.apply(null, A);
     await susumu(S.filter(function (q) { return q.i === 0; })); await p.waitForSelector('.kri', { state: 'detached' }); await free(); if (OUT) await p.screenshot({ path: OUT + '/' + z + '_もどった.png' });
