@@ -2,19 +2,19 @@
 // 足し方：data/kawatta.js の一覧に1行足し、絵を img/kawatta/ に置くだけ（書き方はそのファイルの頭）。点検は node asobu/test/kawatta.js
 // 決まり：
 //   ・同じ物は、その子が遊んだ日で2日だけ出す（DAYS）。遊ばない日は数えない。同じ日に何度始めても、出すのは1回
-//   ・1回に多くて3つ（MAX）。2日目の物が先、次に一覧の上の物から。残りは次の日へ。載せてから14日（OLD）たった物は出さない
+//   ・1回に多くて3つ（MAX）。2日目の物が先、次に一覧の上の物から。残りは次の日へ。公開してから21日（OLD）たった物は出さない
 //   ・「次へ」はいつでも押せる。飛ばしても数えるが、2日目にもう一度出る（2日とも飛ばしたら、もう出さない）
 //   ・遊びの途中には出さない（出す所は ui.js の kawatta()。遊び始めだけ）。コイン・経験値・問題は付けない
 // 記録：s.kw = { d: 最後に出した日, m: { 番号: 出した日数 } }
 (function (root) {
   'use strict';
-  var Kawatta = { DAYS: 2, MAX: 3, OLD: 14, list: [], can: {} };   // can＝{ 名前: 使える端末か }（一覧の need。入れる所は ui.js の kawatta()）
+  var Kawatta = { DAYS: 2, MAX: 3, OLD: 21, list: [], can: {} };   // can＝{ 名前: 使える端末か }（一覧の need。入れる所は ui.js の kawatta()）
   function days(a, b) { return Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 864e5); }
   function live(x, s, day) { var n = days(x.d, day); return n >= 0 && n < Kawatta.OLD && !(x.who === 'big' && s.small) && !(x.who === 'small' && !s.small) && !(x.need && !(Kawatta.can[x.need] && Kawatta.can[x.need]())); }
   // 今日出す物。already＝今日もう出したなら、空
   Kawatta.due = function (l, s, day) {
     var k = s.kw || { d: '', m: {} }; if (k.d === day) return [];
-    var c = l.map(function (x, i) { return { x: x, i: i, n: k.m[x.id] || 0 }; }).filter(function (o) { return o.n < Kawatta.DAYS && live(o.x, s, day); });
+    var c = l.map(function (x, i) { return { x: x, i: i, n: k.m[x.id] || 0 }; }).filter(function (o) { return o.n < Kawatta.DAYS && !(o.x.fin && !o.n) && live(o.x, s, day); });
     c.sort(function (a, b) { return b.n - a.n || a.i - b.i; }); return c.slice(0, Kawatta.MAX).map(function (o) { return o.x; });
   };
   Kawatta.saw = function (s, x, day) { var k = s.kw = s.kw || { d: '', m: {} }; k.d = day; k.m[x.id] = (k.m[x.id] || 0) + 1; };
