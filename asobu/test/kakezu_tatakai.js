@@ -11,7 +11,8 @@ setTimeout(function () { console.log('時間切れ'); process.exit(2); }, 100000
   await Promise.all((process.env.SIZES || '810x1080,1080x810,390x844,844x390,667x375').split(',').map(one)); console.log(bad ? 'NG ' + bad : 'OK'); await br.close(); process.exit(bad ? 1 : 0);
   async function one(z) {
     var wh = z.split('x').map(Number), p = await br.newPage({ viewport: { width: wh[0], height: wh[1] } }), n = 0; p.setDefaultTimeout(15000); p.on('pageerror', function (e) { bad++; console.log('ERR', z, e.message); });
-    await p.route('https://raw.githubusercontent.com/**', function (r) { r.fulfill({ json: PK, headers: { 'Access-Control-Allow-Origin': '*' } }); }); await require('./play.js')(p, false);
+    await p.route('https://raw.githubusercontent.com/**', function (r) { r.fulfill({ json: PK, headers: { 'Access-Control-Allow-Origin': '*' } }); }); await require('./play.js')(p, false); await p.addInitScript(function () { document.addEventListener('DOMContentLoaded', function () { if (window.Quiz) Quiz.kaite = function () { return null; }; }); });   // 「1つ分」を聞く絵のヒントを見るため、順に聞く形（kotaekaite.js）には替えない
+     
     var url = 'http://127.0.0.1:' + srv.address().port + '/asobu/'; await p.goto(url); await p.waitForSelector('#go'); await p.waitForTimeout(800);
     await p.evaluate(function () { var s = __t.save(); s.friend = 'p1'; s.friends = ['p1']; s.hero.name = 'テスト'; s.hero.grade = 2; s.pack = { g: 2, st: {} }; s.clear = 4; s.ended = true; s.told = 0; s.pos = [21, 47]; s.warp = { w1: 1 }; s.seen = { intro: 1, cavein: 1, walk: 1, adv: 1, quiz: 1, def: 1, craft: 1 }; return __t.put(); }); await p.reload(); await p.waitForSelector('#pk'); await p.click('#go'); await p.click('#ag');
     var L = require('./tatakau.js')(p, function (q, l) { return l[0]; });
