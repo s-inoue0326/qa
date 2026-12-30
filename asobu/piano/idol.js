@@ -33,14 +33,14 @@
     // トップの曲（端末だけに届いた歌。js/uta.js の Uta。届いていない端末では何も出さない）。iPad は音量を変えられないので、WebAudio の gain で小さくする。題の画面だけで鳴らし、hush で必ず止まる
     var B = null, GN = null, AC = null, uta = null, burl = '', woke = false, onTop = false;
     if (g.Uta) Uta.get().then(function (u) { if (!u || !u.blob) return; uta = u; if (onTop) home(); }, function () {});
-    // 話を聞く・えらぶ間の曲（歌なし。bgm/idol_hanasu.mp3 を小さく。替える時は、くり返しの秒 LP も）。声が出ている間はもっと小さく。弾く画面・ライブの前に、hush で必ず止まる
-    var M = null, mbuf = null, LP = [2.5532, 53.61703];
+    // 歌なしの曲。hajimari＝スタートの後・えらぶ・育つ・一覧、gemuchuu＝話を聞く間。[くり返しの始め, 終わり, 大きさ]。声が出ている間はもっと小さく。弾く画面・ライブの前に、hush で必ず止まる
+    var M = null, mbuf = null, mname = '', TU = { hajimari: [1.90476, 55.2381, 0.11], gemuchuu: [1.93549, 56.12902, 0.11] };
     function lev(v) { if (M && M.g) M.g.gain.setTargetAtTime(v, AC.currentTime, 0.15); }
-    A.addEventListener('play', function () { lev(0.05); }); ['pause', 'ended'].forEach(function (e) { A.addEventListener(e, function () { lev(0.13); }); });
-    function tune() {
-      if (!AC || O().mute || document.hidden || c.stop()) return; AC.resume().catch(function () {}); if (M) return; var me = M = {};
-      if (!mbuf) mbuf = fetch('../bgm/idol_hanasu.mp3').then(function (x) { if (!x.ok) throw 0; return x.arrayBuffer(); }).then(function (b) { return new Promise(function (y, n) { AC.decodeAudioData(b, y, n); }); }).catch(function () { mbuf = null; });
-      mbuf.then(function (b) { if (M !== me) return; if (!b) { M = null; return; } me.g = AC.createGain(); me.g.gain.value = A.paused ? 0.13 : 0.05; me.s = AC.createBufferSource(); me.s.buffer = b; me.s.loop = true; me.s.loopStart = LP[0]; me.s.loopEnd = LP[1]; me.s.connect(me.g); me.g.connect(AC.destination); me.s.start(); });
+    A.addEventListener('play', function () { lev(0.042); }); ['pause', 'ended'].forEach(function (e) { A.addEventListener(e, function () { if (M) lev(TU[M.n][2]); }); });
+    function tune(n) {
+      n = n || M && M.n || mname || 'hajimari'; if (!AC || O().mute || document.hidden || c.stop()) return; AC.resume().catch(function () {}); if (M && M.n === n) return; untune(); var me = M = { n: n }, L = TU[n];
+      if (!mbuf || mname !== n) { mname = n; mbuf = fetch('../bgm/idol_' + n + '.mp3').then(function (x) { if (!x.ok) throw 0; return x.arrayBuffer(); }).then(function (b) { return new Promise(function (y, z) { AC.decodeAudioData(b, y, z); }); }).catch(function () { if (mname === n) mbuf = null; }); }   // 開いた曲は大きいので、持つのは1つだけ
+      mbuf.then(function (b) { if (M !== me) return; if (!b) { M = null; return; } var t = AC.currentTime; me.g = AC.createGain(); me.g.gain.setValueAtTime(0.0001, t); me.g.gain.linearRampToValueAtTime(A.paused ? L[2] : 0.042, t + 0.4); me.s = AC.createBufferSource(); me.s.buffer = b; me.s.loop = true; me.s.loopStart = L[0]; me.s.loopEnd = L[1]; me.s.connect(me.g); me.g.connect(AC.destination); me.s.start(); });
     }
     function untune() { var m = M; M = null; if (m && m.s) { m.s.stop(); m.g.disconnect(); } }
     function wake() {
@@ -68,10 +68,10 @@
         if (d.now !== k) { d.now = k; d.t0 = t; d.f = -1; d.e.style.backgroundImage = band(d.id, k); d.e.style.backgroundSize = n + '00% 100%'; } i = on ? Math.floor((t - d.t0) / 1000 * (still ? 2 : 12)) % n : 0; if (i !== d.f) { d.f = i; d.e.style.backgroundPosition = i * 100 / (n - 1) + '% 0'; }
       });
     }
-    function draw(cls, h, no) {
+    function draw(cls, h, no, kyoku) {
       clear(1); c.show('<div id="ma" class="' + cls + '"><div class="w">' + (no ? '<div id="ms" aria-hidden="true">' + ['えらぶ', 'ひく', 'そだつ', 'おはなし'].map(function (t, i) { return '<i class="' + (i + 1 < no ? 'd' : i + 1 === no ? 'n' : '') + '">' + t + '</i>'; }).join('') + '</div>' : '') + h + '</div></div>', 'idol'); fit();
       T.push(setInterval(function () { if (c.stop()) hush(); }, 500));   // 夜・親のリモコンが出たら、声も止める
-      if (woke) tune();
+      if (woke) tune(kyoku || 'hajimari');
     }
     function fit() { var b = q('.bx'), a = q('#ma'); if (b && a) a.style.setProperty('--bx', b.offsetHeight + 14 + 'px'); }
     addEventListener('resize', fit);
@@ -136,13 +136,13 @@
     // 物語。声と いっしょに せりふが進む。おしても進める
     function story(id, no, back) {
       var S = H.STORY[id][no], L = S.l, k = -1, w = [id].concat(L.map(function (l) { return l[1]; }).filter(function (x, i, a) { return x && x !== id && a.indexOf(x) === i; }));
-      draw(no > 3 ? 'stg' : 'kyo', '<div class="pp two3">' + w.map(function (x) { return '<img data-p="' + x + '" src="' + (x === id && no === 4 ? fig(x) : P + 'k_' + x + '.webp') + '" alt="">'; }).join('') + '</div><div class="bx"><div class="ln"></div><button class="go" id="g">つぎ ▶</button></div><h3 class="tt">' + (no + 1) + '話　' + S.t + '</h3>');
+      draw(no > 3 ? 'stg' : 'kyo', '<div class="pp two3">' + w.map(function (x) { return '<img data-p="' + x + '" src="' + (x === id && no === 4 ? fig(x) : P + 'k_' + x + '.webp') + '" alt="">'; }).join('') + '</div><div class="bx"><div class="ln"></div><button class="go" id="g">つぎ ▶</button></div><h3 class="tt">' + (no + 1) + '話　' + S.t + '</h3>', 0, 'gemuchuu');
       function show(i) { if (i === k || !L[i]) return; k = i; var l = L[i], x = l[1]; q('.ln').innerHTML = x ? face(x, l[2]) + '<p><small>' + N[x] + '</small>' + br(l[3]) + '</p>' : '<p style="width:100%;text-align:center">' + br(l[3]) + '</p>'; all('.pp img', function (e) { e.className = !x || e.dataset.p === x ? 's' : ''; }); fit(); }
       show(0); say(id + '_' + (no + 1), function () { A.ontimeupdate = function () { var i = k; while (L[i + 1] && L[i + 1][0] <= A.currentTime + 0.05) i++; show(i); }; A.onended = function () { show(L.length - 1); q('#g').textContent = 'おしまい ▶'; q('#g').className = 'go p'; }; });
       on('#g', function () { var i = k + 1; if (!L[i]) return back(); if (A.ontimeupdate) { A.currentTime = L[i][0] + 0.01; if (A.paused) A.play().catch(function () {}); } show(i); });
     }
     function next(id, n) {   // 次の話の予告で終わる
-      var S = H.STORY[id][n]; draw(n > 1 ? 'stg' : 'kyo', '<div class="pp one"><img src="' + fig(id) + '" alt=""></div>' + box(id, 2, n === 1 ? H.DAI['m_' + id][2] : S ? 'またね！ つぎの おはなしは、「' + S.t + '」だよ。' : 'おはなし、ぜんぶ 見て くれて ありがとう！ これからも いっしょに おどろう。', 'つぎへ ▶'), 4); if (n === 1) say('m_' + id); on('#g', road);
+      var S = H.STORY[id][n]; draw(n > 1 ? 'stg' : 'kyo', '<div class="pp one"><img src="' + fig(id) + '" alt=""></div>' + box(id, 2, n === 1 ? H.DAI['m_' + id][2] : S ? 'またね！ つぎの おはなしは、「' + S.t + '」だよ。' : 'おはなし、ぜんぶ 見て くれて ありがとう！ これからも いっしょに おどろう。', 'つぎへ ▶'), 4, 'gemuchuu'); if (n === 1) say('m_' + id); on('#g', road);
     }
     // ひらいた話と、これから。聞き直せる
     function road() {
