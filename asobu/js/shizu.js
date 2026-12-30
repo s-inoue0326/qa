@@ -179,12 +179,14 @@
   };
   // しずかに止めた時（ochi.js。ふった・落とした）の「ひとやすみ」：主人公と、ねている仲間。go(): 続きから。返す物＝{ on(出す), end() }。on で「つづきから」のボタンを出し、声で1回伝える
   // 前は黒い画面に月だけで、こわれたように見え、戻り方も分からなかった（本人 2026-12-30）。大人への説明は「おうちの方へ」の中（子どもに、わけは言わない）
-  X.rest = function (box, go) {
-    style(); var said = false, w = wall(el('<div class="szl szpg szre">' + stage('yoru_n') + '<div class="szki">' + hero('idle') + '<div class="szpa">' + pal('sleep', '', true) + (who().p.sleep ? '<img class="szzz" src="' + pic('zz') + '" alt="">' : '') + '</div></div><div class="szkp"><p>ひとやすみ</p></div><button class="szrb szye noic" hidden>' + AR + '<span>つづきから</span></button><button class="szrh noic" aria-expanded="false">おうちの方へ</button><p class="szrp" hidden>こわれていません。iPadを強くふった時や落とした時に、遊びを止めて休む画面です。「つづきから」を押すと戻ります。出したくない時は、設定の「おうちの方へ」で「強くふった時の記録」を開き、「ふり回しに気づく」を「しない」にします。</p></div>')), b = w.querySelector('.szrb'), h = w.querySelector('.szrh'), x = w.querySelector('.szrp');
+  X.parts = { hero: hero, pal: pal, style: style };
+  // O＝{ say 声, oya 大人への説明 }。無ければ、強くふった時の言葉
+  X.rest = function (box, go, O) {
+    style(); var said = false, w = wall(el('<div class="szl szpg szre">' + stage('yoru_n') + '<div class="szki">' + hero('idle') + '<div class="szpa">' + pal('sleep', '', true) + (who().p.sleep ? '<img class="szzz" src="' + pic('zz') + '" alt="">' : '') + '</div></div><div class="szkp"><p>ひとやすみ</p></div><button class="szrb szye noic" hidden>' + AR + '<span>つづきから</span></button><button class="szrh noic" aria-expanded="false">おうちの方へ</button><p class="szrp" hidden>' + (O && O.oya || 'こわれていません。iPadを強くふった時や落とした時に、遊びを止めて休む画面です。「つづきから」を押すと戻ります。出したくない時は、設定の「おうちの方へ」で「強くふった時の記録」を開き、「ふり回しに気づく」を「しない」にします。') + '</p></div>')), b = w.querySelector('.szrb'), h = w.querySelector('.szrh'), x = w.querySelector('.szrp');
     box.appendChild(w); wait(); function yes() { return !b.hidden && performance.now() >= free; }
     // 指を離した時に消すと、すぐ後の click が 下のボタンや書く所に当たる。click で閉じ、click が来ない時（ほかの指が触れている）だけ、少し待って閉じる
     b.addEventListener('pointerup', function () { if (yes()) setTimeout(go, 500); }); b.addEventListener('click', function () { if (yes()) go(); }); tap(h, function () { x.hidden = !x.hidden; h.setAttribute('aria-expanded', !x.hidden); });
-    return { on: function (v) { if (b.hidden !== !v) { b.hidden = !v; if (v) free = performance.now() + 300; } if (v && !said) { said = true; speak('ひとやすみだよ。つづきは、やじるしを おしてね。'); } }, end: function () { clearTimeout(soon); next = ''; if (root.Yomi && root.Yomi.stop) root.Yomi.stop(); w.remove(); } };
+    return { on: function (v) { if (b.hidden !== !v) { b.hidden = !v; if (v) free = performance.now() + 300; } if (v && !said) { said = true; speak(O && O.say || 'ひとやすみだよ。つづきは、やじるしを おしてね。'); } }, end: function () { clearTimeout(soon); next = ''; if (root.Yomi && root.Yomi.stop) root.Yomi.stop(); w.remove(); } };
   };
   X.on = function () { return !!praise; };
 })(typeof window === 'undefined' ? globalThis : window);

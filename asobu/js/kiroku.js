@@ -10,6 +10,7 @@
 // on: 1・fg: 絵（SVG）＝絵が無いと解けない問題（時計・形など）。子どもの印刷（insatsu.js）だけに出す
 (function (root) {
   'use strict';
+  var TS = typeof module !== 'undefined' && module.exports ? require('./tsurai.js') : root.Tsurai;
   var DB = 'kids_kiroku', ST = 'log', KEEP = 400, dbp = null, last = 0;
   function open() {
     return dbp = dbp || new Promise(function (ok, ng) {
@@ -27,7 +28,7 @@
     // 問題に1回答えるたびに呼ぶ。e＝前の返事（同じ問題の2回目から）。miss＝まちがえて選んだ答え（合ったら null）
     ans: function (e, kid, day, o, miss) {
       if (!e) { var x = o.x; e = stamp(kid, day, { b: o.b || 'ma', st: o.st, k: x.k, q: x.q, a: x.a, c: x.c, see: x.see, w: [], ok: 0 }); if (o.pt) e.pt = o.pt; if (o.m) e.m = o.m; if (o.bk) e.bk = o.bk; if (o.pg) e.pg = o.pg; if (o.r) e.r = 1; if (x.like) e.sim = 1; if (o.ts) e.ts = 1; if (x.only) { e.on = 1; e.fg = x.fig; } if (o.sec) e.s = Math.round(o.sec * 10) / 10; if (o.wk) e.wk = Math.round(o.wk * 10) / 10; }
-      if (o.h) e.h = o.h; if (o.e) e.e = 1; else if (miss != null) e.w.push(miss); else { e.ok = 1; if (o.sec) e.tt = Math.round(o.sec * 10) / 10; } put(e); return e;
+      if (o.h) e.h = o.h; if (o.z) (e.z = e.z || []).push(miss); else if (o.e) e.e = 1; else if (miss != null) e.w.push(miss); else { e.ok = 1; if (o.sec) e.tt = Math.round(o.sec * 10) / 10; } put(e); return e;
     },
     kanji: function (kid, day, x, r, first) { put(stamp(kid, day, { b: 'kj', k: x.k, pre: x.pre, yomi: x.yomi, post: x.post, g: r.g, pk: r.peek ? 1 : 0, fs: first ? 1 : 0, ms: r.miss ? 1 : undefined, f: r.f ? r.f.t : undefined, ink: r.ink, ink2: r.ink2 })); },
     small: function (kid, day, kind, x, ok, m) { try { var v = JSON.parse(JSON.stringify(x)); delete v.D; delete v.walk; put(stamp(kid, day, Object.assign({ b: 'sm', st: kind, x: v, ok: ok ? 1 : 0 }, m))); } catch (e) { console.error(e); } },
@@ -45,7 +46,9 @@
     // all＝絵が無いと解けない問題も入れる
     sum: function (list, name, all) {
       var qs = [], sm = [], open = {}, units = [], U = {}, kj = [], J = {}, kn = [], H = {};
+      // でたらめに入れた数字（e.z。印が無い頃の記録は中身で見分ける）は、まちがいに数えない（tsurai.js）
       list.forEach(function (e) {
+        if (Array.isArray(e.w) && e.w.length && TS) { var w0 = TS.clean(e); if (w0.length < e.w.length) e = Object.assign({}, e, { w: w0, z: e.z || [1] }); } if (e.z && !e.ok && !(e.w || []).length) return;
         if (e.b === 'sm') return e.sk ? undefined : void sm.push({ st: e.st, x: e.x, ok: e.ok }); if (e.on && !all) return;
         if (e.ts || e.e && !e.ok && !(e.w && e.w.length)) return;
         if (e.b === 'kj') { var j = J[e.k]; if (!j) kj.push(j = J[e.k] = { k: e.k, pre: e.pre, yomi: e.yomi, post: e.post, n: 0, ok: 0, first: 1 }); j.n++; if (!e.fs) j.first = 0; j.end = e.g !== 'miss' && !e.pk; if (j.end && !e.fs) j.ok++; return; }

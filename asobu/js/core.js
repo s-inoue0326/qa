@@ -10,6 +10,7 @@
     C.T = T; C.W = W;                                                // W＝どの子が いつ出るか（rules.json の wild）
     function mon(id) { return G.find(R.monsters, id) || G.find(A.starters, id); }
     function nextSeed(s) { s.seed = (Math.imul(s.seed, 1664525) + 1013904223) >>> 0; return s.seed; }
+    var TS = typeof module !== 'undefined' ? require('./tsurai.js') : root.Tsurai; if (TS) TS.K = R.tsurai;   // つらい合図と、やさしい助け手
     var KR = typeof module !== 'undefined' ? require('./karuku.js') : root.Karuku;   // 手前で軽くする
     C.TYPES = TYPES; C.mon = mon; C.nextSeed = nextSeed; C.Kyouka = K; C.sg = (typeof module !== 'undefined' ? require('./sagashi.js') : root.Sagashi).make(R, C, T, dayNo);   // sg＝宿題の合間の苦手さがし
     var FK = typeof module !== 'undefined' ? require('./fuku.js') : root.Fuku, FU = C.fk = FK.make(R, C), GK = C.gk = typeof module !== 'undefined' ? require('./gakkou.js') : root.Gakkou || { of: function () { return null; }, add: function () {}, end: function () { return null; }, count: function () { return null; }, mark: function () {}, red: function () { return false; }, rest: function () { return []; } };   // 学校の宿題（読めなかった時は、ふつうの紙だけで動く）
@@ -424,7 +425,9 @@
     };
     // r.mita＝漢字を、お手本を見て書いた：まちがいにはしないが、「1回目で正解」（z.r・コイン・ボスの扉・正解の数）には数えない。z.v＝見て終えた日。今日の宿題からは外れ、次の日にもう一度出る
     // z.c＝そのまちがいを「今日の分」（s.ow）に入れた日。印は問題ごとに1つ。同じまちがいの続きを、レースの1人用・1台の対戦・冒険の どこで何度解き直しても、2回は入れない（新しく まちがえて もどった時に消える）
+    // r.ez＝つらい合図の後に出した、やさしい1問：経験値だけ。まちがい・段・コイン・苦手には数えない（tsurai.js）
     C.packDone = function (s, r, day) {
+      if (r.ez) { delete s.pend; var d0 = C.quizDay(s, day), e0 = Math.round(R.learn.exp * (r.right ? 1 : R.learn.fixed) * R.learn.easy); d0.sn = (d0.sn || 0) + 1; if (r.right) d0.sok = (d0.sok || 0) + 1; d0.sec += r.sec || 0; C.solved(s, r, day); T.gain(s.hero, e0); return e0; }
       var mi = r.quit ? 0 : C.mitaOf(s, r.k, day); if (mi) { C.mitaSet(s, r.k, day, 2); if (r.right) { r.mita = 1; r.mite = mi === 1; } }   // mite＝見てから、初めて解いた（遊ぶ前のメダルを付けない。やり直しで見ずに書けたら付く）
       var now = C.owNow(s, day).some(function (q) { return 'pk|' + r.k === C.owKey(q); }), P = s.pack = s.pack || { g: 0, st: {} }, a = r.k.split(':'), S = P.st[a[0]] = P.st[a[0]] || {}, gm = GK.mark(s, a[0], a[1], day, C.packOf(s)), z = S[a[1]] = S[a[1]] || { r: 0, d: '', n: 0, w: 0 }, again = z.d === day, old = !!z.d && !again, d = C.quizDay(s, day), e = Math.round(R.learn.exp * (r.right ? 1 : R.learn.fixed) * (again ? R.learn.easy : 1));
       if (r.cnt) { delete s.pend; z.q = 0; z.d = day; if (z.c !== day && (now || s.ow.k !== 'pk')) C.owAdd(s, 'pk|' + r.k, false, day); z.c = day; T.gain(s.hero, e); return e; }   // まちがいは もう数えてある（途中で もどった問題の続き。ui.js）
@@ -444,6 +447,7 @@
       var D = C.packDue(s, day), o = s.ow, re = {}, eat = function (id) { return id === p || !!(o && o.d === day && o.p === p && o.b && o.b.indexOf(id) >= 0); }, back = function (q) { var z = (s.pack.st[q.p.id] || {})[q.i] || {}, g = GK.of(s, q.p.id); return q.o > 0 && (z.d !== day || !!z.q && !!g && g.r.some(function (x) { return x && x.k === q.p.id + ':' + q.i; })); }, pk = function (q, r) { return { b: 'pk', p: q.p, i: q.i, re: r }; }; (o && o.d === day ? o.rt : []).forEach(function (k) { re[k] = 1; });
       var due = D.filter(function (q) { return !re[C.owKey(q)]; }), ps = {}; C.packOf(s).forEach(function (q) { ps[q.id] = q; });
       var out = due.filter(function (q) { return !back(q) && eat(q.p.id); }).map(function (q) { return pk(q, false); }).concat(due.filter(function (q) { return back(q) && (!p || q.o === 1); }).slice(0, R.owari.back).map(function (q) { return pk(q, true); }), Object.keys(re).map(function (k) { var a = k.slice(3).split(':'), q = ps[a[0]]; return q && q.q[a[1]] && (!GK.of(s, a[0]) || GK.dase(s, a[0], +a[1])) ? { b: 'pk', p: q, i: +a[1], re: true } : null; }).filter(Boolean));
+      if (TS) out = out.filter(function (q) { return !TS.skip(s, q.p.id + ':' + q.i, day); });   // つらくて外した問題は、別の日に1問だけ（tsurai.js）
       return o && o.d === day && o.at ? out.filter(function (q) { return C.owKey(q) !== o.at; }).concat(out.filter(function (q) { return C.owKey(q) === o.at; })) : out;   // 後回しにした問題は最後
     }
     // 次に食べる紙（まだ解いていない問題がある、いちばん先の1枚）。無ければ ''

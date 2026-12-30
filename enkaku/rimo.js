@@ -63,7 +63,7 @@
   function chip(k, t) {
     var z = state(k, t), g = k.sig || {}, m = g.until && !g.end ? Math.ceil((g.until - t) / 60000) : 0, p = rest(k, t) ? 'calm' : g.end || k.st === 'end' || g.until && m <= 0 ? 'end' : k.on ? 'play' : 'off';
     var late = k.seq > k.ack, c = !late ? '' : !k.on ? 'later' : z.c === 'wait' || z.c === 'ng' ? z.c : '';   // later＝閉じている iPad。次に開いた時に効く
-    return '<button data-r="' + esc(k.key) + '"' + (k.on ? '' : ' class="cl"') + ' aria-pressed="' + (k.key === sel) + '" aria-label="' + esc(k.label) + '。' + esc(z.s) + '">' + (m > 0 && p !== 'calm' ? E.pie(m) : I[p]) + '<b' + (String(k.label).length > 4 ? ' class="ln2"' : '') + '>' + esc(k.label) + '</b><small>' + (!k.on ? '閉じてる' : m > 0 ? 'あと' + m + '分' : '&nbsp;') + '</small>' + (c ? '<i class="mk ' + c + '">' + I[c] + '</i>' : '') + '</button>';
+    return '<button data-r="' + esc(k.key) + '"' + (k.on ? '' : ' class="cl"') + ' aria-pressed="' + (k.key === sel) + '" aria-label="' + esc(k.label) + '。' + esc(z.s) + '">' + (m > 0 && p !== 'calm' ? E.pie(m) : I[p]) + '<b' + (String(k.label).length > 4 ? ' class="ln2"' : '') + '>' + esc(k.label) + '</b><small>' + (!k.on ? '閉じてる' : k.st === 'tasuke' && p === 'play' ? '<em style="font-style:normal;font-weight:800;color:#b3261e">見に行って</em>' : m > 0 ? 'あと' + m + '分' : '&nbsp;') + '</small>' + (c ? '<i class="mk ' + c + '">' + I[c] + '</i>' : '') + '</button>';
   }
   var hit = 0, edit = '', menu = '', part = [], old = [];
   function put(i, h) { var b = part[i]; if (h === old[i] || b.contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName)) return; b.innerHTML = old[i] = h; }   // 時刻や言葉を選んでいる間は、描き直さない
