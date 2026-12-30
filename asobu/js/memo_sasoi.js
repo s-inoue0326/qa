@@ -79,7 +79,7 @@
   //   k＝1（はじめの形）かけ算を1つずつ書く。段の数＝けた×けた（2けた同士なら4段）／k＝2 学校の形。段の数＝下の数のけた数
   // どちらの形でも ますの大きさと場所は同じなので、書いた後に切りかえても 字がずれない。段が全部入らない せまい紙では、足りない ますを出さずに白い紙のまま（null）
   function grid(w, h, tl, p, n, k, res) {   // res＝下に空けておく高さ（「答えは 数字の ボタンで」の1行）
-    n = n || tiers(p); var two = p.op === '×' && Math.min(p.a, p.b) > 9, dan = two ? k === 2 ? len(p.b) : len(p.a) * len(p.b) : 0, big = two ? len(p.a) * len(p.b) : 0, ub = two ? .1 : .02 + .58 * n, cols = two ? len(p.a) + len(p.b) : Math.max(len(p.a), len(p.b)) + 1, rows = 3 + big + ub + (two ? .12 : 0), lo = h < 300, bw = 272, bh = 74, low = two ? (res ? 26 : 30) : res ? 28 : 34, zs = lo && w < 420;   // zs＝小さいスマホ（memo.js の zs）：道具は紙の上の外。h は その下だけの高さ
+    n = n || tiers(p); var two = p.op === '×' && Math.min(p.a, p.b) > 9, dan = two ? k === 2 ? len(p.b) : len(p.a) * len(p.b) : 0, big = two ? len(p.a) * len(p.b) : 0, ub = two ? .1 : .02 + .58 * n, cols = two ? len(p.a) + len(p.b) : Math.max(len(p.a), len(p.b)) + 1, rows = 3 + big + ub + (two ? .12 : 0), lo = h < 300, bw = 272, bh = 74, zs = tl === 'zs', low = two ? (zs ? (res ? 23 : 27) : res ? 26 : 30) : res ? 28 : 34;   // tl：true＝道具が左上、false＝右下、'zs'＝小さいスマホ（memo.js の size が決める。道具は紙の上の外で、h は その下だけの高さ）
     var fit = function (cap) { var l = zs ? [[6, 5, w - 6, h - 5]] : tl ? [[bw, 6, w - (lo ? 236 : 62), h - 6 - cap], lo ? [6, bh, w - 6, h - 62] : [6, bh, w - 62, h - 6 - cap]] : [[6, 6 + cap, w - bw, h - 6], lo ? [6, 62, w - 6, h - bh] : [6, 6 + cap, w - 62, h - bh]]; return l.map(function (r) { return { r: r, c: Math.min(110, (r[2] - r[0]) / cols, (r[3] - r[1] - (res || 0)) / rows) }; }).sort(function (x, y) { return y.c - x.c; })[0]; };
     var g = fit(lo ? 0 : 56); if (two && g.c < 48) g = fit(0); if (g.c < low) { if (two && k === 2 && big > dan) { big = dan; rows = 3.22 + big; g = fit(0); } if (g.c < low) return n > 1 && !two ? grid(w, h, tl, p, 1, k, res) : null; }   // 段が多い時は、言葉の場所（cap）も ますに使う
     var c = Math.floor(g.c), r = g.r, x = Math.round((r[0] + r[2] - c * cols) / 2), y = Math.round((r[1] + r[3] - (res || 0) - c * rows) / 2), Y = { up: y, a: y + c * ub, b: y + c * (ub + 1), line: y + c * (ub + 2) }; Y.ans = Y.line + (two ? c * (dan + .12) : 0); return { c: c, n: n, k: k === 2 ? 2 : 1, dan: dan, both: big > len(p.b), cols: cols, two: two, x: x, y: y, Y: Y, h: two ? Y.ans + c - y : c * rows, at: function (i) { return x + c * (cols - 1 - i); } };
@@ -112,7 +112,7 @@
   }
   // wa＝ことわるわけ。せまい紙でも、かならず見せる
   function tell(t, wa) { cap.classList.toggle('wa', !!wa); cap.innerHTML = (t || '').replace(/([一-龥]+)《([^》]+)》/g, '<ruby>$1<rt>$2</rt></ruby>'); }
-  function size() { var m = Memo.now; return m && m.w ? { w: m.w, h: m.h, tl: E.classList.contains('tl') } : null; }
+  function size() { var m = Memo.now; return m && m.w ? { w: m.w, h: m.h, tl: m.zs ? 'zs' : E.classList.contains('tl') } : null; }
   // マスを描く。full＝数字も入れる
   function cells(p, full, ex) {
     p = norm(p); var z = size(), G = z && gridN(z.w, z.h, z.tl, p, ex ? 1 : kata(), !ex && !!B && !!B.querySelector('.kyp')), i, u, d; kt.textContent = ''; kt.setAttribute('class', 'kt' + (ex ? ' ex' : '')); if (!G) return null; var c = G.c, rows = [['a', p.a], ['b', p.b]];
