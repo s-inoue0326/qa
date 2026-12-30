@@ -124,7 +124,7 @@
     }
     function put() {   // 「できた！」
       var q = W.q, n = Math.floor(W.i / 2), s = SPOT[n]; W.idle = 0;
-      if (b.cm !== q.a) { W.miss++; X.tone(240, 0.35, 0.13, 'triangle', 150); var w = b.cm < q.a ? 'もう少《すこ》し 大《おお》きいのが いいな' : 'もう少《すこ》し 小《ちい》さいのが いいな'; X.msg(w, 'ok dg', 1.8); tip(b.cm < q.a ? '雪《ゆき》の かたまりを くっつけよう' : 'たき火《び》の そばへ 行《い》くと 小《ちい》さくなるよ', 6); if (X.small) { X.tell(w); if (b.cm > q.a) W.fire = 1; } b.vz = 4; save(); return; }
+      if (b.cm !== q.a) { W.miss++; X.snd('put'); var w = b.cm < q.a ? 'もう少《すこ》し 大《おお》きいのが いいな' : 'もう少《すこ》し 小《ちい》さいのが いいな'; X.msg(w, 'ok dg', 1.8); tip(b.cm < q.a ? '雪《ゆき》の かたまりを くっつけよう' : 'たき火《び》の そばへ 行《い》くと 小《ちい》さくなるよ', 6); if (X.small) { X.tell(w); if (b.cm > q.a) W.fire = 1; } b.vz = 4; save(); return; }
       mode = 'rest'; log.push({ q: q, ok: W.miss < 1 }); X.snd('get'); X.tip(''); W.fire = 0; var x0 = b.x, z0 = b.z, r = R(q.a), y1 = q.part ? R(W.done[n].b) * 1.8 + r * 0.86 : r * 0.94, d = W.done[n] || (W.done[n] = {}); b.on = false; W.fly = true; wa.visible = false; card(); b.vx = b.vz = 0; W.view = s;
       anim(0.75, function (u) { ball.position.set(x0 + (s[0] - x0) * u, r + (y1 - r) * u + Math.sin(u * Math.PI) * 2.2, z0 + (s[1] - z0) * u); ball.scale.setScalar(r); }, function () { W.fly = false; ball.visible = false; if (q.part) d.h = q.a; else d.b = q.a; if (W.men[n]) W.g.remove(W.men[n].g); big(d, n); b.x = s[0] - 3.4; b.z = s[1] + 1.6; b.yaw = -0.8; X.noise(0.2, 0.3, 380); X.burst(s[0], y1, s[1], 34, 6); H.joy = 1.6; X.snd('friend'); X.msg(q.part ? Y('雪《ゆき》だるま できあがり！') : 'ぴったり！', 'ok dg', 1.6); W.i++; W.q = null; W.miss = 0; X.mark(state()); X.later(function () { next(); }, q.part ? 2600 : 1700); });
     }
