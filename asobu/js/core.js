@@ -126,7 +126,7 @@
     C.tired = function (s) { return ['hero', s.friend].some(function (k) { return C.hpOf(s, k) < C.maxHp(s, k) * R.tired || C.mpOf(s, k) < C.maxMp(s, k) * R.tired; }); };   // HPかMPが少ない（強い相手の前で知らせる）
     // 回復の石：1回使うと、問題を need 問解くまで休む（どの石も共通）。宿屋（コイン）はいつでも使える
     // r.like＝数字を変えた問題の文。元の問題と番号（k）が同じなので、文が違えば別の1問に数える（数えないと、宿題が終わった後は 何問解いてもブロック・岩・家が進まない）
-    C.solved = function (s, r, day) { s.solve = (s.solve || 0) + 1; if (r && r.right && !r.quit && !r.same) { if (C.tane(s, r.small || !r.k ? '' : (r.sub || 'ma') + '|' + r.k + (r.like ? '|' + r.like : ''), day)) s.digok = (s.digok || 0) + 1, s.ieok = (s.ieok || 0) + 1; } C.gift(s); };
+    C.solved = function (s, r, day) { s.solve = (s.solve || 0) + 1; if (r && r.right && !r.quit && !r.same) { if (!r.eased && !r.hint && !r.probe) T.eggMore(s.hero, day); if (C.tane(s, r.small || !r.k ? '' : (r.sub || 'ma') + '|' + r.k + (r.like ? '|' + r.like : ''), day)) s.digok = (s.digok || 0) + 1, s.ieok = (s.ieok || 0) + 1; } C.gift(s); };
     // 正解の数 s.tane（減らない）。自分の家の材料と、まわりの町が、これで増える。1回目で合った時だけ・同じ問題は1日1回だけ数える（覚えた答えの連打で増やさないため。コインと同じ考え）
     // 正解した所から呼ぶのは、ここ1か所。k＝問題を見分ける字（'' なら毎回数える）、n＝まとめて数える時の数
     C.tane = function (s, k, day, n) { if (k) { var d = s.taneD = s.taneD && s.taneD.d === day ? s.taneD : { d: day, k: {} }; if (d.k[k]) return false; d.k[k] = 1; } s.tane = (s.tane || 0) + (n == null ? 1 : n); return true; };
@@ -295,13 +295,13 @@
     C.rush = function (s) { return s.rush && s.rush.n || 0; };
     // 敵が落とす たまご：戦いの中で、1回目に合った数 g、早い正解 f、早い まちがい h を相手の記録 B.eg に数える（5さいの問題は早さを見ないので、まちがいは全部 h）。h が g より多い戦いと、1問も合っていない戦いは、数に入れない。早い正解は、早い まちがいが1つもなく、前の戦いからたまってもいない時（C.rush が0）だけ合った数に入れる（計算が速い子が損をしない）
     C.eggMark = function (B, r) { if (!B || r.quit) return; var e = B.eg = B.eg || { g: 0, f: 0, h: 0 }; if (!r.right) { if (r.hasty || r.small) e.h++; } else if (!r.eased && !r.hint) e[r.early ? 'f' : 'g']++; };
-    C.eggSoon = function (s, day) { var D = R.egg.drop, e = s.hero.egg || {}; return e.dd === day && e.dn >= D.day || (e.wait || 0) >= D.hold || (e.wait || 0) >= R.egg.hold || C.T.eggLeft(s.hero, s.friends) <= 0 ? 0 : D.cap - Math.min(D.cap - 1, e.dw || 0); };   // あと何回 勝てば必ず落ちるか。今日はもう落ちない・まっている たまごが多い時は 0
+    C.eggSoon = function (s, day) { var D = R.egg.drop, e = s.hero.egg || {}; var over = e.dd === day && e.dn >= D.day; return over && !T.eggMoreOk(s.hero) || (e.wait || 0) >= D.hold || (e.wait || 0) >= R.egg.hold || C.T.eggLeft(s.hero, s.friends) <= 0 ? 0 : over ? 1 : D.cap - Math.min(D.cap - 1, e.dw || 0); };   // あと何回 勝てば必ず落ちるか。今日はもう落ちない・まっている たまごが多い時は 0
     // 洞窟は敵1体が1問で倒れるので、体の数でなく 解いた問題の数でそろえる（本人 12-30）：egg.drop.cave 問（外の敵1体分）たまった後、次に敵を倒した時に1回。s.cq＝{ n:たまった問題, eg:eggMark }。洞窟を出ても、次の日も続きから
     C.caveMark = function (s, r, B) { if (r.quit) return; var q = s.cq = s.cq || { n: 0 }, l = B ? [q, B.pq = B.pq || { n: 0 }] : [q], up = (r.right || !r.hasty) && q.n < R.egg.drop.cave * 3; l.forEach(function (x) { C.eggMark(x, r); if (up) x.n++; }); };   // 1問が終わった時に1回だけ。とちゅうで閉じた問題（C.settle）は、開き直して解き終わった時に数える。いっぱいの時は、戦いの分（B.pq）にも足さない＝勝った時に持ち越しから引かない
     // 外の戦いも、1問ごとに s.cq へ数えておく（B.pq＝その戦いの分）。勝てば その分を引いて いつもの1回。ホーム・にげる・途中で閉じて終わらなかった戦いの分は残り、次に勝った時に使う＝途中でやめても0にもどらない（本人 12-30）
     C.eggWin = function (s, B, id, day) { var q = s.cq, p = B && B.pq; if (q && p) { q.n = Math.max(0, q.n - p.n); ['g', 'f', 'h'].forEach(function (k) { if (q.eg) q.eg[k] = Math.max(0, q.eg[k] - (p.eg || {})[k] || 0); }); } return C.eggDrop(s, B, id, day) || C.caveEgg(s, id, day); };
     C.caveEgg = function (s, id, day) {
-      var q = s.cq, N = R.egg.drop.cave, e = s.hero.egg || {}, m; if (!q || q.n < N || C.isBoss(id) || W.kind(id) === 'legend' || e.dd === day && e.dn >= R.egg.drop.day) return false;   // 今日の分が出そろった後は、使わずに次の日へ残す
+      var q = s.cq, N = R.egg.drop.cave, e = s.hero.egg || {}, m; if (!q || q.n < N || C.isBoss(id) || W.kind(id) === 'legend' || e.dd === day && e.dn >= R.egg.drop.day && !T.eggMoreOk(s.hero)) return false;   // 今日の分が出そろった後は、使わずに次の日へ残す
       m = q.n - N; s.cq = { n: m, eg: { g: 0, f: 0, h: 0 } }; if (q.eg) ['g', 'f', 'h'].forEach(function (k) { s.cq.eg[k] = Math.floor(q.eg[k] * m / q.n); });   // 合った数も、使った問題の分だけ減らす（1つの正解を何回もの くじに使わない）
       return C.eggDrop(s, q, id, day);
     };
