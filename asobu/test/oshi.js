@@ -88,4 +88,8 @@ s = paper(); for (i = 0; i < 3000; i++) (s.pack.st['p' + Math.floor(i / 30)] = s
 var Ki = require('../js/kiroku.js'), q = function (k, w, os) { return { t: ++clock, b: 'pk', st: 'a', k: k, q: k, a: '1', w: w, ok: 1, os: os }; }, z1 = Ki.sum([q('1', []), q('2', [], 1), q('3', ['9'], 1), q('4', ['9']), { b: 'sm', st: 'kazu', x: {}, ok: 1, os: 1 }], function () { return 'x'; });
 is('正解率と 見直す問題に入れず、数は分ける', [z1.n, z1.o, z1.d, z1.look.length, z1.sm.length, z1.os.length], [2, 1, 1, 1, 0, 3]);
 var Kb = require('../js/kabe.js'), dd = {}; dd[day(0)] = [q('a:1', ['9'])]; dd[day(1)] = [q('a:1', [], 1)]; is('花は 教えた正解では 咲かない', Kb.make(dd, day(1)).bloom.length, 0); dd[day(1)] = [q('a:1', [])]; is('1人でできたら 咲く', Kb.make(dd, day(1)).bloom.length, 1);
+// 親のリモコンから（board・far）
+s = small(); O.ask(s, 'q0', 'かず<b>'); a = s.osn.t; b = O.board(s, day(0)); is('いまの問題が見える', [b.length, b[0][0] === a, b[0][1], b[0][3]], [1, true, 'かず b', 4]);
+var A1 = {}; A1[a] = 1000; is('答える前に付く', [O.far(s, A1), O.now(s), O.far(s, A1)], [1, true, 0]); s = small(); O.ask(s, 'zz', 'x'); a = s.osn.t; C.smallDone(s, 'kazu', { small: 'kazu', lv: 1, k: 'zz', right: true, sec: 3 }, day(0)); is('答えた後も、同じ番号', [last(s).t === a, s.osn === undefined], [true, true]);
+A1 = {}; A1[a] = 1000; is('答え終わった後に届いても付く', [O.far(s, A1), last(s).on], [1, true]); O.mark(s, a, false); is('iPadで外した後、同じ合図では付かない', [O.far(s, A1), last(s).on], [0, false]); A1[a] = 2000; O.far(s, A1); A1[a] = -3000; is('付けて外せる', [O.far(s, A1), last(s).on], [1, false]); is('無い番号は何もしない', O.far(s, { 1700000000000: 5 }), 0);
 console.log(bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0);

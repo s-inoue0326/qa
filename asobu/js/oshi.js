@@ -76,8 +76,8 @@
       var b = a ? a.b : 0, o = Object.assign({}, z), x = v ? v.b : 0; o.b = z.b > b ? Math.min(z.b, x + z.b - b) : Math.min(z.b, x); ['n', 't', 'o', 'ct', 'co'].forEach(function (k) { if (z[k] != null || v && v[k] != null) o[k] = Math.max(0, (v && v[k] || 0) + (z[k] || 0) - (a && a[k] || 0)); }); if (o.o) o.o = Math.min(o.o, o.t || 0); if (o.co) o.co = Math.min(o.co, o.ct || 0); if (o.b < z.b) o.due = Math.min(z.due, no(e.d) + 1); return str(o);
     }
     function close(s, r, day, k, c0) {
-      var n = s.osn, hit = !!(n && n.on && n.k === k), c = cnt(s, day), my = note && note.k.indexOf(k) >= 0 ? note : null, L = (s.osh || []).filter(function (x) { return x.d === day; }), t = Date.now(), e;
-      if (L.length && t <= L[L.length - 1].t) t = L[L.length - 1].t + 1;
+      var n = s.osn, hit = !!(n && n.on && n.k === k), c = cnt(s, day), my = note && note.k.indexOf(k) >= 0 ? note : null, L = (s.osh || []).filter(function (x) { return x.d === day; }), t = n && n.k === k && n.t || Date.now(), e;
+      while (L.some(function (x) { return x.t === t; })) t++;
       e = { k: k, t: t, d: day, n: my && my.n || '', s: Math.round(my && my.s || r.sec || 0), r: (r.right != null ? r.right : r.ok != null ? r.ok : r.g !== 'miss') ? 1 : 0, ids: (my && my.ids || []).filter(function (i) { return !L.some(function (x) { return x.ids.indexOf(i) >= 0; }); }), ch: diff(cur.u, units(s, k)), dd: {} };
       if (r.cnt) e.cnt = 1; if (r.mita) e.mi = 1; Object.keys(chain).forEach(function (u) { e.ch[u] = [chain[u].a, chain[u].z]; (e.x = e.x || {})[u] = chain[u].x; });
       if (!r.small && !r.probe && !r.same && r.sub !== 'pk' && r.sub !== 'q3' && r.step != null) { var nu = ['nao', 'l', (r.sub || 'ma') + '|' + r.step + '|' + r.k].join(SEP), nv = get(s, nu), nl = s.nao && s.nao.l || {}, full = Object.keys(e.ch).some(function (u) { return u !== nu && !u.indexOf('nao' + SEP) && e.ch[u][1] === null; }); if (!e.ch[nu]) e.ch[nu] = [nv, nv]; if (e.ch[nu][0] !== null || !full && Object.keys(nl).length < 40) e.nk = nu; }   // 印を付けた時、次の日の出し直しに入れるため（いっぱいなら入れない）
@@ -100,7 +100,8 @@
     function up(D, k, n) { D[k] = Math.max(0, (D[k] || 0) + n); if (!D[k]) delete D[k]; }
     // ---- 画面から使う物 ----
     // 問題を出した時。同じ問題にもどった時だけ、印を残す
-    O.ask = function (s, k) { k = String(k); if (!s.osn || s.osn.k !== k) s.osn = { k: k }; note = null; };
+    // t＝番号（出した時こく。答えた後も、控えの t にそのまま使う）、n＝親のリモコンに出す言葉
+    O.ask = function (s, k, n) { k = String(k); if (!s.osn || s.osn.k !== k) s.osn = { k: k }; if (!s.osn.t) { s.osn.t = Date.now(); while ((s.osh || []).some(function (x) { return x.t === s.osn.t; })) s.osn.t++; } if (n) s.osn.n = cut(n); note = null; };
     O.now = function (s) { return !!(s.osn && s.osn.on); };
     O.tap = function (s) { if (!s.osn) return false; if (s.osn.on) delete s.osn.on; else s.osn.on = 1; return O.now(s); };
     O.done = function (s) { delete s.osn; note = null; };
@@ -109,7 +110,18 @@
     O.list = function (s, day) { return (s.osh || []).map(function (e, i) { return { i: i, t: e.t, k: e.k, n: e.n || e.k, s: e.s, r: e.r, on: !!e.os, d: e.d, q: e.q }; }).filter(function (e) { return e.d === day && !e.q; }).slice(-SHOW).reverse(); };
     // t＝控えの時こく（番号は、新しい問題が入ると ずれるため）
     O.mark = function (s, t, on) { return mark(s, (s.osh || []).filter(function (e) { return e.t === t; })[0], on); };
+    // ---- 親のリモコン（rimocon.js）----
+    // 見せる物：いまの問題と、直前の SHOW 問。[番号, 言葉, 秒, 1＝印 ＋ 2＝1回目で正解 ＋ 4＝いまの問題]
+    O.board = function (s, day) { var l = O.list(s, day).map(function (e) { return [e.t, cut(e.n), Math.min(9999, e.s || 0), (e.on ? 1 : 0) + (e.r ? 2 : 0)]; }), n = s.osn; if (n && n.t) l.unshift([n.t, n.n || '', 0, 4 + (n.on ? 1 : 0)]); return l; };
+    // 届いた印を当てる。m＝{ 番号: 押した時こく（外す時は、マイナス） }。同じ物が何度届いても1回だけ（s.osr に残す）。後から iPad で直した分は、そのまま残る。当てた数を返す
+    O.far = function (s, m) {
+      var was = s.osr || {}, now = {}, c = 0; Object.keys(m || {}).forEach(function (k) {
+        var v = m[k], t = +k, e; if (was[k] === v) { now[k] = v; return; } e = (s.osh || []).filter(function (x) { return x.t === t; })[0];
+        if (e) mark(s, e, v > 0); else if (s.osn && s.osn.t === t) { if (v > 0) s.osn.on = 1; else delete s.osn.on; } else return; now[k] = v; c++;
+      }); if (c) s.osr = now; return c;
+    };
     return O;
   }
+  function cut(n) { return String(n).replace(/[<>&"'\n]/g, ' ').trim().slice(0, 24); }
   var X = { make: make, units: units, key: function (r, k) { return k && !(r && (r.k != null || r.list)) ? String(k) : keyOf(r); }, SHOW: SHOW, KEEP: KEEP }; if (typeof module !== 'undefined') module.exports = X; else root.Oshi = X;
 })(typeof window === 'undefined' ? globalThis : window);

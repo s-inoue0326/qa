@@ -142,12 +142,17 @@
   function state() { if (PIPE) return view(G, Date.now()).stop ? 'stop' : 'o'; return night() ? (Yoru.why && Yoru.why() === 'waku' ? 'waku' : 'yoru') : box ? 'end' : root.Ochi && Ochi.on() ? 'stop' : O.place(); }
   function report() { next = 0; setTimeout(ask, 50); }
   // 音・しせい・時刻の設定の印。「おしまい」のまま これが変わった合図は、終わりの時刻を引きつぐ。変わっていない「おしまい」は、もう一度押した物なので、新しく数える
-  function aux() { return JSON.stringify([G.vol, G.volAt, G.yAt, G.shiAt, G.waku]); }
+  function aux() { return JSON.stringify([G.vol, G.volAt, G.yAt, G.shiAt, G.waku, G.os]); }
+  // 「教えた」の印（oshi.js）。os＝問題の一覧（変わった時と、1時間ごとに送る）、taught＝親が付けた印を当てる。ここで失敗しても、止める合図は止めない
+  var osW = '', osT = 0;
+  function list() { try { var l = O.os ? O.os() : null; return l ? JSON.stringify(l) : ''; } catch (e) { console.error(e); return ''; } }
+  function taught() { try { return !!(G.os && O.mark && O.mark(G.os)); } catch (e) { console.error(e); return false; } }
   async function ask() {
     if (busy || D.hidden || !H || Date.now() < next) return; busy = true; var again = false;
     try {
-      if (!await H.cred()) { next = Date.now() + 5 * MIN; return; } me = me || await H.me(); var r = await H.call('enSig', [{ dev: me.id, n: G.n || 0, st: state(), b: bell ? 0 : 1 }]); bad = 0;
-      if (r && r.g && r.g.n !== G.n) { var e0 = G.end ? G.at : 0, m0 = aux(); ['stop', 'until', 'from', 'end', 'vol', 'say', 'yend', 'yopen', 'ytoday', 'waku', 'shi', 'shiAt', 'volAt', 'yAt', 'at', 'n'].forEach(function (k) { if (k in r.g) G[k] = r.g[k]; else delete G[k]; }); if (e0 && G.end && aux() !== m0 && G.at >= e0 && G.at - e0 < 10 * MIN && morning(G.at) === morning(e0)) G.at = e0;   /* 「おしまい」の後に音量などを変えても、終わりの時刻は最初に押した時のまま（3分を延ばさない） */ if (G.stop && G.stop === G.skip) G.stop = 0; write(); tick(); again = true; } else if (r && !r.g && r.n !== G.n) { G.n = r.n; write(); }
+      if (!await H.cred()) { next = Date.now() + 5 * MIN; return; } me = me || await H.me(); var w = list(), q = { dev: me.id, n: G.n || 0, st: state(), b: bell ? 0 : 1 }; if (w && (w !== osW || Date.now() - osT > 60 * MIN)) q.os = JSON.parse(w); var r = await H.call('enSig', [q]); bad = 0; if (q.os) { osW = w; osT = Date.now(); }
+      if (r && r.g && r.g.n !== G.n) { var e0 = G.end ? G.at : 0, m0 = aux(); ['stop', 'until', 'from', 'end', 'vol', 'say', 'yend', 'yopen', 'ytoday', 'waku', 'shi', 'shiAt', 'volAt', 'yAt', 'os', 'at', 'n'].forEach(function (k) { if (k in r.g) G[k] = r.g[k]; else delete G[k]; }); if (e0 && G.end && aux() !== m0 && G.at >= e0 && G.at - e0 < 10 * MIN && morning(G.at) === morning(e0)) G.at = e0;   /* 「おしまい」の後に音量などを変えても、終わりの時刻は最初に押した時のまま（3分を延ばさない） */ if (G.stop && G.stop === G.skip) G.stop = 0; write(); tick(); again = true; } else if (r && !r.g && r.n !== G.n) { G.n = r.n; write(); }
+      if (taught()) again = true;
       if (r && r.b && r.b !== bell) ring(r.b); next = again ? 0 : Date.now() + (Date.now() - hand < 2 * MIN || G.until || G.stop || box ? 5000 : 10000);   // 呼び鈴（ntfy.sh）は、つながっていても鳴らない事がある（12-28、送る側が 403 で断られた）。あてにせず、いつも短い間で見に行く
     } catch (e) { bad++; next = Date.now() + (/KEY_NG|使えない操作/.test(e && e.message) ? 10 * MIN : Math.min(60000, 5000 * bad)); } finally { busy = false; } if (again) setTimeout(ask, 30);
   }

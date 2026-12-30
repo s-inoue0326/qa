@@ -48,6 +48,6 @@
         var b = e.target.closest && e.target.closest('.osb'); if (!b) { if (tip && !tip.contains(e.target)) hide(); return; } e.stopPropagation(); e.preventDefault(); var s = live(); if (!s) return draw();
         var on = H.O.tap(s); H.play('tap'); if (on) H.say('いっしょに'); H.save(); draw(); show(b);
       }, true);
-    }, list: list, put: put, PIC: PIC
+    }, list: list, put: put, draw: draw, PIC: PIC
   };
 })(window);
