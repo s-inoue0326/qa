@@ -48,7 +48,7 @@ F.forEach(function (f, j) { for (a = 1; a <= 999; a += a < 40 ? 1 : 17) for (b =
   if (!f[4] && /^(hiku|tasu)$/.test(f[0]) && !/^Aより/.test(f[2])) { if (h) ng('材料なしで式を決めた', x.q); x.zu = a + f[1] + b; h = Z.of(x); ops = 1; }   // はっきり聞いていない文は、材料がある時だけ
   if (/^Aより/.test(f[2])) ops = 1;
   if (ops > 1) { if (h) ng('2通り', x.q + h.zu); continue; } look('文' + j, x, z, h); if (!h) continue; if (/^(chigai|hiku)$/.test(h.zu) && /のこり|のこっ|とった|へった/.test(h.look + h.say)) ng('くらべる問題で引く言い方', x.q + h.say); if (h.zu !== f[0]) ng('型', f[0] + '≠' + h.zu + ' ' + x.q); same('文' + j, h, a, f[1], b);
-  var s = h.show1; if (s.t === 'tape' && (f[1] === '-' ? s.p[0][0] !== b || s.p[1][0] !== z || s.p[1][1].indexOf('？') : s.p[0][0] !== a || s.p[1][0] !== b)) ng('帯', x.q + JSON.stringify(s)); var L2 = s.t === 'mo' || s.t === 'tape2' && s.p[0][2] ? (x.q.match(/\d+/g) || []).map(Number).join() : a + ',' + b; if (s.t === 'tape2' && s.p[0][0] + ',' + s.p[1][0] !== L2) ng('くらべる帯', x.q);
+  var s = h.show1; if (s.t === 'tape' && (f[1] === '-' ? (h.zu === 'nokori' ? s.p.slice().reverse() : s.p).map(function (p) { return p[0]; }).join() !== b + ',' + z || !s.p.some(function (p) { return p[0] === z && p[1].indexOf('？') === 0; }) : s.p[0][0] !== a || s.p[1][0] !== b)) ng('帯', x.q + JSON.stringify(s)); var L2 = s.t === 'mo' || s.t === 'tape2' && s.p[0][2] ? (x.q.match(/\d+/g) || []).map(Number).join() : a + ',' + b; if (s.t === 'tape2' && s.p[0][0] + ',' + s.p[1][0] !== L2) ng('くらべる帯', x.q);
   if (s.t === 'mo' && (s.l.length > 1 ? s.l.map(function (v) { return v.n; }).join() !== L2 || s.l.some(function (v) { return v.x; }) : f[1] !== '-' || s.l[0].n !== a || s.l[0].x !== b)) ng('物の絵の数', x.q + JSON.stringify(s));
 } });
 for (a = 2; a < 400; a += 3) for (b = 2; b < 13; b++) {
