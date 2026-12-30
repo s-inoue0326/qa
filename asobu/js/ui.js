@@ -498,7 +498,7 @@
         var c = [o.k, o.alt].filter(function (t, j, a) { return t && a.indexOf(t) === j; }), cr = Matomete.crop(im, o.b);
         me = P.show(mtBox('この字、よく 読めなかったよ', '<div class="mt-c one"><p>' + KY(pk.q[o.i][0]) + '</p>' + (cr ? '<img class="mt-k" src="' + cr + '" alt="書いた 答え">' : '') + '<p>なんて 書いた？</p><div class="mt-o">' + c.map(function (t, j) { return '<button class="mt-b" data-mt="' + j + '">' + yo(o, t) + '</button>'; }).join('') + '<button class="mt-b s" data-mt="9">ほかの 答え</button></div></div>')); mtSay('この じ、よく よめなかったよ。なんて かいた？'); r = await mtPush(); if (me !== scene) return fin(false); Matomete.kiita(o, r === 9 ? null : c[r]);
       }
-      p.mp = 1; mtRec(p, pk); log('kami', l.length, 'ok' + Matomete.ok(l) + ' mada' + l.filter(function (o) { return o.st === -1; }).length);
+      p.mp = 1; mtRec(p, pk); log('kami', l.length, 'ok' + Matomete.ok(l) + ' mada' + l.filter(function (o) { return o.st === -1; }).length + l.filter(function (o) { return o.st === 0; }).slice(0, 5).map(function (o) { return ' ' + String(o.k || '').slice(0, 14) + '>' + String(o.c).slice(0, 14); }).join(''));   // まちがいに見えた答えは「読んだ字>正しい答え」も残す（読みまちがいを後で調べるため。端末の記録だけ）
     }
     mtRec(p, pk); mtGive(id, l); Yomu.keep(); await save(); if (me !== scene) return fin(false);
     while (Matomete.ato(l).length) {
