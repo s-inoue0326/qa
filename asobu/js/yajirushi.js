@@ -61,13 +61,13 @@
     }
     [0, 1].forEach(function (r) {
       var y = ry(r), Q = L.filter(function (q) { return q.r === r && q.t !== 's'; }), D = {}, T = {}, U = {}, c;
-      Q.forEach(function (q) { if (done(q)) q.w.forEach(function (d, k) { D[q.c + k] = [d, s === q]; }); if (done(q) && q.up) U[q.c + 1] = [q.up, s === q]; if (hiku(q)) q.end ? T[q.c] = T[q.c + 1] = 1 : T[q.c] = 1; });
+      Q.forEach(function (q) { if (done(q)) q.w.forEach(function (d, k) { D[q.c + k] = [d, s === q]; }); if (done(q) && q.up) U[q.c + 1] = [q.up, s === q]; if (hiku(q)) q.w.forEach(function (d, k) { T[q.c + k] = 1; }); });
       for (c = 0; c < 4; c++) { var used = c >= r && c < r + 3; o += T[c] ? box(c, y, '#fff6cc', col, 'yjr-hi', 5) : D[c] ? box(c, y, USU[r], IRO[r]) : box(c, y, '#fbf8ef', used ? '#d6caa8' : '#ece4cd'); if (D[c]) o += tx(D[c][0], at(c), y + C / 2 + 2, 42, IRO[r], D[c][1] ? 'yjr-in' : ''); if (r && !c && (tasu || s.r)) o += tx(0, at(0), y + C / 2 + 2, 34, '#aaa2b6'); }
       if (hot && s.r === r) Object.keys(U).forEach(function (c) { o += aka(U[c][0], +c, y, s.t === 'u' && s.r === r && !did, U[c][1]); });   // くり上がりは、その段を書いている間だけ見せる（ほかの段・たし算の赤と まざらないように）
       if (hot && s.r === r && hiku(s)) o += koko(y + C / 2, col);
     });
     o += '<path d="M' + LX + ' ' + l2 + 'H' + (w - 6) + '" stroke="#2b2340" stroke-width="5" stroke-linecap="round"/>';
-    var W = {}, V = {}, G = {}; L.forEach(function (q) { if (q.t !== 's') return; if (done(q)) { q.w.forEach(function (d, k) { W[q.c + k] = [d, s === q]; }); if (q.up) V[q.c + 1] = [q.up, s === q]; } if (hiku(q)) { G[q.c] = 1; if (q.end) G[q.c + 1] = 1; } });
+    var W = {}, V = {}, G = {}; L.forEach(function (q) { if (q.t !== 's') return; if (done(q)) { q.w.forEach(function (d, k) { W[q.c + k] = [d, s === q]; }); if (q.up) V[q.c + 1] = [q.up, s === q]; } if (hiku(q)) q.w.forEach(function (d, k) { G[q.c + k] = 1; }); });
     for (var i = 0; i < cols; i++) { o += G[i] ? box(i, yans, '#fff6cc', '#d9480f', 'yjr-hi', 5) : box(i, yans, '#fff8dc', '#d98a00', '', 3); if (W[i]) o += tx(W[i][0], at(i), yans + C / 2 + 2, 44, '#2b2340', W[i][1] ? 'yjr-in' : ''); if (V[i]) o += aka(V[i][0], i, yans, false, V[i][1]); }
     o += s && tasu && !did ? koko(yans + C / 2, '#d9480f') : tx('答え', LX / 2 - 4, yans + C / 2, 24, '#8a5200');
     return '<svg viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="筆算">' + o + '</svg>';
@@ -75,7 +75,7 @@
   }
   function open(o) {
     return new Promise(function (fin) {
-      var a = o.a, b = o.b, L = steps(a, b), id = a + 'x' + b, R = KEEP[id] || (KEEP[id] = { n: 0, did: false, m: 0 }), v = '', ms = 0, lost = o.lost, t1 = 0, d = document.createElement('div'), KY = E.KY, said = '';
+      var a = o.a, b = o.b, L = steps(a, b), id = a + 'x' + b, R = KEEP[id] && !(o.lost && KEEP[id].n >= L.length) ? KEEP[id] : (KEEP[id] = { n: 0, did: false, m: 0 }), v = '', ms = 0, lost = o.lost, t1 = 0, d = document.createElement('div'), KY = E.KY, said = '';
       if (!css) { css = document.createElement('style'); css.textContent = CSS; document.head.appendChild(css); }
       d.className = 'ov mid yjr novb' + (E.still() ? ' still' : ''); document.body.appendChild(d);
       function koe(t) { if (t !== said) E.say(t); said = t; }
@@ -102,5 +102,6 @@
       draw();
     });
   }
-  root.Yajirushi = { start: function (e) { E = e; }, open: open, can: can, of: of, steps: steps, now: null };
+  // つぎの問題が出るたびに呼ぶ（ui.js の start）。前の回の続き・終わった形を残さない（残すと、同じ問題がまた出た時に答えが見える。Astra3 2026-12-30）
+  root.Yajirushi = { start: function (e) { E = e; }, reset: function () { KEEP = {}; }, open: open, can: can, of: of, steps: steps, now: null };
 })(typeof window === 'undefined' ? globalThis : window);

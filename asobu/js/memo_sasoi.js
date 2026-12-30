@@ -80,9 +80,11 @@
   // どちらの形でも ますの大きさと場所は同じなので、書いた後に切りかえても 字がずれない。段が全部入らない せまい紙では、足りない ますを出さずに白い紙のまま（null）
   function grid(w, h, tl, p, n, k, res) {   // res＝下に空けておく高さ（「答えは 数字の ボタンで」の1行）
     n = n || tiers(p); var two = p.op === '×' && Math.min(p.a, p.b) > 9, dan = two ? k === 2 ? len(p.b) : len(p.a) * len(p.b) : 0, big = two ? len(p.a) * len(p.b) : 0, ub = two ? .1 : .02 + .58 * n, cols = two ? len(p.a) + len(p.b) : Math.max(len(p.a), len(p.b)) + 1, rows = 3 + big + ub + (two ? .12 : 0), lo = h < 300, bw = 272, bh = 74, zs = tl === 'zs', low = two ? (zs ? (res ? 23 : 27) : res ? 26 : 30) : res ? 28 : 34;   // tl：true＝道具が左上、false＝右下、'zs'＝小さいスマホ（memo.js の size が決める。道具は紙の上の外で、h は その下だけの高さ）
-    var fit = function (cap) { var l = zs ? [[6, 5, w - 6, h - 5]] : tl ? [[bw, 6, w - (lo ? 236 : 62), h - 6 - cap], lo ? [6, bh, w - 6, h - 62] : [6, bh, w - 62, h - 6 - cap]] : [[6, 6 + cap, w - bw, h - 6], lo ? [6, 62, w - 6, h - bh] : [6, 6 + cap, w - 62, h - bh]]; return l.map(function (r) { return { r: r, c: Math.min(110, (r[2] - r[0]) / cols, (r[3] - r[1] - (res || 0)) / rows) }; }).sort(function (x, y) { return y.c - x.c; })[0]; };
+    var fit = function (cap) { var l = zs ? [[6, 5, w - 6, h - 5]] : tl ? [[bw, 6, w - (lo ? 236 : 62), h - 6 - cap], lo ? [6, bh, w - 6, h - 62] : [6, bh, w - 62, h - 6 - cap]] : [[6, 6 + cap, w - bw, h - 6], lo ? [6, 62, w - 6, h - bh] : [6, 6 + cap, w - 62, h - bh]]; return l.map(function (r) { var g = { r: r, c: Math.min(110, (r[2] - r[0]) / cols, (r[3] - r[1] - (res || 0)) / rows) }; naka(g); g.t = g.c * (1 - Math.min(.4, Math.abs(g.x + Math.floor(g.c) * cols / 2 - w / 2) / w * 2.5)); return g; }).sort(function (x, y) { return y.t - x.t; })[0]; };
+    // 筆算は紙の左右の真ん中へ（本人 2026-12-30「左が近すぎて解きにくい。紙の中心に」）。道具に当たる時だけ、当たらない所までよける。真ん中から遠くなる置き方は、ますが少し大きくても選ばない（上の t）
+    function naka(g) { var r = g.r, c = Math.floor(g.c), W = c * cols, H = c * rows + (res || 0), y = Math.round((r[1] + r[3] - H) / 2), a = r[0], b = r[2]; if (!zs && !lo) { a = tl && y < bh ? bw : 6; b = !tl && y + H > h - bh ? w - bw : w - 62; } g.x = Math.round(Math.max(a, Math.min(b - W, (w - W) / 2))); g.y = y; }
     var g = fit(lo ? 0 : 56); if (two && g.c < 48) g = fit(0); if (g.c < low) { if (two && k === 2 && big > dan) { big = dan; rows = 3.22 + big; g = fit(0); } if (g.c < low) return n > 1 && !two ? grid(w, h, tl, p, 1, k, res) : null; }   // 段が多い時は、言葉の場所（cap）も ますに使う
-    var c = Math.floor(g.c), r = g.r, x = Math.round((r[0] + r[2] - c * cols) / 2), y = Math.round((r[1] + r[3] - (res || 0) - c * rows) / 2), Y = { up: y, a: y + c * ub, b: y + c * (ub + 1), line: y + c * (ub + 2) }; Y.ans = Y.line + (two ? c * (dan + .12) : 0); return { c: c, n: n, k: k === 2 ? 2 : 1, dan: dan, both: big > len(p.b), cols: cols, two: two, x: x, y: y, Y: Y, h: two ? Y.ans + c - y : c * rows, at: function (i) { return x + c * (cols - 1 - i); } };
+    naka(g); var c = Math.floor(g.c), x = g.x, y = g.y, Y = { up: y, a: y + c * ub, b: y + c * (ub + 1), line: y + c * (ub + 2) }; Y.ans = Y.line + (two ? c * (dan + .12) : 0); return { c: c, n: n, k: k === 2 ? 2 : 1, dan: dan, both: big > len(p.b), cols: cols, two: two, x: x, y: y, Y: Y, h: two ? Y.ans + c - y : c * rows, at: function (i) { return x + c * (cols - 1 - i); } };
   }
   // 一言が入る形をえらぶ。そのままで入らなければ、ますを少し小さくして、下に1行あける（段の数を かえても ますが動かないように、いつも4段の方で決める）
   function yohaku(w, h, G) { var f = Math.min(18, Math.max(13, G.c * .24)); return G.y + G.h + f * 1.3 <= h || G.x > 145; }
@@ -92,6 +94,7 @@
 
   // ---- 画面 ----
   var NS = 'http://www.w3.org/2000/svg', CSS = '.mm .kt text{font-weight:800;text-anchor:middle;fill:#7f8fb8;font-family:inherit}.mm .kt rect{fill:rgba(255,255,255,.75);stroke:#a9bbdc;stroke-width:2;stroke-dasharray:5 5;rx:8}.mm .kt .up{stroke-dasharray:3 4}.mm .kt .cy{fill:#ffe3bf;stroke:#e8901a}.mm .kt .bdn{fill:#2b2440}.mm .kt line{stroke:#5b6a94;stroke-width:4;stroke-linecap:round}.mm .kt.ex text{fill:#5b6a94}.mm .kt .ko{fill:#fff3c4;stroke:#d98a00;stroke-width:3;stroke-dasharray:none}.mm .kt .kot{fill:#9a5b00}.mm .kt line.sum{stroke-width:7}.mm .kt.ex .tag{fill:#d9480f}.mm .kt.ex .bg{fill:#fff3dc;stroke:#f59f00;stroke-width:3;stroke-dasharray:none}.mm .kt polyline{fill:none;stroke:#d9480f;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}.mm.see .kt,.mm.see .sasc{display:none}.mm .kt .here{fill:#fff0b8;stroke:#ff8a1f;stroke-width:4;stroke-dasharray:none;animation:sash .7s ease-in-out infinite alternate}@keyframes sash{to{fill:#ffd84d}}.mm .kt .pt{animation:sasf .7s ease-in-out infinite alternate}@keyframes sasf{to{transform:translateY(8px)}}'
+    + '.mm .sasu{display:none;position:absolute;right:68px;top:8px;padding:3px 14px;border-radius:12px;background:#fff;border:3px solid #5b6a94;color:#2b2440;font-weight:900;font-size:28px;line-height:1.25;white-space:nowrap;pointer-events:none;z-index:2}.mm.op .sasu.on{display:block}.mm.zl .sasu{top:66px;right:8px;font-size:22px}.mm.zs .sasu{top:4px}'
     + '.mm .sasc{position:absolute;left:10px;right:66px;bottom:4px;text-align:center;font-weight:800;font-size:20px;line-height:1.25;color:#2b2440;pointer-events:none}.mm:not(.tl) .sasc{bottom:auto;top:4px}.mm.zl .sasc,.mm:not(.op) .sasc{display:none}.mm.zl.op.eka .sasc{display:block;bottom:auto;left:10px;right:10px;top:68px;font-size:18px}@media(max-height:480px) and (orientation:landscape){.mm.zl.op.eka .sasc{left:264px;right:176px;top:10px;font-size:17px}}.mm.op .sasc.sasc.wa{display:block;background:#fff3c4;border:3px solid #d98a00;border-radius:12px;padding:5px 8px 3px;z-index:3}.mm.zl.op .sasc.sasc.wa{bottom:auto;top:4px;left:8px;right:8px}.mm .sasc rt{font-size:10px}'
     + '.mm.sas:not(.op) [data-m=p]{background:#ffd84d;animation:sasg 1.1s ease-in-out infinite alternate}@keyframes sasg{from{box-shadow:0 3px 0 rgba(0,0,0,.4),0 0 0 0 rgba(255,216,77,.9)}to{box-shadow:0 3px 0 rgba(0,0,0,.4),0 0 0 12px rgba(255,216,77,.35)}}.mm .sayb{display:none;order:-1;align-self:center;font-size:40px;line-height:1;pointer-events:none;animation:sasy .7s ease-in-out infinite alternate}.mm.sas:not(.op) .sayb{display:block}@keyframes sasy{from{transform:translateX(0)}to{transform:translateX(var(--sx))}}.mm.mbar .sayb{position:absolute;left:50%;bottom:100%;margin-left:-20px;animation-name:sasu}@keyframes sasu{from{transform:none}to{transform:translateY(-8px)}}.mm.sst [data-m=p],.mm.sst .sayb,.mm.sst .kt *{animation:none!important}';
   // 数字の書き方（たて1・よこ0.62の箱）。s＝かどのある線
@@ -101,13 +104,13 @@
   function strokes(t, x, y, h) { var l = String(t).split(''), w = h * .62, g = h * .16, x0 = x - (l.length * w + (l.length - 1) * g) / 2, o = []; l.forEach(function (c, i) { D[c].forEach(function (s) { o.push(curve(s).map(function (p) { return [x0 + i * (w + g) + p[0] * h, y + p[1] * h]; })); }); }); return o; }
 
   // H＝ui.js とのつなぎ、cur＝いまの問題、run＝手本の番号（変わったら止まる）、seen＝もう誘った問題（ポーズや解き直しの後に、手本や紙を出し直さない）
-  var H = null, B = null, E = null, kt = null, cap = null, cur = null, run = 0, auto = false, shape = '', seen = {}, again = {};   // again＝はじめの答えが外れて、これからメモを開く問題
+  var fuda = null, H = null, B = null, E = null, kt = null, cap = null, cur = null, run = 0, auto = false, shape = '', seen = {}, again = {};   // again＝はじめの答えが外れて、これからメモを開く問題
  
   function mk(t, a, p) { var e = document.createElementNS(NS, t); Object.keys(a).forEach(function (k) { e.setAttribute(k, a[k]); }); (p || kt).appendChild(e); return e; }
   function word(t, x, y, z, c) { var e = mk('text', { x: x, y: y + z * .36, 'font-size': z }); if (c) e.setAttribute('class', c); e.textContent = t; return e; }
   function dress(el) {
     if (E === el) return; E = el; var c = document.createElement('style'), f = document.createElement('span'), P = el.querySelector('.mp'); c.textContent = CSS; document.head.appendChild(c); kt = document.createElementNS(NS, 'g'); kt.setAttribute('class', 'kt'); P.querySelector('svg').prepend(kt);
-    cap = document.createElement('div'); cap.className = 'sasc'; P.appendChild(cap); f.className = 'sayb'; f.setAttribute('aria-hidden', 'true'); el.querySelector('.mb').appendChild(f);
+    cap = document.createElement('div'); cap.className = 'sasc'; P.appendChild(cap); fuda = document.createElement('div'); fuda.className = 'sasu'; P.appendChild(fuda); f.className = 'sayb'; f.setAttribute('aria-hidden', 'true'); el.querySelector('.mb').appendChild(f);
     P.addEventListener('pointerdown', function (e) { stop(); here(false); point(e); }, true);   // 書き始めたら、手本も「ここから」も そこで終わる
   }
   // wa＝ことわるわけ。せまい紙でも、かならず見せる
@@ -165,8 +168,10 @@
     if (kata() === 1 && cur.M.l.some(function (l) { var y = l.map(function (q) { return q[1]; }); return Math.max.apply(null, y) > low; })) { c.ask = true; me = ++run; tell('下《した》の だんの 字《じ》を けすと、かえられるよ。', true); setTimeout(function () { if (me === run && c.ask) { c.ask = false; tell(''); } }, 3500); return; }
     if (kata() === 2) delete H.s().mdan; else H.s().mdan = 2; H.save(); shape = ''; paint();
   }
+  // 紙が下へずれて、上の数が見えない時：式を小さな札で上に出しておく（本人の写真 2026-12-30。13×46 の「13」が切れていた）
+  function ue(v) { if (!fuda) return; var G = cur && !cur.demo && cur.G, on = !!G && (v.y > G.Y.a + G.c * .2 || v.x > G.x + G.c); fuda.classList.toggle('on', on); if (on) fuda.textContent = cur.p.a + ' ' + cur.p.op + ' ' + cur.p.b; }
   function paint() {                             // いまの問題のマス
-    if (!cur || cur.demo) return; var z = size(), p = cur.p, k = p && E.classList.contains('op') && z ? [cur.k, cur.st, z.w, z.h, z.tl, kata()].join() : 'no'; if (k === shape) return; shape = k; kt.textContent = ''; cur.G = null;
+    if (!cur || cur.demo) return; var z = size(), p = cur.p, k = p && E.classList.contains('op') && z ? [cur.k, cur.st, z.w, z.h, z.tl, kata()].join() : 'no'; if (k === shape) return; shape = k; kt.textContent = ''; cur.G = null; if (fuda) fuda.classList.remove('on');
     if (k !== 'no' && cur.st < 2 && '＋−×'.indexOf(p.op) >= 0) { cur.G = cells(p, cur.st === 0); note(cur.G); if (!cur.st && !cur.M.l.length) here(true); }
     if (Memo.dan) Memo.dan(cur.G && cur.G.two && cur.G.both ? cur.G.k : 0); if (Memo.tasuke) Memo.tasuke(!!(root.Yajirushi && Yajirushi.now) && cur.M.k.indexOf(Yajirushi.now.k) >= 0);
     if (cur.M.l.length && Memo.tint) Memo.tint();
@@ -208,5 +213,5 @@
     if (!cur || !E || cur.demo) return; var c = cur, me = ++run, n = 0; if (!c.M.o) { auto = true; Memo.open(true); } c.ask = true; tell(t);
     (function go() { if (me !== run) return; if (Memo.busy() && n++ < 40) return void setTimeout(go, 200); if (root.Yomi && Yomi.ok() && H.sound()) Yomi.say(t.replace(/[一-龥]+《([^》]+)》/g, '$1')); })(); setTimeout(function () { if (me === run && c.ask) { c.ask = false; tell(''); } }, 6000);
   }
-  root.Sasoi = { start: function (h) { H = h; if (root.MemoYubi) MemoYubi.start(h); h.box = function (op) { return box(h.s(), op); }; }, look: look, tap: tap, done: done, sasou: sasou, lit: lit, ups: ups, norm: norm, red: red, kae: kae, get now() { return cur; } };
+  root.Sasoi = { start: function (h) { H = h; if (root.MemoYubi) MemoYubi.start(h); h.box = function (op) { return box(h.s(), op); }; }, look: look, tap: tap, done: done, sasou: sasou, lit: lit, ups: ups, norm: norm, red: red, kae: kae, ue: ue, get now() { return cur; } };
 })(typeof window === 'undefined' ? globalThis : window);
