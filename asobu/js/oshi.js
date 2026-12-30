@@ -8,8 +8,8 @@
 //   控え { k 問題, t 時こく, d 日, n 一覧に出す言葉, s 秒, r 1回目に合ったか, q: 1＝途中でやめた, os: 1＝印, ids: くわしい記録の鍵, ch: { 欄: [前, 後, 解いた時の前, 解いた時の後] }（あとの2つは、ちがう時だけ）, x: { 欄: 数え直しに使う物 }, nk: 復習の名前, dd: 日ごとの数に足した分 }
 (function (root) {
   'use strict';
-  // KEEP＝控えの数、SHOW＝一覧に出す数、FAR＝リモコンの印が遅れて届いた物を出しておく所まで。KEEP を FAR より4問多くして、「外す」が届くまでに子が解き進んでも、控えから こぼれないようにする
-  var KEEP = 12, SHOW = 5, FAR = 8, SEP = '\t';
+  // KEEP＝控えの数、SHOW＝一覧に出す数。印を付けた事のある問題（mk）は、その日の間ずっと控えと一覧に残す（いつでも外せるように）。計算し直すのに間の問題も要るので、そこから後ろは全部残す。多くても MAX 問
+  var KEEP = 12, SHOW = 5, MAX = 40, SEP = '\t';
   // 1つずつ見る欄。[道, その下を何段 分けるか]。ボスの扉（small.last）・今日の分（ow）・復習の並び（nao.q）は、わざと見ない
   var MAP = [[['hero', 'st'], 1], [['hero', 'kan'], 1], [['hero', 'kana'], 1], [['hero', 'miss'], 0], [['sub'], 1], [['subSt'], 1], [['nao', 'l'], 1], [['got'], 1], [['best'], 1]];
   var LV = ['now', 'up', 'bad', 'run', 'adv', 'fd', 'hot'];   // 算数の段は、7つで1組（1つだけ戻すと合わなくなる）
@@ -82,8 +82,9 @@
       e = { k: k, t: t, d: day, n: my && my.n || '', s: Math.round(my && my.s || r.sec || 0), r: (r.right != null ? r.right : r.ok != null ? r.ok : r.g !== 'miss') ? 1 : 0, ids: (my && my.ids || []).filter(function (i) { return !L.some(function (x) { return x.ids.indexOf(i) >= 0; }); }), ch: diff(cur.u, units(s, k)), dd: {} };
       if (r.cnt) e.cnt = 1; if (r.mita) e.mi = 1; Object.keys(chain).forEach(function (u) { e.ch[u] = [chain[u].a, chain[u].z]; (e.x = e.x || {})[u] = chain[u].x; });
       if (!r.small && !r.probe && !r.same && r.sub !== 'pk' && r.sub !== 'q3' && r.step != null) { var nu = ['nao', 'l', (r.sub || 'ma') + '|' + r.step + '|' + r.k].join(SEP), nv = get(s, nu), nl = s.nao && s.nao.l || {}, full = Object.keys(e.ch).some(function (u) { return u !== nu && !u.indexOf('nao' + SEP) && e.ch[u][1] === null; }); if (!e.ch[nu]) e.ch[nu] = [nv, nv]; if (e.ch[nu][0] !== null || !full && Object.keys(nl).length < 40) e.nk = nu; }   // 印を付けた時、次の日の出し直しに入れるため（いっぱいなら入れない）
-      if (r.quit) e.q = 1; Object.keys(c).forEach(function (x) { if (c[x] > c0[x]) e.dd[x] = c[x] - c0[x]; }); s.osh = L.concat(e).slice(-KEEP); if (n && n.k === k) delete s.osn; if (hit) mark(s, e, true);
+      if (r.quit) e.q = 1; Object.keys(c).forEach(function (x) { if (c[x] > c0[x]) e.dd[x] = c[x] - c0[x]; }); s.osh = trim(L.concat(e)); if (n && n.k === k) delete s.osn; if (hit) mark(s, e, true);
     }
+    function trim(L) { var i = L.map(function (x) { return x.mk; }).indexOf(1), n = Math.max(0, L.length - KEEP); return L.slice(Math.max(L.length - MAX, i < 0 ? n : Math.min(i, n))); }
     // 印の付いた1問の後の値：前の値 t のまま。ただし「出た」ことだけは残し、次の日にもう一度出す
     function taught(e, u, t, z0) {
       var n = no(e.d), p = u.split(SEP), v = JSON.parse(t), x = JSON.parse(z0);
@@ -93,7 +94,7 @@
       if (u === e.nk) { v = v || { i: 0, w: 0 }; v.d = n + 1; return str(v); } return t;
     }
     function mark(s, e, on) {
-      if (!e || !!e.os === !!on) return false; var g = on ? -1 : 1, D; if (on) e.os = 1; else delete e.os; Object.keys(e.ch).forEach(function (u) { replay(s, e, u); });
+      if (!e || !!e.os === !!on) return false; var g = on ? -1 : 1, D; if (on) e.os = e.mk = 1; else delete e.os; Object.keys(e.ch).forEach(function (u) { replay(s, e, u); });
       D = s.quiz && s.quiz.days && s.quiz.days[e.d]; if (s.quiz) { if (e.dd.all) s.quiz.ok = Math.max(0, s.quiz.ok + g * e.dd.all); if (e.dd.n) s.quiz.os = Math.max(0, (s.quiz.os || 0) - g); }
       if (D) { BACK.forEach(function (k) { if (e.dd[k] && D[k] != null) D[k] = Math.max(0, D[k] + g * e.dd[k]); }); if (e.dd.n || e.dd.sn) up(D, 'os', -g); if (e.dd.n) up(D, 'osn', -g); if (e.dd.kn) up(D, 'osk', -g); }
       if (O.on) O.on(e, !!on); return true;
@@ -108,7 +109,7 @@
     O.done = function (s) { delete s.osn; note = null; };
     // くわしい記録（kiroku.js）の鍵と、一覧に出す言葉。ks＝どの問題か（ちがう問題の結果には、使わない）
     O.note = function (e, ks, n, sec) { if (!e || !e.id) return; ks = [].concat(ks).map(String); if (!note || !ks.some(function (k) { return note.k.indexOf(k) >= 0; })) note = { k: ks, ids: [] }; if (note.ids.indexOf(e.id) < 0) note.ids.push(e.id); if (n) note.n = n; if (sec) note.s = sec; };
-    O.list = function (s, day) { return (s.osh || []).map(function (e, i) { return { i: i, t: e.t, k: e.k, n: e.n || e.k, s: e.s, r: e.r, on: !!e.os, d: e.d, q: e.q, far: e.far }; }).filter(function (e) { return e.d === day && !e.q; }).reverse().filter(function (e, i) { e.b = i + 1; return i < SHOW || e.far && i < FAR; }); };   // b＝何問前か。far＝リモコンの印が届いた時に、もう SHOW 問より前だった物（外せるように、出しておく）
+    O.list = function (s, day) { return (s.osh || []).map(function (e, i) { return { i: i, t: e.t, k: e.k, n: e.n || e.k, s: e.s, r: e.r, on: !!e.os, d: e.d, q: e.q, mk: e.mk }; }).filter(function (e) { return e.d === day && !e.q; }).reverse().filter(function (e, i) { e.b = i + 1; return i < SHOW || e.mk; }); };   // b＝何問前か。mk＝印を付けた事がある物（外せるように、出しておく）
     // t＝控えの時こく（番号は、新しい問題が入ると ずれるため）
     O.mark = function (s, t, on) { return mark(s, (s.osh || []).filter(function (e) { return e.t === t; })[0], on); };
     // ---- 親のリモコン（rimocon.js）----
@@ -118,11 +119,11 @@
     O.far = function (s, m) {
       var was = s.osr || {}, now = {}, c = 0; Object.keys(m || {}).forEach(function (k) {
         var v = m[k], t = +k, e; if (was[k] === v) { now[k] = v; return; } e = (s.osh || []).filter(function (x) { return x.t === t; })[0];
-        if (e) { mark(s, e, v > 0); if ((s.osh || []).filter(function (x) { return !x.q && x.d === e.d; }).slice(-SHOW).indexOf(e) < 0) e.far = 1; } else if (s.osn && s.osn.t === t) { if (v > 0) s.osn.on = 1; else delete s.osn.on; } else return; now[k] = v; c++;
+        if (e) { mark(s, e, v > 0); } else if (s.osn && s.osn.t === t) { if (v > 0) s.osn.on = 1; else delete s.osn.on; } else return; now[k] = v; c++;
       }); if (c) s.osr = now; return c;
     };
     return O;
   }
   function cut(n) { n = Array.from(String(n).replace(/[<>&"'\n]/g, ' ').trim()); while (n.join('').length > 24) n = n.slice(0, n[n.length - 1] === '…' ? -2 : -1).concat('…'); return n.join(''); }   // 絵文字の途中で切らない
-  var X = { make: make, units: units, key: function (r, k) { return k && !(r && (r.k != null || r.list)) ? String(k) : keyOf(r); }, SHOW: SHOW, KEEP: KEEP }; if (typeof module !== 'undefined') module.exports = X; else root.Oshi = X;
+  var X = { make: make, units: units, key: function (r, k) { return k && !(r && (r.k != null || r.list)) ? String(k) : keyOf(r); }, SHOW: SHOW, KEEP: KEEP, MAX: MAX }; if (typeof module !== 'undefined') module.exports = X; else root.Oshi = X;
 })(typeof window === 'undefined' ? globalThis : window);
