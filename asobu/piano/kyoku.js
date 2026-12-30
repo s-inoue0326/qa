@@ -7,10 +7,11 @@
   // この端末だけに届いた曲（js/fukugen.js が受け取り、localStorage の kids_kyoku に置く。公開の場所には無い）。形が少しでも違う曲は使わない
   // ts＝1小節の拍、up＝弾く鍵盤の左はし（60か72）、n＝[高さ, 長さ, 後ろの休みの拍]、part＝[名前, はじめの音, 終わりの次の音]、l＝左手の伴奏［はじめの拍, [高さ…], 長さ］
   function num(v, a, b) { return typeof v === 'number' && v >= a && v <= b; }
+  function whole(v, a, b) { return num(v, a, b) && v % 1 === 0; }
   function good(k) {
     if (!k || !/^[a-z][a-z0-9]{0,9}$/.test(k.id) || typeof k.name !== 'string' || !k.name || k.name.length > 14 || /[<>&"']/.test(k.name) || !num(k.bpm, 40, 160) || k.ts !== 3 && k.ts !== 4 || k.up !== 60 && k.up !== 72 || !Array.isArray(k.n) || k.n.length < 2 || k.n.length > 120 || !Array.isArray(k.part) || !k.part.length || k.part.length > 8 || !Array.isArray(k.l) || k.l.length > 160) return false;
-    var at = 0, bar = k.n.every(function (n) { if (!Array.isArray(n) || !num(n[0], k.up, k.up + 12) || [1, 3, 6, 8, 10].indexOf(n[0] % 12) >= 0 || !(n[1] % 1 === 0 && num(n[1], 1, 4)) || !((n[2] || 0) % 1 === 0 && num(n[2] || 0, 0, 12))) return false; var y = at % k.ts + n[1] <= k.ts; at += n[1] + (n[2] || 0); return y; });   // 音が小節をまたがない・白い鍵盤だけ
-    return bar && at % k.ts === 0 && k.part.every(function (q) { return Array.isArray(q) && typeof q[0] === 'string' && q[0].length < 12 && !/[<>&"']/.test(q[0]) && q[1] % 1 === 0 && q[2] % 1 === 0 && q[1] >= 0 && q[2] > q[1] && q[2] <= k.n.length && start(k, q[1]) % k.ts === 0 && start(k, q[2]) % k.ts === 0; }) && k.l.every(function (h) { return Array.isArray(h) && num(h[0], 0, at) && Array.isArray(h[1]) && h[1].length > 0 && h[1].length < 5 && h[1].every(function (m) { return num(m, 36, 84); }) && num(h[2], 0.5, 8); });
+    var at = 0, bar = k.n.every(function (n) { if (!Array.isArray(n) || !whole(n[0], k.up, k.up + 12) || [1, 3, 6, 8, 10].indexOf(n[0] % 12) >= 0 || !whole(n[1], 1, 4) || !whole(n[2] || 0, 0, 12)) return false; var y = at % k.ts + n[1] <= k.ts; at += n[1] + (n[2] || 0); return y; });   // 音が小節をまたがない・白い鍵盤だけ
+    return bar && at % k.ts === 0 && k.part.every(function (q) { return Array.isArray(q) && typeof q[0] === 'string' && q[0].length < 12 && !/[<>&"']/.test(q[0]) && whole(q[1], 0, k.n.length) && whole(q[2], 0, k.n.length) && q[2] > q[1] && start(k, q[1]) % k.ts === 0 && start(k, q[2]) % k.ts === 0; }) && k.l.every(function (h) { return Array.isArray(h) && num(h[0], 0, at) && Array.isArray(h[1]) && h[1].length > 0 && h[1].length < 5 && h[1].every(function (m) { return whole(m, 36, 84); }) && num(h[2], 0.5, 8); });
   }
   function start(k, i) { return k.n.slice(0, i).reduce(function (a, n) { return a + n[1] + (n[2] || 0); }, 0); }   // i番目の音が、はじめから何拍目か
   function read(t) { try { var o = JSON.parse(t); return Array.isArray(o && o.list) ? o.list.slice(0, 12).filter(good) : []; } catch (e) { return []; } }
