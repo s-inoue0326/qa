@@ -23,7 +23,7 @@
     async function lunge(u, d, ms, img) { u.face = img || u.face; await tween(ms, function (p) { var q = Math.sin(p * Math.PI) * 0.42; u.dx = d[0] * q; u.dy = d[1] * q; }); u.dx = u.dy = 0; }
     async function show(ev) {
       var mv = ev.filter(function (e) { return e.t === 'move'; })[0], ws = ev.filter(function (e) { return e.t === 'walk'; }), hit = ev.filter(function (e) { return e.t === 'hit'; })[0], hurt = ev.filter(function (e) { return e.t === 'hurt'; })[0], down = ev.filter(function (e) { return e.t === 'down'; })[0], F = function (e) { return foes[e.foe]; };
-      var fl = ev.filter(function (e) { return e.t === 'flee'; })[0]; if (fl) { var r = F(fl); S.play('dodge'); await tween(320, function (p) { r.a = 1 - p; r.dy = -p * 0.8; }); delete foes[fl.foe]; }
+      var fl = ev.filter(function (e) { return e.t === 'flee'; })[0]; if (fl && F(fl)) { var r = F(fl); S.play('dodge'); await tween(320, function (p) { r.a = 1 - p; r.dy = -p * 0.8; }); delete foes[fl.foe]; }
       if (hit) {
         var v = D.DIR[hit.d]; if (v[0]) me.flip = v[0] < 0; me.act = true; S.play(hurt ? 'hit' : 'dodge'); var f = hurt && F(hurt); await lunge(me, v, fast ? 90 : 150); me.act = false; if (!f) { var em = D.front(st); text(em.x, em.y, 'スカッ', '#cfe6ff'); }
         if (f) { var full = o.foe(f.id).hp, was = f.hp; f.hp = hurt.left; text(f.x, f.y, String(Math.max(1, Math.round((was - f.hp) * full))), hurt.good ? '#ffe14d' : '#fff', hurt.good); fx.push({ spark: true, x: f.x, y: f.y, a: 0 }); await tween(90, function (p) { f.dx = Math.sin(p * 18) * 0.08; }); f.dx = 0; }
@@ -49,18 +49,18 @@
         if (wait) { var w0 = wait; wait = 0; await tween(w0, function () {}); continue; }
         if (o.due && !big && o.due() && await visit()) break;
         var a = next, auto = false; next = null; if (!a && held) a = { t: 'move', d: held }; if (!a && route.length) { a = { t: 'move', d: route.shift() }; auto = true; } if (!a) break;
-        if (a.t === 'hit') aim(); var was = st.d, ev = D.act(st, a); dirty = true;
+        if (a.t === 'hit') aim(); var was = st.d, ev = a.t === 'slip' ? D.slip(st, a.d) : D.act(st, a); dirty = true; if (a.t === 'slip' && ev.length) { S.play('dodge'); if (o.onSlip) o.onSlip(); } else if (!ev.length && auto && route.length && foeIn(st.d)) { ev = D.slip(st, st.d); if (ev.length) S.play('dodge'); }
         if (ev[0] && ev[0].t === 'ask') { held = null; route = []; o.onAsk(ev[0].foe); break; }   // 敵の問題。解いた後、使う側が W.play で続きを見せる
         if (!ev.length) { if (D.DIR[st.d][0]) me.flip = D.DIR[st.d][0] < 0; route = [];
-          // 敵の方へ押している：押し続ける（250ms）か、もう向いている敵へもう1回押すと、攻撃になる。押しても何も起きない、を無くす
-          if (a.t === 'move' && !auto && foeIn(st.d)) { var tap1 = was === st.d && !held; await tween(tap1 ? 1 : 250, function () {}); if (!on) return; if (foeIn(st.d) && (tap1 || held === st.d) && !next) next = { t: 'hit' }; if (next) continue; break; }
+          // 敵の方へ押している：押し続ける（250ms）か、もう向いている敵へもう1回押すと、すりぬけて進む（本人 12-30。前は攻撃＝問題になり、敵が道をふさぐと解くまで進めなかった）。攻撃は A ボタンか、敵をさわる
+          if (a.t === 'move' && !auto && foeIn(st.d)) { var tap1 = was === st.d && !held; await tween(tap1 ? 1 : 250, function () {}); if (!on) return; if (foeIn(st.d) && (tap1 || held === st.d) && !next) next = { t: 'slip', d: st.d }; if (next) continue; break; }
           var dr = D.atDoor(st), bx = box(st.d), key = st.x + ',' + st.y + st.d; if ((dr || bx) && a.t === 'move' && (auto || bump !== key)) { bump = key; held = null; if (bx) o.onBox(); else o.onDoor(dr); } break; }
         bump = ''; if (ev.some(function (e) { return e.t === 'find' || e.t === 'foe'; })) route = []; await show(ev); if (!on) return; o.onTurn(ev); if (st.over) { o.onOver(); break; }
       }
       playing = false; if (on && next && !o.busy()) go();
     }
     // 問題の無い時間が続いた時（o.due）、敵がとなりへ来て1問。歩いている途中なら次の1歩で、手が止まっていれば W.tick から
-    async function visit() { var v = D.visit(st); if (!v) return false; held = null; route = []; next = null; dirty = true; if (v.ev.length) { await show(v.ev); if (!on) return true; o.onTurn(v.ev); } if (D.DIR[st.d][0]) me.flip = D.DIR[st.d][0] < 0; await tween(250, function () {}); if (on) o.onAsk(v.foe); return true; }
+    async function visit() { var v = D.visit(st); if (!v) return false; held = null; route = []; next = null; dirty = true; if (v.ev.length) { await show(v.ev); if (!on) return true; o.onTurn(v.ev); } if (D.DIR[st.d][0]) me.flip = D.DIR[st.d][0] < 0; await tween(250, function () {}); if (on) o.onAsk(v.foe, true); return true; }
     W.tick = function () { if (on && !playing && !big && !o.busy() && o.due && o.due()) go(); };
     function box(d) { return D.boxAt(st, st.x + D.DIR[d][0], st.y + D.DIR[d][1]); }
     // となり（d の向き）の敵。無ければ null
@@ -81,7 +81,7 @@
     W.press = function (d) { if (big) W.map(false); held = d; route = []; bump = ''; go(); }; W.release = function (d) { if (!d || held === d) held = null; }; W.run = function (v) { fast = !!v; };
     W.act = function () { if (o.busy()) return; if (big) return W.map(false); if (!playing) aim(); if (!playing && D.atDoor(st)) return o.onDoor(D.atDoor(st)); if (!playing && box(st.d)) return o.onBox(); next = { t: 'hit' }; route = []; go(); };
     // 使う側が進めた分（問題を解いて敵に当たった・宝箱が開いた）を見せる
-    W.play = async function (ev) { if (playing || !on) return; playing = true; dirty = true; try { await show(ev); } catch (x) { console.error(x); W.floor(); } if (!on) return; o.onTurn(ev); playing = false; if (st.over) o.onOver(); };
+    W.play = async function (ev) { if (playing || !on) return; playing = true; dirty = true; try { await show(ev); } catch (x) { console.error(x); W.floor(); } if (!on) return; o.onTurn(ev); playing = false; if (st.over) o.onOver(); else if (next || held) go(); };   // 動いている間に押した分も、続けて効く
     W.pot = function () { next = { t: 'pot' }; return go(); }; W.idle = function () { return !playing; };
     W.floor = function () { held = null; route = []; next = null; floor(); }; W.redraw = function () { base = o.art.cave(st.map, st.f); dim(); };
     // 大きい地図。もう一度押す・「とじる」・画面のどこをさわっても・歩いても・攻撃しても閉じる（開いたまま遊べなくならないように）
