@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>おなじ かずずつ くばろう（見本）</title>
+<title>かけ算の 文章題（見本）</title>
 <link rel="icon" href="data:,">
 <style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#7a3f52;font:700 18px/1.45 "Hiragino Maru Gothic ProN","Hiragino Sans","BIZ UDPGothic","Noto Sans JP",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation}#b{position:fixed;inset:0}#s{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#fff;text-align:center;padding:20px}#s p{word-break:keep-all;max-width:620px;margin:0}#s button{font:inherit;font-size:26px;min-height:76px;padding:8px 34px;border:3px solid #7a3600;border-radius:14px;background:#ff8a1f;color:#fff;text-shadow:0 2px 0 #7a3600;box-shadow:0 4px 0 #000}#s button.w{background:#fff8e6;color:#2b2340;text-shadow:none;font-size:19px;min-height:54px}</style>
 </head>
@@ -12,16 +12,16 @@
 <div id="s"><p id="m"></p><button id="g"></button><button id="r" class="w">↩ さいしょから</button><small style="font-size:14px;font-weight:600">声：VOICEVOX:九州そら</small></div>
 <!-- かけ算の意味（1つ分×いくつ分）の 短い授業（osara.js）の見本。記録もコインも付かない。途中でやめると、できた所の次から -->
 <script src="../js/kakezu.js"></script>
-<script src="osara.js?v=1"></script>
+<script src="osara.js?v=2"></script>
 <script>
 (function () {
-  var I = window.OSIMG, $ = function (i) { return document.getElementById(i); }, KEY = 'nk_osara1', at = +localStorage.getItem(KEY) || 0, ac, au = new Audio();
-  function show() { $('s').style.display = ''; $('m').textContent = at > 2 ? 'おしまい！ 見本は ここまでです' : at ? 'つづきから できるよ' : 'かけ算の 意味を、いちごを くばって 分かる 1分の 授業の 見本です。声が 出ます'; $('g').textContent = at > 2 ? '▶ もう1かい' : '▶ はじめる'; $('r').style.display = at && at < 3 ? '' : 'none'; }
+  var I = window.OSIMG, $ = function (i) { return document.getElementById(i); }, KEY = 'nk_osara2', at = +localStorage.getItem(KEY) || 0, ac, au = new Audio();
+  function show() { $('s').style.display = ''; $('m').textContent = at > 1 ? 'おしまい！ 見本は ここまでです' : at ? 'つづきから できるよ' : 'かけ算の 文章題を、文を 読んで しきに する 授業の 見本です。声が 出ます'; $('g').textContent = at > 1 ? '▶ もう1かい' : '▶ はじめる'; $('r').style.display = at && at < 2 ? '' : 'none'; }
   function keep(n) { at = n; localStorage.setItem(KEY, n); }
   function beep(l) { if (!ac) return; var t = ac.currentTime; l.forEach(function (x) { var o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = x[0]; g.gain.setValueAtTime(.0001, t + x[1]); g.gain.linearRampToValueAtTime(.07, t + x[1] + .01); g.gain.exponentialRampToValueAtTime(.0001, t + x[1] + .16); o.connect(g); g.connect(ac.destination); o.start(t + x[1]); o.stop(t + x[1] + .18); }); }
   var SE = { tap: [[520, 0]], put: [[660, 0], [880, .06]], get: [[1047, 0], [1319, .1]], win: [[523, 0], [659, .1], [784, .2], [1047, .3]] };
-  var o = { box: $('b'), dir: '', v: '?v=1', koe: window.OSKOE, au: au, img: I, sound: function (n) { beep(SE[n]); }, onAt: keep };
-  $('g').onclick = async function () { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {} Osara.unlock(au); if (at > 2) keep(0); $('s').style.display = 'none'; try { await Osara.load(o); } catch (e) { return show(); } o.at = at; window.__r = await Osara.play(o); show(); };
+  var o = { box: $('b'), dir: '', v: '?v=2', koe: window.OSKOE, au: au, img: I, sound: function (n) { beep(SE[n]); }, onAt: keep };
+  $('g').onclick = async function () { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {} Osara.unlock(au); if (at > 1) keep(0); $('s').style.display = 'none'; try { await Osara.load(o); } catch (e) { return show(); } o.at = at; window.__r = await Osara.play(o); show(); };
   $('r').onclick = function () { keep(0); show(); }; show();
 })();
 </script>

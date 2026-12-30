@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ひらがなの授業・2文字の回（見本）</title>
+<link rel="icon" href="data:,">
+<style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#2f5d3a;font:700 18px/1.45 "Hiragino Maru Gothic ProN","Hiragino Sans","BIZ UDPGothic","Noto Sans JP",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation}#b{position:fixed;inset:0}#s{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#fff;text-align:center;padding:20px}#s p{word-break:keep-all;max-width:620px}#s button{font:inherit;font-size:26px;min-height:76px;padding:8px 34px;border:3px solid #7a3600;border-radius:14px;background:#ff8a1f;color:#fff;box-shadow:0 4px 0 #000}#s button.w{background:#fff8e6;color:#2b2340;font-size:19px;min-height:54px}</style>
+</head>
+<body>
+<div id="b"></div>
+<div id="s"><p id="m"></p><button id="g"></button><button id="r" class="w">さいしょから やりなおす</button><small style="font-size:13px;font-weight:600;opacity:.85">声：VOICEVOX:九州そら ／ 字の線：KanjiVG（CC BY-SA 3.0）</small></div>
+<!-- ひらがなの授業（moji.js）の見本。字が読めない子でも、声と絵だけで進む。授業（番人のバリア）→ なかまの木に実がなる → ねる → 3日後の1問で生まれる → 2週間後の1問で成長、を続けて見る。日にちは待たずに進む。記録もコインも付かない -->
+<script src="../js/kanji.js"></script>
+<script src="shugyou.js?v=6"></script>
+<script src="hodoki.js?v=16"></script>
+<script src="moji.js?v=2"></script>
+<script>
+(function () {
+  var I = window.SGIMG || function (n) { return '../img/' + n + '.webp'; }, $ = function (i) { return document.getElementById(i); }, st = { at: 0, sub: 0, k: 0 }, ac = null, KEY = 'nk_moji2', au = new Audio();
+  try { st = JSON.parse(localStorage.getItem(KEY)) || st; } catch (e) {}
+  function keep() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+  // k：0＝授業、1＝実を見て ねる、2＝3日後の1問、3＝2週間後の1問、4＝おわり
+  var T = [['5歳の お子さん向け、ひらがなの「つ」と「か」を いっしょに ならう 見本です。「く・し・の・い」は もう 習った、という 前提です。声が 出ます。字が 読めなくても、声と 絵だけで すすめます', '▶ はじめる'], ['木に みが つきました。ねて、つぎの 日に なった ことに します', '🌙 つぎの日へ'], ['3日 たった ことに します', '✏️ 3日ごの 1もん'], ['2しゅうかん たった ことに します', '✏️ 2しゅうかんごの 1もん'], ['見本は ここまでです', '▶ もういちど はじめから']];
+  function show() { $('s').style.display = ''; $('m').textContent = !st.k && st.skip ? '「やめる」は 1回だけ。つぎの ぼうけんで、また あいます。こんどは からが 1まい われるまで、すすめません' : T[st.k][0]; $('g').textContent = T[st.k][1]; $('r').style.display = st.k || st.sub ? '' : 'none'; }
+  function beep(l) { if (!ac) return; var t = ac.currentTime; l.forEach(function (x) { var o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = x[0]; g.gain.setValueAtTime(.0001, t + x[1]); g.gain.linearRampToValueAtTime(.09, t + x[1] + .01); g.gain.exponentialRampToValueAtTime(.0001, t + x[1] + .16); o.connect(g); g.connect(ac.destination); o.start(t + x[1]); o.stop(t + x[1] + .18); }); }
+  var SE = { kami: [[98, 0], [73, .07], [87, .18], [65, .3], [55, .44]], tap: [[520, 0]], put: [[660, 0], [880, .06]], get: [[660, 0], [830, .09], [990, .18]], win: [[523, 0], [659, .1], [784, .2], [1047, .3]], no: [[330, 0], [290, .1]] };
+  function base() { return { box: $('b'), dir: '', v: '?v=14', koe: window.SGKOE, at: st.at, sub: st.sub, must: st.skip && !st.at, les: Moji.lesson('つか'), kana: window.SGKANA, mon: { idle: I('p3_1_idle'), joy: I('p3_1_joy'), attack: I('p3_1_attack') }, ki: I('ki/ki5'), baby: [I('kid/k068_1_idle'), I('kid/k068_2_joy')], bg: I('bg/mori'), kd: 'mi', au: au, fx: function (n) { return I('bannin/' + n); }, sound: function (n) { beep(SE[n] || SE.tap); }, onAt: function (a, s) { st.at = a; st.sub = s; st.skip = 0; keep(); } }; }
+  // moto：前から できる物の数。本番では「おぼえた表」のマスターの数から決める
+  function tree(n, c) { var o = base(); o.stage = n; o.moto = 2; o.cur = c; o.usui = st.us; if (n === 6) { st.us = 1; keep(); } return Hodoki.tree(o); }
+  $('g').onclick = async function () {
+    try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {} Shugyou.unlock(au); $('s').style.display = 'none';
+    try { await Shugyou.load(base()); } catch (e) { return show(); }   // 文が届かない時は、記録を変えずに はじめの画面へ
+    if (st.k === 4) { st = { at: 0, sub: 0, k: 0 }; keep(); return show(); }
+    if (st.k === 1) { await tree(2); st.k = 2; keep(); return show(); }
+    if (st.k === 2 && st.at < 2) { await tree(6); }
+    var r = st.at > [0, 0, 1, 2][st.k] ? { clear: true } : await Hodoki.play(base());   /* 木の前で読み直した時は、木から */ window.__r = r; if (r.skip) st.skip = 1; if (r.clear) { await tree([1, 0, 3, 4][st.k]); st.k = [1, 0, 3, 4][st.k]; } else if (st.k) await tree(0, st.k); keep(); show();
+  };
+  $('r').onclick = function () { st = { at: 0, sub: 0, k: 0 }; keep(); show(); }; show();
+})();
+</script>
+</body>
+</html>
