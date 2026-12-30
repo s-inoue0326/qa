@@ -22,7 +22,7 @@ var B = "s.hero.lv=12;s.hero.grade=2;s.clear=2;s.ended=true;s.told=s.hero.won;s.
         await p.waitForFunction(function () { return window.Walk && Walk.now; }); await p.evaluate(function () { return fetch('data/field.json').then(function (r) { return r.json(); }).then(function (F) { var e = F.ev.filter(function (x) { return x.id === 'n3b'; })[0], q = e.after || e.at; Walk.now.go(q[0], q[1], e); }); }); }
       var mo = 0, egg = false, A = { '12': '17', '20': '28', '31': '37' }, k = 0, end = Date.now() + 80000;
       while (Date.now() < end) {
-        if (!mo && await p.locator('.egm2').count()) { mo = 1; await p.waitForTimeout(600); await shot('0持っている'); }
+        if (!mo && await p.locator('.egm2').count()) { mo = 1; await p.waitForTimeout(600); await shot('0持っている'); if (process.env.MAE) { await p.addStyleTag({ content: '.egm2,.emt{visibility:hidden}' }); await shot('0前'); await p.evaluate(function () { [].slice.call(document.querySelectorAll('style')).pop().remove(); }); } }
         if (await p.locator('.egf').count()) { egg = true; await shot('1とび出す'); await p.waitForTimeout(450); await shot('2落ちた'); await cut('落ちた'); break; }
         var go = await p.evaluate(function () { var b = [].filter.call(document.querySelectorAll('button'), function (b) { return b.offsetParent && /^[^ぁ-ん]*あそぶ$/.test(b.textContent.trim()); })[0]; if (b) b.click(); return !!b; }); if (go) { await p.waitForTimeout(300); continue; }   // 5さいの問題の「やること」の説明
         if (await p.locator('.talk').count()) await p.locator('.talk').click({ timeout: 700 }).catch(function () {});

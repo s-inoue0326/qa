@@ -67,6 +67,7 @@
     { id: 'modoru_s', d: '2026-12-29', fin: 1, ima: 'modoru_s.webp', who: 'small', te: [92, 11], t: '「せかいの とびら」の 遊《あそ》びは、問題《もんだい》の 時《とき》も「もどる」で やめられるよ。', s: 'もんだいの ときも 「もどる」で やめられるよ。' },
     { id: 'chika', d: '2026-12-28', fin: 1, mae: 'chika_mae.webp', ima: 'chika.webp', la: ['ここから', 'ちか'], t: '自分《じぶん》の 家《いえ》の 前《まえ》から、地下《ちか》へ 行《い》けるよ。「たたく」で ほれるよ。', s: '「ちかへ」から したへ いけるよ。「たたく」で ほれるよ。' },
     { id: 'hachimaki', d: '2026-12-30', mae: 'hachimaki_mae.webp', ima: 'hachimaki.webp', t: '男《おとこ》の子《こ》の 主人公《しゅじんこう》が、赤《あか》い はちまきと、赤《あか》い 上着《うわぎ》の 姿《すがた》に なったよ。', s: 'おとこのこの しゅじんこうが、あかい はちまきに なったよ。' },
+    { id: 'tamagomotsu', d: '2026-12-31', mae: 'tamagomotsu_mae.webp', ima: 'tamagomotsu.webp', t: '敵《てき》が たまごを 持《も》って 出《で》てくるよ。勝《か》つと もらえるよ。', s: 'てきが たまごを もって でてくるよ。かつと もらえるよ。' },
   ];
   if (typeof module !== 'undefined' && module.exports) module.exports = L; else root.Kawatta.list = L;
 })(this);

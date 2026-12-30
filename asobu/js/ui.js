@@ -1121,13 +1121,13 @@
   }
   // 洞窟の中の小さい印：あたためている たまごが かえるまで、無ければ 次の たまごが落ちるまでの数。さわると くわしく出る
   function eggCave0() {
-    var e = C.egg(s), n = e ? e.left : (s.hero.egg || {}).wait ? 0 : C.eggSoon(s, today()), mo = C.eggMotsu(s, '', today()); if (mo) return '<button class="ceg" aria-label="たまごを持った敵がいる" style="margin-top:20px;gap:12px">' + mochiPic(mo, 48) + '勝つと もらえる！</button>'; if (!n) return '';
+    var e = C.egg(s), n = e ? e.left : (s.hero.egg || {}).wait ? 0 : C.eggSoon(s, today()), mo = C.eggMotsu(s, '', today()); if (mo) return '<button class="ceg" aria-label="たまごを持った敵がいる" style="margin-top:20px;gap:12px">' + mochiPic(mo, 66) + '勝つと もらえる！</button>'; if (!n) return '';
     return '<button class="ceg' + (e ? '' : ' no') + '" aria-label="' + (e ? 'たまご。あと' + n + '問で生まれる' : 'あと' + n + '問くらいで たまごが出る') + '"><img src="' + eggPic(e ? e.type : 'hi', e ? Math.min(4, e.n) : 0) + '" alt="">あと<b>' + n + '</b>問</button>';
   }
   async function eggSee() {
     var e = C.egg(s), w = eggWait(), n = (s.hero.egg || {}).wait || 0, sn = C.eggSoon(s, today()), mo = C.eggMotsu(s, '', today()), t = e ? 'あと <b>' + e.left + '問</b>で 生まれるよ' : w ? '地図を歩くと、あたためられるよ' : mo ? '' : 'あと <b>' + (sn || 1) + '問</b>で、たまごを持った敵が来るよ';
     if (s.small && Yomi.ok()) Yomi.say((e ? 'あと ' + e.left + 'もんで うまれるよ。' : w ? 'ちずを あるくと、あたためられるよ。' : mo ? '' : 'あと ' + (sn || 1) + 'もんで、たまごを もった てきが くるよ。') + (mo ? 'つぎの てきが、たまごを もっているよ。かつと もらえるよ！' : '') + (n ? 'まっている たまごは ' + n + 'こ だよ。' : ''));
-    await ask('<div class="egb">' + (e ? '<img src="' + eggPic(e.type, Math.min(4, e.n)) + '" alt="たまご">' + eggDots(e.n) : w || mo ? '' : '<img class="no" src="' + eggPic('hi', 0) + '" alt="">') + (t ? '<div>' + t + '</div>' : '') + (w || mo ? '<div class="egbr">' + (w ? '<div class="egbw"><span>' + w + '</span><small>まっている<br>たまご <b>' + n + 'こ</b></small></div>' : '') + (mo ? '<div class="egbw">' + mochiPic(mo, e || w ? 96 : 190) + '<small>' + (e || w ? '勝つと<br>もらえる！' : '次の敵が、たまごを持っているよ。<br>勝つと もらえる！') + '</small></div>' : '') + '</div>' : '') + '</div>', [s.small ? 'とじる' : '閉じる'], 'egs2');
+    await ask('<div class="egb">' + (e ? '<img src="' + eggPic(e.type, Math.min(4, e.n)) + '" alt="たまご">' + eggDots(e.n) : w || mo ? '' : '<img class="no" src="' + eggPic('hi', 0) + '" alt="">') + (t ? '<div>' + t + '</div>' : '') + (w || mo ? '<div class="egbr">' + (w ? '<div class="egbw"><span>' + w + '</span><small>まっている<br>たまご <b>' + n + 'こ</b></small></div>' : '') + (mo ? '<div class="egbw">' + mochiPic(mo, e || w ? 96 : 190) + '<small>' + (e || w ? '勝つと<br>もらえる！' : '次の敵が 持っているよ！<br>勝つと もらえる！') + '</small></div>' : '') + '</div>' : '') + '</div>', [s.small ? 'とじる' : '閉じる'], 'egs2');
   }
   var CURE = ['pot', 'big', 'mizu'];   // 歩いている時に使える道具
   function bagN() { return CURE.reduce(function (n, id) { return n + C.toolN(s, id); }, 0); }
