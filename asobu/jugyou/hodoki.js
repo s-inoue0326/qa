@@ -26,7 +26,7 @@
   function kind(q, v) { return v === q.z + 10 ? 'he' : v === q.t * 10 + q.b - q.o ? 'hr' : Math.floor(v / 10) === q.t - 1 ? 'hi' : 'g0'; }
 
   function play(o) {
-    var K = root.Shugyou.kit, mk = K.mk, tr = K.tr, dead = false, au = o.au || new Audio(), res = { at: Math.max(0, Math.min(2, o.at || 0)), sub: o.at ? 0 : Math.max(0, Math.min(2, o.sub || 0)), clear: false, n: 0, solo: 0, help: 0, log: [] }, S = function (n) { if (o.sound) o.sound(n); }, over, last = '', want = '', mute = false, quick = false, seen = [], Memo = o.les ? null : root.Memo, AL = o.les && o.les.al || {}, cast = o.cast;   // AL＝場面の文を 授業ごとに言いかえる表、cast＝仲間モンスターの かわりに立つ人たち（idol.js）
+    var B0 = o.les && o.les.kara ? 3 - o.les.kara : 0;   /* les.kara＝からの数（短い授業は2まい） */ var K = root.Shugyou.kit, mk = K.mk, tr = K.tr, dead = false, au = o.au || new Audio(), res = { at: Math.max(0, Math.min(2, o.at || 0)), sub: o.at ? 0 : Math.max(B0, Math.min(2, o.sub || 0)), clear: false, n: 0, solo: 0, help: 0, log: [] }, S = function (n) { if (o.sound) o.sound(n); }, over, last = '', want = '', mute = false, quick = false, seen = [], Memo = o.les ? null : root.Memo, AL = o.les && o.les.al || {}, cast = o.cast;   // AL＝場面の文を 授業ごとに言いかえる表、cast＝仲間モンスターの かわりに立つ人たち（idol.js）
     if (!o.au) root.Shugyou.unlock(au); var ld = Promise.all([root.Shugyou.load(o), o.les && o.les.ready(o)]); ld.catch(function () {});
     if (!document.getElementById('sgcss')) { var c = document.createElement('style'); c.id = 'sgcss'; c.textContent = K.css; document.head.appendChild(c); } if (!document.getElementById('hdcss')) { c = document.createElement('style'); c.id = 'hdcss'; c.textContent = CSS; document.head.appendChild(c); }
     var W = document.createElement('div'); W.className = 'sg hd' + (o.les ? ' ' + (o.les.cls || 'mo') : ''); if (o.les && !document.getElementById('mjcss')) { c = document.createElement('style'); c.id = 'mjcss'; c.textContent = o.les.css || root.Moji.css; document.head.appendChild(c); }
@@ -86,7 +86,7 @@
       A.d = res.at ? { set: function () {}, ware: function () {}, push: function (k) { A.gb.style.transform = k >= 1 ? '' : 'translateX(' + 8 * Math.sin(k * Math.PI * 3) * (1 - k) + 'px)'; } } : K.baria(o, A.wb, A.w, bx, by, z, true); if (upY) up(upY); A.me = mk('g', {}, svg); A.m = {}; if (cast) cast.build(A.me, P, K); else each(o.mon, function (k, u) { A.m[k] = im(u, Math.max(6, P.x), P.g - 140, 156, A.me); });
       A.z = mk('g', {}, svg); P.k = .86; P.tx = P.x + 594 - (P.x + 596) * P.k; P.ty = P.y + 298 - (P.y + 316) * P.k; A.bd = mk('g', { transform: 'translate(' + P.tx + ',' + P.ty + ') scale(' + P.k + ')' }, svg); A.dai = im(K.fx(o, 'dai2'), P.x + 266, P.y - 4, 330, A.bd, 320); A.t = mk('g', {}, A.bd); A.fx = fx || mk('g', {}); svg.appendChild(A.fx); A.bd.style.visibility = 'hidden'; if (st) board(true); draw();
     }
-    function draw() { if (!P) return; function v(m, on) { each(m, function (k, e) { e.style.visibility = k === on ? 'visible' : 'hidden'; }); } v(A.m, me); if (cast) cast.face(me === 'joy'); A.d.set(wall, hibi); W.querySelectorAll('.wl i').forEach(function (e, i) { e.className = i < 3 - wall ? 'no' : ''; }); }
+    function draw() { if (!P) return; function v(m, on) { each(m, function (k, e) { e.style.visibility = k === on ? 'visible' : 'hidden'; }); } v(A.m, me); if (cast) cast.face(me === 'joy'); A.d.set(wall, hibi); W.querySelectorAll('.wl i').forEach(function (e, i) { e.className = i < 3 - wall ? 'no' : ''; if (i < B0) e.style.display = 'none'; }); }
     function text(t, x, y, z) { return mk('text', { x: x, y: y, 'font-size': z, fill: '#ffe14d', stroke: '#3a1d6e', 'stroke-width': z / 6, 'paint-order': 'stroke', 'stroke-linejoin': 'round' }, A.fx, t); }
 
     // ---- 玉の台 ---- st.ph：0＝はじめ、1＝1たばを ばらの方へ、2＝ひく数だけ うった、3＝ばらを まとめた。lid＝1：ばらの玉にふた、2：玉の台ごと出さない。玉は1こずつ数えさせず、いつも まとめて動く
@@ -232,9 +232,9 @@
 
     root.addEventListener('resize', fit); var ro = root.ResizeObserver ? new ResizeObserver(function () { fit(); }) : null; if (ro) ro.observe(svg); fit();
     (async function () {
-      if (cast && !res.at && !res.sub) up(1);   // たまごは まだ無い（絵を待つ間に 影だけ見えないように）
+      if (cast && !res.at && res.sub <= B0) up(1);   // たまごは まだ無い（絵を待つ間に 影だけ見えないように）
       try { await ld; } catch (e) { console.error(e); return over(); }
-      if (dead) return; if (o.les && o.les.hello && !res.at && !res.sub) { up(1); say(o.les.hello); await heard(true); if (W.out) return; } if (res.at) W.querySelector('.wl').style.display = 'none'; if (o.must) W.classList.add('mu'); if (!res.at && !res.sub) { await deai(); if (W.out) return; say(E ? 'mjh' : 'h0'); } else { say(res.at ? 'kb2' : E ? 'mjh' : 'h0'); await run(800, function (k) { tr(A.me, -(cast ? 460 : 300) * (1 - k), -hop * Math.abs(Math.sin(k * 12))); }); }
+      if (dead) return; if (o.les && o.les.hello && !res.at && res.sub <= B0) { up(1); say(o.les.hello); await heard(true); if (W.out) return; } if (res.at) W.querySelector('.wl').style.display = 'none'; if (o.must) W.classList.add('mu'); if (!res.at && res.sub <= B0) { await deai(); if (W.out) return; say(E ? 'mjh' : 'h0'); } else { say(res.at ? 'kb2' : E ? 'mjh' : 'h0'); await run(800, function (k) { tr(A.me, -(cast ? 460 : 300) * (1 - k), -hop * Math.abs(Math.sin(k * 12))); }); }
       if (E && !res.at && !o.les.quick) { await heard(); if (W.out) return; await ask([['1', '▶ はじめる', 'go']]); } else if (!res.at) quick = await ask(o.les && o.les.quick || [['1', '👣 1つずつ', 'go'], ['2', '🔢 ひっさんだけで']]) === '2'; else await heard(); if (W.out) return; var bad = 0;
       for (;;) {
         if (!E && !quick && !res.at && res.sub < 2) { say(res.sub ? 'i2h' : 'i1h'); await heard(true); if (W.out) return; }

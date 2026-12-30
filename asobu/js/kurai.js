@@ -1,6 +1,6 @@
 // 2けた・3けたの たし算・ひき算を、位の部屋（100の板・10の棒・1の玉）で、1手ずつ進める全画面の絵。絵と短い文だけで分かるように作る（声は無くてよい）
 // Kurai.plan(a, '+' か '-', b) → 手の列。位ごとに ①ask＝引ける？／10こ できる？ ②kari＝となりから1つ借りる（足りない時だけ）／age＝10こを となりへ ③toru＝とる ④kazu＝のこりを数える
-// Kurai.open({ a, o, b, only: 1つの位だけ（0＝一の位）, KY, tap, ok, ng, kura: くらべる問題（「のこり」と言わない）, mae: 前の絵へもどるボタンを出す }) → { done, mae, m: まちがえた回数 }
+// Kurai.open({ a, o, b, only: 1つの位だけ（0＝一の位）, KY, tap, ok, ng, kura: くらべる問題（「のこり」と言わない）, mae: 前の絵へもどるボタンを出す, owari: 終わりのボタンの字（授業 hiku3.js） }) → { done, mae, m: まちがえた回数 }
 // 答えの数は、こちらからは書かない。子どもが数えて選んだ数だけを、その位の下に書く。大きさは 棒の太さ --u の1つで決まり、板1まい＝棒10本になる
 (function (root) {
   'use strict';
@@ -69,7 +69,7 @@
       function bt(v, t, c) { return '<button data-v="' + v + '" class="' + (c || '') + '">' + t + '</button>'; }
       function FT(t) { return KY(t).replace(/\[(\d+)\]/g, '<b>$1</b>'); }
       function shita(p) {
-        var q = function (t, b) { return '<div class="krq" role="status">' + FT(t) + '</div><div class="krc">' + b + '</div>'; }; if (!p) return q('できた！ 下《した》の 数《かず》を ならべると、答《こた》えだよ。', '<button data-e class="go">' + KY('答《こた》えを 入《い》れる') + '</button>');
+        var q = function (t, b) { return '<div class="krq" role="status">' + FT(t) + '</div><div class="krc">' + b + '</div>'; }; if (!p) return q('できた！ 下《した》の 数《かず》を ならべると、答《こた》えだよ。', '<button data-e class="go">' + KY(o.owari || '答《こた》えを 入《い》れる') + '</button>');
         if (p.t === 'ask') return hiku ? q('[' + p.u + '] から [' + p.v + ']、引《ひ》ける？', bt(1, KY('引《ひ》ける'), 'y') + bt(0, KY('引《ひ》けない'), 'n')) : q('[' + p.u + '] と [' + p.v + ']。10こ できる？', bt(1, 'できる', 'y') + bt(0, 'できない', 'n'));
         if (p.t === 'kari') return q(p.from - p.i > 1 ? 'となりは 0。もう1つ となりから 借《か》りよう' : 'たりない！ となりから 1つ 借《か》りよう', bt('', NA[p.from] + 'を ' + KY('1つ 借《か》りる') + ' <i class="ya">➜</i>', 'go'));
         if (p.t === 'age') return q('10こ できた！ となりへ おくろう', bt('', '<i class="ya r">➜</i> ' + KY('10こを となりへ'), 'go'));
