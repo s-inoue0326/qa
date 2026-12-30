@@ -25,7 +25,7 @@
       var mv = ev.filter(function (e) { return e.t === 'move'; })[0], ws = ev.filter(function (e) { return e.t === 'walk'; }), hit = ev.filter(function (e) { return e.t === 'hit'; })[0], hurt = ev.filter(function (e) { return e.t === 'hurt'; })[0], down = ev.filter(function (e) { return e.t === 'down'; })[0], F = function (e) { return foes[e.foe]; };
       var fl = ev.filter(function (e) { return e.t === 'flee'; })[0]; if (fl && F(fl)) { var r = F(fl); S.play('dodge'); await tween(320, function (p) { r.a = 1 - p; r.dy = -p * 0.8; }); delete foes[fl.foe]; }
       if (hit) {
-        var v = D.DIR[hit.d]; if (v[0]) me.flip = v[0] < 0; me.act = true; S.play(hurt ? 'hit' : 'dodge'); var f = hurt && F(hurt); await lunge(me, v, fast ? 90 : 150); me.act = false; if (!f) { var em = D.front(st); text(em.x, em.y, foeIn(hit.d) ? 'もう1かい！' : 'スカッ', '#cfe6ff'); }
+        var v = D.DIR[hit.d]; if (v[0]) me.flip = v[0] < 0; me.act = true; S.play(hurt ? 'hit' : 'dodge'); var f = hurt && F(hurt); await lunge(me, v, fast ? 90 : 150); me.act = false; if (!f) { var em = D.front(st); text(em.x + v[0] * 0.9, em.y + (v[1] > 0 ? 2.1 : 0), foeIn(hit.d) ? 'もう1かい！' : 'スカッ', '#cfe6ff'); }   // 字は主人公に重ねない（下へは敵の下、横へは外側）
         if (f) { var full = o.foe(f.id).hp, was = f.hp; f.hp = hurt.left; text(f.x, f.y, String(Math.max(1, Math.round((was - f.hp) * full))), hurt.good ? '#ffe14d' : '#fff', hurt.good); fx.push({ spark: true, x: f.x, y: f.y, a: 0 }); await tween(90, function (p) { f.dx = Math.sin(p * 18) * 0.08; }); f.dx = 0; }
         if (down) { var q = F(down); q.face = 'ko'; S.play('big'); await tween(260, function (p) { q.a = 1 - p * p; }); delete foes[down.foe]; }
       }

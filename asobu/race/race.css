@@ -316,3 +316,6 @@
 .rc-gp .dl1 .rc-rr,.rc-gp .dl3 .rc-rr{box-shadow:0 0 0 5px #fff,0 0 0 12px #ff5b86}
 @media (max-width:600px){.rc-drt{font-size:32px;-webkit-text-stroke-width:7px}.dl3 .rc-drt{font-size:46px}}@media (max-height:480px){.rc-drt{font-size:28px;top:20%;-webkit-text-stroke-width:7px}.rc-drt small{display:inline}.dl3 .rc-drt{font-size:40px}}
 @media (max-width:600px),(max-height:480px){.dl1 .rc-bR .rc-fh,.dl2 .rc-bR .rc-fh,.dl3 .rc-bR .rc-fh{width:44px}}
+/* 選ぶ画面：iPad の字は この画面より少し広く、行が2段に折れて「スタート」が画面の下へ隠れていた（5歳の子の iPad、12-30）。横向きでは折らずに字を少し小さくし、下のボタンは いつも見える所に留める */
+@media (min-aspect-ratio:115/100) and (min-height:481px){.rc-ov.pick .rc-row>div{flex-wrap:nowrap;gap:6px}.rc-ov.pick .rc-row:not(.rc-co) button{font-size:16px;padding:4px 3px;min-width:0}.rc-ov.pick .rc-row .rc-ic{width:20px;height:20px;margin-right:3px}.rc-ov.pick .rc-row>span{line-height:1.25}}
+@media (min-height:481px){.rc-ov.pick .rc-pn>.rc-c{position:sticky;bottom:-18px;z-index:1;margin:0 -18px -18px;padding:6px 18px 18px;background:rgb(255,248,230)}}

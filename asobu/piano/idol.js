@@ -80,9 +80,9 @@
 
     // 題。何のゲームかを1枚で。前と同じ仲間（ユニコたち）で弾く方へ、いつでもかわれる
     function home() {
-      var o = O(), first = uta && !woke && !(navigator.userActivation && navigator.userActivation.hasBeenActive);   // 曲がある端末で、まだ1回もさわっていない時だけ、先に1回さわってもらう（さわるまで音が鳴らないため）
+      var o = O(), first = uta && !woke && !O().mute && !(navigator.userActivation && navigator.userActivation.hasBeenActive);   // 曲がある端末で、まだ1回もさわっていない時だけ、先に1回さわってもらう（さわるまで音が鳴らないため）
       draw('stg', '<div class="ttl"><img class="lg" src="' + P + 'logo.webp" alt="モンタマ・ライブ！"><p class="tag"><em>きみの ピアノ</em>で、<br><b>アイドルを</b> <b>デビューさせよう！</b></p><div class="trio">' + CO.map(function (x, i) { return bl(x, ['dance_B', 'dance_D', 'dance_A'][i]); }).join('') + '</div><button class="go p" id="g">' + (first ? '👆 おして スタート' : o.intro ? '🎹 きょうの れんしゅう' : '▶ はじめる') + '</button><div class="ft"' + (first ? ' style="visibility:hidden"' : '') + '>' + (o.intro ? '<button id="rd">📖 おはなし</button>' : '') + '<button id="lv">🦄 ユニコたちと ひく</button><button id="oy">おうちの方へ</button></div>' + (uta ? '<p class="cr">♪ ' + uta.name + '　' + uta.credit + '</p>' : '') + '</div>' + ('<button class="mu" id="bg" aria-label="' + (o.mute ? '曲を ならす' : '曲を けす') + '">' + (o.mute ? '🔇' : '🔊') + '</button>'));
-      onTop = true; if (uta) untune(); dance(function () { return !first; }); if (first) { on('#g', function () { wake(); home(); }); on('#bg', q('#g').onclick); return; }
+      onTop = true; if (uta) untune(); dance(function () { return !first; }); if (first) { on('#g', function () { wake(); home(); }); on('#bg', function () { O().mute = 1; c.save(); wake(); home(); }); return; }
       if (uta && !B || navigator.userActivation && navigator.userActivation.hasBeenActive && !AC) wake(); bgm(); on('#bg', function () { wake(); o.mute = o.mute ? 0 : 1; c.save(); if (o.mute) { if (B) B.pause(); untune(); } else bgm(); this.textContent = o.mute ? '🔇' : '🔊'; this.setAttribute('aria-label', o.mute ? '曲を ならす' : '曲を けす'); });
       on('#g', function () { wake(); O().intro ? pick() : talk(0); }); on('#rd', function () { wake(); road(); }); on('#lv', function () { clear(); O().on = 0; c.save(); c.leave(); }); on('#oy', function () { clear(); c.oya(); });
       pre(O().intro ? CO.map(function (x) { return 'p_' + x; }) : ['k1', 'k2', 'k3', 'k4', 'k5', 'k6']);
@@ -94,7 +94,7 @@
     }
     function gauge(id) { var o = O(), n = o.n[id]; return n >= NEED.length ? '<small>おはなし ぜんぶ ひらいたよ</small>' : '<small>' + (full(o, id) ? o.day[id] === ymd() ? 'つづきは また べつの日' : '📖 おはなしが ひらくよ！' : '📖 つぎの おはなしまで') + '</small><s class="gg"><i style="width:' + Math.round(bar(o, id) * 100) + '%"></i></s>'; }
     function pick() {
-      var F = { sena: 3, kurea: 2, yura: 6 };
+      rec = null; var F = { sena: 3, kurea: 2, yura: 6 };
       draw('kyo', '<h2 class="q"><b>ほうかご だよ。<br>きょうは だれと おどる？</b></h2><div class="cs">' + CO.map(function (x) { return '<button data-c="' + x + '" style="--c:' + C[x] + '">' + face(x, F[x]) + '<span><b>' + N[x] + '</b>' + gauge(x) + '</span></button>'; }).join('') + '</div><button class="bk" id="b">もどる</button>', 1);
       all('[data-c]', function (b) { b.onclick = function () { O().now = b.dataset.c; c.save(); ready(O(), O().now, ymd()) ? grow() : hello(); }; }); on('#b', home);
     }
@@ -112,8 +112,8 @@
     }
     function goal() { var o = O(), id = o.now; return '<div class="mt"><span id="mm">' + (o.n[id] >= NEED.length ? 'いっしょに おどろう！' : '📖 ' + N[id] + 'の つぎの おはなしまで') + '</span><div><i id="mi" style="width:' + Math.round(bar(o, id) * 100) + '%"></i></div></div>'; }
     function start() { lit = false; dance(function () { return lit; }); fit(); }
-    function tick(y, sec) {   // sec＝この回に弾いた秒。いっぱいになったら1度だけ本当を返す
-      lit = y; var o = O(), v = bar(o, o.now, sec), e = q('#mi'); if (e) e.style.width = Math.round(v * 100) + '%'; if (v >= 1 && !base && o.n[o.now] < NEED.length) { base = 1; if (q('#mm')) q('#mm').textContent = o.day[o.now] === ymd() ? 'つぎの ぶんも たまったよ！' : '📖 おはなしが ひらくよ！'; return true; } return false;
+    function tick(y, sec) {   // sec＝この回に弾いた秒。いっぱいで、きょう ひらける時だけ、1度だけ本当を返す（もう今日の1話を見た子には「おはなしを 見る」を出さない）
+      lit = y; var o = O(), v = bar(o, o.now, sec), e = q('#mi'); if (e) e.style.width = Math.round(v * 100) + '%'; if (v >= 1 && !base && o.n[o.now] < NEED.length) { var can = Core.FREE || o.day[o.now] !== ymd(); base = can ? 1 : 2; if (q('#mm')) q('#mm').textContent = can ? '📖 おはなしが ひらくよ！' : 'つぎの ぶんも たまったよ！'; return can; } return false;
     }
     function mini() { return '<i class="pet2 bm">' + bl(O().now, 'all') + '</i>'; }
     // 弾いた後（秒は index.html が add してある）
@@ -154,7 +154,7 @@
     function hallin(name) { return '<div class="w ttl"><img class="lg" src="' + P + 'logo.webp" alt="モンタマ・ライブ！"><p class="tag tn">♪ ' + name + '</p><div class="trio">' + CO.map(function (x) { return bl(x, 'all'); }).join('') + '</div><button class="go" id="l">もう1かい 見る</button><div class="ft"><button id="e">おしまい</button></div></div>'; }
     // 端末だけに届いた歌（js/uta.js の Uta。無ければ index.html の live() が、弾ける曲で鳴らす）。さわった時に開けた A で鳴らす
     function song(u) { draw('stg', hallin(u.name) + '<p class="cr">' + u.credit + '</p>'); var url = URL.createObjectURL(u.blob), go = function () { hush(); A.src = url; A.play().catch(function () {}); }; go(); dance(function () { return !A.paused; }); on('#l', go); on('#e', function () { hush(); URL.revokeObjectURL(url); road(); }); }
-    return { on: function () { return !!(O() && O().on); }, home: home, hello: hello, stage: stage, start: start, tick: tick, mini: mini, goal: goal, after: after, hall: hall, song: song, dance: dance, fit: fit, road: road, clear: clear, hush: hush, full: function () { return base; }, add: function (s) { add(O(), s); } };
+    return { on: function () { return !!(O() && O().on); }, home: home, hello: hello, stage: stage, start: start, tick: tick, mini: mini, goal: goal, after: after, hall: hall, song: song, dance: dance, fit: fit, road: road, clear: clear, hush: hush, full: function () { return base === 1; }, add: function (s) { add(O(), s); } };
   }
   Core.ui = ui; if (typeof module !== 'undefined') module.exports = Core; else g.Idol = Core;
 })(typeof window !== 'undefined' ? window : {});
