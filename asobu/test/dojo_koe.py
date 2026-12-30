@@ -14,7 +14,7 @@ def out(no, q, sp=1.0):
     q.speed_scale = sp; q.intonation_scale = 1.05; q.volume_scale = 1.35; q.pre_phoneme_length = .05; q.post_phoneme_length = .12
     wav = syn.synthesis(q, ID); w = wave.open(io.BytesIO(wav)); print(no, round(w.getnframes() / w.getframerate(), 2), q.kana or '')
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', '-', '-ac', '1', '-b:a', '40k', J + '/koe/' + no + '.mp3'], input=wav, check=True)
-def text(no, t): out(no, syn.create_audio_query(t, ID))
+def text(no, t): out(no, syn.create_audio_query(t, ID), 1.12 if re.match(r'i\d', no) else 1.0)   # はじめの説明は少し速く
 nums = set()
 for n in dan:
     text('d%d' % n, '%dの段。一つのお皿に、%d個ずつ。' % (n, n)); text('c%d' % n, '%dの段、クリア。技の巻物を、授けます。' % n)
