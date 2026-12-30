@@ -50,7 +50,7 @@
   }
 
   // 先に紙で解いてから撮った紙（matomete.js）：丸つけの一覧 p.mt を作る。書いた答えが1つも無ければ作らない＝今までの流れ。org＝まとまりに入れた時の問い
-  function mk(p) { return !!p.mk && !p.sk && !!root.Matomete; }
+  function mk(p) { return !!p.mk && !p.sk && !!root.Matomete && !(p.raw && !Array.isArray(p.raw.mk)); }   // 書いた答えを返さない古い中継で読んだ紙は、今までの紙と同じに扱う
   function maru(p, P, org) { var l = mk(p) && P ? Matomete.list(p.raw, P, org, Pack.calc) : null; if (l) p.mt = l; else delete p.mt; }
   // 1枚を、できるところまで進める。どこで止まっても、残した様子（raw など）から続けられる
   async function work(p, J) {

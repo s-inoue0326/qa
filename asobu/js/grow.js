@@ -132,6 +132,8 @@
       var D = R.egg.drop, e = E(g); if (e.dd !== day) { e.dd = day; e.dn = 0; } e.dw = Math.min(D.cap, (e.dw || 0) + 1); if (e.dn >= D.day) return false;
       if (e.wait >= D.hold || (r >= D.rate && e.dw < D.cap) || !T.eggGet(g, own)) return false; e.dw = 0; e.dn++; return true;
     };
+    // 遊べる時間（matomete.js）に1回攻撃するごと：あたためている たまごだけを1つ進める（解いた数・おさらいの数は足さない）。生まれた子の id か ''
+    T.eggHima = function (g) { var e = E(g), id = e.id; if (!id || ++e.n < R.egg.hatch) return ''; e.id = ''; e.n = 0; return id; };
     // 1問終わるごとに、T.answer の「前」に呼ぶ。返す物 { found:'first'|'review'|'', hatch:かえった子のid|'' }
     T.eggStep = function (g, a, own) {
       var e = E(g), o = { found: '', hatch: '' }; if (a.quit || a.noexp) return o; var s = a.paper ? { days: [] } : S(g, a.step), q = a.paper ? a.rev && { d: '' } : g.seen[a.k];

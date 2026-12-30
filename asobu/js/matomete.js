@@ -9,11 +9,20 @@
   function n(t) { return String(t == null ? '' : t).normalize('NFKC').replace(/《[^》]*》/g, '').replace(/(\d),(?=\d{3})/g, '$1').replace(/\s/g, ''); }
   function amari(t) { return n(t).replace(/(?:あまり|余り|…+|\.{3,})/g, '|').replace(/^\|+|\|+$/g, function (m, at) { return at ? m : ''; }); }
   M.key = function (q) { return n(q).replace(/[−–‐ー]/g, '-').replace(/[はを]?[?。、]|=[□?]*$/g, '').replace(/は$/, ''); };
-  // 書いた答えと正しい答えが同じか。単位は、書いてあっても無くてもよい（12こ と 12）。ちがう単位は別の答え
+  // 書いた答えと正しい答えが同じか。形で分けてくらべる：
+  //   書き方のちがい（3時05分 と 3時5分・3:05・1.50 と 1.5・12個 と 12こ・2/4 と 1/2）は同じ。数が1つだけの答えは、単位が書いてなくてもよい（12こ と 12）
+  //   記号や単位がまん中に入る物（2-3・1m2cm・3+4）は、その形のまま同じ時だけ（数だけをつなげて 23 や 12 とは くらべない）
+  var TAN = { '個': 'こ', '箇': 'こ', 'コ': 'こ', 'ケ': 'こ', '枚': 'まい', '匹': 'ひき', '本': 'ほん', '台': 'だい', '円': 'えん', '人': 'にん', '回': 'かい', '冊': 'さつ', '羽': 'わ', '頭': 'とう', '杯': 'はい', '番': 'ばん', '年': 'ねん', '組': 'くみ', '問': 'もん' };
+  function kata(t) {
+    t = amari(String(t == null ? '' : t).normalize('NFKC').replace(/[−–‐]/g, '-').replace(/^\s*(?:答え|こたえ|=)\s*[:：]?/, '')).replace(/(\d)[、,](?=\d)/g, '$1|').replace(/^(\d+):(\d\d)$/, '$1時$2分');
+    return t.replace(/[個箇コケ枚匹本台円人回冊羽頭杯番年組問]/g, function (c) { return TAN[c]; }).replace(/[びぴ]き/g, 'ひき').replace(/[ぼぽ]ん/g, 'ほん').replace(/ばい/g, 'はい').replace(/\d+(?:\.\d+)?/g, function (v) { return v.replace(/^0+(?=\d)/, '').replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, ''); });
+  }
   M.same = function (a, b) {
-    a = amari(a); b = amari(b); if (!a || !b) return false; if (a === b) return true;
-    var num = function (t) { return t.replace(/[^\d.|]/g, ''); }, z = function (t) { return /^[\d.|]+$/.test(t); }, v = function (t) { return t.split('|').map(function (x) { return x === '' ? '' : String(+x); }).join('|'); };
-    if (z(a) && z(b)) return v(a) === v(b); return (z(a) || z(b)) && !!num(a) && v(num(a)) === v(num(b)) && !/[+×÷=:\/~]|\d-\d/.test(a + b);
+    a = kata(a); b = kata(b); if (!a || !b) return false; if (a === b) return true; var x = a.split('|'), y = b.split('|'), F = /^(\d+(?:\.\d+)?|\d+\/\d+)([^\d.|+\-×÷=:\/~<>*]*)$/;
+    return x.length === y.length && x.every(function (t, i) {
+      if (t === y[i]) return true; var p = F.exec(t), q = F.exec(y[i]), m, n; if (!p || !q || p[2] && q[2] && p[2] !== q[2]) return false; if (p[1] === q[1]) return true;
+      m = p[1].split('/'); n = q[1].split('/'); return m.length === 2 && n.length === 2 && +m[1] > 0 && +n[1] > 0 && m[0] * n[1] === n[0] * m[1];
+    });
   };
   function kara(k) { return !amari(k).replace(/\|/g, ''); }
   // raw＝中継の返事、P＝できたまとまり { q: [[問い, 答え, …]] }、org＝まとまりに入れた時の問い（替える前。無ければ P.q の問い）。書いた答えが1つも無ければ null（まだ解いていない紙＝今までの流れ）
@@ -24,7 +33,7 @@
       var m = mk[j], i = Array.isArray(x) ? at[M.key(x[0])] : null, y, c; if (!Array.isArray(m) || i == null) return; y = P.q[i];   // 答えを確かめられなかった問題（まとまりに無い物）は、丸も青い丸も付けない
       c = calc && calc(y) === true || !m[1] || amari(m[1]).split('|').length < 2 ? y[1] : m[1];   // 正しい答え：2回目に解いて確かめた物。答える所がいくつもある問題だけ、読んだAIの答え
       var o = { q: x[0], i: i, k: String(m[0] || ''), c: String(c), b: M.box(m[4]) }; if (m[3] && !kara(m[3])) o.alt = String(m[3]);
-      o.st = kara(o.k) ? -1 : M.same(o.k, o.c) ? 1 : m[2] ? 0 : 2; l.push(o);
+      o.st = kara(o.k) ? (o.alt ? 2 : -1) : !m[2] ? 2 : M.same(o.k, o.c) ? 1 : 0; l.push(o);   // はっきり読めない字は、1番目の読み方が正しい答えでも、本人に聞く（2）
     });
     return l.length && l.some(function (o) { return o.st !== -1; }) ? l : null;
   };
@@ -32,12 +41,15 @@
   // 読めない字に、本人が答えた。v＝選んだ読み方（どれもちがう時は null）
   M.kiita = function (o, v) { if (v == null) { o.st = 0; delete o.k; } else { o.k = v; o.st = M.same(v, o.c) ? 1 : 0; } delete o.alt; };
   M.ok = function (l) { return l.filter(function (o) { return o.st === 1; }).length; };
-  M.done = function (l) { return l.filter(function (o) { return o.st === 1 || o.f; }).length; };
+  M.done = function (l) { return l.filter(function (o) { return o.st === 1 || o.f && !o.d; }).length; };   // d＝同じ問いが紙に2つあって、1回で直した分。時間は1問分だけ
   M.ato = function (l) { return l.filter(function (o) { return o.st !== 1 && !o.f; }); };   // まだ直していない物
   // 点：100点を問題の数で割る。直すと上がる（ひとりで直すと1問分、ヒントを見て直すと半分）。へる事はない
   M.ten = function (l) { return Math.round(100 * l.reduce(function (a, o) { return a + (o.st === 1 ? 1 : o.f || 0); }, 0) / l.length); };
   M.full = function (l) { return Math.min(M.CAP, l.length * M.SEC); };
   M.sec = function (l) { return Math.min(M.CAP, M.done(l) * M.SEC); };
+  // 答えた問い i（まとまりの中の番号）に、直した印を付ける。f＝1 ひとりで・0.5 ヒントで。その問いが紙に無ければ何もしない
+  M.nao = function (l, i, f) { var n = 0; l.forEach(function (o) { if (o.i !== i || o.st === 1 || o.f) return; o.f = f; if (n++) o.d = 1; }); return n; };
+  M.fue = function (l) { var t = {}, n = M.done(l); M.ato(l).forEach(function (o) { if (!t[o.i]) { t[o.i] = 1; n++; } }); return Math.min(M.CAP, n * M.SEC) - M.sec(l); };   // 残りを全部直すと、あと何秒ふえるか（20分に届いた紙は 0）
   // できた数だけ時間を渡す。返す物＝今回ふえた秒
   M.give = function (s, id, l) {
     var t = s.mt = s.mt || { left: 0, g: {} }, v = M.sec(l), add = Math.max(0, v - (t.g[id] || 0)), k; t.g[id] = Math.max(v, t.g[id] || 0); t.left += add; k = Object.keys(t.g); if (k.length > 60) delete t.g[k[0]]; return add;
