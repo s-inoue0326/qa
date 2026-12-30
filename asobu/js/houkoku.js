@@ -29,7 +29,7 @@
   var ce = console.error; console.error = function () { try { err([].map.call(arguments, function (a) { return a && a.message || a; }).join(' ')); } catch (e) {} return ce.apply(console, arguments); };
   D.addEventListener('pointerdown', function (e) {
     var t = e.target, b = t && t.closest && t.closest('button,[role=button],canvas') || t; if (!t || t.closest && t.closest('.hkn,.hko')) return;
-    taps.push([Date.now(), Math.round(e.clientX), Math.round(e.clientY), b.tagName === 'CANVAS' ? 'canvas' : (b.id ? '#' + b.id + ' ' : '') + String(b.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 14)]); if (taps.length > 15) taps.shift();
+    var q = inn(e.clientX, e.clientY); taps.push([Date.now(), Math.round(q[0]), Math.round(q[1]), b.tagName === 'CANVAS' ? 'canvas' : (b.id ? '#' + b.id + ' ' : '') + String(b.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 14)]); if (taps.length > 15) taps.shift();
   }, true);
 
   function names() { var s = O.save(), h = s && s.hero && s.hero.name || ''; return (NM || []).concat(h.length > 1 ? [h] : []); }   // 名札の名前と、主人公に付けた名前（本当の名前のことがある）
@@ -131,14 +131,18 @@
   // ---- 小さいボタン ---- 右の真ん中。ほかのボタンや、字を書く所に当たる時だけ、よける。どこにも置けない時は出さない
   var HIT = 'button,a,input,select,textarea,.pad,.ygi,#bg,#hpx,.obi,.kan.on,.toast,.wr canvas,.wb,.wb canvas,.wp canvas,.mmx,.mmp,.yov,.kyp,.tim,.plate,.qz,.qs,.talk,.say,.koe-w,.koe-t,.koe-x,.koe-hi';
   // 画面の幅と高さ。innerWidth・innerHeight は使わない：iPad の Safari では、指で広げている間は見えている分だけの小さい数になり、右の端のつもりが画面の真ん中になる（本人 2026-12-30「画面の真ん中にあります」）
-  function size() { var h = D.documentElement; return [h.clientWidth || root.innerWidth, h.clientHeight || root.innerHeight]; }
+  // 画面が広がった時は、kakudai.js が body を縮めて元の見え方にもどす（html に kkd が付く）。その間は、body の中の数え方で場所を決め、getBoundingClientRect や指の場所は inn() で body の中の数へ直す
+  function body() { var b = D.body, k = D.documentElement.classList.contains('kkd') && b.offsetWidth && b.offsetHeight ? b.getBoundingClientRect() : null; return k ? { x: k.left, y: k.top, k: k.width / b.offsetWidth || 1, w: b.offsetWidth, h: b.offsetHeight } : null; }
+  function inn(x, y) { var b = body(); return b ? [(x - b.x) / b.k, (y - b.y) / b.k] : [x, y]; }
+  function size() { var h = D.documentElement, b = body(); return b ? [b.w, b.h] : [h.clientWidth || root.innerWidth, h.clientHeight || root.innerHeight]; }
   // 端から空いた所をさがす時の、端の幅。真ん中（絵や答えの上）には出さない。スマホの幅では、端だけだと置けない事があるので、全部から
   function hashi(c, W0, H0) { return W0 < 600 || H0 < 480 || c[0] < 110 || c[0] > W0 - 158; }
-  function boxes() { var z = size(), W0 = z[0], H0 = z[1], l = []; D.querySelectorAll(HIT).forEach(function (e) { if (e === btn || e.closest('.hko')) return; var r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.right < 0 || r.bottom < 0 || r.left > W0 || r.top > H0) return; var c = getComputedStyle(e); if (c.visibility === 'hidden' || c.display === 'none') return; l.push([r.left, r.top, r.right, r.bottom]); }); return l; }
+  function boxes() { var z = size(), W0 = z[0], H0 = z[1], K = body() || { x: 0, y: 0, k: 1 }, l = []; D.querySelectorAll(HIT).forEach(function (e) { if (e === btn || e.closest('.hko')) return; var r = e.getBoundingClientRect(); r = { width: r.width / K.k, height: r.height / K.k, left: (r.left - K.x) / K.k, top: (r.top - K.y) / K.k, right: (r.right - K.x) / K.k, bottom: (r.bottom - K.y) / K.k }; if (r.width < 2 || r.height < 2 || r.right < 0 || r.bottom < 0 || r.left > W0 || r.top > H0) return; var c = getComputedStyle(e); if (c.visibility === 'hidden' || c.display === 'none') return; l.push([r.left, r.top, r.right, r.bottom]); }); return l; }
   // その場所の下に、字が無いか（いちばん上に見えている物だけを見る）
   function clean(c) {
-    for (var i = 0; i < 9; i++) { var x = c[0] + 6 + (i % 3) * 18, y = c[1] + 6 + Math.floor(i / 3) * 18, l = D.elementsFromPoint(x, y).filter(function (e) { return e !== btn && !e.closest('.hkn'); }), e = l[0]; if (!e || e.tagName === 'CANVAS') continue;
-      for (var n = e.firstChild; n; n = n.nextSibling) if (n.nodeType === 3 && n.nodeValue.trim()) { var g = D.createRange(); g.selectNodeContents(n); if ([].some.call(g.getClientRects(), function (q) { return q.left < c[0] + 48 && q.right > c[0] && q.top < c[1] + 48 && q.bottom > c[1]; })) return false; } } return true;
+    var K = body() || { x: 0, y: 0, k: 1 }, z = 48 * K.k; c = [c[0] * K.k + K.x, c[1] * K.k + K.y];
+    for (var i = 0; i < 9; i++) { var x = c[0] + (6 + (i % 3) * 18) * K.k, y = c[1] + (6 + Math.floor(i / 3) * 18) * K.k, l = D.elementsFromPoint(x, y).filter(function (e) { return e !== btn && !e.closest('.hkn'); }), e = l[0]; if (!e || e.tagName === 'CANVAS') continue;
+      for (var n = e.firstChild; n; n = n.nextSibling) if (n.nodeType === 3 && n.nodeValue.trim()) { var g = D.createRange(); g.selectNodeContents(n); if ([].some.call(g.getClientRects(), function (q) { return q.left < c[0] + z && q.right > c[0] && q.top < c[1] + z && q.bottom > c[1]; })) return false; } } return true;
   }
   var was = '';
   function place() {
