@@ -88,7 +88,7 @@
       var STAR = '<span class="wst"><i>✓</i>かきじゅん</span>';
       // ちがう所を1つだけ見せる。先に書く線は濃く、その線は動く矢印で くり返し、あとの線は うすく。v＝Kanji.jun の返事、it＝記録に入れる物
       function lesson(v, it) {
-        jl = 1; it.jl = 1; if (o.saw) o.saw(x.k, true); var t1 = T.active, i = v.i, me = ++run;
+        it.jl = 1; var t1 = T.active, i = v.i, me = ++run;
         return new Promise(function (out) {
           var bz = q('.wz'); if (bz) bz.remove(); d.classList.remove('pk', 'cu', 'dn', 'jr'); d.classList.add('jn'); IK.innerHTML = NB.innerHTML = '';
           TP.innerHTML = x.s.map(function (l, k) { return '<path class="' + (k < i ? 'j0' : 'j2') + '" d="' + path(l) + '"/>'; }).join(''); note.innerHTML = '<b class="wtp">' + (v.t === 'dir' ? 'こっちから かこう' : i ? 'つぎは この せん' : 'さいしょは この せん') + '</b>';
@@ -98,7 +98,7 @@
             p.style.strokeDasharray = L * u + ' ' + (L + 9); ya.setAttribute('transform', 'translate(' + at.x + ' ' + at.y + ') rotate(' + Math.atan2(b1.y - b0.y, b1.x - b0.x) * 180 / Math.PI + ')'); if (!T.still) requestAnimationFrame(f);
           }; f(s0);
           var w = document.createElement('div'); w.className = 'wk wj'; w.innerHTML = '<button class="go" data-j="r"><svg viewBox="0 0 24 24"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg>もう1かい</button><button data-j="n">つぎへ<svg viewBox="0 0 24 24"><path d="M5 4l12 8-12 8z"/></svg></button>'; q('.wk').after(w);
-          var fin = function () { run++; jgo = null; end = true; put(); d.classList.remove('jn', 'jr'); w.remove(); TP.innerHTML = NB.innerHTML = ''; ex += T.active - t1; out(); };
+          var fin = function () { run++; jgo = null; end = true; put(); d.classList.remove('jn', 'jr'); w.remove(); TP.innerHTML = NB.innerHTML = ''; it.ex = T.active - t1; out(); };
           w.addEventListener('click', function (e) {
             var b = e.target.closest('button'); if (!b || !w.isConnected || b.disabled) return; o.unlock(); play('tap'); if (b.dataset.j === 'n') return fin();
             // もう1かい：うすい線と番号を見ながら書く。何を書いても ちがう とは言わず、合った順で書けたら ほめる
@@ -114,12 +114,14 @@
         var fx = redo(r), g = fx || r.g !== 'miss' && (peek && !first || helped()) ? 'rough' : r.g, bx = d.querySelectorAll('.bx b:not(.gv)')[li], jv = jun(g), it;
         done.push(it = Object.assign(mark(r), mark2(jv), { k: x.k, kn: x.kn, g: g, peek: !!re || peek && !first, aid: aid || undefined, cue: first ? 0 : cue || 0, first: F0, miss: !!re, ink: re || Kanji.pack(ink), ink2: re ? Kanji.pack(ink) : undefined })); d.classList.remove('pk', 'cu'); d.classList.add('dn', 'g-' + g); TP.innerHTML = NB.innerHTML = ''; bx.textContent = x.k; bx.className = g === 'miss' ? 'ng' : 'ok'; play('put');
         if (g === 'miss') { note.innerHTML = '<b class="wg">こう かくよ</b>'; await T.wait(250); if (!d.isConnected) return; IK.innerHTML = ''; await model(Math.min(2400, 480 * x.s.length), true); if (!d.isConnected) return; await T.wait(T.still ? 1500 : 700); }
-        else { note.innerHTML = '<b class="wg">' + WORD[g === 'rough' ? 'ok' : g] + '</b>' + (jv && jv.ok && x.s.length > 1 ? STAR : ''); await T.wait(jv && !jv.ok && !jl ? 700 : 380); }
-        if (!d.isConnected) return; if (jv && !jv.ok && !jl) { await lesson(jv, it); if (!d.isConnected) return; d.classList.add('dn', 'g-' + g); }
+        else { note.innerHTML = '<b class="wg">' + WORD[g === 'rough' ? 'ok' : g] + '</b>' + (jv && jv.ok && x.s.length > 1 ? STAR : ''); await T.wait(380); }
+        if (!d.isConnected) return; if (jv && !jv.ok && !jl) jl = { v: jv, x: x, it: it };
         if (++li < L.length) { d.classList.remove('dn', 'g-' + g); TP.innerHTML = NB.innerHTML = ''; re = null; x = o.x = L[li].x; F0 = !!L[li].first; first = !TR && F0; cue = TR ? x.s.length : L[li].cue; peek = !!first && !HID; aid = 0; began = false; idle = T.active; spots = null; end = false; clear(); return open(); }
         if (KJ) { L.forEach(function (v, i) { d.querySelectorAll('.bx b:not(.gv)')[i].classList.remove('on'); }); }
         var ms = done.filter(function (v) { return v.g === 'miss'; }).length, ro = done.filter(function (v) { return v.g === 'rough'; }).length, all = (KJ ? ms * 3 >= L.length * 2 : ms * 2 >= L.length) ? 'miss' : ms || ro ? 'rough' : done.every(function (v) { return v.g === 'good'; }) ? 'good' : 'ok';
-        play(all === 'miss' || all === 'rough' ? 'put' : 'get'); if (o.after) banner(o.after(all), WORD[all === 'rough' && !ms ? 'ok' : all]); await T.wait(1200); if (!d.isConnected) return; d.remove(); ok({ g: all, list: done, sec: Math.min(180, T.active - t0 - ex) });
+        play(all === 'miss' || all === 'rough' ? 'put' : 'get'); if (o.after) banner(o.after(all), WORD[all === 'rough' && !ms ? 'ok' : all]); var sc = Math.min(180, T.active - t0); await T.wait(1200); if (!d.isConnected) return;
+        if (jl) { x = o.x = jl.x; await lesson(jl.v, jl.it); }   // 言葉は、ぜんぶ書き終わってから見せる（とちゅうで見せると、あとの字のお手本になる）
+        d.remove(); ok({ g: all, list: done, sec: sc, ex: jl ? jl.it.ex : 0 });
       }
       function banner(af, w1) { var bn = document.createElement('div'); bn.className = 'wz ' + af.c; bn.innerHTML = '<small>' + w1 + '</small><b>' + af.t + '</b><span>' + af.s + '</span>'; q('.wq').appendChild(bn); T.anim(bn, [{ transform: 'scale(.6)' }, { transform: 'scale(1.06)' }, { transform: 'scale(1)' }], 260); }
       // 書き出せない時の下書き（本人 2026-12-29）：hint.one 秒 何も書かなければ1画目、hint.all 秒で全部の線を うすく見せる。書き始めたら数えない。見せた字は「ざつ」の段で、マスターの回数に入れない（aid）

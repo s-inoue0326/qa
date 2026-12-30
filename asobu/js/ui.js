@@ -1368,7 +1368,7 @@
   async function fukuNext(lastKan) {
     await fukuSeed(); var left = C.owNow(s, today()), st = s.pack && s.pack.st || {}; return C.fk.next(s, { KAN: KAN, WORDS: WORDS, KW: KW, packs: Pack.all(), Pack: Pack, day: today(), rand: Math.random, last: lastKan, ok: function (p, i) { return !!(st[p.id] || {})[i] && !left.some(function (w) { return w.p.id === p.id && w.i === i; }); } });
   }
-  function sawJi(k, jun) { if (jun) C.junSaw(s, k, today()); else C.fk.saw(s, k, today()); save(); }   // 書く画面で字の形を見せた（その日は段が上がらない）
+  function sawJi(k) { C.fk.saw(s, k, today()); save(); }   // 書く画面で字の形を見せた（その日は段が上がらない）
   // おぼえた表（oboe.js）に渡す物
   function oboe() { return fukuSeed().then(function () { return C.fk.sheet(s, KAN, KW, today()); }); }
 
@@ -1381,7 +1381,7 @@
     var o = function (x) { return Object.assign({ saw: sawJi, all: ALLK, T: T, play: Sound.play, unlock: Sound.unlock, tell: teller(), head: 'じの れんしゅう', aim: 'ゆっくりで いいよ' }, x); };
     for (var i = 0; i < l.length; i++) {
       $('.dj').textContent = (i + 1) + 'つ目／' + l.length; var x = KAN[l[i].k], r = await Write.ask(o({ x: x, first: true, again: true })); if (me !== scene) return;
-      note4('kanji', GameSave.id(), today(), x, r, false); C.kanjiDone(s, r, today()); await save(); if (r.g !== 'miss' && !r.miss) up++; if (r.g === 'miss') continue;
+      note4('kanji', GameSave.id(), today(), x, r, false); if (l[i].f === 'order') C.junRen(s, r, today()); else C.kanjiDone(s, r, today()); await save(); if (r.g !== 'miss' && !r.miss) up++; if (r.g === 'miss') continue;
       var w = C.wordFor(s, WORDS, KAN, x.k, today()); if (!w) continue; r = await Write.ask(o({ list: w.list, word: w.w })); if (me !== scene) return; logWord(r); C.kanjiWordDone(s, r, today()); await save();
     }
     log('ji', l.length); await save(); $('.dojo img').src = a.joy; Sound.play('win'); if (me !== scene) return; await ask('練習終わり！' + (up ? '<br>' + up + 'つ、うまく書けた。' : '<br>また明日、書いてみよう。'), ['やったー！']); if (me !== scene) return; await grew(lv0); field();
@@ -1924,8 +1924,9 @@
       // 紙の漢字を、文の□に指で書く（write.js）。お手本を見ずに書けたら正解、「みる」を使ったらヒントを見た正解。外れたら その場でなぞって直し、「できた」（1回目は まちがい）。なぞっても形にならなければ、もう一度なぞる。その次は先へ進む
       async function wr1(b) {
         var l = KK.ks.map(function (c) { return KAN[c]; }), one1 = l.length < 2, w = { pre: KK.pre, yomi: KK.yomi, post: KK.post };
-        var g = await Write.ask({ saw: function (k, jun) { if (!jun && !trc && r.right) C.mitaSet(s, x.k, today(), 1); sawJi(k, jun); }, x: one1 ? Object.assign({}, l[0], w) : null, list: one1 ? null : l.map(function (v) { return { x: v, cue: 0 }; }), word: w, trace: trc, all: ALLK, tell: teller(), T: T, play: Sound.play, unlock: Sound.unlock, head: 'かみの もんだい', aim: trc ? 'なぞって おぼえよう' : 'かんじで かこう', alt: 'もどる' });
-        if (g.g === 'alt' || !cmd.isConnected || !b.isConnected) return; var ls = g.list || [g], bad = g.g === 'miss' || ls.some(function (v) { return v.miss; });
+        var g = await Write.ask({ saw: function (k) { if (!trc && r.right) C.mitaSet(s, x.k, today(), 1); sawJi(k); }, x: one1 ? Object.assign({}, l[0], w) : null, list: one1 ? null : l.map(function (v) { return { x: v, cue: 0 }; }), word: w, trace: trc, all: ALLK, tell: teller(), T: T, play: Sound.play, unlock: Sound.unlock, head: 'かみの もんだい', aim: trc ? 'なぞって おぼえよう' : 'かんじで かこう', alt: 'もどる' });
+        if (g.g === 'alt' || !cmd.isConnected || !b.isConnected) return; if (g.ex) { one += g.ex; t0 += g.ex; t1 += g.ex; q1 += g.ex; }   // 書き順を見ていた間は、問題を解く時間に入れない
+        var ls = g.list || [g], bad = g.g === 'miss' || ls.some(function (v) { return v.miss; });
         if (!trc) { C.kanjiPaper(s, ls, today()); save(); }   // 書けた字も、書けなかった字も、次の日からの復習に入れる
         if (!bad && !trc && r.right && C.mitaOf(s, x.k, today())) r.hint = Math.max(1, r.hint);   // 1回目の正解に数えるかは packDone が決める
         if (bad && r.right) { r.right = false; r.sec = Math.min(180, T.active - t0); r.k = x.k; log1(false); rec('（書けなかった）'); keepMiss(); }

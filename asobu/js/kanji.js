@@ -115,6 +115,7 @@
     ink = clean(tpl, ink); var n = tpl.length, i, j; if (!n || ink.length !== n) return null;
     var A = ready(tpl), B = ready(ink), C = A.map(function (a) { return B.map(function (b) { return pair(a, b); }); }), m = match(C), sum1 = function (m) { return m.reduce(function (v, j, i) { return v + C[i][j]; }, 0); }, all = sum1(m), l = m.map(function (j, i) { return C[i][j]; });
     if (top(l) > JUN.top || all / n > JUN.mean) return null;
+    for (i = 0; i < n; i++) { var za = size(A[i]), zb = size(B[m[i]]); if (za > 14 && zb < za * 0.45 || zb > 25 && zb > za * 1.9) return null; }   // 2画がつながり、余分な点が入ると、画数だけは合ってしまう。長さが大きくちがう線があれば言わない
     var w = m.slice(), bad = -1, rev = -1; if (ITO.indexOf(k) >= 0 && w[3] === 4 && w[4] === 3) { w[3] = 3; w[4] = 4; }   // w＝お手本の i 画目を、何番目に書いたか
     for (i = 0; i < n; i++) if (w[i] !== i) { bad = i; break; }
     if (bad >= 0) {
