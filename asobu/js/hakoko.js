@@ -4,7 +4,7 @@
 //   tick(dt)＝毎コマ、at()＝頭の上の画面の場所 [x, y, 箱の高さpx]、st＝'hashiru'→'tomaru'→'tanomu'、yorokobi()＝開いて喜ぶ、close()
 (function (root) {
   'use strict';
-  var RUN = 4.3, NEAR = 2.3, TALL = 1.15, memo = {};
+  var RUN = 4.3, NEAR = 3.2, TALL = 1.15, memo = {};
   function wrap(a) { return Math.atan2(Math.sin(a), Math.cos(a)); }
   function load(u) { return memo[u] || (memo[u] = new Promise(function (ok) { new root.GM_THREE.GLTFLoader().load(u, ok, null, function (e) { console.error(e); delete memo[u]; ok(null); }); })); }
   function make(B, g, still) {
@@ -47,7 +47,8 @@
           if (u == null || Math.hypot(nx - p.x, nz - p.z) < 1.1) { lost += dt; act_stop(); } else { k.x = nx; k.z = nz; k.y += (u - k.y) * (1 - Math.exp(-dt * 16)); } } else act_stop();
       } else {
         turn(Math.atan2(p.x - k.x, p.z - k.z), dt, 9); if (k.st === 'tomaru' && t > 0.5) act('tanomu');
-        var far = Math.hypot(p.x - k.x, p.z - k.z); if (k.st === 'tanomu' && t > 0.6 && (far > (B.hashi ? 7.2 : 4) || Math.abs(p.y - k.y) > 2.2 || (ura = kage() ? ura + dt : 0) > 1.2) && p.on !== false) { ura = -3; chase(far); }   // 主人公が歩いて行ったら、ついて行く
+        var far = Math.hypot(p.x - k.x, p.z - k.z); if (k.st === 'tanomu' && t > 0.6 && far < 5 && (ura = kage() ? ura + dt : 0) > 1.2 && p.on !== false) { ura = -3; chase(far); }   // 主人公が歩いて行っても、追いかけない（本人 12-30「宝箱から逃げます」）。ボタンや主人公の かげに 入った時だけ、よける
+        k.tooi = far > 14 || Math.abs(p.y - k.y) > 6;   // はなれたら aida.js が帰す
       }
       mx.update(still ? dt * 0.6 : dt); put(); sh.tick();
     };

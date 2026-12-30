@@ -24,7 +24,7 @@
     async function men(m, i) { Wd = await root.Men.set(X, m, { big: [[-86, -1, -60, 0.6, 5.5], [90, -1, -46, -0.6, 5], [70, -1, 84, 2.6, 5], [-74, -1, 80, 2.2, 5.5]], air: [[-100, 40, -110, 0, 7], [110, 52, -90, 0, 7], [-60, 58, 130, 0, 6], [120, 36, 90, 0, 6]] }, [], 40); MI = i; LC = Wd ? [i === 2 ? '#d3ecff' : i === 3 ? '#8f8fd0' : '#ffe9c9', Wd.top, Wd.top2, Wd.side] : ['#f3dfa6', '#93dd79', '#a6e88b', '#b98b5e']; water.material.color.set(Wd ? i === 2 ? '#a9daf5' : Wd.sea : '#38b4ea'); world(null); }
     function world(re) {
       if (W) { sc.remove(W.g); W.g.traverse(function (m) { if (m.isInstancedMesh) m.dispose(); if (m.userData.g) m.geometry.dispose(); if (m.isSprite) { m.material.map.dispose(); m.material.dispose(); } }); }
-      var w = W = { g: new T3.Group(), land: re ? re.land : C.lands(), used: re ? re.used : [], i: re ? re.i : 0, q: re ? re.q : null, got: re ? re.got : 0, miss: re ? re.miss : 0, hit: [], hoops: [], rings: [], bl: [], blade: null, idle: 0, by: re ? re.by : null, here: re ? re.here : 4 };
+      var w = W = { g: new T3.Group(), land: re ? re.land : C.lands(), used: re ? re.used : [], i: re ? re.i : 0, q: re ? re.q : null, got: re ? re.got : 0, miss: re ? re.miss : 0, hit: [], hoops: [], rings: [], bl: [], blade: null, idle: 0, by: re ? re.by : null, here: re ? re.here : 4, kug: re && re.kug || 0 };
       var cells = {}, half = 7; for (var i = 0; i < 9; i++) (function (i) {   // 島は 小さいブロックの つみ重ね。1つの網目にする
         var c = isl(i); for (var x = -half; x <= half; x++) for (var z = -half; z <= half; z++) { var an2 = Math.atan2(z, x), d = Math.hypot(x, z) / (6.3 + 0.7 * Math.sin(an2 * 3 + i) + 0.4 * Math.sin(an2 * 5 + i * 2)); if (d > 1) continue; cells[(c[0] + x) + ',' + (c[1] + z)] = d > 0.8 ? 1 : 2; }
       })(i);
@@ -58,10 +58,12 @@
     wing.rotation.y = Math.PI; wing.scale.setScalar(0.95); roll.add(wing, H.root); B.add(roll); sc.add(B); sh = X.shadow(4, 4); keep(sh.geometry); sc.add(sh);
     function put(x, y, z, yaw) { p.x = x; p.y = y; p.z = z; p.yaw = cy = yaw; p.v = p.w = p.vy = 0; p.fly = false; cx.set(x + Math.sin(yaw) * 10, y + 3.2, z + Math.cos(yaw) * 10); look.set(x, y, z); }
     function move(dt) {
-      var ix = pad.x, iy = pad.y, on = mode === 'play' || mode === 'bonus'; if (!on) ix = iy = 0; if (Math.abs(ix) + Math.abs(iy) > 0.2 || pad.jump) p.fly = true;
+      var ix = pad.x, iy = pad.y, on = mode === 'play' || mode === 'bonus'; if (!on) ix = iy = 0; if (Math.abs(ix) + Math.abs(iy) > 0.2 || pad.jump) { p.fly = true; p.te = 0; } else p.te = (p.te || 0) + dt;
       // 大きく曲がる間は 少しゆっくり＝小回りがきく
-      var fast = on && pad.jump, V = tk.r(8.6, 7.2) * (fast ? 1.75 : 1) * (1 - 0.38 * Math.abs(ix)); if (!p.fly) V = 0; p.v += (V - p.v) * (1 - Math.exp(-dt * 2.2)); var k = 1 - Math.exp(-dt * 6); p.w += (-ix * 1.55 - p.w) * k; p.vy += (-iy * 7.5 - p.vy) * k;
+      var fast = on && pad.jump, V = tk.r(8.6, 7.2) * (fast ? 1.75 : 1) * (1 - 0.38 * Math.abs(ix)); if (!p.fly || p.te > 5) V = 0;   // 5秒 さわらなければ、その場に うかんで待つ（何もしていないのに 進んで終わらない。お子さんの声 12-30）
+      p.v += (V - p.v) * (1 - Math.exp(-dt * 2.2)); var k = 1 - Math.exp(-dt * 6); p.w += (-ix * 1.55 - p.w) * k; p.vy += (-iy * 7.5 - p.vy) * k;
       var d = Math.hypot(p.x, p.z); if (d > RIM) { var back = K.wrap(Math.atan2(p.x, p.z) - p.yaw); p.w += clamp(back, -1, 1) * Math.min(3, (d - RIM) * 0.5) * dt * 8; }   // 遠くへ行くと 風が ゆっくり もどしてくれる
+      if (on && W.muki != null) { var mk = K.wrap(W.muki - p.yaw); if (Math.abs(mk) < 0.12) W.muki = null; else if (p.te < 4) p.yaw += clamp(mk * 2.5, -1.9, 1.9) * dt; }
       p.yaw = K.wrap(p.yaw + p.w * dt); p.x -= Math.sin(p.yaw) * p.v * dt; p.z -= Math.cos(p.yaw) * p.v * dt; p.wind = 0; if (MI === 1 && !X.still) WIND.forEach(function (q) { if (Math.hypot(p.x - q[0], p.z - q[1]) < 5) p.wind = 6; }); if (p.wind && !p.was2) X.tone(420, 0.7, 0.08, 'sine', 900); p.was2 = p.wind; if (MI === 2 && p.y < 4 && p.v > 4 && Math.hypot(p.x - Math.round(p.x / GAP) * GAP, p.z - Math.round(p.z / GAP) * GAP) > 9) p.v += (13.5 - p.v) * Math.min(1, dt * 2.6);      // こおりの海の すぐ上は すべって はやい
       p.y = clamp(p.y + (p.vy + p.wind) * dt, 2.7, HIGH); if (d > RIM + 14) { p.x *= (RIM + 14) / d; p.z *= (RIM + 14) / d; }
       // 島や たてものには ぶつからず、すべるように よける
@@ -83,18 +85,25 @@
     // ---------------- 輪をくぐる ----------------
     var COLS = ['#ffd23d', '#7fd3ff', '#ffa36b', '#c9a2ff', '#8be38b', '#ff9cc4', '#ffe08a'];
     function near(o, r) { return Math.hypot(o.x - p.x, o.y - p.y + 0.5, o.z - p.z) < r; }
-    function spots(n) {   // 輪の場所：島の上も海の上も。はなれて ならべ、いまの向きの前にも かならず1つ
-      var l = [], i, g = 0; while (l.length < n && g++ < 4000) { var an4 = l.length ? Math.random() * Math.PI * 2 : p.yaw + Math.PI / 2 + (Math.random() - 0.5) * 0.7, d = l.length ? 14 + Math.random() * 32 : 18, o = l.length ? { x: Math.cos(an4) * d, z: Math.sin(an4) * d } : { x: p.x - Math.sin(p.yaw) * d, z: p.z - Math.cos(p.yaw) * d, f: 1 }; o.y = 9.5 + Math.random() * 9; if (l.length && (l.some(function (q) { return Math.hypot(q.x - o.x, q.z - o.z) < (g < 2000 ? 17 : 10); }) || Math.hypot(o.x - p.x, o.z - p.z) < 12)) continue; if (Math.hypot(o.x, o.z) > 52) { o.x *= 0.7; o.z *= 0.7; } if (W.hit.some(function (h) { return Math.hypot(o.x - h[0], o.z - h[1]) < h[2] + 3.6; })) o.y = Math.max(o.y, 15); l.push(o); }
-      for (i = l.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), s = l[i]; l[i] = l[j]; l[j] = s; } { i = l.findIndex(function (o) { return o.f; }); s = l[0]; l[0] = l[i]; l[i] = s; } return l;
-    }
     function ring(v, o, c) { var g = new T3.Group(), m = X.mesh(P.ring, tm(c)), s = tag(fmt(v), 2.1, S.lv === 'k' ? v : 0); g.add(m, s); g.position.set(o.x, o.y, o.z); W.g.add(g); W.rings.push({ v: v, x: o.x, y: o.y, z: o.z, g: g, m: m, s: s, on: true, in: false, w: 0 }); }
-    function wa() { var q = W.q, all = q.seq.slice(q.show + W.got).concat(q.dec), l = spots(all.length); all.forEach(function (v, i) { ring(v, l[i], COLS[i % COLS.length]); }); }
+    // 輪は いつも3つ、飛んでいる先の空に ならべる：つぎの数と、まぎらわしい2つ。1つ くぐるか、3つとも 通りすぎたら、また前に出す（お子さんの声 12-30「1回通ると 次は出てこない」：前は 全部を空に ちらばせていて、つぎの輪が 後ろや遠くにあり、何も見えなくなっていた）
+    function wa() {
+      var q = W.q, need = q.seq[q.show + W.got], o = q.dec.concat(q.seq.slice(q.show + W.got + 1)), l, a, d, i; W.rings.slice().forEach(function (r) { gone(r.s); W.g.remove(r.g); }); W.rings = []; W.nar = 0;
+      for (i = o.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), s = o[i]; o[i] = o[j]; o[j] = s; } l = o.slice(0, 2); l.splice(Math.floor(Math.random() * 3), 0, need);
+      for (i = 0, a = p.yaw, d = 32; i < 24; i++) { a = p.yaw + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.26; if (Math.hypot(p.x - Math.sin(a) * d, p.z - Math.cos(a) * d) < 54) break; } W.muki = a;   // 空のはしでは、まん中の方へ（向きも 風が ゆっくり そちらへ回す。輪が いつも前に見える）
+      var hi = clamp(p.y + 0.5, 9.5, 18); l.forEach(function (v, k) { var b = a + ((l.length - 1) / 2 - k) * (X.w < X.h ? 0.22 : 0.3), x = p.x - Math.sin(b) * d, z = p.z - Math.cos(b) * d, y = hi + (k === 1 ? 1.2 : 0); if (W.hit.some(function (h) { return Math.hypot(x - h[0], z - h[1]) < h[2] + 3.6; })) y = Math.max(y, 16); ring(v, { x: x, y: y, z: z }, COLS[(W.got * 3 + k) % COLS.length]); });
+    }
+    // 3つとも 後ろへ行ったか（くぐらずに 通りすぎた・大きく曲がった）
+    function sugita() { return W.rings.length && W.rings.every(function (r) { var x = r.x - p.x, z = r.z - p.z; return -(x * Math.sin(p.yaw) + z * Math.cos(p.yaw)) < -3; }); }
+    // 助け：なかなか進まない時だけ、正しい輪まで 光のつぶの道
+    var miT = 0; function michi(dt) { if ((miT -= dt) > 0) return; miT = 0.12; var q = W.q, need = q.seq[q.show + W.got], r = W.rings.filter(function (o) { return o.v === need && o.on; })[0], u = Math.random(); if (r) X.dot(p.x + (r.x - p.x) * u, p.y + 0.6 + (r.y - p.y - 0.6) * u, p.z + (r.z - p.z) * u, 0, 0.4, 0, 0.32, '#ffe14d', 0.9, 0); }
     function drop(r) { r.on = false; anim(0.5, function (u) { r.g.scale.setScalar(1 + u * 0.7); r.g.position.y = r.y + u * 2; }, function () { gone(r.s); W.g.remove(r.g); }); W.rings.splice(W.rings.indexOf(r), 1); }
     var NOTE = [523, 587, 659, 784, 880, 1047];
     function pass(r) {
       var q = W.q, need = q.seq[q.show + W.got]; W.idle = 0;
+      W.nar = r.v === need ? 0.7 : 1.1;   // くぐった輪が 消える・ゆれるのを 見せてから、つぎの3つ
       if (r.v !== need) { W.miss++; tk.hit(0, 0); r.w = 1; X.snd('put'); X.msg(S.lv === 'k' ? 'つぎは ' + fmt(need) + '！' : 'つぎの 数《かず》は？', 'ok dg', 1.2); if (S.lv === 'k') X.tell('つぎは ' + fmt(need)); chips(); return save(); }
-      W.got++; X.tone(NOTE[Math.min(5, W.got - 1)], 0.35, 0.16, 'triangle'); X.snd('get'); X.burst(r.x, r.y, r.z, 26, 6); p.v = Math.max(p.v, 13); paint(r.m, '#ffffff'); drop(r); H.joy = 0.8; if (X.small) X.tell(fmt(r.v)); chips();
+      if (AI) AI.kotaeta(); W.kug++; W.got++; X.tone(NOTE[Math.min(5, W.got - 1)], 0.35, 0.16, 'triangle'); X.snd('get'); X.burst(r.x, r.y, r.z, 26, 6); p.v = Math.max(p.v, 13); paint(r.m, '#ffffff'); drop(r); H.joy = 0.8; if (X.small) X.tell(fmt(r.v)); chips();
       if (W.got >= q.seq.length - q.show) { W.rings.slice().forEach(drop); clear('じゅんばん ばっちり！', W.miss < 1 && !W.help); } else save();
     }
     // ---------------- 手紙をとどける ----------------
@@ -104,7 +113,7 @@
     }
     // ---------------- おまけ：ふうせん（数えるだけ。問題は無い） ----------------
     var NB = 12; function fusen() { W.got = 0; var ox = p.x - Math.sin(p.yaw) * 22, oz = p.z - Math.cos(p.yaw) * 22, l = Math.hypot(ox, oz); if (l > 34) { ox *= 34 / l; oz *= 34 / l; } for (var i = 0; i < NB; i++) { var u = p.yaw + Math.PI + i * 0.5, d = 10 + Math.sin(i * 0.9) * 5, m = X.mesh(P.balloon, tm(COLS[i % COLS.length])); var o = { x: ox + Math.sin(u) * d, y: 10 + Math.sin(i * 0.8) * 4 + i * 0.35, z: oz + Math.cos(u) * d, m: m, a: i }; if (W.hit.some(function (h) { return Math.hypot(o.x - h[0], o.z - h[1]) < h[2] + 4; })) o.y = Math.max(o.y, 16); m.scale.setScalar(1.15); m.position.set(o.x, o.y, o.z); W.g.add(m); W.bl.push(o); } }
-    function pop(o) { W.idle = 0; W.g.remove(o.m); W.bl.splice(W.bl.indexOf(o), 1); W.got++; X.burst(o.x, o.y, o.z, 24, 7, [COLS[o.a % COLS.length], '#ffffff']); X.noise(0.1, 0.3, 700); X.tone(NOTE[W.got % 6] * 1.2, 0.2, 0.12, 'triangle'); p.v = Math.max(p.v, 12); chips(); if (!W.bl.length) finish(); }
+    function pop(o) { W.idle = 0; W.g.remove(o.m); W.bl.splice(W.bl.indexOf(o), 1); W.got++; X.burst(o.x, o.y, o.z, 24, 7, [COLS[o.a % COLS.length], '#ffffff']); X.noise(0.1, 0.3, 700); X.tone(NOTE[W.got % 6] * 1.2, 0.2, 0.12, 'triangle'); p.v = Math.max(p.v, 12); chips(); if (W.bl.length === 3) tip('あと 3こで ゴール！', 6); if (W.bl.length === 1) X.msg('さいごの 1こ！', 'ok dg', 1.4); if (!W.bl.length) finish(); }
 
     // ---------------- 流れ ----------------
     var tipT = 0; function tip(s, sec) { X.tip(s); tipT = sec || 7; }
@@ -113,8 +122,8 @@
       mode = PLAN[W.i] === 'fusen' ? 'bonus' : 'play'; W.idle = 0; var k = PLAN[W.i]; if (!re) { W.got = W.miss = 0; W.help = false; W.q = k === 'wa' ? C.rings(S.lv, W.by) : k === 'tegami' ? C.trip(S.lv, W.land, W.used, W.here) : null; if (k === 'wa') W.by = W.q.by; }
       yu.step(k); if (k === 'wa') wa(); if (k === 'fusen') fusen(); hoops(k === 'tegami'); chips(); card(); tip(lead(), k === 'fusen' ? 5 : 9); if (X.small) X.later(function () { if (mode !== 'end') X.read(); }, 500); save();
     }
-    function clear(s, ok) { mode = 'rest'; log.push({ q: { k: PLAN[W.i] }, ok: !!ok }); X.snd('friend'); X.msg(s, 'ok dg', 1.8); X.tip(''); card(); W.i++; W.q = null; W.got = W.miss = 0; X.mark(state()); X.later(function () { chips(); next(); }, 2100); }
-    function state() { return { i: W.i, q: W.q, land: W.land, used: W.used, got: PLAN[W.i] === 'fusen' ? 0 : W.got, miss: W.miss, help: W.help, by: W.by, here: W.here, at: [p.x, p.y, p.z, p.yaw] }; }
+    function clear(s, ok) { mode = 'rest'; if (AI) AI.kotaeta(); log.push({ q: { k: PLAN[W.i] }, ok: !!ok }); X.snd('friend'); X.msg(s, 'ok dg', 1.8); X.tip(''); card(); W.i++; W.q = null; W.got = W.miss = 0; X.mark(state()); X.later(function () { chips(); next(); }, 2100); }
+    function state() { return { i: W.i, q: W.q, land: W.land, used: W.used, got: PLAN[W.i] === 'fusen' ? 0 : W.got, miss: W.miss, help: W.help, by: W.by, here: W.here, kug: W.kug, at: [p.x, p.y, p.z, p.yaw] }; }
     function save() { if (mode === 'play' || mode === 'bonus') X.mark(state()); }
     var keepT = 0;
 
@@ -122,7 +131,7 @@
     function chips() {
       var e = X.$('.so-q'); if (!e) { e = document.createElement('div'); e.className = 'so-q'; X.hud.appendChild(e); } var q = W && W.q, k = W && PLAN[W.i], h = ''; if (mode === 'rest' || mode === 'end' || !k) { e.innerHTML = ''; return; }
       if (k === 'wa' && q) { var n = q.show + W.got; h = q.seq.map(function (v, i) { return '<i class="' + (i < n ? 'on' : i === n ? 'at' : '') + '">' + (i < n || S.lv === 'k' ? fmt(v) : i === n ? '？' : '') + '</i>'; }).join('<b>›</b>'); }
-      if (k === 'fusen') h = '<i class="on">あと ' + W.bl.length + 'こ</i>'; e.innerHTML = h;
+      if (k === 'fusen') h = '<i class="on">あと ' + W.bl.length + 'こ</i>'; e.innerHTML = h + '<em></em><u class="so-n" role="img" aria-label="お仕事 ' + (W.i + 1) + 'つ目">' + PLAN.map(function (x, i) { return '<s class="' + x + (i < W.i ? ' on' : i === W.i ? ' at' : '') + '"></s>'; }).join('') + '</u>';
     }
     // ---- 手紙の札：絵・地図・方角 ----
     function img(k) { return '<img alt="" src="' + X.dir + 'img/sora_' + k + '.webp' + X.ver + '">'; }
@@ -148,16 +157,17 @@
       var q = W.q, k = PLAN[W.i], on = mode === 'play', need = on && k === 'wa' ? q.seq[q.show + W.got] : null, help = W.miss > 2 || W.idle > 30, seen = {}; placed.length = 0; if (help && on) W.help = true;
       W.rings.slice().forEach(function (r, i) { face(r.g, dt); r.w = Math.max(0, r.w - dt * 1.4); r.m.rotation.z = X.still ? 0 : t * 0.35 + Math.sin(r.w * 26) * r.w * 0.4; r.g.scale.setScalar(help && r.v === need && !X.still ? 1.08 + Math.sin(t * 6) * 0.1 : 1); r.g.position.y = r.y + (X.still ? 0 : Math.sin(t * 1.4 + r.v) * 0.25); var inn = near(r, r.v === need ? 2.9 : r.in ? 2.9 : 1.7); if (inn && !r.in && on && mode === 'play') { r.in = true; pass(r); } else if (!inn) r.in = false; if (r.on) { seen['r' + r.v] = 1; edge('r' + r.v, r.x, r.y, r.z, fmt(r.v), on); } });
       W.hoops.forEach(function (h) { if (!h.on) return; face(h.m, dt); h.w = Math.max(0, (h.w || 0) - dt * 1.4); h.m.position.y = h.y + Math.sin(h.w * 26) * h.w * 0.6; var good = on && k === 'tegami' && help && h.i === q.to; h.m.scale.setScalar(good && !X.still ? 1.15 + Math.sin(t * 6) * 0.12 : 1.05); if (good) { seen.mail = 1; edge('mail', h.x, h.y, h.z, '✉', true); } var inn = near(h, h.i === (q && q.to) || h.in ? 3.1 : 2); if (inn && !h.in && on && k === 'tegami' && mode === 'play') { h.in = true; deliver(h); } else if (!inn) h.in = false; });
+      if (on && k === 'wa') { if (W.nar > 0) { if ((W.nar -= dt) <= 0) wa(); } else { W.sug = sugita() ? (W.sug || 0) + dt : 0; if (W.sug > 0.6) { W.sug = 0; wa(); } } if (help && !X.still && W.nar <= 0) michi(dt); }
       if (on && k === 'tegami') { seen.home = 1; edge('home', isl(4)[0] - 1.6, 6, isl(4)[1] - 2, img('office'), true); }   // 地図・方角の時は、まん中の ゆうびん局が どちらか いつも分かる
       var nb = null, nd = 1e9; W.bl.forEach(function (o) { var d = Math.hypot(o.x - p.x, o.z - p.z); if (d < nd) { nd = d; nb = o; } });
       W.bl.slice().forEach(function (o) { o.m.position.y = o.y + (X.still ? 0 : Math.sin(t * 1.6 + o.a) * 0.4); o.m.rotation.y = t * 0.5 + o.a; seen['b' + o.a] = 1; edge('b' + o.a, o.x, o.y, o.z, '●', mode === 'bonus' && (W.bl.length < 5 || o === nb)); if (mode === 'bonus' && near(o, 3)) pop(o); });
       Object.keys(marks).forEach(function (m) { if (!seen[m]) { marks[m].remove(); delete marks[m]; } });
     }
-    // 問題の間（js/aida.js）：いま くぐれる輪の すぐそばや、とどけている途中では 出さない。輪のまわりを 15秒より長く まわっている時と、まだ 飛び出していない時は 出す（ずっと来ない所を 作らない）
+    // 問題の間（js/aida.js）：宝箱が先に見えて、押した時だけ問題になる（お子さんの声 12-30「飛んでいる最中に、問題が急に出た」）。箱が来るのは、いま くぐれる輪の すぐそばや、とどけている途中でない時
     var AI = X.opt.aida ? X.opt.aida('sora') : null;
     function free() { return (mode === 'play' || mode === 'bonus') && !!W && !an.length && !X.$('.mi-ov') && (!p.fly || W.idle > 15 || !W.rings.concat(W.hoops).some(function (r) { return r.on && near(r, 7); })); }
     function tick(dt) {
-      if (AI && (mode === 'play' || mode === 'bonus') && AI.tick(dt, free())) return; t += dt; anims(dt); if (tipT > 0 && (tipT -= dt) <= 0) X.tip(''); if (!W) return; W.clouds.forEach(function (c, i) { c.position.x += dt * (0.3 + i % 4 * 0.1); if (c.position.x > 130) c.position.x = -130; c.visible = c.position.distanceTo(cam.position) > 15; }); if (W.blade && !X.still) W.blade.rotation.z += dt * 0.8;
+      if (AI && mode !== 'menu' && mode !== 'end' && AI.tick(dt, free(), !!X.$('.mi-ov'))) return; t += dt; anims(dt); if (tipT > 0 && (tipT -= dt) <= 0) X.tip(''); if (!W) return; W.clouds.forEach(function (c, i) { c.position.x += dt * (0.3 + i % 4 * 0.1); if (c.position.x > 130) c.position.x = -130; c.visible = c.position.distanceTo(cam.position) > 15; }); if (W.blade && !X.still) W.blade.rotation.z += dt * 0.8;
       if (mode !== 'menu') { pad.tick(dt); move(dt); if (p.fly) W.idle += dt; tk.tick(dt, W.idle); rings(dt); compass(); here(); keepT += dt; if (keepT > 4) { keepT = 0; save(); } if (mode === 'end' && !X.still && Math.random() < dt * 5) X.burst(p.x + (Math.random() - 0.5) * 10, p.y + 2, p.z + (Math.random() - 0.5) * 10, 6, 5); } pose(dt); camera(dt);
     }
     function play() {
@@ -165,7 +175,7 @@
     }
     async function finish() {
       if (mode === 'end') return; mode = 'end'; X.tip(''); chips(); noEdges(); X.$('.mi-ps').style.display = 'none'; pad.show(false); X.bgm('win'); H.joy = 99; X.msg('ゆうびん ぜんぶ おわり！', 'big', 2.4); await X.wait(3200); var ok = log.filter(function (x) { return x.ok; }).length;
-      if (await X.result('すいすい グライダー 大《だい》せいこう！', '<div class="bw-res"><div><span>' + F('とどけた 手紙《てがみ》') + '</span><b>2</b></div><div><span>' + F('一度《いちど》も まちがえなかった お仕事《しごと》') + '</span><b>' + ok + ' / 4</b></div></div><p>' + F('もう一度《いちど》 遊《あそ》ぶと、島《しま》と 数《かず》が かわるよ') + '</p>', { game: 'sora', lv: S.lv, score: ok, right: part(log), total: 8, log: log })) start();
+      if (await X.result(ok > 2 ? 'すいすい グライダー 大《だい》せいこう！' : 'おしごと 5つ、ぜんぶ おわったよ！', '<div class="bw-res"><div><span>' + F('くぐった 輪《わ》') + '</span><b>' + W.kug + '</b></div><div><span>' + F('とどけた 手紙《てがみ》') + '</span><b>2</b></div></div><p>' + F('もう一度《いちど》 遊《あそ》ぶと、島《しま》と 数《かず》が かわるよ') + '</p>', { game: 'sora', lv: S.lv, score: ok, right: part(log), total: 8, log: log })) start();
     }
     function part(l) { return l.filter(function (x) { return x.ok; }).length * 2; }   // 1つの お仕事が 輪4つ分・さがす手紙1つ分なので、2問分に数える
     async function start() { mode = 'menu'; if (pad) pad.show(false); an = []; noEdges(); if (!Wd) { X.sky('#3aa5ee', '#bfeaff', '#d8f5ff'); sc.fog = new T3.Fog('#c9efff', 70, 260); } world(null); H.joy = 0; cy = 0.5; X.bgm('town'); await X.menu('すいすい グライダー', '空《そら》を とんで、数《かず》の輪《わ》を くぐったり、手紙《てがみ》を とどけたり しよう。<br>ぶつかっても だいじょうぶ。時間《じかん》も 気《き》にしなくて いいよ。', [], S); play(); }
