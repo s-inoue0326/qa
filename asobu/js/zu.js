@@ -95,13 +95,14 @@
   //   1つ目＝（人は）（場所に）名前が・を 12こ　2つ目＝、名前が・を・も 5こ／あります。名前も 5こ／あります。（そのうち・弟に）5こ＝1つ目と同じ物
   //   人の絵は、単位が「人」の時だけ。「みかんは、3こ」「チョコの箱が」「5こと」などは null
   var DOKO = '(?:(?:はこ|箱|かご|ふくろ|袋|おさら|さら|お皿|皿|お?みせ|お?店|公園|こうえん|教室|きょうしつ|にわ|庭|バス|プール|テーブル|つくえ)(?:の中)?(?:に|には))?', HITO = '(?:[^、。\\d「」]{1,7}[はが]、?)', SITA = '(?:(?:あり|い|もってい|持ってい|のってい|かい|買い|ひろい|拾い|もらい|とり|取り|つみ|つくり|作り|おり|あつめ|集め)ま(?:す|した)|ある|いる)',
-    M1 = ['()', '(' + HITO + ')'].map(function (h) { return new RegExp('^' + h + DOKO + '([^、。\\d「」]{1,10})[がを]$'); }), M2 = ['()', '(' + HITO + ')'].map(function (h) { return new RegExp('^(?:、|' + SITA + '。)' + h + DOKO + '([^、。\\d「」]{1,10})[がをも]$'); }), M0 = new RegExp('^' + SITA + '。(?:そのうち、?|その中で、?|(' + '[^、。\\d「」]{1,7})に)?$'), H1 = new RegExp('^' + DOKO + '$');
+    M1 = ['()', '(' + HITO + ')'].map(function (h) { return new RegExp('^' + h + DOKO + '([^、。\\d「」]{1,10})[がを]$'); }), M2 = ['()', '(' + HITO + ')'].map(function (h) { return new RegExp('^(?:、|' + SITA + '。)' + h + DOKO + '([^、。\\d「」]{1,10})[がをも]$'); }), M0 = new RegExp('^' + SITA + '。(?:そのうち、?|その中で、?|(' + '[^、。\\d「」]{1,7})に)?$'), H1 = new RegExp('^' + DOKO + '$'),
+    USHIRO = /^[がを]?(?:食べ|たべ|あげ|くばり|配り|つか[いう]|使[いう]|もら[いう]|か[いう]|買[いう]|かえ[りる]|帰[りる]|へ[りる]|おち|落ち|なくし|わたし|渡し|うり|売り|うれ|売れ|とんで|出|おり|降り|の[りる]|乗[りる]|来|きま|くると|ふえ|くれ|すて|ひろ[いう]|拾[いう]|と[りる]|取[りる]|いれ|入れ|われ|割れ|しぼ|かり|借り|おくり|送り|つく[りる]|作[りる])[ぁ-ん]{0,7}(?:。|、|$)/;   // 1つ目と同じ物とする時の、2つ目の数の後ろ。ここに名前が出る文は 帯のまま
   function dare(v) { return !v || DARE.test(v.replace(/[はが]、?$/, '')); }
   function mono2(t, a, b) {
-    var m = /^(\D*)(\d+)(こ|個|つ|本|まい|枚|人|さつ|冊)(\D*?)(\d+)(こ|個|つ|本|まい|枚|人|さつ|冊)(\D*)$/.exec(t), x, y, p, q, hi, na; if (!m || m[3] !== m[6]) return null; if (!(+m[2] === a && +m[5] === b || +m[2] === b && +m[5] === a)) return null; hi = m[3] === '人';
+    var m = /^(\D*)(\d+)(こ|個|つ|本|ほん|ぽん|ぼん|まい|枚|人|さつ|冊)(\D*?)(\d+)(こ|個|つ|本|ほん|ぽん|ぼん|まい|枚|人|さつ|冊)(\D*)$/.exec(t), x, y, p, q, hi, na, tn = function (v) { return v.replace(/^[ほぽぼ]ん$/, '本'); }; if (!m || tn(m[3]) !== tn(m[6]) || /^の/.test(m[7])) return null;   // 「3この 青い おはじき」は、名前が数の後ろ if (!(+m[2] === a && +m[5] === b || +m[2] === b && +m[5] === a)) return null; hi = m[3] === '人';
     na = function (M, v) { return M.map(function (r) { var g = r.exec(v), e = g && dare(g[1]) && e1(g[2]); return e && (e[1] === 'hito') === hi ? e : null; }).filter(Boolean)[0]; };
     p = na(M1, m[1]); if (!p && hi && H1.test(m[1])) p = ['人', 'hito']; if (!p) return null;
-    x = m[4]; y = M0.exec(x); if (y) { if (y[1] && !dare(y[1])) return null; q = p; } else q = na(M2, x); if (!q) return null;
+    x = m[4]; y = M0.exec(x); if (y) { if (y[1] && !dare(y[1]) || !USHIRO.test(m[7])) return null; q = p; } else q = na(M2, x); if (!q) return null;
     if (p[0] !== q[0] && p[1] === q[1]) return null;   // 男の子と女の子・なしと くり のように、ちがう物が 同じ絵になる
     if (m[7].split(/[、。はがをにもでのと]/).some(function (w) { var e = w && e1(w.replace(/^(?:ほん|ぽん|ぼん)/, '')); return e && e[0] !== p[0] && e[0] !== q[0] && e[1] !== 'hito'; })) return null;   // 後ろに 別の物が出てくる
     return [{ n: +m[2], w: p[0], e: p[1] }, { n: +m[5], w: q[0], e: q[1] }];
