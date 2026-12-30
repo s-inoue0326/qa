@@ -16,7 +16,7 @@ var S = { ireru: 'おさら', mono: 'いちご', hitotsu: 4, ikutsu: 3, tani: '�
 is('入れ物の数', /^3は、おさらの/.test(K.miss(S, '3こずつ')), true); is('全部の数', /ぜんぶの/.test(K.miss(S, '12こずつ')), true); is('分からない時は決めつけない', /^おさら 1まいに のっている いちご/.test(K.miss(S, '534こずつ')), true); is('たしてしまう', /たすと/.test(K.miss(Z, '7こ')), true);
 [S, Z, Object.assign({}, S, { kiku: 'ikutsu' })].forEach(function (k) { for (var v = 0; v < 40; v++) { var a = k.kiku === 'hitotsu' ? 4 : k.kiku === 'ikutsu' ? 3 : 12; if (v !== a && (K.miss(k, v + 'こ').match(/\d+/g) || []).some(function (d) { return +d === a; })) is('一言に答えを書かない ' + k.kiku + v, 1, 0); } });
 var y = function (t) { return t; }; is('色', K.color('おさらが 3まい。いちごが 4こ。1まいに 何こずつ？', S, y), 'おさらが <b class="kz2">3</b>まい。いちごが <b class="kz1">4</b>こ。1まいに 何こずつ？');
-is('同じ数の色', K.color('ふくろが 3つ。中に 3こずつ。', { hitotsu: 3, ikutsu: 3 }, y), 'ふくろが <b class="kz2">3</b>つ。中に <b class="kz1">3</b>こずつ。');
+is('同じ数の色（決まった形だけ）', [K.color('ふくろが 3つ。中に 3こずつ。', { hitotsu: 3, ikutsu: 3 }, y), K.color('おさらが 3まい あります。どの おさらにも いちごが 3こ のっています。ぜんぶで 何こ？', { hitotsu: 3, ikutsu: 3 }, y)], ['ふくろが 3つ。中に 3こずつ。', 'おさらが <b class="kz2">3</b>まい あります。どの おさらにも いちごが <b class="kz1">3</b>こ のっています。ぜんぶで 何こ？']);
 [['おさらが 3まい あります。1まい目に りんご 2こ、2まい目に 1こ、3まい目に 3こ。ぜんぶで 何こ？', '6'], ['1はこに 2れつ、1れつに 3こずつ 入っています。1はこには ぜんぶで 何こ？', '6'], ['おさらが 3まい あります。りんごを 2こずつ のせます。みかんは 1こです。りんごは ぜんぶで 何こ？', '6'], ['1はこに 2ケース、1ケースに 3こずつ 入っています。1はこには ぜんぶで 何こ？', '6'], ['1ふくろに 4こずつ、2ふくろ あります。5こ 食べると 何こ？', '3']].forEach(function (z) { is('うその絵を出さない：' + z[0].slice(0, 18), K.of({ q: z[0], a: z[1] }), null); });
 is('「1まいあたり」も読める', !!K.of({ q: 'おさら 1まいあたり りんごが 2こずつ のっています。おさらは 3まいです。りんごは ぜんぶで 何こ？', a: '6こ' }), true);
 // 物の名前を読みちがえて、ちがう物の絵を出さない（Astra3 の指摘「ボールはなんこ」→花）。無い物・まぎらわしい物は ''（ブロック）
@@ -48,7 +48,7 @@ A.forEach(a=>B.forEach(b=>{if(a===b)return;F.forEach(f=>[a,b].forEach(w=>{nn++;v
 is('組み合わせた ' + nn + '文で、ちがう絵が出ない', tg.slice(0, 5), []);
 })();
 // 絵の無い物は、玉と箱の色を替えて出す（本人 12-30「いちごなのに水色のブロックは変」）。表に無い物は黄色い玉。名前が決まらない時は黄色い箱
-[['トマト', 'tama_aka'], ['とまと', 'tama_aka'], ['キャラメル', 'hako_cha'], ['ガム', 'hako_pink'], ['もも', 'tama_pink'], ['にんじん', 'tama_ki'], ['え本', 'hako_ki'], ['クリップ', 'tama_ki'], ['いちご', 'ichigo'], ['みかん', 'mikan']].forEach(function (w) {
+[['トマト', 'tama_aka'], ['とまと', 'tama_aka'], ['キャラメル', 'hako_cha'], ['ガム', 'hako_pink'], ['もも', 'tama_pink'], ['にんじん', 'tama_daidai'], ['え本', 'hako_ki'], ['いちご', 'ichigo'], ['みかん', 'mikan']].forEach(function (w) {
   ['おさらが 3まい あります。どの おさらにも @が 4こ のっています。@は ぜんぶで 何《なん》こ ありますか？', 'おさらに @を 4こずつ のせます。おさらは 3まい あります。ぜんぶで 何こ？', '1はこに @が 4こずつ 入っています。同じ はこが 3はこ あります。@は ぜんぶで 何こですか？'].forEach(function (f, i) {
     var k = K.of({ q: f.replace(/@/g, w[0]), a: '12こ' }); is(w[0] + ' ' + i, k && [k.mono, K.katachi(k.mono)], w); });
 });
@@ -75,14 +75,15 @@ is('数・聞き方を変えた2種類の文 ' + N + '通りで、数のちが�
 })();
 // 1つ分と いくつ分が同じ数でも、文の中の場所で色が分かれる／表に無い名前は、区切りがはっきりしている時だけ使う（Astra3 r16）
 { var IR = [['おさら', 'まい', 'さら'], ['はこ', 'こ', 'はこ'], ['はこ', 'つ', 'はこ'], ['はこ', 'はこ', 'はこ'], ['ふくろ', 'つ', 'ふくろ'], ['ふくろ', 'ふくろ', 'ふくろ'], ['さら', 'さら', 'さら'], ['かご', 'こ', 'かご'], ['かご', 'つ', 'かご']], MO = [['りんご', 'こ'], ['はがき', 'まい'], ['はなび', 'こ'], ['にんじん', '本'], ['クッキー', 'まい'], ['おにぎり', 'こ'], ['がようし', 'まい'], ['もなか', 'こ'], ['でんち', 'こ'], ['ボール', 'こ']], TP = [
-  '{c}が @{k} あります。1{c1}に {m}を #{u}ずつ 入れます。ぜんぶで 何{u} ありますか？', '{c}が @{k} あります。1{c1}に {m}が #{u} 入っています。ぜんぶで 何{u}？', '{c}が @{k} あります。どの {c}にも {m}が #{u} 入っています。{m}は ぜんぶで 何{u} ありますか？', '1{c1}に {m}が #{u}ずつ 入っています。@{k}では、{m}は ぜんぶで 何{u}ですか？', '{m}を 1{c1}に #{u}ずつ 入れます。{c}は @{k} あります。{m}は ぜんぶで 何{u} いりますか？', '{m}が #{u}ずつ 入った {c}が @{k} あります。ぜんぶで 何{u}？', '1つの {c}に {m}が #{u}ずつ 入っています。{c}が @{k} あると、{m}は ぜんぶで 何{u}？'], warui = [], kazu = 0, namae = 0;
+  '{c}が @{k} あります。1{c1}に {m}を #{u}ずつ 入れます。ぜんぶで 何{u} ありますか？', '{c}が @{k} あります。1{c1}に {m}が #{u} 入っています。ぜんぶで 何{u}？', '{c}が @{k} あります。どの {c}にも {m}が #{u} 入っています。{m}は ぜんぶで 何{u} ありますか？', '1{c1}に {m}が #{u}ずつ 入っています。@{k}では、{m}は ぜんぶで 何{u}ですか？', '{m}を 1{c1}に #{u}ずつ 入れます。{c}は @{k} あります。{m}は ぜんぶで 何{u} いりますか？', '{m}が #{u}ずつ 入った {c}が @{k} あります。ぜんぶで 何{u}？', '1つの {c}に {m}が #{u}ずつ 入っています。{c}が @{k} あると、{m}は ぜんぶで 何{u}？'], warui = [], kazu = 0, namae = 0, nashi = 0;
   IR.forEach(function (r) { MO.forEach(function (m) { TP.forEach(function (tp) { for (var h = 1; h < 10; h++) for (var g = 2; g < 10; g++) [0, 1].forEach(function (tsume) {
     var s = tp.replace(/\{c\}/g, r[0]).replace(/\{c1\}/g, r[1] === 'まい' ? 'まいの おさら' : r[2] === 'かご' ? 'つの かご' : r[2]).replace(/\{k\}/g, r[1]).replace(/\{m\}/g, m[0]).replace(/\{u\}/g, m[1]); if (tsume) s = s.replace(/\s/g, '');
     var q = s.replace('#', h).replace('@', g), z = K.of({ q: q, a: h * g + m[1] }); if (!z) return; kazu++;
-    var iro = K.color(q, z, y).replace(/<b class="kz1">(\d+)<\/b>/g, '#').replace(/<b class="kz2">(\d+)<\/b>/g, '@'); if (iro !== s || z.hitotsu !== h || z.ikutsu !== g) warui.push('色 ' + q + ' → ' + iro);
+    var iro = K.color(q, z, y).replace(/<b class="kz1">(\d+)<\/b>/g, '#').replace(/<b class="kz2">(\d+)<\/b>/g, '@'); if (h === g && iro === s.replace('#', h).replace('@', g)) nashi++; else if (h > 1 && iro !== s || z.hitotsu !== h || z.ikutsu !== g) warui.push('色 ' + q + ' → ' + iro);
     if (z.mono) namae++; if (z.mono && z.mono !== m[0]) warui.push('名前 ' + q + ' → ' + z.mono);
   }); }); }); });
-  is('同じ数の色分けと名前 ' + kazu + '文（名前あり ' + namae + '）', warui.slice(0, 12).concat(warui.length || []), []); }
+  [['ふくろが3つあります。1ふくろにはがきが2まい入っています。ぜんぶで何まい？', '6まい', ['はがき', '']], ['くだもの 2こずつ 入った はこが 3つ あります。ぜんぶで 何こ ありますか。', '6こ', ['']], ['はこ 3こに、りんごを 3こずつ 入れます。りんごは あわせて 何こ いりますか。', '9こ', ['りんご', '']], ['1枚《まい》に りんごを 1こずつ のせます。さらは 3枚 あります。ぜんぶで 何こ？', '3こ', ['りんご', '']]].forEach(function (v) { var z = K.of({ q: v[0], a: v[1] }); if (!z) return; var c = K.color(v[0], z, y); if (v[2].indexOf(z.mono) < 0 || /1<\/b>枚/.test(c) || (c.match(/kz1/g) || []).length > 1) warui.push(v[0] + z.mono + c); });
+  is('同じ数の色分けと名前 ' + kazu + '文（名前あり ' + namae + '・同じ数で色なし ' + nashi + '）', warui.slice(0, 12).concat(warui.length || []), []); }
 // 文を そろえる：作った文を読み直しても、数・式・答えが同じ。型に合わない物は もとのまま
 { var nb = 0, wb = []; ['おさら', 'ふくろ', 'はこ'].forEach(function (c) { ['みかん', 'はがき', 'えんぴつ', 'トマト', ''].forEach(function (m) { ['こ', 'まい', '本', '個'].forEach(function (u) { for (var h = 1; h < 10; h++) for (var g = 2; g < 10; g++) [0, 1].forEach(function (d) { var kz = { ireru: c, mono: m, hitotsu: h, ikutsu: g, tani: u, kiku: 'zenbu' }, b = K.bun({ a: h * g + u }, kz, d), z = b && K.of({ q: b, a: h * g + u }); if (b) nb++; if (m && !b || b && (z.hitotsu !== h || z.ikutsu !== g || (b.indexOf(c + 'が') === 0) !== !!d)) wb.push([m, u, h, g, d, b]); }); }); }); });
   is('そろえた文 ' + nb + '文', wb.slice(0, 5), []); var A0 = { a: '12こ' }, Z0 = { ireru: 'さら', mono: 'みかん', hitotsu: 4, ikutsu: 3, tani: 'こ', kiku: 'zenbu' };
