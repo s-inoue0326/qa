@@ -83,4 +83,9 @@ is('数・聞き方を変えた2種類の文 ' + N + '通りで、数のちが�
     if (z.mono) namae++; if (z.mono && z.mono !== m[0]) warui.push('名前 ' + q + ' → ' + z.mono);
   }); }); }); });
   is('同じ数の色分けと名前 ' + kazu + '文（名前あり ' + namae + '）', warui.slice(0, 12).concat(warui.length || []), []); }
+// 文を そろえる：作った文を読み直しても、数・式・答えが同じ。型に合わない物は もとのまま
+{ var nb = 0, wb = []; ['おさら', 'ふくろ', 'はこ'].forEach(function (c) { ['みかん', 'はがき', 'えんぴつ', 'トマト', ''].forEach(function (m) { ['こ', 'まい', '本', '個'].forEach(function (u) { for (var h = 1; h < 10; h++) for (var g = 2; g < 10; g++) [0, 1].forEach(function (d) { var kz = { ireru: c, mono: m, hitotsu: h, ikutsu: g, tani: u, kiku: 'zenbu' }, b = K.bun({ a: h * g + u }, kz, d), z = b && K.of({ q: b, a: h * g + u }); if (b) nb++; if (m && !b || b && (z.hitotsu !== h || z.ikutsu !== g || (b.indexOf(c + 'が') === 0) !== !!d)) wb.push([m, u, h, g, d, b]); }); }); }); });
+  is('そろえた文 ' + nb + '文', wb.slice(0, 5), []); var A0 = { a: '12こ' }, Z0 = { ireru: 'さら', mono: 'みかん', hitotsu: 4, ikutsu: 3, tani: 'こ', kiku: 'zenbu' };
+  is('はじめは いちご・1つ分が先', K.bun(A0, Z0, 0), '1さらに いちごが 4こ のっています。おさらは 3まい あります。いちごは ぜんぶで 何《なん》こ ありますか？'); is('考え方に名前がある時は替えない', /みかん/.test(K.bun({ a: '12こ', see: { lines: ['みかんが 4こずつ'] } }, Z0, 0)), true); is('もとの文・聞き方がちがう・列・人は そのまま', [K.bun(A0, Z0, 2), K.bun({ a: '4こ' }, Object.assign({}, Z0, { kiku: 'hitotsu' }), 0), K.bun(A0, Object.assign({}, Z0, { ireru: 'れつ' }), 0), K.bun({ a: '12人' }, Object.assign({}, Z0, { mono: '人', tani: '人' }), 0)], ['', '', '', '']);
+  is('進み方', [K.dan(0), K.dan(3), K.dan(4), K.dan(8), K.susumu(3, true), K.susumu(8, true), K.susumu(8, false), K.susumu(1, false), K.susumu(undefined, true)], [0, 0, 1, 2, 4, 8, 6, 0, 1]); }
 console.log(bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0);

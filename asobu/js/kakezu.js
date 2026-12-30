@@ -101,6 +101,18 @@
   // 「どの おさらにも クッキーが 3まい」の3まいは、中の物の数：同じ文の前に、どの／1（入れ物）に がある
   function naka1(q, at) { return /(?:どの|それぞれ|1)[^。]*?に(?:は|も)?[^。]*$/.test(q.slice(0, at)); }
 
+  // ---- 文を そろえる（本人 12-30「計算の過程と結果が変わらなければ、文は調整してよい」） ----
+  // dan 0＝1つ分が先・いちご、1＝いくつ分が先・もとの物、2＝もとの文。数・式・答えは同じ。作った文を もう一度読んで、同じ数にならなければ もとのまま
+  function dan(n) { return n >= 8 ? 2 : n >= 4 ? 1 : 0; }
+  function susumu(n, good) { n = Math.min(n || 0, 8); return good ? Math.min(n + 1, 8) : Math.max(0, n - 2); }   // ヒント無しで合えば1つ進み、まちがえたら2つもどる
+  function bun(x, kz, d) {
+    var i = ire(kz), u = kz.tani, sr = i[1] === 'sara', M = kz.mono, ko = u === 'こ' || u === '個', q, z; if (!(d < 2) || kz.kiku !== 'zenbu' || i[1] === 'kumi' || !/^(?:こ|個|本|まい|枚)$/.test(u)) return '';
+    if (!d && ko && !(M && JSON.stringify(x.see || '').indexOf(M) >= 0)) M = 'いちご'; if (!M) return '';   // 考え方の文に物の名前が出てくる時は、名前を替えない
+    var iru = sr ? 'のっています' : '入《はい》っています', all = M + 'は ぜんぶで 何《なん》' + u + ' ありますか？', k = kz.ikutsu + (sr ? 'まい' : 'つ');
+    q = d ? i[2] + 'が ' + k + ' あります。どの ' + i[2] + 'にも ' + M + 'が ' + kz.hitotsu + u + ' ' + iru + '。' + all : '1' + (sr ? 'さら' : i[2]) + 'に ' + M + 'が ' + kz.hitotsu + u + ' ' + iru + '。' + i[2] + 'は ' + k + ' あります。' + all;
+    z = of({ q: q, a: x.a }); return z && z.hitotsu === kz.hitotsu && z.ikutsu === kz.ikutsu && z.kiku === 'zenbu' && z.mono === M ? q : '';
+  }
+
   // ---- 絵 ----
   // 中の物の並べ方。同じ数は、いつも同じ並び
   function rows(n) { return n <= 3 ? [n] : n === 4 ? [2, 2] : n === 5 ? [3, 2] : n === 6 ? [3, 3] : n === 7 ? [4, 3] : n === 8 ? [4, 4] : n === 9 ? [3, 3, 3] : [5, 5]; }
@@ -237,6 +249,6 @@
     document.head.appendChild(s);
   }
   var K = { e: true,   // e＝文から読んだ物の絵（いちご など）を使うか。はっきり1つに決まる文（pick）だけ。ほかはブロック
-    of: of, html: html, fig: fig, miss: miss, open: open, color: color, css: css, katachi: e1, src: src };
+    of: of, html: html, fig: fig, miss: miss, open: open, color: color, css: css, katachi: e1, src: src, bun: bun, dan: dan, susumu: susumu };
   if (typeof module !== 'undefined' && module.exports) module.exports = K; else root.Kakezu = K;
 })(typeof window !== 'undefined' ? window : this);
