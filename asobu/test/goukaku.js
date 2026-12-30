@@ -15,6 +15,7 @@ sv.once('listening', async () => {
   const u = 'http://127.0.0.1:' + sv.address().port + '/asobu/', br = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const part = async (n, w, h, pk, set, f) => {
     const cx = await br.newContext({ viewport: { width: w, height: h }, hasTouch: true, timezoneId: 'Asia/Tokyo' }), p = await cx.newPage(); p.setDefaultTimeout(20000); p.on('pageerror', e => { ng++; console.log('ERR', n, e.message); });
+    await p.addInitScript(() => { setInterval(() => { const b = document.querySelector('.kri [data-x]'); if (b) b.click(); }, 100); });   // 位の部屋の大きい絵は、ここでは とばす（kurai_play.js が見る）
     await p.addInitScript(ids => { try { localStorage.setItem('densetsu', JSON.stringify(Object.fromEntries(ids.map(k => [k, 1])))); } catch (e) {} }, Object.keys(require('../js/densetsu.js').all));
     await cx.route('https://raw.githubusercontent.com/**', r => r.fulfill({ json: { v: 1, packs: [pk] }, headers: { 'Access-Control-Allow-Origin': '*' } }));
     const X = {
