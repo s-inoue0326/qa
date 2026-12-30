@@ -15,10 +15,12 @@
   var BOX = { sara: [0.63, 15, 26, 70, 56], hako: [0.74, 11, 32, 78, 54], fukuro: [1.05, 17, 39, 66, 54], kumi: [0.73, 14, 24, 72, 60] };
   var IRE = [[/ふくろ|袋/, 'fukuro', 'ふくろ', 'つ'], [/さら|皿/, 'sara', 'おさら', 'まい'], [/はこ|箱|ケース/, 'hako', 'はこ', 'つ']];
   var MONO = [[/あめ|飴|キャンディ/, 'ame'], [/いちご|苺/, 'ichigo'], [/みかん/, 'mikan'], [/りんご/, 'ringo'], [/ケーキ/, 'cake'], [/クッキー|ビスケット/, 'cookie'], [/どんぐり/, 'donguri'], [/おにぎり/, 'onigiri'], [/チョコ/, 'choco'], [/花|^お?はな$/, 'hana'], [/えんぴつ|鉛筆/, 'enpitsu'], [/ボール|玉/, 'ball'], [/子ども|こども|人|ひと/, 'hito']];
-  // 文の中の、数える物の名前。「りんごが」「あめを」のように、名前の後に が・を・は・も・数 が続く時だけ拾い、1種類に決まらなければ ''（ブロックの絵で見せる。ちがう物の絵を出さない）
+  // 文の中の、数える物の名前。「りんごが 4こずつ」「あめを 1ふくろに 6こずつ」のように、1つ分の数のすぐ前にある物だけを拾う。
+  // 物が2種類（みかんと りんご）・「だけ」「それぞれ」の文・名前がはっきりしない時は ''（ブロックの絵で見せる。ちがう物の絵を出さない）
   var MEI = [/((?:わた|水)?あめ玉?|飴|キャンディ)/, /(いちご|苺)/, /(みかん)/, /(りんご)/, /(ケーキ)/, /(クッキー|ビスケット)/, /(どんぐり)/, /(おにぎり)/, /(チョコ(?:レート)?)/, /(お?花)/, /(えんぴつ|鉛筆)/, /(ビー玉|ボール)/];
-  function pick(t) {
-    var g = []; MEI.forEach(function (r) { var m = new RegExp('(^|[^ァ-ヶー]|(?=[^ァ-ヶー]))' + r.source + '(?=[がをはも、。0-9]|の(?:数|かず)|$)').exec(t); if (m && !/^(わた|水)/.test(m[2]) && !(/^[ァ-ヶ]/.test(m[2]) && /[ァ-ヶー]$/.test(m[1]))) g.push(m[2]); });
+  function pick(t, h, n) {
+    if (/だけ|それぞれ/.test(t) || MONO.filter(function (r) { return r[1] !== 'hito' && r[0].test(t.replace(/あめ玉|ビー玉/g, function (w) { return w === 'ビー玉' ? 'ボール' : 'あめ'; })); }).length > 1) return '';
+    var g = []; MEI.forEach(function (r) { var m = new RegExp('(^|.)' + r.source + '[がをはも、]{1,2}(?:(?:1|どの)(?:まいの|つの)?(?:お?さら|ふくろ|はこ|箱|れつ|列|まい|つ)(?:に|にも)、?)?(?:' + h + '(?!\\d)|' + n + '(?:まい|つ|こ)の(?:お?さら|ふくろ|はこ|箱)に)').exec(t); if (m && !/^(わた|水)/.test(m[2]) && !/[とや]/.test(m[1]) && !(/^[ァ-ヶ]/.test(m[2]) && /[ァ-ヶー]$/.test(m[1]))) g.push(m[2]); });
     return g.length === 1 ? g[0] : '';
   }
   function find(L, t) { return L.filter(function (r) { return r[0].test(t || ''); })[0]; }
@@ -53,7 +55,7 @@
     if (/(?:まい|枚|つ|こ|個|はこ|箱|番|さら|ふくろ)[目め]/.test(t) || (t.match(/\d+/g) || []).some(function (s) { return +s !== 1 && +s !== h && +s !== n; }) || h !== 1 && new RegExp('(?:^|[^\\d])1' + U + '(?![にの]|あた)').test(t)) return null;
     if ([/さら|\u76bf/, /ふくろ|\u888b/, /はこ|箱/, /ケース/, /れつ|列/, /組/, /かご/, /たば/].filter(function (e) { return e.test(t); }).length > 1) return null;
     var q = t.split(/[。]/).filter(function (s) { return /何|なん|いくつ/.test(s); }).pop() || '', kk = /ぜんぶ|全部|みんな|あわせて/.test(q) ? 'zenbu' : /1つ分|1まい分/.test(q) ? 'hitotsu' : /いくつ分/.test(q) ? 'ikutsu' : /ずつ/.test(q) ? 'hitotsu' : new RegExp('(?:何|なん)(?:' + C + '|つ分)|(?:' + C + ')[はが](?:何|なん|いくつ)').test(q) ? 'ikutsu' : '';
-    return done({ ireru: c[0], mono: u === '人' ? '人' : pick(t), hitotsu: h, ikutsu: n, tani: u, kazoe: '', kiku: kk });
+    return done({ ireru: c[0], mono: u === '人' ? '人' : pick(t, h, n), hitotsu: h, ikutsu: n, tani: u, kazoe: '', kiku: kk });
     function done(z) { return good(z) && num(x.a) === want(z) ? z : null; }   // 答えと合わない時は、読みちがいなので出さない
   }
   // 問題の文の数に色を付ける。KY（ふりがな）の前に印を入れ、後で色に替える
