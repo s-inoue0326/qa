@@ -21,7 +21,12 @@
   function pick(t, h, n) {
     if (/だけ|それぞれ/.test(t) || MONO.filter(function (r) { return r[1] !== 'hito' && r[0].test(t.replace(/あめ玉|ビー玉/g, function (w) { return w === 'ビー玉' ? 'ボール' : 'あめ'; })); }).length > 1) return '';
     var g = []; MEI.forEach(function (r) { var m = new RegExp('(^|.)' + r.source + '[がをはも、]{1,2}(?:(?:1|どの)(?:まいの|つの)?(?:お?さら|ふくろ|はこ|箱|れつ|列|まい|つ)(?:に|にも)、?)?(?:' + h + '(?!\\d)|' + n + '(?:まい|つ|こ)の(?:お?さら|ふくろ|はこ|箱)に)').exec(t); if (m && !/^(わた|水)/.test(m[2]) && !/[とや]/.test(m[1]) && !(/^[ァ-ヶ]/.test(m[2]) && /[ァ-ヶー]$/.test(m[1]))) g.push(m[2]); });
-    return g.length === 1 ? g[0] : '';
+    if (g.length !== 1) return '';
+    // 1つ分の数は1回だけ（「2こと ガムが 2こ」「トマトも 2こずつ」は、物が2種類。「6こと6こです」のような くり返しは1回と見る）
+    var U = '(?:こ|個|本|ほん|まい|枚|つぶ)', s = t.replace(new RegExp('(' + h + U + ')(?:と\\1)+(?!ずつ)', 'g'), '$1'); if ((s.match(new RegExp('(?:^|\\D)' + h + U + '(?!の)', 'g')) || []).length > (h === n ? 2 : 1) || new RegExp('(?:^|\\D)' + h + U + '(?:ずつ)?[とや]').test(s)) return '';
+    // 聞いている文に、この物と入れ物のほかの物（「ガムは ぜんぶで」）があれば、決めない
+    var q = t.split('。').filter(function (z) { return /何|なん|いくつ/.test(z); }).pop() || ''; q = q.replace(new RegExp('(?:' + g[0] + '|「[^」]*」|お?さら|ふくろ|はこ|箱|れつ|列|1つ分の数|いくつ分)(?:の数)?[はがをも]?', 'g'), '/');
+    return /[ぁ-んァ-ヶー\u4e00-\u9fff](?:の数|[はがをも])/.test(q) ? '' : g[0];
   }
   function find(L, t) { return L.filter(function (r) { return r[0].test(t || ''); })[0]; }
   function ire(kz) { return find(IRE, kz.ireru) || [0, 'kumi', kz.ireru || '1つ分', '']; }
