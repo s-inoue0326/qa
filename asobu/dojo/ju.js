@@ -53,7 +53,7 @@
     AU = AU || new Audio(); var stop = false, cut = null;
     return { say: function (no) { if (stop) return Promise.resolve(); if (cut) cut(); return new Promise(function (ok) {
       var t, wa = false, f = function () { clearTimeout(t); if (cut === f) { cut = null; AU.cut = 0; } AU.onended = AU.onerror = null; AU.pause(); ok(); }, late = function () { if (held()) { wa = true; t = setTimeout(late, 300); } else if (wa) { wa = false; t = setTimeout(late, root.DJT || 12000); } else f(); };
-      cut = f; AU.cut = 1; AU.src = url(o, 'koe_ju/' + no + '.mp3'); AU.onended = f; AU.onerror = function () { clearTimeout(t); t = setTimeout(late, root.DJT || 1500); }; t = setTimeout(late, root.DJT || 12000); if (root.DJT) AU.muted = true; if (held()) return;
+      cut = f; AU.cut = f; AU.src = url(o, 'koe_ju/' + no + '.mp3'); AU.onended = f; AU.onerror = function () { clearTimeout(t); t = setTimeout(late, root.DJT || 1500); }; t = setTimeout(late, root.DJT || 12000); if (root.DJT) AU.muted = true; if (held()) return;
       var p = AU.play(); if (p && p.catch) p.catch(function (e) { if (e.name !== 'AbortError' && cut === f) AU.onerror(); }); }); }, end: function () { stop = true; if (cut) cut(); AU.pause(); } };
   }
 
@@ -82,7 +82,7 @@
     // 舞台：D＝{ v:'hako'（ふたの無い箱）|'futa'|'suji'|'hissan', out:外へ出した場所の番号, red:赤い枠の数, bara:ばらの数, tag:{場所:数}, fu:[箱の札, 外の札] }
     R.draw = function (d) {
       D = d || D; if (!D || R.dead) return; var w = st.clientWidth, h = st.clientHeight, b = D.bara || 0, old = {}, out = D.out || [];
-      if (D.v === 'suji' || D.v === 'hissan') { var sw = Math.min(w, h * 1.216, 520); st.innerHTML = '<div class="juj-mk" style="width:' + sw + 'px;height:' + sw * .822 + 'px;background-image:url(&quot;' + url(o, 'img/hiraku.webp') + '&quot;);font-size:' + sw * (D.v === 'suji' ? .15 : .118) + 'px">' + D.html + '</div>'; return; }
+      if (D.v === 'suji' || D.v === 'hissan') { var sw = Math.min(w, h * 1.216, 520); st.innerHTML = '<div class="juj-mk" style="width:' + sw + 'px;height:' + sw * .822 + 'px;background-image:url(&quot;' + url(o, 'img/hiraku.webp') + '&quot;);font-size:' + sw * (D.v === 'suji' ? .138 : .118) + 'px">' + D.html + '</div>'; return; }
       var tray = D.v === 'hako', u = Math.min(w / (6.2 + (b ? 1.7 : 0)), h / (2.95 + (tray ? 1.55 : .15)), 110), bw = 6 * u, bh = 2.7 * u, x0 = (w - bw - (b ? 1.6 * u : 0)) / 2, y0 = (h - (bh + .35 * u + (tray ? 1.35 * u : 0))) / 2 + .35 * u;
       [].forEach.call(st.querySelectorAll('.juj-mo'), function (e) { old[e.dataset.i] = e; });
       [].forEach.call(st.querySelectorAll(':scope>:not(.juj-mo)'), function (e) { e.remove(); });
@@ -199,5 +199,6 @@
   }
   root.Ju = { play: play, tasuke: tasuke, home: home, can: C.can, C: C,
     open: function () { GEN++; if (now) now.close(); HOLD = {}; }, close: function () { GEN++; if (now) now.close(); HOLD = {}; },
-    pause: function (k, v) { var was = held(); if (v) HOLD[k] = 1; else delete HOLD[k]; if (was === held() || !AU || !AU.cut) return; if (v) AU.pause(); else { var p = AU.play(); if (p && p.catch) p.catch(function () {}); } } };
+    pause: function (k, v) { var was = held(); if (v) HOLD[k] = 1; else delete HOLD[k]; if (was === held() || !AU || !AU.cut) return; if (v) AU.pause(); else { var c = AU.cut, p = AU.play(); if (p && p.catch) p.catch(function (e) { if (e.name !== 'AbortError' && AU.cut === c) c(); }); }   // 断られたら、待たずに進む
+      } };
 })(typeof window !== 'undefined' ? window : globalThis);
