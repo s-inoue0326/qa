@@ -27,10 +27,12 @@
   $('na').addEventListener('click', function (e) { if (e.target.closest('[data-fix]')) { fixing = true; form(); } });
   $('na').addEventListener('submit', function (e) { e.preventDefault(); [].forEach.call($('na').querySelectorAll('input'), function (i) { i.blur(); Na.set(i.dataset.d, i.dataset.w, i.value, true); Onaji.put([i.dataset.d], { na: Na.clean(i.value) }); }); fixing = false; form(); $('fm').innerHTML = ''; Rimo.draw(); });
   var PL = { t: 'はじめの画面', f: '地図', b: '戦い', q: '問題', r: 'レース', m: '世界のとびら', h: '自分の家', d: 'ダンジョン', k: 'みんなでバトル', yoru: '夜の画面', waku: '遊べる時間の外' };
+  function sigs(a, b) { var o = Object.assign({}, a, b); if (a && a.os && b && b.os) { o.os = Object.assign({}, a.os); Object.keys(b.os).forEach(function (k) { if (!(Math.abs(o.os[k]) > Math.abs(b.os[k]))) o.os[k] = b.os[k]; }); } return o; }   // 「教えた」の印（os）は、問題ごとに新しい方を残す
+  function osOnly(s) { return Object.keys(s).every(function (k) { return k === 'os'; }); }
   function kids() {
     var t = Date.now(); return KIDS.map(function (x) {
-      var q = Q[x.dev], g = q ? Object.assign({}, x.g, q.sig) : x.g, base = Na.dev(x.dev, x.who) || grade(x);
-      return { key: x.dev, label: base, on: t - x.seen < 75000, place: PL[x.st] || '', st: x.st, sig: g, seq: q ? q.n || x.g.n + 1 : x.g.n, ack: q && !q.n ? x.n - 1 : x.n, at: q ? q.at : x.g.at || 0 };
+      var q = Q[x.dev], g = q ? sigs(x.g, q.sig) : x.g, base = Na.dev(x.dev, x.who) || grade(x);
+      return { key: x.dev, label: base, on: t - x.seen < 75000, place: PL[x.st] || '', st: x.st, os: x.os && x.os.w === x.who && Array.isArray(x.os.l) ? x.os.l.map(function (e) { return [x.who + ':' + e[0]].concat(e); }) : [], sig: g, seq: q ? q.n || x.g.n + 1 : x.g.n, ack: q && !q.n ? x.n - 1 : x.n, at: q && !osOnly(q.sig) ? q.at : x.g.at || 0, sent: q ? q.at : Object.keys(x.g.os || {}).reduce(function (a, k) { return Math.max(a, Math.abs(x.g.os[k])); }, x.g.at || 0) };
     });
   }
   async function look() {
@@ -38,7 +40,7 @@
   }
   var chain = Promise.resolve();
   function send(l) {                               // 押した順に送る。先に画面へ出し、失敗したら戻す
-    var t = Date.now(), id = 'r' + t.toString(36) + Math.random().toString(36).slice(2, 7); l.forEach(function (x) { Q[x.key] = { sig: Object.assign({}, (Q[x.key] || {}).sig, x.sig), at: t, id: id }; });
+    var t = Date.now(), id = 'r' + t.toString(36) + Math.random().toString(36).slice(2, 7); l.forEach(function (x) { Q[x.key] = { sig: sigs((Q[x.key] || {}).sig, x.sig), at: t, id: id }; });
     chain = chain.then(async function () {
       gap++; try { var a = [{ id: id, l: l.map(function (x) { return { dev: x.key, sig: x.sig }; }) }], r; try { r = await call('enSend', a); } catch (e) { if (/KEY_NG|使えない|違います/.test(e.message)) throw e; r = await call('enSend', a); }   // 電波のせいなら、1回だけ送り直す（同じ番号なので2回は入らない）
         if (/^[0-9a-z]{24,60}$/.test(bell)) fetch('https://ntfy.sh/mb' + bell, { method: 'POST', body: '1' }).catch(function () { });   // 呼び鈴。中身は「1」だけ

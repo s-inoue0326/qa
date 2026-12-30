@@ -173,7 +173,7 @@
     // 問題を出してよい区切りか。建てている時も出す（本人 12-29 のカード「手が止まった時に1問」。12-28 の「建てる時は出さない」は終わり）：指がはなれていて、最後にさわって4秒（問題の間の calm 秒を ふくむ）
     var toiOn = false; function rest1() { if (busy || going || $('.tc-ov') || document.querySelector('body > .ov')) return false;   /* 「集める」などの画面が 上に出ている間は 出さない */
       return A ? !sw && !handT && A.player.on : handT <= 0.5 && !pts().length && !held; }
-    var AI = opt.aida && opt.aida('ie'), handT = 0; if (AI) { AI.basho = function () { return A ? { T3: T3, scene: A.scene, cam: A.camera, p: A.player, draw: A.draw } : null; }; AI.moratta = function () { if (opt.pool) RULE.pool = opt.pool(W.used()); marks(); }; }   // 問題の間（js/aida.js）：問題なしが90秒続くと、モンスターが1問を持って来る。handT＝ブロックを置いた・こわした直後は 待つ
+    var AI = opt.aida && opt.aida('ie'), handT = 0; if (AI) { AI.basho = function () { return A ? { T3: T3, scene: A.scene, cam: A.camera, p: A.player, draw: A.draw, hashi: true, te: handT > 0 } : null; }; AI.moratta = function () { if (opt.pool) RULE.pool = opt.pool(W.used()); marks(); }; }   // 問題の間（js/aida.js）：問題なしが90秒続くと、モンスターが1問を持って来る。handT＝ブロックを置いた・こわした直後は 待つ
     function touch(px, py) {
       handT = 4; if (deep === 3) return tap3(px, py);
       if (A && SO && !deep && !busy && !$('.tc-ov') && SO.hit(A.player)) { tapped = true; return; }   // 敵のそばでは、画面をさわっても たたく

@@ -12,7 +12,7 @@ var X = {
 setTimeout(function () { console.log('時間切れ'); process.exit(2); }, 240000);
 (async function () {
   await new Promise(function (ok) { srv.listen(0, ok); }); var br = await pw.chromium.launch();
-  for (var z of (process.env.SIZES || '810x1080,1080x810,390x844,844x390').split(',')) await one(z);
+  for (var z of (process.env.SIZES || '810x1080,1080x810,390x844,844x390,360x640').split(',')) await one(z);
   console.log(bad ? 'NG ' + bad : 'OK'); await br.close(); process.exit(bad ? 1 : 0);
   async function one(z) {
     var wh = z.split('x').map(Number), p = await br.newPage({ viewport: { width: wh[0], height: wh[1] }, hasTouch: true }), n = 0; p.setDefaultTimeout(8000); p.on('pageerror', function (e) { bad++; console.log('ERR', z, e.message); });
