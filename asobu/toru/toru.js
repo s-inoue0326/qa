@@ -12,7 +12,7 @@
   function show(i, v) { if (i === 's1') { if (v && two() && (SK === null || GP !== null || mkq())) { v = false; iri(); } else $('s2').hidden = true; } $(i).hidden = !v; }
   function iri() {
     var k = SK === null ? 'i' : mkq() ? 'm' : 'a' + GP, b = $('s2'), o = { base: '../', n: num(), auto: false }; b.hidden = false; if (b.dataset.k === k) return; b.dataset.k = k; b.textContent = '';
-    b.append(SK === null ? Gakkou.iri(Object.assign(o, { go: kime })) : mkq() ? Matomete.iri(Object.assign(o, { auto: loud(), go: function (k) { MK = k; $('camt').textContent = k ? 'できた 紙を撮る' : '紙を撮る'; show('s1', true); shelf(); scrollTo(0, 0); } })) : Gakkou.annai(GP, Object.assign(o, { auto: loud(), ok: function () { if (GP === 0) { GP = 1; return iri(); } toCam(); } }))); b.scrollTop = 0;
+    b.append(SK === null ? Gakkou.iri(Object.assign(o, { go: kime })) : mkq() ? Matomete.iri(Object.assign(o, { auto: loud(), go: function (k) { MK = k; $('camt').textContent = k ? 'できた 紙を撮る' : '紙を撮る'; $('wt').textContent = k ? 'できた紙を 撮ろう' : '紙を食べさせよう'; show('s1', true); shelf(); scrollTo(0, 0); } })) : Gakkou.annai(GP, Object.assign(o, { auto: loud(), ok: function () { if (GP === 0) { GP = 1; return iri(); } toCam(); } }))); b.scrollTop = 0;
   }
   function kime(k) { SK = k; MK = null; GP = k && Gakkou.first(KID.s) ? 0 : null; $('camt').textContent = k ? '宿題を撮る' : '紙を撮る'; $('wt').textContent = k ? '宿題を食べさせよう' : '紙を食べさせよう'; if (k && GP === null) return toCam(); show('s1', true); shelf(); scrollTo(0, 0); }
   function toCam() { GP = null; show('s1', true); shelf(); $('cam').click(); }   // 学校の宿題は、本を選ばずに、すぐカメラ
