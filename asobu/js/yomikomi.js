@@ -69,7 +69,7 @@
     N.concat(J ? J.p : []).filter(function (x) { return x !== p && x.id === p.id && Array.isArray(x.mt); }).forEach(function (x) {
       var g = {}; x.mt.forEach(function (y) { (g[y.i] = g[y.i] || []).push(y); }); Object.keys(g).forEach(function (i) {
         var y = g[i], m = l.filter(function (o) { return o.i === +i; }), f = 1, maru = true, dk = y.filter(function (o) { return o.st === 1 || o.f; }); if (!dk.length) return;
-        if (dk.length < y.length) { if (m.length < y.length && !m.some(function (o) { return o.st === 1 || o.f; })) (m.length ? dk : y).forEach(function (o) { l.push(Object.assign({}, o, { b: null })); }); return; }   // 一部だけ できた問い：できた欄が写っていなければ、それだけ残す。まちがいの欄は、まちがいのまま
+        if (dk.length < y.length) { if (m.length < y.length && !m.some(function (o) { return o.st === 1 || o.f; })) (m.length ? dk.slice(0, y.length - m.length) : y).forEach(function (o) { l.push(Object.assign({}, o, { b: null })); }); return; }   // 一部だけ できた問い：できた欄が写っていなければ、それだけ残す。まちがいの欄は、まちがいのまま
         y.forEach(function (o) { if (o.st !== 1) { maru = false; f = Math.min(f, o.f); } });
         if (!m.length) return y.forEach(function (o) { l.push(Object.assign({}, o, { b: null })); }); m.forEach(function (o) { if (o.st === 1 || o.f) return; if (maru && o.st === 2) o.st = 1; else { o.st = 0; o.f = f; } delete o.alt; if (y[0].rc) o.rc = 1; });
       });
