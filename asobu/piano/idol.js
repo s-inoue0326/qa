@@ -1,5 +1,5 @@
 // モンタマ・ライブ！（ピアノを ひくと、アイドルが おどって 育ち、物語が ひらく）。育ちの計算（画面に触らない）と、場面。決まりは asobu/README.md「モンタマ・ライブ！」
-// 残す物は D.idol だけ：on この遊びを開いている／intro はじめの場面を見た／now きょうの子／sec 1人ずつの弾いた秒／n 1人ずつの ひらいた話の数／day その子の話が ひらいた日
+// 残す物は D.idol だけ：on この遊びを開いている／intro はじめの場面を見た／mute トップの曲を消している／now きょうの子／sec 1人ずつの弾いた秒／n 1人ずつの ひらいた話の数／day その子の話が ひらいた日
 (function (g) {
   'use strict';
   // 遊べる子（声と物語が ある子だけ）。足す時は、絵・声・話をそろえてからここに1行。画面に人数は書かない（本人 12-30「人数は後で考えましょう」）
@@ -8,12 +8,12 @@
   var NEED = [20, 80, 160, 260, 380], GIFT = ['新しい おどり', 'ステージ', '新しい おどり', 'ステージの 服', 'さいごの お話'];
   function ymd(t) { return new Date((t == null ? Date.now() : t) + 9 * 3600000).toISOString().slice(0, 10); }
   function fix(o) {   // こわれた・欠けた記録でも止まらない
-    var r = { on: 0, intro: 0, now: CO[1], sec: {}, n: {}, day: {} }, b = function (x) { return x && typeof x === 'object' ? x : {}; }; o = b(o); r.on = o.on ? 1 : 0; r.intro = o.intro ? 1 : 0; if (CO.indexOf(o.now) >= 0) r.now = o.now;
+    var r = { on: 0, intro: 0, mute: 0, now: CO[1], sec: {}, n: {}, day: {} }, b = function (x) { return x && typeof x === 'object' ? x : {}; }; o = b(o); r.on = o.on ? 1 : 0; r.intro = o.intro ? 1 : 0; r.mute = o.mute ? 1 : 0; if (CO.indexOf(o.now) >= 0) r.now = o.now;
     CO.forEach(function (c) { r.sec[c] = Math.max(0, +b(o.sec)[c] || 0); r.n[c] = Math.max(0, Math.min(NEED.length, Math.floor(+b(o.n)[c] || 0))); if (typeof b(o.day)[c] === 'string') r.day[c] = b(o.day)[c]; }); return r;
   }
   function add(o, sec) { sec = Math.round(sec); if (sec > 0) o.sec[o.now] += sec; }
   function full(o, c) { return o.n[c] < NEED.length && o.sec[c] >= NEED[o.n[c]]; }
-  function ready(o, c, d) { return full(o, c) && o.day[c] !== d; }
+  function ready(o, c, d) { return full(o, c) && (Core.FREE || o.day[c] !== d); }   // FREE＝さわれる見本だけ
   function open(o, c, d) { if (!ready(o, c, d)) return false; o.n[c]++; o.day[c] = d; return true; }
   function bar(o, c, more) { var n = o.n[c], a = n ? NEED[n - 1] : 0; return n < NEED.length ? Math.max(0, Math.min(1, (o.sec[c] + (more || 0) - a) / (NEED[n] - a))) : 1; }
   function live(o) { return CO.every(function (c) { return o.n[c] > 0; }); }
@@ -30,7 +30,14 @@
     // 声。先に全部読んでから鳴らす（途中の せりふから鳴らすため）。マイクを開く前に、必ず hush で止める
     function get(id) { return U[id] || (U[id] = fetch('koe/' + id + '.mp3').then(function (r) { if (!r.ok) throw id; return r.blob(); }).then(function (b) { return URL.createObjectURL(b); }).catch(function (e) { delete U[id]; throw e; })); }
     function pre(l) { l.forEach(function (id) { get(id).catch(function () {}); }); }
-    function hush() { turn++; A.onended = A.ontimeupdate = null; A.pause(); }
+    // トップの曲（端末だけに届いた歌。js/uta.js の Uta。届いていない端末では何も出さない）。iPad は音量を変えられないので、WebAudio の gain で小さくする。題の画面だけで鳴らし、hush で必ず止まる
+    var B = null, GN = null, AC = null, uta = null, burl = '', woke = false, onTop = false;
+    if (g.Uta) Uta.get().then(function (u) { if (!u || !u.blob) return; uta = u; if (onTop) home(); }, function () {});
+    function wake() { woke = true; A.src = MUON; A.play().catch(function () {}); if (!uta || B) return; try { B = new Audio(); B.loop = true; B.src = burl = URL.createObjectURL(uta.blob); AC = new (g.AudioContext || g.webkitAudioContext)(); GN = AC.createGain(); GN.gain.value = 0.3; AC.createMediaElementSource(B).connect(GN); GN.connect(AC.destination); } catch (e) { B = null; } }
+    function bgm() { if (!B || !uta || O().mute || !onTop || document.hidden || c.stop()) return; AC.resume().catch(function () {}); B.play().catch(function () {}); }
+    function quiet() { if (B) { B.pause(); AC.suspend().catch(function () {}); } }
+    document.addEventListener('visibilitychange', function () { if (!document.hidden && q('#bg')) { onTop = true; bgm(); } });
+    function hush() { quiet(); onTop = false; turn++; A.onended = A.ontimeupdate = null; A.pause(); }
     function say(id, ok) { hush(); var my = turn; get(id).then(function (u) { if (my !== turn) return; A.src = u; if (ok) ok(); A.play().catch(function () {}); }, function () {}); }
     function clear() { T.forEach(clearTimeout); T = []; dn = []; cancelAnimationFrame(raf); raf = 0; hush(); }
     function wait(f, ms) { T.push(setTimeout(f, ms)); }
@@ -60,8 +67,11 @@
 
     // 題。何のゲームかを1枚で。前と同じ仲間（ユニコたち）で弾く方へ、いつでもかわれる
     function home() {
-      draw('stg', '<div class="ttl"><img class="lg" src="' + P + 'logo.webp" alt="モンタマ・ライブ！"><p class="tag"><em>きみの ピアノ</em>で、<br><b>アイドルを</b> <b>デビューさせよう！</b></p><div class="trio">' + CO.map(function (x, i) { return bl(x, ['dance_B', 'dance_D', 'dance_A'][i]); }).join('') + '</div><button class="go p" id="g">' + (O().intro ? '🎹 きょうの れんしゅう' : '▶ はじめる') + '</button><div class="ft">' + (O().intro ? '<button id="rd">📖 おはなし</button>' : '') + '<button id="lv">🦄 ユニコたちと ひく</button><button id="oy">おうちの方へ</button></div></div>'); dance();
-      on('#g', function () { A.src = MUON; A.play().catch(function () {}); O().intro ? pick() : talk(0); }); on('#rd', function () { A.src = MUON; A.play().catch(function () {}); road(); }); on('#lv', function () { clear(); O().on = 0; c.save(); c.leave(); }); on('#oy', function () { clear(); c.oya(); });   // 1回さわった時に無音を鳴らし、後の声を出せるようにする
+      var o = O(), first = uta && !woke && !(navigator.userActivation && navigator.userActivation.hasBeenActive);   // 曲がある端末で、まだ1回もさわっていない時だけ、先に1回さわってもらう（さわるまで音が鳴らないため）
+      draw('stg', '<div class="ttl"><img class="lg" src="' + P + 'logo.webp" alt="モンタマ・ライブ！"><p class="tag"><em>きみの ピアノ</em>で、<br><b>アイドルを</b> <b>デビューさせよう！</b></p><div class="trio">' + CO.map(function (x, i) { return bl(x, ['dance_B', 'dance_D', 'dance_A'][i]); }).join('') + '</div><button class="go p" id="g">' + (first ? '👆 おして スタート' : o.intro ? '🎹 きょうの れんしゅう' : '▶ はじめる') + '</button><div class="ft"' + (first ? ' style="visibility:hidden"' : '') + '>' + (o.intro ? '<button id="rd">📖 おはなし</button>' : '') + '<button id="lv">🦄 ユニコたちと ひく</button><button id="oy">おうちの方へ</button></div>' + (uta ? '<p class="cr">♪ ' + uta.name + '　' + uta.credit + '</p>' : '') + '</div>' + (uta ? '<button class="mu" id="bg" aria-label="' + (o.mute ? '曲を ならす' : '曲を けす') + '">' + (o.mute ? '🔇' : '🔊') + '</button>' : ''));
+      onTop = true; dance(function () { return !first; }); if (first) { on('#g', function () { wake(); home(); }); on('#bg', q('#g').onclick); return; }
+      if (uta && !B) wake(); bgm(); on('#bg', function () { wake(); o.mute = o.mute ? 0 : 1; c.save(); if (o.mute) quiet(); else bgm(); this.textContent = o.mute ? '🔇' : '🔊'; this.setAttribute('aria-label', o.mute ? '曲を ならす' : '曲を けす'); });
+      on('#g', function () { wake(); O().intro ? pick() : talk(0); }); on('#rd', function () { wake(); road(); }); on('#lv', function () { clear(); O().on = 0; c.save(); c.leave(); }); on('#oy', function () { clear(); c.oya(); });
       pre(O().intro ? CO.map(function (x) { return 'p_' + x; }) : ['k1', 'k2', 'k3', 'k4', 'k5', 'k6']);
     }
     // はじめの場面（1回だけ）：教室で たのまれる
@@ -123,14 +133,14 @@
     }
     // ひらいた話と、これから。聞き直せる
     function road() {
-      var o = O(), L = live(o); draw('stg', '<div class="road"><h2>ピアノを ひくと、つづきが ひらくよ</h2><ol>' + CO.map(function (id) { return '<li>' + face(id, 2) + '<span><b>' + N[id] + '</b><s class="ep">' + H.STORY[id].map(function (e, i) { return i < o.n[id] ? '<button data-s="' + id + ' ' + i + '" aria-label="' + (i + 1) + '話 ' + e.t + ' を きく">▶' + (i + 1) + '</button>' : '<i class="' + (i === o.n[id] ? 'x' : '') + '">' + (i === o.n[id] ? '？' : '🔒') + '</i>'; }).join('') + '</s></span></li>'; }).join('') + '<li class="lv1' + (L ? ' y' : '') + '"><div class="th">' + CO.map(function (id) { return '<img src="' + fig(id) + '" alt="">'; }).join('') + '</div><span>' + (L ? '<button class="go" id="lv">🎤 ライブを 見る</button>' : '<b>みんなで ライブ</b><small>みんなと 1かいずつ ひくと できるよ</small>') + '</span></li></ol></div><div class="bx"><button class="go" id="g">おしまい</button><p class="vv">声 ' + H.koe + '</p></div>');
+      var o = O(), L = live(o); draw('stg', '<div class="road"><h2>ピアノを ひくと、つづきが ひらくよ</h2><ol>' + CO.map(function (id) { return '<li>' + face(id, 2) + '<span><b>' + N[id] + '</b><s class="ep">' + H.STORY[id].map(function (e, i) { return i < o.n[id] ? '<button data-s="' + id + ' ' + i + '" aria-label="' + (i + 1) + '話 ' + e.t + ' を きく">▶' + (i + 1) + '</button>' : '<i class="' + (i === o.n[id] ? 'x' : '') + '">' + (i === o.n[id] ? '？' : '🔒') + '</i>'; }).join('') + '</s></span></li>'; }).join('') + '<li class="lv1' + (L ? ' y' : '') + '"><div class="th">' + CO.map(function (id) { return '<img src="' + fig(id) + '" alt="">'; }).join('') + '</div><span>' + (L ? '<button class="go" id="lv">🎤 ライブを 見る</button>' : '<b>みんなで ライブ</b><small>みんなと 1かいずつ<br>ひくと できるよ</small>') + '</span></li></ol></div><div class="bx"><button class="go" id="g">おしまい</button><p class="vv">声 ' + H.koe + '</p></div>');
       on('#g', home); on('#lv', function () { clear(); c.live(); }); all('[data-s]', function (b) { b.onclick = function () { var x = b.dataset.s.split(' '); story(x[0], +x[1], road); }; });
     }
     // ライブの舞台。音は index.html の live() が鳴らす
     function hall(name) { clear(); return '<div id="ma" class="stg">' + hallin(name) + '</div>'; }
     function hallin(name) { return '<div class="w ttl"><img class="lg" src="' + P + 'logo.webp" alt="モンタマ・ライブ！"><p class="tag tn">♪ ' + name + '</p><div class="trio">' + CO.map(function (x) { return bl(x, 'all'); }).join('') + '</div><button class="go" id="l">もう1かい 見る</button><div class="ft"><button id="e">おしまい</button></div></div>'; }
     // 端末だけに届いた歌（js/uta.js の Uta。無ければ index.html の live() が、弾ける曲で鳴らす）。さわった時に開けた A で鳴らす
-    function song(u) { draw('stg', hallin(u.name)); var url = URL.createObjectURL(u.blob), go = function () { hush(); A.src = url; A.play().catch(function () {}); }; go(); dance(function () { return !A.paused; }); on('#l', go); on('#e', function () { hush(); URL.revokeObjectURL(url); road(); }); }
+    function song(u) { draw('stg', hallin(u.name) + '<p class="cr">' + u.credit + '</p>'); var url = URL.createObjectURL(u.blob), go = function () { hush(); A.src = url; A.play().catch(function () {}); }; go(); dance(function () { return !A.paused; }); on('#l', go); on('#e', function () { hush(); URL.revokeObjectURL(url); road(); }); }
     return { on: function () { return !!(O() && O().on); }, home: home, hello: hello, stage: stage, start: start, tick: tick, mini: mini, goal: goal, after: after, hall: hall, song: song, dance: dance, fit: fit, road: road, clear: clear, hush: hush, full: function () { return base; }, add: function (s) { add(O(), s); } };
   }
   Core.ui = ui; if (typeof module !== 'undefined') module.exports = Core; else g.Idol = Core;
