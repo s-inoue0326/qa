@@ -25,7 +25,7 @@ async function run(br, size) {
   for (var c of CH) {
     var T = A.tale.list[c - 2], tag = c + '章', who = A.people[JSON.parse(fs.readFileSync(ROOT + '/asobu/data/art.json', 'utf8')).map.guests[c - 1]].name;
     if (c === 2) { await set({ friend: 'p1', friends: ['p1'], seen: seen, clear: 7, told: null, pos: [12, 38], warp: { w1: 1, w2: 1 }, hero: { name: 'テスト', won: 0, lv: R.learn.lvPerStep, exp: 0, bank: 0 }, coin: 0, tale: null }); var o1 = await read('1章_9扉'); [A.tale.one.den, A.tale.one.gate].forEach(function (x) { if (o1.join().indexOf(x[0][0]) < 0) ng(size, '1章の扉', o1.join('｜')); }); }
-    await set({ friend: 'p1', friends: ['p1'], seen: seen, clear: 8, ended: true, told: c - 2, gate: c - 2, pos: [12, 38], warp: { w1: 1, w2: 1 }, hero: { name: 'テスト', won: c - 1, lv: (c - 1) * R.learn.lvPerStep, exp: 0, bank: 0 }, coin: 0, tale: null });
+    await set({ friend: 'p1', friends: ['p1'], seen: seen, clear: 8, ended: true, told: c - 2, gate: c - 2, pos: [12, 38], warp: { w1: 1, w2: 1 }, hero: { name: 'テスト', won: c - 1, lv: (c - 1) * R.learn.lvPerStep, exp: 0, bank: 0 }, coin: 0, tale: null, chu: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1 } });   // 中ボスは勝った後にしておく（chu_play.js が見る）
     var o = await read(tag + '_0始まり'); if (o.join().indexOf(T.open[0][0]) < 0) ng(size, tag, '土地の話が無い', o.join('｜')); var pe = c === 2 ? A.tale.first : A.tale.list[c - 3].end; if (c > 2 && pe.some(function (x) { return o.join().indexOf(x.say[0][0]) < 0; })) ng(size, tag, 'ボスの後の話が無い');
     for (var i = 0; i < 3; i++) {
       var a = T.asks[i], cl = (await get()).coin; if (i) { await todo('で次の頼みごと', tag); await set({ hero: { lv: (c - 1) * R.learn.lvPerStep + i * A.tale.step } }); } await todo(who + 'の話を聞こう', tag);
