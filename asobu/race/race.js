@@ -512,11 +512,11 @@
     // 走っている間のコマ数。遅い端末では 絵の段を下げ（view.pace）、下げた段は store の _lv に残して 次は はじめからその段で始める（毎回 重い所から始めない）。次の日は1段だけ もどして試す
     function koma(ms) { if (document.hidden || ms > 1000) return; if (mode === 'ask' && calm > 60) { U.rn++; U.rm += ms; } if (mode !== 'race' && mode !== 'count') return; if (mode === 'race') { var v0 = view.info().level, s0 = U.st[v0] = U.st[v0] || [0, 0]; s0[0]++; s0[1] += ms; U.fr++; U.ms += ms; if (ms > (view.half ? 42 : 24)) U.slow++; U.h[ms < 20 ? 0 : ms < 29 ? 1 : ms < 38 ? 2 : ms < 55 ? 3 : ms < 100 ? 4 : 5]++; if (ms > U.top) U.top = ms; } if (view.pace(ms) && !(pt && pt.on)) try { store.set('_lv', { d: day(), v: view.info().level }); } catch (e) {} }
     function lvGet() { var o = null; try { o = store.get('_lv'); } catch (e) {} return !o || !(+o.v > 0) ? 0 : o.d === day() ? +o.v : Math.min(4, +o.v - 1); }
-    // 問題を解いている間は、後ろの絵が動き終わったら描くのを休む（12-30。5〜10分 考えている間も描き続け、端末が熱くなって、その後のレースが遅くなる見立て）。選ぶ画面と結果は、1コマおきに描く
+    // 問題を解いている間は、後ろの絵が動き終わったら描くのを休む（12-30。5〜10分 考えている間も描き続け、端末が熱くなって、その後のレースが遅くなる見立て）。選ぶ画面と結果は、1コマおきに描く（結果は、30コマの段なら frame の skip がもう休ませているので、ここでは休まない）
     var calm = 0, calmG = null, odd = 0;
     function yasumu(dt) {
       if (mode === 'ask') { if (calmG !== g || back) { calmG = g; calm = 0; } return ++calm > 45; }
-      calm = 0; if (mode === 'menu' || mode === 'goal' && $('.rc-ov')) { odd += dt; if (odd < 0.03) return true; } return false;
+      calm = 0; if (mode === 'menu' || mode === 'goal' && !view.half && $('.rc-ov')) { odd += dt; if (odd < 0.03) return true; } return false;
     }
     // ---- どこで何秒いたか・何問答えたか（呼ぶ側の記録に残す。画面には出さない）----
     // run＝走っている、ask＝問題の画面、etc＝選ぶ画面・一時停止・結果。区切り（やめた・走り直した・画面を閉じた など）ごとに opt.onRun へ渡して、0から数え直す
