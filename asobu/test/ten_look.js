@@ -1,0 +1,31 @@
+// 7大天使の話を、本物の流れ（大ボスに勝った後）で通して写す。絵がまだの天使は、出る事だけ見る（ONB=1 で全員を出したつもりで見る）
+// PLAYWRIGHT=… [SMALL=1] [ONB=1] [CH=3,6,9,10] node asobu/test/ten_look.js <qaフォルダ> <出力先> [810x1080,…]
+var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/ten', bad = 0, B = process.env.ONB, SM = !!process.env.SMALL;
+var A = JSON.parse(fs.readFileSync(ROOT + '/asobu/data/town.json', 'utf8')), R = JSON.parse(fs.readFileSync(ROOT + '/asobu/data/rules.json', 'utf8')), TEN = A.tale.ten, MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg' };
+if (B) TEN.list.forEach(function (x) { x.on = 1; }); var ALL = TEN.list.every(function (x) { return x.on; }), CH = (process.env.CH || '3,6,9,10').split(',').map(Number); fs.mkdirSync(OUT, { recursive: true });
+function ng() { bad++; console.log.apply(console, ['NG'].concat([].slice.call(arguments))); }
+var srv = http.createServer(function (q, r) {
+  var u = decodeURIComponent(q.url.split('?')[0]), f = path.join(ROOT, u); if (f.endsWith('/')) f += 'index.html'; if (/data\/town\.json$/.test(f)) { r.writeHead(200, { 'content-type': 'application/json' }); return r.end(JSON.stringify(A)); }
+  if (B && /img\/ten\/\w+\.webp$/.test(f) && !fs.existsSync(f)) f = process.env.STAND || ROOT + '/asobu/img/tasuke/idle.webp';   // まだの絵の代わり
+  fs.readFile(f, function (e, b) { if (e) { r.writeHead(404); return r.end(); } if (/js\/ui\.js$/.test(f)) b = String(b).replace('/*END*/', 'window.__t = { save: function () { return s; }, put: save, core: function () { return C; } };/*END*/'); r.writeHead(200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(b); });
+});
+async function run(br, z) {
+  var w = +z.split('x')[0], h = +z.split('x')[1], cx = await br.newContext({ viewport: { width: w, height: h }, hasTouch: true }), p = await cx.newPage(); p.setDefaultTimeout(15000); p.on('pageerror', function (e) { ng(z, e.message); });
+  await p.route('**/packs.json', function (r) { return r.fulfill({ json: { v: 1, packs: [] }, headers: { 'Access-Control-Allow-Origin': '*' } }); });
+  await p.goto('http://127.0.0.1:' + srv.address().port + '/asobu/'); await p.waitForSelector('#go'); var seen = {}; ['intro', 'walk', 'adv', 'craft', 'quiz', 'type', 'cave', 'home', 'shop'].forEach(function (k) { seen[k] = 1; });
+  for (var c of CH) {
+    await p.evaluate(async function (o) { if (window.Walk && Walk.now) Walk.now.stop(); var s = __t.save(), C = __t.core(); if (!s.hero.grade) { C.setMath(s, 2, 1); C.setKanji(s, 2, 0); C.initSub(s, 2); if (o.sm) C.osusume(s, 'y5', false, Chiisai); } Object.assign(s.hero, { name: 'テスト', won: o.c, lv: Math.min(100, o.c * o.L), exp: 0, bank: 0 }); Object.assign(s, { friend: 'p1', friends: ['p1'], seen: o.seen, clear: 8, ended: true, told: o.c - 1, gate: o.c - 1, den: 1, pos: [12, 38], tale: null, ten: o.c > 3 ? { 3: 1, 4: 1, 5: 1, 6: o.c > 6, 7: 1, 8: 1, 9: o.c > 9 } : {} }); await __t.put(); }, { c: c, L: R.learn.lvPerStep, seen: seen, sm: SM });
+    await p.reload(); await p.click('#go'); await p.waitForSelector('.ov'); var o = [], pic = 0;
+    for (var i = 0; i < 70; i++) {
+      await p.waitForTimeout(300); if (!await p.locator('.ov').count()) { await p.waitForTimeout(300); if (!await p.locator('.ov').count()) break; }
+      var t = await p.evaluate(function () { var e = document.querySelector('.ov .tx'); if (!e) return ''; e = e.cloneNode(true); e.querySelectorAll('rt').forEach(function (x) { x.remove(); }); return e.textContent; });
+      if (await p.locator('.ov.story .sac').count() && (/天使|てんし|エル|羽|はね|大魔王|だいまおう|いす|名前|昔話|おはなし|きみ|君/.test(t))) { await p.waitForTimeout(1500); await p.screenshot({ path: OUT + '/' + z + (SM ? 's' : '') + '_' + c + '_' + (++pic) + '.jpg', type: 'jpeg', quality: 82 }); var q = await p.evaluate(function () { return [].filter.call(document.querySelectorAll('.stage .sac img'), function (x) { return !x.naturalWidth; }).length + ([].some.call(document.querySelectorAll('.ov .panel,.ov .stage'), function (b) { var q = b.getBoundingClientRect(); return q.left < -1 || q.right > innerWidth + 1 || q.top < -1 || q.bottom > innerHeight + 1; }) ? 100 : 0); }); if (q) ng(z, c, '絵か はみ出し', q); }
+      o.push(t); await p.locator('.ov').last().click({ position: { x: 5, y: 5 } }).catch(function () {});
+    }
+    var T = TEN.list.filter(function (x) { return x.w === c; })[0], k = SM ? 'ss' : 'say', all = o.join('｜');
+    if (T && T.on !== +(T.e.every(function (x) { return all.indexOf(x[k][0].split('{')[0]) >= 0; }))) ng(z, c, '天使の話', all); if (c === 10 && ALL !== TEN.fin.every(function (x) { return all.indexOf(x[k][0].split('{')[0]) >= 0; })) ng(z, '終わりの話', all); if (c === 10 && ALL === all.indexOf('さびしかった、') >= 0) ng(z, '前の終わりと かさなる'); if (/\{maou\}/.test(all)) ng('{maou}');
+    var tn = await p.evaluate(function () { return __t.save().ten; }); if (T && !!T.on !== !!(tn || {})[c]) ng(z, c, '会った印', JSON.stringify(tn)); console.log(z, c, '場面', pic);
+  }
+  await cx.close();
+}
+srv.listen(0, async function () { var br = await pw.chromium.launch(); await Promise.all((process.argv[4] || '810x1080').split(',').map(function (x) { return run(br, x).catch(function (e) { ng(x, e.stack); }); })); await br.close(); console.log(bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0); });
