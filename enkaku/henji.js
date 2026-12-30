@@ -18,7 +18,7 @@
   function draw() {
     var rest = L.some(function (x) { return !x.done; }), one = L.filter(function (x) { return x.wait || !x.done; })[0] || L[L.length - 1], h = L.map(function (x, i) { return only || x === one ? card(x, i) : ''; }).join('');   // リモコンでは1つずつ（「しずめる」が下へ行きすぎないように）
     if (only) { if (!ready) h = '<div class="box hj">読み込み中…</div>'; else if (ng) h += '<div class="box hj"><p class="ng" role="alert">' + esc(ng) + '</p>' + (Hikae.full() ? '<button data-re class="wide">もう一度読む</button>' : '') + '</div>'; else if (!L.length) h = '<div class="box hj"><b>返事を待っている質問は、いまありません</b><p class="sub">もう返事が届いているか、日がたった質問です。</p></div>'; if (ready && !rest) h += '<button data-back class="go wide">リモコンを開く</button>'; }
-    if (box.innerHTML === h) return; var a = box.offsetHeight; box.style.minHeight = ''; box.innerHTML = h; box.style.minHeight = !only && h && a ? a + 'px' : ''; if (only || box.offsetHeight !== a) moved = Date.now();
+    if (box.innerHTML === h) return; var a = box.getBoundingClientRect().height; box.style.minHeight = ''; box.innerHTML = h; box.style.minHeight = !only && h && a ? a + 'px' : ''; if (only || Math.abs(box.getBoundingClientRect().height - a) > 1) moved = Date.now();
   }
   // 送った後に枠が縮んで「しずめる」が動かないよう、上の minHeight で高さを保つ。それでも動いた直後の押しは、どのボタンの分も受けず、そう知らせる
   function hold(e) { if (Date.now() - moved < WAIT) { e.preventDefault(); e.stopPropagation(); if (!only) say(); } }
