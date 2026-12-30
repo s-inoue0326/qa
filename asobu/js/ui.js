@@ -215,7 +215,7 @@
     var back = function () { DJX = null; quit = null; au.pause(); o.remove(); if (window.Hodoki) Hodoki.stop(); Yomi.auto = yo; Bgm.play(mu); askedAt = T.active; };   // 終わり・ホーム・夜の終わり・リモコンの どの道でも、ここを1回だけ通る（中の時計と声も止まる）
     Sound.unlock(); document.body.appendChild(o); Bgm.play(null); Yomi.auto = false; Yomi.stop(); quit = { say: 'できた ところは、残るよ。', f: back }; DJH = {}; DJX = back;
     try {
-      await script('jugyou/shugyou.js' + V); await script('jugyou/hodoki.js' + V); if (H.ido) { await script('jugyou/idol.js' + V); await script('jugyou/kake22.js' + V); } else await script('jugyou/hiku3.js' + V); for (var hk in DJH) Hodoki.pause(hk, true); Shugyou.unlock(au); await Shugyou.load(B()); if (!o.isConnected) return null; r = await Hodoki.play(B());
+      await script('jugyou/shugyou.js' + V); await script('jugyou/hodoki.js' + V); if (H.ido) { await script('jugyou/idol.js' + V); await script('jugyou/kake22.js' + V); } else await script('jugyou/hiku3.js' + V); Hodoki.stop();   /* 前に ほかの遊びで止めた理由が残っていても、空から始める */ for (var hk in DJH) Hodoki.pause(hk, true); Shugyou.unlock(au); await Shugyou.load(B()); if (!o.isConnected) return null; r = await Hodoki.play(B());
     } catch (e) { console.error(e); back(); await ask('読みこめませんでした。<br>もう一度試してください。', ['わかった']); return null; }
     if (!o.isConnected) return null; if (!r) { back(); return null; } var lv0 = s.hero.lv, z = C.hdDone(s, id, r, today(), mode), nk = ''; log('hodo', id + ' ' + mode, (r.clear ? 'できた ' : r.skip ? 'やめた ' : 'とちゅう ') + r.solo + '/' + r.n); if (z.step === 2) nk = C.hdBorn(s, id); await save();
     if (z.step && z.step < 3 && kid) try { await Hodoki.tree(Object.assign(B(), { stage: z.step === 1 ? 1 : 3, mc3: true })); } catch (e) { console.error(e); }

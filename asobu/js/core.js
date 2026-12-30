@@ -612,7 +612,7 @@
     C.hdOf = function (id) { return (R.jugyou.hodo || {})[id] || null; };
     // たまごの さそい。1日1回。返す物＝{ id, mode: 'all'（授業）・'check'（次の日と1週間後の1問） } か null。断られたら、次の日にもう一度だけ。それも断られたら、しばらく（hodoOff 日）さそわない
     C.hdAsk = function (s, day) {
-      var j = s.jg, L = Object.keys(R.jugyou.hodo || {}), g = function (a) { return Math.round((new Date(day + 'T12:00:00Z') - new Date(a + 'T12:00:00Z')) / 864e5); }, f = function (t) { return L.filter(function (k) { var x = C.jgOf(s, k); return x && t(x); })[0]; }, no = function (x) { return !x.no || (x.no.n < 2 ? x.no.d < day : g(x.no.d) >= R.jugyou.hodoOff); }, id; if (!j || s.small || j.hd === day || j.ask === day || s.ow && s.ow.ata && s.ow.d === day || j.hn && j.hn.n > 1 && g(j.hn.d) < R.jugyou.hodoOff) return null;   /* j.hn＝さそい全体で、続けて何回 断られたか。2回続いたら、どの授業も しばらく さそわない */
+      var j = s.jg, L = Object.keys(R.jugyou.hodo || {}), g = function (a) { return Math.round((new Date(day + 'T12:00:00Z') - new Date(a + 'T12:00:00Z')) / 864e5); }, f = function (t) { return L.filter(function (k) { var x = C.jgOf(s, k); return x && t(x); })[0]; }, no = function (x) { return !x.no || (x.no.n < 2 ? x.no.d < day : g(x.no.d) >= R.jugyou.hodoOff); }, id; if (!j || s.small || j.hd === day || j.ask === day || j.at0 === day || j.hn && j.hn.n > 1 && g(j.hn.d) < R.jugyou.hodoOff) return null;   /* j.hn＝さそい全体で、続けて何回 断られたか。2回続いたら、どの授業も しばらく さそわない */
       if (id = f(function (x) { return x.nx && day >= x.nx && no(x); })) return { id: id, mode: 'check' };
       id = f(function (x) { return !x.nx && (x.w && g(x.w) < 2 || x.no && x.no.n < 2 && x.no.d < day) && no(x) && !(x.l && x.l[0][0] === day); }); return id ? { id: id, mode: 'all' } : null;
     };
@@ -621,12 +621,12 @@
     // 終わった時。r＝Hodoki.play の返す物 { at, sub, clear, n, solo, help, skip }。x.at＝1（実がなった）・2（生まれた）・3（1週間後もできた）。返す物＝{ coin, exp, bonus, step }（step＝今すすんだ所。進まなければ0）
     C.hdDone = function (s, id, r, day, mode) {
       var x = C.jgOf(s, id, 1), H = R.jugyou.hodoNext, z = { id: id, mode: mode === 'check' ? 'check' : 'all', n: r.n, ok: r.solo, last: !!r.clear }, c, d = function (n) { var t = new Date(day + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
-      if (x.at > 1) x.bo = 1; if (r.clear || !r.skip && r.n) delete s.jg.hn; if (!r.clear && !x.no) x.no = { d: day, n: 1 };   /* 問題の画面から入って 途中でやめた時も、次の日に もう一度だけ さそう */ if (mode === 'check' && !r.skip && r.n) delete x.no;   /* 最後まで やって解けなかったのは、断ったのではない */ if (!r.n && !r.clear) { if (r.sub) x.sub = r.sub; return { coin: 0, exp: 0, bonus: 0, step: 0 }; } c = C.jgDone(s, z, day); delete x.nx; delete x.sub; z.step = 0;
+      if (x.at > 1) x.bo = 1; if (s.jg.hn && s.jg.hn.d === day && (r.clear || !r.skip && r.n)) delete s.jg.hn;   /* さそいに こたえて解いた日だけ。休みの間に自分で受けても、休みは そのまま */ if (!r.clear && !x.no) x.no = { d: day, n: 1 };   /* 問題の画面から入って 途中でやめた時も、次の日に もう一度だけ さそう */ if (mode === 'check' && !r.skip && r.n) delete x.no;   /* 最後まで やって解けなかったのは、断ったのではない */ if (!r.n && !r.clear) { if (r.sub) x.sub = r.sub; return { coin: 0, exp: 0, bonus: 0, step: 0 }; } c = C.jgDone(s, z, day); delete x.nx; delete x.sub; z.step = 0;
       if (r.clear) { x.at = mode === 'check' ? Math.min(3, (x.at || 1) + 1) : 1; z.step = x.bo && x.at < 3 ? 0 : x.at; if (x.at > 1) x.bo = 1;   /* bo＝もう生まれた。同じ授業を もう一度受けても、木の実も 仲間も 2回目は出さない */ delete x.no; if (H[x.at - 1]) x.nx = d(H[x.at - 1]); } else if (mode === 'check') x.nx = d(1); else if (r.sub) x.sub = r.sub;
       return { coin: c, exp: z.exp, bonus: z.bonus, step: z.step };
     };
     // 実から生まれる子（決まった順で、まだ仲間でない子）。みんな仲間なら ''
-    C.hdKid = function (s, id) { var x = C.jgOf(s, id, 1); if (!x.kid || s.friends.indexOf(x.kid) >= 0 && !x.bo) x.kid = C.hdOf(id).kids.filter(function (k) { return s.friends.indexOf(k) < 0; })[0] || ''; return x.kid; };
+    C.hdKid = function (s, id) { var x = C.jgOf(s, id, 1); if (x.at > 1) x.bo = 1; if (!x.kid || s.friends.indexOf(x.kid) >= 0 && !x.bo) x.kid = C.hdOf(id).kids.filter(function (k) { return s.friends.indexOf(k) < 0; })[0] || ''; return x.kid; };
     C.hdBorn = function (s, id) { var x = C.jgOf(s, id, 1); if (!x.kid || s.friends.indexOf(x.kid) >= 0) return ''; s.friends.push(x.kid); s.met[x.kid] = 1; return x.kid; };
     C.jgKind = function (s, q, a) {
       var z = function (t) { return String(t == null ? '' : t).replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 65248); }); }, m, n, x, y, o1, t1, id; q = z(q); if (s.small) return false;
@@ -641,7 +641,7 @@
       if (R.jugyou.hodo && x > 99 && x < 200 && y > 9 && y < 100 && t1) return o1 && (C.jgOf(s, 'h1') || {}).b ? 'h2' : 'h1';   // 百十なん − 2けた。先に「100から 1回だけ かりる」形
       id = x < 100 || !t1 || o1 && !(C.jgOf(s, 'kuri') || {}).b ? 'kuri' : 'hako'; return id;   // 一のくらいも くり下がる時は、1本目がまだなら1本目から
     };
-    C.jgAsk = function (s, day) { var j = s.jg, t = C.atDue(s, day); if (t && !s.ow.ata && !C.hdOf(t.id) && !(j && j.hd === day)) { s.ow.ata = 1; C.juOf(s).yo = day; return t.id; } if (!j || s.small || j.ask === day || j.hd === day || s.ju && s.ju.ask === day) return ''; var id = R.jugyou.list.filter(function (k) { var x = !C.hdOf(k) && C.jgOf(s, k); return x && x.w === day && !(x.l && x.l[0][0] === day); })[0]; if (id) j.ask = day; return id || ''; };   // 案内は1日1回。その日に受けていたら出さない
+    C.jgAsk = function (s, day) { var j = s.jg, t = C.atDue(s, day); if (t && !s.ow.ata && !C.hdOf(t.id) && !(j && j.hd === day)) { s.ow.ata = 1; C.jgOf(s, 'kuri', 1).at0 = day;   /* 紙が替わっても残る、案内した日 */ C.juOf(s).yo = day; return t.id; } if (!j || s.small || j.ask === day || j.hd === day || s.ju && s.ju.ask === day) return ''; var id = R.jugyou.list.filter(function (k) { var x = !C.hdOf(k) && C.jgOf(s, k); return x && x.w === day && !(x.l && x.l[0][0] === day); })[0]; if (id) j.ask = day; return id || ''; };   // 案内は1日1回。その日に受けていたら出さない
     // ---- 後回し（先生に きく） ---- 紙の問題を2回まちがえて、合う授業がある時だけ、1まとまりに1回。s.ow.at＝その問題の印、ati＝授業の番号、ata＝戦いの後に誘った。問題は残りに数えたまま、出す順だけ最後（owList）。まとまりが変わったら（次の紙・次の日）消えて、ふつうの残りにもどる
     C.atAble = function (s, x, day) { var o = s.ow, l; if (!C.kamiOn(s) || !o || o.d !== day || o.k !== 'pk' || o.end || o.at || x.like) return ''; l = C.owNow(s, day); return l.length > 1 && l.some(function (q) { return C.owKey(q) === 'pk|' + x.k; }) ? C.jgKind(s, x.q, x.a) || '' : ''; };
     C.atSet = function (s, x, id) { C.juOf(s).yo = s.ow.d; s.ow.at = 'pk|' + x.k; s.ow.ati = id; delete s.pend; };   // まだ解いていない問題のまま。まちがいにも数えない（くわしい記録には残る）
