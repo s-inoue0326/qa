@@ -5,12 +5,12 @@
 //   2まい目「ひとりで」：筆算だけ。となりの数字に さわると かりられる（さわらずに 答えを書いてもよい）。1回目のまちがい＝見る所を指でさす、2回目か「たすけて」＝その位だけ 絵が開く → その後、ちがう数で もう一度
 // 10−8 を覚えていなくても進める（絵で のこりを数える）。声が無くても分かる。まちがいは「ちがう」と言わない（README「問題と解説の決まり」）
 // 効いたかを見るため、宿題で止まった 132−58・143−76 は 授業に出さない（後で その問題が ヒントなしで解けるかを見る）
-// 数の選び方：小さい方から引いた答え（8−2 など）が、正しい答えと同じ数になる組（差が5）は入れない
+// 数の選び方：小さい方から引いた答え（8−2 など）が、正しい答えと同じ数になる組（差が5。十の位は 借りた後の数でも見る）は入れない
 (function (root) {
   'use strict';
   // KATA[0]＝100から だけ かりる形（小2のお子さんが 12-30 に いちばん多く止まった形。118−45・125−70 は宿題の問題なので 授業には出さない）、KATA[1]＝2回 かりる形
   var KATA = [{ is: [[127, 54], [138, 56], [149, 63]], hi: [[136, 72], [129, 37], [117, 34], [146, 82], [128, 46], [159, 84], [119, 36]] }];
-  var IS = [[131, 57], [124, 56], [151, 64], [143, 65]], HI = [[145, 78], [134, 58], [161, 93], [152, 85], [123, 45], [143, 56], [136, 79], [154, 68]]; KATA.push({ is: IS, hi: HI });
+  var IS = [[131, 57], [124, 56], [151, 64], [143, 65]], HI = [[145, 78], [134, 58], [161, 93], [152, 85], [123, 45], [143, 56], [146, 79], [154, 68]]; KATA.push({ is: IS, hi: HI });
   function calc(a, b) { var t = Math.floor(a / 10) % 10, o = a % 10, z = a - b; return { a: a, b: b, h: Math.floor(a / 100), t: t, o: o, bt: Math.floor(b / 10), bo: b % 10, z: z, zt: Math.floor(z / 10), zo: z % 10 }; }
   function mix(l) { l = l.slice(); for (var i = l.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = l[i]; l[i] = l[j]; l[j] = x; } return l; }
   function ruby(t) { return String(t).replace(/([一-龥々]+)《([^》]*)》/g, '<ruby>$1<rt>$2</rt></ruby>'); }
@@ -44,7 +44,7 @@
     async function kari1() { E.S('put'); await tobu('t', 'o', 150, 102); if (E.out()) return; s.k1 = 1; s.nw = 'k1'; draw(); }
     async function kari2() { E.S('put'); await tobu('h', 't', 150, 64); if (E.out()) return; s.k2 = 1; s.nw = 'k2'; draw(); }
     // 位の部屋の絵。i＝1つの位だけ（0＝一の位、1＝十の位）。途中で とじたら false
-    async function heya(i) { E.none(); var r = await Kurai.open({ a: q.a, o: '-', b: q.b, only: i, KY: KY, owari: '筆算《ひっさん》へ', tap: function () { E.S('tap'); }, ok: function () { E.S('get'); }, ng: function () { E.S('no'); E.miss('絵'); } }); return r.done; }
+    async function heya(i) { E.none(); var r = await Kurai.open({ at: i == null ? s.kt : 0, a: q.a, o: '-', b: q.b, only: i, KY: KY, owari: '筆算《ひっさん》へ', tap: function () { E.S('tap'); }, ok: function () { E.S('get'); }, ng: function () { E.S('no'); E.miss('絵'); } }); if (i == null) s.kt = r.at; return r.done; }
     // 筆算の となりの数字に さわって かりる（1回目は指の絵が すぐ さす）
     function sawaru(c, k) { s.hot = c; s.tap = 1; draw(); E.none(); E.te(pt(c, 146), 900); return new Promise(function (ok) { box.onclick = function (e) { var d = e.target.dataset && e.target.dataset.c; if (!d) return; if (d !== k) { E.S('tap'); return; } box.onclick = null; E.te(); s.hot = ''; s.tap = 0; ok(); }; }); }
     async function issho() {
@@ -58,22 +58,22 @@
     // 数を入れる。始めは一の位の答え。十の位・百の位の数字に さわると、となりへ 10が行く（もう一度さわると もどる）
     function nyuryoku() {
       var k = document.querySelector('.hd .sgk'), f = E.fresh(); k.innerHTML = '<div class="sgp">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(function (n) { return '<button data-n="' + n + '">' + n + '</button>'; }).join('') + '<button data-n="b" aria-label="けす">⌫</button></div><button class="hp" data-n="m">✋ たすけて</button><button class="go hp" data-n="k">⭕ できた</button>';
-      var busy = false; function lit() { s.tap = 1; draw(); var b = k.querySelector('.go'); if (b) b.classList.toggle('lit', s.v.o != null && s.v.t != null); } lit();
+      var busy = false, t0 = 0; function lit() { s.tap = 1; draw(); var b = k.querySelector('.go'); if (b) b.classList.toggle('lit', s.v.o != null && s.v.t != null); } lit();
       return new Promise(function (ok) {
         function done(x) { k.onclick = box.onclick = null; E.te(); E.none(); s.tap = 0; s.sel = ''; ok(x); }
-        box.onclick = async function (e) { var c = e.target.dataset && e.target.dataset.c; if (!c || busy) return; s.hot = ''; if (c === 'kt') { if (s.k1) { s.k1 = 0; delete s.v.b; if (s.sel === 'b') s.sel = 'o'; E.S('tap'); return lit(); } busy = true; await kari1(); busy = false; s.sel = 'b'; lit(); return E.hint('hqj'); } if (c === 'kh') { if (s.k2) { s.k2 = 0; E.S('tap'); return lit(); } busy = true; await kari2(); busy = false; return lit(); } E.S('tap'); s.sel = c; lit(); };
-        k.onclick = function (e) { var b = e.target.closest('button'), n = b && b.dataset.n; if (!n || f() || busy || k.classList.contains('wt')) return; E.S('tap'); if (n === 'm') return done('m'); if (n === 'k') { if (s.v.o != null && s.v.t != null) done('k'); return; } s.hot = ''; if (n === 'b') { if (s.v[s.sel] == null) s.sel = s.sel === 't' ? 'o' : s.sel; delete s.v[s.sel]; return lit(); } s.v[s.sel] = +n; s.sel = s.sel === 'b' ? (s.v.o == null ? 'o' : 't') : s.sel === 'o' && s.v.t == null ? 't' : s.sel === 't' && s.v.o == null ? 'o' : s.sel; lit(); };
+        box.onclick = async function (e) { var c = e.target.dataset && e.target.dataset.c; if (!c || busy || (c === 'kt' || c === 'kh') && Date.now() - t0 < 900) return; s.hot = ''; E.te(); if (c === 'kt') { if (s.k1) { s.k1 = 0; delete s.v.b; if (s.sel === 'b') s.sel = 'o'; E.S('tap'); return lit(); } busy = true; await kari1(); busy = false; if (E.out()) return; t0 = Date.now(); s.sel = 'b'; lit(); E.te(pt('t', 90), 2500); return E.hint('hqj'); } if (c === 'kh') { if (s.k2) { s.k2 = 0; E.S('tap'); return lit(); } busy = true; await kari2(); busy = false; if (E.out()) return; t0 = Date.now(); if (s.v.o != null || s.sel === 't') { s.sel = 't'; E.te(pt('t', 266), 2500); } return lit(); } E.S('tap'); s.sel = c; lit(); };
+        k.onclick = function (e) { var b = e.target.closest('button'), n = b && b.dataset.n; if (!n || f() || busy || k.classList.contains('wt')) return; E.S('tap'); E.te(); if (n === 'm') return done('m'); if (n === 'k') { if (s.v.o != null && s.v.t != null) done('k'); return; } s.hot = ''; if (n === 'b') { if (s.v[s.sel] == null) s.sel = s.sel === 't' ? 'o' : s.sel; delete s.v[s.sel]; return lit(); } s.v[s.sel] = +n; s.sel = s.sel === 'b' ? (s.v.o == null ? 'o' : 't') : s.sel === 'o' && s.v.t == null ? 't' : s.sel === 't' && s.v.o == null ? 'o' : s.sel; lit(); };
       });
     }
     async function hitori() {
       var ng = { o: 0, t: 0 }; start(hi[0]); hi.push(hi.shift()); s.sel = 'o'; E.sign('✏️'); E.say(E.at ? 'kr' : 'hqe', q.a + ' − ' + q.b); if (!E.at) E.te(pt(K1 ? 'h' : 't', 146), 5000);
       for (;;) {
-        var r = await nyuryoku(); if (E.out()) return; var O = s.v.o !== q.zo, W = s.v.t !== q.zt, k = O ? 'o' : 't'; if (r === 'k' && !O && !W) { s.hot = ''; draw(); E.S('get'); E.hit(2); return !help; }
+        var r = await nyuryoku(); if (E.out()) return; var O = s.v.o !== q.zo, W = s.v.t !== q.zt || !K1 && s.v.b != null && s.v.b !== q.t - 1, k = O ? 'o' : 't'; if (r === 'k' && !O && !W) { s.hot = ''; draw(); E.S('get'); E.hit(2); return !help; }
         E.miss(r === 'm' ? 'm' : s.v.t + '' + s.v.o); if (r !== 'm') E.S('no'); s.hot = k; s.shita = 1;
         if (r === 'm' || ++ng[k] > 1) {   // その位だけ 絵で。数えて出した数は、筆算に入れて もどる
           help = true; draw(); E.hint('hqf'); await E.wait(900); if (E.out()) return; var d = await heya(k === 'o' ? 0 : 1); if (E.out()) return; if (d) { if (!K1) { s.k1 = 1; s.v.b = q.t - 1; } if (k === 'o') s.v.o = q.zo; else { s.k2 = 1; s.v.t = q.zt; } s.hot = ''; } s.sel = s.v.o !== q.zo ? 'o' : 't'; if (s.v.t !== q.zt && k === 'o') delete s.v.t; E.hint('hqk'); continue;
         }
-        var v = s.v[k], u = k === 'o' ? q.bo - q.o : q.bt - q.t, he = !K1 && k === 't' && (v === q.zt + 1 || s.v.b != null && s.v.b !== q.t - 1); delete s.v[k]; s.sel = k; if (he) { delete s.v.b; if (s.k1) s.sel = 'b'; } draw(); E.hint(v === Math.abs(u) ? 'hr' : he ? 'hql' : k === 'o' ? 'hqm' : 'hqt'); await E.wt(900); if (E.out()) return;
+        var v = s.v[k], u = k === 'o' ? q.bo - q.o : q.bt - q.t, u2 = k === 't' && !K1 ? u + 1 : u, s2, he = !K1 && k === 't' && (v === q.zt + 1 || s.v.b != null && s.v.b !== q.t - 1); s2 = v === q.zt && k === 't'; delete s.v[k]; s.sel = k; if (he) { delete s.v.b; if (s.k1) s.sel = 'b'; } draw(); E.hint(s2 ? 'hql' : v === Math.abs(u) || v === Math.abs(u2) ? 'hr' : he ? 'hql' : k === 'o' ? 'hqm' : 'hqt'); await E.wt(900); if (E.out()) return;
         E.te(pt(k === 'o' ? (s.k1 || K1 ? 'o' : 't') : he || !K1 && !s.k1 || s.k2 ? 't' : 'h', 146), 300);
       }
     }

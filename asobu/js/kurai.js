@@ -1,6 +1,6 @@
 // 2けた・3けたの たし算・ひき算を、位の部屋（100の板・10の棒・1の玉）で、1手ずつ進める全画面の絵。絵と短い文だけで分かるように作る（声は無くてよい）
 // Kurai.plan(a, '+' か '-', b) → 手の列。位ごとに ①ask＝引ける？／10こ できる？ ②kari＝となりから1つ借りる（足りない時だけ）／age＝10こを となりへ ③toru＝とる ④kazu＝のこりを数える
-// Kurai.open({ a, o, b, only: 1つの位だけ（0＝一の位）, KY, tap, ok, ng, kura: くらべる問題（「のこり」と言わない）, mae: 前の絵へもどるボタンを出す, owari: 終わりのボタンの字（授業 hiku3.js） }) → { done, mae, m: まちがえた回数 }
+// Kurai.open({ a, o, b, only: 1つの位だけ（0＝一の位）, KY, tap, ok, ng, kura: くらべる問題（「のこり」と言わない）, mae: 前の絵へもどるボタンを出す, owari: 終わりのボタンの字、at: 前に とじた手の番号（授業 hiku3.js） }) → { done, at, mae, m: まちがえた回数 }
 // ひき算は、引く数も 同じ絵・同じ大きさで 下の「−」のわくに出す（本人 2026-12-30「ここにも入れてあげて」）。とる前＝うすい点線（とる分）、とった後＝上から うつった物。両方を濃く出すと たし算に見えるため
 // 答えの数は、こちらからは書かない。子どもが数えて選んだ数だけを、その位の下に書く。大きさは 棒の太さ --u の1つで決まり、板1まい＝棒10本になる
 (function (root) {
@@ -54,9 +54,10 @@
       var S = plan(o.a, o.o, o.b).map(function (p) { if (p.t === 'kazu') p.c = near(p.a); return p; }), R = init(o.a, o.o, o.b), KY = o.KY, m = 0, at = 0, busy = false, hiku = o.o === '-', d = document.createElement('div'), one = o.only !== undefined && o.only !== null, L = R.length, B = keta(o.b, L), dead = false, maxW = R.map(function () { return 0; }), maxH = 0;
       var Q = init(o.a, o.o, o.b), look = function () { haba(Q).forEach(function (w, i) { maxW[i] = Math.max(maxW[i], w); }); maxH = Math.max(maxH, takasa(Q)); }; look(); S.forEach(function (p) { go(Q, p); look(); }); if (hiku) B.forEach(function (n, i) { if (n) maxW[i] = Math.max(maxW[i], i === 2 ? 10 + (n - 1) * (n > 4 ? .8 : 1.5) : i ? n * 1.3 : 8.6); });   // 大きさは、はじめから終わりまでで いちばん場所を取る時に合わせる（途中で大きさが変わらない）
       if (one) while (at < S.length && S[at].i < o.only) { go(R, S[at]); R[S[at].i].hid = 1; at++; }
+      while (!one && at < (o.at || 0) && at < S.length) { go(R, S[at]); if (S[at].t === 'kazu') R[S[at].i].ans = S[at].a; at++; }   // 前に とじた所から（授業）
       d.className = 'ov kri' + (hiku ? ' hiku' : ''); d.setAttribute('role', 'dialog'); document.body.appendChild(d);
       function $(q) { return d.querySelector(q); }
-      function end(v) { if (dead) return; dead = true; removeEventListener('resize', size); d.remove(); fin(Object.assign({ done: false, m: m }, v)); }
+      function end(v) { if (dead) return; dead = true; removeEventListener('resize', size); d.remove(); fin(Object.assign({ done: false, m: m, at: at }, v)); }
       function yasumi(ms) { return new Promise(function (ok) { setTimeout(ok, document.documentElement.classList.contains('still') ? Math.min(ms, 200) : ms); }); }
       function size() {
         var a = $('.krm'), kh = $('.krb').clientHeight + ($('.krt') ? $('.krt').offsetHeight + $('.krs').offsetHeight : 0), t = hiku ? waku(B) : 0, h = kh - 8 - (t ? 40 : 0), w = a.clientWidth - parseFloat(getComputedStyle(a).paddingLeft) - R.length * 26, W = maxW.reduce(function (s, v) { return s + Math.max(v, 5); }, 0); d.style.setProperty('--u', Math.max(5, Math.min(h / (maxH + .3 + t), w / W, 34)).toFixed(2) + 'px'); d.style.setProperty('--t', t); d.style.setProperty('--h', maxH);
