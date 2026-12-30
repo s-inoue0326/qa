@@ -170,13 +170,15 @@
     if (cur && cur.e) { if (open) H.box('絵').c = 0; else { stop(); if (auto && !Memo.now.l.length) H.box('絵').c++; } auto = false; H.save(); return; }
     if (!cur || !cur.p) return; if (open) H.box(cur.p.op).c = 0; else { stop(); if (auto && !Memo.now.l.length) H.box(cur.p.op).c++; } auto = false; H.save(); }
   // ui.js の note1 から：1問の はじめての答え
+  // 「絵で ヒント」（kakezu.js）が出ている問題では、紙を自分から開かない。まちがえた後は、そちらの絵が先に出る
+  function ezu() { return !!document.querySelector('.cmd .kzbt,.cmd .kzin'); }
   function done(good, a) {   // a＝正しい答え（文章題かを見分けるためだけに使う）
-    var w = cur && !cur.q && !cur.done && H && H.on() && bun(cur.k, a); if (w) { cur.done = true; if (good) { stop(); delete again[cur.k]; } else if (!seen[cur.k]) { again[cur.k] = w; retry(1500); } return; }
+    var w = cur && !cur.q && !cur.done && H && H.on() && bun(cur.k, a); if (w) { cur.done = true; if (good) { stop(); delete again[cur.k]; } else if (!seen[cur.k] && !ezu()) { again[cur.k] = w; retry(1500); } return; }
     if (!cur || !cur.q || cur.done || !H) return; cur.done = true; stop(); if (good) delete seen[cur.k]; count(H.box(cur.q.op), good, cur.M.l.length > 1, H.R()); if (!good) { again[cur.k] = 1; retry(1500); } }
   // まちがえた後：メモを開いて、筆算のマスを出す（本人 2026-12-29「計算のメモも使えるように促し、また表示する」）。1問に1回だけ。続けて自分で閉じる子には開かず、鉛筆を光らせるだけ
   function retry(ms) {
     var c = cur; setTimeout(function () {
-      if (cur !== c || !again[c.k] || Memo.now !== c.M || E.classList.contains('see') || !E.classList.contains('s')) return; var w = again[c.k]; delete again[c.k]; seen[c.k] = 1; if (!c.q) { c.e = 1; E.classList.add('eka'); if (H.box('絵').c < H.R().shut) sasou((w === 'k' ? '絵《え》や 計算《けいさん》を' : '丸《まる》や 絵《え》を') + ' かいて、もう1回《かい》 かんがえよう。'); return; } var z = H.box(c.q.op); if (!c.M.l.length) remark(c, z); if (z.c < H.R().shut) sasou('メモに かいて、もう1回《かい》 かんがえよう。');
+      if (cur !== c || !again[c.k] || Memo.now !== c.M || E.classList.contains('see') || !E.classList.contains('s')) return; var w = again[c.k]; delete again[c.k]; seen[c.k] = 1; if (!c.q && ezu()) return; if (!c.q) { c.e = 1; E.classList.add('eka'); if (H.box('絵').c < H.R().shut) sasou((w === 'k' ? '絵《え》や 計算《けいさん》を' : '丸《まる》や 絵《え》を') + ' かいて、もう1回《かい》 かんがえよう。'); return; } var z = H.box(c.q.op); if (!c.M.l.length) remark(c, z); if (z.c < H.R().shut) sasou('メモに かいて、もう1回《かい》 かんがえよう。');
     }, ms);
   }
   function remark(c, z) { c.p = c.q; c.st = Math.min(2, show(z, H.R())); shape = ''; E.classList.add('sas'); paint(); }
