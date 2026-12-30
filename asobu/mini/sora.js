@@ -55,7 +55,7 @@
       if (mode === 'end') { V = p.z > GZ + 26 ? 9 : 0; ix = clamp(-p.x * 0.2, -1, 1); iy = clamp((p.y - 9) * 0.3, -1, 1); }
       else if (g) { ix = clamp((g.x - p.x) * 0.45, -1, 1); iy = clamp(-(g.y + 0.5 - p.y) * 0.5, -1, 1); V = 13; }
       else if (mode === 'demo') V = W.dv || 0;
-      else if (mode === 'play') { if (Math.abs(ix) + Math.abs(iy) > 0.2 || pad.jump) p.te = 0; else p.te += dt; V = p.te > 5 ? 0 : k ? p.te < 0.3 ? 6 : 0 : !HO.ari ? 0 : HO.hayai > 0 || W.bo > 0 ? 19 : pad.jump ? 14 : 9.5; }
+      else if (mode === 'play') { if (Math.abs(ix) + Math.abs(iy) > 0.2 || pad.jump) p.te = 0; else p.te += dt; V = p.te > 5 ? 0 : k ? p.te < 0.3 ? 6 : 0 : !HO.ari ? 0 : HO.hayai > 0 ? 19 : W.bo > 0 ? 15 : pad.jump ? 13 : 9.5; }
       W.bo = Math.max(0, W.bo - dt); var e = 1 - Math.exp(-dt * 5); p.v += (V - p.v) * (1 - Math.exp(-dt * (V ? 2.4 : 5))); p.vx += (ix * 11 - p.vx) * e; p.vy += (-iy * 7.5 - p.vy) * e;
       p.x += p.vx * dt; p.y += p.vy * dt; p.z -= p.v * dt; if (Math.abs(p.x) > SIDE) p.x += (Math.sign(p.x) * SIDE - p.x) * Math.min(1, dt * 5); p.y = clamp(p.y, 5, 22);
       if (on && !g && !k && p.te > 0.4 && p.v > 3) { p.x -= p.x * dt * 0.15; p.y += (11 - p.y) * dt * 0.3; } p.yaw = -p.vx * 0.045;
@@ -67,25 +67,25 @@
     }
     function camera(dt) {
       var k = 1 - Math.exp(-dt * 9), d; if (mode === 'menu') { cam.position.set(Math.sin(t * 0.1) * 6, 17, 22); cam.lookAt(0, 14, -200); return; }
-      if (mode === 'end' && W.et > 2) { var u = W.et * 0.22; v3.set(Math.sin(u) * 24, 15, GZ + 8 + Math.cos(u) * 30); cx.lerp(v3, 1 - Math.exp(-dt * 1.6)); cam.position.copy(cx); v3.set(0, 13, GZ); look.lerp(v3, 1 - Math.exp(-dt * 2)); cam.lookAt(look); return; }
+      if (mode === 'end' && W.et > 2) { var u = Math.sin((W.et - 2) * 0.35) * 0.42; v3.set(Math.sin(u) * 40, 13, GZ + 10 + Math.cos(u) * 40); cx.lerp(v3, 1 - Math.exp(-dt * 1.6)); cam.position.copy(cx); v3.set(0, 18, GZ - 4); look.lerp(v3, 1 - Math.exp(-dt * 2)); cam.lookAt(look); return; }
       d = 9.8 + p.v * 0.08; v3.set(p.x * 0.9, p.y + 2.7, p.z + d); cx.lerp(v3, k); if (Math.abs(cx.z - v3.z) > 3) cx.z = v3.z + Math.sign(cx.z - v3.z) * 3; cam.position.copy(cx); if (W.zoom) v3.set(0, 24, GZ); else v3.set(p.x * 0.75, p.y + 0.9, p.z - 8); look.lerp(v3, 1 - Math.exp(-dt * (W.zoom || Math.abs(look.z - v3.z) > 20 ? 4 : 11))); cam.lookAt(look);
       fv += ((W.zoom ? 11 : fov + clamp(p.v - 10, 0, 9) * 0.9) - fv) * (1 - Math.exp(-dt * 2.6)); if (Math.abs(cam.fov - fv) > 0.02) { cam.fov = fv; cam.updateProjectionMatrix(); }
     }
 
     // ---------------- 仲間の ふきだしと 声 ----------------
     var fuT = 0; function koe(id, n) {
-      var s = id === 'kn' ? 'あと ' + n + 'こ はいるよ' : BUN[id][0], e = X.$('.so-f'); if (!e) { e = document.createElement('div'); e.className = 'so-f noruby'; e.innerHTML = '<img alt=""><p></p>'; e.firstChild.src = X.opt.tomo || X.dir + '../img/ko_p1.webp'; X.hud.appendChild(e); }
-      e.lastChild.innerHTML = s.replace(/(\d+こ)/, '<b>$1</b>'); e.classList.remove('nw'); void e.offsetWidth; e.classList.add('nw'); e.hidden = false; fuT = 4.6; if (G.onkoe) G.onkoe(id === 'kn' ? 'k' + n : id); else X.tell(s);
+      var s = id === 'kn' ? 'あと ' + n + 'こ はいるよ' : BUN[id][0], e = X.$('.so-f'); if (!e) { e = document.createElement('div'); e.className = 'so-f noruby'; e.innerHTML = '<img alt=""><p></p><small>声 VOICEVOX:九州そら</small>'; e.firstChild.src = X.opt.tomo || X.dir + '../../game/b_pet_phoenix_1_joy.webp'; X.hud.appendChild(e); }
+      e.children[1].innerHTML = s.replace(/(\d+こ)/, '<b>$1</b>'); e.classList.remove('nw'); void e.offsetWidth; e.classList.add('nw'); e.hidden = false; fuT = 4.6; if (G.onkoe) G.onkoe(id === 'kn' ? 'k' + n : id); else X.tell(s);
     }
     function fuOff() { var e = X.$('.so-f'); if (e) e.hidden = true; fuT = 0; }
 
     // ---------------- 燃料（js/hokyu.js）----------------
-    var GK = X.opt.grade ? Math.min(2, X.opt.grade) : 0, demo = false, KK = {}, HO = root.Hokyu.make({ el: X.el, gaku: GK, byou: GK ? 1.5 : 2.4, cell: X.dir + 'img/nenryo.webp' + X.ver, name: 'ねんりょう', cls: 'hy-ire', still: X.still, kiroku: function (r) { if (!demo && X.opt.hokyu) X.opt.hokyu(r); },
+    var GK = X.opt.grade ? Math.min(2, X.opt.grade) : 0, demo = false, KK = {}, HO = root.Hokyu.make({ el: X.el, gaku: GK, byou: GK ? 1.05 : 2, cell: X.dir + 'img/nenryo.webp' + X.ver, name: 'ねんりょう', cls: 'hy-ire', still: X.still, kiroku: function (r) { if (!demo && X.opt.hokyu) X.opt.hokyu(r); },
       oto: function (k, i) { if (k === 'heru') X.tone(300, 0.1, 0.03, 'sine', 220); else if (k === 'hairu' || k === 'kazoe') X.tone(440 + i * 55, 0.12, 0.09, 'sine', 520 + i * 55); else if (k === 'man') { X.snd('friend'); X.noise(0.9, 0.2, 700); } else X.tone(260, 0.25, 0.08, 'sine', 200); } }); HO.show(false);
     function kazu(n) { if (!KK[n]) { var tx = keep(new T3.CanvasTexture(root.Hokyu.kao(n, true))); tx.colorSpace = T3.SRGBColorSpace; KK[n] = keep(new T3.SpriteMaterial({ map: tx, fog: false, transparent: true, depthTest: false })); } var s = new T3.Sprite(KK[n]); s.renderOrder = 6; return s; }
     function kandasu() {
-      var q = HO.dasu(), D = X.w < X.h ? 20 : 17, sx = X.w < X.h ? 4.6 : 6.2, cx0 = clamp(p.x, -SIDE + sx, SIDE - sx), y = clamp(p.y + 1.4, 9, 17); W.go = null;
-      W.kan = { t: 0, q: q, l: q.nums.map(function (n, i) { var g = new T3.Group(), k = kazu(n), o = { g: g, n: n, x: cx0 + (i - 1) * sx + 0.6, y: y, z: p.z - D }; k.scale.set(2.7, 2.7, 1); k.position.set(0, -0.1, 0.9); g.add(X.mesh(N.kan), k); g.position.set(o.x, o.y, o.z); g.scale.setScalar(0.01); W.g.add(g); return o; }) }; W.kn = 0;
+      var q = HO.dasu(), D = X.w < X.h ? 20 : 17, sx = X.w < X.h ? 4.4 : 5.8, cx0 = clamp(p.x, -SIDE + sx, SIDE - sx - 1.5), y = clamp(p.y + 1.4, 9, 17); W.go = null;
+      W.kan = { t: 0, q: q, l: q.nums.map(function (n, i) { var g = new T3.Group(), k = kazu(n), o = { g: g, n: n, x: cx0 + (i - 1) * sx + 1.5, y: y, z: p.z - D }; k.scale.set(2.7, 2.7, 1); k.position.set(0, -0.1, 0.9); g.add(X.mesh(N.kan), k); g.position.set(o.x, o.y, o.z); g.scale.setScalar(0.01); W.g.add(g); return o; }) }; W.kn = 0;
       W.rings.forEach(function (o) { if (o.on && o.z > p.z - D - 14) { o.on = false; o.m.visible = false; } }); X.tone(600, 0.3, 0.08, 'triangle', 900);
     }
     function kesu(o, hit) { var s = o.g.scale.x, w = W; anim(hit ? 0.22 : 0.4, function (u) { o.g.scale.setScalar(Math.max(0.01, hit ? s * (1 + u * 0.4) : s * (1 - u))); if (!hit) o.g.position.y = o.y - u * 2; }, function () { w.g.remove(o.g); }); if (hit) X.burst(o.x, o.y, o.z, 18, 5, ['#ff8a3d', '#ffd23d', '#ffffff']); }
@@ -106,16 +106,16 @@
     }
 
     // ---------------- 上の 道のり：いま どこか・島まで あと どれくらい ----------------
-    function michi() { var e = X.$('.so-l'); if (!e) { e = document.createElement('div'); e.className = 'so-l'; e.setAttribute('role', 'img'); e.setAttribute('aria-label', 'しままでの みちのり'); e.innerHTML = '<u><s></s></u><img class="g" alt="" src="' + X.dir + 'img/sora.webp' + X.ver + '"><img class="h" alt="" src="' + X.dir + 'img/hata.webp' + X.ver + '">'; X.hud.appendChild(e); } var u = clamp(-p.z / (L - 40), 0, 1); e.style.setProperty('--u', u.toFixed(3)); e.classList.toggle('ato', u > 0.8); if (mode === 'play' && u > 0.8 && !W.chi && !W.kan) { W.chi = 1; koe('chika'); } }
+    function michi() { var e = X.$('.so-l'); if (mode === 'end') { if (e) e.remove(); return; } if (!e) { e = document.createElement('div'); e.className = 'so-l'; e.setAttribute('role', 'img'); e.setAttribute('aria-label', 'しままでの みちのり'); e.innerHTML = '<u><s></s></u><img class="g" alt="" src="' + X.dir + 'img/gura.webp' + X.ver + '"><img class="h" alt="" src="' + X.dir + 'img/hata.webp' + X.ver + '">'; X.hud.appendChild(e); } var u = clamp(-p.z / (L - 40), 0, 1); e.style.setProperty('--u', u.toFixed(3)); e.classList.toggle('chik', u > 0.8); if (mode === 'play' && u > 0.8 && !W.chi && !W.kan && !an.length && W.kw <= 0 && fuT <= 0) { W.chi = 1; koe('chika'); } }
 
     // ---------------- 始めの 10秒：①あの島へ ②飛ぶと へる ③空きと 同じ数の 缶を 取る（ほんとうに1回 やって見せる）----------------
-    var mita = false; function hajime(full) { mode = 'demo'; demo = true; W.dt = 0; W.ds = 0; W.dv = 0; W.zoom = true; W.full = full; HO.modosu([HO.n, 3, 1, 0]); koe('s1'); }
+    var mita = false; function hajime(full) { mode = 'demo'; demo = true; pad.show(false); W.dt = 0; W.ds = 0; W.dv = 0; W.zoom = true; W.full = full; W.rings.forEach(function (o) { o.m.visible = false; }); HO.modosu([HO.n, 3, 1, 0]); koe('s1'); }
     function demoT(dt) {
       var d = W.dt += dt, s = W.ds; if (d > 2.7) W.zoom = false; if (!W.full && d > 3.4 || W.skip && !W.kan) return demoEnd();
       if (d > 3.6 && s < 1) { W.ds = 1; W.dv = 9; koe('s2'); } if (d > 4.5 + (s - 1) * 0.55 && s > 0 && s < 4) { W.ds++; HO.modosu([HO.n - s, 3, 1, 0]); X.tone(300, 0.16, 0.08, 'sine', 200); }
       if (d > 6.7 && s === 4) { W.ds = 5; W.dv = 0; kandasu(); koe('s3'); } if (d > 9.9 && s === 5 && W.kan) { W.ds = 6; W.go = W.kan.l.filter(function (o) { return o.n === 3; })[0]; } if (s === 6 && !W.kan) { W.ds = 7; W.de = d; } if (s === 7 && d > W.de + 1.9) demoEnd();
     }
-    function demoEnd() { demo = false; mode = 'play'; W.zoom = false; W.skip = false; if (W.kan) { W.kan.l.forEach(function (o) { kesu(o); }); W.kan = W.go = null; HO.yame(true); HO.reset(); } p.te = 0; koe('go'); X.later(function () { if (mode === 'play' && !W.kan) koe('wa'); }, 2600); save(); }
+    function demoEnd() { demo = false; mode = 'play'; pad.show(true); W.zoom = false; W.skip = false; if (W.kan) { W.kan.l.forEach(function (o) { kesu(o); }); W.kan = W.go = null; HO.yame(true); } HO.modosu([HO.n, GK ? 4 : 2, 1, 0]); W.rings.forEach(function (o) { if (o.z < p.z - 14) o.m.visible = true; else o.on = false; }); p.te = 0; koe('go'); X.later(function () { if (mode === 'play' && !W.kan) koe('wa'); }, 2600); save(); }
     function rings(dt) { W.rings.forEach(function (o) { if (!o.on) return; o.m.rotation.z = X.still ? 0 : t * 0.35; if (near(o, 3.3)) { o.on = false; W.n++; W.bo = 1.5; var m = o.m; X.burst(o.x, o.y, o.z, 22, 6); X.tone([523, 587, 659, 784, 880, 1047][o.i % 6], 0.3, 0.14, 'triangle'); H.joy = 0.5; anim(0.4, function (u) { m.scale.setScalar(1 + u * 0.7); }, function () { m.visible = false; }); } }); W.nuno.rotation.y = X.still ? 0 : Math.sin(t * 1.3) * 0.16; W.beam.material.opacity = mode === 'end' ? 0.1 : 0.22 + Math.sin(t * 2) * 0.05; }
     function state() { return { z: p.z, x: p.x, nen: HO.jotai(), n: W.n, kai: W.kai }; }
     function save() { if (mode === 'play') X.mark(state()); }
