@@ -1907,10 +1907,9 @@
           if (hs) hs.g = 1; note = ''; keepMiss();
           cmd.innerHTML = '<div class="hd"><span class="grow">' + (o.lost || '考え方を見てみよう') + '</span>' + (o.quit ? zb() : '') + '</div>' + q0(x) + '<div class="qs' + (KZ ? ' col' : '') + '">' + (KZ ? Kakezu.html(KZ, { max: 74 }) : '') + see(x.see) + '<div>' + (x.see.t === 'mul' ? x.see.n[0] + 'が' + x.see.n[1] + 'つ分<br>' : '') + '答えは <b>' + KY(x.a) + '</b></div></div><div class="row c rt"><button class="go" data-n>もう一度</button></div>'; if (o.quit) zOn(); on('[data-n]', function () { if (!cmd.classList.contains('hold')) put(Quiz.shuffle(x.c, rnd)); }, cmd); hold();
       }
-      // かけ算の「1つ分」「いくつ分」を、全部の数を聞く前に順に聞く（x.kz。quiz.js の kzSteps）。まちがいには数えない。絵は kakezu.js（まだ無ければ、絵なし）
+      // 写すだけの問題を、全部の数を聞く形に替えた物（x.kz）：数の札で「1つ分は？」と聞かず、はじめに絵を指で作る（kakezu.js）。「もどる」で いつでも問題へ
       function kzE(k) { return KZ && k ? '<div class="kzu">' + Kakezu.html(Object.assign({}, KZ, { kiku: k }), { max: 74 }) + '</div>' : ''; }
-      async function kzAsk() { var l = Quiz.kzSteps(x.kz), i; for (i = 0; i < l.length; i++) { note = i ? KZN(l[0]) : ''; await fill(l[i]); if (!cmd.isConnected) return; } note = Quiz.kzNote(x.kz); q1 = T.active; put(x.c); }
-      function KZN(a) { return a.n + '。'; }
+      async function kzAsk() { put(x.c); if (KZ) { T.speed(1); var v = await Kakezu.open({ x: x, kz: KZ, KY: KY, tap: function () { Sound.play('tap'); }, ok: function () { Sound.play('get'); }, say: kzKoe }); if (Yomi.ok()) Yomi.stop(); log('kz', x.k + ':e:' + (v.done ? 1 : 0)); if (!cmd.isConnected) return; } note = Quiz.kzNote(x.kz); q1 = T.active; put(x.c); }
       // 空欄を1つうめる。まちがえた物は押せなくなり、合うまで選べる（まちがいに数えない）
       function fill(an) {
         return new Promise(function (go) {
