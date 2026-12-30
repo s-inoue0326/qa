@@ -29,12 +29,11 @@
     hide(); if (!H.O.list(H.s(), H.day()).length) return; tip = el('<button type="button" class="ost noic">まえの もんだい</button>'); D.body.appendChild(tip); var r = b.getBoundingClientRect(), w = tip.offsetWidth, up = r.top > 62, pl = (b.closest('.cmd') || D.body).getBoundingClientRect().left; tip.style.left = Math.max(8, Math.min(root.innerWidth - w - 8, up ? Math.max(r.right - w, pl + 10) : r.left - w - 8)) + 'px'; tip.style.top = Math.max(4, up ? r.top - tip.offsetHeight - 12 : r.top + (r.height - tip.offsetHeight) / 2) + 'px';   // 上のすき間に出す。すき間が無ければ、見出しの行の左（下は問題の文と答えがあるため、出さない）
     tip.addEventListener('click', function (e) { e.stopPropagation(); hide(); list(); }); tm = setTimeout(hide, 5000);
   }
-  function ago(t) { var m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'さっき' : m < 60 ? m + '分 前' : Math.floor(m / 60) + '時間 前'; }
   // 直前の問題の一覧。押すとすぐ付く・外れる
   function list() {
     var s = H.s(), o = el('<div class="ov mid"><div class="panel osl noruby novb" role="dialog" aria-label="いっしょに といた もんだい"><h2>いっしょに といた もんだい</h2><p>おうちの人が 教えた問題を 押すと、しるしが つきます。次の日に、もう一度 出ます。</p><div class="osr"></div><div class="row c"><button class="go" data-x>とじる</button></div></div></div>'), box = o.querySelector('.osr');
     function rows() {
-      var l = H.O.list(s, H.day()).map(function (e) { return { t: e.t, n: e.n, on: e.on, m: ago(e.t) + (e.s ? '<br>' + e.s + '秒で 答え' : '') }; }); if (s.osn) l.unshift({ t: 0, n: 'いまの もんだい', on: H.O.now(s), m: '' });
+      var l = H.O.list(s, H.day()).map(function (e, i) { return { t: e.t, n: e.n, on: e.on, m: (i + 1) + 'つ 前' + (e.s ? '<br>' + e.s + '秒で 答え' : '') }; }); if (s.osn) l.unshift({ t: 0, n: 'いまの もんだい', on: H.O.now(s), m: '' });
       box.innerHTML = l.length ? l.map(function (e) { return '<button class="noic' + (e.on ? ' on' : '') + '" data-t="' + e.t + '" aria-pressed="' + e.on + '"><i>' + PIC + '</i><b>' + esc(e.n) + '</b><small>' + e.m + '</small></button>'; }).join('') : '<p>今日は、まだ 問題を といていません。</p>';
     }
     rows(); o.addEventListener('click', function (e) {
