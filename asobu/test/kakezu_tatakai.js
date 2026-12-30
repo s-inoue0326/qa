@@ -26,7 +26,7 @@ setTimeout(function () { console.log('時間切れ'); process.exit(2); }, 100000
     var look0 = look; look = async function (k) { await look0(k); is(z + ' ' + k + ' ボタンが さわれる', await require('./ataru.js')(p, '.cmd'), []); };
     await L.run(function (c) { return c.q && c.ky; }); await look('問題'); is(z + ' ヒントのボタン', await p.locator('.cmd .hd [data-kz]:visible').count(), 1);
     await L.key('14'); await p.waitForSelector('.cmd .kzin', { state: 'attached' }); await p.waitForFunction(function () { return !document.querySelector('.cmd.hold'); }); await look('まちがい'); await L.key('2'); await p.waitForSelector('.kzo'); await look('絵');
-    await p.locator('.kzo .kzc').first().click(); await p.waitForTimeout(550); for (var i = 0; i < 6; i++) await p.locator('.kzo .kzm').nth(i).click(); await p.click('.kzd .go'); await p.waitForTimeout(550); await p.click('.kzd .go'); await p.waitForSelector('.kzo', { state: 'detached' }); await look('もどった後'); await L.key('6'); await p.waitForTimeout(600);
+    await p.locator('.kzo .kzc').first().click(); await p.waitForTimeout(550); for (var i = 0; i < 6; i++) await p.click('.kzg', { position: { x: 60, y: 60 } }); await p.waitForSelector('.kzd .go'); await p.waitForTimeout(550); await p.click('.kzd .go'); await p.waitForSelector('.kzo', { state: 'detached' }); await look('もどった後'); await L.key('6'); await p.waitForTimeout(600);
     is(z + ' 正解になる', await p.evaluate(function () { return !document.querySelector('.cmd .kyp [data-y]:not([disabled])'); }), true); await p.close();
   }
 })().catch(function (e) { console.log('とまった', e.message.slice(0, 900)); process.exit(1); });
