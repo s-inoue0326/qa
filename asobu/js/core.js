@@ -409,6 +409,8 @@
       eat.forEach(function (p) { p.q.forEach(function (x, i) { if (x) put(more, p, i, true); }); });
       var by = function (a, b) { return a.v - b.v; }; miss.sort(by); more.sort(by); return miss.length === 1 && miss[0].v >= 1000 ? more.concat(miss) : miss.concat(more);
     };
+    // 時間のかかった問題の次だけ、いちばん軽い物を先頭に（C.owNow・C.kamiMore の並びに使う。数は変えない）
+    C.karui = function (s, l, day) { return KR.karui(s, l, day, R.karumi, function (z) { return { k: z.p.id + ':' + z.i, x: z.p.q[z.i] }; }, String(s.ow && s.ow.d === day && s.ow.at || '').slice(3)); };
     C.kamiLeft = function (s) { var k = s.hero.kp; return Math.max(1, R.pack.door - (k && k.w === s.hero.won ? k.n : 0)); };   // ボスの扉まで、あと何問
     // 紙の問題でも、たまご・仲間・頼みごと・ボスの扉が進む。扉に数えるのは、1回目で合った物を、同じ問題は1日1回だけ
     function paperStep(s, r, day, more, old) {
@@ -425,6 +427,7 @@
     // r.mita＝漢字を、お手本を見て書いた：まちがいにはしないが、「1回目で正解」（z.r・コイン・ボスの扉・正解の数）には数えない。z.v＝見て終えた日。今日の宿題からは外れ、次の日にもう一度出る
     // z.c＝そのまちがいを「今日の分」（s.ow）に入れた日。印は問題ごとに1つ。同じまちがいの続きを、レースの1人用・1台の対戦・冒険の どこで何度解き直しても、2回は入れない（新しく まちがえて もどった時に消える）
     C.packDone = function (s, r, day) {
+      var ox = (C.packs ? C.packs() : []).filter(function (p) { return p.id === String(r.k).split(':')[0]; })[0]; ox = ox && ox.q[String(r.k).split(':')[1]]; KR.omoi(s, r, ox && [r.like || ox[0], ox[1]], day, R.karumi, s.pack && s.pack.g);   // 時間のかかった問題の次は、軽い1問（karuku.js）
       var mi = r.quit ? 0 : C.mitaOf(s, r.k, day); if (mi) { C.mitaSet(s, r.k, day, 2); if (r.right) { r.mita = 1; r.mite = mi === 1; } }   // mite＝見てから、初めて解いた（遊ぶ前のメダルを付けない。やり直しで見ずに書けたら付く）
       var now = C.owNow(s, day).some(function (q) { return 'pk|' + r.k === C.owKey(q); }), P = s.pack = s.pack || { g: 0, st: {} }, a = r.k.split(':'), S = P.st[a[0]] = P.st[a[0]] || {}, gm = GK.mark(s, a[0], a[1], day, C.packOf(s)), z = S[a[1]] = S[a[1]] || { r: 0, d: '', n: 0, w: 0 }, again = z.d === day, old = !!z.d && !again, d = C.quizDay(s, day), e = Math.round(R.learn.exp * (r.right ? 1 : R.learn.fixed) * (again ? R.learn.easy : 1));
       if (r.cnt) { delete s.pend; z.q = 0; z.d = day; if (z.c !== day && (now || s.ow.k !== 'pk')) C.owAdd(s, 'pk|' + r.k, false, day); z.c = day; T.gain(s.hero, e); return e; }   // まちがいは もう数えてある（途中で もどった問題の続き。ui.js）
@@ -840,14 +843,13 @@
     C.newPlan = function () { return { lv: 1, run: 0, all: 0, ok: 0, days: {} }; };
     // 学年ごとの はじまりの段まで上げる（1つの学年につき1回だけ。まちがえて下がった子を、また上げない）
     C.planStart = function (s) { var g = s.small ? 0 : Math.max(1, Math.min(4, +C.gradeNow(s) || 1)), p = s.plan, n = R.plan.start[g]; if ((p.g || 0) >= g + 1) return; p.g = g + 1; if (p.lv < n) { p.lv = n; p.run = 0; } };
-    C.planKind = function (s, need) { var L = R.plan.levels[s.plan.lv - 1]; return need && need > R.plan.maxHome ? { kind: 'see', n: need } : { kind: L.kind, n: need || L.n }; };   // 大きな おうちは 見本の立体だけ
-    // 1つ できたとき。tries＝「できた！」を押した回数、hint＝ヒントを見た。1回目で2つつづけて合えば次の段、何度もまちがえたら1つ前の段へ。もらえるコインを返す（大工さんの仕事は1日の数だけ）
-    C.planDone = function (s, tries, hint, day, job) {
-      var p = s.plan, P = R.plan, d = p.days[day] = p.days[day] || { n: 0, ok: 0, job: 0 }, one = tries === 1 && !hint, coin = P.coin[p.lv - 1];
-      p.all++; d.n++; if (one) { C.tane(s, '', day); p.ok++; d.ok++; p.run++; } else p.run = 0; if (job && ++d.job > P.perDay) coin = 0; s.coin += coin;
-      if (p.run >= P.up && p.lv < P.levels.length) { p.lv++; p.run = 0; } else if (tries >= P.down && p.lv > 1) p.lv--; return coin;
+    C.planSize = function (s, need) { var L = R.plan.levels[s.plan.lv - 1]; return { n: need || L.n, h: L.h }; };   // 見本のブロックの数と高さ。need＝仲間の家の数（無ければ大工さんの仕事）
+    // 1つ できたとき。miss＝ちがう所をさわった数＋「次はどこ？」が光った数。1つまでで2つつづけてできれば次の段、半分より多ければ1つ前の段へ。もらえるコインを返す（大工さんの仕事は1日の数だけ）
+    C.planDone = function (s, miss, n, day, job) {
+      var p = s.plan, P = R.plan, d = p.days[day] = p.days[day] || { n: 0, ok: 0, job: 0 }, one = miss < 2, coin = P.coin[p.lv - 1];
+      p.all++; d.n++; if (one) { if (!job || d.job < P.perDay) C.tane(s, '', day); /* 仕事のブロックも、コインと同じ1日の数だけ */ p.ok++; d.ok++; p.run++; } else p.run = 0; if (job && ++d.job > P.perDay) coin = 0; s.coin += coin;
+      if (p.run >= P.up && p.lv < P.levels.length) { p.lv++; p.run = 0; } else if (miss * 2 > n && p.lv > 1) p.lv--; return coin;
     };
-    C.planMiss = function (s) { var p = s.plan; p.run = 0; if (p.lv > 1) p.lv--; };   // むずかしくて やめたとき
     C.sample = function (n) {                                       // おてほんの形（2×2を積み、のこりは前にならべる）
       var o = [], z = 0; while (n - o.length >= 4 && z < (n > 26 ? 5 : 4)) { [[1, 1], [2, 1], [1, 2], [2, 2]].forEach(function (p) { o.push([p[0], p[1], z]); }); z++; }
       [[0, 1], [3, 1], [0, 2], [3, 2], [1, 0], [2, 0], [0, 0], [3, 0], [0, 3], [3, 3]].forEach(function (p) { if (o.length < n) o.push([p[0], p[1], 0]); }); return o;

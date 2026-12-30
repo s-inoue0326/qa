@@ -5,7 +5,7 @@
 // なぞりだけ使う：new Yubi.Trace([[[x,y]…]…画ごとの点], { w, h 点の枠の大きさ, r 指のずれを許す幅 })。draw(svg,W,H)・down・move・up・done を持つ
 (function (root) {
   'use strict';
-  var N = 3, KINDS = ['ten', 'musubi', 'meiro'], LV = { ten: 10, musubi: 6, meiro: 8 };
+  var N = 3, KINDS = ['ten', 'musubi', 'meiro'], LV = { ten: 10, musubi: 6, meiro: 10 };
   var NUM = ['', 'いち', 'に', 'さん', 'し', 'ご', 'ろく', 'しち', 'はち', 'きゅう', 'じゅう', 'じゅういち', 'じゅうに', 'じゅうさん', 'じゅうよん', 'じゅうご', 'じゅうろく', 'じゅうなな', 'じゅうはち', 'じゅうきゅう', 'にじゅう'];
   var THING = ['🍎', '🍓', '🐟', '🚗', '⭐', '🐤', '🍙', '🌷', '🥕', '🍩', '⚽', '🐸'], FOOD = ['🍎', '🍙', '🍓', '🍌', '🍩'];
   function int(a, b, r) { return a + Math.floor(r() * (b - a + 1)); }
@@ -58,14 +58,14 @@
     fune: function (x, y) { return y > 0.25 ? Math.abs(x) <= 1.02 - (y - 0.25) * 0.55 : y > 0 ? Math.abs(x) <= 0.3 : Math.abs(x) <= (y + 1.1) * 0.85; }, kame: function (x, y) { return el(x, y, -0.15, -0.05, 0.86, 0.9) || el(x, y, 0.76, 0.1, 0.3, 0.42) || y > 0.4 && (Math.abs(x + 0.6) <= 0.2 || Math.abs(x - 0.3) <= 0.2); },
     kaban: function (x, y) { return y > -0.45 ? Math.abs(x) <= 1.02 : Math.abs(x) <= 0.62 && (y < -0.7 || Math.abs(x) >= 0.3); }
   };
-  // 段ごとの、ますの数（形で切りぬく前）。4〜7 は形の中を通る長い迷路で、5歳は4から（紙の「むずかしい」に近い）
-  var MASU = [6, 12, 24, 48, 110, 150, 200, 260], MZ = 34;
+  // 段ごとの、ますの数（形で切りぬく前）。4〜7 は形の中を通る長い迷路で、5歳は4から（紙の「むずかしい」に近い）。8〜9 は、ますを増やすだけでなく、行き止まりまで遠い ちがう道（FUKA ます以上）が多い物を選ぶ＝先を見て決める力がいる
+  var MASU = [6, 12, 24, 48, 110, 150, 200, 260, 340, 430], FUKA = [3, 3, 3, 3, 3, 3, 3, 3, 9, 12], MZ = 34;
   // o＝{ W, H 絵を置ける広さ（px） }。ますは、指で通れる大きさ（MZ）より小さくしない
   function meiro(lv, r, o) {
     var W = o && o.W || 760, H = o && o.H || 800, sh = lv >= 4; if (sh) { W = Math.min(W, H * 1.35); H = Math.min(H, W * 1.35); } var z = Math.max(MZ, Math.sqrt(W * H / MASU[lv])), w = Math.max(2, Math.round(W / z)), h = Math.max(2, Math.round(H / z)), L = [], x;
     while (w * MZ > W && w > 2) w--; while (h * MZ > H && h > 2) h--; if (!lv && w * h > 9) { w = Math.min(w, 3); h = Math.min(h, 3); } sh = sh && w > 7 && h > 7;
     // 何回か作り、正しい道が長すぎず短すぎず、まよう分かれ道が多い物を選ぶ
-    for (var i = 0; i < (lv < 2 ? 1 : 14); i++) { x = hore(w, h, sh ? mix(Object.keys(MASK), r)[0] : '', lv, r); x.pt = x.way + Math.min(8, x.trap) * 0.06 - Math.max(0, x.way - 0.5) * 2; L.push(x); } return L.sort(function (a, b) { return b.pt - a.pt; })[0];
+    for (var i = 0; i < (lv < 2 ? 1 : lv < 8 ? 14 : 30); i++) { x = hore(w, h, sh ? mix(Object.keys(MASK), r)[0] : '', lv, r); x.pt = x.way + Math.min(8, x.trap) * 0.06 - Math.max(0, x.way - 0.5) * 2; L.push(x); } return L.sort(function (a, b) { return b.pt - a.pt; })[0];
   }
   function hore(w, h, sh, lv, r) {
     var on = [], c, n = w * h, i, j; for (i = 0; i < n; i++) on[i] = !sh || MASK[sh](((i % w) + 0.5) / w * 2 - 1, (Math.floor(i / w) + 0.5) / h * 2 - 1);
@@ -78,7 +78,7 @@
     var s = far(best[0]).at, f = far(s), g = f.at, D = far(g).D, trap = 0, on1 = {}, p = s; if (s % w > g % w) { i = s; s = g; g = i; D = f.D; p = s; }   // 左から右へ
     while (p !== g) { on1[p] = 1; p = go(p).filter(function (q) { return D[q] < D[p]; })[0]; } on1[g] = 1;
     function deep(c, from, k) { return k <= 0 || go(c).some(function (q) { return q !== from && deep(q, c, k - 1); }); }
-    Object.keys(on1).forEach(function (c) { c = +c; if (c !== g) go(c).forEach(function (q) { if (!on1[q] && deep(q, c, 3)) trap++; }); });   // 4ます以上入ってしまう、ちがう道の数
+    Object.keys(on1).forEach(function (c) { c = +c; if (c !== g) go(c).forEach(function (q) { if (!on1[q] && deep(q, c, FUKA[lv])) trap++; }); });   // FUKA より深く入ってしまう、ちがう道の数
     return { key: s + '>' + g + Object.keys(open).join(), w: w, h: h, on: on, open: open, s: s, g: g, D: D, len: D[s], sh: sh, trap: trap, way: D[s] / best.length, food: FOOD[int(0, FOOD.length - 1, r)], near: near };
   }
   var MAKE = { ten: ten, musubi: musubi, meiro: meiro };
