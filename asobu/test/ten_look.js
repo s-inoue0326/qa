@@ -22,10 +22,22 @@ async function run(br, z) {
       if (await p.locator('.ov.story .sac').count() && (/天使|てんし|エル|羽|はね|大魔王|だいまおう|いす|名前|昔話|おはなし|きみ|君/.test(t))) { await p.waitForTimeout(1500); await p.screenshot({ path: OUT + '/' + z + (SM ? 's' : '') + '_' + c + '_' + (++pic) + '.jpg', type: 'jpeg', quality: 82 }); var q = await p.evaluate(function () { return [].filter.call(document.querySelectorAll('.stage .sac img'), function (x) { return !x.naturalWidth; }).length + ([].some.call(document.querySelectorAll('.ov .panel,.ov .stage'), function (b) { var q = b.getBoundingClientRect(); return q.left < -1 || q.right > innerWidth + 1 || q.top < -1 || q.bottom > innerHeight + 1; }) ? 100 : 0); }); if (q) ng(z, c, '絵か はみ出し', q); }
       o.push(t); await p.locator('.ov').last().click({ position: { x: 5, y: 5 } }).catch(function () {});
     }
+    if (process.env.CUT && c === +process.env.CUT) await cut(p, z, c);
     var T = TEN.list.filter(function (x) { return x.w === c; })[0], k = SM ? 'ss' : 'say', all = o.join('｜');
     if (T && T.on !== +(T.e.every(function (x) { return all.indexOf(x[k][0].split('{')[0]) >= 0; }))) ng(z, c, '天使の話', all); if (c === 10 && ALL !== TEN.fin.every(function (x) { return all.indexOf(x[k][0].split('{')[0]) >= 0; })) ng(z, '終わりの話', all); if (c === 10 && ALL === all.indexOf('さびしかった、') >= 0) ng(z, '前の終わりと かさなる'); if (/\{maou\}/.test(all)) ng('{maou}');
     var tn = await p.evaluate(function () { return __t.save().ten; }); if (T && !!T.on !== !!(tn || {})[c]) ng(z, c, '会った印', JSON.stringify(tn)); console.log(z, c, '場面', pic);
   }
   await cx.close();
+}
+// CUT=9：話の途中で閉じて開き直すと、また初めから出て、見終わると もう出ない事。told（章の話を見た印）は付いたままにする。10章まで済んだ古い記録で、7人と終わりの話が1話ずつ順に出る事も見る
+async function cut(p, z, c) {
+  var T = c === 10 ? { e: TEN.fin } : TEN.list.filter(function (x) { return x.w === c; })[0], k = SM ? 'ss' : 'say', head = function (e) { return e[0][k][0]; }, tx = function () { return p.evaluate(function () { var e = document.querySelector('.ov.story .tx'); if (!e) return ''; e = e.cloneNode(true); e.querySelectorAll('rt').forEach(function (x) { x.remove(); }); return e.textContent; }); };
+  var open = async function () { await p.reload(); await p.click('#go'); await p.waitForTimeout(1800); return tx(); }, through = async function () { for (var i = 0; i < 20 && await p.locator('.ov').count(); i++) { await p.locator('.ov').last().click({ position: { x: 5, y: 5 } }).catch(function () {}); await p.waitForTimeout(350); } await p.waitForTimeout(400); };
+  await p.evaluate(async function (c) { var s = __t.save(); s.told = c; delete s.ten[c]; await __t.put(); }, c);
+  if ((await open()).indexOf(head(T.e)) < 0) ng(z, '閉じた後に出ない'); await p.locator('.ov').last().click({ position: { x: 5, y: 5 } }); await p.waitForTimeout(500);
+  if ((await open()).indexOf(head(T.e)) < 0) ng(z, '途中で閉じたら、もう出ない'); await through(); if (await open()) ng(z, '見終わったのに、また出る');
+  await p.evaluate(async function () { var s = __t.save(); s.hero.won = s.told = 10; s.ten = null; await __t.put(); });
+  for (var e of TEN.list.map(function (x) { return x.e; }).concat([TEN.fin])) { var t = await open(); if (t.indexOf(head(e)) < 0) ng(z, '古い記録', head(e), t); await through(); } if (await open()) ng(z, '古い記録：まだ出る');
+  await p.evaluate(async function (c) { var s = __t.save(); s.ten = { 10: 1 }; s.ten[c] = 1; await __t.put(); }, c); console.log(z, '閉じる点検', c);
 }
 srv.listen(0, async function () { var br = await pw.chromium.launch(); await Promise.all((process.argv[4] || '810x1080').split(',').map(function (x) { return run(br, x).catch(function (e) { ng(x, e.stack); }); })); await br.close(); console.log(bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0); });
