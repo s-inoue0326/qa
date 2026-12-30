@@ -54,8 +54,9 @@
         if (r && r.quit && H) { H.style.visibility = ''; say('また あとで くるね'); await live(1100); }
         if (r && !r.quit && H) {
           w = o.give ? o.give() : 0; if (w && A.moratta) A.moratta(w); H.style.visibility = ''; H.classList.add('ake'); H.querySelector('.hk-b img').src = o.aku || o.hako; if (ko) ko.yorokobi();
-          if (w) { var d = document.createElement('div'); d.className = 'hk-g'; d.innerHTML = '<img alt=""><b></b>'; d.querySelector('img').src = o.zai; d.querySelector('b').textContent = '＋' + w; H.appendChild(d); place(); }
-          o.sound('get'); say(w ? 'あいた！ ありがとう！' : 'ありがとう！'); await live(o.still ? 1000 : 2000);
+          if (w && o.dasu) { place(); o.dasu(H.querySelector('.hk-b'), w); }   // 中の物が 箱から飛び出して、上の札へ入る（お子さんの声 12-30「宝箱からアイテムが出てない」：開いた箱が空に見えていた）
+          else if (w) { var d = document.createElement('div'); d.className = 'hk-g'; d.innerHTML = '<img alt=""><b></b>'; d.querySelector('img').src = o.zai; d.querySelector('b').textContent = '＋' + w; H.appendChild(d); place(); }
+          o.sound('get'); say(w ? 'ブロックを ' + w + 'こ あげる！' : 'ありがとう！'); await live(o.still ? 1000 : w && o.dasu ? 2600 : 2000);
         }
         if (H && !off) { say(''); H.classList.add('kie'); if (ko) ko.chijimu(); await live(380); }
       } catch (x) { console.error(x); } finally {
