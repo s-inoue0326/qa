@@ -33,13 +33,13 @@
     // トップの曲（端末だけに届いた歌。js/uta.js の Uta。届いていない端末では何も出さない）。iPad は音量を変えられないので、WebAudio の gain で小さくする。題の画面だけで鳴らし、hush で必ず止まる
     var B = null, GN = null, AC = null, uta = null, burl = '', woke = false, onTop = false;
     if (g.Uta) Uta.get().then(function (u) { if (!u || !u.blob) return; uta = u; if (onTop) home(); }, function () {});
-    // 話を聞く・えらぶ間の曲（歌なし。本編の曲 bgm/shop.mp3 を小さく）。声が出ている間はもっと小さく。弾く画面・ライブの前に、hush で必ず止まる
-    var M = null, mbuf = null, LP = [2.06896, 51.72413];
+    // 話を聞く・えらぶ間の曲（歌なし。bgm/idol_hanasu.mp3 を小さく。替える時は、くり返しの秒 LP も）。声が出ている間はもっと小さく。弾く画面・ライブの前に、hush で必ず止まる
+    var M = null, mbuf = null, LP = [2.5532, 53.61703];
     function lev(v) { if (M && M.g) M.g.gain.setTargetAtTime(v, AC.currentTime, 0.15); }
     A.addEventListener('play', function () { lev(0.05); }); ['pause', 'ended'].forEach(function (e) { A.addEventListener(e, function () { lev(0.13); }); });
     function tune() {
       if (!AC || O().mute || document.hidden || c.stop()) return; AC.resume().catch(function () {}); if (M) return; var me = M = {};
-      if (!mbuf) mbuf = fetch('../bgm/shop.mp3').then(function (x) { if (!x.ok) throw 0; return x.arrayBuffer(); }).then(function (b) { return new Promise(function (y, n) { AC.decodeAudioData(b, y, n); }); }).catch(function () { mbuf = null; });
+      if (!mbuf) mbuf = fetch('../bgm/idol_hanasu.mp3').then(function (x) { if (!x.ok) throw 0; return x.arrayBuffer(); }).then(function (b) { return new Promise(function (y, n) { AC.decodeAudioData(b, y, n); }); }).catch(function () { mbuf = null; });
       mbuf.then(function (b) { if (M !== me) return; if (!b) { M = null; return; } me.g = AC.createGain(); me.g.gain.value = A.paused ? 0.13 : 0.05; me.s = AC.createBufferSource(); me.s.buffer = b; me.s.loop = true; me.s.loopStart = LP[0]; me.s.loopEnd = LP[1]; me.s.connect(me.g); me.g.connect(AC.destination); me.s.start(); });
     }
     function untune() { var m = M; M = null; if (m && m.s) { m.s.stop(); m.g.disconnect(); } }
