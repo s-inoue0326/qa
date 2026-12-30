@@ -275,7 +275,7 @@
   // 全部の数を聞く前に、順に聞く2つ。a 正しい札・c 札・n できた時の文・h(選んだ札) まちがえた時の一言
   function kzSteps(z) {
     var P = z.hitotsu, G = z.ikutsu, t = z.tani, one1 = '1' + (z.kazoe && z.kazoe !== 'つ' ? z.kazoe : z.ireru || 'つ'), ie = z.ireru === 'さら' ? 'おさら' : z.ireru || 'まとまり', c = function (v, l, f) { return [v].concat(l.filter(function (n, i) { return n > 0 && n !== v && l.indexOf(n) === i; })).slice(0, 4).map(f); }, f1 = function (n) { return n + t + 'ずつ'; }, f2 = function (n) { return n < 10 ? n + 'つ分《ぶん》' : n + 'こ分《ぶん》'; };
-    return [{ kiku: 'hitotsu', q: '1つ分《ぶん》の 数《かず》は？ ' + one1 + 'に 何《なん》' + t + 'ずつ ありますか？', a: f1(P), c: c(P, [G, P * G, P + G, P + 1, P + 2, P + 3], f1), n: '1つ分《ぶん》は ' + P + t, h: function (v) { return (v === f1(G) && G !== P ? G + 'は、' + ie + 'の 数《かず》だよ。' : v === f1(P * G) ? P * G + 'は、ぜんぶの 数《かず》だよ。' : '') + one1 + 'の 中《なか》だけを 見《み》よう。'; } },
+    return [{ kiku: 'hitotsu', q: one1 + 'に 何《なん》' + t + 'ずつ ありますか？', a: f1(P), c: c(P, [G, P * G, P + G, P + 1, P + 2, P + 3], f1), n: '1つ分《ぶん》は ' + P + t, h: function (v) { return (v === f1(G) && G !== P ? G + 'は、' + ie + 'の 数《かず》だよ。' : v === f1(P * G) ? P * G + 'は、ぜんぶの 数《かず》だよ。' : '') + one1 + 'の 中《なか》だけを 見《み》よう。'; } },
       { kiku: 'ikutsu', q: P + t + 'ずつが、いくつ分《ぶん》 ありますか？', a: f2(G), c: c(G, [P, P + G, G + 1, G + 2, G + 3], f2), n: P + t + 'ずつが ' + G + 'つ分《ぶん》', h: function () { return ie + 'が いくつ あるかを 見《み》よう。'; } }];
   }
   function kzNote(z, miss) { var P = z.hitotsu, G = z.ikutsu; return miss ? P + z.tani + 'ずつが ' + G + 'つ分《ぶん》だから、' + P + 'を ' + G + '回《かい》 たすよ。' : P + z.tani + 'ずつが ' + G + 'つ分《ぶん》。ぜんぶの 数《かず》を 計算《けいさん》しよう。'; }
