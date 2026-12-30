@@ -8,7 +8,8 @@
 //   控え { k 問題, t 時こく, d 日, n 一覧に出す言葉, s 秒, r 1回目に合ったか, q: 1＝途中でやめた, os: 1＝印, ids: くわしい記録の鍵, ch: { 欄: [前, 後, 解いた時の前, 解いた時の後] }（あとの2つは、ちがう時だけ）, x: { 欄: 数え直しに使う物 }, nk: 復習の名前, dd: 日ごとの数に足した分 }
 (function (root) {
   'use strict';
-  var KEEP = 8, SHOW = 5, SEP = '\t';
+  // KEEP＝控えの数、SHOW＝一覧に出す数。印を付けた事のある問題（mk）は、その日の間ずっと控えと一覧に残す（いつでも外せるように）。計算し直すのに間の問題も要るので、そこから後ろは全部残す。多くても MAX 問
+  var KEEP = 12, SHOW = 5, MAX = 40, SEP = '\t';
   // 1つずつ見る欄。[道, その下を何段 分けるか]。ボスの扉（small.last）・今日の分（ow）・復習の並び（nao.q）は、わざと見ない
   var MAP = [[['hero', 'st'], 1], [['hero', 'kan'], 1], [['hero', 'kana'], 1], [['hero', 'miss'], 0], [['sub'], 1], [['subSt'], 1], [['nao', 'l'], 1], [['got'], 1], [['best'], 1]];
   var LV = ['now', 'up', 'bad', 'run', 'adv', 'fd', 'hot'];   // 算数の段は、7つで1組（1つだけ戻すと合わなくなる）
@@ -35,7 +36,7 @@
   function keyOf(r) { return String(r.k != null ? r.k : (r.list || []).map(function (a) { return a.k; }).join('')); }
 
   function make(C) {
-    var O = { on: null }, cur = null, deep = 0, note = null, chain = {};
+    var O = { on: null }, cur = null, nm = null, deep = 0, note = null, chain = {};
     function open(s, k) { if (!cur || cur.s !== s || cur.k !== k) { cur = { s: s, k: k, u: units(s, k) }; chain = {}; } }
     function wrap(f) {
       var f0 = C[f], at = END[f]; if (!f0) return; C[f] = function (s) {
@@ -76,13 +77,14 @@
       var b = a ? a.b : 0, o = Object.assign({}, z), x = v ? v.b : 0; o.b = z.b > b ? Math.min(z.b, x + z.b - b) : Math.min(z.b, x); ['n', 't', 'o', 'ct', 'co'].forEach(function (k) { if (z[k] != null || v && v[k] != null) o[k] = Math.max(0, (v && v[k] || 0) + (z[k] || 0) - (a && a[k] || 0)); }); if (o.o) o.o = Math.min(o.o, o.t || 0); if (o.co) o.co = Math.min(o.co, o.ct || 0); if (o.b < z.b) o.due = Math.min(z.due, no(e.d) + 1); return str(o);
     }
     function close(s, r, day, k, c0) {
-      var n = s.osn, hit = !!(n && n.on && n.k === k), c = cnt(s, day), my = note && note.k.indexOf(k) >= 0 ? note : null, L = (s.osh || []).filter(function (x) { return x.d === day; }), t = Date.now(), e;
-      if (L.length && t <= L[L.length - 1].t) t = L[L.length - 1].t + 1;
+      var n = s.osn, hit = !!(n && n.on && n.k === k), c = cnt(s, day), my = note && note.k.indexOf(k) >= 0 ? note : null, L = (s.osh || []).filter(function (x) { return x.d === day; }), t = n && n.k === k && n.t || Date.now(), e;
+      while (L.some(function (x) { return x.t === t; })) t++;
       e = { k: k, t: t, d: day, n: my && my.n || '', s: Math.round(my && my.s || r.sec || 0), r: (r.right != null ? r.right : r.ok != null ? r.ok : r.g !== 'miss') ? 1 : 0, ids: (my && my.ids || []).filter(function (i) { return !L.some(function (x) { return x.ids.indexOf(i) >= 0; }); }), ch: diff(cur.u, units(s, k)), dd: {} };
       if (r.cnt) e.cnt = 1; if (r.mita) e.mi = 1; Object.keys(chain).forEach(function (u) { e.ch[u] = [chain[u].a, chain[u].z]; (e.x = e.x || {})[u] = chain[u].x; });
       if (!r.small && !r.probe && !r.same && r.sub !== 'pk' && r.sub !== 'q3' && r.step != null) { var nu = ['nao', 'l', (r.sub || 'ma') + '|' + r.step + '|' + r.k].join(SEP), nv = get(s, nu), nl = s.nao && s.nao.l || {}, full = Object.keys(e.ch).some(function (u) { return u !== nu && !u.indexOf('nao' + SEP) && e.ch[u][1] === null; }); if (!e.ch[nu]) e.ch[nu] = [nv, nv]; if (e.ch[nu][0] !== null || !full && Object.keys(nl).length < 40) e.nk = nu; }   // 印を付けた時、次の日の出し直しに入れるため（いっぱいなら入れない）
-      if (r.quit) e.q = 1; Object.keys(c).forEach(function (x) { if (c[x] > c0[x]) e.dd[x] = c[x] - c0[x]; }); s.osh = L.concat(e).slice(-KEEP); if (n && n.k === k) delete s.osn; if (hit) mark(s, e, true);
+      if (r.quit) e.q = 1; Object.keys(c).forEach(function (x) { if (c[x] > c0[x]) e.dd[x] = c[x] - c0[x]; }); s.osh = trim(L.concat(e)); if (n && n.k === k) delete s.osn; if (hit) mark(s, e, true);
     }
+    function trim(L) { var i = L.map(function (x) { return x.mk || x.os; }).indexOf(1), n = Math.max(0, L.length - KEEP); return L.slice(Math.max(L.length - MAX, i < 0 ? n : Math.min(i, n))); }
     // 印の付いた1問の後の値：前の値 t のまま。ただし「出た」ことだけは残し、次の日にもう一度出す
     function taught(e, u, t, z0) {
       var n = no(e.d), p = u.split(SEP), v = JSON.parse(t), x = JSON.parse(z0);
@@ -92,7 +94,7 @@
       if (u === e.nk) { v = v || { i: 0, w: 0 }; v.d = n + 1; return str(v); } return t;
     }
     function mark(s, e, on) {
-      if (!e || !!e.os === !!on) return false; var g = on ? -1 : 1, D; if (on) e.os = 1; else delete e.os; Object.keys(e.ch).forEach(function (u) { replay(s, e, u); });
+      if (!e || !!e.os === !!on) return false; var g = on ? -1 : 1, D; if (on) e.os = e.mk = 1; else delete e.os; Object.keys(e.ch).forEach(function (u) { replay(s, e, u); });
       D = s.quiz && s.quiz.days && s.quiz.days[e.d]; if (s.quiz) { if (e.dd.all) s.quiz.ok = Math.max(0, s.quiz.ok + g * e.dd.all); if (e.dd.n) s.quiz.os = Math.max(0, (s.quiz.os || 0) - g); }
       if (D) { BACK.forEach(function (k) { if (e.dd[k] && D[k] != null) D[k] = Math.max(0, D[k] + g * e.dd[k]); }); if (e.dd.n || e.dd.sn) up(D, 'os', -g); if (e.dd.n) up(D, 'osn', -g); if (e.dd.kn) up(D, 'osk', -g); }
       if (O.on) O.on(e, !!on); return true;
@@ -100,16 +102,28 @@
     function up(D, k, n) { D[k] = Math.max(0, (D[k] || 0) + n); if (!D[k]) delete D[k]; }
     // ---- 画面から使う物 ----
     // 問題を出した時。同じ問題にもどった時だけ、印を残す
-    O.ask = function (s, k) { k = String(k); if (!s.osn || s.osn.k !== k) s.osn = { k: k }; note = null; };
+    // t＝番号（出した時こく。答えた後も、控えの t にそのまま使う）、n＝親のリモコンに出す言葉
+    O.ask = function (s, k, n) { k = String(k); if (!s.osn || s.osn.k !== k) s.osn = { k: k }; if (!s.osn.t) { s.osn.t = Date.now(); while ((s.osh || []).some(function (x) { return x.t === s.osn.t; })) s.osn.t++; } nm = n ? { t: s.osn.t, n: cut(n) } : nm; note = null; };
     O.now = function (s) { return !!(s.osn && s.osn.on); };
     O.tap = function (s) { if (!s.osn) return false; if (s.osn.on) delete s.osn.on; else s.osn.on = 1; return O.now(s); };
     O.done = function (s) { delete s.osn; note = null; };
     // くわしい記録（kiroku.js）の鍵と、一覧に出す言葉。ks＝どの問題か（ちがう問題の結果には、使わない）
     O.note = function (e, ks, n, sec) { if (!e || !e.id) return; ks = [].concat(ks).map(String); if (!note || !ks.some(function (k) { return note.k.indexOf(k) >= 0; })) note = { k: ks, ids: [] }; if (note.ids.indexOf(e.id) < 0) note.ids.push(e.id); if (n) note.n = n; if (sec) note.s = sec; };
-    O.list = function (s, day) { return (s.osh || []).map(function (e, i) { return { i: i, t: e.t, k: e.k, n: e.n || e.k, s: e.s, r: e.r, on: !!e.os, d: e.d, q: e.q }; }).filter(function (e) { return e.d === day && !e.q; }).slice(-SHOW).reverse(); };
+    O.list = function (s, day) { return (s.osh || []).map(function (e, i) { return { i: i, t: e.t, k: e.k, n: e.n || e.k, s: e.s, r: e.r, on: !!e.os, d: e.d, q: e.q, mk: e.mk || e.os }; }).filter(function (e) { return e.d === day && !e.q; }).reverse().filter(function (e, i) { e.b = i + 1; return i < SHOW || e.mk; }); };   // b＝何問前か。mk＝印を付けた事がある物（外せるように、出しておく）
     // t＝控えの時こく（番号は、新しい問題が入ると ずれるため）
     O.mark = function (s, t, on) { return mark(s, (s.osh || []).filter(function (e) { return e.t === t; })[0], on); };
+    // ---- 親のリモコン（rimocon.js）----
+    // 見せる物：いまの問題と、直前の SHOW 問。[番号, 言葉, 秒, 1＝印 ＋ 2＝1回目で正解 ＋ 4＝いまの問題, 当て終わった合図（far の v。無ければ0）。リモコンは、これと送った物が違う間だけ「まだ」と見る, 何問前か]
+    O.board = function (s, day) { var R = s.osr || {}, l = O.list(s, day).map(function (e) { return [e.t, cut(e.n), Math.min(9999, e.s || 0), (e.on ? 1 : 0) + (e.r ? 2 : 0), R[e.t] || 0, e.b]; }), n = s.osn; if (n && n.t) l.unshift([n.t, nm && nm.t === n.t ? nm.n : '', 0, 4 + (n.on ? 1 : 0), R[n.t] || 0, 0]); return l; };
+    // 届いた印を当てる。m＝{ 番号: 押した時こく（外す時は、マイナス） }。同じ物が何度届いても1回だけ（s.osr に残す）。後から iPad で直した分は、そのまま残る。当てた数を返す
+    O.far = function (s, m) {
+      var was = s.osr || {}, now = {}, c = 0; Object.keys(m || {}).forEach(function (k) {
+        var v = m[k], t = +k, e; if (was[k] === v) { now[k] = v; return; } e = (s.osh || []).filter(function (x) { return x.t === t; })[0];
+        if (e) { mark(s, e, v > 0); } else if (s.osn && s.osn.t === t) { if (v > 0) s.osn.on = 1; else delete s.osn.on; } else return; now[k] = v; c++;
+      }); if (c) s.osr = now; return c;
+    };
     return O;
   }
-  var X = { make: make, units: units, key: function (r, k) { return k && !(r && (r.k != null || r.list)) ? String(k) : keyOf(r); }, SHOW: SHOW, KEEP: KEEP }; if (typeof module !== 'undefined') module.exports = X; else root.Oshi = X;
+  function cut(n) { n = Array.from(String(n).replace(/[<>&"'\n]/g, ' ').trim()); while (n.join('').length > 24) n = n.slice(0, n[n.length - 1] === '…' ? -2 : -1).concat('…'); return n.join(''); }   // 絵文字の途中で切らない
+  var X = { make: make, units: units, key: function (r, k) { return k && !(r && (r.k != null || r.list)) ? String(k) : keyOf(r); }, SHOW: SHOW, KEEP: KEEP, MAX: MAX }; if (typeof module !== 'undefined') module.exports = X; else root.Oshi = X;
 })(typeof window === 'undefined' ? globalThis : window);

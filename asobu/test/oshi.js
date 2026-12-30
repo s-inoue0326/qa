@@ -48,7 +48,7 @@ for (t = 0; t < 60; t++) { var w = Math.floor(rnd() * 5), oks = [0, 1, 2, 3, 4, 
 // 途中でやめた・もどった問題
 s = paper(); O.ask(s, 'a:3'); O.tap(s); C.pend(s, { sub: 'pk', step: 'a', k: 'a:3', sec: 5, right: false }, day(0)); s = JSON.parse(JSON.stringify(s)); C.settle(s); is('教えて途中でやめた問題は まちがいに数えない・一覧に出さない', [s.pack.st.a[3].w, O.list(s, day(0)).length], [0, 0]);
 s = paper(); O.ask(s, 'a:3'); O.tap(s); O.ask(s, 'a:3'); is('同じ問題にもどったら 印は残る', O.now(s), true); O.ask(s, 'a:4'); is('次の問題には 付かない', O.now(s), false);
-s = small(); for (i = 0; i < 12; i++) sm(s, true); is('控えは8問・一覧は5問', [s.osh.length, O.list(s, day(0)).length], [8, 5]); sm(s, true, 1); is('次の日には 前の日の物を出さない', [s.osh.length, O.list(s, day(1)).length], [1, 1]); console.log('   控えの大きさ', JSON.stringify(s.osh).length, 'バイト（1問）');
+s = small(); for (i = 0; i < 12; i++) sm(s, true); is('控えは12問・一覧は5問', [s.osh.length, O.list(s, day(0)).length], [12, 5]); sm(s, true, 1); is('次の日には 前の日の物を出さない', [s.osh.length, O.list(s, day(1)).length], [1, 1]); console.log('   控えの大きさ', JSON.stringify(s.osh).length, 'バイト（1問）');
 s = kid(3); s.pack = { g: 3, st: {} }; O.ask(s, '荷'); C.kanjiDone(s, { g: 'ok', k: '荷', sec: 5 }, day(0)); is('漢字も 後から付けられる', s.hero.kan['荷'].b, 1); O.mark(s, last(s).t, true); is('漢字：0回にもどり 次の日', [s.hero.kan['荷'].b, s.hero.kan['荷'].due - Date.UTC(2027, 0, 1) / 864e5], [0, 1]);
 
 // Astra3 の指摘（2026-12-30）
@@ -88,4 +88,16 @@ s = paper(); for (i = 0; i < 3000; i++) (s.pack.st['p' + Math.floor(i / 30)] = s
 var Ki = require('../js/kiroku.js'), q = function (k, w, os) { return { t: ++clock, b: 'pk', st: 'a', k: k, q: k, a: '1', w: w, ok: 1, os: os }; }, z1 = Ki.sum([q('1', []), q('2', [], 1), q('3', ['9'], 1), q('4', ['9']), { b: 'sm', st: 'kazu', x: {}, ok: 1, os: 1 }], function () { return 'x'; });
 is('正解率と 見直す問題に入れず、数は分ける', [z1.n, z1.o, z1.d, z1.look.length, z1.sm.length, z1.os.length], [2, 1, 1, 1, 0, 3]);
 var Kb = require('../js/kabe.js'), dd = {}; dd[day(0)] = [q('a:1', ['9'])]; dd[day(1)] = [q('a:1', [], 1)]; is('花は 教えた正解では 咲かない', Kb.make(dd, day(1)).bloom.length, 0); dd[day(1)] = [q('a:1', [])]; is('1人でできたら 咲く', Kb.make(dd, day(1)).bloom.length, 1);
+// 親のリモコンから（board・far）
+s = small(); O.ask(s, 'q0', 'かず<b>'); a = s.osn.t; b = O.board(s, day(0)); is('いまの問題が見える', [b.length, b[0][0] === a, b[0][1], b[0][3]], [1, true, 'かず b', 4]);
+var A1 = {}; A1[a] = 1000; is('答える前に付く', [O.far(s, A1), O.now(s), O.far(s, A1)], [1, true, 0]); s = small(); O.ask(s, 'zz', 'x'); a = s.osn.t; C.smallDone(s, 'kazu', { small: 'kazu', lv: 1, k: 'zz', right: true, sec: 3 }, day(0)); is('答えた後も、同じ番号', [last(s).t === a, s.osn === undefined], [true, true]);
+A1 = {}; A1[a] = 1000; is('答え終わった後に届いても付く', [O.far(s, A1), last(s).on], [1, true]); O.mark(s, a, false); is('iPadで外した後、同じ合図では付かない', [O.far(s, A1), last(s).on], [0, false]); A1[a] = 2000; O.far(s, A1); A1[a] = -3000; is('付けて外せる', [O.far(s, A1), last(s).on], [1, false]); is('無い番号は何もしない', O.far(s, { 1700000000000: 5 }), 0);
+s = paper(); C.owDay(s, day(0)); O.ask(s, 'a:0', 'ひみつの文'); is('いまの問題の言葉は、保存に残らない', JSON.stringify(s).indexOf('ひみつの文') < 0 && O.board(s, day(0))[0][1] === 'ひみつの文', true); for (i = 0; i < 6; i++) pk(s, i, true);
+var old = s.osh[0].t; is('一覧は5問', [O.board(s, day(0)).length, s.osh.length], [5, 6]); A1 = {}; A1[old] = 9000; O.far(s, A1); l = O.board(s, day(0)); is('届く前に1問進んでも、付いた物は一覧に残る', [l.length, l[5][0] === old, l[5][3] & 1, l[5][5]], [6, true, 1, 6]); A1[old] = -9500; is('外せる', [O.far(s, A1), s.osh[0].os], [1, undefined]);
+// 印が遅れて届き（0〜6問）、さらに進んでから（0〜24問）外しても、はじめから印が無かった時と同じになる。印のままの時は、答えた時に付けたのと同じ
+var lost = 0, cases = 0, play = function (n, ok, mark0) { var v = small(); for (var j = 0; j < n; j++) sm(v, ok(j), 0, mark0 === j); return v; };
+[function () { return true; }, function (j) { return j % 5 !== 4; }, function (j) { return j % 3 !== 1; }].forEach(function (ok) { [7, 9].forEach(function (at) { for (var late = 0; late <= 6; late++) [0, 1, 4, 8, 24].forEach(function (more) {
+  cases++; var v = play(at + 5, ok), e0 = v.osh[v.osh.length - 5].t, n = at + 5, m = {}, go = function (c) { while (c--) { sm(v, ok(n)); n++; } }, seen = function () { return O.board(v, day(0)).some(function (x) { return x[0] === e0; }); };
+  go(late); m[e0] = 1000; var a = O.far(v, m), s1 = seen(); go(more); var s2 = seen(), on = same(learn(v), learn(play(n, ok, at))); m[e0] = -2000; var b = O.far(v, m), off = same(learn(v), learn(play(n, ok))); if (a !== 1 || b !== 1 || !s1 || !s2 || !on || !off || !seen()) { lost++; if (lost < 4) console.log(at, late, more, [a, b, s1, s2, on, off]); }
+}); }); }); is('遅れて付いた印も、いつでも外せて、計算も合う（' + cases + '通り）', lost, 0); s = small(); for (i = 0; i < 40; i++) { sm(s, true); if (i === 0) O.mark(s, last(s).t, true); } var T0 = process.hrtime.bigint(); O.mark(s, last(s, 4).t, true); console.log('   控え', s.osh.length, '問', JSON.stringify(s.osh).length, 'バイト', Number(process.hrtime.bigint() - T0) / 1e6, 'ミリ秒'); is('控えは40問まで', s.osh.length, 40); sm(s, true); is('印の問題が40問より前になったら、12問にもどる', s.osh.length > 12, true); s = small(); for (i = 0; i < 30; i++) sm(s, true); is('印が無ければ12問', s.osh.length, 12);
 console.log(bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0);

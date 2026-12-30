@@ -8,6 +8,8 @@
   var PIC = '<svg viewBox="0 0 48 40" aria-hidden="true"><path d="M3 39c0-12 4-19 13-19s13 7 13 19z" fill="#2f78c4"/><circle cx="16" cy="11" r="9" fill="#ffd9b0"/><path d="M6.500 11C6 4 10 1 16 1s10 3 9.500 10c-3-1-5-3-6-5-3 3-8 5-13 5z" fill="#5a3b22"/><path d="M27 39c0-9 3-13 9.500-13S46 30 46 39z" fill="#f08a24"/><circle cx="36.500" cy="20" r="7.500" fill="#ffd9b0"/><path d="M28.700 20c-.6-6 3-8.500 7.800-8.500s8.400 2.500 7.800 8.500c-2.500-.6-4-2-5-3.600-2.500 2.400-6.600 3.600-10.600 3.600z" fill="#3a2a18"/><path d="M22 31c4 3 7 3 10 1" fill="none" stroke="#ffd9b0" stroke-width="4.500" stroke-linecap="round"/></svg>';
   var CSS = '.osb.osb.osb{order:6;flex:none;box-sizing:border-box;width:50px;min-width:50px;min-height:46px;padding:2px;margin:0;display:inline-grid;place-items:center;background:#fff6df;position:relative}.chx .osb.osb.osb{margin:0 10px 0 4px}.osb svg{width:36px;height:30px;display:block}.osb.on.on{background:#ffe27a;outline:3px solid #ffb300}.osb.on::after,.osl .on i::after{content:"✓";position:absolute;right:-5px;top:-7px;width:20px;height:20px;border-radius:50%;background:#1f8a4c;color:#fff;font:900 14px/20px system-ui,sans-serif;text-align:center}'
     + '@media(max-width:480px){.osb.osb.osb{width:44px;min-width:44px;min-height:44px}.osb svg{width:32px;height:27px}.cmd .hd:has(.osb) .zbk{font-size:0;gap:0;padding:4px 12px}}.chx:has(.zbk):has(.osb)+.chc .chq{max-width:calc(100% - 350px)}@media(max-width:620px){.chx:has(.zbk):has(.osb)+.chc .chq{max-width:none}}'
+    // 「絵で ヒント」（kakezu）のある問題では、上の札の右を、このボタンの分だけ広くあける（index.html の .kzno の right に＋66）
+    + '@media(orientation:landscape){.cmd.cmd:has(.osb):has(.kzbt) .kzno.kzno:not(.sim){right:336px}.cmd.cmd:has(.osb):has(.kzin) .kzno.kzno:not(.sim){right:216px}}@media(max-height:480px) and (orientation:landscape){.cmd.cmd:has(.osb):has(.kzin) .kzno.kzno:not(.sim){right:336px}}'
     + '.yov>.osb.osb.osb{position:absolute;right:12px;top:calc(env(safe-area-inset-top) + 10px);z-index:3}'
     + '.ost{position:fixed;z-index:60;min-height:44px;padding:4px 14px;border-radius:14px;border:3px solid #ffb300;background:#fffaf0;color:#2b2340;font:800 16px/1.2 inherit;font-family:inherit;box-shadow:0 4px 10px rgba(0,0,0,.35);white-space:nowrap}'
     + '.osl .osr{display:flex;flex-direction:column;gap:8px;margin:12px 0}.osl .osr button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;color:#2b2340;min-height:56px;padding:4px 12px;font-size:18px;line-height:1.3}.osl .osr i{flex:none;position:relative;width:46px;height:40px;display:grid;place-items:center;border-radius:10px;background:#efe9dc;opacity:.8}.osl .osr .on i{background:#ffe27a;opacity:1}.osl .osr i svg{width:36px;height:30px}.osl .osr b{flex:1;min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-weight:800}.osl .osr small{flex:none;text-align:right;line-height:1.25;font-size:14px;color:#6b5d4a}.ov:has(>.osl){background:rgba(20,16,34,.86)}.osl h2{font-size:21px}.osl p{font-size:15px;line-height:1.6;margin:6px 0}'
@@ -33,7 +35,7 @@
   function list() {
     var s = H.s(), o = el('<div class="ov mid"><div class="panel osl noruby novb" role="dialog" aria-label="いっしょに といた もんだい"><h2>いっしょに といた もんだい</h2><p>おうちの人が 教えた問題を 押すと、しるしが つきます。次の日に、もう一度 出ます。</p><div class="osr"></div><div class="row c"><button class="go" data-x>とじる</button></div></div></div>'), box = o.querySelector('.osr');
     function rows() {
-      var l = H.O.list(s, H.day()).map(function (e, i) { return { t: e.t, n: e.n, on: e.on, m: (i + 1) + 'つ 前' + (e.s ? '<br>' + e.s + '秒で 答え' : '') }; }); if (s.osn) l.unshift({ t: 0, n: 'いまの もんだい', on: H.O.now(s), m: '' });
+      var l = H.O.list(s, H.day()).map(function (e) { return { t: e.t, n: e.n, on: e.on, m: e.b + 'つ 前' + (e.s ? '<br>' + e.s + '秒で 答え' : '') }; }); if (s.osn) l.unshift({ t: 0, n: 'いまの もんだい', on: H.O.now(s), m: '' });
       box.innerHTML = l.length ? l.map(function (e) { return '<button class="noic' + (e.on ? ' on' : '') + '" data-t="' + e.t + '" aria-pressed="' + e.on + '"><i>' + PIC + '</i><b>' + esc(e.n) + '</b><small>' + e.m + '</small></button>'; }).join('') : '<p>今日は、まだ 問題を といていません。</p>';
     }
     rows(); o.addEventListener('click', function (e) {
@@ -48,6 +50,6 @@
         var b = e.target.closest && e.target.closest('.osb'); if (!b) { if (tip && !tip.contains(e.target)) hide(); return; } e.stopPropagation(); e.preventDefault(); var s = live(); if (!s) return draw();
         var on = H.O.tap(s); H.play('tap'); if (on) H.say('いっしょに'); H.save(); draw(); show(b);
       }, true);
-    }, list: list, put: put, PIC: PIC
+    }, list: list, put: put, draw: draw, PIC: PIC
   };
 })(window);
