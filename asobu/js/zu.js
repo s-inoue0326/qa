@@ -1,7 +1,7 @@
 // 紙の問題（撮った宿題）に、すぐ「絵で ヒント」を付ける部品。AI は使わず、端末の中で その場で作る。画面・保存には触らない
 // Zu.of(問題) → hint.js と同じ形 { look, show, say, steps } に、show1（①に出す絵）・iro（文の数の色）・miss（まちがえた時の一言）・ask（式を まちがえた時の小さな問い）・y（数だけの問題）・zu（型の名前）を足した物。作れない時は null
-// 作り方：①問いの文から 数を2つ だけ取り出す ②答えと合う計算を さがす（たす・ひく・かける・わる）③1つに決まれば、その計算の絵を出す
-//   文の意味を当てに行かない。数が3つ以上・答えと合わない・2通りに読める時は null（ちがう絵を出すより、出さない）。言葉（のこり・ちがい など）は、絵にそえる文を選ぶためだけに使い、分からなければ、どの文にも合う言い方にする
+// 作り方：①式だけの問題は、そのまま ②文章題は、式がはっきり決まる たし算・ひき算（kimaru の条件）だけ ③ほかの文章題は、撮った時に付いた材料 zu を、文の数と答えで確かめて使う
+//   文の意味を当てに行かない（言葉から式を当てる形は、レビューで4回続けて まちがった式を教える文が見つかった）。迷う時は null（ちがう絵を出すより、出さない）
 // 新しい型を足す時：計算が1回なら 下の KATA に1行。計算が2回以上なら、問題に zu（「135*6;1000-@1」の形。@1＝1つ目の答え）を付ける。どちらも、答えと合うかを ここで必ず確かめる。足した後は node asobu/test/zu.js
 // 出せなかった問題は s.zun に番号が残る（ui.js）。多い形から KATA に足す。どの問題に出て、どの問題に出ないかは node asobu/test/zu_wariai.js <まとまりの JSON…>
 (function (root) {
@@ -19,11 +19,7 @@
       { id: 'awase', q: new RegExp('(?:ぜんぶ|全部|あわせ|合わせ|みんな|合計)[^\\d]{0,14}' + NAN), look: 'Aと Bが あるね。「ぜんぶ」は、どこから どこまでかな？', al: '？ ぜんぶ', l1: 'A', l2: 'B' },
       { id: 'tasu', look: 'Aと Bを つないだ テープだよ。聞《き》かれているのは「？」の 長《なが》さ 全部《ぜんぶ》だよ。', al: '？', l1: 'A', l2: 'B' }
     ],
-    '*': [{ id: 'kakeru', look: '1つ分《ぶん》が A。それが B回《かい》 ならんでいるね。聞《き》かれているのは、全部《ぜんぶ》の 長《なが》さだよ。' }],
-    '/': [
-      { id: 'ikutsubun', ko: 1, look: '全部《ぜんぶ》で A。Bずつ 分《わ》けていくよ。Bが いくつ分《ぶん》 あるかな？' },
-      { id: 'hitotsubun', look: '全部《ぜんぶ》で A。同《おな》じ 長《なが》さで、Bつに 分《わ》けたよ。1つ分《ぶん》は どこかな？' }
-    ]
+    '*': [{ id: 'kakeru', look: '1つ分《ぶん》が A。それが B回《かい》 ならんでいるね。聞《き》かれているのは、全部《ぜんぶ》の 長《なが》さだよ。' }]
   };
   var OP = { '+': '＋', '-': '−', '*': '×', '/': '÷' }, KETA = ['一', '十', '百'];
 
@@ -66,17 +62,11 @@
     return say.replace(TOTTA(b), s).replace(/点線は、とった分。(.*)$/, '$1' + s).replace(/^10のわくから .*$/, s);
   }
 
-  // わり算の絵は2つ：Bずつ 分ける（いくつ分）と、Bつに 同じに 分ける（1つ分）。ちがう方を出すと、ちがう考え方を教えてしまう。
-  // 言葉を拾って当てるのでなく、下の「決まった文の形」に合う時だけ選ぶ。合わない・両方に合う文は ''（絵なし）。絵を出したい文が出たら、形を1行足す（語をゆるめない）
-  var KO = '(?:人|つ|こ|個|まい|枚|本|さつ|冊|ひき|わ|だい|台|円|cm|mm|m|km|L|dL|kg|g|ページ|分|日|時間)', IRE = '(?:人|つ|はこ|箱|ふくろ|袋|さら|皿|本|まい|枚|日|れつ|列|くみ|組|班|はん|チーム|グループ|だい|台)', HAN = '(?:グループ|チーム|班|はん|組|くみ)', KIKU = '(?:何|なん|いくつ)';
-  var ITSU = ['B' + KO + '(?:ずつ|の長さに|のながさに)[^\\d]{0,24}?' + KIKU + '[^\\d]{0,14}$', '(?:^|\\D)1' + IRE + 'に(?:つき)?B' + KO + '[^\\d]{0,20}?' + KIKU + '[^\\d]{0,14}$', 'B人の' + HAN + '(?:に(?:分け|わけ)|を(?:作|つく))[^\\d]{0,12}?(?:何' + HAN + '|' + HAN + 'は' + KIKU + ')[^\\d]{0,14}$'];
-  var TOU = ['B' + IRE + '(?:で|に|の[^\\d]{1,6}に)[^\\d]{0,24}?1' + IRE + '(?:分|ぶん|の長さ|のながさ)?(?:は|に)?' + KIKU + '[^\\d]{0,14}$', 'B' + IRE + '(?:で|に|の[^\\d]{1,6}に)[^\\d]{0,24}?' + KIKU + '[^\\d]{0,4}ずつ[^\\d]{0,14}$'];
-  function warikata(t, b) {
-    t = t.replace(/、/g, '').replace(/ひとり|一人/g, '1人').replace(/ひとつ|一つ/g, '1つ').replace(/にん/g, '人'); if (/全員|ぜんいん|みんな|あま|\d人(?:乗|の)り|まで/.test(t)) return '';
-    var R = function (s) { return new RegExp(s.replace(/B/g, '(?:^|\\D)' + b)).test(t); };
-    var tou = TOU.some(R) && !R('B' + KO + '(?:ずつ|の長さ|のながさ)') && !R('B人の' + HAN), itsu = ITSU.some(function (s) { return new RegExp(s.replace(/^B/, '(?:^|\\D)' + b).replace(/B/, b)).test(t); }) && !new RegExp('1' + IRE + '(?:分|ぶん|の長さ|のながさ)?(?:は|に)?' + KIKU + '|' + KIKU + '[^\\d]{0,4}ずつ').test(t);
-    return itsu === tou ? '' : itsu ? 'itsu' : 'tou';
-  }
+  // 端末だけで式を決めてよい文章題は、次の全部に合う たし算・ひき算だけ：①文の数は2つだけで、同じ単位（12まい と 5まい） ②「のこり・ちがい・ぜんぶ」を はっきり聞く（KATA の q） ③かくれた計算（半分・ずつ・ふたり など）が無い ④答えが合う
+  // ほかの文章題は、材料 zu（撮った時に AI が書いた式）がある時だけ。かけ算の1けたは kakezu.js。わり算の文章題は、いくつ分と1つ分の絵を取りちがえるので、材料があっても まだ絵を出さない
+  var KAKURE = /半分|はんぶん|ダース|倍|ばい/, KAZU = /ずつ|それぞれ|毎|まい日|まいにち|全員|ぜんいん|(?:^|[^\d])[一二三四五六七八九十](?:つ|人|こ|個|本|まい|枚|回|日)|ひと[つり]|ふた[つり]|みっつ|よっつ|いつつ/;
+  function tani(t) { var l = [], re = /\d+(cm|mm|km|kg|dL|mL|[a-zA-Zぁ-んァ-ヶ一-龥])/g, m; while ((m = re.exec(t))) l.push(/[ひびぴ]/.test(m[1]) ? 'ひ' : m[1]); return l; }
+  function kimaru(t) { var u = tani(t); return nums(t).length === 2 && u.length === 2 && u[0] === u[1] && !KAZU.test(t); }
   // 学校の宿題から作った問題：子どもに見せる文（l）の中に、紙に出た式（と、その答え）が出てしまうなら true。F＝紙に出た数の組、kumi＝pack.js の組の書き方。□ は、うめた形でも見る（a＝□ に入る物）
   function deru(l, F, kumi) {
     return l.some(function (v) { var q = v && v.q !== undefined ? v.q : v, a = v && v.a, t, m, re = /(\d+)\s*([＋−×÷])\s*(?=(\d+))/g; if (!q) return false; t = String(q); if (a !== undefined) t = t.replace(/□/g, a) + '。' + a + '。' + (v.n || '') + '。' + (v.m || ''); t = t.replace(/《[^》]*》/g, ''); while ((m = re.exec(t))) if (F.indexOf(kumi(+m[1], m[2], +m[3])) >= 0) return true; return false; });
@@ -106,35 +96,34 @@
   }
   // 計算が1回の文章題。o＝計算（分かっている時だけ）
   function bun(x, t, o, a, b) {
-    var z = kotae(x), l, i, W = kiku(t), k, c, big, hako, jibun = !o; if (z === null || !/[ぁ-んァ-ヶ一-龥]/.test(t.replace(/は[？?]?$/, ''))) return null;
+    var z = kotae(x), l, i, W = kiku(t), k, c, big; if (o === '/' || z === null || KAKURE.test(t) || !/[ぁ-んァ-ヶ一-龥]/.test(t.replace(/は[？?]?$/, ''))) return null;
+    // 「68より 4 大きい かずは？」は、文の全体が この形の時だけ
+    if (!o && (i = /^(\d+)より(\d+)(大きい|おおきい|小さい|ちいさい)(?:かず|数)は[？?]?$/.exec(t))) { o = /大|おお/.test(i[3]) ? '+' : '-'; a = +i[1]; b = +i[2]; if (calc(o, a, b) !== z) return null; }
     if (!o) {
-      l = nums(t); if (l.length > 2) l = l.filter(function (n) { return n !== 1; }); if (l.length !== 2) return null; a = l[0]; b = l[1]; var p = Math.max(a, b), q = Math.min(a, b); c = ['+', '-', '*', '/'].filter(function (v) { return (v === '-' || v === '/' ? calc(v, p, q) : calc(v, a, b)) === z; });
-      if (nums(t).length > 2) c = c.filter(function (v) { return v === '*' || v === '/'; });   // 「1まいに」の 1 を外してよいのは、かけ算・わり算だけ
-      if (c.length !== 1) return null; o = c[0]; if (o === '-' || o === '/') { a = p; b = q; }
+      if (!kimaru(t)) return null; l = nums(t); a = l[0]; b = l[1]; var p = Math.max(a, b), q = Math.min(a, b); c = ['+', '-', '*', '/'].filter(function (v) { return (v === '-' || v === '/' ? calc(v, p, q) : calc(v, a, b)) === z; });
+      if (c.length !== 1 || !KATA[o = c[0]].some(function (r) { return r.q && r.q.test(W) && (r.id !== 'nokori' || a === p); }) || o === '*' || o === '/') return null; if (o === '-') { a = p; b = q; }
     }
     if (a < 1 || b < 1 || o === '-' && a <= b) return null;
     // 言葉の問題の中に、数え方の注意がいる物（番目・間の数・時こく）は、帯の絵と合わない
     if (/番目|ばんめ|番め|ばん目|目に|あいだ|間に|かん[にを]|両はし|りょうはし|午前|午後|ごぜん|ごご|\d+時(?!間)|\d+じ(?!か)|平均|へいきん|倍|ばい/.test(t)) return null;
     if (o === '*') { var zu = function (n) { return new RegExp('(?:^|\\D)' + n + '(?:円|えん|[^\\d。、]{1,3}ずつ)').test(t); }; if (a !== b && zu(a) === zu(b)) return null; if (zu(b) && !zu(a)) { i = a; a = b; b = i; } if (b > 12) return null; }
-    if (jibun && o === '-' && (Math.ceil(a / b) === z || Math.floor(a / b) === z) && !KATA['-'].some(function (r) { return r.q && r.q.test(W); })) return null;   // 「6人が 4人乗りに 乗ると 何そう」（2そう）は、6−4 と たまたま同じ
-    var wk = o === '/' ? warikata(t, b) : ''; if (o === '/' && !wk) return null;
-    k = KATA[o].filter(function (r) { return o === '/' ? !!r.ko === (wk === 'itsu') : !r.q || r.q.test(W); })[0]; if (o === '/' && !k.ko && b > 12) return null; if (o === '/' && (a > 999 || b > 99)) return null;
-    var d = dai(a, o, b, x); if (!d) return null; big = d.steps.slice(); var end = big.pop().q, S = a + ' ' + OP[o] + ' ' + b, ng = o === '+' ? [Math.max(a, b) + ' − ' + Math.min(a, b)] : o === '-' ? [a + ' ＋ ' + b] : o === '*' ? [a + ' ＋ ' + b] : [a + ' − ' + b, a + ' × ' + b]; if (o === '+' && a === b) ng = [a + ' ＋ ' + (a === 1 ? 2 : 1)];
-    var s1 = k.kura ? { t: 'tape2', p: [[a, String(a)], [b, String(b)]], q: '？ ちがい' } : o === '*' ? { t: 'tape', all: '？ ぜんぶ', p: Array.apply(null, Array(b)).map(function () { return [1, String(a), 'a']; }) } : o === '/' ? (k.ko ? { t: 'tape', all: 'ぜんぶ ' + a, p: [[b, String(b), 'b'], [b, String(b), 'b'], [Math.max(b, a - 2 * b), '… いくつ分？']].slice(a / b < 3 ? 1 : 0) } : { t: 'tape', all: 'ぜんぶ ' + a, p: Array.apply(null, Array(b)).map(function (_, j) { return [1, j ? '' : '？', j ? 'a' : 'q']; }) }) : { t: 'tape', all: put(k.al, a, b), p: o === '-' ? [[b, put(k.l1, a, b), 'b'], [a - b, k.l2]] : [[a, String(a)], [b, String(b)]] };
+    k = KATA[o].filter(function (r) { return !r.q || r.q.test(W); })[0];
+    var d = dai(a, o, b, x); if (!d) return null; big = d.steps.slice(); var end = big.pop().q, S = a + ' ' + OP[o] + ' ' + b, ng = o === '+' ? [Math.max(a, b) + ' − ' + Math.min(a, b)] : o === '-' ? [a + ' ＋ ' + b] : [a + ' ＋ ' + b]; if (o === '+' && a === b) ng = [a + ' ＋ ' + (a === 1 ? 2 : 1)];
+    var s1 = k.kura ? { t: 'tape2', p: [[a, String(a)], [b, String(b)]], q: '？ ちがい' } : o === '*' ? { t: 'tape', all: '？ ぜんぶ', p: Array.apply(null, Array(b)).map(function () { return [1, String(a), 'a']; }) } : { t: 'tape', all: put(k.al, a, b), p: o === '-' ? [[b, put(k.l1, a, b), 'b'], [a - b, k.l2]] : [[a, String(a)], [b, String(b)]] };
     var y = d.y, M = function (v) { var n = nums(plain(v)); if (n[0] === z) return k.kura ? '数《かず》は 合《あ》っているよ。どちらなのかを、もう一度《いちど》 くらべよう。' : '数《かず》の ほかの 所《ところ》を、見直《みなお》そう。'; return chigau(n[0]) ? '何《なに》を 聞《き》かれているか、絵《え》を 見《み》て たしかめよう。' : Hint.miss(d.st, y, String(n[0])); };
     function chigau(n) { return ['+', '-', '*', '/'].some(function (v) { return v !== o && calc(v, Math.max(a, b), Math.min(a, b)) === n; }); }   // ちがう計算をした答え
     var F = { q: 'どの 式《しき》で 計算《けいさん》する？', a: S, c: [S].concat(ng), n: '' };
-    return { zu: k.id, look: put(k.look, a, b), show1: s1, show: d.show, say: o === '/' && !k.ko && d.show.t === 'rows' ? b + ' つに 1こずつ くばると、よこ 1列《れつ》。何列《なんれつ》 できるかな？' : iikae(d.say, k.id, b), steps: [F].concat(big, { q: S === end.replace(/ は？$/, '') ? S + ' は？' : end, a: x.a, c: x.c.slice(), n: '' }), y: y, iro: o === '*' || o === '/' && !k.ko ? [a] : [a, b], miss: M, ask: function (v) { return chigau(nums(plain(v))[0]) ? { q: '「？」を 出《だ》す 式《しき》は、どちらかな？', a: S, c: [S].concat(ng), n: S, m: M(v), fig: s1 } : null; } };
+    return { zu: k.id, look: put(k.look, a, b), show1: s1, show: d.show, say: iikae(d.say, k.id, b), steps: [F].concat(big, { q: S === end.replace(/ は？$/, '') ? S + ' は？' : end, a: x.a, c: x.c.slice(), n: '' }), y: y, iro: o === '*' ? [a] : [a, b], miss: M, ask: function (v) { return chigau(nums(plain(v))[0]) ? { q: '「？」を 出《だ》す 式《しき》は、どちらかな？', a: S, c: [S].concat(ng), n: S, m: M(v), fig: s1 } : null; } };
   }
   // 計算が2回以上の問題。問題に付いた zu（撮った時に AI が作った材料）を、文の数と答えで確かめてから使う
   function kasane(x, t) {
-    var L = String(x.zu).split(';'), N = nums(t), v = [], S, bad = L.length > 3; if (!/^[\d@+\-*\/;]+$/.test(x.zu)) return null;
-    S = L.map(function (s) { var m = /^(@?\d+)([-+*\/])(@?\d+)$/.exec(s), g = function (w) { if (w[0] === '@') return v[w.slice(1) - 1]; if (N.indexOf(+w) < 0) bad = true; return +w; }; if (!m) { bad = true; return {}; } var a = g(m[1]), b = g(m[3]), r = a === undefined || b === undefined ? NaN : calc(m[2], a, b); if (!(r > 0) || r > 9999) bad = true; v.push(r); var s0 = { o: m[2], a: a, b: b, z: r, A: m[1], B: m[3] }; if (m[2] === '*') { var zu = function (w) { return w[0] !== '@' && new RegExp('(?:^|\\D)' + w + '(?:円|えん|[^\\d。、]{1,3}ずつ)').test(t); }, za = zu(m[1]), zb = zu(m[3]); if (m[1][0] !== '@' && m[3][0] !== '@' && a !== b && za === zb) bad = true; if (zb && !za) bad = true; } if (m[2] === '/' && !(s0.w = m[3][0] === '@' ? '' : warikata(t, b))) bad = true; return s0; });
+    var L = String(x.zu).split(';'), N = nums(t), v = [], S, bad = L.length > 3 || KAKURE.test(t) || N.some(function (n) { return n !== 1 && (x.zu.match(/@?\d+/g) || []).indexOf(String(n)) < 0; }); if (!/^[\d@+\-*\/;]+$/.test(x.zu)) return null;
+    S = L.map(function (s) { var m = /^(@?\d+)([-+*\/])(@?\d+)$/.exec(s), g = function (w) { if (w[0] === '@') return v[w.slice(1) - 1]; if (N.indexOf(+w) < 0) bad = true; return +w; }; if (!m) { bad = true; return {}; } var a = g(m[1]), b = g(m[3]), r = a === undefined || b === undefined ? NaN : calc(m[2], a, b); if (!(r > 0) || r > 9999) bad = true; v.push(r); var s0 = { o: m[2], a: a, b: b, z: r, A: m[1], B: m[3] }; if (m[2] === '*') { var zu = function (w) { return w[0] !== '@' && new RegExp('(?:^|\\D)' + w + '(?:円|えん|[^\\d。、]{1,3}ずつ)').test(t); }, za = zu(m[1]), zb = zu(m[3]); if (m[1][0] !== '@' && m[3][0] !== '@' && a !== b && za === zb) bad = true; if (zb && !za) bad = true; } if (m[2] === '/') bad = true; return s0; });
     var z = kotae(x); if (bad || z === null || v[v.length - 1] !== z) return null; if (S.length === 1) return bun(x, t, S[0].o, S[0].a, S[0].b);
     for (var i = 1; i <= S.length - 1; i++) if (x.zu.indexOf('@' + i) < 0) return null;   // 途中の答えを使わない材料は、つながっていない
     var nm = function (w, n) { return w[0] === '@' ? '①②③'[w.slice(1) - 1] + 'の 答《こた》え' : String(n); }, fig = function (s, i) {
       var q = i + 1 < S.length ? '①②③'[i] : '？', A = s.A[0] === '@' ? '①②③'[s.A.slice(1) - 1] : String(s.a), B = s.B[0] === '@' ? '①②③'[s.B.slice(1) - 1] : String(s.b);
-      return s.o === '+' ? { t: 'tape', all: q, p: [[s.a, A], [s.b, B]] } : s.o === '-' ? { t: 'tape', all: A, p: [[s.b, B, 'b'], [s.z, q, 'q']] } : s.o === '*' && s.b < 13 ? { t: 'tape', all: q, p: Array.apply(null, Array(s.b)).map(function () { return [1, A, 'a']; }) } : s.o === '/' && s.w === 'itsu' ? { t: 'tape', all: A, p: [[s.b, B, 'b'], [s.b, B, 'b'], [Math.max(s.b, s.a - 2 * s.b), i + 1 < S.length ? '… ' + q : '… いくつ分？', 'q']].slice(s.z < 3 ? 1 : 0) } : s.o === '/' && s.b < 13 ? { t: 'tape', all: A, p: Array.apply(null, Array(s.b)).map(function (_, j) { return [1, j ? '' : q, j ? 'a' : 'q']; }) } : null;
+      return s.o === '+' ? { t: 'tape', all: q, p: [[s.a, A], [s.b, B]] } : s.o === '-' ? { t: 'tape', all: A, p: [[s.b, B, 'b'], [s.z, q, 'q']] } : s.o === '*' && s.b < 13 ? { t: 'tape', all: q, p: Array.apply(null, Array(s.b)).map(function () { return [1, A, 'a']; }) } : null;
     }, G = S.map(fig); if (G.some(function (g) { return !g; })) return null;
     return { zu: 'kasane', look: '計算《けいさん》が ' + S.length + '回《かい》 いるよ。まず、「①」の 数《かず》を 出《だ》そう。', show1: G[0], show: { t: 'narabi', l: G }, say: S.slice(1).every(function (s, i) { return s.A === '@' + (i + 1) || s.B === '@' + (i + 1); }) ? '上《うえ》から 順《じゅん》に 考《かんが》えよう。①の 答《こた》えを、次《つぎ》の テープで 使《つか》うよ。' : '上《うえ》から 順《じゅん》に 考《かんが》えよう。①と ②の 答《こた》えを、最後《さいご》の テープで 使《つか》うよ。',
       steps: S.map(function (s, j) { var e = s.a + ' ' + OP[s.o] + ' ' + s.b, c; if (j + 1 < S.length) { c = step('①②③'[j] + 'は、' + e + '。いくつ？', s.z, [10, -10, 1]); return c; } return { q: nm(s.A, s.a) + 'と ' + nm(s.B, s.b) + 'を 使《つか》うよ。' + e + ' は？', a: x.a, c: x.c.slice(), n: '' }; }), y: { k: '', q: x.q, a: x.a, c: x.c }, iro: [],
@@ -148,6 +137,6 @@
   function hoshii(x) { return !!x && /\d/.test(plain(x.q)) && /\d/.test(plain(x.a)) && !/漢字|かん字|読み|よみは/.test(plain(x.q)); }
   // 文の中の数に、帯と同じ色を付ける。KY（ふりがな）の前に印を入れ、後で色に替える
   function color(q, h, KY) { var n = [], s; if (!h.iro || !h.iro.length) return KY(q); s = String(q).replace(/[\d０-９,]+/g, function (d) { var v = nums(plain(d))[0], i = h.iro.indexOf(v); if (i >= 0 && n.indexOf(i) >= 0) i = h.iro.indexOf(v, i + 1); if (i < 0) return d; n.push(i); return (i ? '\uE002' : '\uE001') + d + '\uE003'; }); return KY(s).replace(/\uE001/g, '<b class="zu1">').replace(/\uE002/g, '<b class="zu2">').replace(/\uE003/g, '</b>'); }
-  var Z = { of: of, hoshii: hoshii, color: color, plain: plain, KATA: KATA, warikata: warikata, moreru: moreru, deru: deru };
+  var Z = { of: of, hoshii: hoshii, color: color, plain: plain, KATA: KATA, moreru: moreru, deru: deru };
   if (typeof module !== 'undefined') module.exports = Z; else root.Zu = Z;
 })(typeof window === 'undefined' ? globalThis : window);
