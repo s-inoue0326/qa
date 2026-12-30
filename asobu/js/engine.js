@@ -125,7 +125,7 @@
      
       d = Math.max(1, Math.round(d * (act.weak || 1) * lampHit(R, B) * (who === 'hero' ? fuseRate(R, B, 'hit') : 1))); hit(d); ev.push(tm ? [who, m.id, d, 'tame'] : [who, m.id, d]);
     }
-    use(B.hero, act.hero, 'hero'); if (foe.hp > 0) use(B.friend, act.friend, 'friend');
+    if (!(act.todome && B.friend.hp > 0)) use(B.hero, act.hero, 'hero'); if (foe.hp > 0) use(B.friend, act.friend, 'friend');
     if (foe.hp <= 0) { B.over = 'win'; B.log.push(ev); return B; }
     if (B.skip) { B.skip--; ev.push(['enemy', 'sleep']); if (B.hero.hp <= 0 && B.friend.hp <= 0) B.over = 'lose'; B.turn++; B.log.push(ev); return B; }
     if (!act.miss) B.foeShield = 0;                                                        // 敵の守りは、こちらの攻撃が当たる1回ぶん

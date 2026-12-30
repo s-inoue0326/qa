@@ -33,4 +33,6 @@ var N = 200, one = process.argv[2];
     } if (t >= 3000) ng('終わらない ' + i); turns += t; if (st.over === 'clear') { win++; coin += D.end(st).coin; left += st.hp; } else if (D.end(st).coin > st.coin) ng('負けのコイン');
   } console.log(R.mode[md].name, p[2] ? '小さい子' : '', p[0] === 1 ? '全部戦う' : '道だけ', '正答' + p[1], 'クリア' + Math.round(win / N * 100) + '%', '問題' + (asks / N).toFixed(1), '動いた数' + Math.round(turns / N), 'コイン' + Math.round(coin / Math.max(1, win)), '残りHP' + Math.round(left / Math.max(1, win) * 100) + '%');
 }); });
+// 印が出た後で、数がいっぱいになった・2回つまずいた時は、その敵は出ない（12-30 Astra3 の指摘）
+[['came', R.dungeon.spawn.total], ['tome', R.dungeon.calm.tome]].forEach(function (z) { var st = D.start({ seed: 7, foes: ['k001', 'k011'], friend: 'tu', hp: 1, mode: 'normal' }), i, n; st.foes = []; st.calm = 0; st.next = 1; for (i = 0; i < 60 && !st.sign; i++) D.act(st, { t: 'wait' }); if (!st.sign) ng('印が出ない'); st[z[0]] = z[1]; n = st.came || 0; for (i = 0; i < 80; i++) D.act(st, { t: 'wait' }); if (st.foes.length || (st.came || 0) !== n) ng('印の後に出た ' + z[0]); });
 console.log(bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0);

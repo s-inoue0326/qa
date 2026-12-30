@@ -115,6 +115,7 @@
     // ---- 後から出てくる敵（rules.json の dungeon.spawn）。先に印（sign）が出て、sign 回動くと そこに現れる。同じ階に max 体まで。目の前（near 歩より近く）には出ない ----
     function spawn(st, ev) {
       var S = V.spawn, F = S, g, l, p, T, c, id, hp, f; if (st.next == null) st.next = S.first;
+      if (st.sign && (st.came >= F.total || D.easy(st))) { st.sign = null; return; }   // 印が出た後で、数がいっぱいになった・この階で2回つまずいた：出さない
       if (st.sign) {
         if (--st.sign.t > 0) return; p = st.sign; st.sign = null; st.next = int(st, F.every[0], F.every[1]) * (st.open ? S.open : 1); if (!D.go(st, p.x, p.y) || D.foeAt(st, p.x, p.y) || dist(p, st) < 2 || p.x === st.px && p.y === st.py) { st.next = 3; return; }
         T = pick(st, tiers(st.f)); c = st.pool.filter(function (x) { return of(x).tier === T; }); id = pick(st, c.length ? c : st.pool); hp = V.hits[of(id).tier] || V.hits.m; f = { i: st.n++, id: id, x: p.x, y: p.y, hp: hp, max: hp, on: true, sp: 1 }; st.foes.push(f); st.came = (st.came || 0) + 1; ev.push({ t: 'spawn', foe: f.i, id: id }); return;
