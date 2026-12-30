@@ -914,8 +914,15 @@
   var OBI = Obi.make({ read: function () { var o = C.owDay(s, today()); return { lv: s.hero.lv, coin: coins(s.coin), more: [naka().row(1)], who: whoNow(), goat: o.end ? null : { img: YG(C.owLook(s, today()) || 5), n: o.left, t: goatSay(o), soon: o.left <= R.owari.soon } }; } });
   function status3d(el, o) { return s && s.friend ? OBI.put(el, o) : null; }
   function hud() { var o = $('#hpx'); if (o) o.innerHTML = Obi.bars(whoNow()) + '<div class="mo"><span class="cnt">' + coins(s.coin) + '</span>' + (bagN() ? '<button id="pt" aria-label="回復の道具">' + pots(bagN()) + '</button>' : '') + '</div>' + naka().row() + eggNow() + '<div id="lim" hidden></div>'; on('#pt', drink); on('#nk', gohan); leftPut(); }
-  function naka() { return NK = NK || Gohan.make({ s: function () { return s; }, C: C, R: R, ART: ART, $: $, $$: $$, el: el, on: on, esc: esc, show: show, ask: ask, coins: coins, BK: BK, save: save, log: log, T: T, play: function (k) { Sound.unlock(); Sound.play(k); }, friendArt: friendArt, hero: function () { return heroArt(); }, now: function () { return scene; }, unit: unit, back: field }); }
-  function gohan() { keepPos(); naka().open(); }   // ごはんの画面。地図のYボタンと、左上の おなか・ハートから開く
+  function naka() { return NK = NK || Gohan.make({ s: function () { return s; }, C: C, R: R, ART: ART, $: $, $$: $$, el: el, on: on, esc: esc, show: show, ask: ask, coins: coins, BK: BK, save: save, log: function (k, n, x) { log(k, n, x); if (k === 'eat') tk().use('eat'); }, first: function () { return !((s.tk || {}).eat || {}).n; }, T: T, play: function (k) { Sound.unlock(); Sound.play(k); }, friendArt: friendArt, hero: function () { return heroArt(); }, now: function () { return scene; }, unit: unit, back: field }); }
+  // ---- まだ使っていないボタンを、使う場面で教える（js/tsukau.js。走る・ごはん。カートのドリフトは race/ の側） ----
+  var TK = null; function tk() { return TK = TK || Tsukau.make({ s: function () { return s; }, day: today, save: save, el: el, box: function () { return $('.fld') || document.body; }, pal: function () { if (!s.friend) return null; var a = friendArt(s.friend); return { src: a.idle, flip: a.flip }; }, still: function () { return T.still || s.opt.still; }, free: function (on) { return !T.paused && !AU && !(inEv && inEv()) && !document.querySelector('.ov,.talk,.ask') && (on || !(window.Yomi && Yomi.busy())); }, play: function (k) { Sound.play(k); } }); }
+  // ごはん：戦って おなかが へった仲間がいて、まだ1回も あげていない時。1つも持っていなければ、はじめの1つ（おにぎり）を渡す（お子さん1人に1回だけ）
+  function tkEat(me) {
+    if (!s.friend || !s.clear || C.belly(s, s.friend) > 3 || !tk().due('eat')) return false;
+    (function wait(n) { setTimeout(function () { if (me !== scene || !walk || !n) return; if (!walk.idle() || !tk().can('eat')) return wait(n - 1); var g = !C.gohanN(s); if (g) { if (s.tk && s.tk.gift) return; s.gohan = { g0: 1 }; Tsukau.rec(s, 'gift').n = 1; } tk().show('eat', $('.abxy [data-k=y]'), g); }, 800); })(40); return true;
+  }
+  function gohan() { keepPos(); var t = !((s.tk || {}).eat || {}).n; tk().off(); naka().open(); if (t && C.gohanN(s) && C.belly(s, s.friend) < R.food.belly.max) { var l = $$('[data-e]'), g = l.filter(function (b) { return C.likes(C.food(b.dataset.e), s.friend); })[0] || l[0]; tk().point('eat2', g); } }   // ごはんの画面。地図のYボタンと、左上の おなか・ハートから開く
   function eggNow() { var e = C.egg(s); return e ? '<div class="egh"><img src="' + eggPic(e.type, Math.min(4, e.n)) + '" alt="たまご"><span>あと ' + e.left + '問</span></div>' : ''; }
   var CURE = ['pot', 'big', 'mizu'];   // 歩いている時に使える道具
   function bagN() { return CURE.reduce(function (n, id) { return n + C.toolN(s, id); }, 0); }
@@ -990,7 +997,7 @@
         actor: function (e, hx) { return LOOK[e.kind](e, hx); }, onHero: function (x, y) { ['#hpx', '#bg'].forEach(function (q) { var b = $(q); if (!b) return; b.classList.toggle('thin', x + 26 > b.offsetLeft && x - 26 < b.offsetLeft + b.offsetWidth && y > b.offsetTop && y - 70 < b.offsetTop + b.offsetHeight); }); },   // 主人公が重なっている間は、板をすかす
         foot: function () { return document.documentElement.classList.contains('gp') ? 0 : 1; }, busy: function () { return run > 0 || T.paused || !!document.querySelector('.ov'); },
         onMove: function (p) {
-          s.pos = p; kanban(me); FM.F.ev.forEach(function (e) { if (e.kind === 'warp' && !s.warp[e.id] && Math.abs(e.at[0] - p[0]) + Math.abs(e.at[1] - p[1]) <= 3) { s.warp[e.id] = 1; s.rest = e.id; Sound.play('heal'); toast('ワープ石が光った！'); } });
+          s.pos = p; kanban(me); if (s.seen.adv) tk().step($('.abxy [data-k=b]'), !!AU); FM.F.ev.forEach(function (e) { if (e.kind === 'warp' && !s.warp[e.id] && Math.abs(e.at[0] - p[0]) + Math.abs(e.at[1] - p[1]) <= 3) { s.warp[e.id] = 1; s.rest = e.id; Sound.play('heal'); toast('ワープ石が光った！'); } });
           if (Date.now() - posAt > 2500) { posAt = Date.now(); save(); }
           if (p[0] > 31 && FM.F.town) { machiNews(); if (!mite) { mite = 1; shu().mite(); } if (!document.querySelector('.toast') && !Yomi.busy() && SMAP.kawatta(shuOn() ? shu().data() : null)) { act(function () { if (me === scene) field(); }); return false; } } else mite = 0;   // 街へ入るたびに新しい「できた」を聞き、ふえていたら街と人数を作り直す（お知らせの札や声の途中では、しない）
           var in1 = FM.safe(p[0], p[1]); tune(); if (in1 !== town) { town = in1; if (hwOn() && $('.todo')) $('.todo').innerHTML = hwGoal(); toast(in1 ? '町に着いた。ここは安全！' : 'モンスターが出るぞ！'); }
@@ -1000,9 +1007,9 @@
         },
         onLook: function () { kanban(me); },
         onEvent: function (e) { Sound.unlock(); Sound.play('tap'); act(function () { return Yoru.late() && /^(race|mini|tochi|michi|cave|kaiwa)$/.test(e.kind) ? talk(Yoru.then() === 'waku' ? [['もうすぐ おやすみの 時間だよ。', 'また あとで あそぼうね。']] : s.small ? [['もう よるに なるよ。', 'また あした あそぼうね。']] : [['もうすぐ 夜だ。', 'また明日、遊ぼう。']]) : EV[e.kind](e); }); } });   // 夜の終わりの3分前からは、長い遊びを始めない
-      nowAt = ''; kanban(me); naka().sign(walk, function () { return me === scene && walk; });
+      nowAt = ''; kanban(me); tk().off(); if (!tkEat(me)) naka().sign(walk, function () { return me === scene && walk; });
       var go = function (q) { return function () { if (!run && !T.paused) $(q).click(); }; };
-      sticks(walk, { a: function () { if (!run && !walk.act()) toast('ここには何もない。'); }, b: function (v) { if (walk) walk.run(v || !!AU); }, x: go('#ov'), y: canEat() ? function () { if (!run && !T.paused) gohan(); } : go('#isl'), plus: go('#set') });
+      sticks(walk, { a: function () { if (!run && !walk.act()) toast('ここには何もない。'); }, b: function (v) { if (walk) walk.run(v || !!AU); tk().held(v); }, x: go('#ov'), y: canEat() ? function () { if (!run && !T.paused) gohan(); } : go('#isl'), plus: go('#set') });
       on('#au', async function () { if (await ask('オートにする？<div class="sub">主人公が、かってに歩いて戦う。<br>「自分でやる」で、いつでも止まる。</div>', ['やめる', 'オートにする']) !== 1 || me !== scene || !walk) return; AU = { n: 0 }; autoOn(); }); on('#ax', function () { AU = null; walk.release(); walk.run(false); $('.fld').classList.remove('aut'); }); if (AU) autoOn();
       function autoOn() { $('.fld').classList.add('aut'); walk.run(true); autoPut(); autoGo(me); }
     });
