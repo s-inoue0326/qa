@@ -70,11 +70,13 @@
   X.make = function (E) {
     var T = null, KEY = null, L = [], cars = [], last = 0, M = {}; V = E.V || '';
     (function get(n) { fetch(PIC + 'a.json' + V).then(function (r) { return r.json(); }).then(function (j) { SIZE = j; soon(); }).catch(function () { if (n < 20) setTimeout(function () { get(n + 1); }, 4000); }); })(0);
-    var tq = 0, seen = -1;
+    var tq = 0, seen = -1, lv = null;
     function kept() { try { return JSON.parse(localStorage.getItem('kids_machi')) || {}; } catch (e) { return {}; } }
     function keep(o) { try { localStorage.setItem('kids_machi', JSON.stringify(Object.assign(kept(), o))); } catch (e) { } }
     // 街が前と変わったか。変わっていたら、マップを作り直す
-    M.set = function (v) { var k = v ? JSON.stringify([v.l, v.fam && v.fam.p]) : ''; if (k === KEY) return false; KEY = k; T = town(v); if (T) { var p = +kept().p || 0; if (T.pop < p) T.pop = p; else keep({ p: T.pop }); }   // 親が「できた」を取り消しても、人口はへらさない
+    function key(v) { return v ? JSON.stringify([v.l, v.fam && v.fam.p]) : ''; }
+    M.kawatta = function (v) { if (v === lv) return false; lv = v; return key(v) !== KEY; };   // 街を歩いている間に、親が「できた」を付けたか
+    M.set = function (v) { var k = key(v); lv = v; if (k === KEY) return false; KEY = k; T = town(v); if (T) { var p = +kept().p || 0; if (T.pop < p) T.pop = p; else keep({ p: T.pop }); }   // 親が「できた」を取り消しても、人口はへらさない
       walkers(); seen = -1; return true; };
     M.map = function (F) { return extend(F, T); }; M.get = function () { return T; };
 // 建物の絵の先読み。たて・よことも画面の少し外まで来た物だけを、近い順に0.15秒に1軒ずつ（古い iPad で、まとめて読んで止まらないように）
