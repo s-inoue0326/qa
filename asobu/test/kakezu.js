@@ -73,4 +73,14 @@ for(var n=1;n<=5;n++)for(var h=1;h<=5;h++)for(var g=1;g<=5;g++)[['こずつ','�
 var s=(f+q[0]).replace(/N/g,n).replace('HX',h+z[0]).replace('GY',g+z[1]).replace(/W/g,w[0]).replace('V',w[1]).replace('E',(w[0]==='りんご'?z[0]:z[1]).replace('ずつ','')),k=K.of({q:s,a:q[1]});N++;if(k){sh++;if(k.hitotsu!==w[1]||k.ikutsu!==n)wr.push(s+JSON.stringify([k.hitotsu,k.ikutsu]))}}))));
 is('数・聞き方を変えた2種類の文 ' + N + '通りで、数のちがう絵が出ない', wr.slice(0, 5), []);
 })();
+// 1つ分と いくつ分が同じ数でも、文の中の場所で色が分かれる／表に無い名前は、区切りがはっきりしている時だけ使う（Astra3 r16）
+{ var IR = [['おさら', 'まい', 'さら'], ['はこ', 'こ', 'はこ'], ['はこ', 'つ', 'はこ'], ['はこ', 'はこ', 'はこ'], ['ふくろ', 'つ', 'ふくろ'], ['ふくろ', 'ふくろ', 'ふくろ'], ['さら', 'さら', 'さら'], ['かご', 'こ', 'かご'], ['かご', 'つ', 'かご']], MO = [['りんご', 'こ'], ['はがき', 'まい'], ['はなび', 'こ'], ['にんじん', '本'], ['クッキー', 'まい'], ['おにぎり', 'こ'], ['がようし', 'まい'], ['もなか', 'こ'], ['でんち', 'こ'], ['ボール', 'こ']], TP = [
+  '{c}が @{k} あります。1{c1}に {m}を #{u}ずつ 入れます。ぜんぶで 何{u} ありますか？', '{c}が @{k} あります。1{c1}に {m}が #{u} 入っています。ぜんぶで 何{u}？', '{c}が @{k} あります。どの {c}にも {m}が #{u} 入っています。{m}は ぜんぶで 何{u} ありますか？', '1{c1}に {m}が #{u}ずつ 入っています。@{k}では、{m}は ぜんぶで 何{u}ですか？', '{m}を 1{c1}に #{u}ずつ 入れます。{c}は @{k} あります。{m}は ぜんぶで 何{u} いりますか？', '{m}が #{u}ずつ 入った {c}が @{k} あります。ぜんぶで 何{u}？', '1つの {c}に {m}が #{u}ずつ 入っています。{c}が @{k} あると、{m}は ぜんぶで 何{u}？'], warui = [], kazu = 0, namae = 0;
+  IR.forEach(function (r) { MO.forEach(function (m) { TP.forEach(function (tp) { for (var h = 1; h < 10; h++) for (var g = 2; g < 10; g++) [0, 1].forEach(function (tsume) {
+    var s = tp.replace(/\{c\}/g, r[0]).replace(/\{c1\}/g, r[1] === 'まい' ? 'まいの おさら' : r[2] === 'かご' ? 'つの かご' : r[2]).replace(/\{k\}/g, r[1]).replace(/\{m\}/g, m[0]).replace(/\{u\}/g, m[1]); if (tsume) s = s.replace(/\s/g, '');
+    var q = s.replace('#', h).replace('@', g), z = K.of({ q: q, a: h * g + m[1] }); if (!z) return; kazu++;
+    var iro = K.color(q, z, y).replace(/<b class="kz1">(\d+)<\/b>/g, '#').replace(/<b class="kz2">(\d+)<\/b>/g, '@'); if (iro !== s || z.hitotsu !== h || z.ikutsu !== g) warui.push('色 ' + q + ' → ' + iro);
+    if (z.mono) namae++; if (z.mono && z.mono !== m[0]) warui.push('名前 ' + q + ' → ' + z.mono);
+  }); }); }); });
+  is('同じ数の色分けと名前 ' + kazu + '文（名前あり ' + namae + '）', warui.slice(0, 12).concat(warui.length || []), []); }
 console.log(bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0);
