@@ -25,7 +25,7 @@
       }
       function kime() {
         busy = true; if (+v === N[at]) { box(at).classList.add('ok'); if (o.ok) o.ok(); return ato(function () { if (at < 2) go(at + 1); else { R.done = true; end(); } }, at < 2 ? 450 : 900); }
-        miss[at]++; miru();
+        miss[at]++; if (at > 1) R.e = v; miru();
       }
       // 外れた時：見る所を光らせて、いっしょに数える。1・2つ目は、2回目で数を入れて先へ。3つ目は 4＋4＋4 まで見せる
       function miru() {
