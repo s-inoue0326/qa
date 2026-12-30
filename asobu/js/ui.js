@@ -189,7 +189,7 @@
   function pianoOn() { return !!(s && s.friend && !s.small && GameSave.piano && GameSave.piano()); }
   var TSAID = 0;
   // 短い授業（jugyou/）。画面の上に重ねて出し、終わったら今の画面へもどる。解く練習ではなく「分かっていなかった事が分かる」ための物なので、紙を食べさせる前でも受けられる
-  var JGN = { kuri: ['🍬', 'ふくろを あける', '23 − 8'], h1: ['🥚', '100から かりる', '127 − 54'], h2: ['🥚', '2回 かりる', '131 − 57'], hako: ['📦', 'はこを あける', '135 − 62'], kake: ['🍭', 'くり上がりを たす', '163 × 4'] };
+  var JGN = { kuri: ['🍬', 'ふくろを あける', '23 − 8'], h1: ['🥚', '100から かりる', '127 − 54'], h2: ['🥚', '2回 かりる', '131 − 57'], k22: ['🏫', '2けた × 2けた', '34 × 26'], hako: ['📦', 'はこを あける', '135 − 62'], kake: ['🍭', 'くり上がりを たす', '163 × 4'] };
   async function jugyou(id) { if (s.small) return;   // 小学生の計算の授業なので、小さい子には出さない
     if (document.querySelector('.jgo')) return; Sound.unlock(); Sound.play('tap'); var due = id ? '' : C.jgDue(s, today()); id = id || due;
     if (!id) { var nx = C.jgNext(s), L = R.jugyou.list.filter(function (k) { return !C.hdOf(k); }).sort(function (a, b) { return (b === nx) - (a === nx); }), i = await ask('どの じゅぎょうに する？', L.map(function (k) { return '<span class="jgl"><i>' + JGN[k][0] + '</i><b>' + JGN[k][2] + '</b><small>' + JGN[k][1] + '</small>' + ((C.jgOf(s, k) || {}).b ? '<em>✓ できた</em>' : k === nx ? '<em class="n">⭐ おすすめ</em>' : '') + '</span>'; }).concat('やめる'), 'jgp0'); if (!L[i]) return; id = L[i]; }
@@ -205,15 +205,17 @@
     } catch (e) { console.error(e); back(); await ask('授業を読みこめませんでした。<br>もう一度試してください。', ['わかった']); return null; }
     await T.wait(400); back(); if (r && r.last) await atAgain(id); return r;   // 「おわる」の2度押しが、下の画面のボタンに当たらないように
   }
+  // H.ido＝アイドルの教室（2けた×2けた、kake22.js。小3の設定の時だけ）。黒い たまごも 木の実も 出さず、終わったら コインと経験値
   // たまごの授業（jugyou/hodoki.js＋hiku3.js）。黒い たまごの からを、数字の力で割る形。「じゅぎょう」とは言わない。mode＝'all'（いっしょに→ひとりで）・'check'（次の日と1週間後の、ひとりで1問）
   // 終わったら：後回しの問題があれば その問題へ、無ければ 地図へもどる（止まっていた宿題は、残りに そのまま ある）
+  function idoCast(I) { return Idol.cast({ img: function (n) { return I('idol/' + n); }, kao: { Kc7: 'joy', Kd3: 'joy', Kd4: 'joy', Kd5: 'joy', Kh1: 'x', Kh3: 'x', Kh6: 'x', Kc8: 'x', Km1: 'x', Iy1: 'joy', Iy2: 'joy' } }); }   // 文の番号ごとの顔
   async function hodo(id, mode) {
     if (document.querySelector('.jgo')) return null; var H = C.hdOf(id), x = C.jgOf(s, id, 1), a = plainArt(), f = friendArt(s.friend), o = el('<div class="ov jgo" style="padding:0;background:#58ad5a"></div>'), mu = Bgm.want(), yo = Yomi.auto, r = null, au = new Audio(), I = function (n) { return 'img/' + n + '.webp' + V; }, kid = C.hdKid(s, id), wk, w0 = false;
-    var B = function () { return { box: o, dir: 'jugyou/', v: V, at: mode === 'check' ? Math.min(2, x.at || 1) : 0, sub: mode === 'check' ? 0 : x.sub || 0, les: Hiku3.lesson({ kata: H.kata }), mon: { idle: f.idle, joy: f.joy || f.idle, attack: f.attack || f.joy || f.idle }, ki: I('ki/ki5'), baby: [I('kid/' + (kid || H.kids[0]) + '_1_idle'), I('kid/' + (kid || H.kids[0]) + '_2_joy')], bg: I('bg/mori'), kd: 'mi', au: au, still: T.still, fx: function (n) { return I('bannin/' + n); }, sound: function (n) { Sound.play({ put: 'dig', kami: 'big', no: 'dodge' }[n] || n); }, onAt: function (at, sub) { if (mode !== 'check' && !at && sub) { x.sub = sub; save(); } } }; };
+    var B = function () { return { box: o, dir: 'jugyou/', v: V, at: mode === 'check' ? Math.min(2, x.at || 1) : 0, sub: mode === 'check' ? 0 : x.sub || 0, les: H.ido ? Kake22.lesson() : Hiku3.lesson({ kata: H.kata }), ido: H.ido, cast: H.ido ? idoCast(I) : null, bg2: H.ido && I('bg/kyoshitsu_n'), bgf: H.ido && I('bg/kyoshitsu_y'), bgs: H.ido && [1, .55], mon: { idle: f.idle, joy: f.joy || f.idle, attack: f.attack || f.joy || f.idle }, ki: I('ki/ki5'), baby: H.ido ? [] : [I('kid/' + (kid || H.kids[0]) + '_1_idle'), I('kid/' + (kid || H.kids[0]) + '_2_joy')], bg: I(H.ido ? 'bg/kyoshitsu' : 'bg/mori'), kd: 'mi', au: au, still: T.still, fx: function (n) { return I('bannin/' + n); }, sound: function (n) { Sound.play({ put: 'dig', kami: 'big', no: 'dodge' }[n] || n); }, onAt: function (at, sub) { if (mode !== 'check' && !at && sub) { x.sub = sub; save(); } } }; };
     var back = function () { quit = null; au.pause(); o.remove(); Yomi.auto = yo; Bgm.play(mu); askedAt = T.active; };
     Sound.unlock(); document.body.appendChild(o); Bgm.play(null); Yomi.auto = false; Yomi.stop(); quit = { say: 'できた ところは、残るよ。', f: back };
     try {
-      await script('jugyou/shugyou.js' + V); await script('jugyou/hodoki.js' + V); await script('jugyou/hiku3.js' + V); Shugyou.unlock(au); await Shugyou.load(B()); if (!o.isConnected) return null; r = await Hodoki.play(B());
+      await script('jugyou/shugyou.js' + V); await script('jugyou/hodoki.js' + V); if (H.ido) { await script('jugyou/idol.js' + V); await script('jugyou/kake22.js' + V); } else await script('jugyou/hiku3.js' + V); Shugyou.unlock(au); await Shugyou.load(B()); if (!o.isConnected) return null; r = await Hodoki.play(B());
     } catch (e) { console.error(e); back(); await ask('読みこめませんでした。<br>もう一度試してください。', ['わかった']); return null; }
     if (!o.isConnected) return null; if (!r) { back(); return null; } var lv0 = s.hero.lv, z = C.hdDone(s, id, r, today(), mode), nk = ''; log('hodo', id + ' ' + mode, (r.clear ? 'できた ' : r.skip ? 'やめた ' : 'とちゅう ') + r.solo + '/' + r.n); if (z.step === 2) nk = C.hdBorn(s, id); await save();
     if (z.step && z.step < 3 && kid) try { await Hodoki.tree(Object.assign(B(), { stage: z.step === 1 ? 1 : 3, mc3: true })); } catch (e) { console.error(e); }
@@ -221,8 +223,8 @@
   }
   // たまごの さそい。地図に着いた時、1日1回だけ。問題の画面も、問題の話も出さない。断ったら、次の日に もう一度だけ
   async function hdNudge(me) {
-    var h = !AU && s.seen.walk && !Yoru.late() && C.hdAsk(s, today()); if (!h) return; C.hdShow(s, today()); save(); var f = friendArt(s.friend), im = function (u, z, st) { return '<img src="' + u + '" alt="" style="height:' + z + 'px;width:auto;' + (st || '') + '">'; }, ck = h.mode === 'check';
-    var i = await ask('<div style="display:flex;align-items:flex-end;justify-content:center;gap:10px">' + im(f.joy || f.idle, 120, f.flip ? 'transform:scaleX(-1)' : '') + im('img/bannin/' + (ck ? 'mino_2' : 'kara_3') + '.webp' + V, 104, ck ? 'filter:saturate(.35) brightness(1.2)' : '') + '</div>' + (ck ? '木の実の 色が うすく なってきたよ。<br>いっしょに 見に いこう！' : '黒い たまごが 落ちているよ。<br>いっしょに 見に いこう！'), [ck ? '🌳 いっしょに 行く' : '🥚 いっしょに 行く', 'あとで']);
+    var h = !AU && s.seen.walk && !Yoru.late() && C.hdAsk(s, today()); if (!h) return; C.hdShow(s, today()); save(); var f = friendArt(s.friend), im = function (u, z, st) { return '<img src="' + u + '" alt="" style="height:' + z + 'px;width:auto;' + (st || '') + '">'; }, ck = h.mode === 'check', ido = C.hdOf(h.id).ido;
+    var i = await ask(ido ? '<div style="position:relative;width:min(100%,420px);aspect-ratio:2.47;margin:0 auto 8px;overflow:hidden;border:3px solid #4a3a2a;border-radius:14px;background:url(img/bg/kyoshitsu.webp' + V + ') center 30%/cover">' + ['taichi_joy', 'beni_joy'].map(function (n, i) { return '<img src="img/idol/' + n + '.webp' + V + '" alt="" style="position:absolute;top:0;left:' + (i ? 72 : 25) + '%;height:178%;width:auto;max-width:none;transform:translateX(-50%)">'; }).join('') + '</div>' + (ck ? 'アイドルの 教室で、<br>みんなが まっているよ！' : 'アイドルの 学校から<br>「教室に 来て！」だって。') : '<div style="display:flex;align-items:flex-end;justify-content:center;gap:10px">' + im(f.joy || f.idle, 120, f.flip ? 'transform:scaleX(-1)' : '') + im('img/bannin/' + (ck ? 'mino_2' : 'kara_3') + '.webp' + V, 104, ck ? 'filter:saturate(.35) brightness(1.2)' : '') + '</div>' + (ck ? '木の実の 色が うすく なってきたよ。<br>いっしょに 見に いこう！' : '黒い たまごが 落ちているよ。<br>いっしょに 見に いこう！'), [(ido ? '🏫 教室へ 行く' : ck ? '🌳 いっしょに 行く' : '🥚 いっしょに 行く'), 'あとで']);
     if (me !== scene) return 1; if (i !== 0) { C.hdNo(s, h.id, today()); save(); return; } await hodo(h.id, h.mode); return me !== scene ? 1 : 0;
   }
   // 後回しにした問題に、授業の後で もう一度。1人で解けたら、ふつうの宿題と同じに数える（経験値・コイン・ヤギ）
