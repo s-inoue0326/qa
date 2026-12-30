@@ -25,7 +25,7 @@
   // となりから 10を かりる赤い矢印。n＝①②。u＝今は見なくてよい（うすく）。番号は、線に重ねず 上に置く（重ねると つぶれて見えた。本人 2026-12-31）
   function ya(a, b, y0, y1, n, on, u) { var x0 = X[a] + (a === 't' ? 28 : 17), x1 = X[b] - 29, cx = (x0 + x1) / 2, cy = Math.min(y0, y1) - 18, my = y0 / 4 + cy / 2 + y1 / 4; return '<g class="' + (on ? 'in' : '') + '"' + (u ? ' opacity=".25"' : '') + '>' + yj(x0, y0, x1, y1, cx, cy, RED, 5) + (n ? maru(cx, my - 17, n, RED) : '') + '</g>'; }
   // いま ひく所：下の数から 上の数へ 青い矢印（本人 2026-12-31「10と8を戦わせるような」）。かりた後は 10へ向かい、右に 順番を書く（まず 10 − 8、のこりに ＋ 4。①②は かりた順の番号とまぎれるので使わない）。答えの数は書かない
-  function tata(q, s, c) { var k = c === 'o' ? s.k1 : s.k2, y1 = !k ? 142 : c === 'o' ? 92 : 56, x = X[c] + 25, m = c === 'o' ? q.o : q.K1 ? q.t : s.v.b, B = '#1f6fd6'; return '<g class="in">' + yj(x - 3, 190, x, y1, x + 44, (190 + y1) / 2, B, 5.5) + (k ? '<rect x="462" y="36" width="154" height="' + (m ? 146 : 76) + '" rx="14" fill="#eaf3ff" stroke="' + B + '" stroke-width="2.5"/>' + T(539, 61, 21, 'まず', B) + T(539, 99, 37, '<tspan fill="' + RED + '">10</tspan> − ' + (c === 'o' ? q.bo : q.bt), '#2b2340') + (m ? T(539, 132, 21, 'のこりに', B) + T(539, 170, 37, '＋ <tspan fill="' + (c === 'o' ? IRO.o : q.K1 ? IRO.t : RED) + '">' + m + '</tspan>', '#2b2340') : '') : '') + '</g>'; }
+  function tata(q, s, c) { var k = c === 'o' ? s.k1 : s.k2, y1 = !k ? 142 : c === 'o' ? 92 : 56, x = X[c] + 25, ok = c === 'o' || q.K1 || s.v.b === q.t - 1, m = c === 'o' ? q.o : q.K1 ? q.t : s.v.b, B = '#1f6fd6'; return '<g class="in">' + yj(x - 3, 190, x, y1, x + 44, (190 + y1) / 2, B, 5.5) + (k && ok ? '<rect x="462" y="36" width="154" height="' + (m ? 146 : 76) + '" rx="14" fill="#eaf3ff" stroke="' + B + '" stroke-width="2.5"/>' + T(539, 61, 21, 'まず', B) + T(539, 99, 37, '<tspan fill="' + RED + '">10</tspan> − ' + (c === 'o' ? q.bo : q.bt), '#2b2340') + (m ? T(539, 132, 21, 'のこりに', B) + T(539, 170, 37, '＋ <tspan fill="' + (c === 'o' ? IRO.o : q.K1 ? IRO.t : RED) + '">' + m + '</tspan>', '#2b2340') : '') : '') + '</g>'; }
   // 筆算1つ。s＝{ k1・k2：1回目・2回目を かりたか, v: { b 十の位の新しい数, o, t }, sel: いま入れる ます, hot: 目立たせる位, tap: さわれる, nw: いま出た物 }
   // 次に かりる位。'' ＝かりなくてよい・もう かりた
   function karu(q, s) { return s.sel === 'b' || !s.sel ? '' : s.sel === 'o' ? !q.K1 && !s.k1 ? 't' : '' : !q.K1 && !s.k1 && s.v.o == null ? 't' : !s.k2 ? 'h' : ''; }
@@ -60,8 +60,8 @@
       start(is[0]); is.push(is.shift()); E.sign('👀'); E.say('hqa', q.a + ' − ' + q.b); await E.wait(1500); if (E.out()) return;
       while (!await heya(null)) { if (E.out()) return; if (await E.ask([['1', '▶ つづける', 'go']]) == null || E.out()) return; }
       if (E.out()) return; E.hit(1); E.sign('👆'); if (!K1) E.say('hqb', q.a + ' − ' + q.b); await E.wait(500); if (E.out()) return;
-      if (!K1) { await sawaru('t', 'kt'); await kari1(); if (E.out()) return; await E.wait(700); s.v.b = q.t - 1; s.sel = 'o'; draw(); E.S('get'); E.hint('hqo'); await E.wait(3400); if (E.out()) return; } s.sel = ''; s.v.o = q.zo; draw(); E.S('get'); await E.wait(700); if (E.out()) return;
-      E.say(K1 ? 'hqh' : 'hqc', q.a + ' − ' + q.b); await sawaru('h', 'kh'); await kari2(); if (E.out()) return; await E.wait(500); s.sel = 't'; draw(); E.hint('hqo'); await E.wait(3400); if (E.out()) return; s.sel = ''; s.v.t = q.zt; draw(); E.S('get'); E.hit(2); await E.wait(600); if (E.out()) return;
+      if (!K1) { await sawaru('t', 'kt'); await kari1(); if (E.out()) return; await E.wait(700); if (E.out()) return; s.v.b = q.t - 1; s.sel = 'o'; draw(); E.S('get'); E.hint('hqo'); await E.wait(3400); if (E.out()) return; } s.sel = ''; s.v.o = q.zo; draw(); E.S('get'); await E.wait(700); if (E.out()) return;
+      E.say(K1 ? 'hqh' : 'hqc', q.a + ' − ' + q.b); await sawaru('h', 'kh'); await kari2(); if (E.out()) return; await E.wait(500); if (E.out()) return; s.sel = 't'; draw(); E.hint('hqo'); await E.wait(3400); if (E.out()) return; s.sel = ''; s.v.t = q.zt; draw(); E.S('get'); E.hit(2); await E.wait(600); if (E.out()) return;
       await E.tell(K1 ? 'hqi' : 'hqd', q.a + ' − ' + q.b + ' ＝ ' + q.z); return !E.out();
     }
     // 数を入れる。始めは一の位の答え。かりる番の時は、筆算の どこに さわっても かりる（となりの数字でなくてもよい）。かりた後は、さわった ますへ動く
@@ -74,10 +74,12 @@
       return new Promise(function (ok) {
         function done(x) { k.onclick = box.onclick = null; k.classList.remove('mada'); E.te(); E.none(); s.tap = 0; s.sel = ''; ok(x); }
         box.onclick = async function (e) {
-          var c = e.target.dataset && e.target.dataset.c; if (!c || busy) return; s.hot = ''; E.te(); c = { kt: 't', kh: 'h', ko: 'o' }[c] || c;
-          if (!K1 && !s.k1) { busy = true; await kari1(); busy = false; if (E.out()) return; s.sel = 'b'; lit(); E.te(pt('t', 90), 2500); return bun('hqj'); }
-          if (!K1 && s.v.b == null && c !== 'o') { E.S('tap'); s.sel = 'b'; return lit(); }
-          if (!s.k2 && (c === 'h' || c === 't')) { busy = true; await kari2(); busy = false; if (E.out()) return; if (c === 't' || s.v.o != null || s.sel === 't') { s.sel = 't'; E.te(pt('t', 266), 2500); } return lit(); }
+          var c0 = e.target.dataset && e.target.dataset.c, c; if (!c0 || busy) return; s.hot = ''; E.te(); c = { kt: 't', kh: 'h', ko: 'o' }[c0] || c0;
+          // かりる番で、目印を出している時（oshi）は、どこに さわっても その番の位から かりる。目印を出さない時（次の日の1問）は、自分で となりの数字に さわった時だけ（Astra3 hiku3_r5）
+          var ban = s.oshi && karu(q, s), k1 = ban ? ban === 't' : !K1 && !s.k1 && c0 === 'kt', k2 = ban ? ban === 'h' : !s.k2 && c0 === 'kh';
+          if (k1) { busy = true; await kari1(); busy = false; if (E.out()) return; s.sel = 'b'; lit(); if (!s.oshi) return; E.te(pt('t', 90), 2500); return bun('hqj'); }
+          if (k2) { busy = true; await kari2(); busy = false; if (E.out()) return; if (s.v.o != null || s.sel === 't') s.sel = 't'; lit(); if (s.oshi && s.sel === 't') E.te(pt('t', 266), 2500); return; }
+          if (s.k1 && s.v.b == null && c === 't') { E.S('tap'); s.sel = 'b'; return lit(); }
           E.S('tap'); s.sel = c === 'h' ? 't' : c; lit();
         };
         k.onclick = function (e) { var b = e.target.closest('button'), n = b && b.dataset.n; if (!n || f() || busy || k.classList.contains('wt')) return; E.S('tap'); E.te(); if (n === 'm') return done('m'); if (n === 'k') { if (s.v.o != null && s.v.t != null) done('k'); return; } s.hot = ''; if (n === 'b') { if (s.v[s.sel] == null) s.sel = s.sel === 't' ? 'o' : s.sel; delete s.v[s.sel]; return lit(); } s.v[s.sel] = +n; s.sel = s.sel === 'b' ? (s.v.o == null ? 'o' : 't') : s.sel === 'o' && s.v.t == null ? 't' : s.sel === 't' && s.v.o == null ? 'o' : s.sel; lit(); };
