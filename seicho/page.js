@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var $ = function (i) { return document.getElementById(i); }, esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-  var R, C, ART, L = [], sel = '', note = '', busy = false, V = '?v=171';
+  var R, C, ART, L = [], sel = '', note = '', busy = false, V = '?v=175';
   if (window.Ruby) Ruby.on = false;   // ruby.js は壁に貼る紙のふりがなにだけ使う。この画面の字には付けない
   function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function md(d) { return +d.slice(5, 7) + '/' + +d.slice(8, 10); }
@@ -83,7 +83,7 @@
   }
   function amount(r) {
     var a = r.week[0].amt, b = r.week[1].amt, n = r.cal.filter(function (d) { return d.n; }).length, f = function (t, x, y, u) { return '<tr><td>' + t + '</td><td>' + y + u + '</td><td><b>' + x + u + '</b></td></tr>'; };
-    return '<section><h2>取り組んだ量</h2><p class="sub">たくさん遊べば増える数字です。伸びとは分けて見てください。</p><p>この4週間で <b class="num">' + n + '日</b> 解きました。</p><div class="cal" role="img" aria-label="この4週間で解いた日は ' + n + '日">' + r.cal.map(function (d) { return '<i class="' + (d.n ? 'y' : '') + '" title="' + md(d.d) + ' ' + d.n + '問・字">' + +d.d.slice(8) + '</i>'; }).join('') + '</div><table class="num"><tr><th></th><th>その前の7日</th><th>この7日</th></tr>' + f('解いた日', a.day, b.day, '日') + f('問題', a.q, b.q, '問') + f('書いた字', a.w, b.w, '字') + f('遊んだ時間', a.min, b.min, '分') + '</table></section>';
+    return '<section><h2>取り組んだ量</h2><p class="sub">たくさん遊べば増える数字です。伸びとは分けて見てください。</p><p>この4週間で <b class="num">' + n + '日</b> 解きました。</p><div class="cal" role="img" aria-label="この4週間で解いた日は ' + n + '日">' + r.cal.map(function (d) { return '<i class="' + (d.n ? 'y' : '') + '" title="' + md(d.d) + ' ' + d.n + '問・字">' + +d.d.slice(8) + '</i>'; }).join('') + '</div><table class="num"><tr><th></th><th>その前の7日</th><th>この7日</th></tr>' + f('解いた日', a.day, b.day, '日') + f('問題', a.q, b.q, '問') + (a.os || b.os ? f('うち、教えて解いた', a.os, b.os, '問') : '') + f('書いた字', a.w, b.w, '字') + f('遊んだ時間', a.min, b.min, '分') + '</table></section>';
   }
   // 今日のニュース（asobu/js/jiji.js）を見たか。子どもの画面と同じ話の題・聞いてみる問い・元の記事を、この7日分だけ
   var JL = []; if (window.Jiji) Jiji.load().then(function (l) { JL = l; if (l.length) draw(); });

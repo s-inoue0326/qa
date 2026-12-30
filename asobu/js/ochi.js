@@ -3,10 +3,10 @@
 // ・主人公と ねている仲間の「ひとやすみ」（shizu.js の X.rest）。3秒で「つづきから」のボタンが出て、押すと、していた所の続きから。続けてたたいている間はボタンが出ない（10秒たてば必ず出る。出た後は、いつ押しても開く）
 // ・前は黒い画面に月だけで、こわれたように見えた（本人 2026-12-30「バグなのか分からない」）。shizu.js が読めない時だけ、前の月
 // ・すぐ戻したら（楽しくて振った時など）、しばらく出さない。動きの値は残さない
-// ・記録は s.kimo：{ t 時刻, p していた所, m 開いてからの分, w きっかけ, d 止まっていた秒 }。新しい60回だけ（おうちの方へ）。前の形の物（n 息・k 気持ち）も混ざる
+// ・記録は s.kimo：{ t 時刻, p していた所, m 開いてからの分, w きっかけ, d 止まっていた秒, a くわしい場所（ui.js の dokoAsobi）, q 最後の答えからの遊んだ秒, o 1＝同じ「しずめる」の開き直し, g 親が「おちつけた」を押すまでの秒 }。w の oya＝親がリモコンで「しずめる」を押した（途中でやめた時の分析にも使う。本人 2026-12-30）。新しい120回だけ（おうちの方へ）。前の形の物（n 息・k 気持ち）も混ざる
 (function (root) {
   'use strict';
-  var KEEP = 60, WAIT = 3000, GAP = 1000, LONG = 10000, QUICK = 8000;   // 記録の数、月が出るまで、前にさわってから空ける間、たたき続けていてもボタンを出すまで、「すぐ戻した」とみなす長さ
+  var KEEP = 120, WAIT = 3000, GAP = 1000, LONG = 10000, QUICK = 8000;   // 記録の数、月が出るまで、前にさわってから空ける間、たたき続けていてもボタンを出すまで、「すぐ戻した」とみなす長さ
   var PLACE = { f: '地図', b: '戦い', q: '問題', r: 'レース', m: '世界のとびら', h: '自分の家', d: 'ダンジョン', k: 'みんなでバトル', o: 'そのほか' };
   // ---- 動き ---- a＝重力を除いた強さ、g＝重力を含む強さ（m/s²）、t＝時刻。z に続きを覚える。返す物：throw 落ちて（投げて）ぶつかった／swing 何度も激しく振った・たたきつけた／''
   // 目安：ふつうに持ちかえる・歩く時は 8 くらいまで。数は、本物の iPad で確かめて直す
@@ -25,7 +25,9 @@
   // 「つづきから」を出してよいか
   function show(at, last, now) { return may(at, last, now) || now - at >= LONG; }
   function add(s, e) { var l = s.kimo = Array.isArray(s.kimo) ? s.kimo : []; l.push(e); while (l.length > KEEP) l.shift(); }
-  var X = { motion: motion, calm: calm, may: may, show: show, add: add, PLACE: PLACE, WAIT: WAIT };
+  // 親が「おちつけた」を押した（t＝押した時刻）。直前の「しずめる」（40分のうち）に、押してから何秒だったかを残す。変えたら true
+  function good(s, t) { var l = Array.isArray(s && s.kimo) ? s.kimo : [], i; for (i = l.length - 1; i >= 0; i--) if (l[i] && l[i].w === 'oya' && !l[i].o) { if (l[i].g != null || t < l[i].t || t - l[i].t > 40 * 60000) return false; l[i].g = Math.round((t - l[i].t) / 1000); return true; } return false; }
+  var X = { good: good, motion: motion, calm: calm, may: may, show: show, add: add, PLACE: PLACE, WAIT: WAIT };
   if (typeof module !== 'undefined') { module.exports = X; return; }
   root.Ochi = X;
 
@@ -36,7 +38,7 @@
     + '.oc.oy{animation:ocj 2.6s}@keyframes ocj{from{background:transparent}}@media print{.oc{display:none!important}}';
   function el(h) { var d = D.createElement('div'); d.innerHTML = h.trim(); return d.firstChild; }
   function open(why, till, old) {   // till＝親のリモコン（rimocon.js）から止めた時、この時刻までは月を出さない（さわっても開かない）。old＝開き直した後か
-    if (till) hold = till; if (box || !O || !till && !O.save()) return; var off = null, t0 = Date.now(), last = 0, p = O.place(), m = O.mins(), back = O.stop(), rs = null, sh = false, ev = { t: t0, p: p, m: m, w: why, d: 0 }, o = box = el('<div class="ov oc novb noruby" role="button" aria-label="つづける">' + MOON + '</div>'); at = t0; function tree() { if (!root.Ki) return; o.classList.add('ki'); root.Ki.lay(o, function () { return (Date.now() - t0) / Math.max(60000, till - t0); }); } if (till && !root.Shizu) tree(); var tt = t0; if (O.save()) { add(O.save(), ev); O.put(); }
+    if (till) hold = till; if (box || !O || !till && !O.save()) return; var off = null, t0 = Date.now(), last = 0, p = O.place(), m = O.mins(), back = O.stop(), rs = null, sh = false, ev = { t: t0, p: p, m: m, w: why, d: 0 }, mo = O.more && O.more(), o = box = el('<div class="ov oc novb noruby" role="button" aria-label="つづける">' + MOON + '</div>'); at = t0; function tree() { if (!root.Ki) return; o.classList.add('ki'); root.Ki.lay(o, function () { return (Date.now() - t0) / Math.max(60000, till - t0); }); } if (till && !root.Shizu) tree(); var tt = t0; if (mo) { ev.a = mo.a; ev.q = mo.q; } if (old) ev.o = 1; if (O.save()) { add(O.save(), ev); O.put(); }
     var look = setInterval(function () { if (!o.isConnected) return fin(); if (till && Date.now() - tt > 60000 && root.Yoru && root.Yoru.touch) { tt = Date.now(); root.Yoru.touch(); } var n1 = Date.now(); if (rs) { sh = n1 - at >= WAIT && (sh || show(at, last, n1)); rs.on(sh); } o.classList.toggle('ok', rs ? sh : n1 - at >= WAIT && n1 >= hold); }, 250);   // ほかの画面に消された時も、後始末をする
     function fin() { if (box !== o) return; box = shut = null; hold = 0; clearInterval(look); if (off) off(); if (rs) rs.end(); var n = Date.now(); ev.d = Math.round((n - t0) / 1000); if (!till) calm(MZ, n, n - t0 < QUICK); o.remove(); if (O.save()) O.put(); back(); } shut = fin;
     // 指を付けた時に決めて、離した時（click）に開く。下のボタンに当たらないように
