@@ -250,6 +250,6 @@
     document.head.appendChild(s);
   }
   var K = { e: true,   // e＝文から読んだ物の絵（いちご など）を使うか。はっきり1つに決まる文（pick）だけ。ほかはブロック
-    of: of, html: html, fig: fig, miss: miss, open: open, color: color, css: css, katachi: e1, src: src, bun: bun, dan: dan, susumu: susumu };
+    of: of, html: html, fig: fig, miss: miss, open: open, color: color, css: css, katachi: e1, src: src, na: mn, bun: bun, dan: dan, susumu: susumu };
   if (typeof module !== 'undefined' && module.exports) module.exports = K; else root.Kakezu = K;
 })(typeof window !== 'undefined' ? window : this);
