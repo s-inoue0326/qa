@@ -1,5 +1,5 @@
-// 3けたの くり下がり（131−57 の形。十のくらいと 百のくらいから、2回 かりる）の短い授業。小2のお子さん向け、2まいの からで 約2分
-// 場面・たまご・木は hodoki.js と同じで、1まい分の中身だけ替える。Hodoki.play({ …, les: Hiku3.lesson({ KY }) })。js/kurai.js（位の部屋の絵）が要る
+// 3けたの くり下がりの短い授業。小2のお子さん向け、2まいの からで 1〜2分。kata 1＝127−54 の形（100から 1回 かりる）→ kata 2＝131−57 の形（2回 かりる）の順に、別の日に出す
+// 場面・たまご・木は hodoki.js と同じで、1まい分の中身だけ替える。Hodoki.play({ …, les: Hiku3.lesson({ KY, kata: 1か2 }) })。js/kurai.js（位の部屋の絵）が要る
 //   1まい目「いっしょに」：位の部屋の絵（100＝青い板・10＝緑の棒・1＝だいだいの玉）で 引ける？→かりる→とる→のこり。宿題のヒントと同じ絵・同じ言葉
 //     その後、同じ数の筆算で、となりの数字に さわって 10を かりる（絵で した事が、筆算の どこに書いてあるかを つなぐ。2回とも同じ さわり方＝「同じ事を2回」）
 //   2まい目「ひとりで」：筆算だけ。となりの数字に さわると かりられる（さわらずに 答えを書いてもよい）。1回目のまちがい＝見る所を指でさす、2回目か「たすけて」＝その位だけ 絵が開く → その後、ちがう数で もう一度
@@ -8,32 +8,34 @@
 // 数の選び方：小さい方から引いた答え（8−2 など）が、正しい答えと同じ数になる組（差が5）は入れない
 (function (root) {
   'use strict';
-  var IS = [[131, 57], [124, 56], [151, 64], [143, 65]], HI = [[145, 78], [134, 67], [161, 93], [152, 85], [123, 45], [143, 56], [136, 79], [154, 68]];
+  // KATA[0]＝100から だけ かりる形（小2のお子さんが 12-30 に いちばん多く止まった形。118−45・125−70 は宿題の問題なので 授業には出さない）、KATA[1]＝2回 かりる形
+  var KATA = [{ is: [[127, 54], [138, 56], [149, 63]], hi: [[136, 72], [129, 37], [117, 34], [146, 82], [128, 46], [159, 84], [119, 36]] }];
+  var IS = [[131, 57], [124, 56], [151, 64], [143, 65]], HI = [[145, 78], [134, 58], [161, 93], [152, 85], [123, 45], [143, 56], [136, 79], [154, 68]]; KATA.push({ is: IS, hi: HI });
   function calc(a, b) { var t = Math.floor(a / 10) % 10, o = a % 10, z = a - b; return { a: a, b: b, h: Math.floor(a / 100), t: t, o: o, bt: Math.floor(b / 10), bo: b % 10, z: z, zt: Math.floor(z / 10), zo: z % 10 }; }
   function mix(l) { l = l.slice(); for (var i = l.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = l[i]; l[i] = l[j]; l[j] = x; } return l; }
   function ruby(t) { return String(t).replace(/([一-龥々]+)《([^》]*)》/g, '<ruby>$1<rt>$2</rt></ruby>'); }
   var CSS = '.hd.h3 .mj{position:absolute;z-index:2;width:588px;height:318px;transform-origin:0 0;background:#fffdf6;border:4px solid #4a3a2a;border-radius:22px;box-shadow:0 6px 0 rgba(0,0,0,.35);overflow:hidden;visibility:hidden}.hd.h3 .mj svg{position:absolute;inset:0;width:100%;height:100%}.hd.h3 .mj text{font-weight:800}.h3 .mj .now{animation:hdn .9s ease-in-out infinite alternate}.h3 .mj .in{animation:hdf .5s ease-out}.h3 .mj [data-c]{cursor:pointer}'
-    + '.hd.h3 .cl{height:clamp(330px,43vh,428px)}.hd.h3 .sgt em.hn{font-size:.92em}.hd.h3 .sgt .eq{white-space:nowrap;font-size:1.3em;line-height:1.2;color:#2b2340}body>.ov.kri{position:fixed;inset:0;z-index:60}'
-    + '@media(max-width:480px) and (orientation:portrait){.sg.hd.h3 .cl{height:clamp(320px,47vh,366px)}.sg.hd.h3 .sgp button{min-height:46px}.sg.hd.h3 .sgp{gap:6px}.sg.hd.h3 .sgk .hp,.sg.hd.h3 .sgk .go{min-height:46px}.hd.h3 .sgk{padding:7px 8px 8px;gap:7px}.hd.h3 .sgs{line-height:1.25}}@media(max-width:480px){.sg.hd.h3 .sgs{font-size:17px}.hd.h3 .sgs .do{width:44px;height:44px;font-size:25px}.hd.h3 .sgt:has(.hn:not(:empty)) span{display:none}}@media(max-width:480px) and (max-height:700px) and (orientation:portrait){.sg.hd.h3 .cl{height:318px}.sg.hd.h3 .sgs{font-size:16px}}@media(orientation:landscape){.sg.hd.h3 .cl{width:35%;height:auto;justify-content:center}}@media(max-height:480px){.sg.hd.h3 .sgp{grid-template-columns:repeat(4,minmax(0,1fr))}.hd.h3 .sgk{padding:6px 8px;gap:6px}.sg.hd.h3 .sgs{font-size:14px}}';
+    + '.hd.h3 .cl{height:clamp(330px,43vh,428px)}.hd.h3 .sgt em.hn{font-size:.92em}.hd.h3 .sgt .eq{white-space:nowrap;font-size:1.2em;letter-spacing:-.02em;line-height:1.2;color:#2b2340}body>.ov.kri{position:fixed;inset:0;z-index:60}'
+    + '@media(max-width:480px) and (orientation:portrait){.sg.hd.h3 .cl{height:clamp(320px,47vh,366px)}.sg.hd.h3 .sgp button{min-height:46px}.sg.hd.h3 .sgp{gap:6px}.sg.hd.h3 .sgk .hp,.sg.hd.h3 .sgk .go{min-height:46px}.hd.h3 .sgk{padding:7px 8px 8px;gap:7px}.hd.h3 .sgs{line-height:1.25}}@media(max-width:480px){.sg.hd.h3 .sgs{font-size:17px}.hd.h3 .sgs .do{width:44px;height:44px;font-size:25px}.hd.h3 .sgt:has(.hn:not(:empty)) span{display:none}}@media(max-width:480px) and (max-height:700px) and (orientation:portrait){.sg.hd.h3 .cl{height:318px}.sg.hd.h3 .sgs{font-size:16px}}@media(orientation:landscape){.sg.hd.h3 .cl{width:35%;height:auto;justify-content:center}.hd.h3 .sgs .do{display:none}.hd.h3 .sgt .eq{font-size:1.05em}}@media(max-height:480px){.sg.hd.h3 .sgp{grid-template-columns:repeat(4,minmax(0,1fr))}.hd.h3 .sgk{padding:6px 8px;gap:6px}.sg.hd.h3 .sgs{font-size:14px}}';
   var RED = '#d3203f', X = { h: 188, t: 294, o: 400 }, IRO = { h: '#1f6fd0', t: '#1d8a3c', o: '#d9480f' };
   function T(x, y, z, t, c, cls) { return t === '' || t == null ? '' : '<text x="' + x + '" y="' + y + '" font-size="' + z + '" text-anchor="middle" fill="' + (c || '#2b2340') + '"' + (cls ? ' class="' + cls + '"' : '') + '>' + t + '</text>'; }
   // となりから 10を かりる矢印。n＝①②
-  function ya(a, b, y0, y1, n, on) { var x0 = X[a] + 32, x1 = X[b] - 30, d = 'M' + x0 + ' ' + y0 + 'Q' + (x0 + x1) / 2 + ' ' + (Math.min(y0, y1) - 26) + ' ' + x1 + ' ' + y1; return '<g' + (on ? ' class="in"' : '') + '><path d="' + d + '" fill="none" stroke="#fffdf6" stroke-width="12" stroke-linecap="round"/><path d="' + d + 'm-17 -9l17 9l-13 13" fill="none" stroke="' + RED + '" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="' + (x0 + x1) / 2 + '" cy="' + ((y0 + y1) / 2 - 25) + '" r="13" fill="' + RED + '" stroke="#fff" stroke-width="3"/>' + T((x0 + x1) / 2, (y0 + y1) / 2 - 18.5, 18, n, '#fff') + '</g>'; }
+  function ya(a, b, y0, y1, n, on) { var x0 = X[a] + 32, x1 = X[b] - 30, d = 'M' + x0 + ' ' + y0 + 'Q' + (x0 + x1) / 2 + ' ' + (Math.min(y0, y1) - 26) + ' ' + x1 + ' ' + y1; return '<g' + (on ? ' class="in"' : '') + '><path d="' + d + '" fill="none" stroke="#fffdf6" stroke-width="12" stroke-linecap="round"/><path d="' + d + 'm-17 -9l17 9l-13 13" fill="none" stroke="' + RED + '" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>' + (n ? '<circle cx="' + (x0 + x1) / 2 + '" cy="' + ((y0 + y1) / 2 - 25) + '" r="13" fill="' + RED + '" stroke="#fff" stroke-width="3"/>' + T((x0 + x1) / 2, (y0 + y1) / 2 - 18.5, 18, n, '#fff') : '') + '</g>'; }
   // 筆算1つ。s＝{ k1・k2：1回目・2回目を かりたか, v: { b 十の位の新しい数, o, t }, sel: いま入れる ます, hot: 目立たせる位, tap: さわれる, nw: いま出た物 }
   function hissan(q, s) {
     var r = '', v = s.v, nw = s.nw || '';
     function box(k, x, y, w, h) { var on = s.sel === k; return '<rect x="' + (x - w / 2) + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="9" stroke-width="4" ' + (on ? 'class="now" fill="#fff3c4" stroke="#ffb52e"' : 'fill="#fffdf6" stroke="#b3a684" stroke-dasharray="7 6"') + '/>'; }
     function cut(x) { return '<path class="' + (nw === 'k' ? 'in' : '') + '" d="M' + (x - 24) + ' 158l48 -44" stroke="' + RED + '" stroke-width="6" stroke-linecap="round"/>'; }
-    ['h', 't', 'o'].forEach(function (c, i) { if (s.hot === c) r += '<rect x="' + (X[c] - 48) + '" y="2" width="96" height="' + (c === 'h' ? 168 : 304) + '" rx="14" fill="#fff4c2" stroke="#ffb800" stroke-width="5"/>'; r += '<rect x="' + (X[c] - 25) + '" y="5" width="50" height="25" rx="8" fill="' + IRO[c] + '"/>' + T(X[c], 24, 19, ['100', '10', '1'][i], '#fff') + T(X[c], 156, 56, q[c], IRO[c]); if (i) r += T(X[c], 211, 56, i > 1 ? q.bo : q.bt); });
+    ['h', 't', 'o'].forEach(function (c, i) { if (s.hot === c) r += '<rect x="' + (X[c] - 48) + '" y="2" width="96" height="' + (c === 'h' ? 168 : 304) + '" rx="14" fill="#fff4c2" stroke="#ffb800" stroke-width="5"/>'; r += '<rect x="' + (X[c] - 25) + '" y="5" width="50" height="25" rx="8" fill="' + IRO[c] + '"/>' + T(X[c], 24, 19, ['100', '10', '1'][i], '#fff') + T(X[c], 156, 56, q[c], IRO[c]); if (i) r += T(X[c], 211, 56, i > 1 ? q.bo : q.bt); if (i && s.hot === c && s.shita) r += '<path class="in" d="M' + (X[c] + 33) + ' 124v74m-11 -13l11 13l11 -13" fill="none" stroke="#1f6fd6" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>'; });
     r += T(92, 208, 46, '−') + '<path d="M66 224H446" stroke="#2b2340" stroke-width="5" stroke-linecap="round"/>';
-    if (s.k1) r += cut(X.t) + (s.sel === 'b' || v.b == null ? box('b', X.t, 70, 48, 38) : '') + T(X.t, 102, 36, v.b, RED) + T(X.o, 102, 36, 10, RED, nw === 'k1' ? 'in' : '') + ya('t', 'o', 96, 92, 1, nw === 'k1');
-    if (s.k2) r += cut(X.h) + T(X.h, 102, 36, q.h - 1, RED) + T(X.t, 64, 36, 10, RED, nw === 'k2' ? 'in' : '') + ya('h', 't', 90, 58, 2, nw === 'k2');
+    if (s.k1) r += cut(X.t) + (s.sel === 'b' || v.b == null ? box('b', X.t, 70, 48, 38) + (v.b == null ? T(X.t, 99, 30, '？', RED) : '') : '') + T(X.t, 102, 36, v.b, RED) + T(X.o, 102, 36, 10, RED, nw === 'k1' ? 'in' : '') + ya('t', 'o', 96, 92, 1, nw === 'k1');
+    if (s.k2) r += cut(X.h) + T(X.h, 102, 36, q.h - 1, RED) + T(X.t, 64, 36, 10, RED, nw === 'k2' ? 'in' : '') + ya('h', 't', 90, 58, s.k1 ? 2 : '', nw === 'k2');
     r += box('t', X.t, 232, 62, 70) + T(X.t, 288, 60, v.t, '#1d6b2f') + box('o', X.o, 232, 62, 70) + T(X.o, 288, 60, v.o, '#1d6b2f');
     if (s.tap) r += [['kt', X.t, 108, 62], ['kh', X.h, 108, 62], ['t', X.t, 226, 84], ['o', X.o, 226, 84]].concat(s.k1 ? [['b', X.t, 60, 48]] : []).map(function (z) { return '<rect data-c="' + z[0] + '" x="' + (z[1] - 50) + '" y="' + z[2] + '" width="100" height="' + z[3] + '" fill="transparent"/>'; }).join('');
     return r;
   }
   function lesson(p) {
-    p = p || {}; var KY = p.KY || ruby, is = mix(IS), hi = mix(HI), E, box, q, s, help;
+    p = p || {}; var KY = p.KY || ruby, K1 = p.kata === 1, is = mix(KATA[K1 ? 0 : 1].is), hi = mix(KATA[K1 ? 0 : 1].hi), E, box, q, s, help;
     function draw() { box.innerHTML = '<svg viewBox="0 0 588 318">' + hissan(q, s) + '</svg>'; box.style.visibility = 'visible'; s.nw = ''; }
     function start(x) { q = calc(x[0], x[1]); s = { v: {} }; help = false; draw(); }
     function pt(c, y) { return function () { var m = box.querySelector('svg').getScreenCTM(); return m && [[X[c] * m.a + m.e, y * m.d + m.f]]; }; }
@@ -48,10 +50,10 @@
     async function issho() {
       start(is[0]); is.push(is.shift()); E.sign('👀'); E.say('hqa', q.a + ' − ' + q.b); await E.wait(1500); if (E.out()) return;
       while (!await heya(null)) { if (E.out()) return; if (await E.ask([['1', '▶ つづける', 'go']]) == null || E.out()) return; }
-      if (E.out()) return; E.hit(1); E.sign('👆'); E.say('hqb', q.a + ' − ' + q.b); await E.wait(500); if (E.out()) return;
-      await sawaru('t', 'kt'); await kari1(); if (E.out()) return; await E.wait(700); s.v.b = q.t - 1; draw(); E.S('get'); await E.wait(700); s.v.o = q.zo; draw(); E.S('get'); await E.wait(700); if (E.out()) return;
-      E.say('hqc', q.a + ' − ' + q.b); await sawaru('h', 'kh'); await kari2(); if (E.out()) return; await E.wait(900); s.v.t = q.zt; draw(); E.S('get'); E.hit(2); await E.wait(600); if (E.out()) return;
-      await E.tell('hqd', q.a + ' − ' + q.b + ' ＝ ' + q.z); return !E.out();
+      if (E.out()) return; E.hit(1); E.sign('👆'); if (!K1) E.say('hqb', q.a + ' − ' + q.b); await E.wait(500); if (E.out()) return;
+      if (!K1) { await sawaru('t', 'kt'); await kari1(); if (E.out()) return; await E.wait(700); s.v.b = q.t - 1; draw(); E.S('get'); await E.wait(700); } s.v.o = q.zo; draw(); E.S('get'); await E.wait(700); if (E.out()) return;
+      E.say(K1 ? 'hqh' : 'hqc', q.a + ' − ' + q.b); await sawaru('h', 'kh'); await kari2(); if (E.out()) return; await E.wait(900); s.v.t = q.zt; draw(); E.S('get'); E.hit(2); await E.wait(600); if (E.out()) return;
+      await E.tell(K1 ? 'hqi' : 'hqd', q.a + ' − ' + q.b + ' ＝ ' + q.z); return !E.out();
     }
     // 数を入れる。始めは一の位の答え。十の位・百の位の数字に さわると、となりへ 10が行く（もう一度さわると もどる）
     function nyuryoku() {
@@ -59,26 +61,26 @@
       var busy = false; function lit() { s.tap = 1; draw(); var b = k.querySelector('.go'); if (b) b.classList.toggle('lit', s.v.o != null && s.v.t != null); } lit();
       return new Promise(function (ok) {
         function done(x) { k.onclick = box.onclick = null; E.te(); E.none(); s.tap = 0; s.sel = ''; ok(x); }
-        box.onclick = async function (e) { var c = e.target.dataset && e.target.dataset.c; if (!c || busy) return; s.hot = ''; if (c === 'kt') { if (s.k1) { s.k1 = 0; delete s.v.b; if (s.sel === 'b') s.sel = 'o'; E.S('tap'); return lit(); } busy = true; await kari1(); busy = false; s.sel = 'b'; return lit(); } if (c === 'kh') { if (s.k2) { s.k2 = 0; E.S('tap'); return lit(); } busy = true; await kari2(); busy = false; return lit(); } E.S('tap'); s.sel = c; lit(); };
+        box.onclick = async function (e) { var c = e.target.dataset && e.target.dataset.c; if (!c || busy) return; s.hot = ''; if (c === 'kt') { if (s.k1) { s.k1 = 0; delete s.v.b; if (s.sel === 'b') s.sel = 'o'; E.S('tap'); return lit(); } busy = true; await kari1(); busy = false; s.sel = 'b'; lit(); return E.hint('hqj'); } if (c === 'kh') { if (s.k2) { s.k2 = 0; E.S('tap'); return lit(); } busy = true; await kari2(); busy = false; return lit(); } E.S('tap'); s.sel = c; lit(); };
         k.onclick = function (e) { var b = e.target.closest('button'), n = b && b.dataset.n; if (!n || f() || busy || k.classList.contains('wt')) return; E.S('tap'); if (n === 'm') return done('m'); if (n === 'k') { if (s.v.o != null && s.v.t != null) done('k'); return; } s.hot = ''; if (n === 'b') { if (s.v[s.sel] == null) s.sel = s.sel === 't' ? 'o' : s.sel; delete s.v[s.sel]; return lit(); } s.v[s.sel] = +n; s.sel = s.sel === 'b' ? (s.v.o == null ? 'o' : 't') : s.sel === 'o' && s.v.t == null ? 't' : s.sel === 't' && s.v.o == null ? 'o' : s.sel; lit(); };
       });
     }
     async function hitori() {
-      var ng = { o: 0, t: 0 }; start(hi[0]); hi.push(hi.shift()); s.sel = 'o'; E.sign('✏️'); E.say(E.at ? 'kr' : 'hqe', q.a + ' − ' + q.b); if (!E.at) E.te(pt('t', 146), 5000);
+      var ng = { o: 0, t: 0 }; start(hi[0]); hi.push(hi.shift()); s.sel = 'o'; E.sign('✏️'); E.say(E.at ? 'kr' : 'hqe', q.a + ' − ' + q.b); if (!E.at) E.te(pt(K1 ? 'h' : 't', 146), 5000);
       for (;;) {
         var r = await nyuryoku(); if (E.out()) return; var O = s.v.o !== q.zo, W = s.v.t !== q.zt, k = O ? 'o' : 't'; if (r === 'k' && !O && !W) { s.hot = ''; draw(); E.S('get'); E.hit(2); return !help; }
-        E.miss(r === 'm' ? 'm' : s.v.t + '' + s.v.o); if (r !== 'm') E.S('no'); s.hot = k;
+        E.miss(r === 'm' ? 'm' : s.v.t + '' + s.v.o); if (r !== 'm') E.S('no'); s.hot = k; s.shita = 1;
         if (r === 'm' || ++ng[k] > 1) {   // その位だけ 絵で。数えて出した数は、筆算に入れて もどる
-          help = true; draw(); E.hint('hqf'); await E.wait(900); if (E.out()) return; var d = await heya(k === 'o' ? 0 : 1); if (E.out()) return; if (d) { if (k === 'o') { s.k1 = 1; s.v.b = q.t - 1; s.v.o = q.zo; } else { s.k1 = s.k2 = 1; s.v.b = q.t - 1; s.v.t = q.zt; } s.hot = ''; } s.sel = s.v.o !== q.zo ? 'o' : 't'; if (s.v.t !== q.zt && k === 'o') delete s.v.t; continue;
+          help = true; draw(); E.hint('hqf'); await E.wait(900); if (E.out()) return; var d = await heya(k === 'o' ? 0 : 1); if (E.out()) return; if (d) { if (!K1) { s.k1 = 1; s.v.b = q.t - 1; } if (k === 'o') s.v.o = q.zo; else { s.k2 = 1; s.v.t = q.zt; } s.hot = ''; } s.sel = s.v.o !== q.zo ? 'o' : 't'; if (s.v.t !== q.zt && k === 'o') delete s.v.t; E.hint('hqk'); continue;
         }
-        var v = s.v[k], u = k === 'o' ? q.bo - q.o : q.bt - q.t, he = k === 't' && (v === q.zt + 1 || s.v.b != null && s.v.b !== q.t - 1); delete s.v[k]; s.sel = k; if (he) { delete s.v.b; if (s.k1) s.sel = 'b'; } draw(); E.hint(v === Math.abs(u) ? 'hr' : he ? 'he' : k === 'o' ? 'hi' : 'hqt'); await E.wt(900); if (E.out()) return;
-        E.te(k === 'o' ? pt(s.k1 ? 'o' : 't', 146) : pt(he || !s.k1 ? 't' : s.k2 ? 't' : 'h', 146), 300);
+        var v = s.v[k], u = k === 'o' ? q.bo - q.o : q.bt - q.t, he = !K1 && k === 't' && (v === q.zt + 1 || s.v.b != null && s.v.b !== q.t - 1); delete s.v[k]; s.sel = k; if (he) { delete s.v.b; if (s.k1) s.sel = 'b'; } draw(); E.hint(v === Math.abs(u) ? 'hr' : he ? 'hql' : k === 'o' ? 'hqm' : 'hqt'); await E.wt(900); if (E.out()) return;
+        E.te(pt(k === 'o' ? (s.k1 || K1 ? 'o' : 't') : he || !K1 && !s.k1 || s.k2 ? 't' : 'h', 146), 300);
       }
     }
     return {
-      cls: 'h3', css: CSS, ji: true, kara: 2, quick: [['1', '👣 いっしょに', 'go'], ['2', '✏️ ひとりで']], ready: function () { return Promise.resolve(); }, al: { mjh: 'h0', mjg: 'gn', k7: 'hqg' },
+      cls: 'h3', css: CSS, ji: true, kara: 2, quick: [['1', '👣 いっしょに', 'go'], ['2', '✏️ ひとりで']], ready: function (o) { return Promise.race([Promise.all([o.bg, o.mon.idle, o.mon.attack, o.fx('mino_1')].map(function (u) { return new Promise(function (ok) { var i = new Image(); i.onload = i.onerror = ok; i.src = u; }); })), new Promise(function (ok) { setTimeout(ok, 8000); })]); }, al: { mjh: 'h0', mjg: 'gn', k7: 'hqg' },
       one: async function (e) { E = e; box = E.box; if (!E.at && E.sub < 2) return issho(); var ok = await hitori(); if (E.out() || !ok) return ok; if (!E.at) await E.tell('hqz', q.a + ' − ' + q.b + ' ＝ ' + q.z); return !E.out(); }
     };
   }
-  root.Hiku3 = { lesson: lesson, calc: calc, IS: IS, HI: HI };
+  root.Hiku3 = { lesson: lesson, calc: calc, KATA: KATA };
 })(window);

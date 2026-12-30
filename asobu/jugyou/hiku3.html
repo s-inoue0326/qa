@@ -9,36 +9,26 @@
 </head>
 <body>
 <div id="b"></div>
-<div id="s"><p id="m"></p><button id="g"></button><button id="r" class="w">さいしょから やりなおす</button><small style="font-size:13px;font-weight:600;opacity:.85">声：VOICEVOX:九州そら</small></div>
-<!-- 3けたの くり下がりの授業（hiku3.js）の見本。授業 → なかまの木に実 → ねる → 3日後の1問 → 2週間後の1問、を日にちを待たずに見る。記録もコインも付かない。絵の見た目（.kri）は あそぶページの index.html の物を そのまま使う -->
+<div id="s"><p>3けたの くり下がりの 授業の 見本です。1つ 1〜2分</p><button id="g">① 100から かりる（127−54）</button><button id="r">② 2かい かりる（131−57）</button><small style="font-size:13px;font-weight:600;opacity:.85">声：VOICEVOX:九州そら</small></div>
+<!-- 3けたの くり下がりの授業（hiku3.js）の見本。形を選んで、からを2まい割り、木に実がなる所まで。絵の見た目（.kri）は あそぶページの index.html の物を そのまま使う -->
 <script src="../js/kurai.js"></script>
 <script src="shugyou.js?v=6"></script>
-<script src="hodoki.js?v=16"></script>
+<script src="hodoki.js?v=17"></script>
 <script src="hiku3.js?v=1"></script>
 <script>
 (function () {
-  var I = window.SGIMG || function (n) { return '../img/' + n + '.webp'; }, $ = function (i) { return document.getElementById(i); }, st = { at: 0, sub: 0, k: 0 }, ac = null, KEY = 'nk_hiku3', au = new Audio();
-  try { st = JSON.parse(localStorage.getItem(KEY)) || st; } catch (e) {}
-  function keep() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
-  // k：0＝授業、1＝実を見て ねる、2＝3日後の1問、3＝2週間後の1問、4＝おわり
-  var T = [['131−57 のような、2かい かりる ひき算の 授業の 見本です（2分くらい）', '▶ はじめる'], ['木に みが つきました。ねて、つぎの 日に なった ことに します', '🌙 つぎの日へ'], ['3日 たった ことに します', '✏️ 3日ごの 1もん'], ['2しゅうかん たった ことに します', '✏️ 2しゅうかんごの 1もん'], ['見本は ここまでです', '▶ もういちど はじめから']];
-  function show() { $('s').style.display = ''; $('m').textContent = !st.k && st.skip ? '「やめる」は 1回だけ。つぎの ぼうけんで、また あいます。こんどは からが 1まい われるまで、すすめません' : T[st.k][0]; $('g').textContent = T[st.k][1]; $('r').style.display = st.k || st.sub ? '' : 'none'; }
+  var I = window.SGIMG || function (n) { return '../img/' + n + '.webp'; }, $ = function (i) { return document.getElementById(i); }, ac = null, au = new Audio();
   function beep(l) { if (!ac) return; var t = ac.currentTime; l.forEach(function (x) { var o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = x[0]; g.gain.setValueAtTime(.0001, t + x[1]); g.gain.linearRampToValueAtTime(.09, t + x[1] + .01); g.gain.exponentialRampToValueAtTime(.0001, t + x[1] + .16); o.connect(g); g.connect(ac.destination); o.start(t + x[1]); o.stop(t + x[1] + .18); }); }
   var SE = { kami: [[98, 0], [73, .07], [87, .18], [65, .3], [55, .44]], tap: [[520, 0]], put: [[660, 0], [880, .06]], get: [[660, 0], [830, .09], [990, .18]], win: [[523, 0], [659, .1], [784, .2], [1047, .3]], no: [[330, 0], [290, .1]] };
-  function base() { return { box: $('b'), dir: '', v: '?v=16', koe: window.SGKOE, at: st.at, sub: st.sub, must: st.skip && !st.at, les: Hiku3.lesson(), mon: { idle: I('p3_1_idle'), joy: I('p3_1_joy'), attack: I('p3_1_attack') }, ki: I('ki/ki5'), baby: [I('kid/k068_1_idle'), I('kid/k068_2_joy')], bg: I('bg/mori'), kd: 'mi', au: au, fx: function (n) { return I('bannin/' + n); }, sound: function (n) { beep(SE[n] || SE.tap); }, onAt: function (a, s) { st.at = a; st.sub = s; st.skip = 0; keep(); } }; }
-  // moto：前から できる物の数。本番では「おぼえた表」のマスターの数から決める
-  function tree(n, c) { var o = base(); o.stage = n; o.moto = 2; o.cur = c; o.usui = st.us; if (n === 6) { st.us = 1; keep(); } return Hodoki.tree(o); }
   var css = window.KRCSS ? Promise.resolve(window.KRCSS) : fetch('../index.html').then(function (r) { return r.text(); }).then(function (t) { return t.slice(t.indexOf('/* 位の部屋で'), t.indexOf('.cmd.cmd.cmd:has(>.zuf)')); });
   css.then(function (t) { var e = document.createElement('style'); e.textContent = '.kri button{font:inherit;color:#2b2340;background:#fff;border:3px solid #4a3a2a;border-radius:14px;box-shadow:0 4px 0 rgba(0,0,0,.35)}.kri .go{background:#ff8a1f;border-color:#7a3600;color:#fff}' + t; document.head.appendChild(e); });
-  $('g').onclick = async function () {
-    try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {} Shugyou.unlock(au); $('s').style.display = 'none';
-    try { await Shugyou.load(base()); } catch (e) { return show(); }   // 文が届かない時は、記録を変えずに はじめの画面へ
-    if (st.k === 4) { st = { at: 0, sub: 0, k: 0 }; keep(); return show(); }
-    if (st.k === 1) { await tree(2); st.k = 2; keep(); return show(); }
-    if (st.k === 2 && st.at < 2) { await tree(6); }
-    var r = st.at > [0, 0, 1, 2][st.k] ? { clear: true } : await Hodoki.play(base());   /* 木の前で読み直した時は、木から */ window.__r = r; if (r.skip) st.skip = 1; if (r.clear) { await tree([1, 0, 3, 4][st.k]); st.k = [1, 0, 3, 4][st.k]; } else if (st.k) await tree(0, st.k); keep(); show();
-  };
-  $('r').onclick = function () { st = { at: 0, sub: 0, k: 0 }; keep(); show(); }; show();
+  // 見本：形を選んで 何度でも。記録は付かない（localStorage の nk_hiku3 は 点検用）
+  function base(k) { return { box: $('b'), dir: '', v: '?v=17', koe: window.SGKOE, at: 0, sub: 0, les: Hiku3.lesson({ kata: k }), mon: { idle: I('p3_1_idle'), joy: I('p3_1_joy'), attack: I('p3_1_attack') }, ki: I('ki/ki5'), baby: [I('kid/k068_1_idle'), I('kid/k068_2_joy')], bg: I('bg/mori'), kd: 'mi', au: au, fx: function (n) { return I('bannin/' + n); }, sound: function (n) { beep(SE[n] || SE.tap); }, onAt: function (a, s) { localStorage.setItem('nk_hiku3', JSON.stringify({ at: a, sub: s })); } }; }
+  async function go(k) {
+    try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {} Shugyou.unlock(au); $('s').style.display = 'none'; localStorage.removeItem('nk_hiku3');
+    try { await Shugyou.load(base(k)); var r = window.__r = await Hodoki.play(base(k)); if (r.clear) { var o = base(k); o.stage = 1; o.moto = 2; await Hodoki.tree(o); } } catch (e) { console.error(e); } $('s').style.display = '';
+  }
+  $('g').onclick = function () { go(1); }; $('r').onclick = function () { go(2); };
 })();
 </script>
 </body>
