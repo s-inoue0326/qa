@@ -104,8 +104,8 @@
   function dan(n) { return n >= 8 ? 2 : n >= 4 ? 1 : 0; }
   function susumu(n, good) { n = Math.min(n || 0, 8); return good ? Math.min(n + 1, 8) : Math.max(0, n - 2); }   // ヒント無しで合えば1つ進み、まちがえたら2つもどる
   function bun(x, kz, d) {
-    var i = ire(kz), u = kz.tani, sr = i[1] === 'sara', M = kz.mono, ko = u === 'こ' || u === '個', q, z; if (!(d < 2) || kz.kiku !== 'zenbu' || i[1] === 'kumi' || !/^(?:こ|個|本|まい|枚)$/.test(u)) return '';
-    if (!d && ko && !(M && JSON.stringify(x.see || '').indexOf(M) >= 0)) M = 'いちご'; if (!M) return '';   // 考え方の文に物の名前が出てくる時は、名前を替えない
+    var i = ire(kz), u = kz.tani, sr = i[1] === 'sara', M = kz.mono, q, z; if (!(d < 2) || kz.kiku !== 'zenbu' || i[1] === 'kumi' || !M || !shiru(M) || !/^[こ個]$/.test(u) || plain(x.a) !== kz.hitotsu * kz.ikutsu + u) return '';   // 替えるのは、数え方が「こ」で、物の名前が分かり、答えの札の単位も同じ時だけ
+    if (!d && !(JSON.stringify(x.see || '').indexOf(M) >= 0)) M = 'いちご';   // 考え方の文に物の名前が出てくる時は、名前を替えない
     var iru = sr ? 'のっています' : '入《はい》っています', all = M + 'は ぜんぶで 何《なん》' + u + ' ありますか？', k = kz.ikutsu + (sr ? 'まい' : 'つ');
     q = d ? i[2] + 'が ' + k + ' あります。どの ' + i[2] + 'にも ' + M + 'が ' + kz.hitotsu + u + ' ' + iru + '。' + all : '1' + (sr ? 'さら' : i[2]) + 'に ' + M + 'が ' + kz.hitotsu + u + ' ' + iru + '。' + i[2] + 'は ' + k + ' あります。' + all;
     z = of({ q: q, a: x.a }); return z && z.hitotsu === kz.hitotsu && z.ikutsu === kz.ikutsu && z.kiku === 'zenbu' && z.mono === M ? q : '';
