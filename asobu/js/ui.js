@@ -1008,7 +1008,7 @@
   function eggWait() { var n = (s.hero.egg || {}).wait || 0, o = ''; while (n-- > 0) o += '<img src="' + eggTop() + '" alt="">'; return o; }
   function eggNow() {
     var e = C.egg(s), w = eggWait(), n = (s.hero.egg || {}).wait || 0; if (!e && !w && !C.T.eggLeft(s.hero, s.friends)) return '';
-    return '<button class="egh' + (e || w ? '' : ' no') + '" data-egh aria-label="' + (e ? 'たまご。あと' + e.left + '問で生まれる' : 'たまごは ない。あと' + (C.eggSoon(s, today()) || 1) + '問くらいで落ちる') + (n ? '。まっている たまご ' + n + 'こ' : '') + '">' + (e ? '<span class="egm"><img src="' + eggPic(e.type, Math.min(4, e.n)) + '" alt=""><span><span><i class="ega">あと </i><b>' + e.left + '</b>問</span>' + eggDots(e.n) + '</span></span>' : w ? '' : '<span class="egm"><img src="' + eggPic('hi', 0) + '" alt=""><span>あと <b>' + (C.eggSoon(s, today()) || 1) + '</b>問</span></span>') + (w ? '<span class="egw">' + w + '<b>' + n + 'こ</b></span>' : '') + '</button>';
+    return '<button class="egh' + (e || w ? '' : ' no') + '" data-egh aria-label="' + (e ? 'たまご。あと' + e.left + '問で生まれる' : w ? 'あたためる たまごを えらべる' : 'たまごは ない。あと' + (C.eggSoon(s, today()) || 1) + '問くらいで落ちる') + (n ? '。まっている たまご ' + n + 'こ' : '') + '">' + (e ? '<span class="egm"><img src="' + eggPic(e.type, Math.min(4, e.n)) + '" alt=""><span><span><i class="ega">あと </i><b>' + e.left + '</b>問</span>' + eggDots(e.n) + '</span></span>' : w ? '' : '<span class="egm"><img src="' + eggPic('hi', 0) + '" alt=""><span>あと <b>' + (C.eggSoon(s, today()) || 1) + '</b>問</span></span>') + (w ? '<span class="egw">' + w + '<b>' + n + 'こ</b></span>' : '') + '</button>';
   }
   // 洞窟の中の小さい印：あたためている たまごが かえるまで、無ければ 次の たまごが落ちるまでの数。さわると くわしく出る
   function eggCave0() {
