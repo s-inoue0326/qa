@@ -184,8 +184,11 @@
     V.level = function (n) { stage = Math.max(0, Math.min(ST.length - 1, n)); lv = ST[stage][0]; V.half = !!ST[stage][1]; slow = cnt = late = flat = 0; quality(); };
     // 1コマの長さ（ミリ秒）を見て、45コマのうち4割が遅ければ 段を下げる。平均で見ると、1秒40〜50コマの がたつきを見のがすため。段を変えたら true
     // いちばん軽い段でも そろって33ミリ秒なら、端末が30コマに止めている（低電力モードなど）。軽くしても変わらないので、絵をもどして 30コマの段（7）にする
+    // 平均も見る（2回目の直し）：iPad の記録は「9割のコマは速い・1割だけ とても長い・ならすと29コマ」だった。描く頼みを先にためておき、たまると まとめて待たされる形と見ている。遅いコマの数だけでは、これを見のがす
+    var heavy = 0;
     V.pace = function (ms) {
-      slow += Math.min(ms, 250); if (ms > (V.half ? 42 : 24)) late++; if (ms > 30 && ms < 37) flat++; if (++cnt < 45) return false; var a = slow / cnt, l = late, f = flat; slow = cnt = late = flat = 0; if (l < 18 || stage === 6) return false;
+      slow += Math.min(ms, 250); if (ms > (V.half ? 42 : 24)) late++; if (ms > 30 && ms < 37) flat++; if (++cnt < 45) return false; var a = slow / cnt, l = late, f = flat, w = V.half ? 14 : 0; slow = cnt = late = flat = 0;
+      heavy = a > 30 + w ? 2 : a > 24 + w ? heavy + 1 : 0; if (l < 18 && heavy < 2 || stage === 6) return false; heavy = 0;   // 1回の引っかかりでは下げない（2つ続くか、はっきり遅い時だけ）
       V.level(stage === 5 || stage === 7 ? 6 : stage === 4 ? (f > 40 ? 7 : 5) : Math.min(4, stage + (a > 40 ? 2 : 1))); return true;
     };
     V.info = function () { return { tri: tri, calls: calls, level: stage }; };

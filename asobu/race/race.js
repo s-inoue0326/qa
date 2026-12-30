@@ -508,7 +508,7 @@
     var rem = 0, NEAR = 1e-6;
     function even(d) { rem += d; var n = Math.round(rem * 60), s = n / 60; if (n < 1 || n > 6 || Math.abs(rem - s) > 0.004) s = rem; rem -= s; return s; }
     // 走っている間のコマ数。遅い端末では 絵の段を下げ（view.pace）、下げた段は store の _lv に残して 次は はじめからその段で始める（毎回 重い所から始めない）。次の日は1段だけ もどして試す
-    function koma(ms) { if (document.hidden || ms > 1000) return; if (mode === 'ask' && calm > 60) { U.rn++; U.rm += ms; } if (mode !== 'race' && mode !== 'count') return; if (mode === 'race') { var v0 = view.info().level, s0 = U.st[v0] = U.st[v0] || [0, 0]; s0[0]++; s0[1] += ms; U.fr++; U.ms += ms; if (ms > (view.half ? 42 : 24)) U.slow++; U.h[ms < 20 ? 0 : ms < 29 ? 1 : ms < 38 ? 2 : ms < 55 ? 3 : 4]++; } if (view.pace(ms)) try { store.set('_lv', { d: day(), v: view.info().level }); } catch (e) {} }
+    function koma(ms) { if (document.hidden || ms > 1000) return; if (mode === 'ask' && calm > 60) { U.rn++; U.rm += ms; } if (mode !== 'race' && mode !== 'count') return; if (mode === 'race') { var v0 = view.info().level, s0 = U.st[v0] = U.st[v0] || [0, 0]; s0[0]++; s0[1] += ms; U.fr++; U.ms += ms; if (ms > (view.half ? 42 : 24)) U.slow++; U.h[ms < 20 ? 0 : ms < 29 ? 1 : ms < 38 ? 2 : ms < 55 ? 3 : ms < 100 ? 4 : 5]++; if (ms > U.top) U.top = ms; } if (view.pace(ms)) try { store.set('_lv', { d: day(), v: view.info().level }); } catch (e) {} }
     function lvGet() { var o = null; try { o = store.get('_lv'); } catch (e) {} return !o || !(+o.v > 0) ? 0 : o.d === day() ? +o.v : Math.min(4, +o.v - 1); }
     // 問題を解いている間は、後ろの絵が動き終わったら描くのを休む（12-30。5〜10分 考えている間も描き続け、端末が熱くなって、その後のレースが遅くなる見立て）。選ぶ画面と結果は、1コマおきに描く
     var calm = 0, calmG = null, odd = 0;
@@ -519,11 +519,11 @@
     // ---- どこで何秒いたか・何問答えたか（呼ぶ側の記録に残す。画面には出さない）----
     // run＝走っている、ask＝問題の画面、etc＝選ぶ画面・一時停止・結果。区切り（やめた・走り直した・画面を閉じた など）ごとに opt.onRun へ渡して、0から数え直す
     // since＝前に問題を解いてから走った秒。「最初から」だけで、問題なしのまま何度も走れないように使う
-    function U0() { return { run: 0, ask: 0, etc: 0, ans: 0, fr: 0, ms: 0, slow: 0, js: 0, rn: 0, rm: 0, st: {}, h: [0, 0, 0, 0, 0] }; }   // fr・ms・slow＝走っている間のコマの数・長さの合計・遅いコマの数
+    function U0() { return { run: 0, ask: 0, etc: 0, ans: 0, fr: 0, ms: 0, slow: 0, js: 0, rn: 0, rm: 0, st: {}, h: [0, 0, 0, 0, 0, 0], top: 0 }; }   // fr・ms・slow＝走っている間のコマの数・長さの合計・遅いコマの数
     var U = U0(), since = 0, SAI = 60;
     function spend(dt) { if (document.hidden) return; var on = mode === 'race' || mode === 'count' || pt && pt.on && pt.drill(); U[on ? 'run' : mode === 'ask' || mode === 'link' ? 'ask' : 'etc'] += dt; if (on && mode !== 'ask') since += dt; }
-    // 遅い時に、どこが遅いかを後で分けるための数。計＝こちらの計算（1コマの平均ミリ秒）、休＝問題の間、何も描いていない時の1コマ（33なら 端末が30コマに止めている）、分＝1コマが 20・29・38・55ミリ秒までと、それより長いコマの割合、別＝段ごとの1コマの平均
-    function more(u) { var n = u.fr, M = Math.round; if (n < 30) return ''; return '計' + (u.js / n).toFixed(1) + (u.rn > 20 ? ' 休' + M(u.rm / u.rn) : '') + ' 分' + u.h.map(function (x) { return M(x * 100 / n); }).join('-') + ' 別' + Object.keys(u.st).map(function (k) { return k + ':' + M(u.st[k][1] / u.st[k][0]); }).join(','); }
+    // 遅い時に、どこが遅いかを後で分けるための数。計＝こちらの計算（1コマの平均ミリ秒）、休＝問題の間、何も描いていない時の1コマ（33なら 端末が30コマに止めている）、分＝1コマが 20・29・38・55・100ミリ秒までと、それより長いコマの割合、長＝いちばん長いコマ、別＝段ごとの1コマの平均
+    function more(u) { var n = u.fr, M = Math.round; if (n < 30) return ''; return '計' + (u.js / n).toFixed(1) + (u.rn > 20 ? ' 休' + M(u.rm / u.rn) : '') + ' 分' + u.h.map(function (x) { return M(x * 100 / n); }).join('-') + ' 長' + M(u.top) + ' 別' + Object.keys(u.st).map(function (k) { return k + ':' + M(u.st[k][1] / u.st[k][0]); }).join(','); }
     function kiroku(why) { var u = U; if (u.run + u.ask + u.etc < 3 && !u.ans) return; U = U0(); if (opt.onRun) try { opt.onRun({ why: why, course: S.course, form: cup ? 'cup' : vs && vs.on ? pre || 'vs' : pt && pt.on ? 'party' : 'solo', run: Math.round(u.run), ask: Math.round(u.ask), etc: Math.round(u.etc), ans: u.ans, fps: u.ms > 2000 ? Math.round(u.fr * 1000 / u.ms) : 0, slow: u.fr ? Math.round(u.slow * 100 / u.fr) : 0, lv: view && view.ok ? view.info().level : 0, more: more(u) }); } catch (e) {} }
     // 走り終わらずに やめた・走り直した時も、答えた分のごほうびは わたす（カップ戦は cupEnd）。問題の途中で もどった分は store に残っているので、わたさない
     function settle() { var l = log, K = pt && pt.on ? null : kept('_to'); if (cup || K) return; log = []; if (paid || !l.some(function (x) { return x.ok && !x.again && !x.w; })) return; var r = tally({ rank: 0, time: 0, finished: false, stars: 0, order: [], who: [] }, l); if (opt.onResult) try { opt.onResult(r); } catch (e) {} }
