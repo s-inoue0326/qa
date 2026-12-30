@@ -11,11 +11,11 @@
   function group(n, f) { return '<span class="tf" style="--n:5">' + rep(n, f) + '</span>'; }
   var PIC = {
     frame: function (v) {                          // 10のわく。青・オレンジ・とった分（点線）・空き
-      var a = v.n[0], b = v.n[1] || 0, o;
-      if (v.cut) o = group(a, function (i) { return cell(i >= a - v.cut ? 'x' : ''); }) + (b ? group(b, function () { return cell(''); }) : '');
-      else if (a + b <= 10) o = group(10, function (i) { return cell(i < a ? '' : i < a + b ? 'b' : 'e'); });
-      else o = group(10, function (i) { return cell(i < a ? '' : 'e'); }) + group(b, function () { return cell('b'); });
-      return '<div class="dt hdt">' + o + '</div>';
+      var a = v.n[0], b = v.n[1] || 0, o, ce = v.e ? function (c) { return '<i class="' + c + '">' + (c === 'e' ? '' : eimg(v.e[c === 'b' ? 1 : 0], '')) + '</i>'; } : cell;
+      if (v.cut) o = group(a, function (i) { return ce(i >= a - v.cut ? 'x' : ''); }) + (b ? group(b, function () { return ce(''); }) : '');
+      else if (a + b <= 10) o = group(10, function (i) { return ce(i < a ? '' : i < a + b ? 'b' : 'e'); });
+      else o = group(10, function (i) { return ce(i < a ? '' : 'e'); }) + group(b, function () { return ce('b'); });
+      return '<div class="dt hdt' + (v.e ? ' mof' + (v.sw ? ' sw' : '') : '') + '">' + o + '</div>';
     },
     rods: function (v) {
       if (v.b) {                                   // ひき算：とる分を点線にする。つぶが足りなければ、棒を1本 つぶ10個にしておく
