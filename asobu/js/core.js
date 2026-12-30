@@ -296,6 +296,9 @@
     // 敵が落とす たまご：戦いの中で、1回目に合った数 g、早い正解 f、早い まちがい h を相手の記録 B.eg に数える（5さいの問題は早さを見ないので、まちがいは全部 h）。h が g より多い戦いと、1問も合っていない戦いは、数に入れない。早い正解は、早い まちがいが1つもなく、前の戦いからたまってもいない時（C.rush が0）だけ合った数に入れる（計算が速い子が損をしない）
     C.eggMark = function (B, r) { if (!B || r.quit) return; var e = B.eg = B.eg || { g: 0, f: 0, h: 0 }; if (!r.right) { if (r.hasty || r.small) e.h++; } else if (!r.eased && !r.hint) e[r.early ? 'f' : 'g']++; };
     C.eggSoon = function (s, day) { var D = R.egg.drop, e = s.hero.egg || {}; return e.dd === day && e.dn >= D.day || (e.wait || 0) >= D.hold || (e.wait || 0) >= R.egg.hold || C.T.eggLeft(s.hero, s.friends) <= 0 ? 0 : D.cap - Math.min(D.cap - 1, e.dw || 0); };   // あと何回 勝てば必ず落ちるか。今日はもう落ちない・まっている たまごが多い時は 0
+    // 洞窟は敵1体が1問で倒れるので、体の数でなく 解いた問題の数でそろえる（本人 12-30）：egg.drop.cave 問（外の敵1体分）たまった後、次に敵を倒した時に1回。s.cq＝{ n:たまった問題, eg:eggMark }。洞窟を出ても続きから
+    C.caveMark = function (s, r) { if (r.quit) return; var q = s.cq = s.cq || { n: 0 }; C.eggMark(q, r); if (r.right || !r.hasty) q.n++; };
+    C.caveEgg = function (s, id, day) { var q = s.cq, N = R.egg.drop.cave; if (!q || q.n < N) return false; s.cq = { n: Math.min(N - 1, q.n - N) }; return C.eggDrop(s, q, id, day); };
     C.eggDrop = function (s, B, id, day) {                                  // 勝った時に1回。落としたら true（知らせは s.news にも入る）
       var e = B && B.eg; if (!e || !(e.g || (!e.h && e.f && !C.rush(s))) || e.h > e.g || C.isBoss(id) || W.kind(id) === 'legend') return false; if (!T.eggDrop(s.hero, s.friends, day, G.rng(nextSeed(s))())) return false; news(s, 'egg', 'drop'); return true;
     };
