@@ -129,9 +129,10 @@
   // ---- 取り込みページで作った分。mine＝{ v: 1, packs, sent: { 番号: 1 } }（sent＝ドライブに送ってある、またはそこから来た） ----
   function rd(k) { return db('readonly', function (s) { return s.get(k); }); }
   function wr(k, v) { return db('readwrite', function (s) { return s.put(v, k); }); }
-  function own() { return rd('mine').then(function (o) { o = o && o.v === 1 ? o : { v: 1, packs: [], sent: {} }; M = clean(o) || []; mix(); return o; }); }
+  var REV = '';                                    // 前に確かめた物と同じなら、確かめ直さない（20秒ごとに来るので、紙が何百枚もあると古い iPad で引っかかる）
+  function own() { return rd('mine').then(function (o) { o = o && o.v === 1 ? o : { v: 1, packs: [], sent: {} }; var r = o.rev ? o.rev + o.packs.length : ''; if (r && r === REV) return o; REV = r; M = clean(o) || []; mix(); return o; }); }
   function put(f) {                                // 読んで→変えて→書く、を1つの取引でする（2つの画面が同時に書いても消えない）
-    var out; return db('readwrite', function (s) { var q = s.get('mine'); q.onsuccess = function () { var o = q.result && q.result.v === 1 ? q.result : { v: 1, packs: [], sent: {} }, d = new Date(Date.now() - KEEP * 864e5).toISOString().slice(0, 10); f(o); o.packs = o.packs.filter(function (p) { return HON.test(p.d) ? Date.parse(hon(p).d) > Date.now() - 300 * 864e5 : p.d >= d; }); s.put(o, 'mine'); out = o; }; return q; }).then(function () { M = clean(out) || []; mix(); return out; });
+    var out; return db('readwrite', function (s) { var q = s.get('mine'); q.onsuccess = function () { var o = q.result && q.result.v === 1 ? q.result : { v: 1, packs: [], sent: {} }, d = new Date(Date.now() - KEEP * 864e5).toISOString().slice(0, 10); f(o); o.packs = o.packs.filter(function (p) { return HON.test(p.d) ? Date.parse(hon(p).d) > Date.now() - 300 * 864e5 : p.d >= d; }); o.rev = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); s.put(o, 'mine'); out = o; }; return q; }).then(function () { REV = out.rev + out.packs.length; M = clean(out) || []; mix(); return out; });
   }
   function add(l, sent) { return put(function (o) { [].concat(l).forEach(function (p) { if (!o.packs.some(function (x) { return x.id === p.id; })) o.packs.push(p); if (sent) o.sent[p.id] = 1; }); }); }
   // 知っている本。表紙を撮った物（books）と、届いたまとまりに付いている物。新しく使った順
