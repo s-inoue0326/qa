@@ -119,7 +119,7 @@ var c = i, me = T, k;   // 声の順番（T）が変わったら、次の数を�
         function dasuE() { if (R.e) return; R.e = 1; iro('h'); iro('n'); }
         D.onclick = function (e) {
           var b = e.target.closest('button'), x; if (!b) return; if (b.dataset.i) { hand(bx, ids); cur = +b.dataset.i; S('tap'); return put(); } if (!(x = b.dataset.n)) return; hand(bx, ids);
-          if (x === 'けす') { S('tap'); if (!v[cur] && cur) cur--; v[cur] = v[cur].slice(0, -1); return put(); }
+          if (x === 'けす') { S('tap'); if (cur === 2) R.nokori = 0; if (!v[cur] && cur) cur--; v[cur] = v[cur].slice(0, -1); return put(); }
           if (x !== 'OK') { S('put'); if (cur < 2) { v[cur] = x; cur = v[cur + 1] && cur < 1 ? cur + 1 : v[1] ? 2 : cur + 1; } else if (R.nokori) { R.nokori = 0; v[2] = x; } else if (v[2].length < 2) v[2] += x; return put(); }
           if (Date.now() - t0 < 400 / SP) return; t0 = Date.now(); if (v.indexOf('') >= 0) { cur = v.indexOf(''); put(); return say('aite'); }
           var a = +v[0], n = +v[1], z = +v[2], h = P0.h, m = P0.n; if (a === h && n === m && z === h * m) { S('get'); D.innerHTML = ''; D.classList.remove('pd'); return out(); }
@@ -128,7 +128,7 @@ var c = i, me = T, k;   // 声の順番（T）が変わったら、次の数を�
             v[2] = ''; cur = 2; put(); km++; return say(z === h + m ? 'tasu_' + P0.k : 'kazu').then(function () { return kazu(km); });
           }
           fm++; if (a === m && n === h) R.rev = 1; v = ['', '', R.rev && a === m && n === h && z === h * m ? v[2] : '']; R.nokori = !!v[2]; cur = 0; put();   /* 数を逆に入れただけで ぜんぶの数が合っている時は、その数を残す */
-          if (fm > 1) { dasuE(); return say('ede', 'qh_' + P0.k); }
+          if (fm > 1) { dasuE(); return v[2] ? say('zen', 'qh_' + P0.k) : say('ede', 'qh_' + P0.k); }
           if (a === m && n === h) { hk('n'); iro('n'); return v[2] ? say('zen', 'cn_' + P0.k) : say('cn_' + P0.k); }   // 先に書いてある数を 先に入れた時：その数が何の数かを言う
           hk('h'); hk('n'); say.apply(null, ['mou'].concat(yomu()));
         }; put(); naraberu(); miru(cur); say.apply(null, (pre || []).concat(ids)); hand(bx, ids);
