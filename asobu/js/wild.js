@@ -10,7 +10,7 @@
     var rareOf = function (c) { return D.rare.list[c]; }, sp = function (id) { return D.special.list.filter(function (x) { return x.id === id; })[0]; }, lg = function (id) { return D.legend.list.filter(function (x) { return x.id === id; })[0]; };
     W.kind = function (id) { return lg(id) ? 'legend' : D.rare.list.indexOf(id) >= 0 ? 'rare' : sp(id) ? 'special' : ''; };
     W.homeOf = function (id) { var c; for (c = 1; c <= 10; c++) if ((D.home[c] || []).indexOf(id) >= 0 || (D.build[c] || []).indexOf(id) >= 0) return c - 1; c = D.rare.list.indexOf(id); return c >= 0 ? c : lg(id) ? Math.min(9, lg(id).won) : -1; };   // 住んでいる章 0〜9。-1＝決まった章が無い
-    W.stage = function (c, id) { return kid(id) ? D.stage[c] : 0; };                             // 敵として出るときの姿 1〜3。0＝姿が1つの子
+    W.stage = function (c, id) { return !kid(id) ? 0 : mon(id).tier === 'z' ? D.stage[c] : Math.max(D.big1, D.stage[c]); };                             // 敵として出るときの姿 1〜3。0＝姿が1つの子。1〜3章でも、四角の姿で出るのは体格 z（ちび）だけで、ほかは big1（2段目）から（本人 2026-12-30 カード「3の形にする」。全員が四角で、似た子ばかりに見えたため）
     // 章 c・章の中の進み i（0〜3）で出る ふつうの子。弱い順の前から from の割合まで（少なくとも min 体）
     W.locals = function (c, i) {
       var l = (D.home[c + 1] || []).filter(W.ready), k; for (k = c - 1; k >= 0 && l.length < D.min; k--) l = (D.home[k + 1] || []).filter(W.ready).slice(l.length - D.min).concat(l);   // 絵が まだ少ない章は、前の章の強い子で うめる
