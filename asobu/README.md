@@ -1527,7 +1527,7 @@
 - 右に先生（柔道着の てんぐ、`img/sen_*`）、左に生徒（`img/ko_*`、`me: {idle, talk, joy}` で差し替え）。いつも向かい合う。絵は左右反転しない（道着が左前になるため）。声の間は口が動く。
 - 部品：`Dojo.play({dan, mode, at, me, sound, save, done, best})`、`Dojo.home({st, half, obi, open})`。読みと文は `kuku.json`。
 - 点検：`test/dojo.js`（通し）、声は `test/dojo_koe.py`、1枚版は `test/dojo_1mai.py`。
-- 絵（`dojo/img/`）は仮。声は「VOICEVOX:九州そら」、画面の表示を消さない。
+- 絵（`dojo/img/`）は Astra3 の本番の絵（kuku1、2026-12-30）。元の絵と、入れ直す道具 `kumi_kuku.py` は project-files の ゲーム/かけ算道場/本番の絵/。ろうそくは3枚を同じ切り方で重ねるだけ。生徒の絵は `me` が無い時の仮。声は「VOICEVOX:九州そら」、画面の表示を消さない。
 
 ## 使われていない機能を教える（js/tsukau.js）
 - 使える場面で1つだけ、ボタンを光らせて指・仲間のふきだし・声で出す。やってみたら「できた」で終わり。できた子には二度と出さない。
