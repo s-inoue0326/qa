@@ -1,7 +1,7 @@
 // 画面。ルールの計算は engine.js / core.js、絵の場所は data/art.json、話は data/town.json。ここには数字を書かない。
 (function () {
   'use strict';
-  var app = document.getElementById('app'), R, A, ART, DEX, KAN, WORDS, ALLK, KW, ALLW, C, s, T = Clock, V = '?v=180', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false, NM = [], OWN = '';   // NM＝名前の一覧、OWN＝この端末を使う子の記録（namae.js の own）
+  var app = document.getElementById('app'), R, A, ART, DEX, KAN, WORDS, ALLK, KW, ALLW, C, s, T = Clock, V = '?v=181', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false, NM = [], OWN = '';   // NM＝名前の一覧、OWN＝この端末を使う子の記録（namae.js の own）
   // 夜の終わり（yoru.js）。古い index.html のままで読まれていない時は、何もしない代わりを使う
   var Yoru = window.Yoru || { on: function () { return false; }, late: function () { return false; }, turn: function () { return null; }, start: function () {}, adult: function () {} };
   function el(html) { var d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
@@ -303,7 +303,7 @@
       C.osusume(s, 'g' + kg, !!kid.c, Chiisai); s.friend = A.starters[0].id; s.friends = [s.friend]; s.seen.fast = 1; log('start', 0); apply(); gradeSet(); await dressUp(); await save(); if (me === scene) homework();
     });
   }
-  // 前の版（?v=180 まで）で作って、届け忘れた問題（draft）。ここから食べられるようにする
+  // 前の版（?v=181 まで）で作って、届け忘れた問題（draft）。ここから食べられるようにする
   function late() { var here = '.title:not(.nmt) .gos', g = $(here); if (g && !$('#lt')) Pack.get('draft').then(function (d) { if (!d || !d.q || !d.q.length || g !== $(here) || $('#lt')) return; var b = el('<button id="lt">作った問題が 残っています<small>押すと、食べて始まる（' + d.q.length + '問）</small></button>'); b.addEventListener('click', async function () { b.disabled = true; var D = today(), id = 't' + D.slice(2).replace(/-/g, '') + ('00000' + Math.floor(Math.random() * 16777216).toString(16)).slice(-6); await Pack.add({ id: id, d: D, g: d.g, t: QuizKyouka.plain(d.t || '').slice(0, 24) || '宿題', q: d.q }); await Pack.put('draft', null); EAT = id; feed(); }); g.insertBefore(b, g.firstChild); }).catch(function () {}); }
   // 宿題を撮るページへ。だれの宿題か（記録の番号）を渡す。学校の学年は、紙の判定に使うので、まだなら先に聞く
   async function toToru() {
@@ -1857,10 +1857,17 @@
         if (cmd.classList.contains('yom')) { cmd.classList.remove('yom'); rdy = false; }   // 「わかった！」の前にヒントを見てもどった時・「よける」の後の次の問題：箱を描き直すので、ボタンも出し直す
         T.speed(1); one = T.active; cmd.innerHTML = '<div class="hd"><span class="grow">' + (r.right ? o.head : 'もう一度！') + '</span>' + (H ? H.zu ? '<button data-i class="kzbt"><img src="img/kakezu/blk.webp" alt="">' + KY('絵《え》で ヒント') + '</button>' : '<button data-i>ヒント</button>' : '') + (KZ ? '<button data-kz class="kzbt"><img src="img/kakezu/blk.webp" alt="">' + KY('絵《え》で ヒント') + '</button>' : '') + (x.say && window.speechSynthesis ? '<button data-v>英語を聞く</button>' : '') + zb() + (o.flow && r.right && !r.help && !x.kz ? '<div class="flw"><span class="y"><i>○</i><b>' + o.flow[0] + '</b></span><span class="n"><i>×</i><b>' + o.flow[1] + '</b></span></div>' : '') + '</div><div class="qz' + (QuizKyouka.plain(x.q).length > 16 ? ' lg' : '') + '">' + (KZ && r.ezu ? Kakezu.color(x.q, KZ, KY) : H && H.iro && r.ezu ? Zu.color(x.q, H, KY) : KY(x.q)) + '</div>' + (note === TSUZU ? '<div class="urg" role="status">' + KY(note) + '</div>' : note ? '<div class="qn' + (r.right ? r.help || x.kz ? ' hlp' : ' sim' : '') + (KZ && (!r.right || x.kz) ? ' kzno' : '') + '"><span>' + KY(note) + '</span></div>' : '') + (KZ && !r.right && !r.kzd ? '<button class="kzin" data-kz>' + Kakezu.html(KZ, { max: 58 }) + '<b>' + KY('絵《え》を 指《ゆび》で 動《うご》かす') + '</b></button>' : '') + (FM ? keys() : KK ? KK.t === 'ji' ? '<button class="go rdq" data-wr>指で書く</button>' : kana() : HID ? '<button class="go rdq" data-h>答えを選ぶ</button>' : '') + '<div class="g4 g3' + (l.length === 2 ? ' two' : '') + (FM || KK || HID ? ' gone' : '') + (l.some(function (c) { return QuizKyouka.plain(c).length > 4; }) ? ' sm' : l.some(function (c) { c = QuizKyouka.plain(c); return c.length > 2 && !/^[\d.\/]+$/.test(c); }) ? ' md' : '') + (l.some(function (c) { return QuizKyouka.plain(c).length > 9; }) ? ' xs' : '') + '">' + l.map(function (c) { return '<button data-q="' + esc(c) + '"><span>' + KY(c) + '</span></button>'; }).join('') + '</div>';   // span＝送りがな（走る）が、漢字と別の行に割れないように
         if (FM) keysOn(); else if (KK && KK.t === 'yomi') kanaOn(); on('[data-wr]', function (b) { if (!cmd.classList.contains('hold')) { Sound.play('tap'); wr1(b); } }, cmd); on('[data-h]', function (b) { HID = false; b.remove(); $('.g4', cmd).classList.remove('gone'); }, cmd);
-        if (KZ || H && H.zu) yobu(); zOn(); on('[data-i]', function () { hint(false).then(function () { if (cmd.isConnected) put(l); }); }, cmd); on('[data-kz]', function () { Sound.play('tap'); ezu().then(function () { if (r.kzd && !r.right) note = KZD(); if (cmd.isConnected) put(l); }); }, cmd); on('[data-v]', function () { try { speechSynthesis.cancel(); var w = new SpeechSynthesisUtterance(x.say); w.lang = 'en-US'; w.rate = 0.85; speechSynthesis.speak(w); } catch (e) {} }, cmd);
+        requestAnimationFrame(yoke); if (KZ || H && H.zu) yobu(); zOn(); on('[data-i]', function () { hint(false).then(function () { if (cmd.isConnected) put(l); }); }, cmd); on('[data-kz]', function () { Sound.play('tap'); ezu().then(function () { if (r.kzd && !r.right) note = KZD(); if (cmd.isConnected) put(l); }); }, cmd); on('[data-v]', function () { try { speechSynthesis.cancel(); var w = new SpeechSynthesisUtterance(x.say); w.lang = 'en-US'; w.rate = 0.85; speechSynthesis.speak(w); } catch (e) {} }, cmd);
         on('[data-q]', function (b) { answer(b.dataset.q, b); }, cmd); hold(); fuse(); if (KK && KK.t === 'ji' && !wrt) { wrt = true; wr1($('[data-wr]', cmd)); }
       }
       function rk() { return (o.sub || 'ma') + '|' + x.k; }
+      // 横向きでは、一言（.qn）が上の段に重ねて置かれる。右のボタン（ヒント・教えた・声）の数はその時で変わるので、測って手前で止める。入りきらなければ字を小さく
+      function yoke() {
+        var q = $('.qn', cmd), L = Infinity; if (!q || !cmd.isConnected) return; q.style.right = q.style.fontSize = ''; if (getComputedStyle(q).position !== 'absolute') return;
+        $$('.hd button', cmd).forEach(function (b) { var w = b.getBoundingClientRect(); if (w.width) L = Math.min(L, w.left); }); if (L < Infinity) q.style.right = Math.max(0, Math.round(cmd.getBoundingClientRect().right - L + 10)) + 'px';
+        for (var f = parseFloat(getComputedStyle(q).fontSize), h = $('span', q) || q; f > 12 && (q.scrollWidth > q.clientWidth + 1 || h.getBoundingClientRect().height > q.clientHeight + 1); ) q.style.fontSize = --f + 'px';
+      }
+      if (window.ResizeObserver) new ResizeObserver(function () { yoke(); }).observe(cmd);
       // はじめは問題だけ。「わかった！」を押すと答えの札が出る（C.readWait）。1問に1回だけ
       function fuse() {
         if (rdy || o.test || FM || KK || HID || !r.right || cmd.classList.contains('hold')) return; rdy = true;
