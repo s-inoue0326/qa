@@ -3,13 +3,15 @@
 //  ・指はいつでも使ってよい。まちがい・ヒントは1つ前の見え方へもどるだけ。へる物も時間せいげんも無い
 //  ・答えは先に言わない。助けの後も自分で入れる。答えた後だけ「8と 2で 10。だから 10−8＝2」とつなぐ
 //  ・1日10問まで（はじめの「8と いくつで 10？」も入れて）。数だけの5問が1人でできたら その日は合格、別の日にもう1回で 次の かいだん
+//  ・合格2回の後は、3日後と2週間後に「数だけ」を3問（mode:'check'）
 //  ・箱は木の色で、いつも「10」の札（青い箱は かけ算の「1つ分」）。名前は全部 juj- で始める（ゲームのCSSとぶつからないように）
-// Ju.play({ box, dir, v, at（途中の形）, me, sound(名前), save(途中の形|null), kotae(1問の記録) }) → { clear, solo, help, log, stop }
-// Ju.tasuke({ …, a:132, b:58 }) → 筆算の一の位（12−8）で止まった時の小さい部品。{ ok, log, stop }
-// Ju.home({ …, kai:合格した日の数 }) → 'ju' | 'ta' | 0。Ju.close()＝急に閉じる時の後始末、Ju.pause()＝声だけ止める
+// Ju.play({ box, dir, v, mode（'all'｜'check'）, at（途中の形）, max（きょう あと何問）, kai（前に合格した日の数）, me, sound(名前), save(途中の形)＝1問終わるごと, kotae(1回答えるごとの記録), out(f)＝外から終わる時の「ここまで」を返す関数 }) → { clear, solo, help, log, stop }
+// Ju.tasuke({ …, a, b }) → 筆算の一の位（くり下がり）で止まった時の小さい部品。{ ok, log, stop }。使えるのは Ju.can(a, b) の時だけ
+// Ju.home({ …, kai, kyou（きょうの分は終わり）, due（確かめの日）, ta:[a, b]（前に止まった式）}) → 'ju' | 'ch' | 'ta' | 0
+// Ju.open()＝入る時に1回、Ju.close()＝急に閉じる時の後始末、Ju.pause(理由の名前, 止めるか)＝声・手助けの待ちを止める（全部の理由がはずれたら動く）。形は dojo.js と同じ
 (function (root) {
   'use strict';
-  var C = { MAX: 10, WAIT: 15000, AUTO: 45000, KAZU: 5 };
+  var C = { MAX: 10, WAIT: 15000, AUTO: 45000, KAZU: 5, CHECK: 3 };
   // その日の問題。lv＝見え方（1さわる 2見る 3ふた 4数だけ、0＝「8と いくつで 10」）。となりに同じ数・同じ答えを置かない
   C.list = function (at, rnd) {
     rnd = rnd || Math.random; var mix = function (a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
@@ -18,6 +20,10 @@
     if (at && at.lv === 3) return [[8, 0], [8, 3], [6, 3]].concat(k.map(function (n) { return [n, 4]; }));
     var m = mix([9, 6]); return [[8, 0], [8, 1], [7, 1], [m[0], 2], [m[1], 3]].concat(k.map(function (n) { return [n, 4]; }));
   };
+  // 筆算の助けが使える式か：一の位だけくり下がり、十の位から10をもらえる（十の位が0の 102−58 などは、百の位からもらうので使わない）
+  C.can = function (a, b) { return a > 10 && a < 1000 && b > 0 && b < a && a % 10 < b % 10 && Math.floor(a / 10) % 10 > 0; };
+  // 助けの文。声（koe_ju/ の a・b・c・e ＋ 数字）と同じ言葉
+  C.bun = { a: function (x, y) { return '一のくらいで とまったね。' + x + 'から ' + y + 'は ひけないね。'; }, b: function (x) { return '十のくらいから 10を もらうよ。' + (x ? '10と ' + x + 'で ' + (10 + x) + '。' : ''); }, c: function (x, y) { return 'はこに のこった ' + (10 - y) + 'と、ばらの ' + x + 'を たすと、いくつ？'; }, e: function (x, y) { return '<i>' + (10 + x) + ' − ' + y + ' ＝ ' + (10 + x - y) + '</i>。一のくらいに ' + (10 + x - y) + 'を 書くよ。'; } };
   if (typeof module !== 'undefined') { module.exports = C; return; }
 
   var P = '.juj ', CSS = '.juj{position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden;background:#c98d52 center 62%/cover;color:#2b2340;font-weight:700;touch-action:manipulation;-webkit-user-select:none;user-select:none}.juj *{box-sizing:border-box}.juj button{font:inherit;color:inherit;cursor:pointer;margin:0;padding:0;min-width:0;min-height:0;border:0;background:none;box-shadow:none;text-shadow:none;opacity:1}.eb .juj .juj-tp{padding-left:calc(76px + env(safe-area-inset-left))}'
@@ -28,13 +34,15 @@
     + '.juj .juj-hr{flex:none;width:min(100%,640px);min-height:46px;display:flex;align-items:center;gap:8px}.juj .juj-hn{flex:1;min-width:0;font-size:clamp(17px,2.8vmin,25px);line-height:1.35;color:#a03a08;text-align:center;word-break:keep-all}.juj .juj-h{flex:none;min-height:46px;padding:2px 12px;border:3px solid #1f5fae;border-radius:12px;background:#e9f2ff;color:#174a8a;font-size:17px;white-space:nowrap}.juj .juj-h.juj-lit{animation:jujh .8s ease-in-out infinite alternate}@keyframes jujh{to{box-shadow:0 0 0 7px rgba(255,216,77,.9)}}.juj .juj-ct{flex:1;min-height:0;width:min(100%,640px);display:flex;align-items:center;justify-content:center;gap:10px}.juj .juj-go{min-height:68px;padding:8px 28px;border:3px solid #7a3600;border-radius:16px;background:#ff8a1f;color:#fff;font-size:clamp(20px,3.3vmin,29px);box-shadow:0 5px 0 rgba(0,0,0,.4)}.juj .juj-su{min-height:60px;padding:6px 22px;border:3px solid #4a3320;border-radius:16px;background:#fffdf6;font-size:clamp(18px,2.8vmin,24px)}'
     + '.juj .juj-kp{flex:1;align-self:stretch;display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.juj .juj-kp button{border:3px solid #4a3320;border-radius:14px;background:#fff;box-shadow:0 4px 0 #b79b74;min-height:48px;font-size:clamp(23px,4vmin,36px);white-space:nowrap}.juj .juj-kp .juj-bs{font-size:clamp(15px,2.6vmin,22px)}.juj .juj-kp .juj-k{background:#ff8a1f;border-color:#7a3600;color:#fff;font-size:clamp(16px,2.6vmin,24px)}.juj .juj-kp .juj-k:disabled{background:#f0dfc8;border-color:#a58a68;color:#6a5a45;box-shadow:none}.juj button:active:not(:disabled){transform:translateY(3px)}'
     + '.juj .juj-pn{position:absolute;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;background:rgba(43,28,12,.8);text-align:center}.juj .juj-cd{width:min(100%,560px);background:#fffdf6;border:5px solid #4a3320;border-radius:22px;padding:18px 16px;font-size:clamp(20px,3.3vmin,29px);line-height:1.5;word-break:keep-all}.juj .juj-cd h2{margin:0 0 6px;font-size:1.3em;line-height:1.3;color:#c25400}.juj .juj-cd img{display:block;width:min(60%,260px);margin:0 auto 10px}.juj .juj-cd .juj-bt{margin-top:14px}.juj .juj-bt{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}'
-    + '.juj .juj-hm{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:0 12px 16px}.juj .juj-hm h1{margin:0;color:#fff;background:#4a3320;border-radius:14px;padding:4px 20px;font-size:clamp(23px,4vmin,36px)}.juj .juj-kd{width:min(100%,680px);display:flex;flex-direction:column;gap:7px}.juj .juj-kd div{display:flex;align-items:center;gap:10px;background:rgba(255,253,246,.95);border:4px solid #a58a68;border-radius:14px;padding:5px 12px;font-size:clamp(17px,2.9vmin,26px);line-height:1.3;min-height:52px;color:#6a5a45}.juj .juj-kd div>b{flex:none;width:1.7em;height:1.7em;line-height:1.7em;border-radius:50%;background:#a58a68;color:#fff;text-align:center}.juj .juj-kd span{flex:1;min-width:0;white-space:nowrap}.juj .juj-kd small{flex:none;font-size:.78em;white-space:nowrap}.juj .juj-kd .juj-ok{background:#e4f5dc;border-color:#4d9a3a;color:#2d6420}.juj .juj-kd .juj-ok>b{background:#4d9a3a}.juj .juj-kd .juj-on{border-color:#d9480f;color:#2b2340;background:#fff1c9;box-shadow:0 0 0 5px rgba(255,225,77,.85);min-height:70px;font-size:clamp(21px,3.6vmin,32px)}.juj .juj-kd .juj-on>b{background:#d9480f}.juj .juj-cr{position:absolute;right:8px;bottom:2px;font-size:10px;font-weight:400;color:#6a5a45;z-index:4}.juj .juj-hm+.juj-cr{color:#fff;text-shadow:0 0 3px #000}'
+    + '.juj .juj-hm{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:0 12px 16px}.juj .juj-hm h1{margin:0;color:#fff;background:#4a3320;border-radius:14px;padding:4px 20px;font-size:clamp(23px,4vmin,36px)}.juj .juj-kd{width:min(100%,680px);display:flex;flex-direction:column;gap:7px}.juj .juj-kd div{display:flex;align-items:center;gap:10px;background:rgba(255,253,246,.95);border:4px solid #a58a68;border-radius:14px;padding:5px 12px;font-size:clamp(17px,2.9vmin,26px);line-height:1.3;min-height:52px;color:#6a5a45}.juj .juj-kd div>b{flex:none;width:1.7em;height:1.7em;line-height:1.7em;border-radius:50%;background:#a58a68;color:#fff;text-align:center}.juj .juj-kd span{flex:1;min-width:0;white-space:nowrap}.juj .juj-ow{flex:1 0 100%;color:#fff;text-shadow:0 2px 0 #4a3320,0 0 6px #4a3320;padding:4px 10px;font-size:clamp(19px,3.2vmin,28px);line-height:1.35;text-align:center;word-break:keep-all}.juj .juj-kd small{flex:none;font-size:.78em;white-space:nowrap}.juj .juj-kd .juj-ok{background:#e4f5dc;border-color:#4d9a3a;color:#2d6420}.juj .juj-kd .juj-ok>b{background:#4d9a3a}.juj .juj-kd .juj-on{border-color:#d9480f;color:#2b2340;background:#fff1c9;box-shadow:0 0 0 5px rgba(255,225,77,.85);min-height:70px;font-size:clamp(21px,3.6vmin,32px)}.juj .juj-kd .juj-on>b{background:#d9480f}.juj .juj-cr{position:absolute;right:8px;bottom:2px;font-size:10px;font-weight:400;color:#6a5a45;z-index:4}.juj .juj-hm+.juj-cr{color:#fff;text-shadow:0 0 3px #000}'
     + '.juj .juj-hs{display:grid;grid-template-columns:repeat(4,1.2em);padding:.4em .4em 0 0;line-height:1.12;text-align:center}.juj .juj-hs i{font-style:normal;border-radius:10px}.juj .juj-hs .juj-l{border-top:4px solid #2b2340;border-radius:0}.juj .juj-hs .juj-r{box-shadow:inset 0 0 0 4px #e2261a}.juj .juj-hs .juj-a{color:#d9480f}.juj .juj-hs i{position:relative}.juj .juj-hs u{position:absolute;left:0;right:0;top:-.95em;font-size:.5em;line-height:1;text-decoration:none;color:#d9480f}.juj .juj-hs .juj-ka:after{content:"";position:absolute;left:12%;right:12%;top:50%;height:5px;background:#d9480f;transform:rotate(-38deg)}'
     + '@media(max-width:480px){.juj .juj-tk{height:154px;padding:0 4px}.juj .juj-bb{padding:4px 6px;font-size:17px;gap:2px;flex-direction:column}.juj .juj-bb span{flex:none}.juj .juj-bb button{width:44px;height:44px}.juj .juj-cl{height:300px}.juj .juj-ps div{padding:6px 7px 6px 10px;font-size:12px}.juj .juj-kp{gap:6px}.juj .juj-x{font-size:15px;padding:4px 7px}.juj .juj-hn{font-size:16px}}'
     + '@media(orientation:landscape){.juj .juj-bd{flex-direction:row}.juj .juj-cl{width:42%;height:auto;border-top:0;border-left:5px solid #4a3320;border-top-left-radius:18px;justify-content:center}.juj .juj-ct{flex:0 1 auto}.juj .juj-kp{grid-template-columns:repeat(3,1fr)}.juj .juj-kp button{min-height:60px}.juj .juj-fm{font-size:clamp(34px,7.4vmin,60px)}}'
-    + '@media(orientation:landscape) and (min-height:481px){.juj .juj-tk{height:clamp(140px,20vh,200px);padding:0 2px}.juj .juj-tk img{max-width:12.5vw}.juj .juj-tk .juj-te{margin-left:16px}.juj .juj-bb{font-size:clamp(19px,2.9vmin,26px)}}@media(max-height:480px){.juj .juj-tp{padding:4px 8px}.juj .juj-x{min-height:44px;font-size:15px}.juj .juj-ps div{padding:3px;font-size:14px}.juj .juj-tk{height:88px}.juj .juj-bb{min-height:64px;padding:3px 8px;font-size:16px;line-height:1.25}.juj .juj-bb button{width:44px;height:44px}.juj .juj-cl{padding:4px 10px;gap:4px}.juj .juj-fm{font-size:34px}.juj .juj-hr{min-height:44px}.juj .juj-hn{font-size:15px;line-height:1.2}.juj .juj-h{min-height:44px;font-size:15px}.juj .juj-kp{grid-template-columns:repeat(4,1fr);gap:5px}.juj .juj-kp button{min-height:46px;font-size:21px}.juj .juj-kp .juj-bs,.juj .juj-kp .juj-k{font-size:15px}.juj .juj-go{min-height:54px;font-size:19px}.juj .juj-su{min-height:48px;font-size:16px}.juj .juj-pn{gap:8px;padding:8px}.juj .juj-cd{padding:8px 14px;font-size:18px;line-height:1.35}.juj .juj-cd img{width:110px;margin-bottom:4px}.juj .juj-hm{gap:6px;padding-bottom:8px}.juj .juj-hm h1{font-size:18px;padding:1px 14px}.juj .juj-kd{display:grid;grid-template-columns:1fr 1fr;gap:4px;width:min(100%,760px)}.juj .juj-kd div,.juj .juj-kd .juj-on{min-height:36px;font-size:15px;padding:1px 10px;border-width:3px}}'
+    + '@media(orientation:landscape) and (min-height:481px){.juj .juj-tk{height:clamp(140px,20vh,200px);padding:0 2px}.juj .juj-tk img{max-width:12.5vw}.juj .juj-tk .juj-te{margin-left:16px}.juj .juj-bb{font-size:clamp(19px,2.9vmin,26px)}}@media(max-height:480px){.juj .juj-tp{padding:4px 8px}.juj .juj-x{min-height:44px;font-size:15px}.juj .juj-ps div{padding:3px;font-size:14px}.juj .juj-tk{height:88px}.juj .juj-bb{min-height:64px;padding:3px 8px;font-size:16px;line-height:1.25}.juj .juj-bb button{width:44px;height:44px}.juj .juj-cl{padding:4px 10px;gap:4px}.juj .juj-fm{font-size:34px}.juj .juj-hr{min-height:44px}.juj .juj-hn{font-size:15px;line-height:1.2}.juj .juj-h{min-height:44px;font-size:15px}.juj .juj-kp{grid-template-columns:repeat(4,1fr);gap:5px}.juj .juj-kp button{min-height:46px;font-size:21px}.juj .juj-kp .juj-bs,.juj .juj-kp .juj-k{font-size:15px}.juj .juj-go{min-height:54px;font-size:19px}.juj .juj-su{min-height:48px;font-size:16px}.juj .juj-pn{gap:8px;padding:8px}.juj .juj-cd{padding:8px 14px;font-size:18px;line-height:1.35}.juj .juj-cd img{width:110px;margin-bottom:4px}.juj .juj-hm{gap:6px;padding-bottom:8px}.juj .juj-hm h1{font-size:18px;padding:1px 14px}.juj .juj-ow{font-size:16px;padding:6px 12px}.juj .juj-kd{display:grid;grid-template-columns:1fr 1fr;gap:4px;width:min(100%,760px)}.juj .juj-kd div,.juj .juj-kd .juj-on{min-height:36px;font-size:15px;padding:1px 10px;border-width:3px}}'
     + '@media(prefers-reduced-motion:reduce){.juj *{animation:none!important;transition:none!important}}';
-  var KU, AU = null, now = null;
+  var KU, AU = null, now = null, HOLD = {}, GEN = 0;   // HOLD＝止めている理由の組、GEN＝開いた・閉じた回数（読み込み中に閉じたら、後から始めない）
+  function held() { for (var k in HOLD) return true; return false; }
+  function ready(o) { var g = GEN; return load(o).then(function () { return g === GEN ? 0 : new Promise(function () {}); }); }
   function url(o, f) { return root.DOJO_IN && root.DOJO_IN[f] || (o.dir || '') + f + (o.v || ''); }
   function load(o) { if (!document.getElementById('jujcss')) { var c = document.createElement('style'); c.id = 'jujcss'; c.textContent = CSS; document.head.appendChild(c); } if (KU) return Promise.resolve(); if (root.DOJO_IN) { KU = root.DOJO_IN['ju.json']; return Promise.resolve(); } return fetch(url(o, 'ju.json')).then(function (r) { return r.json(); }).then(function (j) { KU = j; }); }
   function text(no) { for (var i = 0; i < KU.say.length; i++) if (KU.say[i][0] === no) return KU.say[i][1]; return ''; }
@@ -42,14 +50,18 @@
   // 声。終わるまで待てる。音が出ない端末でも12秒で進む
   function voice(o) {
     AU = AU || new Audio(); var stop = false, cut = null;
-    return { say: function (no) { if (stop) return Promise.resolve(); if (cut) cut(); return new Promise(function (ok) { var t, f = function () { clearTimeout(t); if (cut === f) cut = null; AU.onended = AU.onerror = null; ok(); }; cut = f; AU.src = url(o, 'koe_ju/' + no + '.mp3'); AU.onended = f; AU.onerror = function () { setTimeout(f, root.DJT || 1500); }; t = setTimeout(f, root.DJT || 12000); if (root.DJT) AU.muted = true; var p = AU.play(); if (p && p.catch) p.catch(function (e) { if (e.name !== 'AbortError') { AU.onended = null; setTimeout(f, root.DJT || 1500); } }); }); }, hush: function () { if (cut) cut(); AU.pause(); }, end: function () { stop = true; if (cut) cut(); AU.pause(); } };
+    return { say: function (no) { if (stop) return Promise.resolve(); if (cut) cut(); return new Promise(function (ok) {
+      var t, wa = false, f = function () { clearTimeout(t); if (cut === f) { cut = null; AU.cut = 0; } AU.onended = AU.onerror = null; AU.pause(); ok(); }, late = function () { if (held()) { wa = true; t = setTimeout(late, 300); } else if (wa) { wa = false; t = setTimeout(late, root.DJT || 12000); } else f(); };
+      cut = f; AU.cut = 1; AU.src = url(o, 'koe_ju/' + no + '.mp3'); AU.onended = f; AU.onerror = function () { clearTimeout(t); t = setTimeout(late, root.DJT || 1500); }; t = setTimeout(late, root.DJT || 12000); if (root.DJT) AU.muted = true; if (held()) return;
+      var p = AU.play(); if (p && p.catch) p.catch(function (e) { if (e.name !== 'AbortError' && cut === f) AU.onerror(); }); }); }, end: function () { stop = true; if (cut) cut(); AU.pause(); } };
   }
 
   function home(o) {
-    return load(o).then(function () {
-      var d = (o.kai || 0) >= 2, S = [['10までを ぱっと見る', 'できる'], ['8と いくつで 10', 'できる'], ['10 − 8', d ? 'できた' : 'いま ここ'], ['13は 10と 3', d ? 'つぎは ここ' : ''], ['13 − 8', ''], ['43 − 28', ''], ['132 − 58', '']];
-      var W = frame(o, '<div class="juj-tp"><button class="juj-x" data-v="0">🚪 もどる</button></div><div class="juj-hm"><h1>10の どうじょう</h1><div class="juj-kd">' + S.map(function (s, i) { var c = i < 2 || d && i === 2 ? 'juj-ok' : i === (d ? 3 : 2) ? 'juj-on' : ''; return '<div class="' + c + '"><b>' + (c === 'juj-ok' ? '✓' : i + 1) + '</b><span>' + s[0] + '</span><small>' + (i === 2 && !d && o.kai ? '1かい できた' : s[1]) + '</small></div>'; }).reverse().join('') + '</div><div class="juj-bt"><button class="juj-go" data-v="ju">3の かいだんを はじめる</button><button class="juj-su" data-v="ta">132 − 58で とまった時</button></div></div>'), V = voice(o); V.say('home');
-      return new Promise(function (ok) { W.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; V.end(); if (o.sound) o.sound('tap'); W.remove(); ok(b.dataset.v === '0' ? 0 : b.dataset.v); }; });
+    return ready(o).then(function () {
+      var d = (o.kai || 0) >= 2, S = [['10までを ぱっと見る', 'できる'], ['8と いくつで 10', 'できる'], ['10 − 8', d ? 'できた' : 'いま ここ'], ['13は 10と 3', d ? 'もうすぐ' : ''], ['13 − 8', ''], ['43 − 28', ''], ['132 − 58', '']];
+      var B = o.due ? '<button class="juj-go" data-v="ch">おぼえて いるかな？（3問）</button>' : o.kyou ? '<div class="juj-ow">きょうの 分は おわり。また あした</div>' : d ? '<div class="juj-ow">つぎの かいだんは、もうすぐ できるよ</div>' : '<button class="juj-go" data-v="ju">3の かいだんを はじめる</button>';
+      var W = frame(o, '<div class="juj-tp"><button class="juj-x" data-v="0">🚪 もどる</button></div><div class="juj-hm"><h1>10の どうじょう</h1><div class="juj-kd">' + S.map(function (s, i) { var c = i < 2 || d && i === 2 ? 'juj-ok' : i === 2 ? 'juj-on' : ''; return '<div class="' + c + '"><b>' + (c === 'juj-ok' ? '✓' : i + 1) + '</b><span>' + s[0] + '</span><small>' + (i === 2 && !d && o.kai ? '1かい できた' : s[1]) + '</small></div>'; }).reverse().join('') + '</div><div class="juj-bt">' + B + (o.ta ? '<button class="juj-su" data-v="ta">' + o.ta[0] + ' − ' + o.ta[1] + 'で とまった時</button>' : '') + '</div></div>'), V = voice(o), end = function () { V.end(); W.remove(); now = null; }; now = { close: end }; V.say(o.due ? 'kakunin' : o.kyou ? 'ashita' : d ? 'mousugu' : 'home');
+      return new Promise(function (ok) { W.onclick = function (e) { var b = e.target.closest('button'); if (!b || held()) return; end(); if (o.sound) o.sound('tap'); ok(b.dataset.v === '0' ? 0 : b.dataset.v); }; });
     });
   }
 
@@ -60,7 +72,7 @@
     function face(t) { $('.juj-te').src = url(o, 'img/sen_' + (t ? 'talk' : joy ? 'joy' : 'idle') + '.webp'); $('.juj-yo').src = joy && me.joy || me.idle; } face();
     R.joy = function (j) { joy = j; face(); }; R.snd = function (x) { if (o.sound) o.sound(x); };
     var sc = 0; R.say = function (no) { if (R.dead) return never(); last = no; var c = ++sc, i = 0; clearInterval(fl); face(1); fl = setInterval(function () { face(i++ % 2); }, 150); return V0.say(no).then(function () { if (c === sc) { clearInterval(fl); face(); } return R.dead ? never() : 0; }); };
-    R.wait = function (ms) { return new Promise(function (ok) { setTimeout(function () { if (!R.dead) ok(); }, root.DJT || ms); }); };
+    R.wait = function (ms) { return new Promise(function (ok) { setTimeout(function f() { if (R.dead) return; if (held()) setTimeout(f, 300); else ok(); }, root.DJT || ms); }); };
     $('.juj-bb button').onclick = function () { if (last) R.say(last); };
     R.turn = function (h) { $('.juj-bb span').innerHTML = h.replace(/(?:<i>[^<]*<\/i>|[^ <>、。])+[、。]?(?![^<]*>)/g, '<em>$&</em>'); }; R.hint = function (h) { $('.juj-hn').innerHTML = h || ''; };
     R.tell = function (no) { R.hint(text(no)); return R.say(no); };
@@ -84,7 +96,8 @@
       for (var i = 0; i < 10 + b; i++) {
         var e = old[i], k = out.indexOf(i), s, hide = D.v === 'futa' && i < 10 || D.gone && k >= 0; delete old[i];
         if (!e) { e = document.createElement('button'); e.className = 'juj-mo'; e.dataset.i = i; e.innerHTML = '<img alt="" src="' + url(o, 'img/mon1.webp') + '">'; } st.appendChild(e);
-        if (i >= 10) s = px(x0 + bw + .32 * u, y0 + .4 * u + (i - 10) * 1.1 * u, u * 1.05, u * 1.05); else if (k >= 0 && !D.gone) s = px(x0 + .08 * u + k * .61 * u + (k > 4 ? .25 * u : 0), y0 + bh + .22 * u, .6 * u, .6 * u); else s = px(x0 + .42 * u + (i % 5) * 1.04 * u, y0 + (i < 5 ? .32 : 1.4) * u, u, u);
+        if (i >= 10) s = b < 3 ? px(x0 + bw + .32 * u, y0 + .4 * u + (i - 10) * 1.1 * u, u * 1.05, u * 1.05) : px(x0 + bw + (.17 + (i - 10) % 2 * .7) * u, y0 + (.4 + ((i - 10) >> 1) * .66) * u, u * .66, u * .66);   // ばらが3こからは、小さくして2列
+         else if (k >= 0 && !D.gone) s = px(x0 + .08 * u + k * .61 * u + (k > 4 ? .25 * u : 0), y0 + bh + .22 * u, .6 * u, .6 * u); else s = px(x0 + .42 * u + (i % 5) * 1.04 * u, y0 + (i < 5 ? .32 : 1.4) * u, u, u);
         e.style.cssText = s + (hide ? 'visibility:hidden;' : ''); e.className = 'juj-mo' + (k < 0 && i < 10 && D.usu && D.usu(i) ? ' juj-rd' + (D.kara ? ' juj-kr' : '') : '') + (i >= 10 && D.ato ? ' juj-us' : '') + (D.te && !out.length && i === 0 ? ' juj-te1' : ''); var g = e.querySelector('b'); if (g) g.remove(); if (D.tag && D.tag[i]) e.insertAdjacentHTML('beforeend', '<b>' + D.tag[i] + '</b>');
         e.tabIndex = -1; e.setAttribute('aria-hidden', 'true');
       }
@@ -96,9 +109,9 @@
       var ct = $('.juj-ct'), h = $('.juj-h'), v = '', b = document.createElement('div'), t0 = Date.now(), z = $('.juj-z'); z.className = 'juj-z juj-q'; z.textContent = '？'; h.style.visibility = '';
       b.className = 'juj-kp'; b.innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(function (x) { return '<button data-n="' + x + '">' + x + '</button>'; }).join('') + '<button data-n="b" class="juj-bs">けす</button><button class="juj-k" data-n="k" disabled>こたえ</button>'; ct.innerHTML = ''; ct.appendChild(b);
       return new Promise(function (ok) {
-        var end = function (x) { if (R.dead) return; clearTimeout(idle); h.onclick = null; h.classList.remove('juj-lit'); h.style.visibility = 'hidden'; b.remove(); ok(x); }, arm = function () { clearTimeout(idle); h.classList.remove('juj-lit'); idle = setTimeout(function () { if (R.dead) return; h.classList.add('juj-lit'); if (auto) idle = setTimeout(function f() { if (R.dead) return; if (document.hidden || $('.juj-pn')) idle = setTimeout(f, 5000); else end('e'); }, C.AUTO - C.WAIT); }, C.WAIT); }; arm();
+        var end = function (x) { if (R.dead) return; clearTimeout(idle); h.onclick = null; h.classList.remove('juj-lit'); h.style.visibility = 'hidden'; b.remove(); ok(x); }, arm = function () { clearTimeout(idle); h.classList.remove('juj-lit'); idle = setTimeout(function () { if (R.dead) return; h.classList.add('juj-lit'); if (auto) idle = setTimeout(function f() { if (R.dead) return; if (document.hidden || held() || $('.juj-pn')) idle = setTimeout(f, 5000); else end('e'); }, C.AUTO - C.WAIT); }, C.WAIT); }; arm();
         h.onclick = function () { R.snd('tap'); end('e'); };
-        b.addEventListener('pointerdown', function (e) { var c = e.target.closest('button'); if (!c || c.disabled || R.dead || Date.now() - t0 < (root.DJT ? 0 : 400)) return; e.preventDefault(); var x = c.dataset.n; R.snd('tap'); arm(); if (x === 'k') return end(+v); v = x === 'b' ? v.slice(0, -1) : v.length < 2 ? (v === '0' ? '' : v) + x : v; z.textContent = v || '？'; b.querySelector('.juj-k').disabled = !v; });
+        b.addEventListener('pointerdown', function (e) { var c = e.target.closest('button'); if (!c || c.disabled || R.dead || held() || Date.now() - t0 < (root.DJT ? 0 : 400)) return; e.preventDefault(); var x = c.dataset.n; R.snd('tap'); arm(); if (x === 'k') return end(+v); v = x === 'b' ? v.slice(0, -1) : v.length < 2 ? (v === '0' ? '' : v) + x : v; z.textContent = v || '？'; b.querySelector('.juj-k').disabled = !v; });
       });
     };
     R.pick = function (el, l) { el.innerHTML = l.map(function (x) { return '<button class="' + (x[2] ? 'juj-su' : 'juj-go') + '" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join(''); var t0 = Date.now(); return new Promise(function (ok) { el.onclick = function (e) { var b = e.target.closest('button'); if (!b || R.dead || Date.now() - t0 < (root.DJT ? 0 : 450)) return; el.onclick = null; el.innerHTML = ''; R.snd('tap'); ok(b.dataset.v); }; }); };
@@ -139,25 +152,28 @@
       R.snd('ok'); R.joy(true); $('.juj-z').className = 'juj-z'; $('.juj-z').textContent = z; R.hint('⭕ せいかい'); await R.wait(900); R.joy(false); return !miss; };
     R.close = function (r) { if (R.dead) return; R.dead = true; now = null; clearTimeout(idle); clearInterval(fl); V0.end(); removeEventListener('resize', fit); document.removeEventListener('visibilitychange', vis); W.remove(); done(r); };
     $('.juj-x').onclick = function () { if ($('.juj-pn')) return; R.snd('tap'); R.stop(); };
-    now = { close: function () { R.stop(); }, pause: function () { V0.hush(); } };
+    now = { close: function () { R.stop(); } };
     return R;
   }
 
   function play(o) {
-    return load(o).then(function () { return new Promise(function (done) {
-      var at = o.at || { lv: 1 }, L = C.list(at), res = { clear: false, solo: 0, help: 0 }, R = room(o, ['さわる', '見る', 'ふた', '数だけ'], done), saw = 0;
-      var out = function () { res.log = R.log; return res; }; R.stop = function () { res.stop = true; R.close(out()); };
+    return ready(o).then(function () { return new Promise(function (done) {
+      var ck = o.mode === 'check', at = o.at || { lv: 1 }, max = Math.min(C.MAX, o.max || C.MAX), L = C.list(ck ? { lv: 4 } : at), res = { clear: false, solo: 0, help: 0 }, R = room(o, ck ? ['1問め', '2問め', '3問め'] : ['さわる', '見る', 'ふた', '数だけ'], done), saw = 0, pg = R.prog;
+      if (ck) L = [[8, 4]].concat(L.filter(function (x) { return x[1] === 4 && x[0] !== 8; }).slice(0, C.CHECK - 1)); else if (at.lv === 4 && max < L.length) L = L.slice(1);   // きょうの残りが少ない日は、はじめの1問をとばす
+      var out = function () { res.log = R.log; return res; }; if (o.out) o.out(out); R.stop = function () { res.stop = true; R.close(out()); };
       (async function () {
-        for (var i = 0; i < L.length && i < C.MAX; i++) {
-          var n = L[i][0], lv = L[i][1], ok; R.prog(lv ? lv - 1 : 0);
-          if (lv > 2 && lv !== saw) { R.form(10, '−', n, '？', true); R.turn(text(lv === 3 ? 'futa' : 'kazu')); R.draw(lv === 3 ? { v: 'futa', fu: ['中に 10こ'] } : { v: 'suji', html: '数だけ' }); R.$('.juj-fm').innerHTML = ''; $('ct', R).innerHTML = ''; R.hint(''); R.$('.juj-h').style.visibility = 'hidden'; await R.say(lv === 3 ? 'futa' : 'kazu'); } saw = lv;
+        for (var i = 0; i < L.length && i < max; i++) {
+          var n = L[i][0], lv = L[i][1], ok; if (ck) { R.prog = function () {}; pg(i); } else R.prog(lv ? lv - 1 : 0);
+          if (lv > 2 && lv !== saw) { var no = ck ? 'kakunin' : lv === 3 ? 'futa' : 'kazu'; R.form(10, '−', n, '？', true); R.turn(text(no)); R.draw(lv === 3 ? { v: 'futa', fu: ['中に 10こ'] } : { v: 'suji', html: '数だけ' }); R.$('.juj-fm').innerHTML = ''; $('ct', R).innerHTML = ''; R.hint(''); R.$('.juj-h').style.visibility = 'hidden'; await R.say(no); } saw = lv;
           ok = lv ? await R.toku(n, lv) : await R.awase(n); if (lv === 4) { if (ok) res.solo++; else res.help++; }
           if (lv === 3 && ok && at.lv < 4 || lv === 2 && ok && at.lv < 3) at = { lv: lv + 1 }; if (o.save) o.save(at);
-          if (!ok && lv === 4 && i + 1 < C.MAX && L.length < C.MAX) L.push([n, 4]);
-          if (!ok && L.slice(i + 1).some(function (x) { return x[0] === n; })) await R.tell('ato');
+          if (ck) continue;
+          if (!ok && lv === 4 && i + 1 < max && L.length < max) L.push([n, 4]);
+          if (!ok && L.slice(i + 1, max).some(function (x) { return x[0] === n; })) await R.tell('ato');
         }
-        res.clear = res.solo >= C.KAZU; if (res.clear) at = { lv: 4 }; if (o.save) o.save(at); R.prog(res.clear ? 4 : 3); R.snd(res.clear ? 'win' : 'ok'); R.joy(true);
-        await R.panel(res.clear ? '<img alt="" src="' + url(o, 'img/maki.webp') + '"><h2>10から ひく、できた！</h2>べつの 日に もう1回 できたら、<br>つぎの かいだんへ。' : '<h2>よく がんばったね</h2>きょうは ここまで。<br>できた ところは のこって いるよ。', [['o', 'おわり']], res.clear ? 'owari' : 'kyou'); R.close(out());
+        res.clear = res.solo >= (ck ? C.CHECK : C.KAZU); pg(ck ? 3 : res.clear ? 4 : 3); R.snd(res.clear ? 'win' : 'ok'); R.joy(true);
+        var ow = !res.clear ? 'kyou' : ck ? 'oboe' : o.kai ? 'owari2' : 'owari', H = { kyou: '<h2>よく がんばったね</h2>きょうは ここまで。<br>できた ところは のこって いるよ。', oboe: '<h2>おぼえて いたね！</h2>10から ひくのが、<br>じぶんの ものに なったね。', owari: '<h2>10から ひく、できた！</h2>べつの 日に もう1回 できたら、<br>つぎの かいだんへ。', owari2: '<h2>3の かいだん、のぼったよ！</h2>すこし たった 日に、<br>3問だけ きくね。' };
+        await R.panel((res.clear ? '<img alt="" src="' + url(o, 'img/maki.webp') + '">' : '') + H[ow], [['o', 'おわり']], ow); R.close(out());
       })();
     }); });
   }
@@ -165,19 +181,21 @@
 
   // 筆算の一の位で止まった時：10を1つもらう → 箱の10から引く → ばらと合わせる → 筆算へもどる
   function tasuke(o) {
-    return load(o).then(function () { return new Promise(function (done) {
-      var a = o.a || 132, b = o.b || 58, x = a % 10, y = b % 10, R = room(o, ['10もらう', 'ひく', 'あわせる', 'ひっ算へ'], done), r = { ok: false }, A = String(a), B = ('  ' + b).slice(-3);
+    return ready(o).then(function () { return new Promise(function (done) {
+      var a = o.a, b = o.b, x = a % 10, y = b % 10, R = room(o, a % 10 ? ['10もらう', 'ひく', 'あわせる', 'ひっ算へ'] : ['10もらう', 'ひく', 'ひっ算へ'], done), r = { ok: false }, A = ('  ' + a).slice(-3), B = ('  ' + b).slice(-3);
       R.stop = function () { r.stop = true; r.log = R.log; R.close(r); };
       var hs = function (z, kari) { return { v: 'hissan', html: '<div class="juj-hs"><i></i><i>' + A[0] + '</i><i' + (kari ? ' class="juj-ka"><u>' + (A[1] - 1) + '</u' : '') + '>' + A[1] + '</i><i class="' + (z === '' ? 'juj-r' : '') + (kari ? ' juj-ju' : '') + '">' + (kari ? '<u>10</u>' : '') + A[2] + '</i><i>−</i><i>' + B[0] + '</i><i>' + B[1] + '</i><i class="' + (z === '' ? 'juj-r' : '') + '">' + B[2] + '</i><i class="juj-l"></i><i class="juj-l"></i><i class="juj-l"></i><i class="juj-l juj-a">' + (z === '' ? '？' : z) + '</i></div>' }; };
       (async function () {
-        R.prog(0); $('h', R).style.visibility = 'hidden'; R.form(x, '−', y, '', '<small>は ひけない</small>'); R.draw(hs('')); R.turn(text('t0')); await R.say('t0'); await R.pick($('ct', R), [['n', 'つぎへ']]);
-        R.form(10 + x, '−', y, ''); R.draw(hs('', true)); R.turn(text('t0b')); await R.say('t0b'); await R.wait(700); R.draw({ v: 'hako', bara: x }); R.turn('10と ' + x + 'で <i>' + (10 + x) + '</i>。'); await R.wait(400); await R.pick($('ct', R), [['n', 'つぎへ']]);
+        R.prog(0); $('h', R).style.visibility = 'hidden'; R.form(x, '−', y, '', '<small>は ひけない</small>'); R.draw(hs('')); R.turn(C.bun.a(x, y)); await R.say('a' + x + y); await R.pick($('ct', R), [['n', 'つぎへ']]);
+        R.form(10 + x, '−', y, ''); R.draw(hs('', true)); R.turn(C.bun.b(x)); await R.say('b' + x); await R.wait(700); R.draw({ v: 'hako', bara: x }); R.turn(x ? '10と ' + x + 'で <i>' + (10 + x) + '</i>。' : 'はこに <i>10</i>。ばらは 0だよ。'); await R.wait(400); await R.pick($('ct', R), [['n', 'つぎへ']]);
         R.prog(1); await R.toku(y, 2, 'tasu', x); var z = 10 - y, s = z + x, miss = 0, v, out = [], i; for (i = 0; i < y; i++) out.push(i);
-        R.prog(2); R.form(z, '＋', x, '？', true); R.hint('');
-        for (;;) { R.draw({ v: 'hako', bara: x, out: out, gone: true, fu: ['のこり ' + z] }); R.turn('はこに のこった <i>' + z + '</i>と、ばらの <i>' + x + '</i>を たすと、いくつ？'); R.say('t2'); var t0 = Date.now(); v = await R.keys(true); var e = { t: 'tasu2', n: y, lv: miss, v: v === 'e' ? null : v, ms: Date.now() - t0, ok: v === s, solo: v === s && !miss }; R.log.push(e); if (o.kotae) o.kotae(e); if (v === s) break; miss++; R.snd('put'); await R.tell('t2h'); }
-        R.snd('ok'); R.joy(true); R.prog(3); R.form(10 + x, '−', y, s); R.draw(hs(s, true)); R.hint(''); R.turn(text('t3')); await R.say('t3'); await R.pick($('ct', R), [['n', 'もとの もんだいに もどる']]); r.ok = true; r.log = R.log; R.close(r);
+        if (x) { R.prog(2); R.form(z, '＋', x, '？', true); R.hint(''); }
+        for (; x;) { R.draw({ v: 'hako', bara: x, out: out, gone: true, fu: ['のこり ' + z] }); R.turn('はこに のこった <i>' + z + '</i>と、ばらの <i>' + x + '</i>を たすと、いくつ？'); R.say('c' + x + y); var t0 = Date.now(); v = await R.keys(true); var e = { t: 'tasu2', n: y, lv: miss, v: v === 'e' ? null : v, ms: Date.now() - t0, ok: v === s, solo: v === s && !miss }; R.log.push(e); if (o.kotae) o.kotae(e); if (v === s) break; miss++; R.snd('put'); await R.tell('t2h'); }
+        R.snd('ok'); R.joy(true); R.prog(x ? 3 : 2); R.form(10 + x, '−', y, s); R.draw(hs(s, true)); R.hint(''); R.turn(C.bun.e(x, y)); await R.say('e' + x + y); await R.pick($('ct', R), [['n', 'もとの もんだいに もどる']]); r.ok = true; r.log = R.log; R.close(r);
       })();
     }); });
   }
-  root.Ju = { play: play, tasuke: tasuke, home: home, close: function () { if (now) now.close(); }, pause: function () { if (now) now.pause(); }, C: C };
+  root.Ju = { play: play, tasuke: tasuke, home: home, can: C.can, C: C,
+    open: function () { GEN++; if (now) now.close(); HOLD = {}; }, close: function () { GEN++; if (now) now.close(); HOLD = {}; },
+    pause: function (k, v) { var was = held(); if (v) HOLD[k] = 1; else delete HOLD[k]; if (was === held() || !AU || !AU.cut) return; if (v) AU.pause(); else { var p = AU.play(); if (p && p.catch) p.catch(function () {}); } } };
 })(typeof window !== 'undefined' ? window : globalThis);

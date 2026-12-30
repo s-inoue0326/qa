@@ -11,7 +11,7 @@
 </head>
 <body>
 <div id="b"></div>
-<!-- おうちの人が見るための見本。ゲームの記録には入らない。#ju で道場、#ju4 で数だけから、#ta で 132−58 の助け -->
+<!-- おうちの人が見るための見本。ゲームの記録には入らない。#ju で道場、#ju4 で数だけから、#ta で 132−58 の助け（#ta95-18 で ほかの数）、#ch で3問の確かめ、#ho1〜3 で入口のほかの形 -->
 <script src="ju.js?v=164"></script>
 <script>
 (function () {
@@ -21,9 +21,10 @@
   function go(x) { return Object.assign({}, O, x); }
   (async function () {
     for (;;) {
-      var v = h ? h.slice(0, 2) : await Ju.home(go({ kai: D.kai })), f = h === 'ju4' ? { lv: 4 } : D.at; h = '';
-      if (v === 'ta') window.__r = await Ju.tasuke(go({ a: 132, b: 58 }));
-      else if (v === 'ju') { var r = window.__r = await Ju.play(go({ at: f, save: function (x) { D.at = x; save(); } })), d = new Date().toDateString(); if (r.clear && D.d !== d) { D.d = d; D.kai = (D.kai || 0) + 1; } save(); }
+      var q = /^ta(\d+)-(\d+)/.exec(h) || [0, 132, 58], v = h && !/^ho/.test(h) ? h.slice(0, 2) : await Ju.home(go(h === 'ho1' ? { kai: 1, kyou: true, ta: [132, 58] } : h === 'ho2' ? { kai: 2, due: true } : h === 'ho3' ? { kai: 2 } : { kai: D.kai, ta: [132, 58] })), f = h === 'ju4' ? { lv: 4 } : D.at; h = '';
+      if (v === 'ta') window.__r = await Ju.tasuke(go({ a: +q[1], b: +q[2] }));
+      else if (v === 'ch') window.__r = await Ju.play(go({ mode: 'check' }));
+      else if (v === 'ju') { var r = window.__r = await Ju.play(go({ at: f, kai: D.kai, save: function (x) { D.at = x; save(); } })), d = new Date().toDateString(); if (r.clear && D.d !== d) { D.d = d; D.kai = (D.kai || 0) + 1; } save(); }
     }
   })();
 })();
