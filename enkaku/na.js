@@ -10,6 +10,7 @@
   N.clean = function (v) { return String(v || '').replace(/[<>&"'\n]/g, '').trim().slice(0, 12); };
   N.player = function (dev, who) { var p = PL[dev] && PL[dev].k[who]; return p ? p.n : ''; };
   N.child = function (dev) { return !(dev in DV) || DV[dev]; };                     // 端末の名前がまだ分からない間は、出しておく
+  N.tama = function (dev, who) { var p = PL[dev] && PL[dev].k[who]; return p && p.t || null; };   // 今日のたまご（tama.js）
   // 記録の種類：'' お子さん・'oya' 大人・'non' 使っていない
   N.kind = function (dev, k) { var p = PL[dev] && PL[dev].k[k.id]; return k.lv <= 1 && !k.coin ? 'non' : p && p.o || !N.child(dev) ? 'oya' : ''; };
   N.has = function (dev) { return !!get('qa_rimo_na')[dev]; };
@@ -29,8 +30,8 @@
     if (busy) return busy; return busy = (async function () {
       var l = await H.call('enList', []); l.forEach(function (d) { DV[d.dev] = /iPad/.test(d.name); }); put('qa_rimo_dv', DV);
       var b = await H.call('bkList', []), did = {}; for (var i = 0; i < b.length; i++) {
-        var x = b[i], v = x.id + x.at; if (did[x.dev] || !(x.dev in DV)) continue; did[x.dev] = 1; if (PL[x.dev] && PL[x.dev].v === v) continue;
-        try { var u = await H.unpack(await H.call('bkGet', [x.id])), k = {}; (u.kids || []).forEach(function (r) { if (r[1] && r[1].hero) k[r[0]] = { n: N.clean(r[1].hero.name), o: r[1].oya ? 1 : 0 }; }); PL[x.dev] = { v: v, k: k }; } catch (e) { console.error(e); }
+        var x = b[i], v = x.id + x.at; if (did[x.dev] || !(x.dev in DV)) continue; did[x.dev] = 1; if (PL[x.dev] && PL[x.dev].v === v && (!root.TamaOya || Object.keys(PL[x.dev].k).every(function (z) { return 't' in PL[x.dev].k[z]; }))) continue;
+        try { var u = await H.unpack(await H.call('bkGet', [x.id])), k = {}; (u.kids || []).forEach(function (r) { if (r[1] && r[1].hero) k[r[0]] = { n: N.clean(r[1].hero.name), o: r[1].oya ? 1 : 0, t: root.TamaOya ? TamaOya.read(r[1], x.at) : null }; }); PL[x.dev] = { v: v, k: k }; } catch (e) { console.error(e); }
       } put('qa_rimo_pl', PL);
     })().finally(function () { busy = null; });
   };
