@@ -28,6 +28,7 @@ if T == 'ido':   # 2けた・3けたの数は、1つの言葉として読む
     FIX = [(re.escape(a), b) for a, b in N.items()] + [("アヤメガ'", "ア'ヤメガ"), ("アカイマ'_スワ", "アカ'イ/マス'ワ"), ("カ'ク/ン'ダネ", "カ'クンダネ"), ("タス'/ノオ'", "タスノ'オ")] + FIX
 if T == 'osa': FIX = [(r"ゴマ'/イニ'", "ゴマイニ'"), (r"_ヒト'ツ/ブ'ンノ", "ヒトツブンノ'"), (r"イ_クツ'ブンノ", "イ_クツブンノ'"), (r"オ'/?サ'?ラ([^']*?)'?(?=[/、]|$)", r"オサラ\1'"), (r"_ヒト'/?サ'?ラ(ニ|ノ)'?", r"_ヒト'サラ\1"), (r"ヒトワ'/コ'ニ", "ヒト'ハコニ"), (r"ナ'ン/コアリ", "ナ'ンコ/アリ"), (r"ニ'/ジュ'ッ/?コ'?", "ニジュ'ッコ"), (r"ア'ッテ/イルヨ'", "アッテ'/イルヨ'"), (r"ヨンコズツガ'?/?ニ'?/?マ'イデ", "ヨンコズツガ'/ニマ'イデ"), (r"ガ/?ニ'?/?マ'イデ", "ガ/ニマ'イデ"), (r"ベツ'/ノカ'ズデ", "ベツノ'/カ'ズデ"), (r"[/、]*(ニ|サン|ヨン|ゴ|ロク)'?/?カケ'?ル/?(ニ|サン|ヨ/?ン|ゴ)'?/?(デ|ダネ)'?", lambda m: '、' + {'サン': "サ'ン", 'ヨン': "ヨ'ン"}.get(m.group(1), m.group(1) + "'") + "/カケ'ル/" + {'ニ': "ニ'", 'サン': "サ'ン", 'ゴ': "ゴ'"}.get(m.group(2), "ヨ'ン") + m.group(3)), (r"ゴマ'/イデ'", "ゴマ'イデ"), (r"サンマイ'", "サ'ンマイ"), (r"ハ'ッ/コ'", "ハ'ッコ")] + FIX   # いちごを くばる授業
 FIX = [(r"ニ'/マ'イ", "ニ'マイ"), (r"ダイマオオ'ゼロ", "ダイマ'オオ/ゼ'ロ")] + FIX
+KUKU = {'ku_a': "シサ'ン/ジュウニ'", 'ku_b': "ゴサ'ン/ジュ'ウゴ", 'ku_c': "ニシガ'/ハチ'", 'ku_d': "シゴ'/ニ'ジュウ"} if T == 'osa' else {}   # 九九は 決まった調子で読む
 out = J + ('/koe_%s.json' % T if T else '/koe.json')
 os.makedirs(J + '/koe/' + T, exist_ok=True)
 mouth = json.load(open(out)) if os.path.exists(out) else {}
@@ -58,13 +59,14 @@ for no, text, yomi, *who in say:
     for y in re.findall(r'[^。？！]+[？]?', yomi):
         kana = syn.create_audio_query(y, ID).kana
         for a, b in FIX: kana = re.sub(a, b, kana)
+        kana = KUKU.get(no, kana)
         bun.append(tsunagu(kana))
     kana = '、'.join(bun).replace('|', '、'); hard = set(); n = 0
     for x in bun[:-1]: n += x.count('|') + 1; hard.add(n)
     q = syn.create_audio_query_from_kana(kana, ID); n = 0
     for p in q.accent_phrases:
         if p.pause_mora: n += 1; p.pause_mora['vowel_length'] = 0.3 if n in hard else 0.14
-    q.speed_scale, q.intonation_scale = HAYA[who[0]] if who else (1.0, 1.05); q.volume_scale = 1.35; q.pre_phoneme_length = 0.05; q.post_phoneme_length = 0.12
+    q.speed_scale, q.intonation_scale = HAYA[who[0]] if who else (1.0, 1.05); q.volume_scale = 1.35; q.speed_scale = .8 if no in KUKU else q.speed_scale; q.pre_phoneme_length = 0.05; q.post_phoneme_length = 0.12
     wav = syn.synthesis(q, ID); w = wave.open(io.BytesIO(wav)); a = array.array('h', w.readframes(w.getnframes())); n = w.getframerate() // 10
     lv = [max(map(abs, a[i:i + n])) for i in range(0, len(a), n)]; top = max(lv)
     mouth[no] = {'s': round(len(a) / w.getframerate(), 2), 'm': ''.join('1' if v > top * .3 and (i % 3 != 2) else '0' for i, v in enumerate(lv))}
@@ -81,6 +83,7 @@ for no, text, yomi, *who in say:
         mouth[no]['m'] = seq + 'n'
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', '-', '-ac', '1', '-b:a', '48k', '-write_xing', '0', '-id3v2_version', '0', J + '/koe/' + (T + '/' if T else '') + no + '.mp3'], input=wav, check=True)
     if not only or no in only: print(no, mouth[no]['s'], kana)
+    if no in KUKU: u = q.pre_phoneme_length; print('  1音ずつの終わり（秒 × 1/速さ）', [(m.text, round(u := u + (m.consonant_length or 0) + m.vowel_length, 2)) for p in q.accent_phrases for m in p.moras])
 for k in [k for k in mouth if k not in [x[0] for x in say]]: del mouth[k]
 json.dump(mouth, open(out, 'w'), separators=(',', ':'))
 print('合計', round(sum(v['s'] for v in mouth.values())), '秒')
