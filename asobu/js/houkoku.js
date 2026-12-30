@@ -46,6 +46,7 @@
     var t0 = performance.now(), VW = size()[0], VH = size()[1], a = [D.body], n = 0, blank = 0, b = D.body.cloneNode(true), c = [b], mv = new Map(), i, j, e, f, r, p, css;
     (D.getAnimations ? D.getAnimations() : []).slice(0, 80).forEach(function (m) { var t = m.effect && m.effect.target; if (t && !m.effect.pseudoElement && !mv.has(t)) { css = getComputedStyle(t); mv.set(t, 'transform:' + css.transform + ';opacity:' + css.opacity + ';animation:none;transition:none'); } });
     for (i = 0; i < a.length; i++) for (j = 0; j < a[i].children.length; j++) { a.push(a[i].children[j]); c.push(c[i].children[j]); }
+    try { if (root.Race && Race.now && Race.now.egaku) Race.now.egaku(); } catch (x) {}   // レースは描くのを休むコマがある（選ぶ画面・問題の間）。写す前に描いてもらう
     var off = [];
     for (i = 1; i < a.length; i++) {
       e = a[i]; f = c[i]; if (/^(SCRIPT|VIDEO|AUDIO|IFRAME)$/.test(e.tagName) || e.matches('.hkn,.hko')) { off.push(f); continue; }
