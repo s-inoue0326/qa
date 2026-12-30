@@ -45,7 +45,7 @@ srv.listen(0, async function () {
     if (how === 'battle') await p.locator('.ov [data-i="0"]').last().click();
     else {
       await p.locator('.ov [data-i="1"]').last().click(); await L.run(function (c) { return c.fd; }, 40000); await p.waitForTimeout(800);
-      await p.evaluate(async function () { var s = await GameSave.load(); s.pos = [20, 37]; delete s.live; await GameSave.put(s); }); await p.goto('about:blank'); await p.goto(url); await p.waitForTimeout(1800); await p.click('#go'); await p.click('#ag', { timeout: 3000 }).catch(function () {}); await p.waitForSelector('#fd'); await p.waitForTimeout(1200);
+      await p.evaluate(async function () { var s = await GameSave.load(); var e = (await fetch('data/field.json').then(function (r) { return r.json(); })).ev.find(function (x) { return x.id === 'h_sensei'; }).at; s.pos = [e[0], e[1] + 1]; delete s.live; await GameSave.put(s); }); await p.goto('about:blank'); await p.goto(url); await p.waitForTimeout(1800); await p.click('#go'); await p.click('#ag', { timeout: 3000 }).catch(function () {}); await p.waitForSelector('#fd'); await p.waitForTimeout(1200); await p.keyboard.press('ArrowUp'); await p.waitForTimeout(300);   // 先生の真下に立って、先生の方を向く（先生の場所は field.json から）
       for (i = 0; i < 40 && !/じゅぎょう/.test(await tx('.ov')); i++) { if (await p.locator('.talk').count()) await p.locator('.talk').last().click().catch(function () {}); else await p.evaluate(function () { return window.Walk && Walk.now && Walk.now.act && Walk.now.act(); }); await p.waitForTimeout(350); }
       await look('町の先生'); await p.locator('.ov [data-i="0"]').last().click();
     }
