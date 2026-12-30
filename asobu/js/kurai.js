@@ -38,7 +38,7 @@
     else if (p.t === 'toru') r.x = p.v; return R;
   }
   // 100の板を ずらす幅。何まいか数えられるように、少ない時ほど広く
-  function zura(n) { return n < 4 ? 3.2 : n < 6 ? 2 : 1.1; }
+  function zura(n) { return n < 3 ? 5.4 : n < 4 ? 3.4 : n < 6 ? 2 : 1.1; }
   function haba(R) { return R.map(function (r, i) { var n = r.n + r.b + r.c; return i === 2 ? n + r.k ? 10 + (n - 1) * zura(n) : 0 : i === 1 ? (r.k ? 12.6 : 0) + n * 1.3 + (r.b ? 1 : 0) : 13.8; }); }
   function taka1(r) { return (r.k ? 6 : 0) + (Math.ceil(r.n / 5) + Math.ceil((r.b + r.c) / 5)) * 2.7 + (r.b ? .5 : 0); }   // 1の玉の高さ
   function takasa(R) { return Math.max(R.length > 1 ? 10 : 0, taka1(R[0])); }
