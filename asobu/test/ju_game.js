@@ -68,7 +68,8 @@ srv.listen(0, async function () {
       await ans('74'); await p.waitForFunction(function () { return window.__d; }); is(T + '1人でできた に数えない', await p.evaluate(function () { return __d.right; }), false); v = await get(); is(T + '助けの記録', v.ju.t[0].slice(1), [132, 58, 2, 1]);
       await ask(X(95, 18, 1)); await ans('70'); await chiisai(); await ans('71'); await p.waitForSelector('.juj-ct [data-v=n]'); await look('助け2'); await p.click('.juj-x'); await gone(); await ans('72'); await wt(500); is(T + '1問に1回だけ', await p.locator('.juj').count(), 0);
       await ask(X(85, 23, 2)); await ans('61'); await chiisai(); await ans('60'); is(T + 'くり下がりが無い問題では出ない', await p.locator('.juj').count(), 0); await ask(X(132, 58, 3)); await ans('54'); await chiisai(); await ans('84'); is(T + '一の位が合っていれば出ない', await p.locator('.juj').count(), 0);
-      await ask(X(43, 28, 4)); await ans('25'); await chiisai(); await ans('21'); await p.waitForSelector('.juj'); await p.evaluate(function () { __t.yoru(); }); await wt(300); await quiet();
+      await ask(X(132, 58, 5)); await ans('64'); await chiisai(); await ans('66'); is(T + '一の位のまちがいが1回なら、先に「絵で ヒント」', [await p.locator('.juj').count(), await p.locator('.hbx').count()], [0, 1]); await hbx(); await ans('67'); await p.waitForSelector('.juj'); await p.click('.juj-x'); await gone();
+      await ask(X(43, 28, 4)); await ans('24'); await chiisai(); await ans('21'); await p.waitForSelector('.juj'); await p.evaluate(function () { __t.yoru(); }); await wt(300); await quiet();
     }
     await cx.close();
   } catch (e) { bad++; console.log('とまった', T, e.message.slice(0, 300)); if (OUT && p) await p.screenshot({ path: OUT + '/' + z + '_' + kind + '_とまった.png' }).catch(function () {}); } }

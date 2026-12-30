@@ -1917,6 +1917,7 @@
           // おまけの問題は、1回外れたら答えと考え方を見せて終わる（宿題の足を止めない）
           if (o.probe) { delete r.hlog; o.done(r, o); Sound.play('guard'); cmd.innerHTML = '<div class="hd"><span class="grow">考え方を見てみよう</span></div>' + q0(x) + '<div class="qs">' + see(x.see) + '<div>答えは <b>' + KY(x.a) + '</b></div></div><div class="row c rt"><button class="go" data-n>次へ</button></div>'; on('[data-n]', function () { ok(r); }, cmd); return; }
           if (H) { if (!hs) newHs('miss'); hs.x++; }
+          var jt = !o.boss && !r.jut && C.juMiss(s, x.q, v, x.a, today()); if (jt) r.jn = (r.jn || 0) + 1;   // くり下がりの一の位を まちがえた回数（十の位だけの まちがいは数えない）
           // 1回目のまちがい：途中を1つ空欄にした小さい問題をはさんで、もう一度 自分で（naoshi.js）。作れない問題は、見直す所の一言だけ
           if (H && hs.x < 2) { keepMiss(); note = H.miss ? H.miss(v) : Hint.miss(lv, x, v); Sound.play('guard'); var an = r.help ? null : H.ask && H.ask(v) || Naoshi.blank(H.y || x, H, note); if (H.fam && an && Zu.deru([an], H.fam, Pack.kumi)) an = null; if (H.fam && Zu.deru([note], H.fam, Pack.kumi)) note = 'もう一度《いちど》、ゆっくり 計算《けいさん》してみよう。'; if (r.help) r.blank = 1; if (an) { note = an.m; await fill(an); if (!cmd.isConnected) return; r.blank = 1; note = an.n; } put(x.c); return; }
           // かけ算の文章題：1回目は、何を数えるかの一言と絵のボタン。2回目は、絵を開いて いっしょに動かす（1問に1回だけ）
@@ -1925,7 +1926,7 @@
           // 言葉の問題の1回目：答えを1文字だけ空欄にして見せ、選んだ物を1つ減らして もう一度。答えの説明は2回目から
           if (!H && !o.boss && !r.blank && !x.only) { r.blank = 1; keepMiss(); Sound.play('guard'); var mj = Naoshi.moji(x.a, x.c); note = x.kz ? Quiz.kzNote(x.kz, 1) : mj && KK ? '「' + mj + '」の □も 考えて、全部《ぜんぶ》 入れよう。' : mj ? '答えは「' + mj + '」。□に入る字は？' : '「' + v + '」ではないよ。もう一度、問題をよく見てみよう。'; put(x.c.filter(function (c) { return c !== v; })); return; }
           // くり下がりのある引き算で、一の位を続けてまちがえた時：10の箱で、一の位だけを一緒に（1問に1回。dojo/ju.js）。答えは出さず、同じ問題へもどる。「絵で ヒント」（zu.js）より先
-          var jt = !o.boss && !r.jut && C.juMiss(s, x.q, v, x.a, today()); if (jt && juCan(jt)) { r.jut = 1; keepMiss(); lock = 0; T.speed(1); var jo = await juTasuke(jt[0], jt[1]); if (!cmd.isConnected) return; note = !jo ? '' : jt[0] < 20 ? '今《いま》 出《だ》した 数《かず》を 入《い》れよう。' : '一の位《くらい》は ' + (10 + jt[0] % 10 - jt[1] % 10) + 'だったね。十の位《くらい》は、1へって いるよ。'; put(x.c); return; }
+          if (jt && r.jn > 1 && juCan(jt)) { r.jut = 1; keepMiss(); lock = 0; T.speed(1); var jo = await juTasuke(jt[0], jt[1]); if (!cmd.isConnected) return; note = !jo ? '' : jt[0] < 20 ? '今《いま》 出《だ》した 数《かず》を 入《い》れよう。' : '一の位《くらい》は ' + (10 + jt[0] % 10 - jt[1] % 10) + 'だったね。十の位《くらい》は、1へって いるよ。'; put(x.c); return; }
           if (H && !hs.done && hs.x < 4) { note = ''; lock = 0; await hint(true); if (cmd.isConnected) put(Quiz.shuffle(x.c, rnd)); return; }
           // 紙の問題で2回まちがえて、合う授業がある時：答えを見る前に、後回しにして先生に聞ける（C.atAble。1まとまりに1回。読まずに押した時は誘わない）。後回しにしたら、この箱のまま次の問題へ
           var at = pk1 && !o.boss && !quick && C.atAble(s, x, today());
