@@ -35,7 +35,8 @@
     var ca = ren.getClearAlpha(); V.day(true); ren.setClearAlpha(0); ren.setRenderTarget(rt); ren.clear(); ren.render(s, cam); ren.readRenderTargetPixels(rt, 0, 0, w, h, px); ren.setRenderTarget(null); ren.setClearAlpha(ca); V.day(day); V.unlot(g); rt.dispose();
     c.width = w; c.height = h; im = q.createImageData(w, h); for (j = 0; j < h; j++) for (i = 0; i < w * 4; i++) im.data[j * w * 4 + i] = px[(h - 1 - j) * w * 4 + i]; q.putImageData(im, 0, 0);
     var k = document.createElement('canvas'), f = h - 48; k.width = w; k.height = h; var m = k.getContext('2d'); m.setTransform(1, 0, -0.42, 0.5, f * 0.42, f * 0.5 - 6); m.drawImage(c, 0, 0); m.setTransform(1, 0, 0, 1, 0, 0); m.globalCompositeOperation = 'source-in'; m.fillStyle = 'rgba(20,45,20,.18)'; m.fillRect(0, 0, w, h); q.globalCompositeOperation = 'destination-over'; q.drawImage(k, 0, 0);   /* 影は右上へ のびる（地図の部品と同じ） */
-    if (!H) return null; return { u: c.toDataURL('image/webp', 0.9), h: H };
+    if (!H) return null; for (i = 3, v = 0; i < px.length && !v; i += 4) v = px[i]; if (!v) return;   // 何も写っていない時は、前の絵のまま
+    var U = c.toDataURL('image/webp', 0.9); if (U.length > 160000) { k.width = 320; k.height = Math.round(h * 2 / 3); m.imageSmoothingQuality = 'high'; m.drawImage(c, 0, 0, k.width, k.height); U = k.toDataURL('image/webp', 0.9); } return { u: U, h: H };   // iPad は webp を作れず png で大きくなるので、大きい時だけ 2/3 にする
   };
   root.TochiAki = A;
 })(typeof window !== 'undefined' ? window : globalThis);
