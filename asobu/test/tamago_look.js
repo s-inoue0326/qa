@@ -24,7 +24,7 @@ if (process.env.HIMA) B += "s.hero.egg.q=18;var dh=new Date();s.mt={left:1200,g:
         await p.waitForFunction(function () { return window.Walk && Walk.now; }); await p.evaluate(function () { return fetch('data/field.json').then(function (r) { return r.json(); }).then(function (F) { var e = F.ev.filter(function (x) { return x.id === 'n3b'; })[0], q = e.after || e.at; Walk.now.go(q[0], q[1], e); }); }); }
       var egg = false, A = { '12': '17', '20': '28', '31': '37' }, k = 0, end = Date.now() + 80000;
       while (Date.now() < end) {
-        if (await p.locator('.egf').count()) { egg = true; await shot('1とび出す'); await p.waitForTimeout(450); await shot('2落ちた'); await cut('落ちた'); break; }
+        if (await p.locator('.egf').count()) { egg = true; await shot('1とび出す'); await p.waitForTimeout(450); await shot('2落ちた'); if (process.env.MAE) { await p.evaluate(function () { document.querySelector('.egf').style.visibility = 'hidden'; }); await shot('0前'); } await cut('落ちた'); break; }
         var go = await p.evaluate(function () { var b = [].filter.call(document.querySelectorAll('button'), function (b) { return b.offsetParent && /^[^ぁ-ん]*あそぶ$/.test(b.textContent.trim()); })[0]; if (b) b.click(); return !!b; }); if (go) { await p.waitForTimeout(300); continue; }   // 5さいの問題の「やること」の説明
         if (await p.locator('.talk').count()) await p.locator('.talk').click({ timeout: 700 }).catch(function () {});
         else if (await p.locator('.ov .row button').count()) await p.locator('.ov .row button').first().click({ timeout: 700 }).catch(function () {});
