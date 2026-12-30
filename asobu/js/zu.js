@@ -127,6 +127,13 @@
     if (id === 'awase') return Object.assign({ jun: [l[0].n, l[1].n] }, a + b < 21 ? { t: 'mo', k: 'awase', l: l.map(function (v, j) { return R(v, 0, j); }) } : { t: 'tape', all: s.all, p: l.map(function (v) { return [v.n, String(v.n)]; }), e: l.map(function (v) { return v.e; }) });   // 絵も数も色も、文に出た順（材料の式の順ではない）
     return s;
   }
+  // ②の「10のわく」も、①と同じ物の絵にする。わくの色は 文の数の色と同じ（文の1つ目＝青・2つ目＝オレンジ。sw＝わくに先に入れる方が 2つ目）。色の付いた名前（赤い花 など）の時は そのまま
+  function monoW(f, s1, say) {
+    if (s1.t !== 'mo' || f.t !== 'frame' || !s1.l[0].c) return null; var l = s1.l, i = f.n[0] + (f.cut ? f.n[1] || 0 : 0) === l[0].n ? 0 : 1, p = l[i], q = l[1 - i]; if (!p || !q && !f.cut) return null;
+    if (f.cut) return { f: Object.assign({ e: [p.e, p.e] }, f), say: say.replace('青《あお》い 所《ところ》が', 'のこった ' + p.w + 'が') };
+var d = p.e === q.e;   // 置きかえは1回だけ（物の名前が「オレンジ」でも 二重にならない）
+    return { f: Object.assign({ e: [p.e, q.e], sw: i }, f), say: say.replace(/(青と)?オレンジを/, function (_, z) { return z ? (d ? '青《あお》と オレンジの わくの ' : p.w + 'と ') + q.w + 'を ' : (d ? (i ? '青《あお》' : 'オレンジ') + 'の わくの ' : '') + q.w + 'を '; }) };
+  }
 
   // ---- 型ごと ----
   // 式だけの問題：「37 ＋ 48 は？」
@@ -163,11 +170,11 @@
     k = KATA[o].filter(function (r) { return !r.q || r.q.test(W) && (o === '*' || hitotsu(t) && !(r.id === 'nokori' && nokoru(t))); })[0];
     var d = dai(a, o, b, x); if (!d) return null; big = d.steps.slice(); var end = big.pop().q, S = a + ' ' + OP[o] + ' ' + b, ng = o === '+' ? [Math.max(a, b) + ' − ' + Math.min(a, b)] : o === '-' ? [a + ' ＋ ' + b] : [a + ' ＋ ' + b]; if (o === '+' && a === b) ng = [a + ' ＋ ' + (a === 1 ? 2 : 1)];
     var s1 = k.kura ? { t: 'tape2', p: [[a, String(a)], [b, String(b)]], q: '？ ちがい' } : o === '*' ? { t: 'tape', all: '？ ぜんぶ', p: Array.apply(null, Array(b)).map(function () { return [1, String(a), 'a']; }) } : { t: 'tape', all: put(k.al, a, b), c1: k.id === 'nokori' ? 1 : undefined, p: k.id === 'nokori' ? [[a - b, k.l2], [b, put(k.l1, a, b), 'b']] : o === '-' ? [[b, put(k.l1, a, b), 'b'], [a - b, k.l2]] : [[a, String(a)], [b, String(b)]] };
-    s1 = monoE(s1, k.id, t, a, b);
+    s1 = monoE(s1, k.id, t, a, b); var sy = iikae(d.say, k.id, b), mw = monoW(d.show, s1, sy);
     var y = d.y, M = function (v) { var n = nums(plain(v)); if (n[0] === z) return k.kura ? '数《かず》は 合《あ》っているよ。どちらなのかを、もう一度《いちど》 くらべよう。' : '数《かず》の ほかの 所《ところ》を、見直《みなお》そう。'; return chigau(n[0]) ? '何《なに》を 聞《き》かれているか、絵《え》を 見《み》て たしかめよう。' : Hint.miss(d.st, y, String(n[0])); };
     function chigau(n) { return ['+', '-', '*', '/'].some(function (v) { return v !== o && calc(v, Math.max(a, b), Math.min(a, b)) === n; }); }   // ちがう計算をした答え
     var F = { q: 'どの 式《しき》で 計算《けいさん》する？', a: S, c: [S].concat(ng), n: '' };
-    return { zu: k.id, look: s1.t === 'mo' ? (k.id === 'nokori' ? put(k.look, a, b) : k.kura ? s1.l[0].n + 'と ' + s1.l[1].n + 'を くらべるよ。ちがう 所《ところ》は どこかな？' : put(k.look, s1.l[0].n, s1.l[1].n)) : s1.t === 'tape2' ? put(k.look, s1.p[0][0], s1.p[1][0]) : s1.jun ? put(k.look, s1.jun[0], s1.jun[1]) : put(k.look, a, b), show1: s1, show: d.show, say: iikae(d.say, k.id, b), steps: [F].concat(big, { q: S === end.replace(/ は？$/, '') ? S + ' は？' : end, a: x.a, c: x.c.slice(), n: '' }), y: y, iro: s1.t === 'mo' && !s1.l[0].c ? [] : o === '*' ? [a] : s1.jun || [a, b], miss: M, ask: function (v) { return chigau(nums(plain(v))[0]) ? { q: '「？」を 出《だ》す 式《しき》は、どちらかな？', a: S, c: [S].concat(ng), n: S, m: M(v), fig: s1 } : null; } };
+    return { zu: k.id, look: s1.t === 'mo' ? (k.id === 'nokori' ? put(k.look, a, b) : k.kura ? s1.l[0].n + 'と ' + s1.l[1].n + 'を くらべるよ。ちがう 所《ところ》は どこかな？' : put(k.look, s1.l[0].n, s1.l[1].n)) : s1.t === 'tape2' ? put(k.look, s1.p[0][0], s1.p[1][0]) : s1.jun ? put(k.look, s1.jun[0], s1.jun[1]) : put(k.look, a, b), show1: s1, show: mw ? mw.f : d.show, say: mw ? mw.say : sy, steps: [F].concat(big, { q: S === end.replace(/ は？$/, '') ? S + ' は？' : end, a: x.a, c: x.c.slice(), n: '' }), y: y, iro: s1.t === 'mo' && !s1.l[0].c ? [] : o === '*' ? [a] : s1.jun || [a, b], miss: M, ask: function (v) { return chigau(nums(plain(v))[0]) ? { q: '「？」を 出《だ》す 式《しき》は、どちらかな？', a: S, c: [S].concat(ng), n: S, m: M(v), fig: s1 } : null; } };
   }
   // 文の全体が、下の形に ぴったり合う時だけ式を決める（単位がちがう文・聞く言葉が無い文のため。1か所でも外れたら null）
   // つなぐ：「ゼリーが 5こ、スプーンが 8本 あります。1こに 1本ずつ つけると、スプーンは なん本 あまる？」＝1つずつ線でつないで、つながらない物を光らせる

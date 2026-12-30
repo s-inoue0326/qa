@@ -1,6 +1,6 @@
 // 紙の問題の「絵で ヒント」（js/zu.js）の点検。 node asobu/test/zu.js
 // ①式の問題の総当たり ②文章題：数・答え・型の総当たり（絵の長さ・ブロックの数が、答えと合うか）③出してはいけない文 ④2回計算する問題の材料
-var Z = require('../js/zu.js'), Naoshi = require('../js/naoshi.js'), Ruby = require('../js/ruby.js'), bad = 0, seen = {}, N = 0;
+var Z = require('../js/zu.js'), Naoshi = require('../js/naoshi.js'), Ruby = require('../js/ruby.js'), bad = 0, seen = {}, N = 0, MW = 0;
 function ng(k, t) { if ((seen[k] = (seen[k] || 0) + 1) > 4) return; bad++; console.log('NG', k, t); }
 function X(q, a, zu) { a = String(a); var m = /^([^\d]*)(\d+)(.*)$/.exec(a), c = m ? [a, m[1] + (+m[2] + 1) + m[3], m[1] + (+m[2] + 10) + m[3], m[1] + (+m[2] + 2) + m[3]] : [a, 'x']; return { k: 't1:0', q: q, a: a, c: c, zu: zu }; }
 function tani(t) { return t.replace(/《[^》]*》/g, ''); }
@@ -49,6 +49,8 @@ F.forEach(function (f, j) { for (a = 1; a <= 999; a += a < 40 ? 1 : 17) for (b =
   if (/^Aより/.test(f[2])) ops = 1;
   if (ops > 1) { if (h) ng('2通り', x.q + h.zu); continue; } look('文' + j, x, z, h); if (!h) continue; if (/^(chigai|hiku)$/.test(h.zu) && /のこり|のこっ|とった|へった/.test(h.look + h.say)) ng('くらべる問題で引く言い方', x.q + h.say); if (h.zu !== f[0]) ng('型', f[0] + '≠' + h.zu + ' ' + x.q); same('文' + j, h, a, f[1], b);
   var s = h.show1; if (s.t === 'tape' && (f[1] === '-' ? (h.zu === 'nokori' ? s.p.slice().reverse() : s.p).map(function (p) { return p[0]; }).join() !== b + ',' + z || !s.p.some(function (p) { return p[0] === z && p[1].indexOf('？') === 0; }) : s.p[0][0] !== a || s.p[1][0] !== b)) ng('帯', x.q + JSON.stringify(s)); var L2 = s.t === 'mo' || s.t === 'tape2' && s.p[0][2] ? (x.q.match(/\d+/g) || []).map(Number).join() : a + ',' + b; if (s.t === 'tape2' && s.p[0][0] + ',' + s.p[1][0] !== L2) ng('くらべる帯', x.q);
+  // ②の「10のわく」の絵：①と同じ物で、数も合う。引く形は 引かれる物だけ、足す形は わくの数ごとに ①と同じ物
+  if (h.show.e) { var w = h.show, g = w.n[0], r = w.n[1] || 0, of = function (n, e) { return s.l.some(function (v) { return v.n === n && v.e === e; }); }; if (s.t !== 'mo' || w.t !== 'frame' || (w.cut ? !of(g + r, w.e[0]) || w.e[1] !== w.e[0] || w.cut !== b || g + r !== a : !of(g, w.e[0]) || !of(r, w.e[1]) || g + r !== z || (w.sw ? s.l[1].n !== g : s.l[0].n !== g)) || /青《あお》い 所/.test(h.say)) ng('②の物の絵', x.q + JSON.stringify([s, w, h.say])); MW++; }
   if (s.t === 'mo' && (s.l.length > 1 ? s.l.map(function (v) { return v.n; }).join() !== L2 || s.l.some(function (v) { return v.x; }) : f[1] !== '-' || s.l[0].n !== a || s.l[0].x !== b)) ng('物の絵の数', x.q + JSON.stringify(s));
 } });
 for (a = 2; a < 400; a += 3) for (b = 2; b < 13; b++) {
@@ -105,4 +107,6 @@ x = X('ジュースが 7本、コップが 11こ あります。コップ 1こ�
 if (Z.yomu(X('「木」の よみは？', 'き')) || Z.yomu({ k: 'a', q: '3この 漢字は？', a: '木', c: ['木', '本'] })) ng('yomu 漢字', '');
 { var PK = require('../js/pack.js'), P = PK.clean({ v: 1, packs: [{ id: 't261230aaaaaa', d: '2026-12-30', g: 3, t: 'おつり', q: [[Q, '20円', '380円', '30円', 'じゅんに 考えよう。'], [Q, '20円', '380円', '30円', 'じゅんに 考えよう。']], zu: ['120*4;500-@1', '<b>'] }] }), mk = P && P[0] && PK.make(P[0], 0, Math.random), m2 = mk && PK.make(P[0], 1, Math.random); if (!mk || (Z.of(mk) || {}).zu !== 'kasane' || m2.zu) ng('まとまりの材料が 問題まで届く', JSON.stringify([mk, m2])); }
 if (Z.color('はとが 45わ、すずめが 45わ', { iro: [45, 45] }, function (t) { return t; }).match(/zu[12]/g).join() !== 'zu1,zu2') ng('色', '');
-console.log(bad ? 'NG ' + bad : 'OK ' + N + '問'); process.exit(bad ? 1 : 0);
+// 材料の式が文と逆の順・同じ物・10ちょうど・人の時の、②の言い方
+[['あめが 5こ あります。3こ もらいました。あわせて なんこですか。', '8こ', '3+5', '青と オレンジの わくの あめを 合わせると？'], ['あめが 7こ あります。8こ もらいました。あわせて なんこですか。', '15こ', '7+8', '空いている所に、青の わくの あめを 動かすと？'], ['あめが 8こ あります。7こ もらいました。あわせて なんこですか。', '15こ', '8+7', '空いている所に、オレンジの わくの あめを 動かすと？'], ['りんごが 3こ、みかんが 10こ あります。あわせて なんこですか。', '13こ', '3+10', 'みかんと りんごを 合わせると？'], ['オレンジが 3こ あります。2こ もらいました。あわせて なんこですか。', '5こ', '3+2', '青と オレンジの わくの オレンジを 合わせると？'], ['オレンジが 3こ あります。2こ もらいました。あわせて なんこですか。', '5こ', '2+3', '青と オレンジの わくの オレンジを 合わせると？'], ['オレンジが 8こ あります。7こ もらいました。あわせて なんこですか。', '15こ', '8+7', '空いている所に、オレンジの わくの オレンジを 動かすと？'], ['りんごが 3こ、オレンジが 2こ あります。あわせて なんこですか。', '5こ', '3+2', 'りんごと オレンジを 合わせると？'], ['オレンジが 3こ、りんごが 2こ あります。あわせて なんこですか。', '5こ', '3+2', 'オレンジと りんごを 合わせると？'], ['オレンジが 9こ、りんごが 4こ あります。ちがいは なんこですか。', '5こ', '9-4', '点線は、すくない ほうと 同じ 4。のこった オレンジが ちがいだよ。'], ['子どもが 12人 います。5人 かえりました。のこりは なん人ですか。', '7人', '12-5', '10のわくから 5 とったよ。のこっているのは？']].forEach(function (c) { var h = Z.of(X(c[0], c[1], c[2])), v = h && h.say.replace(/《[^》]*》/g, ''); if (!h || !h.show.e || v !== c[3]) ng('②の言い方', c[0] + c[2] + ' ' + v); });
+if (!MW) ng('②の物の絵が 1つも出ていない', ''); console.log(bad ? 'NG ' + bad : 'OK ' + N + '問・②の物の絵 ' + MW); process.exit(bad ? 1 : 0);
