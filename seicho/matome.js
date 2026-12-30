@@ -25,11 +25,13 @@
     if (nn) good.push('前にまちがえた問題 ' + nn + '問');   // 題名の無い紙の問題は、短い呼び名が「もんだい」になる（kabe.js の label）。それでは伝わらないので、数でまとめる
     var one1 = Object.keys(self).sort(function (a, b) { return self[b] - self[a]; })[0]; if (!good.length && one1) add(one1 + ' ' + self[one1] + '問');   // 小さい子の問題は「前はできなかった」を数えていないので、手助けなしでできた物を出す
     return { name: x.v.hero.name, n: n, os: os, books: bl, paper: M.now.length, kinds: Object.keys(kinds).map(function (k) { return [k, kinds[k]]; }).sort(function (a, b) { return b[1] - a[1]; }), good: good,
-      late: !n && !!x.at && x.at.split(' ')[0] !== m ? x.at : '', ne: ne.k || '', chk: ne.c && !ne.v ? 1 : 0, weak: (r.weak || [])[0] || null, dip: r.dips[0] || null };
+      late: !n && !!x.at && x.at.split(' ')[0] !== m ? x.at : '', ne: ne.k || '', chk: ne.c && !ne.v ? 1 : 0, weak: (r.weak || [])[0] || null, may: (r.osu || []).filter(function (u) { return u.may && u.day === day; })[0] || null, dip: r.dips[0] || null };
   }
   // 気にかけてほしいこと。多くて1つ。今夜できること（寝る時こく）が先。勉強の方は土曜だけで、週ごとに子を回す
   function care(K, day) {
     var s = K.filter(function (k) { return k.ne === 'c'; })[0]; if (s) return { t: s.name + 'さんは「ゆうべ布団に入ったのは10時より後」と答えました。', d: '今夜は、少し早めに布団へ誘ってみてください。' };
+    // 「教わりながら」の単元が、日をまたいで5問続けて まちがい無しになった日に1回だけ（kiroku.js の teach）
+    var m = K.filter(function (k) { return k.may; })[0]; if (m) return { t: m.name + 'さんは「' + cut(m.may.name, 16) + '」を、まちがい無しで5問続けて解きました。', d: '1人で解いていたら、Claude に「1人でできた」と伝えてください。' };
     if ((no(day) + 4) % 7 !== 6) return null;   // 勉強の話は土曜だけ。毎晩出すと、親の宿題のようになるため
     var l = []; K.forEach(function (k) { if (!k.n) return; if (k.weak && k.weak.bad >= 3) l.push({ t: k.name + 'さんは「' + cut(k.weak.name, 16) + '」を練習中です（最近' + k.weak.of + '問のうち、一人でできたのは' + (k.weak.of - k.weak.bad) + '問）。', d: 'ゲームがまた出すので、見守るだけで大丈夫です。' }); else if (k.dip) l.push({ t: k.name + 'さんは「' + cut(k.dip.name, 16) + '」を少し忘れかけています。', d: 'また出てくるので、見守るだけで大丈夫です。' }); });
     return l.length ? l[Math.floor(no(day) / 7) % l.length] : null;

@@ -70,6 +70,7 @@
       week: [0, 1].map(function (w) { return { unit: cnt(unit, w), sn: cnt(sn, w), kanji: cnt(function (g) { return g.b === 'kj'; }, w), kana: cnt(function (g) { return g.b === 'kn'; }, w), back: back.filter(function (x) { return x.w === w; }).length, amt: amt(t - 6 - w * 7, t - w * 7) }; }),
       all: { unit: cnt(unit), sn: cnt(sn), kanji: cnt(function (g) { return g.b === 'kj'; }), kana: cnt(function (g) { return g.b === 'kn'; }), back: back.length }, kana: kn, wrote: Object.keys(h.kan || {}).length,
       weak: sg.weak.map(function (x) { var id = x.b === 'ma' ? +x.id : x.id, u = state(x.b, id); u.of = x.of; u.bad = x.of - x.ok; return u; }), probe: { ok: sg.ok, yet: sg.yet, n: sg.n },
+      osu: o.teach && s.osu ? o.teach(days, s.osu, function (q) { return C.fk ? C.fk.kata(q) : ''; }).map(function (u) { var a = u.k.split(':'), D = root.Dasu; u.name = a[1] ? name(a[0], a[0] === 'ma' ? +a[1] : a[1]) : D && D.T[u.k] ? D.T[u.k].n : u.k; return u; }) : [],   // 「教わりながら」の単元（oshi.js）
       dips: groups.reduce(function (a, g) { return a.concat(g.l.filter(function (u) { return u.dip; })); }, []), last: Object.keys(Q).sort().pop() || ''
     };
   }
