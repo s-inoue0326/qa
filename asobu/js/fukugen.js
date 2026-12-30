@@ -25,6 +25,9 @@
   function kir(mode, f) { return tx('kids_kiroku', 'log', mode, f); }
   async function end(id, ng) { X.done = { id: id, ok: ng ? 0 : 1, ng: ng || '' }; await box('readwrite', function (s) { s.put(X.done, DONE); return s.delete(WAIT); }); }
 
+  // 届いた荷物をことわる時。先に待っている控え（WAIT）は消さない
+  async function no(id, ng) { X.done = { id: id, ok: 0, ng: ng }; await box('readwrite', function (s) { return s.put(X.done, DONE); }); }
+
   // 記録を読む前に呼ぶ。待っている控えがあれば入れかえる。できなくても、遊びは止めない（記録はそのまま）
   // 端末が返事をしない時は8秒であきらめて遊びを始める（LATE）。同じ依頼を試すのは3回まで（開き直しをくり返さないため）
   var TRY = 3, LATE = false;
@@ -48,8 +51,10 @@
   X.ready = box('readonly', function (s) { return s.get(DONE); }).then(function (d) { X.done = X.done || d || null; }, function () {});
   X.got = async function (b, h, rest) {
     if (going || !b || !b.z || X.done && X.done.id === b.id) return; going = true; H = h;
-    try { var d = await H.unpack(b), k = (d.kids || [])[0]; if (d.dev !== (await H.me()).id) { await end(String(b.id), 'chigau'); going = false; return; }   // ほかの端末の控えは入れない（中身に書いてある端末の番号で見る）
-      var p = { id: b.id, who: b.who, from: b.from, to: b.to, ls: b.ls, v: k && k[0] === b.who ? k[1] : null }; if (!good(p)) { await end(String(b.id), 'katachi'); going = false; return; } var w0 = await box('readonly', function (s) { return s.get(WAIT); }); if (w0 && w0.id === p.id) p.n = w0.n || 0;   // 同じ依頼なら、試した回数を引きつぐ（3回まで）
+    try { var d = await H.unpack(b), k = (d.kids || [])[0]; if (d.dev !== (await H.me()).id) { await no(String(b.id), 'chigau'); going = false; return; }   // ほかの端末の控えは入れない（中身に書いてある端末の番号で見る）
+      // 控えではなく、ピアノの曲（公開の場所に置けない教本の曲）。端末に置くだけで、記録には触らず、開き直さない。待っている控えがあっても消さない。形は使う時に piano/kyoku.js がたしかめる
+      if (d.kyoku) { var ks = JSON.stringify(d.kyoku), fit = Array.isArray(d.kyoku.list) && ks.length < 40000; if (fit) localStorage.setItem('kids_kyoku', ks); X.done = { id: String(b.id), ok: fit ? 1 : 0, ng: fit ? '' : 'katachi' }; await box('readwrite', function (s) { return s.put(X.done, DONE); }); going = false; return; }
+      var p = { id: b.id, who: b.who, from: b.from, to: b.to, ls: b.ls, v: k && k[0] === b.who ? k[1] : null }; if (!good(p)) { await no(String(b.id), 'katachi'); going = false; return; } var w0 = await box('readonly', function (s) { return s.get(WAIT); }); if (w0 && w0.id === p.id) p.n = w0.n || 0;   // 同じ依頼なら、試した回数を引きつぐ（3回まで）
       await box('readwrite', function (s) { return s.put(p, WAIT); }); }
     catch (e) { console.error(e); going = false; return; }
     H.run(0).catch(function () {});   // 替える前の記録を、ドライブの控えへ。すぐ閉じて開き直されても残るように
