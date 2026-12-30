@@ -1,5 +1,5 @@
 // node asobu/test/kakezu.js … かけ算の絵のヒント（js/kakezu.js）：文から読む所と、まちがえた時の一言
-var K = require('../js/kakezu.js'), bad = 0;
+var K = require('../js/kakezu.js'), bad = 0; K.e = true;   // 前半は、物の絵を使う形（e）の読み取り。今の設定（いつもブロック）は、終わりで見る
 function is(n, a, b) { var ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) bad++; console.log(ok ? 'ok' : 'NG', n, ok ? '' : JSON.stringify(a) + ' ≠ ' + JSON.stringify(b)); }
 function f(q, a) { var k = K.of({ q: q, a: a }); return k && [k.ireru, k.mono, k.hitotsu, k.ikutsu, k.kiku]; }
 is('どのおさらにも', f('おさらが 3まい あります。どの おさらにも りんごが 4こ のっています。りんごは 1まいに 何《なん》こずつ ありますか？', '4こずつ'), ['おさら', 'りんご', 4, 3, 'hitotsu']);
@@ -24,7 +24,7 @@ var MO = { りんご: 'りんご', いちご: 'いちご', みかん: 'みかん
 var KATA = ['ふくろは3つあります。どのふくろにも@が2こずつ入っています。ぜんぶで@はなんこありますか。', 'おさらが 3まい あります。1まいに @を 2こずつ のせます。@は ぜんぶで 何こ ですか？', '@が 2こずつ 入った はこが 3はこ あります。ぜんぶで なんこ？', '子どもが います。@を 1ふくろに 2こずつ、3ふくろ 作ります。@は みんなで いくつ？'];
 Object.keys(MO).forEach(function (w) { KATA.forEach(function (f) { var k = K.of({ q: f.replace(/@/g, w), a: '6こ' }); if (!k || k.mono !== MO[w] || k.hitotsu !== 2 || k.ikutsu !== 3) NG.push(w + '→' + JSON.stringify(k && k.mono) + '：' + f.slice(0, 12)); }); });
 is('物の名前（' + Object.keys(MO).length * KATA.length + '文）', NG, []);
-is('2種類の物は決めない', (K.of({ q: 'おさらが 3まい あります。りんごと みかんを 2こずつ のせます。りんごは ぜんぶで 何こ？', a: '6こ' }) || {}).mono, '');
+is('2種類の物は決めない', K.of({ q: 'おさらが 3まい あります。りんごと みかんを 2こずつ のせます。りんごは ぜんぶで 何こ？', a: '6こ' }), null);
 // よくある書き方：[文, 答え, 1つ分, いくつ分, 聞かれている所, 物]
 [['ふくろは3つあります。どのふくろにもボールが2こずつ入っています。ぜんぶでボールはなんこありますか。', '6こ', 2, 3, 'zenbu', 'ボール'],
  ['おさらが 3まい あります。おさら1まいに りんごが 2こずつ のっています。ぜんぶで 何こ ですか？', '6こ', 2, 3, 'zenbu', 'りんご'],
@@ -47,4 +47,15 @@ var F=['1ふくろに @が 2こと #が 2こ 入っています。ふくろは 3
 A.forEach(a=>B.forEach(b=>{if(a===b)return;F.forEach(f=>[a,b].forEach(w=>{nn++;var k=K.of({q:f.replace(/@/g,a).replace(/#/g,b).replace(/\$/g,w),a:'6こ'});if(k&&k.mono&&k.mono!==w)tg.push(k.mono+' ← '+f.replace(/@/g,a).replace(/#/g,b).replace(/\$/g,w));}))}));
 is('組み合わせた ' + nn + '文で、ちがう絵が出ない', tg.slice(0, 5), []);
 })();
+// 今の設定：文から読んだ問題は、どれも中の物がブロック。1つ分・いくつ分は同じ
+K.e = false; var kb = K.of({ q: '1さらに りんごが 4こずつ のっています。同じ さらが 3さら あります。「1つ分の 数」は いくつ？', a: '4' });
+is('いつもブロック', [kb.mono, kb.hitotsu, kb.ikutsu, kb.kiku], ['', 4, 3, 'hitotsu']); is('ブロックの時の一言', [K.miss(kb, '3'), K.miss(kb, '12')].map(function (s) { return s.replace(/《[^》]*》/g, ''); }), ['3は、おさらの 数だよ。おさら 1まいに のっている 物を、指で かぞえよう。', '12は、ぜんぶの 数だよ。おさら 1まいに のっている 物を、指で かぞえよう。']);
+is('絵は ブロックだけ', /blk\.webp/.test(K.html(kb)) && !/ringo/.test(K.html(kb)), true); is('既定は ブロック', /e: false,/.test(require('fs').readFileSync(require.resolve('../js/kakezu.js'), 'utf8')), true);
+// 物が2種類の文は、絵を出さない（1つ分・いくつ分が、聞かれている物と ちがう数になる）
+[['あめと ガムを それぞれ 2こずつ 入れた ふくろが 3つ あります。あめの 数は 2この いくつ分ですか。', '3'], ['りんごが 3こずつ 入った はこが 2つ、みかんが 2こずつ 入った はこが 3つ あります。みかんは ぜんぶで 何こですか。', '6こ'],
+ ['あめと ガムを 2こずつ 入れた ふくろが 3つ あります。あめは ぜんぶで 何こ？', '6こ'], ['ふくろが 3つ あります。1ふくろに 2こずつ あめと ガムを 入れます。ガムは ぜんぶで 何こ？', '6こ'], ['1ふくろに あめが 2こと ガムが 2こ 入っています。ふくろは 3つ。ガムは ぜんぶで 何こ？', '6こ'],
+ ['りんごが 2こずつ 入った はこが 3つ、みかんが 3こ 入った はこが 2つ あります。みかんは ぜんぶで 何こ？', '6こ']
+].forEach(function (z) { is('2種類は 絵なし：' + z[0].slice(0, 20), K.of({ q: z[0], a: z[1] }), null); });
+[['ひとつの はこに ケーキが 3こずつ 入っています。はこが 3つ あります。ぜんぶで 何こ？', '9こ', 3, 3], ['1はこに 4こずつ 入れると はこが 3つ できました。ぜんぶで 何こ？', '12こ', 4, 3]
+].forEach(function (z) { var k = K.of({ q: z[0], a: z[1] }); is('2種類と まちがえない：' + z[0].slice(0, 16), k && [k.hitotsu, k.ikutsu], z.slice(2)); });
 console.log(bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0);
