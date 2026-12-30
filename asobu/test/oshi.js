@@ -25,6 +25,9 @@ s = small(); for (i = 0; i < 5; i++) sm(s, true); s.small.lv.kazu = 0; O.mark(s,
 s = small(); s2 = small(); for (i = 0; i < 6; i++) { a = sm(s, true, 0, true); b = sm(s2, true); } is('経験値・コイン・解いた数は 減らない', [s.hero.exp, s.hero.lv, s.coin, s.quiz.all, s.ow.ok], [s2.hero.exp, s2.hero.lv, s2.coin, s2.quiz.all, s2.ow.ok]);
 is('その日の正解の数は 分けて数える', [s.quiz.days[day(0)].ok, s.quiz.days[day(0)].os, s2.quiz.days[day(0)].ok], [0, 6, 6]);
 
+// 小さく分けた問題（bu）：「教えた」を付けて答えずにもどっても、元の問題へ印が移らない。合っても・まちがえても・付けても、元の問題の印は変わらない
+s = paper(); pk(s, 0, false); a = JSON.stringify(s.pack.st); O.ask(s, 'a:0:b:2 ＋ 3 は？'); O.tap(s); O.ask(s, 'a:0'); is('もどった後、元の問題に印が無い', O.now(s), false); b = { sub: 'pk', step: 'a', k: 'a:0', like: '2 ＋ 3 は？', bu: 1, right: true, sec: 5 }; O.ask(s, 'a:0:b:2 ＋ 3 は？'); O.tap(s); C.subDone(s, b, day(0)); is('小さい問題の印は、その問題だけに付く', [JSON.stringify(s.pack.st) === a, last(s).on, last(s).k, !!s.osn], [true, true, 'a:0:b:2 ＋ 3 は？', false]); O.mark(s, last(s).t, false); O.mark(s, last(s).t, true); is('付け外ししても、元の問題は同じ', JSON.stringify(s.pack.st), a);
+C.pend(s, Object.assign({}, b, { right: false }), day(0)); C.settle(s); is('まちがえて やめても、元の問題は同じ', [JSON.stringify(s.pack.st), s.pend], [a, undefined]);
 // 紙
 s = paper(); s2 = paper(); C.owDay(s, day(0)); pk(s, 0, true, 0, true); pk(s2, 0, true); is('紙：1回目で合った日に 数えない', [s.pack.st.a[0].r, s2.pack.st.a[0].r], [0, 1]);
 is('紙：今日はもう出ない・次の日に もう一度', [0, 1].map(function (d) { return C.packDue(s, day(d)).some(function (q) { return q.i === 0; }); }), [false, true]); is('紙：コインと経験値は 同じ', [s.coin, s.hero.exp], [s2.coin, s2.hero.exp]);
