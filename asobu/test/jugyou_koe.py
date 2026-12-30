@@ -47,10 +47,12 @@ def tsunagu(k):
             else: o += '/'
         o += x; m += haku(x)
     return o
+AIVIS = set('Kc2 Kc5 Kc8 Kd3 Kd4 Kd5 Kh1 Kh3 Kh6'.split()) if T == 'ido' else set()   # アヤメの声は、本人が決めた「みちのくあいり」（AivisSpeech）で別に作る。ここで上書きしない
 for no, text, yomi, *who in say:
     ID = KOE[who[0]] if who else 16
     yomi = yomi.replace('{maou}', MAOU)
     if only and no not in only: continue
+    if no in AIVIS: continue
     # 1文ずつ読みを作り、文の中の「、」の間は なくす（本人 2026-12-30「見本の音声がとびとびになっています」。読みちがいを防ぐために入れた「、」の数だけ 0.2〜0.3秒の間が空いていた）
     bun = []
     for y in re.findall(r'[^。？！]+[？]?', yomi):
