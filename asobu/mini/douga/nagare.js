@@ -99,11 +99,11 @@ module.exports = {
     d = w.G.at(w.G.near(e.x, e.z).u); for (i = 0; i < 10; i++) { p.x = e.x - d.dx * 2.2; p.z = e.z - d.dz * 2.2; p.y = e.y; T.face(T.toward([e.x, 0, e.z])); yield 'skip'; }
     yield 'cut'; for (i = 0; i < 3 && w.foe.indexOf(e) >= 0; i++) { p.y = Math.max(p.y, e.y - 0.3); yield* T.walk(e.x, e.z, { max: 0.5, r: 1.8 }); yield* T.hit(1); } T.A.hide(); T.B.hide(); yield* T.wait(1.6);
   } },
-  // 空：向きを かえる → はやく → 輪
+  // 空：みほん（自動で2つ くぐって、数が 上の ならびに入る）→ 向きを かえて つぎの輪 → はやく
   sora: { f: function* (T) {
-    yield* T.skip('play'); var g = T.G, w = g.W, q = w.q, o = w.rings.filter(function (r) { return r.v === q.seq[q.show]; })[0], got = function () { return w.got > 0; }, m = T.mid('.ar-j'); yield* T.fly(o, T.X.small ? 0.6 : 1.4, got);
-    yield* T.move(T.B, m[0], m[1], 0.3); T.B.down(); yield* T.fly(o, 6, function () { return got() || Math.hypot(o.x - g.p.x, o.z - g.p.z) < 10; }); T.B.up(); yield 'cut'; yield* T.fly(o, 4, got);
-    o = w.rings.filter(function (r) { return r.v === q.seq[q.show + 1]; })[0]; yield* T.fly(o, 7, function () { return w.got > 1; }); yield* T.wait(0.6);
+    yield* T.skip('mihon'); var g = T.G, w = g.W, q = w.q, n0; yield* T.mode('play', 9); n0 = w.got; yield* T.wait(0.5); yield 'cut';
+    var next = function () { return w.rings.filter(function (r) { return r.v === q.seq[q.show + w.got]; })[0]; }, o = next(), m = T.mid('.ar-j'); yield* T.fly(o, 7, function () { return w.got > n0; }); yield* T.wait(0.8);
+    o = next(); yield* T.fly(o, 1, function () { return false; }); yield* T.move(T.B, m[0], m[1], 0.3); T.B.down(); yield* T.fly(o, 6, function () { return w.got > n0 + 1; }); T.B.up(); yield* T.wait(0.8);
   } },
   // 雪：ころがして かたまりに当てる → 輪の中で ボタン
   yuki: { f: function* (T) {
