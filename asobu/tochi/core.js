@@ -181,6 +181,9 @@
     X.clear = function () { return X.stamp([], true); };
     // 外の家：しき地の外の地面を、今の場所の地面に合わせる（地図が変わった時・ほかの所にしまった家を出した時）
     X.jimen = function () { if (!rule.jimen || X.broken) return X; var g = new Uint16Array(a.length), q = X.size; rule.fill(root.TochiCore, g); for (var i = 0; i < 2 * W * D; i++) { var x = i % W, z = Math.floor(i / W) % D; if (x < q[0] || x >= q[2] || z < q[1] || z >= q[3]) a[i] = g[i]; } return X; };
+    // 外の家：しき地の地面を、はじめの地面から変えたマス（ぬっただけの花畑や道も、作った物として残す）。床に使った特別な材料があるかは tsuka
+    X.nuri = function () { var o = [], q = X.size; if (!rule.jimen || X.broken) return o; var g = new Uint16Array(a.length); rule.fill(root.TochiCore, g); for (var i = 0; i < base * W * D; i++) { var x = i % W, z = Math.floor(i / W) % D; if (x >= q[0] && x < q[2] && z >= q[1] && z < q[3] && a[i] !== g[i]) o.push([x, Math.floor(i / W / D), z]); } return o; };
+    X.tsuka = function () { if (X.blocks + X.kagu) return true; for (var i = 0; i < a.length; i++) { var b = BY[a[i] >> 2]; if (b && (b.buy || b.zai)) return true; } return false; };
     X.pack = function () { return pack(a); };
     // 立体の座標（1マス＝1、地面の上＝0）で、かべや床になるか。歩く時に使う。土地の外は、下が地面・まわりは見えないかべ
     X.solidAt = function (x, y, z) { x += W / 2; y += BASE; z += D / 2; if (x < 0 || x >= W || z < 0 || z >= D) return y < H + 6; if (y < 0) return true; if (y >= H) return false; var i = code(x, y, z) >> 2; if (i === FILL) { var p = X.root(x, y, z), q = X.info(p[0], p[1], p[2]); return !!q && !q.pass; } return !!BY[i] && !BY[i].pass; };
