@@ -51,7 +51,8 @@
     // ---- エンジンと効果の音（部品の Sound と同じ音の口を使う） ----
     var eng = null, bell = 0;
     function engine(on) { var G = SND && SND.on && SND.ctx && SND.ctx(); if (eng) { try { eng.g.gain.setTargetAtTime(0, eng.G.currentTime, 0.05); eng.o.stop(eng.G.currentTime + 0.3); eng.p.stop(eng.G.currentTime + 0.3); } catch (e) {} eng = null; } if (!on || !G || G.state !== 'running') return; var o = G.createOscillator(), p = G.createOscillator(), f = G.createBiquadFilter(), n = G.createGain(); o.type = 'sawtooth'; p.type = 'square'; f.type = 'lowpass'; f.frequency.value = 420; n.gain.value = 0; o.connect(f); p.connect(f); f.connect(n); n.connect(G.destination); o.start(); p.start(); eng = { G: G, o: o, p: p, f: f, g: n }; }
-    function hum(k) { if (!eng) return; var t = eng.G.currentTime, h = 46 + k.v * 3.1 + (k.boost > 0 ? 26 : 0); eng.o.frequency.setTargetAtTime(h, t, 0.06); eng.p.frequency.setTargetAtTime(h * 0.502, t, 0.06); eng.f.frequency.setTargetAtTime(300 + k.v * 14, t, 0.1); eng.g.gain.setTargetAtTime(0.028, t, 0.1); }
+    var humN = 0;
+    function hum(k) { if (!eng || ++humN % 5) return; var t = eng.G.currentTime, h = 46 + k.v * 3.1 + (k.boost > 0 ? 26 : 0); eng.o.frequency.setTargetAtTime(h, t, 0.06); eng.p.frequency.setTargetAtTime(h * 0.502, t, 0.06); eng.f.frequency.setTargetAtTime(300 + k.v * 14, t, 0.1); eng.g.gain.setTargetAtTime(0.028, t, 0.1); }
     function beep(f, d, v, f2) { var G = SND && SND.on && SND.ctx && SND.ctx(); if (!G || G.state !== 'running') return; var o = G.createOscillator(), n = G.createGain(), t = G.currentTime; o.type = 'square'; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); n.gain.setValueAtTime(v || 0.07, t); n.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(n); n.connect(G.destination); o.start(t); o.stop(t + d + 0.02); }
 
     // ---- 入力：画面のボタン、キーボード、本物のコントローラー。役割は スイッチのレースゲームで ふつうの並びに そろえる ----
@@ -359,12 +360,13 @@
       h.innerHTML = F('<div class="rc-rank rc-out noruby"></div><div class="rc-info"><span class="rc-lap"></span><span class="rc-star">' + SVG.star + '<b>0</b></span></div><canvas class="rc-map" width="264" height="264"></canvas><button class="rc-ps" aria-label="止める">' + SVG.pause + '</button><div class="rc-msg rc-out" role="status"></div><div class="rc-warn rc-out">！ 後《うし》ろから来《く》る</div><div class="rc-touch"><div class="rc-stick"><div class="rc-ring">' + SVG.left + SVG.right + '<div class="rc-knob"></div></div></div><button class="rc-bt rc-bL" data-k="L"><strong>L</strong><em>アイテム</em>' + pics + '<span>' + pics.replace(/data-i/g, 'data-j') + '</span></button><button class="rc-bt rc-bR" data-k="R"><strong>R</strong><em>ドリフト</em></button><button class="rc-bt rc-bX" data-k="X"><strong>X</strong><em>うしろ</em></button><button class="rc-bt rc-bB" data-k="B"><strong>B</strong><em>ブレーキ</em></button><button class="rc-bt rc-bA" data-k="A"><strong>A</strong><em>' + (S.auto ? 'じどう' : 'アクセル') + '</em>' + FG + '</button></div><div class="rc-pa"><strong>A</strong>' + FG + '</div><div class="rc-item"><b>L</b>' + pics + '<span>' + pics.replace(/data-i/g, 'data-j') + '</span></div><div class="rc-rr">R</div>');
       var o = $('.rc-ov'); el.insertBefore(h, o); h.appendChild(bk(leave)); touch(); mx = $('.rc-map').getContext('2d'); hudOld = {};
     }
-    var mx = null, mp = null, hudOld = {};
+    var mx = null, road = null, mp = null, hudOld = {};
     // スタートダッシュの手本：指の絵と「2」の札（動きは race.css の rcs-）
     var FG = '<i class="rc-n2" aria-hidden="true">2</i><svg class="rc-fh" viewBox="0 0 52 66" aria-hidden="true"><path d="M17 34V9a5 5 0 0 1 10 0v17l12 3c4 1 6 4 5 8l-3 13c-1 4-4 6-8 6H22c-3 0-5-1-7-4L5 38c-2-4 3-8 7-5z" fill="#fff" stroke="#2b2340" stroke-width="3.4" stroke-linejoin="round"/></svg>';
     function drawMap() { var P = maps[S.course].p, a = 1e9, b = -1e9, c = 1e9, d = -1e9; P.forEach(function (p) { a = Math.min(a, p[0]); b = Math.max(b, p[0]); c = Math.min(c, p[2]); d = Math.max(d, p[2]); }); var s = 226 / Math.max(b - a, d - c); mp = { s: s, x: 132 - (a + b) / 2 * s, y: 132 - (c + d) / 2 * s }; }
     function minimap() {
-      if (!mx) return; var P = maps[S.course].p; mx.clearRect(0, 0, 264, 264); mx.lineJoin = 'round'; mx.beginPath(); P.forEach(function (p, i) { mx[i ? 'lineTo' : 'moveTo'](p[0] * mp.s + mp.x, p[2] * mp.s + mp.y); }); mx.closePath(); mx.strokeStyle = 'rgba(43,35,64,.85)'; mx.lineWidth = 24; mx.stroke(); mx.strokeStyle = '#fff8e6'; mx.lineWidth = 13; mx.stroke();
+      if (!mx) return; var P = maps[S.course].p; mx.clearRect(0, 0, 264, 264);   // 道の形は1回だけ描いて、使い回す
+      if (!road || road.id !== S.course) { road = document.createElement('canvas'); road.id = S.course; road.width = road.height = 264; var rx = road.getContext('2d'); rx.lineJoin = 'round'; rx.beginPath(); P.forEach(function (p, i) { rx[i ? 'lineTo' : 'moveTo'](p[0] * mp.s + mp.x, p[2] * mp.s + mp.y); }); rx.closePath(); rx.strokeStyle = 'rgba(43,35,64,.85)'; rx.lineWidth = 24; rx.stroke(); rx.strokeStyle = '#fff8e6'; rx.lineWidth = 13; rx.stroke(); } mx.drawImage(road, 0, 0);
       g.gates.forEach(function (G) { var q = g.T.at(G.s); mx.fillStyle = G.on || g.men.length > 1 ? '#ff8a1f' : '#a49db0'; mx.fillRect(q.x * mp.s + mp.x - 7, q.z * mp.s + mp.y - 7, 14, 14); });
       g.karts.slice().reverse().forEach(function (k) { mx.beginPath(); mx.arc(k.x * mp.s + mp.x, k.z * mp.s + mp.y, k.me ? 13 : 9, 0, 7); mx.fillStyle = view.paint(k.k); mx.fill(); mx.lineWidth = k.human ? 5 : 3; mx.strokeStyle = k.me ? '#fff' : k.human ? '#ff2e88' : '#2b2340'; mx.stroke(); });
     }
@@ -499,14 +501,15 @@
     }
     var resume = function () {};
     function frame(ms) {
-      if (dead) return; raf = requestAnimationFrame(frame); if (rest()) { if (pt) pt.idle(); } else if (pt && pt.on) pt.pads(); else pad(); var dt = last ? Math.min(vs && vs.on ? 0.5 : 0.1, even((ms - last) / 1000)) : 0; if (last) koma(ms - last); last = ms; spend(dt); tick(dt);
+      if (dead) return; raf = requestAnimationFrame(frame); if (view.half && /race|count|goal/.test(mode) && last && ms - last < 26) return;   // 30コマに そろえる段：1つおきに休む
+      var j0 = performance.now(); if (rest()) { if (pt) pt.idle(); } else if (pt && pt.on) pt.pads(); else pad(); var dt = last ? Math.min(vs && vs.on ? 0.5 : 0.1, even((ms - last) / 1000)) : 0; if (last) koma(ms - last); last = ms; spend(dt); tick(dt); if (mode === 'race') { U.js += performance.now() - j0; }
     }
     // 1コマの長さを、画面の書きかえ（60分の1秒）の何回分かにそろえる。iPad は時こくを1000分の1秒に丸めて返すので、そのまま足すと 0歩のコマと2歩のコマがまざり、1秒60コマ出ていても ちょっとずつ進んで見える。ずれは rem にためて、大きくなったら足す
     var rem = 0, NEAR = 1e-6;
     function even(d) { rem += d; var n = Math.round(rem * 60), s = n / 60; if (n < 1 || n > 6 || Math.abs(rem - s) > 0.004) s = rem; rem -= s; return s; }
     // 走っている間のコマ数。遅い端末では 絵の段を下げ（view.pace）、下げた段は store の _lv に残して 次は はじめからその段で始める（毎回 重い所から始めない）。次の日は1段だけ もどして試す
-    function koma(ms) { if (mode !== 'race' && mode !== 'count' || document.hidden || ms > 1000) return; if (mode === 'race') { U.fr++; U.ms += ms; if (ms > 24) U.slow++; } if (view.pace(ms)) try { store.set('_lv', { d: day(), v: view.info().level }); } catch (e) {} }
-    function lvGet() { var o = null; try { o = store.get('_lv'); } catch (e) {} return !o || !(+o.v > 0) ? 0 : Math.max(0, +o.v - (o.d === day() ? 0 : 1)); }
+    function koma(ms) { if (document.hidden || ms > 1000) return; if (mode === 'ask' && calm > 60) { U.rn++; U.rm += ms; } if (mode !== 'race' && mode !== 'count') return; if (mode === 'race') { var v0 = view.info().level, s0 = U.st[v0] = U.st[v0] || [0, 0]; s0[0]++; s0[1] += ms; U.fr++; U.ms += ms; if (ms > (view.half ? 42 : 24)) U.slow++; U.h[ms < 20 ? 0 : ms < 29 ? 1 : ms < 38 ? 2 : ms < 55 ? 3 : 4]++; } if (view.pace(ms)) try { store.set('_lv', { d: day(), v: view.info().level }); } catch (e) {} }
+    function lvGet() { var o = null; try { o = store.get('_lv'); } catch (e) {} return !o || !(+o.v > 0) ? 0 : o.d === day() ? +o.v : Math.min(4, +o.v - 1); }
     // 問題を解いている間は、後ろの絵が動き終わったら描くのを休む（12-30。5〜10分 考えている間も描き続け、端末が熱くなって、その後のレースが遅くなる見立て）。選ぶ画面と結果は、1コマおきに描く
     var calm = 0, calmG = null, odd = 0;
     function yasumu(dt) {
@@ -516,13 +519,18 @@
     // ---- どこで何秒いたか・何問答えたか（呼ぶ側の記録に残す。画面には出さない）----
     // run＝走っている、ask＝問題の画面、etc＝選ぶ画面・一時停止・結果。区切り（やめた・走り直した・画面を閉じた など）ごとに opt.onRun へ渡して、0から数え直す
     // since＝前に問題を解いてから走った秒。「最初から」だけで、問題なしのまま何度も走れないように使う
-    function U0() { return { run: 0, ask: 0, etc: 0, ans: 0, fr: 0, ms: 0, slow: 0 }; }   // fr・ms・slow＝走っている間のコマの数・長さの合計・遅いコマの数
+    function U0() { return { run: 0, ask: 0, etc: 0, ans: 0, fr: 0, ms: 0, slow: 0, js: 0, rn: 0, rm: 0, st: {}, h: [0, 0, 0, 0, 0] }; }   // fr・ms・slow＝走っている間のコマの数・長さの合計・遅いコマの数
     var U = U0(), since = 0, SAI = 60;
     function spend(dt) { if (document.hidden) return; var on = mode === 'race' || mode === 'count' || pt && pt.on && pt.drill(); U[on ? 'run' : mode === 'ask' || mode === 'link' ? 'ask' : 'etc'] += dt; if (on && mode !== 'ask') since += dt; }
-    function kiroku(why) { var u = U; if (u.run + u.ask + u.etc < 3 && !u.ans) return; U = U0(); if (opt.onRun) try { opt.onRun({ why: why, course: S.course, form: cup ? 'cup' : vs && vs.on ? pre || 'vs' : pt && pt.on ? 'party' : 'solo', run: Math.round(u.run), ask: Math.round(u.ask), etc: Math.round(u.etc), ans: u.ans, fps: u.ms > 2000 ? Math.round(u.fr * 1000 / u.ms) : 0, slow: u.fr ? Math.round(u.slow * 100 / u.fr) : 0, lv: view && view.ok ? view.info().level : 0 }); } catch (e) {} }
+    // 遅い時に、どこが遅いかを後で分けるための数。計＝こちらの計算（1コマの平均ミリ秒）、休＝問題の間、何も描いていない時の1コマ（33なら 端末が30コマに止めている）、分＝1コマが 20・29・38・55ミリ秒までと、それより長いコマの割合、別＝段ごとの1コマの平均
+    function more(u) { var n = u.fr, M = Math.round; if (n < 30) return ''; return '計' + (u.js / n).toFixed(1) + (u.rn > 20 ? ' 休' + M(u.rm / u.rn) : '') + ' 分' + u.h.map(function (x) { return M(x * 100 / n); }).join('-') + ' 別' + Object.keys(u.st).map(function (k) { return k + ':' + M(u.st[k][1] / u.st[k][0]); }).join(','); }
+    function kiroku(why) { var u = U; if (u.run + u.ask + u.etc < 3 && !u.ans) return; U = U0(); if (opt.onRun) try { opt.onRun({ why: why, course: S.course, form: cup ? 'cup' : vs && vs.on ? pre || 'vs' : pt && pt.on ? 'party' : 'solo', run: Math.round(u.run), ask: Math.round(u.ask), etc: Math.round(u.etc), ans: u.ans, fps: u.ms > 2000 ? Math.round(u.fr * 1000 / u.ms) : 0, slow: u.fr ? Math.round(u.slow * 100 / u.fr) : 0, lv: view && view.ok ? view.info().level : 0, more: more(u) }); } catch (e) {} }
     // 走り終わらずに やめた・走り直した時も、答えた分のごほうびは わたす（カップ戦は cupEnd）。問題の途中で もどった分は store に残っているので、わたさない
     function settle() { var l = log, K = pt && pt.on ? null : kept('_to'); if (cup || K) return; log = []; if (paid || !l.some(function (x) { return x.ok && !x.again && !x.w; })) return; var r = tally({ rank: 0, time: 0, finished: false, stars: 0, order: [], who: [] }, l); if (opt.onResult) try { opt.onResult(r); } catch (e) {} }
+    // 走っている間は、かくれている後ろの画面（あそぶページの地図）を、端末が重ねて描かないようにする
+    var ura = false; function uraOff(v) { if (v === ura) return; ura = v; var a = document.getElementById('app'); if (a) a.style.visibility = v ? 'hidden' : ''; }
     function tick(dt) {
+      uraOff(mode === 'race' || mode === 'count');
       if (!g || !view.ok || mode === 'pause') return; if (mode === 'count') { ready2(); tap = {}; counting(dt); if (view) view.draw(g, dt, pt && pt.on ? pt.modes() : 'race'); return; }
       if (pt && pt.on) { if (mode === 'ask') pt.slide(dt); if (mode === 'race' || mode === 'end' || pt.drill()) { acc += dt; while (acc >= 1 / 60 - NEAR) { acc -= 1 / 60; g.step(1 / 60, pt.inputs(mode !== 'end' && !$('.rc-ov'))); if (mode === 'ask') g.events.length = 0; else events(); } if (mode === 'race') { hum(g.karts[0]); draw(dt); } else if (mode === 'ask') pt.draw(dt); } if (!pt.quiet()) view.draw(g, dt, pt.modes()); return; }
       if (mode === 'ask' && g.state === 'wait' && !back) { if (g.slide(0, want1, dt)) calm = 0; up(); }
@@ -532,7 +540,7 @@
     function size() { calm = 0; view.size(el.clientWidth, el.clientHeight); if (pt) pt.size(); } function hidden() { if (document.hidden) kiroku('hide'); if (!document.hidden || mode === 'pause') return; if (vs && vs.on) release(); else pause(); }
     function close() {
       if (!dead) { kiroku('close'); cupEnd(); settle(); }
-      if (dead) return; off(); dead = true; gen++; clear(); if (vs) vs.close(); if (pt) pt.close(); engine(false); cancelAnimationFrame(raf); window.removeEventListener('keydown', onKey, true); window.removeEventListener('keyup', onKey, true); window.removeEventListener('resize', size); window.removeEventListener('blur', release); document.removeEventListener('visibilitychange', hidden); if (view) view.close(); el.remove(); if (root.Pad) { root.Pad.field = field0; root.Pad.map = pm; } if (BGM) { BGM.hush(false); BGM.play(song0); } finish(done);
+      if (dead) return; uraOff(false); off(); dead = true; gen++; clear(); if (vs) vs.close(); if (pt) pt.close(); engine(false); cancelAnimationFrame(raf); window.removeEventListener('keydown', onKey, true); window.removeEventListener('keyup', onKey, true); window.removeEventListener('resize', size); window.removeEventListener('blur', release); document.removeEventListener('visibilitychange', hidden); if (view) view.close(); el.remove(); if (root.Pad) { root.Pad.field = field0; root.Pad.map = pm; } if (BGM) { BGM.hush(false); BGM.play(song0); } finish(done);
     }
     var api = { S: S, el: el, get g() { return g; }, get view() { return view; }, get mode() { return mode; }, get vs() { return vs; }, get pt() { return pt; }, tick: tick, close: close, snap: snap, tell: kiroku, stop: function () { cancelAnimationFrame(raf); raf = requestAnimationFrame(function () {}); frame = function () {}; } }; Race.now = api;   // 点検で使う
     songs(); var ret = new Promise(function (ok) { finish = ok; });

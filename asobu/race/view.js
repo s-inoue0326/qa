@@ -34,7 +34,7 @@
     V.course = function (id, J) {
       return Promise.all([load(id), load('props'), load('items')].concat([].concat(J.more || []).map(load))).then(function (a) {
         var C = a[0], P = Object.assign.apply(null, [{}, a[1]].concat(a.slice(3))), I = a[2]; free(world); V.groups = []; V.signs = []; V.J = J; V.I = I; var it = J.items, tall = [];
-        pieces(C.course).forEach(function (q) { world.add(mesh({ g: q, m: C.course.m })); }); scene.fog = new T3.Fog(J.fog, 1, 2); quality(); hemi.intensity = J.night ? 2.3 : 2.7; hemi.color.set(J.night ? '#cdd6ff' : '#ffffff'); sun.intensity = J.night ? 1.7 : 2.4; sun.color.set(J.night ? '#dfe6ff' : '#fff2dd');
+        V.lands = pieces(C.course).map(function (q) { var h = mesh({ g: q, m: C.course.m }), m = h.children[0]; world.add(h); m.updateMatrix(); return { m: h, s: q.boundingSphere ? q.boundingSphere.clone().applyMatrix4(m.matrix) : null }; }); scene.fog = new T3.Fog(J.fog, 1, 2); quality(); hemi.intensity = J.night ? 2.3 : 2.7; hemi.color.set(J.night ? '#cdd6ff' : '#ffffff'); sun.intensity = J.night ? 1.7 : 2.4; sun.color.set(J.night ? '#dfe6ff' : '#fff2dd');
         Object.keys(it).forEach(function (n) { if (n === 'arrowL' || n === (J.fly || 'balloon')) return; many(n, P[n], it[n]); if (/tree|pine|palm|rock|house|bush|sakura|cactus|mesa|stone|hut|dice|tower|ball2|robo|pencil|pudding|kabocha|shida|sotetsu|iwa$|kubinaga|toge|tamago|sango2?$|konbu|kaigara|ryugu|fune|suishou|anten|hoshikusa|kichi2?$|uchujin|take$|momiji|ishidoro|yatai|karakasa|tanuki/.test(n)) tall = tall.concat(it[n].map(function (q) { return [q[0] + 0.5, q[1] + 0.06, q[2] - 0.5, (/house|hut|mesa|ryugu|kubinaga|kichi$|yatai/.test(n) ? 7.6 : n === 'bush' ? 3 : n === 'rock' ? 3.8 : 4.6) * q[4]]; })); });
         (it.arrowL || []).forEach(function (q) { var h = mesh(P.arrow); h.position.set(q[0], q[1], q[2]); h.rotation.y = q[3]; h.scale.set(-q[4], q[4], q[4]); world.add(h); });   // 左むきの矢印は、右むきを裏返す
         var sh = new T3.InstancedMesh(shGeo, shMat, tall.length); tall.forEach(function (q, i) { sh.setMatrixAt(i, mat4(q[0], q[1], q[2], 0, q[3])); }); sh.frustumCulled = false; world.add(sh); V.shades = sh;
@@ -96,17 +96,17 @@
     function r1() { return Math.random() * 2 - 1; }
     V.burst = function (x, y, z, cs, n, v) { for (var i = 0; i < n; i++) emit(x + r1() * 0.5, y + 0.6 + r1() * 0.4, z + r1() * 0.5, r1() * v, 2 + Math.random() * v, r1() * v, 0.10 + Math.random() * 0.10, cs[i % cs.length], 0.6 + Math.random() * 0.5); };
     V.confetti = function (k) { for (var i = 0; i < 90; i++) emit(k.x + r1() * 6, k.y + 6 + Math.random() * 5, k.z + r1() * 6, r1() * 2, -1 - Math.random() * 2, r1() * 2, 0.2, ['#ffd84a', '#ff6fa5', '#48c6e8', '#6bcb57', '#ff8f2a'][i % 5], 2.2 + Math.random(), 1.5); };
-    function particles(dt) { dots.forEach(function (d, i) { if (d.life <= 0) return; d.life -= dt; if (d.life <= 0) { cube.setMatrixAt(i, HIDE); return; } d.vy -= d.g * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt; cube.setMatrixAt(i, M4.compose(P3.set(d.x, d.y, d.z), Q.setFromEuler(d.long ? E.set(0, d.yaw, 0) : E.set(d.life * 6, d.life * 5, 0)), S3.setScalar(d.s * Math.min(1, d.life / d.max * 2)).multiply(d.long ? LONG.set(1, 1, d.long) : ONE))); }); cube.instanceMatrix.needsUpdate = true; }
+    function particles(dt) { var live = false; dots.forEach(function (d, i) { if (d.life <= 0) return; live = true; d.life -= dt; if (d.life <= 0) { cube.setMatrixAt(i, HIDE); return; } d.vy -= d.g * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt; cube.setMatrixAt(i, M4.compose(P3.set(d.x, d.y, d.z), Q.setFromEuler(d.long ? E.set(0, d.yaw, 0) : E.set(d.life * 6, d.life * 5, 0)), S3.setScalar(d.s * Math.min(1, d.life / d.max * 2)).multiply(d.long ? LONG.set(1, 1, d.long) : ONE))); }); cube.visible = live; if (live) cube.instanceMatrix.needsUpdate = true; }   // つぶが無い間は、描かないし 送らない
 
     // ---- 1コマ描く ----
     // 画面を分けるとき（V.split）は、画面ごとに カメラの状態 e を持つ。ch＝向き、fov＝広さ、shake＝ゆれ、back＝後ろを見ていたか、y＝高さ
     var t = 0, eyes = [{ ch: null, fov: 0, shake: 0 }], panes = null, lvOne = null;   // lvOne＝3人以上で 先に軽くする前の段
     // l：[[x, y, 幅, 高さ], …]（左上から。画面のピクセル）。null で 1つの画面にもどす
-    V.split = function (l) { var many = !!l && l.length > 2; if (many && lvOne == null) { lvOne = lv; lv = Math.max(lv, 2); } else if (!many && lvOne != null) { lv = lvOne; lvOne = null; } panes = l && l.length ? l : null; eyes = (panes || [0]).map(function () { return { ch: null, fov: 0, shake: 0 }; }); sky(); if (V.w) V.size(V.w, V.h); };
+    V.split = function (l) { var many = !!l && l.length > 2; if (many && lvOne == null) { lvOne = stage; V.level(Math.max(stage, 2)); } else if (!many && lvOne != null) { V.level(lvOne); lvOne = null; } panes = l && l.length ? l : null; eyes = (panes || [0]).map(function () { return { ch: null, fov: 0, shake: 0 }; }); sky(); if (V.w) V.size(V.w, V.h); };
     function sky() { canvas.style.background = !V.sky ? '' : !panes ? V.sky : panes.map(function (p) { return V.sky + ' ' + p[0] + 'px ' + p[1] + 'px/' + p[2] + 'px ' + p[3] + 'px no-repeat'; }).join(',') + ',#2b2340'; }
     V.reset = function () { eyes.forEach(function (e) { e.ch = null; e.shake = 0; }); dots.forEach(function (d, i) { d.life = 0; cube.setMatrixAt(i, HIDE); }); };
     V.shake = function (v, i) { if (!V.still) eyes[i || 0].shake = v; };
-    function place(m, l, f) { m.count = Math.min(m.instanceMatrix.count, l.length); for (var i = 0; i < m.count; i++) m.setMatrixAt(i, f(l[i]).multiply(m.base)); m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; }   // 今ある物だけを描く
+    function place(m, l, f) { if (!l.length && !m.visible) return; m.count = Math.min(m.instanceMatrix.count, l.length); for (var i = 0; i < m.count; i++) m.setMatrixAt(i, f(l[i]).multiply(m.base)); m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; }   // 今ある物だけを描く
     V.draw = function (g, dt, mode) {
       t += dt; var T = g.T;
       g.karts.forEach(function (k, i) {
@@ -151,10 +151,11 @@
     };
     // 見えない物と、遠くの細かい物を描かない
     function seen(g, mode, e, me, w, h) {
-      var ch = e.ch, L = LV[lv], big = far(), fine = panes ? L.fine * 0.6 : L.fine, lod = panes ? Math.min(L.lod, panes.length > 2 ? 5 : 9) : L.lod, cx = cam.position.x, cz = cam.position.z; V.groups.forEach(function (m) { var s = m.boundingSphere, d = Math.hypot(s.center.x - cx, s.center.z - cz) - s.radius; m.visible = d < (FINE.test(m.userData.n) ? fine : big); });
+      var ch = e.ch, L = LV[lv], big = far(), fine = panes ? L.fine * 0.6 : L.fine, lod = panes ? Math.min(L.lod, panes.length > 2 ? 5 : 9) : L.lod, cx = cam.position.x, cz = cam.position.z; V.groups.forEach(function (m) { var s = m.boundingSphere, d = Math.hypot(s.center.x - cx, s.center.z - cz) - s.radius; m.visible = d < (FINE.test(m.userData.n) ? fine : BIG.test(m.userData.n) ? big : Math.min(big, L.mid)); });
+      V.lands.forEach(function (o) { o.m.visible = !o.s || Math.hypot(o.s.center.x - cx, o.s.center.z - cz) - o.s.radius < big; });   // 地面も、かすみの向こうは描かない（12-30まで、段を下げても 地面だけは全部描いていた）
       // くぐり終わった門は、カメラの前で 画面を ふさぐので 消す
       if (ch != null) V.signs.forEach(function (m) { m.visible = (m.position.x - cx) * Math.sin(ch) + (m.position.z - cz) * Math.cos(ch) > 5; });
-      g.karts.forEach(function (k, i) { var c = V.cars[i], d = cam.position.distanceTo(c.root.position); var near = !panes || k === me || d < 45; c.wheels.forEach(function (w) { w.st.visible = near; }); if (k === me) { c.root.visible = c.sh.visible = true; if (c.far) { c.far.visible = false; c.sit.visible = true; } if (c.tag) c.tag.visible = false; return; } c.root.visible = d > (mode === 'menu' ? 10.5 : 4) && d < big && !(panes && mode === 'menu'); c.sh.visible = c.root.visible && near; if (c.tag) { var z = Math.max(24, Math.min(w, h, 900) * 0.042) / h * 2 * d * Math.tan(cam.fov * Math.PI / 360); c.tag.visible = !V.notag && c.root.visible && d > 6.5 && mode === 'race'; c.tag.position.set(k.x, k.y + 2.7 + z * 0.6, k.z); c.tag.scale.set(c.wide * z, z, 1); } if (c.far) { c.far.visible = d > lod; c.sit.visible = !c.far.visible; } });
+      g.karts.forEach(function (k, i) { var c = V.cars[i], d = cam.position.distanceTo(c.root.position); var near = k === me || d < (panes ? 45 : L.near); c.wheels.forEach(function (w) { w.st.visible = near; }); if (k === me) { c.root.visible = c.sh.visible = true; if (c.far) { c.far.visible = false; c.sit.visible = true; } if (c.tag) c.tag.visible = false; return; } c.root.visible = d > (mode === 'menu' ? 10.5 : 4) && d < big && !(panes && mode === 'menu'); c.sh.visible = c.root.visible && near; if (c.tag) { var z = Math.max(24, Math.min(w, h, 900) * 0.042) / h * 2 * d * Math.tan(cam.fov * Math.PI / 360); c.tag.visible = !V.notag && c.root.visible && d > 6.5 && mode === 'race'; c.tag.position.set(k.x, k.y + 2.7 + z * 0.6, k.z); c.tag.scale.set(c.wide * z, z, 1); } if (c.far) { c.far.visible = d > lod; c.sit.visible = !c.far.visible; } });
     }
     function camera(e, k, dt, mode) {
       var tall = cam.aspect < 0.9, h, d = tall ? 7.4 : 6.0, up = tall ? 4.1 : 3.0, f = tall ? 74 : cam.aspect < 1.5 ? 60 : 54;
@@ -172,19 +173,22 @@
     V.shoot = function () { ren.setViewport(0, 0, V.w, V.h); ren.render(scene, cam); return canvas.toDataURL('image/png'); };
     // ---- 大きさと軽さ：遅い端末では、段を1つずつ下げて絵を軽くする（上げ直しはしない。行ったり来たりすると かえって がたつくため） ----
     // ratio＝細かさ、far＝見える遠さ、fine＝草やさくなど小さい物の見える遠さ、lod＝相手を軽い形に替える遠さ、dots＝つぶの量
-    var LV = [{ ratio: 1.75, far: 380, fine: 220, lod: 26, dots: 1 }, { ratio: 1.4, far: 320, fine: 150, lod: 18, dots: 0.8 }, { ratio: 1.1, far: 250, fine: 100, lod: 12, dots: 0.5 }, { ratio: 0.85, far: 190, fine: 65, lod: 7, dots: 0.3 }, { ratio: 0.7, far: 150, fine: 45, lod: 5, dots: 0.2 }], FINE = /bush|fence|rock|wall|flower|lamp|sakura2|dry|stone|ball2/, lv = 0, slow = 0, cnt = 0, tri = 0, calls = 0;
+    // mid＝木・観客席など大きい物の見える遠さ、near＝相手のタイヤと影が見える遠さ
+    var LV = [{ ratio: 1.75, far: 380, mid: 380, fine: 220, lod: 26, near: 200, dots: 1 }, { ratio: 1.4, far: 300, mid: 240, fine: 130, lod: 16, near: 90, dots: 0.8 }, { ratio: 1.1, far: 220, mid: 150, fine: 80, lod: 10, near: 50, dots: 0.5 }, { ratio: 0.9, far: 165, mid: 100, fine: 45, lod: 5, near: 25, dots: 0.3 }, { ratio: 0.75, far: 130, mid: 65, fine: 24, lod: 3, near: 14, dots: 0.2 }, { ratio: 0.6, far: 105, mid: 45, fine: 14, lod: 0, near: 9, dots: 0.1 }], BIG = /arch|tunnel|cloud|mesa|ryugu|tower/, FINE = /bush|fence|rock|wall|flower|lamp|sakura2|dry|stone|ball2/, lv = 0, slow = 0, cnt = 0, tri = 0, calls = 0;
     function far() { return LV[lv].far * (!panes ? 1 : panes.length > 2 ? 0.55 : 0.75); }                                          // 小さい画面では、遠くは ほとんど見えないので 近くまでにする
     function quality() { var L = LV[lv]; if (scene.fog) { var D = far(); scene.fog.near = D * (V.J && V.J.night ? 0.2 : 0.24); scene.fog.far = D * (V.J && V.J.night ? 0.88 : 1); } ren.setPixelRatio(Math.min(L.ratio, root.devicePixelRatio || 1)); if (V.w) ren.setSize(V.w, V.h, false); if (V.shades) V.shades.visible = lv < 3; }
     V.size = function (w, h) { V.w = w; V.h = h; V.side = false; cam.clearViewOffset(); quality(); cam.aspect = w / h; cam.updateProjectionMatrix(); if (!panes) { ren.setScissorTest(false); ren.setViewport(0, 0, w, h); } eyes.forEach(function (e) { e.fov = 0; }); };
-    V.level = function (n) { lv = Math.max(0, Math.min(LV.length - 1, n)); slow = cnt = 0; quality(); };
-    // 1コマの長さ（ミリ秒）を見て、45コマのうち4割が 1秒40コマより遅ければ 段を下げる。平均で見ると、1秒40〜50コマの がたつきを見のがすため。段を変えたら true
-    // いちばん軽い段でも、そろって1秒30コマ（33ミリ秒）なら、端末が30コマに止めている（低電力など）。軽くしても変わらないので、絵を1段目にもどして そこで止める。もどしたら もっと遅くなった時は、いちばん軽い段で止める
-    var late = 0, flat = 0, cap = 0;
+    // 段：0〜4 は LV の順（毎秒60コマを目指す）。5〜7 は V.half＝毎秒30コマに そろえる段（5＝LV 3、6＝LV 5、7＝LV 1）。
+    // 40コマや50コマで ばらつくより、30コマで そろっているほうが なめらかに見える。コマを休ませるのは race.js の frame
+    var ST = [[0], [1], [2], [3], [4], [3, 1], [5, 1], [1, 1]], stage = 0, late = 0, flat = 0; V.half = false;
+    V.level = function (n) { stage = Math.max(0, Math.min(ST.length - 1, n)); lv = ST[stage][0]; V.half = !!ST[stage][1]; slow = cnt = late = flat = 0; quality(); };
+    // 1コマの長さ（ミリ秒）を見て、45コマのうち4割が遅ければ 段を下げる。平均で見ると、1秒40〜50コマの がたつきを見のがすため。段を変えたら true
+    // いちばん軽い段でも そろって33ミリ秒なら、端末が30コマに止めている（低電力モードなど）。軽くしても変わらないので、絵をもどして 30コマの段（7）にする
     V.pace = function (ms) {
-      slow += Math.min(ms, 250); if (ms > 24) late++; if (ms > 30 && ms < 37) flat++; if (++cnt < 45) return false; var a = slow / cnt, l = late, f = flat; slow = cnt = late = flat = 0; if (cap) { if (cap === 1 && a > 40) { cap = 2; V.level(LV.length - 1); return true; } return false; } if (l < 18) return false;
-      if (lv < LV.length - 1) { V.level(lv + (a > 40 ? 2 : 1)); return true; } if (f > 40) { cap = 1; V.level(1); return true; } return false;
+      slow += Math.min(ms, 250); if (ms > (V.half ? 42 : 24)) late++; if (ms > 30 && ms < 37) flat++; if (++cnt < 45) return false; var a = slow / cnt, l = late, f = flat; slow = cnt = late = flat = 0; if (l < 18 || stage === 6) return false;
+      V.level(stage === 5 || stage === 7 ? 6 : stage === 4 ? (f > 40 ? 7 : 5) : Math.min(4, stage + (a > 40 ? 2 : 1))); return true;
     };
-    V.info = function () { return { tri: tri, calls: calls, level: lv }; };
+    V.info = function () { return { tri: tri, calls: calls, level: stage }; };
     V.close = function () { free(world); free(cars); Object.keys(cache).forEach(function (n) { cache[n].then(function (o) { Object.keys(o).forEach(function (k) { o[k].g.dispose(); (o[k].parts || []).forEach(function (g) { g.dispose(); }); }); }, function () {}); }); ren.dispose(); if (ren.forceContextLoss) ren.forceContextLoss(); };
     return V;
   }
