@@ -1,0 +1,65 @@
+// 紙の問題の「絵で ヒント」（js/zu.js）の点検。 node asobu/test/zu.js
+// ①式の問題の総当たり ②文章題：数・答え・型の総当たり（絵の長さ・ブロックの数が、答えと合うか）③出してはいけない文 ④2回計算する問題の材料
+var Z = require('../js/zu.js'), Naoshi = require('../js/naoshi.js'), Ruby = require('../js/ruby.js'), bad = 0, seen = {}, N = 0;
+function ng(k, t) { if ((seen[k] = (seen[k] || 0) + 1) > 4) return; bad++; console.log('NG', k, t); }
+function X(q, a, zu) { a = String(a); var m = /^([^\d]*)(\d+)(.*)$/.exec(a), c = m ? [a, m[1] + (+m[2] + 1) + m[3], m[1] + (+m[2] + 10) + m[3], m[1] + (+m[2] + 2) + m[3]] : [a, 'x']; return { k: 't1:0', q: q, a: a, c: c, zu: zu }; }
+function tani(t) { return t.replace(/《[^》]*》/g, ''); }
+function nums(t) { return (tani(String(t)).match(/\d+/g) || []).map(Number); }
+function su(n) { return n[2] * 100 + n[1] * 10 + n[0]; }
+// 1つの絵・文の決まり
+function look(k, x, z, h) {
+  N++; if (!h) return ng(k, '絵が無い ' + x.q); var all = JSON.stringify([h.look, h.say, h.show, h.show1 || 0, h.steps]); if (/undefined|NaN|null|-\d/.test(all.replace(/"s":-1/g, ''))) ng(k, 'おかしな値 ' + all.slice(0, 300));
+  // ①②の文・絵に、答えの数を書かない（問いにある数・位の名前の 1/10/100・くり返しの 10 は別）
+  var pic = function (s) { return s ? s.t === 'blk' || s.t === 'frame' || s.t === 'rods' || s.t === 'rows' || s.t === 'shikaku' ? [] : [].concat(s.all || '', s.hot || '', s.post || '', (s.p || []).map(function (p) { return p[1]; }), s.l ? s.l.map(function (y) { return y.t ? pic(y).join(' ') : y; }) : []) : []; };
+  var front = [h.look, h.say].concat(pic(h.show), pic(h.show1)).join(' '), has = nums(x.q); if (z > 1 && [10, 100].indexOf(z) < 0 && has.indexOf(z) < 0 && nums(front).indexOf(z) >= 0 && !(z < 10 && h.steps.some(function (s) { return nums(s.q).indexOf(z) >= 0; }))) ng(k, '①②に答え ' + z + '：' + x.q + ' ' + front);
+  [h.show, h.show1].forEach(function (s) { if (s && s.t === 'tape' && s.p.some(function (p) { return !(p[0] > 0); })) ng(k, '帯の長さ ' + JSON.stringify(s)); });
+  // ③：選ぶ物が正しい・式の答えが合う
+  h.steps.forEach(function (s, i) { if (s.c.indexOf(s.a) < 0 || s.c.length < 2 || new Set(s.c).size !== s.c.length) ng(k, '選ぶ物 ' + JSON.stringify(s)); var m = /(?:^|[：。、は])\s*(\d+) ([＋−×÷]) (\d+)(?:。いくつ？| は？)/.exec(tani(s.q)); if (m && !/くり上がり/.test(s.q)) { var v = { '＋': +m[1] + +m[3], '−': m[1] - m[3], '×': m[1] * m[3], '÷': m[1] / m[3] }[m[2]]; if (nums(s.a)[0] !== v) ng(k, '式 ' + s.q + s.a); } });
+  if (h.steps[h.steps.length - 1].a !== x.a) ng(k, '最後が もとの答えでない ' + x.q);
+  // まちがえた時：一言と小さな問い。答えの数を言わない
+  x.c.concat(X('', '7').c, String(has[0] + has[1])).forEach(function (c) { if (c === x.a) return; var t = h.miss(c); if (!t || /undefined|NaN|null/.test(t)) ng(k, '一言 ' + c + '→' + t + '｜' + x.q); if (z > 12 && z !== 100 && has.indexOf(z) < 0 && nums(t).indexOf(z) >= 0) ng(k, '一言に答え ' + t); var b = h.ask && h.ask(c) || Naoshi.blank(h.y, h, t); if (b && (b.c.indexOf(b.a) < 0 || /undefined|NaN/.test(JSON.stringify(b)))) ng(k, '小さな問い ' + JSON.stringify(b)); });
+  [h.look, h.say, h.miss(x.c[1])].concat(h.steps.map(function (s) { return s.q + s.n; })).forEach(function (t) { var no = []; if (Ruby.parse) Ruby.parse(t, no); if (no.length) ng('ふりがな', no.join() + '｜' + t); });
+}
+function same(k, h, a, o, b) { // ブロックの絵の数が、式と合うか
+  var s = h.show; if (s.t !== 'blk') return; if (o === '+') { if (su(s.l[0].n) !== a || su(s.l[1].n) !== b) ng(k, 'ブロック ' + JSON.stringify(s)); return; }
+  var l = s.l[0]; if (su(l.n) !== a || su(l.x) !== b || l.n.some(function (n, i) { return l.x[i] > n || n < 0; }) || l.k.some(function (n, i) { return n && (n > l.n[i] || l.x[i] > n); })) ng(k, 'ブロック ' + a + o + b + JSON.stringify(s));
+}
+var a, b, h, x, i;
+// ① 式
+for (a = 1; a <= 999; a += a < 130 ? 1 : 7) for (b = 1; b <= 999; b += b < 30 ? 1 : 13) {
+  if (a + b < 1999) { x = X(a + ' ＋ ' + b + ' は？', a + b); look('式＋', x, a + b, h = Z.of(x)); if (h) same('式＋', h, a, '+', b); }
+  if (a > b) { x = X(a + ' － ' + b + ' は？', a - b); look('式−', x, a - b, h = Z.of(x)); if (h) same('式−', h, a, '-', b); }
+  if (a > 1 && b > 1 && (b < 100 || a < 100)) { x = X(a + ' × ' + b + ' ＝ □', a * b); look('式×', x, a * b, h = Z.of(x)); if (h && h.show.t === 'shikaku' && h.show.a.reduce(function (u, v) { return u + v; }) * h.show.b.reduce(function (u, v) { return u + v; }) !== a * b) ng('式×', '四角 ' + x.q); }
+  if (b > 1 && b < 10 && a % b === 0 && a / b > 1 && a < 1000) { x = X(a + ' ÷ ' + b + ' は？', a / b); look('式÷', x, a / b, Z.of(x)); }
+  if (b > 1 && b < 10 && a % b && a > b && a / b < 10) { x = { k: 't:1', q: a + ' ÷ ' + b + ' は？', a: Math.floor(a / b) + ' あまり ' + a % b, c: [] }; x.c = [x.a, Math.floor(a / b) + 1 + ' あまり ' + a % b, Math.floor(a / b) + ' あまり ' + (a % b + 1)]; if (!Z.of(x)) ng('あまり', x.q); }
+}
+// ② 文章題。場面はここで作った物（本物の宿題の文は使わない）
+var F = [
+  ['nokori', '-', 'きっぷが Aまい あります。Bまい くばりました。のこりは 何まいですか。', 'まい'], ['nokori', '-', 'とりが Aわ います。そのうち Bわが とんで いきました。のこった とりは なんわですか。', 'わ'], ['nokori', '-', 'A分の えいがを 見ています。B分 たちました。えいがは のこり 何分ありますか。', '分'],
+  ['chigai', '-', '青い石が Aこ、白い石が Bこ あります。どちらが 何こ 多いですか。', 'こ', '青い石が '], ['chigai', '-', '白い石が Bこ、青い石が Aこ あります。ちがいは なんこですか。', 'こ'], ['chigai', '-', '姉は A回、妹は B回 とびました。姉は 妹より 何回 多く とびましたか。', '回'],
+  ['hiku', '-', '兄と 弟で 石を Aこ あつめました。兄は Bこです。弟は なんこですか。', 'こ'], ['hiku', '-', 'Aより B 小さい かずは？', ''], ['hiku', '-', 'はじめ Aこ ありました。のこりが Bこの とき、なんこ たべましたか。', 'こ'], ['hiku', '-', 'のこりを Bこに します。Aこの うち 何こ とりますか。', 'こ'],
+  ['awase', '+', '赤い糸が A本、青い糸が B本 あります。あわせて 何本ですか。', '本'], ['awase', '+', 'カードを Aまい もっています。Bまい もらうと、ぜんぶで 何まいに なりますか。', 'まい'], ['awase', '+', '大人が A人、子どもが B人 います。みんなで なん人？', '人'],
+  ['tasu', '+', 'Aより B 大きい かずは？', ''], ['tasu', '+', 'いけに かめが います。Aひき 出て、Bひき のこりました。はじめは なんひき いましたか。', 'ひき']
+];
+F.forEach(function (f, j) { for (a = 1; a <= 999; a += a < 40 ? 1 : 17) for (b = 1; b <= 999; b += b < 20 ? 1 : 23) {
+  if (f[1] === '-' && a <= b) continue; var z = f[1] === '-' ? a - b : a + b; if (z > 998) continue; x = X(f[2].replace('A', a).replace('B', b), (f[4] || '') + z + f[3]); h = Z.of(x);
+  var ops = [f[1] === '-' ? a - b : -1, a + b, a * b, Math.max(a, b) / Math.min(a, b)].filter(function (v) { return v === z; }).length; if (f[1] === '+') ops = [a + b, a * b].filter(function (v) { return v === z; }).length + (Math.abs(a - b) === z ? 1 : 0) + (Math.max(a, b) / Math.min(a, b) === z ? 1 : 0);
+  if (ops > 1) { if (h) ng('2通り', x.q + h.zu); continue; } look('文' + j, x, z, h); if (!h) continue; if (h.zu !== f[0]) ng('型', f[0] + '≠' + h.zu + ' ' + x.q); same('文' + j, h, a, f[1], b);
+  var s = h.show1; if (s.t === 'tape' && (f[1] === '-' ? s.p[0][0] !== b || s.p[1][0] !== z || s.p[1][1].indexOf('？') : s.p[0][0] !== a || s.p[1][0] !== b)) ng('帯', x.q + JSON.stringify(s)); if (s.t === 'tape2' && (s.p[0][0] !== a || s.p[1][0] !== b)) ng('くらべる帯', x.q);
+} });
+for (a = 2; a < 400; a += 3) for (b = 2; b < 13; b++) {
+  x = X('1さつ ' + a + '円の ノートを ' + b + 'さつ かいます。ぜんぶで 何円ですか。', a * b + '円'); h = Z.of(x); if (a * b !== a + b) { look('かける', x, a * b, h); if (h && (h.zu !== 'kakeru' || h.show1.p.length !== b || h.show1.p[0][1] !== String(a))) ng('かける', x.q); }
+  if (a < 100 && a !== 2 && b < 10) { x = X(a * b + 'この まめを、' + b + '人に 同じ 数ずつ 分けます。1人分は 何こですか。', a + 'こ'); if (a * b - b !== a) { h = Z.of(x); look('わける', x, a, h); if (h && h.zu !== 'hitotsubun') ng('わける', x.q + h.zu); } x = X(a * b + 'この まめを、' + b + 'こずつ ふくろに 入れます。何ふくろ できますか。', a + 'ふくろ'); if (a * b - b !== a) { h = Z.of(x); look('いくつ分', x, a, h); if (h && h.zu !== 'ikutsubun') ng('いくつ分', x.q + h.zu); } }
+}
+for (a = 0; a < 3; a++) for (b = 1; b < 11; b++) for (i = 0; i < 10; i++) { var z = a * 100 + b * 10 + i; if (z > 998 || !b) continue; x = X((a ? '100を ' + a + 'こ、' : '') + '10を ' + b + 'こ' + (i ? '、1を ' + i + 'こ' : '') + ' あつめた かずは？', z); h = Z.of(x); look('あつめる', x, z, h); if (h && su(h.show.l[0].n) !== z) ng('あつめる', x.q); }
+[['6 － 2 ＋ 5 は？', 9], ['8 ＋ 7 － 6 は？', 9], ['10－9＋7＝', 8]].forEach(function (v) { look('3つの数', X(v[0], v[1]), v[1], Z.of(X(v[0], v[1]))); });
+// ③ 出してはいけない（数が多い・答えと合わない・帯では表せない）
+[['まえから 8番目に います。うしろに 5人 います。ぜんぶで 何人ですか。', '13人'], ['木が 7本 1れつに あります。木と 木の あいだは いくつですか。', '6こ'], ['3人が 5こ、2人が 4こ もらいます。ぜんぶで 何こですか。', '23こ'], ['□＋○＝10に あてはまる かずの くみは？', '□が3、○が7'], ['12 ＋ 5 は？', '18'], ['あめが 12こ あります。5こ たべました。のこりは なんこですか。', '8こ'], ['午前8時から 3時間後は 何時ですか。', '午前11時'],
+  ['「木」の よみは？', 'き'], ['2年生が 30人 います。男の子は 14人です。女の子は 何人ですか。', '16人'], ['4この いすが 2れつ あります。いすは いくつ？', '8こ'], ['えんぴつを 4本ずつ 2人に くばります。なん本 いりますか。', '2本'], ['3.5 ＋ 2 は？', '5.5'], ['12こは 4この 何倍ですか。', '3倍'], ['1/4 と 2/4 を あわせると？', '3/4'], ['7の つぎの つぎの かずは？', '9'], ['5cm 3mm は 何mm？', '53mm']]
+  .forEach(function (v) { if (Z.of(X(v[0], v[1]))) ng('出してはいけない', v[0] + ' ' + JSON.stringify(Z.of(X(v[0], v[1])).zu)); });
+// ④ 材料（zu）つき：文に無い数・つながらない式・答えちがいは使わない
+var Q = '1こ 120円の パンを 4こ かって、500円 出しました。おつりは いくらですか。'; look('2回', X(Q, '20円', '120*4;500-@1'), 20, Z.of(X(Q, '20円', '120*4;500-@1')));
+['120*4', '120*4;500-@2', '120*4;600-@1', '500-480', '120+4;500-@1', 'alert(1)', '500-@1;120*4', '120*4;500-120', '@1+1', ''].forEach(function (z) { if (Z.of(X(Q, '20円', z))) ng('材料', z); });
+x = X('ジュースが 7本、コップが 11こ あります。コップ 1こに 1本ずつ 入れると、コップは 何こ あまりますか。', '4こ', '11-7'); h = Z.of(x); look('材料1回', x, 4, h); if (!h || h.zu !== 'hiku') ng('材料1回', h && h.zu); if (Z.of(X(x.q, '4こ'))) ng('材料なし', x.q);
+if (Z.color('はとが 45わ、すずめが 45わ', { iro: [45, 45] }, function (t) { return t; }).match(/zu[12]/g).join() !== 'zu1,zu2') ng('色', '');
+console.log(bad ? 'NG ' + bad : 'OK ' + N + '問'); process.exit(bad ? 1 : 0);
