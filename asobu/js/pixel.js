@@ -96,7 +96,7 @@
     g.strokeStyle = '#2b2340'; g.lineWidth = 7; g.stroke(); g.strokeStyle = '#ffe14d'; g.lineWidth = 3.5; g.stroke();
   }
   function home(can, cells, type, done, v) {
-    v = v || {}; var d = Math.min(2, window.devicePixelRatio || 1), w = can.clientWidth || 200, h = can.clientHeight || 200; if (can.width !== Math.round(w * d)) { can.width = Math.round(w * d); can.height = Math.round(h * d); }
+    v = v || {}; var d = Math.min(2, window.devicePixelRatio || 1), w = can.clientWidth || 200, h = can.clientHeight || 200; if (can.width !== Math.round(w * d) || can.height !== Math.round(h * d)) { can.width = Math.round(w * d); can.height = Math.round(h * d); }
     var g = can.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); var q = geo(w, h, v), l = order(q), x, y;
     l.forEach(function (p) { cube(g, q, p[0], p[1], -1, (p[0] + p[1]) % 2 ? '#efdcae' : '#e6d09c', 0.6); });
     var fix = {}; (v.fix || []).forEach(function (c) { fix[c.join()] = 1; });   // はいいろ＝はじめから積んである（うごかせない）
