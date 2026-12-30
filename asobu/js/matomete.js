@@ -24,19 +24,30 @@
   //   書いた物を | で区切り、下の決まった並びのどれかと、ぴったり同じ時だけ正解（余分な数が1つでもあれば ちがう）。E＝5×3、R＝15（単位つきでもよい）、a＝5、b＝3
   //     E=R／E R／a b R（□が3つの紙。記号は印刷）／それぞれの後に、答えの R をもう1度書いてもよい／前に「1つ分・いくつ分」の a b が付いてもよい
   //   しない物：3×5=15（順番がちがう）・5×3 だけ（答えが無い）・15 だけ（式が無い）・5+3=15・5×3=15本（正しい答えが 15こ の時）
-  function kigo(t) { return n(t).replace(/[−–‐ー]/g, '-').replace(/[xX✕✖*]/g, '×').replace(/[\/]/g, '÷'); }
+  function kigo(t) { return n(t).replace(/[−–‐]/g, '-').replace(/(\d)ー(?=\d)/g, '$1-').replace(/[xX✕✖*]/g, '×').replace(/[\/]/g, '÷'); }
   function siki(t) { var m = kigo(t).match(/^(\d+)([^\d|=×+\-÷]*)([×+\-÷])(\d+)([^\d|=×+\-÷]*)=(\d+)([^\d|=×+\-÷]*)$/); return m ? { a: m[1], ua: m[2], o: m[3], b: m[4], ub: m[5], r: m[6], u: m[7] } : null; }
-  function onaji(k, c, mae) {   // mae＝前に付いてよい a・b の並び（書く所がいくつもある紙）。無ければ a b の順
-    var f = siki(c), l, e, x, G = '[^\\d|=×+\\-÷]*'; if (!f) return false; l = kigo(k).replace(/しき|式|こたえ|答え|[:：]/g, '|').replace(/[、,|=]+/g, '|').replace(/^\||\|$/g, '').split('|');
-    var num = function (t, v, u) { var m = new RegExp('^(\\d+)(' + G + ')$').exec(t || ''); return !!m && m[1] === v && tan(m[2], u); }, R = function (t) { return num(t, f.r, f.u); }, A = function (t) { return num(t, f.a, f.ua); }, B = function (t) { return num(t, f.b, f.ub); };
+  //   ＝ は、1つの所に1つまで・後ろは答えの数だけ（5=3=15 は ちがう）
+  function onaji(k, c, mae, q) {   // mae＝前に付く a・b の並び（書く所がいくつもある紙。分かっている時は、その順だけ）。無ければ a b の順。q＝問い（単位を確かめる）
+    var f = siki(c), l, G = '[^\\d|=×+\\-÷]*', T0; if (!f) return false; T0 = kigo(k).replace(/しき|式|こたえ|答え|[:：]/g, '|').split(/[、,|]+/).filter(Boolean);
+    var num = function (t, v, u) { var m = new RegExp('^(\\d+)(' + G + ')$').exec(t || ''); return !!m && m[1] === v && tan(m[2], u); }, R = function (t) { return num(t, f.r, f.u) && (!!f.u || toiTan(q, f, t.replace(/^\d+/, ''))); }, A = function (t) { return num(t, f.a, f.ua); }, B = function (t) { return num(t, f.b, f.ub); };
+    if (T0.some(function (t) { var y = t.split('='); return y.length > 2 || y.length === 2 && !!y[1] && !R(y[1]); })) return false; l = T0.join('|').replace(/=/g, '|').replace(/\|+/g, '|').replace(/^\||\|$/g, '').split('|');
     var E = function (t) { var i = (t || '').search(/[×+\-÷]/); return i > 0 && t.charAt(i) === f.o && A(t.slice(0, i)) && B(t.slice(i + 1)); }, moto = function (v) { var w = E(v[0]) ? v.slice(1) : A(v[0]) && B(v[1]) ? v.slice(2) : null; return !!w && (w.length === 1 || w.length === 2) && w.every(R); };
     return moto(l) || l.length > 3 && (mae ? num(l[0], mae[0], '') && num(l[1], mae[1], '') : A(l[0]) && B(l[1])) && moto(l.slice(2));
   }
+  // 正しい答えに単位が無い時：書いてある単位が、問いの文と合うか。かけ算は1つ分の数（5こずつ の こ）、ほかは問いの中の数の単位か「なん○」の単位。問いに手がかりが無ければ（計算だけの問い）、何も言わない。5つ と 5こ は どちらでもよい
+  function toiTan(q, f, u) {
+    if (!u || !q) return true; var t = n(q), l = [], F = /(\d+|何|なん)([^\d]{1,8})/g, m;
+    while ((m = F.exec(t))) { var g = TANI.map(function (r) { return r.filter(function (w) { return m[2].indexOf(w) === 0; }).sort(function (a, b) { return b.length - a.length; })[0]; }).filter(Boolean).sort(function (a, b) { return b.length - a.length; })[0]; if (!g || /\d/.test(m[1]) && f.o === '×' && m[1] !== f.a) continue; l.push(g); }
+    return !l.length || l.some(function (w) { return tani(w, u) || /^[つこ個コ]$/.test(w) && /^[つこ個コケヶ箇]$/.test(u); });
+  }
   function tan(u, v) { return u === v || !!u && (v ? tani(u, v) : TANI.some(function (r) { return r.indexOf(u) >= 0; })) || !u; }   // 単位は、書いてなくてもよい。書いてあれば、正しい答えと同じ物（正しい答えに無ければ、表にある物）
   // 書く所がいくつもある紙で、読んだAIの答えが「いくつ分・1つ分・式・答え」の順など、a b の順でない前置きを持つ時の、その前置き。式の順番がちがう物は使わない
-  function maeOf(m1, c) { var f = siki(c), l; if (!f) return null; l = kigo(m1).split(/[、,|=]+/).filter(Boolean); return l.length > 3 && l[0] === f.b && l[1] === f.a && onaji(l.slice(2).join('|'), c) ? [f.b, f.a] : null; }
-  M.same = function (a, b, q) {
-    var a0 = a, b0 = b; a = kata(a); b = kata(b); if (!a || !b) return false; if (a === b || onaji(a0, b0)) return true; var x = a.split('|'), y = b.split('|'), hi = !!(q && root.Quiz && Quiz.hizuke && Quiz.hizuke(q));
+  function maeOf(m1, c) { var f = siki(c), l; if (!f) return null; l = kigo(m1).split(/[、,|=]+/).filter(Boolean); return l.length > 3 && l[0] === f.b && l[1] === f.a && onaji(l.slice(2).join('|'), tasu(c, m1)) ? [f.b, f.a] : null; }
+  // w＝前置きの順（maeOf）。初めの丸つけも、本人に聞いた後も、必ずこの1つで決める。式と答えの問題は onaji だけで決める
+  // 式だけの正しい答え（5×3=15）に、読んだAIの答えの欄の単位（15こ）を付ける。数がちがう・表に無い単位は付けない
+  function tasu(c, m1) { var f = siki(c), m; if (!f || f.u || !m1) return c; m = kigo(m1).split(/[、,|=]+/).filter(Boolean).pop().match(/^(\d+)([^\d|=×+\-÷]+)$/); return m && m[1] === f.r && TANI.some(function (r) { return r.indexOf(m[2]) >= 0; }) ? c + m[2] : c; }
+  M.same = function (a, b, q, w) {
+    var a0 = a, b0 = b; a = kata(a); b = kata(b); if (!a || !b) return false; if (siki(b0)) return onaji(a0, b0, w, q); if (a === b) return true; var x = a.split('|'), y = b.split('|'), hi = !!(q && root.Quiz && Quiz.hizuke && Quiz.hizuke(q));
     return x.length === y.length && x.every(function (t, i) {
       if (t === y[i]) return true; var p = wake(t), r = wake(y[i]); if (!p || !r || p.length !== r.length) return false;
       return p.every(function (u, k) {
@@ -52,15 +63,15 @@
     P.q.forEach(function (x, i) { var q = org ? org[i] : x && x[0]; if (x && q != null && at[M.key(q)] == null) at[M.key(q)] = i; });
     Q.forEach(function (x, j) {
       var m = mk[j], i = Array.isArray(x) ? at[M.key(x[0])] : null, y, c, w; if (!Array.isArray(m) || i == null) return; y = P.q[i];   // 答えを確かめられなかった問題（まとまりに無い物）は、丸も青い丸も付けない
-      c = calc && calc(y) === true || !m[1] || amari(m[1]).split('|').length < 2 || siki(y[1]) ? y[1] : m[1], w = m[1] ? maeOf(m[1], y[1]) : null;   // 正しい答え：2回目に解いて確かめた物。答える所がいくつもある問題だけ、読んだAIの答え
+      c = calc && calc(y) === true || !m[1] || amari(m[1]).split('|').length < 2 || siki(y[1]) ? tasu(y[1], m[1]) : m[1], w = m[1] ? maeOf(m[1], y[1]) : null;   // 正しい答え：2回目に解いて確かめた物。答える所がいくつもある問題だけ、読んだAIの答え
       var o = { q: x[0], i: i, k: String(m[0] || ''), c: String(c), b: M.box(m[4]) }; if (m[3] && !kara(m[3])) o.alt = String(m[3]);
-      o.st = kara(o.k) ? (o.alt ? 2 : -1) : !m[2] ? 2 : M.same(o.k, o.c, o.q) || w && onaji(o.k, o.c, w) ? 1 : 0; l.push(o);   // はっきり読めない字は、1番目の読み方が正しい答えでも、本人に聞く（2）
+      o.st = kara(o.k) ? (o.alt ? 2 : -1) : !m[2] ? 2 : M.same(o.k, o.c, o.q, w) ? 1 : 0; if (w) o.w = w; l.push(o);   // はっきり読めない字は、1番目の読み方が正しい答えでも、本人に聞く（2）
     });
     return l.length && l.some(function (o) { return o.st !== -1; }) ? l : null;
   };
   M.box = function (b) { return Array.isArray(b) && b.length === 4 && b.every(function (v) { return typeof v === 'number' && v >= 0 && v <= 1; }) && b[2] > 0.004 && b[3] > 0.004 && b[0] + b[2] < 1.001 && b[1] + b[3] < 1.001 ? b.slice() : null; };
   // 読めない字に、本人が答えた。v＝選んだ読み方（どれもちがう時は null）
-  M.kiita = function (o, v) { if (v == null) { o.st = 0; delete o.k; } else { o.k = v; o.st = M.same(v, o.c, o.q) ? 1 : 0; } delete o.alt; };
+  M.kiita = function (o, v) { if (v == null) { o.st = 0; delete o.k; } else { o.k = v; o.st = M.same(v, o.c, o.q, o.w) ? 1 : 0; } delete o.alt; };
   M.ok = function (l) { return l.filter(function (o) { return o.st === 1; }).length; };
   // 時間は、一覧から毎回 数え直す：同じ問い（i）が紙に2つあっても1問分。丸か、直した印が1つでもあれば、その問いは できた
   function toi(l, f) { var t = {}; l.forEach(function (o) { if (f(o)) t[o.i] = 1; }); return Object.keys(t).length; }
@@ -94,7 +105,7 @@
     var b = o.b, x0 = b[0], x1 = b[0] + b[2], y0 = b[1], y1 = b[1] + b[3], L = 0, R = 1, T = 0, B = 1, cy = (y0 + y1) / 2; l = (l || []).filter(function (p) { return p !== o && p.b; }).map(function (p) { return [p.b[0], p.b[1], p.b[0] + p.b[2], p.b[1] + p.b[3]]; });
     l.forEach(function (p) { if (Math.min(p[3], y1) - Math.max(p[1], y0) < 0.4 * Math.min(p[3] - p[1], y1 - y0)) return; if (p[2] <= x0 + 0.01) L = Math.max(L, p[2]); if (p[0] >= x1 - 0.01) R = Math.min(R, x1 + (p[0] - x1) * 0.35); });
     l.forEach(function (p) { if (p[2] < L || p[0] > R) return; if (p[3] <= cy && p[3] > T) T = p[3]; if (p[1] >= cy && p[1] < B) B = p[1]; });
-    T = Math.max(T, y0 - 0.34); B = Math.min(1, y1 + Math.min(0.03, Math.max(0.008, (B - y1) * 0.4))); if (y0 - T < 0.02) T = Math.max(0, y0 - 0.02); L = Math.max(0, L - 0.005); if (R - L < 0.3) { L = Math.max(0, x1 - 0.3); R = Math.min(1, L + 0.34); } return [L, T, R, B];
+    T = Math.max(T, y0 - 0.34); B = Math.min(1, y1 + Math.min(0.03, Math.max(0.008, (B - y1) * 0.4))); if (y0 - T < 0.02) T = Math.max(0, y0 - 0.02); L = Math.max(0, L - 0.005); if (R - L < 0.3) { L = Math.max(0, x1 - 0.3); R = Math.min(1, L + 0.34); } var X = Math.max(0.012, b[2] * 0.12), Y = Math.max(0.006, b[3] * 0.2); return [Math.max(0, Math.min(L, x0 - X)), Math.max(0, Math.min(T, y0 - Y)), Math.min(1, Math.max(R, x1 + X)), Math.min(1, Math.max(B, y1 + Y))];   // となりの枠と重なっていても、聞く字は切らない
   };
 
   // ---- 画面の部品 ----
