@@ -5,7 +5,7 @@
   // 遊べる子（声と物語が ある子だけ）。足す時は、絵・声・話をそろえてからここに1行。画面に人数は書かない（本人 12-30「人数は後で考えましょう」）
   var CO = ['yura', 'sena', 'kurea'], N = { sena: 'セナ', kurea: 'ムギ', yura: 'ユラ', jin: 'ジン', tsukino: 'ツキノ', ema: 'エマ' }, C = { sena: '#f2cf2f', kurea: '#ecd08a', yura: '#f0707c', jin: '#b79ade', tsukino: '#8b93b8', ema: '#b5d81f' };
   // その子と弾いた秒が ここまで来ると、1つ育って話が1つひらく。減らない・期限も連続日数も無い。1人につき1日1話（1度に見終わらず、次も弾きたくなるように）
-  var NEED = [20, 80, 160, 260, 380], GIFT = ['新しい おどり', 'ステージ', '新しい おどり', 'ステージの 服', 'さいごの お話'];
+  var NEED = [20, 80, 160, 260, 380], GIFT = ['新しい おどり', 'ステージ', '新しい おどり', 'ステージの ふく', 'さいごの お話'];
   function ymd(t) { return new Date((t == null ? Date.now() : t) + 9 * 3600000).toISOString().slice(0, 10); }
   function fix(o) {   // こわれた・欠けた記録でも止まらない
     var r = { on: 0, intro: 0, mute: 0, now: CO[1], sec: {}, n: {}, day: {} }, b = function (x) { return x && typeof x === 'object' ? x : {}; }; o = b(o); r.on = o.on ? 1 : 0; r.intro = o.intro ? 1 : 0; r.mute = o.mute ? 1 : 0; if (CO.indexOf(o.now) >= 0) r.now = o.now;
@@ -33,13 +33,25 @@
     // トップの曲（端末だけに届いた歌。js/uta.js の Uta。届いていない端末では何も出さない）。iPad は音量を変えられないので、WebAudio の gain で小さくする。題の画面だけで鳴らし、hush で必ず止まる
     var B = null, GN = null, AC = null, uta = null, burl = '', woke = false, onTop = false;
     if (g.Uta) Uta.get().then(function (u) { if (!u || !u.blob) return; uta = u; if (onTop) home(); }, function () {});
-    function wake() { woke = true; A.src = MUON; A.play().catch(function () {}); if (!uta || B) return; try { B = new Audio(); B.loop = true; B.src = burl = URL.createObjectURL(uta.blob); AC = new (g.AudioContext || g.webkitAudioContext)(); GN = AC.createGain(); GN.gain.value = 0.3; AC.createMediaElementSource(B).connect(GN); GN.connect(AC.destination); } catch (e) { B = null; } }
-    function bgm() { if (!B || !uta || O().mute || !onTop || document.hidden || c.stop()) return; AC.resume().catch(function () {}); B.play().catch(function () {}); }
-    function quiet() { if (B) { B.pause(); AC.suspend().catch(function () {}); } }
-    document.addEventListener('visibilitychange', function () { if (!document.hidden && q('#bg')) { onTop = true; bgm(); } });
-    function hush() { quiet(); onTop = false; turn++; A.onended = A.ontimeupdate = null; A.pause(); }
-    function say(id, ok) { hush(); var my = turn; get(id).then(function (u) { if (my !== turn) return; A.src = u; if (ok) ok(); A.play().catch(function () {}); }, function () {}); }
-    function clear() { T.forEach(clearTimeout); T = []; dn = []; cancelAnimationFrame(raf); raf = 0; hush(); }
+    // 話を聞く・えらぶ間の曲（歌なし。本編の曲 bgm/shop.mp3 を小さく）。声が出ている間はもっと小さく。弾く画面・ライブの前に、hush で必ず止まる
+    var M = null, mbuf = null, LP = [2.06896, 51.72413];
+    function lev(v) { if (M && M.g) M.g.gain.setTargetAtTime(v, AC.currentTime, 0.15); }
+    A.addEventListener('play', function () { lev(0.05); }); ['pause', 'ended'].forEach(function (e) { A.addEventListener(e, function () { lev(0.13); }); });
+    function tune() {
+      if (!AC || O().mute || document.hidden || c.stop()) return; AC.resume().catch(function () {}); if (M) return; var me = M = {};
+      if (!mbuf) mbuf = fetch('../bgm/shop.mp3').then(function (x) { if (!x.ok) throw 0; return x.arrayBuffer(); }).then(function (b) { return new Promise(function (y, n) { AC.decodeAudioData(b, y, n); }); }).catch(function () { mbuf = null; });
+      mbuf.then(function (b) { if (M !== me) return; if (!b) { M = null; return; } me.g = AC.createGain(); me.g.gain.value = A.paused ? 0.13 : 0.05; me.s = AC.createBufferSource(); me.s.buffer = b; me.s.loop = true; me.s.loopStart = LP[0]; me.s.loopEnd = LP[1]; me.s.connect(me.g); me.g.connect(AC.destination); me.s.start(); });
+    }
+    function untune() { var m = M; M = null; if (m && m.s) { m.s.stop(); m.g.disconnect(); } }
+    function wake() {
+      woke = true; A.src = MUON; A.play().catch(function () {}); try { if (!AC) AC = new (g.AudioContext || g.webkitAudioContext)(); AC.resume().catch(function () {}); if (uta && !B) { B = new Audio(); B.loop = true; B.src = burl = URL.createObjectURL(uta.blob); GN = AC.createGain(); GN.gain.value = 0.3; AC.createMediaElementSource(B).connect(GN); GN.connect(AC.destination); } } catch (e) { B = null; }
+    }
+    function bgm() { if (!uta) return tune(); if (!B || O().mute || !onTop || document.hidden || c.stop()) return; AC.resume().catch(function () {}); B.play().catch(function () {}); }
+    document.addEventListener('visibilitychange', function () { if (document.hidden) return; if (q('#bg')) { onTop = true; bgm(); } else if (q('#ma') && !q('#ma.hk') && !q('#l')) tune(); });
+    function cut() { if (B) B.pause(); onTop = false; turn++; A.onended = A.ontimeupdate = null; A.pause(); }   // 場面がかわる時：声とトップの歌だけ止める
+    function hush() { cut(); untune(); if (AC) AC.suspend().catch(function () {}); }   // 全部止める
+    function say(id, ok) { cut(); var my = turn; get(id).then(function (u) { if (my !== turn) return; A.src = u; if (ok) ok(); A.play().catch(function () {}); }, function () {}); }
+    function clear(k) { T.forEach(clearTimeout); T = []; dn = []; cancelAnimationFrame(raf); raf = 0; if (k) cut(); else hush(); }
     function wait(f, ms) { T.push(setTimeout(f, ms)); }
     var still = matchMedia('(prefers-reduced-motion:reduce)').matches;
     // ブロックの子。帯（横に12コマ）を、run() が本当の間だけ進める。待っている時は止まる
@@ -57,8 +69,9 @@
       });
     }
     function draw(cls, h, no) {
-      clear(); c.show('<div id="ma" class="' + cls + '"><div class="w">' + (no ? '<div id="ms" aria-hidden="true">' + ['えらぶ', 'ひく', 'そだつ', 'おはなし'].map(function (t, i) { return '<i class="' + (i + 1 < no ? 'd' : i + 1 === no ? 'n' : '') + '">' + t + '</i>'; }).join('') + '</div>' : '') + h + '</div></div>', 'idol'); fit();
+      clear(1); c.show('<div id="ma" class="' + cls + '"><div class="w">' + (no ? '<div id="ms" aria-hidden="true">' + ['えらぶ', 'ひく', 'そだつ', 'おはなし'].map(function (t, i) { return '<i class="' + (i + 1 < no ? 'd' : i + 1 === no ? 'n' : '') + '">' + t + '</i>'; }).join('') + '</div>' : '') + h + '</div></div>', 'idol'); fit();
       T.push(setInterval(function () { if (c.stop()) hush(); }, 500));   // 夜・親のリモコンが出たら、声も止める
+      if (woke) tune();
     }
     function fit() { var b = q('.bx'), a = q('#ma'); if (b && a) a.style.setProperty('--bx', b.offsetHeight + 14 + 'px'); }
     addEventListener('resize', fit);
@@ -68,9 +81,9 @@
     // 題。何のゲームかを1枚で。前と同じ仲間（ユニコたち）で弾く方へ、いつでもかわれる
     function home() {
       var o = O(), first = uta && !woke && !(navigator.userActivation && navigator.userActivation.hasBeenActive);   // 曲がある端末で、まだ1回もさわっていない時だけ、先に1回さわってもらう（さわるまで音が鳴らないため）
-      draw('stg', '<div class="ttl"><img class="lg" src="' + P + 'logo.webp" alt="モンタマ・ライブ！"><p class="tag"><em>きみの ピアノ</em>で、<br><b>アイドルを</b> <b>デビューさせよう！</b></p><div class="trio">' + CO.map(function (x, i) { return bl(x, ['dance_B', 'dance_D', 'dance_A'][i]); }).join('') + '</div><button class="go p" id="g">' + (first ? '👆 おして スタート' : o.intro ? '🎹 きょうの れんしゅう' : '▶ はじめる') + '</button><div class="ft"' + (first ? ' style="visibility:hidden"' : '') + '>' + (o.intro ? '<button id="rd">📖 おはなし</button>' : '') + '<button id="lv">🦄 ユニコたちと ひく</button><button id="oy">おうちの方へ</button></div>' + (uta ? '<p class="cr">♪ ' + uta.name + '　' + uta.credit + '</p>' : '') + '</div>' + (uta ? '<button class="mu" id="bg" aria-label="' + (o.mute ? '曲を ならす' : '曲を けす') + '">' + (o.mute ? '🔇' : '🔊') + '</button>' : ''));
-      onTop = true; dance(function () { return !first; }); if (first) { on('#g', function () { wake(); home(); }); on('#bg', q('#g').onclick); return; }
-      if (uta && !B) wake(); bgm(); on('#bg', function () { wake(); o.mute = o.mute ? 0 : 1; c.save(); if (o.mute) quiet(); else bgm(); this.textContent = o.mute ? '🔇' : '🔊'; this.setAttribute('aria-label', o.mute ? '曲を ならす' : '曲を けす'); });
+      draw('stg', '<div class="ttl"><img class="lg" src="' + P + 'logo.webp" alt="モンタマ・ライブ！"><p class="tag"><em>きみの ピアノ</em>で、<br><b>アイドルを</b> <b>デビューさせよう！</b></p><div class="trio">' + CO.map(function (x, i) { return bl(x, ['dance_B', 'dance_D', 'dance_A'][i]); }).join('') + '</div><button class="go p" id="g">' + (first ? '👆 おして スタート' : o.intro ? '🎹 きょうの れんしゅう' : '▶ はじめる') + '</button><div class="ft"' + (first ? ' style="visibility:hidden"' : '') + '>' + (o.intro ? '<button id="rd">📖 おはなし</button>' : '') + '<button id="lv">🦄 ユニコたちと ひく</button><button id="oy">おうちの方へ</button></div>' + (uta ? '<p class="cr">♪ ' + uta.name + '　' + uta.credit + '</p>' : '') + '</div>' + ('<button class="mu" id="bg" aria-label="' + (o.mute ? '曲を ならす' : '曲を けす') + '">' + (o.mute ? '🔇' : '🔊') + '</button>'));
+      onTop = true; if (uta) untune(); dance(function () { return !first; }); if (first) { on('#g', function () { wake(); home(); }); on('#bg', q('#g').onclick); return; }
+      if (uta && !B || navigator.userActivation && navigator.userActivation.hasBeenActive && !AC) wake(); bgm(); on('#bg', function () { wake(); o.mute = o.mute ? 0 : 1; c.save(); if (o.mute) { if (B) B.pause(); untune(); } else bgm(); this.textContent = o.mute ? '🔇' : '🔊'; this.setAttribute('aria-label', o.mute ? '曲を ならす' : '曲を けす'); });
       on('#g', function () { wake(); O().intro ? pick() : talk(0); }); on('#rd', function () { wake(); road(); }); on('#lv', function () { clear(); O().on = 0; c.save(); c.leave(); }); on('#oy', function () { clear(); c.oya(); });
       pre(O().intro ? CO.map(function (x) { return 'p_' + x; }) : ['k1', 'k2', 'k3', 'k4', 'k5', 'k6']);
     }
@@ -114,7 +127,7 @@
     function mood() { all('[data-m]', function (e) { e.onclick = function () { rec.mood = +e.dataset.m; c.save(); all('[data-m]', function (b) { b.classList.toggle('on', b === e); }); }; }); }
     // 育った所。前と今を ならべて見せる → 話へ
     function grow() {
-      var o = O(), id = o.now, n; if (!open(o, id, ymd())) return hello(); n = o.n[id]; c.save(); var nx = GIFT[n], D4 = ['dance_A', 'dance_B', 'dance_C', 'dance_D'], L = H.DAI['g_' + id], v = n < 4 ? L[2] : n === 4 ? '見て！ ステージの 服だよ。きみの ピアノの おかげだね。' : 'ここまで きたよ。さいごの おはなし、いっしょに 見よう。';
+      var o = O(), id = o.now, n; if (!open(o, id, ymd())) return hello(); n = o.n[id]; c.save(); var nx = GIFT[n], D4 = ['dance_A', 'dance_B', 'dance_C', 'dance_D'], L = H.DAI['g_' + id], v = n < 4 ? L[2] : n === 4 ? '見て！ ステージの ふくだよ。きみの ピアノの おかげだね。' : 'ここまで きたよ。さいごの おはなし、いっしょに 見よう。';
       function pane(k) { return n === 4 ? '<img class="ff" src="' + P + (k ? 's_' : 'k_') + id + '.webp" alt="">' : bl(id, n === 1 && !k ? 'idle' : D4[Math.min(3, n - 1 + k)]); }
       var a = [['音が なくて<br>おどれない', 'きみの 音で<br>おどれる！'], ['きょうしつで<br>れんしゅう', 'ステージに<br>立てた！'], ['ステージの<br>れんしゅう', '新しい おどりが<br>できた！'], ['いつもの<br>ふく', 'ステージの<br>ふく！'], ['はじめは<br>おどれなかった', 'もう アイドル<br>だね！']][n - 1];
       if (n === 5) pane = function (k) { return k ? bl(id, 'dance_D') : bl(id, 'idle'); };

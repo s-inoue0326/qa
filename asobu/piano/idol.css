@@ -82,7 +82,7 @@
 #ma .cs p span{display:inline-block}
 #ma .ln p{overflow-wrap:anywhere;line-break:strict}
 @media(min-width:700px){#ma #ms i{font-size:20px}#ma #ms i.n{font-size:23px}#ma .ad{font-size:16px}#ma .vv{font-size:13px}#ma .ln p{font-size:26px}#ma .ln small{font-size:19px}#ma .cs b{font-size:32px}#ma .cs p{font-size:23px}#ma .nx{font-size:23px}#ma .nx small{font-size:18px}#ma .road li{font-size:25px}#ma .road li small{font-size:18px}#ma .two2 u,#ma .tw b{font-size:20px}#ma .gr{top:76px}#ma .pp{top:76px}}
-@media(max-height:680px){#ma .road li{font-size:16px}#ma .road li small{display:none}#ma .nx{height:62px;font-size:16px}#ma .nx small{font-size:13px}#ma .nx img{height:110px}#ma .two2 .bl{width:auto;height:100%;margin-bottom:26px}#ma .two2 u{font-size:14px;padding:2px}#ma .two2 em{top:4px;left:4px;font-size:15px}#ma .gr h2{font-size:22px}}
+@media(max-height:680px){#ma .road li{font-size:16px}#ma .road li small{display:none}#ma .nx{height:62px;font-size:16px}#ma .nx small{font-size:13px}#ma .nx img{height:110px}#ma .two2 .bl{width:auto;height:84%;margin-bottom:30px}#ma .two2 u{font-size:14px;padding:2px}#ma .two2 em{top:4px;left:4px;font-size:15px}#ma .gr h2{font-size:22px}}
 
 #ma{--ink:#2b2140;--c:#f2cf2f;color:var(--ink);font:700 20px/1.5 "Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",Meiryo,sans-serif;text-align:left;user-select:none;-webkit-user-select:none}
 #ma i,#ma em{font-style:normal}#ma s{text-decoration:none}#ma .tag b{display:inline-block}#ma .tag{color:var(--ink)}
@@ -97,7 +97,7 @@
 #ma.hk .bx{--x:0}#ma.hk .pl{bottom:var(--bx)}#ma .pl{bottom:var(--bx)}
 #ma .md{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:8px;font-size:16px}#ma .md button{background:#fff;border:3px solid #d8cfbc;border-radius:14px;font-size:26px;min-width:52px;min-height:48px;padding:0 6px;line-height:1}#ma .md .on{border-color:#ff8a2a;background:#ffe9c8}
 #ma .tt{position:absolute;z-index:4;top:max(62px,calc(54px + env(safe-area-inset-top)));left:0;right:0;width:max-content;max-width:92%;margin:auto;background:#fff;border-radius:14px;padding:4px 16px;font-size:20px;line-height:1.35}
-#ma .two2>div.b1{background-image:url(idol/kyo.webp)}#ma .two2>div.b2{background-image:url(idol/bg_stage.webp)}#ma .ff{height:92%;margin-bottom:40px;object-fit:contain;max-width:100%}
+#ma .two2>div.b1{background-image:url(idol/kyo.webp)}#ma .two2>div.b2{background-image:url(idol/bg_stage.webp)}#ma .ff{height:calc(100% - 52px);margin-bottom:46px;object-fit:contain;max-width:100%}
 #ma .road ol{grid-template-rows:repeat(4,minmax(0,1fr))}#ma .road li{padding:4px 10px}#ma .road li .fc{width:min(84px,11vh);height:min(84px,11vh)}#ma .road li>span{flex:1;min-width:0}#ma .road li b{display:block}
 #ma .ep{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:4px;max-width:440px}#ma .ep button,#ma .ep i{display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:12px;font-size:19px;background:#efeae0;color:#8a8098;padding:0}#ma .ep button{background:#ff8a2a;color:#2b1500}#ma .ep .x{border:3px dashed #ff8a2a;background:#fff;color:#b3520a}
 #ma .lv1 .th{width:112px;border-radius:14px}#ma .lv1 .go{min-height:54px;font-size:21px}#ma .tn{font-size:24px;margin-bottom:8px}
@@ -108,3 +108,4 @@
 @media(max-width:480px){#ma .ln{gap:10px;min-height:96px}#ma .ln p{font-size:20px}#ma .ln .fc{width:88px;height:88px}main.io .pet2{width:92px;height:92px}main.io .top2 .now svg{width:62px;height:48px}main.io .top2 .now b{font-size:17px}}
 @media(max-height:680px){#ma .ft{margin-top:10px}#ma .ft button{font-size:15px;min-height:44px;padding:4px 10px}#ma .ttl .lg{height:19vh}#ma .ttl .tag{font-size:21px;padding:6px 14px}}
 #ma .mu{position:absolute;z-index:6;right:12px;top:max(12px,env(safe-area-inset-top));width:56px;height:56px;border-radius:50%;background:#fff;font-size:26px;padding:0;line-height:1}#ma .cr{position:absolute;left:0;right:0;bottom:max(4px,env(safe-area-inset-bottom));text-align:center;font-size:12px;font-weight:500;color:#2b2140;margin:0}
+@media(max-width:480px){#ma .ttl .lg{max-width:66%}#ma .mu{width:46px;height:46px;font-size:22px;right:8px}}
