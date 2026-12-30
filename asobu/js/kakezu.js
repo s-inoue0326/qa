@@ -40,7 +40,7 @@
     else if ((a = /(\d+)(?:＋\1)+(?!\d)/.exec(t))) { h = +a[1]; n = a[0].split('＋').length; }
     else if ((a = new RegExp('(\\d+)' + U + '(?:と\\1\\2)+').exec(t))) { h = +a[1]; u = a[2]; n = a[0].split('と').length; }
     else if ((a = new RegExp('(?:どの|1(?:' + C + '|まい|つ))[^。]*?に[はも]?[^。0-9]*?(\\d+)' + U).exec(t))) { h = +a[1]; u = a[2]; }
-    var b = new RegExp('(?:' + C + ')[がをは]?(\\d+)(?:まい|枚|つ|こ|はこ|組)').exec(t) || new RegExp('(\\d+)(?:まい|枚|つ|こ)の(?:' + C + ')').exec(t), l = t.match(new RegExp('(\\d+)(?:' + C + ')', 'g')) || [], c = new RegExp(C).exec(t);
+    var b = new RegExp('(?:' + C + ')[がをは]?([2-9])(?!\\d)(?:まい|枚|つ|こ|はこ|組)').exec(t) || new RegExp('(\\d+)(?:まい|枚|つ|こ)の(?:' + C + ')').exec(t), l = t.match(new RegExp('(\\d+)(?:' + C + ')', 'g')) || [], c = new RegExp(C).exec(t);
     if (b) { if (n && n !== +b[1]) return null; n = +b[1]; } else l.forEach(function (s) { if (parseInt(s, 10) !== 1) n = n || parseInt(s, 10); });
     if (!h || !n || !c) return null;
     // うその絵を出さない：順番の言葉（1まい目・2まい目）、ほかの数、入れ物が2種類（1はこに 2れつ）がある文は、読めない事にする
