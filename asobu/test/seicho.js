@@ -22,6 +22,7 @@ s = kid(1); s.hero.st[2] = { n: 0, last: [], first: Array(10).fill(1), other: 0,
 s = kid(1); L = {}; for (i = 0; i < 10; i++) ask(s, L, iso(T0 - 40), 1, true); for (i = 0; i < 3; i++) ask(s, L, e, 1, true); delete s.got; delete s.since; r = mk(s, L); is('前からできていた物は この7日に入れない', [r.week[0].unit, r.all.unit, r.first, r.got[0].day], [0, 1, iso(T0 - 40), '']);
 s = kid(1); L = {}; for (i = 0; i < 10; i++) ask(s, L, d, 1, i < 7); for (i = 0; i < 5; i++) ask(s, L, e, 1, false); r = mk(s, L); is('子どもの四角は 減らない', [r.now.hit, r.now.best], [2, 7]);
 s = kid(1); L = {}; for (i = 0; i < 10; i++) ask(s, L, e, 1, true); is('はじめから できた', mk(s, L).got.map(function (g) { return g.quick; }), [true]);
+s = kid(1); C.quizDay(s, e).n = 6; s.quiz.days[e].os = 1; L = {}; L[e] = [{ b: 'sm', st: 'kazu', os: 1, ok: 0 }, { b: 'ma', st: 1, k: 'a', q: 'a', w: ['1'], ok: 0, os: 1 }, { b: 'ma', st: 1, k: 'b', q: 'b', w: [], ok: 1, os: 1 }, { b: 'sm', st: 'kazu', os: 1, sk: 1 }, { b: 'kj', k: '山', os: 1, g: 'good' }, { b: 'ma', st: 1, k: 'c', q: 'c', w: [], ok: 1 }]; is('教えた数：まちがいで終わった物も数える。飛ばした物と字は数えない', mk(s, L).week[0].amt.os, 3); L[e].forEach(function (x) { delete x.os; }); is('印を外したら 0', mk(s, L).week[0].amt.os, 0); is('くわしい記録が無い日は 前の数', mk(s, {}).week[0].amt.os, 1);
 is('教科の短い名前が全部ある', K.ids.filter(function (x) { return !/^sa/.test(x) && !S.KY[x]; }), []);
 is('段の例が全部ある', S.EX.length, R.learn.steps.length); is('3問だけの例が全部ある', San.sets.filter(function (x) { return !S.SN[x.id]; }).length, 0);
 
