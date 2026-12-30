@@ -48,12 +48,14 @@
   function css() { if (document.getElementById('djcss')) return; var c = document.createElement('style'); c.id = 'djcss'; c.textContent = CSS; document.head.appendChild(c); }
   function url(o, f) { return root.DOJO_IN && root.DOJO_IN[f] || (o.dir || '') + f + (o.v || ''); }   // DOJO_IN＝1枚の見本にまとめた時の中身
   function load(o) { return KU ? Promise.resolve() : root.DOJO_IN ? (KU = root.DOJO_IN['kuku.json'], Promise.resolve()) : fetch(url(o, 'kuku.json')).then(function (r) { return r.json(); }).then(function (j) { KU = j; }); }
-  var AU = null, want = '', HOLD = false, CUR = null;   // HOLD＝止めている間（ホームの確認・親のリモコン）。CUR＝今の画面の後始末（声・タイマー・進み）。画面を出すたびに入れかわる
+  var AU = null, want = '', HOLD = {}, GEN = 0, CUR = null;   // HOLD＝止めている理由の組（ホームの確認・親のリモコンなど、重なってよい。全部はずれたら動く）。GEN＝開いた・閉じた回数（読み込み中に閉じたら、後から始めない）。CUR＝今の画面の後始末（声・タイマー・進み）。画面を出すたびに入れかわる
+  function held() { for (var k in HOLD) return true; return false; }
+  function ready(o) { var g = GEN; return load(o).then(function () { return g === GEN ? 0 : new Promise(function () {}); }); }
   function cur(f) { if (CUR) CUR(); CUR = f; }
   // 声。終わるまで待てる。音が出ない端末でも、長くて5秒で進む
   function voice(o) {
     AU = AU || new Audio(); var stop = false;
-    return { say: function (no) { want = no; if (stop) return Promise.resolve(); return new Promise(function (ok) { var t, t0 = Date.now(), cut = false, f = function () { clearTimeout(t); if (HOLD && !cut) { t = setTimeout(f, 300); return; } AU.onended = AU.onerror = null; var d = cut || root.DJT ? 0 : 1200 - (Date.now() - t0); if (d > 0) setTimeout(ok, d); else ok(); }; if (AU.cut) AU.cut(); AU.cut = function () { cut = true; f(); }; AU.src = url(o, 'koe/' + no + '.mp3'); AU.onended = AU.onerror = f; t = setTimeout(f, root.DJT || 5600); if (root.DJT) AU.muted = true; if (HOLD) return; var p = AU.play(); if (p && p.catch) p.catch(function (e) { if (e.name !== 'AbortError') f(); }); }); }, end: function () { stop = true; if (AU.cut) AU.cut(); AU.cut = null; AU.pause(); }, hush: function () { if (AU.cut) AU.cut(); AU.cut = null; AU.pause(); } };
+    return { say: function (no) { want = no; if (stop) return Promise.resolve(); return new Promise(function (ok) { var t, t0 = Date.now(), cut = false, wa = false, late = function () { if (held()) { wa = true; t = setTimeout(late, 300); } else if (wa) { wa = false; t = setTimeout(late, root.DJT || 5600); } else f(); }, f = function () { clearTimeout(t); AU.cut = null; AU.onended = AU.onerror = null; var d = cut || root.DJT ? 0 : 1200 - (Date.now() - t0); if (d > 0) setTimeout(ok, d); else ok(); }; if (AU.cut) AU.cut(); AU.cut = function () { cut = true; f(); }; AU.src = url(o, 'koe/' + no + '.mp3'); AU.onended = AU.onerror = f; t = setTimeout(late, root.DJT || 5600); if (root.DJT) AU.muted = true; if (held()) return; var p = AU.play(); if (p && p.catch) p.catch(function (e) { if (e.name !== 'AbortError') f(); }); }); }, end: function () { stop = true; if (AU.cut) AU.cut(); AU.cut = null; AU.pause(); }, hush: function () { if (AU.cut) AU.cut(); AU.cut = null; AU.pause(); } };
   }
   // 先生（右）と生徒（左）。me＝生徒の絵 {idle, talk, joy}（右向きの絵を渡す）。声が出ている間は口が動く
   function duo(o, W) {
@@ -68,7 +70,7 @@
   function frame(o, html) { css(); var W = document.createElement('div'); W.className = 'dj-root'; W.style.backgroundImage = 'url("' + url(o, 'img/haikei.webp') + '")'; W.innerHTML = html + '<div class="dj-cr">VOICEVOX:九州そら</div>'; o.box.innerHTML = ''; o.box.appendChild(W); return W; }
 
   function home(o) {
-    return load(o).then(function () {
+    return ready(o).then(function () {
       var st = o.st || {}, op = o.open || [1, 2, 3, 4, 5, 6, 7, 8, 9], nx = op.filter(function (n) { return !st[n] && (o.half || {})[n]; })[0] || op.filter(function (n) { return !st[n]; })[0], h = '', n;
       for (n = 1; n < 10; n++) h += '<button data-d="' + n + '"' + (op.indexOf(n) < 0 ? ' disabled' : '') + (n === nx ? ' class="dj-on"' : '') + '><img alt="" src="' + url(o, 'img/' + (st[n] ? 'maki' : 'maki0') + '.webp') + '">' + n + 'のだん<small>' + (op.indexOf(n) < 0 ? 'じゅんび中' : st[n] ? KU.waza[n - 1] : (o.half || {})[n] ? 'つづきから' : 'ねむっている') + '</small>' + ((o.obi || {})[n] ? '<img class="dj-oi" alt="おび" src="' + url(o, 'img/obi.webp') + '">' : '') + '</button>';
       var W = frame(o, '<div class="dj-tp"><button data-x>🚪 もどる</button><button data-a class="dj-dn' + (o.setu ? '' : ' dj-lit') + '"><i>？</i>どんな どうじょう？</button></div><div class="dj-hm0"><h1>九つの まきもの</h1><p>' + text('home') + '</p><div class="dj-sh">' + h + '</div></div>'), V = voice(o); cur(function () { V.end(); }); V.say('home');
@@ -78,7 +80,7 @@
 
   // はじめの説明（本人 2026-12-30「どういうゲーム、どういう学習か わかりにくい」）。声に合わせて1つずつ光り、最後は全部が1枚に残る。とばせる
   function annai(o) {
-    return load(o).then(function () { return new Promise(function (ok) {
+    return ready(o).then(function () { return new Promise(function (ok) {
       var I = function (f) { return '<img alt="" src="' + url(o, 'img/' + f + '.webp') + '">'; }, pl = function (g) { return '<i class="dj-pl' + (g ? ' dj-gh' : '') + '" style="background-image:url(&quot;' + url(o, 'img/hako.webp') + '&quot;)">' + I('mon2') + I('mon2') + '</i>'; };
       var L = [pl() + pl() + pl() + '<u>2・4・6</u>', pl() + pl() + pl(1) + '<u>6・4・2</u>', I('hakof') + '<u>2 × 3 ＝ ？</u>', I('rousoku')], G = ['', '', I('maki') + 'まきもの<br>もらえる', I('obi') + 'おび<br>もらえる'];
       var W = frame(o, '<div class="dj-an"><div class="dj-tk"><img class="dj-yo dj-on" alt="きみ"><div class="dj-bb dj-s"><span>' + text('i0') + '</span></div><img class="dj-te dj-on" alt="先生"></div><div class="dj-ac">' + L.map(function (e, i) { var t = text('i' + (i + 1)).split('。'); return '<div><span class="dj-e">' + e + '</span><p><b>' + t[0] + '</b>' + t.slice(1).join('。') + '</p>' + (G[i] ? '<span class="dj-g">' + G[i] + '</span>' : '') + '</div>'; }).join('') + '</div><div class="dj-bt"></div></div>');
@@ -93,7 +95,7 @@
   }
 
   function play(o) {
-    return load(o).then(function () { return new Promise(function (done) {
+    return ready(o).then(function () { return new Promise(function (done) {
       var n = o.dan, ck = o.mode === 'check', tm = o.mode === 'time', S = o.at && o.at.dan === n && !ck && !tm ? o.at : { dan: n, st: 0, k: 1, q: null, n: 0 }, res = { dan: n, clear: false, solo: 0, help: 0, won: [], log: [] }, V0 = voice(o), V, dead = false, hit = null, snd = function (x) { if (o.sound) o.sound(x); }, idle = 0;
       var W = frame(o, '<div class="dj-tp"><button data-x>🚪 やめる</button><div class="dj-ps">' + (ck || tm ? '<div>' + (tm ? '④タイム' : 'おぼえているかな') + '<u></u></div>' : ['①のぼり', '②くだり', '③ばらばら'].map(function (t) { return '<div>' + t + '<u></u></div>'; }).join('')) + '</div></div><div class="dj-bd"><div class="dj-md"><div class="dj-tk"><img class="dj-yo" alt="きみ"><div class="dj-bb"><span></span><button data-r aria-label="もう1かい きく">🔊</button></div><img class="dj-te" alt="先生"><div class="dj-yb">きみの ばん</div></div><div class="dj-tr"><div class="dj-gd"></div></div></div><div class="dj-cl"><div class="dj-fm"><div class="dj-a"></div><div>×</div><div class="dj-b"></div><div>＝</div><div class="dj-z"></div></div><div class="dj-hr"><div class="dj-hn"></div><button data-h>💡 ヒント</button></div><div class="dj-ct"></div></div></div>');
       W.querySelector('.dj-md').style.backgroundImage = W.style.backgroundImage; var $ = function (q) { return W.querySelector(q); }, gd = $('.dj-gd'), last = '', pw = 0, now = { k: 0, hide: false };
@@ -180,7 +182,7 @@
         S.st = 2; S.q = C.order([1, 2, 3, 4, 5, 6, 7, 8, 9]); S.d = []; keep();
       }
       // ヒントのボタン。手が止まったら光り、もっと止まったら自動で助けを出す
-      function hbtn(auto) { var h = $('[data-h]'); clearTimeout(idle); return new Promise(function (ok) { h.onclick = function () { clearTimeout(idle); h.onclick = null; h.classList.remove('dj-lit'); snd('tap'); ok('e'); }; idle = setTimeout(function () { if (dead || !h.onclick) return; h.classList.add('dj-lit'); if (!tm && !W.querySelector('.dj-pn')) V.say('hin'); if (!auto || ck || tm) return; idle = setTimeout(function f() { if (dead || !h.onclick) return; if (W.querySelector('.dj-pn')) idle = setTimeout(f, 5000); else h.onclick(); }, C.AUTO - C.WAIT); }, C.WAIT); }); }
+      function hbtn(auto) { var h = $('[data-h]'); clearTimeout(idle); return new Promise(function (ok) { h.onclick = function () { clearTimeout(idle); h.onclick = null; h.classList.remove('dj-lit'); snd('tap'); ok('e'); }; idle = setTimeout(function g() { if (dead || !h.onclick) return; if (held()) { idle = setTimeout(g, 1000); return; } h.classList.add('dj-lit'); if (!tm && !W.querySelector('.dj-pn')) V.say('hin'); if (!auto || ck || tm) return; idle = setTimeout(function f() { if (dead || !h.onclick) return; if (held() || W.querySelector('.dj-pn')) idle = setTimeout(f, 5000); else h.onclick(); }, C.AUTO - C.WAIT); }, C.WAIT); }); }
       function keys(first) {   // 数字を入れる。first＝まだ助けが無い時
         var ct = $('.dj-ct'), v = '', b = document.createElement('div'), t0 = Date.now(); b.className = 'dj-kp'; b.innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(function (x) { return '<button data-n="' + x + '">' + x + '</button>'; }).join('') + '<button data-n="b" class="dj-bs">けす</button><button class="dj-ok" data-n="k" disabled>こたえ</button>'; ct.innerHTML = ''; ct.appendChild(b);
         var cut, p = new Promise(function (ok) {
@@ -192,7 +194,7 @@
       // ろうそく：問題が見えて、数字が押せるようになった時から30秒で短くなる。④は問題も九九も声で読まない（🔊を押せば読む。本人 2026-12-30）。ページを隠した時・「やめる？」の間は止まる。助けを出したら止まる
       var burn = 0, FT = null, onz = null, ALL = root.DJTIME || C.TIME;
       function rou() { var d = $('.dj-rs'); if (!d) { d = document.createElement('div'); d.className = 'dj-rs'; d.setAttribute('aria-hidden', 'true'); d.innerHTML = '<div class="dj-bx"><div class="dj-mv"><img class="dj-ro" alt="" src="' + url(o, 'img/rou.webp') + '"><img class="dj-hi" alt="" src="' + url(o, 'img/hi.webp') + '"></div></div><img class="dj-da" alt="" src="' + url(o, 'img/roudai.webp') + '"><em>1もん<br>30びょう</em>'; $('.dj-md').appendChild(d); W.classList.add('dj-tm'); fit(); } return d; }
-      function fire(on) { clearInterval(FT); FT = null; if (!on) return; burn = 0; var d = rou(), m = d.querySelector('.dj-mv'), t0 = Date.now(); d.classList.remove('dj-no'); m.style.transform = ''; FT = setInterval(function () { var t = Date.now(), dt = Math.min(500, t - t0); t0 = t; if (dead) return clearInterval(FT); if (HOLD || document.hidden || W.querySelector('.dj-pn')) return; burn += dt; m.style.transform = 'translateY(' + Math.min(1, burn / ALL) * 78 + '%)'; if (burn >= ALL) { clearInterval(FT); FT = null; d.classList.add('dj-no'); if (onz) onz(); } }, 200); }
+      function fire(on) { clearInterval(FT); FT = null; if (!on) return; burn = 0; var d = rou(), m = d.querySelector('.dj-mv'), t0 = Date.now(); d.classList.remove('dj-no'); m.style.transform = ''; FT = setInterval(function () { var t = Date.now(), dt = Math.min(500, t - t0); t0 = t; if (dead) return clearInterval(FT); if (held() || document.hidden || W.querySelector('.dj-pn')) return; burn += dt; m.style.transform = 'translateY(' + Math.min(1, burn / ALL) * 78 + '%)'; if (burn >= ALL) { clearInterval(FT); FT = null; d.classList.add('dj-no'); if (onz) onz(); } }, 200); }
       // ろうそくが消えた：絵と、1はこずつの数で答えを見る。負けにしない。あとで もう1回
       async function moe(k) { var t = {}, i; draw({ k: k }); form(k, '', true); await tell('t1'); for (i = 1; i <= k; i++) { t[i] = n * i; draw({ k: k, tag: t, mark: i }); await V.say('n' + n * i); } form(k, n * k, true); turn('s', '<b>' + KU.yomi[n - 1][k - 1] + '</b>'); await say('k' + n + k); await wait(500); }
       async function time() {
@@ -224,7 +226,9 @@
     }); });
   }
   root.Dojo = {
-    close: function () { cur(null); HOLD = false; },   // 外から終わらせる時（ホーム・夜の終わり）。声・タイマー・説明の進みを全部止める
-    pause: function (v) { if (HOLD === !!v) return; HOLD = !!v; if (!AU || !AU.cut) return; if (v) AU.pause(); else { var p = AU.play(); if (p && p.catch) p.catch(function () {}); } },
+    open: function () { GEN++; cur(null); HOLD = {}; },   // 道場に入る時に1回
+    close: function () { GEN++; cur(null); HOLD = {}; },   // 外から終わらせる時（ホーム・夜の終わり）。声・タイマー・説明の進みを全部止める
+    // k＝止める理由の名前。声は、まだ言い終わっていない時だけ続ける
+    pause: function (k, v) { var was = held(); if (v) HOLD[k] = 1; else delete HOLD[k]; if (was === held() || !AU || !AU.cut) return; if (v) AU.pause(); else { var p = AU.play(); if (p && p.catch) p.catch(function () {}); } },
      play: play, home: home, annai: annai, C: C };
 })(typeof window !== 'undefined' ? window : globalThis);
