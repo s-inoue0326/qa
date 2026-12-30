@@ -80,6 +80,12 @@
         d.querySelectorAll('[data-x]').forEach(function (b) { b.onclick = function () { o.tap(); end({}); }; }); if ($('[data-m]')) $('[data-m]').onclick = function () { o.tap(); end({ mae: 1 }); };
         d.querySelectorAll('[data-v]').forEach(function (b) { b.onclick = function () { osu(p, b.dataset.v, b); }; }); if ($('[data-e]')) $('[data-e]').onclick = function () { o.tap(); end({ done: true }); };
         if (p && p.t === 'kari') { var v = tama(p.from); if (v) { v.classList.add('hik'); v.onclick = function () { osu(p, '', v); }; } }
+        // 絵の方をさわった時：する事が1つだけの番（借りる・送る・とる）は、いま光っている部屋か 借りる先の部屋なら、下のボタンと同じに進む。選ぶ番や、ほかの部屋では進めず、下のボタンを はずませて「押すのは こっち」と知らせる（2026-12-31）
+        $('.krm').onclick = function (e) {
+          var g = $('.krc .go[data-v]'), k = e.target.closest('.krr'); if (!p || busy || e.target.closest('.hik')) return;
+          if (g && k && (+k.dataset.i === p.i || p.t === 'kari' && +k.dataset.i === p.from)) return osu(p, '', g);
+          var c = $('.krc'); c.classList.remove('yobu'); void c.offsetWidth; c.classList.add('yobu');
+        };
       }
       function tama(i) { var l = d.querySelectorAll('.k' + i + ' .krb .kg > :not(.x)'); return l[l.length - 1]; }
       function bt(v, t, c) { return '<button data-v="' + v + '" class="' + (c || '') + '">' + t + '</button>'; }
