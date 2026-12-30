@@ -83,6 +83,7 @@
         if (off || on || o.ago() < K.again || !o.can()) return null; if (fa === 'saru') drop(); if (H) return go(); on = true; var r = null;   // 箱が来ている時は、その箱を開ける1問にする
         try { r = await o.ask(); } catch (x) { console.error(x); } finally { on = false; calm = 0; if (r && r.quit) next = Math.max(next, t + K.modoru); put(); } return r || null;
       },
+      get ko() { return !!H; },   // 箱が来ているか
       end: function () { off = true; drop(); put(); }, get on() { return on; }
     };
   }
