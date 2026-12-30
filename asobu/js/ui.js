@@ -264,7 +264,7 @@
     }
   }); }
   function juCan(p) { return p[0] > 10 && p[0] < 1000 && Math.floor(p[0] / 10) % 10 > 0; }   // Ju.can と同じ（ju.js を読む前に決めるため）
-  async function juNudge() { if (s.small) return; var k = C.juAsk(s, today()); if (!k) return; save(); if (await ask((k === 'due' ? '「10から ひく」を、<br>おぼえているかな？' : k === 'miss' ? 'ひき算が 楽になる<br>「10の どうじょう」に 行かない？' : 'きょうの<br>「10の どうじょう」に 行く？') + '<div class="sub">' + (k === 'due' ? '3問だけだよ' : '10問まで。とちゅうで やめても、続きから できるよ') + '</div>', ['📦 行く', 'あとで']) === 0) await juDojo(1); return 1; }
+  async function juNudge() { if (s.small) return; var k = C.juAsk(s, today()); if (!k) return; save(); if (await ask('<img alt="" src="img/kawatta/ju.webp' + V + '" style="display:block;margin:0 auto 8px;max-width:min(100%,300px);max-height:30vh;border-radius:12px">' + (k === 'due' ? '「10から ひく」を、<br>おぼえているかな？' : k === 'miss' ? 'ひき算が 楽になる<br>「10の どうじょう」に 行かない？' : 'きょうの<br>「10の どうじょう」に 行く？') + '<div class="sub">' + (k === 'due' ? '3問だけだよ' : '10問まで。とちゅうで やめても、続きから できるよ') + '</div>', ['📦 行く', 'あとで']) === 0) await juDojo(1); return 1; }
   // 今日の分が全部できた。はじめの画面はいつもと同じで、「できた！」の印だけを足す（別の「おしまい」の画面は出さない）
   function allDone() { if (!s || !s.friend) return false; var o = s.ow; return !!(o && o.end && o.d === today() && !C.owPaper(s, today()) && !mine()); }
   // その日の紙（宿題・課題・問題集）を食べさせるまで、遊びを始めない（小学生だけ。本人の決定 12-28「絶対」）。s.km＝{ d: 食べさせた日, why: 'oya'＝大人が紙なしで開けた }
