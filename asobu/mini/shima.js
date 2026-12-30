@@ -80,7 +80,7 @@
     function lit(o) { o.lit = o.b.still = true; o.m.traverse(function (m) { if (m.isMesh) m.material = tm('#ffd84d'); }); }
     function step(o, dt) {   // 石に のった
       if (o.lit || o.sink) return; if (A.paper) { o.sink = 0.01; X.tone(300, 0.6, 0.12, 'triangle', 120); return; } if (o.ok && o.i === W.in) { W.in++; W.q.is = W.in; lit(o); W.idle = 0; X.tone(NOTE[o.i], 0.3, 0.14, 'triangle'); X.burst(o.x, 1.6, o.z, 12, 3); p.safe = { x: o.x, y: 1.4, z: o.z, yaw: Math.PI / 2 }; save(); return; }
-      o.sink = 0.01; if (o.i !== W.in) return X.tone(300, 0.6, 0.12, 'triangle', 120); wrong('ishi'); X.tone(300, 0.6, 0.12, 'triangle', 120); if ((W.miss.ishi || 0) > 1) W.is.forEach(function (s) { s.hint = s.ok && s.i === W.in; });
+      o.sink = 0.01; if (o.i !== W.in) return X.tone(300, 0.6, 0.12, 'triangle', 120); wrong('ishi'); if ((W.miss.ishi || 0) > 1) W.is.forEach(function (s) { s.hint = s.ok && s.i === W.in; });
     }
     function stonesTick(dt) { W.is.forEach(function (o) { if (o.sink) { o.sink += dt; var y = o.sink < 0.45 ? 1.3 + Math.sin(o.sink * 40) * 0.05 : o.sink < 2.4 ? Math.max(-0.6, 1.3 - (o.sink - 0.45) * 2.6) : Math.min(1.3, -0.6 + (o.sink - 2.4) * 2); o.b.dy = y - o.y; o.y = y; o.b.y1 = y + 0.04; o.b.y0 = y - 0.9; o.m.position.y = y; o.tg.position.y = y + 1.25; if (o.sink > 3.5) { o.sink = 0; o.b.dy = 0; } } o.m.scale.setScalar(o.hint && !o.lit && !X.still ? 1 + Math.abs(Math.sin(A.t * 5)) * 0.1 : 1); o.tg.visible = !A.paper && p.x < -4 && (o.lit || o.i <= W.in + 1); }); var o = p.ride && p.ride.stone; if (!o) { W.on = null; return; } if (W.on !== o) { W.on = o; W.onT = 0; } W.onT += dt; if (W.onT > (o.ok ? 0.05 : 0.28)) step(o, dt); }   // かすっただけでは まちがいに しない
 

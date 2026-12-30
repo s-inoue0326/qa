@@ -44,7 +44,7 @@
         function sum() { return put[0] * CO[0] + put[1] * CO[1] + put[2] * CO[2]; }
         function tray(l) { return '<div class="pyt">' + (l || '<span class="sub">ここに出す</span>') + '</div>'; }
         function big(c, i, x, hot) { return '<button class="pyc c' + c + (hot ? ' rdy' : '') + '" data-' + x + '="' + i + '" aria-label="' + c + '">' + c + '</button>'; }
-        function wrong() { miss++; Sound.play('dodge'); }
+        function wrong() { miss++; Sound.play('put'); }
         function draw(msg) {
           var h, need = Kai.parts(price), help = miss > 1 || q.hint && price >= 1000;   // 1年は、4けたの金がくをまだ習っていないので、はじめから「何まい」を出す
          
