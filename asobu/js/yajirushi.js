@@ -38,7 +38,7 @@
   // 「計算 344×6 は？」「344×6を ひっ算で 計算しよう。」や、全角・「2,064」の書き方も同じに読む。飾りの言葉を取って、式だけが残る物だけ（「344×6に なる 文は どれ？」は残るので出さない）
   var KAZARI = /筆算|ひっ算|ひっさん|計算|けいさん|しましょう|しなさい|しよう|すると|する|して|答えは?|こたえは?|いくつですか|いくつ|ですか|つぎの|次の|[をでのは=?□、。:\s]/g;
   function nk(t) { return String(t == null ? '' : t).replace(/《[^》]*》/g, '').normalize('NFKC').replace(/(\d),(?=\d{3}(?!\d))/g, '$1'); }
-  function of(x) { var m = /^(\d+)×(\d+)$/.exec(nk(x && x.q).replace(KAZARI, '')), v = m && /^\s*(\d+)\s*$/.exec(nk(x.a)); return v && can(+m[1], +m[2]) && +v[1] === m[1] * m[2] ? { a: +m[1], b: +m[2] } : null; }
+  function of(x) { var t = nk(x && x.q), m = !/\d[□、。?\s]+\d/.test(t) && /^(\d+)×(\d+)$/.exec(t.replace(KAZARI, '')), v = m && /^\s*(\d+)\s*$/.exec(nk(x.a)); return v && can(+m[1], +m[2]) && +v[1] === m[1] * m[2] ? { a: +m[1], b: +m[2] } : null; }
   var X = { of: of, steps: steps, can: can, bun: bun, tasuke: tasuke };
   if (typeof module !== 'undefined') { module.exports = X; return; }
 
