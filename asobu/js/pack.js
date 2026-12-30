@@ -122,13 +122,16 @@
   function take(t) { var l = null; try { l = clean(JSON.parse(t)); } catch (e) {} if (!l) return false; G = l; raw = t; mix(); return true; }
   // 小さい子に届いた紙（親のリモコンから。yomikomi.js の chii）：字の問題は持たず、「どの種類の、どの段か」だけ。題が chi5:種類:段。宿題の並び（L）には絶対に入れない＝どの子にも字の問題として出ない
   var CH = [], CHI = /^chi5:(ten|musubi|meiro|kazu|onaji|kotoba):(\d)$/;
-  function mix() { var l = G.concat(M); L = l.filter(function (p) { return !/^chi\d/.test(p.t); }); CH = l.filter(function (p) { return CHI.test(p.t); }).map(function (p) { var m = CHI.exec(p.t); return { id: p.id, d: p.d, k: m[1], lv: +m[2] }; }).sort(function (a, b) { return a.d !== b.d ? (a.d < b.d ? 1 : -1) : a.id < b.id ? 1 : -1; }); }
+  // 1冊を少しずつ届けた紙（toru/hon.js）：日付の所に「9・1日のページ数・本の番号2けた-ページ4けた」を入れて送る（中継を変えずに、順番と1日の量を運ぶため）。ここで、ふつうの日付（番号の年月日）と hon＝{ b 本, n 1日のページ数, i 何ページ目 } に直す
+  var HON = /^9([1-9])(\d\d)-(\d\d)-(\d\d)$/;
+  function hon(p) { var m = HON.exec(p.d); return m ? Object.assign({}, p, { d: '20' + p.id.slice(1, 7).replace(/(..)(..)(..)/, '$1-$2-$3'), hon: { b: m[2], n: +m[1], i: +(m[3] + m[4]) } }) : p; }
+  function mix() { var l = G.concat(M).map(hon); L = l.filter(function (p) { return !/^chi\d/.test(p.t); }); CH = l.filter(function (p) { return CHI.test(p.t); }).map(function (p) { var m = CHI.exec(p.t); return { id: p.id, d: p.d, k: m[1], lv: +m[2], i: p.hon ? p.hon.i : 0 }; }).sort(function (a, b) { return a.i || b.i ? a.i - b.i : a.d !== b.d ? (a.d < b.d ? 1 : -1) : a.id < b.id ? 1 : -1; }); }
   // ---- 取り込みページで作った分。mine＝{ v: 1, packs, sent: { 番号: 1 } }（sent＝ドライブに送ってある、またはそこから来た） ----
   function rd(k) { return db('readonly', function (s) { return s.get(k); }); }
   function wr(k, v) { return db('readwrite', function (s) { return s.put(v, k); }); }
   function own() { return rd('mine').then(function (o) { o = o && o.v === 1 ? o : { v: 1, packs: [], sent: {} }; M = clean(o) || []; mix(); return o; }); }
   function put(f) {                                // 読んで→変えて→書く、を1つの取引でする（2つの画面が同時に書いても消えない）
-    var out; return db('readwrite', function (s) { var q = s.get('mine'); q.onsuccess = function () { var o = q.result && q.result.v === 1 ? q.result : { v: 1, packs: [], sent: {} }, d = new Date(Date.now() - KEEP * 864e5).toISOString().slice(0, 10); f(o); o.packs = o.packs.filter(function (p) { return p.d >= d; }); s.put(o, 'mine'); out = o; }; return q; }).then(function () { M = clean(out) || []; mix(); return out; });
+    var out; return db('readwrite', function (s) { var q = s.get('mine'); q.onsuccess = function () { var o = q.result && q.result.v === 1 ? q.result : { v: 1, packs: [], sent: {} }, d = new Date(Date.now() - KEEP * 864e5).toISOString().slice(0, 10); f(o); o.packs = o.packs.filter(function (p) { return HON.test(p.d) ? Date.parse(hon(p).d) > Date.now() - 300 * 864e5 : p.d >= d; }); s.put(o, 'mine'); out = o; }; return q; }).then(function () { M = clean(out) || []; mix(); return out; });
   }
   function add(l, sent) { return put(function (o) { [].concat(l).forEach(function (p) { if (!o.packs.some(function (x) { return x.id === p.id; })) o.packs.push(p); if (sent) o.sent[p.id] = 1; }); }); }
   // 知っている本。表紙を撮った物（books）と、届いたまとまりに付いている物。新しく使った順

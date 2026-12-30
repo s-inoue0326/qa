@@ -385,7 +385,18 @@
     // 食べている紙・解きかけの紙を先に。同じ問題の紙が2枚届いた時に、解いた分が消えないように（packDue は、先の紙の方だけを数える）
     // その子に出す紙：自分で撮った紙（own）と、学校の学年が同じ紙。始めた紙は、学年の設定が下に変わっても消さない
     // 小さい子（3〜6さい）には、自分で撮った紙・学年が残っている時も、1問も出さない（字が読めない。本人 12-29）。紙と記録は消さない
-    C.packOf = function (s) { var g = s.pack && s.pack.g, o = s.pack && s.pack.own || {}, on = function (p) { return s.ow && s.ow.p === p.id ? 2 : s.pack.st[p.id] ? 1 : 0; }; return s.pack && !s.small ? C.packs().filter(function (p) { return o[p.id] || !p.w && (p.g === g || p.g > g && s.pack.st[p.id]); }).sort(function (a, b) { return on(a) !== on(b) ? on(b) - on(a) : (o[a.id] || 0) !== (o[b.id] || 0) ? (o[b.id] || 0) - (o[a.id] || 0) : a.d < b.d ? 1 : a.d > b.d ? -1 : a.id < b.id ? 1 : -1; }) : []; };
+    // 1冊を少しずつ届けた本（p.hon）は、ページの順に、1日に決めた数だけ出す。始めたページは消さない。きのうまでに終わったページの次から数え、今日終わったページも今日の数に入れる（終わっても、次のページは明日）
+    C.kyou = function () { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };   // ui.js が today に替える
+    function honDake(s, l) {
+      var H = l.filter(function (p) { return p.hon; }), day, st, T, N = {}; if (!H.length) return l; day = C.kyou(); st = s.pack.st; H.sort(function (a, b) { return a.hon.i - b.hon.i; }).forEach(function (p) { N[p.g + p.hon.b] = p.hon.n; });
+      // 同じ問題は1つのページでしか出ない（packDue の had）ので、ほかの紙で解いた物も、終わりに数える
+      function done(x) { if (!T) { T = {}; l.forEach(function (p) { var S = st[p.id]; if (S) p.q.forEach(function (y, i) { if (y && S[i]) T[y[0] + '|' + y[1]] = 1; }); }); } return T[x[0] + '|' + x[1]]; }
+      var ok = {}; H.forEach(function (p) {
+        var S = st[p.id], k = p.g + p.hon.b, end = p.q.every(function (x, i) { return !x || S && S[i] || done(x); }), now = !!S && Object.keys(S).some(function (i) { return S[i].d === day && (S[i].n === 1 || S[i].m === day); });
+        if (S) ok[p.id] = 1; if (end && !now) return; if (N[k] > 0) { N[k]--; ok[p.id] = 1; }
+      }); return l.filter(function (p) { return !p.hon || ok[p.id]; });
+    }
+    C.packOf = function (s) { var g = s.pack && s.pack.g, o = s.pack && s.pack.own || {}, on = function (p) { return s.ow && s.ow.p === p.id ? 2 : s.pack.st[p.id] ? 1 : 0; }; return s.pack && !s.small ? honDake(s, C.packs().filter(function (p) { return o[p.id] || !p.w && (p.g === g || p.g > g && s.pack.st[p.id]); })).sort(function (a, b) { return on(a) !== on(b) ? on(b) - on(a) : (o[a.id] || 0) !== (o[b.id] || 0) ? (o[b.id] || 0) - (o[a.id] || 0) : a.hon || b.hon ? (a.hon ? a.hon.i : 0) - (b.hon ? b.hon.i : 0) : a.d < b.d ? 1 : a.d > b.d ? -1 : a.id < b.id ? 1 : -1; }) : []; };
     // お手本を見た問題。画面の変数ではなく記録に持つ（「もどる」・遊びをやめて続きから、でも消えない）。s.pack.mt＝{ d: 日, k: { 問題: 1 見てまだ解いていない・2 見て解いた } }。一度でも見たら、その日は消さない（まちがえても、答え方の設定を変えても）
     C.mitaOf = function (s, k, day) { var m = s.pack && s.pack.mt; return m && m.d === day && m.k[k] || 0; };
     C.mitaSet = function (s, k, day, v) { if (!s.pack) return; var m = s.pack.mt; if (!m || m.d !== day) m = s.pack.mt = { d: day, k: {} }; m.k[k] = v; };
