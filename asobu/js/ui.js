@@ -1,7 +1,7 @@
 // 画面。ルールの計算は engine.js / core.js、絵の場所は data/art.json、話は data/town.json。ここには数字を書かない。
 (function () {
   'use strict';
-  var app = document.getElementById('app'), R, A, ART, DEX, KAN, WORDS, ALLK, KW, ALLW, C, s, T = Clock, V = '?v=185', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false, NM = [], OWN = '';   // NM＝名前の一覧、OWN＝この端末を使う子の記録（namae.js の own）
+  var app = document.getElementById('app'), R, A, ART, DEX, KAN, WORDS, ALLK, KW, ALLW, C, s, T = Clock, V = '?v=186', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false, NM = [], OWN = '';   // NM＝名前の一覧、OWN＝この端末を使う子の記録（namae.js の own）
   // 夜の終わり（yoru.js）。古い index.html のままで読まれていない時は、何もしない代わりを使う
   var Yoru = window.Yoru || { on: function () { return false; }, late: function () { return false; }, turn: function () { return null; }, start: function () {}, adult: function () {} };
   function el(html) { var d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
@@ -342,7 +342,7 @@
       C.osusume(s, 'g' + kg, !!kid.c, Chiisai); s.friend = A.starters[0].id; s.friends = [s.friend]; s.seen.fast = 1; log('start', 0); apply(); gradeSet(); await dressUp(); await save(); if (me === scene) homework();
     });
   }
-  // 前の版（?v=185 まで）で作って、届け忘れた問題（draft）。ここから食べられるようにする
+  // 前の版（?v=186 まで）で作って、届け忘れた問題（draft）。ここから食べられるようにする
   function late() { var here = '.title:not(.nmt) .gos', g = $(here); if (g && !$('#lt')) Pack.get('draft').then(function (d) { if (!d || !d.q || !d.q.length || g !== $(here) || $('#lt')) return; var b = el('<button id="lt">作った問題が 残っています<small>押すと、食べて始まる（' + d.q.length + '問）</small></button>'); b.addEventListener('click', async function () { b.disabled = true; var D = today(), id = 't' + D.slice(2).replace(/-/g, '') + ('00000' + Math.floor(Math.random() * 16777216).toString(16)).slice(-6); await Pack.add({ id: id, d: D, g: d.g, t: QuizKyouka.plain(d.t || '').slice(0, 24) || '宿題', q: d.q }); await Pack.put('draft', null); EAT = id; feed(); }); g.insertBefore(b, g.firstChild); }).catch(function () {}); }
   // 宿題を撮るページへ。だれの宿題か（記録の番号）を渡す。学校の学年は、紙の判定に使うので、まだなら先に聞く
   async function toToru() {
@@ -919,8 +919,8 @@
     },
     mini: async function (e, L) {             // せかいの とびら（mini/ の部品）。入る前の確かめは出さない（一覧の「もどる」で出られる。本人 12-28 に作り直し）。遊びの中の問題に1回目で合った数だけコイン
       var jump = '', lv0 = s.hero.lv, a = plainArt(); if (L) payOld(e, L); if (!L && !await maeKami()) return;
-      if (!window.Mini) { toast('準備中…'); await new Promise(function (ok, ng) { var x = document.createElement('script'); x.src = 'mini/mini.js?m=80'; x.onload = ok; x.onerror = function () { x.remove(); ng(new Error('mini')); }; document.head.appendChild(x); }).catch(function () {}); if (!window.Mini) return ask('ゲームを読みこめませんでした。<br>もう一度試してください。', ['わかった']); }
-      log('mini', 1); s.seen.mon = 1; keepPos(); var me = scene, got = 0; quit = { say: 'ここまでの記録は、残るよ。', f: function () { var X = window.Mini && Mini.now; if (X && X.sofar) got = X.sofar(); var pre = X && X.snap && X.snap().paid; try { if (X && X.noko) X.noko(); } catch (x) { console.error(x); } if (got) C.miniDone(s, got, today(), e, pre); peek = null; delete s.live; } }; watch('mini', function () { return window.Mini && Mini.now; }, function () { var X = window.Mini && Mini.now; return X && X.sofar ? X.sofar() : got; }); if (L && L.sn) got = L.got || 0; await Mini.open({ status: status3d, aida: aida, pay: function () { return mae('ゲームが始まる', true); }, kami: s.small ? null : kamiPop, toi: s.small ? toiPop : null, noko: noko('asobi'), yomu: yomuKit(), aso: { a: function () { return s.aso = s.aso || {}; }, m: function () { return s.asoS = s.asoS || {}; }, day: function () { return today(); }, save: save }, kura: { d: s.kura, save: function (d) { s.kura = d; save(); } }, more: FM.F.ev.some(function (x) { return x.kind === 'race'; }) ? [{ id: 'race', n: 'ブロック カート', s: 'レース', at: 1 }] : null, onMore: function (id) { jump = id; }, umiIe: true, from: L && L.sn, who: isGirl() ? 'girl_' + combo(s.hero) : 'boy_' + Dress.BOY, art: { idle: a.idle, joy: a.joy }, small: !!s.small, me: GameSave.id(), grade: s.small ? 0 : +(s.pack && s.pack.g) || C.gradeNow(s), gradeNow: s.small ? null : function () { return +(s.pack && s.pack.g) || C.gradeNow(s); }, still: s.opt.still,
+      if (!window.Mini) { toast('準備中…'); await new Promise(function (ok, ng) { var x = document.createElement('script'); x.src = 'mini/mini.js?m=81'; x.onload = ok; x.onerror = function () { x.remove(); ng(new Error('mini')); }; document.head.appendChild(x); }).catch(function () {}); if (!window.Mini) return ask('ゲームを読みこめませんでした。<br>もう一度試してください。', ['わかった']); }
+      log('mini', 1); s.seen.mon = 1; keepPos(); var me = scene, got = 0; quit = { say: 'ここまでの記録は、残るよ。', f: function () { var X = window.Mini && Mini.now; if (X && X.sofar) got = X.sofar(); var pre = X && X.snap && X.snap().paid; try { if (X && X.noko) X.noko(); } catch (x) { console.error(x); } if (got) C.miniDone(s, got, today(), e, pre); peek = null; delete s.live; } }; watch('mini', function () { return window.Mini && Mini.now; }, function () { var X = window.Mini && Mini.now; return X && X.sofar ? X.sofar() : got; }); if (L && L.sn) got = L.got || 0; await Mini.open({ status: status3d, aida: aida, hokyu: hokyuNote, pay: function () { return mae('ゲームが始まる', true); }, kami: s.small ? null : kamiPop, toi: s.small ? toiPop : null, noko: noko('asobi'), yomu: yomuKit(), aso: { a: function () { return s.aso = s.aso || {}; }, m: function () { return s.asoS = s.asoS || {}; }, day: function () { return today(); }, save: save }, kura: { d: s.kura, save: function (d) { s.kura = d; save(); } }, more: FM.F.ev.some(function (x) { return x.kind === 'race'; }) ? [{ id: 'race', n: 'ブロック カート', s: 'レース', at: 1 }] : null, onMore: function (id) { jump = id; }, umiIe: true, from: L && L.sn, who: isGirl() ? 'girl_' + combo(s.hero) : 'boy_' + Dress.BOY, art: { idle: a.idle, joy: a.joy }, small: !!s.small, me: GameSave.id(), grade: s.small ? 0 : +(s.pack && s.pack.g) || C.gradeNow(s), gradeNow: s.small ? null : function () { return +(s.pack && s.pack.g) || C.gradeNow(s); }, still: s.opt.still,
         onAnswer: function (q, first, info) { askedAt = T.active; if (first && !q.two) got++; if (!q.step || s.small) return; q.kr = note1(q.kr, { st: q.step, x: q, sec: info.sec }, first ? null : info.pick); C.quizDone(s, null, 0, { step: q.step, k: q.k, right: !!first, eased: false, sec: Math.min(60, info.sec || 4), fast: false, same: true }, true, today()); save(); },   // same＝遊びが作った式なので、冒険の段の上げ下げには数えない
         onRide: function (k) { if (C.morau(s, k)) save(); },   // 遊びの中で乗り物に乗った（'shin'＝新幹線）。仲間になる場面は、地図にもどった時（s.news）
         onResult: function (r) { var g = C.miniDone(s, r.right, today(), e, r.pre); got = 0; if (s.live) s.live.got = 0; save(); prize({ coin: g.coin }); return g.coin ? 'コイン ＋' + g.coin : r.right ? '今日のコインは もう終わり' : ''; } });
@@ -1377,6 +1377,11 @@
   }
   var HAKO = 'img/hako/ue.webp';
   // 遊び id の「問題の間」を見る物。s.aida＝{ 日: { id: [遊んだ秒, 答えた数, いちばん長い間] } }、3日分（前と後を比べるため）
+  // 数で補給（js/hokyu.js）の1回。s.hky＝{ 日: { 形: [1回目で合った, まちがえた, 取らずに通りすぎた, { '空きx1つ分': まちがえた回数 }] } }、7日分。1回目で合うと、90秒ごとの1問が 20秒だけ先になる（すぐ続けて出さない。宿題の紙の1問が 無くなるほどは のばさない）
+  function hokyuNote(r) {
+    if (!s) return; var a = s.hky = s.hky || {}, d = today(), x; Object.keys(a).sort().slice(0, -6).forEach(function (z) { if (z !== d) delete a[z]; }); a[d] = a[d] || {}; x = a[d][r.k] = a[d][r.k] || [0, 0, 0, {}];
+    if (r.ok) { if (r.n === 1) { x[0]++; askedAt = Math.min(T.active, askedAt + 20); } } else if (r.pick == null) x[2]++; else { x[1]++; var k = r.kara + 'x' + r.one; x[3][k] = (x[3][k] || 0) + 1; } save();
+  }
   function aida(id) {
     if (!window.Aida || !R.aida || !s || !s.friend) return null;
     return Aida.make({ id: id, K: R.aida, still: T.still, ago: function () { return T.active - askedAt; }, can: function () { return !!s.small || !!(AIZ = kamiKaru()); }, nige: function () { var e = s.log.filter(function (x) { return x.k === 'nige' && x.n === 'hako' && Date.now() - x.t < 36e5; }).pop(); if (e) e.x = (e.x || 1) + 1; else log('nige', 'hako', 1); save(); },   /* 箱にさわらなかった */ ask: aidaPop, sound: function (k) { Sound.unlock(); Sound.play(k); }, say: function (t) { if (Yomi.ok() && (s.small || Yomi.auto)) Yomi.say(t); },
@@ -2766,6 +2771,7 @@
       shown: function (c) {                        // 今の画面を、変わった記録で描き直す
         if (Enkaku.once(c)) { if (!AU) return; var b = $('#am') || $('#ax'); if (b) b.click(); AU = null; if (spot() === 'f') toast('自分で歩けるよ！'); return; }   // 「自分でやる」を押したのと同じ
         if (c.ne) { if (spot() === 't') title(); if (!/u$/.test(c.ne)) { if (spot() === 'f') hud(); neTell(); } return; } if (c.undo && Enkaku.has(s, c.undo) && Enkaku.has(s, c.undo).c.ne) { if (spot() === 't') title(); if (spot() === 'f') hud(); toast('コインが もとに もどったよ。'); return; } if (c.os || c.undo) nameFit(c.os && 'calmset' in c ? c.calmset : null);
+        if (Enkaku.tama(c)) { if (spot() === 't') return title(); if (spot() === 'f') { AU = null; field(); } return; }   // 地図に着くと tellAll が「たまごを見つけた！」と、あたためるたまごを出す
         apply(); soon = false; var k = spot(), a = c.austop || s.opt.noauto ? null : AU, only = c.austop || c.o_noauto && Object.keys(c).length === 1, m = only ? AU ? '自分で歩けるよ！' : '' : c.first && s.friend === c.first || c.friend ? C.nameOf(s, s.friend) + 'が、いっしょに行くよ！' : c.coin > 0 ? 'コイン ＋' + c.coin + ' が、とどいた！' : '遊び方が、少し変わったよ！';
         if (k === 't') return title(); if (k === 'f' || k === 's') { AU = a; field(); if (m) toast(esc(m)); }
       } });

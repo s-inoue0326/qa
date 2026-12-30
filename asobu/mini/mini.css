@@ -388,3 +388,4 @@ body:has(>.ov.qd [data-z]) .mi :is(.mi-bk,.mi-ps,.mi-vo,.mi-as){visibility:hidde
 @media (max-width:620px) and (min-height:481px){.no-on .nh-h{bottom:calc(126px + var(--b))}}
 .bt-j.ry-j.so{top:25%}
 .bt-mo{width:56px;height:34px;display:block;margin:0 auto 2px}
+/* 海の いきの目盛り（js/hokyu.js）がある時は、説明の札を その下へ */.mi-um:has(.hy:not([hidden])) .mi-tip{top:calc(128px + var(--t))}@media(max-width:860px) and (orientation:portrait){.mi-um:has(.hy:not([hidden])) .mi-tip{top:calc(186px + var(--t))}}@media(max-width:620px) and (orientation:portrait){.mi-um:has(.hy:not([hidden])) .mi-tip{top:calc(198px + var(--t))}}@media(max-height:480px){.mi-um:has(.hy:not([hidden])) .mi-tip{top:calc(98px + var(--t))}}

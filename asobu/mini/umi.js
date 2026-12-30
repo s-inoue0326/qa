@@ -120,7 +120,7 @@
 
     // ---------------- 泳ぐ ----------------
     function swim(dt, d, up) {
-      var w = W, c = w.c, near = w.G.near(p.x, p.z), hire = HY.d.tool.hire, sp = 5.6 * (hire ? 1.3 : 1), dir = w.G.at(near.u), tx = d.x * sp, tz = d.z * sp, ty = up ? 4.6 : -0.9, go = Math.hypot(d.x, d.z); w.u = near.u; w.flow = !!c.flow && c.flow.some(function (f) { return near.u > f[0] && near.u < f[1]; });
+      var w = W, c = w.c, near = w.G.near(p.x, p.z), hire = HY.d.tool.hire, fast = !!(HO && HO.hayai), sp = 5.6 * (hire ? 1.3 : 1) * (fast ? 1.75 : W.awa && W.awa.oshie && W.awa.t < 2.6 ? 0.3 : 1), dir = w.G.at(near.u), tx = d.x * sp, tz = d.z * sp, ty = up ? (fast ? 6.4 : 4.6) : -0.9, go = Math.hypot(d.x, d.z); w.u = near.u; w.flow = !!c.flow && c.flow.some(function (f) { return near.u > f[0] && near.u < f[1]; });
       if (w.flow) { tx += dir.dx * c.flow[0][2]; tz += dir.dz * c.flow[0][2]; if (!W.got.flow && tipT <= 0) { W.got.flow = 1; tip('潮《しお》の 流《なが》れだ！ すいすい 進《すす》むよ', 4); } }
       w.vent.forEach(function (v) { if (Math.hypot(v[0] - p.x, v[2] - p.z) < 1.7) { ty = 6.5; if (!W.got.vent && tipT <= 0) { W.got.vent = 1; tip('海《うみ》の 底《そこ》から 熱《あつ》い 水《みず》が ふき出《だ》している。あわに のって 上《うえ》へ！', 5); } } });
       // 岩に当たったら：泳ぎたい先の いちばん近い すき間へ、自動で 上がる・下がる
@@ -136,7 +136,7 @@
       var r = Math.min(1.1, p.speed / 5.6), e = 1 - Math.exp(-dt * 8), th = p.push ? -0.5 : Math.max(-0.4, r * 1.2 - p.vy * 0.05 * r), n = H.n, q = H.q; ph += dt * (3 + r * 7); H.joy = Math.max(0, H.joy - dt); if (H.joy) th = 0.1; p.th = (p.th || 0) + (th - (p.th || 0)) * e; n.rotation.x = p.th; n.position.set(0, 0.85 - 0.85 * Math.cos(p.th), -0.85 * Math.sin(p.th));
       function to(g, x, z) { if (!g) return; g.rotation.x += (x - g.rotation.x) * e * 1.5; g.rotation.z += ((z || 0) - g.rotation.z) * e * 1.5; } var kick = Math.sin(ph) * (0.25 + r * 0.45), st = Math.sin(ph * 0.45), up = H.joy > 0; to(q.legR, kick); to(q.legL, -kick); if (!atU) { to(q.armR, up ? -2.7 : -(1.2 + r * 0.7) - st * 0.9 * (0.3 + r), up ? -0.25 : -0.35 - 0.5 * r * (1 - st) / 2); to(q.armL, up ? -2.7 : -(1.2 + r * 0.7) - st * 0.9 * (0.3 + r), up ? 0.25 : 0.35 + 0.5 * r * (1 - st) / 2); }
       H.root.position.set(p.x, p.y + (X.still ? 0 : Math.sin(t * 1.8) * 0.06), p.z); H.root.rotation.y = p.yaw + Math.PI; H.root.visible = mode !== 'map' && (inv <= 0 || X.still || Math.floor(inv * 8) % 2 === 0);
-      bub -= dt; if (bub <= 0 && low < 2) { bub = 0.5 - r * 0.25; X.dot(p.x + (Math.random() - 0.5) * 0.4, p.y + 1.5, p.z + (Math.random() - 0.5) * 0.4, 0, 1.6, 0, 0.09 + Math.random() * 0.06, '#e6fbff', 1.6, -0.6); }
+      bub -= dt; if (bub <= 0 && low < 2) { bub = HO && HO.hayai ? 0.05 : 0.5 - r * 0.25; X.dot(p.x + (Math.random() - 0.5) * 0.4, p.y + 1.5, p.z + (Math.random() - 0.5) * 0.4, 0, 1.6, 0, 0.09 + Math.random() * 0.06, '#e6fbff', 1.6, -0.6); }
     }
     // ボタンの攻撃：くるっと回って まわりを たたく
     var atT = 0, atW = false, atU = 0, atM = {}, struck = 0; function strike(dt) {
@@ -169,7 +169,30 @@
     // 宝箱：小学生は 紙の問題を1問 といて開ける（島の へやと 同じ）。紙が無い時と 5・6さいは そのまま開く
     // 問題の間（js/aida.js）：落ち着いて泳いでいる時だけ。toi＝とびら・宝箱での1問（shima_base.js の A.toi と同じ）
     var AI = X.opt.aida ? X.opt.aida('umi') : null; if (AI) AI.basho = function () { return p && W ? { T3: T3, scene: sc, cam: cam, p: p, w: W } : null; };
-    function free() { var b = W.boss; return !asking && !an.length && !W.hako.wait && inv <= 0 && !HY.open && !X.$('.mi-ov') && !(b && b.st !== 'sleep' && b.st !== 'ko'); }
+    // いき（js/hokyu.js、本人 2026-12-30「海中、息切れ、問題、酸素補給」「問題見てません」）：泳いでいる間に 目盛りが減る → 数の付いた あわが3つ、道の先に うかぶ。空きと同じ数の あわに さわると 満タン＋しばらく とても速い。問題の画面は開かない。空でも おぼれない・終わらない
+    var AW = null, HO = X.opt.hokyu && root.Hokyu ? root.Hokyu.make({ el: X.el, gaku: X.opt.grade, cell: X.dir + 'img/awa.webp' + X.ver, name: 'いき', cls: 'hy-umi', still: X.still, kiroku: X.opt.hokyu,
+      oto: function (k, i) { if (k === 'heru') X.tone(560, 0.1, 0.035, 'sine', 380); else if (k === 'hairu' || k === 'kazoe') X.tone(440 + i * 55, 0.12, 0.09, 'sine', 520 + i * 55); else if (k === 'man') X.snd('friend'); else X.tone(260, 0.25, 0.08, 'sine', 200); } }) : null; if (HO) HO.show(false);
+    function awa() {
+      if (!AW) AW = { g: keep(new T3.SphereGeometry(1, 36, 24)), m: keep(new T3.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, vertexShader: 'varying vec3 n,v;void main(){vec4 q=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-q.xyz);gl_Position=projectionMatrix*q;}', fragmentShader: 'varying vec3 n,v;void main(){float f=1.-max(dot(normalize(n),normalize(v)),0.),r=pow(f,2.4);vec3 i=.5+.5*cos(6.283*(f*1.1+n.y*.35+vec3(0.,.33,.67)));vec3 c=mix(vec3(.62,.9,1.),mix(vec3(.85,.98,1.),i,.38),r);float s=pow(max(dot(normalize(n),normalize(vec3(-.45,.62,.64))),0.),60.),b=pow(max(dot(normalize(n),normalize(vec3(.5,-.6,.62))),0.),26.);gl_FragColor=vec4(c+s+b*.35,clamp(.16+r*.8+s+b*.4,0.,1.));}' })), k: {} };
+      var m = new T3.Mesh(AW.g, AW.m); m.renderOrder = 5; return m;
+    }
+    function kao(n) { if (!AW.k[n]) { var tx = keep(new T3.CanvasTexture(root.Hokyu.kao(n, HO.kata !== 'kuku'))); tx.colorSpace = T3.SRGBColorSpace; AW.k[n] = keep(new T3.SpriteMaterial({ map: tx, fog: false, transparent: true, depthTest: false })); } var s = new T3.Sprite(AW.k[n]); s.renderOrder = 6; s.userData.k = 1; return s; }
+    function dasu() {   // 3つを 道いっぱいに ならべる。とびら・門の むこうや、岩の中には 出さない
+      var w = W, G = w.G, u0 = G.near(p.x, p.z).u, o0 = G.at(u0), v = p.vx * o0.dx + p.vz * o0.dz < -1 ? -1 : 1, z = !w.q.door ? w.c.door : w.c.goal, lim = G.uz(z) - 2.5, y = Math.max(3.2, Math.min(C.TOP - 1.4, p.y + 0.8)), u, l, d = X.w / X.h < 0.8 ? 0.5 : 0.62;
+      for (u = u0 + v * 8; Math.abs(u - u0) < 15 && u < lim && u > 4; u += v * 0.8) { l = [-d, 0, d].map(function (s) { return G.at(u, s); }); if (l.every(function (e) { return p.free(e.x, y - 0.8, e.z) && !w.gr.solid(Math.floor(e.x), Math.floor(y + 0.6), Math.floor(e.z)); })) break; l = null; }
+      if (!l) return; var q = HO.dasu(); w.awa = { u: u, v: v, oshie: q.oshie, t: 0, l: l.map(function (e, i) { var g = new T3.Group(), m = awa(), k = kao(q.nums[i]); k.scale.set(1.65, 1.65, 1); g.add(m, k); g.position.set(e.x, y, e.z); g.scale.setScalar(0.01); w.g.add(g); return { g: g, n: q.nums[i], x: e.x, y: y, z: e.z }; }) }; X.tone(700, 0.25, 0.08, 'sine', 1050);
+    }
+    function keshi(o, hit) { var g = o.g, s = g.scale.x; anim(hit ? 0.22 : 0.5, function (u) { g.scale.setScalar(Math.max(0.01, hit ? s * (1 + u * 0.35) : s * (1 - u))); if (!hit) g.position.y = o.y + u * 1.5; }, function () { W.g.remove(g); }); if (hit) X.burst(o.x, o.y, o.z, 14, 3, ['#e6fbff', '#9fe8ff', '#ffffff']); }
+    function kiero(hoka) { var a = W.awa; if (!a) return; W.awa = null; a.l.forEach(function (o) { keshi(o); }); HO.yame(hoka); }
+    function iki(dt) {
+      if (!HO) return; var w = W, b = w.boss, a = w.awa, f = b && b.st !== 'sleep' && b.st !== 'ko'; HO.tick(dt, p.speed > 0.4 && !f); w.aw = Math.max(0, (w.aw || 0) - dt);
+      if (!a) { if (HO.hoshii && !f && w.aw <= 0 && !asking && !(AI && AI.ko) && tipT <= 0 && p.speed > 0.4) { w.aw = 0.5; dasu(); } return; }
+      a.t += dt; a.l.forEach(function (o, i) { o.y += (Math.max(3, Math.min(C.TOP - 1, p.y + 0.8)) - o.y) * (1 - Math.exp(-dt * 2)); o.g.position.y = o.y + (X.still ? 0 : Math.sin(t * 1.9 + i * 2) * 0.12); var s = Math.min(1, a.t * 2.2 - i * 0.15); o.g.scale.setScalar(Math.max(0.01, 0.95 * s * (1 + (s < 1 ? Math.sin(s * Math.PI) * 0.25 : 0)))); });
+      var h = a.t > 0.6 && a.l.filter(function (o) { return Math.hypot(o.x - p.x, o.z - p.z) < 1.15 && Math.abs(o.y - p.y - 0.8) < 1.5; }).sort(function (x, y) { return Math.hypot(x.x - p.x, x.z - p.z) - Math.hypot(y.x - p.x, y.z - p.z); })[0];
+      if (h) { w.awa = null; w.idle = 0; a.l.forEach(function (o) { keshi(o, o === h); }); var v = new T3.Vector3(h.x, h.y, h.z).project(cam), e = X.el.getBoundingClientRect(), r = HO.toru(h.n, [e.left + (v.x + 1) / 2 * e.width, e.top + (1 - v.y) / 2 * e.height]); if (r.r === 'man') { H.joy = 0.6; X.burst(p.x, p.y + 1, p.z, 16, 4, ['#ffe14d', '#9fe8ff', '#ffffff']); if (r.n === 1) log.push({ q: { k: 'kazu', n: h.n }, ok: true }); } w.aw = r.r === 'man' ? 0 : 1.4; save(); }
+      else { var g = (w.G.near(p.x, p.z).u - a.u) * a.v; if (f || g > 3.5 || g < -22 || a.t > 40) kiero(f || g < -22); }
+    }
+    function free() { var b = W.boss; return !W.awa && !asking && !an.length && !W.hako.wait && inv <= 0 && !HY.open && !X.$('.mi-ov') && !(b && b.st !== 'sleep' && b.st !== 'ko'); }
     function toi(f, no) { if (!AI) return f(); if (asking) return; var w = W; asking = true; W.idle = 0; Promise.resolve().then(AI.now).catch(function (e) { console.error(e); return null; }).then(function (a) { asking = false; if (ended || W !== w || mode !== 'play') return; if (a && a.quit) { if (no) no(); } else f(); }); }
     function lock(h) { h.open = true; if (!X.opt.kami || X.small) return toi(function () { unbox(h); }, function () { h.open = false; h.off = true; tip('はなれて、もういちど 来《く》ると とけるよ', 5); }); var w = W; h.wait = true; X.snd('charge'); X.msg('宝箱《たからばこ》の カギは 紙《かみ》の 問題《もんだい》！', 'dg', 1.1); X.later(function () { h.wait = false; if (W !== w || mode !== 'play') return; if (Math.hypot(p.x - h.x, p.z - h.z) > 7 || HY.open || asking) { h.open = false; return; } asking = true; Promise.resolve().then(function () { return X.opt.kami({ id: 'umi', stop: 'もどる' }); }).catch(function (e) { console.error(e); return null; }).then(function (r) { asking = false; if (ended || W !== w || mode !== 'play') return; if (r && r.quit) { h.open = false; h.off = true; tip('はなれて、もういちど 来《く》ると とけるよ', 5); return; } if (r) log.push({ q: { k: 'hako', kami: true }, ok: !!r.ok }); unbox(h); }); }, 900); }
     function unbox(h) { var Y = root.HeyaCore, c = W.c, b = c.box; W.idle = 0; X.snd('charge'); anim(0.55, function (u) { h.f.rotation.x = -1.9 * (1 - Math.pow(1 - u, 2)); }, function () { var ks = Object.keys(b), nw = ks.filter(function (g) { return !HY.d.z[g]; })[0]; if (!Y.open(HY.d, 'umi_' + c.id, b)) return; HY.save(); HY.hud(); H.joy = 1.4; X.snd('friend'); X.burst(h.x, h.y + 1.4, h.z, 36, 5, ks.map(function (g) { return Y.GEM[g].c; }).concat('#ffe14d')); HY.show(ks.map(function (g) { return [g, b[g]]; }), h.x, h.y, h.z, true); HY.fact(nw || ks[0], !!nw); save(); }); }
@@ -185,14 +208,14 @@
     // ---------------- 1コマ ----------------
     function anims(dt) { for (var i = 0; i < an.length; i++) { var o = an[i]; o.u = Math.min(1, o.u + dt / o.s); if (o.w === W) o.f(o.u); if (o.u >= 1) { an.splice(i--, 1); if (o.end && o.w === W) o.end(); } } }
     var keepT = 0; function tick(dt) {
-      if (AI && mode === 'play' && W && AI.tick(dt, free(), asking || HY.open || !!X.$('.mi-ov'), !an.length && !W.hako.wait && inv <= 0)) return; if (asking || HY.open || !W) return; t += dt; anims(dt); if (tipT > 0 && (tipT -= dt) <= 0) { X.tip(''); tipS = ''; } if (mode !== 'play' && mode !== 'end') return; inv = Math.max(0, inv - dt); pad.tick(dt);
-      if (mode === 'play') { var d = cm.dir(pad.x, pad.y); if (cm.aim) cm.off = 0; strike(dt); swim(dt, d, pad.jump); foes(dt); bossTick(dt); } else { p.speed *= Math.exp(-dt * 3); if (Math.random() < dt * 5 && !X.still) X.burst(p.x + (Math.random() - 0.5) * 6, p.y + 2, p.z + (Math.random() - 0.5) * 6, 5, 3); }
+      if (AI && mode === 'play' && W && AI.tick(dt, free(), asking || HY.open || !!X.$('.mi-ov'), !an.length && !W.hako.wait && inv <= 0)) return; if (HO) HO.show(mode === 'play' && !!W); if (asking || HY.open || !W) return; t += dt; anims(dt); if (tipT > 0 && (tipT -= dt) <= 0) { X.tip(''); tipS = ''; } if (mode !== 'play' && mode !== 'end') return; inv = Math.max(0, inv - dt); pad.tick(dt);
+      if (mode === 'play') { var d = cm.dir(pad.x, pad.y); if (cm.aim) cm.off = 0; strike(dt); swim(dt, d, pad.jump); foes(dt); bossTick(dt); iki(dt); } else { p.speed *= Math.exp(-dt * 3); if (Math.random() < dt * 5 && !X.still) X.burst(p.x + (Math.random() - 0.5) * 6, p.y + 2, p.z + (Math.random() - 0.5) * 6, 5, 3); }
       far(); pose(dt); swing(dt); W.sh.tick(); if (mode === 'play') { aim(dt); cm.tick(dt, pad.x); HY.tick(dt, t); things(dt); if (mode === 'play') helper(dt); keepT += dt; if (keepT > 4) { keepT = 0; save(); } } else cm.tick(dt, 0);
     }
 
     // ---------------- 流れ ----------------
     var SONG = root.Bgm && root.Bgm.LOOP && root.Bgm.LOOP.mini ? 'mini' : 'field';
-    function save() { if (mode === 'play' && W) X.mark({ c: W.i, q: W.q, at: [p.x, p.y, p.z, p.yaw] }); }
+    function save() { if (mode === 'play' && W) X.mark({ c: W.i, q: W.q, iki: HO ? HO.jotai() : undefined, at: [p.x, p.y, p.z, p.yaw] }); }
     function hud(nw) { var e = X.$('.sm-h'); if (!e) { e = document.createElement('div'); e.className = 'sm-h um-h'; X.hud.appendChild(e); } var n = W.q.door ? W.need : Math.min(W.need, Object.keys(W.q.pearl).length), h = ''; for (var i = 0; i < W.need; i++) h += '<i class="' + (nw === i + 1 ? 'nw' : '') + '"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="' + (i < n ? '#fff2fb' : '#ffffff33') + '" stroke="' + (i < n ? '#e58ac4' : '#ffffffcc') + '" stroke-width="2"/>' + (i < n ? '<circle cx="9" cy="9" r="2.6" fill="#fff"/><path d="M6 15q6 5 12-1" fill="none" stroke="#f3b6dc" stroke-width="2" stroke-linecap="round"/>' : '') + '</svg></i>'; e.innerHTML = h; e.setAttribute('aria-label', 'しんじゅ ' + W.need + 'こ のうち ' + n + 'こ'); HY.hud(); }
     // コースの地図：上が 浅い海、下へ行くほど 深い海
     function map() {
@@ -202,11 +225,11 @@
     }
     var going = false; async function go(i, re) {
       if (going) return; going = true; mode = 'load'; X.erabi(); var P4 = i === 0 ? await X.load('shima4').catch(function () { return null; }) : null; going = false; if (ended) return;
-      X.begin(S, 0); log = X.log = re && re.log || []; inv = 0; atU = 0; struck = 0; walked = 0; build(i, re, P4); X.play0(); mode = 'play'; tipT = 0; pad.show(true); X.bgm(SONG); hud(); save(); var w = W, c = w.c;
+      X.begin(S, 0); log = X.log = re && re.log || []; inv = 0; atU = 0; struck = 0; walked = 0; build(i, re, P4); X.play0(); mode = 'play'; tipT = 0; pad.show(true); if (HO) { HO.reset(); if (re) HO.modosu(re.iki); } X.bgm(SONG); hud(); save(); var w = W, c = w.c;
       X.msg(re ? 'つづきから！' : c.n + '<small>' + F('深《ふか》さ ') + c.m + 'm</small>', 'ok dg', 1.8); X.later(function () { if (W !== w || mode !== 'play' || tipT > 0) return; tip(w.q.door ? '光《ひか》る 門《もん》まで 泳《およ》ごう' : c.dark && !HY.d.tool.lamp && !re ? 'まっくらだ…。光《ひか》る しんじゅを ' + w.need + 'こ さがそう。かじ屋《や》さんの ランプが あると 明《あか》るいよ' : 'しんじゅを ' + w.need + 'こ 集《あつ》めよう。オレンジを おすと 上《うえ》へ 泳《およ》ぐよ', 8, i === 0 || c.dark ? 'yomu' : undefined); }, 1900);
     }
     async function finish() {
-      if (mode !== 'play') return; mode = 'end'; var w = W, c = w.c, s = sea(), first = !s.c[c.id], q = w.q; s.c[c.id] = 1; HY.save(); log.push({ q: { k: 'goal' }, ok: true }); X.tip(''); tipT = 0; pad.show(false); var ps = X.$('.mi-ps'); if (ps) ps.style.display = 'none'; X.bgm('win'); H.joy = 99; cm.aim = { force: 1, yaw: p.yaw + Math.PI, pitch: 0.2, dist: 5.2 }; X.msg('コース クリア！', 'big', 2.4); await X.wait(2800); if (W !== w) return;
+      if (mode !== 'play') return; if (HO) kiero(true); mode = 'end'; var w = W, c = w.c, s = sea(), first = !s.c[c.id], q = w.q; s.c[c.id] = 1; HY.save(); log.push({ q: { k: 'goal' }, ok: true }); X.tip(''); tipT = 0; pad.show(false); var ps = X.$('.mi-ps'); if (ps) ps.style.display = 'none'; X.bgm('win'); H.joy = 99; cm.aim = { force: 1, yaw: p.yaw + Math.PI, pitch: 0.2, dist: 5.2 }; X.msg('コース クリア！', 'big', 2.4); await X.wait(2800); if (W !== w) return;
       var last = w.i === L.length - 1, nx = C.next(HY.d), n = log.filter(function (x) { return x.ok; }).length, all = L.filter(function (o) { return s.c[o.id]; }).length;
       var h = '<div class="bw-res"><div><span>' + F('クリアした コース') + '</span><b>' + all + ' / ' + L.length + '</b></div><div><span>' + F('見《み》つけた 石《いし》') + '</span><b>' + (q.ishi || 0) + '</b></div><div><span>たおした モンスター</span><b>' + (Object.keys(q.foe).length + (q.boss ? 1 : 0)) + '</b></div><div><span>' + F('会《あ》った 生《い》き物《もの》') + '</span><b>' + Object.keys(s.m).length + ' / ' + L.length + '</b></div></div>' + (first && !last ? '<p><b>' + F('もっと 深《ふか》い 「' + L[w.i + 1].n + '」が 開《ひら》いた！') + '</b></p>' : '');
       if (await X.result(c.n + ' クリア！', h, { game: 'umi', lv: S.lv, score: n, right: n, total: log.length, log: log, again: nx >= 0 ? 'つぎの コースへ' : 'コースを えらぶ', zw: last ? undefined : '' })) map();
@@ -221,6 +244,6 @@
     }
     function say() { if (tipT > 0 && tipS) return tipS; if (!W) return 'コースを えらぼう'; var b = W.boss; return W.q.door ? b && b.st !== 'ko' ? 'クラーヴァを たおそう。目《め》を 回《まわ》したら たたこう' : '光《ひか》る 門《もん》まで 泳《およ》ごう' : 'しんじゅを 集《あつ》めよう。あと ' + Math.max(0, W.need - Object.keys(W.q.pearl).length) + 'こ'; }
     return { start: start, guide: hand, tick: tick, S: S, size: size, low: function (n) { low = n; dim(); }, say: say, btn: function () {}, mode: function () { return mode === 'map' || mode === 'load' ? 'menu' : mode; }, part: function (l) { return l.filter(function (x) { return x.ok; }).length; }, get p() { return p; }, get W() { return W; }, get cm() { return cm; }, pad: pad, get HY() { return HY; }, go: go, map: map,
-      end: function () { ended = true; if (AI) AI.end(); if (ob) ob.off(); HY.close(); wipe(); sc.fog = null; X.hemi.intensity = 2.7; X.sun.intensity = 2.4; pad.close(); X.el.classList.remove('mi-sm', 'mi-um'); own.forEach(function (o) { o.dispose(); }); } };
+      end: function () { ended = true; if (AI) AI.end(); if (HO) HO.close(); if (ob) ob.off(); HY.close(); wipe(); sc.fog = null; X.hemi.intensity = 2.7; X.sun.intensity = 2.4; pad.close(); X.el.classList.remove('mi-sm', 'mi-um'); own.forEach(function (o) { o.dispose(); }); } };
   });
 })(window);

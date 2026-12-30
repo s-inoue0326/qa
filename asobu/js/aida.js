@@ -89,6 +89,7 @@
         try { r = await o.ask(); } catch (x) { console.error(x); } finally { on = false; calm = 0; if (r && r.quit) next = Math.max(next, t + K.modoru); put(); } return r || null;
       },
       kotaeta: function () { base = t; },
+      get ko() { return !!H; },   // 箱が来ているか
       end: function () { off = true; drop(); put(); }, get on() { return on; }
     };
   }
