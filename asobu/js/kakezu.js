@@ -103,8 +103,13 @@
   // dan 0＝1つ分が先・いちご、1＝いくつ分が先・もとの物、2＝もとの文。数・式・答えは同じ。作った文を もう一度読んで、同じ数にならなければ もとのまま
   function dan(n) { return n >= 8 ? 2 : n >= 4 ? 1 : 0; }
   function susumu(n, good) { n = Math.min(n || 0, 8); return good ? Math.min(n + 1, 8) : Math.max(0, n - 2); }   // ヒント無しで合えば1つ進み、まちがえたら2つもどる
+  // 「ふくろが 2つ」「2つの ふくろ」のように、入れ物の数が 文にあって、まとまりの数と同じ時だけ（「1つの はこに 2人が 6こと 6こ」は、箱の数が まとまりの数でない）
+  function kazuAru(q, kz) {
+    var w = ire(kz)[2].replace(/^お/, ''), s = q.replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 65248); }).replace(/\s/g, '').replace(/箱/g, 'はこ').replace(/皿/g, 'さら').replace(/袋/g, 'ふくろ'), C = '(?:つ|まい|枚|はこ|さら|ふくろ)', l = [], m, r = new RegExp(w + '(?:が|は)?(\\d+)' + C + '|(\\d+)' + C + '(?:の)?お?' + w, 'g');
+    while ((m = r.exec(s))) l.push(+(m[1] || m[2])); return l.length > 0 && l.every(function (n) { return n === kz.ikutsu; });
+  }
   function bun(x, kz, d) {
-    var i = ire(kz), u = kz.tani, sr = i[1] === 'sara', M = kz.mono, q, z; if (d < 2 && kz.kiku !== 'zenbu' && /[つい枚]分/.test(plain(x.q || ''))) {   // 「いくつ分」「1つ分」を聞く文は、物の言い方をそばに足す
+    var i = ire(kz), u = kz.tani, sr = i[1] === 'sara', M = kz.mono, q, z; if (d < 2 && kz.kiku !== 'zenbu' && kazuAru(plain(x.q || ''), kz) && /[つい枚]分/.test(plain(x.q || ''))) {   // 「いくつ分」「1つ分」を聞く文は、物の言い方をそばに足す
       q = String(x.q).replace(/[\s？?。]*$/, '？') + '（' + (kz.kiku === 'ikutsu' ? nm(kz) + 'は いくつ？' : per(kz) + 'に、' + mn(kz) + 'は いくつ？') + '）'; z = kz.kiku === 'hitotsu' && !M || i[1] === 'kumi' ? null : of({ q: q, a: x.a }); return z && z.hitotsu === kz.hitotsu && z.ikutsu === kz.ikutsu && z.kiku === kz.kiku ? q : '';
     }
     if (!(d < 2) || kz.kiku !== 'zenbu' || i[1] === 'kumi' || !M || !shiru(M) || !/^[こ個]$/.test(u) || plain(x.a) !== kz.hitotsu * kz.ikutsu + u) return '';   // 替えるのは、数え方が「こ」で、物の名前が分かり、答えの札の単位も同じ時だけ
