@@ -34,12 +34,16 @@
     var E = function (t) { var i = (t || '').search(/[×+\-÷]/); return i > 0 && t.charAt(i) === f.o && A(t.slice(0, i)) && B(t.slice(i + 1)); }, moto = function (v) { var w = E(v[0]) ? v.slice(1) : A(v[0]) && B(v[1]) ? v.slice(2) : null; return !!w && (w.length === 1 || w.length === 2) && w.every(R); };
     return moto(l) || l.length > 3 && (mae ? num(l[0], mae[0], '') && num(l[1], mae[1], '') : A(l[0]) && B(l[1])) && moto(l.slice(2));
   }
-  // 正しい答えに単位が無い時：書いてある単位を、問いの「なん○・何○・いくら」の単位だけで決める。「いくつ」は 本・ひき・さい の事もあるので決めない。返事 1 合う・0 ちがう・2 決められない（聞く単位が無い・2種類ある）。「何回も・何こか もらって、…。」は、文の終わりが問いの形でない時は数えない
-  //   問いに出てくる数の単位（5こずつ の こ など）からは探さない。別の物の単位を丸にしてしまうため（Astra3 r8）
+  // 正しい答えに単位が無い時：書いてある単位を、最後の文（問いの文）の「なん○・何○・いくら」だけで決める。返事 1 合う・0 ちがう・2 決められない（本人に聞く）
+  //   前の文と、問いに出てくる数の単位（5こずつ の こ）は見ない＝別の物の単位を丸にしてしまうため（Astra3 r8〜r10）
+  //   決められない物：聞く単位が無い・2種類ある・「いくつ」（本・ひき・さい の事もある）・「何こか 買い」「何回も」（聞いていない形）・「なんばい」（倍 か 杯）
   function toiTan(q, u) {
-    if (!u) return 1; var t = n(q), l = [], F = /(?:何|なん)([^\d]{1,8})|(いくつ(?!分|ぶん|め|目))|(いくら)/g, m, g, ko = /^[つこ個コケヶ箇]$/;
-    while ((m = F.exec(t))) { F.lastIndex = m.index + 2; g = m[2] ? '?' : m[3] ? '円' : TANI.map(function (r) { return r.filter(function (w) { return m[1].indexOf(w) === 0; }).sort(function (a, b) { return b.length - a.length; })[0]; }).filter(Boolean).sort(function (a, b) { return b.length - a.length; })[0]; if (m[1] && g && /^[もか]/.test(m[1].slice(g.length)) && !/(?:か|かな|でしょう|ましょう|なさい|\?)$/.test(/^[^。.?!！]*\??/.exec(t.slice(m.index))[0])) continue; if (g && !l.some(function (w) { return tani(w, g) || ko.test(w) && ko.test(g); })) l.push(g); }
-    return l.length !== 1 || l[0] === '?' ? 2 : tani(l[0], u) || ko.test(l[0]) && ko.test(u) ? 1 : 0;
+    if (!u) return 1; var b = n(q).split(/[。.?!！]+/).filter(function (t) { return t.replace(/式|しき|答え|こたえ|[()（）\[\]「」□_:：=・、,]/g, ''); }).pop() || '', l = [], F = /(?:何|なん)([^\d]{1,8})|(いくつ(?!分|ぶん|め|目))|(いくら)/g, m, g, z;
+    while ((m = F.exec(b))) {
+      F.lastIndex = m.index + 2; if (m[2]) return 2; if (m[3]) g = '円'; else { g = ''; TANI.forEach(function (r) { r.forEach(function (w) { if (w.length > g.length && m[1].indexOf(w) === 0) g = w; }); }); if (!g) continue; z = b.slice(m.index).replace(/^(?:何|なん)/, '').slice(g.length); if (/^も(?!ら|っ|ち|とめ)/.test(z) || /^か/.test(z) && !/^か(?:$|な|を|答|こた|求|もと|かり|かる)/.test(z)) return 2; }
+      if (!l.some(function (w) { return tani(w, g); })) l.push(g);
+    }
+    if (l.length !== 1) return 2; g = l[0]; return g === 'ばい' && u !== g ? 2 : tani(g, u) || /^[つこ個コケヶ箇]$/.test(g) && /^[つこ個コケヶ箇]$/.test(u) ? 1 : 0;
   }
   function tan(u, v) { return u === v || !!u && (v ? tani(u, v) : TANI.some(function (r) { return r.indexOf(u) >= 0; })) || !u; }   // 単位は、書いてなくてもよい。書いてあれば、正しい答えと同じ物（正しい答えに無ければ、表にある物）
   function kz1(t) { var m = /^(\d+)([^\d|=×+\-÷]*)$/.exec(t); return m && tan(m[2], '') ? m[1] : ''; }   // 「3皿」の 3
