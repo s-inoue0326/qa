@@ -18,7 +18,7 @@
       function ato(f, ms) { tm.push(setTimeout(function () { if (d.isConnected) f(); }, ms)); }
       function end() { tm.forEach(clearTimeout); clearInterval(iv); if (koe.a) { koe.a.onplaying = null; koe.a.pause(); } if (!d.isConnected) return; F.off(); d.remove(); ok(R); }
       function mark(f) { C.forEach(function (c, i) { c.classList.toggle('kkon', f(i)); c.querySelectorAll('.kknum').forEach(function (e) { e.remove(); }); }); }
-      function num(c, t, m) { var e = document.createElement('i'); e.className = 'kknum' + (m ? ' m' : ''); e.textContent = t; if (m) { e.style.left = parseFloat(m.style.left) + parseFloat(m.style.width) * .28 + '%'; e.style.top = parseFloat(m.style.top) + parseFloat(m.style.width) * .25 + '%'; } c.appendChild(e); }
+      function num(c, t, m) { var e = document.createElement('i'); e.className = 'kknum' + (m ? ' m' : ''); e.textContent = t; if (m) { e.style.left = parseFloat(m.style.left) + parseFloat(m.style.width) * .5 + '%'; e.style.top = parseFloat(m.style.top) + parseFloat(m.style.width) * .46 + '%'; } c.appendChild(e); }
       function go(i) { at = i; v = ''; busy = false; W.innerHTML = ''; mark(function () { return false; }); d.querySelectorAll('.kkl p').forEach(function (p, k) { p.className = k === i ? 'on' : k < i ? 'z' : ''; }); d.querySelector('.kkp').dataset.at = i; draw(); if (o.say) o.say([I + (sr ? ' 1まいに、' : ' 1つに、') + M + 'は いくつずつ？', I + 'は いくつ？', M + 'は ぜんぶで いくつ？'][i]); }
       function draw() { box(at).textContent = v; d.querySelector('[data-k="決定"]').disabled = !v; d.querySelector('[data-k="消す"]').disabled = !v; }
       function press(k) {
@@ -50,7 +50,7 @@
       function ookiku(c, on) {
         d.querySelector('.kkg').classList.toggle('ooki', on); c.classList.toggle('kkz', on); if (!on) { c.style.transform = ''; return; }
         var G = d.querySelector('.kkg').getBoundingClientRect(), r = c.getBoundingClientRect(), z = c.querySelector('.kzm').offsetWidth || 1, k = Math.max(1, Math.min(48 / z, G.height * .96 / r.height, G.width * .96 / r.width));
-        c.style.setProperty('--n', z * .42 + 'px'); c.style.transform = 'translate(' + (G.left + G.width / 2 - r.left - r.width / 2) + 'px,' + (G.top + G.height / 2 - r.top - r.height / 2) + 'px) scale(' + k + ')';
+        c.style.setProperty('--n', z * .34 + 'px'); c.style.transform = 'translate(' + (G.left + G.width / 2 - r.left - r.width / 2) + 'px,' + (G.top + G.height / 2 - r.top - r.height / 2) + 'px) scale(' + k + ')';
       }
       function say(s) { W.innerHTML = KY(s); if (o.say && s) o.say(s); }
     });
