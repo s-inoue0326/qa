@@ -172,13 +172,18 @@
     V.shoot = function () { ren.setViewport(0, 0, V.w, V.h); ren.render(scene, cam); return canvas.toDataURL('image/png'); };
     // ---- 大きさと軽さ：遅い端末では、段を1つずつ下げて絵を軽くする（上げ直しはしない。行ったり来たりすると かえって がたつくため） ----
     // ratio＝細かさ、far＝見える遠さ、fine＝草やさくなど小さい物の見える遠さ、lod＝相手を軽い形に替える遠さ、dots＝つぶの量
-    var LV = [{ ratio: 1.75, far: 380, fine: 220, lod: 26, dots: 1 }, { ratio: 1.4, far: 320, fine: 150, lod: 18, dots: 0.8 }, { ratio: 1.1, far: 250, fine: 100, lod: 12, dots: 0.5 }, { ratio: 0.85, far: 190, fine: 65, lod: 7, dots: 0.3 }], FINE = /bush|fence|rock|wall|flower|lamp|sakura2|dry|stone|ball2/, lv = 0, slow = 0, cnt = 0, tri = 0, calls = 0;
+    var LV = [{ ratio: 1.75, far: 380, fine: 220, lod: 26, dots: 1 }, { ratio: 1.4, far: 320, fine: 150, lod: 18, dots: 0.8 }, { ratio: 1.1, far: 250, fine: 100, lod: 12, dots: 0.5 }, { ratio: 0.85, far: 190, fine: 65, lod: 7, dots: 0.3 }, { ratio: 0.7, far: 150, fine: 45, lod: 5, dots: 0.2 }], FINE = /bush|fence|rock|wall|flower|lamp|sakura2|dry|stone|ball2/, lv = 0, slow = 0, cnt = 0, tri = 0, calls = 0;
     function far() { return LV[lv].far * (!panes ? 1 : panes.length > 2 ? 0.55 : 0.75); }                                          // 小さい画面では、遠くは ほとんど見えないので 近くまでにする
     function quality() { var L = LV[lv]; if (scene.fog) { var D = far(); scene.fog.near = D * (V.J && V.J.night ? 0.2 : 0.24); scene.fog.far = D * (V.J && V.J.night ? 0.88 : 1); } ren.setPixelRatio(Math.min(L.ratio, root.devicePixelRatio || 1)); if (V.w) ren.setSize(V.w, V.h, false); if (V.shades) V.shades.visible = lv < 3; }
     V.size = function (w, h) { V.w = w; V.h = h; V.side = false; cam.clearViewOffset(); quality(); cam.aspect = w / h; cam.updateProjectionMatrix(); if (!panes) { ren.setScissorTest(false); ren.setViewport(0, 0, w, h); } eyes.forEach(function (e) { e.fov = 0; }); };
     V.level = function (n) { lv = Math.max(0, Math.min(LV.length - 1, n)); slow = cnt = 0; quality(); };
-    // 1コマの長さ（ミリ秒）を見て、45コマの平均が 1秒40コマより遅ければ 段を下げる
-    V.pace = function (ms) { if (ms > 250) return; slow += ms; if (++cnt < 45) return; var a = slow / cnt; slow = cnt = 0; if (a > 25 && lv < LV.length - 1) V.level(lv + (a > 50 ? 2 : 1)); };
+    // 1コマの長さ（ミリ秒）を見て、45コマのうち4割が 1秒40コマより遅ければ 段を下げる。平均で見ると、1秒40〜50コマの がたつきを見のがすため。段を変えたら true
+    // いちばん軽い段でも、そろって1秒30コマ（33ミリ秒）なら、端末が30コマに止めている（低電力など）。軽くしても変わらないので、絵を1段目にもどして そこで止める。もどしたら もっと遅くなった時は、いちばん軽い段で止める
+    var late = 0, flat = 0, cap = 0;
+    V.pace = function (ms) {
+      slow += Math.min(ms, 250); if (ms > 24) late++; if (ms > 30 && ms < 37) flat++; if (++cnt < 45) return false; var a = slow / cnt, l = late, f = flat; slow = cnt = late = flat = 0; if (cap) { if (cap === 1 && a > 40) { cap = 2; V.level(LV.length - 1); return true; } return false; } if (l < 18) return false;
+      if (lv < LV.length - 1) { V.level(lv + (a > 40 ? 2 : 1)); return true; } if (f > 40) { cap = 1; V.level(1); return true; } return false;
+    };
     V.info = function () { return { tri: tri, calls: calls, level: lv }; };
     V.close = function () { free(world); free(cars); Object.keys(cache).forEach(function (n) { cache[n].then(function (o) { Object.keys(o).forEach(function (k) { o[k].g.dispose(); (o[k].parts || []).forEach(function (g) { g.dispose(); }); }); }, function () {}); }); ren.dispose(); if (ren.forceContextLoss) ren.forceContextLoss(); };
     return V;
