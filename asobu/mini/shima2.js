@@ -127,7 +127,7 @@
     function sing() { if (W.no > 1 || W.found.suzu) return; W.zs = { l: W.q.suzu.seq.slice(0, W.q.suzu.len + W.no), i: 0, t: 0.5 }; W.zi = -1; W.idle = 0; A.tip(guide('suzu'), 5, true); }
     function hit(i) {
       if (W.zs) return X.tone(200, 0.06, 0.06, 'triangle'); ring(i); if (W.no > 1) return;   /* 手本の間は 鳴らさない（まざらないように） */ if (W.zi < 0) return A.tip('まん中《なか》の ♪に とびのると、うたが はじまるよ'); var l = C.ans(W.q.suzu, W.no); W.idle = 0; W.zb.forEach(function (b) { b.h = 0; });
-      if (l[W.zi] !== i) { wrong('suzu'); W.zi = -1; X.later(function () { X.tone(280, 0.3, 0.1, 'triangle', 210); }, 260); X.msg('もう1回《いっかい》 きいてみよう', 'ok dg', 1.4); var w = W; X.later(function () { if (W === w && !W.zs) sing(); }, 1500); return; }
+      if (l[W.zi] !== i) { wrong('suzu'); W.zi = -1; X.later(function () { X.snd('put'); }, 260); X.msg('もう1回《いっかい》 きいてみよう', 'ok dg', 1.4); var w = W; X.later(function () { if (W === w && !W.zs) sing(); }, 1500); return; }
       W.zi++; if (W.zi < l.length) return; W.no++; W.q.sz = W.no; W.zi = -1; save(); X.msg(W.no > 1 ? 'おぼえられた！' : 'せいかい！ つぎは ' + (W.q.suzu.len + 1) + 'つ', 'ok dg', 1.4); w = W; if (W.no > 1) seed('suzu', ZX, 2, 9.9, true); else X.later(function () { if (W === w && !W.zs) sing(); }, 1800);
     }
     function suzuTick(dt) {

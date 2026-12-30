@@ -8,7 +8,7 @@
 (function (root) {
   'use strict';
   function dg(n) { return String(n).split('').reverse().map(Number); }   // 右の位から
-  function can(a, b) { return a > 10 && a < 100 && b > 10 && b < 100 && a % 10 > 0 && b % 10 > 0; }
+  function can(a, b) { return a > 9 && a < 100 && b > 9 && b < 100; }   // 40×29・43×20 の形も（本人の写真 2026-12-30）。0に かける所も1手ずつ書く
   // t＝k：かける、u：くり上がりをたす、s：たてにたす。r＝段（下の数字の番号）、c＝書く位（右から）、w＝書く数字（右から。[] なら まだ書かない）、up＝となりへ くり上げる数
   function steps(a, b) {
     var A = dg(a), B = dg(b), L = [], R = [], up, c;
@@ -29,7 +29,7 @@
   }
   function tasuke(s, m) {
     if (m > 2) return { t: '答《こた》えは ' + s.v + '。' + s.v + 'を 入《い》れてね。' }; var o = [], i, t;
-    if (s.t === 'k') { if (s.p < 2 || s.q < 2) return { t: '1に かけると、もう1つの 数《かず》と 同《おな》じ。' }; for (i = 1; i < s.p; i++) o.push(s.q * i); return { t: s.q + 'を ' + s.p + '回《かい》 たすと？', l: o.join(' → ') + ' → ？' }; }
+    if (s.t === 'k') { if (!s.p || !s.q) return { t: '0に なにを かけても、0だよ。' }; if (s.p < 2 || s.q < 2) return { t: '1に かけると、もう1つの 数《かず》と 同《おな》じ。' }; for (i = 1; i < s.p; i++) o.push(s.q * i); return { t: s.q + 'を ' + s.p + '回《かい》 たすと？', l: o.join(' → ') + ' → ？' }; }
     if (s.t === 'u') { for (i = 0; i < s.u; i++) o.push(s.z + i); return { t: s.z + 'から ' + s.u + 'つ すすむと？', l: o.join(' → ') + ' → ？' }; }
     if (s.l.length < 3) return { t: 'ひかっている れつだけを たそう。' }; t = s.l[0] + s.l[1]; return { t: '1つずつ たそう。', l: s.l[0] + ' ＋ ' + s.l[1] + ' ＝ ' + t + '　' + t + ' ＋ ' + s.l[2] + ' は？' };
   }
@@ -42,6 +42,8 @@
   var CSS = '.yjr .panel{max-width:1000px;width:100%;max-height:100%;height:min(100%,900px);display:flex;flex-direction:column;gap:8px;overflow:hidden;padding:10px 14px}.yjr-h{display:flex;align-items:center;gap:8px;font-size:18px}.yjr-h .grow{flex:1}.yjr .panel>.yjr-h{padding-left:64px;min-height:46px}.yjr-h button{white-space:nowrap;flex:none}.yjr-h .yjr-v{padding:2px 10px;font-size:22px}.yjr-h>b{white-space:nowrap}.yjr-h i{width:16px;height:16px;border-radius:50%;border:2px solid #b9a77f;box-sizing:border-box;flex:none}.yjr-h i.ok{background:#ffd84d;border-color:#b98500}.yjr-h i.on{background:var(--go);border-color:#7a3600;transform:scale(1.3)}.yjr-h i.s1{margin-left:12px}.yjr-h button{min-height:44px;font-size:17px;padding:4px 12px}'
     + '.yjr-w{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:14px;align-items:center}.yjr-g{height:100%;min-height:0;display:grid;place-items:center;background:#fff;border:3px solid #d8c79c;border-radius:12px;padding:6px;box-sizing:border-box}.yjr-g svg{width:100%;height:100%;display:block}.yjr-r{display:flex;flex-direction:column;gap:10px;min-height:0;justify-content:center}'
     + '.yjr-lost{font-size:17px;font-weight:800;color:var(--gob);text-align:center}.yjr-q{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:900;font-size:clamp(30px,5vw,46px);line-height:1.15;white-space:nowrap}.yjr-q.long{font-size:clamp(24px,4vw,36px)}.yjr-q b{color:var(--k)}.yjr-a{min-width:1.7em;height:1.3em;border:4px solid var(--k);border-radius:10px;background:#fffbe0;display:inline-grid;place-items:center;padding:0 .15em;box-sizing:border-box}.yjr-q small{font-size:.6em}.yjr-s{font-size:clamp(18px,2.4vw,22px);line-height:1.6;text-align:center;font-weight:700;text-wrap:balance}.yjr-t{background:#fff0c2;border:3px solid #e0a100;border-radius:12px;padding:4px 10px;text-align:center;font-size:clamp(17px,2.3vw,21px);font-weight:800;line-height:1.5}.yjr-t p{margin:0;letter-spacing:.02em}'
+    + '.yjk{display:flex;align-items:center;justify-content:center;gap:18px;background:#fffdf4;color:#2b2340;border-radius:14px;padding:8px 16px!important;cursor:pointer}.yjk-g svg{display:block;height:min(42vh,330px);width:auto;max-width:44vw}.yjk-l{min-width:8.6em;font-size:clamp(17px,2.3vw,23px);font-weight:800;line-height:1.35;text-align:left}.yjk-l p{margin:6px 0}.yjk-l p b{color:var(--k)}.yjk-l small{display:block;font-size:.72em}.yjk-l .mada{visibility:hidden}.yjk-n{height:1.7em;white-space:nowrap}.yjk-n span{background:#fff0c2;border-radius:8px;padding:2px 8px}.yjk-n b{color:var(--k)}'
+    + '.qs:has(>.yjk)>div:not(.yjk){display:none}.cmd:has(.yjk) .row.rt.rt{position:static;margin:6px auto 0}.cmd:has(.yjk) .qs{flex:none}@media(orientation:portrait){.yjk-g svg{height:min(26vh,300px)}}@media(orientation:portrait) and (max-width:480px){.cmd:has(.yjk) .q0{display:none}.yjk-g svg{height:min(24vh,240px)}.yjk-l{font-size:16px}.yjk-l p{margin:2px 0}}@media(max-height:480px){.cmd:has(.yjk) .q0{display:none}.yjk.yjk{padding:2px 14px!important}.yjk-g svg{height:min(41vh,190px)}.yjk-l{font-size:16px}.yjk-l p{margin:2px 0}.cmd:has(.yjk) .row.rt.rt{position:absolute;margin:0}.cmd.cmd:has(.yjk):has(.osb):not(:has(.zbk)) .row.rt.rt{right:128px}}'   // 答えは黄色いますに書くので、「答えは」の行は出さない
     + '.yjr-k{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}.yjr-k button{min-height:54px;padding:0;font-size:28px;font-weight:900}.yjr-k .w{grid-column:span 2;font-size:20px}.yjr-k .g{grid-column:span 3;font-size:22px}.yjr-b{display:flex;gap:10px;justify-content:center}.yjr-b button{min-height:58px;font-size:20px;padding:6px 18px}.yjr-b .go{flex:1;max-width:300px}'
     + '.yjr text{font-weight:900;text-anchor:middle;dominant-baseline:central;font-family:inherit}.yjr-hi{animation:yjrhi .7s ease-in-out infinite alternate}@keyframes yjrhi{from{fill:#fff6cc}to{fill:#ffd84d}}.yjr-ya{animation:yjrya .7s ease-in-out infinite alternate}@keyframes yjrya{to{transform:translateX(7px)}}.yjr-dr{stroke-dasharray:1;stroke-dashoffset:1;animation:yjrdr .5s .15s ease-out forwards}@keyframes yjrdr{to{stroke-dashoffset:0}}.yjr-in{animation:yjrin .45s ease-out}@keyframes yjrin{from{opacity:0;transform:translateY(-22px)}}.yjr.still *{animation-duration:.01s!important;animation-iteration-count:1!important}.yjr rt{font-size:.5em}'
     + '@media(orientation:portrait){.yjr-w{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:8px}.yjr-r{gap:8px}}@media(max-height:480px){.yjr{padding:4px!important}.yjr .panel{padding:5px 10px;gap:4px}.yjr-h{font-size:15px}.yjr-h button{min-height:36px;font-size:15px}.yjr-r{gap:5px}.yjr-q{font-size:28px}.yjr-s{font-size:16px;line-height:1.4}.yjr-t{font-size:15px;line-height:1.35;padding:2px 8px}.yjr-k{grid-template-columns:repeat(6,1fr);gap:5px}.yjr-k button{min-height:42px;font-size:22px}.yjr-k .w,.yjr-k .g{grid-column:auto;font-size:15px;order:1}.yjr-b button{min-height:46px;font-size:17px}}@media(max-width:480px){.yjr{padding:4px!important}.yjr .panel>.yjr-h{padding-left:58px}.yjr-h>b{display:none}.yjr .panel{padding:8px}.yjr-h{font-size:15px;gap:3px}.yjr-h i{width:11px;height:11px}.yjr-h i.s1{margin-left:6px}.yjr-h button{font-size:15px;padding:4px 8px}.yjr-k{gap:5px}.yjr-k button{min-height:48px;font-size:25px}}';
@@ -73,10 +75,28 @@
     return '<svg viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="筆算">' + o + '</svg>';
     function koko(y, c) { return '<g class="yjr-ya"><rect x="0" y="' + (y - 17) + '" width="58" height="34" rx="9" fill="' + c + '"/><path d="M56 ' + (y - 15) + 'L78 ' + y + 'L56 ' + (y + 15) + 'Z" fill="' + c + '"/><text x="30" y="' + (y + 1) + '" font-size="21" fill="#fff">ここ</text></g>'; }
   }
+  // 「考え方」の画面：書きこまれた筆算を、上から1手ずつ見せる（本人 2026-12-30「これ系は何ですか？よくわかんない」。前は「462と660をたす」だけで、どこから来たか無かった）
+  // 返すのは HTML（使えない問題では ''）。置いた後、自分で動き出す。さわると つぎの手。動きを止める設定では、書き終わった形
+  var KK = 0;
+  function sty() { if (!css) { css = document.createElement('style'); css.textContent = CSS; document.head.appendChild(css); } }
+  function kaki(x) {
+    var y = of(x), B, h; if (!y || !E) return ''; sty(); B = dg(y.b); h = '<div class="yjr yjk' + (E.still() ? ' still' : '') + '" data-a="' + y.a + '" data-b="' + y.b + '" data-kk="' + ++KK + '"><div class="yjk-g"></div><div class="yjk-l"><div class="yjk-n"></div>'
+      + B.map(function (q, j) { return '<p style="--k:' + IRO[j] + '"><b>' + q + '</b> × ' + y.a + ' ＝ <b>' + q * y.a + '</b>' + (j ? '<small>' + E.KY('1つ 左《ひだり》へ') + '</small>' : '') + '</p>'; }).join('') + '<p style="--k:#d9480f">' + E.KY('たすと') + ' <b>' + y.a * y.b + '</b></p></div></div>';
+    setTimeout(function () { [].forEach.call(document.querySelectorAll('.yjk:not(.ugo)'), ugoku); }, 0); return h;
+  }
+  function ugoku(d) {
+    d.classList.add('ugo'); var a = +d.dataset.a, b = +d.dataset.b, L = steps(a, b), n = E.still() ? L.length : 0, P = d.querySelectorAll('.yjk-l p'), G = d.querySelector('.yjk-g'), N = d.querySelector('.yjk-n'), tm = 0;
+    function draw() {
+      clearTimeout(tm); if (!d.isConnected) return; var s = L[n], f = function (t, r) { return L.some(function (q, i) { return (t ? q.t === 's' : q.t !== 's' && q.r === r) && i > n; }); };
+      G.innerHTML = hissan(a, b, L, n, true); N.innerHTML = s ? '<span style="--k:' + (s.t === 's' ? '#d9480f' : IRO[s.r]) + '"><b>' + bun(s).q + '</b> ＝ <b>' + s.v + '</b></span>' : ''; [0, 1, 2].forEach(function (r) { P[r].classList.toggle('mada', f(r > 1, r)); });
+      if (s) tm = setTimeout(function () { n++; draw(); }, 1500);
+    }
+    d.addEventListener('click', function () { E.tap(); n = n < L.length ? n + 1 : 0; draw(); }); draw();
+  }
   function open(o) {
     return new Promise(function (fin) {
       var a = o.a, b = o.b, L = steps(a, b), id = a + 'x' + b, R = KEEP[id] && !(o.lost && KEEP[id].n >= L.length) ? KEEP[id] : (KEEP[id] = { n: 0, did: false, m: 0 }), v = '', ms = 0, lost = o.lost, t1 = 0, d = document.createElement('div'), KY = E.KY, said = '';
-      if (!css) { css = document.createElement('style'); css.textContent = CSS; document.head.appendChild(css); }
+      sty();
       d.className = 'ov mid yjr novb' + (E.still() ? ' still' : ''); document.body.appendChild(d);
       function koe(t) { if (t !== said) E.say(t); said = t; }
       function close() { E.tap(); d.remove(); E.quiet(); fin({ done: R.n >= L.length, m: R.m }); }
@@ -103,5 +123,5 @@
     });
   }
   // つぎの問題が出るたびに呼ぶ（ui.js の start）。前の回の続き・終わった形を残さない（残すと、同じ問題がまた出た時に答えが見える。Astra3 2026-12-30）
-  root.Yajirushi = { start: function (e) { E = e; }, reset: function () { KEEP = {}; }, open: open, can: can, of: of, steps: steps, now: null };
+  root.Yajirushi = { start: function (e) { E = e; }, reset: function () { KEEP = {}; }, open: open, kaki: kaki, can: can, of: of, steps: steps, now: null };
 })(typeof window === 'undefined' ? globalThis : window);

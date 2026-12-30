@@ -118,7 +118,7 @@
       // 押されるまで待つ。画面が変わったら null
       tap: function (l) { return new Promise(function (ok) { var iv = setInterval(function () { if (!X.live()) end(null); }, 300); function on(e) { end(e.currentTarget); } function end(v) { clearInterval(iv); l.forEach(function (b) { b.removeEventListener('click', on); }); ok(v); } l.forEach(function (b) { b.addEventListener('click', on); }); }); },
       next: async function (t) { var b = el('<button class="go go2">' + t + '</button>'); w.querySelector('.cb').appendChild(b); await X.tap([b]); b.remove(); o.snd('tap'); },
-      miss: function (b) { miss++; o.snd('dodge'); if (!o.still && b.animate) b.animate([0, -7, 7, -4, 0].map(function (v) { return { translate: v + 'px 0' }; }), 300); },
+      miss: function (b) { miss++; o.snd('put'); if (!o.still && b.animate) b.animate([0, -5, 0].map(function (v) { return { translate: '0 ' + v + 'px' }; }), 260); },
       pop: function (b) { if (!o.still && b.animate) b.animate([{ scale: 1 }, { scale: 1.16 }, { scale: 1 }], 320); },
       back: function (v) { if (bz) { bz.style.transition = 'transform .4s'; bz.style.transform = 'translateX(' + v * 14 + '%) scale(' + (1 - v * 0.12) + ')'; } } };   // 進むほど、相手があとずさりする
     w.querySelector('.cv').addEventListener('click', function () { o.say(last); });

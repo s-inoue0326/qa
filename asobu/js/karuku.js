@@ -42,8 +42,9 @@
   var api = { log: log, on: on, rei: rei, tired: tired, omosa: omosa, omoi: omoi, karui: karui };
   // れいの画面。cmd＝問題の箱、z＝rei の返り値、KY＝ふりがなを付ける
   api.show = function (cmd, z, KY, bk) {   // bk＝「もどる」のボタン（HTML）。押すと false
+    var ya = root.Yajirushi && Yajirushi.kaki ? Yajirushi.kaki(z) : '';   // 2けた×2けたは、書きこまれた筆算で見せる
     return new Promise(function (ok) {
-      cmd.innerHTML = '<div class="hd"><span class="grow">れいを 見てみよう</span>' + (bk || '') + '</div><div class="qz' + (z.q.length > 16 ? ' lg' : '') + '">' + KY(z.q) + '</div><div class="qz" style="color:#ffd84d">' + KY(z.a) + '</div>' + (z.how ? '<div class="sub" style="color:#d9cff2">' + KY(z.how) + '</div>' : '') + '<button class="big" data-krn>つぎは 自分で</button>';
+      cmd.innerHTML = '<div class="hd"><span class="grow">れいを 見てみよう</span>' + (bk || '') + '</div><div class="qz' + (z.q.length > 16 ? ' lg' : '') + '">' + KY(z.q) + '</div>' + (ya || '<div class="qz" style="color:#ffd84d">' + KY(z.a) + '</div>') + (z.how && !ya ? '<div class="sub" style="color:#d9cff2">' + KY(z.how) + '</div>' : '') + '<button class="big" data-krn>つぎは 自分で</button>';
       cmd.querySelector('[data-krn]').addEventListener('click', function () { ok(); }); if (bk) cmd.querySelector('[data-z]').addEventListener('click', function () { ok(false); });
     });
   };

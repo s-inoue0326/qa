@@ -86,14 +86,14 @@
       async function letter() {
         halt(); lift(); end = true; put(); var r = Kanji.judge(x.s, ink, x.all || o.all); if (r.g === 'miss' && !re && !TR) return again();
         var fx = redo(r), od = r.g !== 'miss' && (!!KJ || Kanji.order(x.s, ink)), g = fx || r.g !== 'miss' && (peek && !first || helped()) ? 'rough' : r.g, bx = d.querySelectorAll('.bx b:not(.gv)')[li];
-        done.push(Object.assign(mark(r), { k: x.k, kn: x.kn, g: g, order: od, peek: !!re || peek && !first, aid: aid || undefined, cue: first ? 0 : cue || 0, first: F0, miss: !!re, ink: re || Kanji.pack(ink), ink2: re ? Kanji.pack(ink) : undefined })); d.classList.remove('pk', 'cu'); d.classList.add('dn', 'g-' + g); TP.innerHTML = NB.innerHTML = ''; bx.textContent = x.k; bx.className = g === 'miss' ? 'ng' : 'ok'; play(g === 'miss' ? 'guard' : 'put');
+        done.push(Object.assign(mark(r), { k: x.k, kn: x.kn, g: g, order: od, peek: !!re || peek && !first, aid: aid || undefined, cue: first ? 0 : cue || 0, first: F0, miss: !!re, ink: re || Kanji.pack(ink), ink2: re ? Kanji.pack(ink) : undefined })); d.classList.remove('pk', 'cu'); d.classList.add('dn', 'g-' + g); TP.innerHTML = NB.innerHTML = ''; bx.textContent = x.k; bx.className = g === 'miss' ? 'ng' : 'ok'; play('put');
         if (g === 'miss' || !od && !re) { note.innerHTML = '<b class="wg">' + (g === 'miss' ? 'こう かくよ' : 'かきじゅんは こう') + '</b>'; await T.wait(250); if (!d.isConnected) return; IK.innerHTML = ''; await model(Math.min(2400, 480 * x.s.length), true); if (!d.isConnected) return; await T.wait(T.still ? 1500 : 700); }
         else { note.innerHTML = '<b class="wg">' + WORD[g === 'rough' ? 'ok' : g] + '</b>'; await T.wait(380); }
         if (!d.isConnected) return;
         if (++li < L.length) { d.classList.remove('dn', 'g-' + g); TP.innerHTML = NB.innerHTML = ''; re = null; x = o.x = L[li].x; F0 = !!L[li].first; first = !TR && F0; cue = TR ? x.s.length : L[li].cue; peek = !!first && !HID; aid = 0; began = false; idle = T.active; spots = null; end = false; clear(); return open(); }
         if (KJ) { L.forEach(function (v, i) { d.querySelectorAll('.bx b:not(.gv)')[i].classList.remove('on'); }); }
         var ms = done.filter(function (v) { return v.g === 'miss'; }).length, ro = done.filter(function (v) { return v.g === 'rough'; }).length, all = (KJ ? ms * 3 >= L.length * 2 : ms * 2 >= L.length) ? 'miss' : ms || ro ? 'rough' : done.every(function (v) { return v.g === 'good'; }) ? 'good' : 'ok';
-        play(all === 'miss' ? 'lose' : all === 'rough' ? 'put' : 'get'); if (o.after) banner(o.after(all), WORD[all === 'rough' && !ms ? 'ok' : all]); await T.wait(1200); if (!d.isConnected) return; d.remove(); ok({ g: all, list: done, sec: Math.min(180, T.active - t0) });
+        play(all === 'miss' || all === 'rough' ? 'put' : 'get'); if (o.after) banner(o.after(all), WORD[all === 'rough' && !ms ? 'ok' : all]); await T.wait(1200); if (!d.isConnected) return; d.remove(); ok({ g: all, list: done, sec: Math.min(180, T.active - t0) });
       }
       function banner(af, w1) { var bn = document.createElement('div'); bn.className = 'wz ' + af.c; bn.innerHTML = '<small>' + w1 + '</small><b>' + af.t + '</b><span>' + af.s + '</span>'; q('.wq').appendChild(bn); T.anim(bn, [{ transform: 'scale(.6)' }, { transform: 'scale(1.06)' }, { transform: 'scale(1)' }], 260); }
       // 書き出せない時の下書き（本人 2026-12-29）：hint.one 秒 何も書かなければ1画目、hint.all 秒で全部の線を うすく見せる。書き始めたら数えない。見せた字は「ざつ」の段で、マスターの回数に入れない（aid）
@@ -115,7 +115,7 @@
         else if (w === 'ok' && ink.length && L) letter();
         else if (w === 'ok' && ink.length) {
           halt(); lift(); end = true; put(); q('[data-w=peek]').disabled = true; if (q('[data-w=alt]')) q('[data-w=alt]').disabled = true; var r = Kanji.judge(x.s, ink, o.all); if (r.g === 'miss' && !re && !TR) return again(); var g = redo(r) || (peek && !first || helped()) && r.g !== 'miss' ? 'rough' : r.g;
-          d.classList.remove('pk', 'cu'); q('.cz b').textContent = x.k; d.classList.add('dn', 'g-' + g); TP.innerHTML = NB.innerHTML = ''; play(g === 'miss' ? 'lose' : g === 'rough' ? 'put' : 'get'); var w1 = g === 'rough' ? 'かけた！' : WORD[g], af = o.after && o.after(g, peek || !!re); note.innerHTML = '<b class="wg">' + w1 + '</b>';
+          d.classList.remove('pk', 'cu'); q('.cz b').textContent = x.k; d.classList.add('dn', 'g-' + g); TP.innerHTML = NB.innerHTML = ''; play(g === 'miss' || g === 'rough' ? 'put' : 'get'); var w1 = g === 'rough' ? 'かけた！' : WORD[g], af = o.after && o.after(g, peek || !!re); note.innerHTML = '<b class="wg">' + w1 + '</b>';
           if (af) banner(af, w1);
           await T.wait(g === 'good' || g === 'ok' ? 420 : 250); if (!d.isConnected) return; var res = Object.assign(mark(r), { g: g, k: x.k, peek: peek || !!re, aid: aid || undefined, miss: !!re, ink: re || Kanji.pack(ink), ink2: re ? Kanji.pack(ink) : undefined, cue: first ? 0 : cue || 0, sec: Math.min(180, T.active - t0) });
           if (g !== 'miss') { await T.wait(af ? 1000 : 480); d.remove(); return ok(res); }

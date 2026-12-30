@@ -71,7 +71,7 @@
     function step(e) {
       if (e.done || row.end) return; W.idle = 0;
       if (e.n === row.s[row.i]) { e.done = true; e.off = true; row.i++; batu(e.v, true); if (e.tag) { A.gone(e.tag); e.tag = null; } burst(e, 10); X.tone([523, 659, 784, 988, 1175][row.i - 1], 0.3, 0.14, 'triangle'); if (row.i < row.s.length) return; row.end = true; q.foe.row = 1; row.l.forEach(function (o, i) { X.later(function () { if (A.W === W) down(o); }, i * 120); }); X.msg('じゅんばん ばっちり！', 'ok dg', 1.8); X.snd('friend'); X.burst(R.x, 4.5, R.z, 40, 6); A.save(); return; }
-      row.miss++; X.tone(240, 0.2, 0.12, 'triangle', 170); if (row.miss % 2 === 0) { A.tip(SZ ? 'いちばん ' + big + '子《こ》から ふんでね' : big + ' 数《かず》から 順番《じゅんばん》に ふんでね', 6); if (X.small) X.read(); }
+      row.miss++; X.snd('put'); if (row.miss % 2 === 0) { A.tip(SZ ? 'いちばん ' + big + '子《こ》から ふんでね' : big + ' 数《かず》から 順番《じゅんばん》に ふんでね', 6); if (X.small) X.read(); }
     }
     function tickRow(dt) {
       if (!row || row.end) return; var d = Math.hypot(p.x - R.x, p.z - R.z), go = d > R.r + 3.4; if (d < R.r + 5 && !W.zone && !said.row && A.mode === 'play' && !A.tipOn) { said.row = 1; A.tip(SZ ? name(R.k) + 'が ならんでる。' + big + '順《じゅん》に ふもう' : name(R.k) + 'の 数《かず》。' + big + '順《じゅん》に ふもう', 7); if (X.small) X.later(function () { if (A.W === W) X.read(); }, 250); }
