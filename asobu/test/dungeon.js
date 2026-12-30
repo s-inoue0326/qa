@@ -35,4 +35,6 @@ var N = 200, one = process.argv[2];
 }); });
 // 印が出た後で、数がいっぱいになった・2回つまずいた時は、その敵は出ない（12-30 Astra3 の指摘）
 [['came', R.dungeon.spawn.total], ['tome', R.dungeon.calm.tome]].forEach(function (z) { var st = D.start({ seed: 7, foes: ['k001', 'k011'], friend: 'tu', hp: 1, mode: 'normal' }), i, n; st.foes = []; st.calm = 0; st.next = 1; for (i = 0; i < 60 && !st.sign; i++) D.act(st, { t: 'wait' }); if (!st.sign) ng('印が出ない'); st[z[0]] = z[1]; n = st.came || 0; for (i = 0; i < 80; i++) D.act(st, { t: 'wait' }); if (st.foes.length || (st.came || 0) !== n) ng('印の後に出た ' + z[0]); });
+// 向きが変わっていても、解いた問題の攻撃は その敵に当たる
+(function () { var st = D.start({ seed: 7, foes: ['k001', 'k011'], friend: 'tu', hp: 1, mode: 'normal' }), r = st.rooms[0]; st.x = r.x + 1; st.y = r.y + 1; st.items = []; st.foes = [{ i: 91, id: 'k001', x: st.x - 1, y: st.y, hp: 9, max: 9, on: true }, { i: 92, id: 'k001', x: st.x + 1, y: st.y, hp: 9, max: 9, on: true }]; st.d = 'right'; D.strike(st, 91, 'fix'); if (!(st.foes[0].hp < 9) || st.foes[1].hp !== 9) ng('解いた敵に当たらない'); })();
 console.log(bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0);

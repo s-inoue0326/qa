@@ -92,7 +92,7 @@
     D.asks = function (st, f) { return f ? !f.ok && (!st.open || !!f.sp) : !st.open; };   // この敵（f 無しは宝箱）は、問題を出すか。後から出てきた敵（sp）は、扉が開いた後も出す＝解かずにかせぐ道を作らない
     // 敵の問題を解いた。how＝'good' 1回目で合った（1回で倒す）・'fix' 解き直し（ふつうの攻撃1回分。もう問題は出さず、倒したコインは半分）・'miss' 早いまちがい（外れる。次の攻撃でまた1問）・'flee' 早いまちがいが続いた（敵がにげる。もらえる物なし）
     D.strike = function (st, n, how) {
-      var f = st.foes.filter(function (x) { return x.i === n; })[0], ev, right = how === 'good'; if (!f) return [];
+      var f = st.foes.filter(function (x) { return x.i === n; })[0], ev, right = how === 'good'; if (!f) return []; Object.keys(DIR).forEach(function (k) { if (st.x + DIR[k][0] === f.x && st.y + DIR[k][1] === f.y) st.d = k; });   // 問題を解いた敵の方を必ず向く（向きが変わっていても、攻撃が別の敵や空へ行かない）
       if (how === 'flee') { D.asked(st, false); st.foes = st.foes.filter(function (x) { return x !== f; }); return [{ t: 'flee', foe: n, id: f.id }]; }
       if (!right) { D.asked(st, false); if (how !== 'miss') f.ok = f.half = 1; ev = D.act(st, { t: how === 'miss' ? 'miss' : 'hit' }); st.calm = V.calm.ask; return ev; }
       ev = [{ t: 'hit', d: st.d, foe: n }, { t: 'hurt', foe: n, left: 0, good: true }, { t: 'down', foe: n, id: f.id, coin: D.pay(st, f) }]; st.foes = st.foes.filter(function (x) { return x !== f; }); D.asked(st, right); return ev;

@@ -62,7 +62,7 @@
     // 問題の無い時間が続いた時（o.due）、敵がとなりへ来て1問。歩いている途中なら次の1歩で、手が止まっていれば W.tick から
     async function visit() { var v = D.visit(st); if (!v) return false; drop(); kuru = true; try { dirty = true; if (v.ev.length) { await show(v.ev); if (!on) return true; o.onTurn(v.ev); } if (D.DIR[st.d][0]) me.flip = D.DIR[st.d][0] < 0; await tween(250, function () {}); if (on) ask(v.foe, true); return true; } finally { kuru = false; } }
     // 問題を出す：ためていた入力を、ここで全部捨てる（残すと、「あとで」のすぐ後に、押した覚えの無い攻撃で 別の敵の問題がまた出る。12-30 小3の子が怒った件）
-    function drop() { held = null; route = []; next = null; }
+    function drop() { held = null; route = []; if (!next || next.t !== 'pot') next = null; }   // 薬だけは残す（もう1つ使った後なので、消すと飲み損になる）
     function ask(n, kita) { drop(); o.onAsk(n, kita); }
     W.tick = function () { if (on && !playing && !big && !o.busy() && o.due && o.due()) go(); };
     function box(d) { return D.boxAt(st, st.x + D.DIR[d][0], st.y + D.DIR[d][1]); }
@@ -76,14 +76,15 @@
       while (n < q.length) { var p = q[n++]; if (p[0] === tx && p[1] === ty) break; Object.keys(D.DIR).forEach(function (d) { var x = p[0] + D.DIR[d][0], y = p[1] + D.DIR[d][1]; if (from[key(x, y)] !== undefined || (st.seen[y] || '')[x] !== '1') return; if (!D.go(st, x, y) && !(door && x === tx && y === ty)) return; from[key(x, y)] = [p, d]; q.push([x, y]); }); }
       var r = [], cur = from[key(tx, ty)]; while (cur) { r.unshift(cur[1]); cur = from[key(cur[0][0], cur[0][1])]; } return r;
     }
+    // 入力の見張り。A・方向・画面をさわる、の3つとも、向きや予約を変える前に ここを通す。kuru＝敵の方から来て問題が出るまでの間（全部受けない）、yasumi＝問題が終わったすぐ後（攻撃だけ受けない。連打した分が、となりの敵への攻撃にならないように）
+    function can(kind) { return !kuru && !(kind === 'atk' && performance.now() < yasumi); }
     function tap(e) {
-      if (o.busy()) return; e.preventDefault(); if (big) return W.map(false); var r = c.getBoundingClientRect(), B = U * k, x = Math.floor(((e.clientX - r.left) * dpr + cam[0]) / B), y = Math.floor(((e.clientY - r.top) * dpr + cam[1]) / (base.CH * k)), f = D.foeAt(st, x, y) || D.foeAt(st, x, y + 1); held = null; bump = '';
-      if (f && Math.abs(f.x - st.x) + Math.abs(f.y - st.y) === 1) { Object.keys(D.DIR).forEach(function (d) { if (st.x + D.DIR[d][0] === f.x && st.y + D.DIR[d][1] === f.y) st.d = d; }); return W.act(); }
-      if (kuru) return; route = path(x, y); go();
+      if (o.busy() || !can('move')) return; e.preventDefault(); if (big) return W.map(false); var r = c.getBoundingClientRect(), B = U * k, x = Math.floor(((e.clientX - r.left) * dpr + cam[0]) / B), y = Math.floor(((e.clientY - r.top) * dpr + cam[1]) / (base.CH * k)), f = D.foeAt(st, x, y) || D.foeAt(st, x, y + 1); held = null; bump = '';
+      if (f && Math.abs(f.x - st.x) + Math.abs(f.y - st.y) === 1) { if (!can('atk')) return; Object.keys(D.DIR).forEach(function (d) { if (st.x + D.DIR[d][0] === f.x && st.y + D.DIR[d][1] === f.y) st.d = d; }); return W.act(); }
+      route = path(x, y); go();
     }
-    W.press = function (d) { if (kuru) return; if (big) W.map(false); held = d; route = []; bump = ''; go(); }; W.release = function (d) { if (!d || held === d) held = null; }; W.run = function (v) { fast = !!v; };
-    // kuru＝敵の方から来て、問題が出るまでの間。yasumi＝問題が終わったすぐ後（連打した分が、となりの敵への攻撃にならないように）
-    W.act = function () { if (o.busy() || kuru || performance.now() < yasumi) return; if (big) return W.map(false); if (!playing) aim(); if (!playing && D.atDoor(st)) return o.onDoor(D.atDoor(st)); if (!playing && box(st.d)) return o.onBox(); next = { t: 'hit' }; route = []; go(); };
+    W.press = function (d) { if (!can('move')) return; if (big) W.map(false); held = d; route = []; bump = ''; go(); }; W.release = function (d) { if (!d || held === d) held = null; }; W.run = function (v) { fast = !!v; };
+    W.act = function () { if (o.busy() || !can('atk')) return; if (big) return W.map(false); if (!playing) aim(); if (!playing && D.atDoor(st)) return o.onDoor(D.atDoor(st)); if (!playing && box(st.d)) return o.onBox(); next = { t: 'hit' }; route = []; go(); };
     // 使う側が進めた分（問題を解いて敵に当たった・宝箱が開いた）を見せる
     W.play = async function (ev) { if (playing || !on) return; playing = true; dirty = true; var toi = ev.some(function (e) { return e.t === 'flee' || e.t === 'hit'; }); if (toi) { if (next && next.t === 'hit') next = null; yasumi = 1e15; } try { await show(ev); } catch (x) { console.error(x); W.floor(); } if (toi) yasumi = performance.now() + 700; if (!on) return; o.onTurn(ev); playing = false; if (st.over) o.onOver(); else if (next || held) go(); };   // 動いている間に押した分も、続けて効く
     W.pot = function () { next = { t: 'pot' }; return go(); }; W.idle = function () { return !playing; };

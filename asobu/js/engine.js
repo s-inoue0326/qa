@@ -127,6 +127,7 @@
     }
     if (!(act.todome && B.friend.hp > 0)) use(B.hero, act.hero, 'hero'); if (foe.hp > 0) use(B.friend, act.friend, 'friend');
     if (foe.hp <= 0) { B.over = 'win'; B.log.push(ev); return B; }
+    if (B.hero.hp <= 0 && B.friend.hp <= 0) { B.over = 'lose'; B.turn++; B.log.push(ev); return B; }   // 2人とも倒れたままの記録から始まった時
     if (B.skip) { B.skip--; ev.push(['enemy', 'sleep']); if (B.hero.hp <= 0 && B.friend.hp <= 0) B.over = 'lose'; B.turn++; B.log.push(ev); return B; }
     if (!act.miss) B.foeShield = 0;                                                        // 敵の守りは、こちらの攻撃が当たる1回ぶん
     if (B.next === 'charge') ev.push(['enemy', 'charge']);
