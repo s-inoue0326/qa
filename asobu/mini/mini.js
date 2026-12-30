@@ -17,7 +17,7 @@
     { id: 'shima3', n: 'きょうりゅうの アイランド', s: '化石《かせき》・時計《とけい》・たまごの なぞ', k: '恐竜《きょうりゅう》の 島《しま》を たんけん', libs: [['../js/teki3d.js', 'Teki3D'], ['shima_teki.js', 'ShimaTeki'], ['shima3_core.js', 'Shima3Core'], ['heya_core.js', 'HeyaCore'], ['shima_heya.js', 'ShimaHeya'], ['shima_base.js', 'ShimaBase'], ['../js/aruku3d.js', 'Aruku3D']] },
     { id: 'shima4', n: 'うみの アイランド', s: '水《みず》の 道《みち》・光《ひかり》・宝《たから》の 地図《ちず》', k: '海《うみ》の 島《しま》を たんけん', libs: [['../js/teki3d.js', 'Teki3D'], ['shima_teki.js', 'ShimaTeki'], ['shima4_core.js', 'Shima4Core'], ['heya_core.js', 'HeyaCore'], ['shima_heya.js', 'ShimaHeya'], ['shima_base.js', 'ShimaBase'], ['../js/aruku3d.js', 'Aruku3D']] },
     { id: 'umi', n: 'うみの なかの ぼうけん', s: '海《うみ》に もぐって 6つの コース・深海《しんかい》の 生《い》き物《もの》', k: '海《うみ》の 中《なか》を およごう', libs: [['umi_core.js', 'UmiCore'], ['heya_core.js', 'HeyaCore'], ['shima_heya.js', 'ShimaHeya'], ['../js/aruku3d.js', 'Aruku3D']] },
-    { id: 'sora', n: 'すいすい グライダー', s: '空《そら》を とんで きまり・地図《ちず》・方角《ほうがく》', k: '空《そら》を とぼう', libs: [['sora_core.js', 'SoraCore'], ['../js/aruku3d.js', 'Aruku3D']] },
+    { id: 'sora', n: 'すいすい グライダー', s: '見《み》えている 島《しま》の 旗《はた》まで 飛《と》ぶ', k: 'しまの はたまで とぼう', libs: [['../js/aruku3d.js', 'Aruku3D']] },
     { id: 'yuki', n: 'ごろごろ 雪《ゆき》だるま', s: '雪玉《ゆきだま》を ころがして 長《なが》さを そろえる', k: '雪玉《ゆきだま》を ころがそう', libs: [['yuki_core.js', 'YukiCore'], ['../js/aruku3d.js', 'Aruku3D']] },
     { id: 'beat', n: '伝説《でんせつ》の ビート', s: '合図《あいず》を 聞《き》いて リズムに のる・5つの 冒険《ぼうけん》', k: 'リズムに あわせて タッチ', libs: [['beat_core.js', 'BeatCore']] },
     { id: 'bowl', n: 'ブロック ボウリング', s: '10をつくる計算《けいさん》・かけ算《ざん》', k: 'ボールを ころがそう', libs: [['lib/cannon.js', 'CANNON'], ['bowl_core.js', 'BowlCore']] },

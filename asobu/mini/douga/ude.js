@@ -1,7 +1,7 @@
 // 撮影の腕（toru.js が画面に入れる）：指の絵と、本物と同じ「さわる」知らせ。nagare.js の場面は、1コマごとに yield する
 (function () {
   'use strict';
-  var css = document.createElement('style'); css.textContent = '.mi .mi-bk,.mi .mi-ps,.mi .mi-vo,.mi .mi-as,.mi .mi-hand,.mi .bw-hand,.mi .mi-tip{display:none!important}.dg-h{position:fixed;left:0;top:0;width:84px;height:104px;z-index:999;pointer-events:none;transform-origin:22px 6px;filter:drop-shadow(0 4px 3px rgba(20,12,40,.45))}.dg-r{position:fixed;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;border:7px solid #ff2e88;z-index:998;pointer-events:none;opacity:0}.dg-k{position:fixed;inset:0;display:grid;place-items:center;z-index:900;background:rgba(20,14,50,.35)}.dg-k>div{position:relative;width:330px;height:236px;border-radius:14px;background:#fffdf5;border:6px solid #4a3a2a;box-shadow:0 10px 0 rgba(43,28,12,.4)}.dg-k svg{position:absolute;inset:0;width:100%;height:100%}'; document.head.appendChild(css);
+  var css = document.createElement('style'); css.textContent = '.mi .mi-bk,.mi .mi-ps,.mi .mi-vo,.mi .mi-as,.mi .mi-hand,.mi .bw-hand,.mi .mi-tip,.mi .so-f,.mi .so-y{display:none!important}.dg-h{position:fixed;left:0;top:0;width:84px;height:104px;z-index:999;pointer-events:none;transform-origin:22px 6px;filter:drop-shadow(0 4px 3px rgba(20,12,40,.45))}.dg-r{position:fixed;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;border:7px solid #ff2e88;z-index:998;pointer-events:none;opacity:0}.dg-k{position:fixed;inset:0;display:grid;place-items:center;z-index:900;background:rgba(20,14,50,.35)}.dg-k>div{position:relative;width:330px;height:236px;border-radius:14px;background:#fffdf5;border:6px solid #4a3a2a;box-shadow:0 10px 0 rgba(43,28,12,.4)}.dg-k svg{position:absolute;inset:0;width:100%;height:100%}'; document.head.appendChild(css);
   var HAND = '<svg viewBox="-3 0 58 66"><path d="M17 34V9a5 5 0 0 1 10 0v17l12 3c4 1 6 4 5 8l-3 13c-1 4-4 6-8 6H22c-3 0-5-1-7-4L5 38c-2-4 3-8 7-5z" fill="#fff" stroke="#2b2340" stroke-width="3.4" stroke-linejoin="round"/></svg>';
   function finger(n) {   // 1本の指。to＝行きたい所、down＝さわっている
     var h = document.createElement('div'), r = document.createElement('div'), F = { x: 0, y: 0, on: false, seen: false, u: 9 }; h.className = 'dg-h'; h.innerHTML = HAND; r.className = 'dg-r'; h.style.opacity = 0; document.body.append(r, h);
@@ -55,10 +55,10 @@
       for (i = 0; i < 16; i++) { var a = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 8, e = i * 0.05; for (k = 1; k <= 5; k++) { var x = Math.floor(q[0] + Math.sin(a) * d * k / 4), z = Math.floor(q[2] + Math.cos(a) * d * k / 4); e += (g.solid(x, y0 - 1, z) ? 0 : 2) + (g.solid(x, y0, z) ? 2 : 0) + (g.solid(x, y0 + 1, z) ? 2 : 0); } if (e < v) { v = e; b = a; } }
       p.x = q[0] + Math.sin(b) * d; p.z = q[2] + Math.cos(b) * d; p.y = q[1] + 0.3; p.vy = 0; API.face(b); for (i = 0; i < 12; i++) yield 'skip'; API.face(b);
     },
-    // 空：q {x, y, z} へ 向きを かえながら とぶ。f＝やめる時
+    // 空：いつも前へ飛ぶので、q {x, y, z} の 高さと 横へ 寄せる。f＝やめる時
     fly: function* (q, max, f) {
-      var m = mid('.ar-s'), R = document.querySelector('.ar-s').getBoundingClientRect().width / 2 * 0.66, p = Mini.now.G.p; if (!A.seen) yield* API.move(A, m[0], m[1], 0.4); A.down();
-      for (var i = 0; i < max / DTT && !(f && f()); i++) { var d = API.toward([q.x, 0, q.z]) - p.yaw, u = q.y - p.y, x, y; d = Math.atan2(Math.sin(d), Math.cos(d)); x = Math.abs(d) < 0.14 ? 0 : d > 0 ? -1 : 1; y = Math.abs(u) < 0.7 ? 0 : u > 0 ? -1 : 1; if (x && y) { x *= 0.71; y *= 0.71; } if (Math.abs(d) < 0.6) p.yaw += d * 0.05; A.at(A.x + (m[0] + x * R - A.x) * 0.5, A.y + (m[1] + y * R - A.y) * 0.5); yield; }
+      var m = mid('.ar-s'), R = document.querySelector('.ar-s').getBoundingClientRect().width / 2 * 0.66, p = Mini.now.G.p, C = function (v) { return Math.max(-1, Math.min(1, v)); }; if (!A.on) { if (!A.seen) yield* API.move(A, m[0], m[1], 0.4); A.down(); }
+      for (var i = 0; i < max / DTT && !(f && f()); i++) { var x = C((q.x - p.x) * 0.45), y = C(-(q.y + 0.5 - p.y) * 0.5); A.at(A.x + (m[0] + x * R - A.x) * 0.5, A.y + (m[1] + y * R - A.y) * 0.5); yield; }
     },
     // 青いボタンで たたく（n 回）
     hit: function* (n) { var m = mid('.ar-a'); for (var i = 0; i < n; i++) { if (!B.seen || Math.hypot(B.x - m[0], B.y - m[1]) > 9) yield* API.move(B, m[0], m[1], 0.35); B.down(); yield; yield; yield; B.up(); yield* API.wait(0.45); } },
