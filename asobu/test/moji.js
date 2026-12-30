@@ -17,7 +17,7 @@ const KU = [[61, 15], [50, 36], [38, 52], [50, 73], [62, 94]], HE = [[15, 50], [
     const said = t => p.waitForFunction(t => document.querySelector('.sgt').textContent.includes(t), t);
     const tap = i => p.evaluate(i => document.querySelector('.mj [data-t="' + i + '"]').click(), i);
     // えらぶ画面で、正しい番号
-    const right = (emo) => p.evaluate(emo => { const b = [...document.querySelectorAll('.mj .tl button')]; return b.findIndex(x => emo ? x.textContent === emo : x.querySelector('path').getAttribute('d').startsWith('M61 15')); }, emo);
+    const right = (emo) => p.evaluate(emo => { const b = [...document.querySelectorAll('.mj .tl button')]; return b.findIndex(x => emo ? x.textContent === emo : x.querySelector('svg.ji path').getAttribute('d').startsWith('M61 15')); }, emo);
     const ready = () => p.waitForFunction(() => { const m = document.querySelector('.mj'); return m && m.onclick && m.querySelector('.tl') && !m.querySelector('.on'); });
     const draw = async l => { const b = await p.evaluate(() => { const r = document.querySelector('.mj .ik').parentNode.querySelector('.pd').getBoundingClientRect(); return [r.left, r.top, r.width / 107]; }), P = q => [b[0] + (q[0] - 1) * b[2], b[1] + (q[1] - 1) * b[2]]; await p.mouse.move(...P(l[0])); await p.mouse.down(); for (const q of l.slice(1)) await p.mouse.move(...P(q), { steps: 6 }); await p.mouse.up(); };
     const pad = () => p.waitForSelector('[data-w=k]');

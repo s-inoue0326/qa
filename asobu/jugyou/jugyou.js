@@ -10,7 +10,7 @@
     + '.jg button{font:inherit;min-height:56px;padding:6px 18px;border:3px solid #4a3a2a;border-radius:12px;background:#fff8e6;color:#2b2340;box-shadow:0 4px 0 rgba(43,28,12,.45);font-size:20px;text-shadow:none}.jg button.go{background:#ff8a1f;border-color:#7a3600;color:#fff;font-size:26px;min-height:68px;padding:8px 34px;text-shadow:0 2px 0 #b85400}.jg button[hidden]{display:none}.jg button:disabled{opacity:.45;box-shadow:none}'
     + '.jgh{grid-area:h;display:flex;align-items:center;gap:8px;padding:8px 10px 4px}.jgh ol{display:flex;flex:1;min-width:0;gap:6px;margin:0;padding:0;list-style:none;justify-content:center}.jgh li{display:flex;align-items:center;gap:4px;padding:5px 10px;border-radius:12px;background:#dbe3ea;color:#5b6472;font-size:16px;white-space:nowrap}.jgh li i{font-style:normal;font-size:20px}.jgh li.on{background:#2b2340;color:#fff}.jgh li.dn{background:#bfe3c2;color:#22512a}.jgh li.dn i::after{content:"✓"}.jgh .few li:first-child{display:none}.jgh li.dn i{font-size:0}.jgh li.dn i::after{font-size:18px}'
     + '.jgb{grid-area:b;position:relative;min-height:0;display:flex;flex-direction:column;align-items:center;margin:4px 12px;background:#fff;border:3px solid #c9d3dc;border-radius:16px;overflow:hidden}.jge{flex:none;font-size:clamp(34px,7.4vmin,64px);line-height:1.25;padding-top:6px;letter-spacing:.04em;white-space:nowrap;min-height:1.35em}.jge b{display:inline-block;min-width:1.6em;border-bottom:5px solid #ff8a1f;text-align:center;color:#c24a00}.jgb svg{flex:1;min-height:0;width:100%}'
-    + '.jge i{font-style:normal}.jge i.t,.jgb text.t{color:#b34700;fill:#b34700}.jge i.o,.jgb text.o{color:#1463ad;fill:#1463ad}.jgb text{font-weight:800;fill:#2b2340}.jgb .mid{text-anchor:middle}.cu{transition:transform .6s ease-in-out,opacity .4s}.jg.cut .cu{transition:none}.cu circle{fill:#4aa8ff;stroke:#174a7c;stroke-width:1.6}.cu path{fill:#a9d5ff;stroke:#174a7c;stroke-width:1.4}.cu text{font-size:17px;fill:#fff;stroke:#174a7c;stroke-width:3;paint-order:stroke;text-anchor:middle}.cu.x{opacity:.6}.sl{fill:none;stroke:#8b97a3;stroke-width:2.5;stroke-dasharray:5 4}.bg{fill:#ffe3c2;stroke:#b34700;stroke-width:3}.tg{fill:#b34700}.jgb text.tn{fill:#fff;font-size:17px;text-anchor:middle}.lit{fill:none;stroke:#e0195a;stroke-width:5}.jgw{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);white-space:nowrap;font-size:20px;background:#fff3bf;border-radius:12px;padding:6px 16px 10px;overflow:hidden}.jgw i{position:absolute;left:0;bottom:0;height:5px;width:100%;background:#ff8a1f;transform-origin:0 0;animation:jgw linear both}@keyframes jgw{to{transform:scaleX(0)}}.hit{fill:#fff;opacity:0;cursor:pointer}.jgq .dk{font-size:19px!important;background:#e9eef3}'
+    + '.jge i{font-style:normal}.jge i.t,.jgb text.t{color:#b34700;fill:#b34700}.jge i.o,.jgb text.o{color:#1463ad;fill:#1463ad}.jgb text{font-weight:800;fill:#2b2340}.jgb .mid{text-anchor:middle}.cu{transition:transform .6s ease-in-out,opacity .4s}.jg.cut .cu{transition:none}.cu circle{fill:#4aa8ff;stroke:#174a7c;stroke-width:1.6}.cu path{fill:#a9d5ff;stroke:#174a7c;stroke-width:1.4}.cu text{font-size:17px;fill:#fff;stroke:#174a7c;stroke-width:3;paint-order:stroke;text-anchor:middle}.cu.x{opacity:.6}.sl{fill:none;stroke:#8b97a3;stroke-width:2.5;stroke-dasharray:5 4}.bg{fill:#ffe3c2;stroke:#b34700;stroke-width:3}.tg{fill:#b34700}.jgb text.tn{fill:#fff;font-size:17px;text-anchor:middle}.lit{fill:none;stroke:#e0195a;stroke-width:5}.jgw{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);white-space:nowrap;font-size:20px;background:#fff3bf;border-radius:12px;padding:6px 16px 10px;overflow:hidden}.jgw i{position:absolute;left:0;bottom:0;height:5px;width:100%;background:#ff8a1f;transform-origin:0 0;animation:jgw linear both}@keyframes jgw{to{transform:scaleX(0)}}.hit{fill:#fff;opacity:0;cursor:pointer}.jgte{pointer-events:none;animation:jgte .8s ease-in-out infinite alternate}@keyframes jgte{to{transform:translateY(-16px)}}.jgq .dk{font-size:19px!important;background:#e9eef3}'
     + '.jgt{grid-area:t;align-self:end;position:relative;width:clamp(96px,19vmin,170px);aspect-ratio:350/470;margin:0 0 4px 12px}.jgt img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;visibility:hidden}.jgt img.on{visibility:visible}'
     + '.jgc{grid-area:c;align-self:center;padding:6px 14px 6px 8px;min-width:0;display:flex;flex-direction:column;gap:10px}.jgs{background:#fff;border:3px solid #4a3a2a;border-radius:16px;padding:10px 16px;font-size:clamp(19px,3.3vmin,30px);line-height:1.45;min-height:3.5em;display:flex;align-items:center;word-break:keep-all;overflow-wrap:anywhere}.jgq{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;width:100%}.jgn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;white-space:nowrap}.jgq:empty{display:none}.jgq .br{display:none;flex-basis:100%;height:0}.jgq button{font-size:32px;min-height:66px;min-width:min(92px,28%)}.jgq button.no{opacity:.35}'
     + '.jgk{grid-area:k;display:flex;gap:12px;flex-wrap:wrap;justify-content:center;align-items:center;align-content:center;padding:4px 12px 14px;min-height:78px}.jgp{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;width:100%;max-width:560px}.jgp button{min-width:0;padding:0;font-size:28px}.jg .jgp button[data-n=x]{font-size:17px;white-space:nowrap;padding:0}.jgp .w3{grid-column:span 3;font-size:24px;min-height:56px}'
@@ -24,7 +24,7 @@
   var COL = '.jge.col{display:grid;grid-template-columns:repeat(4,1.15em);justify-items:center;align-items:center;line-height:1.14;padding:4px 10px 6px;letter-spacing:0;font-size:clamp(30px,6.6vmin,56px)}.jge.col i,.jge.col s{font-style:normal;text-decoration:none;position:relative}.jge.col .h,.jgb text.h{color:#1f7a3d;fill:#1f7a3d}.jge.col .up{font-size:.5em;height:1.5em;line-height:1.5em;color:#c2185b}.jge.col .cx::after{content:"";position:absolute;left:-.12em;right:-.12em;top:50%;height:.09em;background:#c2185b;transform:rotate(-32deg)}.jge.col hr{grid-column:1/5;width:100%;margin:2px 0;border:0;border-top:4px solid #2b2340}.jge.col u{text-decoration:none;min-width:.96em;min-height:1.14em;text-align:center;border-radius:8px;border:3px solid transparent}.jge.col .hl{background:#ffd84d;border-radius:8px;box-shadow:0 0 0 .1em #ffd84d}.jge.col u.h{color:#2b2340}.jge.col u.now{background:#fff3bf;border-color:#ff8a1f}';
   var T0 = { kuri: 'くりさがりの ひき算', hako: '3けたの ひき算', kake: 'かけ算の ひっ算' };   // 題名
   var STEP = [['two', '✋', 'いっしょに'], ['one', '✏️', 'じぶんで'], ['end', '🏁', 'おしまい']];
-  var THINK = root.JGT || 3000, BEAT = root.JGT || 1200;   // 考える間／答えを押してから「そうです」までの間（ミリ秒）。JGT は点検を早く流す時だけ
+  var BEAT = root.JGT || 1200;   // 答えを押してから「そうです」までの間（ミリ秒）。JGT は点検を早く流す時だけ
   function rg(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
 
   // ---- 声 ---- 1つの audio を使い回す（iPad は、さわった時に1回鳴らした物だけが、あとから自分で鳴らせる）
@@ -42,6 +42,8 @@
   // ---- アメの絵 ---- 10こ入りの ふくろ と、ばらのアメ。st＝{ t: はじめの ふくろの数, o: はじめの ばらの数（5まで）, br: ふくろを1つ あけたか, g: わたす数（空の丸を出す）, tk: わたした数, pk: のこりを つめて ならべる }。形は st だけで決まる（もう1かい も、st を戻すだけ）
   // 数はいつも字でも出す（覚えておかなくてよいように）。たずねている間は、答えになる所だけ「？」にする（B.ask）
   var NS = 'http://www.w3.org/2000/svg';
+  // さわる所を 指の絵で見せる（声が聞こえなくても分かるように）。hako.js・kake.js も使う
+  root.JGte = function (g, x, y) { var t = document.createElementNS(NS, 'text'); t.setAttribute('x', x); t.setAttribute('y', y); t.setAttribute('font-size', 58); t.setAttribute('class', 'jgte'); t.textContent = '👆'; g.appendChild(t); };
   function Board(svg) {
     var cu = [], bags = [], out = [], B = { st: null }, q = '';   // out＝わたした アメの番号（わたした順）
     function mk(n, a, p, t) { var e = document.createElementNS(NS, n); for (var k in a) e.setAttribute(k, a[k]); if (t != null) e.textContent = t; (p || svg).appendChild(e); return e; }
@@ -79,12 +81,12 @@
     var AREA = { bags: function () { var n = B.bags(); return n ? [8, 42, Math.min(3, n) * 100 + 2, n > 3 ? 230 : 112] : [0, 0, 0, 0]; }, bag: function () { var p = bagAt(B.bags() - 1); return [p[0] - 5, p[1] - 6, 104, 112]; }, loose: function () { var x = 0, y = 0, t = 999; for (var n = 0; n < all(); n++) if (out.indexOf(n) < 0) { var p = spot(n); x = Math.max(x, p[0]); y = Math.max(y, p[1]); t = Math.min(t, p[1]); } return x ? [328, t - 22, x - 305, y - t + 44] : [0, 0, 0, 0]; }, slot: function () { var n = B.st.g; return [532, 46, Math.min(3, n) * 36 + 6, Math.ceil(n / 3) * 38 + 6]; } };
     B.lit = function () { B.over.innerHTML = ''; Array.prototype.forEach.call(arguments, function (k) { var a = AREA[k](); if (a[2] > 10) mk('rect', { 'class': 'lit', x: a[0], y: a[1], width: a[2], height: a[3], rx: 12 }, B.over); }); };
     // さわれる所を1つ出す。小さいアメを1つずつねらわなくてよいように、かたまりごと さわれる
-    B.tap = function (k, f) { B.hot.innerHTML = ''; if (!k) return; mk('rect', { 'class': 'hit', 'data-tap': k, x: k === 'bags' ? 0 : 324, y: 36, width: k === 'bags' ? 320 : 196, height: 262 }, B.hot).addEventListener('click', f); };
+    B.tap = function (k, f, te) { B.hot.innerHTML = ''; if (!k) return; mk('rect', { 'class': 'hit', 'data-tap': k, x: k === 'bags' ? 0 : 324, y: 36, width: k === 'bags' ? 320 : 196, height: 262 }, B.hot).addEventListener('click', f); if (te) root.JGte(B.hot, k === 'bags' ? 110 : 420, 150); };
     return B;
   }
 
   function play(o) {
-    var box = o.box, dead = false, held = false, rep = false, told = 0, quietAt = Date.now(), au = new Audio(), quit, ends = new Promise(function (ok) { quit = function () { dead = true; au.pause(); au.removeAttribute('src'); ok('quit'); }; });
+    var box = o.box, dead = false, held = false, rep = false, told = 0, skip = false, quietAt = Date.now(), au = new Audio(), quit, ends = new Promise(function (ok) { quit = function () { dead = true; au.pause(); au.removeAttribute('src'); ok('quit'); }; });
     if (!document.getElementById('jgcss')) { var c = document.createElement('style'); c.id = 'jgcss'; c.textContent = CSS; document.head.appendChild(c); }
     box.innerHTML = '<div class="jg noruby novb noic"><div class="jgh"><ol>' + STEP.map(function (x) { return '<li data-s="' + x[0] + '"><i>' + x[1] + '</i><span>' + x[2] + '</span></li>'; }).join('') + '</ol><button data-x>やめる</button></div><div class="jgb"><div class="jge"></div><svg role="img" aria-label="アメの絵"></svg></div><div class="jgt">' + ['sensei', 'sensei_t', 'sensei_joy'].map(function (n, i) { return '<img data-f="' + i + '" class="' + (i ? '' : 'on') + '" src="' + o.dir + n + '.webp" alt="">'; }).join('') + '</div><div class="jgc"><div class="jgs"></div></div><div class="jgk"></div></div>';
     var W = box.firstChild, $ = function (q) { return W.querySelector(q); }, B = Board($('svg')), K = null, S = function (n) { if (o.sound) o.sound(n); }, now = null, last = '', joy = false;
@@ -100,12 +102,12 @@
     var FT = setInterval(function () { if (gone()) return clearInterval(FT); var t = now && !held && M[now.no] ? M[now.no].m[Math.floor(now.at() * 10)] === '1' : false; face(t ? 1 : 0); }, 70);
     // 1つの文を言う。cue＝[[文のどこまで来たら（0〜1）, すること], …]。声と絵を同じ時に動かすため、時間は声の進み方で見る。声が出ない時は、文の長さの時間で進む
     function say(no, cue, txt) {
-      if (no[0] !== 'n') last = no; $('.jgs').dataset.no = no; var len = M[no].s, t0 = 0, a0 = Date.now(), real = false, i = 0, end = false; cue = cue || []; $('.jgs').textContent = txt || SAY[no][1]; hold(false);
+      if (no[0] !== 'n') last = no; $('.jgs').dataset.no = no; var len = M[no].s, t0 = 0, a0 = Date.now(), real = false, i = 0, end = false; skip = false; cue = cue || []; $('.jgs').textContent = txt || SAY[no][1]; hold(false);
       now = { no: no, at: function () { return real ? au.currentTime : t0; } }; var me = now;
       if (AU[no]) { au.src = AU[no]; au.onplaying = function () { if (me === now) real = true; }; au.onended = function () { if (me === now) end = true; }; sound(); } else if (o.say) o.say(SAY[no][1]);
       return Promise.race([ends, new Promise(function (ok) {
         var k = setInterval(function () {
-          var n = Date.now(); if (!held && !document.hidden) t0 += Math.min(n - a0, 200) / 1000; a0 = n; if (gone() || me !== now) { clearInterval(k); return ok('cut'); }
+          var n = Date.now(); if (!held && !document.hidden) t0 += Math.min(n - a0, 200) / 1000; a0 = n; if (gone() || me !== now) { clearInterval(k); return ok('cut'); } if (skip) { end = true; au.pause(); }
           var t = real ? au.currentTime : t0; while (i < cue.length && (end || t >= cue[i][0] * len)) cue[i++][1]();
           if (end || t0 > len * (real ? 2 : 1.05) + .3) { clearInterval(k); while (i < cue.length) cue[i++][1](); if (me === now) { now = null; quietAt = Date.now(); } ok(); }
         }, 50);
@@ -122,10 +124,9 @@
     function hold(v) { held = v; if (now && AU[now.no]) { if (v) au.pause(); else if (au.paused && au.src) sound(); } var b = $('[data-h]'); if (b) b.innerHTML = v ? '▶ つづける' : '⏸\uFE0F とめる'; }
     function step(k, few) { $('.jgh ol').classList.toggle('few', !!few); var n = STEP.findIndex(function (x) { return x[0] === k; }); STEP.forEach(function (x, i) { $('[data-s=' + x[0] + ']').className = i < n ? 'dn' : i === n ? 'on' : ''; }); }
     function eq(a, b, z, typing) { if (K) return K.eq(a, b, z, typing); $('.jge').innerHTML = '<i class="t">' + Math.floor(a / 10) + '</i><i class="o">' + a % 10 + '</i> − ' + b + ' ＝ <b>' + (z == null ? '　' : typeof z === 'number' ? '<i class="t">' + Math.floor(z / 10) + '</i><i class="o">' + z % 10 + '</i>' : z) + '</b>'; }
-    // 考える間。たずねる声が終わってから THINK ミリ秒は、答えを押せない（すぐ押して流してしまわないように。本人 12-28「間が短すぎる」）
+    // 「かんがえて みよう」は出すが、答えは はじめから押せる（本人 12-29「考えてみてねの時もボタンを押せる方が早い」、12-30「音声は届かない」＝声の終わりを待たせない）。前の画面の2度押しだけ防ぐ
     function think(bs) {
-      var t = 0, w = document.createElement('div'); w.className = 'jgw'; w.innerHTML = '🤔 かんがえて みよう<i style="animation-duration:' + THINK + 'ms"></i>'; Array.prototype.forEach.call(bs, function (b) { b.disabled = true; });
-      var k = setInterval(function () { if (gone() || !bs[0].isConnected) { clearInterval(k); return w.remove(); } if (now || held || document.hidden) return; if (!w.parentNode) $('.jgb').appendChild(w); t += 100; if (t < THINK) return; clearInterval(k); w.remove(); quietAt = Date.now(); Array.prototype.forEach.call(bs, function (b) { b.disabled = false; }); }, 100);
+      Array.prototype.forEach.call(bs, function (b) { b.disabled = true; }); setTimeout(function () { quietAt = Date.now(); Array.prototype.forEach.call(bs, function (b) { b.disabled = false; }); }, root.JGT ? 60 : 500);
     }
     // 押す物を出して、押されるのを待つ
     function press(sel, html, ok) { $(sel).innerHTML = html; if (sel === '.jgq') think($(sel).querySelectorAll('button'));
@@ -134,7 +135,7 @@
     // 場面を順に流す。まちがえた時の見せ直しで使う。「とめる」「もう1かい」は、ここで いつも出す
     async function roll(l, a, b) {
       var i = 0, jump = 0; B.set(l[0][1]); eq(a, b);
-      $('.jgk').innerHTML = '<button data-r>↩ もう1かい</button><button data-h>⏸\uFE0F とめる</button>';
+      $('.jgk').innerHTML = '<button data-r>↩ もう1かい</button><button data-h>⏸\uFE0F とめる</button><button data-f>⏩ すすむ</button>'; susumu();
       // もう1かい：今の場面の頭から。場面が始まってすぐ（1.5秒まで）なら、1つ前から
       $('[data-r]').addEventListener('click', function () { S('tap'); jump = now && now.at() < 1.5 && i > 0 ? -1 : 0; again = true; hush(); held = false; }); $('[data-h]').addEventListener('click', function () { S('tap'); hold(!held); });
       var again = false;
@@ -149,8 +150,10 @@
       var done = false, n = 0, f, h = new Promise(function (ok) { f = ok; }), k = setInterval(function () { if (done || gone()) return clearInterval(k); if (now || held || document.hidden || Date.now() - quietAt < 12000) return; quietAt = Date.now(); if (n++ < 2) say(no, cue); else { clearInterval(k); if (help) f('?'); } }, 500);
       return Promise.race([p, h]).then(function (v) { done = true; clearInterval(k); return v; });
     }
+    // いまの文を さいごまで進める（声を待たなくてよい。絵の動きは 終わりの形になる）
+    function susumu() { $('[data-f]').addEventListener('click', function () { if (held) hold(false); if (now) { S('tap'); skip = true; } }); }
     function again() { S('tap'); if (told) { rep = true; hush(); } else if (last) say(last); }
-    function repeat() { $('.jgk').innerHTML = '<div class="jgq"></div><button data-r disabled>🔊 もう1かい きく</button>'; var b = $('[data-r]'); setTimeout(function () { b.disabled = false; }, 500); b.addEventListener('click', again); }   // 前の画面のボタンの2度押しで動かないよう、すこし待つ
+    function repeat() { $('.jgk').innerHTML = '<div class="jgq"></div><button data-r disabled>🔊 もう1かい きく</button><button data-f>⏩ すすむ</button>'; susumu(); var b = $('[data-r]'); setTimeout(function () { b.disabled = false; }, 500); b.addEventListener('click', again); }   // 前の画面のボタンの2度押しで動かないよう、すこし待つ
     // 1つ たずねて、答えるまで待つ。ちがう時・「わからない」の時は、why（絵で見せる）のあと、同じことを もう1回だけ聞く。返す物：1回で合ったか
     async function ask(no, list, right, yes, why, cue) {
       var qk = B.asked(); for (var n = 0; n < 2; n++) {
@@ -164,8 +167,8 @@
     }
     // のこりのアメに番号を付けながら、声に出して数える
     async function count(n) { for (var k = 1; k <= n && !gone(); k++) { B.count(k); await tell('n' + k, 0, k + 'こ'); await wait(160); } }
-    function openBag(no) { return nudge(no, Promise.race([ends, new Promise(function (ok) { B.tap('bags', function () { B.tap(); hush(); S('put'); B.lit(); B.move({ br: 1 }); B.ask('o'); ok(); }); })]), [[0, function () { B.lit('bags'); }]]); }
-    function give(n, no) { return nudge(no, Promise.race([ends, new Promise(function (ok) { B.tap('loose', function (e) { if (B.st.tk >= n) return; B.lit(); B.ask('o'); B.give(e); var k = B.st.tk; if (k >= n) B.tap(); say('n' + k, 0, k + 'こ わたしました。' + (k < n ? 'あと ' + (n - k) + 'こ。' : '')).then(function () { if (k >= n) { B.move({ pk: 1 }); ok(); } }); }); })]), [[0, function () { B.lit('loose'); }]]); }
+    function openBag(no) { return nudge(no, Promise.race([ends, new Promise(function (ok) { B.tap('bags', function () { B.tap(); hush(); S('put'); B.lit(); B.move({ br: 1 }); B.ask('o'); ok(); }, true); })]), [[0, function () { B.lit('bags'); }]]); }
+    function give(n, no) { return nudge(no, Promise.race([ends, new Promise(function (ok) { B.tap('loose', function (e) { if (B.st.tk >= n) return; B.lit(); B.ask('o'); B.give(e); var k = B.st.tk; if (k >= n) B.tap(); say('n' + k, 0, k + 'こ わたしました。' + (k < n ? 'あと ' + (n - k) + 'こ。' : '')).then(function () { if (k >= n) { B.move({ pk: 1 }); ok(); } }); }, true); })]), [[0, function () { B.lit('loose'); }]]); }
     // 1問を、いっしょに解く。文は1つずつ。返す物：1回で合わなかった所の数
     async function guide(p, a, b) {
       if (K) return K.guide(p, a, b);
