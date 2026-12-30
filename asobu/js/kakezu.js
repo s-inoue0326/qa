@@ -129,7 +129,7 @@
   }
   function cell(kz, n) { var t = ire(kz)[1], h = BOX[t][0] * 100, w = h > 100 ? 1e4 / h : 100; return img(t, 'kzb', 'width:' + w.toFixed(1) + '%;left:' + ((100 - w) / 2).toFixed(1) + '%') + '<span class="kzi">' + items(kz, n) + '</span>' + (t === 'fukuro' ? img('fukuro_mae', 'kzb kzr', 'width:' + w.toFixed(1) + '%;left:' + ((100 - w) / 2).toFixed(1) + '%') : ''); }
   function html(kz, o) {
-    css(); var n = kz.ikutsu, c = n <= 5 ? n : Math.ceil(n / 2), s = ''; for (var i = 0; i < n; i++) s += '<span class="kzc">' + cell(kz, kz.hitotsu) + '</span>';
+    css(); var n = kz.ikutsu, c = n <= (o && o.yoko || 5) ? n : Math.ceil(n / 2), s = ''; for (var i = 0; i < n; i++) s += '<span class="kzc">' + cell(kz, kz.hitotsu) + '</span>';
     return '<div class="kzh novb" role="img" aria-label="' + nm(kz) + 'が ' + cnt(kz, n) + '" style="grid-template-columns:repeat(' + c + ',minmax(0,' + (o && o.max || 92) + 'px))">' + s + '</div>';
   }
   function best(W, H, n) { var r = { s: 0, c: 1 }; for (var c = 1; c <= n; c++) { var g = 6, s = Math.min((W - (c - 1) * g) / c, (H - (Math.ceil(n / c) - 1) * g) / Math.ceil(n / c)); if (s > r.s) r = { s: s, c: c }; } return r; }

@@ -44,7 +44,7 @@
       days[day].forEach(function (e) {             // 漢字とひらがなは、はじめての字（お手本を写す）を除いて、思い出して書けたかを見る
         if (e.os) { os++; if (e.b !== 'sm' && e.b !== 'kj' && e.b !== 'kn') { var tn = o.kata && e.q && o.kata(e.q) || o.unit(e.b, e.st); if (tn) TA[tn] = (TA[tn] || 0) + 1; } return; }   // 「教えた」の印（oshi.js）。taught＝単元ごとの数
         if (e.b === 'kj' && !e.fs) (P.kj = P.kj || []).push(e.g !== 'miss' && !e.pk ? 1 : 0);
-        if (e.b === 'kn') (e.l || []).forEach(function (x) { if (!x.fs) (P.kn = P.kn || []).push(x.g !== 'miss' && x.od && !x.pk ? 1 : 0); });
+        if (e.b === 'kn') (e.l || []).forEach(function (x) { if (!x.fs) (P.kn = P.kn || []).push(x.g !== 'miss' && !x.pk ? 1 : 0); });
       });
     });
     units.forEach(function (u) { u.n = u.l.length; u.now = rate(u.l.slice(-SPAN)); var b = u.l.slice(-2 * SPAN, -SPAN); u.was = b.length === SPAN ? rate(b) : null; u.up = u.was == null ? null : Math.round((u.now - u.was) * SPAN); u.s = u.sec.length >= 3 ? avg(u.sec.slice(-SPAN)) : null; u.easy = easy[u.k] || 0; u.few = u.n < FEW; });
