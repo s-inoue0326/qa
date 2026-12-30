@@ -6,7 +6,7 @@
   var el = null, O = null, was = '', at = 0, busy = false, EVERY = 120000;
   function ymd(t) { var d = new Date(t); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function hm(t) { var d = new Date(t); return d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2); }
-  function read(s, t) { var e = s.hero.egg || {}, z = s.tamaD || null, d = ymd(+new Date(t)); return { d: d, at: +new Date(t), w: e.wait || 0, id: e.id ? 1 : 0, l: e.id ? Math.max(0, (e.m || 5) - (e.n || 0)) : 0, n: z && z.d === d ? z.n : (e.dd === d ? e.dn || 0 : 0) + (e.day === d ? 1 : 0), t: z && z.d === d ? z.t || 0 : 0, h: z ? z.d === d ? z.h : 0 : null }; }
+  function read(s, t) { var e = s.hero.egg || {}, z = s.tamaD || null, d = ymd(+new Date(t)); return { d: d, at: +new Date(t), w: e.wait || 0, id: e.id ? 1 : 0, l: e.id ? Math.max(0, (e.m || 5) - (e.n || 0)) : 0, n: z ? z.d === d ? z.n : 0 : (e.dd === d ? e.dn || 0 : 0) + (e.day === d && !e.yo ? 1 : 0), t: z && z.d === d ? z.t || 0 : 0, h: z ? z.d === d ? z.h : 0 : null }; }
   function egg(n) { for (var i = 0, o = ''; i < Math.min(n, 10); i++) o += '<img src="../asobu/img/egg/hi_0.webp" alt="">'; return o; }
   function row(k, day) {
     var t = Na.tama(k.key, k.who), old = !t || t.d !== day; if (!t) return '<tr><th>' + k.label + '</th><td colspan="3" class="sub">まだ読めていません</td></tr>'; if (old) t = Object.assign({}, t, { n: 0, t: 0, h: 0 });

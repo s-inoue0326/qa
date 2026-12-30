@@ -12,7 +12,7 @@ o=play(sv(1,5),320,1,D1);ok('5さい：25・50・75、その後35問ごと '+JSO
 // 数える・数えない
 [[{right:false},1,0],[{right:false,hasty:true},0,0],[{right:true,hint:1},1,1],[{right:true,eased:1},1,1],[{right:true,quit:true},0,0],[{right:true,probe:1},0,0],[{right:true,same:1},0,0]].forEach(function(z){[0,5].forEach(function(sm,i){var s=sv(2,sm);T.eggAsk(s.hero,D1,z[0],!!sm);ok('数え方 '+JSON.stringify(z[0])+' '+sm,(E(s).q||0)===z[i+1])})});
 // 次の日も続きから。1日の個数は数え直し。ためるのは8つ分まで（紙で一度に解いた分が消えない。勝つたびに1つ）
-var s=sv(3);play(s,14,99,D1);T.eggAsk(s.hero,D2,OK,false);ok('次の日も続きから',C.eggDrop(s,'e01',D2)==='k');s=sv(3);for(var i=0;i<200;i++)T.eggAsk(s.hero,D1,OK,false);ok('ためるのは8つ分まで',E(s).q===120);s=sv(3);for(i=0;i<60;i++)T.eggAsk(s.hero,D1,OK,false);ok('60問を一度に解いたら、勝つたびに1つ・全部で3つ',['k','k','k',''].every(function(k){return C.eggMotsu(s,'e01',D1)===k&&C.eggDrop(s,'e01',D1)===k})&&E(s).q===15);
+var s=sv(3);play(s,14,99,D1);T.eggAsk(s.hero,D2,OK,false);ok('次の日も続きから',C.eggDrop(s,'e01',D2)==='k');s=sv(3);for(var i=0;i<200;i++)T.eggAsk(s.hero,D1,OK,false);ok('ためるのは8つ分まで',E(s).q===T.eggMax(s.hero,D1,false));s=sv(3);for(i=0;i<60;i++)T.eggAsk(s.hero,D1,OK,false);ok('60問を一度に解いたら、勝つたびに1つ・全部で3つ',['k','k','k',''].every(function(k){return C.eggMotsu(s,'e01',D1)===k&&C.eggDrop(s,'e01',D1)===k})&&E(s).q===15);
 // まっている数が多い時は使わず残す・ボスと伝説は落とさない・会える子がいなければ おたのしみ
 s=sv(4);T.eggAsk(s.hero,D1,OK,false);E(s).q=15;E(s).wait=D.hold;ok('いっぱいなら残す',C.eggDrop(s,'e01',D1)===''&&E(s).q===15);ok('その間も おさらいの分は入る',T.eggGet(s.hero,s.friends));E(s).wait=1;ok('空いたら落ちる',C.eggDrop(s,'e01',D1)==='k');
 s=sv(6);s.clear=0;T.eggAsk(s.hero,D1,OK,false);E(s).q=15;ok('ボスは別',!C.eggDrop(s,C.bossId(s),D1));ok('伝説は別',!C.eggDrop(s,R.wild.legend.list[0].id,D1));
@@ -50,4 +50,7 @@ P0();C.subDone(s,pk({right:true}),D1);C.subDone(s,pk({right:true}),D1);ok('「�
 // 4回目：残りが同じ1問だけでも、「できた」まで終わって新しく出た分は、毎回数える
 P0();for(i=0;i<5;i++){C.subDone(s,pk({right:true,mt:1}),D1);C.eggFin(s)}ok('先に解いた紙の丸つけは、たまごに数えない',q0()===0);P0();for(i=0;i<5;i++){C.subDone(s,pk({right:true}),D1);C.eggFin(s)}ok('同じ1問が続けて出ても、出た数だけ数える',q0()===5);P0();cl();C.subDone(s,pk({same:1,cnt:1}),D1);C.eggFin(s);for(i=0;i<39;i++){C.subDone(s,pk({same:1,right:true}),D1);C.eggFin(s)}ok('宿題の後、今日まちがえた1問だけが家の外で出続けても数える（40問。勝つまで たまる）',q0()===40&&C.eggMotsu(s,'e01',D1)==='k');ok('かえるまでの数を、親のリモコンへ渡す',(s.news=[],C.upgrade(s),E(s).m===R.egg.hatch));
 for(i=0;i<40;i++){C.pend(s,pk({k:'t1:'+i}),D1);C.settle(s)}ok('残す印は20まで',Object.keys(E(s).o).length===20);
+// tamago-kachi r1 の指摘：ためる上限は 次の8つ分の合計・時計を戻しても増えない・勝つ前は「出た数」に入れない
+s=sv(20);for(i=0;i<400;i++)C.eggAsk(s,OK,D1);var c8=0;for(i=0;i<400;i++){if(C.eggDrop(s,'e01',D1))c8++;E(s).wait=0}ok('400問ためても ちょうど8つ分 '+c8,c8===8);
+s=sv(21);C.eggAsk(s,OK,D1);var q1=E(s).q;T.eggKachi(s.hero,D1,false,1000,2);for(i=0;i<10;i++)T.eggKachi(s.hero,D1,false,900-i*50,2);ok('時計を戻しても足さない '+E(s).q,E(s).q===q1+2);T.eggKachi(s.hero,D1,false,480,2);ok('戻した後は、経った分だけ '+E(s).q,E(s).q===q1+2.5);
 console.log(n+'件中 NG '+ng);process.exit(ng?1:0);

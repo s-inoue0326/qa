@@ -133,11 +133,13 @@
     function K(small) { return R.egg.drop[small ? 'small' : 'norm']; }
     function eggDay(e, day) { if (e.dd !== day) { e.dd = day; e.dn = 0; delete e.h; } if (e.q == null) { e.q = Math.min(10, (e.dw || 0) * 3); delete e.dw; } return e; }   // 前の版の「出なかった回数」dw は、少しだけ数に移す
     // 何問ごとに出るか。毎回同じにせず、前後に少しずらす（日と何個目かで決まるので、開き直しても変わらない。平らにすると元の数）
-    T.eggNeed = function (g, day, small) { var e = eggDay(E(g), day), k = K(small), f = e.dn < k.first, y = R.egg.drop.yure[f ? 0 : 1], s = String(day) + '#' + e.dn, h = 7, i; for (i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 1000003; return (f ? k.a : k.b) + (y ? h % (2 * y + 1) - y : 0); };
+    function need(day, small, dn) { var k = K(small), f = dn < k.first, y = R.egg.drop.yure[f ? 0 : 1], s = String(day) + '#' + dn, h = 7, i; for (i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 1000003; return (f ? k.a : k.b) + (y ? h % (2 * y + 1) - y : 0); }
+    T.eggNeed = function (g, day, small) { return need(day, small, eggDay(E(g), day).dn); };
+    T.eggMax = function (g, day, small) { for (var dn = eggDay(E(g), day).dn, i = 0, n = 0; i < 8; i++) n += need(day, small, dn + i); return n; };   // ためておけるのは、次の8つ分まで
     T.eggAsk = function (g, day, r, small) { 
-      if (r.quit || r.probe || r.same) return; var n = T.eggNeed(g, day, small), e = E(g);
+      if (r.quit || r.probe || r.same) return; var n = T.eggMax(g, day, small), e = E(g);
       if (small) { if (!r.right) return; } else if (!r.right && r.hasty) { e.h = Math.min(3, (e.h || 0) + 1); return; } else if (r.right && r.early && e.h) { e.h--; return; } else if (!r.early) delete e.h;   // e.h＝早すぎる まちがいの数。その数だけ、次の早い正解（でたらめ押しの まぐれ）を数えない。ゆっくり解けば すぐ0に戻る
-      e.q = Math.max(e.q, Math.min(n * 8, e.q + 1));   // 前の日に多くためた分は減らさない
+      e.q = Math.max(e.q, Math.min(n, e.q + 1));   // 前の日に多くためた分は減らさない
     };
     T.eggKind = function (g, day, small) { var e = eggDay(E(g), day), k = K(small), n = e.dn, p = k.pat; return n < p.length ? p[n] : k.rep[(n - p.length) % k.rep.length]; };
     // たまごは、いつも「戦いに勝った時」に落ちる（本人 2026-12-31）。どの敵が落とすかは見せない（「卵を持った敵としか戦わなくなる」）。
@@ -145,8 +147,8 @@
     T.eggYo = function (g, own, why) { var e = E(g), l = e.yo || []; if (e.wait + l.length >= R.egg.hold || T.eggLeft(g, own) <= 0) return false; (e.yo = l).push(why); e.gw = Math.max(e.gw || 0, R.egg.drop.gap); return true; };
     // 問題なしで戦える時間（紙を先に解いた分）に勝った時：勝った数で進む。早く勝っても 時間あたりは増えない（kachi.sec 秒で1つ分、1回の勝ちで top まで）。弱い敵のくり返しで増やさないため。now＝今の秒
     T.eggKachi = function (g, day, small, now, top) {
-      var n = T.eggNeed(g, day, small), e = E(g), K = R.egg.drop.kachi, d = e.kt && now >= e.kt ? (now - e.kt) / K.sec : top; e.kt = now;
-      e.q = Math.max(e.q, Math.min(n * 8, Math.round((e.q + Math.min(top, d)) * 100) / 100));
+      var n = T.eggMax(g, day, small), e = E(g), K = R.egg.drop.kachi, d = e.kt ? Math.max(0, now - e.kt) / K.sec : top; e.kt = now;   // 時計が戻った時は足さない
+      e.q = Math.max(e.q, Math.min(n, Math.round((e.q + Math.min(top, d)) * 100) / 100));
     };
     // 今 勝ったら落ちる物（見るだけ。何も変えない）：'k'・'t'・''
     T.eggMotsu = function (g, own, day, small) {
