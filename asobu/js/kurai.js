@@ -1,8 +1,9 @@
 // 2けた・3けたの たし算・ひき算を、位の部屋（100の板・10の棒・1の玉）で、1手ずつ進める全画面の絵。絵と短い文だけで分かるように作る（声は無くてよい）
 // Kurai.plan(a, '+' か '-', b) → 手の列。位ごとに ①ask＝引ける？／10こ できる？ ②kari＝となりから1つ借りる（足りない時だけ）／age＝10こを となりへ ③toru＝とる ④kazu＝のこりを数える
-// Kurai.open({ a, o, b, only: 1つの位だけ（0＝一の位）, KY, tap, ok, ng, kura: くらべる問題（「のこり」と言わない）, mae: 前の絵へもどるボタンを出す, owari: 終わりのボタンの字（授業 hiku3.js） }) → { done, mae, m: まちがえた回数 }
+// Kurai.open({ a, o, b, only: 1つの位だけ（0＝一の位）, KY, tap, ok, ng, kura: くらべる問題（「のこり」と言わない）, mae: 前の絵へもどるボタンを出す, owari: 終わりのボタンの字、at: 前に とじた手の番号（授業 hiku3.js） }) → { done, at, mae, m: まちがえた回数 }
 // ひき算は、引く数も 同じ絵・同じ大きさで 下の「−」のわくに出す（本人 2026-12-30「ここにも入れてあげて」）。とる前＝うすい点線（とる分）、とった後＝上から うつった物。両方を濃く出すと たし算に見えるため
-// 答えの数は、こちらからは書かない。子どもが数えて選んだ数だけを、その位の下に書く。大きさは 棒の太さ --u の1つで決まり、板1まい＝棒10本になる
+// 答えの数は、こちらからは書かない。子どもが数えて選んだ数だけを、その位の下に書く。大きさは 棒の太さ --u の1つで決まり、板1まい＝棒10本になる。1の玉だけは 数えやすいように 大きめ（棒の太さの2.4倍。本人 12-30「一番が小さい」）
+// 借りた10この まとまりは、来た位の色の枠で囲む（棒1本から来た10この玉＝緑、板1まいから来た10本の棒＝青。本人 12-30）
 (function (root) {
   'use strict';
   var NA = ['1', '10', '100'];
@@ -38,10 +39,11 @@
   }
   // 100の板を ずらす幅。何まいか数えられるように、少ない時ほど広く
   function zura(n) { return n < 4 ? 3.2 : n < 6 ? 2 : 1.1; }
-  function haba(R) { return R.map(function (r, i) { var n = r.n + r.b + r.c; return i === 2 ? n + r.k ? 10 + (n - 1) * zura(n) : 0 : i === 1 ? (r.k ? 11 : 0) + n * 1.3 + (r.b ? 1 : 0) : 8.6; }); }
-  function takasa(R) { var r = R[0]; return Math.max(R.length > 1 ? 10 : 0, (r.k ? 3.8 : 0) + (Math.ceil(r.n / 5) + Math.ceil((r.b + r.c) / 5)) * 1.72 + (r.b ? .5 : 0)); }
+  function haba(R) { return R.map(function (r, i) { var n = r.n + r.b + r.c; return i === 2 ? n + r.k ? 10 + (n - 1) * zura(n) : 0 : i === 1 ? (r.k ? 12.6 : 0) + n * 1.3 + (r.b ? 1 : 0) : 13.8; }); }
+  function taka1(r) { return (r.k ? 6 : 0) + (Math.ceil(r.n / 5) + Math.ceil((r.b + r.c) / 5)) * 2.7 + (r.b ? .5 : 0); }   // 1の玉の高さ
+  function takasa(R) { return Math.max(R.length > 1 ? 10 : 0, taka1(R[0])); }
   // ひき算の「とる分」のわくの高さ（引く数の中で いちばん高い絵）
-  function waku(B) { return Math.max(B.slice(1).some(Boolean) ? 10 : 0, Math.ceil((B[0] || 0) / 5) * 1.72); }
+  function waku(B) { return Math.max(B.slice(1).some(Boolean) ? 10 : 0, Math.ceil((B[0] || 0) / 5) * 2.7); }
   function rep(n, f) { var o = ''; for (var i = 0; i < n; i++) o += f(i); return o; }
 
   // 部屋の絵。x は、借りた10この方の はじめから とる（のこりが、もとからあった分の となりに そろう）
@@ -55,19 +57,20 @@
   function open(o) {
     return new Promise(function (fin) {
       var S = plan(o.a, o.o, o.b).map(function (p) { if (p.t === 'kazu') p.c = near(p.a); return p; }), R = init(o.a, o.o, o.b), KY = o.KY, m = 0, at = 0, busy = false, hiku = o.o === '-', d = document.createElement('div'), one = o.only !== undefined && o.only !== null, L = R.length, B = keta(o.b, L), dead = false, maxW = R.map(function () { return 0; }), maxH = 0;
-      var Q = init(o.a, o.o, o.b), look = function () { haba(Q).forEach(function (w, i) { maxW[i] = Math.max(maxW[i], w); }); maxH = Math.max(maxH, takasa(Q)); }; look(); S.forEach(function (p) { go(Q, p); look(); }); var moto = maxW.slice(), tw = B.map(function (n, i) { return !hiku || !n ? 0 : i === 2 ? 10 + (n - 1) * zura(n) : i ? n * 1.3 : 8.6; }); maxW = maxW.map(function (w, i) { return Math.max(w, tw[i]); });   // 大きさは、はじめから終わりまでで いちばん場所を取る時に合わせる（途中で大きさが変わらない）
+      var max1 = 0, Q = init(o.a, o.o, o.b), look = function () { haba(Q).forEach(function (w, i) { maxW[i] = Math.max(maxW[i], w); }); maxH = Math.max(maxH, takasa(Q)); max1 = Math.max(max1, taka1(Q[0])); }; look(); S.forEach(function (p) { go(Q, p); look(); }); var moto = maxW.slice(), tw = B.map(function (n, i) { return !hiku || !n ? 0 : i === 2 ? 10 + (n - 1) * zura(n) : i ? n * 1.3 : 13.8; }); maxW = maxW.map(function (w, i) { return Math.max(w, tw[i]); });   // 大きさは、はじめから終わりまでで いちばん場所を取る時に合わせる（途中で大きさが変わらない）
       if (one) while (at < S.length && S[at].i < o.only) { go(R, S[at]); R[S[at].i].hid = 1; at++; }
+      while (!one && at < (o.at || 0) && at < S.length) { go(R, S[at]); if (S[at].t === 'kazu') R[S[at].i].ans = S[at].a; at++; }   // 前に とじた所から（授業）
       d.className = 'ov kri' + (hiku ? ' hiku' : ''); d.setAttribute('role', 'dialog'); document.body.appendChild(d);
       function $(q) { return d.querySelector(q); }
-      function end(v) { if (dead) return; dead = true; removeEventListener('resize', size); d.remove(); fin(Object.assign({ done: false, m: m }, v)); }
+      function end(v) { if (dead) return; dead = true; removeEventListener('resize', size); d.remove(); fin(Object.assign({ done: false, m: m, at: at }, v)); }
       function yasumi(ms) { return new Promise(function (ok) { setTimeout(ok, document.documentElement.classList.contains('still') ? Math.min(ms, 200) : ms); }); }
       function size() {
         if (!d.isConnected) return removeEventListener('resize', size);   // 場面が替わって、外から消された時
-        // 「とる分」のわくは、ふつうは下。横長の画面で、下に置くと絵が小さくなる時は、右よこに置く（yoko。大きく見える方を選ぶ）
+        // 「とる分」のわくは、ふつうは下。横長の画面で、下に置くと絵が小さくなる時は、右よこに置く（1の玉は低いので、いつも下。yoko。大きく見える方を選ぶ）
         var a = $('.krm'), kh = Math.min.apply(null, [].map.call(d.querySelectorAll('.kre'), function (e) { return e.clientHeight; })), t = hiku ? waku(B) : 0, w = a.clientWidth - parseFloat(getComputedStyle(a).paddingLeft) - L * 26, sum = function (l) { return l.reduce(function (s, v) { return s + Math.max(v, 5); }, 0); };
-        var us = Math.min((kh - 8 - (t ? 40 : 0)) / (maxH + .3 + t), w / sum(maxW), 34), yw = moto.map(function (v, i) { return Math.max(v, 5) + (tw[i] ? tw[i] + 1 : 0); }), uy = t ? Math.min((kh - 44) / (maxH + .3), (w - tw.filter(Boolean).length * 34) / sum(yw), 34) : 0, y = uy > us * 1.15;
+        var us = Math.min((kh - 8 - (t ? 40 : 0)) / (maxH + .3 + t), w / sum(maxW), 34), yw = moto.map(function (v, i) { return Math.max(v, 5) + (tw[i] && i ? tw[i] + 1 : 0); }), ni = tw.slice(1).some(Boolean), uy = ni ? Math.min((kh - 44) / 10.3, (kh - 66) / (max1 + (B[0] ? Math.ceil(B[0] / 5) * 2.7 : 0) + .6), (w - tw.slice(1).filter(Boolean).length * 46 - (innerHeight < 481 ? 60 : 0)) / sum(yw), 34) : 0, y = uy > us * 1.15;
         d.classList.toggle('yoko', y); d.style.setProperty('--u', Math.max(5, y ? uy : us).toFixed(2) + 'px'); d.style.setProperty('--t', t); d.style.setProperty('--h', maxH);
-        d.querySelectorAll('.krr').forEach(function (e) { var i = +e.dataset.i; e.style.flex = y ? yw[i] + ' 1 ' + (tw[i] ? 34 : innerHeight < 481 ? 60 : 0) + 'px' : Math.max(maxW[i], 5) + ' 1 0'; });
+        d.querySelectorAll('.krr').forEach(function (e) { var i = +e.dataset.i; e.style.flex = y ? yw[i] + ' 1 ' + (tw[i] && i ? 46 : innerHeight < 481 ? 60 : 0) + 'px' : Math.max(maxW[i], 5) + ' 1 0'; });
       }
       function draw() {
         var p = S[at], hot = p ? p.i : -1;
