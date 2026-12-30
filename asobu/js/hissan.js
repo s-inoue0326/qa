@@ -22,7 +22,7 @@
     function pick(b) { if (b.disabled || box.closest('.hold')) return; at = b.dataset.hs; was = ''; re = false; if (root.Sound) Sound.play('tap'); draw(); }
     // 入れたら、答えは左どなりの空いたますへ進む。さわれば、どこへでも動ける。メモは10も書けるように2けたまで
     function press(k) {
-      if (k === '消す') { if (!v[at] && v[was]) at = was; else if (!v[at] && at[0] === 'a') for (var i = +at.slice(1) - 1; i >= 0; i--) if (v['a' + i]) { at = 'a' + i; break; } delete v[at]; was = ''; return draw(); } if (!/^\d$/.test(k)) return; was = at;
+      if (k === '消す') { re = false; if (!v[at] && v[was]) at = was; else if (!v[at] && at[0] === 'a') for (var i = +at.slice(1) - 1; i >= 0; i--) if (v['a' + i]) { at = 'a' + i; break; } if (!v[at] && at[0] === 'a') for (i = n - 1; i >= 0; i--) if (v['a' + i]) { at = 'a' + i; break; } delete v[at]; was = ''; if (at[0] === 'a' && !Object.keys(v).some(function (q) { return q[0] === 'a' && v[q]; })) at = 'a0'; return draw(); } if (!/^\d$/.test(k)) return; was = at;
       if (re) { wipe(v); at = was = 'a0'; re = false; }   // 答えがそろった後の入れ直しは、一の位から全部
       if (at[0] === 'm') { v[at] = (v[at] && v[at].length < 2 ? v[at] : '') + k; if (v[at].length > 1) { at = ans(); re = !!v[at]; } } else { v[at] = k; var j = +at.slice(1) + 1; if (j < n && !v['a' + j]) at = 'a' + j; } draw();
     }
