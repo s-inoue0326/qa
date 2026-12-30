@@ -1,5 +1,5 @@
 // レースの前の紙の問題（race.js の opt.box）：冒険と同じ箱で、はじめから数字を入れる・メモの確認・2問合うまで・もどっても続き・外し続けても最後は通す
-//   node asobu/race/test/kami.js . [写真の置き場]    PART=1〜11 で1つだけ
+//   node asobu/race/test/kami.js . [写真の置き場]    PART=1〜13 で1つだけ
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright'), http = require('http'), fs = require('fs'), path = require('path'), R = path.resolve(process.argv[2] || '.'), OUT = process.argv[3];
 const TY = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' }, D = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10), N = D.slice(2).replace(/-/g, '');
 let ng = 0; const is = (n, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) ng++; console.log(ok ? 'ok' : 'NG', n, ok ? '' : JSON.stringify(a) + ' ← ' + JSON.stringify(b)); };
@@ -103,6 +103,14 @@ sv.once('listening', async () => {
         const v = Race.now.view, d = v.draw, R = window.requestAnimationFrame; let n = 0, held = [], t = performance.now(); window.requestAnimationFrame = f => held.push(f); setTimeout(() => { v.level(l); v.draw = () => { n++; }; for (let i = 0; i < 180; i++) { t += 1000 / 60; held.splice(0).forEach(f => f(t)); } v.draw = d; window.requestAnimationFrame = R; held.forEach(f => R(f)); ok(n >= 80 && n <= 100); }, 300);
       }), l), true);
       is('使い終わった', JSON.parse(await S())[0].n, 0); is('今日のレースの回数は1回もどり、おまけの分は数えない', JSON.parse(await S())[1], 2); await X.snap('結果'); await p.click('.rc-res ~ .rc-c .go, .rc-pn .rc-c .go'); await X.q(); is('次は いつもの問題', await p.locator('.ov.qd').count(), 1);
+    }),
+    () => part('写す', 1024, 665, PK, 'v.opt.nokaku=true;', async (p, X) => {   // 困った事を知らせるボタンが画面を写す時、立体の絵が空にならない（描くのを休んでいるコマでも）
+      const blank = () => p.evaluate(async () => { let n = 0; for (let i = 0; i < 8; i++) { const s = await Houkoku.snap(); if (!s || !s.v || !s.v.n || s.v.blank) n++; await new Promise(r => setTimeout(r, 90 + i * 7)); } return n; });
+      await p.waitForSelector('.rc [data-go]'); await p.waitForTimeout(1500); is('選ぶ画面', await blank(), 0); await X.go(); await X.q(); await p.waitForTimeout(4000); is('問題の間', await blank(), 0);
+    }),
+    () => part('選ぶ', 1024, 665, PK, "v.raceBest={_sd:3,shima:{t:80,w:'boy_x',p:''},sakura:{t:80,w:'boy_x',p:''}};v.small=Chiisai.start(5);", async (p, X) => {   // iPad の字は この機械より広い。字が広くても「スタート」が見えて、行が2段に折れない
+      await p.waitForSelector('.rc [data-go]'); const at = () => p.evaluate(() => { const r = document.querySelector('.rc [data-go]').getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.bottom - 6); return !!(r.bottom <= innerHeight && e && e.closest('[data-go]')); });
+      for (const [w, h] of [[1024, 665], [1024, 605], [810, 1010], [390, 760], [844, 390]]) for (const ls of [0, 0.06]) { await p.setViewportSize({ width: w, height: h }); await p.addStyleTag({ content: '.rc-ov.pick *{letter-spacing:' + ls + 'em!important}' }); await p.waitForTimeout(500); const row = w === 1024 ? await p.evaluate(() => Math.max(...[].map.call(document.querySelectorAll('.pick .rc-row:not(.rc-co)>div'), e => e.offsetHeight))) < 70 : true; is('スタートが見える・折れない ' + w + 'x' + h + ' 字間' + ls, [await at(), row], [true, true]); if (ls) await X.snap(w + 'x' + h); }
     })
   ];
   await Promise.all(L.filter((_, i) => !P || +P === i + 1).map(f => f())); await br.close(); sv.close(); console.log(ng ? 'NG ' + ng : 'OK'); process.exit(ng ? 1 : 0);
