@@ -247,7 +247,7 @@
   }
   // ---- 答えが、問題の文に そのまま書いてある問題（本人 2026-12-30「お皿に4個乗ってて、答えもお皿に4個乗ってるって、もう文章に書いてる」） ----
   // 「おさらが 3まい。どの おさらにも いちごが 4こ。1まいに 何こずつ？」のように、写すだけで答えになる物は、そのまま1問では出さない。x＝[問い, 答え, ちがう答え, ちがう答え, 考え方]
-  //   かけ算の「1つ分」「いくつ分」を聞く物 → { x: 全部の数を聞く問題, e: 4つめの選択肢, z: { ireru 入れ物, mono 中の物, hitotsu, ikutsu, tani 数え方, kazoe 入れ物の数え方 } }。画面は z を見て、1つ分→いくつ分→全部 の順に聞く（kzSteps）
+  //   かけ算の「1つ分」「いくつ分」を聞く物 → { x: 全部の数を聞く問題, e: 4つめの選択肢, z: { ireru 入れ物, mono 中の物（人だけ書く。ほかは空＝絵はブロック。文から読んだ名前で、ちがう物の絵を出さないため）, hitotsu, ikutsu, tani 数え方, kazoe 入れ物の数え方 } }。画面は z を見て、1つ分→いくつ分→全部 の順に聞く（kzSteps）
   //   ほかの物 → { drop: 1 }（使わない）／写すだけではない物 → null
   var KZ = '(まい|枚|つ|はこ|箱|ふくろ|袋|さら|皿|人|本|ほん|台|だい|れつ|列|くみ|組|かご|こ|個)', IRE = [['さら', /さら|皿/], ['はこ', /はこ|箱/], ['ふくろ', /ふくろ|袋/], ['かご', /かご/]];
   function kaite(x) {
@@ -270,7 +270,7 @@
     if ((r === 'hitotsu' ? P : G) !== N) return null; if (P < 1 || P > 12 || G < 2 || G > 9 || !/^[^\d\s]{1,3}$/.test(tani)) return { drop: 1 };
     var ire = (IRE.filter(function (o) { return o[1].test(bb); })[0] || [''])[0], sub = function (s) { return (s.match(/[^\s、。「」（）\d＋]{1,9}?(?=[がをは](?:\s|、|$|\d))/g) || []).filter(function (w) { return !/さら|皿|はこ|箱|ふくろ|袋|かご|どの|同じ|おなじ|中の|数|かず|つ分|ぜんぶ/.test(w); })[0] || ''; }, mono = sub(bb.replace(new RegExp('[^\\s、。]+が\\s*' + G + '\\s*' + kazo), '')) || sub(bare(q.slice(cut + 1))), T = P * G, iru = /^(人|にん|ひき|びき|ぴき|匹|わ|羽|とう|頭)$/.test(tani) ? 'いますか' : 'ありますか';
     var end = 'ぜんぶで 何《なん》' + tani, full = body + (mono ? mono + 'は ' : '') + end + ' ' + iru + '？', w = [P + G, T + P, T - P, T + 1, T + 10].filter(function (v, i, y) { return v > 0 && v !== T && y.indexOf(v) === i; }); if (bare(full).length > 70) full = body + end + '？'; if (bare(full).length > 70) return { drop: 1 };
-    return { x: [full, T + tani, w[0] + tani, w[1] + tani, P + tani + 'ずつの ' + G + 'つ分《ぶん》で、' + Array(G + 1).join('＋' + P).slice(1) + '＝' + T + '。' + P + '×' + G + '＝' + T + '。'], e: w[2] + tani, z: { ireru: ire, mono: mono, hitotsu: P, ikutsu: G, tani: tani, kazoe: kazo } };
+    return { x: [full, T + tani, w[0] + tani, w[1] + tani, P + tani + 'ずつの ' + G + 'つ分《ぶん》で、' + Array(G + 1).join('＋' + P).slice(1) + '＝' + T + '。' + P + '×' + G + '＝' + T + '。'], e: w[2] + tani, z: { ireru: ire, mono: tani === '人' ? '人' : '', hitotsu: P, ikutsu: G, tani: tani, kazoe: kazo } };
   }
   // 全部の数を聞く前に、順に聞く2つ。a 正しい札・c 札・n できた時の文・h(選んだ札) まちがえた時の一言
   function kzSteps(z) {
