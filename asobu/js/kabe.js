@@ -33,7 +33,7 @@
     b = b || a; var P = {}, S = {}, seq = 0, bloom = [], garden = []; Object.keys(days).filter(function (d) { return d >= from(b) && d <= b; }).sort().forEach(function (d) {
       (days[d] || []).slice().sort(function (a, b) { return a.t - b.t; }).forEach(function (e) {
         if (e.b !== 'pk' || e.sim || e.ts || !e.q) return; var miss = (e.w || []).length > 0, s = S[e.k] = S[e.k] || {}, id = String(e.k).split(':')[0], p = P[id];
-        if (miss) { s.miss = d; } else if (e.ok && !e.h && s.miss) { s.miss = ''; if (!s.done) { s.done = 1; if (d >= a) bloom.unshift(Object.assign({ c: color(e.k) }, label(e))); else garden.push(color(e.k)); } }
+        if (e.os) ; /* 「教えた」の印：花は、1人でできた時に咲く */ else if (miss) { s.miss = d; } else if (e.ok && !e.h && s.miss) { s.miss = ''; if (!s.done) { s.done = 1; if (d >= a) bloom.unshift(Object.assign({ c: color(e.k) }, label(e))); else garden.push(color(e.k)); } }
         if (!e.ok) return; if (!p) p = P[id] = { l: [], q: {}, n: {}, d: {} }; p.d[d] = 1; if (!p.q[e.k]) { p.q[e.k] = 1; p.l.push(e); (p.n[d] = p.n[d] || { n: 0, at: seq++ }).n++; } if (e.pt) p.t = e.pt; if (e.bk) p.bk = e.bk; if (e.pg) p.pg = e.pg;
       });
     });
