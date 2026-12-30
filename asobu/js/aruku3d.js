@@ -191,7 +191,7 @@
     function wheel(e) { var c = cam2(); if (!c) return; e.preventDefault(); if (on()) c.zoomTo(c.zoom() * (1 + e.deltaY * 0.001)); }
     function down(e) {
       if (!on()) return; e.preventDefault(); z1(e); if (root.Sound && root.Sound.unlock) root.Sound.unlock(); P.used = true; var cr = over(S, e, 26), k = over(C, e, J.offsetWidth ? 8 : 26) ? 'a' : over(J, e, 26) ? 'j' : cr ? 's' : 'c'; f[e.pointerId] = { k: k, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: Date.now() };
-      if (k === 's') { if (sid != null && f[sid]) f[sid].k = 'x'; sid = e.pointerId; press(e); } lit(); try { d.setPointerCapture(e.pointerId); } catch (x) {}
+      if (k === 's') { if (sid != null && f[sid]) f[sid].k = 'x'; sid = e.pointerId; press(e); } if (k === 'a' || k === 'j') qk[k] = true; lit(); try { d.setPointerCapture(e.pointerId); } catch (x) {}
     }
     function move(e) { if (z2(e)) return; var q = f[e.pointerId]; if (!q) return; if (q.k === 's') press(e); else if (q.k === 'c' && on()) { if (o.turn && Math.hypot(e.clientX - q.x0, e.clientY - q.y0) > 6) { o.turn(e.clientX - q.x, e.clientY - q.y); looked(Math.abs(e.clientX - q.x)); } } q.x = e.clientX; q.y = e.clientY; }
     // k＝'x' は 台を先に押していた指。新しい指を はなしたら、また効く
@@ -212,12 +212,14 @@
     }
     var K = { ArrowLeft: 'l', a: 'l', ArrowRight: 'r', d: 'r', ArrowUp: 'u', w: 'u', ArrowDown: 'd', s: 'd', ' ': 'j', z: 'j', Enter: 'j', x: 'a', q: 'cl', e: 'cr', c: 'c' };
     function kb(e) { var k = K[e.key]; if (!k || e.ctrlKey || e.metaKey || e.altKey) return; if (e.type === 'keyup') { key[k] = false; return; } if (!on() || e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return; key[k] = true; e.preventDefault(); }
-    function drop() { F = {}; g2 = null; f = {}; key = {}; rest(); lit(); }
+    // qk＝すばやく押して、次のコマより前に はなした分。重い端末で「押したのに 動かない」にならないように、次の1コマは 押した事にする（1コマに tick を何回か呼ぶ遊びもあるので、消すのは そのコマの後）
+    var qk = { a: false, j: false }; function quick(k) { if (!qk[k]) return false; setTimeout(function () { qk[k] = false; }, 0); return true; }
+    function drop() { qk.a = qk.j = false; F = {}; g2 = null; f = {}; key = {}; rest(); lit(); }
     d.addEventListener('pointerdown', down); d.addEventListener('pointermove', move); d.addEventListener('pointerup', up); d.addEventListener('pointercancel', up); if (o.zoom) d.addEventListener('wheel', wheel, { passive: false }); d.addEventListener('touchstart', no, { passive: false }); d.addEventListener('touchmove', no, { passive: false }); root.addEventListener('keydown', kb, true); root.addEventListener('keyup', kb, true); root.addEventListener('blur', drop); rest();
     // 毎コマ：指・キー・コントローラーを合わせて x（右＋）y（下＋）jump act にする
     P.tick = function (dt) {
       var x = 0, y = 0, dp = false; if (dr != null || pr != null && hT < DP.min) { dp = true; hT += dt; off_ = 0; var dm = DP.low + (1 - DP.low) * clamp((hT - DP.slow) / DP.ramp, 0, 1); x = Math.cos(pr) * dm; y = Math.sin(pr) * dm; } else { off_ += dt; pr = null; }
-      var j = P.tj, a = P.ta, cx = (key.cr ? 1 : 0) - (key.cl ? 1 : 0); x += (key.r ? 1 : 0) - (key.l ? 1 : 0); y += (key.d ? 1 : 0) - (key.u ? 1 : 0); if (key.j) j = true; if (key.a) a = true;
+      var j = quick('j') || P.tj, a = quick('a') || P.ta, cx = (key.cr ? 1 : 0) - (key.cl ? 1 : 0); x += (key.r ? 1 : 0) - (key.l ? 1 : 0); y += (key.d ? 1 : 0) - (key.u ? 1 : 0); if (key.j) j = true; if (key.a) a = true;
       var kk = !!key.c, l = navigator.getGamepads ? navigator.getGamepads() : []; for (var i = 0; i < l.length; i++) { var g = l[i]; if (!g || !g.connected) continue; var v = function (n) { return g.buttons[n] && g.buttons[n].pressed; }, z = function (n) { var q = g.axes[n] || 0; return Math.abs(q) < 0.22 ? 0 : q; }; x += z(0) + (v(15) ? 1 : 0) - (v(14) ? 1 : 0); y += z(1) + (v(13) ? 1 : 0) - (v(12) ? 1 : 0); if (v(0) || v(1)) j = true; if (v(2) || v(3)) a = true; if (v(4) || v(5) || v(11)) kk = true; cx += z(2); }   // L・R・右スティックを押す＝前を見る
       if (!on()) { P.x = P.y = P.dash = 0; S.classList.remove('run'); P.jump = P.act = false; pr = null; if (sid != null || Object.keys(f).length) drop(); return P; }
       var m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } if (m > 0.1) { IN.dp = dp; IN.t = dp ? hT : 0; } if (m > 0.1 || j) P.used = true; P.x = x; P.y = y;
