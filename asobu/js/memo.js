@@ -142,7 +142,7 @@
     });
   }
   // 長い問題で箱があふれる時だけ、字と間をつめる（mm-f）。字の形は端末でちがうので、文字の数でなく、本当の高さで決める。それでも入らない時は、答えが下にとどまり、問題の文の方が動く
-  function fit() { var c = document.documentElement.classList; c.remove('mm-f'); if (M.o && box.querySelector('.g4.g3') && box.scrollHeight > box.clientHeight + 1) c.add('mm-f'); }
+  function fit() { var c = document.documentElement.classList; c.remove('mm-f'); if (M.o && box.querySelector('.g4.g3,.kyp') && box.scrollHeight > box.clientHeight + 1) c.add('mm-f'); }
   // 問題の箱のまわりで、いちばん広く空いている所へ置く
   function place() {
     if (!now) return; var B = document.documentElement.classList.contains('kkd') ? document.body.getBoundingClientRect() : { left: 0, top: 0, right: innerWidth, bottom: innerHeight }, sc = B.width ? B.width / document.body.offsetWidth : 1, b = box.getBoundingClientRect(), W = B.right, H = B.bottom, bar = [].reduce.call(document.querySelectorAll('.top,#end'), function (m, e) { var r = e.getBoundingClientRect(); return r.height && r.top - B.top < 40 ? Math.max(m, r.bottom) : m; }, B.top) + 6, g = 6, x0 = B.left + g;   // B＝見えている画面。kakudai.js が体ごと ずらしたり縮めたりしている時（kkd）は、その分をもどして置く
