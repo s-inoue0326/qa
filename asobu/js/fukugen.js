@@ -15,7 +15,12 @@
   function later(now, ks, to) { return ks.some(function (k) { return +k.split('|')[2] >= to; }) || (now.log || []).some(function (e) { return e.t >= to; }); }
   function inside(ks, from, to) { return ks.filter(function (k) { var t = +k.split('|')[2]; return t >= from && t < to; }); }
   function good(p) { return !!p && /^[0-9a-z]{6,20}$/.test(p.id) && /^(main|p\d)$/.test(p.who) && p.from > 0 && p.to > p.from && !!p.v && p.v.v === 1 && !!p.v.friend && !!p.v.hero; }
-  var X = { merge: merge, later: later, inside: inside, good: good };
+  // 「教えた」の印の設定。o＝{ who, u: { 単元: 1 }（空なら、教わりながらの単元を無しにする。無ければ今のまま）, keys: [くわしい記録の鍵]（無くてよい）, on: 1＝印を付ける・0＝外す }
+  function osiOk(o) {
+    return !!o && typeof o === 'object' && /^(main|p\d)$/.test(o.who) && (o.u !== undefined || o.keys !== undefined) && (o.u === undefined || !!o.u && typeof o.u === 'object' && !Array.isArray(o.u) && Object.keys(o.u).length <= 30 && Object.keys(o.u).every(function (k) { return /^([a-z][a-z0-9]{1,5}|[a-z]{2}:[a-z0-9]{1,5})$/.test(k) && o.u[k] === 1; }))
+      && (o.keys === undefined || Array.isArray(o.keys) && o.keys.length <= 400 && (o.on === 0 || o.on === 1) && o.keys.every(function (k, i) { return typeof k === 'string' && k.split('|').length === 3 && k.split('|')[0] === o.who && /^[a-z0-9]+\|\d{4}-\d\d-\d\d\|\d{13}$/.test(k) && o.keys.indexOf(k) === i; }));
+  }
+  var X = { osiOk: osiOk, merge: merge, later: later, inside: inside, good: good };
   if (typeof module !== 'undefined') { module.exports = X; return; }
   root.Fukugen = X;
 
@@ -49,11 +54,22 @@
   // 中継から控えが届いた時。端末に置き、はじめの画面で手が止まるのを待って開き直す
   var H = null, going = false; X.done = null;
   X.ready = box('readonly', function (s) { return s.get(DONE); }).then(function (d) { X.done = X.done || d || null; }, function () {});
-  X.got = async function (b, h, rest) {
+  // 端末に置いてある「教えた」の設定（その子の分）。oshi.js の O.us が読む
+  X.osi = function (who) { try { return JSON.parse(localStorage.getItem('kids_osi_' + who)); } catch (e) { return null; } };
+  // 端末に書いてから、くわしい記録に印を付ける。途中で閉じても、同じ依頼がもう一度届いて、同じ結果になる（何度付けても同じ）
+  async function osi(id, o) {
+    var who = 'kids_osi_' + o.who, was = X.osi(o.who) || {}, l = was.l || [], i = l.map(function (x) { return x.id; }).indexOf(id), ks = o.keys || [], f = was.f || [], v; if (f.indexOf(id) >= 0) return;   // f＝終わった依頼。送り直しでは何も変えない（後から人が直した印を戻さないため）
+    if (i < 0) localStorage.setItem(who, JSON.stringify({ u: o.u || was.u || {}, f: f, l: l.concat({ id: id, keys: ks, on: o.on ? 1 : 0 }).slice(-5) }));
+    else ks = ks.filter(function (k) { return !l.slice(i + 1).some(function (x) { return x.keys.indexOf(k) >= 0; }); });   // 途中で止まった依頼の続き：設定も順番も変えない。後の依頼が決めた印にも触らない
+    if (ks.length) await root.Kiroku.marks(ks, o.on); v = X.osi(o.who); v.f = (v.f || []).concat(id).slice(-100); localStorage.setItem(who, JSON.stringify(v));
+  }
+  X.got = async function (b, h, rest, osiNow) {
     if (going || !b || !b.z || X.done && X.done.id === b.id) return; going = true; H = h;
     try { var d = await H.unpack(b), k = (d.kids || [])[0]; if (d.dev !== (await H.me()).id) { await no(String(b.id), 'chigau'); going = false; return; }   // ほかの端末の控えは入れない（中身に書いてある端末の番号で見る）
       // 控えではなく、ピアノの曲（公開の場所に置けない教本の曲）。端末に置くだけで、記録には触らず、開き直さない。待っている控えがあっても消さない。形は使う時に piano/kyoku.js がたしかめる
       if (d.kyoku) { var ks = JSON.stringify(d.kyoku), fit = Array.isArray(d.kyoku.list) && ks.length < 40000; if (fit) localStorage.setItem('kids_kyoku', ks); X.done = { id: String(b.id), ok: fit ? 1 : 0, ng: fit ? '' : 'katachi' }; await box('readwrite', function (s) { return s.put(X.done, DONE); }); going = false; return; }
+      // 「教えた」の印の設定。くわしい記録に印を付け、単元を端末に置くだけ。記録は戻さず、開き直さない。遊んでいる子の記録には osiNow（ui.js）が すぐ写す。ほかの子の分は、その子が次に問題を解く時に写る
+      if (d.osi) { var fine = osiOk(d.osi); if (fine) await osi(String(b.id), d.osi); X.done = { id: String(b.id), ok: fine ? 1 : 0, ng: fine ? '' : 'katachi' }; await box('readwrite', function (s) { return s.put(X.done, DONE); }); going = false; if (fine && osiNow) osiNow(); return; }
       // この端末だけの歌（uta.js）。曲と同じで、記録には触らず、開き直さない
       if (d.uta) { var un = root.Uta ? await root.Uta.put(d.uta) : 'nai'; X.done = { id: String(b.id), ok: un ? 0 : 1, ng: un }; await box('readwrite', function (s) { return s.put(X.done, DONE); }); going = false; return; }
       var p = { id: b.id, who: b.who, from: b.from, to: b.to, ls: b.ls, v: k && k[0] === b.who ? k[1] : null }; if (!good(p)) { await no(String(b.id), 'katachi'); going = false; return; } var w0 = await box('readonly', function (s) { return s.get(WAIT); }); if (w0 && w0.id === p.id) p.n = w0.n || 0;   // 同じ依頼なら、試した回数を引きつぐ（3回まで）

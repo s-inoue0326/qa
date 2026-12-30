@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var $ = function (i) { return document.getElementById(i); }, esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-  var R, C, ART, L = [], sel = '', note = '', busy = false, V = '?v=186';
+  var R, C, ART, L = [], sel = '', note = '', busy = false, V = '?v=190';
   if (window.Ruby) Ruby.on = false;   // ruby.js は壁に貼る紙のふりがなにだけ使う。この画面の字には付けない
   function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function md(d) { return +d.slice(5, 7) + '/' + +d.slice(8, 10); }
@@ -72,6 +72,7 @@
     var hard = u.of >= 10 && u.hit <= 4; return '<section class="next"><div><h2>いま取り組んでいる所と、次の一歩</h2><p style="font-size:19px;margin:8px 0 4px"><b>' + esc(u.name) + '</b>　<span class="sub">' + ex(u) + '</span></p>' + pips(u.hit, u.of) + '<p class="sub" style="margin:2px 0">青＝一人で正解　灰色＝まちがい・ヒントあり　白＝まだ</p><p>' + t + '</p></div>'
       + (hard ? '<p class="box" style="margin:0"><b>少し難しすぎるようです。</b>' + '2問続けて外れると、次の問題から自動で1つ前の単元に下がり、合うようになると少しずつ戻ります。設定を変えなくても大丈夫です。</p>' : '')
       + ((r.weak || []).length ? '<div><h3 style="margin-top:0">苦手かもしれない所</h3><ul style="margin:4px 0;padding-left:1.3em">' + r.weak.slice(0, 5).map(function (u) { return '<li>' + esc(u.name) + '<span class="sub">　最近' + u.of + '問のうち' + u.bad + '問まちがい</span></li>'; }).join('') + '</ul><p class="sub">2日以上の記録で判断しています。数問での見立てなので、外れていることもあります。次の日から、戦いの中のおさらいで出やすくなります。正解が増えると、ここから消えます。</p></div>' : '')
+      + ((r.osu || []).length ? '<div style="border-top:1px solid var(--line);margin-top:10px;padding-top:12px"><h2>おうちの人と一緒に解いている単元</h2><ul style="margin:4px 0;padding-left:1.3em">' + r.osu.map(function (u) { return '<li>' + esc(u.name) + ' <span class="sub" style="display:inline-block">これまでに ' + u.n + '問</span>' + (u.may ? '<br><b>一人でできたかもしれません。</b>' + md(u.day) + ' までの別々の日に、ヒントもまちがいも無しで5問続けて合いました。' : '') + '</li>'; }).join('') + '</ul><p class="sub">一人でできた数には入れず、日をあけてまた出します。横で教えたかどうかは、記録からは分かりません。一人で解けていたら、Claude に「一人でできた」と伝えてください。次から数に入れます。</p></div>' : '')
       + (r.probe && r.probe.n ? '<p class="sub">宿題の合間の「おまけの問題」で、苦手を調べています。いままでに' + r.probe.n + '問。だいじょうぶだった単元 ' + r.probe.ok + '、調べている途中の単元 ' + r.probe.yet + '。</p>' : '')
       + (r.dips.length ? '<div><h3 style="margin-top:0">もう一度見直すとよい所</h3><p class="sub">一度できるようになった後、最近の10問で6問以下になった所です。忘れるのは普通のことで、日をあけてまた解けば戻ります。</p>' + tiles(r.dips) + '</div>' : '')
       + (r.back.length ? '<div><h3 style="margin-top:0">ほめる時に使える、最近の「一人でできた」</h3><ul style="margin:4px 0;padding-left:1.3em">' + r.back.slice(-4).reverse().map(function (x) { return '<li>' + (x.b === 'kj' || x.b === 'kn' ? '「' + esc(x.t) + '」の字' : x.b === 'sn3' ? '3問だけの「' + esc(x.t) + '」' : esc(x.t)) + '<span class="sub">　' + md(x.from) + ' はまだ → ' + md(x.day) + ' は一人で</span></li>'; }).join('') + '</ul></div>' : '') + '</section>';
@@ -122,7 +123,7 @@
     // iPad は1台を1人が使うので、1台につき1つ（その日いちばん解いた記録、同じなら新しい方）。名前は、親のリモコンで入れた名札（この端末の中だけ）があれば、ゲームの中の名前の代わりに出す
     l = one(l, day);
     l = l.map(function (x) { var n = tagOf(x); return n ? Object.assign({}, x, { v: Object.assign({}, x.v, { hero: Object.assign({}, x.v.hero, { name: String(n).slice(0, 12) }) }) }) : x; });
-    var o = await Matome.make(l.map(function (x) { return { x: x, r: Seicho.make(JSON.parse(JSON.stringify(x.v)), x.days, { C: C, R: R, K: QuizKyouka, San: San, sum: Kiroku.sum, today: day }), pic: Kabe.pics(x.v, ART, C, '../asobu/').hero }; }), day, Kabe); if (!o) return null;
+    var o = await Matome.make(l.map(function (x) { return { x: x, r: Seicho.make(JSON.parse(JSON.stringify(x.v)), x.days, { C: C, R: R, K: QuizKyouka, San: San, sum: Kiroku.sum, teach: Kiroku.teach, today: day }), pic: Kabe.pics(x.v, ART, C, '../asobu/').hero }; }), day, Kabe); if (!o) return null;
     await Hikae.call('mtPut', [{ day: day, jpg: o.jpg, text: o.text, chk: o.chk, n: o.n, kids: o.kids, t: t ? 1 : 0 }]); return o;
   }
   async function auto() {
@@ -160,7 +161,7 @@
     if (!busy || L.length) $('msg').hidden = !!S.length || busy; if (!S.length && !busy) $('msg').innerHTML = '<b>まだ記録がありません。</b><br>あそぶページで問題を解くと、ここに成長が出ます。';
     m.hidden = !x; if (x) {
       if (!busy) $('at').textContent = x.dev === 'この端末' ? 'この端末の記録です。' : x.dev + 'の記録です。' + x.at + ' に届いた分まで。'; if (!busy && dup[nm(x)] > 1) $('at').textContent += ' 同じ名前でも、端末ごとに別の記録です（足していません）。';
-      var r = Seicho.make(JSON.parse(JSON.stringify(x.v)), x.days, { C: C, R: R, K: QuizKyouka, San: San, sum: Kiroku.sum, today: today() }); r.name = nm(x);
+      var r = Seicho.make(JSON.parse(JSON.stringify(x.v)), x.days, { C: C, R: R, K: QuizKyouka, San: San, sum: Kiroku.sum, teach: Kiroku.teach, today: today() }); r.name = nm(x);
       m.innerHTML = r.first ? head(r) + '<div class="g2"><div>' + total(r) + then(r) + '</div><div>' + next(r) + jiji(x.v) + amount(r) + '</div></div>' + map(r) + more(r) : '<section><p>まだ解いた問題がありません。</p></section>';
     } else if (!busy) $('at').textContent = '';
     oboe(x);

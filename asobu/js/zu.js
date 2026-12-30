@@ -174,7 +174,9 @@
     return null;
   }
   // 「ノートが 7さつ、ペンが 4本」から [[7,'ノート'],…]。1つの数は20まで
-  function mono(t) { var l = [], re = /([^、。\d]{1,8})が(\d+)[^\d、。が]{1,2}/g, m; while ((m = re.exec(t))) l.push([+m[2], m[1]]); return l.length > 1 && l.length < 7 && l.length === nums(t).length && l.every(function (v) { return v[0] > 0 && v[0] < 21; }) ? l : null; }
+  // 1つを 1ますで ならべるので、数える物（こ・本・さつ…）か、単位が全部同じ時だけ（赤2m と 青15cm を ならべると、長い方が短く見える）
+  var KAZOE = /^(?:[こ個コ本冊枚匹頭人台羽足]|ほん|ぽん|ぼん|さつ|まい|ひき|びき|ぴき|とう|にん|だい|わ|つ$)/;
+  function mono(t) { var l = [], re = /([^、。\d]{1,8})が(\d+)([^\d、。が]{1,2})/g, m, tn = []; while ((m = re.exec(t))) { l.push([+m[2], m[1]]); tn.push(m[3]); } if (!tn.every(function (v) { return KAZOE.test(v); }) && !tn.every(function (v) { return v === tn[0]; })) return null; return l.length > 1 && l.length < 7 && l.length === nums(t).length && l.every(function (v) { return v[0] > 0 && v[0] < 21; }) ? l : null; }
   // どの型にも合わない問題：式は作らず、問題文を「わかっている こと」と「聞かれている こと」に分けて見せる。撮った時の考え方（see）は、答えの数を □ にして②に出す。答えが文の中にもある時・答えが言葉の時は出さず、絵を かいてみる すすめだけ
   function yomu(x, noHow) {
     try {
