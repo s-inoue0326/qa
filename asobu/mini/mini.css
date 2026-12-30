@@ -39,8 +39,8 @@
 .mi-tip{position:absolute;left:50%;bottom:calc(20px + var(--b));transform:translateX(-50%);background:rgba(43,35,64,.82);color:#fff;border-radius:14px;padding:6px 18px 8px;font-size:19px;line-height:1.8;text-align:center;width:max-content;max-width:calc(100% - 270px)}
 /* 問題 */
 .mi-ask .mi-q{display:block;font-size:42px;line-height:1.35;margin:2px 0 10px}.mi-ask .mi-lead{margin:0;font-size:20px;line-height:1.9;color:#5a4c3e}
-.mi-ans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.mi .mi-ans button{font-size:32px;min-height:74px;padding:4px 6px}.mi-ans button:disabled{opacity:.5}.mi .mi-ans button.ok{background:#8fe0a0;opacity:1}.mi .mi-ans button.ng{background:#ffd0c4;opacity:1}
-.mi-say{min-height:1.9em;margin:10px 0 0!important;font-size:20px}.mi-say.ok{color:#137a2c}.mi-say.ng{color:#b04300;font-size:24px}
+.mi-ans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.mi .mi-ans button{font-size:32px;min-height:74px;padding:4px 6px}.mi-ans button:disabled{opacity:.5}.mi .mi-ans button.ok{background:#8fe0a0;opacity:1}.mi .mi-ans button.ng{background:#e6e3ec;opacity:.8}
+.mi-say{min-height:1.9em;margin:10px 0 0!important;font-size:20px}.mi-say.ok{color:#137a2c}.mi-say.ng{color:#2f5f9a;font-size:24px}
 .mi-see{margin:8px 0 2px}
 /* ボウリング */
 .bw-sc{position:absolute;left:calc(12px + var(--l));top:calc(12px + var(--t));display:grid;gap:6px;max-width:calc(100% - 92px)}
