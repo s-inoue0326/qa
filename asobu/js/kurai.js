@@ -87,7 +87,7 @@
         if (p.t === 'age') { var l = [].slice.call(d.querySelectorAll('.k' + p.i + ' .kg > *')).slice(0, 10); await Promise.all(l.map(function (e) { return fly(e, $('.k' + (p.i + 1) + ' .krb'), 700); })); }
         if (dead) return; go(R, p); if (p.t === 'kazu') R[p.i].ans = p.a; at++; var last = at >= S.length || one && S[at].i !== o.only;
         if (one && last) { at = S.length; draw(); $('.krf').innerHTML = '<div class="krq">' + KY('できた！') + '</div>'; await yasumi(900); return end({ done: true }); }
-        draw(); if (p.t === 'kari') $('.k' + p.to).classList.add('kita'); if (p.t === 'age') $('.k' + (p.i + 1)).classList.add('kita'); await yasumi(p.t === 'toru' ? 350 : 250); busy = false;
+        draw(); if (p.t === 'kari') $('.k' + p.to).classList.add('kita'); if (p.t === 'age') $('.k' + (p.i + 1)).classList.add('kita'); await yasumi(p.t === 'kari' || p.t === 'age' ? 900 : p.t === 'toru' ? 600 : 300); busy = false;
       }
       addEventListener('resize', size); draw();
     });
