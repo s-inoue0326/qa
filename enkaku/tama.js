@@ -10,9 +10,9 @@
   function egg(n) { for (var i = 0, o = ''; i < Math.min(n, 10); i++) o += '<img src="../asobu/img/egg/hi_0.webp" alt="">'; return o; }
   function row(k, day) {
     var t = Na.tama(k.key, k.who), old = !t || t.d !== day; if (!t) return '<tr><th>' + k.label + '</th><td colspan="3" class="sub">まだ読めていません</td></tr>'; if (old) t = Object.assign({}, t, { n: 0, h: 0 });
-    return '<tr><th>' + k.label + '<small>' + (old ? '今日はまだ' : hm(t.at) + ' まで') + '</small></th><td><b>' + t.n + '</b>こ<i>' + egg(t.n) + '</i></td><td><b>' + (t.w + t.id) + '</b>こ<small>' + (t.id ? 'あと' + t.l + '問で1ぴき' : '') + '</small></td><td><b>' + (t.h == null ? '－' : t.h) + '</b>' + (t.h == null ? '' : 'ひき') + '</td></tr>';
+    return '<tr><th>' + k.label + '<small>' + (old ? '今日はまだ' : hm(t.at) + ' の記録') + '</small></th><td><b>' + t.n + '</b>こ<i>' + egg(t.n) + '</i></td><td><b>' + (t.w + t.id) + '</b>こ<small>' + (t.id ? 'あと' + t.l + '問で1ぴき' : t.w ? 'まだ あたためていない' : '') + '</small></td><td><b>' + (t.h == null ? '－' : t.h) + '</b>' + (t.h == null ? '' : 'ひき') + '</td></tr>';
   }
-  function draw() { if (!el) return; var l = O.kids(), h = l.length ? '<div class="rg"><b>🥚 今日のたまご</b><table class="tmo"><tr><td></td><th>出た</th><th>まだ かえっていない</th><th>かえった</th></tr>' + l.map(function (k) { return row(k, ymd(Date.now())); }).join('') + '</table></div>' : ''; if (h !== was) el.innerHTML = was = h; }
+  function draw() { if (!el) return; var l = O.kids(), h = l.length ? '<div class="rg"><b>🥚 今日のたまご</b><table class="tmo"><tr><td></td><th>出た</th><th>いま 持っている</th><th>かえった</th></tr>' + l.map(function (k) { return row(k, ymd(Date.now())); }).join('') + '</table></div>' : ''; if (h !== was) el.innerHTML = was = h; }
   async function load() { if (busy || document.hidden || Date.now() - at < EVERY) return draw(); busy = true; at = Date.now(); try { await O.load(); } catch (e) { console.error(e); } busy = false; draw(); }
   root.TamaOya = { read: read, start: function (e, o) { el = e; O = o; draw(); setInterval(load, 5000); }, draw: draw };   // o＝{ kids(): [{ key: 端末, who: 記録, label }], load(): 控えを読み直す }
   if (typeof module !== 'undefined') module.exports = root.TamaOya;
