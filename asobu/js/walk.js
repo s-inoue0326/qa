@@ -20,7 +20,7 @@
   function tallOf(h, s) { var b = root.Ookisa.box(h.img), iw = h.img.naturalWidth || h.img.width, ih = h.img.naturalHeight || h.img.height; return b ? s * (h.body ? h.body[2] : 1) * ih / iw * (b[3] - b[1]) : 0; }   // 主人公の見える背たけ
   root.WalkTall = tallOf;
   function start(o) {
-    var side = 0, spot = null, stopAt = 0;   // spot＝立ち止まった所の前に出す物（家を建てられる所。o.spot が決める）。ほかに話す相手がいる時は出さない
+    var side = 0, spot = null, stopAt = performance.now();   // spot＝立ち止まった所の前に出す物（家を建てられる所。o.spot が決める）。ほかに話す相手がいる時は出さない
     var c = o.canvas, g = c.getContext('2d'), M = o.map, U = o.art.U, on = true, last = 0, st = o.state(), sol = M.solids(st), W = {}, T = root.Clock;
     var x = o.pos[0], y = o.pos[1], fx = x, fy = y, t = 1, face = false, walked = 0, held = null, since = 0, used = true, tap = null, slow = 1, route = [], want = null, tail = [x, y], tf = [x, y], tface = false, hint = [], look = 'down', fast = 1, dpr = 1, k = 3, cam = [0, 0], boxes = [], pid = null, moved = false, time = 0, dirty = true, at = 0;
     function size() { dpr = Math.min(2, window.devicePixelRatio || 1); var w = c.clientWidth, h = c.clientHeight; k = Math.max(2, Math.round(Math.max(46, Math.min(84, Math.min(w, h * 1.15) / 8.2)) * dpr / U)); c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); dirty = true; }
@@ -132,7 +132,7 @@
       top.forEach(function (f) { f(); }); near.forEach(function (n) { bubble(n[0], n[1] - (still ? 0 : Math.abs(Math.sin(time * 3)) * B * 0.07), B, n[2]); });
     }
     function frame(ms) {
-      if (!on) return; requestAnimationFrame(frame); var dt = Math.min(0.05, (ms - last) / 1000 || 0); last = ms; time += dt; if (t < 1 || held || route.length) { stopAt = ms; if (spot) { spot = null; if (o.onLook) o.onLook(); } } else if (o.spot && !spot && stopAt !== Infinity && ms - stopAt > 450) { stopAt = Infinity; spot = !W.near() && o.spot([x, y]) || null; if (spot && o.onLook) o.onLook(); } if (o.busy()) { held = tap = null; pid = null; route = []; if (dirty) { dirty = false; draw(); } return; } dirty = true;
+      if (!on) return; requestAnimationFrame(frame); var dt = Math.min(0.05, (ms - last) / 1000 || 0); last = ms; time += dt; if (t < 1 || held || route.length || !spot && o.busy()) { stopAt = ms; if (spot) { spot = null; if (o.onLook) o.onLook(); } } else if (o.spot && !spot && stopAt !== Infinity && ms - stopAt > 450) { stopAt = Infinity; spot = !W.near() && o.spot([x, y]) || null; if (spot && o.onLook) o.onLook(); } if (o.busy()) { held = tap = null; pid = null; route = []; if (dirty) { dirty = false; draw(); } return; } dirty = true;
       var left = dt * (o.speed || 4.4) * fast * slow * (T ? T.boost : 1), guard = 0;
       while (left > 0 && on && guard++ < 20) { if (t >= 1) { if (!next() || t >= 1) break; } var a = Math.min(left, 1 - t); t += a; walked += a; left -= a; if (t >= 0.9999) { t = 1; fx = x; fy = y; ended = performance.now(); guide(); if (o.onMove([x, y]) === false) break; } }
       if (on) draw();
