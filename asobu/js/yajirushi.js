@@ -97,7 +97,7 @@
     return new Promise(function (fin) {
       var a = o.a, b = o.b, L = steps(a, b), id = a + 'x' + b, R = KEEP[id] && !(o.lost && KEEP[id].n >= L.length) ? KEEP[id] : (KEEP[id] = { n: 0, did: false, m: 0 }), v = '', ms = 0, lost = o.lost, t1 = 0, d = document.createElement('div'), KY = E.KY, said = '';
       sty();
-      d.className = 'ov mid yjr novb' + (E.still() ? ' still' : ''); document.body.appendChild(d);
+      d.className = 'ov mid yjr novb' + (E.still() ? ' still' : ''); document.body.appendChild(d); document.dispatchEvent(new Event('tasuke'));   // くわしい記録の「たすけを出した」（osieta-matome）
       function koe(t) { if (t !== said) E.say(t); said = t; }
       function close() { E.tap(); d.remove(); E.quiet(); fin({ done: R.n >= L.length, m: R.m }); }
       function draw() {
