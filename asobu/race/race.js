@@ -508,8 +508,8 @@
       var j0 = performance.now(); if (rest()) { if (pt) pt.idle(); } else if (pt && pt.on) pt.pads(); else pad(); var dt = last ? Math.min(vs && vs.on ? 0.5 : 0.1, even((ms - last) / 1000)) : 0; last = ms; spend(dt); tick(dt); if (mode === 'race') { U.js += performance.now() - j0; }
     }
     // 1コマの長さを、画面の書きかえ（60分の1秒）の何回分かにそろえる。iPad は時こくを1000分の1秒に丸めて返すので、そのまま足すと 0歩のコマと2歩のコマがまざり、1秒60コマ出ていても ちょっとずつ進んで見える。ずれは rem にためて、大きくなったら足す
-    var skip = false, drew = 0, held = 0;
-    function paint(dt, m) { held += dt; if (skip) return; dt = held; held = 0; view.draw(g, dt, m); }   // 休んだコマの分も足して描く
+    var skip = false, drew = 0, held = 0, seenM = null;
+    function paint(dt, m) { held += dt; seenM = m; if (skip) return; dt = held; held = 0; view.draw(g, dt, m); }   // 休んだコマの分も足して描く
     var rem = 0, NEAR = 1e-6;
     function even(d) { rem += d; var n = Math.round(rem * 60), s = n / 60; if (n < 1 || n > 6 || Math.abs(rem - s) > 0.004) s = rem; rem -= s; return s; }
     // 走っている間のコマ数。遅い端末では 絵の段を下げ（view.pace）、下げた段は store の _lv に残して 次は はじめからその段で始める（毎回 重い所から始めない）。次の日は1段だけ もどして試す
@@ -548,7 +548,7 @@
       if (!dead) { kiroku('close'); cupEnd(); settle(); }
       if (dead) return; uraOff(false); off(); dead = true; gen++; clear(); if (vs) vs.close(); if (pt) pt.close(); engine(false); cancelAnimationFrame(raf); window.removeEventListener('keydown', onKey, true); window.removeEventListener('keyup', onKey, true); window.removeEventListener('resize', size); window.removeEventListener('blur', release); document.removeEventListener('visibilitychange', hidden); if (view) view.close(); el.remove(); if (root.Pad) { root.Pad.field = field0; root.Pad.map = pm; } if (BGM) { BGM.hush(false); BGM.play(song0); } finish(done);
     }
-    var api = { S: S, el: el, get g() { return g; }, get view() { return view; }, get mode() { return mode; }, get vs() { return vs; }, get pt() { return pt; }, tick: tick, close: close, snap: snap, tell: kiroku, stop: function () { cancelAnimationFrame(raf); raf = requestAnimationFrame(function () {}); frame = function () {}; } }; Race.now = api;   // 点検で使う
+    var api = { S: S, el: el, get g() { return g; }, get view() { return view; }, get mode() { return mode; }, get vs() { return vs; }, get pt() { return pt; }, tick: tick, close: close, snap: snap, tell: kiroku, egaku: function () { if (!dead && g && view && view.ok && seenM) view.draw(g, 0, seenM); }, stop: function () { cancelAnimationFrame(raf); raf = requestAnimationFrame(function () {}); frame = function () {}; } }; Race.now = api;   // 点検で使う。egaku＝いまの絵をもう1回描く（困った事を知らせるボタンが、画面を写す直前に呼ぶ。描くのを休んでいるコマでは、立体の絵が空で写るため）
     songs(); var ret = new Promise(function (ok) { finish = ok; });
     parts().then(function () {
       if (dead) return; view = root.RaceView.make($('canvas'), BASE, VER, aa = lvGet() < 4); $('canvas').addEventListener('webglcontextlost', function (e) { e.preventDefault(); if (mode === 'race' || mode === 'count') pause(); }); view.still = !!opt.still || (window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches); size(); view.level(lvGet());
