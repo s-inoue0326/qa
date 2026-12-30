@@ -94,7 +94,7 @@
     function wa() {
       var q = W.q, need = q.seq[q.show + W.got], o = q.dec.concat(q.seq.slice(q.show + W.got + 1)), l, i; W.rings.slice().forEach(function (r) { gone(r.s); W.g.remove(r.g); }); W.rings = []; W.nar = 0; if (W.kan || HO && (HO.hoshii || HO.hayai > 1.2)) return;   // 缶と 輪を いっしょに出さない（どちらの数か 分からなくなる）。缶が すんだら 輪
       for (i = o.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), s = o[i]; o[i] = o[j]; o[j] = s; } l = o.slice(0, 2); l.splice(Math.floor(Math.random() * 3), 0, need);
-      san(32).forEach(function (e, k) { ring(l[k], e, COLS[(W.got * 3 + k) % COLS.length]); });
+      san(32).forEach(function (e, k) { if (k < l.length) ring(l[k], e, COLS[(W.got * 3 + k) % COLS.length]); });
     }
     // ---- 始めの見本：もう見えている数（16・24）の輪を、グライダーが 順にくぐって見せる。くぐった数が 上の ならびに入り、つぎの「？」が はずむ所で 子どもの番になる（文も声も足さない。本人 12-30「絵で見て、絵で伝える」）----
     //  出すのは 新しく始めた時の1つ目だけで、説明の動画が まだ出るうち（annai.js の数え方）、開いてから1回。1つ目を くぐった後は、画面かスティックに さわれば すぐ終わる（すぐスティックを持つ子も、1つは見る）。答えの数は見せない。5・6さい（1〜5）は 1と2を見せて、3から始まる
@@ -151,7 +151,7 @@
       w.kaze.slice().forEach(function (o) { o.m.rotation.z += dt; if (near(o, 3.4)) { w.kaze.splice(w.kaze.indexOf(o), 1); w.g.remove(o.m); X.burst(o.x, o.y, o.z, 20, 6); X.tone(NOTE[o.i % 6] * 1.2, 0.3, 0.13, 'triangle'); H.joy = 0.5; } else if (near(o, 25) && ato([o])) { w.kaze.splice(w.kaze.indexOf(o), 1); w.g.remove(o.m); } }); if (w.kaze.length && (HO.hayai <= 0 || !on)) kazeOff();
       // 空：雲が 下から来て 受けとめる
       if (on && !HO.ari && !w.kumo && !a) { w.kumo = X.mesh(R.cloud); w.kumo.scale.setScalar(1.15); w.g.add(w.kumo); w.ku = -9; p.v *= 0.3; } if (w.kumo) { w.ku += ((HO.ari && !a && p.y > 9.5 ? -14 : -5.4) - w.ku) * Math.min(1, dt * 2.2); w.kumo.position.set(p.x, p.y + w.ku, p.z); if (HO.ari && !a && w.ku < -12 && p.y > 8) { w.g.remove(w.kumo); w.kumo = null; } }
-      if (!a) { if (on && w.kw <= 0 && !w.kaze.length && (HO.hoshii || !HO.ari) && p.fly && !an.length && !(AI && AI.ko) && !X.$('.mi-ov') && !w.hoops.some(function (h) { return h.on && near(h, 12); }) && !w.rings.length) {   // 出ている 輪は 消さない。くぐるか 通りすぎたら、つぎが 缶になる
+      if (!a) { if (on && w.kw <= 0 && !w.kaze.length && (HO.hoshii || !HO.ari) && !an.length && !(AI && AI.ko) && !X.$('.mi-ov') && !w.hoops.some(function (h) { return h.on && near(h, 12); }) && !w.rings.length) {   // 出ている 輪は 消さない。くぐるか 通りすぎたら、つぎが 缶になる
         w.kw = 0.5; kandasu(); } return; }
       a.t += dt; a.l.forEach(function (o, i) { var s = Math.min(1, Math.max(0.01, a.t * 2.4 - i * 0.2)); o.g.scale.setScalar(s * (1 + (s < 1 ? Math.sin(s * Math.PI) * 0.25 : 0))); face(o.g, dt); o.g.position.y = o.y + (X.still ? 0 : Math.sin(t * 1.9 + i * 2) * 0.25); });
       a.so = soto(a.l) && !ato(a.l) ? (a.so || 0) + dt : 0; if (a.so > 1.2) { a.so = 0; san(26).forEach(function (e, i) { var o = a.l[i]; o.x = e.x; o.y = e.y; o.z = e.z; o.g.position.set(e.x, e.y, e.z); }); a.t = Math.min(a.t, 0.1); }   // 画面の外なら、同じ数のまま 前へ 出し直す
