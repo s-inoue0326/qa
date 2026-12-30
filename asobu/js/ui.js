@@ -1269,13 +1269,13 @@
     if (!s || !C.kamiOn(s)) return null; var A = aiN(), K = Math.max(1.5, R.karumi.max - A.n * 1.5), last = s.kq && s.kq.last;
     function st(p, i) { return (s.pack.st[p.id] || {})[i]; }
     function ok(x, S) { var q = x && QuizKyouka.plain(x.q), w; if (!x || S && S.w && S.r < 1 || q.length > 40 || /[×÷]\s*[0-9０-９]{2}/.test(q) || A.k.indexOf(x.k) >= 0 || raceMiss({ sub: 'pk', k: x.k }) || C.gk.ok && !C.gk.ok(s, x)) return false; w = Karuku.omosa(x.q, x.a); if (w != null && w > K) return false; if (w != null && /[＋−×÷]/.test(q)) return true; if (!S || !(S.r > 0)) return false; if (w != null) return true;   // 計算の形でない物は、前に自分で解けた物だけ
-      var n = (q.normalize('NFKC').match(/\d+(\.\d+)?/g) || []); return !A.n && !/\d\.\d/.test(n.join(' ')) && !(n.some(function (v) { return +v > 99; }) && n.filter(function (v) { return +v > 9; }).length > 1) && !/\d{3}\s*÷/.test(q.normalize('NFKC')); }
-    function hiku(l, h) { return hiku1(l, h, last) || last && hiku1(l, h, ''); }   // 直前と同じ物は最後に回す
-    function hiku1(l, h, last) { for (var i = 0, q, x; i < l.length; i++) { q = l[i]; x = q.like && Pack.like(q.p, q.i, Math.random) || Pack.make(q.p, q.i, Math.random); if (ok(x, st(q.p, q.i)) && x.k !== last) return { b: 'pk', id: q.p.id, x: x, h: h(q, x) }; } return null; }
+      var n = (q.normalize('NFKC').match(/\d+(\.\d+)?/g) || []); return !A.n && !/\d\.\d/.test(n.join(' ')) && !(n.some(function (v) { return +v > 99; }) && n.filter(function (v) { return +v > 9; }).length > 1) && !n.some(function (v, i) { return +v > 9 && n.some(function (z, j) { return j > i && +z > 9 && +v * +z === +String(x.a).normalize('NFKC').replace(/[^\d.]/g, ''); }); }) && !/\d{3}\s*÷/.test(q.normalize('NFKC')); }
+    function hiku(l, h) { for (var i = 0, q, x; i < l.length; i++) { q = l[i]; x = q.like && Pack.like(q.p, q.i, Math.random) || Pack.make(q.p, q.i, Math.random); if (ok(x, st(q.p, q.i)) && x.k !== last) return { b: 'pk', id: q.p.id, x: x, h: h(q, x) }; } return null; }
     function shuku() { return hiku(C.owNow(s, today()), function (q) { return C.gk.of(s, q.p.id) ? skHead(q) : ''; }) || hiku(C.kamiMore(s, today(), Math.random), function (q, x) { return x.like ? '数字を変えた問題' : '紙の問題を もう一度'; }); }
     var l = []; C.packOf(s).forEach(function (p) { if (!C.gk.of(s, p.id)) p.q.forEach(function (x, i) { var S = st(p, i); if (x && S && S.r > 0) l.push({ p: p, i: i, v: Math.random() }); }); }); l.sort(function (a, b) { return a.v - b.v; });
     function mae() { return hiku(l, function () { return '紙の問題を もう一度'; }); }
-    return A.n || !(A.c % 2) ? mae() || shuku() : shuku() || mae();
+    function dasu() { return A.n || !(A.c % 2) ? mae() || shuku() : shuku() || mae(); }
+    var r = dasu(); if (!r && last) { last = ''; r = dasu(); } return r;   // 直前と同じ物は、ほかに 1つも無い時だけ
   }
   // きょうの合間の1問。c＝答えた数、n＝続けて「もどる」で抜けた数、k＝抜けた問題
   function aiN() { var a = s.aiN; return a && a.d === today() ? a : s.aiN = { d: today(), c: 0, n: 0, k: [] }; }
