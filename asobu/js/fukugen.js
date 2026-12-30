@@ -54,6 +54,8 @@
     try { var d = await H.unpack(b), k = (d.kids || [])[0]; if (d.dev !== (await H.me()).id) { await no(String(b.id), 'chigau'); going = false; return; }   // ほかの端末の控えは入れない（中身に書いてある端末の番号で見る）
       // 控えではなく、ピアノの曲（公開の場所に置けない教本の曲）。端末に置くだけで、記録には触らず、開き直さない。待っている控えがあっても消さない。形は使う時に piano/kyoku.js がたしかめる
       if (d.kyoku) { var ks = JSON.stringify(d.kyoku), fit = Array.isArray(d.kyoku.list) && ks.length < 40000; if (fit) localStorage.setItem('kids_kyoku', ks); X.done = { id: String(b.id), ok: fit ? 1 : 0, ng: fit ? '' : 'katachi' }; await box('readwrite', function (s) { return s.put(X.done, DONE); }); going = false; return; }
+      // この端末だけの歌（uta.js）。曲と同じで、記録には触らず、開き直さない
+      if (d.uta) { var un = root.Uta ? await root.Uta.put(d.uta) : 'nai'; X.done = { id: String(b.id), ok: un ? 0 : 1, ng: un }; await box('readwrite', function (s) { return s.put(X.done, DONE); }); going = false; return; }
       var p = { id: b.id, who: b.who, from: b.from, to: b.to, ls: b.ls, v: k && k[0] === b.who ? k[1] : null }; if (!good(p)) { await no(String(b.id), 'katachi'); going = false; return; } var w0 = await box('readonly', function (s) { return s.get(WAIT); }); if (w0 && w0.id === p.id) p.n = w0.n || 0;   // 同じ依頼なら、試した回数を引きつぐ（3回まで）
       await box('readwrite', function (s) { return s.put(p, WAIT); }); }
     catch (e) { console.error(e); going = false; return; }
