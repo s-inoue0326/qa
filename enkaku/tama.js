@@ -6,11 +6,11 @@
   var el = null, O = null, was = '', at = 0, busy = false, EVERY = 120000;
   function ymd(t) { var d = new Date(t); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function hm(t) { var d = new Date(t); return d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2); }
-  function read(s, t) { var e = s.hero.egg || {}, z = s.tamaD || null, d = ymd(+new Date(t)); return { d: d, at: +new Date(t), w: e.wait || 0, id: e.id ? 1 : 0, l: e.id ? Math.max(0, 5 - (e.n || 0)) : 0, n: z && z.d === d ? z.n : (e.dd === d ? e.dn || 0 : 0) + (e.day === d ? 1 : 0), h: z ? z.d === d ? z.h : 0 : null }; }
+  function read(s, t) { var e = s.hero.egg || {}, z = s.tamaD || null, d = ymd(+new Date(t)); return { d: d, at: +new Date(t), w: e.wait || 0, id: e.id ? 1 : 0, l: e.id ? Math.max(0, 5 - (e.n || 0)) : 0, n: z && z.d === d ? z.n : (e.dd === d ? e.dn || 0 : 0) + (e.day === d ? 1 : 0), t: z && z.d === d ? z.t || 0 : 0, h: z ? z.d === d ? z.h : 0 : null }; }
   function egg(n) { for (var i = 0, o = ''; i < Math.min(n, 10); i++) o += '<img src="../asobu/img/egg/hi_0.webp" alt="">'; return o; }
   function row(k, day) {
-    var t = Na.tama(k.key, k.who), old = !t || t.d !== day; if (!t) return '<tr><th>' + k.label + '</th><td colspan="3" class="sub">まだ読めていません</td></tr>'; if (old) t = Object.assign({}, t, { n: 0, h: 0 });
-    return '<tr><th>' + k.label + '<small>' + (old ? '今日はまだ' : hm(t.at) + ' の記録') + '</small></th><td><b>' + t.n + '</b>こ<i>' + egg(t.n) + '</i></td><td><b>' + (t.w + t.id) + '</b>こ<small>' + (t.id ? 'あと' + t.l + '問で1ぴき' : t.w ? 'まだ あたためていない' : '') + '</small></td><td><b>' + (t.h == null ? '－' : t.h) + '</b>' + (t.h == null ? '' : 'ひき') + '</td></tr>';
+    var t = Na.tama(k.key, k.who), old = !t || t.d !== day; if (!t) return '<tr><th>' + k.label + '</th><td colspan="3" class="sub">まだ読めていません</td></tr>'; if (old) t = Object.assign({}, t, { n: 0, t: 0, h: 0 });
+    return '<tr><th>' + k.label + '<small>' + (old ? '今日はまだ' : hm(t.at) + ' の記録') + '</small></th><td><b>' + t.n + '</b>こ<i>' + egg(t.n) + '</i>' + (t.t ? '<small>＋おたのしみ ' + t.t + 'こ</small>' : '') + '</td><td><b>' + (t.w + t.id) + '</b>こ<small>' + (t.id ? 'あと' + t.l + '問で1ぴき' : t.w ? 'まだ あたためていない' : '') + '</small></td><td><b>' + (t.h == null ? '－' : t.h) + '</b>' + (t.h == null ? '' : 'ひき') + '</td></tr>';
   }
   function draw() { if (!el) return; var l = O.kids(), h = l.length ? '<div class="rg"><b>🥚 今日のたまご</b><table class="tmo"><tr><td></td><th>出た</th><th>いま 持っている</th><th>かえった</th></tr>' + l.map(function (k) { return row(k, ymd(Date.now())); }).join('') + '</table></div>' : ''; if (h !== was) el.innerHTML = was = h; }
   async function load() { if (busy || document.hidden || Date.now() - at < EVERY) return draw(); busy = true; at = Date.now(); try { await O.load(); } catch (e) { console.error(e); } busy = false; draw(); }

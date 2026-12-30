@@ -122,15 +122,23 @@
     T.sodachi = function (g) { var D = R.sodachi, o = {}; if (D && g.gr) Object.keys(D.by).forEach(function (k) { var n = g.gr[k] || 0; o[k] = 1 + D.max * n / (n + D.by[k].half); }); return o; };
     T.fuseReady = function (g) { return (g.fuse || 0) >= R.fuse.need; };
     T.fuseUse = function (g) { g.fuse = 0; };                                                 // 合体したとき
-    // ---- たまご（問題を解くと 新しい仲間が かえる。敵が ときどき落とす分だけは 運） ----
-    // g.egg = { all:解いた数, wait:まっている たまご, rev:おさらいの数, day:さいごに おさらいで もらった日, dw:落とさずに勝った数, dd・dn:落とした日と その日の数, id:いま あたためている子, n:あたためた数 }
+    // ---- たまご（問題を解くと 新しい仲間が かえる。運は無い） ----
+    // g.egg = { all:解いた数, wait:まっている たまご, rev:おさらいの数, day:さいごに おさらいで もらった日, q:次に落ちるまでに たまった問題, dd・dn:落とした日と その日の数, id:いま あたためている子, n:あたためた数 }
     function E(g) { return g.egg || (g.egg = { all: 0, wait: 0, rev: 0, day: '', id: '', n: 0 }); }
     T.eggLeft = function (g, own) { var e = E(g); return R.egg.list.filter(function (x) { return !x.legend && !x.gift && own.indexOf(x.id) < 0 && x.id !== e.id; }).length - e.wait; };   // まだ会っていない子の数（まっている たまごの分は引く）
     T.eggGet = function (g, own) { var e = E(g); if (e.wait >= R.egg.hold || T.eggLeft(g, own) <= 0) return false; e.wait++; return true; };
-    // 敵に勝つたびに1回。r＝0〜1 の数。落としたら true。運が悪くても cap 回目で必ず落ちる。1日 day 個まで（出そろった後に勝った回数も、次の日のためにためる）。まっている たまごが hold 個ある間は落とさず、数だけためる（空いたら すぐ落ちる。おさらいとボスの分の場所を いつも残す）
-    T.eggDrop = function (g, own, day, r) {
-      var D = R.egg.drop, e = E(g); if (e.dd !== day) { e.dd = day; e.dn = 0; } e.dw = Math.min(D.cap, (e.dw || 0) + 1); if (e.dn >= D.day) return false;
-      if (e.wait >= D.hold || (r >= D.rate && e.dw < D.cap) || !T.eggGet(g, own)) return false; e.dw = 0; e.dn++; return true;
+    // 敵が落とす たまご：取り組んだ問題 e.q が決まった数たまると、次に敵を倒した時に必ず1つ（本人 12-30：小2の子が苦戦している・きょうだいの差を出しすぎない・0個を長く続けない）。運と1日の上限は無い。
+    // small＝5・6さい まで（合った問題だけ数える。早さを見ないので、でたらめ押しを分けられない）。小学生は、考えてまちがえた・ヒントを使った問題も数え、早すぎる まちがい（hasty）だけ数えない
+    // e.q は日をまたいで残る（2つ分まで）。e.dd・e.dn＝今日の日と、今日出た数
+    function K(small) { return R.egg.drop[small ? 'small' : 'norm']; }
+    function eggDay(e, day) { if (e.dd !== day) { e.dd = day; e.dn = 0; } if (e.q == null) { e.q = Math.min(10, (e.dw || 0) * 3); delete e.dw; } return e; }   // 前の版の「出なかった回数」dw は、少しだけ数に移す
+    T.eggNeed = function (g, day, small) { var e = eggDay(E(g), day), k = K(small); return e.dn < k.first ? k.a : k.b; };
+    T.eggAsk = function (g, day, r, small) { if (r.quit || r.probe || r.same || (small ? !r.right : !r.right && r.hasty)) return; var n = T.eggNeed(g, day, small), e = E(g); e.q = Math.min(n * 2, e.q + 1); };
+    T.eggKind = function (g, day, small) { var e = eggDay(E(g), day), k = K(small), n = e.dn, p = k.pat; return n < p.length ? p[n] : k.rep[(n - p.length) % k.rep.length]; };
+    // たまっていれば1つ出す。返す物：'k'＝仲間がかえる たまご、't'＝おたのしみの たまご、''＝まだ
+    T.eggDrop = function (g, own, day, small) {
+      var n = T.eggNeed(g, day, small), e = E(g), k = T.eggKind(g, day, small); if (e.q < n) return ''; if (k === 'k' && T.eggLeft(g, own) <= 0) k = 't';
+      if (k === 'k' && (e.wait >= R.egg.drop.hold || !T.eggGet(g, own))) return ''; e.q -= n; e.dn++; return k;
     };
     // 1問終わるごとに、T.answer の「前」に呼ぶ。返す物 { found:'first'|'review'|'', hatch:かえった子のid|'' }
     T.eggStep = function (g, a, own) {
