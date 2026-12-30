@@ -25,4 +25,9 @@ s=sv(10);s.news=[];var seen={};for(i=0;i<60;i++){var c0=s.coin,g0=JSON.stringify
 // ほんとうの入口：算数・5さいの問題を1問解くと、1だけ進む
 s=sv(11);var B=C.startBattle(s,2,'e01',true);C.quizDone(s,B,2,{step:1,k:'a',right:true,sec:9},true,D1);ok('算数1問で1 '+E(s).q,E(s).q===1);
 s=sv(12);s.small={adv:1,lv:{},day:null,last:[]};B=C.startBattle(s,2,'e01',true);C.quizDone(s,B,2,{small:'count',k:'c',lv:0,right:true,sec:9},true,D1);ok('5さい1問で1 '+E(s).q,E(s).q===1);
+// Astra3 1回目の指摘（12-30）
+s=sv(13);s.hero.egg={all:9,wait:0,rev:0,day:'',id:'',n:0,dw:2};s.cq={n:7};C.upgrade(s);ok('前の版の洞窟の分を引きつぐ '+E(s).q,E(s).q===13&&!s.cq);
+s=sv(14);C.eggAsk(s,{right:false,hasty:true},D1);C.eggAsk(s,{right:true,early:true},D1);ok('早いまちがいの次の まぐれは数えない',E(s).q===0);C.eggAsk(s,{right:true,early:true},D1);ok('その次の早い正解は数える',E(s).q===1);C.eggAsk(s,{right:false,hasty:true},D1);C.eggAsk(s,{right:true,early:true},D2);ok('次の日には持ちこさない',E(s).q===2);
+s=sv(15);C.eggAsk(s,OK,D1);E(s).q=50;E(s).wait=9;E(s).dn=3;C.eggAsk(s,OK,D2);ok('多くためた分は次の日に減らない',E(s).q===50);
+s=sv(16);s.pack={g:2,st:{}};s.ow={d:D1,k:'x',n:0,l:[]};var q0=function(){return E(s).q||0},pk=function(o){return Object.assign({sub:'pk',step:'t1',k:'t1:0',sec:9,right:false},o)};C.pend(s,pk({}),D1);C.settle(s);ok('まちがえて閉じただけでは0',q0()===0);C.subDone(s,pk({cnt:1}),D1);ok('開き直して解き終えると1',q0()===1);
 console.log(n+'件中 NG '+ng);process.exit(ng?1:0);

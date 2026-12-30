@@ -131,9 +131,13 @@
     // small＝5・6さい まで（合った問題だけ数える。早さを見ないので、でたらめ押しを分けられない）。小学生は、考えてまちがえた・ヒントを使った問題も数え、早すぎる まちがい（hasty）だけ数えない
     // e.q は日をまたいで残る（2つ分まで）。e.dd・e.dn＝今日の日と、今日出た数
     function K(small) { return R.egg.drop[small ? 'small' : 'norm']; }
-    function eggDay(e, day) { if (e.dd !== day) { e.dd = day; e.dn = 0; } if (e.q == null) { e.q = Math.min(10, (e.dw || 0) * 3); delete e.dw; } return e; }   // 前の版の「出なかった回数」dw は、少しだけ数に移す
+    function eggDay(e, day) { if (e.dd !== day) { e.dd = day; e.dn = 0; delete e.h; } if (e.q == null) { e.q = Math.min(10, (e.dw || 0) * 3); delete e.dw; } return e; }   // 前の版の「出なかった回数」dw は、少しだけ数に移す
     T.eggNeed = function (g, day, small) { var e = eggDay(E(g), day), k = K(small); return e.dn < k.first ? k.a : k.b; };
-    T.eggAsk = function (g, day, r, small) { if (r.quit || r.probe || r.same || (small ? !r.right : !r.right && r.hasty)) return; var n = T.eggNeed(g, day, small), e = E(g); e.q = Math.min(n * 2, e.q + 1); };
+    T.eggAsk = function (g, day, r, small) { 
+      if (r.quit || r.probe || r.same) return; var n = T.eggNeed(g, day, small), e = E(g);
+      if (small) { if (!r.right) return; } else if (!r.right && r.hasty) { e.h = Math.min(3, (e.h || 0) + 1); return; } else if (r.right && r.early && e.h) { e.h--; return; } else if (!r.early) delete e.h;   // e.h＝早すぎる まちがいの数。その数だけ、次の早い正解（でたらめ押しの まぐれ）を数えない。ゆっくり解けば すぐ0に戻る
+      e.q = Math.max(e.q, Math.min(n * 2, e.q + 1));   // 前の日に多くためた分は減らさない
+    };
     T.eggKind = function (g, day, small) { var e = eggDay(E(g), day), k = K(small), n = e.dn, p = k.pat; return n < p.length ? p[n] : k.rep[(n - p.length) % k.rep.length]; };
     // たまっていれば1つ出す。返す物：'k'＝仲間がかえる たまご、't'＝おたのしみの たまご、''＝まだ
     T.eggDrop = function (g, own, day, small) {

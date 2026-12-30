@@ -480,7 +480,7 @@
         l.push({ img: pics[C.KEY[g.k].id].toDataURL(), n: g.n, name: F(C.KEY[g.k].n), use: F('家《いえ》に おける'), snd: 'item' }); if (r.n) l.push({ img: pics[10].toDataURL(), n: r.n, name: 'ブロック', use: F('家《いえ》を 建《た》てる'), snd: 'item' }); grp = 'zai'; pal(); marks();
         if (f.chest) { var c = opt.soto.open(f.chest); if (c) { if (opt.have) opt.have[c.k] = (opt.have[c.k] || 0) + c.n; l.unshift({ img: pics[C.KEY[c.k].id].toDataURL(), n: c.n, name: F(C.KEY[c.k].n), use: F('宝箱《たからばこ》の中《なか》'), snd: 'item' }); pal(); } }
         $('.tc-msg').classList.remove('on'); say('勝った！'); if (root.Loot) await root.Loot.play(l.concat(g.loot || []), { from: at, box: el, still: opt.still }); if (dead) return; await wait(root.Loot ? 900 : 0); if (dead) return;
-        if (opt.soto.news) { up = await opt.soto.news(); if (dead) return; if (up) { opt.pal = up; if (mate) { mate.b.close(); scene.remove(mate.b.o); } mate = null; friend(); } }
+        if (opt.soto.news) { up = await opt.soto.news(); if (dead) return; if (opt.have && opt.soto.kagu) { Object.assign(opt.have, opt.soto.kagu()); pal(); } if (up) { opt.pal = up; if (mate) { mate.b.close(); scene.remove(mate.b.o); } mate = null; friend(); } }
         if (g.soon && g.soon <= 10) setTimeout(function () { if (!dead && !busy && !$('.tc-ov')) msg('あと ' + g.soon + '問《もん》くらいで、<br>敵《てき》が たまごを 落《お》とすよ！', 3600); }, 1700);   // もらった物の札が消えてから
       } finally { busy = false; }
     }
