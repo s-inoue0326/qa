@@ -37,7 +37,7 @@ srv.listen(0, async function () {
     if (how === 'mita') {   // 1回まちがえた後、絵を最後まで見て、もう1回まちがえる：答えより先に「先生に きく」が出る
       await p.waitForTimeout(6500); await L.key(w); await p.waitForTimeout(400); await toji(); await p.waitForTimeout(6500); await p.locator('.cmd .kzbt').tap(); var K = require('../js/kurai.js'), m = /(\d+)\D+(\d+)/.exec(q0), S = K.plan(+m[1], '-', +m[2]);
       await p.waitForTimeout(400); if (await p.locator('.hbx [data-h]').count()) await p.locator('.hbx [data-h]').tap();
-      for (var k = 0; k < S.length; k++) { await p.locator('.krc [data-v="' + (S[k].t === 'ask' ? +S[k].a : S[k].t === 'kazu' ? S[k].a : '') + '"]').tap(); await p.waitForTimeout(2100); } await p.locator('.kri [data-e]').tap(); await p.waitForSelector('.kri', { state: 'detached' }); await L.key(w); await p.waitForTimeout(900);
+      for (var k = 0; k < S.length; k++) { await p.locator('.krc [data-v="' + (S[k].t === 'ask' ? +S[k].a : S[k].t === 'kazu' ? S[k].a : '') + '"]').tap(); await p.waitForTimeout(2400); } await p.locator('.kri [data-e]').tap(); await p.waitForSelector('.kri', { state: 'detached' }); await L.key(w); await p.waitForTimeout(900);
       is(T + ' 答えより先に「先生に きく」', [await p.locator('.cmd [data-sen]').count(), /答えは/.test(await tx('.cmd'))], [1, false]); await p.waitForFunction(function () { return !document.querySelector('.cmd.hold'); }); is(T + ' ボタンにさわれる', await require('./ataru.js')(p, '.cmd'), []); await look('絵の後'); return await cx.close();
     }
     for (var i = 0; i < 2; i++) { await toji(); await p.waitForTimeout(6500); if (await p.locator('.cmd .kyp').count()) await L.key(w); else await p.locator('.cmd [data-q]:not([data-q="' + a0 + '"]):not([disabled])').first().click(); await p.waitForTimeout(400); }

@@ -1,6 +1,7 @@
 // 2けた・3けたの たし算・ひき算を、位の部屋（100の板・10の棒・1の玉）で、1手ずつ進める全画面の絵。絵と短い文だけで分かるように作る（声は無くてよい）
 // Kurai.plan(a, '+' か '-', b) → 手の列。位ごとに ①ask＝引ける？／10こ できる？ ②kari＝となりから1つ借りる（足りない時だけ）／age＝10こを となりへ ③toru＝とる ④kazu＝のこりを数える
-// Kurai.open({ a, o, b, only: 1つの位だけ（0＝一の位）, KY, tap, ok, ng, kura: くらべる問題（「のこり」と言わない）, mae: 前の絵へもどるボタンを出す }) → { done, mae, m: まちがえた回数 }
+// Kurai.open({ a, o, b, only: 1つの位だけ（0＝一の位）, KY, tap, ok, ng, kura: くらべる問題（「のこり」と言わない）, mae: 前の絵へもどるボタンを出す, owari: 終わりのボタンの字（授業 hiku3.js） }) → { done, mae, m: まちがえた回数 }
+// ひき算は、引く数も 同じ絵・同じ大きさで 下の「−」のわくに出す（本人 2026-12-30「ここにも入れてあげて」）。とる前＝うすい点線（とる分）、とった後＝上から うつった物。両方を濃く出すと たし算に見えるため
 // 答えの数は、こちらからは書かない。子どもが数えて選んだ数だけを、その位の下に書く。大きさは 棒の太さ --u の1つで決まり、板1まい＝棒10本になる
 (function (root) {
   'use strict';
@@ -37,6 +38,8 @@
   }
   function haba(R) { return R.map(function (r, i) { var n = r.n + r.b + r.c; return i === 2 ? n + r.k ? 10 + (n - 1) * (n > 4 ? .8 : 1.5) : 0 : i === 1 ? (r.k ? 11 : 0) + n * 1.3 + (r.b ? 1 : 0) : 8.6; }); }
   function takasa(R) { var r = R[0]; return Math.max(R.length > 1 ? 10 : 0, (r.k ? 3.8 : 0) + (Math.ceil(r.n / 5) + Math.ceil((r.b + r.c) / 5)) * 1.72 + (r.b ? .5 : 0)); }
+  // ひき算の「とる分」のわくの高さ（引く数の中で いちばん高い絵）
+  function waku(B) { return Math.max(B.slice(1).some(Boolean) ? 10 : 0, Math.ceil((B[0] || 0) / 5) * 1.72); }
   function rep(n, f) { var o = ''; for (var i = 0; i < n; i++) o += f(i); return o; }
 
   // 部屋の絵。x は、借りた10この方から先にとる
@@ -45,33 +48,35 @@
     if (i === 2) { var n = r.n + r.b + r.c, d = n > 4 ? .8 : 1.5; return n ? '<span class="kg ita" style="width:calc(var(--u)*' + (10 + (n - 1) * d) + ')">' + rep(n, function (j) { return one(j >= n - x ? 'x' : j >= r.n ? 'b' : '', ' style="left:calc(var(--u)*' + j * d + ');z-index:' + (20 - j) + '"'); }) + '</span>' : ''; }
     return g(r.k, function (j) { return one(j >= r.k - kx ? 'x' : ''); }, 'k') + g(r.n, function (j) { return one(j >= r.n - nx ? 'x' : ''); }) + g(r.b + r.c, function (j) { return one(j >= r.b ? 'c' : 'b'); });
   }
+  // わくの中。とった分は同じ絵、まだの分は うすい点線
+  function toru(n, x, i) { var T = ['i', 'u', 'em'][i], d = n > 4 ? .8 : 1.5; return '<span class="kg' + (i === 2 ? ' ita" style="width:calc(var(--u)*' + (10 + (n - 1) * d) + ')' : '') + '">' + rep(n, function (j) { return '<' + T + ' class="' + (j < x ? 'to' : 'x m') + '"' + (i === 2 ? ' style="left:calc(var(--u)*' + j * d + ');z-index:' + (20 - j) + '"' : '') + '></' + T + '>'; }) + '</span>'; }
   function open(o) {
     return new Promise(function (fin) {
       var S = plan(o.a, o.o, o.b).map(function (p) { if (p.t === 'kazu') p.c = near(p.a); return p; }), R = init(o.a, o.o, o.b), KY = o.KY, m = 0, at = 0, busy = false, hiku = o.o === '-', d = document.createElement('div'), one = o.only !== undefined && o.only !== null, L = R.length, B = keta(o.b, L), dead = false, maxW = R.map(function () { return 0; }), maxH = 0;
-      var Q = init(o.a, o.o, o.b), look = function () { haba(Q).forEach(function (w, i) { maxW[i] = Math.max(maxW[i], w); }); maxH = Math.max(maxH, takasa(Q)); }; look(); S.forEach(function (p) { go(Q, p); look(); });   // 大きさは、はじめから終わりまでで いちばん場所を取る時に合わせる（途中で大きさが変わらない）
+      var Q = init(o.a, o.o, o.b), look = function () { haba(Q).forEach(function (w, i) { maxW[i] = Math.max(maxW[i], w); }); maxH = Math.max(maxH, takasa(Q)); }; look(); S.forEach(function (p) { go(Q, p); look(); }); if (hiku) B.forEach(function (n, i) { if (n) maxW[i] = Math.max(maxW[i], i === 2 ? 10 + (n - 1) * (n > 4 ? .8 : 1.5) : i ? n * 1.3 : 8.6); });   // 大きさは、はじめから終わりまでで いちばん場所を取る時に合わせる（途中で大きさが変わらない）
       if (one) while (at < S.length && S[at].i < o.only) { go(R, S[at]); R[S[at].i].hid = 1; at++; }
-      d.className = 'ov kri'; d.setAttribute('role', 'dialog'); document.body.appendChild(d);
+      d.className = 'ov kri' + (hiku ? ' hiku' : ''); d.setAttribute('role', 'dialog'); document.body.appendChild(d);
       function $(q) { return d.querySelector(q); }
       function end(v) { if (dead) return; dead = true; removeEventListener('resize', size); d.remove(); fin(Object.assign({ done: false, m: m }, v)); }
       function yasumi(ms) { return new Promise(function (ok) { setTimeout(ok, document.documentElement.classList.contains('still') ? Math.min(ms, 200) : ms); }); }
       function size() {
         if (!d.isConnected) return removeEventListener('resize', size);   // 場面が替わって、外から消された時
-        var a = $('.krm'), h = Math.min.apply(null, [].map.call(d.querySelectorAll('.krb'), function (e) { return e.clientHeight; })) - 8, w = a.clientWidth - parseFloat(getComputedStyle(a).paddingLeft) - R.length * 26, W = maxW.reduce(function (s, v) { return s + Math.max(v, 5); }, 0); d.style.setProperty('--u', Math.max(5, Math.min(h / (maxH + .3), w / W, 34)).toFixed(2) + 'px');
+        var a = $('.krm'), kh = Math.min.apply(null, [].map.call(d.querySelectorAll('.krb'), function (e) { return e.clientHeight; })) + ($('.krt') ? $('.krt').offsetHeight + $('.krs').offsetHeight : 0), t = hiku ? waku(B) : 0, h = kh - 8 - (t ? 40 : 0), w = a.clientWidth - parseFloat(getComputedStyle(a).paddingLeft) - R.length * 26, W = maxW.reduce(function (s, v) { return s + Math.max(v, 5); }, 0); d.style.setProperty('--u', Math.max(5, Math.min(h / (maxH + .3 + t), w / W, 34)).toFixed(2) + 'px'); d.style.setProperty('--t', t); d.style.setProperty('--h', maxH);
       }
       function draw() {
         var p = S[at], hot = p ? p.i : -1;
         d.innerHTML = '<div class="krh"><button data-x>' + KY(one ? 'とばす' : '問題《もんだい》へ') + '</button>' + (o.mae ? '<button data-m>' + KY('お話《はなし》の 絵《え》') + '</button>' : '') + '<b>' + o.a + ' ' + (hiku ? '−' : '＋') + ' ' + o.b + '</b></div><div class="krm">' + R.map(function (r, i) {
-          var b = String(o.b).length > i; return '<div class="krr k' + i + (i === hot ? ' hot' : '') + (r.ans !== '' || r.hid ? ' krz' : '') + '" data-i="' + i + '" style="flex:' + Math.max(maxW[i], 5) + ' 1 0"><div class="krn"><span class="krl">' + NA[i] + '</span><span class="kd">' + (r.d !== r.d0 ? '<s>' + r.d0 + '</s>' : '') + '<b>' + (r.nai && !r.d ? '&nbsp;' : r.d) + '</b>' + (r.c ? '<small>＋1</small>' : '') + '</span><span class="ke">' + (i === String(o.b).length - 1 ? (hiku ? '−' : '＋') : '') + (b ? B[i] : '&nbsp;') + '</span></div><div class="krb">' + mono(r, i) + '</div><div class="kra">' + (r.ans !== '' ? r.ans : p && !(one && i !== hot) && S.some(function (q) { return q.i === i; }) ? '□' : '') + '</div></div>';
+          var b = String(o.b).length > i; return '<div class="krr k' + i + (i === hot ? ' hot' : '') + (r.ans !== '' || r.hid ? ' krz' : '') + '" data-i="' + i + '" style="flex:' + Math.max(maxW[i], 5) + ' 1 0"><div class="krn"><span class="krl">' + NA[i] + '</span><span class="kd">' + (r.d !== r.d0 ? '<s>' + r.d0 + '</s>' : '') + '<b>' + (r.nai && !r.d ? '&nbsp;' : r.d) + '</b>' + (r.c ? '<small>＋1</small>' : '') + '</span><span class="ke">' + (i === String(o.b).length - 1 ? (hiku ? '−' : '＋') : '') + (b ? B[i] : '&nbsp;') + '</span></div><div class="krb">' + mono(r, i) + '</div>' + (hiku ? '<div class="krt' + (B[i] ? ' ar' : '') + '">' + (B[i] ? toru(B[i], r.x, i) : '') + '</div><div class="krs"></div>' : '') + '<div class="kra">' + (r.ans !== '' ? r.ans : p && !(one && i !== hot) && S.some(function (q) { return q.i === i; }) ? '□' : '') + '</div></div>';
         }).reverse().join('') + '</div><div class="krf">' + shita(p) + '</div>'; size();
         d.querySelectorAll('[data-x]').forEach(function (b) { b.onclick = function () { o.tap(); end({}); }; }); if ($('[data-m]')) $('[data-m]').onclick = function () { o.tap(); end({ mae: 1 }); };
         d.querySelectorAll('[data-v]').forEach(function (b) { b.onclick = function () { osu(p, b.dataset.v, b); }; }); if ($('[data-e]')) $('[data-e]').onclick = function () { o.tap(); end({ done: true }); };
         if (p && p.t === 'kari') { var v = tama(p.from); if (v) { v.classList.add('hik'); v.onclick = function () { osu(p, '', v); }; } }
       }
-      function tama(i) { var l = d.querySelectorAll('.k' + i + ' .kg > :not(.x)'); return l[l.length - 1]; }
+      function tama(i) { var l = d.querySelectorAll('.k' + i + ' .krb .kg > :not(.x)'); return l[l.length - 1]; }
       function bt(v, t, c) { return '<button data-v="' + v + '" class="' + (c || '') + '">' + t + '</button>'; }
       function FT(t) { return KY(t).replace(/\[(\d+)\]/g, '<b>$1</b>'); }
       function shita(p) {
-        var q = function (t, b) { return '<div class="krq" role="status">' + FT(t) + '</div><div class="krc">' + b + '</div>'; }; if (!p) return q('できた！ 下《した》の 数《かず》を ならべると、答《こた》えだよ。', '<button data-e class="go">' + KY('答《こた》えを 入《い》れる') + '</button>');
+        var q = function (t, b) { return '<div class="krq" role="status">' + FT(t) + '</div><div class="krc">' + b + '</div>'; }; if (!p) return q('できた！ 下《した》の 数《かず》を ならべると、答《こた》えだよ。', '<button data-e class="go">' + KY(o.owari || '答《こた》えを 入《い》れる') + '</button>');
         if (p.t === 'ask') return hiku ? q('[' + p.u + '] から [' + p.v + ']、引《ひ》ける？', bt(1, KY('引《ひ》ける'), 'y') + bt(0, KY('引《ひ》けない'), 'n')) : q(p.v ? '[' + p.u + '] と [' + p.v + ']。10こ できる？' : '合《あ》わせて [' + p.u + ']。10こ ある？', bt(1, p.v ? 'できる' : 'ある', 'y') + bt(0, p.v ? 'できない' : 'ない', 'n'));
         if (p.t === 'kari') return q(p.from - p.i > 1 ? 'となりは 0。もう1つ となりから 借《か》りよう' : 'たりない！ となりから 1つ 借《か》りよう', bt('', NA[p.from] + 'を ' + KY('1つ 借《か》りる') + ' <i class="ya">➜</i>', 'go'));
         if (p.t === 'age') return q('10こ できた！ となりへ おくろう', bt('', '<i class="ya r">➜</i> ' + KY('10こを となりへ'), 'go'));
@@ -87,9 +92,10 @@
         busy = true; d.classList.remove('hika'); if (p.t === 'ask' || p.t === 'kazu') o.ok(); else o.tap();
         if (p.t === 'kari') await fly(tama(p.from), $('.k' + p.to + ' .krb'), 700);
         if (p.t === 'age') { var l = [].slice.call(d.querySelectorAll('.k' + p.i + ' .kg > *')).slice(0, 10); await Promise.all(l.map(function (e) { return fly(e, $('.k' + (p.i + 1) + ' .krb'), 700); })); }
+        if (p.t === 'toru') { var c = d.querySelectorAll('.k' + p.i + ' .krt .kg > *'), M = [].slice.call(d.querySelectorAll('.k' + p.i + ' .krb .kg.k > *')), N2 = [].slice.call(d.querySelectorAll('.k' + p.i + ' .krb .kg:not(.k) > *')), kx = Math.min(p.v, M.length), F = M.slice(M.length - kx).concat(p.v > kx ? N2.slice(N2.length - (p.v - kx)) : []); await Promise.all(F.map(function (e, j) { return yasumi(j * Math.min(90, 400 / F.length)).then(function () { return fly(e, c[j], 500); }); })); }
         if (dead) return; go(R, p); if (p.t === 'kazu') R[p.i].ans = p.a; at++; var last = at >= S.length || one && S[at].i !== o.only;
         if (one && last) { at = S.length; draw(); $('.krf').innerHTML = '<div class="krq">' + KY('できた！') + '</div>'; await yasumi(900); return end({ done: true }); }
-        draw(); if (p.t === 'kari') $('.k' + p.to).classList.add('kita'); if (p.t === 'age') $('.k' + (p.i + 1)).classList.add('kita'); await yasumi(p.t === 'kari' || p.t === 'age' ? 900 : p.t === 'toru' ? 600 : 300); busy = false;
+        draw(); if (p.t === 'kari') $('.k' + p.to).classList.add('kita'); if (p.t === 'age') $('.k' + (p.i + 1)).classList.add('kita'); await yasumi(p.t === 'kari' || p.t === 'age' ? 900 : 300); busy = false;
       }
       addEventListener('resize', size); draw();
     });
