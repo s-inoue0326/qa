@@ -111,8 +111,8 @@
     // t＝控えの時こく（番号は、新しい問題が入ると ずれるため）
     O.mark = function (s, t, on) { return mark(s, (s.osh || []).filter(function (e) { return e.t === t; })[0], on); };
     // ---- 親のリモコン（rimocon.js）----
-    // 見せる物：いまの問題と、直前の SHOW 問。[番号, 言葉, 秒, 1＝印 ＋ 2＝1回目で正解 ＋ 4＝いまの問題]
-    O.board = function (s, day) { var l = O.list(s, day).map(function (e) { return [e.t, cut(e.n), Math.min(9999, e.s || 0), (e.on ? 1 : 0) + (e.r ? 2 : 0)]; }), n = s.osn; if (n && n.t) l.unshift([n.t, n.n || '', 0, 4 + (n.on ? 1 : 0)]); return l; };
+    // 見せる物：いまの問題と、直前の SHOW 問。[番号, 言葉, 秒, 1＝印 ＋ 2＝1回目で正解 ＋ 4＝いまの問題, 当て終わった合図（far の v。無ければ0）。リモコンは、これと送った物が違う間だけ「まだ」と見る]
+    O.board = function (s, day) { var R = s.osr || {}, l = O.list(s, day).map(function (e) { return [e.t, cut(e.n), Math.min(9999, e.s || 0), (e.on ? 1 : 0) + (e.r ? 2 : 0), R[e.t] || 0]; }), n = s.osn; if (n && n.t) l.unshift([n.t, n.n || '', 0, 4 + (n.on ? 1 : 0), R[n.t] || 0]); return l; };
     // 届いた印を当てる。m＝{ 番号: 押した時こく（外す時は、マイナス） }。同じ物が何度届いても1回だけ（s.osr に残す）。後から iPad で直した分は、そのまま残る。当てた数を返す
     O.far = function (s, m) {
       var was = s.osr || {}, now = {}, c = 0; Object.keys(m || {}).forEach(function (k) {
@@ -122,6 +122,6 @@
     };
     return O;
   }
-  function cut(n) { return String(n).replace(/[<>&"'\n]/g, ' ').trim().slice(0, 24); }
+  function cut(n) { n = Array.from(String(n).replace(/[<>&"'\n]/g, ' ').trim()); while (n.join('').length > 24) n = n.slice(0, n[n.length - 1] === '…' ? -2 : -1).concat('…'); return n.join(''); }   // 絵文字の途中で切らない
   var X = { make: make, units: units, key: function (r, k) { return k && !(r && (r.k != null || r.list)) ? String(k) : keyOf(r); }, SHOW: SHOW, KEEP: KEEP }; if (typeof module !== 'undefined') module.exports = X; else root.Oshi = X;
 })(typeof window === 'undefined' ? globalThis : window);
