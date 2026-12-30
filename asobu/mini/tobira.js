@@ -5,13 +5,13 @@
 //   印が付くのは「いっしょに 同時に 遊べる物」だけ。順番に遊ぶ物は、説明の札にだけ書く
 (function (root) {
   'use strict';
+  // 「ゆびで なぞる」（てんつなぎ・かずつなぎ・めいろ）は 出さない（本人 2026-12-30「いらない」）。遊びは js/yubi.js に残り、5・6さいの 戦いの1問と、撮った紙からだけ始まる
   var WAKE = [
     { k: 'minna', n: 'みんなで', e: 'nin', c: '#ff7fb0', d: '#8c1d4f', ids: ['picnic', 'race', 'rhythm'] },
     { k: 'sekai', n: '世界《せかい》りょこう', c: '#57c4ff', d: '#0f4c81', ids: ['nihon', 'sekai', 'umi', 'kusa', 'hosi', 'kazan'] },
     { k: 'shima', n: '島《しま》と 空《そら》', c: '#6fd06a', d: '#1f5f2a', ids: ['shima', 'shima2', 'shima3', 'shima4', 'sora', 'yuki'] },
     { k: 'waza', n: 'ねらって リズム', c: '#ffb13d', d: '#7a3d00', ids: ['bowl', 'golf', 'beat', 'dash'] },
-    { k: 'machi', n: '町《まち》と パズル', c: '#b79bff', d: '#46268f', ids: ['cook', 'rail', 'koro', 'paint', 'dig', 'machi'] },
-    { k: 'yubi', n: 'ゆびで なぞる', c: '#ffe066', d: '#6b5200', ids: ['ten', 'musubi', 'meiro'] }   // 5・6さいだけ（あそぶページの opt.more で来る）
+    { k: 'machi', n: '町《まち》と パズル', c: '#b79bff', d: '#46268f', ids: ['cook', 'rail', 'koro', 'paint', 'dig', 'machi'] }
   ];
   var JUN = { m: 'jun', u: [['one', '1〜4人《にん》で 順番《じゅんばん》に']] };
   var ASOBI = {
