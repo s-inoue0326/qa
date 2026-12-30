@@ -10,11 +10,11 @@
   var DEF = { need: 3, min: 15, hot: 30, hotNeed: 2, now: 10, tome: 3, tomeMin: 10, show: 10 }, X = {};
   function K() { return X.K || DEF; }
   function nums(t) { return (String(t == null ? '' : t).normalize('NFKC').replace(/《[^》]*》/g, '').match(/\d+(?:\.\d+)?/g) || []); }
-  // 1つの答えの、でたらめらしさ。2＝けたが2つ以上多い・5けた以上・20倍以上、1＝5倍より大きい・同じ数字が3つ以上・0、0＝ふつうの まちがい
+  // 1つの答えの、でたらめらしさ。2＝けたが2つ以上多い・20倍以上、1＝5倍より大きい・同じ数字が3つ以上・0、0＝ふつうの まちがい
   function wild(v, a, q) {
     var V = nums(v), A = nums(a), big, top = 0; if (!V.length || !A.length || V.length !== A.length) return 0;
     big = Math.max.apply(null, [10].concat(nums(q).map(Number), A.map(Number))); if (big >= 1e4) return 0;   // もともと大きい数の問題は、打ちまちがいと分けられない
-    V.forEach(function (w, i) { var n = +w, p, d = w.replace(/\..*/, ''); p = d.length >= String(Math.floor(big)).length + 2 || d.length >= 5 || n >= big * 20 ? 2 : n > big * 5 || /^(\d)\1\1+$/.test(d) && w !== A[i] || n === 0 && +A[i] > 0 ? 1 : 0; if (p > top) top = p; });
+    V.forEach(function (w, i) { var n = +w, p, d = w.replace(/\..*/, ''); p = d.length >= String(Math.floor(big)).length + 2 || n >= big * 20 ? 2 : n > big * 5 || /^(\d)\1\1+$/.test(d) && w !== A[i] || n === 0 && +A[i] > 0 ? 1 : 0; if (p > top) top = p; });
     return top;
   }
   function day(s, d) { return s.tsu && s.tsu.d === d ? s.tsu : (s.tsu = { d: d, l: [], t: [], n: 0, sk: {}, u: {}, g: {} }); }
@@ -37,6 +37,10 @@
   // 別の日に もどってきた問題か。もどしたら、その日の1問に決める
   function back(s, key, d) { if (!s.tsuE || !s.tsuE[key] || s.tsuE[key] === d || skip(s, key, d)) return false; s.tsuG = { d: d, k: key }; return true; }
   function done(s, key) { if (s.tsuE) { delete s.tsuE[key]; if (!Object.keys(s.tsuE).length) delete s.tsuE; } }
+  // やさしい問題に替えた、元の問題。今日の分から外し、次の日に ふつうに出す（宿題の残りが1問ずつ減る。core.js の packDone）
+  function put(s, key, d) { if (key && soft(s, d)) s.tsu.sk[key] = 1; }
+  // 前に解けた問題が1つも無く、紙にほかの問題も無い時の、小さい足し算（元の問題には戻さない）
+  function mini(id, key, make, rand) { var a = 2 + Math.floor(rand() * 4), b = 1 + Math.floor(rand() * 3), n = a + b, x = make({ id: id, g: 1, q: [[a + '＋' + b + 'は？', String(n), String(n + 1), String(n - 1), a + 'と ' + b + 'で ' + n]] }, 0, rand); if (x) x.k = key; return x && { id: id, x: x }; }
   // 確実にできる1問：前に自分で解けて、一度も まちがえていない問題。無ければ、今は解けている問題。少なく出した物から
   function sure(s, packs, make, rand, d, not) {
     var o = day(s, d), a = [], b = [], l; packs.forEach(function (p) { var S = s.pack && s.pack.st[p.id] || {}; p.q.forEach(function (q, i) { var z = S[i], k = p.id + ':' + i; if (!q || !z || !(z.r > 0) || k === not || o.sk[k]) return; (z.w ? b : a).push({ p: p, i: i, k: k, v: (o.u[k] || 0) + rand() * 0.9 }); }); });
@@ -46,7 +50,7 @@
   function near(s, now) { return !!(s && s.tsu && s.tsu.at && now - s.tsu.at >= 0 && now - s.tsu.at < K().show * 60000); }
   // 前の記録（z の印が無い頃）の、でたらめな数字を まちがいから除く
   function clean(e) { return (e.w || []).filter(function (v) { return !(/^\s*\d+\D*$/.test(String(v)) && !(e.c || []).some(function (c) { return String(c) === String(v); }) && wild(v, e.a, e.q) > 1); }); }
-  Object.assign(X, { wild: wild, typed: typed, tome: tome, hot: hot, soft: soft, came: came, skip: skip, back: back, done: done, sure: sure, near: near, clean: clean });
+  Object.assign(X, { wild: wild, typed: typed, tome: tome, hot: hot, soft: soft, came: came, skip: skip, back: back, done: done, put: put, mini: mini, sure: sure, near: near, clean: clean });
   if (typeof module !== 'undefined') { module.exports = X; return; }
   root.Tsurai = X;
 
@@ -83,7 +87,7 @@
       }
       // たすけて：指で動かす小さい絵を1つだけ。おさらを さわると、いちごが のる。まちがいは起こらない
       function e() {
-        var ns = String(o.q || '').match(/\d+/g) || [], LS = [[3, 2], [2, 3], [3, 3], [2, 2]].filter(function (l) { return ns.indexOf(String(l[0] * l[1])) < 0; }), L = LS[(o.n || 0) % LS.length], n = L[0], h = L[1], c = 0, T = 'おさらを さわってね。', P = '';
+        var ns = String(o.q || '').match(/\d+/g) || [], LS = [[3, 2], [2, 3], [3, 3], [2, 2]].filter(function (l) { return ns.indexOf(String(l[0] * l[1])) < 0; }); if (!LS.length) LS = [[2, 2]]; var L = LS[(o.n || 0) % LS.length], n = L[0], h = L[1], c = 0, T = 'おさらを さわってね。', P = '';
         for (var i = 0; i < n; i++) P += '<button aria-label="おさら ' + (i + 1) + '"><img src="' + pic('tasuke/sara0') + '" alt="">' + (i ? '' : '<img class="tuyb" src="' + pic('shizu/yubi') + '" alt="">') + '</button>'; new Image().src = pic('tasuke/sara' + h);
         var w = open('tue', '<img class="tuk" src="' + pic('tasuke/idle') + '" alt=""><div class="tuf">' + T + '</div><div class="tug tug' + n + '">' + P + '</div><div class="tub"><button data-a="ok" hidden><img src="' + pic('shizu/ya') + '" alt="">すすむ</button></div>'), f = w.querySelector('.tuf'), y = w.querySelector('.tuyb'); free -= 500;
         [].forEach.call(w.querySelectorAll('.tug button'), function (b) { tap(b, function () { if (b.classList.contains('on')) return; b.classList.add('on'); b.firstChild.src = pic('tasuke/sara' + h); y.hidden = true; c++; f.textContent = c < n ? h * c + 'こ。' : h + 'こずつ ' + n + 'まいで、' + h * n + 'こ。'; say(f.textContent); if (c === n) { w.querySelector('[data-a=ok]').hidden = false; free = performance.now() + 500; } }); });
