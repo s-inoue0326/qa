@@ -100,6 +100,10 @@
     // 向いている先の宝箱を開ける。right＝問題を解いたとき（1回目で合ったか）、扉が開いた後は渡さない
     D.open = function (st, right) { var p = D.front(st), i = D.boxAt(st, p.x, p.y); if (!i) return []; st.items.splice(st.items.indexOf(i), 1); var ev = [{ t: 'get', k: i.k, type: i.t, n: D.take(st, i) }]; if (right != null) D.asked(st, right); else if (st.open) keep(st); return ev; };
     D.coin = function () { return 0; };                                        // 使う側が入れる：D.coin(id) ＝ 1体のコイン
+    D.motsu = function (st) {                                                  // 見えている敵のうち、たまごを持っている1体の番号（使う側が D.tamago(st) を入れる）。見えなくなるまで同じ子
+      if (!D.tamago || !D.tamago(st)) { delete st.em; return null; } var l = st.foes.filter(function (f) { return D.sees(st, f.x, f.y); }); if (l.some(function (f) { return f.i === st.em; })) return st.em;
+      l.sort(function (a, b) { return Math.abs(a.x - st.x) + Math.abs(a.y - st.y) - Math.abs(b.x - st.x) - Math.abs(b.y - st.y); }); if (l[0]) return st.em = l[0].i; delete st.em; return null;
+    };
     D.tama = function () { return false; };                                    // 使う側が入れる：D.tama(st, f) ＝ 倒した敵が たまごを落としたか（1体に1回だけ呼ぶ）
     D.pay = function (st, f) { var c = Math.max(1, Math.round(D.coin(f.id) * V.coin * (f.half ? 0.5 : 1))); st.now.coin += c; return c; };
     D.take = function (st, i) { var c; if (i.k === 'coin') { c = Math.max(3, Math.round(D.coin(st.pool[0]) * (V.boxCoin || 1))); st.now.coin += c; return c; } if (i.k === 'pot') { st.now.pot++; return 1; } c = int(st, 1, 2); st.now.bag[i.t] = (st.now.bag[i.t] || 0) + c; return c; };

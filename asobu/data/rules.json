@@ -4124,7 +4124,7 @@
   "first": 10,
   "review": 5,
   "hold": 5,
-  "drop": {"norm": {"first": 3, "a": 15, "b": 25, "pat": "kkkt", "rep": "kkkt"}, "small": {"a": 25, "b": 35, "first": 3, "pat": "kkt", "rep": "kt"}, "hold": 3, "late": 5},
+  "drop": {"norm": {"first": 3, "a": 15, "b": 25, "pat": "kkkt", "rep": "kkkt"}, "small": {"a": 25, "b": 35, "first": 3, "pat": "kkt", "rep": "kt"}, "hold": 3},
   "hatch": 5,
   "evolve": [
    {
