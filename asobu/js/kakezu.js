@@ -66,10 +66,11 @@
   }
   // 物が2種類の文か。文の中の数（1と、「2この いくつ分」の数は のぞく。「6こと 6こ」「3＋3＋3」は1回）が3つ以上・「ずつ」の付く数が2回・それぞれ・「あめと ガムを 2こずつ」。どの数を聞かれているか決められないので、絵を出さない
   function futatsu(t, h, U, n, C) {
-    var v = new RegExp('(\\d+)' + U + 'の「?いくつ分').exec(t); if (v && +v[1] !== h) return true;   // 「1この いくつ分」が、読んだ1つ分とちがう
+    var v = /(\d+)[^\d。、]{0,3}の「?いくつ分/.exec(t); if (v && +v[1] !== h) return true;   // 「1この いくつ分」が、読んだ1つ分とちがう
     if (new RegExp('(?:' + C + ')[がをは]?' + n + '(?!\\d)').test(t)) t = t.replace(new RegExp('(^|\\D)' + n + '(?=(?:つ|まい|枚|こ)の(?:' + C + '))', 'g'), '$1');   // 「ふくろが 3つ…3つの ふくろに」は、同じ数の言い直し
-    var s = t.replace(new RegExp('\\d+' + U + 'の(?=「?いくつ分)', 'g'), '').replace(new RegExp('(\\d+' + U + ')(?:と\\1)+', 'g'), '$1').replace(/(\d+)(?:＋\1)+/g, '$1'), T = '[^ひおるくすつうむにのはがをも。、\\d]と[^。、\\d]{1,8}[をが]', N = h + U;
-    return (s.match(/\d+/g) || []).filter(function (v) { return +v !== 1; }).length > (h === 1 ? 1 : 2) || (t.match(new RegExp('\\d+' + U + 'ずつ', 'g')) || []).length > 1 || /それぞれ/.test(t) || new RegExp(T + '[^。、\\d]{0,8}' + N).test(s) || new RegExp(N + '(?:ずつ)?[^。、\\d]{0,6}' + T).test(s);
+    var m = 0; t = t.replace(new RegExp('((?:' + C + ')[がをは]?)' + n + '(?=(?:まい|枚|つ|こ|はこ|組))', 'g'), function (z, c) { return m++ ? c : z; });   // 「ふくろが 3つ…ふくろ 3つで」も同じ
+    var s = t.replace(/\d+[^\d。、]{0,3}の(?=「?いくつ分)/g, '').replace(new RegExp('(\\d+' + U + ')(?:と\\1)+', 'g'), '$1').replace(/(\d+)(?:＋\1)+/g, '$1'), T = '[^ひおるくすつうむにのはがをも。、\\d]と[^。、\\d]{1,8}[をが]', N = h + U;
+    return (s.match(/\d+/g) || []).filter(function (v) { return +v !== 1; }).length > (h === 1 ? 1 : 2) || (t.match(/\d[^\d。、]{0,3}ずつ/g) || []).length > 1 || /それぞれ/.test(t) || new RegExp(T + '[^。、\\d]{0,8}' + N).test(s) || new RegExp(N + '(?:ずつ)?[^。、\\d]{0,6}' + T).test(s);
   }
   // 問題の文の数に色を付ける。KY（ふりがな）の前に印を入れ、後で色に替える
   function color(q, kz, KY) {
