@@ -131,7 +131,7 @@
     function open(i) {
       var w = W, q = w.q.kai, o = w.ks[i]; if (w.pa || w.kb || w.found.kai || o.to || w.kd.indexOf(o.c.p) >= 0) return; w.idle = 0; o.to = 1; show(w, o); X.tone(440, 0.16, 0.12, 'triangle', 660); X.burst(o.x, 2.8, o.z, 6, 2.5, ['#ffffff', '#ffd9e8']); w.op.push(o); if (w.op.length < 2) return; var a = w.op[0], b = w.op[1]; w.op = []; w.kb = true;
       if (a.c.p === b.c.p) { X.later(function () { if (W !== w) return; w.kb = false; w.kd.push(a.c.p); save(); X.snd('get'); [a, b].forEach(function (o) { X.burst(o.x, 3.2, o.z, 14, 4); }); if (w.kd.length === w.ks.length / 2) { X.msg('ぜんぶ そろった！', 'ok dg', 1.6); seed('kai', GX, 2, GZ + 4.6, true); } else X.msg(q.sum ? a.c.s + ' と ' + b.c.s + '！' : 'おなじ！', 'ok dg', 1.1); }, 450); return; }
-      w.km++; if (w.km === w.ks.length + 2) wrong('kai'); if (w.km === 3 && q.sum) A.tip('あわせて ' + q.sum + 'に なる 貝《かい》は どれだったかな？', 6); X.later(function () { if (W !== w) return; w.kb = false; X.tone(260, 0.16, 0.09, 'triangle', 180); [a, b].forEach(function (o) { o.to = 0; o.s.visible = false; gone(o.t); o.t = null; }); }, 2100);
+      w.km++; if (w.km === w.ks.length + 2) wrong('kai'); if (w.km === 3 && q.sum) A.tip('あわせて ' + q.sum + 'に なる 貝《かい》は どれだったかな？', 6); X.later(function () { if (W !== w) return; w.kb = false; X.snd('put'); [a, b].forEach(function (o) { o.to = 0; o.s.visible = false; gone(o.t); o.t = null; }); }, 2100);
     }
 
     // ---- なぞの場所：カメラの向きと 遊び方 ----

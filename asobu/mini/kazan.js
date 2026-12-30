@@ -127,7 +127,7 @@
     function keep(dt) { var k = W.kt; if (!k) return; k[1] -= dt; if (k[1] < 0.6) W.kt = null; else if (!X.$('.mi-tip')) A.tip(k[0], k[1], true); }
     // ---- 答える ----
     function yes(k, t, sm) { var w = W; W.tm = 0; X.snd('get'); [523, 659, 784].forEach(function (f, i) { X.later(function () { X.tone(f, 0.3, 0.12, 'triangle'); }, i * 110); }); X.burst(p.x, p.y + 2, p.z, 34, 6); tell(kid() ? sm : t, 9); return w; }
-    function no(k, t, sm, id) { var n = W.no = W.no || {}, f = !n[id]; n[id] = 1; X.tone(330, 0.16, 0.1, 'triangle', 280); if (f) { W.q.miss[k] = (W.q.miss[k] || 0) + 1; A.wrong(k); } W.tm = 0; tell(kid() ? sm : t, 9); }
+    function no(k, t, sm, id) { var n = W.no = W.no || {}, f = !n[id]; n[id] = 1; X.snd('put'); if (f) { W.q.miss[k] = (W.q.miss[k] || 0) + 1; A.wrong(k); } W.tm = 0; tell(kid() ? sm : t, 9); }
     function na(k) { var Q = W.q, n = C.NA[k]; if (Q.na.ok) return; Q.seen[k] = 1; if (k !== Q.na.k) return no('namae', 'ここは <b>' + n[0] + '</b>。' + n[2], '<b>' + C.kana(n[0]) + '</b>。' + n[3], 'n' + k); Q.na.ok = 1; X.msg((kid() ? C.kana(n[0]) : n[0]) + '！', 'ok dg', 1.6); yes('namae', n[2], n[3]); akeru(W.dr[0]); seed('namae', true); A.save(); }
     function ka(k) {
       var Q = W.q, n = C.RO[k], m = W.isi[k], w = W, g = [m.position.x, 9.62, -5.8]; if (Q.ka.ok || Q.ka.d[k]) return; Q.ka.d[k] = Q.seen[k] = 1;
