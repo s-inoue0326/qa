@@ -43,12 +43,13 @@
     A = { hayai: 0, kata: K.k, n: K.n,
       get ari() { return ari; }, get kara() { return K.n - ari; }, get one() { return one; }, get deteru() { return !!q; }, get hoshii() { return !q && !A.hayai && mata <= 0 && (kai > 0 || K.n - ari >= to); },
       tick: function (dt, run) { clock += dt; A.hayai = Math.max(0, A.hayai - dt); if (H) H.classList.toggle('haya', A.hayai > 0); if (q || kai || A.hayai || !run) return; mata = Math.max(0, mata - dt); if (ari > 0 && (t += dt) >= byou) { t = 0; ari--; stop(); put(ari); oto('heru'); } },
-      dasu: function () { if (q) return q; if (!ari) ari = ri(1, K.n - K.lo, rnd);   /* ずっと取らずに 空になった時：少し入れてから出す */ q = { kara: K.n - ari, one: one, nums: kazu(K, K.n - ari, one, rnd) }; t0 = clock; stop(); mise = one; put(ari); q.oshie = kai > 0 || atari < 3 || K.k === 'c5'; if (q.oshie) kazoeru(); return q; },
+      dasu: function () { if (q) return q; if (!ari) ari = ri(1, K.n - K.lo, rnd);   /* ずっと取らずに 空になった時：少し入れてから出す */ q = { kara: K.n - ari, one: one, nums: kazu(K, K.n - ari, one, rnd) }; t0 = clock; stop(); mise = one; put(ari); q.oshie = kai > 0 || !o.jibun && (atari < 3 || K.k === 'c5'); if (q.oshie) kazoeru(); return q; },
       toru: function (n, from) {
         if (!q) return null; var kara = q.kara, a = kara * one, r = n === a ? 'man' : n < a ? 'tari' : 'amari', h = r === 'man' ? kara : Math.min(kara - 1, r === 'tari' ? Math.max(1, Math.floor(n / one)) : 1); var kaiz = ++kai + hazu; q = null;
         if (o.kiroku) o.kiroku({ k: K.k, kara: kara, one: one, ans: a, pick: n, ok: r === 'man', ms: Math.round((clock - t0) * 1000), n: kai });
         if (r !== 'man' && kaiz === 1) nigate.push([kara, one]); if (r === 'man') { A.hayai = kaiz === 1 ? 7 : 3; if (kaiz === 1) atari++; hazu = 0; } put(ari); fill(h, from); oto(r); if (r === 'man') { var c = one; tsugi(); if (H && c !== one) tm.push(setTimeout(function () { mise = one; put(ari); }, kara * 210 + 1600)); } var k = kaiz; return { r: r, haitta: h, kara: K.n - ari, n: k };
       },
+      kazoe: function () { if (q && !q.oshie) { q.oshie = true; kazoeru(); } },   // o.jibun（はじめは 自分で数える）の時に、考えこんだら いっしょに数えて見せる
       yame: function (hoka) { if (!q) return; if (o.kiroku && !hoka) o.kiroku({ k: K.k, kara: q.kara, one: one, ans: q.kara * one, pick: null, ok: false, ms: Math.round((clock - t0) * 1000), n: kai + 1 }); q = null; hazu += kai; kai = 0; mata = MATA; put(ari); },
       show: function (v) { if (H && H.hidden === !!v) H.hidden = !v; }, reset: function () { stop(); q = null; ari = K.n; A.hayai = mata = 0; tsugi(); mise = one; put(ari); },
       jotai: function () { return [ari, to, one, kai]; }, modosu: function (v) { if (!v || !(v[0] >= 0 && v[0] <= K.n) || !v[1] || !v[2]) return; stop(); q = null; ari = v[0]; to = Math.min(v[1], K.hi); one = K.k === 'kuku' ? v[2] : 1; mise = one; kai = v[3] || 0; hazu = 0; put(ari); },
