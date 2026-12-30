@@ -94,14 +94,14 @@
       var hi = clamp(p.y + 0.5, 9.5, 22); l.forEach(function (v, k) { var b = a + ((l.length - 1) / 2 - k) * (X.w < X.h ? 0.22 : 0.3), x = p.x - Math.sin(b) * d, z = p.z - Math.cos(b) * d, y = hi + (k === 1 ? 1.2 : 0); if (W.hit.some(function (h) { return Math.hypot(x - h[0], z - h[1]) < h[2] + 3.6; })) y = Math.max(y, 16); ring(v, { x: x, y: y, z: z }, COLS[(W.got * 3 + k) % COLS.length]); });
     }
     // ---- 始めの見本：もう見えている数（16・24）の輪を、グライダーが 順にくぐって見せる。くぐった数が 上の ならびに入り、つぎの「？」が はずむ所で 子どもの番になる（文も声も足さない。本人 12-30「絵で見て、絵で伝える」）----
-    //  出すのは 新しく始めた時の1つ目だけで、3回遊ぶまで（説明の動画と同じ数え方）。画面かスティックに さわれば すぐ終わる。答えの数は見せない。5・6さい（1〜5）は 1と2を見せて、3から始まる
-    var mh = null; function mihonOk() { var A = root.Annai, q = { id: 'sora' + (X.small ? '_k' : ''), me: X.opt.me }; try { return !(A && A.known && A.known(q)); } catch (e) { return true; } }
+    //  出すのは 新しく始めた時の1つ目だけで、説明の動画が まだ出るうち（annai.js の数え方）、開いてから1回。1つ目を くぐった後は、画面かスティックに さわれば すぐ終わる（すぐスティックを持つ子も、1つは見る）。答えの数は見せない。5・6さい（1〜5）は 1と2を見せて、3から始まる
+    var mh = null, mihonZ = false; function mihonOk() { if (mihonZ) return false; mihonZ = true; var A = root.Annai, q = { id: 'sora' + (X.small ? '_k' : ''), me: X.opt.me }; try { return !(A && A.known && A.known(q)); } catch (e) { return true; } }
     function mihon() {
       mode = 'mihon'; var q = W.q, l = q.seq.slice(0, q.show || 2), i = 0; mh = { n: 0, t: 0, l: l.map(function (v) { i++; var o = { x: p.x + (i % 2 ? -3 : 3), y: p.y + 0.6 + (i % 2) * 0.8, z: p.z - 0.5 - 8.5 * i }; ring(v, o, COLS[i]); return W.rings.pop(); }) }; p.v = 6; chips(); X.msg('みほん', 'ok dg', 1.6); X.el.addEventListener('pointerdown', mihonSk, true);
     }
-    function mihonSk() { if (mh && mh.t > 0.7) mihonEnd(); }
+    function mihonSk() { if (mh && mh.n) mihonEnd(); }
     function mihonT(dt) {   // 返す物＝自動で動かす向き
-      mh.t += dt; if (mh.t > 0.7 && (Math.abs(pad.x) + Math.abs(pad.y) > 0.3 || pad.jump) || mh.t > 12) { mihonEnd(); return [0, 0]; }
+      mh.t += dt; if (mh.n && (Math.abs(pad.x) + Math.abs(pad.y) > 0.3 || pad.jump) || mh.t > 12) { mihonEnd(); return [0, 0]; }
       mh.l.forEach(function (o, i) { face(o.g, dt); if (!X.still) o.m.rotation.z = t * 0.35; o.g.scale.setScalar(i === mh.n && !X.still ? 1.08 + Math.sin(t * 6) * 0.08 : 1); }); var o = mh.l[mh.n]; if (!o) return [0, 0];
       if (near(o, 1.9) || o.z > p.z + 1) { mh.n++; X.tone(NOTE[mh.n - 1], 0.35, 0.16, 'triangle'); X.snd('get'); X.burst(o.x, o.y, o.z, 26, 6); H.joy = 0.8; tobu(o); var g = o.g; gone(o.s); anim(0.4, function (u) { g.scale.setScalar(1 + u * 0.6); }, function () { W.g.remove(g); }); if (!mh.l[mh.n]) { var m0 = mh; X.later(function () { if (mh === m0) mihonEnd(); }, 700); } return [0, 0]; }
       var a = K.wrap(Math.atan2(-(o.x - p.x), -(o.z - p.z)) - p.yaw); return [clamp(-a * 2.4, -1, 1), clamp(-(o.y + 0.5 - p.y) * 0.5, -1, 1)];
