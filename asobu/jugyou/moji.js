@@ -11,13 +11,14 @@
   'use strict';
   // pic＝形の似た絵（とじた・ひらいた）と、字の109の枠に重ねる場所 [x, y, 大きさ]。w＝言葉（1つ目から書く）、yo＝さいごに読む言葉、no＝まぎらわしい字（回ごと）、oto＝音で えらぶ組（1つ目が正しい）
   var JI = { 'く': { id: 'ku', pic: ['tori_0', 'tori_1'], at: [-46.7, -9.4, 146.5], w: [['くま', '🐻'], ['くるま', '🚗'], ['くり', '🌰']], yo: [['くつ', '👟'], ['ねこ', '🐱'], ['ほし', '⭐']], no: ['しの', 'つて', 'へし', 'つへ', 'ての', 'へつ'], oto: [[['くま', '🐻'], ['ねこ', '🐱'], ['いぬ', '🐶']], [['くつ', '👟'], ['かさ', '☂️'], ['ほし', '⭐']], [['くり', '🌰'], ['たこ', '🐙'], ['はな', '🌼']]] },
-    'つ': { id: 'tsu', pic: ['tsue_0', 'tsue_1'], at: [-13, -13, 135], de: [169, 34, 2.3], ms: 2000, no: ['かく', 'しか', 'のか', 'くか'], oto: [[['つき', '🌙'], ['いぬ', '🐶'], ['ねこ', '🐱']], [['つり', '🎣'], ['くま', '🐻'], ['ほし', '⭐']]] },
-    'か': { id: 'ka', pic: ['kakashi_0', 'kakashi_1'], at: [-13, -13, 135], de: [169, 34, 2.3], ms: 1300, no: ['つの', 'いつ', 'くつ', 'つし'], oto: [[['かに', '🦀'], ['くま', '🐻'], ['はな', '🌼']], [['かめ', '🐢'], ['くつ', '👟'], ['いぬ', '🐶']]] } };
+    'つ': { id: 'tsu', pic: ['tsue_0', 'tsue_1'], at: [-13, -13, 135], de: [169, 34, 2.3], ms: 2000, d: 1, no: ['かく', 'しか', 'のか', 'くか'], oto: [[['つき', '🌙'], ['いぬ', '🐶'], ['ねこ', '🐱']], [['つり', '🎣'], ['くま', '🐻'], ['ほし', '⭐']]] },
+    'か': { id: 'ka', pic: ['kakashi_0', 'kakashi_1'], at: [-13, -13, 135], de: [169, 34, 2.3], ms: 1300, d: 3, no: ['つの', 'いつ', 'くつ', 'つし'], oto: [[['かに', '🦀'], ['くま', '🐻'], ['はな', '🌼']], [['かめ', '🐢'], ['くつ', '👟'], ['いぬ', '🐶']]] } };
+  // d＝お手本の声の数（画ごとに1つ、<id>d1…。無ければ <id>d の1つだけ）
   // 2字の回：新しい字2つを 1まい目から まぜて見分け、3まい目は 前に習った字（く・し・の・い）と組んだ言葉で書く・読む。w＝[言葉, 絵, 書く所]。yo＝読む言葉（順番だけ ちがう「いか」を まぜる）
-  var SET = { 'つか': { id: 'tk', ji: ['つ', 'か'], w: [['くつ', '👟', 1], ['いか', '🦑', 1], ['つき', '🌙', 0], ['かに', '🦀', 0], ['しか', '🦌', 1]], yo: [['かい', '🐚'], ['いか', '🦑'], ['くつ', '👟']] } };
+  var SET = { 'つか': { id: 'tk', ji: ['つ', 'か'], w: [['つき', '🌙', 0], ['かに', '🦀', 0], ['くつ', '👟', 1], ['いか', '🦑', 1], ['しか', '🦌', 1]], yo: [['かい', '🐚'], ['いか', '🦑'], ['くつ', '👟']] } };
   var CSS = '.hd.mo .cl{height:clamp(196px,25vh,240px)}.hd.mo .sgk{align-content:center}.hd.mo .sgk [data-g],.hd.mo .sgk [data-w]{font-size:24px;min-height:68px;min-width:0;flex:1 1 0;max-width:270px;padding:4px 6px;white-space:nowrap}.mj{position:absolute;z-index:2;width:588px;height:318px;transform-origin:0 0;background:#fffdf6;border:4px solid #4a3a2a;border-radius:22px;box-shadow:0 6px 0 rgba(0,0,0,.35);overflow:hidden;visibility:hidden}.mj svg.m{position:absolute;inset:0;width:100%;height:100%}.mj .s{fill:none;stroke:#2b2340;stroke-width:7.5;stroke-linecap:round;stroke-linejoin:round}.mj .s.u{stroke:#c9c2ae}.mj .s.o{stroke:#ff7a00}.mj .pd{fill:#fff;stroke:#c9b98f;stroke-width:1.2}.mj .gr{fill:none;stroke:#e6dcc0;stroke-width:.8;stroke-dasharray:3 3}'
     + '.mj .tl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:16px}.sg .mj .tl button{width:176px;height:200px;min-height:0;padding:0;border:5px solid #4a3a2a;border-radius:24px;background:#fff;font-size:104px;line-height:1;display:grid;place-items:center}.mj .tl button svg{width:160px;height:160px}.sg .mj .tl button.no{opacity:.28}.sg .mj .tl button.on{background:#ffe07a;border-color:#d9480f;transform:scale(1.06)}.mj .lo{align-items:flex-end;padding-bottom:14px}.sg .mj .lo button{height:150px;font-size:92px}.mj text{font-weight:400}'
-    + '.mj .st{animation:mjs .7s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 50%}@keyframes mjs{to{transform:scale(1.45)}}@media(orientation:landscape){.hd.mo .cl{height:auto}.hd.mo .sgk{flex-direction:column;align-items:stretch}.hd.mo .sgk [data-g],.hd.mo .sgk [data-w]{max-width:none;flex:none;width:100%}}@media(max-width:480px){.hd.mo .sgk [data-g],.hd.mo .sgk [data-w]{font-size:19px;min-height:60px}}@media(max-height:480px){.hd.mo .sgk [data-g],.hd.mo .sgk [data-w]{font-size:18px;min-height:50px}}';
+    + '.mj .pk{animation:mjp .5s ease-in-out 6 alternate}@keyframes mjp{to{fill:#ffdf80}}.sg .mj .tl button.yo{border-color:#1f7ae0;animation:mjy .4s ease-in-out infinite alternate}@keyframes mjy{to{transform:translateY(-10px)}}.mj .st{animation:mjs .7s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 50%}@keyframes mjs{to{transform:scale(1.45)}}@media(orientation:landscape){.hd.mo .cl{height:auto}.hd.mo .sgk{flex-direction:column;align-items:stretch}.hd.mo .sgk [data-g],.hd.mo .sgk [data-w]{max-width:none;flex:none;width:100%}}@media(max-width:480px){.hd.mo .sgk [data-g],.hd.mo .sgk [data-w]{font-size:19px;min-height:60px}}@media(max-height:480px){.hd.mo .sgk [data-g],.hd.mo .sgk [data-w]{font-size:18px;min-height:50px}}';
   var B = null, X = 262, Z = 2.82, Y = 5;   // 字の枠（109×Z）の左上
   function load(o) { return B ? Promise.resolve(B) : (o.kana ? Promise.resolve(o.kana) : fetch(o.dir + '../data/kana.json').then(function (r) { return r.json(); })).then(function (j) { return (B = root.Kanji.kana(j).ch); }); }
   function d(l) { var s = 'M' + l[0].join(' '), i = 1; for (; i < l.length - 1; i++) s += 'Q' + l[i].join(' ') + ' ' + (l[i][0] + l[i + 1][0]) / 2 + ' ' + (l[i][1] + l[i + 1][1]) / 2; return l.length < 2 ? s + 'l.1 0' : s + 'L' + l[l.length - 1].join(' '); }
@@ -26,14 +27,14 @@
 
   // E＝hodoki.js の play から もらう道具（say・hint・heard・tell・wait・run・S・none・ask・hit・out・at・sub）
   function lesson(c) {
-    var U = SET[c], J, N, YN = (U || JI[c]).id, T, box, last = -1, wn = 0, wk = 0; if (U) c = U.ji[0]; use(c);
+    var U = SET[c], J, N, YN = (U || JI[c]).id, T, box, last = -1, wn = 0, wk = 0, kd = 0, wc = {}, tm = {}; if (U) c = U.ji[0]; use(c);
     function use(x) { c = x; J = JI[x]; N = J.id; }
     function paper(h) { box.innerHTML = '<svg class="m" viewBox="0 0 588 318">' + h + '</svg>'; box.style.visibility = 'visible'; }
     function g(h, x, y, z) { return '<g transform="translate(' + (x == null ? X : x) + ' ' + (y == null ? Y : y) + ') scale(' + (z || Z) + ')">' + h + '</g>'; }
     function pad(h) { return g('<rect class="pd" x="1" y="1" width="107" height="107" rx="8"/><path class="gr" d="M54.5 3V106M3 54.5H106"/>' + h + '<g class="ik"></g>'); }
     function q(s) { return box.querySelector(s); }
     // 線を1本ずつ動かす。f(点) で 指の絵も いっしょに動かす
-    async function draw(E, sel, ms) { var l = [].slice.call(box.querySelectorAll(sel)), f = q('.fg'); l.forEach(function (p) { var n = p.getTotalLength(); p.style.strokeDasharray = n + 1; p.style.strokeDashoffset = n + 1; }); for (var i = 0; i < l.length; i++) { var p = l[i], n = p.getTotalLength(); p.style.visibility = 'visible'; await E.run(ms, function (k) { k = k * k * (3 - 2 * k); p.style.strokeDashoffset = (n + 1) * (1 - k); if (f) { var a = p.getPointAtLength(n * k); f.setAttribute('transform', 'translate(' + a.x + ' ' + a.y + ')'); f.style.visibility = 'visible'; } }); p.style.strokeDasharray = ''; if (E.out()) return; } if (f) f.style.visibility = 'hidden'; }
+    async function draw(E, sel, ms, one) { var l = [].slice.call(box.querySelectorAll(sel)), f = q('.fg'); if (one != null) l = [l[one]]; l.forEach(function (p) { var n = p.getTotalLength(); p.style.strokeDasharray = n + 1; p.style.strokeDashoffset = n + 1; }); for (var i = 0; i < l.length; i++) { var p = l[i], n = p.getTotalLength(); p.style.visibility = 'visible'; await E.run(ms, function (k) { k = k * k * (3 - 2 * k); p.style.strokeDashoffset = (n + 1) * (1 - k); if (f) { var a = p.getPointAtLength(n * k); f.setAttribute('transform', 'translate(' + a.x + ' ' + a.y + ')'); f.style.visibility = 'visible'; } }); p.style.strokeDasharray = ''; if (E.out()) return; } if (f) f.style.visibility = 'hidden'; }
     var FG = '<g class="fg" style="visibility:hidden"><circle r="6.5" fill="#ff7a00" opacity=".35"/><text x="1" y="20" font-size="22" text-anchor="middle">👆</text></g>';
 
     // 絵の形が 字になる
@@ -42,7 +43,7 @@
         paper(g('<image class="p0" href="' + E.fx(J.pic[0]) + '" x="' + J.at[0] + '" y="' + J.at[1] + '" width="' + J.at[2] + '" height="' + J.at[2] + '"/><image class="p1" href="' + E.fx(J.pic[1]) + '" x="' + J.at[0] + '" y="' + J.at[1] + '" width="' + J.at[2] + '" height="' + J.at[2] + '" style="visibility:hidden"/><g class="z">' + ji(c, 'o').replace(/class=/g, 'style="visibility:hidden" class=') + '</g>', J.de ? J.de[0] : 255, J.de && J.de[1], J.de && J.de[2]));
         E.say(N + '1'); await E.heard(); if (E.out()) return; await E.wait(250);
         q('.p0').style.visibility = 'hidden'; q('.p1').style.visibility = 'visible'; E.S('put'); E.say(N + '2'); await E.wait(700); await draw(E, '.z path', J.ms || 1500); await E.heard(); if (E.out()) return;
-        E.say(N + '3'); await E.run(900, function (k) { q('.p1').style.opacity = 1 - .82 * k; }); box.querySelectorAll('.z path').forEach(function (p) { p.setAttribute('class', 's'); }); await E.heard(); if (E.out()) return;
+        E.say(N + '3'); await E.run(900, function (k) { q('.p1').style.opacity = 1 - k; }); box.querySelectorAll('.z path').forEach(function (p) { p.setAttribute('class', 's'); }); await E.heard(); if (E.out()) return;
         if (await E.ask([['r', '🔊 もう1かい'], ['n', '▶ つぎへ', 'go']]) === 'n' || E.out()) return;
       }
     }
@@ -61,29 +62,29 @@
       return true;
     }
     // 絵の名前を 左から順に言う（さわって答えたら、とちゅうで やめる）
-    var sk = 0, turn = 0; async function names(E, s, l) { var me = ++turn; for (var i = 0; i < 3; i++) { var b = q('[data-t="' + i + '"]'); if (!b || b.classList.contains('no')) continue; b.classList.add('on'); E.voice('w_' + W(s[l[i]][0])); await E.wait(200); await E.heard(); if (E.out() || me !== turn) return false; b.classList.remove('on'); } return true; }
+    var sk = 0, turn = 0; async function names(E, s, l) { var me = ++turn; for (var i = 0; i < 3; i++) { var b = q('[data-t="' + i + '"]'); if (!b || b.classList.contains('no')) continue; b.classList.add('yo'); E.voice('w_' + W(s[l[i]][0])); await E.wait(200); await E.heard(); b.classList.remove('yo'); if (E.out() || me !== turn) return false; } return true; }
     // 音：3つの絵の名前を 順に言ってから、その音で はじまる物を えらぶ
     async function oto(E, one, quiet) {
       for (var k = 0, n = 0; k < 6; k++) {
         var s = J.oto[(k + (quiet || 0)) % J.oto.length], l = mix([0, 1, 2]), clean = true; tiles(l.map(function (i) { return s[i][1]; }));
-        if (!k && !quiet) { E.say('ku6'); await E.heard(); if (E.out()) return; } await names(E, s, l); if (E.out()) return;
-        E.say(N + '7'); E.re = function () { names(E, s, l).then(function (x) { if (x && !E.out()) E.voice(N + '7'); }); }; for (;;) { var v = l[await pick(E)]; if (E.out()) return; turn++; box.querySelectorAll('.on').forEach(function (b) { b.classList.remove('on'); }); if (!v) break; clean = false; E.miss(s[v][0]); E.S('no'); mark(l.indexOf(v), 'no'); E.hint(N + '8'); await E.heard(); if (E.out()) return; await names(E, s, l); if (E.out()) return; }
+        if (!k && !quiet) { E.say('ku6'); await E.heard(); if (E.out()) return; } names(E, s, l).then(function (x) { if (x && !E.out()) E.say(N + '7'); }); E.re = function () { names(E, s, l).then(function (x) { if (x && !E.out()) E.voice(N + '7'); }); }; for (;;) { var v = l[await pick(E)]; if (E.out()) return; turn++; box.querySelectorAll('.on').forEach(function (b) { b.classList.remove('on'); }); if (!v) break; clean = false; E.miss(s[v][0]); E.S('no'); mark(l.indexOf(v), 'no'); E.hint(N + '8'); hear(E, s, l); }
         turn++; E.re = null; box.querySelectorAll('.on').forEach(function (b) { b.classList.remove('on'); }); mark(l.indexOf(0), 'on'); E.S('get'); E.hit(2); E.say(N + 'o' + J.oto.indexOf(s)); await E.heard(); if (E.out()) return; if (one) return clean; n = clean ? n + 1 : 0; if (n > 1) return true;
       }
       return false;
     }
+    function hear(E, s, l) { var me = ++turn; E.heard().then(function () { if (!E.out() && me === turn) names(E, s, l); }); }
     function W(w) { return w.split('').map(function (x) { return ID[x]; }).join(''); }
 
     // ---- 書く ---- 指1本ごとに線を持つ。1本が動いている間、じっとしている物（手のひら）は線にしない
-    function kaku(E, see) {
-      var ink = [], cur = {}, IK = q('.ik'), t2 = 0, PD = IK.parentNode.querySelector('.pd'), K = document.querySelector('.hd .sgk'), f = E.fresh(), t = setTimeout(function () { if (!E.out() && !ink.length && box.isConnected) see ? E.voice('mjr') : E.again(); }, see ? 10000 : 14000);
+    function kaku(E, see, tr) {   // tr＝なぞる時：緑の丸が 次の画へ動く
+      var kes = 0, ink = [], cur = {}, IK = q('.ik'), t2 = 0, PD = IK.parentNode.querySelector('.pd'), K = document.querySelector('.hd .sgk'), f = E.fresh(), t = setTimeout(function () { if (!E.out() && !ink.length && box.isConnected) see ? E.voice('mjr') : E.again(); }, see ? 10000 : 14000);
       function at(e) { var r = PD.getBoundingClientRect(); return [1 + (e.clientX - r.left) / r.width * 107, 1 + (e.clientY - r.top) / r.height * 107]; }
       function span(l) { var x = l.map(function (p) { return p[0]; }), y = l.map(function (p) { return p[1]; }); return Math.max(Math.max.apply(0, x) - Math.min.apply(0, x), Math.max.apply(0, y) - Math.min.apply(0, y)); }
-      function put() { var b = K.querySelector('[data-w=k]'); if (b) b.classList.toggle('lit', ink.length >= B[c].s.length); clearTimeout(t2); if (ink.length >= B[c].s.length) t2 = setTimeout(function () { if (!E.out() && box.isConnected) E.voice('mjo'); }, 2500);   /* 書いたのに おさない時は、声で「オレンジの ボタン」 */ var s = q('.st'); if (s) s.style.visibility = ink.length ? 'hidden' : ''; }
+      function put() { var b = K.querySelector('[data-w=k]'); if (b) b.classList.toggle('lit', ink.length >= B[c].s.length); clearTimeout(t2); if (ink.length >= B[c].s.length) t2 = setTimeout(function () { if (!E.out() && box.isConnected) E.voice('mjo'); }, 2500);   /* 書いたのに おさない時は、声で「オレンジの ボタン」 */ var s = q('.st'), z = B[c].s[ink.length]; if (s) { s.style.visibility = z && (tr || !ink.length) ? '' : 'hidden'; if (z) { s.setAttribute('cx', z[0][0]); s.setAttribute('cy', z[0][1]); } } if (ink.length > B[c].s.length && !kes) { kes = 1; E.voice('mjke'); var k = K.querySelector('[data-w=c]'); k.classList.add('lit'); } }
       function stop(id) { var u = cur[id]; if (!u) return; delete cur[id]; if (u.palm || span(u.l) < 3) u.p.remove(); else ink.push(u.l); put(); }
       K.innerHTML = '<button data-w="c">🧽 けす</button>' + (see ? '<button data-w="m">👀 みる</button>' : '') + '<button class="go" data-w="k">⭕ できた</button>';
       return new Promise(function (ok) {
-        box.onpointerdown = function (e) { e.preventDefault(); var p = at(e); if (p[0] < -4 || p[0] > 113 || p[1] < -4 || p[1] > 113) return; try { box.setPointerCapture(e.pointerId); } catch (x) {} if (e.isPrimary) Object.keys(cur).forEach(stop); var u = cur[e.pointerId] = { l: [p], p: E.mk('path', { 'class': 's', d: d([p]) }, IK) }; return u; };
+        box.onpointerdown = function (e) { e.preventDefault(); var p = at(e); if (p[0] < -4 || p[0] > 113 || p[1] < -4 || p[1] > 113) { if (see) { E.voice('mjk'); PD.classList.remove('pk'); void PD.getBoundingClientRect(); PD.classList.add('pk'); } return; } try { box.setPointerCapture(e.pointerId); } catch (x) {} if (e.isPrimary) Object.keys(cur).forEach(stop); var u = cur[e.pointerId] = { l: [p], p: E.mk('path', { 'class': 's', d: d([p]) }, IK) }; return u; };
         box.onpointermove = function (e) { var u = cur[e.pointerId]; if (!u) return; ((e.getCoalescedEvents && e.getCoalescedEvents()) || []).concat([e]).forEach(function (x) { var p = at(x), z = u.l[u.l.length - 1]; if (Math.hypot(p[0] - z[0], p[1] - z[1]) > .8) u.l.push(p); }); u.p.setAttribute('d', d(u.l)); if (!u.big && span(u.l) > 10) { u.big = 1; Object.keys(cur).forEach(function (k) { var o = cur[k]; if (o !== u && span(o.l) < 5) { o.palm = 1; o.p.style.display = 'none'; } }); } };
         box.onpointerup = box.onpointercancel = box.onlostpointercapture = function (e) { stop(e.pointerId); };
         K.onclick = function (e) { var b = e.target.closest('[data-w]'), v = b && b.dataset.w; if (!v || f()) return; Object.keys(cur).forEach(stop); if (v === 'c') { E.S('tap'); ink = []; IK.innerHTML = ''; return put(); } if (v === 'k' && !ink.length) return E.again(); clearTimeout(t); clearTimeout(t2); K.onclick = box.onpointerdown = box.onpointermove = box.onpointerup = box.onpointercancel = box.onlostpointercapture = null; E.none(); ok(v === 'm' ? null : ink); };
@@ -91,17 +92,17 @@
     }
     function good(E, ink) { var o = Object.keys(B).filter(function (k) { return k !== c; }).map(function (k) { return B[k].s; }), r = root.Kanji.judge(B[c].s, ink, o); if (r.g === 'miss') E.miss('かく'); return r.g !== 'miss'; }
     // なぞる時だけは、書き始め・書き終わり・線からのずれも見る（はじめて習う字の 向きを まちがえて おぼえないように）。自分で書く時は「読めれば合格」
-    function nazo(ink) { var A = B[c].s; return ink.length === A.length && A.every(function (a, i) { var b = ink[i], D = function (p, q) { return Math.hypot(p[0] - q[0], p[1] - q[1]); }; return D(a[0], b[0]) < 24 && D(a[a.length - 1], b[b.length - 1]) < 26 && a.every(function (p) { return b.some(function (x, k) { var y = b[k + 1] || x, t = Math.max(0, Math.min(1, ((p[0] - x[0]) * (y[0] - x[0]) + (p[1] - x[1]) * (y[1] - x[1])) / (Math.pow(D(x, y), 2) || 1))); return D(p, [x[0] + (y[0] - x[0]) * t, x[1] + (y[1] - x[1]) * t]) < 20; }); }); }); }
+    function nazo(ink) { var A = B[c].s; if (ink.length === A.length + 1) for (var j = 1; j < ink.length; j++) { var e = ink[j - 1][ink[j - 1].length - 1]; if (Math.hypot(e[0] - ink[j][0][0], e[1] - ink[j][0][1]) < 12) { ink = ink.slice(0, j - 1).concat([ink[j - 1].concat(ink[j])], ink.slice(j + 1)); break; } }   /* とちゅうで 指がはなれて2本になっても、つながっていれば1本と見る */ return ink.length === A.length && A.every(function (a, i) { var b = ink[i], D = function (p, q) { return Math.hypot(p[0] - q[0], p[1] - q[1]); }; return D(a[0], b[0]) < 24 && D(a[a.length - 1], b[b.length - 1]) < 26 && a.every(function (p) { return b.some(function (x, k) { var y = b[k + 1] || x, t = Math.max(0, Math.min(1, ((p[0] - x[0]) * (y[0] - x[0]) + (p[1] - x[1]) * (y[1] - x[1])) / (Math.pow(D(x, y), 2) || 1))); return D(p, [x[0] + (y[0] - x[0]) * t, x[1] + (y[1] - x[1]) * t]) < 20; }); }); }); }
     function dot() { var p = B[c].s[0][0]; return '<circle class="st" cx="' + p[0] + '" cy="' + p[1] + '" r="5" fill="#2f9e44"/>'; }
     // お手本：絵を うすく後ろに置き、線を動かす
-    async function mite(E, no) { paper(left() + pad('<g class="z">' + ji(c, 'o').replace(/class=/g, 'style="visibility:hidden" class=') + '</g>' + FG)); E.say(no); await E.wait(300); await draw(E, '.z path', J.ms || 2600); await E.heard(); }
+    async function mite(E, no) { paper(left() + pad('<g class="z">' + ji(c, 'o').replace(/class=/g, 'style="visibility:hidden" class=') + '</g>' + FG)); E.say(J.d ? 'mjd' : no); if (!J.d) { await E.wait(300); await draw(E, '.z path', J.ms || 2600); return E.heard(); } await E.heard(); if (E.out()) return; for (var i = 0; i < J.d; i++) { E.say(no + (i + 1)); await E.wait(150); await draw(E, '.z path', J.ms || 1500, i); await E.heard(); if (E.out()) return; } }
     function left() { return '<image href="' + E0.fx(J.pic[1]) + '" x="6" y="34" width="290" height="290"/>'; }
     var E0;
     // 1つ書く。how：t＝なぞる、s＝小さい お手本を見て書く。3回まで
     async function hitotsu(E, how) {
       for (var n = 0; n < 3; n++) {
         paper(how === 't' ? left() + pad(ji(c, 'u') + dot()) : g('<rect class="pd" x="1" y="1" width="107" height="107" rx="8"/>' + ji(c), 40, 74, 1.7) + pad(dot())); E.say(N + how);
-        var ink = await kaku(E), on; if (E.out()) return; on = how !== 't' || nazo(ink); if (on && good(E, ink)) { E.S('get'); E.hit(how === 't' ? 1 : 2); E.say(how === 't' ? 'mjy' : 'y1'); await E.heard(); return true; }
+        var ink = await kaku(E, false, how === 't'), on; if (E.out()) return; on = how !== 't' || nazo(ink); if (on && good(E, ink)) { E.S('get'); E.hit(how === 't' ? 1 : 2); E.say(how === 't' ? 'mjy' : 'y1'); await E.heard(); return true; }
         E.S('no'); var f = root.Kanji.look(B[c].s, ink); E.hint(!on ? 'mjt' : f && f.t === 'small' ? 'mjs' : 'mjm'); await E.heard(); if (E.out()) return; await mite(E, N + 'd'); if (E.out()) return;
       }
       return false;
@@ -110,8 +111,8 @@
     async function kotoba(E, w) {
       if (U) use(w[0][w[2]]); var at = w[2] || 0, l = w[0].split(''), z = l.length > 2 ? .72 : .95, dx = 109 * z + 4, x0 = 131 - dx * l.length / 2, slot = function (on) { return l.map(function (x, i) { return g('<rect class="pd" x="1" y="1" width="107" height="107" rx="10"' + (i !== at || on ? '' : ' style="fill:#fff3c4;stroke:#ff8a1f;stroke-width:4"') + '/>' + (i !== at || on ? ji(x, i === at ? 'o' : '') : ''), x0 + dx * i, 252 - 54 * z, z); }).join(''); }, pic = '<text x="131" y="160" font-size="150" text-anchor="middle">' + w[1] + '</text>', h = false;
       for (var n = 0; n < 3; n++) {
-        paper(pic + slot() + pad('')); E.say((U ? YN : N) + 'k_' + W(w[0])); var ink = await kaku(E, true); if (E.out()) return;
-        if (ink && good(E, ink)) { E.S('get'); E.hit(2); q('.ik').querySelectorAll('path').forEach(function (p) { p.setAttribute('class', 's o'); }); await E.wait(350); paper(pic + slot(true) + pad(ji(c, 'o'))); E.say((U ? YN : N) + 'r_' + W(w[0])); await E.heard(); if (E.out()) return; return !h; }
+        paper(pic + slot() + pad('').replace('class="pd"', 'class="pd pk" style="fill:#fff3c4;stroke:#ff8a1f;stroke-width:3"') + '<path d="M' + (x0 + dx * l.length + 2) + ' 250h' + Math.max(8, 246 - x0 - dx * l.length) + 'm-9 -9l9 9l-9 9" fill="none" stroke="#ff8a1f" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>'); E.say((U ? YN : N) + 'k_' + W(w[0])); var ink = await kaku(E, true); if (E.out()) return;
+        if (ink && good(E, ink)) { E.S('get'); E.hit(2); q('.ik').querySelectorAll('path').forEach(function (p) { p.setAttribute('class', 's o'); }); await E.wait(350); paper(pic + slot(true) + pad(ji(c, 'o'))); E.say((U ? YN : N) + 'r_' + W(w[0])); await E.heard(); if (E.out()) return; return h ? (U && !E.at ? 'h' : false) : true; }
         h = true; if (ink) { E.S('no'); E.hint('mjm'); await E.heard(); if (E.out()) return; } await mite(E, N + 'd'); if (E.out()) return; if (n < 2 && !await hitotsu(E, 't')) { if (E.out()) return; }
       }
       return false;
@@ -133,8 +134,8 @@
         for (L = mix(A), k = 0; L.length; k++) { if (k > 5) return false; use(L.shift()); m = await oto(E, true, k); if (E.out()) return; if (!m) L.push(c); }
         return true;
       }
-      if (E.sub === 1) { for (i = 0; i < 2; i++) { use(A[i]); await mite(E, N + 'd'); if (E.out()) return; if (!await hitotsu(E, 't')) return false; if (!await hitotsu(E, 's')) return false; } return true; }
-      for (L = A.slice(), k = 0; L.length; k++) { if (k > 4) return false; var w = U.w.filter(function (x) { return x[0][x[2]] === L[0]; }); m = await kotoba(E, w[(wk + k) % w.length]); if (E.out()) return; if (m) L.shift(); } wk++; await yomu(E); return true;
+      if (E.sub === 1) { for (; kd < 4; kd++) { use(A[kd >> 1]); if (!(kd & 1)) { await mite(E, N + 'd'); if (E.out()) return; } if (!await hitotsu(E, kd & 1 ? 's' : 't')) { kd &= 2; return false; } } kd = 0; return true; }   // やり直す時は、できなかった字から
+      for (L = A.slice(), k = 0; L.length; k++) { var x = L.shift(), w = U.w.filter(function (y) { return y[0][y[2]] === x; }); m = await kotoba(E, w[(wc[x] = (wc[x] || 0) + 1) % w.length === 0 ? w.length - 1 : wc[x] % w.length - 1]); if (E.out()) return; if (!m) return false; if (m === 'h' && !tm[x]) { tm[x] = 1; L.push(x); } } tm = {}; await yomu(E); return true;
     }
     return {
       ready: load,

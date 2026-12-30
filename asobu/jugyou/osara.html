@@ -12,7 +12,7 @@
 <div id="s"><p id="m"></p><button id="g"></button><button id="r" class="w">↩ さいしょから</button><small style="font-size:14px;font-weight:600">声：VOICEVOX:九州そら</small></div>
 <!-- かけ算の意味（1つ分×いくつ分）の 短い授業（osara.js）の見本。記録もコインも付かない。途中でやめると、できた所の次から -->
 <script src="../js/kakezu.js"></script>
-<script src="osara.js?v=2"></script>
+<script src="osara.js?v=3"></script>
 <script>
 (function () {
   var I = window.OSIMG, $ = function (i) { return document.getElementById(i); }, KEY = 'nk_osara2', at = +localStorage.getItem(KEY) || 0, ac, au = new Audio();
@@ -20,7 +20,7 @@
   function keep(n) { at = n; localStorage.setItem(KEY, n); }
   function beep(l) { if (!ac) return; var t = ac.currentTime; l.forEach(function (x) { var o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = x[0]; g.gain.setValueAtTime(.0001, t + x[1]); g.gain.linearRampToValueAtTime(.07, t + x[1] + .01); g.gain.exponentialRampToValueAtTime(.0001, t + x[1] + .16); o.connect(g); g.connect(ac.destination); o.start(t + x[1]); o.stop(t + x[1] + .18); }); }
   var SE = { tap: [[520, 0]], put: [[660, 0], [880, .06]], get: [[1047, 0], [1319, .1]], win: [[523, 0], [659, .1], [784, .2], [1047, .3]] };
-  var o = { box: $('b'), dir: '', v: '?v=2', koe: window.OSKOE, au: au, img: I, sound: function (n) { beep(SE[n]); }, onAt: keep };
+  var o = { box: $('b'), dir: '', v: '?v=3', koe: window.OSKOE, au: au, img: I, sound: function (n) { beep(SE[n]); }, onAt: keep };
   $('g').onclick = async function () { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {} Osara.unlock(au); if (at > 1) keep(0); $('s').style.display = 'none'; try { await Osara.load(o); } catch (e) { return show(); } o.at = at; window.__r = await Osara.play(o); show(); };
   $('r').onclick = function () { keep(0); show(); }; show();
 })();

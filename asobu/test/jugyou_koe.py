@@ -27,22 +27,41 @@ if T == 'ido':   # 2けた・3けたの数は、1つの言葉として読む
     N = {"ヒャク'/ゴジュウ'/イチ'": "ヒャクゴジュウイチ'", "ヒャク'/ナ'ナジュウ/イチ'": "ヒャクナナジュウイチ'", "サ'ンビャ_ク/ハチジュウ'/ヨ'ン": "サ'ンビャ_ク/ハチジュウヨ'ン", "サ'ンビャク/ロクジュウ'/ヨ'ン": "サ'ンビャ_ク/ロクジュウヨ'ン", "ハチジュウ'/ニ'": "ハチジュウニ'", "キュ'ウジュウ/ニ'": "キュウジュウニ'", "ゴジュウ'/ナ'ナ": "ゴジュウナ'ナ", "キュ'ウジュウ/ロク'": "キュウジュウロク'", "ナ'ナジュウ/サン'": "ナナジュウサン'", "サ'ンジュウ/ロク'": "サンジュウロク'", "ニ'ジュウ/イチ'": "ニジュウイチ'", "ニ'ジュウ/ヨ'ン": "ニジュウヨ'ン", "ニ'ジュウ/ハチ'": "ニジュウハチ'", "ジュウ'/ゴ'": "ジュ'ウゴ", "ジュウ'/ニ'": "ジュウニ'"}
     FIX = [(re.escape(a), b) for a, b in N.items()] + [("アヤメガ'", "ア'ヤメガ"), ("アカイマ'_スワ", "アカ'イ/マス'ワ"), ("カ'ク/ン'ダネ", "カ'クンダネ"), ("タス'/ノオ'", "タスノ'オ")] + FIX
 if T == 'osa': FIX = [(r"ゴマ'/イニ'", "ゴマイニ'"), (r"_ヒト'ツ/ブ'ンノ", "ヒトツブンノ'"), (r"イ_クツ'ブンノ", "イ_クツブンノ'"), (r"オ'/?サ'?ラ([^']*?)'?(?=[/、]|$)", r"オサラ\1'"), (r"_ヒト'/?サ'?ラ(ニ|ノ)'?", r"_ヒト'サラ\1"), (r"ヒトワ'/コ'ニ", "ヒト'ハコニ"), (r"ナ'ン/コアリ", "ナ'ンコ/アリ"), (r"ニ'/ジュ'ッ/?コ'?", "ニジュ'ッコ"), (r"ア'ッテ/イルヨ'", "アッテ'/イルヨ'"), (r"ヨンコズツガ'?/?ニ'?/?マ'イデ", "ヨンコズツガ'/ニマ'イデ"), (r"ガ/?ニ'?/?マ'イデ", "ガ/ニマ'イデ"), (r"ベツ'/ノカ'ズデ", "ベツノ'/カ'ズデ"), (r"[/、]*(ニ|サン|ヨン|ゴ|ロク)'?/?カケ'?ル/?(ニ|サン|ヨ/?ン|ゴ)'?/?(デ|ダネ)'?", lambda m: '、' + {'サン': "サ'ン", 'ヨン': "ヨ'ン"}.get(m.group(1), m.group(1) + "'") + "/カケ'ル/" + {'ニ': "ニ'", 'サン': "サ'ン", 'ゴ': "ゴ'"}.get(m.group(2), "ヨ'ン") + m.group(3)), (r"ゴマ'/イデ'", "ゴマ'イデ"), (r"サンマイ'", "サ'ンマイ"), (r"ハ'ッ/コ'", "ハ'ッコ")] + FIX   # いちごを くばる授業
-FIX = [(r"ダイマオオ'ゼロ", "ダイマ'オオ/ゼ'ロ")] + FIX
+FIX = [(r"ニ'/マ'イ", "ニ'マイ"), (r"ダイマオオ'ゼロ", "ダイマ'オオ/ゼ'ロ")] + FIX
 out = J + ('/koe_%s.json' % T if T else '/koe.json')
 os.makedirs(J + '/koe/' + T, exist_ok=True)
 mouth = json.load(open(out)) if os.path.exists(out) else {}
 say = json.load(open(J + '/%s.json' % (T or 'kuri')))['say']
 assert len({x[0] for x in say}) == len(say), '同じ番号の文が2つある'   # 後の文が前の授業の声を上書きするため
 MAOU = json.load(open(J + '/%s.json' % (T or 'kuri'))).get('maou', ['', ''])[1]   # 大魔王の名前の読み（文の {maou}）
+def haku(x): return len(re.sub(r"[ァィゥェォャュョ_'/？|]", '', x))
+def tsunagu(k):
+    # 1文字＋「は・を・が・の・だね」は 1つの言葉に（「く、は」→「くは」）。1文字ずつ読む所（く、つ。）の間は残す。長い文だけ、24拍より長く続く前で短く休む
+    k = re.sub(r"(^|[/、])(_?[ア-ン])'?、(ワ|オ|ガ|ノ|ダネ|ダヨ|カラ)'?(?=[/、]|$)", r"\1\2'\3", k)
+    k = re.sub(r'[/、]*、[/、]*', '、', k).strip('、')
+    l, o, m = k.split('、'), '', 0
+    for i, x in enumerate(l):
+        if i:
+            rest = haku('/'.join(l[i:])); one = haku(l[i - 1]) == 1 or haku(x) == 1
+            if one or (m + haku(x) > 24 and m > 7 and rest > 4): o += '|'; m = 0
+            else: o += '/'
+        o += x; m += haku(x)
+    return o
 for no, text, yomi, *who in say:
     ID = KOE[who[0]] if who else 16
     yomi = yomi.replace('{maou}', MAOU)
     if only and no not in only: continue
-    kana = syn.create_audio_query(yomi, ID).kana
-    for a, b in FIX: kana = re.sub(a, b, kana)
-    q = syn.create_audio_query_from_kana(kana, ID)
+    # 1文ずつ読みを作り、文の中の「、」の間は なくす（本人 2026-12-30「見本の音声がとびとびになっています」。読みちがいを防ぐために入れた「、」の数だけ 0.2〜0.3秒の間が空いていた）
+    bun = []
+    for y in re.findall(r'[^。？！]+[？]?', yomi):
+        kana = syn.create_audio_query(y, ID).kana
+        for a, b in FIX: kana = re.sub(a, b, kana)
+        bun.append(tsunagu(kana))
+    kana = '、'.join(bun).replace('|', '、'); hard = set(); n = 0
+    for x in bun[:-1]: n += x.count('|') + 1; hard.add(n)
+    q = syn.create_audio_query_from_kana(kana, ID); n = 0
     for p in q.accent_phrases:
-        if p.pause_mora: p.pause_mora['vowel_length'] = 0.26
+        if p.pause_mora: n += 1; p.pause_mora['vowel_length'] = 0.3 if n in hard else 0.14
     q.speed_scale, q.intonation_scale = HAYA[who[0]] if who else (1.0, 1.05); q.volume_scale = 1.35; q.pre_phoneme_length = 0.05; q.post_phoneme_length = 0.12
     wav = syn.synthesis(q, ID); w = wave.open(io.BytesIO(wav)); a = array.array('h', w.readframes(w.getnframes())); n = w.getframerate() // 10
     lv = [max(map(abs, a[i:i + n])) for i in range(0, len(a), n)]; top = max(lv)
@@ -58,7 +77,7 @@ for no, text, yomi, *who in say:
                 t += (m['consonant_length'] if isinstance(m, dict) else m.consonant_length) or 0; upto(t, 'n' if (m['consonant'] if isinstance(m, dict) else m.consonant) in ('m', 'my', 'b', 'by', 'p', 'py') else seq[-1:])
                 v = (m['vowel'] if isinstance(m, dict) else m.vowel).lower(); t += m['vowel_length'] if isinstance(m, dict) else m.vowel_length; upto(t, {'a': 'a', 'i': 'i', 'e': 'i', 'u': 'o', 'o': 'o'}.get(v, 'n'))
         mouth[no]['m'] = seq + 'n'
-    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', '-', '-ac', '1', '-b:a', '48k', J + '/koe/' + (T + '/' if T else '') + no + '.mp3'], input=wav, check=True)
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', '-', '-ac', '1', '-b:a', '48k', '-write_xing', '0', '-id3v2_version', '0', J + '/koe/' + (T + '/' if T else '') + no + '.mp3'], input=wav, check=True)
     if not only or no in only: print(no, mouth[no]['s'], kana)
 for k in [k for k in mouth if k not in [x[0] for x in say]]: del mouth[k]
 json.dump(mouth, open(out, 'w'), separators=(',', ':'))
