@@ -113,6 +113,24 @@
     [v - 1, v + 1, v + 2, v + 3].forEach(function (k) { if (k > 0 && c.length < 3) c.push(String(k)); }); c.splice(Math.floor(r() * 4), 0, String(v)); return { k: x.k, like: 1, q: a + m[2] + m[3] + m[4] + b + m[6], a: String(v), c: c, see: { t: 'how', lines: [a + ' ' + m[3] + ' ' + b + ' ＝ ' + v] } };
   }
 
+  // 元の計算の一部だけの、小さい問題（遊ぶ前のやり直しの2回目。本人 2026-12-30）：66×17 → 66×7、467×9 → 67×9、47＋38 → 7＋8、72−38 → 12−8。分けられない式（わり算・九九・11の倍数の一部など）は null
+  // bu＝一部だけの印。合っても、元の問題は「できた」に数えない（core.js の packDone・kiroku.js）
+  function part(x, p) {
+    var m = String(x && x.q).match(/^(\d+)(\s*)([＋−×])(\s*)(\d+)(\s*(?:は？|＝\s*[□？]))$/), a, b, op, n, v, c = [], w, F; if (!m) return null; a = +m[1]; b = +m[5]; op = m[3];
+    var top = function (n) { return Math.pow(10, String(n).length - 1); }, ds = function (n) { return String(n).split('').reverse().map(Number).filter(function (d) { return d > 1; })[0]; };
+    if (op === '×') {
+      if (a > 9 && b > 9) { if (ds(b)) b = ds(b); else if (ds(a)) a = ds(a); else return null; }   // 2けたどうし：片方を、一の位（0か1なら次の位）だけにする
+      else if (a > 9) a = a % top(a) > 1 ? a % top(a) : Math.floor(a / top(a)); else if (b > 9) b = b % top(b) > 1 ? b % top(b) : Math.floor(b / top(b)); else return null;
+      if (a < 2 || b < 2) return null; v = a * b; w = [v + b, v - b, v + a, v + 10, v - 10];
+    } else {
+      n = top(Math.max(a, b)); if (n < 10) return null; a %= n; b %= n; if (op === '−' && a < b) a += n; if (a < 1 || b < 1 || a === b && op === '−' || a === +m[1] && b === +m[5]) return null;   // 上の位を取る。引けない時は、借りてきた形（12−8）
+      v = op === '＋' ? a + b : a - b; w = [v + 1, v - 1, v + 10, v - 10, v + 2];
+    }
+    F = p && p.fam ? fams(p) : []; if (F.indexOf(kumi(a, op, b)) >= 0) return null;   // 学校の宿題に出た組は使わない
+    w.forEach(function (k) { k = String(k); if (+k > 0 && c.length < 3 && k !== String(v) && c.indexOf(k) < 0) c.push(k); }); c.splice(v % 4, 0, String(v));
+    return { k: x.k, like: 1, bu: 1, q: a + m[2] + op + m[4] + b + m[6], a: String(v), c: c, see: { t: 'how', lines: [a + ' ' + op + ' ' + b + ' ＝ ' + v] } };
+  }
+
   function db(mode, f) {
     return new Promise(function (ok, ng) {
       var q = indexedDB.open(DB, 1); q.onupgradeneeded = function () { q.result.createObjectStore('p'); }; q.onerror = function () { ng(q.error); };
@@ -157,6 +175,6 @@
     return own().then(function (o) { if (o.packs.length) tell(); }).catch(function () {}).then(function () { return raw ? 0 : rd('main').then(function (t) { if (t && !raw && take(t)) tell(); }).catch(function () {}); }).then(function () { return fetch(URL, { cache: 'no-cache' }); })
       .then(function (r) { if (!r.ok) throw new Error('packs ' + r.status); return r.text(); }).then(function (t) { if (t !== raw && take(t)) { tell(); return wr('main', t); } }).catch(function () { at = 0; });
   }
-  var Pack = { out: function (id) { return OUT.indexOf(id) >= 0; }, load: load, clean: clean, why: why, make: make, like: like, hit: hit, fams: fams, kumi: kumi, easy: easy, hissan: hissan, hide: hide, all: function () { return L; }, chi: function () { return CH; }, set: function (j) { G = clean(j) || []; mix(); }, len: len, LONG: LONG, calc: calc, add: add, book: book, page: page, SORT: SORT, books: books, addBook: addBook, setBook: setBook, sync: sync, own: own, get: rd, put: wr, mod: function (k, f) { var out; return db('readwrite', function (s) { var q = s.get(k); q.onsuccess = function () { out = f(q.result); s.put(out, k); }; return q; }).then(function () { return out; }); }, del: function (k) { return db('readwrite', function (s) { return s.delete(k); }); } };
+  var Pack = { out: function (id) { return OUT.indexOf(id) >= 0; }, load: load, clean: clean, why: why, make: make, like: like, hit: hit, fams: fams, kumi: kumi, easy: easy, part: part, hissan: hissan, hide: hide, all: function () { return L; }, chi: function () { return CH; }, set: function (j) { G = clean(j) || []; mix(); }, len: len, LONG: LONG, calc: calc, add: add, book: book, page: page, SORT: SORT, books: books, addBook: addBook, setBook: setBook, sync: sync, own: own, get: rd, put: wr, mod: function (k, f) { var out; return db('readwrite', function (s) { var q = s.get(k); q.onsuccess = function () { out = f(q.result); s.put(out, k); }; return q; }).then(function () { return out; }); }, del: function (k) { return db('readwrite', function (s) { return s.delete(k); }); } };
   if (typeof module !== 'undefined') module.exports = Pack; else root.Pack = Pack;
 })(this);
