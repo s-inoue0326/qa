@@ -54,22 +54,20 @@
     function far(l, last) { for (var n = Math.min(D.last, last.length), f; n > 0; n--) { f = l.filter(function (k) { return last.slice(-n).indexOf(k) < 0; }); if (f.length) return f; } return l; }
     // 出会う子を1体きめる。o = { c:章 0〜9, i:章の中の進み 0〜3, tile:マスの文字か場所の名前 }、r＝0〜1 の数を返す関数
     W.pick = function (s, o, r) {
-      var w = W.st(s), id = '', i, x = r(), y = r(), z = r();
+      var w = W.st(s), id = '', i, x = r(), y = r();
       for (i = 0; i < w.got.length && !id; i++) if (W.ready(w.got[i])) { id = w.got[i]; w.got.splice(i, 1); }
       if (!id) D.special.list.forEach(function (t) { if (!id && t.by === 'place' && t.v === o.tile && W.ready(t.id) && x < D.special.rate && w.last.indexOf(t.id) < 0) id = t.id; });
       if (!id && o.i > 0 && W.ready(rareOf(o.c)) && (++w.n >= D.rare.cap || y < D.rare.rate && w.last.indexOf(rareOf(o.c)) < 0)) { id = rareOf(o.c); w.n = 0; }
-      return W.note(s, id || usual(s, o, r, z));
+      return W.note(s, id || usual(s, o, r));
     };
     // ふつうの出会い（レア・特別な子は出ない）。宿題の戦いも これを使う
-    W.usual = function (s, o, r) { return W.note(s, usual(s, o, r, r())); };
-    function usual(s, o, r, z) {
+    W.usual = function (s, o, r) { return W.note(s, usual(s, o, r)); };
+    function usual(s, o, r) {
       var w = W.st(s), id = '', l = [], a;
       if (r() < W.tripRate(s, o.c, o.i)) { l = W.trip(s, o.c, o.i, r).filter(function (k) { return w.last.indexOf(k) < 0; }); if (l.length) id = draw(s, l, r); }
       if (!id) {
-        var b = (D.build[o.c + 1] || []).filter(function (k) { return W.ready(k) && (mon(k).tier !== 'l' || o.i > 2); }), q, n, nw; l = [];
-        if (z < D.share) l = b.filter(function (k) { return w.last.indexOf(k) < 0; });
-        if (!l.length) { a = W.locals(o.c, o.i); q = W.backs(o.c); n = q.length * D.back.w; l = r() * (a.length + n) < n ? q : a; }   // この章の子か、前の章の子か
-        l = far(l.length ? l : b, w.last); nw = l.filter(function (k) { return !seen(s, k); }); if (nw.length && r() < D.fresh) l = nw;   // まだ会っていない子が先
+        var q, n, nw; a = W.locals(o.c, o.i); q = W.backs(o.c); n = q.length * D.back.w; l = r() * (a.length + n) < n ? q : a;   // この章の子か、前の章の子か。建築系（D.build）は 敵としては出ない（C.sumu＝町の住人）
+        l = far(l, w.last); nw = l.filter(function (k) { return !seen(s, k); }); if (nw.length && r() < D.fresh) l = nw;   // まだ会っていない子が先
         id = draw(s, l, r);
       }
       return id;

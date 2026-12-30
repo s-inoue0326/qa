@@ -4,12 +4,17 @@ function ok(t, v) { if (!v) { ng++; console.log('NG', t); } }
 function sv(won, clear) { var s = C.newSave(5 + won); s.friend = 'p1'; s.friends = ['p1']; s.clear = clear; s.hero.won = won; s.hero.lv = won * 10 + 7; return s; }
 function all(s) { var o = []; A.nodes.forEach(function (n, j) { if (n.kind === 'battle') n.foes.forEach(function (_, i) { o.push(C.stand(s, j, i)); }); }); return o; }
 var isE = function (id) { return /^e/.test(id); }, first = A.nodes.reduce(function (a, n) { return a.concat(n.kind === 'battle' ? n.foes : []); }, []), c, old = [];
-ok('1章目は決まった順', JSON.stringify(all(sv(0, 3))) === JSON.stringify(first)); ok('1章目の建築系は1体 ' + first.filter(isE), first.filter(isE).length === 1);
+ok('1章目は決まった順', JSON.stringify(all(sv(0, 3))) === JSON.stringify(first)); ok('1章目に建築系は居ない ' + first.filter(isE), !first.some(isE)); ok('1章目の12体に 図鑑の子が4体・属性が7つ以上', first.length === 12 && new Set(first).size === 12 && first.filter(function (i) { return +i.slice(1) >= 199; }).length === 4 && new Set(first.map(function (i) { return C.mon(i).type; })).size >= 7);
 for (c = 1; c < 10; c++) { var l = all(sv(c, 8)); ok('章' + (c + 1) + ' 12か所ちがう子 ' + l, l.length === 12 && new Set(l).size === 12); ok('絵がある', l.every(W.ready)); ok('建築系は立たない', !l.some(isE)); ok('前の章と入れかわる', l.filter(function (x) { return old.indexOf(x) >= 0; }).length < 3); ok('同じ章では変わらない', JSON.stringify(all(sv(c, 8))) === JSON.stringify(l)); old = l; }
 // 前の版で連戦を始めた記録：地図の相手＝書きとめた並び（ui.js の battle は s.run[n].foes で戦う）
 [[0, ['k152', 'k013', 'e01']], [2, ['k109', 'e18', 'k001']], [4, ['k011', 'k096', 'e02']], [6, ['k137', 'k011', 'e25']]].forEach(function (z) { [0, 1, 2].forEach(function (i) { var q = sv(0, z[0]); q.run[z[0]] = { i: i, foes: z[1].slice() }; ok('途中の記録 ' + z[0] + '-' + i, z[1].every(function (id, j) { return C.stand(q, z[0], j) === id; })); q.clear = z[0] + 1; ok('終わった後', C.stand(q, z[0], 2) === A.nodes[z[0]].foes[2]); }); });
 // 家を建てる練習（3番目）までに、材料と相手がそろう
 var s = sv(0, 0); [0, 2].forEach(function (n) { A.nodes[n].foes.forEach(function (id) { var B = C.startBattle(s, n, id); B.ask = B.turn + 1; B.over = 'win'; C.win(s, n, id, false, B); }); C.clearNode(s, n); s.clear = n + 2; }); ok('家を建てられる', C.homeList(s).some(function (m) { return C.canBuild(s, m.id); }));
-// ふつうの出会いの割合
-for (c = 0; c < 10; c++) { var q = sv(c, 8), r = G.rng(c + 9), e = 0; for (var i = 0; i < 3000; i++) if (isE(W.pick(q, { c: c, i: 3, tile: ',' }, r))) e++; ok('章' + (c + 1) + ' 建築系 ' + e / 30 + '%', e > 30 && e < 240); }
+// 戦う相手に 建築系が1体も出ない（歩いている時・宿題の戦い・洞窟・地図の上に見える敵）
+var N = 0, E = 0, Z = 0; function cnt(id) { N++; if (isE(id)) E++; if (/^k(199|2\d\d)$/.test(id)) Z++; }
+for (c = 0; c < 10; c++) { var q = sv(c, 8), r = G.rng(c + 9), i, j; for (j = 0; j < 4; j++) for (i = 0; i < 1000; i++) { cnt(W.pick(q, { c: c, i: j, tile: ',' }, r)); if (!(i % 5)) cnt(C.huntFoe(q, r)); if (!(i % 50)) { C.caveFoes(q, r).forEach(cnt); q.sotoN = i; C.sotoFoes(q, ',').forEach(cnt); } } }
+console.log('くじ ' + N + '回：建築系 ' + E + '・図鑑の子 ' + Math.round(Z / N * 100) + '%'); ok('建築系が出た', E === 0);
+// 町の住人（建築系）は、1体ずつ 家をほしがる。建てると次の子。作りかけは変わらない
+s = sv(0, 3); ok('住人は1体', C.homeList(s).length === 1 && isE(C.homeList(s)[0].id)); s.bag.li = 99; ok('ブロックの足りる子が先', C.canBuild(s, 'e19')); s.half = { e11: { d: 'x', cells: [] } }; ok('作りかけの子のまま', C.sumu(s) === 'e11'); s.beaten.e25 = 1; ok('会った子が先', C.homeList(s).map(function (m) { return m.id; }).join() === 'e25'); delete s.beaten.e25;
+s.half = {}; ['e01', 'e11', 'e19'].forEach(function (id) { s.bag[C.mon(id).type] = 99; s.ieok = 99; ok('建つ ' + id, C.build(s, id, C.sample(C.homeNeed(id)))); }); ok('1章の住人は3体で終わり', !C.homeList(s).length && s.friends.length === 4);
 console.log(ng ? 'NG ' + ng : 'OK stand'); process.exit(ng ? 1 : 0);

@@ -819,8 +819,14 @@
     // 家を1けん建てるには、材料のほかに、問題の正解が homeAsk 問いる（ためた石だけで次々に建たないように）。はじめの1けんは いらない。あと何問かを返す
     C.homeLeft = function (s) { return Object.keys(s.homes).length ? Math.max(0, R.homeAsk - (s.ieok || 0)) : 0; };
     C.homeSize = function (s, id) { var n = C.homeNeed(id), g = s.small ? 0 : Math.max(1, Math.min(4, +C.gradeNow(s) || 1)); return n > R.plan.maxHome ? n : Math.min(R.plan.maxHome, n + R.plan.more[g]); };   // 家に積むブロックの数。学年が上がると多い（使う材料は homeNeed のまま）
-    C.homeList = function (s) { return R.monsters.filter(function (m) { return s.beaten[m.id] && !s.homes[m.id] && !C.isKid(m.id) && !m.solo; }); };   // たまごの子は 仲間として いっしょにいるので、家は作らない（家の場所の数も足りない）
-    C.canBuild = function (s, id) { return !s.homes[id] && !mon(id).solo && G.canBuild(R, s.bag, mon(id), s.beaten); };
+    // 町の住人（建築系）。戦う相手としては出ないので、家がほしい子が ほかに居ない時に、いまの章までの住人が1体ずつ 家をほしがる。作りかけ→ブロックが足りている子→住んでいる章の順
+    C.sumu = function (s) {
+      if (R.monsters.some(function (m) { return s.beaten[m.id] && !s.homes[m.id] && !C.isKid(m.id) && !m.solo; })) return null; var l = [], c = C.chap(s), i, b = R.wild.build;
+      for (i = 0; i <= c; i++) l = l.concat((b[i + 1] || []).filter(function (id) { return W.ready(id) && !s.homes[id]; }));
+      return l.filter(function (id) { return s.half && s.half[id]; })[0] || l.filter(function (id) { return (s.bag[mon(id).type] || 0) >= C.homeNeed(id); })[0] || l[0] || null;
+    };
+    C.homeList = function (s) { var u = C.sumu(s); return R.monsters.filter(function (m) { return (s.beaten[m.id] || m.id === u) && !s.homes[m.id] && !C.isKid(m.id) && !m.solo; }); };   // たまごの子は 仲間として いっしょにいるので、家は作らない（家の場所の数も足りない）
+    C.canBuild = function (s, id) { return !s.homes[id] && !mon(id).solo && (!!s.beaten[id] || C.sumu(s) === id) && (s.bag[mon(id).type] || 0) >= C.homeNeed(id); };
     C.build = function (s, id, cells) {
       if (!C.canBuild(s, id) || cells.length < C.homeNeed(id)) return false;
       s.bag[mon(id).type] -= C.homeNeed(id); if (Object.keys(s.homes).length) s.ieok = Math.max(0, (s.ieok || 0) - R.homeAsk); s.homes[id] = cells; if (s.friends.indexOf(id) < 0) s.friends.push(id); return true;
