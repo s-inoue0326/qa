@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>10の どうじょう（見本）</title>
+<meta name="claude:search" content="10から引く計算（10−8など）を、箱の中のブロックのどうぶつを手で外へ出す、見る、ふたをする、数だけ、の順に練習する子ども向けの遊び。132−58の一の位で止まった時の助けも試せる。">
+<link rel="icon" href="data:,">
+<style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#c98d52;font:700 18px/1.45 "Hiragino Maru Gothic ProN","Hiragino Sans","BIZ UDPGothic","Noto Sans JP",system-ui,sans-serif;touch-action:manipulation}#b{position:fixed;inset:0}</style>
+<script src="../js/yoru.js?v=164"></script>
+</head>
+<body>
+<div id="b"></div>
+<!-- おうちの人が見るための見本。ゲームの記録には入らない。#ju で道場、#ju4 で数だけから、#ta で 132−58 の助け -->
+<script src="ju.js?v=164"></script>
+<script>
+(function () {
+  var K = 'ju_mihon', D = {}, h = location.hash.slice(1), b = document.getElementById('b'); try { D = JSON.parse(localStorage.getItem(K)) || {}; } catch (e) {}
+  function save() { try { localStorage.setItem(K, JSON.stringify(D)); } catch (e) {} }
+  var me = window.DOJO_IN ? { idle: DOJO_IN['me_idle'], joy: DOJO_IN['me_joy'] } : { idle: '../img/boy/fudan_w0_idle.webp', joy: '../img/boy/fudan_w0_joy.webp' }, O = { box: b, me: me };
+  function go(x) { return Object.assign({}, O, x); }
+  (async function () {
+    for (;;) {
+      var v = h ? h.slice(0, 2) : await Ju.home(go({ kai: D.kai })), f = h === 'ju4' ? { lv: 4 } : D.at; h = '';
+      if (v === 'ta') window.__r = await Ju.tasuke(go({ a: 132, b: 58 }));
+      else if (v === 'ju') { var r = window.__r = await Ju.play(go({ at: f, save: function (x) { D.at = x; save(); } })), d = new Date().toDateString(); if (r.clear && D.d !== d) { D.d = d; D.kai = (D.kai || 0) + 1; } save(); }
+    }
+  })();
+})();
+</script>
+</body>
+</html>
