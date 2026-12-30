@@ -1,0 +1,88 @@
+// 紙の「なおす」で、まちがえた1問の下に出すヒント（授業の絵と言葉を、その問題の数字で）。画面の流れ・保存・点数には触らない
+// 本人の相談 2026-12-31：授業のさそいは断られる。→ 授業と呼ばず、直す時に ①1手だけ ②それでも合わなければ 約30秒の続き。AI は使わず、端末の中で すぐ作る
+// NaoshiHint.miru(q, a, k) … q＝問い、a＝正しい答え、k＝書いた答え。まちがいの形と、使う部品を返す（合う部品が無い時は null＝今までのヒントのまま）
+//   { t: 'hiku'｜'tasu'｜'kake', x, y, z: 答え, kata: まちがいの形, i: 見る位（0＝一の位）, say: 1行の文, jugyou: 同じまちがいが続いた時に出す授業 }
+//   kata：gyaku 小さい方から引いた／heru となりから借りた1を へらし忘れた／agaru となりへ送る1を たし忘れた／shirushi たす・ひくの取りちがえ／tashita かけ算の文で 2つの数を たした／hitotsu 1つ分 多い・少ない／kurai ある位の計算ちがい／kazoe そのほかのかけ算
+// NaoshiHint.itte(r) … ①の絵（HTML）。答えの数は書かない
+// NaoshiHint.tsugi(r) … ②の後に見せる、次の位の1手（見つけた数を書いた絵）。無ければ null
+// NaoshiHint.tsuzuki(r, 箱, o) … ②。たし算・ひき算は 位の部屋（kurai.js）を その位だけ、かけ算は 1つ分ずつ数える。終わったら true。o＝{ KY, tap, ok, ng, wait(ミリ秒) }
+(function (root) {
+  'use strict';
+  var IRO = ['#d9480f', '#1d8a3c', '#1f6fd0'], RED = '#d3203f', AO = '#1f6fd6', NA = ['1', '10', '100'];
+  function han(t) { return String(t == null ? '' : t).normalize('NFKC').replace(/《[^》]*》/g, '').replace(/[−–‐ー]/g, '-').replace(/[✕xX*]/g, '×').replace(/(\d),(?=\d{3})/g, '$1'); }
+  function kazu(t) { var l = han(t).match(/\d+/g); return l ? +l[l.length - 1] : null; }   // 「4×3＝7こ」のような式つきは、最後の数
+  function d(n, i) { return Math.floor(n / Math.pow(10, i)) % 10; }
+  // 借りる位の表。kari[i]＝i の位が となりから借りる、kashi[i]＝i の位が1つ貸している
+  function hyou(x, y) { var K = [], S = [0], i, L = String(x).length; for (i = 0; i < L; i++) { K[i] = d(x, i) - S[i] < d(y, i); S[i + 1] = K[i] ? 1 : 0; } return { kari: K, kashi: S }; }
+  function okuri(x, y) { var U = [], C = [0], i, L = String(x + y).length; for (i = 0; i < L; i++) { U[i] = d(x, i) + d(y, i) + C[i] > 9; C[i + 1] = U[i] ? 1 : 0; } return { okuru: U, kita: C }; }
+  function keta(f, L) { var n = 0; for (var i = 0; i < L; i++) n += f(i) * Math.pow(10, i); return n; }
+  function chigau(v, z, L) { for (var i = 0; i < L; i++) if (d(v, i) !== d(z, i)) return i; return L - 1; }
+  function shiki(q) { var t = han(q).replace(/\s/g, ''), m = /^\D{0,8}(\d{1,3})([-+])(\d{1,3})(?:は|=|の答えは)?[□?]?$/.exec(t); return m ? { x: +m[1], o: m[2], y: +m[3] } : null; }
+  // かけ算の文：「1さらに 4こ … 3さら」「4こずつ … 3さら」だけ。1つ分が どちらか はっきり決まらない文は null
+  function bun(q, z) {
+    var t = han(q).replace(/\s/g, ''), n, m, one, l = (t.match(/\d+/g) || []).map(Number); m = /(\d+)(こ|個|ひき|匹|まい|枚|ほん|本|にん|人|さつ|冊|円)ずつ/.exec(t); n = /1(さら|皿|はこ|箱|ふくろ|袋|つ|まい|枚|だい|台|れつ|列)(?:の\D{1,8})?に[^\d。]{0,12}(\d+)(こ|個|ひき|匹|まい|枚|ほん|本|にん|人|さつ|冊)/.exec(t);
+    one = m ? +m[1] : n ? +n[2] : 0; if (!one) return null; if (l[0] === 1 && l.length === 3) l.shift(); if (l.length !== 2) return null; l.splice(l.indexOf(one), 1); return one > 0 && one < 10 && l[0] > 1 && l[0] < 10 && one * l[0] === z ? { x: one, y: l[0], tani: (m ? m[2] : n[3]), ire: (new RegExp(l[0] + '(さら|皿|はこ|箱|ふくろ|袋|つ|まい|枚|だい|台|れつ|列)').exec(t) || [])[1] || 'つ' } : null;
+  }
+  function miru(q, a, k) {
+    var s = shiki(q), z = kazu(a), v = kazu(k), r, H, L, i; if (z == null || v == null || v === z) return null;
+    if (s && s.o === '-' && s.x > 10 && s.x < 1000 && s.x - s.y === z && z >= 0) {
+      H = hyou(s.x, s.y); L = String(s.x).length; r = { t: 'hiku', x: s.x, y: s.y, z: z, H: H, jugyou: s.x > 99 ? H.kari[0] ? 'hiku3-2' : 'hiku3-1' : 'kuri' }; var aru = H.kari.indexOf(true);
+      if (v === s.x + s.y) { r.kata = 'shirushi'; r.i = 0; r.say = 'この しるしは「ひく」。へらして みよう。'; }
+      else if (aru >= 0 && d(v, aru) !== d(z, aru) && v === keta(function (j) { return Math.abs(d(s.x, j) - d(s.y, j)); }, L)) { r.kata = 'gyaku'; r.i = aru; var ue = d(s.x, aru) - H.kashi[aru]; r.say = ue + 'から ' + d(s.y, aru) + 'は ひけない。となりから 10 かりよう。'; if (d(s.x, aru + 1) - H.kashi[aru + 1] < 1 && aru + 2 < L) { r.zero = 1; r.say = 'となりは 0。もう 1つ となりから かりよう。'; } }
+      else if (aru >= 0 && keta(function (j) { return (d(s.x, j) - d(s.y, j) + 10) % 10; }, L) % 1000 === v || H.kashi.some(function (b, j) { return b && j < L && v - z === Math.pow(10, j); })) { r.kata = 'heru'; r.i = H.kashi.map(function (b, j) { return b && j < L && d(v, j) !== d(z, j); }).indexOf(true); if (r.i < 0) r.i = aru + 1; r.say = d(s.x, r.i) + 'は、1つ かしたよ。いま いくつ？'; if (!d(s.x, r.i)) { r.kata = 'kurai'; } }
+      else r.kata = 'kurai';
+      if (r.kata === 'kurai') { r.i = chigau(v, z, L); r.say = H.kari[r.i] ? NA[r.i] + 'の くらいを もう 1かい。まず 10から ひこう。' : NA[r.i] + 'の くらいを もう 1かい ひいて みよう。'; }
+      return r;
+    }
+    if (s && s.o === '+' && s.x + s.y === z && Math.max(s.x, s.y) > 10 && z < 1000) {
+      H = okuri(s.x, s.y); L = String(z).length; r = { t: 'tasu', x: s.x, y: s.y, z: z, H: H, jugyou: '' }; i = H.okuru.indexOf(true);
+      if (v === Math.abs(s.x - s.y)) { r.kata = 'shirushi'; r.i = 0; r.say = 'この しるしは「たす」。あわせて みよう。'; }
+      else if (i >= 0 && H.kita.some(function (b, j) { return b && z - v === Math.pow(10, j); })) { r.kata = 'agaru'; r.i = chigau(v, z, L) - 1; if (r.i < 0) r.i = i; r.say = '10こ できたら、となりへ 1つ おくろう。'; }
+      else { r.kata = 'kurai'; r.i = chigau(v, z, L); r.say = NA[r.i] + 'の くらいを もう 1かい たして みよう。'; }
+      return r;
+    }
+    if (r = bun(q, z)) {
+      r.t = 'kake'; r.z = z; r.i = 0; r.jugyou = 'osara'; r.kata = v === r.x + r.y ? 'tashita' : Math.abs(v - z) === r.x ? 'hitotsu' : 'kazoe';
+      r.say = '1' + r.ire + 'に ' + r.x + r.tani + '。それが ' + r.y + r.ire + '。ぜんぶ 数えよう。'; return r;
+    }
+    return null;
+  }
+  // ---- 絵 ----
+  function T(x, y, z, t, c) { return '<text x="' + x + '" y="' + y + '" font-size="' + z + '" text-anchor="middle" fill="' + (c || '#2b2340') + '">' + t + '</text>'; }
+  function ya(x0, y0, x1, y1, cx, cy, c) { var a = Math.atan2(y1 - cy, x1 - cx), P = function (k, t) { return (x1 - 15 * k * Math.cos(a) - t * Math.sin(a)).toFixed(1) + ' ' + (y1 - 15 * k * Math.sin(a) + t * Math.cos(a)).toFixed(1); }; return '<path d="M' + x0 + ' ' + y0 + 'Q' + cx + ' ' + cy + ' ' + P(.8, 0) + '" fill="none" stroke="' + c + '" stroke-width="5"/><path d="M' + P(0, 0) + 'L' + P(1, 9.5) + 'L' + P(1, -9.5) + 'Z" fill="' + c + '" stroke="' + c + '" stroke-width="2" stroke-linejoin="round"/>'; }
+  function hikaru(x, y, w, h) { return '<rect class="now" x="' + (x - w / 2) + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="13" fill="#fff0a8" stroke="#ffb52e" stroke-width="5"/>'; }
+  function hissan(r) {
+    var L = String(Math.max(r.x, r.y, r.t === 'tasu' ? r.z : 0)).length, X = function (i) { return 110 + (L - 1 - i) * 100; }, W = 60 + L * 100, o = '', i = r.i, H = r.H, memo = r.kata === 'kurai' && r.t === 'hiku' && H.kari[i], W2 = W + (memo ? 170 : 0), f, j;
+    if (r.kata === 'shirushi') o += hikaru(38, 150, 58, 58);
+    if (r.kata === 'gyaku') o += hikaru(X(r.zero ? i + 2 : i + 1), 81, 66, 62) + '<g class="in">' + ya(X(r.zero ? i + 2 : i + 1) + 18, 72, X(r.zero ? i + 1 : i) - 30, 46, (X(i) + X(i + 1)) / 2 - (r.zero ? 100 : 0) - 6, 34, RED) + T(X(r.zero ? i + 1 : i), 58, 38, 10, RED) + '</g>';
+    if (r.kata === 'heru') o += '<rect class="now" x="' + (X(i) - 27) + '" y="24" width="54" height="46" rx="10" fill="#fff0a8" stroke="#ffb52e" stroke-width="5"/>' + T(X(i), 58, 32, '？', RED) + (i ? '<g opacity=".55">' + ya(X(i) + 34, 48, X(i - 1) - 30, 48, (X(i) + X(i - 1)) / 2, 26, RED) + T(X(i - 1), 58, 38, 10, RED) + '</g>' : '');
+    if (r.kata === 'agaru') o += '<g class="in">' + ya(X(i) - 16, 72, X(i + 1) + 26, 48, (X(i) + X(i + 1)) / 2, 30, RED) + '<rect class="now" x="' + (X(i + 1) - 23) + '" y="24" width="46" height="46" rx="10" fill="#fff0a8" stroke="#ffb52e" stroke-width="5"/>' + T(X(i + 1), 59, 34, 1, RED) + '</g>';
+    if (r.kata === 'kurai') { o += '<rect x="' + (X(i) - 44) + '" y="' + (memo ? 18 : 74) + '" width="88" height="' + (memo ? 216 : 160) + '" rx="14" fill="#fff4c2" stroke="#ffb800" stroke-width="5"/>'; if (memo) { f = d(r.x, i) - H.kashi[i]; if (f < 0) f = 9; o += T(X(i), 58, 38, 10, RED) + '<rect x="' + (W + 4) + '" y="36" width="154" height="' + (f ? 146 : 76) + '" rx="14" fill="#eaf3ff" stroke="' + AO + '" stroke-width="2.5"/>' + T(W + 81, 61, 21, 'まず', AO) + T(W + 81, 99, 37, '<tspan fill="' + RED + '">10</tspan> − ' + d(r.y, i)) + (f ? T(W + 81, 132, 21, 'のこりに', AO) + T(W + 81, 170, 37, '＋ ' + f, IRO[i]) : ''); } }
+    for (j = 0; j < L; j++) { if (j < String(r.x).length) o += T(X(j), 132, 56, d(r.x, j), IRO[j]); if (j < String(r.y).length) o += T(X(j), 200, 56, d(r.y, j)); }
+    if (r.kata === 'heru' || memo && H.kashi[i]) o += '<path d="M' + (X(i) - 24) + ' 136l48 -46" stroke="' + RED + '" stroke-width="6" stroke-linecap="round"/>';
+    if (r.kata === 'gyaku') o += ya(X(i) + 26, 186, X(i) + 28, 118, X(i) + 64, 152, AO);
+    return '<svg viewBox="0 0 ' + W2 + ' ' + (r.ans ? 300 : 236) + '" role="img">' + o + (r.ans ? r.ans.map(function (v, j) { return T(X(j), 280, 56, v, '#1d6b2f'); }).join('') : '') + T(38, 196, 46, r.t === 'hiku' ? '−' : '＋') + '<path d="M14 220H' + (W - 6) + '" stroke="#2b2340" stroke-width="5" stroke-linecap="round"/></svg>';
+  }
+  // かけ算：お皿を ぜんぶ出す。n＝数え終わった皿の数（0＝まだ）。下の数は「ここまで」。最後の皿は「？」＝自分で入れる
+  function osara(r, n) {
+    var o = '', s = 118, c = r.y > 5 ? Math.ceil(r.y / 2) : r.y, R = Math.ceil(r.y / c), W = c * (s + 14) + 14, h = s + 44, i, j, x, y, q = r.x > 6 ? 3 : r.x > 4 ? 3 : r.x > 1 ? 2 : 1, z = q === 3 ? 25 : 32;
+    for (i = 0; i < r.y; i++) {
+      x = 14 + (i % c) * (s + 14); y = 8 + Math.floor(i / c) * h; var on = n && i === n - 1; o += '<g' + (on ? ' class="in"' : '') + '><ellipse cx="' + (x + s / 2) + '" cy="' + (y + s / 2 + 5) + '" rx="' + s / 2 + '" ry="' + (s / 2 - 5) + '" fill="#b9c3cc"/><ellipse cx="' + (x + s / 2) + '" cy="' + (y + s / 2) + '" rx="' + s / 2 + '" ry="' + (s / 2 - 5) + '" fill="#fff" stroke="' + (on ? '#ff8a1f' : '#9aa6b0') + '" stroke-width="' + (on ? 7 : 3) + '"/>';
+      for (j = 0; j < r.x; j++) { var rows = Math.ceil(r.x / q), row = Math.floor(j / q), inr = Math.min(q, r.x - row * q), px = x + s / 2 + (j % q - (inr - 1) / 2) * z, py = y + s / 2 + (row - (rows - 1) / 2) * z; o += '<circle cx="' + px + '" cy="' + py + '" r="' + (z / 2 - 2) + '" fill="url(#nhr)" stroke="#8f1d1d" stroke-width="2"/>'; }
+      if (n && i < n) o += T(x + s / 2, y + s + 30, 34, i === r.y - 1 ? '？' : r.x * (i + 1), '#c2410c'); o += '</g>';
+    }
+    return '<svg viewBox="0 0 ' + W + ' ' + (R * h + (n ? 0 : -28)) + '" role="img"><defs><radialGradient id="nhr" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#ffc0b0"/><stop offset=".45" stop-color="#ee4b3a"/><stop offset="1" stop-color="#b71c1c"/></radialGradient></defs>' + o + '</svg>';
+  }
+  // ②で その位の数が分かった後の絵：見つけた数を書き、次の位の1手へ進める（続きが無ければ null）
+  function tsugi(r) {
+    if (r.t !== 'hiku' || r.kata === 'shirushi' && r.H.kari[0] === undefined) return null; var i = r.kata === 'shirushi' ? 0 : r.i, L = String(r.z).length, l = [], n; for (n = 0; n <= i; n++) l.push(d(r.z, n)); if (i + 1 >= L) return null;
+    n = { t: 'hiku', x: r.x, y: r.y, z: r.z, H: r.H, jugyou: r.jugyou, i: i + 1, ans: l }; n.kata = r.H.kashi[i + 1] && d(r.x, i + 1) ? 'heru' : 'kurai'; n.say = NA[i] + 'の くらいは ' + l[i] + '。' + (n.kata === 'heru' ? d(r.x, i + 1) + 'は、1つ かしたよ。いま いくつ？' : 'つぎは ' + NA[i + 1] + 'の くらい。'); return n;
+  }
+  function itte(r) { return r.t === 'kake' ? osara(r, 0) : hissan(r); }
+  async function tsuzuki(r, box, o) {
+    if (r.t !== 'kake') { var K = root.Kurai; if (!K || !K.plan(r.x, r.t === 'hiku' ? '-' : '+', r.y)) return false; return (await K.open({ a: r.x, o: r.t === 'hiku' ? '-' : '+', b: r.y, only: r.kata === 'agaru' ? r.i : r.kata === 'shirushi' ? 0 : r.i, KY: o.KY, owari: 'もどる', tap: o.tap, ok: o.ok, ng: o.ng })).done; }
+    for (var i = 1; i <= r.y; i++) { box.innerHTML = osara(r, i); o.tap(); await o.wait(i === r.y ? 500 : 1300); if (!box.isConnected) return false; } return true;
+  }
+  var X = { miru: miru, itte: itte, tsugi: tsugi, tsuzuki: tsuzuki };
+  if (typeof module !== 'undefined' && module.exports) module.exports = X; else root.NaoshiHint = X;
+})(typeof window === 'undefined' ? globalThis : window);
