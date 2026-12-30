@@ -1420,7 +1420,7 @@
     var lv0 = s.hero.lv, l = C.jiWeak(s, KAN).slice(0, 3), a = ART.people.sensei, up = 0, me = show('<div class="top"><div class="me" style="font-size:22px">字の練習</div><button id="bk">やめる</button></div><div class="dojo" style="background-image:url(' + scenery() + ')"><img src="' + a.idle + '" alt=""><div class="plate dj"></div></div><div class="cmd"></div>'); on('#bk', function () { field(); }); Bgm.play('study');
     var o = function (x) { return Object.assign({ saw: sawJi, all: ALLK, T: T, play: Sound.play, unlock: Sound.unlock, tell: teller(), head: 'じの れんしゅう', aim: 'ゆっくりで いいよ' }, x); };
     for (var i = 0; i < l.length; i++) {
-      $('.dj').textContent = (i + 1) + 'つ目／' + l.length; var x = KAN[l[i].k], jo = l[i].f === 'order', r = await Write.ask(o({ x: x, first: true, again: true, saw: jo ? null : sawJi })); if (me !== scene) return;
+      $('.dj').textContent = (i + 1) + 'つ目／' + l.length; var x = KAN[l[i].k], jo = l[i].f === 'order', r = await Write.ask(o({ x: x, first: true, again: true, saw: jo ? function (k) { C.junSaw(s, k, today()); save(); } : sawJi })); if (me !== scene) return;
       note4('kanji', GameSave.id(), today(), x, r, false); if (jo) C.junRen(s, r, today()); else C.kanjiDone(s, r, today()); await save(); if (r.g !== 'miss' && !r.miss) up++; if (r.g === 'miss') continue;
       var w = C.wordFor(s, WORDS, KAN, x.k, today()); if (!w) continue; r = await Write.ask(o({ list: w.list, word: w.w })); if (me !== scene) return; logWord(r); C.kanjiWordDone(s, r, today()); await save();
     }

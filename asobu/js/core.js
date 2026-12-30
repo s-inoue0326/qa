@@ -708,7 +708,8 @@
       if (!p) return; if (r.order != null) { p.ot = (p.ot || 0) + 1; p.oo = (p.oo || 0) + (r.order ? 1 : 0); p.jz = Math.max(0, Math.min(3, (p.jz || 0) + (r.order ? -1 : 1))); if (!p.jz) delete p.jz; else if (!ren && p.jz > 1 && p.b < 3 && p.due > t + 1) p.due = t + 1; }
     }
     // 「字の練習」で、書き順だけが苦手な字を お手本を見て書いた。段・経験値・次に出す日は変えない（その日に もう一度書いても 段は上がらない）
-    C.junRen = function (s, r, day) { var p = (s.hero.kan || {})[r.k], t = dayNo(day); if (p) { p.no = t; junMark(p, r, t, true); } };
+    C.junRen = function (s, r, day) { C.junSaw(s, r.k, day); junMark((s.hero.kan || {})[r.k], r, dayNo(day), true); };
+    C.junSaw = function (s, k, day) { var p = (s.hero.kan || {})[k]; if (p) p.no = dayNo(day); };   // お手本を見せた時に呼ぶ（とちゅうで閉じても残る）
     // 1文字で安定した字か（思い出して書けて、形もくずれていない）。安定したら、次からは2〜3文字の言葉で書く。言葉の中でくずれたら z が上がり、1文字の練習に戻る
     C.jiOk = function (s, k) { var p = (s.hero.kan || {})[k]; return !!p && p.b >= 1 && !p.z; };
     C.jiZ = function (s, k) { var p = (s.hero.kan || {})[k]; return p && p.z || 0; };
