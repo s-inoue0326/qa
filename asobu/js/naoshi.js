@@ -65,6 +65,22 @@
     m = /^(\d+)([-+x])(\d+)$/.exec(x.k); if (m) return m[2] === '+' ? z(m[1] + ' ＋ ' + m[3] + ' ＝ ' + m[3] + ' ＋ □', +m[1]) : m[2] === '-' ? z(m[3] + ' ＋ □ ＝ ' + m[1], m[1] - m[3]) : +m[3] === 2 ? z(m[1] + ' × 2 ＝ ' + m[1] + ' ＋ □', +m[1]) : null;
     m = /^d?(\d+)[/÷](\d+)$/.exec(x.k); return m && m[1] % m[2] === 0 ? z(m[2] + ' × □ ＝ ' + m[1], m[1] / m[2]) : null;
   }
+  // 小さい問いに付ける絵（hintbox.js の PIC）。b＝小さい問い、x＝数だけの問題、h＝ヒント。問いの式から決め、作れない時は、もとの問題のヒントの絵
+  function fig(b, x, h) {
+    var q = String(b.q).replace(/《[^》]*》/g, ''), a = /^\d+$/.test(b.a) ? +b.a : null, t = q.replace(/□/g, a), m, l = [], re = /(\d+) ([＋−×]) (?=(\d+))/g, p, s = h && [h.show, h.show1].filter(function (v) { return v && v.t !== 'lines' && v.t !== 'yomu'; }) || [];
+    if (a !== null) {
+      if ((m = /^(\d+)を 10と いくつに/.exec(q))) return { t: 'frame', n: [10, +m[1] - 10] };
+      if ((m = /^(\d+)に いくつ たすと 10/.exec(q))) return { t: 'frame', n: [+m[1]] };
+      if ((m = /^(\d+)は、10と いくつを/.exec(q))) return { t: 'frame', n: [10, +m[1] - 10] };
+      if ((m = /(\d+)の1つ前の数/.exec(q)) && +m[1] < 21) return { t: 'frame', n: [Math.min(10, +m[1])].concat(+m[1] > 10 ? [+m[1] - 10] : []), cut: 1 };
+      if ((m = /(\d+)の次の数/.exec(q)) && +m[1] < 10) return { t: 'frame', n: [+m[1], 1] };
+      m = /^(\d+)[x×](\d+)$/.exec(x && x.k || ''); if (m && m[1] < 10 && m[2] < 10) return { t: 'rows', n: m[1] * m[2], w: +m[1] };
+      m = /^d?(\d+)[/÷](\d+)$/.exec(x && x.k || ''); if (m && m[1] < 82 && m[2] < 10) return { t: 'rows', n: +m[1], w: +m[2] };
+      while ((p = re.exec(t))) l.push(p); p = l[l.length - 1];
+      if (p) { var u = +p[1], v = +p[3]; if (p[2] === '＋' && u + v < 21) return { t: 'frame', n: u >= v || u + v <= 10 && q.indexOf('□ ＝ 10') >= 0 ? [u, v] : [u, v] }; if (p[2] === '−' && u < 21 && u > v) return { t: 'frame', n: [Math.min(10, u)].concat(u > 10 ? [u - 10] : []), cut: Math.min(v, 10) }; if (p[2] === '×' && u < 10 && v < 10 && u && v) return { t: 'rows', n: u * v, w: u }; }
+    }
+    return s[0] || null;
+  }
   // 言葉の答え：1文字だけ空欄にした形（「き□うしつ」）。数の答え・1文字の答えは ''。まん中に近い字をかくす
   // c＝選択肢。ほかの選択肢にも全部ある字はかくさない（かくしても手がかりにならないため）
   function moji(a, c) { var t = String(a).replace(/《[^》]*》/g, ''), l = Array.from(t); if (l.length < 2 || l.length > 9 || /[\d０-９a-zA-Z＋−×÷＝]/.test(t)) return ''; 
@@ -74,6 +90,6 @@
     var kj = /[一-龠々]/, p = i, q = i; if (kj.test(l[i])) { while (p > 0 && kj.test(l[p - 1])) p--; while (q < l.length - 1 && kj.test(l[q + 1])) q++; } if (q - p + 1 === l.length) p = q = i;
     for (; p <= q; p++) l[p] = '□'; t = l.join(''); var rb = typeof module !== 'undefined' ? require('./ruby.js') : root.Ruby, no = []; if (rb) rb.parse(t, no); return no.length ? '' : t;   // 残った字が読めない形になる物（太□・仙□市）は出さない
   }
-  var X = { make: make, blank: blank, moji: moji, no: no };
+  var X = { make: make, blank: blank, moji: moji, no: no, fig: fig };
   if (typeof module !== 'undefined') module.exports = X; else root.Naoshi = X;
 })(typeof window === 'undefined' ? globalThis : window);

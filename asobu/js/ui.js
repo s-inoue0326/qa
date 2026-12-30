@@ -1817,8 +1817,15 @@
       function hint(miss) {
         if (!hs) newHs('ask'); var ym = H.max, max = ym || (hs.x > 1 ? 3 : 2);
         var o2 = { x: x, h: H, lv: hs.lv, m: hs.m, done: hs.done, max: max, at: miss ? (ym || (H.zu && hs.x < 3 && hs.lv < 2 ? 2 : 3)) : Math.min(max, Math.max(H.zu && !H.show1 ? 2 : 1, hs.lv)), lost: miss && (o.lost || 'おしい！ いっしょに考えよう'), KY: KY, tap: function () { Sound.play('tap'); }, ok: function () { Sound.play('get'); }, ng: function () { Sound.play('guard'); }, say: H.zu ? kzKoe : null }; if (H.zu) mitaE();
-        hs.lv = Math.max(hs.lv, o2.at); seenHint(); T.speed(1); return HintBox.open(o2).then(function (v) { if (H.zu && Yomi.ok()) Yomi.stop(); hs.lv = v.lv; hs.m = v.m; hs.done = v.done || ym && !!miss; seenHint(); });
+        hs.lv = Math.max(hs.lv, o2.at); seenHint(); T.speed(1); 
+        var KR = kr1(); function hako() { o2.kurai = !!KR; return HintBox.open(o2).then(function (v) { return v.kurai ? kurai() : v; }); }
+        function kurai() { hs.lv = 3; return Kurai.open(Object.assign({}, KR, { KY: KY, tap: o2.tap, ok: o2.ok, ng: o2.ng, mae: !!H.show1 })).then(function (v) { hs.m += v.m; if (v.mae) { o2.at = 1; o2.lost = ''; o2.lv = 3; return hako(); } return { lv: 3, m: hs.m, done: hs.done || v.done }; }); }
+        return (KR && o2.at > 1 ? kurai() : hako()).then(function (v) { if (H.zu && Yomi.ok()) Yomi.stop(); hs.lv = v.lv; hs.m = v.m; hs.done = v.done || ym && !!miss; seenHint(); });
       }
+      // たし算・ひき算の 大きい絵（kurai.js）が使えるなら、その数。学校の宿題の式が そのまま出る物は使わない
+      function kr1() { var k = window.Kurai && H && H.zu && H.y && Kurai.of(H.y.k); return k && !(H.fam && Zu.deru([k.a + (k.o === '-' ? ' − ' : ' ＋ ') + k.b], H.fam, Pack.kumi)) ? k : null; }
+      // まちがえた後の小さい問い。たし算・ひき算は、まちがえた位だけを 大きい絵で。ほかは、問いに絵を付けて出す
+      async function toi1(an, v) { var k = kr1(), i = k && !an.fig ? Kurai.doko(k.a, k.o, k.b, v) : null; if (i === null) { if (!an.fig && !(KZ && an.kiku)) an.fig = Naoshi.fig(an, H.y || x, H); return fill(an); } var z = await Kurai.open(Object.assign({ only: i, KY: KY, tap: function () { Sound.play('tap'); }, ok: function () { Sound.play('get'); }, ng: function () { Sound.play('guard'); } }, k)); if (hs) hs.m += z.m; an.n = ''; }
       // かけ算の文章題（1けた）の、絵を指で動かすヒント（kakezu.js）。いつでも押せて、経験値・攻撃は減らさない。記録には h:1 を残し、「自分だけで できた」には数えない（別の日に また出る）
       function KZD() { return KZ.kiku === 'zenbu' ? 'ぜんぶの 数《かず》を 入《い》れよう。' : 'いま かぞえた 数《かず》を 入《い》れよう。'; }
       // まちがえたら一言を声でも言う。25秒さわらなければ、ヒントのボタンを目立たせて、声で1回だけ さそう（親に聞く前に、自分で気づけるように）
@@ -1890,7 +1897,7 @@
           if (o.probe) { delete r.hlog; o.done(r, o); Sound.play('guard'); cmd.innerHTML = '<div class="hd"><span class="grow">考え方を見てみよう</span></div>' + q0(x) + '<div class="qs">' + see(x.see) + '<div>答えは <b>' + KY(x.a) + '</b></div></div><div class="row c rt"><button class="go" data-n>次へ</button></div>'; on('[data-n]', function () { ok(r); }, cmd); return; }
           if (H) { if (!hs) newHs('miss'); hs.x++; }
           // 1回目のまちがい：途中を1つ空欄にした小さい問題をはさんで、もう一度 自分で（naoshi.js）。作れない問題は、見直す所の一言だけ
-          if (H && hs.x < 2) { keepMiss(); note = H.miss ? H.miss(v) : Hint.miss(lv, x, v); Sound.play('guard'); var an = r.help || H.max ? null : H.ask && H.ask(v) || Naoshi.blank(H.y || x, H, note); if (H.fam && an && Zu.deru([an], H.fam, Pack.kumi)) an = null; if (H.fam && Zu.deru([note], H.fam, Pack.kumi)) note = 'もう一度《いちど》、ゆっくり 計算《けいさん》してみよう。'; if (r.help) r.blank = 1; if (an) { note = an.m; await fill(an); if (!cmd.isConnected) return; r.blank = 1; note = mijika(an.n); } put(x.c); return; }
+          if (H && hs.x < 2) { keepMiss(); note = H.miss ? H.miss(v) : Hint.miss(lv, x, v); Sound.play('guard'); var an = r.help || H.max ? null : H.ask && H.ask(v) || Naoshi.blank(H.y || x, H, note); if (H.fam && an && Zu.deru([an], H.fam, Pack.kumi)) an = null; if (H.fam && Zu.deru([note], H.fam, Pack.kumi)) note = 'もう一度《いちど》、ゆっくり 計算《けいさん》してみよう。'; if (r.help) r.blank = 1; if (an) { note = an.m; await toi1(an, v); if (!cmd.isConnected) return; r.blank = 1; note = mijika(an.n); } put(x.c); return; }
           // かけ算の文章題：1回目は、何を数えるかの一言と絵のボタン。2回目は、絵を開いて いっしょに動かす（1問に1回だけ）
           if (KZ && !r.blank) { r.blank = 1; keepMiss(); note = Kakezu.miss(KZ, v); Sound.play('tap'); put(x.c); return; }
           if (KZ && !r.kzd && !r.kza) { r.kza = 1; keepMiss(); lock = 0; note = Kakezu.miss(KZ, v); await ezu(); if (r.kzd) note = KZD(); if (cmd.isConnected) put(x.c); return; }
@@ -1977,7 +1984,7 @@
       function zunashi() { if (!Zu.hoshii(x) || !x.k) return; var l = s.zun = (s.zun || []).filter(function (k) { return k !== x.k; }); l.push(x.k); if (l.length > 60) l.shift(); }
       function start() { if (o.test) OS.done(s); else OS.ask(s, x.k, x.q && QuizKyouka.plain(x.q)); if (s.live && !o.test && !o.probe) { s.live.q = JSON.parse(JSON.stringify({ sub: o.sub, step: lv, x: x })); save(); } kr = null; t1 = T.active; H = o.sub || o.test || o.boss ? null : Hint.make(lv, x); KZ = !H && !o.test && !o.boss && !o.noe && !o.probe && window.Kakezu ? Kakezu.of(x) : null; if (o.sub === 'pk' && !H && !KZ && !o.test && !o.boss && !o.noe && !o.probe) { H = Zu.of(x); if (!H) zunashi(); else { var pz = Pack.all().filter(function (p) { return p.fam && x.k.indexOf(p.id + ':') === 0; })[0]; H.fam = pz ? Pack.fams(pz) : null; if (pz && Zu.moreru(H, H.fam, Pack.kumi)) H = null; } if (!H) H = yomu1(); } clearTimeout(cmd.kzT); if (cmd.kzf) cmd.kzf = null; if (s.kzs && s.kzs.d === today() && s.kzs.k.indexOf(x.k) >= 0) r.ezu = 1; hs = H && o.keep && o.keep.hs || H && H.zu && kp && s.pend && s.pend.hlog && s.pend.hlog.k === x.k && Object.assign({}, s.pend.hlog) || null; how(); q1 = T.active;
         if (x.kz && x.kz.kiku === 'zenbu' && r.right && !o.test) return kzAsk(); if (!nf.help || !H || H.zu) return put(x.c); var an = Naoshi.blank(x, H);   // 続けてまちがえた子には、答える前に途中を1つうめる
-        r.help = 1; r.hint = Math.max(1, r.hint); note = H.look; if (!an) return put(x.c); fill(an).then(function () { if (!cmd.isConnected) return; note = an.n; q1 = T.active; put(x.c); }); }
+        r.help = 1; r.hint = Math.max(1, r.hint); note = H.look; if (!an) return put(x.c); toi1(an, '').then(function () { if (!cmd.isConnected) return; note = an.n; q1 = T.active; put(x.c); }); }
       function make() {
         back = o.sub || o.test || o.boss ? null : Hint.due(s); x = back && Quiz.similar(back.st, back.k, rnd); note = ''; if (x && nf.type && !Quiz.form(x)) x = null;
         if (x) { lv = r.step = back.st; note = 'さっきと同じ考え方で解ける問題だよ。'; } else { back = null; var m = C.maMake(s, lv, rnd, today(), !!(o.boss || o.test)); x = m.x; lv = r.step = m.step; for (var i = 0; nf.type && !Quiz.form(x) && i < 40; i++) x = Quiz.make(lv, rnd); } start();
