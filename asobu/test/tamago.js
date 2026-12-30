@@ -30,4 +30,9 @@ s=sv(13);s.hero.egg={all:9,wait:0,rev:0,day:'',id:'',n:0,dw:2};s.cq={n:7};C.upgr
 s=sv(14);C.eggAsk(s,{right:false,hasty:true},D1);C.eggAsk(s,{right:true,early:true},D1);ok('早いまちがいの次の まぐれは数えない',E(s).q===0);C.eggAsk(s,{right:true,early:true},D1);ok('その次の早い正解は数える',E(s).q===1);C.eggAsk(s,{right:false,hasty:true},D1);C.eggAsk(s,{right:true,early:true},D2);ok('次の日には持ちこさない',E(s).q===2);
 s=sv(15);C.eggAsk(s,OK,D1);E(s).q=50;E(s).wait=9;E(s).dn=3;C.eggAsk(s,OK,D2);ok('多くためた分は次の日に減らない',E(s).q===50);
 s=sv(16);s.pack={g:2,st:{}};s.ow={d:D1,k:'x',n:0,l:[]};var q0=function(){return E(s).q||0},pk=function(o){return Object.assign({sub:'pk',step:'t1',k:'t1:0',sec:9,right:false},o)};C.pend(s,pk({}),D1);C.settle(s);ok('まちがえて閉じただけでは0',q0()===0);C.subDone(s,pk({cnt:1}),D1);ok('開き直して解き終えると1',q0()===1);
+// Astra3 2回目の指摘：紙の問題は、どの入口でも「終わった時に1回」
+var P0=function(){s=sv(17);s.pack={g:2,st:{}};s.ow={d:D1,k:'x',n:0,l:[]}},cl=function(h){C.pend(s,pk({hasty:h}),D1);C.settle(s)};
+P0();cl();C.subDone(s,pk({same:1,cnt:1}),D1);ok('家の外（same）で続きを終えても1',q0()===1);C.subDone(s,pk({cnt:1}),D1);ok('終わった後の つづきは足さない',q0()===1);C.subDone(s,pk({same:1,right:true}),D1);ok('すぐの やり直しは足さない',q0()===1);
+P0();cl(true);C.subDone(s,pk({cnt:1}),D1);ok('早押しで閉じた続きは数えない',q0()===0);P0();C.pend(s,pk({hasty:true}),D1);C.subDone(s,pk({}),D1);ok('書きとめ中の早押しも引きつぐ',q0()===0);
+P0();C.subDone(s,pk({right:true}),D1);ok('紙の正解で1',q0()===1);C.subDone(s,pk({right:true,quit:true}),D1);ok('やめた時は0',q0()===1);cl();C.subDone(s,pk({right:true}),D2);ok('次の日に解いても1',q0()===2);
 console.log(n+'件中 NG '+ng);process.exit(ng?1:0);
