@@ -168,7 +168,7 @@
   function paint() {                             // いまの問題のマス
     if (!cur || cur.demo) return; var z = size(), p = cur.p, k = p && E.classList.contains('op') && z ? [cur.k, cur.st, z.w, z.h, z.tl, kata()].join() : 'no'; if (k === shape) return; shape = k; kt.textContent = ''; cur.G = null;
     if (k !== 'no' && cur.st < 2 && '＋−×'.indexOf(p.op) >= 0) { cur.G = cells(p, cur.st === 0); note(cur.G); if (!cur.st && !cur.M.l.length) here(true); }
-    if (Memo.dan) Memo.dan(cur.G && cur.G.two && cur.G.both ? cur.G.k : 0);
+    if (Memo.dan) Memo.dan(cur.G && cur.G.two && cur.G.both ? cur.G.k : 0); if (Memo.tasuke) Memo.tasuke(!!(root.Yajirushi && Yajirushi.now) && cur.M.k.indexOf(Yajirushi.now.k) >= 0);
     if (cur.M.l.length && Memo.tint) Memo.tint();
   }
   function stop() { if (!cur) return; if (cur.demo) endDemo(); else if (cur.ask) { cur.ask = false; run++; if (root.Yomi) Yomi.stop(); tell(''); } }
