@@ -91,23 +91,27 @@
     if (p === 'tama_ki' && !/^(?:レモン|バナナ|なし|梨|くり|栗|たこやき|たこ焼き|ピンポン玉)$/.test(n)) return null;   // 表に無い名前には、黄色い玉が返る
     if (!m) return [w, p]; return /^(tama|hako)_/.test(p) ? [w, p.replace(/_.*/, '_' + c)] : null;
   }
+  // 読む形は、下の決まった形だけ（迷う文に合わせて形を足さない。外れた文は帯のまま）：
+  //   1つ目＝（人は）（場所に）名前が・を 12こ　2つ目＝、名前が・を・も 5こ／あります。名前も 5こ／あります。（そのうち・弟に）5こ＝1つ目と同じ物
+  //   人の絵は、単位が「人」の時だけ。「みかんは、3こ」「チョコの箱が」「5こと」などは null
+  var DOKO = '(?:(?:はこ|箱|かご|ふくろ|袋|おさら|さら|お皿|皿|お?みせ|お?店|公園|こうえん|教室|きょうしつ|にわ|庭|バス|プール|テーブル|つくえ)(?:の中)?(?:に|には))?', HITO = '(?:[^、。\\d「」]{1,7}[はが]、?)', SITA = '(?:(?:あり|い|もってい|持ってい|のってい|かい|買い|ひろい|拾い|もらい|とり|取り|つみ|つくり|作り|おり|あつめ|集め)ま(?:す|した)|ある|いる)',
+    M1 = ['()', '(' + HITO + ')'].map(function (h) { return new RegExp('^' + h + DOKO + '([^、。\\d「」]{1,10})[がを]$'); }), M2 = ['()', '(' + HITO + ')'].map(function (h) { return new RegExp('^(?:、|' + SITA + '。)' + h + DOKO + '([^、。\\d「」]{1,10})[がをも]$'); }), M0 = new RegExp('^' + SITA + '。(?:そのうち、?|その中で、?|(' + '[^、。\\d「」]{1,7})に)?$'), H1 = new RegExp('^' + DOKO + '$');
+  function dare(v) { return !v || DARE.test(v.replace(/[はが]、?$/, '')); }
   function mono2(t, a, b) {
-    var l = [], re = /(\d+)([^\d、。]{0,3})/g, m, u, w, i, k, c, z; while ((m = re.exec(t))) { c = t.slice(0, m.index).split(/[。、\d]/).pop(); l.push([+m[1], c, m[2]]); } if (l.length !== 2 || !l.every(function (v) { return /^(?:こ|個|つ|本|ほん|ぽん|ぼん|まい|枚|人|さつ|冊)/.test(v[2]); }) || !(l[0][0] === a && l[1][0] === b || l[0][0] === b && l[1][0] === a)) return null;
-    for (i = 0; i < 2; i++) {
-      w = l[i][1]; u = l[i][2]; if (/より|と$/.test(w)) return null;
-      w = w.replace(/^(?:はこ|箱|かご|ふくろ|おさら|さら|お?みせ|店|木|公園|こうえん|教室|きょうしつ|にわ|庭)(?:の中)?(?:に|には|で)/, ''); k = /^(.+?)[がをはも]$/.exec(w); c = null;
-      if (k && !DARE.test(k[1])) { c = k[1]; if (!e1(c)) c = c.replace(/^(.{1,6}?)[はがも](?=.{2})/, function (v, n) { return DARE.test(n) ? '' : v; }); if (!e1(c)) c = c.replace(/^.*[でに](?=.)/, ''); c = e1(c); if (!c) return null; }
-      else if (/^人/.test(u)) c = ['人', 'hito']; else if (i) { if (/[を]/.test(w) || !k && w && !/(?:に|そのうち|その中で)$/.test(w)) return null; c = z; } if (!c) return null; if (!i) z = c; l[i].e = c;
-    }
-    if (l[0].e[0] !== l[1].e[0] && l[0].e[1] === l[1].e[1] && /^hito$/.test(l[0].e[1])) return null;   // 男の子と女の子が 同じ絵になる
-    if (/^人/.test(l[0][2]) !== /^人/.test(l[1][2])) return null; return [l[0], l[1]].map(function (v) { return { n: v[0], w: v.e[0], e: v.e[1] }; });
+    var m = /^(\D*)(\d+)(こ|個|つ|本|まい|枚|人|さつ|冊)(\D*?)(\d+)(こ|個|つ|本|まい|枚|人|さつ|冊)(\D*)$/.exec(t), x, y, p, q, hi, na; if (!m || m[3] !== m[6]) return null; if (!(+m[2] === a && +m[5] === b || +m[2] === b && +m[5] === a)) return null; hi = m[3] === '人';
+    na = function (M, v) { return M.map(function (r) { var g = r.exec(v), e = g && dare(g[1]) && e1(g[2]); return e && (e[1] === 'hito') === hi ? e : null; }).filter(Boolean)[0]; };
+    p = na(M1, m[1]); if (!p && hi && H1.test(m[1])) p = ['人', 'hito']; if (!p) return null;
+    x = m[4]; y = M0.exec(x); if (y) { if (y[1] && !dare(y[1])) return null; q = p; } else q = na(M2, x); if (!q) return null;
+    if (p[0] !== q[0] && p[1] === q[1]) return null;   // 男の子と女の子・なしと くり のように、ちがう物が 同じ絵になる
+    if (m[7].split(/[、。はがをにもでのと]/).some(function (w) { var e = w && e1(w.replace(/^(?:ほん|ぽん|ぼん)/, '')); return e && e[0] !== p[0] && e[0] !== q[0] && e[1] !== 'hito'; })) return null;   // 後ろに 別の物が出てくる
+    return [{ n: +m[2], w: p[0], e: p[1] }, { n: +m[5], w: q[0], e: q[1] }];
   }
   // 物の絵が分かる文章題の、①の絵を作り直す。少ない数（合わせて20まで）は 物を その数だけ、大きい数は 帯の頭に 物の絵と名前。ならべる順は、文に出てくる順
   function monoE(s, id, t, a, b) {
-    var l = mono2(t, a, b); if (!l) return s; var R = function (v, x) { return { n: v.n, w: v.w, e: v.e, x: x || 0, c: iro ? 0 : v.n === a ? 1 : 2 }; }, iro = /^(?:赤|あか|青|あお|黄色|きいろ|白|しろ|黒|くろ|茶色|みどり|緑|ピンク)(?:い|の)/.test(l[0].w + l[1].w) || /[、](?:赤|あか|青|あお|黄色|きいろ|白|しろ|黒|くろ|茶色|みどり|緑|ピンク)(?:い|の)/.test('、' + l[1].w), same = l[0].e === l[1].e && l[0].w === l[1].w;
+    var l = mono2(t, a, b); if (!l) return s; var R = function (v, x, j) { return { n: v.n, w: v.w, e: v.e, x: x || 0, c: iro ? 0 : j !== undefined ? j + 1 : v.n === a ? 1 : 2 }; }, iro = /^(?:赤|あか|青|あお|黄色|きいろ|白|しろ|黒|くろ|茶色|みどり|緑|ピンク)(?:い|の)/.test(l[0].w + l[1].w) || /[、](?:赤|あか|青|あお|黄色|きいろ|白|しろ|黒|くろ|茶色|みどり|緑|ピンク)(?:い|の)/.test('、' + l[1].w), same = l[0].e === l[1].e && l[0].w === l[1].w;
     if (id === 'chigai') { if (a < 11) return { t: 'mo', k: 'chigai', l: l.map(function (v) { return R(v); }) }; return Object.assign({}, s, { p: l.map(function (v) { return [v.n, String(v.n), v.e, v.w]; }) }); }
     if (id === 'nokori' && same && l[0].n === a) return a < 21 ? { t: 'mo', k: 'nokori', l: [R(l[0], b)] } : Object.assign({}, s, { e: [l[0].e] });
-    if (id === 'awase') return a + b < 21 ? { t: 'mo', k: 'awase', l: l.map(function (v) { return R(v); }) } : Object.assign({}, s, { e: l.map(function (v) { return v.e; }) });
+    if (id === 'awase') return Object.assign({ jun: [l[0].n, l[1].n] }, a + b < 21 ? { t: 'mo', k: 'awase', l: l.map(function (v, j) { return R(v, 0, j); }) } : { t: 'tape', all: s.all, p: l.map(function (v) { return [v.n, String(v.n)]; }), e: l.map(function (v) { return v.e; }) });   // 絵も数も色も、文に出た順（材料の式の順ではない）
     return s;
   }
 
@@ -150,7 +154,7 @@
     var y = d.y, M = function (v) { var n = nums(plain(v)); if (n[0] === z) return k.kura ? '数《かず》は 合《あ》っているよ。どちらなのかを、もう一度《いちど》 くらべよう。' : '数《かず》の ほかの 所《ところ》を、見直《みなお》そう。'; return chigau(n[0]) ? '何《なに》を 聞《き》かれているか、絵《え》を 見《み》て たしかめよう。' : Hint.miss(d.st, y, String(n[0])); };
     function chigau(n) { return ['+', '-', '*', '/'].some(function (v) { return v !== o && calc(v, Math.max(a, b), Math.min(a, b)) === n; }); }   // ちがう計算をした答え
     var F = { q: 'どの 式《しき》で 計算《けいさん》する？', a: S, c: [S].concat(ng), n: '' };
-    return { zu: k.id, look: s1.t === 'mo' ? (k.id === 'nokori' ? put(k.look, a, b) : k.kura ? s1.l[0].n + 'と ' + s1.l[1].n + 'を くらべるよ。ちがう 所《ところ》は どこかな？' : put(k.look, s1.l[0].n, s1.l[1].n)) : s1.t === 'tape2' ? put(k.look, s1.p[0][0], s1.p[1][0]) : put(k.look, a, b), show1: s1, show: d.show, say: iikae(d.say, k.id, b), steps: [F].concat(big, { q: S === end.replace(/ は？$/, '') ? S + ' は？' : end, a: x.a, c: x.c.slice(), n: '' }), y: y, iro: s1.t === 'mo' && !s1.l[0].c ? [] : o === '*' ? [a] : [a, b], miss: M, ask: function (v) { return chigau(nums(plain(v))[0]) ? { q: '「？」を 出《だ》す 式《しき》は、どちらかな？', a: S, c: [S].concat(ng), n: S, m: M(v), fig: s1 } : null; } };
+    return { zu: k.id, look: s1.t === 'mo' ? (k.id === 'nokori' ? put(k.look, a, b) : k.kura ? s1.l[0].n + 'と ' + s1.l[1].n + 'を くらべるよ。ちがう 所《ところ》は どこかな？' : put(k.look, s1.l[0].n, s1.l[1].n)) : s1.t === 'tape2' ? put(k.look, s1.p[0][0], s1.p[1][0]) : s1.jun ? put(k.look, s1.jun[0], s1.jun[1]) : put(k.look, a, b), show1: s1, show: d.show, say: iikae(d.say, k.id, b), steps: [F].concat(big, { q: S === end.replace(/ は？$/, '') ? S + ' は？' : end, a: x.a, c: x.c.slice(), n: '' }), y: y, iro: s1.t === 'mo' && !s1.l[0].c ? [] : o === '*' ? [a] : s1.jun || [a, b], miss: M, ask: function (v) { return chigau(nums(plain(v))[0]) ? { q: '「？」を 出《だ》す 式《しき》は、どちらかな？', a: S, c: [S].concat(ng), n: S, m: M(v), fig: s1 } : null; } };
   }
   // 文の全体が、下の形に ぴったり合う時だけ式を決める（単位がちがう文・聞く言葉が無い文のため。1か所でも外れたら null）
   // つなぐ：「ゼリーが 5こ、スプーンが 8本 あります。1こに 1本ずつ つけると、スプーンは なん本 あまる？」＝1つずつ線でつないで、つながらない物を光らせる
