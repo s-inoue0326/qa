@@ -297,12 +297,13 @@
     C.eggMark = function (B, r) { if (!B || r.quit) return; var e = B.eg = B.eg || { g: 0, f: 0, h: 0 }; if (!r.right) { if (r.hasty || r.small) e.h++; } else if (!r.eased && !r.hint) e[r.early ? 'f' : 'g']++; };
     C.eggSoon = function (s, day) { var D = R.egg.drop, e = s.hero.egg || {}; return e.dd === day && e.dn >= D.day || (e.wait || 0) >= D.hold || (e.wait || 0) >= R.egg.hold || C.T.eggLeft(s.hero, s.friends) <= 0 ? 0 : D.cap - Math.min(D.cap - 1, e.dw || 0); };   // あと何回 勝てば必ず落ちるか。今日はもう落ちない・まっている たまごが多い時は 0
     // 洞窟は敵1体が1問で倒れるので、体の数でなく 解いた問題の数でそろえる（本人 12-30）：egg.drop.cave 問（外の敵1体分）たまった後、次に敵を倒した時に1回。s.cq＝{ n:たまった問題, eg:eggMark }。洞窟を出ても、次の日も続きから
-    C.caveMark = function (s, r, B) { if (r.quit) return; [s.cq = s.cq || { n: 0 }].concat(B ? [B.pq = B.pq || { n: 0 }] : []).forEach(function (q) { C.eggMark(q, r); if (r.right || !r.hasty) q.n = Math.min(R.egg.drop.cave * 3, q.n + 1); }); };
+    C.caveMark = function (s, r, B) { if (r.quit) return; var q = s.cq = s.cq || { n: 0 }, l = B ? [q, B.pq = B.pq || { n: 0 }] : [q], up = (r.right || !r.hasty) && q.n < R.egg.drop.cave * 3; l.forEach(function (x) { C.eggMark(x, r); if (up) x.n++; }); };   // 1問が終わった時に1回だけ。とちゅうで閉じた問題（C.settle）は、開き直して解き終わった時に数える。いっぱいの時は、戦いの分（B.pq）にも足さない＝勝った時に持ち越しから引かない
     // 外の戦いも、1問ごとに s.cq へ数えておく（B.pq＝その戦いの分）。勝てば その分を引いて いつもの1回。ホーム・にげる・途中で閉じて終わらなかった戦いの分は残り、次に勝った時に使う＝途中でやめても0にもどらない（本人 12-30）
     C.eggWin = function (s, B, id, day) { var q = s.cq, p = B && B.pq; if (q && p) { q.n = Math.max(0, q.n - p.n); ['g', 'f', 'h'].forEach(function (k) { if (q.eg) q.eg[k] = Math.max(0, q.eg[k] - (p.eg || {})[k] || 0); }); } return C.eggDrop(s, B, id, day) || C.caveEgg(s, id, day); };
     C.caveEgg = function (s, id, day) {
       var q = s.cq, N = R.egg.drop.cave, e = s.hero.egg || {}, m; if (!q || q.n < N || C.isBoss(id) || W.kind(id) === 'legend' || e.dd === day && e.dn >= R.egg.drop.day) return false;   // 今日の分が出そろった後は、使わずに次の日へ残す
-      m = q.n - N; s.cq = { n: m, eg: m && q.eg ? { g: Math.min(m, q.eg.g), f: Math.min(m, q.eg.f), h: Math.min(m, q.eg.h) } : undefined }; return C.eggDrop(s, q, id, day);
+      m = q.n - N; s.cq = { n: m, eg: { g: 0, f: 0, h: 0 } }; if (q.eg) ['g', 'f', 'h'].forEach(function (k) { s.cq.eg[k] = Math.floor(q.eg[k] * m / q.n); });   // 合った数も、使った問題の分だけ減らす（1つの正解を何回もの くじに使わない）
+      return C.eggDrop(s, q, id, day);
     };
     C.eggDrop = function (s, B, id, day) {                                  // 勝った時に1回。落としたら true（知らせは s.news にも入る）
       var e = B && B.eg; if (!e || !(e.g || (!e.h && e.f && !C.rush(s))) || e.h > e.g || C.isBoss(id) || W.kind(id) === 'legend') return false; if (!T.eggDrop(s.hero, s.friends, day, G.rng(nextSeed(s))())) return false; news(s, 'egg', 'drop'); return true;
@@ -379,7 +380,7 @@
     };
     // まちがえたら すぐに書きとめ（s.pend）、合う前に やめた・よみこみなおした ときも、次に開いたときに まちがいとして のこす
     C.pend = function (s, r, day) { s.pend = { sub: r.sub, probe: r.probe, step: r.step, k: r.k, sec: r.sec, fast: r.fast, eased: r.eased, hint: r.hint, hlog: r.hlog, hasty: r.hasty, fight: r.fight, right: false, quit: true, day: day }; };
-    C.settle = function (s) { var r = s.pend; if (r && r.hlog && C.hintLog) C.hintLog(s, r.hlog); if (r && r.fight) { C.thinkLog(s, {}, Object.assign({}, r, { quit: false }), r.day); C.caveMark(s, Object.assign({}, r, { quit: false })); } if (r) (r.sub ? C.subDone(s, r, r.day) : C.quizDone(s, null, 0, r, true, r.day)); if (r && r.probe) C.sg.done(s, r.sub || 'ma', r.step, false, r.day, r.fast || r.hasty); };
+    C.settle = function (s) { var r = s.pend; if (r && r.hlog && C.hintLog) C.hintLog(s, r.hlog); if (r && r.fight) C.thinkLog(s, {}, Object.assign({}, r, { quit: false }), r.day); if (r) (r.sub ? C.subDone(s, r, r.day) : C.quizDone(s, null, 0, r, true, r.day)); if (r && r.probe) C.sg.done(s, r.sub || 'ma', r.step, false, r.day, r.fast || r.hasty); };
     // ---- 教科の問題（国語・理科・社会・英語）。子ども1人ずつ、教科ごとに「始める段」を持つ ----
     // s.sub[教科] = { at: 段の番号（0〜、C.subIds の並び）, on: 出すか, last: 今の段の最近10問, miss: まちがえた問題 }
     C.SUBS = { kk: '国語', ri: '理科', sh: '社会', en: '英語' };

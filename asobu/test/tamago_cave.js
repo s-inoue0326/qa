@@ -19,6 +19,9 @@ var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application
   var B2 = war(); ans(B2, ok); ans(B2, ok); C.flee(s, B2); again(); is('にげる：もう2問残る', ck(), [4, 3]);
   s.hero.egg.wait = 2; var B3 = war(); ans(B3, ok); ans(B3, ok); B3.over = 'win'; C.eggWin(s, B3, 'k001', day); is('勝った戦いの分は引く・その1勝を数える', ck(), [4, 4]); C.caveMark(s, ok); var B4 = war(); ans(B4, ok); B4.over = 'win'; C.eggWin(s, B4, 'k001', day); is('残りが5問あれば、もう1回分', ck(), [0, 5]); s.hero.egg.wait = 0; var B5 = war(); ans(B5, ok); is('5回分たまれば次の1勝で必ず落ちる', C.eggWin(s, B5, 'k001', day), true);
   s.cq = { n: 7, eg: { g: 7, f: 0, h: 0 } }; s.hero.egg.dn = 3; s.hero.egg.dd = day; s.hero.egg.dw = 0; var B6 = war(); ans(B6, ok); C.eggWin(s, B6, 'k001', day); is('今日の3つが出た後：使わずに次の日へ', ck(), [7, 1]); s.cq = null; for (i = 0; i < 100; i++) C.caveMark(s, ok); is('ためすぎない（15問まで）', s.cq.n, 15);
+  s.hero.egg.dn = 0; s.hero.egg.wait = 2; [['k001', 'ふつうの戦い'], [(R.monsters.filter(function (m) { return C.W.kind(m.id) === 'legend'; })[0] || {}).id, '伝説']].forEach(function (z) { s.cq = { n: 15, eg: { g: 15, f: 0, h: 0 } }; var B = war(), k = 0; for (; k < 5; k++) ans(B, ok); s.hero.egg.dd = day; s.hero.egg.dn = 3; C.eggWin(s, B, z[0], day); is(z[1] + '：15問の持ち越しは減らない', s.cq.n, 15); s.hero.egg.dn = 0; });
+  s.cq = null; s.hero.egg.dw = 0; C.caveMark(s, ok); for (i = 0; i < 9; i++) C.caveMark(s, hint); kill(); kill(); is('正解1問では、くじは1回だけ', [s.hero.egg.dw, s.cq.n], [1, 0]);
+  s.cq = null; s.hero.egg.wait = 0; C.pend(s, { right: false, fight: true, step: 1, k: 'a', sec: 5 }, day); again(); is('まちがえた後に閉じた：まだ数えない', s.cq ? s.cq.n : 0, 0); C.caveMark(s, fix); is('解き直して終わると1問', s.cq.n, 1);
   var s0 = C.newSave(2); s0.friend = 'p1'; s0.friends = ['p1']; delete s0.cq; C.caveMark(s0, ok); is('古い記録でも動く', s0.cq.n, 1);
   s.hero.egg.dw = 0; s.hero.egg.dn = 0;
   // 平均：外（約4.6問×3.4勝＝15問）とそろうか
