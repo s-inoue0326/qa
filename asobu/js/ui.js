@@ -2024,7 +2024,7 @@
       }
       function keysOn() {
         var N0 = cmd.nyu, V = N0 && N0.V && N0.V.length === FM.length - 1 ? N0.V : FM.slice(1).map(function () { return ''; }), at = N0 && N0.V === V ? N0.at : 0, full = function (t) { return /^\d+(\.\d+)?$/.test(t); }, okb = function () { return $('[data-y="決定"]', cmd); }, hz = null;
-        function draw() { cmd.nyu = { V: V, at: at }; $$('[data-f]', cmd).forEach(function (b, i) { b.textContent = V[i] || '　'; b.classList.toggle('on', i === at); }); var g = okb(); $$('[data-w]', cmd).forEach(function (b, i) { b.classList.toggle('on', i === FM.at); }); g.disabled = !full(V[at]) || !!FM.who && FM.at < 0; var nx = V.some(function (t, i) { return i !== at && !full(t); }); g.dataset.nx = nx ? '1' : ''; g.textContent = nx ? '次' : '決定'; }
+        function draw() { cmd.nyu = { V: V, at: at, who: FM.at }; $$('[data-f]', cmd).forEach(function (b, i) { b.textContent = V[i] || '　'; b.classList.toggle('on', i === at); }); var g = okb(); $$('[data-w]', cmd).forEach(function (b, i) { b.classList.toggle('on', i === FM.at); }); g.disabled = !full(V[at]) || !!FM.who && FM.at < 0; var nx = V.some(function (t, i) { return i !== at && !full(t); }); g.dataset.nx = nx ? '1' : ''; g.textContent = nx ? '次' : '決定'; }
         function press(k) {
           if (cmd.classList.contains('hold')) return;
           if (k === '決定') { if (!full(V[at]) || FM.who && FM.at < 0) return; var n = V.findIndex(function (t) { return !full(t); }); if (n >= 0) { at = n; return draw(); } return answer(Quiz.typed(FM, V), okb()); }
@@ -2032,7 +2032,7 @@
           if (k === '消す') V[at] = V[at].slice(0, -1); else if (V[at].length < 9 && !(k === '.' && (!V[at] || V[at].indexOf('.') >= 0))) V[at] = V[at] === '0' && k !== '.' ? k : V[at] + k;
           Sound.play('tap'); draw();
         }
-        if (FM.who) { FM.at = -1; on('[data-w]', function (b) { if (cmd.classList.contains('hold')) return; FM.at = +b.dataset.w; Sound.play('tap'); draw(); }, cmd); }
+        if (FM.who) { FM.at = N0 && N0.V === V && N0.who >= 0 ? N0.who : -1; on('[data-w]', function (b) { if (cmd.classList.contains('hold')) return; FM.at = +b.dataset.w; Sound.play('tap'); draw(); }, cmd); }
         on('[data-f]', function (b) { at = +b.dataset.f; draw(); }, cmd); push('[data-y]', function (b) { press(b.dataset.y); }, cmd); if (HP) { if (HV.k !== x.k) HV = { k: x.k, v: {} }; hz = Hissan.on($('.hsn', cmd), HP, HV.v, function () { if (hz) V[0] = hz.value(); draw(); }); V[0] = hz.value(); HV.again = hz.again; } draw();
         var box = $('.kyp', cmd);
         document.addEventListener('keydown', function kd(e) {     // キーボードでも入れられる

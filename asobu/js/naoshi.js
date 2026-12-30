@@ -79,6 +79,8 @@
       if ((m = /^\d\d+ × \d+ ＝ (\d+)。(\d+)まで/.exec(q))) return { t: 'tape', all: m[2], p: [[+m[1], m[1]], [Math.max(+m[2] - m[1], m[2] / 5), '？']] };
       m = /^(\d+)[x×](\d+)$/.exec(x && x.k || ''); if (m && m[1] < 10 && m[2] < 10) return { t: 'rows', n: m[1] * m[2], w: +m[1] };
       m = /^d?(\d+)[/÷](\d+)$/.exec(x && x.k || ''); if (m && m[1] < 82 && m[2] < 10 && m[1] / m[2] <= 10) return { t: 'rows', n: +m[1], w: +m[2] };
+      // 3つ以上の足し算（くり上がりの 7 ＋ 4 ＋ 1 など）は、全部の数を描く。足し算と引き算がまざる物は、ここでは描かない
+      m = /\d+(?: [＋−×] \d+){2,}/g; while ((p = m.exec(t))) l.push(p[0]); if (l.length) { m = l[l.length - 1]; if (/[−×]/.test(m)) return s[0] || null; m = m.split(' ＋ ').map(Number); return m.reduce(function (u, v) { return u + v; }, 0) < 100 ? { t: 'rods', n: m } : s[0] || null; }
       while ((p = re.exec(t))) l.push(p); p = l[l.length - 1];
       if (p) { var u = +p[1], v = +p[3]; if (p[2] === '＋' && u < 11 && v < 11) return { t: 'frame', n: [u, v] }; if (p[2] === '＋' && u + v < 100) return { t: 'rods', n: [u, v] }; if (p[2] === '−' && u < 21 && u > v && v < 11) return { t: 'frame', n: [Math.min(10, u)].concat(u > 10 ? [u - 10] : []), cut: v }; if (p[2] === '−' && u < 100 && u > v) return { t: 'rods', n: [u], b: v }; if (p[2] === '×' && u < 10 && v < 10 && u && v) return { t: 'rows', n: u * v, w: u }; }
     }
