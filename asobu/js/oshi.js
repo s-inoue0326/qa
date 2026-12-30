@@ -61,6 +61,7 @@
     function replay(s, e, u) {
       var L = (s.osh || []).filter(function (x) { return u in x.ch; }), i, t, was; if (!L.length || L[L.length - 1].ch[u][1] !== val(s, u)) return; for (i = L.length - 1; i > 0 && L[i - 1].ch[u][1] === L[i].ch[u][0]; i--); L = L.slice(i); if (L.indexOf(e) < 0) return;
       t = L[0].ch[u][0]; was = val(s, u); L.forEach(function (x) { var c = x.ch[u], a0 = c.length > 2 ? c[2] : c[0], z0 = c.length > 2 ? c[3] : c[1], z = x.os ? taught(x, u, t, z0) : t === a0 ? z0 : step(s, x, u, t, a0, z0); x.ch[u] = t === a0 && z === z0 ? [t, z] : [t, z, a0, z0]; t = z; });
+      if (was === null && t !== null && u === e.nk && Object.keys(s.nao && s.nao.l || {}).length >= 40) return;   // 復習は40件まで（naoshi.js の max）
       if (t !== was) put(s, u, t); if (cur && cur.s === s && (cur.u[u] === was || cur.u[u] == null && was === null)) { if (t === null) delete cur.u[u]; else cur.u[u] = t; }   // いま解いている問題の「前の値」も、そろえる
     }
     // 前の値が、解いた時とちがう時の、その問題の結果。t＝いまの前の値、a0・z0＝解いた時の前と後
@@ -71,7 +72,8 @@
         var w = v || { r: 0, d: '', n: 0, w: 0 }, was = w.d, D = e.d; w.d = D; if (e.cnt) { w.q = 0; w.c = D; return str(w); }
         w.n++; if (e.r) { if (!e.mi && w.m !== D && (!w.r || was !== D)) w.r++; } else { w.w++; w.r = 0; w.m = D; if (e.q) delete w.c; else w.c = D; } w.q = e.q ? 1 : 0; if (e.mi) w.v = D; return str(w);
       }
-      var b = a ? a.b : 0, o = Object.assign({}, z), x = v ? v.b : 0; o.b = z.b > b ? Math.min(z.b, x + z.b - b) : Math.min(z.b, x); ['o', 'co'].forEach(function (k) { if (z[k] != null) o[k] = Math.max(0, (v && v[k] || 0) + z[k] - (a && a[k] || 0)); }); if (o.b < z.b) o.due = Math.min(z.due, no(e.d) + 1); return str(o);
+      // 漢字・かな：出た回数と、書けた回数は、いっしょに動かす
+      var b = a ? a.b : 0, o = Object.assign({}, z), x = v ? v.b : 0; o.b = z.b > b ? Math.min(z.b, x + z.b - b) : Math.min(z.b, x); ['n', 't', 'o', 'ct', 'co'].forEach(function (k) { if (z[k] != null || v && v[k] != null) o[k] = Math.max(0, (v && v[k] || 0) + (z[k] || 0) - (a && a[k] || 0)); }); if (o.o) o.o = Math.min(o.o, o.t || 0); if (o.co) o.co = Math.min(o.co, o.ct || 0); if (o.b < z.b) o.due = Math.min(z.due, no(e.d) + 1); return str(o);
     }
     function close(s, r, day, k, c0) {
       var n = s.osn, hit = !!(n && n.on && n.k === k), c = cnt(s, day), my = note && note.k.indexOf(k) >= 0 ? note : null, L = (s.osh || []).filter(function (x) { return x.d === day; }), t = Date.now(), e;
