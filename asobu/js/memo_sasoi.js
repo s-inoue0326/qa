@@ -73,7 +73,7 @@
   if (typeof module !== 'undefined') { module.exports = X; return; }
 
   // ---- 画面 ----
-  var NS = 'http://www.w3.org/2000/svg', CSS = '.mm .kt text{font-weight:800;text-anchor:middle;fill:#7f8fb8;font-family:inherit}.mm .kt rect{fill:rgba(255,255,255,.75);stroke:#a9bbdc;stroke-width:2;stroke-dasharray:5 5;rx:8}.mm .kt .up{stroke-dasharray:3 4}.mm .kt .cy{fill:#ffe3bf;stroke:#e8901a}.mm .kt line{stroke:#5b6a94;stroke-width:4;stroke-linecap:round}.mm .kt.ex text{fill:#5b6a94}.mm .kt.ex .tag{fill:#d9480f}.mm .kt.ex .bg{fill:#fff3dc;stroke:#f59f00;stroke-width:3;stroke-dasharray:none}.mm .kt polyline{fill:none;stroke:#d9480f;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}.mm.see .kt,.mm.see .sasc{display:none}.mm .kt .here{fill:#fff0b8;stroke:#ff8a1f;stroke-width:4;stroke-dasharray:none;animation:sash .7s ease-in-out infinite alternate}@keyframes sash{to{fill:#ffd84d}}.mm .kt .pt{animation:sasf .7s ease-in-out infinite alternate}@keyframes sasf{to{transform:translateY(8px)}}'
+  var NS = 'http://www.w3.org/2000/svg', CSS = '.mm .kt text{font-weight:800;text-anchor:middle;fill:#7f8fb8;font-family:inherit}.mm .kt rect{fill:rgba(255,255,255,.75);stroke:#a9bbdc;stroke-width:2;stroke-dasharray:5 5;rx:8}.mm .kt .up{stroke-dasharray:3 4}.mm .kt .cy{fill:#ffe3bf;stroke:#e8901a}.mm .kt .bdn{fill:#2b2440}.mm .kt line{stroke:#5b6a94;stroke-width:4;stroke-linecap:round}.mm .kt.ex text{fill:#5b6a94}.mm .kt.ex .tag{fill:#d9480f}.mm .kt.ex .bg{fill:#fff3dc;stroke:#f59f00;stroke-width:3;stroke-dasharray:none}.mm .kt polyline{fill:none;stroke:#d9480f;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}.mm.see .kt,.mm.see .sasc{display:none}.mm .kt .here{fill:#fff0b8;stroke:#ff8a1f;stroke-width:4;stroke-dasharray:none;animation:sash .7s ease-in-out infinite alternate}@keyframes sash{to{fill:#ffd84d}}.mm .kt .pt{animation:sasf .7s ease-in-out infinite alternate}@keyframes sasf{to{transform:translateY(8px)}}'
     + '.mm .sasc{position:absolute;left:10px;right:66px;bottom:4px;text-align:center;font-weight:800;font-size:20px;line-height:1.25;color:#2b2440;pointer-events:none}.mm:not(.tl) .sasc{bottom:auto;top:4px}.mm.zl .sasc,.mm:not(.op) .sasc{display:none}.mm .sasc rt{font-size:10px}'
     + '.mm.sas:not(.op) [data-m=p]{background:#ffd84d;animation:sasg 1.1s ease-in-out infinite alternate}@keyframes sasg{from{box-shadow:0 3px 0 rgba(0,0,0,.4),0 0 0 0 rgba(255,216,77,.9)}to{box-shadow:0 3px 0 rgba(0,0,0,.4),0 0 0 12px rgba(255,216,77,.35)}}.mm .yb{display:none;order:-1;align-self:center;font-size:40px;line-height:1;pointer-events:none;animation:sasy .7s ease-in-out infinite alternate}.mm.sas:not(.op) .yb{display:block}@keyframes sasy{from{transform:translateX(0)}to{transform:translateX(var(--sx))}}.mm.sst [data-m=p],.mm.sst .yb,.mm.sst .kt *{animation:none!important}';
   // 数字の書き方（たて1・よこ0.62の箱）。s＝かどのある線
@@ -83,14 +83,14 @@
   function strokes(t, x, y, h) { var l = String(t).split(''), w = h * .62, g = h * .16, x0 = x - (l.length * w + (l.length - 1) * g) / 2, o = []; l.forEach(function (c, i) { D[c].forEach(function (s) { o.push(curve(s).map(function (p) { return [x0 + i * (w + g) + p[0] * h, y + p[1] * h]; })); }); }); return o; }
 
   // H＝ui.js とのつなぎ、cur＝いまの問題、run＝手本の番号（変わったら止まる）、seen＝もう誘った問題（ポーズや解き直しの後に、手本や紙を出し直さない）
-  var H = null, E = null, kt = null, cap = null, cur = null, run = 0, auto = false, shape = '', seen = {}, again = {};   // again＝はじめの答えが外れて、これからメモを開く問題
+  var H = null, B = null, E = null, kt = null, cap = null, cur = null, run = 0, auto = false, shape = '', seen = {}, again = {};   // again＝はじめの答えが外れて、これからメモを開く問題
  
   function mk(t, a, p) { var e = document.createElementNS(NS, t); Object.keys(a).forEach(function (k) { e.setAttribute(k, a[k]); }); (p || kt).appendChild(e); return e; }
   function word(t, x, y, z, c) { var e = mk('text', { x: x, y: y + z * .36, 'font-size': z }); if (c) e.setAttribute('class', c); e.textContent = t; return e; }
   function dress(el) {
     if (E === el) return; E = el; var c = document.createElement('style'), f = document.createElement('span'), P = el.querySelector('.mp'); c.textContent = CSS; document.head.appendChild(c); kt = document.createElementNS(NS, 'g'); kt.setAttribute('class', 'kt'); P.querySelector('svg').prepend(kt);
     cap = document.createElement('div'); cap.className = 'sasc'; P.appendChild(cap); f.className = 'yb'; f.setAttribute('aria-hidden', 'true'); el.querySelector('.mb').appendChild(f);
-    P.addEventListener('pointerdown', function () { stop(); here(false); }, true);   // 書き始めたら、手本も「ここから」も そこで終わる
+    P.addEventListener('pointerdown', function (e) { stop(); here(false); point(e); }, true);   // 書き始めたら、手本も「ここから」も そこで終わる
   }
   function tell(t) { cap.innerHTML = (t || '').replace(/([一-龥]+)《([^》]+)》/g, '<ruby>$1<rt>$2</rt></ruby>'); }
   function size() { var m = Memo.now; return m && m.w ? { w: m.w, h: m.h, tl: E.classList.contains('tl') } : null; }
@@ -102,6 +102,10 @@
     rows.forEach(function (r) { var t = String(r[1]).split('').reverse(); for (var i = 0; i < G.cols - 1; i++) { if (full) { if (t[i]) word(t[i], G.at(i) + c / 2, G.Y[r[0]] + c / 2, c * .72); } else mk('rect', { x: G.at(i) + 3, y: G.Y[r[0]] + 3, width: c - 6, height: c - 6 }); } });
     word(p.op, G.x + c / 2, G.Y.b + c / 2, c * .6); [G.Y.line].concat(G.two ? [G.Y.ans] : []).forEach(function (y) { mk('line', { x1: G.x, y1: y, x2: G.x + c * G.cols, y2: y }); }); return G;
   }
+  // 紙に書いた数は、答えにならない。数字のボタンで答える問題では、答えのマスの すぐ下でそう言う（お子さん 2026-12-30「0と書いたのに 9になってます」）
+  function note(G) { if (!G || !B || !B.querySelector('.kyp')) return; var z = size(), y = G.y + G.h, f = Math.min(18, Math.max(13, G.c * .24)); if (y + f * 1.3 > z.h) { if (G.x > 145) ['答えは 数字の', 'ボタンで 入れてね'].forEach(function (t, i) { word(t, G.x / 2, G.Y.ans + 6 + i * 20, 15, 'bdn'); }); return; } word('答えは 数字の ボタンで 入れてね', G.x + f * 8.2, y + f * .85, f, 'bdn'); }
+  // 答えのマスに書き始めたら、数字のボタンの方の いま入るますを はねさせる
+  function point(e) { var b = B && B.querySelector('.kyd .on'); if (!b || !b.animate || H.still() || !kt) return; if ([].some.call(kt.querySelectorAll('.an'), function (r) { var q = r.getBoundingClientRect(); return e.clientX > q.left && e.clientX < q.right && e.clientY > q.top && e.clientY < q.bottom; })) b.animate([{ transform: 'none' }, { transform: 'scale(1.35)' }, { transform: 'none' }], { duration: 500, iterations: 2 }); }
   // 「ここから書く」：一の位の答えのマスを光らせ、指でさす。1画目で消える
   function here(on) { if (on && root.MemoYubi && MemoYubi.on) return; var f = kt.querySelector('.one'), o = kt.querySelector('.pt'), w; if (o) o.remove(); if (!f) return; f.classList.toggle('here', on); if (on) { w = +f.getAttribute('width'); word('👆', +f.getAttribute('x') + w * .6, +f.getAttribute('y') + w * .7, w * .5, 'pt'); } }
   // 上の小さいますから書き始めた線は、赤（本人 2026-12-29「メモの字は赤」）
@@ -135,13 +139,13 @@
   function endDemo(keep) { run++; cur.demo = false; tell(''); if (root.Yomi && !keep) Yomi.stop(); shape = ''; paint(); H.save(); }
   function paint() {                             // いまの問題のマス
     if (!cur || cur.demo) return; var z = size(), p = cur.p, k = p && E.classList.contains('op') && z ? [cur.k, cur.st, z.w, z.h, z.tl].join() : 'no'; if (k === shape) return; shape = k; kt.textContent = '';
-    if (k !== 'no' && cur.st < 2 && '＋−×'.indexOf(p.op) >= 0) { cells(p, cur.st === 0); if (!cur.st && !cur.M.l.length) here(true); }
+    if (k !== 'no' && cur.st < 2 && '＋−×'.indexOf(p.op) >= 0) { note(cells(p, cur.st === 0)); if (!cur.st && !cur.M.l.length) here(true); }
     if (cur.M.l.length && Memo.tint) Memo.tint();
   }
   function stop() { if (!cur) return; if (cur.demo) endDemo(); else if (cur.ask) { cur.ask = false; run++; if (root.Yomi) Yomi.stop(); tell(''); } }
   // memo.js から：問題が画面にある間、置き直すたびに呼ばれる。M が無ければ、問題が消えた
   function look(el, M, b) {
-    if (!H || !H.s()) return; if (!M) { stop(); cur = null; shape = ''; return; } dress(el);
+    if (!H || !H.s()) return; if (!M) { stop(); cur = null; shape = ''; return; } dress(el); B = b;
     if (!cur || cur.M !== M) {
       stop(); shape = ''; var R = H.R(), q = H.on() ? read(M.k) : null, z = q && H.box(q.op), st = z ? show(z, R) : 3, p = st > 2 ? null : q, was = auto, tl = el.classList.contains('tl'); auto = false;
       cur = { M: M, k: M.k, q: q, p: p, st: st, done: false };                              // q＝数える問題（もう出さない子でも数え、続けて外れたら戻す）、p＝さそう問題
