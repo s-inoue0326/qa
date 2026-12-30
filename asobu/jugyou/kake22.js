@@ -75,7 +75,7 @@
         s.ar = [[j, i]]; s.nw = { ar: 1 }; s.nd = k; s.fuda.push(k); draw(); eq(siki(k) + ' ＝ ' + q.R[k].p); await E.wait(900); if (E.out()) return; await kaku(k); if (E.out()) return; if (k) eq(siki(k) + ' ＝ ' + q.R[k].p + '<br><small>' + wake(k) + '</small>'); await E.wait(k ? 1900 : 700); if (E.out()) return;
       }
       s.use = null; s.ar = []; s.row = 4; E.say('Kc6'); draw(); await E.wait(700);
-      for (var c = 0; c < q.S.length; c++) { if (E.out()) return; var t = q.S[c], n = {}; s.col = c; draw(); eq(t.l.length > 1 ? t.l.join(' ＋ ') + ' ＝ ' + t.t : '　'); await E.wait(850); if (E.out()) return; s.w[4][c] = t.t % 10; n['r4c' + c] = 1; if (t.up) { s.m[c + 1] = t.up; n['m4c' + (c + 1)] = 1; } s.nw = n; draw(); E.S('put'); await E.wait(450); }
+      for (var c = 0; c < q.S.length; c++) { if (E.out()) return; var t = q.S[c], n = {}; s.col = c; draw(); eq(t.l.length > 1 ? t.l.join(' ＋ ') + ' ＝ ' + t.t : '　'); await E.wait(850); if (E.out()) return; s.w[4][c] = t.t % 10; n['r4c' + c] = 1; if (t.up) { s.m[c + 1] = t.up; n['m4c' + (c + 1)] = 1; } s.nw = n; draw(); E.S('put'); await E.wait(450); } if (E.out()) return;
       s.col = null; draw(); E.hit(2); E.S('get'); await E.tell('Kc7', q.a + ' × ' + q.b + ' ＝ ' + q.z); return !E.out();
     }
     // 数を1つ聞く（ムギと いっしょに の時）。2回まちがえたら 答えを見せて いっしょに
@@ -113,10 +113,10 @@
         if (k > 4) { s.sel = ''; s.col = null; s.all = false; s.row = null; draw(); E.S('get'); E.hit(2); return !help; }
         if (r === 'k' && !Object.keys(s.w[k]).length) { E.S('get'); tsugi(k); continue; }
         var w = s.w[k]; E.miss(r === 'm' ? 'm' : [3, 2, 1, 0].map(function (c) { return w[c] == null ? '' : w[c]; }).join('')); if (r !== 'm') E.S('no');
-        if (r === 'm' || ++ng[k] > 1) { help = true; await muji(k); if (E.out()) return; if (k > 3) { s.sel = ''; s.row = null; draw(); E.S('get'); E.hit(2); await E.wait(600); return false; } if (s.fuda.indexOf(k) < 0) s.fuda.push(k); s.w[k + 1] = {}; tsugi(k + 1); continue; }
+        if (r === 'm' || ++ng[k] > 1) { help = true; await muji(k); if (E.out()) return; if (k > 3) { s.sel = ''; s.row = null; draw(); E.S('get'); E.hit(2); await E.wait(600); return false; } if (s.fuda.indexOf(k) < 0) s.fuda.push(k); for (k++; k < 5 && same(k);) k++; if (k > 4) { s.sel = ''; s.col = null; s.all = false; s.row = null; draw(); E.S('get'); E.hit(2); return false; } tsugi(k); continue; }   /* 先に書いてあった だんは 消さない */
         // どこを見なおすか：かけ算の だんは 矢印。ほかの だんの答えを書いた時は「とばしちゃう」、九九のちがいは「ゆっくり」。たす所は その列
         var g = k > 3 ? q.W : q.R[k].w, c = 0, z, v = 0; while (c < 4 && w[c] === g[c]) c++;
-        if (k > 3) { c = Math.min(c, 3); z = q.S[c - 1] && q.S[c - 1].up ? 'Kh6' : 'Kh5'; s.sel = 'r4c' + c; s.col = c; for (var i = c; i < 4; i++) delete w[i]; } else { var R = q.R[k]; v = (w[R.c0] || 0) + 10 * (w[R.c0 + 1] || 0); z = q.R.some(function (x, n) { return n !== k && x.p === v; }) ? R.i ? 'Kh1' : 'Kh2' : 'Kh4'; s.use = R.j; s.ar = [[R.j, R.i]]; s.w[k] = {}; s.sel = 'r' + k + 'c' + R.c0; }
+        if (k > 3) { c = Math.min(c, 3); z = !q.S[c] ? 'Kh4' : q.S[c - 1] && q.S[c - 1].up ? 'Kh6' : 'Kh5'; s.sel = 'r4c' + (q.S[c] ? c : 0); s.col = q.S[c] ? c : null;   /* 数の無い くらいまで 書いた時は、列をささない */ if (!q.S[c]) c = 3; for (var i = c; i < 4; i++) delete w[i]; } else { var R = q.R[k]; v = (w[R.c0] || 0) + 10 * (w[R.c0 + 1] || 0); z = q.R.some(function (x, n) { return n !== k && x.p === v; }) ? R.i ? 'Kh1' : 'Kh2' : 'Kh4'; s.use = R.j; s.ar = [[R.j, R.i]]; s.w[k] = {}; s.sel = 'r' + k + 'c' + R.c0; }
         s.all = true; s.nw = { ar: 1 }; draw(); E.hint(z); await E.wt(900); if (E.out()) return;
       }
     }

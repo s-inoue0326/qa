@@ -25,6 +25,10 @@
   // まちがいの形：10＝十の位を へらし忘れ、rev＝小さい方から ひいた、one＝一の位だけ、ほか＝もう一度
   function kind(q, v) { return v === q.z + 10 ? 'he' : v === q.t * 10 + q.b - q.o ? 'hr' : Math.floor(v / 10) === q.t - 1 ? 'hi' : 'g0'; }
 
+  // 外から止める：stop()＝時計も声も止めて画面を消す、pause(名前, 止めるか)＝確認の札が出ている間だけ 声を止める
+  var NOW = null;
+  function stop() { var n = NOW; NOW = null; if (n) n.end(); }
+  function pause(k, y) { if (!NOW) return; if (y) { if (!NOW.au.paused) { NOW.p = 1; NOW.au.pause(); } } else if (NOW.p) { NOW.p = 0; var q = NOW.au.play(); if (q && q.catch) q.catch(function () {}); } }
   function play(o) {
     var B0 = o.les && o.les.kara ? 3 - o.les.kara : 0;   /* les.kara＝からの数（短い授業は2まい） */ var K = root.Shugyou.kit, mk = K.mk, tr = K.tr, dead = false, au = o.au || new Audio(), res = { at: Math.max(0, Math.min(2, o.at || 0)), sub: o.at ? 0 : Math.max(B0, Math.min(2, o.sub || 0)), clear: false, n: 0, solo: 0, help: 0, log: [] }, S = function (n) { if (o.sound) o.sound(n); }, over, last = '', want = '', mute = false, quick = false, seen = [], Memo = o.les ? null : root.Memo, AL = o.les && o.les.al || {}, cast = o.cast, HT = o.les && o.les.kami || 318, NT = !!(o.les && o.les.tama === false);   /* kami＝紙の高さ、tama: false＝黒い たまごを出さない（教室の絵と質感が合わないため。本人 2026-12-30） */   // AL＝場面の文を 授業ごとに言いかえる表、cast＝仲間モンスターの かわりに立つ人たち（idol.js）
     if (!o.au) root.Shugyou.unlock(au); var ld = Promise.all([root.Shugyou.load(o), o.les && o.les.ready(o)]); ld.catch(function () {});
@@ -33,6 +37,7 @@
     W.innerHTML = (o.bgf ? '<div class="yk"></div>' : '') + '<img class="bgi" alt="">' + (o.bg2 ? '<img class="bgi bg2" alt="" src="' + o.bg2 + '">' : '') + '<div class="mn"><div class="top"><button data-x>🚪 やめる</button><div class="wl" aria-label="のこりの から"><i style="background:#8a86c4"></i><i style="background:#9a6be0"></i><i style="background:#e08cff"></i></div></div><svg class="fd" role="img" aria-label="黒い たまごと なかま"></svg><svg class="hs" viewBox="-16 -6 236 290" role="img" aria-label="ひっ算"></svg>' + (o.les ? '<div class="mj"></div>' : '') + '</div><div class="cl"><div class="sgs">' + (cast ? '<b class="nm"></b>' : '') + '<button data-r aria-label="もう1かい きく">🔊</button><div class="sgt"><span></span><em class="eq"></em><em class="hn"></em></div></div><div class="sgk"></div></div>'; o.box.innerHTML = ''; o.box.appendChild(W);
     var $ = function (q) { return W.querySelector(q); }, svg = $('.fd'), hs = $('.hs'); hs.style.visibility = 'hidden'; if (cast) cast.tag($('.nm'));
     var end = new Promise(function (ok) { over = function () { if (dead) return; memo(null); if (Memo) Memo.quiet = null; dead = true; if (cast) cast.end(); clearInterval(mt); au.pause(); K.on(null); root.removeEventListener('resize', fit); if (ro) ro.disconnect(); document.removeEventListener('visibilitychange', vis); W.remove(); ok(res); }; });
+    NOW = { end: over, au: au };
     var mt = setInterval(function () { if (Memo) memoBtn(); }, 250);   // メモは、メモの側のボタンでも閉じる
     function vis() { if (document.hidden) au.pause(); } document.addEventListener('visibilitychange', vis);
     if (Memo) Memo.quiet = function () { return !au.paused && !au.ended; };
@@ -206,7 +211,7 @@
     // 字の授業（moji.js）：場面・たまご・木は同じで、1まい分の中身だけ替える
     var E = o.les && { tell: tell, te: te, mid: mid, sign: sign, cast: cast, say_: function () { return $('.sgt span'); }, eq: function (t) { $('.eq').textContent = t; }, wt: async function (ms) { $('.sgk').classList.add('wt'); await wait(ms); $('.sgk').classList.remove('wt'); }, mk: mk, S: S, say: say, voice: speak, hint: hint, heard: heard, wait: wait, run: run, ask: ask, none: none, fresh: K.fresh, box: $('.mj'), fx: function (n) { return K.fx(o, n); }, out: function () { return W.out || dead; }, again: function () { if (last) speak(last); }, miss: function (v) { res.log.push([v]); },
       hit: function (n) { me = 'attack'; hibi = Math.min(2, n); draw(); splash(P.bx + P.z * .48, P.g - P.z * .3, 1.3); run(260, A.d.push); wait(420).then(function () { if (!W.ck) { me = 'idle'; draw(); } }); } };
-    async function les() { hibi = 0; me = 'idle'; draw(); E.at = res.at; E.sub = quick ? 2 : res.sub; var ok = await o.les.one(E); if (W.out || dead) return; res.n++; if (ok) res.solo++; else res.help++; E.none(); if (!cast) E.box.style.visibility = 'hidden'; return ok; }
+    async function les() { hibi = 0; me = 'idle'; draw(); E.at = res.at; E.sub = quick ? 2 : res.sub; var ok = await o.les.one(E); if (W.out || dead) return; res.n++; if (ok) { if (res.at || quick || !B0 || res.sub > B0) res.solo++; } else res.help++; E.none(); if (!cast) E.box.style.visibility = 'hidden'; return ok; }
     async function one() { if (E) return les(); var q = make(), k = quick || res.at ? 3 : res.sub + 1; hibi = 0; me = 'idle'; draw(); W.classList.remove('al'); st = { q: q, v: {}, ph: 0, lid: k - 1, now: '' }; board(); memo(q); card(); await wait(350); if (W.out) return; await (k === 1 ? small : k === 2 ? half : whole)(q); if (W.out) return; if (k === 3 && !st.help && !res.at) { await omake(q); if (W.out) return; } res.n++; st.now = ''; card(); if (st.help) res.help++; else { if (!st.miss) res.solo++; say(st.miss ? 'y1' : 'y2'); await wait(900); } return !st.help; }
     function dais() { if (cast) { $('.mj').style.visibility = 'hidden'; cast.big(true); } }   // 紙をしまって、人を大きく
     async function crack() { if (NT) { W.ck = true; S('win'); wall--; hibi = 0; clear(); draw(); await wait(500); if (!res.at && res.sub < 3) W.ck = false; return; } W.ck = true; me = 'attack'; S('win'); splash(P.bx + P.z * .45, P.g - P.z * .3, 2); wall--; hibi = 0; clear(); draw(); var h = text(res.at || cast ? '' : 'バリバリッ！', P.bx + P.z * .44, P.g - P.z * .3, 54); await run(950, function (k) { A.d.ware(k); svg.style.transform = k < .3 ? 'translate(' + Math.sin(k * 90) * 6 * (1 - k * 3) + 'px,0)' : ''; }); h.remove(); me = 'idle'; draw(); if (!res.at && res.sub < 3) W.ck = false; }
@@ -268,7 +273,7 @@
     function splash(p, z) { var g = mk('g', {}, A.fx), l = [0, 1, 2, 3, 4, 5].map(function (i) { return im(K.fx(o, 'ate_' + o.kd + '_' + i), 220, g); }); at(g, p, z); run(480, function (k) { var m = Math.min(5, Math.floor(k * 6)); l.forEach(function (e, i) { e.style.visibility = i === m ? 'visible' : 'hidden'; }); }).then(function () { g.remove(); }); }
     var ng = W.querySelector('.ng'), sw = function (k) { return Math.sin(k * 14) * (1 - k); };
     return new Promise(function (ok) {
-      function fin() { if (dead) return; dead = true; K.on(null); root.removeEventListener('resize', build); au.pause(); W.remove(); ok(); } root.addEventListener('resize', build);
+      function fin() { if (dead) return; dead = true; K.on(null); root.removeEventListener('resize', build); au.pause(); W.remove(); ok(); } root.addEventListener('resize', build); NOW = { end: fin, au: au };
       root.Shugyou.load(o).then(async function () {
         cur = n === 6 ? 2 : n === 1 ? 0 : n - 1; if (!n) cur = o.cur || 1; pale = n === 3 || !n && cur === 2; build();
         // 初めから2つ：もう できる物の実（おまけではなく、本当に できた物を数える）。のこりは白い かげ
@@ -314,5 +319,5 @@
     }).catch(function (e) { console.error(e); end(); return null; });
   }
   function css() { if (!document.getElementById('hdcss')) { var c = document.createElement('style'); c.id = 'hdcss'; c.textContent = CSS; document.head.appendChild(c); } }
-  root.Hodoki = { play: play, tree: tree, plan: plan, planOk: planOk, kind: kind, SET: SET };
+  root.Hodoki = { stop: stop, pause: pause, play: play, tree: tree, plan: plan, planOk: planOk, kind: kind, SET: SET };
 })(window);
