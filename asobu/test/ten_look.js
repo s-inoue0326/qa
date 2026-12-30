@@ -6,7 +6,7 @@ if (B) TEN.list.forEach(function (x) { x.on = 1; }); var ALL = TEN.list.every(fu
 function ng() { bad++; console.log.apply(console, ['NG'].concat([].slice.call(arguments))); }
 var srv = http.createServer(function (q, r) {
   var u = decodeURIComponent(q.url.split('?')[0]), f = path.join(ROOT, u); if (f.endsWith('/')) f += 'index.html'; if (/data\/town\.json$/.test(f)) { r.writeHead(200, { 'content-type': 'application/json' }); return r.end(JSON.stringify(A)); }
-  if (B && /img\/ten\/\w+\.webp$/.test(f) && !fs.existsSync(f)) f = process.env.STAND || ROOT + '/asobu/img/tasuke/idle.webp';   // まだの絵の代わり
+  if (B && /img\/tasuke\/\w+\.webp$/.test(f) && !fs.existsSync(f)) f = process.env.STAND || ROOT + '/asobu/img/tasuke/sasaeru_idle.webp';   // まだの絵の代わり
   fs.readFile(f, function (e, b) { if (e) { r.writeHead(404); return r.end(); } if (/js\/ui\.js$/.test(f)) b = String(b).replace('/*END*/', 'window.__t = { save: function () { return s; }, put: save, core: function () { return C; } };/*END*/'); r.writeHead(200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(b); });
 });
 async function run(br, z) {
@@ -14,7 +14,7 @@ async function run(br, z) {
   await p.route('**/packs.json', function (r) { return r.fulfill({ json: { v: 1, packs: [] }, headers: { 'Access-Control-Allow-Origin': '*' } }); });
   await p.goto('http://127.0.0.1:' + srv.address().port + '/asobu/'); await p.waitForSelector('#go'); var seen = {}; ['intro', 'walk', 'adv', 'craft', 'quiz', 'type', 'cave', 'home', 'shop'].forEach(function (k) { seen[k] = 1; });
   for (var c of CH) {
-    await p.evaluate(async function (o) { if (window.Walk && Walk.now) Walk.now.stop(); var s = __t.save(), C = __t.core(); if (!s.hero.grade) { C.setMath(s, 2, 1); C.setKanji(s, 2, 0); C.initSub(s, 2); if (o.sm) C.osusume(s, 'y5', false, Chiisai); } Object.assign(s.hero, { name: 'テスト', won: o.c, lv: Math.min(100, o.c * o.L), exp: 0, bank: 0 }); Object.assign(s, { friend: 'p1', friends: ['p1'], seen: o.seen, clear: 8, ended: true, told: o.c - 1, gate: o.c - 1, den: 1, pos: [12, 38], tale: null, ten: o.c > 3 ? { 3: 1, 4: 1, 5: 1, 6: o.c > 6, 7: 1, 8: 1, 9: o.c > 9 } : {} }); await __t.put(); }, { c: c, L: R.learn.lvPerStep, seen: seen, sm: SM });
+    await p.evaluate(async function (o) { if (window.Walk && Walk.now) Walk.now.stop(); var s = __t.save(), C = __t.core(); if (!s.hero.grade) { C.setMath(s, 2, 1); C.setKanji(s, 2, 0); C.initSub(s, 2); if (o.sm) C.osusume(s, 'y5', false, Chiisai); } Object.assign(s.hero, { name: 'テスト', won: o.c, lv: Math.min(100, o.c * o.L), exp: 0, bank: 0 }); Object.assign(s, { friend: 'p1', friends: ['p1'], seen: o.seen, clear: 8, ended: true, told: o.c - 1, gate: o.c - 1, den: 1, pos: [12, 38], tale: null, ten: [3, 4, 5, 6, 7, 8, 9].reduce(function (m, w) { if (w < o.c) m[w] = 1; return m; }, {}) }); await __t.put(); }, { c: c, L: R.learn.lvPerStep, seen: seen, sm: SM });
     await p.reload(); await p.click('#go'); await p.waitForSelector('.ov'); var o = [], pic = 0;
     for (var i = 0; i < 70; i++) {
       await p.waitForTimeout(300); if (!await p.locator('.ov').count()) { await p.waitForTimeout(300); if (!await p.locator('.ov').count()) break; }
