@@ -820,10 +820,12 @@
     C.homeLeft = function (s) { return Object.keys(s.homes).length ? Math.max(0, R.homeAsk - (s.ieok || 0)) : 0; };
     C.homeSize = function (s, id) { var n = C.homeNeed(id), g = s.small ? 0 : Math.max(1, Math.min(4, +C.gradeNow(s) || 1)); return n > R.plan.maxHome ? n : Math.min(R.plan.maxHome, n + R.plan.more[g]); };   // 家に積むブロックの数。学年が上がると多い（使う材料は homeNeed のまま）
     // 町の住人（建築系）。戦う相手としては出ないので、家がほしい子が ほかに居ない時に、いまの章までの住人が1体ずつ 家をほしがる。作りかけ→ブロックが足りている子→住んでいる章の順
+    C.isSumu = function (id) { return Object.keys(R.wild.build).some(function (c) { return R.wild.build[c].indexOf(id) >= 0; }); };
     C.sumu = function (s) {
+      var hf = Object.keys(s.half || {}).filter(function (id) { return !s.homes[id] && !s.beaten[id] && C.isSumu(id); })[0]; if (hf) return hf;   // 作りかけの家は、ほかに家がほしい子（たおしたボスなど）が増えても 消えない
       if (R.monsters.some(function (m) { return s.beaten[m.id] && !s.homes[m.id] && !C.isKid(m.id) && !m.solo; })) return null; var l = [], c = C.chap(s), i, b = R.wild.build;
       for (i = 0; i <= c; i++) l = l.concat((b[i + 1] || []).filter(function (id) { return W.ready(id) && !s.homes[id]; }));
-      return l.filter(function (id) { return s.half && s.half[id]; })[0] || l.filter(function (id) { return (s.bag[mon(id).type] || 0) >= C.homeNeed(id); })[0] || l[0] || null;
+      return l.filter(function (id) { return (s.bag[mon(id).type] || 0) >= C.homeNeed(id); })[0] || l[0] || null;
     };
     C.homeList = function (s) { var u = C.sumu(s); return R.monsters.filter(function (m) { return (s.beaten[m.id] || m.id === u) && !s.homes[m.id] && !C.isKid(m.id) && !m.solo; }); };   // たまごの子は 仲間として いっしょにいるので、家は作らない（家の場所の数も足りない）
     C.canBuild = function (s, id) { return !s.homes[id] && !mon(id).solo && (!!s.beaten[id] || C.sumu(s) === id) && (s.bag[mon(id).type] || 0) >= C.homeNeed(id); };
@@ -852,7 +854,7 @@
       var here = C.pool(s).map(function (m) { return m.id; });
       return D.order.map(function (id, i) {
         var m = mon(id), pet = !!G.find(A.starters, id), weak = Object.keys(R.beats).filter(function (t) { return R.beats[t] === m.type; })[0];
-        return { no: ('00' + (i + 1)).slice(-3), id: id, m: m, pet: pet, name: C.nameOf(s, id), txt: (D.ev || {})[id + '_' + C.stage(s, id)] || D.txt[id] || [], here: pet || here.indexOf(id) >= 0, art: pet || m.art === 'done' || m.art === 'egg', egg: m.art === 'egg', st: pet || s.beaten[id] || (m.art === 'egg' && s.friends.indexOf(id) >= 0) ? 2 : s.met[id] ? 1 : 0, win: s.beaten[id] || 0, weak: weak };
+        return { no: ('00' + (i + 1)).slice(-3), id: id, m: m, pet: pet, name: C.nameOf(s, id), txt: (D.ev || {})[id + '_' + C.stage(s, id)] || D.txt[id] || [], here: pet || here.indexOf(id) >= 0, art: pet || m.art === 'done' || m.art === 'egg', egg: m.art === 'egg', st: pet || s.beaten[id] || s.friends.indexOf(id) >= 0 || s.homes[id] ? 2 : s.met[id] ? 1 : 0, win: s.beaten[id] || 0, weak: weak };
       });
     };
     C.kata = function (t) { return t.replace(/[ぁ-ゖ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) + 96); }); };
