@@ -8,7 +8,8 @@
 //   控え { k 問題, t 時こく, d 日, n 一覧に出す言葉, s 秒, r 1回目に合ったか, q: 1＝途中でやめた, os: 1＝印, ids: くわしい記録の鍵, ch: { 欄: [前, 後, 解いた時の前, 解いた時の後] }（あとの2つは、ちがう時だけ）, x: { 欄: 数え直しに使う物 }, nk: 復習の名前, dd: 日ごとの数に足した分 }
 (function (root) {
   'use strict';
-  var KEEP = 8, SHOW = 5, SEP = '\t';
+  // KEEP＝控えの数、SHOW＝一覧に出す数、FAR＝リモコンの印が遅れて届いた物を出しておく所まで。KEEP を FAR より4問多くして、「外す」が届くまでに子が解き進んでも、控えから こぼれないようにする
+  var KEEP = 12, SHOW = 5, FAR = 8, SEP = '\t';
   // 1つずつ見る欄。[道, その下を何段 分けるか]。ボスの扉（small.last）・今日の分（ow）・復習の並び（nao.q）は、わざと見ない
   var MAP = [[['hero', 'st'], 1], [['hero', 'kan'], 1], [['hero', 'kana'], 1], [['hero', 'miss'], 0], [['sub'], 1], [['subSt'], 1], [['nao', 'l'], 1], [['got'], 1], [['best'], 1]];
   var LV = ['now', 'up', 'bad', 'run', 'adv', 'fd', 'hot'];   // 算数の段は、7つで1組（1つだけ戻すと合わなくなる）
@@ -107,7 +108,7 @@
     O.done = function (s) { delete s.osn; note = null; };
     // くわしい記録（kiroku.js）の鍵と、一覧に出す言葉。ks＝どの問題か（ちがう問題の結果には、使わない）
     O.note = function (e, ks, n, sec) { if (!e || !e.id) return; ks = [].concat(ks).map(String); if (!note || !ks.some(function (k) { return note.k.indexOf(k) >= 0; })) note = { k: ks, ids: [] }; if (note.ids.indexOf(e.id) < 0) note.ids.push(e.id); if (n) note.n = n; if (sec) note.s = sec; };
-    O.list = function (s, day) { return (s.osh || []).map(function (e, i) { return { i: i, t: e.t, k: e.k, n: e.n || e.k, s: e.s, r: e.r, on: !!e.os, d: e.d, q: e.q, far: e.far }; }).filter(function (e) { return e.d === day && !e.q; }).reverse().filter(function (e, i) { e.b = i + 1; return i < SHOW || e.far; }); };   // b＝何問前か。far＝リモコンの印が届いた時に、もう SHOW 問より前だった物（外せるように、出しておく）
+    O.list = function (s, day) { return (s.osh || []).map(function (e, i) { return { i: i, t: e.t, k: e.k, n: e.n || e.k, s: e.s, r: e.r, on: !!e.os, d: e.d, q: e.q, far: e.far }; }).filter(function (e) { return e.d === day && !e.q; }).reverse().filter(function (e, i) { e.b = i + 1; return i < SHOW || e.far && i < FAR; }); };   // b＝何問前か。far＝リモコンの印が届いた時に、もう SHOW 問より前だった物（外せるように、出しておく）
     // t＝控えの時こく（番号は、新しい問題が入ると ずれるため）
     O.mark = function (s, t, on) { return mark(s, (s.osh || []).filter(function (e) { return e.t === t; })[0], on); };
     // ---- 親のリモコン（rimocon.js）----

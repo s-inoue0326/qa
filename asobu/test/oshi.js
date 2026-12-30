@@ -48,7 +48,7 @@ for (t = 0; t < 60; t++) { var w = Math.floor(rnd() * 5), oks = [0, 1, 2, 3, 4, 
 // 途中でやめた・もどった問題
 s = paper(); O.ask(s, 'a:3'); O.tap(s); C.pend(s, { sub: 'pk', step: 'a', k: 'a:3', sec: 5, right: false }, day(0)); s = JSON.parse(JSON.stringify(s)); C.settle(s); is('教えて途中でやめた問題は まちがいに数えない・一覧に出さない', [s.pack.st.a[3].w, O.list(s, day(0)).length], [0, 0]);
 s = paper(); O.ask(s, 'a:3'); O.tap(s); O.ask(s, 'a:3'); is('同じ問題にもどったら 印は残る', O.now(s), true); O.ask(s, 'a:4'); is('次の問題には 付かない', O.now(s), false);
-s = small(); for (i = 0; i < 12; i++) sm(s, true); is('控えは8問・一覧は5問', [s.osh.length, O.list(s, day(0)).length], [8, 5]); sm(s, true, 1); is('次の日には 前の日の物を出さない', [s.osh.length, O.list(s, day(1)).length], [1, 1]); console.log('   控えの大きさ', JSON.stringify(s.osh).length, 'バイト（1問）');
+s = small(); for (i = 0; i < 12; i++) sm(s, true); is('控えは12問・一覧は5問', [s.osh.length, O.list(s, day(0)).length], [12, 5]); sm(s, true, 1); is('次の日には 前の日の物を出さない', [s.osh.length, O.list(s, day(1)).length], [1, 1]); console.log('   控えの大きさ', JSON.stringify(s.osh).length, 'バイト（1問）');
 s = kid(3); s.pack = { g: 3, st: {} }; O.ask(s, '荷'); C.kanjiDone(s, { g: 'ok', k: '荷', sec: 5 }, day(0)); is('漢字も 後から付けられる', s.hero.kan['荷'].b, 1); O.mark(s, last(s).t, true); is('漢字：0回にもどり 次の日', [s.hero.kan['荷'].b, s.hero.kan['荷'].due - Date.UTC(2027, 0, 1) / 864e5], [0, 1]);
 
 // Astra3 の指摘（2026-12-30）
@@ -94,4 +94,6 @@ var A1 = {}; A1[a] = 1000; is('答える前に付く', [O.far(s, A1), O.now(s), 
 A1 = {}; A1[a] = 1000; is('答え終わった後に届いても付く', [O.far(s, A1), last(s).on], [1, true]); O.mark(s, a, false); is('iPadで外した後、同じ合図では付かない', [O.far(s, A1), last(s).on], [0, false]); A1[a] = 2000; O.far(s, A1); A1[a] = -3000; is('付けて外せる', [O.far(s, A1), last(s).on], [1, false]); is('無い番号は何もしない', O.far(s, { 1700000000000: 5 }), 0);
 s = paper(); C.owDay(s, day(0)); O.ask(s, 'a:0', 'ひみつの文'); is('いまの問題の言葉は、保存に残らない', JSON.stringify(s).indexOf('ひみつの文') < 0 && O.board(s, day(0))[0][1] === 'ひみつの文', true); for (i = 0; i < 6; i++) pk(s, i, true);
 var old = s.osh[0].t; is('一覧は5問', [O.board(s, day(0)).length, s.osh.length], [5, 6]); A1 = {}; A1[old] = 9000; O.far(s, A1); l = O.board(s, day(0)); is('届く前に1問進んでも、付いた物は一覧に残る', [l.length, l[5][0] === old, l[5][3] & 1, l[5][5]], [6, true, 1, 6]); A1[old] = -9500; is('外せる', [O.far(s, A1), s.osh[0].os], [1, undefined]);
+// 印が遅れて届き、「外す」が届くまでに さらに4問進んでも、かならず外せる
+var lost = 0; for (t = 0; t < 7; t++) for (i = 0; i <= 4; i++) { s = small(); for (var j = 0; j < 12; j++) sm(s, true); var e0 = O.list(s, day(0))[4].t, m0 = {}; for (j = 0; j < t % 4; j++) sm(s, true); m0[e0] = 1000; O.far(s, m0); var seen = O.board(s, day(0)).some(function (x) { return x[0] === e0; }); for (j = 0; j < i; j++) sm(s, true); m0[e0] = -2000; if (!seen || O.far(s, m0) !== 1 || s.osh.some(function (x) { return x.os; }) || s.quiz && s.quiz.days[day(0)].os) lost++; } is('遅れて付いた印も、さらに4問進んでから外せる', lost, 0); is('一覧は9件まで', O.board(s, day(0)).length <= 9, true);
 console.log(bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0);
