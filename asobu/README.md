@@ -1465,4 +1465,5 @@
 - ほかの遊びから：つらい日か＝`Tsurai.soft(s, today())`、強くふった・親がしずめた直後か＝`Tsurai.hot(s, Date.now())`、続けて足止めされた＝`Tsurai.tome(s, Date.now(), today())`、画面だけ出す＝`Tsurai.help({ KY, say })`（'go' か 'e' が返る）。
 - 親のリモコンには10分間「見に行ってあげてください」（理由は書かない）。リモコンを開いている時だけ見える、おまけ。
 - 確かめる事：わざとでたらめを入れてやさしい日にしていないか。`s.tsu.n`（その日の回数）、選んだ物＝`s.tsu.g`、くわしい記録の `z` の数で見る。
-- 絵は `test/tasuke_e.py`（bpy）で作る。点検：`node asobu/test/tsurai.js`（計算）、`SIZES=810x1080 node asobu/test/tsurai_look.js . <出力先>`（通し）。
+- 助け手は7大天使（本人 2026-12-30「7人の誰かがランダムで」「鎧と武器」「人はなし、1人ずつ色を付ける」）。ササエル＝青いおおかみ、カゾエル＝赤い竜、オボエル＝緑のぞう、カンガエル＝あい色のふくろう、コタエル＝だいだいのたか、ツタエル＝黄のライオン、トトノエル＝むらさきのねこ。**だれが来ても、場所・言葉・ボタン・助けの中身は同じ。** 武器は手に持つだけで、刃先は上か下、振らない。
+- 絵は `test/tenshi_e.py <名前> 900 26 <idle|sleep|joy>`（bpy）→ `test/tenshi_webp.py` で `img/tasuke/<名前>_<姿>.webp`。おさらは `test/tasuke_e.py`。点検：`node asobu/test/tsurai.js`（計算）、`SIZES=810x1080 node asobu/test/tsurai_look.js . <出力先>`（通し）。
