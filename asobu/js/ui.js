@@ -1770,7 +1770,7 @@
       function kzKoe(t) { if (s.opt.sound && Yomi.ok()) Yomi.say(t); }
       function yobu() {
         clearTimeout(cmd.kzT); if (note && !r.right) kzKoe(note); if (kzY || r.kzd) return;
-        var f = function () { clearTimeout(cmd.kzT); cmd.kzT = setTimeout(function () { var b = $$('.kzbt,.kzin', cmd); if (kzY || !cmd.isConnected || !b.length || document.querySelector('.kzo,.hbx')) return; if (document.hidden || document.querySelector('.mm-on') || cmd.classList.contains('hold')) return f(); kzY = true; b.forEach(function (e) { e.classList.add('yobu'); }); kzKoe('こまったら、絵《え》で ヒントを おしてね。'); }, 25000); };
+        var f = function () { clearTimeout(cmd.kzT); cmd.kzT = setTimeout(function () { var b = $$('.kzbt,.kzin', cmd); if (kzY || !cmd.isConnected || !b.length || document.querySelector('.kzo,.hbx')) return; if (document.hidden || document.querySelector('.mm-on') || window.Memo && Memo.wrote() || cmd.classList.contains('hold')) return f(); kzY = true; b.forEach(function (e) { e.classList.add('yobu'); }); kzKoe('こまったら、絵《え》で ヒントを おしてね。'); }, 25000); };
         if (cmd.kzf === undefined) cmd.addEventListener('pointerdown', function () { if (cmd.kzf) cmd.kzf(); }); cmd.kzf = function () { if (!kzY) f(); }; f();
       }
       function mitaE() { clearTimeout(cmd.kzT); kzY = true; r.ezu = 1; if (x.k) { if (!s.kzs || s.kzs.d !== today()) s.kzs = { d: today(), k: [] }; if (s.kzs.k.indexOf(x.k) < 0) s.kzs.k.push(x.k); save(); } }
